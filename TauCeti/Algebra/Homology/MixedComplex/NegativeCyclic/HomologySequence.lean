@@ -244,13 +244,8 @@ lemma comp_B_negativeCyclicιZero_d_eq_zero {n : ℤ} {A : C} (x : A ⟶ M.compl
 lemma comp_negativeCyclicU_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.negativeCyclic.X n)
     (hz : z ≫ M.negativeCyclic.d n (n - 1) = 0) :
     (z ≫ (M.negativeCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
-        M.negativeCyclicU.f (n - 2)) ≫ M.negativeCyclic.d (n - 2) (n - 3) = 0 := by
-  have h : (z ≫ (M.negativeCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom) ≫
-      M.negativeCyclicShiftTwo.d (n - 2) (n - 3) = 0 :=
-    (M.negativeCyclic.comp_restriction_embeddingDown'Add_d_eq_zero_iff 2 (sub_add_cancel n 2)
-      (by omega : n - 3 + 2 = n - 1) _).2 (by simpa using hz)
-  rw [Category.assoc, Category.assoc, M.negativeCyclicU.comm, ← Category.assoc,
-    ← Category.assoc, h, zero_comp]
+        M.negativeCyclicU.f (n - 2)) ≫ M.negativeCyclic.d (n - 2) (n - 3) = 0 :=
+  ChainComplex.comp_XIsoOfEq_hom_f_d_eq_zero M.negativeCyclicU (sub_add_cancel n 2) (by omega) z hz
 
 variable {M} {N P : MixedComplex C}
 
@@ -357,10 +352,9 @@ theorem liftCycles_homologyπ_negativeCyclicHomologyU {n : ℤ} {A : C}
             M.negativeCyclicU.f (n - 2)) (n - 3) (by simp; omega)
           (M.comp_negativeCyclicU_f_d_eq_zero z hz) ≫
         M.negativeCyclic.homologyπ (n - 2) := by
-  rw [negativeCyclicHomologyU, ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc
-      _ _ _ z (n - 3) (n - 1) (by simp; omega) (by simp) hz,
-    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
-  simp only [Category.assoc]
+  rw [negativeCyclicHomologyU]
+  exact ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap
+    M.negativeCyclicU (sub_add_cancel n 2) z (n - 3) (n - 1) (by simp; omega) (by simp) hz
 
 /-- The map `u : HC⁻_n(M) ⟶ HC⁻_{n - 2}(M)` on the class of the universal cycle of `CC⁻(M)_n`: it
 is the class of its image under multiplication by `u`. -/

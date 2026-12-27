@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Colimits
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
+public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
 public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Basic
 
 /-!
@@ -57,6 +58,9 @@ is the colimit of the reindexed stages since restriction of complexes preserves 
 * `TauCeti.MixedComplex.homologyMap_toPeriodicCyclic_periodicCyclicHomologyU`: on the classes
   coming from the stage `r`, the map `u` on `HP` is induced by multiplication by `u` on that
   stage.
+* `TauCeti.MixedComplex.negativeCyclicU_negativeCyclicToPeriodicCyclic`,
+  `TauCeti.MixedComplex.negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic`: the
+  canonical maps `CC⁻(M) ⟶ CP(M)` and `HC⁻_n(M) ⟶ HP_n(M)` commute with multiplication by `u`.
 
 ## References
 
@@ -253,6 +257,20 @@ lemma toPeriodicCyclicShiftTwo_periodicCyclicU (r : ℕ) :
       M.periodicCyclicStageU r ≫ M.toPeriodicCyclic r :=
   M.toPeriodicCyclicShiftTwo_periodicCyclicShiftTwoDesc _ _ r
 
+/-- The canonical map `CC⁻(M) ⟶ CP(M)` commutes with multiplication by `u`. -/
+@[reassoc]
+lemma negativeCyclicU_negativeCyclicToPeriodicCyclic :
+    M.negativeCyclicU ≫ M.negativeCyclicToPeriodicCyclic =
+      HomologicalComplex.restrictionMap M.negativeCyclicToPeriodicCyclic _ ≫
+        M.periodicCyclicU := by
+  have h : M.negativeCyclicU ≫ M.periodicCyclicStageZeroIso.inv =
+      HomologicalComplex.restrictionMap M.periodicCyclicStageZeroIso.inv _ ≫
+        M.periodicCyclicStageU 0 := by
+    ext n : 1
+    ext (_ | i) <;> simp
+  rw [negativeCyclicToPeriodicCyclic, reassoc_of% h, HomologicalComplex.restrictionMap_comp,
+    Category.assoc, toPeriodicCyclicShiftTwo_periodicCyclicU]
+
 /-- The inverse of multiplication by `u`, the chain map `CP(M) ⟶ CP(M)[-2]`, sending the stage
 `r` to the stage `r + 1` by `TauCeti.MixedComplex.periodicCyclicStageUInv`. -/
 noncomputable def periodicCyclicUInv : M.periodicCyclic ⟶ M.periodicCyclicShiftTwo :=
@@ -290,13 +308,8 @@ instance : IsIso M.periodicCyclicU :=
 lemma comp_periodicCyclicU_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.periodicCyclic.X n)
     (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
     (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
-        M.periodicCyclicU.f (n - 2)) ≫ M.periodicCyclic.d (n - 2) (n - 3) = 0 := by
-  have h : (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom) ≫
-      M.periodicCyclicShiftTwo.d (n - 2) (n - 3) = 0 :=
-    (M.periodicCyclic.comp_restriction_embeddingDown'Add_d_eq_zero_iff 2 (sub_add_cancel n 2)
-      (by omega : n - 3 + 2 = n - 1) _).2 (by simpa using hz)
-  rw [Category.assoc, Category.assoc, M.periodicCyclicU.comm, ← Category.assoc,
-    ← Category.assoc, h, zero_comp]
+        M.periodicCyclicU.f (n - 2)) ≫ M.periodicCyclic.d (n - 2) (n - 3) = 0 :=
+  ChainComplex.comp_XIsoOfEq_hom_f_d_eq_zero M.periodicCyclicU (sub_add_cancel n 2) (by omega) z hz
 
 variable {M} {N : MixedComplex C}
 
@@ -384,11 +397,9 @@ theorem liftCycles_homologyπ_periodicCyclicHomologyU {n : ℤ} {A : C}
             M.periodicCyclicU.f (n - 2)) (n - 3) (by simp; omega)
           (M.comp_periodicCyclicU_f_d_eq_zero z hz) ≫
         M.periodicCyclic.homologyπ (n - 2) := by
-  rw [periodicCyclicHomologyU_def,
-    ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc _ _ _ z (n - 3) (n - 1)
-      (by simp; omega) (by simp) hz,
-    HomologicalComplex.homologyπ_naturality, HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
-  simp only [Category.assoc]
+  rw [periodicCyclicHomologyU_def]
+  exact ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap
+    M.periodicCyclicU (sub_add_cancel n 2) z (n - 3) (n - 1) (by simp; omega) (by simp) hz
 
 /-- On the classes coming from the stage `u ^ (-r) CC⁻(M)`, the map `u : HP_n(M) ⟶ HP_{n - 2}(M)`
 is induced by multiplication by `u` on that stage. -/
@@ -401,6 +412,18 @@ theorem homologyMap_toPeriodicCyclic_periodicCyclicHomologyU (r : ℕ) (n : ℤ)
   rw [periodicCyclicHomologyU_def, ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc,
     ← HomologicalComplex.homologyMap_comp, toPeriodicCyclicShiftTwo_periodicCyclicU,
     HomologicalComplex.homologyMap_comp]
+
+/-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` commutes with multiplication by `u`. -/
+@[reassoc]
+theorem negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic (n : ℤ) :
+    M.negativeCyclicHomologyU n ≫
+        HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic (n - 2) =
+      HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
+        M.periodicCyclicHomologyU n := by
+  rw [negativeCyclicHomologyU_def, periodicCyclicHomologyU_def, Category.assoc,
+    ← HomologicalComplex.homologyMap_comp, negativeCyclicU_negativeCyclicToPeriodicCyclic,
+    HomologicalComplex.homologyMap_comp,
+    ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc]
 
 variable {M} {N : MixedComplex C}
 

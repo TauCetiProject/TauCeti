@@ -47,6 +47,7 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
 * `TauCeti.MixedComplex.periodicCyclic`: the periodic cyclic complex `CP(M)`, the colimit of the
   stages, in a preadditive category with products and colimits indexed by `ℕ`.
 * `TauCeti.MixedComplex.toPeriodicCyclic M r`: the map from the stage `r` to `CP(M)`.
+* `TauCeti.MixedComplex.negativeCyclicToPeriodicCyclic`: the canonical map `CC⁻(M) ⟶ CP(M)`.
 * `TauCeti.MixedComplex.periodicCyclicDesc`: the chain map out of `CP(M)` given by compatible
   chain maps out of the stages.
 * `TauCeti.MixedComplex.periodicCyclicXDesc`: the morphism out of a term of `CP(M)` given by
@@ -69,6 +70,8 @@ coefficient `1` in `∏_{i ∈ ℤ} k` is not a Laurent series.
   the stage `r` already computes `CP(M)` in every degree `n ≤ 2 r + 1`.
 * `TauCeti.MixedComplex.toPeriodicCyclic_comp_periodicCyclicMap`: `CP(f)` restricts to `f` on
   each stage.
+* `TauCeti.MixedComplex.negativeCyclicToPeriodicCyclic_naturality`: the canonical map
+  `CC⁻(M) ⟶ CP(M)` is natural in `M`.
 
 ## References
 
@@ -427,6 +430,18 @@ lemma periodicCyclicStageInclusion_comp_toPeriodicCyclic (r : ℕ) :
   congr 1
   exact (M.periodicCyclicDiagram_map_succ r).symm
 
+/-- The canonical map `CC⁻(M) ⟶ CP(M)`, the inclusion `M⟦u⟧ ⟶ M((u))` of power series in Laurent
+series. -/
+noncomputable def negativeCyclicToPeriodicCyclic : M.negativeCyclic ⟶ M.periodicCyclic :=
+  M.periodicCyclicStageZeroIso.inv ≫ M.toPeriodicCyclic 0
+
+/-- On the stage `0`, which is `CC⁻(M)`, the canonical map is the map to `CP(M)`. -/
+@[reassoc (attr := simp)]
+lemma periodicCyclicStageZeroIso_hom_negativeCyclicToPeriodicCyclic :
+    M.periodicCyclicStageZeroIso.hom ≫ M.negativeCyclicToPeriodicCyclic =
+      M.toPeriodicCyclic 0 :=
+  Iso.hom_inv_id_assoc _ _
+
 /-- Two chain maps out of `CP(M)` agreeing on every stage are equal. -/
 @[ext]
 lemma periodicCyclic_hom_ext {K : ChainComplex C ℤ} {f g : M.periodicCyclic ⟶ K}
@@ -542,6 +557,24 @@ lemma periodicCyclicMap_comp (f : M ⟶ N) (g : N ⟶ P) :
     periodicCyclicMap (f ≫ g) = periodicCyclicMap f ≫ periodicCyclicMap g := by
   ext r : 1
   simp
+
+/-- The canonical map `CC⁻(M) ⟶ CP(M)` is natural in `M`. -/
+@[reassoc]
+lemma negativeCyclicToPeriodicCyclic_naturality (f : M ⟶ N) :
+    negativeCyclicMap f ≫ N.negativeCyclicToPeriodicCyclic =
+      M.negativeCyclicToPeriodicCyclic ≫ periodicCyclicMap f := by
+  simp [negativeCyclicToPeriodicCyclic, periodicCyclicStageZeroIso_inv_naturality_assoc]
+
+/-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` is natural in `M`. -/
+@[reassoc]
+theorem homologyMap_negativeCyclicToPeriodicCyclic_naturality [CategoryWithHomology C]
+    (f : M ⟶ N) (n : ℤ) :
+    HomologicalComplex.homologyMap (negativeCyclicMap f) n ≫
+        HomologicalComplex.homologyMap N.negativeCyclicToPeriodicCyclic n =
+      HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
+        HomologicalComplex.homologyMap (periodicCyclicMap f) n := by
+  rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    negativeCyclicToPeriodicCyclic_naturality]
 
 variable (C) in
 /-- The periodic cyclic complex as a functor from mixed complexes to chain complexes. -/

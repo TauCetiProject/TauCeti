@@ -38,7 +38,6 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
 
 ## Main definitions
 
-* `TauCeti.MixedComplex.negativeCyclicToPeriodicCyclic`: the canonical map `CC⁻(M) ⟶ CP(M)`.
 * `TauCeti.MixedComplex.periodicCyclicPrincipalPart`: the principal part `CP(M) ⟶ CC(M)[2]`, and
   `TauCeti.MixedComplex.periodicCyclicHomologyPrincipalPart`, the induced map
   `HP_n(M) ⟶ HC_{n - 2}(M)`.
@@ -56,8 +55,7 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
 * `TauCeti.MixedComplex.homologyMap_toCyclic_cyclicHomologyNorm`,
   `TauCeti.MixedComplex.cyclicHomologyNorm_homologyMap_fromNegativeCyclic`: the norm map factors
   the maps `B`.
-* `TauCeti.MixedComplex.negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic`,
-  `TauCeti.MixedComplex.periodicCyclicHomologyU_principalPart`,
+* `TauCeti.MixedComplex.periodicCyclicHomologyU_principalPart`,
   `TauCeti.MixedComplex.cyclicHomologyS_cyclicHomologyNorm`: compatibility with `u`.
 * `TauCeti.MixedComplex.isIso_homologyMap_negativeCyclicToPeriodicCyclic_of_nonpos`,
   `TauCeti.MixedComplex.isIso_periodicCyclicHomologyPrincipalPart_of_isZero`: for `M` vanishing in
@@ -227,40 +225,6 @@ lemma periodicCyclicStagePrincipalPart_naturality (f : M ⟶ N) (r : ℕ) :
 end Stages
 
 variable [HasColimitsOfShape ℕ C] (M : MixedComplex C)
-
-/-- The canonical map `CC⁻(M) ⟶ CP(M)`, the inclusion `M⟦u⟧ ⟶ M((u))` of power series in Laurent
-series. -/
-noncomputable def negativeCyclicToPeriodicCyclic : M.negativeCyclic ⟶ M.periodicCyclic :=
-  M.periodicCyclicStageZeroIso.inv ≫ M.toPeriodicCyclic 0
-
-/-- On the stage `0`, which is `CC⁻(M)`, the canonical map is the map to `CP(M)`. -/
-@[reassoc (attr := simp)]
-lemma periodicCyclicStageZeroIso_hom_negativeCyclicToPeriodicCyclic :
-    M.periodicCyclicStageZeroIso.hom ≫ M.negativeCyclicToPeriodicCyclic =
-      M.toPeriodicCyclic 0 :=
-  Iso.hom_inv_id_assoc _ _
-
-variable {M} in
-/-- The canonical map `CC⁻(M) ⟶ CP(M)` is natural in `M`. -/
-@[reassoc]
-lemma negativeCyclicToPeriodicCyclic_naturality {N : MixedComplex C} (f : M ⟶ N) :
-    negativeCyclicMap f ≫ N.negativeCyclicToPeriodicCyclic =
-      M.negativeCyclicToPeriodicCyclic ≫ periodicCyclicMap f := by
-  simp [negativeCyclicToPeriodicCyclic, periodicCyclicStageZeroIso_inv_naturality_assoc]
-
-/-- The canonical map commutes with multiplication by `u`. -/
-@[reassoc]
-lemma negativeCyclicU_negativeCyclicToPeriodicCyclic :
-    M.negativeCyclicU ≫ M.negativeCyclicToPeriodicCyclic =
-      HomologicalComplex.restrictionMap M.negativeCyclicToPeriodicCyclic _ ≫
-        M.periodicCyclicU := by
-  have h : M.negativeCyclicU ≫ M.periodicCyclicStageZeroIso.inv =
-      HomologicalComplex.restrictionMap M.periodicCyclicStageZeroIso.inv _ ≫
-        M.periodicCyclicStageU 0 := by
-    ext n : 1
-    ext (_ | i) <;> simp
-  rw [negativeCyclicToPeriodicCyclic, reassoc_of% h, HomologicalComplex.restrictionMap_comp,
-    Category.assoc, toPeriodicCyclicShiftTwo_periodicCyclicU]
 
 /-- The regular part of the elements of the stage `r` in degree `n`, dropping one coefficient of a
 negative power of `u` at a time. -/
@@ -434,81 +398,15 @@ private lemma comp_principalPartι_d {n : ℤ} {A : C} (z : A ⟶ M.cyclic.X (n 
 lemma comp_periodicCyclicPrincipalPart_f_d_eq_zero {n : ℤ} {A : C}
     (z : A ⟶ M.periodicCyclic.X n) (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
     (z ≫ M.periodicCyclicPrincipalPart.f n) ≫ M.cyclic.d (n - 2) (n - 3) = 0 :=
-  -- the transport along `n + -2 = n - 2` is the identity by definition
-  Category.comp_id (z ≫ M.periodicCyclicPrincipalPart.f n) ▸
-    (M.cyclic.comp_restriction_embeddingDown'Add_d_eq_zero_iff (-2) (sub_eq_add_neg n 2).symm
-      (by omega : n - 1 + -2 = n - 3) _).1
-      (by rw [Category.assoc, M.periodicCyclicPrincipalPart.comm, reassoc_of% hz, zero_comp])
+  M.comp_f_cyclicShiftTwo_d_eq_zero M.periodicCyclicPrincipalPart z hz
 
 end Preadditive
-
-section Cycles
-
-variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
-
-/-- Morphisms out of the homology in degree `n` agree if they agree on the class of every cycle. -/
-private lemma homology_hom_ext_liftCycles {K : ChainComplex C ℤ} {n k : ℤ}
-    (hk : (ComplexShape.down ℤ).next n = k) {X : C} {f g : K.homology n ⟶ X}
-    (h : ∀ (z : K.cycles n ⟶ K.X n) (hz : z ≫ K.d n k = 0),
-      K.liftCycles z k hk hz ≫ K.homologyπ n ≫ f = K.liftCycles z k hk hz ≫ K.homologyπ n ≫ g) :
-    f = g := by
-  rw [← cancel_epi (K.homologyπ n)]
-  simpa using h (K.iCycles n) (by simp)
-
-/-- A cycle in degree `n` has the same lift to the cycles, whichever way the next degree is
-written. -/
-private lemma liftCycles_eq_liftCycles {K : ChainComplex C ℤ} {n k k' : ℤ} {A : C}
-    {z z' : A ⟶ K.X n} (hz : z = z') (hk : (ComplexShape.down ℤ).next n = k)
-    (hk' : (ComplexShape.down ℤ).next n = k') (h : z ≫ K.d n k = 0) :
-    K.liftCycles z k hk h = K.liftCycles z' k' hk' (by subst hz hk; rwa [← hk']) := by
-  subst hz hk hk'
-  rfl
-
-/-- Cycles that differ by a boundary have the same class, whichever way the next degree is
-written. -/
-private lemma liftCycles_homologyπ_eq_of_eq_add {K : ChainComplex C ℤ} {n k k' l : ℤ} {A : C}
-    {z z' : A ⟶ K.X n} (x : A ⟶ K.X l) (hx : z = z' + x ≫ K.d l n)
-    (hk : (ComplexShape.down ℤ).next n = k) (hk' : (ComplexShape.down ℤ).next n = k')
-    (h : z ≫ K.d n k = 0) (h' : z' ≫ K.d n k' = 0) :
-    K.liftCycles z k hk h ≫ K.homologyπ n = K.liftCycles z' k' hk' h' ≫ K.homologyπ n := by
-  subst hk'
-  rw [liftCycles_eq_liftCycles rfl hk rfl, ← sub_eq_zero, ← Preadditive.sub_comp]
-  convert K.liftCycles_homologyπ_eq_zero_of_boundary (x ≫ K.d l n) _ rfl x rfl using 2
-  rw [← cancel_mono (K.iCycles n)]
-  simp [Preadditive.sub_comp, hx]
-
-end Cycles
 
 section Homology
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryWithHomology C]
-  [HasProductsOfShape ℕ C] [HasColimitsOfShape ℕ C]
-
-/-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` commutes with multiplication by `u`. -/
-@[reassoc]
-theorem negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic (M : MixedComplex C)
-    (n : ℤ) :
-    M.negativeCyclicHomologyU n ≫
-        HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic (n - 2) =
-      HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
-        M.periodicCyclicHomologyU n := by
-  rw [negativeCyclicHomologyU_def, periodicCyclicHomologyU_def, Category.assoc,
-    ← HomologicalComplex.homologyMap_comp, negativeCyclicU_negativeCyclicToPeriodicCyclic,
-    HomologicalComplex.homologyMap_comp,
-    ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc]
-
-/-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` is natural in `M`. -/
-@[reassoc]
-theorem homologyMap_negativeCyclicToPeriodicCyclic_naturality {M N : MixedComplex C} (f : M ⟶ N)
-    (n : ℤ) :
-    HomologicalComplex.homologyMap (negativeCyclicMap f) n ≫
-        HomologicalComplex.homologyMap N.negativeCyclicToPeriodicCyclic n =
-      HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
-        HomologicalComplex.homologyMap (periodicCyclicMap f) n := by
-  rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
-    negativeCyclicToPeriodicCyclic_naturality]
-
-variable [HasCoproductsOfShape ℕ C] (M : MixedComplex C)
+  [HasProductsOfShape ℕ C] [HasColimitsOfShape ℕ C] [HasCoproductsOfShape ℕ C]
+  (M : MixedComplex C)
 
 /-- The map `HP_n(M) ⟶ HC_{n - 2}(M)` induced by the principal part of Laurent series, through the
 identification of the homology of `CC(M)[2]` in degree `n` with `HC_{n - 2}(M)`. -/
@@ -533,13 +431,7 @@ theorem liftCycles_homologyπ_periodicCyclicHomologyPrincipalPart {n : ℤ} {A :
       M.cyclic.liftCycles (z ≫ M.periodicCyclicPrincipalPart.f n) (n - 3) (by simp; omega)
           (M.comp_periodicCyclicPrincipalPart_f_d_eq_zero z hz) ≫
         M.cyclic.homologyπ (n - 2) := by
-  rw [periodicCyclicHomologyPrincipalPart, HomologicalComplex.homologyπ_naturality_assoc,
-    HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
-    ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_hom _ _ _ _ (n - 1) (n - 3)
-      (by simp) (by simp; omega)]
-  congr 2
-  -- the transport along `n + -2 = n - 2` is the identity by definition
-  exact Category.comp_id _
+  rw [periodicCyclicHomologyPrincipalPart, liftCycles_homologyπ_homologyMap_cyclicShiftTwo]
 
 /-- The map `HP_n(M) ⟶ HC_{n - 2}(M)` takes multiplication by `u` to the map `S` of Connes' `SBI`
 sequence. -/
@@ -547,18 +439,21 @@ sequence. -/
 theorem periodicCyclicHomologyU_principalPart (n : ℤ) :
     M.periodicCyclicHomologyU n ≫ M.periodicCyclicHomologyPrincipalPart (n - 2) =
       M.periodicCyclicHomologyPrincipalPart n ≫ M.cyclicHomologyS (n - 2) := by
-  refine homology_hom_ext_liftCycles (k := n - 1) (by simp) fun z hz ↦ ?_
+  refine HomologicalComplex.homology_hom_ext_liftCycles (j := n - 1) (by simp) fun z hz ↦ ?_
   have h {m : ℤ} (hm : n = m) (h' : m - 2 = n - 2) :
       (M.periodicCyclic.XIsoOfEq hm).hom ≫ M.periodicCyclicPrincipalPart.f m ≫
         (M.cyclic.XIsoOfEq h').hom = M.periodicCyclicPrincipalPart.f n := by
     subst hm
     simp only [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.id_comp]
+    -- the terms `CC(M)[2]_n` and `CC(M)_{n - 2}` agree by definition, and so do their identities
     exact Category.comp_id (M.periodicCyclicPrincipalPart.f n)
   rw [liftCycles_homologyπ_periodicCyclicHomologyU_assoc,
     liftCycles_homologyπ_periodicCyclicHomologyPrincipalPart_assoc,
-    liftCycles_eq_liftCycles (K := M.periodicCyclic) (k' := n - 2 - 1) rfl _ (by simp),
+    HomologicalComplex.liftCycles_eq_liftCycles (K := M.periodicCyclic) (j' := n - 2 - 1) rfl _
+      (by simp),
     liftCycles_homologyπ_periodicCyclicHomologyPrincipalPart,
-    liftCycles_eq_liftCycles (K := M.cyclic) (n := n - 2) (k' := n - 2 - 1) rfl _ (by simp),
+    HomologicalComplex.liftCycles_eq_liftCycles (K := M.cyclic) (i := n - 2) (j' := n - 2 - 1) rfl _
+      (by simp),
     liftCycles_homologyπ_cyclicHomologyS]
   congr 2
   simp [periodicCyclicU_f_periodicCyclicPrincipalPart_f, reassoc_of% h]
@@ -679,10 +574,10 @@ homology. -/
 theorem homologyMap_toCyclic_cyclicHomologyNorm (n : ℤ) :
     HomologicalComplex.homologyMap M.toCyclic (n - 1) ≫
       M.cyclicHomologyNorm (n - 1) n (by omega) = M.negativeCyclicHomologyB n := by
-  refine homology_hom_ext_liftCycles (k := n - 2) (by simp; omega) fun x hx ↦ ?_
+  refine HomologicalComplex.homology_hom_ext_liftCycles (j := n - 2) (by simp; omega) fun x hx ↦ ?_
   rw [liftCycles_homologyπ_negativeCyclicHomologyB, HomologicalComplex.homologyπ_naturality_assoc,
     HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
-    liftCycles_eq_liftCycles rfl _ (by simp : _ = n - 1 - 1),
+    HomologicalComplex.liftCycles_eq_liftCycles rfl _ (by simp : _ = n - 1 - 1),
     liftCycles_homologyπ_cyclicHomologyNorm]
   congr 2
   simp
@@ -693,12 +588,12 @@ projection onto the `u ^ 0`-coefficient is the map `B` of Connes' `SBI` sequence
 theorem cyclicHomologyNorm_homologyMap_fromNegativeCyclic (n : ℤ) :
     M.cyclicHomologyNorm (n - 2) (n - 1) (by omega) ≫
       HomologicalComplex.homologyMap M.fromNegativeCyclic (n - 1) = M.cyclicHomologyB n := by
-  refine homology_hom_ext_liftCycles (k := n - 3) (by simp; omega) fun z hz ↦ ?_
+  refine HomologicalComplex.homology_hom_ext_liftCycles (j := n - 3) (by simp; omega) fun z hz ↦ ?_
   rw [liftCycles_homologyπ_cyclicHomologyB,
-    liftCycles_eq_liftCycles rfl _ (by simp : _ = n - 2 - 1),
+    HomologicalComplex.liftCycles_eq_liftCycles rfl _ (by simp : _ = n - 2 - 1),
     liftCycles_homologyπ_cyclicHomologyNorm_assoc, HomologicalComplex.homologyπ_naturality,
     HomologicalComplex.liftCycles_comp_cyclesMap_assoc,
-    liftCycles_eq_liftCycles _ _ (by simp; omega : _ = n - 2)]
+    HomologicalComplex.liftCycles_eq_liftCycles _ _ (by simp; omega : _ = n - 2)]
   simp
 
 /-- The norm map takes the map `S` of Connes' `SBI` sequence to multiplication by `u`. -/
@@ -706,7 +601,7 @@ theorem cyclicHomologyNorm_homologyMap_fromNegativeCyclic (n : ℤ) :
 theorem cyclicHomologyS_cyclicHomologyNorm (m n : ℤ) (h : m + 1 = n) :
     M.cyclicHomologyS m ≫ M.cyclicHomologyNorm (m - 2) (n - 2) (by omega) =
       M.cyclicHomologyNorm m n h ≫ M.negativeCyclicHomologyU n := by
-  refine homology_hom_ext_liftCycles (k := m - 1) (by simp) fun z hz ↦ ?_
+  refine HomologicalComplex.homology_hom_ext_liftCycles (j := m - 1) (by simp) fun z hz ↦ ?_
   -- the two cycles differ by the boundary of the `u ^ 0`-component of `z`, in the coefficient of
   -- `u ^ 0`
   have hz' : z ≫ M.cyclicπZero m ≫ M.complex.d m (n - 2) +
@@ -715,11 +610,12 @@ theorem cyclicHomologyS_cyclicHomologyNorm (m n : ℤ) (h : m + 1 = n) :
       reassoc_of% hz, zero_comp]
   have hb := eq_neg_of_add_eq_zero_left hz'
   rw [liftCycles_homologyπ_cyclicHomologyS_assoc,
-    liftCycles_eq_liftCycles (K := M.cyclic) (n := m - 2) (k' := m - 2 - 1) rfl _ (by simp),
+    HomologicalComplex.liftCycles_eq_liftCycles (K := M.cyclic) (i := m - 2) (j' := m - 2 - 1) rfl _
+      (by simp),
     liftCycles_homologyπ_cyclicHomologyNorm, liftCycles_homologyπ_cyclicHomologyNorm_assoc,
     liftCycles_homologyπ_negativeCyclicHomologyU]
-  refine (liftCycles_homologyπ_eq_of_eq_add (z ≫ M.cyclicπZero m ≫ M.negativeCyclicιZero m)
-    ?_ _ _ _ _).symm
+  refine (HomologicalComplex.liftCycles_homologyπ_eq_of_eq_add
+    (z ≫ M.cyclicπZero m ≫ M.negativeCyclicιZero m) ?_ _ _ _ _).symm
   simp only [Category.assoc, negativeCyclicιZero_d, Preadditive.comp_add,
     negativeCyclicιZero_XIsoOfEq_hom_assoc, B_comp_XIsoOfEq_hom_assoc, reassoc_of% hb,
     Preadditive.neg_comp]
