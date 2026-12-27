@@ -40,8 +40,8 @@ sum of the `𝔤_λ` with `λ(H) = c`.
   of `H` and for the sum of the eigenspaces with nonnegative eigenvalue.
 * `Submodule.iSup_restrictedRootSpace_eq_top_of_iSup_eigenspace_eq_top`: the restricted root spaces
   of an abelian subspace whose elements have diagonalizable `ad` span the Lie algebra.
-* `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the Lie
-  algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them.
+* `Submodule.iSup_inf_restrictedRootSpace_of_iSup_eq_top`: if the restricted root spaces span the
+  Lie algebra, a subspace stable under `ad 𝔞` is the sum of its intersections with them.
 * `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top`: the restricted root spaces of an
   abelian subspace of `𝔭` span `𝔤₀`;
   `LieEquiv.IsCartanInvolution.iSup_restrictedRootSpace_eq_top_of_isMaximalAbelianInP` is the form

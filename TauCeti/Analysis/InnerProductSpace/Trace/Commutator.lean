@@ -13,11 +13,12 @@ import Mathlib.Analysis.InnerProductSpace.Trace
 /-!
 # The trace of `[T, T*]` on an invariant subspace
 
-Let `T` be an endomorphism of a finite-dimensional inner product space, `T*` its adjoint, and `W` a
-subspace invariant under `T` and under `[T, T*] = T T* - T* T`. The trace of `[T, T*]` on `W` is
-nonnegative, and it is positive unless `W` is invariant under `T*`: in an orthonormal basis `b` of
-`W` it is `∑ i, (‖T* (b i)‖² - ‖T (b i)‖²)`, and `T` maps `W` to itself with the Hilbert-Schmidt
-norm of the compression of `T*` to `W`. For `W` the whole space the trace is zero.
+Let `T` be an endomorphism of an inner product space with an adjoint `T*`, and `W` a
+finite-dimensional subspace invariant under `T` and under `[T, T*] = T T* - T* T`. The trace of
+`[T, T*]` on `W` is nonnegative, and it is positive unless `W` is invariant under `T*`: in an
+orthonormal basis `b` of `W` it is `∑ i, (‖T* (b i)‖² - ‖T (b i)‖²)`, and `T` maps `W` to itself
+with the Hilbert-Schmidt norm of the compression of `T*` to `W`. If `W` is the whole space the trace
+is zero.
 
 The operators `T` and `S = T*` are given by the relation `⟪T x, y⟫ = ⟪x, S y⟫`, so that the result
 also applies to an adjoint pair for a positive definite bilinear form on a space without a chosen
@@ -56,11 +57,12 @@ private theorem sum_norm_sq_apply_eq {ι : Type*} [Fintype ι] {T S : E →ₗ[�
   exact Finset.sum_comm
 
 /-- **The trace of `[T, T*]` on an invariant subspace is positive** unless the subspace is also
-invariant under `T*`. Here `S` is the adjoint of `T`, and the subspace `W` is invariant under `T`
+invariant under `T*`. Here `S` is the adjoint of `T`, and the finite-dimensional subspace `W` is invariant under `T`
 and under `T S - S T`. -/
-theorem LinearMap.trace_restrict_commutator_pos [FiniteDimensional 𝕜 E] {T S : E →ₗ[𝕜] E}
-    (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) {W : Submodule 𝕜 E} (hT : ∀ x ∈ W, T x ∈ W)
-    (hW : ∀ x ∈ W, (T ∘ₗ S - S ∘ₗ T) x ∈ W) (hS : ¬ ∀ x ∈ W, S x ∈ W) :
+theorem LinearMap.trace_restrict_commutator_pos {T S : E →ₗ[𝕜] E}
+    (hTS : ∀ x y, ⟪T x, y⟫_𝕜 = ⟪x, S y⟫_𝕜) {W : Submodule 𝕜 E} [FiniteDimensional 𝕜 W]
+    (hT : ∀ x ∈ W, T x ∈ W) (hW : ∀ x ∈ W, (T ∘ₗ S - S ∘ₗ T) x ∈ W)
+    (hS : ¬ ∀ x ∈ W, S x ∈ W) :
     0 < RCLike.re (((T ∘ₗ S - S ∘ₗ T).restrict hW).trace 𝕜 W) := by
   let b := stdOrthonormalBasis 𝕜 W
   have hterm (i) : RCLike.re ⟪b i, (T ∘ₗ S - S ∘ₗ T).restrict hW (b i)⟫_𝕜 =
@@ -92,11 +94,12 @@ end InnerProductSpace
 
 /-- **The trace of `[T, T*]` on an invariant subspace is positive** unless the subspace is also
 invariant under `T*`, for adjoints with respect to a positive definite symmetric bilinear form `B`
-on a finite-dimensional real vector space. -/
+on a real vector space. -/
 theorem LinearMap.BilinForm.trace_restrict_commutator_pos {V : Type*} [AddCommGroup V] [Module ℝ V]
-    [FiniteDimensional ℝ V] {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
+    {B : LinearMap.BilinForm ℝ V} (hB : B.IsSymm)
     (hpos : B.toQuadraticMap.PosDef) {T S : V →ₗ[ℝ] V} (hTS : ∀ x y, B (T x) y = B x (S y))
-    {W : Submodule ℝ V} (hT : ∀ x ∈ W, T x ∈ W) (hW : ∀ x ∈ W, (T ∘ₗ S - S ∘ₗ T) x ∈ W)
+    {W : Submodule ℝ V} [FiniteDimensional ℝ W] (hT : ∀ x ∈ W, T x ∈ W)
+    (hW : ∀ x ∈ W, (T ∘ₗ S - S ∘ₗ T) x ∈ W)
     (hS : ¬ ∀ x ∈ W, S x ∈ W) : 0 < ((T ∘ₗ S - S ∘ₗ T).restrict hW).trace ℝ W := by
   let core : InnerProductSpace.Core ℝ V :=
     { inner x y := B x y
