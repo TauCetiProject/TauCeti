@@ -18,12 +18,12 @@ Let `s` be a subset of a manifold `M` and `y` a point of `s`. A differentiable m
 fixes the points of `s` near `y` has a differential at `y` that fixes the tangent vectors of `s`,
 the span of its tangent cone (`HasMFDerivAt.apply_eq_self_of_mem_span_mtangentConeAt`).
 
-Suppose that `J : V → M` is differentiable at `0` and parametrizes `s` near `y`: every point `z` of
-`s` near `y` is `J (ρ z)`, for a map `ρ : M → V` differentiable at `y` with `ρ y = 0`. Then
-`z ↦ J (ρ z)` fixes the points of `s`, so the tangent space of `s` at `y` lies in the range of the
-derivative of `J` (`MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv`). When `J` is defined on
-a product `P × V` and its slice `v ↦ J (0, v)` parametrizes `s`, the tangent space lies in the range
-of the partial derivative of `J` in the variable of `V`
+Suppose that `J : V → M` parametrizes `s` near `y`: every point `z` of `s` near `y` is `J (ρ z)`,
+for a map `ρ : M → V` differentiable at `y`, and `J` is differentiable at `ρ y`. Then
+`z ↦ J (ρ z)` fixes the points of `s` near `y`, so the tangent space of `s` at `y` lies in the range
+of the derivative of `J` at `ρ y` (`MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv`). When
+`J` is defined on a product `P × V` and its slice `v ↦ J (p, v)` parametrizes `s`, the tangent space
+lies in the range of the partial derivative of `J` in the variable of `V`
 (`MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv_comp_inr`). This applies to families of
 subsets with parameters in `P`, such as the strata of a space with corners in the directions of its
 depth coordinates.
@@ -68,44 +68,38 @@ theorem HasMFDerivAt.apply_eq_self_of_mem_span_mtangentConeAt {𝕜 : Type*}
       (TauCeti.mtangentConeAt_def I s y ▸ hw)
   exact hle hv
 
-/-- **The tangent space of a parametrized set.** Let `J : V → M` be differentiable at `0`, and let
-the points `z` of `s` near `y` be the points `J (ρ z)`, for a map `ρ : M → V` differentiable at
-`y ∈ s` with `ρ y = 0`. Then the tangent space of `s` at `y` lies in the range of the derivative of
-`J` at `0`. -/
+/-- **The tangent space of a parametrized set.** Let `ρ : M → V` be differentiable at `y ∈ s`, let
+`J : V → M` be differentiable at `ρ y`, and let `J (ρ z) = z` for the points `z` of `s` near `y`.
+Then the tangent space of `s` at `y` lies in the range of the derivative of `J` at `ρ y`. -/
 theorem MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] {I : ModelWithCorners 𝕜 E H} {V : Type*}
-    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {J : V → M} (hJ : MDifferentiableAt 𝓘(𝕜, V) I J 0)
-    {s : Set M} {y : M} (hy : y ∈ s) {ρ : M → V} (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y)
-    (hρy : ρ y = 0) (hJρ : ∀ᶠ z in 𝓝[s] y, J (ρ z) = z) :
+    [NormedAddCommGroup V] [NormedSpace 𝕜 V] {J : V → M} {s : Set M} {y : M} {ρ : M → V}
+    (hJ : MDifferentiableAt 𝓘(𝕜, V) I J (ρ y)) (hy : y ∈ s)
+    (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y) (hJρ : ∀ᶠ z in 𝓝[s] y, J (ρ z) = z) :
     Submodule.span 𝕜 (TauCeti.mtangentConeAt I s y) ≤
-      LinearMap.range ((mfderiv 𝓘(𝕜, V) I J 0).toLinearMap : V →ₗ[𝕜] E) := by
+      LinearMap.range ((mfderiv 𝓘(𝕜, V) I J (ρ y)).toLinearMap : V →ₗ[𝕜] E) := by
   intro v hv
   let ρ' : TangentSpace I y →L[𝕜] V := mfderiv I 𝓘(𝕜, V) ρ y
-  have hJ' : HasMFDerivAt 𝓘(𝕜, V) I J (ρ y) (mfderiv 𝓘(𝕜, V) I J (ρ y)) := by
-    rw [hρy]
-    exact hJ.hasMFDerivAt
-  have h := (hJ'.comp y hρ.hasMFDerivAt).apply_eq_self_of_mem_span_mtangentConeAt hy hJρ hv
-  refine ⟨ρ' v, Eq.trans ?_ h⟩
-  rw [hρy]
-  rfl
+  exact ⟨ρ' v, (hJ.hasMFDerivAt.comp y
+    hρ.hasMFDerivAt).apply_eq_self_of_mem_span_mtangentConeAt hy hJρ hv⟩
 
-/-- **The tangent space of a set parametrized by a slice.** Let `J : P × V → M` be differentiable
-at `0`, and let the points `z` of `s` near `y` be the points `J (0, ρ z)`, for a map `ρ : M → V`
-differentiable at `y ∈ s` with `ρ y = 0`. Then the tangent space of `s` at `y` lies in the range of
-the derivative of `J` at `0` in the direction of `V`. -/
+/-- **The tangent space of a set parametrized by a slice.** Let `ρ : M → V` be differentiable at
+`y ∈ s`, let `J : P × V → M` be differentiable at `(p, ρ y)`, and let `J (p, ρ z) = z` for the
+points `z` of `s` near `y`. Then the tangent space of `s` at `y` lies in the range of the derivative
+of `J` at `(p, ρ y)` in the direction of `V`. -/
 theorem MDifferentiableAt.span_mtangentConeAt_le_range_mfderiv_comp_inr {𝕜 : Type*}
     [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] {I : ModelWithCorners 𝕜 E H} {P V : Type*}
     [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup V] [NormedSpace 𝕜 V]
-    {J : P × V → M} (hJ : MDifferentiableAt 𝓘(𝕜, P × V) I J 0) {s : Set M} {y : M} (hy : y ∈ s)
-    {ρ : M → V} (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y) (hρy : ρ y = 0)
-    (hJρ : ∀ᶠ z in 𝓝[s] y, J (0, ρ z) = z) :
+    {J : P × V → M} {s : Set M} {y : M} {ρ : M → V} {p : P}
+    (hJ : MDifferentiableAt 𝓘(𝕜, P × V) I J (p, ρ y)) (hy : y ∈ s)
+    (hρ : MDifferentiableAt I 𝓘(𝕜, V) ρ y) (hJρ : ∀ᶠ z in 𝓝[s] y, J (p, ρ z) = z) :
     Submodule.span 𝕜 (TauCeti.mtangentConeAt I s y) ≤
-      LinearMap.range (((mfderiv 𝓘(𝕜, P × V) I J 0).toLinearMap : P × V →ₗ[𝕜] E).comp
+      LinearMap.range (((mfderiv 𝓘(𝕜, P × V) I J (p, ρ y)).toLinearMap : P × V →ₗ[𝕜] E).comp
         (.inr 𝕜 P V)) := by
-  have hinr : HasMFDerivAt 𝓘(𝕜, V) 𝓘(𝕜, P × V) (fun v : V ↦ ((0 : P), v)) 0
-      (ContinuousLinearMap.inr 𝕜 P V) := (hasFDerivAt_prodMk_right (0 : P) 0).hasMFDerivAt
-  have hcomp := hJ.hasMFDerivAt.comp (0 : V) hinr
-  have h := (hcomp.mdifferentiableAt.span_mtangentConeAt_le_range_mfderiv hy hρ hρy hJρ)
+  have hinr : HasMFDerivAt 𝓘(𝕜, V) 𝓘(𝕜, P × V) (fun v : V ↦ (p, v)) (ρ y)
+      (ContinuousLinearMap.inr 𝕜 P V) := (hasFDerivAt_prodMk_right p (ρ y)).hasMFDerivAt
+  have hcomp := hJ.hasMFDerivAt.comp (ρ y) hinr
+  have h := hcomp.mdifferentiableAt.span_mtangentConeAt_le_range_mfderiv hy hρ hJρ
   rwa [hcomp.mfderiv] at h
 
 /-- **Parametrizing a submanifold.** Let the `C^n` chart `q` flatten the set `A` onto a subspace `L`
@@ -144,9 +138,12 @@ theorem TauCeti.IsSliceChart.exists_parametrization {𝕜 : Type*} [RCLike 𝕜]
     · rw [q.right_inv hsq]
       exact L.add_mem hyL (e.symm s).property
     · simp only [comp_apply, q.right_inv hsq, j, add_sub_cancel_left, hpr, e.apply_symm_apply]
-  · refine (hG.mdifferentiableAt hn).span_mtangentConeAt_le_range_mfderiv hy
+  · have hρy : e (pr (q y - q y)) = 0 := by simp
+    rw [← hρy] at hG ⊢
+    refine (hG.mdifferentiableAt hn).span_mtangentConeAt_le_range_mfderiv
+      (ρ := fun z ↦ e (pr (q z - q y))) hy
       ((hρ.contMDiff.contMDiffAt.comp y (contMDiffAt_of_mem_maximalAtlas hq hyq)).mdifferentiableAt
-        hn) (by simp) ?_
+        hn) ?_
     filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (q.open_source.mem_nhds hyq)]
       with z hz hzq
     exact hGρ z ⟨hzq, hz⟩

@@ -687,12 +687,14 @@ theorem exists_coordinates_closure_unbrokenReadings (hf : IsMorse 𝓘(ℝ, E) f
     rw [hs, E'.symm_apply_apply]
   · exact (tendsto_nhdsWithin_iff.2 ⟨hE.mono_left nhdsWithin_le_nhds,
       eventually_mem_nhdsWithin.mono fun s hs ↦ hs⟩).eventually hLu
-  · refine (hLd'.mdifferentiableAt one_ne_zero).span_mtangentConeAt_le_range_mfderiv_comp_inr hy
-      (ρ := fun z ↦ e (0, T.exitNeg z - T.exitNeg T.y)) ?_ ?_ ?_
+  · have hρy : ((0 : Fin (n + 1) → ℝ), e (0, T.exitNeg T.y - T.exitNeg T.y)) = 0 := by
+      rw [sub_self]
+      exact congrArg (Prod.mk 0) (map_zero e)
+    rw [← hρy] at hLd' ⊢
+    refine (hLd'.mdifferentiableAt one_ne_zero).span_mtangentConeAt_le_range_mfderiv_comp_inr
+      (ρ := fun z ↦ e (0, T.exitNeg z - T.exitNeg T.y)) hy ?_ ?_
     · have hρ : ContDiff ℝ 1 fun v : N ↦ e (0, v - T.exitNeg T.y) := e.contDiff.comp (by fun_prop)
       exact (hρ.contMDiff.contMDiffAt.comp T.y T.contMDiffAt_exitNeg).mdifferentiableAt one_ne_zero
-    · rw [sub_self]
-      exact map_zero e
     · filter_upwards [hLz] with z hz
       refine Eq.trans (congrArg (fun s ↦ (L s).2) ?_) hz
       exact Prod.ext rfl (e.symm_apply_apply _)

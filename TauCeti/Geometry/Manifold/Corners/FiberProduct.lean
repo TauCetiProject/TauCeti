@@ -93,16 +93,6 @@ namespace IsCoordinates
 variable {L ι V F : Type*} [TopologicalSpace L] [NormedAddCommGroup V] [NormedAddCommGroup F]
   {O : Set L} {C : L → (ι → ℝ) × V} {Λ : (ι → ℝ) × V → L}
 
-/-- If a set `S` is given on a compact set `K` by the equation `f = 0`, with `f` continuous on `K`,
-then the part of `S` in `K` is compact. -/
-private theorem isCompact_preimage_val_of_mem_iff_eq_zero {S K : Set L} (hK : IsCompact K)
-    {f : L → E} (hf : ContinuousOn f K) (hS : ∀ p ∈ K, p ∈ S ↔ f p = 0) :
-    IsCompact ((Subtype.val : S → L) ⁻¹' K) := by
-  rw [IsInducing.subtypeVal.isCompact_iff, Subtype.image_preimage_coe, inter_comm]
-  convert hK.inter_preimage hf (isClosed_singleton (x := 0)) using 1
-  ext p
-  exact and_congr_right (hS p)
-
 /-- **The zero set of a function in coordinates.** Let the set `S` be given near `w`, in the
 coordinates `C`, by the equation `D = 0`, and let the depth coordinates and the values of `D` be
 coordinates of a chart `Ψ` of `(ι → ℝ) × V` at `0`. Then `S` is a corner ball near `w`, with the
@@ -149,7 +139,7 @@ private theorem exists_homeomorph_cornerBall [Finite ι] {S : Set L} {w : S}
   obtain ⟨O', δ, χ, hO', hwO', hON, hδ, hχ⟩ := exists_homeomorph_cornerBall_of_injOn
     (Ξ := fun p : S ↦ ((C p).1, (Ψ (C p)).2)) (Λ := Λ')
     (continuous_subtypeVal.continuousAt.preimage_mem_nhds hK)
-    (isCompact_preimage_val_of_mem_iff_eq_zero hKc hDc fun p hp ↦ (hKs hp).2.1)
+    (hKc.preimage_subtypeVal_of_forall_mem_iff hDc isClosed_singleton fun p hp ↦ (hKs hp).2.1)
     ((continuous_fst.comp_continuousOn hCc).prodMk (continuous_snd.comp_continuousOn
       (Ψ.continuousOn.comp hCc fun p hp ↦ (hKs hp).2.2)))
     (fun p hp p' hp' heq ↦ Subtype.ext (h.injOn (hKs hp).1 (hKs hp').1
