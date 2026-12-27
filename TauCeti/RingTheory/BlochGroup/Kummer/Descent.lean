@@ -120,39 +120,6 @@ theorem isConnectingCocycle_kummerValueOfPow (hn : Odd n) (hζ : IsPrimitiveRoot
   funext σ τ
   rw [IsPrimitiveRoot.kummerExteriorPairing_ιMulti]
 
-/-- The Kummer subfield `K = L(a ^ (1 / n) : a ∈ Fˣ)` of `E` is Galois over `L` and contains an
-`n`-th root of every unit of `F`. The last clause says that `F → K → E` composes to the given map,
-in the form used by `powerClassMap_kummerHom`. -/
-private theorem exists_isGalois_forall_exists_pow_eq (hζ : IsPrimitiveRoot ζ n)
-    (hE : ∀ a : F, IsUnit a → ∃ x : E, x ^ n = algebraMap F E a) :
-    ∃ K : IntermediateField L E, IsGalois L K ∧
-      (∀ a : F, IsUnit a → ∃ x : K, x ^ n = algebraMap F K a) ∧
-      (algebraMap K E).comp (algebraMap F K) = (algebraMap F E).comp (RingHom.id F) := by
-  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, IsPrimitiveRoot.coe_units_iff.2 hζ⟩, inferInstance⟩
-  have hroots := exists_pow_eq_kummerField (E := E) (n := n)
-    (Δ := (Units.map (algebraMap F L : F →* L)).range) (by
-      rintro _ ⟨u, rfl⟩
-      simpa [← IsScalarTower.algebraMap_apply F L E] using hE u u.isUnit)
-  refine ⟨kummerField E n (Units.map (algebraMap F L : F →* L)).range, inferInstance,
-    fun a ha ↦ ?_, ?_⟩
-  · simpa [← IsScalarTower.algebraMap_apply F L] using hroots _ ⟨ha.unit, rfl⟩
-  · rw [RingHom.comp_id, IsScalarTower.algebraMap_eq F L (kummerField E n _), ← RingHom.comp_assoc,
-      ← IsScalarTower.algebraMap_eq L _ E, ← IsScalarTower.algebraMap_eq F L E]
-
-omit [NeZero n] in
-/-- If a power class of an intermediate field `K` of `E/L` comes from `Lˣ`, so does its image in
-`Eˣ`. -/
-private theorem toMul_mem_range_of_powerClassMap_eq {K : IntermediateField L E}
-    {x : Additive (powerClassQuotient Kˣ n)} {y : Additive (powerClassQuotient Eˣ n)}
-    (hx : x.toMul ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range)
-    (hxy : (powerClassMap n (Units.map (algebraMap K E : K →* E))).toAdditive x = y) :
-    y.toMul ∈ (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
-  have hL : (Units.map (algebraMap K E : K →* E)).comp (Units.map (algebraMap L K : L →* K)) =
-      Units.map (algebraMap L E : L →* E) :=
-    MonoidHom.ext fun a ↦ Units.ext <| by simp [← IsScalarTower.algebraMap_apply L K E]
-  rw [← hxy, MonoidHom.toAdditive_apply_apply, toMul_ofMul, ← hL]
-  exact powerClassMap_mem_range_comp n _ hx
-
 namespace preBloch
 
 /-- **The connecting cocycle of the Kummer homomorphism.** For odd `n`, a primitive `n`-th root of
@@ -222,13 +189,21 @@ theorem kummerHom_mem_range_powerClassMap_of_mem_exteriorBlochGroup (hn : Odd n)
     (kummerHom (hζ.algebraMap_units (A := E)).pow_eq_one hE z).toMul ∈
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
   have : NeZero n := ⟨hn.pos.ne'⟩
-  obtain ⟨K, _, hK, hF⟩ := exists_isGalois_forall_exists_pow_eq hζ hE
-  refine toMul_mem_range_of_powerClassMap_eq
-    (hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hK
+  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, IsPrimitiveRoot.coe_units_iff.2 hζ⟩, inferInstance⟩
+  -- The value comes from the Kummer field `K` of the units of `F`, which is Galois over `L`.
+  let K := kummerField E n (Units.map (algebraMap F L : F →* L)).range
+  have hK : ∀ a : F, IsUnit a → ∃ x : K, x ^ n = algebraMap F K a :=
+    exists_pow_eq_kummerField_range_units hE
+  have : IsScalarTower F K E := .to₁₃₄ F L K E
+  have hKE := powerClassMap_kummerHom (hζ.algebraMap_units (A := K)).pow_eq_one hK
+    (f := RingHom.id F) (g := algebraMap K E)
+    (by rw [RingHom.comp_id, ← IsScalarTower.algebraMap_eq]) hE z
+  simp only [← IsScalarTower.algebraMap_apply, map_id, AddMonoidHom.id_apply] at hKE
+  rw [← hKE, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  exact powerClassMap_algebraMap_mem_range <|
+    hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hK
       (isConnectingCocycle_kummerHom hn hζ hK z) fun σ τ ↦ by
-        rw [mem_exteriorBlochGroup.1 hz, map_zero]) ?_
-  simpa only [← IsScalarTower.algebraMap_apply, map_id, AddMonoidHom.id_apply] using
-    powerClassMap_kummerHom (hζ.algebraMap_units (A := K)).pow_eq_one hK hF hE z
+        rw [mem_exteriorBlochGroup.1 hz, map_zero]
 
 omit [NeZero n] in
 /-- **Descent on the Bloch group.** For odd `n`, the Kummer homomorphism sends the Bloch group of
@@ -357,12 +332,19 @@ theorem kummerHom_mem_range_powerClassMap_of_mem_projExteriorBlochGroup (hn : Od
       (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
   obtain ⟨α, hα, rfl⟩ := mem_projExteriorBlochGroup.1 hz
   have : NeZero n := ⟨hn.pos.ne'⟩
-  obtain ⟨K, _, hK, hF⟩ := exists_isGalois_forall_exists_pow_eq hζ hE
-  refine toMul_mem_range_of_powerClassMap_eq
-    (hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hK
-      (isConnectingCocycle_kummerHom_mk hn hζ hK α) fun σ τ ↦ by rw [hα, map_zero]) ?_
-  simpa only [← IsScalarTower.algebraMap_apply, map_id, AddMonoidHom.id_apply] using
-    powerClassMap_kummerHom hn (hζ.algebraMap_units (A := K)).pow_eq_one hK hF hE (mk F α)
+  have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, IsPrimitiveRoot.coe_units_iff.2 hζ⟩, inferInstance⟩
+  let K := kummerField E n (Units.map (algebraMap F L : F →* L)).range
+  have hK : ∀ a : F, IsUnit a → ∃ x : K, x ^ n = algebraMap F K a :=
+    exists_pow_eq_kummerField_range_units hE
+  have : IsScalarTower F K E := .to₁₃₄ F L K E
+  have hKE := powerClassMap_kummerHom hn (hζ.algebraMap_units (A := K)).pow_eq_one hK
+    (f := RingHom.id F) (g := algebraMap K E)
+    (by rw [RingHom.comp_id, ← IsScalarTower.algebraMap_eq]) hE (mk F α)
+  simp only [← IsScalarTower.algebraMap_apply, map_id, AddMonoidHom.id_apply] at hKE
+  rw [← hKE, MonoidHom.toAdditive_apply_apply, toMul_ofMul]
+  exact powerClassMap_algebraMap_mem_range <|
+    hζ.mem_range_of_isConnectingCocycle_kummerExteriorPairing hK
+      (isConnectingCocycle_kummerHom_mk hn hζ hK α) fun σ τ ↦ by rw [hα, map_zero]
 
 /-- **The descent criterion on the projective line.** For odd `n` and a Galois extension `E/L` with
 commutative group, the value of the Kummer homomorphism at the class of `α ∈ ℤ[ℙ¹(F)]` is the class

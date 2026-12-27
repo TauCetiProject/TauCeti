@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.Topology.Algebra.GroupAction.Discrete
 
 /-!
 # Descent of power classes
@@ -47,6 +48,8 @@ obstruction which can be read off from any cocycle: if `x` comes from `Lˣ`, eve
 
 ## Main results
 
+* `TauCeti.powerClassMap_algebraMap_mem_range`: in a tower `L → K → E`, power classes of `Kˣ` coming
+  from `Lˣ` map to power classes of `Eˣ` coming from `Lˣ`.
 * `TauCeti.IsConnectingCocycle.pow_eq_one`, `TauCeti.IsConnectingCocycle.mul_eq_mul`,
   `TauCeti.IsConnectingCocycle.isMulCocycle₂`: a function arising from a power class is a
   `2`-cocycle with values in the `n`-th roots of unity.
@@ -75,6 +78,19 @@ public section
 open groupCohomology
 
 namespace TauCeti
+
+/-- In a tower `L → K → E`, if a power class of `Kˣ` is the class of a unit of `L`, so is its image
+among the power classes of `Eˣ`. -/
+theorem powerClassMap_algebraMap_mem_range {L K E : Type*} [CommSemiring L] [CommSemiring K]
+    [CommSemiring E] [Algebra L K] [Algebra K E] [Algebra L E] [IsScalarTower L K E] {n : ℕ}
+    {x : powerClassQuotient Kˣ n}
+    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range) :
+    powerClassMap n (Units.map (algebraMap K E : K →* E)) x ∈
+      (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
+  have hL : (Units.map (algebraMap K E : K →* E)).comp (Units.map (algebraMap L K : L →* K)) =
+      Units.map (algebraMap L E : L →* E) :=
+    MonoidHom.ext fun a ↦ Units.ext <| by simp [← IsScalarTower.algebraMap_apply L K E]
+  exact hL ▸ powerClassMap_mem_range_comp n _ hx
 
 variable {L E : Type*} [Field L] [Field E] [Algebra L E] {n : ℕ}
 
@@ -228,10 +244,9 @@ theorem exists_eq_mul_coboundary [Algebra.IsIntegral L E] [NeZero n]
   obtain ⟨w, h, v, hv, hwv, hwn, hcd⟩ := exists_eq_mul_coboundary_aux hc hd
   refine ⟨w, .desc _ (Units.map (algebraMap L E : L →* E)) ?_
     (Units.map_injective (algebraMap L E).injective), hwn, hcd⟩
-  have hh : IsLocallyConstant fun σ : Gal(E/L) ↦ σ • h := by
-    refine .desc _ Units.val ?_ Units.val_injective
-    convert (Algebra.IsIntegral.isIntegral (R := L) (h : E)).isLocallyConstant_apply using 2 with σ
-    rw [Function.comp_apply, AlgEquiv.smul_units_def, Units.coe_map, MonoidHom.coe_ofClass]
+  have hh : IsLocallyConstant fun σ : Gal(E/L) ↦ σ • h :=
+    isLocallyConstant_smul_of_isOpen_stabilizer <|
+      h.stabilizer_isOpen_of_isIntegral (Algebra.IsIntegral.isIntegral _)
   have hcomp : Units.map (algebraMap L E : L →* E) ∘ w = v * fun σ ↦ σ • h := funext hwv
   exact hcomp ▸ hv.mul hh
 

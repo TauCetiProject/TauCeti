@@ -102,19 +102,13 @@ private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
   obtain ⟨c, rfl⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) (hx.trans hy.symm)
   rw [map_mul, σ.commutes, hz, hk, toMul_ofMul, mul_left_comm]
 
-/-- The exponent `k` with `σ x = ζ ^ k * x` is determined by a single nonzero `x`. -/
-private theorem eq_of_rootHom_mul_eq (hζ : IsPrimitiveRoot ζ n) {k l : ZMod n} {x : E}
-    (hx : x ≠ 0) (h : algebraMap L E ((hζ.rootHom k).toMul : Lˣ) * x =
-      algebraMap L E ((hζ.rootHom l).toMul : Lˣ) * x) : k = l :=
-  hζ.rootHom_injective <| toMul.injective <| Units.ext <| (algebraMap L E).injective <|
-    mul_right_cancel₀ hx h
-
 /-- If every `σ ∈ Gal(E/L)` multiplies some `y ≠ 0` by `ζ ^ u σ`, the exponents `u σ` are additive
 in `σ`. -/
 theorem apply_mul_eq_add_of_forall_apply_eq (hζ : IsPrimitiveRoot ζ n) {y : E} (hy : y ≠ 0)
     {u : Gal(E/L) → ZMod n} (hu : ∀ σ, σ y = algebraMap L E ((hζ.rootHom (u σ)).toMul : Lˣ) * y)
     (σ τ : Gal(E/L)) : u (σ * τ) = u σ + u τ := by
-  refine eq_of_rootHom_mul_eq hζ hy ?_
+  refine hζ.injective_map_rootHom_mul (algebraMap L E).injective (IsRegular.of_ne_zero hy).right ?_
+  dsimp only
   rw [← hu, AlgEquiv.mul_apply, hu τ, map_mul, AlgEquiv.commutes, hu σ, map_add, toMul_add,
     Units.val_mul, map_mul]
   ring
@@ -128,7 +122,9 @@ private theorem choose_exists_kummerExponent_mul (hζ : IsPrimitiveRoot ζ n)
   obtain ⟨y, hy⟩ := hE b b.isUnit
   have hxy : (x * y) ^ n = algebraMap F E (a * b : Fˣ) := by
     rw [mul_pow, hx, hy, Units.val_mul, map_mul]
-  refine eq_of_rootHom_mul_eq hζ (ne_zero_of_pow_eq_algebraMap hxy) ?_
+  refine hζ.injective_map_rootHom_mul (algebraMap L E).injective
+    (IsRegular.of_ne_zero (ne_zero_of_pow_eq_algebraMap hxy)).right ?_
+  dsimp only
   rw [← (exists_kummerExponent hζ hE σ (a * b)).choose_spec _ hxy, map_mul,
     (exists_kummerExponent hζ hE σ a).choose_spec _ hx,
     (exists_kummerExponent hζ hE σ b).choose_spec _ hy, map_add, toMul_add, Units.val_mul, map_mul]
@@ -168,7 +164,8 @@ theorem kummerExponent_eq_iff {σ : Gal(E/L)} {a : Fˣ} {x : E} (hx : x ^ n = al
     hζ.kummerExponent hE (ofMul σ) (ofMul a) = k ↔
       σ x = algebraMap L E ((hζ.rootHom k).toMul : Lˣ) * x := by
   rw [apply_eq_rootHom_kummerExponent_mul hζ hE σ hx]
-  exact ⟨fun h ↦ by rw [h], eq_of_rootHom_mul_eq hζ (ne_zero_of_pow_eq_algebraMap hx)⟩
+  exact (hζ.injective_map_rootHom_mul (algebraMap L E).injective
+    (IsRegular.of_ne_zero (ne_zero_of_pow_eq_algebraMap hx)).right).eq_iff.symm
 
 /-- The Kummer exponent `κ σ a` vanishes exactly when `σ` fixes any one `n`-th root of `a`. -/
 theorem kummerExponent_eq_zero_iff {σ : Gal(E/L)} {a : Fˣ} {x : E}
@@ -199,9 +196,9 @@ theorem kummerExponent_restrictNormalHom {F' : Type*} [CommRing F'] [Algebra F' 
       hζ.kummerExponent hE (ofMul σ) ((Units.map (f : F' →* F)).toAdditive a) := by
   obtain ⟨x, hx⟩ := hK a.toMul a.toMul.isUnit
   have hx' : (x : E) ^ n = algebraMap F E (Units.map (f : F' →* F) a.toMul) := by
-    rw [Units.coe_map, MonoidHom.coe_ofClass, IsScalarTower.algebraMap_apply F L E,
-      ← RingHom.comp_apply (algebraMap F L), hf, IsScalarTower.algebraMap_apply L K E,
-      ← IsScalarTower.algebraMap_apply F' L K, ← hx, map_pow, IntermediateField.algebraMap_apply]
+    have h := congrArg (algebraMap K E) hx
+    rw [IsScalarTower.algebraMap_apply F' L K, ← hf, ← IsScalarTower.algebraMap_apply L K E] at h
+    simpa [← IsScalarTower.algebraMap_apply F L E] using h
   exact ((kummerExponent_eq_iff_restrictNormalHom hζ hE hx').2
     (apply_eq_rootHom_kummerExponent_mul hζ hK _ hx)).symm
 
@@ -214,7 +211,7 @@ theorem isLocallyConstant_kummerExponent (a : Additive Fˣ) :
     rw [hx, IsScalarTower.algebraMap_apply F L E]
     exact isIntegral_algebraMap
   refine .desc _ (fun k ↦ algebraMap L E ((hζ.rootHom k).toMul : Lˣ) * x) ?_
-    fun _ _ ↦ eq_of_rootHom_mul_eq hζ hx0
+    (hζ.injective_map_rootHom_mul (algebraMap L E).injective (IsRegular.of_ne_zero hx0).right)
   convert hint.isLocallyConstant_apply using 2 with σ
   exact (apply_eq_rootHom_kummerExponent_mul hζ hE σ hx).symm
 

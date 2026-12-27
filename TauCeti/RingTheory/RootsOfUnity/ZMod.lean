@@ -68,8 +68,9 @@ their additive homomorphisms to `ZMod n`.
   `IsPrimitiveRoot.zmodEquivRootsOfUnity_symm_apply_pow`: its inverse sends `ζ ^ i` back to `i`.
 * `IsPrimitiveRoot.rootHom`: the same map `i ↦ ζ ^ i`, for a cyclic `μ_k` (as over a domain), with
   values in all of `Additive Mˣ` (`IsPrimitiveRoot.coe_toMul_rootHom`: its value at `t` is
-  `ζ ^ t.val`); it is injective (`IsPrimitiveRoot.rootHom_injective`) with image
-  the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
+  `ζ ^ t.val`); it is injective (`IsPrimitiveRoot.rootHom_injective`), also
+  after multiplying by a right-cancellable element (`IsPrimitiveRoot.injective_map_rootHom_mul`),
+  with image the `k`-torsion (`IsPrimitiveRoot.exists_rootHom_eq`).
 * `IsPrimitiveRoot.rootsOfUnityToRatAddCircle`: the injection `μ_k → ℚ/ℤ`, `ζ ^ i ↦ i / k`, and
   `IsPrimitiveRoot.rootsOfUnityToRatAddCircle_eq_iff`: it sends `η` to `i / k` exactly when
   `η = ζ ^ i`.
@@ -314,6 +315,14 @@ theorem rootHom_one (h : IsPrimitiveRoot ζ k) : h.rootHom 1 = Additive.ofMul ζ
 /-- Distinct residues give distinct powers of a primitive root of unity. -/
 theorem rootHom_injective (h : IsPrimitiveRoot ζ k) : Function.Injective h.rootHom :=
   Subtype.val_injective.comp h.zmodEquivRootsOfUnity.injective
+
+/-- For an injective map `f` from `M` and a right-cancellable `x`, the products `f (ζ ^ t) * x` are
+distinct for distinct residues `t`. -/
+theorem injective_map_rootHom_mul (h : IsPrimitiveRoot ζ k) {A : Type*} [Mul A] {f : M → A}
+    (hf : Function.Injective f) {x : A} (hx : IsRightRegular x) :
+    Function.Injective fun t ↦ f ((h.rootHom t).toMul : Mˣ) * x :=
+  hx.comp <| hf.comp <| Units.val_injective.comp <| Additive.toMul.injective.comp
+    h.rootHom_injective
 
 /-- When `μ_k` is cyclic (as over a domain), every unit killed by `k`, written additively, is a
 value of `rootHom`. -/
