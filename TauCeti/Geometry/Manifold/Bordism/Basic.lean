@@ -64,9 +64,9 @@ variable {n : ℕ} {X : Type v} [TopologicalSpace X] {Y : Type w} [TopologicalSp
 instance (s : BordismCycle.{u} n X) : T2Space s.M := s.t2Space
 
 /-- The map to `X` of a cycle, as a bundled continuous map. -/
-@[expose] def toContinuousMap (s : BordismCycle.{u} n X) : C(s.M, X) := ⟨s.f, s.hf⟩
+def toContinuousMap (s : BordismCycle.{u} n X) : C(s.M, X) := ⟨s.f, s.hf⟩
 
-@[simp] theorem coe_toContinuousMap (s : BordismCycle.{u} n X) : ⇑s.toContinuousMap = s.f := rfl
+@[simp] theorem coe_toContinuousMap (s : BordismCycle.{u} n X) : ⇑s.toContinuousMap = s.f := (rfl)
 
 variable (n X) in
 /-- The empty cycle. -/
@@ -316,6 +316,18 @@ def reflCylinderDiffeomorph : (refl s).W
 @[simp] theorem toEmpty_boundaryDiffeomorph_inl (B : Bordism s t) (x : s.M ⊕ t.M) :
     B.toEmpty.boundaryDiffeomorph (.inl x) = B.boundaryDiffeomorph x := rfl
 
+/-- The boundary identification of a disjoint union of bordisms, on points. -/
+private theorem sumBoundary_apply (B : Bordism s t) (B' : Bordism s' t')
+    (z : (s.M ⊕ s'.M) ⊕ (t.M ⊕ t'.M)) :
+    ((Diffeomorph.sumSumSumComm (𝓡 n) ∞ s.M s'.M t.M t'.M).trans
+      ((B.boundaryDiffeomorph.sumCongr B'.boundaryDiffeomorph).trans
+        (boundarySumDiffeomorph B.W B'.W))) z =
+      boundarySumDiffeomorph (k := ∞) B.W B'.W (Sum.map B.boundaryDiffeomorph B'.boundaryDiffeomorph
+        (Equiv.sumSumSumComm s.M s'.M t.M t'.M z)) :=
+  congrArg (fun w ↦ boundarySumDiffeomorph (k := ∞) B.W B'.W
+    (Sum.map B.boundaryDiffeomorph B'.boundaryDiffeomorph w))
+      (congrFun (Diffeomorph.coe_sumSumSumComm ..) z)
+
 /-- The disjoint union of two bordisms. -/
 @[expose] def sum (B : Bordism s t) (B' : Bordism s' t') : Bordism (s.sum s') (t.sum t') where
   W := B.W ⊕ B'.W
@@ -323,12 +335,22 @@ def reflCylinderDiffeomorph : (refl s).W
   boundaryDiffeomorph := (Diffeomorph.sumSumSumComm (𝓡 n) ∞ s.M s'.M t.M t'.M).trans
     ((B.boundaryDiffeomorph.sumCongr B'.boundaryDiffeomorph).trans
       (boundarySumDiffeomorph B.W B'.W))
-  F_inl := Sum.rec
-    (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inl _)).trans (B.F_inl x))
-    (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inr _)).trans (B'.F_inl x))
-  F_inr := Sum.rec
-    (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inl _)).trans (B.F_inr x))
-    (fun x ↦ (congrArg (Sum.elim B.F B'.F) (coe_boundarySumDiffeomorph_inr _)).trans (B'.F_inr x))
+  F_inl := by
+    rintro (x | x)
+    · refine (congrArg (Sum.elim B.F B'.F) <| (congrArg Subtype.val
+        (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inl _)).trans ?_
+      exact B.F_inl x
+    · refine (congrArg (Sum.elim B.F B'.F) <| (congrArg Subtype.val
+        (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inr _)).trans ?_
+      exact B'.F_inl x
+  F_inr := by
+    rintro (x | x)
+    · refine (congrArg (Sum.elim B.F B'.F) <| (congrArg Subtype.val
+        (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inl _)).trans ?_
+      exact B.F_inr x
+    · refine (congrArg (Sum.elim B.F B'.F) <| (congrArg Subtype.val
+        (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inr _)).trans ?_
+      exact B'.F_inr x
 
 @[simp] theorem sum_F_inl (B : Bordism s t) (B' : Bordism s' t') (x : B.W) :
     (B.sum B').F (.inl x) = B.F x := rfl
@@ -339,22 +361,22 @@ def reflCylinderDiffeomorph : (refl s).W
 @[simp] theorem sum_boundaryDiffeomorph_inl_inl (B : Bordism s t) (B' : Bordism s' t')
     (x : s.M) : ((B.sum B').boundaryDiffeomorph (.inl (.inl x))).val =
       .inl (B.boundaryDiffeomorph (.inl x)).val :=
-  coe_boundarySumDiffeomorph_inl _
+  (congrArg Subtype.val (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inl _)
 
 @[simp] theorem sum_boundaryDiffeomorph_inl_inr (B : Bordism s t) (B' : Bordism s' t')
     (x : s'.M) : ((B.sum B').boundaryDiffeomorph (.inl (.inr x))).val =
       .inr (B'.boundaryDiffeomorph (.inl x)).val :=
-  coe_boundarySumDiffeomorph_inr _
+  (congrArg Subtype.val (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inr _)
 
 @[simp] theorem sum_boundaryDiffeomorph_inr_inl (B : Bordism s t) (B' : Bordism s' t')
     (y : t.M) : ((B.sum B').boundaryDiffeomorph (.inr (.inl y))).val =
       .inl (B.boundaryDiffeomorph (.inr y)).val :=
-  coe_boundarySumDiffeomorph_inl _
+  (congrArg Subtype.val (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inl _)
 
 @[simp] theorem sum_boundaryDiffeomorph_inr_inr (B : Bordism s t) (B' : Bordism s' t')
     (y : t'.M) : ((B.sum B').boundaryDiffeomorph (.inr (.inr y))).val =
       .inr (B'.boundaryDiffeomorph (.inr y)).val :=
-  coe_boundarySumDiffeomorph_inr _
+  (congrArg Subtype.val (sumBoundary_apply B B' _)).trans (coe_boundarySumDiffeomorph_inr _)
 
 /-- The image of a bordism under a continuous map. -/
 @[expose] def map (g : C(X, Y)) (B : Bordism s t) : Bordism (s.map g) (t.map g) where

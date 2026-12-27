@@ -15,7 +15,7 @@ the smooth version of `Homeomorph.sumSumSumComm`, and complements Mathlib's `Dif
 and `Diffeomorph.sumAssoc`.
 -/
 
-@[expose] public section
+public section
 
 open scoped Manifold ContDiff
 
@@ -36,9 +36,10 @@ def sumSumSumComm : ((A ⊕ B) ⊕ (C ⊕ D)) ≃ₘ^k⟮I, I⟯ ((A ⊕ C) ⊕ 
     (by rintro ((_ | _) | (_ | _)) <;> rfl)
 
 @[simp]
-theorem coe_sumSumSumComm : ⇑(sumSumSumComm I k A B C D) = Equiv.sumSumSumComm A B C D := rfl
+theorem coe_sumSumSumComm : ⇑(sumSumSumComm I k A B C D) = Equiv.sumSumSumComm A B C D := (rfl)
 
 @[simp]
-theorem sumSumSumComm_symm : (sumSumSumComm I k A B C D).symm = sumSumSumComm I k A C B D := rfl
+theorem sumSumSumComm_symm : (sumSumSumComm I k A B C D).symm = sumSumSumComm I k A C B D :=
+  (rfl)
 
 end Diffeomorph
