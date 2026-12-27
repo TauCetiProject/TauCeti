@@ -333,6 +333,52 @@ private theorem eq_one_of_slices_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRi
     (hg₁.trans hι)
 
 include H hsX hsXb hsB hsBx hx₀ hb₀ in
+private theorem pullback_fromSpecStalk_eq_one_of_slices {T : Scheme.{u}} {t : T ⟶ Spec (.of K)}
+    {r : Q ⟶ T} (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+    (hcX : pullback (Limits.pullback.fst q sX) c = 1)
+    (hcB : pullback (Limits.pullback.fst q sB) c = 1) (s : T)
+    (hc : pullback (r.fiberι s) c = 1) :
+    pullback (Limits.pullback.fst r (T.fromSpecStalk s)) c = 1 := by
+  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have := GeometricallyIntegral.comp_of_isPullback H
+  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
+  have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
+  have Hσ := IsPullback.of_hasPullback r (T.fromSpecStalk s)
+  refine eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ hb₀
+    (R := T.presheaf.stalk s) (t := T.fromSpecStalk s ≫ t) (Hσ.paste_horiz HQ) _ ?_ ?_ ?_
+  · exact pullback_fst_comp_pullback_eq_one hcX _
+  · exact pullback_fst_comp_pullback_eq_one hcB _
+  · refine (pullback_fiberι_pullback_eq_one_iff c r Hσ _).2 ?_
+    have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
+      Scheme.fromSpecStalk_closedPoint
+    rwa [this]
+
+include H hsX hsXb hsB hsBx hx₀ hb₀ in
+/-- On a product of two pointed proper geometrically integral schemes, a class over an
+arbitrary test scheme is trivial if its two axis restrictions and all its residue fibres
+are trivial. -/
+theorem eq_one_of_isPullback_of_slices_of_forall_fiber {T : Scheme.{u}} {t : T ⟶ Spec (.of K)}
+    {r : Q ⟶ T} (HQ : IsPullback q r (pX ≫ f) t) (c : LineBundleClass Q)
+    (hcX : pullback (Limits.pullback.fst q sX) c = 1)
+    (hcB : pullback (Limits.pullback.fst q sB) c = 1)
+    (hc : ∀ s, pullback (r.fiberι s) c = 1) : c = 1 := by
+  have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
+  have := GeometricallyIntegral.comp_of_isPullback H
+  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
+  have : IsIso (pX ≫ f).appTop :=
+    (pX ≫ f).isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
+  let e := HQ.lift (t ≫ x₀ ≫ sX) (𝟙 T)
+    (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp])
+  refine eq_one_of_forall_pullback_fromSpecStalk_eq_one (e := e) (HQ.lift_snd _ _ _) (fun V ↦ ?_) c
+    (fun s ↦ pullback_fromSpecStalk_eq_one_of_slices H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB
+      s (hc s)) ?_
+  · have := isIso_app_of_isPullback_of_isIso_appTop HQ V
+    exact (ConcreteCategory.bijective_of_isIso (r.app V)).2
+  · apply pullback_eq_one_of_comp_eq hcX (x := t ≫ x₀)
+    dsimp only [e]
+    rw [HQ.lift_fst, Category.assoc]
+
+include H hsX hsXb hsB hsBx hx₀ hb₀ in
 /-- **The theorem of the cube** (relative form, over cartesian squares). Let `X` and `B` be proper
 and geometrically integral over a field `K`, with rational points `x₀` and `b₀`, let
 `P = X ×_K B`, with slices `sX : x ↦ (x, b₀)` and `sB : b ↦ (x₀, b)`, and let `T` be a connected
@@ -346,25 +392,11 @@ theorem eq_one_of_isPullback_of_slices {T : Scheme.{u}} [PreconnectedSpace T] {t
     (hc : pullback (r.fiberι t₀) c = 1) : c = 1 := by
   have : IsProper pX := MorphismProperty.of_isPullback H.flip inferInstance
   have := GeometricallyIntegral.comp_of_isPullback H
-  have : IsProper r := MorphismProperty.of_isPullback HQ inferInstance
-  have : GeometricallyIntegral r := MorphismProperty.of_isPullback HQ inferInstance
-  have : IsIso (pX ≫ f).appTop :=
-    (pX ≫ f).isIso_app_of_universallyClosed_of_geometricallyIntegral ⊤
-  refine eq_one_of_pullback_fiberι_eq_one HQ (e := HQ.lift (t ≫ x₀ ≫ sX) (𝟙 T)
-    (by simp only [Category.assoc, reassoc_of% hsX, hx₀, Category.comp_id, Category.id_comp]))
-    (HQ.lift_snd _ _ _) (fun V ↦ ?_) c (fun s hs ↦ ?_) hc ?_
-  · have := isIso_app_of_isPullback_of_isIso_appTop HQ V
-    exact (ConcreteCategory.bijective_of_isIso (r.app V)).2
-  · have Hσ := IsPullback.of_hasPullback r (T.fromSpecStalk s)
-    refine eq_one_of_slices_of_isLocalRing H hsX hsXb hsB hsBx hx₀ hb₀
-      (R := T.presheaf.stalk s) (t := T.fromSpecStalk s ≫ t) (Hσ.paste_horiz HQ) _ ?_ ?_ ?_
-    · exact pullback_fst_comp_pullback_eq_one hcX _
-    · exact pullback_fst_comp_pullback_eq_one hcB _
-    · refine (pullback_fiberι_pullback_eq_one_iff c r Hσ _).2 ?_
-      have : T.fromSpecStalk s (IsLocalRing.closedPoint (T.presheaf.stalk s)) = s :=
-        Scheme.fromSpecStalk_closedPoint
-      rwa [this]
-  · exact pullback_eq_one_of_comp_eq hcX (x := t ≫ x₀) (by rw [HQ.lift_fst, Category.assoc])
+  have hall : ∀ s, pullback (r.fiberι s) c = 1 := Set.eq_univ_iff_forall.mp
+    ((isClopen_setOf_pullback_fiberι_eq_one HQ c
+      (pullback_fromSpecStalk_eq_one_of_slices H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB)).eq_univ
+        ⟨t₀, hc⟩)
+  exact eq_one_of_isPullback_of_slices_of_forall_fiber H hsX hsXb hsB hsBx hx₀ hb₀ HQ c hcX hcB hall
 
 
 /-! ### Products in the category of schemes over `K` -/

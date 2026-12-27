@@ -97,8 +97,7 @@ lemma lusztigFormExponent_def (lam : X) (ν : ι →₀ ℕ) :
 lemma two_mul_lusztigFormExponent (lam : X) (ν : ι →₀ ℕ) :
     2 * D.lusztigFormExponent lam ν = 2 * D.pairing lam (D.degreeTorus ν) +
       4 * Finsupp.linearCombination ℕ (fun i => (D.symmetrizer i : ℤ)) ν -
-        D.pairing (Finsupp.linearCombination ℤ D.root
-          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) (D.degreeTorus ν) := by
+        D.pairing (D.degreeWeight ν) (D.degreeTorus ν) := by
   rw [lusztigFormExponent_def, mul_add, D.two_mul_kashiwaraExponent]
   ring
 
@@ -110,8 +109,7 @@ lemma lusztigFormExponent_zero (lam : X) : D.lusztigFormExponent lam 0 = 0 := by
 lemma lusztigFormExponent_add (lam : X) (μ ν : ι →₀ ℕ) :
     D.lusztigFormExponent lam (μ + ν) =
       D.lusztigFormExponent lam μ + D.lusztigFormExponent lam ν -
-        D.pairing (Finsupp.linearCombination ℤ D.root
-          (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) μ)) (D.degreeTorus ν) := by
+        D.pairing (D.degreeWeight μ) (D.degreeTorus ν) := by
   simp only [lusztigFormExponent_def, degreeTorus_add, map_add, kashiwaraExponent_add]
   ring
 
@@ -462,8 +460,7 @@ variable (hq : IsGenericQuantumParameter q) (hlam : D.IsDominant lam)
 /-- For generic `q`, on the weight space `V(λ)_(λ - ν)` Lusztig's form is `q^(N(ν))` times the
 contravariant form. -/
 theorem lusztigForm_of_mem_weightSpace {μ : X} {ν : ι →₀ ℕ}
-    (h : μ + Finsupp.linearCombination ℕ D.root ν = lam) {v : V} (hv : v ∈ weightSpace D q V μ)
-    (w : V) :
+    (h : μ + D.degreeWeight ν = lam) {v : V} (hv : v ∈ weightSpace D q V μ) (w : V) :
     lusztigForm hq.ne_zero hlam v w =
       q ^ D.lusztigFormExponent lam ν * contravariantForm hq.ne_zero hlam v w := by
   rw [weightSpace_eq_map_negativeHalfSmul hq highestVector_mem_weightSpace e_smul_highestVector
