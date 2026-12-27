@@ -55,14 +55,14 @@ image functors, whose unit compatibility is `CategoryTheory.unit_mateEquiv_symm`
 of a two-square `G ⋙ L₂ ⟶ L₁ ⋙ H` with invertible components, when `G` is full and `H` is fully
 faithful:
 its component at `d` is invertible exactly when `R₂.obj (H.obj d)` lies in the essential image of
-`G`. The reason is `CategoryTheory.Adjunction.bijective_map_comp_mateEquiv_app`: composition with
+`G`. The reason is `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: composition with
 this component is a bijection from `X ⟶ R₁.obj d` to `G.obj X ⟶ R₂.obj (H.obj d)` as soon as the
 two-square is invertible at `X`, also when `G` is not full.
 
 ## Main declarations
 
 * `CategoryTheory.mateEquiv_adjunction_id`;
-* `CategoryTheory.Adjunction.bijective_map_comp_mateEquiv_app`: for a fully faithful `H` and a
+* `CategoryTheory.Adjunction.map_comp_mateEquiv_app_bijective`: for a fully faithful `H` and a
   two-square invertible at `X`, the map `g ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d` is bijective
   on morphisms `X ⟶ R₁.obj d`;
 * `CategoryTheory.Adjunction.isIso_mateEquiv_app_iff_mem_essImage`: for a full `G`, a fully
@@ -304,7 +304,7 @@ variable {C₁ D₁ C₂ D₂ : Type*} [Category* C₁] [Category* D₁] [Catego
 /-- Let `α : G ⋙ L₂ ⟶ L₁ ⋙ H` be invertible at `X`, with `H` fully faithful. Composition with the
 component at `d` of the mate `R₁ ⋙ G ⟶ H ⋙ R₂` is a bijection from the morphisms `X ⟶ R₁.obj d` to
 the morphisms `G.obj X ⟶ R₂.obj (H.obj d)`. -/
-theorem bijective_map_comp_mateEquiv_app (X : C₁) [IsIso (α.app X)] (d : D₁) :
+theorem map_comp_mateEquiv_app_bijective (X : C₁) [IsIso (α.app X)] (d : D₁) :
     Function.Bijective fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d := by
   -- The map is a composite of the two hom-set bijections, `H.map` and composition with `α.app X`.
   have h : (fun g : X ⟶ R₁.obj d ↦ G.map g ≫ (mateEquiv adj₁ adj₂ α).app d) =
@@ -329,7 +329,7 @@ theorem isIso_mateEquiv_app_iff_mem_essImage [G.Full] [∀ X, IsIso (α.app X)] 
   refine (G.essImage.isColocal_iff_isIso _ (G.obj_mem_essImage _) h).1 ?_
   rw [← G.isoClosure_eq_essImage, ObjectProperty.isoClosure_isColocal]
   rintro _ ⟨X, rfl⟩
-  have key := bijective_map_comp_mateEquiv_app adj₁ adj₂ α X d
+  have key := map_comp_mateEquiv_app_bijective adj₁ adj₂ α X d
   exact ⟨Function.Injective.of_comp_right key.1 G.map_surjective, Function.Surjective.of_comp key.2⟩
 
 end EssImage
