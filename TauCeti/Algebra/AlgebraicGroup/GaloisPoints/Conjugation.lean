@@ -30,6 +30,8 @@ and for a rational point `Ad(g)` is the extension of scalars of conjugation over
 * `TauCeti.GaloisPoints.smul_mapOver`: Galois conjugates of the map on points.
 * `TauCeti.GaloisPoints.conjIso_mapOver_hom_comp`: compatibility with homomorphisms over `L`.
 * `TauCeti.GaloisPoints.conjIso_ofRational`: conjugation by a rational point.
+* `TauCeti.GaloisPoints.scalarConj_eq_self_of_comp_eq`: isomorphisms of inner twists with cocycles
+  in `G(L)` are fixed by the Galois group.
 -/
 
 public section
@@ -241,5 +243,29 @@ theorem conjIso_ofRational (g : WithConv (H →ₐ[k] k)) :
   rw [_root_.CommHopfAlgCat.smul_hom_def, Category.comp_id, ← baseChangeFunctor_map (𝟙 H),
     CategoryTheory.Functor.map_id, Category.comp_id] at h
   rw [h, conjIso, baseChangeEquiv_ofRational]
+
+/-- Let `ψ₁ : G_L ≅ G'₁_L` and `ψ₂ : G_L ≅ G'₂_L` satisfy `σ(ψ₁) = ψ₁ ∘ Ad(z₁)` and
+`σ(ψ₂) = ψ₂ ∘ Ad(z₂)`. If `z₂ = g z₁ σ(g)⁻¹`, then a homomorphism `F` over `L` with
+`F ∘ ψ₁ = ψ₂ ∘ Ad(g)` is fixed by `σ`. -/
+theorem scalarConj_eq_self_of_comp_eq {H₁ H₂ : _root_.CommHopfAlgCat.{u} k} {σ : L ≃ₐ[k] L}
+    {ψ₁ : baseChange (K := L) H₁ ≅ baseChange (K := L) H}
+    {ψ₂ : baseChange (K := L) H₂ ≅ baseChange (K := L) H} {z₁ z₂ g : GaloisPoints k H L}
+    (h₁ : ψ₁.hom.hom.scalarConj σ = (ψ₁.hom ≫ (conjIso z₁).hom).hom)
+    (h₂ : ψ₂.hom.hom.scalarConj σ = (ψ₂.hom ≫ (conjIso z₂).hom).hom)
+    (hg : z₂ = g * z₁ * (σ • g)⁻¹) {F : baseChange (K := L) H₂ ⟶ baseChange (K := L) H₁}
+    (hF : F ≫ ψ₁.hom = ψ₂.hom ≫ (conjIso g).hom) : F.hom.scalarConj σ = F.hom := by
+  -- Conjugate `F ∘ ψ₁ = ψ₂ ∘ Ad(g)` by `σ` and use the relations for `σ(ψ₁)` and `σ(ψ₂)`.
+  have hσ := congrArg (fun f ↦ BialgHom.scalarConj σ (_root_.CommHopfAlgCat.Hom.hom f)) hF
+  simp only [_root_.CommHopfAlgCat.hom_comp, BialgHom.scalarConj_comp, h₁, h₂,
+    scalarConj_conjIso] at hσ
+  have hz : (conjIso z₂).hom ≫ (conjIso (σ • g)).hom = (conjIso g).hom ≫ (conjIso z₁).hom := by
+    rw [← Iso.trans_hom, ← Iso.trans_hom, ← conjIso_mul, ← conjIso_mul, hg, inv_mul_cancel_right]
+  have h : _root_.CommHopfAlgCat.ofHom (F.hom.scalarConj σ) ≫ ψ₁.hom ≫ (conjIso z₁).hom =
+      F ≫ ψ₁.hom ≫ (conjIso z₁).hom := by
+    rw [reassoc_of% hF, ← hz]
+    apply _root_.CommHopfAlgCat.hom_ext
+    simpa only [_root_.CommHopfAlgCat.hom_comp, _root_.CommHopfAlgCat.hom_ofHom,
+      BialgHom.comp_assoc] using hσ
+  rw [← _root_.CommHopfAlgCat.hom_ofHom (F.hom.scalarConj σ), (cancel_mono _).mp h]
 
 end TauCeti.GaloisPoints
