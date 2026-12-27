@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.BrownianMotion.Basic
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
 import TauCeti.Probability.BrownianMotion.NormalizedIncrements
 import TauCeti.Probability.BrownianMotion.Reflection
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 
 /-!
 # Lévy's exact uniform modulus of continuity of Brownian motion
@@ -26,16 +28,18 @@ small, and a constant smaller than `1` is exceeded by some such increment.
   spacing `η q ^ n` is fine enough that every increment is controlled by the oscillations after
   the grid points, whose tails come from the reflection principle; the first Borel–Cantelli
   lemma applies to the union bound.
-* `ProbabilityTheory.IsBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub`: the lower
-  bound. Almost surely, for every `c < 1`, eventually as `h ↓ 0` some increment over a lag at
-  most `h` inside `[0, T]` is at least `c √(2 h log (1 / h))`. The `⌊T / h⌋` consecutive
-  increments over lag `h` are independent Gaussians, so all of them stay below the level with
-  probability at most `(1 - p) ^ ⌊T / h⌋`, where the Gaussian tail `p` is much larger than `h`.
+* `ProbabilityTheory.IsPreBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub`: the
+  lower bound, which needs no path continuity. Almost surely, for every `c < 1`, eventually as
+  `h ↓ 0` some increment over a lag at most `h` inside `[0, T]` is at least `c √(2 h log (1 / h))`.
+  The `⌊T / h⌋` consecutive increments over lag `h` are independent Gaussians, so all of them stay
+  below the level with probability at most `(1 - p) ^ ⌊T / h⌋`, where the Gaussian tail `p` is
+  much larger than `h`.
 * `ProbabilityTheory.IsBrownianReal.ae_tendsto_sSup_abs_sub_div_sqrt_mul_log`: Lévy's exact
   uniform modulus in limit form.
 
-The bounds are stated for the given process `B`, whose paths are only almost surely continuous;
-no measurability of its coordinates is required.
+The bounds are stated for the given process `B`, whose paths are only almost surely continuous
+(and need not be continuous at all for the lower bound); no measurability of its coordinates is
+required.
 
 ## References
 
@@ -50,11 +54,16 @@ public section
 open Filter MeasureTheory Real Set TauCeti
 open scoped NNReal ENNReal Topology
 
-namespace ProbabilityTheory.IsBrownianReal
+namespace ProbabilityTheory
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 → Ω → ℝ}
 
 /-! ### The scale `√(2 h log (1 / h))` -/
+
+/-- A power of `0 < q` as an exponential: `q ^ n = exp (-(n log (1 / q)))`. -/
+private theorem pow_eq_exp_neg_mul_log_one_div {q : ℝ} (hq : 0 < q) (n : ℕ) :
+    q ^ n = exp (-(n * log (1 / q))) := by
+  rw [one_div, log_inv, mul_neg, neg_neg, ← log_pow, exp_log (pow_pos hq n)]
 
 /-- The scale `√(2 h log (1 / h))` is positive for `0 < h < 1`. -/
 private theorem sqrt_two_mul_log_one_div_pos {h : ℝ} (h0 : 0 < h) (h1 : h < 1) :
@@ -130,7 +139,25 @@ private theorem eventually_exists_le_abs_sub_of_pow {x : ℝ≥0 → ℝ} {T q :
   rw [mul_assoc]
   gcongr
 
+/-- A property `p ω ε` that only weakens as `ε` grows and holds almost surely for each
+`0 < ε < 1` holds almost surely for all `ε > 0` at once. -/
+private theorem ae_forall_pos_of_forall_mem_Ioo {p : Ω → ℝ → Prop}
+    (hmono : ∀ ω ε ε', ε ≤ ε' → p ω ε → p ω ε') (h : ∀ ε ∈ Ioo (0 : ℝ) 1, ∀ᵐ ω ∂P, p ω ε) :
+    ∀ᵐ ω ∂P, ∀ ε > 0, p ω ε := by
+  have hk (k : ℕ) : ∀ᵐ ω ∂P, p ω (1 / ((k : ℝ) + 2)) := by
+    refine h _ ⟨by positivity, ?_⟩
+    rw [div_lt_one (by positivity)]
+    linarith [k.cast_nonneg (α := ℝ)]
+  filter_upwards [ae_all_iff.2 hk] with ω hω ε hε
+  obtain ⟨k, hkε⟩ := exists_nat_one_div_lt hε
+  refine hmono ω _ _ ?_ (hω k)
+  calc 1 / ((k : ℝ) + 2) ≤ 1 / ((k : ℝ) + 1) :=
+        one_div_le_one_div_of_le (by positivity) (by linarith)
+    _ ≤ ε := hkε.le
+
 /-! ### The upper bound -/
+
+namespace IsBrownianReal
 
 /-- An increment over a lag at most `h` inside `[0, T]` is controlled by the oscillations after
 the points `i m`, `i ≤ ⌊T / m⌋`, of a grid of spacing `m`: over a window of length `h + m` and over
@@ -162,7 +189,7 @@ private theorem abs_sub_le_of_forall_grid {x : ℝ≥0 → ℝ} {T m h : ℝ≥0
   have h2 := hA (t - i * m) (tsub_le_iff_left.2 hti)
   rw [add_tsub_cancel_of_le hi] at h1
   rw [add_tsub_cancel_of_le (hi.trans hle)] at h2
-  calc |x t - x s| = |(x t - x (i * m)) - (x s - x (i * m))| := by ring_nf
+  calc |x t - x s| = |(x t - x (i * m)) - (x s - x (i * m))| := by rw [sub_sub_sub_cancel_right]
     _ ≤ |x t - x (i * m)| + |x s - x (i * m)| := abs_sub _ _
     _ ≤ A + A' := by linarith
 
@@ -201,14 +228,18 @@ private theorem measure_iUnion_grid_le (hB : IsBrownianReal B P) (T : ℝ≥0) {
     have h : ((⌊T / (η * δ)⌋₊ : ℕ) : ℝ) ≤ ((T / (η * δ) : ℝ≥0) : ℝ) := by
       exact_mod_cast Nat.floor_le (by positivity)
     simpa using h
-  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, ← two_mul, ← mul_assoc,
-    show ((⌊T / (η * δ)⌋₊ + 1 : ℕ) : ℝ≥0∞) * 2 * (2 * ENNReal.ofReal (exp (-(β * log (1 / δ))))) =
-      ENNReal.ofReal (4 * ((⌊T / (η * δ)⌋₊ : ℝ) + 1) * exp (-(β * log (1 / δ)))) by
-    rw [show (4 : ℝ) * ((⌊T / (η * δ)⌋₊ : ℝ) + 1) * exp (-(β * log (1 / δ))) =
-        ((⌊T / (η * δ)⌋₊ + 1 : ℕ) : ℝ) * 2 * (2 * exp (-(β * log (1 / δ)))) by push_cast; ring,
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity),
-      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_natCast, ENNReal.ofReal_ofNat]]
-  gcongr
+  -- Each grid point contributes `4 exp (-β log (1 / δ))`; sum over the grid in `ℝ`.
+  have h4 : 2 * ENNReal.ofReal (exp (-(β * log (1 / δ)))) +
+      2 * ENNReal.ofReal (exp (-(β * log (1 / δ)))) =
+        ENNReal.ofReal (4 * exp (-(β * log (1 / δ)))) := by
+    rw [ENNReal.ofReal_mul (by norm_num)]
+    norm_num
+    ring
+  rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul, h4, ← ENNReal.ofReal_natCast,
+    ← ENNReal.ofReal_mul (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  push_cast
+  nlinarith [exp_pos (-(β * log (1 / δ)))]
 
 /-- **Upper bound at geometric lags.** Let `0 < q < 1`, `η > 0`, `a, b > 0` and `β > 1` with
 `β (1 + η) ≤ a²` and `β η ≤ b²`. Almost surely, for all large `n`, every increment of a Brownian
@@ -223,8 +254,7 @@ private theorem ae_eventually_abs_sub_le_pow (hB : IsBrownianReal B P) (T : ℝ�
   have hq0' : (0 : ℝ) < q := hq0
   set ℓ := log (1 / (q : ℝ)) with hℓ_def
   have hℓ : 0 < ℓ := log_pos (one_lt_one_div hq0' hq1)
-  have hqn (n : ℕ) : (q : ℝ) ^ n = exp (-(n * ℓ)) := by
-    rw [exp_neg, exp_natCast_mul, exp_log (one_div_pos.2 hq0'), one_div_pow, one_div, inv_inv]
+  have hqn (n : ℕ) : (q : ℝ) ^ n = exp (-(n * ℓ)) := pow_eq_exp_neg_mul_log_one_div hq0' n
   -- The bad events at the lag `q ^ n`, for the grid of spacing `η q ^ n`.
   set E : ℕ → Set Ω := fun n ↦ ⋃ i ∈ Finset.range (⌊T / (η * q ^ n)⌋₊ + 1),
     ({ω | ∃ u ≤ q ^ n + η * q ^ n, a * √(2 * (q : ℝ) ^ n * log (1 / (q : ℝ) ^ n)) ≤
@@ -291,37 +321,20 @@ increment of a Brownian motion over a lag at most `h` inside `[0, T]` is at most
 theorem ae_eventually_abs_sub_le_mul_sqrt_mul_log (hB : IsBrownianReal B P) (T : ℝ≥0) :
     ∀ᵐ ω ∂P, ∀ c > 1, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ s t : ℝ≥0, s ≤ T → t ≤ T → dist s t ≤ h →
       |B t ω - B s ω| ≤ c * √(2 * h * log (1 / h)) := by
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ s t : ℝ≥0, s ≤ T → t ≤ T →
-      dist s t ≤ h → |B t ω - B s ω| ≤ (1 + 1 / ((k : ℝ) + 1)) * √(2 * h * log (1 / h)) := by
-    have h0 : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-    have h1 : 1 / ((k : ℝ) + 1) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      linarith [k.cast_nonneg (α := ℝ)]
-    exact hB.ae_eventually_abs_sub_le_mul_of_le_three T (by linarith) (by linarith)
-  filter_upwards [ae_all_iff.2 hk] with ω hω c hc
-  obtain ⟨k, hkc⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
-  filter_upwards [hω k] with h hh s t hs ht hst
-  exact (hh s t hs ht hst).trans (mul_le_mul_of_nonneg_right (by linarith) (sqrt_nonneg _))
+  filter_upwards [ae_forall_pos_of_forall_mem_Ioo
+    (p := fun ω ε ↦ ∀ᶠ h in 𝓝[>] (0 : ℝ), ∀ s t : ℝ≥0, s ≤ T → t ≤ T → dist s t ≤ h →
+      |B t ω - B s ω| ≤ (1 + ε) * √(2 * h * log (1 / h)))
+    (fun _ _ _ hεε' hp ↦ hp.mono fun _ hh s t hs ht hst ↦ (hh s t hs ht hst).trans (by gcongr))
+    (fun _ hε ↦ hB.ae_eventually_abs_sub_le_mul_of_le_three T (by linarith [hε.1])
+      (by linarith [hε.2]))] with ω hω c hc
+  rw [← add_sub_cancel 1 c]
+  exact hω (c - 1) (sub_pos.2 hc)
+
+end IsBrownianReal
 
 /-! ### The lower bound -/
 
-/-- All `N` standardized increments of a pre-Brownian motion on a strictly increasing grid stay
-below `r` with probability at most `Φ(r) ^ N`. -/
-private theorem measureReal_forall_normalizedBrownianIncrements_lt_le
-    (hB : IsPreBrownianReal B P) {N : ℕ} {t : Fin (N + 1) → ℝ≥0} (ht : StrictMono t) (r : ℝ) :
-    P.real {ω | ∀ i, normalizedBrownianIncrements B t ω i < r} ≤
-      cdf (gaussianReal 0 1) r ^ N := by
-  have hmeas : MeasurableSet {x : Fin N → ℝ | ∀ i, x i < r} := by
-    simp only [ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦ measurableSet_lt (measurable_pi_apply i) measurable_const
-  have hlaw := (hB.hasLaw_normalizedBrownianIncrements ht).measure_eq hmeas
-  have hpi : {x : Fin N → ℝ | ∀ i, x i < r} = Set.univ.pi fun _ ↦ Iio r := by
-    ext x
-    simp
-  rw [hpi, Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at hlaw
-  refine ENNReal.toReal_le_of_le_ofReal (pow_nonneg (cdf_nonneg _ _) _) ?_
-  rw [ENNReal.ofReal_pow (cdf_nonneg _ _), ofReal_cdf]
-  exact hlaw.le.trans (by gcongr; exact Iio_subset_Iic_self)
+namespace IsPreBrownianReal
 
 /-- A standardized increment at least `r` on the grid of spacing `δ`, with `N δ ≤ T`, is an
 increment of size at least `r √δ` over the lag `δ` inside `[0, T]`. -/
@@ -345,17 +358,6 @@ private theorem exists_le_abs_sub_of_le_normalizedBrownianIncrements {ω : Ω} {
     exact_mod_cast i.isLt
   · rw [NNReal.dist_eq, abs_sub_comm, hgap, abs_of_pos (NNReal.coe_pos.2 hδ)]
 
-/-- A horizon `T` holds at least `T / (2 δ)` whole steps of length `δ` when `0 < δ < T / 2`. -/
-private theorem div_two_mul_le_floor_div {T δ : ℝ≥0} (hδ : 0 < δ) (hδT : (δ : ℝ) < T / 2) :
-    (T : ℝ) / (2 * δ) ≤ ⌊T / δ⌋₊ := by
-  have h1 : ((T / δ : ℝ≥0) : ℝ) < ⌊T / δ⌋₊ + 1 := by exact_mod_cast Nat.lt_floor_add_one (T / δ)
-  have h2 : 1 ≤ (T : ℝ) / (2 * δ) := by
-    rw [le_div_iff₀ (by positivity)]
-    linarith
-  have h3 : (T : ℝ) / δ = 2 * (T / (2 * δ)) := by field_simp
-  push_cast at h1
-  linarith
-
 /-- **The probability at one geometric lag.** Let `0 < q < 1`, `T > 0`, `a > 0` and `0 < q' < 1`.
 For all large `n`, the `⌊T / q ^ n⌋` standardized increments on the grid of spacing `q ^ n` all
 stay below `a √(2 n log (1 / q))` with probability at most
@@ -371,41 +373,44 @@ private theorem eventually_measureReal_forall_lt_le (hB : IsPreBrownianReal B P)
   set ℓ := log (1 / (q : ℝ))
   have hℓ : 0 < ℓ := log_pos (one_lt_one_div hq0' hq1)
   set M := max 1 (4 * q' / (1 - q'))
-  have hM0 : 0 < M := lt_max_of_lt_left one_pos
-  have hqn (n : ℕ) : (q : ℝ) ^ n = exp (-(n * ℓ)) := by
-    rw [exp_neg, exp_natCast_mul, exp_log (one_div_pos.2 hq0'), one_div_pow, one_div, inv_inv]
+  have hqn (n : ℕ) : (q : ℝ) ^ n = exp (-(n * ℓ)) := pow_eq_exp_neg_mul_log_one_div hq0' n
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop
       (M ^ 2 / (2 * ℓ * a ^ 2)),
     (tendsto_pow_atTop_nhds_zero_of_lt_one hq0'.le hq1).eventually
       (gt_mem_nhds (by positivity : (0 : ℝ) < T / 2))] with n hnM hnT
-  set N := ⌊T / q ^ n⌋₊ with hN_def
+  set N := ⌊T / q ^ n⌋₊
   -- The level is large, so the Gaussian tail beyond it is at least `p`.
   have hr2 : (a * √(2 * (n * ℓ))) ^ 2 = a ^ 2 * (2 * (n * ℓ)) := by
     rw [mul_pow, sq_sqrt (by positivity)]
   have hrM : M ≤ a * √(2 * (n * ℓ)) := by
-    refine (pow_le_pow_iff_left₀ hM0.le (by positivity) two_ne_zero).1 ?_
+    refine (pow_le_pow_iff_left₀ (lt_max_of_lt_left one_pos).le (by positivity) two_ne_zero).1 ?_
     rw [hr2]
-    rw [div_le_iff₀ (by positivity)] at hnM
-    linarith
+    linarith [(div_le_iff₀ (by positivity)).1 hnM]
   set p := exp (-(a ^ 2 / q' * (n * ℓ))) / √(2 * π) with hp_def
-  have hp0 : 0 < p := by positivity
-  have hcdf : cdf (gaussianReal 0 1) (a * √(2 * (n * ℓ))) ≤ 1 - p := by
+  have hcdf : cdf (gaussianReal 0 1) (a * √(2 * (n * ℓ))) ≤ exp (-p) := by
     have h := TauCeti.Probability.exp_div_sqrt_le_one_sub_cdf hq'0 hq'1
       ((le_max_left _ _).trans hrM) ((le_max_right _ _).trans hrM)
     rw [hr2, show -(a ^ 2 * (2 * (n * ℓ))) / (2 * q') = -(a ^ 2 / q' * (n * ℓ)) by
       field_simp] at h
-    linarith
+    linarith [add_one_le_exp (-p)]
   have hNT : T / (2 * (q : ℝ) ^ n) ≤ N := by
-    simpa using div_two_mul_le_floor_div (pow_pos hq0 n) (by exact_mod_cast hnT)
+    rw [mul_comm, ← div_div]
+    exact_mod_cast (Nat.div_two_lt_floor (a := (T : ℝ) / q ^ n)
+      ((one_le_div (pow_pos hq0' n)).2 (by linarith [NNReal.coe_pos.2 hT]))).le
+  -- The `N` standardized increments are independent standard Gaussians.
+  have hgrid : StrictMono fun j : Fin (N + 1) ↦ (j : ℝ≥0) * q ^ n := fun i j hij ↦
+    mul_lt_mul_of_pos_right (by exact_mod_cast hij) (pow_pos hq0 n)
+  have hlaw :=
+    (hB.hasLaw_normalizedBrownianIncrements hgrid).measure_forall_le_of_pi_gaussianReal_zero_one
+      (a * √(2 * (n * ℓ)))
+  rw [Fintype.card_fin, ← ofReal_cdf, ← ENNReal.ofReal_pow (cdf_nonneg _ _)] at hlaw
   have hNp : 0 < N * p :=
-    mul_pos ((by positivity : (0 : ℝ) < T / (2 * (q : ℝ) ^ n)).trans_le hNT) hp0
+    mul_pos ((by positivity : (0 : ℝ) < T / (2 * (q : ℝ) ^ n)).trans_le hNT) (by positivity)
   calc _ ≤ cdf (gaussianReal 0 1) (a * √(2 * (n * ℓ))) ^ N :=
-        measureReal_forall_normalizedBrownianIncrements_lt_le hB
-          (fun i j hij ↦ mul_lt_mul_of_pos_right (by exact_mod_cast hij) (pow_pos hq0 n)) _
-    _ ≤ (1 - p) ^ N := pow_le_pow_left₀ (cdf_nonneg _ _) hcdf _
-    _ ≤ exp (-p) ^ N :=
-      pow_le_pow_left₀ ((cdf_nonneg _ _).trans hcdf) (by linarith [add_one_le_exp (-p)]) _
-    _ = (exp (N * p))⁻¹ := by rw [← exp_natCast_mul, ← exp_neg]; ring_nf
+        ENNReal.toReal_le_of_le_ofReal (pow_nonneg (cdf_nonneg _ _) _)
+          ((measure_mono (by intro ω hω i; exact (hω i).le)).trans_eq hlaw)
+    _ ≤ exp (-p) ^ N := pow_le_pow_left₀ (cdf_nonneg _ _) hcdf _
+    _ = (exp (N * p))⁻¹ := by rw [← exp_natCast_mul, ← exp_neg, mul_neg]
     _ ≤ (N * p)⁻¹ := inv_anti₀ hNp (by linarith [add_one_le_exp (N * p)])
     _ ≤ (T / (2 * (q : ℝ) ^ n) * p)⁻¹ := inv_anti₀ (by positivity) (by gcongr)
     _ = _ := by
@@ -415,9 +420,9 @@ private theorem eventually_measureReal_forall_lt_le (hB : IsPreBrownianReal B P)
       field_simp
 
 /-- **Lower bound at geometric lags.** Let `0 < q < 1`, `a > 0` and `a² < q' < 1`. Almost surely,
-for all large `n`, some increment of a Brownian motion over a lag at most `q ^ n` inside `[0, T]`
-is at least `a √(2 q ^ n log (1 / q ^ n))`. -/
-private theorem ae_eventually_exists_le_abs_sub_pow (hB : IsBrownianReal B P) {T q : ℝ≥0}
+for all large `n`, some increment of a pre-Brownian motion over a lag at most `q ^ n` inside
+`[0, T]` is at least `a √(2 q ^ n log (1 / q ^ n))`. -/
+private theorem ae_eventually_exists_le_abs_sub_pow (hB : IsPreBrownianReal B P) {T q : ℝ≥0}
     (hT : 0 < T) {a q' : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (ha : 0 < a) (hq'1 : q' < 1)
     (haq' : a ^ 2 < q') :
     ∀ᵐ ω ∂P, ∀ᶠ n : ℕ in atTop, ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧ dist s t ≤ (q : ℝ) ^ n ∧
@@ -431,7 +436,7 @@ private theorem ae_eventually_exists_le_abs_sub_pow (hB : IsBrownianReal B P) {T
   have hsum : Summable fun n : ℕ ↦ 2 * √(2 * π) / T * exp (-((1 - a ^ 2 / q') * ℓ)) ^ n :=
     (summable_geometric_of_lt_one (exp_pos _).le (exp_lt_one_iff.2 (by nlinarith))).mul_left _
   filter_upwards [TauCeti.MeasureTheory.ae_eventually_notMem_of_eventually_measureReal_le hsum
-    (eventually_measureReal_forall_lt_le hB.toIsPreBrownianReal hT hq0 hq1 ha hq'0 hq'1)]
+    (eventually_measureReal_forall_lt_le hB hT hq0 hq1 ha hq'0 hq'1)]
     with ω hω
   filter_upwards [hω] with n hn
   simp only [not_forall, not_lt] at hn
@@ -441,12 +446,13 @@ private theorem ae_eventually_exists_le_abs_sub_pow (hB : IsBrownianReal B P) {T
   push_cast at hst hle
   refine ⟨s, t, hs, ht, hst, le_trans (le_of_eq ?_) hle⟩
   rw [← one_div_pow, log_pow, ← hℓ_def, mul_assoc a, ← sqrt_mul (by positivity)]
-  ring_nf
+  congr 2
+  ring
 
 /-- **Lower bound for one constant.** For `0 < c < 1`, almost surely, eventually as `h ↓ 0`, some
-increment of a Brownian motion over a lag at most `h` inside `[0, T]` is at least
+increment of a pre-Brownian motion over a lag at most `h` inside `[0, T]` is at least
 `c √(2 h log (1 / h))`. -/
-private theorem ae_eventually_exists_mul_le_abs_sub_of_pos (hB : IsBrownianReal B P) {T : ℝ≥0}
+private theorem ae_eventually_exists_mul_le_abs_sub_of_pos (hB : IsPreBrownianReal B P) {T : ℝ≥0}
     (hT : 0 < T) {c : ℝ} (hc0 : 0 < c) (hc1 : c < 1) :
     ∀ᵐ ω ∂P, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧ dist s t ≤ h ∧
       c * √(2 * h * log (1 / h)) ≤ |B t ω - B s ω| := by
@@ -461,28 +467,27 @@ private theorem ae_eventually_exists_mul_le_abs_sub_of_pos (hB : IsBrownianReal 
   rwa [hq, mul_self_sqrt hc0.le] at hh
 
 /-- **Lower half of Lévy's modulus.** Almost surely, for every `c < 1`, eventually as `h ↓ 0`, some
-increment of a Brownian motion over a lag at most `h` inside `[0, T]`, `T > 0`, is at least
+increment of a pre-Brownian motion over a lag at most `h` inside `[0, T]`, `T > 0`, is at least
 `c √(2 h log (1 / h))`. -/
-theorem ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub (hB : IsBrownianReal B P) {T : ℝ≥0}
+theorem ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub (hB : IsPreBrownianReal B P) {T : ℝ≥0}
     (hT : 0 < T) :
     ∀ᵐ ω ∂P, ∀ c < 1, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧ dist s t ≤ h ∧
       c * √(2 * h * log (1 / h)) ≤ |B t ω - B s ω| := by
-  have hk (k : ℕ) : ∀ᵐ ω ∂P, ∀ᶠ h in 𝓝[>] (0 : ℝ), ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧
-      dist s t ≤ h ∧ (1 - 1 / ((k : ℝ) + 2)) * √(2 * h * log (1 / h)) ≤ |B t ω - B s ω| := by
-    have h0 : (0 : ℝ) < 1 / ((k : ℝ) + 2) := by positivity
-    have h1 : 1 / ((k : ℝ) + 2) < 1 := by
-      rw [div_lt_one (by positivity)]
-      linarith [k.cast_nonneg (α := ℝ)]
-    exact hB.ae_eventually_exists_mul_le_abs_sub_of_pos hT (by linarith) (by linarith)
-  filter_upwards [ae_all_iff.2 hk] with ω hω c hc
-  obtain ⟨k, hkc⟩ := exists_nat_one_div_lt (sub_pos.2 hc)
-  filter_upwards [hω k] with h ⟨s, t, hs, ht, hst, hle⟩
-  refine ⟨s, t, hs, ht, hst, le_trans (mul_le_mul_of_nonneg_right ?_ (sqrt_nonneg _)) hle⟩
-  have : 1 / ((k : ℝ) + 2) ≤ 1 / ((k : ℝ) + 1) :=
-    one_div_le_one_div_of_le (by positivity) (by linarith)
-  linarith
+  filter_upwards [ae_forall_pos_of_forall_mem_Ioo
+    (p := fun ω ε ↦ ∀ᶠ h in 𝓝[>] (0 : ℝ), ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧ dist s t ≤ h ∧
+      (1 - ε) * √(2 * h * log (1 / h)) ≤ |B t ω - B s ω|)
+    (fun _ _ _ hεε' hp ↦ hp.mono fun _ ⟨s, t, hs, ht, hst, hle⟩ ↦
+      ⟨s, t, hs, ht, hst, le_trans (by gcongr) hle⟩)
+    (fun _ hε ↦ hB.ae_eventually_exists_mul_le_abs_sub_of_pos hT (by linarith [hε.2])
+      (by linarith [hε.1]))] with ω hω c hc
+  rw [← sub_sub_cancel 1 c]
+  exact hω (1 - c) (sub_pos.2 hc)
+
+end IsPreBrownianReal
 
 /-! ### Lévy's exact uniform modulus -/
+
+namespace IsBrownianReal
 
 /-- A path whose increments over lags at most `h` inside `[0, T]` eventually stay below
 `c √(2 h log (1 / h))` for every `c > 1`, and eventually exceed it somewhere for every `c < 1`,
@@ -528,7 +533,9 @@ theorem ae_tendsto_sSup_abs_sub_div_sqrt_mul_log (hB : IsBrownianReal B P) {T : 
     ∀ᵐ ω ∂P, Tendsto (fun h : ℝ ↦ sSup {a : ℝ | ∃ s t : ℝ≥0, s ≤ T ∧ t ≤ T ∧ dist s t ≤ h ∧
       a = |B t ω - B s ω|} / √(2 * h * log (1 / h))) (𝓝[>] 0) (𝓝 1) := by
   filter_upwards [hB.ae_eventually_abs_sub_le_mul_sqrt_mul_log T,
-    hB.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub hT] with ω hup hlow
+    hB.toIsPreBrownianReal.ae_eventually_exists_mul_sqrt_mul_log_le_abs_sub hT] with ω hup hlow
   exact tendsto_sSup_abs_sub_div_of_eventually hup hlow
 
-end ProbabilityTheory.IsBrownianReal
+end IsBrownianReal
+
+end ProbabilityTheory

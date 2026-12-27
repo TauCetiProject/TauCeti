@@ -184,17 +184,10 @@ private theorem ae_frequently_superGrid_sub_gt (hB : IsPreBrownianReal B P) :
         Real.sqrt_pos.mpr (sub_pos.mpr (hg Fin.castSucc_lt_succ))
       rw [normalizedBrownianIncrements_apply, div_le_iff₀ hgap]
       simpa [g, Nat.add_assoc] using hω (m₀ + i) (Nat.le_add_right m₀ i)
-    have hmeas : MeasurableSet {y : Fin K → ℝ | ∀ i, y i ≤ 2} :=
-      MeasurableSet.univ_pi' (t := fun _ ↦ Iic (2 : ℝ)) fun _ ↦ measurableSet_Iic
-    have hpi : (Measure.pi fun _ : Fin K ↦ gaussianReal 0 1) {y | ∀ i, y i ≤ 2} =
-        gaussianReal 0 1 (Iic (2 : ℝ)) ^ K := by
-      have hset : {y : Fin K → ℝ | ∀ i, y i ≤ 2} = Set.univ.pi fun _ ↦ Iic (2 : ℝ) := by
-        ext y
-        simp [Pi.le_def]
-      rw [hset, Measure.pi_pi]
-      simp
-    exact (measure_mono hsub).trans_eq
-      (((hB.hasLaw_normalizedBrownianIncrements hg).measure_eq hmeas).trans hpi)
+    have hlaw :=
+      (hB.hasLaw_normalizedBrownianIncrements hg).measure_forall_le_of_pi_gaussianReal_zero_one 2
+    rw [Fintype.card_fin] at hlaw
+    exact (measure_mono hsub).trans_eq hlaw
   have hlt1 : gaussianReal 0 1 (Iic (2 : ℝ)) < 1 := by
     rw [← ofReal_cdf, ← ENNReal.ofReal_one]
     exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr (cdf_gaussianReal_lt_one 0 one_ne_zero 2)
