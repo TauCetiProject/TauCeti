@@ -358,9 +358,9 @@ private theorem strong_law_ae_lintegral_of_ne_top
   refine h.congr fun n ↦ ?_
   simp only [ofReal_sum_range_div fun _ ↦ ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (hωlt _).ne]
 
-/-- **The strong law of large numbers for `[0, ∞]`-valued variables.** On a finite measure space, the
-averages of pairwise independent, identically distributed variables converge almost surely to their
-common lower integral, which may be infinite. The variables may take the value `∞`.
+/-- **The strong law of large numbers for `[0, ∞]`-valued variables.** On a finite measure space,
+the averages of pairwise independent, identically distributed variables converge almost surely to
+their common lower integral, which may be infinite. The variables may take the value `∞`.
 
 The measure must be finite when the integral is infinite: on a space of infinite measure, constant
 variables with value `1` are pairwise independent and have averages `1`, but their integral is `∞`.

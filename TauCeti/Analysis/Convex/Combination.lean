@@ -23,10 +23,11 @@ import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 # Convex combinations: weighted-mean bounds, sub-convex combinations, centroids, and simplices
 
 This file collects facts on four topics about finite convex combinations, for the most part in a
-vector space over a linearly ordered field: weighted-mean bounds for scalars, sub-convex combinations, the centroid,
-and the closed interiors of simplices given in an affine chart. The weighted-mean bounds
-`Finset.exists_le_sum_mul_of_sum_eq_one` and `Finset.exists_sum_mul_le_of_sum_eq_one` select a
-value on either side of a convex combination of scalars.
+vector space over a linearly ordered field: weighted-mean bounds for scalars, sub-convex
+combinations, the centroid, and the closed interiors of simplices given in an affine chart. The
+weighted-mean bounds `Finset.exists_le_sum_mul_of_sum_eq_one` and
+`Finset.exists_sum_mul_le_of_sum_eq_one` select a value on either side of a convex combination of
+scalars.
 
 A convex set containing `0` also contains every combination `∑ i, w i • z i` of its points with
 nonnegative weights of total at most `1`, the missing weight being put on `0`
