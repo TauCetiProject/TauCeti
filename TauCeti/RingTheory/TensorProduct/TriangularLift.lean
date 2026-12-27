@@ -87,7 +87,7 @@ theorem Function.Surjective.triangularMap_baseChange
     Function.Surjective ((Algebra.TensorProduct.map (.id A A) iN).triangularMap
       (Algebra.TensorProduct.map (.id A A) iT) (Algebra.TensorProduct.map (.id A A) iP)) := by
   have hA : Function.Surjective ((iN.triangularMap iT iP).baseChange A) :=
-    LinearMap.lTensor_surjective A h
+    LinearMap.baseChange_surjective A h
   rw [← AlgHom.triangularMap_baseChange, LinearMap.coe_comp] at hA
   exact hA.of_comp
 
@@ -97,8 +97,11 @@ theorem Function.Bijective.triangularMap_baseChange
     (h : Function.Bijective (iN.triangularMap iT iP)) :
     Function.Bijective ((Algebra.TensorProduct.map (.id A A) iN).triangularMap
       (Algebra.TensorProduct.map (.id A A) iT) (Algebra.TensorProduct.map (.id A A) iP)) := by
-  have hA : Function.Bijective ((iN.triangularMap iT iP).baseChange A) :=
-    ((LinearEquiv.ofBijective _ h).baseChange R A _ _).bijective
+  have he : (LinearEquiv.ofBijective _ h).toLinearMap = iN.triangularMap iT iP :=
+    LinearMap.ext fun _ => by rw [LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_apply]
+  have hA : Function.Bijective ((iN.triangularMap iT iP).baseChange A) := by
+    rw [← he, ← LinearEquiv.coe_baseChange, LinearEquiv.coe_toLinearMap]
+    exact LinearEquiv.bijective _
   rw [← AlgHom.triangularMap_baseChange, LinearMap.coe_comp] at hA
   exact (Function.Bijective.of_comp_iff _ (LinearEquiv.bijective _)).1 hA
 
