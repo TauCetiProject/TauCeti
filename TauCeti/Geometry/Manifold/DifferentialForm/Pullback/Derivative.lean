@@ -61,6 +61,28 @@ formula for a moving map to the family `q_u y = (u, p u y)` into `ℝ × N`, who
 are the `p_u^* α_u`, and splits its velocity `(1, V_t)` into the time direction, which gives the
 first term by Cartan's formula for `L_{∂_t}`, and the slice direction, which gives the other two.
 
+**Along a time-dependent flow.** Let `X` be a time-dependent vector field on a manifold modelled on
+a Banach space, with time-dependent flow `φ_{s,u}` (`TauCeti.timeDependentFlowOf`). Wherever the
+flow from `(s, x)` is defined up to time `t`, the velocity of the family `u ↦ φ_{s,u}` is
+`X_t ∘ φ_{s,t}`, so the contraction along it is a pullback of an interior product,
+`C_(φ_{s,t}, V_t) ω = φ_{s,t}^* (ι_{X_t} ω)`
+(`TauCeti.contractionAlongMap_curveVelocity_timeDependentFlowOf_apply`), and the derivative of
+pullbacks of a moving form along the flow reads
+
+`∂_u (φ_{s,u}^* α_u) |_{u = t} = φ_{s,t}^* (∂_t α)_t + d (φ_{s,t}^* (ι_{X_t} α_t)) +
+  φ_{s,t}^* (ι_{X_t} dα_t)`
+
+(`TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior`, and
+`TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior_zero` in degree zero).
+The pullback of Cartan's formula along any `C²` map,
+`f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
+(`TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`), identifies the last two terms with
+`φ_{s,t}^* (L_{X_t} α_t)`
+(`TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply`). So along a
+flow this derivative is the velocity `φ_{s,t}^* ((∂_t α)_t + L_{X_t} α_t)` of Moser's argument,
+which `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk` computes on
+finite-dimensional manifolds by flowing the suspended field.
+
 ## Main results
 
 * `TauCeti.mpullback_prodMk_interior_mpullback_apply`: the slice at time `t` of
@@ -74,6 +96,18 @@ first term by Cartan's formula for `L_{∂_t}`, and the slice direction, which g
   moving form, `∂_t (p_t^* α_t) = p_t^* (∂_t α)_t + d (C_(p_t, V_t) α_t) + C_(p_t, V_t) (dα_t)`.
 * `TauCeti.hasDerivAt_mpullback_family_mpullback_prodMk_zero`: its degree-zero case,
   `∂_t (p_t^* f_t) = p_t^* (∂_t f)_t + C_(p_t, V_t) (df_t)`.
+* `TauCeti.mpullback_mlieDerivForm_eq_mextDeriv_add_apply`: the pullback of Cartan's formula,
+  `f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`.
+* `TauCeti.contractionAlongMap_curveVelocity_timeDependentFlowOf_apply`: along a time-dependent
+  flow, `C_(φ_{s,t}, V_t) ω = φ_{s,t}^* (ι_{X_t} ω)`.
+* `TauCeti.mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply`:
+  `φ_{s,t}^* (L_{X_t} β) = d (C_(φ_{s,t}, V_t) β) + C_(φ_{s,t}, V_t) (dβ)`.
+* `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior`: Cartan's formula
+  along a time-dependent flow, for a moving form,
+  `∂_t (φ_{s,t}^* α_t) = φ_{s,t}^* (∂_t α)_t + d (φ_{s,t}^* (ι_{X_t} α_t)) +
+  φ_{s,t}^* (ι_{X_t} dα_t)`.
+* `TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior_zero`: its
+  degree-zero case.
 
 ## References
 
@@ -489,5 +523,180 @@ theorem hasDerivAt_mpullback_family_mpullback_prodMk {p : ℝ → M → N} {t : 
       (MDifferentiableAt.curry_right (f := p) hpev.self_of_nhds) (hα.mdifferentiableAt one_ne_zero),
     ← mpullback_mextDeriv_at hqt hια]
   abel
+
+/-! ### The pullback of Cartan's formula -/
+
+omit [I.Boundaryless] in
+/-- **The pullback of Cartan's formula.** For a map `f` which is `C²` at `x`, and a vector field
+`Y` and a form `β` of positive degree on `N` which are `C¹` at `f x`,
+
+`f^* (L_Y β) = d (f^* (ι_Y β)) + f^* (ι_Y dβ)`
+
+at `x`. This is Cartan's formula `L_Y = d ι_Y + ι_Y d` at `f x`, pulled back along `f`, with `d`
+moved past the pullback. -/
+theorem mpullback_mlieDerivForm_eq_mextDeriv_add_apply {f : M → N} {x : M}
+    (hf : ContMDiffAt I I' 2 f x)
+    {Y : (y : N) → TangentSpace I' y}
+    (hY : ContMDiffAt I' I'.tangent 1 (fun y ↦ (Y y : TangentBundle I' N)) (f x))
+    {β : RoughForm I' N F (k + 1)}
+    (hβ : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E' [⋀^Fin (k + 1)]→L[ℝ] F) y (β y)) (f x)) :
+    mpullback I I' f (mlieDerivForm Y β) x =
+      mextDeriv (mpullback I I' f (β.interior Y)) x +
+        mpullback I I' f ((mextDeriv β).interior Y) x := by
+  rw [mpullback_apply_eq_compContinuousLinearMapCLM,
+    mlieDerivForm_eq_interior_mextDeriv_add_apply (hβ.mdifferentiableAt one_ne_zero)
+      (hY.mdifferentiableAt one_ne_zero), map_add,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    ← mpullback_apply_eq_compContinuousLinearMapCLM,
+    mpullback_mextDeriv_at hf (RoughForm.contMDiffAt_interior hY hβ)]
+  exact add_comm _ _
+
+/-! ### Time-dependent flows -/
+
+section Flow
+
+variable [CompleteSpace E] [T2Space M] {X : ℝ → (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
+
+omit [IsManifold I 2 M] [I.Boundaryless] [CompleteSpace E] in
+/-- **Contraction along a time-dependent flow.** Let `X` be a jointly `C¹` time-dependent vector
+field with time-dependent flow `φ`, defined at `x` from time `s` to time `t`. The velocity of the
+family `u ↦ φ_{s,u}` at time `t` is `X_t ∘ φ_{s,t}` there, so the contraction along `φ_{s,t}` and
+this velocity is the pullback of the interior product: `C_(φ_{s,t}, V_t) ω = φ_{s,t}^* (ι_{X_t} ω)`
+at `x`. -/
+theorem contractionAlongMap_curveVelocity_timeDependentFlowOf_apply [IsManifold I 1 M]
+    [BoundarylessManifold I M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) (ω : RoughForm I M F (k + 1)) :
+    contractionAlongMap I I (timeDependentFlowOf X s t)
+        (fun y ↦ Manifold.curveVelocity I (fun u ↦ timeDependentFlowOf X s u y) t) ω x =
+      mpullback I I (timeDependentFlowOf X s t) (ω.interior (X t)) x :=
+  contractionAlongMap_apply_eq_mpullback_interior_apply
+    (curveVelocity_timeDependentFlowOf hX h).symm ω
+
+omit [IsManifold I 2 M] [I.Boundaryless] [CompleteSpace E] in
+/-- **Cartan's formula along a time-dependent flow, for a moving function.** Let `X` be a jointly
+`C¹` time-dependent vector field with time-dependent flow `φ`, defined at `x` from time `s` to time
+`t`, and let `f` be a `0`-form on `ℝ × M` whose function is differentiable at `(t, φ_{s,t} x)`,
+representing the family of functions `f_u = ι_u^* f`. Then the pullbacks `φ_{s,u}^* f_u` at `x`
+have velocity `φ_{s,t}^* (∂_t f)_t + φ_{s,t}^* (ι_{X_t} df_t)` at time `t`. This is the chain
+rule. -/
+theorem hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior_zero [IsManifold I 1 M]
+    [BoundarylessManifold I M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) {f : RoughForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F 0}
+    (hf : MDifferentiableAt (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, F) (fun q ↦ f q 0)
+      (t, timeDependentFlowOf X s t x)) :
+    HasDerivAt (F := E [⋀^Fin 0]→L[ℝ] F)
+      (fun u ↦ mpullback I I (timeDependentFlowOf X s u)
+        (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk u) f) x)
+      (mpullback I I (timeDependentFlowOf X s t) (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
+          (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) f)) x +
+        mpullback I I (timeDependentFlowOf X s t)
+          ((mextDeriv (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) f)).interior (X t)) x) t := by
+  rw [← contractionAlongMap_curveVelocity_timeDependentFlowOf_apply hX h]
+  exact hasDerivAt_mpullback_family_mpullback_prodMk_zero (p := fun u ↦ timeDependentFlowOf X s u)
+    (hasMFDerivAt_timeDependentFlowOf hX h).mdifferentiableAt hf
+
+omit [IsManifold I 2 M] [I.Boundaryless] in
+/-- The identification `contractionAlongMap_curveVelocity_timeDependentFlowOf_apply` holds near
+`x`, since the domain of the flow is open. -/
+private theorem eventually_contractionAlongMap_curveVelocity_timeDependentFlowOf
+    [IsManifold I 1 M] [BoundarylessManifold I M]
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) (ω : RoughForm I M F (k + 1)) :
+    ∀ᶠ y in 𝓝 x, contractionAlongMap I I (timeDependentFlowOf X s t)
+        (fun z ↦ Manifold.curveVelocity I (fun u ↦ timeDependentFlowOf X s u z) t) ω y =
+      mpullback I I (timeDependentFlowOf X s t) (ω.interior (X t)) y := by
+  filter_upwards [eventually_curveVelocity_timeDependentFlowOf_eq hX continuousAt_id h] with y hy
+  exact contractionAlongMap_apply_eq_mpullback_interior_apply hy.symm ω
+
+variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+  (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+include hX
+
+omit [I.Boundaryless] in
+/-- A jointly `C²` time-dependent field has a time-dependent flow `(u, y) ↦ φ_{s,u} y` which is
+`C²` at every point `(t, x)` at which it is defined. -/
+private theorem contMDiffAt_timeDependentFlowOf_uncurry [BoundarylessManifold I M]
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I 2 (fun q : ℝ × M ↦ timeDependentFlowOf X s q.1 q.2) (t, x) :=
+  ((contMDiffOn_timeDependentFlowOf (n := 2) (by norm_num) hX).contMDiffAt
+    ((isOpen_timeDependentFlowDomain (hX.of_le one_le_two)).mem_nhds h)).comp (t, x)
+    ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
+
+omit [I.Boundaryless] in
+/-- **The pullback of the Lie derivative along a time-dependent flow.** Let `X` be a jointly `C²`
+time-dependent vector field with time-dependent flow `φ`, defined at `x` from time `s` to time `t`,
+and let `β` be a form of positive degree, `C¹` at `φ_{s,t} x`. The Lie derivative term
+`φ_{s,t}^* (L_{X_t} β)` of the velocity of pullbacks along the flow is the sum of the two terms of
+Cartan's formula for the moving map `u ↦ φ_{s,u}`, with velocity `V_t`:
+
+`φ_{s,t}^* (L_{X_t} β) = d (C_(φ_{s,t}, V_t) β) + C_(φ_{s,t}, V_t) (dβ)`
+
+at `x`. So the velocity `p_t^* (∂_t α)_t + d (C_(p_t, V_t) α_t) + C_(p_t, V_t) (dα_t)` of
+`TauCeti.hasDerivAt_mpullback_family_mpullback_prodMk`, along the flow `p_u = φ_{s,u}`, is the
+velocity `φ_{s,t}^* ((∂_t α)_t + L_{X_t} α_t)` of Moser's argument
+(`TauCeti.hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk`). -/
+theorem mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply
+    [BoundarylessManifold I M] (h : ((s, t), x) ∈ timeDependentFlowDomain X)
+    {β : RoughForm I M F (k + 1)}
+    (hβ : ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin (k + 1)]→L[ℝ] F)) 1
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin (k + 1)]→L[ℝ] F) y (β y)) (timeDependentFlowOf X s t x)) :
+    mpullback I I (timeDependentFlowOf X s t) (mlieDerivForm (X t) β) x =
+      mextDeriv (contractionAlongMap I I (timeDependentFlowOf X s t)
+          (fun y ↦ Manifold.curveVelocity I (fun u ↦ timeDependentFlowOf X s u y) t) β) x +
+        contractionAlongMap I I (timeDependentFlowOf X s t)
+          (fun y ↦ Manifold.curveVelocity I (fun u ↦ timeDependentFlowOf X s u y) t)
+          (mextDeriv β) x := by
+  have hX₁ := hX.of_le (m := 1) one_le_two
+  have hXt : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X t y⟩ : TangentBundle I M)) :=
+    hX₁.comp (contMDiff_const.prodMk contMDiff_id)
+  rw [mpullback_mlieDerivForm_eq_mextDeriv_add_apply (f := timeDependentFlowOf X s t)
+      ((contMDiffAt_timeDependentFlowOf_uncurry hX h).comp x
+        (contMDiff_const.prodMk contMDiff_id).contMDiffAt) (hXt _) hβ,
+    mextDeriv_congr_of_eventuallyEq
+      (eventually_contractionAlongMap_curveVelocity_timeDependentFlowOf hX₁ h β),
+    contractionAlongMap_curveVelocity_timeDependentFlowOf_apply hX₁ h]
+
+/-- **Cartan's formula along a time-dependent flow, for a moving form.** Let `X` be a jointly `C²`
+time-dependent vector field with time-dependent flow `φ`, defined at `x` from time `s` to time `t`,
+and let `α` be a form of positive degree on `ℝ × M`, `C¹` at `(t, φ_{s,t} x)`, representing the
+family of its slices `α_u = ι_u^* α`. Then the pullbacks `φ_{s,u}^* α_u` at `x` have velocity
+
+`∂_u (φ_{s,u}^* α_u) |_{u = t} = φ_{s,t}^* (∂_t α)_t + d (φ_{s,t}^* (ι_{X_t} α_t)) +
+  φ_{s,t}^* (ι_{X_t} dα_t)`
+
+at `x`, where `(∂_t α)_t = ι_t^* (L_{∂_t} α)`. This is Cartan's formula for the moving map
+`u ↦ φ_{s,u}` (`TauCeti.hasDerivAt_mpullback_family_mpullback_prodMk`), whose contractions along
+the velocity of the flow are pullbacks of interior products with `X_t`. The model space need only
+be complete, and the flow need not be complete. -/
+theorem hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X)
+    {α : RoughForm (𝓘(ℝ, ℝ).prod I) (ℝ × M) F (k + 1)}
+    (hα : ContMDiffAt (𝓘(ℝ, ℝ).prod I)
+      ((𝓘(ℝ, ℝ).prod I).prod 𝓘(ℝ, (ℝ × E) [⋀^Fin (k + 1)]→L[ℝ] F)) 1
+      (fun q ↦ TotalSpace.mk' ((ℝ × E) [⋀^Fin (k + 1)]→L[ℝ] F) q (α q))
+      (t, timeDependentFlowOf X s t x)) :
+    HasDerivAt (F := E [⋀^Fin (k + 1)]→L[ℝ] F)
+      (fun u ↦ mpullback I I (timeDependentFlowOf X s u)
+        (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk u) α) x)
+      (mpullback I I (timeDependentFlowOf X s t) (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t)
+          (mlieDerivForm (fun _ ↦ ((1 : ℝ), (0 : E))) α)) x +
+        mextDeriv (mpullback I I (timeDependentFlowOf X s t)
+          ((mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α).interior (X t))) x +
+        mpullback I I (timeDependentFlowOf X s t)
+          ((mextDeriv (mpullback I (𝓘(ℝ, ℝ).prod I) (Prod.mk t) α)).interior (X t)) x) t := by
+  have hX₁ := hX.of_le (m := 1) one_le_two
+  rw [← mextDeriv_congr_of_eventuallyEq
+      (eventually_contractionAlongMap_curveVelocity_timeDependentFlowOf hX₁ h _),
+    ← contractionAlongMap_curveVelocity_timeDependentFlowOf_apply hX₁ h]
+  exact hasDerivAt_mpullback_family_mpullback_prodMk (p := fun u ↦ timeDependentFlowOf X s u)
+    (contMDiffAt_timeDependentFlowOf_uncurry hX h) hα
+
+end Flow
 
 end TauCeti
