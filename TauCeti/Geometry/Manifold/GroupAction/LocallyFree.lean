@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.Torus
 public import TauCeti.Geometry.Manifold.GroupAction.GermKernel
 import Mathlib.Dynamics.FixedPoints.Topology
 import TauCeti.Geometry.Lie.Subgroup.Torus.Torsion
+import TauCeti.Topology.Algebra.GroupAction.Effective
 
 /-!
 # Effective actions of compact commutative Lie groups are generically locally free
@@ -128,17 +129,15 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
   -- The elements acting trivially form a closed set containing the points of finite order of the
   -- torus `T_ξ`, hence all of `T_ξ`.
   have : T1Space M := I'.t1Space M
-  have hclosed : IsClosed {g : G | ∀ y : M, g • y = y} := by
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun y ↦ (isClosed_singleton (x := y)).preimage
-      (continuous_id.smul (continuous_const) : Continuous fun g : G ↦ g • y)
-  have hsub : (closedOneParameterSubgroup ξ : Set G) ⊆ {g : G | ∀ y : M, g • y = y} :=
+  have hclosed := isClosed_ker_toPermHom G M (fun _ ↦ continuous_id.smul continuous_const)
+  have hsub : closedOneParameterSubgroup ξ ≤ (toPermHom G M).ker :=
     ((isTorus_closedOneParameterSubgroup ξ).subset_closure_setOf_isOfFinOrder I).trans
-      (closure_minimal (fun g hg ↦ h g hg.2 (hle hg.1)) hclosed)
+      (closure_minimal (fun g hg ↦ MulAction.mem_ker_toPermHom_iff.2 (h g hg.2 (hle hg.1))) hclosed)
   refine hξ0 ?_
   exact (InfinitesimalAction.mem_ker_toLinearMap_iff _).1
     (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff.2 fun t ↦
-      hsub (mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t))
+      MulAction.mem_ker_toPermHom_iff.1
+        (hsub (mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t)))
 
 variable [I'.Boundaryless] [T2Space M]
 

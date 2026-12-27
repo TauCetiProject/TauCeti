@@ -64,8 +64,8 @@ Neither Hausdorffness nor second-countability needs to be assumed, and `M` may b
 `T2Space G` follows from the Lie group structure (`ModelWithCorners.t2Space_of_lieGroup`),
 `T2Space M` and `T2Space (MulAction.orbitRel.Quotient G M)` follow from properness
 (`t2Space_of_properSMul_of_t1Group`, `t2Space_quotient_mulAction_of_properSMul`), and when `M` is
-nonempty `dim G ≤ dim M` (`TauCeti.finrank_le_of_isCancelSMul`,
-`TauCeti.finrank_le_of_isCancelVAdd`).
+nonempty `dim G ≤ dim M` (`ModelWithCorners.finrank_le_of_isCancelSMul`,
+`ModelWithCorners.finrank_le_of_isCancelVAdd`).
 
 ## Main definitions
 
@@ -479,7 +479,7 @@ theorem isSubmersionOfComplement_quotientMk :
   let _ := orbitRelQuotientChartedSpace I G I' M
   by_cases hM : Nonempty M
   · have hle : finrank ℝ E ≤ finrank ℝ E' :=
-      finrank_le_of_isCancelSMul I G I' M
+      I.finrank_le_of_isCancelSMul G I' M
     have hsub := (contMDiff_quotientMk (I := I) (G := G) (I' := I')
       (M := M)).isSubmersionOfComplement_of_surjective_mfderiv (by simp)
       (surjective_mfderiv_quotientMk (I := I) (G := G) (I' := I') (M := M))

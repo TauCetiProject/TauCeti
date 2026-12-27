@@ -38,8 +38,9 @@ when the action is locally free at `x`, that is, `𝔤_x = 0`
 `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot` this means that the stabilizer `G_x`
 is discrete. At a point with trivial stabilizer, `𝔤_x = 0` and `dim G ≤ dim M` even on a
 non-Hausdorff manifold with corners (`TauCeti.Lie.isotropy_eq_bot_of_stabilizer_eq_bot`,
-`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). This dimension bound applies to free actions
-on nonempty manifolds (`TauCeti.finrank_le_of_isCancelSMul`, `TauCeti.finrank_le_of_isCancelVAdd`).
+`TauCeti.Lie.finrank_le_of_stabilizer_eq_bot`). This dimension bound applies to free `C¹` actions
+on nonempty manifolds (`ModelWithCorners.finrank_le_of_isCancelSMul`,
+`ModelWithCorners.finrank_le_of_isCancelVAdd`).
 
 For a proper action the orbit map is moreover a closed topological embedding at a free point
 (`ProperSMul.isClosedEmbedding_smul_const`). Thus **the orbit map of a free point of a proper
@@ -127,13 +128,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
-  [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' 1 M] [MulAction G M]
+  [ContMDiffSMul I I' 1 G M]
 
 include I G I' M in
 variable (I G I' M) in
-/-- A free smooth action of `G` on a nonempty manifold `M` satisfies `dim G ≤ dim M`. -/
-theorem finrank_le_of_isCancelSMul [FiniteDimensional ℝ E']
+/-- A free `C¹` action of `G` on a nonempty manifold `M` satisfies `dim G ≤ dim M`. -/
+theorem _root_.ModelWithCorners.finrank_le_of_isCancelSMul [FiniteDimensional ℝ E']
     [IsCancelSMul G M] [Nonempty M] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
   let ⟨x⟩ := ‹Nonempty M›
@@ -148,14 +149,14 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {A : Type*} [TopologicalSpace A] [ChartedSpace H A] [AddGroup A] [LieAddGroup I ∞ A]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' ∞ N] [AddAction A N]
-  [ContMDiffVAdd I I' ∞ A N]
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N] [AddAction A N]
+  [ContMDiffVAdd I I' 1 A N]
 
 include I I' in
 variable (I I') in
-/-- Where the additive stabilizer of `x` is trivial, a smooth action of a finite-dimensional
+/-- Where the additive stabilizer of `x` is trivial, a `C¹` action of a finite-dimensional
 additive Lie group `A` on a finite-dimensional manifold `N` satisfies `dim A ≤ dim N`. -/
-theorem finrank_le_of_add_stabilizer_eq_bot {x : N}
+theorem _root_.ModelWithCorners.finrank_le_of_addAction_stabilizer_eq_bot {x : N}
     (hx : AddAction.stabilizer A x = ⊥) :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
   Lie.finrank_le_of_stabilizer_eq_bot (G := Multiplicative A) I I' (x := x)
@@ -163,11 +164,10 @@ theorem finrank_le_of_add_stabilizer_eq_bot {x : N}
 
 include I A I' N in
 variable (I A I' N) in
-/-- A free smooth additive action of `A` on a nonempty manifold `N` satisfies `dim A ≤ dim N`. -/
-theorem finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
+/-- A free `C¹` additive action of `A` on a nonempty manifold `N` satisfies `dim A ≤ dim N`. -/
+theorem _root_.ModelWithCorners.finrank_le_of_isCancelVAdd [IsCancelVAdd A N] [Nonempty N] :
     Module.finrank ℝ E ≤ Module.finrank ℝ E' :=
-  let ⟨x⟩ := ‹Nonempty N›
-  finrank_le_of_add_stabilizer_eq_bot I I' (IsCancelVAdd.stabilizer_eq_bot (G := A) x)
+  I.finrank_le_of_isCancelSMul (Multiplicative A) I' N
 
 end Additive
 

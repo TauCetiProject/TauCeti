@@ -483,7 +483,7 @@ private theorem exists_diffeomorph_quotientMk_eq_pullbackFibrationReductionMap :
     hηs.isNondegenerate hΨ (surjective_pullbackFibrationReductionMap_level (hα := hα))
     (fun _ _ ↦ pullbackFibrationReductionMap_eq_pullbackFibrationReductionMap_iff_level
       (hαinv := hαinv) (hα := hα))
-    (finrank_quotientModelSpace_level_eq hn d (finrank_le_of_isCancelSMul IG G I Q))
+    (finrank_quotientModelSpace_level_eq hn d (IG.finrank_le_of_isCancelSMul G I Q))
     ((mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm
       ProperSMul.isSubmersion_quotientMk hρc hσ' (Subgroup.orbitRelQuotientContinuousMap_mk _) hβ hi
       hz).trans hη.symm)).imp

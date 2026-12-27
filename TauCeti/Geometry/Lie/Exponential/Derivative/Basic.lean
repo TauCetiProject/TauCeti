@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.Interior
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Derivative of the Lie-group exponential
@@ -173,15 +174,16 @@ theorem HasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero
     rw [zero_smul, mulInvariantExp_zero]
     exact hf
   exact (hf0.comp 0 (hasMFDerivAt_mulInvariantExp_smul_zero X)).congr_mfderiv
-    (f'.comp_toSpanSingleton X)
+    (f'.comp_smulRight (1 : ℝ →L[ℝ] ℝ) X)
 
 /-- Differentiating a function that is manifold-differentiable at the identity along an exponential
 line gives its directional derivative there. -/
 theorem HasMFDerivAt.hasDerivAt_comp_mulInvariantExp_smul_zero {f : G → F}
     {f' : TangentSpace I (1 : G) →L[ℝ] F}
     (hf : HasMFDerivAt I 𝓘(ℝ, F) f 1 f') (X : GroupLieAlgebra I G) :
-    HasDerivAt (fun t : ℝ => f (mulInvariantExp (I := I) (G := G) (t • X))) (f' X) 0 :=
-  (hf.hasMFDerivAt_comp_mulInvariantExp_smul_zero X).hasFDerivAt
+    HasDerivAt (fun t : ℝ => f (mulInvariantExp (I := I) (G := G) (t • X))) (f' X) 0 := by
+  rw [hasDerivAt_iff_hasFDerivAt, ← ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+  exact (hf.hasMFDerivAt_comp_mulInvariantExp_smul_zero X).hasFDerivAt
 
 /-- Differentiating a function after left multiplication along an exponential line gives
 its left-invariant directional derivative. -/

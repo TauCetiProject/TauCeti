@@ -297,7 +297,8 @@ variable [LieGroup IG ∞ G] [FiniteDimensional ℝ EG] [FiniteDimensional ℝ E
 /-- **For a free action, every value of the cotangent moment map is regular.** An element of `G`
 fixing a covector fixes its base point, so the cotangent-lifted action of a free action is free,
 and freeness makes the differential of a moment map of a symplectic form surjective. The moment
-map property `h` holds by `TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap`. -/
+map property `h` is a separate hypothesis here. For a Hausdorff base with boundaryless model,
+`TauCeti.CotangentBundle.isEquivariantMomentMap_momentMap` supplies it. -/
 theorem differential_momentMap_surjective
     (h : (symplecticForm I M).IsEquivariantMomentMap (momentMap IG G)) (z : CotangentBundle I M) :
     Function.Surjective (h.differential z) :=

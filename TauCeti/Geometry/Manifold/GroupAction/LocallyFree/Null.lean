@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.LocallyFree
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Null
-import TauCeti.Geometry.Manifold.GroupAction.Slice.FiniteIsotropy
-import TauCeti.Topology.Algebra.ProperAction.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 
 /-!
 # Generic isotropy algebras of compact commutative Lie group actions
@@ -72,11 +71,37 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [MeasurableSpace E'] [BorelSpace E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [SigmaCompactSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M]
+
+include I I' in
+variable (I) in
+/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
+a compact Lie group on a Banach manifold, a point with nontrivial stabilizer is
+fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
+stabilizer is finite; otherwise an element of order two fixes the point. -/
+theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
+    [CompleteSpace E'] {x : M} (hx : stabilizer G x ≠ ⊥) :
+    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
+  · have : T1Space M := I'.t1Space M
+    have hclosed : IsClosed (stabilizer G x : Set G) :=
+      isClosed_stabilizer (continuous_id.smul continuous_const)
+    have : Finite (stabilizer G x) := (hclosed.isCompact.finite
+      (SetLike.isDiscrete_iff_discreteTopology.2
+        (discreteTopology_stabilizer_iff_isotropy_eq_bot.2 hiso))).to_subtype
+    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
+    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
+      fun h ↦ hg (Subtype.ext h), g.property⟩
+  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
+    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
+
+variable [FiniteDimensional ℝ E'] [MeasurableSpace E'] [BorelSpace E'] [I'.Boundaryless]
+  [T2Space M] [SigmaCompactSpace M]
 
 include I in
 variable (I) in
@@ -137,29 +162,6 @@ theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [F
   refine (isNullSet_setOf_isotropy_ne_ker (I := I) (G := G)).mono fun x hx ↦ ?_
   rwa [mem_ofPred_eq, InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Ne,
     LieSubalgebra.toSubmodule_eq_bot]
-
-omit [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] [I'.Boundaryless] in
-include I I' in
-variable (I) in
-/-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
-a compact Lie group on a Hausdorff manifold, a point with nontrivial stabilizer is
-fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
-stabilizer is finite; otherwise an element of order two fixes the point. -/
-theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]
-    {x : M} (hx : stabilizer G x ≠ ⊥) :
-    ∃ g : G, IsOfFinOrder g ∧ g ≠ 1 ∧ g • x = x := by
-  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
-  have : T2Space G := I.t2Space_of_lieGroup ∞
-  by_cases hiso : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥
-  · have := properSMul_of_compactSpace G M
-    have : Finite (stabilizer G x) :=
-      (ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hiso).to_subtype
-    obtain ⟨g, hg⟩ := Subgroup.ne_bot_iff_exists_ne_one.1 hx
-    exact ⟨g, (stabilizer G x).subtype.isOfFinOrder (isOfFinOrder_of_finite g),
-      fun h ↦ hg (Subtype.ext h), g.property⟩
-  · obtain ⟨g, hg2, hg1, hgx⟩ := exists_sq_eq_one_ne_one_smul_eq_of_isotropy_ne_bot hiso
-    exact ⟨g, isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, hg2⟩, hg1, hgx⟩
 
 include I in
 variable (I) in
