@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
@@ -17,7 +16,6 @@ import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
-import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.InfinitelyDivisible.IidArray
 import TauCeti.Topology.Algebra.Monoid
 
@@ -300,26 +298,24 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_nor
       simpa only [Function.comp_def, abs_inv] using tendsto_inv_atTop_zero.comp
         (tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν
           (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv))
-  -- It suffices that the point masses at `-b n / (n a n)` converge weakly to the point mass at `0`.
-  have hneg : Tendsto (fun n ↦ -(b n / (n * a n))) atTop (𝓝 0) := by
-    refine tendsto_map'_iff.1 ((tendsto_diracProba_iff_tendsto _).1 (tendsto_map'_iff.2 ?_))
-    refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-    -- Both the rows and `X 0 / a n` tend to `0`, and their quotient is the point mass.
-    have h1 := hrows.tendsto_charFun_pow_of_iid tendsto_id (j := fun _ ↦ 1) (c := 0)
-      (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
-    have h2 : Tendsto (fun n ↦ charFun (P.map (X 0)) (t / a n)) atTop (𝓝 1) := by
-      have := (continuous_charFun_of_opensMeasurableSpace (μ := P.map (X 0))).tendsto 0
-      rw [charFun_zero, probReal_univ, Complex.ofReal_one] at this
-      exact this.comp (by simpa only [div_eq_mul_inv, mul_zero] using hinv.const_mul t)
-    have h3 := h1.div h2 one_ne_zero
-    simp only [pow_one, Complex.ofReal_zero, zero_mul, Complex.exp_zero, div_one] at h3
-    simp only [Function.comp_apply, diracProba, ProbabilityMeasure.coe_mk, charFun_dirac,
-      inner_zero_left, Complex.ofReal_zero, zero_mul, Complex.exp_zero]
-    refine h3.congr' ?_
-    filter_upwards [h2.eventually_ne one_ne_zero] with n hn
-    rw [Pi.div_apply, Measure.charFun_map_sub_div, mul_div_cancel_right₀ _ hn]
-    simp [div_div, mul_comm]
-  simpa using hneg.neg
+  -- Both the rows and `X 0 / a n` tend to `0`, and they differ by the constant `b n / (n a n)`.
+  have hX : AEMeasurable (X 0) P := (hident 0).aemeasurable_fst
+  have hmap (n : ℕ) : P.map (fun ω ↦ (X 0 ω - b n / n) / a n) =
+      (P.map (X 0)).map fun x ↦ (x - b n / n) / a n := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX, Function.comp_def]
+  have h1 : TendstoInDistribution (fun n ω ↦ (X 0 ω - b n / n) / a n) atTop (fun _ ↦ (0 : ℝ))
+      (fun _ ↦ P) P := by
+    refine (tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop)
+      aemeasurable_const).2 fun t ↦ ?_
+    simpa [hmap, charFun_dirac] using hrows.tendsto_charFun_pow_of_iid tendsto_id
+      (j := fun _ ↦ 1) (c := 0) (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
+  have h2 : TendstoInDistribution (fun n ω ↦ (X 0 ω - 0) / a n) atTop (fun _ ↦ (0 : ℝ))
+      (fun _ ↦ P) P :=
+    tendstoInDistribution_of_ae_tendsto (fun _ ↦ by fun_prop) aemeasurable_const
+      (.of_forall fun ω ↦ by simpa [div_eq_mul_inv] using hinv.const_mul (X 0 ω))
+  obtain ⟨d, hd, hd'⟩ := h1.exists_tendsto_sub_div_and_map_eq h2
+  have hd0 : d = 0 := by simpa [Measure.map_const, dirac_eq_dirac_iff] using hd'.symm
+  simpa [div_div, hd0] using hd
 
 /-- **Norming constants are regularly varying**, whatever their sign. If the normalized sums
 `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge

@@ -51,6 +51,8 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 * `TauCeti.convergence_of_types`: the convergence of types theorem.
 * `MeasureTheory.TendstoInDistribution.exists_tendsto_div_and_map_eq`: the theorem for two
   normalizations `(Y n - b n) / a n` and `(Y n - b' n) / a' n` of the same random variables.
+* `MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq`: the theorem for two
+  centerings `(Y n - b n) / a n` and `(Y n - b' n) / a n` with the same `a n`, of any signs.
 * `MeasureTheory.TendstoInDistribution.tendsto_div_and_tendsto_sub_div`: if both normalizations have
   the same nondegenerate limit, then `a n / a' n → 1` and `(b n - b' n) / a' n → 0`.
 
@@ -414,6 +416,47 @@ theorem _root_.MeasureTheory.TendstoInDistribution.exists_tendsto_div_and_map_eq
   obtain ⟨c, d, hc, hca, hd, heq⟩ :=
     convergence_of_types (fun n ↦ abs_nonneg _) h.tendsto key hZ hZ'
   exact ⟨c, d, hc, hca.congr' hpos, hd, by simpa using congrArg ProbabilityMeasure.toMeasure heq⟩
+
+/-- **Two centerings with the same norming.** If `(Y n - b n) / a n` and `(Y n - b' n) / a n`
+converge in distribution to `Z` and `Z'`, then `(b n - b' n) / a n → d` for some `d`, and `Z'` has
+the law of `Z + d`. The signs of the `a n` play no role, and the limits can be almost surely
+constant. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_tendsto_sub_div_and_map_eq
+    {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
+    [∀ n, IsProbabilityMeasure (P n)] {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {Q : Measure Ω₁} [IsProbabilityMeasure Q] {Q' : Measure Ω₂} [IsProbabilityMeasure Q']
+    {Y : ∀ n, Ω n → ℝ} {Z : Ω₁ → ℝ} {Z' : Ω₂ → ℝ} {b' : ℕ → ℝ}
+    (h : TendstoInDistribution (fun n ω ↦ (Y n ω - b n) / a n) atTop Z P Q)
+    (h' : TendstoInDistribution (fun n ω ↦ (Y n ω - b' n) / a n) atTop Z' P Q') :
+    ∃ d : ℝ, Tendsto (fun n ↦ (b n - b' n) / a n) atTop (𝓝 d) ∧
+      Q'.map Z' = (Q.map Z).map fun x ↦ x + d := by
+  -- `(Y n - b' n) / a n` is the translate of `(Y n - b n) / a n` by `(b n - b' n) / a n`.
+  have key : Tendsto (fun n ↦ affineMap ((P n).map fun ω ↦ (Y n ω - b n) / a n).toProbabilityMeasure
+      1 ((b n - b' n) / a n)) atTop (𝓝 (Q'.map Z').toProbabilityMeasure) := by
+    refine h'.tendsto.congr fun n ↦ ProbabilityMeasure.toMeasure_injective ?_
+    rw [toMeasure_affineMap, Measure.coe_toProbabilityMeasure, Measure.coe_toProbabilityMeasure,
+      AEMeasurable.map_map_of_aemeasurable (by fun_prop) (h.forall_aemeasurable n)]
+    congr 1 with ω
+    rw [Function.comp_apply]
+    ring
+  obtain ⟨B, hB⟩ := exists_eventually_abs_le_of_tendsto_affineMap (fun _ ↦ zero_le_one)
+    (.of_forall fun _ ↦ le_rfl) h.tendsto key
+  -- Every subsequence of the translations has a convergent subsequence, and the law of `Z'`
+  -- determines its limit.
+  have hsub (ns : ℕ → ℕ) (hns : Tendsto ns atTop atTop) : ∃ (ms : ℕ → ℕ) (d : ℝ),
+      Tendsto (fun n ↦ (b (ns (ms n)) - b' (ns (ms n))) / a (ns (ms n))) atTop (𝓝 d) ∧
+        Q'.map Z' = (Q.map Z).map fun x ↦ x + d := by
+    obtain ⟨d, -, φ, hφ, hd⟩ := tendsto_subseq_of_frequently_bounded (Metric.isBounded_Icc (-B) B)
+      ((hns.eventually hB).mono fun n hn ↦ abs_le.1 hn).frequently
+    have hφ' := hns.comp hφ.tendsto_atTop
+    have := tendsto_nhds_unique (key.comp hφ')
+      (tendsto_affineMap (h.tendsto.comp hφ') tendsto_const_nhds hd)
+    exact ⟨φ, d, hd, by simpa using congrArg ProbabilityMeasure.toMeasure this⟩
+  obtain ⟨-, d, -, hd⟩ := hsub id tendsto_id
+  refine ⟨d, tendsto_of_subseq_tendsto fun ns hns ↦ ?_, hd⟩
+  obtain ⟨ms, d', hlim, hd'⟩ := hsub ns hns
+  obtain rfl := Measure.eq_of_map_add_const_eq _ (hd'.symm.trans hd)
+  exact ⟨ms, hlim⟩
 
 /-- **Two normalizations with the same limit.** If `(Y n - b n) / a n` and `(Y n - b' n) / a' n`,
 with `a n > 0` and `a' n > 0` for large `n`, both converge in distribution to `Z`, which is not
