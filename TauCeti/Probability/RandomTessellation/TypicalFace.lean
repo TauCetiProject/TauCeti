@@ -41,7 +41,9 @@ cube, the mean number of `k`-faces with centre in `[0, 1)^d` (`TauCeti.faceInten
 depend on the centre function (`TauCeti.IsStationaryTessellation.faceIntensity_recentre`). The
 cells of a tessellation partition Lebesgue measure, so the cells with centre in a window have mean
 total volume the volume of the window
-(`TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`). Hence the cell
+(`TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`), which is one
+for the unit cube
+(`TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`). Hence the cell
 intensity `γ^(d)` is positive (`TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`) and
 the typical cell has mean volume `1 / γ^(d)`
 (`TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`).
@@ -71,6 +73,8 @@ the typical cell has mean volume `1 / γ^(d)`
   probability measure.
 * `TauCeti.IsStationaryTessellation.lintegral_measure_centredFaceMeasure_finrank`: the cells with
   centre in a window have mean total volume the volume of the window.
+* `TauCeti.IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube`: the cells with
+  centre in the unit cube have mean total volume one.
 * `TauCeti.IsStationaryTessellation.faceIntensity_dim_ne_zero`: the cell intensity is positive.
 * `TauCeti.IsStationaryTessellation.lintegral_volume_typicalFace`: the typical cell has mean volume
   `1 / γ^(d)`.
@@ -499,16 +503,26 @@ theorem IsStationaryTessellation.map_typicalFace_recentre (hs : IsStationaryTess
       (interior_unitCube_nonempty d) hfin (measurableSet_unitCube d),
     hs.faceIntensity_recentre hX hc hc' hfin]
 
+/-- **The cells with centre in the unit cube have mean total volume one** (Schneider–Weil,
+(10.3)). For a stationary random tessellation of `ℝ^d` under a probability measure with finite cell
+intensity `γ^(d)`, the centred cell measure over the unit cube integrates the volume to `1`. -/
+theorem IsStationaryTessellation.lintegral_volume_centredFaceMeasure_unitCube
+    [IsProbabilityMeasure P] (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
+    (hc : IsCentreFunction c) (hfin : faceIntensity P X c d ≠ ∞) :
+    ∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂centredFaceMeasure P X c d (unitCube d) =
+      1 := by
+  have h := hs.lintegral_measure_centredFaceMeasure_finrank hX hc volume
+    (measurableSet_unitCube d) (interior_unitCube_nonempty d) (by simp)
+    (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
+  simpa only [finrank_euclideanSpace_fin, volume_unitCube] using h
+
 /-- **The cell intensity is positive.** A stationary random tessellation of `ℝ^d` under a
 probability measure has cells, so its cell intensity `γ^(d)` is nonzero. -/
 theorem IsStationaryTessellation.faceIntensity_dim_ne_zero [IsProbabilityMeasure P]
     (hs : IsStationaryTessellation P X) (hX : IsRandomTessellation P X)
     (hc : IsCentreFunction c) : faceIntensity P X c d ≠ 0 := by
   intro h0
-  have h := hs.lintegral_measure_centredFaceMeasure_finrank hX hc volume
-    (measurableSet_unitCube d) (interior_unitCube_nonempty d) (by simp)
-    (by rw [finrank_euclideanSpace_fin, ← faceIntensity_def, h0]; exact ENNReal.zero_ne_top)
-  simp only [finrank_euclideanSpace_fin, volume_unitCube] at h
+  have h := hs.lintegral_volume_centredFaceMeasure_unitCube hX hc (by simp [h0])
   rw [faceIntensity_def, Measure.measure_univ_eq_zero] at h0
   rw [h0, lintegral_zero_measure] at h
   exact zero_ne_one h
@@ -529,11 +543,8 @@ theorem IsStationaryTessellation.lintegral_volume_typicalFace [IsProbabilityMeas
     (hfin : faceIntensity P X c d ≠ ∞) :
     ∫⁻ K, volume (K : Set (EuclideanSpace ℝ (Fin d))) ∂typicalFace P X c d =
       (faceIntensity P X c d)⁻¹ := by
-  have h := hs.lintegral_measure_centredFaceMeasure_finrank hX hc volume
-    (measurableSet_unitCube d) (interior_unitCube_nonempty d) (by simp)
-    (by rwa [finrank_euclideanSpace_fin, ← faceIntensity_def])
-  simp only [finrank_euclideanSpace_fin, volume_unitCube] at h
-  rw [typicalFace_def, lintegral_smul_measure, h, smul_eq_mul, mul_one]
+  rw [typicalFace_def, lintegral_smul_measure,
+    hs.lintegral_volume_centredFaceMeasure_unitCube hX hc hfin, smul_eq_mul, mul_one]
 
 end Euclidean
 
