@@ -50,6 +50,8 @@ with multiplication by `u`, which acts on `HC(M)` as `S`.
   `TauCeti.MixedComplex.exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm`,
   `TauCeti.MixedComplex.exact_cyclicHomologyNorm_homologyMap_negativeCyclicToPeriodicCyclic`: the
   exactness of the norm sequence.
+* `TauCeti.MixedComplex.cyclicHomologyNorm_eq_δ`: the norm map is the connecting map of the short
+  exact sequence.
 * `TauCeti.MixedComplex.liftCycles_homologyπ_cyclicHomologyNorm`: the norm map on the class of a
   cycle.
 * `TauCeti.MixedComplex.homologyMap_toCyclic_cyclicHomologyNorm`,
@@ -415,6 +417,14 @@ noncomputable def periodicCyclicHomologyPrincipalPart (n : ℤ) :
   HomologicalComplex.homologyMap M.periodicCyclicPrincipalPart n ≫
     (M.cyclic.restrictionAddHomologyIso (-2) n (n - 2) (sub_eq_add_neg n 2).symm).hom
 
+/-- The map `HP_n(M) ⟶ HC_{n - 2}(M)` is the map induced by the principal part on homology,
+followed by the identification of the homology of `CC(M)[2]` in degree `n` with `HC_{n - 2}(M)`. -/
+lemma periodicCyclicHomologyPrincipalPart_def (n : ℤ) :
+    M.periodicCyclicHomologyPrincipalPart n =
+      HomologicalComplex.homologyMap M.periodicCyclicPrincipalPart n ≫
+        (M.cyclic.restrictionAddHomologyIso (-2) n (n - 2) (sub_eq_add_neg n 2).symm).hom := by
+  rw [periodicCyclicHomologyPrincipalPart]
+
 @[reassoc (attr := simp)]
 lemma homologyMap_negativeCyclicToPeriodicCyclic_principalPart (n : ℤ) :
     HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
@@ -490,19 +500,21 @@ noncomputable def cyclicHomologyNorm (m n : ℤ) (h : m + 1 = n) :
   (M.cyclic.restrictionAddHomologyIso (-2) (m + 2) m (by omega)).inv ≫
     M.normShortComplex_shortExact.δ (m + 2) n (by simp; omega)
 
-/-- The norm map in terms of the connecting map out of any degree `k` with `k = m + 2`. -/
-private lemma cyclicHomologyNorm_eq {m n k : ℤ} (h : m + 1 = n) (hk : k + -2 = m) :
+/-- The norm map is the connecting map of the short exact sequence
+`0 ⟶ CC⁻(M) ⟶ CP(M) ⟶ CC(M)[2] ⟶ 0` out of degree `k = m + 2`, through the identification of
+`HC_m(M)` with the homology of `CC(M)[2]` in that degree. -/
+lemma cyclicHomologyNorm_eq_δ {m n k : ℤ} (h : m + 1 = n) (hk : k + -2 = m) :
     M.cyclicHomologyNorm m n h =
       (M.cyclic.restrictionAddHomologyIso (-2) k m hk).inv ≫
         M.normShortComplex_shortExact.δ k n (by simp; omega) := by
   obtain rfl : k = m + 2 := by omega
-  rfl
+  rw [cyclicHomologyNorm]
 
 @[reassoc (attr := simp)]
 lemma periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm (n : ℤ) :
     M.periodicCyclicHomologyPrincipalPart n ≫
       M.cyclicHomologyNorm (n - 2) (n - 1) (by omega) = 0 := by
-  rw [M.cyclicHomologyNorm_eq _ (sub_eq_add_neg n 2).symm, periodicCyclicHomologyPrincipalPart,
+  rw [M.cyclicHomologyNorm_eq_δ _ (sub_eq_add_neg n 2).symm, periodicCyclicHomologyPrincipalPart,
     Category.assoc, Iso.hom_inv_id_assoc]
   exact M.normShortComplex_shortExact.comp_δ n (n - 1) (by simp)
 
@@ -531,7 +543,7 @@ lemma exact_periodicCyclicHomologyPrincipalPart_cyclicHomologyNorm (n : ℤ) :
   exact ShortComplex.isoMk (Iso.refl _)
     (M.cyclic.restrictionAddHomologyIso (-2) n (n - 2) (sub_eq_add_neg n 2).symm) (Iso.refl _)
     (by simp [periodicCyclicHomologyPrincipalPart])
-    (by simp [M.cyclicHomologyNorm_eq _ (sub_eq_add_neg n 2).symm])
+    (by simp [M.cyclicHomologyNorm_eq_δ _ (sub_eq_add_neg n 2).symm])
 
 /-- Exactness of the norm sequence at `HC⁻_n(M)`: `HC_m(M) ⟶ HC⁻_n(M) ⟶ HP_n(M)`, where
 `n = m + 1`. -/
@@ -560,7 +572,7 @@ theorem liftCycles_homologyπ_cyclicHomologyNorm {m n : ℤ} (h : m + 1 = n) {A 
   obtain rfl : n = k - 1 := by omega
   -- `z`, regarded as a principal part, lifts `z` to `CP(M)`, and its boundary is `B z_0` in the
   -- coefficient of `u ^ 0`
-  rw [M.cyclicHomologyNorm_eq h (sub_eq_add_neg k 2).symm,
+  rw [M.cyclicHomologyNorm_eq_δ h (sub_eq_add_neg k 2).symm,
     ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_assoc
       _ _ _ z (k - 1) (k - 2 - 1) (by simp) (by simp) hz]
   simp only [HomologicalComplex.XIsoOfEq_rfl, Iso.refl_hom, Category.comp_id]
