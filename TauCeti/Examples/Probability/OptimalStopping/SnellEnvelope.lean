@@ -68,7 +68,7 @@ example {Z : ℕ → Ω → ℝ} :
       ∫ ω, stoppedValue Z τ ω ∂μ = x} (∫ ω, snellEnvelope μ 𝓕 Z 0 0 ω ∂μ) := by
   rw [snellEnvelope_self]
   refine ⟨⟨fun _ ↦ ((0 : ℕ) : WithTop ℕ), isStoppingTime_const 𝓕 0, fun _ ↦ by simp, ?_⟩, ?_⟩
-  · rw [funext fun ω ↦ stoppedValue_of_eq_natCast (u := Z) (ω := ω) (n := 0) rfl]
+  · rw [Nat.cast_withTop, stoppedValue_const]
   · rintro _ ⟨τ, -, hτ, rfl⟩
     rw [funext fun ω ↦ stoppedValue_of_eq_natCast (u := Z) (τ := τ) (ω := ω) (n := 0)
       (by simpa using hτ ω)]
@@ -131,8 +131,7 @@ example [NeZero μ] :
         ≤ᵐ[μ] fun _ ↦ -((1 : ℕ) : ℝ) := by
   have hcond : μ[stoppedValue (fun (k : ℕ) (_ : Ω) ↦ -(k : ℝ))
       (fun _ ↦ ((0 : ℕ) : WithTop ℕ)) | 𝓕 1] = fun _ ↦ 0 := by
-    rw [funext fun ω ↦ stoppedValue_of_eq_natCast (u := fun (k : ℕ) (_ : Ω) ↦ -(k : ℝ))
-      (τ := fun _ ↦ ((0 : ℕ) : WithTop ℕ)) (ω := ω) (n := 0) rfl]
+    rw [Nat.cast_withTop, stoppedValue_const]
     simp
   refine ⟨supermartingale_nat (fun _ ↦ stronglyMeasurable_const) (fun _ ↦ integrable_const _)
     fun i ↦ ?_, hcond, ?_⟩
@@ -153,8 +152,7 @@ example (h0 : c 0 = 1) (h1 : c 1 = 0) (h2 : c 2 = 3) :
     μ[fun _ ↦ c 1 | 𝓕 0] ≤ (fun _ ↦ c 0) ∧
       ∫ ω, stoppedValue (fun k (_ : Ω) ↦ c k) (fun _ ↦ ((0 : ℕ) : WithTop ℕ)) ω ∂μ = 1 ∧
       ∫ ω, snellEnvelope μ 𝓕 (fun k _ ↦ c k) 2 0 ω ∂μ = 3 := by
-  rw [funext fun ω ↦ stoppedValue_of_eq_natCast (u := fun k (_ : Ω) ↦ c k) (ω := ω) (n := 0) rfl,
-    condExp_const (𝓕.le 0)]
+  rw [Nat.cast_withTop, stoppedValue_const, condExp_const (𝓕.le 0)]
   refine ⟨fun _ ↦ by norm_num [h0, h1], by simp [h0], ?_⟩
   norm_num [snellEnvelope_of_lt, condExp_const (𝓕.le _), Pi.sup_def, h0, h1, h2]
 
@@ -168,8 +166,7 @@ example :
     simp [snellEnvelope_of_lt, condExp_const (𝓕.le _)]
   refine ⟨funext fun ω ↦ ?_, by simp [h0], fun i ↦ ?_⟩
   · exact optimalStoppingTime_apply_of_eq zero_le_one (by rw [h0])
-  · rw [funext fun ω ↦ stoppedValue_of_eq_natCast (u := fun _ (_ : Ω) ↦ (1 : ℝ))
-      (ω := ω) (n := i) rfl]
+  · rw [Nat.cast_withTop, stoppedValue_const]
     simp
 
 end Deterministic
@@ -201,8 +198,6 @@ example :
     rw [snellEnvelope_of_lt zero_lt_one, zero_add, snellEnvelope_self, h𝓕, condExp_bot, hμ]
     funext ω
     norm_num [Z]
-  have hs (i : ℕ) : stoppedValue Z (fun _ ↦ (i : WithTop ℕ)) = Z i :=
-    funext fun _ ↦ stoppedValue_of_eq_natCast rfl
   have hval := isGreatest_integral_stoppedValue (μ := μ) (𝓕 := 𝓕) (Z := Z) (N := 1)
     (fun k _ ↦ Filtration.stronglyAdapted_natural _ k) (fun _ _ ↦ .of_finite)
   have hmean : ∫ _ω, (3 / 2 : ℝ) ∂μ = 3 / 2 := by
@@ -214,7 +209,7 @@ example :
       rw [hU]
       norm_num [Z]
     rw [optimalStoppingTime_apply_of_ne hne, optimalStoppingTime_of_le le_rfl]
-  all_goals rw [hs, hμ]; norm_num [Z]
+  all_goals rw [Nat.cast_withTop, stoppedValue_const, hμ]; norm_num [Z]
 
 -- Adaptedness is needed for the envelope to be a supermartingale: with the trivial filtration and
 -- horizon `0`, the envelope of the reward that reveals the coin is the reward itself, which is not
