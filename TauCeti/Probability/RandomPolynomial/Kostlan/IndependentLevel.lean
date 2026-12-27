@@ -10,15 +10,14 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Probability.RandomPolynomial.Kostlan
 import TauCeti.Analysis.Calculus.FDeriv.EuclideanMatrix
-import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
-import TauCeti.Probability.Distributions.Wishart.AbsDet
 import TauCeti.Probability.Independence.DisjointBlocks
 import TauCeti.Probability.Independence.Pi
+import TauCeti.Probability.RandomPolynomial.KacRiceKernel
 import TauCeti.Statistics.Bayes.LinearGaussian.Evidence
 
 /-!
@@ -37,8 +36,9 @@ This file proves that reduction and computes the integrand. Weighting the law of
 `Xᵢ` by the density of `-aᵢ₀` at `Fᵢ t` is Bayes' formula for one real observation
 (`Matrix.PosSemidef.withDensity_gaussianPDF_inner_multivariateGaussian`). It gives the factor
 `(2π qᵢ)^(-1/2)`, `qᵢ = (1 + ‖t‖²)^(dᵢ)`, times a Gaussian law under which `∇Fᵢ t` has covariance
-`qᵢ dᵢ M(t)`, with `M(t) = TauCeti.fubiniStudyMetric t`. The rows of `DF(t)` therefore have
-proportional covariance matrices, and the mean absolute determinant of a Gaussian matrix gives
+`qᵢ dᵢ M(t)`, with `M(t) = TauCeti.fubiniStudyMetric t`. So the integrand is the Kac–Rice kernel
+`TauCeti.kacRiceKernel` of the whole system at the level `0`, whose rows have the metrics `dᵢ M(t)`,
+and `TauCeti.kacRiceKernel_zero_of_fubiniStudyPullback_eq_smul` gives
 
 `E[|det DF(t)| p(F t)] = π^(-(m+1)/2) Γ((m+1)/2) √(d₁ ⋯ dₘ) (1 + ‖t‖²)^(-(m+1)/2)`.
 
@@ -138,14 +138,8 @@ private theorem det_fderiv_kostlanNonconstantPart (t : EuclideanSpace ℝ (Fin m
     (x : (i : Fin m) → EuclideanSpace ℝ {j : MultiIndex m (d i) // j ≠ 0}) :
     (fderiv ℝ (fun s ↦ kostlanNonconstantPart s x) t).det =
       (of fun i l ↦ (gradMatrix (d i) t).toEuclideanLin (x i) l).det := by
-  rw [← det_derivMatrix]
-  congr 1
-  ext i l
-  rw [of_apply, derivMatrix_apply,
-    ← DifferentiableAt.fderiv_piLp_apply (differentiable_kostlanNonconstantPart x t)]
-  simp only [kostlanNonconstantPart_apply]
-  rw [fderiv_fun_sum fun j _ ↦ by fun_prop]
-  simp only [fderiv_const_mul (MultiIndex.differentiable_monomial _ t)]
+  unfold kostlanNonconstantPart
+  rw [det_fderiv_toLp_sum_mul (fun i j ↦ j.val.differentiable_monomial t) fun i ↦ x i]
   simp [gradMatrix, toLpLin_apply, mulVec, dotProduct, mul_comm]
 
 /-- The variance of the nonconstant part of a Kostlan polynomial is `(1 + ‖t‖²)^k - 1`. -/
@@ -198,12 +192,12 @@ private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fi
     ((multivariateGaussian 0 (diagonal fun j : {j : MultiIndex m k // j ≠ 0} ↦
         kostlanWeight j.val)).withDensity
         fun x ↦ gaussianPDF 0 1 (∑ j, x j * j.val.monomial t)).map (gradMatrix k t).toEuclideanLin =
-      ENNReal.ofReal (√(2 * π * (1 + ‖t‖ ^ 2) ^ k))⁻¹ •
+      gaussianPDF 0 ((1 + ‖t‖₊ ^ 2) ^ k) 0 •
         multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ k * k) • fubiniStudyMetric t) := by
   set C := diagonal fun j : {j : MultiIndex m k // j ≠ 0} ↦ kostlanWeight j.val
   set e : EuclideanSpace ℝ {j : MultiIndex m k // j ≠ 0} := toLp 2 fun j ↦ j.val.monomial t
   have hC : C.PosSemidef := PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j.val).le
-  have hq : 1 ≤ (1 + ‖t‖ ^ 2) ^ k := one_le_pow₀ (by simp)
+  have hq : 1 ≤ (1 + ‖t‖₊ ^ 2) ^ k := one_le_pow₀ (by simp)
   have he : e ⬝ᵥ C *ᵥ e = (1 + ‖t‖ ^ 2) ^ k - 1 := dotProduct_mulVec_monomial k t
   have hdens : (fun x : EuclideanSpace ℝ {j : MultiIndex m k // j ≠ 0} ↦
       gaussianPDF 0 1 (∑ j, x j * j.val.monomial t)) = fun x ↦ gaussianPDF ⟪e, x⟫ 1 0 := by
@@ -219,33 +213,13 @@ private theorem map_withDensity_gradMatrix (k : ℕ) (t : EuclideanSpace ℝ (Fi
       add_sub_cancel]
     rw [Measure.map_smul _ (LinearMap.continuous_of_finiteDimensional _).aemeasurable, hmap,
       gradMatrix_mul_sub_mul_transpose]
-    congr 1
-    simp [gaussianPDF, gaussianPDFReal, hq]
+    congr 2
+    have hcoe : (1 + ‖t‖ ^ 2) ^ k - 1 = (((1 + ‖t‖₊ ^ 2) ^ k - 1 : ℝ≥0) : ℝ) := by
+      rw [NNReal.coe_sub hq]
+      simp
+    rw [hcoe, toNNReal_coe, add_tsub_cancel_of_le hq]
   · have h1 := hC.sub_inv_smul_vecMulVec_mulVec e zero_le_one
     rwa [he, add_sub_cancel] at h1
-
-/-- The product of the constants that arise in the computation of the Kac–Rice integrand. -/
-private theorem prod_inv_sqrt_mul_eq (d : Fin m → ℕ) {q : ℝ} (hq : 0 < q) (G : ℝ) :
-    (∏ i, (√(2 * π * q ^ d i))⁻¹) *
-        (√(2 ^ m * ((∏ i, q ^ d i * d i) * (q ^ (m + 1))⁻¹)) * G / √π) =
-      π ^ (-((m : ℝ) + 1) / 2) * G * √(∏ i, (d i : ℝ)) * q ^ (-((m : ℝ) + 1) / 2) := by
-  have h1 (i) : (√(2 * π * q ^ d i))⁻¹ * √(q ^ d i * d i) = (√(2 * π))⁻¹ * √(d i : ℝ) := by
-    rw [sqrt_mul (by positivity), sqrt_mul (pow_nonneg hq.le _)]
-    field_simp
-  have h2 {x : ℝ} (hx : 0 < x) : x ^ (-((m : ℝ) + 1) / 2) = (√x ^ (m + 1))⁻¹ := by
-    rw [← inv_pow, inv_sqrt_pow_eq_rpow hx.le, Nat.cast_add_one]
-  have hprod : (∏ i, (√(2 * π * q ^ d i))⁻¹) * ∏ i, √(q ^ d i * d i) =
-      (√(2 * π))⁻¹ ^ m * √(∏ i, (d i : ℝ)) := by
-    rw [← Finset.prod_mul_distrib, sqrt_prod _ fun i _ ↦ by positivity]
-    simp only [h1, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  have hdet : √(2 ^ m * ((∏ i, q ^ d i * d i) * (q ^ (m + 1))⁻¹)) =
-      (∏ i, √(q ^ d i * d i)) * (√2 ^ m * (√q ^ (m + 1))⁻¹) := by
-    rw [mul_left_comm, sqrt_mul (by positivity), sqrt_mul (by positivity), sqrt_inv,
-      sqrt_pow zero_le_two, sqrt_pow hq.le, sqrt_prod _ fun i _ ↦ by positivity]
-  rw [hdet, mul_assoc (∏ i, √(q ^ d i * d i)), mul_div_assoc, ← mul_assoc, hprod,
-    h2 pi_pos, h2 hq, sqrt_mul zero_le_two π]
-  simp only [mul_inv, mul_pow, inv_pow, pow_succ]
-  field_simp
 
 /-- The law of the derivative matrix, weighted by the density of the level at the value. -/
 private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
@@ -254,7 +228,7 @@ private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
         (diagonal fun j : {j : MultiIndex m (d i) // j ≠ 0} ↦ kostlanWeight j.val)).withDensity
         fun x ↦ multivariateGaussianPDF 0 1 (kostlanNonconstantPart t x)).map
           (fun x i ↦ (gradMatrix (d i) t).toEuclideanLin (x i)) =
-      ENNReal.ofReal (∏ i, (√(2 * π * (1 + ‖t‖ ^ 2) ^ d i))⁻¹) •
+      (∏ i, gaussianPDF 0 ((1 + ‖t‖₊ ^ 2) ^ d i) 0) •
         Measure.pi fun i ↦
           multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t) := by
   simp only [EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod, kostlanNonconstantPart_apply]
@@ -272,13 +246,29 @@ private theorem map_withDensity_kostlanNonconstantPart (d : Fin m → ℕ)
     rw [map_withDensity_gradMatrix]
     have := Measure.smul_finite
       (multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t))
-        (ENNReal.ofReal_ne_top (r := (√(2 * π * (1 + ‖t‖ ^ 2) ^ d i))⁻¹))
+        (gaussianPDF_ne_top (μ := 0) (v := (1 + ‖t‖₊ ^ 2) ^ d i) (x := 0))
     infer_instance
   rw [Measure.pi_map_pi fun i ↦ (LinearMap.continuous_of_finiteDimensional _).aemeasurable]
   simp_rw [map_withDensity_gradMatrix]
-  rw [ENNReal.ofReal_prod_of_nonneg fun i _ ↦ by positivity]
-  simp only [ENNReal.ofReal, ← ENNReal.ofNNReal_finsetProd, Measure.coe_nnreal_smul]
+  simp only [gaussianPDF, ENNReal.ofReal, ← ENNReal.ofNNReal_finsetProd, Measure.coe_nnreal_smul]
   exact Measure.pi_smul _ _
+
+/-- The Kac–Rice kernel of the whole system at the level `0`, in terms of the laws of the rows of
+the derivative matrix. -/
+private theorem kacRiceKernel_kostlan (d : Fin m → ℕ) (t : EuclideanSpace ℝ (Fin m)) :
+    kacRiceKernel (fun i ↦ diagonal (kostlanWeight (m := m) (d := d i)))
+        (fun _ j ↦ j.monomial) t 0 =
+      (∏ i, gaussianPDF 0 ((1 + ‖t‖₊ ^ 2) ^ d i) 0) *
+        ∫⁻ z : Fin m → EuclideanSpace ℝ (Fin m), ENNReal.ofReal |(of fun i l ↦ z i l).det|
+          ∂Measure.pi fun i ↦
+            multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t) := by
+  have h := multivariateGaussianPDF_diagonal_eq_prod 0 0 fun i ↦ (1 + ‖t‖₊ ^ 2) ^ d i
+  push_cast at h
+  simp only [kacRiceKernel_def, monomial_dotProduct_diagonal_kostlanWeight_mulVec_monomial,
+    fubiniStudyPullback_diagonal_kostlanWeight_monomial, smul_smul, PiLp.zero_apply, zero_mul,
+    add_zero]
+  rw [h]
+  simp
 
 /-- The Kac–Rice integrand, as an integral over the law of the nonconstant coefficients. -/
 private theorem lintegral_abs_det_fderiv_kostlanNonconstantPart (d : Fin m → ℕ)
@@ -303,20 +293,17 @@ private theorem lintegral_abs_det_fderiv_kostlanNonconstantPart (d : Fin m → �
         fun x ↦ multivariateGaussianPDF 0 1 (kostlanNonconstantPart t x))
     (f := fun z : Fin m → EuclideanSpace ℝ (Fin m) ↦ ENNReal.ofReal |(of fun i l ↦ z i l).det|)
     (by fun_prop) hlin
-  -- The rows are independent, with proportional covariance matrices.
-  have hdet := lintegral_abs_det_gaussian_smul
-    (P := Measure.pi fun i ↦
-      multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t))
-    (X := fun i z ↦ z i) (c := fun i ↦ (1 + ‖t‖ ^ 2) ^ d i * d i)
-    (posDef_fubiniStudyMetric t).posSemidef (fun i ↦ by positivity)
-    (fun i ↦ (measurePreserving_eval (fun i ↦
-      multivariateGaussian 0 (((1 + ‖t‖ ^ 2) ^ d i * d i) • fubiniStudyMetric t)) i).hasLaw)
-    (iIndepFun_pi (X := fun _ z ↦ z) fun _ ↦ aemeasurable_id)
-  rw [map_withDensity_kostlanNonconstantPart, lintegral_smul_measure, smul_eq_mul, hdet,
-    det_fubiniStudyMetric, Fintype.card_fin] at hmap
-  rw [← h, ← hmap, ← ENNReal.ofReal_mul (Finset.prod_nonneg fun i _ ↦ by positivity)]
-  -- What remains is an identity between the real constants.
-  rw [prod_inv_sqrt_mul_eq d (by positivity : 0 < 1 + ‖t‖ ^ 2)]
+  -- The integral is the Kac–Rice kernel of the whole system, whose rows have proportional metrics.
+  rw [map_withDensity_kostlanNonconstantPart, lintegral_smul_measure, smul_eq_mul,
+    ← kacRiceKernel_kostlan] at hmap
+  rw [← h, ← hmap, kacRiceKernel_zero_of_fubiniStudyPullback_eq_smul
+    (fun i ↦ PosSemidef.diagonal fun j ↦ (kostlanWeight_pos j).le) (c := fun i ↦ (d i : ℝ))
+    (fun i ↦ (d i).cast_nonneg)
+    fun i ↦ fubiniStudyPullback_diagonal_kostlanWeight_monomial t, det_fubiniStudyMetric,
+    sqrt_mul (by positivity), ← mul_assoc]
+  congr 2
+  rw [sqrt_inv, sqrt_pow (by positivity), ← inv_pow, inv_sqrt_pow_eq_rpow (by positivity),
+    Fintype.card_fin, Nat.cast_add_one]
 
 section RandomCoefficients
 

@@ -62,8 +62,9 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   `multivariateGaussian m (c • S)` when `S.PosDef`);
 * `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
   `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
-* `EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod` — the standard density is the product
-  of the real densities of the coordinates;
+* `EuclideanSpace.multivariateGaussianPDF_diagonal_eq_prod` — for a diagonal covariance matrix the
+  density is the product of the real densities of the coordinates;
+* `EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod` — the case of the standard density;
 * `EuclideanSpace.multivariateGaussianPDF_of_unique` — in dimension one the density is the real
   Gaussian density;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
@@ -305,29 +306,54 @@ theorem toReal_multivariateGaussianPDF (m : EuclideanSpace ℝ ι) (S : Matrix �
     (multivariateGaussianPDF m S x).toReal = multivariateGaussianPDFReal m S x := by
   rw [multivariateGaussianPDF, ENNReal.toReal_ofReal (multivariateGaussianPDFReal_nonneg m S x)]
 
+/-- For a diagonal covariance matrix the multivariate Gaussian density is the product of the real
+Gaussian densities of the coordinates. If some variance is `0`, both sides are `0`. -/
+theorem _root_.EuclideanSpace.multivariateGaussianPDF_diagonal_eq_prod (m y : EuclideanSpace ℝ ι)
+    (v : ι → ℝ≥0) :
+    multivariateGaussianPDF m (Matrix.diagonal fun i ↦ (v i : ℝ)) y =
+      ∏ i, gaussianPDF (m i) (v i) (y i) := by
+  simp only [multivariateGaussianPDF_def, gaussianPDF]
+  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg _ _ _]
+  congr 1
+  rw [multivariateGaussianPDFReal_def, Matrix.det_diagonal]
+  by_cases h : ∃ i, v i = 0
+  · obtain ⟨i, hi⟩ := h
+    rw [Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi]),
+      Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi]), Real.zero_rpow (by norm_num)]
+    simp
+  have hv (i : ι) : (v i : ℝ) ≠ 0 := by exact_mod_cast fun hi ↦ h ⟨i, hi⟩
+  have hinv : (Matrix.diagonal fun i ↦ (v i : ℝ))⁻¹ = Matrix.diagonal fun i ↦ (v i : ℝ)⁻¹ :=
+    Matrix.inv_eq_right_inv (by simp [Matrix.diagonal_mul_diagonal, hv])
+  simp only [gaussianPDFReal_def, Finset.prod_mul_distrib, ← Real.exp_sum, hinv]
+  congr 2
+  · have hsqrt (i : ι) : (√(2 * π * v i))⁻¹ = (2 * π * v i) ^ (-(1 : ℝ) / 2) := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by positivity), neg_div]
+    simp only [hsqrt]
+    rw [Real.finsetProd_rpow _ _ fun i _ ↦ by positivity, Finset.prod_mul_distrib,
+      Finset.prod_const, Finset.card_univ,
+      Real.mul_rpow (x := (2 * π) ^ Fintype.card ι) (by positivity) (by positivity),
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    ring_nf
+  · simp only [PiLp.inner_apply, Matrix.toLpLin_apply, Matrix.mulVec_diagonal, neg_div,
+      Finset.sum_neg_distrib, Finset.sum_div]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp
+    ring
+
 /-- The standard Gaussian density is the product of the real standard Gaussian densities of the
 coordinates. -/
 theorem _root_.EuclideanSpace.multivariateGaussianPDF_zero_one_eq_prod (y : EuclideanSpace ℝ ι) :
     multivariateGaussianPDF 0 1 y = ∏ i, gaussianPDF 0 1 (y i) := by
-  simp only [multivariateGaussianPDF_def, gaussianPDF]
-  rw [← ENNReal.ofReal_prod_of_nonneg fun i _ ↦ gaussianPDFReal_nonneg 0 1 (y i),
-    prod_gaussianPDFReal_zero_one, multivariateGaussianPDFReal_def]
-  simp [neg_div, EuclideanSpace.real_norm_sq_eq]
+  simpa using EuclideanSpace.multivariateGaussianPDF_diagonal_eq_prod 0 y fun _ ↦ 1
 
 /-- Over an index type with one element the multivariate Gaussian density is the real one. -/
 theorem _root_.EuclideanSpace.multivariateGaussianPDF_of_unique [Unique ι]
     (m y : EuclideanSpace ℝ ι) (v : ℝ≥0) :
     multivariateGaussianPDF m (Matrix.of fun _ _ ↦ (v : ℝ)) y =
       gaussianPDF (m default) v (y default) := by
-  have hdet : (Matrix.of fun _ _ ↦ (v : ℝ) : Matrix ι ι ℝ).det = v := by simp
-  simp only [multivariateGaussianPDF_def, gaussianPDF_def, multivariateGaussianPDFReal_def,
-    gaussianPDFReal_def, hdet]
-  congr 2
-  · rw [Real.sqrt_eq_rpow, ← Real.rpow_neg (by positivity), Real.mul_rpow (by positivity)
-      v.coe_nonneg]
-    norm_num
-  · simp [PiLp.inner_apply, Matrix.toLpLin_apply]
-    ring
+  rw [← Matrix.diagonal_unique fun _ : ι ↦ (v : ℝ),
+    EuclideanSpace.multivariateGaussianPDF_diagonal_eq_prod m y fun _ ↦ v, Fintype.prod_unique]
 
 /-- The real-valued density is measurable. -/
 @[fun_prop]
