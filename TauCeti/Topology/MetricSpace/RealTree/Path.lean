@@ -50,7 +50,7 @@ time.** Two injective paths `p` and `q` from `a` to `b` satisfy `q = p ∘ φ` f
 bijection `φ` of `[0, 1]`. -/
 theorem existsUnique_orderIso_of_injective {p q : Path a b} (hp : Injective p)
     (hq : Injective q) : ∃! φ : I ≃o I, ∀ t, q t = p (φ t) :=
-  Path.existsUnique_orderIso_of_range_subset hp hq <| by
+  p.existsUnique_orderIso_of_range_subset hp hq <| by
     rw [hT.range_eq_treeSegment_of_injective p hp, hT.range_eq_treeSegment_of_injective q hq]
 
 /-- **The injective paths of a real tree are the reparametrized segments.** Let `f` be the isometry

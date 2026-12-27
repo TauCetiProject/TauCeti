@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.RealTree.Path
 public import Mathlib.Topology.Instances.AddCircle.Real
-import TauCeti.Topology.Circle.AddCircle
+import TauCeti.Algebra.AddCircle
 import TauCeti.Topology.MetricSpace.RealTree.FourPoint
 
 /-!
@@ -49,7 +49,7 @@ noncomputable def halfCircleNeg : Path (0 : UnitAddCircle) ((1 / 2 : ℝ) : Unit
   toFun t := ((-(t / 2) : ℝ) : UnitAddCircle)
   continuous_toFun := by fun_prop
   source' := by simp
-  target' := UnitAddCircle.coe_eq_coe_iff.2 ⟨-1, by norm_num⟩
+  target' := AddCircle.coe_neg_period_div_two (1 : ℝ)
 
 /-- The points of `halfCircle`. -/
 theorem halfCircle_apply (t : I) : halfCircle t = ((t / 2 : ℝ) : UnitAddCircle) := (rfl)
@@ -74,12 +74,9 @@ second one is not on the first one. So `TauCeti.IsRealTree.existsUnique_orderIso
 on the circle. -/
 example : ¬ ∃ φ : I → I, ∀ t, halfCircleNeg t = halfCircle (φ t) := fun ⟨φ, hφ⟩ ↦ by
   have h := hφ half
-  rw [halfCircleNeg_apply, halfCircle_apply, coe_half, UnitAddCircle.coe_eq_coe_iff] at h
-  obtain ⟨n, hn⟩ := h
   obtain ⟨hφ0, hφ1⟩ := (φ half).property
-  have h0 : (-1 : ℝ) < n := by linarith
-  have h1 : (n : ℝ) < 0 := by linarith
-  norm_cast at h0 h1
-  omega
+  rw [halfCircleNeg_apply, halfCircle_apply, coe_half] at h
+  have := AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_lt.2 ⟨by linarith, by linarith⟩)
+  linarith
 
 end TauCeti.Examples.RealTree

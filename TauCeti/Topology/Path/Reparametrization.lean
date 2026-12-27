@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Path
+import TauCeti.Data.Set.Image
 
 /-!
 # Injective paths with the same range
@@ -29,15 +30,16 @@ open Function Set Topology
 
 namespace Path
 
-variable {X : Type*} [TopologicalSpace X] {x y : X} {γ δ : Path x y}
+variable {X : Type*} [TopologicalSpace X] {x y : X}
 
 /-- Let `γ` and `δ` be paths from `x` to `y`, where `γ` is an embedding and `δ` is injective. If `δ`
 stays in the range of `γ`, then `δ = γ ∘ φ` for a unique increasing bijection `φ` of the unit
 interval. In particular `γ` and `δ` have the same range. -/
-theorem existsUnique_orderIso_of_isEmbedding (hγ : IsEmbedding γ) (hδ : Injective δ)
-    (h : range δ ⊆ range γ) : ∃! φ : unitInterval ≃o unitInterval, ∀ t, δ t = γ (φ t) := by
-  choose φ hφ using fun t ↦ h (mem_range_self t)
-  have hφδ : γ ∘ φ = δ := funext hφ
+theorem existsUnique_orderIso_of_isEmbedding (γ : Path x y) {δ : Path x y}
+    (hγ : IsEmbedding γ) (hδ : Injective δ) (h : range δ ⊆ range γ) :
+    ∃! φ : unitInterval ≃o unitInterval, ∀ t, δ t = γ (φ t) := by
+  obtain ⟨φ, hφδ, hu⟩ := hγ.injective.existsUnique_comp_eq_of_range_subset h
+  have hφ (t) : γ (φ t) = δ t := congrFun hφδ t
   have hc : Continuous φ := hγ.continuous_iff.2 (hφδ ▸ δ.continuous)
   have hinj : Injective φ := .of_comp (f := γ) (hφδ ▸ hδ)
   have h0 : φ 0 = 0 := hγ.injective (by rw [hφ, γ.source, δ.source])
@@ -46,17 +48,16 @@ theorem existsUnique_orderIso_of_isEmbedding (hγ : IsEmbedding γ) (hδ : Injec
     (by rw [bot_eq_zero, h0]; exact unitInterval.nonneg') hinj
   have hsurj : Surjective φ := fun s ↦ intermediate_value_univ 0 1 hc
     (by rw [h0, h1]; exact ⟨unitInterval.nonneg', unitInterval.le_one'⟩)
-  refine ⟨hmono.orderIsoOfSurjective φ hsurj, fun t ↦ ?_, fun ψ hψ ↦ ?_⟩
-  · rw [StrictMono.coe_orderIsoOfSurjective, hφ]
-  · refine DFunLike.ext _ _ fun t ↦ hγ.injective ?_
-    rw [StrictMono.coe_orderIsoOfSurjective, hφ, hψ]
+  exact ⟨hmono.orderIsoOfSurjective φ hsurj, fun t ↦ (hφ t).symm,
+    fun ψ hψ ↦ DFunLike.ext' (hu ψ (funext fun t ↦ (hψ t).symm))⟩
 
 /-- **An arc from `x` to `y` has one parametrization, up to an increasing change of time.** In a
 Hausdorff space let `γ` and `δ` be injective paths from `x` to `y`. If `δ` stays in the range of
 `γ`, then `δ = γ ∘ φ` for a unique increasing bijection `φ` of the unit interval. In particular `γ`
 and `δ` have the same range. -/
-theorem existsUnique_orderIso_of_range_subset [T2Space X] (hγ : Injective γ) (hδ : Injective δ)
-    (h : range δ ⊆ range γ) : ∃! φ : unitInterval ≃o unitInterval, ∀ t, δ t = γ (φ t) :=
-  existsUnique_orderIso_of_isEmbedding (γ.continuous.isClosedEmbedding hγ).isEmbedding hδ h
+theorem existsUnique_orderIso_of_range_subset [T2Space X] (γ : Path x y) {δ : Path x y}
+    (hγ : Injective γ) (hδ : Injective δ) (h : range δ ⊆ range γ) :
+    ∃! φ : unitInterval ≃o unitInterval, ∀ t, δ t = γ (φ t) :=
+  existsUnique_orderIso_of_isEmbedding γ (γ.continuous.isClosedEmbedding hγ).isEmbedding hδ h
 
 end Path

@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.GromovProduct
+public import TauCeti.Topology.MetricSpace.Isometry.Path
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.Path.Basic
-public import TauCeti.Topology.UnitInterval.Basic
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Real trees, segments, most recent common ancestors and the four-point condition
@@ -24,8 +25,6 @@ four-point condition satisfied by real trees.
 * `TauCeti.IsRealTree T`: `T` is a real tree.
 * `TauCeti.treeSegment a b`: the points `x` with `d(a, x) + d(x, b) = d(a, b)`; in a real tree
   this is the segment `[[a, b]]`.
-* `Isometry.toPath`: an isometry from `[0, d(a, b)]` that joins `a` to `b`, as a path on `[0, 1]`
-  run at constant speed.
 * `TauCeti.RealTree.IsAncestor ρ a b`: `a ∈ [[ρ, b]]`, the ancestral relation of the tree rooted
   at `ρ`.
 * `TauCeti.FourPointCondition X`: `d(x, y) + d(z, w) ≤ max (d(x, z) + d(y, w)) (d(x, w) + d(y, z))`
@@ -193,40 +192,6 @@ theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
     dist a x ≤ dist a b := by
   rw [mem_treeSegment] at hx
   linarith [dist_nonneg (x := x) (y := b)]
-
-/-- An isometry `f : [0, d(a, b)] → X` from `a` to `b` as a path run at constant speed:
-`t ↦ f (t * d(a, b))` on `[0, 1]`. -/
-noncomputable def _root_.Isometry.toPath {X : Type*} [PseudoMetricSpace X] {a b : X}
-    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
-    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
-    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : Path a b where
-  toFun t := f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩
-  continuous_toFun := hf.continuous.comp (by fun_prop)
-  source' := by simpa using hf0
-  target' := by simpa using hf1
-
-/-- The path along an isometry `f` from `a` to `b` is at `f (t * d(a, b))` at time `t`. -/
-@[simp]
-theorem _root_.Isometry.toPath_apply {X : Type*} [PseudoMetricSpace X] {a b : X}
-    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
-    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
-    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (t : unitInterval) :
-    hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
-  (rfl)
-
-/-- The path along an isometry from `a` to `b` is injective if and only if `a ≠ b`. For `a = b` it
-is constant. -/
-theorem _root_.Isometry.injective_toPath_iff {X : Type*} [PseudoMetricSpace X] {a b : X}
-    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
-    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
-    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
-    Function.Injective (hf.toPath hf0 hf1) ↔ a ≠ b := by
-  have hd (hab : a ≠ b) : dist a b ≠ 0 := fun h0 =>
-    hab (hf0.symm.trans ((congrArg f (Subtype.ext h0.symm)).trans hf1))
-  refine ⟨fun h hab => zero_ne_one (h (by rw [Path.source, Path.target, hab])),
-    fun hab s t h => Subtype.ext (mul_right_cancel₀ (hd hab) ?_)⟩
-  rw [hf.toPath_apply, hf.toPath_apply] at h
-  exact congrArg Subtype.val (hf.injective h)
 
 /-- An isometry `f : [0, d(a, b)] → T` with `f 0 = a` sends `s` to a point at distance `s` from
 `a`. -/
