@@ -8,24 +8,34 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.ParityTwist
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
 public import TauCeti.CategoryTheory.Monoidal.Rigid.AssociatorTwist
+import TauCeti.CategoryTheory.Monoidal.Preadditive
 
 /-!
 # The self-duality of the parity twist of the Temperley–Lieb category
 
 In the twist `TauCeti.TLCat.parityTwist R δ` of the associator of the Temperley–Lieb category by the
-sign `(-1) ^ (a * b * c)`, the cup and the cap on one strand satisfy the triangle identities only up
-to the sign `-1`. The cup and the negative of the cap satisfy them, and the value of the circle is
-then `-δ`. In general `of n` is dual to itself with the nested cups and `(-1) ^ n` times the nested
-caps. So the twist is a rigid category, over every commutative ring `R`: here `2` need not be
-invertible, as it must be for `TauCeti.AssociatorTwist.ofInvolutionRigidCategory`.
+sign `(-1) ^ (a * b * c)`, the composites of the triangle identities for the cup and the cap on one
+strand are `-1` times the identity, up to unitors. The cup and the negative of the cap satisfy the
+triangle identities, and the value of the circle is then `-δ`. If `2 = 0` in `R`, then the signs are
+trivial and the cup and the cap themselves are a self-duality of the twist. In general `of n` is
+dual to itself with the nested cups and `(-1) ^ n` times the nested caps. So the twist is a rigid
+category, over every commutative ring `R`: here `2` need not be invertible, as it must be for
+`TauCeti.AssociatorTwist.ofInvolutionRigidCategory`.
+
+In the Temperley–Lieb category itself the cup and the negative of the cap also have the circle `-δ`,
+but the composites of their triangle identities are `-1` times the identity.
 
 ## Main declarations
 
 * `TauCeti.TLCat.parityTwistExactPairing`: the self-duality of each object of the twist.
 * `TauCeti.TLCat.parityTwistRigidCategory`: the twist is rigid.
 * `TauCeti.TLCat.parityTwist_coevaluation_comp_evaluation_one`: the circle is `-δ`.
-* `TauCeti.TLCat.parityTwist_cup_whiskerRight_comp_whiskerLeft_cap`: the sign in the triangle
-  identity for the cup and the cap.
+* `TauCeti.TLCat.parityTwist_cup_whiskerRight_comp_whiskerLeft_cap`,
+  `TauCeti.TLCat.parityTwist_whiskerLeft_cup_comp_cap_whiskerRight`: the sign in the triangle
+  identities of the twist for the cup and the cap.
+* `TauCeti.TLCat.cup_comp_neg_cap`, `TauCeti.TLCat.cup_whiskerRight_comp_whiskerLeft_neg_cap`,
+  `TauCeti.TLCat.whiskerLeft_cup_comp_neg_cap_whiskerRight`: the circle and the triangle identities
+  for the cup and the negative of the cap without the twist.
 -/
 
 public noncomputable section
@@ -38,37 +48,57 @@ universe u
 
 variable {R : Type u} [CommRing R] {δ : R}
 
-private theorem neg_one_pow_units_smul (n : ℕ) {V W : TLCat R δ} (f : V ⟶ W) :
-    ((-1) ^ n : ℤˣ) • f = ((-1) ^ n : R) • f := by
-  rcases Nat.even_or_odd n with h | h <;> simp [h.neg_one_pow]
-
 private theorem parityTwist_app_self (X : TLCat R δ) :
     ((parityTwist R δ).app X X X).hom = (((-1) ^ X.as : Rˣ) : R) • 𝟙 _ := by
   have h : Even (X.as * X.as * X.as) ↔ Even X.as := by simp [Nat.even_mul]
-  rw [parityTwist_app_hom, neg_one_pow_units_smul, neg_one_pow_congr h, Units.val_pow_eq_pow_val,
-    Units.val_neg, Units.val_one]
+  rw [parityTwist_app_hom, neg_one_pow_congr h]
+  rcases Nat.even_or_odd X.as with hX | hX <;> simp [hX.neg_one_pow]
+
+/-! ### The cup and the negative of the cap without the twist -/
+
+/-- The circle of the cup and the negative of the cap is `-δ`. -/
+theorem cup_comp_neg_cap : cup ≫ (-cap : (of 2 : TLCat R δ) ⟶ of 0) = (-δ) • 𝟙 (of 0) := by
+  rw [Preadditive.comp_neg, cup_comp_cap, neg_smul]
+
+/-- In `TLCat R δ` the composite of the triangle identity for the cup and the negative of the cap is
+the negative of the identity. -/
+theorem cup_whiskerRight_comp_whiskerLeft_neg_cap :
+    cup ▷ (of 1 : TLCat R δ) ≫ of 1 ◁ (-cap) = -𝟙 (of 1) := by
+  rw [CategoryTheory.whiskerLeft_neg, Preadditive.comp_neg, cup_whiskerRight_comp_whiskerLeft_cap]
+
+/-- In `TLCat R δ` the composite of the other triangle identity for the cup and the negative of the
+cap is the negative of the identity. -/
+theorem whiskerLeft_cup_comp_neg_cap_whiskerRight :
+    (of 1 : TLCat R δ) ◁ cup ≫ (-cap) ▷ of 1 = -𝟙 (of 1) := by
+  rw [CategoryTheory.neg_whiskerRight, Preadditive.comp_neg, whiskerLeft_cup_comp_cap_whiskerRight]
+
+/-! ### The self-duality of the twist -/
 
 /-- **Each object of the parity twist is dual to itself**, with the coevaluation of `TLCat R δ` and
 with `(-1) ^ n` times its evaluation on `of n`. -/
-instance parityTwistExactPairing (X : TLCat R δ) :
-    ExactPairing ((parityTwist R δ).toTwisted.obj X) ((parityTwist R δ).toTwisted.obj X) :=
-  (parityTwist R δ).exactPairingOfSmul X X (u := ((-1) ^ X.as : Rˣ))
-    (by exact parityTwist_app_self X) (by rw [parityTwist_app_self, ← inv_pow, inv_neg, inv_one])
-
--- The lemmas on the coevaluation and the evaluation are not `@[simp]`, since `simp` rewrites the
--- objects `toTwisted.obj X` in them first.
+instance parityTwistExactPairing (T : (parityTwist R δ).Twisted) : ExactPairing T T :=
+  (parityTwist R δ).exactPairingOfSmul ((parityTwist R δ).ofTwisted.obj T)
+    ((parityTwist R δ).ofTwisted.obj T)
+    (u := ((-1) ^ ((parityTwist R δ).ofTwisted.obj T).as : Rˣ))
+    (by exact parityTwist_app_self ((parityTwist R δ).ofTwisted.obj T))
 
 /-- The coevaluation of an object of the twist is that of `TLCat R δ`. -/
-theorem parityTwist_coevaluation (X : TLCat R δ) :
-    η_ ((parityTwist R δ).toTwisted.obj X) ((parityTwist R δ).toTwisted.obj X) = η_ X X :=
-  AssociatorTwist.exactPairingOfSmul_coevaluation (u := ((-1) ^ X.as : Rˣ)) _ X X _ _
+@[simp]
+theorem parityTwist_coevaluation (T : (parityTwist R δ).Twisted) :
+    η_ T T = η_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) :=
+  -- `toTwisted.obj (ofTwisted.obj T)` is `T`, by definition; also in the next lemma.
+  AssociatorTwist.exactPairingOfSmul_coevaluation (parityTwist R δ)
+    ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T)
+    (parityTwist_app_self ((parityTwist R δ).ofTwisted.obj T))
 
 /-- The evaluation of `of n` in the twist is `(-1) ^ n` times that of `TLCat R δ`. -/
-theorem parityTwist_evaluation (X : TLCat R δ) :
-    ε_ ((parityTwist R δ).toTwisted.obj X) ((parityTwist R δ).toTwisted.obj X) =
-      ((-1) ^ X.as : R) • ε_ X X := by
-  refine (AssociatorTwist.exactPairingOfSmul_evaluation (u := ((-1) ^ X.as : Rˣ))
-    _ X X _ _).trans ?_
+@[simp]
+theorem parityTwist_evaluation (T : (parityTwist R δ).Twisted) :
+    ε_ T T = ((-1) ^ ((parityTwist R δ).ofTwisted.obj T).as : R) •
+      ε_ ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T) := by
+  refine (AssociatorTwist.exactPairingOfSmul_evaluation (parityTwist R δ)
+    ((parityTwist R δ).ofTwisted.obj T) ((parityTwist R δ).ofTwisted.obj T)
+    (parityTwist_app_self ((parityTwist R δ).ofTwisted.obj T))).trans ?_
   rw [← inv_pow, inv_neg, inv_one, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 /-- The coevaluation of the generating object of the twist is the cup. -/
@@ -91,12 +121,12 @@ theorem parityTwist_coevaluation_comp_evaluation_one :
         ε_ ((parityTwist R δ).toTwisted.obj (of 1)) ((parityTwist R δ).toTwisted.obj (of 1)) =
       (-δ) • 𝟙 (𝟙_ (parityTwist R δ).Twisted) := by
   rw [parityTwist_coevaluation_one, parityTwist_evaluation_one]
-  have h : cup ≫ (-cap : (of 2 : TLCat R δ) ⟶ of 0) = (-δ) • 𝟙 (of 0) := by
-    rw [Preadditive.comp_neg, cup_comp_cap, neg_smul]
-  exact h
+  -- The unit object of the twist is `of 0`, by definition.
+  exact cup_comp_neg_cap
 
-/-- **The cup and the cap of `TLCat R δ` are not a self-duality in the twist**: the composite of the
-first triangle identity, with the associator of the twist, has the sign `-1`. -/
+/-- **The triangle identity for the cup and the cap of `TLCat R δ` holds in the twist up to the sign
+`-1`**: this is the composite with the associator of the twist. If `2 = 0` in `R`, then the sign is
+trivial, and the cup and the cap remain a self-duality in the twist. -/
 theorem parityTwist_cup_whiskerRight_comp_whiskerLeft_cap :
     (cup : (of 0 : TLCat R δ) ⟶ of 2) ▷ of 1 ≫
         ((α_ (of 1) (of 1) (of 1)).hom ≫ ((parityTwist R δ).app (of 1) (of 1) (of 1)).hom) ≫
@@ -120,13 +150,15 @@ theorem parityTwist_whiskerLeft_cup_comp_cap_whiskerRight :
 /-- **The parity twist of the Temperley–Lieb category is rigid**, and each object is its own
 dual. -/
 instance parityTwistRigidCategory : RigidCategory (parityTwist R δ).Twisted where
-  rightDual X := { rightDual := X, exact := parityTwistExactPairing (R := R) (δ := δ) X }
-  leftDual X := { leftDual := X, exact := parityTwistExactPairing (R := R) (δ := δ) X }
+  rightDual X := { rightDual := X, exact := parityTwistExactPairing X }
+  leftDual X := { leftDual := X, exact := parityTwistExactPairing X }
 
 /-- Each object of the twist is its own right dual. -/
+@[simp]
 theorem parityTwist_rightDual (X : (parityTwist R δ).Twisted) : Xᘁ = X := (rfl)
 
 /-- Each object of the twist is its own left dual. -/
+@[simp]
 theorem parityTwist_leftDual (X : (parityTwist R δ).Twisted) :
     (ᘁX : (parityTwist R δ).Twisted) = X := (rfl)
 
