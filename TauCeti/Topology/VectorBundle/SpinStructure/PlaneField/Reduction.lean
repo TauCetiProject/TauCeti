@@ -196,18 +196,12 @@ private theorem continuous_of_frameAt_eq
     if h : f.proj ∈ U then
       ⟨_, t.frameDivision_mem_axisRotationGroup hR hR₁ s o hF hRS hs (hτS _ h) f.snd⟩ else 1
   have hg : ContinuousOn g U' := by
-    refine Topology.IsInducing.subtypeVal.continuousOn_iff.2 ?_
-    refine Topology.IsInducing.subtypeVal.continuousOn_iff.2 (continuousOn_clm_apply.2 fun v ↦ ?_)
     have hτ' : ContinuousOn (fun f : TotalSpace axisRotationGroup L.P ↦
         (⟨f.proj, t.frameAt (τ f.proj)⟩ : OrthonormalFrameBundle ℝ F E ℝ³)) U' :=
       (t.continuousOn_mk_frameAt hτ).comp hproj.continuousOn fun _ h ↦ h
-    have hw : Continuous fun f : TotalSpace axisRotationGroup L.P ↦
-        (⟨f.proj, f.snd.val.frame v⟩ : TotalSpace F E) :=
-      (continuous_totalSpaceMk_frame v).comp L.continuous_toFrame
-    refine (continuousOn_frame_symm_apply hτ' (w := fun f ↦ f.snd.val.frame v)
-      hw.continuousOn).congr fun f hf ↦ ?_
-    simp only [Function.comp_apply, g, dite_eq_left (show f.proj ∈ U from hf),
-      coe_frameDivision_apply]
+    refine Topology.IsInducing.subtypeVal.continuousOn_iff.2
+      ((continuousOn_frameDivision hτ' L.continuous_toFrame.continuousOn).congr fun f hf ↦ ?_)
+    simp only [Function.comp_apply, g, dite_eq_left (show f.proj ∈ U from hf)]
   have hc : ContinuousOn (fun f ↦ TotalSpace.mk' SpinC₃ f.proj
       (op (axisSpinCLift (g f)) • τ f.proj)) U' :=
     (hτ.comp hproj.continuousOn fun _ h ↦ h).totalSpaceMk_smul
