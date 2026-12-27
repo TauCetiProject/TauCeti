@@ -137,7 +137,9 @@ private theorem exists_forall_sub_eq_tsum [Nonempty (sftTwoSided A)] {t : ℝ} (
     ∃ w ∈ sftTwoSidedLipschitz A t, ∀ x y : sftTwoSided A, sftFuture x = sftFuture y →
       HasSum (fun n ↦ φ ((sftTwoSidedShift A)^[n] x) - φ ((sftTwoSidedShift A)^[n] y))
         (w x - w y) := by
-  obtain ⟨s, -, hs, hs'⟩ := exists_continuous_sftFuture_section (A := A)
+  obtain ⟨s, -, hinv, hs'⟩ := exists_continuous_rightInvOn_range_sftFuture (A := A)
+  have hs (x : sftTwoSided A) : sftFuture (s (sftFuture x)) = sftFuture x :=
+    hinv (Set.mem_range_self x)
   obtain ⟨K, hK⟩ := mem_sftTwoSidedLipschitz_iff.1 hφ
   have hsum {x y : sftTwoSided A} := summable_sub_iterate_of_sftFuture_eq (x := x) (y := y)
     hK (by positivity) (pow_lt_one₀ ht₀ ht₁ two_ne_zero)

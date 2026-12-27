@@ -16,7 +16,7 @@ import TauCeti.Dynamics.BirkhoffSum.BowenProperty
 /-!
 # Lipschitz functions on a one-sided subshift of finite type
 
-For `θ ∈ [0, 1)`, the functions on `sftOneSided A` that are Lipschitz for the distance
+For `θ ∈ [0, 1)`, the continuous functions on `sftOneSided A` that are Lipschitz for the distance
 `d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric if `0 < θ` and a pseudometric if `θ = 0`, are those
 with `|f x - f y| ≤ K θ ^ m` whenever `x` and `y` agree on the first `m` coordinates. They form the
 submodule `TauCeti.sftLipschitz A θ` of the continuous functions.
@@ -49,11 +49,11 @@ section Submodule
 variable [TopologicalSpace α]
 
 variable (A) in
-/-- The functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`, for some `K`,
-whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the functions
-that are Lipschitz for the distance `d_θ x y = θ ^ min {k | x k ≠ y k}`, a metric if `0 < θ` and a
-pseudometric if `θ = 0`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the
-constant functions. -/
+/-- The continuous functions on a one-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`,
+for some `K`, whenever `x` and `y` agree on the first `m` coordinates. For `0 ≤ θ < 1` these are the
+continuous functions that are Lipschitz for the distance `d_θ x y = θ ^ min {k | x k ≠ y k}`, a
+metric if `0 < θ` and a pseudometric if `θ = 0`; for `1 ≤ θ` they are the bounded continuous
+functions, and for `θ < 0` the constant functions. -/
 def sftLipschitz (θ : ℝ) : Submodule ℝ C(sftOneSided A, ℝ) :=
   relLipschitz (fun m x y ↦ ∀ k < m, x.val k = y.val k) θ
 

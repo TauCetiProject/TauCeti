@@ -17,10 +17,10 @@ the order `m`. The continuous functions `f` with `|f x - f y| ≤ K θ ^ m`, for
 `E m x y` form the submodule `TauCeti.relLipschitz E θ` of `C(X, ℝ)`.
 
 The example in symbolic dynamics is the relation `E m x y` that two sequences `x` and `y` agree on
-the first `m` coordinates. For `0 < θ < 1`, the functions in `relLipschitz E θ` are then those that
-are Lipschitz for the metric `θ ^ min {k | x k ≠ y k}`. For `θ = 0` this formula is the pseudometric
-that only compares `x 0` and `y 0`. For `θ < 0` it is no distance, and `relLipschitz E θ` consists
-of the constant functions.
+the first `m` coordinates. For `0 < θ < 1`, the functions in `relLipschitz E θ` are then the
+continuous functions that are Lipschitz for the metric `θ ^ min {k | x k ≠ y k}`. For `θ = 0` this
+formula is the pseudometric that only compares `x 0` and `y 0`. For `θ < 0` it is no distance, and
+`relLipschitz E θ` consists of the constant functions.
 
 ## Main definitions
 

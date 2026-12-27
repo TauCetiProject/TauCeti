@@ -25,7 +25,7 @@ then `(…, z (-2), z (-1), y 0, y 1, …)` is a point with the past of `z` and 
 (`TauCeti.mem_range_sftFuture_iff`). If the alphabet is discrete and `sftTwoSided A` is nonempty,
 choosing one past for every such symbol gives a continuous map on all of `sftOneSided A` that is a
 right inverse of `TauCeti.sftFuture` on the range of `TauCeti.sftFuture`
-(`TauCeti.exists_continuous_sftFuture_section`).
+(`TauCeti.exists_continuous_rightInvOn_range_sftFuture`).
 
 ## Main definitions
 
@@ -152,9 +152,9 @@ the following properties. If `y` is the future of some point, then `s y` has the
 is claimed about the future of `s y` for the other `y`. For every `y`, the past of `s y` depends
 only on the symbol `y 0`, and if `y` and `y'` agree on the first `m > 0` coordinates, then `s y` and
 `s y'` agree at every coordinate below `m`. -/
-theorem exists_continuous_sftFuture_section [TopologicalSpace α] [DiscreteTopology α]
+theorem exists_continuous_rightInvOn_range_sftFuture [TopologicalSpace α] [DiscreteTopology α]
     [Nonempty (sftTwoSided A)] : ∃ s : sftOneSided A → sftTwoSided A, Continuous s ∧
-      (∀ x : sftTwoSided A, sftFuture (s (sftFuture x)) = sftFuture x) ∧
+      RightInvOn s sftFuture (range sftFuture) ∧
       ∀ (m : ℕ) (y y' : sftOneSided A), 0 < m → (∀ k < m, y.val k = y'.val k) →
         ∀ k : ℤ, k < m → (s y).val k = (s y').val k := by
   classical
@@ -182,7 +182,7 @@ theorem exists_continuous_sftFuture_section [TopologicalSpace α] [DiscreteTopol
     · lift k to ℕ using hk₀.le
       rw [sftFuture_eq_iff.1 h, sftFuture_eq_iff.1 h', hy k (by exact_mod_cast hk)]
     · rw [h, h']
-  refine ⟨s, ?_, fun x ↦ ?_, hs⟩
+  refine ⟨s, ?_, forall_mem_range.2 fun x ↦ ?_, hs⟩
   · refine continuous_induced_rng.2 <| continuous_pi fun k ↦
       continuous_iff_continuousAt.2 fun y ↦ ?_
     -- The coordinate `k` of `s y` depends only on the first `k + 1` coordinates of `y`.
