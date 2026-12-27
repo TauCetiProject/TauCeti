@@ -254,17 +254,18 @@ theorem dvd_padicValInt_progressionPairProduct (h : n.gcd d = 1)
     (dvd_padicValInt_progressionTerm h hprod hp hq hs)
 
 /-- **At a prime `p` with `k ≤ 2 p` not dividing the difference, the exponent of a progression
-power divides the valuation of the product of the terms `tᵢ`, `t_{i+p}` for `i + p < k`.** Both
-lie in the one residue class of indices whose terms `p` divides, which has no other member below
-`k`. -/
+power divides the valuation of the product of the terms `tᵢ`, `t_{i+p}` for `i + p < k`.** The
+indices `i` and `i + p` lie in the same residue class modulo `p`, which has no other member below
+`k`, so `p` divides no other term. -/
 theorem dvd_padicValInt_progressionPairProduct_add_of_le_two_mul
     (hprod : ∏ j ∈ Finset.range k, n.progressionTerm d j = y ^ ℓ) (hp : q.Prime)
     (hd : ¬ (q : ℤ) ∣ d) (hk : k ≤ 2 * q) (hik : i + q < k) :
     ℓ ∣ padicValInt q (progressionPairProduct n d i (i + q)) := by
   have hqZ := Nat.prime_iff_prime_int.mp hp
   -- the indices whose terms `q` divides form one residue class modulo `q`
-  obtain ⟨v, -, hiff⟩ := Int.exists_dvd_progressionTerm_iff_modEq n hp.pos
-    (Nat.coprime_comm.mp (hp.coprime_iff_not_dvd.mpr fun h ↦ hd (Int.natCast_dvd.mpr h)))
+  obtain ⟨v, -, hiff⟩ := Int.exists_dvd_progressionTerm_iff_modEq n (d := d) hp.pos
+    (by rw [Int.gcd_eq_natAbs_gcd_natAbs, Int.natAbs_natCast]
+        exact Nat.coprime_comm.mp (hp.coprime_iff_not_dvd.mpr fun h ↦ hd (Int.natCast_dvd.mpr h)))
   by_cases hqi : (q : ℤ) ∣ n.progressionTerm d i
   swap
   · -- `i + q ≡ i [MOD q]`, so `q` divides neither term
