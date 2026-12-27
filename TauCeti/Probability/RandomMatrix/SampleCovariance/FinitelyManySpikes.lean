@@ -259,58 +259,49 @@ private structure IsGoodArray (y : ℝ≥0) (p : ℕ → ℕ) (a : ℕ × ℕ �
       (𝓝 (((marchenkoPasturCompanion y t : ℝ) : ℂ) • 1))
   norm (r : ℕ) : ∀ᶠ n in atTop, ∀ i, ∑ j, ‖spikeRows a r n j i‖ ^ 2 ≤ 2
 
-/-- The eigenvalues of the companions with sizes `n + 1` converge. -/
+/-- The eigenvalues of the companions converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀_spikedCompanion (ha : IsGoodArray y p a)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ)
-    {k : ∀ n, Fin (Fintype.card (Fin (n + 1)))} (hk : ∀ᶠ n in atTop, (k n : ℕ) = j) :
-    Tendsto (fun n ↦ (isHermitian_spikedCompanion τ a r (max (p (n + 1) - r) 1)
-      (n + 1)).eigenvalues₀ (k n)) atTop (𝓝 (spikeLimit y (τ j))) := by
-  have hshift := tendsto_add_atTop_nat 1
-  have hH (n : ℕ) := isHermitian_bulkCompanion a r (max (p (n + 1) - r) 1) (n + 1)
-  have hB (n : ℕ) := isHermitian_spikedCompanion τ a r (max (p (n + 1) - r) 1) (n + 1)
-  have hedge (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) := hshift.eventually (ha.edge r t ht)
-  have hbulk (t : ℝ) (ht : t < (1 + √(y : ℝ)) ^ 2) := (ha.bulk r t ht).comp hshift
-  have hiso (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) := (ha.iso r t ht).comp hshift
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) {μ : ℕ → ℝ}
+    (hμ : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin n),
+      (isHermitian_spikedCompanion τ a r (max (p n - r) 1) n).eigenvalues₀ ⟨j, h⟩ = μ n) :
+    Tendsto μ atTop (𝓝 (spikeLimit y (τ j))) := by
+  have hH (n : ℕ) := isHermitian_bulkCompanion a r (max (p n - r) 1) n
+  have hB (n : ℕ) := isHermitian_spikedCompanion τ a r (max (p n - r) 1) n
   have hneg (i : Fin r) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : t < spikeLimit y (τ i)) :=
     secular_neg_of_lt_spikeLimit ht h
   have hpos (i : Fin r) (t : ℝ) (ht : (1 + √(y : ℝ)) ^ 2 < t) (h : spikeLimit y (τ i) < t) :=
     secular_pos_of_spikeLimit_lt ht h
   rcases lt_or_ge j r with hj | hj
   · rw [← max_eq_left (edge_le_spikeLimit y (τ j))]
-    exact tendsto_eigenvalues₀_max_of_tendsto_resolvent hH hB hedge hiso hneg hpos hbulk
-      (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) ⟨j, hj⟩ hk
+    exact tendsto_eigenvalues₀_max_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
+      (ha.bulk r) (fun i i' h ↦ monotone_spikeLimit y (hanti i.isLt i'.isLt h)) ⟨j, hj⟩ hμ
   · have h1 : spikeLimit y (τ j) = (1 + √(y : ℝ)) ^ 2 := by
       rw [hτ j hj]
       exact ite_eq_right (by linarith [Real.sqrt_nonneg (y : ℝ)])
     rw [h1]
-    exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent hH hB hedge hiso hneg hpos hbulk
-      ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj)) hk
+    exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent hH hB (ha.edge r) (ha.iso r) hneg hpos
+      (ha.bulk r) ((Finset.card_le_univ _).trans ((Fintype.card_fin r).trans_le hj)) hμ
 
 /-- The eigenvalues of the spiked sample covariances converge. -/
 private lemma IsGoodArray.tendsto_eigenvalues₀ (ha : IsGoodArray y p a)
-    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ)
-    {i : ∀ n, Fin (Fintype.card (Fin (p n)))} (hi : ∀ᶠ n in atTop, (i n : ℕ) = j) :
-    Tendsto (fun n ↦ (isHermitian_sampleCovariance (spikedCorner τ a (p n) n)).eigenvalues₀ (i n))
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) (j : ℕ) :
+    Tendsto (fun n ↦ if h : j < Fintype.card (Fin (p n)) then
+      (isHermitian_sampleCovariance (spikedCorner τ a (p n) n)).eigenvalues₀ ⟨j, h⟩ else 0)
       atTop (𝓝 (spikeLimit y (τ j))) := by
-  have hshift := tendsto_add_atTop_nat 1
-  let k (n : ℕ) : Fin (Fintype.card (Fin (n + 1))) :=
-    Fin.cast (Fintype.card_fin _).symm (Fin.ofNat (n + 1) j)
-  have hk : ∀ᶠ n in atTop, (k n : ℕ) = j :=
-    (eventually_ge_atTop j).mono fun n hn ↦ Nat.mod_eq_of_lt (Nat.lt_succ_of_le hn)
-  rw [← tendsto_add_atTop_iff_nat 1]
-  refine (ha.tendsto_eigenvalues₀_spikedCompanion hτ hanti j hk).congr' ?_
-  filter_upwards [hk, hshift.eventually hi, hshift.eventually (ha.size r)] with n hkn hin hpn
-  have hC : ((1 / (Fintype.card (Fin (n + 1)) : ℝ)) • ((spikedCorner τ a (p (n + 1)) (n + 1))ᴴ *
-      spikedCorner τ a (p (n + 1)) (n + 1))).IsHermitian := by
+  refine ha.tendsto_eigenvalues₀_spikedCompanion hτ hanti j ?_
+  filter_upwards [ha.size r, ha.size (j + 1), eventually_gt_atTop j] with n hpn hjn hn
+  have hC : ((1 / (Fintype.card (Fin n) : ℝ)) • ((spikedCorner τ a (p n) n)ᴴ *
+      spikedCorner τ a (p n) n)).IsHermitian := by
     rw [companion_spikedCorner hτ a hpn]
     exact isHermitian_spikedCompanion τ a r _ _
-  have hlt : (i (n + 1) : ℕ) < Fintype.card (Fin (n + 1)) := by
-    rw [hin, ← hkn]
-    exact (k n).isLt
-  rw [eigenvalues₀_sampleCovariance_eq_dite _ hC, dite_eq_left hlt,
-    IsHermitian.eigenvalues₀_congr (companion_spikedCorner hτ a hpn (n + 1)) hC
+  have hjp : j < Fintype.card (Fin (p n)) := by
+    rw [Fintype.card_fin]
+    omega
+  have hj : j < Fintype.card (Fin n) := by rwa [Fintype.card_fin]
+  refine ⟨hj, ?_⟩
+  rw [dite_eq_left hjp, eigenvalues₀_sampleCovariance_eq_dite _ hC, dite_eq_left hj,
+    IsHermitian.eigenvalues₀_congr (companion_spikedCorner hτ a hpn n) hC
       (isHermitian_spikedCompanion τ a r _ _)]
-  exact congrArg _ (Fin.ext (hkn.trans hin.symm))
 
 /-- The limiting squared overlap in terms of the derivative of the companion transform. -/
 private lemma sqrt_mul_self_mul_inv_div_eq {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) :
@@ -328,11 +319,10 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
     (hτ : ∀ i, r ≤ i → τ i = 1) {ℓ : ℝ} (hℓ : 1 + √(y : ℝ) < ℓ) {O : Set ℝ}
     (hO : O ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1)))) (hOc : IsCompact O)
     (hOb : ∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t)
-    (hOτ : ∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = ℓ) {i j : ℕ}
-    {i' j' : ∀ n, Fin (p n)} (hi : ∀ᶠ n in atTop, (i' n : ℕ) = i)
-    (hj : ∀ᶠ n in atTop, (j' n : ℕ) = j) :
-    Tendsto (fun n ↦ cfc (O.indicator 1) (sampleCovariance (spikedCorner τ a (p n) n))
-      (i' n) (j' n)) atTop (𝓝 (if i = j ∧ τ i = ℓ then
+    (hOτ : ∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = ℓ) (i j : ℕ) :
+    Tendsto (fun n ↦ if h : i < p n ∧ j < p n then cfc (O.indicator 1)
+      (sampleCovariance (spikedCorner τ a (p n) n)) ⟨i, h.1⟩ ⟨j, h.2⟩ else 0) atTop
+      (𝓝 (if i = j ∧ τ i = ℓ then
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0)) := by
   have hO0 : (0 : ℝ) ∉ O := fun h ↦ ((sq_nonneg _).trans_lt (hOb 0 h)).false
   have hψ := one_add_sqrt_sq_lt_mul_one_add_div_sub_one hℓ
@@ -370,9 +360,10 @@ private lemma IsGoodArray.tendsto_cfc_indicator_apply (ha : IsGoodArray y p a)
           ← Complex.ofReal_mul, sqrt_mul_self_mul_inv_div_eq hℓ]
       · simp only [hτi, hlim, and_false, ↓reduceIte, mul_zero]
     · simp only [hij, false_and, Fin.mk.injEq, ↓reduceIte, mul_zero]
-  · filter_upwards [ha.size R, hi, hj] with n hpn hin hjn
+  · filter_upwards [ha.size R] with n hpn
+    rw [dite_eq_left ⟨by omega, by omega⟩]
     exact (cfc_indicator_sampleCovariance_spikedCorner_apply hτR a hpn n hO0 (i := ⟨i, hiR⟩)
-      (j := ⟨j, hjR⟩) hin hjn).symm
+      (j := ⟨j, hjR⟩) rfl rfl).symm
 
 /-! ### Almost-sure limits -/
 
@@ -463,20 +454,15 @@ private lemma exists_compact_nhds_spikeLimit (hτ : ∀ i, r ≤ i → τ i = 1)
 /-- If the ordered eigenvalues converge to the limits of the spikes, then a neighbourhood which
 isolates the limit of the `j`-th spike eventually contains no eigenvalue of index other than
 `j`. -/
-private lemma eventually_forall_eigenvalues₀_mem_imp [∀ n, NeZero (p n)]
-    (hS : ∀ n, (S n).IsHermitian) (hptop : Tendsto p atTop atTop) (hτ : ∀ i, r ≤ i → τ i = 1)
-    (hanti : AntitoneOn τ (Set.Iio r))
-    (hlam : ∀ (j : ℕ) (i : ∀ n, Fin (Fintype.card (Fin (p n)))), (∀ᶠ n in atTop, (i n : ℕ) = j) →
-      Tendsto (fun n ↦ (hS n).eigenvalues₀ (i n)) atTop (𝓝 (spikeLimit y (τ j))))
+private lemma eventually_forall_eigenvalues₀_mem_imp (hS : ∀ n, (S n).IsHermitian)
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r))
+    (hlam : ∀ i : ℕ, Tendsto (fun n ↦ if h : i < Fintype.card (Fin (p n)) then
+      (hS n).eigenvalues₀ ⟨i, h⟩ else 0) atTop (𝓝 (spikeLimit y (τ i))))
     (hj : 1 + √(y : ℝ) < τ j) {O : Set ℝ} (hOc : IsClosed O) (hO : O.OrdConnected)
     (hOj : O ∈ 𝓝 (spikeLimit y (τ j))) (hOτ : ∀ i, spikeLimit y (τ i) ∈ O → i = j) :
     ∀ᶠ n in atTop, ∀ m, (hS n).eigenvalues₀ m ∈ O → (m : ℕ) = j := by
-  let k (i n : ℕ) : Fin (Fintype.card (Fin (p n))) :=
-    Fin.cast (Fintype.card_fin _).symm (Fin.ofNat (p n) i)
-  have hk (i : ℕ) : ∀ᶠ n in atTop, (k i n : ℕ) = i :=
-    (hptop.eventually_gt_atTop i).mono fun n hn ↦ Nat.mod_eq_of_lt hn
-  have hout (i : ℕ) (hi : i ≠ j) : ∀ᶠ n in atTop, (hS n).eigenvalues₀ (k i n) ∉ O :=
-    (hlam i _ (hk i)).eventually (hOc.isOpen_compl.mem_nhds fun h ↦ hi (hOτ i h))
+  have hout (i : ℕ) (hi : i ≠ j) :=
+    (hlam i).eventually (hOc.isOpen_compl.mem_nhds fun h ↦ hi (hOτ i h))
   -- The next eigenvalue is eventually below that of index `j`.
   have hjr : j < r := by
     by_contra! h
@@ -490,39 +476,36 @@ private lemma eventually_forall_eigenvalues₀_mem_imp [∀ n, NeZero (p n)]
   have hlt : spikeLimit y (τ (j + 1)) < spikeLimit y (τ j) :=
     (monotone_spikeLimit y hnext).lt_of_ne fun h ↦
       j.succ_ne_self (hOτ (j + 1) (h ▸ mem_of_mem_nhds hOj))
-  filter_upwards [(eventually_all_finite (Set.finite_Iio j)).2 fun i hi ↦ (hout i hi.ne).and (hk i),
-    hout (j + 1) j.succ_ne_self, hk (j + 1),
-    (hlam j _ (hk j)).eventually hOj,
-    (hlam (j + 1) _ (hk _)).eventually_lt (hlam j _ (hk j)) hlt] with n hbelow hnextO hkj1 hjO hltn
-      m hm
+  filter_upwards [(eventually_all_finite (Set.finite_Iio j)).2 fun i hi ↦ hout i hi.ne,
+    hout (j + 1) j.succ_ne_self, (hlam j).eventually hOj,
+    (hlam (j + 1)).eventually_lt (hlam j) hlt] with n hbelow hnextO hjO hltn m hm
   rcases lt_trichotomy (m : ℕ) j with h | h | h
-  · obtain ⟨hmO, hkm⟩ := hbelow m h
-    exact absurd (Fin.ext hkm.symm ▸ hm) hmO
+  · exact absurd ((dite_eq_left m.isLt).symm ▸ hm) (hbelow m h)
   · exact h
   · -- The interval `O` would contain the next eigenvalue.
-    have h1 : (hS n).eigenvalues₀ m ≤ (hS n).eigenvalues₀ (k (j + 1) n) :=
-      (hS n).eigenvalues₀_antitone (Fin.le_def.2 (hkj1.trans_le h))
-    exact absurd (hO.out hm hjO ⟨h1, hltn.le⟩) hnextO
+    have hj1 : j + 1 < Fintype.card (Fin (p n)) := Nat.lt_of_le_of_lt h m.isLt
+    rw [dite_eq_left hj1] at hnextO hltn
+    have hle := (hS n).eigenvalues₀_antitone (show ⟨j + 1, hj1⟩ ≤ m from Nat.succ_le_of_lt h)
+    exact absurd (hO.out hm hjO ⟨hle, hltn.le⟩) hnextO
 
 /-- If the ordered eigenvalues and the spectral projectors at the coordinates converge, then so do
 the squared coordinates of the unit eigenvectors of a simple supercritical spike. -/
 private lemma tendsto_norm_sq_apply_of_tendsto_cfc_indicator (hS : ∀ n, (S n).IsHermitian)
-    (hptop : Tendsto p atTop atTop) (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r))
-    (hlam : ∀ (j : ℕ) (i : ∀ n, Fin (Fintype.card (Fin (p n)))), (∀ᶠ n in atTop, (i n : ℕ) = j) →
-      Tendsto (fun n ↦ (hS n).eigenvalues₀ (i n)) atTop (𝓝 (spikeLimit y (τ j))))
-    (hj : 1 + √(y : ℝ) < τ j) (hsimple : ∀ i, τ i = τ j → i = j) {k : ℕ} {k' : ∀ n, Fin (p n)}
-    {c : ℝ} (hproj : ∀ O ∈ 𝓝 (τ j * (1 + y / (τ j - 1))), IsCompact O →
+    (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r))
+    (hlam : ∀ i : ℕ, Tendsto (fun n ↦ if h : i < Fintype.card (Fin (p n)) then
+      (hS n).eigenvalues₀ ⟨i, h⟩ else 0) atTop (𝓝 (spikeLimit y (τ i))))
+    (hj : 1 + √(y : ℝ) < τ j) (hsimple : ∀ i, τ i = τ j → i = j) {k : ℕ} {c : ℝ}
+    (hproj : ∀ O ∈ 𝓝 (τ j * (1 + y / (τ j - 1))), IsCompact O →
       (∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t) →
       (∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = τ j) →
-      Tendsto (fun n ↦ cfc (O.indicator 1) (S n) (k' n) (k' n)) atTop
+      Tendsto (fun n ↦ if h : k < p n then cfc (O.indicator 1) (S n) ⟨k, h⟩ ⟨k, h⟩ else 0) atTop
         (𝓝 (if τ k = τ j then (c : 𝕜) else 0)))
-    {i : ∀ n, Fin (Fintype.card (Fin (p n)))} (hi : ∀ᶠ n in atTop, (i n : ℕ) = j)
-    {e : ∀ n, Fin (p n) → 𝕜}
-    (he : ∀ᶠ n in atTop, S n *ᵥ e n = ((hS n).eigenvalues₀ (i n) : 𝕜) • e n)
+    {e : ∀ n, Fin (p n) → 𝕜} (he : ∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin (p n)),
+      S n *ᵥ e n = ((hS n).eigenvalues₀ ⟨j, h⟩ : 𝕜) • e n)
     (he₁ : ∀ᶠ n in atTop, star (e n) ⬝ᵥ e n = 1) :
-    Tendsto (fun n ↦ ‖e n (k' n)‖ ^ 2) atTop (𝓝 (if k = j then c else 0)) := by
+    Tendsto (fun n ↦ if h : k < p n then ‖e n ⟨k, h⟩‖ ^ 2 else 0) atTop
+      (𝓝 (if k = j then c else 0)) := by
   classical
-  have (n : ℕ) : NeZero (p n) := ⟨(k' n).pos.ne'⟩
   obtain ⟨O, hO, hOc, hOo, hOb, hOτ⟩ := exists_compact_nhds_spikeLimit hτ hj hsimple
   have hψ : spikeLimit y (τ j) = τ j * (1 + y / (τ j - 1)) := ite_eq_left hj
   have h := hproj O (hψ ▸ hO) hOc hOb fun i hi hiO ↦
@@ -533,8 +516,13 @@ private lemma tendsto_norm_sq_apply_of_tendsto_cfc_indicator (hS : ∀ n, (S n).
     · simp [hkj, mt (hsimple k) hkj]
   rw [hkj] at h
   refine (((RCLike.continuous_re.tendsto _).comp h).congr' ?_).trans_eq (by rw [RCLike.ofReal_re])
-  filter_upwards [eventually_forall_eigenvalues₀_mem_imp hS hptop hτ hanti hlam hj hOc.isClosed hOo
-    hO hOτ, (hlam j i hi).eventually hO, he, he₁] with n hn hin hen hen₁
+  filter_upwards [eventually_forall_eigenvalues₀_mem_imp hS hτ hanti hlam hj hOc.isClosed hOo
+    hO hOτ, (hlam j).eventually hO, he, he₁] with n hn hin ⟨hjn, hen⟩ hen₁
+  rw [dite_eq_left hjn] at hin
+  rw [Function.comp_apply]
+  split_ifs with hk
+  swap
+  · exact RCLike.zero_re
   have hcard : #{m | (hS n).eigenvalues m ∈ O} ≤ 1 := by
     rw [← Fintype.card_subtype, (hS n).card_eigenvalues_eq_card_eigenvalues₀ (· ∈ O)]
     refine Finset.card_le_one.2 fun a ha b hb ↦ Fin.ext ?_
@@ -545,10 +533,10 @@ private lemma tendsto_norm_sq_apply_of_tendsto_cfc_indicator (hS : ∀ n, (S n).
     rw [hen₁, eq_comm, ← RCLike.ofReal_one, RCLike.ofReal_inj] at h1
     exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 h1
   have heig : (S n).toEuclideanLin (WithLp.toLp 2 (e n)) =
-      ((hS n).eigenvalues₀ (i n) : 𝕜) • WithLp.toLp 2 (e n) := by
+      ((hS n).eigenvalues₀ ⟨j, hjn⟩ : 𝕜) • WithLp.toLp 2 (e n) := by
     rw [toLpLin_apply, hen, WithLp.toLp_smul]
-  rw [Function.comp_apply, (hS n).cfc_indicator_eq_vecMulVec hnorm heig hin hcard, vecMulVec_apply,
-    Pi.star_apply, RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  rw [(hS n).cfc_indicator_eq_vecMulVec hnorm heig hin hcard, vecMulVec_apply, Pi.star_apply,
+    RCLike.star_def, RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re]
 
 end SimpleSpike
 
@@ -596,19 +584,19 @@ top-left `p(n) × n` corner and `Tₙ = diag(τ₀, …, τ_{p(n) - 1})`, where 
 spikes and `τᵢ = 1` for `i ≥ r`. Then almost surely, for every `j`, the `j`-th largest eigenvalue of
 `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` tends to `τⱼ (1 + y / (τⱼ - 1))` if `τⱼ > 1 + √y` and to the
 Marchenko–Pastur edge `(1 + √y)²` if `τⱼ ≤ 1 + √y`. Eigenvalues are counted from `j = 0` and with
-multiplicity, and spikes may be repeated. A negative `τᵢ` acts as the variance `0`. -/
+multiplicity, and spikes may be repeated. A negative `τᵢ` acts as the variance `0`. The `j`-th
+largest eigenvalue is read as `0` for the finitely many `n` with `p(n) ≤ j`. -/
 theorem ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul (hx : ∀ ij, HasLaw (x ij) ν P)
     (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
     (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) :
-    ∀ᵐ ω ∂P, ∀ (j : ℕ) (i : ∀ n, Fin (Fintype.card (Fin (p n)))),
-      (∀ᶠ n in atTop, (i n : ℕ) = j) → Tendsto (fun n ↦ (isHermitian_sampleCovariance
-        (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
-          Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ (i n)) atTop
+    ∀ᵐ ω ∂P, ∀ j : ℕ, Tendsto (fun n ↦ if h : j < Fintype.card (Fin (p n)) then
+      (isHermitian_sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
+        Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ ⟨j, h⟩ else 0) atTop
         (𝓝 (if 1 + √(y : ℝ) < τ j then τ j * (1 + y / (τ j - 1)) else (1 + √(y : ℝ)) ^ 2)) := by
-  filter_upwards [ae_isGoodArray_toComplexStarAlgHom hx hindep hvar hsub hy hp] with ω hω j i hi
-  refine (hω.tendsto_eigenvalues₀ hτ hanti j hi).congr fun n ↦ ?_
+  filter_upwards [ae_isGoodArray_toComplexStarAlgHom hx hindep hvar hsub hy hp] with ω hω j
+  refine (hω.tendsto_eigenvalues₀ hτ hanti j).congr fun n ↦ dite_congr rfl (fun h ↦ ?_) fun _ ↦ rfl
   have hS := sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω) (p n) n
   have hS' := hS ▸ isHermitian_sampleCovariance _
   rw [IsHermitian.eigenvalues₀_congr hS _ hS',
@@ -621,7 +609,8 @@ need not be ordered, the following holds almost surely. Let `ℓ > 1 + √y` and
 neighbourhood of the outlier `ℓ (1 + y / (ℓ - 1))` above the edge `(1 + √y)²` that contains the
 outlier of no other spike. Then the spectral projector on `O` of the sample covariance, compressed
 to finitely many coordinates, tends to `(1 - y / (ℓ - 1)²) / (1 + y / (ℓ - 1))` times the projector
-on the coordinates `i` with `τᵢ = ℓ`. -/
+on the coordinates `i` with `τᵢ = ℓ`. The entry at `(i, j)` is read as `0` for the finitely many `n`
+with `p(n) ≤ i` or `p(n) ≤ j`. -/
 theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
     (hsub : ∀ u : 𝕜, HasSubgaussianMGF (fun z ↦ RCLike.re (star u * z)) (‖u‖₊ ^ 2 * K) ν)
@@ -630,17 +619,16 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
     ∀ᵐ ω ∂P, ∀ ℓ : ℝ, 1 + √(y : ℝ) < ℓ → ∀ O ∈ 𝓝 (ℓ * (1 + y / (ℓ - 1))), IsCompact O →
       (∀ t ∈ O, (1 + √(y : ℝ)) ^ 2 < t) →
       (∀ i, 1 + √(y : ℝ) < τ i → τ i * (1 + y / (τ i - 1)) ∈ O → τ i = ℓ) →
-      ∀ (i j : ℕ) (i' j' : ∀ n, Fin (p n)), (∀ᶠ n in atTop, (i' n : ℕ) = i) →
-        (∀ᶠ n in atTop, (j' n : ℕ) = j) → Tendsto (fun n ↦ cfc (O.indicator 1) (sampleCovariance
-          (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
-            Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) (i' n) (j' n)) atTop
-          (𝓝 (if i = j ∧ τ i = ℓ then
-            (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0)) := by
+      ∀ i j : ℕ, Tendsto (fun n ↦ if h : i < p n ∧ j < p n then cfc (O.indicator 1)
+        (sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
+          Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)) ⟨i, h.1⟩ ⟨j, h.2⟩ else 0) atTop
+        (𝓝 (if i = j ∧ τ i = ℓ then
+          (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0)) := by
   filter_upwards [ae_isGoodArray_toComplexStarAlgHom hx hindep hvar hsub hy hp] with
-    ω hω ℓ hℓ O hO hOc hOb hOτ i j i' j' hi hj
+    ω hω ℓ hℓ O hO hOc hOb hOτ i j
   have hiso : Isometry (toComplexStarAlgHom 𝕜) := isometry_toComplexStarAlgHom 𝕜
   refine hiso.isEmbedding.tendsto_nhds_iff.2 ?_
-  have h := hω.tendsto_cfc_indicator_apply hτ hℓ hO hOc hOb hOτ hi hj
+  have h := hω.tendsto_cfc_indicator_apply hτ hℓ hO hOc hOb hOτ i j
   have hlim : toComplexStarAlgHom 𝕜 (if i = j ∧ τ i = ℓ then
       (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : 𝕜) else 0) = if i = j ∧ τ i = ℓ then
         (((1 - y / (ℓ - 1) ^ 2) / (1 + y / (ℓ - 1)) : ℝ) : ℂ) else 0 := by
@@ -648,15 +636,18 @@ theorem ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply
     exact congrArg (ite _ · _) ((toComplexStarAlgHom 𝕜).toAlgHom.commutes _)
   rw [hlim]
   refine h.congr fun n ↦ ?_
-  rw [sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω),
-    (isHermitian_sampleCovariance _).cfc_map_starAlgHom, map_apply, Function.comp_apply]
+  rw [Function.comp_apply, apply_dite (toComplexStarAlgHom 𝕜), map_zero,
+    sampleCovariance_spikedCorner_toComplexStarAlgHom τ (fun ij ↦ x ij ω),
+    (isHermitian_sampleCovariance _).cfc_map_starAlgHom]
+  rfl
 
 /-- **The eigenvectors of a sample covariance with finitely many spikes** (Paul;
 Benaych-Georges–Nadakuditi). Under the hypotheses of
 `TauCeti.Probability.ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul`, the following holds
-almost surely. Let `τⱼ > 1 + √y` be a spike different from all the others. For every choice of unit
-eigenvectors `e n` of `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` for its `j`-th largest eigenvalue, the squared
-overlap `‖e n k‖ ^ 2` with the `k`-th population eigenvector tends to
+almost surely. Let `τⱼ > 1 + √y` be a spike different from all the others, and let `e n` be vectors
+which, for all large `n`, are unit eigenvectors of `Tₙ^{1/2} Xₙ Xₙᴴ Tₙ^{1/2} / n` for its `j`-th
+largest eigenvalue. Then the squared overlap `‖e n k‖ ^ 2` with the `k`-th population eigenvector,
+read as `0` for the finitely many `n` with `p(n) ≤ k`, tends to
 `(1 - y / (τⱼ - 1)²) / (1 + y / (τⱼ - 1))` if `k = j` and to `0` if `k ≠ j`. -/
 theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
     (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
@@ -664,29 +655,22 @@ theorem ae_tendsto_norm_sq_apply_sampleCovariance_diagonal_mul
     (hy : 0 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 y))
     (hτ : ∀ i, r ≤ i → τ i = 1) (hanti : AntitoneOn τ (Set.Iio r)) :
     ∀ᵐ ω ∂P, ∀ j, 1 + √(y : ℝ) < τ j → (∀ i, τ i = τ j → i = j) →
-      ∀ (i : ∀ n, Fin (Fintype.card (Fin (p n)))) (e : ∀ n, Fin (p n) → 𝕜),
-        (∀ᶠ n in atTop, (i n : ℕ) = j) →
-        (∀ᶠ n in atTop, sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
+      ∀ e : ∀ n, Fin (p n) → 𝕜, (∀ᶠ n in atTop, ∃ h : j < Fintype.card (Fin (p n)),
+          sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
             Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω) *ᵥ e n =
           ((isHermitian_sampleCovariance (diagonal (fun i : Fin (p n) ↦ ((√(τ i) : ℝ) : 𝕜)) *
-            Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ (i n) : 𝕜) •
+            Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀ ⟨j, h⟩ : 𝕜) •
               e n) →
         (∀ᶠ n in atTop, star (e n) ⬝ᵥ e n = 1) →
-        ∀ (k : ℕ) (k' : ∀ n, Fin (p n)), (∀ᶠ n in atTop, (k' n : ℕ) = k) →
-          Tendsto (fun n ↦ ‖e n (k' n)‖ ^ 2) atTop (𝓝 (if k = j then
-            (1 - y / (τ j - 1) ^ 2) / (1 + y / (τ j - 1)) else 0)) := by
-  have hptop : Tendsto p atTop atTop :=
-    tendsto_natCast_atTop_iff.1 ((hp.pos_mul_atTop (by exact_mod_cast hy)
-      tendsto_natCast_atTop_atTop).congr' ((eventually_ne_atTop 0).mono fun n hn ↦
-        div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hn)))
+        ∀ k : ℕ, Tendsto (fun n ↦ if h : k < p n then ‖e n ⟨k, h⟩‖ ^ 2 else 0) atTop
+          (𝓝 (if k = j then (1 - y / (τ j - 1) ^ 2) / (1 + y / (τ j - 1)) else 0)) := by
   filter_upwards [ae_tendsto_eigenvalues₀_sampleCovariance_diagonal_mul hx hindep hvar hsub hy hp
       hτ hanti,
     ae_tendsto_cfc_indicator_sampleCovariance_diagonal_mul_apply hx hindep hvar hsub hy hp hτ]
-    with ω hlam hproj j hj hsimple i e hi he he₁ k k' hk
+    with ω hlam hproj j hj hsimple e he he₁ k
   exact tendsto_norm_sq_apply_of_tendsto_cfc_indicator (fun n ↦ isHermitian_sampleCovariance _)
-    hptop hτ hanti hlam hj hsimple
-    (fun O hO hOc hOb hOτ ↦ by
-      simpa only [true_and] using hproj _ hj O hO hOc hOb hOτ k k k' k' hk hk) hi he he₁
+    hτ hanti hlam hj hsimple (fun O hO hOc hOb hOτ ↦ by
+      simpa only [true_and, and_self] using hproj _ hj O hO hOc hOb hOτ k k) he he₁
 
 end RCLike
 

@@ -414,17 +414,18 @@ theorem eventually_forall_eigenvalues_notMem_of_tendsto_resolvent {K : Set ℝ} 
     fun j _ (h : y₂ < (hB k).eigenvalues₀ j) ↦ (hy₁x.trans hxy₂).trans h) (by rw [hk₁, hk₂, hρ])
   exact hj.2.not_gt (by simpa using heq.ge ((mem_filter_univ j).2 hj.1))
 
-/-- If fewer than `r + 1` of the points `ρ i` exceed `c ≥ b`, then the eigenvalue of
+/-- If fewer than `r + 1` of the points `ρ i` exceed `c ≥ b`, then the eigenvalue `μ k` of
 `H k + U Θ Uᴴ` with index `r` is eventually below every point `a > c`. -/
 private theorem eventually_eigenvalues₀_lt {c a : ℝ} (hbc : b ≤ c) (hca : c < a) {r : ℕ}
-    (hr : #{i | c < ρ i} ≤ r) {j : ∀ k, Fin (Fintype.card (ι k))}
-    (hj : ∀ᶠ k in l, (j k : ℕ) = r) : ∀ᶠ k in l, (hB k).eigenvalues₀ (j k) < a := by
+    (hr : #{i | c < ρ i} ≤ r) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
+    ∀ᶠ k in l, μ k < a := by
   obtain ⟨x, ⟨hcx, hxa⟩, hxρ⟩ :=
     ((Set.Ioo_infinite hca).sdiff (Set.finite_range ρ)).nonempty
-  filter_upwards [hj, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
-    hpos (hbc.trans_lt hcx) fun i hi ↦ hxρ ⟨i, hi⟩] with k hjk hk
-  refine lt_of_le_of_lt (not_lt.1 fun h ↦ ?_) hxa
-  have h1 := (lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone (j k)).2 h
+  filter_upwards [hμ, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
+    hpos (hbc.trans_lt hcx) fun i hi ↦ hxρ ⟨i, hi⟩] with k ⟨hrk, hμk⟩ hk
+  refine hμk.symm.trans_lt (lt_of_le_of_lt (not_lt.1 fun h ↦ ?_) hxa)
+  have h1 : r < _ := (lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone ⟨r, hrk⟩).2 h
   have h2 : #{i | x < ρ i} ≤ #{i | c < ρ i} :=
     card_le_card (monotone_filter_right _ fun _ _ h ↦ hcx.trans h)
   omega
@@ -434,20 +435,22 @@ Theorem 2.1). Let the eigenvalues of the Hermitian matrices `H k` eventually lie
 `y > b`, let `Uᴴ (H k - x)⁻¹ U` tend to `s x • 1` at every real `x > b`, and let `1 + θ i * s x` be
 negative for `b < x < ρ i` and positive for `x > ρ i`, `x > b`. If `c > b` is the member with index
 `r` in the decreasing order of the points `ρ i`, that is, if at most `r` of them exceed `c` and more
-than `r` of them are at least `c`, then the eigenvalue with index `r` of `H k + U Θ Uᴴ`, in
-decreasing order, tends to `c`. -/
+than `r` of them are at least `c`, then the eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in
+decreasing order, tends to `c`. Here `μ k` need only be this eigenvalue eventually, so some of the
+matrices may have size at most `r`. -/
 theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b < c) {r : ℕ}
-    (hr : #{i | c < ρ i} ≤ r) (hr' : r < #{i | c ≤ ρ i}) {j : ∀ k, Fin (Fintype.card (ι k))}
-    (hj : ∀ᶠ k in l, (j k : ℕ) = r) :
-    Tendsto (fun k ↦ (hB k).eigenvalues₀ (j k)) l (𝓝 c) := by
+    (hr : #{i | c < ρ i} ≤ r) (hr' : r < #{i | c ≤ ρ i}) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
+    Tendsto μ l (𝓝 c) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦
-    eventually_eigenvalues₀_lt hH hB hb hiso hneg hpos hc.le ha hr hj⟩
+    eventually_eigenvalues₀_lt hH hB hb hiso hneg hpos hc.le ha hr hμ⟩
   obtain ⟨x, ⟨hax, hxc⟩, hxρ⟩ :=
     ((Set.Ioo_infinite (max_lt ha hc)).sdiff (Set.finite_range ρ)).nonempty
-  filter_upwards [hj, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
-    hpos ((le_max_right a b).trans_lt hax) fun i hi ↦ hxρ ⟨i, hi⟩] with k hjk hk
-  refine ((le_max_left a b).trans_lt hax).trans
-    ((lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone (j k)).1 ?_)
+  filter_upwards [hμ, eventually_card_lt_eigenvalues₀_eq_of_tendsto_resolvent hH hB hb hiso hneg
+    hpos ((le_max_right a b).trans_lt hax) fun i hi ↦ hxρ ⟨i, hi⟩] with k ⟨hrk, hμk⟩ hk
+  refine (((le_max_left a b).trans_lt hax).trans
+    ((lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone ⟨r, hrk⟩).1 ?_)).trans_eq hμk
+  change r < _
   have h2 : #{i | c ≤ ρ i} ≤ #{i | x < ρ i} :=
     card_le_card (monotone_filter_right _ fun _ _ h ↦ hxc.trans_le h)
   omega
@@ -456,16 +459,19 @@ theorem tendsto_eigenvalues₀_of_tendsto_resolvent {c : ℝ} (hc : b < c) {r : 
 (Benaych-Georges–Nadakuditi, Theorem 2.1). Under the hypotheses of
 `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent`, suppose that for every `y < b` the number of
 eigenvalues of `H k` greater than `y` tends to infinity. If at most `r` of the points `ρ i` exceed
-`b`, then the eigenvalue with index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to `b`. -/
+`b`, then the eigenvalue `μ k` with index `r` of `H k + U Θ Uᴴ`, in decreasing order, tends to
+`b`. -/
 theorem tendsto_eigenvalues₀_edge_of_tendsto_resolvent
     (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop) {r : ℕ}
-    (hr : #{i | b < ρ i} ≤ r) {j : ∀ k, Fin (Fintype.card (ι k))}
-    (hj : ∀ᶠ k in l, (j k : ℕ) = r) :
-    Tendsto (fun k ↦ (hB k).eigenvalues₀ (j k)) l (𝓝 b) := by
+    (hr : #{i | b < ρ i} ≤ r) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : r < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨r, h⟩ = μ k) :
+    Tendsto μ l (𝓝 b) := by
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun a ha ↦
-    eventually_eigenvalues₀_lt hH hB hb hiso hneg hpos le_rfl ha hr hj⟩
-  filter_upwards [hj, (hbulk a ha).eventually_gt_atTop (r + Fintype.card m)] with k hjk hk
-  refine (lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone (j k)).1 ?_
+    eventually_eigenvalues₀_lt hH hB hb hiso hneg hpos le_rfl ha hr hμ⟩
+  filter_upwards [hμ, (hbulk a ha).eventually_gt_atTop (r + Fintype.card m)]
+    with k ⟨hrk, hμk⟩ hk
+  refine ((lt_card_filter_lt_iff (hB k).eigenvalues₀_antitone ⟨r, hrk⟩).1 ?_).trans_eq hμk
+  change r < _
   -- A perturbation of rank at most `card m` moves at most `card m` eigenvalues across `a`.
   have hrank := (hB k).card_eigenvalues₀_le_le_card_add_rank (hH k) a
   rw [add_sub_cancel_left] at hrank
@@ -481,8 +487,8 @@ end Outliers
 /-- **The ordered outliers for a decreasing family of locations.** Under the hypotheses of
 `TauCeti.tendsto_eigenvalues₀_of_tendsto_resolvent` for points `ρ i` indexed decreasingly by
 `Fin r`, suppose that for every `y < b` the number of eigenvalues of `H k` greater than `y` tends to
-infinity. Then the eigenvalue with index `i < r` of `H k + U Θ Uᴴ`, in decreasing order, tends to
-`max (ρ i) b`. -/
+infinity. Then the eigenvalue `μ k` with index `i < r` of `H k + U Θ Uᴴ`, in decreasing order,
+tends to `max (ρ i) b`. -/
 theorem tendsto_eigenvalues₀_max_of_tendsto_resolvent {r : ℕ} {U : ∀ k, Matrix (ι k) (Fin r) 𝕜}
     {θ ρ : Fin r → ℝ} (hB : ∀ k, (H k + U k * diagonal (fun i ↦ (θ i : 𝕜)) * (U k)ᴴ).IsHermitian)
     (hb : ∀ y, b < y → ∀ᶠ k in l, ∀ j, (hH k).eigenvalues j < y)
@@ -491,18 +497,18 @@ theorem tendsto_eigenvalues₀_max_of_tendsto_resolvent {r : ℕ} {U : ∀ k, Ma
     (hneg : ∀ i x, b < x → x < ρ i → 1 + θ i * s x < 0)
     (hpos : ∀ i x, b < x → ρ i < x → 0 < 1 + θ i * s x)
     (hbulk : ∀ y, y < b → Tendsto (fun k ↦ #{j | y < (hH k).eigenvalues₀ j}) l atTop)
-    (hρ : Antitone ρ) (i : Fin r) {j : ∀ k, Fin (Fintype.card (ι k))}
-    (hj : ∀ᶠ k in l, (j k : ℕ) = i) :
-    Tendsto (fun k ↦ (hB k).eigenvalues₀ (j k)) l (𝓝 (max (ρ i) b)) := by
+    (hρ : Antitone ρ) (i : Fin r) {μ : κ → ℝ}
+    (hμ : ∀ᶠ k in l, ∃ h : i < Fintype.card (ι k), (hB k).eigenvalues₀ ⟨i, h⟩ = μ k) :
+    Tendsto μ l (𝓝 (max (ρ i) b)) := by
   -- At most `i` of the points exceed any `c ≥ ρ i`.
   have hcard {c : ℝ} (hc : ρ i ≤ c) : #{i' | c < ρ i'} ≤ (i : ℕ) := by
     have h := (lt_card_filter_lt_iff hρ i (x := c)).not.2 hc.not_gt
     omega
   rcases le_or_gt (ρ i) b with h | h
   · rw [max_eq_right h]
-    exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk (hcard h) hj
+    exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent hH hB hb hiso hneg hpos hbulk (hcard h) hμ
   · rw [max_eq_left h.le]
-    refine tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos h (hcard le_rfl) ?_ hj
+    refine tendsto_eigenvalues₀_of_tendsto_resolvent hH hB hb hiso hneg hpos h (hcard le_rfl) ?_ hμ
     have hsub : Iic i ⊆ ({i' | ρ i ≤ ρ i'} : Finset (Fin r)) := fun i' hi' ↦
       (mem_filter_univ _).2 (hρ (mem_Iic.1 hi'))
     simpa using card_le_card hsub

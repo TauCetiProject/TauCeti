@@ -26,12 +26,13 @@ import TauCeti.Topology.Order.Lattice
 /-!
 # GOE and GUE with finitely many spikes
 
-Let `H_N` be a GOE or GUE matrix, let `U` have `r` orthonormal deterministic columns and let
-`θ₀ ≥ ⋯ ≥ θ_{r - 1}` be real numbers. This file describes the largest eigenvalues of the deformed
-matrix `H_N + U diag(θ) Uᴴ` and their eigenvectors as `N → ∞`. A spike `θᵢ > 1` creates the outlier
-`θᵢ + θᵢ⁻¹` above the edge `2` of the semicircle law; any other spike sends the `i`-th largest
-eigenvalue to the edge. The compression by `U` of the spectral projector at the outlier of `θᵢ`
-tends to `1 - 1 / θᵢ ^ 2` times the projector on the coordinates of the spikes equal to `θᵢ`.
+Let `H_N` be a GOE or GUE matrix, let `U` have `r` deterministic columns which are orthonormal for
+all large `N`, and let `θ₀ ≥ ⋯ ≥ θ_{r - 1}` be real numbers. This file describes the largest
+eigenvalues of the deformed matrix `H_N + U diag(θ) Uᴴ` and their eigenvectors as `N → ∞`. A spike
+`θᵢ > 1` creates the outlier `θᵢ + θᵢ⁻¹` above the edge `2` of the semicircle law; any other spike
+sends the `i`-th largest eigenvalue to the edge. The compression by `U` of the spectral projector at
+the outlier of `θᵢ` tends to `1 - 1 / θᵢ ^ 2` times the projector on the coordinates of the spikes
+equal to `θᵢ`.
 
 The proof combines the isotropic law for `H_N` in the directions `U` with the deterministic theorems
 on finite-rank perturbations.
@@ -133,13 +134,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {β r : ℕ}
   {G : ∀ n : ℕ, Ω → Fin (n + 1) × Fin (n + 1) → ℝ}
   {U : ∀ n : ℕ, Matrix (Fin (n + 1)) (Fin r) ℂ} {θ : Fin r → ℝ}
 
-/-- The resolvent quadratic form in the direction `U a`, for `U` with orthonormal columns. -/
+/-- The resolvent quadratic form in the direction `U a`, for `U` with eventually orthonormal
+columns. -/
 private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) (a : Fin r → ℂ) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (a : Fin r → ℂ) :
     ∀ᵐ ω ∂P, ∀ x : ℝ, 2 < x → Tendsto (fun n ↦
       star a ⬝ᵥ ((U n)ᴴ * (gaussianEnsemble β (n + 1) (G n ω) - (x : ℂ) • 1)⁻¹ * U n) *ᵥ a) atTop
         (𝓝 (((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) * (star a ⬝ᵥ a))) := by
+  classical
   rcases eq_or_ne a 0 with rfl | ha
   · simp
   set t : ℝ := ∑ i, ‖a i‖ ^ 2
@@ -151,18 +154,22 @@ private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
     exact Finset.sum_pos' (fun i _ ↦ by positivity) ⟨i, mem_univ i, by
       have := norm_pos_iff.2 hi
       positivity⟩
-  -- Normalize the direction.
-  let u (n : ℕ) : Fin (n + 1) → ℂ := (((√t)⁻¹ : ℝ) : ℂ) • (U n *ᵥ a)
+  -- Normalize the direction, and use any unit vector while the columns are not orthonormal.
+  let u (n : ℕ) : Fin (n + 1) → ℂ :=
+    if (U n)ᴴ * U n = 1 then (((√t)⁻¹ : ℝ) : ℂ) • (U n *ᵥ a) else Pi.single 0 1
   have htt : (((√t)⁻¹ : ℝ) : ℂ) * (((√t)⁻¹ : ℝ) : ℂ) = ((t⁻¹ : ℝ) : ℂ) := by
     rw [← Complex.ofReal_mul, ← mul_inv, Real.mul_self_sqrt ht.le]
-  have hform (n : ℕ) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
+  have hform {n : ℕ} (hn : (U n)ᴴ * U n = 1) (M : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) :
       star (u n) ⬝ᵥ M *ᵥ u n = ((t⁻¹ : ℝ) : ℂ) * (star a ⬝ᵥ ((U n)ᴴ * M * U n) *ᵥ a) := by
-    simp only [u, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul, smul_eq_mul,
-      Complex.star_def, Complex.conj_ofReal, ← mul_assoc, htt,
+    simp only [u, hn, ↓reduceIte, star_smul, smul_dotProduct, mulVec_smul, dotProduct_smul,
+      smul_eq_mul, Complex.star_def, Complex.conj_ofReal, ← mul_assoc, htt,
       star_dotProduct_conjTranspose_mul_mul_mulVec]
   have hu (n : ℕ) : ∑ i, ‖u n i‖ ^ 2 = 1 := by
-    have h := hform n 1
-    rw [one_mulVec, Matrix.mul_one, hU, one_mulVec, hta, ← Complex.ofReal_mul,
+    by_cases hn : (U n)ᴴ * U n = 1
+    swap
+    · simp [u, hn, Pi.single_apply, apply_ite]
+    have h := hform hn 1
+    rw [one_mulVec, Matrix.mul_one, hn, one_mulVec, hta, ← Complex.ofReal_mul,
       inv_mul_cancel₀ ht.ne'] at h
     rw [← Complex.ofReal_inj, ← h]
     simp only [dotProduct, Complex.ofReal_sum, Pi.star_apply, RCLike.star_def, RCLike.conj_mul,
@@ -174,18 +181,19 @@ private lemma ae_forall_tendsto_quadraticForm_gaussianEnsemble
     (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) hu h2 (fun z hz ↦ hiso z hz.ne') x
       hx).const_mul (t : ℂ)
   rw [hta, mul_comm]
-  refine h.congr fun n ↦ ?_
-  rw [hform, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ ht.ne', Complex.ofReal_one, one_mul]
+  refine h.congr' (hU.mono fun n hn ↦ ?_)
+  rw [hform hn, ← mul_assoc, ← Complex.ofReal_mul, mul_inv_cancel₀ ht.ne', Complex.ofReal_one,
+    one_mul]
 
 /-- **The isotropic semicircle law in finitely many directions.** Let each array `G n` have
 independent standard Gaussian coordinates, with any coupling across `n`, and let `U n` be
-deterministic matrices with `r` orthonormal columns. Then almost surely, at every real `x` above the
-edge `2`, the compressions `Uᴴ (H_N - x)⁻¹ U` of the resolvents of
+deterministic matrices whose `r` columns are orthonormal for all large `n`. Then almost surely, at
+every real `x` above the edge `2`, the compressions `Uᴴ (H_N - x)⁻¹ U` of the resolvents of
 `H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, tend to `m(x) • 1`, where `m` is the resolvent
 transform of the standard semicircle law. -/
 theorem ae_forall_tendsto_conjTranspose_mul_inv_gaussianEnsemble_sub_smul_one_mul
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) :
     ∀ᵐ ω ∂P, ∀ x : ℝ, 2 < x → Tendsto (fun n ↦
       (U n)ᴴ * (gaussianEnsemble β (n + 1) (G n ω) - (x : ℂ) • 1)⁻¹ * U n) atTop
         (𝓝 (((resolventTransform (semicircleReal 0 1) x : ℝ) : ℂ) • 1)) := by
@@ -217,14 +225,14 @@ private lemma ae_edge_and_bulk_gaussianEnsemble
 
 /-- **The largest eigenvalues of the GOE and GUE with finitely many spikes** (Benaych-Georges–
 Nadakuditi, Theorem 2.1). Let each array `G n` have independent standard Gaussian coordinates, with
-any coupling across `n`, let `U n` be deterministic matrices with `r` orthonormal columns and let
-`θ₀ ≥ ⋯ ≥ θ_{r - 1}` be real numbers. Then almost surely, for every `i < r`, the `i`-th largest
-eigenvalue of `H_N + U diag(θ) Uᴴ`, `H_N = gaussianEnsemble β N (G n)`, `N = n + 1`, tends to
-`θᵢ + θᵢ⁻¹` if `θᵢ > 1` and to the edge `2` if `θᵢ ≤ 1`. Eigenvalues are counted from `i = 0` and
-with multiplicity, and the spikes may be repeated or negative. -/
+any coupling across `n`, let `U n` be deterministic matrices whose `r` columns are orthonormal for
+all large `n`, and let `θ₀ ≥ ⋯ ≥ θ_{r - 1}` be real numbers. Then almost surely, for every `i < r`,
+the `i`-th largest eigenvalue of `H_N + U diag(θ) Uᴴ`, `H_N = gaussianEnsemble β N (G n)`,
+`N = n + 1`, tends to `θᵢ + θᵢ⁻¹` if `θᵢ > 1` and to the edge `2` if `θᵢ ≤ 1`. Eigenvalues are
+counted from `i = 0` and with multiplicity, and the spikes may be repeated or negative. -/
 theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) (hθ : Antitone θ) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (hθ : Antitone θ) :
     ∀ᵐ ω ∂P, ∀ (i : Fin r) (j : ∀ n : ℕ, Fin (Fintype.card (Fin (n + 1)))),
       (∀ᶠ n in atTop, (j n : ℕ) = i) → Tendsto (fun n ↦
         ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add (isHermitian_mul_mul_conjTranspose
@@ -236,7 +244,8 @@ theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul
   exact (tendsto_eigenvalues₀_max_of_tendsto_resolvent _ _ hedge hiso
     (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
     (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) hbulk
-    (monotone_spikeLimit.comp_antitone hθ) i hj).trans_eq
+    (monotone_spikeLimit.comp_antitone hθ) i (hj.mono fun n hn ↦
+      ⟨hn ▸ (j n).isLt, congrArg _ (Fin.ext hn.symm)⟩)).trans_eq
       (congrArg 𝓝 (max_eq_left (two_le_spikeLimit (θ i))))
 
 /-- **The eigenvalues beyond the spikes.** Under the hypotheses of
@@ -245,7 +254,7 @@ real `θ₀, …, θ_{r - 1}`, almost surely the `i`-th largest eigenvalue of `H
 to the edge `2` for every fixed `i ≥ r`. -/
 theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul_of_le
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) (θ : Fin r → ℝ) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (θ : Fin r → ℝ) :
     ∀ᵐ ω ∂P, ∀ (i : ℕ) (j : ∀ n : ℕ, Fin (Fintype.card (Fin (n + 1)))), r ≤ i →
       (∀ᶠ n in atTop, (j n : ℕ) = i) → Tendsto (fun n ↦
         ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).add (isHermitian_mul_mul_conjTranspose
@@ -256,7 +265,8 @@ theorem ae_tendsto_eigenvalues₀_gaussianEnsemble_add_mul_diagonal_mul_of_le
   exact tendsto_eigenvalues₀_edge_of_tendsto_resolvent _ _ hedge hiso
     (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
     (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) hbulk
-    ((card_le_univ _).trans ((Fintype.card_fin r).trans_le hi)) hj
+    ((card_le_univ _).trans ((Fintype.card_fin r).trans_le hi)) (hj.mono fun n hn ↦
+      ⟨hn ▸ (j n).isLt, congrArg _ (Fin.ext hn.symm)⟩)
 
 private lemma sum_norm_sq_col_eq_one {n : ℕ} {V : Matrix (Fin n) (Fin r) ℂ} (hV : Vᴴ * V = 1)
     (i : Fin r) : ∑ a, ‖V a i‖ ^ 2 = 1 := by
@@ -275,7 +285,7 @@ spike. Then the compression by `U` of the spectral projector of `H_N + U diag(θ
 `1 - 1 / t ^ 2` times the projector on the coordinates `i` with `θᵢ = t`. -/
 theorem ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) (θ : Fin r → ℝ) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (θ : Fin r → ℝ) :
     ∀ᵐ ω ∂P, ∀ t : ℝ, 1 < t → ∀ O ∈ 𝓝 (t + t⁻¹), IsCompact O → (∀ x ∈ O, 2 < x) →
       (∀ i, 1 < θ i → θ i + (θ i)⁻¹ ∈ O → θ i = t) → Tendsto (fun n ↦ (U n)ᴴ *
         cfc (O.indicator 1) (gaussianEnsemble β (n + 1) (G n ω) +
@@ -290,7 +300,7 @@ theorem ae_tendsto_conjTranspose_mul_cfc_indicator_gaussianEnsemble_mul
     rw [hOθ i hθi (by simpa only [spikeLimit, hθi, ↓reduceIte] using hi), hlim]
   have h := tendsto_conjTranspose_mul_cfc_indicator_mul_of_tendsto_resolvent
     (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) (C := 1)
-    (.of_forall fun n i ↦ (sum_norm_sq_col_eq_one (hU n) i).le) hedge hiso
+    (hU.mono fun n hn i ↦ (sum_norm_sq_col_eq_one hn i).le) hedge hiso
     (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
     (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) (hasDerivAt_resolventTransform_add_inv ht)
     hO hOc hOb hOρ (f := 1) continuousAt_const
@@ -309,7 +319,7 @@ eigenvectors `e n` of `H_N + U diag(θ) Uᴴ` for its `i`-th largest eigenvalue,
 of `e n` with the column `k` of `U` tends to `1 - 1 / θᵢ ^ 2` if `k = i` and to `0` if `k ≠ i`. -/
 theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble
     (hG : ∀ n, HasLaw (G n) (Measure.pi fun _ ↦ gaussianReal 0 1) P)
-    (hU : ∀ n, (U n)ᴴ * U n = 1) (hθ : Antitone θ) :
+    (hU : ∀ᶠ n in atTop, (U n)ᴴ * U n = 1) (hθ : Antitone θ) :
     ∀ᵐ ω ∂P, ∀ i : Fin r, 1 < θ i → (∀ k, θ k = θ i → k = i) →
       ∀ (j : ∀ n : ℕ, Fin (Fintype.card (Fin (n + 1)))) (e : ∀ n : ℕ, Fin (n + 1) → ℂ),
         (∀ᶠ n in atTop, (j n : ℕ) = i) →
@@ -329,7 +339,7 @@ theorem ae_tendsto_norm_star_col_dotProduct_sq_gaussianEnsemble
   rw [← inv_sq_mul_deriv_resolventTransform_add_inv hi]
   exact tendsto_norm_star_col_dotProduct_sq_of_tendsto_resolvent (ρ := fun i ↦ spikeLimit (θ i))
     (fun n ↦ isHermitian_gaussianEnsemble β (n + 1) (G n ω)) (C := 1)
-    (.of_forall fun n i ↦ (sum_norm_sq_col_eq_one (hU n) i).le) hedge hiso
+    (hU.mono fun n hn i ↦ (sum_norm_sq_col_eq_one hn i).le) hedge hiso
     (fun i x hx h ↦ secular_neg_of_lt_spikeLimit hx h)
     (fun i x hx h ↦ secular_pos_of_spikeLimit_lt hx h) (two_lt_spikeLimit_iff.2 hi)
     (fun k hk ↦ hsimple k ((spikeLimit_eq_iff hi).1 hk))
