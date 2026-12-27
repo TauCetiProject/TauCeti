@@ -6,14 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.Subrepresentation
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import TauCeti.Analysis.Normed.Field.ZPowers
+import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Semisimple
+import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 import TauCeti.RepresentationTheory.Basic
 
 /-!
@@ -40,10 +46,13 @@ that this fails for operators that are not diagonalizable.
 
 * `Representation.IsIotaBounded.of_injective`, `Representation.IsIotaBounded.of_surjective`:
   subrepresentations and quotients of bounded representations are bounded.
+* `Representation.IsIotaBounded.finiteDimensional_cyclicSubrepresentation`: in a bounded
+  representation every vector generates a finite-dimensional subrepresentation.
+* `Representation.isIotaBounded_baseChange_iff`: boundedness and extension of scalars.
 * `Representation.IsIotaBounded.norm_eq_one_of_hasEigenvalue`: the eigenvalues of a bounded
   representation of a group have absolute value `1` at `ι`.
-* `Representation.IsIotaBounded.isSemisimple`: the elements of a group act semisimply in a
-  finite-dimensional bounded representation over an algebraically closed field.
+* `Representation.IsIotaBounded.isSemisimple`: the elements of a group act semisimply in a bounded
+  representation.
 * `Representation.isIotaBounded_iff_forall_hasEigenvalue`: the criterion in terms of the eigenvalues
   of one element.
 
@@ -54,7 +63,7 @@ that this fails for operators that are not diagonalizable.
 
 public section
 
-open Module
+open Filter Module
 
 namespace Representation
 
@@ -96,6 +105,61 @@ theorem Equiv.isIotaBounded_iff (e : ρ.Equiv ρ') : ρ.IsIotaBounded ι ↔ ρ'
   ⟨fun h ↦ h.of_surjective e.toIntertwiningMap e.surjective,
     fun h ↦ h.of_injective e.toIntertwiningMap e.injective⟩
 
+/-- In a representation bounded at `ι` every vector generates a finite-dimensional
+subrepresentation: on infinitely many linearly independent translates of the vector a linear form
+could take the values `0, 1, 2, …`. -/
+theorem IsIotaBounded.finiteDimensional_cyclicSubrepresentation (h : ρ.IsIotaBounded ι) (v : V) :
+    FiniteDimensional E (cyclicSubrepresentation ρ v).toSubmodule := by
+  rw [toSubmodule_cyclicSubrepresentation]
+  obtain ⟨κ, a, -, hspan, hli⟩ := exists_linearIndependent' E fun w ↦ ρ w v
+  rw [← hspan]
+  suffices Finite κ from .span_of_finite E (Set.finite_range _)
+  by_contra hκ
+  rw [not_finite_iff_infinite] at hκ
+  -- A linear form with the value `n` at the `n`-th of infinitely many independent vectors.
+  let f := Infinite.natEmbedding κ
+  have hf := hli.comp f f.injective
+  obtain ⟨ξ, hξ⟩ := LinearMap.exists_extend ((Basis.span hf).constr E fun n : ℕ ↦ (n : E))
+  obtain ⟨C, hC⟩ := isIotaBounded_iff.mp h ξ v
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  have hn' : ξ (ρ (a (f n)) v) = n := by
+    have := congr($hξ (Basis.span hf n))
+    rwa [Basis.constr_basis, LinearMap.comp_apply, Submodule.subtype_apply,
+      Basis.span_apply] at this
+  exact absurd (hC (a (f n))) (by simpa [hn'] using hn)
+
+open scoped _root_.TensorProduct in
+/-- The extension of scalars of a representation to a field `L` is bounded at an embedding of `L`
+exactly when the representation is bounded at the restriction of this embedding to `E`. -/
+@[simp]
+theorem isIotaBounded_baseChange_iff {L : Type*} [Field L] [Algebra E L] {ι : L →+* ℂ} :
+    (ρ.baseChange L).IsIotaBounded ι ↔ ρ.IsIotaBounded (ι.comp (algebraMap E L)) := by
+  refine ⟨fun h ↦ isIotaBounded_iff.mpr fun ξ v ↦ ?_, fun h ↦ isIotaBounded_iff.mpr fun ξ x ↦ ?_⟩
+  · simpa [Algebra.smul_def] using isIotaBounded_iff.mp h (Dual.baseChange L ξ) (1 ⊗ₜ v)
+  rw [← boundedAtFilter_top_iff]
+  induction x with
+  | add x y hx hy => simpa only [map_add, Pi.add_def] using hx.add hy
+  | tmul a v =>
+    -- The coefficients of `ρ w v` in a basis `b` of the span of the orbit of `v` are bounded.
+    have := h.finiteDimensional_cyclicSubrepresentation v
+    let b := finBasis E (cyclicSubrepresentation ρ v).toSubmodule
+    choose c hc using fun i ↦ LinearMap.exists_extend (b.coord i)
+    have hv (w : W) : ξ (a ⊗ₜ ρ w v) = ∑ i, algebraMap E L (c i (ρ w v)) * ξ (a ⊗ₜ (b i : V)) := by
+      let y : (cyclicSubrepresentation ρ v).toSubmodule :=
+        ⟨ρ w v, Subrepresentation.apply_mem_toSubmodule _ w (mem_cyclicSubrepresentation_self v)⟩
+      have hcy (i) : c i (ρ w v) = b.repr y i := congr($(hc i) y)
+      have hy : ρ w v = ∑ i, c i (ρ w v) • (b i : V) := by
+        simpa only [Submodule.coe_sum, Submodule.coe_smul, ← hcy] using
+          congr(($(b.sum_repr y) : V)).symm
+      conv_lhs => rw [hy]
+      simp only [TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum,
+        ← algebraMap_smul L (_ : E) (_ : L ⊗[E] V), map_smul, smul_eq_mul]
+    convert BoundedAtFilter.sum fun i (_ : i ∈ Finset.univ) ↦
+      (boundedAtFilter_top_iff.mpr (isIotaBounded_iff.mp h (c i) v)).mul
+        (const_boundedAtFilter ⊤ (ι (ξ (a ⊗ₜ (b i : V))))) using 1
+    ext w
+    simp [hv]
+
 end Monoid
 
 section Group
@@ -128,17 +192,8 @@ private theorem IsIotaBounded.eq_zero_of_apply_eq_smul_add (h : ρ.IsIotaBounded
   obtain ⟨ξ, hξ⟩ := Projective.exists_dual_eq_one E hu0
   obtain ⟨C, hC⟩ := isIotaBounded_iff.mp h ξ v
   have key (n : ℕ) : α • ρ (w ^ n) v = α ^ (n + 1) • v + (n * α ^ n) • u := by
-    have hun (n : ℕ) : ρ (w ^ n) u = α ^ n • u := by
-      induction n with
-      | zero => simp
-      | succ n ih => 
-        rw [pow_succ', map_mul, mul_apply_eq_comp, ih, map_smul, hu, smul_smul, pow_succ]
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, map_mul, mul_apply_eq_comp, hv, map_add, map_smul, smul_add, ih, hun]
-      push_cast
-      module
+    rw [map_pow]
+    exact Module.End.smul_pow_apply_of_apply_eq_smul_add hv hu n
   obtain ⟨n, hn⟩ := exists_nat_gt (C + ‖ι (ξ v)‖)
   have hn' := congr_arg (fun x ↦ ι (ξ x)) (key n)
   simp only [map_smul, map_add, smul_eq_mul, map_mul, map_pow, hξ, mul_one, map_natCast] at hn'
@@ -153,24 +208,28 @@ private theorem IsIotaBounded.eq_zero_of_apply_eq_smul_add (h : ρ.IsIotaBounded
 eigenspaces. -/
 theorem IsIotaBounded.maxGenEigenspace_eq_eigenspace (h : ρ.IsIotaBounded ι) (w : W) (α : E) :
     Module.End.maxGenEigenspace (ρ w) α = Module.End.eigenspace (ρ w) α := by
-  refine le_antisymm (fun v hv ↦ ?_) (Module.End.genEigenspace_le_maximal _ _ 1)
-  obtain ⟨m, hm⟩ := (Module.End.mem_maxGenEigenspace _ _ _).mp hv
-  rw [Module.End.eigenspace_def, LinearMap.mem_ker]
-  clear hv
-  induction m generalizing v with
-  | zero => simp [show v = 0 by simpa using hm]
-  | succ m ih =>
-    have hu := ih (v := (ρ w - α • 1) v) (by rwa [pow_succ] at hm)
-    exact h.eq_zero_of_apply_eq_smul_add (w := w) (v := v) (α := α) (by simp)
-      (by simpa only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
-        sub_eq_zero] using hu)
+  refine Module.End.maxGenEigenspace_eq_eigenspace_of_ker_sq_le _ fun v hv ↦
+    LinearMap.mem_ker.mpr ?_
+  rw [LinearMap.mem_ker, pow_two, mul_apply_eq_comp] at hv
+  exact h.eq_zero_of_apply_eq_smul_add (w := w) (v := v) (α := α) (by simp)
+    (by simpa only [LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self,
+      sub_eq_zero] using hv)
 
-/-- **Boundedness implies semisimplicity.** Over an algebraically closed field, every element of a
-group acts semisimply in a finite-dimensional representation bounded at `ι`. -/
-theorem IsIotaBounded.isSemisimple [IsAlgClosed E] [FiniteDimensional E V]
-    (h : ρ.IsIotaBounded ι) (w : W) : Module.End.IsSemisimple (ρ w) := by
-  refine TauCeti.isSemisimple_of_iSup_eigenspace_eq_top ?_
-  simp only [← h.maxGenEigenspace_eq_eigenspace w]
+/-- **Boundedness implies semisimplicity.** Every element of a group acts semisimply in a
+representation bounded at `ι`, of any dimension and over any field. -/
+theorem IsIotaBounded.isSemisimple (h : ρ.IsIotaBounded ι) (w : W) :
+    Module.End.IsSemisimple (ρ w) := by
+  -- It suffices to consider the finite-dimensional span of an orbit.
+  refine Module.End.isSemisimple_of_forall_exists_isSemisimple_restrict fun v ↦ ?_
+  let S := cyclicSubrepresentation ρ v
+  have : FiniteDimensional E S.toSubmodule := h.finiteDimensional_cyclicSubrepresentation v
+  refine ⟨S.toSubmodule, S.apply_mem_toSubmodule w, mem_cyclicSubrepresentation_self v, ?_⟩
+  rw [← S.toRepresentation_apply]
+  let _ : Algebra E ℂ := ι.toAlgebra
+  have hb : (S.toRepresentation.baseChange ℂ).IsIotaBounded (RingHom.id ℂ) :=
+    isIotaBounded_baseChange_iff.mpr (h.of_injective S.subtype S.subtype_injective)
+  refine .of_baseChange ℂ (TauCeti.isSemisimple_of_iSup_eigenspace_eq_top ?_)
+  simp only [← baseChange_apply, ← hb.maxGenEigenspace_eq_eigenspace w]
   exact Module.End.iSup_maxGenEigenspace_eq_top _
 
 /-- Let the image under `ρ` of the kernel of `d` be finite, and let `d x` generate the image of `d`.
@@ -192,10 +251,7 @@ theorem isIotaBounded_of_iSup_eigenspace_eq_top [Group N] {d : W →* N}
       exact ⟨‖ι (ξ v)‖, fun n ↦ by simp [zpow_apply_of_mem_eigenspace ρ hv n, hα]⟩
     | zero => exact ⟨0, by simp⟩
     | add v v' _ _ hv hv' =>
-      obtain ⟨C, hC⟩ := hv
-      obtain ⟨C', hC'⟩ := hv'
-      exact ⟨C + C', fun n ↦ by
-        simpa using (norm_add_le _ _).trans (add_le_add (hC n) (hC' n))⟩
+      simpa using (boundedAtFilter_top_iff.mpr hv).add (boundedAtFilter_top_iff.mpr hv')
   intro ξ v
   choose C hC using fun A : V →ₗ[E] V ↦ key (ξ ∘ₗ A) v
   obtain ⟨B, hB⟩ := (hd.image C).bddAbove

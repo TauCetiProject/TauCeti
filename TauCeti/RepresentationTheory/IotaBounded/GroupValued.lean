@@ -16,6 +16,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.Algebra.Group.Hom.Defs
+import TauCeti.Order.Filter.ZeroAndBoundedAtFilter
 import TauCeti.RepresentationTheory.Intertwining.Conj
 
 /-!
@@ -53,8 +54,8 @@ Boundedness is a condition on one embedding: it does not follow for the others.
 * `TauCeti.HopfAlgebra.IsIotaBoundedHom.norm_eq_one_of_hasEigenvalue`,
   `TauCeti.HopfAlgebra.IsIotaBoundedHom.norm_eq_one_of_mem_aroots`: the eigenvalues of a bounded
   homomorphism have absolute value one.
-* `TauCeti.HopfAlgebra.IsIotaBoundedHom.isSemisimplePoint`: over an algebraically closed field, the
-  values of a bounded homomorphism from a group are semisimple.
+* `TauCeti.HopfAlgebra.IsIotaBoundedHom.isSemisimplePoint`: the values of a bounded homomorphism
+  from a group are semisimple.
 * `TauCeti.HopfAlgebra.isIotaBoundedHom_iff_forall_hasEigenvalue`,
   `TauCeti.HopfAlgebra.isIotaBoundedHom_iff_forall_hasEigenvalue_of_isFaithful`: the criterion by
   the eigenvalues of one element.
@@ -68,27 +69,12 @@ Boundedness is a condition on one embedding: it does not follow for the others.
 
 public section
 
-open Module WithConv
+open Filter Module WithConv
 open scoped TensorProduct
 
 namespace TauCeti.HopfAlgebra
 
 universe u v w
-
-/-- The sum of two bounded functions is bounded. -/
-private theorem exists_forall_norm_add_le {X : Type*} {f g : X → ℂ} (hf : ∃ C : ℝ, ∀ x, ‖f x‖ ≤ C)
-    (hg : ∃ C : ℝ, ∀ x, ‖g x‖ ≤ C) : ∃ C : ℝ, ∀ x, ‖f x + g x‖ ≤ C :=
-  let ⟨C, hC⟩ := hf
-  let ⟨C', hC'⟩ := hg
-  ⟨C + C', fun x ↦ (norm_add_le _ _).trans (add_le_add (hC x) (hC' x))⟩
-
-/-- The product of two bounded functions is bounded. -/
-private theorem exists_forall_norm_mul_le {X : Type*} {f g : X → ℂ} (hf : ∃ C : ℝ, ∀ x, ‖f x‖ ≤ C)
-    (hg : ∃ C : ℝ, ∀ x, ‖g x‖ ≤ C) : ∃ C : ℝ, ∀ x, ‖f x * g x‖ ≤ C :=
-  let ⟨C, hC⟩ := hf
-  let ⟨C', hC'⟩ := hg
-  ⟨C * C', fun x ↦ (norm_mul_le _ _).trans <|
-    mul_le_mul (hC x) (hC' x) (norm_nonneg _) ((norm_nonneg _).trans (hC x))⟩
 
 section Monoid
 
@@ -158,8 +144,9 @@ theorem isIotaBoundedHom_baseChangePointsMulEquiv_comp_iff {F : Type*} [Field F]
   induction a with
   | tmul c a =>
     simpa [Algebra.smul_def] using
-      exists_forall_norm_mul_le ⟨‖ι (algebraMap F K c)‖, fun _ ↦ le_rfl⟩ (h a)
-  | add a b ha hb => simpa using exists_forall_norm_add_le ha hb
+      (const_boundedAtFilter ⊤ (ι (algebraMap F K c))).mul (boundedAtFilter_top_iff.mpr (h a))
+  | add a b ha hb =>
+    simpa using (boundedAtFilter_top_iff.mpr ha).add (boundedAtFilter_top_iff.mpr hb)
 
 /-- If `φ` is bounded at `ι`, then so is `ρ ∘ φ` for every representation `ρ` of `G`, of any
 dimension. -/
@@ -171,16 +158,20 @@ theorem IsIotaBoundedHom.pointsRepresentation_comp (h : IsIotaBoundedHom ι φ) 
   induction v with
   | tmul c m =>
     simp only [Comodule.endOfPoint_tmul, _root_.map_smul, smul_eq_mul, map_mul]
-    refine exists_forall_norm_mul_le ⟨‖ι c‖, fun _ ↦ le_rfl⟩ ?_
+    refine boundedAtFilter_top_iff.mp
+      ((const_boundedAtFilter ⊤ (ι c)).mul (boundedAtFilter_top_iff.mpr ?_))
     induction Comodule.coact (R := k) (C := H) m with
     | tmul m a =>
       have (w : W) : (φ w).ofConv a ⊗ₜ[k] m = (φ w).ofConv a • ((1 : K) ⊗ₜ[k] m) := by
         rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
       simp only [LinearMap.lTensor_tmul, AlgHom.toLinearMap_apply, TensorProduct.comm_tmul, this,
         _root_.map_smul, smul_eq_mul, map_mul]
-      exact exists_forall_norm_mul_le (h a) ⟨‖ι (ξ (1 ⊗ₜ[k] m))‖, fun _ ↦ le_rfl⟩
-    | add x y hx hy => simpa using exists_forall_norm_add_le hx hy
-  | add x y hx hy => simpa using exists_forall_norm_add_le hx hy
+      exact boundedAtFilter_top_iff.mp
+        ((boundedAtFilter_top_iff.mpr (h a)).mul (const_boundedAtFilter ⊤ (ι (ξ (1 ⊗ₜ[k] m)))))
+    | add x y hx hy =>
+      simpa using (boundedAtFilter_top_iff.mpr hx).add (boundedAtFilter_top_iff.mpr hy)
+  | add x y hx hy =>
+    simpa using (boundedAtFilter_top_iff.mpr hx).add (boundedAtFilter_top_iff.mpr hy)
 
 /-- If `ρ ∘ φ` is bounded at `ι` for a representation `ρ`, then so are the values along `φ` of the
 matrix coefficients of `ρ`. -/
@@ -234,8 +225,10 @@ theorem isIotaBoundedHom_iff_of_isFaithful (hV : Comodule.IsFaithful (k := k) (H
   -- The functions on the group that are bounded along `φ` form a subalgebra.
   let S : Subalgebra k H :=
     { carrier := {a | ∃ C : ℝ, ∀ w, ‖ι ((φ w).ofConv a)‖ ≤ C}
-      mul_mem' := fun ha hb ↦ by simpa using exists_forall_norm_mul_le ha hb
-      add_mem' := fun ha hb ↦ by simpa using exists_forall_norm_add_le ha hb
+      mul_mem' := fun ha hb ↦ by simpa using
+        (boundedAtFilter_top_iff.mpr ha).mul (boundedAtFilter_top_iff.mpr hb)
+      add_mem' := fun ha hb ↦ by simpa using
+        (boundedAtFilter_top_iff.mpr ha).add (boundedAtFilter_top_iff.mpr hb)
       algebraMap_mem' := fun c ↦ ⟨‖ι (algebraMap k K c)‖, fun _ ↦ by simp⟩ }
   have hS : Comodule.matrixCoefficientSubalgebra (R := k) (C := H) (M := V) ≤ S := by
     rw [Comodule.matrixCoefficientSubalgebra_def, Algebra.adjoin_le_iff]
@@ -279,14 +272,14 @@ theorem IsIotaBoundedHom.norm_eq_one_of_mem_aroots {Ω : Type*} [Field Ω] [Alge
     End.hasEigenvalue_iff_isRoot_charpoly, Comodule.charpoly_endOfPoint_comp]
   exact (Polynomial.mem_roots'.mp hα).2
 
-variable [IsAlgClosed K] {N : Type*} [Group N] {d : W →* N} {Φ : W}
-
-/-- **Boundedness implies semisimplicity.** If `W` is a group, `K` is algebraically closed and `φ`
-is bounded at `ι`, then every `φ w` is semisimple. -/
+/-- **Boundedness implies semisimplicity.** If `W` is a group and `φ` is bounded at `ι`, then every
+`φ w` is semisimple. The field `K` need not be algebraically closed. -/
 theorem IsIotaBoundedHom.isSemisimplePoint (h : IsIotaBoundedHom ι φ) (w : W) :
     IsSemisimplePoint (φ w) :=
   (isSemisimplePoint_iff_forall_isSemisimple_endOfPoint _).mpr fun M ↦ by
     simpa using (h.pointsRepresentation_comp M).isSemisimple w
+
+variable [IsAlgClosed K] {N : Type*} [Group N] {d : W →* N} {Φ : W}
 
 /-- The criterion of `isIotaBoundedHom_iff_forall_hasEigenvalue` for one representation. -/
 private theorem isIotaBounded_pointsRepresentation_comp_iff (hd : (φ '' (d.ker : Set W)).Finite)

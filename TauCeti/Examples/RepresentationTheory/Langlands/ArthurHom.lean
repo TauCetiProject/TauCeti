@@ -127,8 +127,9 @@ section Prediction
 variable {W : Type*} [Group W] {k : Type u} [Field k] [IsAlgClosed k] [Algebra ℚ k]
 
 attribute [local instance] SpecialLinear.standardComodule in
-/-- The matrix `diag(χ w, (χ w)⁻¹)` satisfies the prediction of the identity of `SL₂`, and its
-weights on the standard representation are `1` and `-1`. For `χ w = q ^ (1/2)` this is the Satake
+/-- If `χ w` is a Weil `q`-number of weight one, then the matrix `diag(χ w, (χ w)⁻¹)` satisfies the
+prediction of the identity of `SL₂`, and its weights on the standard representation are `1` and
+`-1`. For `χ w = q ^ (1/2)` this is the Satake
 parameter of the trivial representation of `PGL₂`. -/
 example (χ : W →* kˣ) (ι : k →+* ℂ) {q : ℝ} (w : W) (hχ : IsWeilNumber q 1 (χ w : k)) :
     let s := (SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm

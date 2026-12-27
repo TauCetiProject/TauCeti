@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.RepresentationTheory.IotaBounded.GroupValued
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Nilpotent
 public import TauCeti.RepresentationTheory.Langlands.ArthurHom.Weights
-import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.NumberTheory.NumberField.InfinitePlace.Embeddings
 import TauCeti.Algebra.AlgebraicGroup.Representation.Kernel
 import TauCeti.Algebra.Coalgebra.Comodule.Character
 import TauCeti.Algebra.Group.Hom.Defs
@@ -38,11 +38,11 @@ in a representation `V` of `G` are the eigenvalues on `V` of the neutral element
 same multiplicities. They depend only on the restriction of `ψ` to `SL₂`: at any two places at which
 the prediction of one `ψ` holds, the weights on `V` are the same.
 
-Under the prediction, the nilpotent element `N_ψ` vanishes exactly when `s` is pure of weight zero
-on every representation, or on one faithful representation, or when the integral powers of `s` are
-bounded at `ι`. The last is the condition of the Ramanujan conjecture. The conjugacy of `s` with the
-value of the given `ψ` is a hypothesis: the weights of `s` do not determine `s`, so it does not
-follow from an equality of weights.
+Under the prediction, for such a `χ`, the nilpotent element `N_ψ` vanishes exactly when `s` is pure
+of weight zero on every representation, or on one faithful representation, or when the integral
+powers of `s` are bounded at `ι`. The last is the condition of the Ramanujan conjecture. The
+conjugacy of `s` with the value of the given `ψ` is a hypothesis: the weights of `s` do not
+determine `s`, so it does not follow from an equality of weights.
 
 If `ψ` is unramified, so that its values on `W` are determined up to a finite group by `ψ(w)`, then
 the prediction does not depend on `ι`.
@@ -65,8 +65,8 @@ the prediction does not depend on `ι`.
   `ArthurHom.IsLocalPrediction.nilpotent_eq_zero_iff_isIotaBoundedHom_zpowersHom`:
   the criteria for `N_ψ = 0`.
 * `TauCeti.Langlands.ArthurHom.isLocalPrediction_langlandsHom_iff_forall_isPure`,
-  `TauCeti.Langlands.ArthurHom.IsLocalPrediction.of_ringHom`: for unramified `ψ`, the prediction at
-  one embedding gives it at every embedding.
+  `TauCeti.Langlands.ArthurHom.IsLocalPrediction.of_finite_image_ker`: for unramified `ψ`, the
+  prediction at one embedding gives it at every embedding.
 
 ## References
 
@@ -194,8 +194,9 @@ theorem isMixedPoint_langlandsHom (hχ : IsWeilNumber q 1 (χ w : k))
     (Comodule.isMixed_basePointsRepresentation_iff _).mp
       (ψ.isMixed_basePointsRepresentation_langlandsHom χ w V hχ (hw V))
 
-/-- An Arthur homomorphism trivial on `W` satisfies its own prediction. This is the case of the
-Satake parameters of the trivial representation, for the principal homomorphism from `SL₂`. -/
+/-- If `χ w` is a Weil `q`-number of weight one, then the value at `w` of the Langlands homomorphism
+of an Arthur homomorphism trivial on `W` satisfies the prediction. This is the case of the Satake
+parameters of the trivial representation, for the principal homomorphism from `SL₂`. -/
 theorem isLocalPrediction_ofSl2 (σ : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
     (hχ : IsWeilNumber q 1 (χ w : k)) :
     (ofSl2 W σ).IsLocalPrediction C χ ι q w ((ofSl2 W σ).langlandsHom χ w) := by
@@ -204,12 +205,6 @@ theorem isLocalPrediction_ofSl2 (σ : H ⟶ SpecialLinear.coordinateHopfAlgebra 
   exact isPure_zero_of_pow_eq_one hχ.one_lt one_ne_zero (by simp)
 
 end Monoid
-
-/-- An embedding of `k` into `ℂ` extends to the algebraic closure. -/
-private theorem exists_ringHom_comp_algebraMap_eq {k : Type*} [Field k] (ι : k →+* ℂ) :
-    ∃ ι' : AlgebraicClosure k →+* ℂ, ι'.comp (algebraMap k (AlgebraicClosure k)) = ι := by
-  let _ := ι.toAlgebra
-  exact ⟨(IsAlgClosed.lift : AlgebraicClosure k →ₐ[k] ℂ), AlgHom.comp_algebraMap _⟩
 
 section Group
 
@@ -225,7 +220,8 @@ theorem isPure_basePointsRepresentation_weil (V : Type*) [AddCommGroup V] [Modul
     (hs : IsMixed q (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w)))
     (hb : HopfAlgebra.IsIotaBoundedHom ι ψ.weil) :
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)) := by
-  obtain ⟨ι', rfl⟩ := exists_ringHom_comp_algebraMap_eq ι
+  obtain ⟨ι', rfl⟩ : ∃ ι' : AlgebraicClosure k →+* ℂ, ι'.comp (algebraMap k _) = ι :=
+    ⟨_, NumberField.ComplexEmbedding.lift_comp_algebraMap _ ι⟩
   refine (isPure_iff_forall_mem_aroots (AlgebraicClosure k)).mpr fun β hβ ↦ ?_
   have hβ1 : ‖ι' β‖ = 1 := hb.norm_eq_one_of_mem_aroots (M := V) (w := w) <| by
     rwa [Comodule.basePointsRepresentation_eq_conj_endOfPoint, LinearEquiv.charpoly_conj] at hβ
@@ -265,8 +261,9 @@ variable (h : ψ.IsLocalPrediction C χ ι q w s) (hχ : IsWeilNumber q 1 (χ w 
   [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V]
 include h hχ
 
-/-- **The weights under the prediction.** The weights of `s` on `V` are the weights `i` of the
-cocharacter of `ψ`, each repeated `dim V_i` times. -/
+/-- **The weights under the prediction.** Under the prediction, with `χ w` a Weil `q`-number of
+weight one, the weights of `s` on `V` are the weights `i` of the cocharacter of `ψ`, each repeated
+`dim V_i` times. -/
 theorem weightMultiset_basePointsRepresentation :
     weightMultiset q (Comodule.basePointsRepresentation (R := k) (H := H) V s) =
       ∑ᶠ i, Multiset.replicate (finrank k (ψ.cocharacter.cocharacterWeightSpace V i)) i :=
@@ -274,8 +271,9 @@ theorem weightMultiset_basePointsRepresentation :
     ψ.weightMultiset_basePointsRepresentation_langlandsHom χ w V hχ
       (h.isPure_basePointsRepresentation_weil V)
 
-/-- **The weights are the eigenvalues of the neutral element.** The integer `i` is a weight of `s`
-on `V` with multiplicity the dimension of the `i`-eigenspace of the neutral element of `ψ`. -/
+/-- **The weights are the eigenvalues of the neutral element.** Under the prediction, with `χ w` a
+Weil `q`-number of weight one, the integer `i` is a weight of `s` on `V` with multiplicity the
+dimension of the `i`-eigenspace of the neutral element of `ψ`. -/
 theorem finrank_weightPart_basePointsRepresentation (i : ℤ) :
     finrank k (weightPart q i (Comodule.basePointsRepresentation (R := k) (H := H) V s)) =
       finrank k (End.eigenspace
@@ -289,8 +287,8 @@ theorem finrank_weightPart_basePointsRepresentation (i : ℤ) :
       (h.isMixedPoint.isMixed_endOfPoint V)),
     weightMultiset_eq_of_charpoly_eq (h.charpoly_basePointsRepresentation V)]
 
-/-- Under the prediction, `s` is pure of weight zero on `V` exactly when the neutral element of `ψ`
-acts by zero on `V`. -/
+/-- Under the prediction, with `χ w` a Weil `q`-number of weight one, `s` is pure of weight zero on
+`V` exactly when the neutral element of `ψ` acts by zero on `V`. -/
 theorem isPure_zero_iff_differential_neutral_eq_zero :
     IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V s) ↔
       Comodule.differential (R := k) (H := H) (M := V) ψ.neutral = 0 := by
@@ -298,19 +296,19 @@ theorem isPure_zero_iff_differential_neutral_eq_zero :
     h.finrank_weightPart_basePointsRepresentation hχ V 0, ← Submodule.eq_top_iff_finrank_eq,
     Int.cast_zero, End.eigenspace_zero, LinearMap.ker_eq_top]
 
-/-- Under the prediction, `N_ψ = 0` exactly when `s` is pure of weight zero on every
-finite-dimensional representation. Then the eigenvalues of `s` have absolute value one under every
-embedding into `ℂ`. -/
+/-- Under the prediction, with `χ w` a Weil `q`-number of weight one, `N_ψ = 0` exactly when `s` is
+pure of weight zero on every finite-dimensional representation. Then the eigenvalues of `s` have
+absolute value one under every embedding into `ℂ`. -/
 theorem nilpotent_eq_zero_iff_forall_isPure :
     ψ.nilpotent = 0 ↔ ∀ (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V]
       [FiniteDimensional k V],
         IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V s) := by
   have : CharZero k := algebraRat.charZero k
-  rw [← neutral_eq_zero_iff, Comodule.eq_zero_iff_forall_differential_eq_zero]
+  rw [← neutral_eq_zero_iff, Derivation.eq_zero_iff_forall_differential_eq_zero]
   exact forall₅_congr fun V _ _ _ _ ↦ (h.isPure_zero_iff_differential_neutral_eq_zero hχ V).symm
 
-/-- Under the prediction, `N_ψ = 0` exactly when `s` is pure of weight zero on one faithful
-representation. -/
+/-- Under the prediction, with `χ w` a Weil `q`-number of weight one, `N_ψ = 0` exactly when `s` is
+pure of weight zero on one faithful representation. -/
 theorem nilpotent_eq_zero_iff_isPure_of_isFaithful {V : Type u} [AddCommGroup V] [Module k V]
     [Comodule k H V] [FiniteDimensional k V]
     (hV : Comodule.IsFaithful (k := k) (H := H) (V := V)) :
@@ -320,8 +318,8 @@ theorem nilpotent_eq_zero_iff_isPure_of_isFaithful {V : Type u} [AddCommGroup V]
   rw [← neutral_eq_zero_iff, h.isPure_zero_iff_differential_neutral_eq_zero hχ V,
     map_eq_zero_iff _ hV.differential_injective]
 
-/-- **The Ramanujan condition and `N_ψ`.** Under the prediction, `N_ψ = 0` exactly when the integral
-powers of `s` are bounded at `ι`. -/
+/-- **The Ramanujan condition and `N_ψ`.** Under the prediction, with `χ w` a Weil `q`-number of
+weight one, `N_ψ = 0` exactly when the integral powers of `s` are bounded at `ι`. -/
 theorem nilpotent_eq_zero_iff_isIotaBoundedHom_zpowersHom :
     ψ.nilpotent = 0 ↔ HopfAlgebra.IsIotaBoundedHom ι (zpowersHom _ s) := by
   have : CharZero k := algebraRat.charZero k
@@ -338,7 +336,8 @@ theorem nilpotent_eq_zero_iff_isIotaBoundedHom_zpowersHom :
   · intro hb
     refine (h.nilpotent_eq_zero_iff_forall_isPure hχ).mpr fun V _ _ _ _ ↦
       (isPure_iff_forall_mem_aroots (AlgebraicClosure k)).mpr fun α hα ↦ ?_
-    obtain ⟨ι', rfl⟩ := exists_ringHom_comp_algebraMap_eq ι
+    obtain ⟨ι', rfl⟩ : ∃ ι' : AlgebraicClosure k →+* ℂ, ι'.comp (algebraMap k _) = ι :=
+      ⟨_, NumberField.ComplexEmbedding.lift_comp_algebraMap _ ι⟩
     obtain ⟨n, hn⟩ := (isMixed_iff_forall_mem_aroots (AlgebraicClosure k)).mp
       ((Comodule.isMixed_basePointsRepresentation_iff s).mpr
         (h.isMixedPoint.isMixed_endOfPoint V)) α hα
@@ -353,7 +352,8 @@ end IsLocalPrediction
 /-- **The weights do not depend on the place.** Let `ψ` be an Arthur homomorphism and let
 `f₁ : W₁ → W` and `f₂ : W₂ → W` be homomorphisms, for example from the Weil groups at two places to
 a global Weil group. If `s₁` and `s₂` satisfy the predictions of the two composites, relative to
-possibly different numbers `q₁` and `q₂` and embeddings, then they have the same weights, with
+possibly different numbers `q₁` and `q₂` and embeddings, and if `χ₁ w₁` and `χ₂ w₂` are Weil numbers
+of weight one relative to `q₁` and `q₂`, then `s₁` and `s₂` have the same weights, with
 multiplicity, on every finite-dimensional representation. -/
 theorem weightMultiset_eq_of_isLocalPrediction_comp {W : Type*} [Monoid W]
     {ψ : ArthurHom W H} {W₁ W₂ : Type*} [Group W₁] [Group W₂] {f₁ : W₁ →* W} {f₂ : W₂ →* W}
@@ -373,52 +373,49 @@ section Unramified
 variable {N : Type*} [Group N] {d : W →* N}
 
 /-- If `ψ` has finite image on the kernel of a homomorphism `d` whose image is generated by `d w`,
-and `ψ(w)` is pure of weight zero and is semisimple over an algebraic closure, then `ψ` is bounded
-at every embedding. -/
+and `ψ(w)` is semisimple and pure of weight zero, then `ψ` is bounded at every embedding. -/
 private theorem isIotaBoundedHom_weil_of_forall_isPure
     (hd : (ψ.weil '' (d.ker : Set W)).Finite) (hw : ∀ v, d v ∈ Subgroup.zpowers (d w))
-    (hs : HopfAlgebra.IsSemisimplePoint
-      (AlgHom.mapValue (H := H) (Algebra.ofId k (AlgebraicClosure k)) (ψ.weil w)))
+    (hs : HopfAlgebra.IsSemisimplePoint (ψ.weil w))
     (h : ∀ (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V],
       IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)))
     (ι : k →+* ℂ) : HopfAlgebra.IsIotaBoundedHom ι ψ.weil := by
-  obtain ⟨ι', rfl⟩ := exists_ringHom_comp_algebraMap_eq ι
+  have : CharZero k := algebraRat.charZero k
+  obtain ⟨ι', rfl⟩ : ∃ ι' : AlgebraicClosure k →+* ℂ, ι'.comp (algebraMap k _) = ι :=
+    ⟨_, NumberField.ComplexEmbedding.lift_comp_algebraMap _ ι⟩
   refine (HopfAlgebra.isIotaBoundedHom_mapValue_comp_iff
     (Algebra.ofId k (AlgebraicClosure k))).mp ?_
   refine (HopfAlgebra.isIotaBoundedHom_iff_forall_hasEigenvalue
-    (MonoidHom.finite_image_comp hd _) hw hs).mpr fun V _ _ _ _ α hα ↦ ?_
+    (MonoidHom.finite_image_comp hd _) hw (hs.mapValue _)).mpr fun V _ _ _ _ α hα ↦ ?_
   have hα' := isPure_iff_forall_hasEigenvalue.mp ((Comodule.isPure_endOfPoint_comp_iff
     (Algebra.ofId k (AlgebraicClosure k)) _).mpr
       ((Comodule.isPure_basePointsRepresentation_iff _).mp (h V))) α (by simpa using hα)
   exact (hα'.weight_eq_zero_iff_norm_apply_eq_one ι').mp rfl
 
 /-- **The prediction for an unramified Arthur homomorphism.** Suppose that `ψ` has finite image on
-the kernel of a homomorphism `d` whose image is generated by `d w`, and that `ψ(w)` is semisimple.
-Then the value of the Langlands homomorphism at `w` satisfies the prediction exactly when `ψ(w)` is
-pure of weight zero on every finite-dimensional representation. The right-hand side does not involve
-`ι`. -/
+the kernel of a homomorphism `d` whose image is generated by `d w`, that `ψ(w)` is semisimple, and
+that `χ w` is a Weil `q`-number of weight one. Then the value of the Langlands homomorphism at `w`
+satisfies the prediction exactly when `ψ(w)` is pure of weight zero on every finite-dimensional
+representation. The right-hand side does not involve `ι`. -/
 theorem isLocalPrediction_langlandsHom_iff_forall_isPure
     (hd : (ψ.weil '' (d.ker : Set W)).Finite) (hw : ∀ v, d v ∈ Subgroup.zpowers (d w))
     (hs : HopfAlgebra.IsSemisimplePoint (ψ.weil w)) (hχ : IsWeilNumber q 1 (χ w : k)) :
     ψ.IsLocalPrediction C χ ι q w (ψ.langlandsHom χ w) ↔
       ∀ (V : Type u) [AddCommGroup V] [Module k V] [Comodule k H V] [FiniteDimensional k V],
         IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)) := by
-  have : CharZero k := algebraRat.charZero k
   exact ⟨fun h V _ _ _ _ ↦ h.isPure_basePointsRepresentation_weil V, fun h ↦
     isLocalPrediction_langlandsHom_iff.mpr ⟨isMixedPoint_langlandsHom ψ χ w hχ h,
-      isIotaBoundedHom_weil_of_forall_isPure hd hw (hs.mapValue _) h ι⟩⟩
+      isIotaBoundedHom_weil_of_forall_isPure hd hw hs h ι⟩⟩
 
 /-- **One embedding suffices.** If `ψ` has finite image on the kernel of a homomorphism `d` whose
 image is generated by `d w`, then the prediction relative to one embedding `ι` implies the
 prediction relative to every embedding. Boundedness at `ι` makes `ψ(w)` semisimple. -/
-theorem IsLocalPrediction.of_ringHom (h : ψ.IsLocalPrediction C χ ι q w s)
+theorem IsLocalPrediction.of_finite_image_ker (h : ψ.IsLocalPrediction C χ ι q w s)
     (hd : (ψ.weil '' (d.ker : Set W)).Finite) (hw : ∀ v, d v ∈ Subgroup.zpowers (d w))
-    (ι' : k →+* ℂ) : ψ.IsLocalPrediction C χ ι' q w s := by
-  refine ⟨h.isMixedPoint, h.exists_conj_eq, isIotaBoundedHom_weil_of_forall_isPure hd hw ?_
+    (ι' : k →+* ℂ) : ψ.IsLocalPrediction C χ ι' q w s :=
+  ⟨h.isMixedPoint, h.exists_conj_eq, isIotaBoundedHom_weil_of_forall_isPure hd hw
+    (h.isIotaBoundedHom.isSemisimplePoint w)
     (fun V _ _ _ _ ↦ h.isPure_basePointsRepresentation_weil V) ι'⟩
-  obtain ⟨ι₁, rfl⟩ := exists_ringHom_comp_algebraMap_eq ι
-  exact ((HopfAlgebra.isIotaBoundedHom_mapValue_comp_iff
-    (Algebra.ofId k (AlgebraicClosure k))).mpr h.isIotaBoundedHom).isSemisimplePoint w
 
 end Unramified
 
