@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Characteristic
 public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.ChernWeil.Whitney
 import TauCeti.Geometry.Lie.AutomaticSmoothness
+import TauCeti.Geometry.Manifold.Algebra.Monoid
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -94,33 +95,33 @@ structure group: the Chern–Weil form of the coefficient of `T ^ k` in
 `det (1 + T (i / 2π) dρ(X))`. -/
 abbrev chernForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ρ : G →* Matrix n n ℂ) (k : ℕ) : SmoothForm IB B ℂ (2 * k) :=
-  hA.chernWeilForm hβ (Lie.chernPolynomial ρ k)
+  hA.chernWeilForm hβ (Lie.chernInvariantPolynomial ρ k)
 
 /-- The **Chern character form** `ch_k` of a connection form `A` and a complex representation `ρ` of
 the structure group: the Chern–Weil form of `tr (((i / 2π) dρ(X)) ^ k) / k!`. -/
 abbrev chernCharacterForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) (k : ℕ) : SmoothForm IB B ℂ (2 * k) :=
-  hA.chernWeilForm hβ (Lie.chernCharacterPolynomial ρ k)
+  hA.chernWeilForm hβ (Lie.chernCharacterInvariantPolynomial ρ k)
 
 /-- The real part of the Chern form `c_k`. For a representation by unitary matrices it is the Chern
 form itself (`TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_ofReal_realChernForm`). -/
 abbrev realChernForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ρ : G →* Matrix n n ℂ) (k : ℕ) : SmoothForm IB B ℝ (2 * k) :=
-  hA.chernWeilForm hβ (Lie.realChernPolynomial ρ k)
+  hA.chernWeilForm hβ (Lie.realChernInvariantPolynomial ρ k)
 
 /-- The real part of the Chern character form `ch_k`. For a representation by unitary matrices it is
 the Chern character form itself
 (`TauCeti.PrincipalBundle.IsConnectionForm.mapCoeff_ofReal_realChernCharacterForm`). -/
 abbrev realChernCharacterForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) (k : ℕ) : SmoothForm IB B ℝ (2 * k) :=
-  hA.chernWeilForm hβ (Lie.realChernCharacterPolynomial ρ k)
+  hA.chernWeilForm hβ (Lie.realChernCharacterInvariantPolynomial ρ k)
 
 /-- The **Pontryagin form** `p_k`, of degree `4 k`, of a connection form `A` and a real
 representation `ρ` of the structure group: the Chern–Weil form of the coefficient of `T ^ (2 k)` in
 `det (1 + T dρ(X) / 2π)`. -/
 abbrev pontryaginForm (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ρ : G →* Matrix n n ℝ) (k : ℕ) : SmoothForm IB B ℝ (2 * (2 * k)) :=
-  hA.chernWeilForm hβ (Lie.pontryaginPolynomial ρ k)
+  hA.chernWeilForm hβ (Lie.pontryaginInvariantPolynomial ρ k)
 
 /-- The **Euler form**, or Pfaffian form, of degree `2 k`, of a connection form `A` and a
 representation `ρ` of the structure group by special orthogonal matrices of size `2 k`: the
@@ -129,7 +130,7 @@ abbrev eulerForm {α : Type*} [Fintype α] [LinearOrder α]
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
     (ρ : G →* Matrix α α ℝ) (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α ℝ)
     (h : Fintype.card α = 2 * k) : SmoothForm IB B ℝ (2 * k) :=
-  hA.chernWeilForm hβ (Lie.eulerPolynomial ρ hρ h)
+  hA.chernWeilForm hβ (Lie.eulerInvariantPolynomial ρ hρ h)
 
 variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
 
@@ -138,17 +139,17 @@ variable {hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆}
 /-- The Chern form `c₀` is the constant function `1`. -/
 theorem chernForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) :
     (hA.chernForm hβ ρ 0).val = RoughForm.ofFunction IB fun _ ↦ 1 := by
-  rw [chernWeilForm_zero_val, Lie.chernPolynomial_zero_apply]
+  rw [chernWeilForm_zero_val, Lie.chernInvariantPolynomial_zero_apply]
 
 /-- The Chern forms vanish in degrees above the size of the representation. -/
 theorem chernForm_eq_zero (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ)
     (hk : Fintype.card n < k) : hA.chernForm hβ ρ k = 0 := by
-  rw [chernForm, Lie.chernPolynomial_eq_zero ρ hk, map_zero]
+  rw [chernForm, Lie.chernInvariantPolynomial_eq_zero ρ hk, map_zero]
 
 /-- The Pontryagin form `p_k` vanishes when `2 k` exceeds the size of the representation. -/
 theorem pontryaginForm_eq_zero (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℝ)
     (hk : Fintype.card n < 2 * k) : hA.pontryaginForm hβ ρ k = 0 := by
-  rw [pontryaginForm, Lie.pontryaginPolynomial_eq_zero ρ hk, map_zero]
+  rw [pontryaginForm, Lie.pontryaginInvariantPolynomial_eq_zero ρ hk, map_zero]
 
 /-- **The Chern forms of a unitary representation are real**: the real form, viewed as a
 complex-valued one, is `c_k`. -/
@@ -156,7 +157,7 @@ theorem mapCoeff_ofReal_realChernForm (hA : IsConnectionForm A) {ρ : G →* Mat
     (hρ : ∀ g, ρ g ∈ Matrix.unitaryGroup n ℂ) (k : ℕ) :
     SmoothForm.mapCoeff Complex.ofRealCLM (hA.realChernForm hβ ρ k) = hA.chernForm hβ ρ k := by
   rw [← chernWeilForm_invariantPolynomialMapCoeff,
-    Lie.invariantPolynomialMapCoeff_ofReal_realChernPolynomial hρ]
+    Lie.invariantPolynomialMapCoeff_ofReal_realChernInvariantPolynomial hρ]
 
 /-- **The Chern character forms of a unitary representation are real**: the real form, viewed as a
 complex-valued one, is `ch_k`. -/
@@ -165,7 +166,7 @@ theorem mapCoeff_ofReal_realChernCharacterForm (hA : IsConnectionForm A) {ρ : G
     SmoothForm.mapCoeff Complex.ofRealCLM (hA.realChernCharacterForm hβ ρ k) =
       hA.chernCharacterForm hβ ρ k := by
   rw [← chernWeilForm_invariantPolynomialMapCoeff,
-    Lie.invariantPolynomialMapCoeff_ofReal_realChernCharacterPolynomial hρ]
+    Lie.invariantPolynomialMapCoeff_ofReal_realChernCharacterInvariantPolynomial hρ]
 
 /-- **Pontryagin and Chern forms**: for a real representation `ρ` with complexification `ρ'`, the
 Pontryagin form `p_k` of `ρ`, viewed as a complex-valued form, is `(-1) ^ k c_{2k}` of `ρ'`. -/
@@ -175,7 +176,7 @@ theorem mapCoeff_ofReal_pontryaginForm (hA : IsConnectionForm A) {ρ : G →* Ma
     SmoothForm.mapCoeff Complex.ofRealCLM (hA.pontryaginForm hβ ρ k) =
       (-1 : ℝ) ^ k • hA.chernForm hβ ρ' (2 * k) := by
   rw [← chernWeilForm_invariantPolynomialMapCoeff,
-    Lie.invariantPolynomialMapCoeff_ofReal_pontryaginPolynomial hρ hρ', map_smul]
+    Lie.invariantPolynomialMapCoeff_ofReal_pontryaginInvariantPolynomial hρ hρ', map_smul]
 
 /-- **The square of the Euler form** of a representation of size `2 k` is the Pontryagin form `p_k`,
 with the degree `2 k + 2 k` of `e ∧ e` transported to `2 * (2 * k)`. -/
@@ -185,7 +186,7 @@ theorem cast_wedge_eulerForm_self {α : Type*} [Fintype α] [LinearOrder α]
     LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm IB B ℝ q) (two_mul (2 * k)).symm
         (SmoothForm.wedge (hA.eulerForm hβ ρ hρ h) (hA.eulerForm hβ ρ hρ h)) =
       hA.pontryaginForm hβ ρ k := by
-  rw [pontryaginForm, ← Lie.cast_eulerPolynomial_mul_self (hρ := hρ) h, chernWeilForm_cast,
+  rw [pontryaginForm, ← Lie.cast_eulerInvariantPolynomial_mul_self (hρ := hρ) h, chernWeilForm_cast,
     chernWeilForm_invariantPolynomialMul]
   exact (LinearEquiv.cast_cast _ _ _).symm
 
@@ -226,10 +227,11 @@ theorem realChernForm_one_eq_smul_curvaturePairing [Unique n] (hA : IsConnection
     rw [Matrix.trace, Fintype.sum_unique]
     exact Complex.real_smul
   have hc : -(1 / (2 * π)) ≠ 0 := by simp [Real.pi_ne_zero]
-  rw [hA.curvaturePairing_eq_chernWeilForm hL ((-(1 / (2 * π)))⁻¹ • Lie.realChernPolynomial ρ 1)
-    fun v ↦ ?_, map_smul, smul_inv_smul₀ hc]
-  rw [Submodule.coe_smul, smul_apply, Lie.realChernPolynomial_apply, Lie.chernPolynomial_one_apply,
-    hd, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hc]
+  rw [hA.curvaturePairing_eq_chernWeilForm hL
+    ((-(1 / (2 * π)))⁻¹ • Lie.realChernInvariantPolynomial ρ 1) fun v ↦ ?_,
+    map_smul, smul_inv_smul₀ hc]
+  rw [Submodule.coe_smul, smul_apply, Lie.realChernInvariantPolynomial_apply,
+    Lie.chernInvariantPolynomial_one_apply, hd, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ hc]
   have h : Complex.I / (2 * π) * (χ.groupLieAlgebraWeight IG (v 0) * Complex.I) =
       ((-(1 / (2 * π)) * χ.groupLieAlgebraWeight IG (v 0) : ℝ) : ℂ) := by
     push_cast
@@ -260,13 +262,6 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
   {hΦ : ContMDiff (IB.prod (IG.prod IH)) (IB.prod IK) ∞ (fiberwiseMap (F := G × H) (F' := K) Φ)}
   {m : Type*} [Fintype m] [DecidableEq m]
 
-omit [LieGroup IG ∞ G] [LieGroup IH ∞ H] [LieGroup IK ∞ K] [IG.Boundaryless] [IH.Boundaryless]
-  [IK.Boundaryless] [FiniteDimensional ℝ EG] [FiniteDimensional ℝ EH] [FiniteDimensional ℝ EK] in
-private theorem mdifferentiableAt_toMonoidHom
-    (φ : ContMDiffMonoidMorphism (IG.prod IH) IK ∞ (G × H) K) :
-    MDifferentiableAt (IG.prod IH) IK φ.toMonoidHom 1 :=
-  φ.contMDiff_toFun.mdifferentiableAt (by simp)
-
 section Complex
 
 variable {ρ : K →* Matrix (n ⊕ m) (n ⊕ m) ℂ} {ρ₁ : G →* Matrix n n ℂ} {ρ₂ : H →* Matrix m m ℂ}
@@ -290,11 +285,13 @@ theorem chernForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnection
           (hA'.chernForm hβ' ρ₂ p.val.2)) :=
   hA.chernWeilForm_eq_sum_wedgeWith hA' hC hΦC (ContinuousLinearMap.mul ℝ ℂ) _ univ
     (fun p : antidiagonal k ↦ mem_antidiagonal.1 p.property)
-    (fun p ↦ Lie.chernPolynomial ρ₁ p.val.1) (fun p ↦ Lie.chernPolynomial ρ₂ p.val.2) fun X ↦
-      (Lie.chernPolynomial_apply_groupLieAlgebraMap (mdifferentiableAt_toMonoidHom φ) hρ hρ₁ hρ₂
-        hφρ k X).trans (sum_coe_sort (antidiagonal k) fun p ↦
-          (Lie.chernPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
-            (Lie.chernPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
+    (fun p ↦ Lie.chernInvariantPolynomial ρ₁ p.val.1)
+    (fun p ↦ Lie.chernInvariantPolynomial ρ₂ p.val.2) fun X ↦
+      (Lie.chernInvariantPolynomial_apply_groupLieAlgebraMap
+        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k X).trans
+          (sum_coe_sort (antidiagonal k) fun p ↦
+            (Lie.chernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
+              (Lie.chernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
 
 /-- **The Whitney formula for the real Chern forms** of unitary representations:
 `c_k(C) = ∑_{i + j = k} c_i(A) ∧ c_j(A')`, under the hypotheses of
@@ -316,12 +313,13 @@ theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnection
   simp only [SmoothForm.wedge_def]
   exact hA.chernWeilForm_eq_sum_wedgeWith hA' hC hΦC (ContinuousLinearMap.mul ℝ ℝ) _ univ
     (fun p : antidiagonal k ↦ mem_antidiagonal.1 p.property)
-    (fun p ↦ Lie.realChernPolynomial ρ₁ p.val.1)
-    (fun p ↦ Lie.realChernPolynomial ρ₂ p.val.2) fun X ↦
-      (Lie.realChernPolynomial_apply_groupLieAlgebraMap (mdifferentiableAt_toMonoidHom φ) hρ hρ₁
-        hρ₂ hφρ hρ₁U hρ₂U k X).trans (sum_coe_sort (antidiagonal k) fun p ↦
-          (Lie.realChernPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
-            (Lie.realChernPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
+    (fun p ↦ Lie.realChernInvariantPolynomial ρ₁ p.val.1)
+    (fun p ↦ Lie.realChernInvariantPolynomial ρ₂ p.val.2) fun X ↦
+      (Lie.realChernInvariantPolynomial_apply_groupLieAlgebraMap
+        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁U hρ₂U k X).trans
+          (sum_coe_sort (antidiagonal k) fun p ↦
+            (Lie.realChernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
+              (Lie.realChernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
 
 /-- **Additivity of the Chern character forms**: `ch_k(C) = ch_k(A) + ch_k(A')`, under the
 hypotheses of `TauCeti.PrincipalBundle.IsConnectionForm.chernForm_eq_sum_wedgeWith`. -/
@@ -335,8 +333,9 @@ theorem chernCharacterForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnectionF
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)) (k : ℕ) :
     hC.chernCharacterForm hβK ρ k =
       hA.chernCharacterForm hβ ρ₁ k + hA'.chernCharacterForm hβ' ρ₂ k :=
-  hA.chernWeilForm_eq_add hA' hC hΦC _ _ _ (Lie.chernCharacterPolynomial_apply_groupLieAlgebraMap
-    (mdifferentiableAt_toMonoidHom φ) hρ hρ₁ hρ₂ hφρ k)
+  hA.chernWeilForm_eq_add hA' hC hΦC _ _ _
+    (Lie.chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
+      (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k)
 
 /-- **Additivity of the real Chern character forms**, under the hypotheses of
 `TauCeti.PrincipalBundle.IsConnectionForm.chernForm_eq_sum_wedgeWith`. -/
@@ -351,8 +350,8 @@ theorem realChernCharacterForm_eq_add (hA : IsConnectionForm A) (hA' : IsConnect
     hC.realChernCharacterForm hβK ρ k =
       hA.realChernCharacterForm hβ ρ₁ k + hA'.realChernCharacterForm hβ' ρ₂ k :=
   hA.chernWeilForm_eq_add hA' hC hΦC _ _ _
-    (Lie.realChernCharacterPolynomial_apply_groupLieAlgebraMap
-      (mdifferentiableAt_toMonoidHom φ) hρ hρ₁ hρ₂ hφρ k)
+    (Lie.realChernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
+      (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ k)
 
 end Complex
 
@@ -381,12 +380,13 @@ theorem pontryaginForm_eq_sum_wedge {ρ : K →* Matrix (n ⊕ m) (n ⊕ m) ℝ}
   exact hA.chernWeilForm_eq_sum_wedgeWith hA' hC hΦC (ContinuousLinearMap.mul ℝ ℝ) _ univ
     (p := fun p : antidiagonal k ↦ 2 * p.val.1) (q := fun p ↦ 2 * p.val.2)
     (fun p ↦ (Nat.mul_add 2 _ _).symm.trans (congrArg (2 * ·) (mem_antidiagonal.1 p.property)))
-    (fun p ↦ Lie.pontryaginPolynomial ρ₁ p.val.1)
-    (fun p ↦ Lie.pontryaginPolynomial ρ₂ p.val.2) fun X ↦
-      (Lie.pontryaginPolynomial_apply_groupLieAlgebraMap (mdifferentiableAt_toMonoidHom φ) hρ hρ₁
-        hρ₂ hφρ hρ₁O k X).trans (sum_coe_sort (antidiagonal k) fun p ↦
-          (Lie.pontryaginPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
-            (Lie.pontryaginPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
+    (fun p ↦ Lie.pontryaginInvariantPolynomial ρ₁ p.val.1)
+    (fun p ↦ Lie.pontryaginInvariantPolynomial ρ₂ p.val.2) fun X ↦
+      (Lie.pontryaginInvariantPolynomial_apply_groupLieAlgebraMap
+        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁O k X).trans
+          (sum_coe_sort (antidiagonal k) fun p ↦
+            (Lie.pontryaginInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
+              (Lie.pontryaginInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
 
 /-- **Multiplicativity of the Euler form.** Let the connection form `C` be block-diagonal,
 `Φ^* C = dφ ∘ (A, A')`, and let the representation `ρ` restrict along `φ` to the direct sum of `ρ₁`
@@ -413,11 +413,11 @@ theorem eulerForm_eq_wedge {α₁ α₂ : Type*} [Fintype α₁] [LinearOrder α
         (SmoothForm.wedge (hA.eulerForm hβ ρ₁ hρ₁S h₁) (hA'.eulerForm hβ' ρ₂ hρ₂S h₂)) := by
   rw [SmoothForm.wedge_def]
   refine (hA.chernWeilForm_eq_sum_wedgeWith hA' hC hΦC (ContinuousLinearMap.mul ℝ ℝ) _
-    (univ : Finset Unit) (fun _ ↦ hk) (fun _ ↦ Lie.eulerPolynomial ρ₁ hρ₁S h₁)
-    (fun _ ↦ Lie.eulerPolynomial ρ₂ hρ₂S h₂) fun X ↦ ?_).trans (Fintype.sum_unique _)
+    (univ : Finset Unit) (fun _ ↦ hk) (fun _ ↦ Lie.eulerInvariantPolynomial ρ₁ hρ₁S h₁)
+    (fun _ ↦ Lie.eulerInvariantPolynomial ρ₂ hρ₂S h₂) fun X ↦ ?_).trans (Fintype.sum_unique _)
   rw [Fintype.sum_unique]
-  exact Lie.eulerPolynomial_apply_groupLieAlgebraMap (mdifferentiableAt_toMonoidHom φ) hρ hρS hρ₁
-    hρ₁S hρ₂ hρ₂S hφρ h h₁ h₂ X
+  exact Lie.eulerInvariantPolynomial_apply_groupLieAlgebraMap
+    (φ.mdifferentiableAt (by simp) 1) hρ hρS hρ₁ hρ₁S hρ₂ hρ₂S hφρ h h₁ h₂ X
 
 end Whitney
 

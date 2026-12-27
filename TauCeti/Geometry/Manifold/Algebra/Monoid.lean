@@ -5,15 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.Defs
 public import Mathlib.GroupTheory.NoncommCoprod
 public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
+import Mathlib.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Smooth monoid morphisms
 
 Identity, composition, product projections, and their laws for bundled smooth multiplicative and
 additive monoid morphisms. It also propagates the regularity of multiplicative and additive maps
-from a group at any one point to the whole group.
+from a group at any one point to the whole group. A `C^n` morphism with `n ≠ 0` is differentiable at
+every point (`ContMDiffMonoidMorphism.mdifferentiableAt`).
 
 The projections `ContMDiffMonoidMorphism.fst` and `ContMDiffMonoidMorphism.snd` have coercion
 formulas `ContMDiffMonoidMorphism.coe_fst` and `ContMDiffMonoidMorphism.coe_snd`, and underlying
@@ -64,6 +67,13 @@ theorem coe_one : ⇑(1 : ContMDiffMonoidMorphism I I' n G G') = fun _ ↦ 1 := 
 @[to_additive (attr := simp)]
 theorem coe_toMonoidHom (φ : ContMDiffMonoidMorphism I I' n G G') : ⇑φ.toMonoidHom = ⇑φ :=
   (rfl)
+
+/-- A `C^n` monoid morphism with `n ≠ 0` is differentiable at every point. -/
+@[to_additive /-- A `C^n` additive monoid morphism with `n ≠ 0` is differentiable at every
+point. -/]
+theorem mdifferentiableAt (φ : ContMDiffMonoidMorphism I I' n G G') (hn : n ≠ 0) (x : G) :
+    MDifferentiableAt I I' φ x :=
+  φ.contMDiff_toFun.mdifferentiableAt hn
 
 /-- The first projection as a smooth monoid morphism. -/
 @[to_additive /-- The first projection as a smooth additive monoid morphism. -/]

@@ -65,9 +65,8 @@ theorem transpose_mvfderiv_one {K : Type*} [NormedCommRing K] [NormedAlgebra �
   let L : Matrix n n K →L[𝕜] Matrix n n K :=
     ⟨(Matrix.transposeLinearEquiv n n 𝕜 K).toLinearMap, continuous_id.matrix_transpose⟩
   refine ρ.map_mvfderiv_one_eq_neg L (fun g ↦ ?_) X
-  have h : (ρ g)ᵀ * ρ g = 1 := (Matrix.mem_orthogonalGroup_iff' n K).1 (hρ g)
-  calc (ρ g)ᵀ = (ρ g)ᵀ * (ρ g * ρ g⁻¹) := by rw [← map_mul, mul_inv_cancel, map_one, mul_one]
-    _ = ρ g⁻¹ := by rw [← mul_assoc, h, one_mul]
+  exact left_inv_eq_right_inv ((Matrix.mem_orthogonalGroup_iff' n K).1 (hρ g))
+    (map_mul_eq_one ρ (mul_inv_cancel g))
 
 /-- The differential at the identity of a representation of a real Lie group by unitary matrices has
 skew-Hermitian values. -/
@@ -80,8 +79,7 @@ theorem conjTranspose_mvfderiv_one {E : Type*} [NormedAddCommGroup E] [NormedSpa
   let L : Matrix n n K →L[ℝ] Matrix n n K :=
     ⟨(Matrix.conjTransposeLinearEquiv n n ℝ K).toLinearMap, continuous_id.matrix_conjTranspose⟩
   refine ρ.map_mvfderiv_one_eq_neg L (fun g ↦ ?_) X
-  have h : (ρ g)ᴴ * ρ g = 1 := Matrix.mem_unitaryGroup_iff'.1 (hρ g)
-  calc (ρ g)ᴴ = (ρ g)ᴴ * (ρ g * ρ g⁻¹) := by rw [← map_mul, mul_inv_cancel, map_one, mul_one]
-    _ = ρ g⁻¹ := by rw [← mul_assoc, h, one_mul]
+  exact left_inv_eq_right_inv (Matrix.mem_unitaryGroup_iff'.1 (hρ g))
+    (map_mul_eq_one ρ (mul_inv_cancel g))
 
 end MonoidHom
