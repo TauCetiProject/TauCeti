@@ -78,12 +78,10 @@ theorem j_integralModel_map_regularEval {K : Type*} [Field K] (W : WeierstrassCu
   -- value at `t` is the discriminant of the specialization
   have : (integralModel (regularSubring t) W).IsElliptic :=
     ⟨isUnit_iff_regularEval_ne_zero.mpr (by simpa only [map_Δ] using hW.isUnit.ne_zero)⟩
-  rw [map_j, regularEval_apply]
-  congr 1
-  have h := map_j (integralModel (regularSubring t) W) (algebraMap (regularSubring t) (RatFunc K))
-  simp only [Algebra.algebraMap_ofSubring, Subring.subtype_apply] at h
-  rw [← h]
-  congr 1
-  exact baseChange_integralModel_eq (regularSubring t) W
+  have h := baseChange_integralModel_eq (regularSubring t) W
+  rw [baseChange, Algebra.algebraMap_ofSubring] at h
+  have hj : ((integralModel (regularSubring t) W).j : RatFunc K) = W.j := by
+    simp only [← Subring.subtype_apply, ← map_j, h]
+  rw [map_j, regularEval_apply, hj]
 
 end WeierstrassCurve

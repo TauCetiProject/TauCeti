@@ -58,7 +58,7 @@ theorem setOf_det_eq_one_subset_image_conj_iff {R V W : Type*} [CommRing R] [Add
       {u : Module.End R V | LinearMap.det u = 1} ⊆ S := by
   constructor
   · intro h u hu
-    obtain ⟨v, hv, hvu⟩ := h (show LinearMap.det (e.conj u) = 1 by rwa [LinearMap.det_conj'])
+    obtain ⟨v, hv, hvu⟩ := h (a := e.conj u) (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj'])
     exact e.conj.injective hvu ▸ hv
   · intro h u hu
     exact ⟨e.symm.conj u, h (by rwa [Set.mem_ofPred_eq, LinearMap.det_conj']), by simp⟩
