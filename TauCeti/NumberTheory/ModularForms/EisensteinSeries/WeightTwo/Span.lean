@@ -55,7 +55,8 @@ coprime pair modulo `N / g`.
 ## References
 
 * [F. Diamond and J. Shurman, *A first course in modular forms*][diamondshurman2005], §4.2 and
-  §4.6, where the weight-two Eisenstein series of level `N` are constructed by Hecke's trick.
+  §4.6, where the weight-two Eisenstein series of level `N` are built from the values of `℘` at
+  the `N`-division points.
 -/
 
 public noncomputable section

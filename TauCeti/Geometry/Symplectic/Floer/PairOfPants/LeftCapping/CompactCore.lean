@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Curvature.CompactSupport
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # Core perturbations of the input-exchange family capped at `0`
@@ -85,15 +86,10 @@ theorem contMDiffAt_cappedExchangePerturbation_add {n : ℕ∞} (hH : ∀ q, Per
     (hδt : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n (uncurry δt)) :
     ∀ z ∈ thricePuncturedSphereReal, ∀ x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) n
       (fun p : ℂ × M ↦ cappedExchangePerturbation H L c p.1 p.2 +
-        (δs (Complex.equivRealProdCLM p.1) p.2 • Complex.reCLM +
-          δt (Complex.equivRealProdCLM p.1) p.2 • Complex.imCLM))
-      (Complex.equivRealProdCLM.symm z, x) := fun z hz x ↦ by
-  have he : ContMDiff (𝓘(ℝ, ℂ).prod I) (𝓘(ℝ, ℝ × ℝ).prod I) n
-      (fun p : ℂ × M ↦ (Complex.equivRealProdCLM p.1, p.2)) :=
-    (Complex.equivRealProdCLM.contDiff.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd
-  exact (contMDiffAt_cappedExchangePerturbation_apply hH hHs hL c z hz x).add
-    (((hδs.comp he).contMDiffAt.smul contMDiffAt_const).add
-      ((hδt.comp he).contMDiffAt.smul contMDiffAt_const))
+        perturbationOfComponents δs δt p.1 p.2)
+      (Complex.equivRealProdCLM.symm z, x) := fun z hz x ↦
+  (contMDiffAt_cappedExchangePerturbation_apply hH hHs hL c z hz x).add
+    (contMDiff_perturbationOfComponents hδs hδt).contMDiffAt
 
 end TauCeti.Floer
 

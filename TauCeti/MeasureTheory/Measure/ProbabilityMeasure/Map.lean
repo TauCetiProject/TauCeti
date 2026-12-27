@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Portmanteau
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Continuous pushforwards of probability measures
@@ -25,6 +26,11 @@ when the product topology has measurable opens.
 `MeasureTheory.ProbabilityMeasure.continuous_map` by making the map's measurability explicit
 instead of requiring the target's measurable space to be Borel. Its proof uses the same
 bounded-continuous-test-function characterization of weak convergence.
+
+`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_tendsto_id`: a law on a space `E` is the weak
+limit of its images under maps of `E` tending almost everywhere to the identity, for instance of
+the truncations of a real law at levels tending to infinity
+(`MeasureTheory.ProbabilityMeasure.tendsto_map_min`).
 
 `MeasureTheory.ProbabilityMeasure.continuous_map_of_ae_continuous`: the laws of a family of random
 variables that depends continuously on a parameter, for almost every outcome, depend continuously
@@ -40,12 +46,15 @@ parameter as a Dirac factor.
 convergence `P i → Q`, along any filter, is preserved by a map `h` that is almost everywhere
 measurable for every `P i` and continuous at `Q`-almost every point, with no measurability
 hypothesis at the limit (Billingsley, *Convergence of Probability Measures*, 2nd ed., Theorem 2.7,
-for measurable maps between metric spaces). Its measure-level core,
+for measurable maps between metric spaces). The limit law may charge discontinuities only on a null
+set: the point masses at `1 / (n + 1)` converge to the point mass at `0`, while their images under
+the indicator of `(0, ∞)` stay at the point mass at `1`. If the laws `P i` are carried by a set `D`,
+continuity of `h` within `D` at `Q`-almost every point suffices, provided `h` is also almost
+everywhere measurable for `Q`, which is no longer automatic
+(`MeasureTheory.ProbabilityMeasure.tendsto_map_of_ae_continuousWithinAt`). The measure-level core,
 `MeasureTheory.ProbabilityMeasure.limsup_measure_preimage_le_of_tendsto`, is the closed-set
-portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F`
-lies in `h ⁻¹' F` up to the discontinuity set of `h`. The limit law may charge discontinuities
-only on a null set: the point masses at `1 / (n + 1)` converge to the point mass at `0`, while
-their images under the indicator of `(0, ∞)` stay at the point mass at `1`.
+portmanteau bound for preimages, which needs no measurability at all: the closure of `h ⁻¹' F ∩ D`
+lies in `h ⁻¹' F` up to the points at which `h` is not continuous within `D`.
 
 Pushing forward along a map `f` that induces the topology of its domain induces the weak topology
 (`Topology.IsInducing.isInducing_map_probabilityMeasure`), hence reflects weak convergence
@@ -164,6 +173,33 @@ end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.ProbabilityMeasure
 
+open Filter Topology
+
+variable {ι E : Type*} {l : Filter ι} [l.IsCountablyGenerated] [TopologicalSpace E]
+  [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- The images of a probability measure under maps which tend almost everywhere to the identity
+converge weakly to the measure. -/
+lemma tendsto_map_of_ae_tendsto_id (μ : ProbabilityMeasure E) {f : ι → E → E}
+    (hf : ∀ i, AEMeasurable (f i) μ)
+    (h : ∀ᵐ x ∂(μ : Measure E), Tendsto (fun i ↦ f i x) l (𝓝 x)) :
+    Tendsto (fun i ↦ μ.map (f i)) l (𝓝 μ) := by
+  have hlim : Tendsto (fun i ↦ μ.map (f i)) l (𝓝 (μ.map id)) :=
+    (tendstoInDistribution_of_ae_tendsto hf aemeasurable_id h).tendsto
+  rwa [μ.map_id] at hlim
+
+omit [l.IsCountablyGenerated] in
+/-- The truncations of a probability measure on `ℝ` at levels tending to infinity, along any filter,
+converge weakly to the measure. -/
+lemma tendsto_map_min (μ : ProbabilityMeasure ℝ) {c : ι → ℝ} (hc : Tendsto c l atTop) :
+    Tendsto (fun i ↦ μ.map (fun x ↦ min x (c i))) l (𝓝 μ) :=
+  (μ.tendsto_map_of_ae_tendsto_id (l := atTop) (f := fun r x ↦ min x r) (fun r ↦ by fun_prop)
+    (.of_forall fun _ ↦ tendsto_const_nhds.min_atTop tendsto_id)).comp hc
+
+end MeasureTheory.ProbabilityMeasure
+
+namespace MeasureTheory.ProbabilityMeasure
+
 variable {T Ω E : Type*} [TopologicalSpace T] [SequentialSpace T] [MeasurableSpace Ω]
   [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
 
@@ -186,19 +222,37 @@ variable {ι S S' : Type*} [TopologicalSpace S] [MeasurableSpace S] [OpensMeasur
   [HasOuterApproxClosed S] [TopologicalSpace S'] {L : Filter ι} {P : ι → ProbabilityMeasure S}
   {Q : ProbabilityMeasure S} {h : S → S'}
 
-/-- Closed-set portmanteau bound for preimages: if `P i → Q` weakly and `h` is continuous at
-`Q`-almost every point, then for every closed `F` the limsup of the masses of `h ⁻¹' F` is at most
-its mass under `Q`. Neither `h` nor `h ⁻¹' F` needs to be measurable. -/
-theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q))
-    (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) {F : Set S'} (hF : IsClosed F) :
+/-- Closed-set portmanteau bound for preimages. Let `P i → Q` weakly, let eventually `P i`-almost
+every point lie in a set `D`, and let `h` be continuous within `D` at `Q`-almost every point. Then
+for every closed `F` the limsup of the masses of `h ⁻¹' F` is at most its mass under `Q`. None of
+`h`, `D` and `h ⁻¹' F` needs to be measurable, and `Q` may charge the complement of `D`. -/
+theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q)) {D : Set S}
+    (hD : ∀ᶠ i in L, ∀ᵐ x ∂(P i : Measure S), x ∈ D)
+    (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousWithinAt h D x) {F : Set S'} (hF : IsClosed F) :
     L.limsup (fun i ↦ (P i : Measure S) (h ⁻¹' F)) ≤ (Q : Measure S) (h ⁻¹' F) :=
   calc L.limsup (fun i ↦ (P i : Measure S) (h ⁻¹' F))
-      _ ≤ L.limsup (fun i ↦ (P i : Measure S) (closure (h ⁻¹' F))) :=
-        limsup_le_limsup (.of_forall fun _ ↦ measure_mono subset_closure)
-      _ ≤ (Q : Measure S) (closure (h ⁻¹' F)) :=
+      _ ≤ L.limsup (fun i ↦ (P i : Measure S) (closure (h ⁻¹' F ∩ D))) :=
+        limsup_le_limsup <| hD.mono fun _ hi ↦ measure_mono_ae <| hi.mono fun _ hxD hxF ↦
+          subset_closure ⟨hxF, hxD⟩
+      _ ≤ (Q : Measure S) (closure (h ⁻¹' F ∩ D)) :=
         limsup_measure_closed_le_of_tendsto hPQ isClosed_closure
       _ ≤ (Q : Measure S) (h ⁻¹' F) := measure_mono_ae <| hcont.mono fun _ hx hxF ↦
-        hF.closure_subset (hx.continuousWithinAt.mem_closure hxF (Set.mapsTo_preimage h F))
+        hF.closure_subset <| (hx.mono Set.inter_subset_right).mem_closure hxF fun _ hy ↦ hy.1
+
+/-- **The mapping theorem on a set carrying the laws.** Let `P i → Q` weakly along any filter, and
+let eventually `P i`-almost every point lie in a set `D`. If `h` is continuous within `D` at
+`Q`-almost every point, and almost everywhere measurable for `Q` and eventually for `P i`, then the
+image laws `(P i).map h` converge weakly to `Q.map h`. -/
+theorem tendsto_map_of_ae_continuousWithinAt [MeasurableSpace S'] [OpensMeasurableSpace S']
+    (hPQ : Tendsto P L (𝓝 Q)) {D : Set S}
+    (hD : ∀ᶠ i in L, ∀ᵐ x ∂(P i : Measure S), x ∈ D) (hmeas : ∀ᶠ i in L, AEMeasurable h (P i))
+    (hmeasQ : AEMeasurable h Q) (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousWithinAt h D x) :
+    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
+  refine ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf <|
+    limsup_measure_closed_le_iff_liminf_measure_open_ge.1 fun F hF ↦ ?_
+  rw [Q.map_apply' hmeasQ hF.measurableSet,
+    limsup_congr (hmeas.mono fun i hi ↦ (P i).map_apply' hi hF.measurableSet)]
+  exact limsup_measure_preimage_le_of_tendsto hPQ hD hcont hF
 
 /-- **The mapping theorem.** If `P i → Q` weakly and `h` is almost everywhere measurable for every
 `P i` and continuous at `Q`-almost every point, then the image laws `(P i).map h` converge weakly
@@ -206,13 +260,9 @@ to `Q.map h`. -/
 theorem tendsto_map_of_ae_continuousAt [MeasurableSpace S'] [BorelSpace S']
     (hPQ : Tendsto P L (𝓝 Q)) (hmeas : ∀ i, AEMeasurable h (P i))
     (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) :
-    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
-  refine ProbabilityMeasure.tendsto_of_forall_isOpen_le_liminf <|
-    limsup_measure_closed_le_iff_liminf_measure_open_ge.1 fun F hF ↦ ?_
-  have hmap (i : ι) : ((P i).map h : Measure S') F = (P i : Measure S) (h ⁻¹' F) :=
-    (P i).map_apply' (hmeas i) hF.measurableSet
-  rw [funext hmap, Q.map_apply' (TauCeti.aemeasurable_of_ae_continuousAt hcont) hF.measurableSet]
-  exact limsup_measure_preimage_le_of_tendsto hPQ hcont hF
+    Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) :=
+  tendsto_map_of_ae_continuousWithinAt hPQ (D := Set.univ) (by simp) (.of_forall hmeas)
+    (TauCeti.aemeasurable_of_ae_continuousAt hcont) (by simpa only [continuousWithinAt_univ])
 
 end MeasureTheory.ProbabilityMeasure
 

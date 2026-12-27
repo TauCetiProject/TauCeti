@@ -250,7 +250,9 @@ private theorem integral_transported_le (hab : a ≤ b)
   refine le_of_tendsto_of_tendsto (hlim b) ((hlim a).add_const θ) ?_
   filter_upwards [hβ.eventually_lt_const hδ] with n hn
   rw [← sub_le_iff_le_add']
-  refine (h.integral_sub_integral_le_of_fderiv_le hν hab (hUC n) (hUN n) (by positivity)
+  refine (h.integral_sub_integral_le_of_fderiv_le hν hab (hUC n) (hUN n)
+    ((β n).hasCompactSupport_normed.norm_fderiv_convolution_left_le (β n).contDiff_normed
+      huc.locallyIntegrable fun _ ↦ hN _) (by positivity)
     fun t ht x ↦ hvw t (Ioo_subset_Icc_self ht) ▸
       hD (β n) hn t (Ioo_subset_Icc_self ht) x).trans ?_
   calc _ = C * (θ / (C + 1)) := by ring

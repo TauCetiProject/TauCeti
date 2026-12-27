@@ -78,10 +78,9 @@ private theorem sin_mul_regularizedHGFun_exp_eq_kummerUBracket (a b w : ℂ) (s 
         exp ((s : ℂ) * (b - a) * π * I) * (Gamma a)⁻¹ * exp (exp w) *
           kummerUBracket (b - a) b (w + (s : ℂ) * π * I)) := by
   set ε : ℂ := ((s : ℤ) : ℂ)
-  have hε : exp (ε * π * I) = -1 := by
-    rcases Int.units_eq_one_or s with h | h <;> simp [ε, h, exp_neg]
+  have hε : exp (ε * π * I) = -1 := exp_units_mul_pi_mul_I s
   -- Kummer's transformation at the point `-e^w = exp (w + επi)`
-  have hexp : exp (w + ε * π * I) = -exp w := by rw [exp_add, hε, mul_neg_one]
+  have hexp : exp (w + ε * π * I) = -exp w := exp_add_units_mul_pi_mul_I w s
   have h₁ := regularizedHGFun_singleton_eq_exp_mul a b (exp w)
   have h₂ := regularizedHGFun_singleton_eq_exp_mul (a - b + 1) (2 - b) (exp w)
   have htrans : 2 - b - (a - b + 1) = 1 - a := by ring

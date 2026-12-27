@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
-public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Monoidal
 import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint.Contraction
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
@@ -22,8 +22,13 @@ and let `g` be an `R`-point of `G`. It acts on every representation `M` of `G`, 
 is natural in `M` and compatible with tensor products, so `g` gives a monoidal natural automorphism
 of the identity functor of `TauCeti.FGComoduleCat R H`.
 
+Conversely, a point of `G` with values in any `R`-algebra that acts on a faithful representation by
+a scalar is central.
+
 ## Main declarations
 
+* `TauCeti.HopfAlgebra.isCentralPoint_of_endOfPoint_one_tmul_eq_tmul`: a point that acts on a
+  faithful representation by a scalar is central.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleHom`: the action of a central point on a comodule, as
   a morphism of comodules.
 * `TauCeti.HopfAlgebra.IsCentralPoint.comoduleNatIso`: the action of a central point as a natural
@@ -41,9 +46,30 @@ public section
 open CategoryTheory MonoidalCategory WithConv
 open scoped TensorProduct
 
-namespace TauCeti.HopfAlgebra.IsCentralPoint
+namespace TauCeti.HopfAlgebra
 
 universe u v w
+
+/-- **A point that acts on a faithful representation by a scalar is central.** Here `g` is a point
+with values in an algebra `A`, and it acts on `A ⊗[R] V` as multiplication by `a : A`. -/
+theorem isCentralPoint_of_endOfPoint_one_tmul_eq_tmul {R H V : Type u} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [AddCommMonoid V] [Module R V] [Comodule R H V]
+    (hV : Comodule.IsFaithful (k := R) (H := H) (V := V)) {A : Type w} [CommRing A] [Algebra R A]
+    {g : WithConv (H →ₐ[R] A)} {a : A}
+    (hg : ∀ v : V, Comodule.endOfPoint V g.ofConv (1 ⊗ₜ v) = a ⊗ₜ v) : IsCentralPoint g := by
+  refine (isCentralPoint_def g).mpr fun B _ _ φ h ↦ ?_
+  -- After change of scalars `g` acts by `φ a`, which commutes with the linear action of `h`.
+  have hφ : Comodule.endOfPoint V (AlgHom.mapValue φ g).ofConv = φ a • LinearMap.id := by
+    ext v
+    have h := LinearMap.congr_fun (Comodule.rTensor_comp_endOfPoint V φ g.ofConv) (1 ⊗ₜ v)
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hg, LinearMap.rTensor_tmul,
+      AlgHom.toLinearMap_apply, map_one] at h
+    simpa [TensorProduct.smul_tmul', AlgHom.mapValue_apply] using h.symm
+  refine Comodule.pointsAction_injective_of_isFaithful hV (LinearEquiv.toLinearMap_injective ?_)
+  simp only [Comodule.pointsAction_toLinearMap, Comodule.endOfPoint_convMul, hφ,
+    LinearMap.smul_comp, LinearMap.comp_smul, LinearMap.id_comp, LinearMap.comp_id]
+
+namespace IsCentralPoint
 
 section Comodule
 
@@ -205,4 +231,6 @@ end Monoidal
 
 end FGComoduleCat
 
-end TauCeti.HopfAlgebra.IsCentralPoint
+end IsCentralPoint
+
+end TauCeti.HopfAlgebra

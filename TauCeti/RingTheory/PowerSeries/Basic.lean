@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.Basis
+import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Algebra.Ring.Regular
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
@@ -92,10 +93,14 @@ coefficients `map f` acts on the constant coefficient.
   power series, has zero coefficients from `s` on.
 * `Polynomial.coe_sum`, `Polynomial.smul_eq_coe_mul`: viewing polynomials as power series
   commutes with finite sums, and a polynomial acts on power series by multiplication.
+* `Polynomial.coe_one_sub_X_pow`: the polynomial `(1 - X) ^ N`, viewed as a power series, is
+  `(1 - X) ^ N`, over every ring.
 * `Polynomial.coe_comp`: the image of `f.comp g` in `A⟦X⟧` is `f`, with coefficients mapped by
   `PowerSeries.C`, evaluated at the image of `g`.
 * `Polynomial.isRegular_coe_of_ne_zero`: over a ring without zero divisors, a nonzero polynomial
   is a nonzerodivisor in the power series ring.
+* `Polynomial.eval_zero_eq_constantCoeff_of_eval₂_eq`: a polynomial in `X⁻¹` which is a power series
+  in `X` has the same constant coefficient as that power series.
 -/
 
 public section
@@ -549,6 +554,12 @@ theorem coe_sum {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
     ((∑ i ∈ s, f i : R[X]) : R⟦X⟧) = ∑ i ∈ s, (f i : R⟦X⟧) :=
   map_sum coeToPowerSeries.ringHom f s
 
+/-- The power series of the polynomial `(1 - X) ^ N` is `(1 - X) ^ N`. -/
+theorem coe_one_sub_X_pow {R : Type*} [Ring R] (N : ℕ) :
+    (((1 - X : R[X]) ^ N : R[X]) : R⟦X⟧) = (1 - PowerSeries.X) ^ N := by
+  rw [← coeToPowerSeries.ringHom_apply, map_pow, map_sub]
+  simp
+
 /-- A polynomial acts on a power series by multiplication with the polynomial viewed as a power
 series. -/
 @[simp]
@@ -575,6 +586,26 @@ theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[
 theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : S[X]) (f : S⟦X⟧) :
     ((c * a : S[X]) : S⟦X⟧) - f * ((c * b : S[X]) : S⟦X⟧) = c * ((a : S⟦X⟧) - f * b) := by
   rw [coe_mul, coe_mul, mul_left_comm f, mul_sub]
+
+/-- Let `φ` be an injective ring map out of `R⟦X⟧` for which `φ X` has an inverse `t`. If a
+polynomial `P`, evaluated at `t`, is the image of a power series `B`, then `P` and `B` have the same
+constant coefficient. In geometric terms, a regular function on the projective line takes the same
+value at `0` and at `∞`. -/
+theorem eval_zero_eq_constantCoeff_of_eval₂_eq {R E : Type*} [CommRing R] [CommRing E]
+    {φ : R⟦X⟧ →+* E} (hφ : Function.Injective φ) {t : E} (ht : t * φ PowerSeries.X = 1)
+    {P : R[X]} {B : R⟦X⟧} (h : P.eval₂ (φ.comp PowerSeries.C) t = φ B) :
+    P.eval 0 = PowerSeries.constantCoeff B := by
+  let _ : Invertible t := .mk (φ PowerSeries.X) (mul_comm t _ ▸ ht) ht
+  -- The reversed polynomial is `X ^ n * B`, where `n` is the degree of `P`.
+  have key : (P.reverse : R⟦X⟧) = PowerSeries.X ^ P.natDegree * B := by
+    have hrev := eval₂_reverse_mul_pow (φ.comp PowerSeries.C) t P
+    rw [show ⅟t = φ PowerSeries.X from invOf_eq_right_inv ht] at hrev
+    refine hφ ?_
+    rw [← eval₂_C_X_eq_coe, hom_eval₂, map_mul, ← h, ← hrev, map_pow, mul_left_comm, ← mul_pow,
+      mul_comm _ t, ht, one_pow, mul_one]
+  have := congrArg (PowerSeries.coeff P.natDegree) key
+  rw [PowerSeries.coeff_X_pow_mul'] at this
+  simpa [coeff_reverse, coeff_zero_eq_eval_zero] using this
 
 end Polynomial
 
