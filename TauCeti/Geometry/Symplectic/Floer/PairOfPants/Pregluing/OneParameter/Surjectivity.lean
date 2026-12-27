@@ -317,23 +317,28 @@ theorem exists_tendsto_eventually_eq_preglueEnd_add_continuousValue
     ((hw k).of_le (by norm_num)) (hwF k) (hgk.of_le one_le_two) hk1 (by linarith) hk hη hηr hξk
 
 /-- **Floer pairs of pants converging to a regular broken pair of pants lie in one glued
-one-parameter family.** Let the data on `S`, of class `C^ℓ` with `1 ≤ ℓ ≤ ∞` and bounded in the
-metric with two derivatives, agree far out on every end `r` with the structures `J_r(t)` and the
-Hamiltonians of that end. Let `u` be a Floer pair of pants converging to `x` along the end `q` and
-to `y_r` along every other end `r`, and `v` a Floer cylinder from `x` to `x₊`, both exponentially in
-`C¹`. Suppose that `u` is regular and rigid, `D_u` having a bounded right inverse and zero kernel,
-and that `v` is regular of index one, `D_v` having a bounded right inverse and a one-dimensional
-kernel. Let `z₀` be a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
+one-parameter family.** Let `2 < p < ∞`. Let the data on `S`, of class `C^ℓ` with `1 ≤ ℓ ≤ ∞` and
+bounded in the metric with two derivatives, agree far out on every end `r` with the structures
+`J_r(t)` and the Hamiltonians of that end, with `J_q` of class `C¹`. Let `K` be a compact set
+containing the orbits `x`, `x₊` of the end `q` and `y_r` of every other end `r`, near which every
+`J_r` is of class `C²`, on which every `J_r` is tamed by `ω`, and in which every one-periodic orbit
+of the end Hamiltonians is nondegenerate. Let `u` be a Floer pair of pants of class `C²`
+converging to `x` along the end `q` and to `y_r` along every other end `r`, and `v` a Floer cylinder
+of class `C³` from `x` to `x₊`, both exponentially in `C¹`. Let the derivatives of `u` and `v` and
+the linearization coefficient along `v` be bounded, and let the jet of `∂s v` be in `Lᵖ`. Suppose
+that `u` is regular and rigid, `D_u` having a bounded right inverse and zero kernel, and that `v` is
+regular of index one, `D_v` having a bounded right inverse and a one-dimensional kernel. Let `z₀` be
+a point and `m` a functional with `m (∂s v z₀) ≠ 0`.
 
 Then there are a constant `C'` and sections `ξ_R ∈ W^{1,p}_0(S)` with the following properties.
 
 * For every large `R`, `ξ_R` satisfies the end constraint of `m` at `z₀`, `‖ξ_R‖ ≤ C' e^{-κ₀ R}`,
   and `w_R + ξ_R`, with `w_R = preglueEnd q x u v R`, is of class `C^ℓ` and solves the Floer
   equation on `S`.
-* If Floer pairs of pants `w_k`, whose far ends lie in a compact set `K` in which every one-periodic
-  orbit of the end Hamiltonians is nondegenerate, converge to `(u, v)` with gluing parameters
-  `R_k → ∞`, as in `exists_tendsto_eventually_eq_preglueEnd_add_continuousValue`, then there are
-  `R'_k` with `R'_k - R_k → 0` such that `w_k = w_{R'_k} + ξ_{R'_k}` on `S` for every large `k`.
+* If Floer pairs of pants `w_k` of class `C³`, whose far ends lie in `K`, converge to `(u, v)` with
+  gluing parameters `R_k → ∞`, as in `exists_tendsto_eventually_eq_preglueEnd_add_continuousValue`,
+  then there are `R'_k` with `R'_k - R_k → 0` such that `w_k = w_{R'_k} + ξ_{R'_k}` on `S` for every
+  large `k`.
 
 The family does not depend on the sequence. -/
 theorem exists_forall_exists_tendsto_eventually_eq_preglueEnd_add_continuousValue_of_regular
