@@ -194,7 +194,10 @@ private theorem lawNorm_smul_le_six_mul (hu : IsUnitLaw u) (hq : 1 ≤ q)
 
 end Truncate
 
-private theorem one_le_log_of_cot_le [Nontrivial E] (hq : 1 ≤ q)
+/-- The logarithm in the comparison bounds is at least one on a nontrivial space: if `M` bounds
+the `9q/2`-moment norm of `ν` and `C` its cotype constant at `q ≥ 1`, then
+`1 ≤ log (32 C M)`. -/
+theorem one_le_log_of_cot_le [Nontrivial E] (hq : 1 ≤ q)
     (hM : eLpNorm id (.ofReal (9 * q / 2)) ν ≤ M) (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) :
     1 ≤ Real.log (32 * (C : ℝ) * M) := by
   have hm : eLpNorm id (.ofReal q) ν ≤ M :=

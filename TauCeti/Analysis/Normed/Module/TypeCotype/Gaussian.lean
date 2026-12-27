@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.CoefficientLaw
-import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Normed.Module.TypeCotype.Comparison
 import TauCeti.Probability.RandomSums.Gaussian.Moments
 
@@ -60,16 +59,9 @@ private theorem one_le_log_of_cot_gaussian_le [Nontrivial E] (hg : IsStandardGau
     (hq : 1 ≤ q) (hC : cot E g (.ofReal q) (.ofReal q) ≤ C) :
     1 ≤ log (80 * √q * C) := by
   have := hg.isProbabilityMeasure
-  have hm := (eLpNorm_le_eLpNorm_of_exponent_le
-    (ENNReal.ofReal_le_ofReal (by linarith : q ≤ 9 * q / 2))).trans
-      (eLpNorm_id_le_five_halves_mul_sqrt hg hq)
-  have hq' : ENNReal.ofReal q ≠ 0 := by positivity
-  have hi := (ENNReal.inv_le_inv.mpr hm).trans ((inv_eLpNorm_le_cot hq').trans hC)
-  rw [← one_div, ENNReal.div_le_iff_le_mul (Or.inl (by positivity))
-    (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul C.coe_nonneg, ENNReal.one_le_ofReal] at hi
-  have h : exp 1 ≤ 80 * √q * C := by nlinarith [exp_one_lt_three]
-  exact (Real.le_log_iff_exp_le ((exp_pos _).trans_le h)).mpr h
+  have h := one_le_log_of_cot_le hq (eLpNorm_id_le_five_halves_mul_sqrt hg hq) hC
+  rwa [Real.coe_toNNReal _ (by positivity),
+    show 32 * (C : ℝ) * (5 / 2 * √q) = 80 * √q * C by ring] at h
 
 /-- **Gaussian comparison at finite cotype.** A Gaussian cotype bound `C` at exponent and
 moment `q ≥ 1` controls Gaussian sums by unit sums at that moment with logarithmic dependence
