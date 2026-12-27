@@ -51,8 +51,9 @@ needs `TauCeti.hahnSeries_smulCommClass` for the coefficientwise action of `R`, 
 Finally, `HahnModule.of_symm_smul'` reads the coefficientwise action of `R` on `HahnModule Γ R V`
 through `HahnModule.of`, for the action instance underlying the `R`-module structure.
 `HahnModule.ofLinearEquiv` bundles this coefficient-preserving comparison as an `R`-linear
-equivalence, and `HahnModule.of_single_smul` moves a coefficient scalar out of a module-valued
-monomial. The lemmas `HahnModule.coeff_smul_single_zero` and
+equivalence, `HahnModule.coeffLinearMap` is the coefficient at a fixed exponent as an `R`-linear
+map on `HahnModule Γ R V`, and `HahnModule.of_single_smul` moves a coefficient scalar out of a
+module-valued monomial. The lemmas `HahnModule.coeff_smul_single_zero` and
 `HahnModule.single_smul_single_zero` describe the convolution action of a scalar series on a
 constant module-valued series, coefficientwise and on monomials, `HahnModule.single_smul_single`
 extends the latter to all module-valued monomials, and
@@ -208,6 +209,17 @@ theorem ofLinearEquiv_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [Add
 @[simp]
 theorem ofLinearEquiv_symm_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
     [Module R V] (f : HahnModule Γ R V) : (ofLinearEquiv R).symm f = (of R).symm f := (rfl)
+
+/-- The coefficient at `g` of an element of `HahnModule Γ R V`, as an `R`-linear map. -/
+noncomputable def coeffLinearMap {Γ : Type*} [PartialOrder Γ] (R V : Type*) [Semiring R]
+    [AddCommMonoid V] [Module R V] (g : Γ) : HahnModule Γ R V →ₗ[R] V :=
+  HahnSeries.coeff.linearMap g ∘ₗ (ofLinearEquiv R).symm.toLinearMap
+
+@[simp]
+theorem coeffLinearMap_apply {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]
+    [Module R V] (g : Γ) (x : HahnModule Γ R V) :
+    coeffLinearMap R V g x = ((of R).symm x).coeff g := by
+  simp [coeffLinearMap]
 
 /-- A coefficient scalar can be moved out of a vector-valued monomial. -/
 theorem of_single_smul {Γ R V : Type*} [PartialOrder Γ] [Semiring R] [AddCommMonoid V]

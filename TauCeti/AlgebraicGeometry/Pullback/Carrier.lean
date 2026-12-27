@@ -41,6 +41,8 @@ Lemma 58.31.1 (0EYD).
 * `AlgebraicGeometry.Scheme.Pullback.range_fst_of_isPullback` and
   `AlgebraicGeometry.Scheme.Pullback.range_snd_of_isPullback`: the topological range of a
   projection in a cartesian square of schemes is the preimage of the opposite morphism's range.
+* `AlgebraicGeometry.Scheme.Pullback.range_section_of_isPullback`: the image of a base change of a
+  section is the preimage of the image of the section.
 * `AlgebraicGeometry.Scheme.Pullback.fst_diagonal_apply` and
   `AlgebraicGeometry.Scheme.Pullback.snd_diagonal_apply`: both projections send the image of a
   point under the diagonal back to that point.
@@ -78,6 +80,16 @@ theorem range_snd_of_isPullback {P X Y S : Scheme.{u}} {fst : P ⟶ X} {snd : P 
     {f : X ⟶ S} {g : Y ⟶ S} (h : IsPullback fst snd f g) :
     Set.range snd = g ⁻¹' Set.range f :=
   range_fst_of_isPullback h.flip
+
+/-- Let `a : K ⟶ L` be a base change of `f : Y ⟶ X`, with sections `sK` of `K ⟶ Y` and `sL` of
+`L ⟶ X` compatible with `a`. Then the image of `sK` is the preimage under `a` of the image of
+`sL`. -/
+theorem range_section_of_isPullback {K L X Y : Scheme.{u}} {a : K ⟶ L} {k : K ⟶ Y} {l : L ⟶ X}
+    {f : Y ⟶ X} (h : IsPullback a k l f) {sK : Y ⟶ K} {sL : X ⟶ L} (hsK : sK ≫ k = 𝟙 Y)
+    (hsL : sL ≫ l = 𝟙 X) (hs : sK ≫ a = f ≫ sL) : Set.range sK = a ⁻¹' Set.range sL :=
+  -- Paste with the given square; both horizontal composites are identities.
+  range_fst_of_isPullback
+    (.of_right (by simpa only [hsK, hsL] using IsPullback.id_horiz f) hs h.flip)
 
 /-- The first projection sends the image of a point under the diagonal back to that point. -/
 theorem fst_diagonal_apply {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
