@@ -84,11 +84,11 @@ theorem isOpenImmersion_ofRestrict_comp_of_isColimit (hX : isSheafy X) {V : Open
     PresheafedSpace.IsOpenImmersion ((X.ofRestrict V.isOpenEmbedding).toHom ≫ q) :=
   PresheafedSpace.isOpenImmersion_ofRestrict_comp_of_isWanderingOpen hq hX (e := homeo φ) rfl hV
 
-/-- **The projection onto the presheafed quotient induces isomorphisms on stalks**, if `X` is sheafy
-and every point of `X` lies in a wandering open. -/
-theorem isIso_stalkMap_of_isColimit (hX : isSheafy X) (hφ : nonwanderingSet φ.base = ∅) (x : X) :
+/-- **The projection onto the presheafed quotient induces an isomorphism on the stalk at every
+wandering point**, if `X` is sheafy. -/
+theorem isIso_stalkMap_of_isColimit (hX : isSheafy X) {x : X} (hx : x ∉ nonwanderingSet φ.base) :
     IsIso ((toRingPresheafedSpaceHom q).stalkMap x) := by
-  obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp (hφ ▸ Set.notMem_empty x)
+  obtain ⟨V, hV, hx⟩ := notMem_nonwanderingSet_iff.mp hx
   lift V to Opens X using hV.isOpen
   let o := X.ofRestrict V.isOpenEmbedding
   let x' : X.restrict V.isOpenEmbedding := ⟨x, hx⟩
@@ -150,7 +150,7 @@ def cyclicQuotient : PreAdicSpace.{u} :=
   descend (fun _ : Unit ↦ X) (fun _ ↦ q)
     (fun z ↦ ⟨(), (PresheafedSpace.isOpenQuotientMap_base_of_isColimit hq
       (e := TopCat.homeoOfIso (asIso φ.toHom.base)) rfl).surjective z⟩)
-    fun _ ↦ isIso_stalkMap_of_isColimit hq hX hφ
+    fun _ x ↦ isIso_stalkMap_of_isColimit hq hX (hφ ▸ Set.notMem_empty x)
 
 end Defs
 

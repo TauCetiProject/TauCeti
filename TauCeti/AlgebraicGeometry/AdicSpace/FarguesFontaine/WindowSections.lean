@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.PreAdicSpace
 
-import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
-
 /-!
 # Sections of `𝒪_𝒳` over the image of a wandering open
 

@@ -240,6 +240,7 @@ def ramifiedQuotientPresheafedHom :
   coequalizer.π _ _
 
 /-- The projection `𝒴 ⟶ X` of presheafed spaces is invariant under Frobenius. -/
+@[reassoc (attr := simp)]
 theorem ramifiedSpaYFrobeniusIso_hom_toHom_comp :
     (ramifiedSpaYFrobeniusIso P hI hπ hR).hom.toHom ≫ ramifiedQuotientPresheafedHom P hI hπ hR =
       ramifiedQuotientPresheafedHom P hI hπ hR :=

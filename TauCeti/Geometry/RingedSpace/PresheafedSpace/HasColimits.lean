@@ -33,6 +33,8 @@ again for an arbitrary colimit cocone. In particular `q` is a monomorphism on se
 
 ## Main results
 
+* `AlgebraicGeometry.PresheafedSpace.preservesColimitsOfShape_walkingParallelPair_forget`: the
+  points of a coequalizer of presheafed spaces are the coequalizer of the points.
 * `AlgebraicGeometry.PresheafedSpace.mono_c_app_of_isColimit_cofork`: the projection onto a
   coequalizer of presheafed spaces is a monomorphism on sections.
 * `AlgebraicGeometry.PresheafedSpace.isSheaf_of_isColimit`: the structure presheaf of a colimit of
@@ -72,20 +74,6 @@ section Coequalizer
 variable {C : Type u} [Category.{v} C] {X Y Z : PresheafedSpace.{_, _, v} C} {f g : X ⟶ Y}
   {q : Y ⟶ Z}
 
-/-- If `f ≫ q = g ≫ q`, the preimage of an open under `f ≫ q` is contained in its preimage under
-`g ≫ q`. -/
-theorem map_base_obj_le_map_base_obj_of_comp_eq (w : f ≫ q = g ≫ q) (U : Opens Z) :
-    (Opens.map f.base).obj ((Opens.map q.base).obj U) ≤
-      (Opens.map g.base).obj ((Opens.map q.base).obj U) :=
-  fun x hx ↦ (congr($(congrArg Hom.base w) x) ▸ hx : q.base (g.base x) ∈ U)
-
-/-- If `f ≫ q = g ≫ q`, then `f` and `g` agree on the sections pulled back along `q`. -/
-theorem c_app_comp_appLE_eq_of_comp_eq (w : f ≫ q = g ≫ q) (U : Opens Z) :
-    q.c.app (op U) ≫ f.appLE _ _ le_rfl =
-      q.c.app (op U) ≫ g.appLE _ _ (map_base_obj_le_map_base_obj_of_comp_eq w U) := by
-  rw [Hom.app_eq_appLE, Hom.appLE_comp_appLE, Hom.appLE_comp_appLE]
-  exact Hom.congr_appLE w _ _
-
 /-- The sections of Mathlib's `coequalizer f g` over `U` are an equalizer. The preimages `V` of `U`
 and `W` of `V` are arguments, so that the equalizer diagram can be stated for equal opens. -/
 private noncomputable def isLimitCoequalizerSectionsFork
@@ -116,6 +104,13 @@ private noncomputable def isLimitCoequalizerSectionsFork
   refine Fork.ext (colimitPresheafObjIsoComponentwiseLimit _ U).symm ?_
   exact (congrArg (_ ≫ ·) (Hom.appLE_eq_app _ _)).trans
     ((colimitPresheafObjIsoComponentwiseLimit_inv_ι_app _ U .one).trans (Category.comp_id _).symm)
+
+/-- If `C` has equalizers, the points of a coequalizer of presheafed spaces are the coequalizer of
+the points. -/
+instance preservesColimitsOfShape_walkingParallelPair_forget [HasEqualizers C] :
+    PreservesColimitsOfShape WalkingParallelPair (forget.{v, u, v} C) :=
+  have := hasLimitsOfShape_of_equivalence (C := C) walkingParallelPairOpEquiv
+  inferInstance
 
 variable [HasEqualizers C] {w : f ≫ q = g ≫ q} (hq : IsColimit (Cofork.ofπ q w))
 include hq

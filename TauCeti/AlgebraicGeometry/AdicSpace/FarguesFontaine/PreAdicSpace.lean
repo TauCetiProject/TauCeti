@@ -452,7 +452,7 @@ theorem isIso_stalkMap_quotientPresheafedHom (h : (spaYPresheaf P ϖ).IsSheaf) (
     IsIso ((PreAdicSpace.toRingPresheafedSpaceHom
       (X := spaYPreAdicSpace P hI) (quotientPresheafedHom P hI)).stalkMap y) :=
   PreAdicSpace.isIso_stalkMap_of_isColimit (isColimitQuotientPresheafedCofork P hI) h
-    (nonwanderingSet_spaYFrobenius_base P hI) y
+    (nonwanderingSet_spaYFrobenius_base P hI ▸ Set.notMem_empty y)
 
 end Wandering
 
