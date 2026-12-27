@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.Hessian.Shifted.Solvability
+public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Normalized
 public import TauCeti.Analysis.Sobolev.Wkp.LinearIsometry
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
@@ -30,7 +30,10 @@ of the non-divergence-form equation: if `Ω ⊆ ℝ^{n+1}` is open and `u ∈ W^
 with `f`, the value of `u` and its weak gradient `∇u` in `L^q(Ω)`, then `u` lies in `W^{2,q}` on
 every open `U` with compact closure in `Ω`: some `v ∈ W^{2,q}(U)` has the value and the weak
 Hessian of `u` there
-(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset`). The
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset`). A small VMO
+modulus at a single radius, relative to `λ`, is enough, with a smallness threshold depending only on
+`n`, `p`, `q` and a bound for `Λ / λ`
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset`). The
 exponents `p` and `q` are unrelated, so the statement improves integrability when `q > p`.
 Bounded measurable lower-order terms `⟪b, ∇u⟫ + c u` are covered by moving them into `f`, which
 keeps `f` in `L^q(Ω)` because `u` and `∇u` lie there.
@@ -62,8 +65,8 @@ of `W^{2,p}(ℝ^{n+1})` whose weak Hessian is `ζ D²u + T` on `Ω` and `0` off 
 
 (`TauCeti.ae_traceCLM_comp_eq_indicator_of_eqOn`). The right side lies in `L^q(ℝ^{n+1})`, since `a`
 is bounded and `u`, `∇u` lie in `L^q(Ω)`, and so does the value `ζ u` of `w`. The whole-space
-integrability gain for coefficients of vanishing mean oscillation
-(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO`) places `w` in
+integrability gain for coefficients of small mean oscillation
+(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul`) places `w` in
 `W^{2,q}(ℝ^{n+1})`, and on `U`, where `ζ = 1`, `w` is `u`.
 
 ## References
@@ -86,6 +89,92 @@ open Filter _root_.MeasureTheory Set TopologicalSpace Matrix
 open scoped ENNReal InnerProductSpace ContDiff
 
 variable {n : ℕ} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+
+/-- **Interior `W^{2,q}` regularity for coefficients of small mean oscillation.** Let
+`1 < p, q < ∞` and `ratio ∈ ℝ`. There is `δ > 0`, depending only on `n`, `p`, `q` and `ratio`, with
+the following property. Let `0 < λ ≤ Λ ≤ ratio · λ`, and let `a` be a coefficient matrix on
+`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, neither symmetric nor continuous in general,
+whose operators `a(x)` are locally integrable, with VMO modulus `η_a(16 r₀) ≤ λ δ` at some radius
+`r₀ > 0`. Let `Ω ⊆ ℝ^{n+1}` be open, and let `u ∈ W^{2,p}(Ω)` solve `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f` almost
+everywhere on `Ω`, where `f`, the value of `u` and its weak gradient
+`∇u = TauCeti.Wkp.iteratedGradient 0 (TauCeti.Wkp.lowerOrder 1 u)` lie in `L^q(Ω)`. Then on every
+open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: some
+`v ∈ W^{2,q}(U)` has the value and the weak Hessian of `u` there.
+
+On the whole space this is
+`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul`. -/
+theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio : ℝ) :
+    ∃ δ : ℝ, 0 < δ ∧
+      ∀ {lam Lam : ℝ}
+        {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → Lam ≤ ratio * lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal (lam * δ) →
+      ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+        (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega p 2)
+        {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
+        MemLp f q (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+        MemLp (Wkp.value 2 u) q
+          (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+        MemLp (Wkp.iteratedGradient 0 (Wkp.lowerOrder 1 u)) q
+          (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+        (∀ᵐ x ∂volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = f x) →
+        ∀ {U : Opens (EuclideanSpace ℝ (Fin (n + 1)))},
+        IsCompact (closure (U : Set (EuclideanSpace ℝ (Fin (n + 1))))) →
+        closure (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Omega →
+        ∃ v : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) U q 2,
+          (Wkp.value 2 v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+              =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))] Wkp.value 2 u ∧
+            (Wkp.iteratedGradient 1 v : EuclideanSpace ℝ (Fin (n + 1)) →
+                IteratedGradient (EuclideanSpace ℝ (Fin (n + 1))) 1)
+              =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))]
+              Wkp.iteratedGradient 1 u := by
+  obtain ⟨δ, hδ, H⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul
+    (n := n) hp hp_top hq hq_top ratio
+  refine ⟨δ, hδ, fun {lam Lam a r₀} hloc hell hratio hr₀ hη {Omega} u {f} hf huq hgq heq {U}
+    hU hUΩ => ?_⟩
+  have hΩm := Omega.isOpen.measurableSet
+  -- A cutoff `ζ`, equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`.
+  obtain ⟨zeta, hzeta, -, hone, hcpt, hts⟩ := hU.exists_contDiff_cutoff Omega.isOpen hUΩ
+  set K := tsupport zeta
+  have hK : IsCompact K := hcpt.isCompact
+  have hzetaTop : MemLp zeta ∞ volume := hzeta.continuous.memLp_top_of_hasCompactSupport hcpt _
+  obtain ⟨w, hwv, hwD, hR⟩ := Wkp.exists_value_ae_eq_indicator_mul hp_top hts hzeta hcpt
+    subset_rfl u
+  -- The equation and the forcing term of `w = ζ u`, with the operators `A(x)` of `a(x)`.
+  have hA : AEStronglyMeasurable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x))
+      (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
+    hloc.aestronglyMeasurable.restrict
+  have hG := memLp_indicator_mul_add_traceCLM_comp_leibnizRemainder hK hzeta hzetaTop hA
+    (Λ := Lam) (fun x _ => (norm_matrixBilinearForm_eq_norm_toEuclideanCLM (a x)).symm.trans_le
+      (hell.opNorm_matrixBilinearForm_le (mem_univ x))) u hf huq hgq hR
+  have hwq : MemLp (Wkp.value 2 w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) q volume :=
+    ((memLp_indicator_iff_restrict hK.measurableSet.nullMeasurableSet).2
+      ((hzetaTop.restrict K).fun_mul (huq.mono_measure (Measure.restrict_mono hts le_rfl)))).ae_eq
+        hwv.symm
+  have htr := ae_traceCLM_comp_eq_indicator_of_eqOn subset_rfl (fun _ _ => rfl)
+    ((ae_restrict_iff' hΩm).1 (heq.mono fun x hx => by
+      rw [← contraction_apply_eq_traceCLM, contraction_apply, hx])) hwD
+  -- The whole-space integrability gain for `w`.
+  obtain ⟨v₀, hv₀, -⟩ := H hloc hell hratio hr₀ hη w hG hwq (htr.mono fun x hx => by
+    rw [← contraction_apply, contraction_apply_eq_traceCLM, hx])
+  -- On `U`, where `ζ = 1`, the value of `w` is that of `u`.
+  have hUK : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ K := fun x hx =>
+    subset_tsupport zeta (by
+      rw [Function.mem_support, interior_subset (hone (subset_closure hx))]
+      exact one_ne_zero)
+  have hU' : U ≤ Omega := fun x hx => hts (hUK hx)
+  have hval : (Wkp.value 2 v₀ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+      =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))] Wkp.value 2 u := by
+    filter_upwards [ae_restrict_of_ae (hv₀.trans hwv), ae_restrict_mem U.isOpen.measurableSet]
+      with x h hx
+    rw [h, indicator_of_mem (hUK hx), interior_subset (hone (subset_closure hx)), one_mul]
+  exact ⟨Wkp.restrictL le_top 2 v₀, (Wkp.value_restrictL_ae le_top 2 v₀).trans hval,
+    Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq le_top hU' 1 hval⟩
 
 /-- **Interior `W^{2,q}` regularity for coefficients of vanishing mean oscillation.** Let
 `1 < p, q < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with
@@ -125,45 +214,13 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
             IteratedGradient (EuclideanSpace ℝ (Fin (n + 1))) 1)
           =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))]
           Wkp.iteratedGradient 1 u := by
-  have hΩm := Omega.isOpen.measurableSet
-  -- A cutoff `ζ`, equal to `1` on the closure of `U`, with compact support `K ⊆ Ω`.
-  obtain ⟨zeta, hzeta, -, hone, hcpt, hts⟩ := hU.exists_contDiff_cutoff Omega.isOpen hUΩ
-  set K := tsupport zeta
-  have hK : IsCompact K := hcpt.isCompact
-  have hzetaTop : MemLp zeta ∞ volume := hzeta.continuous.memLp_top_of_hasCompactSupport hcpt _
-  obtain ⟨w, hwv, hwD, hR⟩ := Wkp.exists_value_ae_eq_indicator_mul hp_top hts hzeta hcpt
-    subset_rfl u
-  -- The equation and the forcing term of `w = ζ u`, with the operators `A(x)` of `a(x)`.
-  have hA : AEStronglyMeasurable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x))
-      (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    hvmo.memBMO.locallyIntegrable.aestronglyMeasurable.restrict
-  have hG := memLp_indicator_mul_add_traceCLM_comp_leibnizRemainder hK hzeta hzetaTop hA
-    (Λ := Lam) (fun x _ => (norm_matrixBilinearForm_eq_norm_toEuclideanCLM (a x)).symm.trans_le
-      (hell.opNorm_matrixBilinearForm_le (mem_univ x))) u hf huq hgq hR
-  have hwq : MemLp (Wkp.value 2 w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) q volume :=
-    ((memLp_indicator_iff_restrict hK.measurableSet.nullMeasurableSet).2
-      ((hzetaTop.restrict K).fun_mul (huq.mono_measure (Measure.restrict_mono hts le_rfl)))).ae_eq
-        hwv.symm
-  have htr := ae_traceCLM_comp_eq_indicator_of_eqOn subset_rfl (fun _ _ => rfl)
-    ((ae_restrict_iff' hΩm).1 (heq.mono fun x hx => by
-      rw [← contraction_apply_eq_traceCLM, contraction_apply, hx])) hwD
-  -- The whole-space integrability gain for `w`.
-  obtain ⟨v₀, hv₀, -⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO hp hp_top hq hq_top
-    hvmo hell w hG hwq (htr.mono fun x hx => by
-      rw [← contraction_apply, contraction_apply_eq_traceCLM, hx])
-  -- On `U`, where `ζ = 1`, the value of `w` is that of `u`.
-  have hUK : (U : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ K := fun x hx =>
-    subset_tsupport zeta (by
-      rw [Function.mem_support, interior_subset (hone (subset_closure hx))]
-      exact one_ne_zero)
-  have hU' : U ≤ Omega := fun x hx => hts (hUK hx)
-  have hval : (Wkp.value 2 v₀ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-      =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))] Wkp.value 2 u := by
-    filter_upwards [ae_restrict_of_ae (hv₀.trans hwv), ae_restrict_mem U.isOpen.measurableSet]
-      with x h hx
-    rw [h, indicator_of_mem (hUK hx), interior_subset (hone (subset_closure hx)), one_mul]
-  exact ⟨Wkp.restrictL le_top 2 v₀, (Wkp.value_restrictL_ae le_top 2 v₀).trans hval,
-    Wkp.iteratedGradient_restrictL_ae_eq_of_value_ae_eq le_top hU' 1 hval⟩
+  have hlam : 0 < lam := hell.pos
+  obtain ⟨δ, hδ, H⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset
+    (n := n) hp hp_top hq hq_top (Lam / lam)
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
+    (by norm_num : (0 : ℝ) < 16)
+  exact H hvmo.memBMO.locallyIntegrable hell (div_mul_cancel₀ _ hlam.ne').ge hr₀ hη u hf huq hgq
+    heq hU hUΩ
 
 /-! ### Coordinate-free form -/
 
