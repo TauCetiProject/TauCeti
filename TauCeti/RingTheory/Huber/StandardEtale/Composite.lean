@@ -153,7 +153,7 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
   have : T2Space C := P.t2Space
   set I := (Ideal.span (Set.range fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i)))
   have hIc : IsClosed (I.closure : Set (tateSeries (P.N + M) A)) :=
-    by rw [Ideal.coe_closure]; exact isClosed_closure
+    Ideal.isClosed_coe_closure _
   refine le_antisymm (fun f hf ↦ ?_) <|
     Ideal.closure_le_ker_of_continuous (P.isOpenQuotientMap_tateSeriesHom M).continuous <|
       Ideal.span_le.mpr ?_
@@ -165,14 +165,13 @@ theorem ker_tateSeriesHom : RingHom.ker (P.tateSeriesHom M) =
     have hker : RingHom.ker (P.π : tateSeries P.N A →+* C) ≤
         J.comap (algebraMap (tateSeries P.N A) (tateSeries M (tateSeries P.N A))) := by
       have hcont : Continuous (algebraMap (tateSeries P.N A)
-          (tateSeries M (tateSeries P.N A))) := by
-        rw [algebraMap_weightedRestrictedSubring]
-        exact continuous_weightedC _
+          (tateSeries M (tateSeries P.N A))) :=
+        _root_.continuous_algebraMap _ _
       rw [P.ker_π]
       refine (Ideal.closure_le_iff (hJc.preimage hcont)).mpr (Ideal.span_le.mpr ?_)
       rintro _ ⟨i, rfl⟩
       have hi : tateSeries.renameAlgHom (Fin.castAddEmb M) (P.F i) ∈ I.closure :=
-        subset_closure (Ideal.subset_span ⟨i, rfl⟩)
+        Ideal.le_closure _ Ideal.mem_span_range_self
       rw [← tateSeries.splitRingEquiv_symm_algebraMap] at hi
       exact hi
     have hfJ : tateSeries.splitRingEquiv f ∈ J := by
@@ -285,11 +284,11 @@ private theorem ker_comp_tateSeriesHom (P : StandardEtalePresentation Aplus ϖ C
   set F := Fin.append (fun i ↦ tateSeries.renameAlgHom (Fin.castAddEmb Q.N) (P.F i)) H with hF
   set I := (Ideal.span (Set.range F)).closure
   have hIc : IsClosed (I : Set (tateSeries (P.N + Q.N) A)) :=
-    by rw [Ideal.coe_closure]; exact isClosed_closure
-  have hFI (l) : F l ∈ I := subset_closure (Ideal.subset_span ⟨l, rfl⟩)
+    Ideal.isClosed_coe_closure _
+  have hFI (l) : F l ∈ I := Ideal.le_closure _ Ideal.mem_span_range_self
   have hker : RingHom.ker Φ ≤ I := by
     rw [P.ker_tateSeriesHom Q.N]
-    refine (Ideal.closure_le_iff hIc).mpr ((Ideal.span_mono ?_).trans subset_closure)
+    refine (Ideal.closure_le_iff hIc).mpr ((Ideal.span_mono ?_).trans (Ideal.le_closure _))
     rintro _ ⟨i, rfl⟩
     exact ⟨Fin.castAdd Q.N i, by simp [hF]⟩
   have hcomap : (I.map Φ).comap Φ = I := by
