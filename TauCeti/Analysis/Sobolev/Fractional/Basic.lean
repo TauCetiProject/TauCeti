@@ -97,16 +97,18 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [NormedAddCommGroup X]
 
 /-- The Gagliardo–Slobodeckij energy `∫∫ ‖f x - f y‖ᵖ / ‖x - y‖ ^ (d + s p) dμ(x) dμ(y)` of
-`f : E → X`, where `d` is the dimension of `E`. It is the `p`-th power of the fractional seminorm
-`[f]_{s,p}`, and is meaningful for finite `p` and s-finite `μ`. The diagonal contributes nothing,
-because the numerator vanishes there. -/
+`f : E → X`, where `d` is the dimension of `E`. It is meant for `1 ≤ p < ∞` and s-finite `μ`, where
+it is the `p`-th power of the fractional seminorm `[f]_{s,p}` and the diagonal contributes nothing,
+because the numerator vanishes there. For `p = 0` and `p = ∞` the exponent `p.toReal` is `0`, and
+the numerator is `1` everywhere. -/
 def slobodeckijEnergy (μ : Measure E) (s : ℝ) (p : ℝ≥0∞) (f : E → X) : ℝ≥0∞ :=
   ∫⁻ z, ‖f z.1 - f z.2‖ₑ ^ p.toReal / ‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal)
     ∂μ.prod μ
 
 /-- The measure `‖x - y‖ ^ -(d + s p) dμ(x) dμ(y)` on `E × E`, where `d` is the dimension of `E`.
-The Gagliardo–Slobodeckij energy of `f` is the integral of `‖f x - f y‖ᵖ` against it. It is
-meaningful for s-finite `μ`. -/
+For `0 < p < ∞`, the Gagliardo–Slobodeckij energy of an a.e. strongly measurable `f` is the integral
+of `‖f x - f y‖ᵖ` against it, on a second-countable `E` with measurable open sets
+(`TauCeti.slobodeckijEnergy_eq_eLpNorm_rpow`). It is meaningful for s-finite `μ`. -/
 def slobodeckijMeasure (μ : Measure E) (s : ℝ) (p : ℝ≥0∞) : Measure (E × E) :=
   (μ.prod μ).withDensity fun z => (‖z.1 - z.2‖ₑ ^ ((finrank ℝ E : ℝ) + s * p.toReal))⁻¹
 
