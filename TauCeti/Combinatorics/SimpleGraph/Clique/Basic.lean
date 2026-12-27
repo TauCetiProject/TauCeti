@@ -116,6 +116,15 @@ theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) 
   simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
     CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
 
+/-- The clique number of the graph induced on `s` is attained by a clique of `G`
+contained in `s`. -/
+theorem exists_isClique_subset_ncard_eq_cliqueNum_induce (G : SimpleGraph V) (s : Set V) :
+    ∃ K : Set V, K ⊆ s ∧ G.IsClique K ∧ K.ncard = (G.induce s).cliqueNum := by
+  obtain ⟨L, hL⟩ := (G.induce s).exists_isNClique_cliqueNum
+  refine ⟨Subtype.val '' (L : Set s), Subtype.coe_image_subset _ _,
+    isClique_induce_iff.mp hL.isClique, ?_⟩
+  rw [Set.ncard_image_of_injective _ Subtype.val_injective, Set.ncard_coe_finset, hL.card_eq]
+
 /-- A set is a clique in the complement of the pullback of the complement exactly when
 its image is a clique in the original graph. -/
 theorem isClique_compl_comap_compl_iff {W : Type*} {f : W → V} {s : Set W} :

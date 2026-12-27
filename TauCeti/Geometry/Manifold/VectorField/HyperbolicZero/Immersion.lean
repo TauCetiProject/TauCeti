@@ -194,7 +194,7 @@ private theorem apply_zero_eq_of_flowOf_eq
   exact ((flowOfLipschitz W hW).toHomeomorph T).injective hvw
 
 include hn hV hc hr hS0 hF in
-omit [FiniteDimensional ℝ E] [IsManifold I n M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I n M] in
 /-- The point `F v` depends only on the curve `S v`. -/
 private theorem apply_map_eq_of_flowOf_eq {P : E → E} (hSP : ∀ v, S (P v) = S v) (v : E) :
     F (P v) = F v := by
