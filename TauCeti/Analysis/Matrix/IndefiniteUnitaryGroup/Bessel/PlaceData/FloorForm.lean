@@ -18,23 +18,44 @@ import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 # Floor forms, majorants and pairing kernels of cut Bessel functions
 
 Let `F` be a place datum (`TauCeti.PlaceData`) for the unitary group `G` of the split form
-`TauCeti.splitGram ϱ T`. For a function `W` and two sequences of units `p`, `q`, this file defines
-the floor forms `I_j(p, q; ω)` (`TauCeti.PlaceData.floorForm`), their `L¹` norms at a position
-`F_j(x; ω)` (`TauCeti.PlaceData.formIntegrandL1Norm`) and their majorants
-(`TauCeti.PlaceData.formMajorant`). When `F` has a gauge (`TauCeti.PlaceData.Gauge`) and `W` is a
-cut Bessel function (`TauCeti.PlaceData.IsCut`), it proves that the frame correlation
-`⟪W g, W (w y)⟫` with twist `w = w_q⁻¹ w_p` is a pairing kernel
-(`TauCeti.PlaceData.Gauge.isPairingKernel_frameCorrelation`).
+`TauCeti.splitGram ϱ T`, and let `W` be a function on `G` with values in a finite-dimensional
+Hilbert space. For a cut Bessel function `W` (`TauCeti.PlaceData.IsCut`), the inner product of two
+orbital integrals of `W` is a double integral of a product of two correlations of `W`
+(`TauCeti.PlaceData.Gauge.inner_besselOrbitalIntegral`). The floor forms organise the integrals of
+such products one floor at a time, for two sequences of units `p`, `q` and a weight `ω` on `G`. The
+triangle inequality and the majorant reduce bounding a form with `|ω| ≤ 1` to bounding integrals of
+products of two pivot `L¹` norms, one for each correlation. When `F` has a gauge
+(`TauCeti.PlaceData.Gauge`) and `W` is a cut Bessel function, the correlations are pairing kernels
+(`TauCeti.PlaceData.IsPairingKernel`), so the integrability and floor-by-floor factorization of
+partial correlations apply to them.
+
+## Notation
+
+The docstrings of this file use the following notation, for a floor `j`.
+
+* `w_p = splitWeylElement j p T` and `w_q = splitWeylElement j q T` are the Weyl elements of
+  the first `j` hyperbolic pairs, for the restrictions of `p` and `q` to `Fin ϱ`.
+* `k = frameCorrelation W 1` and `k' = frameCorrelation W (w_q⁻¹ w_p)` are the plain and the twisted
+  frame correlation, that is `k(g, y) = ⟪W g, W y⟫` and `k'(g, y) = ⟪W g, W (w_q⁻¹ w_p y)⟫`.
+* `k_l = F.partialCorrelation l k` and `k'_l = F.partialCorrelation l k'` are their partial
+  correlations from floor `l` on.
+* `θ_j = F.floorMeasure j` is the measure of floor `j`, `m_j = F.partialGroupMeasure 0 j` that of
+  the floors below `j`, and `M = F.groupMeasure` that of the group.
+* `κ_j = headDensity ϱ κ j p q` is the head density.
 
 ## Main definitions
 
 * `TauCeti.PlaceData.partialCorrelationProduct`: the product
-  `k_j(g, g x) * conj (k'_j(w⁻¹ g, w⁻¹ g x))` of two partial correlations.
-* `TauCeti.PlaceData.formIntegrand`: the double integral over `θ_j × θ_j` entering the form of
-  floor `j`.
-* `TauCeti.PlaceData.floorForm`: the form `I_j(p, q; ω)` of floor `j`.
-* `TauCeti.PlaceData.formIntegrandL1Norm`: the `L¹` norm `F_j(x; ω)` at a position `x`.
-* `TauCeti.PlaceData.formMajorant`: the majorant of the form at a position `x`.
+  `k_l(g, g x) * conj (k'_l(w⁻¹ g, w⁻¹ g x))` of two partial correlations, for any twist of `k'` and
+  any `w` in `G`.
+* `TauCeti.PlaceData.formIntegrand`: the form integrand of floor `j` at `x` and `g`,
+  `∫ ∫ ω(σ τ⁻¹) k_{j+1}(σ g, σ g x) conj (k'_{j+1}(τ w_p⁻¹ g, τ w_p⁻¹ g x)) dθ_j(τ) dθ_j(σ)`.
+* `TauCeti.PlaceData.floorForm`: the form `I_j(p, q; ω)` of floor `j`, which is `κ_j` times the
+  integral of the form integrand against `dM(x) dm_j(g)`.
+* `TauCeti.PlaceData.formIntegrandL1Norm`: the `L¹` norm `F_j(x; ω)` of the form integrand at the
+  position `x`, for `m_j`.
+* `TauCeti.PlaceData.formMajorant`: the majorant of the form at the position `x`, the integral for
+  `m_j` of the product of the pivot `L¹` norms of `k` and `k'` at floor `j`.
 
 ## Main results
 
@@ -43,7 +64,7 @@ cut Bessel function (`TauCeti.PlaceData.IsCut`), it proves that the frame correl
   `F_j(x; ω)` is bounded by the majorant.
 * `TauCeti.PlaceData.Gauge.isPairingKernel_frameCorrelation`,
   `TauCeti.PlaceData.Gauge.isPairingKernel_frameCorrelation_one`: when `F` has a gauge and `W` is a
-  cut Bessel function, the frame correlation of `W` is a pairing kernel.
+  cut Bessel function, the frame correlations `k'` and `k` are pairing kernels.
 * `TauCeti.PlaceData.partialCorrelationProduct_eq_formIntegrand_one`,
   `TauCeti.PlaceData.Gauge.partialCorrelationProduct_eq_formIntegrand_one`: with weight `1`, under
   integrability of the relevant frame correlations (in particular for a cut Bessel function when
@@ -52,8 +73,7 @@ cut Bessel function (`TauCeti.PlaceData.IsCut`), it proves that the frame correl
 * `TauCeti.PlaceData.floorForm_zero_eq_integral`,
   `TauCeti.PlaceData.Gauge.floorForm_zero_eq_integral`: under almost-everywhere integrability of
   the plain frame correlation at floor `0` (in particular for a cut Bessel function when `F` has a
-  gauge), the form of floor `0` for weight `1` is the integral of `‖k_0(1, z)‖²` against
-  `F.groupMeasure`.
+  gauge), the form of floor `0` for weight `1` is `∫ ‖k_0(1, z)‖² dM(z)`.
 
 ## Attribution
 
@@ -105,8 +125,12 @@ theorem partialCorrelationProduct_def (j : ℕ)
         conj (F.partialCorrelation j (frameCorrelation W d) (w⁻¹ * g) (w⁻¹ * g * x)) :=
   (rfl)
 
-/-- The double integral over `θ_j × θ_j` entering the form of floor `j` at the position `x` and
-point `g`, with weight `ω`, for the heads `p`, `q`. -/
+/-- The **form integrand** of floor `j` at the position `x` and the point `g`, with weight `ω`, for
+the sequences of units `p`, `q`:
+`∫ ∫ ω(σ τ⁻¹) k_{j+1}(σ g, σ g x) conj (k'_{j+1}(τ w_p⁻¹ g, τ w_p⁻¹ g x)) dθ_j(τ) dθ_j(σ)`.
+Here `θ_j = F.floorMeasure j`, `w_p` and `w_q` are the Weyl elements `splitWeylElement j p T` and
+`splitWeylElement j q T`, and `k_{j+1}` and `k'_{j+1}` are the partial correlations from floor
+`j + 1` on of `frameCorrelation W 1` and `frameCorrelation W (w_q⁻¹ w_p)`. -/
 noncomputable def formIntegrand (j : ℕ) (p q : ℕ → Aˣ)
     (W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I)
     (x : unitaryGroupOf (splitGram ϱ T)) (ω : unitaryGroupOf (splitGram ϱ T) → ℂ)
@@ -138,8 +162,8 @@ theorem formIntegrand_zero (j : ℕ) (p q : ℕ → Aˣ)
     F.formIntegrand j p q W x 0 g = 0 := by
   simp [formIntegrand]
 
-/-- The **form of floor `j`** `I_j(p, q; ω)`: the head density `κ_j(p, q)` times the integral of
-`formIntegrand` over `(x, g)` against `F.groupMeasure × F.partialGroupMeasure 0 j`. -/
+/-- The **form of floor `j`** `I_j(p, q; ω)`: the head density `headDensity ϱ κ j p q` times the
+integral of `formIntegrand` over `(x, g)` against `F.groupMeasure × F.partialGroupMeasure 0 j`. -/
 noncomputable def floorForm (j : ℕ) (p q : ℕ → Aˣ)
     (W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I)
     (ω : unitaryGroupOf (splitGram ϱ T) → ℂ) : ℂ :=
@@ -188,7 +212,10 @@ theorem formIntegrandL1Norm_zero (j : ℕ) (p q : ℕ → Aˣ)
   simp [formIntegrandL1Norm]
 
 /-- The **majorant** of the form of floor `j` at the position `x`: the integral against
-`F.partialGroupMeasure 0 j` of the product of the two floor-`j` pivot `L¹` norms. -/
+`F.partialGroupMeasure 0 j` of the product of the floor-`j` pivot `L¹` norms of
+`frameCorrelation W 1` at `(g, g x)` and of `frameCorrelation W (w_q⁻¹ w_p)` at
+`(w_p⁻¹ g, w_p⁻¹ g x)`, for the Weyl elements `w_p = splitWeylElement j p T` and
+`w_q = splitWeylElement j q T`. -/
 noncomputable def formMajorant (j : ℕ) (p q : ℕ → Aˣ)
     (W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I)
     (x : unitaryGroupOf (splitGram ϱ T)) : ℝ≥0∞ :=
@@ -213,7 +240,9 @@ theorem formMajorant_def (j : ℕ) (p q : ℕ → Aˣ)
           ∂F.partialGroupMeasure 0 j :=
   (rfl)
 
-/-- **Triangle inequality for the floor form.** `‖I_j(p, q; ω)‖ₑ ≤ κ_j ∫ F_j(x; ω) dM(x)`. -/
+/-- **Triangle inequality for the floor form.** The norm of `F.floorForm j p q W ω` is at most
+`headDensity ϱ κ j p q` times the integral over `x` of `F.formIntegrandL1Norm j p q W x ω` against
+`F.groupMeasure`. -/
 theorem eNorm_floorForm_le (j : ℕ) (p q : ℕ → Aˣ)
     (W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I)
     (ω : unitaryGroupOf (splitGram ϱ T) → ℂ) :
@@ -239,8 +268,8 @@ section Majorant
 
 variable [PolishSpace A] [BorelSpace A]
 
-/-- If `W` is measurable and `‖ω y‖ ≤ 1` everywhere, then `F_j(x; ω)` is bounded by the majorant
-`F.formMajorant j p q W x`. -/
+/-- If `W` is measurable and `‖ω y‖ ≤ 1` everywhere, then `F.formIntegrandL1Norm j p q W x ω` is
+bounded by the majorant `F.formMajorant j p q W x`. -/
 theorem formIntegrandL1Norm_le_formMajorant (F : PlaceData P ϱ hT ι m) (j : ℕ) (p q : ℕ → Aˣ)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (hW : Measurable W)
     (x : unitaryGroupOf (splitGram ϱ T)) {ω : unitaryGroupOf (splitGram ϱ T) → ℂ}
@@ -382,7 +411,8 @@ private theorem exists_lintegral_frameCorrelation_le (Γ : F.Gauge)
 
 /-- **Cut Bessel functions give pairing kernels.** Let `F` have a gauge `Γ` and let `W` be a cut
 Bessel function. For any floor `j` and sequences of units `p`, `q`, the frame correlation
-`⟪W g, W (w y)⟫` with `w = w_q⁻¹ w_p` is a pairing kernel at floor `j` for `w`. -/
+`⟪W g, W (w y)⟫` with `w = w_q⁻¹ w_p`, for `w_p = splitWeylElement j p T` and
+`w_q = splitWeylElement j q T`, is a pairing kernel at floor `j` for `w`. -/
 theorem Gauge.isPairingKernel_frameCorrelation (Γ : F.Gauge)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (hW : F.IsCut W) (j : ℕ)
     (p q : ℕ → Aˣ) :
@@ -460,7 +490,8 @@ theorem Gauge.partialCorrelationProduct_eq_formIntegrand_one (Γ : F.Gauge)
 
 /-- **The mass at floor `0`.** If the plain frame correlation is integrable against
 `F.quotientMeasureFrom 0` for `F.groupMeasure`-almost every `z`, then the form of floor `0` for
-weight `1` is the integral of `‖k_0(1, z)‖²` against `F.groupMeasure`. -/
+weight `1` is the integral of `‖F.partialCorrelation 0 (frameCorrelation W 1) 1 z‖ ^ 2` over `z`
+against `F.groupMeasure`. -/
 theorem floorForm_zero_eq_integral (F : PlaceData P ϱ hT ι m)
     {W : unitaryGroupOf (splitGram ϱ T) → EuclideanSpace ℂ I} (p q : ℕ → Aˣ)
     (hW : ∀ᵐ z ∂F.groupMeasure,
