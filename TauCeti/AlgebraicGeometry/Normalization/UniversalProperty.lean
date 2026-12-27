@@ -24,13 +24,13 @@ normalization, and the inclusion of the singular line of the surface `y² = x²z
 
 Every flat morphism `c : Y' ⟶ Y` maps generic points to generic points. If the base change
 `Y^ν ×_Y Y'` is normal, then it is the normalization of `Y'`
-(`AlgebraicGeometry.Scheme.Hom.IsMaximallyDominating.isPullback_normalizationMap`). This applies to
+(`AlgebraicGeometry.Scheme.Hom.isPullback_normalizationMap_of_flat`). This applies to
 étale morphisms and to separable extensions of a base field.
 
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.Hom.IsMaximallyDominating.normalizationMap`: the morphism
-  `Z^ν ⟶ Y^ν`.
+  `Z^ν ⟶ Y^ν`, functorial in `q`.
 * `AlgebraicGeometry.Scheme.Hom.IsMaximallyDominating.normalizationLift`: the lift `Z ⟶ Y^ν` for
   normal `Z`.
 
@@ -39,7 +39,7 @@ Every flat morphism `c : Y' ⟶ Y` maps generic points to generic points. If the
 * `AlgebraicGeometry.Scheme.hom_ext_fromNormalization_fromGenericPointScheme`: uniqueness.
 * `AlgebraicGeometry.Scheme.Hom.IsMaximallyDominating.existsUnique_comp_fromNormalization_eq`: the
   universal property.
-* `AlgebraicGeometry.Scheme.Hom.IsMaximallyDominating.isPullback_normalizationMap`: base change.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_normalizationMap_of_flat`: base change.
 
 ## References
 
@@ -87,7 +87,9 @@ theorem hom_ext_fromNormalization_fromGenericPointScheme [IsReduced Z]
   -- The generic points of `Y` form a subobject of `Y`.
   rw [← cancel_mono f, ← f.toNormalization_fromNormalization, reassoc_of% h₁, reassoc_of% h₂, h]
 
-namespace Hom.IsMaximallyDominating
+namespace Hom
+
+namespace IsMaximallyDominating
 
 noncomputable section
 
@@ -120,6 +122,23 @@ theorem toNormalization_normalizationMap :
       hq.genericPointSchemeMap ≫ Y.fromGenericPointScheme.toNormalization := by
   simp [normalizationMap]
 
+omit [QuasiCompact Z.fromGenericPointScheme] in
+/-- The identity induces the identity of the normalization. -/
+@[simp]
+theorem normalizationMap_id (h : (𝟙 Y : Y ⟶ Y).IsMaximallyDominating) :
+    h.normalizationMap = 𝟙 _ :=
+  hom_ext_fromNormalization_fromGenericPointScheme (by simp) (by
+    simpa using Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme)
+
+/-- The morphisms of normalizations are compatible with composition. -/
+@[simp]
+theorem normalizationMap_comp {W : Scheme.{u}} [QuasiCompact W.fromGenericPointScheme] {g : W ⟶ Z}
+    (hg : g.IsMaximallyDominating) :
+    (hq.comp hg).normalizationMap = hg.normalizationMap ≫ hq.normalizationMap := by
+  refine hom_ext_fromNormalization_fromGenericPointScheme (by simp) ?_
+  rw [normalizationMap_fromNormalization]
+  exact (hq.comp hg).comp W.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+
 variable [IsNormalScheme Z]
 
 /-- **The lift to the normalization.** A morphism `q : Z ⟶ Y` from a normal scheme that maps
@@ -135,6 +154,34 @@ theorem normalizationLift_fromNormalization :
   rw [normalizationLift, Category.assoc, normalizationMap_fromNormalization,
     IsIso.inv_hom_id_assoc]
 
+/-- The morphism of normalizations induced by `q` is the lift of `q`, preceded by the normalization
+of the normal scheme `Z`, which is an isomorphism. -/
+@[reassoc (attr := simp)]
+theorem fromNormalization_normalizationLift :
+    Z.fromGenericPointScheme.fromNormalization ≫ hq.normalizationLift = hq.normalizationMap := by
+  rw [normalizationLift, IsIso.hom_inv_id_assoc]
+
+/-- Every morphism to the normalization of `Y` that lies over `q` is the lift of `q`. -/
+theorem eq_normalizationLift {l : Z ⟶ Y.fromGenericPointScheme.normalization}
+    (hl : l ≫ Y.fromGenericPointScheme.fromNormalization = q) : l = hq.normalizationLift :=
+  hom_ext_fromNormalization_fromGenericPointScheme
+    (hl.trans hq.normalizationLift_fromNormalization.symm) (hl.symm ▸ hq)
+
+/-- Lifts to the normalization are compatible with maximally dominating morphisms of normal
+schemes. -/
+theorem comp_normalizationLift {W : Scheme.{u}} [QuasiCompact W.fromGenericPointScheme]
+    [IsNormalScheme W] {g : W ⟶ Z} (hg : g.IsMaximallyDominating) :
+    g ≫ hq.normalizationLift = (hq.comp hg).normalizationLift :=
+  (hq.comp hg).eq_normalizationLift (by simp)
+
+omit [QuasiCompact Z.fromGenericPointScheme] [IsNormalScheme Z] in
+/-- The lift of the normalization morphism of `Y` to the normalization of `Y` is the identity. -/
+@[simp]
+theorem normalizationLift_self
+    (h : Y.fromGenericPointScheme.fromNormalization.IsMaximallyDominating) :
+    h.normalizationLift = 𝟙 _ :=
+  (h.eq_normalizationLift (Category.id_comp _)).symm
+
 include hq in
 /-- **The universal property of normalization.** Let `q : Z ⟶ Y` be a morphism from a normal scheme
 that maps component-generic points to component-generic points. Then `q` factors
@@ -142,47 +189,73 @@ uniquely through the normalization of `Y` in its generic residue fields. -/
 theorem existsUnique_comp_fromNormalization_eq :
     ∃! l : Z ⟶ Y.fromGenericPointScheme.normalization,
       l ≫ Y.fromGenericPointScheme.fromNormalization = q :=
-  ⟨hq.normalizationLift, hq.normalizationLift_fromNormalization, fun _ hl ↦
-    hom_ext_fromNormalization_fromGenericPointScheme
-      (hl.trans hq.normalizationLift_fromNormalization.symm) (hl.symm ▸ hq)⟩
+  ⟨hq.normalizationLift, hq.normalizationLift_fromNormalization, fun _ ↦ hq.eq_normalizationLift⟩
 
 end Map
+
+end
+
+end IsMaximallyDominating
+
+/-- For a flat base change `Y^ν ×_Y Y'` of the normalization of `Y`, the projection to `Y'` is
+injective on component-generic points. Hence the generic-point morphism of `Y^ν ×_Y Y'` is
+quasi-compact if that of `Y'` is. -/
+private theorem quasiCompact_fromGenericPointScheme_pullback {Y' : Scheme.{u}} (c : Y' ⟶ Y) [Flat c]
+    [QuasiCompact Y'.fromGenericPointScheme] :
+    QuasiCompact
+      (pullback Y.fromGenericPointScheme.fromNormalization c).fromGenericPointScheme := by
+  let f := Y.fromGenericPointScheme
+  refine (Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme.pullback_snd c)
+    |>.quasiCompact_fromGenericPointScheme ?_
+  -- Generic points of `Y^ν ×_Y Y'` lie in the image of `T ×_Y Y'`, where `T` is the scheme of generic
+  -- points of `Y`. The projection of `T ×_Y Y'` to `Y'` is a monomorphism, as `T ⟶ Y` is.
+  let j : pullback f c ⟶ pullback f.fromNormalization c :=
+    pullback.map _ _ _ _ f.toNormalization (𝟙 _) (𝟙 _) (by simp) (by simp)
+  have hj : genericPoints ↥(pullback f.fromNormalization c) ⊆ range j := fun x hx ↦ by
+    rw [Pullback.range_map]
+    refine ⟨?_, by simp⟩
+    rw [Set.mem_preimage, Y.range_toNormalization_fromGenericPointScheme]
+    exact (isMaximallyDominating_iff _).mp (isMaximallyDominating_of_flat _) x hx
+  intro x hx y hy hxy
+  obtain ⟨a, rfl⟩ := hj hx
+  obtain ⟨b, rfl⟩ := hj hy
+  have hjs : j ≫ pullback.snd _ _ = pullback.snd f c :=
+    (pullback.lift_snd _ _ _).trans (Category.comp_id _)
+  rw [← Hom.comp_apply, ← Hom.comp_apply, hjs] at hxy
+  rw [(pullback.snd f c).injective hxy]
 
 /-- **Normalization commutes with a flat base change that preserves normality.** Let `c : Y' ⟶ Y` be
 a flat morphism. If the base change of the normalization of `Y` along `c` is
 normal, then it is the normalization of `Y'`. -/
-theorem isPullback_normalizationMap {Y' : Scheme.{u}} {c : Y' ⟶ Y} [Flat c]
-    [QuasiCompact Y'.fromGenericPointScheme] (hc : c.IsMaximallyDominating)
-    [IsNormalScheme (pullback Y.fromGenericPointScheme.fromNormalization c)]
-    [QuasiCompact (pullback Y.fromGenericPointScheme.fromNormalization c).fromGenericPointScheme] :
-    IsPullback hc.normalizationMap Y'.fromGenericPointScheme.fromNormalization
-      Y.fromGenericPointScheme.fromNormalization c := by
+theorem isPullback_normalizationMap_of_flat {Y' : Scheme.{u}} (c : Y' ⟶ Y) [Flat c]
+    [QuasiCompact Y'.fromGenericPointScheme]
+    [IsNormalScheme (pullback Y.fromGenericPointScheme.fromNormalization c)] :
+    IsPullback c.isMaximallyDominating_of_flat.normalizationMap
+      Y'.fromGenericPointScheme.fromNormalization Y.fromGenericPointScheme.fromNormalization c := by
   let η := Y.fromGenericPointScheme.fromNormalization
   let η' := Y'.fromGenericPointScheme.fromNormalization
-  have hη' : η'.IsMaximallyDominating :=
-    Y'.isMaximallyDominating_fromNormalization_fromGenericPointScheme
-  have hp : (pullback.snd η c).IsMaximallyDominating :=
-    Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme.pullback_snd c
+  have hc := c.isMaximallyDominating_of_flat
+  have hη := Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+  have hη' := Y'.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+  have hp : (pullback.snd η c).IsMaximallyDominating := hη.pullback_snd c
+  have := quasiCompact_fromGenericPointScheme_pullback c
   let φ := pullback.lift hc.normalizationMap η' hc.normalizationMap_fromNormalization
-  let ψ := hp.normalizationLift
-  have hψ : ψ ≫ η' = pullback.snd η c := hp.normalizationLift_fromNormalization
   have hφ : φ ≫ pullback.snd η c = η' := pullback.lift_snd _ _ _
-  have h₁ : φ ≫ ψ = 𝟙 _ := by
-    have h : (φ ≫ ψ) ≫ η' = η' := by rw [Category.assoc, hψ, hφ]
-    exact hom_ext_fromNormalization_fromGenericPointScheme (h.trans (Category.id_comp _).symm)
-      (h.symm ▸ hη')
-  have h₂ : ψ ≫ φ = 𝟙 _ := by
-    have h : (ψ ≫ hc.normalizationMap) ≫ η = pullback.snd η c ≫ c := by
-      rw [Category.assoc, normalizationMap_fromNormalization, reassoc_of% hψ]
-    refine pullback.hom_ext ?_ (by rw [Category.assoc, hφ, hψ, Category.id_comp])
+  have h₁ : φ ≫ hp.normalizationLift = 𝟙 _ := by
+    refine (hη'.eq_normalizationLift ?_).trans hη'.normalizationLift_self
+    rw [Category.assoc, hp.normalizationLift_fromNormalization, hφ]
+  have h₂ : hp.normalizationLift ≫ φ = 𝟙 _ := by
+    refine pullback.hom_ext ?_ (by
+      rw [Category.assoc, hφ, hp.normalizationLift_fromNormalization, Category.id_comp])
+    -- Both morphisms to `Y^ν` lift the maximally dominating morphism from the fibre product to `Y`.
     rw [Category.assoc, pullback.lift_fst, Category.id_comp]
-    exact hom_ext_fromNormalization_fromGenericPointScheme (h.trans pullback.condition.symm)
-      (h.symm ▸ hc.comp hp)
-  exact .of_iso_pullback ⟨hc.normalizationMap_fromNormalization⟩ ⟨φ, ψ, h₁, h₂⟩
-    (pullback.lift_fst _ _ _) hφ
+    refine ((hc.comp hp).eq_normalizationLift ?_).trans
+      ((hc.comp hp).eq_normalizationLift pullback.condition).symm
+    rw [Category.assoc, hc.normalizationMap_fromNormalization,
+      hp.normalizationLift_fromNormalization_assoc]
+  exact .of_iso_pullback ⟨hc.normalizationMap_fromNormalization⟩
+    ⟨φ, hp.normalizationLift, h₁, h₂⟩ (pullback.lift_fst _ _ _) hφ
 
-end
-
-end Hom.IsMaximallyDominating
+end Hom
 
 end AlgebraicGeometry.Scheme

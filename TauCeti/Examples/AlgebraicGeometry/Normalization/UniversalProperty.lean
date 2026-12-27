@@ -35,12 +35,9 @@ example (l : Y.fromGenericPointScheme.normalization ⟶ Y.fromGenericPointScheme
     (hl.symm ▸ Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme)
 
 -- **Check.** The lift of the normalization morphism to the normalization is the identity.
-example [QuasiCompact Y.fromGenericPointScheme.normalization.fromGenericPointScheme] :
-    Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme.normalizationLift = 𝟙 _ := by
-  have h := Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme
-  refine Scheme.hom_ext_fromNormalization_fromGenericPointScheme ?_ ?_
-  · rw [h.normalizationLift_fromNormalization, Category.id_comp]
-  · rwa [h.normalizationLift_fromNormalization]
+example : Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme.normalizationLift =
+    𝟙 _ := by
+  simp
 
 -- **Check.** Normalization commutes with smooth morphisms to a scheme `X` locally of finite type
 -- over a field.
@@ -51,8 +48,6 @@ example (k : Type u) [Field k] {X X' : Scheme.{u}} [IsLocallyNoetherian X] [IsLo
   let η := X.fromGenericPointScheme.fromNormalization
   have : IsFinite η := X.isFinite_fromNormalization_fromGenericPointScheme_of_locallyOfFiniteType p
   have : IsNormalScheme (pullback η c) := .of_smooth (pullback.fst η c)
-  have : IsLocallyNoetherian (pullback η c) :=
-    LocallyOfFiniteType.isLocallyNoetherian (pullback.snd η c)
-  exact c.isMaximallyDominating_of_flat.isPullback_normalizationMap
+  exact c.isPullback_normalizationMap_of_flat
 
 end TauCeti.NormalizationExample

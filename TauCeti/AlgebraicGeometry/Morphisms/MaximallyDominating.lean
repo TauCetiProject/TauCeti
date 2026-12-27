@@ -135,6 +135,28 @@ theorem IsMaximallyDominating.genericPointSchemeMap_comp {f : X ⟶ Y} {g : Y �
   apply (cancel_mono Z.fromGenericPointScheme).mp
   simp [Category.assoc]
 
+/-- Let `f : X ⟶ Y` be a quasi-separated maximally dominating morphism that is injective on
+component-generic points. If the generic-point morphism of `Y` is quasi-compact, then so is that of
+`X`. -/
+theorem IsMaximallyDominating.quasiCompact_fromGenericPointScheme {f : X ⟶ Y} [QuasiSeparated f]
+    (hf : f.IsMaximallyDominating) (hinj : InjOn f (genericPoints X))
+    [QuasiCompact Y.fromGenericPointScheme] : QuasiCompact X.fromGenericPointScheme := by
+  have hg : Function.Injective hf.genericPointSchemeMap := by
+    refine Function.Injective.of_comp (f := Y.fromGenericPointScheme) fun a b hab ↦ ?_
+    simp only [Function.comp_apply, ← Hom.comp_apply,
+      genericPointSchemeMap_fromGenericPointScheme] at hab
+    simp only [Hom.comp_apply] at hab
+    exact X.fromGenericPointScheme.injective
+      (hinj (X.range_fromGenericPointScheme ▸ mem_range_self a)
+        (X.range_fromGenericPointScheme ▸ mem_range_self b) hab)
+  -- An injective morphism between discrete schemes is quasi-compact.
+  have : QuasiCompact hf.genericPointSchemeMap :=
+    ⟨fun _ _ hU ↦ (hU.finite_of_discrete.preimage hg.injOn).isCompact⟩
+  have : QuasiCompact (X.fromGenericPointScheme ≫ f) := by
+    rw [← hf.genericPointSchemeMap_fromGenericPointScheme]
+    infer_instance
+  exact .of_comp X.fromGenericPointScheme f
+
 /-- Every generalizing morphism is maximally dominating. -/
 theorem isMaximallyDominating_of_generalizingMap (f : X ⟶ Y) (hf : GeneralizingMap f) :
     IsMaximallyDominating f :=

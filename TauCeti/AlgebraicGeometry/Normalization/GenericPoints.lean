@@ -146,6 +146,7 @@ theorem isIso_residueFieldMap_toNormalization_fromGenericPointScheme (x : X.gene
 
 /-- A point of the normalization is the generic point of an irreducible component exactly when its
 image in `X` is. No finiteness of the normalization is needed. -/
+@[simp]
 theorem fromNormalization_fromGenericPointScheme_mem_genericPoints_iff
     {y : X.fromGenericPointScheme.normalization} :
     X.fromGenericPointScheme.fromNormalization y ∈ genericPoints X ↔
@@ -164,6 +165,22 @@ theorem fromNormalization_fromGenericPointScheme_mem_genericPoints_iff
   have halg := Algebra.IsAlgebraic.of_finite (X.residueField (f.fromNormalization η))
     (f.normalization.residueField η)
   rwa [← f.fromNormalization.eq_of_specializes_of_isAlgebraic hηy h.symm halg]
+
+/-- The normalization is injective on the generic points of irreducible components. -/
+theorem injOn_fromNormalization_fromGenericPointScheme :
+    InjOn X.fromGenericPointScheme.fromNormalization
+      (genericPoints X.fromGenericPointScheme.normalization) := by
+  rw [← X.range_toNormalization_fromGenericPointScheme]
+  rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩ h
+  rw [← Hom.comp_apply, ← Hom.comp_apply, Hom.toNormalization_fromNormalization] at h
+  rw [X.fromGenericPointScheme.injective h]
+
+/-- The normalization of a scheme in its generic residue fields can itself be normalized in this
+way: its generic-point morphism is quasi-compact. -/
+instance quasiCompact_fromGenericPointScheme_normalization :
+    QuasiCompact X.fromGenericPointScheme.normalization.fromGenericPointScheme :=
+  X.isMaximallyDominating_fromNormalization_fromGenericPointScheme
+    |>.quasiCompact_fromGenericPointScheme X.injOn_fromNormalization_fromGenericPointScheme
 
 /-- A finite normalization in the generic residue fields is a degree-one alteration. -/
 theorem isPAlteration_empty_fromNormalization_fromGenericPointScheme
