@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.NashModification.UniversalProperty
 
-import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
-
 /-!
 # Isomorphic sheaves have isomorphic Nash modifications
 
@@ -24,8 +22,6 @@ second is not.
 
 ## Main declarations
 
-* `AlgebraicGeometry.Scheme.Modules.isSchemeTheoreticallyDominant_preimage_nashModificationToBase`:
-  the part of `N(X, F, r, U)` over an open containing `U` is scheme-theoretically dense.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationCongr`: the isomorphism of Nash modifications.
 * `AlgebraicGeometry.Scheme.Modules.nashModificationCongrQuotientIso`: its compatibility with the
   universal quotients.
@@ -41,34 +37,10 @@ universe u
 
 noncomputable section
 
-variable {X : Scheme.{u}} (F : X.Modules) [F.IsQuasicoherent] (r : ℕ) (U : X.Opens)
+variable {X : Scheme.{u}} {F : X.Modules} [F.IsQuasicoherent] (r : ℕ) {U : X.Opens}
   (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F))
   (hr : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(Scheme.Modules.pullback U.ι).obj F, hF⟩ x = r)
-
-/-- The part of the Nash modification `N(X, F, r, U)` over any open containing `U` is
-scheme-theoretically dense. -/
-theorem isSchemeTheoreticallyDominant_preimage_nashModificationToBase {V : X.Opens} (hUV : U ≤ V) :
-    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ V).ι := by
-  refine Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
-    (toNashModification F r U hF hr) ?_
-  rintro _ ⟨x, rfl⟩
-  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
-    toNashModification_nashModificationToBase]
-  exact hUV x.property
-
-/-- If `W` is scheme-theoretically dense in `U`, the part of the Nash modification `N(X, F, r, U)`
-over `W` is scheme-theoretically dense. -/
-theorem isSchemeTheoreticallyDominant_preimage_nashModificationToBase_of_le {W : X.Opens}
-    (hWU : W ≤ U) [IsSchemeTheoreticallyDominant (X.homOfLE hWU)] :
-    IsSchemeTheoreticallyDominant (nashModificationToBase F r U hF hr ⁻¹ᵁ W).ι := by
-  refine Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset
-    (X.homOfLE hWU ≫ toNashModification F r U hF hr) ?_
-  rintro _ ⟨x, rfl⟩
-  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, Category.assoc,
-    toNashModification_nashModificationToBase, X.homOfLE_ι]
-  exact x.property
-
-variable {F} {F' : X.Modules} [F'.IsQuasicoherent] (e : F ≅ F') {U} {U' : X.Opens} (hle : U ≤ U')
+  {F' : X.Modules} [F'.IsQuasicoherent] (e : F ≅ F') {U' : X.Opens} (hle : U ≤ U')
   [IsSchemeTheoreticallyDominant (X.homOfLE hle)]
   (hF' : Scheme.Modules.isFiniteLocallyFree U' ((Scheme.Modules.pullback U'.ι).obj F'))
   (hr' : ∀ x, FiniteLocallyFreeSheaf.rank ⟨(Scheme.Modules.pullback U'.ι).obj F', hF'⟩ x = r)
@@ -78,10 +50,8 @@ open `U` scheme-theoretically dense in `U'`, the isomorphism `N(X, F, r, U) ≅ 
 lies over `X`, and is the only morphism that does. -/
 def nashModificationCongr :
     nashModification F r U hF hr ≅ nashModification F' r U' hF' hr' :=
-  have h₁ := isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr le_rfl
-  have h₁' := isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr hle
-  have h₂ := isSchemeTheoreticallyDominant_preimage_nashModificationToBase F' r U' hF' hr' le_rfl
-  have h₂' := isSchemeTheoreticallyDominant_preimage_nashModificationToBase_of_le F' r U' hF' hr'
+  have h₁ := isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr hle
+  have h₂ := isSchemeTheoreticallyDominant_preimage_nashModificationToBase_of_le F' r U' hF' hr'
     hle
   { hom := nashModificationLift F' r U' hF' hr' (nashModificationToBase F r U hF hr)
       ((pullback _).map e.inv ≫ nashModificationQuotientπ F r U hF hr)

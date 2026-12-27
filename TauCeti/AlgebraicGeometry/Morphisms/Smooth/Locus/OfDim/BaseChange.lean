@@ -79,8 +79,7 @@ theorem preimage_smoothLocusOfDim_eq_of_etale (f : X' ⟶ X) [Etale f] [f.IsOver
     have : Etale u := .of_comp u W.ι
     have : Surjective u := ⟨by
       rintro ⟨_, y, hy, rfl⟩
-      refine ⟨⟨y, hy⟩, Subtype.ext ?_⟩
-      exact congr($hu ⟨y, hy⟩)⟩
+      exact ⟨⟨y, hy⟩, Subtype.ext (f.coe_resLE_apply hW ⟨y, hy⟩)⟩⟩
     have h : u ≫ W.toScheme ↘ Spec (.of R) = V'.toScheme ↘ Spec (.of R) := by
       rw [← Scheme.Opens.ι_comp_over, ← Scheme.Opens.ι_comp_over, reassoc_of% hu,
         HomIsOver.comp_over]

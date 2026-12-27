@@ -22,15 +22,16 @@ universal property of the Nash modification of `Ω_{X/R}`.
 For `X` pure of dimension `d` over a field `k`, the smooth locus of dimension `d` is the smooth
 locus `X_sm`, and for reduced `Z` the condition holds if `h⁻¹(X_sm)` is dense
 (`TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι`). It cannot
-be dropped: a morphism from
-`Spec k` to a singular point `x` is defined for every `X`, but `Ω_{X/k} ⊗ k` has many quotients of
-dimension `d`, and usually only some of them are fibres of `L` at points over `x`.
+be dropped: a morphism from `Spec k` to a singular point `x` is defined for every `X`, but
+`Ω_{X/k} ⊗ k` has many quotients of dimension `d`, and usually only some of them are fibres of `L`
+at points over `x`.
 
-Over a reduced ring `R`, a surjective `p : X₁ ⟶ X` with such a quotient is the Nash blowup exactly
-when the morphism from `X₁` to the Grassmannian of rank-`d` quotients of `Ω_{X/R}` is a closed
-immersion. The blowup of the
-affine plane at a point, with the pullback of `Ω` as quotient, is projective and birational over
-the plane but does not satisfy this.
+Over a reduced ring `R`, let `p : X₁ ⟶ X` be surjective such that the inverse image of the smooth
+locus of dimension `d` is scheme-theoretically dense in `X₁`, with a locally free quotient of rank
+`d` of `p^* Ω_{X/R}`. Then `X₁` is the Nash blowup exactly when the morphism from `X₁` to the
+Grassmannian of rank-`d` quotients of `Ω_{X/R}` that classifies the quotient is a closed immersion.
+The blowup of the affine plane at a point, with the pullback of `Ω` as quotient, is projective and
+birational over the plane but does not satisfy this.
 
 ## Main definitions
 
@@ -47,8 +48,6 @@ the plane but does not satisfy this.
 * `TauCeti.AlgebraicGeometry.existsUnique_comp_nashBlowupHom_eq`: the universal property.
 * `existsUnique_iso_comp_eq_of_isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim`: uniqueness
   of the quotient.
-* `TauCeti.AlgebraicGeometry.isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι`: the density
-  hypothesis, for `X` pure of dimension `d` over a field and reduced `Z`.
 
 ## References
 
@@ -85,8 +84,9 @@ abbrev nashBlowupLift : Z ⟶ nashBlowup R X d :=
     (isFiniteLocallyFree_pullback_relativeDifferentials R _)
     (rank_mk_pullback_relativeDifferentials_smoothLocusOfDim R X d _) h q hq
 
-/-- **When a scheme is the Nash blowup.** Over a reduced ring, for a surjective morphism
-`h : Z ⟶ X` with a locally free quotient of rank `d` of `h^* Ω_{X/R}`, the lift `Z ⟶ X*` is an
+/-- **When a scheme is the Nash blowup.** Over a reduced ring, let `h : Z ⟶ X` be a surjective
+morphism such that the inverse image of the smooth locus of dimension `d` is scheme-theoretically
+dense in `Z`, with a locally free quotient of rank `d` of `h^* Ω_{X/R}`. The lift `Z ⟶ X*` is an
 isomorphism exactly when the morphism from `Z` to the Grassmannian of rank-`d` quotients of
 `Ω_{X/R}` that classifies the quotient is a closed immersion. -/
 theorem isIso_nashBlowupLift_iff [_root_.IsReduced R] [Surjective h] :
@@ -144,26 +144,6 @@ theorem isIso_nashBlowupLift_of_existsUnique [_root_.IsReduced R] {X₁ : Scheme
   Scheme.Modules.isIso_nashModificationLift_of_existsUnique _ _ _ _ _ p q₁ hq₁ H
 
 end Ring
-
-section Field
-
-variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [LocallyOfFiniteType (X ↘ Spec (.of k))] {d : ℕ} (hd : IsPureDimensional d X)
-  {Z : Scheme.{u}} [IsReduced Z] (h : Z ⟶ X)
-  (hZ : Dense (h ⁻¹ᵁ (X ↘ Spec (.of k)).smoothLocus : Set Z))
-
-include hd hZ in
-/-- For `X` pure of dimension `d` over a field and a reduced scheme `Z` over `X` in which the
-inverse image of the smooth locus is dense, that of the smooth locus of dimension `d` is
-scheme-theoretically dense. This is the condition under which
-`TauCeti.AlgebraicGeometry.nashBlowupLift` is defined and its universal property holds. -/
-theorem isSchemeTheoreticallyDominant_preimage_smoothLocusOfDim_ι :
-    IsSchemeTheoreticallyDominant (h ⁻¹ᵁ smoothLocusOfDim k X d).ι := by
-  rw [smoothLocusOfDim_eq_smoothLocus hd]
-  have := Opens.isDominant_ι hZ
-  exact .of_isDominant _
-
-end Field
 
 end
 

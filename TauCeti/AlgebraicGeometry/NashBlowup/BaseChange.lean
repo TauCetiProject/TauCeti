@@ -330,6 +330,19 @@ theorem nashBlowupBaseChangeIso_hom_snd [IsNoetherianRing R] :
     (nashBlowupBaseChangeIso H d).hom ≫ pullback.snd _ _ = nashBlowup S X' d ↘ Spec (.of S) :=
   (isPullback_nashBlowupBaseChangeMap_over H d).isoPullback_hom_snd
 
+/-- The inverse of the base change isomorphism, followed by the morphism of Nash blowups over
+`X' ⟶ X`, is the first projection. -/
+@[reassoc (attr := simp)]
+theorem nashBlowupBaseChangeIso_inv_nashBlowupBaseChangeMap [IsNoetherianRing R] :
+    (nashBlowupBaseChangeIso H d).inv ≫ nashBlowupBaseChangeMap H d = pullback.fst _ _ :=
+  (isPullback_nashBlowupBaseChangeMap_over H d).isoPullback_inv_fst
+
+/-- The inverse of the base change isomorphism lies over `Spec S`. -/
+@[reassoc, simp]
+theorem nashBlowupBaseChangeIso_inv_over [IsNoetherianRing R] :
+    (nashBlowupBaseChangeIso H d).inv ≫ (nashBlowup S X' d ↘ Spec (.of S)) = pullback.snd _ _ :=
+  (isPullback_nashBlowupBaseChangeMap_over H d).isoPullback_inv_snd
+
 /-- Along the morphism of Nash blowups over a base change `X' ⟶ X`, the Nash cotangent bundle of `X`
 pulls back to that of `X'`. -/
 def nashBlowupBaseChangeMapCotangentIso :

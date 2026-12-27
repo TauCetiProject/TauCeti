@@ -419,8 +419,7 @@ theorem isIso_nashModificationLift_of_existsUnique [IsReduced U] {X₁ : Scheme.
     (nashModificationQuotientπ F r U hF hr) (rank_nashModificationQuotient F r U hF hr)
   have hl := nashModificationLift_toBase F r U hF hr p q₁ hq₁
   have : IsSchemeTheoreticallyDominant (π ⁻¹ᵁ U).ι :=
-    have := Opens.isDominant_ι (dense_preimage_nashModificationToBase F r U hF hr)
-    .of_isDominant _
+    isSchemeTheoreticallyDominant_preimage_nashModificationToBase F r U hF hr le_rfl
   refine ⟨s, (H p hD q₁ hq₁).unique ?_ ?_, nashModification_hom_ext F r U hF hr π ?_ ?_⟩
   · have h : (nashModificationLift F r U hF hr p q₁ hq₁ ≫ s) ≫ p = p := by
       rw [Category.assoc, hs, hl]
