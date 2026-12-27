@@ -8,10 +8,13 @@ module
 public import TauCeti.Algebra.Module.CharacterModule.Completion
 public import TauCeti.NumberTheory.Padics.Completion
 public import TauCeti.NumberTheory.Padics.Characters
-import TauCeti.Algebra.Module.Torsion.PrimaryComponent
-import TauCeti.RingTheory.Finiteness.Cardinality
-import TauCeti.RingTheory.Ideal.Span.Basic
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+public import TauCeti.RingTheory.Finiteness.Cardinality
+public import TauCeti.RingTheory.Ideal.Span.Basic
+public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
+import TauCeti.Algebra.GroupAction.Equiv
+import TauCeti.Algebra.Module.Torsion.Powers
+import TauCeti.NumberTheory.Padics.Module
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # The p-adic character double dual
@@ -48,7 +51,9 @@ def padicCompletionEquivBidual :
         (isAddPGroup_primaryComponent_span_natCast p ℤ (CharacterModule A))).symm).trans
         (padicCharacterEquiv p A).symm.addMonoidHomCongrLeft
 
-private theorem coe_symm_padicCompletionEquivBidual
+/-- Transporting a bidual value to the rational circle gives the general adic bidual
+evaluated at the corresponding primary character. -/
+theorem coe_symm_padicCompletionEquivBidual
     (h : (𝔭).FG)
     (x : PadicCompletion p A) (f : A →+ D) :
     ((ratCirclePrimaryEquivPadicQuotient p).symm (padicCompletionEquivBidual p A x f)).val =
@@ -85,18 +90,12 @@ open scoped PadicCompletion in
 @[simp] theorem padicCompletionEquivBidual_smul (a : ℤ_[p]) (x : PadicCompletion p A)
     (f : A →+ D) :
     padicCompletionEquivBidual p A (a • x) f = a • padicCompletionEquivBidual p A x f := by
-  obtain ⟨n, hn⟩ :=
-    isAddPGroup_primaryComponent_span_natCast p ℤ (CharacterModule A) (padicCharacterEquiv p A f)
-  have hf : p ^ n • f = 0 := (padicCharacterEquiv p A).injective (by
-    rw [map_nsmul, hn, map_zero])
-  have hz (y : PadicCompletion p A) : p ^ n • padicCompletionEquivBidual p A y f = 0 := by
-    rw [← map_nsmul, hf, map_zero]
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.mp (PadicInt.appr_spec n a)
-  rw [sub_eq_iff_eq_add, ← Nat.cast_pow] at hb
-  rw [hb, add_smul, mul_smul, add_smul, mul_smul]
-  simp only [Nat.cast_smul_eq_nsmul, map_add, map_nsmul, add_apply,
-    AddMonoidHom.smul_apply, hz, zero_add]
-  rw [smul_comm (p ^ n) b, hz, smul_zero, zero_add]
+  have : IsHausdorff (IsLocalRing.maximalIdeal ℤ_[p]) (PadicCompletion p A) := by
+    rw [PadicInt.maximalIdeal_eq_span_p, ← IsHausdorff.span_natCast_iff (R := ℤ)]
+    infer_instance
+  let e := (padicCompletionEquivBidual p A).symm
+  exact DFunLike.congr_fun (e.symm_map_smul_of_map_smul
+    (PadicInt.map_smul_of_isHausdorff e) a x) f
 
 variable {A} {B : Type*} [AddCommGroup B] [Module.Finite ℤ B]
 

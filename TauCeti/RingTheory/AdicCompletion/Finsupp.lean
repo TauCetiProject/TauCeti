@@ -44,9 +44,8 @@ theorem not_surjective_ofTensorProduct_finsupp {ι : Type*} [Infinite ι]
     {I : Ideal R} (hI : ∀ n : ℕ, I ^ (n + 1) ≠ I ^ n) :
     ¬ Function.Surjective (ofTensorProduct I (ι →₀ R)) := by
   classical
-  have hstep (n : ℕ) : ∃ a ∈ I ^ n, a ∉ I ^ (n + 1) := by
-    by_contra! h
-    exact hI n (le_antisymm (Ideal.pow_le_pow_right n.le_succ) fun _ ↦ h _)
+  have hstep (n : ℕ) : ∃ a ∈ I ^ n, a ∉ I ^ (n + 1) :=
+    exists_mem_notMem_of_lt (lt_of_le_of_ne (Ideal.pow_le_pow_right n.le_succ) (hI n))
   choose a ha ha' using hstep
   let e := Infinite.natEmbedding ι
   let s := AdicCauchySequence.mk I (ι →₀ R)

@@ -64,9 +64,8 @@ def padicCharacterEquivOfIsAddPGroup (hA : IsAddPGroup p A) :
     (A →+ D) ≃+ CharacterModule A := by
   refine AddEquiv.ofBijective (circleComp p A) ⟨circleComp_injective p A, ?_⟩
   intro χ
-  refine exists_circleLift p A χ fun x ↦ ?_
-  obtain ⟨n, hn⟩ := hA x
-  exact AddCommGroup.mem_primaryComponent.mpr ⟨n, by rw [← map_nsmul, hn, map_zero]⟩
+  exact exists_circleLift p A χ fun x ↦
+    (χ : A →+ AddCircle (1 : ℚ)).map_primaryComponent_le p ⟨x, hA x, rfl⟩
 
 /-- The comparison on a `p`-group embeds each value in the rational circle. -/
 @[simp] theorem padicCharacterEquivOfIsAddPGroup_apply (hA : IsAddPGroup p A)

@@ -9,7 +9,6 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Submodule.Defs
 public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
-public import Mathlib.GroupTheory.PGroup
 public import Mathlib.GroupTheory.Torsion
 import TauCeti.Algebra.Group.Primary.Basic
 
@@ -541,22 +540,9 @@ theorem mem_iSup_primaryComponent_iff (hp : Pairwise (_root_.IsCoprime on p)) {x
 
 end Coprime
 
-/-- Torsion by the ideal power `(r) ^ n` means annihilation by its generator `r ^ n`. -/
-theorem mem_torsionBySet_span_singleton_pow_iff {R N : Type*} [CommSemiring R]
-    [AddCommMonoid N] [Module R N]
-    (r : R) (n : ℕ) {x : N} :
-    x ∈ torsionBySet R N ↑(span {r} ^ n) ↔ r ^ n • x = 0 := by
-  rw [span_singleton_pow, torsionBySet_ideal_span_singleton_eq, mem_torsionBy_iff]
-
 end Ideal
 
 namespace TauCeti
-
-variable {R : Type*} [CommSemiring R] (p : ℕ) {B : Type*} [AddCommMonoid B] [Module R B] in
-/-- Torsion by the `n`th power of the ideal `(p)` means annihilation by `p ^ n`. -/
-theorem mem_torsionBySet_pow_iff (b : B) (n : ℕ) :
-    b ∈ Submodule.torsionBySet R B ↑(Ideal.span {(p : R)} ^ n) ↔ p ^ n • b = 0 := by
-  rw [Ideal.mem_torsionBySet_span_singleton_pow_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul R]
 
 variable {R : Type*} [CommRing R] (p : ℕ) {B : Type*} [AddCommMonoid B] [Module R B]
 
