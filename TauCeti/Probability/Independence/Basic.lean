@@ -53,9 +53,6 @@ coordinates are measurable (`ProbabilityTheory.iIndepFun.iIndepSet_preimage`).
 For a finite family of independent measurable events, the probability of avoiding all of them
 is the product of their individual avoidance probabilities
 (`ProbabilityTheory.iIndepSet.measureReal_iInter_compl_eq_prod`).
-The first variable of an independent sequence is independent of the sequence of the remaining ones
-(`ProbabilityTheory.iIndepFun.indepFun_zero_succ`); the measurable map
-`TauCeti.Probability.consSeq` joins the two parts back into one sequence.
 
 Under a finite measure, two measurable random variables with countably many values are independent
 as soon as every cell `f ⁻¹' {a} ∩ g ⁻¹' {b}` has the product mass of `f ⁻¹' {a}` and `g ⁻¹' {b}`
@@ -221,26 +218,6 @@ theorem iIndepFun_of_ae_eq_const_outside_subsingleton {f : ∀ i, Ω → β i} {
     iIndepFun f μ := by
   let : Subsingleton s := ⟨fun i j ↦ Subtype.ext (hs i.property j.property)⟩
   exact (iIndepFun.of_subsingleton (f := fun i : s ↦ f i.val)).of_subtype_of_ae_eq_const_outside hf
-
-/-- Prepend a value to a sequence: the sequence `p.1, p.2 0, p.2 1, …`. This is the inverse of
-splitting a sequence into its first term and the sequence of the remaining ones, as in
-`ProbabilityTheory.iIndepFun.indepFun_zero_succ`. -/
-def consSeq {α : Type*} (p : α × (ℕ → α)) : ℕ → α
-  | 0 => p.1
-  | n + 1 => p.2 n
-
-@[simp]
-lemma consSeq_zero {α : Type*} (p : α × (ℕ → α)) : consSeq p 0 = p.1 := (rfl)
-
-@[simp]
-lemma consSeq_succ {α : Type*} (p : α × (ℕ → α)) (n : ℕ) : consSeq p (n + 1) = p.2 n := (rfl)
-
-/-- Prepending a value to a sequence is measurable for the product σ-algebras. -/
-@[fun_prop]
-lemma measurable_consSeq {α : Type*} [MeasurableSpace α] :
-    Measurable (consSeq : α × (ℕ → α) → ℕ → α) := by
-  refine Measurable.of_eval fun n ↦ ?_
-  cases n <;> simp only [consSeq] <;> fun_prop
 
 end TauCeti.Probability
 

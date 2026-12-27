@@ -11,6 +11,7 @@ public import TauCeti.Probability.Renewal.UnusedTail
 public import Mathlib.Probability.IdentDistribIndep
 import TauCeti.Probability.Renewal.Exponential.Independence
 import TauCeti.Probability.Independence.Basic
+import TauCeti.Probability.Process.PathLaw.Basic
 
 /-!
 # Restarting exponential renewals
