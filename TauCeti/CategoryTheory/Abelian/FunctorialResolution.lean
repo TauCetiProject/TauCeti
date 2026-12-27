@@ -71,6 +71,14 @@ noncomputable def toCokernelFunctor : G ⟶ ι.cokernelFunctor where
 theorem toCokernelFunctor_app (X : C) : ι.toCokernelFunctor.app X = cokernel.π (ι.app X) := by
   simp [toCokernelFunctor]
 
+/-- If `G` preserves zero morphisms, then so does `X ↦ coker (ι_X)`. -/
+instance preservesZeroMorphisms_cokernelFunctor [G.PreservesZeroMorphisms] :
+    ι.cokernelFunctor.PreservesZeroMorphisms where
+  map_zero X Y := by
+    rw [← cancel_epi (cokernel.π (ι.app X))]
+    simp only [← ι.toCokernelFunctor_app, ← ι.toCokernelFunctor.naturality,
+      Functor.map_zero, zero_comp, comp_zero]
+
 /-- The `n`-th iterate `X ↦ Zⁿ X` of `cokernelFunctor ι`, with `Z⁰ X = X` and
 `Zⁿ⁺¹ X = coker (ι : Zⁿ X ⟶ G (Zⁿ X))`: the cosyzygies of the resolution `ι.resolution`. -/
 @[expose, implicit_reducible]

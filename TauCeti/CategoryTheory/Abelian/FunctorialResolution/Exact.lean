@@ -39,13 +39,13 @@ open CategoryTheory Limits
 
 namespace CategoryTheory.NatTrans
 
-variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} [G.Additive] (ι : 𝟭 C ⟶ G)
-  [∀ X, Mono (ι.app X)]
+variable {C : Type*} [Category* C] [Abelian C] {G : C ⥤ C} (ι : 𝟭 C ⟶ G)
 
-/-- If `ι : 𝟭 C ⟶ G` is a monomorphism and `G` keeps a short exact sequence short exact, then so
-does `X ↦ coker (ι_X)`. -/
-theorem shortExact_map_cokernelFunctor {S : ShortComplex C} (hS : S.ShortExact)
-    (hG : (S.map G).ShortExact) : (S.map ι.cokernelFunctor).ShortExact := by
+/-- If `S` is exact with `S.g` an epimorphism, `ι.app S.X₃` is a monomorphism, `G` preserves zero
+morphisms, and `S.map G` is short exact, then `S.map ι.cokernelFunctor` is short exact. -/
+theorem shortExact_map_cokernelFunctor [G.PreservesZeroMorphisms] {S : ShortComplex C}
+    (hS : S.Exact) [Epi S.g] [Mono (ι.app S.X₃)] (hG : (S.map G).ShortExact) :
+    (S.map ι.cokernelFunctor).ShortExact := by
   let v : S ⟶ S.map G := S.mapNatTrans ι
   let q : S.map G ⟶ S.map ι.cokernelFunctor :=
     { τ₁ := cokernel.π (ι.app _)
@@ -54,27 +54,29 @@ theorem shortExact_map_cokernelFunctor {S : ShortComplex C} (hS : S.ShortExact)
       comm₁₂ := cokernel.π_desc _ _ _
       comm₂₃ := cokernel.π_desc _ _ _ }
   have hvq : v ≫ q = 0 := by ext <;> exact cokernel.condition _
-  have := hS.epi_g
   have : Mono v.τ₃ := inferInstanceAs (Mono (ι.app S.X₃))
-  exact hG.of_isColimit_cokernelCofork hS.exact v q hvq
+  exact hG.of_isColimit_cokernelCofork hS v q hvq
     (ShortComplex.isColimitOfIsColimitπ _
       ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₁).symm (cokernelIsCokernel _))
       ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₂).symm (cokernelIsCokernel _))
       ((CokernelCofork.isColimitMapCoconeEquiv _ ShortComplex.π₃).symm (cokernelIsCokernel _)))
 
-variable [PreservesFiniteLimits G] [PreservesFiniteColimits G]
+variable [G.Additive] [∀ X, Mono (ι.app X)] [PreservesFiniteLimits G] [PreservesFiniteColimits G]
 
 /-- If `G` is exact, then so is `X ↦ coker (ι_X)`. -/
 instance preservesHomology_cokernelFunctor : ι.cokernelFunctor.PreservesHomology :=
-  ((Functor.exact_tfae ι.cokernelFunctor).out 1 3).1 fun _ hS ↦
-    ι.shortExact_map_cokernelFunctor hS (hS.map_of_exact G)
+  ((Functor.exact_tfae ι.cokernelFunctor).out 1 3).1 fun (S : ShortComplex C) (hS : S.ShortExact) ↦
+    have := hS.epi_g
+    ι.shortExact_map_cokernelFunctor hS.exact (hS.map_of_exact G)
 
 /-- If `G` is exact, then the cosyzygies of a short exact sequence form short exact sequences. -/
 theorem shortExact_map_cosyzygyFunctor {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     (S.map (ι.cosyzygyFunctor n)).ShortExact := by
   induction n with
   | zero => exact hS
-  | succ n ih => exact ι.shortExact_map_cokernelFunctor ih (ih.map_of_exact G)
+  | succ n ih =>
+    have := ih.epi_g
+    exact ι.shortExact_map_cokernelFunctor ih.exact (ih.map_of_exact G)
 
 /-- If `G` is exact, then so is `X ↦ Zⁿ X`. -/
 instance preservesHomology_cosyzygyFunctor (n : ℕ) :
