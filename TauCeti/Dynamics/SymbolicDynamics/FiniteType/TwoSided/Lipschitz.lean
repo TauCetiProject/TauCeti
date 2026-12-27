@@ -54,9 +54,9 @@ variable [TopologicalSpace α]
 variable (A) in
 /-- The continuous functions on a two-sided subshift of finite type with `|f x - f y| ≤ K θ ^ m`,
 for some `K`, whenever `x` and `y` agree at the coordinates `k` with `|k| < m`. For `0 ≤ θ < 1`
-these are the functions that are Lipschitz for the distance `d_θ x y = θ ^ min {|k| | x k ≠ y k}`, a metric
-if `0 < θ`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the constant
-functions. -/
+these are the functions that are Lipschitz for the distance `d_θ x y = θ ^ min {|k| | x k ≠ y k}`,
+a metric if `0 < θ`; for `1 ≤ θ` they are the bounded continuous functions, and for `θ < 0` the
+constant functions. -/
 def sftTwoSidedLipschitz (θ : ℝ) : Submodule ℝ C(sftTwoSided A, ℝ) where
   carrier := {f | ∃ K, ∀ (m : ℕ) (x y : sftTwoSided A),
     (∀ k : ℤ, k.natAbs < m → x.val k = y.val k) → |f x - f y| ≤ K * θ ^ m}
