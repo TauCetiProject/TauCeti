@@ -116,7 +116,8 @@ theorem compactSpace_of_isPullback {f : F ⟶ G} (hf : QuasiCompactSpace f)
     (sq : IsPullback fst snd f g) : CompactSpace (pointSet E) := by
   obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hZ).1 ‹_›
   have := hf (b ≫ g)
-  exact compactSpace_of_surjectiveOnPoints (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective) sq
+  exact compactSpace_of_surjectiveOnPoints
+    (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective) sq
 
 /-- If `f : F ⟶ G` is quasi-compact and `G` has quasi-compact space of points and an étale atlas,
 for instance is an algebraic space, then the space of points `|F|` is quasi-compact. -/
@@ -215,7 +216,8 @@ theorem iff_compactSpace {S : Scheme.{u}} [IsAffine S] {f : F ⟶ yoneda.obj S}
     QuasiCompactSpace f ↔ CompactSpace (pointSet F) := by
   refine ⟨fun h ↦ h.compactSpace ⟨S, 𝟙 _, .of_isIso _⟩, fun h ↦ ?_⟩
   obtain ⟨V, _, b, hb⟩ := (compactSpace_pointSet_iff_exists_etaleAtlas hF).1 h
-  refine of_comp_surjective (p := b) ?_ (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective)
+  refine of_comp_surjective (p := b) ?_
+    (SurjectiveOnPoints.iff_surjective_ofHom.2 hb.ofHom_surjective)
   rw [← yoneda.map_preimage (b ≫ f), yoneda_map_iff]
   infer_instance
 
