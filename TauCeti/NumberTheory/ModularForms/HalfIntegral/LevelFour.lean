@@ -33,7 +33,7 @@ bound `TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective` on `Γ₀(4)`, of inde
 
 At level `4`, every diamond operator is trivial. Consequently, every form on `Γ₁(4)` has
 trivial character and is the restriction of a unique form on `Γ₀(4)`, so the two spaces have
-the same dimension.
+the same dimension. Restriction also identifies their cusp-form subspaces.
 
 The second part of the file counts the cusp forms:
 
@@ -69,6 +69,8 @@ from the constant term `-1/64` of `F` at the cusp `0`
 * `TauCeti.HalfIntegralForm.finrank_four`: `dim M_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ + 1`.
 * `TauCeti.HalfIntegralForm.diamondOp_four`: every diamond operator at level `4` is the identity.
 * `TauCeti.HalfIntegralForm.charSpace_one_four`: every form on `Γ₁(4)` has trivial character.
+* `TauCeti.HalfIntegralForm.map_cuspSpace_restrict_Gamma1_four`: restriction sends the cusp
+  subspace on `Γ₀(4)` onto that on `Γ₁(4)`.
 * `TauCeti.HalfIntegralForm.finrank_Gamma1_four`: the same dimension formula on `Γ₁(4)`.
 
 * `TauCeti.HalfIntegralForm.coeff_zero_frickeOperator_cohenForm_one`:
@@ -224,6 +226,14 @@ theorem restrict_Gamma1_four_bijective :
     Function.Bijective (restrict (k := k) (Gamma1_le_Gamma0 4)) := by
   refine ⟨restrict_injective _, LinearMap.range_eq_top.mp ?_⟩
   rw [← charSpace_one_eq_range (dvd_refl 4), charSpace_one_four]
+
+/-- Restriction maps the cusp subspace on `Γ₀(4)` onto the cusp subspace on `Γ₁(4)`. -/
+@[simp]
+theorem map_cuspSpace_restrict_Gamma1_four :
+    (cuspSpace k (Gamma0 4)).map (restrict (Gamma1_le_Gamma0 4)) = cuspSpace k (Gamma1 4) := by
+  have hsurj := (restrict_Gamma1_four_bijective (k := k)).2
+  rw [← comap_restrict_cuspSpace (Gamma1_le_Gamma0 4)]
+  exact Submodule.map_comap_eq_of_surjective hsurj _
 
 /-- Restriction from `Γ₀(4)` to `Γ₁(4)` as a `ℂ`-linear equivalence of forms of weight
 `k + 1/2`. -/

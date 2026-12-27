@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm.Basic
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Fuchsian
-import TauCeti.NumberTheory.ModularForms.WithCenter
 
 /-!
 # Forms on a subgroup and on its extension by `-I`
@@ -17,8 +15,7 @@ In half-integral weight the central element `-I` acts trivially, so a form on `�
 equivalence when `Γ' ≤ Γ ≤ Γ'.adjoinNegOne`. These equivalences preserve cusp forms.
 
 The extension equivalence identifies the cusp subspaces on `Γ` and `Γ.adjoinNegOne`
-(`TauCeti.HalfIntegralForm.map_cuspSpace_adjoinNegOneEquiv`). At level `4`, restriction
-identifies the cusp subspaces on `Γ₀(4)` and `Γ₁(4)`.
+(`TauCeti.HalfIntegralForm.map_cuspSpace_adjoinNegOneEquiv`).
 
 ## Main definitions
 
@@ -31,8 +28,6 @@ identifies the cusp subspaces on `Γ₀(4)` and `Γ₁(4)`.
 * `TauCeti.HalfIntegralForm.restrict_bijective_of_le_adjoinNegOne`: restriction is bijective.
 * `TauCeti.HalfIntegralForm.isCuspForm_adjoinNegOne_iff`: extension preserves cusp forms.
 * `TauCeti.HalfIntegralForm.map_cuspSpace_adjoinNegOneEquiv`: the cusp subspaces correspond.
-* `TauCeti.HalfIntegralForm.map_cuspSpace_restrict_Gamma1_four`: restriction sends the cusp
-  subspace on `Γ₀(4)` onto that on `Γ₁(4)`.
 -/
 public section
 
@@ -121,18 +116,6 @@ theorem map_cuspSpace_adjoinNegOneEquiv :
   ext f
   rw [Submodule.mem_map_equiv, adjoinNegOneEquiv_symm_apply,
     mem_cuspSpace, mem_cuspSpace, isCuspForm_restrict_iff]
-
-/-- Restriction maps the cusp subspace on `Γ₀(4)` onto the cusp subspace on `Γ₁(4)`. -/
-@[simp]
-theorem map_cuspSpace_restrict_Gamma1_four :
-    (cuspSpace k (Gamma0 4)).map (restrict (Gamma1_le_Gamma0 4)) = cuspSpace k (Gamma1 4) := by
-  have hle : Gamma0 4 ≤ (Gamma1 4).adjoinNegOne := by
-    rw [← Subgroup.withCenter_eq_adjoinNegOne, Subgroup.withCenter_def, ← sl2zToPSL2R_ker,
-      ← Subgroup.comap_map_eq, Gamma1_map_eq_Gamma0_map (N := 4) (by decide)]
-    exact Subgroup.le_comap_map _ _
-  have hsurj := (restrict_bijective_of_le_adjoinNegOne (k := k) (Gamma1_le_Gamma0 4) hle).2
-  rw [← comap_restrict_cuspSpace (Gamma1_le_Gamma0 4)]
-  exact Submodule.map_comap_eq_of_surjective hsurj _
 
 end HalfIntegralForm
 
