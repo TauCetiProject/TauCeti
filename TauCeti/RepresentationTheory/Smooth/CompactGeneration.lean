@@ -49,7 +49,7 @@ public section
 
 open CategoryTheory Limits Opposite Representation DerivedCategory
 
-universe u v
+universe u v w
 
 namespace TauCeti.SmoothRep
 
@@ -71,6 +71,8 @@ private theorem projective_of_ofObj (hc : ∀ K ∈ 𝒦, IsCompact (K : Set G))
 
 variable (A)
 
+section
+
 variable [HasDerivedCategory.{max u v} (SmoothRep.{max u v} A G)]
 
 /-- If `U` is a compact open subgroup of invertible pro-order in `A`, then the permutation
@@ -84,6 +86,8 @@ theorem isCompactForCoproducts_singleFunctor_ofMulAction_quotient (U : OpenSubgr
   isCompactForCoproducts_singleFunctor_obj_of_projective
     (isCompactForCoproducts_ofMulAction_quotient A U) n
 
+end
+
 variable {A}
 
 /-- **Invariants detect zero objects.** Let `𝒦` be a class of open subgroups of `G` such that each
@@ -91,6 +95,7 @@ open subgroup contains a member of `𝒦`. An object `E` of the unbounded derive
 representations is zero if and only if the `K`-invariants of every cohomology object of `E` vanish
 for all `K ∈ 𝒦`. Compactness and invertible pro-order of the members of `𝒦` are not needed. -/
 theorem isZero_iff_forall_isZero_invariantsFunctor_obj_homologyFunctor_obj
+    [HasDerivedCategory.{w} (SmoothRep.{max u v} A G)]
     (h𝒦 : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U)
     (E : DerivedCategory (SmoothRep.{max u v} A G)) :
     IsZero E ↔ ∀ K ∈ 𝒦, ∀ n : ℤ, IsZero ((invariantsFunctor A (K : Subgroup G)).obj
@@ -106,6 +111,8 @@ theorem isZero_iff_forall_isZero_invariantsFunctor_obj_homologyFunctor_obj
   rw [Category.comp_id]
   -- The carrier of the coyoneda module is by definition the type of these morphisms.
   exact this.elim g 0
+
+variable [HasDerivedCategory.{max u v} (SmoothRep.{max u v} A G)]
 
 /-- **Compact generation.** Let `𝒦` be a class of compact open subgroups of invertible pro-order in
 `A` such that each open subgroup of `G` contains a member of `𝒦`. The representations `A[G ⧸ K]` for
