@@ -413,8 +413,8 @@ private noncomputable def integralFormToGeneric :
   __ := (AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK).toAlgHom.toRingHom.comp
     ((localizedFormSpecialize D Qv K).toRingHom.comp (integralFormToLocalized D))
   commutes' a := by
-    change AlgEquiv.cast (R := K) (A := QuantizedEnvelopingAlgebra D) hK
-      (localizedFormSpecialize D Qv K (integralFormToLocalized D (algebraMap _ _ a))) = _
+    simp only [RingHom.toFun_eq_coe, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+      AlgEquiv.coe_toAlgHom]
     rw [integralFormToLocalized_algebraMap, AlgHom.commutes,
       IsScalarTower.algebraMap_apply 𝓡 K (QuantizedEnvelopingAlgebra D _), AlgEquiv.commutes,
       SerreCoefficientRing.algebraMap_laurentEval_parameter
