@@ -130,6 +130,14 @@ theorem Hom.isElementaryModification_iff_of_iso {M' N' : Z.Modules} {f' : M' ⟶
     infer_instance
   · exact mono_of_mono_fac w
 
+/-- For morphisms of vector bundles, being an elementary modification is invariant under
+isomorphisms of the source and of the target in the category of vector bundles. -/
+theorem Hom.isElementaryModification_hom_iff_of_iso {E E' F F' : FiniteLocallyFreeSheaf Z}
+    {φ : E ⟶ F} {φ' : E' ⟶ F'} (eE : E ≅ E') (eF : F ≅ F') (w : φ ≫ eF.hom = eE.hom ≫ φ') :
+    φ.hom.IsElementaryModification γ ↔ φ'.hom.IsElementaryModification γ :=
+  Hom.isElementaryModification_iff_of_iso ((ObjectProperty.ι _).mapIso eE)
+    ((ObjectProperty.ι _).mapIso eF) ((ObjectProperty.ι _).map_commSq ⟨w⟩).w
+
 /-- Let `f : M ⟶ N` and `f' : M' ⟶ N'` be elementary modifications along a preimmersion. A map
 from `f` to `f'` that is an isomorphism `N ≅ N'` on the targets is an isomorphism `M ≅ M'` on the
 sources. -/

@@ -191,11 +191,8 @@ theorem twistMap₀₁_naturality (φ : E ⟶ E') :
 /-- The map `E₂ ⟶ E₁^τ` is a modification at the image `pole'` of the pole under Frobenius. -/
 theorem isElementaryModification_twistMap₀₁ (hp : qPowerFrobeniusOver k a ha S ≫ pole = pole') :
     E.twistMap₀₁.hom.IsElementaryModification (graphSection pole') :=
-  (Scheme.Modules.Hom.isElementaryModification_iff_of_iso
-    ((ObjectProperty.ι _).mapIso E.frobeniusIso) (Iso.refl _)
-    ((Category.comp_id _).trans
-      ((ObjectProperty.ι _).congr_map E.frobeniusIso_hom_twistMap₀₁).symm)).1
-    (isElementaryModification_frobeniusTwist_map E.isElementaryModification_map₀₁ hp)
+  (Scheme.Modules.Hom.isElementaryModification_hom_iff_of_iso E.frobeniusIso (Iso.refl _)
+    (by simp)).1 (isElementaryModification_frobeniusTwist_map E.isElementaryModification_map₀₁ hp)
 
 variable (hp : qPowerFrobeniusOver k a ha S ≫ pole = pole')
   (h : Disjoint (Set.range (graphSection pole')) (Set.range (graphSection zero)))
@@ -302,8 +299,8 @@ def partialFrobeniusZero (hz : qPowerFrobeniusOver k a ha S ≫ zero = zero')
       frobeniusIso := Iso.refl _
       isElementaryModification_map₀₁ := E.isElementaryModification_intersectionSnd h
       isElementaryModification_map₂₁ :=
-        (Scheme.Modules.Hom.isElementaryModification_iff_of_iso (Iso.refl _)
-          ((ObjectProperty.ι _).mapIso E.frobeniusIso) (Category.id_comp _).symm).1
+        (Scheme.Modules.Hom.isElementaryModification_hom_iff_of_iso (Iso.refl _) E.frobeniusIso
+          (by simp)).1
           (isElementaryModification_frobeniusTwist_map
             (E.isElementaryModification_intersectionFst h) hz) }
   map φ :=
@@ -449,8 +446,11 @@ theorem amalgamInl_amalgamPartialFrobeniusZeroIso_hom :
 @[simp]
 theorem amalgamInr_amalgamPartialFrobeniusZeroIso_hom :
     amalgamInr _ hp _ ≫ (E.amalgamPartialFrobeniusZeroIso hp hz h).hom =
-      (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ :=
-  IsPushout.inr_isoIsPushout_hom _ _ _ _
+      (frobeniusTwistIso f S ha).hom.app E.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E.map₂₁ :=
+  (IsPushout.inr_isoIsPushout_hom _ _ _ _).trans
+    ((frobeniusTwistIso f S ha).hom.naturality E.map₂₁)
 
 @[simp]
 theorem twistMap₀₁_amalgamPartialFrobeniusZeroIso_inv :
@@ -461,9 +461,10 @@ theorem twistMap₀₁_amalgamPartialFrobeniusZeroIso_inv :
     (Iso.comp_inv_eq _).2 (E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
 
 @[simp]
-theorem map_map₂₁_amalgamPartialFrobeniusZeroIso_inv :
-    (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
-        (E.amalgamPartialFrobeniusZeroIso hp hz h).inv =
+theorem frobeniusTwistIso_hom_app_map_map₂₁_amalgamPartialFrobeniusZeroIso_inv :
+    (frobeniusTwistIso f S ha).hom.app E.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E.map₂₁ ≫ (E.amalgamPartialFrobeniusZeroIso hp hz h).inv =
       amalgamInr ((partialFrobeniusZero hz h).obj E) hp _ :=
   (Category.assoc _ _ _).symm.trans <|
     (Iso.comp_inv_eq _).2 (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h).symm
@@ -484,7 +485,9 @@ theorem amalgamInr_amalgamPartialFrobeniusZeroIso_hom_assoc
     {F : FiniteLocallyFreeSheaf (pullback S.hom f)}
     (g : ((baseChange (qPowerFrobeniusOver k a ha S) hp hz).obj E).E₁ ⟶ F) :
     amalgamInr _ hp _ ≫ (E.amalgamPartialFrobeniusZeroIso hp hz h).hom ≫ g =
-      (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫ g :=
+      (frobeniusTwistIso f S ha).hom.app E.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E.map₂₁ ≫ g :=
   (CommSq.mk (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h)).w_assoc g
 
 @[simp]
@@ -498,11 +501,12 @@ theorem twistMap₀₁_amalgamPartialFrobeniusZeroIso_inv_assoc
     congrArg (amalgamInl _ hp _ ≫ ·) (Iso.hom_inv_id_assoc _ g)
 
 @[simp]
-theorem map_map₂₁_amalgamPartialFrobeniusZeroIso_inv_assoc
+theorem frobeniusTwistIso_hom_app_map_map₂₁_amalgamPartialFrobeniusZeroIso_inv_assoc
     {F : FiniteLocallyFreeSheaf (pullback S.hom f)}
     (g : ((partialFrobeniusZero hz h).obj E).amalgam hp _ ⟶ F) :
-    (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
-        (E.amalgamPartialFrobeniusZeroIso hp hz h).inv ≫ g =
+    (frobeniusTwistIso f S ha).hom.app E.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E.map₂₁ ≫ (E.amalgamPartialFrobeniusZeroIso hp hz h).inv ≫ g =
       amalgamInr ((partialFrobeniusZero hz h).obj E) hp _ ≫ g :=
   (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom_assoc hp hz h _).symm.trans <|
     congrArg (amalgamInr _ hp _ ≫ ·) (Iso.hom_inv_id_assoc _ g)
@@ -522,13 +526,16 @@ theorem amalgamPartialFrobeniusZeroIso_hom_naturality {E E' : TwoLegShtuka ha po
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
           φ.hom₁ := by
     rw [← (frobeniusTwistIso f S ha).hom.naturality, twistMap₀₁_naturality_assoc]
-  have h₂ : (frobeniusTwist f S ha).map φ.hom₂ ≫ (frobeniusTwist f S ha).map E'.map₂₁ ≫
-        (frobeniusTwistIso f S ha).hom.app E'.E₁ =
-      (frobeniusTwist f S ha).map E.map₂₁ ≫ (frobeniusTwistIso f S ha).hom.app E.E₁ ≫
+  have h₂ : (frobeniusTwist f S ha).map φ.hom₂ ≫ (frobeniusTwistIso f S ha).hom.app E'.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E'.map₂₁ =
+      (frobeniusTwistIso f S ha).hom.app E.E₂ ≫
+        (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
+          E.map₂₁ ≫
         (FiniteLocallyFreeSheaf.pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S))).map
           φ.hom₁ := by
-    rw [← (frobeniusTwistIso f S ha).hom.naturality, ← Functor.map_comp_assoc,
-      ← Functor.map_comp_assoc, φ.map₂₁_comm]
+    rw [(frobeniusTwistIso f S ha).hom.naturality_assoc, ← Functor.map_comp, ← Functor.map_comp,
+      φ.map₂₁_comm]
   apply (bicartesianSq_amalgam _ hp _).toIsPushout.hom_ext
   · rw [amalgamInl_amalgamMap_assoc, amalgamInl_amalgamPartialFrobeniusZeroIso_hom,
       amalgamInl_amalgamPartialFrobeniusZeroIso_hom_assoc]
@@ -550,8 +557,7 @@ def partialFrobeniusZeroCompPoleIso :
       (E.amalgamPartialFrobeniusZeroIso hp hz h) ((frobeniusTwistIso f S ha).app E.E₂)
       ((E.amalgamInl_amalgamPartialFrobeniusZeroIso_hom hp hz h).trans
         E.frobeniusBaseChangeE₀Iso_hom_map.symm)
-      ((E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h).trans
-        ((frobeniusTwistIso f S ha).hom.naturality E.map₂₁))
+      (E.amalgamInr_amalgamPartialFrobeniusZeroIso_hom hp hz h)
       ((Category.id_comp _).trans E.map_frobeniusBaseChangeE₀Iso_hom_comp.symm))
     fun φ ↦ hom_ext_of_hom₁ (amalgamPartialFrobeniusZeroIso_hom_naturality hp hz h φ)
 
@@ -614,6 +620,9 @@ theorem twistMap₀₁_partialFrobeniusPole_obj :
 /-- The intersection of `E₁` and `E₁^τ` inside their amalgamated sum over `E₂` is `E₂`. -/
 def intersectionPartialFrobeniusPoleIso :
     ((partialFrobeniusPole hp h).obj E).intersection h ≅ E.E₂ :=
+  -- The square of the amalgamated sum of `E` fits after unfolding `partialFrobeniusPole` on
+  -- objects: its `E₀`, `E₁`, `E₂`, `map₀₁` and `map₂₁`. The four lemmas on `intersectionFst` and
+  -- `intersectionSnd` below use the same unfolding.
   (bicartesianSq_intersection _ h).toIsPullback.isoIsPullback _ _
     (E.bicartesianSq_amalgam hp h).toIsPullback
 
