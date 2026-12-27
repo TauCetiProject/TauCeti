@@ -17,9 +17,9 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Star
-import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
+import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Topology.Instances.Matrix.Trace
 
@@ -242,8 +242,7 @@ theorem mul_mul_eq_of_hasDerivAt_of_entries {𝕜 𝕜' l m n p : Type*} [RCLike
         fun i j ↦ (hG s i j).hasDerivWithinAt) (fun i j ↦ (hB s i j).hasDerivWithinAt) i j
     rwa [hasDerivWithinAt_univ, Matrix.add_mul, h s, Matrix.zero_apply] at h'
   ext i j
-  exact is_const_of_deriv_eq_zero (fun t ↦ (hF t i j).differentiableAt)
-    (fun t ↦ (hF t i j).deriv) x y
+  exact TauCeti.is_const_of_hasDerivAt_zero (fun t ↦ hF t i j) x y
 
 variable {𝕜 𝕜' ι : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
   [NormedAlgebra 𝕜 𝕜'] [Fintype ι] [DecidableEq ι]
