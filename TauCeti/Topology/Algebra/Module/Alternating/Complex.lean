@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
+import TauCeti.LinearAlgebra.Complex.Conjugation
 
 /-!
 # Real and imaginary parts of complex-valued continuous alternating maps
@@ -22,6 +24,8 @@ again, and its imaginary part, the composition with `Complex.imCLM`, is zero.
   map.
 * `ContinuousAlternatingMap.ext_reCLM_imCLM`: complex-valued maps with the same real and imaginary
   parts are equal.
+* `ContinuousAlternatingMap.complexificationEquiv`: complex-valued maps are the complexification
+  `ℂ ⊗[ℝ] (M [⋀^ι]→L[ℝ] ℝ)` of the real-valued ones.
 -/
 
 public section
@@ -48,6 +52,8 @@ end Complex
 
 namespace ContinuousAlternatingMap
 
+open scoped TensorProduct
+
 variable {M ι : Type*} [TopologicalSpace M] [AddCommGroup M] [Module ℝ M]
 
 /-- Complex-valued continuous alternating maps with the same real and imaginary parts are
@@ -59,5 +65,52 @@ theorem ext_reCLM_imCLM {f g : M [⋀^ι]→L[ℝ] ℂ}
       Complex.imCLM.compContinuousAlternatingMap g) : f = g := by
   ext v
   exact Complex.ext congr($hre v) congr($him v)
+
+/-- A complex-valued continuous alternating map is the sum of its real part and `i` times its
+imaginary part, both viewed as complex-valued. -/
+theorem ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM (f : M [⋀^ι]→L[ℝ] ℂ) :
+    Complex.ofRealCLM.compContinuousAlternatingMap (Complex.reCLM.compContinuousAlternatingMap f) +
+        Complex.I • Complex.ofRealCLM.compContinuousAlternatingMap
+          (Complex.imCLM.compContinuousAlternatingMap f) = f := by
+  ext v
+  simpa [mul_comm] using Complex.re_add_im (f v)
+
+/-- Mathlib's bilinear composition map evaluates to the composition. -/
+private theorem compContinuousAlternatingMapₗ_ofRealCLM_apply (c : M [⋀^ι]→L[ℝ] ℝ) :
+    Complex.ofRealCLM.compContinuousAlternatingMapₗ ℝ M ℝ ℂ c =
+      Complex.ofRealCLM.compContinuousAlternatingMap c :=
+  rfl
+
+/-- Complex-valued continuous alternating maps are the complexification of the real-valued ones:
+the complex-linear equivalence `ℂ ⊗[ℝ] (M [⋀^ι]→L[ℝ] ℝ) ≃ₗ[ℂ] M [⋀^ι]→L[ℝ] ℂ` sending `z ⊗ c` to
+`z c`. -/
+noncomputable def complexificationEquiv :
+    ℂ ⊗[ℝ] (M [⋀^ι]→L[ℝ] ℝ) ≃ₗ[ℂ] M [⋀^ι]→L[ℝ] ℂ :=
+  LinearEquiv.ofBijective
+    ((Complex.ofRealCLM.compContinuousAlternatingMapₗ ℝ M ℝ ℂ).liftBaseChange ℂ) <| by
+  constructor
+  · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
+    intro u hu
+    obtain ⟨a, b, rfl⟩ := TauCeti.exists_one_tmul_add_I_tmul u
+    have hv (v : ι → M) : (a v : ℂ) + Complex.I * b v = 0 := by
+      simpa [compContinuousAlternatingMapₗ_ofRealCLM_apply] using
+        congr($(LinearMap.mem_ker.1 hu) v)
+    have ha : a = 0 := ext fun v ↦ by simpa using congrArg Complex.re (hv v)
+    have hb : b = 0 := ext fun v ↦ by simpa using congrArg Complex.im (hv v)
+    simp [ha, hb]
+  · intro f
+    refine ⟨1 ⊗ₜ Complex.reCLM.compContinuousAlternatingMap f +
+      Complex.I ⊗ₜ Complex.imCLM.compContinuousAlternatingMap f, ?_⟩
+    simpa [compContinuousAlternatingMapₗ_ofRealCLM_apply] using
+      ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM f
+
+/-- The complexification equivalence sends `z ⊗ c` to `z c`. -/
+@[simp]
+theorem complexificationEquiv_tmul_apply (z : ℂ) (c : M [⋀^ι]→L[ℝ] ℝ) (v : ι → M) :
+    complexificationEquiv (z ⊗ₜ[ℝ] c) v = z * c v := by
+  have h : complexificationEquiv (z ⊗ₜ[ℝ] c) =
+      z • Complex.ofRealCLM.compContinuousAlternatingMap c :=
+    LinearMap.liftBaseChange_tmul _ _ _ _
+  simp [h]
 
 end ContinuousAlternatingMap
