@@ -60,7 +60,8 @@ gradings.
 
 The declarations are in the namespace `TauCeti.Floer.IsUnitaryCylinderFrame`.
 
-* `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized operator is Fredholm.
+* `isFredholm_jetOperator_floerFrameConformalJetCoeff`: the linearized operator is Fredholm. This
+  needs `σ` only nondegenerate, not closed.
 * `index_jetOperator_floerFrameConformalJetCoeff`: its index, for arbitrary caps.
 * `index_jetOperator_floerFrameConformalJetCoeff_transportAlong`: its index, for matched caps.
 
@@ -186,7 +187,7 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
   {x₁ : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H₁ t)) 1}
 
 variable (hχ : IsUnitaryCylinderFrame σ J u χ)
-  (hσ : σ.IsSymplectic) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
+  (hσ : σ.IsNondegenerate) (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)] (htor : cov.IsTorsionFree)
   (hJ : ∀ z, ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 1
     (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
@@ -227,16 +228,13 @@ private theorem exists_path_forall_apply_eq :
   have hX {H : ℝ → M → ℝ} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H)) :
       ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2 (fun p : ℝ × M ↦
         (⟨p.2, σ.hamiltonianVectorField (H p.1) p.2⟩ : TangentBundle I M)) :=
-    hσ.isNondegenerate.contMDiff_hamiltonianVectorField_uncurry (by simp)
+    hσ.contMDiff_hamiltonianVectorField_uncurry (by simp)
       (by simpa [two_add_one_eq_three] using hH)
-  have hHam {H : ℝ → M → ℝ} (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) 3 (uncurry H)) (t : ℝ) :
-      ContMDiff I 𝓘(ℝ) 2 (H t) :=
-    (hH.comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by norm_num)
-  obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ.isNondegenerate cov hJ hKs hKt hJp hKsp hKtp hχ
+  obtain ⟨S, hS⟩ := exists_path_floerFrameCoeff hσ cov hJ hKs hKt hJp hKsp hKtp hχ
   obtain ⟨S₀, hS₀⟩ := h₀.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) (hHam hH₀) (hX hH₀) hx₀
+    (periodic_of_eventually_eq hKtp h₀.perturbation_snd_eq) ((hX hH₀).of_le one_le_two) hx₀
   obtain ⟨S₁, hS₁⟩ := h₁.isUnitaryOrbitFrame.exists_loop_trivializedCoeff hσ
-    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) (hHam hH₁) (hX hH₁) hx₁
+    (periodic_of_eventually_eq hKtp h₁.perturbation_snd_eq) ((hX hH₁).of_le one_le_two) hx₁
   have hu : MDifferentiable 𝓘(ℝ, ℝ × ℝ) I u := hχ.contMDiff_map.mdifferentiable one_ne_zero
   refine ⟨S, S₀, S₁, S.continuous,
     tendsto_path_floerFrameCoeff cov htor (fun _ ↦ interior_mem_atBot.2) h₀ hu (hX hH₀) hS hS₀.1,
@@ -245,13 +243,14 @@ private theorem exists_path_forall_apply_eq :
   rw [floerFrameConformalJetCoeff_apply, hS]
   simp [smul_sub, smul_smul, add_assoc]
 
-/-- **The linearized Floer operator along a cylinder is Fredholm.** Let `(M, σ)` be a symplectic
-manifold, let the almost complex structures `J` and the perturbation `Ks ds + Kt dt` on the cylinder
-be one-periodic in `t`, with `J` of class `C¹` and `Ks`, `Kt` of class `C²` near the graph of a map
-`u`, and let `χ` be a unitary frame along `u`. Suppose that `u`, with this frame, converges at the
-ends `s → -∞` and `s → ∞` to contractible one-periodic orbits `x₀` and `x₁` of `C³` Hamiltonians,
-nondegenerate as fixed points of the time-one maps (`TauCeti.Floer.IsUnitaryOrbitEnd`). Then the
-linearized Floer operator along `u` for a torsion-free connection, read in the frame `χ`, is a
+/-- **The linearized Floer operator along a cylinder is Fredholm.** Let `σ` be a nondegenerate
+two-form on `M`, not necessarily closed, let the almost complex structures `J` and the perturbation
+`Ks ds + Kt dt` on the cylinder be one-periodic in `t`, with `J` of class `C¹` and `Ks`, `Kt` of
+class `C²` near the graph of a map `u`, and let `χ` be a unitary frame along `u`. Suppose that `u`,
+with this frame, converges at the ends `s → -∞` and `s → ∞` to contractible one-periodic orbits `x₀`
+and `x₁` of `C³` Hamiltonians, nondegenerate as fixed points of the time-one maps
+(`TauCeti.Floer.IsUnitaryOrbitEnd`). Then the linearized Floer operator along `u` for a torsion-free
+connection, read in the frame `χ`, is a
 Fredholm operator
 `W^{1,p}(ℝ × S¹, F) → L^p(ℝ × S¹, F)` for `2 ≤ p < ∞`.
 
@@ -408,7 +407,7 @@ theorem index_jetOperator_floerFrameConformalJetCoeff
     (fun _ ↦ hω.isHamiltonianVectorField_hamiltonianVectorField _) hHam₁ (hX₁.of_le (by simp)) x₁
   have hF := hχ.isAsymptoticCylinderFrame h₀ h₁ (hX₀.of_le (by simp)) (hX₁.of_le (by simp)) hρ₀ hρ₁
     hρΨ₀ hρΨ₁
-  have hidx := hχ.index_eq_frameConleyZehnderIndex_sub hσ cov htor hJ hKs hKt hJp hKsp hKtp
+  have hidx := hχ.index_eq_frameConleyZehnderIndex_sub hω cov htor hJ hKs hKt hJp hKsp hKtp
     (hH₀.of_le (by simp)) (hH₁.of_le (by simp)) hx₀ hx₁ h₀ h₁ hρ₀ hρ₁ hρΨ₀ hρΨ₁ hσ₀ hσ₁
   have hgr := hF.two_mul_chern_add_grading_sub_eq hω (hc _) (hc _)
     (exists_isSmoothBasedCap_orbitLoop hX₀ x₀) (exists_isSmoothBasedCap_orbitLoop hX₁ x₁)
