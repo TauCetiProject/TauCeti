@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Chain.Grid
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Weight.Admissible
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Parameter.BlockRule
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Rank
-import TauCeti.NumberTheory.ModularForms.ThetaLift.Target.Parameter
 
 /-!
 # The steps of the grids of admissible data
