@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Topology.LocallyConstant.Algebra
 public import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.Basic
-import Mathlib.RingTheory.LocalProperties.Submodule
 import TauCeti.RingTheory.Localization.AtPrime.Basic
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant.AlgHom
 
 /-!
 # Locally constant powers of units
@@ -52,38 +52,26 @@ namespace Units
 
 variable {R : Type*} [CommRing R]
 
-/-- The element `∑ₙ uⁿ eₙ` of `R`, for `eₙ` the idempotent of the fibre `f⁻¹{n}`. -/
-private noncomputable def powVal (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) : R :=
-  ∑ n ∈ f.range_finite.toFinset, ((u ^ n : Rˣ) : R) * fiberIdempotent f.isLocallyConstant n
+/-- The unit which is `u ^ n` on the fibre `f⁻¹{n}`: the element of `R` defined by the locally
+constant function `p ↦ u ^ f p` on `Spec R`. -/
+private noncomputable def pow (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) : Rˣ :=
+  Units.map (locallyConstantAlgHom R R : LocallyConstant (PrimeSpectrum R) R →* R)
+    { val := f.map fun n ↦ ((u ^ n : Rˣ) : R)
+      inv := f.map fun n ↦ ((u⁻¹ ^ n : Rˣ) : R)
+      val_inv := by ext; simp
+      inv_val := by ext; simp }
 
-private theorem algebraMap_powVal (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ)
-    (p : PrimeSpectrum R) {L : Type*} [CommRing L] [Algebra R L]
-    [IsLocalization.AtPrime L p.asIdeal] :
-    algebraMap R L (powVal f u) = algebraMap R L ((u ^ f p : Rˣ) : R) :=
-  algebraMap_atPrime_sum_mul_fiberIdempotent f.isLocallyConstant (fun n ↦ ((u ^ n : Rˣ) : R)) p
-    (by simp)
-
-private theorem powVal_mul_powVal_inv (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) :
-    powVal f u * powVal f u⁻¹ = 1 :=
-  Module.eq_of_localization_maximal (fun P _ ↦ Localization.AtPrime P)
-    (fun P _ ↦ Algebra.linearMap R (Localization.AtPrime P)) _ _ fun P _ ↦ by
-      simp only [Algebra.linearMap_apply, map_mul, algebraMap_powVal _ _ ⟨P, inferInstance⟩]
-      rw [← map_mul, ← Units.val_mul, ← mul_zpow, mul_inv_cancel, one_zpow, Units.val_one]
-
-/-- The unit which is `u ^ n` on the fibre `f⁻¹{n}`. -/
-private noncomputable def pow (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) : Rˣ where
-  val := powVal f u
-  inv := powVal f u⁻¹
-  val_inv := powVal_mul_powVal_inv f u
-  inv_val := by rw [mul_comm, powVal_mul_powVal_inv]
+private theorem val_pow (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ) :
+    (pow f u : R) = locallyConstantAlgHom R R (f.map fun n ↦ ((u ^ n : Rˣ) : R)) :=
+  rfl
 
 private theorem map_pow_atPrime (f : LocallyConstant (PrimeSpectrum R) ℤ) (u : Rˣ)
     (p : PrimeSpectrum R) (L : Type*) [CommRing L] [Algebra R L]
     [IsLocalization.AtPrime L p.asIdeal] :
     Units.map (algebraMap R L : R →* L) (pow f u) =
       Units.map (algebraMap R L : R →* L) u ^ f p := by
-  rw [← map_zpow]
-  exact Units.ext (algebraMap_powVal f u p)
+  ext
+  simp [val_pow, algebraMap_atPrime_locallyConstantAlgHom _ p, ← map_zpow]
 
 /-- The ring homomorphism `H(R) →+* Module.End ℤ (Additive Rˣ)` through which locally constant
 integer functions act on the additive group of units: it sends `f` to `u ↦ u ^ f`. -/
@@ -153,9 +141,10 @@ theorem val_locallyConstant_smul (f : LocallyConstant (PrimeSpectrum R) ℤ) {s 
     (hs : Set.range f ⊆ s) (x : Additive Rˣ) :
     ((f • x).toMul : R) =
       ∑ n ∈ s, ((x.toMul ^ n : Rˣ) : R) * fiberIdempotent f.isLocallyConstant n := by
-  rw [toMul_smul]
-  refine Finset.sum_subset (by simpa using hs) fun n _ hn ↦ ?_
-  rw [(fiberIdempotent_eq_zero_iff f.isLocallyConstant).2 (by simpa using hn), mul_zero]
+  rw [toMul_smul, val_pow]
+  exact (eq_locallyConstantAlgHom_of_algebraMap_atPrime _ fun p ↦
+    algebraMap_atPrime_sum_mul_fiberIdempotent f.isLocallyConstant
+      (fun n ↦ ((x.toMul ^ n : Rˣ) : R)) p (hs ⟨p, rfl⟩)).symm
 
 /-- Constant exponents act by the usual powers. -/
 @[simp]
@@ -169,12 +158,9 @@ theorem map_locallyConstant_smul {S : Type*} [CommRing S] (ψ : R →+* S)
     (f : LocallyConstant (PrimeSpectrum R) ℤ) (x : Additive Rˣ) :
     (Units.map (ψ : R →* S)).toAdditive (f • x) =
       f.comap ⟨comap ψ, continuous_comap ψ⟩ • (Units.map (ψ : R →* S)).toAdditive x := by
-  have hs : Set.range (f.comap ⟨comap ψ, continuous_comap ψ⟩) ⊆ f.range_finite.toFinset := by
-    rintro _ ⟨p, rfl⟩
-    simp
   refine Additive.toMul.injective <| Units.ext ?_
-  rw [val_locallyConstant_smul _ hs]
-  simp [val_locallyConstant_smul f (s := f.range_finite.toFinset) (by simp),
-    map_fiberIdempotent_comap, ← map_zpow]
+  simp only [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_smul, Units.coe_map, val_pow]
+  refine (map_locallyConstantAlgHom ψ ψ rfl _).trans (congrArg _ <| LocallyConstant.ext fun p ↦ ?_)
+  simp [← map_zpow]
 
 end Units
