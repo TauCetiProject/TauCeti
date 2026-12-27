@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.Curry
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Metric
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.Kernel
 
 /-!
