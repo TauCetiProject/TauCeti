@@ -210,9 +210,12 @@ theorem tvDist_emptyBoxes_pi_le (P : α → Measure β) [∀ a, IsProbabilityMea
 omit [DecidableEq β] in
 /-- For uniform balls, the sum over the boxes of the probability of being empty is
 `n (1 - 1/n) ^ k`. -/
-private theorem sum_prod_uniformOn_real_compl_singleton [Nonempty β] :
+private theorem sum_prod_uniformOn_real_compl_singleton :
     ∑ c : β, ∏ _a : α, (uniformOn (Set.univ : Set β)).real {c}ᶜ =
       Fintype.card β * (1 - 1 / Fintype.card β : ℝ) ^ Fintype.card α := by
+  -- Without boxes both sides are `0`.
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · simp
   have : IsProbabilityMeasure (uniformOn (Set.univ : Set β)) :=
     isProbabilityMeasure_uniformOn Set.finite_univ Set.univ_nonempty
   have h1 (c : β) :

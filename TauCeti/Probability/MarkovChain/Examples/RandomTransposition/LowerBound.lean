@@ -10,6 +10,7 @@ public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.MarkovChain.RandomWalk
+import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.EmptyBoxes
 import TauCeti.Probability.Distributions.Uniform.Permutation
@@ -193,25 +194,21 @@ private theorem six_div_lt_one_sub {ε : ℝ} (hε : ε < 1) {t : ℕ}
   have hn' : (2 : ℝ) ≤ n := by exact_mod_cast two_le_of_lt_mul_log ht
   have hn1 : (0 : ℝ) < n - 1 := by linarith
   have hε' : 0 < 1 - ε := by linarith
-  have hq : 0 < 1 - 1 / (n : ℝ) := sub_pos.2 ((div_lt_one (by linarith)).2 (by linarith))
-  -- `log (1 - 1/n) ≥ 1 - (1 - 1/n)⁻¹ = -1/(n - 1)`.
-  have hbase : -(1 / (n - 1)) ≤ Real.log (1 - 1 / n) := by
-    have h1 : (1 : ℝ) - (1 - 1 / (n : ℝ))⁻¹ = -(1 / (n - 1)) := by field_simp; ring
-    exact h1 ▸ Real.one_sub_inv_le_log_of_pos hq
-  have hexp : Real.log (6 / (1 - ε)) < Real.log (n * (1 - 1 / n : ℝ) ^ (2 * t)) := by
-    rw [Real.log_mul (by positivity) (pow_ne_zero _ hq.ne'), Real.log_pow,
-      Real.log_div (by norm_num) hε'.ne']
-    have h2 : Real.log ((1 - ε) * n / 6) = Real.log (1 - ε) + Real.log n - Real.log 6 := by
-      rw [Real.log_div (by positivity) (by norm_num), Real.log_mul hε'.ne' (by positivity)]
-    have h3 : 2 * (t : ℝ) * (1 / (n - 1)) < Real.log ((1 - ε) * n / 6) := by
-      rw [mul_one_div, div_lt_iff₀ hn1]
-      nlinarith
+  have hu : 1 / (n : ℝ) < 1 := (div_lt_one (by linarith)).2 (by linarith)
+  -- `(1 - 1/n) ^ (2 t) ≥ exp (-2 t / (n - 1))`.
+  have hpow := Real.exp_neg_mul_div_one_sub_le_one_sub_pow hu (2 * t)
+  rw [show (1 / n : ℝ) / (1 - 1 / n) = 1 / (n - 1) by field_simp] at hpow
+  -- `exp (-2 t / (n - 1)) > 6 / ((1 - ε) n)` by the hypothesis on `t`.
+  have hεn : 0 < (1 - ε) * n := mul_pos hε' (by linarith)
+  have hL : 0 < (1 - ε) * n / 6 := by positivity
+  have hexp : ((1 - ε) * n / 6)⁻¹ < Real.exp (-((2 * t : ℕ) * (1 / (n - 1)))) := by
+    rw [← Real.exp_log hL, ← Real.exp_neg, Real.exp_lt_exp, neg_lt_neg_iff, mul_one_div,
+      div_lt_iff₀ hn1]
     push_cast
-    nlinarith
-  have hm := (Real.log_lt_log_iff (by positivity) (by positivity)).1 hexp
+    linarith
+  rw [inv_eq_one_div, div_lt_iff₀ hL] at hexp
   rw [div_lt_iff₀ (by positivity)]
-  rw [div_lt_iff₀ hε'] at hm
-  linarith
+  nlinarith [mul_le_mul_of_nonneg_left hpow hεn.le]
 
 variable (n) in
 /-- **Lower bound for the mixing time of random transpositions.** For `ε < 1`, the mixing time of

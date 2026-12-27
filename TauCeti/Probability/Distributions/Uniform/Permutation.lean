@@ -128,7 +128,10 @@ theorem integral_card_fixedPoints_uniformOn_perm {α : Type*} [Fintype α] [Deci
     [Nonempty α] [MeasurableSpace (Equiv.Perm α)] [MeasurableSingletonClass (Equiv.Perm α)] :
     ∫ σ, (Finset.card {x | σ x = x} : ℝ) ∂uniformOn (Set.univ : Set (Equiv.Perm α)) = 1 := by
   simp_rw [← Equiv.Perm.smul_def]
-  exact integral_card_fixedPoints_uniformOn
+  -- The action of `Equiv.Perm α` on `α` is transitive, so it has exactly one orbit.
+  rw [integral_card_fixedPoints_uniformOn, Nat.cast_eq_one, Nat.card_eq_one_iff_unique]
+  exact ⟨(MulAction.pretransitive_iff_subsingleton_quotient _ _).1 inferInstance,
+    .map (Quotient.mk _) inferInstance⟩
 
 end TauCeti.Probability
 
