@@ -60,6 +60,10 @@ The main results are:
 * `TauCeti.Symbol.continuous_of_seminorm_sub_le`: a family of symbols is continuous when the
   seminorms of its differences are dominated by seminorms of the differences of a continuous
   family;
+* `TauCeti.Symbol.exists_le_sum_seminorm_of_continuous`,
+  `TauCeti.Symbol.exists_seminorm_apply_le_sum`: a continuous seminorm on the symbols, and every
+  seminorm of a continuous linear map between spaces of symbols, is bounded by a constant times a
+  finite sum of the seminorms `p_{K,α,β}`;
 * `TauCeti.Symbol.tendsto_inclusion_of_eventually_bound`: symbols of order `m` with eventually
   uniform estimates converge in every larger order `m' > m` once they converge at bounded
   frequencies;
@@ -540,6 +544,30 @@ theorem continuous_of_seminorm_sub_le {V' W' : Type*} [NormedAddCommGroup V'] [N
     obtain ⟨s, C, hC⟩ := hF L α β
     exact ⟨s.map ⟨fun i ↦ (K, i.1, i.2), fun i j hij ↦ by simpa [Prod.ext_iff] using hij⟩, C,
       fun t t₀ ↦ by rw [Finset.sum_map]; exact hC t t₀⟩
+
+/-- **Continuous seminorms on symbols are bounded by finitely many symbol seminorms.** A continuous
+seminorm `ρ` on the symbols of order `m` is at most a constant times a finite sum of the seminorms
+`p_{K,α,β}`. -/
+theorem exists_le_sum_seminorm_of_continuous (ρ : Seminorm ℂ (Symbol n V W m)) (hρ : Continuous ρ) :
+    ∃ (s : Finset (Compacts (CoordinateSpace n) × List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
+      ∀ a, ρ a ≤ C * ∑ i ∈ s, Symbol.seminorm i.1 i.2.1 i.2.2 a := by
+  obtain ⟨s, C, -, h⟩ := Seminorm.bound_sum_of_continuous withSeminorms ρ hρ
+  refine ⟨s, C, C.coe_nonneg, fun a ↦ (h a).trans_eq ?_⟩
+  rw [smul_apply, NNReal.smul_def, smul_eq_mul, FunLike.coe_sum, Finset.sum_apply]
+  exact congrArg _ <| Finset.sum_congr rfl fun ⟨K, α, β⟩ _ ↦ by rw [seminormFamily_apply]
+
+/-- **Continuous linear maps between symbols are bounded.** For a continuous linear map `L` from the
+symbols of order `m` to those of order `m'`, every seminorm of `L a` is at most a constant times a
+finite sum of seminorms of `a`. -/
+theorem exists_seminorm_apply_le_sum {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (L : Symbol n V W m →L[ℂ] Symbol n V' W' m')
+    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    ∃ (s : Finset (Compacts (CoordinateSpace n) × List (Fin n) × List (Fin n))) (C : ℝ), 0 ≤ C ∧
+      ∀ a, Symbol.seminorm K α β (L a) ≤ C * ∑ i ∈ s, Symbol.seminorm i.1 i.2.1 i.2.2 a :=
+  exists_le_sum_seminorm_of_continuous ((Symbol.seminorm K α β).comp L.toLinearMap) <| by
+    rw [Seminorm.coe_comp, ContinuousLinearMap.coe_coe]
+    simpa only [seminormFamily_apply] using
+      (withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous
 
 open Filter Topology ContDiff in
 /-- **Convergence in a larger order.** For `m < m'`, symbols `f i` of order `m` converge to a
