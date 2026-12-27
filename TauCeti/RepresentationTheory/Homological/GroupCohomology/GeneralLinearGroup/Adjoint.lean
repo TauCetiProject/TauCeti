@@ -48,15 +48,19 @@ private theorem lowerLeft_eq_zero (t : (ZMod p)ˣ) (ht : (t : ZMod p) = 2)
   let ρ := GeneralLinearGroup.map (n := Fin 2) (algebraMap (ZMod p) k)
   have hu : ρ U = upperRightHom 1 := by rw [GeneralLinearGroup.map_upperRightHom, map_one]
   have he : U * D = D * (U * U) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [U, D, ht, Matrix.mul_apply, Fin.sum_univ_two, one_add_one_eq_two]
+    have h := upperRightHom_conj_of_upperTriangular (g := D) (by simp [D]) (t : ZMod p)
+    rw [mul_inv_eq_iff_eq_mul] at h
+    have hc : D 0 0 / D 1 1 * (t : ZMod p) = 1 := by
+      rw [show D 1 1 = (t : ZMod p) by simp [D], div_mul_cancel₀ _ t.ne_zero]
+      simp [D]
+    rw [hc, ht, ← (one_add_one_eq_two : (1 : ZMod p) + 1 = 2), AddChar.map_add_eq_mul] at h
+    exact h.symm
   have hd (X : Matrix (Fin 2) (Fin 2) k) : adRepresentation ρ D X 1 0 = 2 * X 1 0 := by
     rw [adRepresentation_apply, ← map_inv]
     unfold D
     rw [← map_inv]
-    simp only [ρ, Matrix.mul_apply, Fin.sum_univ_two, GeneralLinearGroup.map_apply,
-      coe_diagonal_apply_apply]
+    simp only [ρ, val_map_apply, coe_diagonal_apply, diagonal_map (map_zero _),
+      Matrix.mul_diagonal, Matrix.diagonal_mul]
     simp [ht, map_ofNat]
   have h := congrArg c he
   simp only [cocycles₁_map_mul, map_add] at h
@@ -86,17 +90,10 @@ theorem subsingleton_H1_adZeroRepresentation (hp : 5 ≤ p) :
   let U := upperRightHom (1 : ZMod p)
   let ρ := GeneralLinearGroup.map (n := Fin 2) (algebraMap (ZMod p) k)
   have hu : ρ U = upperRightHom 1 := by rw [GeneralLinearGroup.map_upperRightHom, map_one]
-  have hgen : Subgroup.zpowers U = upperUnitriangularGroup (Fin 2) (ZMod p) := by
-    refine le_antisymm (Subgroup.zpowers_le.mpr
-      (UpperUnitriangularGroup.upperRightHom_mem_upperUnitriangularGroup _)) ?_
-    intro g hg
-    let b := (UpperUnitriangularGroup.finTwoCoord ⟨g, hg⟩).toAdd
-    have hb : U ^ b.val = g := by
-      rw [← AddChar.map_nsmul_eq_pow, nsmul_eq_mul, mul_one, ZMod.natCast_zmod_val]
-      exact UpperUnitriangularGroup.upperRightHom_toAdd_finTwoCoord ⟨g, hg⟩
-    exact hb ▸ (Subgroup.zpowers U).pow_mem (Subgroup.mem_zpowers U) b.val
   have hcop : (Subgroup.zpowers U).index.Coprime p := by
-    rw [hgen, Nat.coprime_comm, (Fact.out : p.Prime).coprime_iff_not_dvd]
+    unfold U
+    rw [UpperUnitriangularGroup.zpowers_upperRightHom_one_eq_upperUnitriangularGroup,
+      Nat.coprime_comm, (Fact.out : p.Prime).coprime_iff_not_dvd]
     exact not_dvd_index_upperUnitriangularGroup _ _ _
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
   refine H1_induction_on x fun c ↦ ?_

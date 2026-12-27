@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.FinTwo
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.AdjacentQuotient
+import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # The upper-unitriangular subgroup of `GL₂`
@@ -111,6 +113,19 @@ theorem upperRightHom_toAdd_finTwoCoord (u : upperUnitriangularGroup (Fin 2) R) 
 `GL₂`. -/
 theorem finTwoCoord_surjective : Function.Surjective (finTwoCoord (R := R)) := fun b ↦
   ⟨⟨_, upperRightHom_mem_upperUnitriangularGroup b.toAdd⟩, finTwoCoord_upperRightHom _⟩
+
+/-- The standard upper transvection generates the upper-unitriangular subgroup of
+`GL₂(ℤ/nℤ)` for every modulus `n`. -/
+theorem zpowers_upperRightHom_one_eq_upperUnitriangularGroup (n : ℕ) :
+    Subgroup.zpowers (GeneralLinearGroup.upperRightHom (1 : ZMod n)) =
+      upperUnitriangularGroup (Fin 2) (ZMod n) := by
+  refine le_antisymm (Subgroup.zpowers_le.mpr (upperRightHom_mem_upperUnitriangularGroup _)) ?_
+  intro g hg
+  change g ∈ Subgroup.zpowers
+    (GeneralLinearGroup.upperRightHom.toMonoidHom (Multiplicative.ofAdd (1 : ZMod n)))
+  rw [← MonoidHom.map_zpowers]
+  exact ⟨finTwoCoord ⟨g, hg⟩, Multiplicative.mem_zpowers_ofAdd_one _,
+    upperRightHom_toAdd_finTwoCoord ⟨g, hg⟩⟩
 
 end UpperUnitriangularGroup
 
