@@ -54,6 +54,8 @@ the dual-density tests (`TauCeti.BundleTest.dualDensityCLE g hμ`).
   `g(v, ·) μ = φ`; `TauCeti.BundleTest.inner_dualDensityCLE_symm_apply_smul` is the same for
   tests.
 * `TauCeti.contMDiff_dualDensityEquiv`: the fibre isomorphisms are smooth on total spaces.
+* `TauCeti.dualDensityEquiv_I_smul_apply`: on a complex bundle, for a metric invariant under `i`,
+  they are conjugate-linear.
 * `TauCeti.dualDensitySectionEquiv_mem_differentialOperators`,
   `TauCeti.dualDensitySectionEquiv_symm_mem_differentialOperators`: the isomorphism of sections
   and its inverse are differential operators of order `0`.
@@ -139,6 +141,18 @@ theorem inner_dualDensityEquiv_symm_apply_smul (g : ContMDiffRiemannianMetric I 
     (hμ : ∀ x, μ x ≠ 0) (x : M) (φ : V x →L[ℝ] DensityBundle I M x) (w : V x) :
     g.inner x ((dualDensityEquiv g hμ x).symm φ) w • μ x = φ w := by
   rw [← dualDensityEquiv_apply_apply g hμ, ContinuousLinearEquiv.apply_symm_apply]
+
+/-- If a fibre metric on a complex bundle is invariant under multiplication by `i`, the
+identification of the bundle with its dual densities is conjugate-linear for the complex structure
+`τ ↦ τ ∘ i` of the latter: `g(i v, w) = -g(v, i w)`. -/
+theorem dualDensityEquiv_I_smul_apply [∀ x, Module ℂ (V x)]
+    (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hg : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
+    (hμ : ∀ x, μ x ≠ 0) (x : M) (v w : V x) :
+    dualDensityEquiv g hμ x (Complex.I • v) w = -dualDensityEquiv g hμ x v (Complex.I • w) := by
+  have h := hg x v (Complex.I • w)
+  rw [smul_smul, Complex.I_mul_I, neg_one_smul, map_neg, neg_eq_iff_eq_neg] at h
+  rw [dualDensityEquiv_apply_apply, dualDensityEquiv_apply_apply, h, neg_smul]
 
 /-- The identification of `V` with its dual-density bundle is smooth on total spaces. -/
 theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
