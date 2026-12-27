@@ -66,9 +66,8 @@ lemma tildeSheafPullbackComparison_unit_toOpen (M : ModuleCat.{u} A) (m : M) :
   -- Evaluate the two components of the comparison on the same underlying section.
   dsimp only [tildeSheafPullbackComparison, NatTrans.comp_app, Functor.whiskerLeft_app,
     Functor.whiskerRight_app]
-  -- `erw` also identifies the sections of the underlying abelian sheaf with those of the
-  -- associated module sheaf; ordinary rewriting does not unfold those coefficient functors.
-  erw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  dsimp only [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
+    ConcreteCategory.comp_apply]
   refine (congrArg
     (fun s ↦ (((Scheme.Modules.toSheaf (Spec B)).map
       ((tildeFunctorCompPullbackIso φ).hom.app M)).hom.app (op ⊤)) s)

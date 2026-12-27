@@ -38,9 +38,8 @@ to the underlying abelian sheaf of `(A ⧸ Iⁿ)~` given by the supported sectio
 def supportedFreeAbelianSheafToTildeQuotientPow
     (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (n : ℕ) :
     TauCeti.CategoryTheory.relativeFreeYonedaSheaf _ (Z.complInclusion ⊤) ⟶
-      (tildeSheafFunctor A ⋙
-        sheafCompose _ (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u})).obj
-          (ModuleCat.of A (A ⧸ I ^ n)) :=
+      (tilde.functor A ⋙ Scheme.Modules.toSheaf (Spec A)).obj
+        (ModuleCat.of A (A ⧸ I ^ n)) :=
   TauCeti.CategoryTheory.relativeFreeYonedaSheafToForget _ A (Z.complInclusion ⊤) ≫
     (sheafCompose _ (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u})).map
       (supportedFreeModuleSheafToTildeQuotientPow I Z hZ n)
@@ -90,17 +89,12 @@ theorem cohomologyWithSupportTildeAddEquiv_symm_ιApp
   rw [localCohomologyIsoSupportedModuleH_hom_app_ιApp I Z hZ q n M e]
   refine (Sheaf.supportedModuleHForgetAddEquiv_apply _ Z ⊤ _).trans ?_
   refine (TauCeti.CategoryTheory.relativeExtToForget_apply _ A (Z.complInclusion ⊤) _ _).trans ?_
-  -- The source of the Ext class is the supported free module sheaf, written by its relative
-  -- cokernel in `relativeExtToForget`; `erw` identifies these two presentations.
-  erw [Abelian.Ext.mapExactFunctor_comp]
-  erw [Abelian.Ext.mapExactFunctor_mk₀]
-  refine (Abelian.Ext.mk₀_comp_mk₀_assoc _ _ _).trans ?_
-  exact congrArg (fun x ↦ (Abelian.Ext.mk₀
-      (TauCeti.CategoryTheory.relativeFreeYonedaSheafToForget _ A (Z.complInclusion ⊤) ≫
-        (sheafCompose _ (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u})).map
-          (supportedFreeModuleSheafToTildeQuotientPow I Z hZ n))).comp x (zero_add q))
-    (Abelian.Ext.comp_mapExactFunctor e (tildeSheafFunctor A)
-      (sheafCompose _ (forget₂ (ModuleCat.{u} A) AddCommGrpCat.{u}))).symm
+  -- Normalize the supported free module sheaf to its relative cokernel in Ext's source types.
+  generalize supportedFreeModuleSheafToTildeQuotientPow I Z hZ n = c
+  dsimp only [Closeds.supportedFreeModuleSheafFunctor] at c ⊢
+  rw [Abelian.Ext.mapExactFunctor_comp, Abelian.Ext.mapExactFunctor_mk₀,
+    Abelian.Ext.mk₀_comp_mk₀_assoc, ← Abelian.Ext.comp_mapExactFunctor]
+  rfl
 end
 
 end TauCeti.AlgebraicGeometry

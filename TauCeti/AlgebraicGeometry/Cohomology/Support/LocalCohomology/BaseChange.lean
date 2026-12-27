@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.LocalCohomology.BaseChange
+public import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 public import TauCeti.AlgebraicGeometry.Cohomology.Support.LocalCohomology.UnderlyingAbelian
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pullback.ToSheaf
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Pullback.Relative
@@ -37,17 +38,6 @@ open AlgebraicGeometry
 
 universe u
 
-/-- The inverse image of a closed subset `Z = V(I)` under an affine scheme map is the
-zero locus of the image ideal. -/
-lemma _root_.TopologicalSpace.Closeds.coe_preimage_specMap_eq_zeroLocus_map
-    {A B : CommRingCat.{u}} (Z : Closeds (Spec A)) (I : Ideal A)
-    (hZ : (Z : Set (Spec A)) = PrimeSpectrum.zeroLocus I) (φ : A ⟶ B) :
-    (Z.preimage (Spec.map φ).continuous : Set (Spec B)) =
-      PrimeSpectrum.zeroLocus (I.map φ.hom) := by
-  -- On prime spectra the underlying map is contraction of prime ideals.
-  exact (congrArg (fun s : Set (Spec A) ↦ PrimeSpectrum.comap φ.hom ⁻¹' s) hZ).trans
-    (by rw [PrimeSpectrum.preimage_comap_zeroLocus, Ideal.map, PrimeSpectrum.zeroLocus_span])
-
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
@@ -61,43 +51,50 @@ variable {A B : CommRingCat.{u}} [Algebra A B]
 /-- Under affine pullback and the tensor identification of the quotient, the supported
 generator of `(A ⧸ Iⁿ)~` becomes the supported generator of `(B ⧸ (IB)ⁿ)~`. -/
 lemma supportedFreeAbelianSheafToTildeQuotientPow_pullback (n : ℕ) :
-    let φ : A ⟶ B := CommRingCat.ofHom (algebraMap A B)
-    let g := Spec.map φ
-    let pb := (Opens.map g.base).sheafPullback AddCommGrpCat.{u}
-      (Opens.grothendieckTopology (Spec A)) (Opens.grothendieckTopology (Spec B))
-    let cA := supportedFreeAbelianSheafToTildeQuotientPow I Z hZ n
-    let Z' := Z.preimage g.continuous
-    let hZ' := Z.coe_preimage_specMap_eq_zeroLocus_map I hZ φ
-    let cB := supportedFreeAbelianSheafToTildeQuotientPow (I.map (algebraMap A B)) Z' hZ' n
-    relativeFreeYonedaSheafToPullback pb ((Opens.map g.base).freeYonedaSheafToSheafPullback _ _)
-        (Z.complInclusion ⊤) (Z'.complInclusion ⊤)
-        (homOfLE (Z.map_inf_compl g.base ⊤).ge) (𝟙 _) (Subsingleton.elim _ _) ≫
-      pb.map cA ≫ (tildeSheafPullbackComparison φ).app (ModuleCat.of A (A ⧸ I ^ n)) ≫
+    relativeFreeYonedaSheafToPullback
+        ((Opens.map (Spec.map (CommRingCat.ofHom (algebraMap A B))).base).sheafPullback
+          AddCommGrpCat.{u} (Opens.grothendieckTopology (Spec A))
+          (Opens.grothendieckTopology (Spec B)))
+        ((Opens.map
+          (Spec.map (CommRingCat.ofHom (algebraMap A B))).base).freeYonedaSheafToSheafPullback _ _)
+        (Z.complInclusion ⊤)
+        ((Z.preimage (Spec.map (CommRingCat.ofHom (algebraMap A B))).continuous).complInclusion ⊤)
+        (homOfLE (Z.map_inf_compl (Spec.map (CommRingCat.ofHom (algebraMap A B))).base ⊤).ge)
+        (𝟙 _) (Subsingleton.elim _ _) ≫
+      ((Opens.map (Spec.map (CommRingCat.ofHom (algebraMap A B))).base).sheafPullback
+        AddCommGrpCat.{u} (Opens.grothendieckTopology (Spec A))
+        (Opens.grothendieckTopology (Spec B))).map
+          (supportedFreeAbelianSheafToTildeQuotientPow I Z hZ n) ≫
+      (tildeSheafPullbackComparison (CommRingCat.ofHom (algebraMap A B))).app
+        (ModuleCat.of A (A ⧸ I ^ n)) ≫
       (tilde.functor B ⋙ Scheme.Modules.toSheaf (Spec B)).map
-        (localCohomology.extendScalarsQuotientPowIso (S := B) I n).hom = cB := by
-  intro φ g pb cA Z' hZ' cB
+        (localCohomology.extendScalarsQuotientPowIso (S := B) I n).hom =
+      supportedFreeAbelianSheafToTildeQuotientPow (I.map (algebraMap A B))
+        (Z.preimage (Spec.map (CommRingCat.ofHom (algebraMap A B))).continuous)
+        (Z.coe_preimage_specMap_eq_zeroLocus_map I hZ (CommRingCat.ofHom (algebraMap A B))) n := by
+  let φ : A ⟶ B := CommRingCat.ofHom (algebraMap A B)
+  let Z' := Z.preimage (Spec.map φ).continuous
+  let hZ' := Z.coe_preimage_specMap_eq_zeroLocus_map I hZ φ
   apply ((freeYonedaSheafSections (Opens.grothendieckTopology (Spec B))).relativeHomEquiv
     (Z'.complInclusion ⊤) _).injective
   apply Subtype.ext
-  simp only [← Category.assoc]
-  rw [FreeSheafSections.relativeHomEquiv_naturality_right,
-    FreeSheafSections.relativeHomEquiv_naturality_right]
-  rw [← FreeSheafSections.relativeHomEquiv_naturality_right]
-  -- The generator uses `tildeSheafFunctor A ⋙ sheafCompose _ (forget₂ _ _)`, while the
-  -- comparison uses `tilde.functor A ⋙ Scheme.Modules.toSheaf (Spec A)`; `erw` unfolds
-  -- these coefficient functors and the local inverse-image functor `pb`.
-  erw [Functor.coe_relativeHomEquiv_relativeFreeYonedaSheafToPullback_comp_map,
-    op_id, _root_.CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  rw [← Category.assoc, FreeSheafSections.relativeHomEquiv_naturality_right]
+  rw [Functor.coe_relativeHomEquiv_relativeFreeYonedaSheafToPullback_comp_map
+    (Opens.map (Spec.map φ).base) _ (Z.complInclusion ⊤) (Z'.complInclusion ⊤)
+    (homOfLE (Z.map_inf_compl (Spec.map φ).base ⊤).ge) (𝟙 _) (Subsingleton.elim _ _)
+    (supportedFreeAbelianSheafToTildeQuotientPow I Z hZ n)]
+  -- The helper views the identity as `⊤ ⟶ (Opens.map (Spec.map φ).base).obj ⊤`.
+  -- `erw` identifies its endpoints using the definitional equality stated by `Opens.map_top`.
+  erw [op_id, _root_.CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+  -- Evaluation of the continuous pushforward at `⊤` is evaluation of the inverse image
+  -- at the preimage of `⊤`; `erw` normalizes this adjunction-unit carrier.
+  erw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply]
   rw [coe_relativeHomEquiv_supportedFreeAbelianSheafToTildeQuotientPow I Z hZ n]
-  -- Composing the comparison with the quotient map again identifies sections from
-  -- `tildeSheafFunctor A ⋙ sheafCompose _ (forget₂ _ _)` with those from
-  -- `tilde.functor A ⋙ Scheme.Modules.toSheaf (Spec A)` in the adjunction unit.
-  erw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, ConcreteCategory.comp_apply,
-    tildeSheafPullbackComparison_unit_toOpen]
-  -- Over `B`, `erw` identifies the target presentation `tilde.functor B ⋙
-  -- Scheme.Modules.toSheaf (Spec B)` with the generator's `tildeSheafFunctor B ⋙
-  -- sheafCompose _ (forget₂ _ _)`, and scalar restriction along `φ.hom` with `algebraMap A B`.
-  erw [coe_relativeHomEquiv_supportedFreeAbelianSheafToTildeQuotientPow
+  refine (congrArg
+    (((tilde.functor B ⋙ Scheme.Modules.toSheaf (Spec B)).map
+      (localCohomology.extendScalarsQuotientPowIso (S := B) I n).hom).hom.app (op ⊤))
+    (tildeSheafPullbackComparison_unit_toOpen φ (ModuleCat.of A (A ⧸ I ^ n)) 1)).trans ?_
+  rw [coe_relativeHomEquiv_supportedFreeAbelianSheafToTildeQuotientPow
     (I.map (algebraMap A B)) Z' hZ' n]
   exact (ConcreteCategory.congr_hom (tilde.toOpen_map_app
     (localCohomology.extendScalarsQuotientPowIso (S := B) I n).hom ⊤) _).trans
