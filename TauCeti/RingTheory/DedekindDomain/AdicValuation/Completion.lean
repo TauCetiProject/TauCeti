@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+public import TauCeti.Topology.Algebra.ValuationSubring
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 
@@ -463,12 +464,6 @@ The subspace topology `𝒪_v` inherits from `K_v` is the `𝔪`-adic one, and `
 complete field `K_v`, hence complete. Being complete for the `𝔪`-adic topology it is `𝔪`-adically
 complete, and a local ring that is complete with respect to its maximal ideal is Henselian.
 -/
-
-/-- The ring of integers of an adic completion is a topological ring, as a subring of `K_v`. -/
-instance isTopologicalRing_adicCompletionIntegers :
-    IsTopologicalRing (v.adicCompletionIntegers K) :=
-  inferInstanceAs (IsTopologicalRing
-    (Valued.v (R := v.adicCompletion K)).valuationSubring.toSubring)
 
 /-- **A closed valuation ball of `K_v` around the origin is open.**  The valuation of `K_v` is
 surjective onto `ℤᵐ⁰`, so every nonzero bound is attained and the ball is the closed ball around a

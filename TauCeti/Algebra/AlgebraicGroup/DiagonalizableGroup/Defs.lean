@@ -26,8 +26,10 @@ without importing Hopf algebra or Laurent polynomial machinery.
 
 ## Main results
 
+* `TauCeti.DiagonalizableGroup.point_apply`: the value of `point` as a sum over the coefficients.
 * `TauCeti.DiagonalizableGroup.point_single` and `TauCeti.DiagonalizableGroup.point_single_one`:
   values of `point` on group-algebra basis elements.
+* `TauCeti.DiagonalizableGroup.comp_point`: `point` is natural in the value algebra.
 -/
 
 public section
@@ -47,6 +49,12 @@ It is the algebra map extending `χ` via the universal property of the monoid al
 noncomputable def point (χ : G →* Aˣ) : MonoidAlgebra R G →ₐ[R] A :=
   MonoidAlgebra.lift R A G ((Units.coeHom A).comp χ)
 
+/-- The value at `w` of the point associated to a character `χ` is `∑ w_g χ(g)`, for the
+coefficients `w_g` of `w`. -/
+theorem point_apply (χ : G →* Aˣ) (w : MonoidAlgebra R G) :
+    point χ w = w.coeff.sum fun g a ↦ algebraMap R A a * χ g :=
+  MonoidAlgebra.lift_apply' _ _
+
 /-- The point associated to a character sends `single g r` to `r • χ g`. -/
 @[simp]
 theorem point_single (χ : G →* Aˣ) (g : G) (r : R) :
@@ -58,6 +66,12 @@ theorem point_single (χ : G →* Aˣ) (g : G) (r : R) :
 theorem point_single_one (χ : G →* Aˣ) (g : G) :
     point (R := R) χ (MonoidAlgebra.single g 1) = (χ g : A) := by
   rw [point_single, one_smul]
+
+/-- The point of a character is natural in the value algebra: composition with an `R`-algebra map
+sends the point of `χ` to the point of the image of `χ` on the units. -/
+theorem comp_point {B : Type*} [Semiring B] [Algebra R B] (φ : A →ₐ[R] B) (χ : G →* Aˣ) :
+    φ.comp (point (R := R) χ) = point ((Units.map (φ : A →* B)).comp χ) :=
+  MonoidAlgebra.algHom_ext (fun g ↦ by simp) (by ext)
 
 end DiagonalizableGroup
 

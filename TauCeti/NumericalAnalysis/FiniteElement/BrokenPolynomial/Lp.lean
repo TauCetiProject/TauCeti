@@ -129,6 +129,14 @@ theorem mem_brokenPolyLp_iff {k : ℕ} {f : Lp ℝ p (volume.restrict (M.domainO
 
 local notation "μ" => volume.restrict (M.domainOpens : Set E)
 
+/-- The squared L² norm of a broken polynomial is the sum of its squared cell norms. -/
+theorem norm_brokenPolyToLp_sq (q : Fin M.numCells → P) :
+    ‖M.brokenPolyToLp 2 q‖ ^ 2 =
+      ∑ i, ∫ x in (M.cell i).closedInterior, (polynomialEvalₗ (Fin d) (q i) x) ^ 2 := by
+  have h := M.coeFn_brokenPolyToLp 2 q
+  rw [← real_inner_self_eq_norm_sq, M.inner_eq_sum_setIntegral_mul h h]
+  simp only [sq]
+
 /-- The squared L² error of a broken polynomial is the sum of the squared cell errors. -/
 theorem norm_sub_brokenPolyToLp_sq {g : E → ℝ} (hg : MemLp g 2 μ) (q : Fin M.numCells → P) :
     ‖hg.toLp g - M.brokenPolyToLp 2 q‖ ^ 2 =

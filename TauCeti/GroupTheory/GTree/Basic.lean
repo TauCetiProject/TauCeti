@@ -509,8 +509,7 @@ dart of the target. -/
 theorem exists_stabilizer_le_of_apply_ne {T' : GTree.{u', v'} G} (f : T.V →[G] T'.V) {e : T.E}
     (he : f (T.src e) ≠ f (T.tgt e)) : ∃ e' : T'.E, stabilizer G e ≤ stabilizer G e' := by
   -- The stabilizer of `e` fixes both ends of `e`, hence their images under `f`.
-  have hf (x : T.V) : stabilizer G x ≤ stabilizer G (f x) := fun g hg => by
-    rw [mem_stabilizer_iff, ← map_smul, mem_stabilizer_iff.mp hg]
+  have hf (x : T.V) : stabilizer G x ≤ stabilizer G (f x) := f.stabilizer_le_of_apply_eq rfl
   obtain ⟨e', -, he'⟩ := exists_src_eq_and_stabilizer_inf_le he
   exact ⟨e', (le_inf ((T.stabilizer_dart_le_stabilizer_src e).trans (hf _))
     ((T.stabilizer_dart_le_stabilizer_tgt e).trans (hf _))).trans he'⟩

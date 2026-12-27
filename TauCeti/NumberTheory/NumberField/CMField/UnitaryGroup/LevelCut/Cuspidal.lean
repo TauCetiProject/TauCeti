@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.LevelCut
+import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
 # Cuspidality after cutting a level at one place
@@ -17,9 +18,11 @@ conjugation-stable set `S` of places containing `w` gives a test function of the
 `{k ∈ K | k_w ∈ J}`. If `a ⋆ 1_K` is cuspidal at a split place `v` with `w ≠ v` and `w ≠ conj v`,
 and the removed components lie in `K`, this test function is cuspidal at `v` too.
 
-## Main result
+## Main results
 
 * `TauCeti.IsCuspidalAt.convIndicator_mapDomain_cut_compl`: cuspidality at `v`.
+* `TauCeti.IsCuspidalAt.convIndicator_mul_mapDomain_cut_compl_pow`: cuspidality at `v` for the
+  product of any element with a power of `a` whose components on `S` are removed.
 
 ## Attribution
 
@@ -62,5 +65,34 @@ theorem IsCuspidalAt.convIndicator_mapDomain_cut_compl {R : Type*} [Semiring R]
   rw [finiteAdelicUnitaryGroup.convIndicator_mapDomain_cut_compl K hK w J S hS hw a ha]
   refine h.indicator fun g x ↦ ?_
   simp [proj_ofSplitPlace_of_ne hv hwv hwv']
+
+/-- **Cuspidality of products with a power after cutting the level.** Let `S` be a
+conjugation-stable set of places containing `w`, let `v` be a split place with `w ≠ v` and
+`w ≠ conj v`, and let `K` contain the components on `S` of the elements occurring in `a`. If
+`a ⋆ 1_K` is cuspidal at `v`, so is the test function of level `{k ∈ K | k_w ∈ J}` of `u * a' ^ l`
+for `l ≠ 0` and any `u`, where `a' ^ l` is obtained from `a ^ l` by removing the components on
+`S`. -/
+theorem IsCuspidalAt.convIndicator_mul_mapDomain_cut_compl_pow {R : Type*} [Semiring R]
+    {hv : v.conjPlace ≠ v} {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    {hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))}
+    {a : R[finiteAdelicUnitaryGroup E ι]}
+    (h : IsCuspidalAt hv
+      ⇑(convIndicator R K hK a : LocallyConstant (finiteAdelicUnitaryGroup E ι) R))
+    (J : OpenSubgroup (GL ι (w.adicCompletion E))) {S : Set (HeightOneSpectrum (𝓞 E))}
+    (hS : conjPlace ⁻¹' S = S) (hw : w ∈ S)
+    (hwv : w ≠ v) (hwv' : w ≠ v.conjPlace) (ha : ∀ b ∈ a.coeff.support, cut E ι S hS b ∈ K)
+    {l : ℕ} (hl : l ≠ 0) (u : R[finiteAdelicUnitaryGroup E ι]) :
+    IsCuspidalAt hv ⇑(convIndicator R (K ⊓ J.comap (proj E ι w) (continuous_proj w))
+      (hK.inter_right (J.comap (proj E ι w) (continuous_proj w)).isClosed)
+      (u * mapDomain (cut E ι Sᶜ (by rw [Set.preimage_compl, hS])) (a ^ l)) :
+        LocallyConstant (finiteAdelicUnitaryGroup E ι) R) := by
+  refine IsCuspidalAt.convIndicator_mul (IsCuspidalAt.convIndicator_mapDomain_cut_compl
+    (K := K) (hK := hK) ?_ J hS hw hwv hwv' fun b hb ↦ ?_) u
+  · obtain ⟨l, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl
+    rw [Nat.succ_eq_add_one, pow_succ]
+    exact h.convIndicator_mul _
+  · have hb' := MonoidAlgebra.support_coeff_pow_subset
+      (S := K.toSubgroup.comap (cut E ι S hS)) (fun b hb ↦ ha b hb) l hb
+    rwa [coe_set_pow hl] at hb'
 
 end TauCeti

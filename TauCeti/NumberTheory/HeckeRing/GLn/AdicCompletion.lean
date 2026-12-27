@@ -8,10 +8,12 @@ module
 public import TauCeti.NumberTheory.HeckeRing.Commensurated
 public import TauCeti.NumberTheory.HeckeRing.GLn.FractionRing
 public import TauCeti.RingTheory.DedekindDomain.AdicCompletionExtension
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.HeckeRing.GLn.Topology
 import TauCeti.Topology.Algebra.Group.DoubleCoset
-import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Topology.Algebra.ValuationSubring
 
 /-!
 # `GL_n` over the completion of a Dedekind domain at a finite place
@@ -23,14 +25,14 @@ subgroup of `GL_n(K_v)`, so that it gives a Hecke triple.
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.compactSpace_valuationSubring_adicCompletion`: `𝒪_v` is
-  compact, in the form `(Valued.v).valuationSubring` used by the lemmas on `GL_n` over a valued
-  field.
 * `IsDedekindDomain.HeightOneSpectrum.isHeckeTriple_integralGL_adicCompletionIntegers`: every
   double coset of `GL_n(𝒪_v)` in `GL_n(K_v)` is a finite union of left cosets.
 * `IsDedekindDomain.HeightOneSpectrum.finite_support_indicator_doubleCoset_integralGL`: the
   indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many left
   cosets.
+* `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionCongr`: `GL_ι(𝒪_v)` is
+  the preimage of `GL_ι(𝒪_w)` under the isomorphism of completions extending a field isomorphism
+  that carries the `v`-adic valuation to the `w`-adic one.
 * `IsDedekindDomain.HeightOneSpectrum.integralGL_eq_comap_map_adicCompletionExtension`: for `w`
   above `v`, `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under `GL_ι(K_v) → GL_ι(L_w)`.
 -/
@@ -43,21 +45,14 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R] {K : Type*} [Field K] [Al
   [IsFractionRing R K] (v : HeightOneSpectrum R) [IsNonarchimedeanLocalField (v.adicCompletion K)]
   (ι : Type*) [Fintype ι] [DecidableEq ι]
 
-/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
-which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
-as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
-instance compactSpace_valuationSubring_adicCompletion :
-    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
-  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
-
 /-- `GL_n(𝒪_v)` is a compact open subgroup of `GL_n(K_v)`, so every double coset of it is a finite
 union of left cosets. -/
 instance isHeckeTriple_integralGL_adicCompletionIntegers :
     IsHeckeTriple (⊤ : Submonoid (GL ι (v.adicCompletion K)))
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)
       (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι) :=
-  .top_of_isCompact_of_isOpen (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
+  HeckeRing.GLn.isHeckeTriple_integralGL (R := v.adicCompletionIntegers K)
+    (K := v.adicCompletion K) ι (Valued.isOpen_valuationSubring _).isOpenEmbedding_subtypeVal
 
 /-- The indicator of any double coset of `GL_ι(𝒪_v)` in `GL_ι(K_v)` is supported on finitely many
 left cosets of `GL_ι(𝒪_v)`. -/
@@ -70,8 +65,32 @@ theorem finite_support_indicator_doubleCoset_integralGL {ι B : Type*} [Fintype 
         (HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι)).indicator
         (1 : GL ι (v.adicCompletion K) → B) q.out).Finite :=
   QuotientGroup.finite_support_indicator_doubleCoset
-    (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-    (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) g
+    (HeckeRing.GLn.isOpen_integralGL ι
+      (Valued.isOpen_valuationSubring _).isOpenEmbedding_subtypeVal)
+    (isCompact_iff_compactSpace.2
+      (HeckeRing.GLn.compactSpace_integralGL ι continuous_subtypeVal)) g
+
+end IsDedekindDomain.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+variable {R R' : Type*} [CommRing R] [IsDedekindDomain R] [CommRing R'] [IsDedekindDomain R']
+  {K K' : Type*} [Field K] [Field K'] [Algebra R K] [IsFractionRing R K] [Algebra R' K']
+  [IsFractionRing R' K'] {v : HeightOneSpectrum R} {w : HeightOneSpectrum R'} {e : K ≃+* K'}
+
+/-- `GL_ι(𝒪_v)` is the preimage of `GL_ι(𝒪_w)` under the isomorphism `K_v ≃+* K'_w` of completions
+extending a field isomorphism `e` that carries the `v`-adic valuation to the `w`-adic one. -/
+theorem integralGL_eq_comap_map_adicCompletionCongr (ι : Type*) [Fintype ι] [DecidableEq ι]
+    (he : ∀ x, w.valuation K' (e x) = v.valuation K x) :
+    HeckeRing.GLn.integralGL (v.adicCompletionIntegers K) (v.adicCompletion K) ι =
+      (HeckeRing.GLn.integralGL (w.adicCompletionIntegers K') (w.adicCompletion K') ι).comap
+        (Matrix.GeneralLinearGroup.map (adicCompletionCongr v w e he : _ →+* _)) := by
+  ext g
+  rw [Subgroup.mem_comap]
+  exact (Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff
+    (r := (v.adicCompletionIntegers K).toSubring) (s := (w.adicCompletionIntegers K').toSubring)
+    (f := (adicCompletionCongr v w e he : _ →+* _))
+    (fun _ ↦ adicCompletionCongr_mem_adicCompletionIntegers_iff he) (g := g)).symm
 
 end IsDedekindDomain.HeightOneSpectrum
 

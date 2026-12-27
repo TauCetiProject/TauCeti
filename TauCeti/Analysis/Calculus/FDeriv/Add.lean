@@ -17,6 +17,10 @@ by functions `𝕜`-differentiable on `Ω ⊆ E`, then the finite sum `∑ i ∈
 uniformly approximable on `K` by functions `𝕜`-differentiable on `Ω`
 (`TauCeti.exists_differentiableOn_norm_sum_sub_lt`).
 
+A list sum `x ↦ (l.map fun i ↦ f i x).sum` of functions differentiable at a point or globally is
+differentiable, even when the list has repeated entries (`TauCeti.differentiableAt_list_sum`,
+`TauCeti.differentiable_list_sum`, the counterparts of Mathlib's `continuous_list_sum`).
+
 For a linear family of functions `P : Λ →ₗ[R] E → F`, moving the parameter from `p` to
 `p + s • q` subtracts `s • P q` from `g - P p` (`LinearMap.sub_map_add_smul`), and so subtracts
 `s • d(P q)_x` from the differential of `g - P p` at `x` (`LinearMap.fderiv_sub_map_add_smul`).
@@ -40,11 +44,35 @@ translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
 
 The affine map `z ↦ w + A (z - c)` given by a continuous linear map `A` has derivative `A`
 everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
+
+If `f` has derivative `D` within a set at `x`, then `z ↦ z + P (f z - f x - D (z - x))` has the
+identity as derivative there, for every continuous linear map `P`
+(`HasFDerivWithinAt.id_add_comp_remainder`).
 -/
 
 public section
 
 namespace TauCeti
+
+/-- A list sum of functions differentiable at `x` is differentiable at `x`, allowing
+repetitions. -/
+@[fun_prop]
+theorem differentiableAt_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} {x : E} (l : List ι) (h : ∀ i ∈ l, DifferentiableAt 𝕜 (f i) x) :
+    DifferentiableAt 𝕜 (fun y ↦ (l.map fun i ↦ f i y).sum) x := by
+  classical
+  simp only [Finset.sum_list_map_count]
+  exact DifferentiableAt.fun_sum fun i hi ↦
+    (h i (List.mem_toFinset.mp hi)).const_smul (l.count i)
+
+/-- A list sum of differentiable functions is differentiable, allowing repetitions. -/
+@[fun_prop]
+theorem differentiable_list_sum {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : ι → E → F} (l : List ι) (h : ∀ i ∈ l, Differentiable 𝕜 (f i)) :
+    Differentiable 𝕜 fun x ↦ (l.map fun i ↦ f i x).sum :=
+  fun x ↦ differentiableAt_list_sum l fun i hi ↦ h i hi x
 
 /-- If each function `f i : E → F` (`i ∈ s`) is uniformly approximable on `K` by functions
 `𝕜`-differentiable on `Ω`, then the finite sum `∑ i ∈ s, f i` is uniformly approximable on `K` by a
@@ -132,6 +160,20 @@ theorem hasFDerivAt_const_add_comp_sub {𝕜 E F : Type*} [NontriviallyNormedFie
   (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
 
 end ContinuousLinearMap
+
+/-- If `f` has derivative `D` within `s` at `x`, then `z ↦ z + P (f z - f x - D (z - x))` has the
+identity as derivative there, for every continuous linear map `P`. -/
+theorem HasFDerivWithinAt.id_add_comp_remainder {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : E → F}
+    {D : E →L[𝕜] F} {s : Set E} {x : E} (hf : HasFDerivWithinAt f D s x) (P : F →L[𝕜] E) :
+    HasFDerivWithinAt (fun z => z + P (f z - f x - D (z - x))) (.id 𝕜 E) s x := by
+  have hlin : HasFDerivWithinAt (fun z => D (z - x)) D s x :=
+    (D.hasFDerivAt.comp_hasFDerivWithinAt x
+      ((hasFDerivWithinAt_id x s).sub_const x)).congr_fderiv D.comp_id
+  refine ((hasFDerivWithinAt_id x s).add (P.hasFDerivAt.comp_hasFDerivWithinAt x
+    ((hf.sub_const (f x)).sub hlin))).congr_fderiv ?_
+  ext v : 1
+  simp
 
 namespace LinearMap
 

@@ -19,7 +19,9 @@ image family `[f (v i)]` is independent exactly when `[v i]` is. In particular a
 linearly on `V`, such as the general or special linear group, preserves and reflects independence
 of families of points of `ℙ K V` (`Projectivization.independent_smul_iff`), so no such group can
 carry an independent family to a dependent one. An independent family of points is injective
-(`Projectivization.Independent.injective`).
+(`Projectivization.Independent.injective`). The converse fails: for linearly independent `u` and
+`v`, the points `[u]`, `[v]`, `[u + v]` are pairwise distinct
+(`Projectivization.injective_mk_pair_add`), though dependent.
 -/
 
 public section
@@ -46,6 +48,19 @@ theorem independent_mk_iff {v : ι → V} (hv : ∀ i, v i ≠ 0) :
 /-- The points of an independent family are pairwise distinct. -/
 theorem Independent.injective {x : ι → ℙ K V} (hx : Independent x) : Function.Injective x :=
   (independent_iff.1 hx).injective.of_comp
+
+/-- For linearly independent vectors `u` and `v`, the points `[u]`, `[v]` and `[u + v]` are pairwise
+distinct. -/
+theorem injective_mk_pair_add {u v : V} (h : LinearIndependent K ![u, v]) :
+    Function.Injective ![mk K u (h.ne_zero 0), mk K v (h.ne_zero 1),
+      mk K (u + v) ((LinearIndependent.pair_add_right_iff.2 h).ne_zero 1)] := by
+  have hne {a b : V} (h : LinearIndependent K ![a, b]) :
+      mk K a (h.ne_zero 0) ≠ mk K b (h.ne_zero 1) :=
+    (independent_pair_iff_ne _ _).1 ((independent_mk_iff_LinearIndependent _ _).2 h)
+  refine Fin.cons_injective_iff.2 ⟨?_, Matrix.injective_pair_iff_ne.2
+    (hne (LinearIndependent.pair_add_left_iff.2 h)).symm⟩
+  rw [Matrix.range_cons_cons_empty, Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+  exact ⟨hne h, hne (LinearIndependent.pair_add_right_iff.2 h)⟩
 
 variable {W : Type*} [AddCommGroup W] [Module K W]
 

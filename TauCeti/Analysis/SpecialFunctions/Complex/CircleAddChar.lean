@@ -34,6 +34,7 @@ logarithmic estimate, after summing over nonzero frequencies.
 
 * `ZMod.coe_toCircle_natCast_self`: `ZMod.toCircle (n : ZMod (2n)) = -1`.
 * `ZMod.stdAddChar_natCast_self`: `ZMod.stdAddChar (n : ZMod (2n)) = -1`.
+* `ZMod.stdAddChar_one_zmod_two`: `ZMod.stdAddChar (1 : ZMod 2) = -1`.
 * `ZMod.stdAddChar_natCast_sq`: `ZMod.stdAddChar (r²) = exp (2πi r²/N)` for a natural number `r`.
 * `ZMod.sum_stdAddChar_sq`, `ZMod.sum_stdAddChar_neg_sq`: the sum of `ZMod.stdAddChar (±t²)` over
   `ZMod N` is the sum of `exp (±2πi r²/N)` over `r < N`.
@@ -65,6 +66,7 @@ logarithmic estimate, after summing over nonzero frequencies.
   along the inverse of `ZMod.chineseRemainder` and with `AddChar.coprodEquiv`.
 * `ZMod.two_div_norm_stdAddChar_sub_one_le`: an upper bound for the reciprocal chord length.
 * `ZMod.norm_stdAddChar_sub_one`: the chord length `‖stdAddChar k - 1‖ = 2 sin (π k / N)`.
+* `ZMod.dist_stdAddChar`: the distance `2 sin (π (j - k) / N)` of the values at `j` and `k`.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le`: a geometric-sum bound at nonzero frequency.
 * `ZMod.norm_sum_range_stdAddChar_mul_add_le_min`: the same bound as
   `min (H, 1 / sin (π k / N))` for a sum of length `H`.
@@ -100,6 +102,11 @@ theorem coe_toCircle_natCast_self (n : ℕ) [NeZero n] :
 theorem stdAddChar_natCast_self (n : ℕ) [NeZero n] :
     stdAddChar ((n : ℕ) : ZMod (2 * n)) = -1 := by
   rw [stdAddChar_apply, coe_toCircle_natCast_self]
+
+/-- The standard additive character of `ZMod 2` sends `1` to `-1`. -/
+@[simp]
+theorem stdAddChar_one_zmod_two : stdAddChar (1 : ZMod 2) = -1 := by
+  simpa using stdAddChar_natCast_self 1
 
 /-- The standard additive character at the square of a natural number `r` is `exp (2πi r²/N)`. -/
 theorem stdAddChar_natCast_sq {N : ℕ} [NeZero N] (r : ℕ) :
@@ -391,6 +398,14 @@ theorem norm_stdAddChar_sub_one (k : ZMod N) :
     ring_nf
   rw [hchar, TauCeti.norm_exp_ofReal_mul_I_sub_one_of_mem_Icc hk]
   ring_nf
+
+/-- The distance of the values of the standard character at `j` and `k` is `2 sin (π (j - k) / N)`,
+where `j - k` is taken to be its least nonnegative representative. -/
+theorem dist_stdAddChar (j k : ZMod N) :
+    dist (stdAddChar j) (stdAddChar k) = 2 * Real.sin (π * (j - k).val / N) := by
+  rw [← norm_stdAddChar_sub_one, dist_eq_norm, AddChar.map_sub_eq_div, div_sub_one, norm_div,
+    stdAddChar_apply k, Circle.norm_coe, div_one]
+  exact Circle.coe_ne_zero _
 
 /-- A geometric sum of `H` standard additive-character values at a nonzero frequency `k` has
 norm at most `min (H, 1 / sin (π k / N))`, where `k` is taken to be its least nonnegative

@@ -73,6 +73,8 @@ and this is the equivariant Euler class of `V` as the product of its weights; se
   a direct sum of representations is the cup product of the Euler classes of the summands.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_characterLine`: the Euler class of
   the line of a character is the first Chern class of that line.
+* `TauCeti.PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass`: a line on which the
+  structure group acts through `χ` has the first Chern class of `χ`.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_characterLine_prod`: adding the
   weight line of a character multiplies the Euler class by the first Chern class of its line.
 * `TauCeti.PrincipalBundle.complexEulerClass_associatedBundle_pi_characterLine`: the Euler class
@@ -193,6 +195,21 @@ theorem complexEulerClass_associatedBundle_characterLine (χ : G →ₜ* Circle)
     complexEulerClass (CharacterLine χ) (AssociatedBundle G P (CharacterLine χ)) h =
       characterFirstChernClass P χ := by
   rw [characterFirstChernClass_def, lineFirstChernClass_def]
+
+/-- **A line on which the structure group acts through a character** has the first Chern class of
+that character: if `F` is a complex line and `g v = χ(g) v` for all `g` and `v`, then
+`c₁(P ×_G F) = c₁(P ×_χ ℂ)`. -/
+theorem lineFirstChernClass_eq_characterFirstChernClass {F : Type} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] [FiniteDimensional ℂ F]
+    [DistribMulAction G F] [SMulCommClass G ℂ F] [ContinuousSMul G F]
+    (χ : G →ₜ* Circle) (hF : finrank ℂ F = 1) (hsmul : ∀ (g : G) (v : F), g • v = χ g • v) :
+    lineFirstChernClass F (AssociatedBundle G P F) hF = characterFirstChernClass P χ := by
+  rw [lineFirstChernClass_def]
+  refine (complexEulerClass_associatedBundle_congr P
+    (ContinuousLinearEquiv.ofFinrankEq (hF.trans (CharacterLine.finrank_eq_one χ).symm))
+      (fun g v ↦ ?_) hF (CharacterLine.finrank_eq_one χ)).trans
+    (complexEulerClass_associatedBundle_characterLine P χ _)
+  rw [hsmul, CharacterLine.smul_def, Circle.smul_def, map_smul]
 
 variable {V : Type} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedSpace ℝ V] [IsScalarTower ℝ ℂ V]

@@ -28,6 +28,9 @@ archimedean groups and one of the finite adelic groups. This file defines these 
   `TauCeti.finiteAdelicUnitaryGroup.continuous_sumHom`: both are continuous.
 * `TauCeti.adelicUnitaryGroup.infinitePart_sumHom`, `TauCeti.adelicUnitaryGroup.finitePart_sumHom`:
   they are the components of `TauCeti.adelicUnitaryGroup.sumHom`.
+* `TauCeti.adelicUnitaryGroup.sumHom_mul_eq_ofInfinite_mul_ofFinite`: translating by
+  `diag(δ₁ u₁, δ₂ u₂)`, for real points `δ` and finite points `u`, is translating the real part by
+  `diag(δ₁, δ₂)` and the finite part by `diag(u₁, u₂)`.
 
 ## Attribution
 
@@ -133,3 +136,37 @@ theorem finitePart_sumHom (g : adelicUnitaryGroup E s × adelicUnitaryGroup E s'
 end adelicUnitaryGroup
 
 end TauCeti
+
+section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing NNReal
+
+namespace TauCeti
+
+namespace adelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι κ : Type*} [Fintype ι]
+  [DecidableEq ι] [Fintype κ] [DecidableEq κ] {s : ι → ℤˣ} {s' : κ → ℤˣ}
+
+/-- **Splitting a block diagonal translate.** For real points `δ` and finite points `u` of the two
+blocks, translating `g` by `diag(δ₁ u₁, δ₂ u₂)` is translating its real part by `diag(δ₁, δ₂)` and
+its finite part by `diag(u₁, u₂)`. -/
+theorem sumHom_mul_eq_ofInfinite_mul_ofFinite
+    (δ : infiniteAdelicUnitaryGroup E s × infiniteAdelicUnitaryGroup E s')
+    (u : finiteAdelicUnitaryGroup E ι × finiteAdelicUnitaryGroup E κ)
+    (g : adelicUnitaryGroup E (Sum.elim s s')) :
+    sumHom E s s' (ofInfinite E s δ.1 * ofFinite E s u.1, ofInfinite E s' δ.2 * ofFinite E s' u.2) *
+        g =
+      ofInfinite E _ (infiniteAdelicUnitaryGroup.sumHom E s s' δ * infinitePart E _ g) *
+        ofFinite E _ (finiteAdelicUnitaryGroup.sumHom E ι κ u * finitePart E _ g) := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;>
+    simp [coe_sumHom, coe_ofInfinite, coe_ofFinite, coe_infinitePart, coe_finitePart,
+      infiniteAdelicUnitaryGroup.coe_sumHom, finiteAdelicUnitaryGroup.coe_sumHom]
+
+end adelicUnitaryGroup
+
+end TauCeti
+
+end

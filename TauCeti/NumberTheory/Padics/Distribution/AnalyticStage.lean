@@ -93,7 +93,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
 ## Main results
 
 * `TauCeti.AnalyticStage.eval_natCast_val_add_mul`: on the disc of `a`, the evaluation of `c` is
-  `∑ₙ wⁿ • c(a, n)`; `TauCeti.AnalyticStage.eval_apply_zero` specializes to `0`, and
+  `∑ₙ wⁿ • c(a, n)`; `TauCeti.AnalyticStage.eval_natCast_val` specializes to the centre `a.val`
+  and `TauCeti.AnalyticStage.eval_apply_zero` to `0`, and
   `TauCeti.AnalyticStage.eval_single` evaluates a single coordinate vector; at level `0`,
   `TauCeti.AnalyticStage.hasSum_eval_zero` is the single power series `∑ₙ sⁿ • c(0, n)` on `ℤ_p`.
 * `TauCeti.AnalyticStage.norm_eval_le`, `TauCeti.AnalyticStage.opNorm_eval_le_one`: evaluation
@@ -126,6 +127,8 @@ The disc decomposition itself is the homeomorphism `PadicInt.discHomeomorph` of
   re-expansion to the final level.
 * `TauCeti.AnalyticStage.norm_transitionLE_le`,
   `TauCeti.AnalyticStage.opNorm_transitionLE_le_one`: every multi-level transition decreases norms.
+* `TauCeti.AnalyticStage.norm_transitionLE_apply_le`: after re-expansion of `c` from level `h` to
+  level `k`, each coefficient of degree `j` has norm at most `‖p‖ ^ ((k - h) j) ‖c‖`.
 * `TauCeti.AnalyticStage.eval_transitionLE`, `TauCeti.AnalyticStage.eval_comp_transitionLE`:
   every multi-level transition preserves evaluation.
 * `TauCeti.AnalyticStage.transitionLE_injective`: multi-level transitions are injective under
@@ -369,17 +372,19 @@ theorem opNorm_eval_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [Normed
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun c ↦ by
     simpa using norm_eval_le 𝕜 c
 
+/-- Stage evaluation at the natural centre `a.val` of the disc `a + pʰℤ_p` reads off the constant
+coefficient on that disc. -/
+theorem eval_natCast_val (c : AnalyticStage p h E) (a : ZMod (p ^ h)) :
+    eval S c (a.val : ℤ_[p]) = c (a, 0) := by
+  have ha : (a.val : ℤ_[p]) = (a.val : ℤ_[p]) + (p : ℤ_[p]) ^ h * 0 := by simp
+  rw [ha, eval_natCast_val_add_mul, tsum_eq_single 0 fun n hn ↦ by simp [zero_pow hn]]
+  simp
+
 /-- Stage evaluation at `0` reads off the constant coefficient on the disc `pʰℤ_p` of `0`. -/
 @[simp]
 theorem eval_apply_zero (c : AnalyticStage p h E) :
     eval S c 0 = c (0, 0) := by
-  have h0 : (0 : ℤ_[p]) = (((0 : ZMod (p ^ h)).val : ℕ) : ℤ_[p]) + (p : ℤ_[p]) ^ h * 0 := by
-    simp
-  conv_lhs => rw [h0]
-  rw [eval_natCast_val_add_mul, tsum_eq_single 0]
-  · simp
-  · intro n hn
-    simp [zero_pow hn]
+  simpa using eval_natCast_val S c 0
 
 /-- Stage evaluation of a coordinate vector `single (a, n) e` at `z`: it vanishes outside the disc
 of `a` and equals `w ^ n • e` on that disc, where `w` is the local disc coordinate of `z`. -/
@@ -930,6 +935,20 @@ theorem norm_transitionLE_le (hhk : h ≤ k) (c : AnalyticStage p h E) :
     ‖transitionLE S hhk c‖ ≤ ‖c‖ :=
   ContinuousLinearMap.norm_natLERec_apply_le (F := fun n ↦ AnalyticStage p n E)
     (f := fun n ↦ transition (h := n) S) (fun _ ↦ norm_transition_le S) hhk c
+
+/-- After re-expansion from level `h` to level `k`, the coefficient of degree `j` has norm at most
+`‖p‖ ^ ((k - h) j) ‖c‖`: every adjacent transition contributes a factor `‖p‖ʲ`. -/
+theorem norm_transitionLE_apply_le (hhk : h ≤ k) (c : AnalyticStage p h E) (a : ZMod (p ^ k))
+    (j : ℕ) : ‖transitionLE S hhk c (a, j)‖ ≤ ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖ := by
+  induction k, hhk using Nat.le_induction generalizing j with
+  | base => simpa using c.norm_coe_le_norm (a, j)
+  | succ k hhk ih =>
+    rw [transitionLE_succ S hhk, ContinuousLinearMap.comp_apply, transition_apply]
+    refine (norm_reexpand_le _ _ (C := ‖(p : ℤ_[p])‖ ^ ((k - h) * j) * ‖c‖) (by positivity)
+      fun n hn ↦ (ih _ n).trans ?_).trans_eq ?_
+    · exact mul_le_mul_of_nonneg_right (pow_le_pow_of_le_one (norm_nonneg _)
+        (PadicInt.norm_le_one _) (Nat.mul_le_mul_left _ hn)) (norm_nonneg c)
+    · rw [← mul_assoc, ← pow_add, Nat.succ_sub hhk, Nat.succ_mul, add_comm]
 
 /-- Re-expansion between any two analytic levels has operator norm at most `1`. -/
 theorem opNorm_transitionLE_le_one {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]

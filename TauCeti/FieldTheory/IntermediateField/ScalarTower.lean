@@ -66,6 +66,8 @@ and field-range transport for intermediate fields and their algebra equivalences
   `L` lies in the bottom intermediate field of `L / F` if and only if it lies in `F`.
 * `IntermediateField.finrank_restrictScalars_eq`: restricting the scalars of an intermediate
   field `E` of `L / L'` to `K` does not change the degree of `L` over it.
+* `IntermediateField.finrank_toSubfield`: the degree of `L` over an intermediate field `E` is its
+  degree over the underlying subfield of `E`.
 * `IntermediateField.finiteDimensional_extendScalars`: an intermediate field `L` of `Ω / K` that
   is finite-dimensional over `K` is finite-dimensional over each intermediate field `U ≤ L`.
 * `IntermediateField.nonempty_extendScalars_algEquiv_iff`: `extendScalars h₁` and
@@ -138,6 +140,13 @@ theorem finrank_restrictScalars_eq {K L' L : Type*} [Field K] [Field L'] [Field 
     [Algebra K L'] [Algebra K L] [Algebra L' L] [IsScalarTower K L' L]
     (E : IntermediateField L' L) :
     Module.finrank (E.restrictScalars K) L = Module.finrank E L :=
+  rfl
+
+/-- The degree of `L` over an intermediate field `E` of `L / K` is its degree over the underlying
+subfield of `E`, which has the same elements and acts on `L` in the same way. -/
+@[simp]
+theorem finrank_toSubfield {K L : Type*} [Field K] [Field L] [Algebra K L]
+    (E : IntermediateField K L) : Module.finrank E.toSubfield L = Module.finrank E L :=
   rfl
 
 variable (K : Type*) {L' L : Type*} [Field K] [Field L'] [Field L] [Algebra K L'] [Algebra K L]
