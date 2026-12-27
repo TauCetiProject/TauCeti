@@ -37,6 +37,8 @@ It does not depend on the truncations (`Distribution.IsLipschitzTruncation.singu
 * `Distribution.IsLipschitzTruncation.mass_singularPushforward_sub_le`: the rate of convergence in
   mass, `M(f_# T - fₘ# T) ≤ 2 ∫_{u ≤ m} σ ^ k d‖T‖`.
 * `Distribution.IsLipschitzTruncation.mass_singularPushforward_le`: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`.
+* `Distribution.IsLipschitzTruncation.mass_singularPushforward_comp_extDerivCLM_le`:
+  `M(∂ (f_# T)) ≤ ∫ σ ^ (k - 1) d‖∂T‖`.
 * `Distribution.IsLipschitzTruncation.singularPushforward_comp_extDerivCLM`:
   `∂ (f_# T) = f_# (∂ T)`.
 * `Distribution.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
@@ -151,13 +153,10 @@ theorem mass_lipschitzPushforward_sub_le_setLIntegral
         𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
       ∫⁻ x in (↑) ⁻¹' B, ((ρ x : ℝ≥0∞) ^ k + (σ x : ℝ≥0∞) ^ k) ∂massMeasure T := by
   -- The pushforwards are zero unless `T` is normal with compact support in `Ω`.
-  by_cases hT : IsNormal T
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
   swap
-  · simp [lipschitzPushforward_of_not_isNormal hT]
-  by_cases hK : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
-  swap
-  · simp [lipschitzPushforward_of_not_isCompact_and_subset hK]
-  obtain ⟨hKc, hKΩ⟩ := hK
+  · simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
   obtain ⟨M, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
     ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
   obtain ⟨M', U', hU', hgU'⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
@@ -212,13 +211,10 @@ theorem enorm_lipschitzPushforward_apply_le_setLIntegral
     ‖lipschitzPushforward T f ω‖ₑ ≤
       (∫⁻ x in (↑) ⁻¹' B, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T) *
         ‖ω.toBoundedContinuousFunction‖ₑ := by
-  by_cases hT : IsNormal T
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
   swap
-  · simp [lipschitzPushforward_of_not_isNormal hT]
-  by_cases hK : IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
-  swap
-  · simp [lipschitzPushforward_of_not_isCompact_and_subset hK]
-  obtain ⟨hKc, hKΩ⟩ := hK
+  · simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
   obtain ⟨M, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
     ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
   -- It suffices to prove the bound with an error `δ` in the integral.
@@ -314,6 +310,20 @@ theorem singularPushforward_eq_of_tendsto {P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ]
     exact mass_sub_le
   exact sub_eq_zero.1 (DFunLike.coe_injective ((mass_eq_zero_iff _).1 h0))
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The singular pushforward is zero, or the limit in mass of the pushforwards along the
+truncations. -/
+theorem singularPushforward_eq_zero_or_tendsto_mass_sub
+    (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (fs : ℝ → E → E') :
+    (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) = 0 ∨
+      Tendsto (fun m ↦ mass (singularPushforward T fs - lipschitzPushforward T (fs m) :
+        𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (𝓝[>] 0) (𝓝 0) := by
+  by_cases h : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, Tendsto (fun m ↦ mass
+    (P - lipschitzPushforward T (fs m) : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (𝓝[>] 0) (𝓝 0)
+  · obtain ⟨P, hP⟩ := h
+    exact .inr (by rwa [singularPushforward_eq_of_tendsto hP])
+  · exact .inl (by rw [singularPushforward, dite_eq_right h])
+
 omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
 /-- The integral of an integrable function over `{u ≤ m}` tends to zero as `m → 0` if the measure
 does not charge `{u ≤ 0}`. -/
@@ -332,6 +342,15 @@ private theorem tendsto_setLIntegral_le {μ : Measure Ω} {h : Ω → ℝ≥0∞
     (fun i j _ hij x (hx : u x ≤ i) ↦ hx.trans hij)
     ⟨1, one_pos, measure_ne_top _ _⟩).congr fun m ↦ ?_
   exact withDensity_apply _ (hmeas m)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The singular pushforward is zero unless `T` is normal and `dsupport T` is a compact subset of
+`Ω`. -/
+theorem singularPushforward_of_not_isNormal_and_isCompact_and_subset
+    (h : ¬(IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω)) :
+    (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) = 0 :=
+  singularPushforward_eq_of_tendsto
+    (by simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset h])
 
 variable [FiniteDimensional ℝ E']
 
@@ -367,6 +386,27 @@ theorem mass_lipschitzPushforward_le {m : ℝ} (hm : 0 < m) :
   refine (mass_lipschitzPushforward_le_lintegral fun x _ ↦ hf x).trans ?_
   gcongr with x
   exact hρ x
+
+/-- **The mass of the pushforward along a singular map**: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`. If the limit
+defining the pushforward does not exist, the left-hand side is zero. -/
+theorem mass_singularPushforward_le :
+    mass (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
+      ∫⁻ x, σ x ^ k ∂massMeasure T := by
+  obtain h0 | hlim := singularPushforward_eq_zero_or_tendsto_mass_sub (Ω' := Ω') T fs
+  · simp [h0]
+  · exact (mass_le_liminf (fs := fun m ↦ ⇑(lipschitzPushforward T (fs m) :
+      𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (tendsto_apply_of_tendsto_mass_sub hlim)).trans
+        (liminf_le_of_frequently_le' (eventually_nhdsWithin_of_forall fun _ hm ↦
+          h.mass_lipschitzPushforward_le hm).frequently)
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] in
+/-- The truncations are Lipschitz near a compact set. -/
+theorem exists_mem_nhdsSet_lipschitzOnWith {m : ℝ} (hm : 0 < m) {K : Set E} (hK : IsCompact K) :
+    ∃ L : ℝ≥0, ∃ U ∈ 𝓝ˢ K, LipschitzOnWith L (fs m) U :=
+  hK.exists_mem_nhdsSet_lipschitzOnWith fun x _ ↦
+    let ⟨r, _, hr⟩ := h.exists_lipschitzOnWith m hm x
+    ⟨r + 1, hr _ (lt_add_one r)⟩
 
 variable (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ k ∂massMeasure T ≠ ⊤)
 include h0 hσ
@@ -419,24 +459,8 @@ theorem tendsto_mass_singularPushforward_sub :
 /-- Weak convergence of the pushforwards along the truncations. -/
 theorem tendsto_lipschitzPushforward_apply (ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)) :
     Tendsto (fun m ↦ lipschitzPushforward T (fs m) ω) (𝓝[>] 0)
-      (𝓝 (singularPushforward T fs ω)) := by
-  rw [tendsto_iff_eNorm_sub_tendsto_zero]
-  have hlim := ENNReal.Tendsto.mul_const (h.tendsto_mass_singularPushforward_sub (Ω' := Ω') h0 hσ)
-    (Or.inr (eNorm_ne_top (x := ω.toBoundedContinuousFunction)))
-  rw [zero_mul] at hlim
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun m ↦ ?_
-  rw [eNorm_sub_rev, ← _root_.sub_apply]
-  exact enorm_apply_le_mass_mul _ ω
-
-/-- **The mass of the pushforward along a singular map**: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`. -/
-theorem mass_singularPushforward_le :
-    mass (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
-      ∫⁻ x, σ x ^ k ∂massMeasure T :=
-  (mass_le_liminf (l := 𝓝[>] (0 : ℝ)) (fs := fun m ↦ ⇑(lipschitzPushforward T (fs m) :
-    𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (h.tendsto_lipschitzPushforward_apply h0 hσ)).trans
-      (liminf_le_of_frequently_le' (eventually_nhdsWithin_of_forall fun _ hm ↦
-        h.mass_lipschitzPushforward_le hm).frequently)
+      (𝓝 (singularPushforward T fs ω)) :=
+  tendsto_apply_of_tendsto_mass_sub (h.tendsto_mass_singularPushforward_sub h0 hσ) ω
 
 /-- The pushforward does not depend on the truncations, only on the singular map. -/
 theorem singularPushforward_eq (h' : IsLipschitzTruncation u σ f fs') :
@@ -497,16 +521,6 @@ variable {f f₀ : E → E'} {fs : ℝ → E → E'} {u : E → ℝ} {σ : E →
 
 namespace IsLipschitzTruncation
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] in
-/-- The truncations are Lipschitz near a compact set. -/
-theorem exists_mem_nhdsSet_lipschitzOnWith (h : IsLipschitzTruncation u σ f fs) {m : ℝ}
-    (hm : 0 < m) {K : Set E} (hK : IsCompact K) :
-    ∃ L : ℝ≥0, ∃ U ∈ 𝓝ˢ K, LipschitzOnWith L (fs m) U :=
-  hK.exists_mem_nhdsSet_lipschitzOnWith fun x _ ↦
-    let ⟨r, _, hr⟩ := h.exists_lipschitzOnWith m hm x
-    ⟨r + 1, hr _ (lt_add_one r)⟩
-
 /-- **The pushforward along a singular map commutes with the boundary**: `∂ (f_# T) = f_# (∂ T)`. -/
 theorem singularPushforward_comp_extDerivCLM (h : IsLipschitzTruncation u σ f fs)
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
@@ -523,31 +537,100 @@ theorem singularPushforward_comp_extDerivCLM (h : IsLipschitzTruncation u σ f f
   obtain ⟨L, U, hU, hL⟩ := h.exists_mem_nhdsSet_lipschitzOnWith hm hKc
   exact congr($(lipschitzPushforward_comp_extDerivCLM hT hKc hKΩ hL hU) ω)
 
-/-- The pushforward of a normal current along a singular map is normal. -/
+/-- The boundaries of the pushforwards along the truncations have mass at most `∫ σ ^ k d‖∂T‖`. -/
+private theorem mass_lipschitzPushforward_comp_extDerivCLM_le (h : IsLipschitzTruncation u σ f fs)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} {m : ℝ} (hm : 0 < m) :
+    mass ((lipschitzPushforward T (fs m) :
+        𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) ∘L extDerivCLM) ≤
+      ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) := by
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  · obtain ⟨L, U, hU, hL⟩ := h.exists_mem_nhdsSet_lipschitzOnWith hm hTK.2.1
+    rw [lipschitzPushforward_comp_extDerivCLM hTK.1 hTK.2.1 hTK.2.2 hL hU]
+    exact h.mass_lipschitzPushforward_le hm
+  · simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
+
+/-- **The mass of the boundary of the pushforward along a singular map**:
+`M(∂ (f_# T)) ≤ ∫ σ ^ k d‖∂T‖` for a `(k + 1)`-current `T`. -/
+theorem mass_singularPushforward_comp_extDerivCLM_le (h : IsLipschitzTruncation u σ f fs)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} :
+    mass ((singularPushforward T fs :
+        𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) ∘L extDerivCLM) ≤
+      ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) := by
+  obtain h0 | hlim := singularPushforward_eq_zero_or_tendsto_mass_sub (Ω' := Ω') T fs
+  · simp [h0]
+  · exact (mass_le_liminf (fs := fun m ↦ ⇑((lipschitzPushforward T (fs m) :
+      𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) ∘L extDerivCLM)) fun ω ↦
+        tendsto_apply_of_tendsto_mass_sub hlim (extDerivCLM ω)).trans
+          (liminf_le_of_frequently_le' (eventually_nhdsWithin_of_forall fun _ hm ↦
+            h.mass_lipschitzPushforward_comp_extDerivCLM_le hm).frequently)
+
+/-- The pushforward of a `(k + 1)`-current along a singular map is normal if `∫ σ ^ k d‖∂T‖ < ∞`.
+-/
 theorem isNormal_singularPushforward (h : IsLipschitzTruncation u σ f fs)
-    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
-    (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
-    (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T ≠ ⊤)
-    (h0' : ∀ᵐ x : Ω ∂massMeasure (T ∘L extDerivCLM), 0 < u x)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
     (hσ' : ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤) :
     IsNormal (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) := by
-  refine isNormal_succ_iff.2 ⟨ne_top_of_le_ne_top hσ (h.mass_singularPushforward_le h0 hσ), ?_⟩
-  rw [h.singularPushforward_comp_extDerivCLM hT hKc hKΩ h0 hσ h0' hσ']
-  exact ne_top_of_le_ne_top hσ' (h.mass_singularPushforward_le h0' hσ')
+  refine isNormal_succ_iff.2
+    ⟨?_, ne_top_of_le_ne_top hσ' h.mass_singularPushforward_comp_extDerivCLM_le⟩
+  obtain h0 | hlim := singularPushforward_eq_zero_or_tendsto_mass_sub (Ω' := Ω') T fs
+  · simp [h0]
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · simp [singularPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
+  -- Some truncation has a pushforward at finite mass from the limit.
+  obtain ⟨m, hm1, hm⟩ := ((hlim.eventually_lt_const one_pos).and self_mem_nhdsWithin).exists
+  obtain ⟨L, U, hU, hL⟩ := h.exists_mem_nhdsSet_lipschitzOnWith hm hTK.2.1
+  rw [← sub_add_cancel (singularPushforward T fs) (lipschitzPushforward T (fs m))]
+  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨hm1.ne_top,
+    (isNormal_lipschitzPushforward hTK.1 hTK.2.1 hTK.2.2 hL hU).mass_ne_top⟩) mass_add_le
 
-/-- **The homotopy decomposition for the pushforward along a singular map**: let `T` be a normal
-`(k + 1)`-current whose support is a compact subset of `Ω`, and let `f₀` be a map with local
-Lipschitz constants at most `σ` on the support, at distance at most `A` from all the truncations
-`fs m`. Then `f_# T - f₀_# T = R + ∂ S` for normal currents `R` and `S` with
-`M(R) ≤ A ∫ σ ^ k d‖∂ T‖` and `M(S) ≤ A ∫ σ ^ (k + 1) d‖T‖`, supported in any compact set which
-contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the support. -/
+/-- The homotopy decomposition for one of the truncations. -/
+private theorem exists_lipschitzPushforward_sub_eq_add (h : IsLipschitzTruncation u σ f fs)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hf₀ : ∀ x ∈ dsupport T, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
+      ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f₀ V) {m : ℝ} (hm : 0 < m)
+    (hA : ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A)
+    (hfZ : ∀ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x) ⊆ Z) :
+    ∃ (R : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
+      (S : 𝓓(Ω', E' [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ), dsupport R ⊆ Z ∧ dsupport S ⊆ Z ∧
+        lipschitzPushforward T (fs m) - lipschitzPushforward T f₀ = R + S ∘L extDerivCLM ∧
+        mass R ≤ A * ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ∧
+        mass S ≤ A * ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T := by
+  choose ρ hρ hf using h.exists_lipschitzOnWith m hm
+  choose! ρ₀ hρ₀ hf₀ using hf₀
+  obtain ⟨R, S, -, -, hRs, hSs, heq, hR, hS⟩ :=
+    exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM (Ω' := Ω') (T := T)
+      (ρ := fun x ↦ max (ρ₀ x) (ρ x)) (f := f₀) (g := fs m)
+      (fun x hx L hL ↦ hf₀ x hx L ((le_max_left _ _).trans_lt hL))
+      (fun x _ L hL ↦ hf x L ((le_max_right _ _).trans_lt hL))
+  have hsub : (⋃ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x)) ⊆ Z := iUnion₂_subset hfZ
+  have hbound {i j : ℕ} {T' : 𝓓(Ω, E [⋀^Fin i]→L[ℝ] F) →L[ℝ] ℝ} (hT' : IsNormal T')
+      (hTT' : dsupport T' ⊆ dsupport T) :
+      ∫⁻ x, ‖fs m x - f₀ x‖ₑ * ((max (ρ₀ x) (ρ x) : ℝ≥0) : ℝ≥0∞) ^ j ∂massMeasure T' ≤
+        A * ∫⁻ x, σ x ^ j ∂massMeasure T' := by
+    rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+    refine lintegral_mono_ae ?_
+    filter_upwards [ae_mem_dsupport_massMeasure hT'.isLocallyNormal.hasLocallyFiniteMass]
+      with x hx
+    gcongr
+    · exact hA x (hTT' hx)
+    · rw [ENNReal.coe_max]
+      exact max_le (hρ₀ x (hTT' hx)) (hρ x)
+  exact ⟨R, S, hRs.trans hsub, hSs.trans hsub, heq,
+    hR.trans (hbound hT.comp_extDerivCLM (dsupport_comp_extDerivCLM_subset T)),
+    hS.trans (hbound hT subset_rfl)⟩
+
+/-- **The homotopy decomposition for the pushforward along a singular map**: let `T` be a
+`(k + 1)`-current, and let `f₀` be a map with local Lipschitz constants at most `σ` on the support,
+at distance at most `A` from all the truncations `fs m`. Then `f_# T - f₀_# T = R + ∂ S` for normal
+currents `R` and `S` with `M(R) ≤ A ∫ σ ^ k d‖∂ T‖` and `M(S) ≤ A ∫ σ ^ (k + 1) d‖T‖`, supported in
+any compact set which contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the
+support. The pushforwards are zero unless `T` is normal with compact support in `Ω`. -/
 theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
     (h : IsLipschitzTruncation u σ f fs) {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
-    (hT : IsNormal T) (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
     (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T ≠ ⊤)
-    (h0' : ∀ᵐ x : Ω ∂massMeasure (T ∘L extDerivCLM), 0 < u x)
     (hσ' : ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤)
-    (hf₀ : ∀ x, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
+    (hf₀ : ∀ x ∈ dsupport T, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
       ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f₀ V)
     (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsCompact Z)
     (hfZ : ∀ m > 0, ∀ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x) ⊆ Z) :
@@ -557,37 +640,15 @@ theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
         singularPushforward T fs - lipschitzPushforward T f₀ = R + S ∘L extDerivCLM ∧
         mass R ≤ A * ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ∧
         mass S ≤ A * ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T := by
-  -- The homotopy decompositions for the truncations.
-  have key (m : ℝ) (hm : 0 < m) : ∃ (R : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
-      (S : 𝓓(Ω', E' [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ), dsupport R ⊆ Z ∧ dsupport S ⊆ Z ∧
-        lipschitzPushforward T (fs m) - lipschitzPushforward T f₀ = R + S ∘L extDerivCLM ∧
-        mass R ≤ A * ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ∧
-        mass S ≤ A * ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T := by
-    choose ρ hρ hf using h.exists_lipschitzOnWith m hm
-    choose ρ₀ hρ₀ hf₀ using hf₀
-    have hmax (x : E) : ((max (ρ₀ x) (ρ x) : ℝ≥0) : ℝ≥0∞) ≤ σ x := by
-      rw [ENNReal.coe_max]
-      exact max_le (hρ₀ x) (hρ x)
-    obtain ⟨R, S, -, -, hRs, hSs, heq, hR, hS⟩ :=
-      exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM (Ω' := Ω') hT hKc hKΩ
-        (ρ := fun x ↦ max (ρ₀ x) (ρ x)) (f := f₀) (g := fs m)
-        (fun x _ L hL ↦ hf₀ x L ((le_max_left _ _).trans_lt hL))
-        (fun x _ L hL ↦ hf x L ((le_max_right _ _).trans_lt hL))
-    have hsub : (⋃ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x)) ⊆ Z := iUnion₂_subset (hfZ m hm)
-    have hbound {i j : ℕ} {T' : 𝓓(Ω, E [⋀^Fin i]→L[ℝ] F) →L[ℝ] ℝ} (hT' : IsNormal T')
-        (hTT' : dsupport T' ⊆ dsupport T) :
-        ∫⁻ x, ‖fs m x - f₀ x‖ₑ * ((max (ρ₀ x) (ρ x) : ℝ≥0) : ℝ≥0∞) ^ j ∂massMeasure T' ≤
-          A * ∫⁻ x, σ x ^ j ∂massMeasure T' := by
-      rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-      refine lintegral_mono_ae ?_
-      filter_upwards [ae_mem_dsupport_massMeasure hT'.isLocallyNormal.hasLocallyFiniteMass]
-        with x hx
-      gcongr
-      exacts [hA m hm x (hTT' hx), hmax x]
-    exact ⟨R, S, hRs.trans hsub, hSs.trans hsub, heq,
-      hR.trans (hbound hT.comp_extDerivCLM (dsupport_comp_extDerivCLM_subset T)),
-      hS.trans (hbound hT subset_rfl)⟩
-  choose! R S hRs hSs heq hR hS using key
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · exact ⟨0, 0, isNormal_zero, isNormal_zero, by simp [dsupport_zero], by simp [dsupport_zero],
+      by simp [singularPushforward_of_not_isNormal_and_isCompact_and_subset hTK,
+        lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK],
+      by simp, by simp⟩
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
+  choose! R S hRs hSs heq hR hS using fun m (hm : 0 < m) ↦
+    h.exists_lipschitzPushforward_sub_eq_add (Ω' := Ω') hT hf₀ hm (hA m hm) (hfZ m hm)
   -- Pass to the limit along an ultrafilter.
   let l : Ultrafilter ℝ := Ultrafilter.of (𝓝[>] 0)
   have hl : (l : Filter ℝ) ≤ 𝓝[>] 0 := Ultrafilter.of_le _
@@ -609,10 +670,10 @@ theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
       hl).sub_const (lipschitzPushforward T f₀ ω))
         (((hR' ω).add (hS' (extDerivCLM ω))).congr' (hpos.mono fun m hm ↦ ?_))
     simpa using congr($(heq m hm) ω).symm
-  obtain ⟨L, U, hU, hL⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith (f := f₀) fun x _ ↦
-    let ⟨r, _, hr⟩ := hf₀ x
+  obtain ⟨L, U, hU, hL⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith (f := f₀) fun x hx ↦
+    let ⟨r, _, hr⟩ := hf₀ x hx
     ⟨r + 1, hr _ (lt_add_one r)⟩
-  obtain ⟨hRn, hSn⟩ := ((h.isNormal_singularPushforward hT hKc hKΩ h0 hσ h0' hσ').sub
+  obtain ⟨hRn, hSn⟩ := ((h.isNormal_singularPushforward hσ').sub
     (isNormal_lipschitzPushforward hT hKc hKΩ
       hL hU)).isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
         (ne_top_of_le_ne_top hR0 hmR) (ne_top_of_le_ne_top hS0 hmS) heq'
@@ -623,14 +684,13 @@ theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
       (hSs m hm).trans (Metric.self_subset_thickening hδ _), heq', hmR, hmS⟩
 
 /-- **The homotopy decomposition for the pushforward of a `0`-current along a singular map**: let
-`T` be a normal `0`-current whose support is a compact subset of `Ω`, whose mass measure does not
-charge the singular set, and let `f₀` be a map which is Lipschitz near every point of the support,
-at distance at most `A` from all the truncations `fs m`. Then `f_# T - f₀_# T = ∂ S` for a normal
-current `S` with `M(S) ≤ A M(T)`, supported in any compact set which contains the segments from
-`f₀ x` to `fs m x` for all `m` and all `x` in the support. -/
+`T` be a `0`-current whose mass measure does not charge the singular set, and let `f₀` be a map
+which is Lipschitz near every point of the support, at distance at most `A` from all the truncations
+`fs m`. Then `f_# T - f₀_# T = ∂ S` for a normal current `S` with `M(S) ≤ A M(T)`, supported in any
+compact set which contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the
+support. The pushforwards are zero unless `T` is normal with compact support in `Ω`. -/
 theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
     (h : IsLipschitzTruncation u σ f fs) {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ}
-    (hT : IsNormal T) (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
     (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x)
     (hf₀ : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L f₀ V)
     (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsCompact Z)
@@ -638,6 +698,13 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
     ∃ S : 𝓓(Ω', E' [⋀^Fin 1]→L[ℝ] F) →L[ℝ] ℝ, IsNormal S ∧ dsupport S ⊆ Z ∧
       singularPushforward T fs - lipschitzPushforward T f₀ = S ∘L extDerivCLM ∧
       mass S ≤ A * mass T := by
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · exact ⟨0, isNormal_zero, by simp [dsupport_zero],
+      by simp [singularPushforward_of_not_isNormal_and_isCompact_and_subset hTK,
+        lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK],
+      by simp⟩
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
   have hTf := hT.isLocallyNormal.hasLocallyFiniteMass
   have hσ : ∫⁻ x, σ x ^ 0 ∂massMeasure T ≠ ⊤ := by
     simpa [massMeasure_univ hTf] using hT.mass_ne_top
@@ -645,7 +712,7 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
       lipschitzPushforward T (fs m) - lipschitzPushforward T f₀ = S ∘L extDerivCLM ∧
         mass S ≤ A * mass T := by
     obtain ⟨S, -, hSs, heq, hS⟩ := exists_lipschitzPushforward_sub_finZero_eq_comp_extDerivCLM
-      (Ω' := Ω') hT hKc hKΩ hf₀ fun x _ ↦
+      (Ω' := Ω') (T := T) hf₀ fun x _ ↦
         let ⟨r, _, hr⟩ := h.exists_lipschitzOnWith m hm x
         ⟨r + 1, hr _ (lt_add_one r)⟩
     refine ⟨S, hSs.trans (iUnion₂_subset (hfZ m hm)), heq, hS.trans ?_⟩
@@ -673,7 +740,7 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
       (hSs m hm).trans (Metric.self_subset_thickening hδ _), heq', hmS⟩
   rw [← heq']
   exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
-    ⟨ne_top_of_le_ne_top hσ (h.mass_singularPushforward_le h0 hσ),
+    ⟨ne_top_of_le_ne_top hσ h.mass_singularPushforward_le,
       (isNormal_lipschitzPushforward hT hKc hKΩ hL hU).mass_ne_top⟩) mass_sub_le
 
 end IsLipschitzTruncation

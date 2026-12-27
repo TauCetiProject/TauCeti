@@ -138,15 +138,26 @@ private theorem exists_lintegral_le_and_limsup_lintegral_le [MeasurableSpace E] 
 
 variable [CompleteSpace F]
 
-/-- **The homotopy decomposition of Lipschitz pushforwards**: let `T` be a normal `(k + 1)`-current
-whose support is a compact subset of `Ω`, and let `ρ` be such that, for every `x` in the support,
-every `L > ρ x` is a Lipschitz constant of `f` and of `g` near `x`. Then
-`g_# T - f_# T = R + ∂ S` for normal currents `R` and `S` with supports in the union of the segments
-from `f x` to `g x` over `x ∈ spt T`, `M(R) ≤ ∫ ‖g - f‖ ρ ^ k d‖∂ T‖` and
-`M(S) ≤ ∫ ‖g - f‖ ρ ^ (k + 1) d‖T‖`. No measurability of `ρ` is assumed. -/
+/-- The difference of the pushforwards along two locally Lipschitz maps is normal. -/
+private theorem isNormal_lipschitzPushforward_sub {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
+    (hT : IsNormal T) (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
+    (hf : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L f V)
+    (hg : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L g V) :
+    IsNormal (lipschitzPushforward T g - lipschitzPushforward T f :
+      𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) := by
+  obtain ⟨Lf, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hf
+  obtain ⟨Lg, V, hV, hgV⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hg
+  exact (isNormal_lipschitzPushforward hT hKc hKΩ hgV hV).sub
+    (isNormal_lipschitzPushforward hT hKc hKΩ hfU hU)
+
+/-- **The homotopy decomposition of Lipschitz pushforwards**: let `T` be a `(k + 1)`-current, and
+let `ρ` be such that, for every `x` in the support, every `L > ρ x` is a Lipschitz constant of `f`
+and of `g` near `x`. Then `g_# T - f_# T = R + ∂ S` for normal currents `R` and `S` with supports in
+the union of the segments from `f x` to `g x` over `x ∈ spt T`, `M(R) ≤ ∫ ‖g - f‖ ρ ^ k d‖∂ T‖` and
+`M(S) ≤ ∫ ‖g - f‖ ρ ^ (k + 1) d‖T‖`. No measurability of `ρ` is assumed. The pushforwards are zero,
+and the statement is trivial, unless `T` is normal with compact support in `Ω`. -/
 theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace E] [BorelSpace E]
-    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
-    (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
+    {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
     (hf : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V)
     (hg : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L g V) :
     ∃ (R : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
@@ -157,6 +168,11 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
         lipschitzPushforward T g - lipschitzPushforward T f = R + S ∘L extDerivCLM ∧
         mass R ≤ ∫⁻ x, ‖g x - f x‖ₑ * (ρ x : ℝ≥0∞) ^ k ∂massMeasure (T ∘L extDerivCLM) ∧
         mass S ≤ ∫⁻ x, ‖g x - f x‖ₑ * (ρ x : ℝ≥0∞) ^ (k + 1) ∂massMeasure T := by
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · exact ⟨0, 0, isNormal_zero, isNormal_zero, by simp [dsupport_zero], by simp [dsupport_zero],
+      by simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK], by simp, by simp⟩
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
   obtain ⟨hfc, M, fs, hfs, hfsf, hfsM, hfs1, hfsρ⟩ := exists_seq_contDiff_of_local_lipschitz hKc hf
   obtain ⟨hgc, M', gs, hgs, hgsg, hgsM, hgs1, hgsρ⟩ :=
     exists_seq_contDiff_of_local_lipschitz hKc hg
@@ -172,11 +188,11 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
       (Ω' := Ω') (hf := (hfs j).contDiffOn) (hg := (hgs j).contDiffOn) T hT hχ
   let l : Ultrafilter ℕ := Ultrafilter.of atTop
   have hl : (l : Filter ℕ) ≤ atTop := Ultrafilter.of_le _
-  obtain ⟨R', hR'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC
-    (Eventually.of_forall fun j ↦ (hR j).trans (hRC j))
-  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC'
-    (Eventually.of_forall fun j ↦ (hS j).trans (hSC j))
-  have hZ := hKc.biUnion_segment hfc hgc
+  replace hRC (j : ℕ) := (hR j).trans (hRC j)
+  replace hSC (j : ℕ) := (hS j).trans (hSC j)
+  obtain ⟨R', hR'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC (.of_forall hRC)
+  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC' (.of_forall hSC)
+  have hZ := hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc
   have hmR : mass R' ≤ liminf (fun j ↦ mass (R j)) l := mass_le_liminf (fs := fun j ↦ ⇑(R j)) hR'
   have hmS : mass S' ≤ liminf (fun j ↦ mass (S j)) l := mass_le_liminf (fs := fun j ↦ ⇑(S j)) hS'
   have heq' : (lipschitzPushforward T g - lipschitzPushforward T f :
@@ -187,19 +203,11 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
         (fun j ↦ (hfs j).contDiffOn) hfsf hfsM ω)).mono_left hl)
       (((hR' ω).add (hS' (extDerivCLM ω))).congr fun j ↦ ?_)
     simpa using congr($(heq j) ω).symm
-  have hnormal : IsNormal (lipschitzPushforward T g - lipschitzPushforward T f :
-      𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) := by
-    obtain ⟨Lf, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-      ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
-    obtain ⟨Lg, V, hV, hgV⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-      ⟨ρ x + 1, hg x hx _ (lt_add_one _)⟩
-    exact (isNormal_lipschitzPushforward hT hKc hKΩ hgV hV).sub
-      (isNormal_lipschitzPushforward hT hKc hKΩ hfU hU)
-  obtain ⟨hR'n, hS'n⟩ := hnormal.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
-    (ne_top_of_le_ne_top hC (hmR.trans (liminf_le_of_frequently_le'
-      (Frequently.of_forall fun j ↦ (hR j).trans (hRC j)))))
-    (ne_top_of_le_ne_top hC' (hmS.trans (liminf_le_of_frequently_le'
-      (Frequently.of_forall fun j ↦ (hS j).trans (hSC j))))) heq'
+  obtain ⟨hR'n, hS'n⟩ := (isNormal_lipschitzPushforward_sub (Ω' := Ω') hT hKc hKΩ
+    (fun x hx ↦ ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩)
+    fun x hx ↦ ⟨ρ x + 1, hg x hx _ (lt_add_one _)⟩).isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
+    (ne_top_of_le_ne_top hC (hmR.trans (liminf_le_of_frequently_le' (.of_forall hRC))))
+    (ne_top_of_le_ne_top hC' (hmS.trans (liminf_le_of_frequently_le' (.of_forall hSC)))) heq'
   refine ⟨R', S', hR'n, hS'n, dsupport_subset_of_tendsto hR' hZ fun δ hδ ↦ ?_,
     dsupport_subset_of_tendsto hS' hZ fun δ hδ ↦ ?_, heq', hmR.trans ?_, hmS.trans ?_⟩
   · exact ((hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).filter_mono hl).mono
@@ -211,20 +219,25 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
   · exact (liminf_le_liminf (.of_forall hS)).trans
       (le_trans liminf_le_limsup ((limsup_le_limsup_of_le hl).trans hSlim))
 
-/-- **The homotopy decomposition of Lipschitz pushforwards of `0`-currents**: let `T` be a normal
-`0`-current whose support is a compact subset of `Ω`, and let `f` and `g` be Lipschitz near every
-point of the support. Then `g_# T - f_# T = ∂ S` for a normal current `S` with support in the union
-of the segments from `f x` to `g x` over `x ∈ spt T` and `M(S) ≤ ∫ ‖g - f‖ d‖T‖`. The Lipschitz
-constants do not enter the bound. -/
+/-- **The homotopy decomposition of Lipschitz pushforwards of `0`-currents**: let `T` be a
+`0`-current, and let `f` and `g` be Lipschitz near every point of the support. Then `g_# T - f_# T =
+∂ S` for a normal current `S` with support in the union of the segments from `f x` to `g x` over `x
+∈ spt T` and `M(S) ≤ ∫ ‖g - f‖ d‖T‖`. The Lipschitz constants do not enter the bound. The
+pushforwards are zero, and the statement is trivial, unless `T` is normal with compact support in
+`Ω`. -/
 theorem exists_lipschitzPushforward_sub_finZero_eq_comp_extDerivCLM [MeasurableSpace E]
-    [BorelSpace E] {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
-    (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
+    [BorelSpace E] {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ}
     (hf : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L f V)
     (hg : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L g V) :
     ∃ S : 𝓓(Ω', E' [⋀^Fin 1]→L[ℝ] F) →L[ℝ] ℝ,
       IsNormal S ∧ dsupport S ⊆ ⋃ x ∈ dsupport T, segment ℝ (f x) (g x) ∧
         lipschitzPushforward T g - lipschitzPushforward T f = S ∘L extDerivCLM ∧
         mass S ≤ ∫⁻ x, ‖g x - f x‖ₑ ∂massMeasure T := by
+  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
+  swap
+  · exact ⟨0, isNormal_zero, by simp [dsupport_zero],
+      by simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK], by simp⟩
+  obtain ⟨hT, hKc, hKΩ⟩ := hTK
   -- One Lipschitz constant serves near the whole support.
   obtain ⟨Lf, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hf
   obtain ⟨Lg, V, hV, hgV⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hg
@@ -255,12 +268,11 @@ theorem exists_lipschitzPushforward_sub_finZero_eq_comp_extDerivCLM [MeasurableS
       ((hS' (extDerivCLM ω)).congr fun j ↦ ?_)
     simpa using congr($(heq j) ω).symm
   refine ⟨S', isNormal_succ_iff.2 ⟨?_, ?_⟩, dsupport_subset_of_tendsto hS'
-    (hKc.biUnion_segment hfc hgc) fun δ hδ ↦ ?_, heq', hmS.trans ?_⟩
+    (hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc) fun δ hδ ↦ ?_, heq', hmS.trans ?_⟩
   · exact ne_top_of_le_ne_top hC (hmS.trans (liminf_le_of_frequently_le'
       (Frequently.of_forall fun j ↦ (hS j).trans (hSC j))))
   · rw [← heq']
-    exact ((isNormal_lipschitzPushforward hT hKc hKΩ hgV hV).sub
-      (isNormal_lipschitzPushforward hT hKc hKΩ hfU hU)).mass_ne_top
+    exact (isNormal_lipschitzPushforward_sub hT hKc hKΩ hf hg).mass_ne_top
   · exact ((hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).filter_mono hl).mono
       fun j hj ↦ (hSs j).trans hj
   · exact (liminf_le_liminf (.of_forall hS)).trans

@@ -378,6 +378,14 @@ theorem lipschitzPushforward_of_not_isCompact_and_subset
   rw [lipschitzPushforward, dite_eq_right fun ⟨_, ⟨_, hχ⟩, _⟩ ↦
     h (isCompact_dsupport_and_subset_of_eventually_eq_one hχ)]
 
+/-- The pushforward is zero unless `T` is normal and `dsupport T` is a compact subset of `Ω`. -/
+theorem lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset
+    (h : ¬(IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω)) :
+    (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) = 0 := by
+  by_cases hT : IsNormal T
+  · exact lipschitzPushforward_of_not_isCompact_and_subset fun hK ↦ h ⟨hT, hK⟩
+  · exact lipschitzPushforward_of_not_isNormal hT
+
 /-- **Agreement with the smooth pushforward**: along a map smooth on `Ω`, the pushforward of a
 normal current with compact support in `Ω` is `T ∘ (χ f^*)`, for any `χ` equal to one near the
 support. -/

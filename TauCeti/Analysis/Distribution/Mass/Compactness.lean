@@ -30,6 +30,11 @@ bounded mass has weak cluster points, and they are closed currents of the same m
 confinement is needed for test-evaluation compactness: mass may escape to infinity in a weak
 limit. Neither sequential compactness nor preservation of integer multiplicities is asserted here.
 
+Along an ultrafilter, currents with a common mass bound converge
+(`Distribution.exists_tendsto_ultrafilter_of_mass_le`). Convergence in mass implies weak convergence
+(`Distribution.tendsto_apply_of_tendsto_mass_sub`), and `Distribution.dsupport_subset_of_tendsto`
+bounds the support of a weak limit.
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, §4.1.7 (mass and weak convergence).
@@ -112,6 +117,20 @@ theorem exists_tendsto_ultrafilter_of_mass_le {ι : Type*} (l : Ultrafilter ι)
     (isCompact_image_coe_mass_le (Ω := Ω) (n := n) (F := F) C).ultrafilter_le_nhds'
       (l.map fun i ↦ ⇑(S i)) (hS.mono fun i hi ↦ ⟨S i, hi, rfl⟩)
   exact ⟨S', tendsto_pi_nhds.1 hS'⟩
+
+/-- Convergence in mass implies weak convergence. -/
+theorem tendsto_apply_of_tendsto_mass_sub {ι : Type*} {l : Filter ι}
+    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
+    (h : Filter.Tendsto (fun i ↦ mass (S' - S i)) l (𝓝 0)) (φ : 𝓓^{n}(Ω, F)) :
+    Filter.Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)) := by
+  rw [tendsto_iff_eNorm_sub_tendsto_zero]
+  have hlim := ENNReal.Tendsto.mul_const h
+    (Or.inr (eNorm_ne_top (x := φ.toBoundedContinuousFunction)))
+  rw [zero_mul] at hlim
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [eNorm_sub_rev, ← _root_.sub_apply]
+  exact enorm_apply_le_mass_mul (S' - S i) φ
 
 /-- **The support of a weak limit**: if `Sᵢ φ → S φ` for every test `φ`, and the supports of the
 `Sᵢ` eventually lie in every thickening of a compact set `K`, then the support of `S` lies in `K`.

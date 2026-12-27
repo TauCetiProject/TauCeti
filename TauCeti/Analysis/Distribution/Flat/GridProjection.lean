@@ -226,7 +226,7 @@ theorem IsNormal.exists_gridProjection
           (ENNReal.ofReal (gridProjectionConst n (k + 1)) * mass T) := by
   have hKΩ : dsupport T ⊆ (⊤ : Opens (ℝ^n)) := subset_univ _
   have hT' := hT.comp_extDerivCLM
-  obtain ⟨a, ha, ⟨h0, hσ⟩, h0', hσ'⟩ :=
+  obtain ⟨a, ha, ⟨h0, hσ⟩, -, hσ'⟩ :=
     exists_translate hε hk hT.mass_ne_top hT'.mass_ne_top
   -- The Lipschitz bound is at least one, so its lower power against `∂T` is bounded too.
   replace hσ' : ∫⁻ x, gridLipschitzBound ε ⟨k + 1, hk⟩ a x ^ k ∂massMeasure (T ∘L extDerivCLM) ≤
@@ -238,21 +238,20 @@ theorem IsNormal.exists_gridProjection
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hT'.mass_ne_top) hσ'
   have h := isLipschitzTruncation_gridRetractionTrunc hε ⟨k + 1, hk⟩ a
   obtain ⟨R, S, hR, hS, hRs, hSs, heq, hRm, hSm⟩ :=
-    h.exists_singularPushforward_sub_eq_add_comp_extDerivCLM (Ω' := ⊤) hT hKc hKΩ h0 hσfin h0'
-      hσfin' (f₀ := id) (exists_lipschitzOnWith_id hε) (fun m hm x _ ↦ enorm_sub_le hε hm x)
+    h.exists_singularPushforward_sub_eq_add_comp_extDerivCLM (Ω' := ⊤) h0 hσfin hσfin'
+      (f₀ := id) (fun x _ ↦ exists_lipschitzOnWith_id hε x) (fun m hm x _ ↦ enorm_sub_le hε hm x)
       hKc.cthickening fun m hm x hx ↦ segment_subset_cthickening hε hm hx
   rw [lipschitzPushforward_id hT hKc hKΩ] at heq
-  refine ⟨a, ha, h.isNormal_singularPushforward hT hKc hKΩ h0 hσfin h0' hσfin',
+  refine ⟨a, ha, h.isNormal_singularPushforward hσfin',
     dsupport_gridProjection_subset hε h0 hσfin, ?_,
-    (h.mass_singularPushforward_le h0 hσfin).trans hσ, ?_, R, S, hR, hS, hRs, hSs, heq,
+    h.mass_singularPushforward_le.trans hσ,
+    h.mass_singularPushforward_comp_extDerivCLM_le.trans hσ', R, S, hR, hS, hRs, hSs, heq,
     hRm.trans (mul_le_mul_right hσ' _), hSm.trans (mul_le_mul_right hσ _)⟩
-  · rw [show gridProjection ε ⟨k + 1, hk⟩ a T = (R + S ∘L extDerivCLM) + T from
-      sub_eq_iff_eq_add.1 heq]
-    refine (dsupport_add_subset _ _).trans (union_subset ((dsupport_add_subset _ _).trans
-      (union_subset hRs ((dsupport_comp_extDerivCLM_subset S).trans hSs)))
-        (Metric.self_subset_cthickening _))
-  · rw [gridProjection, h.singularPushforward_comp_extDerivCLM hT hKc hKΩ h0 hσfin h0' hσfin']
-    exact (h.mass_singularPushforward_le h0' hσfin').trans hσ'
+  rw [show gridProjection ε ⟨k + 1, hk⟩ a T = (R + S ∘L extDerivCLM) + T from
+    sub_eq_iff_eq_add.1 heq]
+  exact (dsupport_add_subset _ _).trans (union_subset ((dsupport_add_subset _ _).trans
+    (union_subset hRs ((dsupport_comp_extDerivCLM_subset S).trans hSs)))
+      (Metric.self_subset_cthickening _))
 
 /-- **The projection of a `0`-current onto the vertices of a cubical grid**: let `T` be a
 `0`-current of finite mass on `ℝⁿ` with compact support, `0 < n`, and `ε > 0`. For some translation
@@ -279,13 +278,13 @@ theorem IsNormal.exists_gridProjection_finZero
   have hσfin := hσ.trans_ne hT.mass_ne_top
   have h := isLipschitzTruncation_gridRetractionTrunc hε ⟨0, hn⟩ a
   obtain ⟨S, hS, hSs, heq, hSm⟩ :=
-    h.exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM (Ω' := ⊤) hT hKc hKΩ h0
+    h.exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM (Ω' := ⊤) h0
       (f₀ := id) (fun x _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩)
       (fun m hm x _ ↦ enorm_sub_le hε hm x)
       hKc.cthickening fun m hm x hx ↦ segment_subset_cthickening hε hm hx
   rw [lipschitzPushforward_id hT hKc hKΩ] at heq
   refine ⟨a, ha, dsupport_gridProjection_subset hε h0 hσfin, ?_,
-    (h.mass_singularPushforward_le h0 hσfin).trans_eq hσ, S, hS, hSs, heq, hSm⟩
+    h.mass_singularPushforward_le.trans_eq hσ, S, hS, hSs, heq, hSm⟩
   rw [show gridProjection ε ⟨0, hn⟩ a T = S ∘L extDerivCLM + T from sub_eq_iff_eq_add.1 heq]
   exact (dsupport_add_subset _ _).trans (union_subset ((dsupport_comp_extDerivCLM_subset S).trans
     hSs) (Metric.self_subset_cthickening _))

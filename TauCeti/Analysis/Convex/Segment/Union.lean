@@ -8,18 +8,21 @@ module
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.Topology.MetricSpace.Thickening
+public import Mathlib.Topology.Algebra.MulAction
+public import Mathlib.Topology.Order.Compact
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Topology.Algebra.Module.Basic
 
 /-!
 # The union of the segments between two maps
 
-For maps `f` and `g` into a real vector space, the union of the segments from `f x` to `g x` over
+For maps `f` and `g` into a vector space, the union of the segments from `f x` to `g x` over
 `x ∈ K` is the region swept out by `K` under the straight-line homotopy from `f` to `g`. It contains
 the support of the homotopy currents of this homotopy.
 
 ## Main results
 
-* `IsCompact.biUnion_segment`: it is compact if `K` is compact and `f` and `g` are continuous on
+* `IsCompact.biUnion_segment_of_continuousOn`: it is compact if `K` is compact and `f` and `g` are continuous on
   `K`.
 * `TendstoUniformlyOn.eventually_biUnion_segment_subset_thickening`: for maps which converge
   uniformly on `K` to `f` and `g`, it eventually lies in every thickening of the union for `f` and
@@ -34,20 +37,24 @@ open scoped Topology
 variable {X : Type*} {K : Set X}
 
 /-- The union of the segments from `f x` to `g x` over a compact set is compact if `f` and `g` are
-continuous on it. -/
-theorem IsCompact.biUnion_segment {E : Type*} [TopologicalSpace X] [AddCommGroup E] [Module ℝ E]
-    [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] {f g : X → E} (hK : IsCompact K)
-    (hf : ContinuousOn f K) (hg : ContinuousOn g K) :
-    IsCompact (⋃ x ∈ K, segment ℝ (f x) (g x)) := by
-  have h : (⋃ x ∈ K, segment ℝ (f x) (g x)) =
-      (fun p : X × ℝ ↦ (1 - p.2) • f p.1 + p.2 • g p.1) '' (K ×ˢ Icc (0 : ℝ) 1) := by
-    simp only [segment_eq_image, ← image_uncurry_prod, ← iUnion_image_left]
-    rfl
+continuous on it. For constant `f` and `g = id`, this is `IsCompact.biUnion_segment`. -/
+theorem IsCompact.biUnion_segment_of_continuousOn {𝕜 E : Type*} [TopologicalSpace X] [Ring 𝕜]
+    [PartialOrder 𝕜] [AddRightMono 𝕜] [TopologicalSpace 𝕜] [CompactIccSpace 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul 𝕜 E] {f g : X → E}
+    (hK : IsCompact K) (hf : ContinuousOn f K) (hg : ContinuousOn g K) :
+    IsCompact (⋃ x ∈ K, segment 𝕜 (f x) (g x)) := by
+  have h : (⋃ x ∈ K, segment 𝕜 (f x) (g x)) =
+      (fun p : X × 𝕜 ↦ f p.1 + p.2 • (g p.1 - f p.1)) '' (K ×ˢ Icc (0 : 𝕜) 1) := by
+    ext y
+    simp only [segment_eq_image', mem_iUnion, mem_image, Prod.exists, mem_prod]
+    exact ⟨fun ⟨x, hx, t, ht, h⟩ ↦ ⟨x, t, ⟨hx, ht⟩, h⟩, fun ⟨x, t, ⟨hx, ht⟩, h⟩ ↦ ⟨x, hx, t, ht, h⟩⟩
   rw [h]
-  exact (hK.prod isCompact_Icc).image_of_continuousOn <|
-    ((continuousOn_const.sub continuousOn_snd).smul
-      (hf.comp continuousOn_fst fun p hp ↦ (mem_prod.1 hp).1)).add
-        (continuousOn_snd.smul (hg.comp continuousOn_fst fun p hp ↦ (mem_prod.1 hp).1))
+  have : ContinuousNeg E := ContinuousNeg.of_continuousConstSMul 𝕜 E
+  have : IsTopologicalAddGroup E := ⟨⟩
+  have hfst : MapsTo Prod.fst (K ×ˢ Icc (0 : 𝕜) 1) K := fun p hp ↦ hp.1
+  have hf := hf.comp continuousOn_fst hfst
+  exact (hK.prod isCompact_Icc).image_of_continuousOn
+    (hf.add (continuousOn_snd.smul ((hg.comp continuousOn_fst hfst).sub hf)))
 
 /-- If `fs` and `gs` converge uniformly on `K` to `f` and `g`, then the segments from `fs j x` to
 `gs j x`, `x ∈ K`, eventually lie in every thickening of the union of the segments from `f x` to
