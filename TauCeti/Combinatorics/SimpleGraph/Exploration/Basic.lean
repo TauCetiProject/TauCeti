@@ -180,6 +180,11 @@ theorem mem_unseen {v : V} :
     v ∈ s.unseen ↔ v ∉ s.processed ∧ v ∉ s.waiting ∧ v ∉ s.current := by
   simp [unseen]
 
+/-- When some vertex is waiting, the unseen vertices are those neither processed nor waiting. -/
+theorem unseen_eq_compl_of_waiting_nonempty (h : s.waiting.Nonempty) :
+    s.unseen = (s.processed ∪ s.waiting)ᶜ := by
+  rw [unseen, union_eq_left.2 ((current_subset_waiting h).trans subset_union_right)]
+
 @[simp]
 theorem mem_discoveries {G : SimpleGraph V} {v : V} :
     v ∈ s.discoveries G ↔ v ∈ s.unseen ∧ ∃ u ∈ s.current, G.Adj u v := by
@@ -249,6 +254,30 @@ theorem processed_union_waiting_subset_step (G : SimpleGraph V) :
   · by_cases hc : v ∈ s.current
     · exact Or.inl (Or.inr hc)
     · exact Or.inr (Or.inl ⟨hv, hc⟩)
+
+/-- The vertices neither processed nor waiting after a step are the unseen vertices that the step
+does not discover. -/
+theorem compl_processed_union_waiting_step (G : SimpleGraph V) :
+    ((s.step G).processed ∪ (s.step G).waiting)ᶜ = s.unseen \ s.discoveries G := by
+  rw [step_processed, step_waiting, union_assoc s.processed, ← union_assoc s.current,
+    union_sdiff_self_eq_union, union_comm s.current, ← union_assoc, ← union_assoc, compl_union,
+    ← sdiff_eq_inter_compl, unseen]
+
+/-- A step lowers the number of unseen vertices by the number of discoveries. -/
+theorem card_compl_processed_union_waiting_step (G : SimpleGraph V) :
+    #((s.step G).processed ∪ (s.step G).waiting)ᶜ = #s.unseen - #(s.discoveries G) := by
+  rw [compl_processed_union_waiting_step, card_sdiff_of_subset (discoveries_subset_unseen G)]
+
+/-- While some vertex is waiting, a step moves the discoveries to the waiting vertices and uses up
+the current one, so it lowers the number of vertices not yet processed by one. -/
+theorem card_compl_processed_union_waiting_step_add (h : s.waiting.Nonempty) (G : SimpleGraph V) :
+    #((s.step G).processed ∪ (s.step G).waiting)ᶜ + #(s.step G).waiting + 1 =
+      #(s.processed ∪ s.waiting)ᶜ + #s.waiting := by
+  have hd := card_le_card (discoveries_subset_unseen (s := s) G)
+  have hw := h.card_pos
+  rw [card_compl_processed_union_waiting_step, card_step_waiting, slots_eq_card_waiting_sub_one,
+    ← unseen_eq_compl_of_waiting_nonempty h]
+  omega
 
 /-- A step only reads the adjacency between vertices that are not processed. -/
 theorem step_eq_step_of_adj_iff (h : Disjoint s.processed s.waiting) {G G' : SimpleGraph V}

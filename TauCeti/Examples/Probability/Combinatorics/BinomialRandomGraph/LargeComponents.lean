@@ -14,6 +14,7 @@ import TauCeti.Probability.GaltonWatson.PoissonExtinction
 
 * The theorem that at most one component is large, for the edge probabilities `c / n` clipped to
   `[0, 1]` and three quarters of the size `ζ n` of the giant component.
+* At criticality no component has linear size.
 * The binomial bound on the number of reachable vertices, evaluated on two vertices.
 -/
 
@@ -39,7 +40,17 @@ example {c : ℝ≥0} (hc : 1 < c) :
     have hn0' : (0 : ℝ) < n := Nat.cast_pos.2 hn0
     rw [Set.projIcc_of_mem _ ⟨by positivity, (div_le_one hn0').2 hcn⟩, mul_div_cancel₀ _ hn0'.ne']
   obtain ⟨ζ, ⟨hζ0, hζ⟩, -⟩ := TauCeti.Probability.existsUnique_pos_one_sub_eq_exp_neg_mul hc
-  exact ⟨ζ, hζ0, hζ, isBigO_not_reachable_and_le_componentSize hp hζ0 hζ (by linarith) 1⟩
+  exact ⟨ζ, hζ0, hζ, isBigO_binomialRandom_real_not_reachable_and_le_componentSize_rpow hp hζ0 hζ
+    (by linarith) 1⟩
+
+/-- At criticality, `n p_n → 1`, the probability that `G(n, p_n)` has a component with at least
+`x n` vertices is exponentially small, for every `x > 0`. -/
+example {p : ℕ → I} (hp : Tendsto (fun n : ℕ ↦ (n : ℝ) * p n) atTop (𝓝 1)) {x : ℝ} (hx : 0 < x) :
+    ∃ r > 0, (fun n : ℕ ↦ G(Fin n, p n).real {G | ∃ v, x * n ≤ G.componentSize v}) =O[atTop]
+      fun n : ℕ ↦ exp (-(r * n)) :=
+  isBigO_binomialRandom_real_le_componentSize hp hx (by
+    rw [one_mul]
+    linarith [add_one_lt_exp (neg_ne_zero.2 hx.ne')])
 
 /-- On two vertices, the binomial bound on the probability that only `v` itself is reachable from
 `v` is `P(Bin(1, p) = 0) = 1 - p`, the probability that the only possible edge is absent. -/

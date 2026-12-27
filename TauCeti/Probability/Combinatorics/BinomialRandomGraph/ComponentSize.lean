@@ -35,6 +35,8 @@ tail `P(T ≥ k)` of the total progeny of a Galton–Watson process with offspri
   the discoveries of the current vertex are independent of the exploration from the next state.
 * `SimpleGraph.binomialRandom_setOf_forall_waiting_nonempty_succ`: the first-step decomposition
   of the event that the exploration keeps a waiting vertex.
+* `SimpleGraph.sum_binomialRandom_setOf_discoveries_eq_mul`: averaging a function of the number of
+  discoveries over the discovered set integrates it against `Bin(n, p)`.
 * `SimpleGraph.binomialRandom_le_componentSize_le_infinitePi_binomial`: the domination of the
   component of a vertex of `G(V, p)` by the walk of independent `Bin(m, p)` variables, for
   `|V| - 1 ≤ m`.
@@ -180,7 +182,7 @@ theorem binomialRandom_setOf_forall_waiting_nonempty_succ (p : I)
 
 /-- Summing a function of the number of discoveries against the law of the discovered set
 integrates it against `Bin(n, p)`, where `n` is the number of unseen vertices. -/
-private theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) (s : ExplorationState V)
+theorem sum_binomialRandom_setOf_discoveries_eq_mul (p : I) (s : ExplorationState V)
     (g : ℕ → ℝ≥0∞) :
     ∑ N : Finset V, G(V, p) {G | s.discoveries G = N} * g #N =
       ∫⁻ r, g r ∂Bin(#s.unseen, p) := by
