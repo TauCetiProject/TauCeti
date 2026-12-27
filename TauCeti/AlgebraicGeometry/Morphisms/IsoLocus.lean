@@ -40,6 +40,8 @@ open neighbourhood of that point.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.ext_of_dense_preimage_isoLocus`: two lifts from a reduced
+  scheme through a separated morphism agree if the preimage of its iso locus is dense.
 * `AlgebraicGeometry.Scheme.Hom.isIso_morphismRestrict_iSup`: an isomorphism over each of a
   family of opens is an isomorphism over their union.
 * `AlgebraicGeometry.Scheme.Hom.le_isoLocus_iff`: an open lies in the iso locus exactly when `f`
@@ -315,6 +317,18 @@ theorem eq_liftOfRangeSubsetIsoLocus (f : X ⟶ Y) {B : Scheme.{u}} {j : B ⟶ Y
   congr 1
   rw [IsIso.eq_comp_inv, ← cancel_mono f.isoLocus.ι]
   simp [hh]
+
+/-- Two lifts from a reduced scheme through a separated morphism agree if the preimage
+of its iso locus is dense. -/
+theorem ext_of_dense_preimage_isoLocus {S : Scheme.{u}} [IsReduced X] (q : Y ⟶ S)
+    [IsSeparated q] {a b : X ⟶ Y} (h : a ≫ q = b ≫ q)
+    (hd : Dense ((a ≫ q) ⁻¹ᵁ q.isoLocus : Set X)) : a = b := by
+  let U := (a ≫ q) ⁻¹ᵁ q.isoLocus
+  have := Opens.isDominant_ι hd
+  have hr : Set.range (U.ι ≫ a ≫ q) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
+  apply ext_of_isDominant_of_isSeparated q h U.ι
+  exact (q.eq_liftOfRangeSubsetIsoLocus hr _ (Category.assoc ..)).trans
+    (q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, h])).symm
 
 /-- Precomposing the lift of `j` through `f` over its iso locus gives the lift of the composite. -/
 @[reassoc]
