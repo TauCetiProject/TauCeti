@@ -25,10 +25,11 @@ import all TauCeti.Combinatorics.PlanarMatching.ArcPositions
 The closed formula `TauCeti.TLCat.coeff_jonesWenzlHom` is a sum over the sequences of positions
 that build a diagram, not a single product. These examples evaluate it on two and three strands:
 
-* `f_2 = 1 - [2]⁻¹ e₁`;
+* `f_2 = 1 - [2]⁻¹ e₁` when `[2]` is a unit;
 * on three strands the generator `e₁` is built from two sequences, and the identity and `e₂` from
   one each;
-* `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)`.
+* `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)` when `[2]` and `[3]` are units
+  (`TauCeti.JonesWenzlCoefficientsExamples.jonesWenzl_three_eq`).
 
 The expansions are stated in the presented algebra and proved by evaluating the closed formula on
 diagrams, without the recursion that defines the projections.
@@ -55,12 +56,13 @@ example :
   decide +kernel
 
 /-- The sequence of positions `0, a, b`. -/
-def positions (a : Fin 2) (b : Fin 3) : (k : Fin 3) → Fin (k + 1)
+private def positions (a : Fin 2) (b : Fin 3) : (k : Fin 3) → Fin (k + 1)
   | 0 => 0
   | 1 => a
   | 2 => b
 
-/-- The closed formula on three strands, as a sum over the six sequences `0, a, b`. -/
+/-- The closed formula on three strands, as a sum over the six sequences `0, a, b`, when `[2]` and
+`[3]` are units. -/
 private theorem jonesWenzlHom_three (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
     jonesWenzlHom δ 3 = Ring.inverse (qInt R δ 2 * qInt R δ 3) •
       ∑ a : Fin 2, ∑ b : Fin 3,
@@ -72,33 +74,33 @@ private theorem jonesWenzlHom_three (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit
   rw [jonesWenzlHom_eq_smul_sum h, ← hb.sum_comp, Fintype.sum_prod_type]
   simp [Fin.prod_univ_three, positions]
 
+/-- The diagram built from the positions `0, i, j` with `i ≠ j` in `{0, 1}` is the composite of the
+generators `j` and `i`. -/
+private theorem diagBasis_positions_of_ne {i j : Fin 2} (h : i ≠ j) :
+    diagBasis (.of 3) (.of 3) (ofArcPositions 3 (positions i j.castSucc)) =
+      (TLAlg.e R δ (n := 3) j).asHom ≫ (TLAlg.e R δ (n := 3) i).asHom := by
+  have key : ∀ i j : Fin 2, i ≠ j →
+      glueMiddleCircles 3 ((TLDiagCat.e 3 j).diagram.matching.append
+        (TLDiagCat.e 3 i).diagram.matching) = 0 ∧
+      ofArcPositions 3 (positions i j.castSucc) = glueMiddle 3
+        ((TLDiagCat.e 3 j).diagram.matching.append (TLDiagCat.e 3 i).diagram.matching) := by
+    decide +kernel
+  obtain ⟨hc, hx⟩ := key i j h
+  rw [hx, TLAlg.asHom_e_eq_diagBasis, TLAlg.asHom_e_eq_diagBasis]
+  exact (diagBasis_comp_diagBasis_of_glueMiddleCircles_eq_zero hc).symm
+
 open TemperleyLieb
 
--- `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)`, from the closed formula.
-example (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
+/-- When `[2]` and `[3]` are units, `f_3 = 1 - ([2] / [3]) (e₁ + e₂) + [3]⁻¹ (e₁ e₂ + e₂ e₁)`. The
+proof evaluates the closed formula. -/
+theorem jonesWenzl_three_eq (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
     jonesWenzl δ 3 =
       1 - (qInt R δ 2 * Ring.inverse (qInt R δ 3)) • (e δ 0 + e δ 1) +
         Ring.inverse (qInt R δ 3) • (e δ 0 * e δ 1 + e δ 1 * e δ 0) := by
-  have h₀₁ : diagBasis (.of 3) (.of 3) (ofArcPositions 3 (positions 0 1)) =
-      (TLAlg.e R δ (n := 3) 1).asHom ≫ (TLAlg.e R δ (n := 3) 0).asHom := by
-    have hc : glueMiddleCircles 3
-        ((TLDiagCat.e 3 1).diagram.matching.append (TLDiagCat.e 3 0).diagram.matching) = 0 := by
-      decide +kernel
-    have hx : ofArcPositions 3 (positions 0 1) = glueMiddle 3
-        ((TLDiagCat.e 3 1).diagram.matching.append (TLDiagCat.e 3 0).diagram.matching) := by
-      decide +kernel
-    rw [hx, TLAlg.asHom_e_eq_diagBasis, TLAlg.asHom_e_eq_diagBasis]
-    exact (diagBasis_comp_diagBasis_of_glueMiddleCircles_eq_zero hc).symm
-  have h₁₀ : diagBasis (.of 3) (.of 3) (ofArcPositions 3 (positions 1 0)) =
-      (TLAlg.e R δ (n := 3) 0).asHom ≫ (TLAlg.e R δ (n := 3) 1).asHom := by
-    have hc : glueMiddleCircles 3
-        ((TLDiagCat.e 3 0).diagram.matching.append (TLDiagCat.e 3 1).diagram.matching) = 0 := by
-      decide +kernel
-    have hx : ofArcPositions 3 (positions 1 0) = glueMiddle 3
-        ((TLDiagCat.e 3 0).diagram.matching.append (TLDiagCat.e 3 1).diagram.matching) := by
-      decide +kernel
-    rw [hx, TLAlg.asHom_e_eq_diagBasis, TLAlg.asHom_e_eq_diagBasis]
-    exact (diagBasis_comp_diagBasis_of_glueMiddleCircles_eq_zero hc).symm
+  have h₀₁ := diagBasis_positions_of_ne (R := R) (δ := δ) (i := 0) (j := 1) zero_ne_one
+  have h₁₀ := diagBasis_positions_of_ne (R := R) (δ := δ) (i := 1) (j := 0) one_ne_zero
+  rw [Fin.castSucc_one] at h₀₁
+  rw [Fin.castSucc_zero] at h₁₀
   apply (presentedTLEquiv R δ 3).injective
   apply End.ext
   rw [presentedTLEquiv_apply, asHom_toTLAlg_jonesWenzl, jonesWenzlHom_three h₂ h₃]
@@ -127,7 +129,7 @@ example (h₂ : IsUnit (qInt R δ 2)) (h₃ : IsUnit (qInt R δ 3)) :
     h₃' • 𝟙 (TLCat.of 3 : TLCat R δ) - (d * v) • h₂' • (x + y) - (u * v) • h₃₂ • x +
     v • h₂' • (x ≫ y + y ≫ x)
 
--- `f_2 = 1 - [2]⁻¹ e₁`, from the closed formula. The library theorem
+-- `f_2 = 1 - [2]⁻¹ e₁` when `[2]` is a unit, from the closed formula. The library theorem
 -- `TauCeti.TemperleyLieb.jonesWenzl_two` is proved from the definition and needs no unit.
 example (h₂ : IsUnit (qInt R δ 2)) :
     jonesWenzl δ 2 = 1 - Ring.inverse (qInt R δ 2) • e δ 0 := by

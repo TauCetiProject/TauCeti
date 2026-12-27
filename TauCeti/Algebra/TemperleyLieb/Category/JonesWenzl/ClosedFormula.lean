@@ -16,10 +16,11 @@ Every diagram on `n` strands is built from the empty matching by inserting arcs,
 `k = 0, …, n - 1` in turn, at a position `s k ≤ k` (`TauCeti.PlanarMatching.ofArcPositions`). A
 diagram can have several such sequences: on three strands the generator `e₁` has two.
 
-The coefficient of a diagram in the Jones–Wenzl projection `f_n` is `1 / [n]!` times the sum, over
-the sequences `s` that build the diagram, of the products of the `(-1)^(k - s k) [s k + 1]`
-(`TauCeti.TLCat.coeff_jonesWenzlHom`). This is Proposition 5.1 of Morrison, and follows from the
-recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ` by splitting off the last position.
+When `[1], …, [n]` are units, the coefficient of a diagram in the Jones–Wenzl projection `f_n` is
+`1 / [n]!` times the sum, over the sequences `s` that build the diagram, of the products of the
+`(-1)^(k - s k) [s k + 1]` (`TauCeti.TLCat.coeff_jonesWenzlHom`). This is Proposition 5.1 of
+Morrison, and follows from the recursion `TauCeti.TLCat.coeff_jonesWenzlHom_succ` by splitting off
+the last position.
 
 ## Main results
 
