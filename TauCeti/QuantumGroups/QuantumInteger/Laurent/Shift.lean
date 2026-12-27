@@ -10,8 +10,8 @@ public import Mathlib.LinearAlgebra.Span.Defs
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
 import Mathlib.Algebra.GroupWithZero.Action.Regular
+import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.Quotient.Basic
-import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.Tactic
 import TauCeti.Algebra.LinearRecurrence.NatShift
 
@@ -32,6 +32,9 @@ independent after any specialization `v ↦ q`, including roots of unity.
   `y = 0` if `[n choose a]_v • y = 0` for all large `n`.
 * `TauCeti.span_laurentQuantumBinomial_row_eq_top`: for units `uₖ`, the rows
   `(uₖⁿ [n choose k]_v)`, `k < M`, for large `n` span `R^M`.
+* `TauCeti.exists_finsupp_sum_laurentQuantumBinomial_smul_eq`: for units `uₖ`, the values
+  `∑ₙ uₖⁿ [n choose k]_v • lₙ`, `k < M`, of a family `l` with finite support in `n ≥ n₀` can be
+  prescribed in every module.
 * `TauCeti.exists_algebraMap_laurentQuantumBinomial_ne_zero`: in a nontrivial `ℤ[v, v⁻¹]`-algebra,
   `[n choose a]` is nonzero for arbitrarily large `n`.
 
@@ -179,6 +182,39 @@ theorem span_laurentQuantumBinomial_row_eq_top {M : ℕ} (n₀ : ℕ) {u : ℕ �
   simp only [φ, k.isLt, dite_eq_left, P.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h0
   have h1 := P.smul_mem a h0
   rwa [← Pi.single_smul, smul_eq_mul, mul_one] at h1
+
+/-- **Interpolation.** For units `uₖ` of `R` and elements `aₖ` of an `R`-module, `k < M`, there is a
+family `l` with finite support in `n ≥ n₀` such that `∑ₙ uₖⁿ [n choose k] • lₙ = aₖ` for all
+`k < M`. For elements that are not units it can fail: if `u₀ = 0` and `n₀ ≥ 1`, the sum for `k = 0`
+is `0`. -/
+theorem exists_finsupp_sum_laurentQuantumBinomial_smul_eq {Q : Type*} [AddCommGroup Q] [Module R Q]
+    {M : ℕ} (n₀ : ℕ) {u : ℕ → R} (hu : ∀ k < M, IsUnit (u k)) (a : ℕ → Q) :
+    ∃ l : ℕ →₀ Q, (∀ n < n₀, l n = 0) ∧ ∀ k < M, (l.sum fun n y =>
+      (u k ^ n * algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)) • y) = a k := by
+  -- Combine the solutions `c j` for the unit vectors, which exist since the rows span `R^M`.
+  have hsingle (j : Fin M) : ∃ c : ℕ →₀ R, (∀ n < n₀, c n = 0) ∧ ∀ k : Fin M,
+      (c.sum fun n r => u k ^ n * algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k) * r) =
+        if k = j then 1 else 0 := by
+    obtain ⟨c, hc, hcv⟩ := (Finsupp.mem_span_image_iff_linearCombination R).1
+      ((span_laurentQuantumBinomial_row_eq_top n₀ hu).symm ▸ Submodule.mem_top :
+        (Pi.single j 1 : Fin M → R) ∈ _)
+    refine ⟨c, fun n hn => (Finsupp.mem_supported' R c).1 hc n (by simpa using hn), fun k => ?_⟩
+    rw [← Pi.single_apply, ← hcv, Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.sum,
+      Finset.sum_apply]
+    exact sum_congr rfl fun n _ => mul_comm _ _
+  choose c hcm hc using hsingle
+  refine ⟨∑ j, (c j).mapRange (· • a j) (zero_smul R _), fun n hn => ?_, fun k hk => ?_⟩
+  · rw [_root_.sum_apply]
+    exact sum_eq_zero fun j _ => by rw [Finsupp.mapRange_apply, hcm j n hn, zero_smul]
+  · have h (j : Fin M) : (((c j).mapRange (· • a j) (zero_smul R _)).sum fun n y =>
+        (u k ^ n * algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)) • y) =
+          if (⟨k, hk⟩ : Fin M) = j then a j else 0 := by
+      rw [Finsupp.sum_mapRange_index fun _ => smul_zero _]
+      simp only [smul_smul]
+      rw [Finsupp.sum, ← sum_smul]
+      exact (congrArg (· • a j) (hc j ⟨k, hk⟩)).trans (by rw [ite_smul, one_smul, zero_smul])
+    rw [← Finsupp.sum_finsetSum_index (fun _ => smul_zero _) fun _ _ _ => smul_add _ _ _,
+      sum_congr rfl fun j _ => h j, sum_ite_eq, ite_eq_left (mem_univ _)]
 
 section OneTerm
 

@@ -8,8 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 public import Mathlib.Algebra.Module.LinearMap.End
 
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Shift
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
 
@@ -48,7 +46,7 @@ last statement. So they hold at every specialization of `v`.
 
 ## Main results
 
-* `TauCeti.map_dividedPowerComponent`, `TauCeti.map_loweringResidue`: both are natural in `N`.
+* `LinearMap.map_dividedPowerComponent`, `LinearMap.map_loweringResidue`: both are natural in `N`.
 * `TauCeti.loweringResidue_eq_of_le`: the residue does not depend on the bound `M`.
 * `TauCeti.dividedPowerComponent_eq_sum_loweringResidue`: `F^(r) g` for large `r` in terms of the
   residues.
@@ -124,13 +122,13 @@ include hf
 
 /-- The components of `F^(r) g` are natural: a linear map that commutes with the operators sends
 those of `g` to those of its image. -/
-theorem map_dividedPowerComponent (g : ℤ → N) (w c : ℤ) (r : ℕ) :
+theorem _root_.LinearMap.map_dividedPowerComponent (g : ℤ → N) (w c : ℤ) (r : ℕ) :
     f (dividedPowerComponent F g w c r) = dividedPowerComponent F' (fun n => f (g n)) w c r := by
   simp only [dividedPowerComponent_def, map_sum, map_smul, hf]
 
 /-- The residues are natural: a linear map that commutes with the operators sends the residues of
 `g` to those of its image. -/
-theorem map_loweringResidue (g : ℤ → N) (w M c : ℤ) :
+theorem _root_.LinearMap.map_loweringResidue (g : ℤ → N) (w M c : ℤ) :
     f (loweringResidue F g w M c) = loweringResidue F' (fun n => f (g n)) w M c := by
   simp only [loweringResidue_def, map_sum, map_smul, hf]
 
@@ -310,78 +308,24 @@ section Surjective
 variable {Q : Type*} [AddCommGroup Q] [Module ℤ[T;T⁻¹] Q] {F : ℕ → Module.End ℤ[T;T⁻¹] N}
   {x : ℕ → Q →ₗ[ℤ[T;T⁻¹]] N}
 
-/-- The residue at `c₀ + k` of the family `g_(c₀+n) = x_n(l_n)`. -/
-private theorem loweringResidue_eq_apply
+/-- The residue at `c₀ + k` of the family `g_(c₀+n) = x_n(l_n)`, multiplied by `u^k` for the unit
+`u = -v^(-w-(c₀+k)-1)`, is the image under `x_k` of `∑_n u^n [n choose k] l_n`. -/
+private theorem pow_smul_loweringResidue_eq_apply
     (hx : ∀ s n q, F s (x n q) = laurentQuantumBinomial n s • x (n - s) q) {w c₀ : ℤ}
-    {l : ℕ → Q} {g : ℤ → N} (hg : ∀ n : ℕ, g (c₀ + n) = x n (l n)) (L k : ℕ) :
-    loweringResidue F g w (c₀ + L) (c₀ + k) = x k (∑ s ∈ range (L - k),
-      ((-1) ^ s * T (s * (-w - (c₀ + k) - 1)) * laurentQuantumBinomial (k + s) k : ℤ[T;T⁻¹]) •
-        l (k + s)) := by
-  rw [loweringResidue_def, map_sum, show (c₀ + L - (c₀ + k)).toNat = L - k by omega]
-  refine sum_congr rfl fun s _ => ?_
-  rw [show c₀ + k + s = c₀ + (k + s : ℕ) by push_cast; ring, hg, hx, smul_smul, Nat.add_sub_cancel,
-    map_smul, ← laurentQuantumBinomial_symm (Nat.le_add_left s k), Nat.add_sub_cancel]
-
-/-- For units `u_k`, `k < K`, and `j < K`, there are coefficients `c_n`, zero for `n < m`, such that
-the combination with coefficients `c_n` of the rows `(u_k^n [n choose k])_k` is the `j`-th unit
-vector times `u_j^j`. -/
-private theorem exists_sum_mul_laurentQuantumBinomial_eq_single {u : ℕ → ℤ[T;T⁻¹]} {K : ℕ}
-    (hu : ∀ k < K, IsUnit (u k)) (m : ℕ) (j : Fin K) :
-    ∃ c : ℕ →₀ ℤ[T;T⁻¹], (∀ n < m, c n = 0) ∧ ∀ L, c.support ⊆ range L → ∀ k : Fin K,
-      ∑ n ∈ range L, c n * (u k ^ n * laurentQuantumBinomial n k) =
-        if k = j then u k ^ (k : ℕ) else 0 := by
-  have hv : (Pi.single j (u j ^ (j : ℕ)) : Fin K → ℤ[T;T⁻¹]) ∈
-      Submodule.span ℤ[T;T⁻¹] ((fun (n : ℕ) (k : Fin K) => u k ^ n *
-        algebraMap ℤ[T;T⁻¹] ℤ[T;T⁻¹] (laurentQuantumBinomial n k)) '' Set.Ici m) := by
-    rw [span_laurentQuantumBinomial_row_eq_top _ hu]
-    exact Submodule.mem_top
-  obtain ⟨c, hc, hcv⟩ := (Finsupp.mem_span_image_iff_linearCombination ℤ[T;T⁻¹]).1 hv
-  refine ⟨c, fun n hn => (Finsupp.mem_supported' ℤ[T;T⁻¹] c).1 hc n (by simpa using hn),
-    fun L hL k => ?_⟩
-  have h1 := congrFun hcv k
-  rw [Finsupp.linearCombination_apply, Finsupp.sum_of_support_subset c hL _ (by simp),
-    Finset.sum_apply] at h1
-  simp only [Pi.smul_apply, smul_eq_mul, Algebra.algebraMap_self_apply] at h1
-  rw [h1, Pi.single_apply]
-  split_ifs with h
-  · rw [h]
-  · rfl
-
-/-- For units `u_k`, `k < K`, the equations `∑_s u_k^s [k + s choose k] l_(k+s) = a_k` in a module
-have a solution `(l_n)` with finite support in `n ≥ m`. -/
-private theorem exists_sum_pow_mul_laurentQuantumBinomial_smul_eq {u : ℕ → ℤ[T;T⁻¹]} {K : ℕ}
-    (hu : ∀ k < K, IsUnit (u k)) (a : ℕ → Q) (m : ℕ) :
-    ∃ (L : ℕ) (l : ℕ → Q), (∀ n, L ≤ n → l n = 0) ∧ (∀ n, n < m → l n = 0) ∧
-      ∀ k < K, ∑ s ∈ range (L - k), (u k ^ s * laurentQuantumBinomial (k + s) k) • l (k + s) =
-        a k := by
-  choose c hcm hc using exists_sum_mul_laurentQuantumBinomial_eq_single hu m
-  obtain ⟨L, hL⟩ := (univ.biUnion fun j => (c j).support).exists_nat_subset_range
-  have hLc (j : Fin K) : (c j).support ⊆ range L :=
-    (subset_biUnion_of_mem (fun j => (c j).support) (mem_univ j)).trans hL
-  refine ⟨L, fun n => ∑ j, c j n • a j, fun n hn => sum_eq_zero fun j _ => ?_,
-    fun n hn => sum_eq_zero fun j _ => by rw [hcm j n hn, zero_smul], fun k hk => ?_⟩
-  · rw [Finsupp.notMem_support_iff.1 fun h => absurd (mem_range.1 (hLc j h)) (not_lt.2 hn),
-      zero_smul]
-  -- Compare the two sides after multiplication by the unit `u_k^k`.
-  refine ((hu k hk).pow k).smul_left_cancel.1 ?_
-  have h1 (s : ℕ) :
-      u k ^ k • (u k ^ s * laurentQuantumBinomial (k + s) k) • ∑ j, c j (k + s) • a j =
-        (u k ^ (k + s) * laurentQuantumBinomial (k + s) k) • ∑ j, c j (k + s) • a j := by
-    rw [smul_smul, pow_add, mul_assoc]
-  have h2 : ∑ n ∈ range k, (u k ^ n * laurentQuantumBinomial n k) • ∑ j, c j n • a j = 0 :=
-    sum_eq_zero fun n hn => by
-      rw [laurentQuantumBinomial_eq_zero_of_lt (mem_range.1 hn), mul_zero, zero_smul]
-  rw [smul_sum, sum_congr rfl fun s _ => h1 s, ← zero_add (∑ s ∈ range (L - k), _), ← h2,
-    ← sum_range_add (fun n => (u k ^ n * laurentQuantumBinomial n k) • ∑ j, c j n • a j)]
-  simp only [smul_sum]
-  rw [sum_comm]
-  have h3 (j : Fin K) : ∑ n ∈ range (k + (L - k)),
-      (u k ^ n * laurentQuantumBinomial n k) • c j n • a j =
-        if (⟨k, hk⟩ : Fin K) = j then u k ^ k • a j else 0 := by
-    have h := hc j (k + (L - k)) ((hLc j).trans (range_mono (by omega))) ⟨k, hk⟩
-    simp only [smul_smul, ← sum_smul, mul_comm _ (c j _)]
-    rw [h, ite_smul, zero_smul]
-  rw [sum_congr rfl fun j _ => h3 j, sum_ite_eq, ite_eq_left (mem_univ _)]
+    {l : ℕ →₀ Q} {g : ℤ → N} (hg : ∀ n : ℕ, g (c₀ + n) = x n (l n)) {L : ℕ}
+    (hL : l.support ⊆ range L) (k : ℕ) {u : ℤ[T;T⁻¹]} (hu : u = -T (-w - (c₀ + k) - 1)) :
+    u ^ k • loweringResidue F g w (c₀ + L) (c₀ + k) =
+      x k (l.sum fun n q => (u ^ n * laurentQuantumBinomial n k) • q) := by
+  rw [Finsupp.sum_of_support_subset l (hL.trans (range_mono (show L ≤ k + (L - k) by omega))) _
+      (fun _ _ => smul_zero _), sum_range_add, sum_eq_zero fun n hn => ?_, zero_add, map_sum,
+    loweringResidue_def, show (c₀ + L - (c₀ + k)).toNat = L - k by omega, smul_sum]
+  · refine sum_congr rfl fun s _ => ?_
+    rw [show c₀ + k + s = c₀ + (k + s : ℕ) by push_cast; ring, hg, hx, Nat.add_sub_cancel,
+      map_smul, ← laurentQuantumBinomial_symm (Nat.le_add_left s k), Nat.add_sub_cancel, smul_smul,
+      smul_smul]
+    congr 1
+    rw [pow_add, hu, neg_pow (T _ : ℤ[T;T⁻¹]) s, T_pow]
+  · rw [laurentQuantumBinomial_eq_zero_of_lt (mem_range.1 hn), mul_zero, zero_smul]
 
 /-- Let `Q` be a module and `x₀, x₁, …` linear maps `Q → N` with `F_s x_n = [n choose s] x_(n-s)`.
 For every family `y_c`, `c₀ ≤ c < -w`, with `y_c` in the image of `x_(c-c₀)`, there are `M` and a
@@ -399,22 +343,26 @@ theorem exists_loweringResidue_eq
       exact ⟨a, fun _ => ha⟩
     · exact ⟨0, fun h => absurd h hk⟩
   choose a ha using hy'
-  obtain ⟨L, l, hL, hm, hl⟩ := exists_sum_pow_mul_laurentQuantumBinomial_smul_eq
-    (u := fun k => -T (-w - (c₀ + k) - 1)) (K := (-w - c₀).toNat)
-    (fun k _ => (isUnit_T _).neg) a (m - c₀).toNat
+  let u (k : ℕ) : ℤ[T;T⁻¹] := -T (-w - (c₀ + k) - 1)
+  have hu (k : ℕ) : IsUnit (u k) := (isUnit_T _).neg
+  obtain ⟨l, hm, hl⟩ := exists_finsupp_sum_laurentQuantumBinomial_smul_eq (M := (-w - c₀).toNat)
+    (m - c₀).toNat (fun k _ => hu k) fun k => u k ^ k • a k
+  obtain ⟨L, hL⟩ := l.support.exists_nat_subset_range
   let g (n : ℤ) : N := if c₀ ≤ n then x (n - c₀).toNat (l (n - c₀).toNat) else 0
   have hg (n : ℕ) : g (c₀ + n) = x n (l n) := by simp [g]
   have hg0 (n : ℤ) (h : c₀ ≤ n → l (n - c₀).toNat = 0) : g n = 0 := by
     by_cases hn : c₀ ≤ n
     · simp [g, h hn]
     · exact ite_eq_right hn
-  refine ⟨c₀ + L, g, fun n hn => hg0 n fun _ => hL _ (by omega),
+  refine ⟨c₀ + L, g, fun n hn => hg0 n fun _ =>
+      Finsupp.notMem_support_iff.1 fun h => absurd (mem_range.1 (hL h)) (by omega),
     fun n hn => hg0 n fun h => absurd h (by omega), fun n hn => hg0 n fun _ => hm _ (by omega),
     fun n => ?_, fun k hk => ?_⟩
   · rw [hg]
     exact LinearMap.mem_range_self _ _
-  · rw [loweringResidue_eq_apply hx hg, ← ha k hk, ← hl k (by omega)]
-    simp only [neg_pow (T _ : ℤ[T;T⁻¹]), T_pow]
+  · refine ((hu k).pow k).smul_left_cancel.1 ?_
+    rw [pow_smul_loweringResidue_eq_apply hx hg hL k rfl, ← ha k hk, ← map_smul, ← hl k (by omega)]
+    rfl
 
 end Surjective
 
