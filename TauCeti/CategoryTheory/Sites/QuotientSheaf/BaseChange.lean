@@ -45,6 +45,8 @@ compatible morphisms `a : U ⟶ V` and `r : R ⟶ S`; then the chart is `U ×_V 
   covers `(U/R) ×_Z F`.
 * `TauCeti.CategoryTheory.quotientSheaf.isKernelPair_lift_of_isPullback`: if `h_{U'}` represents
   `h_U ×_Z F`, then `h_{R'} ⇉ h_{U'}` is the kernel pair of `h_{U'} ⟶ (U/R) ×_Z F`.
+* `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_comp_π`: the fibre product
+  `U ×_V S` represents `h_U ×_{V/S} h_V`, for any map `a : U ⟶ V`.
 * `TauCeti.CategoryTheory.quotientSheaf.isPullback_uliftYoneda_map_π_map`: for the morphism
   `U/R ⟶ V/S` induced by compatible `a : U ⟶ V` and `r : R ⟶ S`, with `S ⇉ V` an equivalence
   relation, `U ×_V S` is a chart of `h_U ×_{V/S} h_V`.
@@ -160,17 +162,25 @@ section QuotientBase
 
 variable {S V : C} {sV tV : S ⟶ V} {a : U ⟶ V} {r : R ⟶ S} {u : U' ⟶ U} {e : U' ⟶ S}
 
-/-- **The chart over a quotient base.** Let `(tV, sV)` be an equivalence relation on `V`. For the
-morphism `U/R ⟶ V/S` of quotient sheaves induced by compatible morphisms `a : U ⟶ V` and
-`r : R ⟶ S`, the fibre product `U' = U ×_V S` along `a` and `sV` represents `h_U ×_{V/S} h_V`,
-with projections `u : U' ⟶ U` and `e ≫ tV : U' ⟶ V`. -/
+/-- **The chart over a quotient base.** Let `(tV, sV)` be an equivalence relation on `V` and
+`a : U ⟶ V` a map. The fibre product `U' = U ×_V S` along `a` and `sV` represents
+`h_U ×_{V/S} h_V`, with projections `u : U' ⟶ U` and `e ≫ tV : U' ⟶ V`. -/
+theorem quotientSheaf.isPullback_uliftYoneda_map_comp_π [IsEquivalenceRelation tV sV]
+    (hU' : IsPullback u e a sV) :
+    IsPullback (J.uliftYoneda.{w}.map u) (J.uliftYoneda.{w}.map (e ≫ tV))
+      (J.uliftYoneda.{w}.map a ≫ quotientSheaf.π J sV tV) (quotientSheaf.π J sV tV) := by
+  rw [Functor.map_comp]
+  exact (hU'.map J.uliftYoneda.{w}).paste_vert
+    (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation tV sV›).flip
+
+/-- The chart `U ×_V S` of `h_U ×_{V/S} h_V`, for the morphism `U/R ⟶ V/S` of quotient sheaves
+induced by compatible morphisms `a : U ⟶ V` and `r : R ⟶ S`. -/
 theorem quotientSheaf.isPullback_uliftYoneda_map_π_map [IsEquivalenceRelation tV sV]
     (hs : r ≫ sV = s ≫ a) (ht : r ≫ tV = t ≫ a) (hU' : IsPullback u e a sV) :
     IsPullback (J.uliftYoneda.{w}.map u) (J.uliftYoneda.{w}.map (e ≫ tV))
       (quotientSheaf.π J s t ≫ quotientSheaf.map J a r hs ht) (quotientSheaf.π J sV tV) := by
-  rw [quotientSheaf.π_map, Functor.map_comp]
-  exact (hU'.map J.uliftYoneda.{w}).paste_vert
-    (quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation tV sV›).flip
+  rw [quotientSheaf.π_map]
+  exact quotientSheaf.isPullback_uliftYoneda_map_comp_π J hU'
 
 end QuotientBase
 
