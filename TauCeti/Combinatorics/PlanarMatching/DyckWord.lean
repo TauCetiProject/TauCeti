@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.DyckWord
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching.OpeningWord
 public import TauCeti.Combinatorics.NoncrossingPartition.PerfectMatching
 public import TauCeti.Combinatorics.PlanarMatching.Basic
 import TauCeti.Data.List.OfFn
@@ -26,6 +27,9 @@ This gives the Dyck-word model of planar matchings,
 planar matchings. In the Temperley–Lieb picture the word records, from left to right along the
 cyclic boundary of a diagram, which points are the left feet of their arcs.
 
+For all perfect matchings, planar or not, the same information with values in `Bool` is
+`TauCeti.PerfectMatching.openingWord`.
+
 ## Main definitions
 
 * `TauCeti.PlanarMatching.dyckStep x a`: the step `U` if the arc of `x` at `a` opens at `a`, and
@@ -37,7 +41,8 @@ cyclic boundary of a diagram, which points are the left feet of their arcs.
 ## Main results
 
 * `TauCeti.PlanarMatching.dyckStep_injective`: a planar matching is determined by the points at
-  which its arcs open.
+  which its arcs open. `TauCeti.PlanarMatching.openingWord_injective` states this for the opening
+  word.
 * `TauCeti.PlanarMatching.card_planarMatching`: there are `catalan n` planar matchings of `2 * n`
   points.
 * `TauCeti.PlanarMatching.toList_toDyckWord_nested`: the fully nested matching is the word
@@ -199,6 +204,18 @@ theorem dyckStep_injective : Function.Injective (dyckStep (k := k)) := by
     · rw [x.val.apply_apply] at hb' ⊢
       omega
   exact PlanarMatching.ext fun a => (apply_eq_of_forall_opening fun b _ hb => H _ b hb rfl).symm
+
+/-- A planar matching is determined by its opening word. -/
+theorem openingWord_injective :
+    Function.Injective fun x : PlanarMatching k => x.val.openingWord := fun x y h => by
+  refine dyckStep_injective (funext fun a => ?_)
+  have ha : a < x.val.val a ↔ a < y.val.val a := by
+    rw [← PerfectMatching.openingWord_eq_true_iff, ← PerfectMatching.openingWord_eq_true_iff]
+    exact iff_of_eq (congrArg (· = true) (congrFun h a))
+  by_cases hx : a < x.val.val a
+  · rw [dyckStep_eq_U_iff.2 hx, dyckStep_eq_U_iff.2 (ha.1 hx)]
+  · rw [dyckStep_eq_D_iff.2 ((not_lt.1 hx).lt_of_ne (x.val.apply_ne a)),
+      dyckStep_eq_D_iff.2 ((not_lt.1 (mt ha.2 hx)).lt_of_ne (y.val.apply_ne a))]
 
 /-- **The Dyck word of a planar matching determines it.** -/
 theorem toDyckWord_injective : Function.Injective (toDyckWord (k := k)) := fun _ _ h =>

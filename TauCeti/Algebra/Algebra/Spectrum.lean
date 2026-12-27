@@ -32,7 +32,9 @@ extending characters from dense homomorphic images of Banach algebras.
 Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum of
 `a` (`spectrum.isUnit_one_add_smul_iff`): for `k ≠ 0` the spectrum of `1 + k a` is the image of
 that of `a` under `x ↦ 1 + k x`. In particular `1 + t b` is invertible for a nonnegative `b` and
-`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`).
+`t ≥ 0` over `ℝ` (`spectrum.isUnit_one_add_smul_of_nonneg`). If `a` has countable spectrum, then
+`1 + k a` is invertible for all but countably many `k`
+(`spectrum.countable_setOf_not_isUnit_one_add_smul`).
 
 Over a linearly ordered field, if nonnegative elements have nonnegative spectrum,
 `0 ≤ c` and `0 ≤ a (c - a)`, then the spectrum of `a` lies in `[0, c]`
@@ -147,6 +149,16 @@ theorem isUnit_one_add_smul_iff {R A : Type*} [Field R] [Ring A] [Algebra R A] {
     simp only [smul_eq_mul]
   rw [← zero_notMem_iff R, hσ]
   simp
+
+/-- If `a` has countable spectrum, then `1 + k a` is a unit for all but countably many scalars
+`k`. -/
+theorem countable_setOf_not_isUnit_one_add_smul {R A : Type*} [Field R] [Ring A] [Algebra R A]
+    {a : A} (ha : (spectrum R a).Countable) : {k : R | ¬IsUnit (1 + k • a)}.Countable := by
+  refine (ha.image fun x ↦ -x⁻¹).mono fun k hk ↦ ?_
+  obtain ⟨x, hx, hkx⟩ : ∃ x ∈ spectrum R a, 1 + k * x = 0 := by
+    simpa [isUnit_one_add_smul_iff] using hk
+  exact ⟨x, hx, neg_eq_iff_eq_neg.mpr
+    (eq_inv_of_mul_eq_one_left (by linear_combination -hkx)).symm⟩
 
 /-- For a nonnegative `b` and `t ≥ 0`, the element `1 + t b` is invertible: `1 + t x` does not
 vanish on the spectrum of `b`. -/

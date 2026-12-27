@@ -60,8 +60,13 @@ the double right dual functor is a monoidal autoequivalence.
   operation takes left adjoint mates;
 * `TauCeti.rightDualFunctorIsEquivalence`: right duality is an equivalence; together with its
   `Functor.Monoidal` instance, it is a monoidal equivalence;
-* `TauCeti.epi_rightAdjointMate`: in a left rigid category, the right adjoint mate of a
-  monomorphism is an epimorphism;
+* `TauCeti.epi_rightAdjointMate` and `TauCeti.mono_rightAdjointMate`: in a left rigid category,
+  the right adjoint mate of a monomorphism is an epimorphism, and that of an epimorphism is a
+  monomorphism;
+* `TauCeti.epi_of_mono_rightAdjointMate` and `TauCeti.mono_of_epi_rightAdjointMate`: in a right
+  rigid category, the converses, so that in a rigid category taking right adjoint mates
+  exchanges monomorphisms and epimorphisms (`TauCeti.mono_rightAdjointMate_iff` and
+  `TauCeti.epi_rightAdjointMate_iff`);
 * `TauCeti.doubleRightDualFunctor` and the instance `TauCeti.doubleRightDualFunctorMonoidal`: the
   strong monoidal double right dual functor, with structure morphisms given by
   `TauCeti.doubleRightDualFunctor_ε`, `TauCeti.doubleRightDualFunctor_η`,
@@ -352,6 +357,48 @@ theorem epi_rightAdjointMate [LeftRigidCategory C] {X Y : C} [HasRightDual X] [H
   obtain ⟨b, rfl⟩ : ∃ b' : (ᘁZ : C) ⟶ X, b'ᘁ = b := ⟨ᘁb, rightAdjointMate_leftAdjointMate b⟩
   rw [← comp_rightAdjointMate, ← comp_rightAdjointMate] at h
   rw [(cancel_mono f).mp (rightAdjointMate_injective h)]
+
+variable {C} in
+/-- In a left rigid category, the right adjoint mate of an epimorphism between objects with right
+duals is a monomorphism. -/
+theorem mono_rightAdjointMate [LeftRigidCategory C] {X Y : C} [HasRightDual X] [HasRightDual Y]
+    (f : X ⟶ Y) [Epi f] : Mono (fᘁ) := by
+  refine ⟨fun {Z} a b h => ?_⟩
+  -- Morphisms into `Yᘁ` are the right mates of their left mates, which are morphisms out of `Y`.
+  obtain ⟨a, rfl⟩ : ∃ a' : Y ⟶ (ᘁZ : C), a'ᘁ = a := ⟨ᘁa, rightAdjointMate_leftAdjointMate a⟩
+  obtain ⟨b, rfl⟩ : ∃ b' : Y ⟶ (ᘁZ : C), b'ᘁ = b := ⟨ᘁb, rightAdjointMate_leftAdjointMate b⟩
+  rw [← comp_rightAdjointMate, ← comp_rightAdjointMate] at h
+  rw [(cancel_epi f).mp (rightAdjointMate_injective h)]
+
+variable {C} in
+/-- In a right rigid category, a morphism whose right adjoint mate is a monomorphism is an
+epimorphism. -/
+theorem epi_of_mono_rightAdjointMate [RightRigidCategory C] {X Y : C} (f : X ⟶ Y)
+    [Mono (fᘁ)] : Epi f :=
+  ⟨fun {_} a b h => rightAdjointMate_injective <| (cancel_mono (fᘁ)).mp <| by
+    rw [← comp_rightAdjointMate, ← comp_rightAdjointMate, h]⟩
+
+variable {C} in
+/-- In a right rigid category, a morphism whose right adjoint mate is an epimorphism is a
+monomorphism. -/
+theorem mono_of_epi_rightAdjointMate [RightRigidCategory C] {X Y : C} (f : X ⟶ Y)
+    [Epi (fᘁ)] : Mono f :=
+  ⟨fun {_} a b h => rightAdjointMate_injective <| (cancel_epi (fᘁ)).mp <| by
+    rw [← comp_rightAdjointMate, ← comp_rightAdjointMate, h]⟩
+
+variable {C} in
+/-- In a rigid category, the right adjoint mate of a morphism is a monomorphism exactly when the
+morphism is an epimorphism. -/
+theorem mono_rightAdjointMate_iff [RigidCategory C] {X Y : C} (f : X ⟶ Y) :
+    Mono (fᘁ) ↔ Epi f :=
+  ⟨fun _ => epi_of_mono_rightAdjointMate f, fun _ => mono_rightAdjointMate f⟩
+
+variable {C} in
+/-- In a rigid category, the right adjoint mate of a morphism is an epimorphism exactly when the
+morphism is a monomorphism. -/
+theorem epi_rightAdjointMate_iff [RigidCategory C] {X Y : C} (f : X ⟶ Y) :
+    Epi (fᘁ) ↔ Mono f :=
+  ⟨fun _ => mono_of_epi_rightAdjointMate f, fun _ => epi_rightAdjointMate f⟩
 
 end TauCeti
 

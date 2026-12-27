@@ -323,6 +323,14 @@ theorem HasWeakDivergenceOn.ae_eq (hu : HasWeakDivergenceOn μ Ω u g)
   exact neg_injective ((hu.integral_inner_gradient_eq_neg_integral_mul φ).symm.trans
     (hv.integral_inner_gradient_eq_neg_integral_mul φ))
 
+/-- The weak derivative of a solenoidal field is trace-free almost everywhere on the open set. -/
+theorem HasWeakFDerivOn.ae_trace_eq_zero_of_isSolenoidalOn {U : E → E →L[ℝ] E}
+    (hu : HasWeakFDerivOn μ Ω u U) (hdiv : IsSolenoidalOn μ Ω u) :
+    ∀ᵐ x ∂μ.restrict Ω, LinearMap.trace ℝ E (U x) = 0 := by
+  filter_upwards [hu.hasWeakDivergenceOn.ae_eq (isSolenoidalOn_iff_hasWeakDivergenceOn.1 hdiv)]
+    with x hx
+  rwa [Pi.zero_apply] at hx
+
 variable [μ.IsAddHaarMeasure]
 
 /-- The weak divergence of a `C¹` field is the trace of its classical derivative. -/

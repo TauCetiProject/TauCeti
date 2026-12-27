@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Enumerative.Partition.GaleRyser
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
 import TauCeti.Combinatorics.Young.Partitions
+import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Elementary
 
@@ -125,3 +126,17 @@ theorem msymm_ones (n : ℕ) : msymm σ R (Nat.Partition.ones n) = esymm σ R n 
     Nat.cast_zero, zero_smul]
 
 end TauCeti
+
+/-- Over a nontrivial commutative semiring the elementary products that vanish are exactly
+those having a part larger than the number of variables. -/
+@[simp]
+theorem MvPolynomial.esymmPart_eq_zero_iff {σ R : Type*} [Fintype σ] [CommSemiring R]
+    [Nontrivial R] {n : ℕ} {μ : n.Partition} :
+    esymmPart σ R μ = 0 ↔ ∃ i ∈ μ.parts, Fintype.card σ < i := by
+  refine ⟨fun h => ?_, fun ⟨_, hi, hlt⟩ => esymmPart_eq_zero_of_card_lt hi hlt⟩
+  by_contra! hμ
+  -- The monomial of the conjugate partition occurs exactly once.
+  have hcard : μ.conjugate.parts.card ≤ Fintype.card σ := by
+    rwa [Nat.Partition.card_conjugate_parts, Multiset.sup_le]
+  have hc := TauCeti.coeff_partWeight_esymmPart R μ μ.conjugate hcard
+  simp [h] at hc

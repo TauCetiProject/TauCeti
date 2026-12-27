@@ -13,6 +13,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.ClassicalSolution
+import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.Multiplication
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -62,6 +63,11 @@ right-hand side contains `∂ᵢ∂ₑaⁱʲ`, needs them to be `C²`; the Leibn
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn`: the weak
   derivative `∂ₑu` of a weak solution with second weak derivatives solves the differentiated
   equation with the data `∂ₑf + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼu + ∂ₑaⁱʲ ∂ᵢ∂ⱼu)`.
+* `TauCeti.PDE.derivForcing`: these data written with classical derivatives, for a `C²` function in
+  place of `u`.
+* `TauCeti.PDE.exists_value_ae_eq_fderiv_and_energyFormH1_eq`: if a weak solution has a `C²`
+  representative `g`, then `∂ₑg` solves the equation with the data `derivForcing a f g e` on every
+  open set with compact closure in `Ω`.
 * `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_laplacian_smul`: for a `C²`
   function `u`, a representative of `∂ₑu` solves `-Δ(∂ₑu) = -div ((Δu) e)` weakly.
 
@@ -370,6 +376,77 @@ theorem energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn
     (Filter.Eventually.of_forall fun x => smul_eq_mul _ _ |>.trans (mul_comm _ _)))]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
   simp only [add_mul]
+
+/-- The right-hand side `∂ₑf + ∑ᵢⱼ (∂ᵢ∂ₑaⁱʲ ∂ⱼg + ∂ₑaⁱʲ ∂ᵢ∂ⱼg)` of the equation solved by `∂ₑg` when
+`g` solves `-∂ᵢ(aⁱʲ ∂ⱼg) = f`, written with classical derivatives along the standard basis. -/
+def derivForcing (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (f g : EuclideanSpace ℝ ι → ℝ)
+    (e x : EuclideanSpace ℝ ι) : ℝ :=
+  fderiv ℝ f x e + ∑ i, ∑ j,
+    (fderiv ℝ (fun y => fderiv ℝ (fun z => a z i j) y e) x (EuclideanSpace.basisFun ι ℝ i) *
+        fderiv ℝ g x (EuclideanSpace.basisFun ι ℝ j) +
+      fderiv ℝ (fun y => a y i j) x e *
+        fderiv ℝ (fun y => fderiv ℝ g y (EuclideanSpace.basisFun ι ℝ j)) x
+          (EuclideanSpace.basisFun ι ℝ i))
+
+/-- Unfolding lemma for `derivForcing`. -/
+theorem derivForcing_def (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (f g : EuclideanSpace ℝ ι → ℝ)
+    (e : EuclideanSpace ℝ ι) :
+    derivForcing a f g e = fun x => fderiv ℝ f x e + ∑ i, ∑ j,
+      (fderiv ℝ (fun y => fderiv ℝ (fun z => a z i j) y e) x (EuclideanSpace.basisFun ι ℝ i) *
+          fderiv ℝ g x (EuclideanSpace.basisFun ι ℝ j) +
+        fderiv ℝ (fun y => a y i j) x e *
+          fderiv ℝ (fun y => fderiv ℝ g y (EuclideanSpace.basisFun ι ℝ j)) x
+            (EuclideanSpace.basisFun ι ℝ i)) :=
+  (rfl)
+
+/-- **The differentiated equation for a `C²` solution.** Let the entries of `a` be `C²` and `f` be
+`C¹` on `Ω`. Let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` in `Ω`, tested against test
+functions, which agrees almost everywhere on `Ω` with a function `g` of class `C²` on `Ω`. Then on
+every open `V` with compact closure in `Ω`, the classical derivative `∂ₑg` represents an element of
+`H¹(V)` which is a weak solution of the equation with right-hand side `derivForcing a f g e`. -/
+theorem exists_value_ae_eq_fderiv_and_energyFormH1_eq
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} (ha : ∀ i j, ContDiffOn ℝ 2 (fun x => a x i j) Omega)
+    {f g : EuclideanSpace ℝ ι → ℝ} (hf : ContDiffOn ℝ 1 f Omega) {u : W1p mu Omega 2}
+    (hu : ∀ φ : 𝓓(Omega, ℝ),
+      energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ mu Omega 2 φ) = ∫ x in Omega, f x * φ x ∂mu)
+    (hg : ContDiffOn ℝ 2 g Omega) (hug : W1p.value u =ᵐ[mu.restrict Omega] g)
+    {V : Opens (EuclideanSpace ℝ ι)} (hV : IsCompact (closure (V : Set (EuclideanSpace ℝ ι))))
+    (hVΩ : closure (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega) (e : EuclideanSpace ℝ ι) :
+    ∃ d : W1p mu V 2, W1p.value d =ᵐ[mu.restrict V] (fun x => fderiv ℝ g x e) ∧
+      ∀ φ : 𝓓(V, ℝ), energyFormH1 a 0 0 d (W1p.ofTestFunctionₗ mu V 2 φ) =
+        ∫ x in V, derivForcing a f g e x * φ x ∂mu := by
+  have hVΩ' : V ≤ Omega := SetLike.coe_subset_coe.1 (subset_closure.trans hVΩ)
+  have hdg (e : EuclideanSpace ℝ ι) : ContDiffOn ℝ 1 (fun x => fderiv ℝ g x e) Omega :=
+    (hg.fderiv_of_isOpen Omega.isOpen (by norm_num)).clm_apply contDiffOn_const
+  choose D hD hD' using fun e : EuclideanSpace ℝ ι =>
+    W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu) (p := 2)
+      (Omega := V) Omega.isOpen (hdg e) hV subset_closure hVΩ
+  -- Classical derivatives on `V` are weak derivatives.
+  have hweak {h : EuclideanSpace ℝ ι → ℝ} (hh : ContDiffOn ℝ 1 h Omega) (e : EuclideanSpace ℝ ι) :
+      HasWeakLineDerivOn mu V h (fun x => fderiv ℝ h x e) e :=
+    (hh.mono hVΩ').hasWeakFDerivOn_fderiv.hasWeakLineDerivOn e
+  have huV : W1p.value (W1p.restrictL hVΩ' u) =ᵐ[mu.restrict V] g :=
+    (W1p.value_restrictL_ae hVΩ' u).trans (ae_restrict_of_ae_restrict_of_subset hVΩ' hug)
+  have hgV : ContDiffOn ℝ 1 g V := (hg.mono hVΩ').of_le (by norm_num)
+  have hdw (e : EuclideanSpace ℝ ι) :
+      HasWeakLineDerivOn mu V (W1p.value (W1p.restrictL hVΩ' u)) (W1p.value (D e)) e :=
+    ((hweak (hg.of_le (by norm_num)) e).congr_ae huV.symm).congr_ae_deriv (hD e).symm
+  -- The restriction of `u` to `V` solves the equation there.
+  have huφ (φ : 𝓓(V, ℝ)) : energyFormH1 a 0 0 (W1p.restrictL hVΩ' u)
+      (W1p.ofTestFunctionₗ mu V 2 φ) = ∫ x in V, f x * φ x ∂mu := by
+    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (F := 0) (fun v => by
+      simpa using forall_energyFormH1_restrictL_eq_setIntegral_of_continuousOn hV hVΩ
+        (fun i j => (ha i j).continuousOn) hf.continuousOn hu v) φ
+  refine ⟨D e, hD e, fun φ => ?_⟩
+  rw [energyFormH1_ofTestFunctionₗ_eq_setIntegral_of_hasWeakLineDerivOn
+    (fun i j => (ha i j).mono hVΩ') huφ (hdw e) (fun j => hdw _) (hweak hf e) φ]
+  refine integral_congr_ae ?_
+  have hDi : ∀ᵐ x ∂mu.restrict V, ∀ j : ι,
+      W1p.gradient (D (EuclideanSpace.basisFun ι ℝ j)) x =
+        gradient (fun x => fderiv ℝ g x (EuclideanSpace.basisFun ι ℝ j)) x :=
+    Filter.eventually_all.2 fun j => hD' _
+  filter_upwards [hDi, W1p.gradient_ae_eq_of_contDiffOn _ hgV huV] with x h₁ h₂
+  simp only [derivForcing_def, h₁, h₂, inner_gradient_left]
 
 open InnerProductSpace Laplacian in
 /-- **The equation of a directional derivative.** Let `u` be `C²` on an open set `U₀`, let `Ω` be

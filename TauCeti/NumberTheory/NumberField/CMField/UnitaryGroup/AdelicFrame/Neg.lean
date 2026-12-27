@@ -26,6 +26,8 @@ at the infinite places `x_∞* (−J) x_∞ = −diag(s)`, and at the finite pla
 
 * `TauCeti.FramedHermitianSpace.negEquiv_mem_rationalPoints_neg_iff`: `V` and `V⁻` have the same
   rational points, under the isomorphism `G(s) ≃ G(-s)` keeping the matrices.
+* `TauCeti.FramedHermitianSpace.negEquivOfEq_mem_rationalPoints_castSigns_neg_iff`: the same for
+  signs `s'` equal to `-s`.
 
 ## Provenance
 
@@ -104,6 +106,16 @@ theorem negEquiv_mem_rationalPoints_neg_iff (g : adelicUnitaryGroup E s) :
   rw [rationalPoints_def, rationalPoints_def, MonoidHom.mem_range, MonoidHom.mem_range]
   refine ⟨fun ⟨γ, hγ⟩ ↦ ⟨MulEquiv.subgroupCongr hU γ, ?_⟩, fun ⟨γ, hγ⟩ ↦ ⟨_, hγ ▸ hemb γ⟩⟩
   exact (adelicUnitaryGroup.negEquiv E s).injective (by rw [← hemb, MulEquiv.symm_apply_apply, hγ])
+
+/-- `negEquiv_mem_rationalPoints_neg_iff` for signs `s'` equal to `-s`, with `V⁻` read with the
+signs `s'` (`castSigns`). -/
+theorem negEquivOfEq_mem_rationalPoints_castSigns_neg_iff {s' : ι → ℤˣ} (hs : s' = -s)
+    (g : adelicUnitaryGroup E s) :
+    adelicUnitaryGroup.negEquivOfEq hs g ∈ ((V.neg hc).castSigns hs.symm).rationalPoints ↔
+      g ∈ V.rationalPoints := by
+  subst hs
+  rw [castSigns_rfl, adelicUnitaryGroup.negEquivOfEq_rfl]
+  exact V.negEquiv_mem_rationalPoints_neg_iff hc g
 
 end FramedHermitianSpace
 

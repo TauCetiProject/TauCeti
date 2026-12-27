@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SpectralSparsification.Network
+public import TauCeti.Combinatorics.ElectricalNetwork.ResistanceMetric
 
 /-!
 # Spectral approximation preserves effective resistances
@@ -24,9 +25,12 @@ conductance `1 / R(a ↔ z)` of a preconnected network is the least energy of a 
 `1` at `a` and `0` at `z`. Comparing the energies potential by potential gives
 `(1 - ε) / R_N(a ↔ z) ≤ 1 / R_H(a ↔ z) ≤ (1 + ε) / R_N(a ↔ z)`, and inverting gives
 `R_N(a ↔ z) / (1 + ε) ≤ R_H(a ↔ z) ≤ R_N(a ↔ z) / (1 - ε)`
-(`TauCeti.SpectralSparsification.effResistance_le_of_isApprox`). On a network that is not
-preconnected every effective resistance is `0`, so the bounds hold there too, `H` being then not
-preconnected either.
+(`TauCeti.SpectralSparsification.effResistance_le_of_isApprox`). These are the cases of the
+identity map in the comparison principles
+`TauCeti.ElectricalNetwork.mul_effResistance_le_of_mul_dirichletEnergy_comp_le` and
+`TauCeti.ElectricalNetwork.effResistance_le_mul_of_exists_dirichletEnergy_le`. On a network that
+is not preconnected every effective resistance is `0`, so the bounds hold there too, `H` being
+then not preconnected either.
 
 The hypothesis `ε < 1` is needed: the network without conductances on three vertices is a
 `1`-approximation of the triangle with unit conductances, its effective resistances are `0`, and
@@ -83,20 +87,17 @@ theorem effResistance_le_of_isApprox [DecidableEq V] (hε : ε < 1) (h : IsAppro
   · simp
   have hH := (h.preconnected_iff hε).2 hN
   have hE := isApprox_iff_dirichletEnergy.1 h
-  have hRN := N.effResistance_pos hN ha
-  have hRH := H.effResistance_pos hH ha
-  -- Dirichlet's principle in `N` and in `H`, compared through the minimizers.
-  obtain ⟨⟨fN, hfN, hfNE⟩, hNmin⟩ := N.isLeast_dirichletEnergy hN ha
-  obtain ⟨⟨fH, hfH, hfHE⟩, hHmin⟩ := H.isLeast_dirichletEnergy hH ha
-  have hlow : (1 - ε) * (N.effResistance a z)⁻¹ ≤ (H.effResistance a z)⁻¹ :=
-    (mul_le_mul_of_nonneg_left (hNmin ⟨fH, hfH, rfl⟩) (by linarith)).trans
-      ((hE fH).1.trans_eq hfHE)
-  have hup : (H.effResistance a z)⁻¹ ≤ (1 + ε) * (N.effResistance a z)⁻¹ :=
-    (hHmin ⟨fN, hfN, rfl⟩).trans ((hE fN).2.trans_eq (by rw [hfNE]))
-  have hε' : 0 < 1 + ε := pos_of_mul_pos_left ((inv_pos.2 hRH).trans_le hup) (inv_pos.2 hRN).le
-  -- Invert both bounds on the effective conductance `1 / R_H(a ↔ z)`.
+  -- Compare the effective resistances of `N` and `H` through their energies, with `ι = id`.
+  have hlow : (1 - ε) * H.effResistance a z ≤ N.effResistance a z :=
+    mul_effResistance_le_of_mul_dirichletEnergy_comp_le (ι := id) (c := 1 - ε) hN
+      (fun g => (hE g).1) a z
+  have hup : N.effResistance a z ≤ (1 + ε) * H.effResistance a z :=
+    effResistance_le_mul_of_exists_dirichletEnergy_le (ι := id) (c := 1 + ε) hH
+      (fun f => ⟨f, rfl, (hE f).2⟩) a z
+  have hε' : 0 < 1 + ε :=
+    pos_of_mul_pos_left ((N.effResistance_pos hN ha).trans_le hup) (H.effResistance_nonneg a z)
   constructor
-  · rwa [← inv_le_inv₀ hRH (div_pos hRN hε'), inv_div, div_eq_mul_inv]
-  · rwa [← inv_le_inv₀ (div_pos hRN (sub_pos.2 hε)) hRH, inv_div, div_eq_mul_inv]
+  · rwa [div_le_iff₀ hε', mul_comm]
+  · rwa [le_div_iff₀ (sub_pos.2 hε), mul_comm]
 
 end TauCeti.SpectralSparsification

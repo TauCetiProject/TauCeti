@@ -30,6 +30,8 @@ product spaces.
 * `LinearMap.BilinForm.IsSymm.mem_orthogonal_of_apply_self_eq_zero`: on a subspace where a
   symmetric form is positive semidefinite, the vectors of zero square are orthogonal to the whole
   subspace.
+* `LinearMap.BilinForm.IsSymm.sup_orthogonal_eq_top`: for a symmetric positive semidefinite form, a
+  finite-dimensional subspace and its orthogonal span the space.
 -/
 
 public section
@@ -91,5 +93,25 @@ theorem IsSymm.mem_orthogonal_of_apply_self_eq_zero {B : LinearMap.BilinForm R M
   simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp h) ⟨x, hx⟩
 
 end OrderedRing
+
+/-- For a symmetric positive semidefinite form, a finite-dimensional subspace `W` and its orthogonal
+span the space. They need not be complementary: they meet in the vectors of `W` of zero square. -/
+theorem IsSymm.sup_orthogonal_eq_top {K V : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] [AddCommGroup V] [Module K V]
+    {B : LinearMap.BilinForm K V} (hB : B.IsSymm) (hnonneg : ∀ x, 0 ≤ B x x) (W : Submodule K V)
+    [FiniteDimensional K W] : W ⊔ B.orthogonal W = ⊤ := by
+  refine eq_top_iff.mpr fun x _ ↦ ?_
+  -- On `W`, the functional `w ↦ B w x` vanishes on the radical, so some `p ∈ W` represents it.
+  have hx : (B.flip x).domRestrict W ∈ (B.restrict W).ker.dualAnnihilator := by
+    refine (Submodule.mem_dualAnnihilator _).mpr fun w hw ↦ ?_
+    have hww : B w w = 0 := by simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp hw) w
+    have h := (B.apply_apply_same_eq_zero_iff hnonneg (isSymm_iff.mp hB)).mp hww
+    simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp h) x
+  rw [LinearMap.dualAnnihilator_ker_eq_range_flip] at hx
+  obtain ⟨p, hp⟩ := hx
+  refine Submodule.mem_sup.mpr ⟨p, p.property, x - p, mem_orthogonal_iff.mpr fun w hw ↦ ?_,
+    add_sub_cancel _ _⟩
+  have h : B w p = B w x := by simpa using LinearMap.congr_fun hp ⟨w, hw⟩
+  rw [map_sub, h, sub_self]
 
 end LinearMap.BilinForm

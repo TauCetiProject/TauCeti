@@ -77,8 +77,8 @@ theorem finrank_cohomology_zero_tensor_ker_add_one_and_subsingleton
   have := hfin.mpr (fun i hi ↦ by interval_cases i <;> infer_instance) 1 (by omega)
   have hlt := finrank_cohomology_zero_tensorIdeal_lt k L.obj p.ker φ₀ (p default)
     (p.range_subset_ker_support ⟨default, rfl⟩) (hφ₀ ▸ hpφ)
-  have : FiniteDimensional k (Cohomology E.obj.obj 0) := hE ▸ inferInstance
-  have : FiniteDimensional k (Cohomology E.obj.obj 1) := hE ▸ inferInstance
+  have : FiniteDimensional k (Cohomology E.obj.obj 0) := by rw [hE]; infer_instance
+  have : FiniteDimensional k (Cohomology E.obj.obj 1) := by rw [hE]; infer_instance
   have hχ := p.ker.eulerCharBelow_tensor_sheaf k E default
   rw [hE, Nat.cast_one, one_mul,
     Scheme.Hom.finrank_eq_one_of_isIso (p.ker.subschemeι ≫ X ↘ Spec (.of k)),

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
+public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
@@ -13,6 +14,7 @@ import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.Algebra.Category.CommAlgCat.ConnectedColimits
 import TauCeti.Algebra.Category.CommAlgCat.Basic
 import TauCeti.Algebra.Category.Ring.Pushout
+import TauCeti.CategoryTheory.Sites.LocallyBijective
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
@@ -41,6 +43,9 @@ under arbitrary base change and composition in the sense of Mathlib's `Precovera
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fpqcTopology`: a faithfully flat map covers;
   conversely `TauCeti.CommAlgCat.comap_surjective_of_generate_singleton_mem_fpqcTopology`: a
   single map that covers is surjective on prime spectra.
+* `TauCeti.CommAlgCat.bot_mem_fpqcTopology_iff`: the empty family covers exactly the zero algebra.
+* `TauCeti.CommAlgCat.wEqualsLocallyBijective_fpqcTopology`: on presheaves of large enough types,
+  fpqc sheafification inverts precisely the locally bijective morphisms.
 
 The algebraic fppf topology is in `TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fppf`, and the
 check that `ℤ → ℚ` is flat but not an fpqc cover in
@@ -51,7 +56,7 @@ public section
 
 open CategoryTheory Limits Opposite
 
-universe u
+universe u v
 
 namespace TauCeti.CommAlgCat
 
@@ -77,6 +82,15 @@ variable (R) in
 theorem fpqcTopology_def : fpqcTopology R = (fpqcPrecoverage R).toGrothendieck := by
   unfold fpqcTopology
   rfl
+
+variable (R) in
+/-- For presheaves of types in a universe `max (u + 1) v` at least as large as that of the affine
+site, fpqc sheafification inverts precisely the fpqc locally bijective morphisms. This is
+`GrothendieckTopology.wEqualsLocallyBijective_type_max` with its universes specialized, because
+instance search does not find `v` there. -/
+instance wEqualsLocallyBijective_fpqcTopology :
+    (fpqcTopology R).WEqualsLocallyBijective (Type (max (u + 1) v)) :=
+  GrothendieckTopology.wEqualsLocallyBijective_type_max.{v} _
 
 /-- Membership in the fpqc precoverage, for an arbitrary presieve. -/
 theorem mem_fpqcPrecoverage_iff {X : (CommAlgCat.{u} R)ᵒᵖ} {S : Presieve X} :
@@ -223,5 +237,19 @@ theorem comap_surjective_of_generate_singleton_mem_fpqcTopology {A B : CommAlgCa
     rw [← Quiver.Hom.unop_op (f i), hfac, unop_comp, _root_.CommAlgCat.Hom.toRingHom_comp,
       Quiver.Hom.unop_op]
   exact ⟨q.comap h.unop.hom.toRingHom, by rw [hf, PrimeSpectrum.comap_comp_apply]⟩
+
+/-- The empty sieve covers `A` for the fpqc topology iff `A` is the zero algebra. -/
+theorem bot_mem_fpqcTopology_iff {A : CommAlgCat.{u} R} :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) ↔ Subsingleton A := by
+  rw [mem_fpqcTopology_iff, ← PrimeSpectrum.isEmpty_iff_subsingleton]
+  refine ⟨fun ⟨n, B, f, hff, hS⟩ ↦ ⟨fun p ↦ ?_⟩, fun _ ↦ ⟨0, nofun, nofun, ?_, nofun⟩⟩
+  · obtain ⟨i, -⟩ := ((TauCeti.faithfullyFlat_pi_iff _).mp hff).2 p
+    exact (Sieve.bot_apply _).mp (hS i)
+  · exact (TauCeti.faithfullyFlat_pi_iff _).mpr ⟨nofun, isEmptyElim⟩
+
+/-- The empty family covers the zero algebra for the fpqc topology. -/
+theorem bot_mem_fpqcTopology {A : CommAlgCat.{u} R} [Subsingleton A] :
+    (⊥ : Sieve (op A)) ∈ fpqcTopology R (op A) :=
+  bot_mem_fpqcTopology_iff.mpr ‹_›
 
 end TauCeti.CommAlgCat

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Potential.APriori
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Quasilocality of the Gibbsian specification of a potential
@@ -34,6 +35,9 @@ statements below hold for an arbitrary one, which plays no other role.
 * `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith`: the Gibbsian specification of
   an admissible potential with quasilocal Hamiltonians, on countably many sites and for a
   σ-finite nonzero a priori measure, is uniformly quasilocal.
+* `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal` gives the same
+  conclusion for an admissible potential and a nonzero σ-finite measure when the weighted
+  oscillation sum at each site is finite.
 * `TauCeti.Potential.IsAbsSummable.isUniformlyQuasilocal_gibbsSpecificationWith`: so is the
   Gibbsian specification of an absolutely summable potential with bounded measurable energies,
   for a finite nonzero a priori measure, since its Hamiltonians are quasilocal
@@ -179,6 +183,19 @@ theorem isUniformlyQuasilocal_gibbsSpecificationWith (hΦ : Φ.IsAdmissible ρ)
   rw [mem_cylinder, mem_cylinder]
   congr! 1
   exact funext fun i ↦ hagree ζ i (Finset.mem_union_right _ i.property)
+
+/-- For an admissible potential and a nonzero σ-finite a priori measure, finiteness of
+`∑_{B ∋ i} (|B| - 1) δ(Φ_B)` at every site implies uniform quasilocality of the Gibbsian
+specification. The one-site energies may be unbounded. -/
+theorem isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal
+    (hΦ : Φ.IsAdmissible ρ)
+    (hosc : ∀ i, ∑' B : {B : Finset I // i ∈ B},
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
+    (gibbsSpecificationWith Γ hΦ).IsUniformlyQuasilocal :=
+  isUniformlyQuasilocal_gibbsSpecificationWith Γ hΦ fun Λ ↦
+    isQuasilocalFun_hamiltonian_of_oscENNReal <| ne_top_of_le_ne_top
+      (ENNReal.sum_ne_top.2 fun i _ ↦ hosc i)
+      (ENNReal.tsum_crossing_le_sum_tsum_card_sub_one_mul Φ.oscENNReal Λ)
 
 end Specification
 

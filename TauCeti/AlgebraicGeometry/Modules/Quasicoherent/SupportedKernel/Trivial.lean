@@ -49,7 +49,7 @@ intersection with the image of `j` vanishes. -/
 theorem isZero_restrict_supportedKernel {W : Y.Opens} (hW : W ≤ j.opensRange) :
     IsZero ((N.supportedKernel j).restrict W.ι) := by
   refine (isZero_restrict_iff _ W).2 fun U hU ↦
-    ⟨fun a b ↦ N.supportedKernelι_app_injective j U ?_⟩
+    ⟨fun a b ↦ Hom.app_injective_of_mono (N.supportedKernelι j) U ?_⟩
   -- `j(j⁻¹ U) = U`, so every section of the supported kernel over `U` vanishes.
   have hU' : j ''ᵁ (j ⁻¹ᵁ U) = U := by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf]

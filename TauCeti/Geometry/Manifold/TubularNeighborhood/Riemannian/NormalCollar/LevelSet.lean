@@ -200,10 +200,7 @@ theorem exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel {n : ℕ}
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
   have hdim : finrank ℝ V = finrank ℝ (Fin n → ℝ) + 1 := by
     obtain ⟨q⟩ := ‹Nonempty {x : N // f x = a}›
-    have h := (hreg.isRegularPoint q.property).finrank_ker_mfderiv_add_finrank
-    rw [finrank_self] at h hn
-    rw [finrank_fin_fun]
-    omega
+    rw [(hreg.isRegularPoint q.property).finrank_eq_add_finrank hn, finrank_fin_fun, finrank_self]
   obtain ⟨ε, c, hε, hsource, hrange, htarget, hdom, hc⟩ :=
     (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hf x) hreg
       hn).exists_partialDiffeomorph_riemannianExpAlong hdim

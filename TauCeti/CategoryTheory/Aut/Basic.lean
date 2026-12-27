@@ -21,10 +21,11 @@ This file contains general bookkeeping lemmas for automorphisms of objects in a 
   family of morphisms reindexes that family by the corresponding function iterate.
 * `CategoryTheory.Iso.conjAut_symm_apply`: the inverse of conjugation by `α` is conjugation by
   `α.symm`.
-* `CategoryTheory.Iso.natCard_aut_eq`: isomorphic objects have automorphism groups of the same
-  cardinality.
-* `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj`: a fully faithful functor preserves the
-  cardinality of automorphism groups.
+* `CategoryTheory.Iso.natCard_aut_eq` and `CategoryTheory.Iso.enatCard_aut_eq`: isomorphic objects
+  have automorphism groups of the same cardinality, in `ℕ` and in `ℕ∞`.
+* `CategoryTheory.Functor.FullyFaithful.natCard_aut_obj` and
+  `CategoryTheory.Functor.FullyFaithful.enatCard_aut_obj`: a fully faithful functor preserves the
+  cardinality of automorphism groups, in `ℕ` and in `ℕ∞`.
 * `TauCeti.small_iso`, `TauCeti.small_aut`: if the morphisms `X ⟶ Y` form a `w`-small type, so do
   the isomorphisms `X ≅ Y`; in particular `Aut X` is `w`-small when `X ⟶ X` is, for instance in a
   `w`-locally small category.
@@ -72,10 +73,19 @@ conjugates `Aut x` onto `Aut y`. -/
 theorem Iso.natCard_aut_eq {X Y : C} (e : X ≅ Y) : Nat.card (Aut X) = Nat.card (Aut Y) :=
   Nat.card_congr (Aut.autMulEquivOfIso e).toEquiv
 
+/-- Isomorphic objects have automorphism groups of the same extended cardinality. -/
+theorem Iso.enatCard_aut_eq {X Y : C} (e : X ≅ Y) : ENat.card (Aut X) = ENat.card (Aut Y) :=
+  ENat.card_congr (Aut.autMulEquivOfIso e).toEquiv
+
 /-- A fully faithful functor preserves the cardinality of automorphism groups. -/
 theorem Functor.FullyFaithful.natCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithful) (x : C) :
     Nat.card (Aut (F.obj x)) = Nat.card (Aut x) :=
   (Nat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
+
+/-- A fully faithful functor preserves the extended cardinality of automorphism groups. -/
+theorem Functor.FullyFaithful.enatCard_aut_obj {F : C ⥤ D} (hF : F.FullyFaithful) (x : C) :
+    ENat.card (Aut (F.obj x)) = ENat.card (Aut x) :=
+  (ENat.card_congr (hF.autMulEquivOfFullyFaithful x).toEquiv).symm
 
 end CategoryTheory
 

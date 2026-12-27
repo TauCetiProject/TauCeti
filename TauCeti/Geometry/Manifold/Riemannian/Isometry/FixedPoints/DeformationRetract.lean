@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.FixedPoints.Submanifold
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.Equivariant
+public import TauCeti.Topology.Algebra.GroupAction.SubMulAction
 public import Mathlib.Topology.Homotopy.Basic
 
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
 import TauCeti.Geometry.Manifold.TubularNeighborhood.DeformationRetract
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.Topology.ContinuousMap.Glue.DisjointOpen
 import TauCeti.Topology.VectorBundle.Smul
 
@@ -60,6 +62,8 @@ components of different dimensions.
   equivariant strong deformation retract of an invariant open neighbourhood.
 * `TauCeti.exists_deformation_fixedPoints_subset_of_compactSpace`: the same for a smooth action of
   a compact Lie group.
+* `TauCeti.exists_subMulAction_homotopy_fixedPoints_of_compactSpace`: the same for a group `T`
+  acting through a compact Lie group, in terms of `T`-equivariant maps.
 
 ## References
 
@@ -369,6 +373,72 @@ theorem exists_deformation_fixedPoints_subset_of_compactSpace
   -- Prove it for a `K`-invariant smooth metric, obtained by averaging.
   exact of_forall_riemannianBundle_inner_mfderiv (I := I) (M := N) IK K fun hK ↦
     exists_deformation_fixedPoints_subset hK hO hFO
+
+variable (I) in
+include I IK in
+/-- **The fixed locus as an equivariant deformation retract, through equivariant maps.** Let a
+compact Lie group `K` act smoothly on a second countable manifold `N`, and let a group `T` act on
+`N` through `K`: each `t` acts as an element `φ t` of `K`, and the points fixed by `T` are fixed by
+`K`. Then the fixed locus `N^T` has a `T`-invariant open neighbourhood `V` with a continuous
+`T`-equivariant retraction `r : V → N^T`, and a homotopy through `T`-equivariant maps from `r`,
+followed by the inclusion `N^T → V`, to the identity of `V`. -/
+theorem exists_subMulAction_homotopy_fixedPoints_of_compactSpace {T : Type*} [Group T]
+    [MulAction T N] (φ : T → K) (hφ : ∀ (t : T) (x : N), t • x = φ t • x)
+    (hfix : MulAction.fixedPoints T N ⊆ MulAction.fixedPoints K N) :
+    ∃ (V : SubMulAction T N) (hFV : SubMulAction.fixedPoints T N ≤ V)
+      (r : V →[T] SubMulAction.fixedPoints T N) (hr : Continuous r), IsOpen (V : Set N) ∧
+      (∀ x, r (SubMulAction.inclusionOfLE hFV x) = x) ∧
+      ∃ D : ContinuousMap.Homotopy ⟨SubMulAction.inclusionOfLE hFV ∘ r,
+          (SubMulAction.continuous_inclusionOfLE hFV).comp hr⟩ (ContinuousMap.id V),
+        ∀ (s : unitInterval) (t : T) (v : V), D (s, t • v) = t • D (s, v) := by
+  -- The fixed set of `K` is an equivariant deformation retract of an invariant open `W`.
+  have hKT := fixedPoints_subset_fixedPoints_of_smul_eq φ hφ
+  obtain ⟨W, hWo, -, hWinv, hFW, r, hr, D, hD⟩ :=
+    exists_deformation_fixedPoints_subset_of_compactSpace (N := N) (K := K) I IK
+      isOpen_univ (subset_univ _)
+  -- Read `W` as a sub-`T`-action, and the retraction as a `T`-map.
+  let V : SubMulAction T N :=
+    { carrier := W
+      smul_mem' t x hx := by rw [hφ]; exact (hWinv _ x).mpr hx }
+  have hFV : SubMulAction.fixedPoints T N ≤ V :=
+    fun x hx ↦ hFW (hfix (SubMulAction.mem_fixedPoints.mp hx))
+  let r' : V →[T] SubMulAction.fixedPoints T N :=
+    { toFun v := ⟨r ⟨v, v.property⟩,
+        SubMulAction.mem_fixedPoints.mpr (hKT (r ⟨v, v.property⟩).property)⟩
+      map_smul' t v := by
+        -- The deformation is equivariant at time `0`, so `r` is constant on `K`-orbits.
+        have h0 := hD 0 (φ t) ⟨v, v.property⟩ (by rw [← hφ]; exact (t • v).property)
+        simp only [D.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe] at h0
+        rw [SubMulAction.fixedPoints.smul_eq_self]
+        refine Subtype.ext ?_
+        simp only [SubMulAction.val_smul, hφ]
+        exact h0.trans ((r ⟨v, v.property⟩).property (φ t)) }
+  have hr'_apply (v : V) : (r' v : N) = r ⟨v, v.property⟩ := rfl
+  have hi_apply (x) : (SubMulAction.inclusionOfLE hFV x : N) = x := by simp
+  have hr' : Continuous r' :=
+    (r.continuous.comp (continuous_subtypeVal.subtype_mk _)).subtypeVal.subtype_mk _
+  refine ⟨V, hFV, r', hr', hWo, fun b ↦ ?_, ?_⟩
+  · -- `r'` is a left inverse of the inclusion, since `r` retracts `W` onto the fixed set of `K`.
+    have hb : (b : N) ∈ MulAction.fixedPoints K N :=
+      hfix (SubMulAction.mem_fixedPoints.mp b.property)
+    have e : (⟨SubMulAction.inclusionOfLE hFV b, (SubMulAction.inclusionOfLE hFV b).property⟩ : W) =
+        ContinuousMap.inclusion hFW ⟨b, hb⟩ :=
+      Subtype.ext (by simp only [ContinuousMap.inclusion_apply_coe, hi_apply])
+    exact Subtype.ext (by rw [hr'_apply, e, hr])
+  · -- The deformation, read on `V`.
+    let D' : ContinuousMap.Homotopy ⟨SubMulAction.inclusionOfLE hFV ∘ r',
+        (SubMulAction.continuous_inclusionOfLE hFV).comp hr'⟩ (ContinuousMap.id V) :=
+      { toFun p := ⟨D (p.1, ⟨p.2, p.2.property⟩), (D (p.1, ⟨p.2, p.2.property⟩)).property⟩
+        continuous_toFun := (continuous_subtypeVal.comp (D.continuous.comp (continuous_fst.prodMk
+          ((continuous_subtypeVal.comp continuous_snd).subtype_mk _)))).subtype_mk _
+        map_zero_left v := Subtype.ext (by
+          simp only [D.apply_zero, ContinuousMap.comp_apply, ContinuousMap.inclusion_apply_coe,
+            ContinuousMap.coe_mk, Function.comp_apply, hi_apply, hr'_apply])
+        map_one_left v := Subtype.ext (by simp only [D.apply_one, ContinuousMap.id_apply]) }
+    have hD'_apply (p : unitInterval × V) : (D' p : N) = D (p.1, ⟨p.2, p.2.property⟩) := rfl
+    refine ⟨D', fun s t v ↦ Subtype.ext ?_⟩
+    have hw : φ t • (v : N) ∈ W := by rw [← hφ]; exact (t • v).property
+    simpa only [SubMulAction.val_smul, hD'_apply, hφ] using hD s (φ t) ⟨v, v.property⟩ hw
 
 end FixedPoints
 
