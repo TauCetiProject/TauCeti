@@ -189,8 +189,8 @@ variable [CommSemiring k] [AddCommMonoid C] [Module k C] [Coalgebra k C]
 variable [Module.Projective k C]
 variable [AddCommMonoid M] [Module k M] [Comodule k C M]
 
-/-- A vector has weight `c` exactly when every component of its coaction has eigenvalue obtained
-by evaluating the component functional at `c`. -/
+/-- A vector has weight `c` exactly when every component `φ` of the coaction multiplies it by the
+scalar `φ c`. -/
 theorem mem_groupLikeWeightSpace_iff_forall_coactComponent_eq_smul
     {c : GroupLike k C} {m : M} :
     m ∈ _root_.GroupLike.weightSpace (M := M) c ↔

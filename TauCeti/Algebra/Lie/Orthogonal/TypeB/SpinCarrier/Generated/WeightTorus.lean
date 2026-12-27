@@ -56,16 +56,6 @@ noncomputable section
 
 variable (n : ℕ) (R : Type u) [CommRing R]
 
-/-- Restriction of the generated spin subgroup's coordinates to the weight torus is surjective. -/
-theorem generatedWeightTorusCoordinateMap_surjective :
-    Function.Surjective (generatedWeightTorusCoordinateMap n R).hom := by
-  have h : Function.Surjective (generatorCoordinateMap n R (.inr ())).hom := by
-    rw [generatorCoordinateMap_inr, ← coordinateMap_comp_weightTorusToBaseChangeCoordinateMap]
-    exact (weightTorusToBaseChangeCoordinateMap_surjective n R).comp (coordinateMap_surjective n R)
-  rw [← generatedCoordinateMap_comp_generatedCoordinateLift] at h
-  rw [generatedWeightTorusCoordinateMap_def]
-  exact Function.Surjective.of_comp h
-
 /-- The defining ideal of the weight torus inside the ground-ring-generated spin subgroup. -/
 def weightTorusDefiningIdeal : HopfIdeal R (generatedCoordinateHopfAlgebra n R) :=
   HopfIdeal.kerOfSurjective (generatedWeightTorusCoordinateMap n R).hom

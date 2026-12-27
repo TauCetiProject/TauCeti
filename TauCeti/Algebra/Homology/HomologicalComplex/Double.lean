@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.Algebra.Homology.Double
+public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Linear.Basic
@@ -22,11 +23,11 @@ complexes induced by a commutative square. It also compares the two-term complex
 with the termwise image under a functor `F` of the two-term complex of `g`, and computes the
 homology of the two-term complex: it is a kernel of `g` in degree `i₀`, a cokernel of `g` in
 degree `i₁`, and zero in every other degree; so the two-term complex of an isomorphism is
-acyclic. Nothing depends on the shape `c`.
+acyclic. It is moreover contractible. Nothing depends on the shape `c`.
 
 The structural maps and `HomologicalComplex.doubleMap` need zero morphisms and a zero object; the
-degreewise splitting and the acyclicity of the two-term complex of an isomorphism need a preadditive
-category with a zero object.
+degreewise splitting, and the acyclicity and contractibility of the two-term complex of an
+isomorphism, need a preadditive category with a zero object.
 
 ## Main definitions
 
@@ -36,7 +37,8 @@ category with a zero object.
 * `HomologicalComplex.doubleSplitting`: its degreewise splitting.
 * `HomologicalComplex.doubleMap`: the map of two-term complexes induced by a commutative square,
   with its components `doubleMap_f₀` and `doubleMap_f₁`, functoriality `doubleMap_id` and
-  `doubleMap_comp`, and naturality of `doubleι₁` and `doubleπ₀`.
+  `doubleMap_comp`, and naturality of `doubleι₁` and `doubleπ₀`. It is an isomorphism exactly when
+  both its components are (`HomologicalComplex.isIso_doubleMap_iff`).
 * `HomologicalComplex.doubleToMapHomologicalComplex`: the comparison `(F X₀ ⟶ F X₁) ⟶ F (X₀ ⟶ X₁)`
   for a functor `F`, compatible with `doubleι₁` and Mathlib's `singleMapHomologicalComplex`
   (`HomologicalComplex.doubleι₁_comp_doubleToMapHomologicalComplex`).
@@ -47,6 +49,14 @@ category with a zero object.
   `HomologicalComplex.π_doubleHomologyIso₁_inv_homologyι`).
 * `HomologicalComplex.isZero_double_homology`: the homology vanishes in every other degree.
 * `HomologicalComplex.acyclic_double_of_isIso`: the two-term complex of an isomorphism is acyclic.
+* `HomologicalComplex.doubleHomotopy`: the homotopy of two maps of two-term complexes given by a
+  morphism `X₁ ⟶ Y₀`.
+* `HomologicalComplex.doubleHomotopyToZero`: the null-homotopy of the identity of the two-term
+  complex of an isomorphism `g`, with component `g⁻¹` from degree `i₁` to degree `i₀`
+  (`HomologicalComplex.doubleHomotopyToZero_hom`) and zero otherwise
+  (`HomologicalComplex.doubleHomotopyToZero_hom_eq_zero`).
+* `HomologicalComplex.double_zero_d`: the two-term complex of the zero morphism has zero
+  differential.
 * `HomologicalComplex.double_smul_d`: in a linear category, the differential of `X₀ --f • g--> X₁`
   is `f` times that of `X₀ --g--> X₁`, the two complexes having the same terms.
 -/
@@ -94,6 +104,32 @@ theorem doubleMap_comp {Z₀ Z₁ : C} {g'' : Z₀ ⟶ Z₁} (σ₀ : Y₀ ⟶ Z
     doubleMap hi₀₁ h (τ₀ ≫ σ₀) (τ₁ ≫ σ₁) (by simp [comm', reassoc_of% comm]) =
       doubleMap hi₀₁ h τ₀ τ₁ comm ≫ doubleMap hi₀₁ h σ₀ σ₁ comm' := by
   ext <;> simp
+
+/-- A map of two-term complexes with invertible components is an isomorphism. -/
+instance isIso_doubleMap [IsIso τ₀] [IsIso τ₁] : IsIso (doubleMap hi₀₁ h τ₀ τ₁ comm) :=
+  ⟨doubleMap hi₀₁ h (inv τ₀) (inv τ₁)
+    (by simpa only [asIso_inv] using
+      (CommSq.horiz_inv (f := asIso τ₀) (i := asIso τ₁) ⟨comm⟩).w),
+    by ext <;> simp, by ext <;> simp⟩
+
+/-- A map of two-term complexes is an isomorphism exactly when both its components are. -/
+@[simp]
+theorem isIso_doubleMap_iff :
+    IsIso (doubleMap hi₀₁ h τ₀ τ₁ comm) ↔ IsIso τ₀ ∧ IsIso τ₁ := by
+  refine ⟨fun _ ↦ ⟨?_, ?_⟩, fun ⟨_, _⟩ ↦ inferInstance⟩
+  · have : IsIso ((doubleMap hi₀₁ h τ₀ τ₁ comm).f i₀) := inferInstance
+    rwa [doubleMap_f₀, isIso_comp_left_iff, isIso_comp_right_iff] at this
+  · have : IsIso ((doubleMap hi₀₁ h τ₀ τ₁ comm).f i₁) := inferInstance
+    rwa [doubleMap_f₁, isIso_comp_left_iff, isIso_comp_right_iff] at this
+
+/-- The two-term complex of the zero morphism has zero differential. -/
+@[simp]
+theorem double_zero_d (i j : ι) : (double (0 : X₀ ⟶ X₁) hi₀₁).d i j = 0 := by
+  by_cases h : i = i₀ ∧ j = i₁ ∧ i₀ ≠ i₁
+  · obtain ⟨rfl, rfl, h⟩ := h
+    simp [double_d _ hi₀₁ h]
+  · -- The differential of `double` vanishes by definition outside this case.
+    exact dite_eq_right h
 
 variable (g) [DecidableEq ι]
 
@@ -310,14 +346,57 @@ theorem doubleSplitting_r₁ : (doubleSplitting g hi₀₁ h i₁).r =
 
 end Preadditive
 
+section Homotopy
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
+  {X₀ X₁ Y₀ Y₁ : C} {g : X₀ ⟶ X₁} {g' : Y₀ ⟶ Y₁} {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
+  (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁) {f f' : double g hi₀₁ ⟶ double g' hi₀₁} (s : X₁ ⟶ Y₀)
+  (hf₀ : f.f i₀ =
+    (doubleXIso₀ g hi₀₁).hom ≫ g ≫ s ≫ (doubleXIso₀ g' hi₀₁).inv + f'.f i₀)
+  (hf₁ : f.f i₁ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫ g' ≫ (doubleXIso₁ g' hi₀₁ h).inv + f'.f i₁)
+
+open scoped Classical in
+/-- Two maps `f`, `f'` of two-term complexes `(X₀ ⟶ X₁) ⟶ (Y₀ ⟶ Y₁)` are homotopic by a morphism
+`s : X₁ ⟶ Y₀` if `f - f'` is `g ≫ s` in degree `i₀` and `s ≫ g'` in degree `i₁`. -/
+noncomputable def doubleHomotopy : Homotopy f f' where
+  hom i j :=
+    if hij : i = i₁ ∧ j = i₀ then
+      ((double g hi₀₁).XIsoOfEq hij.1).hom ≫ (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫
+        (doubleXIso₀ g' hi₀₁).inv ≫ ((double g' hi₀₁).XIsoOfEq hij.2.symm).hom
+    else 0
+  zero i j hij := dite_eq_right fun ⟨hi, hj⟩ ↦ hij (by rwa [hi, hj])
+  comm k := by
+    by_cases h₀ : k = i₀
+    · subst h₀
+      rw [dNext_eq _ hi₀₁, hf₀]
+      simp [prevD, h, double_d g hi₀₁ h]
+    by_cases h₁ : k = i₁
+    · subst h₁
+      rw [prevD_eq _ hi₀₁, hf₁]
+      simp [dNext, double_d_eq_zero₀ g hi₀₁ _ _ h.symm, double_d g' hi₀₁ h]
+    exact (isZero_double_X g hi₀₁ k h₀ h₁).eq_of_src _ _
+
+/-- The component of `doubleHomotopy` from degree `i₁` to degree `i₀` is `s`. -/
+@[simp]
+theorem doubleHomotopy_hom : (doubleHomotopy hi₀₁ h s hf₀ hf₁).hom i₁ i₀ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ s ≫ (doubleXIso₀ g' hi₀₁).inv := by
+  simp [doubleHomotopy]
+
+/-- The other components of `doubleHomotopy` vanish. -/
+theorem doubleHomotopy_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleHomotopy hi₀₁ h s hf₀ hf₁).hom i j = 0 := by
+  simp only [doubleHomotopy, dite_eq_right hij]
+
+end Homotopy
+
 section Acyclic
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C]
   {X₀ X₁ : C} (g : X₀ ⟶ X₁) [IsIso g] {ι : Type*} {c : ComplexShape ι} {i₀ i₁ : ι}
   (hi₀₁ : c.Rel i₀ i₁) (h : i₀ ≠ i₁)
 
-include h
-
+include h in
 /-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is acyclic. -/
 theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
   have : IsIso ((double g hi₀₁).d i₀ i₁) := by
@@ -335,6 +414,24 @@ theorem acyclic_double_of_isIso : (double g hi₀₁).Acyclic := by
       ShortComplex.exact_iff_epi _ (double_d_eq_zero₀ g hi₀₁ _ _ h.symm)]
     exact inferInstanceAs (Epi ((double g hi₀₁).d i₀ k))
   exact ExactAt.of_isZero (isZero_double_X g hi₀₁ k h₀ h₁)
+
+/-- The two-term complex `X₀ ⟶ X₁` of an isomorphism `g` is contractible, by the inverse
+of `g`. -/
+noncomputable def doubleHomotopyToZero : Homotopy (𝟙 (double g hi₀₁)) 0 :=
+  doubleHomotopy hi₀₁ h (inv g) (by simp) (by simp)
+
+/-- The null-homotopy of the identity of the two-term complex of an isomorphism `g` is `g⁻¹` from
+degree `i₁` to degree `i₀`. -/
+@[simp]
+theorem doubleHomotopyToZero_hom : (doubleHomotopyToZero g hi₀₁ h).hom i₁ i₀ =
+    (doubleXIso₁ g hi₀₁ h).hom ≫ inv g ≫ (doubleXIso₀ g hi₀₁).inv :=
+  doubleHomotopy_hom _ _ _ _ _
+
+/-- The other components of the null-homotopy of the identity of the two-term complex of an
+isomorphism vanish. -/
+theorem doubleHomotopyToZero_hom_eq_zero {i j : ι} (hij : ¬ (i = i₁ ∧ j = i₀)) :
+    (doubleHomotopyToZero g hi₀₁ h).hom i j = 0 :=
+  doubleHomotopy_hom_eq_zero _ _ _ _ _ hij
 
 end Acyclic
 

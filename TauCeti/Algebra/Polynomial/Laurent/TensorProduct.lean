@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.LinearAlgebra.DirectSum.Finsupp
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.TensorProduct.Mul
+public import TauCeti.RingTheory.TensorProduct.MonoidAlgebra
 
 /-!
 # Polynomials over an algebra in the constant Laurent family
@@ -27,6 +28,8 @@ family of submodules of `B` becomes constant once the parameter `X` is inverted.
 
 ## Main results
 
+* `TauCeti.coeff_tensorAlgEquiv_laurent`: the base change `R[T;T⁻¹] ⊗[R] B ≃ₐ[R] B[T;T⁻¹]` has
+  coefficients given by `TauCeti.laurentTensorCoeff`.
 * `TauCeti.toLaurentTensor_monomial`: the map sends `b Xⁿ` to `Tⁿ ⊗ b`.
 * `TauCeti.toLaurentTensor_map_algebraMap_mul`: polynomials with scalar coefficients act
   through `Polynomial.toLaurent`.
@@ -75,6 +78,16 @@ theorem laurentTensorCoeff_symm_single (n : ℤ) (m : M) :
 end Coeff
 
 variable {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+
+/-- The additive monoid-algebra base change for Laurent polynomials has the coefficients
+given by the constant family's coefficient equivalence. -/
+theorem coeff_tensorAlgEquiv_laurent (x : R[T;T⁻¹] ⊗[R] B) :
+    (AddMonoidAlgebra.tensorAlgEquiv R B ℤ x).coeff = laurentTensorCoeff R B x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul f b =>
+    ext n
+    simp [Algebra.smul_def, Algebra.commutes]
+  | add x y hx hy => simp [hx, hy]
 
 variable (R B)
 

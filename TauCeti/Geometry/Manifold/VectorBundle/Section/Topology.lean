@@ -284,6 +284,23 @@ theorem isInducing_sectionFrameCoordinates :
   rw [hcomp]
   exact .induced _
 
+/-- Eventual agreement near each compact set implies convergence of sections in the compact
+derivative topology of any family of frames. -/
+theorem tendsto_frameTopology_of_eventually_eventuallyEq_nhdsSet {P : Type*} {l : Filter P}
+    {s : P → Cₛ^n⟮I; F, V⟯} {s₀ : Cₛ^n⟮I; F, V⟯}
+    (h : ∀ K : Set M, IsCompact K → ∀ᶠ p in l, ∀ᶠ x in 𝓝ˢ K, s p x = s₀ x) :
+    let _ := frameTopology (I := I) (n := n) e U hU
+    Tendsto s l (𝓝 s₀) := by
+  intro _
+  rw [(isInducing_sectionFrameCoordinates e U hU).tendsto_nhds_iff, tendsto_pi_nhds]
+  intro i
+  refine ContMDiffMap.tendsto_manifoldWeakWhitney_of_eventually_eventuallyEq_nhdsSet
+    fun K hK ↦ ?_
+  filter_upwards [h _ (hK.image continuous_subtypeVal)] with p hp
+  filter_upwards [(continuous_subtypeVal.tendsto_nhdsSet (mapsTo_image _ K)).eventually hp]
+    with x hx
+  simp [hx]
+
 /-- For a frame cover, sections form a closed subspace of the product of weak Whitney
 coefficient spaces. The image is characterized by the bundle transition equations in
 `TauCeti.Manifold.mem_range_sectionFrameCoordinates_iff`. -/

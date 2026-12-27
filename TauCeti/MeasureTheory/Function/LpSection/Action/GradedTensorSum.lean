@@ -107,50 +107,6 @@ variable {𝕜 : Type*} [RCLike 𝕜]
   (hAπ : A.IsEquivariant (Φ₀.lpSectionRepresentation hμ 2) (Φ₁.lpSectionRepresentation hμ 2))
   (hBρ : B.IsEquivariant (Ψ₀.lpSectionRepresentation hν 2) (Ψ₁.lpSectionRepresentation hν 2))
 
-section Transport
-
-variable {Fa : Type*} [NormedAddCommGroup Fa] [NormedSpace 𝕜 Fa] [FiniteDimensional 𝕜 Fa]
-  {Va : M → Type*} [∀ x, NormedAddCommGroup (Va x)] [∀ x, InnerProductSpace 𝕜 (Va x)]
-  [∀ x, FiniteDimensional 𝕜 (Va x)] [TopologicalSpace (TotalSpace Fa Va)] [FiberBundle Fa Va]
-  [VectorBundle 𝕜 Fa Va] [ContinuousFiberNorm Fa Va]
-  {Fb : Type*} [NormedAddCommGroup Fb] [NormedSpace 𝕜 Fb] [FiniteDimensional 𝕜 Fb]
-  {Vb : M → Type*} [∀ x, NormedAddCommGroup (Vb x)] [∀ x, InnerProductSpace 𝕜 (Vb x)]
-  [∀ x, FiniteDimensional 𝕜 (Vb x)] [TopologicalSpace (TotalSpace Fb Vb)] [FiberBundle Fb Vb]
-  [VectorBundle 𝕜 Fb Vb] [ContinuousFiberNorm Fb Vb]
-  {Fa' : Type*} [NormedAddCommGroup Fa'] [NormedSpace 𝕜 Fa'] [FiniteDimensional 𝕜 Fa']
-  {Wa : N → Type*} [∀ y, NormedAddCommGroup (Wa y)] [∀ y, InnerProductSpace 𝕜 (Wa y)]
-  [∀ y, FiniteDimensional 𝕜 (Wa y)] [TopologicalSpace (TotalSpace Fa' Wa)] [FiberBundle Fa' Wa]
-  [VectorBundle 𝕜 Fa' Wa] [ContinuousFiberNorm Fa' Wa]
-  {Fb' : Type*} [NormedAddCommGroup Fb'] [NormedSpace 𝕜 Fb'] [FiniteDimensional 𝕜 Fb']
-  {Wb : N → Type*} [∀ y, NormedAddCommGroup (Wb y)] [∀ y, InnerProductSpace 𝕜 (Wb y)]
-  [∀ y, FiniteDimensional 𝕜 (Wb y)] [TopologicalSpace (TotalSpace Fb' Wb)] [FiberBundle Fb' Wb]
-  [VectorBundle 𝕜 Fb' Wb] [ContinuousFiberNorm Fb' Wb]
-
-/-- The unitaries `L²(V) ⊗̂ L²(W) ≃ L²(V ⊠ W)` on the two summands `L²(Va) ⊗̂ L²(Wa)` and
-`L²(Vb) ⊗̂ L²(Wb)` carry the external tensor products of the representations to the representations
-of `G × H`. -/
-private theorem withLpProdCongr_completedTensorProdEquiv (Φa : IsometricBundleAction 𝕜 Fa Va G)
-    (Ψa : IsometricBundleAction 𝕜 Fa' Wa H) (Φb : IsometricBundleAction 𝕜 Fb Vb G)
-    (Ψb : IsometricBundleAction 𝕜 Fb' Wb H) (g : G × H)
-    (x : WithLp 2 (Completion (LpSection 𝕜 Fa Va 2 μ ⊗[𝕜] LpSection 𝕜 Fa' Wa 2 ν) ×
-      Completion (LpSection 𝕜 Fb Vb 2 μ ⊗[𝕜] LpSection 𝕜 Fb' Wb 2 ν))) :
-    LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
-        LpSection.completedTensorProdEquiv
-        ((((Φa.lpSectionRepresentation hμ 2).externalTensorCompletion
-          (Ψa.lpSectionRepresentation hν 2)).withLpProd 2
-          ((Φb.lpSectionRepresentation hμ 2).externalTensorCompletion
-            (Ψb.lpSectionRepresentation hν 2))) g x) =
-      (((Φa.externalTensor Ψa).lpSectionRepresentation
-          (IndependentProd.measurePreserving_smul hμ hν) 2).withLpProd 2
-        ((Φb.externalTensor Ψb).lpSectionRepresentation
-          (IndependentProd.measurePreserving_smul hμ hν) 2)) g
-        (LinearIsometryEquiv.withLpProdCongr 2 LpSection.completedTensorProdEquiv
-          LpSection.completedTensorProdEquiv x) := by
-  simpa using ((lpSectionExternalTensorEquiv hμ hν Φa Ψa).withLpProd 2
-    (lpSectionExternalTensorEquiv hμ hν Φb Ψb)).toContIntertwiningMap.isIntertwining g x
-
-end Transport
-
 include hA hAd hB hBd hb hc hAπ hBρ in
 /-- **The external product block on `L²` sections is equivariant.** For closed densely defined
 `A : L²(V₀) → L²(V₁)` and `B : L²(W₀) → L²(W₁)` commuting with the `L²`-section representations of
@@ -174,8 +130,8 @@ theorem isEquivariant_lpSectionExternalProductBlock :
   exact isEquivariant_arrowCongr_externalProductBlock hA hAd hB hBd hb hc hAπ hBρ
     (Φ₀.isUnitary_lpSectionRepresentation hμ) (Φ₁.isUnitary_lpSectionRepresentation hμ)
     (Ψ₀.isUnitary_lpSectionRepresentation hν) (Ψ₁.isUnitary_lpSectionRepresentation hν) _ _
-    (withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁)
-    (withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁)
+    (withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁)
 
 include hA hAd hB hBd hb hc hAπ hBρ in
 /-- **The external product block on `L²` sections has the equivariant index of `D⁺`.** Under the
@@ -237,9 +193,11 @@ theorem equivariantIndex_graphSndIntertwiningMap_lpSectionExternalProductBlock
   apply equivariantIndex_graphSndIntertwiningMap_of_eq_arrowCongr_externalProductBlock
   case hKeq => exact lpSectionExternalProductBlock_eq_arrowCongr
   case hU =>
-    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₀ Ψ₀ Φ₁ Ψ₁ g x
+    exact fun g x ↦ by
+      simpa using withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₀ Ψ₀ Φ₁ Ψ₁ g x
   case hU' =>
-    exact fun g x ↦ by simpa using withLpProdCongr_completedTensorProdEquiv Φ₁ Ψ₀ Φ₀ Ψ₁ g x
+    exact fun g x ↦ by
+      simpa using withLpProdCongr_completedTensorProdEquiv_withLpProd_apply hμ hν Φ₁ Ψ₀ Φ₀ Ψ₁ g x
   case hπ₀u => exact Φ₀.isUnitary_lpSectionRepresentation hμ
   case hπ₁u => exact Φ₁.isUnitary_lpSectionRepresentation hμ
   case hρ₀u => exact Ψ₀.isUnitary_lpSectionRepresentation hν

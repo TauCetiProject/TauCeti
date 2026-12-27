@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Convex.Deriv
+import TauCeti.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Convex.ContinuousFDeriv
 
 /-!
@@ -60,7 +60,16 @@ semicontinuous at points of differentiability, again with no convexity assumptio
   there is at most one subgradient;
 * `TauCeti.mem_subdifferential_of_hasFDerivAt` and `TauCeti.gradient_toReal_mem_subdifferential`
   — for a convex function, the derivative, respectively the gradient, at a point of
-  differentiability in the effective domain is a subgradient.
+  differentiability in the effective domain is a subgradient;
+* `TauCeti.subdifferential_eq_singleton_of_hasFDerivAt` — for a convex function finite near a
+  point of differentiability, and a pairing that separates points, the subdifferential there is the
+  singleton of the representative of the derivative;
+* `TauCeti.subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt` and
+  `TauCeti.subdifferential_eq_singleton_of_hasGradientAt` — the same for the evaluation pairing,
+  where it is the singleton of the derivative, and for the inner product, where it is the singleton
+  of the gradient;
+* `TauCeti.continuousOn_gradient_toReal` — the gradient of a convex function is continuous on the
+  set of interior points of the effective domain where the function is differentiable.
 * `TauCeti.tendsto_snd_subdifferentialNhds` — near a point where `f` is finite nearby and
   differentiable, the subgradients tend to the gradient.
 * `ConvexOn.inner_gradient_sub_le` — a real convex function lies above its tangent plane at
@@ -111,30 +120,14 @@ representatives of the derivative. -/
 theorem hasFDerivAt_apply_eq_of_mem_subdifferential {f' : E →L[ℝ] ℝ}
     (hy : y ∈ subdifferential B f x) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
     (hf : HasFDerivAt (fun x' => (f x').toReal) f' x) (v : E) : f' v = B v y := by
-  -- Along the line `t ↦ x + t • v`, the function `t ↦ (f (x + t • v)).toReal - t * B v y`
-  -- has a local minimum at `0`, by the subgradient inequality, and derivative `f' v - B v y`.
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
-    ⟨_, (EReal.coe_toReal (ne_top_of_mem_subdifferential B hy)
-      (ne_bot_of_mem_subdifferential B hy)).symm⟩
-  have hderiv : HasDerivAt (fun t : ℝ => (f (x + t • v)).toReal - t * B v y)
-      (f' v - B v y) 0 := by
-    have := (hf.hasLineDerivAt v).sub
-      ((hasDerivAt_id (0 : ℝ)).mul_const (B v y))
-    rw [one_mul] at this
-    exact this
-  have hmin : IsLocalMin (fun t : ℝ => (f (x + t • v)).toReal - t * B v y) 0 := by
-    have hcont : Tendsto (fun t : ℝ => x + t • v) (𝓝 0) (𝓝 x) := by
-      exact Continuous.tendsto' (by fun_prop) 0 x (by simp)
-    filter_upwards [hcont.eventually hdom] with t ht
-    have hle : ((r + t * B v y : ℝ) : EReal) ≤ f (x + t • v) := by
-      have := add_le_of_mem_subdifferential B hy (x + t • v)
-      have hpair : B (x + t • v - x) y = t * B v y := by simp
-      simpa only [hr, hpair, EReal.coe_add, EReal.coe_mul] using this
-    have := EReal.toReal_le_toReal hle (EReal.coe_ne_bot _) ht
-    simp only [EReal.toReal_coe] at this
-    simp only [zero_smul, add_zero, hr, EReal.toReal_coe, zero_mul, sub_zero]
-    linarith
-  exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero hderiv)
+  -- Near `x` the subgradient inequality says that the affine function of slope `B · y` through
+  -- `(x, (f x).toReal)` supports the real representative.
+  refine (hf.hasLineDerivAt v).eq_apply_of_eventually_add_le (u := B.flip y) ?_
+  filter_upwards [hdom] with x' hx'
+  rw [LinearMap.flip_apply, ← EReal.coe_le_coe_iff, EReal.coe_add,
+    EReal.coe_toReal (ne_top_of_mem_subdifferential B hy) (ne_bot_of_mem_subdifferential B hy),
+    EReal.coe_toReal hx' (apply_ne_bot_of_mem_subdifferential B hy x')]
+  exact add_le_of_mem_subdifferential B hy x'
 
 /-- The `fderiv` form of `TauCeti.hasFDerivAt_apply_eq_of_mem_subdifferential`: at a point where
 `f` is finite nearby and differentiable, every subgradient `y` satisfies
@@ -168,6 +161,33 @@ theorem mem_subdifferential_of_hasFDerivAt (hf : Convex ℝ {p : E × ℝ | f p.
   rw [slope_def_field, AffineMap.lineMap_apply_zero, AffineMap.lineMap_apply_one, sub_zero,
     div_one, hy] at hslope
   linarith
+
+/-- **The subdifferential at a point of differentiability is a singleton.** Let `f : E → EReal` have
+convex real epigraph, never take the value `⊥`, and be finite near `x`, where its real
+representative has derivative `f'`. If the pairing `B` separates the points of `F` and `y`
+represents `f'`, that is `f' v = B v y` for every `v`, then `y` is the only subgradient of `f` at
+`x` for `B`. -/
+theorem subdifferential_eq_singleton_of_hasFDerivAt (hB : Function.Injective B.flip)
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
+    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : E →L[ℝ] ℝ}
+    (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) (hy : ∀ v, f' v = B v y) :
+    subdifferential B f x = {y} :=
+  eq_singleton_iff_unique_mem.2
+    ⟨mem_subdifferential_of_hasFDerivAt B hf hbot hdom.self_of_nhds hd hy,
+      fun _ hu => hB <| LinearMap.ext fun v =>
+        (hasFDerivAt_apply_eq_of_mem_subdifferential B hu hdom hd v).symm.trans (hy v)⟩
+
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has derivative `f'` at `x`, then `f'` is the only continuous linear
+subgradient of `f` at `x`. -/
+theorem subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt
+    (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) (hbot : ∀ x, f x ≠ ⊥)
+    (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : StrongDual ℝ E}
+    (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) :
+    subdifferential (topDualPairing ℝ E).flip f x = {f'} :=
+  subdifferential_eq_singleton_of_hasFDerivAt _
+    (by simpa only [LinearMap.flip_flip] using topDualPairing_injective) hf hbot hdom hd
+    fun _ => by rw [LinearMap.flip_apply, topDualPairing_apply]
 
 end Normed
 
@@ -227,6 +247,29 @@ theorem gradient_toReal_mem_subdifferential (hf : Convex ℝ {p : E × ℝ | f p
     gradient (fun x' => (f x').toReal) x ∈ subdifferential (innerₗ E) f x :=
   mem_subdifferential_of_hasFDerivAt (innerₗ E) hf hbot hx hd.hasFDerivAt fun v => by
     rw [← toDual_gradient, toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+
+/-- Let `f : E → EReal` have convex real epigraph, never take the value `⊥`, and be finite near `x`.
+If its real representative has gradient `y` at `x`, then `y` is the only subgradient of `f` at `x`
+for the inner product. -/
+theorem subdifferential_eq_singleton_of_hasGradientAt (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤)
+    (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
+    subdifferential (innerₗ E) f x = {y} :=
+  subdifferential_eq_singleton_of_hasFDerivAt (innerₗ E)
+    (fun _ _ h => ext_inner_left ℝ fun v => by
+      simpa only [LinearMap.flip_apply, innerₗ_apply_apply] using LinearMap.congr_fun h v)
+    hf hbot hdom hd.hasFDerivAt fun v => by
+      rw [toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+
+/-- **The gradient of a convex function is continuous where it exists.** If `f : E → EReal` has
+convex real epigraph and never takes the value `⊥`, then the gradient of its real representative is
+continuous on the set of interior points of the effective domain at which the real representative is
+differentiable. -/
+theorem continuousOn_gradient_toReal (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2})
+    (hbot : ∀ x, f x ≠ ⊥) :
+    ContinuousOn (gradient fun x' => (f x').toReal)
+      (interior {x | f x ≠ ⊤} ∩ {x | DifferentiableAt ℝ (fun x' => (f x').toReal) x}) :=
+  (convexOn_toReal hf hbot).continuousOn_gradient_interior_inter
 
 /-- **Subgradients near a point of differentiability are close to the gradient.** If `f : E → EReal`
 is finite near `x` and its real representative has gradient `y` at `x`, then the subgradients of

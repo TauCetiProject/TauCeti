@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.SmoothApprox
 public import Mathlib.Topology.Homotopy.Path
 public import TauCeti.Geometry.Manifold.Homotopy.TimeCollar
 public import Mathlib.Geometry.Manifold.Instances.Icc
+public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 import TauCeti.Geometry.Manifold.ModelTransport.Interior
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 import TauCeti.Topology.MetricSpace.ContinuousRadius
@@ -88,6 +89,9 @@ theorems in `ContinuousMap` and `Path` only `[BoundarylessManifold J M]`.
   parametrized by `[0, 1]`.
 * `Path.exists_homotopic_contMDiff_extend`: every path in a Hausdorff manifold without boundary
   points is homotopic, relative to its endpoints, to a path whose extension to `ℝ` is `C^n`.
+* `FundamentalGroup.exists_contMDiff_ofCurve_eq`: every element of the fundamental group of
+  such a manifold is the class of a `C^n` loop, so an invariant of homotopy classes which is known
+  on smooth loops, such as the holonomy representation of a flat connection, is known everywhere.
 
 ## References
 
@@ -421,3 +425,29 @@ theorem exists_homotopic_contMDiff_extend (n : ℕ∞) (γ : Path x y) :
   exact (hfγ ▸ ⟨Path.Homotopy.reparam γ ρ ρ.continuous hρ₀ hρ₁⟩ : γ.Homotopic γ₀).trans hpath
 
 end Path
+
+namespace TauCeti.FundamentalGroup
+
+variable {F G M : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [TopologicalSpace G] [TopologicalSpace M] [ChartedSpace G M]
+
+variable (J : ModelWithCorners ℝ F G) [IsManifold J ∞ M] [BoundarylessManifold J M] [T2Space M] in
+/-- **Smooth representatives of the fundamental group.** Every element of the fundamental group of
+a Hausdorff finite-dimensional manifold without boundary points is the class of the restriction to
+`[0, 1]` of a `C^n` curve, for every `n ≤ ∞`. -/
+theorem _root_.FundamentalGroup.exists_contMDiff_ofCurve_eq (n : ℕ∞) {x : M}
+    (c : _root_.FundamentalGroup M x) :
+    ∃ (γ : ℝ → M) (hγ : ContMDiff 𝓘(ℝ, ℝ) J n γ) (h₀ : γ 0 = x) (h₁ : γ 1 = x),
+      ofCurve hγ.continuous h₀ h₁ = c := by
+  obtain ⟨p, hp⟩ := Path.Homotopic.Quotient.mk_surjective c.toPath
+  obtain ⟨p', h, hp'⟩ := p.exists_homotopic_contMDiff_extend (J := J) n
+  refine ⟨p'.extend, hp', p'.extend_zero, p'.extend_one, ?_⟩
+  -- The affine reparametrization `τ ↦ p'.extend (0 + τ (1 - 0))` of the loop class is `p'`.
+  have hp'' : ofCurve hp'.continuous p'.extend_zero p'.extend_one = .fromPath (.mk p') := by
+    rw [ofCurve_eq_fromPath]
+    congr 2
+    ext τ
+    simp [Path.ofLine]
+  rw [hp'', ← Path.Homotopic.Quotient.eq.2 h, hp]
+
+end TauCeti.FundamentalGroup

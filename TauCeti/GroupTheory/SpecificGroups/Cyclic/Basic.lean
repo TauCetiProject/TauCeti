@@ -16,8 +16,8 @@ For `n ≠ 0`, this file gives the standard computable enumeration of
 It also records that `Multiplicative.ofAdd 1` generates `Multiplicative ℤ` and has infinite order,
 that the `n`-th powers of `Multiplicative ℤ` are the multiples of `n`, that an element corresponding
 to `1` under an equivalence with `Multiplicative ℤ` generates its group (and, more precisely, which
-elements generate it or have finite order), and reindexes finite products and sums
-by the powers of a generator.
+elements generate it or have finite order), that an infinite cyclic group is torsion-free, and
+reindexes finite products and sums by the powers of a generator.
 
 ## Main definitions
 
@@ -43,12 +43,16 @@ by the powers of a generator.
 * `IsCyclic.exists_monoidHom_apply_eq_of_orderOf_dvd_natCard`: for a cyclic group `G` and an
   element `y` of a group `M` with `orderOf y ∣ Nat.card G`, there exist a homomorphism `f : G →* M`
   and an element `g : G` with `f g = y`.
+* `IsCyclic.isMulTorsionFree_of_infinite`, `IsAddCyclic.isAddTorsionFree_of_infinite`: an infinite
+  cyclic group is torsion-free.
 * `MonoidHom.bijective_mul_symm_ofAdd`: for `ψ` multiplying the integers by `d ≠ 0` under
   equivalences with `Multiplicative ℤ`, the powers `tⁱ`, `0 ≤ i < |d|`, of the element `t`
   corresponding to `1` are a transversal of the image of `ψ`: every integer is uniquely `d k + i`.
 * `Subgroup.card_le_card_mul_of_forall_pow_eq_one`: if `G ⧸ T` is cyclic, a subgroup of a finite
   commutative group `G` all of whose elements satisfy `x ^ e = 1` has at most `Nat.card T * e`
   elements.
+* `Subgroup.fst_eq_pow_of_isCyclic`: in a cyclic group of pairs killed by `m`, a power relation
+  between second coordinates of order `m` also holds between the first coordinates.
 
 ## References
 
@@ -163,6 +167,15 @@ theorem exists_monoidHom_apply_eq_of_orderOf_dvd_natCard {G M : Type*} [Group G]
   exact ⟨monoidHomOfForallMemZpowers hgen hord, g,
     monoidHomOfForallMemZpowers_apply_gen hgen hord⟩
 
+/-- An infinite cyclic group is torsion-free: its only element of finite order is `1`. -/
+@[to_additive
+  /-- An infinite additive cyclic group is torsion-free: its only element of finite additive order
+  is `0`. -/]
+instance isMulTorsionFree_of_infinite {G : Type*} [Group G] [IsCyclic G] [Infinite G] :
+    IsMulTorsionFree G :=
+  .of_not_isOfFinOrder fun _ h =>
+    infinite_zpowers.1 (IsCyclic.infinite_of_ne_bot (mt Subgroup.zpowers_eq_bot.1 h))
+
 end IsCyclic
 
 namespace Subgroup
@@ -190,6 +203,26 @@ theorem card_le_card_mul_of_forall_pow_eq_one {G : Type*} [CommGroup G] [Finite 
     exact (Nat.card_le_card_of_injective _ (Subgroup.inclusion_injective hle)).trans
       ((IsCyclic.card_powMonoidHom_ker (G ⧸ T) e).trans_le (Nat.gcd_le_right _ he))
   exact (Subgroup.card_ker_mul_card_range f).symm.trans_le (Nat.mul_le_mul hker hrange)
+
+/-- In a cyclic group `H` of pairs killed by `m`, if the second coordinate of `x` has order `m`
+and that of `y` is its `b`-th power, then the first coordinate of `y` is the `b`-th power of that
+of `x`. -/
+theorem fst_eq_pow_of_isCyclic {M N : Type*} [Group M] [Group N] {H : Subgroup (M × N)}
+    [IsCyclic H] {m : ℕ} (hm : ∀ x ∈ H, x ^ m = 1) {x y : M × N} (hx : x ∈ H) (hy : y ∈ H)
+    (hxo : orderOf x.2 = m) {b : ℕ} (hb : y.2 = x.2 ^ b) : y.1 = x.1 ^ b := by
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := H)
+  obtain ⟨k, hk⟩ := mem_zpowers_iff.mp (hg ⟨x, hx⟩)
+  obtain ⟨n, hn⟩ := mem_zpowers_iff.mp (hg ⟨y, hy⟩)
+  obtain rfl : (g : M × N) ^ k = x := congrArg Subtype.val hk
+  obtain rfl : (g : M × N) ^ n = y := congrArg Subtype.val hn
+  -- the order of the first coordinate of the generator divides that of the second, which is `m`
+  have ho : orderOf (g : M × N).1 ∣ orderOf (g : M × N).2 :=
+    (orderOf_dvd_of_pow_eq_one (congrArg Prod.fst (hm g g.property))).trans
+      (hxo ▸ orderOf_dvd_of_mem_zpowers ⟨k, rfl⟩)
+  have hdvd : (orderOf (g : M × N).2 : ℤ) ∣ n - k * b :=
+    orderOf_dvd_sub_iff_zpow_eq_zpow.mpr (by simpa [zpow_mul] using hb)
+  simpa [zpow_mul] using
+    orderOf_dvd_sub_iff_zpow_eq_zpow.mp ((Int.natCast_dvd_natCast.mpr ho).trans hdvd)
 
 end Subgroup
 

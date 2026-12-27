@@ -26,6 +26,9 @@ coordinates of `u` with the fields `x ↦ V x (b i)` (`Module.Basis.eq_sum_smul_
 Consequently, an operator into `Lᵖ` with finite-dimensional target is compact as soon as each of
 its scalar projections is compact
 (`TauCeti.isCompactOperator_of_forall_isCompactOperator_compLpL_comp`).
+
+For a finite basis `b`, a field of linear maps whose values on the basis belong to `Lᵖ` can be
+assembled in `Lᵖ` using the coordinate functionals (`Module.Basis.memLp_sum_smulRight`).
 -/
 
 public section
@@ -154,17 +157,28 @@ theorem ae_eq_sum_smul_of_coord_ae_eq {R M : Type*} [Semiring R] [AddCommMonoid 
   simp only [← hz, Module.Basis.coord_apply, b.sum_repr]
 
 omit [Fact (1 ≤ p)] in
+/-- The field of linear maps assembled from `Lᵖ` values on a finite basis belongs to `Lᵖ`. -/
+theorem memLp_sum_smulRight {H : Type*} [NormedAddCommGroup H] [NormedSpace 𝕜 H]
+    (b : Module.Basis ι 𝕜 F) {g : ι → α → H} (hg : ∀ i, MemLp (g i) p μ) :
+    MemLp (fun x ↦ ∑ i, (b.coord i).toContinuousLinearMap.smulRight (g i x)) p μ :=
+  memLp_finsetSum (f := fun i x ↦ (b.coord i).toContinuousLinearMap.smulRight (g i x))
+    Finset.univ fun i _ ↦
+      (ContinuousLinearMap.smulRightL 𝕜 𝕜 𝕜 F H (b.coord i).toContinuousLinearMap).comp_memLp'
+        (hg i)
+
+omit [Fact (1 ≤ p)] in
 /-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
-basis of `M` over `R`, and let `S` be an `R`-algebra. If `N ∈ Lᵖ` represents `x ↦ V x (u x)`, each
-`f i ∈ L^∞` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ Lᵖ`
-represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products `f i • g i`. -/
+basis of `M` over `R`, let `S` be an `R`-algebra, and let `1/q + 1/r = 1/p`. If `N ∈ Lᵖ` represents
+`x ↦ V x (u x)`, each `f i ∈ L^q` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and
+each `g i ∈ L^r` represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products
+`f i • g i`. -/
 theorem eq_sum_smul_of_ae_eq_apply {R S M H : Type*} [CommSemiring R] [NormedRing S]
     [Algebra R S] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [NormedAddCommGroup H]
     [Module R H] [Module S H] [IsBoundedSMul S H] [IsScalarTower R S H]
-    (b : Module.Basis ι R M) {u : α → M} {V : α → M →L[R] H}
+    (b : Module.Basis ι R M) {q r : ℝ≥0∞} [q.HolderTriple r p] {u : α → M} {V : α → M →L[R] H}
     {N : Lp H p μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
-    {f : ι → Lp S ∞ μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
-    {g : ι → Lp H p μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
+    {f : ι → Lp S q μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
+    {g : ι → Lp H r μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
     N = ∑ i, (f i • g i : Lp H p μ) := by
   refine Lp.ext ?_
   filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H p μ),

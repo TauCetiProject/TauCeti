@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
+import TauCeti.NumberTheory.Padics.Exp.Disc
 
 /-!
 # `p`-adic powers of the principal part of a `p`-adic unit
@@ -38,6 +39,8 @@ values in `ℤ_pˣ` are described.
   `TauCeti.continuous_padicUnitsPrincipalPartPow`.
 * `TauCeti.padicUnitsSection_mul_padicUnitsPrincipalPartPow_one`: `x = ω(x) ⟨x⟩`, and
   `TauCeti.padicUnitsPrincipalPartPow_one_apply_of_mem`: `⟨x⟩ = x` on `1 + qℤ_p`.
+* `TauCeti.addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_of_mem`: on `1 + qℤ_p`
+  these powers agree with the binomial character.
 * `TauCeti.padicUnitsPrincipalPartPow_zero`, `TauCeti.padicUnitsPrincipalPartPow_add`,
   `TauCeti.padicUnitsPrincipalPartPow_comp`, `TauCeti.padicUnitsPrincipalPartPow_intCast`: the
   exponent laws.
@@ -101,6 +104,7 @@ theorem continuous_padicUnitsPrincipalPartPow (a : ℤ_[p]) :
 
 /-- **`x = ω(x) ⟨x⟩`**: a unit is the product of the root of unity `ω(x mod q)` and its principal
 part `⟨x⟩ = ⟨x⟩ ^ 1`. -/
+@[simp]
 theorem padicUnitsSection_mul_padicUnitsPrincipalPartPow_one (x : ℤ_[p]ˣ) :
     padicUnitsSection p (PadicInt.unitsToZModPow (padicUnitsDepth p) x) *
       padicUnitsPrincipalPartPow p 1 x = x :=
@@ -112,6 +116,21 @@ theorem padicUnitsPrincipalPartPow_one_apply_of_mem {x : ℤ_[p]ˣ}
     (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) : padicUnitsPrincipalPartPow p 1 x = x := by
   simpa [unitsToZModPow_eq_one_iff.2 hx] using
     padicUnitsSection_mul_padicUnitsPrincipalPartPow_one x
+
+/-- For a principal unit `x ∈ 1 + qℤ_p`, the binomial character with value `x` at one
+computes the principal power `x ^ s` for every `s ∈ ℤ_p`. -/
+theorem addChar_of_value_at_one_eq_padicUnitsPrincipalPartPow_of_mem {x : ℤ_[p]ˣ}
+    (hx : x ∈ unitsPrincipal p (padicUnitsDepth p)) (s : ℤ_[p]) :
+    PadicInt.addChar_of_value_at_one (((x : ℤ_[p]) : ℚ_[p]) - 1)
+        (tendsto_pow_atTop_nhds_zero_of_norm_lt_one
+          ((norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hx).trans
+            (amiceRadius_lt_one 0))) s =
+      ((padicUnitsPrincipalPartPow p s x : ℤ_[p]) : ℚ_[p]) := by
+  rw [addChar_of_value_at_one_eq_exp_smul_log
+    (norm_coe_sub_one_lt_amiceRadius_zero_of_mem_unitsPrincipal hx), add_sub_cancel, smul_eq_mul]
+  rw [padicUnitsPrincipalPartPow_apply, coe_unitsPrincipalLogEquiv_symm_apply, toAdd_ofAdd,
+    PadicInt.coe_mul, mul_left_comm]
+  simp [unitsToZModPow_eq_one_iff.mpr hx, mul_div_cancel₀ _ pow_padicUnitsDepth_ne_zero]
 
 /-- `⟨x⟩ ^ 0 = 1`. -/
 @[simp]

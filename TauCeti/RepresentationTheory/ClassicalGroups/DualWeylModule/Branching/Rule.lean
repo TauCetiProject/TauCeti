@@ -299,11 +299,8 @@ theorem exists_ne_zero_prodSchurRep_glBlockSucc_equivariant
     intro h0
     exact hij (by rw [h0, Matrix.zero_apply])
   · intro g
-    rw [coe_prodSchurRep_eq_kroneckerPi, coe_prodSchurRep_eq_kroneckerPi,
-      ← kroneckerPi_mul, ← kroneckerPi_mul]
-    congr 1
-    funext τ
-    exact hT_eq τ (g τ)
+    rw [coe_prodSchurRep_eq_kroneckerPi, coe_prodSchurRep_eq_kroneckerPi]
+    exact kroneckerPi_mul_kroneckerPi_eq_of_forall fun τ ↦ hT_eq τ (g τ)
 
 /-- **Single-coordinate slice equivalence for multi-place branching intertwiners.** Intertwining
 `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` at `Pi.mulSingle τ₀ h` is

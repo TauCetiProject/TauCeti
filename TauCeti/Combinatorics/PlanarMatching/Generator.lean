@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Monoidal
+import TauCeti.Combinatorics.PlanarMatching.Factorization
 import all TauCeti.Combinatorics.Enumerative.PerfectMatching
 import all TauCeti.Combinatorics.PlanarMatching.Basic
 import all TauCeti.Combinatorics.PlanarMatching.TLDiagram
@@ -184,6 +185,16 @@ theorem e_comp_e_self (n : ℕ) (i : Fin (n - 1)) :
   rw [e_eq_pad, pad_comp, h₂]
   ext1
   ext1 <;> simp [diagram_pad]
+
+/-- The matching of a generator is not the identity matching. -/
+theorem matching_e_ne_nested {n : ℕ} (i : Fin (n - 1)) :
+    (e n i).diagram.matching ≠ PlanarMatching.nested n := by
+  intro h
+  -- Otherwise stacking the generator on itself would close no circle, but it closes one.
+  have hcircles := TLDiagram.circles_comp_of_through_eq_left
+    (TLDiagram.matching_eq_nested_iff_through_eq.mp h) (e n i).diagram
+  rw [← diagram_comp, e_comp_e_self] at hcircles
+  simp at hcircles
 
 /-- The generator on the left two of three points. -/
 private abbrev left : of 3 ⟶ of 3 := (cap ≫ cup) ▷ of 1

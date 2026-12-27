@@ -56,6 +56,10 @@ A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
 * `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
 * `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
   vertex degrees and the face degrees both sum to the number of darts.
+* `TauCeti.CombinatorialMap.mul_faceCount_eq_two_mul_edgeCount`: if every face has degree `k`, then
+  `k` times the number of faces is twice the number of edges;
+  `TauCeti.CombinatorialMap.faceDegree_add_mul_faceCount` is the version in which one face can have
+  another degree.
 * `TauCeti.CombinatorialMap.edgeOf_eq_edgeOf_iff`: two darts give the same edge iff they agree or
   are opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
   `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
@@ -223,6 +227,12 @@ theorem faceOf_eq_faceOf_iff {d d' : D} :
     M.faceOf d = M.faceOf d' ↔ M.facePerm.SameCycle d d' :=
   Quotient.eq
 
+/-- The darts of the face of `d` are those on the cycle of `d` under the face permutation. -/
+theorem preimage_faceOf_singleton (d : D) :
+    M.faceOf ⁻¹' {M.faceOf d} = {d' | M.facePerm.SameCycle d d'} := by
+  ext d'
+  rw [Set.mem_preimage, Set.mem_singleton_iff, eq_comm, faceOf_eq_faceOf_iff, Set.mem_ofPred_eq]
+
 /-- Two darts give the same edge iff they agree or are opposite. -/
 theorem edgeOf_eq_edgeOf_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
   Quotient.eq.trans (Perm.sameCycle_comm.trans (M.α_involutive.sameCycle_iff d' d))
@@ -258,6 +268,17 @@ theorem vertexOf_σ (d : D) : M.vertexOf (M.σ d) = M.vertexOf d :=
 theorem vertexOf_σ_symm (d : D) : M.vertexOf (M.σ.symm d) = M.vertexOf d :=
   M.vertexOf_eq_vertexOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- A function on the darts is invariant under the rotation iff it is the composition of a function
+on the vertices with the projection from the darts to the vertices. -/
+theorem comp_σ_eq_self_iff {β : Type*} {a : D → β} :
+    a ∘ M.σ = a ↔ ∃ c : M.Vertex → β, c ∘ M.vertexOf = a := by
+  constructor
+  · intro ha
+    refine ⟨(invariantColouringEquiv M.σ).symm ⟨a, ha⟩, funext fun d ↦ ?_⟩
+    exact invariantColouringEquiv_symm_apply M.σ ⟨a, ha⟩ d
+  · rintro ⟨c, rfl⟩
+    exact funext fun d ↦ congrArg c (M.vertexOf_σ d)
+
 /-- The opposite dart lies in the same edge. -/
 @[simp]
 theorem edgeOf_α (d : D) : M.edgeOf (M.α d) = M.edgeOf d :=
@@ -271,16 +292,35 @@ theorem faceOf_facePerm (d : D) : M.faceOf (M.facePerm d) = M.faceOf d :=
 @[simp]
 theorem faceOf_σ_α (d : D) : M.faceOf (M.σ (M.α d)) = M.faceOf d := M.faceOf_facePerm d
 
+/-- The dart `σ d` lies in the face of the opposite dart `α d`: it is the next dart of this face. -/
+theorem faceOf_σ (d : D) : M.faceOf (M.σ d) = M.faceOf (M.α d) := by
+  simpa using M.faceOf_σ_α (M.α d)
+
 /-- The inverse face permutation does not change the face of a dart. -/
 @[simp]
 theorem faceOf_facePerm_symm (d : D) : M.faceOf (M.facePerm.symm d) = M.faceOf d :=
   M.faceOf_eq_faceOf_iff.2 (Perm.sameCycle_symm_apply_left.2 (Perm.SameCycle.refl _ _))
 
+/-- The iterates of the face permutation do not change the face of a dart. -/
+@[simp]
+theorem faceOf_iterate_facePerm (n : ℕ) (d : D) : M.faceOf (M.facePerm^[n] d) = M.faceOf d :=
+  congrFun (iterate_invariant (funext M.faceOf_facePerm) n) d
+
+/-- If the face of `d` is finite, that is, if `d` is a periodic point of the face permutation, then
+`d'` lies in this face iff the face permutation leads from `d` to `d'` in a positive number of
+steps. On finitely many darts every dart is periodic, by `Function.Injective.mem_periodicPts`. -/
+theorem faceOf_eq_faceOf_iff_exists_iterate {d d' : D} (hdφ : d ∈ periodicPts M.facePerm) :
+    M.faceOf d' = M.faceOf d ↔ ∃ n, 0 < n ∧ M.facePerm^[n] d = d' := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, _, hn⟩ ↦ hn ▸ M.faceOf_iterate_facePerm n d⟩
+  simpa only [Perm.coe_pow] using
+    (M.faceOf_eq_faceOf_iff.1 h.symm).exists_pos_pow_eq_of_mem_periodicPts hdφ
+
 /-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
 under the face permutation `φ`. -/
 theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
     M.faceOf d' = M.faceOf d ↔ d' ∈ periodicOrbit M.facePerm d := by
-  rw [Perm.mem_periodicOrbit_iff_sameCycle, faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
+  rw [Perm.mem_periodicOrbit_iff_sameCycle (M.facePerm.injective.mem_periodicPts d),
+    faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
 
 /-! ### Counts and degrees -/
 
@@ -362,6 +402,12 @@ theorem faceDegree_eq_of_faceOf_eq {d d' : D} (h : M.faceOf d = M.faceOf d') :
     M.faceDegree d = M.faceDegree d' :=
   (M.faceOf_eq_faceOf_iff.1 h).minimalPeriod_eq
 
+/-- The number of darts of the face of `d` is the degree of this face. If the face is infinite, then
+both sides are `0`. -/
+theorem ncard_preimage_faceOf (d : D) :
+    (M.faceOf ⁻¹' {M.faceOf d}).ncard = M.faceDegree d := by
+  rw [preimage_faceOf_singleton, faceDegree_def, Perm.ncard_setOf_sameCycle]
+
 /-- The rotation does not change the vertex degree of a dart. -/
 @[simp]
 theorem vertexDegree_σ (d : D) : M.vertexDegree (M.σ d) = M.vertexDegree d :=
@@ -385,6 +431,27 @@ theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
 theorem sum_faceDegree [Fintype D] [Fintype M.Face] :
     ∑ f : M.Face, M.faceDegree f.out = Fintype.card D := by
   simpa [faceDegree_def] using M.facePerm.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+
+variable {M} in
+/-- If every face of a map has degree `k`, then `k` times the number of faces is twice the number
+of edges. If there are infinitely many darts, then both sides are `0`. -/
+theorem mul_faceCount_eq_two_mul_edgeCount {k : ℕ} (h : ∀ d, M.faceDegree d = k) :
+    k * M.faceCount = 2 * M.edgeCount := by
+  rw [two_mul_edgeCount, faceCount_def]
+  exact M.facePerm.mul_orbitCount_of_forall_minimalPeriod_eq fun d ↦
+    (M.faceDegree_def d).symm.trans (h d)
+
+variable {M} in
+/-- If all the faces of a finite map other than the face of `r` have degree `k`, then the degree of
+the face of `r` plus `k` times the number of the other faces is twice the number of edges. The
+number of the other faces is `M.faceCount - 1`; the subtraction is avoided by adding `k` to both
+sides. -/
+theorem faceDegree_add_mul_faceCount [Finite D] {k : ℕ} {r : D}
+    (h : ∀ d, M.faceOf d ≠ M.faceOf r → M.faceDegree d = k) :
+    M.faceDegree r + k * M.faceCount = 2 * M.edgeCount + k := by
+  rw [two_mul_edgeCount, faceCount_def, faceDegree_def]
+  exact Perm.minimalPeriod_add_mul_orbitCount fun d hd ↦
+    (M.faceDegree_def d).symm.trans (h d (mt M.faceOf_eq_faceOf_iff.1 hd))
 
 /-! ### The underlying multigraph -/
 

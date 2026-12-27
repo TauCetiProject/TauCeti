@@ -59,6 +59,8 @@ they are isomorphic and `0` otherwise. The length of such a series is the length
   and Artinian object has a composition series from `⊥` to `⊤`.
 * `CategoryTheory.length_compositionSeries`: a composition series of `X` from `⊥` to `⊤` has the
   length of `X`.
+* `CategoryTheory.Subobject.compositionMultiplicity_eq_sum_ite`: the number of factors isomorphic to
+  `S` as a sum of indicators over the steps of the series.
 * `CategoryTheory.Subobject.compositionMultiplicity_eq_of_head_eq_of_last_eq`: two composition
   series with the same first and last terms count every object the same number of times, and
   `CategoryTheory.Subobject.compositionMultiplicity_eq_jordanHolderMultiplicity`: every composition
@@ -215,6 +217,14 @@ theorem compositionMultiplicity_def :
     compositionMultiplicity s S = Nat.card {i : Fin s.length // IsCompositionFactorAt s i S} :=
   (rfl)
 
+variable (s S) in
+/-- The multiplicity along a composition series as a sum of indicators over its steps. -/
+theorem compositionMultiplicity_eq_sum_ite [∀ i, Decidable (IsCompositionFactorAt s i S)] :
+    compositionMultiplicity s S =
+      ∑ i : Fin s.length, if IsCompositionFactorAt s i S then 1 else 0 := by
+  rw [compositionMultiplicity_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
+    Finset.card_filter]
+
 /-- Two composition series, possibly of different objects, count `S` and `T` the same number of
 times when a bijection between their indices matches the indices at which `S` is a factor of the
 first with those at which `T` is a factor of the second. -/
@@ -238,6 +248,14 @@ theorem compositionMultiplicity_ne_zero_iff :
     compositionMultiplicity s S ≠ 0 ↔ ∃ i, IsCompositionFactorAt s i S := by
   rw [compositionMultiplicity_def, Nat.card_ne_zero, nonempty_subtype, and_iff_left_iff_imp]
   exact fun _ ↦ inferInstance
+
+variable (S) in
+/-- A composition series with a single term, that is, of length zero, has no factors. -/
+theorem compositionMultiplicity_eq_zero_of_length_eq_zero (hs : s.length = 0) :
+    compositionMultiplicity s S = 0 := by
+  by_contra h
+  obtain ⟨i, -⟩ := compositionMultiplicity_ne_zero_iff.1 h
+  exact (hs ▸ i).elim0
 
 /-- Only simple objects occur as factors, so every other object has multiplicity zero. -/
 theorem compositionMultiplicity_eq_zero_of_not_simple (hS : ¬ Simple S) :
