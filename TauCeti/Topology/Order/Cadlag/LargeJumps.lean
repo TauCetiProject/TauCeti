@@ -90,6 +90,17 @@ theorem eJumpSize_of_isMin (ht : IsMin t) (f : ι → E) : eJumpSize f t = 0 := 
 theorem eJumpSize_bot [OrderBot ι] (f : ι → E) : eJumpSize f ⊥ = 0 :=
   eJumpSize_of_isMin isMin_bot f
 
+/-- There is no jump at time `0` when it is the least time, for example on `ℕ` or `ℝ≥0`. -/
+@[simp]
+theorem eJumpSize_zero [Zero ι] [IsBotZeroClass ι] (f : ι → E) : eJumpSize f 0 = 0 :=
+  eJumpSize_of_isMin isBot_zero.isMin f
+
+/-- A constant path has no jump. -/
+@[simp]
+theorem eJumpSize_const (c : E) (t : ι) : eJumpSize (fun _ ↦ c) t = 0 := by
+  simp_rw [eJumpSize_def, edist_self]
+  exact limsup_const_bot
+
 /-- The jump size at `t` only depends on the values up to time `t`. -/
 theorem eJumpSize_congr (h : ∀ s ≤ t, f s = g s) : eJumpSize f t = eJumpSize g t := by
   simp only [eJumpSize_def, h t le_rfl, fun s : Iio t ↦ h s (le_of_lt s.property)]

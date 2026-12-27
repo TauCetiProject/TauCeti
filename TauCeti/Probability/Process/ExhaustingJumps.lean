@@ -105,9 +105,7 @@ theorem jumpSet_nat {Ω E : Type*} [EMetricSpace E] (X : ℕ → Ω → E) :
     jumpSet X = ⋃ n : ℕ, {n + 1} ×ˢ {ω | X (n + 1) ω ≠ X n ω} := by
   ext ⟨n, ω⟩
   cases n with
-  | zero =>
-    have h : eJumpSize (X · ω) 0 = 0 := eJumpSize_bot _
-    simp [h]
+  | zero => simp
   | succ n => simp [eq_comm]
 
 /-- The jump set is the union over `k` of the sets of jumps of size at least `k⁻¹`. -/
