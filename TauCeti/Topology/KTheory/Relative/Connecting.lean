@@ -111,6 +111,8 @@ theorem exists_fiberMap_eq_id_and_eq_of_trivial_of_mk_zero_mem [CompactSpace X] 
   let β : R.obj D ≅ R.obj D := (R.mapIso γ').symm ≪≫ σ
   let k : C(X, P) := ⟨fun x ↦ ⟨(x, 0), h₀ x⟩, by fun_prop⟩
   let K := pullbackFunctor 𝕜 k
+  -- The fibres of `A` and `D` are literally those of their pullbacks along the identity, in which
+  -- `hγ` is stated.
   have hβ : K.mapIso β = Iso.refl _ := by
     refine Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ (fiberMap_pullbackMap k β.hom x).trans <|
       fiberMap_mapIso_symm_trans_eq_id γ' σ (k x) <| (hγ ⟨(x, 0), rfl⟩).symm.trans
@@ -419,6 +421,7 @@ theorem connecting_naturality {X' : Type u'} [TopologicalSpace X'] [CompactSpace
     (pullback_pullback F hF (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary
       v)).symm.trans ?_
   rw [connecting_pullback_subsetCylinderInclusion]
+  -- Both composites `X → X' × [0, 1]` are literally `x ↦ (f x, 1)`.
   exact (pullback_pullback F hF _ mapsTo_cylinderEnd_one_coneBoundary v).trans
     (pullback_pullback (cylinderEnd X' 1) mapsTo_cylinderEnd_one_coneBoundary f hfY v).symm
 
@@ -438,6 +441,9 @@ theorem connecting_pullback_prodMap_symm (hY : IsClosed Y) (hZ : IsClosed Z) (hZ
       ⟨unitInterval.symm, unitInterval.continuous_symm⟩) J J :=
     mapsTo_prodMap_symm_relativeCylinderBoundary
   let q : C(J, J) := ⟨h.restrict _ J J, (ContinuousMap.continuous _).restrict h⟩
+  -- The map `q` does not change the projection to `Y`, so the pullback along `q` of a bundle pulled
+  -- back from `Y` is literally that bundle (`FiniteRankAtlas.pullback_comp`). The statement of
+  -- `key` and the use of `connecting_of` for the pullback of `τ` along `q` rely on this.
   -- The reversed isomorphism at an end `s` is `τ` at the other end `t`.
   have key (s t : unitInterval) (hs : s = 0 ∨ s = 1) (ht : t = 0 ∨ t = 1)
       (hst : unitInterval.symm s = t) :

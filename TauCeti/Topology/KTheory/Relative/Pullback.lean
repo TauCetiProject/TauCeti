@@ -161,6 +161,7 @@ variable (𝕜 X Y) in
 /-- Pullback along the identity of a pair is the identity. -/
 @[simp]
 theorem pullback_id : pullback 𝕜 (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id _ :=
+  -- The restriction `Y → Y` of the identity literally fixes `y`.
   hom_ext fun ⟨_, _, σ⟩ ↦ (pullback_of _ _ σ).trans <|
     of_eq_of_pullback_id fun y ↦ fiberMap_pullbackMap _ σ.hom y
 
@@ -251,6 +252,9 @@ theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}
     (σ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D) :
     mapOfSubset 𝕜 h (of ⟨A, D, σ⟩) =
       of ⟨A, D, (pullbackFunctor 𝕜 (.inclusion h)).mapIso σ⟩ :=
+  -- The restriction `Z → Y` of the identity has literally the values of `.inclusion h`, and the
+  -- iterated pullbacks of a bundle to `Z` are literally its restriction to `Z`
+  -- (`FiniteRankAtlas.pullback_comp`). So both fibre maps over `z` are that of `σ` over `z`.
   (pullback_of (.id X) h σ).trans <| of_eq_of_pullback_id fun z ↦
     (fiberMap_pullbackMap _ σ.hom z).trans (fiberMap_pullbackMap (.inclusion h) σ.hom z).symm
 

@@ -442,6 +442,7 @@ theorem fiberMap_mapIso_symm_trans_eq_id {P : Set X} {A D : FiniteRankAtlas 𝕜
     (σ : (restrictFunctor 𝕜 X P).obj A ≅ (restrictFunctor 𝕜 X P).obj D) (p : P)
     (h : σ.hom.fiberMap p = γ.hom.fiberMap p) :
     (((restrictFunctor 𝕜 X P).mapIso γ).symm ≪≫ σ).hom.fiberMap p = LinearMap.id :=
+  -- The fibres of the restrictions over `p` are literally those of `A` and `D`.
   (fiberMap_comp _ σ.hom p).trans <|
     (congrArg₂ (· ∘ₗ ·) h (fiberMap_pullbackMap (.subtypeVal P) γ.inv p)).trans
       (γ.finiteRankAtlas_fiberMap_inv_hom_id p)

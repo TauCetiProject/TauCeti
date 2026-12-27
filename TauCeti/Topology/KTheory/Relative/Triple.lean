@@ -85,6 +85,9 @@ theorem exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero [ParacompactSpace X] [R
   obtain ⟨⟨A, D, σ⟩, γ, rfl, h⟩ :=
     RelativeK0.exists_eq_of_and_mapIso_eq_of_map_eq_zero (mk_injective hY hz)
   refine ⟨A, D, σ, γ, mk_of _, fun y ↦ ?_⟩
+  -- Pulling back along `f` and restricting to `Y` is literally restricting to `Y'` and pulling back
+  -- along `Y → Y'` (`FiniteRankAtlas.pullback_comp`), so the lemmas on fibre maps are applied by
+  -- unification.
   exact (fiberMap_pullbackMap (.subtypeVal Y) γ.hom y).symm.trans <|
     (congrArg (fun k ↦ Hom.fiberMap k.hom y)
       (h.trans (tripleMap_pullbackFunctor_obj_iso f hf σ))).trans <|
@@ -102,6 +105,8 @@ theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [ParacompactSpace Y]
   refine fun z ↦ ⟨fun hz ↦ ?_, ?_⟩
   · obtain ⟨A, D, σ, γ, rfl, h⟩ := exists_eq_of_and_fiberMap_eq_of_pullback_eq_zero
       (hZ.preimage continuous_subtypeVal) (.subtypeVal Y) (Set.mapsTo_preimage _ Z) hz
+    -- Restriction to `Y` is by definition pullback along the inclusion, so `γ` is a triple over
+    -- `(X, Y)`. The fibres of all restrictions over `x` are literally those of `A` and `D`.
     refine ⟨of ⟨A, D, γ⟩, (mapOfSubset_of hZY γ).trans ?_⟩
     refine congrArg (fun τ ↦ of ⟨A, D, τ⟩) (Iso.ext (FiniteRankAtlas.hom_ext fun x ↦ ?_))
     exact (fiberMap_pullbackMap (.inclusion hZY) γ.hom x).trans
