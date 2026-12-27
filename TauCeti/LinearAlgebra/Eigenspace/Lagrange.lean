@@ -62,11 +62,13 @@ theorem aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne (hj : j ∈ s) (hij : 
 
 variable {W : ι → Submodule K M}
 
-/-- Let `W j` consist of eigenvectors of `f` for `v j`, and let the `W j`, `j ∈ s`, span the space.
-If the other nodes differ from `v i`, the value at `f` of the Lagrange basis polynomial at `v i` is
-a projection onto `W i`. In particular this applies to the eigenspaces `W j` themselves. -/
+/-- Let `W j` consist of eigenvectors of `f` for `v j`, for `j ∈ s` and for `j = i`, and let the
+`W j`, `j ∈ s`, span the space. If the other nodes differ from `v i`, the value at `f` of the
+Lagrange basis polynomial at `v i` is a projection onto `W i`. In particular this applies to the
+eigenspaces `W j` themselves. -/
 theorem isProj_aeval_lagrangeBasis (hv : ∀ j ∈ s, j ≠ i → v j ≠ v i)
-    (hW : ∀ j, W j ≤ f.eigenspace (v j)) (htop : ⨆ j ∈ s, W j = ⊤) :
+    (hWi : W i ≤ f.eigenspace (v i)) (hW : ∀ j ∈ s, W j ≤ f.eigenspace (v j))
+    (htop : ⨆ j ∈ s, W j = ⊤) :
     LinearMap.IsProj (W i) (aeval f (Lagrange.basis s v i)) where
   map_mem x := by
     suffices h : ⨆ j ∈ s, W j ≤ (W i).comap (aeval f (Lagrange.basis s v i)) from
@@ -74,22 +76,22 @@ theorem isProj_aeval_lagrangeBasis (hv : ∀ j ∈ s, j ≠ i → v j ≠ v i)
     refine iSup₂_le fun j hj y hy ↦ ?_
     rw [Submodule.mem_comap]
     rcases eq_or_ne i j with rfl | hij
-    · rwa [aeval_lagrangeBasis_apply_of_mem_eigenspace hv (hW i hy)]
-    · rw [aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne hj hij (hW j hy)]
+    · rwa [aeval_lagrangeBasis_apply_of_mem_eigenspace hv (hWi hy)]
+    · rw [aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne hj hij (hW j hj hy)]
       exact zero_mem _
-  map_id _ hx := aeval_lagrangeBasis_apply_of_mem_eigenspace hv (hW i hx)
+  map_id _ hx := aeval_lagrangeBasis_apply_of_mem_eigenspace hv (hWi hx)
 
-/-- Let `W j` consist of eigenvectors of `f` for `v j`, and let the `W j`, `j ∈ s`, span the space.
+/-- Let `W j`, `j ∈ s`, consist of eigenvectors of `f` for `v j`, and let them span the space.
 If the scalars `v j`, `j ∈ s`, are distinct, the values at `f` of their Lagrange basis polynomials
 are orthogonal idempotents with sum `1`. -/
 theorem completeOrthogonalIdempotents_aeval_lagrangeBasis (hv : Set.InjOn v s)
-    (hW : ∀ j, W j ≤ f.eigenspace (v j)) (htop : ⨆ j ∈ s, W j = ⊤) :
+    (hW : ∀ j ∈ s, W j ≤ f.eigenspace (v j)) (htop : ⨆ j ∈ s, W j = ⊤) :
     CompleteOrthogonalIdempotents fun i : s ↦ aeval f (Lagrange.basis s v i) := by
   have hproj (i : s) : LinearMap.IsProj (W i) (aeval f (Lagrange.basis s v i)) :=
-    isProj_aeval_lagrangeBasis (fun j hj hji ↦ hv.ne hj i.property hji) hW htop
+    isProj_aeval_lagrangeBasis (fun j hj hji ↦ hv.ne hj i.property hji) (hW i i.property) hW htop
   refine ⟨⟨fun i ↦ (hproj i).isIdempotentElem, fun i j hij ↦ LinearMap.ext fun x ↦ ?_⟩, ?_⟩
   · exact aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne j.property (Subtype.coe_ne_coe.2 hij)
-      (hW j ((hproj j).map_mem x))
+      (hW j j.property ((hproj j).map_mem x))
   · rcases s.eq_empty_or_nonempty with rfl | hs
     · have : Subsingleton M := (Submodule.subsingleton_iff K).1
         (subsingleton_of_bot_eq_top (by simpa using htop))

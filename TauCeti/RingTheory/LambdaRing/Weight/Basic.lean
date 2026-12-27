@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Filtration.GenEigenspace
 import TauCeti.Algebra.Module.Submodule.Lattice
 import TauCeti.LinearAlgebra.Eigenspace.Lagrange
+import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Submodule.EqOn
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
@@ -151,12 +152,12 @@ theorem adamsWeightSpace_le_comap (i : ℕ) : adamsWeightSpace ψ' i ≤
 injective homomorphism that commutes with them, is the preimage of that of the ambient group. -/
 theorem comap_adamsWeightSpace (hinj : Function.Injective f) (i : ℕ) :
     (adamsWeightSpace ψ i).comap (f.toIntLinearMap.baseChange ℚ) = adamsWeightSpace ψ' i := by
-  refine le_antisymm (fun x hx ↦ mem_adamsWeightSpace_iff.2 fun k hk ↦ ?_)
-    (adamsWeightSpace_le_comap hf i)
-  refine Module.Flat.lTensor_preserves_injective_linearMap (M := ℚ) f.toIntLinearMap hinj ?_
-  have h := mem_adamsWeightSpace_iff.1 hx k hk
-  rw [← baseChange_apply_comm hf hk, ← map_smul] at h
-  simpa only [LinearMap.baseChange_eq_lTensor] using h
+  have hinj' : Function.Injective (f.toIntLinearMap.baseChange ℚ) := by
+    simpa only [← LinearMap.baseChange_eq_lTensor] using
+      Module.Flat.lTensor_preserves_injective_linearMap (M := ℚ) f.toIntLinearMap hinj
+  simp only [adamsWeightSpace, Submodule.comap_iInf]
+  exact iInf_congr fun k ↦ iInf_congr fun hk ↦
+    (genEigenspace_eq_comap_of_intertwine hinj' (baseChange_apply_comm hf hk) _ 1).symm
 
 end Functoriality
 
@@ -254,7 +255,8 @@ theorem isProj_adamsWeightProjector (hs : ∀ j ∉ s, adamsWeightSpace ψ j = �
   rw [adamsWeightProjector_def]
   exact isProj_aeval_lagrangeBasis (v := fun j ↦ (k : ℚ) ^ j)
     (fun _ _ hji ↦ (injective_natCast_pow hk).ne hji)
-    (adamsWeightSpace_le_eigenspace (by omega)) (biSup_adamsWeightSpace_eq_top htop hs)
+    (adamsWeightSpace_le_eigenspace (by omega) i)
+    (fun j _ ↦ adamsWeightSpace_le_eigenspace (by omega) j) (biSup_adamsWeightSpace_eq_top htop hs)
 
 /-- If `ℚ ⊗ A` is the sum of its weight subspaces and `s` contains all the weights, the Lagrange
 projectors for `i ∈ s` are orthogonal idempotents with sum `1`. -/
@@ -263,7 +265,7 @@ theorem completeOrthogonalIdempotents_adamsWeightProjector
     CompleteOrthogonalIdempotents fun i : s ↦ adamsWeightProjector ψ k s i := by
   simp only [adamsWeightProjector_def]
   exact completeOrthogonalIdempotents_aeval_lagrangeBasis (injective_natCast_pow hk).injOn
-    (adamsWeightSpace_le_eigenspace (by omega)) (biSup_adamsWeightSpace_eq_top htop hs)
+    (fun j _ ↦ adamsWeightSpace_le_eigenspace (by omega) j) (biSup_adamsWeightSpace_eq_top htop hs)
 
 end Projector
 
@@ -394,9 +396,8 @@ theorem adamsWeightSpace_eq_bot_of_lt {a : ℕ} (ha : F a = ⊤) (hi : i < a) :
     adamsWeightSpace ψ i = ⊥ := by
   have htop := h.baseChange_eq_iSup_adamsWeightSpace hb a
   rw [ha, map_top, Submodule.baseChange_top] at htop
-  refine eq_bot_iff.2 (((iSupIndep_adamsWeightSpace ψ) i).le_bot.trans' (le_inf le_rfl ?_))
-  refine le_top.trans (htop.le.trans (iSup₂_le fun j hj ↦ ?_))
-  exact le_iSup₂_of_le j (by omega) le_rfl
+  exact by_contra fun h0 ↦ hi.not_ge <|
+    (iSupIndep_adamsWeightSpace ψ).mem_of_biSup_eq_top (s := Set.Ici a) htop.symm h0
 
 /-- If `Fᵃ` is the whole group and `Fᵇ` is torsion, all weights `i` satisfy `a ≤ i < b`. This is the
 condition on `s = Finset.Ico a b` under which the Lagrange projectors are the projections of the
