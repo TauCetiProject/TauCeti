@@ -128,12 +128,15 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         have η := (tensorHomFunctor a a c c).map
           ((af.unit, ag.unit) : ((𝟙 a, 𝟙 c) : (a ⟶ a) × (c ⟶ c)) ⟶
             (f ≫ f', g ≫ g'))
-        simpa only [tensorHomFunctor_obj] using η) ≫
+        simpa only [tensorHomFunctor_obj, Functor.uncurry, precomposing, precomp] using η) ≫
       (tensorMapComp f f' g g').hom := by
+  rw [tensorAdjunction_unit]
+  unfold tensorAdjunctionComposite
+  dsimp only [Adjunction.comp, Adjunction.compUnit]
+  rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
   apply eq_of_heq
-  simp only [tensorAdjunction_unit, tensorAdjunctionComposite, Adjunction.comp_unit,
-    Adjunction.compUnit, StrictPseudofunctor.mapAdjunction_unit', tensorLeft_map₂,
-    tensorRight_map₂, tensorHomFunctor_map, tensorMapId_inv, tensorMapComp_hom,
+  simp only [tensorLeft_map₂,
+    tensorRight_map₂, tensorHomFunctor_map, Functor.uncurry, precomposing, precomp, tensorMapId_inv, tensorMapComp_hom,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
     Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_comp,
     comp_whiskerRight, whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans,
@@ -149,12 +152,15 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
         have ε := (tensorHomFunctor b b d d).map
           ((af.counit, ag.counit) :
             ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d))
-        simpa only [tensorHomFunctor_obj] using ε) ≫
+        simpa only [tensorHomFunctor_obj, Functor.uncurry, precomposing, precomp] using ε) ≫
       (tensorMapId b d).hom := by
+  rw [tensorAdjunction_counit]
+  unfold tensorAdjunctionComposite
+  dsimp only [Adjunction.comp, Adjunction.compCounit]
+  rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
   apply eq_of_heq
-  simp only [tensorAdjunction_counit, tensorAdjunctionComposite, Adjunction.comp_counit,
-    Adjunction.compCounit, StrictPseudofunctor.mapAdjunction_counit', tensorLeft_map₂,
-    tensorRight_map₂, tensorHomFunctor_map, tensorMapId_hom, tensorMapComp_inv,
+  simp only [tensorLeft_map₂,
+    tensorRight_map₂, tensorHomFunctor_map, Functor.uncurry, precomposing, precomp, tensorMapId_hom, tensorMapComp_inv,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
     Strict.rightUnitor_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_comp,
     comp_whiskerRight, whiskerLeft_eqToHom, eqToHom_whiskerRight, eqToHom_trans,
