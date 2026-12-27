@@ -118,7 +118,7 @@ private theorem mvfderiv_comp_apply_inr_nonneg (x : ↥((𝓡∂ (n + 1)).bounda
     (ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ t₀)).2 (by
       -- The chart of the open subset at `t₀` is the identity of the half-space.
       change (t₀ : EuclideanHalfSpace 1).val 0 = 0
-      simp [t₀, EuclideanHalfSpace.coe_normalIioOpensZero])
+      simp [t₀])
   refine hchain ▸ mvfderiv_nonneg_of_isLocalMin hb (.of_forall fun t ↦ ?_) ?_
   · simpa only [Function.comp_apply, hcx] using hle (c (x, t))
   · exact (isOutwardPointing_iff_proj hb).not.2 (by simp)

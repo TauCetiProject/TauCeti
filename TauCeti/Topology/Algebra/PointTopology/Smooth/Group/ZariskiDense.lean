@@ -13,8 +13,6 @@ public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Derived.Geometric
-import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.Topology.Algebra.PointTopology.Group
@@ -239,19 +237,8 @@ values at the points of an open subgroup of the original group of rational point
 theorem eq_zero_of_forall_eval_eq_zero_of_isOpen
     (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) (x : L ⊗[K] H)
     (h : ∀ g ∈ U, AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv x = 0) :
-    x = 0 := by
-  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
-    (fun g : U ↦ g.val.ofConv.toLinearMap) ?_ x ?_
-  · intro a ha
-    rw [← mem_bot (R := K), ← vanishingIdeal_eq_bot_of_isOpen hU, mem_vanishingIdeal]
-    exact ha
-  · intro g
-    rw [LinearMap.tensorComponent_eq_liftBaseChange]
-    have e := h g g.property
-    rw [← AlgHom.coe_toLinearMap, AlgHom.liftEquiv_toLinearMap, AlgHom.mapValue_apply,
-      WithConv.ofConv_toConv, AlgHom.comp_toLinearMap, Algebra.ofId_toLinearMap] at e
-    exact e
+    x = 0 :=
+  eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot (vanishingIdeal_eq_bot_of_isOpen hU) x h
 
 /-- Two algebra maps to the base-changed coordinate ring agree if they agree after
 evaluation at each point of an open subgroup over the ground field. -/
@@ -260,13 +247,7 @@ theorem algHom_ext_of_isOpen {A : Type*} [Semiring A] [Algebra L A]
     (h : ∀ g ∈ U,
       (AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv).comp φ =
       (AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv).comp ψ) :
-    φ = ψ := by
-  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
-  ext a
-  apply sub_eq_zero.mp
-  apply eq_zero_of_forall_eval_eq_zero_of_isOpen hU
-  intro g hg
-  rw [map_sub]
-  exact sub_eq_zero.mpr (DFunLike.congr_fun (h g hg) a)
+    φ = ψ :=
+  algHom_ext_of_vanishingIdeal_eq_bot (vanishingIdeal_eq_bot_of_isOpen hU) h
 
 end TauCeti.PointTopology

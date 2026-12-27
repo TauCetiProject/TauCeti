@@ -159,9 +159,10 @@ variable {W₁ W₂ : WeierstrassCurve ℝ} [W₁.IsElliptic] [W₂.IsElliptic]
 /-- **The local cokernel/kernel ratios over `ℝ` of a morphism and of its dual multiply to the
 inverse of its degree**: for a nonzero morphism `f` of degree `n` of elliptic curves over `ℝ`,
 
-`n · #(E₂(ℝ) ⧸ f E₁(ℝ)) · #(E₁(ℝ) ⧸ f̂ E₂(ℝ)) = #E₁(ℝ)[f] · #E₂(ℝ)[f̂]`,
+`n · #(E₂(ℝ) ⧸ f E₁(ℝ)) · #(E₁(ℝ) ⧸ f̂ E₂(ℝ)) = #E₁(ℝ)[f] · #E₂(ℝ)[f̂]`.
 
-all four orders being finite. -/
+All four orders are finite: the kernels by `TauCeti.Isogeny.Hom.finite_ker_pointMapHom`, and the
+cokernels by `TauCeti.Isogeny.Hom.finiteIndex_range_pointMapHom_real`. -/
 theorem degree_mul_index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual (hf : f ≠ 0) :
     f.degree * (f.pointMapHom.range.index * f.dual.pointMapHom.range.index) =
       Nat.card f.pointMapHom.ker * Nat.card f.dual.pointMapHom.ker :=

@@ -45,7 +45,8 @@ an ideal of `B` rather than of `A`. It is the largest ideal of `B` contained in 
 contraction of the ambient conductor of the image of `A`, whether or not `A → B` is injective.
 No finiteness, reducedness or birationality is assumed. The ambient conductor is a common ideal
 of `A` and `B`, so `A` and `B` agree after inverting any element of `A` lying in it. This is the
-affine form of Ferrand's pinching along the conductor.
+affine form of Ferrand's pinching along the conductor. When that element is a non-zero-divisor of
+`B`, the two rings also have the same total ring of fractions.
 
 ## Main definitions
 
@@ -84,6 +85,11 @@ affine form of Ferrand's pinching along the conductor.
   localization `S⁻¹B` over `S⁻¹A` is the extension of the conductor of `B` over `A`.
 * `TauCeti.Algebra.conductor_eq_map_of_flat`: conductors commute with flat base change
   when `B / A` is finite; in particular this applies to finite algebras.
+* `TauCeti.Algebra.isLocalization_away_of_mem_conductor`: for injective `A → B` and `a` in the
+  conductor, a localization of `B` away from the image of `a` is a localization of `A` away
+  from `a`.
+* `TauCeti.Algebra.isFractionRing_of_mem_conductor`: for injective `A → B` and `a` in the
+  conductor with image a non-zero-divisor of `B`, a total ring of fractions of `B` is one of `A`.
 
 ## References
 
@@ -331,6 +337,75 @@ theorem map_conductor :
   exact Ideal.mem_map_of_mem _ ha
 
 end Subring
+
+section Fractions
+
+open scoped nonZeroDivisors
+
+variable {B : Type*} [CommRing B] [Algebra A B] {a : A}
+
+/-- **An algebra and its base agree away from the conductor.** If `A → B` is injective and `a`
+lies in the conductor of `B` over `A`, then a localization `Q` of `B` away from the image of `a`
+is also a localization of `A` away from `a`, through `A → B`. -/
+theorem isLocalization_away_of_mem_conductor (hinj : Function.Injective (algebraMap A B))
+    (ha : a ∈ conductor A B) (Q : Type*) [CommRing Q] [Algebra A Q] [Algebra B Q]
+    [IsScalarTower A B Q] [IsLocalization.Away (algebraMap A B a) Q] :
+    IsLocalization.Away a Q := by
+  refine IsLocalization.Away.mk a ?_ (fun z ↦ ?_) (fun x y hxy ↦ ?_)
+  · rw [IsScalarTower.algebraMap_apply A B Q]
+    exact IsLocalization.Away.algebraMap_isUnit _
+  · -- Write `z = b / a ^ n` with `b ∈ B`; then `a b` comes from `A`, and `z = a b / a ^ (n + 1)`.
+    obtain ⟨n, b, hb⟩ := IsLocalization.Away.surj (algebraMap A B a) z
+    obtain ⟨c, hc⟩ := mem_conductor_iff.mp ha b
+    refine ⟨n + 1, c, ?_⟩
+    rw [IsScalarTower.algebraMap_apply A B Q a, IsScalarTower.algebraMap_apply A B Q c, hc,
+      map_mul, ← hb]
+    ring
+  · rw [IsScalarTower.algebraMap_apply A B Q x, IsScalarTower.algebraMap_apply A B Q y] at hxy
+    obtain ⟨n, hn⟩ := IsLocalization.Away.exists_of_eq (algebraMap A B a) hxy
+    exact ⟨n, hinj (by simpa using hn)⟩
+
+/-- If `A → B` is injective and the conductor of `B` over `A` contains an element whose image in
+`B` is a non-zero-divisor, then every non-zero-divisor of `A` stays one in `B`. -/
+theorem algebraMap_mem_nonZeroDivisors_of_mem_conductor
+    (hinj : Function.Injective (algebraMap A B)) (ha : a ∈ conductor A B)
+    (ha0 : algebraMap A B a ∈ B⁰) {s : A} (hs : s ∈ A⁰) : algebraMap A B s ∈ B⁰ := by
+  refine mem_nonZeroDivisors_iff_right.mpr fun b hb ↦ ?_
+  -- `a b` comes from some `c ∈ A`, and `c s` maps to `a b s = 0`, so `c = 0` and `a b = 0`.
+  obtain ⟨c, hc⟩ := mem_conductor_iff.mp ha b
+  have hcs : c * s = 0 := hinj <| by rw [map_mul, hc, mul_assoc, hb, mul_zero, map_zero]
+  rw [mul_right_mem_nonZeroDivisors_eq_zero_iff hs] at hcs
+  rw [hcs, map_zero, eq_comm, mul_comm] at hc
+  exact (mul_right_mem_nonZeroDivisors_eq_zero_iff ha0).mp hc
+
+/-- **An algebra and its base have the same ring of fractions.** If `A → B` is injective and the
+conductor of `B` over `A` contains an element whose image in `B` is a non-zero-divisor, then a
+total ring of fractions `K` of `B` is also one of `A`, through `A → B`. -/
+theorem isFractionRing_of_mem_conductor (hinj : Function.Injective (algebraMap A B))
+    (ha : a ∈ conductor A B) (ha0 : algebraMap A B a ∈ B⁰) (K : Type*) [CommRing K]
+    [Algebra A K] [Algebra B K] [IsScalarTower A B K] [IsFractionRing B K] :
+    IsFractionRing A K := by
+  have hnzd {s : A} (hs : s ∈ A⁰) : algebraMap A B s ∈ B⁰ :=
+    algebraMap_mem_nonZeroDivisors_of_mem_conductor hinj ha ha0 hs
+  refine (isLocalization_iff _ _).mpr ⟨fun s ↦ ?_, fun z ↦ ?_, fun {x y} hxy ↦ ?_⟩
+  · rw [IsScalarTower.algebraMap_apply A B K]
+    exact IsLocalization.map_units K (⟨_, hnzd s.property⟩ : B⁰)
+  · -- Write `z = b / d`; then `a b` and `a d` come from `A`, and `z = a b / a d`.
+    obtain ⟨⟨b, d⟩, hbd⟩ := IsLocalization.surj B⁰ z
+    obtain ⟨c, hc⟩ := mem_conductor_iff.mp ha b
+    obtain ⟨e, he⟩ := mem_conductor_iff.mp ha d
+    have he0 : e ∈ A⁰ := mem_nonZeroDivisors_iff_right.mpr fun x hx ↦ hinj <| by
+      have hx' : algebraMap A B x * (algebraMap A B a * d) = 0 := by
+        rw [← he, ← map_mul, hx, map_zero]
+      rwa [mul_right_mem_nonZeroDivisors_eq_zero_iff (mul_mem ha0 d.property),
+        ← map_zero (algebraMap A B)] at hx'
+    refine ⟨⟨c, ⟨e, he0⟩⟩, ?_⟩
+    simp only [IsScalarTower.algebraMap_apply A B K, he, hc, map_mul, ← hbd]
+    ring
+  · rw [IsScalarTower.algebraMap_apply A B K x, IsScalarTower.algebraMap_apply A B K y] at hxy
+    exact ⟨1, by rw [hinj (IsFractionRing.injective B K hxy)]⟩
+
+end Fractions
 
 end TauCeti.Algebra
 

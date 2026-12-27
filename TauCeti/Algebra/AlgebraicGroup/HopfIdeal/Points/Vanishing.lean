@@ -10,6 +10,8 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 import TauCeti.Algebra.AlgebraicGroup.Hopf.Commutator
 import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.TensorProduct.PointSeparation
 import TauCeti.RingTheory.TensorProduct.Maps
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -128,6 +130,47 @@ vanishes at every power `γⁿ`, `n ∈ ℤ`. -/
 theorem mem_vanishingIdeal_zpowers_iff (γ : WithConv (H →ₐ[k] k)) (f : H) :
     f ∈ vanishingIdeal (Subgroup.zpowers γ) ↔ ∀ n : ℤ, (γ ^ n).ofConv f = 0 :=
   (mem_vanishingIdeal _ f).trans Subgroup.forall_zpowers
+
+section BaseChange
+
+variable {L : Type*} [CommSemiring L] [Algebra k L] {U : Subgroup (WithConv (H →ₐ[k] k))}
+
+/-- After extending scalars to `L`, a regular function is still determined by its
+values at the points of a Zariski dense subgroup of the original group of rational points. -/
+theorem eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot
+    (hU : vanishingIdeal U = ⊥) (x : L ⊗[k] H)
+    (h : ∀ g ∈ U, AlgHom.liftEquiv k L H L (AlgHom.mapValue (Algebra.ofId k L) g).ofConv x = 0) :
+    x = 0 := by
+  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup k
+  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
+    (fun g : U ↦ g.val.ofConv.toLinearMap) ?_ x ?_
+  · intro a ha
+    rw [← mem_bot (R := k), ← hU, mem_vanishingIdeal]
+    exact ha
+  · intro g
+    rw [LinearMap.tensorComponent_eq_liftBaseChange]
+    have e := h g g.property
+    rw [← AlgHom.coe_toLinearMap, AlgHom.liftEquiv_toLinearMap, AlgHom.mapValue_apply,
+      WithConv.ofConv_toConv, AlgHom.comp_toLinearMap, Algebra.ofId_toLinearMap] at e
+    exact e
+
+/-- Two algebra maps to the base-changed coordinate ring agree if they agree after
+evaluation at each point of a Zariski dense subgroup over the ground field. -/
+theorem algHom_ext_of_vanishingIdeal_eq_bot {A : Type*} [Semiring A] [Algebra L A]
+    (hU : vanishingIdeal U = ⊥) {φ ψ : A →ₐ[L] L ⊗[k] H}
+    (h : ∀ g ∈ U,
+      (AlgHom.liftEquiv k L H L (AlgHom.mapValue (Algebra.ofId k L) g).ofConv).comp φ =
+      (AlgHom.liftEquiv k L H L (AlgHom.mapValue (Algebra.ofId k L) g).ofConv).comp ψ) :
+    φ = ψ := by
+  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup k
+  ext a
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_eval_eq_zero_of_vanishingIdeal_eq_bot hU
+  intro g hg
+  rw [map_sub]
+  exact sub_eq_zero.mpr (DFunLike.congr_fun (h g hg) a)
+
+end BaseChange
 
 /-- Evaluations at the original subgroup points separate the coordinate algebra of its closure. -/
 theorem eq_zero_of_forall_liftQuotientPoint_apply_eq_zero

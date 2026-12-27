@@ -10,6 +10,7 @@ public import Mathlib.Order.KrullDimension
 public import TauCeti.Order.Catenary
 
 import TauCeti.Order.Grade
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Gradings by the natural numbers are the height function
@@ -28,6 +29,8 @@ grading from a function that rises by one along covers is `GradeMinOrder.ofCovBy
 * `TauCeti.grade_top_sub_grade_eq_coheight`: in an order with a greatest element, the grade of `⊤`
   minus the grade of `a` is the coheight of `a`.
 * `TauCeti.grade_eq_height`: the grade is the height.
+* `OrderIso.grade_apply_of_Iic`: an order isomorphism between the principal order ideals of two
+  orders preserves the grade.
 * `GradeMinOrder.grade_eq_grade`, `GradeMinOrder.subsingleton_nat`: gradings are unique.
 
 ## References
@@ -98,6 +101,15 @@ theorem grade_eq_height {P : Type*} [Preorder P] [GradeMinOrder ℕ P] (a : P) :
       Order.height_le_height_apply_of_strictMono (grade ℕ) grade_strictMono a
 
 end TauCeti
+
+/-- An order isomorphism between two principal order ideals preserves the grade, if both gradings
+send minimal elements to zero. -/
+theorem OrderIso.grade_apply_of_Iic {P Q : Type*} [Preorder P] [GradeMinOrder ℕ P]
+    [Preorder Q] [GradeMinOrder ℕ Q] {a : P} {b : Q} (e : Set.Iic a ≃o Set.Iic b)
+    (x : Set.Iic a) : grade ℕ (e x : Q) = grade ℕ (x : P) := by
+  have h := (TauCeti.grade_eq_height (e x)).trans
+    ((Order.height_orderIso e x).trans (TauCeti.grade_eq_height x).symm)
+  exact_mod_cast h
 
 namespace GradeMinOrder
 
