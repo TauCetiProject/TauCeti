@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.IdentityComponent
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.GroupScheme.Reduced
+import TauCeti.AlgebraicGeometry.GroupScheme.Translation
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Irreducible
 import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.Noetherian
@@ -245,9 +246,10 @@ private theorem exists_range_eq_connectedComponent (x : G.X.left) :
     have : ⇑f.left = ((snd G.X T ≫ σ) * fst G.X T).left ∘ (G.identityComponentι.hom.hom ▷ T).left :=
       funext fun _ ↦ Scheme.Hom.comp_apply _ _ _
     rw [this, Set.range_comp, range_whiskerRight_identityComponentι]
-    exact ⟨isClosedMap_mul_fst σ _ (isClosed_connectedComponent.preimage
-      (fst G.X T).left.continuous), isOpenMap_mul_fst σ _ (isOpen_connectedComponent.preimage
-      (fst G.X T).left.continuous)⟩
+    exact ⟨TauCeti.AlgebraicGeometry.isClosedMap_mul_fst σ _
+        (isClosed_connectedComponent.preimage (fst G.X T).left.continuous),
+      TauCeti.AlgebraicGeometry.isOpenMap_mul_fst σ _
+        (isOpen_connectedComponent.preimage (fst G.X T).left.continuous)⟩
   -- The point `(1, t)` of `G⁰ × T` is sent to `σ(t) = y`.
   have hy' : y ∈ Set.range f.left := by
     let t : T.left := IsLocalRing.closedPoint (G.X.left.residueField y)
