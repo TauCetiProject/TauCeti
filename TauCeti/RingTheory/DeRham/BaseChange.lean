@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.LinearAlgebra.ExteriorPower.Localization
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Homology.Additive
+import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
 # Base change of the ordinary de Rham complex
@@ -48,6 +49,9 @@ the base change of Kähler differentials `B' ⊗[B] Ω[B⁄A] ≃ Ω[B'⁄A']`
 * `TauCeti.DeRham.zeroEquiv_baseChangeEquiv`, `TauCeti.DeRham.oneEquiv_baseChangeEquiv`: in degree
   zero it is the pushout identification `A' ⊗[A] B ≃ B'`, and in degree one it is Mathlib's
   `KaehlerDifferential.tensorKaehlerEquivBase`.
+
+Under flat base change, closed forms are spanned by pullbacks of closed forms
+(`TauCeti.DeRham.ker_d_eq_span_of_flat`).
 
 ## References
 
@@ -208,6 +212,25 @@ theorem oneEquiv_baseChangeEquiv (x : A' ⊗[A] Forms A B 1) :
     rw [baseChangeEquiv_tmul_ιMulti, ← algebraMap_smul B' a', map_smul, algebraMap_smul]
     simp [Function.comp_def]
 
+variable (A A' B B') in
+/-- After flat base change, closed forms are generated over the new base by
+pullbacks of closed forms, in every degree. -/
+theorem ker_d_eq_span_of_flat [Module.Flat A A'] (n : ℕ) :
+    LinearMap.ker (d A' B' n) = Submodule.span A'
+      ((fun ω ↦ exteriorPower.map n (map A A' B' B')
+        (pullback (IsScalarTower.toAlgHom A B B') n ω)) '' (LinearMap.ker (d A B n) : Set _)) := by
+  have h : LinearMap.ker (d A' B' n) =
+      (LinearMap.ker ((d A B n).baseChange A')).map (baseChangeEquiv A A' B B' n).toLinearMap := by
+    ext x
+    obtain ⟨y, rfl⟩ := (baseChangeEquiv A A' B B' n).surjective x
+    rw [LinearMap.mem_ker, ← baseChangeEquiv_d, LinearEquiv.map_eq_zero_iff, Submodule.mem_map]
+    simp only [LinearEquiv.coe_toLinearMap,
+      (baseChangeEquiv A A' B B' n).injective.eq_iff,
+      exists_eq_right, LinearMap.mem_ker]
+  rw [h, LinearMap.ker_baseChange, Submodule.baseChange_eq_span, Submodule.map_span,
+    Submodule.map_coe, Set.image_image]
+  simp only [LinearEquiv.coe_toLinearMap, TensorProduct.mk_apply,
+    baseChangeEquiv_tmul, one_smul]
 end
 
 end Forms
