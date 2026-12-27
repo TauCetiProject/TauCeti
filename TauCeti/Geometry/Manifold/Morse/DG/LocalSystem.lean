@@ -51,8 +51,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 * `dgMorseComplexClassicalHomotopyIso`: the DG Morse complex with coefficients in a classical local
   system `L` on `M` is isomorphic to the Morse complex with coefficients in `L`.
 * `twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f`: its value on chains.
-* `transport_classicalAction_barraudCorneaCocycle_m`: the entries of the Barraud–Cornea cocycle act
-  on the fibre of `L` at `y₀` as the components of the Morse boundary with coefficients in `L`.
+* `transport_classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`: the entries of the
+  Barraud–Cornea cocycle act on the fibre of `L` at `y₀` as the components of the Morse boundary
+  with coefficients in `L`.
 
 ## References
 
@@ -149,8 +150,8 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f (n : 
 boundary of `f` with coefficients in `L`, when `L(y₀)` is identified with the fibre of `L` at each
 critical point `x` by the transport along the path from `y₀ = θ x` to `x` traced by the homotopy
 `H`. -/
-theorem transport_classicalAction_barraudCorneaCocycle_m (x y : criticalPoints 𝓘(ℝ, E) f)
-    (a : L.obj (FundamentalGroupoid.mk y₀)) :
+theorem transport_classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap
+    (x y : criticalPoints 𝓘(ℝ, E) f) (a : L.obj (FundamentalGroupoid.mk y₀)) :
     LocalCoefficientSystem.transport L
         ((Path.Homotopic.Quotient.mk (H.evalAt (y : M))).cast (hθ y).symm rfl :
           Path.Homotopic.Quotient y₀ (y : M))
