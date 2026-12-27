@@ -64,31 +64,27 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 /-- The proof that the standard form on `ℝ³` is nonzero, on which `Spinᶜ(3)` depends. -/
 local notation "hQ₃" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 3 0)
 
+/-- The lift `spinCircle` to `Spin(3)` of the rotations of the plane `⟨e₁, e₂⟩`. -/
+private abbrev jSpinCircle : Circle →* spinGroup (realCliffordForm 3 0) :=
+  spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
+    (isOrtho_realCliffordForm_single (by decide) 1 1)
+    (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
+
 /-- The unit quaternion `Re z - Im z j`, as the image of the lift `spinCircle` of the rotations of
 the plane `⟨e₁, e₂⟩`. -/
 private def circleQuaternion : Circle →* unitary ℍ[ℝ] :=
-  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp
-    (spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
-      (isOrtho_realCliffordForm_single (by decide) 1 1)
-      (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]))
+  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp jSpinCircle
 
 /-- `circleQuaternion z` is the unit quaternion of `spinCircle z`. -/
 private theorem circleQuaternion_apply (z : Circle) :
-    circleQuaternion z = realSpinThreeEquivQuaternionUnitary
-      (spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
-        (isOrtho_realCliffordForm_single (by decide) 1 1)
-        (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul]) z) :=
+    circleQuaternion z = realSpinThreeEquivQuaternionUnitary (jSpinCircle z) :=
   rfl
 
 /-- The coordinates of `circleQuaternion z`. -/
 private theorem coe_circleQuaternion (z : Circle) :
     (circleQuaternion z : ℍ[ℝ]) = ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ := by
   have h : evenUnitaryGroupEvenPart (realCliffordForm 3 0)
-      (spinGroupToEvenUnitary (realCliffordForm 3 0)
-        (spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
-          (isOrtho_realCliffordForm_single (by decide) 1 1)
-          (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
-          z)) =
+      (spinGroupToEvenUnitary (realCliffordForm 3 0) (jSpinCircle z)) =
       algebraMap ℝ _ (z : ℂ).re +
         (z : ℂ).im • (even.ι (realCliffordForm 3 0)).bilin (Pi.single 2 1) (Pi.single 1 1) := by
     apply Subtype.ext
