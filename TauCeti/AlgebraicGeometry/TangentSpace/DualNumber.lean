@@ -32,6 +32,8 @@ Zariski tangent space, by `TauCeti.AlgebraicGeometry.zariskiTangentSpaceEquivDua
   the tangent vector of `y` to that of `y ≫ g`.
 * `AlgebraicGeometry.Scheme.Hom.dualNumberTangentVector_eq_zero_iff`: the tangent vector of `y`
   vanishes exactly when the values at `y` of all regular functions near `x` lie in `k`.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_dualNumberTangentVector_eq`: `y` is determined by `x` and its
+  tangent vector.
 -/
 
 public section
@@ -91,6 +93,18 @@ theorem dualNumberTangentVector_eq_zero_iff (y : Spec (.of k[ε]) ⟶ X)
   · rw [← y.dualNumberStalkAlgHom_germ h hx s, H]
   · obtain ⟨U, hx, s, rfl⟩ := X.presheaf.exists_germ_eq a
     rw [dualNumberStalkAlgHom_germ, H U hx s]
+
+/-- **A `k[ε]`-point is determined by its tangent vector**: two morphisms `Spec k[ε] ⟶ X` over
+`Spec k` that take the closed point to `x` and have the same tangent vector at `x` are equal. -/
+theorem ext_of_dualNumberTangentVector_eq {y y' : Spec (.of k[ε]) ⟶ X} [y.IsOver (Spec (.of k))]
+    [y'.IsOver (Spec (.of k))] {x : X} (h : y (specClosedPoint (.of k[ε])) = x)
+    (h' : y' (specClosedPoint (.of k[ε])) = x)
+    (H : y.dualNumberTangentVector h = y'.dualNumberTangentVector h') : y = y' := by
+  obtain ⟨U, hU, hx, -⟩ := exists_isAffineOpen_mem_and_subset (x := x) (U := ⊤) trivial
+  refine ext_of_sectionValue_eq hU
+    (Scheme.preimage_eq_top_of_closedPoint_mem _ (h'.symm ▸ hx)) fun s ↦ ?_
+  rw [← y.dualNumberStalkAlgHom_germ h hx s, ← y'.dualNumberStalkAlgHom_germ h' hx s,
+    AlgHom.dualNumberDerivative_injective H]
 
 /-- **The tangent map on tangent vectors of `k[ε]`-points**: the tangent map of `g : X ⟶ Y` takes
 the tangent vector of `y` to the tangent vector of `y ≫ g`. -/

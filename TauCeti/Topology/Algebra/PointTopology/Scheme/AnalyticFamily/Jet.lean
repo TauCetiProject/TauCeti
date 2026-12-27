@@ -106,6 +106,14 @@ theorem _root_.Filter.EventuallyEq.isJet_iff {ψ : P → Points (R := 𝕜) f} (
       fun z ↦ (ψ z).val.sectionValue s := h.mono fun z hz ↦ by simp only [hz]
   simp only [SchemePointTopology.isJet_iff, h.self_of_nhds, (hs _ _).jetDualNumber_eq]
 
+/-- A point with values in the dual numbers and its reduction modulo `ε` are supported at the same
+point of `X`. -/
+theorem mapAlgHom_fstHom_val_closedPoint {K : Type u} [Field K] [Algebra k K]
+    (y : Points (R := K[ε]) f) :
+    (mapAlgHom (fstHom k K K) y).val (closedPoint K) = y.val (closedPoint K[ε]) :=
+  have : IsLocalHom (fstHom k K K) := ⟨fun _ h ↦ isUnit_iff_isUnit_fst.2 h⟩
+  mapAlgHom_val_closedPoint _ y
+
 namespace IsJet
 
 /-- A jet of `φ` at `w` maps the closed point into every open neighbourhood of `φ w`. -/
@@ -144,11 +152,7 @@ theorem mapAlgHom_fstHom (hx : IsJet φ w v x) : mapAlgHom (fstHom k 𝕜 𝕜) 
 /-- A jet of `φ` at `w` takes the closed point to the point of `X` underlying `φ w`. -/
 theorem val_closedPoint (hx : IsJet φ w v x) :
     x.val (closedPoint 𝕜[ε]) = (φ w).val (closedPoint 𝕜) := by
-  rw [← hx.mapAlgHom_fstHom, mapAlgHom_val]
-  have : IsLocalHom (fstHom k 𝕜 𝕜).toRingHom := ⟨fun _ h ↦ isUnit_iff_isUnit_fst.2 h⟩
-  have h : Spec.map (CommRingCat.ofHom (fstHom k 𝕜 𝕜).toRingHom) (closedPoint 𝕜) =
-      closedPoint 𝕜[ε] := comap_closedPoint (fstHom k 𝕜 𝕜).toRingHom
-  exact (congrArg x.val h).symm.trans (Scheme.Hom.comp_apply _ _ _).symm
+  rw [← hx.mapAlgHom_fstHom, mapAlgHom_fstHom_val_closedPoint]
 
 /-- **The chain rule for jets, in the scheme**: the image under a morphism of schemes over `k` of
 a jet of `φ` is a jet of the image family. -/

@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.DualNumber
 public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
-import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.LocalRing.Retraction
 
 /-!
@@ -15,15 +14,18 @@ import TauCeti.RingTheory.LocalRing.Retraction
 
 Let `A` be a local algebra over a field `k` and `φ : A → k[ε]` a homomorphism of `k`-algebras. It
 takes the maximal ideal `𝔪` of `A` into the ideal of `ε`, so the `ε`-part of `φ` is a `k`-linear
-functional on `𝔪 ⧸ 𝔪 ^ 2`, the derivative of `φ`. It vanishes exactly when `φ` has no `ε`-part. If
-the residue field of `A` is `k`, every functional on `𝔪 ⧸ 𝔪 ^ 2` is such a derivative
-(`IsLocalRing.exists_algHom_dualNumber_eq_inr`).
+functional on `𝔪 ⧸ 𝔪 ^ 2`, the derivative of `φ`. It determines `φ`, and it vanishes exactly when
+`φ` has no `ε`-part. If the residue field of `A` is `k`, every functional on `𝔪 ⧸ 𝔪 ^ 2` is such a
+derivative.
 
 ## Main declarations
 
 * `AlgHom.dualNumberDerivative`: the derivative of a homomorphism `A → k[ε]`.
 * `AlgHom.dualNumberDerivative_comp`: the chain rule.
 * `AlgHom.dualNumberDerivative_eq_zero_iff`: the derivative vanishes exactly when all `ε`-parts do.
+* `AlgHom.dualNumberDerivative_injective`: a homomorphism is determined by its derivative.
+* `AlgHom.exists_dualNumberDerivative_eq`: if `A` has residue field `k`, every functional on
+  `𝔪 ⧸ 𝔪 ^ 2` is a derivative.
 -/
 
 public section
@@ -40,10 +42,14 @@ variable {k A B : Type*} [Field k] [CommRing A] [IsLocalRing A] [Algebra k A]
 /-- A homomorphism to the dual numbers takes the maximal ideal to multiples of `ε`. -/
 theorem fst_apply_eq_zero_of_mem_maximalIdeal (φ : A →ₐ[k] k[ε]) {a : A}
     (ha : a ∈ maximalIdeal A) : (φ a).fst = 0 := by
-  let s : A →ₐ[k] k := (TrivSqZeroExt.fstHom k k k).comp φ
-  rw [← ker_eq_maximalIdeal (s : A →+* k) s.augmentation_surjective] at ha
-  simpa only [s, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply,
-    TrivSqZeroExt.fstHom_apply] using ha
+  simpa using ((TrivSqZeroExt.fstHom k k k).comp φ).mem_maximalIdeal_iff_apply_eq_zero.1 ha
+
+/-- An element of `A` differs from the scalar part of its value at `φ` by an element of the maximal
+ideal. -/
+private theorem sub_algebraMap_fst_mem_maximalIdeal (φ : A →ₐ[k] k[ε]) (a : A) :
+    a - algebraMap k A (φ a).fst ∈ maximalIdeal A := by
+  rw [((TrivSqZeroExt.fstHom k k k).comp φ).mem_maximalIdeal_iff_apply_eq_zero]
+  simp [TrivSqZeroExt.algebraMap_eq_inl]
 
 /-- The derivative of a homomorphism `φ : A → k[ε]` of `k`-algebras, for a local ring `A` with
 maximal ideal `𝔪`: the functional on `𝔪 ⧸ 𝔪 ^ 2` taking the class of `a` to the `ε`-part of
@@ -74,13 +80,32 @@ of `A` differs from a scalar by an element of the maximal ideal. -/
 theorem dualNumberDerivative_eq_zero_iff {φ : A →ₐ[k] k[ε]} :
     φ.dualNumberDerivative = 0 ↔ ∀ a, (φ a).snd = 0 := by
   refine ⟨fun h a ↦ ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
-  · let s : A →ₐ[k] k := (TrivSqZeroExt.fstHom k k k).comp φ
-    have ha : a - algebraMap k A (φ a).fst ∈ maximalIdeal A := by
-      rw [← ker_eq_maximalIdeal (s : A →+* k) s.augmentation_surjective]
-      simp [s, RingHom.mem_ker, TrivSqZeroExt.algebraMap_eq_inl]
-    simpa [TrivSqZeroExt.algebraMap_eq_inl] using
-      (φ.dualNumberDerivative_toCotangent ⟨_, ha⟩).symm.trans (congr($h _))
+  · simpa [TrivSqZeroExt.algebraMap_eq_inl] using
+      (φ.dualNumberDerivative_toCotangent ⟨_, φ.sub_algebraMap_fst_mem_maximalIdeal a⟩).symm.trans
+        (congr($h _))
   · obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective v
     rw [dualNumberDerivative_toCotangent, h, LinearMap.zero_apply]
+
+/-- **A homomorphism `A → k[ε]` is determined by its derivative.** -/
+theorem dualNumberDerivative_injective :
+    Function.Injective (dualNumberDerivative : (A →ₐ[k] k[ε]) → Module.Dual k (CotangentSpace A)) :=
+  fun φ ψ h ↦ AlgHom.ext fun a ↦ by
+    have ha := φ.sub_algebraMap_fst_mem_maximalIdeal a
+    have hfst : (ψ a).fst = (φ a).fst := by
+      simpa [TrivSqZeroExt.algebraMap_eq_inl, sub_eq_zero] using
+        ψ.fst_apply_eq_zero_of_mem_maximalIdeal ha
+    have hsnd := congr($h ((maximalIdeal A).toCotangent ⟨_, ha⟩))
+    rw [dualNumberDerivative_toCotangent, dualNumberDerivative_toCotangent] at hsnd
+    exact TrivSqZeroExt.ext hfst.symm (by simpa [TrivSqZeroExt.algebraMap_eq_inl] using hsnd)
+
+/-- **Every functional is a derivative.** If the local `k`-algebra `A` has residue field `k`, every
+functional on `𝔪 ⧸ 𝔪 ^ 2` is the derivative of a homomorphism `A → k[ε]`, which is unique by
+`dualNumberDerivative_injective`. -/
+theorem exists_dualNumberDerivative_eq (hk : Function.Surjective (algebraMap k (ResidueField A)))
+    (v : Module.Dual k (CotangentSpace A)) : ∃ φ : A →ₐ[k] k[ε], φ.dualNumberDerivative = v := by
+  obtain ⟨φ, hφ⟩ := exists_algHom_dualNumber_eq_inr hk v
+  refine ⟨φ, LinearMap.ext fun w ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective w
+  rw [dualNumberDerivative_toCotangent, hφ, TrivSqZeroExt.snd_inr]
 
 end AlgHom

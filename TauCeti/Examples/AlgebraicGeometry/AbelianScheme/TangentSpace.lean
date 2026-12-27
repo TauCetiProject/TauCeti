@@ -46,11 +46,7 @@ example (v : A.toAbelianVariety.TangentSpace) :
     AbelianVariety.tangentSpaceMap (AbelianScheme.toAbelianVarietyHom
         ((AbelianScheme.homEquivIsMonHom A A).symm ⟨A.mulBy 2, inferInstance⟩)) v =
       (2 : ℤ) • v := by
-  have : IsCommMonObj A.toOver := A.toAbelianVariety.isCommMonObj
-  refine DFunLike.congr_fun (g := (2 : ℤ) • LinearMap.id)
-    (AbelianScheme.linearMap_ext_tangentExp fun w ↦ ?_) v
-  rw [AbelianScheme.tangentExp_tangentSpaceMap]
-  simp
+  rw [AbelianScheme.toAbelianVarietyHom_mulBy, AbelianVariety.tangentSpaceMap_mulBy_apply]
 
 /-- In relative dimension zero the tangent space vanishes. -/
 example (hA : A.relativeDimension (IsLocalRing.closedPoint ℂ) = 0) :

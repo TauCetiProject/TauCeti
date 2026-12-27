@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.TangentSpace
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.AbelianScheme.Lattice
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.TangentMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
 import TauCeti.Topology.Algebra.PointTopology.Scheme.AbelianScheme
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
@@ -48,8 +47,8 @@ uniformising spaces is `T₀f`, and `f` is determined by `T₀f`.
   the exponential map.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceEquiv_linearLift`,
   `TauCeti.AlgebraicGeometry.AbelianScheme.tangentExp_tangentSpaceMap`: naturality.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.tangentSpaceMap_toAbelianVarietyHom_injective`: a
-  homomorphism is determined by its tangent map.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.hom_ext_tangentSpaceMap`: a homomorphism is determined by
+  its tangent map.
 
 ## References
 
@@ -164,8 +163,7 @@ theorem tangentSpaceEquiv_linearLift {e' : V' →+ Additive (Points (R := ℂ) B
     funext z
     refine (congrArg Additive.toMul (h.apply_linearLift h' (toOverHom f) z)).trans
       (Subtype.ext ((map_val _ _ _).trans (Eq.trans ?_ (map_val g _ _).symm)))
-    exact congrArg (fun q : A.toOver ⟶ B.toOver ↦ (e z).toMul.val ≫ q.left)
-      (toOverHom_toAbelianVarietyHom f).symm
+    exact congrArg ((e z).toMul.val ≫ ·) (toSchemeHom_toAbelianVarietyHom f).symm
   have hg := he.map g (comp_over g (Spec (.of ℂ)))
   have hx : (((fun v ↦ (e' v).toMul) ∘ F) 0).val (IsLocalRing.closedPoint ℂ) =
       B.toAbelianVariety.zeroPoint := by
@@ -247,19 +245,6 @@ theorem linearMap_ext_tangentExp {W : Type*} [AddCommMonoid W] [Module ℂ W]
         using hFG w
   exact LinearMap.ext fun w ↦ E.symm.injective (LinearMap.congr_fun h w)
 
-/-- **A homomorphism of complex abelian schemes is determined by its tangent map at zero.** -/
-theorem tangentSpaceMap_toAbelianVarietyHom_injective :
-    Function.Injective fun f : A ⟶ B ↦
-      AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) := fun f g hfg ↦
-  hom_ext <| A.toOver.hom.ext_of_points (K := ℂ) B.toOver.hom
-    ((Over.w (toOverHom f)).trans (Over.w (toOverHom g)).symm) fun x ↦ by
-      obtain ⟨v, hv⟩ := A.surjective_tangentExp (.ofMul x)
-      have hf := tangentExp_tangentSpaceMap f v
-      have hg := tangentExp_tangentSpaceMap g v
-      rw [hv, toMul_ofMul] at hf hg
-      have h := hf.symm.trans ((congr(B.tangentExp ($hfg v))).trans hg)
-      simpa only [map_val] using congrArg Subtype.val (Additive.ofMul.injective h)
-
 /-! ### The period lattice in the tangent space -/
 
 variable (A) in
@@ -332,6 +317,14 @@ theorem coe_periodLatticeEquiv_periodLatticeMap (f : A ⟶ B) (l : A.periodLatti
       AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) (A.periodLatticeEquiv l) := by
   rw [coe_periodLatticeEquiv_apply, coe_periodLatticeEquiv_apply, coe_periodLatticeMap_apply,
     tangentSpaceEquiv_linearLift]
+
+/-- **A homomorphism of complex abelian schemes is determined by its tangent map at zero.** -/
+theorem hom_ext_tangentSpaceMap {f g : A ⟶ B}
+    (h : AbelianVariety.tangentSpaceMap (toAbelianVarietyHom f) =
+      AbelianVariety.tangentSpaceMap (toAbelianVarietyHom g)) : f = g :=
+  periodLatticeMap_injective <| LinearMap.ext fun l ↦ B.periodLatticeEquiv.injective <|
+    Subtype.ext <| by
+      rw [coe_periodLatticeEquiv_periodLatticeMap, coe_periodLatticeEquiv_periodLatticeMap, h]
 
 variable (A) in
 /-- **`A(ℂ)` is `T₀A / Λ`**: the exponential map induces an isomorphism of groups from the quotient

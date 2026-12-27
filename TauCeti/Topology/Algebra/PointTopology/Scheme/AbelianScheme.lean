@@ -80,8 +80,10 @@ theorem one_val_closedPoint {K : Type u} [Field K] (A : AbelianScheme (Spec (.of
     (1 : Points (R := K) A.toOver.hom).val (IsLocalRing.closedPoint K) =
       A.toAbelianVariety.zeroPoint := by
   have h : (1 : Points (R := K) A.toOver.hom).val = A.toAbelianVariety.zeroSection := by
-    rw [one_val]
-    exact (congrArg (· ≫ η[A.toOver].left) (Spec.map_id _)).trans (Category.id_comp _)
+    rw [one_val, Spec.algebraMap_self]
+    -- `zeroSection` is `η[A.toOver].left` once the adapter `toAbelianVariety` is unfolded, which
+    -- `rw` does not do.
+    exact Category.id_comp _
   exact (congrArg (fun s : Spec (.of K) ⟶ A.toOver.left ↦ s (IsLocalRing.closedPoint K)) h).trans
     A.toAbelianVariety.zeroPoint_def.symm
 

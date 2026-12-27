@@ -70,6 +70,18 @@ private theorem isOver_val {R : Type u} [CommRing R] [Algebra K R]
 
 attribute [local instance] isOver_val
 
+/-- The tangent vector of a jet of `φ` at `w` in the direction `v` takes the class of the germ of a
+regular function `s` to the derivative of `z ↦ s (φ z)` at `w` in the direction `v`. -/
+private theorem IsJet.dualNumberTangentVector_toCotangent_germ
+    {y : Points (R := K[ε]) (X ↘ Spec (.of K))} (hy : IsJet φ w v y)
+    (hx : (φ w).val (closedPoint K) = x) {U : X.Opens} (hU : x ∈ U) (s : Γ(X, U))
+    (hs : X.presheaf.germ U x hU s ∈ maximalIdeal _) :
+    y.val.dualNumberTangentVector (hy.val_closedPoint.trans hx)
+        (Ideal.toCotangent _ ⟨X.presheaf.germ U x hU s, hs⟩) =
+      fderiv K (fun z ↦ (φ z).val.sectionValue s) w v := by
+  rw [Scheme.Hom.dualNumberTangentVector_toCotangent_germ, isJet_iff.1 hy U (hx ▸ hU) s,
+    snd_jetDualNumber]
+
 namespace IsAnalyticFamilyAt
 
 /-- **The differential of an analytic family of points.** Let `φ : P → X(K)` be analytic at `w`,
@@ -85,13 +97,13 @@ noncomputable def tangentMap (hφ : IsAnalyticFamilyAt φ w)
   map_add' v v' := LinearMap.ext fun c ↦ by
     obtain ⟨⟨a, ha⟩, rfl⟩ := Ideal.toCotangent_surjective _ c
     obtain ⟨U, hU, s, rfl⟩ := X.presheaf.exists_germ_eq a
-    have hU' : (φ w).val (closedPoint K) ∈ U := hx ▸ hU
-    simp [isJet_iff.1 (hφ.exists_isJet _).choose_spec U hU' s]
+    simp only [LinearMap.add_apply, map_add,
+      (hφ.exists_isJet _).choose_spec.dualNumberTangentVector_toCotangent_germ hx hU s ha]
   map_smul' r v := LinearMap.ext fun c ↦ by
     obtain ⟨⟨a, ha⟩, rfl⟩ := Ideal.toCotangent_surjective _ c
     obtain ⟨U, hU, s, rfl⟩ := X.presheaf.exists_germ_eq a
-    have hU' : (φ w).val (closedPoint K) ∈ U := hx ▸ hU
-    simp [isJet_iff.1 (hφ.exists_isJet _).choose_spec U hU' s]
+    simp only [LinearMap.smul_apply, map_smul, RingHom.id_apply,
+      (hφ.exists_isJet _).choose_spec.dualNumberTangentVector_toCotangent_germ hx hU s ha]
 
 /-- The differential of `φ` at `w` takes `v` to the tangent vector of any jet of `φ` at `w` in the
 direction `v`. -/
@@ -113,8 +125,7 @@ theorem tangentMap_apply_toCotangent_germ (hφ : IsAnalyticFamilyAt φ w)
       fderiv K (fun z ↦ (φ z).val.sectionValue s) w v := by
   obtain ⟨y, hy⟩ := hφ.exists_isJet v
   rw [hφ.tangentMap_eq_dualNumberTangentVector hx hy,
-    Scheme.Hom.dualNumberTangentVector_toCotangent_germ, isJet_iff.1 hy U (hx ▸ hU) s,
-    snd_jetDualNumber]
+    hy.dualNumberTangentVector_toCotangent_germ hx hU s hs]
 
 /-- The differential of `φ` at `w` vanishes on `v` exactly when `φ` is constant to first order at
 `w` in the direction `v`. -/

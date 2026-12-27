@@ -148,6 +148,15 @@ theorem mapAlgHom_val (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
     (mapAlgHom ψ x).val = Spec.map (CommRingCat.ofHom ψ.toRingHom) ≫ x.val :=
   (rfl)
 
+/-- A local homomorphism of local coefficient algebras does not change the point of `X` at which a
+point is supported. -/
+theorem mapAlgHom_val_closedPoint [IsLocalRing R] [IsLocalRing R'] (ψ : R →ₐ[k] R')
+    [IsLocalHom ψ] (x : Points (R := R) f) :
+    (mapAlgHom ψ x).val (IsLocalRing.closedPoint R') = x.val (IsLocalRing.closedPoint R) := by
+  have : IsLocalHom (CommRingCat.ofHom ψ.toRingHom).hom := ⟨fun a ha ↦ IsUnit.of_map ψ a ha⟩
+  rw [mapAlgHom_val, Scheme.Hom.comp_apply (Spec.map (CommRingCat.ofHom ψ.toRingHom)) x.val
+    (IsLocalRing.closedPoint R'), Spec_closedPoint]
+
 /-- The action of a morphism of schemes on points commutes with a change of coefficient algebra. -/
 theorem map_mapAlgHom {Y : Scheme.{u}} {fY : Y ⟶ Spec (.of k)} (g : X ⟶ Y) (hg : g ≫ fY = f)
     (ψ : R →ₐ[k] R') (x : Points (R := R) f) :
