@@ -7,10 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.FinitelyRepresentable.FinitePi
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Moment
-import TauCeti.Analysis.Normed.Module.RademacherSum.FiniteTest
+import TauCeti.Analysis.Normed.Module.TypeCotype.FiniteTest
 import TauCeti.Analysis.Normed.Module.TypeCotype.NearExtremizer
-import TauCeti.Analysis.Normed.Module.TypeCotype.SecondMoment
-import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Finite representability in spaces without finite cotype
@@ -37,25 +35,6 @@ namespace TauCeti.TypeCotype
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- **Finite test for the optimal cotype constants.** If at one positive length `n` the optimal
-cotype-two constant for real signs is strictly below `√n`, the space has finite Rademacher
-cotype. -/
-private theorem exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt {n : ℕ} (hn : 0 < n)
-    (h : cotypeAt E rademacherMeasure 2 2 n < ENNReal.ofReal √n) :
-    ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E rademacherMeasure q q < ∞ := by
-  lift cotypeAt E rademacherMeasure 2 2 n to ℝ≥0 using h.ne_top with A hA
-  have htest (x : Fin n → E) : ‖WithLp.toLp 2 x‖ ≤ A * rademacherSecondMoment x := by
-    have hx := ((isUnitLaw_rademacherMeasure.memLp_id 2).cotypeAt_le_iff
-      ENNReal.coe_ne_top).mp hA.ge x
-    rwa [lawNorm_rademacherMeasure_two,
-      ENNReal.ofReal_le_coe_mul_ofReal_iff (rademacherSecondMoment_nonneg x)] at hx
-  obtain ⟨q, hq, C, hC⟩ := exists_hasCotype_iff_exists_lt_sqrt_forall_norm_toLp_two_le.mpr
-    ⟨n, hn, A, (ENNReal.lt_ofReal_iff_toReal_lt ENNReal.coe_ne_top).mp h, htest⟩
-  refine ⟨.ofReal q, by simpa using ENNReal.ofReal_le_ofReal hq, ENNReal.ofReal_lt_top,
-    (cot_rademacherMeasure_lt_top_iff (by linarith : 0 < q) zero_lt_two).mpr ?_⟩
-  rw [ENNReal.ofReal_ofNat]
-  exact (cot_rademacherMeasure_two_le_iff_hasCotype.mpr hC).trans_lt ENNReal.coe_lt_top
-
 /-- Every real normed space is finitely representable in a space without finite
 Rademacher cotype. Neither space needs to be complete. -/
 theorem finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top
@@ -75,7 +54,7 @@ theorem finitelyRepresentable_of_not_exists_cot_rademacherMeasure_lt_top
     by_contra! hle
     have hlt : √(n / (1 + δ)) < √n :=
       Real.sqrt_lt_sqrt (by positivity) (div_lt_self (by positivity) (by linarith))
-    exact h (exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt hn
+    exact h (exists_cot_rademacherMeasure_lt_top_of_cotypeAt_lt_sqrt
       (hle.trans_lt ((ENNReal.ofReal_lt_ofReal_iff (by positivity)).mpr hlt)))
   obtain ⟨T, b, hb, hT⟩ := exists_continuousLinearMap_pi_of_lt_cotypeAt
     isUnitLaw_rademacherMeasure hε (min_le_right _ _) hδ.le le_rfl hd

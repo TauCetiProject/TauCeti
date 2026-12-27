@@ -19,7 +19,8 @@ the space has finite cotype. Otherwise it would contain almost isometric copies 
 the operators on Euclidean spaces of every dimension, whose triangular constants grow at least
 logarithmically. For complex spaces and moments at least one, including infinity,
 comparison of signs with phases in each variable passes boundedness to the underlying
-real space, and hence gives finite phase cotype.
+real space, and hence gives finite phase cotype. Smaller positive moments reduce to moment
+one, since finiteness of the phase constant does not depend on the positive finite moment.
 
 The conclusions also apply to the full multiplier bound by
 `TauCeti.TypeCotype.maskConst_le_maskConst_full`. No completeness is required.
@@ -69,15 +70,20 @@ theorem exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top [NormedSpa
 
 variable [NormedSpace ℂ E]
 
-/-- A finite triangular constant for independent phases at a single moment at least one
-forces finite phase cotype on a complex normed space. -/
+/-- A finite triangular constant for independent phases at any nonzero moment forces finite
+phase cotype on a complex normed space. -/
 theorem exists_cot_phaseLaw_lt_top_of_maskConst_lower_lt_top
-    (hs : 1 ≤ s) (h : maskConst E .lower phaseLaw s < ∞) :
+    (hs : s ≠ 0) (h : maskConst E .lower phaseLaw s < ∞) :
     ∃ q : ℝ≥0∞, 2 ≤ q ∧ q < ∞ ∧ cot E phaseLaw q q < ∞ := by
-  have hr := (maskConst_rademacherMeasure_le_pi_div_two_pow_four_mul_phaseLaw hs).trans_lt
+  wlog hs₁ : 1 ≤ s generalizing s
+  · have hs' : s ≠ ∞ := (not_le.mp hs₁).ne_top
+    rw [← ENNReal.ofReal_toReal hs'] at h
+    exact this (s := .ofReal 1) (by simp)
+      ((maskConst_lt_top_iff_of_isUnitLaw_or_isStandardGaussianLaw (.inl isUnitLaw_phaseLaw)
+        (ENNReal.toReal_pos hs hs') one_pos).mp h) (by simp)
+  have hr := (maskConst_rademacherMeasure_le_pi_div_two_pow_four_mul_phaseLaw hs₁).trans_lt
     (ENNReal.mul_lt_top (by finiteness) h)
-  obtain ⟨q, hq, hq', hC⟩ := exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top
-    (one_pos.trans_le hs).ne' hr
+  obtain ⟨q, hq, hq', hC⟩ := exists_cot_rademacherMeasure_lt_top_of_maskConst_lower_lt_top hs hr
   exact ⟨q, hq, hq', cot_phaseLaw_le_rademacherMeasure.trans_lt hC⟩
 
 end TauCeti.TypeCotype
