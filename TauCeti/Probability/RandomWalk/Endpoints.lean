@@ -164,7 +164,7 @@ open Filter Finset
 open scoped Real Topology
 
 /-- The sum of `2k` independent real random signs vanishes with probability `C(2k, k) / 4 ^ k`. -/
-theorem _root_.ProbabilityTheory.iIndepFun.measureReal_rademacher_sum_eq_zero
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_rademacher_sum_eq_zero_eq_centralBinom_div
     {k : ℕ} {X : Fin (2 * k) → Ω → ℝ} (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
     P.real {ω | ∑ i, X i ω = 0} = k.centralBinom / 4 ^ k := by
@@ -200,7 +200,7 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendsto_sqrt_mul_measureReal_rademach
       rw [← Real.sqrt_mul (by positivity), show (2 * k * (2 * π) : ℝ) = 2 ^ 2 * (k * π) by ring,
         Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
     have hi : iIndepFun (fun i : Fin (2 * k) ↦ X i) P := hindep.precomp Fin.val_injective
-    have hret := hi.measureReal_rademacher_sum_eq_zero (fun i ↦ hX i)
+    have hret := hi.measureReal_rademacher_sum_eq_zero_eq_centralBinom_div (fun i ↦ hX i)
     have hsum (ω : Ω) := Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) (2 * k)
     simp only [hsum] at hret
     rw [hret, mul_comm π]
