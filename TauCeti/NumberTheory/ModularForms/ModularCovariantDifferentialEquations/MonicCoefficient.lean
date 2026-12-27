@@ -249,7 +249,8 @@ theorem monicCoefficient_slash_eq {k w : ℤ} {γ : SL(2, ℤ)} {c : ℂ}
       MulAction.compHom_smul_def, ModularForm.SL_slash] using
         (hnf (Matrix.SpecialLinearGroup.mapGL ℝ γ • τ).im_pos).slash
           (det_pos_of_mem_slGL (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)) w)) (hnf τ.im_pos)).mp ?_
-  · simpa only [comp_apply, ofComplex_apply] using heq.self_of_nhds
+  · simpa only [comp_apply, ofComplex_apply, ModularForm.SL_slash,
+      Matrix.SpecialLinearGroup.coe_GL_eq_mapGL] using heq.self_of_nhds
   · filter_upwards [hWne] with z hz
     exact monicCoefficient_slash_eq_at hW hh hc hWslash hhslash hz
 
