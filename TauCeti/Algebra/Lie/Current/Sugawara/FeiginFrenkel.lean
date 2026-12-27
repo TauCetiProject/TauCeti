@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Sugawara.Independence
+public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
 public import TauCeti.Algebra.Lie.Killing.SymmetricAlgebra
 public import TauCeti.Algebra.Lie.Sl2.Killing
 public import TauCeti.RingTheory.JetAlgebra.Derivation
 import TauCeti.Algebra.Lie.Current.Sugawara.Symbol
+import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 import TauCeti.Algebra.Lie.Killing.ArcCasimir
 import TauCeti.Algebra.Lie.SpecialLinear.ArcInvariants
 import TauCeti.Algebra.Lie.UniversalEnveloping.Induced.Symbol
@@ -45,6 +46,10 @@ homomorphisms. For opers the Laurent series `q` is the potential of the projecti
 `Z → R` are the evaluations at the Laurent series over `R`
 (`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`).
 
+The isomorphism and the characters are the case `L = sl₂` of
+`TauCeti.CurrentAlgebra.sugawaraOperEquiv` and `TauCeti.CurrentAlgebra.operCentralCharacterEquiv`,
+which hold for every `L` whose modes topologically generate the critical center.
+
 **Method.** Injectivity and the statement on topologies hold for every nontrivial `L` with
 nondegenerate Killing form, and are proved in `TauCeti.Algebra.Lie.Current.Sugawara.Independence`.
 For surjectivity let `z` be a central element and `N` a natural number. The class of `z` in
@@ -58,8 +63,6 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.sugawaraCenterEquiv`: the isomorphism of topological algebras
-  `q_j ↦ S_{-j-2}`, if the modes topologically generate the critical center.
 * `TauCeti.CurrentAlgebra.slTwoSugawaraMode`: the modes `Sₙ` in the standard basis of `sl₂`.
 * `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv`: the Feigin--Frenkel isomorphism for `sl₂`,
   an isomorphism of topological algebras.
@@ -189,30 +192,6 @@ theorem sugawaraCenterHom_surjective_of_lieEquiv_slTwo [CharZero K]
     currentInvariants_le_adjoin_jetCoord_symmetricCasimir_of_lieEquiv e
       (currentInvariants_sl_two_eq_adjoin K).le
 
-section Equiv
-
-variable [Nontrivial L] (h : (2 * a) • Φ = killingForm K L)
-  (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
-
-/-- If the Segal--Sugawara modes topologically generate the critical center, then the homomorphism
-`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}`, is an isomorphism of topological
-algebras from the coordinate algebra of Laurent series onto the center. -/
-def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
-  toAlgEquiv := AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩
-  -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
-  continuous_toFun := continuous_sugawaraCenterHom h
-  continuous_invFun := (isClosedEmbedding_sugawaraCenterHom h).isInducing.continuous_iff.2 <|
-    continuous_id.congr fun z ↦ (AlgEquiv.ofBijective_apply_symm_apply _
-      ⟨sugawaraCenterHom_injective h, hs⟩ z).symm
-
-@[simp]
-theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
-    sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
-  -- by construction, `AlgEquiv.ofBijective_apply`
-  (rfl)
-
-end Equiv
-
 end Generation
 
 /-! ### The case of `sl₂` -/
@@ -278,8 +257,7 @@ theorem sugawaraCenterHom_slTwo_bijective :
 critical center to the coordinate algebra of Laurent series `q = ∑ⱼ q_j tʲ`, normalised by
 `Sₙ ↦ q_{-n-2}` for the modes `TauCeti.CurrentAlgebra.slTwoSugawaraMode`. -/
 def slTwoFeiginFrenkelEquiv : Z ≃A[K] LaurentCoordinateAlgebra Unit K :=
-  (sugawaraCenterEquiv h (sugawaraCenterHom_slTwo_bijective h).2).symm.trans
-    (LaurentCoordinateAlgebra.scaleEquiv (Units.mk0 2 two_ne_zero)⁻¹)
+  (sugawaraOperEquiv h (sugawaraCenterHom_slTwo_bijective h).2).symm
 
 /-- **The generator law**: `Sₙ ↦ q_{-n-2}`. -/
 @[simp]
@@ -287,16 +265,11 @@ theorem slTwoFeiginFrenkelEquiv_slTwoSugawaraMode (n : ℤ) :
     slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h
         ⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ =
       LaurentCoordinateAlgebra.coord () (-n - 2) := by
-  have hS : (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z) =
-      sugawaraCenterEquiv h (sugawaraCenterHom_slTwo_bijective h).2
-        ((2 : K) • LaurentCoordinateAlgebra.coord () (-n - 2)) := by
-    refine Subtype.ext ((slTwoSugawaraMode_eq_two_smul n).trans ?_)
-    rw [map_smul, sugawaraCenterEquiv_apply, Subalgebra.coe_smul, coe_sugawaraCenterHom_coord,
-      show -(-n - 2) - 2 = n by ring]
-  rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.trans_apply, hS,
-    ContinuousAlgEquiv.symm_apply_apply, map_smul, LaurentCoordinateAlgebra.scaleEquiv_coord,
-    smul_smul]
-  simp
+  rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.symm_apply_eq, sugawaraOperEquiv_apply,
+    sugawaraOperHom_coord, finrank_sl, Fintype.card_fin]
+  refine Subtype.ext ((slTwoSugawaraMode_eq_two_smul n).trans ?_)
+  rw [Subalgebra.coe_smul, coe_criticalSugawaraMode, show -(-n - 2) - 2 = n by ring]
+  norm_num
 
 /-- The coordinate `q_j` comes from the mode `S_{-j-2}`. -/
 @[simp]
@@ -326,11 +299,9 @@ exactly when its image vanishes in the polynomial ring `K[q_j : j ≥ -2 N]`. He
 theorem proj_slTwoFeiginFrenkelEquiv_eq_zero_iff {N : ℕ} {z : Z} :
     LaurentCoordinateAlgebra.proj (2 * N) (slTwoFeiginFrenkelEquiv h z) = 0 ↔
       z ∈ centerOrderIdeal Φ hΦ hΦs a N := by
-  obtain ⟨x, rfl⟩ := (sugawaraCenterHom_slTwo_bijective h).2 z
-  rw [sugawaraCenterHom_mem_centerOrderIdeal_iff, slTwoFeiginFrenkelEquiv,
-    ContinuousAlgEquiv.trans_apply, LaurentCoordinateAlgebra.proj_scaleEquiv_eq_zero_iff,
-    ← sugawaraCenterEquiv_apply h (sugawaraCenterHom_slTwo_bijective h).2,
-    ContinuousAlgEquiv.symm_apply_apply]
+  obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h (sugawaraCenterHom_slTwo_bijective h).2).surjective z
+  rw [slTwoFeiginFrenkelEquiv, ContinuousAlgEquiv.symm_apply_apply, sugawaraOperEquiv_apply,
+    sugawaraOperHom_mem_centerOrderIdeal_iff]
 
 /-! ### Central characters -/
 
@@ -342,13 +313,16 @@ correspond to the Laurent series `q` over `R`: the character attached to `q` is 
 isomorphism followed by evaluation at `q`, and sends `Sₙ` to the coefficient of `q` in degree
 `-n - 2`. -/
 def slTwoCentralCharacterEquiv : LaurentSeries R ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
-  ((Equiv.funUnique Unit _).symm.trans
-    (LaurentCoordinateAlgebra.continuousCharacterEquiv (k := K) R)).trans <|
-      ((slTwoFeiginFrenkelEquiv h).symm.toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
-        simpa [AlgEquiv.arrowCongr, Function.comp_def] using
-          (slTwoFeiginFrenkelEquiv h).comp_continuous_iff' (g := χ) |>.symm
+  operCentralCharacterEquiv h (sugawaraCenterHom_slTwo_bijective h).2 R
 
 variable {R}
+
+/-- The central character attached to `q` is the central character of the `PGL₂`-oper with
+coordinate `q`. -/
+theorem coe_slTwoCentralCharacterEquiv_eq_operCentralCharacter (q : LaurentSeries R) :
+    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h R q).val =
+      operCentralCharacter h (sugawaraCenterHom_slTwo_bijective h).2 q := by
+  rw [slTwoCentralCharacterEquiv, coe_operCentralCharacterEquiv_apply]
 
 /-- The central character attached to `q` is the Feigin--Frenkel isomorphism followed by evaluation
 at `q`. -/
@@ -356,8 +330,8 @@ theorem slTwoCentralCharacterEquiv_apply_apply (q : LaurentSeries R) (z : Z) :
     (slTwoCentralCharacterEquiv h R q).val z =
       LaurentCoordinateAlgebra.eval (fun _ ↦ q) (LaurentCoordinateAlgebra.exists_isPoleBound _)
         (slTwoFeiginFrenkelEquiv h z) := by
-  have hq : (uniqueElim q : Unit → LaurentSeries R) = fun _ ↦ q := funext (uniqueElim_const q)
-  simp [slTwoCentralCharacterEquiv, AlgEquiv.arrowCongr, hq]
+  rw [coe_slTwoCentralCharacterEquiv_eq_operCentralCharacter, operCentralCharacter_apply,
+    slTwoFeiginFrenkelEquiv]
 
 /-- The central character attached to `q` sends `Sₙ` to the coefficient of `q` in degree
 `-n - 2`. -/

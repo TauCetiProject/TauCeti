@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel
 public import TauCeti.Algebra.Lie.Current.Sugawara.Poisson
-import TauCeti.Algebra.Lie.GeneralLinear.Finrank
 
 /-!
 # The central character of an oper
@@ -20,16 +18,17 @@ isomorphic to `sl₂` (`TauCeti.CurrentAlgebra.sugawaraCenterHom_surjective_of_l
 
 Then the homomorphism `ψ` from the functions of a `PGL₂`-oper coordinate `q = ∑ⱼ q_j tʲ` to `Z`,
 `q_j ↦ (6 / dim L) S_{-j-2}` (`TauCeti.CurrentAlgebra.sugawaraOperHom`), is an isomorphism of
-topological algebras. So every Laurent series `q` over `K` has a central character `χ_q`, evaluation
-at `q` after `ψ⁻¹`. It is given by
+topological algebras. So every Laurent series `q` over a commutative `K`-algebra `R` has a central
+character `χ_q : Z → R`, evaluation at `q` after `ψ⁻¹`. It is given by
 
-`χ_q(Sₙ) = (dim L / 6) q_{-n-2}`,
+`χ_q(Sₙ) = (dim L / 6) q_{-n-2}`.
 
-and `q ↦ χ_q` is a bijection from the Laurent series onto the continuous characters `Z → K`, whose
-inverse is the oper coordinate `TauCeti.CurrentAlgebra.sugawaraOperCoordinate`.
+For the discrete topology on `R`, the map `q ↦ χ_q` is a bijection from the Laurent series over `R`
+onto the continuous characters `Z → R`. For `R = K` its inverse is the oper coordinate
+`TauCeti.CurrentAlgebra.sugawaraOperCoordinate`.
 
-**Coordinate changes.** The bijection is equivariant: if the oper coordinate `q` is replaced by its
-pullback `q^φ = (φ')² q(φ) - (1/2) {φ, t}` along a formal coordinate `φ`, then
+**Coordinate changes.** For `R = K` the bijection is equivariant: if the oper coordinate `q` is
+replaced by its pullback `q^φ = (φ')² q(φ) - (1/2) {φ, t}` along a formal coordinate `φ`, then
 
 `χ_(q^φ) = χ_q ∘ a_φ⁻¹`,
 
@@ -40,15 +39,17 @@ where `a_φ` is the automorphism of `Û` substituting `φ`. For `φ = u t` both 
 
 * `TauCeti.CurrentAlgebra.sugawaraOperEquiv`: the isomorphism `ψ`.
 * `TauCeti.CurrentAlgebra.operCentralCharacter`: the central character `χ_q`.
-* `TauCeti.CurrentAlgebra.operCentralCharacterEquiv`: the Laurent series over `K` are the
-  continuous characters of the critical center.
+* `TauCeti.CurrentAlgebra.operCentralCharacterEquiv`: the Laurent series over a discrete `R` are the
+  continuous characters of the critical center with values in `R`.
 
 ## Main results
 
+* `TauCeti.CurrentAlgebra.sugawaraOperHom_mem_centerOrderIdeal_iff`: `ψ` matches the filtrations.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_sugawaraMode`: the values of `χ_q` on the modes.
 * `TauCeti.CurrentAlgebra.operCentralCharacter_operCoordChange`: the coordinate character equation.
-* `TauCeti.CurrentAlgebra.coe_slTwoCentralCharacterEquiv_eq_operCentralCharacter`: for `sl₂` these
-  are the characters of `TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`.
+
+The case of `sl₂` is `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv` and
+`TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv`.
 
 ## References
 
@@ -79,101 +80,148 @@ local notation "Z" => Subalgebra.center K Û
 
 /-! ### The functions on opers and the critical center -/
 
+/-- The scalar `6 / dim L` as a unit of `K`. -/
+private def operScale (K L : Type*) [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
+    [FiniteDimensional K L] [Nontrivial L] : Kˣ :=
+  Units.mk0 (6 / Module.finrank K L : K)
+    (div_ne_zero (by norm_num) (Nat.cast_ne_zero.2 Module.finrank_pos.ne'))
+
+/-- The homomorphism `TauCeti.CurrentAlgebra.sugawaraOperHom` is
+`TauCeti.CurrentAlgebra.sugawaraCenterHom` after rescaling the coordinates by `6 / dim L`. -/
+private theorem sugawaraCenterHom_scaleEquiv (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterHom h (scaleEquiv (operScale K L) x) = sugawaraOperHom hΦ hΦs h x := by
+  refine DFunLike.congr_fun
+    (f := (sugawaraCenterHom h).comp (scaleEquiv (operScale K L)).toAlgEquiv.toAlgHom)
+    (algHom_ext_of_continuous ((continuous_sugawaraCenterHom h).comp (scaleEquiv _).continuous)
+      (continuous_sugawaraOperHom hΦ hΦs h) fun () j ↦ ?_) x
+  have hj : sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
+    Subtype.ext (by simp)
+  simp [hj, operScale]
+
+/-- The image of `x` in the critical center vanishes in `U / I_N` exactly when the projection of `x`
+to the polynomial ring `K[q_j : j ≥ -2 N]` is zero. -/
+theorem sugawaraOperHom_mem_centerOrderIdeal_iff {N : ℕ} {x : LaurentCoordinateAlgebra Unit K} :
+    sugawaraOperHom hΦ hΦs h x ∈ centerOrderIdeal Φ hΦ hΦs a N ↔ proj (2 * N) x = 0 := by
+  rw [← sugawaraCenterHom_scaleEquiv h, sugawaraCenterHom_mem_centerOrderIdeal_iff,
+    proj_scaleEquiv_eq_zero_iff]
+
 /-- **The functions on `PGL₂`-opers are the critical center**, if the Segal--Sugawara modes
 topologically generate it: the isomorphism of topological algebras
 `TauCeti.CurrentAlgebra.sugawaraOperHom`, `q_j ↦ (6 / dim L) S_{-j-2}`. -/
 def sugawaraOperEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z :=
-  (scaleEquiv (Units.mk0 (6 / Module.finrank K L : K)
-    (div_ne_zero (by norm_num) (Nat.cast_ne_zero.2 Module.finrank_pos.ne')))).trans
-      (sugawaraCenterEquiv h hs)
+  (scaleEquiv (operScale K L)).trans (sugawaraCenterEquiv h hs)
 
 /-- The isomorphism is given by `TauCeti.CurrentAlgebra.sugawaraOperHom`. -/
 @[simp]
 theorem sugawaraOperEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
     sugawaraOperEquiv h hs x = sugawaraOperHom hΦ hΦs h x := by
-  refine DFunLike.congr_fun (f := (sugawaraOperEquiv h hs).toAlgEquiv.toAlgHom)
-    (algHom_ext_of_continuous (sugawaraOperEquiv h hs).continuous
-      (continuous_sugawaraOperHom hΦ hΦs h) fun () j ↦ ?_) x
-  have hj : sugawaraCenterHom h (coord () j) = criticalSugawaraMode hΦ hΦs h (-j - 2) :=
-    Subtype.ext (by simp)
-  simp [sugawaraOperEquiv, hj]
+  rw [sugawaraOperEquiv, ContinuousAlgEquiv.trans_apply, sugawaraCenterEquiv_apply,
+    sugawaraCenterHom_scaleEquiv]
 
 /-! ### Central characters -/
 
+section Character
+
+variable {R : Type*} [CommRing R] [Algebra K R]
+
 /-- **The central character `χ_q` of the `PGL₂`-oper with coordinate `q`**: the character of the
-critical center which on the functions of opers is evaluation at `q`. -/
-def operCentralCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
+critical center which on the functions of opers is evaluation at `q`. Here `q` is a Laurent series
+over a commutative `K`-algebra `R`, and the character has values in `R`. -/
+def operCentralCharacter (q : R⸨X⸩) : Z →ₐ[K] R :=
   (eval (fun _ ↦ q) (exists_isPoleBound _)).comp (sugawaraOperEquiv h hs).symm.toAlgEquiv.toAlgHom
+
+/-- The central character `χ_q` is the inverse of `TauCeti.CurrentAlgebra.sugawaraOperEquiv`
+followed by evaluation at `q`. -/
+theorem operCentralCharacter_apply (q : R⸨X⸩) (z : Z) :
+    operCentralCharacter h hs q z =
+      eval (fun _ ↦ q) (exists_isPoleBound _) ((sugawaraOperEquiv h hs).symm z) :=
+  (rfl)
 
 /-- On the functions of opers, `χ_q` is evaluation at `q`. -/
 @[simp]
-theorem operCentralCharacter_sugawaraOperHom (q : K⸨X⸩) (x : LaurentCoordinateAlgebra Unit K) :
+theorem operCentralCharacter_sugawaraOperHom (q : R⸨X⸩) (x : LaurentCoordinateAlgebra Unit K) :
     operCentralCharacter h hs q (sugawaraOperHom hΦ hΦs h x) =
       eval (fun _ ↦ q) (exists_isPoleBound _) x := by
-  rw [← sugawaraOperEquiv_apply h hs]
-  exact congrArg (eval (fun _ ↦ q) (exists_isPoleBound _))
-    ((sugawaraOperEquiv h hs).symm_apply_apply x)
+  rw [← sugawaraOperEquiv_apply h hs, operCentralCharacter_apply,
+    ContinuousAlgEquiv.symm_apply_apply]
 
-/-- The central character `χ_q` is continuous, for every topology on `K`. -/
-theorem continuous_operCentralCharacter [TopologicalSpace K] (q : K⸨X⸩) :
+/-- The central character `χ_q` is continuous, for every topology on `R`. -/
+theorem continuous_operCentralCharacter [TopologicalSpace R] (q : R⸨X⸩) :
     Continuous (operCentralCharacter h hs q) :=
   (continuous_eval _).comp (sugawaraOperEquiv h hs).symm.continuous
 
 /-- `χ_q(Sₙ) = (dim L / 6) q_{-n-2}`. -/
 @[simp]
-theorem operCentralCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
+theorem operCentralCharacter_sugawaraMode (q : R⸨X⸩) (n : ℤ) :
     operCentralCharacter h hs q ⟨_, sugawaraMode_mem_center h n⟩ =
-      Module.finrank K L / 6 * q.coeff (-n - 2) := by
+      (Module.finrank K L / 6 : K) • q.coeff (-n - 2) := by
   have key := operCentralCharacter_sugawaraOperHom h hs q (coord () (-n - 2))
   have hS : criticalSugawaraMode hΦ hΦs h (-(-n - 2) - 2) = ⟨_, sugawaraMode_mem_center h n⟩ :=
     Subtype.ext (by rw [coe_criticalSugawaraMode, show -(-n - 2) - 2 = n by ring])
-  rw [sugawaraOperHom_coord, eval_coord, AlgHom.map_smul_of_tower, hS, smul_eq_mul] at key
+  rw [sugawaraOperHom_coord, eval_coord, AlgHom.map_smul_of_tower, hS] at key
   have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [← key]
-  field_simp
+  rw [← key, smul_smul, div_mul_div_cancel₀ (by norm_num), div_self this, one_smul]
+
+variable (R) in
+/-- **The continuous characters of the critical center are the `PGL₂`-opers in canonical form**, for
+a commutative `K`-algebra `R` with the discrete topology: the Laurent series `q` over `R`
+corresponds to `χ_q`. -/
+def operCentralCharacterEquiv [TopologicalSpace R] [DiscreteTopology R] :
+    R⸨X⸩ ≃ {χ : Z →ₐ[K] R // Continuous χ} :=
+  ((Equiv.funUnique Unit _).symm.trans (continuousCharacterEquiv (k := K) R)).trans <|
+    ((sugawaraOperEquiv h hs).toAlgEquiv.arrowCongr AlgEquiv.refl).subtypeEquiv fun χ ↦ by
+      simpa [AlgEquiv.arrowCongr, Function.comp_def, ← ContinuousAlgEquiv.symm_toAlgEquiv] using
+        (sugawaraOperEquiv h hs).symm.comp_continuous_iff' (g := χ) |>.symm
+
+@[simp]
+theorem coe_operCentralCharacterEquiv_apply [TopologicalSpace R] [DiscreteTopology R] (q : R⸨X⸩) :
+    (operCentralCharacterEquiv h hs R q).val = operCentralCharacter h hs q := by
+  have hq : (uniqueElim q : Unit → R⸨X⸩) = fun _ ↦ q := funext (uniqueElim_const q)
+  ext z
+  simp [operCentralCharacterEquiv, operCentralCharacter_apply, AlgEquiv.arrowCongr, hq,
+    ← ContinuousAlgEquiv.symm_toAlgEquiv]
+
+/-- The Laurent series attached to a central character `χ` has coefficients
+`(6 / dim L) χ(S_{-j-2})`. -/
+@[simp]
+theorem coeff_operCentralCharacterEquiv_symm [TopologicalSpace R] [DiscreteTopology R]
+    (χ : {χ : Z →ₐ[K] R // Continuous χ}) (j : ℤ) :
+    ((operCentralCharacterEquiv h hs R).symm χ).coeff j =
+      (6 / Module.finrank K L : K) • χ.val ⟨_, sugawaraMode_mem_center h (-j - 2)⟩ := by
+  obtain ⟨q, rfl⟩ := (operCentralCharacterEquiv h hs R).surjective χ
+  have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
+  rw [Equiv.symm_apply_apply, coe_operCentralCharacterEquiv_apply,
+    operCentralCharacter_sugawaraMode, smul_smul, div_mul_div_cancel₀ this,
+    div_self (by norm_num), one_smul, show -(-j - 2) - 2 = j by ring]
+
+end Character
 
 section Discrete
 
 variable [TopologicalSpace K] [DiscreteTopology K]
+
+/-- For `R = K` the Laurent series attached to a character is its oper coordinate. -/
+@[simp]
+theorem operCentralCharacterEquiv_symm_apply (χ : {χ : Z →ₐ[K] K // Continuous χ}) :
+    (operCentralCharacterEquiv h hs K).symm χ = sugawaraOperCoordinate h χ.val χ.property := by
+  ext j
+  rw [coeff_operCentralCharacterEquiv_symm, coeff_sugawaraOperCoordinate, smul_eq_mul]
 
 /-- The oper coordinate of `χ_q` is `q`. -/
 @[simp]
 theorem sugawaraOperCoordinate_operCentralCharacter (q : K⸨X⸩) :
     sugawaraOperCoordinate h (operCentralCharacter h hs q)
       (continuous_operCentralCharacter h hs q) = q := by
-  ext j
-  have : (Module.finrank K L : K) ≠ 0 := Nat.cast_ne_zero.2 Module.finrank_pos.ne'
-  rw [coeff_sugawaraOperCoordinate, operCentralCharacter_sugawaraMode,
-    show -(-j - 2) - 2 = j by ring]
-  field_simp
+  simpa using (operCentralCharacterEquiv_symm_apply h hs
+    (operCentralCharacterEquiv h hs K q)).symm
 
 /-- A continuous character of the critical center is the central character of its oper
 coordinate. -/
 @[simp]
 theorem operCentralCharacter_sugawaraOperCoordinate (χ : Z →ₐ[K] K) (hχ : Continuous χ) :
     operCentralCharacter h hs (sugawaraOperCoordinate h χ hχ) = χ := by
-  refine AlgHom.ext fun z ↦ ?_
-  obtain ⟨x, rfl⟩ := (sugawaraOperEquiv h hs).surjective z
-  rw [sugawaraOperEquiv_apply, operCentralCharacter_sugawaraOperHom, ← comp_sugawaraOperHom,
-    AlgHom.comp_apply]
-
-/-- **The continuous characters of the critical center are the `PGL₂`-opers in canonical form**:
-the Laurent series `q` corresponds to `χ_q`, and a character `χ` to its oper coordinate. -/
-def operCentralCharacterEquiv : K⸨X⸩ ≃ {χ : Z →ₐ[K] K // Continuous χ} where
-  toFun q := ⟨operCentralCharacter h hs q, continuous_operCentralCharacter h hs q⟩
-  invFun χ := sugawaraOperCoordinate h χ.val χ.property
-  left_inv q := sugawaraOperCoordinate_operCentralCharacter h hs q
-  right_inv χ := Subtype.ext (operCentralCharacter_sugawaraOperCoordinate h hs χ.val χ.property)
-
-@[simp]
-theorem coe_operCentralCharacterEquiv_apply (q : K⸨X⸩) :
-    (operCentralCharacterEquiv h hs q).val = operCentralCharacter h hs q :=
-  (rfl)
-
-@[simp]
-theorem operCentralCharacterEquiv_symm_apply (χ : {χ : Z →ₐ[K] K // Continuous χ}) :
-    (operCentralCharacterEquiv h hs).symm χ = sugawaraOperCoordinate h χ.val χ.property :=
-  (rfl)
+  rw [← operCentralCharacterEquiv_symm_apply h hs ⟨χ, hχ⟩, ← coe_operCentralCharacterEquiv_apply,
+    Equiv.apply_symm_apply]
 
 end Discrete
 
@@ -187,6 +235,8 @@ theorem operCentralCharacter_operCoordChange [Invertible (2 : K)] (φ : FormalCo
     operCentralCharacter h hs (operCoordChange φ q) =
       (operCentralCharacter h hs q).comp (Subalgebra.centerCongr
         (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ.substAlgEquiv).symm).toAlgHom := by
+  -- The statement does not involve a topology on `K`. The discrete one is introduced only because
+  -- the oper coordinate `sugawaraOperCoordinate` is defined for continuous characters.
   let _ : TopologicalSpace K := ⊥
   have : DiscreteTopology K := ⟨rfl⟩
   have key := sugawaraOperCoordinate_comp_centerCongr_symm h
@@ -203,43 +253,15 @@ theorem operCentralCharacter_operCoordChange_homothety_sugawaraMode [Invertible 
       (u : K) ^ (-n) * operCentralCharacter h hs q ⟨_, sugawaraMode_mem_center h n⟩ := by
   rw [operCentralCharacter_sugawaraMode, operCentralCharacter_sugawaraMode,
     operCoordChange_homothety_apply, HahnSeries.C_mul_eq_smul, HahnSeries.coeff_smul,
-    LaurentSeries.coeff_rescale]
+    LaurentSeries.coeff_rescale, smul_eq_mul, smul_eq_mul, smul_eq_mul]
   have hu : (u : K) ^ 2 * ↑(u ^ (-n - 2)) = (u : K) ^ (-n) := by
     rw [Units.val_zpow_eq_zpow_val, ← zpow_natCast, ← zpow_add₀ u.ne_zero]
     congr 1
     push_cast
     ring
-  rw [smul_eq_mul, ← mul_assoc ((u : K) ^ 2), hu]
+  rw [← mul_assoc ((u : K) ^ 2), hu]
   ring
 
 end General
-
-/-! ### Comparison with the Feigin--Frenkel isomorphism for `sl₂` -/
-
-open LieAlgebra.SpecialLinear (sl)
-
-variable {K : Type*} [Field K] [CharZero K] {Φ : LinearMap.BilinForm K (sl (Fin 2) K)}
-  {hΦ : Φ.lieInvariant (sl (Fin 2) K)} {hΦs : Φ.IsSymm} {a : K}
-  (h : (2 * a) • Φ = killingForm K (sl (Fin 2) K))
-
-/-- For `sl₂` the central character of the oper with coordinate `q` is the character attached to `q`
-by the Feigin--Frenkel isomorphism `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv`. -/
-theorem coe_slTwoCentralCharacterEquiv_eq_operCentralCharacter [TopologicalSpace K]
-    [DiscreteTopology K] (q : K⸨X⸩) :
-    (slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q).val =
-      operCentralCharacter h (sugawaraCenterHom_slTwo_bijective h).2 q := by
-  set χ := slTwoCentralCharacterEquiv (hΦ := hΦ) (hΦs := hΦs) h K q with hχ
-  rw [← operCentralCharacter_sugawaraOperCoordinate h (sugawaraCenterHom_slTwo_bijective h).2 χ.val
-    χ.property]
-  congr 1
-  ext j
-  have h3 : (Module.finrank K (sl (Fin 2) K) : K) = 3 := by
-    rw [finrank_sl, Fintype.card_fin]
-    norm_num
-  have hj := coeff_slTwoCentralCharacterEquiv_symm h χ j
-  rw [hχ, Equiv.symm_apply_apply] at hj
-  rw [hj, coeff_sugawaraOperCoordinate, h3, show (6 / 3 : K) = 2 by norm_num, ← smul_eq_mul,
-    ← AlgHom.map_smul_of_tower]
-  exact congrArg _ (Subtype.ext (slTwoSugawaraMode_eq_two_smul _).symm)
 
 end TauCeti.CurrentAlgebra

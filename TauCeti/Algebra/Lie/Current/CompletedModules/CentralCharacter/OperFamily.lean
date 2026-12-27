@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
 public import TauCeti.Algebra.Lie.Current.AdjointLift.SpecialLinear
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.ActionCategory
-public import TauCeti.Algebra.Lie.Current.Sugawara.OperCharacter
+public import TauCeti.Algebra.Lie.Current.Sugawara.FeiginFrenkel
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Tangent.Cotangent
 
 /-!
@@ -33,7 +33,7 @@ shows how the critical categories move.
 Loops and coordinates do not commute, but satisfy `(1, φ) (g, 1) = (φ • g, 1) (1, φ)` in the
 semidirect product `SL₂(K⸨t⸩) ⋊ {φ}`. The critical categories therefore form a pseudofunctor out of
 the action groupoid of this semidirect product on the Laurent series `q`, on which it acts through
-its quotient of coordinates (`TauCeti.CurrentAlgebra.slTwoOperDiscreteFamily`).
+its quotient of coordinates (`TauCeti.CurrentAlgebra.specialLinearTwoOperDiscreteFamily`).
 
 Loops are taken as points of the affine group `SL₂` preserving `Φ`, which every point does. The
 isomorphism of the semidirect product with the one formed from matrices is
@@ -47,21 +47,21 @@ covariance isomorphism `T_φ ∘ T_g ≅ T_(φ • g) ∘ T_φ`
 
 ## Main definitions
 
-* `TauCeti.CurrentAlgebra.slTwoOperCharacter`: the central character `χ_q` for the Lie algebra of
-  the affine group `SL₂`.
-* `TauCeti.CurrentAlgebra.slTwoOperDiscreteFamily`: the critical categories as a pseudofunctor out
-  of the action groupoid of loops and coordinates on opers.
-* `TauCeti.CurrentAlgebra.slTwoOperSmoothFamily`: the same family in terms of smooth modules over
-  the enveloping algebra, and `TauCeti.CurrentAlgebra.slTwoOperFamilyEquivalence`: the equivalence
-  of the two.
+* `TauCeti.CurrentAlgebra.specialLinearTwoOperCharacter`: the central character `χ_q` for the Lie
+  algebra of the affine group `SL₂`.
+* `TauCeti.CurrentAlgebra.specialLinearTwoOperDiscreteFamily`: the critical categories as a
+  pseudofunctor out of the action groupoid of loops and coordinates on opers.
+* `TauCeti.CurrentAlgebra.specialLinearTwoOperSmoothFamily`: the same family in terms of smooth
+  modules over the enveloping algebra, and
+  `TauCeti.CurrentAlgebra.specialLinearTwoOperFamilyEquivalence`: the equivalence of the two.
 
 ## Main results
 
-* `TauCeti.CurrentAlgebra.slTwoOperCharacter_smul`: the coordinate character equation.
-* `TauCeti.CurrentAlgebra.sugawaraMode_smul_of_slTwoOperCharacter`: on modules with central
-  character `χ_q`, the Segal--Sugawara mode `Sₙ` acts by the scalar `q_{-n-2} / 2`.
-* `TauCeti.CurrentAlgebra.monoidalLeftAction_comp_slTwoOperDiscreteFamily`: over a fixed oper the
-  family is the coherent action of the matrices in `SL₂(K⸨t⸩)` on its critical category.
+* `TauCeti.CurrentAlgebra.specialLinearTwoOperCharacter_smul`: the coordinate character equation.
+* `TauCeti.CurrentAlgebra.sugawaraMode_smul_of_specialLinearTwoOperCharacter`: on modules with
+  central character `χ_q`, the Segal--Sugawara mode `Sₙ` acts by the scalar `q_{-n-2} / 2`.
+* `TauCeti.CurrentAlgebra.monoidalLeftAction_comp_specialLinearTwoOperDiscreteFamily`: over a fixed
+  oper the family is the coherent action of the matrices in `SL₂(K⸨t⸩)` on its critical category.
 
 ## References
 
@@ -113,22 +113,22 @@ theorem sugawaraCenterHom_surjective_specialLinear_two :
 
 /-- **The central character `χ_q` of the `PGL₂`-oper with coordinate `q`**, for the Lie algebra of
 the affine group `SL₂` at the critical level. -/
-abbrev slTwoOperCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
+abbrev specialLinearTwoOperCharacter (q : K⸨X⸩) : Z →ₐ[K] K :=
   operCentralCharacter h (sugawaraCenterHom_surjective_specialLinear_two h) q
 
 /-- The central character of the oper with coordinate `q` sends `Sₙ` to `q_{-n-2} / 2`. -/
-theorem slTwoOperCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
-    slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q ⟨_, sugawaraMode_mem_center h n⟩ =
+theorem specialLinearTwoOperCharacter_sugawaraMode (q : K⸨X⸩) (n : ℤ) :
+    specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q ⟨_, sugawaraMode_mem_center h n⟩ =
       2⁻¹ * q.coeff (-n - 2) := by
-  rw [operCentralCharacter_sugawaraMode, finrank_dual_cotangentSpace]
+  rw [operCentralCharacter_sugawaraMode, finrank_dual_cotangentSpace, smul_eq_mul]
   norm_num
 
 /-- On a module with the central character of the oper with coordinate `q`, the Segal--Sugawara mode
 `Sₙ` acts by the scalar `q_{-n-2} / 2`. -/
-theorem sugawaraMode_smul_of_slTwoOperCharacter {q : K⸨X⸩} {M : ModuleCat.{v} Û}
-    (hM : centralCharacterModules (slTwoOperCharacter h q) M) (n : ℤ) (m : M) :
+theorem sugawaraMode_smul_of_specialLinearTwoOperCharacter {q : K⸨X⸩} {M : ModuleCat.{v} Û}
+    (hM : centralCharacterModules (specialLinearTwoOperCharacter h q) M) (n : ℤ) (m : M) :
     sugawaraMode Φ hΦ hΦs a n • m = algebraMap K Û (2⁻¹ * q.coeff (-n - 2)) • m := by
-  rw [← slTwoOperCharacter_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h]
+  rw [← specialLinearTwoOperCharacter_sugawaraMode (hΦ := hΦ) (hΦs := hΦs) h]
   exact (centralCharacterModules_iff _ M).1 hM ⟨_, sugawaraMode_mem_center h n⟩ m
 
 variable [Invertible (2 : K)]
@@ -136,9 +136,10 @@ variable [Invertible (2 : K)]
 /-- **The coordinate character equation**: a formal coordinate `φ` moves the oper with coordinate
 `q` to the one with coordinate `φ • q = q^(φ⁻¹)`, and its central character by the substitution of
 the inverse coordinate `φ⁻¹`. -/
-theorem slTwoOperCharacter_smul (φ : FormalCoordinate K) (q : K⸨X⸩) :
-    slTwoOperCharacter h (φ • q) = (slTwoOperCharacter h q).comp (Subalgebra.centerCongr
-      (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv).symm).toAlgHom := by
+theorem specialLinearTwoOperCharacter_smul (φ : FormalCoordinate K) (q : K⸨X⸩) :
+    specialLinearTwoOperCharacter h (φ • q) =
+      (specialLinearTwoOperCharacter h q).comp (Subalgebra.centerCongr
+        (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv).symm).toAlgHom := by
   rw [operCoordMulAction_smul_def]
   exact operCentralCharacter_operCoordChange h _ φ⁻¹ q
 
@@ -149,31 +150,31 @@ theorem slTwoOperCharacter_smul (φ : FormalCoordinate K) (q : K⸨X⸩) :
 the action groupoid of the semidirect product of the loops of `SL₂` and the formal coordinates. A
 loop acts on the category of each `q` by twisting, and a formal coordinate `φ` carries the category
 of `q` to that of `φ • q`. -/
-abbrev slTwoOperDiscreteFamily : LocallyDiscrete (ActionCategory LS K⸨X⸩) ⥤ᵖ Cat :=
-  loopSemidirectDiscreteFamily.{v} (slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h)
+abbrev specialLinearTwoOperDiscreteFamily : LocallyDiscrete (ActionCategory LS K⸨X⸩) ⥤ᵖ Cat :=
+  loopSemidirectDiscreteFamily.{v} (specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h)
     (fun g _ ↦ comp_centerCongr_completedEnvelopingAut_specialLinear_symm _ g)
-    (slTwoOperCharacter_smul h)
+    (specialLinearTwoOperCharacter_smul h)
 
 /-- **The critical categories over the space of `PGL₂`-opers, in terms of smooth modules** over the
 enveloping algebra `U(ĝ) / (ι K - a)`. -/
-abbrev slTwoOperSmoothFamily : LocallyDiscrete (ActionCategory LS K⸨X⸩) ⥤ᵖ Cat :=
-  loopSemidirectSmoothFamily.{v} (slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h)
+abbrev specialLinearTwoOperSmoothFamily : LocallyDiscrete (ActionCategory LS K⸨X⸩) ⥤ᵖ Cat :=
+  loopSemidirectSmoothFamily.{v} (specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h)
     (fun g _ ↦ comp_centerCongr_completedEnvelopingAut_specialLinear_symm _ g)
-    (slTwoOperCharacter_smul h)
+    (specialLinearTwoOperCharacter_smul h)
 
 /-- The discrete and the smooth critical categories are equivalent, compatibly with loops and
 coordinates. -/
-abbrev slTwoOperFamilyEquivalence :
-    Bicategory.Equivalence (slTwoOperDiscreteFamily.{v} (hΦ := hΦ) (hΦs := hΦs) h)
-      (slTwoOperSmoothFamily.{v} (hΦ := hΦ) (hΦs := hΦs) h) :=
-  loopSemidirectFamilyEquivalence.{v} (slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h) _ _
+abbrev specialLinearTwoOperFamilyEquivalence :
+    Bicategory.Equivalence (specialLinearTwoOperDiscreteFamily.{v} (hΦ := hΦ) (hΦs := hΦs) h)
+      (specialLinearTwoOperSmoothFamily.{v} (hΦ := hΦ) (hΦs := hΦs) h) :=
+  loopSemidirectFamilyEquivalence.{v} (specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h) _ _
 
 /-! ### The matrices in `SL₂(K⸨t⸩)` over a fixed oper -/
 
 variable (hΦ) in
 /-- The matrices in `SL₂(K⸨t⸩)` as automorphisms of the oper with coordinate `q` in the action
 groupoid: the functor sending `g` to the arrow `q ⟶ q` labelled `(g, 1)`. -/
-abbrev slTwoMatrixFunctor (q : K⸨X⸩) :
+abbrev specialLinearTwoMatrixFunctor (q : K⸨X⸩) :
     SingleObj (SpecialLinearGroup (Fin 2) K⸨X⸩) ⥤ ActionCategory LS K⸨X⸩ :=
   ActionCategory.singleObjFunctor
     (SemidirectProduct.inl.comp (specialLinearLoopEquiv K hΦ).toMonoidHom) q fun g ↦ by simp
@@ -182,29 +183,26 @@ abbrev slTwoMatrixFunctor (q : K⸨X⸩) :
 the arrows labelled by the matrices `g ∈ SL₂(K⸨t⸩)` act by the coherent twisting action
 `TauCeti.CurrentAlgebra.specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction`. The two
 actions agree in all their data: action functors, associators and unitors. -/
-theorem monoidalLeftAction_comp_slTwoOperDiscreteFamily (q : K⸨X⸩) :
-    ((slTwoMatrixFunctor hΦ q).toPseudofunctor.comp
-        (slTwoOperDiscreteFamily.{v} (hΦs := hΦs) h)).monoidalLeftAction =
+theorem monoidalLeftAction_comp_specialLinearTwoOperDiscreteFamily (q : K⸨X⸩) :
+    ((specialLinearTwoMatrixFunctor hΦ q).toPseudofunctor.comp
+        (specialLinearTwoOperDiscreteFamily.{v} (hΦs := hΦs) h)).monoidalLeftAction =
       specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction.{v}
-        (slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q) := by
+        (specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q) := by
   rw [monoidalLeftAction_comp_discreteCentralCharacterFamily]
   congr 1
-  exact MonoidHom.ext fun g ↦ (loopSemidirectCompletedEnvelopingAut_inl _ _ _ _).trans
-    (specialLinearLoopCompletedEnvelopingAut_apply hΦ hΦs a g).symm
+  exact MonoidHom.ext fun _ ↦ loopSemidirectCompletedEnvelopingAut_inl _ _ _ _
 
 /-- Over a fixed oper, the arrows labelled by the matrices `g ∈ SL₂(K⸨t⸩)` act on the smooth modules
 by the coherent twisting action
 `TauCeti.CurrentAlgebra.specialLinearLoopSmoothCentralCharacterMonoidalLeftAction`. -/
-theorem monoidalLeftAction_comp_slTwoOperSmoothFamily (q : K⸨X⸩) :
-    ((slTwoMatrixFunctor hΦ q).toPseudofunctor.comp
-        (slTwoOperSmoothFamily.{v} (hΦs := hΦs) h)).monoidalLeftAction =
+theorem monoidalLeftAction_comp_specialLinearTwoOperSmoothFamily (q : K⸨X⸩) :
+    ((specialLinearTwoMatrixFunctor hΦ q).toPseudofunctor.comp
+        (specialLinearTwoOperSmoothFamily.{v} (hΦs := hΦs) h)).monoidalLeftAction =
       specialLinearLoopSmoothCentralCharacterMonoidalLeftAction.{v}
-        (slTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q) := by
+        (specialLinearTwoOperCharacter (hΦ := hΦ) (hΦs := hΦs) h q) := by
   rw [ModuleTower.monoidalLeftAction_comp_smoothCentralCharacterFamily]
   congr 1
-  · exact MonoidHom.ext fun g ↦ (loopSemidirectEnvelopingAut_inl _ _ _ _).trans
-      (specialLinearLoopEnvelopingAut_apply hΦ hΦs a g).symm
-  · exact MonoidHom.ext fun g ↦ (loopSemidirectCompletedEnvelopingAut_inl _ _ _ _).trans
-      (specialLinearLoopCompletedEnvelopingAut_apply hΦ hΦs a g).symm
+  · exact MonoidHom.ext fun _ ↦ loopSemidirectEnvelopingAut_inl _ _ _ _
+  · exact MonoidHom.ext fun _ ↦ loopSemidirectCompletedEnvelopingAut_inl _ _ _ _
 
 end TauCeti.CurrentAlgebra

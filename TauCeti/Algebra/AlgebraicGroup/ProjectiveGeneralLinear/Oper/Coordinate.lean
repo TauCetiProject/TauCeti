@@ -117,10 +117,12 @@ theorem operCoordChangeHom_apply (φ : FormalCoordinate R) :
 variable (R) in
 /-- The left action of the group of formal coordinates on `PGL₂`-opers in canonical form,
 `φ • q = q^(φ⁻¹)`. The inverse turns the right action `q ↦ q^φ` into a left action, as for the
-action of formal coordinates on loops. This is not an instance, since a Laurent series is not in
-general the coordinate of an oper; use it with `attribute [local instance]`. -/
+action of formal coordinates on loops. This is not an instance, since Laurent series also model
+functions and differentials, on which formal coordinates act differently; use it with
+`attribute [local instance]`. -/
 noncomputable abbrev operCoordMulAction : MulAction (FormalCoordinate R) R⸨X⸩ where
   smul φ q := operCoordChange φ⁻¹ q
+  -- in both laws `show` unfolds the field `smul` just defined
   one_smul q := show operCoordChange (1 : FormalCoordinate R)⁻¹ q = q by simp
   mul_smul φ ψ q := show operCoordChange (φ * ψ)⁻¹ q =
     operCoordChange φ⁻¹ (operCoordChange ψ⁻¹ q) by simp

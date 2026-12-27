@@ -57,6 +57,8 @@ algebraically independent (`TauCeti.algebraicIndependent_jetCoord_symmetricCasim
 
 * `TauCeti.CurrentAlgebra.sugawaraCenterHom`: the homomorphism `q_j ↦ S_{-j-2}` from the coordinate
   algebra of Laurent series to the center at the critical level.
+* `TauCeti.CurrentAlgebra.sugawaraCenterEquiv`: the same map as an isomorphism of topological
+  algebras, if the modes topologically generate the center.
 
 ## Main results
 
@@ -265,6 +267,29 @@ theorem isClosedEmbedding_sugawaraCenterHom :
   have : IsUniformAddGroup Z := (Z).toSubring.toAddSubgroup.isUniformAddGroup
   exact ⟨⟨hind, sugawaraCenterHom_injective h⟩,
     (AddMonoidHom.isUniformInducing_of_isInducing hind).isComplete_range.isClosed⟩
+
+section Equiv
+
+variable (hs : Function.Surjective (sugawaraCenterHom (hΦ := hΦ) (hΦs := hΦs) h))
+
+/-- If the Segal--Sugawara modes topologically generate the critical center, then the homomorphism
+`TauCeti.CurrentAlgebra.sugawaraCenterHom`, `q_j ↦ S_{-j-2}`, is an isomorphism of topological
+algebras from the coordinate algebra of Laurent series onto the center. -/
+def sugawaraCenterEquiv : LaurentCoordinateAlgebra Unit K ≃A[K] Z where
+  toAlgEquiv := AlgEquiv.ofBijective _ ⟨sugawaraCenterHom_injective h, hs⟩
+  -- the underlying function of `AlgEquiv.ofBijective f _` is `f` (`AlgEquiv.coe_ofBijective`)
+  continuous_toFun := continuous_sugawaraCenterHom h
+  continuous_invFun := (isClosedEmbedding_sugawaraCenterHom h).isInducing.continuous_iff.2 <|
+    continuous_id.congr fun z ↦ (AlgEquiv.ofBijective_apply_symm_apply _
+      ⟨sugawaraCenterHom_injective h, hs⟩ z).symm
+
+@[simp]
+theorem sugawaraCenterEquiv_apply (x : LaurentCoordinateAlgebra Unit K) :
+    sugawaraCenterEquiv h hs x = sugawaraCenterHom h x :=
+  -- by construction, `AlgEquiv.ofBijective_apply`
+  (rfl)
+
+end Equiv
 
 /-- **The Segal--Sugawara modes are algebraically independent at the critical level.** -/
 theorem algebraicIndependent_sugawaraMode :
