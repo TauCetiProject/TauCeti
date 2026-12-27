@@ -393,9 +393,10 @@ theorem _root_.IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq [IsDomain R] {ζ : 
     ∃ a : Rˣ, .ofMul hζ.toRootsOfUnity ⊗ₜ .ofMul a = t := by
   have hgen : Submodule.span ℤ {Additive.ofMul hζ.toRootsOfUnity} = ⊤ :=
     (Submodule.span_singleton_eq_top_iff _ _).2 fun ξ ↦
-      (hζ.toRootsOfUnity_zpow_surjective ξ.toMul).imp fun _ ↦ congrArg Additive.ofMul
+      (hζ.toRootsOfUnity_zpow_surjective ξ.toMul).imp fun k (hk : _ ^ k = _) ↦ by
+        rw [← ofMul_zpow, hk, ofMul_toMul]
   obtain ⟨a, rfl⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top_left hgen t
-  exact ⟨a.toMul, rfl⟩
+  exact ⟨a.toMul, by rw [ofMul_toMul]⟩
 
 /-- In a commutative ring without zero divisors, a primitive fourth root of unity is a square root
 of `-1`: its square is a primitive square root of unity. -/

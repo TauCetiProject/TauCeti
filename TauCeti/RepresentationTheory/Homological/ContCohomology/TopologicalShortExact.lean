@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.ShortExact
 
 /-!
 # The connecting map `H¹(G, C) → H²(G, A)` for topological coefficients
@@ -26,11 +25,9 @@ which multiplication by `n` is injective, such as a Tate twist `ℤ_ℓ(j)` with
 (`TauCeti.ContCohomology.TopologicalShortExact.ofNSMul`). There the exact sequence computes the
 classes in `H²(G, M)` that are killed by `n` and those that are divisible by `n`.
 
-For discrete `A`, `B` and `C` this is the connecting map
-`TauCeti.ContCohomology.DiscreteShortExact.explicitDelta1`, see
-`TauCeti.ContCohomology.DiscreteShortExact.toTopological_explicitDelta1`. In terms of Mathlib's
-homogeneous cochains, the connecting maps for topological coefficients are
-`CategoryTheory.ShortComplex.TopShortExact.delta`.
+Every short exact sequence of discrete modules is an example; `ShortExact.lean` specializes the
+connecting map to that case. In terms of Mathlib's homogeneous cochains, the connecting maps for
+topological coefficients are `CategoryTheory.ShortComplex.TopShortExact.delta`.
 
 ## Main definitions
 
@@ -69,6 +66,7 @@ open Topology
 /-- A short exact sequence `0 → A → B → C → 0` of topological `G`-modules in which `A → B` is a
 topological embedding and `B → C` has a continuous set-theoretic section. These are the conditions
 under which continuous cochains with values in `A`, `B` and `C` form exact sequences. -/
+@[ext]
 structure TopologicalShortExact (G : Type*) [Monoid G]
     (A : Type*) [AddCommGroup A] [TopologicalSpace A] [DistribMulAction G A]
     (B : Type*) [AddCommGroup B] [TopologicalSpace B] [DistribMulAction G B]
@@ -389,45 +387,6 @@ theorem exists_nsmul_eq_iff_explicitCoeff2_proj_eq_zero :
 end NSMul
 
 end TopologicalShortExact
-
-namespace DiscreteShortExact
-
-variable {G : Type*} [Monoid G]
-  {A : Type*} [AddCommGroup A] [TopologicalSpace A] [DiscreteTopology A] [DistribMulAction G A]
-  {B : Type*} [AddCommGroup B] [TopologicalSpace B] [DiscreteTopology B] [DistribMulAction G B]
-  {C : Type*} [AddCommGroup C] [TopologicalSpace C] [DiscreteTopology C] [DistribMulAction G C]
-  (S : DiscreteShortExact G A B C)
-
-/-- A short exact sequence of discrete modules, as a sequence of topological modules. -/
-def toTopological : TopologicalShortExact G A B C where
-  incl := S.inclDistribMulActionHom
-  proj := S.projDistribMulActionHom
-  isEmbedding_incl :=
-    (IsClosedEmbedding.of_continuous_injective_isClosedMap continuous_of_discreteTopology
-      S.inclDistribMulActionHom_injective fun _ _ ↦ isClosed_discrete _).isEmbedding
-  continuous_proj := continuous_of_discreteTopology
-  exact b := by simpa using S.exact b
-  exists_continuous_section := ⟨Function.surjInv S.projDistribMulActionHom_surjective,
-    continuous_of_discreteTopology, Function.surjInv_eq S.projDistribMulActionHom_surjective⟩
-
-@[simp]
-theorem toTopological_incl : S.toTopological.incl = S.inclDistribMulActionHom := (rfl)
-
-@[simp]
-theorem toTopological_proj : S.toTopological.proj = S.projDistribMulActionHom := (rfl)
-
-/-- For discrete coefficients the two explicit connecting maps `H¹(G, C) → H²(G, A)` agree. -/
-@[simp]
-theorem toTopological_explicitDelta1 [TopologicalSpace G] [ContinuousMul G] [ContinuousSMul G A]
-    [ContinuousSMul G B] [ContinuousSMul G C] :
-    S.toTopological.explicitDelta1 = S.explicitDelta1 := by
-  refine AddMonoidHom.ext fun x ↦ ?_
-  obtain ⟨f, e, a, rfl, ha, he, hef, hae⟩ := S.toTopological.isDelta1_explicitDelta1 x
-  rw [← ha]
-  exact (S.explicitDelta1_apply f he (by simpa using hef) fun g h ↦ by
-    simpa [d1_apply] using hae (g, h)).symm
-
-end DiscreteShortExact
 
 end TauCeti.ContCohomology
 

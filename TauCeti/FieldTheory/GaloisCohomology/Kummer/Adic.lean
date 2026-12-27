@@ -9,9 +9,7 @@ public import TauCeti.Data.Nat.Cast.IsUnit
 public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
-import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Algebra.Group.Action.Pow
-import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # The adic Kummer map `Kˣ → H¹(G_K, ℤ_ℓ(1))`
@@ -135,26 +133,21 @@ theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ
   refine (congrArg _ (cocyclesMap1_apply ..)).trans ?_
   simp
 
-/-- **The adic Kummer class of a root of unity**: `ζ ∈ μ_{ℓʳ}(K)` has a lift `z` to `ℤ_ℓ(1)`, and
+/-- **The adic Kummer class of a root of unity**: if `z ∈ ℤ_ℓ(1)` lifts `ζ ∈ μ_{ℓʳ}(K)`, then
 `g z - z = ℓʳ c(g)` for a cocycle `c` representing the adic Kummer class of `ζ`. -/
-theorem exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk (hℓ : IsUnit (ℓ : K)) (r : ℕ)
-    (ζ : rootsOfUnity (ℓ ^ r) K) :
-    ∃ (z : PadicTateTwist ℓ (SeparableClosure K))
-      (c : Z1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K))),
-      PadicTateTwist.proj r z = baseRootsOfUnityEquivInvariants K (ℓ ^ r) (.ofMul ζ) ∧
+theorem exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk (hℓ : IsUnit (ℓ : K)) {r : ℕ}
+    {ζ : rootsOfUnity (ℓ ^ r) K} {z : PadicTateTwist ℓ (SeparableClosure K)}
+    (hz : PadicTateTwist.proj r z = baseRootsOfUnityEquivInvariants K (ℓ ^ r) (.ofMul ζ)) :
+    ∃ c : Z1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K)),
       (padicTateTwistKummerMap ℓ K hℓ ζ).toAdd = (c : H1 (AbsoluteGaloisGroup K) _) ∧
       ∀ g, ℓ ^ r • (c : AbsoluteGaloisGroup K → PadicTateTwist ℓ (SeparableClosure K)) g =
         g • z - z := by
-  have : NeZero (ℓ : K) := ⟨hℓ.ne_zero⟩
-  have : NeZero ℓ := .of_neZero_natCast K
-  obtain ⟨z, hz⟩ := PadicTateTwist.proj_surjective r
-    (baseRootsOfUnityEquivInvariants K (ℓ ^ r) (.ofMul ζ) : KummerCoeff K (ℓ ^ r))
   have hz' : (TateModule.proj r z : UnitsCoeff K) = baseUnitsEquivInvariants K (.ofMul ζ) := by
     rw [← kummerCoeffIncl_padicTateTwistProj, hz]
     exact Additive.toMul.injective (Units.ext (by simp))
   obtain ⟨c, hc, hcz⟩ := exists_mk_eq_tateKummerMap (nsmul_unitsCoeff_surjective hℓ) z r
     (hz' ▸ (baseUnitsEquivInvariants K (.ofMul (ζ : Kˣ))).property)
-  refine ⟨z, c, hz, ?_, hcz⟩
+  refine ⟨c, ?_, hcz⟩
   rw [toAdd_padicTateTwistKummerMap, hc]
   exact congrArg _ (Subtype.ext hz'.symm)
 

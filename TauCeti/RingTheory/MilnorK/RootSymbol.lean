@@ -15,9 +15,10 @@ import TauCeti.RingTheory.RootsOfUnity.Basic
 For a commutative semiring `R` and a natural number `n`, the symbols `{ζ, a}` with `ζ` an `n`-th
 root of unity and `a` a unit are killed by `n`. They are the values of the **root-symbol map**
 
-`γ : μₙ(R) ⊗ Rˣ → K₂(R)`, `ζ ⊗ a ↦ {ζ, a}`,
+`γ : μₙ(R) ⊗ Rˣ → SymbolGroup R`, `ζ ⊗ a ↦ {ζ, a}`,
 
-on Matsumoto's presentation `TauCeti.SymbolGroup R`. If `R` is a domain with a primitive `n`-th root
+into the symbol group `TauCeti.SymbolGroup R`. For a commutative ring this group is Milnor's
+`K₂ᴹ(R)`, and for a field it is Matsumoto's presentation of `K₂(R)`. If `R` is a domain with a primitive `n`-th root
 of unity `ζ`, then every element of the source is of the form `ζ ⊗ a`
 (`IsPrimitiveRoot.exists_toRootsOfUnity_tmul_eq`), so the image of `γ` consists of the symbols
 `{ζ, a}`.
@@ -48,7 +49,7 @@ namespace TauCeti.SymbolGroup
 variable {R : Type*} [CommSemiring R] {n : ℕ}
 
 variable (R n) in
-/-- **The root-symbol map** `γ : μₙ(R) ⊗ Rˣ → K₂(R)`, `ζ ⊗ a ↦ {ζ, a}`. -/
+/-- **The root-symbol map** `γ : μₙ(R) ⊗ Rˣ → SymbolGroup R`, `ζ ⊗ a ↦ {ζ, a}`. -/
 noncomputable def rootSymbol :
     Additive (rootsOfUnity n R) ⊗[ℤ] Additive Rˣ →+ SymbolGroup R :=
   (relations R).mkQ.toAddMonoidHom.comp

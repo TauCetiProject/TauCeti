@@ -252,15 +252,6 @@ open DiagonalTensorPower
 
 variable {K : Type u} [Field K] [NeZero n] (ζ : K) (hζ : IsPrimitiveRoot ζ n)
 
-/-- The root `ζ` generates `μₙ`. -/
-private theorem mem_zmultiples_muNRepGenerator (x : KummerCoeff K n) :
-    x ∈ AddSubgroup.zmultiples
-      ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ)) := by
-  refine AddSubgroup.mem_zmultiples_iff.2
-    ⟨(muNRepEquivZMod ζ hζ (galRepOfModuleEquiv (ZMod n) K _ x)).val, ?_⟩
-  rw [natCast_zsmul, ← map_nsmul, AddEquiv.symm_apply_eq, ← Nat.cast_smul_eq_nsmul (ZMod n),
-    ZMod.natCast_zmod_val, muNRepEquivZMod_smul_generator]
-
 /-- In `μₙ`, the contraction `c_ζ(ζ ⊗ y)` is `y`. -/
 private theorem tmulLift_tmulPairing_muNRepGenerator (y : KummerCoeff K n) :
     tmulLift (kummerCoeffPairing (kummerCupPairing ζ hζ))
@@ -278,7 +269,8 @@ def kummerTensorContraction :
     ((galRepOfModuleEquiv (ZMod n) K (KummerCoeff K n)).symm (muNRepGenerator ζ hζ))
   left_inv := Function.LeftInverse.rightInverse_of_surjective
     (tmulLift_tmulPairing_muNRepGenerator ζ hζ)
-    (tmulPairing_bijective (mem_zmultiples_muNRepGenerator ζ hζ)).surjective
+    (tmulPairing_bijective <| hζ.mem_zmultiples_kummerCoeff
+      (coe_galRepOfModuleEquiv_symm_muNRepGenerator hζ)).surjective
   right_inv := tmulLift_tmulPairing_muNRepGenerator ζ hζ
 
 /-- The root contraction is the lift of the pairing of the root. -/

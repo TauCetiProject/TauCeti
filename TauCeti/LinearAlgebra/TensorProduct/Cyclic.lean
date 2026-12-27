@@ -49,6 +49,6 @@ theorem exists_eq_tmul_of_span_singleton_eq_top {n₀ : N} (h : Submodule.span R
 theorem exists_eq_tmul_of_span_singleton_eq_top_left {m₀ : M} (h : Submodule.span R {m₀} = ⊤)
     (x : M ⊗[R] N) : ∃ n : N, x = m₀ ⊗ₜ n :=
   (exists_eq_tmul_of_span_singleton_eq_top h (TensorProduct.comm R M N x)).imp fun _ hn ↦
-    (TensorProduct.comm R M N).injective hn
+    (TensorProduct.comm R M N).injective (by rw [hn, comm_tmul])
 
 end TensorProduct

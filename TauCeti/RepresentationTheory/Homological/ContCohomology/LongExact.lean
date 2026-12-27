@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ShortExact
-import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicalShortExact
 
 /-!
 # The explicit long exact sequence in low degrees

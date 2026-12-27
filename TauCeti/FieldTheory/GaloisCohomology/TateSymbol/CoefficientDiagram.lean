@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.GaloisCohomology.Kummer.RootCup
 public import TauCeti.FieldTheory.GaloisCohomology.TateSymbol.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicalShortExact
 public import TauCeti.RingTheory.MilnorK.RootSymbol
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist.Quotient
 
 /-!
 # Tate's coefficient diagram for the adic Tate symbol
@@ -102,7 +104,10 @@ theorem explicitDelta1_rootKummerCup (hℓ : IsUnit (ℓ : K)) (r : ℕ)
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, hs, ht]
   | tmul ζ a =>
-    obtain ⟨z, w, hz, hw, hwz⟩ := exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk hℓ r ζ.toMul
+    have : NeZero (ℓ : K) := ⟨hℓ.ne_zero⟩
+    obtain ⟨z, hz⟩ := PadicTateTwist.proj_surjective r
+      (baseRootsOfUnityEquivInvariants K (ℓ ^ r) ζ : KummerCoeff K (ℓ ^ r))
+    obtain ⟨w, hw, hwz⟩ := exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk hℓ (ζ := ζ.toMul) hz
     obtain ⟨c, hc⟩ := QuotientAddGroup.mk_surjective (padicTateTwistKummerMap ℓ K hℓ a.toMul).toAdd
     obtain ⟨hcc, hcoc⟩ := mem_Z1_iff.1 c.property
     rw [rootKummerCup_tmul, ← explicitCoeff1_tateTwistProj_padicTateTwistKummerMap hℓ,
@@ -128,8 +133,8 @@ theorem explicitDelta1_rootKummerCup (hℓ : IsUnit (ℓ : K)) (r : ℕ)
         PadicTateTwistTwo.galois_smul_tmul]
       abel
 
-/-- **Exactness of Tate's diagram at the second `H²(K, ℤ_ℓ(2))`**: `h_K x` is divisible by `ℓʳ` in
-`H²(K, ℤ_ℓ(2))` exactly when the Galois symbol of `x` modulo `ℓʳ` vanishes. -/
+/-- **Divisibility of `h_K x` by `ℓʳ`**: `h_K x` is divisible by `ℓʳ` in `H²(K, ℤ_ℓ(2))` exactly
+when the Galois symbol of `x` modulo `ℓʳ` vanishes. -/
 theorem exists_nsmul_eq_adicTateSymbol_iff (hℓ : IsUnit (ℓ : K)) (r : ℕ) (x : SymbolGroup K) :
     (∃ y, ℓ ^ r • y = adicTateSymbol ℓ K hℓ x) ↔
       galoisSymbol (hℓ.natCast_pow r) 2 ((MilnorK.degreeTwoEquiv K).symm x) = 0 := by

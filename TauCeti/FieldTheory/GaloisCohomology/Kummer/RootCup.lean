@@ -80,22 +80,14 @@ theorem _root_.IsPrimitiveRoot.rootKummerCup_bijective {ζ : K} (hζ : IsPrimiti
     (hn : IsUnit (n : K)) : Function.Bijective (rootKummerCup K n hn) := by
   have : NeZero n := ⟨fun h ↦ hn.ne_zero (by rw [h, Nat.cast_zero])⟩
   set ξ := hζ.toRootsOfUnity with hξ
-  -- the image of `ζ` in the separable closure generates `μₙ`
-  have hgen (x : KummerCoeff K n) : x ∈ AddSubgroup.zmultiples
-      (baseRootsOfUnityEquivInvariants K n (.ofMul ξ) : KummerCoeff K n) := by
-    have hζ' := hζ.map_of_injective (algebraMap K (SeparableClosure K)).injective
-    obtain ⟨k, hk⟩ := hζ'.toRootsOfUnity_zpow_surjective x.toMul
-    refine AddSubgroup.mem_zmultiples_iff.2 ⟨k, ?_⟩
-    rw [coe_baseRootsOfUnityEquivInvariants, ← ofMul_zpow, ← ofMul_toMul x, ← hk]
-    refine congrArg (fun z ↦ Additive.ofMul (z ^ k)) (Subtype.ext (Units.ext ?_))
-    simp [hξ]
   -- the cup product with `ζ` is the coefficient map of the isomorphism `x ↦ ζ ⊗ x`
   let φ := pairingLeft (tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)) smul_tmulPairing
     (baseRootsOfUnityEquivInvariants K n (.ofMul ξ))
   have hφ' : ⇑φ = tmulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)
       (baseRootsOfUnityEquivInvariants K n (.ofMul ξ) : KummerCoeff K n) :=
     funext fun _ ↦ pairingLeft_apply ..
-  have hφ : Function.Bijective φ := hφ' ▸ tmulPairing_bijective hgen
+  have hφ : Function.Bijective φ := hφ' ▸ tmulPairing_bijective
+    (hζ.mem_zmultiples_kummerCoeff (by simp [hξ]))
   have hcoeff := explicitCoeff1_bijective (AbsoluteGaloisGroup K) (KummerCoeff K n) hφ
   have hcup (a : Kˣ) : rootKummerCup K n hn (.ofMul ξ ⊗ₜ .ofMul a) =
       explicitCoeff1 _ _ φ continuous_of_discreteTopology (kummerMap K n hn a).toAdd := by
