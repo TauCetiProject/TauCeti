@@ -314,6 +314,7 @@ theorem HasSuperbasicLabel.length_quotient_eq_encard (hM : HasSuperbasicLabel r 
 
 /-- **The shift preserves labels.** Translation by the superbasic element `b_n` raises the degree by
 `n` and does not change the label. -/
+@[simp]
 theorem hasSuperbasicLabel_wittSuperbasicElement_smul_iff (n : ℕ) :
     HasSuperbasicLabel r (d + n) E (wittSuperbasicElement p h n K • M) ↔
       HasSuperbasicLabel r d E M := by
@@ -597,7 +598,9 @@ theorem mem_superbasicStratum_field_iff {K : Type w} [Field K] [CharP K p]
 
 /-- **The shift identifies the strata of successive determinant components.** Translation by the
 superbasic element `b_n`, which commutes with `b` and is fixed by the Frobenius, carries the
-stratum of `E` in degree `d` onto the stratum of `E` in degree `d + n`. -/
+stratum of `E` in degree `d` onto the stratum of `E` in degree `d + n`. This is a `simp↓` lemma so
+that it fires before `simp` unfolds the functor in the type of the membership. -/
+@[simp↓]
 theorem wittSuperbasicElement_smul_mem_superbasicStratum_iff (n : ℕ)
     {Λ : ProjectiveLattice (𝕎 S.obj) (Localization.Away (p : 𝕎 S.obj))
       (Fin h → Localization.Away (p : 𝕎 S.obj))} :
