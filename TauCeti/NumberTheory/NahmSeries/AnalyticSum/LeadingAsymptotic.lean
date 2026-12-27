@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Asymptotics.Defs
 public import TauCeti.NumberTheory.NahmSeries.AnalyticSum.ResidueMajorant
 public import TauCeti.NumberTheory.NahmSeries.RogersValue
+import TauCeti.Analysis.MvPolynomial.Complexification.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PolynomialLatticeSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
+import TauCeti.Analysis.SpecialFunctions.Log.OneSubExpNeg
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Bounds
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Modulus
@@ -91,7 +93,7 @@ private theorem exists_abs_dilogExpNeg_add_sub_le [Finite ι] {s : ι → ℝ} (
           Real.exp (-s i) / (1 - Real.exp (-s i)) * y ^ 2 / 2 +
             -Real.exp (-s i) / (1 - Real.exp (-s i)) ^ 2 * y ^ 3 / 6)| ≤ C * y ^ 4 := by
   have := Fintype.ofFinite ι
-  choose C₁ hC₁ using fun i ↦ (isBigO_log_one_sub_exp_neg_add_sub (hs i).ne').bound
+  choose C₁ hC₁ using fun i ↦ (Real.isBigO_log_one_sub_exp_neg_add_sub (hs i).ne').bound
   choose C₂ hC₂ using fun i ↦ (isBigO_dilogExpNeg_add_sub (hs i).ne').bound
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff.1 (eventually_all.2 fun i ↦
     ((continuous_abs.tendsto' 0 0 abs_zero).eventually_lt_const (hs i)).and ((hC₁ i).and (hC₂ i)))
@@ -361,10 +363,7 @@ private theorem exists_abs_sum_eval_mul_exp_sub_integral_le {H : Matrix ι ι �
   have hF (v : ι → ℝ) : MvPolynomial.eval (fun i ↦ (v i : ℂ)) (P.map Complex.ofRealHom) *
       Complex.exp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / 2) =
         ((MvPolynomial.eval v P * Real.exp (-(v ⬝ᵥ H *ᵥ v) / 2) : ℝ) : ℂ) := by
-    have h : MvPolynomial.eval (fun i ↦ (v i : ℂ)) (P.map Complex.ofRealHom) =
-        (MvPolynomial.eval v P : ℂ) := by
-      simpa [Function.comp_def] using (MvPolynomial.map_eval Complex.ofRealHom v P).symm
-    rw [h]
+    rw [MvPolynomial.eval_map_ofReal]
     push_cast
     ring
   simp only [hF, ← hv] at key

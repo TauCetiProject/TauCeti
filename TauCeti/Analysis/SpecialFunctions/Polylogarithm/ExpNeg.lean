@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.OneSubExpNeg
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Holomorphy
@@ -35,8 +36,8 @@ critical points are the solutions of the Nahm equations. Both uses need the ineq
 and its tangents, and the first needs a bound for `F` near its singular point `t = 0`.
 
 Away from `t = 0` the function `F` is smooth. Its Taylor expansion at a point `s ≠ 0` to third
-order, and that of `F'` to first order, give the expansion of the terms of a Nahm sum about the
-largest term in Laplace's method.
+order, and that of `F'` to first order (`Real.isBigO_log_one_sub_exp_neg_add_sub`), give the
+expansion of the terms of a Nahm sum about the largest term in Laplace's method.
 
 ## Main definitions
 
@@ -51,9 +52,7 @@ largest term in Laplace's method.
 * `TauCeti.Polylog.dilogExpNeg_add_log_mul_sub_le`: `F` lies above its tangents.
 * `TauCeti.Polylog.pi_sq_div_six_sub_dilogExpNeg_le`:
   `π² / 6 - F(t) ≤ t (π² / 6 + log (1 + 1 / t))` for `t ≥ 0`.
-* `TauCeti.Polylog.isBigO_log_one_sub_exp_neg_add_sub`,
-  `TauCeti.Polylog.isBigO_dilogExpNeg_add_sub`: the first-order expansion of `F'` and the
-  third-order expansion of `F` at a point `s ≠ 0`.
+* `TauCeti.Polylog.isBigO_dilogExpNeg_add_sub`: the third-order expansion of `F` at a point `s ≠ 0`.
 -/
 
 public section
@@ -185,38 +184,7 @@ theorem pi_sq_div_six_sub_dilogExpNeg_le {t : ℝ} (ht : 0 ≤ t) :
   have := mul_le_mul_of_nonneg_left hlog ht.le
   linarith
 
-/-! ### Taylor expansions at a point `s ≠ 0` -/
-
-/-- For `t ≠ 0` the derivative of `t ↦ log |1 - exp (-t)|` is `exp (-t) / (1 - exp (-t))`. This is
-the second derivative of `t ↦ Re Li₂(exp (-t))`. -/
-theorem hasDerivAt_log_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
-    HasDerivAt (fun t ↦ log (1 - exp (-t))) (exp (-t) / (1 - exp (-t))) t := by
-  simpa using ((hasDerivAt_neg t).exp.const_sub 1).log (one_sub_exp_neg_ne_zero ht)
-
-/-- For `t ≠ 0` the derivative of `t ↦ exp (-t) / (1 - exp (-t))` is
-`-exp (-t) / (1 - exp (-t)) ^ 2`. This is the third derivative of `t ↦ Re Li₂(exp (-t))`. -/
-theorem hasDerivAt_exp_neg_div_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
-    HasDerivAt (fun t ↦ exp (-t) / (1 - exp (-t))) (-exp (-t) / (1 - exp (-t)) ^ 2) t := by
-  have hexp := (hasDerivAt_neg t).exp
-  refine (hexp.fun_div (hexp.const_sub 1) (one_sub_exp_neg_ne_zero ht)).congr_deriv ?_
-  ring
-
-/-- The function `t ↦ log |1 - exp (-t)|` is smooth at every `s ≠ 0`. -/
-theorem contDiffAt_log_one_sub_exp_neg {s : ℝ} (hs : s ≠ 0) (n : ℕ) :
-    ContDiffAt ℝ n (fun t ↦ log (1 - exp (-t))) s :=
-  ContDiffAt.log (by fun_prop) (one_sub_exp_neg_ne_zero hs)
-
-/-- **The first-order expansion of `F'(t) = log (1 - exp (-t))` at `s ≠ 0`**:
-`F'(s + y) = F'(s) + exp (-s) / (1 - exp (-s)) y + O(y ^ 2)`. -/
-theorem isBigO_log_one_sub_exp_neg_add_sub {s : ℝ} (hs : s ≠ 0) :
-    (fun y ↦ log (1 - exp (-(s + y))) - log (1 - exp (-s)) - exp (-s) / (1 - exp (-s)) * y)
-      =O[𝓝 0] fun y ↦ y ^ 2 := by
-  refine ((contDiffAt_log_one_sub_exp_neg hs 2).isBigO_sub_sum_iteratedDeriv.comp_tendsto
-    (map_add_left_nhds_zero s).le).congr (fun y ↦ ?_) fun y ↦ by simp
-  simp only [Function.comp_apply, Finset.sum_range_succ, Finset.sum_range_zero, iteratedDeriv_zero,
-    iteratedDeriv_one, (hasDerivAt_log_one_sub_exp_neg hs).deriv, add_sub_cancel_left, smul_eq_mul]
-  simp
-  ring
+/-! ### The Taylor expansion at a point `s ≠ 0` -/
 
 /-- **The third-order expansion of `F(t) = Re Li₂(exp (-t))` at `s ≠ 0`**, with the coefficients
 `F'(s) = log (1 - exp (-s))`, `F''(s) = exp (-s) / (1 - exp (-s))` and
@@ -231,8 +199,9 @@ theorem isBigO_dilogExpNeg_add_sub {s : ℝ} (hs : s ≠ 0) :
     filter_upwards [isOpen_ne.mem_nhds hs] with t ht using (hasDerivAt_log_one_sub_exp_neg ht).deriv
   have hu : ∀ᶠ t in 𝓝 s, HasDerivAt dilogExpNeg (log (1 - exp (-t))) t := by
     filter_upwards [isOpen_ne.mem_nhds hs] with t ht using hasDerivAt_dilogExpNeg ht
-  refine (((contDiffAt_log_one_sub_exp_neg hs 3).isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt
-    hu).comp_tendsto (map_add_left_nhds_zero s).le).congr (fun y ↦ ?_) fun y ↦ by simp
+  refine (((contDiffAt_log_one_sub_exp_neg (n := (3 : ℕ))
+    hs).isBigO_sub_sub_sum_iteratedDeriv_of_hasDerivAt hu).comp_tendsto
+      (map_add_left_nhds_zero s).le).congr (fun y ↦ ?_) fun y ↦ by simp
   simp only [Function.comp_apply, Finset.sum_range_succ, Finset.sum_range_zero, iteratedDeriv_zero,
     iteratedDeriv_one, (hasDerivAt_log_one_sub_exp_neg hs).deriv, hd, add_sub_cancel_left,
     smul_eq_mul]

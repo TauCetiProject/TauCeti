@@ -46,6 +46,8 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
   positive definite `A`, and `K_{A,B}` is invariant under permutations of the coordinates.
 * `TauCeti.nahmRogersValue_one`, `TauCeti.nahmRogersValue_two`, `TauCeti.nahmRogersValue_half`: the
   values for the scalar matrices `1` and `2` and for the `1 × 1` matrix `1 / 2`.
+* `TauCeti.nahmLeadingConstant_one`, `TauCeti.nahmLeadingConstant_two`: the leading constants for
+  the scalar matrices `1` and `2`.
 
 ## References
 
@@ -193,5 +195,44 @@ theorem nahmRogersValue_two [DecidableEq ι] :
 theorem nahmRogersValue_half : nahmRogersValue !![(1 / 2 : ℝ)] = π ^ 2 / 10 := by
   simp only [nahmRogersValue_def, nahmSolution_half, sub_sub_cancel, rogers_inv_goldenRatio,
     Finset.univ_unique, Finset.sum_const, Finset.card_singleton, one_smul]
+
+/-- For an identity matrix the leading constant is `∏ i, 2 ^ (-B i)`. -/
+@[simp]
+theorem nahmLeadingConstant_one [DecidableEq ι] (B : ι → ℝ) :
+    nahmLeadingConstant (1 : Matrix ι ι ℝ) B = ∏ i, (1 / 2 : ℝ) ^ B i := by
+  have h : nahmHessian (1 : Matrix ι ι ℝ) (nahmSolution 1) = diagonal fun _ ↦ 2 := by
+    rw [nahmHessian_def, nahmSolution_one, ← diagonal_one, diagonal_add]
+    norm_num
+  have h₂ : (2 : ℝ) ^ (-(1 / 2) : ℝ) * (1 - 1 / 2) ^ (-(1 / 2) : ℝ) = 1 := by
+    rw [← Real.mul_rpow (by norm_num) (by norm_num)]
+    norm_num
+  rw [nahmLeadingConstant_def, h, det_diagonal, ← Real.finsetProd_rpow _ _ fun _ _ ↦ two_pos.le,
+    ← Finset.prod_mul_distrib]
+  simp only [nahmSolution_one, mul_left_comm _ (_ ^ B _), h₂, mul_one]
+
+/-- For the scalar matrix `2` the leading constant is `∏ i, φ ^ (-B i) φ / √(φ + 2)`. -/
+@[simp]
+theorem nahmLeadingConstant_two [DecidableEq ι] (B : ι → ℝ) :
+    nahmLeadingConstant (2 : Matrix ι ι ℝ) B = ∏ i, φ⁻¹ ^ B i * (φ / √(φ + 2)) := by
+  -- `φ` is reducible to `(1 + √5) / 2`; argue from `φ ^ 2 = φ + 1` for an opaque `t` instead.
+  have key (t : ℝ) (ht : t ^ 2 = t + 1) (h₀ : 0 < t) : 0 < 2 + t⁻¹ / (1 - t⁻¹) ∧
+      (2 + t⁻¹ / (1 - t⁻¹)) ^ (-(1 / 2) : ℝ) * (1 - t⁻¹) ^ (-(1 / 2) : ℝ) = t / √(t + 2) := by
+    have h₁ : 1 - t⁻¹ = (t ^ 2)⁻¹ := by
+      field_simp
+      linear_combination ht
+    have h₂ : 2 + t⁻¹ / (1 - t⁻¹) = t + 2 := by
+      rw [h₁]
+      field_simp
+      ring
+    rw [h₂, h₁, Real.rpow_neg (by positivity), Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow,
+      ← Real.sqrt_eq_rpow, Real.sqrt_inv, inv_inv, Real.sqrt_sq h₀.le, inv_mul_eq_div]
+    exact ⟨by positivity, rfl⟩
+  obtain ⟨hpos, hφ⟩ := key φ Real.goldenRatio_sq Real.goldenRatio_pos
+  have h : nahmHessian (2 : Matrix ι ι ℝ) (nahmSolution 2) =
+      diagonal fun _ ↦ 2 + φ⁻¹ / (1 - φ⁻¹) := by
+    rw [nahmHessian_def, nahmSolution_two, ← diagonal_ofNat, diagonal_add]
+  rw [nahmLeadingConstant_def, h, det_diagonal, ← Real.finsetProd_rpow _ _ fun _ _ ↦ hpos.le,
+    ← Finset.prod_mul_distrib]
+  simp only [nahmSolution_two, mul_left_comm _ (_ ^ B _), hφ]
 
 end TauCeti
