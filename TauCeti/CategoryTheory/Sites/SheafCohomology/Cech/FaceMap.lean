@@ -23,8 +23,8 @@ restrict it. The Čech differential is the alternating sum of these maps for the
 ## Main results
 
 * `TauCeti.CategoryTheory.cechFaceMap_map`: restrictions along composable maps compose.
-* `TauCeti.CategoryTheory.cech_d_comp_π`, `TauCeti.CategoryTheory.cech_d_comp_cechFaceMap`: the Čech
-  differential in terms of the restrictions.
+* `TauCeti.CategoryTheory.cech_d_comp_cechFaceMap`: the Čech differential in terms of the
+  restrictions.
 -/
 
 public section
@@ -68,20 +68,13 @@ theorem cechFaceMap_map {l m n : ℕ} (k : Fin (n + 1) → ι) (τ : Fin (m + 1)
   rw [cechFaceMap_def, cechFaceMap_def, Category.assoc, Category.assoc, ← F.map_comp, ← op_comp]
   exact congrArg (fun g ↦ (cechXIso U F l).hom ≫ Pi.π _ (k ∘ τ ∘ σ) ≫ F.map g.op) h
 
-/-- The factors of the Čech differential are the alternating sums of the restrictions along the
-coface maps of vertices. -/
-@[reassoc]
-theorem cech_d_comp_π {n : ℕ} (k : Fin (n + 2) → ι) :
-    ((cechComplexFunctor U).obj F).d n (n + 1) ≫ (cechXIso U F (n + 1)).hom ≫ Pi.π _ k =
-      ∑ m : Fin (n + 2), (-1 : ℤ) ^ (m : ℕ) • cechFaceMap F k m.succAbove :=
-  cechComplexFunctor_obj_d_comp_cechXIso_hom_π U F n k
-
 /-- The restrictions of a Čech differential are alternating sums of restrictions. -/
 @[reassoc]
 theorem cech_d_comp_cechFaceMap {m n : ℕ} (k : Fin (n + 1) → ι) (σ : Fin (m + 2) → Fin (n + 1)) :
     ((cechComplexFunctor U).obj F).d m (m + 1) ≫ cechFaceMap F k σ =
       ∑ j : Fin (m + 2), (-1 : ℤ) ^ (j : ℕ) • cechFaceMap F k (σ ∘ j.succAbove) := by
-  rw [cechFaceMap_def, cech_d_comp_π_assoc, Preadditive.sum_comp]
-  simp [cechFaceMap_map]
+  rw [cechFaceMap_def, cechComplexFunctor_obj_d_comp_cechXIso_hom_π_assoc, Preadditive.sum_comp]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Preadditive.zsmul_comp, ← cechFaceMap_def, cechFaceMap_map]
 
 end TauCeti.CategoryTheory
