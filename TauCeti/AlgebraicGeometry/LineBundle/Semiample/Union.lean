@@ -19,6 +19,7 @@ import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.ToSpecZMod
 import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.ZeroSection
 import TauCeti.Topology.Category.TopCat.Pushout
+
 /-!
 # Gluing semiample line bundles along a union in positive characteristic
 

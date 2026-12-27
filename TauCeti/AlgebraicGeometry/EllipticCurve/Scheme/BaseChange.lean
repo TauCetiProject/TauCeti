@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Points
 import TauCeti.AlgebraicGeometry.EllipticCurve.Projective.Chart.BaseChange
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 -- Proof-only: the body of `projModelVariableChangeIso` is not exposed.
 import all TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ProjModel
 
@@ -314,8 +313,11 @@ base change morphism and `Spec f` is a pullback square. -/
 theorem isPullback_projModelZero_projModelBaseChange :
     IsPullback (W.map f).projModelZero (Spec.map (CommRingCat.ofHom f))
       (W.projModelBaseChange f) W.projModelZero :=
-  (W.isPullback_projModelBaseChange f).of_sections (W.map f).projModelZero_projModelOver
-    W.projModelZero_projModelOver (W.projModelZero_projModelBaseChange f)
+  .of_right
+    (by simpa only [W.projModelZero_projModelOver, (W.map f).projModelZero_projModelOver]
+      using IsPullback.id_horiz (Spec.map (CommRingCat.ofHom f)))
+    (W.projModelZero_projModelBaseChange f)
+    (W.isPullback_projModelBaseChange f).flip
 
 variable {W f} in
 /-- **Pointed cartesian morphisms of projective models.** If `F : projModel V ⟶ projModel W`

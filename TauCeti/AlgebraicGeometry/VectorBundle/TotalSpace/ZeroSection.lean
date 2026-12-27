@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Group
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.Morphisms.Immersion
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.FunctorOfPoints
 
@@ -91,10 +92,9 @@ lemma toUnit_comp_zero_left_eq_comp_totalSpaceZeroSection (T : Over X) :
   rw [Over.comp_left, Over.toUnit_left, totalSpaceZeroSection_def]
 
 /-- The zero section of the total space of a vector bundle is a closed immersion. -/
-instance isClosedImmersion_totalSpaceZeroSection : IsClosedImmersion (totalSpaceZeroSection E) := by
-  have : IsClosedImmersion (totalSpaceZeroSection E ≫ totalSpaceProj E) := by
-    rw [totalSpaceZeroSection_comp_totalSpaceProj]; infer_instance
-  exact .of_comp (totalSpaceZeroSection E) (totalSpaceProj E)
+instance isClosedImmersion_totalSpaceZeroSection : IsClosedImmersion (totalSpaceZeroSection E) :=
+  (totalSpaceZeroSection E).isClosedImmersion_of_comp_eq_id
+    (totalSpaceZeroSection_comp_totalSpaceProj E)
 
 /-- The morphism `X ⟶ 𝕍(E)` of a global section of `E`. -/
 def totalSpaceSection (s : Γ(E.obj, ⊤)) : X ⟶ ((totalSpaceScheme X).obj E).left :=
