@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
+public import TauCeti.Analysis.Multiresolution.RefinableFunction
 import Mathlib.Analysis.Normed.Module.MultipliableUniformlyOn
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Data.Int.Factorization.Basic
@@ -39,8 +40,8 @@ integer.
   equation that is continuous at `0`.
 * `TauCeti.continuous_refinementProduct`: the product is continuous.
 * `TauCeti.refinementProduct_ne_zero_iff`: the product vanishes only where one of its factors does.
-* `TauCeti.isQuadratureMirrorFilter_sum`: the symbol of a finite mask with sum `2` is a quadrature
-  mirror filter as soon as it satisfies the quadrature identity.
+* `TauCeti.isQuadratureMirrorFilter_refinementSymbol`: the symbol of a finite mask with sum `2` is a
+  quadrature mirror filter as soon as it satisfies the quadrature identity.
 * `TauCeti.IsQuadratureMirrorFilter.refinementProduct_intCast`: `θ(n) = 0` for integers `n ≠ 0`.
 
 ## References
@@ -214,19 +215,16 @@ theorem isQuadratureMirrorFilter_cos : IsQuadratureMirrorFilter fun ξ ↦ (Real
     have h : DifferentiableAt ℝ (fun ξ : ℝ ↦ (Real.cos (π * ξ) : ℂ)) 0 := by fun_prop
     simpa using h.isBigO_sub
 
-/-- The symbol `½ ∑ₙ hₙ exp(-2πinξ)` of a finite mask with sum `2` is a quadrature mirror filter as
-soon as it satisfies the quadrature identity. -/
-theorem isQuadratureMirrorFilter_sum {s : Finset ℤ} {h : ℤ → ℂ} (hsum : ∑ n ∈ s, h n = 2)
-    (hq : ∀ ξ : ℝ, ‖(1 / 2 * ∑ n ∈ s, h n * 𝐞 (-(n * ξ)) : ℂ)‖ ^ 2 +
-      ‖(1 / 2 * ∑ n ∈ s, h n * 𝐞 (-(n * (ξ + 1 / 2))) : ℂ)‖ ^ 2 = 1) :
-    IsQuadratureMirrorFilter fun ξ ↦ 1 / 2 * ∑ n ∈ s, h n * 𝐞 (-(n * ξ)) where
-  continuous := by fun_prop
+/-- The symbol of a finite mask with sum `2` is a quadrature mirror filter as soon as it satisfies
+the quadrature identity. -/
+theorem isQuadratureMirrorFilter_refinementSymbol {s : Finset ℤ} {h : ℤ → ℂ}
+    (hsum : ∑ n ∈ s, h n = 2)
+    (hq : ∀ ξ, ‖refinementSymbol s h ξ‖ ^ 2 + ‖refinementSymbol s h (ξ + 1 / 2)‖ ^ 2 = 1) :
+    IsQuadratureMirrorFilter (refinementSymbol s h) where
+  continuous := continuous_refinementSymbol s h
   norm_sq_add_norm_sq := hq
-  isBigO_sub_one := by
-    have hd : DifferentiableAt ℝ (fun ξ : ℝ ↦ (1 / 2 * ∑ n ∈ s, h n * 𝐞 (-(n * ξ)) : ℂ)) 0 := by
-      simp only [fourierChar_apply]
-      fun_prop
-    simpa [hsum] using hd.isBigO_sub
+  isBigO_sub_one := .of_bound _ <| .of_forall fun ξ ↦ by
+    simpa [hsum] using norm_refinementSymbol_sub_le s h ξ 0
 
 namespace IsQuadratureMirrorFilter
 

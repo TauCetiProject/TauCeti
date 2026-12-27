@@ -329,58 +329,50 @@ theorem orthonormal_translateLp_real (hm : IsQuadratureMirrorFilter m) {K : Set 
   rw [key, key, Lp.inner_ofRealCLM_compLp] at hkl
   exact Complex.ofReal_injective (hkl.trans (by split_ifs <;> simp))
 
-/-- **Orthonormal refinable functions from finite masks.** Let the quadrature mirror filter
-`m(ξ) = ½ ∑ₙ hₙ exp(-2πinξ)` be the symbol of a finite real mask `h`. If the product
+/-- **Orthonormal refinable functions from finite masks.** Let the symbol
+`m(ξ) = ½ ∑ₙ hₙ exp(-2πinξ)` of a finite real mask `h` be a quadrature mirror filter. If the product
 `∏_{k ≥ 1} m(ξ / 2ᵏ)` does not vanish on some compact fundamental domain of `ℤ`, there is a real
 `φ ∈ L²(ℝ)` with this product as Fourier transform; it satisfies `φ(x) = ∑ₙ hₙ φ(2x - n)`, and its
 integer translates are orthonormal. -/
-theorem exists_refinable_orthonormal_translateLp (hm : IsQuadratureMirrorFilter m) {s : Finset ℤ}
-    {h : ℤ → ℝ} (hmh : ∀ ξ, m ξ = 1 / 2 * ∑ n ∈ s, (h n : ℂ) * 𝐞 (-(n * ξ)))
+theorem exists_refinable_orthonormal_translateLp {s : Finset ℤ} {h : ℤ → ℝ}
+    (hm : IsQuadratureMirrorFilter (refinementSymbol s fun n ↦ (h n : ℂ)))
     {K : Set ℝ} (hK : IsCompact K)
     (hKd : IsAddFundamentalDomain (AddSubgroup.zmultiples (1 : ℝ)) K)
-    (hne : ∀ ξ ∈ K, refinementProduct m ξ ≠ 0) :
-    ∃ φ : Lp ℝ 2 (volume : Measure ℝ),
-      (φ =ᵐ[volume] fun x ↦ ∑ n ∈ s, h n * φ (2 * x - n)) ∧
+    (hne : ∀ ξ ∈ K, refinementProduct (refinementSymbol s fun n ↦ (h n : ℂ)) ξ ≠ 0) :
+    ∃ φ : Lp ℝ 2 (volume : Measure ℝ), IsRefinable s h φ ∧
       (Orthonormal ℝ fun k : ℤ ↦ volume.translateLp 2 (-(k : ℝ)) φ) ∧
       ⇑(𝓕 (Lp.ofRealLI ℂ 2 volume φ) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
-        refinementProduct m := by
+        refinementProduct (refinementSymbol s fun n ↦ (h n : ℂ)) := by
   obtain ⟨φ, hφ⟩ := hm.exists_fourier_ofRealLI_ae_eq fun ξ ↦ by
-    simp only [hmh, map_mul, map_sum, Complex.conj_ofReal, ← Circle.coe_inv_eq_conj,
-      ← AddChar.map_neg_eq_inv, mul_neg]
+    simp only [refinementSymbol_def, map_div₀, map_mul, map_sum, Complex.conj_ofReal,
+      ← Circle.coe_inv_eq_conj, ← AddChar.map_neg_eq_inv, mul_neg]
     simp [Complex.conj_ofNat]
   refine ⟨φ, ?_, hm.orthonormal_translateLp_real hK hKd hne hφ, hφ⟩
   have h2 : QuasiMeasurePreserving (fun ξ : ℝ ↦ 2 * ξ) :=
     Measure.quasiMeasurePreserving_smul volume two_ne_zero
-  have href := (Lp.ae_eq_sum_smul_comp_two_mul_sub_iff s (fun n ↦ (h n : ℂ))
-    (Lp.ofRealLI ℂ 2 volume φ)).2 <| by
-      filter_upwards [hφ, h2.ae hφ] with ξ h₁ h₂
-      rw [h₁, h₂, refinementProduct_two_mul hm.isBigO_sub_one, smul_eq_mul, hmh]
-  have hreal := Lp.coeFn_ofRealLI (𝕜 := ℂ) φ
-  have hreal' : ∀ᵐ x : ℝ, ∀ n : ℤ, Lp.ofRealLI ℂ 2 volume φ (2 * x - n) = (φ (2 * x - n) : ℂ) :=
-    ae_all_iff.2 fun n ↦
-      h2.ae ((measurePreserving_sub_right volume (n : ℝ)).quasiMeasurePreserving.ae hreal)
-  filter_upwards [href, hreal, hreal'] with x h₁ h₂ h₃
-  rw [h₂] at h₁
-  simp only [h₃, smul_eq_mul] at h₁
-  exact Complex.ofReal_injective (h₁.trans (by push_cast; rfl))
+  have href := (Lp.isRefinable_iff_fourier s (fun n ↦ (h n : ℂ)) (Lp.ofRealLI ℂ 2 volume φ)).2 <| by
+    filter_upwards [hφ, h2.ae hφ] with ξ h₁ h₂
+    rw [h₁, h₂, refinementProduct_two_mul hm.isBigO_sub_one, smul_eq_mul]
+  refine isRefinable_iff.2 ?_
+  filter_upwards [isRefinable_iff.1 (href.congr_ae (Lp.coeFn_ofRealLI (𝕜 := ℂ) φ))] with x hx
+  exact Complex.ofReal_injective (hx.trans (by simp))
 
 /-- The case `K = [-1/2, 1/2]` of
 `TauCeti.IsQuadratureMirrorFilter.exists_refinable_orthonormal_translateLp`: it suffices that the
-symbol `m` of the mask has no zero in `[-1/4, 1/4]`. This is the form that applies to the
+symbol of the mask has no zero in `[-1/4, 1/4]`. This is the form that applies to the
 Daubechies masks, whose symbols vanish only at the half-integers that are not integers. -/
-theorem exists_refinable_orthonormal_translateLp_of_ne_zero (hm : IsQuadratureMirrorFilter m)
-    {s : Finset ℤ} {h : ℤ → ℝ} (hmh : ∀ ξ, m ξ = 1 / 2 * ∑ n ∈ s, (h n : ℂ) * 𝐞 (-(n * ξ)))
-    (hne : ∀ ξ, |ξ| ≤ 1 / 4 → m ξ ≠ 0) :
-    ∃ φ : Lp ℝ 2 (volume : Measure ℝ),
-      (φ =ᵐ[volume] fun x ↦ ∑ n ∈ s, h n * φ (2 * x - n)) ∧
+theorem exists_refinable_orthonormal_translateLp_of_ne_zero {s : Finset ℤ} {h : ℤ → ℝ}
+    (hm : IsQuadratureMirrorFilter (refinementSymbol s fun n ↦ (h n : ℂ)))
+    (hne : ∀ ξ, |ξ| ≤ 1 / 4 → refinementSymbol s (fun n ↦ (h n : ℂ)) ξ ≠ 0) :
+    ∃ φ : Lp ℝ 2 (volume : Measure ℝ), IsRefinable s h φ ∧
       (Orthonormal ℝ fun k : ℤ ↦ volume.translateLp 2 (-(k : ℝ)) φ) ∧
       ⇑(𝓕 (Lp.ofRealLI ℂ 2 volume φ) : Lp ℂ 2 (volume : Measure ℝ)) =ᵐ[volume]
-        refinementProduct m := by
+        refinementProduct (refinementSymbol s fun n ↦ (h n : ℂ)) := by
   have hK : IsAddFundamentalDomain (AddSubgroup.zmultiples (1 : ℝ))
       (Icc (-(1 / 2) : ℝ) (-(1 / 2) + 1)) :=
     (isAddFundamentalDomain_Ioc one_pos _).congr_set Ioc_ae_eq_Icc fun g ↦
       (measurePreserving_vadd g volume).quasiMeasurePreserving
-  refine hm.exists_refinable_orthonormal_translateLp hmh isCompact_Icc hK fun ξ hξ ↦
+  refine hm.exists_refinable_orthonormal_translateLp isCompact_Icc hK fun ξ hξ ↦
     refinementProduct_ne_zero_of_abs_le hm.isBigO_sub_one hne (abs_le.2 ⟨?_, ?_⟩)
   · linarith [hξ.1]
   · linarith [hξ.2]

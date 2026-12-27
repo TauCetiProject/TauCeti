@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
+public import TauCeti.Analysis.Multiresolution.RefinableFunction
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
@@ -13,13 +14,15 @@ import TauCeti.Analysis.Fourier.LpSpace
 
 A function `f ∈ L²(ℝ)` satisfies the refinement equation `f = ∑ₙ cₙ f(2 · - n)`, with a finite sum,
 if and only if its Fourier transform satisfies `𝓕 f(2ξ) = m(ξ) 𝓕 f(ξ)` almost everywhere, where
-`m(ξ) = ½ ∑ₙ cₙ exp(-2πinξ)` is the symbol of the mask `c`. This turns the construction of
-refinable functions, such as the scaling functions of wavelet bases, into the solution of a
-multiplicative functional equation.
+`m(ξ) = ½ ∑ₙ cₙ exp(-2πinξ)` is the symbol of the mask `c`
+(`TauCeti.refinementSymbol`). This turns the construction of refinable functions, such as the
+scaling functions of wavelet bases, into the solution of a multiplicative functional equation. For
+the Fourier integral instead of the `L²` transform, one direction is
+`TauCeti.IsRefinable.fourier_eq_smul_fourier_half`.
 
 ## Main statements
 
-* `MeasureTheory.Lp.ae_eq_sum_smul_comp_two_mul_sub_iff`: the equivalence of the two equations.
+* `MeasureTheory.Lp.isRefinable_iff_fourier`: the equivalence of the two equations.
 
 ## References
 
@@ -29,7 +32,7 @@ multiplicative functional equation.
 
 public section
 
-open Filter Real
+open Filter Real TauCeti
 open scoped FourierTransform
 
 namespace MeasureTheory.Lp
@@ -77,10 +80,9 @@ private theorem coeFn_fourier_atom (f : Lp F 2 (volume : Measure ℝ)) (n : ℤ)
 /-- **The refinement equation on the Fourier side.** For a finite mask `c`, a function `f ∈ L²(ℝ)`
 satisfies `f(x) = ∑ₙ cₙ f(2x - n)` almost everywhere if and only if
 `𝓕 f(2ξ) = (½ ∑ₙ cₙ exp(-2πinξ)) 𝓕 f(ξ)` almost everywhere. -/
-theorem ae_eq_sum_smul_comp_two_mul_sub_iff (s : Finset ℤ) (c : ℤ → ℂ)
+theorem isRefinable_iff_fourier (s : Finset ℤ) (c : ℤ → ℂ)
     (f : Lp F 2 (volume : Measure ℝ)) :
-    (f =ᵐ[volume] fun x ↦ ∑ n ∈ s, c n • f (2 * x - n)) ↔
-      ∀ᵐ ξ : ℝ, 𝓕 f (2 * ξ) = (1 / 2 * ∑ n ∈ s, c n * 𝐞 (-(n * ξ)) : ℂ) • 𝓕 f ξ := by
+    IsRefinable s c f ↔ ∀ᵐ ξ : ℝ, 𝓕 f (2 * ξ) = refinementSymbol s c ξ • 𝓕 f ξ := by
   have h2 : QuasiMeasurePreserving (fun ξ : ℝ ↦ 2 * ξ) :=
     Measure.quasiMeasurePreserving_smul volume two_ne_zero
   have h2' : QuasiMeasurePreserving (fun ξ : ℝ ↦ 2⁻¹ * ξ) :=
@@ -92,19 +94,20 @@ theorem ae_eq_sum_smul_comp_two_mul_sub_iff (s : Finset ℤ) (c : ℤ → ℂ)
       (ae_ball_iff s.countable_toSet).2 fun n _ ↦ coeFn_atom f n] with x h₁ h₂ h₃
     rw [h₁]
     exact Finset.sum_congr rfl fun n hn ↦ by rw [h₂ n hn, Pi.smul_apply, h₃ n hn]
-  have hFR : ∀ᵐ ξ : ℝ, 𝓕 R (2 * ξ) = (1 / 2 * ∑ n ∈ s, c n * 𝐞 (-(n * ξ)) : ℂ) • 𝓕 f ξ := by
+  have hFR : ∀ᵐ ξ : ℝ, 𝓕 R (2 * ξ) = refinementSymbol s c ξ • 𝓕 f ξ := by
     have h : 𝓕 R = ∑ n ∈ s, c n • 𝓕 (atom f n) := by
       simp only [R, FourierTransform.fourier_sum, FourierTransform.fourier_smul]
     filter_upwards [h2.ae (Lp.coeFn_fun_finsetSum s fun n ↦ c n • 𝓕 (atom f n)),
       (ae_ball_iff s.countable_toSet).2 fun n _ ↦ h2.ae (Lp.coeFn_smul (c n) (𝓕 (atom f n))),
       (ae_ball_iff s.countable_toSet).2 fun n _ ↦ coeFn_fourier_atom f n] with ξ h₁ h₂ h₃
-    rw [h, h₁, Finset.mul_sum, Finset.sum_smul]
+    rw [h, h₁, refinementSymbol_def, Finset.sum_div, Finset.sum_smul]
     refine Finset.sum_congr rfl fun n hn ↦ ?_
     rw [h₂ n hn, Pi.smul_apply, h₃ n hn, smul_smul]
     congr 1
     ring
-  calc (f =ᵐ[volume] fun x ↦ ∑ n ∈ s, c n • f (2 * x - n))
-      ↔ f = R := ⟨fun h ↦ Lp.ext (h.trans hR.symm), fun h ↦ (Lp.ext_iff.1 h).trans hR⟩
+  calc IsRefinable s c f
+      ↔ f = R := ⟨fun h ↦ Lp.ext ((isRefinable_iff.1 h).trans hR.symm),
+          fun h ↦ isRefinable_iff.2 ((Lp.ext_iff.1 h).trans hR)⟩
     _ ↔ ⇑(𝓕 f : Lp F 2 (volume : Measure ℝ)) =ᵐ[volume]
         ⇑(𝓕 R : Lp F 2 (volume : Measure ℝ)) := ⟨fun h ↦ by rw [← h], ext_fourier⟩
     _ ↔ ∀ᵐ ξ : ℝ, 𝓕 f (2 * ξ) = 𝓕 R (2 * ξ) :=
