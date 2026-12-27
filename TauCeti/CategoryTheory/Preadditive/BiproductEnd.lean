@@ -7,11 +7,12 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
+public import Mathlib.Data.Matrix.Mul
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
-# Endomorphisms of biproducts with orthogonal summands
+# Endomorphisms of biproducts
 
 An additive functor and a biproduct decomposition of its value induce a ring map on
 endomorphisms at any summand admitting no nonzero maps to the other summands
@@ -27,11 +28,16 @@ morphisms between them in either direction). In an `R`-linear category this is a
 `R`-algebras (`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivPi` and
 `CategoryTheory.Limits.BinaryBicone.IsBilimit.endAlgEquivProd`).
 
-This is the step in the description of the endomorphism algebra of a semisimple object that
-separates its isotypic components: the summands collecting the copies of pairwise
-non-isomorphic simple objects have no nonzero morphisms between them. The statements are for an
-arbitrary bilimit bicone rather than the chosen biproduct, so that they apply to an explicitly
-constructed biproduct.
+In the opposite case, where all summands are copies of one object `M`, the endomorphism ring of the
+biproduct is the matrix ring over `End M`
+(`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
+`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras).
+
+The isomorphism with a product is the step in the description of the endomorphism algebra of a
+semisimple object that separates its isotypic components: the summands collecting the copies of
+pairwise non-isomorphic simple objects have no nonzero morphisms between them. The statements are
+for an arbitrary bilimit bicone rather than the chosen biproduct, so that they apply to an
+explicitly constructed biproduct.
 
 Mathlib's `CategoryTheory.HomOrthogonal.matrixDecomposition` treats the more general morphisms
 between biproducts of copies of the summands, as block-diagonal matrices. It is stated for the
@@ -214,6 +220,87 @@ lemma Bicone.IsBilimit.endAlgEquivPi_symm_apply (R : Type*) [CommSemiring R] [Li
   (rfl)
 
 end Bicone
+
+/-! ### Copies of one object -/
+
+section Copies
+
+variable {J : Type*} [Fintype J] {M : C} {b : Bicone fun _ : J ↦ M}
+
+/-- **The endomorphism ring of a finite biproduct of copies of `M` is the matrix ring over
+`End M`.** An endomorphism `φ` corresponds to the matrix with entry `b.ι j ≫ φ ≫ b.π i` in row `i`
+and column `j`; multiplication in `End M` is composition in the reverse order. -/
+noncomputable def Bicone.IsBilimit.endRingEquivMatrix (hb : b.IsBilimit) :
+    End b.pt ≃+* Matrix J J (End M) where
+  toFun φ := .of fun i j ↦ .of (b.ι j ≫ φ.asHom ≫ b.π i)
+  invFun A := .of (∑ i, ∑ j, b.π j ≫ (A i j).asHom ≫ b.ι i)
+  left_inv φ := by
+    ext
+    conv_rhs => rw [← Category.id_comp φ.asHom, ← Category.comp_id φ.asHom, ← IsBilimit.total hb]
+    simp only [sum_comp, comp_sum, Category.assoc, Matrix.of_apply]
+  right_inv A := by
+    classical
+    ext i j
+    simp only [Matrix.of_apply, sum_comp, comp_sum, Category.assoc]
+    rw [Finset.sum_eq_single i (fun k _ hk ↦ ?_) (by simp),
+      Finset.sum_eq_single j (fun k _ hk ↦ ?_) (by simp)]
+    · simp
+    · rw [← Category.assoc, bicone_ι_π_ne b hk.symm, zero_comp]
+    · simp [bicone_ι_π_ne b hk]
+  map_mul' φ ψ := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.mul_apply, End.mul_asHom, End.sum_asHom, Category.assoc]
+    conv_lhs => rw [← Category.id_comp (φ.asHom ≫ b.π i), ← IsBilimit.total hb]
+    simp only [sum_comp, comp_sum, Category.assoc]
+  map_add' φ ψ := by
+    ext i j
+    simp
+
+/-- The entry at `(i, j)` of the matrix of an endomorphism is its component from the `j`-th to the
+`i`-th copy. -/
+@[simp]
+lemma Bicone.IsBilimit.endRingEquivMatrix_apply_asHom (hb : b.IsBilimit) (φ : End b.pt)
+    (i j : J) : (hb.endRingEquivMatrix φ i j).asHom = b.ι j ≫ φ.asHom ≫ b.π i :=
+  (rfl)
+
+/-- The endomorphism with a given matrix is the sum of the composites of the projections, the
+entries and the inclusions. -/
+@[simp]
+lemma Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom (hb : b.IsBilimit)
+    (A : Matrix J J (End M)) :
+    (hb.endRingEquivMatrix.symm A).asHom = ∑ i, ∑ j, b.π j ≫ (A i j).asHom ≫ b.ι i :=
+  (rfl)
+
+/-- In an `R`-linear category, the endomorphism algebra of a finite biproduct of copies of `M` is
+the matrix algebra over `End M`. -/
+noncomputable def Bicone.IsBilimit.endAlgEquivMatrix (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) : End b.pt ≃ₐ[R] Matrix J J (End M) :=
+  AlgEquiv.ofCommutes hb.endRingEquivMatrix fun r ↦ by
+    ext i j
+    obtain rfl | h := eq_or_ne i j
+    · simp [Matrix.algebraMap_matrix_apply, Algebra.algebraMap_eq_smul_one]
+    · simp [Matrix.algebraMap_matrix_apply, Algebra.algebraMap_eq_smul_one, h,
+        bicone_ι_π_ne b h.symm]
+
+/-- The algebra isomorphism `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` has the
+underlying function of the ring isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`. -/
+@[simp]
+lemma Bicone.IsBilimit.endAlgEquivMatrix_apply (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) (φ : End b.pt) :
+    hb.endAlgEquivMatrix R φ = hb.endRingEquivMatrix φ :=
+  (rfl)
+
+/-- The inverse of the algebra isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` is the inverse of the ring isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`. -/
+@[simp]
+lemma Bicone.IsBilimit.endAlgEquivMatrix_symm_apply (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) (A : Matrix J J (End M)) :
+    (hb.endAlgEquivMatrix R).symm A = hb.endRingEquivMatrix.symm A :=
+  (rfl)
+
+end Copies
 
 /-! ### Two summands -/
 

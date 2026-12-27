@@ -245,6 +245,18 @@ theorem coe_mulEquiv_apply (P : IntegralPointsPresentation n I A)
   simp only [mulEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_symm_apply]
   exact coe_hopfIdealPointsSubgroupMulEquiv_apply n I A q
 
+/-- A homomorphism `f` to the closed subgroup of `GLₙ` defined by `I`, evaluated at a point and read
+as a matrix, is the composite homomorphism to `GLₙ` evaluated at that point. -/
+-- Not `@[simp]`: `coe_mulEquiv_apply` already rewrites the left side.
+theorem coe_mulEquiv_mapDomain (P : IntegralPointsPresentation n I A) {K : _root_.CommHopfAlgCat ℤ}
+    (f : CommHopfAlgCat.quotient (coordinateHopfAlgebra ℤ n) I ⟶ K)
+    (q : HopfAlgebra.points (R := ℤ) (H := K) A) :
+    (P.mulEquiv (f.hom.mapDomain q) : Matrix.GeneralLinearGroup (Fin n) A) =
+      pointsMulEquiv n
+        ((CommHopfAlgCat.mkQuotient (coordinateHopfAlgebra ℤ n) I ≫ f).hom.mapDomain q) := by
+  rw [coe_mulEquiv_apply, CommHopfAlgCat.coe_quotientPointsHom, CommHopfAlgCat.hom_comp,
+    BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+
 /-- The inverse representing equivalence recovers the ambient point of the underlying matrix. -/
 @[simp↓]
 theorem quotientPointsHom_mulEquiv_symm (P : IntegralPointsPresentation n I A)

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Algebra.Module.LinearMap.FiniteRank
 import TauCeti.Analysis.Fredholm.Compatibility
 import TauCeti.Analysis.Fredholm.FiniteRank
 import TauCeti.Analysis.InnerProductSpace.RankOne
@@ -25,6 +26,13 @@ argument. This file treats the equation of the second kind
 
 on an arbitrary inner product space `E` over `𝕜 = ℝ` or `ℂ`, for vectors `f, g : ι → E` indexed by a
 finite type, and identifies `K` with the integral operator of the kernel when `E = L²`.
+
+The reduction to a linear system holds for every finite-rank perturbation of the identity
+`u ↦ u + ∑ⱼ φⱼ(u) fⱼ` of a module, with linear functionals `φⱼ` in place of `⟪gⱼ, ·⟫`
+(`TauCeti.one_add_sum_smulRight_apply_eq_and_iff` and the lemmas following it, in
+`TauCeti.Algebra.Module.LinearMap.FiniteRank`). This also covers degenerate kernels on other
+function spaces, such as `C(G, 𝕜)` in `TauCeti.MeasureTheory.Integral.Kernel.Degenerate`, where
+the kernel is paired bilinearly.
 
 The equation reduces to a linear system of size `#ι`. Writing `cᵢ = ⟪gᵢ, u⟫`, a vector `u` solves
 it exactly when `c` solves
@@ -80,11 +88,20 @@ open scoped InnerProductSpace ComplexConjugate Matrix
 
 namespace TauCeti
 
+/-! ### Rank-one operators on inner product spaces -/
+
 variable {𝕜 E ι : Type*} [RCLike 𝕜] [Fintype ι]
 
 section Seminormed
 
 variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] [DecidableEq ι]
+
+omit [DecidableEq ι] in
+/-- `u ↦ u + ∑ⱼ ⟪gⱼ, u⟫ fⱼ` is the perturbation of the identity by the functionals `⟪gⱼ, ·⟫`. -/
+private theorem toLinearMap_one_add_sum_rankOne (f g : ι → E) :
+    ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) : E →ₗ[𝕜] E) =
+      1 + ∑ j, (innerₛₗ 𝕜 (g j)).smulRight (f j) := by
+  simp [toLinearMap_rankOne]
 
 /-- **Reduction of a degenerate-kernel equation to a linear system.** Let
 `K u = ∑ⱼ ⟪gⱼ, u⟫ fⱼ`. A vector `u` solves `u + K u = h` with coefficients `cᵢ = ⟪gᵢ, u⟫` exactly
@@ -95,25 +112,8 @@ theorem one_add_sum_rankOne_apply_eq_and_iff (f g : ι → E) {u h : E} {c : ι 
     ((1 + ∑ j, rankOne 𝕜 (f j) (g j)) u = h ∧ (fun i ↦ ⟪g i, u⟫_𝕜) = c) ↔
       (1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜) *ᵥ c = (fun i ↦ ⟪g i, h⟫_𝕜) ∧
         u = h - ∑ j, c j • f j := by
-  have hK : ∀ v : E, (1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) v =
-      v + ∑ j, ⟪g j, v⟫_𝕜 • f j := fun v ↦ by simp
-  have hM : ∀ d : ι → 𝕜, ∀ i, ((1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜) *ᵥ d) i =
-      d i + ∑ j, ⟪g i, f j⟫_𝕜 * d j := fun d i ↦ by
-    rw [Matrix.add_mulVec, Matrix.one_mulVec]
-    simp [Matrix.mulVec, dotProduct]
-  rw [hK]
-  constructor
-  · -- Pairing `u + ∑ⱼ cⱼ fⱼ = h` with `gᵢ` gives the `i`-th equation of the system.
-    rintro ⟨hu, rfl⟩
-    refine ⟨funext fun i ↦ ?_, eq_sub_of_add_eq hu⟩
-    rw [hM, ← hu]
-    simp [inner_add_right, inner_sum, inner_smul_right, mul_comm]
-  · -- The `i`-th equation of the system says that `h - ∑ⱼ cⱼ fⱼ` has coefficient `cᵢ`.
-    rintro ⟨hc, rfl⟩
-    have hu : ∀ i, ⟪g i, h - ∑ j, c j • f j⟫_𝕜 = c i := fun i ↦ by
-      rw [inner_sub_right, inner_sum, ← congrFun hc i, hM]
-      simp [inner_smul_right, mul_comm]
-    simp [hu]
+  simpa [← toLinearMap_one_add_sum_rankOne] using
+    one_add_sum_smulRight_apply_eq_and_iff (fun j ↦ innerₛₗ 𝕜 (g j)) f (u := u) (h := h) (c := c)
 
 /-- **Solvability of a degenerate-kernel equation.** `u + K u = h`, with
 `K u = ∑ⱼ ⟪gⱼ, u⟫ fⱼ`, has a solution exactly when the linear system
@@ -121,11 +121,8 @@ theorem one_add_sum_rankOne_apply_eq_and_iff (f g : ι → E) {u h : E} {c : ι 
 theorem mem_range_one_add_sum_rankOne_iff (f g : ι → E) {h : E} :
     h ∈ LinearMap.range ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) : E →ₗ[𝕜] E) ↔
       ∃ c, (1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜) *ᵥ c = fun i ↦ ⟪g i, h⟫_𝕜 := by
-  constructor
-  · rintro ⟨u, hu⟩
-    exact ⟨_, ((one_add_sum_rankOne_apply_eq_and_iff f g).1 ⟨hu, rfl⟩).1⟩
-  · rintro ⟨c, hc⟩
-    exact ⟨_, ((one_add_sum_rankOne_apply_eq_and_iff f g).2 ⟨hc, rfl⟩).1⟩
+  simpa [toLinearMap_one_add_sum_rankOne] using
+    mem_range_one_add_sum_smulRight_iff (fun j ↦ innerₛₗ 𝕜 (g j)) f (h := h)
 
 /-- The homogeneous equation `u + ∑ⱼ ⟪gⱼ, u⟫ fⱼ = 0` has as many linearly independent solutions as
 the homogeneous system `cᵢ + ∑ⱼ ⟪gᵢ, fⱼ⟫ cⱼ = 0`: `u ↦ (⟪gᵢ, u⟫)ᵢ` is a linear isomorphism
@@ -133,53 +130,19 @@ between the two solution spaces, with inverse `c ↦ -∑ⱼ cⱼ fⱼ`. -/
 theorem finrank_ker_one_add_sum_rankOne (f g : ι → E) :
     finrank 𝕜 (LinearMap.ker ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) : E →ₗ[𝕜] E)) =
       finrank 𝕜 (LinearMap.ker (1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜).mulVecLin) := by
-  set M := 1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜
-  -- The coefficient map `u ↦ (⟪gᵢ, u⟫)ᵢ` and the reconstruction `c ↦ -∑ⱼ cⱼ fⱼ`.
-  let B : E →ₗ[𝕜] ι → 𝕜 := LinearMap.pi fun i ↦ innerₛₗ 𝕜 (g i)
-  let A : (ι → 𝕜) →ₗ[𝕜] E := -Fintype.linearCombination 𝕜 f
-  -- The homogeneous case of `one_add_sum_rankOne_apply_eq_and_iff`, in terms of `B` and `A`.
-  have hmem : ∀ u c, ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) u = 0 ∧ B u = c) ↔
-      (M.mulVecLin c = 0 ∧ u = A c) := fun u c ↦ by
-    have hb : (fun i ↦ ⟪g i, (0 : E)⟫_𝕜) = 0 := funext fun _ ↦ inner_zero_right _
-    have hA : A c = 0 - ∑ j, c j • f j := by simp [A, Fintype.linearCombination_apply]
-    rw [Matrix.mulVecLin_apply, hA, ← hb]
-    exact one_add_sum_rankOne_apply_eq_and_iff f g
-  have hB : ∀ u ∈ LinearMap.ker ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) : E →ₗ[𝕜] E),
-      B u ∈ LinearMap.ker M.mulVecLin := fun u hu ↦ ((hmem u _).1 ⟨hu, rfl⟩).1
-  have hA : ∀ c ∈ LinearMap.ker M.mulVecLin,
-      A c ∈ LinearMap.ker ((1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) : E →ₗ[𝕜] E) :=
-    fun c hc ↦ ((hmem _ c).2 ⟨hc, rfl⟩).1
-  refine LinearEquiv.finrank_eq (LinearEquiv.ofLinearMap (B.restrict hB) (A.restrict hA) ?_ ?_)
-  · ext c : 2
-    exact ((hmem _ c).2 ⟨c.property, rfl⟩).2
-  · ext u : 2
-    exact ((hmem u _).1 ⟨u.property, rfl⟩).2.symm
+  rw [toLinearMap_one_add_sum_rankOne]
+  have h := finrank_ker_one_add_sum_smulRight (fun j ↦ innerₛₗ 𝕜 (g j)) f
+  simp only [innerₛₗ_apply_apply] at h
+  exact h
 
 /-- **Fredholm's criterion for degenerate kernels.** `u ↦ u + ∑ⱼ ⟪gⱼ, u⟫ fⱼ` is bijective exactly
 when the matrix `1 + G`, `Gᵢⱼ = ⟪gᵢ, fⱼ⟫`, has nonzero determinant. -/
 theorem bijective_one_add_sum_rankOne_iff (f g : ι → E) :
     Function.Bijective (1 + ∑ j, rankOne 𝕜 (f j) (g j) : E →L[𝕜] E) ↔
       (1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜).det ≠ 0 := by
-  set M := 1 + Matrix.of fun i j ↦ ⟪g i, f j⟫_𝕜
-  rw [← isUnit_iff_ne_zero, ← Matrix.isUnit_iff_isUnit_det]
-  constructor
-  · -- A null vector `c` of `1 + G` gives the solution `-∑ⱼ cⱼ fⱼ` of the homogeneous equation,
-    -- whose coefficients are `c`.
-    refine fun hT ↦ Matrix.mulVec_injective_iff_isUnit.1 fun c c' hcc' ↦ ?_
-    rw [← sub_eq_zero, ← Matrix.mulVec_sub] at hcc'
-    have hc : M *ᵥ (c - c') = fun i ↦ ⟪g i, (0 : E)⟫_𝕜 := by simpa [Pi.zero_def] using hcc'
-    obtain ⟨hu, hcu⟩ := (one_add_sum_rankOne_apply_eq_and_iff f g).2 ⟨hc, rfl⟩
-    rw [← sub_eq_zero, ← hcu, hT.1 (hu.trans (map_zero _).symm)]
-    simp [Pi.zero_def]
-  · intro hM
-    refine ⟨(injective_iff_map_eq_zero _).2 fun u hu ↦ ?_, fun h ↦ ?_⟩
-    · obtain ⟨hc, hu'⟩ := (one_add_sum_rankOne_apply_eq_and_iff f g).1 ⟨hu, rfl⟩
-      have h0 := Matrix.mulVec_injective_iff_isUnit.2 hM
-        (hc.trans ((funext fun _ ↦ inner_zero_right _).trans (Matrix.mulVec_zero M).symm))
-      rw [hu']
-      simp [congrFun h0]
-    · obtain ⟨c, hc⟩ := Matrix.mulVec_surjective_iff_isUnit.2 hM fun i ↦ ⟪g i, h⟫_𝕜
-      exact ⟨_, ((one_add_sum_rankOne_apply_eq_and_iff f g).2 ⟨hc, rfl⟩).1⟩
+  have h := bijective_one_add_sum_smulRight_iff (fun j ↦ innerₛₗ 𝕜 (g j)) f
+  rw [← toLinearMap_one_add_sum_rankOne, ContinuousLinearMap.coe_coe, isUnit_iff_ne_zero] at h
+  simpa using h
 
 end Seminormed
 

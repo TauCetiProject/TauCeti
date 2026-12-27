@@ -8,6 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 import Mathlib.CategoryTheory.Sites.EffectiveEpimorphic
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Fpqc covers by a single morphism
@@ -27,6 +29,8 @@ together.
   morphisms which by themselves are coverings for Mathlib's fpqc precoverage.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
   `TauCeti.AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
+* `TauCeti.AlgebraicGeometry.IsFpqcCover.sigmaDesc`: the coproduct of the members of an open cover
+  is an fpqc cover.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base
   change.
 * `TauCeti.AlgebraicGeometry.IsFpqcCover.effectiveEpi`: fpqc covers are effective epimorphisms.
@@ -79,6 +83,11 @@ flat morphisms locally of finite presentation, by `AlgebraicGeometry.Universally
 instance (priority := low) of_universallyOpen (f : X ⟶ Y) [Surjective f] [Flat f]
     [UniversallyOpen f] : IsFpqcCover f :=
   ⟨‹_›, ‹_›, .of_isOpenMap (𝒰 := f.cover (P := ⊤) trivial) fun _ ↦ f.isOpenMap⟩
+
+/-- The morphism from the coproduct of the members of an open cover is an fpqc cover. -/
+instance sigmaDesc (𝒰 : X.OpenCover) [Small.{u} 𝒰.I₀] : IsFpqcCover (Sigma.desc 𝒰.f) := by
+  have : Surjective (Sigma.desc 𝒰.f) := .sigmaDesc_of_union_range_eq_univ 𝒰.iUnion_range
+  infer_instance
 
 /-- A morphism is an fpqc cover if and only if it is, by itself, a covering for Mathlib's fpqc
 precoverage. -/
@@ -154,9 +163,8 @@ theorem isQuotientMap (f : X ⟶ Y) [IsFpqcCover f] : Topology.IsQuotientMap f :
   rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
   refine (Y.affineCover.f i).isOpenEmbedding.isOpenMap _ ?_
   -- The preimage of `s` in `V` through `g` is its preimage through `f`, by `pullback.condition`.
-  have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) := by
-    ext x
-    simp [g, ← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base, pullback.condition]
+  have hV : (V.ι ≫ g) ⁻¹' (Y.affineCover.f i ⁻¹' s) = (V.ι ≫ pullback.snd _ f) ⁻¹' (f ⁻¹' s) :=
+    Scheme.Hom.preimage_preimage_eq_of_comp_eq (by simp [g, pullback.condition]) s
   rw [← (Flat.isQuotientMap_of_surjective (V.ι ≫ g)).isOpen_preimage, hV]
   exact hs.preimage (Scheme.Hom.continuous _)
 

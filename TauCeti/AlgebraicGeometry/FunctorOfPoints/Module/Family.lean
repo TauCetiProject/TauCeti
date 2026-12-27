@@ -31,6 +31,9 @@ This is the form used to compare descent data with coalgebras.
 * `TauCeti.CommAlgCat.moduleFamily`: the module pseudofunctor on `(CommAlgCat R)ᵒᵖ`.
 * `TauCeti.CommAlgCat.moduleAdjFamily`: its lift to adjunctions between extension and restriction
   of scalars.
+* `TauCeti.CommAlgCat.moduleFamily_mapComp'_hom_app` and its `inv` version: the composition
+  isomorphisms of `moduleFamily R` at arbitrary factorizations `f ≫ g = fg` are
+  `ModuleCat.extendScalarsComp'`.
 * `TauCeti.CommAlgCat.moduleAdjFamily_comp_forget₁_mapComp'_hom_app` and its `inv` version: the
   composition isomorphisms of `moduleAdjFamily R` at arbitrary factorizations `f ≫ g = fg` are
   `ModuleCat.extendScalarsComp'`.
@@ -88,6 +91,36 @@ lemma moduleFamily_mapComp {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)�
     (moduleFamily R).mapComp f g = Cat.Hom.isoMk
       (extendScalarsComp f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom) :=
   rfl
+
+/-- The composition isomorphisms of `moduleFamily R` at an arbitrary factorization `f ≫ g = fg` are
+`ModuleCat.extendScalarsComp'` (hom part). -/
+@[simp]
+lemma moduleFamily_mapComp'_hom_app
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    (h : f ≫ g = fg) (N : (moduleFamily R).obj S) :
+    ((moduleFamily R).mapComp' f g fg h).hom.toNatTrans.app N =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).hom.app N := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- `mapComp f g` is `extendScalarsComp` by definition (`moduleFamily_mapComp`).
+  exact (congrArg (fun e ↦ e.hom.app N)
+    (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
+
+/-- The composition isomorphisms of `moduleFamily R` at an arbitrary factorization `f ≫ g = fg` are
+`ModuleCat.extendScalarsComp'` (inv part). -/
+@[simp]
+lemma moduleFamily_mapComp'_inv_app
+    {S T U : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ} (f : S ⟶ T) (g : T ⟶ U) (fg : S ⟶ U)
+    (h : f ≫ g = fg) (N : (moduleFamily R).obj S) :
+    ((moduleFamily R).mapComp' f g fg h).inv.toNatTrans.app N =
+      (extendScalarsComp' f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom
+        fg.as.unop.unop.hom.toRingHom (by subst h; rfl)).inv.app N := by
+  subst h
+  rw [Pseudofunctor.mapComp'_eq_mapComp]
+  -- `mapComp f g` is `extendScalarsComp` by definition (`moduleFamily_mapComp`).
+  exact (congrArg (fun e ↦ e.inv.app N)
+    (extendScalarsComp'_rfl f.as.unop.unop.hom.toRingHom g.as.unop.unop.hom.toRingHom)).symm
 
 @[simp]
 lemma moduleAdjFamily_obj (S : LocallyDiscrete ((CommAlgCat.{v} R)ᵒᵖ)ᵒᵖ) :

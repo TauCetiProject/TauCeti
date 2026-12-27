@@ -319,4 +319,22 @@ theorem antitoneOn_setLIntegral_Ioo_div {μ : Measure ℝ} {f g : ℝ → ℝ≥
   exact add_le_add ((ENNReal.div_mul_cancel (hG0 s hs) (hG_top s hs) :
     q * (∫⁻ x in Ioo a s, g x ∂μ) = ∫⁻ x in Ioo a s, f x ∂μ).symm.le) htail
 
+/-- If the density ratio decreases on each ray, integrating the radial integrals over the
+parameter space preserves the comparison with a common radial weight. -/
+theorem antitoneOn_lintegral_setLIntegral_Ioo_div {ν : Measure ℝ} {f : α → ℝ → ℝ≥0∞}
+    {g : ℝ → ℝ≥0∞} {a R : ℝ} (hg : Measurable g) (hg₀ : ∀ x ∈ Ioo a R, g x ≠ 0)
+    (hg_top : ∀ x ∈ Ioo a R, g x ≠ ⊤)
+    (hm : ∀ u, AntitoneOn (fun x ↦ f u x / g x) (Ioo a R))
+    (hG₀ : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂ν) ≠ 0)
+    (hG_top : ∀ r ∈ Ioc a R, (∫⁻ x in Ioo a r, g x ∂ν) ≠ ⊤) :
+    AntitoneOn (fun r ↦ (∫⁻ u, (∫⁻ x in Ioo a r, f u x ∂ν) ∂μ) /
+      (∫⁻ x in Ioo a r, g x ∂ν)) (Ioc a R) := by
+  intro s hs t ht hst
+  simp only [ENNReal.div_eq_inv_mul]
+  rw [← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hG₀ t ht)),
+    ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.mpr (hG₀ s hs))]
+  refine lintegral_mono fun u ↦ ?_
+  simpa only [ENNReal.div_eq_inv_mul] using
+    antitoneOn_setLIntegral_Ioo_div hg hg₀ hg_top (hm u) hG₀ hG_top hs ht hst
+
 end TauCeti

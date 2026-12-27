@@ -19,7 +19,9 @@ representation commutes with extension to any commutative `A`-algebra `B`. In pa
 identifies the fixed vectors after specialization along a quotient of the coefficient ring.
 The comparison is the base change of the inclusion of the invariant submodule, and its inverse
 is induced by `Representation.smoothAverage` with its codomain restricted to the invariants. Both
-come from `LinearMap.IsProj.baseChangeEquiv`.
+come from `LinearMap.IsProj.baseChangeEquiv`. In the other direction, the averaging projector does
+not change under restriction of scalars
+(`Representation.smoothAverage_restrictScalars_apply`).
 
 If the pro-order of `K` is only invertible in `B`, averaging after scalar extension still gives a
 map `Representation.coinvariantsAverage` from the coinvariants over `A` to the invariants in
@@ -38,6 +40,21 @@ namespace Representation
 variable {A B K V : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group K]
   [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V] [Module A V]
   (σ : Representation A K V) [IsSmooth σ] (hK : TauCeti.HasUnitProOrder A K)
+
+/-- The averaging projector of a representation over `B` is also the averaging projector of the
+representation over `A` obtained by restriction of scalars. -/
+theorem smoothAverage_restrictScalars_apply {W : Type*} [AddCommGroup W] [Module A W] [Module B W]
+    [IsScalarTower A B W] (τ : Representation B K W) [IsSmooth τ]
+    (hKB : TauCeti.HasUnitProOrder B K) (w : W) :
+    (τ.restrictScalars A).smoothAverage hK w = τ.smoothAverage hKB w := by
+  -- `e_B` is constant on orbits, so `e_B (e_A w) = e_B w`; and `e_A w` is invariant.
+  have h := (τ.restrictScalars A).map_smoothAverage_of_forall_apply_eq hK
+    ((τ.smoothAverage hKB).restrictScalars A) (v := w) (by simp)
+  rw [← LinearMap.restrictScalars_apply A (τ.smoothAverage hKB) w, ← h,
+    LinearMap.restrictScalars_apply]
+  refine (τ.smoothAverage_apply_of_mem_invariants hKB fun k ↦ ?_).symm
+  exact (τ.restrictScalars_apply A k _).symm.trans
+    ((τ.restrictScalars A).apply_smoothAverage_apply hK k w)
 
 /-- Extending scalars on the averaging projector gives the averaging projector for the
 base-changed representation. -/

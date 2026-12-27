@@ -65,6 +65,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the evaluation.
 * `twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f`: `dgMorseComplexPullbackIso` is
   the identity of the underlying functions on the critical points.
+* `twistedCochainComplexXEquiv_comp_shiftFunctorZero'_hom_app_comp_dgMorseComplexPullbackIso_hom_f`:
+  the same after the identification of a shift by `0` with the identity.
 * `dgMorseComplexPullbackIso_hom_naturality`: the isomorphisms are natural in the coefficients.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexPullbackIso_hom`: the isomorphisms compose
   along composites of based maps.
@@ -210,6 +212,36 @@ theorem twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f
           ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule n a).val x) :=
   TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexIsoOfMapEq_hom_f
     (loopChainMap R g hg) (hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S) 𝓖 n a
+
+/-- After the identification of a shift by `0` with the identity, `dgMorseComplexPullbackIso` is
+still the identity of the underlying functions on the critical points: a morphism `ψ` into the
+shifted DG Morse complex with pulled-back coefficients, followed by the identification and by the
+isomorphism, has the underlying functions of `ψ`. -/
+theorem
+  twistedCochainComplexXEquiv_comp_shiftFunctorZero'_hom_app_comp_dgMorseComplexPullbackIso_hom_f
+    (𝓖 : DGLocalSystem.{uM} Y' y₁ R) {s : ℤ} (hs : s = 0) {K : CochainComplex (ModuleCat R) ℤ}
+    (ψ : K ⟶ (hX.dgMorseComplex hf hdense hθ hc S ((DGLocalSystem.pullback R g hg).obj 𝓖))⟦s⟧)
+    (n : ℤ) (a : K.X n) :
+    (twistedCochainComplexXEquiv
+        (hX.barraudCorneaCocycle hf hdense (θ := g.comp θ)
+          (comp_apply_criticalPoints_eq hθ g hg) hc S).mem_graded
+        (hX.barraudCorneaCocycle hf hdense (θ := g.comp θ)
+          (comp_apply_criticalPoints_eq hθ g hg) hc S).twisting
+        𝓖.isDGRightModule n
+        (((ψ ≫ (CochainComplex.shiftFunctorZero' (ModuleCat R) s hs).hom.app _ ≫
+          (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓖).hom).f n).hom a) :
+          criticalPoints 𝓘(ℝ, E) f → 𝓖) =
+      fun x ↦ DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓖
+        ((twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
+          (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting
+          ((DGLocalSystem.pullback R g hg).obj 𝓖).isDGRightModule (n + s)
+          ((ψ.f n).hom a)).val x) := by
+  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  refine (twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hX hf hdense hθ g hg hc S 𝓖 n
+    _).trans ?_
+  -- The component of the identification of the shift by `0` is `XIsoOfEq` only after unfolding
+  -- `CochainComplex.shiftFunctorObjXIso`, so the two rewrites are up to that unfolding.
+  erw [CochainComplex.shiftFunctorZero'_hom_app_f, twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
 
 /-- The inverse of `dgMorseComplexPullbackIso` is the identity of the underlying functions on the
 critical points. -/

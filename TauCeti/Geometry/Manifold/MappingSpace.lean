@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SemilocallySimplyConnected.FreeLoop
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
-public import TauCeti.Topology.MappingSpace.FreeLoop
+public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import TauCeti.Topology.MappingSpace.NeighborhoodRetract
 import TauCeti.Topology.Connected.LocallyPathConnected
 

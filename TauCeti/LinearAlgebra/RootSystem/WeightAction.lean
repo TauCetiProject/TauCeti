@@ -25,7 +25,8 @@ arise, for finitely many roots.
   roots `± (1, 0)`, the shear `(x, y) ↦ (x + y, y)` fixes the roots and moves the coroots. It is
   enough if `g` also normalizes a finite group containing the reflections
   (`RootPairing.mem_range_weightHom_of_conj_mem`). For the root datum of a reductive group with
-  respect to a maximal torus, the Weyl group is such a group.
+  respect to a maximal torus, the Weyl group is such a group. It acts on the characters of the
+  torus, so the finite group is allowed to live in any group containing the linear automorphisms.
 
 A group acting on the weight space by such automorphisms acts on the root pairing
 (`RootPairing.autOfWeightAction`).
@@ -125,11 +126,15 @@ theorem mem_range_weightHom_iff_forall_reflection [IsAddTorsionFree R]
 
 /-- **Preserving the roots is enough for automorphisms normalizing a finite group that contains the
 reflections.** Conjugating the reflection in a root gives the reflection of the finite group in the
-image root, and a finite group contains only one. -/
-theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R]
-    (W : Subgroup (M ≃ₗ[R] M)) [Finite W] (hW : ∀ i, P.reflection i ∈ W) {g : M ≃ₗ[R] M}
-    (hg : ∀ w ∈ W, g * w * g⁻¹ ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
+image root, and a finite group contains only one. The finite group `W` is a subgroup of any group
+`G` into which the linear automorphisms embed by `φ`, such as the automorphisms of a character group
+identified with `M`. -/
+theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R] {G : Type*} [Group G]
+    {φ : (M ≃ₗ[R] M) →* G} (hφ : Function.Injective φ) (W : Subgroup G) [Finite W]
+    (hW : ∀ i, φ (P.reflection i) ∈ W) {g : M ≃ₗ[R] M}
+    (hg : ∀ w, φ w ∈ W → φ (g * w * g⁻¹) ∈ W) (hroot : ∀ i, g (P.root i) ∈ range P.root) :
     g ∈ (Equiv.weightHom P).range := by
+  have : Finite (W.comap φ) := ((W : Set G).toFinite.preimage hφ.injOn).to_subtype
   refine mem_range_weightHom_iff.mpr fun i ↦ ?_
   obtain ⟨j, hj⟩ := hroot i
   refine ⟨j, hj.symm, fun x ↦ ?_⟩
@@ -143,7 +148,7 @@ theorem mem_range_weightHom_of_conj_mem [IsAddTorsionFree R]
     ext y
     obtain ⟨y, rfl⟩ := g.surjective y
     simp [f, hginv, reflection_apply, Module.reflection_apply, hj]
-  have h := Dual.eq_of_reflection_mem W (P.coroot_root_two j) hf (hW j)
+  have h := Dual.eq_of_reflection_mem (W.comap φ) (P.coroot_root_two j) hf (hW j)
     (hfW ▸ hg _ (hW i))
   simpa [f, hginv] using LinearMap.congr_fun h (g x)
 

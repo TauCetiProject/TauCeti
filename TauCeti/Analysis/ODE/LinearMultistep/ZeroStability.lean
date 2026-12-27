@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Div
 public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Algebra.LinearRecurrence.NatShift
 public import TauCeti.Analysis.ODE.LinearMultistep.Order
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Algebra.Polynomial.Roots
@@ -63,14 +64,21 @@ variable {k : ℕ} (m : LinearMultistepMethod k)
 
 /-! ### Solutions of the homogeneous recurrence from roots of `ρ` -/
 
+/-- The first characteristic polynomial `ρ`, evaluated at the shift of sequences in a real vector
+space, sends `y` to `n ↦ ∑ j, α j • y (n + j)`. -/
+theorem aeval_funLeft_succ_rho_apply {E : Type*} [AddCommMonoid E] [Module ℝ E] (y : ℕ → E)
+    (n : ℕ) : aeval (LinearMap.funLeft ℝ E Nat.succ) m.rho y n =
+      ∑ j : Fin (k + 1), m.α j • y (n + j) := by
+  rw [aeval_funLeft_succ_apply_of_natDegree_le m.natDegree_rho_le,
+    ← Fin.sum_univ_eq_sum_range (fun j ↦ m.rho.coeff j • y (n + j))]
+  simp
+
 /-- If `z` is a root of `ρ`, then `n ↦ z ^ n` solves the homogeneous recurrence
 `∑ j, α j y (n + j) = 0`. -/
-theorem sum_smul_pow_eq_zero {A : Type*} [CommSemiring A] [Algebra ℝ A] {z : A}
+theorem sum_smul_pow_eq_zero {A : Type*} [Semiring A] [Algebra ℝ A] {z : A}
     (hz : aeval z m.rho = 0) (n : ℕ) :
     ∑ j : Fin (k + 1), m.α j • z ^ (n + j) = 0 := by
-  have h := congrArg (z ^ n * ·) hz
-  simp only [aeval_rho, mul_sum, mul_zero] at h
-  simpa only [pow_add, mul_smul_comm] using h
+  rw [← aeval_funLeft_succ_rho_apply m (fun n ↦ z ^ n), aeval_funLeft_succ_apply_pow, hz, zero_mul]
 
 /-- If `z` is a root of both `ρ` and `ρ'`, then `n ↦ n z ^ n` solves the homogeneous recurrence
 `∑ j, α j y (n + j) = 0`. -/
