@@ -72,6 +72,8 @@ separates points.
   `TauCeti.Comodule.IsFaithful.parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq`: in a
   faithful representation, the weight spaces determine the cocharacter, and the weight filtration
   determines the dynamic parabolic.
+* `BialgHom.eq_of_forall_cocharacterWeightSpace_self_eq`: the weight spaces in the regular
+  representation determine the cocharacter.
 * `BialgHom.eq_of_forall_weightFiltration_cocharacter_eq`: in a faithful representation, the weight
   filtration determines a cocharacter of a closed diagonalizable subgroup.
 * `mem_unipotent_iff_endOfPoint_sub_mem_baseChange_weightFiltration_of_sup_antipode_eq_top`, in
@@ -350,6 +352,29 @@ theorem parabolicDefiningHopfIdeal_eq_of_forall_weightFiltration_eq
 end TauCeti.Comodule.IsFaithful
 
 namespace BialgHom
+
+/-- **A cocharacter is determined by its weight spaces in the regular representation.** The regular
+representation need not be finite, so this holds without a finiteness hypothesis on the group. -/
+theorem eq_of_forall_cocharacterWeightSpace_self_eq {R H : Type*} [CommSemiring R] [Semiring H]
+    [HopfAlgebra R H] {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : ∀ n, l.cocharacterWeightSpace H n = l'.cocharacterWeightSpace H n) : l = l' := by
+  -- On a function `x` of weight `n` the cocharacter takes the value `ε(x) Tⁿ`.
+  have key (l : H →ₐc[R] LaurentPolynomial R) {n : ℤ} {x : H}
+      (hx : x ∈ l.cocharacterWeightSpace H n) :
+      l x = Coalgebra.counit (R := R) x • LaurentPolynomial.T n := by
+    rw [mem_cocharacterWeightSpace] at hx
+    have h := congrArg (fun y ↦ TensorProduct.lid R _
+      ((Coalgebra.counit (R := R) (A := H)).rTensor (LaurentPolynomial R) y)) hx
+    simp only [Comodule.instSelf_coact, ← LinearMap.lTensor_def] at h
+    rw [← LinearMap.lTensor_rTensor_comm, LinearMap.lid_lTensor_apply,
+      Coalgebra.rTensor_counit_comul] at h
+    simpa using h
+  ext1 x
+  have hx : x ∈ ⨆ n, l.cocharacterWeightSpace H n := by simp
+  induction hx using Submodule.iSup_induction' with
+  | zero => simp
+  | add v w _ _ hv hw => simp only [map_add, hv, hw]
+  | mem n v hv => rw [key l hv, key l' (h n ▸ hv)]
 
 universe u
 

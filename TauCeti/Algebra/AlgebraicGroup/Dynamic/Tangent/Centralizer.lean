@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Representability
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Tangent
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Centralizer.Basic
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.Conjugation
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Faithful
+import TauCeti.Algebra.AlgebraicGroup.Dynamic.WeightFiltration.Unipotent
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Tangent
 
 /-!
 # Dynamic Levi subgroups and centralizers of cocharacter differentials
@@ -28,12 +34,32 @@ subgroup scheme of the centralizer `C_G(h)`
 In characteristic zero, both closed subgroup schemes have the same Lie algebra `ker (ad h)`
 (`BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`).
 
+Rational points of `Z_G(l)` fix all values of the differential of `l` under the adjoint action. In
+characteristic zero a cocharacter is determined by its unit tangent differential `h`, because the
+weight spaces of `l` on the regular representation are the eigenspaces of `h`. So a rational point
+lies in `Z_G(l)` exactly when it fixes `h`.
+
+The tangent vector `h` has weight zero, and a rational point of the dynamic parabolic `P_G(l)` moves
+it by a sum of vectors of positive weight. If `h` is congruent to a vector fixed by all rational
+points modulo such sums, then it equals that vector, and hence `l` is central.
+
 ## Main declarations
 
 * `BialgHom.centralizerHopfIdeal_le_leviDefiningHopfIdeal`: the dynamic Levi subgroup `Z_G(l)` is a
   closed subgroup scheme of the centralizer `C_G(dl(1))`.
 * `BialgHom.lieSubalgebra_leviDefiningHopfIdeal_eq_centralizerHopfIdeal`: in characteristic zero,
   `Z_G(l)` and `C_G(dl(1))` have the same tangent Lie algebra.
+* `BialgHom.adjointRepresentation_derivationComp_of_mem_levi`: rational points of `Z_G(l)` fix the
+  values of the differential of `l`; `adjointRepresentation_derivationComp_of_forall_mem_levi` in
+  the same namespace is the analogue for homomorphisms from a split torus.
+* `BialgHom.eq_of_derivationComp_tangentLinearEquiv_symm_one_eq`: in characteristic zero, a
+  cocharacter is determined by its unit tangent differential.
+* `BialgHom.mem_levi_iff_adjointRepresentation_derivationComp_eq`: in characteristic zero, `Z_G(l)`
+  consists of the rational points that fix `dl(1)`.
+* `BialgHom.adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic`: rational points of
+  `P_G(l)` move `dl(1)` by sums of vectors of positive weight.
+* `BialgHom.levi_eq_top_of_derivationComp_sub_mem`: a cocharacter is central if its unit tangent
+  differential is congruent to a fixed vector modulo sums of vectors of positive weight.
 
 ## References
 
@@ -45,11 +71,11 @@ public section
 
 open TauCeti TauCeti.Cocharacter WithConv
 
+universe u
+
 namespace BialgHom
 
 section Centralizer
-
-universe u
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
   [Module.Finite k (Bialgebra.CotangentSpace k H)]
@@ -103,5 +129,151 @@ theorem centralizerHopfIdeal_le_leviDefiningHopfIdeal (l : H →ₐc[k] LaurentP
   exact hcomm
 
 end Centralizer
+
+section Adjoint
+
+/-- The rational points of the dynamic Levi subgroup `Z_G(l)` fix every value of the differential of
+the cocharacter `l` under the adjoint action. -/
+theorem adjointRepresentation_derivationComp_of_mem_levi {R H : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] {l : H →ₐc[R] LaurentPolynomial R} {g : WithConv (H →ₐ[R] R)}
+    (hg : g ∈ levi R l)
+    (d : Derivation R (LaurentPolynomial R)
+      (Bialgebra.CounitAlgebra R (LaurentPolynomial R) R)) :
+    Derivation.adjointRepresentation R H R g (derivationComp l d) = derivationComp l d := by
+  rw [Derivation.adjointRepresentation_apply, ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+    ← TauCeti.derivationComp_pointConjugationBialgEquiv]
+  have h : l.comp (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom = l :=
+    (l.conjCocharacter_def g).symm.trans ((l.conjCocharacter_eq_self_iff g).mpr hg)
+  ext a
+  simpa using
+    congrArg (fun φ : H →ₐc[R] LaurentPolynomial R ↦ derivationComp (B := R) φ d a) h
+
+/-- Let `π` be a homomorphism from a split torus to an affine group. A rational point that lies in
+the dynamic Levi subgroups of all coordinate cocharacters of `π` fixes every value of the
+differential of `π` under the adjoint action. -/
+theorem adjointRepresentation_derivationComp_of_forall_mem_levi {R H ι : Type*} [CommRing R]
+    [CommRing H] [HopfAlgebra R H] [Finite ι]
+    {π : H →ₐc[R] MonoidAlgebra R (Multiplicative (ι →₀ ℤ))} {g : WithConv (H →ₐ[R] R)}
+    (hg : ∀ i, g ∈ levi R
+      (π.cocharacter (FunLike.evalAddMonoidHom (ι →₀ ℤ) i).toMultiplicative))
+    (d : Derivation R (MonoidAlgebra R (Multiplicative (ι →₀ ℤ)))
+      (Bialgebra.CounitAlgebra R (MonoidAlgebra R (Multiplicative (ι →₀ ℤ))) R)) :
+    Derivation.adjointRepresentation R H R g (derivationComp π d) = derivationComp π d := by
+  -- The tangent space of the torus has a basis of differentials of coordinate cocharacters.
+  have hi (i : ι) : Derivation.adjointRepresentation R H R g
+      (derivationComp π (SplitTorus.tangentBasis i)) =
+        derivationComp π (SplitTorus.tangentBasis i) := by
+    have h := adjointRepresentation_derivationComp_of_mem_levi (hg i)
+      ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)
+    rw [← cocharacter_id_comp, derivationComp_comp, LinearMap.comp_apply] at h
+    rw [SplitTorus.tangentBasis_apply, derivationCompLieHom_apply]
+    exact h
+  have := Fintype.ofFinite ι
+  rw [← (SplitTorus.tangentBasis (R := R) (B := R)).sum_repr d]
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_smul]
+  -- `R` acts on tangent vectors as the base ring and as the coefficient ring. The two actions agree
+  -- by definition, but `rw` does not identify them.
+  exact (map_smul (Derivation.adjointRepresentation R H R g) _ _).trans (congrArg _ (hi i))
+
+variable {k H : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+
+/-- **In characteristic zero a cocharacter is determined by its unit tangent differential.** -/
+theorem eq_of_derivationComp_tangentLinearEquiv_symm_one_eq {l l' : H →ₐc[k] LaurentPolynomial k}
+    (h : derivationComp (B := k) l
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) =
+      derivationComp (B := k) l'
+        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) : l = l' :=
+  eq_of_forall_cocharacterWeightSpace_self_eq fun n ↦ by
+    rw [l.cocharacterWeightSpace_eq_eigenspace H n, l'.cocharacterWeightSpace_eq_eigenspace H n, h]
+
+/-- **In characteristic zero, the rational points of the dynamic Levi subgroup `Z_G(l)` are those
+that fix the unit tangent differential of `l`.** -/
+theorem mem_levi_iff_adjointRepresentation_derivationComp_eq {l : H →ₐc[k] LaurentPolynomial k}
+    {g : WithConv (H →ₐ[k] k)} :
+    g ∈ levi k l ↔ Derivation.adjointRepresentation k H k g
+        (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) =
+      derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) := by
+  refine ⟨fun h ↦ adjointRepresentation_derivationComp_of_mem_levi h _, fun h ↦ ?_⟩
+  rw [← l.conjCocharacter_eq_self_iff]
+  apply eq_of_derivationComp_tangentLinearEquiv_symm_one_eq
+  rw [Derivation.adjointRepresentation_apply, ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+    ← TauCeti.derivationComp_pointConjugationBialgEquiv] at h
+  rw [conjCocharacter_def, derivationComp_comp]
+  exact h
+
+end Adjoint
+
+section Weight
+
+variable {k H : Type u} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+
+attribute [local instance] Derivation.adjointComodule
+
+/-- The unit tangent differential of a cocharacter has weight zero under the adjoint action. -/
+theorem cotangentLinearEquiv_symm_derivationComp_mem_cocharacterWeightSpace
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] (l : H →ₐc[k] LaurentPolynomial k) :
+    Derivation.cotangentLinearEquiv.symm
+        (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) ∈
+      l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
+  rw [l.cocharacterWeightSpace_eq_eigenspace _ 0, Module.End.mem_eigenspace_iff,
+    Derivation.differential_adjointComodule, Derivation.cotangentDualLieEquiv_symm_apply, lie_self,
+    Int.cast_zero, zero_smul]
+
+/-- The rational points of the dynamic parabolic `P_G(l)` move the unit tangent differential of `l`
+by sums of vectors of positive weight. -/
+theorem adjointRepresentation_derivationComp_sub_mem_of_mem_parabolic
+    [Module.Finite k (Bialgebra.CotangentSpace k H)] (l : H →ₐc[k] LaurentPolynomial k)
+    {g : WithConv (H →ₐ[k] k)} (hg : g ∈ parabolic k l) :
+    Derivation.adjointRepresentation k H k g
+        (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) -
+      derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) ∈
+        (l.weightFiltration (Module.Dual k (Bialgebra.CotangentSpace k H)) 1).map
+          (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap := by
+  have h0 := l.cotangentLinearEquiv_symm_derivationComp_mem_cocharacterWeightSpace
+  refine ⟨_, (l.basePointsRepresentation_sub_mem_weightFiltration_iff ⟨g, hg⟩
+    (l.cocharacterWeightSpace_le_weightFiltration _ le_rfl h0)).mpr ?_, ?_⟩
+  · -- The limit of `g` lies in the dynamic Levi subgroup.
+    rw [l.cocharacterWeightProj_of_mem h0]
+    apply Derivation.cotangentLinearEquiv.injective
+    rw [Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply]
+    exact adjointRepresentation_derivationComp_of_mem_levi (limit_mem_levi _) _
+  · rw [LinearEquiv.coe_toLinearMap, map_sub,
+      Derivation.cotangentLinearEquiv_basePointsRepresentation, LinearEquiv.apply_symm_apply]
+
+/-- **A criterion for a cocharacter to be central.** Over an algebraically closed field of
+characteristic zero, suppose that the unit tangent differential of `l` is congruent, modulo sums of
+vectors of positive weight, to a tangent vector fixed by every rational point. Then `l` is central:
+its dynamic Levi subgroup contains every rational point. -/
+theorem levi_eq_top_of_derivationComp_sub_mem [IsAlgClosed k] [Algebra.FiniteType k H]
+    (l : H →ₐc[k] LaurentPolynomial k) {u : Derivation k H (Bialgebra.CounitAlgebra k H k)}
+    (hu : ∀ g, Derivation.adjointRepresentation k H k g u = u)
+    (h : derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) - u ∈
+      (l.weightFiltration (Module.Dual k (Bialgebra.CotangentSpace k H)) 1).map
+        (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).toLinearMap) :
+    levi k l = ⊤ := by
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
+  obtain ⟨w, hw, hwe⟩ := h
+  -- A fixed vector has weight zero, so the difference has weight zero as well as positive weight.
+  have hu0 : Derivation.cotangentLinearEquiv.symm u ∈
+      l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
+    rw [mem_cocharacterWeightSpace,
+      (Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq
+        (k := k) (H := H) _).mpr fun g ↦ Derivation.cotangentLinearEquiv.injective (by
+          rw [Derivation.cotangentLinearEquiv_basePointsRepresentation,
+            LinearEquiv.apply_symm_apply, hu])]
+    simp
+  have hw0 : w ∈ l.cocharacterWeightSpace (Module.Dual k (Bialgebra.CotangentSpace k H)) 0 := by
+    rw [← Derivation.cotangentLinearEquiv.symm_apply_apply w,
+      ← LinearEquiv.coe_toLinearMap Derivation.cotangentLinearEquiv, hwe, map_sub]
+    exact Submodule.sub_mem _
+      l.cotangentLinearEquiv_symm_derivationComp_mem_cocharacterWeightSpace hu0
+  rw [← l.cocharacterWeightProj_of_mem hw0, l.mem_weightFiltration_iff.mp hw 0 zero_lt_one,
+    map_zero, eq_comm, sub_eq_zero] at hwe
+  exact eq_top_iff.mpr fun g _ ↦
+    mem_levi_iff_adjointRepresentation_derivationComp_eq.mpr (hwe ▸ hu g)
+
+end Weight
 
 end BialgHom
