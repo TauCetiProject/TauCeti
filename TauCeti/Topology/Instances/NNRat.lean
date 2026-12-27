@@ -24,6 +24,7 @@ The canonical coercions `ℚ≥0 → ℝ≥0` and `ℚ≥0 → ℝ` are isometri
 * `NNRat.dist_cast_real`, `NNRat.nndist_cast_real`, `NNRat.edist_cast_real`: metric preservation
   under `ℚ≥0 → ℝ`.
 * `NNRat.denseRange_cast_nnreal`: the coercion `ℚ≥0 → ℝ≥0` has dense range.
+* `NNRat.exists_cast_btwn`: between two nonnegative real numbers there is a nonnegative rational.
 -/
 
 public section
@@ -92,5 +93,14 @@ theorem denseRange_cast_nnreal : DenseRange ((↑) : ℚ≥0 → ℝ≥0) := by
     conv_rhs => rw [← Rat.coe_toNNRat q hq]
     norm_cast
   exact ⟨_, Set.mem_range_self q.toNNRat, by rwa [hcast], by rwa [hcast]⟩
+
+/-- Between a nonnegative real number and a larger real number there is a nonnegative rational. -/
+theorem exists_cast_btwn {a b : ℝ} (ha : 0 ≤ a) (h : a < b) :
+    ∃ q : ℚ≥0, a < q ∧ (q : ℝ) < b := by
+  lift a to ℝ≥0 using ha
+  lift b to ℝ≥0 using a.coe_nonneg.trans h.le
+  obtain ⟨_, ⟨q, rfl⟩, h₁, h₂⟩ :=
+    denseRange_cast_nnreal.exists_between (NNReal.coe_lt_coe.mp h)
+  exact ⟨q, by exact_mod_cast h₁, by exact_mod_cast h₂⟩
 
 end NNRat
