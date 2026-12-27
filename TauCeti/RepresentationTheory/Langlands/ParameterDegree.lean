@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 public import TauCeti.RepresentationTheory.Langlands.IsobaricTwists
 
 /-!
@@ -30,15 +31,36 @@ blocks contribute once for each occurrence. -/
 def parameterDegree (m : α → ℕ) (s : Multiset (α × ℕ)) : ℕ :=
   (s.map fun p => m p.1 * (p.2 + 1)).sum
 
+/-- Compute the degree by summing the individual block degrees. -/
+theorem parameterDegree_def (m : α → ℕ) (s : Multiset (α × ℕ)) :
+    parameterDegree m s = (s.map fun p => m p.1 * (p.2 + 1)).sum := by
+  rw [parameterDegree]
+
+@[simp]
+theorem parameterDegree_zero (m : α → ℕ) : parameterDegree m 0 = 0 := by
+  simp [parameterDegree_def]
+
+@[simp]
+theorem parameterDegree_singleton (m : α → ℕ) (p : α × ℕ) :
+    parameterDegree m {p} = m p.1 * (p.2 + 1) := by
+  simp [parameterDegree_def]
+
+@[simp]
+theorem parameterDegree_cons (m : α → ℕ) (p : α × ℕ) (s : Multiset (α × ℕ)) :
+    parameterDegree m (p ::ₘ s) = m p.1 * (p.2 + 1) + parameterDegree m s := by
+  simp [parameterDegree_def]
+
+@[simp]
+theorem parameterDegree_add (m : α → ℕ) (s t : Multiset (α × ℕ)) :
+    parameterDegree m (s + t) = parameterDegree m s + parameterDegree m t := by
+  simp [parameterDegree_def]
+
 /-- Expanding the blocks into twists preserves total degree, since every twist has the
 degree of its cuspidal label. -/
 theorem sum_map_isobaricTwists (m : α → ℕ) (s : Multiset (α × ℕ)) :
     ((isobaricTwists s).map fun p => m p.1).sum = parameterDegree m s := by
-  induction s using Multiset.induction_on with
-  | empty => simp [parameterDegree]
-  | cons p s ih =>
-    rw [isobaricTwists_cons, map_add, sum_add, ih]
-    simp [parameterDegree, map_map, Nat.mul_add, Nat.mul_comm, Nat.add_comm]
+  rw [isobaricTwists_def, map_bind, sum_bind]
+  simp [parameterDegree_def, map_map, Nat.mul_add, Nat.mul_comm, Nat.add_comm]
 
 /-- Degree one forces a single degree-one cuspidal label with the trivial SL₂ factor.
 Positivity is needed only for labels occurring in the parameter. -/
@@ -47,24 +69,23 @@ theorem parameterDegree_eq_one_iff {m : α → ℕ} {s : Multiset (α × ℕ)}
     parameterDegree m s = 1 ↔ ∃ a, m a = 1 ∧ s = {(a, 0)} := by
   constructor
   · intro h
-    by_cases hs : s = 0
-    · simp [hs, parameterDegree] at h
-    obtain ⟨⟨a, n⟩, hp⟩ := exists_mem_of_ne_zero hs
-    obtain ⟨t, rfl⟩ := exists_cons_of_mem hp
-    have ha : 0 < m a := hm (a, n) (by simp)
-    by_cases ht : t = 0
-    · subst t
-      have hmn : m a = 1 ∧ n = 0 := by simpa [parameterDegree] using h
-      exact ⟨a, hmn.1, by simp [hmn.2]⟩
-    · obtain ⟨q, hq⟩ := exists_mem_of_ne_zero ht
-      obtain ⟨u, rfl⟩ := exists_cons_of_mem hq
-      have hq : 0 < m q.1 := hm q (by simp)
-      have h₁ : 0 < m a * (n + 1) := Nat.mul_pos ha (Nat.succ_pos n)
-      have h₂ : 0 < m q.1 * (q.2 + 1) := Nat.mul_pos hq (Nat.succ_pos q.2)
-      simp only [parameterDegree, map_cons, sum_cons] at h
-      omega
+    have hs : s ≠ 0 := by
+      rintro rfl
+      simp at h
+    have hle : s.card ≤ parameterDegree m s := by
+      rw [parameterDegree_def]
+      have bound := Multiset.card_nsmul_le_sum (a := 1)
+        (s := s.map fun p => m p.1 * (p.2 + 1)) (by
+          intro x hx
+          obtain ⟨p, hp, rfl⟩ := mem_map.mp hx
+          exact Nat.mul_pos (hm p hp) (Nat.succ_pos _))
+      simpa using bound
+    obtain ⟨⟨a, n⟩, rfl⟩ := Multiset.card_eq_one.mp
+      (le_antisymm (hle.trans_eq h) (Multiset.card_pos.mpr hs))
+    have hmn : m a = 1 ∧ n = 0 := by simpa using h
+    exact ⟨a, hmn.1, by rw [hmn.2]⟩
   · rintro ⟨a, ha, rfl⟩
-    simp [parameterDegree, ha]
+    simp [ha]
 
 /-- For a degree-one parameter, stability under duality reduces to a fixed label.
 For character labels this tests `χ = χ⁻¹` or, with conjugate duality, `χ = (χᶜ)⁻¹`. -/
