@@ -118,7 +118,7 @@ noncomputable def smul (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) (F : SubBallF
 
 /-- The image of a frame under `g` is the frame followed by `g`. -/
 @[simp]
-theorem coe_smul_toLinearEquiv (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) (F : SubBallFrame r W)
+theorem coe_smul_toLinearEquiv_apply (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) (F : SubBallFrame r W)
     (x : Fin 1 ⊕ r → 𝕜) :
     ((F.smul g).toLinearEquiv x : Fin 1 ⊕ q → 𝕜) =
       (g : GL (Fin 1 ⊕ q) 𝕜).val *ᵥ (F.toLinearEquiv x : Fin 1 ⊕ q → 𝕜) := by
@@ -159,26 +159,28 @@ private noncomputable def ofSubBall (F : SubBallFrame r W) (v : subBall W) :
     ball (0 : EuclideanSpace 𝕜 r) 1 :=
   ballOfPositive _ (F.re_toLinearEquiv_symm_pos v)
 
+private theorem toSubBall_eq_iff (F : SubBallFrame r W) {w : ball (0 : EuclideanSpace 𝕜 r) 1}
+    {v : subBall W} :
+    F.toSubBall w = v ↔ ∃ c : 𝕜, c ≠ 0 ∧
+      (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp) :
+        Fin 1 ⊕ q → 𝕜) =
+        c • Sum.elim (1 : Fin 1 → 𝕜)
+          ((v : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q).ofLp := by
+  rw [← ballOfPositive_eq_iff (hz := F.re_toLinearEquiv_pos w), toSubBall, Subtype.ext_iff]
+
 private theorem ofSubBall_toSubBall (F : SubBallFrame r W) (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
     F.ofSubBall (F.toSubBall w) = w := by
-  have hv := F.re_toLinearEquiv_pos w
-  have hu := F.re_toLinearEquiv_symm_pos (F.toSubBall w)
-  refine Subtype.ext (eq_of_smul_sumElim_one_eq (b := 1) (mul_ne_zero
-    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos hv)
-    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos hu)) ?_)
-  rw [mul_smul, ofSubBall, smul_sumElim_one_ballOfPositive _ hu, ← map_smul, one_smul,
-    LinearEquiv.symm_apply_eq]
-  exact Subtype.ext (smul_sumElim_one_ballOfPositive _ hv)
+  obtain ⟨c, hc, h⟩ := F.toSubBall_eq_iff.1 (rfl : F.toSubBall w = _)
+  refine ballOfPositive_eq_iff.2 ⟨c⁻¹, inv_ne_zero hc, ?_⟩
+  rw [LinearEquiv.symm_apply_eq, map_smul, eq_inv_smul_iff₀ hc]
+  exact Subtype.ext h.symm
 
 private theorem toSubBall_ofSubBall (F : SubBallFrame r W) (v : subBall W) :
     F.toSubBall (F.ofSubBall v) = v := by
-  have hw := F.re_toLinearEquiv_symm_pos v
-  have hv := F.re_toLinearEquiv_pos (F.ofSubBall v)
-  refine Subtype.ext (Subtype.ext (eq_of_smul_sumElim_one_eq (b := 1) (mul_ne_zero
-    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos hw)
-    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos hv)) ?_))
-  rw [mul_smul, toSubBall, smul_sumElim_one_ballOfPositive _ hv, ← Submodule.coe_smul, ← map_smul,
-    ofSubBall, smul_sumElim_one_ballOfPositive _ hw, LinearEquiv.apply_symm_apply, one_smul]
+  obtain ⟨c, hc, h⟩ := ballOfPositive_eq_iff.1 (rfl : F.ofSubBall v = _)
+  refine F.toSubBall_eq_iff.2 ⟨c⁻¹, inv_ne_zero hc, ?_⟩
+  rw [LinearEquiv.symm_apply_eq, map_smul] at h
+  rw [eq_inv_smul_iff₀ hc, ← Submodule.coe_smul, ← h]
 
 private theorem continuous_toSubBall (F : SubBallFrame r W) : Continuous F.toSubBall :=
   (continuous_ballOfPositive.comp ((continuous_subtypeVal.comp
@@ -213,14 +215,8 @@ theorem homeomorphSubBall_eq_iff (F : SubBallFrame r W) {w : ball (0 : Euclidean
       (F.toLinearEquiv (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 r).ofLp) :
         Fin 1 ⊕ q → 𝕜) =
         c • Sum.elim (1 : Fin 1 → 𝕜)
-          ((v : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q).ofLp := by
-  have h := smul_sumElim_one_ballOfPositive _ (F.re_toLinearEquiv_pos w)
-  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos (F.re_toLinearEquiv_pos w)
-  constructor
-  · rintro rfl
-    exact ⟨_, h0, h.symm⟩
-  · rintro ⟨c, -, hv⟩
-    exact Subtype.ext (Subtype.ext (eq_of_smul_sumElim_one_eq h0 (h.trans hv)))
+          ((v : ball (0 : EuclideanSpace 𝕜 q) 1) : EuclideanSpace 𝕜 q).ofLp :=
+  F.toSubBall_eq_iff
 
 /-- **Compatibility with the action, in two frames**: let `F` be a frame of `W` and `F'` a frame of
 `W'`, and suppose that `g ∈ U(1, q)` acts from `W` to `W'` by the matrix `a ∈ U(1, r)` in these
@@ -251,6 +247,7 @@ theorem coe_homeomorphSubBall_mk_smul_of_mulVec {W' : Submodule 𝕜 (Fin 1 ⊕ 
 /-- **Compatibility with the action of `PU(1, q)`**: the point of the sub-ball of `g W` with
 coordinates `w` in the image of the frame `F` under `g` is the image under `[g]` of the point of
 the sub-ball of `W` with coordinates `w` in `F`. -/
+@[simp]
 theorem coe_homeomorphSubBall_smul (F : SubBallFrame r W)
     (g : indefiniteUnitaryGroup (Fin 1) q 𝕜) (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
     ((F.smul g).homeomorphSubBall w : ball (0 : EuclideanSpace 𝕜 q) 1) =

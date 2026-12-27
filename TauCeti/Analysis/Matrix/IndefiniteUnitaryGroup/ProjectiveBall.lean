@@ -53,6 +53,9 @@ that the projective ball inherits from `B` is that of an open subset of projecti
 
 * `TauCeti.smul_sumElim_one_ballOfPositive` and `TauCeti.exists_ball_smul_sumElim_one_eq`: a
   positive vector is a multiple of the lift `(1, w)` of a point `w` of the ball.
+* `TauCeti.ballHomeomorphProjectiveBall_ballOfPositive` and `TauCeti.ballOfPositive_eq_iff`: the
+  point of the ball given by `z` corresponds to the line `[z]`, and it is the only point `w` such
+  that `z` is a nonzero multiple of `(1, w)`.
 * `TauCeti.re_indefiniteForm_self_neg_of_apply_eq_zero`: a nonzero vector orthogonal to a positive
   vector is negative.
 * `TauCeti.isOpenEmbedding_euclideanToProjective`: `w ↦ [1 : w]` is an open embedding.
@@ -512,6 +515,15 @@ noncomputable def ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
     ⟨mk 𝕜 z fun h ↦ apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz (congrFun h _),
       (mk_mem_projectiveBall_iff _).2 (by rwa [← indefiniteForm_apply])⟩
 
+/-- The point of the ball given by a positive vector `z` corresponds to the line `[z]`. -/
+@[simp]
+theorem ballHomeomorphProjectiveBall_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballHomeomorphProjectiveBall 𝕜 q (ballOfPositive z hz) =
+      ⟨mk 𝕜 z fun h ↦ apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz (congrFun h _),
+        (mk_mem_projectiveBall_iff _).2 (by rwa [← indefiniteForm_apply])⟩ := by
+  rw [ballOfPositive, Homeomorph.apply_symm_apply]
+
 /-- The coordinates of the point of the ball given by `z` are the ratios `zᵢ / z₀`. -/
 @[simp]
 theorem coe_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
@@ -528,6 +540,41 @@ theorem smul_sumElim_one_ballOfPositive (z : Fin 1 ⊕ q → 𝕜)
       z := by
   have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz
   rw [coe_ballOfPositive, EuclideanSpace.sumElim_one_toLp_div h0, smul_inv_smul₀ h0]
+
+/-- **The characterization of `ballOfPositive`**: the point of the ball given by a positive vector
+`z` is `w` exactly when `z` is a nonzero multiple of the lift `(1, w)`. -/
+theorem ballOfPositive_eq_iff {z : Fin 1 ⊕ q → 𝕜}
+    {hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)} {w : ball (0 : EuclideanSpace 𝕜 q) 1} :
+    ballOfPositive z hz = w ↔
+      ∃ c : 𝕜, c ≠ 0 ∧ z = c • Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp := by
+  have h0 := apply_inl_ne_zero_of_re_indefiniteForm_self_pos hz
+  have h := smul_sumElim_one_ballOfPositive z hz
+  constructor
+  · rintro rfl
+    exact ⟨_, h0, h.symm⟩
+  · rintro ⟨c, -, hc⟩
+    exact Subtype.ext (eq_of_smul_sumElim_one_eq h0 (h.trans hc))
+
+/-- The point of the ball given by the lift `(1, w)` of `w` is `w`. -/
+@[simp]
+theorem ballOfPositive_sumElim_one (w : ball (0 : EuclideanSpace 𝕜 q) 1)
+    (hw : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp)
+      (Sum.elim (1 : Fin 1 → 𝕜) (w : EuclideanSpace 𝕜 q).ofLp))) :
+    ballOfPositive _ hw = w :=
+  ballOfPositive_eq_iff.2 ⟨1, one_ne_zero, (one_smul _ _).symm⟩
+
+/-- Proportional positive vectors give the same point of the ball. The scalar `c` is nonzero because
+`c • z` is positive. -/
+theorem ballOfPositive_smul {c : 𝕜} {z : Fin 1 ⊕ q → 𝕜}
+    (hcz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 (c • z) (c • z)))
+    (hz : 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z)) :
+    ballOfPositive (c • z) hcz = ballOfPositive z hz := by
+  have hc : c ≠ 0 := by
+    rintro rfl
+    simp at hcz
+  obtain ⟨a, ha, h⟩ := ballOfPositive_eq_iff.1 (rfl : ballOfPositive z hz = _)
+  exact ballOfPositive_eq_iff.2 ⟨c * a, mul_ne_zero hc ha, by rw [mul_smul, ← h]⟩
 
 /-- The point of the ball given by a positive vector depends continuously on the vector. -/
 theorem continuous_ballOfPositive :

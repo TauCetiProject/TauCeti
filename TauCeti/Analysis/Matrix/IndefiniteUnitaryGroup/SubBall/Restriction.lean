@@ -37,7 +37,7 @@ frame, and a change of frame of `W` changes the restriction homomorphism by a co
 
 * `TauCeti.SubBallFrame.restriction_eq_mk_of_mulVec`: its value on the class of `g`, by the matrix
   of `g` on `W` in the frame.
-* `TauCeti.SubBallFrame.homeomorphSubBall_restriction_smul`: it is the action on the sub-ball.
+* `TauCeti.SubBallFrame.coe_homeomorphSubBall_restriction_smul`: it is the action on the sub-ball.
 * `TauCeti.SubBallFrame.continuous_restriction`, `TauCeti.SubBallFrame.restriction_surjective`.
 * `TauCeti.SubBallFrame.mem_ker_restriction_iff`: the kernel is the pointwise stabilizer.
 * `TauCeti.SubBallFrame.map_ker_restriction`: the kernel is the image of `U(1) × U(Wᗮ)`.
@@ -188,7 +188,7 @@ theorem restriction_surjective (F : SubBallFrame r W) : Function.Surjective F.re
 
 /-- **The restriction homomorphism is the action on the sub-ball**, read on the unit ball of
 `EuclideanSpace 𝕜 r` through the homeomorphism given by the frame. -/
-theorem homeomorphSubBall_restriction_smul (F : SubBallFrame r W)
+theorem coe_homeomorphSubBall_restriction_smul (F : SubBallFrame r W)
     (γ : MulAction.stabilizer (ProjectiveIndefiniteUnitaryGroup (Fin 1) q 𝕜) (subBall W))
     (w : ball (0 : EuclideanSpace 𝕜 r) 1) :
     (F.homeomorphSubBall (F.restriction γ • w) : ball (0 : EuclideanSpace 𝕜 q) 1) =
@@ -250,13 +250,13 @@ theorem mem_ker_restriction_iff (F : SubBallFrame r W)
   constructor
   · intro h v hv
     obtain ⟨w, hw⟩ := F.homeomorphSubBall.surjective ⟨v, hv⟩
-    have := F.homeomorphSubBall_restriction_smul γ w
+    have := F.coe_homeomorphSubBall_restriction_smul γ w
     rwa [h, one_smul, hw, eq_comm] at this
   · intro h
     refine FaithfulSMul.eq_of_smul_eq_smul (α := ball (0 : EuclideanSpace 𝕜 r) 1) fun w ↦ ?_
     rw [one_smul]
     refine F.homeomorphSubBall.injective (Subtype.ext ?_)
-    rw [homeomorphSubBall_restriction_smul, h _ (Subtype.property _)]
+    rw [coe_homeomorphSubBall_restriction_smul, h _ (Subtype.property _)]
 
 /-- **The kernel of the restriction homomorphism is the image of `U(1) × U(Wᗮ)`** in `PU(1, q)`,
 where `U(1)`, the group of scalars of modulus `1`, acts on `W` by multiplication. -/
