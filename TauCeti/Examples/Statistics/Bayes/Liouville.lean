@@ -34,7 +34,7 @@ theorem measurePreserving_oscillatorEvolution (t : ℝ) :
     MeasurePreserving (oscillatorEvolution t) (volume : Measure (ℝ × ℝ)) volume := by
   have hv : LipschitzWith (max 1 1) (separableHamiltonianField fun q : ℝ ↦ q) :=
     LipschitzWith.id.separableHamiltonianField
-  have h := measurePreserving_globalSolution_separableHamiltonianField volume hv t
+  have h := measurePreserving_globalSolution_separableHamiltonianField (μ := volume) hv t
   rwa [funext fun z ↦ HamiltonianFlow.globalSolution_harmonicOscillator hv z t] at h
 
 /-- The flow of the equations `q' = p`, `p' = -c p` with friction. -/

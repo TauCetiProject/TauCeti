@@ -18,8 +18,8 @@ converge to `f` almost everywhere. By Fatou's lemma `μ.map f ≤ ν`
 (`TauCeti.map_le_of_tendsto_measurePreserving`). The inequality can be strict when `μ` is infinite,
 since mass can escape to infinity: on `ℕ` with the counting measure, the cyclic permutations
 `0 → 1 → ⋯ → n → 0` converge to the successor function, whose image misses `0`.
-If maps in the other direction converge to a right inverse of `f`, no mass is lost, and the limit
-preserves the measure (`TauCeti.measurePreserving_of_tendsto_of_rightInverse`).
+If maps in the other direction converge to an almost everywhere right inverse of `f`, no mass is
+lost, and the limit preserves the measure (`TauCeti.measurePreserving_of_tendsto_of_rightInverse`).
 -/
 
 public section
@@ -70,17 +70,19 @@ theorem map_le_of_tendsto_measurePreserving [OpensMeasurableSpace β] [ν.OuterR
 
 /-- **Limits of measure-preserving maps with convergent inverses preserve the measure.** Let the
 maps `f i` and `g i` preserve the measures `μ` and `ν`, in the two directions, and converge almost
-everywhere to measurable `f₀` and `g₀`, where `f₀ ∘ g₀ = id`. Then `f₀` preserves the measures. -/
+everywhere to `f₀` and `g₀`. If `f₀` is measurable, `g₀` is almost everywhere measurable and
+`f₀ ∘ g₀ = id` almost everywhere, then `f₀` preserves the measures. -/
 theorem measurePreserving_of_tendsto_of_rightInverse [TopologicalSpace α] [OpensMeasurableSpace α]
     [OpensMeasurableSpace β] [μ.OuterRegular] [ν.OuterRegular]
     {f : ι → α → β} {f₀ : α → β} {g : ι → β → α} {g₀ : β → α}
     (hf : ∀ᶠ i in l, MeasurePreserving (f i) μ ν) (hg : ∀ᶠ i in l, MeasurePreserving (g i) ν μ)
-    (hf₀ : Measurable f₀) (hg₀ : Measurable g₀) (hfg : Function.RightInverse g₀ f₀)
+    (hf₀ : Measurable f₀) (hg₀ : AEMeasurable g₀ ν) (hfg : f₀ ∘ g₀ =ᵐ[ν] id)
     (hfl : ∀ᵐ x ∂μ, Tendsto (fun i ↦ f i x) l (𝓝 (f₀ x)))
     (hgl : ∀ᵐ y ∂ν, Tendsto (fun i ↦ g i y) l (𝓝 (g₀ y))) : MeasurePreserving f₀ μ ν := by
   refine ⟨hf₀, (map_le_of_tendsto_measurePreserving hf hf₀.aemeasurable hfl).antisymm ?_⟩
-  calc ν = (ν.map g₀).map f₀ := by rw [Measure.map_map hf₀ hg₀, hfg.comp_eq_id, Measure.map_id]
-    _ ≤ μ.map f₀ :=
-      Measure.map_mono (map_le_of_tendsto_measurePreserving hg hg₀.aemeasurable hgl) hf₀
+  calc ν = (ν.map g₀).map f₀ := by
+        rw [AEMeasurable.map_map_of_aemeasurable hf₀.aemeasurable hg₀,
+          Measure.map_congr hfg, Measure.map_id]
+    _ ≤ μ.map f₀ := Measure.map_mono (map_le_of_tendsto_measurePreserving hg hg₀ hgl) hf₀
 
 end TauCeti

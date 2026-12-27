@@ -150,7 +150,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 the field `(q, p) ↦ (p, -g q)` is Lipschitz, then its flow for every time `t` preserves `μ.prod μ`
 for every additive Haar measure `μ` on the finite-dimensional space `E`. The map `g` need not be a
 gradient, nor differentiable. -/
-theorem measurePreserving_globalSolution_separableHamiltonianField (μ : Measure E)
+theorem measurePreserving_globalSolution_separableHamiltonianField {μ : Measure E}
     [μ.IsAddHaarMeasure] (hv : LipschitzWith K (separableHamiltonianField g)) (t : ℝ) :
     MeasurePreserving (fun z ↦ ODE.globalSolution (separableHamiltonianField g) hv z t)
       (μ.prod μ) (μ.prod μ) := by
@@ -160,20 +160,21 @@ theorem measurePreserving_globalSolution_separableHamiltonianField (μ : Measure
   refine measurePreserving_of_tendsto_of_rightInverse (l := atTop)
     (f := fun n : ℕ ↦ (leapfrogStep g (t / n))^[n]) (g := fun n : ℕ ↦ (leapfrogStep g (-t / n))^[n])
     (.of_forall fun n ↦ (measurePreserving_leapfrogStep hg _).iterate n)
-    (.of_forall fun n ↦ (measurePreserving_leapfrogStep hg _).iterate n) (hΦ t) (hΦ (-t))
-    (fun z ↦ ?_) (.of_forall fun z ↦ tendsto_iterate_leapfrogStep hv t z)
+    (.of_forall fun n ↦ (measurePreserving_leapfrogStep hg _).iterate n) (hΦ t)
+    (hΦ (-t)).aemeasurable (.of_forall fun z ↦ ?_)
+    (.of_forall fun z ↦ tendsto_iterate_leapfrogStep hv t z)
     (.of_forall fun z ↦ tendsto_iterate_leapfrogStep hv (-t) z)
-  rw [← ODE.globalSolution_add, neg_add_cancel, ODE.globalSolution_zero]
+  rw [Function.comp_apply, id_eq, ← ODE.globalSolution_add, neg_add_cancel, ODE.globalSolution_zero]
 
 /-- The flow of Hamilton's equations followed by the momentum flip preserves volume in phase
 space. By `TauCeti.involutive_momentumFlip_comp_globalSolution` it is an involution. -/
-theorem measurePreserving_momentumFlip_comp_globalSolution (μ : Measure E) [μ.IsAddHaarMeasure]
+theorem measurePreserving_momentumFlip_comp_globalSolution {μ : Measure E} [μ.IsAddHaarMeasure]
     (hv : LipschitzWith K (separableHamiltonianField g)) (t : ℝ) :
     MeasurePreserving
       (fun z ↦ momentumFlip (ODE.globalSolution (separableHamiltonianField g) hv z t))
       (μ.prod μ) (μ.prod μ) :=
   measurePreserving_momentumFlip.comp
-    (measurePreserving_globalSolution_separableHamiltonianField μ hv t)
+    (measurePreserving_globalSolution_separableHamiltonianField hv t)
 
 end Volume
 
@@ -185,7 +186,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- **The flow preserves the canonical ensemble.** If `g` is the gradient of `U`, then the flow of
 Hamilton's equations preserves every measure whose density is a function `ρ` of the energy, for
 instance the canonical one, `ρ E = exp (-β E)`. -/
-theorem measurePreserving_globalSolution_withDensity_hamiltonian (μ : Measure E)
+theorem measurePreserving_globalSolution_withDensity_hamiltonian {μ : Measure E}
     [μ.IsAddHaarMeasure] (hU : ∀ q, HasGradientAt U (g q) q)
     (hv : LipschitzWith K (separableHamiltonianField g)) (t : ℝ) {ρ : ℝ → ℝ≥0∞}
     (hρ : Measurable ρ) :
@@ -194,13 +195,14 @@ theorem measurePreserving_globalSolution_withDensity_hamiltonian (μ : Measure E
       ((μ.prod μ).withDensity fun z ↦ ρ (hamiltonian U z)) := by
   have hH : Measurable (hamiltonian U) :=
     measurable_hamiltonian (continuous_iff_continuousAt.2 fun q ↦ (hU q).continuousAt).measurable
-  have h := (measurePreserving_globalSolution_separableHamiltonianField μ hv t).withDensity_comp
+  have h := (measurePreserving_globalSolution_separableHamiltonianField (μ := μ)
+    hv t).withDensity_comp
     (hρ.comp hH).aemeasurable
   simpa only [Function.comp_def, hamiltonian_globalSolution hU] using h
 
 /-- If `g` is the gradient of `U`, then the flow of Hamilton's equations followed by the momentum
 flip preserves every measure whose density is a function `ρ` of the energy. -/
-theorem measurePreserving_momentumFlip_comp_globalSolution_withDensity_hamiltonian (μ : Measure E)
+theorem measurePreserving_momentumFlip_comp_globalSolution_withDensity_hamiltonian {μ : Measure E}
     [μ.IsAddHaarMeasure] (hU : ∀ q, HasGradientAt U (g q) q)
     (hv : LipschitzWith K (separableHamiltonianField g)) (t : ℝ) {ρ : ℝ → ℝ≥0∞}
     (hρ : Measurable ρ) :
@@ -210,7 +212,7 @@ theorem measurePreserving_momentumFlip_comp_globalSolution_withDensity_hamiltoni
       ((μ.prod μ).withDensity fun z ↦ ρ (hamiltonian U z)) := by
   have hH : Measurable (hamiltonian U) :=
     measurable_hamiltonian (continuous_iff_continuousAt.2 fun q ↦ (hU q).continuousAt).measurable
-  have h := (measurePreserving_momentumFlip_comp_globalSolution μ hv t).withDensity_comp
+  have h := (measurePreserving_momentumFlip_comp_globalSolution (μ := μ) hv t).withDensity_comp
     (hρ.comp hH).aemeasurable
   simpa only [Function.comp_def, hamiltonian_momentumFlip, hamiltonian_globalSolution hU] using h
 
