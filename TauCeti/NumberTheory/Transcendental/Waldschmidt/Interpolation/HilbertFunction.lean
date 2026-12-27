@@ -90,7 +90,7 @@ interpolation matrix are not treated here.
   the coset dimension for a finite family with repetitions, including the empty family.
 * `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
   its factorial normalization is the number of distinct cosets times their multidegree.
-* `Submodule.waldschmidtMultidegree_top`: the multidegree of the ambient group.
+* `Submodule.waldschmidtMultidegree_top_zero`: the multidegree of the ambient group.
 * `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
   coefficient `𝓗(G; T)`, including zero entries of `T`.
 * `TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
@@ -647,7 +647,7 @@ theorem waldschmidtMultidegree_of_ne_zero (U : Submodule K (Fin (n + 1) → K)) 
   ite_eq_right hN
 
 /-- The normalized multidegree of the full additive group times the torus. -/
-theorem waldschmidtMultidegree_top (T : Fin 2 → ℕ) :
+theorem waldschmidtMultidegree_top_zero (T : Fin 2 → ℕ) :
     (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtMultidegree 0 T =
       (n + 2) * T 0 ^ (n + 1) * T 1 := by
   simp only [waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
