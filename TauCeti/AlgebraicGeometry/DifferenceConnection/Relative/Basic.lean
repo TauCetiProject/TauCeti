@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Inserter.Basic
+public import TauCeti.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
@@ -60,10 +60,8 @@ noncomputable section
 restriction to `U = X ∖ V(I)` and restriction after pullback by `σ` whose structural map is an
 isomorphism. The inserter morphisms are the regular horizontal morphisms. -/
 abbrev RelativeDifferenceConnection {X : Scheme.{u}} (σ : X ⟶ X) (I : X.IdealSheafData) :=
-  ObjectProperty.FullSubcategory (C :=
-    Inserter (pullback (Scheme.Opens.ι I.support.compl))
-      (pullback σ ⋙ pullback (Scheme.Opens.ι I.support.compl)))
-    (fun E ↦ IsIso E.hom)
+  Inserter.IsoInserter (pullback (Scheme.Opens.ι I.support.compl))
+    (pullback σ ⋙ pullback (Scheme.Opens.ι I.support.compl))
 
 namespace RelativeDifferenceConnection
 
@@ -144,7 +142,7 @@ variable (σ I) in
 /-- The forgetful functor from relative difference connections to finite locally free sheaves. -/
 @[expose]
 def forget : RelativeDifferenceConnection σ I ⥤ FiniteLocallyFreeSheaf X :=
-  ObjectProperty.ι _ ⋙ Inserter.proj _ _
+  Inserter.IsoInserter.forget _ _
 
 @[simp] lemma forget_obj (E : RelativeDifferenceConnection σ I) :
     (forget σ I).obj E = E.sheaf := (rfl)
