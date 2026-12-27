@@ -31,9 +31,9 @@ namespace AlgebraicGeometry.Scheme
 
 variable (X : Scheme.{u})
 
-instance representablyFlat_restrictFunctor : RepresentablyFlat X.restrictFunctor := by
-  have : RepresentablyFlat (Etale.forget X) := flat_of_preservesFiniteLimits _
-  exact RepresentablyFlat.comp (opensToEtale X) (Etale.forget X)
+instance representablyFlat_restrictFunctor : RepresentablyFlat X.restrictFunctor :=
+  -- On objects and maps, forgetting the étale structure gives exactly X.restrictFunctor.
+  RepresentablyFlat.comp (opensToEtale X) (Etale.forget X)
 
 /-- Open-subscheme inclusions send small Zariski covering families to big Zariski covers. -/
 theorem coverPreserving_restrictFunctor :

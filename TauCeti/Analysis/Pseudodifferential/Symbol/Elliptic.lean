@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -223,12 +224,8 @@ variable [CompleteSpace V] (a : Symbol n V W m) (χ : FrequencyCutoff (Coordinat
 /-- The cut-off inverse vanishes at the frequencies of norm at most `|t|`. -/
 theorem coefficient_cutoffInverse_of_norm_le (x : CoordinateSpace n) {ξ : CoordinateSpace n}
     (hξ : ‖ξ‖ ≤ |t|) : (a.cutoffInverse χ t hinv hbound).coefficient (x, ξ) = 0 := by
-  have h : ‖t⁻¹ • ξ‖ ≤ 1 := by
-    rcases eq_or_ne t 0 with rfl | _
-    · simp
-    · rw [norm_smul, norm_inv, Real.norm_eq_abs]
-      exact inv_mul_le_one_of_le₀ hξ (abs_nonneg t)
-  rw [coefficient_cutoffInverse, χ.apply_eq_zero_of_norm_le_one h, zero_smul]
+  rw [coefficient_cutoffInverse,
+    χ.apply_eq_zero_of_norm_le_one (norm_inv_smul_le_one_of_norm_le hξ), zero_smul]
 
 /-- **The cut-off inverse is a pointwise left inverse modulo smoothing symbols**: for `t ≠ 0` the
 pointwise product `χ(ξ / t) a⁻¹ ∘ a` is the identity up to a smoothing symbol. For symbols
@@ -381,7 +378,7 @@ theorem exists_mem_nhdsSet_isEllipticOn_iff [CompleteSpace V] {a : Symbol n V W 
       · have hξ : ‖ξ‖ ≤ t := by
           have := not_le.1 fun h ↦ hp ⟨hx, h⟩
           linarith [le_abs_self R]
-        simp [χ.apply_inv_smul_eq_zero ht hξ]
+        simp [χ.apply_inv_smul_eq_zero hξ]
       · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (interior_subset (hψN h))]
     refine ⟨inclusion (by simp) (r.compInverse a hrS ha), 2 * t, ?_⟩
     filter_upwards [eventually_nhdsSet_iff_forall.2 hψ1] with x hx ξ hξ

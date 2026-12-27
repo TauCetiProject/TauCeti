@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.RingTheory.Flat.Equalizer
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # Kernels after extension of scalars
@@ -36,10 +37,13 @@ where flatness of the cokernel is its torsion-freeness.
 * `LinearMap.ker_baseChange_of_surjective`: **for a surjective map the kernel of an extended
   linear map is the extension of its kernel**, with no hypothesis on the coefficient algebra.
 * `LinearMap.ker_baseChange_of_flat_quotient_range`: the same for a map with flat cokernel.
+* `LinearMap.baseChange_mem_ideal_smul_top_of_eq_zero`: if a linear map sends the kernel of a
+  surjection into the multiples of an ideal, the same bound holds after base change.
 * `Submodule.ker_baseChange_mkQ_prod_mkQ`: the kernel of `A ⊗ M → A ⊗ (M ⧸ M₁ × M ⧸ M₂)` is the
   intersection of `A ⊗ M₁` and `A ⊗ M₂` inside `A ⊗ M`.
 * `Submodule.baseChange_inf_of_flat`: over a flat coefficient algebra, extension of scalars commutes
   with intersections of submodules.
+* `Submodule.baseChange_iInf_of_flat`: the same for finite intersections.
 * `Submodule.baseChange_comap_of_flat`: over a flat coefficient algebra, extension of scalars
   commutes with preimages of submodules under linear maps.
 * `LinearMap.finite_tensorProduct_ker`: over a flat coefficient algebra, the scalar extension of
@@ -52,6 +56,11 @@ where flatness of the cokernel is its torsion-freeness.
 
 * [N. Bourbaki, *Algebra I, Chapters 1-3*][bourbaki1989], Chapter II, §3, n°6, for the exactness
   properties of the tensor product.
+
+`LinearMap.baseChange_mem_ideal_smul_top_of_eq_zero` is adapted from
+`New.Period.baseChange_mem_nsmulRange_and_eq_zero_of_eq_zero` in
+`src/Lib/PadicHodge/Limit/CrystallineLimit.lean` of the community Riemann Hypothesis repository
+at `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -82,6 +91,26 @@ theorem ker_baseChange_of_surjective (f : M →ₗ[R] N) (hf : Function.Surjecti
   have h : Function.Exact ((ker f).subtype.baseChange A) (f.baseChange A) :=
     lTensor_exact A f.exact_subtype_ker_map hf
   h.linearMap_ker_eq
+
+variable {A} in
+/-- Let `π : M → U` be surjective and let `q : M → N` send `ker π` into `I N`. Then the base change
+of `q` to `A` sends the kernel of the base change of `π` into `I (A ⊗[R] N)`, with no flatness
+hypothesis on `A`. -/
+theorem baseChange_mem_ideal_smul_top_of_eq_zero {U : Type*} [AddCommGroup U] [Module R U]
+    (q : M →ₗ[R] N) (π : M →ₗ[R] U) (hπ : Function.Surjective π) (I : Ideal R)
+    (hker : ∀ z, π z = 0 → q z ∈ I • (⊤ : Submodule R N))
+    {x : A ⊗[R] M} (hx : π.baseChange A x = 0) :
+    q.baseChange A x ∈ I • (⊤ : Submodule R (A ⊗[R] N)) := by
+  rw [baseChange_eq_lTensor] at hx ⊢
+  have hxker : x ∈ range ((ker π).subtype.lTensor A) :=
+    (lTensor_exact A π.exact_subtype_ker_map hπ x).1 hx
+  have hI : I.map (algebraMap R R) ≤ I := by rw [Algebra.algebraMap_self, Ideal.map_id]
+  -- With every scalar ring equal to `R`, the heterobasic `AlgebraTensorModule.lTensor` agrees with
+  -- `LinearMap.lTensor A` by definition (`AlgebraTensorModule.coe_lTensor`), and so does
+  -- `restrictScalars R` with the identity (`LinearMap.restrictScalars_self`), for `q` and for the
+  -- inclusions of `ker π` and `I N`.
+  exact AlgebraTensorModule.range_lTensor_subtype_smul_top_le (S := R) (J := I) hI
+    (AlgebraTensorModule.range_lTensor_subtype_le_comap R R A hker hxker)
 
 /-- **Extension of scalars commutes with the kernel of a map with flat cokernel**, with no
 hypothesis on the coefficient algebra. This generalizes `LinearMap.ker_baseChange_of_surjective`,
@@ -144,6 +173,16 @@ theorem baseChange_inf_of_flat [Module.Flat R A] :
     (M₁ ⊓ M₂).baseChange A = M₁.baseChange A ⊓ M₂.baseChange A := by
   rw [← ker_baseChange_mkQ_prod_mkQ, LinearMap.ker_baseChange_of_flat, LinearMap.ker_prod,
     ker_mkQ, ker_mkQ]
+
+/-- Over a flat coefficient algebra, extension of scalars commutes with finite intersections of
+submodules: `A ⊗ ⋂ᵢ Mᵢ = ⋂ᵢ A ⊗ Mᵢ` inside `A ⊗[R] M` for a finite family `Mᵢ`. -/
+theorem baseChange_iInf_of_flat [Module.Flat R A] {ι : Type*} [Finite ι]
+    (p : ι → Submodule R M) : (⨅ i, p i).baseChange A = ⨅ i, (p i).baseChange A := by
+  have := Fintype.ofFinite ι
+  rw [← Finset.inf_univ_eq_iInf, ← Finset.inf_univ_eq_iInf]
+  induction (Finset.univ : Finset ι) using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih => rw [Finset.inf_cons, Finset.inf_cons, baseChange_inf_of_flat, ih]
 
 /-- Flat base change commutes with the preimage of a submodule under a linear map. -/
 @[simp]

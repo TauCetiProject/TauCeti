@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Basic
 public import TauCeti.RepresentationTheory.Quiver.SemisimpleQuotient
+import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -97,23 +98,8 @@ theorem jacobson_sq_eq_map_arrowIdeal_sq (h : IsAdmissibleIdeal I) :
   rw [show (2 : ℕ) = 1 + 1 by omega,
     Ideal.IsTwoSided.pow_succ (I := (arrowIdeal k Q).map (Ideal.Quotient.mk I)) 1,
     Submodule.pow_one, Ideal.IsTwoSided.pow_succ (I := arrowIdeal k Q) 1, Submodule.pow_one]
-  refine le_antisymm ?_ ?_
-  · intro x hx
-    refine Submodule.mul_induction_on hx ?_ (fun _ _ => Submodule.add_mem _)
-    intro a ha b hb
-    obtain ⟨a, ha', rfl⟩ := Ideal.mem_image_of_mem_map_of_surjective
-      (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective ha
-    obtain ⟨b, hb', rfl⟩ := Ideal.mem_image_of_mem_map_of_surjective
-      (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective hb
-    rw [← map_mul]
-    exact Ideal.mem_map_of_mem _ (Ideal.mul_mem_mul ha' hb')
-  · refine Ideal.map_le_iff_le_comap.2 ?_
-    intro x hx
-    refine Submodule.mul_induction_on hx ?_ (fun _ _ ha hb => ?_)
-    · intro a ha b hb
-      rw [Ideal.mem_comap, map_mul]
-      exact Ideal.mul_mem_mul (Ideal.mem_map_of_mem _ ha) (Ideal.mem_map_of_mem _ hb)
-    · simpa only [Ideal.mem_comap, map_add] using Submodule.add_mem _ ha hb
+  exact (Ideal.map_mul_of_surjective (f := Ideal.Quotient.mk I)
+    Ideal.Quotient.mk_surjective _ _).symm
 
 /-- A representative maps into the radical square precisely when it is supported on
 paths of length at least two. -/

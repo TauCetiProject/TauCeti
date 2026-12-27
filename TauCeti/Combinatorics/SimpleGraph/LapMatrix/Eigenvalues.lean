@@ -8,15 +8,16 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Data.Fintype.Fin
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The sorted Laplacian eigenvalues of a finite simple graph
@@ -27,8 +28,10 @@ index `0` carries the largest eigenvalue `ν₁` and index `n - 1` the smallest 
 Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twice the number of
 edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
 `Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
-`SimpleGraph.sum_degrees_eq_twice_card_edges`. Eigenvalue counts below a threshold agree
-with the spectrum-multiset count
+`SimpleGraph.sum_degrees_eq_twice_card_edges`; so every prefix sum is at most twice the number of
+edges (`SimpleGraph.prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset`), with equality from
+length `n - 1` on (`SimpleGraph.prefixSum_lapEigenvalues_of_card_le_add_one`). Eigenvalue counts
+below a threshold agree with the spectrum-multiset count
 (`SimpleGraph.card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum`),
 and the at-or-above and below counts partition the vertex count
 (`SimpleGraph.card_filter_lapEigenvalues_ge_add_lt`).
@@ -55,7 +58,9 @@ Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the e
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
-`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`.
+`SimpleGraph.lapEigenvalues_le_two_mul_maxDegree` via `spectrum.norm_le_norm_of_mem`. A bipartite
+graph has the same sorted Laplacian and signless Laplacian eigenvalues
+(`SimpleGraph.IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues`).
 
 ## Laplacian spectrum
 
@@ -237,6 +242,25 @@ theorem lapEigenvalues_eq_zero_of_add_one_eq {i : Fin (Fintype.card V)}
   have := Fintype.card_pos (α := G.ConnectedComponent)
   exact (G.lapEigenvalues_eq_zero_iff i).mpr (by omega)
 
+/-- The sum of any number of the largest Laplacian eigenvalues is at most the sum of all of them,
+twice the number of edges. -/
+theorem prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset (k : ℕ) :
+    TauCeti.prefixSum k G.lapEigenvalues ≤ 2 * #G.edgeFinset := by
+  rw [← sum_lapEigenvalues, TauCeti.prefixSum_def]
+  exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦ G.lapEigenvalues_nonneg i
+
+/-- The sum of the `t` largest Laplacian eigenvalues is twice the number of edges once
+`n ≤ t + 1`, since the smallest eigenvalue is `0`. -/
+theorem prefixSum_lapEigenvalues_of_card_le_add_one {t : ℕ} (ht : Fintype.card V ≤ t + 1) :
+    TauCeti.prefixSum t G.lapEigenvalues = 2 * #G.edgeFinset := by
+  rw [← sum_lapEigenvalues]
+  by_cases hn : t < Fintype.card V
+  · have h := TauCeti.prefixSum_succ hn G.lapEigenvalues
+    rwa [TauCeti.prefixSum_of_le ht,
+      G.lapEigenvalues_eq_zero_of_add_one_eq (i := ⟨t, hn⟩) (by simp; omega), add_zero,
+      eq_comm] at h
+  · exact TauCeti.prefixSum_of_le (by omega) _
+
 /-- The sorted Laplacian eigenvalues are determined by the Laplacian spectrum: if the spectrum is
 the multiset of values `f 0, …, f (n - 1)` of a nonincreasing `f : ℕ → ℝ`, then the eigenvalue at
 index `j` is `f j`. -/
@@ -250,6 +274,22 @@ theorem lapEigenvalues_eq_of_lapSpectrum_eq {f : ℕ → ℝ} (hf : Antitone f)
     · rw [← Multiset.coe_eq_coe, ← Fin.univ_val_map, ← Fin.univ_val_map,
         ← lapSpectrum_eq_map_lapEigenvalues, h, Fin.univ_val_map_eq_map_range]
   exact congrFun (List.ofFn_injective hl) j
+
+variable {G} in
+/-- **Bipartite graphs are Laplacian–signless cospectral.** A bipartite graph has the same sorted
+Laplacian and signless Laplacian eigenvalues, since `L` and `Q` are conjugate by the diagonal
+sign matrix of a proper `2`-colouring. -/
+theorem IsBipartite.lapEigenvalues_eq_signlessLapEigenvalues (hG : G.IsBipartite) :
+    G.lapEigenvalues = G.signlessLapEigenvalues := by
+  rw [lapEigenvalues_def, signlessLapEigenvalues_def, IsHermitian.eigenvalues₀_eq_eigenvalues₀_iff]
+  exact hG.charpoly_lapMatrix_eq_charpoly_signlessLapMatrix ℝ
+
+/-- Each sorted Laplacian eigenvalue has a nonzero real eigenvector. -/
+theorem exists_lapMatrix_mulVec_eq_lapEigenvalues_smul (i : Fin (Fintype.card V)) :
+    ∃ u : V → ℝ, u ≠ 0 ∧ G.lapMatrix ℝ *ᵥ u = G.lapEigenvalues i • u := by
+  rw [lapEigenvalues_def]
+  exact mem_spectrum_iff_exists_mulVec_eq_smul.1
+    ((G.isHermitian_lapMatrix ℝ).eigenvalues₀_mem_spectrum_real i)
 
 /-! ### The largest eigenvalue -/
 

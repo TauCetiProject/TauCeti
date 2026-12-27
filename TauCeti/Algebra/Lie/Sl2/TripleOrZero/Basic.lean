@@ -55,6 +55,8 @@ restricted action, `E₀₀ - E₁₁` acts by `h` (`IsSl2TripleOrZero.toEnd_com
   algebra homomorphisms and injective ones. The images under inner automorphisms are
   `TauCeti.IsSl2TripleOrZero.smul_of_mem_intLieAlgebra`, in
   `TauCeti.Algebra.Lie.AdjointAction.InnerAutomorphismGroup`.
+* `TauCeti.IsSl2TripleOrZero.restrict`: a zero-inclusive triple restricts to any submodule of a
+  module that is stable under it.
 * `TauCeti.IsSl2TripleOrZero.symm`: `(-h, f, e)` is a zero-inclusive triple when `(h, e, f)` is.
 * `TauCeti.IsSl2TripleOrZero.toLieHom_eq_zero_iff`: the homomorphism of a triple vanishes exactly
   for the zero triple; `TauCeti.IsSl2TripleOrZero.toLieHom_map` is its naturality.
@@ -186,6 +188,26 @@ theorem map {L' : Type*} [LieRing L'] [LieAlgebra R L'] (t : IsSl2TripleOrZero h
   lie_e_f := by rw [← LieHom.map_lie, t.lie_e_f]
   lie_h_e_nsmul := by rw [← LieHom.map_lie, t.lie_h_e_nsmul, map_nsmul]
   lie_h_f_nsmul := by rw [← LieHom.map_lie, t.lie_h_f_nsmul, map_neg, map_nsmul]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- **The restriction of a zero-inclusive triple to an invariant submodule.** If `N` is stable under
+the action of `h`, `e` and `f` on `M`, then their restrictions form a zero-inclusive triple in
+`Module.End R N`. The submodule need only be stable under the triple, not under all of `L`. -/
+theorem restrict (t : IsSl2TripleOrZero h e f) {M : Type*} [AddCommGroup M] [Module R M]
+    [LieRingModule L M] [LieModule R L M] {N : Submodule R M}
+    (hh : ∀ m ∈ N, LieModule.toEnd R L M h m ∈ N) (he : ∀ m ∈ N, LieModule.toEnd R L M e m ∈ N)
+    (hf : ∀ m ∈ N, LieModule.toEnd R L M f m ∈ N) :
+    IsSl2TripleOrZero ((LieModule.toEnd R L M h).restrict hh)
+      ((LieModule.toEnd R L M e).restrict he) ((LieModule.toEnd R L M f).restrict hf) where
+  lie_e_f := by
+    ext m
+    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_e_f]
+  lie_h_e_nsmul := by
+    ext m
+    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_h_e_nsmul]
+  lie_h_f_nsmul := by
+    ext m
+    simp [Ring.lie_def, LinearMap.restrict_apply, ← lie_lie, t.lie_h_f_nsmul]
 
 end CommRing
 

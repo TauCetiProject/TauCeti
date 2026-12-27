@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Actions
 public import TauCeti.Algebra.Group.CrossedModule.Basic
 
 /-!
@@ -26,6 +27,11 @@ The cohomology itself is in
 
 * `TauCeti.CrossedModule.IsEquivariant G M`: the actions of `G` on `T` and `H` are compatible with
   the crossed module `M`.
+
+## Main results
+
+* `TauCeti.CrossedModule.isEquivariant_subgroup`: a compatible action of a group `G` restricts to
+  a compatible action of any subgroup of `G`.
 
 ## References
 
@@ -68,6 +74,14 @@ instance isEquivariant_of_subsingleton_right [Subsingleton H] : M.IsEquivariant 
   smul_act g h x := by
     rw [Subsingleton.elim (g • h) 1, Subsingleton.elim h 1]
     simp
+
+/-- A compatible action of a group `G` on a crossed module restricts to a compatible action of any
+subgroup `S` of `G`. -/
+instance isEquivariant_subgroup {G : Type*} [Group G] [MulDistribMulAction G T]
+    [MulDistribMulAction G H] (M : CrossedModule T H) [M.IsEquivariant G] (S : Subgroup G) :
+    M.IsEquivariant S where
+  boundary_smul s t := by simp [Subgroup.smul_def]
+  smul_act s h t := by simp [Subgroup.smul_def]
 
 end CrossedModule
 

@@ -52,6 +52,8 @@ layers are indexed by the number of through strands.
 * `TauCeti.TLDiagram.comp_eq_comp_iff_of_through_eq`: uniqueness of the factorization.
 * `TauCeti.TLDiagram.comp_eq_comp_comp_middle`: the factorization of a composite.
 * `TauCeti.TLDiagram.eq_id_of_comp_eq_id`: a diagram `n → n` with a right inverse is the identity.
+* `TauCeti.TLDiagram.matching_comp_eq_nested_iff`: a composite of diagrams `n → n` has the identity
+  matching exactly when both factors do.
 * `TauCeti.TLDiagram.mk_glue_id_comp_mk_id_glue`: the diagram glued from two half-diagrams is
   the string-surjective diagram of the bottom one followed by the string-injective diagram of the
   top one.
@@ -458,6 +460,17 @@ theorem eq_id_of_comp_eq_id {f g : TLDiagram n n} (h : f.comp g = id n) : f = id
   refine ext_halves ?_ ?_ (by rw [circles_id]; omega)
   · rw [bottomHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
   · rw [topHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
+
+/-- **A composite has the identity matching only if both factors do**: gluing two diagrams on `n`
+points gives the fully nested matching exactly when both are fully nested. Stored circles play no
+role. -/
+theorem matching_comp_eq_nested_iff {f g : TLDiagram n n} :
+    (f.comp g).matching = PlanarMatching.nested n ↔
+      f.matching = PlanarMatching.nested n ∧ g.matching = PlanarMatching.nested n := by
+  simp only [matching_eq_nested_iff_through_eq]
+  exact ⟨fun h ↦ ⟨le_antisymm (through_le_bottom f) (h.ge.trans (through_comp_le_left f g)),
+      le_antisymm (through_le_top g) (h.ge.trans (through_comp_le_right f g))⟩,
+    fun ⟨hf, hg⟩ ↦ (through_comp_of_through_eq_left hf g).trans hg⟩
 
 /-! ### Diagrams glued from half-diagrams -/
 

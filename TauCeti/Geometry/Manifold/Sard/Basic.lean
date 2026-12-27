@@ -167,7 +167,7 @@ private theorem contDiffAt_and_not_surjective_fderiv_extChartAt (hn : n ≠ 0) {
       ((I.isInteriorPoint_iff_of_mem_atlas hn (chart_mem_atlas H x₀) hx).1 hxi)
   have hnhds := mem_interior_iff_mem_nhds.1 hcoord
   refine ⟨((contMDiffAt_iff_of_mem_source hx hfx).1 hf).2.contDiffAt hnhds, ?_⟩
-  have h := isRegularPoint_iff_surjective_fderivWithin (hf.mdifferentiableAt hn) hx hfx
+  have h := isRegularPoint_iff_surjective_fderivWithin I J hf.continuousAt hx hfx
   simpa only [fderivWithin_of_mem_nhds hnhds] using h.not.mp hreg
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] in

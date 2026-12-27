@@ -1,0 +1,196 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
+public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.ComplexStructure
+public import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure.Subbundle
+public import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+public import TauCeti.Topology.Algebra.Module.FiniteDimension
+
+/-!
+# The smooth subbundles of forms of type `(p,q)`
+
+Let `J` be a smooth almost complex structure on a manifold `M` of real dimension `2m`, and let `F`
+be a finite-dimensional complex normed space. At every point `x`, the complex-valued
+`(p + q)`-forms on `T_x M` of type `(p,q)` for `J x` form a complex subspace
+(`ContinuousLinearMap.typeForms`), the range of the fibrewise type projection. This file shows that
+these subspaces are the fibres of a smooth complex subbundle of the bundle of complex-valued
+`(p + q)`-forms (`TauCeti.SmoothAlmostComplexStructure.hasLocalContMDiffSubbundleFrames_typeForms`,
+`TauCeti.SmoothAlmostComplexStructure.typeFormsComplexStructure`).
+
+Two facts give the subbundle:
+
+* the fibrewise type projection is a smooth map of the total space of the bundle of forms
+  (`TauCeti.SmoothAlmostComplexStructure.contMDiff_totalSpace_typeProjection`). It is a complex
+  polynomial in the derivation induced by `J`, and in bundle coordinates that derivation is a
+  continuous bilinear expression in the coordinates of `J` and of the form. The regularity
+  statements are proved for forms along an arbitrary map into `M`, here the bundle projection
+  (`ContMDiffWithinAt.aeval_alternatingDerivation_sectionAlong`);
+* the fibres have constant dimension
+  (`TauCeti.SmoothAlmostComplexStructure.finrank_toEndomorphism_typeForms`). A complex linear
+  isomorphism `(ℂᵐ, i) ≃ (T_x M, J x)` pulls the forms of type `(p,q)` for `J x` back to the forms
+  of type `(p,q)` on `ℂᵐ` (`ContinuousLinearMap.typeFormsCongr`), so every fibre is modelled on the
+  forms of type `(p,q)` on `ℂᵐ`, of real dimension `TauCeti.typeFormsFinrank m F p q`.
+
+A smooth fibrewise projection of constant rank has a smooth range bundle
+(`TauCeti.hasLocalContMDiffSubbundleFrames_of_contMDiff_totalSpace_range`). Multiplication by `i`
+is a smooth complex structure on the bundle of complex-valued forms
+(`TauCeti.complexFormComplexStructure`) which preserves every type, so it restricts to the
+subbundles. The splitting of every fibre into its types, and its orthogonality for the Hermitian
+Gram product when `J` is orthogonal, are the pointwise statements
+`ContinuousLinearMap.sum_typeProjection` and
+`TauCeti.complexAlternatingFormInner_eq_sum_typeProjection`.
+
+No metric and no integrability of `J` are needed.
+
+## References
+
+* D. Huybrechts, *Complex Geometry: An Introduction*, Universitext, Springer, 2005, Section 1.2
+  and Section 2.6.
+-/
+
+public noncomputable section
+
+open Bundle Module Polynomial
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+  {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+  {k : ℕ} {n : WithTop ℕ∞} {b : N → M} {z₀ : N}
+
+section SectionAlong
+
+variable [IsManifold I 1 M] {s : Set N}
+
+/-- A complex polynomial in the derivation of forms along a map, by a `C^n` endomorphism field of
+the tangent bundle read along the same map, preserves `C^n` regularity. -/
+theorem _root_.ContMDiffWithinAt.aeval_alternatingDerivation_sectionAlong
+    {A : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x}
+    (hA : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun z ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) (b z) (A (b z))) s z₀)
+    (g : ℂ[X]) {α : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)}
+    (hα : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (α z)) s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z)
+        (aeval (A (b z)).alternatingDerivation g (α z))) s z₀ := by
+  induction g using Polynomial.induction_on' generalizing α with
+  | add g₁ g₂ h₁ h₂ =>
+    simpa only [map_add, LinearMap.add_apply] using (h₁ hα).add_sectionAlong (h₂ hα)
+  | monomial m c =>
+    have hpow : ∀ (m : ℕ) {β : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Trivial M F (b z)},
+        ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+          (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+            (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z) (β z)) s z₀ →
+        ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+          (fun z ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+            (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) (b z)
+            (((A (b z)).alternatingDerivation ^ m) (β z))) s z₀ := by
+      intro m
+      induction m with
+      | zero => intro β hβ; simpa using hβ
+      | succ m ih =>
+        intro β hβ
+        simpa only [pow_succ, mul_apply_eq_comp] using ih (hA.alternatingDerivation_sectionAlong hβ)
+    simpa [aeval_monomial, mul_apply_eq_comp] using (hpow m hα).const_smul_sectionAlong c
+
+end SectionAlong
+
+namespace SmoothAlmostComplexStructure
+
+variable [IsManifold I ∞ M] (J : SmoothAlmostComplexStructure I M) (p q : ℕ)
+
+/-- The type projection of complex-valued `k`-forms, applied fibrewise, is a smooth map of the
+total space of the bundle of `k`-forms. -/
+theorem contMDiff_totalSpace_typeProjection :
+    ContMDiff (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) ∞
+      (fun v : TotalSpace (E [⋀^Fin k]→L[ℝ] F)
+          (fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) ↦
+        TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+          (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M F x) v.proj
+          ((J.toEndomorphism v.proj).typeProjection p q v.snd)) := fun v₀ ↦ by
+  simp only [ContinuousLinearMap.typeProjection_eq_aeval]
+  exact contMDiffWithinAt_univ.1 <|
+    ((J.toEndomorphism.contMDiff.comp (Bundle.contMDiff_proj _)) v₀).contMDiffWithinAt
+      |>.aeval_alternatingDerivation_sectionAlong _ contMDiffWithinAt_id
+
+variable [FiniteDimensional ℝ E]
+
+/-- Every fibre of the forms of type `(p,q)` has the real dimension of the forms of type `(p,q)`
+on `ℂᵐ`, `2m` being the dimension of `M`. -/
+theorem finrank_toEndomorphism_typeForms (x : M) :
+    finrank ℝ ((J.toEndomorphism x).typeForms (F := F) p q) =
+      typeFormsFinrank (finrank ℝ E / 2) F p q := by
+  obtain ⟨φ, hφ⟩ := J.exists_linearEquiv_I_smul x
+  rw [typeFormsFinrank_def]
+  exact ((ContinuousLinearMap.typeFormsCongr p q φ.toContinuousLinearEquiv fun w ↦ by
+    simpa using (hφ w).symm).restrictScalars ℝ).finrank_eq
+
+/-- **The forms of type `(p,q)` form a smooth subbundle.** On a manifold with a smooth almost
+complex structure, the complex-valued `(p + q)`-forms of type `(p,q)` have smooth local frames of a
+fixed size near every point. -/
+theorem hasLocalContMDiffSubbundleFrames_typeForms [FiniteDimensional ℂ F] :
+    HasLocalContMDiffSubbundleFrames I ∞ (E [⋀^Fin (p + q)]→L[ℝ] F)
+      (Fin (typeFormsFinrank (finrank ℝ E / 2) F p q))
+      (fun x ↦ ((J.toEndomorphism x).typeForms (F := F) p q).restrictScalars ℝ) := by
+  have : FiniteDimensional ℝ F := Module.Finite.trans ℂ F
+  refine hasLocalContMDiffSubbundleFrames_of_contMDiff_totalSpace_range
+    (F₁ := E [⋀^Fin (p + q)]→L[ℝ] F)
+    (fun x ↦ ((J.toEndomorphism x).typeProjection (F := F) p q).restrictScalars ℝ)
+    (J.contMDiff_totalSpace_typeProjection p q) (fun x ↦ ?_) (fun x ↦ ?_)
+  · rw [LinearMap.range_restrictScalars, ContinuousLinearMap.range_typeProjection _ _ _
+      (J.apply_apply x)]
+  · exact J.finrank_toEndomorphism_typeForms p q x
+
+variable [FiniteDimensional ℂ F]
+
+/-- **The forms of type `(p,q)` form a complex subbundle.** Multiplication by `i` restricts to a
+continuous complex structure on the smooth subbundle of forms of type `(p,q)`
+(`TauCeti.SmoothAlmostComplexStructure.hasLocalContMDiffSubbundleFrames_typeForms`), which is thus
+a complex vector bundle. -/
+def typeFormsComplexStructure :
+    letI := subbundleTopology (E [⋀^Fin (p + q)]→L[ℝ] F)
+      (F' := Fin (typeFormsFinrank (finrank ℝ E / 2) F p q) → ℝ)
+      (fun x ↦ ((J.toEndomorphism x).typeForms (F := F) p q).restrictScalars ℝ)
+    letI := (J.hasLocalContMDiffSubbundleFrames_typeForms (F := F) p q).fiberBundle
+    letI := (J.hasLocalContMDiffSubbundleFrames_typeForms (F := F) p q).vectorBundle
+    Bundle.ContinuousComplexStructure (Fin (typeFormsFinrank (finrank ℝ E / 2) F p q) → ℝ)
+      (fun x ↦ ((J.toEndomorphism x).typeForms (F := F) p q).restrictScalars ℝ) :=
+  (J.hasLocalContMDiffSubbundleFrames_typeForms (F := F) p q).subbundleComplexStructure
+    complexFormComplexStructure
+    (contMDiff_totalSpace_I_smul_complexForm.congr fun v ↦ by
+      rw [complexFormComplexStructure_apply])
+    fun x v hv ↦ by
+      rw [complexFormComplexStructure_apply]
+      exact Submodule.smul_mem ((J.toEndomorphism x).typeForms p q) Complex.I hv
+
+/-- The complex structure of the forms of type `(p,q)` is multiplication by `i`. -/
+@[simp]
+theorem coe_typeFormsComplexStructure_apply (x : M)
+    (v : ((J.toEndomorphism x).typeForms (F := F) p q).restrictScalars ℝ) :
+    letI := subbundleTopology (E [⋀^Fin (p + q)]→L[ℝ] F)
+      (F' := Fin (typeFormsFinrank (finrank ℝ E / 2) F p q) → ℝ)
+      (fun x ↦ ((J.toEndomorphism x).typeForms (F := F) p q).restrictScalars ℝ)
+    letI := (J.hasLocalContMDiffSubbundleFrames_typeForms (F := F) p q).fiberBundle
+    letI := (J.hasLocalContMDiffSubbundleFrames_typeForms (F := F) p q).vectorBundle
+    (J.typeFormsComplexStructure p q x v : TangentSpace I x [⋀^Fin (p + q)]→L[ℝ] Trivial M F x) =
+      Complex.I • (v : TangentSpace I x [⋀^Fin (p + q)]→L[ℝ] Trivial M F x) := by
+  rw [typeFormsComplexStructure,
+    HasLocalContMDiffSubbundleFrames.subbundleComplexStructure_coe_apply,
+    complexFormComplexStructure_apply]
+
+end SmoothAlmostComplexStructure
+
+end TauCeti

@@ -131,6 +131,13 @@ theorem translatedModelCell_eq_vadd {q : ℕ} (x : simplexTangent (Fin q)) (i : 
   ext z
   rw [mem_vadd_set_iff_neg_vadd_mem, mem_translatedModelCell, vadd_eq_add, neg_add_eq_sub]
 
+/-- The model cells are cones: `c • Ω^m_i = Ω^m_i` for `c > 0`. -/
+theorem smul_modelCell {q : ℕ} {c : ℝ} (hc : 0 < c) (i : Fin q) :
+    c • modelCell q i = modelCell q i := by
+  ext z
+  rw [mem_smul_set_iff_inv_smul_mem₀ hc.ne', mem_modelCell, mem_modelCell]
+  simp [mul_lt_mul_iff_right₀ (inv_pos.2 hc)]
+
 @[simp]
 theorem translatedModelCell_zero {q : ℕ} (i : Fin q) :
     translatedModelCell 0 i = modelCell q i := by
@@ -182,6 +189,14 @@ theorem mem_orthogonal_modelCellNormal_iff {q : ℕ} {z : simplexTangent (Fin q)
     z ∈ (ℝ ∙ modelCellNormal i j)ᗮ ↔ z.val i = z.val j := by
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, real_inner_comm, inner_modelCellNormal,
     sub_eq_zero, eq_comm]
+
+/-- The difference of two cell rays is `q` times a normal: `r_j − r_i = q (e_j − e_i)`. -/
+theorem modelCellRay_sub {q : ℕ} (i j : Fin q) :
+    modelCellRay j - modelCellRay i = (q : ℝ) • modelCellNormal i j := by
+  refine Subtype.ext (PiLp.ext fun k ↦ ?_)
+  simp only [Submodule.coe_sub, Submodule.coe_smul, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul,
+    modelCellRay_apply, modelCellNormal_apply]
+  split_ifs <;> ring
 
 /-- The normal between a label and itself vanishes. -/
 @[simp]

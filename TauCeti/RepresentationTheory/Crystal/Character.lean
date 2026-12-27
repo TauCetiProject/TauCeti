@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Crystal.StringReflection
+public import TauCeti.RepresentationTheory.Crystal.String.Reflection
 public import TauCeti.RepresentationTheory.Crystal.Tensor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 

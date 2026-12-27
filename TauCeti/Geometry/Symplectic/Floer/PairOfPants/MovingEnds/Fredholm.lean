@@ -284,12 +284,9 @@ private theorem exists_weight_of_movingEnds (ha : ∀ i, a i ≠ 0)
   · set p := realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ
     have hd := norm_equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_sub (c i) (a i) ζ
     have hapos := norm_pos_iff.2 (ha i)
-    have hne : Complex.equivRealProdCLM.symm p ≠ c i := by
-      rw [← sub_ne_zero, ← norm_pos_iff, hd]
-      positivity
     have hexp : Real.exp (-(2 * π * ζ.1)) ≤ 1 := Real.exp_le_one_iff.2 (by nlinarith [pi_pos])
     have h : movingEndsWeight c p * ‖Complex.equivRealProdCLM.symm p - c i‖ ^ 2 ≤ K₁ i :=
-      movingEndsWeight_mul_norm_sub_sq_le ha hsep hne (by rw [hd]; nlinarith)
+      movingEndsWeight_mul_norm_sub_sq_le ha hsep (by rw [hd]; nlinarith)
     have hi := Finset.single_le_sum (f := K₁) (fun i _ ↦ hK₁ i) (Finset.mem_univ i)
     rw [← div_eq_mul_inv, le_div_iff₀ (movingEndsWeight_pos c p), mul_comm]
     linarith [Nat.cast_nonneg (α := ℝ) (Fintype.card ι)]

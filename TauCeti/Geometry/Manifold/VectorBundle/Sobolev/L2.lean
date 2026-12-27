@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Measure.SmoothDensity
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Completion
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
+import TauCeti.Analysis.Normed.Operator.Compact.OrthogonalProjection
 import TauCeti.Geometry.Manifold.Sobolev.L2
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Smooth
 
@@ -73,6 +74,9 @@ reading `ψᵢ · (fᵢₖ ∘ eᵢ⁻¹)` (`TauCeti.exists_eLpNorm_cutoffPushfo
 * `TauCeti.exists_toLp_eq_iff_forall_mem_range_sectionChartSobolevToLpSection`: the sections of
   `L²` lying in every `H^s(M; E)` are the smooth ones.
 * `TauCeti.isCompactOperator_sectionChartSobolevToLpSection`: for `s > 0` it is compact.
+* `TauCeti.exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le`: for `r > 0`, the
+  inclusion `H^r ⊆ H⁰` is approximated by finite-rank operators `v ↦ ∑ⱼ ⟪[cⱼ], [v]⟫ cⱼ` built from
+  smooth sections.
 * `TauCeti.inner_sectionChartSobolevToLpSection_eq_of_forall_integral_inner_eq`: extensions of
   formally adjoint operators between bundles are adjoint in `L²`.
 
@@ -392,6 +396,43 @@ operator. -/
 theorem isCompactOperator_sectionChartSobolevToLpSection {s : ℝ} (hs : 0 < s) :
     IsCompactOperator (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hs.le) :=
   (isCompactOperator_sectionChartSobolevInclusion he ψ t ρ hρ b hs).clm_comp _
+
+include hμ hψ hρψ in
+/-- **The inclusion `H^r ⊆ L²` is approximated by finite-rank operators built from smooth
+sections.** For every order `r > 0` and every `ε > 0` there are finitely many smooth sections `cⱼ`
+of `E` such that the operator `K v = ∑ⱼ ⟪[cⱼ], [v]⟫_{L²} cⱼ` satisfies
+
+`‖v - K v‖_{H⁰} ≤ ε ‖v‖_{H^r}`
+
+for every smooth section `v`. This comes from the compactness of the inclusion
+(`TauCeti.isCompactOperator_sectionChartSobolevToLpSection`) and the density of the classes of
+smooth sections in `L²` (`ContMDiffSection.denseRange_toLp`), through
+`IsCompactOperator.exists_orthonormal_norm_sub_sum_inner_smul_le`. -/
+theorem exists_norm_sectionChartReading_zero_sub_sum_inner_smul_le {r : ℝ} (hr : 0 < r) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ (k : ℕ) (c : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∀ v, ‖sectionChartReading he ψ t ρ hρ b 0
+          (v - ∑ j, ⟪ContMDiffSection.toLp 2 μ (c j), ContMDiffSection.toLp 2 μ v⟫_ℂ • c j)‖ ≤
+        ε * ‖sectionChartReading he ψ t ρ hρ b r v‖ := by
+  obtain ⟨C, hC⟩ := exists_norm_sectionChartReading_zero_le_norm_toLp he ψ t ρ hρ b hμ
+  obtain ⟨k, f, -, hfD, hJf⟩ := (isCompactOperator_sectionChartSobolevToLpSection he ψ t ρ hρ b hμ
+    hψ hρψ hr).exists_orthonormal_norm_sub_sum_inner_smul_le
+    (D := LinearMap.range (ContMDiffSection.toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
+      2 μ))
+    (by rw [LinearMap.coe_range]; exact ContMDiffSection.denseRange_toLp 2 μ ENNReal.ofNat_ne_top)
+    (ε := ε / (|C| + 1)) (by positivity)
+  choose c hc using hfD
+  refine ⟨k, c, fun v ↦ ?_⟩
+  have hv := hJf (toSectionChartSobolevSpace he ψ t ρ hρ b r v)
+  rw [sectionChartSobolevToLpSection_toSectionChartSobolevSpace, LinearMap.norm_toRangeClosure]
+    at hv
+  calc _ ≤ C * ‖ContMDiffSection.toLp 2 μ
+          (v - ∑ j, ⟪ContMDiffSection.toLp 2 μ (c j), ContMDiffSection.toLp 2 μ v⟫_ℂ • c j)‖ :=
+        hC _
+    _ ≤ (|C| + 1) * (ε / (|C| + 1) * ‖sectionChartReading he ψ t ρ hρ b r v‖) := by
+        refine mul_le_mul (by linarith [le_abs_self C]) ?_ (norm_nonneg _) (by positivity)
+        simpa [hc, map_sub, map_sum, map_smul] using hv
+    _ = ε * ‖sectionChartReading he ψ t ρ hρ b r v‖ := by field_simp
 
 variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]

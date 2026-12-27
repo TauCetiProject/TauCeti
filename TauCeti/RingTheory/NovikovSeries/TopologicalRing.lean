@@ -496,8 +496,7 @@ theorem isUnit_one_add_single {g : H} (hg : 0 < N g) (r : R) :
 theorem ringInverse_one_sub_single {g : H} (hg : 0 < N g) (r : R) :
     Ring.inverse (1 - single g r : NovikovSeries R H N) =
       ∑' k : ℕ, single (k • g) (r ^ k) := by
-  simpa using (Ring.inverse_mul_eq_iff_eq_mul _ 1 _ (isUnit_one_sub_single hg r)).2
-    (one_sub_single_mul_tsum hg r).symm
+  simpa using (isTopologicallyNilpotent_single hg r).hasSum_ringInverse_one_sub.tsum_eq.symm
 
 /-- The coefficient of `(1 - r e^g)⁻¹` at `k • g` is `rᵏ`. -/
 theorem coeff_ringInverse_one_sub_single_nsmul {g : H} (hg : 0 < N g) (r : R) (k : ℕ) :

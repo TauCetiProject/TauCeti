@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
@@ -70,12 +71,17 @@ valuation ring of `ℂ_p`, the fixed subring has exactly `q` elements.
   subring into the fixed subring.
 * `TauCeti.mem_frobeniusFixedSubring_iff_mem_roots`: in a domain of characteristic `p` and for
   `n ≠ 0`, the fixed elements are the roots of `X ^ p ^ n - X`.
+* `IsPrimitiveRoot.dvd_prime_pow_sub_one`: the order `d ≠ 0` of a primitive root of unity in the
+  fixed subring divides `p ^ n - 1`.
 * `TauCeti.perfectRing_frobeniusFixedSubring`: in characteristic `p` and for `n ≠ 0`, the fixed
   subring is a perfect ring.
 * `TauCeti.finite_frobeniusFixedSubring` and `TauCeti.isField_frobeniusFixedSubring`: in a domain
   of characteristic `p` and for `n ≠ 0` the fixed subring is finite, and it is a field.
+  `TauCeti.instFiniteFrobeniusFixedSubring` is the finiteness as an instance, under `[NeZero n]`.
   `TauCeti.finite_frobeniusFixedSubring_of_ne_one` is the finiteness for a domain given with its
   exponential characteristic `p ≠ 1`.
+* `TauCeti.map_eq_of_mem_frobeniusFixedSubring_of_residue_comp_eq`: for `n ≠ 0`, an endomorphism of
+  a domain that is trivial after a map to a nontrivial ring fixes the fixed subring pointwise.
 * `TauCeti.natCard_frobeniusFixedSubring_le` and `TauCeti.natCard_frobeniusFixedSubring_of_splits`:
   the fixed subring has at most `p ^ n` elements, and exactly `p ^ n` when `X ^ p ^ n - X` splits.
 * `TauCeti.ringEquivFrobeniusFixedSubring` (with `ringEquivFrobeniusFixedSubring_apply`,
@@ -193,6 +199,16 @@ theorem map_le_frobeniusFixedSubring (φ : A →+* B) :
   rintro _ ⟨a, ha, rfl⟩
   exact map_mem_frobeniusFixedSubring φ ha
 
+/-- The order `d ≠ 0` of a primitive root of unity in the subring fixed by the `p ^ n`-power
+Frobenius divides `p ^ n - 1`, since the root `a` is a unit with `a ^ p ^ n = a`. -/
+theorem _root_.IsPrimitiveRoot.dvd_prime_pow_sub_one {d : ℕ} {a : frobeniusFixedSubring A p n}
+    (ha : IsPrimitiveRoot a d) (hd : d ≠ 0) : d ∣ p ^ n - 1 := by
+  refine ha.dvd_of_pow_eq_one _ ((ha.isUnit hd).mul_left_cancel ?_)
+  rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_pow n p (expChar_pos A p)), mul_one]
+  exact Subtype.ext (by
+    rw [SubmonoidClass.coe_pow]
+    exact mem_frobeniusFixedSubring.mp a.property)
+
 end Ring
 
 /-- For `n ≠ 0`, the subring fixed by the `p ^ n`-power Frobenius in a commutative ring of
@@ -231,18 +247,34 @@ theorem mem_frobeniusFixedSubring_iff_mem_roots (hn : n ≠ 0) {a : A} :
     mem_frobeniusFixedSubring, IsRoot.def, eval_sub, eval_pow, eval_X, sub_eq_zero]
 
 /-- The Frobenius-fixed subring of a domain of characteristic `p` is finite once `n ≠ 0`, being a
-set of roots of a nonzero polynomial. This is not an instance: at `n = 0` the subring is the whole
-of `A`, which need not be finite. -/
+set of roots of a nonzero polynomial. At `n = 0` the subring is the whole of `A`, which need not be
+finite, so the instance `instFiniteFrobeniusFixedSubring` assumes `[NeZero n]`. -/
 theorem finite_frobeniusFixedSubring (n : ℕ) (hn : n ≠ 0) :
     Finite ↥(frobeniusFixedSubring A p n) :=
   ((X ^ p ^ n - X : A[X]).roots.finite_toSet.subset
     fun _ ha ↦ (mem_frobeniusFixedSubring_iff_mem_roots A p hn).mp ha).to_subtype
+
+/-- The Frobenius-fixed subring of a domain of characteristic `p` is finite for `n ≠ 0`. -/
+instance instFiniteFrobeniusFixedSubring [NeZero n] : Finite ↥(frobeniusFixedSubring A p n) :=
+  finite_frobeniusFixedSubring A p n (NeZero.ne n)
 
 /-- **The Frobenius-fixed subring of a domain is a field.** In a domain of characteristic `p` and
 for `n ≠ 0`, the subring fixed by the `p ^ n`-power Frobenius is a finite domain, hence a field. -/
 theorem isField_frobeniusFixedSubring (hn : n ≠ 0) : IsField ↥(frobeniusFixedSubring A p n) :=
   have := finite_frobeniusFixedSubring A p n hn
   Finite.isField_of_domain _
+
+variable {A p} in
+/-- For `n ≠ 0`, an endomorphism `f` of a domain of characteristic `p` that becomes trivial after
+a ring homomorphism `r` to a nontrivial ring, such as a residue map, fixes every element fixed by
+the `p ^ n`-power Frobenius. -/
+theorem map_eq_of_mem_frobeniusFixedSubring_of_residue_comp_eq {k : Type*} [CommRing k]
+    [Nontrivial k] (r : A →+* k) (f : A →+* A) (hr : r.comp f = r) (hn : n ≠ 0) {a : A}
+    (ha : a ∈ frobeniusFixedSubring A p n) : f a = a := by
+  let _ : Field (frobeniusFixedSubring A p n) := (isField_frobeniusFixedSubring A p hn).toField
+  have h : (⟨f a, map_mem_frobeniusFixedSubring f ha⟩ : frobeniusFixedSubring A p n) = ⟨a, ha⟩ :=
+    (r.comp (frobeniusFixedSubring A p n).subtype).injective (DFunLike.congr_fun hr a)
+  exact congrArg Subtype.val h
 
 /-- In a domain of characteristic `p` and for `n ≠ 0`, the subring fixed by the `p ^ n`-power
 Frobenius has at most `p ^ n` elements, since its elements are roots of `X ^ p ^ n - X`. -/

@@ -36,6 +36,8 @@ mention a derived category at all.
   quasi-isomorphism (`isPerfectComplex_iff_of_quasiIso`).
 * `isPerfect_iff_exists_free`: perfect objects are locally represented by bounded complexes of
   finite free modules (Stacks, Lemma 20.49.3, Tag 0BCJ).
+* `exists_isAffineOpen_of_isPerfect`: the neighbourhoods carrying the strictly perfect complexes
+  may be taken affine, and any models of their derived categories may be used.
 * `isPerfect_derivedRestrict`, `isPerfect_iff_of_isOpenCover`: perfectness is preserved by
   restriction along open immersions and is local on `X`; likewise `isPerfectComplex_restrict`
   and `isPerfectComplex_iff_of_isOpenCover` for complexes.
@@ -172,6 +174,20 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
       ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
 
+/-- The open neighbourhoods in the definition of a perfect object may be taken affine, and any
+model of the derived categories `D(𝒪_U)` may be used. -/
+theorem exists_isAffineOpen_of_isPerfect
+    [∀ U : X.Opens, HasDerivedCategory.{w'} U.toScheme.Modules] {E : DerivedCategory X.Modules}
+    (hE : isPerfect X E) (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
+      ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
+        Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) := by
+  obtain ⟨V, hx, P, hP, ⟨e⟩⟩ := hE x
+  obtain ⟨U, hU, hxU, hUV⟩ : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ U ≤ V :=
+    TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
+  let := HasDerivedCategory.standard V.toScheme.Modules
+  exact ⟨U, hU, hxU, _, isStrictlyPerfect_restrict (X.homOfLE hUV) hP,
+    ⟨Scheme.Hom.restrictIsoDerivedRestrict V.ι (X.homOfLE hUV) U.ι (X.homOfLE_ι hUV) e⟩⟩
+
 /-- Perfectness is invariant under isomorphism in `D(𝒪_X)`. -/
 instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
     (isPerfect X).IsClosedUnderIsomorphisms where
@@ -206,6 +222,35 @@ theorem isPerfect_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
   let := HasDerivedCategory.standard V.toScheme.Modules
   exact ⟨V, V.ι ≫ (U i).ι, inferInstance, ⟨⟨⟨x, hi⟩, hV⟩, rfl⟩, P, hP,
     ⟨e ≪≫ (Scheme.Hom.derivedRestrictComp V.ι (U i).ι _ rfl).app E⟩⟩
+
+-- Change the model on a cover member before applying the single-universe open-cover criterion.
+private theorem isPerfect_derivedRestrict_changeModel (S : X.Opens)
+    (d₁ : HasDerivedCategory.{w'} S.toScheme.Modules)
+    (d₂ : HasDerivedCategory.{w''} S.toScheme.Modules) (K : DerivedCategory X.Modules)
+    (h : letI := d₁; isPerfect S (S.ι.derivedRestrict.obj K)) :
+    letI := d₂; isPerfect S (S.ι.derivedRestrict.obj K) := by
+  let := d₂
+  -- The restriction lemmas have anonymous instance binders, so supply the two models here.
+  exact (isPerfect S).prop_of_iso
+    ((@Scheme.Hom.derivedRestrictComp (X := S) (Y := S) (Z := X) d₂ d₁ _ (𝟙 _) S.ι S.ι
+      (Category.id_comp _) _ _ _).app K)
+    (@isPerfect_derivedRestrict (X := S) (Y := S) d₁ d₂ (𝟙 _) _ _ h)
+
+/-- Perfectness is local on a two-open cover: an object of `D(𝒪_X)` is perfect exactly when
+its derived restrictions to both opens are perfect. -/
+theorem isPerfect_iff_of_sup_eq_top {U V : X.Opens} (hUV : U ⊔ V = ⊤)
+    [dU : HasDerivedCategory.{w'} U.toScheme.Modules]
+    [dV : HasDerivedCategory.{w''} V.toScheme.Modules] (K : DerivedCategory X.Modules) :
+    isPerfect X K ↔ isPerfect U (U.ι.derivedRestrict.obj K) ∧
+      isPerfect V (V.ι.derivedRestrict.obj K) := by
+  refine ⟨fun h ↦ ⟨isPerfect_derivedRestrict _ h, isPerfect_derivedRestrict _ h⟩, fun ⟨hU, hV⟩ ↦ ?_⟩
+  let W : Bool → X.Opens := fun b ↦ bif b then U else V
+  let (b : Bool) := HasDerivedCategory.standard (W b).toScheme.Modules
+  apply (isPerfect_iff_of_isOpenCover (U := W)
+    (.mk (by simpa [W, iSup_bool_eq] using hUV)) K).2
+  rw [Bool.forall_bool]
+  exact ⟨isPerfect_derivedRestrict_changeModel V (d₁ := dV) (d₂ := .standard _) K hV,
+    isPerfect_derivedRestrict_changeModel U (d₁ := dU) (d₂ := .standard _) K hU⟩
 
 /-- **Perfect complexes represent perfect objects.** A complex `K` is perfect exactly when its
 image in `D(𝒪_X)` is perfect. -/
@@ -339,7 +384,7 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
       (Arrow.isoMk ((F.app P₁).symm ≪≫ j.derivedRestrict.mapIso e₁)
         ((F.app P₂).symm ≪≫ j.derivedRestrict.mapIso e₂) (by simp [hg']))
     exact ⟨V, j ≫ U.ι, inferInstance, ⟨v, by simp [hv]⟩, _,
-      isStrictlyPerfect_mappingCone g (isStrictlyPerfect_restrict j hP₁)
+      (isStrictlyPerfect _).prop_mappingCone g (isStrictlyPerfect_restrict j hP₁)
         (isStrictlyPerfect_restrict j hP₂),
       ⟨Triangle.π₃.mapIso e ≪≫ (Scheme.Hom.derivedRestrictComp j U.ι _ rfl).app T.obj₃⟩⟩
 

@@ -24,7 +24,8 @@ The proof splits `Hⁿ(K)` as the cokernel of the boundaries `Bⁿ ⊆ Zⁿ` in 
 
 * The cycles `Zⁿ` are pseudocoherent by descending induction: above the top degree of `K` they are
   the whole term, and exactness in degree `i + 1 > n` makes `0 → Zⁱ → Kⁱ → Zⁱ⁺¹ → 0` exact, so
-  `TauCeti.Huber.IsPseudoCoherentOver.kernel` passes pseudocoherence from `Zⁱ⁺¹` to `Zⁱ`.
+  `TauCeti.Huber.IsPseudoCoherentOver.kernel` passes pseudocoherence from `Zⁱ⁺¹` to `Zⁱ`
+  (`TauCeti.Huber.IsPseudoCoherentOver.ker_d`, which needs exactness only above `n`).
 * The boundaries `Bⁿ` have the resolution `⋯ → Kⁿ⁻² → Kⁿ⁻¹ → Bⁿ → 0` by finitely generated
   projective modules, exact because `K` is exact below `n`, so they are pseudocoherent by
   `TauCeti.Huber.IsPseudoCoherentOver.of_exact`.
@@ -67,7 +68,7 @@ private theorem range_d (a : ℤ) (hfin : ∀ i ≤ a, Module.Finite R (K.X i))
 /-- The cycles `Zⁱ`, the kernel of `Kⁱ → Kⁱ⁺¹`, are pseudocoherent in every degree `i ≥ n` when
 `K` is bounded above, its terms `Kⁱ` with `i ≥ n` are pseudocoherent, and `K` is exact in every
 degree above `n`. -/
-private theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
+theorem ker_d (N n : ℤ) [K.IsStrictlyLE N]
     (hK : ∀ i, n ≤ i → IsPseudoCoherentOver R (K.X i) ⊤) (hex : ∀ i, n < i → K.ExactAt i)
     (i : ℤ) (hi : n ≤ i) : IsPseudoCoherentOver R (ker (K.d i (i + 1)).hom) ⊤ := by
   suffices h : ∀ k : ℕ, ∀ i, n ≤ i → N ≤ i + k →

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassGroup.Ambiguous
 public import TauCeti.NumberTheory.NumberField.NarrowClassGroup.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Ambiguous.Basic
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.InfinitePlace
@@ -58,11 +59,9 @@ the ambiguous class number formula and its narrow form.
   `2`-torsion narrow class is the narrow class of an ambiguous ideal.
 * `NumberField.NarrowClassGroup.sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self`: the
   ambiguous narrow classes are exactly the narrow classes of ambiguous ideals.
-* `NumberField.NarrowClassGroup.isStronglyAmbiguousClass_iff_exists_sq_eq_one`: the strongly
+* `NumberField.NarrowClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one`: the strongly
   ambiguous classes are the image of the narrow `2`-torsion classes.
-* `NumberField.stronglyAmbiguousClassSubgroup`: the subgroup of strongly ambiguous ordinary ideal
-  classes, defined in the signature-independent basic module.
-* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker`: the
+* `NumberField.NarrowClassGroup.natCard_stronglyAmbiguousSubgroup_mul_natCard_ker`: the
   number of strongly ambiguous classes times the narrow defect is the number of `2`-torsion
   narrow classes.
 * `NumberField.NarrowClassGroup.mk0_eq_one_of_eq_span`: a nonzero ideal equal to a principal
@@ -111,15 +110,19 @@ theorem mk0_map_ringOfIntegersQuadraticConj_eq_inv (hmin : minpoly ℤ θ = X ^ 
   simpa using isTotallyPositive_intCast (K := K) hpos
 
 /-- **The Hilbert 90 twist is narrowly principal.** If `x * ε = y * σε` with `x * y` totally
-positive, then `ε / σε = y / x` is totally positive, so `±ε` is totally positive and the ideal `(ε)`
-is trivial in the narrow class group. -/
+positive, then `ε / σε = y / x` is totally positive, so `±ε` is totally positive and the nonzero
+ideal `I = (ε)` is trivial in the narrow class group. If `x = 0`, then `K` has no real place and
+every element is totally positive. -/
 private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {x y ε : 𝓞 K} (hε0 : ε ≠ 0) (hxK : (x : K) ≠ 0)
-    (hpos : IsTotallyPositive ((x : K) * (y : K)))
-    (hε : x * ε = y * ringOfIntegersQuadraticConj hmin hgen ε)
-    (h : Ideal.span ({ε} : Set (𝓞 K)) ∈ (Ideal (𝓞 K))⁰) :
-    mk0 (⟨Ideal.span {ε}, h⟩ : (Ideal (𝓞 K))⁰) = 1 := by
+    {x y ε : 𝓞 K} (hpos : IsTotallyPositive ((x : K) * (y : K)))
+    (hε : x * ε = y * ringOfIntegersQuadraticConj hmin hgen ε) {I : (Ideal (𝓞 K))⁰}
+    (hcoe : (I : Ideal (𝓞 K)) = Ideal.span {ε}) : mk0 I = 1 := by
+  have hε0 : ε ≠ 0 :=
+    nonZeroDivisors.ne_zero (Ideal.span_singleton_nonZeroDivisors.mp (hcoe ▸ I.property))
+  rcases eq_or_ne (x : K) 0 with hx | hxK
+  · refine mk0_eq_one_of_isTotallyPositive hε0 (isTotallyPositive_iff.mpr fun w hw ↦ ?_) hcoe
+    exact absurd (isTotallyPositive_iff.mp hpos w hw) (by simp [hx])
   have hεK : (ε : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hε0
   have hσεK : quadraticConj hmin hgen (ε : K) ≠ 0 := by
     simpa using (map_ne_zero_iff _ (quadraticConj hmin hgen).injective).mpr hεK
@@ -135,11 +138,11 @@ private theorem mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj
     exact hpos.mul (isTotallyPositive_sq hxK).inv
   rcases isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quadraticConj
     hmin hgen hposε with hcase | hcase
-  · exact mk0_eq_one_of_isTotallyPositive hε0 hcase rfl
+  · exact mk0_eq_one_of_isTotallyPositive hε0 hcase hcoe
   · refine mk0_eq_one_of_isTotallyPositive (a := -ε) (neg_ne_zero.mpr hε0) ?_ ?_
     · push_cast
       exact hcase
-    · rw [Ideal.span_singleton_neg]
+    · rw [Ideal.span_singleton_neg, hcoe]
 
 /-- **Every `2`-torsion narrow class of a quadratic field is the narrow class of an ambiguous
 ideal.** This is the Hilbert-90 descent step of the narrow ambiguous class number formula, and
@@ -184,8 +187,7 @@ theorem exists_map_ringOfIntegersQuadraticConj_eq_self_of_sq_eq_one
         ⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ * J := rfl
     have hone : mk0 (⟨Ideal.span {ε}, mem_nonZeroDivisors_iff_ne_zero.mpr hspanε⟩ :
         (Ideal (𝓞 K))⁰) = 1 :=
-      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hε0 hxK hpos hε
-        (mem_nonZeroDivisors_iff_ne_zero.mpr hspanε)
+      mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen hpos hε rfl
     rw [hprod, map_mul, hone, one_mul]
   refine ⟨⟨Ideal.span {ε} * (J : Ideal (𝓞 K)), mem_nonZeroDivisors_iff_ne_zero.mpr hI0⟩,
     ?_, hεpos⟩
@@ -230,29 +232,30 @@ variable {K : Type*} [Field K] [NumberField K] {θ : 𝓞 K} {d : ℤ}
 
 /-- The strongly ambiguous ordinary classes are exactly the images of the `2`-torsion narrow
 classes under `Cl⁺(K) → Cl(K)`. -/
-theorem isStronglyAmbiguousClass_iff_exists_sq_eq_one
+theorem mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (C : ClassGroup (𝓞 K)) :
-    IsStronglyAmbiguousClass hmin hgen C ↔
+    C ∈ ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen) ↔
       ∃ c : NarrowClassGroup K, c ^ 2 = 1 ∧ toClassGroup c = C := by
   constructor
   · intro hC
-    obtain ⟨I, hI, rfl⟩ := hC.elim
+    obtain ⟨I, hI, rfl⟩ := (ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal
+      (isOfFinOrder_ringOfIntegersQuadraticConj hmin hgen)).1 hC
     exact ⟨mk0 I, mk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self hmin hgen hI,
       toClassGroup_mk0 I⟩
   · rintro ⟨c, hc, rfl⟩
     obtain ⟨I, hI, rfl⟩ :=
       (sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self hmin hgen c).mp hc
     rw [toClassGroup_mk0]
-    exact IsStronglyAmbiguousClass.intro hmin hgen I hI
+    exact ClassGroup.mk0_mem_stronglyAmbiguousSubgroup I hI
 
 /-- **The classes of ambiguous ideals and the narrow defect.** For a quadratic field `K` of either
 signature, the number of ideal classes represented by an ideal fixed by quadratic conjugation,
 times the order of the kernel of `Cl⁺(K) → Cl(K)`, is the number of narrow classes of order
 dividing `2`. -/
-theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
+theorem natCard_stronglyAmbiguousSubgroup_mul_natCard_ker
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) *
+    Nat.card (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) *
         Nat.card (toClassGroup (K := K)).ker =
       Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} := by
   set f := toClassGroup (K := K)
@@ -261,12 +264,12 @@ theorem natCard_stronglyAmbiguousClassSubgroup_mul_natCard_ker
     rw [toClassGroup_ker]
     rintro _ ⟨x, rfl⟩
     simp [H, MonoidHom.mem_ker]
-  have hS : Nat.card (stronglyAmbiguousClassSubgroup hmin hgen) =
+  have hS : Nat.card
+      (ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)) =
       Nat.card (H.map f) := by
     refine Nat.card_congr (Equiv.subtypeEquivRight fun C => ?_)
-    simpa only [mem_stronglyAmbiguousClassSubgroup, Subgroup.mem_map, H, MonoidHom.mem_ker,
-      powMonoidHom_apply, f] using
-      isStronglyAmbiguousClass_iff_exists_sq_eq_one hmin hgen C
+    simpa only [Subgroup.mem_map, H, MonoidHom.mem_ker, powMonoidHom_apply, f] using
+      mem_stronglyAmbiguousSubgroup_iff_exists_sq_eq_one hmin hgen C
   have hH : Nat.card {C : NarrowClassGroup K // C ^ 2 = 1} = Nat.card H :=
     Nat.card_congr (Equiv.subtypeEquivRight fun C => by simp [H, MonoidHom.mem_ker])
   have hker : Nat.card (f.domRestrict H).ker = Nat.card f.ker := by
@@ -280,25 +283,12 @@ nonzero ideal `I`, then its narrow class is trivial: `γ / σγ` is totally posi
 is. -/
 theorem mk0_eq_one_of_eq_span
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
-    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K} (hγ0 : γ ≠ 0)
+    {ε : 𝓞 K} (hpos : IsTotallyPositive (ε : K)) {γ : 𝓞 K}
     (hσγ : ringOfIntegersQuadraticConj hmin hgen γ = ε * γ) {I : (Ideal (𝓞 K))⁰}
     (hcoe : (I : Ideal (𝓞 K)) = Ideal.span {γ}) :
     NarrowClassGroup.mk0 I = 1 := by
-  have hσγK : quadraticConj hmin hgen (γ : K) = (ε : K) * (γ : K) := by
-    rw [← coe_ringOfIntegersQuadraticConj hmin hgen γ, hσγ]
-    push_cast
-    ring
-  have hγK : (γ : K) ≠ 0 := RingOfIntegers.coe_ne_zero_iff.mpr hγ0
-  have hposratio : IsTotallyPositive ((γ : K) / quadraticConj hmin hgen (γ : K)) := by
-    rw [hσγK, div_mul_eq_div_div_swap, div_self hγK]
-    simpa using hpos.inv
-  rcases isTotallyPositive_or_isTotallyPositive_neg_of_isTotallyPositive_div_quadraticConj
-    hmin hgen hposratio with h | h
-  · exact NarrowClassGroup.mk0_eq_one_of_isTotallyPositive hγ0 h hcoe
-  · refine NarrowClassGroup.mk0_eq_one_of_isTotallyPositive (a := -γ) (neg_ne_zero.mpr hγ0)
-      (by push_cast; exact h) ?_
-    rw [Ideal.span_singleton_neg]
-    exact hcoe
+  exact mk0_span_eq_one_of_mul_eq_mul_ringOfIntegersQuadraticConj hmin hgen (x := ε) (y := 1)
+    (by simpa using hpos) (by rw [one_mul, hσγ]) hcoe
 
 variable {Q : ℕ → (Ideal (𝓞 K))⁰}
 

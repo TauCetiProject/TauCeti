@@ -17,7 +17,9 @@ coefficients in `O` are `O ⊗[ℤ_[p]] U¹(L)`, and for a tower `K 0 → K 1 �
 families with coefficients in `O` are `O ⊗[ℤ_[p]] lim U¹(K n)`. Both carry the contraction
 topology (`TauCeti.contractionTopology`), which is the product topology in any `ℤ_[p]`-basis of
 `O`; so they are compact Hausdorff topological groups on which multiplication by each element
-of `O` is continuous.
+of `O` is continuous. When `O` carries its `ℤ_[p]`-module topology, as the integers of an
+unramified extension of `ℚ_[p]` do, the scalar action of `O` is jointly continuous, and the
+norm-compatible families with coefficients are a compact, totally disconnected `O`-module.
 
 Extending coefficients commutes with the inverse limit, topologically: the elements of
 `O ⊗[ℤ_[p]] lim U¹(K n)` are exactly the families `(u n)` with `u n ∈ O ⊗[ℤ_[p]] U¹(K n)` whose
@@ -93,6 +95,13 @@ instance instCompactSpaceTensorUnitFiltration [Module.Free ℤ_[p] O] [Module.Fi
     CompactSpace (O ⊗[ℤ_[p]] Additive (unitFiltration L 1)) :=
   compactSpace_contractionTopology
 
+/-- For a finite free `ℤ_[p]`-algebra `O` carrying its `ℤ_[p]`-module topology, the scalar action
+of `O` on the principal units with coefficients is jointly continuous. -/
+instance instContinuousSMulTensorUnitFiltration [TopologicalSpace O] [IsModuleTopology ℤ_[p] O]
+    [Module.Free ℤ_[p] O] [Module.Finite ℤ_[p] O] :
+    ContinuousSMul O (O ⊗[ℤ_[p]] Additive (unitFiltration L 1)) :=
+  continuousSMul_left_contractionTopology
+
 end Stage
 
 variable (K : ℕ → Type u) [∀ n, Field (K n)] [∀ n, ValuativeRel (K n)]
@@ -131,6 +140,19 @@ form a compact space. -/
 instance instCompactSpaceTensorPrincipalUnitNormLimit [Module.Free ℤ_[p] O]
     [Module.Finite ℤ_[p] O] : CompactSpace (O ⊗[ℤ_[p]] principalUnitNormLimit K p) :=
   compactSpace_contractionTopology
+
+/-- The norm-compatible principal-unit families with coefficients in a finite free `ℤ_[p]`-algebra
+form a totally disconnected space. -/
+instance instTotallyDisconnectedSpaceTensorPrincipalUnitNormLimit [Module.Free ℤ_[p] O]
+    [Module.Finite ℤ_[p] O] : TotallyDisconnectedSpace (O ⊗[ℤ_[p]] principalUnitNormLimit K p) :=
+  totallyDisconnectedSpace_contractionTopology
+
+/-- For a finite free `ℤ_[p]`-algebra `O` carrying its `ℤ_[p]`-module topology, the scalar action
+of `O` on the norm-compatible families with coefficients is jointly continuous. -/
+instance instContinuousSMulTensorPrincipalUnitNormLimit [TopologicalSpace O]
+    [IsModuleTopology ℤ_[p] O] [Module.Free ℤ_[p] O] [Module.Finite ℤ_[p] O] :
+    ContinuousSMul O (O ⊗[ℤ_[p]] principalUnitNormLimit K p) :=
+  continuousSMul_left_contractionTopology
 
 namespace PrincipalUnitNormLimit
 

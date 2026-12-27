@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
-public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.SimplyLaced
 
 /-!
 # Simple-root coefficients in the numbered simply connected root datum
@@ -109,6 +109,14 @@ of the simple roots. -/
 def simpleRootCoefficients (k : Fin t.numRoots) : Fin t.rank → ℤ :=
   (t.simplyConnectedBase ht).rootCoefficients k ∘ t.simpleSupportEquivSimplyConnectedBase ht
 
+/-- The numbered column of a root is its column of coefficients for the base of the pinned datum,
+read through the numbering of the simple roots. -/
+theorem simpleRootCoefficients_apply (k : Fin t.numRoots) (i : Fin t.rank) :
+    t.simpleRootCoefficients ht k i =
+      (t.simplyConnectedBase ht).rootCoefficients k
+        (t.simpleSupportEquivSimplyConnectedBase ht i) :=
+  (rfl)
+
 /-- The numbered column of a root is the only column whose product with the Cartan matrix is that
 root. -/
 theorem simpleRootCoefficients_eq_iff {k : Fin t.numRoots} {c : Fin t.rank → ℤ} :
@@ -133,6 +141,34 @@ theorem simpleRootCoefficients_reflectionPerm_self (k : Fin t.numRoots) :
   (t.simpleRootCoefficients_eq_iff ht).mpr <| by
     rw [Matrix.neg_vecMul, vecMul_simpleRootCoefficients]
     simp
+
+/-- In a simply-laced type, numbered simple-root coefficients are the simple-coroot
+coordinates of the pinned datum. -/
+theorem simpleRootCoefficients_eq_coroot (hs : t.IsSimplyLaced) (k : Fin t.numRoots) :
+    t.simpleRootCoefficients ht k = (t.simplyConnectedRootDatum ht).coroot k :=
+  (t.simpleRootCoefficients_eq_iff ht).mpr
+    (t.root_eq_coroot_vecMul_cartanMatrix ht hs k).symm
+
+/-- A common upper bound on the numbered root coefficients bounds their absolute values. -/
+theorem abs_simpleRootCoefficients_le {b : Fin t.rank → ℤ}
+    (hb : ∀ k i, t.simpleRootCoefficients ht k i ≤ b i)
+    (k : Fin t.numRoots) (i : Fin t.rank) :
+    |t.simpleRootCoefficients ht k i| ≤ b i := by
+  apply abs_le.mpr
+  constructor
+  · have h := hb ((t.simplyConnectedRootDatum ht).reflectionPerm k k) i
+    rw [t.simpleRootCoefficients_reflectionPerm_self ht, Pi.neg_apply] at h
+    omega
+  · exact hb k i
+
+/-- A weighted sum of coefficient bounds controls every root value. -/
+theorem abs_sum_simpleRootCoefficients_mul_le {b : Fin t.rank → ℤ}
+    (hb : ∀ k i, t.simpleRootCoefficients ht k i ≤ b i)
+    (a : Fin t.rank → ℤ) (k : Fin t.numRoots) :
+    |∑ i, t.simpleRootCoefficients ht k i * a i| ≤ ∑ i, |a i| * b i := by
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  rw [abs_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_left (t.abs_simpleRootCoefficients_le ht hb k i) (abs_nonneg _)
 
 /-- Distinct roots have distinct numbered columns. -/
 theorem simpleRootCoefficients_injective : Injective (t.simpleRootCoefficients ht) := fun k l hkl ↦

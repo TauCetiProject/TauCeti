@@ -27,6 +27,8 @@ the junk value `0`. The density of the variation of Olver's error-control functi
 
 ## Main results
 
+* `TauCeti.langerPsiRegular` and `TauCeti.continuousOn_langerPsiRegular`: the nonsingular
+  formula and its continuity for continuous `g`;
 * `TauCeti.langerPsi_eq`: for `x ∈ I`, `x ≠ x₀`, `ψ(x) = -F^{-3/4} d²(F^{-1/4})/dx² + g/F` with
   `F = (dζ/dx)²`;
 * `TauCeti.continuousOn_update_langerPsi`: for `g` continuous on `I`, `ψ` extends continuously
@@ -191,21 +193,30 @@ private lemma langerPsi_real_part_eq (hI : IsOpen I) (hI' : I.OrdConnected) (hx�
   push_cast
   ring
 
+/-- Olver's coefficient in the original coordinate, using the nonsingular expression
+`-F^(-3/4) (F^(-1/4))'' + g/F` for `F = (ζ')²`. -/
+noncomputable def langerPsiRegular (f : ℝ → ℝ) (g : ℝ → ℂ) (x₀ x : ℝ) : ℂ :=
+  ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
+    iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x : ℝ) : ℂ) +
+    g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ)
+
+theorem langerPsiRegular_def (f : ℝ → ℝ) (g : ℝ → ℂ) (x₀ x : ℝ) :
+    langerPsiRegular f g x₀ x =
+      ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
+        iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x : ℝ) : ℂ) +
+        g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ) := (rfl)
+
 /-- **The second formula for `ψ`.** Off the turning point, `ψ = -F^{-3/4} d²(F^{-1/4})/dx² + g/F`
 with `F = (dζ/dx)²` (Olver, *Asymptotics and Special Functions*, Ch. 11, (3.04)–(3.06)). -/
 theorem langerPsi_eq (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ I)
     (hp : ContDiffOn ℝ 2 p I) (hp0 : ∀ x ∈ I, 0 < p x) (hf : ∀ x ∈ I, f x = (x - x₀) * p x)
     (g : ℝ → ℂ) (hx : x ∈ I) (hne : x ≠ x₀) :
-    langerPsi f g x₀ x =
-      ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
-          iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x :
-          ℝ) : ℂ) +
-        g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ) := by
+    langerPsi f g x₀ x = langerPsiRegular f g x₀ x := by
   have hz : langerZeta f x₀ x ≠ 0 := fun h ↦ hne <|
     (strictMonoOn_langerZeta hI hI' hx₀ hp.continuousOn hp0 hf).injOn hx hx₀
       (h.trans (langerZeta_self f x₀).symm)
   have he := (deriv_langerZeta_pos hI hI' hx₀ hp.continuousOn hp0 hf hx).ne'
-  rw [langerPsi_def, langerPsi_real_part_eq hI hI' hx₀ hp hp0 hf hx hz,
+  rw [langerPsi_def, langerPsiRegular_def, langerPsi_real_part_eq hI hI' hx₀ hp hp0 hf hx hz,
     neg_rpow_mul_iteratedDeriv_two hI hI' hx₀ hp hp0 hf hx,
     ← langerZeta_mul_deriv_sq hI hI' hx₀ hp.continuousOn hp0 hf hx]
   push_cast
@@ -213,18 +224,11 @@ theorem langerPsi_eq (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ I)
   have he' : ((deriv (langerZeta f x₀) x : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 he
   field_simp
 
-/-- **Continuity of `ψ` across the turning point.** For `g` continuous on `I`, the coefficient `ψ`,
-redefined at `x₀` as the value there of the second formula
-`-F^{-3/4} d²(F^{-1/4})/dx² + g/F`, `F = (dζ/dx)²`, is continuous on `I` (Olver, *Asymptotics
-and Special Functions*, Ch. 11, §3.1 and Lemma 3.1). -/
-theorem continuousOn_update_langerPsi (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ I)
+/-- The perturbation is continuous through the turning point for continuous `g`. -/
+theorem continuousOn_langerPsiRegular (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ I)
     (hp : ContDiffOn ℝ 2 p I) (hp0 : ∀ x ∈ I, 0 < p x) (hf : ∀ x ∈ I, f x = (x - x₀) * p x)
     {g : ℝ → ℂ} (hg : ContinuousOn g I) :
-    ContinuousOn (Function.update (langerPsi f g x₀) x₀
-      (((-(deriv (langerZeta f x₀) x₀ ^ 2) ^ (-(3 / 4 : ℝ)) *
-          iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x₀ :
-          ℝ) : ℂ) +
-        g x₀ / ((deriv (langerZeta f x₀) x₀ ^ 2 : ℝ) : ℂ))) I := by
+    ContinuousOn (langerPsiRegular f g x₀) I := by
   obtain ⟨-, hd, hd1, hd2⟩ := hasDerivAt_deriv_langerZeta hI hI' hx₀ hp hp0 hf
   have hpos : ∀ y ∈ I, deriv (langerZeta f x₀) y ≠ 0 := fun y hy ↦
     (deriv_langerZeta_pos hI hI' hx₀ hp.continuousOn hp0 hf hy).ne'
@@ -243,10 +247,20 @@ theorem continuousOn_update_langerPsi (hI : IsOpen I) (hI' : I.OrdConnected) (hx
       (hg.div (Complex.continuous_ofReal.comp_continuousOn (hc.pow 2)) fun y hy ↦ by
         simp [hpos y hy])
   refine hF.congr fun y hy ↦ ?_
+  rw [langerPsiRegular_def, neg_rpow_mul_iteratedDeriv_two hI hI' hx₀ hp hp0 hf hy]
+
+/-- **Continuity of `ψ` across the turning point.** For `g` continuous on `I`, the coefficient `ψ`,
+redefined at `x₀` as the value there of the second formula
+`-F^{-3/4} d²(F^{-1/4})/dx² + g/F`, `F = (dζ/dx)²`, is continuous on `I` (Olver, *Asymptotics
+and Special Functions*, Ch. 11, §3.1 and Lemma 3.1). -/
+theorem continuousOn_update_langerPsi (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ I)
+    (hp : ContDiffOn ℝ 2 p I) (hp0 : ∀ x ∈ I, 0 < p x) (hf : ∀ x ∈ I, f x = (x - x₀) * p x)
+    {g : ℝ → ℂ} (hg : ContinuousOn g I) :
+    ContinuousOn (Function.update (langerPsi f g x₀) x₀ (langerPsiRegular f g x₀ x₀)) I := by
+  refine (continuousOn_langerPsiRegular hI hI' hx₀ hp hp0 hf hg).congr fun y hy ↦ ?_
   rcases eq_or_ne y x₀ with rfl | hne
-  · rw [Function.update_self, neg_rpow_mul_iteratedDeriv_two hI hI' hx₀ hp hp0 hf hy]
-  · rw [Function.update_of_ne hne, langerPsi_eq hI hI' hx₀ hp hp0 hf g hy hne,
-      neg_rpow_mul_iteratedDeriv_two hI hI' hx₀ hp hp0 hf hy]
+  · rw [Function.update_self]
+  · rw [Function.update_of_ne hne, langerPsi_eq hI hI' hx₀ hp hp0 hf g hy hne]
 
 /-- **The coefficient `ψ`.** For `g` continuous on `I`, `ψ` extends continuously across the
 turning point, and off it equals `-F^{-3/4} d²(F^{-1/4})/dx² + g/F` with `F = (dζ/dx)²` (Olver,
@@ -255,12 +269,7 @@ theorem langerPsi_spec (hI : IsOpen I) (hI' : I.OrdConnected) (hx₀ : x₀ ∈ 
     (hp : ContDiffOn ℝ 2 p I) (hp0 : ∀ x ∈ I, 0 < p x) (hf : ∀ x ∈ I, f x = (x - x₀) * p x)
     {g : ℝ → ℂ} (hg : ContinuousOn g I) :
     (∃ L : ℂ, ContinuousOn (Function.update (langerPsi f g x₀) x₀ L) I) ∧
-      ∀ x ∈ I, x ≠ x₀ →
-        langerPsi f g x₀ x =
-          ((-(deriv (langerZeta f x₀) x ^ 2) ^ (-(3 / 4 : ℝ)) *
-              iteratedDeriv 2 (fun y ↦ (deriv (langerZeta f x₀) y ^ 2) ^ (-(1 / 4 : ℝ))) x :
-              ℝ) : ℂ) +
-            g x / ((deriv (langerZeta f x₀) x ^ 2 : ℝ) : ℂ) :=
+      ∀ x ∈ I, x ≠ x₀ → langerPsi f g x₀ x = langerPsiRegular f g x₀ x :=
   ⟨⟨_, continuousOn_update_langerPsi hI hI' hx₀ hp hp0 hf hg⟩,
     fun _ hx hne ↦ langerPsi_eq hI hI' hx₀ hp hp0 hf g hx hne⟩
 

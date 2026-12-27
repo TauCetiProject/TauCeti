@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Coset.Defs
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RepresentationTheory.Submodule
 public import Mathlib.RingTheory.SimpleModule.Basic
@@ -98,10 +99,14 @@ isomorphism. Restriction of an algebra action along a monoid homomorphism whose 
 algebra keeps the invariant submodules too
 (`AlgHom.mem_invtSubmodule_toMonoidHom_comp_iff_of_span_eq_top`).
 
+For a subgroup `H` of `G`, the translate `ρ g W` of an `H`-stable submodule `W` depends only on the
+coset `g H` (`Subrepresentation.map_eq_map_of_mk_eq`).
+
 ## Main results
 
 * `Subrepresentation.res`
 * `Subrepresentation.toRepresentation_res`
+* `Subrepresentation.map_eq_map_of_mk_eq`
 * `MonoidHom.resSubrepresentationOrderIso`
 * `MonoidHom.isIrreducible_comp_surjective_iff`
 * `MulEquiv.isIrreducible_comp_equiv_iff`
@@ -156,6 +161,8 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.isSimpleModule_asSubmodule_iff`
 * `Subrepresentation.equivProdOfIsCompl`
 * `Subrepresentation.isIntertwiningMap_projectionOnto`
+* `Representation.IntertwiningMap.equivProdKer`: a retract splits off with complement the kernel
+  of the retraction.
 * `Subrepresentation.exists_isCompl_of_basis`: a subrepresentation spanned by a part of a basis
   has a stable complement, if the other basis vectors span a stable subspace.
 * `Subrepresentation.apply_eq_self_of_disjoint`
@@ -674,9 +681,73 @@ theorem toRepresentation_res (f : H →* K) (σ : Subrepresentation ρ) :
 
 end Res
 
+section Translate
+
+variable {k G V : Type*} [Semiring k] [Group G] [AddCommMonoid V] [Module k V]
+  {ρ : Representation k G V} {H : Subgroup G}
+
+/-- The translate `ρ g W` of an `H`-stable submodule `W` depends only on the coset `g H`. -/
+theorem map_eq_map_of_mk_eq (W : Subrepresentation (ρ.comp H.subtype)) {g g' : G}
+    (h : (g : G ⧸ H) = g') : W.toSubmodule.map (ρ g) = W.toSubmodule.map (ρ g') := by
+  suffices key : ∀ {a b : G}, (a : G ⧸ H) = b →
+      W.toSubmodule.map (ρ a) ≤ W.toSubmodule.map (ρ b) from le_antisymm (key h) (key h.symm)
+  rintro a b hab _ ⟨w, hw, rfl⟩
+  refine ⟨ρ (b⁻¹ * a) w, W.apply_mem_toSubmodule ⟨b⁻¹ * a, QuotientGroup.eq.mp hab.symm⟩ hw, ?_⟩
+  rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+end Translate
+
 end Subrepresentation
 
 namespace Representation
+
+section Retract
+
+variable {A G U W : Type*} [Semiring A] [Monoid G] [AddCommGroup U] [Module A U]
+  [AddCommGroup W] [Module A W] {υ : Representation A G U} {σ : Representation A G W}
+
+namespace IntertwiningMap
+
+/-- **A retract splits off.** If `g ∘ f = 1` for intertwining maps `f : υ → σ` and `g : σ → υ`,
+then `σ ≅ υ ⊕ ker g`, by `w ↦ (g w, w - f (g w))`. -/
+noncomputable def equivProdKer (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) : σ.Equiv (υ.prod g.ker.toRepresentation) :=
+  have hgf (u : U) : g (f u) = u := by simpa using congr($h u)
+  have hker (w : W) : w - f (g w) ∈ g.ker.toSubmodule := by
+    simp [hgf]
+  .mk
+    { toFun w := (g w, ⟨w - f (g w), hker w⟩)
+      invFun p := f p.1 + p.2
+      map_add' w w' := by ext <;> simp; abel
+      map_smul' c w := by ext <;> simp [smul_sub]
+      left_inv w := by simp
+      right_inv p := by
+        have hp : g p.2 = 0 := p.2.property
+        ext <;> simp [hgf, hp] }
+    fun γ => LinearMap.ext fun w => by
+      ext
+      · simp [g.isIntertwining]
+      · simp [g.isIntertwining, f.isIntertwining, Subrepresentation.coe_toRepresentation_apply]
+
+@[simp]
+theorem equivProdKer_apply_fst (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : (equivProdKer f g h w).1 = g w :=
+  (rfl)
+
+@[simp]
+theorem coe_equivProdKer_apply_snd (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (w : W) : ((equivProdKer f g h w).2 : W) = w - f (g w) :=
+  (rfl)
+
+@[simp]
+theorem equivProdKer_symm_apply (f : IntertwiningMap υ σ) (g : IntertwiningMap σ υ)
+    (h : g.comp f = .id υ) (p : U × g.ker.toSubmodule) :
+    (equivProdKer f g h).symm p = f p.1 + p.2 :=
+  (rfl)
+
+end IntertwiningMap
+
+end Retract
 
 section Invariant
 

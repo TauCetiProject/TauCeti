@@ -28,6 +28,14 @@ vertex from the total recovers its degree, so corresponding vertices have equal 
 See Bondy and Murty, *Graph Theory*, §2.7 for the finite graph reconstruction problem.
 The predicates themselves do not require finiteness.
 
+`SimpleGraph.IsHypomorphic` matches the two decks by the identity of the vertex type, while the
+reconstruction problem only asks that the multisets of isomorphism classes of the cards agree. For
+reconstructibility the two readings coincide: if `G − v` is isomorphic to `H − τ v` for a bijection
+`τ`, then the pullback `H.comap τ` is isomorphic to `H` and hypomorphic to `G`
+(`SimpleGraph.isHypomorphic_comap_iff`). So a reconstructible graph is isomorphic to every graph
+whose deck matches its own along some bijection, and reconstructibility is a property of the
+isomorphism class of a graph (`SimpleGraph.Iso.isReconstructible_iff`).
+
 The two-vertex graphs show that the reconstruction conjecture needs at least three vertices: the
 complete graph `K₂` and the edgeless graph on two vertices are hypomorphic, both decks consisting
 of two one-vertex graphs, and they are not isomorphic.
@@ -41,6 +49,13 @@ of two one-vertex graphs, and they are not isomorphic.
   two vertices, so it is not reconstructible.
 * `SimpleGraph.IsHypomorphic.ncard_edgeSet_eq`: on at least three vertices, hypomorphic graphs
   have the same number of edges.
+* `SimpleGraph.isHypomorphic_comap_iff`: `G` is hypomorphic to the pullback of `H` along `τ`
+  exactly when `G − v` is isomorphic to `H − τ v` for every vertex `v`.
+* `SimpleGraph.IsReconstructible.nonempty_iso_of_forall_nonempty_iso_induce` and
+  `SimpleGraph.isReconstructible_iff_forall_perm`: a reconstructible graph is isomorphic to every
+  graph whose deck matches its own after relabelling the deleted vertices, and this characterises
+  reconstructibility.
+* `SimpleGraph.Iso.isReconstructible_iff`: reconstructibility is invariant under isomorphism.
 
 ## References
 
@@ -113,6 +128,62 @@ theorem IsReconstructible.nonempty_iso {G H : SimpleGraph V}
 theorem IsReconstructible.of_forall {G : SimpleGraph V}
     (h : ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H)) : G.IsReconstructible :=
   isReconstructible_iff.mpr h
+
+/-! ### Decks matched up to relabelling -/
+
+section Relabel
+
+variable {W : Type*}
+
+/-- A graph `G` is vertex-hypomorphic to the pullback of `H` along a bijection `τ` exactly when
+`G − v` is isomorphic to `H − τ v` for every vertex `v`, that is, when the decks of `G` and `H`
+agree once the deleted vertices are matched by `τ`. -/
+theorem isHypomorphic_comap_iff {G : SimpleGraph V} {H : SimpleGraph W} (τ : V ≃ W) :
+    G.IsHypomorphic (H.comap τ) ↔
+      ∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set W)) := by
+  refine isHypomorphic_iff.trans <| forall_congr' fun v => ?_
+  -- Pulling back along `τ` and deleting `v` is isomorphic to deleting `τ v`.
+  let e : (H.comap τ).induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set W) :=
+    (Iso.comap τ H).induce (τ.bijOn fun _ => by simp)
+  exact ⟨fun ⟨i⟩ => ⟨i.trans e⟩, fun ⟨i⟩ => ⟨i.trans e.symm⟩⟩
+
+/-- A reconstructible graph `G` is determined up to isomorphism by its deck, with the cards
+matched along any bijection of vertex types: if `G − v` is isomorphic to `H − τ v` for every vertex
+`v`, then `G` is isomorphic to `H`. -/
+theorem IsReconstructible.nonempty_iso_of_forall_nonempty_iso_induce {G : SimpleGraph V}
+    (hG : G.IsReconstructible) {H : SimpleGraph W} (τ : V ≃ W)
+    (h : ∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set W))) :
+    Nonempty (G ≃g H) :=
+  (hG.nonempty_iso ((isHypomorphic_comap_iff τ).2 h)).map fun i => i.trans (Iso.comap τ H)
+
+/-- A graph is vertex-reconstructible exactly when it is isomorphic to every graph `H` on the same
+vertex type whose deck agrees with its own after relabelling the deleted vertices by some
+permutation `τ`: matching the cards by the identity, as `SimpleGraph.IsHypomorphic` does, loses
+nothing. -/
+theorem isReconstructible_iff_forall_perm {G : SimpleGraph V} :
+    G.IsReconstructible ↔ ∀ (H : SimpleGraph V) (τ : Equiv.Perm V),
+      (∀ v : V, Nonempty (G.induce ({v}ᶜ : Set V) ≃g H.induce ({τ v}ᶜ : Set V))) →
+        Nonempty (G ≃g H) :=
+  ⟨fun hG _ τ h => hG.nonempty_iso_of_forall_nonempty_iso_induce τ h,
+    fun h => .of_forall fun H hH => h H (Equiv.refl V) (isHypomorphic_iff.mp hH)⟩
+
+/-- Reconstructibility transfers along an isomorphism: the deck of `G'` is the deck of `G`
+relabelled by `φ`. -/
+private theorem IsReconstructible.of_iso {G : SimpleGraph V} {G' : SimpleGraph W}
+    (hG : G.IsReconstructible) (φ : G ≃g G') : G'.IsReconstructible :=
+  .of_forall fun H h =>
+    (hG.nonempty_iso_of_forall_nonempty_iso_induce φ.toEquiv fun v =>
+      (isHypomorphic_iff.mp h (φ v)).map
+        ((φ.induce (φ.toEquiv.bijOn fun _ => by simp [φ.injective.eq_iff])).trans)).map
+      φ.symm.trans
+
+/-- Vertex-reconstructibility is invariant under isomorphism, also between graphs on different
+vertex types: it is a property of the isomorphism class of a graph. -/
+theorem Iso.isReconstructible_iff {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') :
+    G.IsReconstructible ↔ G'.IsReconstructible :=
+  ⟨fun hG => hG.of_iso φ, fun hG' => hG'.of_iso φ.symm⟩
+
+end Relabel
 
 /-- Deleting either vertex of `K₂`, or of the edgeless graph on two vertices, leaves a single
 vertex, so the two graphs are hypomorphic. -/

@@ -54,16 +54,15 @@ section BaseChange
 variable {X Y : Scheme.{u}} {G H : Grp (Over X)}
 
 /-- The point-group identification intertwines a base-changed morphism with the original
-morphism. -/
+morphism: `baseChangePointMulEquiv_naturality_right` for the underlying morphism of `f`. -/
 theorem baseChangePointMulEquiv_pointMap
     (s : Y ⟶ X) (f : G ⟶ H) (T : Over Y)
     (p : T ⟶ ((Over.pullback s).mapGrp.obj G).X) :
     baseChangePointMulEquiv s H T
         (pointMap ((Over.pullback s).mapGrp.map f) T p) =
       pointMap f ((Over.map s).obj T) (baseChangePointMulEquiv s G T p) := by
-  simp only [baseChangePointMulEquiv_apply, pointMap_apply,
-    Functor.mapGrp_map_hom_hom]
-  exact ((Over.mapPullbackAdj s).homEquiv_naturality_right_symm p f.hom.hom)
+  simp only [pointMap_apply, Functor.mapGrp_map_hom_hom]
+  exact baseChangePointMulEquiv_naturality_right s T f.hom.hom p
 
 /-- Arbitrary base change preserves central kernels of group-scheme morphisms. -/
 theorem HasCentralKernel.baseChange

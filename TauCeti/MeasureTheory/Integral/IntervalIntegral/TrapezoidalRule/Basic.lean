@@ -11,6 +11,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 # Mean-value trapezoidal error
 
+With no subintervals, `trapezoidal_integral_zero` gives zero for any integrand and endpoints.
+`trapezoidal_integral_eq_mul_sum_range_sub` writes the composite rule with step `h` and `K` cells
+through the values at the `K + 1` nodes: `h` times their sum minus half the two end values.
+
 For a `C²` function on `[a, b]` and `0 < N`, `exists_trapezoidal_error_eq` gives
 the signed composite trapezoidal error as `(b - a) * ((b - a) / N) ^ 2 / 12`
 times the second derivative within `[a, b]` at some point of that interval.
@@ -24,6 +28,34 @@ open MeasureTheory Set
 open scoped Interval
 
 namespace TauCeti
+
+/-- The trapezoidal rule with no subintervals is zero. -/
+@[simp] theorem trapezoidal_integral_zero (f : ℝ → ℝ) (a b : ℝ) :
+    trapezoidal_integral f 0 a b = 0 := by
+  simp [trapezoidal_integral]
+
+/-- The composite trapezoidal rule with step `h` and `K` cells, starting at `p₀`, is `h` times the
+sum of the values at the nodes `p₀ + j h`, `0 ≤ j ≤ K`, minus half of the two end values. -/
+theorem trapezoidal_integral_eq_mul_sum_range_sub (f : ℝ → ℝ) (K : ℕ) (p₀ h : ℝ) :
+    trapezoidal_integral f K p₀ (p₀ + K * h) =
+      h * (∑ j ∈ Finset.range (K + 1), f (p₀ + j * h) - (f p₀ + f (p₀ + K * h)) / 2) := by
+  rcases Nat.eq_zero_or_pos K with rfl | hK
+  · simp
+  -- The sum of the values is the sum of the trapezoid averages plus half of the end values.
+  have hsum : ∀ n : ℕ, ∑ j ∈ Finset.range (n + 1), f (p₀ + j * h) =
+      ∑ j ∈ Finset.range n, (f (p₀ + j * h) + f (p₀ + (j + 1) * h)) / 2 +
+        (f p₀ + f (p₀ + n * h)) / 2 := fun n ↦ by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ, ih, Finset.sum_range_succ]
+      push_cast
+      ring
+  rw [← sum_trapezoidal_integral_adjacent_intervals hK, hsum, add_sub_cancel_right,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [trapezoidal_integral_one]
+  ring
 
 /-- The signed `trapezoidal_error` of a difference of interval-integrable functions
 is the difference of their errors. -/

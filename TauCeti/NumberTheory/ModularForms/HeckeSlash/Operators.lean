@@ -43,6 +43,8 @@ before the multiplicativity and prime-power recurrences are developed.
 ## Main results
 
 * `HeckeRing.GL2.coe_heckeTNat`, `HeckeRing.GL2.coe_heckeTCuspNat`: the underlying slash sums.
+* `HeckeRing.GL2.heckeTCuspNat_eq_heckeSlashCuspFormEnd`: `T_n` on cusp forms as the operator of
+  its double coset for a general level.
 * `HeckeRing.GL2.heckeTNat_coe_cuspForm`: `T_n` agrees under the coercion from cusp forms to
   modular forms.
 * `HeckeRing.GL2.heckeTCuspNat_eq_smul_iff_heckeTNat_eq_smul`: transfer an eigen-relation
@@ -140,6 +142,14 @@ lemma heckeTCuspNat_congr {n m : ℕ} [NeZero n] [NeZero m] (h : n = m) :
     (f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) :
     ⇑(heckeTCuspNat (N := N) k n f) = heckeSlashSum k (diagCosetGamma1 N n) f := by
   rw [heckeTCuspNat_def, coe_heckeSlashGamma1CuspFormEnd]
+
+/-- The cusp-form `T_n` is the operator `heckeSlashCuspFormEnd`, stated for any level, of the
+double coset `Γ₁(N) · diag(1, n) · Γ₁(N)`. -/
+theorem heckeTCuspNat_eq_heckeSlashCuspFormEnd (n : ℕ) [NeZero n] :
+    heckeTCuspNat (N := N) k n =
+      heckeSlashCuspFormEnd k (diagCosetGamma1 N n) (out_mem_glpos_of_delta0 N _) :=
+  LinearMap.ext fun f ↦ DFunLike.coe_injective <| by
+    rw [coe_heckeTCuspNat, coe_heckeSlashCuspFormEnd]
 
 /-- The modular-form and cusp-form `T_n` operators agree under the coercion
 `S_k(Γ₁(N)) → M_k(Γ₁(N))`. -/

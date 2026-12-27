@@ -13,22 +13,27 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 
 If the neighbourhoods of zero of a topological module `M` over `R` have a basis of submodules
 (`IsLinearTopology R M`) and the translations of `M` are continuous, then `M` is a topological
-additive group, because submodules are closed under addition and negation. Every neighbourhood of
+additive group, because submodules are closed under addition and negation. Every element of `R` acts
+continuously on `M`, because submodules are closed under the scalar action. Every neighbourhood of
 zero then contains an open additive subgroup, namely the underlying subgroup of an open submodule.
 So `M` is a nonarchimedean additive group, and a linearly topologized ring is a nonarchimedean
 ring. A ring that is linearly topologized on both sides, with continuous translations, is a
 topological ring, because open ideals absorb multiplication.
 
-These are theorems rather than instances, because each would form an instance loop. The
-topological group and topological ring results assume continuous translations, which their own
-conclusions supply, since `IsTopologicalAddGroup M` gives `ContinuousConstVAdd M M`. The
-nonarchimedean results would loop with Tau Ceti's converse instance
-`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring.
+The results on topological groups and rings are theorems rather than instances, because each would
+form an instance loop. The topological group and topological ring results assume continuous
+translations, which their own conclusions supply, since `IsTopologicalAddGroup M` gives
+`ContinuousConstVAdd M M`. The nonarchimedean results would loop with Tau Ceti's converse instance
+`TauCeti.NonarchimedeanAddGroup.isLinearTopology` over a compact ring. The continuity of the scalar
+action is a theorem so that a search for `ContinuousConstSMul R M` does not look for a linear
+topology.
 
 ## Main results
 
 * `IsLinearTopology.isTopologicalAddGroup`: a linearly topologized module with continuous
   translations is a topological additive group.
+* `IsLinearTopology.continuousConstSMul`: on a linearly topologized module with continuous
+  translations, every scalar acts continuously.
 * `IsLinearTopology.nonarchimedeanAddGroup`: a linearly topologized module with continuous
   translations is a nonarchimedean additive group.
 * `IsLinearTopology.isTopologicalRing`: a two-sided linearly topologized ring with continuous
@@ -56,6 +61,17 @@ theorem isTopologicalAddGroup (R : Type*) {M : Type*} [Ring R] [AddCommGroup M] 
   · have hx := (Homeomorph.vadd x).map_nhds_eq (0 : M)
     simp only [Homeomorph.vadd_apply, vadd_eq_add, add_zero] at hx
     exact hx.symm
+
+/-- On a linearly topologized module with continuous translations, every scalar acts continuously.
+No topology on the scalars is involved. -/
+theorem continuousConstSMul (R M : Type*) [Ring R] [AddCommGroup M] [Module R M]
+    [TopologicalSpace M] [ContinuousConstVAdd M M] [IsLinearTopology R M] :
+    ContinuousConstSMul R M where
+  continuous_const_smul r := by
+    have := isTopologicalAddGroup R (M := M)
+    refine continuous_of_continuousAt_zero (DistribSMul.toAddMonoidHom M r) ?_
+    rw [ContinuousAt, map_zero]
+    exact (tendsto_smul_zero R (fun _ ↦ r) id Filter.tendsto_id).congr fun x ↦ by simp
 
 /-- **A two-sided linearly topologised ring is a topological ring**, as soon as its translations
 are continuous. For a commutative ring the `Rᵐᵒᵖ` hypothesis is supplied automatically. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.PlanarMatching.Basic
+public import TauCeti.Order.Fin.SkipPair
 import TauCeti.Order.Interval.Set.Fin
 
 /-!
@@ -34,8 +35,7 @@ Temperley–Lieb diagrams.
 
 ## Main results
 
-* `TauCeti.PlanarMatching.succAbove_succAbove_contract_val`: the partner of a point after
-  contraction.
+* `TauCeti.PlanarMatching.skipPair_contract_val`: the partner of a point after contraction.
 * `TauCeti.PlanarMatching.glueMiddle_append_nested`,
   `TauCeti.PlanarMatching.glueMiddle_nested_append`: gluing next to a fully nested matching
   changes nothing.
@@ -63,6 +63,9 @@ namespace TauCeti
 
 namespace PlanarMatching
 
+open Fin (skipPair skipPair_ne_castSucc skipPair_ne_succ skipPair_unskipPair strictMono_skipPair
+  unskipPair val_skipPair)
+
 variable {k l : ℕ}
 
 /-! ### Juxtaposition -/
@@ -81,15 +84,7 @@ private theorem appendPerm_natAdd (x : PlanarMatching k) (y : PlanarMatching l) 
 
 private theorem isPerfectMatching_appendPerm (x : PlanarMatching k) (y : PlanarMatching l) :
     IsPerfectMatching (appendPerm x y) := by
-  refine isPerfectMatching_iff.mpr ⟨fun i => ?_, fun i => ?_⟩
-  · refine Fin.addCases (fun i => ?_) (fun j => ?_) i
-    · rw [appendPerm_castAdd, appendPerm_castAdd, x.val.apply_apply]
-    · rw [appendPerm_natAdd, appendPerm_natAdd, y.val.apply_apply]
-  · refine Fin.addCases (fun i => ?_) (fun j => ?_) i
-    · rw [appendPerm_castAdd]
-      exact fun h => x.val.apply_ne i (Fin.castAdd_injective _ _ h)
-    · rw [appendPerm_natAdd]
-      exact fun h => y.val.apply_ne j (Fin.natAdd_injective _ _ h)
+  simpa [appendPerm] using (PerfectMatching.congr finSumFinEquiv (x.val.sumCongr y.val)).prop
 
 private theorem isNoncrossingMatching_appendPerm (x : PlanarMatching k) (y : PlanarMatching l) :
     (appendPerm x y).IsNoncrossingMatching := by
@@ -271,57 +266,6 @@ private theorem IsAdjacentReconnect.isNoncrossingMatching (h : IsAdjacentReconne
     exact (F A).mpr (hadj.mpr hz)
   · exact (F z).mpr hz
 
-/-- The boundary points of `Fin (k + 2)` other than `a` and `a + 1`, in order. -/
-private def skip (a : Fin (k + 1)) (i : Fin k) : Fin (k + 2) :=
-  a.castSucc.succAbove (a.succAbove i)
-
-private theorem coe_skip (a : Fin (k + 1)) (i : Fin k) :
-    (skip a i : ℕ) = if (i : ℕ) < a then (i : ℕ) else (i : ℕ) + 2 := by
-  unfold skip
-  split_ifs with h
-  · have h' : i.castSucc < a := by rw [Fin.lt_def, Fin.val_castSucc]; exact h
-    rw [Fin.succAbove_of_castSucc_lt a i h', Fin.succAbove_of_castSucc_lt a.castSucc i.castSucc
-      (by simpa only [Fin.lt_def, Fin.val_castSucc] using h)]
-    simp
-  · have h' : a ≤ i.castSucc := by rw [Fin.le_def, Fin.val_castSucc]; omega
-    rw [Fin.succAbove_of_le_castSucc a i h', Fin.succAbove_of_le_castSucc a.castSucc i.succ
-      (by simp only [Fin.le_def, Fin.val_castSucc, Fin.val_succ]; omega)]
-    simp
-
-private theorem skip_strictMono (a : Fin (k + 1)) : StrictMono (skip a) :=
-  (Fin.strictMono_succAbove a.castSucc).comp (Fin.strictMono_succAbove a)
-
-private theorem skip_ne_castSucc (a : Fin (k + 1)) (i : Fin k) : skip a i ≠ a.castSucc :=
-  Fin.succAbove_ne a.castSucc _
-
-private theorem skip_ne_succ (a : Fin (k + 1)) (i : Fin k) : skip a i ≠ a.succ := by
-  rw [skip, ← Fin.succAbove_of_le_castSucc a.castSucc a le_rfl]
-  exact Fin.succAbove_right_injective.ne (Fin.succAbove_ne a i)
-
-/-- The point of `Fin k` labelling a boundary point of `Fin (k + 2)` other than `a` and
-`a + 1`. -/
-private def unskip (a : Fin (k + 1)) (y : Fin (k + 2)) (hy : y ≠ a.castSucc ∧ y ≠ a.succ) :
-    Fin k :=
-  ⟨if (y : ℕ) < a then y else y - 2, by
-    have h₁ := Fin.val_ne_iff.mpr hy.1
-    have h₂ := Fin.val_ne_iff.mpr hy.2
-    rw [Fin.val_castSucc] at h₁
-    rw [Fin.val_succ] at h₂
-    have := y.isLt
-    have := a.isLt
-    split_ifs <;> omega⟩
-
-private theorem skip_unskip (a : Fin (k + 1)) (y : Fin (k + 2))
-    (hy : y ≠ a.castSucc ∧ y ≠ a.succ) : skip a (unskip a y hy) = y := by
-  have h₁ := Fin.val_ne_iff.mpr hy.1
-  have h₂ := Fin.val_ne_iff.mpr hy.2
-  rw [Fin.val_castSucc] at h₁
-  rw [Fin.val_succ] at h₂
-  ext
-  rw [coe_skip]
-  simp only [unskip]
-  split_ifs <;> omega
-
 /-- The arcs of `x` after joining `a` to `a + 1`: the partners of `a` and of `a + 1` become
 partners of each other. -/
 private abbrev reconnectPair (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) :
@@ -355,29 +299,30 @@ private theorem isAdjacentReconnect (x : PlanarMatching (k + 2)) (a : Fin (k + 1
 
 private theorem reconnectPair_val_skip_ne (x : PlanarMatching (k + 2)) (a : Fin (k + 1))
     (i : Fin k) :
-    (reconnectPair x a).val (skip a i) ≠ a.castSucc ∧
-      (reconnectPair x a).val (skip a i) ≠ a.succ := by
+    (reconnectPair x a).val (skipPair a i) ≠ a.castSucc ∧
+      (reconnectPair x a).val (skipPair a i) ≠ a.succ := by
   have h := isAdjacentReconnect x a
-  refine ⟨fun h' => skip_ne_succ a i ?_, fun h' => skip_ne_castSucc a i ?_⟩
+  refine ⟨fun h' => skipPair_ne_succ a i ?_, fun h' => skipPair_ne_castSucc a i ?_⟩
   · rw [← (reconnectPair x a).apply_eq_of_apply_eq h', h.apply_left]
   · rw [← (reconnectPair x a).apply_eq_of_apply_eq h', h.apply_right]
 
 /-- The partner of the point `i` after contracting `a` and `a + 1`. -/
 private def contractFun (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) : Fin k :=
-  unskip a ((reconnectPair x a).val (skip a i)) (reconnectPair_val_skip_ne x a i)
+  unskipPair a ((reconnectPair x a).val (skipPair a i)) (reconnectPair_val_skip_ne x a i).1
+    (reconnectPair_val_skip_ne x a i).2
 
-private theorem skip_contractFun (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
-    skip a (contractFun x a i) = (reconnectPair x a).val (skip a i) :=
-  skip_unskip _ _ _
+private theorem skipPair_contractFun (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
+    skipPair a (contractFun x a i) = (reconnectPair x a).val (skipPair a i) :=
+  skipPair_unskipPair _ _ _ _
 
 private theorem contractFun_involutive (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) :
     Function.Involutive (contractFun x a) := fun i =>
-  (skip_strictMono a).injective <| by
-    rw [skip_contractFun, skip_contractFun, (reconnectPair x a).apply_apply]
+  (strictMono_skipPair a).injective <| by
+    rw [skipPair_contractFun, skipPair_contractFun, (reconnectPair x a).apply_apply]
 
 private theorem contractFun_ne (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
     contractFun x a i ≠ i := fun h =>
-  (reconnectPair x a).apply_ne (skip a i) (by rw [← skip_contractFun, h])
+  (reconnectPair x a).apply_ne (skipPair a i) (by rw [← skipPair_contractFun, h])
 
 /-- **Contracting two consecutive boundary points** `a` and `a + 1` of a planar matching: join
 them by a small arc outside the disc and delete them from the boundary. The partner of `a` and the
@@ -386,22 +331,21 @@ renumbered in order. When `a` and `a + 1` are partners already, the small arc cl
 and the remaining arcs are kept unchanged. -/
 def contract (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) : PlanarMatching k :=
   ⟨PerfectMatching.ofInvolutive (contractFun_involutive x a) (contractFun_ne x a),
-    (isAdjacentReconnect x a).isNoncrossingMatching.of_semiconj (skip_strictMono a) fun i => by
-      rw [PerfectMatching.ofInvolutive_apply, skip_contractFun]⟩
+    (isAdjacentReconnect x a).isNoncrossingMatching.of_semiconj (strictMono_skipPair a) fun i => by
+      rw [PerfectMatching.ofInvolutive_apply, skipPair_contractFun]⟩
 
 /-- The partner of a point after contraction: list the boundary points other than `a` and
-`a + 1` in order by `a.castSucc.succAbove ∘ a.succAbove`; a point whose partner in `x` was `a` is
+`a + 1` in order by `Fin.skipPair a`; a point whose partner in `x` was `a` is
 now joined to the partner of `a + 1`, a point whose partner was `a + 1` to the partner of `a`, and
 every other point keeps its partner. -/
-theorem succAbove_succAbove_contract_val (x : PlanarMatching (k + 2)) (a : Fin (k + 1))
-    (i : Fin k) :
-    a.castSucc.succAbove (a.succAbove ((x.contract a).val.val i)) =
-      if x.val.val (a.castSucc.succAbove (a.succAbove i)) = a.castSucc then x.val.val a.succ
-      else if x.val.val (a.castSucc.succAbove (a.succAbove i)) = a.succ then x.val.val a.castSucc
-      else x.val.val (a.castSucc.succAbove (a.succAbove i)) := by
-  have h := skip_contractFun x a i
-  rw [(isAdjacentReconnect x a).apply_of_ne _ (skip_ne_castSucc a i) (skip_ne_succ a i)] at h
-  unfold skip at h
+theorem skipPair_contract_val (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) (i : Fin k) :
+    skipPair a ((x.contract a).val.val i) =
+      if x.val.val (skipPair a i) = a.castSucc then x.val.val a.succ
+      else if x.val.val (skipPair a i) = a.succ then x.val.val a.castSucc
+      else x.val.val (skipPair a i) := by
+  have h := skipPair_contractFun x a i
+  rw [(isAdjacentReconnect x a).apply_of_ne _ (skipPair_ne_castSucc a i)
+    (skipPair_ne_succ a i)] at h
   rw [contract, PerfectMatching.ofInvolutive_apply]
   exact h
 
@@ -525,20 +469,21 @@ private theorem pv_contract (x : PlanarMatching (k + 2)) (a : Fin (k + 1)) {q : 
     pv (x.contract a) q = unskipN a (joinN x a (pv x (skipN a q))) := by
   set i : Fin k := ⟨q, hq⟩
   have hc : (x.contract a).val.val i = contractFun x a i := PerfectMatching.ofInvolutive_apply _ _ _
-  have h₁ := skip_contractFun x a i
-  rw [(isAdjacentReconnect x a).apply_of_ne _ (skip_ne_castSucc a i) (skip_ne_succ a i)] at h₁
-  have hs : skipN a q = skip a i := by rw [coe_skip, skipN]
+  have h₁ := skipPair_contractFun x a i
+  rw [(isAdjacentReconnect x a).apply_of_ne _ (skipPair_ne_castSucc a i)
+    (skipPair_ne_succ a i)] at h₁
+  have hs : skipN a q = skipPair a i := by rw [val_skipPair, skipN]
   have hA : pv x a = x.val.val a.castSucc := by rw [← Fin.val_castSucc a, pv_coe]
   have hA' : pv x (a + 1) = x.val.val a.succ := by rw [← Fin.val_succ a, pv_coe]
-  have h₂ : joinN x a (x.val.val (skip a i)) = skip a (contractFun x a i) := by
+  have h₂ : joinN x a (x.val.val (skipPair a i)) = skipPair a (contractFun x a i) := by
     rw [h₁, joinN, hA, hA']
-    have e₁ : ((x.val.val (skip a i) : ℕ) = a) ↔ x.val.val (skip a i) = a.castSucc := by
+    have e₁ : ((x.val.val (skipPair a i) : ℕ) = a) ↔ x.val.val (skipPair a i) = a.castSucc := by
       rw [Fin.ext_iff, Fin.val_castSucc]
-    have e₂ : ((x.val.val (skip a i) : ℕ) = a + 1) ↔ x.val.val (skip a i) = a.succ := by
+    have e₂ : ((x.val.val (skipPair a i) : ℕ) = a + 1) ↔ x.val.val (skipPair a i) = a.succ := by
       rw [Fin.ext_iff, Fin.val_succ]
     simp only [e₁, e₂]
     split_ifs <;> rfl
-  rw [pv_of_lt _ hq, hc, hs, pv_coe, h₂, coe_skip, unskipN]
+  rw [pv_of_lt _ hq, hc, hs, pv_coe, h₂, val_skipPair, unskipN]
   split_ifs <;> omega
 
 /-! ### Contracting next to a nested block -/

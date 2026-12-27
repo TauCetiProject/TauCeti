@@ -17,9 +17,9 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 On a nonempty compact manifold of positive dimension, scale each metric by
 `(V₀ / V(t)) ^ (2 / n)` to fix its volume. The mean scalar curvature determines
 the logarithmic derivative of this factor along a Ricci flow. The normalized
-clock `volumeNormalizedTime` integrates the scale from the reference time.
-Its inverse `volumeNormalizedTimeInv` is smooth on the image of the original
-open interval. Composing the rescaled metrics with this inverse gives
+clock `volumeNormalizedTime` integrates the scale from a reference time in the
+original open time interval. With this choice, `volumeNormalizedTimeInv` is a smooth
+two-sided inverse on the image. Composing the rescaled metrics with this inverse gives
 `volumeNormalizedFamily`.
 
 `IsRicciFlowOn.isVolumeNormalizedRicciFlowOn_volumeNormalizedFamily` proves
@@ -129,15 +129,16 @@ end Bundle.ContMDiffRiemannianMetric
 
 namespace TauCeti
 
-/-- Rescaling a compact Ricci flow to the reference volume and using the normalized time gives
-the volume-normalized Ricci equation on the image of the original open interval. -/
+/-- For a compact Ricci flow on an open interval containing the reference time, rescaling
+the metrics and using the normalized clock gives the volume-normalized Ricci equation on
+the image of the interval. -/
 theorem IsRicciFlowOn.isVolumeNormalizedRicciFlowOn_volumeNormalizedFamily
     {g : ℝ → Metric} {s : Set ℝ} (hflow : IsRicciFlowOn g s)
     (hs : IsOpen s) (hconv : Convex ℝ s) {t₀ : ℝ} (ht₀ : t₀ ∈ s) (g₀ : Metric) :
     IsVolumeNormalizedRicciFlowOn (volumeNormalizedFamily g₀ g t₀ s)
       (volumeNormalizedTime g₀ g t₀ '' s) := by
   have hg := hflow.isSmoothMetricFamilyOn
-  refine ⟨hg.isSmoothMetricFamilyOn_volumeNormalizedFamily hs hconv ht₀, ?_⟩
+  refine ⟨hg.isSmoothMetricFamilyOn_volumeNormalizedFamily hs hconv, ?_⟩
   rintro _ ⟨t, ht, rfl⟩ x u v
   let τ := volumeNormalizedTime g₀ g t₀ t
   have hint : t ∈ interior s := by simpa only [hs.interior_eq] using ht

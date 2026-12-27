@@ -42,6 +42,10 @@ whose increments there satisfy `|w z - w y| ≥ κ (z - y)`, has
 `κ ≤ √(3 ∫_{c-R}^{c+R} w² / (2 R³))`. Folding the interval about `c` reduces this to
 `w (c + s)² + w (c - s)² ≥ 2 κ² s²` integrated over `0 ≤ s ≤ R`.
 
+`LipschitzOnWith.norm_intervalIntegral_sub_smul_le` integrates the linear bound of a Lipschitz
+function: if `f` is `K`-Lipschitz between `a` and `b`, then `∫ x in a..b, f x` differs from
+`(b - a) • f a` by at most `K * (b - a) ^ 2 / 2`.
+
 `TauCeti.norm_intervalIntegral_sub_le_of_sub_le` compares two oriented interval integrals, with
 respect to any measure on `ℝ`, that start at a common endpoint, by splitting both at a common
 point. Each integrand must be interval integrable on its two pieces: from the starting endpoint to
@@ -57,6 +61,29 @@ Riemann–Liouville fractional integral `Γ(μ)⁻¹ ∫₀^x (x - t)^(μ - 1) g
 -/
 
 public section
+
+open MeasureTheory Set in
+/-- The integral over `a..b` of a function that is `K`-Lipschitz between `a` and `b` differs from
+`(b - a) • f a`, its left-endpoint approximation, by at most `K * (b - a) ^ 2 / 2`. No order of
+`a` and `b` is assumed. -/
+theorem LipschitzOnWith.norm_intervalIntegral_sub_smul_le {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : NNReal} {a b : ℝ}
+    (hf : LipschitzOnWith K f (uIcc a b)) :
+    ‖(∫ x in a..b, f x) - (b - a) • f a‖ ≤ K * (b - a) ^ 2 / 2 := by
+  have hf' : IntervalIntegrable f volume a b := hf.continuousOn.intervalIntegrable
+  have hbound (x : ℝ) (hx : x ∈ uIoc a b) : ‖f x - f a‖ ≤ K * |x - a| := by
+    simpa [Real.dist_eq, dist_eq_norm] using
+      hf.dist_le_mul x (uIoc_subset_uIcc hx) a left_mem_uIcc
+  have hlin : ∫ x in uIoc a b, |x - a| = (b - a) ^ 2 / 2 := by
+    simpa [one_add_one_eq_two] using integral_pow_abs_sub_uIoc (a := a) (b := b) (n := 1)
+  rw [← intervalIntegral.integral_const,
+    ← intervalIntegral.integral_sub hf' intervalIntegrable_const]
+  calc ‖∫ x in a..b, (f x - f a)‖ ≤ ∫ x in uIoc a b, ‖f x - f a‖ :=
+        intervalIntegral.norm_integral_le_integral_norm_uIoc
+    _ ≤ ∫ x in uIoc a b, K * |x - a| :=
+        setIntegral_mono_on (hf'.sub intervalIntegrable_const).norm.def'
+          (by fun_prop : Continuous fun x ↦ K * |x - a|).integrableOn_uIoc measurableSet_uIoc hbound
+    _ = K * (b - a) ^ 2 / 2 := by rw [integral_const_mul, hlin, mul_div_assoc]
 
 namespace TauCeti
 

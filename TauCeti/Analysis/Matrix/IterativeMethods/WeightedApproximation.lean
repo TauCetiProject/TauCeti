@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.Galerkin
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.PosSemidef.WeightedBound
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.WeightedPower
 
 /-!
 # Weighted approximation for symmetric multigrid
@@ -19,6 +20,21 @@ where the Hermitian weight `W` dominates the system matrix `A`. In particular,
 `A⁻¹ - p A_c⁻¹ r` is bounded above by `C_A C_W W⁻¹` in the Loewner order.
 This is the weighted approximation property used in symmetric multigrid convergence.
 
+The smoother `S = 1 - W⁻¹ A` is self-adjoint for the energy form of `A`, and it is positive for it
+if `A` is positive semidefinite. In the energy form, the weighted approximation property with
+constant `C` bounds the coarse-grid correction `K` by `A K ≤ C A W⁻¹ A`.
+
+## Main results
+
+* `TauCeti.LevelHierarchy.IsSymmetricSmoother`: the symmetric smoothers.
+* `TauCeti.LevelHierarchy.IsSymmetricSmoother.posSemidef_mul_smoother` and
+  `TauCeti.LevelHierarchy.IsSymmetricSmoother.conjTranspose_smoother_pow_mul`: `A S` is positive
+  semidefinite if `A` is, and `(S ^ m)ᴴ A = A S ^ m`.
+* `TauCeti.LevelHierarchy.approximationProperty_weighted`: the weighted approximation property.
+* `TauCeti.LevelHierarchy.IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub`: its constant is
+  nonnegative at a nonempty Galerkin fine level with a symmetric smoother.
+* `TauCeti.LevelHierarchy.posSemidef_smul_sub_mul_coarseCorrection`: its energy form.
+
 ## References
 
 * Wolfgang Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, second edition,
@@ -28,7 +44,7 @@ This is the weighted approximation property used in symmetric multigrid converge
 
 public section
 
-open scoped Matrix
+open Matrix
 
 namespace TauCeti.LevelHierarchy
 
@@ -53,6 +69,29 @@ theorem IsSymmetricSmoother.posDef_weight [AddLeftMono K]
     {ℓ : ℕ} (hW : H.IsSymmetricSmoother W ℓ) (hA : (H.A (ℓ + 1)).PosDef) :
     (W (ℓ + 1)).PosDef := by
   simpa only [add_sub_cancel] using hA.add_posSemidef hW.posSemidef_sub
+
+/-- For a symmetric smoother `S`, if `A_{ℓ+1}` is positive semidefinite, then so is
+`A_{ℓ+1} * S`. -/
+theorem IsSymmetricSmoother.posSemidef_mul_smoother [AddLeftMono K]
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
+    (hW : H.IsSymmetricSmoother W ℓ) (hA : (H.A (ℓ + 1)).PosSemidef) :
+    (H.A (ℓ + 1) * H.smoother (ℓ + 1)).PosSemidef := by
+  rw [smoother_def, hW.N_eq]
+  exact hA.mul_one_sub_inv_mul hW.posSemidef_sub
+
+/-- For a symmetric smoother `S`, `(S ^ m)ᴴ * A_{ℓ+1} = A_{ℓ+1} * S ^ m`. -/
+theorem IsSymmetricSmoother.conjTranspose_smoother_pow_mul
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) K} {ℓ : ℕ}
+    (hW : H.IsSymmetricSmoother W ℓ) (m : ℕ) :
+    (H.smoother (ℓ + 1) ^ m)ᴴ * H.A (ℓ + 1) = H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ m := by
+  have hA : (H.A (ℓ + 1)).IsHermitian := by
+    simpa using hW.isHermitian_weight.sub hW.posSemidef_sub.isHermitian
+  have h : SemiconjBy (H.A (ℓ + 1)) (H.smoother (ℓ + 1)) (H.smoother (ℓ + 1))ᴴ := by
+    simp only [SemiconjBy, smoother_def, hW.N_eq, conjTranspose_sub, conjTranspose_one,
+      conjTranspose_mul, hA.eq, hW.isHermitian_weight.inv.eq, Matrix.mul_sub, Matrix.sub_mul,
+      Matrix.mul_one, Matrix.one_mul, Matrix.mul_assoc]
+  rw [conjTranspose_pow]
+  exact (h.pow_right m).eq.symm
 
 end Field
 
@@ -90,5 +129,35 @@ theorem approximationProperty_weighted
       mul_le_mul_of_nonneg_right hCW (norm_nonneg _)
     _ ≤ C_W * C_A := by rw [mul_assoc]; exact mul_le_mul_of_nonneg_left hA hCW_nonneg
     _ = C_A * C_W := mul_comm _ _
+
+/-- A constant in the weighted approximation property at a nonempty Galerkin fine level with a
+symmetric smoother is nonnegative. -/
+theorem IsGalerkinLevel.nonneg_of_posSemidef_smul_inv_sub
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜} {ℓ : ℕ} {C : ℝ}
+    (hG : H.IsGalerkinLevel ℓ) (hW : H.IsSymmetricSmoother W ℓ)
+    (hC : (C • (W (ℓ + 1))⁻¹ -
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef)
+    (hsize : 0 < H.size (ℓ + 1)) : 0 ≤ C := by
+  have : Nonempty (Fin (H.size (ℓ + 1))) := Fin.pos_iff_nonempty.1 hsize
+  have hCW : (C • (W (ℓ + 1))⁻¹).PosSemidef := by
+    simpa only [sub_add_cancel] using hC.add (posSemidef_inv_sub_coarse hG)
+  have htr := (RCLike.nonneg_iff.1 hCW.trace_nonneg).1
+  rw [trace_smul, RCLike.smul_re] at htr
+  exact nonneg_of_mul_nonneg_left htr
+    (RCLike.pos_iff.1 (hW.posDef_weight hG.posDef_fine).inv.trace_pos).1
+
+/-- The weighted approximation property in the energy form: if `A_{ℓ+1}` is Hermitian and invertible
+and `A_{ℓ+1}⁻¹ - p A_ℓ⁻¹ r ≤ C W_{ℓ+1}⁻¹`, then the coarse-grid correction `K` satisfies
+`A_{ℓ+1} K ≤ C A_{ℓ+1} W_{ℓ+1}⁻¹ A_{ℓ+1}`. -/
+theorem posSemidef_smul_sub_mul_coarseCorrection
+    {W : (ℓ : ℕ) → Matrix (Fin (H.size ℓ)) (Fin (H.size ℓ)) 𝕜} {ℓ : ℕ} {C : ℝ}
+    (hA : (H.A (ℓ + 1)).IsHermitian) (hu : IsUnit (H.A (ℓ + 1)))
+    (hC : (C • (W (ℓ + 1))⁻¹ -
+      ((H.A (ℓ + 1))⁻¹ - H.prol ℓ * (H.A ℓ)⁻¹ * H.restr ℓ)).PosSemidef) :
+    (C • (H.A (ℓ + 1) * (W (ℓ + 1))⁻¹ * H.A (ℓ + 1)) -
+      H.A (ℓ + 1) * H.coarseCorrection ℓ).PosSemidef := by
+  convert hC.conjTranspose_mul_mul_same (H.A (ℓ + 1)) using 1
+  rw [H.coarseCorrection_eq_sub_mul ℓ hu, hA.eq]
+  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
 
 end TauCeti.LevelHierarchy

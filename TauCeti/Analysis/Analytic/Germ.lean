@@ -182,6 +182,23 @@ theorem exists_ofAnalyticAt (φ : analyticGerms 𝕜 a) :
   obtain ⟨f, hf, hφ⟩ := mem_analyticGerms_iff.1 φ.property
   exact ⟨f, hf, Subtype.ext (by rw [coe_ofAnalyticAt, hφ])⟩
 
+/-- A scalar analytic germ is a unit if and only if its value is nonzero. -/
+@[simp]
+theorem isUnit_ofAnalyticAt_iff {f : E → 𝕜} (hf : AnalyticAt 𝕜 f a) :
+    IsUnit (ofAnalyticAt f hf) ↔ f a ≠ 0 := by
+  rw [isUnit_iff_exists_inv]
+  constructor
+  · rintro ⟨F, hF⟩
+    obtain ⟨g, hg, rfl⟩ := exists_ofAnalyticAt F
+    rw [← ofAnalyticAt_mul, ← ofAnalyticAt_one] at hF
+    exact left_ne_zero_of_mul_eq_one (ofAnalyticAt_eq_ofAnalyticAt_iff.mp hF).self_of_nhds
+  · intro hn
+    refine ⟨ofAnalyticAt _ (hf.inv hn), ?_⟩
+    rw [← ofAnalyticAt_mul, ← ofAnalyticAt_one]
+    apply ofAnalyticAt_congr
+    filter_upwards [hf.continuousAt.eventually_ne hn] with x hx
+    exact mul_inv_cancel₀ hx
+
 /-- Pullback along the identity fixes each analytic germ. -/
 @[simp]
 theorem pullback_id (φ : analyticGerms 𝕜 a) (h : id a = a) :

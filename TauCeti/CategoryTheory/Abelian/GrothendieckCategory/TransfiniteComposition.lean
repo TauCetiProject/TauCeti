@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.TransfiniteComposition
 public import Mathlib.Order.TransfiniteIteration
 public import Mathlib.SetTheory.Cardinal.HasCardinalLT
 
-import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
+import TauCeti.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 
 /-!
 # Monomorphisms as transfinite compositions of enlargements
@@ -150,18 +150,12 @@ private lemma functor_map {k k' : J} (f : k ⟶ k') :
         (h.transfiniteIterate_le A₀ (leOfHom f)) :=
   (rfl)
 
-private instance : (h.functor J A₀).IsWellOrderContinuous where
-  nonempty_isColimit m hm := ⟨by
-    have := hm.nonempty_Iio.to_subtype
-    let c := (Set.principalSegIio m).cocone (h.functorToMonoOver J A₀ ⋙ MonoOver.forget _)
-    have : Mono c.pt.hom := by dsimp [c]; infer_instance
-    apply IsGrothendieckAbelian.isColimitMapCoconeOfSubobjectMkEqISup
-      ((Set.principalSegIio m).monotone.functor ⋙ h.functorToMonoOver J A₀) c
+private instance : (h.functor J A₀).IsWellOrderContinuous :=
+  isWellOrderContinuous_of_subobjectMk_eq_iSup _ fun m hm ↦ by
     have (j : J) : Subobject.mk ((h.functorToMonoOver J A₀).obj j).obj.hom =
         supTransfiniteIterate h.larger j A₀ :=
       Subobject.mk_arrow _
-    dsimp [c]
-    simpa only [this] using supTransfiniteIterate_limit h.larger A₀ hm⟩
+    simpa only [this] using supTransfiniteIterate_limit h.larger A₀ hm
 
 variable {J A₀} in
 /-- The inclusion of a subobject `A` satisfying `Q` and different from `⊤` into its enlargement

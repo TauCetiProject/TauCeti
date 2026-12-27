@@ -11,6 +11,8 @@ public import Mathlib.LinearAlgebra.LinearPMap
 public import TauCeti.Algebra.Lie.Weights.Span
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.Dual
+import TauCeti.Algebra.Lie.InvariantForm.Basic
 import TauCeti.Algebra.Lie.Subalgebra.Complement
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Basic
@@ -96,6 +98,11 @@ function.
 * `TauCeti.borelCharacter_apply_of_mem_cartan` and
   `TauCeti.borelCharacter_apply_of_mem_positiveNilradical`: the character of weight `lam` is `lam`
   on `H` and vanishes on `n⁺`.
+* `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem`: an invariant
+  form pairs the spans of the root spaces of `S` and `T` to zero if no root of `T` is the negative
+  of a root of `S`.
+* `LinearMap.BilinForm.lieInvariant.orthogonal_positiveNilradical_eq_borelSubalgebra`: **the
+  orthogonal complement of `n⁺` is `𝔟`**, for every nondegenerate invariant form.
 
 ## Implementation notes
 
@@ -122,7 +129,7 @@ public section
 
 namespace TauCeti
 
-open LieAlgebra LieModule Module
+open _root_.LieAlgebra _root_.LieModule Module
 
 universe u v
 
@@ -180,6 +187,26 @@ theorem lie_mem_rootSpaceSpan {T : Set (H → K)} {S : Set H.root}
   refine LieSubmodule.iSup_induction (motive := fun y => ⁅x, y⁆ ∈ rootSpaceSpan H S) _ hy
     (fun β y hy => ?_) (by simp) (fun y z hy hz => by rw [lie_add]; exact add_mem hy hz)
   exact hS χ χ.property β β.property (lie_mem_genWeightSpace_of_mem_genWeightSpace hx hy)
+
+variable {Φ : LinearMap.BilinForm K L}
+
+/-- An invariant form pairs the Cartan subalgebra and the root spaces to zero. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_cartan_of_mem_rootSpaceSpan
+    (hΦ : Φ.lieInvariant L) {S : Set H.root} {x y : L} (hx : x ∈ H)
+    (hy : y ∈ rootSpaceSpan H S) : Φ x y = 0 := by
+  have hx₀ : x ∈ rootSpace H (0 : H → K) := by
+    rwa [rootSpace_zero_eq, LieSubalgebra.mem_toLieSubmodule]
+  refine (hΦ.lieSubalgebra H).apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero
+    (genWeightSpace_le_genWeightSpaceSpan (Set.mem_singleton _) hx₀) hy ?_
+  rintro _ rfl _ ⟨β, -, rfl⟩
+  rw [zero_add]
+  exact H.isNonZero_coe_root β
+
+/-- An invariant form pairs the root spaces and the Cartan subalgebra to zero. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_rootSpaceSpan_of_mem_cartan
+    (hΦ : Φ.lieInvariant L) {S : Set H.root} {x y : L} (hx : x ∈ rootSpaceSpan H S)
+    (hy : y ∈ H) : Φ x y = 0 :=
+  (LinearMap.BilinForm.lieInvariant_flip hΦ).apply_eq_zero_of_mem_cartan_of_mem_rootSpaceSpan hy hx
 
 end RootSpaceSpan
 
@@ -254,6 +281,20 @@ theorem rootSpace_add_le_rootSpaceSpan {S : Set H.root} (hS : IsSpecialClosedRoo
   rootSpace_add_le_rootSpaceSpan_of_forall (fun h => hS.reflectionPerm_self_notMem β hβ <|
     (RootPairing.root_eq_neg_iff _).mp (eq_neg_of_add_eq_zero_left h) ▸ hα) (hS.add_mem α hα β hβ)
 
+variable {Φ : LinearMap.BilinForm K L}
+
+/-- If no root in `T` is the negative of a root in `S`, then an invariant form pairs the sums of the
+root spaces of `S` and of `T` to zero. -/
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem
+    (hΦ : Φ.lieInvariant L) {S T : Set H.root} {x y : L} (hx : x ∈ rootSpaceSpan H S)
+    (hy : y ∈ rootSpaceSpan H T) (h : ∀ α ∈ S, -α ∉ T) : Φ x y = 0 := by
+  refine (hΦ.lieSubalgebra H).apply_eq_zero_of_mem_genWeightSpaceSpan_of_add_ne_zero hx hy ?_
+  rintro _ ⟨α, hα, rfl⟩ _ ⟨β, hβ, rfl⟩ h0
+  have hβα : β = -α := Subtype.ext <| by
+    rw [IsKilling.val_neg_root]
+    exact Weight.ext fun z ↦ eq_neg_of_add_eq_zero_right (congrFun h0 z)
+  exact h α hα (hβα ▸ hβ)
+
 variable (b : (IsKilling.rootSystem H).Base)
 
 /-- Negating a negative root gives a positive root. -/
@@ -279,13 +320,10 @@ theorem killingForm_eq_zero_of_mem_posRoots {α β : H.root}
     (hα : α ∈ posRoots (IsKilling.rootSystem H) b)
     (hβ : β ∈ posRoots (IsKilling.rootSystem H) b) {x y : L}
     (hx : x ∈ rootSpace H (α : H → K)) (hy : y ∈ rootSpace H (β : H → K)) :
-    killingForm K L x y = 0 := by
-  refine killingForm_apply_eq_zero_of_mem_rootSpace_of_add_ne_zero K L H hx hy fun h ↦ ?_
-  have hβα : β = -α := Subtype.ext <| by
-    rw [IsKilling.val_neg_root]
-    exact Weight.ext fun z ↦ eq_neg_of_add_eq_zero_right (congrFun h z)
-  exact Set.disjoint_left.mp (disjoint_posRoots_negRoots _ b) hβ
-    (hβα ▸ neg_mem_negRoots_of_mem_posRoots b hα)
+    killingForm K L x y = 0 :=
+  (traceForm_lieInvariant K L L).apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem
+    (rootSpace_le_rootSpaceSpan hα hx) (rootSpace_le_rootSpaceSpan hβ hy) fun _ hα ↦
+      Set.disjoint_right.1 (disjoint_posRoots_negRoots _ b) (neg_mem_negRoots_of_mem_posRoots b hα)
 
 variable {b} in
 /-- **A dominant element takes natural values on the positive roots**, not only on the simple ones,
@@ -528,11 +566,10 @@ theorem mem_positiveNilradical_of_mem_genWeightSpaceOf {x : H}
 
 It is a subalgebra because `H` is one, because `⁅H, n⁺⁆ ≤ n⁺` — the root spaces being
 `H`-submodules — and because `n⁺` is one. -/
-noncomputable def borelSubalgebra : LieSubalgebra K L where
-  __ := (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L)
-  lie_mem' hx hy := Submodule.mem_sup_right
-    ((positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H (fun x hx _ hy ↦
-      LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy)
+noncomputable def borelSubalgebra : LieSubalgebra K L :=
+  LieSubalgebra.supOfLieMem H.toSubmodule (positiveNilradical H b)
+    (fun _ hx _ hy ↦ LieSubalgebra.lie_eq_zero_of_mem hx hy)
+    (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy)
 
 /-- The carrier of the Borel subalgebra is the submodule sum `H + n⁺`; no closure is needed. This
 is the concrete description the construction supplies, `TauCeti.mem_borelSubalgebra` being the
@@ -540,26 +577,22 @@ canonical membership criterion. -/
 theorem borelSubalgebra_toSubmodule :
     (borelSubalgebra H b : Submodule K L)
       = (H : Submodule K L) ⊔ (positiveNilradical H b : Submodule K L) :=
-  SetLike.ext fun _ => Iff.rfl
+  LieSubalgebra.toSubmodule_supOfLieMem _ _
 
 /-- The Cartan subalgebra is contained in the Borel subalgebra. -/
 theorem le_borelSubalgebra : H ≤ borelSubalgebra H b :=
-  fun _ hx => Submodule.mem_sup_left hx
+  LieSubalgebra.le_supOfLieMem_left _ _
 
 /-- The positive nilradical is contained in the Borel subalgebra. -/
 theorem positiveNilradical_le_borelSubalgebra :
     positiveNilradical H b ≤ borelSubalgebra H b :=
-  fun _ hx => Submodule.mem_sup_right hx
+  LieSubalgebra.le_supOfLieMem_right _ _
 
 /-- The Borel subalgebra is the join `H ⊔ n⁺` of the Cartan subalgebra and the positive nilradical
 in the lattice of Lie subalgebras: no closure is needed, the submodule sum `H + n⁺` being already
 a Lie subalgebra. -/
-theorem borelSubalgebra_eq_sup : borelSubalgebra H b = H ⊔ positiveNilradical H b := by
-  refine le_antisymm (fun x hx => ?_)
-    (sup_le (le_borelSubalgebra H b) (positiveNilradical_le_borelSubalgebra H b))
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hx
-  obtain ⟨u, hu, m, hm, rfl⟩ := hx
-  exact add_mem (le_sup_left (a := H) hu) (le_sup_right (a := H) hm)
+theorem borelSubalgebra_eq_sup : borelSubalgebra H b = H ⊔ positiveNilradical H b :=
+  LieSubalgebra.supOfLieMem_eq_sup _ _
 
 @[simp]
 theorem mem_borelSubalgebra (x : L) :
@@ -580,10 +613,8 @@ theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra {x y : L}
 `⁅𝔟, 𝔟⁆ ≤ n⁺`, the Cartan subalgebra being abelian. -/
 theorem lie_mem_positiveNilradical_of_mem_borelSubalgebra_of_mem_borelSubalgebra
     {x y : L} (hx : x ∈ borelSubalgebra H b) (hy : y ∈ borelSubalgebra H b) :
-    ⁅x, y⁆ ∈ positiveNilradical H b := by
-  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule] at hx hy
-  exact (positiveNilradical H b).lie_mem_of_mem_sup_of_mem_sup H
-    (fun x hx _ hy ↦ LieSubmodule.lie_mem _ (x := (⟨x, hx⟩ : H)) hy) hx hy
+    ⁅x, y⁆ ∈ positiveNilradical H b :=
+  LieSubalgebra.lie_mem_of_mem_supOfLieMem _ _ hx hy
 
 /-! ### The triangular decomposition -/
 
@@ -840,7 +871,8 @@ noncomputable def borelCharacter : LieCharacter K (borelSubalgebra H b) where
       (zero_add _) |>.trans (map_zero lam)
 
 private theorem borelCharacter_eq_borelPMap (x : borelSubalgebra H b) :
-    borelCharacter H b lam x = borelPMap H b lam ⟨x, x.property⟩ :=
+    borelCharacter H b lam x =
+      borelPMap H b lam ⟨x, (LieSubalgebra.mem_supOfLieMem _ _).1 x.property⟩ :=
   (rfl)
 
 /-- The character of weight `lam` restricts to `lam` on the Cartan subalgebra. -/
@@ -860,3 +892,51 @@ theorem borelCharacter_apply_of_mem_positiveNilradical {x : borelSubalgebra H b}
 end BorelCharacter
 
 end TauCeti
+
+/-! ### The orthogonal complement of the positive nilradical -/
+
+namespace LinearMap.BilinForm.lieInvariant
+
+open LieAlgebra TauCeti
+
+variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
+  [FiniteDimensional K L] {H : LieSubalgebra K L} [H.IsCartanSubalgebra]
+  [LieModule.IsTriangularizable K H L] {Φ : LinearMap.BilinForm K L}
+  (b : (IsKilling.rootSystem H).Base)
+
+/-- An invariant form pairs the positive nilradical and the Borel subalgebra to zero. -/
+theorem apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra (hΦ : Φ.lieInvariant L)
+    {x y : L} (hx : x ∈ positiveNilradical H b) (hy : y ∈ borelSubalgebra H b) : Φ x y = 0 := by
+  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hy
+  obtain ⟨u, hu, n, hn, rfl⟩ := hy
+  rw [LieSubalgebra.mem_toSubmodule, mem_positiveNilradical] at hn
+  rw [mem_positiveNilradical] at hx
+  rw [map_add, hΦ.apply_eq_zero_of_mem_rootSpaceSpan_of_mem_cartan hx hu,
+    hΦ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hx hn fun _ hα ↦ Set.disjoint_right.1
+      (disjoint_posRoots_negRoots _ b) (neg_mem_negRoots_of_mem_posRoots b hα), add_zero]
+
+/-- **The orthogonal complement of the positive nilradical is the Borel subalgebra**, for every
+nondegenerate invariant form. -/
+theorem orthogonal_positiveNilradical_eq_borelSubalgebra (hΦ : Φ.lieInvariant L)
+    (hnd : Φ.SeparatingRight) :
+    Φ.orthogonal (positiveNilradical H b).toSubmodule = (borelSubalgebra H b).toSubmodule := by
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx ↦ LinearMap.BilinForm.mem_orthogonal_iff.2 fun y hy ↦
+    hΦ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b hy hx
+  -- The component `g` of `x` in the negative nilradical is orthogonal to the whole of `L`.
+  obtain ⟨g, hg, y, hy, rfl⟩ := exists_mem_negativeNilradical_add_mem_borelSubalgebra H b x
+  suffices g = 0 by simpa [this] using hy
+  refine hnd g fun z ↦ ?_
+  obtain ⟨m, hm, u, hu, rfl⟩ := exists_mem_negativeNilradical_add_mem_borelSubalgebra H b z
+  rw [← LieSubalgebra.mem_toSubmodule, borelSubalgebra_toSubmodule, Submodule.mem_sup] at hu
+  obtain ⟨u, hu, n, hn, rfl⟩ := hu
+  have hng : Φ n g = 0 := by
+    have h := LinearMap.BilinForm.mem_orthogonal_iff.1 hx n hn
+    rwa [map_add, hΦ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b hn hy,
+      add_zero] at h
+  rw [mem_negativeNilradical] at hg hm
+  have hmg : Φ m g = 0 :=
+    hΦ.apply_eq_zero_of_mem_rootSpaceSpan_of_neg_notMem hm hg fun _ hα ↦ Set.disjoint_left.1
+      (disjoint_posRoots_negRoots _ b) (neg_mem_posRoots_of_mem_negRoots b hα)
+  simp [hmg, hng, hΦ.apply_eq_zero_of_mem_cartan_of_mem_rootSpaceSpan hu hg]
+
+end LinearMap.BilinForm.lieInvariant

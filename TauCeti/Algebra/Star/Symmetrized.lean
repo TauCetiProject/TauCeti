@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Symmetrized
-public import TauCeti.Algebra.Algebra.Complex
 public import TauCeti.Algebra.Star.SelfAdjoint.LinearMap
+import TauCeti.Algebra.Ring.Invertible
 
 /-!
 # Self-adjoint squares and symmetrized multiplication
@@ -33,8 +33,9 @@ theorem map_mul_self_of_isSelfAdjoint_iff_sym_map_unsym_sym_mul_sym
         SymAlg.sym (f x) * SymAlg.sym (f y)) := by
   constructor
   · intro hf x y
-    simp only [SymAlg.sym_mul_sym, SymAlg.unsym_sym, TauCeti.ComplexAlgebra.invOf_two_eq,
-      ← Algebra.smul_def, map_smul, f.map_mul_add_mul_of_map_mul_self_of_isSelfAdjoint hf]
+    simp only [SymAlg.sym_mul_sym, SymAlg.unsym_sym, ← TauCeti.map_inv_ofNat (algebraMap ℂ A) 2,
+      ← TauCeti.map_inv_ofNat (algebraMap ℂ B) 2, ← Algebra.smul_def, map_smul,
+      f.map_mul_add_mul_of_map_mul_self_of_isSelfAdjoint hf]
   · intro h x _
     simpa only [← SymAlg.sym_mul_self, SymAlg.unsym_sym, SymAlg.sym_inj] using h x x
 
