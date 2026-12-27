@@ -80,6 +80,8 @@ comparisons hold without completeness of the model of the structure group.
 
 ## Main results
 
+* `WithHorizontalLeafTopology.gaugeCurvature_eq_zero_of_continuous_proj`, in the namespace
+  `TauCeti.PrincipalBundle`: continuity of the leaf projection implies flatness.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`: for a flat
   connection, the projection from the total space with the leaf topology is a covering map with
   deck group `Gᵐᵒᵖ`.
@@ -341,6 +343,17 @@ theorem continuousOn_mk [IB.Boundaryless] (hA : IsConnectionForm A) {U : Set B} 
   exact ⟨b', hb'V, congrArg WithHorizontalLeafTopology.mk hb'.symm⟩
 
 end Horizontal
+
+/-- Continuity of the leaf projection forces flatness. Every point then lies on a horizontal
+local section, and the curvature vanishes along each such section. -/
+theorem gaugeCurvature_eq_zero_of_continuous_proj [PrincipalBundle G P] [FiniteDimensional ℝ EG]
+    [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hp : Continuous (proj : WithHorizontalLeafTopology A → B)) : gaugeCurvature β A = 0 := by
+  refine Subtype.ext (funext fun p ↦ ?_)
+  obtain ⟨ξ, U, hU, hξ, b, hb, he⟩ := exists_section_of_continuous_proj hp ⟨p⟩
+  rw [← show ξ b = p from congrArg toTotalSpace he]
+  exact hξ.gaugeCurvature_val_eq_zero hβ hA hU hb
 
 /-! ### The covering of a flat connection -/
 

@@ -150,7 +150,6 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 form `A`, a parallel section `ξ` of the adjoint bundle and a point `x₀` over `b`, the value `ξ(x₀)`
 is fixed by the adjoint action of the holonomy `ρ(γ)` of every class `γ ∈ π₁(B, b)`. -/
 theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
@@ -175,6 +174,8 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
     (WithHorizontalLeafTopology.holonomy_eq_iff hp hx₀ (hp.isCoveringMap.liftPath_lifts _ _ hc₀)
       (hp.isCoveringMap.liftPath_zero _ _ hc₀)).1 (hγ ▸ rfl)
   -- Along the lift, `ξ` is constant.
+  have hF :=
+    WithHorizontalLeafTopology.gaugeCurvature_eq_zero_of_continuous_proj hβ hA hp.continuous
   have hconst : η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 1).toTotalSpace 0 =
       η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 0).toTotalSpace 0 :=
     ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hA hF
@@ -189,7 +190,6 @@ connected finite-dimensional base without boundary, an element of the Lie algebr
 adjoint action of the holonomies of `A` along the `C²` loops based at `x₀` exactly when it is
 fixed by the adjoint action of the holonomy representation `ρ` of `π₁(B, b)` based at `x₀`. -/
 theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomyInvariants A x₀ =
@@ -202,7 +202,7 @@ theorem holonomyInvariants_eq_invariants [PreconnectedSpace B] (hA : IsConnectio
     -- representation.
     rw [← hA.range_evalKerAdCovariantDeriv hβ x₀] at hv
     obtain ⟨ξ, rfl⟩ := LinearMap.mem_range.1 hv
-    exact hA.evalKerAdCovariantDeriv_mem_invariants hβ hF hp hx₀ ξ
+    exact hA.evalKerAdCovariantDeriv_mem_invariants hβ hp hx₀ ξ
   · -- A `C²` holonomy is a value of the holonomy representation.
     obtain ⟨γ, rfl⟩ :=
       WithHorizontalLeafTopology.holonomySet_subset_range_holonomy hA hp x₀ hx₀ hh
@@ -214,38 +214,36 @@ finite-dimensional base without boundary, the values at `x₀` of the parallel s
 adjoint bundle of a flat connection are exactly the elements of the Lie algebra fixed by the
 adjoint action of its holonomy representation based at `x₀`. -/
 theorem range_evalKerAdCovariantDeriv_eq_invariants [PreconnectedSpace B]
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
+    (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     LinearMap.range (evalKerAdCovariantDeriv hβ hA x₀) =
       Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) :=
   (hA.range_evalKerAdCovariantDeriv hβ x₀).trans
-    (hA.holonomyInvariants_eq_invariants hβ hF hp x₀ hx₀)
+    (hA.holonomyInvariants_eq_invariants hβ hp x₀ hx₀)
 
 /-- **`H⁰_A(B; ad P) ≃ H⁰(π₁(B, b); 𝔤_(Ad ρ))`.** Over a connected finite-dimensional base without
 boundary, evaluation at `x₀` is a linear isomorphism from the parallel sections of the adjoint
 bundle of a flat connection onto the invariants of the adjoint action of its holonomy
 representation based at `x₀`. -/
 def kerAdCovariantDerivEquivInvariants [PreconnectedSpace B] (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     LinearMap.ker (adCovariantDeriv hβ hA) ≃ₗ[ℝ]
       Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) :=
   (hA.kerAdCovariantDerivEquivHolonomyInvariants hβ x₀).trans
-    (LinearEquiv.ofEq _ _ (hA.holonomyInvariants_eq_invariants hβ hF hp x₀ hx₀))
+    (LinearEquiv.ofEq _ _ (hA.holonomyInvariants_eq_invariants hβ hp x₀ hx₀))
 
 /-- The isomorphism of `H⁰_A(B; ad P)` with the invariants of `𝔤_(Ad ρ)` is evaluation at
 `x₀`. -/
 @[simp]
 theorem kerAdCovariantDerivEquivInvariants_apply [PreconnectedSpace B] (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
-    (hA.kerAdCovariantDerivEquivInvariants hβ hF hp x₀ hx₀ ξ : GroupLieAlgebra IG G) =
+    (hA.kerAdCovariantDerivEquivInvariants hβ hp x₀ hx₀ ξ : GroupLieAlgebra IG G) =
       evalKerAdCovariantDeriv hβ hA x₀ ξ := by
   rw [kerAdCovariantDerivEquivInvariants, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     kerAdCovariantDerivEquivHolonomyInvariants_apply]
@@ -254,13 +252,13 @@ theorem kerAdCovariantDerivEquivInvariants_apply [PreconnectedSpace B] (hA : IsC
 boundary, the parallel sections of the adjoint bundle of a flat connection form a space of the
 dimension of the invariants of the adjoint action of its holonomy representation. -/
 theorem finrank_ker_adCovariantDeriv_eq_finrank_invariants [PreconnectedSpace B]
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
+    (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     Module.finrank ℝ (LinearMap.ker (adCovariantDeriv hβ hA)) =
       Module.finrank ℝ (Representation.invariants ((Lie.adjointRepresentation ℝ IG G).comp
         (WithHorizontalLeafTopology.holonomy hp x₀ hx₀))) :=
-  (hA.kerAdCovariantDerivEquivInvariants hβ hF hp x₀ hx₀).finrank_eq
+  (hA.kerAdCovariantDerivEquivInvariants hβ hp x₀ hx₀).finrank_eq
 
 end IsConnectionForm
 

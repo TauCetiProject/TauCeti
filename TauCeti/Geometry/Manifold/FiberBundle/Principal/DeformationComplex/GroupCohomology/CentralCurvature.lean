@@ -308,7 +308,7 @@ private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N 
         h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
         h.map_ad ξ).symm)
   rw [period_apply, hb,
-    IsConnectionForm.coe_periodCocycle_adCovariantDeriv h.lie' h.isConnectionForm' h.flat,
+    IsConnectionForm.coe_periodCocycle_adCovariantDeriv,
     evalAdTensorialForms_extendAdTensorialForms]
   refine (congrArg r (groupCohomology.d₀₁_hom_apply (adHolonomyRep hp _ hx₀) _ γ)).trans
     (((map_sub r _ _).trans ?_).trans (groupCohomology.d₀₁_hom_apply (Rep.of σ) _ γ).symm)
@@ -326,7 +326,7 @@ private theorem exists_of_period_eq_zero (h : IsFlatCompanion β β' A A' f φ N
     (hb : h.period hp hx₀ hσ b = 0) :
     ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv h.lie h.isConnectionForm ξ = b := by
   obtain ⟨ζ, hζ, hζb⟩ := (IsConnectionForm.periodCocycle_eq_zero_iff h.lie' h.isConnectionForm'
-    h.flat hp _ hx₀ (h.extendKer b)).1 <| groupCohomology.cocycles₁_ext fun γ ↦ by
+    hp _ hx₀ (h.extendKer b)).1 <| groupCohomology.cocycles₁_ext fun γ ↦ by
       refine (h.periodCocycle_extendKer hp hx₀ (η := h.extendKer b)
         (restrictAdTensorialForms_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad
           h.retract_ad h.retract b.val).symm γ).trans ?_
@@ -344,7 +344,7 @@ private theorem exists_of_period_eq_zero (h : IsFlatCompanion β β' A A' f φ N
 /-- Every cocycle is in the image of the period map. -/
 private theorem period_surjective [SigmaCompactSpace B] (h : IsFlatCompanion β β' A A' f φ N r)
     : Surjective (h.period hp hx₀ hσ) := fun c ↦ by
-  obtain ⟨η, hη⟩ := IsConnectionForm.periodCocycle_surjective h.lie' h.isConnectionForm' h.flat hp _
+  obtain ⟨η, hη⟩ := IsConnectionForm.periodCocycle_surjective h.lie' h.isConnectionForm' hp _
     hx₀ ⟨fun γ ↦ N (c γ), (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦
       (congrArg N ((groupCohomology.mem_cocycles₁_iff _).1 c.property γ δ)).trans
         ((map_add N _ _).trans (congrArg (· + _) (h.adHolonomyRep_ρ_map hp hx₀ hσ γ _).symm))⟩

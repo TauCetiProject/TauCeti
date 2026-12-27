@@ -112,6 +112,7 @@ open scoped ContDiff Manifold
 open TauCeti.UniversalCover (basepointLift)
 open TauCeti.PrincipalBundle.WithHorizontalLeafTopology (universalCoverLift
   contMDiff_universalCoverLift universalCoverLift_smul proj_universalCoverLift
+  gaugeCurvature_eq_zero_of_continuous_proj
   mfderiv_universalCoverLift_mem universalCoverLift_basepointLift)
 
 namespace TauCeti
@@ -166,10 +167,21 @@ private theorem d₀₁_adHolonomyRep_apply
 
 namespace IsConnectionForm
 
+/-- A continuous leaf projection makes every covariant derivative closed. -/
+private theorem adCovariantDeriv_mem_ker_of_continuous_proj
+    [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hp : Continuous (WithHorizontalLeafTopology.proj (A := A)))
+    (ξ : adTensorialForms G P IB IG 0) :
+    adCovariantDeriv hβ hA ξ ∈ LinearMap.ker (adCovariantExtDeriv hβ hA) :=
+  adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
+    (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero
+      (gaugeCurvature_eq_zero_of_continuous_proj hβ hA hp)) ξ
+
 variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
-  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
+  (hA : IsConnectionForm A)
   (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
@@ -384,13 +396,13 @@ adjoint bundle, the period cocycle of `d_A ξ` is `γ ↦ Ad(ρ γ) ξ(x₀) - �
 theorem coe_periodCocycle_adCovariantDeriv (ξ : adTensorialForms G P IB IG 0) :
     ⇑(periodCocycle hβ hA hp x₀ hx₀ ⟨adCovariantDeriv hβ hA ξ,
         adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-          (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩) =
+          (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero
+            (gaugeCurvature_eq_zero_of_continuous_proj hβ hA hp.continuous)) ξ⟩) =
       (groupCohomology.d₀₁ (adHolonomyRep hp x₀ hx₀)).hom (evalAdTensorialForms IB IG x₀ ξ) := by
   funext γ
   -- The pullback of `ξ` along the horizontal lift is a primitive of the pullback of `d_A ξ`.
   have h := horizontalPrimitive_apply_eq_sub hβ hA hp x₀ hx₀ (b := ⟨adCovariantDeriv hβ hA ξ,
-    adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-      (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩)
+    adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩)
     (f := pull hp x₀ hx₀ 0 ξ.val)
     (by rw [coe_adCovariantDeriv, pull_gaugeCovariantDeriv])
       (γ • (basepointLift b₀ : UniversalCover b₀))
@@ -429,7 +441,6 @@ private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDer
     rw [← mextDerivₗ_horizontalPrimitive hβ hA hp x₀ hx₀ b]
     exact congrArg _ hξf
 
-include hF in
 /-- **The period cocycle of `b` vanishes exactly when `b` is based exact**: `b = d_A ξ` for a
 section `ξ` of the adjoint bundle with `ξ(x₀) = 0`. -/
 theorem periodCocycle_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
@@ -437,14 +448,12 @@ theorem periodCocycle_eq_zero_iff (b : LinearMap.ker (adCovariantExtDeriv hβ hA
       ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
   refine ⟨exists_adCovariantDeriv_eq hβ hA hp x₀ hx₀ b, fun ⟨ξ, hξ, hξb⟩ ↦ ?_⟩
   obtain rfl : b = ⟨adCovariantDeriv hβ hA ξ,
-    adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-      (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩ :=
+    adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩ :=
       Subtype.ext hξb.symm
   refine groupCohomology.cocycles₁_ext fun γ ↦ ?_
-  rw [coe_periodCocycle_adCovariantDeriv hβ hA hF, hξ]
+  rw [coe_periodCocycle_adCovariantDeriv hβ hA, hξ]
   exact congrFun (map_zero (groupCohomology.d₀₁ (adHolonomyRep hp x₀ hx₀)).hom) γ
 
-include hF in
 /-- **The period cocycle of `b` is a coboundary exactly when `b` is exact**: `b = d_A ξ` for a
 section `ξ` of the adjoint bundle. -/
 theorem coe_periodCocycle_mem_coboundaries₁_iff
@@ -455,23 +464,20 @@ theorem coe_periodCocycle_mem_coboundaries₁_iff
   refine ⟨fun ⟨v, hv⟩ ↦ ?_, fun ⟨ξ, hξb⟩ ↦ ?_⟩
   · -- Subtract `d_A ξ` for a section `ξ` with `ξ(x₀) = v`.
     obtain ⟨ξ, hξ⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
-    obtain ⟨ξ', -, hξ'⟩ := (periodCocycle_eq_zero_iff hβ hA hF hp x₀ hx₀
+    obtain ⟨ξ', -, hξ'⟩ := (periodCocycle_eq_zero_iff hβ hA hp x₀ hx₀
       (b - ⟨adCovariantDeriv hβ hA ξ,
-        adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-          (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩)).1
+        adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩)).1
         (by
           rw [map_sub, sub_eq_zero]
           refine DFunLike.coe_injective ?_
-          rw [coe_periodCocycle_adCovariantDeriv hβ hA hF, hξ]
+          rw [coe_periodCocycle_adCovariantDeriv hβ hA, hξ]
           exact hv.symm)
     exact ⟨ξ' + ξ, by rw [map_add, hξ', Submodule.coe_sub, sub_add_cancel]⟩
   · obtain rfl : b = ⟨adCovariantDeriv hβ hA ξ,
-      adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-        (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩ :=
+      adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩ :=
       Subtype.ext hξb.symm
-    exact ⟨_, (coe_periodCocycle_adCovariantDeriv hβ hA hF hp x₀ hx₀ ξ).symm⟩
+    exact ⟨_, (coe_periodCocycle_adCovariantDeriv hβ hA hp x₀ hx₀ ξ).symm⟩
 
-include hF in
 /-- The submodule quotiented out by the framed deformation space is the kernel of the period
 cocycle. -/
 private theorem comap_map_eq_ker_periodCocycle :
@@ -479,7 +485,7 @@ private theorem comap_map_eq_ker_periodCocycle :
         (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype =
       LinearMap.ker (periodCocycle hβ hA hp x₀ hx₀) := by
   ext b
-  rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff hβ hA hF, Submodule.mem_comap,
+  rw [LinearMap.mem_ker, periodCocycle_eq_zero_iff hβ hA, Submodule.mem_comap,
     Submodule.mem_map]
   simp only [LinearMap.mem_ker, Submodule.subtype_apply]
 
@@ -492,13 +498,13 @@ def adFramedDeformationSpaceToCocycles₁ :
     adFramedDeformationSpace hβ hA x₀ →ₗ[ℝ]
       groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) :=
   Submodule.liftQ _ (periodCocycle hβ hA hp x₀ hx₀)
-    (comap_map_eq_ker_periodCocycle hβ hA hF hp x₀ hx₀).le
+    (comap_map_eq_ker_periodCocycle hβ hA hp x₀ hx₀).le
 
 /-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
 @[simp]
 theorem adFramedDeformationSpaceToCocycles₁_mk
     (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀
+    adFramedDeformationSpaceToCocycles₁ hβ hA hp x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hp x₀ hx₀ b := by
   rw [adFramedDeformationSpaceToCocycles₁, adFramedDeformationSpace.mk_apply,
     Submodule.liftQ_apply]
@@ -506,9 +512,9 @@ theorem adFramedDeformationSpaceToCocycles₁_mk
 /-- **The period cocycle map is injective**: a class in the framed deformation space is determined
 by its period cocycle. -/
 theorem adFramedDeformationSpaceToCocycles₁_injective :
-    Injective (adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀) :=
+    Injective (adFramedDeformationSpaceToCocycles₁ hβ hA hp x₀ hx₀) :=
   LinearMap.ker_eq_bot.1 (Submodule.ker_liftQ_eq_bot _ _ _
-    (comap_map_eq_ker_periodCocycle hβ hA hF hp x₀ hx₀).ge)
+    (comap_map_eq_ker_periodCocycle hβ hA hp x₀ hx₀).ge)
 
 variable [SigmaCompactSpace B]
 
@@ -530,7 +536,6 @@ private theorem exists_smoothForm_smul_eq
   exact (hfγ γ e).trans <| (Representation.affineHom_apply ..).trans <|
     congrArg (HAdd.hAdd (α := EG) (β := EG) · (c γ)) (adHolonomyRep_ρ_apply hp x₀ hx₀ γ (f e))
 
-include hF in
 /-- **Every cocycle is a period cocycle**, over a connected σ-compact Hausdorff base. -/
 theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx₀) := by
   intro c
@@ -566,13 +571,12 @@ theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx�
   obtain ⟨ξ, hξ⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀
     (f.val (basepointLift b₀) 0)
   refine ⟨⟨_, hb'⟩ - ⟨adCovariantDeriv hβ hA ξ,
-    adCovariantDeriv_mem_ker_adCovariantExtDeriv hβ hA
-      (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) ξ⟩, ?_⟩
+    adCovariantDeriv_mem_ker_of_continuous_proj hβ hA hp.continuous ξ⟩, ?_⟩
   rw [map_sub, sub_eq_iff_eq_add]
   refine groupCohomology.cocycles₁_ext fun γ ↦ ?_
   have h₁ := (horizontalPrimitive_apply_eq_sub hβ hA hp x₀ hx₀ (b := ⟨_, hb'⟩) hbf.symm
     (γ • (basepointLift b₀ : UniversalCover b₀))).trans (congrArg (· - _) (hf γ _))
-  have h₂ := (congrFun (coe_periodCocycle_adCovariantDeriv hβ hA hF hp x₀ hx₀ ξ) γ).trans
+  have h₂ := (congrFun (coe_periodCocycle_adCovariantDeriv hβ hA hp x₀ hx₀ ξ) γ).trans
     (d₀₁_adHolonomyRep_apply hp x₀ hx₀ _ γ)
   rw [hξ] at h₂
   refine (periodCocycle_apply ..).trans (h₁.trans ?_)
@@ -588,20 +592,20 @@ cocycle induces an isomorphism from the framed deformation space of `A` at `x₀
 def adFramedDeformationSpaceEquivCocycles₁ :
     adFramedDeformationSpace hβ hA x₀ ≃ₗ[ℝ]
       groupCohomology.cocycles₁ (adHolonomyRep hp x₀ hx₀) :=
-  LinearEquiv.ofBijective (adFramedDeformationSpaceToCocycles₁ hβ hA hF hp x₀ hx₀)
-    ⟨adFramedDeformationSpaceToCocycles₁_injective hβ hA hF hp x₀ hx₀, fun c ↦
-      let ⟨b, hb⟩ := periodCocycle_surjective hβ hA hF hp x₀ hx₀ c
-      ⟨_, (adFramedDeformationSpaceToCocycles₁_mk hβ hA hF hp x₀ hx₀ b).trans hb⟩⟩
+  LinearEquiv.ofBijective (adFramedDeformationSpaceToCocycles₁ hβ hA hp x₀ hx₀)
+    ⟨adFramedDeformationSpaceToCocycles₁_injective hβ hA hp x₀ hx₀, fun c ↦
+      let ⟨b, hb⟩ := periodCocycle_surjective hβ hA hp x₀ hx₀ c
+      ⟨_, (adFramedDeformationSpaceToCocycles₁_mk hβ hA hp x₀ hx₀ b).trans hb⟩⟩
 
 /-- The cocycle of the class of a form `b` is the period cocycle of `b`. -/
 @[simp]
 theorem adFramedDeformationSpaceEquivCocycles₁_mk
     (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
-    adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀
+    adFramedDeformationSpaceEquivCocycles₁ hβ hA hp x₀ hx₀
         (adFramedDeformationSpace.mk hβ hA x₀ b) = periodCocycle hβ hA hp x₀ hx₀ b := by
   rw [adFramedDeformationSpaceEquivCocycles₁]
   exact (LinearEquiv.ofBijective_apply _ _).trans
-    (adFramedDeformationSpaceToCocycles₁_mk hβ hA hF hp x₀ hx₀ b)
+    (adFramedDeformationSpaceToCocycles₁_mk hβ hA hp x₀ hx₀ b)
 
 /-- **The cocycle of a class on loops**: on the class of a `C²` loop `c` with holonomy `h` based at
 `x₀`, the cocycle of a class `x` of the framed deformation space takes the value `-Ad(h) v`, where
@@ -610,7 +614,7 @@ theorem adFramedDeformationSpaceEquivCocycles₁_mk
 theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve
     (x : adFramedDeformationSpace hβ hA x₀) {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ}
     (hs : c s = b₀) (ht : c t = b₀) :
-    adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀ x
+    adFramedDeformationSpaceEquivCocycles₁ hβ hA hp x₀ hx₀ x
         (FundamentalGroup.ofCurve hc.continuous hs ht) =
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (adFramedDeformationSpace.horizontalPeriod hβ hA x₀ hc (ht.trans hs.symm) x)) := by
@@ -621,12 +625,13 @@ theorem adFramedDeformationSpaceEquivCocycles₁_ofCurve
 /-- **The coboundaries correspond**: the coboundary `𝔤 → T_fr` of the framed deformation space
 corresponds to the coboundary `v ↦ (γ ↦ Ad(ρ γ) v - v)` of group cohomology. -/
 theorem coe_adFramedDeformationSpaceEquivCocycles₁_coboundary (v : EG) :
-    ⇑(adFramedDeformationSpaceEquivCocycles₁ hβ hA hF hp x₀ hx₀
+    ⇑(adFramedDeformationSpaceEquivCocycles₁ hβ hA hp x₀ hx₀
         (adFramedDeformationSpace.coboundary hβ hA x₀
-          (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF) v)) =
+          (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero
+            (gaugeCurvature_eq_zero_of_continuous_proj hβ hA hp.continuous)) v)) =
       (groupCohomology.d₀₁ (adHolonomyRep hp x₀ hx₀)).hom v := by
   obtain ⟨ξ, rfl⟩ := evalAdTensorialForms_surjective (IB := IB) (IG := IG) x₀ v
-  rw [← coe_periodCocycle_adCovariantDeriv hβ hA hF, evalAdTensorialForms_apply,
+  rw [← coe_periodCocycle_adCovariantDeriv hβ hA, evalAdTensorialForms_apply,
     adFramedDeformationSpace.coboundary_eval, adFramedDeformationSpaceEquivCocycles₁_mk]
 
 end IsConnectionForm
