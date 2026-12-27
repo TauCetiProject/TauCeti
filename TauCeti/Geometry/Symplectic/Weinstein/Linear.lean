@@ -22,8 +22,9 @@ radial primitive `λₓ(v) = ω(x, v) / 2`, whose Liouville field is `Z(x) = x /
 (`TauCeti.SymplecticForm.isWeinstein_norm_sq`). Its one critical point is the origin. No
 compatibility between `ω` and the inner product is needed.
 
-Here `dφ(Z) = ‖x‖²`, `|Z|² = ‖x‖² / 4` and `|dφ|² = 4 ‖x‖²`, so the gradient-like inequality holds
-with the constant `4 / 17`.
+The function is `‖x‖² = ⟪S x, x⟫ / 2` for `S = 2`, and `⟪S (x / 2), x⟫ = ‖x‖²`, so `S` is a Lyapunov
+form of the field `x / 2`, which is therefore gradient-like for `‖x‖²`
+(`LinearMap.IsSymmetric.exists_pos_forall_mul_le_mvfderiv_inner_apply_self_div_two`).
 
 ## References
 

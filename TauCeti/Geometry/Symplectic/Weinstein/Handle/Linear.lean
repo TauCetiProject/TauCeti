@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Linear
 public import TauCeti.Geometry.Symplectic.Weinstein.Handle.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
-import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Topology.Algebra.Module.FiniteDimension
