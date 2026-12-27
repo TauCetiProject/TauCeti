@@ -525,8 +525,8 @@ theorem hopfPairing_flip_injective (hgen : IsGenericQuantumParameter q) :
   have hθne : q ^ x₁.1 * q⁻¹ ^ x₁.2.1 * q ^ x₁.2.2 ≠ 0 := by simp [hq0]
   have h₁ := TauCeti.eq_zero_of_forall_ge_sum_mul_pow_eq_zero (m₀ := 0) hθ
     (fun l _ => key l) (Finset.mem_filter.mpr ⟨hx₁, rfl⟩) hθne
-  simp [quantumFactorial_ne_zero hgen, hq0, β.ne_zero] at h₁
-  exact Finsupp.mem_support_iff.mp hx₁ h₁
+  apply Finsupp.mem_support_iff.mp hx₁
+  simpa [quantumFactorial_ne_zero hgen, hq0, β.ne_zero] using h₁
 
 /-- **Degeneracy at roots of unity.** If `[n]_q! = 0`, then `b ^ n` pairs to zero with every
 element of `U_q(sl₂)`. -/
