@@ -22,11 +22,12 @@ the weighted product of the frame scale squares. The exponent `ϱ (ϱ + k)` is w
 `∑_{a < ϱ} (a + (k + 1) + a)` of the ranks of the frame blocks, as it arises in the measure
 computation.
 
-When `E` contains a primitive `5040`-th root of unity and `S` is admissible, `ν` is the common
-covolume, independent of the class `c`, of the level-restricted unipotent lattice `U_c(M)` in the
-real unipotent group `U_∞` (for the chosen product Haar measure on `U_∞` and counting measure on
-`U_c(M)`); it is the normalising constant `ν` that divides the amplitude blocks of the scaled
-Poincaré map.
+In the source (`grh-lean`, `New.Filling.unipotentCovolume`), when `E` contains a primitive
+`5040`-th root of unity and `S` is admissible, `ν` arises as the common covolume (independent of
+the class `c`) of the level-restricted unipotent lattice `U_c(M)` in the real unipotent group
+`U_∞` (for the chosen product Haar measure on `U_∞` and counting measure on `U_c(M)`), and serves
+as the normalising constant dividing the amplitude blocks of the scaled Poincaré map; that
+identification is not formalised here.
 
 ## Main definitions
 
@@ -62,11 +63,7 @@ namespace Filling
 /-- The **unipotent covolume** `ν` of filling data: the positive real number
 `(M ^ (2 d + ϱ) / N ^ k) ^ f · vol(Ô) ^ (-d) · ⁴√|d_E| ^ ϱ / Λ`, where `M = p₀ p₁` is the level,
 `N` the prime, `vol(Ô) = volIntegralAdeles E`, `d_E = discr E`, `Λ = frameScaleProd`, `k = #κ`,
-`f` the number of infinite places of `E`, and `d = ∑_{a < ϱ} (a + (k + 1) + a) = ϱ (ϱ + k)`. When
-`E` contains a primitive `5040`-th root of unity and `S` is admissible, it is the covolume, the same
-for every class `c`, of the level-restricted unipotent lattice `U_c(M)` in the real unipotent group
-`U_∞` with respect to the chosen product Haar measure on `U_∞` (and counting measure on
-`U_c(M)`). -/
+`f` the number of infinite places of `E`, and `d = ∑_{a < ϱ} (a + (k + 1) + a) = ϱ (ϱ + k)`. -/
 noncomputable def unipotentCovolume : ℝ :=
   let d : ℕ := ∑ a ∈ Finset.range ϱ, (a + (Fintype.card κ + 1) + a)
   ((S.M : ℝ) ^ (2 * d + ϱ) / (S.N : ℝ) ^ Fintype.card κ) ^ Fintype.card (InfinitePlace E) /
