@@ -115,22 +115,28 @@ values at all characters. -/
 theorem mem_integralTorusPoints_iff_forall_ord_eq_one {n : π.universalNormalizerPoints B}
     {t : WithConv (MonoidAlgebra R X →ₐ[R] B)} (hn : π.mapDomain t = n) :
     n ∈ integralTorusPoints hπ i ↔ ∀ χ, ord (pointsMulEquiv t χ) = 1 := by
+  -- The map on units in `pointsMulEquiv_mapValue`, as a map given by `i`.
+  have hmap (s : WithConv (MonoidAlgebra R X →ₐ[R] B₀)) (χ : X) :
+      pointsMulEquiv (AlgHom.mapValue i s) χ = Units.map (i : B₀ →* B) (pointsMulEquiv s χ) := by
+    rw [pointsMulEquiv_mapValue, MonoidHom.comp_apply, AlgHom.toRingHom_eq_coe,
+      RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom]
   rw [mem_integralTorusPoints_iff, ← hn]
   constructor
   · rintro ⟨s, hs⟩ χ
-    rw [← mapDomain_injective_of_surjective π hπ hs, ← MonoidHom.mem_ker, hord,
-      pointsMulEquiv_mapValue]
-    exact ⟨pointsMulEquiv s χ, rfl⟩
+    rw [← mapDomain_injective_of_surjective π hπ hs, ← MonoidHom.mem_ker, hord, hmap]
+    exact ⟨_, rfl⟩
   · intro h
     -- Lift the character of `t` along the injective homomorphism of units.
     have h' (χ : X) : pointsMulEquiv t χ ∈ (Units.map (i : B₀ →* B)).range :=
       hord ▸ (MonoidHom.mem_ker.mpr (h χ))
-    let e := MonoidHom.ofInjective (Units.map_injective (f := (i : B₀ →* B)) hi)
+    have hinj : Function.Injective (Units.map (i : B₀ →* B)) :=
+      Units.map_injective (by rwa [MonoidHom.coe_ofClass])
+    let e := MonoidHom.ofInjective hinj
     refine ⟨(pointsMulEquiv (R := R)).symm
       (e.symm.toMonoidHom.comp ((pointsMulEquiv t).codRestrict _ h')), congrArg _ ?_⟩
     refine (pointsMulEquiv (R := R)).injective (MonoidHom.ext fun χ ↦ ?_)
-    rw [pointsMulEquiv_mapValue, MulEquiv.apply_symm_apply]
-    exact MonoidHom.apply_ofInjective_symm (Units.map_injective (f := (i : B₀ →* B)) hi) ⟨_, h' χ⟩
+    rw [hmap, MulEquiv.apply_symm_apply, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, MonoidHom.apply_ofInjective_symm hinj, MonoidHom.codRestrict_apply]
 
 /-! ### Translations and constant points -/
 
@@ -220,7 +226,7 @@ theorem exists_mapDomain_eq_of_universalNormalizerCharacterHom_eq_one
     {n : π.universalNormalizerPoints B} (hn : universalNormalizerCharacterHom hπ B n = 1) :
     ∃ t : WithConv (MonoidAlgebra R X →ₐ[R] B), π.mapDomain t = n := by
   rw [universalNormalizerCharacterHom_eq_one_iff, centralizerPointsSubgroup, hZ,
-    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ] at hn
+    HopfIdeal.quotientPointsSubgroup_kerOfSurjective_eq_range π hπ, MonoidHom.mem_range] at hn
   exact hn
 
 variable (i) in
@@ -262,9 +268,10 @@ variable (i) in
 /-- The homomorphism from the Weyl group to `N(B) / T(B₀)` given by constant points. -/
 private def weylGroupToQuotient :
     weylGroup π hπ →* π.universalNormalizerPoints B ⧸ integralTorusPoints hπ i :=
-  (QuotientGroup.map _ (integralTorusPoints hπ i) (constantNormalizerPoint hπ B) fun g hg ↦
-      constantNormalizerPoint_mem_integralTorusPoints hπ i hZ
-        (by rwa [← MonoidHom.mem_ker, ker_normalizerCharacterHom])).comp
+  (QuotientGroup.map _ (integralTorusPoints hπ i) (constantNormalizerPoint hπ B) <|
+      IsMemLE.le_iff_mem_imp_mem.mpr fun g hg ↦ Subgroup.mem_comap.mpr <|
+        constantNormalizerPoint_mem_integralTorusPoints hπ i hZ
+          (by rwa [← MonoidHom.mem_ker, ker_normalizerCharacterHom])).comp
     (normalizerQuotientCentralizerEquiv π hπ).symm.toMonoidHom
 
 private theorem weylGroupToQuotient_eq {w : weylGroup π hπ} {g : normalizerPoints π hπ}
@@ -273,8 +280,8 @@ private theorem weylGroupToQuotient_eq {w : weylGroup π hπ} {g : normalizerPoi
   have h : (normalizerQuotientCentralizerEquiv π hπ).symm w = (g : _ ⧸ _) :=
     (MulEquiv.symm_apply_eq _).mpr
       (Subtype.ext (by rw [coe_normalizerQuotientCentralizerEquiv_mk, hg]))
-  rw [weylGroupToQuotient, MonoidHom.comp_apply]
-  exact (congrArg _ h).trans (QuotientGroup.map_mk _ _ _ _ _)
+  rw [weylGroupToQuotient, MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, h, QuotientGroup.map_mk]
 
 variable (i) in
 /-- The homomorphism `Y ⋊ W → N(B) / T(B₀)` which sends `(λ, w)` to the class of `λ(u) n`, for
@@ -300,8 +307,8 @@ private theorem translationHom_mk (u : Bˣ) (ψ : X →* Multiplicative ℤ) {w 
     translationHom hπ i hZ u ⟨ψ, w⟩ =
       ((cocharacterPoint π u ψ * constantNormalizerPoint hπ B g :
         π.universalNormalizerPoints B) : _ ⧸ _) := by
-  rw [translationHom, SemidirectProduct.lift_apply, weylGroupToQuotient_eq hπ hZ hg]
-  rfl
+  rw [translationHom, SemidirectProduct.lift_apply, weylGroupToQuotient_eq hπ hZ hg,
+    MonoidHom.comp_apply, QuotientGroup.mk'_apply, QuotientGroup.mk_mul]
 
 private theorem quotientCharacterHom_translationHom (u : Bˣ)
     (x : (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
@@ -335,11 +342,11 @@ private theorem inv_cocharacterPoint_mul_mem_integralTorusPoints
       ord.comp (pointsMulEquiv t) = ψ := by
   rw [mem_integralTorusPoints_iff_forall_ord_eq_one hπ hi hord
     (t := (cocharPoints ψ ((pointsMulEquiv (R := R)).symm (zpowersHom Bˣ u)))⁻¹ * t)
-    (by rw [map_mul, map_inv, hn, ← pointsHom_cocharacter]; rfl), MonoidHom.ext_iff]
+    (by rw [map_mul, map_inv, hn, ← pointsHom_cocharacter, Subgroup.coe_mul, Subgroup.coe_inv,
+      coe_cocharacterPoint]), MonoidHom.ext_iff]
   refine forall_congr' fun χ ↦ ?_
   rw [map_mul, map_inv, _root_.mul_apply, inv_apply, map_mul, map_inv,
-    ord_pointsMulEquiv_cocharPoints hu, inv_mul_eq_one, eq_comm]
-  rfl
+    ord_pointsMulEquiv_cocharPoints hu, inv_mul_eq_one, eq_comm, MonoidHom.comp_apply]
 
 include hi hord hu in
 private theorem translationHom_injective : Function.Injective (translationHom hπ i hZ u) := by
@@ -354,7 +361,7 @@ private theorem translationHom_injective : Function.Injective (translationHom h�
     inv_cocharacterPoint_mul_mem_integralTorusPoints hπ hi hord hu (t := 1)
       (map_one π.mapDomain)] at hx
   obtain rfl : ψ = 1 := by rw [← hx, map_one, MonoidHom.comp_one]
-  rfl
+  exact SemidirectProduct.ext (by simp) (by simp)
 
 variable (hW : (universalNormalizerCharacterHom hπ B).range = weylGroup π hπ)
 
@@ -474,8 +481,8 @@ theorem normalizerQuotientTranslationEquiv_mapValue (f : B →ₐ[R] B') (f₀ :
     Subsingleton.elim _ _
   rw [AlgHom.mapValue_mapValue, ← hf, ← AlgHom.mapValue_mapValue, mapDomain_mapValue_apply, ht]
   simp only [Subgroup.coe_mul, Subgroup.coe_inv, map_mul, map_inv, coe_cocharacterPoint,
-    coe_constantNormalizerPoint, AlgHom.mapValue_mapValue, hcomp, Cocharacter.mapValue_pointsHom]
-  rfl
+    coe_constantNormalizerPoint, AlgHom.mapValue_mapValue, hcomp, Cocharacter.mapValue_pointsHom,
+    AlgHom.toRingHom_eq_coe, RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom]
 
 end MapValue
 

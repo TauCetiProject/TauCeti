@@ -72,7 +72,7 @@ private theorem mapValue_eq_mul_iff {R X A C : Type*} [CommSemiring R] [CommGrou
   refine forall_congr' fun x ↦ ?_
   rw [_root_.mul_apply, pointsMulEquiv_mapValue, pointsMulEquiv_mapValue,
     pointsMulEquiv_mapValue, Units.ext_iff]
-  rfl
+  simp [-pointsMulEquiv_apply]
 
 variable {R H X : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommGroup X]
   {π : H →ₐc[R] MonoidAlgebra R X}
@@ -216,8 +216,8 @@ theorem universalNormalizerCharacterHom_eq_one_iff {n : π.universalNormalizerPo
     universalNormalizerCharacterHom hπ B n = 1 ↔
       (n : WithConv (H →ₐ[R] B)) ∈ π.centralizerPointsSubgroup B := by
   rw [universalNormalizerCharacterHom_eq_iff, ← inv_mem_iff,
-    ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup]
-  rfl
+    ← conjugatesBy_id_iff_mem_centralizerPointsSubgroup, MulAut.one_def,
+    MulEquiv.toMonoidHom_eq_coe, MulEquiv.toMonoidHom_refl]
 
 /-- **Naturality in the coefficients.** The action on the characters of a normalizing point does not
 change under a homomorphism of the algebra of values. -/

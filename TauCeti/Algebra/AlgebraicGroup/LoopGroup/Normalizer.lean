@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Translation
 public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.Coweight.Basic
-public import TauCeti.RingTheory.LaurentSeries.UnitOrder
+public import TauCeti.Algebra.AlgebraicGroup.LoopGroup.DiagonalizableGroup
+public import TauCeti.RingTheory.LaurentSeries.LaurentPolynomial
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Centralizer
 
 /-!
@@ -22,9 +23,9 @@ This file proves
 
 In both cases, the class of `t^λ n` corresponds to `(λ, w)`, for a cocharacter `λ` and a point `n`
 of `N` over `k` which acts on the characters by `w`
-(`BialgHom.normalizerQuotientTranslationEquiv_mk`). The inclusion `k[t, t⁻¹] → k⸨t⸩` induces the
-identity of `Y ⋊ W`. The translations are all cocharacters of `T`, and not only those of a derived
-subgroup.
+(`BialgHom.polynomialLoopNormalizerQuotientEquiv_mk`, `BialgHom.loopNormalizerQuotientEquiv_mk`).
+The inclusion `k[t, t⁻¹] → k⸨t⸩` induces the identity of `Y ⋊ W`. The translations are all
+cocharacters of `T`, and not only those of a derived subgroup.
 
 For polynomial loops no further hypothesis is needed, since a loop can be evaluated at `t = 1`. For
 formal loops we assume that `N(k⸨t⸩)` acts on the characters through `W`. This holds if `k` is an
@@ -44,6 +45,11 @@ If `k` has a nonzero nilpotent element `ε`, then the statements fail already fo
 
 * `BialgHom.coe_cocharacterPoint_genericUnit` and `BialgHom.coe_cocharacterPoint_unitX`: the
   translation by `λ` is the point `λ(t)`, that is, the loop `t^λ`.
+* `BialgHom.polynomialLoopNormalizerQuotientEquiv_mk` and
+  `BialgHom.loopNormalizerQuotientEquiv_mk`: the class of `t^λ n` corresponds to `(λ, w)`.
+* `BialgHom.polynomialLoopNormalizerQuotientEquiv_mk_of_mapDomain_eq` and
+  `BialgHom.loopNormalizerQuotientEquiv_mk_of_mapDomain_eq`: the class of a loop `t` in `T`
+  corresponds to the translation by the order of `t`.
 * `BialgHom.loopNormalizerQuotientEquiv_mapValue_toLaurentSeriesAlgHom`: the inclusion
   `k[t, t⁻¹] → k⸨t⸩` induces the identity of `Y ⋊ W`.
 
@@ -67,6 +73,41 @@ namespace BialgHom
 noncomputable section
 
 universe u
+
+/-! The following private lemmas restate the hypotheses of `normalizerQuotientTranslationEquiv` for
+the homomorphisms of algebras `Polynomial.toLaurentAlg` and `HahnSeries.ofPowerSeriesAlg`. -/
+
+section Units
+
+variable {k : Type u} [CommRing k]
+
+private theorem toLaurentAlg_injective :
+    Function.Injective (Polynomial.toLaurentAlg (R := k)) := by
+  rw [Polynomial.coe_toLaurentAlg]
+  exact Polynomial.toLaurent_injective
+
+private theorem ofPowerSeriesAlg_injective :
+    Function.Injective (HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩) := by
+  rw [HahnSeries.coe_ofPowerSeriesAlg]
+  exact HahnSeries.ofPowerSeries_injective
+
+variable [IsDomain k]
+
+private theorem ker_unitOrderHom_eq_range_toLaurentAlg :
+    (LaurentPolynomial.unitOrderHom k).ker =
+      (Units.map (Polynomial.toLaurentAlg (R := k) : k[X] →* k[T;T⁻¹])).range := by
+  have h : (Polynomial.toLaurentAlg (R := k) : k[X] →* k[T;T⁻¹]) = Polynomial.toLaurent (R := k) :=
+    MonoidHom.ext fun p ↦ by simp
+  rw [LaurentPolynomial.ker_unitOrderHom, h]
+
+private theorem ker_unitOrderHom_eq_range_ofPowerSeriesAlg :
+    (LaurentSeries.unitOrderHom k).ker =
+      (Units.map ((HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩) : k⟦X⟧ →* k⸨X⸩)).range := by
+  have h : ((HahnSeries.ofPowerSeriesAlg ℤ k : k⟦X⟧ →ₐ[k] k⸨X⸩) : k⟦X⟧ →* k⸨X⸩) =
+      HahnSeries.ofPowerSeries ℤ k := MonoidHom.ext fun p ↦ by simp
+  rw [LaurentSeries.ker_unitOrderHom, h]
+
+end Units
 
 variable {k H X : Type u} [CommRing k] [CommRing H] [HopfAlgebra k H] [CommGroup X]
   {π : H →ₐc[k] MonoidAlgebra k X} (hπ : Function.Surjective π)
@@ -103,21 +144,72 @@ variable (hZ : centralizerHopfIdeal π = HopfIdeal.kerOfSurjective π hπ)
 /-- **Polynomial loops in the normalizer of a torus.** If the closed diagonalizable subgroup
 `T = D(X)` is its own centralizer, then the points over `k[t, t⁻¹]` of its normalizer, modulo the
 points of `T` over `k[t]`, are the semidirect product `Y ⋊ W` of the cocharacters of `T` by the Weyl
-group. This is `BialgHom.normalizerQuotientTranslationEquiv` for `k[t] → k[t, t⁻¹]`, whose lemmas
-compute it. -/
-abbrev polynomialLoopNormalizerQuotientEquiv :
+group. This is `BialgHom.normalizerQuotientTranslationEquiv` for `k[t] → k[t, t⁻¹]`. The class of
+`t^λ n` corresponds to `(λ, w)`, see `BialgHom.polynomialLoopNormalizerQuotientEquiv_mk`. -/
+def polynomialLoopNormalizerQuotientEquiv :
     π.universalNormalizerPoints (.of k k[T;T⁻¹]) ⧸
         integralTorusPoints (B := .of k k[T;T⁻¹]) hπ (Polynomial.toLaurentAlg (R := k)) ≃*
       (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
         weylGroup π hπ :=
-  -- `by exact` records these proofs with the types of the hypotheses, which `rw` needs in order to
-  -- apply the general lemmas.
   normalizerQuotientTranslationEquiv hπ (B := .of k k[T;T⁻¹])
-    (i := Polynomial.toLaurentAlg (R := k)) (by exact Polynomial.toLaurent_injective)
-    (by exact LaurentPolynomial.ker_unitOrderHom k) hZ
+    (i := Polynomial.toLaurentAlg (R := k)) toLaurentAlg_injective
+    ker_unitOrderHom_eq_range_toLaurentAlg hZ
     (LaurentPolynomial.unitOrderHom_genericUnit k)
     (range_universalNormalizerCharacterHom_of_algHom hπ (.of k k[T;T⁻¹])
       (laurentEval (R := k) (1 : kˣ)))
+
+/-- The element `(λ, w)` corresponds to the class of `t^λ n`, for every point `n` over `k` of the
+normalizer which acts on the characters by `w`. -/
+theorem polynomialLoopNormalizerQuotientEquiv_symm_apply (ψ : X →* Multiplicative ℤ)
+    {w : weylGroup π hπ} {g : normalizerPoints π hπ} (hg : normalizerCharacterHom π hπ g = w) :
+    (polynomialLoopNormalizerQuotientEquiv hπ hZ).symm ⟨ψ, w⟩ =
+      ((cocharacterPoint (B := .of k k[T;T⁻¹]) π (LaurentPolynomial.genericUnit k) ψ *
+          constantNormalizerPoint hπ (.of k k[T;T⁻¹]) g :
+        π.universalNormalizerPoints (.of k k[T;T⁻¹])) : _ ⧸ _) := by
+  rw [polynomialLoopNormalizerQuotientEquiv,
+    normalizerQuotientTranslationEquiv_symm_apply _ _ _ _ _ _ ψ hg]
+
+/-- **The class of `t^λ n`.** If a point `n` over `k` of the normalizer acts on the characters by
+`w`, then the class of the polynomial loop `t^λ n` corresponds to `(λ, w)`. -/
+theorem polynomialLoopNormalizerQuotientEquiv_mk {n : π.universalNormalizerPoints (.of k k[T;T⁻¹])}
+    {ψ : X →* Multiplicative ℤ} {w : weylGroup π hπ} {g : normalizerPoints π hπ}
+    (hn : (n : WithConv (H →ₐ[k] k[T;T⁻¹])) = Cocharacter.genericPoint k (π.cocharacter ψ) *
+      AlgHom.mapValue (Algebra.ofId k k[T;T⁻¹]) g)
+    (hg : normalizerCharacterHom π hπ g = w) :
+    polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) = ⟨ψ, w⟩ := by
+  obtain rfl : n = cocharacterPoint (B := .of k k[T;T⁻¹]) π (LaurentPolynomial.genericUnit k) ψ *
+      constantNormalizerPoint hπ (.of k k[T;T⁻¹]) g := Subtype.ext <| by
+    rw [hn, Subgroup.coe_mul, coe_cocharacterPoint_genericUnit, coe_constantNormalizerPoint]
+  rw [← MulEquiv.eq_symm_apply, polynomialLoopNormalizerQuotientEquiv_symm_apply hπ hZ ψ hg]
+
+-- The `simp` lemmas on the two equivalences are `simp↓` lemmas, because `simp` replaces the carrier
+-- of `.of k k[T;T⁻¹]` by `k[T;T⁻¹]` in subterms, after which their left-hand sides do not match.
+/-- The class of the polynomial loop `t^λ` corresponds to the translation by `λ`. -/
+@[simp↓]
+theorem polynomialLoopNormalizerQuotientEquiv_cocharacterPoint (ψ : X →* Multiplicative ℤ) :
+    polynomialLoopNormalizerQuotientEquiv hπ hZ
+        (cocharacterPoint (B := .of k k[T;T⁻¹]) π (LaurentPolynomial.genericUnit k) ψ : _ ⧸ _) =
+      SemidirectProduct.inl ψ := by
+  rw [polynomialLoopNormalizerQuotientEquiv, normalizerQuotientTranslationEquiv_cocharacterPoint]
+
+/-- The component in the Weyl group is the action on the characters. -/
+@[simp↓]
+theorem coe_right_polynomialLoopNormalizerQuotientEquiv
+    (q : π.universalNormalizerPoints (.of k k[T;T⁻¹]) ⧸
+      integralTorusPoints (B := .of k k[T;T⁻¹]) hπ (Polynomial.toLaurentAlg (R := k))) :
+    ((polynomialLoopNormalizerQuotientEquiv hπ hZ q).right : MulAut X) =
+      quotientCharacterHom (B := .of k k[T;T⁻¹]) hπ (Polynomial.toLaurentAlg (R := k)) q := by
+  rw [polynomialLoopNormalizerQuotientEquiv, coe_right_normalizerQuotientTranslationEquiv]
+
+/-- The class of a polynomial loop `t` in `T` corresponds to the translation by the cocharacter
+which sends a character `χ` to the order of `t χ`. -/
+theorem polynomialLoopNormalizerQuotientEquiv_mk_of_mapDomain_eq
+    {n : π.universalNormalizerPoints (.of k k[T;T⁻¹])}
+    {t : WithConv (MonoidAlgebra k X →ₐ[k] k[T;T⁻¹])} (hn : π.mapDomain t = n) :
+    polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) =
+      SemidirectProduct.inl ((LaurentPolynomial.unitOrderHom k).comp (pointsMulEquiv t)) := by
+  rw [polynomialLoopNormalizerQuotientEquiv,
+    normalizerQuotientTranslationEquiv_mk_of_mapDomain_eq _ _ _ _ _ _ hn]
 
 variable (hW : (universalNormalizerCharacterHom hπ (.of k k⸨X⸩)).range = weylGroup π hπ)
 
@@ -125,18 +217,71 @@ variable (hW : (universalNormalizerCharacterHom hπ (.of k k⸨X⸩)).range = we
 `T = D(X)` is its own centralizer, and that the points over `k⸨t⸩` of its normalizer act on the
 characters through the Weyl group. Then these points, modulo the points of `T` over `k⟦t⟧`, are the
 semidirect product `Y ⋊ W` of the cocharacters of `T` by the Weyl group. This is
-`BialgHom.normalizerQuotientTranslationEquiv` for `k⟦t⟧ → k⸨t⸩`, whose lemmas compute it. For `G` of
-finite type over an algebraically closed field, the hypothesis `hW` is
+`BialgHom.normalizerQuotientTranslationEquiv` for `k⟦t⟧ → k⸨t⸩`. The class of `t^λ n` corresponds to
+`(λ, w)`, see `BialgHom.loopNormalizerQuotientEquiv_mk`. For `G` of finite type over an
+algebraically closed field, the hypothesis `hW` is
 `BialgHom.range_universalNormalizerCharacterHom_of_isAlgClosed`. -/
-abbrev loopNormalizerQuotientEquiv :
+def loopNormalizerQuotientEquiv :
     π.universalNormalizerPoints (.of k k⸨X⸩) ⧸
         integralTorusPoints (B := .of k k⸨X⸩) hπ (HahnSeries.ofPowerSeriesAlg ℤ k) ≃*
       (X →* Multiplicative ℤ) ⋊[(weylGroup π hπ).subtype.dualAction (Multiplicative ℤ)]
         weylGroup π hπ :=
-  -- For `by exact`, see `polynomialLoopNormalizerQuotientEquiv`.
   normalizerQuotientTranslationEquiv hπ (B := .of k k⸨X⸩)
-    (i := HahnSeries.ofPowerSeriesAlg ℤ k) (by exact HahnSeries.ofPowerSeries_injective)
-    (by exact LaurentSeries.ker_unitOrderHom k) hZ (LaurentSeries.unitOrderHom_unitX k) hW
+    (i := HahnSeries.ofPowerSeriesAlg ℤ k) ofPowerSeriesAlg_injective
+    ker_unitOrderHom_eq_range_ofPowerSeriesAlg hZ (LaurentSeries.unitOrderHom_unitX k) hW
+
+/-- The element `(λ, w)` corresponds to the class of `t^λ n`, for every point `n` over `k` of the
+normalizer which acts on the characters by `w`. -/
+theorem loopNormalizerQuotientEquiv_symm_apply (ψ : X →* Multiplicative ℤ)
+    {w : weylGroup π hπ} {g : normalizerPoints π hπ} (hg : normalizerCharacterHom π hπ g = w) :
+    (loopNormalizerQuotientEquiv hπ hZ hW).symm ⟨ψ, w⟩ =
+      ((cocharacterPoint (B := .of k k⸨X⸩) π LaurentSeries.unitX ψ *
+          constantNormalizerPoint hπ (.of k k⸨X⸩) g :
+        π.universalNormalizerPoints (.of k k⸨X⸩)) : _ ⧸ _) := by
+  rw [loopNormalizerQuotientEquiv,
+    normalizerQuotientTranslationEquiv_symm_apply _ _ _ _ _ _ ψ hg]
+
+/-- **The class of `t^λ n`.** If a point `n` over `k` of the normalizer acts on the characters by
+`w`, then the class of the loop `t^λ n` corresponds to `(λ, w)`. -/
+theorem loopNormalizerQuotientEquiv_mk {n : π.universalNormalizerPoints (.of k k⸨X⸩)}
+    {ψ : X →* Multiplicative ℤ} {w : weylGroup π hπ} {g : normalizerPoints π hπ}
+    (hn : (n : WithConv (H →ₐ[k] k⸨X⸩)) = Cocharacter.loopPoint k (π.cocharacter ψ) *
+      AlgHom.mapValue (Algebra.ofId k k⸨X⸩) g)
+    (hg : normalizerCharacterHom π hπ g = w) :
+    loopNormalizerQuotientEquiv hπ hZ hW (n : _ ⧸ _) = ⟨ψ, w⟩ := by
+  obtain rfl : n = cocharacterPoint (B := .of k k⸨X⸩) π LaurentSeries.unitX ψ *
+      constantNormalizerPoint hπ (.of k k⸨X⸩) g := Subtype.ext <| by
+    rw [hn, Subgroup.coe_mul, coe_cocharacterPoint_unitX, coe_constantNormalizerPoint]
+  rw [← MulEquiv.eq_symm_apply, loopNormalizerQuotientEquiv_symm_apply hπ hZ hW ψ hg]
+
+/-- The class of the loop `t^λ` corresponds to the translation by `λ`. -/
+@[simp↓]
+theorem loopNormalizerQuotientEquiv_cocharacterPoint (ψ : X →* Multiplicative ℤ) :
+    loopNormalizerQuotientEquiv hπ hZ hW
+        (cocharacterPoint (B := .of k k⸨X⸩) π LaurentSeries.unitX ψ : _ ⧸ _) =
+      SemidirectProduct.inl ψ := by
+  rw [loopNormalizerQuotientEquiv, normalizerQuotientTranslationEquiv_cocharacterPoint]
+
+/-- The component in the Weyl group is the action on the characters. -/
+@[simp↓]
+theorem coe_right_loopNormalizerQuotientEquiv
+    (q : π.universalNormalizerPoints (.of k k⸨X⸩) ⧸
+      integralTorusPoints (B := .of k k⸨X⸩) hπ (HahnSeries.ofPowerSeriesAlg ℤ k)) :
+    ((loopNormalizerQuotientEquiv hπ hZ hW q).right : MulAut X) =
+      quotientCharacterHom (B := .of k k⸨X⸩) hπ (HahnSeries.ofPowerSeriesAlg ℤ k) q := by
+  rw [loopNormalizerQuotientEquiv, coe_right_normalizerQuotientTranslationEquiv]
+
+/-- The class of a loop `t` in `T` corresponds to the translation by its order
+`TauCeti.DiagonalizableGroup.loopOrder`, the cocharacter which sends a character `χ` to the order of
+`t χ`. -/
+theorem loopNormalizerQuotientEquiv_mk_of_mapDomain_eq
+    {n : π.universalNormalizerPoints (.of k k⸨X⸩)}
+    {t : WithConv (MonoidAlgebra k X →ₐ[k] k⸨X⸩)} (hn : π.mapDomain t = n) :
+    loopNormalizerQuotientEquiv hπ hZ hW (n : _ ⧸ _) =
+      SemidirectProduct.inl (loopOrder k X k t) := by
+  rw [loopNormalizerQuotientEquiv,
+    normalizerQuotientTranslationEquiv_mk_of_mapDomain_eq _ _ _ _ _ _ hn]
+  exact congrArg _ (MonoidHom.ext fun χ ↦ by simp)
 
 /-- **The coefficient inclusion is the identity of `Y ⋊ W`.** A polynomial loop in the normalizer
 and the formal loop which it defines correspond to the same element of `Y ⋊ W`. -/
@@ -146,8 +291,9 @@ theorem loopNormalizerQuotientEquiv_mapValue_toLaurentSeriesAlgHom
         ((⟨AlgHom.mapValue (LaurentPolynomial.toLaurentSeriesAlgHom k) n,
           mapValue_mem_universalNormalizerPoints π (A := .of k k[T;T⁻¹]) (B := .of k k⸨X⸩) _
             n.property⟩ : π.universalNormalizerPoints (.of k k⸨X⸩)) : _ ⧸ _) =
-      polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) :=
-  normalizerQuotientTranslationEquiv_mapValue (B := .of k k[T;T⁻¹]) (B' := .of k k⸨X⸩) hπ
+      polynomialLoopNormalizerQuotientEquiv hπ hZ (n : _ ⧸ _) := by
+  rw [loopNormalizerQuotientEquiv, polynomialLoopNormalizerQuotientEquiv]
+  exact normalizerQuotientTranslationEquiv_mapValue (B := .of k k[T;T⁻¹]) (B' := .of k k⸨X⸩) hπ
     (i := Polynomial.toLaurentAlg (R := k)) (i' := HahnSeries.ofPowerSeriesAlg ℤ k)
     _ _ hZ _ _ _ _ _ hW (LaurentPolynomial.toLaurentSeriesAlgHom k)
     ((Polynomial.coeToPowerSeries.algHom k).restrictScalars k)
