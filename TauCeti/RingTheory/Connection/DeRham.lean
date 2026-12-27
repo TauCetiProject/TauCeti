@@ -438,6 +438,7 @@ theorem curvature_rankOneConnection (hD : d.IsExtDeriv D) (ω : Ω) (a : A) :
 
 /-- The rank-one connection `d.rankOneConnection ω` is integrable for `hD` if and only if `ω` is
 closed (`D (ι A ω) = 0`). -/
+@[simp]
 theorem isIntegrable_rankOneConnection_iff (hD : d.IsExtDeriv D) (ω : Ω) :
     (d.rankOneConnection ω).IsIntegrable hD ↔ D (ExteriorAlgebra.ι A ω) = 0 := by
   rw [isIntegrable_iff]

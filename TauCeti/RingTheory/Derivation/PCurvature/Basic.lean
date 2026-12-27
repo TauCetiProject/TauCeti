@@ -135,6 +135,7 @@ theorem pCurvature_moduleConnection (p : ℕ) [ExpChar A p] (D : Derivation R A 
 `(KaehlerDifferential.D R A).rankOneConnection (-(KaehlerDifferential.D R A).logDeriv (.ofMul u))`
 (with one-form `-du/u`) annihilates `u` and therefore has vanishing `p`-curvature along every
 derivation `D` (the global logarithmic-form direction of Katz 1972, Corollary 7.1.3). -/
+-- Not `@[simp]`: `Derivation.logDeriv_apply` simplifies the LHS first (fails `simpNF`).
 theorem pCurvature_rankOneConnection_neg_logDeriv (p : ℕ) [ExpChar A p] (u : Aˣ)
     (D : Derivation R A A) :
     ((KaehlerDifferential.D R A).rankOneConnection

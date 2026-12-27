@@ -137,11 +137,6 @@ theorem addLinearMap_addLinearMap (c : ModuleConnection d M) (θ₁ θ₂ : M �
     (c.addLinearMap θ₁).addLinearMap θ₂ = c.addLinearMap (θ₁ + θ₂) := by
   ext m
   simp [add_assoc]
-
-theorem addLinearMap_add (c : ModuleConnection d M) (θ₁ θ₂ : M →ₗ[A] M ⊗[A] Ω) :
-    c.addLinearMap (θ₁ + θ₂) = (c.addLinearMap θ₁).addLinearMap θ₂ :=
-  (c.addLinearMap_addLinearMap θ₁ θ₂).symm
-
 /-- The **rank-one connection** on `A` determined by a one-form `ω : Ω` for a derivation `d`:
 `a ↦ 1 ⊗ da + a ⊗ ω`, obtained by twisting `d.moduleConnection` by `a ↦ a ⊗ ω`. -/
 def _root_.Derivation.rankOneConnection (d : Derivation R A Ω) (ω : Ω) : ModuleConnection d A :=
