@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LawOfTheIteratedLogarithm.UpperHalf
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.FloorPow
 import TauCeti.MeasureTheory.Function.L2Space
@@ -242,17 +241,9 @@ theorem ae_frequently_mul_sqrt_two_mul_log_log_lt_sum_sub (h_indep : iIndepFun X
   set x : ℕ → ℝ := fun j ↦ c * √(2 * n (j + 1) * log (log (n (j + 1) : ℝ)))
   -- The probabilities of exceeding `x j` are not summable since `∑ 1 / (j + 1)` diverges: the
   -- second Borel–Cantelli lemma for block sums applies.
-  refine h_indep.ae_frequently_sum_sub_mem_of_not_summable hX (S := fun j ↦ range (n j))
+  exact h_indep.ae_frequently_sum_sub_mem_of_inv_le_measureReal hX (S := fun j ↦ range (n j))
     (fun _ _ hij ↦ range_mono (hn_mono hij)) (s := fun j ↦ Set.Ioi (x j))
-    (fun _ ↦ measurableSet_Ioi) fun h ↦ ?_
-  have hg : Summable fun j : ℕ ↦ (((j : ℝ) + 1) * log θ)⁻¹ := by
-    refine h.of_norm_bounded_eventually_nat ?_
-    filter_upwards [hprob] with j hj
-    rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
-  refine not_summable_one_div_natCast ((summable_nat_add_iff 1).1 ?_)
-  refine (hg.mul_left (log θ)).congr fun j ↦ ?_
-  push_cast
-  field_simp
+    (fun _ ↦ measurableSet_Ioi) hlogθ 1 (by simpa only [Nat.cast_one, Set.mem_Ioi] using hprob)
 
 end ProbabilityTheory.iIndepFun
 

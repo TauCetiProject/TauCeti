@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Moments.Bernstein.Maximal
 public import Mathlib.Topology.Instances.EReal.Lemmas
-import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.GeometricSubsequence
 import TauCeti.Probability.Independence.BorelCantelli
@@ -286,18 +285,10 @@ theorem ae_frequently_mul_sqrt_two_mul_variance_log_log_lt_sum_sub (h_indep : iI
     h_indep hX hmean hb hB hm hBmono hBtop hθ hc hcθ hn hnB hBn
   -- The probabilities are not summable since `∑ 1 / (j + 2)` diverges: the second
   -- Borel–Cantelli lemma for block sums applies.
-  refine h_indep.ae_frequently_sum_sub_mem_of_not_summable hX (S := fun j ↦ range (n j))
+  exact h_indep.ae_frequently_sum_sub_mem_of_inv_le_measureReal hX (S := fun j ↦ range (n j))
     (fun _ _ hij ↦ range_mono (hn hij))
     (s := fun j ↦ Set.Ioi (c * √(2 * B (n (j + 1)) * log (log (B (n (j + 1)))))))
-    (fun _ ↦ measurableSet_Ioi) fun h ↦ ?_
-  have hg : Summable fun j : ℕ ↦ (((j : ℝ) + 2) * log θ)⁻¹ := by
-    refine h.of_norm_bounded_eventually_nat ?_
-    filter_upwards [hprob] with j hj
-    rwa [Real.norm_of_nonneg (inv_nonneg.2 (by positivity))]
-  refine not_summable_one_div_natCast ((summable_nat_add_iff 2).1 ?_)
-  refine (hg.mul_left (log θ)).congr fun j ↦ ?_
-  push_cast
-  field_simp
+    (fun _ ↦ measurableSet_Ioi) hlogθ 2 (by simpa only [Nat.cast_ofNat, Set.mem_Ioi] using hprob)
 
 /-- Under the hypotheses of Kolmogorov's law, for every `k : ℕ`, almost surely
 `1 - 5 * q ≤ S n / √(2 * B n * log (log (B n)))`, `q = 1 / (k + 3)`, for infinitely many `n`.
