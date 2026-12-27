@@ -28,8 +28,9 @@ bundle gives back the Spin structure.
 
 The block sum `Spin(p) × Spin(q) → Spin(p + q)` (`TauCeti.realCliffordSpinBlockSum`) sends the
 signs of either factor to the signs of `Spin(p + q)`
-(`TauCeti.realCliffordSpinBlockSum_one_inl`, `TauCeti.realCliffordSpinBlockSum_inl_one`), so it
-commutes with multiplication by the signs in either factor
+(`TauCeti.realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl`,
+`TauCeti.realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one`), so it commutes with
+multiplication by the signs in either factor
 (`TauCeti.realCliffordSpinBlockSum_mk_realCliffordSpinMulSign`,
 `TauCeti.realCliffordSpinBlockSum_realCliffordSpinMulSign_mk`). This is what makes direct sums of
 Spin structures compatible with twisting either summand by a principal `ℤ/2`-bundle.
@@ -151,32 +152,6 @@ open _root_.CliffordAlgebra
 
 variable (p q : ℕ)
 
-/-- **The block sum sends the signs of the second factor to the signs**: for a sign `ε` of
-`Spin(q)`, `realCliffordSpinBlockSum p q (1, ε) = ε` in `Spin(p + q)`. -/
-@[simp]
-theorem realCliffordSpinBlockSum_one_inl [NeZero q] (ε : Multiplicative (ZMod 2)) :
-    realCliffordSpinBlockSum p q (1, (realCliffordSpinDoubleCoverZero q).inl ε) =
-      (realCliffordSpinDoubleCoverZero (p + q)).inl ε := by
-  obtain rfl | rfl : ε = 1 ∨ ε = Multiplicative.ofAdd 1 := by revert ε; decide
-  · simp only [map_one, Prod.mk_one_one]
-  · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
-      realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
-      realCliffordSpinBlockSum_apply, spinGroupProd_one_negOne,
-      QuadraticMap.IsometryEquiv.spinGroupEquiv_apply, QuadraticMap.Isometry.spinGroupMap_negOne]
-
-/-- **The block sum sends the signs of the first factor to the signs**: for a sign `ε` of
-`Spin(p)`, `realCliffordSpinBlockSum p q (ε, 1) = ε` in `Spin(p + q)`. -/
-@[simp]
-theorem realCliffordSpinBlockSum_inl_one [NeZero p] (ε : Multiplicative (ZMod 2)) :
-    realCliffordSpinBlockSum p q ((realCliffordSpinDoubleCoverZero p).inl ε, 1) =
-      (realCliffordSpinDoubleCoverZero (p + q)).inl ε := by
-  obtain rfl | rfl : ε = 1 ∨ ε = Multiplicative.ofAdd 1 := by revert ε; decide
-  · simp only [map_one, Prod.mk_one_one]
-  · rw [realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
-      realCliffordSpinDoubleCoverZero_inl_ofAdd_one,
-      realCliffordSpinBlockSum_apply, spinGroupProd_negOne_one,
-      QuadraticMap.IsometryEquiv.spinGroupEquiv_apply, QuadraticMap.Isometry.spinGroupMap_negOne]
-
 /-- **The block sum commutes with multiplying the second factor by a sign**:
 `(a, b ε) ↦ (a ⊕ b) ε`. -/
 theorem realCliffordSpinBlockSum_mk_realCliffordSpinMulSign [NeZero q]
@@ -185,7 +160,8 @@ theorem realCliffordSpinBlockSum_mk_realCliffordSpinMulSign [NeZero q]
     realCliffordSpinBlockSum p q (a, realCliffordSpinMulSign q (b, ε)) =
       realCliffordSpinMulSign (p + q) (realCliffordSpinBlockSum p q (a, b), ε) := by
   rw [realCliffordSpinMulSign_apply, realCliffordSpinMulSign_apply,
-    ← realCliffordSpinBlockSum_one_inl, ← map_mul, Prod.mk_mul_mk, mul_one]
+    ← realCliffordSpinBlockSum_one_realCliffordSpinDoubleCoverZero_inl, ← map_mul, Prod.mk_mul_mk,
+    mul_one]
 
 /-- **The block sum commutes with multiplying the first factor by a sign**:
 `(a ε, b) ↦ (a ⊕ b) ε`. -/
@@ -195,6 +171,7 @@ theorem realCliffordSpinBlockSum_realCliffordSpinMulSign_mk [NeZero p]
     realCliffordSpinBlockSum p q (realCliffordSpinMulSign p (a, ε), b) =
       realCliffordSpinMulSign (p + q) (realCliffordSpinBlockSum p q (a, b), ε) := by
   rw [realCliffordSpinMulSign_apply, realCliffordSpinMulSign_apply,
-    ← realCliffordSpinBlockSum_inl_one, ← map_mul, Prod.mk_mul_mk, mul_one]
+    ← realCliffordSpinBlockSum_realCliffordSpinDoubleCoverZero_inl_one, ← map_mul, Prod.mk_mul_mk,
+    mul_one]
 
 end TauCeti
