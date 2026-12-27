@@ -31,7 +31,9 @@ summand of `R ^ n`.
 * `CategoryTheory.ModuleTensor.obj`: the object `M ⊗ X`.
 * `CategoryTheory.ModuleTensor.homEquiv`: the universal property.
 * `CategoryTheory.ModuleTensor.map`: the action on morphisms, linear in both variables.
-* `CategoryTheory.ModuleTensor.functor`: the bifunctor in `M` and `X`, for a commutative ring `R`.
+* `CategoryTheory.ModuleTensor.functor`: the bifunctor in `M` and `X`, for a commutative ring `R`
+  and `M` in a full subcategory of finite projective modules, for example
+  `TauCeti.finiteProjectiveModules R`.
 * `CategoryTheory.ModuleTensor.piIso`: `(J → R) ⊗ X ≅ ⨁ fun _ : J => X`.
 * `CategoryTheory.ModuleTensor.retractBiproduct`: a presentation of `M` as a direct summand of
   `J → R` presents `M ⊗ X` as a direct summand of `⨁ fun _ : J => X`.
@@ -298,44 +300,34 @@ section Functor
 variable {R : Type u} [CommRing R] {C : Type v} [Category.{w} C] [Preadditive C] [Linear R C]
   [IsIdempotentComplete C] [HasFiniteBiproducts C]
 
-instance (M : ObjectProperty.FullSubcategory
-    (fun M : ModuleCat.{uM} R => Module.Finite R M ∧ Module.Projective R M)) :
-    Module.Finite R M.obj :=
-  M.property.1
+variable (P : ObjectProperty (ModuleCat.{uM} R)) [∀ M : P.FullSubcategory, Module.Finite R M.obj]
+  [∀ M : P.FullSubcategory, Module.Projective R M.obj]
 
-instance (M : ObjectProperty.FullSubcategory
-    (fun M : ModuleCat.{uM} R => Module.Finite R M ∧ Module.Projective R M)) :
-    Module.Projective R M.obj :=
-  M.property.2
-
-variable (R C) in
-/-- Tensoring as a functor of the finite projective module and of the object. -/
+variable (C) in
+/-- Tensoring as a functor of the module and of the object, on every full subcategory `P` of
+`ModuleCat R` whose objects are finite projective. The largest one is
+`P = TauCeti.finiteProjectiveModules R`, where the two instances exist. -/
 @[expose, simps! obj_obj obj_map map_app]
-def functor :
-    ObjectProperty.FullSubcategory
-        (fun M : ModuleCat.{uM} R => Module.Finite R M ∧ Module.Projective R M) ⥤ C ⥤ C :=
+def functor : P.FullSubcategory ⥤ C ⥤ C :=
   Functor.curryObj
     { obj := fun p => ModuleTensor.obj R p.1.obj p.2
       map := fun f => ModuleTensor.map f.1.hom.hom f.2
       map_id := fun p => ModuleTensor.map_id p.2
       map_comp := fun f g => ModuleTensor.map_comp f.1.hom.hom g.1.hom.hom f.2 g.2 }
 
-variable (M : ObjectProperty.FullSubcategory
-  (fun M : ModuleCat.{uM} R => Module.Finite R M ∧ Module.Projective R M))
-
-instance : ((functor R C).obj M).Additive where
+instance (M : P.FullSubcategory) : ((functor C P).obj M).Additive where
   map_add := map_add_right _ _ _
 
-instance : ((functor R C).obj M).Linear R where
+instance (M : P.FullSubcategory) : ((functor C P).obj M).Linear R where
   map_smul _ _ := map_smul_right _ _ _
 
-instance : (functor.{u, v, w, uM} R C).Additive where
+instance : (functor C P).Additive where
   map_add := by
     intros
     ext
     exact map_add_left _ _ _
 
-instance : (functor.{u, v, w, uM} R C).Linear R where
+instance : (functor C P).Linear R where
   map_smul _ _ := by
     ext
     exact map_smul_left _ _ _
