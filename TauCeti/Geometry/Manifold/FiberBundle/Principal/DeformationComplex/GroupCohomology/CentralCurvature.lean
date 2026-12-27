@@ -86,7 +86,7 @@ open scoped ContDiff Manifold
 open TauCeti.ManifoldTotalSpace (fiberwiseMap proj proj_fiberwiseMap)
 open TauCeti.UniversalCover (basepointLift)
 open TauCeti.PrincipalBundle.WithHorizontalLeafTopology (universalCoverLift
-  contMDiff_universalCoverLift universalCoverLift_basepointLift)
+  universalCoverLift_basepointLift)
 
 namespace TauCeti.PrincipalBundle
 
@@ -143,8 +143,8 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
     (basepointLift b₀ : UniversalCover b₀) e).exists_homotopic_contMDiff_extend (J := IB) ⊤
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
-  have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
-    hp _ hx₀ h.isConnectionForm' (hc.mdifferentiable (by simp)) 0
+  have h₁ := hp.universalCoverLift_comp_eq_horizontalLift
+    _ hx₀ h.isConnectionForm' (hc.mdifferentiable (by simp)) 0
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
   rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ]
   have h₂ := congrFun h₁ 1
@@ -163,7 +163,7 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
     (IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' hp _ hx₀ η').val e 0 =
       T ((IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' hp _ hx₀
         η).val e 0) := by
-  have hs := contMDiff_universalCoverLift hp _ hx₀
+  have hs := hp.contMDiff_universalCoverLift _ hx₀
   -- The values of the two forms at points of the image of `P` are related by `T`.
   have key (y : ManifoldTotalSpace H Q) (hy : ∃ p : ManifoldTotalSpace G P, fiberwiseMap f p = y)
       (v : Fin 1 → TangentSpace (IB.prod IH) y) : η'.val.val.val y v = T (η.val.val.val y v) := by

@@ -38,7 +38,7 @@ topology (`TauCeti.PrincipalBundle.flatConnectionFormsFrameTopology`,
 By definition of the topologies this reduces to the continuity of `A ↦ hol_(x₀)(A)(c)` for each
 class `c` in `π₁(B, b)`. Project a `C³` curve in the universal cover from the constant path to
 its translate by `c⁻¹`. The resulting loop computes the holonomy at `c` for every connection
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_proj_eq`), so we can use
+(`IsQuotientCoveringMap.holonomy_proj_eq`), so we can use
 continuity of holonomy along a fixed loop
 (`TauCeti.PrincipalBundle.continuous_holonomy_of_continuous_apply`).
 
@@ -114,7 +114,7 @@ theorem continuous_flatHolonomy_of_continuous_apply
   obtain ⟨hA, hF⟩ := (mem_flatConnectionForms_iff hβ).1 (A x).property
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
   rw [flatHolonomy_eq_holonomy hβ hx₀ (A x) hp]
-  exact WithHorizontalLeafTopology.holonomy_proj_eq hp x₀ hx₀ hA
+  exact hp.holonomy_proj_eq x₀ hx₀ hA
     (hC.mdifferentiable (by simp)) (h₀ 0 le_rfl) (h₁ 1 le_rfl)
 
 section Topology

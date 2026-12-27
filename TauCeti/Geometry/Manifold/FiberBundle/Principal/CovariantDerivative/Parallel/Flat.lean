@@ -9,7 +9,6 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative.Parallel.Holonomy
-import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
@@ -47,8 +46,7 @@ continuous loops.
   section `s` over an open set `U`, a parallel section `ξ` has zero derivative along `ds`, so
   `ξ ∘ s` is locally constant. When the leaf projection is continuous, these images cover
   the total space, so `ξ` is locally constant for the leaf topology
-  (`WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero`, in the
-  namespace `TauCeti.PrincipalBundle`).
+  (`Continuous.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero`).
 * **Parallel sections are invariant under the holonomy representation.** Their values are
   fixed by all loop holonomies and hence by every value of the representation
   (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_mem_invariants`).
@@ -101,7 +99,9 @@ variable {B G : Type*}
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-namespace WithHorizontalLeafTopology
+section
+
+open WithHorizontalLeafTopology
 
 /-! ### Parallel sections are locally constant on the leaves -/
 
@@ -109,14 +109,14 @@ omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
 /-- **A parallel section is locally constant on the leaves** whenever the leaf projection
 is continuous. Each point lies in the image of a horizontal section along which the derivative
 of `ξ` vanishes. -/
-theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
+theorem _root_.Continuous.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
     (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
     {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hd : gaugeCovariantDeriv β A ξ = 0) :
     IsLocallyConstant fun x : WithHorizontalLeafTopology A ↦ ξ.val x.toTotalSpace 0 := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
   obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ :=
-    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
+    hp.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj x
   have hξ : MDifferentiable (IB.prod IG) 𝓘(ℝ, EG) fun y ↦ ξ.val y 0 :=
     ξ.contMDiff_apply_zero.mdifferentiable (by simp)
   -- `ξ ∘ s` has zero derivative on `U`, so it is constant near `b`.
@@ -132,7 +132,7 @@ theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
   rintro _ ⟨c, hc, rfl⟩
   exact (hVc hc).1
 
-end WithHorizontalLeafTopology
+end
 
 /-! ### The parallel sections are the invariants of `𝔤_(Ad ρ)` -/
 

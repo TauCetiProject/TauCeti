@@ -87,11 +87,11 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
     (ρ.continuous_flatBundleLift hcov IB IG) (ρ.proj_flatBundleLift hcov) rfl
   have ht : ContMDiff IB (IB.prod IG) ∞ (ρ.flatBundleLift hcov) := by
     rw [hlift]
-    exact contMDiff_universalCoverLift hq _ _
+    exact hq.contMDiff_universalCoverLift _ _
   have hth (e v) : mfderiv IB (IB.prod IG) (ρ.flatBundleLift hcov) e v ∈
       horizontalDistribution A' (ρ.flatBundleLift hcov e) := by
     rw [hlift]
-    exact mfderiv_universalCoverLift_mem hq _ _ e v
+    exact hq.mfderiv_universalCoverLift_mem _ _ e v
   obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hcov
     (UniversalCover.isLocalDiffeomorph_proj b₀) hs ht hsp (ρ.proj_flatBundleLift hcov) hsρ
     (ρ.flatBundleLift_smul hcov)

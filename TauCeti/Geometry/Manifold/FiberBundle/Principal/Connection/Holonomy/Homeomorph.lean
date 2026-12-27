@@ -294,7 +294,7 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   have hq := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA₀.1 hA₀.2
   set s := WithHorizontalLeafTopology.universalCoverLift hq y₀ hy₀
   have hs : ContMDiff IB (IB.prod IG) ∞ s :=
-    WithHorizontalLeafTopology.contMDiff_universalCoverLift hq y₀ hy₀
+    hq.contMDiff_universalCoverLift y₀ hy₀
   have hsp (a) : ManifoldTotalSpace.proj G P (s a) = a.proj :=
     WithHorizontalLeafTopology.proj_universalCoverLift hq y₀ hy₀ a
   have hs₀ : s (basepointLift b₀) = y₀ :=
@@ -324,7 +324,7 @@ theorem exists_tendsto_flatHolonomy_eq (A₀ : flatConnectionForms G P IB IG hβ
   have hF₀s : (fun a ↦ op (F (fun i : S ↦ ρ₀ i) a) • s a) = s :=
     funext fun a ↦ by rw [hF₀, op_one, one_smul]
   rw [hF₀s, congrFun hF₀s a]
-  exact WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem hq y₀ hy₀ a v
+  exact hq.mfderiv_universalCoverLift_mem y₀ hy₀ a v
 
 /-- **The holonomy representation is an open function of the flat connection** over a compact base,
 for the weak Whitney topology on flat connection forms and pointwise convergence of representations.

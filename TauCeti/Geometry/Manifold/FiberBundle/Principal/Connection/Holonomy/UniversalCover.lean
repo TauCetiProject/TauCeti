@@ -40,10 +40,10 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
   lift of the deck translate `γ • e₀` is `x₀ · ρ(γ)⁻¹`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul`: equivariance under
   the fundamental group.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.contMDiff_universalCoverLift`: smoothness.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem`:
+* `IsQuotientCoveringMap.contMDiff_universalCoverLift`: smoothness.
+* `IsQuotientCoveringMap.mfderiv_universalCoverLift_mem`:
   horizontality.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
+* `IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift`:
   along a differentiable curve the lift is the horizontal lift of the projected curve.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_eq_range_holonomy`: the
   holonomies of `C²` loops form the range of the holonomy representation.
@@ -187,20 +187,21 @@ variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B)
 
 /-- **The horizontal lift is smooth.** Locally it is a horizontal section composed with the
 covering projection. -/
-theorem contMDiff_universalCoverLift :
+theorem _root_.IsQuotientCoveringMap.contMDiff_universalCoverLift :
     ContMDiff IB (IB.prod IG) ∞ (universalCoverLift hp x₀ hx₀) := fun e ↦ by
-  obtain ⟨ξ, U, hU, heU, hξ, h⟩ := exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
-    hp.isCoveringMap.continuous (continuous_mk_universalCoverLift hp x₀ hx₀)
-    (proj_universalCoverLift hp x₀ hx₀) e
+  obtain ⟨ξ, U, hU, heU, hξ, h⟩ :=
+    hp.isCoveringMap.continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+      (continuous_mk_universalCoverLift hp x₀ hx₀) (proj_universalCoverLift hp x₀ hx₀) e
   exact ((hξ.contMDiffOn.contMDiffAt (hU.mem_nhds heU)).comp e
     (UniversalCover.contMDiff_proj b₀).contMDiffAt).congr_of_eventuallyEq h
 
 /-- **The horizontal lift is horizontal**: its differential takes values in the horizontal
 distribution of `A`. -/
-theorem mfderiv_universalCoverLift_mem (e : UniversalCover b₀) (v : TangentSpace IB e) :
+theorem _root_.IsQuotientCoveringMap.mfderiv_universalCoverLift_mem
+    (e : UniversalCover b₀) (v : TangentSpace IB e) :
     mfderiv IB (IB.prod IG) (universalCoverLift hp x₀ hx₀) e v ∈
       horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) :=
-  (isHorizontalMap_of_continuous_mk (IM := IB) hp.isCoveringMap.continuous
+  (hp.isCoveringMap.continuous.isHorizontalMap_of_continuous_mk (IM := IB)
     (continuous_mk_universalCoverLift hp x₀ hx₀)).mfderiv_mem e v
 
 variable [PrincipalBundle G P] (hA : IsConnectionForm A)
@@ -209,25 +210,27 @@ include hA in
 /-- **The horizontal lift along a curve**: the image of a differentiable curve `C` in the universal
 cover under the horizontal lift is the horizontal lift of the curve `π ∘ C` in the base, where `π`
 is the covering projection. -/
-theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b₀}
+theorem _root_.IsQuotientCoveringMap.universalCoverLift_comp_eq_horizontalLift
+    {C : ℝ → UniversalCover b₀}
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) (s : ℝ) :
     universalCoverLift hp x₀ hx₀ ∘ C =
       horizontalLift A (UniversalCover.proj ∘ C) s (universalCoverLift hp x₀ hx₀ (C s)) := by
-  have hsd := (contMDiff_universalCoverLift hp x₀ hx₀).mdifferentiable (by simp)
+  have hsd := (hp.contMDiff_universalCoverLift x₀ hx₀).mdifferentiable (by simp)
   exact hA.eq_horizontalLift
-    (hsd.comp hC) ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hp x₀ hx₀)).comp
+    (hsd.comp hC) ((isHorizontalMap_iff.2 (hp.mfderiv_universalCoverLift_mem x₀ hx₀)).comp
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
 include hA in
 /-- **A projected path to a deck translate computes holonomy.** A differentiable curve in the
 universal cover from the constant path to its translate by `γ⁻¹` projects to a loop whose holonomy
 is the value of the holonomy representation at `γ`. -/
-theorem holonomy_proj_eq {γ : FundamentalGroup B b₀} {C : ℝ → UniversalCover b₀}
+theorem _root_.IsQuotientCoveringMap.holonomy_proj_eq
+    {γ : FundamentalGroup B b₀} {C : ℝ → UniversalCover b₀}
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) {s t : ℝ} (hs : C s = basepointLift b₀)
     (ht : C t = γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) :
     PrincipalBundle.holonomy A (UniversalCover.proj ∘ C) s t x₀ = holonomy hp x₀ hx₀ γ := by
   apply holonomy_eq_of_horizontalLift_eq
-  have he := congrFun (universalCoverLift_comp_eq_horizontalLift hp x₀ hx₀ hA hC s) t
+  have he := congrFun (hp.universalCoverLift_comp_eq_horizontalLift x₀ hx₀ hA hC s) t
   rw [comp_apply, hs, ht, universalCoverLift_basepointLift,
     universalCoverLift_smul_basepointLift, map_inv, inv_inv] at he
   exact he.symm
@@ -257,7 +260,7 @@ theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionFo
   have h₁' : (UniversalCover.proj ∘ C) 1 = b := by
     rw [comp_apply, h₁ 1 le_rfl, UniversalCover.proj_smul, proj_basepointLift]
   exact mem_holonomySet.2 ⟨_, 0, 1, hc, h₀'.trans hx₀.symm, h₁'.trans h₀'.symm,
-    holonomy_proj_eq hp x₀ hx₀ hA (hC.mdifferentiable two_ne_zero) (h₀ 0 le_rfl) (h₁ 1 le_rfl)⟩
+    hp.holonomy_proj_eq x₀ hx₀ hA (hC.mdifferentiable two_ne_zero) (h₀ 0 le_rfl) (h₁ 1 le_rfl)⟩
 
 end WithHorizontalLeafTopology
 

@@ -175,7 +175,7 @@ theorem isOpen_image_mk {s : B → ManifoldTotalSpace G P} {U : Set B}
 /-- If the leaf projection is continuous, every point lies in a horizontal section image.
 Otherwise every point would specialize to it, contradicting the T₁ property of the base unless
 the base is a singleton. -/
-theorem exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj
+theorem _root_.Continuous.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj
     (hp : Continuous (proj : WithHorizontalLeafTopology A → B)) (x : WithHorizontalLeafTopology A) :
     ∃ (ξ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A ξ U ∧
       x ∈ (fun b ↦ (⟨ξ b⟩ : WithHorizontalLeafTopology A)) '' U := by
@@ -198,7 +198,7 @@ theorem exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj
 
 /-- A continuous lift for the leaf topology is locally a horizontal section composed with the
 underlying map, provided the leaf projection is continuous. -/
-theorem exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+theorem _root_.Continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
     (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
     {X : Type*} [TopologicalSpace X] {f : X → ManifoldTotalSpace G P} {c : X → B}
     (hf : Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A))
@@ -206,7 +206,7 @@ theorem exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
     ∃ (ξ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ c x ∈ U ∧
       IsHorizontalSectionOn A ξ U ∧ f =ᶠ[𝓝 x] ξ ∘ c := by
   obtain ⟨ξ, U, hU, hξ, hx⟩ :=
-    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp ⟨f x⟩
+    hp.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj ⟨f x⟩
   have key {y : X} {b : B} (hb : b ∈ U) (he : (⟨ξ b⟩ : WithHorizontalLeafTopology A) = ⟨f y⟩) :
       b = c y ∧ f y = ξ (c y) := by
     have he' : ξ b = f y := congrArg toTotalSpace he
@@ -219,7 +219,7 @@ theorem exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
   exact (key hb' he').2
 
 /-- A continuous map into the leaf topology is horizontal if the leaf projection is continuous. -/
-theorem isHorizontalMap_of_continuous_mk
+theorem _root_.Continuous.isHorizontalMap_of_continuous_mk
     (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
     {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
     {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
@@ -234,8 +234,9 @@ theorem isHorizontalMap_of_continuous_mk
     exact Submodule.zero_mem _
   have hc := ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).mdifferentiable (by simp)
     (f x)).comp x hfx
-  obtain ⟨ξ, U, hU, hx, hξ, h⟩ := exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
-    (c := ManifoldTotalSpace.proj G P ∘ f) hp hf (fun _ ↦ rfl) x
+  obtain ⟨ξ, U, hU, hx, hξ, h⟩ :=
+    hp.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+      (c := ManifoldTotalSpace.proj G P ∘ f) hf (fun _ ↦ rfl) x
   refine mem_horizontalDistribution.2 ((mpullback_apply_one (F := EG) _ A.val x v).symm.trans ?_)
   rw [h.mpullback_eq, mpullback_apply_one, mfderiv_comp_apply x (hξ.mdifferentiableAt hU hx) hc]
   exact mem_horizontalDistribution.1 (hξ.mfderiv_mem _ hx _)
@@ -362,7 +363,7 @@ theorem isTopologicalBasis (hA : IsConnectionForm A)
     exact ⟨⟨c, (hVU hc).1, rfl⟩,
       ⟨c, (hVU hc).2, congrArg WithHorizontalLeafTopology.mk (hsub hc).2.symm⟩⟩
   · refine sUnion_eq_univ_iff.2 fun x ↦ ?_
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
+    obtain ⟨s, U, hU, hs, hx⟩ := hp.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj x
     exact ⟨_, ⟨s, U, hU, hs, rfl⟩, hx⟩
 
 end Horizontal
@@ -375,7 +376,7 @@ theorem gaugeCurvature_eq_zero_of_continuous_proj [PrincipalBundle G P] [FiniteD
     (hp : Continuous (proj : WithHorizontalLeafTopology A → B)) : gaugeCurvature β A = 0 := by
   refine Subtype.ext (funext fun p ↦ ?_)
   obtain ⟨ξ, U, hU, hξ, b, hb, he⟩ :=
-    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp ⟨p⟩
+    hp.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj ⟨p⟩
   rw [← show ξ b = p from congrArg toTotalSpace he]
   exact hξ.gaugeCurvature_val_eq_zero hβ hA hU hb
 
@@ -422,7 +423,7 @@ theorem isQuotientCoveringMap_proj_of_continuous [PrincipalBundle G P] (hA : IsC
       exact proj_smul g e₂
   disjoint := by
     intro x
-    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
+    obtain ⟨s, U, hU, hs, hx⟩ := hp.exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj x
     refine ⟨_, (isOpen_image_mk hs hU).mem_nhds hx, fun g ↦ ?_⟩
     rintro ⟨_, ⟨_, ⟨c, hc, rfl⟩, hgc⟩, ⟨c', hc', hc'e⟩⟩
     -- A point `s c · g` of the image of `s` lies over `c`, so it is `s c` itself.
@@ -447,11 +448,10 @@ theorem isQuotientCoveringMap_proj [PrincipalBundle G P] [FiniteDimensional ℝ 
 
 section Transport
 
-variable [PrincipalBundle G P]
-
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] in
 /-- A differentiable curve lifts through the leaf covering on all of ℝ. Its lift is horizontal,
 so the chosen horizontal lift projects to the curve without a completeness assumption. -/
-private theorem proj_horizontalLift_of_isCoveringMap (hA : IsConnectionForm A)
+theorem _root_.IsCoveringMap.proj_horizontalLift
     (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {c : ℝ → B}
     (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s : ℝ} {x₀ : ManifoldTotalSpace G P}
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = c s) (t : ℝ) :
@@ -463,12 +463,12 @@ private theorem proj_horizontalLift_of_isCoveringMap (hA : IsConnectionForm A)
   have hfc : ∀ u, ManifoldTotalSpace.proj G P (f u) = c u := congrFun hFc
   have hd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) f := fun u ↦ by
     obtain ⟨ξ, U, hU, hu, hξ, h⟩ :=
-      exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk hp.continuous hf hfc u
+      hp.continuous.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk hf hfc u
     exact ((hξ.mdifferentiableAt hU hu).comp u (hc u)).congr_of_eventuallyEq h
-  have he := hA.eq_horizontalLift hd
-    (isHorizontalMap_of_continuous_mk hp.continuous hf) hfc s
-  rw [show f s = x₀ from congrArg toTotalSpace hFs] at he
-  rw [← he, hfc]
+  exact proj_horizontalLift_of_exists A c s x₀
+    ⟨f, hd, hp.continuous.isHorizontalMap_of_continuous_mk hf, hfc, congrArg toTotalSpace hFs⟩ t
+
+variable [PrincipalBundle G P]
 
 /-- **Path lifting through the leaf covering agrees with horizontal lift.** If `γ` agrees on
 `[0, 1]` with a differentiable curve `c`, its lift from `x₀` over `c 0` is the restriction of the
@@ -484,7 +484,7 @@ theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
     (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
       (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
   have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
-    ⟨hcont, funext fun t ↦ by simp [proj_horizontalLift_of_isCoveringMap hA hp hc hx₀c, hγc],
+    ⟨hcont, funext fun t ↦ by simp [hp.proj_horizontalLift hc hx₀c, hγc],
       by simp⟩
   exact (congrFun h t).symm
 
@@ -629,7 +629,7 @@ theorem holonomy_ofCurve (hA : IsConnectionForm A)
     holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       PrincipalBundle.holonomy A γ s t x₀ :=
   holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
-    (fun _ ↦ proj_horizontalLift_of_isCoveringMap hA hp.isCoveringMap hγ (hx₀.trans hs.symm) _)
+    (fun _ ↦ hp.isCoveringMap.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
 
 end Comparison
 

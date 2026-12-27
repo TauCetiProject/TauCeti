@@ -111,9 +111,9 @@ open Bundle Function Manifold MulOpposite
 open scoped ContDiff Manifold
 open TauCeti.UniversalCover (basepointLift)
 open TauCeti.PrincipalBundle.WithHorizontalLeafTopology (universalCoverLift
-  contMDiff_universalCoverLift universalCoverLift_smul proj_universalCoverLift
+  universalCoverLift_smul proj_universalCoverLift
   gaugeCurvature_eq_zero_of_continuous_proj
-  mfderiv_universalCoverLift_mem universalCoverLift_basepointLift)
+  universalCoverLift_basepointLift)
 
 namespace TauCeti
 
@@ -196,12 +196,12 @@ omit [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
 private abbrev pull (k : ℕ) : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k →ₗ[ℝ]
     SmoothForm IB (UniversalCover b₀) EG k :=
   SmoothForm.mpullback (universalCoverLift hp x₀ hx₀)
-    (contMDiff_universalCoverLift hp x₀ hx₀)
+    (hp.contMDiff_universalCoverLift x₀ hx₀)
 
 private theorem pull_self : pull hp x₀ hx₀ 1 A = 0 := by
   refine SmoothBundleForm.ext_eval₁ fun e v ↦ ?_
   rw [SmoothForm.mpullback_apply_one]
-  exact mem_horizontalDistribution.1 (mfderiv_universalCoverLift_mem hp x₀ hx₀ e v)
+  exact mem_horizontalDistribution.1 (hp.mfderiv_universalCoverLift_mem x₀ hx₀ e v)
 
 private theorem pull_gaugeCovariantDeriv
     (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :
@@ -271,7 +271,7 @@ lift. -/
 theorem mextDerivₗ_horizontalPrimitive (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     mextDerivₗ IB 0 (horizontalPrimitive hβ hA hp x₀ hx₀ b) =
       SmoothForm.mpullback (universalCoverLift hp x₀ hx₀)
-        (contMDiff_universalCoverLift hp x₀ hx₀)
+        (hp.contMDiff_universalCoverLift x₀ hx₀)
           ((b : adTensorialForms G P IB IG 1) :
             SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :=
   (existsUnique_primitive hβ hA hp x₀ hx₀ b).choose_spec.1.1
@@ -288,7 +288,7 @@ primitive of the pullback of `b` along the horizontal lift. -/
 theorem horizontalPrimitive_apply_eq_sub {b : LinearMap.ker (adCovariantExtDeriv hβ hA)}
     {f : SmoothForm IB (UniversalCover b₀) EG 0}
     (hf : mextDerivₗ IB 0 f = SmoothForm.mpullback (universalCoverLift hp x₀ hx₀)
-      (contMDiff_universalCoverLift hp x₀ hx₀) ((b : adTensorialForms G P IB IG 1) :
+      (hp.contMDiff_universalCoverLift x₀ hx₀) ((b : adTensorialForms G P IB IG 1) :
         SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)) (e : UniversalCover b₀) :
     (horizontalPrimitive hβ hA hp x₀ hx₀ b).val e 0 =
       f.val e 0 - f.val (basepointLift b₀) 0 := by
@@ -317,7 +317,7 @@ theorem horizontalPrimitive_smul (b : LinearMap.ker (adCovariantExtDeriv hβ hA)
     rw [SmoothForm.mextDerivₗ_mpullback, SmoothForm.mextDerivₗ_mapCoeff,
       mextDerivₗ_horizontalPrimitive]
     exact (mem_adTensorialForms.1 b.val.property).mpullback_smul_mpullback
-      (contMDiff_universalCoverLift hp x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ γ)
+      (hp.contMDiff_universalCoverLift x₀ hx₀) (universalCoverLift_smul hp x₀ hx₀ γ)
   have h := SmoothForm.apply_sub_apply_eq_of_mextDerivₗ_eq hd e (basepointLift b₀)
   simp only [SmoothForm.mpullback_apply_zero, SmoothForm.coe_mapCoeff,
     RoughForm.mapCoeff_apply] at h
@@ -369,12 +369,12 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
   obtain ⟨C, hC, rfl, hCs, hCt⟩ := UniversalCover.exists_contMDiff_lift_ofCurve hc hs ht
   set γ := FundamentalGroup.ofCurve hc.continuous hs ht
   set f := horizontalPrimitive hβ hA hp x₀ hx₀ b
-  have hsm := contMDiff_universalCoverLift hp x₀ hx₀
+  have hsm := hp.contMDiff_universalCoverLift x₀ hx₀
   -- The horizontal period is the increment of the primitive along the lift `C` of the loop.
   have hper : horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
       (UniversalCover.proj ∘ C) s t x₀ =
         f.val (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) 0 := by
-    have hlift := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift hp x₀ hx₀
+    have hlift := hp.universalCoverLift_comp_eq_horizontalLift x₀ hx₀
       hA (hC.mdifferentiable (by simp)) s
     rw [hCs, universalCoverLift_basepointLift] at hlift
     rw [horizontalPeriod_def, ← hlift, ← pathIntegral_mpullback _
@@ -420,7 +420,7 @@ vanishes at `x₀`: the section whose pullback along the horizontal lift is `f`.
 private theorem exists_adCovariantDeriv_eq (b : LinearMap.ker (adCovariantExtDeriv hβ hA))
     (hb : periodCocycle hβ hA hp x₀ hx₀ b = 0) :
     ∃ ξ, evalAdTensorialForms IB IG x₀ ξ = 0 ∧ adCovariantDeriv hβ hA ξ = b := by
-  have hs := contMDiff_universalCoverLift hp x₀ hx₀
+  have hs := hp.contMDiff_universalCoverLift x₀ hx₀
   have hsp := proj_universalCoverLift hp x₀ hx₀
   set f := horizontalPrimitive hβ hA hp x₀ hx₀ b
   have hf (γ : FundamentalGroup B b₀) : f.val (γ • (basepointLift b₀ : UniversalCover b₀)) 0 = 0 :=
@@ -539,7 +539,7 @@ private theorem exists_smoothForm_smul_eq
 /-- **Every cocycle is a period cocycle**, over a connected σ-compact Hausdorff base. -/
 theorem periodCocycle_surjective : Surjective (periodCocycle hβ hA hp x₀ hx₀) := by
   intro c
-  have hs := contMDiff_universalCoverLift hp x₀ hx₀
+  have hs := hp.contMDiff_universalCoverLift x₀ hx₀
   have hsp := proj_universalCoverLift hp x₀ hx₀
   obtain ⟨f, hf⟩ := exists_smoothForm_smul_eq hp x₀ hx₀ c
   -- The differential of `f` satisfies `γ^* df = Ad(ρ γ) ∘ df`, so it descends to a tensorial `b`.

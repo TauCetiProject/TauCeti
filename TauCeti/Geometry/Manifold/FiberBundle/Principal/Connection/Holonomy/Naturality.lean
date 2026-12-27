@@ -100,23 +100,19 @@ theorem continuous_mk_mpullback (hA' : IsConnectionForm A')
       (⟨f x.toTotalSpace⟩ : WithHorizontalLeafTopology A') := by
   have hfd : MDifferentiable (IB.prod IG) (IB'.prod IG) f := hf.mdifferentiable (by simp)
   refine continuous_iff_continuousAt.2 fun x ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ :=
-    exists_isHorizontalSectionOn_mem_image_mk_of_continuous_proj hp x
+  obtain ⟨s, U, hU, hx, hs, he⟩ :=
+    hp.exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk (f := toTotalSpace)
+      (c := proj) continuous_id (fun y ↦ (proj_def y).symm) x
   -- For a horizontal local section `s` of `f^* A'`, the map `f ∘ s` is horizontal for `A'`.
   have hfs : ContinuousOn (fun y ↦ (⟨f (s y)⟩ : WithHorizontalLeafTopology A')) U :=
     continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA' hU
       (fun y hy ↦ ((hfd _).comp y (hs.mdifferentiableAt hU hy)).mdifferentiableWithinAt)
       (fun y hy v ↦ by
         rw [← comp_def f s, mfderiv_comp_apply y (hfd _) (hs.mdifferentiableAt hU hy)]
-        have hv := hs.mfderiv_mem y hy v
-        rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one,
-          ← mem_horizontalDistribution] at hv)
-  have hxb : proj x = b := by rw [← hb, proj_mk, hs.proj_apply b hbU]
-  -- On the image of `s`, a neighbourhood of `x`, the map is `f ∘ s` composed with the projection.
-  refine ((hfs.continuousAt (hU.mem_nhds (hxb ▸ hbU))).comp hp.continuousAt).congr ?_
-  filter_upwards [(isOpen_image_mk hs hU).mem_nhds ⟨b, hbU, hb⟩]
-  rintro _ ⟨y, hy, rfl⟩
-  simp only [comp_apply, proj_mk, hs.proj_apply y hy]
+        exact IsConnectionForm.mfderiv_mem_horizontalDistribution_of_mem_mpullback hf _ _
+          (hs.mfderiv_mem y hy v))
+  refine ((hfs.continuousAt (hU.mem_nhds hx)).comp hp.continuousAt).congr ?_
+  exact he.mono fun _ h ↦ congrArg (fun z ↦ (⟨f z⟩ : WithHorizontalLeafTopology A')) h.symm
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
