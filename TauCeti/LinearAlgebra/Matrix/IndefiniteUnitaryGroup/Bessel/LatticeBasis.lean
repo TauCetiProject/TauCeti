@@ -14,9 +14,17 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 The space `V = (ϱ hyperbolic planes) ⊕ X₀ ⊕ Ez`, with `X₀ = R^κ`, has the standard basis
 `e_a, x_i, z, e*_a`, in which the Gram matrix is `splitGram ϱ (middleGram N)`. Given a unit `π`
-with `N = π (star π)` and an index `k₀ : κ`, the lattice basis replaces `x_{k₀}` by
+with `N = (star π) π` and an index `k₀ : κ`, the lattice basis replaces `x_{k₀}` by
 `x_{k₀}/(star π) + z/N`. This file gives the change-of-basis matrix and the Gram matrix in the
 lattice basis.
+
+The purpose of the lattice basis is to fix the integral structure on `V`. Over the finite adeles,
+its integral span is the lattice whose stabiliser in the unitary group of `V` is the compact open
+subgroup used in the Bessel construction, and the level subgroups are the kernels of reduction in
+these coordinates. The new vector is isotropic and pairs with `z` to `-1`, so the Gram matrix
+`latticeMiddleGram` is invertible over every ring containing `N`, whereas `middleGram N` is
+invertible only where `N` is. It is therefore the form that the integral points preserve and that
+can be reduced modulo a prime dividing `N`.
 
 ## Main definitions
 
@@ -29,7 +37,7 @@ lattice basis.
   `x_{k₀}` with `z` and fixes every other basis vector; it is a dilation at `x_{k₀}` composed with
   a transvection into `z`.
 * `TauCeti.conjTranspose_besselLatticeBasis_mul_splitGram_mul`: the change of basis carries the
-  standard Gram matrix to `splitGram ϱ (latticeMiddleGram N)`.
+  standard Gram matrix to `splitGram ϱ (latticeMiddleGram κ k₀ N)`.
 * `TauCeti.latticeMiddleGram_def` and the entry lemmas `TauCeti.latticeMiddleGram_inl_inl`, …:
   the Gram matrix in the lattice basis, entry by entry; `TauCeti.isUnit_latticeMiddleGram`: it is
   invertible.
@@ -58,7 +66,7 @@ section LatticeGram
 variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*} [Zero R] [One R] [Neg R]
 
 /-- The Gram matrix of `X₀ ⊕ Ez` in the lattice basis `x_i` (`i ≠ k₀`), `x'_{k₀}`, `z`, where
-`x'_{k₀} = x_{k₀}/(star π) + z/N` and `N = π (star π)`: the `x_i` have square `1`, `x'_{k₀}` is
+`x'_{k₀} = x_{k₀}/(star π) + z/N` and `N = (star π) π`: the `x_i` have square `1`, `x'_{k₀}` is
 isotropic and pairs with `z` to `-1`, and `z` has square `-N`. -/
 def latticeMiddleGram (N : R) : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
   let c : Matrix κ Unit R := Matrix.single k₀ () (-1)
@@ -97,17 +105,17 @@ end LatticeGram
 
 section LatticeGramRing
 
-variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*} [Ring R]
+variable (κ : Type*) [DecidableEq κ] (k₀ : κ) {R : Type*}
 
 /-- Mapping `latticeMiddleGram κ k₀ N` entrywise along a ring map replaces `N` by its image. -/
 @[simp]
-theorem map_latticeMiddleGram {S : Type*} [Ring S] (f : R →+* S) (N : R) :
+theorem map_latticeMiddleGram [NonAssocRing R] {S : Type*} [NonAssocRing S] (f : R →+* S) (N : R) :
     (latticeMiddleGram κ k₀ N).map f = latticeMiddleGram κ k₀ (f N) := by
   ext (i | u) (j | v) <;> simp [apply_ite f]
 
-/-- The Gram matrix in the lattice basis is hermitian when `N` is self-adjoint, as `N = π (star π)`
+/-- The Gram matrix in the lattice basis is hermitian when `N` is self-adjoint, as `N = (star π) π`
 is. -/
-theorem isHermitian_latticeMiddleGram [StarRing R] {N : R} (hN : star N = N) :
+theorem isHermitian_latticeMiddleGram [NonAssocRing R] [StarRing R] {N : R} (hN : star N = N) :
     (latticeMiddleGram κ k₀ N).IsHermitian := by
   ext (i | u) (j | v) <;> simp [apply_ite star, hN]
   -- the entries at `i, j : κ`, where the two conditions differ by `i = j`
@@ -116,7 +124,8 @@ theorem isHermitian_latticeMiddleGram [StarRing R] {N : R} (hN : star N = N) :
 /-- The middle Gram matrix in the lattice basis is invertible: on `x'_{k₀}, z`, where
 `x'_{k₀} = x_{k₀}/(star π) + z/N`, it is `!![0, -1; -1, -N]`, with inverse `!![N, -1; -1, 0]`,
 and it is `1` on the `x_i` with `i ≠ k₀`. -/
-theorem isUnit_latticeMiddleGram [Fintype κ] (N : R) : IsUnit (latticeMiddleGram κ k₀ N) := by
+theorem isUnit_latticeMiddleGram [Fintype κ] [Ring R] (N : R) :
+    IsUnit (latticeMiddleGram κ k₀ N) := by
   let L' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
     Matrix.fromBlocks (Matrix.diagonal (Function.update 1 k₀ N))
       (Matrix.single k₀ () (-1)) (Matrix.single () k₀ (-1)) 0
@@ -151,9 +160,11 @@ section LatticeBasis
 
 variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [Ring R] [StarMul R]
 
-/-- The invertible matrix whose columns are the lattice basis: `e_a`, `x_i` for `i ≠ k₀`,
-`x_{k₀}/(star π) + z/N`, `z`, `e*_a`. It is the dilation of `x_{k₀}` by `star π⁻¹` followed by the
-transvection adding `π⁻¹` times the `x_{k₀}` coordinate to the `z` coordinate. -/
+/-- The invertible matrix whose columns are the lattice basis attached to the unit `p`: `e_a`,
+`x_i` for `i ≠ k₀`, the vector with `x_{k₀}` coordinate `star p⁻¹` and `z` coordinate
+`p⁻¹ * star p⁻¹`, then `z` and `e*_a`. As `p⁻¹ * star p⁻¹` is the inverse of `N = star p * p`, the
+changed vector is `x_{k₀}/(star p) + z/N`. The matrix is the dilation of `x_{k₀}` by `star p⁻¹`
+followed by the transvection adding `p⁻¹` times the `x_{k₀}` coordinate to the `z` coordinate. -/
 def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R :=
   transvectionUnit
       (show BesselIndex.z ϱ κ ≠ (Sum.inr (Sum.inl (Sum.inl k₀)) : BesselIndex ϱ κ) by
@@ -162,7 +173,8 @@ def besselLatticeBasis (ϱ : ℕ) (p : Rˣ) : GL (BesselIndex ϱ κ) R :=
     GeneralLinearGroup.diagonal (Pi.mulSingle (Sum.inr (Sum.inl (Sum.inl k₀))) (star p⁻¹))
 
 /-- The matrix of `besselLatticeBasis`: the identity outside `X₀ ⊕ Ez`, and on `X₀ ⊕ Ez` the
-columns `x_i` for `i ≠ k₀`, `x_{k₀}/(star π) + z/N` and `z`. -/
+columns `x_i` for `i ≠ k₀`, the vector with `x_{k₀}` coordinate `star p⁻¹` and `z` coordinate
+`p⁻¹ * star p⁻¹`, and `z`. -/
 @[simp]
 theorem coe_besselLatticeBasis (ϱ : ℕ) (p : Rˣ) :
     ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
@@ -191,33 +203,37 @@ theorem besselLatticeBasis_mem_columnRowFixingSubgroup (ϱ : ℕ) (p : Rˣ) :
   rintro (b | (m | u) | b) hj (a | (m' | u') | a) <;>
     simp_all [coe_besselLatticeBasis, Matrix.one_apply]
 
-end LatticeBasis
-
-section LatticeBasisComm
-
-variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R]
-
-/-- The change of basis to the lattice basis intertwines the standard and lattice Gram
-matrices. -/
-theorem conjTranspose_besselLatticeBasis_mul_splitGram_mul [StarRing R] (ϱ : ℕ) (p : Rˣ) (N : R)
-    (hN : (p : R) * star (p : R) = N) :
+/-- The change of basis to the lattice basis intertwines the standard and lattice Gram matrices,
+for `N = star p * p`. The order of the factors matters when `R` is not commutative. -/
+theorem conjTranspose_besselLatticeBasis_mul_splitGram_mul (ϱ : ℕ) (p : Rˣ) (N : R)
+    (hN : star (p : R) * (p : R) = N) :
     ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)ᴴ *
         splitGram ϱ (middleGram N) *
       ((besselLatticeBasis κ k₀ ϱ p : GL (BesselIndex ϱ κ) R) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
       splitGram ϱ (latticeMiddleGram κ k₀ N) := by
-  subst hN
+  -- `p⁻¹ * star p⁻¹`, the `z` coordinate of the changed vector, is the inverse of `N`
+  have hmul : N * (((p⁻¹ : Rˣ) : R) * star ((p⁻¹ : Rˣ) : R)) = 1 := by
+    simpa [← hN] using (star p * p).mul_inv
+  have hinv : ((p⁻¹ : Rˣ) : R) * star ((p⁻¹ : Rˣ) : R) * N = 1 := by
+    simpa [← hN] using (star p * p).inv_mul
   let A : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
     Matrix.fromBlocks (Matrix.diagonal (Pi.mulSingle k₀ (star ((p⁻¹ : Rˣ) : R)))) 0
       (Matrix.single () k₀ (((p⁻¹ : Rˣ) : R) * star ((p⁻¹ : Rˣ) : R))) 1
-  have h_mid : Aᴴ * middleGram ((p : R) * star (p : R)) * A =
-      latticeMiddleGram κ k₀ ((p : R) * star (p : R)) := by
+  have h_mid : Aᴴ * middleGram N * A = latticeMiddleGram κ k₀ N := by
     ext (i | i) (j | j) <;>
-      simp [A, latticeMiddleGram, Pi.mulSingle_apply, Matrix.fromBlocks_conjTranspose,
-        Matrix.mul_apply, Matrix.diagonal_apply, Matrix.one_apply, Matrix.single_apply] <;>
-      grind [star_star, star_mul, star_one, star_zero, Units.mul_inv, Units.inv_mul]
+      simp [A, Pi.mulSingle_apply, Matrix.fromBlocks_conjTranspose, Matrix.mul_apply,
+        Matrix.diagonal_apply, Matrix.one_apply, Matrix.single_apply, apply_ite star, hmul,
+        hinv] <;>
+      grind
   rw [coe_besselLatticeBasis, conjTranspose_fromBlocks_mul_hyperbolicGram_mul_fromBlocks, h_mid]
+
+end LatticeBasis
+
+section LatticeBasisComm
+
+variable (κ : Type*) [Fintype κ] [DecidableEq κ] (k₀ : κ) {R : Type*} [CommRing R]
 
 /-- The lattice basis is block upper triangular for the levels of the split form: it only mixes
 the middle basis vectors, which all have the level `ϱ`. -/

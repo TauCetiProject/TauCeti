@@ -180,15 +180,14 @@ theorem splitGram_mul_splitGram {R : Type*} [NonAssocSemiring R] {μ : Type*} [F
 
 /-- Congruence by the block-diagonal matrix `diag(1, A, 1)` keeps the hyperbolic pairs and replaces
 the middle block `T` of `hyperbolicGram` by `Aᴴ * T * A`. -/
-theorem conjTranspose_fromBlocks_mul_hyperbolicGram_mul_fromBlocks {R : Type*} [Semiring R]
-    [StarRing R] {ι μ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype μ]
+theorem conjTranspose_fromBlocks_mul_hyperbolicGram_mul_fromBlocks {R : Type*}
+    [NonAssocSemiring R] [StarMul R] {ι μ ν : Type*} [Fintype ι] [DecidableEq ι] [Fintype μ]
     (T : Matrix μ μ R) (A : Matrix μ ν R) :
     (fromBlocks 1 0 0 (fromBlocks A 0 0 1) : Matrix (ι ⊕ μ ⊕ ι) (ι ⊕ ν ⊕ ι) R)ᴴ *
         hyperbolicGram ι T * fromBlocks 1 0 0 (fromBlocks A 0 0 1) =
       hyperbolicGram ι (Aᴴ * T * A) := by
-  rw [hyperbolicGram_eq_fromBlocks, hyperbolicGram_eq_fromBlocks]
-  simp [fromBlocks_conjTranspose, fromBlocks_multiply, fromCols_mul_fromBlocks,
-    fromBlocks_mul_fromRows]
+  ext (i | i | i) (j | j | j) <;>
+    simp [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, apply_ite star]
 
 /-- The split Gram matrix of an invertible middle block is invertible: its inverse is the split
 Gram matrix of the inverse block. -/
