@@ -237,19 +237,15 @@ theorem exists_orthogonalNormalizerRepresentation_eq
       (k : GL m ℝ) ∈ (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne ∧
         G.orthogonalNormalizerRepresentation 𝔞 k = (w : 𝔞 →ₗ[ℝ] 𝔞) := by
   set K₀ := (G ⊓ unitarySubgroup (GL m ℝ)).ambientConnectedComponentOfOne
-  let φ : G.orthogonalNormalizer 𝔞 →* 𝔞 ≃ₗ[ℝ] 𝔞 :=
-    (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ 𝔞).toMonoidHom.comp
-      (G.orthogonalNormalizerRepresentation 𝔞).asGroupHom
-  have hφ (k : G.orthogonalNormalizer 𝔞) :
-      (φ k : 𝔞 →ₗ[ℝ] 𝔞) = G.orthogonalNormalizerRepresentation 𝔞 k := by
-    simp [φ, Representation.asGroupHom_apply]
-  suffices h : G.restrictedWeylGroup 𝔞 ≤ (K₀.subgroupOf (G.orthogonalNormalizer 𝔞)).map φ by
+  suffices h : G.restrictedWeylGroup 𝔞 ≤ (K₀.subgroupOf (G.orthogonalNormalizer 𝔞)).map
+      (G.orthogonalNormalizerToLinearEquiv 𝔞) by
     obtain ⟨k, hk, rfl⟩ := mem_map.1 (h hw)
-    exact ⟨k, mem_subgroupOf.1 hk, (hφ k).symm⟩
+    exact ⟨k, mem_subgroupOf.1 hk, (coe_orthogonalNormalizerToLinearEquiv k).symm⟩
   refine restrictedWeylGroup_le_iff.2 fun μ hμ ⟨X, hX, hX0, hXμ⟩ ↦ ?_
   obtain ⟨-, k, -, hk, hkw⟩ :=
     h𝔞.exists_orthogonalNormalizerRepresentation_eq_reflection hμ hX (hstar X hX) hX0 hXμ
-  exact mem_map.2 ⟨k, mem_subgroupOf.2 hk, LinearEquiv.toLinearMap_injective ((hφ k).trans hkw)⟩
+  exact mem_map.2 ⟨k, mem_subgroupOf.2 hk,
+    LinearEquiv.toLinearMap_injective ((coe_orthogonalNormalizerToLinearEquiv k).trans hkw)⟩
 
 end IsMaximalAbelianSymmetric
 

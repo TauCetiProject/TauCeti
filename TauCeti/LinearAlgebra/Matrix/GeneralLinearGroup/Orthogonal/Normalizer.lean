@@ -61,6 +61,8 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 
 * `Subgroup.orthogonalCentralizer`, `Subgroup.orthogonalNormalizer`: `M = Z_K(s)` and `N_K(𝔞)`.
 * `Subgroup.orthogonalNormalizerRepresentation`: the action of `N_K(𝔞)` on `𝔞`.
+* `Subgroup.orthogonalNormalizerToLinearEquiv`: the same action, as a homomorphism to the group of
+  linear automorphisms of `𝔞`.
 * `Subgroup.orthogonalWeylRepresentation`: the induced faithful action of `N_K(𝔞) / M` on `𝔞`.
 
 ## Main results
@@ -74,7 +76,9 @@ is `TauCeti.unitaryNormalizerPosDiagonal`.
 * `Subgroup.inv_mul_mul_mem_of_mem_orthogonalNormalizer`: `k⁻¹ * H * k ∈ 𝔞` for `k ∈ N_K(𝔞)` and
   `H ∈ 𝔞`.
 * `Subgroup.orthogonalCentralizer_le_orthogonalNormalizer`: `M ≤ N_K(𝔞)`.
-* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`.
+* `Subgroup.ker_orthogonalNormalizerRepresentation`: the kernel of the action on `𝔞` is `M`;
+  `Subgroup.ker_orthogonalNormalizerToLinearEquiv` is the same for the homomorphism to the linear
+  automorphisms.
 * `Subgroup.orthogonalWeylRepresentation_injective`: `N_K(𝔞) / M` acts faithfully on `𝔞`.
 * `Subgroup.isClosed_orthogonalCentralizer`, `Subgroup.isClosed_orthogonalNormalizer`,
   `Subgroup.isCompact_orthogonalCentralizer`, `Subgroup.isCompact_orthogonalNormalizer`:
@@ -232,6 +236,14 @@ theorem coe_orthogonalNormalizerRepresentation_apply (k : G.orthogonalNormalizer
     (mem_orthogonalNormalizer.1 k.property).2.1]
   simp [orthogonalNormalizerRepresentation, Subrepresentation.toRepresentation]
 
+/-- The action of `k ∈ N_K(𝔞)` on `𝔞` is the conjugation action of `GL m ℝ` on matrices. -/
+theorem coe_orthogonalNormalizerRepresentation_eq_smul (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    (G.orthogonalNormalizerRepresentation 𝔞 k H : Matrix m m ℝ) =
+      ConjAct.toConjAct (k : GL m ℝ) • (H : Matrix m m ℝ) := by
+  rw [coe_orthogonalNormalizerRepresentation_apply,
+    TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup
+      (mem_orthogonalNormalizer.1 k.property).2.1]
+
 /-- The kernel of the action of `N_K(𝔞)` on `𝔞` is `M = Z_K(𝔞)`. -/
 theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
     (𝔞 : Submodule ℝ (Matrix m m ℝ)) :
@@ -248,6 +260,34 @@ theorem ker_orthogonalNormalizerRepresentation (G : Subgroup (GL m ℝ))
   · rw [coe_orthogonalNormalizerRepresentation_apply, one_apply_eq_self]
     exact (TauCeti.mul_mul_transpose_eq_iff_commute_of_mem_unitarySubgroup hu H).2
       (h H H.property)
+
+variable (G 𝔞) in
+/-- The action `H ↦ k * H * kᵀ` of `N_K(𝔞)` on `𝔞`, as a homomorphism to the group of linear
+automorphisms of `𝔞`. As a representation it is `Subgroup.orthogonalNormalizerRepresentation`. -/
+def orthogonalNormalizerToLinearEquiv : G.orthogonalNormalizer 𝔞 →* 𝔞 ≃ₗ[ℝ] 𝔞 :=
+  (LinearMap.GeneralLinearGroup.generalLinearEquiv ℝ 𝔞).toMonoidHom.comp
+    (G.orthogonalNormalizerRepresentation 𝔞).asGroupHom
+
+@[simp]
+theorem coe_orthogonalNormalizerToLinearEquiv (k : G.orthogonalNormalizer 𝔞) :
+    (G.orthogonalNormalizerToLinearEquiv 𝔞 k : 𝔞 →ₗ[ℝ] 𝔞) =
+      G.orthogonalNormalizerRepresentation 𝔞 k := by
+  simp [orthogonalNormalizerToLinearEquiv, Representation.asGroupHom_apply]
+
+@[simp]
+theorem orthogonalNormalizerToLinearEquiv_apply (k : G.orthogonalNormalizer 𝔞) (H : 𝔞) :
+    G.orthogonalNormalizerToLinearEquiv 𝔞 k H = G.orthogonalNormalizerRepresentation 𝔞 k H :=
+  LinearMap.congr_fun (coe_orthogonalNormalizerToLinearEquiv k) H
+
+/-- The elements of `N_K(𝔞)` acting trivially on `𝔞` are those of `M = Z_K(𝔞)`. -/
+theorem ker_orthogonalNormalizerToLinearEquiv (G : Subgroup (GL m ℝ))
+    (𝔞 : Submodule ℝ (Matrix m m ℝ)) : (G.orthogonalNormalizerToLinearEquiv 𝔞).ker =
+      (G.orthogonalCentralizer 𝔞).subgroupOf (G.orthogonalNormalizer 𝔞) := by
+  rw [← ker_orthogonalNormalizerRepresentation]
+  ext k
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, ← coe_orthogonalNormalizerToLinearEquiv,
+    ← LinearEquiv.toLinearMap_inj]
+  rfl
 
 /-- `M = Z_K(𝔞)` is a normal subgroup of `N_K(𝔞)`. -/
 instance normal_orthogonalCentralizer_subgroupOf (G : Subgroup (GL m ℝ))
