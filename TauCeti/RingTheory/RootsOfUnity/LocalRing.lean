@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Basic
-import Mathlib.FieldTheory.Separable
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
@@ -133,8 +132,10 @@ theorem aeval_minpoly_eq_zero_of_aeval_residue_eq_zero {A S : Type*} [CommRing A
     simpa only [map_natCast] using (residue_ne_zero_iff_isUnit _).2 hn
   refine aeval_eq_zero_of_dvd_of_aeval_residue_eq_zero (p := X ^ n - 1)
     (minpoly.isIntegrallyClosed_dvd hζA (by simp [hζ])) ?_ (by simp [hξ]) hres
-  simpa using (X_pow_sub_one_separable_iff.2 hn').aeval_derivative_ne_zero
-    (x := residue R ξ) (by simp [← map_pow, hξ])
+  have hξ0 : IsUnit (residue R ξ) := .of_pow_eq_one (by rw [← map_pow, hξ, map_one]) hn0.ne'
+  rw [derivative_sub, derivative_X_pow, derivative_one, sub_zero, map_mul, map_pow, aeval_C,
+    aeval_X, map_natCast]
+  exact mul_ne_zero hn' (pow_ne_zero _ hξ0.ne_zero)
 
 end TauCeti
 
