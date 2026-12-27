@@ -17,6 +17,7 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.FiniteSet
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 
 /-!
 # Cohomological bounds from finite homogeneous covers of Proj
@@ -213,13 +214,11 @@ theorem subsingleton_cohomology_of_topologicalKrullDim_fiber_closedPoint_lt_of_i
   rw [hs₀] at hq
   have := TauCeti.AlgebraicGeometry.isNoetherian_of_finiteType (p.fiberToSpecResidueField s)
   obtain ⟨a, ha, hs⟩ := p.exists_mem_fiberSubsetOpen_iSup_preimage_basicOpen f s hq
-  -- The only open of `Spec R` containing the closed point is `Spec R` itself.
-  have hle :=
-    (p.le_fiberSubsetOpen_iff _ ⊤).mp ((IsLocalRing.closedPoint_mem_iff _).mp (hs₀ ▸ hs)).ge
-  rw [Scheme.Hom.preimage_top] at hle
+  -- An open containing the whole closed fibre is all of `X`.
+  have hcov := p.eq_top_of_closedFiber_subset _ fun x hx ↦
+    (p.mem_fiberSubsetOpen _ s).mp hs x (hx.trans hs₀)
   exact f.subsingleton_cohomology_of_card_le_of_isAffineHom_to_proj (s := Finset.univ) a
-    (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using top_unique hle) F q
-    (by simp)
+    (fun j _ ↦ ha j) (by simpa only [Finset.mem_univ, iSup_pos] using hcov) F q (by simp)
 
 /-- **Vanishing of higher direct images above the fibre dimension.** Let `p : X ⟶ S` be
 universally closed and locally of finite type, to a scheme with affine diagonal (for instance a
