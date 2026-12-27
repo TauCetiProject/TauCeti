@@ -66,7 +66,7 @@ noncomputable section
 
 open CategoryTheory Limits TopologicalSpace Topology Function TauCeti.DerivedDeRham
 
-universe w w' w'' w''' u
+universe w w' w'' w''' u vY vSubY
 
 namespace TopCat.Sheaf
 
@@ -232,9 +232,9 @@ end Refinement
 `f ⁻¹' Z`. -/
 theorem IsPerfectConstantOn.pullback
     [HasDerivedCategory.{w''} ((TopCat.of Z).Sheaf (ModuleCat.{u} Λ))]
-    [HasDerivedCategory.{w} (Y.Sheaf (ModuleCat.{u} Λ))]
+    [HasDerivedCategory.{vY} (Y.Sheaf (ModuleCat.{u} Λ))]
     (hK : IsPerfectConstantOn K Z) (f : Y ⟶ X)
-    [HasDerivedCategory.{w} ((TopCat.of ↑(f ⁻¹' Z)).Sheaf (ModuleCat.{u} Λ))] :
+    [HasDerivedCategory.{vSubY} ((TopCat.of ↑(f ⁻¹' Z)).Sheaf (ModuleCat.{u} Λ))] :
     IsPerfectConstantOn ((derivedPullback (ModuleCat.{u} Λ) f).obj K) (f ⁻¹' Z) :=
   let j : TopCat.of ↑(f ⁻¹' Z) ⟶ Y := TopCat.ofHom (ContinuousMap.subtypeVal _)
   (hK.isPerfectConstant_pullback (j ≫ f) fun y ↦ y.property).of_iso
@@ -330,8 +330,8 @@ theorem IsPerfectConstructible.isPerfect_stalk (hK : IsPerfectConstructible K) (
 space to a quasi-compact space, for instance a spectral map of spectral spaces, is
 perfect-constructible: the preimages of the strata stratify the source. -/
 theorem IsPerfectConstructible.pullback [CompactSpace X] [QuasiSeparatedSpace Y]
-    [HasDerivedCategory.{w} (Y.Sheaf (ModuleCat.{u} Λ))]
-    [∀ s : Set Y, HasDerivedCategory.{w} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
+    [HasDerivedCategory.{vY} (Y.Sheaf (ModuleCat.{u} Λ))]
+    [∀ s : Set Y, HasDerivedCategory.{vSubY} ((TopCat.of s).Sheaf (ModuleCat.{u} Λ))]
     (hK : IsPerfectConstructible K) (f : Y ⟶ X) (hf : IsSpectralMap f) :
     IsPerfectConstructible ((derivedPullback (ModuleCat.{u} Λ) f).obj K) :=
   hK.preimage_of_isSpectralMap hf fun _ h ↦ h.pullback f

@@ -10,10 +10,12 @@ public import Mathlib.NumberTheory.NumberField.ClassNumber
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.PHilbertClassField.Basic
+public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Splitting
 import TauCeti.NumberTheory.ClassGroup.GaloisInvariant
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedPrimes
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.FixedPrime
+import TauCeti.RingTheory.Ideal.Pointwise
 
 /-!
 # Primes above `p` fixed by complex conjugation in the `p`-Hilbert class field
@@ -51,6 +53,11 @@ Vandiver's conjecture for `p`. For example, `ℚ(ζ₃₇)` has class number `37
 subfield has class number `1`, so of the `37` primes of `H_{37}` above `37` exactly one is fixed by
 `σ`, although they are not all fixed.
 
+The number of primes of `H_q` above `p` is a power of `p`, hence odd, so an involution of `H_q`
+fixes at least one of them, whatever its restriction to `K`
+(`TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one`). This also holds
+for `n = 0`.
+
 ## Main results
 
 * `TauCeti.ClassFieldTheory.fixedSubgroup_algAutCongr_complexConj_eq_bot_iff`: for a CM field `K`
@@ -59,6 +66,8 @@ subfield has class number `1`, so of the `37` primes of `H_{37}` above `37` exac
   class number of `K⁺`.
 * `TauCeti.ClassFieldTheory.existsUnique_conj_fixed_prime_iff_not_dvd_classNumber`: the criterion
   for conjugation-fixed primes above `p`.
+* `TauCeti.ClassFieldTheory.exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one`: an involution of
+  the `p`-Hilbert class field fixes a prime above `p`.
 
 ## References
 
@@ -69,6 +78,7 @@ subfield has class number `1`, so of the `37` primes of `H_{37}` above `37` exac
 public section
 
 open NumberField
+open scoped Pointwise
 
 namespace TauCeti.ClassFieldTheory
 
@@ -151,5 +161,40 @@ theorem existsUnique_conj_fixed_prime_iff_not_dvd_classNumber
     ← TauCeti.NumberField.existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot hK
       h𝔭 hsplit]
   simp only [hX, and_assoc]
+
+/-- **An involution fixes a prime above `p`.** Let `p` be an odd prime and `H` the `p`-Hilbert class
+field of `ℚ(ζ_{p ^ n})`. As the number of primes of `H` above `p` is a power of `p`, every
+automorphism `σ` of `H` with `σ ^ 2 = 1` fixes one of them. -/
+theorem exists_isPrime_natCast_mem_smul_eq_self_of_sq_eq_one {p : ℕ} (n : ℕ) [Fact p.Prime]
+    (hodd : p ≠ 2) {K : Type} [Field K] [NumberField K] [IsCyclotomicExtension {p ^ n} ℚ K]
+    {F H : Type*} [Field F] [Field H] [Algebra K H] [Algebra F H]
+    (e : pHilbertClassField p K ≃ₐ[K] H) {σ : Gal(H/F)} (hσ : σ ^ 2 = 1) :
+    ∃ P : Ideal (𝓞 H), P.IsPrime ∧ (p : 𝓞 H) ∈ P ∧ σ • P = P := by
+  obtain ⟨π, hπ, hp⟩ := IsCyclotomicExtension.Rat.exists_prime_forall_natCast_mem_iff p n K
+  have : (Ideal.span {π}).IsPrime := (Ideal.span_singleton_prime hπ.ne_zero).2 hπ
+  -- The primes above `p` are those above the principal prime `(π)` of `K`.
+  let X := (Ideal.span {π}).primesOver (𝓞 H)
+  have hX (P : Ideal (𝓞 H)) : P ∈ X ↔ P.IsPrime ∧ (p : 𝓞 H) ∈ P := by
+    refine and_congr_right fun _ ↦ (Ideal.liesOver_iff _ _).trans (eq_comm.trans ?_)
+    rw [← hp _ inferInstance, Ideal.mem_comap, map_natCast]
+  have hcard : X.ncard = p ^ (classNumber K).factorization p := by
+    rw [← finrank_pHilbertClassField p K Fact.out, e.toLinearEquiv.finrank_eq]
+    exact ncard_primesOver_pHilbertClassField_eq_finrank_of_isPrincipal e _
+      (by simpa using hπ.ne_zero) ⟨⟨π, rfl⟩⟩
+  have := (Set.finite_of_ncard_ne_zero (hcard ▸ pow_ne_zero _ (NeZero.ne p))).fintype
+  have hmem (P : Ideal (𝓞 H)) (hP : P ∈ X) : σ • P ∈ X := by
+    rw [hX] at hP ⊢
+    have := hP.1
+    exact ⟨inferInstance, Ideal.natCast_mem_pointwise_smul_iff.2 hP.2⟩
+  have hinv (P : Ideal (𝓞 H)) : σ • σ • P = P := by rw [smul_smul, ← sq, hσ, one_smul]
+  let f : Equiv.Perm X :=
+    Function.Involutive.toPerm (fun P ↦ ⟨σ • P.val, hmem _ P.property⟩) fun P ↦ Subtype.ext (hinv P)
+  obtain ⟨P, hP⟩ := Equiv.Perm.exists_fixed_point_of_prime (p := 2) (n := 1) (σ := f)
+    (by
+      rw [Fintype.card_eq_nat_card, Nat.card_coe_set_eq, hcard, ← even_iff_two_dvd,
+        Nat.not_even_iff_odd]
+      exact ((Fact.out : p.Prime).odd_of_ne_two hodd).pow)
+    (Equiv.ext fun P ↦ Subtype.ext (by rw [pow_one, sq]; exact hinv P))
+  exact ⟨P, ((hX _).1 P.property).1, ((hX _).1 P.property).2, congrArg Subtype.val hP⟩
 
 end TauCeti.ClassFieldTheory

@@ -31,7 +31,7 @@ public section
 
 open CategoryTheory Limits TopologicalSpace Opposite
 
-universe u
+universe u v
 
 noncomputable section
 
@@ -85,18 +85,19 @@ namespace Sheaf
 
 open Presheaf
 
-variable {A : Type*} [Category.{u} A] [IndiscreteTopology X]
+variable [IndiscreteTopology X]
 
 /-- On an indiscrete space, a morphism of sheaves is an isomorphism when it is one on global
 sections: the only other open set is the empty one, whose sections are a terminal object. -/
-theorem isIso_of_isIso_app_top {F G : X.Sheaf A} (f : F ⟶ G)
+theorem isIso_of_isIso_app_top {A : Type*} [Category.{v} A] {F G : X.Sheaf A} (f : F ⟶ G)
     [IsIso (f.hom.app (op ⊤))] : IsIso f := by
   apply isIso_iff_isIso_basis (B := fun _ : Unit ↦ ⊤) _ (fun _ ↦ inferInstance)
   refine Opens.isBasis_iff_nbhd.2 fun {U x} hx ↦ ?_
   have hU : U = ⊤ := U.eq_bot_or_top.resolve_left fun h ↦ by simp [h] at hx
   exact ⟨⊤, ⟨(), rfl⟩, Opens.mem_top x, hU.ge⟩
 
-variable [HasColimits A] [HasWeakSheafify (Opens.grothendieckTopology X) A]
+variable {A : Type*} [Category.{u} A] [HasColimits A]
+  [HasWeakSheafify (Opens.grothendieckTopology X) A]
 
 variable (A) in
 /-- On an indiscrete space, every sheaf is the constant sheaf associated with its stalk at any point

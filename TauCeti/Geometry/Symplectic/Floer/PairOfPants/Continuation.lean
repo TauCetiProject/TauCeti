@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Curvature
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Clamp
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -75,6 +76,8 @@ its topological part plus that constant.
   perturbation of `G`, whatever the other neck positions;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_of_nonpos`: for nonpositive neck positions it
   is the pair-of-pants perturbation of `H`;
+  `TauCeti.Floer.pairOfPantsContinuationPerturbation_max_min_of_forall_le`: where every `σ ≤ T`, it
+  only depends on the neck positions clamped to `[0, T]`;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_self`: for `G = H` it is the pair-of-pants
   perturbation of `H`;
   `TauCeti.Floer.pairOfPantsContinuationPerturbation_update_of_le`: below the neck of an end `q`
@@ -230,6 +233,23 @@ theorem pairOfPantsContinuationPerturbation_of_nonpos (hL : ∀ q, L q ≤ 0) :
   · simp [hc]
   · have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
     rw [continuationHomotopy_of_one_le (by dsimp only; linarith [hL q])]
+
+/-- **On a truncation only the neck positions in `[0, T]` matter.** At a point where the signed
+longitudinal coordinate of every end is at most `T`, the perturbation does not change when every
+neck position is clamped to `[0, T]`: a neck below `0` is complete where the cutoff of its end is
+nonzero, and a neck beyond `T` has not begun. -/
+theorem pairOfPantsContinuationPerturbation_max_min_of_forall_le {T : ℝ} {w : ℂ}
+    (h : ∀ q : Puncture, q.endSign * (q.endCoord w).re ≤ T) (L : Puncture → ℝ) (x : M) :
+    pairOfPantsContinuationPerturbation G H (fun q ↦ max 0 (min (L q) T)) w x =
+      pairOfPantsContinuationPerturbation G H L w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsContinuationPerturbation_def]
+  refine Finset.sum_congr rfl fun q _ ↦ ?_
+  by_cases hc : smoothTransition (q.endSign * (q.endCoord w).re - 1) = 0
+  · simp only [hc, zero_mul]
+  have h₁ := (one_lt_endSign_mul_re_endCoord hc).1
+  rw [continuationHomotopy_def, continuationHomotopy_def]
+  dsimp only
+  rw [smoothTransition.sub_max_min h₁.le (h q)]
 
 /-- **Below its neck the position of the neck on an end does not matter.** At a point `w` whose
 signed longitudinal coordinate `σ_q` on the end `q` is at most `a`, the pair-of-pants perturbation

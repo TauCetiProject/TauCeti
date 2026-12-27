@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Adjunction.Mates
 public import Mathlib.Topology.Sheaves.Functors
+public import Mathlib.Topology.Inseparable
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
 import TauCeti.CategoryTheory.Thin
@@ -70,6 +72,15 @@ preadditive category is the constant sheaf with value a zero object.
 * `TopCat.Sheaf.preservesFiniteLimits_pullback`, `TopCat.Sheaf.pullback_additive`: the inverse image
   is left exact and additive.
 * `TopCat.Sheaf.pullback_hom_ext`: morphisms out of an inverse image are determined after the unit.
+* `TopCat.Sheaf.pushforwardSpecializes`: for `f y ⤳ g (p y)` for every `y`, the restriction map
+  `f_* G ⟶ g_* p_* G`.
+* `TopCat.Sheaf.pullbackToPushforwardOfSpecializes`: its mate `g⁻¹ F ⟶ p_* f⁻¹ F`, natural in `F`,
+  with the characterizing property
+  `TopCat.Sheaf.unit_app_comp_pushforward_map_pullbackToPushforwardOfSpecializes_app` and the laws
+  `TopCat.Sheaf.pullbackToPushforwardOfSpecializes_id_app` and
+  `TopCat.Sheaf.pullbackToPushforwardOfSpecializes_comp_app`. For a commutative triangle it is
+  `TopCat.Sheaf.pullbackToPushforwardOfCompEq`
+  (`TopCat.Sheaf.pullbackToPushforwardOfSpecializes_app_of_comp_eq`).
 * `TopCat.Sheaf.pullbackToPushforwardOfCompEq`: for `f ≫ g = h`, the morphism `g^* F ⟶ f_* h^* F`
   adjoint to `TopCat.Sheaf.pullbackCompIsoOfEq`, with its characterization
   `TopCat.Sheaf.unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app`, the naturality
@@ -191,6 +202,27 @@ theorem eqToHom_hom_eq_whiskerRight_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : 
   ext U : 2
   exact (F.obj.map_id _).symm
 
+/-- If `f y ⤳ g (p y)` for every `y`, then `p⁻¹ (g⁻¹ U)` is contained in `f⁻¹ U` for every open
+`U`, and the restriction of sections is a map `f_* G ⟶ g_* p_* G`, natural in the sheaf `G`. -/
+def pushforwardSpecializes (C : Type u) [Category.{v} C] (p : Y ⟶ Z) {f : Y ⟶ X} {g : Z ⟶ X}
+    (h : ∀ y, f y ⤳ g (p y)) : pushforward C f ⟶ pushforward C p ⋙ pushforward C g :=
+  letI τ : Opens.map g ⋙ Opens.map p ⟶ Opens.map f :=
+    { app U := homOfLE fun y hy ↦ (h y).mem_open U.isOpen hy
+      naturality _ _ _ := Subsingleton.elim _ _ }
+  haveI := Functor.isContinuous_comp (Opens.map g) (Opens.map p) (Opens.grothendieckTopology X)
+    (Opens.grothendieckTopology Z) (Opens.grothendieckTopology Y)
+  Functor.sheafPushforwardContinuousNatTrans τ C (Opens.grothendieckTopology X)
+    (Opens.grothendieckTopology Y)
+
+/-- Over an open subset, `TopCat.Sheaf.pushforwardSpecializes` is a restriction map. -/
+@[simp]
+theorem pushforwardSpecializes_app_hom_app (p : Y ⟶ Z) {f : Y ⟶ X} {g : Z ⟶ X}
+    (h : ∀ y, f y ⤳ g (p y)) (G : Y.Sheaf C) (U : Opens X) :
+    ((pushforwardSpecializes C p h).app G).hom.app (op U) =
+      G.presheaf.map (homOfLE fun y hy ↦ (h y).mem_open U.isOpen hy :
+        (Opens.map p).obj ((Opens.map g).obj U) ⟶ (Opens.map f).obj U).op :=
+  (rfl)
+
 section Pullback
 
 open Limits
@@ -249,6 +281,71 @@ theorem pullback_hom_ext {G : X.Sheaf A} {φ₁ φ₂ : (pullback A π).obj F �
 
 variable {W : TopCat.{w}}
 
+section Specializes
+
+variable (A) in
+/-- If `f y ⤳ g (p y)` for every `y`, the specialization map `g⁻¹ F ⟶ p_* f⁻¹ F`, natural in the
+sheaf `F`. It is the mate, under the adjunctions between inverse and direct images along `f` and
+`g`, of the restriction `TopCat.Sheaf.pushforwardSpecializes`. -/
+noncomputable def pullbackToPushforwardOfSpecializes (p : X ⟶ Y) {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : ∀ x, f x ⤳ g (p x)) : pullback A g ⟶ pullback A f ⋙ pushforward A p :=
+  (mateEquiv (G := 𝟭 _) (H := pushforward A p) (pullbackPushforwardAdjunction A f)
+    (pullbackPushforwardAdjunction A g)).symm
+      (TwoSquare.mk _ _ _ _ (pushforwardSpecializes A p h))
+
+/-- The adjoint of `TopCat.Sheaf.pullbackToPushforwardOfSpecializes` is the unit for `f` followed by
+restriction. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_pushforward_map_pullbackToPushforwardOfSpecializes_app (p : X ⟶ Y)
+    {f : X ⟶ Z} {g : Y ⟶ Z} (h : ∀ x, f x ⤳ g (p x)) (F : Z.Sheaf A) :
+    (pullbackPushforwardAdjunction A g).unit.app F ≫
+        (pushforward A g).map ((pullbackToPushforwardOfSpecializes A p h).app F) =
+      (pullbackPushforwardAdjunction A f).unit.app F ≫
+        (pushforwardSpecializes A p h).app ((pullback A f).obj F) :=
+  (unit_mateEquiv_symm (G := 𝟭 _) (H := pushforward A p) (pullbackPushforwardAdjunction A f)
+    (pullbackPushforwardAdjunction A g) (TwoSquare.mk _ _ _ _ (pushforwardSpecializes A p h))
+    F).symm
+
+/-- The specialization map sends the section of `g⁻¹ F` that comes from a section of `F` over `U`
+to the restriction of the section of `f⁻¹ F` that comes from the same section. -/
+@[reassoc]
+theorem unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app (p : X ⟶ Y)
+    {f : X ⟶ Z} {g : Y ⟶ Z} (h : ∀ x, f x ⤳ g (p x)) (F : Z.Sheaf A) (U : Opens Z) :
+    ((pullbackPushforwardAdjunction A g).unit.app F).hom.app (op U) ≫
+        ((pullbackToPushforwardOfSpecializes A p h).app F).hom.app (op ((Opens.map g).obj U)) =
+      ((pullbackPushforwardAdjunction A f).unit.app F).hom.app (op U) ≫
+        ((pullback A f).obj F).presheaf.map (homOfLE fun x hx ↦ (h x).mem_open U.isOpen hx :
+          (Opens.map p).obj ((Opens.map g).obj U) ⟶ (Opens.map f).obj U).op :=
+  congr(($(unit_app_comp_pushforward_map_pullbackToPushforwardOfSpecializes_app p h F)).hom.app
+    (op U))
+
+/-- The specialization map of a composite triangle is the composite of the specialization maps. -/
+theorem pullbackToPushforwardOfSpecializes_comp_app (p : X ⟶ Y) (q : W ⟶ X) {f : X ⟶ Z}
+    {g : Y ⟶ Z} {k : W ⟶ Z} (hq : ∀ w, k w ⤳ f (q w)) (hp : ∀ x, f x ⤳ g (p x)) (F : Z.Sheaf A) :
+    (pullbackToPushforwardOfSpecializes A (q ≫ p) fun w ↦ (hq w).trans (hp (q w))).app F =
+      (pullbackToPushforwardOfSpecializes A p hp).app F ≫
+        (pushforward A p).map ((pullbackToPushforwardOfSpecializes A q hq).app F) := by
+  refine pullback_hom_ext g F (NatTrans.ext (funext fun U ↦ ?_))
+  refine (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app (q ≫ p) _ F
+    U.unop).trans ?_
+  -- The objects agree only after unfolding the direct images, so `rw` cannot match: move the
+  -- components of the maps for `p` and `q` past the units in turn, then merge the restrictions.
+  have h₁ := ((pullbackToPushforwardOfSpecializes A q hq).app F).hom.naturality
+    (homOfLE fun x hx ↦ (hp x).mem_open U.unop.isOpen hx :
+      (Opens.map p).obj ((Opens.map g).obj U.unop) ⟶ (Opens.map f).obj U.unop).op
+  refine Eq.trans ?_ ((congrArg (· ≫ _)
+    (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app p hp F
+      U.unop)).symm.trans (Category.assoc _ _ _))
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  refine Eq.trans ?_ (congrArg (_ ≫ ·) h₁.symm)
+  refine Eq.trans ?_ ((congrArg (· ≫ _)
+    (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app q hq F
+      U.unop)).symm.trans (Category.assoc _ _ _))
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  exact congrArg (_ ≫ ·) (Functor.map_comp_map_eq _ _ _ _).symm
+
+end Specializes
+
 /-- For `f ≫ g = h`, the canonical morphism `g^* F ⟶ f_* h^* F`: it is adjoint, under
 `f^* ⊣ f_*`, to the identification `f^* g^* F ≅ h^* F` of `TopCat.Sheaf.pullbackCompIsoOfEq`. -/
 noncomputable def pullbackToPushforwardOfCompEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
@@ -291,15 +388,25 @@ theorem unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app {f : X ⟶ Y
   simp only [Functor.sheafPushforwardContinuousComp'_inv_app_hom_app]
   exact congrArg _ (Subsingleton.elim _ _)
 
+/-- If `p ≫ g = f`, the specialization map is the canonical map
+`TopCat.Sheaf.pullbackToPushforwardOfCompEq` of the commutative triangle. -/
+theorem pullbackToPushforwardOfSpecializes_app_of_comp_eq {p : X ⟶ Y} {f : X ⟶ Z} {g : Y ⟶ Z}
+    (h : p ≫ g = f) (F : Z.Sheaf A) :
+    (pullbackToPushforwardOfSpecializes A p fun x ↦ specializes_of_eq congr($h.symm x)).app F =
+      pullbackToPushforwardOfCompEq h F :=
+  pullback_hom_ext g F <| NatTrans.ext <| funext fun U ↦
+    (unit_app_hom_app_comp_pullbackToPushforwardOfSpecializes_app_hom_app p _ F U.unop).trans
+      (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app h F U.unop).symm
+
 /-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` is natural in the sheaf. -/
 @[reassoc]
 theorem pullbackToPushforwardOfCompEq_naturality {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z}
     (hfg : f ≫ g = h) {F G : Z.Sheaf A} (α : F ⟶ G) :
     (pullback A g).map α ≫ pullbackToPushforwardOfCompEq hfg G =
       pullbackToPushforwardOfCompEq hfg F ≫ (pushforward A f).map ((pullback A h).map α) := by
-  rw [pullbackToPushforwardOfCompEq, pullbackToPushforwardOfCompEq,
-    ← Adjunction.homEquiv_naturality_left, ← Adjunction.homEquiv_naturality_right]
-  exact congrArg _ ((pullbackCompIsoOfEq A hfg).hom.naturality α)
+  rw [← pullbackToPushforwardOfSpecializes_app_of_comp_eq,
+    ← pullbackToPushforwardOfSpecializes_app_of_comp_eq]
+  exact (pullbackToPushforwardOfSpecializes A f _).naturality α
 
 /-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` for the identity is the identity. -/
 @[simp]
@@ -311,6 +418,14 @@ theorem pullbackToPushforwardOfCompEq_id :
   -- the restriction along `π⁻¹ U = π⁻¹ U` is the identity, as morphisms of opens are unique
   exact congrArg (_ ≫ ·) (Functor.map_eq_id _ _)
 
+/-- The specialization map of the identity triangle is the identity. -/
+@[simp]
+theorem pullbackToPushforwardOfSpecializes_id_app {f : X ⟶ Y}
+    (h : ∀ x, f x ⤳ f ((𝟙 X : X ⟶ X) x)) (F : Y.Sheaf A) :
+    (pullbackToPushforwardOfSpecializes A (𝟙 X) h).app F = 𝟙 _ :=
+  (pullbackToPushforwardOfSpecializes_app_of_comp_eq (Category.id_comp f) F).trans
+    (pullbackToPushforwardOfCompEq_id f F)
+
 /-- `TopCat.Sheaf.pullbackToPushforwardOfCompEq` is compatible with composition: for
 `f₂ ≫ g = h₂` and `f₁ ≫ h₂ = h`, the morphism for `(f₁ ≫ f₂) ≫ g = h` is that for `f₂`, followed
 by the direct image along `f₂` of that for `f₁`. -/
@@ -319,26 +434,10 @@ theorem pullbackToPushforwardOfCompEq_comp {f₁ : W ⟶ X} {f₂ : X ⟶ Y} {g 
     pullbackToPushforwardOfCompEq (f := f₁ ≫ f₂) (by rw [Category.assoc, hf₂, hf₁]) F =
       pullbackToPushforwardOfCompEq hf₂ F ≫
         (pushforward A f₂).map (pullbackToPushforwardOfCompEq hf₁ F) := by
-  refine pullback_hom_ext g F (NatTrans.ext (funext fun U ↦ ?_))
-  refine (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app
-    (f := f₁ ≫ f₂) (by rw [Category.assoc, hf₂, hf₁]) F U.unop).trans ?_
-  -- the components of a composite of sheaf morphisms and of a direct image are, by definition,
-  -- the composites of the components
-  change _ = ((pullbackPushforwardAdjunction A g).unit.app F).hom.app (op U.unop) ≫
-    (pullbackToPushforwardOfCompEq hf₂ F).hom.app (op ((Opens.map g).obj U.unop)) ≫
-      (pullbackToPushforwardOfCompEq hf₁ F).hom.app
-        (op ((Opens.map f₂).obj ((Opens.map g).obj U.unop)))
-  -- the objects agree only after unfolding, so `rw` cannot match: move the components of `f₂`
-  -- and `f₁` past the units in turn, using naturality, and merge the two restrictions
-  exact ((Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app hf₂ F
-      U.unop)).trans <|
-    (Category.assoc _ _ _).trans <|
-    (congrArg (_ ≫ ·) ((pullbackToPushforwardOfCompEq hf₁ F).hom.naturality _)).trans <|
-    (Category.assoc _ _ _).symm.trans <|
-    (congrArg (· ≫ _) (unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app hf₁ F
-      U.unop)).trans <|
-    (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Functor.map_comp_map_eq _ _ _ _))).symm
+  rw [← pullbackToPushforwardOfSpecializes_app_of_comp_eq,
+    ← pullbackToPushforwardOfSpecializes_app_of_comp_eq,
+    ← pullbackToPushforwardOfSpecializes_app_of_comp_eq]
+  exact pullbackToPushforwardOfSpecializes_comp_app f₂ f₁ _ _ F
 
 end Pullback
 
