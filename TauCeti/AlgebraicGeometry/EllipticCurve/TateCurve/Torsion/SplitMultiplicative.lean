@@ -86,7 +86,8 @@ private theorem exists_tate (hE : E.HasSplitMultiplicativeReduction 𝒪[K]) :
       (torsionByMap_tateCurveAt_eq_id_iff_of_isAlgebraic q hq σ.toAlgHom hη hu)
     simp only [LinearMap.ext_iff, Subtype.ext_iff, coe_torsionGaloisRepresentation_apply,
       coe_torsionByMap_apply, AddMonoidHom.coe_toIntLinearMap]
-    -- both sides apply `Point.map σ`, with `σ` read as an automorphism or as an endomorphism
+    -- both sides apply `Point.map σ` to the `n`-torsion, which is an `AddSubgroup.torsionBy` on the
+    -- left and a `Submodule.torsionBy` over `ℤ` on the right; these agree by definition
     rfl
   · have h := torsionByMap_tateCurveAt_sub_id_sq_eq_zero_of_isAlgebraic q hq σ.toAlgHom hη hσ
     ext P
@@ -94,8 +95,8 @@ private theorem exists_tate (hE : E.HasSplitMultiplicativeReduction 𝒪[K]) :
     simpa [pow_two] using hP
 
 /-- **The field of definition of `E[n]` at split multiplicative reduction.** There is a Tate
-parameter `q ∈ Kˣ`, with the valuation of the minimal discriminant, such that for every
-`n ≠ 0` an automorphism of `Kᵃˡᵍ` acts trivially on `E[n]` exactly when it fixes a
+parameter `q ∈ Kˣ`, with the valuation of the minimal discriminant, such that for every `n`
+invertible in `K` an automorphism of `Kᵃˡᵍ` acts trivially on `E[n]` exactly when it fixes a
 primitive `n`-th root of unity and an `n`-th root of `q`. -/
 theorem exists_torsionGaloisRepresentation_eq_one_iff
     (hE : E.HasSplitMultiplicativeReduction 𝒪[K]) :

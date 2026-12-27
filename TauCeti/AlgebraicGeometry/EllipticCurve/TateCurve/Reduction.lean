@@ -20,6 +20,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.TateAlgorithm.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.SplitMultiplicative
 import TauCeti.RingTheory.Henselian.Basic
+-- Proof-only: the adic valuation of `𝒪[K]` is equivalent to the given one, and has archimedean
+-- value group.
+import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
@@ -84,7 +88,7 @@ public section
 
 namespace TauCeti
 
-open WeierstrassCurve IsLocalRing IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
+open WeierstrassCurve IsLocalRing _root_.IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum
   Polynomial
 open scoped _root_.NormedField Valued
 
@@ -199,7 +203,7 @@ end TauCeti
 
 namespace TauCeti
 
-open WeierstrassCurve ValuativeRel
+open WeierstrassCurve _root_.ValuativeRel
 
 /-- Split multiplicative reduction only depends on the valuation ring as a subring. -/
 private theorem hasSplitMultiplicativeReduction_of_subring_eq {K : Type*} [Field K]
@@ -211,31 +215,6 @@ private theorem hasSplitMultiplicativeReduction_of_subring_eq {K : Type*} [Field
   -- arguments of the reduction predicate are propositions
   subst h
   exact hW
-
-/-- The adic valuation of a discrete valuation ring `S` that is the valuation ring of `v` is
-equivalent to `v`. -/
-private theorem maximalIdeal_valuation_isEquiv {K Γ : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ] {v : Valuation K Γ} {S : Subring K} (h : S = v.integer)
-    [IsDiscreteValuationRing S] [IsFractionRing S K] :
-    ((IsDiscreteValuationRing.maximalIdeal S).valuation K).IsEquiv v :=
-  Valuation.isEquiv_of_val_le_one fun {x} ↦ by
-    rw [← v.mem_integer_iff, ← h]
-    refine ⟨fun hx ↦ ?_, fun hx ↦
-      IsDedekindDomain.HeightOneSpectrum.valuation_le_one _ (⟨x, hx⟩ : S)⟩
-    obtain ⟨r, rfl⟩ := IsDiscreteValuationRing.exists_lift_of_le_one hx
-    exact r.property
-
-/-- A valuative relation whose valuation ring is discrete has archimedean value group. -/
-private theorem mulArchimedean_valueGroupWithZero {K : Type*} [Field K] [ValuativeRel K]
-    [IsDiscreteValuationRing (valuation K).integer] : MulArchimedean (ValueGroupWithZero K) where
-  arch x y hy := by
-    have hequiv := maximalIdeal_valuation_isEquiv (v := valuation K) rfl
-    obtain ⟨a, rfl⟩ := valuation_surjective x
-    obtain ⟨b, rfl⟩ := valuation_surjective y
-    obtain ⟨n, hn⟩ := MulArchimedean.arch
-      ((IsDiscreteValuationRing.maximalIdeal (valuation K).integer).valuation K a)
-      (hequiv.one_lt_iff_one_lt.2 hy)
-    exact ⟨n, by simpa using (hequiv a (b ^ n)).1 (by simpa using hn)⟩
 
 variable {K : Type*} [NormedField K] [CompleteSpace K] [IsUltrametricDist K] [ValuativeRel K]
   [IsValuativeTopology K] [IsDiscreteValuationRing (valuation K).integer]
@@ -251,7 +230,6 @@ instance hasSplitMultiplicativeReduction_tateCurveAt_valuation_integer (q : Kˣ)
     HasSplitMultiplicativeReduction (valuation K).integer (tateCurveAt q hq) := by
   -- the norm is nontrivial, since `0 < ‖q‖ < 1`
   let : NontriviallyNormedField K := .ofNormNeOne ⟨q, q.ne_zero, hq.ne⟩
-  have := mulArchimedean_valueGroupWithZero (K := K)
   have hint := valued_integer_eq_integer (K := K)
   have : IsDiscreteValuationRing (Valued.integer K) := hint ▸ inferInstance
   exact hasSplitMultiplicativeReduction_of_subring_eq hint
@@ -267,7 +245,6 @@ theorem exists_smul_eq_tateCurveAt_and_valuation_eq (E : WeierstrassCurve K) [E.
     [hE : E.HasSplitMultiplicativeReduction (valuation K).integer] :
     ∃ (q : Kˣ) (hq : ‖(q : K)‖ < 1) (C : VariableChange K),
       C • E = tateCurveAt q hq ∧ valuation K (q : K) = valuation K E.Δ := by
-  have := mulArchimedean_valueGroupWithZero (K := K)
   -- the norm is nontrivial, since a nontrivial valuation defines its topology
   obtain ⟨x, hx₀, hx₁⟩ : ∃ x : K, x ≠ 0 ∧ ‖x‖ ≠ 1 := by
     obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible (valuation K).integer
@@ -279,7 +256,7 @@ theorem exists_smul_eq_tateCurveAt_and_valuation_eq (E : WeierstrassCurve K) [E.
   have : E.HasSplitMultiplicativeReduction (Valued.integer K) :=
     hasSplitMultiplicativeReduction_of_subring_eq hint.symm hE
   obtain ⟨⟨q, hq⟩, ⟨C, hC⟩, -⟩ := existsUnique_smul_eq_tateCurveAt E
-  have hequiv := maximalIdeal_valuation_isEquiv hint
+  have hequiv := IsDiscreteValuationRing.maximalIdeal_valuation_isEquiv_of_eq_integer hint
   have hΔ := (valuation_tateCurveAt_Δ q hq).symm.trans
     (valuation_Δ_eq_of_isMinimal_smul (Valued.integer K) C hC)
   exact ⟨q, hq, C, hC, le_antisymm ((hequiv _ _).1 hΔ.le) ((hequiv _ _).1 hΔ.ge)⟩

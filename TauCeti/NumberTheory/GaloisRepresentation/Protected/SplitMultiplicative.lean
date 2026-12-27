@@ -53,33 +53,6 @@ namespace WeierstrassCurve.HasSplitMultiplicativeReduction
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K]
 
-/-- The shape of inertia and Frobenius for a protected representation over `𝔽_p` on which the whole
-Galois group acts unipotently, when `K` contains the `p`-th roots of unity. -/
-private theorem exists_conj_of_isProtectedAt {p : ℕ} [Fact p.Prime] [HasEnoughRootsOfUnity K p]
-    {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
-    (hρ : ρ.IsProtectedAt (inertiaSubgroup K)) (hρ' : ρ.IsProtectedAt ⊤)
-    (hker : IsOpen (ρ.ker : Set (Field.absoluteGaloisGroup K)))
-    (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
-    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤) :
-    ∃ P : GL (Fin 2) (ZMod p), MulAut.conj P (ρ τ) = upperRightHom 1 ∧
-      ∀ φ : Field.absoluteGaloisGroup K, IsArithFrobeniusLift K φ →
-        (∃ c, MulAut.conj P (ρ φ) = upperRightHom c) ∧
-        ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
-          ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
-  have hc := MonoidHom.isLocallyConstant_of_isOpen_ker ρ hker
-  have hpp : ¬ ringChar 𝓀[K] ∣ p :=
-    (CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hp.symm
-  have hq : (Nat.card 𝓀[K] : ZMod p) = 1 := by
-    obtain ⟨j, hj⟩ :=
-      dvd_natCard_residueField_sub_one (IsLocalRing.isUnit_natCast_iff_not_dvd.2 hpp)
-    rw [← Nat.sub_add_cancel Nat.card_pos, hj]
-    simp
-  obtain ⟨P, hP⟩ := isConj_iff.1 (hρ.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
-  refine ⟨P, hP, fun φ hφ ↦ ?_⟩
-  have hu := hρ'.isNilpotent_sub_one φ (Subgroup.mem_top φ)
-  exact ⟨hρ.exists_frobenius_eq_upperRightHom hc hP hφ hq hu,
-    hρ.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ hq hu⟩
-
 variable [DecidableEq (AlgebraicClosure K)] {E : WeierstrassCurve K} [E.IsElliptic]
 
 /-- The matrices of the action of the absolute Galois group on `E[n]` in the basis `b`. -/
@@ -163,9 +136,11 @@ theorem exists_frobenius_torsionGaloisRepresentation_eq_upperRightHom
         (∃ c, MulAut.conj P (ρ[b] φ) = upperRightHom c) ∧
         ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
           ρ[b] (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
-  refine exists_conj_of_isProtectedAt
-    ((hE.isProtectedAt_torsionGaloisRepresentation_iff hp b).2 hΔ)
-    (hE.isProtectedAt_top hp hΔ b) (MonoidHom.isOpen_ker_comp_left ?_ _) hp hτ
+  refine ((hE.isProtectedAt_torsionGaloisRepresentation_iff hp b).2
+    hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
+    (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
+    (natCast_natCard_residueField_eq_one hp _)
+    fun φ _ ↦ (hE.isProtectedAt_top hp hΔ b).isNilpotent_sub_one φ (Subgroup.mem_top φ)
   exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (MonoidHom.mem_ker.1 hσ))
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
 
@@ -184,10 +159,13 @@ theorem exists_frobenius_dual_torsionGaloisRepresentation_eq_upperRightHom
         ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
           ρᵛ[b] (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
   obtain ⟨b'⟩ := nonempty_basis_torsionBy_algebraicClosure E hp
-  refine exists_conj_of_isProtectedAt
-    ((hE.isProtectedAt_dual_torsionGaloisRepresentation_iff hp b).2 hΔ)
-    ((MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff _ b' b).2
-      (hE.isProtectedAt_top hp hΔ b')) (MonoidHom.isOpen_ker_comp_left ?_ _) hp hτ
+  have htop := (MonoidHom.isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff _ b' b).2
+    (hE.isProtectedAt_top hp hΔ b')
+  refine ((hE.isProtectedAt_dual_torsionGaloisRepresentation_iff hp b).2
+    hΔ).exists_conj_eq_upperRightHom_and_forall_frobenius
+    (MonoidHom.isLocallyConstant_of_isOpen_ker _ (MonoidHom.isOpen_ker_comp_left ?_ _)) hp hτ
+    (natCast_natCard_residueField_eq_one hp _)
+    fun φ _ ↦ htop.isNilpotent_sub_one φ (Subgroup.mem_top φ)
   exact Subgroup.isOpen_mono (fun σ hσ ↦ Units.ext (Representation.ker_le_ker_dual _ hσ))
     (E.isOpen_ker_torsionGaloisRepresentation (NeZero.ne p))
 

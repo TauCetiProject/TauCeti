@@ -16,6 +16,7 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.FinTwo
+import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RingTheory.Nilpotent.Units
 
 /-!
@@ -141,8 +142,7 @@ theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_iff {V : Type*} [AddCommGroup V]
   rw [isProtectedAt_iff, hker]
   refine and_congr_right fun _ ↦ forall₂_congr fun σ _ ↦ ?_
   rw [← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b).injective, map_sub, map_one]
-  -- the matrix of the unit `ρ.asGroupHom σ` is the matrix of `ρ σ`
-  rfl
+  simp [Representation.asGroupHom_apply]
 
 /-- **Protection passes to the dual representation**, in any bases of `V` and of its dual. -/
 theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff {V m : Type*} [Fintype m] [DecidableEq m]
@@ -152,26 +152,18 @@ theorem isProtectedAt_unitsMap_toMatrixAlgEquiv_dual_iff {V m : Type*} [Fintype 
         ρ.dual.asGroupHom).IsProtectedAt I ↔
       ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp
         ρ.asGroupHom).IsProtectedAt I := by
-  -- `σ` acts on the dual by the transpose of `σ⁻¹`, and transposition preserves nilpotence.
-  have hT (σ : G) : LinearMap.toMatrixAlgEquiv b.dualBasis (ρ.dual σ) =
-      (LinearMap.toMatrixAlgEquiv b (ρ σ⁻¹))ᵀ := LinearMap.toMatrix_transpose _
-  have hker : ρ.dual.ker = ρ.ker := by
-    ext σ
-    rw [mem_ker, ← (LinearMap.toMatrixAlgEquiv b.dualBasis).injective.eq_iff, hT, map_one,
-      transpose_eq_one, map_eq_one_iff _ (LinearMap.toMatrixAlgEquiv b).injective, ← mem_ker,
-      inv_mem_iff]
-  have hnil (σ : G) : IsNilpotent (ρ.dual σ - 1) ↔ IsNilpotent (ρ σ⁻¹ - 1) := by
-    have h : ρ.dual σ - 1 = Module.Dual.transpose (R := R) (ρ σ⁻¹ - 1) := by
-      rw [map_sub]
-      rfl
-    rw [h, ← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b.dualBasis).injective,
-      ← IsNilpotent.map_iff (LinearMap.toMatrixAlgEquiv b).injective,
-      ← isNilpotent_transpose_iff (A := LinearMap.toMatrixAlgEquiv b (ρ σ⁻¹ - 1))]
-    exact iff_of_eq (congrArg IsNilpotent (LinearMap.toMatrix_transpose _))
-  rw [isProtectedAt_unitsMap_toMatrixAlgEquiv_iff, isProtectedAt_unitsMap_toMatrixAlgEquiv_iff,
-    hker]
-  refine and_congr_right fun _ ↦ ⟨fun h σ hσ ↦ ?_, fun h σ hσ ↦ (hnil σ).2 (h _ (I.inv_mem hσ))⟩
-  simpa using (hnil σ⁻¹).1 (h _ (I.inv_mem hσ))
+  -- In the dual basis, `σ` acts on the dual by the transpose of the matrix of `σ⁻¹`.
+  have h : (Units.map (LinearMap.toMatrixAlgEquiv b.dualBasis).toMonoidHom).comp
+      ρ.dual.asGroupHom = ((inverseTranspose : GL n R ≃* GL n R) : GL n R →* GL n R).comp
+        ((Units.map (LinearMap.toMatrixAlgEquiv b).toMonoidHom).comp ρ.asGroupHom) := by
+    refine MonoidHom.ext fun σ ↦ Units.ext ?_
+    rw [comp_apply, comp_apply, comp_apply, MonoidHom.coe_ofClass, coe_inverseTranspose,
+      ← map_inv, ← map_inv]
+    simp [-map_inv, Representation.asGroupHom_apply, LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+      LinearMap.toMatrix_transpose]
+  rw [isProtectedAt_unitsMap_toMatrixAlgEquiv_iff,
+    ← isProtectedAt_unitsMap_toMatrixAlgEquiv_iff ρ.dual b.dualBasis, h,
+    isProtectedAt_inverseTranspose_iff]
 
 namespace IsProtectedAt
 
@@ -421,5 +413,29 @@ theorem IsProtectedAt.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one {K : Typ
   obtain ⟨m, hm, he⟩ := (hφ.exists_mul_zpow_eq_scalar_iff (a := 1) hP (by
     rw [hF, map_one, one_mul])).2 ⟨b.val, by simp⟩
   exact ⟨m, hm, (MulAut.conj P).injective (by rw [he, map_one, map_one])⟩
+
+/-- **Normal form of inertia and Frobenius over `𝔽_p`.** Let `ρ` be a two-dimensional locally
+constant protected representation over `𝔽_p`, with `p` prime to the residue characteristic and the
+residue cardinality `≡ 1 mod p`, on which every Frobenius lift acts unipotently. In a suitable
+basis a lift `τ` of a topological generator of `ℤ_p(1)` acts by `[[1, 1], [0, 1]]` and each
+Frobenius lift `φ` by some `[[1, c], [0, 1]]`. Moreover some `φ τ ^ m`, which is again a Frobenius
+lift, acts trivially. -/
+theorem IsProtectedAt.exists_conj_eq_upperRightHom_and_forall_frobenius {K : Type*} [Field K]
+    [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] {p : ℕ} [Fact p.Prime]
+    {ρ : Field.absoluteGaloisGroup K →* GL (Fin 2) (ZMod p)}
+    (h : ρ.IsProtectedAt (inertiaSubgroup K)) (hc : IsLocallyConstant ρ)
+    (hp : p.Coprime (ringChar 𝓀[K])) {τ : inertiaSubgroup K}
+    (hτ : (Subgroup.zpowers (inertiaPadicTameCharacter K hp τ)).topologicalClosure = ⊤)
+    (hq : (Nat.card 𝓀[K] : ZMod p) = 1)
+    (hu : ∀ φ, IsArithFrobeniusLift K φ → IsNilpotent ((ρ φ).val - 1)) :
+    ∃ P : GL (Fin 2) (ZMod p), MulAut.conj P (ρ τ) = upperRightHom 1 ∧
+      ∀ φ : Field.absoluteGaloisGroup K, IsArithFrobeniusLift K φ →
+        (∃ c, MulAut.conj P (ρ φ) = upperRightHom c) ∧
+        ∃ m : ℤ, IsArithFrobeniusLift K (φ * (τ : Field.absoluteGaloisGroup K) ^ m) ∧
+          ρ (φ * (τ : Field.absoluteGaloisGroup K) ^ m) = 1 := by
+  obtain ⟨P, hP⟩ := isConj_iff.1 (h.map_inertiaSubgroup_eq_zpowers_and_isConj hc hp hτ).2
+  rw [← MulAut.conj_apply] at hP
+  exact ⟨P, hP, fun φ hφ ↦ ⟨h.exists_frobenius_eq_upperRightHom hc hP hφ hq (hu φ hφ),
+    h.exists_isArithFrobeniusLift_mul_zpow_apply_eq_one hc hp hτ hφ hq (hu φ hφ)⟩⟩
 
 end MonoidHom

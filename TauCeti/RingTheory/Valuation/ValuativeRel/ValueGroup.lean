@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Valuation.DiscreteValuativeRel
 public import Mathlib.Topology.Algebra.Valued.ValuativeRel
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
+import Mathlib.RingTheory.Valuation.Discrete.RankOne
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 
 /-!
@@ -36,6 +37,8 @@ apply to unramified algebraic extensions and to completions without requiring fi
 
 * `ValuativeRel.isDiscreteValuationRing_integer`: the valuation ring of a nontrivial discrete
   valuative relation of rank at most one on a field is a discrete valuation ring.
+* `ValuativeRel.mulArchimedean_valueGroupWithZero`: the value group is archimedean when the
+  valuation ring is a discrete valuation ring.
 * `ValuativeExtension.mapValueGroupWithZero_comp`: functoriality of `mapValueGroupWithZero` in an
   algebra tower.
 * `ValuativeExtension.mapValueGroupWithZero_surjective_of_forall_exists_veq` and
@@ -81,6 +84,12 @@ instance ValuativeRel.isRankOneDiscrete_valuation [IsDiscreteValuationRing 𝒪[
     (valuation K).IsRankOneDiscrete :=
   have := ValuationSubring.isRankOneDiscrete_valuation (valuation K).valuationSubring
   .of_isEquiv (valuation K).isEquiv_valuation_valuationSubring.symm
+
+/-- When `𝒪[K]` is a discrete valuation ring, the value group of `K` is archimedean. -/
+instance ValuativeRel.mulArchimedean_valueGroupWithZero [IsDiscreteValuationRing 𝒪[K]] :
+    MulArchimedean (ValueGroupWithZero K) :=
+  let _ : (valuation K).RankOne := Valuation.IsRankOneDiscrete.rankOne _ one_lt_two
+  isRankLeOne_iff_mulArchimedean.1 isRankLeOne_of_rankOne
 
 /-- Every irreducible element of `𝒪[K]` is a uniformizer for the canonical valuation `valuation K`
 when `𝒪[K]` is a discrete valuation ring. -/

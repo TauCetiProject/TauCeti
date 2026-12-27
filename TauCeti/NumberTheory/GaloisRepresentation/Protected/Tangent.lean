@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.Protected
 public import TauCeti.NumberTheory.GaloisRepresentation.UnipotentInertia.Tangent
-import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Commute
 import TauCeti.NumberTheory.LocalField.RootsOfUnity.Torsion
 import TauCeti.RepresentationTheory.OfGL.SpecialLinear
@@ -248,14 +247,9 @@ a finite field `k` and `M ≅ ad⁰ ρ`, if `K` contains the `p`-th roots of uni
 `L_v = H¹_ur(K, M)` has `#k` elements. -/
 theorem natCard_unramifiedH1_eq_natCard_of_hasEnoughRootsOfUnity [Finite k]
     [HasEnoughRootsOfUnity K p] : Nat.card (unramifiedH1 K M) = Nat.card k := by
-  have hℓp : ¬ ringChar 𝓀[K] ∣ p :=
-    (CharP.prime_ringChar 𝓀[K]).coprime_iff_not_dvd.1 hp.symm
-  obtain ⟨j, hj⟩ := dvd_natCard_residueField_sub_one (IsLocalRing.isUnit_natCast_iff_not_dvd.2 hℓp)
-  have hq : (Nat.card 𝓀[K] : k) = 1 := by
-    rw [← Nat.sub_add_cancel Nat.card_pos, hj]
-    simp
   classical
-  rw [h.natCard_unramifiedH1_eq hc hp h2 hψ, ite_eq_left hq]
+  rw [h.natCard_unramifiedH1_eq hc hp h2 hψ,
+    ite_eq_left (natCast_natCard_residueField_eq_one hp k)]
 
 /-- **The tangent line when Frobenius is a scalar.** For `ρ` as in
 `MonoidHom.IsProtectedAt.natCard_H0_eq` over a finite field `k` and `M ≅ ad⁰ ρ`, if some arithmetic
