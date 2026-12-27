@@ -55,7 +55,8 @@ the base, stalk, and function-field algebra structures form a scalar tower.
 * `Scheme.Hom.functionFieldAlgEquiv`: when that pullback is an isomorphism, for instance along a
   modification or an open immersion, it is a `k`-algebra isomorphism of function fields.
 * `Scheme.Hom.residueFieldMap_algebraMap`: the residue field maps of a morphism over the affine
-  base are compatible with the base-ring algebra structures.
+  base are compatible with the base-ring algebra structures;
+  `Scheme.Hom.residueFieldMap_algebraMap_of_comp_eq` is the version for a change of base rings.
 * `Scheme.Hom.stalkMap_algebraMap`: the stalk maps of a morphism over the affine base are
   compatible with the base-ring algebra structures.
 * `TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_algebraMap`: over a base ring `k`, the
@@ -663,6 +664,23 @@ end FunctionFieldMap
 
 section ResidueFieldMap
 
+/-- If a morphism of schemes lies over the map of spectra induced by `φ : R →+* S`, its residue
+field maps send the image of `r` to that of `φ r`. -/
+theorem residueFieldMap_algebraMap_of_comp_eq
+    {R S : Type u} [CommRing R] [CommRing S] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of S))] (g : Y ⟶ X) {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    (y : Y) (r : R) :
+    g.residueFieldMap y (algebraMap R (X.residueField (g y)) r) =
+      algebraMap S (Y.residueField y) (φ r) := by
+  have h' : Spec.map (CommRingCat.ofHom (algebraMap R (X.residueField (g y))) ≫
+      g.residueFieldMap y) =
+      Spec.map (CommRingCat.ofHom ((algebraMap S (Y.residueField y)).comp φ)) := by
+    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
+      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, h, CommRingCat.ofHom_comp,
+      Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over, Category.assoc]
+  exact congr($(Spec.map_injective h') r)
+
 variable (k : Type u) [CommRing k] {X Y : Scheme.{u}} [X.Over (Spec (.of k))]
   [Y.Over (Spec (.of k))]
 
@@ -671,13 +689,9 @@ structures of the residue fields. -/
 theorem residueFieldMap_algebraMap (f : X ⟶ Y)
     [f.IsOver (Spec (.of k))] (x : X) (c : k) :
     f.residueFieldMap x (algebraMap k (Y.residueField (f x)) c) =
-      algebraMap k (X.residueField x) c := by
-  have h : Spec.map (CommRingCat.ofHom (algebraMap k (Y.residueField (f x))) ≫
-      f.residueFieldMap x) = Spec.map (CommRingCat.ofHom (algebraMap k (X.residueField x))) := by
-    rw [Spec.map_comp, ← Scheme.fromSpecResidueField_comp_over,
-      ← Scheme.fromSpecResidueField_comp_over,
-      Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField_assoc, comp_over]
-  exact congr($(Spec.map_injective h) c)
+      algebraMap k (X.residueField x) c :=
+  f.residueFieldMap_algebraMap_of_comp_eq (φ := RingHom.id k)
+    (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, comp_over]) x c
 
 end ResidueFieldMap
 

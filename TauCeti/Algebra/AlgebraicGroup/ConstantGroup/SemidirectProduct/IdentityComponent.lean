@@ -14,13 +14,14 @@ import TauCeti.RingTheory.Idempotents.Connected.Spectrum
 /-!
 # The identity component of a finite semidirect product
 
-For the algebraic group used to test a Galois section, projection onto the finite
-splitting group has connected kernel. The equality below is an equality of closed
-subgroup schemes. It applies to a possibly nonreduced normal factor over any field.
+A finite group acts on an affine group over a commutative ring. After scalar extension to
+a field, the identity component of the semidirect product is the normal factor if and only
+if that factor is connected over the field. This is an equality of closed subgroup schemes.
 
-The proof uses the idempotents of the finite factor after scalar extension. This lets
-us start with a group over ℤ and compare its field fibres without assuming flatness
-of the coefficient field over ℤ.
+A homomorphism from a connected affine monoid scheme to the base-changed semidirect
+product factors through the normal factor. For this kernel inclusion it suffices that the
+only idempotent of the source coordinate ring killed by the counit is zero. Right exactness
+allows us to change scalars even when the coefficient algebra is not flat.
 -/
 
 public section
@@ -35,48 +36,43 @@ universe u
 variable {k : Type u} [CommRing k] {Γ : Type u} [Group Γ] [Finite Γ]
   {H : _root_.CommHopfAlgCat.{u} k} (a : Γ →* Aut H)
 
-local notation "D" => action a
-
 open TauCeti.CommHopfAlgCat
 
 section Ring
 
 variable (K : Type*) [CommRing K] [Algebra k K]
 
-/-- Even after changing the base, a map from a connected affine monoid lands
-in the normal factor. The normal factor itself can be disconnected. -/
+/-- A homomorphism of affine monoid schemes into the base-changed semidirect product
+factors through the normal factor if the counit of the source coordinate ring kills
+no nonzero idempotents. This holds in particular when the source is connected. -/
 theorem ker_baseChangeMap_coordinateInl_le_ker
-    {B : Type*} [CommSemiring B] [Bialgebra K B] [PreconnectedSpace (PrimeSpectrum B)]
-    (q : baseChange (K := K) (D).coordinateHopfAlgebra →ₐc[K] B) :
-    RingHom.ker (baseChangeMap (K := K) (D).coordinateInl).hom.toAlgHom.toRingHom ≤
+    {B : Type*} [CommSemiring B] [Bialgebra K B]
+    (hB : ∀ e : B, IsIdempotentElem e → Coalgebra.counit (R := K) e = 0 → e = 0)
+    (q : baseChange (K := K) (action a).coordinateHopfAlgebra →ₐc[K] B) :
+    RingHom.ker (baseChangeMap (K := K) (action a).coordinateInl).hom.toAlgHom.toRingHom ≤
       RingHom.ker q.toAlgHom.toRingHom := by
-  let : CommRing B := (algebraMap K B).commSemiringToCommRing
-  change RingHom.ker (Algebra.TensorProduct.map (AlgHom.id k K) (D).coordinateInl.hom.toAlgHom :
-    K ⊗[k] (D).coordinateHopfAlgebra →+* K ⊗[k] H) ≤ _
-  rw [Algebra.TensorProduct.lTensor_ker _ (D).coordinateInl_surjective,
-    Ideal.map_le_iff_le_comap]
-  -- Factor the quotient point over the original base. Right exactness then suffices,
-  -- even when the change of scalars is not flat.
-  let I : Ideal (D).coordinateHopfAlgebra :=
+  -- Restricting the tensor map with first factor id over K to k gives the same ring map.
+  refine le_of_eq_of_le (Algebra.TensorProduct.lTensor_ker (A := K)
+    (action a).coordinateInl.hom.toAlgHom (action a).coordinateInl_surjective) ?_
+  rw [Ideal.map_le_iff_le_comap]
+  -- Use a quotient to obtain a point in the universe of the original group even for large B.
+  let I : Ideal (action a).coordinateHopfAlgebra :=
     Ideal.comap Algebra.TensorProduct.includeRightRingHom (RingHom.ker q.toAlgHom.toRingHom)
   let p := toConv (Ideal.Quotient.mkₐ k I)
   obtain ⟨n, hn⟩ := exists_mapDomain_coordinateInl_eq a (p := p) fun e he h0 ↦ by
     apply Ideal.Quotient.eq_zero_iff_mem.mpr
-    change q (1 ⊗ₜ[k] e) = 0
+    rw [Ideal.mem_comap, BialgHom.mem_ker_toAlgHom_toRingHom]
     have hi := he.map (Algebra.TensorProduct.includeRightRingHom
-      (R := k) (A := K) (B := (D).coordinateHopfAlgebra))
-    rcases (hi.map q).eq_zero_or_eq_one_of_preconnectedSpace with h | h
-    · exact h
-    change q (1 ⊗ₜ[k] e) = 1 at h
-    have hq := CoalgHomClass.counit_comp_apply q (1 ⊗ₜ[k] e)
-    rw [h, _root_.Bialgebra.counit_one, ← CoalgHomClass.counit_comp_apply
-      (baseChangeMap (K := K) (D).coordinateInl).hom, baseChangeMap_apply_tmul, h0,
-      TensorProduct.tmul_zero, map_zero] at hq
-    rw [h, ← map_one (algebraMap K B), hq, map_zero]
+      (R := k) (A := K) (B := (action a).coordinateHopfAlgebra))
+    apply hB _ (hi.map q)
+    rw [CoalgHomClass.counit_comp_apply, ← CoalgHomClass.counit_comp_apply
+      (baseChangeMap (K := K) (action a).coordinateInl).hom]
+    have ht : Algebra.TensorProduct.includeRightRingHom (R := k) (A := K) e = 1 ⊗ₜ[k] e := rfl
+    rw [ht, baseChangeMap_apply_tmul, h0, TensorProduct.tmul_zero, map_zero]
   intro x hx
-  change (D).coordinateInl.hom x = 0 at hx
-  change x ∈ I
+  rw [RingHom.mem_ker, RingHom.coe_coe, BialgHom.coe_toAlgHom] at hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
+  -- The point p is the quotient map equipped with the convolution multiplication.
   change p.ofConv x = 0
   rw [← hn, BialgHom.mapDomain_apply_apply, hx, map_zero]
 
@@ -85,36 +81,37 @@ end Ring
 variable (K : Type*) [Field K] [Algebra k K]
 
 /-- The identity component after base change to a field is the copy of the
-normal factor precisely when that factor is connected over the field. In particular one
-may start with an integral model and take geometric points in characteristic
-zero or in positive characteristic. -/
+normal factor precisely when that factor is connected over the field. One can start with an
+integral model and pass to the fibre over any field of characteristic zero or positive
+characteristic. The equality holds for the defining ideals, even for nonreduced fibres. -/
 theorem identityComponentHopfIdeal_toIdeal_eq_ker_baseChangeMap_coordinateInl_iff
-    [Algebra.FiniteType K (baseChange (K := K) (D).coordinateHopfAlgebra)] :
+    [Algebra.FiniteType K (baseChange (K := K) (action a).coordinateHopfAlgebra)] :
     (HopfAlgebra.identityComponentHopfIdeal (k := K)
-      (H := baseChange (K := K) (D).coordinateHopfAlgebra)).toIdeal =
-      RingHom.ker (baseChangeMap (K := K) (D).coordinateInl).hom.toAlgHom.toRingHom ↔
+      (H := baseChange (K := K) (action a).coordinateHopfAlgebra)).toIdeal =
+      RingHom.ker (baseChangeMap (K := K) (action a).coordinateInl).hom.toAlgHom.toRingHom ↔
       ConnectedSpace (PrimeSpectrum (baseChange (K := K) H)) := by
-  let S := baseChange (K := K) (D).coordinateHopfAlgebra
+  let S := baseChange (K := K) (action a).coordinateHopfAlgebra
   let I := HopfAlgebra.identityComponentHopfIdeal (k := K) (H := S)
-  have hI : ConnectedSpace (PrimeSpectrum (S ⧸ I.toIdeal)) := by
-    let _ : IsNoetherianRing S := Algebra.FiniteType.isNoetherianRing K _
-    unfold I
-    rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal]
-    exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
-      (Bialgebra.augmentationPoint K S)
+  have hI : ConnectedSpace (PrimeSpectrum (S ⧸ I.toIdeal)) :=
+    HopfAlgebra.connectedSpace_quotient_identityComponentHopfIdeal (k := K) (H := S)
   constructor
   · intro h
     rw [show I.toIdeal = _ from h] at hI
     let e := RingHom.quotientKerEquivOfSurjective
-      (f := (baseChangeMap (K := K) (D).coordinateInl).hom.toAlgHom.toRingHom)
-      (baseChangeMap_surjective (D).coordinateInl (D).coordinateInl_surjective)
+      (f := (baseChangeMap (K := K) (action a).coordinateInl).hom.toAlgHom.toRingHom)
+      (baseChangeMap_surjective (action a).coordinateInl (action a).coordinateInl_surjective)
     exact (PrimeSpectrum.homeomorphOfRingEquiv e).connectedSpace_iff.mp hI
   intro h
   refine le_antisymm (HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
-    (baseChangeMap (K := K) (D).coordinateInl).hom) ?_
+    (baseChangeMap (K := K) (action a).coordinateInl).hom) ?_
   intro x hx
   apply Ideal.Quotient.eq_zero_iff_mem.mp
-  exact ker_baseChangeMap_coordinateInl_le_ker a K
+  refine ker_baseChangeMap_coordinateInl_le_ker a K ?_
     (Bialgebra.Quotient.mkBialgHom (R := K) I.toIdeal) hx
+  intro e he h0
+  rcases he.eq_zero_or_eq_one_of_preconnectedSpace with h | h
+  · exact h
+  · rw [h, _root_.Bialgebra.counit_one] at h0
+    exact (one_ne_zero h0).elim
 
 end TauCeti.ConstantGroup
