@@ -19,23 +19,24 @@ has operator-norm row integrals `1_s(x) ‖L‖ ν(t)` and column integrals `1_t
 (`TauCeti.lintegral_enorm_curry_indicator_prod_row`,
 `TauCeti.lintegral_enorm_curry_indicator_prod_column`). For s-finite `μ` and `ν`, its integral
 operator on `Lᵖ` sends `u` to `1_s ⬝ ∫_t L (u y) dν(y)`
-(`TauCeti.integralOperatorLp_curry_indicator_prod_ae_eq`), and in particular, for complete `G`, the
-indicator `1_t v` to `ν(t) 1_s L v`
+(`TauCeti.integralOperatorLp_curry_indicator_prod_ae_eq`), and in particular, for complete `G` and
+`s`, `t` of finite measure, the indicator `1_t v` to `ν(t) 1_s L v`
 (`TauCeti.integralOperatorLp_curry_indicator_prod_indicatorConstLp`).
 
 For these kernels and complete `G`, Schur's test (`TauCeti.norm_integralOperatorLp_le`) is an
-equality: with the sharp row and column bounds `A = ‖L‖ ν(t)` and `B = ‖L‖ μ(s)`, for every
+equality: with the row and column bounds `A = ‖L‖ ν(t)` and `B = ‖L‖ μ(s)`, for every
 `1 ≤ p ≤ ∞`,
 
 `‖u ↦ ∫ K(·, y) u(y) dν(y)‖_{Lᵖ → Lᵖ} = A ^ (1 - 1/p) B ^ (1/p) = ‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`
 
 (`TauCeti.norm_integralOperatorLp_curry_indicator_prod`), provided `μ(s)` and `ν(t)` are nonzero.
 The upper bound, for sets of finite measure, is Schur's test with these bounds
-(`TauCeti.norm_integralOperatorLp_curry_indicator_prod_le`); the lower bound comes from the inputs
-`1_t v` (`TauCeti.le_norm_integralOperatorLp_curry_indicator_prod`). So neither the exponents of the
-bound nor the use of the operator norm `‖L‖`, rather than some entry of a matrix kernel, can be
-improved, and for `p < ∞` a bound on the row integrals alone does not bound the operator: for
-`μ(s) > ν(t) = 1` the row integrals are at most `‖L‖`, but the norm is `‖L‖ μ(s) ^ (1/p)`.
+(`TauCeti.norm_integralOperatorLp_curry_indicator_prod_le`); the lower bound, for sets of finite
+nonzero measure, comes from the inputs `1_t v`
+(`TauCeti.le_norm_integralOperatorLp_curry_indicator_prod`). So neither the exponents of the bound
+nor the use of the operator norm `‖L‖`, rather than some entry of a matrix kernel, can be improved,
+and for `p < ∞` a bound on the row integrals alone does not bound the operator: for
+`∞ > μ(s) > ν(t) = 1` the row integrals are at most `‖L‖`, but the norm is `‖L‖ μ(s) ^ (1/p)`.
 
 The nondegeneracy assumptions are needed at the endpoints. For `μ(s) = 0` the operator vanishes,
 while the formula gives `‖L‖ ν(t)` at `p = ∞`; for `ν(t) = 0` it vanishes too, while the formula
@@ -58,9 +59,9 @@ and `B`; these are the data of `TauCeti.integralOperatorLp`. Completeness of `G`
 * `TauCeti.ae_lintegral_enorm_curry_indicator_prod_row_le`,
   `TauCeti.ae_lintegral_enorm_curry_indicator_prod_column_le`: the row and column bounds of the
   kernel, in the form taken by `TauCeti.integralOperatorLp`.
-* `TauCeti.norm_integralOperatorLp_curry_indicator_prod`: for complete `G`, its norm on `Lᵖ` is
-  `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`, the bound of Schur's test for the sharp row and column
-  bounds.
+* `TauCeti.norm_integralOperatorLp_curry_indicator_prod`: for complete `G` and sets `s`, `t` of
+  nonzero measure, its norm on `Lᵖ` is `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`, the bound of Schur's
+  test for the row and column bounds `‖L‖ ν(t)` and `‖L‖ μ(s)`.
 
 ## References
 
@@ -197,8 +198,8 @@ theorem integralOperatorLp_curry_indicator_prod_indicatorConstLp [CompleteSpace 
     (hμs := hμs) (c := ν.real t • L v)] with x h₁ h₂
   rw [h₁, h₂, hint]
 
-/-- **Schur's test** for the kernel `1_s(x) 1_t(y) L` of measurable sets of finite measure: with its
-sharp row and column bounds `‖L‖ ν(t)` and `‖L‖ μ(s)`, the integral operator on `Lᵖ` has norm at
+/-- **Schur's test** for the kernel `1_s(x) 1_t(y) L` of measurable sets of finite measure: with the
+row and column bounds `‖L‖ ν(t)` and `‖L‖ μ(s)`, the integral operator on `Lᵖ` has norm at
 most `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`. -/
 theorem norm_integralOperatorLp_curry_indicator_prod_le (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ ∞) (hνt : ν t ≠ ∞) :
@@ -259,8 +260,8 @@ theorem le_norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : 
 measure and `1 ≤ p ≤ ∞`, the integral operator on `Lᵖ` of the kernel `1_s(x) 1_t(y) L` has norm
 `‖L‖ μ(s) ^ (1/p) ν(t) ^ (1 - 1/p)`. This is the bound `A ^ (1 - 1/p) B ^ (1/p)` of
 `TauCeti.norm_integralOperatorLp_le` for the row and column bounds `A = ‖L‖ ν(t)` and
-`B = ‖L‖ μ(s)`, and it is the supremum of the factors by which the operator multiplies the norms of
-the inputs `1_t v`. -/
+`B = ‖L‖ μ(s)`. For `s` and `t` of finite measure it is the supremum of the factors by which the
+operator multiplies the norms of the inputs `1_t v`. -/
 theorem norm_integralOperatorLp_curry_indicator_prod [CompleteSpace G] (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ 0) (hνt : ν t ≠ 0) :
     ‖integralOperatorLp (curry ((s ×ˢ t).indicator fun _ ↦ L)) p hK hA hB‖ =
