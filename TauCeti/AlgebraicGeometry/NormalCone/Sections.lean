@@ -308,11 +308,6 @@ include hWa hW
 private theorem isAffineOpen_preimage_ι : IsAffineOpen (i.coborderRange.ι ⁻¹ᵁ W) :=
   hWa.preimage_of_isOpenImmersion _ (by rwa [Scheme.Opens.opensRange_ι])
 
-/-- An immersion `i : X ⟶ Y` is affine over the affine opens of `Y` in which `X` is closed. -/
-theorem isAffineOpen_preimage_of_le_coborderRange : IsAffineOpen (i ⁻¹ᵁ W) := by
-  have h := (isAffineOpen_preimage_ι i hWa hW).preimage i.liftCoborder
-  rwa [← Scheme.Hom.comp_preimage, i.liftCoborder_ι] at h
-
 private theorem liftCoborder_appLE_surjective : Function.Surjective
     (i.liftCoborder.appLE (i.coborderRange.ι ⁻¹ᵁ W) (i ⁻¹ᵁ W)
       (preimage_le_liftCoborder_preimage i le_rfl)) := by
@@ -345,7 +340,7 @@ private theorem pullbackSectionsLE_ker_sheaf :
         i.liftCoborder.ker.sections (i.coborderRange.ι ⁻¹ᵁ W) ^ 2 := by
   have hO := isAffineOpen_preimage_ι i hWa hW
   have hle := preimage_le_liftCoborder_preimage i (V := i ⁻¹ᵁ W) le_rfl
-  have hVa := i.isAffineOpen_preimage_of_le_coborderRange hWa hW
+  have hVa := hWa.preimage_of_isImmersion i hW
   let := (i.liftCoborder.appLE _ _ hle).hom.toAlgebra
   let := Module.compHom Γ((Scheme.Modules.pullback i.liftCoborder).obj i.liftCoborder.ker.sheaf,
     i ⁻¹ᵁ W) (i.liftCoborder.appLE _ _ hle).hom
@@ -463,14 +458,6 @@ private theorem eqToHom_app_pullbackSectionsLE_sectionMk {K K' : Y.IdealSheafDat
   exact ConcreteCategory.congr_hom (Scheme.Modules.Hom.id_app _) _
 
 omit [IsImmersion i] [QuasiCompact i] in
-private theorem pullbackCongr_inv_app_pullbackSectionsLE {g : X ⟶ Y} (h : g = i) (M : Y.Modules)
-    {W : Y.Opens} {V : X.Opens} (hV : V ≤ i ⁻¹ᵁ W) (s : Γ(M, W)) :
-    ((Scheme.Modules.pullbackCongr h).inv.app M).app V (i.pullbackSectionsLE M W V hV s) =
-      g.pullbackSectionsLE M W V (h ▸ hV) s := by
-  subst h
-  simp [Scheme.Modules.pullbackCongr]
-
-omit [IsImmersion i] [QuasiCompact i] in
 private theorem pullbackSheafHom_app_pullbackSectionsLE_sectionMk (K : Y.IdealSheafData)
     {W : Y.Opens} {a : Γ(Y, W)} (ha : a ∈ K.sections W) :
     ∃ ha' : i.app W a ∈ (K.comap i).sections (i ⁻¹ᵁ W),
@@ -498,7 +485,7 @@ theorem conormalObjIsoPullbackKer_inv_app_pullbackSectionsLE (W : Y.Opens) (V : 
       (Scheme.Modules.pullback i).obj i.ker.sheaf ⟶ i.conormalModule) =
       eqToHom (congrArg (fun K ↦ (Scheme.Modules.pullback i).obj (IdealSheafData.sheaf K))
           (pow_one i.ker).symm) ≫
-        (Scheme.Modules.pullbackCongr i.liftCoborder_ι).inv.app _ ≫
+        (Scheme.Modules.pullbackCongr i.liftCoborder_ι.symm).hom.app _ ≫
         ((Scheme.Modules.pullbackComp i.liftCoborder i.coborderRange.ι).inv.app _ ≫
           (Scheme.Modules.pullback i.liftCoborder).map
             ((i.ker ^ 1).pullbackSheafHom i.coborderRange.ι)) ≫
@@ -517,7 +504,7 @@ theorem conormalObjIsoPullbackKer_inv_app_pullbackSectionsLE (W : Y.Opens) (V : 
   refine (comp_app_apply _ _ _
     (eqToHom_app_pullbackSectionsLE_sectionMk i (pow_one i.ker).symm hV hf)).trans ?_
   refine (comp_app_apply _ _ _
-    (pullbackCongr_inv_app_pullbackSectionsLE i i.liftCoborder_ι _ hV _)).trans ?_
+    (pullbackSectionsLE_congr i _ W V hV i.liftCoborder_ι.symm _)).trans ?_
   refine (comp_app_apply _ _ _
     ((pullbackComp_inv_app_comp_map_app_pullbackSectionsLE i.coborderRange.ι _ W i.liftCoborder
       (i.coborderRange.ι ⁻¹ᵁ W) le_rfl _ (preimage_le_liftCoborder_preimage i hV) _).trans

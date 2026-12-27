@@ -250,7 +250,7 @@ private theorem exists_conormalHom_app_eq (h : i' ≫ p = i) (hW : IsAffineOpen 
   let : Algebra Γ(Y, W) Γ(X, V) := (i.appLE W V hV.le).hom.toAlgebra
   have : IsScalarTower Γ(Y, W) Γ(Y', W') Γ(X, V) := .of_algebraMap_eq fun a ↦
     (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).symm
-  have hVa : IsAffineOpen V := hV ▸ i.isAffineOpen_preimage_of_le_coborderRange hW hWc
+  have hVa : IsAffineOpen V := hV ▸ hW.preimage_of_isImmersion i hWc
   obtain ⟨e, he⟩ := exists_equiv_sections_pullback_cokernel R i' p hW hW' hVa hWW' hV'.le
   obtain ⟨b, rfl⟩ := conormalMk_surjective_of_eq hW' hWc' hV' y
   rw [conormalRelativeDifferential_app_conormalMk] at hy
@@ -278,7 +278,7 @@ private theorem conormalRelativeDifferential_app_surjective (h : i' ≫ p = i) (
   let : Algebra Γ(Y, W) Γ(X, V) := (i.appLE W V hV.le).hom.toAlgebra
   have : IsScalarTower Γ(Y, W) Γ(Y', W') Γ(X, V) := .of_algebraMap_eq fun a ↦
     (appLE_appLE_of_comp_eq h hWW' hV.le hV'.le a).symm
-  have hVa : IsAffineOpen V := hV ▸ i.isAffineOpen_preimage_of_le_coborderRange hW hWc
+  have hVa : IsAffineOpen V := hV ▸ hW.preimage_of_isImmersion i hWc
   obtain ⟨e, he⟩ := exists_equiv_sections_pullback_cokernel R i' p hW hW' hVa hWW' hV'.le
   intro z
   obtain ⟨y, rfl⟩ := e.surjective z

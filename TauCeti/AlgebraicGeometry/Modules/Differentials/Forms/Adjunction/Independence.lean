@@ -103,8 +103,10 @@ def extendEvaluation {L : X.Modules} (hi : isVectorBundleOfRank X c i.conormalMo
     (e : L ⊗ D[c,i.conormalModule] ≅
       D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)]) :
     L ⊗ D[d,j.conormalModule] ≅ D[m,(Scheme.Modules.pullback j).obj (Q.relativeDifferentials R)] :=
-  extendDeterminantIso (C := i.conormalBundle hi) (W := i.differentialsBundle R n)
-    (E := cotangentCokernelBundle R p j hr) (shortExact_conormalHom R h)
+  extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
+    (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
+    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+    (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr e
 
 /-- `extendEvaluation` is `extendDeterminantIso` for the conormal sequence and the pullback of the
@@ -116,8 +118,11 @@ theorem extendEvaluation_def {L : X.Modules}
     (e : L ⊗ D[c,i.conormalModule] ≅
       D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)]) :
     extendEvaluation R hi h hr hd e =
-      extendDeterminantIso (C := i.conormalBundle hi) (W := i.differentialsBundle R n)
-        (E := cotangentCokernelBundle R p j hr) (shortExact_conormalHom R h)
+      extendDeterminantIso (C := .ofIsVectorBundleOfRank hi)
+        (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
+        (E := .ofIsVectorBundleOfRank
+          (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+        (shortExact_conormalHom R h)
         (shortExact_pullbackCotangentMap R h) hd hr e :=
   (rfl)
 
@@ -129,8 +134,10 @@ theorem extendEvaluation_whiskerRightIso {L L₂ : X.Modules}
       D[n,(Scheme.Modules.pullback i).obj (P.relativeDifferentials R)]) :
     extendEvaluation R hi h hr hd (whiskerRightIso θ _ ≪≫ e) =
       whiskerRightIso θ _ ≪≫ extendEvaluation R hi h hr hd e :=
-  extendDeterminantIso_whiskerRightIso (C := i.conormalBundle hi) (W := i.differentialsBundle R n)
-    (E := cotangentCokernelBundle R p j hr) (shortExact_conormalHom R h)
+  extendDeterminantIso_whiskerRightIso (C := .ofIsVectorBundleOfRank hi)
+    (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
+    (E := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+    (shortExact_conormalHom R h)
     (shortExact_pullbackCotangentMap R h) hd hr θ e
 
 /-- `extendEvaluation` is transitive in towers of smooth morphisms. -/
@@ -157,10 +164,14 @@ theorem extendEvaluation_comp {Q' : Scheme.{u}} {j' : X ⟶ Q'} {q : Q' ⟶ Q} [
       conormalRelativeDifferential R j p ≫ π₁ := by
     rw [← conormalMap_comp_map_cokernel_π, conormalHom_comp_conormalMap_assoc, h₁,
       conormalMap_comp_map_cokernel_π_assoc]
-  exact extendDeterminantIso_trans (C := i.conormalBundle hi) (W := i.differentialsBundle R n)
-    (C₁ := j.conormalBundle hj) (W₁ := j.differentialsBundle R m)
-    (P := cotangentCokernelBundle R p j hr)
-    (Q := cotangentCokernelBundle R q j' hr') (G := cotangentCokernelBundle R (q ≫ p) j' hs)
+  exact extendDeterminantIso_trans (C := .ofIsVectorBundleOfRank hi)
+    (W := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R i n))
+    (C₁ := .ofIsVectorBundleOfRank hj)
+    (W₁ := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_relativeDifferentials R j m))
+    (P := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R p j hr))
+    (Q := .ofIsVectorBundleOfRank (isVectorBundleOfRank_pullback_cokernel_cotangentMap R q j' hr'))
+    (G := .ofIsVectorBundleOfRank
+      (isVectorBundleOfRank_pullback_cokernel_cotangentMap R (q ≫ p) j' hs))
     (shortExact_conormalHom R h) (shortExact_conormalHom R h') (shortExact_conormalHom R h'')
     (shortExact_pullbackCotangentMap R h) (shortExact_pullbackCotangentMap R h')
     (shortExact_pullbackCotangentMap R h'') hG (by omega) hd hd' hs' hr hr' hs
@@ -269,7 +280,8 @@ variable {Q : Scheme.{u}} {j : X ⟶ Q} [IsImmersion j] [Q.Over (Spec (.of R))] 
 over both ambient schemes. -/
 private def comparison :
     (h₁.adjunctionLineBundle R).obj ≅ (h₂.adjunctionLineBundle R).obj :=
-  isoOfTensorDeterminantIso (C := j.conormalBundle (isVectorBundleOfRank_conormal_of_comp_eq R
+  isoOfTensorDeterminantIso
+    (C := .ofIsVectorBundleOfRank (isVectorBundleOfRank_conormal_of_comp_eq R
       h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁))
     (extendEvaluation R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
       (h₁.adjunctionEvaluation R n₁))
@@ -283,7 +295,7 @@ private theorem whiskerRightIso_comparison :
       extendEvaluation R h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁
         (h₁.adjunctionEvaluation R n₁) :=
   whiskerRightIso_isoOfTensorDeterminantIso
-    (C := j.conormalBundle (isVectorBundleOfRank_conormal_of_comp_eq R
+    (C := .ofIsVectorBundleOfRank (isVectorBundleOfRank_conormal_of_comp_eq R
       h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)) _ _
 
 /-- An isomorphism that intertwines the extended evaluations is the comparison. -/
@@ -296,7 +308,7 @@ private theorem eq_comparison
         (h₁.adjunctionEvaluation R n₁)) :
     θ = comparison R h₁ h₂ n₁ n₂ hj₁ hj₂ hr₁ hr₂ hd₁ hd₂ :=
   eq_isoOfTensorDeterminantIso
-    (C := j.conormalBundle (isVectorBundleOfRank_conormal_of_comp_eq R
+    (C := .ofIsVectorBundleOfRank (isVectorBundleOfRank_conormal_of_comp_eq R
       h₁.isVectorBundleOfRank_conormal hj₁ hr₁ hd₁)) h
 
 /-- The comparison does not change when the dominating immersion is replaced by one that is smooth
@@ -506,7 +518,7 @@ theorem adjunctionLineBundleIso_trans
     hr₃ rfl hd' q₁₃ (by simp [q₁₃, p₁]) (by simp [q₁₃, p₃]) (r := n₂) (by omega)
   rw [Functor.mapIso_trans, e₁₂, e₂₃, e₁₃]
   exact isoOfTensorDeterminantIso_trans
-    (C := j.conormalBundle (isVectorBundleOfRank_conormal_of_comp_eq R
+    (C := .ofIsVectorBundleOfRank (isVectorBundleOfRank_conormal_of_comp_eq R
       h₁.isVectorBundleOfRank_conormal hj₁ hr₁ rfl)) _ _ _
 
 /-- The comparison of the adjunction line bundle of an immersion with itself is the identity. -/
