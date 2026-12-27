@@ -80,6 +80,39 @@ theorem filterMap_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a 
       eq_zero_of_forall_notMem (by simp)
     simp [filterMap_map, Function.comp_def, h, hn]
 
+/-- The multiplicity drop between successive nonnegative exponents of a fixed label counts
+the blocks with that highest exponent. Exponents are doubled, so the step is two. -/
+theorem count_isobaricTwists [DecidableEq α] (s : Multiset (α × ℕ)) (a : α) (k : ℕ) :
+    (isobaricTwists s).count (a, (k : ℤ)) =
+      s.count (a, k) + (isobaricTwists s).count (a, (k : ℤ) + 2) := by
+  rw [← count_filterMap_fst_eq_some_snd, ← count_filterMap_fst_eq_some_snd,
+    ← count_filterMap_fst_eq_some_snd, filterMap_isobaricTwists, count_bind_twistString]
+
+/-- Ellipticity in terms of the labelled twists (Mok, §2.3). A parameter is multiplicity-free
+with every block fixed by duality exactly when multiplicities drop by at most one at fixed
+labels and never drop at other labels. Only nonnegative doubled exponents are needed. -/
+theorem nodup_and_fixed_iff_count_isobaricTwists [DecidableEq α] (d : α → α)
+    (s : Multiset (α × ℕ)) :
+    (s.Nodup ∧ ∀ p ∈ s, d p.1 = p.1) ↔
+      ∀ (a : α) (k : ℕ), (isobaricTwists s).count (a, (k : ℤ)) ≤
+        (if d a = a then 1 else 0) + (isobaricTwists s).count (a, (k : ℤ) + 2) := by
+  rw [nodup_iff_count_le_one]
+  simp only [count_isobaricTwists, Nat.add_le_add_iff_right]
+  constructor
+  · rintro ⟨h, hd⟩ a k
+    split
+    · exact h _
+    · rename_i hn
+      exact (count_eq_zero.mpr fun hm => hn (hd (a, k) hm)).le
+  · intro h
+    constructor
+    · rintro ⟨a, k⟩
+      exact (h a k).trans (by split <;> decide)
+    · rintro ⟨a, k⟩ hm
+      have hp := (count_pos.mpr hm).trans_le (h a k)
+      by_contra hn
+      simp [show d a ≠ a from hn] at hp
+
 /-- Even with repeated blocks, the twists recover all labels and dimensions together. -/
 theorem isobaricTwists_injective : Function.Injective (isobaricTwists (α := α)) := by
   classical
