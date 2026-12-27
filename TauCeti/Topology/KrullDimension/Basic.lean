@@ -88,6 +88,8 @@ closed, since a proper specialization of such a point would have codimension at 
   `Topology.IsInducing.coheight_subtype_eq` is its version for subsets matched by the map.
 * `SpecializingMap.topologicalKrullDim_le_of_surjective`: a surjective specializing map from
   a T₀ space to a quasi-sober space cannot increase dimension; source sobriety is unnecessary.
+* `IsClosedMap.topologicalKrullDim_le_of_range_subset`: a subspace of the image of a closed map has
+  dimension at most that of the source.
 * `GeneralizingMap.coheight_apply_le_coheight`: a continuous generalizing map cannot increase
   the codimension of a point.
 * `GeneralizingMap.topologicalKrullDim_le_of_surjective`: the target of a continuous, surjective,
@@ -497,3 +499,15 @@ theorem SpecializingMap.topologicalKrullDim_le_of_surjective {X Y : Type*}
   obtain ⟨x, rfl⟩ := hsurj y
   exact (WithBot.coe_le_coe.mpr (hf.height_apply_le_height x)).trans
     (TauCeti.height_le_topologicalKrullDim x)
+
+/-- **The dimension of a subspace of a closed image.** If `a : X → Y` is a closed map from a T₀
+space to a quasi-sober space, then every space `Z` with an inducing map to `Y` whose range lies in
+the range of `a` has Krull dimension at most that of `X`. -/
+theorem IsClosedMap.topologicalKrullDim_le_of_range_subset {X Y Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z] [T0Space X] [QuasiSober Y]
+    {a : X → Y} (ha : IsClosedMap a) {i : Z → Y} (hi : IsInducing i)
+    (h : Set.range i ⊆ Set.range a) : topologicalKrullDim Z ≤ topologicalKrullDim X := by
+  have := ha.isClosed_range.isClosedEmbedding_subtypeVal.quasiSober
+  have ha' : IsClosedMap (Set.rangeFactorization a) := ha.codRestrict Set.mem_range_self
+  exact (hi.codRestrict fun z ↦ h ⟨z, rfl⟩).topologicalKrullDim_le.trans
+    (ha'.specializingMap.topologicalKrullDim_le_of_surjective Set.rangeFactorization_surjective)
