@@ -75,7 +75,8 @@ end ScalarExtension
 
 /-- Over a domain with infinitely many units it suffices that the base-valued points
 act faithfully on the original comodule. -/
-theorem eq_of_cocharacterWeightSpace_le_base [IsDomain R] [Infinite Rˣ]
+theorem eq_of_injective_basePointsRepresentation_of_cocharacterWeightSpace_le
+    [IsDomain R] [Infinite Rˣ]
     (V : Type*) [AddCommMonoid V] [Module R V] [Comodule R H V]
     (hV : Function.Injective (basePointsRepresentation (R := R) (H := H) V))
     {l l' : H →ₐc[R] LaurentPolynomial R}

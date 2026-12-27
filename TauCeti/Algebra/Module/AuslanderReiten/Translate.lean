@@ -22,8 +22,9 @@ of a module `M` presented by a minimal projective presentation `P₁ → P₀ �
 of the Auslander--Reiten transpose `TauCeti.AuslanderReitenTranspose` of that presentation.  The
 transpose is a right `A`-module, so the translate is a left `A`-module again, as `M` was.
 
-For an Artin algebra, `E` is an injective hull of `R ⧸ J(R)`; for an algebra over a field `k`, it is
-`k` itself, and `τ = Hom_k(Tr -, k)` is the classical translate.  Both are the one construction
+For an Artin algebra over `R`, `E` is an injective hull of `R ⧸ J(R)`; for a finite-dimensional
+algebra over a field `R = k`, it is `k` itself, and `τ = Hom_k(Tr -, k)`.  With these choices of `E`
+the translate is the classical one.  Both are the one construction
 `TauCeti.AuslanderReitenTranslate R E`.
 
 The translate is attached to a *presentation*, not directly to `M`: like the transpose it is
@@ -36,7 +37,7 @@ that statement, and it is what licenses the notation `τ M`.
 * `TauCeti.AuslanderReitenTranslate R E`: the Matlis dual `D (Tr)` of the Auslander--Reiten
   transpose of a linear map `p₁ : P₁ → P₀`, carrying the resulting `A`-module structure.  It is the
   Auslander--Reiten translate of `M` when `p₁` is the first map of a minimal projective presentation
-  of `M`.
+  of `M` and `E` is chosen as above.
 
 ## Main results
 
@@ -51,7 +52,8 @@ that statement, and it is what licenses the notation `τ M`.
   nonzero module to every non-projective one.
 * The translate is the Matlis dual of the transpose, so
   `TauCeti.MatlisDual.isIndecomposableModule_iff` shows that, when the transpose has finite length
-  over `R`, the translate is indecomposable exactly when the transpose is.
+  over `R`, `E` is injective and the Matlis dual `Hom_R(R ⧸ 𝔪, E)` of every simple `R`-module has
+  length one, the translate is indecomposable exactly when the transpose is.
 
 ## Implementation notes
 
@@ -90,9 +92,11 @@ variable {P₀ : Type v} {P₁ : Type w} [AddCommMonoid P₀] [Module A P₀]
 Matlis dual `D_R = Hom_R(-, E)` of its Auslander--Reiten transpose.  The transpose is a right
 `A`-module, so its Matlis dual is a left `A`-module.
 
-When `p₁` is the first map of a minimal projective presentation `P₁ → P₀ → M → 0`, this is the
-Auslander--Reiten translate of `M`: no exactness or projectivity is needed to form it, and
-minimality enters only through
+When `p₁` is the first map of a minimal projective presentation `P₁ → P₀ → M → 0` and `E` is the
+dualizing module of `R` (`R` itself for a finite-dimensional algebra over a field `R`, an injective
+hull of `R ⧸ J(R)` for an Artin algebra over `R`), this is the Auslander--Reiten translate of `M`.
+The definition takes any `E`; for `E = 0` it is zero.  No exactness or projectivity is needed to
+form it, and minimality enters only through
 `TauCeti.IsMinimalProjectivePresentation.nonempty_linearEquiv_auslanderReitenTranslate`, which shows
 that the result is then independent, up to equivalence, of the chosen presentation. -/
 abbrev AuslanderReitenTranslate (R : Type x) [CommRing R] [Algebra R A] (E : Type y)

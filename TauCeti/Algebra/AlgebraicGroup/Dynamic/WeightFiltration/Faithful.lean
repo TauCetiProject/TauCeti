@@ -315,8 +315,9 @@ theorem mem_levi_iff_mapsTo_basePointsRepresentation_cocharacterWeightSpace
   rw [hV.mem_levi_iff_mapsTo_baseChange_cocharacterWeightSpace l]
   exact forall_congr' fun a ↦ mapsTo_endOfPoint_baseChange_iff_basePointsRepresentation g _
 
-/-- A faithful comodule detects a cocharacter by containment at each weight.
-It suffices to compare the actions at the generic unit of the Laurent polynomial ring. -/
+/-- **A cocharacter is determined by its weight spaces in a faithful representation.**
+If every weight space of `l` is contained in the weight space of `l'` of the same weight,
+then `l = l'`. -/
 theorem eq_of_cocharacterWeightSpace_le (hV : IsFaithful (k := R) (H := H) (V := V))
     {l l' : H →ₐc[R] LaurentPolynomial R}
     (h : l.cocharacterWeightSpace V ≤ l'.cocharacterWeightSpace V) : l = l' := by

@@ -57,9 +57,8 @@ initial (`SSet.stdSimplex.isInitialVertex_zero`). Initiality is invariant under 
 simplicial set, such as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set
 with an initial vertex or a terminal vertex is weakly contractible
 (`SSet.IsInitialVertex.isWeaklyContractible`, `SSet.IsTerminalVertex.isWeaklyContractible`).
-Trivial fibrations preserve and reflect initial vertices and terminal vertices
-(`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
-`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
+Trivial fibrations preserve and reflect initial vertices
+(`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
 exactly when the target of a trivial fibration out of it does
 (`SSet.exists_isInitialVertex_iff_of_rlp`). Through two pairs of trivial fibrations out of a common
 source, preservation of initial vertices by a map transfers from one target to the other
@@ -279,15 +278,6 @@ theorem isInitialVertex_app_iff_of_rlp_monomorphisms {f : X ⟶ Y}
     rw [yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h₀
     obtain ⟨σ, hσ⟩ := h sq₀.lift h₀
     exact ⟨σ ≫ f, by rw [← sq₀.fac_right, hσ, Category.assoc]⟩
-
-open MorphismProperty in
-/-- Trivial fibrations preserve and reflect terminal vertices. -/
-lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
-    (hq : (monomorphisms SSet.{u}).rlp q) (x : X _⦋0⦌) :
-    Y.IsTerminalVertex (q.app _ x) ↔ X.IsTerminalVertex x := by
-  rw [← isInitialVertex_op_iff, ← isInitialVertex_op_iff,
-    ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
-  simp [opFunctor_map]
 
 open MorphismProperty in
 /-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it

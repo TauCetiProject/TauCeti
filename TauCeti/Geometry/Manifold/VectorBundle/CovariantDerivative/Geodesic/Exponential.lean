@@ -179,6 +179,21 @@ protected theorem contMDiffOn_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovarian
     contMDiff_tangentBundle_mk_constBase (I := I) (M := M) (n := n) contMDiff_id p
   exact (cov.contMDiffOn_exp_tangentBundle hn).comp hinitial.contMDiffOn fun _ hv ↦ hv
 
+/-- The exponential map, read on the model space, is differentiable on its domain. -/
+theorem mdifferentiableAt_exp (hv : v ∈ cov.expDomain p) :
+    MDifferentiableAt 𝓘(ℝ, E) I (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
+      (tangentSpaceCastModel I p v) :=
+  ((cov.contMDiffOn_exp (n := 1) le_rfl p).contMDiffAt
+    (((cov.isOpen_expDomain p).preimage (tangentSpaceCastModel I p).symm.continuous).mem_nhds
+      (by simpa using hv))).mdifferentiableAt one_ne_zero
+
+/-- The exponential map is continuous on its domain. -/
+protected theorem continuousOn_exp (p : M) : ContinuousOn (cov.exp p) (cov.expDomain p) := by
+  have h := (cov.contMDiffOn_exp (n := 1) le_rfl p).continuousOn.comp
+    (tangentSpaceCastModel I p).continuous.continuousOn (s := cov.expDomain p)
+    fun v hv ↦ by simpa using hv
+  exact h.congr fun v _ ↦ by simp
+
 /-! ### The differential at the origin -/
 
 /-- **The differential of `exp_p` at the origin is the identity** of `T_p M`: read in the model

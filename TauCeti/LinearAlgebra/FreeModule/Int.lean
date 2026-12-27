@@ -50,6 +50,9 @@ generated (`AddSubgroup.finite_int`). On a subgroup `H` of any additive group id
 * `LinearMap.index_range_eq_natAbs_det_toMatrix`: for any `ℤ`-linear map between free abelian
   groups with bases indexed by the same finite type, the index of the image is the absolute value
   of the determinant of its matrix.
+* `Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix`: the index of a sublattice `L' ≤ L`
+  with bases indexed by the same finite type is the absolute value of the determinant of the
+  coordinates of the basis of `L'` in the basis of `L`.
 * `Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`: the cokernel of a square integer
   matrix `A` has `Nat.card` equal to `|det A|`, which is `0` exactly when the cokernel is
   infinite.
@@ -150,6 +153,21 @@ theorem index_range_eq_natAbs_det_toMatrix {ι : Type*} [Fintype ι] [DecidableE
   exact congr(c.repr $(LinearEquiv.ofInjective_apply f (h := hf) (b j)) i)
 
 end LinearMap
+
+/-- **The index of a sublattice is the absolute value of a determinant**: for submodules `L' ≤ L` of
+an abelian group with bases `b'` and `b` indexed by the same finite type, `[L : L']` is the absolute
+value of the determinant of the coordinates of `b'` in `b`. -/
+theorem Submodule.relIndex_toAddSubgroup_eq_natAbs_det_toMatrix {ι E : Type*} [Fintype ι]
+    [DecidableEq ι] [AddCommGroup E] {L' L : Submodule ℤ E} (h : L' ≤ L)
+    (b' : Module.Basis ι ℤ L') (b : Module.Basis ι ℤ L) :
+    L'.toAddSubgroup.relIndex L.toAddSubgroup =
+      (b.toMatrix (Submodule.inclusion h ∘ b')).det.natAbs :=
+  -- `L'` and `L` are the submodules `L'.toAddSubgroup.toIntSubmodule` and
+  -- `L.toAddSubgroup.toIntSubmodule` up to definitional unfolding, so `b'` and `b` are bases of
+  -- these. The family `fun i ↦ ⟨b' i, _⟩` in `AddSubgroup.relIndex_eq_natAbs_det` is
+  -- `Submodule.inclusion h ∘ b'` by definition.
+  (AddSubgroup.relIndex_eq_natAbs_det _ _ h b' b).trans <|
+    congrArg Int.natAbs (b.det_apply (Submodule.inclusion h ∘ b'))
 
 /-- **The cokernel of a square integer matrix.** For `A : Matrix ι ι ℤ`, the cokernel
 `ℤ^ι ⧸ A ℤ^ι` has `Nat.card` equal to `|det A|`, with no hypothesis on `A`. When `det A ≠ 0` the
