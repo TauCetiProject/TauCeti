@@ -16,19 +16,23 @@ import TauCeti.Analysis.PSeries
 
 Let `S_d : E_d → G_d` be a family of bounded linear operators, indexed by the dimension `d`, and
 let `n(d, ε)` be the absolute-error information complexity of `S_d` on the unit ball of `E_d`
-with all continuous linear functionals as information (`TauCeti.linearComplexity`). With the
-one-based eigenvalues `λ_{d,j} = a_{j-1}(S_d)²` given by the approximation numbers of
-`ContinuousLinearMap.singularValue`, the *tail constant* is
+with all continuous linear functionals as information (`TauCeti.linearComplexity`). Write
+`λ_{d,j} := a_{j-1}(S_d)²` for the one-based squared approximation numbers, where
+`a_j(S_d)` is given by `ContinuousLinearMap.singularValue`. For compact operators between
+Hilbert spaces these are the eigenvalues of `S_d* S_d` in decreasing order, counted with
+multiplicity and padded with zeros. The *tail constant* is
 `C₂ = sup_{d ≥ 1} (∑_{j ≥ ⌈C₁ d^{q₁}⌉} λ_{d,j}^τ)^{1/τ} d^{-q₂}` in `ℝ≥0∞`
 (`TauCeti.tailConstant`).
 
 The minimal error with `n` functionals is at most `aₙ(S_d)` for every bounded `S_d`, so
-`n(d, ε)` is at most the number of `j` with `a_j(S_d) ≥ ε`; the first `⌈C₁ d^{q₁}⌉ - 1` of them
-are at most `C₁ d^{q₁}`, and the others at most `ε^{-2τ}` times the tail sum, which is at most
-`C₂^τ d^{q₂ τ}`. This gives `n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}` for `d ≥ 1` and
-`ε ∈ (0, 1]`. Conversely, when `E_d` is an inner product space the minimal error is exactly
-`aₙ(S_d)`, so a bound `n(d, ε) ≤ C d^q ε^{-p}` gives `a_j(S_d) ≤ (C' d^q / j)^{1/P}` for large `j`,
-and a finite tail constant with `τ = P`.
+`n(d, ε)` is at most the number of indices `j` with `a_j(S_d) ≥ ε`. For `C₁ > 0` and `τ > 0`,
+at most `C₁ d^{q₁}` such indices satisfy `j < ⌈C₁ d^{q₁}⌉ - 1`. The number of remaining indices
+is at most `ε^{-2τ}` times the tail sum, which is bounded by `C₂^τ d^{q₂ τ}`. This gives
+`n(d, ε) ≤ (C₁ + C₂^τ) d^{max(q₁, q₂τ)} ε^{-2τ}` for `d ≥ 1` and `ε ∈ (0, 1]`.
+Conversely, when `E_d` is an inner product space the minimal error is exactly `aₙ(S_d)`.
+Given a bound `n(d, ε) ≤ C d^q ε^{-p}` for `d ≥ 1` and `ε ∈ (0, 1)`, take `P = max p 0 + 1`,
+`C' = max C 0 + 1` and `q' = max q 0`. Then `a_j(S_d) ≤ (C' d^{q'} / j)^{1/P}` for
+`j > C' d^{q'}`, giving a finite tail constant with `τ = P`.
 
 Neither compactness of `S_d` nor completeness of the spaces is assumed; for the tractability
 criteria the domains are real inner product spaces and the codomains seminormed spaces.
@@ -41,15 +45,12 @@ criteria the domains are real inner product spaces and the codomains seminormed 
 
 ## Main results
 
-* `ContinuousLinearMap.informationComplexity_closedBall_le_add_tsum_div`: for every `m`,
+* `ContinuousLinearMap.informationComplexity_closedBall_le_add_tsum_div`: for `ε ≠ 0` and every `m`,
   `n(ε) ≤ m + ε^{-r} ∑_{j ≥ m} a_j(S)^r`.
-* `ContinuousLinearMap.singularValue_le_of_informationComplexity_closedBall_le`: on an inner
-  product space, `n(ε) ≤ n` gives `aₙ(S) ≤ ε`.
-* `ContinuousLinearMap.singularValue_eq_zero_of_forall_informationComplexity_le`: on an inner
-  product space, `n(ε) ≤ j` for every `ε ∈ (0, 1)` gives `a_j(S) = 0`.
 * `ContinuousLinearMap.singularValue_le_rpow_of_forall_informationComplexity_le`,
   `ContinuousLinearMap.tsum_singularValue_rpow_le_of_forall_informationComplexity_le`: on an
-  inner product space, `n(ε) ≤ D ε^{-P}` gives `a_j(S) ≤ (D / j)^{1/P}` for `j > D`, and a tail
+  inner product space, assume `n(ε) ≤ D ε^{-P}` for all `ε ∈ (0, 1)`. If `D > 0`, then
+  `a_j(S) ≤ (D / j)^{1/P}` for `j > D`. If `P > 0`, then
   `∑_{j + 1 ≥ N} a_j(S)^{2P} ≤ 2 D` for `N > D + 1`.
 * `TauCeti.tailConstant_le_iff`, `TauCeti.tsum_le_tailConstant_rpow_mul`: the tail constant
   bounds each tail sum by `C₂^τ d^{q₂ τ}`.
@@ -112,34 +113,6 @@ theorem informationComplexity_closedBall_le_add_tsum_div (S : E →L[ℝ] G) (r 
     _ ≤ _ := by
         push_cast
         gcongr
-
-/-- **Approximation numbers from the complexity.** For a bounded linear map `S` from a real inner
-product space to a seminormed space, on the unit ball with all continuous linear functionals,
-`n(ε) ≤ n` gives `aₙ(S) ≤ ε`. -/
-theorem singularValue_le_of_informationComplexity_closedBall_le {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {n : ℕ} {ε : ℝ≥0∞}
-    (h : TauCeti.informationComplexity S (closedBall 0 1) univ ε ≤ n) :
-    (S.singularValue n : ℝ≥0∞) ≤ ε :=
-  (S.singularValue_le_minimalError_closedBall n univ).trans
-    (TauCeti.minimalError_le_of_informationComplexity_le univ_nonempty h)
-
-/-- **Vanishing approximation numbers.** For a bounded linear map `S` from a real inner product
-space to a seminormed space, on the unit ball with all continuous linear functionals, if
-`n(ε) ≤ j` for every `ε ∈ (0, 1)`, then `a_j(S) = 0`. -/
-theorem singularValue_eq_zero_of_forall_informationComplexity_le {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℝ H] (S : H →L[ℝ] G) {j : ℕ}
-    (h : ∀ ε ∈ Ioo (0 : ℝ) 1,
-      TauCeti.informationComplexity S (closedBall 0 1) univ (ENNReal.ofReal ε) ≤ j) :
-    S.singularValue j = 0 := by
-  -- `a_j(S) ≤ ε` for every `ε ∈ (0, 1)`
-  have key (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) : (S.singularValue j : ℝ) ≤ ε := by
-    have := S.singularValue_le_of_informationComplexity_closedBall_le (h ε hε)
-    rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_le_ofReal_iff hε.1.le] at this
-  refine NNReal.coe_eq_zero.1 (le_antisymm (le_of_forall_pos_lt_add fun δ hδ ↦ ?_)
-    (NNReal.coe_nonneg _))
-  have hε : min (δ / 2) 2⁻¹ ∈ Ioo (0 : ℝ) 1 :=
-    ⟨by positivity, (min_le_right _ _).trans_lt (by norm_num)⟩
-  linarith [key _ hε, min_le_left (δ / 2) 2⁻¹]
 
 /-- **Approximation numbers from a power bound on the complexity.** For a bounded linear map `S`
 from a real inner product space to a seminormed space, on the unit ball with all continuous
@@ -234,8 +207,9 @@ def linearComplexity (S : ∀ d, E' d →L[ℝ] G' d) (d : ℕ) (ε : ℝ) : ℕ
   informationComplexity (S d) (closedBall 0 1) univ (ENNReal.ofReal ε)
 
 /-- The tail constant `C₂ = sup_{d ≥ 1} (∑_{j ≥ ⌈C₁ d^{q₁}⌉} λ_{d,j}^τ)^{1/τ} d^{-q₂}` in `ℝ≥0∞`,
-with the one-based eigenvalues `λ_{d,j} = a_{j-1}(S_d)²`: the sum runs over the zero-based
-indices `j` with `⌈C₁ d^{q₁}⌉ ≤ j + 1`. -/
+with one-based squared approximation numbers `λ_{d,j} := a_{j-1}(S_d)²`. For compact maps between
+Hilbert spaces these are the ordered eigenvalues of `S_d* S_d`, padded with zeros. The sum uses
+zero-based indices `j` with `⌈C₁ d^{q₁}⌉ ≤ j + 1`. -/
 def tailConstant (S : ∀ d, E' d →L[ℝ] G' d) (C₁ q₁ q₂ τ : ℝ) : ℝ≥0∞ :=
   ⨆ (d : ℕ) (_ : 1 ≤ d),
     (∑' j : ℕ, if ⌈C₁ * (d : ℝ) ^ q₁⌉₊ ≤ j + 1 then
