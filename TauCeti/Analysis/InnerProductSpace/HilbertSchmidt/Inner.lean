@@ -45,6 +45,9 @@ the diagonal it is the square of the Frobenius seminorm
   rank-one map `x ⊗ y = InnerProductSpace.rankOne ℝ x y`, and its mirror image.
 * `ContinuousLinearMap.hilbertSchmidtInner_self_nonneg` and
   `ContinuousLinearMap.hilbertSchmidtInner_self_eq_zero_iff`: positive definiteness.
+* `ContinuousLinearMap.sq_hilbertSchmidtInner_le`: the Cauchy–Schwarz inequality.
+* `ContinuousLinearMap.hilbertSchmidtInner_comp_comp_of_inner_apply_apply`:
+  `⟪A ∘ K, B ∘ K⟫_HS = c ⟪A, B⟫_HS` for a multiple `K` of an isometry, `⟪K u, K v⟫ = c ⟪u, v⟫`.
 * `ContinuousLinearMap.continuous_hilbertSchmidtInner`: joint continuity.
 * `ContinuousLinearMap.abs_hilbertSchmidtInner_le_finrank_mul_norm_mul_norm`:
   `|⟪A, B⟫_HS| ≤ d ‖A‖ ‖B‖` with `d` the dimension of the source.
@@ -236,6 +239,51 @@ theorem hilbertSchmidtInner_self_eq_zero_iff (A : W →L[ℝ] V) :
     A.hilbertSchmidtInner A = 0 ↔ A = 0 := by
   rw [hilbertSchmidtInner_self_eq_sq_frobenius, sq_eq_zero_iff,
     TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_zero_iff, ← toLinearMap_zero, coe_inj]
+
+/-- **The Cauchy–Schwarz inequality** for the Hilbert–Schmidt inner product:
+`⟪A, B⟫_HS² ≤ ⟪A, A⟫_HS ⟪B, B⟫_HS`. -/
+theorem sq_hilbertSchmidtInner_le (A B : W →L[ℝ] V) :
+    A.hilbertSchmidtInner B ^ 2 ≤ A.hilbertSchmidtInner A * B.hilbertSchmidtInner B := by
+  let b := stdOrthonormalBasis ℝ W
+  simp only [hilbertSchmidtInner_eq_sum _ _ b, real_inner_self_eq_norm_sq]
+  refine le_trans ?_ (Finset.sum_mul_sq_le_sq_mul_sq _ _ _)
+  rw [← sq_abs]
+  gcongr
+  exact (Finset.abs_sum_le_sum_abs _ _).trans
+    (Finset.sum_le_sum fun i _ ↦ abs_real_inner_le_norm _ _)
+
+/-- Precomposition with a multiple of an isometry scales the Hilbert–Schmidt inner product: if
+`⟪K u, K v⟫ = c ⟪u, v⟫` for an endomorphism `K` of the source, then
+`⟪A ∘ K, B ∘ K⟫_HS = c ⟪A, B⟫_HS`. -/
+theorem hilbertSchmidtInner_comp_comp_of_inner_apply_apply {K : W →L[ℝ] W} {c : ℝ}
+    (hK : ∀ u v, ⟪K u, K v⟫_ℝ = c * ⟪u, v⟫_ℝ) (A B : W →L[ℝ] V) :
+    (A ∘L K).hilbertSchmidtInner (B ∘L K) = c * A.hilbertSchmidtInner B := by
+  let b := stdOrthonormalBasis ℝ W
+  rcases isEmpty_or_nonempty (Fin (Module.finrank ℝ W)) with _ | ⟨⟨i₀⟩⟩
+  · simp [hilbertSchmidtInner_eq_sum _ _ b]
+  have hc0 : 0 ≤ c := by
+    have h := hK (b i₀) (b i₀)
+    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, b.norm_eq_one, one_pow,
+      mul_one] at h
+    exact h ▸ sq_nonneg _
+  rcases hc0.eq_or_lt with rfl | hpos
+  · have hK0 (u : W) : K u = 0 := by rw [← inner_self_eq_zero (𝕜 := ℝ), hK, zero_mul]
+    simp [hilbertSchmidtInner_eq_sum _ _ b, hK0]
+  -- The vectors `K eᵢ / √c` form a second orthonormal basis.
+  have hon : Orthonormal ℝ fun i ↦ (√c)⁻¹ • K (b i) := by
+    rw [orthonormal_iff_ite]
+    intro i j
+    rw [real_inner_smul_left, real_inner_smul_right, hK, orthonormal_iff_ite.1 b.orthonormal,
+      ← mul_assoc, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt hc0, inv_mul_cancel₀ hpos.ne',
+      one_mul]
+  have : Nonempty (Fin (Module.finrank ℝ W)) := ⟨i₀⟩
+  let b' := (basisOfOrthonormalOfCardEqFinrank hon (by simp)).toOrthonormalBasis (by simpa)
+  have hb' (i) : K (b i) = √c • b' i := by
+    simp [b', smul_smul, mul_inv_cancel₀ (Real.sqrt_pos.2 hpos).ne']
+  rw [hilbertSchmidtInner_eq_sum _ _ b, hilbertSchmidtInner_eq_sum _ _ b', Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [comp_apply, comp_apply, hb', map_smul, map_smul, real_inner_smul_left,
+    real_inner_smul_right, ← mul_assoc, Real.mul_self_sqrt hc0]
 
 section Adjoint
 
