@@ -661,7 +661,7 @@ theorem exists_mem_criticalPoints_of_isCompact_sublevel {t : ℝ}
 /-- **A nonempty compact regular sublevel forces the model space to be finite dimensional.** If
 `f` is continuous, the sublevel `{f ≤ b}` is compact and nonempty, and `b` is a regular value, then
 `E` is finite dimensional. -/
-theorem finiteDimensional_of_isCompact_sublevel [T2Space M] {b : ℝ} (hf : Continuous f)
+theorem finiteDimensional_of_isCompact_sublevel [R1Space M] {b : ℝ} (hf : Continuous f)
     (hcompact : IsCompact {x | f x ≤ b}) (hb : IsRegularValue I 𝓘(ℝ) f b)
     [hK : Nonempty {x | f x ≤ b}] : FiniteDimensional ℝ E := by
   obtain ⟨x₀, hcrit, hx₀b⟩ := exists_mem_criticalPoints_of_isCompact_sublevel (I := I)
