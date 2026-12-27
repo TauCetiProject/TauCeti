@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.BaseChange
 public import TauCeti.AlgebraicGeometry.Shtuka.TwoLeg.BaseChange
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Two-leg shtukas as global shtukas
@@ -69,26 +70,6 @@ theorem
   rw [← ObjectProperty.isIso_hom_iff, FiniteLocallyFreeSheaf.pullback_map_hom]
   infer_instance
 
-/-- Equal maps over an open are intertwined by the identities of the two bundles. The statement is
-used up to unfolding of the bundles, where `simp` cannot rewrite. -/
-private theorem comp_map_id_eq_map_id_comp {Z : Scheme.{u}} {U : Z.Opens}
-    {E F : FiniteLocallyFreeSheaf Z}
-    {g g' : (FiniteLocallyFreeSheaf.pullback (ι U)).obj E ⟶
-      (FiniteLocallyFreeSheaf.pullback (ι U)).obj F} (h : g = g') :
-    g ≫ (FiniteLocallyFreeSheaf.pullback (ι U)).map (𝟙 F) =
-      (FiniteLocallyFreeSheaf.pullback (ι U)).map (𝟙 E) ≫ g' := by
-  simp [h]
-
-/-- The restriction of a pulled-back morphism, in the form in which it occurs as an inverted
-modification of a pulled-back chain. -/
-private theorem map_pullback_map_eq_inv_pullbackOpenHom_inv {Y Z : Scheme.{u}} (g : Y ⟶ Z)
-    {U : Z.Opens} {V : Y.Opens} (h : V ≤ g ⁻¹ᵁ U) {E F : FiniteLocallyFreeSheaf Z} (t : E ⟶ F)
-    [IsIso ((FiniteLocallyFreeSheaf.pullback (ι U)).map t)] :
-    (FiniteLocallyFreeSheaf.pullback (ι V)).map ((FiniteLocallyFreeSheaf.pullback g).map t) =
-      inv (Scheme.Hom.pullbackOpenHom g h
-        (inv ((FiniteLocallyFreeSheaf.pullback (ι U)).map t))) := by
-  simp
-
 variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
   {X : Scheme.{u}} {f : X ⟶ Spec (.of k)} {S S' : Over (Spec (.of k))}
   {ha : Nat.card k = p ^ a}
@@ -128,6 +109,8 @@ variable (ha pole zero r) in
 /-- The chain of modifications `E₀ ⤳ E₁ ⤳ E₂` of a two-leg shtuka `E₀ ⟶ E₁ ⟵ E₂`. The first
 modification is defined away from the graph of the pole and the second one, the inverse of
 `E₂ ⟶ E₁`, away from the graph of the zero. -/
+-- The body is exposed because the statements of the component lemmas below, such as
+-- `toModificationChain_map_app_zero`, typecheck only by unfolding it.
 @[expose]
 def toModificationChain :
     TwoLegShtuka ha pole zero r ⥤ ModificationChain r (legsCompl (f := f) id ![pole, zero]) where
@@ -243,6 +226,8 @@ variable (ha pole zero r) in
 /-- **Two-leg shtukas are global shtukas.** The global shtuka of a two-leg shtuka
 `E₀ ⟶ E₁ ⟵ E₂ ≅ (Frob_S × id_X)^* E₀` is the chain `E₀ ⤳ E₁ ⤳ E₂` with the same Frobenius
 isomorphism. Its legs are the pole and the zero, in this order, in separate blocks. -/
+-- The body is exposed because the statements of `toGlobalShtuka_obj_frobeniusIso` and
+-- `toGlobalShtuka_map_hom_hom` typecheck only by unfolding it.
 @[expose]
 def toGlobalShtuka : TwoLegShtuka ha pole zero r ⥤ GlobalShtuka ha id r ![pole, zero] :=
   GlobalShtuka.lift (toModificationChain ha pole zero r)
@@ -322,31 +307,27 @@ theorem essImage_toGlobalShtuka :
         isElementaryModification_map₂₁ := ht }
     let c : (toModificationChain ha pole zero r).obj T ≅ E.chain :=
       toModificationChainIsoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-        (comp_map_id_eq_map_id_comp hj') (comp_map_id_eq_map_id_comp ht')
+        (Functor.map_id_comp_eq_comp_map_id _ _ hj'.symm).symm
+        (Functor.map_id_comp_eq_comp_map_id _ _ ht'.symm).symm
     have hc₀ : c.hom.app 0 = 𝟙 _ := toModificationChainIsoMk_hom_app_zero _ _ _ _ _
     have hc₂ : c.hom.app (Fin.last 2) = 𝟙 _ := toModificationChainIsoMk_hom_app_two _ _ _ _ _
     refine ⟨T, ⟨GlobalShtuka.isoMk c ?_⟩⟩
     rw [toGlobalShtuka_obj_frobeniusIso]
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id E.frobeniusIso.hom hc₀ hc₂
+    exact Functor.comp_eq_map_comp_of_eq_id _ E.frobeniusIso.hom hc₀ hc₂
 
 variable (ha pole zero r) in
 /-- If `X` is separated and smooth of relative dimension one, two-leg shtukas with given pole and
 zero are equivalent to the global shtukas with these legs that satisfy the two minuscule bounds. -/
-@[expose]
 def equivalenceIsTwoLeg [IsSeparated f] [SmoothOfRelativeDimension 1 f] :
     TwoLegShtuka ha pole zero r ≌ (GlobalShtuka.isTwoLeg ha pole zero r).FullSubcategory :=
   (toGlobalShtuka ha pole zero r).toEssImage.asEquivalence.trans
     (ObjectProperty.fullSubcategoryCongr essImage_toGlobalShtuka)
 
-@[simp] theorem equivalenceIsTwoLeg_functor_obj_obj [IsSeparated f] [SmoothOfRelativeDimension 1 f]
-    (E : TwoLegShtuka ha pole zero r) :
-    ((equivalenceIsTwoLeg ha pole zero r).functor.obj E).obj =
-      (toGlobalShtuka ha pole zero r).obj E := (rfl)
-
-@[simp] theorem equivalenceIsTwoLeg_functor_map_hom [IsSeparated f] [SmoothOfRelativeDimension 1 f]
-    {E F : TwoLegShtuka ha pole zero r} (φ : E ⟶ F) :
-    ((equivalenceIsTwoLeg ha pole zero r).functor.map φ).hom =
-      (toGlobalShtuka ha pole zero r).map φ := (rfl)
+/-- The equivalence sends a two-leg shtuka to its global shtuka. -/
+@[simp] theorem equivalenceIsTwoLeg_functor [IsSeparated f] [SmoothOfRelativeDimension 1 f] :
+    (equivalenceIsTwoLeg ha pole zero r).functor =
+      (GlobalShtuka.isTwoLeg ha pole zero r).lift (toGlobalShtuka ha pole zero r)
+        isTwoLeg_toGlobalShtuka_obj := (rfl)
 
 section BaseChange
 
@@ -367,10 +348,10 @@ def toModificationChainObjBaseChangeIso (E : TwoLegShtuka ha pole zero r) :
       (ModificationChain.pullback (baseChangeMap f φ) (legsCompl_le_preimage φ hp hz)).obj
         ((toModificationChain ha pole zero r).obj E) :=
   toModificationChainIsoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (comp_map_id_eq_map_id_comp
-      (Scheme.Hom.pullbackOpenHom_map _ (legsCompl_le_preimage φ hp hz 0) E.map₀₁).symm)
-    (comp_map_id_eq_map_id_comp
-      (map_pullback_map_eq_inv_pullbackOpenHom_inv _ (legsCompl_le_preimage φ hp hz 1) E.map₂₁))
+    (Functor.map_id_comp_eq_comp_map_id _ _
+      (Scheme.Hom.pullbackOpenHom_map _ (legsCompl_le_preimage φ hp hz 0) E.map₀₁)).symm
+    (Functor.map_id_comp_eq_comp_map_id _ _
+      (Scheme.Hom.inv_pullbackOpenHom_inv_map _ (legsCompl_le_preimage φ hp hz 1) E.map₂₁)).symm
 
 @[simp] theorem toModificationChainObjBaseChangeIso_hom_app_zero (E : TwoLegShtuka ha pole zero r) :
     (toModificationChainObjBaseChangeIso φ hp hz E).hom.app 0 = 𝟙 _ := (rfl)
@@ -403,7 +384,7 @@ def baseChangeCompToGlobalShtukaIso :
     simp only [Functor.comp_obj, toGlobalShtuka_obj_frobeniusIso,
       GlobalShtuka.baseChange_obj_frobeniusIso]
     -- The Frobenius isomorphism of the base change of a two-leg shtuka is the same composite.
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id
+    exact Functor.comp_eq_map_comp_of_eq_id _
       ((baseChange φ hp hz).obj E).frobeniusIso.hom
       (toModificationChainObjBaseChangeIso_hom_app_zero φ hp hz E)
       (toModificationChainObjBaseChangeIso_hom_app_two φ hp hz E)

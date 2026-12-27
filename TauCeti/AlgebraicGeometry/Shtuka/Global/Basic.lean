@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Inserter.Basic
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.BeilinsonDrinfeld.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FrobeniusTwist
 public import TauCeti.CategoryTheory.Inserter.UniversalProperty
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Global shtukas for `GL_n`
@@ -271,6 +272,8 @@ variable (ha c n x) in
 /-- The **constant shtuka** of a vector bundle `V` of rank `n` on `X`, with any legs: every bundle
 is the pullback `V_S` of `V` to `S × X`, every modification is the identity, and the Frobenius
 isomorphism is the canonical isomorphism `(Frob_S × id_X)^* V_S ≅ V_S`. -/
+-- The body is exposed because the statements of `ofBundle_obj_frobeniusIso` and
+-- `ofBundle_map_hom_hom` typecheck only by unfolding it.
 @[expose]
 def ofBundle : FixedRank X n ⥤ GlobalShtuka ha c n x :=
   lift (FixedRank.pullback (pullback.snd S.hom f) ⋙ ModificationChain.const n (legsCompl c x))
@@ -320,7 +323,7 @@ def restrict (h : ∀ j, legsCompl d y j ≤ legsCompl c x j) :
 def restrictRefl : restrict (fun j ↦ le_refl (legsCompl c x j)) ≅ 𝟭 (GlobalShtuka ha c n x) :=
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x) ModificationChain.restrictRefl) fun E ↦ by
     rw [restrict_obj_frobeniusIso]
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id E.frobeniusIso.hom
+    exact Functor.comp_eq_map_comp_of_eq_id _ E.frobeniusIso.hom
       (ModificationChain.restrictRefl_hom_app_app _ _)
       (ModificationChain.restrictRefl_hom_app_app _ _)
 
@@ -337,7 +340,7 @@ def restrictTrans {I' : Type*} [Fintype I'] {c' : I' → Fin m} {x' : I' → (S 
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x) (ModificationChain.restrictTrans h h'))
     fun E ↦ by
     simp only [Functor.comp_obj, restrict_obj_frobeniusIso]
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id E.frobeniusIso.hom
+    exact Functor.comp_eq_map_comp_of_eq_id _ E.frobeniusIso.hom
       (ModificationChain.restrictTrans_hom_app_app h h' _ _)
       (ModificationChain.restrictTrans_hom_app_app h h' _ _)
 
@@ -355,7 +358,6 @@ def restrictTrans {I' : Type*} [Fintype I'] {c' : I' → Fin m} {x' : I' → (S 
 
 /-- If the opens `legsCompl d y j` and `legsCompl c x j` agree, global shtukas with legs `x` and
 with legs `y` are the same. -/
-@[expose, simps functor inverse]
 def restrictEquivalence (h : ∀ j, legsCompl d y j = legsCompl c x j) :
     GlobalShtuka ha c n x ≌ GlobalShtuka ha d n y where
   functor := restrict fun j ↦ (h j).le
@@ -368,13 +370,29 @@ def restrictEquivalence (h : ∀ j, legsCompl d y j = legsCompl c x j) :
     exact (forget ha d n y).map_injective
       ((ModificationChain.restrictEquivalence h).functor_unitIso_comp E.chain)
 
+@[simp] theorem restrictEquivalence_functor (h : ∀ j, legsCompl d y j = legsCompl c x j) :
+    (restrictEquivalence (ha := ha) (n := n) h).functor = restrict fun j ↦ (h j).le := (rfl)
+
+@[simp] theorem restrictEquivalence_inverse (h : ∀ j, legsCompl d y j = legsCompl c x j) :
+    (restrictEquivalence (ha := ha) (n := n) h).inverse = restrict fun j ↦ (h j).ge := (rfl)
+
 /-- **Coalescence of legs.** Let `ζ : I → J` be surjective. Global shtukas with legs `(y_j)_{j ∈ J}`
-are the same as global shtukas with the repeated legs `(y_{ζ i})_{i ∈ I}`. So over the diagonal
-`X^J ⟶ X^I` the global shtukas with legs indexed by `I` are those with legs indexed by `J`. -/
-@[expose, simps! functor inverse]
+and partition `d` of `J` are the same as global shtukas with the repeated legs `(y_{ζ i})_{i ∈ I}`
+and partition `d ∘ ζ` of `I`, for which the legs repeating one `y_j` lie in the same block. So over
+the diagonal `X^J ⟶ X^I` the global shtukas with legs indexed by `I` and partition `d ∘ ζ` are those
+with legs indexed by `J` and partition `d`. This says nothing about partitions of `I` that separate
+coinciding legs. -/
 def reindexEquivalence {ζ : I → J} (hζ : ζ.Surjective) (d : J → Fin m) (y : J → (S ⟶ Over.mk f)) :
     GlobalShtuka ha d n y ≌ GlobalShtuka ha (d ∘ ζ) n (y ∘ ζ) :=
   restrictEquivalence (legsCompl_comp_of_surjective hζ d y)
+
+@[simp] theorem reindexEquivalence_functor {ζ : I → J} (hζ : ζ.Surjective) (d : J → Fin m)
+    (y : J → (S ⟶ Over.mk f)) : (reindexEquivalence (ha := ha) (n := n) hζ d y).functor =
+      restrict fun j ↦ (legsCompl_comp_of_surjective hζ d y j).le := (rfl)
+
+@[simp] theorem reindexEquivalence_inverse {ζ : I → J} (hζ : ζ.Surjective) (d : J → Fin m)
+    (y : J → (S ⟶ Over.mk f)) : (reindexEquivalence (ha := ha) (n := n) hζ d y).inverse =
+      restrict fun j ↦ (legsCompl_comp_of_surjective hζ d y j).ge := (rfl)
 
 end Restrict
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Shtuka.Global.Basic
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # Base change of global shtukas
@@ -164,7 +165,7 @@ def baseChangeRestrict {y' : I'' → (S' ⟶ Over.mk f)}
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
     (ModificationChain.pullbackRestrict (baseChangeMap f φ) h h')) fun E ↦ by
     simp only [Functor.comp_obj, restrict_obj_frobeniusIso, baseChange_obj_frobeniusIso]
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id _
+    exact Functor.comp_eq_map_comp_of_eq_id _ _
       (ModificationChain.pullbackRestrict_hom_app_app _ h h' _ _)
       (ModificationChain.pullbackRestrict_hom_app_app _ h h' _ _)
 
@@ -191,7 +192,7 @@ def restrictBaseChange {y : I'' → (S ⟶ Over.mk f)}
   natIsoMk (Functor.isoWhiskerLeft (forget ha c n x)
     (ModificationChain.restrictPullback (baseChangeMap f φ) h h')) fun E ↦ by
     simp only [Functor.comp_obj, restrict_obj_frobeniusIso, baseChange_obj_frobeniusIso]
-    exact FiniteLocallyFreeSheaf.comp_eq_pullback_map_comp_of_eq_id _
+    exact Functor.comp_eq_map_comp_of_eq_id _ _
       (ModificationChain.restrictPullback_hom_app_app _ h h' _ _)
       (ModificationChain.restrictPullback_hom_app_app _ h h' _ _)
 

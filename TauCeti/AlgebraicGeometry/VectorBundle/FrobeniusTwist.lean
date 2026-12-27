@@ -97,14 +97,6 @@ theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
 definition of a shtuka: the base change along `φ` is
 `(frobeniusBaseChangeIso f ha φ).hom.app E ≫ (φ × id_X)^* e`. -/
 
-/-- Endomorphisms equal to the identity commute with a morphism from a Frobenius twist. -/
-theorem comp_eq_pullback_map_comp_of_eq_id {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
-    (e : (pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E ⟶ F)
-    {u : E ⟶ E} {v : F ⟶ F} (hu : u = 𝟙 E) (hv : v = 𝟙 F) :
-    e ≫ v =
-      (pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map u ≫ e := by
-  rw [hu, hv, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
-
 /-- Base change of morphisms from Frobenius twists is functorial: it preserves commutative squares.
 -/
 theorem frobeniusBaseChangeIso_hom_app_comp_map_naturality (φ : S' ⟶ S)
