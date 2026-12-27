@@ -5,16 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.ScalarDerivative
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Nondegenerate
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.ConstantCurvature
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Gradient
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Restriction
 import TauCeti.Geometry.Manifold.VectorField.Constant
@@ -33,8 +39,12 @@ The Schwarzschild plane is the case `F = 1 - 2m/r`. On a Schwarzschild-type plan
 `g(grad r, grad r) = F(r)` and `∇_v (grad r) = (F'(r) / 2) v`,
 
 so the Hessian of `r` is `(F'/2) g`. Applying the curvature tensor to `grad r` gives the Gauss
-curvature `-F''(r) / 2`. These are the facts about the base that the curvature formulas for the
-warped product with metric `g + r² g_{S²}` require.
+curvature `-F''(r) / 2`. Hence the warped product `g + r² g₂` with a semi-Riemannian manifold
+`(N, g₂)` of dimension `n` has the Ricci tensor
+
+`-(F''/2 + n F' / (2r)) g + Ric₂ - (r F' + (n - 1) F) g₂`.
+
+For the round unit sphere `S²` this is `-(F''/2 + F'/r) g + (1 - r F' - F) g_{S²}`.
 
 The function `F` may have either sign, and is nonzero on `U` because `g` is nondegenerate. Where
 `F > 0` the field `∂_t` is timelike and the metric is static; where `F < 0`, as in the region
@@ -53,11 +63,16 @@ The function `F` may have either sign, and is nonzero on `U` because `g` is nond
 * `TauCeti.Manifold.IsSchwarzschildTypePlane.cov_gradient_radius`: the Hessian of `r`.
 * `TauCeti.Manifold.IsSchwarzschildTypePlane.curvatureTensor_eq_smul_apply_sub`: the plane has
   Gauss curvature `-F'' / 2`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.ricciTensor_warpedProdTangentSpace`: the Ricci tensor
+  of the warped product `g + r² g₂`.
+* `TauCeti.Manifold.IsSchwarzschildTypePlane.ricciTensor_warpedProdTangentSpace_sphere`: the case
+  of the round unit sphere `Sⁿ`.
 
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
-  Chapter 13 (the Schwarzschild plane).
+  Chapter 7, Corollary 43 (the Ricci tensor of a warped product), and Chapter 13 (the Schwarzschild
+  plane).
 -/
 
 public section
@@ -272,7 +287,8 @@ private theorem cov_gradRadius_gradRadius (h : IsSchwarzschildTypePlane g F) (hk
     rw [mvfderiv_comp_radius hF.hasDerivAt, map_smul, smul_apply, apply_gradient_left,
       mvfderiv_radius, smul_eq_mul]
   rw [hD.cov_gradient_gradient hk contMDiff_radius.contMDiffAt, hsq, hgrad, smul_smul]
-  ring_nf
+  congr 1
+  ring
 
 /-- `g(∇_{∂_t} ∂_t, ∂_r) = F' / 2`. -/
 private theorem apply_cov_timeField_timeField_radialField (h : IsSchwarzschildTypePlane g F)
@@ -360,6 +376,98 @@ theorem curvatureTensor_eq_smul_apply_sub [ContMDiffCovariantDerivative D ∞]
     mvfderiv_comp_radius ha, mvfderiv_comp_radius ha, apply_gradient_right,
     apply_gradient_right, mvfderiv_radius, mvfderiv_radius]
   module
+
+/-! ### Warped products over the plane -/
+
+section WarpedProd
+
+variable [ContMDiffCovariantDerivative D ∞] {hr : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ) k
+    (fun q : ℝ × U ↦ (q.2 : ℝ))} {hr₀ : ∀ q : ℝ × U, (q.2 : ℝ) ≠ 0}
+
+section Fibre
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {J : ModelWithCorners ℝ E H}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H N] [IsManifold J ∞ N] [T2Space N]
+  {g₂ : ContMDiffNondegenerateMetric (I := J) (M := N) k}
+  {D₂ : CovariantDerivative J E (fun y : N ↦ TangentSpace J y)}
+  [ContMDiffCovariantDerivative D₂ ∞]
+  {cov : CovariantDerivative ((𝓘(ℝ).prod 𝓘(ℝ)).prod J) ((ℝ × ℝ) × E)
+    (fun p : (ℝ × U) × N ↦ TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod J) p)}
+  [ContMDiffCovariantDerivative cov ∞]
+
+/-- **The Ricci tensor of a warped product over a Schwarzschild-type plane**: for the metric
+`g + r² g₂` with a fibre of dimension `n` it is
+
+`-(F''/2 + n F' / (2r)) g(u₁, v₁) + Ric₂(u₂, v₂) - (r F' + (n - 1) F) g₂(u₂, v₂)`. -/
+theorem ricciTensor_warpedProdTangentSpace (h : IsSchwarzschildTypePlane g F) (hk : 2 ≤ k)
+    (hcov : (g.warpedProdTangentSpace (fun q ↦ (q.2 : ℝ)) hr hr₀ g₂).IsLeviCivitaConnection cov)
+    (hD : g.IsLeviCivitaConnection D) (hD₂ : g₂.IsLeviCivitaConnection D₂)
+    (hF : ContDiffOn ℝ ∞ F U) (p : (ℝ × U) × N)
+    (u v : TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod J) p) :
+    letI e := tangentSpaceProdEquiv (I := 𝓘(ℝ).prod 𝓘(ℝ)) (J := J) p
+    cov.ricciTensor p u v =
+      -(deriv (deriv F) p.1.2 / 2 + Module.finrank ℝ E * deriv F p.1.2 / (2 * p.1.2)) *
+          g p.1 (e u).1 (e v).1 +
+        D₂.ricciTensor p.2 (e u).2 (e v).2 -
+          (p.1.2 * deriv F p.1.2 + (Module.finrank ℝ E - 1) * F p.1.2) *
+            g₂ p.2 (e u).2 (e v).2 := by
+  have hess := h.cov_gradient_radius (one_le_two.trans hk) hD
+    ((hF.contDiffAt (U.isOpen.mem_nhds p.1.2.property)).differentiableAt (by simp))
+  have hlin : (D (g.gradient fun q ↦ (q.2 : ℝ)) p.1 :
+      TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1 →ₗ[ℝ] TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) =
+        (deriv F p.1.2 / 2) • LinearMap.id := LinearMap.ext hess
+  have htr : LinearMap.trace ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1)
+      (D (g.gradient fun q ↦ (q.2 : ℝ)) p.1) = deriv F p.1.2 := by
+    rw [hlin, map_smul, LinearMap.trace_id, TauCeti.finrank_tangentSpace, Module.finrank_prod,
+      Module.finrank_self, smul_eq_mul]
+    push_cast
+    ring
+  have hric (a b : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) :
+      D.ricciTensor p.1 a b = -(deriv (deriv F) p.1.2 / 2) * g p.1 a b := by
+    rw [g.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub
+      (h.curvatureTensor_eq_smul_apply_sub hk hD hF p.1), Module.finrank_prod,
+      Module.finrank_self, LinearMap.smul_apply, LinearMap.smul_apply,
+      ContinuousLinearMap.toBilinForm_apply, smul_eq_mul]
+    push_cast
+    ring
+  have hr' := hr₀ p.1
+  rw [hcov.ricciTensor_warpedProdTangentSpace hD hD₂ hk, hric, hess, htr,
+    h.apply_gradient_radius_gradient_radius, map_smul, smul_apply, smul_eq_mul]
+  field_simp
+  ring
+
+end Fibre
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {n : ℕ}
+  [Fact (Module.finrank ℝ V = n + 1)]
+  {cov : CovariantDerivative ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 n)) ((ℝ × ℝ) × EuclideanSpace ℝ (Fin n))
+    (fun p : (ℝ × U) × Metric.sphere (0 : V) 1 ↦ TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 n)) p)}
+  [ContMDiffCovariantDerivative cov ∞]
+
+/-- **The Ricci tensor of a warped product of a Schwarzschild-type plane with the round sphere**:
+for the metric `g + r² g_{Sⁿ}` it is
+
+`-(F''/2 + n F' / (2r)) g(u₁, v₁) + ((n - 1) (1 - F) - r F') g_{Sⁿ}(u₂, v₂)`. -/
+theorem ricciTensor_warpedProdTangentSpace_sphere (h : IsSchwarzschildTypePlane g F) (hk : 2 ≤ k)
+    (hcov : (g.warpedProdTangentSpace (fun q ↦ (q.2 : ℝ)) hr hr₀
+      ((sphereRoundMetric (E := V) (n := n)).ofLE
+        le_top).toNondegenerateMetric).IsLeviCivitaConnection cov)
+    (hD : g.IsLeviCivitaConnection D) (hF : ContDiffOn ℝ ∞ F U)
+    (p : (ℝ × U) × Metric.sphere (0 : V) 1)
+    (u v : TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 n)) p) :
+    letI e := tangentSpaceProdEquiv (I := 𝓘(ℝ).prod 𝓘(ℝ)) (J := 𝓡 n) p
+    cov.ricciTensor p u v =
+      -(deriv (deriv F) p.1.2 / 2 + n * deriv F p.1.2 / (2 * p.1.2)) * g p.1 (e u).1 (e v).1 +
+        ((n - 1) * (1 - F p.1.2) - p.1.2 * deriv F p.1.2) *
+          sphereRoundMetric.inner p.2 (e u).2 (e v).2 := by
+  rw [h.ricciTensor_warpedProdTangentSpace hk hcov hD isLeviCivitaConnection_sphereRoundMetric hF,
+    ricciTensor_sphere, inner_tangentSpace_sphere, ← sphereRoundMetric_inner,
+    finrank_euclideanSpace_fin, ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
+    ContMDiffRiemannianMetric.ofLE_inner]
+  ring
+
+end WarpedProd
 
 end IsSchwarzschildTypePlane
 

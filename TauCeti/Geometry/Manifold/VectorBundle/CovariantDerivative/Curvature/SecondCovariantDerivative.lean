@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -28,6 +28,16 @@ antisymmetrized difference `∇²σ(u, v) - ∇²σ(v, u)` is the curvature `R(u
 tangent bundle this is the Ricci identity for vector fields. It is the rule for commuting
 covariant derivatives used in Bochner and Weitzenböck formulas.
 
+If `∇` is a smooth torsion-free connection on the tangent bundle and `Z` a smooth vector field with
+`∇_v Z = a v` for every tangent vector `v`, where `a` is a function, the Ricci identity gives
+
+`R(u, v) Z = da(u) v - da(v) u`.
+
+No metric is involved. For the Levi-Civita connection of a metric `g` and `Z = grad f` the
+hypothesis says that the Hessian of `f` is `a g`; the Riemannian case in this form is
+`TauCeti.Manifold.curvatureTensor_mgradient_of_hessian_eq_mul_inner`, from which the proofs are
+generalized.
+
 ## Main results
 
 * `CovariantDerivative.secondCovariantDerivative_sub_swap`: the Ricci identity with its torsion
@@ -36,6 +46,10 @@ covariant derivatives used in Bochner and Weitzenböck formulas.
   at a point of vanishing tangent-bundle torsion.
 * `CovariantDerivative.secondCovariantDerivative_sub_swap_of_isTorsionFree`: the Ricci identity
   `∇²σ(u, v) - ∇²σ(v, u) = R(u, v) σ` for a torsion-free connection on the tangent bundle.
+* `CovariantDerivative.secondCovariantDerivative_apply_of_cov_eq_smul`: `∇²_{u, v} Z = da(u) v` if
+  `∇_v Z = a v` for all `v`.
+* `CovariantDerivative.curvatureTensor_apply_of_cov_eq_smul`: `R(u, v) Z = da(u) v - da(v) u` for
+  such a `Z`.
 
 ## References
 
@@ -45,7 +59,7 @@ covariant derivatives used in Bochner and Weitzenböck formulas.
 
 public section
 
-open Bundle FiberBundle
+open Bundle FiberBundle Manifold
 open scoped ContDiff Manifold
 
 namespace CovariantDerivative
@@ -117,5 +131,33 @@ theorem secondCovariantDerivative_comm_of_curvatureTensor_eq_zero {x : M}
   · simp only [secondCovariantDerivative_of_not_contMDiff cov covT hσ, LinearMap.zero_apply]
 
 end RicciIdentity
+
+section ScalarDerivative
+
+variable [ContMDiffCovariantDerivative covT ∞] {Z : Π x : M, TangentSpace I x} {a : M → ℝ} {x : M}
+
+/-- If `∇` and `Z` are smooth and `∇_v Z = a v` for all tangent vectors `v`, then the second
+covariant derivative of `Z` is `∇²_{u, v} Z = da(u) v`. -/
+theorem secondCovariantDerivative_apply_of_cov_eq_smul (hZ : CMDiff ∞ (T% Z))
+    (h : ∀ x (v : TangentSpace I x), covT Z x v = a x • v) (ha : MDiffAt a x)
+    (u v : TangentSpace I x) :
+    covT.secondCovariantDerivative covT Z x u v = mvfderiv I a x u • v := by
+  obtain ⟨V, hV, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
+  have heq : (fun y ↦ covT Z y (V y)) = a • V := funext fun y ↦ h y (V y)
+  rw [covT.secondCovariantDerivative_apply covT hZ x hV, heq,
+    covT.isCovariantDerivativeOnUniv.leibniz (hV.mdifferentiableAt (by simp)) ha, h x]
+  simp
+
+/-- **Curvature on a vector field with scalar covariant derivative**: if `∇` is smooth and torsion
+free, and `∇_v Z = a v` for all tangent vectors `v`, then `R(u, v) Z = da(u) v - da(v) u`. -/
+theorem curvatureTensor_apply_of_cov_eq_smul (ht : covT.IsTorsionFree) (hZ : CMDiff ∞ (T% Z))
+    (h : ∀ x (v : TangentSpace I x), covT Z x v = a x • v) (ha : MDiffAt a x)
+    (u v : TangentSpace I x) :
+    covT.curvatureTensor x u v (Z x) = mvfderiv I a x u • v - mvfderiv I a x v • u := by
+  rw [← covT.secondCovariantDerivative_sub_swap_of_isTorsionFree covT ht hZ x u v,
+    covT.secondCovariantDerivative_apply_of_cov_eq_smul hZ h ha,
+    covT.secondCovariantDerivative_apply_of_cov_eq_smul hZ h ha]
+
+end ScalarDerivative
 
 end CovariantDerivative

@@ -8,10 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Schwarzschild
 public import TauCeti.Geometry.Manifold.Lorentzian.Model.Schwarzschild.Plane
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
-import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.Nondegenerate
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.WarpedProd
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
@@ -188,24 +184,11 @@ theorem isRicciFlat_schwarzschildExteriorMetric
   rw [schwarzschildExteriorMetric_eq, LorentzianMetric.val_warpedProdTangentSpace] at hcov
   refine cov.isRicciFlat_iff.mpr fun p ↦ LinearMap.ext₂ fun u v ↦ ?_
   have hr := (schwarzschildRadii_pos hm p.1.2).ne'
-  have hess := cov_gradient_radius_schwarzschildBaseMetric hD p.1
-  have hlin : (D ((schwarzschildBaseMetric hm ∞).val.gradient fun q ↦ (q.2 : ℝ)) p.1 :
-      TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1 →ₗ[ℝ] TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) =
-        (m / (p.1.2 : ℝ) ^ 2) • LinearMap.id := LinearMap.ext hess
-  have hfin : Module.finrank ℝ (TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p.1) = 2 := by
-    rw [TauCeti.finrank_tangentSpace, Module.finrank_prod, Module.finrank_self]
-  have hric : D.ricciTensor p.1 = _ :=
-    (schwarzschildBaseMetric hm ∞).val.ricciTensor_eq_of_curvatureTensor_eq_smul_apply_sub
-      (κ := 2 * m / (p.1.2 : ℝ) ^ 3) fun u v w ↦ by
-        rw [curvatureTensor_schwarzschildBaseMetric hD, LorentzianMetric.val_apply]
-  rw [hcov.ricciTensor_warpedProdTangentSpace hD isLeviCivitaConnection_sphereRoundMetric
-    (by simp), hlin, hess, hric, ricciTensor_sphere, inner_tangentSpace_sphere,
-    ← sphereRoundMetric_inner,
-    schwarzschildBaseMetric_apply_gradient_radius_gradient_radius]
-  simp only [map_smul, smul_apply, LinearMap.smul_apply, LinearMap.trace_id, hfin,
-    ContinuousLinearMap.toBilinForm_apply, smul_eq_mul, Module.finrank_prod, Module.finrank_self,
-    finrank_euclideanSpace_fin, ContMDiffRiemannianMetric.toNondegenerateMetric_apply,
-    ContMDiffRiemannianMetric.ofLE_inner, LinearMap.zero_apply]
+  have hB := isSchwarzschildTypePlane_schwarzschildBaseMetric (k := ∞) hm
+  rw [hB.ricciTensor_warpedProdTangentSpace_sphere (by simp) hcov hD
+    (contDiffOn_one_sub_div_schwarzschildRadii hm ∞),
+    deriv_deriv_one_sub_two_mul_div m hr, deriv_one_sub_two_mul_div]
+  simp only [LinearMap.zero_apply]
   push_cast
   field_simp
   ring
