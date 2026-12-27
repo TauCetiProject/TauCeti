@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.IteratedDeriv.Basic
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
@@ -219,8 +220,8 @@ variable {𝔸 : Type*} [NormedCommRing 𝔸] [NormedAlgebra ℝ 𝔸] {a b : �
 
 /-- **The Wronskian on a closed interval.** For two functions `f`, `g` that are `C²` on `(a, b)`,
 continuous on `[a, b]` together with their derivatives, and that solve `φ'' = q φ` on `(a, b)`, the
-Wronskian `f g' - f' g` is constant on `[a, b]`: it is constant on `(a, b)`
-(`TauCeti.wronskian_eq_of_iteratedDeriv_eq_mul`), and it is continuous on `[a, b]`. -/
+Wronskian `f g' - f' g` is constant on `[a, b]`: it is continuous on `[a, b]`, and its derivative
+vanishes on `(a, b)`. -/
 theorem wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc (hf : ContDiffOn ℝ 2 f (Ioo a b))
     (hf₀ : ContinuousOn f (Icc a b)) (hf₁ : ContinuousOn (deriv f) (Icc a b))
     (hg : ContDiffOn ℝ 2 g (Ioo a b)) (hg₀ : ContinuousOn g (Icc a b))
@@ -228,19 +229,14 @@ theorem wronskian_eq_of_deriv_deriv_eq_mul_of_mem_Icc (hf : ContDiffOn ℝ 2 f (
     (hfq : ∀ θ ∈ Ioo a b, deriv (deriv f) θ = q θ * f θ)
     (hgq : ∀ θ ∈ Ioo a b, deriv (deriv g) θ = q θ * g θ) {θ : ℝ} (hθ : θ ∈ Icc a b) :
     f θ * deriv g θ - deriv f θ * g θ = f a * deriv g a - deriv f a * g a := by
-  rcases eq_or_lt_of_le (hθ.1.trans hθ.2) with rfl | hab
-  · rw [le_antisymm hθ.2 hθ.1]
-  have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
-  have hEq : EqOn (fun t ↦ f t * deriv g t - deriv f t * g t)
-      (fun _ ↦ f ((a + b) / 2) * deriv g ((a + b) / 2) - deriv f ((a + b) / 2) * g ((a + b) / 2))
-      (Ioo a b) := fun t ht ↦
-    wronskian_eq_of_iteratedDeriv_eq_mul (q := q) isOpen_Ioo isPreconnected_Ioo
-      hf (fun x hx ↦ by rw [iteratedDeriv_succ, iteratedDeriv_one]; exact hfq x hx)
-      hg (fun x hx ↦ by rw [iteratedDeriv_succ, iteratedDeriv_one]; exact hgq x hx)
-      ht hm
-  have hcl := hEq.of_subset_closure ((hf₀.mul hg₁).sub (hf₁.mul hg₀)) continuousOn_const
-    Ioo_subset_Icc_self (closure_Ioo hab.ne).ge
-  exact (hcl hθ).trans (hcl ⟨le_rfl, hab.le⟩).symm
+  refine eqOn_const_Icc_of_hasDerivAt_zero (f := fun t ↦ f t * deriv g t - deriv f t * g t)
+    ((hf₀.mul hg₁).sub (hf₁.mul hg₀)) (fun t ht ↦ ?_) hθ
+  obtain ⟨hf', hf''⟩ := hf.hasDerivAt_and_hasDerivAt_deriv isOpen_Ioo ht
+  obtain ⟨hg', hg''⟩ := hg.hasDerivAt_and_hasDerivAt_deriv isOpen_Ioo ht
+  refine ((hf'.mul hg'').sub (hf''.mul hg')).congr_deriv ?_
+  rw [iteratedDeriv_succ, iteratedDeriv_one, iteratedDeriv_succ, iteratedDeriv_one, hfq t ht,
+    hgq t ht]
+  ring
 
 /-- The two identities of `TauCeti.eqOn_of_fundamental_pair` and
 `TauCeti.eqOn_deriv_of_fundamental_pair` at one point, proved together. -/
