@@ -18,18 +18,21 @@ fraction field of `ℤ[v, v⁻¹]`. Its value is characterized by
 `n ≠ 0` is a unit of the fraction field.
 
 Let `R` be a commutative ring. The involution `T ↦ T⁻¹` of `R[T;T⁻¹]` (Mathlib's
-`LaurentPolynomial.invert`) extends to every ring of fractions `K` of `R[T;T⁻¹]`.
+`LaurentPolynomial.invert`) extends to every ring of fractions `K` of `R[T;T⁻¹]`, and so does the
+rescaling `T ↦ c T` by a unit `c` of `R` (`LaurentPolynomial.rescale`).
 
 ## Main definitions
 
 * `LaurentPolynomial.fractionGenericUnit`: the generic unit `v` in the fraction field.
 * `TauCeti.laurentFractionInvert`: the automorphism `T ↦ T⁻¹` of `K`.
+* `TauCeti.laurentFractionRescale`: the automorphism `T ↦ c T` of `K`.
 
 ## Main results
 
 * `LaurentPolynomial.isUnit_one_sub_fractionGenericUnit_pow`: `1 - v ^ n` is a unit for `n ≠ 0`.
 * `TauCeti.laurentFractionInvert_symm`, `TauCeti.laurentFractionInvert_laurentFractionInvert`: the
   automorphism `T ↦ T⁻¹` is its own inverse.
+* `TauCeti.laurentFractionRescale_symm`: the inverse of `T ↦ c T` is `T ↦ c⁻¹ T`.
 -/
 
 public section
@@ -94,5 +97,26 @@ theorem laurentFractionInvert_laurentFractionInvert (x : K) :
 /-- `T ↦ T⁻¹` is an involution of a ring of fractions of `R[T;T⁻¹]`, as a statement on functions. -/
 theorem laurentFractionInvert_involutive : Function.Involutive (laurentFractionInvert R K) :=
   laurentFractionInvert_laurentFractionInvert R K
+
+variable {R}
+
+/-- The automorphism `T ↦ c T` of a ring of fractions `K` of `R[T;T⁻¹]`, for a unit `c` of `R`. -/
+noncomputable def laurentFractionRescale (c : Rˣ) : K ≃+* K :=
+  IsFractionRing.ringEquivOfRingEquiv (rescaleEquiv c).toRingEquiv
+
+/-- On Laurent polynomials, the automorphism `T ↦ c T` of `K` is `LaurentPolynomial.rescale`. -/
+@[simp]
+theorem laurentFractionRescale_algebraMap (c : Rˣ) (p : R[T;T⁻¹]) :
+    laurentFractionRescale K c (algebraMap R[T;T⁻¹] K p) =
+      algebraMap R[T;T⁻¹] K (rescale R c p) := by
+  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_algebraMap,
+    AlgEquiv.coe_toRingEquiv, rescaleEquiv_apply]
+
+/-- The inverse of the automorphism `T ↦ c T` of `K` is `T ↦ c⁻¹ T`. -/
+@[simp]
+theorem laurentFractionRescale_symm (c : Rˣ) :
+    (laurentFractionRescale K c).symm = laurentFractionRescale K c⁻¹ := by
+  rw [laurentFractionRescale, IsFractionRing.ringEquivOfRingEquiv_symm, AlgEquiv.toRingEquiv_symm,
+    laurentFractionRescale, map_inv, AlgEquiv.aut_inv]
 
 end TauCeti
