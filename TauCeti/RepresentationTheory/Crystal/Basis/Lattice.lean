@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RepresentationTheory.Crystal.Basis.Basic
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
-import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.Graded.LinearMap
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
@@ -142,10 +142,13 @@ include hF hv
 
 private theorem loweringWord_mem (w : List κ) :
     (w.map F).prod v ∈ P (lam - (w.map α).sum) := by
+  let := AddSubmonoidClass.nsmulMemClass (S := Submodule K V)
+  have h := SetLike.list_prod_map_mem_graded (A := LinearMap.homogeneousSubmodule (S := ℕ) P P)
+    w (Neg.neg ∘ α) F fun k _ =>
+      LinearMap.mem_homogeneousSubmodule.mpr (LinearMap.isHomogeneous_def.mpr fun μ x hx => by
+        simpa only [Function.comp_apply, ← sub_eq_add_neg] using hF k μ x hx)
   simpa only [← List.map_map, ← List.sum_neg, ← sub_eq_add_neg] using
-    w.prod_apply_mem_of_forall_apply_mem (α := Neg.neg ∘ α)
-      (fun k μ x hx => by simpa only [Function.comp_apply, ← sub_eq_add_neg] using hF k μ x hx)
-      hv
+    (LinearMap.mem_homogeneousSubmodule.mp h).map_mem hv
 
 section Pieces
 
