@@ -13,12 +13,15 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import Mathlib.Analysis.Convolution
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
+import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Convex.Semiconcave.Basic
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convolution.Oscillation
+import TauCeti.Analysis.Sobolev.Mollification.Lipschitz
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Algebra.Support.Prod
 
@@ -41,7 +44,9 @@ spatial second-difference bounds, semiconcavity, and the resulting spatial Hessi
 slices `u s` (`|s - t| < ε`) to the slice `curry (φ.normed μ ⋆ uncurry u) t` whenever `uncurry u`
 is locally integrable, and transfers a common Lipschitz constant of the slices `u s`
 (`|s - t| < ε`) to `curry (φ.normed μ ⋆ uncurry u) t` (and, when `E` is an inner product space,
-bounds its gradient) whenever `uncurry u` is continuous.
+bounds its gradient) whenever `uncurry u` is continuous. When `uncurry u` is Lipschitz and the bumps
+shrink with bounded eccentricity, the spatial gradients of the slices of the mollifications
+converge almost everywhere to those of `u`.
 
 ## Main declarations
 
@@ -58,6 +63,8 @@ bounds its gradient) whenever `uncurry u` is continuous.
 * `ContDiffBump.lipschitzWith_curry_normed_convolution` and
   `ContDiffBump.norm_gradient_curry_normed_convolution_le`: a common Lipschitz constant of the
   slices of `u` near time `t` bounds that of the slice at time `t` and its gradient.
+* `LipschitzWith.ae_tendsto_gradient_curry_normed_convolution`: almost everywhere convergence of
+  the spatial gradients of the mollifications.
 
 ## Provenance
 
@@ -73,6 +80,10 @@ second-difference lemma adapted from `PDE.Analysis.second_difference_convolution
 `u : ℝ → E → ℝ` with time first, semiconcavity is `StrongConcaveOn univ (-c)`, the
 second-difference, semiconcavity, and Hessian lemmas assume only `LocallyIntegrable (uncurry u) μ`,
 and the slicewise hypotheses are required only on the times the kernel samples.
+The almost everywhere convergence of spatial gradients is adapted from
+`HamiltonJacobi.Weak.ae_tendsto_gradient_convolution_spatial`
+(`PDE/Hyperbolic/HamiltonJacobi/Weak/GradientConvergence.lean`); it reuses
+`LipschitzWith.ae_tendsto_fderiv_normed_convolution_apply` instead of reproving it.
 -/
 
 public section
@@ -80,7 +91,7 @@ public section
 noncomputable section
 
 open ContinuousLinearMap Function MeasureTheory Metric Set
-open scoped Convolution NNReal
+open scoped Convolution NNReal Topology
 
 namespace TauCeti
 
@@ -340,5 +351,48 @@ theorem norm_gradient_curry_normed_convolution_le (φ : ContDiffBump (0 : ℝ ×
     norm_fderiv_le_of_lipschitz ℝ (x₀ := x) (φ.lipschitzWith_curry_normed_convolution hu hK)
 
 end SpaceTimeInnerProduct
+
+section SpaceTimeConvergence
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+/-- The gradient of a slice `x ↦ F (t, x)` of a function differentiable at `(t, x)`, expanded in
+an orthonormal basis of `E` through the derivative of `F` in the spatial directions. -/
+private theorem gradient_curry_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    {F : ℝ × E → ℝ} {p : ℝ × E} (hF : DifferentiableAt ℝ F p) :
+    gradient (curry F p.1) p.2 = ∑ j, fderiv ℝ F p (0, b j) • b j := by
+  rw [← b.sum_repr' (gradient (curry F p.1) p.2)]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [real_inner_comm, gradient, InnerProductSpace.toDual_symm_apply]
+  exact congrArg (fun L : E →L[ℝ] ℝ ↦ L (b j) • b j) hF.hasFDerivAt_slice_snd.fderiv
+
+variable [MeasurableSpace E] [BorelSpace E] {μ : Measure (ℝ × E)} [μ.IsAddHaarMeasure]
+  {u : ℝ → E → ℝ}
+
+/-- **Spatial gradients of spacetime mollifications converge almost everywhere.** If `uncurry u`
+is Lipschitz and the bumps `φ i` on `ℝ × E` shrink with bounded eccentricity, then for almost
+every `(t, x)` the gradients at `x` of the slices at time `t` of the mollifications of `u` tend to
+the gradient of `u t` at `x`. -/
+theorem _root_.LipschitzWith.ae_tendsto_gradient_curry_normed_convolution {K : ℝ≥0}
+    (hu : LipschitzWith K (uncurry u)) {ι : Type*} {l : Filter ι} {φ : ι → ContDiffBump (0 : ℝ × E)}
+    {A : ℝ} (hφ : Filter.Tendsto (fun i ↦ (φ i).rOut) l (𝓝 0))
+    (hφA : ∀ᶠ i in l, (φ i).rOut ≤ A * (φ i).rIn) :
+    ∀ᵐ p ∂μ, Filter.Tendsto
+      (fun i ↦ gradient (curry ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) p.1) p.2) l
+      (𝓝 (gradient (u p.1) p.2)) := by
+  let b := stdOrthonormalBasis ℝ E
+  filter_upwards [ae_all_iff.2 fun j ↦
+      hu.ae_tendsto_fderiv_normed_convolution_apply (μ := μ) hφ hφA ((0 : ℝ), b j),
+    hu.ae_differentiableAt (μ := μ)] with p hp hd
+  have hconv (i : ι) : DifferentiableAt ℝ ((φ i).normed μ ⋆[lsmul ℝ ℝ, μ] uncurry u) p :=
+    ((φ i).contDiff_normed_convolution (n := 1) hu.continuous.locallyIntegrable).differentiable
+      one_ne_zero p
+  simp only [gradient_curry_eq_sum b (hconv _)]
+  rw [show u p.1 = curry (uncurry u) p.1 from rfl, gradient_curry_eq_sum b hd]
+  refine tendsto_finsetSum _ fun j _ ↦ ?_
+  rw [← hd.lineDeriv_eq_fderiv]
+  exact (hp j).smul_const (b j)
+
+end SpaceTimeConvergence
 
 end ContDiffBump
