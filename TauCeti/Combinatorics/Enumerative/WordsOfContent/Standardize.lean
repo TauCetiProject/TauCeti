@@ -25,6 +25,8 @@ with repeated letters into statements about permutations.
 
 * `TauCeti.bijOn_standardize_wordsOfContent`: standardization is a bijection from the words with
   content `M` onto the permutations `σ` with `descentSet σ⁻¹ ⊆ M.sortAscents`.
+* `TauCeti.sum_wordsOfContent_standardize`: a sum over the words with content `M` whose terms depend
+  only on the standardization is a sum over these permutations.
 
 ## References
 
@@ -77,5 +79,17 @@ theorem bijOn_standardize_wordsOfContent {M : Multiset α} (hM : M.card = n) :
   · rw [← hw h, heq, hw h']
   · exact mem_coe.2 ((comp_perm_mem_wordsOfContent σ).2 (mem_wordsOfContent.2 rfl))
   · exact (standardize_comp_eq_self_iff_descentSet_subset hg).2 hσ
+
+/-- **Sums over the words with given letters through standardization**: for a multiset `M` with `n`
+elements, summing a function of the standardization over the words with content `M` is summing this
+function over the permutations `σ` of `Fin n` such that every descent of `σ⁻¹` is a position where
+the increasing list of `M` goes up. -/
+theorem sum_wordsOfContent_standardize {A : Type*} [AddCommMonoid A] {M : Multiset α}
+    (hM : M.card = n) (f : Equiv.Perm (Fin n) → A) :
+    ∑ w ∈ wordsOfContent n M, f (Tuple.standardize w) =
+      ∑ σ : Equiv.Perm (Fin n) with descentSet (σ⁻¹ : Equiv.Perm (Fin n)) ⊆ M.sortAscents, f σ := by
+  have h := bijOn_standardize_wordsOfContent hM
+  exact sum_nbij Tuple.standardize (fun w hw ↦ (mem_filter_univ _).2 (h.mapsTo hw)) h.injOn
+    (by simpa using h.surjOn) fun _ _ ↦ rfl
 
 end TauCeti
