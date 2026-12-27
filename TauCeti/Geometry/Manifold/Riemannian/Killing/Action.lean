@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Isometry.Related
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Bracket
 import TauCeti.Geometry.Manifold.Riemannian.Killing.Converse
 import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.IntegralCurve
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Family
 
 /-!
 # The Killing fields of an isometric action
@@ -129,31 +129,22 @@ theorem alongCurve_mfderiv_mulInvariantExp_smul_smul (ξ : GroupLieAlgebra I G) 
       leviCivitaConnection I' M (fundamentalVectorField I' ξ)
         (mulInvariantExp (I := I) (t • ξ) • x)
         (mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (t • ξ) • y) x v) := by
-  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) (by simp : (1 : ℕ∞ω) ≤ ∞)
   have : ContMDiffSMul I I' 2 G M := ContMDiffSMul.of_le (M := M) (by simp : (2 : ℕ∞ω) ≤ ∞)
   have : IsManifold I' 2 M := .of_le (n := ∞) (by simp)
-  obtain ⟨c, rfl, hc, rfl⟩ := exists_contMDiff_curveVelocity_eq (n := 2) x
-    BoundarylessManifold.isInteriorPoint v 0
-  have hsmul (g : G) : MDifferentiable I' I' (fun y : M ↦ g • y) :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') (n := 1) g).mdifferentiable one_ne_zero
-  have hvel (s : ℝ) : curveVelocity I' (fun r ↦ mulInvariantExp (I := I) (s • ξ) • c r) 0 =
-      mfderiv I' I' (fun y : M ↦ mulInvariantExp (I := I) (s • ξ) • y) (c 0)
-        (curveVelocity I' c 0) :=
-    curveVelocity_map (hsmul _ _) (hc.mdifferentiable (by simp) 0)
-  have hF : ContMDiff 𝓘(ℝ, ℝ × ℝ) I' 2
-      (fun z : ℝ × ℝ ↦ mulInvariantExp (I := I) (z.2 • ξ) • c z.1) := by
-    have h₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 fun z : ℝ × ℝ ↦ mulInvariantExp (I := I) (z.2 • ξ) :=
-      ((contMDiff_mulInvariantExp_smul ξ).of_le (by simp)).comp contDiff_snd.contMDiff
-    exact h₁.smul (hc.comp contDiff_fst.contMDiff)
-  have h := (leviCivitaConnection I' M).alongCurve_curveVelocity_eq_covariantDerivative
-    (F := fun r s ↦ mulInvariantExp (I := I) (s • ξ) • c r) (q := 0) (t := t)
+  have hΦ : ContMDiff (𝓘(ℝ).prod I') I' 2
+      (Function.uncurry fun (s : ℝ) (y : M) ↦ mulInvariantExp (I := I) (s • ξ) • y) :=
+    (((contMDiff_mulInvariantExp_smul ξ).of_le (by simp)).comp contMDiff_fst).smul contMDiff_snd
+  have hfield : familyVariationField I' (fun (s : ℝ) (y : M) ↦ mulInvariantExp (I := I) (s • ξ) • y)
+      t = fun y ↦ fundamentalVectorField I' ξ (mulInvariantExp (I := I) (t • ξ) • y) :=
+    funext fun y ↦ (familyVariationField_apply y).trans (isMIntegralCurve_iff_curveVelocity_eq.1
+      (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ y) t).2
+  rw [alongCurve_mfderiv_family
     ((isTorsionFree_iff_torsion_eq_zero _).2 (torsion_leviCivitaConnection_eq_zero I'))
-    hF.contMDiffAt
-    ((isKillingField_fundamentalVectorField hm ξ).contMDiff.mdifferentiable (by simp) _)
-    (Eventually.of_forall fun r ↦ (isMIntegralCurve_iff_curveVelocity_eq.1
-      (isMIntegralCurve_mulInvariantExp_smul_smul (I := I) (I' := I') ξ (c r)) t).2)
-  rw [funext hvel, hvel] at h
-  exact h
+    hΦ.contMDiffAt BoundarylessManifold.isInteriorPoint v, hfield,
+    alongMap_pullback _ _
+      ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := 2) _).mdifferentiable two_ne_zero x)
+      ((isKillingField_fundamentalVectorField hm ξ).contMDiff.mdifferentiable (by simp) _),
+    ContinuousLinearMap.comp_apply]
 
 /-- **The exponential flow is parallel along its geodesic orbits**: if `∇ξ_M = 0` at `x`, then the
 field `t ↦ d(exp(t ξ))_x v` along `t ↦ exp(t ξ) • x` is parallel, for every `v`. -/
