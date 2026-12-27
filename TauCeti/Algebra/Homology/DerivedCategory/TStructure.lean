@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
+import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 
 /-!
 # Cohomology of the truncations of the canonical t-structure
@@ -24,11 +25,15 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   (`DerivedCategory.isZero_homologyFunctor_obj_singleFunctor_obj`).
 * A chain map is an epimorphism on `Hⁿ` exactly when its image in `D(C)` is
   (`DerivedCategory.epi_homologyFunctor_map_Q_map_iff`). The cone of a morphism of objects `≤ b`
-  which is an epimorphism on `Hᵇ` is `≤ b - 1` (`DerivedCategory.isLE_obj₃_of_epi`). For a complex
+  which is an epimorphism on `Hᵇ` is `≤ b - 1` (`DerivedCategory.isLE_obj₃_of_epi`). The
+  fibre of a morphism which is an epimorphism on `Hⁿ` and an isomorphism on `Hⁱ` for `i > n` is
+  `≤ n` (`DerivedCategory.isLE_obj₁_of_epi_of_isIso`). For a complex
   `L` in degrees `≤ c`, a morphism `A ⟶ Lᶜ` whose composite with `Lᶜ ⟶ Hᶜ(L)` is an epimorphism
   gives a distinguished triangle whose first two objects are isomorphic to `A` placed in degree `c`
   and to `L`, and whose third object is `≤ c - 1`
   (`DerivedCategory.exists_distTriang_of_epi_comp_pOpcycles`).
+* A morphism from an object `≥ p` to an object `≤ p` factors through an object of `C` placed in
+  degree `p` (`DerivedCategory.exists_comp_singleFunctor_eq`).
 * The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
   isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`). Both
@@ -111,6 +116,59 @@ lemma isLE_obj₃_of_epi (T : Pretriangulated.Triangle (DerivedCategory C)) (hT 
   obtain rfl | hi' := eq_or_ne i b
   · exact (HomologySequence.epi_homologyMap_mor₁_iff T hT i).1 h
   · exact (T.obj₂.isZero_of_isLE b i (by lia)).eq_of_src _ _
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` such that `Y ⟶ Z` is an epimorphism on `Hⁿ` and
+an isomorphism on `Hⁱ` for `i > n`, the cohomology of `X` lies in degrees `≤ n`. -/
+lemma isLE_obj₁_of_epi_of_isIso (T : Pretriangulated.Triangle (DerivedCategory C))
+    (hT : T ∈ distTriang _) {n : ℤ} (h : Epi ((homologyFunctor C n).map T.mor₂))
+    (h' : ∀ i, n < i → IsIso ((homologyFunctor C i).map T.mor₂)) : T.obj₁.IsLE n := by
+  refine (isLE_iff _ _).2 fun i hi ↦ (HomologySequence.exact₁ T hT (i - 1) i).isZero_of_both_zeros
+    ((HomologySequence.epi_homologyMap_mor₂_iff T hT (i - 1) i).1 ?_)
+    ((HomologySequence.mono_homologyMap_mor₂_iff T hT i).1 (have := h' i hi; inferInstance))
+  obtain rfl | hi' := eq_or_ne n (i - 1)
+  · exact h
+  · have := h' (i - 1) (by lia)
+    infer_instance
+
+open HomologicalComplex ComplexShape in
+/-- If a complex `K` has no cohomology in degrees `< p`, then neither has its brutal truncation in
+degrees `≤ p`. -/
+private lemma isGE_Q_obj_stupidTrunc (K : CochainComplex C ℤ) (p : ℤ) (hK : (Q.obj K).IsGE p) :
+    (Q.obj (K.stupidTrunc (embeddingUpIntLE p))).IsGE p := by
+  let E := embeddingUpIntLE p
+  rw [isGE_Q_obj_iff, CochainComplex.isGE_iff] at hK ⊢
+  refine fun i hi ↦ (quasiIsoAt_iff_exactAt (K.πStupidTrunc E) i (hK i hi)).1 ?_
+  have hiso (j : ℤ) (hj : j ≤ p) : IsIso ((K.πStupidTrunc E).f j) :=
+    K.isIso_πStupidTrunc_f E (i := (p - j).toNat) (by simp [E]; lia)
+  rw [quasiIsoAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp)]
+  let φ := (shortComplexFunctor' C _ (i - 1) i (i + 1)).map (K.πStupidTrunc E)
+  have : IsIso φ.τ₁ := hiso _ (by lia)
+  have : IsIso φ.τ₂ := hiso _ (by lia)
+  have : IsIso φ.τ₃ := hiso _ (by lia)
+  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
+
+open HomologicalComplex ComplexShape in
+/-- A morphism from an object `≥ p` to an object `≤ p` of the derived category factors through an
+object of `C` placed in degree `p`. The proof represents the morphism by a chain map `K ⟶ L` with
+`L` zero in degrees `> p`; it factors through the brutal truncation of `K` in degrees `≤ p`. -/
+lemma exists_comp_singleFunctor_eq {Y X : DerivedCategory C} (p : ℤ) [Y.IsGE p] [X.IsLE p]
+    (f : Y ⟶ X) : ∃ (B : C) (u : Y ⟶ (singleFunctor C p).obj B)
+      (v : (singleFunctor C p).obj B ⟶ X), u ≫ v = f := by
+  obtain ⟨K₀, _, ⟨e⟩⟩ := Y.exists_iso_Q_obj_of_isGE p
+  obtain ⟨L, _, ⟨e'⟩⟩ := X.exists_iso_Q_obj_of_isLE p
+  obtain ⟨K, s, _, g, hg⟩ := right_fac (e.inv ≫ f ≫ e'.hom)
+  let E := embeddingUpIntLE p
+  have := isGE_Q_obj_stupidTrunc K p (t.isGE_of_iso (e ≪≫ (asIso (Q.map s)).symm) p)
+  have : CochainComplex.IsStrictlyLE (K.stupidTrunc E) p :=
+    inferInstanceAs ((K.stupidTrunc E).IsStrictlySupported E)
+  have : L.IsStrictlySupported E := inferInstanceAs (L.IsStrictlyLE p)
+  obtain ⟨B, ⟨b⟩⟩ := (Q.obj (K.stupidTrunc E)).exists_iso_singleFunctor_obj_of_isGE_of_isLE p
+  have h : K.πStupidTrunc E ≫ stupidTruncMap g E ≫ inv (L.πStupidTrunc E) = g := by simp
+  refine ⟨B, e.hom ≫ inv (Q.map s) ≫ Q.map (K.πStupidTrunc E) ≫ b.hom,
+    b.inv ≫ Q.map (stupidTruncMap g E ≫ inv (L.πStupidTrunc E)) ≫ e'.inv, ?_⟩
+  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rw [← Q.map_comp_assoc, h, ← Category.assoc (inv _), ← hg]
+  simp
 
 open HomologicalComplex in
 /-- Let `L` be a complex in degrees `≤ c`, and suppose that there is a morphism `f : A ⟶ Lᶜ` whose
