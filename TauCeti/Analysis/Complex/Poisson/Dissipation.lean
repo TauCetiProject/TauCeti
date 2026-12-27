@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.Complex.Poisson.NormDerivative
 import TauCeti.Analysis.Complex.Poisson.MarkovForm
 import TauCeti.Analysis.Complex.Poisson.Regularity
-import TauCeti.Analysis.Complex.Poisson.Semigroup
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
-import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
@@ -36,69 +35,11 @@ Poisson difference quotient of the dilated polynomial.
 
 public section
 
-open MeasureTheory Filter TauCeti
-open scoped Topology
+open MeasureTheory TauCeti
 
 namespace Finset
 
 variable (s : Finset ℤ) (a : ℤ → ℂ) {ρ : ℝ}
-
-private theorem integral_poissonDilation_re_sum_fourier_mul
-    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {g : UnitAddCircle → ℝ} (hg : Continuous g) :
-    (∫ x, poissonDilation ρ (fun y : UnitAddCircle ↦
-      (∑ n ∈ s, a n * AddCircle.fourier n y).re) x * g x ∂AddCircle.haarAddCircle) =
-      ∑ n ∈ s, ρ ^ n.natAbs * ∫ x, (a n * AddCircle.fourier n x).re * g x
-        ∂AddCircle.haarAddCircle := by
-  rw [poissonDilation_re_sum_fourier hρ0 hρ1]
-  simp only [sum_mul, mul_assoc]
-  rw [integral_finsetSum s fun _ _ ↦ (by fun_prop : Continuous _).integrable_of_compactSpace]
-  simp only [integral_const_mul]
-
-private theorem tendsto_integral_sub_poissonDilation_div_mul_re_sum_fourier
-    (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) {g : UnitAddCircle → ℝ} (hg : Continuous g) :
-    let u := poissonDilation ρ (fun y : UnitAddCircle ↦
-      (∑ n ∈ s, a n * AddCircle.fourier n y).re)
-    let Lf := fun y : UnitAddCircle ↦
-      (∑ n ∈ s, (n.natAbs : ℂ) * a n * AddCircle.fourier n y).re
-    Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ * (u x - poissonDilation (Real.exp (-t)) u x)) *
-      g x ∂AddCircle.haarAddCircle) (𝓝[>] 0)
-      (𝓝 (∫ x, poissonDilation ρ Lf x * g x ∂AddCircle.haarAddCircle)) := by
-  let c (n : ℤ) := ρ ^ n.natAbs * ∫ x, (a n * AddCircle.fourier n x).re * g x
-    ∂AddCircle.haarAddCircle
-  have hlim (n : ℤ) : Tendsto (fun t : ℝ ↦ (1 - Real.exp (n.natAbs * -t)) / t * c n)
-      (𝓝[>] 0) (𝓝 ((n.natAbs : ℝ) * c n)) := by
-    simpa only [neg_neg, ← neg_div, neg_sub, mul_neg, neg_mul] using
-      (((Real.tendsto_exp_mul_sub_one_div (-(n.natAbs : ℝ))).mono_left
-        (nhdsGT_le_nhdsNE 0)).neg.mul_const (c n))
-  dsimp only
-  rw [integral_poissonDilation_re_sum_fourier_mul s _ hρ0 hρ1 hg]
-  have hgen (n : ℤ) (x : UnitAddCircle) :
-      ((n.natAbs : ℂ) * a n * AddCircle.fourier n x).re =
-        (n.natAbs : ℝ) * (a n * AddCircle.fourier n x).re := by
-    rw [mul_assoc, ← Complex.ofReal_natCast, Complex.re_ofReal_mul]
-  simp only [hgen]
-  simp only [mul_assoc, integral_const_mul, mul_left_comm (ρ ^ _ : ℝ) (_ : ℝ)]
-  apply (tendsto_finsetSum s fun n _ ↦ hlim n).congr'
-  filter_upwards [self_mem_nhdsWithin] with t ht
-  have ht1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr ht.le)
-  have ht0 := (Real.exp_pos (-t)).le
-  rw [poissonDilation_poissonDilation ht0 ht1 hρ0 hρ1
-    (by fun_prop : Continuous _).integrable_of_compactSpace]
-  have hmul := (mul_le_of_le_one_left hρ0 ht1).trans hρ1
-  have hi {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) :
-      Integrable (fun x ↦ poissonDilation r (fun y : UnitAddCircle ↦
-        (∑ n ∈ s, a n * AddCircle.fourier n y).re) x * g x) AddCircle.haarAddCircle := by
-    rw [poissonDilation_re_sum_fourier hr hr']
-    exact (by fun_prop : Continuous _).integrable_of_compactSpace
-  simp only [sub_mul]
-  rw [integral_sub (hi hρ0 hρ1) (hi (mul_nonneg ht0 hρ0) hmul),
-    integral_poissonDilation_re_sum_fourier_mul s a hρ0 hρ1 hg,
-    integral_poissonDilation_re_sum_fourier_mul s a (mul_nonneg ht0 hρ0) hmul hg,
-    ← sum_sub_distrib, mul_sum]
-  refine sum_congr rfl fun n _ ↦ ?_
-  rw [Real.exp_natCast_mul, mul_pow]
-  dsimp only [c]
-  ring
 
 -- The two generator pairings are limits of the same difference quotient.
 private theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_poissonDilation_le
@@ -117,12 +58,15 @@ private theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_poissonDilation_le
   -- Apply regularity at radius one to the dilated polynomial. Only this polynomial
   -- is known to be strictly positive.
   let b := fun n : ℤ ↦ a n * (ρ : ℂ) ^ n.natAbs
-  have heval : u = fun x ↦ (∑ n ∈ s, b n * AddCircle.fourier n x).re := by
-    have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, a n * AddCircle.fourier n y)
+  have hdil (c : ℤ → ℂ) : poissonDilation ρ
+      (fun y : UnitAddCircle ↦ (∑ n ∈ s, c n * AddCircle.fourier n y).re) =
+        fun x ↦ (∑ n ∈ s, c n * (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x).re := by
+    have hi : Integrable (fun y : UnitAddCircle ↦ ∑ n ∈ s, c n * AddCircle.fourier n y)
         AddCircle.haarAddCircle := (by fun_prop : Continuous _).integrable_of_compactSpace
     have hc := Complex.reCLM.poissonDilation_comp hρ0 hρ1 hi
     rw [poissonDilation_sum_fourier hρ0 hρ1] at hc
     exact hc
+  have heval : u = fun x ↦ (∑ n ∈ s, b n * AddCircle.fourier n x).re := hdil a
   have hb : ∀ x : UnitAddCircle, 0 < (∑ n ∈ s, b n * AddCircle.fourier n x).re :=
     fun x ↦ (hpos x).trans_eq (congrFun heval x)
   have hsum (r : ℝ) : Summable fun n : ℤ ↦ (1 + (n.natAbs : ℝ)) *
@@ -145,13 +89,18 @@ private theorem mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_poissonDilation_le
   let U : C(UnitAddCircle, ℝ) := ⟨u, hu⟩
   have hg : Continuous fun x ↦ u x ^ (q - 1) :=
     hu.rpow_const (fun _ ↦ Or.inr (sub_nonneg.mpr hq))
+  have hlim := s.tendsto_integral_sub_poissonDilation_div_mul_re_sum_fourier b
+    hg.integrable_of_compactSpace
+  rw [← heval] at hlim
   have heq := tendsto_nhds_unique
-    (U.tendsto_integral_sub_poissonDilation_div_mul_real huF hg.integrable_of_compactSpace)
-    (s.tendsto_integral_sub_poissonDilation_div_mul_re_sum_fourier a hρ0 hρ1 hg)
+    (U.tendsto_integral_sub_poissonDilation_div_mul_real huF hg.integrable_of_compactSpace) hlim
   have h := U.mul_tsum_natAbs_mul_sq_fourierCoeff_rpow_le
     (fun x ↦ (hpos x).le) hq huF (hsum _)
   refine h.trans_eq (congrArg (q ^ 2 * ·) (heq.trans ?_))
-  exact integral_congr_ae (.of_forall fun x ↦ mul_comm _ _)
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [Lf, hdil]
+  simp only [b, mul_assoc]
+  exact mul_comm _ _
 
 /-- Along a differentiable exponent path, the derivative of the logarithmic norm is at
 most `(q' Ent(v²) - 4 (q - 1) E(v)) / (q² ∫ v²)`, with `v = (P_exp(-t) f)^(q/2)` and
@@ -181,9 +130,7 @@ theorem exists_hasDerivWithinAt_log_lpNorm_poissonDilation_le
   refine ⟨_, s.hasDerivWithinAt_log_lpNorm_poissonDilation_re_sum_fourier a hq
     (zero_lt_one.trans_le hqt) ht hpos, hs, ?_⟩
   have hu : ∀ x, 0 < u t x := hpos
-  have hv (x) : v x ^ 2 = u t x ^ q t := by
-    unfold v
-    rw [← Real.rpow_mul_natCast (hu x).le, Nat.cast_ofNat, div_mul_cancel₀ _ (by norm_num)]
+  have hv (x) : v x ^ 2 = u t x ^ q t := Real.rpow_div_two_sq (hu x).le (q t)
   simp only [hv, div_mul_eq_div_div]
   refine div_le_div_of_nonneg_right ?_ (integral_nonneg fun x ↦
     Real.rpow_nonneg (hu x).le _)
