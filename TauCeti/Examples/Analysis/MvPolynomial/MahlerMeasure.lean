@@ -348,7 +348,7 @@ theorem logMahlerMeasure_one_add_X_add_X_lt :
 
 /-- The renaming `x, y ↦ x` is not injective: it carries `1 + x + y` to `1 + 2x`, of measure
 `log 2 ≠ m(1 + x + y)`. -/
-example : rename (fun _ ↦ 0) (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) = 1 + 2 * X 0 ∧
+example : rename (fun _ ↦ (0 : Fin 2)) (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) = 1 + 2 * X 0 ∧
     logMahlerMeasure (1 + 2 * X 0 : MvPolynomial (Fin 2) ℂ) = Real.log 2 ∧
     logMahlerMeasure (1 + X 0 + X 1 : MvPolynomial (Fin 2) ℂ) ≠ Real.log 2 := by
   refine ⟨by simp only [map_add, map_one, rename_X]; ring, ?_,
