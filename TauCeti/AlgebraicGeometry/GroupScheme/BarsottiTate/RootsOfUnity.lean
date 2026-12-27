@@ -81,27 +81,28 @@ variable {S}
 `f : S' ⟶ S` is `μ_{p^∞}` over `S'`, levelwise by the base change of `μ_{p^v}`. -/
 noncomputable def muPInftyBaseChangeIso {S' : Scheme.{u}} (f : S' ⟶ S) :
     (muPInfty S p).baseChange f ≅ muPInfty S' p :=
-  isoMk (fun v ↦ FiniteFlatCommGroupScheme.muBaseChangeIso (p ^ v) f) fun v ↦ by
-    -- the base-changed inclusion is the base change of the inclusion, up to the identifications
-    -- `grpMk_baseChange` of the levels
-    apply FiniteFlatCommGroupScheme.hom_ext
-    rw [FiniteFlatCommGroupScheme.comp_hom, FiniteFlatCommGroupScheme.comp_hom,
-      baseChange_transition, FiniteFlatCommGroupScheme.baseChangeFunctor_map_hom,
-      FiniteFlatCommGroupScheme.muBaseChangeIso_hom_hom,
-      FiniteFlatCommGroupScheme.muBaseChangeIso_hom_hom]
-    have w := (TauCeti.eqToHom_conjugate_square
-      ((FiniteFlatCommGroupScheme.mu S (p ^ v)).grpMk_baseChange f)
-      ((FiniteFlatCommGroupScheme.mu S (p ^ (v + 1))).grpMk_baseChange f) rfl rfl _ _ _ _).2
-        (mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom S f
-          (pow_dvd_pow p v.le_succ))
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at w
-    exact w
+  isoMk (fun v ↦ FiniteFlatCommGroupScheme.diagonalizableBaseChangeIso (ULift.{u} (ZMod (p ^ v))) f)
+    fun v ↦ by
+      -- the base-changed inclusion is the base change of the inclusion, up to the identifications
+      -- `grpMk_baseChange` of the levels
+      apply FiniteFlatCommGroupScheme.hom_ext
+      rw [FiniteFlatCommGroupScheme.comp_hom, FiniteFlatCommGroupScheme.comp_hom,
+        baseChange_transition, FiniteFlatCommGroupScheme.baseChangeFunctor_map_hom,
+        FiniteFlatCommGroupScheme.diagonalizableBaseChangeIso_hom_hom,
+        FiniteFlatCommGroupScheme.diagonalizableBaseChangeIso_hom_hom]
+      have w := (TauCeti.eqToHom_conjugate_square
+        ((FiniteFlatCommGroupScheme.mu S (p ^ v)).grpMk_baseChange f)
+        ((FiniteFlatCommGroupScheme.mu S (p ^ (v + 1))).grpMk_baseChange f) rfl rfl _ _ _ _).2
+          (mapGrp_map_muInclusion_comp_diagonalizableBaseChangeIso_hom S f
+            (pow_dvd_pow p v.le_succ))
+      simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at w
+      exact w
 
 /-- The level `v` of `muPInftyBaseChangeIso` is the base change of `μ_{p^v}`. -/
 @[simp]
 theorem muPInftyBaseChangeIso_hom_level {S' : Scheme.{u}} (f : S' ⟶ S) (v : ℕ) :
     (muPInftyBaseChangeIso p f).hom.level v =
-      (FiniteFlatCommGroupScheme.muBaseChangeIso (p ^ v) f).hom :=
+      (FiniteFlatCommGroupScheme.diagonalizableBaseChangeIso (ULift.{u} (ZMod (p ^ v))) f).hom :=
   isoMk_hom_level _ _ v
 
 end TauCeti.AlgebraicGeometry.BarsottiTate
