@@ -197,14 +197,10 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
   have hzero (α : M) := contDiffOn_hamiltonianVectorFieldInChartAt_zero (n := 2)
     (s := (univ : Set (ℝ × ℝ)) ×ˢ (extChartAt I α).target) ω α
   -- Densities of period one have the same integral over the bands `(t₀, t₀ + 1)` and `[0, 1)`.
-  have hband {f : ℝ × ℝ → M} (hf : ∀ s t, f (s, t + 1) = f (s, t)) (R : ℝ) :
-      ∫ y in Ioo (-R) R ×ˢ Ioo t₀ (t₀ + 1),
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) f y =
-        ∫ y in Ioo (-R) R ×ˢ Ico 0 1,
-          ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) f y := by
-    rw [Measure.volume_eq_prod, ← setIntegral_prod_Ico_eq_of_periodic one_pos measurableSet_Ioo
-      (ω.floerEnergyDensity_add_one_of_periodic (fun _ _ ↦ rfl) (fun _ t ↦ hHper t) hf) t₀]
-    exact setIntegral_congr_set (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico)
+  have hband {f : ℝ × ℝ → ℝ} (hf : ∀ s t, f (s, t + 1) = f (s, t)) (R : ℝ) :
+      ∫ y in Ioo (-R) R ×ˢ Ioo t₀ (t₀ + 1), f y = ∫ y in Ioo (-R) R ×ˢ Ico 0 1, f y :=
+    (setIntegral_congr_set (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico)).trans
+      (setIntegral_prod_Ico_eq_of_periodic one_pos measurableSet_Ioo hf t₀)
   -- For large `R` the window contains `Z`, and almost all the energy of `v`.
   have hv : Tendsto (fun R ↦ ∫ y in Ioo (-R) R ×ˢ Ico 0 1,
       ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) v y) atTop
@@ -214,8 +210,9 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
   have hZR : ∀ᶠ R in atTop, ∀ z ∈ Z, z.1 ∈ Ioo (-R) R := (Finset.eventually_all Z).2 fun z _ ↦
     (eventually_gt_atTop |z.1|).mono fun R hR ↦ abs_lt.1 hR
   filter_upwards [(hv.add_const (∑ z ∈ Z, m z)).eventually (lt_mem_nhds ha), hZR] with R haR hZR
-  rw [← hband hvper] at haR
+  rw [← hband (ω.floerEnergyDensity_add_one hHper hvper)] at haR
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hw (R + 1))
+  have hwN (n : ℕ) := hN (n + N) (Nat.le_add_left N n)
   have hsub : Icc (-R) R ×ˢ Icc t₀ (t₀ + 1) ⊆ Ioo (-(R + 1)) (R + 1) ×ˢ (univ : Set ℝ) :=
     prod_mono (Icc_subset_Ioo (by linarith) (by linarith)) (subset_univ _)
   have hΩ : Ioo (-R) R ×ˢ Ioo t₀ (t₀ + 1) ⊆ Icc (-R) R ×ˢ Icc t₀ (t₀ + 1) :=
@@ -232,10 +229,9 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
       ⟨mem_univ _, hq.2⟩)
     (fun _ _ z _ ↦ hJt z.2) he he_inj (isOpen_Ioo.prod isOpen_Ioo) hΩ (p := fun _ ↦ 0)
     (fun _ ↦ rfl) tendsto_const_nhds (u := fun n ↦ w (n + N))
-    (fun n ↦ (hN _ (Nat.le_add_left N n)).1.mono (hΩ.trans hsub))
-    (fun n y hy ↦ (hN _ (Nat.le_add_left N n)).2 y (hsub (hΩ hy)))
+    (fun n ↦ (hwN n).1.mono (hΩ.trans hsub)) (fun n y hy ↦ (hwN n).2 y (hsub (hΩ hy)))
     (fun n ↦ ((ω.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt
-      (isOpen_Ioo.prod isOpen_univ) ((hN _ (Nat.le_add_left N n)).1.of_le (by norm_cast))
+      (isOpen_Ioo.prod isOpen_univ) ((hwN n).1.of_le (by norm_cast))
       (fun α ↦ (hzero α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
       (fun α ↦ (hdata α).2.continuousOn.mono (prod_mono (subset_univ _) subset_rfl))).mono
         hsub).integrableOn_compact hD |>.mono_set hΩ)
@@ -243,6 +239,6 @@ theorem eventually_eventually_lt_setIntegral_floerEnergyDensity_cylindrical
     (fun y hy ↦ (hlim y (hfr y hy.1.2 hy.2)).comp (tendsto_add_atTop_nat N))
     (fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N)) haR
   filter_upwards [(tendsto_sub_atTop_nat N).eventually hlt, eventually_ge_atTop N] with n h hn
-  rwa [Nat.sub_add_cancel hn, hband (hwper n)] at h
+  rwa [Nat.sub_add_cancel hn, hband (ω.floerEnergyDensity_add_one hHper (hwper n))] at h
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
