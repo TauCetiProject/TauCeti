@@ -45,24 +45,14 @@ example (n : ℕ) :
       simp
 
 /-- The moments `2, 1, 1, …` of `δ₀ + δ₁`: the Hankel sections of sizes `0, 1, 2` have
-determinants `1, 2, 1`, and every larger section is singular, since its rank is `2`. -/
+determinants `1, 2, 1`, and every larger section is singular. -/
 example :
     let m := (fun k : ℕ => (0 : ℝ) ^ k) + fun k => (1 : ℝ) ^ k
     hankelDet m 0 = 1 ∧ hankelDet m 1 = 2 ∧ hankelDet m 2 = 1 ∧ ∀ n, 3 ≤ n → hankelDet m n = 0 := by
   intro m
-  refine ⟨hankelDet_zero m, by norm_num [m, hankelDet_one], by norm_num [m, hankelDet_two], ?_⟩
-  intro n hn
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
-  have hr := (((represents_dirac 0).add (represents_dirac 1)).representsUpTo
-    (2 * n)).rank_hankelMatrix_eq_min
-  simp only [Measure.support_add, Measure.support_dirac, closure_singleton, Set.singleton_union,
-    Set.encard_pair zero_ne_one] at hr
-  rw [← det_hankelMatrix]
-  by_contra hdet
-  rw [Matrix.rank_of_det_ne_zero hdet, Fintype.card_fin] at hr
-  have : ((n + 1 : ℕ) : ℕ∞) ≤ 2 := hr.symm ▸ min_le_right _ _
-  norm_cast at this
-  omega
+  refine ⟨hankelDet_zero m, by norm_num [m, hankelDet_one], by norm_num [m, hankelDet_two],
+    fun n hn => hankelDet_eq_zero_of_recurrence (r := 2) (by omega)
+      (fun l => if l = 0 then 0 else 1) fun i _ => by simp [Finset.sum_range_succ, m, pow_add]⟩
 
 /-- The moments `1, 0, 1, 0, …` of `(δ₋₁ + δ₁) / 2`: the Hankel section of size `n` has rank
 `min n 2`, so the ranks of the sections of sizes `0, 1, 2, 3, …` are `0, 1, 2, 2, …`. -/

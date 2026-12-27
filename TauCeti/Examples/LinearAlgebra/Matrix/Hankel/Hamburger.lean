@@ -10,7 +10,6 @@ import TauCeti.Analysis.OrthogonalPolynomials.Gaussian
 import TauCeti.Analysis.OrthogonalPolynomials.Hankel
 import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 import TauCeti.MeasureTheory.Measure.Dirac
-import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.Distributions.LogNormal.MomentIndeterminacy
 
 /-!
@@ -86,21 +85,10 @@ example :
       ((represents_dirac 2).smul (c := 3) (by simp)) using 1
     ext k
     simp [m]
-  have hsupp : μ₀.support = {-1, 2} := by
-    simp only [μ₀, Measure.support_add, Measure.support_smul_measure _ _ two_ne_zero,
-      Measure.support_smul_measure _ _ three_ne_zero, Measure.support_dirac, closure_singleton,
-      Set.singleton_union]
-  -- every section of size `n + 1 ≥ 3` has rank `2`, so it is singular
-  have hdet (n : ℕ) (hn : 3 ≤ n) : hankelDet m n = 0 := by
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n by omega)
-    have hr := (h.representsUpTo (2 * n)).rank_hankelMatrix_eq_min
-    rw [hsupp, Set.encard_pair (by norm_num)] at hr
-    rw [← det_hankelMatrix]
-    by_contra hd
-    rw [Matrix.rank_of_det_ne_zero hd, Fintype.card_fin] at hr
-    have : ((n + 1 : ℕ) : ℕ∞) ≤ 2 := hr.symm ▸ min_le_right _ _
-    norm_cast at this
-    omega
+  -- the moments satisfy `m (i + 2) = m (i + 1) + 2 m i`, so every section of size `≥ 3` is singular
+  have hdet (n : ℕ) (hn : 3 ≤ n) : hankelDet m n = 0 :=
+    hankelDet_eq_zero_of_recurrence (r := 2) (by omega) (fun l => if l = 0 then 2 else 1)
+      fun i _ => by simp [Finset.sum_range_succ, m, pow_add]; ring
   refine ⟨hankelDet_zero m, by norm_num [m, hankelDet_one], by norm_num [m, hankelDet_two],
     hdet, fun μ => ⟨fun hμ => ?_, fun hμ => hμ ▸ h⟩⟩
   have hd : ¬ (hankelMatrix m (2 + 1)).PosDef := fun hp =>
@@ -120,14 +108,20 @@ example :
         s = {-1, 2} ∧ w (-1) = 2 ∧ w 2 = 3 := by
   intro m
   have hker (ξ : Fin 3 → ℝ) : hankelMatrix m 3 *ᵥ ξ = 0 ↔ ∃ c : ℝ, ξ = c • ![-2, -1, 1] := by
-    simp only [funext_iff, Fin.forall_fin_succ, Matrix.mulVec, dotProduct, Fin.sum_univ_three,
-      hankelMatrix_apply, m]
-    norm_num
     constructor
-    · rintro ⟨h₀, h₁, -⟩
-      exact ⟨by linarith, by linarith⟩
-    · rintro ⟨h₀, h₁⟩
-      exact ⟨by linarith, by linarith, by linarith⟩
+    · intro h
+      have h₀ := congrFun h 0
+      have h₁ := congrFun h 1
+      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, hankelMatrix_apply, m,
+        Pi.zero_apply] at h₀ h₁
+      norm_num at h₀ h₁
+      refine ⟨ξ 2, ?_⟩
+      ext i
+      fin_cases i <;> simp <;> linarith
+    · rintro ⟨c, rfl⟩
+      ext i
+      fin_cases i <;>
+        simp [hankelMatrix_apply, m, Matrix.mulVec, dotProduct, Fin.sum_univ_three] <;> ring
   refine ⟨hker, fun s w hw hmk => ?_⟩
   have hm : m = fun k => ∑ x ∈ s, w x * x ^ k := funext hmk
   -- the atoms are roots of `X ^ 2 - X - 2`, whose coefficients span the kernel
