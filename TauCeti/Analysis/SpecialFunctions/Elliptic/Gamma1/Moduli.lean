@@ -65,6 +65,9 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
 * `UpperHalfPlane.mk_weierstrassPoint_denom_div_mem_exactOrder`: the point of `(c z + d) / N` on
   `E_z` has exact order `N`.
 * `UpperHalfPlane.denom_div_notMem_lattice`: for `N ≠ 1`, `(c z + d) / N` is not a period.
+* `UpperHalfPlane.exists_smul_mk_weierstrassPoint_div_eq`: `E_τ` with a point `(m τ + n) / N` of
+  exact order `N` is isomorphic to `(E_{γ τ}, P_{γ τ})` for some `γ ∈ SL(2, ℤ)` with bottom row
+  congruent to `(m, n)` modulo `N`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
 * `TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve`: a rule of weight `k`
@@ -155,6 +158,29 @@ private lemma weierstrassPoint_div_eq_weierstrassPoint_denom_div {γ : SL(2, ℤ
   simpa only [periodPair_ω₁, periodPair_ω₂, mul_one, ModularGroup.denom_apply] using
     (z.periodPair.weierstrassPoint_div_eq_of_intCast_eq N hm hn).symm
 
+/-- **Moving a division point of exact order `N` to `1 / N`.** If `(m τ + n) / N` gives a point of
+exact order `N` of `E_τ`, then `(m, n)` is congruent modulo `N` to the bottom row `(c, d)` of some
+`γ ∈ SL(2, ℤ)`, and rescaling by `(c τ + d)⁻¹` carries `E_τ` with this point to
+`(E_{γ τ}, P_{γ τ})`. -/
+theorem exists_smul_mk_weierstrassPoint_div_eq {τ : ℍ} {m n : ℤ}
+    (h : addOrderOf (τ.periodPair.weierstrassPoint ((m * τ + n) / N)) = N) :
+    ∃ γ : SL(2, ℤ), ((γ 1 0 : ℤ) : ZMod N) = m ∧ ((γ 1 1 : ℤ) : ZMod N) = n ∧
+      (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
+          (⟨τ.periodPair.weierstrassCurve, τ.periodPair.weierstrassPoint ((m * τ + n) / N)⟩ :
+            PointedWeierstrassCurve ℂ) =
+        (γ • τ).pointedWeierstrassCurve N := by
+  have hcop : Nat.Coprime (Int.gcd m n) N :=
+    τ.periodPair.coprime_gcd_of_addOrderOf_weierstrassPoint_div N <| by
+      rwa [periodPair_ω₁, periodPair_ω₂, mul_one]
+  obtain ⟨y, hy, hy₁⟩ := (EisensteinSeries.nonempty_gammaSet_intCast_iff ![m, n]).mpr
+    (by simpa using hcop)
+  obtain ⟨γ, hγ₀, hγ₁⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hy₁).exists_SL2_row 1
+  replace hγ₀ : ((γ 1 0 : ℤ) : ZMod N) = m := by simpa [hγ₀] using congrFun hy 0
+  replace hγ₁ : ((γ 1 1 : ℤ) : ZMod N) = n := by simpa [hγ₁] using congrFun hy 1
+  refine ⟨γ, hγ₀, hγ₁, ?_⟩
+  rw [weierstrassPoint_div_eq_weierstrassPoint_denom_div hγ₀ hγ₁,
+    smul_mk_weierstrassPoint_denom_div]
+
 /-- **Every complex elliptic curve with a point of exact order `N` is some `(E_z, P_z)`**: it is
 isomorphic, by a change of variables, to `E_z` with the point given by `1 / N`. -/
 theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstrassCurve ℂ}
@@ -170,7 +196,7 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
     rw [← PointedWeierstrassCurve.addOrderOf_smul_point C⁻¹ X, hQ] at hN
     exact hN
   obtain ⟨w, rfl⟩ := τ.periodPair.weierstrassPoint_surjective Q
-  -- `N w = m τ + n` is a period, and `(m, n)` is the bottom row of some `γ` modulo `N`.
+  -- `N w = m τ + n` is a period, so `w` is a division point.
   have hNw : (N : ℂ) * w ∈ τ.periodPair.lattice := by
     rw [← PeriodPair.weierstrassPoint_eq_zero_iff, ← PeriodPair.nsmul_weierstrassPoint, ← hQN,
       addOrderOf_nsmul_eq_zero]
@@ -178,19 +204,10 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
   simp only [periodPair_ω₁, periodPair_ω₂, mul_one] at hmn
   have hN₀ : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hw : w = (m * τ + n) / N := by rw [hmn, mul_div_cancel_left₀ _ hN₀]
-  have hcop : Nat.Coprime (Int.gcd m n) N :=
-    τ.periodPair.coprime_gcd_of_addOrderOf_weierstrassPoint_div N <| by
-      rwa [periodPair_ω₁, periodPair_ω₂, mul_one, ← hw]
-  obtain ⟨y, hy, hy₁⟩ := (EisensteinSeries.nonempty_gammaSet_intCast_iff ![m, n]).mpr
-    (by simpa using hcop)
-  obtain ⟨γ, hγ₀, hγ₁⟩ := (Int.isCoprime_iff_gcd_eq_one.mpr hy₁).exists_SL2_row 1
-  replace hγ₀ : ((γ 1 0 : ℤ) : ZMod N) = m := by simpa [hγ₀] using congrFun hy 0
-  replace hγ₁ : ((γ 1 1 : ℤ) : ZMod N) = n := by simpa [hγ₁] using congrFun hy 1
-  -- `w = (m τ + n) / N` is `(c τ + d) / N` modulo `ℤ τ + ℤ`; rescale by `(c τ + d)⁻¹`.
-  have hwD : τ.periodPair.weierstrassPoint w = τ.periodPair.weierstrassPoint (denom γ τ / N) := by
-    rw [hw, weierstrassPoint_div_eq_weierstrassPoint_denom_div hγ₀ hγ₁]
+  rw [hw] at hQ hQN
+  obtain ⟨γ, -, -, hγ⟩ := exists_smul_mk_weierstrassPoint_div_eq hQN
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
-  rw [inv_smul_eq_iff, mul_smul, hQ, hwD, smul_mk_weierstrassPoint_denom_div]
+  rw [inv_smul_eq_iff, mul_smul, hQ, hγ]
 
 /-- A weight-`k` rule on complex elliptic curves with a point of exact order `N` vanishes when its
 values at the pairs `(E_z, P_z)` do. -/
@@ -252,6 +269,18 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 
+/-- For `γ ∈ Γ₀(N)`, the points of `d / N` and `(c z + d) / N` agree since `N ∣ c`. -/
+theorem zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (z : ℍ) :
+    γ 1 1 • z.periodPair.weierstrassPoint (1 / N) =
+      z.periodPair.weierstrassPoint (denom γ z / N) := calc
+    _ = z.periodPair.weierstrassPoint (((0 : ℤ) * z + γ 1 1) / N) := by
+      rw [PeriodPair.zsmul_weierstrassPoint]
+      congr 1
+      push_cast
+      ring
+    _ = _ := weierstrassPoint_div_eq_weierstrassPoint_denom_div
+      (by simpa using Gamma0_mem.mp hγ) rfl
+
 variable (N) in
 /-- **Diamond operators on `(E_z, P_z)`**: for `γ ∈ Γ₀(N)` with lower-right entry `d`, rescaling
 by `(c z + d)⁻¹` carries `E_z` with the point `d • P_z` to `(E_{γ z}, P_{γ z})`. Indeed
@@ -263,16 +292,23 @@ theorem smul_mk_zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ G
         (⟨z.periodPair.weierstrassCurve, γ 1 1 • z.periodPair.weierstrassPoint (1 / N)⟩ :
           PointedWeierstrassCurve ℂ) =
       (γ • z).pointedWeierstrassCurve N := by
-  have hD : γ 1 1 • z.periodPair.weierstrassPoint (1 / N) =
-      z.periodPair.weierstrassPoint (denom γ z / N) := calc
-    _ = z.periodPair.weierstrassPoint (((0 : ℤ) * z + γ 1 1) / N) := by
-      rw [PeriodPair.zsmul_weierstrassPoint]
-      congr 1
-      push_cast
-      ring
-    _ = _ := weierstrassPoint_div_eq_weierstrassPoint_denom_div
-      (by simpa using Gamma0_mem.mp hγ) rfl
-  rw [hD, smul_mk_weierstrassPoint_denom_div]
+  rw [zsmul_weierstrassPoint_one_div hγ, smul_mk_weierstrassPoint_denom_div]
+
+/-- The diamond of a matrix in `Γ₀(N)` replaces the standard point by `(c z + d) / N`. -/
+theorem units_smul_pointedWeierstrassCurve [NeZero N] (z : ℍ) (γ : Gamma0 N) :
+    (Gamma0Map N).toHomUnits γ •
+        (⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ :
+          PointedWeierstrassCurve.exactOrder ℂ N) =
+      ⟨_, mk_weierstrassPoint_denom_div_mem_exactOrder (γ : SL(2, ℤ)) z⟩ := by
+  apply Subtype.ext
+  rw [PointedWeierstrassCurve.val_units_smul_of_intCast_eq
+    (n := (γ : SL(2, ℤ)) 1 1) _ _ (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply])]
+  -- The goal still projects out of the subtype `⟨z.pointedWeierstrassCurve N, _⟩`, whose
+  -- membership proof mentions `z.pointedWeierstrassCurve N`, so rewriting with its defining
+  -- equation would give an ill-typed motive. `change` reduces these projections first.
+  change (⟨(z.pointedWeierstrassCurve N).curve,
+    (γ : SL(2, ℤ)) 1 1 • (z.pointedWeierstrassCurve N).point⟩ : PointedWeierstrassCurve ℂ) = _
+  rw [pointedWeierstrassCurve_def, zsmul_weierstrassPoint_one_div γ.property]
 
 end UpperHalfPlane
 
@@ -316,16 +352,8 @@ theorem gamma1QuotientEquivExactOrder_mk_smul (γ : Gamma0 N) (z : ℍ) :
   rw [gamma1QuotientEquivExactOrder_mk]
   refine Quotient.sound (MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr
     ⟨⟨(Units.mk0 _ (denom_ne_zero (γ : SL(2, ℤ)) z))⁻¹, 0, 0, 0⟩, Subtype.ext ?_⟩))
-  rw [SubMulAction.val_smul, PointedWeierstrassCurve.val_units_smul_of_intCast_eq
-    (n := (γ : SL(2, ℤ)) 1 1) _ _ (by rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply])]
-  -- The goal still projects out of the subtype `⟨z.pointedWeierstrassCurve N, _⟩`, whose
-  -- membership proof mentions `z.pointedWeierstrassCurve N`, so rewriting with its defining
-  -- equation would give an ill-typed motive. `change` reduces these projections first.
-  change _ • (⟨(z.pointedWeierstrassCurve N).curve,
-    (γ : SL(2, ℤ)) 1 1 • (z.pointedWeierstrassCurve N).point⟩ : PointedWeierstrassCurve ℂ) =
-      (γ • z).pointedWeierstrassCurve N
-  rw [UpperHalfPlane.pointedWeierstrassCurve_def z]
-  exact UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div N γ.property z
+  rw [SubMulAction.val_smul, z.units_smul_pointedWeierstrassCurve γ]
+  exact smul_mk_weierstrassPoint_denom_div N γ z
 
 /-- The moduli bijection is equivariant for diamonds on arbitrary quotient classes. Over ℂ
 with a chosen primitive `N`-th root, this is precomposition of the μ-marking by the unit. -/
@@ -357,7 +385,7 @@ theorem gamma1QuotientEquivExactOrder_map_of_le (M : ℕ) [NeZero M]
       MulActionHom.orbitRelQuotientMap_mk]
     refine congrArg _ (Subtype.ext ?_)
     rw [PointedWeierstrassCurve.val_nsmulExactOrder_apply]
-    -- As in `gamma1QuotientEquivExactOrder_mk_smul`, reduce the projections out of the subtype
+    -- As in `units_smul_pointedWeierstrassCurve`, reduce the projections out of the subtype
     -- `⟨z.pointedWeierstrassCurve (N * M), _⟩` so that its defining equation can be rewritten.
     change z.pointedWeierstrassCurve N =
       ⟨(z.pointedWeierstrassCurve (N * M)).curve, M • (z.pointedWeierstrassCurve (N * M)).point⟩

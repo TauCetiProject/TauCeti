@@ -46,12 +46,10 @@ theorem isPrimitiveElem_map_coefficientMatrix (b : Basis ι R M) (π : C →ₐc
     Bialgebra.IsPrimitiveElem R (π (coefficientMatrix (C := C) b i j)) := by
   classical
   have := Fintype.ofFinite ι
-  rw [Bialgebra.isPrimitiveElem_iff_comul_eq_tmul_add_tmul, ← CoalgHomClass.map_comp_comul_apply,
-    comul_coefficientMatrix_eq_sum, map_sum,
+  rw [Bialgebra.isPrimitiveElem_iff_comul_eq_tmul_add_tmul, comul_map_coefficientMatrix,
     Finset.sum_eq_add i j hij (fun l _ hl ↦ ?_) (by simp) (by simp)]
-  · simp only [TensorProduct.map_tmul, LinearMap.coe_ofClass, hi, hj]
-  · rw [TensorProduct.map_tmul, LinearMap.coe_ofClass]
-    rcases h l hl.1 hl.2 with h | h
+  · rw [hi, hj]
+  · rcases h l hl.1 hl.2 with h | h
     · rw [h, TensorProduct.zero_tmul]
     · rw [h, TensorProduct.tmul_zero]
 

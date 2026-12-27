@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Action
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity.Manifold
+import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic
 
@@ -48,7 +49,9 @@ identity, and if `∫_S R_K(u) ≥ -C`:
 - the energy of `u` over every region `Ω ⊆ S` is at most
   `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) + C`
   (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`): bounding the actions
-  and the area of the class bounds the energy;
+  and the area of the class bounds the energy. For contractible asymptotic loops
+  the same bound holds for the lower integral of the energy density over `S`
+  (`lintegral_floerEnergyDensity_le_action_add_action_sub_action_add`);
 - this combination is at least `-C`
   (`neg_le_action_add_action_sub_action_of_isComplexLinearMap`), the lower bound on the area of
   the classes of Floer pairs of pants between given capped orbits behind the support of the
@@ -87,27 +90,23 @@ namespace TauCeti.Floer.SphericalCapClass
 
 -- `ω` names the area homomorphism here, so the `ContDiff` scope, whose notation includes `ω`, is
 -- not opened, and smoothness `∞` is written out.
-variable {E H V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   {σ : RoughForm I M ℝ 2} {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0}
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
-  {u : ℝ × ℝ → M} {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-  {Φ₀ : PartialDiffeomorph I 𝓘(ℝ, V₀) M V₀ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₀ : ℝ → V₀}
-  {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
+  {u : ℝ × ℝ → M} {g₀ g₁ g : ℝ → M}
   {y y₀ y₁ : M} {γ : Path y y} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
 
-/-- **The area of the cap class glued along a pair of pants, through the area of `u`.** Under the
-hypotheses of
-`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`, if
-the pullback `u^* σ` is integrable over the pair of pants `S`, then gluing cap classes `κ₀` of
+/-- **The area of the cap class glued along a pair of pants, through the area of `u`.** Let `u` be a
+smooth map of the pair of pants `S = ℂ ∖ {0, 1}` into a compact manifold whose loops along the input
+ends `0` and `1` converge to `γ₀` and `γ₁` and along the output end to `γ`, each in `C¹` to a smooth
+loop (`TauCeti.Floer.HasLoopLimit`), and let `σ` be a closed `C¹` two-form. If the pullback `u^* σ`
+is integrable over `S`, then gluing cap classes `κ₀` of
 `γ₀` and `κ₁` of `γ₁` along the seamed pair of pants of `u` gives a cap class of `γ` whose area is
 `area κ₀ + area κ₁ + ∫_S u^* σ`: the integrals of `u^* σ` over the truncations of `S` converge both
 to the integral over `S` and to the area of the glued cap class minus those of `κ₀` and `κ₁`. -/
@@ -119,23 +118,9 @@ theorem area_pantsGlue_pairOfPantsHom_eq_add_setIntegral
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
     (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    (hξ₀ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₀) (hξp₀ : Periodic ξ₀ 1)
-    (hξΦ₀ : ∀ t, ξ₀ t ∈ Φ₀.target)
-    (hsrc₀ : ∀ᶠ s in atTop, ∀ t, u (endChart .zero (s, t)) ∈ Φ₀.source)
-    (hconv₀ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₀ (u (endChart .zero (s, t))) - ξ₀ t‖ +
-      ‖fderiv ℝ (Φ₀ ∘ u ∘ endChart .zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₀ t)‖ ≤ ε)
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (endChart .one (s, t)) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (endChart .one (s, t))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ u ∘ endChart .one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart .inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart .inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart .inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hg₀ : HasLoopLimit I (u ∘ endChart .zero) g₀)
+    (hg₁ : HasLoopLimit I (u ∘ endChart .one) g₁)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2))) g)
     (hω₀ : ∀ a, ω (hurewiczIntHom M y₀ 1 a) = sphereIntegralHom y₀ hσ hdσ a)
     (hω₁ : ∀ a, ω (hurewiczIntHom M y₁ 1 a) = sphereIntegralHom y₁ hσ hdσ a)
     (hωy : ∀ a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ hdσ a)
@@ -153,9 +138,8 @@ theorem area_pantsGlue_pairOfPantsHom_eq_add_setIntegral
         ∫ z in thricePuncturedSphereReal,
           σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have e := tendsto_nhds_unique (tendsto_setIntegral_truncation hA)
-    (tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hu hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀
-      hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv hω₀ hω₁ hωy hc₀ hc₁ h₀₁ h₀ h₁ h
-      κ₀ κ₁)
+    (tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hu hγ₀ hγ₁ hγ
+      hg₀ hg₁ hg hω₀ hω₁ hωy hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁)
   rw [e]
   abel
 
@@ -169,9 +153,9 @@ variable {E G V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {I : ModelWithCorners ℝ E G} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace G M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {u : ℝ × ℝ → M}
 
@@ -293,8 +277,13 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_tendsto
   simp only [eval₂_mfderiv_stdComplexLine ω] at key
   -- The symplectic area of `u` is the area of the glued cap class minus those of `κ₀`, `κ₁`.
   have harea := SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral hu hA hγ₀ hγ₁
-    hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁ ha
-    hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁
+    hγ
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf (hu.of_le (by simp)) (by decide))
+      hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_of_ne_inf (hu.of_le (by simp)) (by decide))
+      hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_comp_neg (hu.of_le (by simp)))
+      hξ hξp hξΦ hsrc hconv) ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁
   rw [hS] at harea
   rw [hS, key, ← SphericalCapClass.area_sub_area ha h,
     SphericalCapClass.action_eq_neg_area_add, SphericalCapClass.action_eq_neg_area_add,
@@ -477,6 +466,89 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add
     hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv ha₀ ha₁
     ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ] at hmono
   linarith
+
+/-- **The energy of a Floer pair of pants with contractible asymptotic loops, as a lower integral.**
+Let `u` be a smooth solution on `S` of the Floer equation `(du - X_K)^{0,1} = 0`, for almost complex
+structures tamed by `ω`, with integrable area density and with integrable curvature of integral at
+least `-C`, whose ends converge to contractible loops `γ₀`, `γ₁` and `γ` in `C¹` through charts of
+`M`. Then the lower integral over `S` of its energy density is at most
+`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`. In particular the
+energy is finite. Unlike in `setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`, no
+caps of the loops of `u` at height `0` are assumed: they exist because the asymptotic loops are
+contractible. -/
+theorem lintegral_floerEnergyDensity_le_action_add_action_sub_action_add
+    (hω : ω.IsNondegenerate)
+    (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
+      (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHc : ∀ q, Continuous (uncurry (H q)))
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
+    (hA : IntegrableOn (fun z ↦ ω.val (u z)
+      ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+      thricePuncturedSphereReal)
+    (hR : IntegrableOn (fun z ↦ ω.hamiltonianCurvature
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      thricePuncturedSphereReal)
+    {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hend : ∀ q : Puncture,
+      ∃ (Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)) (ξ : ℝ → V),
+        ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ ∧ Periodic ξ 1 ∧ (∀ t, ξ t ∈ Φ.target) ∧
+        (∀ᶠ s in atTop, ∀ t, u (endChart q (q.endSign * s, t)) ∈ Φ.source) ∧
+        ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart q (q.endSign * s, t))) - ξ t‖ +
+          ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart q (q.endSign * z.1, z.2)))) (s, t) -
+            (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (ha₀ : ∀ b, a (hurewiczIntHom M y₀ 1 b) = sphereIntegralHom y₀ hσ hdσ b)
+    (ha₁ : ∀ b, a (hurewiczIntHom M y₁ 1 b) = sphereIntegralHom y₁ hσ hdσ b)
+    (ha : ∀ b, a (hurewiczIntHom M y 1 b) = sphereIntegralHom y hσ hdσ b)
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
+    (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
+    (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
+    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
+    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
+        (ω.perturbedMFDeriv
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
+    ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
+      ENNReal.ofReal (SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
+        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+        PeriodGroup.area _ _
+          (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
+          (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
+          (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
+          -ᵥ κ) + C) := by
+  obtain ⟨Φ₀, ξ₀, hξ₀, hp₀, ht₀, hs₀, hv₀⟩ := hend .zero
+  obtain ⟨Φ₁, ξ₁, hξ₁, hp₁, ht₁, hs₁, hv₁⟩ := hend .one
+  obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend .inf
+  simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_mul,
+    neg_one_mul, Prod.mk.eta] at hs₀ hv₀ hs₁ hv₁ hs hv
+  -- The input loops at height `0` are contractible, since the asymptotic loops are.
+  have h₀ := exists_isSmoothBasedCap_pairOfPantsInputLoop hu (q := .zero) (by decide) hγ₀
+    (exists_isSmoothBasedCap_iff.1 hc₀).1
+  have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hu (q := .one) (by decide) hγ₁
+    (exists_isSmoothBasedCap_iff.1 hc₁).1
+  have hint := hω.integrableOn_floerEnergyDensity_of_isComplexLinearMap hK hKH hH
+    (hu.of_le (by simp)) (integrable_eval₂_mfderiv_stdComplexLine hA).integrableOn hR
+    (tendsto_intervalIntegral_endChart_puncture_rec hu.continuousOn hHc hγ₀ hγ₁ hγ) hJ hfloer
+  rw [← ofReal_integral_eq_lintegral_ofReal hint ((ae_restrict_iff'
+    isOpen_thricePuncturedSphereReal.measurableSet).2 (.of_forall fun z hz ↦
+      floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)))]
+  exact ENNReal.ofReal_le_ofReal
+    (hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH hHc hu hA hR
+      hγ₀ hγ₁ hγ hξ₀ hp₀ ht₀ hs₀ hv₀ hξ₁ hp₁ ht₁ hs₁ hv₁ hξ hp ht hs hv ha₀ ha₁ ha hc₀ hc₁
+      (IsSmoothBasedCap.exists_collaredTrans h₀ h₁) h₀ h₁ h κ₀ κ₁ κ hC hJ hfloer subset_rfl)
 
 /-- **The capped actions of a Floer pair of pants are bounded below.** Under the hypotheses of
 `setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add`, the capped actions of the
