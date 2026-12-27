@@ -262,7 +262,8 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
     have hcond := condExp_indep_eq (μ := ξ) (measurable_pi_apply i).comap_le
       (Measurable.of_eval fun j : {j // j ∉ N i} ↦ measurable_pi_apply j.val).comap_le
       ((measurable_of_finite fun b : Bool ↦ (b.toNat : ℝ)).comp
-        (comap_measurable fun x : ι → Bool ↦ x i)).stronglyMeasurable (hind i)
+        (comap_measurable fun x : ι → Bool ↦ x i)).stronglyMeasurable
+      ((IndepFun_iff_Indep _ _ _).1 (hind i))
     refine integral_eq_zero_of_ae ?_
     filter_upwards [hcond] with x hx
     simp only [Function.comp_def, integral_toNat_apply] at hx
