@@ -230,7 +230,7 @@ theorem IsLeviCivitaConnection.apply_curvatureTensor_eq_add_scalarSecondFundamen
             g.scalarSecondFundamentalForm I cov f ν x v z) := by
   have : IsManifold I 2 M := .of_le (n := ∞) (by norm_cast)
   have hx : (g.inducedFormL I f x).IsInvertible := hgM.self_of_nhds ▸ gM.isStrong.isInvertible x
-  have hB := secondFundamentalForm_eq_smul_normal hdim hcov.isMetricCompatible hk 
+  have hB := secondFundamentalForm_eq_smul_normal hdim hcov.isMetricCompatible hk
     (hf.of_le (by norm_num)) hx hν hνn hε hνε
   rw [hM.apply_curvatureTensor_eq_apply_curvatureTensor_mfderiv_add hcov hk hf hgM]
   simp only [hB, map_smul, smul_apply, smul_eq_mul, hνε]

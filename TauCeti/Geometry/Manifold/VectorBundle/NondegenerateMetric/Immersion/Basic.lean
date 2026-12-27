@@ -364,7 +364,7 @@ theorem signature_eq_add (hx : (g.inducedFormL I f x).IsInvertible) :
   have : FiniteDimensional ℝ (TangentSpace I x) := FiniteDimensional.of_injective
     (mfderiv I J f x).toLinearMap (injective_mfderiv_of_isInvertible_inducedFormL hx)
   have hs := (mfderiv I J f x).toLinearMap.surjective_rangeRestrict
-  rw [← toBilinForm_inducedFormL, inducedFormL_def, ← toQuadraticMap_restrict_range_comp, 
+  rw [← toBilinForm_inducedFormL, inducedFormL_def, ← toQuadraticMap_restrict_range_comp,
     sigPos_comp_of_surjective _ hs, sigNeg_comp_of_surjective _ hs]
   rw [normalSpace_def]
   exact Prod.ext ((g.signature_fst _).trans <|
