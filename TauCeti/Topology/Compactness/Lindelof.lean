@@ -6,16 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Compactness.Lindelof
+public import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
-# Products of Lindelöf spaces with compact spaces
+# Lindelöf sets, proper maps and products with compact spaces
+
+The preimage of a Lindelöf set under a closed map with Lindelöf fibres is Lindelöf
+(`IsClosedMap.isLindelof_preimage`). This applies to proper maps
+(`IsProperMap.isLindelof_preimage`), so the domain of a proper map to a Lindelöf space is Lindelöf
+(`IsProperMap.lindelofSpace`). In particular, a pseudometrizable space with a proper map to a
+second-countable space is second countable, since Lindelöf pseudometrizable spaces are.
 
 The product `s ×ˢ t` of a Lindelöf set `s : Set X` and a compact set `t : Set Y` is Lindelöf
-(`IsLindelof.prod_isCompact`). Each vertical slice `{x} ×ˢ t` is compact, so it is covered by
-finitely many members of an open cover, and by the tube lemma (`generalized_tube_lemma_left`) so
-is a whole tube `u ×ˢ t` around it. Countably many of these tubes cover `s ×ˢ t`, since `s` is
-Lindelöf. Specializing to `univ` yields the whole-space instance
-`TauCeti.lindelofSpace_prod_of_compactSpace`.
+(`IsLindelof.prod_isCompact`), since the projection `X × t → X` is proper. Specializing to `univ`
+yields the whole-space instance `TauCeti.lindelofSpace_prod_of_compactSpace`.
 
 Products of two Lindelöf spaces need not be Lindelöf (the Sorgenfrey plane), so some
 compactness assumption on one factor is needed. This is used for the levels `Xₙ × Δⁿ` of
@@ -37,31 +41,44 @@ open Set Topology
 
 variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
 
+/-- The preimage of a Lindelöf set under a closed map is Lindelöf if the fibres over its points are
+Lindelöf. The map need not be continuous, and no separation axiom is needed. -/
+theorem IsClosedMap.isLindelof_preimage {f : X → Y} (hf : IsClosedMap f) {s : Set Y}
+    (hs : IsLindelof s) (hfs : ∀ y ∈ s, IsLindelof (f ⁻¹' {y})) : IsLindelof (f ⁻¹' s) := by
+  refine isLindelof_of_countable_subcover fun U hUo hU ↦ ?_
+  -- Countably many members of the cover contain the fibre over `y`, hence all fibres over a
+  -- neighbourhood of `y`.
+  have hfib (y : Y) (hy : y ∈ s) : ∃ t : Set _, t.Countable ∧ f ⁻¹' {y} ⊆ ⋃ i ∈ t, U i :=
+    (hfs y hy).elim_countable_subcover U hUo <|
+      (preimage_mono (singleton_subset_iff.2 hy)).trans hU
+  choose t ht hty using hfib
+  obtain ⟨c, hc, hsc⟩ := hs.elim_nhds_subcover' (fun y hy ↦ kernImage f (⋃ i ∈ t y hy, U i))
+    fun y hy ↦ (isClosedMap_iff_kernImage.1 hf (isOpen_biUnion fun i _ ↦ hUo i)).mem_nhds
+      (hty y hy)
+  refine ⟨⋃ y ∈ c, t y.val y.property, hc.biUnion fun y _ ↦ ht _ _, fun x hx ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hsc hx)
+  exact biUnion_subset_biUnion_left (subset_biUnion_of_mem (u := fun y : s ↦ t y y.property) hy)
+    (hxy rfl)
+
+/-- The preimage of a Lindelöf set under a proper map is Lindelöf. No separation axiom is
+needed. -/
+theorem IsProperMap.isLindelof_preimage {f : X → Y} (hf : IsProperMap f) {s : Set Y}
+    (hs : IsLindelof s) : IsLindelof (f ⁻¹' s) :=
+  hf.isClosedMap.isLindelof_preimage hs fun _ _ ↦
+    (hf.isCompact_preimage isCompact_singleton).isLindelof
+
+/-- The domain of a proper map to a Lindelöf space is Lindelöf. No separation axiom is needed. -/
+theorem IsProperMap.lindelofSpace [LindelofSpace Y] {f : X → Y} (hf : IsProperMap f) :
+    LindelofSpace X :=
+  ⟨hf.isLindelof_preimage isLindelof_univ⟩
+
 /-- The product of a Lindelöf set and a compact set is Lindelöf. -/
 theorem IsLindelof.prod_isCompact {s : Set X} {t : Set Y} (hs : IsLindelof s) (ht : IsCompact t) :
     IsLindelof (s ×ˢ t) := by
-  rw [isLindelof_iff_countable_subcover]
-  intro ι U hUo hU
-  -- For each `x ∈ s`, cover `{x} ×ˢ t` by finitely many members of `U`, then thicken `{x}` to
-  -- a neighbourhood `u x hx` using `generalized_tube_lemma_left`.
-  have hslice (x : X) (hx : x ∈ s) :
-      ∃ (u : Set X) (f : Finset ι), u ∈ 𝓝 x ∧ u ×ˢ t ⊆ ⋃ i ∈ f, U i := by
-    obtain ⟨f, hf⟩ :=
-      (isCompact_singleton (x := x) |>.prod ht).elim_finite_subcover U hUo <|
-        (prod_mono_left (singleton_subset_iff.2 hx)).trans hU
-    obtain ⟨u, hu, huf⟩ := generalized_tube_lemma_left isCompact_singleton ht (s' := univ) <|
-      Filter.mem_inf_of_left ((isOpen_biUnion fun i _ ↦ hUo i).mem_nhdsSet.2 hf)
-    rw [nhdsSetWithin_univ, nhdsSet_singleton] at hu
-    exact ⟨u, f, hu, huf⟩
-  choose u f hu huf using hslice
-  obtain ⟨c, hc, hsc⟩ := hs.elim_nhds_subcover' u hu
-  refine ⟨⋃ x ∈ c, (f x.val x.property : Set ι),
-    hc.biUnion fun x _ ↦ (f x.val x.property).countable_toSet,
-    (prod_mono_left hsc).trans ?_⟩
-  rw [iUnion₂_prod_const]
-  exact iUnion₂_subset fun x hx ↦ (huf x.val x.property).trans <|
-    biUnion_subset_biUnion_left <|
-      subset_biUnion_of_mem (u := fun x : s ↦ (f x.val x.property : Set ι)) hx
+  have := isCompact_iff_compactSpace.1 ht
+  have h := (isProperMap_fst_of_compactSpace (Y := t) |>.isLindelof_preimage hs).image
+    (continuous_id.prodMap continuous_subtypeVal)
+  rwa [← prod_univ, prodMap_image_prod, image_id, image_univ, Subtype.range_coe] at h
 
 /-- The product of a Lindelöf space and a compact space is Lindelöf. -/
 instance TauCeti.lindelofSpace_prod_of_compactSpace [LindelofSpace X] [CompactSpace Y] :

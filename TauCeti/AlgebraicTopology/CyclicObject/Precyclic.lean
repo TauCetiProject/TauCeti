@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.Homology.Homotopy
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.AlgebraicTopology.CyclicObject.Basic
@@ -45,6 +46,8 @@ see `TauCeti.cyclicOperator`, `TauCeti.cyclicNorm` and `TauCeti.barCoboundary`.
   complexes `(X, b)` and `(X, b')`.
 * `TauCeti.PrecyclicObject.oneSubCyclicOperatorHom`, `TauCeti.PrecyclicObject.cyclicNormHom`: the
   chain maps `1 - T` and `N`.
+* `TauCeti.CyclicObject.hochschildComplexIso`: for a cyclic object, `(X, b)` is the alternating face
+  map complex of the underlying simplicial object.
 * `TauCeti.CyclicObject.barContraction`: the contraction of `(X, b')` for a cyclic object `X`.
 
 ## References
@@ -502,6 +505,29 @@ lemma hochschildComplexMap_comp_cyclicNormHom :
 
 end Preadditive
 
+section ModuleCat
+
+variable {R : Type*} [Ring R] (X : PrecyclicObject (ModuleCat.{v} R)) (n : ℕ)
+
+/-- The operator `1 - T` of a precyclic module, as a linear map. -/
+lemma one_sub_cyclicOperator_asHom_hom :
+    (1 - X.cyclicOperator n).asHom.hom = 1 - (X.cyclicOperator n).asHom.hom :=
+  -- The identity and the difference in `End` are those of linear maps by definition.
+  (rfl)
+
+/-- The norm of a precyclic module is the sum of the powers of the signed cyclic operator, as
+linear maps. -/
+lemma cyclicNorm_asHom_hom :
+    (X.cyclicNorm n).asHom.hom =
+      ∑ j ∈ Finset.range (n + 1),
+        ((X.cyclicOperator n).asHom.hom ^ j : Module.End R (X.obj n)) := by
+  -- The equivalence `ModuleCat.endRingEquiv` sends an endomorphism to its linear map by definition.
+  refine (congrArg (ModuleCat.endRingEquiv _) (X.cyclicNorm_def n)).trans ?_
+  simp only [map_sum, map_pow]
+  rfl
+
+end ModuleCat
+
 end PrecyclicObject
 
 /-! ### Cyclic objects -/
@@ -574,6 +600,10 @@ lemma extraDegeneracy_comp_δ_zero : X.extraDegeneracy n ≫ X.toSimplicial.δ 0
   rw [extraDegeneracy, Category.assoc, t_comp_δ_zero, ← Fin.succ_last,
     SimplicialObject.δ_comp_σ_succ]
 
+/-- The extra degeneracy is a split monomorphism, with retraction the zeroth face. -/
+instance : IsSplitMono (X.extraDegeneracy n) :=
+  ⟨⟨X.toSimplicial.δ 0, X.extraDegeneracy_comp_δ_zero n⟩⟩
+
 /-- The extra degeneracy commutes with the inner faces, up to a shift of the index. -/
 @[reassoc]
 lemma extraDegeneracy_comp_δ_castSucc_succ (i : Fin (n + 1)) :
@@ -590,6 +620,12 @@ lemma extraDegeneracy_comp_δ_last :
   rw [extraDegeneracy, Category.assoc, ← Fin.succ_last, t_comp_δ_succ,
     SimplicialObject.δ_comp_σ_self_assoc]
 
+/-- Rotating the extra degeneracy gives the zeroth degeneracy of the rotation: `t s = s₀ t`. -/
+@[reassoc]
+lemma extraDegeneracy_comp_t :
+    X.extraDegeneracy n ≫ (X.t (n + 1)).asHom = (X.t n).asHom ≫ X.toSimplicial.σ 0 := by
+  rw [extraDegeneracy, Category.assoc, ← End.mul_asHom, ← pow_two, t_comp_σ_zero]
+
 /-- A morphism of cyclic objects commutes with the extra degeneracies. -/
 @[reassoc]
 lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
@@ -597,6 +633,14 @@ lemma extraDegeneracy_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
       f.toSimplicial.app (.op ⦋n⦌) ≫ Y.extraDegeneracy n := by
   rw [extraDegeneracy, extraDegeneracy, Category.assoc, f.t_comp_app,
     SimplicialObject.σ_naturality_assoc]
+
+/-- Postcomposition with a functor sends the extra degeneracy to the extra degeneracy. -/
+@[simp]
+lemma map_extraDegeneracy {D : Type*} [Category* D] (F : C ⥤ D) :
+    (X.map F).extraDegeneracy n = F.map (X.extraDegeneracy n) := by
+  rw [extraDegeneracy, extraDegeneracy, F.map_comp]
+  -- The degeneracies and rotations of `X.map F` are the images of those of `X` by definition.
+  rfl
 
 end ToPrecyclic
 
@@ -611,6 +655,35 @@ lemma toPrecyclic_hochschildComplex :
       (AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial :=
   -- Both are `ChainComplex.of` for the alternating sums of the faces.
   (rfl)
+
+/-- The identification of the Hochschild complex of a cyclic object with the alternating face map
+complex of its underlying simplicial object, the identity in every degree. -/
+def hochschildComplexIso : X.toPrecyclic.hochschildComplex ≅
+    (AlgebraicTopology.alternatingFaceMapComplex C).obj X.toSimplicial :=
+  -- The two complexes agree by definition, see `toPrecyclic_hochschildComplex`.
+  Iso.refl _
+
+@[simp]
+lemma hochschildComplexIso_hom_f :
+    X.hochschildComplexIso.hom.f n = 𝟙 (X.toSimplicial _⦋n⦌) := (rfl)
+
+@[simp]
+lemma hochschildComplexIso_inv_f :
+    X.hochschildComplexIso.inv.f n = 𝟙 (X.toSimplicial _⦋n⦌) := (rfl)
+
+/-- The identification of the Hochschild complex with the alternating face map complex is
+natural. -/
+@[reassoc]
+lemma hochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
+    PrecyclicObject.hochschildComplexMap (toPrecyclicMap f) ≫ Y.hochschildComplexIso.hom =
+      X.hochschildComplexIso.hom ≫
+        (AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial := by
+  ext n
+  simp only [HomologicalComplex.comp_f, hochschildComplexIso_hom_f,
+    PrecyclicObject.hochschildComplexMap_f, toPrecyclicMap_app,
+    AlgebraicTopology.alternatingFaceMapComplex_map_f]
+  -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
+  exact (Category.comp_id _).trans (Category.id_comp _).symm
 
 /-- `b' s = 1` in degree zero. -/
 @[reassoc]

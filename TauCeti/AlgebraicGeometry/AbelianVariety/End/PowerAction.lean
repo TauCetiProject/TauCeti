@@ -35,8 +35,8 @@ isomorphism between the two power actions. For `E = F`, the power construction `
 An action `ι : E →ₐ[ℚ] End0 A` of a field `E` is primitive when it is not equivariantly isogenous
 to any power construction `E ⊗_F B` with `F ⊆ E` an intermediate field, `B` of `GL₂(F)`-type and
 `[E : F] > 1`. Primitivity is invariant under equivariant isogeny, a power construction with
-`[E : F] > 1` is not primitive, and every action on a simple abelian variety is primitive in
-characteristic zero, by `AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`. Over the ground
+`[E : F] > 1` is not primitive, and every action on a simple abelian variety is primitive, by
+`AbelianVariety.not_isSimple_of_comp_eq_id_piObj_const`. Over the ground
 field `ℚ`, Ribet proves the converse for actions of `GL₂`-type: a primitive abelian variety of
 `GL₂`-type over `ℚ` is simple. This converse fails over a general field `K`.
 
@@ -59,8 +59,7 @@ field `ℚ`, Ribet proves the converse for actions of `GL₂`-type: a primitive 
   equivariant isogeny.
 * `AbelianVariety.not_isPrimitive_powerAction`: the power construction with `[E : F] > 1` is not
   primitive.
-* `AbelianVariety.IsSimple.isPrimitive`: in characteristic zero every action on a simple abelian
-  variety is primitive.
+* `AbelianVariety.IsSimple.isPrimitive`: every action on a simple abelian variety is primitive.
 
 ## References
 
@@ -301,9 +300,9 @@ theorem not_isPrimitive_powerAction {F : IntermediateField ℚ E} {B : AbelianVa
   (isPrimitive_iff.mp h F B ιF _ hB (equivariantlyIsogenous_powerAction_reindex ιF b
     (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm))).not_gt hF
 
-/-- **Simple abelian varieties are primitive.** In characteristic zero, every action of a field on
-a simple abelian variety through rational endomorphisms is primitive. -/
-theorem IsSimple.isPrimitive [CharZero K] (hA : IsSimple A) (ι : E →ₐ[ℚ] End0 A) :
+/-- **Simple abelian varieties are primitive.** Every action of a field on a simple abelian variety
+through rational endomorphisms is primitive. -/
+theorem IsSimple.isPrimitive (hA : IsSimple A) (ι : E →ₐ[ℚ] End0 A) :
     IsPrimitive ι := by
   intro F B ιF b _ h
   obtain ⟨f, g, -, hgf, -⟩ := equivariantlyIsogenous_iff.mp h

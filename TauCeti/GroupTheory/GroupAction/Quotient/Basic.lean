@@ -52,8 +52,12 @@ subgroups carries `L` into `L'`.
 * `MulAction.quotientAction_of_smul_mem` and `MonoidHom.quotientAction_range`: a monoid acting on
   `B` by endomorphisms acts on the left cosets of every subgroup it preserves, for instance of the
   range of an equivariant homomorphism. The subgroup need not be normal.
+* `QuotientGroup.smulDistribClass`: this action is compatible with left multiplication:
+  `m • (b • x) = (m • b) • (m • x)` for `x : B ⧸ H`.
 * `TauCeti.apply_mk_eq_smul` and `TauCeti.range_eq_orbit`: a `G`-equivariant map `G ⧸ H → X`
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
+* `TauCeti.range_ofQuotientStabilizer`: the orbit map `[g] ↦ g • x` of `G ⧸ G_x` has range the
+  orbit of `x`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
 * `TauCeti.smul_eq_self_of_mem_of_mk_smul_eq`: if the action of `G` factors through `G ⧸ U`, then
@@ -136,6 +140,15 @@ theorem MonoidHom.quotientAction_range {A : Type*} [Group A] [MulDistribMulActio
     MulAction.QuotientAction M f.range :=
   MulAction.quotientAction_of_smul_mem fun m _ ⟨a, ha⟩ ↦ ⟨m • a, by rw [hf, ha]⟩
 
+/-- For a monoid `M` acting on `B` by endomorphisms and on the left cosets `B ⧸ H`, the action of
+`B` on `B ⧸ H` by left multiplication is compatible with the actions of `M`:
+`m • (b • x) = (m • b) • (m • x)`. -/
+instance QuotientGroup.smulDistribClass {H : Subgroup B} [MulAction.QuotientAction M H] :
+    SMulDistribClass M B (B ⧸ H) where
+  smul_distrib_smul m b x := by
+    obtain ⟨c, rfl⟩ := QuotientGroup.mk_surjective x
+    simp only [MulAction.Quotient.smul_mk, smul_eq_mul, smul_mul']
+
 end QuotientAction
 
 namespace TauCeti
@@ -158,6 +171,11 @@ theorem range_eq_orbit (hsmul : ∀ (g : G) (q : G ⧸ H), f (g • q) = g • f
   rintro ⟨q, rfl⟩
   induction q using QuotientGroup.induction_on with
   | H g => exact ⟨g, (apply_mk_eq_smul hsmul g).symm⟩
+
+variable (G) in
+/-- The orbit map `[g] ↦ g • x` of `G ⧸ G_x` has the orbit of `x` as its range. -/
+theorem range_ofQuotientStabilizer (x : X) : range (ofQuotientStabilizer G x) = orbit G x := by
+  rw [range_eq_orbit (ofQuotientStabilizer_smul G x), ofQuotientStabilizer_mk, one_smul]
 
 /-- If an operator `m` on `G ⧸ H` commuting with the left action of `G` moves the base coset `[1]`
 to `[a]`, then it acts on every coset as right multiplication by `a`. -/

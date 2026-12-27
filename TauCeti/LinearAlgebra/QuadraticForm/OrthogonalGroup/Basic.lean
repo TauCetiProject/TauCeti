@@ -797,6 +797,14 @@ theorem coe_orthogonalToGeneralLinear
   simp only [orthogonalToGeneralLinear_apply, LinearMap.toMatrix'_apply,
     LinearEquiv.coe_toLinearMap]
 
+/-- An orthogonal transformation acts through its coordinate matrix. This is not a simp lemma:
+`coe_orthogonalToGeneralLinear` already rewrites its left-hand side. -/
+theorem orthogonalToGeneralLinear_mulVec {Q : QuadraticMap R (n → R) N} (g : orthogonalGroup Q)
+    (v : n → R) :
+    ((orthogonalToGeneralLinear Q g : Matrix.GeneralLinearGroup n R) : Matrix n n R) *ᵥ v =
+      (g : (n → R) ≃ₗ[R] (n → R)) v := by
+  rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
+
 /-- The coordinate inclusion of an orthogonal group is injective. -/
 theorem orthogonalToGeneralLinear_injective
     (Q : QuadraticMap R (n → R) N) :

@@ -223,7 +223,7 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_exchang
   -- The quanta at the points of `C × S`, and a bubble at every bubbling point, from the data on
   -- `W ∩ (ℝ × S)`, where the Hamiltonian vector fields are `C²` and bounded over compact sets.
   have hX (w : ℂ) (α : M) := ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_exchangePerturbation
-    hH hHs w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
+    (n := 2) hH hHs w α).of_le one_le_two).mono (prod_mono (inter_subset_right (s := W)) subset_rfl)
   obtain ⟨κ, hκ, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_of_concentration_parametric
       (Ks := fun c z x ↦ exchangePerturbation H c (equivRealProdCLM.symm z) x 1)
@@ -338,12 +338,12 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_exchange
             (fun z x ↦ exchangePerturbation H c₀ (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ exchangePerturbation H c₀ (equivRealProdCLM.symm z) x Complex.I)
             v y) + ∑ z ∈ Z, m z ≤ A + ∑ q, B q ∧
-        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
-          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+        ∀ z ∈ Z, ∃ J₀ : SmoothAlmostComplexStructure I M, (∀ x v, J c₀ z x v = J₀ x v) ∧
+          ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M), StrictMono ψ ∧
           (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
           TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
             (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
-          (∀ x v, J c₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
           IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
           sphereIntegral ω.val (b OnePoint.infty)
             (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
@@ -356,9 +356,9 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_exchange
     hmE, hbub⟩ := hacc hcC hu hfl hx hxinf harea htop
   -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
   exact ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE, fun z hz ↦
-      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
-        (hJt (c₀, z) (hCW ⟨hc₀, hZ hz⟩) (hZ hz)) (hJ₀ c₀ hc₀ z (hZ hz)) he he_inj
-        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
+    hmE, fun z hz ↦ (hJ₀ c₀ hc₀ z (hZ hz)).imp fun _ hJ₀z ↦
+      ⟨hJ₀z, hω.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hωc
+        (hJt (c₀, z) (hCW ⟨hc₀, hZ hz⟩) (hZ hz)) hJ₀z
+        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

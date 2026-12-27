@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Scaling
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.RicciFlow.Equation
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator.Rescale
@@ -142,6 +143,19 @@ theorem einsteinFlow_zero : g₀.einsteinFlow c 0 = g₀ := by
 theorem einsteinFlow_zero_left : g₀.einsteinFlow 0 τ = g₀ := by
   ext y v w
   simp
+
+/-- Pulling back an Einstein metric family along a smooth immersion commutes with its scaling,
+including off the positive-scale interval. -/
+@[simp] theorem pullback_einsteinFlow {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F]
+    {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N]
+    {f : N → M} (hf : ContMDiff J I ((∞ : ℕ∞ω) + 1) f)
+    (hinj : ∀ x, Function.Injective (mfderiv J I f x)) :
+    (g₀.einsteinFlow c τ).pullback f hf hinj = (g₀.pullback f hf hinj).einsteinFlow c τ := by
+  by_cases h : 2 * c * τ < 1
+  · simp only [einsteinFlow_of_lt h, pullback_rescale, Function.comp_def]
+  · rw [einsteinFlow_of_le (not_lt.mp h), einsteinFlow_of_le (not_lt.mp h)]
 
 end Bundle.ContMDiffRiemannianMetric
 
@@ -446,22 +460,16 @@ theorem exists_pos_riemannCurvatureNorm_einsteinFlow_le [CompactSpace M]
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow
     (h : g₀.HasNonnegativeCurvatureOperatorAt x) (ht : 2 * c * t < 1) :
     (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  rw [einsteinFlow_of_lt (g₀ := g₀) ht, hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm]
-  have hscale := g₀.curvatureOperatorForm_lowerBound_rescale_const_iff (sub_pos.2 ht) x 0
-  simp only [zero_div, zero_mul] at hscale
-  exact hscale.2 ((hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm g₀ x).1 h)
+  rw [einsteinFlow_of_lt ht]
+  exact (g₀.hasNonnegativeCurvatureOperatorAt_rescale_const_iff (sub_pos.2 ht) x).2 h
 
 /-- A constant-curvature metric with nonnegative curvature has nonnegative curvature operator
 on every regular Einstein slice. -/
 theorem hasNonnegativeCurvatureOperatorAt_einsteinFlow_of_isConstantCurvatureTensor {k : ℝ}
     (hk : g₀.IsConstantCurvatureTensor k) (hk₀ : 0 ≤ k) (ht : 2 * c * t < 1) (x : M) :
-    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x := by
-  apply hasNonnegativeCurvatureOperatorAt_einsteinFlow _ ht
-  rw [hasNonnegativeCurvatureOperatorAt_iff_curvatureOperatorForm,
-    curvatureOperatorForm_eq_smul_bivectorInner_of_isConstantCurvatureTensor hk]
-  intro z
-  simp only [LinearMap.smul_apply, smul_eq_mul]
-  exact mul_nonneg hk₀ (g₀.bivectorInner_self_nonneg x z)
+    (g₀.einsteinFlow c t).HasNonnegativeCurvatureOperatorAt x :=
+  hasNonnegativeCurvatureOperatorAt_einsteinFlow
+    (hasNonnegativeCurvatureOperatorAt_of_isConstantCurvatureTensor hk hk₀ x) ht
 
 end EinsteinFlow
 

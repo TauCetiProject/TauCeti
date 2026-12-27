@@ -105,9 +105,8 @@ private theorem exists_tateCoordinate_snd_ne_zero
     refine Subtype.ext (prod.hom_ext ?_ ?_)
     · exact y.property.trans
         (mapAlgHom (inlAlgHom ℂ ℂ ℂ) (mapAlgHom (fstHom ℂ ℂ ℂ) y)).property.symm
-    · rw [← cancel_mono (yOneι N), Category.assoc, Category.assoc, ← Spec.preimage_inj,
-        CommRingCat.hom_ext_iff]
-      exact ringHom_ext_uLift (key _ (by simp)) (key _ (by simp))
+    · exact yOne_hom_ext (by simpa only [Category.assoc] using key _ (by simp))
+        (by simpa only [Category.assoc] using key _ (by simp))
   have hxU : (mapAlgHom (fstHom ℂ ℂ ℂ) y).val ⁻¹ᵁ U = ⊤ := by
     rw [mapAlgHom_val, Scheme.Hom.comp_preimage, hyU, Scheme.Hom.preimage_top]
   apply hyt
@@ -147,9 +146,9 @@ theorem exists_openPartialHomeomorph_tateCoordinate [NeZero N]
   refine ⟨(pointsBaseChangeHomeomorph hP).symm.transOpenPartialHomeomorph e, hxe, c, hc,
     fun z hz ↦ ?_, fun w hw ↦ ?_⟩
   · rw [Homeomorph.transOpenPartialHomeomorph_apply, Function.comp_apply,
-      he ((pointsBaseChangeHomeomorph hP).symm z) hz, Scheme.Hom.sectionValue_app_ΓSpecIso_inv,
-      coe_pointsBaseChangeHomeomorph_symm, ← Category.assoc,
-      pointsBaseChangeEquiv_symm_apply_val_comp]
+      (he ((pointsBaseChangeHomeomorph hP).symm z) hz).right,
+      Scheme.Hom.sectionValue_app_ΓSpecIso_inv, coe_pointsBaseChangeHomeomorph_symm,
+      ← Category.assoc, pointsBaseChangeEquiv_symm_apply_val_comp]
   · rw [Homeomorph.transOpenPartialHomeomorph_symm_apply, Homeomorph.symm_symm,
       coe_pointsBaseChangeHomeomorph]
     exact (han w hw).pointsBaseChangeEquiv hP
