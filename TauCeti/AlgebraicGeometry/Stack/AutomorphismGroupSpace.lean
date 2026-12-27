@@ -340,6 +340,14 @@ def baseChange :
       (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
     Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x)
 
+/-- The morphism of presheaves underlying `baseChange x q` changes the automorphisms by
+`overMapCompAutomorphismPresheafIso x q` and then composes the first components with `q`. -/
+lemma baseChange_hom : (baseChange x q).hom =
+    Over.sigmaPresheafMap (Functor.whiskerRight
+        (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)) ≫
+      Over.sigmaPresheafRestrict q (automorphismPresheafOfSets x) :=
+  (rfl)
+
 @[simp]
 lemma baseChange_hom_app_apply (U : Scheme.{u}ᵒᵖ) (r : (automorphismGroupSpace
     ((X.toSchPseudofunctor.map q.op.toLoc).toFunctor.obj x)).obj.obj U) :

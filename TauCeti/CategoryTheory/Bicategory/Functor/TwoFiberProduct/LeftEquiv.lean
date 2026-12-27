@@ -114,9 +114,6 @@ instance isEquivalence_mapLeft_app (U : LocallyDiscrete Cᵒᵖ)
 /-- Replacing the left leg by an isomorphic one gives an equivalence on fibres. -/
 instance isEquivalence_mapLeft_id_app {α' : F ⟶ H} (e : α' ≅ 𝟙 F ≫ α) (U : LocallyDiscrete Cᵒᵖ) :
     ((mapLeft β (𝟙 F) e).app U).toFunctor.IsEquivalence :=
-  have : ((𝟙 F : F ⟶ F).app U).toFunctor.IsEquivalence := by
-    rw [Pseudofunctor.StrongTrans.categoryStruct_id_app, Cat.Hom.id_toFunctor]
-    infer_instance
   isEquivalence_mapLeft_app β (𝟙 F) e U
 
 end TauCeti.Stack.twoFiberProduct

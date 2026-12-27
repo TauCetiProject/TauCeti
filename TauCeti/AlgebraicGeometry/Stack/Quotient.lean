@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Stack.Algebraic.OfSmoothAtlas
 import TauCeti.AlgebraicGeometry.Stack.Representable.Descent.IsAffineHom
 import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
+import TauCeti.AlgebraicGeometry.Stack.Representable.Property.Comp
 
 /-!
 # Quotient stacks of groupoids in algebraic spaces and schemes
@@ -170,7 +171,7 @@ theorem smoothAtlas_comp_π (hR : Presheaf.IsSheaf Scheme.fppfTopology 𝒢.R)
     ⟨ha.relativelyRepresentable, fun _ _ g _ snd h ↦
       have : Etale snd := ha.etale.property _ _ _ h
       ⟨inferInstance, ha.surjective.property _ _ _ h⟩⟩
-  exact .of_presheaf (((representableProperty_presheaf_ofSheafMap_iff _).2 ha').comp_presheaf hπ)
+  exact .of_presheaf (((representableProperty_presheaf_ofSheafMap_iff _).2 ha').comp hπ)
 
 end quotient
 

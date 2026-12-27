@@ -52,8 +52,11 @@ into a discrete-valued pseudofunctor gives equality (`StrongTrans.eq_of_iso_of_i
 The component of an invertible modification at an object is the isomorphism
 `Pseudofunctor.StrongTrans.isoAppObj`.
 
-Strong transformations into `Cat` whose component functors are equivalences are stable under
-composition (`StrongTrans.isEquivalence_comp_app`). A strong transformation into `Cat` is an
+Strong transformations into `Cat` whose component functors are equivalences contain the identities
+(`StrongTrans.isEquivalence_id_app`) and are stable under composition
+(`StrongTrans.isEquivalence_comp_app`). That the component at an object is an equivalence is
+invariant under invertible modifications (`StrongTrans.isEquivalence_app_of_iso`) and satisfies left
+cancellation (`StrongTrans.isEquivalence_app_of_comp_iso`). A strong transformation into `Cat` is an
 equivalence whenever its component functors are equivalences, for an arbitrary source bicategory.
 Specializing `StrongTrans.equivalenceMk` to the chosen component quasi-inverses, units, and counits
 gives `StrongTrans.equivalenceOfIsEquivalence`. Its inverse naturality satisfies compatibility with
@@ -433,6 +436,11 @@ lemma isoAppObj_hom {η θ : F ⟶ G} (e : η ≅ θ) (a : B) (X : F.obj a) :
 lemma isoAppObj_inv {η θ : F ⟶ G} (e : η ≅ θ) (a : B) (X : F.obj a) :
     (isoAppObj e a X).inv = (e.inv.as.app a).toNatTrans.app X := by simp
 
+/-- The components of the identity strong transformation are equivalences. -/
+instance isEquivalence_id_app (a : B) : ((𝟙 F : F ⟶ F).app a).toFunctor.IsEquivalence := by
+  rw [categoryStruct_id_app, Cat.Hom.id_toFunctor]
+  infer_instance
+
 /-- If the components at `a` of two strong transformations into `Cat` are equivalences, so is the
 component at `a` of their composite. -/
 instance isEquivalence_comp_app {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G ⟶ H) (a : B)
@@ -440,6 +448,22 @@ instance isEquivalence_comp_app {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G
     ((η ≫ θ).app a).toFunctor.IsEquivalence := by
   rw [comp_app, Cat.Hom.comp_toFunctor]
   infer_instance
+
+/-- If two strong transformations are isomorphic and the component of one of them at `a` is an
+equivalence, so is that of the other. -/
+theorem isEquivalence_app_of_iso {η θ : F ⟶ G} (e : η ≅ θ) (a : B)
+    [(η.app a).toFunctor.IsEquivalence] : (θ.app a).toFunctor.IsEquivalence :=
+  Functor.isEquivalence_of_iso (Cat.Hom.toNatIso (isoApp e a))
+
+/-- **Left cancellation.** If `η ≫ θ` is isomorphic to `ζ` and the components of `θ` and `ζ` at `a`
+are equivalences, so is that of `η`. -/
+theorem isEquivalence_app_of_comp_iso {H : B ⥤ᵖ Cat.{v, w}} (η : F ⟶ G) (θ : G ⟶ H) {ζ : F ⟶ H}
+    (e : η ≫ θ ≅ ζ) (a : B)
+    [(θ.app a).toFunctor.IsEquivalence] [(ζ.app a).toFunctor.IsEquivalence] :
+    (η.app a).toFunctor.IsEquivalence := by
+  have h := isEquivalence_app_of_iso e.symm a
+  rw [comp_app, Cat.Hom.comp_toFunctor] at h
+  exact Functor.isEquivalence_of_comp_right _ (θ.app a).toFunctor
 
 variable (η : F ⟶ G) [∀ a, (η.app a).toFunctor.IsEquivalence]
 

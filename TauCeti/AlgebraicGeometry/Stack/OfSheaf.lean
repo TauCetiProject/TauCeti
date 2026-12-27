@@ -212,6 +212,14 @@ lemma ofScheme.objEquiv_def (X T : Scheme.{u}) :
     ofScheme.objEquiv X T = ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T :=
   (rfl)
 
+/-- The section of the sheaf `h_X` given by the object of the stack of `X` attached to a morphism
+`p : T ⟶ X` is `p`. It is not a `simp` lemma because `simp` rewrites the type of sections of `h_X`
+on the left-hand side; use it with `rw`. -/
+lemma ofSheaf.objEquiv_ofScheme_objEquiv_symm {X T : Scheme.{u}} (p : T ⟶ X) :
+    ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj X) T ((ofScheme.objEquiv X T).symm p) = p := by
+  rw [ofScheme.objEquiv_def]
+  exact Equiv.apply_symm_apply _ p
+
 /-- `ofScheme.objEquiv` is the description of the fibres of the discrete pseudofunctor of the
 presheaf represented by `X`. -/
 lemma ofScheme.objEquiv_eq_ofPresheaf_objEquiv (X T : Scheme.{u}) :

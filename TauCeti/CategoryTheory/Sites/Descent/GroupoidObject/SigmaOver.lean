@@ -104,9 +104,9 @@ def sigmaOverFiberFunctor (T : C) : sigmaOver.Obj (toPseudofunctor.{w'} G) T ⥤
       f.t_arr.trans ((toPseudofunctor_map_obj_as _ y).trans (map_vert_rfl G.X y.as))
     refine Fiber.hom_ext ((sigmaPresheaf_mk_inj.2 ?_).trans
       (sigmaOver_c_mk G a f.arr g.arr (hf.trans g.s_arr.symm)).symm)
-    exact (toPseudofunctor_comp_arr f _).trans (c_congr rfl
+    exact (toPseudofunctor_comp_arr f _).trans (G.c_congr rfl
       ((toPseudofunctor_comp_arr_of_right _ (pullComp_inv_arr _ _ _ _ _)).trans
-        ((toPseudofunctor_map_map_arr _ g).trans (map_vert_rfl G.R g.arr))) _ _)
+        ((toPseudofunctor_map_map_arr _ g).trans (map_vert_rfl G.R g.arr))) _)
 
 /-- The underlying section of an object under `sigmaOverFiberFunctor`. -/
 @[simp]

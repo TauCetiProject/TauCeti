@@ -10,8 +10,9 @@ public import TauCeti.CategoryTheory.Monoidal.Mod.Tensor
 /-!
 # The symmetric monoidal category of modules over a commutative monoid
 
-Let `A` be a commutative monoid object in a symmetric monoidal category `C` with coequalizers
-preserved by tensoring. The balanced tensor product `M ⊗_A N` of `TauCeti`'s
+Let `A` be a commutative monoid object in a symmetric monoidal category `C` with coequalizers, such
+that tensoring with any object on either side preserves (universe-`0` small) colimits, in particular
+these coequalizers. The balanced tensor product `M ⊗_A N` of `TauCeti`'s
 `Mod.monoidalCategory` is then symmetric: the symmetry `M ⊗ N ≅ N ⊗ M` of `C` descends to an
 isomorphism `M ⊗_A N ≅ N ⊗_A M` of `A`-modules, and these isomorphisms satisfy the hexagon
 identities and square to the identity. This makes `Mod C A` a symmetric monoidal category, so
@@ -28,7 +29,7 @@ not respect it.
 ## Main definitions
 
 * `Mod.symmetricCategory`: modules over a commutative monoid object in a symmetric monoidal
-  category form a symmetric monoidal category under the balanced tensor product.
+  category as above form a symmetric monoidal category under the balanced tensor product.
 
 ## Main statements
 
@@ -94,8 +95,9 @@ theorem smul_tensorDesc_braiding (M N : Mod C A) :
   -- identity; `simp` can.
   simp
 
-/-- Modules over a commutative monoid object in a symmetric monoidal category form a symmetric
-monoidal category under the balanced tensor product, with braiding induced by that of `C`. -/
+/-- Modules over a commutative monoid object in a symmetric monoidal category with coequalizers, in
+which tensoring on either side preserves universe-`0` small colimits, form a symmetric monoidal
+category under the balanced tensor product, with braiding induced by that of `C`. -/
 noncomputable instance symmetricCategory : SymmetricCategory (Mod C A) where
   braiding M N :=
     { hom := Hom.mk' (tensorDesc _ (braiding_tensorπ_condition M N)) (smul_tensorDesc_braiding M N)

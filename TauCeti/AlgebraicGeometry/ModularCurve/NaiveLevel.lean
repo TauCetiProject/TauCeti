@@ -149,6 +149,9 @@ field of the base, the `N`-torsion of an elliptic curve is `(ℤ/Nℤ)²`, so ev
 * `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_naiveLevelAction` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.actsFreely_gammaNaiveAction`: the actions are free, that
   is, over a nonempty base only the identity fixes a structure.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.actsTransitivelyOnGeometricPoints_gammaNaiveAction`: for
+  `N ≠ 0`, `GL₂(ℤ/Nℤ)` permutes transitively the naive `[Γ(N)]`-structures on an elliptic curve over
+  an algebraically closed field.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.naiveLevelEquiv_gammaNaiveAction_hom_app_apply`: the
   structure `(P, Q)ᵀ · g` sends `(x, y)` to `(dx - cy) P + (ay - bx) Q` for `g = !![a, b; c, d]`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaNaiveEquiv_gammaNaiveAction_hom_app_fst_torsionι`
@@ -632,6 +635,25 @@ theorem actsFreely_gammaNaiveAction : ActsFreely (gammaNaiveAction B N) := by
   rw [gammaNaiveAction]
   refine actsFreely_naiveLevelAction.comp fun g g' h ↦ MulOpposite.unop_injective (hadj ?_)
   simpa using h
+
+/-- For `N ≠ 0`, the group `GL₂(ℤ/Nℤ)` permutes transitively the naive full level-`N` structures on
+an elliptic curve over an algebraically closed field: they are the bases of its `N`-torsion if `N`
+is invertible in the field, and there are none otherwise. -/
+theorem actsTransitivelyOnGeometricPoints_gammaNaiveAction [NeZero N] :
+    ActsTransitivelyOnGeometricPoints (gammaNaiveAction B N) := by
+  refine actsTransitivelyOnGeometricPoints_iff.mpr fun K _ _ s E β β' ↦ ?_
+  let X : EllObj B := ⟨_, s, E⟩
+  have hK : (N : K) ≠ 0 := by
+    let z : Spec (.of K) := default
+    exact (Spec.natCast_residueField_ne_zero_iff z).mp
+      (EllipticCurveGeom.IsFiberwiseInjective.natCast_residueField_ne_zero
+        (naiveLevelEquiv X β).property z)
+  obtain ⟨g, hg, -⟩ := EllipticCurveGeom.IsFiberwiseInjective.existsUnique_eq_comp E hK
+    (naiveLevelEquiv X β).property (naiveLevelEquiv X β').property
+  refine ⟨.op (adjugateTranspose g), (naiveLevelEquiv X).injective (Subtype.ext ?_)⟩
+  rw [naiveLevelEquiv_gammaNaiveAction_hom_app, MulOpposite.unop_op,
+    adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)]
+  exact hg.symm
 
 variable (B) in
 /-- **The point projection is invariant under `Γ₁`.** A matrix `g = !![a, b; c, d]` of
