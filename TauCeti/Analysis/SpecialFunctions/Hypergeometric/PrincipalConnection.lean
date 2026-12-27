@@ -271,12 +271,6 @@ theorem regularizedGaussHypergeometric_connection_one (a b c : ℂ) {z : ℂ} (h
           regularizedGaussHypergeometric a b (a + b - c + 1) (1 - z) -
         (1 - z) ^ (c - a - b) * (Gamma a * Gamma b)⁻¹ *
           regularizedGaussHypergeometric (c - a) (c - b) (c - a - b + 1) (1 - z) := by
-  have hhalf : ((1 / 2 : ℝ) : ℂ) ∈ slitPlane ∩ {w | 1 - w ∈ slitPlane} :=
-    by norm_num [mem_slitPlane_iff]
-  have hconn : IsPreconnected (slitPlane ∩ {w : ℂ | 1 - w ∈ slitPlane}) :=
-    (((starConvex_ofReal_slitPlane (by norm_num)).inter
-      (starConvex_ofReal_setOf_one_sub_mem_slitPlane (by norm_num))).isPathConnected
-        hhalf).isConnected.isPreconnected
   have hf : AnalyticOnNhd ℂ
       (fun w => sin (π * (c - a - b)) / π * regularizedGaussHypergeometric a b c w)
       (slitPlane ∩ {w | 1 - w ∈ slitPlane}) := fun w hw =>
@@ -293,12 +287,9 @@ theorem regularizedGaussHypergeometric_connection_one (a b c : ℂ) {z : ℂ} (h
         (f := fun w => 1 - w) h1
     exact (analyticAt_const.mul (hF _ _ _)).sub
       (((h1.cpow analyticAt_const hw.2).mul analyticAt_const).mul (hF _ _ _))
-  refine hf.eqOn_of_preconnected_of_eventuallyEq hg hconn hhalf ?_ ⟨hz₀, hz₁⟩
-  have hev {f : ℂ → ℂ} (hf : Continuous f) (h : ‖f ((1 / 2 : ℝ) : ℂ)‖ < 1) :
-      ∀ᶠ w in 𝓝 ((1 / 2 : ℝ) : ℂ), ‖f w‖ < 1 :=
-    hf.norm.continuousAt.eventually_lt_const h
-  filter_upwards [hev (f := fun w => w) continuous_id (by norm_num),
-    hev (f := fun w => 1 - w) (by fun_prop) (by norm_num)] with w hw hw₁
+  refine eqOn_slitPlane_inter_setOf_one_sub_mem_slitPlane_of_eqOn_ball_inter_ball hf hg
+    (fun w hw => ?_) ⟨hz₀, hz₁⟩
+  obtain ⟨hw, hw₁⟩ := mem_lens_iff.mp hw
   simp only [regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw,
     regularizedGaussHypergeometric_eq_regularizedGaussHGFun _ _ _ hw₁]
   exact regularizedGaussHGFun_connection_one a b c hw hw₁
