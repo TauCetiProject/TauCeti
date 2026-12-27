@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Evaluation
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarAut
 public import TauCeti.Algebra.Bialgebra.GroupLike.ScalarTower
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.ScalarConjugation
-import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 
 /-!
 # Adjoint weights and Weyl groups over a splitting field, with their Galois action

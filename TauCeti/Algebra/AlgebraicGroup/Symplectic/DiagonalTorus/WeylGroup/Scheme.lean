@@ -21,7 +21,7 @@ them are the reflections in all simple roots.
 
 The identification of the Weyl group of the root datum with the hyperoctahedral group, and with the
 quotient of the groups of points `N(T)(k) / T(k)`, is in
-`TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup`.
+`TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup.Basic`.
 
 ## Main results
 

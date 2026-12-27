@@ -61,6 +61,8 @@ private theorem exists_mem_weylGroup_reflection {r : ℕ}
 
 /-- **The absolute root datum of `SL_{r+1}`** over a field, for the diagonal torus, with the
 standard base. -/
+-- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
+-- computing them can only be stated if the body is exposed.
 @[expose]
 noncomputable def absoluteRootData (r : ℕ) :
     AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (r + 1)))
@@ -78,17 +80,35 @@ noncomputable def absoluteRootData (r : ℕ) :
 /-- The torus of the absolute root datum is the diagonal torus. -/
 @[simp]
 theorem torus_absoluteRootData (r : ℕ) :
-    (absoluteRootData k r).torus = (splitMaximalTorus k r).definingIdeal := (rfl)
+    (absoluteRootData k r).torus = (splitMaximalTorus k r).definingIdeal :=
+  AbsoluteRootData.torus_ofSplit ..
 
 /-- The root datum of the absolute root datum is the diagonal root datum. -/
 @[simp]
 theorem rootDatum_absoluteRootData (r : ℕ) :
-    (absoluteRootData k r).rootDatum = diagonalRootDatum r := (rfl)
+    (absoluteRootData k r).rootDatum = diagonalRootDatum r :=
+  AbsoluteRootData.rootDatum_ofSplit ..
 
 /-- The base of the absolute root datum is the standard one. -/
 @[simp]
 theorem base_absoluteRootData (r : ℕ) :
-    (absoluteRootData k r).base = diagonalRootBase r := (rfl)
+    (absoluteRootData k r).base = diagonalRootBase r :=
+  AbsoluteRootData.base_ofSplit ..
+
+/-- The characters of the diagonal torus over the algebraic closure are identified with the weight
+lattice by `TauCeti.SplitMaximalTorus.characterEquiv`. -/
+@[simp]
+theorem characterEquiv_absoluteRootData (r : ℕ) :
+    (absoluteRootData k r).characterEquiv =
+      (splitMaximalTorus k r).characterEquiv
+        (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (r + 1))) :=
+  AbsoluteRootData.characterEquiv_ofSplit ..
+
+/-- The splitting field of the absolute root datum is the ground field. -/
+@[simp]
+theorem splittingField_absoluteRootData (r : ℕ) :
+    (absoluteRootData k r).splittingField = ⊥ :=
+  AbsoluteRootData.splittingField_ofSplit ..
 
 /-- **The absolute Galois group acts trivially on the based root datum of `SL_{r+1}`.** -/
 @[simp]
@@ -100,5 +120,10 @@ theorem galoisAction_absoluteRootData (r : ℕ) : (absoluteRootData k r).galoisA
 theorem torusGaloisAction_absoluteRootData (r : ℕ) :
     (absoluteRootData k r).torusGaloisAction = 1 :=
   AbsoluteRootData.torusGaloisAction_ofSplit ..
+
+/-- The Galois group of the splitting field, which is trivial, acts trivially. -/
+@[simp]
+theorem splittingAction_absoluteRootData (r : ℕ) : (absoluteRootData k r).splittingAction = 1 :=
+  AbsoluteRootData.splittingAction_ofSplit ..
 
 end TauCeti.SpecialLinear

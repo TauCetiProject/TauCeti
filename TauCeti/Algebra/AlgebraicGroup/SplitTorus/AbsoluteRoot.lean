@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import TauCeti.Algebra.AlgebraicGroup.Torus.AbsoluteRoot
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
+import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 
 /-!
 # Absolute roots and the absolute Weyl group of a split maximal torus
@@ -73,8 +74,9 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
     CommHopfAlgCat.additiveCharacterLinearEquiv_symm_apply,
     CommHopfAlgCat.toMul_additiveCharacterMap, CommHopfAlgCat.val_geometricCharacterMap,
     AddEquiv.coe_toIntLinearEquiv, SplitTorus.characterLatticeEquiv_symm_apply_toMul_val,
-    CommHopfAlgCat.baseChangeMap_apply_tmul]
-  -- The inverse of the image of `T.coordinateIso` under the inclusion functor has the same map.
+    CommHopfAlgCat.baseChangeMap_apply_tmul, Functor.mapIso_inv, ObjectProperty.ι_map]
+  -- The two sides now differ only in types: `ℤʳ` and the Hopf algebras are written with and without
+  -- the inclusion functor and the bundling of the character group.
   rfl
 
 /-- The multiplicative form of `T.characterEquiv`, which relabels the characters. -/

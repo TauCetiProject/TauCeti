@@ -42,15 +42,6 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- `Sp₂ₘ` is reductive, with its coordinate Hopf algebra bundled by
-`FiniteTypeCommHopfAlgCat.of`. -/
-private theorem reductiveCommHopfAlgProperty_of (m : ℕ) : reductiveCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)) := by
-  have h : finiteTypeCoordinateHopfAlgebra k m =
-      FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m) :=
-    ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj k m)
-  exact h ▸ reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m
-
 /-- The reflection in a simple root of `Sp₂ₘ` is induced by a rational point normalizing the
 diagonal torus. -/
 private theorem exists_mem_weylGroup_reflection {m : ℕ} {p : GLSymplecticFin.RootSubgroupIndex m}
@@ -73,12 +64,16 @@ private theorem exists_mem_weylGroup_reflection {m : ℕ} {p : GLSymplecticFin.R
 
 /-- **The absolute root datum of `Sp₂ₘ`** over a field, for the diagonal torus, with the standard
 base. -/
+-- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
+-- computing them can only be stated if the body is exposed.
 @[expose]
 noncomputable def absoluteRootData (m : ℕ) :
     AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m))
       (GLSymplecticFin.RootSubgroupIndex m) (ULift.{u} (Fin m) →₀ ℤ) (ULift.{u} (Fin m) → ℤ) :=
-  .ofSplit (by exact reductiveCommHopfAlgProperty_of k m) (splitMaximalTorus k m)
-    (diagonalRootDatum m) (diagonalRootBase m)
+  .ofSplit (by
+      rw [← finiteTypeCoordinateHopfAlgebra_eq_of]
+      exact reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m)
+    (splitMaximalTorus k m) (diagonalRootDatum m) (diagonalRootBase m)
     (by
       rw [splitMaximalTorus_coordinateMap]
       exact range_ofAdd_diagonalRootDatum_root_eq_nontrivialAdjointWeights)
@@ -87,17 +82,35 @@ noncomputable def absoluteRootData (m : ℕ) :
 /-- The torus of the absolute root datum is the diagonal torus. -/
 @[simp]
 theorem torus_absoluteRootData (m : ℕ) :
-    (absoluteRootData k m).torus = (splitMaximalTorus k m).definingIdeal := (rfl)
+    (absoluteRootData k m).torus = (splitMaximalTorus k m).definingIdeal :=
+  AbsoluteRootData.torus_ofSplit ..
 
 /-- The root datum of the absolute root datum is the diagonal root datum. -/
 @[simp]
 theorem rootDatum_absoluteRootData (m : ℕ) :
-    (absoluteRootData k m).rootDatum = diagonalRootDatum m := (rfl)
+    (absoluteRootData k m).rootDatum = diagonalRootDatum m :=
+  AbsoluteRootData.rootDatum_ofSplit ..
 
 /-- The base of the absolute root datum is the standard one. -/
 @[simp]
 theorem base_absoluteRootData (m : ℕ) :
-    (absoluteRootData k m).base = diagonalRootBase m := (rfl)
+    (absoluteRootData k m).base = diagonalRootBase m :=
+  AbsoluteRootData.base_ofSplit ..
+
+/-- The characters of the diagonal torus over the algebraic closure are identified with the weight
+lattice by `TauCeti.SplitMaximalTorus.characterEquiv`. -/
+@[simp]
+theorem characterEquiv_absoluteRootData (m : ℕ) :
+    (absoluteRootData k m).characterEquiv =
+      (splitMaximalTorus k m).characterEquiv
+        (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k m)) :=
+  AbsoluteRootData.characterEquiv_ofSplit ..
+
+/-- The splitting field of the absolute root datum is the ground field. -/
+@[simp]
+theorem splittingField_absoluteRootData (m : ℕ) :
+    (absoluteRootData k m).splittingField = ⊥ :=
+  AbsoluteRootData.splittingField_ofSplit ..
 
 /-- **The absolute Galois group acts trivially on the based root datum of `Sp₂ₘ`.** -/
 @[simp]
@@ -109,5 +122,10 @@ theorem galoisAction_absoluteRootData (m : ℕ) : (absoluteRootData k m).galoisA
 theorem torusGaloisAction_absoluteRootData (m : ℕ) :
     (absoluteRootData k m).torusGaloisAction = 1 :=
   AbsoluteRootData.torusGaloisAction_ofSplit ..
+
+/-- The Galois group of the splitting field, which is trivial, acts trivially. -/
+@[simp]
+theorem splittingAction_absoluteRootData (m : ℕ) : (absoluteRootData k m).splittingAction = 1 :=
+  AbsoluteRootData.splittingAction_ofSplit ..
 
 end TauCeti.Symplectic

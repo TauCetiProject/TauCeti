@@ -23,8 +23,9 @@ datum `Ψ` with weight lattice `ℤʳ`, given two facts over `k`:
 These facts determine the roots and coroots over the algebraic closure. The reflections in the other
 roots are products of the simple ones, so no point has to be found for them.
 
-The absolute Galois group acts trivially on such an absolute root datum, on its dual, and on the
-root datum of the torus, because all characters of `T` are defined over `k`.
+The absolute Galois group acts trivially on such an absolute root datum and on the root datum of the
+torus, because all characters of `T` are defined over `k`. By
+`RootPairing.dualGaloisAction_one`, it also acts trivially on the dual root datum.
 
 ## Main definitions
 
@@ -35,11 +36,6 @@ root datum of the torus, because all characters of `T` are defined over `k`.
 * `TauCeti.AbsoluteRootData.galoisAction_ofSplit`,
   `TauCeti.AbsoluteRootData.torusGaloisAction_ofSplit`,
   `TauCeti.AbsoluteRootData.splittingAction_ofSplit`: the actions of the Galois groups are trivial.
-* `TauCeti.AbsoluteRootData.torusGaloisAction_eq_one_of_split_self`,
-  `TauCeti.AbsoluteRootData.splittingAction_eq_one_of_split`: the same for any absolute root datum
-  whose torus splits over `k`.
-* `TauCeti.AbsoluteRootData.dualGaloisAction_ofSplit`: the action on the dual root datum is
-  trivial.
 
 ## References
 
@@ -58,32 +54,6 @@ universe u
 variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} {r : ℕ}
   {ι Y : Type*} [AddCommGroup Y]
 
-/-! ### Tori which split over the ground field -/
-
-section SplitTorus
-
-variable {X : Type*} [AddCommGroup X] (D : AbsoluteRootData H ι X Y)
-
-/-- If the torus of an absolute root datum splits over the ground field, then the absolute Galois
-group acts trivially on the root datum of the torus. -/
-theorem torusGaloisAction_eq_one_of_split_self (h : splitTorusCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.torusGaloisAction = 1 :=
-  MonoidHom.ext fun σ ↦ D.torusGaloisAction_eq_one_of_split (h.baseChange k) fun a ↦ by
-    rw [Field.absoluteGaloisGroup.smul_def, AlgEquiv.commutes]
-
-/-- If the torus of an absolute root datum splits over the ground field, then the Galois group of
-the chosen splitting field acts trivially on the based root datum. -/
-theorem splittingAction_eq_one_of_split (h : splitTorusCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.quotient H D.torus)) : D.splittingAction = 1 := by
-  refine MonoidHom.ext fun τ ↦ ?_
-  obtain ⟨σ, rfl⟩ := D.restrictSplittingField_surjective τ
-  rw [splittingAction_restrictSplittingField, D.galoisAction_eq_one_of_split h, one_apply,
-    one_apply]
-
-end SplitTorus
-
-/-! ### The construction -/
-
 variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj r)
   (Ψ : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y) (b : Ψ.Base)
   (hroot : Set.range (fun i ↦ Multiplicative.ofAdd (Ψ.root i)) =
@@ -96,6 +66,8 @@ variable (hH : reductiveCommHopfAlgProperty k H) (T : SplitMaximalTorus k H.obj 
 torus `T` and a based root datum `Ψ` with weight lattice `ℤʳ` whose roots are the nontrivial
 adjoint weights of `T` over the ground field, and whose simple reflections are induced by rational
 points normalizing `T`. -/
+-- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
+-- computing them can only be stated if the body is exposed.
 @[expose]
 noncomputable def ofSplit : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ) Y where
   reductive := hH
@@ -109,7 +81,8 @@ noncomputable def ofSplit : AbsoluteRootData H ι (ULift.{u} (Fin r) →₀ ℤ)
   characterEquiv := T.characterEquiv
   image_range_root := by
     rw [← T.image_characterEquiv_eq_absoluteRoots, ← hroot]
-    congr 1
+    -- Taking preimages under the type tag `Multiplicative.ofAdd` undoes taking images.
+    rw [Set.range_comp' Multiplicative.ofAdd, Equiv.preimage_image]
   exists_reflection i := by
     have := BialgHom.finite_index_of_range_root_subset_nontrivialAdjointWeights hroot.le
     -- The simple reflections generate the Weyl group, which contains the reflection in `i`.
@@ -152,10 +125,5 @@ theorem torusGaloisAction_ofSplit : (ofSplit hH T Ψ b hroot hrefl).torusGaloisA
 @[simp]
 theorem splittingAction_ofSplit : (ofSplit hH T Ψ b hroot hrefl).splittingAction = 1 :=
   splittingAction_eq_one_of_split _ T.splitTorus_quotient
-
-/-- **The absolute Galois group acts trivially on the dual root datum of a split group.** -/
-theorem dualGaloisAction_ofSplit :
-    RootPairing.dualGaloisAction (ofSplit hH T Ψ b hroot hrefl).galoisAction = 1 := by
-  simp
 
 end TauCeti.AbsoluteRootData

@@ -6,11 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.BaseChange.PointConjugation
 
 /-!
-# Adjoint weights and the Weyl group under base change and relabelling of characters
+# The Weyl group under base change and relabelling of characters
 
 Let `π : H → R[M]` be the coordinate map of a homomorphism `D(M) → G` of affine groups over `R`,
 let `S` be a commutative `R`-algebra, and let `e : M ≃* N` be an isomorphism of character groups. A
@@ -19,17 +18,15 @@ homomorphism `πS : S ⊗[R] H → S[N]` over `S` *is the base change of `π` re
 characters. This is the usual situation for a diagonalizable subgroup: over `S` its characters are
 the group-like elements of its coordinate ring, not literally the elements of `M`.
 
-This file compares the adjoint weights and the Weyl groups of `π` and `πS`:
-
-* if `R → S` is injective, then `e` carries the nontrivial adjoint weights of `π` to those of `πS`;
-* if `D(M) → G` and `D(N) → G_S` are closed immersions, then conjugation by `e` carries the Weyl
-  group of `π` into that of `πS`. The inclusion can be strict: `G` can have more normalizing points
-  over `S` than over `R`.
+This file shows that if `D(M) → G` and `D(N) → G_S` are closed immersions, then conjugation by `e`
+carries the Weyl group of `π` into that of `πS`. The inclusion can be strict: `G` can have more
+normalizing points over `S` than over `R`. The corresponding comparison of the adjoint weights is
+`Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`, in
+`TauCeti.Algebra.AlgebraicGroup.Tangent.RootSpace.BaseChange`.
 
 ## Main results
 
-* `Derivation.apply_mem_nontrivialAdjointWeights_iff_of_baseChange`: the nontrivial adjoint weights.
-* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group.
+* `BialgHom.conj_mem_weylGroup_of_baseChange`: the Weyl group under base change.
 
 ## References
 
@@ -40,47 +37,6 @@ public section
 
 open TauCeti
 open scoped TensorProduct
-
-/-! ### Adjoint weights -/
-
-namespace Derivation
-
-universe u v
-
-variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [FaithfulSMul R S]
-  [CommRing H] [HopfAlgebra R H]
-  [Module.Finite R (Bialgebra.CotangentSpace R H)]
-  [Module.Projective R (Bialgebra.CotangentSpace R H)]
-  [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
-  {M N : Type*} [CommGroup M] [CommGroup N]
-
-/-- **The nontrivial adjoint weights under base change along an injective map and relabelling of
-the characters.** If `πS` is the base change of `π` with its characters relabelled along `e`, then
-`e α` is a nontrivial adjoint weight of `πS` exactly when `α` is one of `π`. -/
-theorem apply_mem_nontrivialAdjointWeights_iff_of_baseChange
-    (π : H →ₐc[R] MonoidAlgebra R M) (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S N) (e : M ≃* N)
-    (hπ : ∀ h, πS (1 ⊗ₜ h) =
-      MonoidAlgebra.domCongr S S e (MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)))
-    {α : M} : e α ∈ nontrivialAdjointWeights πS ↔ α ∈ nontrivialAdjointWeights π := by
-  let π' := (MonoidAlgebra.domCongrBialgEquiv S S e.symm).toBialgHom.comp πS
-  -- Relabelling the characters along `e` and back is the identity.
-  have he (y : MonoidAlgebra S M) :
-      MonoidAlgebra.domCongrBialgEquiv S S e.symm (MonoidAlgebra.domCongr S S e y) = y := by
-    -- `domCongrBialgEquiv` is by definition `domCongr` with its coalgebra compatibility.
-    change MonoidAlgebra.domCongr S S e.symm (MonoidAlgebra.domCongr S S e y) = y
-    rw [← MonoidAlgebra.domCongr_symm, AlgEquiv.symm_apply_apply]
-  have hπ' (h : H) : π' (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h) := by
-    simp only [π', BialgHom.comp_apply, BialgEquiv.coe_toBialgHom, hπ, he]
-  have hspace : adjointWeightSpace π' α = adjointWeightSpace πS (e α) := by
-    simpa only [MulEquiv.symm_apply_apply] using adjointWeightSpace_domCongr e.symm πS (e α)
-  rw [← nontrivialAdjointWeights_baseChange π π' hπ', mem_nontrivialAdjointWeights,
-    mem_nontrivialAdjointWeights, hspace]
-  exact and_congr_left' (not_congr e.map_eq_one_iff)
-
-end Derivation
-
-/-! ### The Weyl group -/
 
 namespace BialgHom
 

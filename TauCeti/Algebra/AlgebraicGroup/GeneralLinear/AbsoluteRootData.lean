@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.Over
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.AbsoluteRootData.Split
-import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.DiagonalTorus.WeylGroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Reductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.WeylGroup
 
 /-!
 # The absolute root datum of the general linear group
@@ -47,15 +47,6 @@ universe u
 
 variable (k : Type u) [Field k]
 
-/-- `GL_n` is reductive, with its coordinate Hopf algebra bundled by
-`FiniteTypeCommHopfAlgCat.of`. -/
-private theorem reductiveCommHopfAlgProperty_of (n : ℕ) : reductiveCommHopfAlgProperty k
-    (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n)) := by
-  have h : finiteTypeCoordinateHopfAlgebra k n =
-      FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k n) :=
-    ObjectProperty.FullSubcategory.ext (finiteTypeCoordinateHopfAlgebra_obj k n)
-  exact h ▸ reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
-
 /-- The reflection in a diagonal root of `GL_n` is induced by a rational point normalizing the
 diagonal torus, the permutation matrix of a transposition. -/
 private theorem exists_mem_weylGroup_reflection {n : ℕ} (p : DiagonalRootIndex.{u} n) :
@@ -64,29 +55,28 @@ private theorem exists_mem_weylGroup_reflection {n : ℕ} (p : DiagonalRootIndex
         (splitMaximalTorus k n).surjective ∧
       ∀ x, w (Multiplicative.ofAdd x) =
         Multiplicative.ofAdd ((diagonalRootDatum.{u} n).reflection p x) := by
-  have hw := characterRelabel_mem_weylGroup_diagonalTorusCoordinateMap.{u} (R := k)
-    (Equiv.swap p.val.1.down p.val.2.down)
+  let w := (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := k)).symm
+    (RootPairing.weylGroup.ofIdx _ p)
+  have hw := w.property
   simp only [← splitMaximalTorus_coordinateMap] at hw
   refine ⟨_, hw, fun x ↦ ?_⟩
-  rw [SplitTorus.characterRelabel_apply]
-  refine congrArg Multiplicative.ofAdd (Finsupp.ext fun a ↦ ?_)
-  -- The transposition of the lifted coordinates is the lift of the transposition.
-  have hswap : (Equiv.ulift.{u}.symm.permCongr (Equiv.swap p.val.1.down p.val.2.down)).symm =
-      Equiv.swap p.val.1 p.val.2 := by
-    rw [Equiv.permCongr_def, Equiv.symm_trans_swap_trans, Equiv.symm_swap]
-    -- Both sides are the transposition of `ULift.up i` and `ULift.up j`, by eta for `ULift`.
-    rfl
-  rw [diagonalRootDatum_reflection_apply, Finsupp.equivMapDomain_apply, toAdd_ofAdd, hswap]
+  rw [← RootPairing.Equiv.reflection_smul, ← RootPairing.weylGroup.ofIdx_smul,
+    ← MulEquiv.apply_symm_apply (diagonalTorusWeylGroupMulEquivWeylGroup.{u} (R := k))
+      (RootPairing.weylGroup.ofIdx _ p), diagonalTorusWeylGroupMulEquivWeylGroup_smul, ofAdd_toAdd]
 
 /-- **The absolute root datum of `GL_{n+1}`** over a field, for the diagonal torus, with the
 standard base. -/
+-- The types of `base` and `characterEquiv` depend on `rootDatum` and `torus`, so the lemmas
+-- computing them can only be stated if the body is exposed.
 @[expose]
 noncomputable def absoluteRootData (n : ℕ) :
     AbsoluteRootData (FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1)))
       (DiagonalRootIndex.{u} (n + 1)) (ULift.{u} (Fin (n + 1)) →₀ ℤ)
       (ULift.{u} (Fin (n + 1)) → ℤ) :=
-  .ofSplit (by exact reductiveCommHopfAlgProperty_of k (n + 1)) (splitMaximalTorus k (n + 1))
-    (diagonalRootDatum (n + 1)) (diagonalRootBase n)
+  .ofSplit (by
+      rw [← finiteTypeCoordinateHopfAlgebra_eq_of]
+      exact reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k (n + 1))
+    (splitMaximalTorus k (n + 1)) (diagonalRootDatum (n + 1)) (diagonalRootBase n)
     (by
       rw [splitMaximalTorus_coordinateMap]
       exact range_ofAdd_diagonalRootDatum_root_eq_nontrivialAdjointWeights)
@@ -95,17 +85,35 @@ noncomputable def absoluteRootData (n : ℕ) :
 /-- The torus of the absolute root datum is the diagonal torus. -/
 @[simp]
 theorem torus_absoluteRootData (n : ℕ) :
-    (absoluteRootData k n).torus = (splitMaximalTorus k (n + 1)).definingIdeal := (rfl)
+    (absoluteRootData k n).torus = (splitMaximalTorus k (n + 1)).definingIdeal :=
+  AbsoluteRootData.torus_ofSplit ..
 
 /-- The root datum of the absolute root datum is the diagonal root datum. -/
 @[simp]
 theorem rootDatum_absoluteRootData (n : ℕ) :
-    (absoluteRootData k n).rootDatum = diagonalRootDatum (n + 1) := (rfl)
+    (absoluteRootData k n).rootDatum = diagonalRootDatum (n + 1) :=
+  AbsoluteRootData.rootDatum_ofSplit ..
 
 /-- The base of the absolute root datum is the standard one. -/
 @[simp]
 theorem base_absoluteRootData (n : ℕ) :
-    (absoluteRootData k n).base = diagonalRootBase n := (rfl)
+    (absoluteRootData k n).base = diagonalRootBase n :=
+  AbsoluteRootData.base_ofSplit ..
+
+/-- The characters of the diagonal torus over the algebraic closure are identified with the weight
+lattice by `TauCeti.SplitMaximalTorus.characterEquiv`. -/
+@[simp]
+theorem characterEquiv_absoluteRootData (n : ℕ) :
+    (absoluteRootData k n).characterEquiv =
+      (splitMaximalTorus k (n + 1)).characterEquiv
+        (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) :=
+  AbsoluteRootData.characterEquiv_ofSplit ..
+
+/-- The splitting field of the absolute root datum is the ground field. -/
+@[simp]
+theorem splittingField_absoluteRootData (n : ℕ) :
+    (absoluteRootData k n).splittingField = ⊥ :=
+  AbsoluteRootData.splittingField_ofSplit ..
 
 /-- **The absolute Galois group acts trivially on the based root datum of `GL_{n+1}`.** -/
 @[simp]
@@ -117,5 +125,10 @@ theorem galoisAction_absoluteRootData (n : ℕ) : (absoluteRootData k n).galoisA
 theorem torusGaloisAction_absoluteRootData (n : ℕ) :
     (absoluteRootData k n).torusGaloisAction = 1 :=
   AbsoluteRootData.torusGaloisAction_ofSplit ..
+
+/-- The Galois group of the splitting field, which is trivial, acts trivially. -/
+@[simp]
+theorem splittingAction_absoluteRootData (n : ℕ) : (absoluteRootData k n).splittingAction = 1 :=
+  AbsoluteRootData.splittingAction_ofSplit ..
 
 end TauCeti.GeneralLinear
