@@ -37,11 +37,14 @@ public section
 
 namespace TauCeti
 
-open Matrix IntegralLattice
+open Matrix IntegralLattice Module
 
 /-- The plumbing-to-Bourbaki relabelling: `0,2,3,4,5,6,7,1`. -/
 def e8PlumbingRootPermutation : Fin 8 ≃ Fin 8 :=
-  Equiv.ofBijective ![0, 2, 3, 4, 5, 6, 7, 1] (by decide)
+  { toFun := ![0, 2, 3, 4, 5, 6, 7, 1]
+    invFun := ![0, 7, 1, 2, 3, 4, 5, 6]
+    left_inv := by decide
+    right_inv := by decide }
 
 /-- The positive Cartan matrix in the marked plumbing order. -/
 theorem e8Plumbing_cartan_submatrix :
@@ -63,9 +66,10 @@ theorem e8PlumbingRootEquiv_single (i : Fin 8) :
     e8PlumbingRootEquiv (Pi.single i 1) =
       typeE₈SimpleRootBasis (e8PlumbingRootPermutation i) := by
   rw [typeE₈SimpleRootBasis_apply]
-  apply typeE₈CoordinateEquiv.injective
-  change (LinearEquiv.piCongrLeft ℤ (fun _ : Fin 8 ↦ ℤ)
-    e8PlumbingRootPermutation) (Pi.single i 1) = _
+  change typeE₈CoordinateEquiv
+    ((LinearEquiv.piCongrLeft ℤ (fun _ : Fin 8 ↦ ℤ)
+      e8PlumbingRootPermutation) (Pi.single i 1)) = _
+  apply congrArg typeE₈CoordinateEquiv
   ext j
   simp [LinearEquiv.piCongrLeft, LinearEquiv.piCongrLeft', Pi.single_apply,
     Equiv.apply_eq_iff_eq_symm_apply]
@@ -79,11 +83,13 @@ theorem integralForm_e8PlumbingRootEquiv (x y : Fin 8 → ℤ) :
         -e8Plumbing.intersectionForm := by
     apply LinearMap.BilinForm.ext_basis (Pi.basisFun ℤ (Fin 8))
     intro i j
-    simpa only [LinearMap.compl₁₂_apply, Pi.basisFun_apply, e8PlumbingRootEquiv_single,
-      integralForm_typeE₈SimpleRootBasis, LinearMap.neg_apply,
-      PlumbingGraph.intersectionForm_single, Matrix.neg_apply, Matrix.submatrix_apply] using
-      congrFun (congrFun e8Plumbing_cartan_submatrix i) j
-  exact congrFun (congrFun h x) y
+    change typeE₈RootLattice.integralForm
+      (e8PlumbingRootEquiv (Pi.single i 1)) (e8PlumbingRootEquiv (Pi.single j 1)) =
+        -e8Plumbing.intersectionForm (Pi.single i 1) (Pi.single j 1)
+    rw [e8PlumbingRootEquiv_single, e8PlumbingRootEquiv_single,
+      integralForm_typeE₈SimpleRootBasis, PlumbingGraph.intersectionForm_single]
+    exact congrFun (congrFun e8Plumbing_cartan_submatrix i) j
+  exact LinearMap.congr_fun (LinearMap.congr_fun h x) y
 
 /-- The branch entry, the last chain entry, and a nonedge in the marked negative form. -/
 theorem e8Plumbing_marked_entries :
@@ -108,7 +114,7 @@ theorem e8Plumbing_neg_intersectionMatrix_det : (-e8Plumbing.intersectionMatrix)
 /-- The negative form also has determinant one, since its rank is eight. -/
 theorem e8Plumbing_intersectionMatrix_det : e8Plumbing.intersectionMatrix.det = 1 := by
   have h := e8Plumbing_neg_intersectionMatrix_det
-  simpa only [Matrix.det_neg, Fintype.card_fin, neg_one_pow, one_mul] using h
+  simpa [Matrix.det_neg] using h
 
 /-- A leading principal block in the marked plumbing order. -/
 def e8PlumbingPrincipalMatrix (k : ℕ) (hk : k ≤ 8) : Matrix (Fin k) (Fin k) ℤ :=
@@ -120,7 +126,7 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
   ext i j
   simp only [e8PlumbingPrincipalMatrix, Matrix.neg_apply, Matrix.submatrix_apply,
     PlumbingGraph.intersectionMatrix_apply, e8Plumbing_weight, e8Plumbing_adj,
-    CartanMatrix.A, Matrix.of_apply, Fin.ext_iff]
+    CartanMatrix.A, Matrix.of_apply, Fin.ext_iff, Fin.val_castLE]
   have hi := i.isLt
   have hj := j.isLt
   split_ifs <;> omega
@@ -128,7 +134,7 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
 /-- The positive leading determinants, including the empty block. -/
 theorem e8PlumbingPrincipalMatrix_neg_det (k : ℕ) (hk : k ≤ 7) :
     (-e8PlumbingPrincipalMatrix k (hk.trans (by decide))).det = (k : ℤ) + 1 := by
-  rw [e8PlumbingPrincipalMatrix_neg_eq_A, CartanMatrix.A_det]
+  rw [e8PlumbingPrincipalMatrix_neg_eq_A k hk, CartanMatrix.A_det]
 
 /-- The signed leading determinants in negative plumbing convention. -/
 theorem e8PlumbingPrincipalMatrix_det (k : ℕ) (hk : k ≤ 7) :
@@ -210,7 +216,7 @@ noncomputable def e8PlumbingCovectorRootEquiv : (Fin 8 → ℤ) ≃ₗ[ℤ] type
 theorem integralForm_e8PlumbingCovectorRootEquiv (k x : Fin 8 → ℤ) :
     typeE₈RootLattice.integralForm (e8PlumbingCovectorRootEquiv k)
       (e8PlumbingRootEquiv x) = ∑ i, k i * x i := by
-  letI := isUnimodular_typeE₈RootLattice.isPerfPair_integralForm
+  let := isUnimodular_typeE₈RootLattice.isPerfPair_integralForm
   change typeE₈RootLattice.integralForm
     (typeE₈RootLattice.integralForm.toPerfPair.symm
       (e8PlumbingRootEquiv.symm.dualMap ((Pi.basisFun ℤ (Fin 8)).toDualEquiv k)))
@@ -224,7 +230,7 @@ theorem integralForm_e8PlumbingCovectorRootEquiv (k x : Fin 8 → ℤ) :
 theorem e8PlumbingCovectorRootEquiv_unique (k : Fin 8 → ℤ) (w : typeE₈RootLattice)
     (hw : ∀ x, typeE₈RootLattice.integralForm w (e8PlumbingRootEquiv x) =
       ∑ i, k i * x i) : w = e8PlumbingCovectorRootEquiv k := by
-  letI := isUnimodular_typeE₈RootLattice.isPerfPair_integralForm
+  let := isUnimodular_typeE₈RootLattice.isPerfPair_integralForm
   apply typeE₈RootLattice.integralForm.toPerfPair.injective
   apply LinearMap.ext
   intro y
@@ -235,7 +241,8 @@ theorem e8PlumbingCovectorRootEquiv_unique (k : Fin 8 → ℤ) (w : typeE₈Root
 theorem e8PlumbingCovectorRootEquiv_isCharacteristicVector_iff (k : Fin 8 → ℤ) :
     typeE₈RootLattice.IsCharacteristicVector (e8PlumbingCovectorRootEquiv k) ↔
       e8Plumbing.IsCharacteristicVector k := by
-  rw [PlumbingGraph.isCharacteristicVector_iff_forall_modEq_intersectionForm]
+  rw [IntegralLattice.isCharacteristicVector_iff,
+    PlumbingGraph.isCharacteristicVector_iff_forall_modEq_intersectionForm]
   constructor
   · intro hk x
     have h := hk (e8PlumbingRootEquiv x)
