@@ -284,7 +284,8 @@ theorem flowOf_expCoverForm_inner_snd {a c z ζ : ℂ} (hζ : exp ζ = z) (p : �
   have hdom := mem_flowDomain.2 (hγ.subset_maximalIntegralCurveInterval h0 hγ0 ht)
   have hflow : flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) t (ζ, p) = γ t := by
     rw [flowOf_apply]
-    exact hγ.eqOn_maximalIntegralCurve (contMDiff_hamiltonianVectorField_expCoverForm_inner_snd c)
+    exact hγ.eqOn_maximalIntegralCurve
+      (fun _ _ ↦ contMDiff_hamiltonianVectorField_expCoverForm_inner_snd c _)
       h0 hγ0 ht
   have hexp := exp_fst_flowOf c hdom
   rw [hflow, hζ] at hexp

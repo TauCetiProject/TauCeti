@@ -182,6 +182,17 @@ theorem foxMap_inv (r : FreeGroup X) (v : X → V) :
     foxMap ρ r⁻¹ v = -ρ r⁻¹ (foxMap ρ r v) :=
   cocycles₁_apply_inv ((freeCocycleEquiv ρ).symm v) r
 
+/-- **Naturality of Fox maps under a change of generators.** For `f : Y → X`, the Fox map of the
+image of a word under `FreeGroup.map f` is the Fox map of the word itself, for the representation
+pulled back along `FreeGroup.map f` and the values pulled back along `f`. -/
+theorem foxMap_map {Y : Type u} (f : Y → X) (r : FreeGroup Y) (v : X → V) :
+    foxMap ρ (FreeGroup.map f r) v = foxMap (ρ.comp (FreeGroup.map f)) r (v ∘ f) := by
+  induction r with
+  | one => simp
+  | of y => simp
+  | inv_of y _ => simp [foxMap_inv]
+  | mul r s hr hs => rw [map_mul, foxMap_mul, foxMap_mul, hr, hs, MonoidHom.comp_apply]
+
 /-- **The Fox map of a product of commutators lands in the coinvariant kernel.** If the word `r`
 lies in the commutator subgroup of the free group, every value of its Fox map lies in the span of
 the `ρ g y - y`. -/
