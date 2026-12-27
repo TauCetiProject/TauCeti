@@ -152,6 +152,49 @@ theorem cellAverage_eq_intervalIntegral (hΔx : Δx ≠ 0) (u₀ : ℝ → ℝ) 
   rw [intervalIntegral.integral_comp_mul_add _ hΔx, cellAverage_def, smul_eq_mul, div_eq_inv_mul]
   congr 2 <;> ring
 
+/-- Averaging a constant over a cell of nonzero width returns that constant. -/
+@[simp]
+theorem cellAverage_const (hΔx : Δx ≠ 0) (c : ℝ) (j : ℤ) :
+    cellAverage Δx (fun _ ↦ c) j = c := by
+  simp [cellAverage_eq_intervalIntegral hΔx]
+
+/-- Cell averages preserve sums of functions integrable on the cell. -/
+theorem cellAverage_add {u v : ℝ → ℝ} {j : ℤ}
+    (hu : IntervalIntegrable u volume (j * Δx) ((j + 1) * Δx))
+    (hv : IntervalIntegrable v volume (j * Δx) ((j + 1) * Δx)) :
+    cellAverage Δx (fun x ↦ u x + v x) j = cellAverage Δx u j + cellAverage Δx v j := by
+  simp only [cellAverage_def, intervalIntegral.integral_add hu hv, add_div]
+
+/-- Cell averages preserve differences of functions integrable on the cell. -/
+theorem cellAverage_sub {u v : ℝ → ℝ} {j : ℤ}
+    (hu : IntervalIntegrable u volume (j * Δx) ((j + 1) * Δx))
+    (hv : IntervalIntegrable v volume (j * Δx) ((j + 1) * Δx)) :
+    cellAverage Δx (fun x ↦ u x - v x) j = cellAverage Δx u j - cellAverage Δx v j := by
+  simp only [cellAverage_def, intervalIntegral.integral_sub hu hv, sub_div]
+
+/-- Scalar multiplication commutes with cell averaging. -/
+@[simp]
+theorem cellAverage_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 ℝ] [NormSMulClass 𝕜 ℝ]
+    [SMulCommClass ℝ 𝕜 ℝ] (Δx : ℝ) (c : 𝕜) (u : ℝ → ℝ) (j : ℤ) :
+    cellAverage Δx (fun x ↦ c • u x) j = c • cellAverage Δx u j := by
+  simp only [cellAverage_def, div_eq_inv_mul, ← smul_eq_mul,
+    intervalIntegral.integral_smul, smul_comm Δx⁻¹ c]
+
+/-- Almost everywhere bounds on the initial data hold at every cell average. -/
+theorem cellAverage_mem_Icc (hΔx : Δx ≠ 0) {u₀ : ℝ → ℝ} (hu₀ : LocallyIntegrable u₀ volume)
+    {m M : ℝ} (h : ∀ᵐ x, u₀ x ∈ Icc m M) (j : ℤ) : cellAverage Δx u₀ j ∈ Icc m M := by
+  have hs : ∀ᵐ s, u₀ (Δx * s + j * Δx) ∈ Icc m M :=
+    ((measurePreserving_add_right volume (j * Δx)).quasiMeasurePreserving.comp
+      (Measure.quasiMeasurePreserving_smul volume hΔx)).ae h
+  have hi : IntervalIntegrable (fun s ↦ u₀ (Δx * s + j * Δx)) volume 0 1 :=
+    hu₀.intervalIntegrable_comp_mul_add _ _ _ _
+  rw [cellAverage_eq_intervalIntegral hΔx]
+  constructor
+  · simpa using intervalIntegral.integral_mono_ae zero_le_one
+      (intervalIntegrable_const (c := m)) hi (hs.mono fun _ hx ↦ hx.1)
+  · simpa using intervalIntegral.integral_mono_ae zero_le_one hi
+      (intervalIntegrable_const (c := M)) (hs.mono fun _ hx ↦ hx.2)
+
 /-- A cell average is the average over the open cell. -/
 theorem cellAverage_eq_setAverage (hΔx : 0 < Δx) (u₀ : ℝ → ℝ) (j : ℤ) :
     cellAverage Δx u₀ j = ⨍ x in Ioo (j * Δx) ((j + 1) * Δx), u₀ x := by
