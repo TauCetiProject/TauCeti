@@ -10,6 +10,7 @@ public import TauCeti.Probability.Kernel.ClosedClass.Basic
 public import TauCeti.Probability.MarkovChain.Period
 public import TauCeti.Probability.Process.HittingTime.Orbit
 import TauCeti.Data.Set.Card
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.MarkovChain.Returns
 import TauCeti.Probability.Process.HittingTime.Basic
 
@@ -381,15 +382,9 @@ theorem IsRecurrent.ae_hittingAfter_ne_top_of_reaches (hx : κ.IsRecurrent x)
 theorem IsRecurrent.reaches_of_reaches (hx : κ.IsRecurrent x) (hxy : κ.Reaches x y) :
     κ.Reaches y x := by
   by_contra hyx
-  have hzero : ∀ n : ℕ, markovChainLaw (Measure.dirac y) κ {ω | ω n = x} = 0 := by
-    intro n
-    rw [Measure.markovChainLaw_setOf_apply_eq_comp, Measure.dirac_bind (κ ^ n).measurable]
-    exact nonpos_iff_eq_zero.mp (not_lt.mp fun h => hyx ((reaches_def y x).mpr ⟨n, h⟩))
-  have havoid : ∀ᵐ ω ∂markovChainLaw (Measure.dirac y) κ, ∀ n, ω n ≠ x :=
-    ae_all_iff.mpr fun n => ae_iff.mpr (by simpa using hzero n)
   have hhit := hx.ae_hittingAfter_ne_top_of_reaches hxy
   have : ∀ᵐ _ ∂markovChainLaw (Measure.dirac y) κ, False := by
-    filter_upwards [havoid, hhit] with ω hω hH
+    filter_upwards [ae_forall_ne_iff_not_reaches.mpr hyx, hhit] with ω hω hH
     exact hH (Function.hittingAfter_eq_top_iff.mpr fun n _ => hω n)
   exact (Filter.Eventually.exists this).elim fun _ h => h
 
