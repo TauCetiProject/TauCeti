@@ -168,12 +168,8 @@ theorem hasFiniteFlag_of_mono {P : ObjectProperty A}
     exact ObjectProperty.prop_of_isZero _ (hZ.of_mono f)
   · intro S hS ih h₃ X f _
     -- Cross `S` with `f` and its cokernel: the top row filters `X`, and embeds into `S`.
-    obtain ⟨S₁, S₃, φ, ψ, _, e₁, -, h₁, -, h, -, -⟩ :=
+    obtain ⟨S₁, S₃, φ, ψ, _, e₁, -, h₁, -, -, hc₁, hc₃, -, -⟩ :=
       ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (cokernelSequence_shortExact f)
-    have hc₁ := h.map_of_exact ShortComplex.π₁
-    have hc₃ := h.map_of_exact ShortComplex.π₃
-    rw [ShortComplex.map_π₁_eq] at hc₁
-    rw [ShortComplex.map_π₃_eq] at hc₃
     have := hc₁.mono_f
     have := hc₃.mono_f
     exact ObjectProperty.prop_of_iso _ e₁
@@ -192,12 +188,8 @@ theorem hasFiniteFlag_of_epi {P : ObjectProperty A}
     exact ObjectProperty.prop_of_isZero _ (hZ.of_epi f)
   · intro S hS ih h₃ Y f _
     -- Cross `S` with `f` and its kernel: the bottom row filters `Y`, and is a quotient of `S`.
-    obtain ⟨S₁, S₃, φ, ψ, _, -, e₃, -, h₁, h, -, -⟩ :=
+    obtain ⟨S₁, S₃, φ, ψ, _, -, e₃, -, h₁, -, hc₁, hc₃, -, -⟩ :=
       ((abelian_conflation S).mp hS).exists_shortExact_of_shortExact (kernelSequence_shortExact f)
-    have hc₁ := h.map_of_exact ShortComplex.π₁
-    have hc₃ := h.map_of_exact ShortComplex.π₃
-    rw [ShortComplex.map_π₁_eq] at hc₁
-    rw [ShortComplex.map_π₃_eq] at hc₃
     have := hc₁.epi_g
     have := hc₃.epi_g
     exact ObjectProperty.prop_of_iso _ e₃
