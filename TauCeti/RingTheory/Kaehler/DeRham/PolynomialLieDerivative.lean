@@ -7,24 +7,25 @@ module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 public import TauCeti.RingTheory.Kaehler.DeRham.Polynomial
-import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation
 
 /-!
 # Lie derivatives along weighted Euler derivations
 
 Let `E` be a derivation of the polynomial algebra `MvPolynomial σ R` that scales each variable,
-`E (X j) = c j • X j` for some weights `c : σ → R`; for instance the total Euler derivation
+`E (X j) = c j • X j` for some weights `c`; for instance the total Euler derivation
 `∑ⱼ X j ∂ⱼ` (`c = 1`) or the Euler derivation `X i ∂ᵢ` in one variable (`c = Pi.single i 1`).
 Its Lie derivative `L_E` on the de Rham complex `⋀ Ω[MvPolynomial σ R⁄R]` acts diagonally on the
 monomial forms `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}` of `TauCeti.KaehlerDeRham.mvPolynomialFormBasis`,
-with eigenvalue `∑ⱼ a j * c j + ∑_{j ∈ s} c j`.
+with eigenvalue `∑ⱼ a j * c j + ∑_{j ∈ s} c j`; for natural weights `c` the polynomial factor is
+Euler's identity for weighted homogeneous polynomials.
 
 ## Main results
 
 * `TauCeti.KaehlerDeRham.deRhamLieDeriv_prod_ι_D_X`: `L_E` multiplies a product
   `dX_{j₁} ∧ ⋯ ∧ dX_{jₖ}` by `c j₁ + ⋯ + c jₖ`.
-* `TauCeti.KaehlerDeRham.deRhamLieDeriv_mvPolynomialFormBasis`: the monomial forms are
-  eigenvectors of `L_E`.
+* `TauCeti.KaehlerDeRham.deRhamLieDeriv_mvPolynomialFormBasis`: for natural weights, the
+  monomial forms are eigenvectors of `L_E`.
 -/
 
 public section
@@ -51,17 +52,21 @@ theorem deRhamLieDeriv_prod_ι_D_X (hE : ∀ j, E (X j) = c j • X j) (l : List
       add_smul]
 
 /-- The monomial form `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}` of `mvPolynomialFormBasis` is an eigenvector
-of the Lie derivative along a derivation `E` with `E (X j) = c j • X j`, with eigenvalue
-`∑ⱼ a j * c j + ∑_{j ∈ s} c j`. -/
-theorem deRhamLieDeriv_mvPolynomialFormBasis [LinearOrder σ] (hE : ∀ j, E (X j) = c j • X j)
-    (x : (σ →₀ ℕ) × Finset σ) :
+of the Lie derivative along a derivation `E` with `E (X j) = w j • X j` for natural weights `w`,
+with eigenvalue `∑ⱼ a j * w j + ∑_{j ∈ s} w j`. The polynomial factor is Euler's identity
+`MvPolynomial.IsWeightedHomogeneous.derivation_eq_nsmul`. -/
+theorem deRhamLieDeriv_mvPolynomialFormBasis [LinearOrder σ] {w : σ → ℕ}
+    (hE : ∀ j, E (X j) = w j • X j) (x : (σ →₀ ℕ) × Finset σ) :
     E.deRhamLieDeriv E.D_apply_algebraMap_eq_zero (mvPolynomialFormBasis R σ x) =
-      ((x.1.sum fun j k ↦ (k : R) * c j) + ∑ j ∈ x.2, c j) • mvPolynomialFormBasis R σ x := by
-  have hsum : (x.2.sort.map c).sum = ∑ j ∈ x.2, c j := by
-    rw [Finset.sum_eq_multiset_sum, ← Finset.sort_eq x.2 (· ≤ ·), Multiset.map_coe,
+      (Finsupp.weight w x.1 + ∑ j ∈ x.2, w j) • mvPolynomialFormBasis R σ x := by
+  have hsum : (x.2.sort.map fun j ↦ (w j : R)).sum = ((∑ j ∈ x.2, w j : ℕ) : R) := by
+    rw [Nat.cast_sum, Finset.sum_eq_multiset_sum, ← Finset.sort_eq x.2 (· ≤ ·), Multiset.map_coe,
       Multiset.sum_coe]
   rw [mvPolynomialFormBasis_eq_smul_prod, Derivation.deRhamLieDeriv_smul,
-    deRhamLieDeriv_prod_ι_D_X hE, derivation_monomial_of_X_eq_smul hE, hsum, add_smul, smul_assoc]
+    deRhamLieDeriv_prod_ι_D_X (c := fun j ↦ (w j : R)) fun j ↦ by rw [hE, Nat.cast_smul_eq_nsmul],
+    (isWeightedHomogeneous_monomial w x.1 1 rfl).derivation_eq_nsmul E hE, hsum,
+    ← Nat.cast_smul_eq_nsmul R, ← Nat.cast_smul_eq_nsmul R (_ + _), Nat.cast_add, add_smul,
+    smul_assoc]
   module
 
 end TauCeti.KaehlerDeRham

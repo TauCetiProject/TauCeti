@@ -109,11 +109,11 @@ private def weight (x : (σ →₀ ℕ) × Finset σ) (i : σ) : ℕ :=
 
 private theorem eulerOp_formBasis (i : σ) (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp i (mvPolynomialFormBasis A σ x) = (weight x i : A) • mvPolynomialFormBasis A σ x := by
-  rw [deRhamLieDeriv_mvPolynomialFormBasis (c := Pi.single i 1) fun j ↦ by
+  rw [deRhamLieDeriv_mvPolynomialFormBasis (w := Pi.single i 1) fun j ↦ by
       rw [smul_apply, pderiv_X, smul_eq_mul]
-      obtain rfl | h := eq_or_ne j i <;> simp [*]]
-  congr 1
-  simp +contextual [weight, Finsupp.sum, Pi.single_apply, ite_eq_right_iff]
+      obtain rfl | h := eq_or_ne j i <;> simp [*],
+    ← Nat.cast_smul_eq_nsmul A, Finsupp.weight_single_index, smul_eq_mul, mul_one,
+    Finset.sum_pi_single', weight]
 
 private theorem eulerOp_pow_formBasis (i : σ) (n : ℕ) (x : (σ →₀ ℕ) × Finset σ) :
     (eulerOp i ^ n) (mvPolynomialFormBasis A σ x) =

@@ -83,10 +83,9 @@ variable [LinearOrder σ]
 /-- The monomial forms are eigenvectors of `L_E`, with their total weights as eigenvalues. -/
 private theorem eulerOp_formBasis (x : (σ →₀ ℕ) × Finset σ) :
     eulerOp (mvPolynomialFormBasis R σ x) = (weight x : R) • mvPolynomialFormBasis R σ x := by
-  rw [deRhamLieDeriv_mvPolynomialFormBasis (c := 1) fun j ↦ by
-      rw [mkDerivation_X, Pi.one_apply, one_smul],
-    weight, Nat.cast_add, Finsupp.degree_apply, Nat.cast_sum, Finset.cast_card, Finsupp.sum]
-  simp only [Pi.one_apply, mul_one]
+  rw [deRhamLieDeriv_mvPolynomialFormBasis (w := fun _ ↦ 1) fun j ↦ by
+      rw [mkDerivation_X, one_smul],
+    ← Nat.cast_smul_eq_nsmul R, weight, Finsupp.degree_eq_weight_one, Finset.card_eq_sum_ones]
 
 /-- The scalar part of a form: its coefficient on `1` in the monomial basis, times `1`. -/
 private noncomputable def scalarPart :
