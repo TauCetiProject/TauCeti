@@ -32,9 +32,10 @@ composite of the simple transfers (`TauCeti.MilnorK.simpleTransfer`) along it is
 `N_l = N_{a₁/F} ∘ N_{a₂/F(a₁)} ∘ ⋯ ∘ N_{aᵣ/F(a₁, …, aᵣ₋₁)} : K_nᴹ(E) → K_nᴹ(F)`
 
 (`TauCeti.MilnorK.towerTransfer`). By a theorem of Kato it depends only on `E / F`, and is then the
-Milnor norm `N_{E/F}`. This file does not prove Kato's theorem. It proves the properties of `N_l`
-that hold for every generating list by induction along the tower, and compares two generating lists
-up to torsion.
+Milnor norm `N_{E/F}`. This file does not prove Kato's theorem in general. It proves the properties
+of `N_l` that hold for every generating list by induction along the tower, and compares two
+generating lists: up to torsion in general, and exactly if `E` has a power basis over `F` such that
+every polynomial over `F` of degree less than its dimension splits.
 
 * `N_l` commutes with a base change `F' / F` such that `E' = E ⊗[F] F'` is a field, for the
   generating list of `E' / F'` given by the image of `l`
@@ -48,10 +49,12 @@ up to torsion.
   (`TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`). The right-hand side does not
   involve `l`.
 * So for two generating lists `l` and `l'` the class `N_l(x) - N_{l'}(x)` vanishes in `K_nᴹ(M)`, and
-  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`).
-
-The last statement is where a proof of Kato's theorem starts: the difference of two tower transfers
-is torsion, and can be studied one prime at a time.
+  is killed by `[M : F]` (`TauCeti.MilnorK.finrank_nsmul_towerTransfer_eq`). This is where a proof of
+  Kato's theorem starts: the difference of two tower transfers is torsion, and can be studied one
+  prime at a time.
+* If `E` has a power basis over `F` of dimension `d` and every polynomial over `F` of degree less
+  than `d` splits, then `N_l` does not depend on `l`, and it is invariant under isomorphisms of
+  extensions of `F` (`TauCeti.MilnorK.towerTransfer_degreeMap_algEquiv_of_splits`).
 
 The tower transfer is defined by recursion on the list, the base field changing from `F` to
 `F⟮a₁⟯`, a subfield of `E`; this is why `F` and `E` are in the same universe.
