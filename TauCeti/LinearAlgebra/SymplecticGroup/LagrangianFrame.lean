@@ -72,7 +72,8 @@ theorem exists_fromCols_mem_iff {X : Matrix (l ⊕ l) l R} :
     rw [toBilin'_apply', ← mul_mul_apply, hX, Matrix.zero_apply]
   -- The rows of `-L J` are dual to the columns of `X`. Make them isotropic.
   have hLJ : -(L * J l R) * J l R = L := by simp [Matrix.mul_assoc, J_squared]
-  obtain ⟨f, hfX, hff⟩ := (isAlt_toBilin'_J l R).exists_dual_isotropic_family Xᵀ (-(L * J l R)) hXX
+  obtain ⟨f, hfX, hff, -⟩ :=
+    (isAlt_toBilin'_J l R).exists_dual_isotropic_family Xᵀ (-(L * J l R)) hXX
     fun i j ↦ by rw [toBilin'_apply', ← mul_mul_apply, hLJ, hL, Matrix.one_apply]
   -- The rows `Xᵀ i` and `f i` have Gram matrix `J`.
   refine ⟨(of f)ᵀ, ?_⟩
