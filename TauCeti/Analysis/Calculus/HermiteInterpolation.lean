@@ -57,6 +57,28 @@ open Finset Polynomial
 
 namespace TauCeti
 
+/-- At any tuple of real nodes, repeated or unordered, a polynomial of degree less than
+the tuple length interpolates the jets prescribed by the node multiplicities. -/
+theorem exists_polynomial_degree_lt_eval_iterate_derivative_eq {n : ℕ}
+    (f : ℝ → ℝ) (x : Fin n → ℝ) :
+    ∃ p : ℝ[X], p.degree < (n : WithBot ℕ) ∧
+      ∀ a : ℝ, ∀ k < #{i | x i = a}, (derivative^[k] p).eval a = iteratedDeriv k f a := by
+  let t := univ.image x
+  let m (a : ℝ) := #{i | x i = a}
+  have hm : ∑ a : t, m a = n := by
+    rw [sum_coe_sort]
+    simpa [t, m] using (card_eq_sum_card_image x univ).symm
+  obtain ⟨p, hp⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : t → ℝ))
+    Subtype.val_injective (fun a => m a) (fun _ _ _ =>
+      isUnit_iff_ne_zero.mpr (by positivity))).surjective
+      (fun a k => iteratedDeriv k f a)
+  refine ⟨p, ?_, fun a k hk => ?_⟩
+  · have h := mem_degreeLT.mp p.property
+    exact h.trans_eq (congrArg (Nat.cast : ℕ → WithBot ℕ) hm)
+  obtain ⟨i, hi⟩ := card_pos.mp (Nat.zero_lt_of_lt hk)
+  have ha : a ∈ t := mem_image.mpr ⟨i, mem_univ _, (mem_filter.mp hi).2⟩
+  simpa only [ordinaryHermiteJet_apply] using congrFun (congrFun hp ⟨a, ha⟩) ⟨k, hk⟩
+
 /-- If a polynomial `q` agrees with `f` at a point `x ∈ [a, b]` and its derivatives of order
 `k < m i` agree with those of `f` at distinct nodes `v i ∈ [a, b]` other than `x` (or `m i = 0`),
 then the `N`-th derivatives of `f` and `q` agree somewhere in `[a, b]`, for `N = ∑ i ∈ s, m i`. -/

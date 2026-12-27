@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Matrix.MatrixFunction.Real.Spectrum
 import Mathlib.Analysis.Normed.Operator.Mul
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
 
 /-!
@@ -39,45 +42,37 @@ noncomputable section
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private def powSlope (A X : Matrix n n ℂ) : ℕ → Matrix n n ℂ →L[ℂ] Matrix n n ℂ
-  | 0 => 0
-  | k + 1 => ContinuousLinearMap.mul ℂ _ (X ^ k) +
-      ((ContinuousLinearMap.mul ℂ _).flip A).comp (powSlope A X k)
+private def powSlope (A X : Matrix n n ℂ) (k : ℕ) : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
+  ∑ i ∈ range k, ContinuousLinearMap.mulLeftRight ℂ _ (X ^ i) (A ^ (k - 1 - i))
 
-private theorem powSlope_succ (A X E : Matrix n n ℂ) (k : ℕ) :
-    powSlope A X (k + 1) E = X ^ k * E + powSlope A X k E * A := by
-  simp [powSlope, ContinuousLinearMap.mul_apply']
+private theorem powSlope_apply (A X E : Matrix n n ℂ) (k : ℕ) :
+    powSlope A X k E = ∑ i ∈ range k, X ^ i * E * A ^ (k - 1 - i) := by
+  simp [powSlope]
 
 private theorem continuous_powSlope (A : Matrix n n ℂ) (k : ℕ) :
     Continuous fun X => powSlope A X k := by
-  induction k with
-  | zero => simp only [powSlope]; exact continuous_const
-  | succ k ih =>
-    simp only [powSlope]
-    exact ((ContinuousLinearMap.mul ℂ _).continuous.comp (continuous_id.pow k)).add
-      (continuous_const.clm_comp ih)
+  unfold powSlope
+  refine continuous_finsetSum _ fun i _ ↦ ?_
+  exact ((ContinuousLinearMap.mulLeftRight ℂ (Matrix n n ℂ)).continuous.comp
+    (continuous_id.pow i)).clm_apply continuous_const
 
 private theorem powSlope_sub (A X : Matrix n n ℂ) (k : ℕ) :
     powSlope A X k (X - A) = X ^ k - A ^ k := by
-  induction k with
-  | zero => simp [powSlope]
-  | succ k ih =>
-    rw [powSlope_succ, ih, Matrix.mul_sub, Matrix.sub_mul, sub_add_sub_cancel, pow_succ,
-      pow_succ]
-
-private theorem fromBlocks_pow_slope (A X E : Matrix n n ℂ) (k : ℕ) :
-    fromBlocks X E 0 A ^ k = fromBlocks (X ^ k) (powSlope A X k E) 0 (A ^ k) := by
-  induction k with
-  | zero => simp [powSlope, fromBlocks_one]
-  | succ k ih =>
-    rw [pow_succ, ih, fromBlocks_multiply, powSlope_succ, pow_succ, pow_succ]
-    simp
+  rw [powSlope_apply, TauCeti.sum_range_pow_mul_sub_mul_pow]
 
 /-- The two-point divided difference of the matrix function as a linear map. The coefficients
 use the characteristic roots of both matrices, counted with multiplicity. -/
 def realMatrixSlope (f : ℝ → ℂ) (A X : Matrix n n ℂ) : Matrix n n ℂ →L[ℂ] Matrix n n ℂ :=
   ∑ i : Fin (Fintype.card (n ⊕ n)),
     realMatrixCoeffs f (fromBlocks X 0 0 A) i • powSlope A X i.val
+
+/-- The two-point slope is a finite convolution of powers with no smoothness or
+spectral assumptions. -/
+theorem realMatrixSlope_apply (f : ℝ → ℂ) (A X E : Matrix n n ℂ) :
+    realMatrixSlope f A X E = ∑ i : Fin (Fintype.card (n ⊕ n)),
+      realMatrixCoeffs f (fromBlocks X 0 0 A) i •
+        ∑ j ∈ range i.val, X ^ j * E * A ^ (i.val - 1 - j) := by
+  simp [realMatrixSlope, powSlope_apply]
 
 variable {D : Set ℝ} {f : ℝ → ℂ} {A X : Matrix n n ℂ}
 
@@ -86,29 +81,30 @@ private theorem combined_order (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : �
     ContDiffOn ℝ (Fintype.card (n ⊕ n) - 1 : ℕ) f D := by
   rwa [Fintype.card_sum, ← two_mul]
 
-private theorem combined_spectrum (hA : spectrum ℂ A ⊆ Complex.ofReal '' D)
-    (hX : spectrum ℂ X ⊆ Complex.ofReal '' D) (E : Matrix n n ℂ) :
-    spectrum ℂ (fromBlocks X E 0 A) ⊆ Complex.ofReal '' D := by
+private theorem combined_spectrum {S : Set ℂ} (hA : spectrum ℂ A ⊆ S)
+    (hX : spectrum ℂ X ⊆ S) (E : Matrix n n ℂ) :
+    spectrum ℂ (fromBlocks X E 0 A) ⊆ S := by
   rw [spectrum_fromBlocks_zero₂₁]
   exact Set.union_subset hX hA
 
-/-- Keeping one argument fixed, the slope is continuous on the real-spectrum locus,
-including at coincident arguments. -/
+/-- Keeping one argument fixed, the slope is continuous when all spectral real parts
+lie in the given open set, including at coincident arguments. -/
 theorem continuousOn_realMatrixSlope (hD : IsOpen D)
     (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : ℕ) f D)
-    (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) :
-    ContinuousOn (realMatrixSlope f A) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} := by
+    (hA : spectrum ℂ A ⊆ Complex.re ⁻¹' D) :
+    ContinuousOn (realMatrixSlope f A) {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} := by
   have hc : ContinuousOn (fun X => realMatrixCoeffs f (fromBlocks X 0 0 A))
-      {X | spectrum ℂ X ⊆ Complex.ofReal '' D} :=
+      {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} :=
     (continuousOn_realMatrixCoeffs hD (combined_order hf)).comp
       (continuous_id.matrix_fromBlocks continuous_const continuous_const
         continuous_const).continuousOn (fun _ hX => combined_spectrum hA hX _)
   exact continuousOn_finsetSum _ fun i _ =>
     (continuousOn_pi.mp hc i).smul (continuous_powSlope A _).continuousOn
 
-private theorem realMatrixFunction_blocks (hD : IsOpen D)
-    (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : ℕ) f D)
+private theorem realMatrixFunction_blocks
     (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)
+    (hf : ∀ μ ∈ spectrum ℂ X ∪ spectrum ℂ A, ∀ j : ℕ, 0 < j →
+      j < (X.charpoly * A.charpoly).rootMultiplicity μ → ContDiffAt ℝ j f μ.re)
     (E : Matrix n n ℂ) :
     let c := realMatrixCoeffs f (fromBlocks X 0 0 A)
     realMatrixFunction f (fromBlocks X E 0 A) =
@@ -116,26 +112,61 @@ private theorem realMatrixFunction_blocks (hD : IsOpen D)
   have hc := realMatrixCoeffs_eq_of_charpoly_eq f
     (show (fromBlocks X E 0 A).charpoly = (fromBlocks X 0 0 A).charpoly by simp)
   dsimp only
-  rw [realMatrixFunction_eq_sum hD (combined_order hf) (combined_spectrum hA hX E), hc]
+  have hjet : ∀ μ ∈ spectrum ℂ (fromBlocks X E 0 A), ∀ j : ℕ, 0 < j →
+      j < jordanIndex (fromBlocks X E 0 A) μ → ContDiffAt ℝ j f μ.re := by
+    intro μ hμ j hj hj'
+    rw [spectrum_fromBlocks_zero₂₁] at hμ
+    apply hf μ hμ j hj
+    let B := fromBlocks X E 0 A
+    rw [jordanIndex_def] at hj'
+    have h := hj'.trans_le (Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd
+      B.charpoly_monic.ne_zero B.minpoly_dvd_charpoly μ)
+    simpa [B] using h
+  rw [realMatrixFunction_eq_sum (combined_spectrum hA hX E) hjet, hc]
   ext (i | i) (j | j) <;>
-    simp [realMatrixSlope, Matrix.sum_apply, fromBlocks_pow_slope]
+    simp [realMatrixSlope, Matrix.sum_apply, Matrix.fromBlocks_zero₂₁_pow, powSlope_apply]
 
-/-- **Block formula and exact difference.** The upper-right block depends linearly
-on the off-diagonal entry. At `X - A` it gives exactly the increment of the function. -/
-theorem realMatrixSlope_spec (hD : IsOpen D)
+/-- **Block formula and exact difference.** Only positive derivative orders below the
+combined root multiplicity are required. Disjoint simple spectra require no derivatives. -/
+theorem realMatrixSlope_spec
+    (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D)
+    (hf : ∀ μ ∈ spectrum ℂ X ∪ spectrum ℂ A, ∀ j : ℕ, 0 < j →
+      j < (X.charpoly * A.charpoly).rootMultiplicity μ → ContDiffAt ℝ j f μ.re) :
+    realMatrixSlope f A X (X - A) = realMatrixFunction f X - realMatrixFunction f A ∧
+      ∀ E, realMatrixFunction f (fromBlocks X E 0 A) =
+        fromBlocks (realMatrixFunction f X) (realMatrixSlope f A X E) 0
+          (realMatrixFunction f A) := by
+  have he := realMatrixFunction_blocks hA hX hf 0
+  rw [realMatrixFunction_def, primaryFunction_fromBlocks_zero₁₂_zero₂₁,
+    ← realMatrixFunction_def, ← realMatrixFunction_def] at he
+  obtain ⟨hx, -, -, ha⟩ := fromBlocks_inj.mp he
+  rw [hx, ha]
+  refine ⟨?_, realMatrixFunction_blocks hA hX hf⟩
+  simp [realMatrixSlope, powSlope_sub, smul_sub, sum_sub_distrib]
+
+/-- Uniform smoothness through order twice the dimension minus one suffices
+for all pairs of matrices with spectra in the given open set of real numbers. -/
+theorem realMatrixSlope_spec_of_contDiffOn (hD : IsOpen D)
     (hf : ContDiffOn ℝ (2 * Fintype.card n - 1 : ℕ) f D)
     (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) (hX : spectrum ℂ X ⊆ Complex.ofReal '' D) :
     realMatrixSlope f A X (X - A) = realMatrixFunction f X - realMatrixFunction f A ∧
       ∀ E, realMatrixFunction f (fromBlocks X E 0 A) =
         fromBlocks (realMatrixFunction f X) (realMatrixSlope f A X E) 0
           (realMatrixFunction f A) := by
-  have he := realMatrixFunction_blocks hD hf hA hX 0
-  rw [realMatrixFunction_def, primaryFunction_fromBlocks_zero₁₂_zero₂₁,
-    ← realMatrixFunction_def, ← realMatrixFunction_def] at he
-  obtain ⟨hx, -, -, ha⟩ := fromBlocks_inj.mp he
-  rw [hx, ha]
-  refine ⟨?_, realMatrixFunction_blocks hD hf hA hX⟩
-  simp [realMatrixSlope, powSlope_sub, smul_sub, sum_sub_distrib]
+  apply realMatrixSlope_spec hA hX
+  intro μ hμ j _ hj
+  have hm : μ.re ∈ D := by
+    obtain ⟨a, ha, rfl⟩ := Set.union_subset hX hA hμ
+    exact ha
+  let B := fromBlocks X (0 : Matrix n n ℂ) 0 A
+  have hj' : j < B.charpoly.rootMultiplicity μ := by simpa [B] using hj
+  classical
+  rw [← Polynomial.count_roots] at hj'
+  have hk := (hj'.trans_le (Multiset.count_le_card _ _)).trans_le
+    (Polynomial.card_roots' _)
+  rw [charpoly_natDegree_eq_dim] at hk
+  exact ((combined_order hf).contDiffAt (hD.mem_nhds hm)).of_le
+    (by exact_mod_cast (show j ≤ Fintype.card (n ⊕ n) - 1 by omega))
 
 /-- **Fréchet derivative within matrices with real spectrum.** At a matrix `A` with spectrum
 in the open set `D`, the two-point slope evaluated at `(A,A)` is a complex-linear derivative.
@@ -148,13 +179,18 @@ theorem hasFDerivWithinAt_realMatrixFunction (hD : IsOpen D)
       ∀ E, realMatrixFunction f (fromBlocks A E 0 A) =
         fromBlocks (realMatrixFunction f A) (realMatrixSlope f A A E) 0
           (realMatrixFunction f A) := by
-  refine ⟨?_, (realMatrixSlope_spec hD hf hA hA).2⟩
+  refine ⟨?_, (realMatrixSlope_spec_of_contDiffOn hD hf hA hA).2⟩
   rw [hasFDerivWithinAt_iff_isLittleO, Asymptotics.isLittleO_iff]
   intro ε hε
-  have ht := continuousOn_realMatrixSlope hD hf hA A hA
+  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hx
+  have ht : ContinuousWithinAt (realMatrixSlope f A) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} A :=
+    (continuousOn_realMatrixSlope hD hf (hA.trans hsub) A (hA.trans hsub)).mono
+      fun _ hX => Set.Subset.trans hX hsub
   filter_upwards [self_mem_nhdsWithin, Metric.tendsto_nhds.mp ht ε hε] with X hX he
   rw [dist_eq_norm] at he
-  rw [← (realMatrixSlope_spec hD hf hA hX).1]
+  rw [← (realMatrixSlope_spec_of_contDiffOn hD hf hA hX).1]
   exact ((realMatrixSlope f A X - realMatrixSlope f A A).le_opNorm (X - A)).trans
     (mul_le_mul_of_nonneg_right he.le (norm_nonneg _))
 

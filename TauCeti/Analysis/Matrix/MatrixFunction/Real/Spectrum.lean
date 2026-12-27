@@ -5,16 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+public import TauCeti.Analysis.Matrix.Eigenvalues.SortedRe
 public import TauCeti.Analysis.Calculus.DividedDifference.Hermite
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Block
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
-import TauCeti.Analysis.Polynomial.SymmetricPower
-import TauCeti.Topology.Instances.Matrix
-import TauCeti.Topology.Order.OrderStatistic
 
 /-!
 # Functions of a real variable on matrices with real spectrum
@@ -38,78 +33,12 @@ namespace TauCeti
 
 noncomputable section
 
-private def orderedRe {r : ℕ} (s : Sym ℂ r) (i : Fin r) : ℝ :=
-  orderStatistic i (Complex.re ∘ (Sym.ofFn_surjective s).choose)
+variable {n : Type*} [Fintype n] [DecidableEq n] {D : Set ℝ} {A : Matrix n n ℂ}
 
-private theorem orderedRe_ofFn {r : ℕ} (z : Fin r → ℂ) :
-    orderedRe (Sym.ofFn z) = (Complex.re ∘ z) ∘ Tuple.sort (Complex.re ∘ z) := by
-  obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.mp (Sym.ofFn_surjective (Sym.ofFn z)).choose_spec
-  funext i
-  have e := orderStatistic_comp_perm i
-    (Complex.re ∘ (Sym.ofFn_surjective (Sym.ofFn z)).choose) σ
-  rw [Function.comp_assoc, hσ] at e
-  rw [orderStatistic_def i (Complex.re ∘ z)] at e
-  exact e.symm
-
-private theorem continuous_orderedRe (r : ℕ) :
-    Continuous (orderedRe (r := r)) := by
-  apply Sym.continuous_iff_comp_ofFn.mpr
-  refine continuous_pi fun i => ?_
-  simp only [Function.comp_apply, orderedRe_ofFn]
-  simpa only [Function.comp_def, orderStatistic_def] using (continuous_orderStatistic i).comp
-    (show Continuous (fun z : Fin r → ℂ => Complex.re ∘ z) by fun_prop)
-
-variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- The real parts of the characteristic roots in increasing order with repetitions. -/
-def sortedEigenvalueRe (A : Matrix n n ℂ) : Fin (Fintype.card n) → ℝ :=
-  orderedRe ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm (fun i => A.charpoly.coeff i))
-
-/-- Ordering the real parts of the roots gives continuous real-valued coordinates. -/
-@[fun_prop]
-theorem continuous_sortedEigenvalueRe :
-    Continuous (sortedEigenvalueRe (n := n)) :=
-  (continuous_orderedRe _).comp ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm.continuous.comp
-    (continuous_pi fun i => continuous_charpoly_coeff i))
-
-/-- The real parts are ordered nondecreasingly. -/
-theorem monotone_sortedEigenvalueRe (A : Matrix n n ℂ) : Monotone (sortedEigenvalueRe A) := by
-  unfold sortedEigenvalueRe
-  obtain ⟨z, hz⟩ := Sym.ofFn_surjective
-    ((Sym.coeffHomeomorph ℂ (Fintype.card n)).symm fun i => A.charpoly.coeff i)
-  rw [← hz, orderedRe_ofFn]
-  exact Tuple.monotone_sort _
-
-/-- The sorted tuple lists all the real parts with their algebraic multiplicities. -/
-theorem map_sortedEigenvalueRe (A : Matrix n n ℂ) :
-    univ.val.map (sortedEigenvalueRe A) = A.charpoly.roots.map Complex.re := by
-  have h (s : Sym ℂ (Fintype.card n)) :
-      univ.val.map (orderedRe s) = (s : Multiset ℂ).map Complex.re := by
-    obtain ⟨z, rfl⟩ := Sym.ofFn_surjective s
-    rw [orderedRe_ofFn, Sym.coe_ofFn, ← Fin.univ_val_map, Multiset.map_map]
-    have he : Sym.ofFn ((Complex.re ∘ z) ∘ Tuple.sort (Complex.re ∘ z)) =
-        Sym.ofFn (Complex.re ∘ z) :=
-      (Sym.ofFn_eq_ofFn_iff.mpr ⟨Tuple.sort _, rfl⟩).symm
-    simpa only [Sym.coe_ofFn, Fin.univ_val_map] using
-      congrArg (fun s : Sym ℝ (Fintype.card n) => (s : Multiset ℝ)) he
-  rw [sortedEigenvalueRe, h, Sym.coeffHomeomorph_symm_apply,
-    Sym.coeffEquiv_symm_coeff_of_monic A.charpoly_monic (charpoly_natDegree_eq_dim A)]
-
-variable {D : Set ℝ} {A : Matrix n n ℂ}
-
-private theorem root_mem_iff {z : ℂ} : z ∈ A.charpoly.roots ↔ z ∈ spectrum ℂ A := by
-  rw [mem_roots A.charpoly_monic.ne_zero, mem_spectrum_iff_isRoot_charpoly]
-
-private theorem sortedEigenvalueRe_mem (hA : spectrum ℂ A ⊆ Complex.ofReal '' D)
-    (i : Fin (Fintype.card n)) : sortedEigenvalueRe A i ∈ D := by
-  have h : sortedEigenvalueRe A i ∈ univ.val.map (sortedEigenvalueRe A) :=
-    Multiset.mem_map.mpr ⟨i, Finset.mem_val.mpr (mem_univ _), rfl⟩
-  rw [map_sortedEigenvalueRe] at h
-  obtain ⟨z, hz, e⟩ := Multiset.mem_map.mp h
-  obtain ⟨a, ha, rfl⟩ := hA (root_mem_iff.mp hz)
-  rwa [← e, Complex.ofReal_re]
-
-private theorem jordanIndex_le_card (A : Matrix n n ℂ) (z : ℂ) :
+/-- Each Jordan index is bounded by the multiplicity of the corresponding real part
+in the sorted list of characteristic roots. -/
+theorem _root_.Matrix.jordanIndex_le_card_sortedEigenvalueRe
+    (A : Matrix n n ℂ) (z : ℂ) :
     jordanIndex A z ≤ #{i | sortedEigenvalueRe A i = z.re} := by
   classical
   rw [jordanIndex_def]
@@ -148,17 +77,17 @@ theorem realMatrixCoeffs_def (f : ℝ → ℂ) (A : Matrix n n ℂ) (i : Fin (Fi
 theorem realMatrixCoeffs_eq_of_charpoly_eq (f : ℝ → ℂ) {B : Matrix n n ℂ}
     (h : A.charpoly = B.charpoly) : realMatrixCoeffs f A = realMatrixCoeffs f B := by
   funext i
-  rw [realMatrixCoeffs, realMatrixCoeffs, sortedEigenvalueRe, sortedEigenvalueRe, h]
+  rw [realMatrixCoeffs, realMatrixCoeffs, sortedEigenvalueRe_eq_of_charpoly_eq h]
 
 variable {f : ℝ → ℂ}
 
-/-- Continuity of the coefficients on the real-spectrum locus, without a gap condition. -/
+/-- Coefficients vary continuously when all eigenvalue real parts lie in the open set. -/
 theorem continuousOn_realMatrixCoeffs (hD : IsOpen D)
     (hf : ContDiffOn ℝ (Fintype.card n - 1 : ℕ) f D) :
-    ContinuousOn (realMatrixCoeffs (n := n) f) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} := by
+    ContinuousOn (realMatrixCoeffs (n := n) f) {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} := by
   have h (g : ℂ →L[ℝ] ℝ) : ContinuousOn
       (fun X : Matrix n n ℂ => hermiteCoeffs (g ∘ f) (sortedEigenvalueRe X))
-      {X | spectrum ℂ X ⊆ Complex.ofReal '' D} :=
+      {X | spectrum ℂ X ⊆ Complex.re ⁻¹' D} :=
     (continuousOn_hermiteCoeffs hD (g.contDiff.comp_contDiffOn hf)).comp
       continuous_sortedEigenvalueRe.continuousOn
       (fun X hX => ⟨monotone_sortedEigenvalueRe X, sortedEigenvalueRe_mem hX⟩)
@@ -177,19 +106,19 @@ private theorem primaryFunction_ofReal_eq_sum (g : ℝ → ℝ)
       (p.map Complex.ofRealHom) := by
     rw [isHermiteInterpolant_iff]
     intro μ hμ j hj
-    have hk := hj.trans_le (jordanIndex_le_card A μ)
+    have hk := hj.trans_le (A.jordanIndex_le_card_sortedEigenvalueRe μ)
     obtain ⟨a, _, rfl⟩ := hA hμ
-    rw [iterate_derivative_map, show (a : ℂ) = Complex.ofRealHom a from rfl, eval_map_apply]
+    rw [iterate_derivative_map, ← Complex.ofRealHom_eq_coe, eval_map_apply]
     exact congrArg Complex.ofReal (eval_iterate_derivative_hermiteCoeffs g
       (monotone_sortedEigenvalueRe A) a hk)
   rw [primaryFunction_eq_aeval h]
   simp [p, Polynomial.map_sum, Algebra.smul_def]
 
-/-- **Polynomial representation with continuous coefficients.** For real spectrum in an
-open set, the real derivatives through order one less than the matrix size suffice. -/
-theorem realMatrixFunction_eq_sum (hD : IsOpen D)
-    (hf : ContDiffOn ℝ (Fintype.card n - 1 : ℕ) f D)
-    (hA : spectrum ℂ A ⊆ Complex.ofReal '' D) :
+/-- **Polynomial representation at a real spectrum.** Regularity is needed only at
+the eigenvalues and only for positive derivative orders below each Jordan index. -/
+theorem realMatrixFunction_eq_sum (hA : spectrum ℂ A ⊆ Complex.ofReal '' D)
+    (hf : ∀ μ ∈ spectrum ℂ A, ∀ j : ℕ, 0 < j → j < jordanIndex A μ →
+      ContDiffAt ℝ j f μ.re) :
     realMatrixFunction f A =
       ∑ i : Fin (Fintype.card n), realMatrixCoeffs f A i • A ^ i.val := by
   let jet (g : ℂ →L[ℝ] ℝ) := fun μ : ℂ => fun j : ℕ =>
@@ -198,17 +127,16 @@ theorem realMatrixFunction_eq_sum (hD : IsOpen D)
       primaryFunction A (jet Complex.reCLM + Complex.I • jet Complex.imCLM) := by
     rw [realMatrixFunction, primaryFunction_eq_iff]
     intro μ hμ j hj
-    have hcard := (hj.trans_le (jordanIndex_le_card A μ)).trans_le
-      (card_filter_le _ _)
-    rw [card_univ, Fintype.card_fin] at hcard
-    have hk : j ≤ Fintype.card n - 1 := by omega
-    obtain ⟨a, ha, rfl⟩ := hA hμ
-    have hd := hf.contDiffAt (hD.mem_nhds ha)
-    simp only [jet, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Complex.ofReal_re,
-      Complex.reCLM.iteratedDeriv_comp_left hd (i := j) (by exact_mod_cast hk),
-      Complex.imCLM.iteratedDeriv_comp_left hd (i := j) (by exact_mod_cast hk)]
+    rcases Nat.eq_zero_or_pos j with rfl | hj₀
+    · simp only [jet, Pi.add_apply, Pi.smul_apply, smul_eq_mul, iteratedDeriv_zero,
+        Function.comp_apply, Complex.reCLM_apply, Complex.imCLM_apply, mul_comm Complex.I]
+      exact (Complex.re_add_im _).symm
+    have hd := hf μ hμ j hj₀ hj
+    simp only [jet, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
+      Complex.reCLM.iteratedDeriv_comp_left hd (i := j) le_rfl,
+      Complex.imCLM.iteratedDeriv_comp_left hd (i := j) le_rfl]
     simpa only [Complex.reCLM_apply, Complex.imCLM_apply, mul_comm Complex.I] using
-      (Complex.re_add_im (iteratedDeriv j f a)).symm
+      (Complex.re_add_im (iteratedDeriv j f μ.re)).symm
   rw [h, primaryFunction_add, primaryFunction_smul]
   unfold jet
   rw [primaryFunction_ofReal_eq_sum _ hA, primaryFunction_ofReal_eq_sum _ hA, Finset.smul_sum,
@@ -220,10 +148,20 @@ order `N` whose spectrum is contained in that set of real numbers. -/
 theorem continuousOn_realMatrixFunction (hD : IsOpen D)
     (hf : ContDiffOn ℝ (Fintype.card n - 1 : ℕ) f D) :
     ContinuousOn (realMatrixFunction (n := n) f) {X | spectrum ℂ X ⊆ Complex.ofReal '' D} := by
-  refine ContinuousOn.congr ?_ (fun _ hX => realMatrixFunction_eq_sum hD hf hX)
-  exact continuousOn_finsetSum _ fun i _ =>
-    (continuousOn_pi.mp (continuousOn_realMatrixCoeffs hD hf) i).smul
-      (continuousOn_id.pow _)
+  have hc := continuousOn_realMatrixCoeffs (n := n) hD hf
+  have hsub : Complex.ofReal '' D ⊆ Complex.re ⁻¹' D := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact hx
+  refine ContinuousOn.congr ?_ fun X hX => realMatrixFunction_eq_sum hX ?_
+  · exact continuousOn_finsetSum _ fun i _ =>
+      (continuousOn_pi.mp (hc.mono (fun _ hx => Set.Subset.trans hx hsub)) i).smul
+        (continuousOn_id.pow _)
+  intro μ hμ j _ hj
+  have hcard := (hj.trans_le (X.jordanIndex_le_card_sortedEigenvalueRe μ)).trans_le
+    (card_filter_le _ _)
+  rw [card_univ, Fintype.card_fin] at hcard
+  exact (hf.contDiffAt (hD.mem_nhds (hsub (hX hμ)))).of_le
+    (by exact_mod_cast (show j ≤ Fintype.card n - 1 by omega))
 
 end
 
