@@ -39,11 +39,11 @@ open Coalgebra TensorProduct WithConv
 namespace TauCeti.ConstantGroup
 
 variable {R C D Γ : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
-  [Bialgebra R D] [Group Γ] [Finite Γ] {f : C →ₐc[R] D} {s : Γ →* WithConv (C →ₐ[R] R)}
+  [Bialgebra R D] [Finite Γ] {f : C →ₐc[R] D}
 
 section Values
 
-variable {p : coordinateRing R Γ →ₐc[R] C}
+variable [Monoid Γ] {s : Γ →* WithConv (C →ₐ[R] R)} {p : coordinateRing R Γ →ₐc[R] C}
   (hp : ∀ γ x, f.restrictMulRight (s γ) (p x) = algebraMap R D (eval R Γ γ x))
 include hp
 
@@ -61,7 +61,8 @@ end Values
 
 namespace IsSplitExtension
 
-variable {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
+variable [Group Γ] {s : Γ →* WithConv (C →ₐ[R] R)} {ρ : Representation R Γ D}
+  (h : IsSplitExtension f s ρ)
 
 private noncomputable def projectionAlgHom : coordinateRing R Γ →ₐ[R] C :=
   h.algEquiv.symm.toAlgHom.comp (AlgHom.pi fun γ ↦ (Algebra.ofId R D).comp (eval R Γ γ))

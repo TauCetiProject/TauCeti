@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.SplitExtension.Basic
 # The first power of a split extension
 
 The first power of an affine group `G`, that is, its power indexed by `Unit`, is isomorphic to `G`.
-So the first power of a split extension of a finite group by an affine group is a split extension
+So the first power of a split extension of a finite monoid by an affine group is a split extension
 (`TauCeti.ConstantGroup.IsSplitExtension.tensorPower_unit`).
 -/
 
@@ -24,7 +24,7 @@ universe u
 
 namespace TauCeti.ConstantGroup
 
-variable {R Q : Type u} [CommRing R] [Group Q] {H N : CommHopfAlgCat.{u} R} {n : H ⟶ N}
+variable {R Q : Type u} [CommRing R] [Monoid Q] {H N : CommHopfAlgCat.{u} R} {n : H ⟶ N}
   {s : Q →* WithConv (H →ₐ[R] R)} {ρ : Representation R Q N}
 
 /-- The first power of a split extension is a split extension. -/

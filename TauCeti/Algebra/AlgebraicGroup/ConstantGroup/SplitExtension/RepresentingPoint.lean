@@ -43,11 +43,10 @@ universe u
 
 namespace TauCeti.ConstantGroup
 
-variable {R Q C D : Type u} [CommRing R] [Group Q] [Finite Q] [CommRing C] [HopfAlgebra R C]
-  [CommRing D] [HopfAlgebra R D] {p : coordinateRing R Q →ₐc[R] C} [Comodule R C R[Q]]
-  {f : C →ₐc[R] D}
+variable {R Q C D : Type u} [CommRing R] [Finite Q] [CommSemiring C] [CommSemiring D]
+  [Bialgebra R D]
 
-variable (R Q C) in
+variable (R Q C) [Bialgebra R C] [Comodule R C R[Q]] in
 /-- The group algebra `R[Q]` with a coaction of `C`, as a representation on a finite projective
 module. -/
 noncomputable abbrev groupAlgebraRep : (FGComoduleCat.isProjective.{u, u, u} R C).FullSubcategory :=
@@ -55,6 +54,8 @@ noncomputable abbrev groupAlgebraRep : (FGComoduleCat.isProjective.{u, u, u} R C
 
 namespace IsRegularCoaction
 
+variable [Monoid Q] [Bialgebra R C] {p : coordinateRing R Q →ₐc[R] C} [Comodule R C R[Q]]
+  {f : C →ₐc[R] D}
 variable (hC : IsRegularCoaction p) (hn : ∀ x, f (p x) = algebraMap R D (eval R Q 1 x))
 
 /-- The element `1` of the group algebra of `Q`, as a morphism from the unit to the restriction of
@@ -125,8 +126,10 @@ end IsRegularCoaction
 /-- Each `N`-equivariant map `V ⟶ U` between representations of a split extension `L` comes from
 exactly one `L`-equivariant map from the tensor product of `V` and the regular representation of
 `Q`. -/
-theorem IsSplitExtension.isRepresentingPoint_point {s : Q →* WithConv (C →ₐ[R] R)}
-    {ρ : Representation R Q D} (h : IsSplitExtension f s ρ) (hC : IsRegularCoaction p)
+theorem IsSplitExtension.isRepresentingPoint_point [Group Q] [HopfAlgebra R C]
+    {p : coordinateRing R Q →ₐc[R] C} [Comodule R C R[Q]] {f : C →ₐc[R] D}
+    {s : Q →* WithConv (C →ₐ[R] R)} {ρ : Representation R Q D}
+    (h : IsSplitExtension f s ρ) (hC : IsRegularCoaction p)
     (hs : ∀ y x, (s y).ofConv (p x) = eval R Q y x)
     (hn : ∀ x, f (p x) = algebraMap R D (eval R Q 1 x)) :
     (corestrictProjective f.toCoalgHom).IsRepresentingPoint (hC.point hn) := by

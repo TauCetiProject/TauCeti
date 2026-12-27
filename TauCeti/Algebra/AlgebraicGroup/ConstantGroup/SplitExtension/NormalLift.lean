@@ -52,7 +52,9 @@ section NormalLift
 
 open Comodule
 
-variable {R Γ C : Type*} [CommRing R] [Group Γ] [CommSemiring C] [HopfAlgebra R C]
+section Lift
+
+variable {R Γ C : Type*} [CommSemiring R] [Group Γ] [CommSemiring C] [HopfAlgebra R C]
   {s : Γ →* WithConv (C →ₐ[R] R)} {V U : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
   [AddCommMonoid U] [Module R U] [Comodule R C U]
 
@@ -78,6 +80,12 @@ theorem normalLift_tmul_single (a : V →ₗ[R] U) (v : V) (x : Γ) :
       basePointsRepresentation (H := C) U (s x)
         (a (basePointsRepresentation (H := C) V (s x⁻¹) v)) :=
   LinearMap.congr_fun (Representation.leftRegularMapEquiv_symm_single (conjRep s V U) x a) v
+
+end Lift
+
+variable {R Γ C : Type*} [CommRing R] [Group Γ] [CommSemiring C] [HopfAlgebra R C]
+  {s : Γ →* WithConv (C →ₐ[R] R)} {V U : Type*} [AddCommMonoid V] [Module R V] [Comodule R C V]
+  [AddCommMonoid U] [Module R U] [Comodule R C U]
 
 variable [Finite Γ] {p : coordinateRing R Γ →ₐc[R] C}
   (hs : ∀ γ x, (s γ).ofConv (p x) = eval R Γ γ x) [Comodule R C R[Γ]] (hC : IsRegularCoaction p)

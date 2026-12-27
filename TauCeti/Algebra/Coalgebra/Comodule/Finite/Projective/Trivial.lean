@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.Finite.SumOfUnits
+import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 /-!
 # Finite projective comodules over the base ring
@@ -19,22 +19,23 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u w
 
 namespace TauCeti.FGComoduleCat
 
-variable {R : Type u} [CommRing R] {V W : (isProjective.{u, u, u} R R).FullSubcategory}
+variable {R : Type u} [CommSemiring R] {V W : (isProjective.{u, u, w} R R).FullSubcategory}
 
 /-- A linear map between finite projective comodules over the base ring, as a morphism. -/
 noncomputable def ofLinearMap (a : V.obj →ₗ[R] W.obj) : V ⟶ W :=
-  ObjectProperty.homMk <| ofFixed (Comodule.fixedSubcomodule_self_eq_top R _) a fun _ ↦
-    Comodule.mem_fixedSubcomodule.mpr <|
-      Comodule.fixedSubcomodule_eq_top_iff.mp (Comodule.fixedSubcomodule_self_eq_top R _) _
+  ObjectProperty.homMk <| FGComoduleCat.ofHom <|
+    Comodule.Hom.ofFixed (Comodule.fixedSubcomodule_self_eq_top R _) a fun _ ↦
+      Comodule.mem_fixedSubcomodule.mpr <|
+        Comodule.fixedSubcomodule_eq_top_iff.mp (Comodule.fixedSubcomodule_self_eq_top R _) _
 
 /-- The linear map under `ofLinearMap a` is `a`. -/
 @[simp]
 theorem ofLinearMap_hom_toLinearMap (a : V.obj →ₗ[R] W.obj) :
     (ofLinearMap a).hom.hom.toLinearMap = a :=
-  ofFixed_hom_toLinearMap _ _ _
+  Comodule.Hom.ofFixed_toLinearMap _ _ _
 
 end TauCeti.FGComoduleCat

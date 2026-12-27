@@ -14,12 +14,17 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 Let `K : A ⥤ D` be a monoidal functor, and let `d : 𝟙 ⟶ K(C)` be a point such that each morphism
 `K(V) ⟶ K(U)` comes from exactly one morphism `V ⊗ C ⟶ U`. For example, `K` is the restriction of
 representations to a normal subgroup with finite quotient `Q`, and `C` is the regular representation
-of `Q`. Let `F : A ⥤ E` be another monoidal functor with a point `c : 𝟙 ⟶ F(C)`. Then `F` extends to
-the morphisms `K(V) ⟶ K(U)`: insert the point `c` and apply `F` to the morphism `V ⊗ C ⟶ U`.
+of `Q`. Let `F : A ⥤ E` be another monoidal functor. Each point `c : 𝟙 ⟶ F(C)` gives a family of
+maps from the morphisms `K(V) ⟶ K(U)` to the morphisms `F(V) ⟶ F(U)`: insert the point `c` and apply
+`F` to the morphism `V ⊗ C ⟶ U`. For an arbitrary point `c` this family need not extend `F`.
 
-If both points are compatible with a counit `C ⟶ 𝟙`, a comultiplication `C ⟶ C ⊗ C` and the
-braiding, the extension respects composition and the tensor product. It is the only extension with
-these properties that sends `d` to `c`.
+If both points are group-like, that is, compatible with a counit `C ⟶ 𝟙` and a comultiplication
+`C ⟶ C ⊗ C`, the family agrees with `F` on the morphisms `K(j)` and respects identities and
+composition. The family always respects the tensor product with an object on the left. If both
+points are also compatible with the braiding, it respects the tensor product with an object on the
+right.
+Each extension of `F` that respects composition and the tensor product on the left and that sends
+`d` to `c` is this family. The docstrings below call the family the extension of `F`.
 
 ## Main definitions
 
@@ -30,7 +35,8 @@ these properties that sends `d` to `c`.
 * `CategoryTheory.Functor.IsRepresentingPoint`: a point that represents the morphisms between the
   values of a functor.
 * `CategoryTheory.Functor.IsRepresentingPoint.extend` and
-  `CategoryTheory.Functor.IsRepresentingPoint.extendLinearMap`: the extension of a functor.
+  `CategoryTheory.Functor.IsRepresentingPoint.extendLinearMap`: the family of maps, and its maps as
+  linear maps.
 
 ## Main results
 
@@ -78,7 +84,7 @@ theorem tensorPoint_comp_map_whiskerRight (c : 𝟙_ E ⟶ F.obj C) (j : V ⟶ U
   simp only [tensorPoint, Category.assoc]
   rw [← μ_natural_left, whisker_exchange_assoc, ← rightUnitor_inv_naturality_assoc]
 
-/-- The insertion of the unit map is the inverse of the right unitor. -/
+/-- The insertion of the unit map is the image under `F` of the inverse right unitor of `V`. -/
 theorem tensorPoint_ε (V : A) : F.tensorPoint V (ε F) = F.map (ρ_ V).inv :=
   Functor.LaxMonoidal.right_unitality_inv F V
 
@@ -280,8 +286,9 @@ theorem lift_eq {a : K.obj V ⟶ K.obj U} {b : V ⊗ C ⟶ U}
     (hb : K.tensorPoint V d ≫ K.map b = a) : hr.lift a = b :=
   ((hr.existsUnique a).choose_spec.2 b hb).symm
 
-/-- The extension of `F` to a morphism `a : K(V) ⟶ K(U)`: insert the point `c` and apply `F` to the
-morphism `V ⊗ C ⟶ U` of `a`. -/
+/-- The morphism `F(V) ⟶ F(U)` of a morphism `a : K(V) ⟶ K(U)`: insert the point `c` and apply `F`
+to the morphism `V ⊗ C ⟶ U` of `a`. If both points are group-like, this extends `F` (`extend_map`,
+`extend_comp`). -/
 noncomputable def extend (F : A ⥤ E) [F.LaxMonoidal] (c : 𝟙_ E ⟶ F.obj C)
     (a : K.obj V ⟶ K.obj U) : F.obj V ⟶ F.obj U :=
   F.tensorPoint V c ≫ F.map (hr.lift a)

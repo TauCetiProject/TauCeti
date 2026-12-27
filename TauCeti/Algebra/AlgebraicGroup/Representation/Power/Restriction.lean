@@ -61,6 +61,13 @@ instance : (repRestrictProjective n).Linear R :=
   inferInstanceAs
     ((CoalgHom.corestrictProjective.{u, u, u, u} (diagonalHom n Unit).hom.toCoalgHom).Linear R)
 
+/-- The restriction to a subgroup on objects is the corestriction of the comodule. -/
+@[simp]
+theorem repRestrictProjective_obj_obj (V : PowerRep R H Unit) :
+    ((repRestrictProjective n).obj V).obj =
+      (corestrict (diagonalHom n Unit).hom.toCoalgHom).obj V.obj :=
+  (rfl)
+
 /-- The restriction to a subgroup does not change the linear map under a morphism. -/
 @[simp]
 theorem repRestrictProjective_map_toLinearMap {V U : PowerRep R H Unit} (f : V ⟶ U) :
@@ -92,13 +99,13 @@ theorem repRestrictProjective_δ_apply :
 
 /-- The restriction of the representations of `G^I` to the subgroup `N` of the diagonal. -/
 -- Reducible, because instance search must find the monoidal structure of the composite.
-noncomputable abbrev repDiagonalRestrictProjective (I : Type) [Finite I] :
+noncomputable abbrev repDiagonalRestrictProjective (I : Type*) [Finite I] :
     PowerRep R H I ⥤ (isProjective.{u, u, u} R N).FullSubcategory :=
   PowerRep.diagonal R H I ⋙ repRestrictProjective n
 
 /-! ### Representations on which the subgroup acts trivially -/
 
-variable {n} {K : CommHopfAlgCat.{u} R} {p : K ⟶ H} {I : Type} [Finite I]
+variable {n} {K : CommHopfAlgCat.{u} R} {p : K ⟶ H} {I : Type*} [Finite I]
   (hn : ∀ x, n.hom (p.hom x) = algebraMap R N (Coalgebra.counit (R := R) x))
 include hn
 

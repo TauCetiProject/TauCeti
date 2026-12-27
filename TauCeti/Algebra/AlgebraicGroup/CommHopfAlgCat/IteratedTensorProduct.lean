@@ -330,7 +330,7 @@ theorem iteratedTensorProductDesc_comp (H : ι → CommHopfAlgCat.{max u w} R)
 /-- The first tensor power is the Hopf algebra: the map from the first power which is the identity
 on the factor, followed by the inclusion of the factor, is the identity. -/
 @[reassoc (attr := simp)]
-theorem iteratedTensorProductDesc_id_comp_includeFactor (H : CommHopfAlgCat.{u} R) :
+theorem iteratedTensorProductDesc_id_comp_includeFactor (H : CommHopfAlgCat.{max u w} R) :
     (iteratedTensorProductDesc R _ fun _ : Unit ↦ 𝟙 H) ≫ includeFactor R (fun _ : Unit ↦ H) () =
       𝟙 _ :=
   iteratedTensorProduct_hom_ext R _ fun _ ↦ by

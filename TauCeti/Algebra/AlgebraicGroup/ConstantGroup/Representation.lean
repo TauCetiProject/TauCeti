@@ -164,12 +164,13 @@ section Regular
 
 open scoped MonoidAlgebra
 
-variable {R : Type u} [CommRing R] {G : Type v} [Group G] [Finite G]
+variable {R : Type u} [CommRing R] {G : Type v} [Finite G]
   {C : Type w} [CommSemiring C] [Bialgebra R C]
 
 /-- A coaction of `C` on the group algebra `R[G]` is the left regular representation of `G`,
-inflated along the coordinate map `p` of a homomorphism to the constant group of `G`. -/
-structure IsRegularCoaction (p : coordinateRing R G →ₐc[R] C) [Comodule R C R[G]] : Prop where
+inflated along the coordinate map `p` of a homomorphism to the constant monoid of `G`. -/
+structure IsRegularCoaction [Monoid G] (p : coordinateRing R G →ₐc[R] C) [Comodule R C R[G]] :
+    Prop where
   /-- The coaction at an element `x` of the group is the sum of `g * x ⊗ p (δ_g)` over all `g`. -/
   coact_single [Fintype G] (x : G) :
     Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R)) =
@@ -177,7 +178,7 @@ structure IsRegularCoaction (p : coordinateRing R G →ₐc[R] C) [Comodule R C 
 
 variable (R G) in
 /-- The comodule of the left regular representation has the regular coaction. -/
-theorem isRegularCoaction_leftRegular [i : Fintype G] :
+theorem isRegularCoaction_leftRegular [Group G] [i : Fintype G] :
     letI := representationComodule R (Representation.leftRegular R G)
     IsRegularCoaction (BialgHom.id R (coordinateRing R G)) := by
   let := representationComodule R (Representation.leftRegular R G)
@@ -189,7 +190,8 @@ theorem isRegularCoaction_leftRegular [i : Fintype G] :
 
 namespace IsRegularCoaction
 
-variable {p : coordinateRing R G →ₐc[R] C} [Comodule R C R[G]] (hC : IsRegularCoaction p)
+variable [Monoid G] {p : coordinateRing R G →ₐc[R] C} [Comodule R C R[G]]
+  (hC : IsRegularCoaction p)
 include hC
 
 /-- A corestriction of a regular coaction is a regular coaction. -/
