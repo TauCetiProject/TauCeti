@@ -71,8 +71,8 @@ the left ideals they generate, it preserves the left ideal which defines `V(λ)`
 theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
     (hc : ∀ c, σ (algebraMap K U c) = algebraMap K U (τ c)) (hk : ∀ y, σ (k D q y) = k D q (-y))
     (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
-    (hf : ∀ i, let n := (D.coweight lam i).toNat + 1
-      σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    (hf : ∀ i, σ (f D q i ^ ((D.coweight lam i).toNat + 1)) ∈
+      Submodule.span U {f D q i ^ ((D.coweight lam i).toNat + 1)}) :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap := by
   refine span_integrableRelations_le_comap_of_generators (fun y => ?_)
@@ -88,8 +88,8 @@ generators and defining lowering powers preserves the defining left ideal of `V(
 theorem _root_.AlgHom.span_integrableRelations_le_comap_of_fix_torus (g : U →ₐ[K] U)
     (hk : ∀ y, g (k D q y) = k D q y)
     (he : ∀ i, g (e D q i) ∈ Submodule.span U {e D q i})
-    (hf : ∀ i, let n := (D.coweight lam i).toNat + 1
-      g (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    (hf : ∀ i, g (f D q i ^ ((D.coweight lam i).toNat + 1)) ∈
+      Submodule.span U {f D q i ^ ((D.coweight lam i).toNat + 1)}) :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap g.toRingHom.toSemilinearMap := by
   refine span_integrableRelations_le_comap_of_generators (fun y => ?_)

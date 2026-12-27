@@ -370,8 +370,9 @@ theorem halfEquivInv_symm_mem_integrableKernel_iff (lam : X) (hq : q ≠ 0)
         halfGenerator _ (cartanBraiding_symm D q⁻¹) i ^ ((D.coweight lam i).toNat + 1) := by
       simp [φ]
     exact congrArg (fun z => Submodule.span _ {z}) hpow
-  rw [← hmap, Submodule.mem_map_equiv]
-  rfl
+  have hsymm : e.symm x = φ.symm x :=
+    RingEquiv.symm_toSemilinearEquiv_symm_apply φ.toRingEquiv.symm x
+  rw [← hmap, Submodule.mem_map_equiv, hsymm]
 
 variable (D q) in
 theorem halfGenerator_pow_mem_integrableKernel (lam : X) (i : ι) :

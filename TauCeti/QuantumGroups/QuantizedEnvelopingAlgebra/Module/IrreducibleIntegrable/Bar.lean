@@ -69,7 +69,6 @@ theorem span_integrableRelations_le_comap_lusztigBar :
       rw [RingHom.coe_coe, lusztigBar_e]
       exact Submodule.mem_span_singleton_self _)
     (fun i => by
-      dsimp only
       rw [RingHom.coe_coe, map_pow, lusztigBar_f]
       exact Submodule.mem_span_singleton_self _)
 

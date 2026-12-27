@@ -58,19 +58,40 @@ local notation "𝒢'" => halfGradedPiece (cartanBraiding D q⁻¹) (cartanBraid
 
 variable (hq : q ≠ 0)
 
+variable (D) in
 /-- The linear map from Kashiwara's half algebra given by acting on `v` via the embedding. -/
 noncomputable def kashiwaraEmbeddingSmul (v : M) : H' →ₗ[K] M :=
   (kashiwaraEmbedding D hq).toLinearMap.smulRight v
 
 /-- Evaluating `kashiwaraEmbeddingSmul` amounts to acting by the embedded element. -/
 theorem kashiwaraEmbeddingSmul_apply (v : M) (x : H') :
-    kashiwaraEmbeddingSmul hq v x = kashiwaraEmbedding D hq x • v := (rfl)
+    kashiwaraEmbeddingSmul D hq v x = kashiwaraEmbedding D hq x • v := (rfl)
+
+/-- The unit of the half algebra evaluates to the given vector. -/
+@[simp]
+theorem kashiwaraEmbeddingSmul_one (v : M) : kashiwaraEmbeddingSmul D hq v 1 = v := by
+  simp [kashiwaraEmbeddingSmul_apply]
+
+/-- Evaluation intertwines left multiplication with the action through Kashiwara's
+embedding. -/
+@[simp]
+theorem kashiwaraEmbeddingSmul_mul (v : M) (x y : H') :
+    kashiwaraEmbeddingSmul D hq v (x * y) =
+      kashiwaraEmbedding D hq x • kashiwaraEmbeddingSmul D hq v y := by
+  simp only [kashiwaraEmbeddingSmul_apply, map_mul, mul_smul]
+
+/-- A simple generator evaluates to the action of `fᵢ = Fᵢ Kᵢ` on the given vector. -/
+@[simp]
+theorem kashiwaraEmbeddingSmul_generator (v : M) (i : ι) :
+    kashiwaraEmbeddingSmul D hq v (halfGenerator _ (cartanBraiding_symm D q⁻¹) i) =
+      normalizedF D q i • v := by
+  rw [kashiwaraEmbeddingSmul_apply, kashiwaraEmbedding_generator]
 
 /-- On a vector of weight `λ`, evaluation of degree `ν` in Kashiwara's half algebra is
 Lusztig's evaluation multiplied by `q^(c(ν) + ⟨λ, κ_ν⟩)`. -/
 theorem kashiwaraEmbeddingSmul_eq_smul_of_mem_halfGradedPiece
     (hv : v ∈ weightSpace D q M lam) {ν : ι →₀ ℕ} {x : H'} (hx : x ∈ 𝒢' ν) :
-    kashiwaraEmbeddingSmul hq v x =
+    kashiwaraEmbeddingSmul D hq v x =
       q ^ (D.kashiwaraExponent ν + D.pairing lam (D.degreeTorus ν)) •
         (negativeHalfInv D hq x • v) := by
   rw [kashiwaraEmbeddingSmul_apply, ← kashiwaraEquiv_negativeHalfInv, negativeHalfInv_apply]
@@ -80,7 +101,7 @@ theorem kashiwaraEmbeddingSmul_eq_smul_of_mem_halfGradedPiece
 /-- Degree `ν` of Kashiwara's half algebra sends weight `λ` to weight `λ - wt(ν)`. -/
 theorem kashiwaraEmbeddingSmul_mem_weightSpace (hv : v ∈ weightSpace D q M lam)
     {ν : ι →₀ ℕ} {x : H'} (hx : x ∈ 𝒢' ν) :
-    kashiwaraEmbeddingSmul hq v x ∈ weightSpace D q M (lam - D.degreeWeight ν) := by
+    kashiwaraEmbeddingSmul D hq v x ∈ weightSpace D q M (lam - D.degreeWeight ν) := by
   rw [kashiwaraEmbeddingSmul_eq_smul_of_mem_halfGradedPiece hq hv hx, negativeHalfInv_apply]
   exact Submodule.smul_mem _ _ (negativeHalf_smul_mem_weightSpace hv
     (halfEquivInv_symm_mem_halfGradedPiece _ _ _ hx) (sub_add_cancel _ _))
@@ -89,7 +110,7 @@ theorem kashiwaraEmbeddingSmul_mem_weightSpace (hv : v ∈ weightSpace D q M lam
 Kashiwara's normalization. -/
 private theorem exists_kashiwaraEmbeddingSmul_eq (hv : v ∈ weightSpace D q M lam)
     {ν : ι →₀ ℕ} {x : H} (hx : x ∈ 𝒢 ν) :
-    ∃ y ∈ 𝒢' ν, kashiwaraEmbeddingSmul hq v y = negativeHalfSmul v x := by
+    ∃ y ∈ 𝒢' ν, kashiwaraEmbeddingSmul D hq v y = negativeHalfSmul v x := by
   let c := q ^ (D.kashiwaraExponent ν + D.pairing lam (D.degreeTorus ν))
   let φ := halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
     (cartanBraiding_inv_mul_cancel D hq)
@@ -103,7 +124,7 @@ private theorem exists_kashiwaraEmbeddingSmul_eq (hv : v ∈ weightSpace D q M l
 theorem kashiwaraEmbeddingSmul_surjective (hv : v ∈ weightSpace D q M lam)
     (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
-    Function.Surjective (kashiwaraEmbeddingSmul (D := D) hq v) := by
+    Function.Surjective (kashiwaraEmbeddingSmul D hq v) := by
   classical
   rw [← LinearMap.range_eq_top]
   refine Submodule.eq_top_iff'.mpr fun m => ?_
@@ -116,11 +137,12 @@ theorem kashiwaraEmbeddingSmul_surjective (hv : v ∈ weightSpace D q M lam)
 
 /-- For generic `q`, evaluating degree `ν` on a highest-weight generator of weight `λ`
 surjects onto the weight space of weight `λ - wt(ν)`. -/
-theorem map_halfGradedPiece_kashiwaraEmbeddingSmul (hgen : IsGenericQuantumParameter q)
+theorem weightSpace_eq_map_kashiwaraEmbeddingSmul (hgen : IsGenericQuantumParameter q)
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (ν : ι →₀ ℕ) :
-    (𝒢' ν).map (kashiwaraEmbeddingSmul hgen.ne_zero v) =
-      weightSpace D q M (lam - D.degreeWeight ν) := by
+    weightSpace D q M (lam - D.degreeWeight ν) =
+      (𝒢' ν).map (kashiwaraEmbeddingSmul D hgen.ne_zero v) := by
+  symm
   refine le_antisymm (Submodule.map_le_iff_le_comap.mpr
     fun _ hx => kashiwaraEmbeddingSmul_mem_weightSpace hgen.ne_zero hv hx) ?_
   rw [weightSpace_eq_map_negativeHalfSmul hgen hv he hspan (sub_add_cancel lam _)]
