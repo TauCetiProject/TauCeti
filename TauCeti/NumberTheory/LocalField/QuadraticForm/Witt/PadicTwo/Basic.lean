@@ -56,6 +56,10 @@ splits the residue. The even-rank classes form a different subgroup of order `16
 * `TauCeti.wittRingPadicTwoEquiv`: the coordinate equivalence `ℤ/8 × ℤ/2 × ℤ/2 ≃+ W(ℚ_2)`.
 * `TauCeti.kerResidueParityPadicTwoEquiv`: the equivalence `ℤ/8 × ℤ/2 ≃+ ker(W(ℚ_2) → ℤ/2)`
   onto the kernel of the residue at `2`, sending `(a, e)` to `a u + e c`.
+* `TauCeti.kerMulOneFoldPfisterClassNegThreePadicTwoEquiv`: the equivalence
+  `ℤ/4 × ℤ/2 ≃+ ann(c)` onto the annihilator of `c`, sending `(a, e)` to `a (2u) + e c`.
+* `TauCeti.spanOneFoldPfisterClassNegThreePadicTwoEquiv`: the equivalence `ℤ/2 × ℤ/2 ≃+ (c)`
+  onto the principal ideal `(c)`, sending `(e, f)` to `e c + f (4u)`.
 
 ## Main results
 
@@ -77,6 +81,9 @@ splits the residue. The even-rank classes form a different subgroup of order `16
   `a u + b v + e c` exactly when `a` is even and `b = 0`.
 * `TauCeti.wittRingPadicTwoEquiv_mem_span_oneFoldPfisterClass_neg_three_iff`: `a u + b v + e c`
   lies in the principal ideal `(c)` exactly when `4 ∣ a` and `b = 0`.
+* `TauCeti.natCard_ker_mulLeft_oneFoldPfisterClass_neg_three_padicTwo` and
+  `TauCeti.natCard_span_oneFoldPfisterClass_neg_three_padicTwo`: `ann(c)` has `8` elements and
+  `(c)` has `4`.
 * `TauCeti.oneFoldPfisterClass_neg_three_padicTwo`: `c = ⟨⟨5⟩⟩ = ⟨1, -5⟩`.
 * `TauCeti.oneFoldPfisterClass_three_padicTwo`: `⟨⟨3⟩⟩ = ⟨1, -3⟩ = 2u + c`.
 * `TauCeti.residueParity_wittRingPadicTwoEquiv`: the residue at `2` of `a u + b v + e c` is `b`.
@@ -335,6 +342,102 @@ theorem oneFoldPfisterClass_three_padicTwo :
     Units.ext (by simp)
   rw [h3, oneFoldPfisterClass_mul, oneFoldPfisterClass_neg_one_mul,
     two_nsmul_oneFoldPfisterClass_neg_three_padicTwo, sub_zero, oneFoldPfisterClass_neg_one]
+
+/-! ### The annihilator of `c` and the principal ideal `(c)` -/
+
+/-- An additive equivalence from `A` onto an ideal `S` of `W(ℚ_2)`, given an injective map `g`
+into the coordinates whose image consists of the coordinates of the elements of `S`. -/
+private noncomputable def coordSubgroupEquiv {A : Type*} [AddCommGroup A]
+    (g : A →+ ZMod 8 × ZMod 2 × ZMod 2) (hg : Function.Injective g)
+    (S : Submodule (WittRing ℚ_[2]) (WittRing ℚ_[2]))
+    (hS : ∀ t, wittRingPadicTwoEquiv t ∈ S ↔ t ∈ Set.range g) : A ≃+ S :=
+  AddEquiv.ofBijective
+    ((wittRingPadicTwoEquiv.toAddMonoidHom.comp g).codRestrict S.toAddSubgroup
+      fun a ↦ (hS _).mpr ⟨a, rfl⟩)
+    ⟨fun _ _ h ↦ hg (wittRingPadicTwoEquiv.injective (congrArg Subtype.val h)),
+      fun ⟨x, hx⟩ ↦ by
+        obtain ⟨t, rfl⟩ := wittRingPadicTwoEquiv.surjective x
+        obtain ⟨a, rfl⟩ := (hS t).mp hx
+        exact ⟨a, rfl⟩⟩
+
+private theorem coe_coordSubgroupEquiv_apply {A : Type*} [AddCommGroup A]
+    (g : A →+ ZMod 8 × ZMod 2 × ZMod 2) (hg : Function.Injective g)
+    (S : Submodule (WittRing ℚ_[2]) (WittRing ℚ_[2]))
+    (hS : ∀ t, wittRingPadicTwoEquiv t ∈ S ↔ t ∈ Set.range g) (a : A) :
+    (coordSubgroupEquiv g hg S hS a : WittRing ℚ_[2]) = wittRingPadicTwoEquiv (g a) :=
+  (rfl)
+
+/-- The coordinates `(2a, 0, e)` of `a (2u) + e c`. -/
+private def annCoord : ZMod 4 × ZMod 2 →+ ZMod 8 × ZMod 2 × ZMod 2 :=
+  AddMonoidHom.mk' (fun t ↦ (((2 * t.1.val : ℕ) : ZMod 8), 0, t.2)) (by decide)
+
+/-- The coordinates `(4f, 0, e)` of `e c + f (4u)`. -/
+private def spanCoord : ZMod 2 × ZMod 2 →+ ZMod 8 × ZMod 2 × ZMod 2 :=
+  AddMonoidHom.mk' (fun t ↦ (((4 * t.2.val : ℕ) : ZMod 8), 0, t.1)) (by decide)
+
+/-- **The annihilator of `c` in `W(ℚ_2)` is `ℤ/4 · 2u ⊕ ℤ/2 · c`**: the additive equivalence
+`ℤ/4 × ℤ/2 ≃+ ann(c)` sending `(a, e)` to `a (2u) + e c`; see
+`TauCeti.coe_kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_apply`. -/
+noncomputable def kerMulOneFoldPfisterClassNegThreePadicTwoEquiv :
+    ZMod 4 × ZMod 2 ≃+ LinearMap.ker (LinearMap.mulLeft (WittRing ℚ_[2])
+      (oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num)))) :=
+  coordSubgroupEquiv annCoord (by decide) _ fun ⟨a, b, e⟩ ↦ by
+    rw [LinearMap.mem_ker, LinearMap.mulLeft_apply,
+      oneFoldPfisterClass_neg_three_mul_wittRingPadicTwoEquiv_eq_zero_iff]
+    revert a b e
+    decide
+
+/-- The equivalence `TauCeti.kerMulOneFoldPfisterClassNegThreePadicTwoEquiv` sends `(a, e)` to
+`a (2u) + e c`. -/
+@[simp]
+theorem coe_kerMulOneFoldPfisterClassNegThreePadicTwoEquiv_apply (a : ZMod 4) (e : ZMod 2) :
+    (kerMulOneFoldPfisterClassNegThreePadicTwoEquiv (a, e) : WittRing ℚ_[2]) =
+      (2 * a.val) • (1 : WittRing ℚ_[2]) +
+        e.val • oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num)) := by
+  have ha : (((2 * a.val : ℕ) : ZMod 8)).val = 2 * a.val := by
+    revert a
+    decide
+  rw [kerMulOneFoldPfisterClassNegThreePadicTwoEquiv, coe_coordSubgroupEquiv_apply, annCoord,
+    AddMonoidHom.mk'_apply, wittRingPadicTwoEquiv_apply, ha, ZMod.val_zero,
+    zero_smul, add_zero]
+
+/-- **The annihilator of `c` in `W(ℚ_2)` has `8` elements.** -/
+theorem natCard_ker_mulLeft_oneFoldPfisterClass_neg_three_padicTwo :
+    Nat.card (LinearMap.ker (LinearMap.mulLeft (WittRing ℚ_[2])
+      (oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num))))) = 8 := by
+  rw [← Nat.card_congr kerMulOneFoldPfisterClassNegThreePadicTwoEquiv.toEquiv]
+  simp
+
+/-- **The principal ideal `(c)` of `W(ℚ_2)` is `ℤ/2 · c ⊕ ℤ/2 · 4u`**: the additive equivalence
+`ℤ/2 × ℤ/2 ≃+ (c)` sending `(e, f)` to `e c + f (4u)`; see
+`TauCeti.coe_spanOneFoldPfisterClassNegThreePadicTwoEquiv_apply`. -/
+noncomputable def spanOneFoldPfisterClassNegThreePadicTwoEquiv :
+    ZMod 2 × ZMod 2 ≃+
+      Ideal.span {oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num))} :=
+  coordSubgroupEquiv spanCoord (by decide) _ fun ⟨a, b, e⟩ ↦ by
+    rw [wittRingPadicTwoEquiv_mem_span_oneFoldPfisterClass_neg_three_iff]
+    revert a b e
+    decide
+
+/-- The equivalence `TauCeti.spanOneFoldPfisterClassNegThreePadicTwoEquiv` sends `(e, f)` to
+`e c + f (4u)`. -/
+@[simp]
+theorem coe_spanOneFoldPfisterClassNegThreePadicTwoEquiv_apply (e f : ZMod 2) :
+    (spanOneFoldPfisterClassNegThreePadicTwoEquiv (e, f) : WittRing ℚ_[2]) =
+      e.val • oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num)) +
+        (4 * f.val) • (1 : WittRing ℚ_[2]) := by
+  have hf : (((4 * f.val : ℕ) : ZMod 8)).val = 4 * f.val := by
+    revert f
+    decide
+  rw [spanOneFoldPfisterClassNegThreePadicTwoEquiv, coe_coordSubgroupEquiv_apply, spanCoord,
+    AddMonoidHom.mk'_apply, wittRingPadicTwoEquiv_apply, hf, ZMod.val_zero,
+    zero_smul, add_zero, add_comm]
+
+/-- **The principal ideal `(c)` of `W(ℚ_2)` has `4` elements.** -/
+theorem natCard_span_oneFoldPfisterClass_neg_three_padicTwo :
+    Nat.card (Ideal.span {oneFoldPfisterClass (Units.mk0 (-3 : ℚ_[2]) (by norm_num))}) = 4 := by
+  rw [← Nat.card_congr spanOneFoldPfisterClassNegThreePadicTwoEquiv.toEquiv]
+  simp
 
 /-! ### The residue at `2` and its kernel -/
 
