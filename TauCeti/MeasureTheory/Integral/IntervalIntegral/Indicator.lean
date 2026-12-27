@@ -34,6 +34,9 @@ The identity `indicator_eq_sub_setIntegral_indicator_of_hasDerivAt_off_countable
 interval-localized Banach-valued function using its right endpoint value and shorter-interval
 indicators of its derivative, allowing countably many exceptional points. This uses Mathlib
 FTC in the form `MeasureTheory.integral_eq_of_hasDerivAt_off_countable_of_le`.
+For a measure with null singletons, the integral over `[a, b]` of the indicator of `Iic c` is the
+interval integral from `a` to `c` clamped to `[a, b]`
+(`TauCeti.intervalIntegral.setIntegral_Icc_indicator_Iic`).
 -/
 
 public section
@@ -149,6 +152,24 @@ theorem integral_indicator_Iio_const {E : Type*} [NormedAddCommGroup E] [NormedS
       simp
   rw [← integral_interval_sub_left (hint c b) (hint c a), h, h, ← sub_smul,
     sub_sub_sub_cancel_right]
+
+/-- Integrating the indicator of `Iic c` over `[a, b]`, for a measure with null singletons, is
+integrating over `a..max a (min c b)`, the interval from `a` to `c` clamped to `[a, b]`. -/
+theorem setIntegral_Icc_indicator_Iic {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NullSingletonClass μ] (G : ℝ → E) (a b c : ℝ) :
+    ∫ x in Icc a b, (Iic c).indicator G x ∂μ = ∫ x in a..max a (min c b), G x ∂μ := by
+  rw [integral_indicator measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic]
+  by_cases h : a ≤ min c b
+  · have hset : Iic c ∩ Icc a b = Icc a (min c b) := by
+      ext x
+      simp only [mem_inter_iff, mem_Iic, mem_Icc, le_min_iff]
+      tauto
+    rw [hset, max_eq_right h, _root_.intervalIntegral.integral_of_le h,
+      integral_Icc_eq_integral_Ioc]
+  · have hempty : Iic c ∩ Icc a b = ∅ := eq_empty_of_forall_notMem fun x hx ↦
+      h (le_min (hx.2.1.trans hx.1) (hx.2.1.trans hx.2.2))
+    rw [hempty, max_eq_left (le_of_not_ge h)]
+    simp
 
 end intervalIntegral
 

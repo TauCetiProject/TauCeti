@@ -38,6 +38,11 @@ map `φ : X × Γ → Z` yields the general unfolding identity
 its product-splitting scalar-multiplication corollary
 `MeasureTheory.MeasurePreserving.integral_tsum_smul_of_prod`.
 
+For a finite family of measures `ν k` on `X`, a function on `ι × X` is integrable for the measure
+`∑ k, (ν k).map (Prod.mk k)` exactly when each slice is `ν k`-integrable
+(`MeasureTheory.integrable_sum_map_prodMk_iff`), and its integral is the sum of the integrals of
+the slices (`MeasureTheory.integral_sum_map_prodMk`).
+
 ## Provenance
 
 `MeasureTheory.MeasurePreserving.integral_tsum`,
@@ -202,5 +207,29 @@ theorem MeasurePreserving.integral_tsum_smul_of_prod
   exact hre.integral_comp e.measurableEmbedding g
 
 end Prod
+
+section SumMap
+
+variable {ι X : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
+  [MeasurableSpace X] {ν : ι → Measure X} {F : ι × X → E}
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- A function on `ι × X` is integrable for `∑ k, (ν k).map (Prod.mk k)`, the measure `ν k` on
+each slice `{k} × X`, exactly when each slice `x ↦ F (k, x)` is `ν k`-integrable. -/
+theorem integrable_sum_map_prodMk_iff :
+    Integrable F (∑ k, (ν k).map (Prod.mk k)) ↔ ∀ k, Integrable (fun x ↦ F (k, x)) (ν k) := by
+  simp only [integrable_finsetSum_measure, Finset.mem_univ, true_implies,
+    (measurableEmbedding_prodMk_left _).integrable_map_iff, Function.comp_def]
+
+omit [CompleteSpace E] in
+/-- The integral for `∑ k, (ν k).map (Prod.mk k)`, the measure `ν k` on each slice `{k} × X`, is
+the sum over `k` of the integrals of the slices. -/
+theorem integral_sum_map_prodMk (hF : ∀ k, Integrable (fun x ↦ F (k, x)) (ν k)) :
+    ∫ z, F z ∂(∑ k, (ν k).map (Prod.mk k)) = ∑ k, ∫ x, F (k, x) ∂(ν k) := by
+  rw [integral_finsetSum_measure fun k _ ↦
+    ((measurableEmbedding_prodMk_left k).integrable_map_iff).2 (hF k)]
+  exact Finset.sum_congr rfl fun k _ ↦ (measurableEmbedding_prodMk_left k).integral_map _
+
+end SumMap
 
 end MeasureTheory
