@@ -402,78 +402,6 @@ private theorem underlying_η :
 
 end WithRationalHom
 
-/-- Tensoring regular maps commutes with passing to rational horizontal maps. -/
-@[simp] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
-    (toWithRationalHom σ).map (f ⊗ₘ g) =
-      (toWithRationalHom σ).map f ⊗ₘ (toWithRationalHom σ).map g := by
-  apply WithRationalHom.hom_ext
-  -- The two tensor models have definitionally equal underlying bundles.
-  erw [WithRationalHom.fiberMap_tensorHom, toWithRationalHom_map_fiberMap,
-    toWithRationalHom_map_fiberMap, toWithRationalHom_map_fiberMap, tensorHom_hom_hom]
-  exact map_tensor (genericFiber X) f.hom.hom g.hom.hom
-
-@[simp] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
-    (g : F ⟶ F') :
-    (toWithRationalHom σ).map (E ◁ g) =
-      (toWithRationalHom σ).obj E ◁ (toWithRationalHom σ).map g := by
-  rw [← id_tensorHom, toWithRationalHom_map_tensorHom,
-    CategoryTheory.Functor.map_id, id_tensorHom]
-
-@[simp] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
-    (F : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (f ▷ F) =
-      (toWithRationalHom σ).map f ▷ (toWithRationalHom σ).obj F := by
-  rw [← tensorHom_id, toWithRationalHom_map_tensorHom,
-    CategoryTheory.Functor.map_id, tensorHom_id]
-
--- Passing to rational maps and forming the tensor or unit in either order gives
--- definitionally equal bundles. We use this to compare maps on generic fibers.
-@[simp] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (α_ E F G).hom =
-      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
-        ((toWithRationalHom σ).obj G)).hom := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_associator_hom]
-  exact congrArg (genericFiber X).map (associator_hom_hom_hom E F G)
-
-@[simp] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (α_ E F G).inv =
-      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
-        ((toWithRationalHom σ).obj G)).inv := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_associator_inv]
-  exact congrArg (genericFiber X).map (associator_inv_hom_hom E F G)
-
--- Keep the four unitor formulas out of the simp set. The lax and oplax
--- unitality rules expand the unitors on the right back into mapped unitors.
-theorem toWithRationalHom_map_leftUnitor_hom (E : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (λ_ E).hom =
-      (λ_ ((toWithRationalHom σ).obj E)).hom := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_leftUnitor_hom]
-  exact congrArg (genericFiber X).map (leftUnitor_hom_hom_hom E)
-
-theorem toWithRationalHom_map_leftUnitor_inv (E : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (λ_ E).inv =
-      (λ_ ((toWithRationalHom σ).obj E)).inv := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_leftUnitor_inv]
-  exact congrArg (genericFiber X).map (leftUnitor_inv_hom_hom E)
-
-theorem toWithRationalHom_map_rightUnitor_hom (E : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (ρ_ E).hom =
-      (ρ_ ((toWithRationalHom σ).obj E)).hom := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_rightUnitor_hom]
-  exact congrArg (genericFiber X).map (rightUnitor_hom_hom_hom E)
-
-theorem toWithRationalHom_map_rightUnitor_inv (E : RationalDifferenceConnection σ) :
-    (toWithRationalHom σ).map (ρ_ E).inv =
-      (ρ_ ((toWithRationalHom σ).obj E)).inv := by
-  apply WithRationalHom.hom_ext
-  erw [toWithRationalHom_map_fiberMap, WithRationalHom.fiberMap_rightUnitor_inv]
-  exact congrArg (genericFiber X).map (rightUnitor_inv_hom_hom E)
-
 open WithRationalHom in
 /-- Passing to rational maps is strictly monoidal. Both comparisons are identities. -/
 instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
@@ -522,5 +450,70 @@ instance instMonoidalToWithRationalHom : (toWithRationalHom σ).Monoidal := by
   erw [instMonoidalToWithRationalHom, Functor.CoreMonoidal.toMonoidal_toOplaxMonoidal,
     Functor.CoreMonoidal.toOplaxMonoidal_η, Functor.CoreMonoidal.ofFaithful_εIso]
   rfl
+
+-- Taking the tensor or unit before or after passage to rational maps gives definitionally
+-- equal objects. Use `erw` to cancel the identity comparisons across those presentations.
+/-- Tensoring regular maps commutes with passing to rational horizontal maps. -/
+@[simp] theorem toWithRationalHom_map_tensorHom (f : E ⟶ E') (g : F ⟶ F') :
+    (toWithRationalHom σ).map (f ⊗ₘ g) =
+      (toWithRationalHom σ).map f ⊗ₘ (toWithRationalHom σ).map g := by
+  simp only [map_tensor, toWithRationalHom_δ, toWithRationalHom_μ]
+  erw [Category.id_comp, Category.comp_id]
+
+@[simp] theorem toWithRationalHom_map_whiskerLeft (E : RationalDifferenceConnection σ)
+    (g : F ⟶ F') :
+    (toWithRationalHom σ).map (E ◁ g) =
+      (toWithRationalHom σ).obj E ◁ (toWithRationalHom σ).map g := by
+  simp only [map_whiskerLeft, toWithRationalHom_δ, toWithRationalHom_μ]
+  erw [Category.id_comp, Category.comp_id]
+
+@[simp] theorem toWithRationalHom_map_whiskerRight (f : E ⟶ E')
+    (F : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (f ▷ F) =
+      (toWithRationalHom σ).map f ▷ (toWithRationalHom σ).obj F := by
+  simp only [map_whiskerRight, toWithRationalHom_δ, toWithRationalHom_μ]
+  erw [Category.id_comp, Category.comp_id]
+
+@[simp] theorem toWithRationalHom_map_associator_hom (E F G : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (α_ E F G).hom =
+      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
+        ((toWithRationalHom σ).obj G)).hom := by
+  simp only [map_associator, toWithRationalHom_δ, toWithRationalHom_μ]
+  erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp,
+    Category.comp_id]
+
+@[simp] theorem toWithRationalHom_map_associator_inv (E F G : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (α_ E F G).inv =
+      (α_ ((toWithRationalHom σ).obj E) ((toWithRationalHom σ).obj F)
+        ((toWithRationalHom σ).obj G)).inv := by
+  simp only [map_associator_inv, toWithRationalHom_δ, toWithRationalHom_μ]
+  erw [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.id_comp,
+    Category.comp_id]
+
+-- Keep the four unitor formulas out of the simp set. The lax and oplax
+-- unitality rules expand the unitors on the right back into mapped unitors.
+theorem toWithRationalHom_map_leftUnitor_hom (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (λ_ E).hom =
+      (λ_ ((toWithRationalHom σ).obj E)).hom := by
+  simp only [map_leftUnitor, toWithRationalHom_δ, toWithRationalHom_η]
+  erw [id_whiskerRight, Category.id_comp, Category.id_comp]
+
+theorem toWithRationalHom_map_leftUnitor_inv (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (λ_ E).inv =
+      (λ_ ((toWithRationalHom σ).obj E)).inv := by
+  simp only [map_leftUnitor_inv, toWithRationalHom_ε, toWithRationalHom_μ]
+  erw [id_whiskerRight, Category.comp_id]
+
+theorem toWithRationalHom_map_rightUnitor_hom (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (ρ_ E).hom =
+      (ρ_ ((toWithRationalHom σ).obj E)).hom := by
+  simp only [map_rightUnitor, toWithRationalHom_δ, toWithRationalHom_η]
+  erw [whiskerLeft_id, Category.id_comp, Category.id_comp]
+
+theorem toWithRationalHom_map_rightUnitor_inv (E : RationalDifferenceConnection σ) :
+    (toWithRationalHom σ).map (ρ_ E).inv =
+      (ρ_ ((toWithRationalHom σ).obj E)).inv := by
+  simp only [map_rightUnitor_inv, toWithRationalHom_ε, toWithRationalHom_μ]
+  erw [whiskerLeft_id, Category.comp_id]
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection
