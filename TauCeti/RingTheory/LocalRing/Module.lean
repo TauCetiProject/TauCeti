@@ -23,6 +23,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.TensorProduct.Lift
 import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.Algebra.Module.SpanRank
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.LinearAlgebra.Span.Pi
 import TauCeti.RingTheory.Ideal.IsPrincipal
@@ -209,7 +210,7 @@ theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs :
   obtain ⟨x, hx⟩ := hs
   obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top
     (span_span_coe_preimage (R := R) (s := s))
-  have hspan := ((span R s).span_range_subtype_eq_top_iff fun i ↦ (b i).property).mp b.span_eq
+  have hspan := b.span_range_coe
   let v := Function.extend (Fin.castLEEmb h) (fun i ↦ (b i : M)) (fun _ ↦ x)
   have hsub : range v ⊆ s :=
     (Set.range_extend_subset _ _ _).trans
