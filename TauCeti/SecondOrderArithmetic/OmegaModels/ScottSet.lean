@@ -85,8 +85,8 @@ theorem has_path_of_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X �
     ∃ f : ℕ → Bool, IsPath f T ∧ pathSet f ∈ S :=
   hS.has_path hT (hS.mem_of_turingReducible hX hTc)
 
-/-- No member of a Scott set computes every member of the Scott set: applying the Scott-set
-property to the relativized Kleene tree produces a strictly non-reducible element. -/
+/-- No member of a Scott set computes every member: for each `X ∈ S` there is `Y ∈ S` with
+`Y ≰ᵀ X`. Equivalently, a Scott set has no greatest Turing degree. -/
 theorem exists_mem_not_turingReducible (hS : IsScottSet S) {X : Set ℕ} (hX : X ∈ S) :
     ∃ Y ∈ S, ¬ Y.oracle ≤ᵀ X.oracle := by
   obtain ⟨T, hinf, hred, hno⟩ :=
