@@ -186,8 +186,10 @@ theorem coefficientHomologyFunctor_map (n : ℤ) {M N : DGRightModuleCat.{uR, uA
 theorem isIso_homologyFunctorMap {M N : DGRightModuleCat.{uR, uA, uM} h} {f : M ⟶ N}
     (hf : DGRightModuleCat.IsQuasiIso f) (n : ℤ) : IsIso (S.homologyFunctorMap f n) := by
   have (i : ι) : IsIso ((S.homologyFunctorMap f n).app i) := by
-    have : QuasiIso (((S.m i).twistedCochainComplexFunctor h).map f) :=
-      (S.m i).quasiIso_twistedCochainComplexMap M.isDGRightModule N.isDGRightModule hf
+    have : QuasiIso (((S.m i).twistedCochainComplexFunctor h).map f) := by
+      rw [TwistingCocycle.twistedCochainComplexFunctor_map]
+      exact (S.m i).quasiIso_twistedCochainComplexMap M.isDGRightModule N.isDGRightModule hf
+    rw [homologyFunctorMap_app]
     exact (quasiIsoAt_iff_isIso_homologyMap _ n).1 inferInstance
   exact NatIso.isIso_of_isIso_app _
 

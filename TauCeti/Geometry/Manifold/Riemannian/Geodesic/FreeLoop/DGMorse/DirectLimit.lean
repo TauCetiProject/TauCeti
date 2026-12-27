@@ -43,8 +43,9 @@ a regular value of the Morse functions, so that no critical point lies on the fr
 hypotheses of the existence theorem for direct map data.
 
 As a direct limit, the homology receives maps from the homologies of the approximations
-(`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`), through which every map out of it factors
-uniquely (`TauCeti.Manifold.FreeLoopDGMorseSystem.desc`,
+(`TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology`), compatible with the direct maps. Every family
+of maps out of the homologies of the approximations, compatible with the direct maps, factors
+uniquely through the maps `toHomology` (`TauCeti.Manifold.FreeLoopDGMorseSystem.desc`,
 `TauCeti.Manifold.FreeLoopDGMorseSystem.hom_ext`); every class comes from an approximation, and a
 class of an approximation vanishes exactly when it vanishes at a later approximation.
 
@@ -68,8 +69,9 @@ The independence of the homology of the DG Morse system, and its comparison with
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.nonempty`: existence.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.mfderiv_ne_zero_of_mem_frontier`: no critical point lies
   on the frontier of a finite approximation.
-* `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyMap_hom_comp_toHomology`: compatibility of the
-  maps `toHomology` with the direct maps.
+* `TauCeti.Manifold.FreeLoopDGMorseSystem.directSystem_homologyFunctor_map_comp_toHomology`,
+  `TauCeti.Manifold.FreeLoopDGMorseSystem.homologyMap_hom_comp_toHomology`: compatibility of the
+  maps `toHomology` with the transition maps of the direct system, and with the direct maps.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.toHomology_desc`,
   `TauCeti.Manifold.FreeLoopDGMorseSystem.hom_ext`: the universal property of the direct limit.
 * `TauCeti.Manifold.FreeLoopDGMorseSystem.exists_toHomology_eq`: every class comes from a finite
@@ -102,26 +104,7 @@ variable
   {M : Type} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsRiemannianManifold I M] {r : ℝ}
-
-/-- The constant homotopy from the broken geodesic map of the region with `n + 1` vertices over `S`
-to the one with `n + 2` vertices, composed with the map repeating the base vertex. -/
-def repeatFirstVertexHomotopy (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {c : ℝ}
-    (hc : √(2 * c) < r) (n : ℕ) (S : Set (MooreFreeLoopSpace M)) :
-    (freeLoopRegionMap hr hc n S).Homotopy ((freeLoopRegionMap hr hc (n + 1) S).comp
-      ((repeatFirstVertex I M n).mapsToRestrict
-        (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S))) :=
-  (ContinuousMap.Homotopy.refl _).cast rfl (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S).symm
-
-/-- The homotopy `repeatFirstVertexHomotopy` is the broken geodesic map at every time. -/
-@[simp]
-theorem repeatFirstVertexHomotopy_apply (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r)) {c : ℝ}
-    (hc : √(2 * c) < r) (n : ℕ) (S : Set (MooreFreeLoopSpace M))
-    (x : unitInterval × freeLoopRegion hr hc n S) :
-    repeatFirstVertexHomotopy hr hc n S x = freeLoopRegionMap hr hc n S x.2 :=
-  (rfl)
-
-variable [CompactSpace M]
+  [IsRiemannianManifold I M] [CompactSpace M] {r : ℝ}
 
 open scoped Classical in
 /-- **A DG Morse system for the free loop space** of a closed Riemannian manifold `M`, over the path
@@ -241,6 +224,17 @@ theorem toHomology_app (n : ℕ) (p : ℤ) (𝓕 : DGLocalSystem.{uM} (MooreFree
   (rfl)
 
 open scoped Classical in
+/-- The maps from the finite approximations are compatible with the transition maps of the direct
+system. -/
+@[reassoc]
+theorem directSystem_homologyFunctor_map_comp_toHomology {n m : ℕ} (h : n ≤ m) (p : ℤ)
+    (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
+    (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)).map (homOfLE h) ≫
+        (S.toHomology m p).app 𝓕 = (S.toHomology n p).app 𝓕 := by
+  rw [toHomology_app, toHomology_app]
+  exact colimit.w (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)) (homOfLE h)
+
+open scoped Classical in
 /-- The maps from the finite approximations are compatible with the direct maps along the maps
 repeating the base vertex. -/
 @[reassoc]
@@ -248,15 +242,17 @@ theorem homologyMap_hom_comp_toHomology (n : ℕ) (p : ℤ)
     (𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k) :
     HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) ≫
         (S.toHomology (n + 1) p).app 𝓕 = (S.toHomology n p).app 𝓕 := by
-  rw [toHomology_app, toHomology_app,
-    ← DGMorseRegionDatum.directSystem_homologyFunctor_map_le_succ]
-  exact colimit.w (S.directSystem.homologyFunctor 𝓕.isDGRightModule (-p)) (homOfLE n.le_succ)
+  rw [← DGMorseRegionDatum.directSystem_homologyFunctor_map_le_succ]
+  exact S.directSystem_homologyFunctor_map_comp_toHomology n.le_succ p 𝓕
 
 /-- **Every class of the DG Morse homology of the free loop space comes from a finite
 approximation.** -/
 theorem exists_toHomology_eq {p : ℤ} {𝓕 : DGLocalSystem.{uM} (MooreFreeLoopSpace M) γ₀ k}
     (x : (S.homologyFunctor p).obj 𝓕) : ∃ n y, (S.toHomology n p).app 𝓕 y = x := by
   simp_rw [toHomology_app]
+  -- `homologyFunctor` unfolds to the direct limit, so that `x` is an element of the colimit of
+  -- `S.directSystem.homologyFunctor`, and the homologies of the DG Morse complexes of `S.datum n`
+  -- are the objects of this diagram by definition.
   exact TauCeti.ModuleCat.colimit_exists_rep x
 
 section DirectLimit
@@ -290,6 +286,7 @@ theorem toHomology_desc {N : ModuleCat.{uM} k}
       HomologicalComplex.homologyMap ((S.directMapDatum n).hom.app 𝓕) (-p) ≫ f (n + 1) = f n)
     (n : ℕ) : (S.toHomology n p).app 𝓕 ≫ S.desc f hf = f n := by
   rw [toHomology_app]
+  -- `desc` unfolds to `colimit.desc` of the cocone whose maps are the `f n`.
   exact colimit.ι_desc _ n
 
 /-- **Maps out of the DG Morse homology of the free loop space are determined by the finite
@@ -320,7 +317,11 @@ theorem toHomology_app_eq_zero_iff {n : ℕ} (y : ((S.datum n).complexFunctor.ob
       obtain ⟨m, g, hg⟩ := TauCeti.ModuleCat.colimit_rep_eq_zero z hz
       exact ⟨m, leOfHom g, hg⟩
     · rintro ⟨m, h, hz⟩
-      rw [← colimit.w F (homOfLE h), CategoryTheory.comp_apply, hz, map_zero]
+      -- By `toHomology_app`, the goal is `(S.toHomology n p).app 𝓕 z = 0`, and `z` is mapped to
+      -- `0` by the transition map, through which `(S.toHomology n p).app 𝓕` factors.
+      exact (ConcreteCategory.congr_hom
+        (S.directSystem_homologyFunctor_map_comp_toHomology h p 𝓕) z).symm.trans
+          ((congrArg (fun w ↦ (S.toHomology m p).app 𝓕 w) hz).trans (map_zero _))
   -- By `toHomology_app`, this is `key y`: the homology of the DG Morse complex of `S.datum n` is
   -- the object `F.obj n` of the direct system by definition, but `rw` cannot retype `y`.
   exact key y

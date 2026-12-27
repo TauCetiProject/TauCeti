@@ -77,6 +77,8 @@ the same Morse functions and the same critical points.
 * `TauCeti.Manifold.freeLoopRegion`: the part of an energy carrier whose broken geodesics lie in a
   set of free loops.
 * `TauCeti.Manifold.freeLoopRegionMap`: the broken geodesic map on this region.
+* `TauCeti.Manifold.repeatFirstVertexHomotopy`: the constant homotopy expressing that repeating the
+  base vertex does not change the broken geodesic.
 
 ## Main results
 
@@ -344,6 +346,20 @@ theorem freeLoopRegionMap_comp_repeatFirstVertex :
       freeLoopRegionMap_apply hr hc q h]
     simp only [ContinuousMap.coe_mapsToRestrict_apply, homeomorph_symm_repeatFirstVertex] at h' ⊢
     exact cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨_, h⟩ h'
+
+/-- The constant homotopy from the broken geodesic map of the region with `n + 1` vertices over `S`
+to the one with `n + 2` vertices, composed with the map repeating the base vertex. -/
+def repeatFirstVertexHomotopy :
+    (freeLoopRegionMap hr hc n S).Homotopy ((freeLoopRegionMap hr hc (n + 1) S).comp
+      ((repeatFirstVertex I M n).mapsToRestrict
+        (mapsTo_repeatFirstVertex_freeLoopRegion hr hc n S))) :=
+  (ContinuousMap.Homotopy.refl _).cast rfl (freeLoopRegionMap_comp_repeatFirstVertex hr hc n S).symm
+
+/-- The homotopy `repeatFirstVertexHomotopy` is the broken geodesic map at every time. -/
+@[simp]
+theorem repeatFirstVertexHomotopy_apply (x : unitInterval × freeLoopRegion hr hc n S) :
+    repeatFirstVertexHomotopy hr hc n S x = freeLoopRegionMap hr hc n S x.2 :=
+  (rfl)
 
 /-! ### Evaluation maps on the regions -/
 

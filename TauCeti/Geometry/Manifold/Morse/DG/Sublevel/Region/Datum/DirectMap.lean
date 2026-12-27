@@ -20,8 +20,9 @@ Let `W₀` and `W₁` be regions of closed manifolds `M` and `M'`, with maps `φ
 `φ₁ : W₁ → Y` to a based space, let `j : W₀ → W₁` be a map, and let `Hj` be a homotopy from `φ₀` to
 `φ₁ ∘ j`. For a DG local system `𝓕` on `(Y, y₀)`, `j` and `Hj` induce a map from the homology of
 `W₀` with coefficients in `φ₀^* 𝓕` to that of `W₁` with coefficients in `φ₁^* 𝓕`. This file
-constructs a chain map for it between the DG Morse complexes of two DG Morse data `D₀` and `D₁`
-(`TauCeti.DGMorseRegionDatum`).
+constructs the direct map, the Morse-theoretic counterpart of this map: a chain map between the DG
+Morse complexes of two DG Morse data `D₀` and `D₁` (`TauCeti.DGMorseRegionDatum`). Its
+identification with the induced map in homology is not proved here.
 
 The map `j` need not be transverse to the stable manifolds of `D₁`, and the evaluation map of `D₁`
 need not send the images of the critical points of `D₀` to `y₀`. A **direct map datum**
@@ -222,6 +223,9 @@ theorem cocycle_def :
 direct cocycle, natural in the DG local system. -/
 def hom : D₀.complexFunctor.{uM} ⟶ D₁.complexFunctor where
   app 𝓕 := T.cocycle.continuationHom 𝓕.isDGRightModule
+  -- The DG Morse complexes of `D₀` and `D₁` are the twisted complexes of their cocycles
+  -- (`complexFunctor_eq_twistedCochainComplexFunctor`, which holds by `rfl`), so this is the
+  -- naturality of continuation maps.
   naturality 𝓕 𝓖 ψ := (T.cocycle.continuationHom_twistedCochainComplexMap 𝓕.isDGRightModule
     𝓖.isDGRightModule ψ).symm
 

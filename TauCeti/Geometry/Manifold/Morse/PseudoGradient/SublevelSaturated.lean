@@ -13,16 +13,15 @@ public import TauCeti.Topology.Connected.SublevelSaturated
 
 Let `X` be a pseudo-gradient adapted to a function `f` on a closed manifold `M`, and let `W` be a
 region of `M` saturated for the sublevels of `f` (`TauCeti.IsSublevelSaturated`). The flow of `X`
-decreases `f`, so a point is joined to its forward orbit within its sublevel, and the flow preserves
-`W` at nonnegative times. If moreover no critical point of `f` lies on the frontier of `W`, as for
-a strict sublevel `{f < a}` at a regular value `a`, the flow moves the closure of `W` into `W` at
-every positive time.
+decreases `f`, so a point is joined to its forward orbit within its sublevel
+(`TauCeti.IsAdaptedPseudoGradient.joinedIn_flow`), and the flow preserves `W` at nonnegative times.
+If moreover no critical point of `f` lies on the frontier of `W`, as for a strict sublevel `{f < a}`
+at a regular value `a`, the flow moves the closure of `W` into `W` at every positive time.
 
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `joinedIn_flow`: a point is joined to its forward orbit within its sublevel.
 * `flow_mem_of_mem`: the flow preserves a saturated region at nonnegative times.
 * `flow_mem_of_mem_closure`: the flow moves the closure of a saturated region into it at positive
   times, when no critical point lies on its frontier.
@@ -40,16 +39,6 @@ namespace IsAdaptedPseudoGradient
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {W : Set M}
-
-/-- A point is joined to the points of its forward orbit within its sublevel. -/
-theorem joinedIn_flow (hX : IsAdaptedPseudoGradient f X) (x : M) {t : ℝ} (ht : 0 ≤ t) :
-    JoinedIn {y | f y ≤ f x} x (hX.flow t x) := by
-  refine JoinedIn.ofLine (f := fun s ↦ hX.flow (s * t) x) ?_ ?_ ?_ ?_
-  · exact (hX.flow.continuous (continuous_id.mul continuous_const) continuous_const).continuousOn
-  · simp
-  · simp
-  · rintro _ ⟨s, hs, rfl⟩
-    simpa using hX.antitone_flow x (mul_nonneg hs.1 ht)
 
 /-- The flow of an adapted pseudo-gradient preserves a region saturated for the sublevels, at
 nonnegative times. -/

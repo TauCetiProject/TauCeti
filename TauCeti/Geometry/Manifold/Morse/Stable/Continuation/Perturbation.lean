@@ -124,11 +124,10 @@ theorem exists_isMorseSmaleMap_mapsTo_homotopic (hX₀ : IsAdaptedPseudoGradient
     ((hX₁.contMDiff_flow_apply 1).comp hg) isClosed_closure.isCompact hWo hK
   have hφW : MapsTo φ W₀ W₁ := fun x hx ↦ by simpa using hH 1 x (subset_closure hx)
   refine ⟨φ, hφW, hφ, hMS, .trans (g := g₁.mapsToRestrict (hK.mono_left subset_closure)) ?_ ?_⟩
-  · exact ⟨⟨⟨fun p ↦ ⟨hX₁.flow p.1 (g p.2), hX₁.flow_mem_of_mem hW₁ (hgW p.2.property)
-      p.1.property.1⟩,
-      (hflow.comp (f := fun p : unitInterval × W₀ ↦ ((p.1 : ℝ), g p.2))
-        (by fun_prop)).subtype_mk _⟩, fun x ↦ Subtype.ext (by simp),
-      fun x ↦ Subtype.ext (by simp [g₁])⟩⟩
+  · exact hX₁.flow.homotopic_of_eq_apply Topology.IsEmbedding.subtypeVal
+      (p := fun x : W₀ ↦ g x) (by fun_prop) continuous_const continuous_const
+      (τ₀ := fun _ ↦ 0) (τ₁ := fun _ ↦ 1) (fun x ↦ by simp) (fun x ↦ by simp [g₁])
+      fun x t ht ↦ by simpa using hX₁.flow_mem_of_mem hW₁ (hgW x.property) ht.1
   · exact ⟨⟨⟨fun p ↦ ⟨H (p.1, p.2), hH p.1 _ (subset_closure p.2.property)⟩,
       (H.continuous.comp (f := fun p : unitInterval × W₀ ↦ (p.1, (p.2 : M)))
         (by fun_prop)).subtype_mk _⟩, fun x ↦ Subtype.ext (by simp),
