@@ -211,8 +211,8 @@ along a morphism `x : Spec Ω ⟶ S`, for an algebraically closed field `Ω`. Th
 section hold for every condition `C` on marked dual graphs that is invariant under isomorphism of
 graphs. They give the invariance, base change and descent of `PointedPrestableFamily.IsStable` and
 `PointedPrestableFamily.IsSemistable` in `TauCeti.AlgebraicGeometry.Curves.PointedPrestable.Stable`.
-Descent follows the lifting argument of
-`TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`. -/
+The graph isomorphisms `dualGraphIsoOfIso` and `dualGraphPullbackIso` carry `C` between fibres;
+descent lifts points as in `TauCeti.AlgebraicGeometry.PrestableMap.IsStableMap.of_pullback`. -/
 
 section GraphCondition
 
