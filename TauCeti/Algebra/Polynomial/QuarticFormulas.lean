@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Field.Basic
-import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
@@ -111,7 +110,7 @@ theorem ferrari_prod (hf : X ^ 4 + C b * X ^ 2 + C c * X + C d = ∏ j, (X - C (
 
 /-- If `X⁴ + bX² + cX + d = ∏ⱼ (X - αⱼ)`, then for each `i` the sum of the `αᵢ + αⱼ`, `j ≠ i`, is
 `2αᵢ`. Together with `Polynomial.ferrari_prod_X_sub_C_sq`, if `2` is invertible, this writes `αᵢ`
-as half the sum of square roots of the `(αᵢ + αⱼ)²`, the factors of Ferrari's cubic. -/
+as half the sum of square roots of the `(αᵢ + αⱼ)²`, roots of Ferrari's cubic. -/
 theorem ferrari_sum (hf : X ^ 4 + C b * X ^ 2 + C c * X + C d = ∏ j, (X - C (α j)))
     (i : Fin 4) : ∑ j ∈ univ.erase i, (α i + α j) = 2 * α i := by
   obtain ⟨h1, -⟩ := vieta_of_X_pow_four_add hf

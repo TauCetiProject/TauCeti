@@ -29,7 +29,7 @@ the Lagrange resolvents `α₀ + ωα₁ + ω²α₂` and `α₀ + ω²α₁ + �
   ring.
 * `IsPrimitiveRoot.cardano`: Cardano's formula over a field.
 * `Polynomial.exists_cardano`: the numbers `u` and `v` exist over an algebraically closed field.
-* `IsPrimitiveRoot.exists_cardano_of_roots`: `u` and `v` from a factorization into linear factors.
+* `IsPrimitiveRoot.cardano_of_roots`: `u` and `v` from a factorization into linear factors.
 
 ## References
 
@@ -105,7 +105,7 @@ theorem cardano (hω : IsPrimitiveRoot ω 3) (huv₃ : u ^ 3 + v ^ 3 = -q) (huv 
 `X³ + pX + q = (X - α₀)(X - α₁)(X - α₂)`, `ω` is a primitive cube root of unity,
 `3u = α₀ + ωα₁ + ω²α₂` and `3v = α₀ + ω²α₁ + ωα₂`, then `u³ + v³ = -q`, `uv = -p/3`, and
 `α₀ = u + v`, `α₁ = ω²u + ωv`, `α₂ = ωu + ω²v`. -/
-theorem exists_cardano_of_roots (hω : IsPrimitiveRoot ω 3) {α : Fin 3 → K}
+theorem cardano_of_roots (hω : IsPrimitiveRoot ω 3) {α : Fin 3 → K}
     (hf : X ^ 3 + C p * X + C q = ∏ i, (X - C (α i)))
     (hu : 3 * u = α 0 + ω * α 1 + ω ^ 2 * α 2) (hv : 3 * v = α 0 + ω ^ 2 * α 1 + ω * α 2) :
     u ^ 3 + v ^ 3 = -q ∧ u * v = -p / 3 ∧
@@ -114,7 +114,8 @@ theorem exists_cardano_of_roots (hω : IsPrimitiveRoot ω 3) {α : Fin 3 → K}
   have hω' := hω.one_add_add_sq
   -- The roots in terms of `u` and `v`, from the coefficient of `X²` (Vieta's formulas).
   have hf₂ := hf
-  have hcubic : X ^ 3 + C p * X + C q = (⟨1, 0, p, q⟩ : Cubic K).toPoly := by simp [Cubic.toPoly]
+  have hcubic (p q : K) : X ^ 3 + C p * X + C q = (⟨1, 0, p, q⟩ : Cubic K).toPoly := by
+    simp [Cubic.toPoly]
   rw [hcubic, Fin.prod_univ_three, Cubic.prod_X_sub_C_eq, Cubic.toPoly_injective,
     Cubic.mk.injEq] at hf₂
   obtain ⟨-, h2, -, -⟩ := hf₂
@@ -130,10 +131,8 @@ theorem exists_cardano_of_roots (hω : IsPrimitiveRoot ω 3) {α : Fin 3 → K}
   have hcard := X_pow_three_add_eq_prod_of_sq_add_add_one (p := -(3 * (u * v)))
     (q := -(u ^ 3 + v ^ 3)) (by linear_combination hω') (neg_neg _).symm (neg_neg _).symm
   rw [Fin.prod_univ_three, e0, e1, e2, mul_right_comm (X - C (u + v)), ← hcard] at hf
-  have hq := congrArg (fun g : K[X] ↦ g.coeff 0) hf
-  have hp := congrArg (fun g : K[X] ↦ g.coeff 1) hf
-  simp only [coeff_add, coeff_X_pow, coeff_C_mul_X, coeff_C] at hq hp
-  norm_num at hq hp
+  rw [hcubic, hcubic, Cubic.toPoly_injective, Cubic.mk.injEq] at hf
+  obtain ⟨-, -, hp, hq⟩ := hf
   refine ⟨by linear_combination hq, ?_, e0, e1, e2⟩
   rw [eq_div_iff h3]
   linear_combination hp
