@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 public import Mathlib.NumberTheory.SelbergSieve
 
 /-!
@@ -31,11 +32,15 @@ cancellation between remainders plays no role.
 
 * `BoundingSieve.remainderMass_nonneg`, `BoundingSieve.remainderMass_mono`: the remainder mass is
   nonnegative and monotone in the cutoff.
-* `BoundingSieve.remainderMass_eq_zero_of_le_one`: it vanishes for `D ≤ 1`.
+* `BoundingSieve.remainderMass_eq_zero_of_le_one`, `BoundingSieve.remainderMass_eq_zero_iff`:
+  vanishing below `D ≤ 1` and exact characterization of vanishing via individual divisor remainders.
 * `BoundingSieve.abs_rem_le_remainderMass`: each `|R_d|` with `d ∣ P` and `d < D` is at most the
   remainder mass.
 * `BoundingSieve.remainderMass_congr`: it depends only on the sifting product and the remainders
   at its divisors.
+* `BoundingSieve.remainderMass_le_ceil_sub_one_mul` and
+  `BoundingSieve.remainderMass_le_mul_of_abs_rem_le`: bounding the remainder mass from uniform
+  bounds on individual divisor remainders below `D`.
 * `BoundingSieve.errSum_le_mul_remainderMass`: coefficients `c` with `|c(d)| ≤ L` for `d < D` and
   `c(d) = 0` for `d ≥ D` have error `errSum c ≤ L · remainderMass D`.
 
@@ -81,6 +86,13 @@ theorem remainderMass_eq_zero_of_le_one (hD : D ≤ 1) : s.remainderMass D = 0 :
   have h1 : (1 : ℝ) ≤ d := Nat.one_le_cast.2 (Nat.pos_of_mem_divisors hd)
   linarith
 
+/-- The remainder mass vanishes if and only if every divisor of the sifting product strictly
+below the cutoff has zero remainder. -/
+theorem remainderMass_eq_zero_iff (D : ℝ) :
+    s.remainderMass D = 0 ↔ ∀ d, d ∣ s.prodPrimes → (d : ℝ) < D → s.rem d = 0 := by
+  rw [remainderMass_def, sum_eq_zero_iff_of_nonneg fun _ _ ↦ abs_nonneg _]
+  simp [Nat.mem_divisors, s.prodPrimes_ne_zero]
+
 /-- Each absolute remainder at a divisor of the sifting product below the cutoff is at most the
 remainder mass. -/
 theorem abs_rem_le_remainderMass {d : ℕ} (hd : d ∣ s.prodPrimes) (hdD : (d : ℝ) < D) :
@@ -95,6 +107,46 @@ theorem remainderMass_congr {t : BoundingSieve} (hP : s.prodPrimes = t.prodPrime
   rw [remainderMass_def, remainderMass_def, hP]
   refine sum_congr rfl fun d hd ↦ ?_
   rw [hrem d (hP ▸ Nat.dvd_of_mem_divisors (mem_filter.1 hd).1)]
+
+/-- If every divisor remainder strictly below `D` has modulus at most `K`, then the truncated
+remainder mass is at most `(⌈D⌉₊ - 1) * K`. No sign hypothesis on `D` or `K` is needed. -/
+theorem remainderMass_le_ceil_sub_one_mul {K : ℝ}
+    (hrem : ∀ d, d ∣ s.prodPrimes → (d : ℝ) < D → |s.rem d| ≤ K) :
+    s.remainderMass D ≤ ((⌈D⌉₊ - 1 : ℕ) : ℝ) * K := by
+  by_cases hD : D ≤ 1
+  · have hceil : ⌈D⌉₊ ≤ 1 := Nat.ceil_le.2 (by simpa using hD)
+    rw [s.remainderMass_eq_zero_of_le_one hD, Nat.sub_eq_zero_of_le hceil, Nat.cast_zero, zero_mul]
+  · push Not at hD
+    have hK : 0 ≤ K := (abs_nonneg _).trans (hrem 1 (one_dvd _) (by simpa using hD))
+    have hsub : s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < D) ⊆ Finset.Ico 1 ⌈D⌉₊ := by
+      intro d hd
+      obtain ⟨hd, hdD⟩ := mem_filter.1 hd
+      exact mem_Ico.2 ⟨Nat.pos_of_mem_divisors hd, Nat.lt_ceil.2 hdD⟩
+    rw [remainderMass_def]
+    calc
+      ∑ d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < D), |s.rem d|
+          ≤ ∑ _d ∈ s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < D), K :=
+            sum_le_sum fun d hd ↦ by
+              obtain ⟨hd, hdD⟩ := mem_filter.1 hd
+              exact hrem d (Nat.dvd_of_mem_divisors hd) hdD
+      _ = (#(s.prodPrimes.divisors.filter (fun d : ℕ ↦ (d : ℝ) < D)) : ℝ) * K := by
+            rw [sum_const, nsmul_eq_mul]
+      _ ≤ (#(Finset.Ico 1 ⌈D⌉₊) : ℝ) * K :=
+            mul_le_mul_of_nonneg_right (Nat.cast_le.2 (card_le_card hsub)) hK
+      _ = ((⌈D⌉₊ - 1 : ℕ) : ℝ) * K := by rw [Nat.card_Ico]
+
+/-- If `0 ≤ D`, `0 ≤ K`, and `|s.rem d| ≤ K` for every divisor `d < D` of `s.prodPrimes`, then
+`s.remainderMass D ≤ K * D`. -/
+theorem remainderMass_le_mul_of_abs_rem_le {K : ℝ} (hD : 0 ≤ D) (hK : 0 ≤ K)
+    (hrem : ∀ d, d ∣ s.prodPrimes → (d : ℝ) < D → |s.rem d| ≤ K) :
+    s.remainderMass D ≤ K * D := by
+  have hceil : ((⌈D⌉₊ - 1 : ℕ) : ℝ) ≤ D := by
+    rcases Nat.eq_zero_or_pos ⌈D⌉₊ with h0 | hpos
+    · simpa [h0] using hD
+    · rw [Nat.cast_sub hpos, Nat.cast_one]
+      linarith [Nat.ceil_lt_add_one hD]
+  exact (s.remainderMass_le_ceil_sub_one_mul hrem).trans
+    (by rw [mul_comm]; exact mul_le_mul_of_nonneg_left hceil hK)
 
 /-- **The error of bounded truncated coefficients.** If the coefficients `c` vanish on the
 divisors `d ≥ D` of the sifting product and satisfy `|c(d)| ≤ L` on its divisors `d < D`, then
