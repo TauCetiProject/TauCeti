@@ -29,9 +29,10 @@ dropped from the results that find a single generator of `A` by separating the p
 * `TauCeti.pointMultiplicity_span_range_X_pow_zero` and
   `TauCeti.pointMultiplicity_span_range_X_pow_of_ne_zero`: for finite `σ` the origin has
   multiplicity `∏ i, n i = dim A`, and every other point multiplicity `0`. Every polynomial
-  vanishing at the origin has a power in `I`, so `A` is local and is its own local ring at the
-  origin (`MvPolynomial.pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical`). For
-  `(x², y²)` the multiplicity is `4`.
+  vanishing at the origin has a power in `I`, so, for nonzero exponents, `A` is local and is its
+  own local ring at the origin
+  (`MvPolynomial.pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical`). For `(x², y²)` the
+  multiplicity is `4`.
 * `TauCeti.pointMultiplicity_span_range_X_sq_zero_ne_rootMultiplicity_minpoly`: for at least
   two variables, all of exponent `2`, the multiplicity of the origin (`2 ^ |σ|` for finite `σ`)
   differs from its multiplicity `2` as a root of the minimal polynomial `T²` of each variable

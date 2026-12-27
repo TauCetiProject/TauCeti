@@ -46,8 +46,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
 * `MvPolynomial.pointMultiplicity_pos_iff`: when `A` is finite-dimensional, the multiplicity of
   `a` is positive exactly when `a ∈ zeroLocus K I`.
 * `MvPolynomial.pointMultiplicity_eq_finrank_of_vanishingIdeal_le_radical`: if every polynomial
-  vanishing at `a` has a power in `I`, then `A` is local at `a` and the multiplicity of `a` is the
-  dimension of `A`, over any field.
+  vanishing at `a` has a power in `I`, then, unless `I = ⊤`, `A` is local at `a`, and the
+  multiplicity of `a` is the dimension of `A`, over any field.
 * `MvPolynomial.finsum_mem_pointMultiplicity_eq_finrank`: when `K` is algebraically closed and
   `A` is finite-dimensional, the multiplicities of the points of `I` add up to the dimension of
   `A`.
