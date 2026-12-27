@@ -27,7 +27,8 @@ file states the first for an abstract finite Galois group and records consequenc
 * `IsGaloisGroup.algebraMap_trace_eq_sum`: for a finite Galois group `G` of `L/K`, the trace of
   `x` is the sum of the `g • x` over `g : G`.
 * `AlgEquiv.algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank`: the trace of an element in a finite
-  cyclic Galois extension is the sum of the powers of a generator.
+  cyclic Galois extension is the sum of the powers of a generator;
+  `AlgEquiv.algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank` is the product formula for the norm.
 * `Algebra.trace_eq_zero_of_apply_eq_neg`: an element negated by an automorphism of order two has
   trace zero.
 * `MonoidHom.prod_fiber_eq_prod_liftNormal_mul` (and `MonoidHom.sum_fiber_eq_sum_liftNormal_mul`):
@@ -89,19 +90,43 @@ end Algebra
 
 namespace AlgEquiv
 
-variable {K L : Type*} [Field K] [Field L] [Algebra K L] [FiniteDimensional K L] [IsGalois K L]
+variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 
-/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. -/
+/-- An automorphism of order the degree of a finite extension generates its automorphism group, and
+the extension is Galois. -/
+private theorem isGalois_and_mem_zpowers_of_orderOf_eq_finrank [FiniteDimensional K L]
+    {σ : L ≃ₐ[K] L} (hσ : orderOf σ = Module.finrank K L) :
+    IsGalois K L ∧ ∀ τ, τ ∈ Subgroup.zpowers σ := by
+  have hcard : Nat.card (L ≃ₐ[K] L) = Module.finrank K L :=
+    le_antisymm (Nat.card_eq_fintype_card.trans_le AlgEquiv.card_le) (hσ ▸ orderOf_le_card)
+  refine ⟨IsGalois.of_card_aut_eq_finrank K L hcard, (Subgroup.eq_top_iff' _).1 ?_⟩
+  exact Subgroup.eq_top_of_card_eq _ (by rw [Nat.card_zpowers, hσ, hcard])
+
+/-- The trace in a cyclic Galois extension is the sum of the powers of a generator. For an
+extension of infinite degree both sides are zero. -/
 theorem algebraMap_trace_eq_sum_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
     (hσ : orderOf σ = Module.finrank K L) (x : L) :
     algebraMap K L (Algebra.trace K L x) = ∑ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
   classical
-  have htop : Subgroup.zpowers σ = ⊤ := by
-    apply Subgroup.eq_top_of_card_eq
-    rw [Nat.card_zpowers, hσ, IsGalois.card_aut_eq_finrank]
-  rw [trace_eq_sum_automorphisms, ← hσ]
-  exact (TauCeti.sum_range_orderOf_eq_sum σ (fun g ↦ htop ▸ Subgroup.mem_top g)
-    (fun τ ↦ τ x)).symm
+  by_cases hfin : FiniteDimensional K L
+  · obtain ⟨_, hgen⟩ := isGalois_and_mem_zpowers_of_orderOf_eq_finrank hσ
+    rw [trace_eq_sum_automorphisms, ← hσ]
+    exact (TauCeti.sum_range_orderOf_eq_sum σ hgen (fun τ ↦ τ x)).symm
+  · have hbasis : ¬∃ s : Finset L, Nonempty (Module.Basis s K L) := fun ⟨_, ⟨b⟩⟩ ↦
+      hfin (.of_basis b)
+    simp [Module.finrank_of_not_finite hfin, Algebra.trace_eq_zero_of_not_exists_basis K hbasis]
+
+/-- The norm in a cyclic Galois extension is the product of the powers of a generator. For an
+extension of infinite degree both sides are one. -/
+theorem algebraMap_norm_eq_prod_pow_of_orderOf_eq_finrank (σ : L ≃ₐ[K] L)
+    (hσ : orderOf σ = Module.finrank K L) (x : L) :
+    algebraMap K L (Algebra.norm K x) = ∏ i ∈ Finset.range (Module.finrank K L), (σ ^ i) x := by
+  classical
+  by_cases hfin : FiniteDimensional K L
+  · obtain ⟨_, hgen⟩ := isGalois_and_mem_zpowers_of_orderOf_eq_finrank hσ
+    rw [Algebra.norm_eq_prod_automorphisms, ← hσ]
+    exact (TauCeti.prod_range_orderOf_eq_prod σ hgen (fun τ ↦ τ x)).symm
+  · simp [Module.finrank_of_not_finite hfin, Algebra.norm_eq_one_of_not_module_finite hfin]
 
 end AlgEquiv
 

@@ -73,9 +73,15 @@ The tower transfer is defined by recursion on the list, the base field changing 
 * `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul`: the projection formula
   `N_l(res x · y) = x · N_l(y)`; `TauCeti.MilnorK.coe_towerTransfer_map_algebraMap_mul_ofUnit` is
   the case `N_l(res x · {u}) = x · {N(u)}` of a class of degree one.
+  `TauCeti.MilnorK.coe_towerTransfer_mul_map_algebraMap` and
+  `TauCeti.MilnorK.coe_towerTransfer_ofUnit_mul_map_algebraMap` are the versions with the class of
+  the base on the right.
+* `TauCeti.MilnorK.towerTransfer_succ_surjective`: `N_l` is onto in positive degrees if every unit
+  of `F` is a norm from `E`.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_finrank_eq`:
   `res_{F'/F} ∘ N_l = N_{l'} ∘ res_{E'/E}` if `[E' : F'] = [E : F]` and the image `l'`
-  of `l` generates `E' / F'`.
+  of `l` generates `E' / F'`. `TauCeti.MilnorK.degreeMap_towerTransfer_of_comp_algebraMap_eq` is the
+  version for field homomorphisms, for instance automorphisms.
 * `TauCeti.MilnorK.degreeMap_algebraMap_towerTransfer_of_splits`:
   `res_{M/F} ∘ N_l = [E : F]_i · Σ_σ σ_*` if the minimal polynomials over `F` of the elements of `E`
   split over `M`.
@@ -278,6 +284,54 @@ theorem coe_towerTransfer_map_algebraMap_mul_ofUnit (h : adjoin F {b | b ∈ l} 
     towerTransfer_degreeOneEquiv, Algebra.unitsMap_norm_eq_normUnits]
   simp
 
+/-- **The projection formula, with the class of the base on the right**:
+`N_l(y · res x) = N_l(y) · x` for `y ∈ K_jᴹ(E)` and `x ∈ K_iᴹ(F)`, where `res x` is the image of
+`x` in `K_iᴹ(E)`; here `z` is `y · res x`, as an element of degree `j + i`. -/
+theorem coe_towerTransfer_mul_map_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) {i j : ℕ}
+    (y : degree E j) (x : degree F i) (z : degree E (j + i))
+    (hz : (z : MilnorK E) = (y : MilnorK E) * map (algebraMap F E) (x : MilnorK F)) :
+    (towerTransfer h (j + i) z : MilnorK F) = towerTransfer h j y * x := by
+  -- Exchanging the factors changes both sides by the sign `(-1) ^ (j i)`.
+  have hz' : (((-1 : ℤ) ^ (j * i) • z : degree E (j + i)) : MilnorK E) =
+      map (algebraMap F E) (x : MilnorK F) * (y : MilnorK E) := by
+    rw [Submodule.coe_smul, hz, mul_comm_of_mem_degree y.property (map_mem_degree _ x.property)]
+    simp [zsmul_eq_mul, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
+  generalize hk : j + i = k at z hz hz' ⊢
+  obtain rfl : i + j = k := by omega
+  have key := coe_towerTransfer_map_algebraMap_mul h x y _ hz'
+  rw [mul_comm_of_mem_degree (towerTransfer h j y).property x.property, ← key, map_smul]
+  simp [zsmul_eq_mul, ← mul_assoc, ← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
+
+/-- **The transfer of a class with one entry outside the base**: `N_l({u} · res x) = {N(u)} · x` for
+a unit `u` of `E` and `x ∈ K_iᴹ(F)`, where `N` is the norm of `E` over `F`; here `z` is
+`{u} · res x`, as an element of degree `i + 1`. -/
+theorem coe_towerTransfer_ofUnit_mul_map_algebraMap (h : adjoin F {b | b ∈ l} = ⊤) {i : ℕ}
+    (u : Eˣ) (x : degree F i) (z : degree E (i + 1))
+    (hz : (z : MilnorK E) = ofUnit u * map (algebraMap F E) (x : MilnorK F)) :
+    (towerTransfer h (i + 1) z : MilnorK F) = ofUnit (Algebra.normUnits F u) * x := by
+  generalize hk : i + 1 = k at z hz ⊢
+  obtain rfl : 1 + i = k := by omega
+  rw [coe_towerTransfer_mul_map_algebraMap h (degreeOneEquiv (Additive.ofMul u)) x z (by simp [hz]),
+    towerTransfer_degreeOneEquiv, Algebra.unitsMap_norm_eq_normUnits]
+  simp
+
+/-- **The transfer is onto in positive degrees if every unit of `F` is a norm from `E`.** -/
+theorem towerTransfer_succ_surjective (hN : Function.Surjective (Algebra.normUnits F : Eˣ → Fˣ))
+    (h : adjoin F {b | b ∈ l} = ⊤) (n : ℕ) : Function.Surjective (towerTransfer h (n + 1)) := by
+  suffices hs : Set.SurjOn ((degree F (n + 1)).subtype ∘ₗ towerTransfer h (n + 1)).toAddMonoidHom
+      (⊤ : Submodule ℤ (degree E (n + 1))) (degree F (n + 1)) by
+    intro x
+    obtain ⟨y, -, hy⟩ := hs x.property
+    exact ⟨y, Subtype.ext hy⟩
+  refine surjOn_degree_of_symbol_mem_image _ fun s hs ↦ ?_
+  obtain ⟨a, s, rfl⟩ := List.exists_cons_of_length_eq_add_one hs
+  obtain rfl : s.length = n := by simpa using hs
+  obtain ⟨u, rfl⟩ := hN a
+  refine ⟨⟨symbol (u :: s.map (Units.map (algebraMap F E : F →* E))), ?_⟩, trivial, ?_⟩
+  · simpa using symbol_mem_degree (u :: s.map (Units.map (algebraMap F E : F →* E)))
+  · exact (coe_towerTransfer_ofUnit_mul_map_algebraMap h u ⟨_, symbol_mem_degree s⟩ _
+      (by simp)).trans (symbol_cons _ _).symm
+
 /-! ### Base change -/
 
 /-- **Base change of the tower transfer** along an extension that preserves the degree. Let `F' / F`
@@ -335,6 +389,24 @@ theorem degreeMap_algebraMap_towerTransfer_of_finrank_eq {F' E' : Type v} [Field
       degreeMap_algebraMap_simpleTransfer_of_minpoly_eq_map ha ha' hmin (ψ : F⟮a⟯ →+* _)
         (ψ.comp_algebraMap.trans (IsScalarTower.algebraMap_eq F F' _))
         (Subtype.ext (by simp [hψ])), halg]
+
+/-- **The tower transfer commutes with field homomorphisms** that preserve the degree. Let
+`f : F → F'` and `g : E → E'` be homomorphisms with `g ∘ (F → E) = (F' → E') ∘ f`, where `E' / F'`
+is a finite extension of degree `[E : F]` generated by the image under `g` of the list `l` that
+generates `E / F`. Then `f_* ∘ N_l = N_{l'} ∘ g_*`, where `l'` is the image of `l` under `g`. For
+`F' = F` and `E' = E` this applies to an automorphism of `E` that preserves `F`. -/
+theorem degreeMap_towerTransfer_of_comp_algebraMap_eq {F' E' : Type v} [Field F'] [Field E']
+    [Algebra F' E'] [FiniteDimensional F' E'] {f : F →+* F'} {g : E →+* E'}
+    (hfg : g.comp (algebraMap F E) = (algebraMap F' E').comp f) (h : adjoin F {b | b ∈ l} = ⊤)
+    (h' : adjoin F' {b | b ∈ l.map g} = ⊤) (hd : finrank F' E' = finrank F E) {n : ℕ}
+    (x : degree E n) :
+    degreeMap f n (towerTransfer h n x) = towerTransfer h' n (degreeMap g n x) := by
+  let := f.toAlgebra
+  let := g.toAlgebra
+  let := (g.comp (algebraMap F E)).toAlgebra
+  have : IsScalarTower F F' E' := .of_algebraMap_eq' hfg
+  have : IsScalarTower F E E' := .of_algebraMap_eq' rfl
+  exact degreeMap_algebraMap_towerTransfer_of_finrank_eq h h' hd x
 
 /-! ### Restriction to a splitting field, and the comparison of two towers -/
 
