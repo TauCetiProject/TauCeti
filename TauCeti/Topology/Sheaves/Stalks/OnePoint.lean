@@ -9,16 +9,16 @@ public import Mathlib.CategoryTheory.Sites.LocalSite
 public import TauCeti.Topology.Sheaves.Stalks.ConstantSheaf
 
 /-!
-# Sheaves on a one-point space
+# Sheaves on an indiscrete space
 
-On a space with one point `x`, the only open neighbourhood of `x` is the whole space. So the germ
-map from the global sections of a presheaf to its stalk at `x` is an isomorphism
-(`TopCat.Presheaf.isIso_germ_top`) and the site of open subsets is local
-(`TopCat.isLocalSite_of_subsingleton`). These two statements need only a point whose sole open
-neighbourhood is the whole space (`TopCat.Presheaf.isIso_germ_top_of_forall_eq_top`,
-`TopCat.isLocalSite_of_forall_eq_top`). On a one-point space, moreover, every sheaf is the constant
-sheaf associated with its stalk, naturally in the sheaf
-(`TopCat.Sheaf.stalkFunctorCompConstantSheafIso`).
+On an indiscrete space, for instance on a space with one point, the only open neighbourhood of a
+point `x` is the whole space. So the germ map from the global sections of a presheaf to its stalk at
+`x` is an isomorphism (`TopCat.Presheaf.isIso_germ_top`), and if the space is nonempty its site of
+open subsets is local (`TopCat.isLocalSite_of_indiscreteTopology`). These two statements need only a
+point whose sole open neighbourhood is the whole space
+(`TopCat.Presheaf.isIso_germ_top_of_forall_eq_top`, `TopCat.isLocalSite_of_forall_eq_top`). On an
+indiscrete space, moreover, every sheaf is the constant sheaf associated with its stalk, naturally
+in the sheaf (`TopCat.Sheaf.stalkFunctorCompConstantSheafIso`).
 
 ## References
 
@@ -36,10 +36,6 @@ noncomputable section
 variable {X : TopCat.{u}}
 
 namespace TopCat
-
-/-- On a one-point space, an open set that contains the point is the whole space. -/
-private theorem opens_eq_top_of_mem [Subsingleton X] {x : X} {U : Opens X} (hx : x ∈ U) : U = ⊤ :=
-  top_unique fun y _ ↦ Subsingleton.elim x y ▸ hx
 
 namespace Presheaf
 
@@ -59,10 +55,11 @@ theorem isIso_germ_top_of_forall_eq_top (F : X.Presheaf C) {x : X}
       fun _ _ ↦ Subsingleton.elim _ _) _
   h
 
-/-- On a one-point space, the germ map from global sections to the stalk is an isomorphism. -/
-instance isIso_germ_top [Subsingleton X] (F : X.Presheaf C) (x : X) :
+/-- On an indiscrete space, the germ map from global sections to the stalk is an isomorphism. -/
+instance isIso_germ_top [IndiscreteTopology X] (F : X.Presheaf C) (x : X) :
     IsIso (F.germ ⊤ x (Opens.mem_top x)) :=
-  F.isIso_germ_top_of_forall_eq_top fun _ ↦ opens_eq_top_of_mem
+  F.isIso_germ_top_of_forall_eq_top fun U hU ↦
+    U.eq_bot_or_top.resolve_left fun h ↦ by simp [h] at hU
 
 end Presheaf
 
@@ -76,37 +73,35 @@ theorem isLocalSite_of_forall_eq_top {x : X} (hx : ∀ U : Opens X, x ∈ U → 
     obtain rfl : U = (⊤_ (Opens X)) := (hx U hxU).trans htop.symm
     exact (Sieve.id_mem_iff_eq_top).1 (Subsingleton.elim f (𝟙 _) ▸ hf)
 
-/-- The site of open subsets of a one-point space is local. -/
-instance isLocalSite_of_subsingleton [Subsingleton X] [Nonempty X] :
+/-- The site of open subsets of a nonempty indiscrete space is local. -/
+instance isLocalSite_of_indiscreteTopology [IndiscreteTopology X] [Nonempty X] :
     (Opens.grothendieckTopology X).IsLocalSite :=
-  isLocalSite_of_forall_eq_top (x := Classical.arbitrary X) fun _ ↦ opens_eq_top_of_mem
+  isLocalSite_of_forall_eq_top (x := Classical.arbitrary X) fun U hU ↦
+    U.eq_bot_or_top.resolve_left fun h ↦ by simp [h] at hU
 
 namespace Sheaf
 
 open Presheaf
 
-variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
-variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [instCA : ConcreteCategory.{u} A FA]
-variable [HasColimits A]
-variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
-variable [PreservesFilteredColimits (CategoryTheory.forget A)]
-variable [(CategoryTheory.forget A).ReflectsIsomorphisms] [Subsingleton X]
+variable {A : Type*} [Category.{u} A] [IndiscreteTopology X]
 
-include instCA in
-/-- On a one-point space, a morphism of sheaves is an isomorphism when it is one on global
-sections. -/
+/-- On an indiscrete space, a morphism of sheaves is an isomorphism when it is one on global
+sections: the only other open set is the empty one, whose sections are a terminal object. -/
 theorem isIso_of_isIso_app_top {F G : X.Sheaf A} (f : F ⟶ G)
     [IsIso (f.hom.app (op ⊤))] : IsIso f := by
-  have (x : X) : IsIso ((stalkFunctor A x).map f.hom) := by
-    have h := stalkFunctor_map_germ ⊤ x (Opens.mem_top x) f.hom
-    have : IsIso (F.presheaf.germ ⊤ x (Opens.mem_top x) ≫ (stalkFunctor A x).map f.hom) := by
-      rw [h]; infer_instance
-    exact IsIso.of_isIso_comp_left (F.presheaf.germ ⊤ x (Opens.mem_top x)) _
-  exact isIso_of_stalkFunctor_map_iso (FC := FA) f
+  have (U : (Opens X)ᵒᵖ) : IsIso (f.hom.app U) := by
+    induction U using Opposite.rec with | _ U
+    obtain rfl | rfl := U.eq_bot_or_top
+    · exact isIso_of_isTerminal F.isTerminalOfEmpty G.isTerminalOfEmpty _
+    · infer_instance
+  have : IsIso ((sheafToPresheaf _ A).map f) := NatIso.isIso_of_isIso_app f.hom
+  exact isIso_of_reflects_iso f (sheafToPresheaf _ A)
+
+variable [HasColimits A] [HasProducts.{u} A] [HasWeakSheafify (Opens.grothendieckTopology X) A]
 
 variable (A) in
-/-- On a space with only the point `x`, every sheaf is the constant sheaf associated with its stalk
-at `x`, naturally in the sheaf. -/
+/-- On an indiscrete space, every sheaf is the constant sheaf associated with its stalk at any point
+`x`, naturally in the sheaf. -/
 def stalkFunctorCompConstantSheafIso (x : X) :
     (forget A X ⋙ stalkFunctor A x) ⋙ constantSheaf (Opens.grothendieckTopology X) A ≅
       𝟭 (X.Sheaf A) :=
@@ -122,10 +117,11 @@ def stalkFunctorCompConstantSheafIso (x : X) :
   haveI := GrothendieckTopology.IsLocalSite.faithful_constantSheaf.{u}
     (Opens.grothendieckTopology X) A
   haveI (F : X.Sheaf A) : IsIso (adj.counit.app F) :=
-    -- the unit is an isomorphism, so the counit is one on global sections by a triangle identity
+    -- the constant sheaf functor is fully faithful, so the counit is invertible on global sections
     haveI : IsIso ((adj.counit.app F).hom.app (op ⊤)) :=
-      IsIso.of_isIso_fac_left (adj.right_triangle_components F)
-    isIso_of_isIso_app_top (FA := FA) _
+      inferInstanceAs (IsIso (((sheafSections (Opens.grothendieckTopology X) A).obj (op ⊤)).map
+        (adj.counit.app F)))
+    isIso_of_isIso_app_top _
   haveI : IsIso adj.counit := NatIso.isIso_of_isIso_app _
   Functor.isoWhiskerRight γ.symm _ ≪≫ asIso adj.counit
 
@@ -143,18 +139,10 @@ theorem germ_comp_toSheafify_app_comp_stalkFunctorCompConstantSheafIso_hom_app (
   let g := F.presheaf.germ ⊤ x (Opens.mem_top x)
   have hF : (stalkFunctorCompConstantSheafIso A x).hom.app F =
       (constantSheaf (Opens.grothendieckTopology X) A).map (inv g) ≫ adj.counit.app F := rfl
-  have hu : inv g ≫ adj.unit.app (F.presheaf.obj (op ⊤)) =
-      adj.unit.app (F.presheaf.stalk x) ≫
-        ((constantSheaf (Opens.grothendieckTopology X) A).map (inv g)).hom.app (op ⊤) :=
-    adj.unit.naturality (inv g)
-  have ht : adj.unit.app (F.presheaf.obj (op ⊤)) ≫ (adj.counit.app F).hom.app (op ⊤) = 𝟙 _ :=
-    adj.right_triangle_components F
   have h : adj.unit.app (F.presheaf.stalk x) ≫
-      ((constantSheaf (Opens.grothendieckTopology X) A).map (inv g)).hom.app (op ⊤) ≫
-        (adj.counit.app F).hom.app (op ⊤) = inv g := by
-    rw [← reassoc_of% hu, ht]
-    exact Category.comp_id _
-  rw [hF, ← constantSheafAdj_unit_app _ isTerminalTop]
+      ((stalkFunctorCompConstantSheafIso A x).hom.app F).hom.app (op ⊤) = inv g :=
+    (adj.unit_comp_map_eq_iff _ (inv g)).2 hF
+  rw [← constantSheafAdj_unit_app _ isTerminalTop]
   exact (congrArg (g ≫ ·) h).trans (IsIso.hom_inv_id g)
 
 end Sheaf

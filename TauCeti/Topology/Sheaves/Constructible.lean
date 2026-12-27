@@ -213,6 +213,12 @@ constant. -/
 def IsConstructible (F : X.Sheaf (ModuleCat.{u} Λ)) : Prop :=
   TauCeti.HasConstructibleStratification F.IsFiniteConstantOn
 
+/-- Constructibility is the existence of a finite constructible stratification on whose strata the
+sheaf is finite constant. -/
+theorem isConstructible_def {F : X.Sheaf (ModuleCat.{u} Λ)} :
+    F.IsConstructible ↔ TauCeti.HasConstructibleStratification F.IsFiniteConstantOn :=
+  Iff.rfl
+
 /-- Constructibility in terms of a finite family of strata, some of which may be empty. -/
 theorem isConstructible_iff {F : X.Sheaf (ModuleCat.{u} Λ)} :
     F.IsConstructible ↔ ∃ (n : ℕ) (Z : Fin n → Set X),

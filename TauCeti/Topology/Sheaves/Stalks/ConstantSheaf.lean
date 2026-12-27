@@ -94,21 +94,12 @@ theorem stalkConstantSheafIso_inv (M : C) (x : X) :
 `TopCat.Sheaf.stalkConstantSheafIso` as a natural isomorphism. -/
 def constantSheafCompStalkFunctorIso (x : X) :
     constantSheaf (Opens.grothendieckTopology X) C ⋙ forget C X ⋙ stalkFunctor C x ≅ 𝟭 C :=
-  (NatIso.ofComponents (fun M ↦ (stalkConstantSheafIso M x).symm) fun {M N} f ↦ by
-    have h : f ≫ (stalkConstIso N x).inv = (stalkConstIso M x).inv ≫
-        (stalkFunctor C x).map ((Functor.const (Opens X)ᵒᵖ).map f) := by
-      rw [Iso.comp_inv_eq, Category.assoc, stalkFunctor_map_const_map_comp_stalkConstIso_hom,
-        Iso.inv_hom_id_assoc]
-    have h' := ((stalkFunctor C x).map_comp _ _).symm.trans <|
-      (congrArg (stalkFunctor C x).map (CategoryTheory.toSheafify_naturality
-        (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).map f))).trans
-          ((stalkFunctor C x).map_comp _ _)
-    simp only [Iso.symm_hom, stalkConstantSheafIso_inv, Functor.id_map]
-    -- `constantSheaf` is a sheafification only after unfolding, so `rw [h']` cannot match and the
-    -- two naturality squares are composed as terms
-    exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
-      (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h').trans
-        (Category.assoc _ _ _).symm).symm
+  (NatIso.ofComponents (fun M ↦ (stalkConstantSheafIso M x).symm) fun f ↦
+    -- the naturality square of `stalkConstIso`, inverted, and the stalk of the square of the
+    -- sheafification unit
+    ((CommSq.mk (stalkFunctor_map_const_map_comp_stalkConstIso_hom f x)).vert_inv.vert_comp
+      ((stalkFunctor C x).map_commSq (CommSq.mk (CategoryTheory.toSheafify_naturality
+        (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).map f))))).w).symm
 
 @[simp]
 theorem constantSheafCompStalkFunctorIso_hom_app (x : X) (M : C) :

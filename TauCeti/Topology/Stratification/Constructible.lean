@@ -23,6 +23,8 @@ satisfy `P`.
 * `TauCeti.HasConstructibleStratification`: the predicate.
 * `TauCeti.hasConstructibleStratification_iff_exists_fin`: the same condition for families indexed
   by `Fin n`, whose members may be empty.
+* `TauCeti.FiniteStratification.isConstructible_and_of_le`: for a property that passes to smaller
+  subsets, a constructible refinement of a witnessing stratification is a witness.
 * `TauCeti.HasConstructibleStratification.exists_mem`: each point lies in a subset with `P`.
 * `TauCeti.HasConstructibleStratification.and`: a common stratification for two properties that
   pass to smaller subsets.
@@ -72,6 +74,15 @@ theorem hasConstructibleStratification_iff_exists_fin :
     · intro s hs
       obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 (FiniteStratification.mem_ofErase_parts.1 hs).2
       exact ⟨(hZ i).1, hP i⟩
+
+/-- **Refinement of a witness.** If the strata of `T` satisfy a property `P` that passes to smaller
+subsets, and `S` is a refinement of `T` with constructible strata, then `S` witnesses
+`TauCeti.HasConstructibleStratification P`. -/
+theorem FiniteStratification.isConstructible_and_of_le {S T : FiniteStratification X} (hST : S ≤ T)
+    (hS : ∀ s ∈ S.parts, IsConstructible s) (hP : Antitone P) (hT : ∀ t ∈ T.parts, P t) :
+    ∀ s ∈ S.parts, IsConstructible s ∧ P s := fun s hs ↦
+  let ⟨t, ht, hst⟩ := le_def.1 hST s hs
+  ⟨hS s hs, hP hst (hT t ht)⟩
 
 namespace HasConstructibleStratification
 

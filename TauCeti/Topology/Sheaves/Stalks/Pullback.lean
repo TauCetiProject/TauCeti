@@ -151,26 +151,32 @@ theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y
     (congrArg (_ ≫ ·) (stalkFunctor_map_germ _ x hx _).symm).trans
       (stalkFunctor_map_germ_assoc _ x hx _ _).symm
 
+/-- On stalks, the unit `F ⟶ f_* f⁻¹ F` followed by the canonical map
+`(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `F_(f x) ≅ (f⁻¹ F)_x` of
+`TopCat.Sheaf.stalkPullbackIso`. -/
+@[simp, reassoc]
+theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A) (x : X) :
+    (stalkFunctor A (f x)).map ((pullbackPushforwardAdjunction A f).unit.app F).hom ≫
+        ((pullback A f).obj F).presheaf.stalkPushforward A f x =
+      (stalkPullbackIso A f F x).hom :=
+  stalk_hom_ext _ fun V hx ↦
+    (stalkFunctor_map_germ_assoc V (f x) hx _ _).trans
+      (((congrArg (_ ≫ ·) (stalkPushforward_germ A f _ V x hx))).trans
+        (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx))
+
 /-- `TopCat.Sheaf.stalkPullbackIso` is natural in the sheaf. -/
 @[reassoc]
 theorem stalkPullbackIso_hom_naturality (f : X ⟶ Y) {F G : Y.Sheaf A} (φ : F ⟶ G) (x : X) :
     (stalkFunctor A (f x)).map φ.hom ≫ (stalkPullbackIso A f G x).hom =
       (stalkPullbackIso A f F x).hom ≫ (stalkFunctor A x).map ((pullback A f).map φ).hom := by
-  refine stalk_hom_ext _ fun V hx ↦ ?_
-  have h := congr(($((pullbackPushforwardAdjunction A f).unit.naturality φ)).hom.app (op V))
-  -- the components of `h` are those of the sheaf morphisms only after unfolding the pushforward
-  replace h : φ.hom.app (op V) ≫ ((pullbackPushforwardAdjunction A f).unit.app G).hom.app (op V) =
-      ((pullbackPushforwardAdjunction A f).unit.app F).hom.app (op V) ≫
-        ((pullback A f).map φ).hom.app (op ((Opens.map f).obj V)) := h
-  rw [stalkFunctor_map_germ_assoc, ← pullbackPushforwardAdjunction_unit_app_hom_app_germ]
-  -- `f x ∈ V` and `x ∈ f⁻¹ V` agree only after unfolding, so `rw` cannot match the germs over
-  -- `f⁻¹ V` and the remaining steps are a chain of terms
-  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
-    (Category.assoc _ _ _).trans <|
-    (congrArg (_ ≫ ·) (stalkFunctor_map_germ ((Opens.map f).obj V) x hx _).symm).trans <|
-    (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
-      (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx)).trans
-        (Category.assoc _ _ _)
+  rw [← stalkFunctor_map_unit_comp_stalkPushforward, ← stalkFunctor_map_unit_comp_stalkPushforward]
+  -- the stalk of the naturality square of the unit, above that of `stalkPushforward`
+  have h : CommSq φ.hom ((pullbackPushforwardAdjunction A f).unit.app F).hom
+      ((pullbackPushforwardAdjunction A f).unit.app G).hom
+      ((Presheaf.pushforward A f).map ((pullback A f).map φ).hom) :=
+    ⟨congr(($((pullbackPushforwardAdjunction A f).unit.naturality φ)).hom)⟩
+  exact ((h.map (stalkFunctor A (f x))).vert_comp
+    ⟨stalkPushforward_naturality f ((pullback A f).map φ).hom x⟩).w
 
 /-- Taking the stalk at `x` of the inverse image along `f` is taking the stalk at `f x`: the
 isomorphisms `TopCat.Sheaf.stalkPullbackIso` as a natural isomorphism. -/
@@ -188,19 +194,6 @@ theorem pullbackCompStalkFunctorIso_hom_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A
 theorem pullbackCompStalkFunctorIso_inv_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A) :
     (pullbackCompStalkFunctorIso A f x).inv.app F = (stalkPullbackIso A f F x).hom :=
   (rfl)
-
-/-- On stalks, the unit `F ⟶ f_* f⁻¹ F` followed by the canonical map
-`(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `F_(f x) ≅ (f⁻¹ F)_x` of
-`TopCat.Sheaf.stalkPullbackIso`. -/
-@[simp, reassoc]
-theorem stalkFunctor_map_unit_comp_stalkPushforward (f : X ⟶ Y) (F : Y.Sheaf A) (x : X) :
-    (stalkFunctor A (f x)).map ((pullbackPushforwardAdjunction A f).unit.app F).hom ≫
-        ((pullback A f).obj F).presheaf.stalkPushforward A f x =
-      (stalkPullbackIso A f F x).hom :=
-  stalk_hom_ext _ fun V hx ↦
-    (stalkFunctor_map_germ_assoc V (f x) hx _ _).trans
-      (((congrArg (_ ≫ ·) (stalkPushforward_germ A f _ V x hx))).trans
-        (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx))
 
 /-- If `f` is surjective, the unit `F ⟶ f_* f⁻¹ F` of the adjunction between inverse and direct
 images of sheaves is a monomorphism. -/
