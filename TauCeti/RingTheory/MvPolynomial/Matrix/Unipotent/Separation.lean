@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.MvPolynomial.Matrix.SeparatingDeterminant
 public import TauCeti.RingTheory.MvPolynomial.Noetherian
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.BoundedDegree
 import TauCeti.LinearAlgebra.Dual.Interpolation
+import TauCeti.RepresentationTheory.FunLeft
+import TauCeti.RepresentationTheory.Invariants
 
 /-!
 # Polynomial separation for an algebraic unipotent subgroup
@@ -138,16 +140,6 @@ theorem InvariantTests.forall_eq_iff {k : ℕ} (T : InvariantTests ρ U d k) (g 
   refine ⟨T.inv_mul_mem_of_forall_b_eq g h, fun hg j ↦ ?_⟩
   simpa only [mul_inv_cancel_left] using (T.b_mul_of_mem j g _ hg).symm
 
-private def testSpace (ρ : G →* GeneralLinearGroup ι K) (U : Subgroup G) (d : ℕ) :
-    Submodule K (G → K) where
-  carrier := {f | f ∈ polynomialsDegLEVia (matrixCoordinates ρ) d ∧
-    ∀ g, ∀ u ∈ U, f (g * u) = f g}
-  zero_mem' := ⟨(polynomialsDegLEVia _ _).zero_mem, fun _ _ _ ↦ rfl⟩
-  add_mem' := fun {f h} hf hh ↦ ⟨(polynomialsDegLEVia _ _).add_mem hf.1 hh.1, fun g u hu ↦
-    by simp only [Pi.add_apply, hf.2 g u hu, hh.2 g u hu]⟩
-  smul_mem' := fun r f hf ↦ ⟨(polynomialsDegLEVia _ _).smul_mem r hf.1, fun g u hu ↦
-    by simp only [Pi.smul_apply, hf.2 g u hu]⟩
-
 /-- For an algebraic subgroup with unipotent image, a finite family of invariant
 tests separates its cosets and recovers all invariant polynomial functions up
 to degree `d`. Interpolation commutes with right translation by the normalizer. -/
@@ -159,15 +151,26 @@ theorem exists_invariantTests (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : S
   let D := fun p : MvPolynomial (ι × ι) K ↦ p.totalDegree
   have hD (p : MvPolynomial (ι × ι) K) := p.eval_mem_polynomialsDegLEVia (matrixCoordinates ρ)
   let e := max d (s.sup D)
-  let V := testSpace ρ U e
-  have hle : V ≤ polynomialsDegLEVia (matrixCoordinates ρ) e := fun {_} h ↦ h.1
+  let π := Representation.rightRegular K G K
+  have hright (u : G) (f : G → K) : π u f = fun g ↦ f (g * u) :=
+    funext (Representation.rightRegular_apply (k := K) u f)
+  have hinv (f : G → K) : f ∈ Representation.invariants (π.comp U.subtype) ↔
+      ∀ g, ∀ u ∈ U, f (g * u) = f g := by
+    simp only [Representation.mem_invariants, MonoidHom.comp_apply, Subgroup.subtype_apply,
+      hright, funext_iff]
+    rw [forall_comm]
+    simp only [Subtype.forall]
+  let V := polynomialsDegLEVia (matrixCoordinates ρ) e ⊓
+    Representation.invariants (π.comp U.subtype)
+  have hle : V ≤ polynomialsDegLEVia (matrixCoordinates ρ) e := inf_le_left
   have : Module.Finite K V := Module.Finite.of_injective (Submodule.inclusion hle)
     (Submodule.inclusion_injective _)
   have h1 : (fun _ ↦ (1 : K)) ∈ V :=
-    ⟨const_mem_polynomialsDegLEVia 1, fun _ _ _ ↦ rfl⟩
+    ⟨const_mem_polynomialsDegLEVia 1, (hinv _).mpr fun _ _ _ ↦ rfl⟩
   obtain ⟨k, x, b, hx, hb, he⟩ :=
     V.exists_interpolation_at (y := 1) ⟨⟨_, h1⟩, one_ne_zero⟩
-  refine ⟨k, ⟨x, fun j ↦ (b j).val, hx, hb, ?_, fun j ↦ (b j).property.2, ?_, ?_, ?_⟩⟩
+  refine ⟨k, ⟨x, fun j ↦ (b j).val, hx, hb, ?_, fun j ↦ (hinv _).mp (b j).property.2,
+    ?_, ?_, ?_⟩⟩
   · intro j
     obtain ⟨p, -, hp⟩ := mem_polynomialsDegLEVia_iff.mp (b j).property.1
     exact ⟨p, fun g ↦ (hp g).symm⟩
@@ -176,17 +179,16 @@ theorem exists_invariantTests (hU : IsAlgebraicSet (matrixCoordinates ρ) (U : S
     intro p hp
     have hmem : (fun x ↦ eval (matrixCoordinates ρ x) p) ∈ V :=
       ⟨polynomialsDegLEVia_mono (matrixCoordinates ρ)
-        ((Finset.le_sup (f := D) hp).trans (le_max_right _ _)) (hD p), hi p hp⟩
+        ((Finset.le_sup (f := D) hp).trans (le_max_right _ _)) (hD p), (hinv _).mpr (hi p hp)⟩
     exact (he ⟨_, hmem⟩ g).trans ((Finset.sum_congr rfl fun i _ ↦
       congrArg (· * _) (hgh i)).trans (he ⟨_, hmem⟩ h).symm)
   · intro f hf hfi
-    exact he ⟨f, polynomialsDegLEVia_mono _ (le_max_left _ _) hf, hfi⟩
+    exact he ⟨f, polynomialsDegLEVia_mono _ (le_max_left _ _) hf, (hinv f).mpr hfi⟩
   · intro j h hh
     have hf : (fun g ↦ (b j).val (g * h)) ∈ V := by
-      refine ⟨rightTranslate_mem_polynomialsDegLEVia (b j).property.1 h, fun g u hu ↦ ?_⟩
-      have hu' := (Subgroup.mem_normalizer_iff.mp (Subgroup.inv_mem _ hh) u).mp hu
-      simpa only [inv_inv, ← mul_assoc, mul_inv_cancel_right] using
-        (b j).property.2 (g * h) _ hu'
+      refine ⟨rightTranslate_mem_polynomialsDegLEVia (b j).property.1 h, ?_⟩
+      rw [← hright h (b j).val]
+      exact Representation.apply_mem_invariants_of_mem_normalizer hh (b j).property.2
     exact he ⟨_, hf⟩
 
 end

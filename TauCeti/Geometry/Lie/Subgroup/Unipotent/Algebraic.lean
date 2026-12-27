@@ -74,12 +74,16 @@ theorem isAlgebraicSet_of_isClosed_unipotent {G : Type*} [Group G] [TopologicalS
     (hn : ∀ u ∈ U, IsNilpotent ((ρ u).val - 1)) :
     IsAlgebraicSet (matrixCoordinates ρ) (U : Set G) := by
   have hc : IsConnected (U : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
-  have : ConnectedSpace (U.map ρ) :=
-    isConnected_iff_connectedSpace.mp (hc.image ρ hρ.continuous.continuousOn)
-  have hk : IsClosed (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) :=
-    hρ.isClosedMap _ hU
+  have hc' : IsConnected (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) := by
+    rw [Subgroup.coe_map]
+    exact hc.image ρ hρ.continuous.continuousOn
+  have : ConnectedSpace (U.map ρ) := isConnected_iff_connectedSpace.mp hc'
+  have hk : IsClosed (U.map ρ : Set (Matrix.GeneralLinearGroup ι ℝ)) := by
+    rw [Subgroup.coe_map]
+    exact hρ.isClosedMap _ hU
   have ha := (U.map ρ).isAlgebraicSet_of_isClosed_unipotent_matrix hk (by
-    rintro _ ⟨u, hu, rfl⟩
+    intro v hv
+    obtain ⟨u, hu, rfl⟩ := Subgroup.mem_map.mp hv
     exact hn u hu)
   have h := ha.preimage (d := matrixCoordinates ρ) (f := ρ) fun ij ↦
     ⟨MvPolynomial.X ij, fun _ ↦ by simp [matrixCoordinates_def]⟩

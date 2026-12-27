@@ -62,7 +62,7 @@ theorem exists_finite_vanishing_subfamily (f : κ → MvPolynomial ι R) :
   obtain ⟨s, hs⟩ := Finset.exists_sup_ge fun k ↦ Ideal.span {f k}
   refine ⟨s, fun x ↦ ⟨fun hx i ↦ ?_, fun hx i _ ↦ hx i⟩⟩
   have h : s.sup (fun k ↦ Ideal.span {f k}) ≤ RingHom.ker (eval x) :=
-    Finset.sup_le fun k hk ↦ (Ideal.span_singleton_le_iff_mem _).mpr (hx k hk)
+    Finset.sup_le fun k hk ↦ (Ideal.span_singleton_le_iff_mem _).mpr (RingHom.mem_ker.mpr (hx k hk))
   exact RingHom.mem_ker.mp (h (hs i (Ideal.mem_span_singleton_self _)))
 
 /-- A finite subfamily distinguishes the same pairs of points. -/

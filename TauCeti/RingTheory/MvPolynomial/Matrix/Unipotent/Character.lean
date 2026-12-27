@@ -7,10 +7,9 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Matrix.Coordinates
 import TauCeti.RingTheory.Nilpotent.NewtonPolyPow
-import Mathlib.Algebra.CharP.Reduced
+import TauCeti.Algebra.CharP.Unipotent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.CharP
 import Mathlib.Algebra.MvPolynomial.Polynomial
-import Mathlib.Algebra.Polynomial.Roots
 
 /-!
 # Polynomial characters of unipotent subgroups
@@ -85,17 +84,21 @@ theorem eval_eq_one_of_unipotent_character {U : Subgroup G}
     rw [hc, Polynomial.eval_C, pow_one] at hq₁
     exact hq₁.symm.trans hq₀
   let n := Fintype.card ι
-  have hmul (k : ℕ) : eval (matrixCoordinates ρ (u ^ k)) p =
-      eval (matrixCoordinates ρ u) p ^ k := by
-    induction k with
-    | zero => rw [pow_zero, h1, pow_zero]
-    | succ k ih => rw [pow_succ, hm _ (U.pow_mem hu _) _ hu, ih, pow_succ]
+  let χ : U →* K := {
+    toFun := fun x ↦ eval (matrixCoordinates ρ (x : G)) p
+    map_one' := by simpa only [Subgroup.coe_one] using h1
+    map_mul' := fun x y ↦ by
+      simpa only [Subgroup.coe_mul] using hm _ x.property _ y.property }
+  have hpow : eval (matrixCoordinates ρ (u ^ (l ^ n))) p =
+      eval (matrixCoordinates ρ u) p ^ (l ^ n) := by
+    simpa only [χ, MonoidHom.coe_mk, OneHom.coe_mk, Subgroup.coe_pow] using
+      map_pow χ ⟨u, hu⟩ (l ^ n)
   have he : ρ (u ^ (l ^ n)) = ρ 1 := by
     rw [map_pow, map_one]
     exact Matrix.GeneralLinearGroup.pow_eq_one_of_isNilpotent_sub_one (hn u hu)
       (Nat.lt_pow_self hl.out.one_lt).le
-  apply iterateFrobenius_inj K l n
-  rw [iterateFrobenius_def, ← hmul, map_one]
+  apply eq_one_of_pow_expChar_pow_eq_one (p := l) (n := n)
+  rw [← hpow]
   simpa only [matrixCoordinates_def, he] using h1
 
 end TauCeti
