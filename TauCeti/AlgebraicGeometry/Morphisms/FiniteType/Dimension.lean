@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.FunctionField
-public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
-import Mathlib.AlgebraicGeometry.Properties
 import TauCeti.AlgebraicGeometry.AffineScheme.Height
 import TauCeti.RingTheory.KrullDimension.DimensionInequality
 import TauCeti.Topology.KrullDimension.Basic
