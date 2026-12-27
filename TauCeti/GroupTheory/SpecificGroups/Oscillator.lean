@@ -146,6 +146,19 @@ first angle. -/
   rw [hδ, area_apply]
   ring
 
+/-- Miller's (4.96) writes the correction to the central coordinate as an
+antisymmetric difference of conjugate products. -/
+theorem ofReal_mul_delta (g h : Oscillator) :
+    ((g * h).delta : ℂ) = g.delta + (h.delta : ℂ) + I / 8 *
+      (conj g.w * h.w * (Circle.exp (-g.angle) : ℂ) -
+        g.w * conj h.w * (Circle.exp g.angle : ℂ)) := by
+  have hc : conj (Circle.exp (-g.angle) : ℂ) = Circle.exp g.angle := by
+    rw [← Circle.coe_inv_eq_conj, Circle.exp_neg, inv_inv]
+  rw [mul_delta, ofReal_sub, ofReal_add, ofReal_div, im_eq_sub_conj]
+  simp only [map_mul, starRingEnd_self_apply, hc, ofReal_ofNat]
+  rw [← div_div, div_I]
+  ring
+
 /-- Inversion negates the angle. -/
 @[simp] theorem inv_angle (g : Oscillator) : (g⁻¹).angle = -g.angle := by
   have h : (g⁻¹).angle + g.angle = 0 := by

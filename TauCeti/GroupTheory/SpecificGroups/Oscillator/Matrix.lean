@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.GroupTheory.SpecificGroups.Oscillator
-import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # The matrix realization of the oscillator group
@@ -107,6 +107,25 @@ theorem toMatrix_eq_one_iff (g : Oscillator) :
   · rintro ⟨hw, hd, he⟩
     ext i j : 2
     fin_cases i <;> fin_cases j <;> simp [hw, hd, he, -Circle.coe_exp, -Circle.exp_neg]
+
+/-- Two oscillators have the same matrix precisely when their displacements and central
+coordinates agree and their rotation angles agree modulo `2π`. -/
+theorem toMatrix_eq_toMatrix_iff {g h : Oscillator} :
+    g.toMatrix = h.toMatrix ↔
+      g.w = h.w ∧ (g.angle : Real.Angle) = h.angle ∧ g.delta = h.delta := by
+  have ha : (Circle.exp (-g.angle) : ℂ) = Circle.exp (-h.angle) ↔
+      (g.angle : Real.Angle) = h.angle := by
+    rw [Circle.coe_inj, Circle.exp_neg, Circle.exp_neg, inv_inj,
+      ← AddCircle.homeomorphCircle'_apply_mk, ← AddCircle.homeomorphCircle'_apply_mk]
+    exact AddCircle.homeomorphCircle'.injective.eq_iff
+  rw [toMatrix_def, toMatrix_def, ← ha]
+  constructor
+  · intro e
+    have hw : g.w = h.w := by simpa using congrFun (congrFun e 1) 2
+    refine ⟨hw, by simpa using congrFun (congrFun e 1) 1, ?_⟩
+    simpa [hw] using congrFun (congrFun e 0) 2
+  · rintro ⟨hw, he, hd⟩
+    rw [hw, he, hd]
 
 /-- The matrix realization sends the identity oscillator to the identity matrix. -/
 @[simp] theorem toMatrix_one : toMatrix 1 = 1 :=

@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.GroupTheory.SpecificGroups.Oscillator.Matrix
-public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 
 /-!
 # Miller's coordinates for the oscillator group
@@ -37,39 +36,6 @@ namespace TauCeti.Oscillator
 
 open Complex
 open scoped ComplexConjugate
-
-/-- Two oscillators have the same matrix precisely when their displacements and central
-coordinates agree and their rotation angles agree modulo `2π`. -/
-theorem toMatrix_eq_toMatrix_iff {g h : Oscillator} :
-    g.toMatrix = h.toMatrix ↔
-      g.w = h.w ∧ (g.angle : Real.Angle) = h.angle ∧ g.delta = h.delta := by
-  have ha : (Circle.exp (-g.angle) : ℂ) = Circle.exp (-h.angle) ↔
-      (g.angle : Real.Angle) = h.angle := by
-    rw [Circle.coe_inj, Circle.exp_neg, Circle.exp_neg, inv_inj]
-    rw [← Real.Angle.toCircle_coe, ← Real.Angle.toCircle_coe]
-    exact (Function.LeftInverse.injective
-      (g := fun z : Circle => ((z : ℂ).arg : Real.Angle)) Real.Angle.arg_toCircle).eq_iff
-  rw [toMatrix_def, toMatrix_def, ← ha]
-  constructor
-  · intro e
-    have hw : g.w = h.w := by simpa using congrFun (congrFun e 1) 2
-    refine ⟨hw, by simpa using congrFun (congrFun e 1) 1, ?_⟩
-    simpa [hw] using congrFun (congrFun e 0) 2
-  · rintro ⟨hw, he, hd⟩
-    rw [hw, he, hd]
-
-/-- Miller's (4.96) writes the correction to the central coordinate as an
-antisymmetric difference of conjugate products. -/
-theorem ofReal_mul_delta (g h : Oscillator) :
-    ((g * h).delta : ℂ) = g.delta + (h.delta : ℂ) + I / 8 *
-      (conj g.w * h.w * (Circle.exp (-g.angle) : ℂ) -
-        g.w * conj h.w * (Circle.exp g.angle : ℂ)) := by
-  have hc : conj (Circle.exp (-g.angle) : ℂ) = Circle.exp g.angle := by
-    rw [← Circle.coe_inv_eq_conj, Circle.exp_neg, inv_inv]
-  rw [mul_delta, ofReal_sub, ofReal_add, ofReal_div, im_eq_sub_conj]
-  simp only [map_mul, starRingEnd_self_apply, hc, ofReal_ofNat]
-  rw [← div_div, div_I]
-  ring
 
 private theorem rangeRestrict_eq_iff {g h : Oscillator} :
     toMatrixHom.toHomUnits.rangeRestrict g = toMatrixHom.toHomUnits.rangeRestrict h ↔
@@ -130,6 +96,10 @@ theorem millerEquiv_mul_millerEquiv (w v : ℂ) (α β : Real.Angle) (δ ε : �
 `δ`. This parametrization allows arbitrary real radii, including zero. -/
 def polar (r θ α δ : ℝ) : Oscillator :=
   ⟨2 * r * (Circle.exp θ : ℂ), α, δ⟩
+
+/-- Miller's polar parametrization in oscillator coordinates. -/
+theorem polar_def (r θ α δ : ℝ) :
+    polar r θ α δ = ⟨2 * r * (Circle.exp θ : ℂ), α, δ⟩ := (rfl)
 
 /-- The displacement has twice the radial parameter as its signed radius. -/
 @[simp] theorem polar_w (r θ α δ : ℝ) :
