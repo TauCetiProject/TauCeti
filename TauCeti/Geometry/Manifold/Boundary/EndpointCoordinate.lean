@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Data.Set.Card
 import TauCeti.Topology.Order.Interval.Basic
 
 /-!
@@ -41,6 +42,9 @@ oriented endpoints are counted
   there when `ε s = 1` and a local maximum when `ε s = -1`
   (`TauCeti.exists_orientingCoordinate_of_tendsto_atBot`): the orientation points into the space
   at `q` in the first case and out of it in the second.
+* **Counting.** In a compact space assembled this way, the endpoints where the orientation points
+  out are as many as those where it points in
+  (`TauCeti.finsum_mem_eq_zero_of_forall_exists_coordinate`).
 
 ## Main results
 
@@ -52,6 +56,8 @@ oriented endpoints are counted
   function tending to `∓∞` there.
 * `TauCeti.exists_orientingCoordinate_of_tendsto_comp_atBot`: the same, for a function read
   through maps to other spaces and tending to `∓∞` along a set of an ambient space.
+* `TauCeti.finsum_mem_eq_zero_of_forall_exists_coordinate`: the signs of the endpoints of a compact
+  oriented one-dimensional space, read off coordinates at the endpoints, sum to zero.
 -/
 
 public section
@@ -421,5 +427,56 @@ theorem exists_orientingCoordinate_of_tendsto_comp_atBot {X Y Z : Type*} [Topolo
     exact ⟨hwP, hwc.tendsto.comp hπw, hπw.eventually hwB⟩
   exact exists_orientingCoordinate_of_tendsto_atBot hP' hqP hUref hN hδ e he hε hs hnear
     (hlim.comp hval)
+
+/-! ### The oriented count of the endpoints -/
+
+/-- **The signs of the endpoints of a compact oriented one-dimensional space sum to zero.** Let `Y`
+be a compact Hausdorff space with a set `B` of endpoints, described by local models as in
+`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`: a
+half-open interval at each point of `B`, and an open subset of a one-dimensional real normed space
+at each other point. Let `ref z` be coordinates near the points `z ∉ B`, any two of which order `Y`
+alike near each common point. If each `x ∈ B` has a coordinate `ψ` near it, ordering `Y` like
+`ref z` near every other point `z`, and `σ x` is `1` with a local maximum of `ψ` at `x`, or `-1`
+with a local minimum, then the signs `σ x` of the points `x ∈ B` sum to `0`. The sign is `1` where
+the orientation points out of `Y` and `-1` where it points into `Y`. -/
+theorem finsum_mem_eq_zero_of_forall_exists_coordinate {Y : Type*} [TopologicalSpace Y]
+    [CompactSpace Y] [T2Space Y] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {B : Set Y}
+    (hF : Module.finrank ℝ F = 1)
+    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hε⟩ : Y) = x)
+    (hY : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N))
+    {ref : Y → Y → ℝ} {Uref : Y → Set Y}
+    (hUref : ∀ z ∉ B, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ Bᶜ ∧ ContinuousOn (ref z) (Uref z) ∧
+      InjOn (ref z) (Uref z))
+    (hcoh : ∀ x ∉ B, ∀ z ∈ Uref x, ∀ᶠ w in 𝓝 z, (ref x z < ref x w ↔ ref z z < ref z w))
+    {σ : Y → ℤ}
+    (hσ : ∀ x ∈ B, ∃ (V : Set Y) (ψ : Y → ℝ), IsOpen V ∧ x ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
+      (∀ z ∈ V, z ≠ x → z ∉ B ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ ref z z < ref z w)) ∧
+        (σ x = 1 ∧ IsLocalMax ψ x ∨ σ x = -1 ∧ IsLocalMin ψ x)) :
+    ∑ᶠ x ∈ B, σ x = 0 := by
+  -- The points of `B` are isolated in it, and it is closed, so they are finitely many.
+  have hBfin : B.Finite := by
+    have hBo : IsOpen Bᶜ := isOpen_iff_mem_nhds.2 fun z hz ↦
+      Filter.mem_of_superset ((hUref z hz).1.mem_nhds (hUref z hz).2.1) (hUref z hz).2.2.1
+    refine (isOpen_compl_iff.1 hBo).isCompact.finite (isDiscrete_iff_nhdsNE.2 fun x hx ↦ ?_)
+    obtain ⟨V, ψ, hV, hxV, -, -, hVB, -⟩ := hσ x hx
+    refine (Filter.disjoint_principal_right.2
+      (mem_nhdsWithin.2 ⟨V, hV, hxV, fun z hz ↦ ?_⟩)).eq_bot
+    exact (hVB z hz.1 hz.2).1
+  obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_of_forall_notMem (P' := Bᶜ) hUref hcoh
+    (fun x ψ ↦ σ x = 1 ∧ IsLocalMax ψ x ∨ σ x = -1 ∧ IsLocalMin ψ x)
+    fun x hx ↦ hσ x (not_not.1 hx)
+  have hQ' (x : Y) (hx : x ∈ B) := hQ x (not_not.2 hx)
+  -- The points of sign `1` are those where the coordinate has a local maximum.
+  have hdir (x : Y) (hx : x ∈ B) :=
+    hφ.isLocalMax_iff_and_isLocalMin_iff_of_forall_exists_homeomorph_Ico hF hB hY hx
+      (A := σ x = 1) (A' := σ x = -1) ((hQ' x hx).imp And.left And.left)
+      (fun h ↦ (hQ' x hx).elim And.right fun h' ↦ by omega)
+      (fun h ↦ (hQ' x hx).elim (fun h' ↦ by omega) And.right)
+  have hcount :=
+    ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico hF hB hY hφ
+  rw [sep_ext_iff.2 fun x hx ↦ (hdir x hx).1, sep_ext_iff.2 fun x hx ↦ (hdir x hx).2] at hcount
+  rw [finsum_mem_eq_ncard_sub_ncard hBfin fun x hx ↦ (hQ' x hx).imp And.left And.left, hcount,
+    sub_self]
 
 end TauCeti
