@@ -16,10 +16,12 @@ The part of a causal past at or above that time is independent of the extension
 closed interval between their times.
 
 For domains above the initial slice, dependence on initial data forces every point of the
-causal past on that slice to lie in the data. The converse for events in the domain holds
-when all past-inextendible curves ending there reach the slice. In finite-dimensional space
-this gives `mem_futureDomainOfDependence_slab_iff` for a continuous cone field with positive
-sound speed and with sound speed and flow velocity bounded on each closed subslab.
+causal past on that slice to lie in the data, and the causal past of the event reaches every
+time between the initial one and its own (`exists_mem_causalPast_fst_eq`). The first statement has
+a converse for events in the domain when all past-inextendible curves ending there reach the slice.
+In finite-dimensional space this gives `mem_futureDomainOfDependence_slab_iff` for a continuous
+cone field with positive sound speed and with sound speed and flow velocity bounded on each closed
+subslab.
 
 We use the time-parametrised curves of `TauCeti.CompressibleEuler.IsPastCausalCurve` and
 the domain of dependence convention of E. Minguzzi, *Lorentzian causality theory*, Definition 3.1.
@@ -104,6 +106,18 @@ theorem causalPast_inter_singleton_prod_subset (hD : D ⊆ Ici t₀ ×ˢ univ)
   obtain rfl : s = t := (hS hs).1
   dsimp only at he
   exact he ▸ hs
+
+/-- If `p` depends on a subset of the slice at the time `t₀`, then the causal past of `p` contains a
+point at every time from `t₀` to the time of `p`. -/
+theorem exists_mem_causalPast_fst_eq (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {t : ℝ} (ht : t ∈ Icc t₀ p.1) :
+    ∃ q ∈ causalPast κ D p, q.1 = t := by
+  obtain ⟨J, y, -, -, hy, hinext⟩ :=
+    (isPastCausalCurve_singleton κ (futureDomainOfDependence_subset hp)).exists_isPastInextendible
+  obtain ⟨s, hs, hsS⟩ := (mem_futureDomainOfDependence.1 hp).2 J y hy hinext
+  obtain rfl : s = t₀ := (hS hsS).1
+  exact ⟨(t, y t),
+    mem_causalPast.2 ⟨J, y, hy, hy.ordConnected.out hs hy.isGreatest.1 ht, rfl⟩, rfl⟩
 
 /-- For an event in the domain, initial data determine the event if they contain its causal past
 on the initial slice and every past-inextendible curve ending at the event reaches that slice. -/

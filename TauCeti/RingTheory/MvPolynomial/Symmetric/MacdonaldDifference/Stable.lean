@@ -173,6 +173,26 @@ theorem stableMsymmBasis_repr_stableDifference_self (q : R) (t : Rˣ)
   exact (sum_subset (range_subset_range.2 lam.card_parts_le) fun i _ hi ↦ by
     simp [Nat.eq_zero_of_not_pos fun h ↦ hi (mem_range.2 (rowLen_ofPartition_pos_iff.1 h))]).symm
 
+/-- **The diagonal coefficients of Macdonald's operator `E` through the eigenvalues of `D_n^1`**:
+the coefficient of `m_λ` in `E m_λ` is `t^{-n} ∑_{i < n} q^{λ_i} t^{n-1-i} - (t^{-1} + ⋯ + t^{-n})`,
+where `∑_{i < n} q^{λ_i} t^{n-1-i}` is the diagonal coefficient `TauCeti.Macdonald.eigenvalue` of
+`D_n^1` at `m_λ`. In particular two diagonal coefficients of `E` differ by `t^{-n}` times the
+difference of the corresponding eigenvalues of `D_n^1`. -/
+theorem stableMsymmBasis_repr_stableDifference_stableMsymm_self_eq_mul_eigenvalue_sub (q : R)
+    (t : Rˣ) (lam : n.Partition) :
+    (stableMsymmBasis R n).repr (stableDifference q t n (stableMsymm R lam)) lam =
+      (↑t⁻¹ : R) ^ n * eigenvalue q (t : R) n 1 lam - ∑ i ∈ range n, (↑t⁻¹ : R) ^ (i + 1) := by
+  rw [stableMsymmBasis_repr_stableDifference_stableMsymm_self, eigenvalue_one,
+    Fin.sum_univ_eq_sum_range (fun i ↦ q ^ (ofPartition lam).rowLen i * (t : R) ^ (n - 1 - i)) n,
+    mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun i hi ↦ ?_
+  -- `t^{-n} t^{n-1-i} = t^{-(i+1)}` for `i < n`.
+  have ht : (↑t⁻¹ : R) ^ n * (t : R) ^ (n - 1 - i) = (↑t⁻¹ : R) ^ (i + 1) := by
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.1 hi)
+    rw [show i + k + 1 - 1 - i = k by omega, show i + k + 1 = i + 1 + k by omega, pow_add,
+      mul_assoc, ← mul_pow, Units.inv_mul, one_pow, mul_one]
+  linear_combination (q ^ (ofPartition lam).rowLen i) * ht.symm
+
 /-- **The elementary symmetric functions are eigenvectors of Macdonald's operator `E`**:
 `E e_n = (q - 1) (t^{-1} + ⋯ + t^{-n}) e_n`. -/
 @[simp]

@@ -23,7 +23,10 @@ modular curve of `Γ'` are read off these permutations:
   `TauCeti.ModularGroup.ellipticTwo Γ' e` and `TauCeti.ModularGroup.ellipticThree Γ' e`, are the
   numbers of fixed points of `σ1` and `σ0`;
 * the **genus** is `(modularTriple Γ' e).genus`, defined from the Euler characteristic
-  `χ = #cycles(σ0) + #cycles(σ1) + #cycles(σinf) - n` by `χ = 2 - 2g`.
+  `χ = #cycles(σ0) + #cycles(σ1) + #cycles(σinf) - n` by `χ = 2 - 2g`. It is a combinatorial
+  number, and nothing in this file refers to a surface; that it is the genus of the compactified
+  modular curve of `Γ'` is `TauCeti.ModularGroup.genus_modularTriple_eq_genus_compactifiedQuotient`,
+  in `TauCeti.NumberTheory.Modular.Genus`.
 
 All four are unchanged under renumbering the cosets and under conjugating `Γ'`, because Millington's
 theorem (`TauCeti.ModularGroup.millington`) makes the corresponding modular triples isomorphic.
@@ -375,7 +378,9 @@ theorem ellipticThree_modEq : ellipticThree Γ' e ≡ n [MOD 3] := by
 
 /-- **The genus formula.** The genus `g` of the modular triple of `Γ'`, its numbers `ε₂`, `ε₃` of
 elliptic points of periods two and three, and its number `ε∞` of cusps satisfy
-`12 g + 3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + n`, where `n` is the index. -/
+`12 g + 3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + n`, where `n` is the index. All five numbers are counted from the
+permutations. For the genus of the modular curve as a surface the formula is
+`Subgroup.twelve_mul_genus_compactifiedQuotient_map_sl2zToPSL2R_add`. -/
 theorem genus_formula :
     12 * (modularTriple Γ' e).genus + 3 * ellipticTwo Γ' e + 4 * ellipticThree Γ' e +
       6 * cuspCount Γ' e = 12 + n := by
@@ -387,7 +392,9 @@ theorem genus_formula :
   rw [cuspCount_def, permT]
   omega
 
-/-- The genus of `Γ'` vanishes exactly when `3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + n`. -/
+/-- The genus of the modular triple of `Γ'` vanishes exactly when `3 ε₂ + 4 ε₃ + 6 ε∞ = 12 + n`.
+This genus is that of the compactified modular curve of `Γ'`, by
+`TauCeti.ModularGroup.genus_modularTriple_eq_genus_compactifiedQuotient`. -/
 theorem genus_modularTriple_eq_zero_iff :
     (modularTriple Γ' e).genus = 0 ↔
       3 * ellipticTwo Γ' e + 4 * ellipticThree Γ' e + 6 * cuspCount Γ' e = 12 + n := by
