@@ -177,11 +177,18 @@ theorem lift_algebraMap_X (p : (B →+* R) × VariableChange R) (i : Fin 4) :
       ![(p.2.u : R), p.2.r, p.2.s, p.2.t] i := by
   simp [lift, evalHom, IsLocalization.Away.lift_eq]
 
+/-- `lift p` sends the powers of the scaling coordinate `u` to the powers of `p.2.u`. -/
+@[simp]
+theorem lift_universalChange_u_zpow (p : (B →+* R) × VariableChange R) (n : ℤ) :
+    lift p ((universalChange B).u ^ n : (ChangeRing B)ˣ) = ((p.2.u ^ n : Rˣ) : R) := by
+  conv_rhs => rw [← map_lift p, VariableChange.map_u, ← map_zpow, Units.coe_map,
+    MonoidHom.coe_ofClass]
+
 /-- `lift p` sends the inverse of the scaling coordinate `u` to the inverse of `p.2.u`. -/
 @[simp]
 theorem lift_universalChange_u_inv (p : (B →+* R) × VariableChange R) :
-    lift p ((universalChange B).u⁻¹ : (ChangeRing B)ˣ) = ((p.2.u⁻¹ : Rˣ) : R) :=
-  congrArg (fun C : VariableChange R ↦ ((C.u⁻¹ : Rˣ) : R)) (map_lift p)
+    lift p ((universalChange B).u⁻¹ : (ChangeRing B)ˣ) = ((p.2.u⁻¹ : Rˣ) : R) := by
+  simpa only [zpow_neg_one] using lift_universalChange_u_zpow p (-1)
 
 @[simp]
 theorem lift_symm_apply (k : ChangeRing B →+* R) :
@@ -215,6 +222,13 @@ theorem map_algebraMap (f : B →+* B') (b : B) :
 theorem universalChange_map_map (f : B →+* B') :
     (universalChange B).map (map f) = universalChange B' :=
   map_lift _
+
+/-- Coefficient extension fixes the powers of the scaling coordinate `u`. -/
+@[simp]
+theorem map_universalChange_u_zpow (f : B →+* B') (n : ℤ) :
+    map f ((universalChange B).u ^ n : (ChangeRing B)ˣ) =
+      ((universalChange B').u ^ n : (ChangeRing B')ˣ) :=
+  lift_universalChange_u_zpow _ n
 
 /-- Coefficient extension fixes the coordinates `u, r, s, t`. -/
 @[simp]

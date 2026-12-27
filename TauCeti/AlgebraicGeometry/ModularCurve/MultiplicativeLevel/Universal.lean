@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Weierstrass
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Representability
 
@@ -19,23 +21,26 @@ Let `K` be a commutative ring and `N ≥ 1`. A `μ_N`-marked Weierstrass curve `
 `R` is *universal* (`TauCeti.MuMarkedWeierstrassCurve.IsUniversal`) if every marked curve over every
 `K`-algebra `A` is the base change of `U` along exactly one homomorphism `R → A` of `K`-algebras. In
 other words, `R` corepresents the functor of marked Weierstrass curves. No isomorphisms are divided
-out: the equation is part of the structure, so there is a universal marked curve for every `N`, also
-when `Y₁(N)` is not a fine moduli space.
+out: the equation is part of the structure.
 
 If `N` is invertible in `K`, a universal marked curve exists
-(`TauCeti.MuMarkedWeierstrassCurve.exists_isUniversal`). Over the ring `K[a₁, ⋯, a₆][Δ⁻¹]` there is
-a universal elliptic Weierstrass equation. The closed immersions of `μ_N` into its `N`-torsion are
-represented by a finite étale scheme, whose ring of functions is `R`.
+(`TauCeti.MuMarkedWeierstrassCurve.exists_isUniversal`), also when `Y₁(N)` is not a fine moduli
+space. Over the ring `K[a₁, ⋯, a₆][Δ⁻¹]` there is a universal elliptic Weierstrass equation. The
+closed immersions of `μ_N` into its `N`-torsion are represented by a finite étale scheme, whose ring
+of functions is `R`.
 
 ## Main declarations
 
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal`: the universal property.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.lift`: the homomorphism classifying a marked curve.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.algEquiv`: uniqueness.
+* `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.coaction`: the coaction `R → R[u, u⁻¹, r, s, t]`,
+  which classifies the transform of `U` by the universal change of variables.
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.baseChange`: the base change of a universal marked
   curve to `K' ⊗ R` is universal over `K'`.
-* `TauCeti.MuMarkedWeierstrassCurve.exists_isUniversal`: existence.
-* `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.flat`: flatness of the ring over which it lives.
+* `TauCeti.MuMarkedWeierstrassCurve.exists_isUniversal`: existence, if `N` is invertible in `K`.
+* `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.flat`: flatness of the ring over which it lives, if
+  `N` is invertible in `K`.
 
 ## References
 
@@ -48,7 +53,7 @@ represented by a finite étale scheme, whose ring of functions is `R`.
 public section
 
 open CategoryTheory Limits MonoidalCategory Opposite AlgebraicGeometry WeierstrassCurve
-open TauCeti.AlgebraicGeometry TauCeti.GroupScheme
+open TauCeti.AlgebraicGeometry TauCeti.GroupScheme TauCeti.WeierstrassChange
 open scoped TensorProduct
 
 universe u
@@ -63,183 +68,125 @@ section Existence
 
 variable {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
 
-variable (K) in
-/-- The elliptic curve of a Weierstrass equation over a `K`-algebra, as an object of `Ell/K`. -/
-private noncomputable abbrev ellObj (W : WeierstrassCurve A) [W.IsElliptic] :
-    EllObj (Spec (.of K)) :=
-  ⟨Spec (.of A), Spec.map (CommRingCat.ofHom (algebraMap K A)), W.toEllipticCurveGeom⟩
-
-/-- The arrow of `Ell/K` given by base change of a Weierstrass equation along `φ : A → B`. The base
-change `W'` is allowed to be only propositionally equal to `W.map φ`. -/
-private noncomputable def ellObjMap {W : WeierstrassCurve A} [W.IsElliptic]
-    {W' : WeierstrassCurve B} [W'.IsElliptic] (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
-    ellObj K W' ⟶ ellObj K W where
-  base := Spec.map (CommRingCat.ofHom (φ : A →+* B))
-  base_structureMap := by rw [← Spec.map_comp, ← CommRingCat.ofHom_comp, φ.comp_algebraMap]
-  total := W'.toEllipticCurveGeomIso.hom ≫ eqToHom (congrArg projModel h) ≫
-    W.projModelBaseChange (φ : A →+* B) ≫ W.toEllipticCurveGeomIso.inv
-  isPullback := by
-    subst h
-    simpa using W.isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
-  zero_total := by
-    subst h
-    simpa using W.zero_toEllipticCurveGeomIso_hom_projModelBaseChange (φ : A →+* B)
-
-private theorem ellObjMap_comp {C : Type u} [CommRing C] [Algebra K C] {W : WeierstrassCurve A}
-    [W.IsElliptic] {W' : WeierstrassCurve B} [W'.IsElliptic] {W'' : WeierstrassCurve C}
-    [W''.IsElliptic] {φ : A →ₐ[K] B} {ψ : B →ₐ[K] C} {χ : A →ₐ[K] C}
-    (h : W' = W.map (φ : A →+* B)) (h' : W'' = W'.map (ψ : B →+* C))
-    (h'' : W'' = W.map (χ : A →+* C)) (hχ : ψ.comp φ = χ) :
-    ellObjMap ψ h' ≫ ellObjMap φ h = ellObjMap χ h'' := by
-  subst hχ
-  ext
-  simp only [EllObj.comp_total, ellObjMap, Category.assoc, Iso.inv_hom_id_assoc]
-  rw [eqToHom_projModelBaseChange_comp_assoc _ _ h h']
-  rfl
-
 /-- A marking of an elliptic Weierstrass equation, as a structure of the multiplicative level
 problem. -/
 private noncomputable def levelStructure (W : WeierstrassCurve A) [W.IsElliptic]
     (α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X) [hα : IsMonHom α]
     [hα' : IsClosedImmersion α.left] :
-    (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).obj (op (ellObj K W)) :=
-  (ModuliProblem.multiplicativeLevelEquiv (ellObj K W)).symm ⟨α, hα, hα'⟩
+    (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K)) :=
+  (ModuliProblem.multiplicativeLevelEquiv (W.toEllObjOver K)).symm ⟨α, hα, hα'⟩
 
 private theorem levelStructure_muHomPullback {W : WeierstrassCurve A} [W.IsElliptic]
-    {W' : WeierstrassCurve B} [W'.IsElliptic] (f : ellObj K W' ⟶ ellObj K W)
+    {W' : WeierstrassCurve B} [W'.IsElliptic] (f : W'.toEllObjOver K ⟶ W.toEllObjOver K)
     (α : (mu (Spec (.of A)) N).X ⟶ (W.toEllipticCurveGeom.torsion N).X) [IsMonHom α]
     [IsClosedImmersion α.left] :
     levelStructure (K := K) W' (EllipticCurveGeom.muHomPullback N f.isPullback f.zero_total α) =
       (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map f.op (levelStructure W α) := by
-  refine (ModuliProblem.multiplicativeLevelEquiv (ellObj K W')).injective (Subtype.ext ?_)
+  refine (ModuliProblem.multiplicativeLevelEquiv (W'.toEllObjOver K)).injective (Subtype.ext ?_)
   rw [ModuliProblem.multiplicativeLevelEquiv_map]
   simp only [levelStructure, Equiv.apply_symm_apply]
 
+variable (D : (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).RelRepData)
+
 variable (K) in
-/-- There is a universal elliptic Weierstrass curve over the `K`-algebra `K[a₁, ⋯, a₆][Δ⁻¹]`, which
-is flat. -/
-private theorem exists_universalCurve :
-    ∃ (R : Type u) (_ : CommRing R) (_ : Algebra K R) (_ : Module.Flat K R)
-      (W₀ : WeierstrassCurve R) (_ : W₀.IsElliptic),
-      ∀ {A : Type u} [CommRing A] [Algebra K A] (W : WeierstrassCurve A) [W.IsElliptic],
-        ∃! φ : R →ₐ[K] A, W = W₀.map (φ : R →+* A) := by
-  -- the `ℤ`-algebra structure for which every ring homomorphism is linear
-  let : Algebra ℤ Universal.EllipticRing := Ring.toIntAlgebra _
-  let i : Universal.EllipticRing →ₐ[ℤ] K ⊗[ℤ] Universal.EllipticRing :=
-    Algebra.TensorProduct.includeRight
-  have : Module.Flat ℤ Universal.EllipticRing :=
-    .trans ℤ (MvPolynomial Coeff ℤ) Universal.EllipticRing
-  refine ⟨K ⊗[ℤ] Universal.EllipticRing, inferInstance, inferInstance, inferInstance,
-    Universal.ellipticCurve.map (i : _ →+* _), inferInstance, fun {A} _ _ W _ ↦ ?_⟩
-  let e := Algebra.TensorProduct.liftEquivRight ℤ K Universal.EllipticRing A
-  have he (φ : K ⊗[ℤ] Universal.EllipticRing →ₐ[K] A) :
-      (φ : K ⊗[ℤ] Universal.EllipticRing →+* A).comp
-        (i : Universal.EllipticRing →+* K ⊗[ℤ] Universal.EllipticRing) =
-          (e.symm φ : Universal.EllipticRing →+* A) := rfl
-  refine ⟨e W.specializeElliptic.toIntAlgHom, ?_, fun ψ hψ ↦ ?_⟩
-  · dsimp only
-    rw [WeierstrassCurve.map_map, he, e.symm_apply_apply]
-    exact W.map_specializeElliptic.symm
-  · have h : (e.symm ψ : Universal.EllipticRing →+* A) = W.specializeElliptic := by
-      dsimp only at hψ
-      rw [WeierstrassCurve.map_map, he] at hψ
-      subst hψ
-      exact (specializeElliptic_map_ellipticCurve _).symm
-    exact e.symm_apply_eq.mp (AlgHom.ext (RingHom.congr_fun h))
+/-- The universal elliptic Weierstrass curve over `K[a₁, ⋯, a₆][Δ⁻¹]`, as an object of `Ell/K`. -/
+private noncomputable abbrev universalObj : EllObj (Spec (.of K)) :=
+  (Universal.ellipticCurveOver K).toEllObjOver K
 
-variable {R : Type u} [CommRing R] [Algebra K R] {W₀ : WeierstrassCurve R} [W₀.IsElliptic]
-  (hW₀ : ∀ {A : Type u} [CommRing A] [Algebra K A] (W : WeierstrassCurve A) [W.IsElliptic],
-    ∃! φ : R →ₐ[K] A, W = W₀.map (φ : R →+* A))
-  (D : (ModuliProblem.multiplicativeLevel (Spec (.of K)) N).RelRepData)
-
+variable (K) in
 /-- The arrow of `Ell/K` which exhibits an elliptic Weierstrass equation as a base change of the
 universal one. -/
 private noncomputable def toUniversalCurve (W : WeierstrassCurve A) [W.IsElliptic] :
-    ellObj K W ⟶ ellObj K W₀ :=
-  ellObjMap _ (hW₀ W).choose_spec.1
+    W.toEllObjOver K ⟶ universalObj K :=
+  toEllObjOverMap (W.specializeEllipticOver K) (W.map_specializeEllipticOver K).symm
 
-private theorem ellObjMap_comp_toUniversalCurve {W : WeierstrassCurve A} [W.IsElliptic]
+private theorem toUniversalCurve_base (W : WeierstrassCurve A) [W.IsElliptic] :
+    (toUniversalCurve K W).base =
+      Spec.map (CommRingCat.ofHom (W.specializeEllipticOver K : _ →+* A)) :=
+  toEllObjOverMap_base _ _
+
+private theorem toEllObjOverMap_comp_toUniversalCurve {W : WeierstrassCurve A} [W.IsElliptic]
     {W' : WeierstrassCurve B} [W'.IsElliptic] (φ : A →ₐ[K] B) (h : W' = W.map (φ : A →+* B)) :
-    ellObjMap φ h ≫ toUniversalCurve hW₀ W = toUniversalCurve hW₀ W' := by
-  have hW := (hW₀ W).choose_spec.1
-  refine ellObjMap_comp _ _ _ ((hW₀ W').unique ?_ (hW₀ W').choose_spec.1)
-  rw [h]
-  conv_lhs => rw [hW]
-  rfl
+    toEllObjOverMap φ h ≫ toUniversalCurve K W = toUniversalCurve K W' := by
+  subst h
+  simp only [toUniversalCurve, toEllObjOverMap_comp, specializeEllipticOver_map]
 
 /-- The point of the scheme `D.rep` of markings of the universal curve which classifies a marked
 curve. -/
 private noncomputable def classifyingMap (X : MuMarkedWeierstrassCurve A N) :
-    Spec (.of A) ⟶ (D.rep (ellObj K W₀)).left :=
-  (D.classify (toUniversalCurve hW₀ X.curve) (levelStructure X.curve X.marking)).base
+    Spec (.of A) ⟶ (D.rep (universalObj K)).left :=
+  (D.classify (toUniversalCurve K X.curve) (levelStructure X.curve X.marking)).base
 
 private theorem classifyingMap_comp_hom (X : MuMarkedWeierstrassCurve A N) :
-    classifyingMap hW₀ D X ≫ (D.rep (ellObj K W₀)).hom = (toUniversalCurve hW₀ X.curve).base := by
+    classifyingMap D X ≫ (D.rep (universalObj K)).hom = (toUniversalCurve K X.curve).base := by
   have h := congrArg EllObj.Hom.base (D.classify_comp_baseChangeFunctorHom
-    (toUniversalCurve hW₀ X.curve) (levelStructure X.curve X.marking))
+    (toUniversalCurve K X.curve) (levelStructure X.curve X.marking))
   rwa [EllObj.comp_base, EllObj.baseChangeFunctorHom_base] at h
 
 private theorem classifyingMap_map (X : MuMarkedWeierstrassCurve A N) (φ : A →ₐ[K] B) :
-    classifyingMap hW₀ D (X.map (φ : A →+* B)) =
-      Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ classifyingMap hW₀ D X := by
-  let f : ellObj K (X.curve.map (φ : A →+* B)) ⟶ ellObj K X.curve := ellObjMap φ rfl
+    classifyingMap D (X.map (φ : A →+* B)) =
+      Spec.map (CommRingCat.ofHom (φ : A →+* B)) ≫ classifyingMap D X := by
+  let f : (X.curve.map (φ : A →+* B)).toEllObjOver K ⟶ X.curve.toEllObjOver K :=
+    toEllObjOverMap φ rfl
   have hX : X.map (φ : A →+* B) =
       X.pullback (X.curve.map (φ : A →+* B)) f.isPullback f.zero_total := by
     rw [map_def]
-    exact pullback_congr _ _ _ _ _ rfl (by simp [f, ellObjMap])
-  have h : f ≫ D.classify (toUniversalCurve hW₀ X.curve) (levelStructure X.curve X.marking) =
-      D.classify (toUniversalCurve hW₀ (X.curve.map (φ : A →+* B)))
+    exact pullback_congr _ _ _ _ _ rfl (by simp [f])
+  have h : f ≫ D.classify (toUniversalCurve K X.curve) (levelStructure X.curve X.marking) =
+      D.classify (toUniversalCurve K (X.curve.map (φ : A →+* B)))
         (levelStructure _ (EllipticCurveGeom.muHomPullback N f.isPullback f.zero_total
           X.marking)) := by
-    rw [D.comp_classify, ellObjMap_comp_toUniversalCurve, levelStructure_muHomPullback]
-  rw [hX]
+    rw [D.comp_classify, toEllObjOverMap_comp_toUniversalCurve, levelStructure_muHomPullback]
+  rw [hX, ← toEllObjOverMap_base (W := X.curve) φ rfl]
   -- the curve and the marking of a pullback are the given ones by definition
-  exact congrArg EllObj.Hom.base h.symm
+  exact (congrArg EllObj.Hom.base h.symm).trans (EllObj.comp_base _ _)
 
 private theorem classifyingMap_injective :
-    Function.Injective (classifyingMap (A := A) hW₀ D) := by
+    Function.Injective (classifyingMap (A := A) D) := by
   intro X Y h
-  have hφ : (toUniversalCurve hW₀ X.curve).base = (toUniversalCurve hW₀ Y.curve).base := by
+  have hφ : (toUniversalCurve K X.curve).base = (toUniversalCurve K Y.curve).base := by
     rw [← classifyingMap_comp_hom, ← classifyingMap_comp_hom, h]
   have hc : X.curve = Y.curve := by
+    rw [toUniversalCurve_base, toUniversalCurve_base] at hφ
     have hφ' := congrArg CommRingCat.Hom.hom (Spec.map_injective hφ)
-    exact (hW₀ X.curve).choose_spec.1.trans
-      ((congrArg W₀.map hφ').trans (hW₀ Y.curve).choose_spec.1.symm)
+    dsimp only [CommRingCat.hom_ofHom] at hφ'
+    rw [← X.curve.map_specializeEllipticOver K, hφ', map_specializeEllipticOver]
   obtain ⟨W, α⟩ := X
   obtain ⟨W', β⟩ := Y
   dsimp only at hc
   subst hc
-  have hk : D.classify (toUniversalCurve hW₀ W) (levelStructure W α) =
-      D.classify (toUniversalCurve hW₀ W) (levelStructure W β) :=
-    EllObj.hom_ext_of_comp ((ellObj K W₀).baseChangeFunctorHom (D.rep (ellObj K W₀))) (by simp) h
-  have hs := D.map_classify_universal (toUniversalCurve hW₀ W) (levelStructure W α)
+  have hk : D.classify (toUniversalCurve K W) (levelStructure W α) =
+      D.classify (toUniversalCurve K W) (levelStructure W β) :=
+    EllObj.hom_ext_of_comp ((universalObj K).baseChangeFunctorHom (D.rep (universalObj K)))
+      (by simp) h
+  have hs := D.map_classify_universal (toUniversalCurve K W) (levelStructure W α)
   rw [hk, D.map_classify_universal] at hs
   exact mk_inj.mpr (congrArg Subtype.val
     ((ModuliProblem.multiplicativeLevelEquiv _).symm.injective hs)).symm
 
-private theorem exists_classifyingMap_eq (b : Spec (.of A) ⟶ (D.rep (ellObj K W₀)).left)
-    (hb : b ≫ (D.rep (ellObj K W₀)).hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K R)) =
+private theorem exists_classifyingMap_eq (b : Spec (.of A) ⟶ (D.rep (universalObj K)).left)
+    (hb : b ≫ (D.rep (universalObj K)).hom ≫ (universalObj K).structureMap =
       Spec.map (CommRingCat.ofHom (algebraMap K A))) :
-    ∃ X : MuMarkedWeierstrassCurve A N, classifyingMap hW₀ D X = b := by
-  obtain ⟨f, hf⟩ := Spec.map_surjective (b ≫ (D.rep (ellObj K W₀)).hom)
-  have hfK : f.hom.comp (algebraMap K R) = algebraMap K A := by
+    ∃ X : MuMarkedWeierstrassCurve A N, classifyingMap D X = b := by
+  obtain ⟨f, hf⟩ := Spec.map_surjective (b ≫ (D.rep (universalObj K)).hom)
+  have hfK : f.hom.comp (algebraMap K _) = algebraMap K A := by
     rw [← Category.assoc, ← hf, ← Spec.map_comp] at hb
     exact congrArg CommRingCat.Hom.hom (Spec.map_injective hb)
-  let φ : R →ₐ[K] A := { f.hom with commutes' := RingHom.congr_fun hfK }
-  let W := W₀.map (φ : R →+* A)
-  have hW : (toUniversalCurve hW₀ W).base = b ≫ (D.rep (ellObj K W₀)).hom := by
-    rw [← hf]
-    exact congrArg (fun ψ : R →ₐ[K] A ↦ Spec.map (CommRingCat.ofHom (ψ : R →+* A)))
-      ((hW₀ W).unique (hW₀ W).choose_spec.1 rfl)
-  let k : ellObj K W ⟶ (ellObj K W₀).baseChangeFunctor.obj (D.rep (ellObj K W₀)) :=
-    EllObj.Hom.lift ((ellObj K W₀).baseChangeFunctorHom _) (toUniversalCurve hW₀ W) b
+  let φ : Universal.EllipticRingOver K →ₐ[K] A :=
+    { f.hom with commutes' := RingHom.congr_fun hfK }
+  let W := (Universal.ellipticCurveOver K).map (φ : _ →+* A)
+  have hW : (toUniversalCurve K W).base = b ≫ (D.rep (universalObj K)).hom := by
+    rw [← hf, toUniversalCurve_base, specializeEllipticOver_map_ellipticCurveOver]
+    exact congrArg (fun g ↦ Spec.map (CommRingCat.ofHom g)) (AlgHom.toRingHom_mk _ _)
+  let k : W.toEllObjOver K ⟶ (universalObj K).baseChangeFunctor.obj (D.rep (universalObj K)) :=
+    EllObj.Hom.lift ((universalObj K).baseChangeFunctorHom _) (toUniversalCurve K W) b
       (by rw [EllObj.baseChangeFunctorHom_base]; exact hW.symm)
-  let α := ModuliProblem.multiplicativeLevelEquiv (ellObj K W)
-    ((ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map k.op (D.universal (ellObj K W₀)))
+  let α := ModuliProblem.multiplicativeLevelEquiv (W.toEllObjOver K)
+    ((ModuliProblem.multiplicativeLevel (Spec (.of K)) N).map k.op (D.universal (universalObj K)))
   have := α.property.1
   have := α.property.2
   refine ⟨⟨W, α.val⟩, ?_⟩
-  have hk : D.classify (toUniversalCurve hW₀ W) (levelStructure W α.val) = k :=
+  have hk : D.classify (toUniversalCurve K W) (levelStructure W α.val) = k :=
     D.hom_ext_universal
       ((D.classify_comp_baseChangeFunctorHom _ _).trans (EllObj.Hom.lift_comp _ _ _ _).symm)
       ((D.map_classify_universal _ _).trans (Equiv.symm_apply_apply _ _))
@@ -257,6 +204,12 @@ variable (K) in
 def IsUniversal (U : MuMarkedWeierstrassCurve R N) : Prop :=
   ∀ ⦃A : Type u⦄ [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N),
     ∃! φ : R →ₐ[K] A, U.map (φ : R →+* A) = X
+
+/-- The defining property of a universal marked curve. -/
+theorem isUniversal_iff {U : MuMarkedWeierstrassCurve R N} :
+    U.IsUniversal K ↔ ∀ ⦃A : Type u⦄ [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N),
+      ∃! φ : R →ₐ[K] A, U.map (φ : R →+* A) = X :=
+  Iff.rfl
 
 namespace IsUniversal
 
@@ -295,18 +248,46 @@ theorem lift_self : hU.lift U = AlgHom.id K R :=
   (hU.eq_lift U.map_id).symm
 
 /-- Classifying homomorphisms commute with base change. -/
+@[simp]
 theorem lift_map_algHom (X : MuMarkedWeierstrassCurve A N) (φ : A →ₐ[K] B) :
     hU.lift (X.map (φ : A →+* B)) = φ.comp (hU.lift X) := by
   refine (hU.eq_lift ?_).symm
   rw [AlgHom.comp_toRingHom, ← map_map, map_lift]
+
+/-- The **coaction** `R → R[u, u⁻¹, r, s, t]` on the ring of the universal marked curve `U`. It
+classifies the transform of `U` by the universal change of variables. -/
+noncomputable def coaction : R →ₐ[K] ChangeRing R :=
+  hU.lift (ChangeRing.universalChange R • U.map (algebraMap R (ChangeRing R)))
+
+/-- The coaction carries the universal marked curve to its transform by the universal change of
+variables. -/
+@[simp]
+theorem map_coaction : U.map (hU.coaction : R →+* ChangeRing R) =
+    ChangeRing.universalChange R • U.map (algebraMap R (ChangeRing R)) :=
+  hU.map_lift _
+
+/-- The coaction followed by the homomorphism given by a marked curve `X` and a change of variables
+`C` classifies `C • X`. -/
+theorem lift_coaction {A : Type u} [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N)
+    (C : VariableChange A) (r : R) :
+    ChangeRing.lift ((hU.lift X : R →+* A), C) (hU.coaction r) = hU.lift (C • X) r := by
+  let ρ : ChangeRing R →ₐ[K] A :=
+    { ChangeRing.lift ((hU.lift X : R →+* A), C) with
+      commutes' := fun x ↦ by simp [IsScalarTower.algebraMap_apply K R (ChangeRing R)] }
+  refine DFunLike.congr_fun (hU.eq_lift (φ := ρ.comp hU.coaction) ?_) r
+  have hρ : (ρ : ChangeRing R →+* A) = ChangeRing.lift ((hU.lift X : R →+* A), C) :=
+    AlgHom.toRingHom_mk _ _
+  rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, hρ,
+    ChangeRing.map_lift, ChangeRing.lift_comp_algebraMap, map_lift]
 
 section AlgEquiv
 
 variable {R' : Type u} [CommRing R'] [Algebra K R'] {U' : MuMarkedWeierstrassCurve R' N}
   (hU' : U'.IsUniversal K)
 
-/-- **Universal marked curves are unique** up to a unique isomorphism of `K`-algebras
-(`map_algEquiv`). -/
+/-- **Universal marked curves are unique** up to a unique isomorphism of `K`-algebras:
+`algEquiv` carries `U` to `U'` (`map_algEquiv`), and it is the only isomorphism which does
+(`eq_algEquiv`). -/
 noncomputable def algEquiv : R ≃ₐ[K] R' :=
   .ofAlgHom (hU.lift U') (hU'.lift U) (by rw [← lift_map_algHom, map_lift, lift_self])
     (by rw [← lift_map_algHom, map_lift, lift_self])
@@ -315,6 +296,15 @@ noncomputable def algEquiv : R ≃ₐ[K] R' :=
 @[simp]
 theorem coe_algEquiv : (hU.algEquiv hU' : R →ₐ[K] R') = hU.lift U' :=
   (rfl)
+
+/-- The isomorphism `algEquiv` carries the universal marked curve `U` to `U'`. -/
+@[simp]
+theorem map_algEquiv : U.map (hU.algEquiv hU' : R →+* R') = U' :=
+  hU.map_lift U'
+
+/-- An isomorphism of `K`-algebras which carries `U` to `U'` is `algEquiv`. -/
+theorem eq_algEquiv {e : R ≃ₐ[K] R'} (h : U.map (e : R →+* R') = U') : e = hU.algEquiv hU' :=
+  AlgEquiv.coe_toAlgHom_injective (hU.eq_lift h)
 
 /-- The inverse of `algEquiv` is `algEquiv` with the two universal marked curves exchanged. -/
 @[simp]
@@ -336,13 +326,30 @@ theorem baseChange (K' : Type u) [CommRing K'] [Algebra K K'] :
   have he (φ : K' ⊗[K] R →ₐ[K'] A) :
       (φ : K' ⊗[K] R →+* A).comp
         ((Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R) : R →+* K' ⊗[K] R) =
-          (e.symm φ : R →+* A) := rfl
+          (e.symm φ : R →+* A) := by
+    rw [Algebra.TensorProduct.liftEquivRight_symm_apply, AlgHom.comp_toRingHom,
+      AlgHom.coe_restrictScalars]
   refine ⟨e (hU.lift X), ?_, fun ψ hψ ↦ ?_⟩
   · dsimp only
     rw [map_map, he, e.symm_apply_apply, map_lift]
   · dsimp only at hψ
     rw [map_map, he] at hψ
     exact e.symm_apply_eq.mp (hU.eq_lift hψ)
+
+/-- The coaction commutes with extension of scalars. -/
+theorem coaction_baseChange (K' : Type u) [CommRing K'] [Algebra K K'] (r : R) :
+    (hU.baseChange K').coaction (1 ⊗ₜ r) =
+      ChangeRing.mapAlgHom (Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R)
+        (hU.coaction r) := by
+  let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
+  refine DFunLike.congr_fun (hU.algHom_ext
+    (φ := ((hU.baseChange K').coaction.restrictScalars K).comp i)
+    (ψ := (ChangeRing.mapAlgHom i).comp hU.coaction) ?_) r
+  have h := (hU.baseChange K').map_coaction
+  rw [map_map] at h
+  refine h.trans ?_
+  rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
+    ChangeRing.coe_mapAlgHom, ChangeRing.universalChange_map_map, ChangeRing.map_comp_algebraMap]
 
 end IsUniversal
 
@@ -351,43 +358,43 @@ variable (K N) in
 private theorem exists_isUniversal_flat (hN : IsUnit (N : K)) :
     ∃ (R : Type u) (_ : CommRing R) (_ : Algebra K R) (U : MuMarkedWeierstrassCurve R N),
       U.IsUniversal K ∧ Module.Flat K R := by
-  obtain ⟨R₀, _, _, _, W₀, _, hW₀⟩ := exists_universalCurve K
   have hN' (b : Spec (.of K)) : (N : (Spec (.of K)).residueField b) ≠ 0 := by
     simpa using Scheme.intCast_residueField_ne_zero_of_isUnit (X := Spec (.of K)) (n := N)
       (by simpa using hN) b
   -- the scheme of markings of the universal elliptic curve is finite étale over an affine scheme
   let D := ModuliProblem.multiplicativeLevelRelRepData hN'
-  let Z := D.rep (ellObj K W₀)
+  let Z := D.rep (universalObj K)
   have : IsFinite Z.hom :=
     D.hasProperty_iff.mp (ModuliProblem.hasProperty_isFinite_multiplicativeLevel hN' D) _
   have : Etale Z.hom :=
     D.hasProperty_iff.mp (ModuliProblem.hasProperty_etale_multiplicativeLevel hN' D) _
-  have : IsAffine (ellObj K W₀).base := inferInstanceAs (IsAffine (Spec (.of R₀)))
+  have : IsAffine (universalObj K).base := inferInstanceAs (IsAffine (Spec _))
   have : IsAffine Z.left := isAffine_of_isAffineHom Z.hom
   let R := Γ(Z.left, ⊤)
   let e : Z.left ≅ Spec R := Z.left.isoSpec
   obtain ⟨a, ha⟩ := Spec.map_surjective
-    (e.inv ≫ Z.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K R₀)))
+    (e.inv ≫ Z.hom ≫ Spec.map (CommRingCat.ofHom (algebraMap K (Universal.EllipticRingOver K))))
   let : Algebra K R := a.hom.toAlgebra
   have hflat : Module.Flat K R := by
-    have : Flat (Spec.map (CommRingCat.ofHom (algebraMap K R₀))) :=
-      Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr ‹_›)
+    have : Flat (Spec.map (CommRingCat.ofHom (algebraMap K (Universal.EllipticRingOver K)))) :=
+      Flat.SpecMap_iff.mpr (RingHom.flat_algebraMap_iff.mpr
+        (inferInstanceAs (Module.Flat K (Universal.EllipticRingOver K))))
     exact Flat.SpecMap_iff.mp (ha ▸ inferInstance : Flat (Spec.map a))
-  obtain ⟨U, hU⟩ := exists_classifyingMap_eq hW₀ D (A := R) e.inv ha.symm
+  obtain ⟨U, hU⟩ := exists_classifyingMap_eq D (A := R) e.inv ha.symm
   have hmap {A : Type u} [CommRing A] [Algebra K A] (φ : R →ₐ[K] A) :
-      classifyingMap hW₀ D (U.map (φ : R →+* A)) ≫ e.hom =
+      classifyingMap D (U.map (φ : R →+* A)) ≫ e.hom =
         Spec.map (CommRingCat.ofHom (φ : R →+* A)) := by
     rw [classifyingMap_map, hU, Category.assoc, e.inv_hom_id, Category.comp_id]
   refine ⟨R, inferInstance, inferInstance, U, fun A _ _ X ↦ ?_, hflat⟩
-  obtain ⟨f, hf⟩ := Spec.map_surjective (classifyingMap hW₀ D X ≫ e.hom)
+  obtain ⟨f, hf⟩ := Spec.map_surjective (classifyingMap D X ≫ e.hom)
   have hfK : f.hom.comp (algebraMap K R) = algebraMap K A := by
     refine congrArg CommRingCat.Hom.hom (Spec.map_injective
       (?_ : Spec.map (a ≫ f) = Spec.map (CommRingCat.ofHom (algebraMap K A))))
     rw [Spec.map_comp, ha, hf, Category.assoc, e.hom_inv_id_assoc,
-      reassoc_of% classifyingMap_comp_hom hW₀ D X]
-    exact (toUniversalCurve hW₀ X.curve).base_structureMap
+      reassoc_of% classifyingMap_comp_hom D X]
+    exact (toUniversalCurve K X.curve).base_structureMap
   let φ : R →ₐ[K] A := { f.hom with commutes' := RingHom.congr_fun hfK }
-  refine ⟨φ, classifyingMap_injective hW₀ D ((cancel_mono e.hom).mp ((hmap φ).trans hf)),
+  refine ⟨φ, classifyingMap_injective D ((cancel_mono e.hom).mp ((hmap φ).trans hf)),
     fun ψ hψ ↦ AlgHom.ext (RingHom.congr_fun (congrArg CommRingCat.Hom.hom
       (Spec.map_injective (?_ : Spec.map (CommRingCat.ofHom (ψ : R →+* A)) = Spec.map f))))⟩
   rw [← hmap ψ, hψ, hf]

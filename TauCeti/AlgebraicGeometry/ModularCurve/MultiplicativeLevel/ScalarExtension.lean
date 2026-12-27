@@ -10,7 +10,9 @@ public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Universal
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.WeakArithmeticForm
+import TauCeti.LinearAlgebra.TensorProduct.Range
 import TauCeti.RingTheory.Flat.IsBaseChange
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Weak arithmetic modular forms and extension of scalars
@@ -39,16 +41,19 @@ generated.
 
 ## Main declarations
 
-* `TauCeti.MuMarkedWeierstrassCurve.eval`: evaluation of forms at a marked curve.
+The last four assume that `N` is invertible in `K`.
+
 * `TauCeti.MuMarkedWeierstrassCurve.IsUniversal.mem_range_eval_iff`: forms as functions on the
   universal marked curve.
 * `TauCeti.weakArithmeticForms.extendScalars`: extension of scalars, as a semilinear map.
-* `TauCeti.weakArithmeticForms.baseChangeEquiv`: the isomorphism `K' ⊗ M(N, K) ≃ M(N, K')`.
+* `TauCeti.weakArithmeticForms.baseChangeEquiv`: the isomorphism `K' ⊗ M(N, K) ≃ M(N, K')`, if `K'`
+  is flat over `K`.
 * `TauCeti.weakArithmeticForms.extendScalars_injective`: `M(N, K) → M(N, K')` is injective if
   `K → K'` is.
 * `TauCeti.weakArithmeticForms.span_range_extendScalars`: the forms which come from `K` span
   `M(N, K')` if `K'` is flat over `K`.
-* `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff`: descent of coefficients.
+* `TauCeti.weakArithmeticForms.mem_range_extendScalars_iff`: descent of coefficients, if
+  `K'` is faithfully flat over `K`.
 
 ## References
 
@@ -69,35 +74,7 @@ variable {K : Type u} [CommRing K] {N : ℕ} [NeZero N] {k : ℤ}
 
 /-! ### Forms as functions on the universal marked curve -/
 
-namespace MuMarkedWeierstrassCurve
-
-section Eval
-
-variable {A : Type u} [CommRing A] [Algebra K A]
-
-variable (K k) in
-/-- **Evaluation at a marked curve** `X` over a `K`-algebra `A`, on the weak arithmetic modular
-forms of weight `k` over `K`. -/
-def eval (X : MuMarkedWeierstrassCurve A N) : weakArithmeticForms K N k →ₗ[K] A where
-  toFun f := f.val (.of K A) X
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-
-/-- The defining equation of evaluation at a marked curve. -/
-theorem eval_apply (X : MuMarkedWeierstrassCurve A N) (f : weakArithmeticForms K N k) :
-    X.eval K k f = f.val (.of K A) X :=
-  (rfl)
-
-/-- The value of a weak arithmetic modular form commutes with base change. -/
-@[simp]
-theorem eval_map {B : Type u} [CommRing B] [Algebra K B] (X : MuMarkedWeierstrassCurve A N)
-    (φ : A →ₐ[K] B) (f : weakArithmeticForms K N k) :
-    (X.map (φ : A →+* B)).eval K k f = φ (X.eval K k f) :=
-  (mem_weakArithmeticForms.mp f.property).apply_map (A := .of K A) (B := .of K B) φ X
-
-end Eval
-
-namespace IsUniversal
+namespace MuMarkedWeierstrassCurve.IsUniversal
 
 variable {R : Type u} [CommRing R] [Algebra K R] {U : MuMarkedWeierstrassCurve R N}
   (hU : U.IsUniversal K)
@@ -109,31 +86,6 @@ theorem apply_eq_lift {f : ∀ A : CommAlgCat.{u} K, MuMarkedWeierstrassCurve A 
   conv_lhs => rw [← hU.map_lift X]
   exact hf.apply_map (A := .of K R) (hU.lift X) U
 
-/-- The **coaction** `R → R[u, u⁻¹, r, s, t]` on the ring of the universal marked curve `U`. It
-classifies the transform of `U` by the universal change of variables. -/
-noncomputable def coaction : R →ₐ[K] ChangeRing R :=
-  hU.lift (ChangeRing.universalChange R • U.map (algebraMap R (ChangeRing R)))
-
-/-- The coaction carries the universal marked curve to its transform by the universal change of
-variables. -/
-@[simp]
-theorem map_coaction : U.map (hU.coaction : R →+* ChangeRing R) =
-    ChangeRing.universalChange R • U.map (algebraMap R (ChangeRing R)) :=
-  hU.map_lift _
-
-/-- The coaction followed by the homomorphism given by a marked curve `X` and a change of variables
-`C` classifies `C • X`. -/
-theorem lift_coaction {A : Type u} [CommRing A] [Algebra K A] (X : MuMarkedWeierstrassCurve A N)
-    (C : VariableChange A) (r : R) :
-    ChangeRing.lift ((hU.lift X : R →+* A), C) (hU.coaction r) = hU.lift (C • X) r := by
-  let ρ : ChangeRing R →ₐ[K] A :=
-    { ChangeRing.lift ((hU.lift X : R →+* A), C) with
-      commutes' := fun x ↦ by simp [IsScalarTower.algebraMap_apply K R (ChangeRing R)] }
-  refine DFunLike.congr_fun (hU.eq_lift (φ := ρ.comp hU.coaction) ?_) r
-  have hρ : (ρ : ChangeRing R →+* A) = ChangeRing.lift ((hU.lift X : R →+* A), C) := rfl
-  rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, hρ,
-    ChangeRing.map_lift, ChangeRing.lift_comp_algebraMap, map_lift]
-
 /-- An element `r` of the ring of the universal marked curve which the coaction multiplies by `u⁻ᵏ`
 gives a weak arithmetic modular form of weight `k`, whose value at `X` is the image of `r` under the
 homomorphism classifying `X`. -/
@@ -142,12 +94,8 @@ theorem isWeakArithmeticForm {r : R}
     IsWeakArithmeticForm k fun (A : CommAlgCat.{u} K) (X : MuMarkedWeierstrassCurve A N) ↦
       hU.lift X r where
   hasWeight A := hasWeight_iff.mpr fun C X ↦ by
-    have hu : Units.map (ChangeRing.lift ((hU.lift X : R →+* A), C) : ChangeRing R →* A)
-        (ChangeRing.universalChange R).u = C.u :=
-      congrArg VariableChange.u (ChangeRing.map_lift ((hU.lift X : R →+* A), C))
-    rw [← hU.lift_coaction X C r, hr, map_mul, ChangeRing.lift_algebraMap, ← hu, ← map_zpow,
-      Units.coe_map, MonoidHom.coe_ofClass]
-    simp only [RingHom.coe_coe]
+    rw [← hU.lift_coaction X C r, hr, map_mul, ChangeRing.lift_algebraMap,
+      ChangeRing.lift_universalChange_u_zpow, RingHom.coe_coe]
   apply_map φ X := by rw [lift_map_algHom, AlgHom.comp_apply]
 
 include hU in
@@ -155,8 +103,7 @@ include hU in
 theorem eval_injective : Function.Injective (U.eval K k) := fun f g h ↦
   Subtype.ext <| funext₂ fun A X ↦ by
     rw [hU.apply_eq_lift (mem_weakArithmeticForms.mp f.property),
-      hU.apply_eq_lift (mem_weakArithmeticForms.mp g.property)]
-    exact congrArg _ h
+      hU.apply_eq_lift (mem_weakArithmeticForms.mp g.property), ← eval_apply, ← eval_apply, h]
 
 /-- **Weak arithmetic modular forms are the functions of weight `k` on the universal marked curve**:
 the values of the forms of weight `k` at the universal marked curve are the elements which the
@@ -166,15 +113,10 @@ theorem mem_range_eval_iff {r : R} : r ∈ LinearMap.range (U.eval K k) ↔
   refine ⟨?_, fun hr ↦ ⟨⟨_, mem_weakArithmeticForms.mpr (hU.isWeakArithmeticForm hr)⟩,
     by simp [eval_apply]⟩⟩
   rintro ⟨f, rfl⟩
-  have h := ((mem_weakArithmeticForms.mp f.property).hasWeight (.of K (ChangeRing R))).apply_smul
-    (ChangeRing.universalChange R) (U.map (algebraMap R (ChangeRing R)))
-  rw [← hU.map_coaction] at h
-  exact (eval_map U hU.coaction f).symm.trans (h.trans
-    (congrArg _ (eval_map U (IsScalarTower.toAlgHom K R (ChangeRing R)) f)))
+  rw [← eval_map, hU.map_coaction, eval_smul, ← IsScalarTower.coe_toAlgHom K R (ChangeRing R),
+    eval_map, RingHom.coe_coe]
 
-end IsUniversal
-
-end MuMarkedWeierstrassCurve
+end MuMarkedWeierstrassCurve.IsUniversal
 
 /-! ### Extension of scalars -/
 
@@ -263,8 +205,9 @@ value of `f`. -/
 @[simp]
 theorem eval_extendScalars {A : Type u} [CommRing A] [Algebra K A] [Algebra K' A]
     [IsScalarTower K K' A] (X : MuMarkedWeierstrassCurve A N) (f : weakArithmeticForms K N k) :
-    X.eval K' k (extendScalars K' k f) = X.eval K k f :=
-  (mem_weakArithmeticForms.mp f.property).extendScalarsRule_of X
+    X.eval K' k (extendScalars K' k f) = X.eval K k f := by
+  rw [MuMarkedWeierstrassCurve.eval_apply, MuMarkedWeierstrassCurve.eval_apply, coe_extendScalars]
+  exact (mem_weakArithmeticForms.mp f.property).extendScalarsRule_of X
 
 /-- Extension of scalars along the identity of `K` is the identity. -/
 @[simp]
@@ -284,11 +227,12 @@ theorem extendScalars_extendScalars (K'' : Type u) [CommRing K''] [Algebra K K''
     have : IsScalarTower K K'' A := .of_algebraMap_eq' rfl
     have : IsScalarTower K K' A := .of_algebraMap_eq fun x ↦
       congrArg (algebraMap K'' A) (IsScalarTower.algebraMap_apply K K' K'' x)
-    exact (eval_extendScalars (K' := K'') X (extendScalars K' k f)).trans
+    have h := (eval_extendScalars (K' := K'') X (extendScalars K' k f)).trans
       ((eval_extendScalars X f).trans (eval_extendScalars (K' := K'') X f).symm)
+    rwa [MuMarkedWeierstrassCurve.eval_apply, MuMarkedWeierstrassCurve.eval_apply] at h
 
-/-- Extension of scalars of weak arithmetic modular forms along an injective map `K → K'` is
-injective. -/
+/-- If `N` is invertible in `K`, extension of scalars of weak arithmetic modular forms along an
+injective map `K → K'` is injective. -/
 theorem extendScalars_injective [FaithfulSMul K K'] (hN : IsUnit (N : K)) :
     Function.Injective (extendScalars (K := K) (N := N) K' k) := fun f g h ↦ by
   obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
@@ -307,21 +251,6 @@ namespace MuMarkedWeierstrassCurve.IsUniversal
 
 variable {R : Type u} [CommRing R] [Algebra K R] {U : MuMarkedWeierstrassCurve R N}
   (hU : U.IsUniversal K)
-
-/-- The coaction commutes with extension of scalars. -/
-theorem coaction_baseChange (r : R) :
-    (hU.baseChange K').coaction (1 ⊗ₜ r) =
-      ChangeRing.mapAlgHom (Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R)
-        (hU.coaction r) := by
-  let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
-  refine DFunLike.congr_fun (hU.algHom_ext
-    (φ := ((hU.baseChange K').coaction.restrictScalars K).comp i)
-    (ψ := (ChangeRing.mapAlgHom i).comp hU.coaction) ?_) r
-  have h := (hU.baseChange K').map_coaction
-  rw [map_map] at h
-  refine h.trans ?_
-  rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
-    ChangeRing.coe_mapAlgHom, ChangeRing.universalChange_map_map, ChangeRing.map_comp_algebraMap]
 
 variable (k) in
 /-- The linear map whose kernel is the space of functions of weight `k` on the universal marked
@@ -343,24 +272,16 @@ private theorem weightDefect_baseChange (r : R) :
     (hU.baseChange K').weightDefect k (1 ⊗ₜ r) =
       ChangeRing.mapAlgHom (Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R)
         (hU.weightDefect k r) := by
-  let j := ChangeRing.map ((Algebra.TensorProduct.includeRight : R →ₐ[K] K' ⊗[K] R) :
-    R →+* K' ⊗[K] R)
-  have hu : Units.map (j : ChangeRing R →* ChangeRing (K' ⊗[K] R))
-      (ChangeRing.universalChange R).u =
-        (ChangeRing.universalChange (K' ⊗[K] R)).u :=
-    congrArg VariableChange.u (ChangeRing.universalChange_map_map _)
-  rw [weightDefect_apply, weightDefect_apply, hU.coaction_baseChange K', map_sub, map_mul, ← hu,
-    ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass, ChangeRing.mapAlgHom_apply,
-    ChangeRing.mapAlgHom_apply, ChangeRing.mapAlgHom_apply, ChangeRing.map_algebraMap]
-  -- `includeRight r` is `1 ⊗ₜ r` by definition
-  rfl
+  simp only [weightDefect_apply, hU.coaction_baseChange K', map_sub, map_mul,
+    ChangeRing.mapAlgHom_apply, ChangeRing.map_universalChange_u_zpow, ChangeRing.map_algebraMap,
+    RingHom.coe_coe, Algebra.TensorProduct.includeRight_apply]
 
 /-- Extension of scalars of weak arithmetic modular forms is a base change map, for any compatible
 structure of a `K`-module on the forms over `K'`. -/
 private theorem isBaseChange_extendScalars [Module.Flat K K']
     [Module K (weakArithmeticForms K' N k)] [IsScalarTower K K' (weakArithmeticForms K' N k)]
-    (h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k)
-    (hh : ∀ f, h f = extendScalars K' k f) (hU : U.IsUniversal K) : IsBaseChange K' h := by
+    (hU : U.IsUniversal K) (h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k)
+    (hh : ∀ f, h f = extendScalars K' k f) : IsBaseChange K' h := by
   let i : R →ₐ[K] K' ⊗[K] R := Algebra.TensorProduct.includeRight
   have hi : IsBaseChange K' i.toLinearMap := TensorProduct.isBaseChange K R K'
   refine IsBaseChange.of_left_exact_of_injective K' (h₂ := i.toLinearMap)
@@ -388,7 +309,7 @@ noncomputable def baseChangeEquiv [Module.Flat K K'] (hN : IsUnit (N : K)) (k : 
     { extendScalars K' k with map_smul' := (extendScalars K' k).map_smulₛₗ }
   have hh : IsBaseChange K' h := by
     obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
-    exact MuMarkedWeierstrassCurve.IsUniversal.isBaseChange_extendScalars K' h (fun _ ↦ rfl) hU
+    exact hU.isBaseChange_extendScalars K' h fun _ ↦ rfl
   hh.equiv
 
 section BaseChange
@@ -403,16 +324,16 @@ theorem baseChangeEquiv_tmul (a : K') (f : weakArithmeticForms K N k) :
   exact IsBaseChange.equiv_tmul _ a f
 
 include hN in
-/-- The weak arithmetic modular forms over `K'` are spanned by those which come from `K`. -/
+/-- If `N` is invertible in `K` and `K'` is flat over `K`, the weak arithmetic modular forms over
+`K'` are spanned by those which come from `K`. -/
 theorem span_range_extendScalars :
     Submodule.span K' (Set.range (extendScalars (K := K) (N := N) K' k)) = ⊤ := by
-  refine Submodule.eq_top_iff'.mpr fun g ↦ ?_
-  obtain ⟨t, rfl⟩ := (baseChangeEquiv K' hN k).surjective g
-  induction t with
-  | tmul a f =>
-    rw [baseChangeEquiv_tmul]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨f, rfl⟩)
-  | add x y hx hy => simpa using add_mem hx hy
+  let : Module K (weakArithmeticForms K' N k) := .compHom _ (algebraMap K K')
+  have : IsScalarTower K K' (weakArithmeticForms K' N k) := .of_algebraMap_smul fun _ _ ↦ rfl
+  let h : weakArithmeticForms K N k →ₗ[K] weakArithmeticForms K' N k :=
+    { extendScalars K' k with map_smul' := (extendScalars K' k).map_smulₛₗ }
+  obtain ⟨R, _, _, U, hU⟩ := MuMarkedWeierstrassCurve.exists_isUniversal K N hN
+  exact (hU.isBaseChange_extendScalars K' h fun _ ↦ rfl).span_range_eq_top
 
 end BaseChange
 
@@ -421,11 +342,11 @@ section FaithfullyFlat
 variable [Module.FaithfullyFlat K K'] (hN : IsUnit (N : K))
 
 include hN in
-/-- **Descent of coefficients.** Let `K → K'` be faithfully flat, let `X` be a marked curve over a
-`K`-algebra `A` at which a weak arithmetic modular form over `K` of weight `k` is determined by its
-value, and let `φ : A → B` be a homomorphism into a `K'`-algebra such that `K' ⊗ A → B` is
-injective. Then a form over `K'` comes from `K` if and only if its value at the base change of `X`
-to `B` lies in the image of `A`.
+/-- **Descent of coefficients.** Let `N` be invertible in `K` and let `K → K'` be faithfully flat.
+Let `X` be a marked curve over a `K`-algebra `A` at which a weak arithmetic modular form over `K` of
+weight `k` is determined by its value, and let `φ : A → B` be a homomorphism into a `K'`-algebra
+such that `K' ⊗ A → B` is injective. Then a form over `K'` comes from `K` if and only if its value
+at the base change of `X` to `B` lies in the image of `A`.
 
 This is Katz's argument that the coefficients of the `q`-expansion of a modular form detect where it
 is defined; there `X` is a Tate curve. -/
@@ -454,14 +375,9 @@ theorem mem_range_extendScalars_iff {A B : Type u} [CommRing A] [Algebra K A] [C
       | add x y hx hy => simp only [map_add, hx, hy]
     have hta : (X.eval K k).baseChange K' t = 1 ⊗ₜ a := hφ <| by
       rw [ht, ← ha, LinearMap.liftBaseChange_tmul, one_smul, AlgHom.toLinearMap_apply]
-    -- hence `a` vanishes in the cokernel of the evaluation at `X`
-    obtain ⟨f, rfl⟩ : a ∈ LinearMap.range (X.eval K k) := by
-      refine (Submodule.Quotient.mk_eq_zero _).mp
-        (Module.FaithfullyFlat.tensorProduct_mk_injective (A := K) (B := K') _ ?_)
-      have h := congrArg ((LinearMap.range (X.eval K k)).mkQ.baseChange K') hta
-      rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, LinearMap.range_mkQ_comp,
-        LinearMap.baseChange_zero, LinearMap.zero_apply, LinearMap.baseChange_tmul] at h
-      simpa using h.symm
+    -- hence `a` is the value at `X` of a form over `K`, by faithfully flat descent
+    obtain ⟨f, rfl⟩ :=
+      ((X.eval K k).one_tmul_mem_range_baseChange_iff (A := K') a).mp ⟨t, hta⟩
     have hf' : t = 1 ⊗ₜ f := Module.Flat.lTensor_preserves_injective_linearMap (M := K') _ hX hta
     exact ⟨f, by rw [hf', baseChangeEquiv_tmul, one_smul]⟩
 
