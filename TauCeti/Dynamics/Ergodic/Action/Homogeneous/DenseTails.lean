@@ -14,9 +14,10 @@ import TauCeti.Topology.Algebra.ConstMulAction
 /-!
 # Dense tails of equidistributed paths
 
-The invariant probability in `TauCeti.Equidistributes` has support equal to the
-closed orbit. Every forward tail is dense in this orbit. This identifies the
-orbit from the points that the path approaches at arbitrarily large times.
+The omega limit lies in the closure of the trajectory, which is the given
+closed orbit. The invariant probability in `TauCeti.Equidistributes` has
+support equal to that orbit. Convergence of time averages puts every point
+of the support in the omega limit. Thus every forward tail is dense in the orbit.
 
 ## References
 
@@ -40,12 +41,10 @@ theorem Equidistributes.exists_omegaLimit_eq_orbit
     ∃ H : Subgroup G, IsClosed (H : Set G) ∧ ConnectedSpace H ∧
       H.HasClosedFiniteVolumeOrbit x ∧ (∀ t, u t ∈ H) ∧
       omegaLimit atTop (fun t z ↦ u t • z) {x} = orbit H x := by
-  obtain ⟨H, hc, hh, hu, ho, _, μ, hp, hμ, hi, hg⟩ := equidistributes_iff.mp h
+  obtain ⟨H, hc, hh, hu, ho, he, μ, hp, hμ, hi, hg⟩ := equidistributes_iff.mp h
   refine ⟨H, hc, hh, ⟨ho, μ, hp, hμ, hi⟩, hu, Subset.antisymm ?_ ?_⟩
-  · intro y hy
-    rw [mem_omegaLimit_singleton_iff_mapClusterPt] at hy
-    exact ho.mem_of_mapClusterPt hy
-      (Eventually.of_forall fun t ↦ ⟨⟨_, hu t⟩, Subgroup.mk_smul (u t) (hu t) x⟩)
+  · simpa only [image2_singleton_right, image_univ, he] using
+      omegaLimit_subset_closure_image2 atTop (fun t z ↦ u t • z) {x} univ_mem
   have : SMulInvariantMeasure H X μ := SMulInvariantMeasure.of_measurePreserving hi
   obtain ⟨z, hz⟩ := Set.nonempty_coe_sort.mp (inferInstance : Nonempty μ.support)
   have hzx := Measure.support_subset_of_isClosed ho (μ := μ) hμ hz

@@ -61,6 +61,8 @@ characters.
   in which Hensel-type lifting arguments over `ℤ/pʳ` take place.
 * `ZMod.mul_eq_zero_of_castHom_eq_zero`: for `m ∣ k`, two residues modulo `n` that vanish modulo
   `k` have product zero.
+* `ZMod.exact_nsmul_castHom`: for `d ∣ n`, the kernel of the reduction `ZMod n → ZMod d` is
+  `d • ZMod n`.
 * `ZMod.filter_castHom_eq_and_not_isUnit`: for a prime `k` not dividing `m`, the only non-unit
   modulo `n` reducing to a unit `t` modulo `m` is `k (k⁻¹ t)`.
 -/
@@ -239,6 +241,19 @@ theorem castHom_eq_zero_iff_natCast_dvd (z : ZMod n) :
     exact ⟨a.cast, by rw [mulCastHom_apply, mul_comm]⟩
   · rintro ⟨c, rfl⟩
     rw [map_mul, map_natCast, natCast_self, zero_mul]
+
+/-- **The kernel of the reduction `ZMod n → ZMod d` is `d • ZMod n`** for `d ∣ n`: the sequence
+`ZMod n → ZMod n → ZMod d` of multiplication by `d` and the reduction is exact. -/
+theorem exact_nsmul_castHom {d : ℕ} (hd : d ∣ n) :
+    Function.Exact (d • AddMonoidHom.id (ZMod n)) (castHom hd (ZMod d)) := by
+  obtain ⟨m, rfl⟩ := hd
+  intro x
+  rw [Set.mem_range]
+  refine (castHom_eq_zero_iff_natCast_dvd d (mul_comm m d) x).trans
+    ⟨fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩, fun ⟨y, hy⟩ ↦ ⟨y, ?_⟩⟩
+  · simp [hy, nsmul_eq_mul]
+  · rw [← hy]
+    simp [nsmul_eq_mul]
 
 /-- **The kernel of the reduction `ZMod n → ZMod k` is the annihilator of `m`** for `n = m * k`
 and `m ≠ 0`: `m * z` vanishes modulo `m * k` exactly when `z` vanishes modulo `k`. -/

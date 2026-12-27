@@ -72,6 +72,9 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
+  `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
+  singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
 -/
 
 public section
@@ -471,6 +474,28 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+section SingletonAddIoi
+
+variable {α : Type*} [PartialOrder α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a` splits off its least
+point: `μ [a, ∞) = μ {a} + μ (a, ∞)`. -/
+theorem measure_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α) :
+    μ (Ici a) = μ {a} + μ (Ioi a) := by
+  rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
+    (measurableSet_singleton a), add_comm]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a`, if it has finite
+measure, splits off its least point: `μ.real [a, ∞) = μ.real {a} + μ.real (a, ∞)`. -/
+theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
+    (h : μ (Ici a) ≠ ∞ := by finiteness) :
+    μ.real (Ici a) = μ.real {a} + μ.real (Ioi a) := by
+  rw [measure_Ici_eq_singleton_add_Ioi, ENNReal.add_ne_top] at h
+  rw [measureReal_def, measure_Ici_eq_singleton_add_Ioi, ENNReal.toReal_add h.1 h.2,
+    measureReal_def, measureReal_def]
+
+end SingletonAddIoi
 
 end Measure
 

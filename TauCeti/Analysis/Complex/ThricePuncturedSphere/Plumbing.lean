@@ -84,6 +84,8 @@ maps on the plumbed sphere is computed.
   real, so in real coordinates the plumbing map and its inverse are homotheties;
   `TauCeti.ThricePuncturedSphere.Puncture.fderiv_realChart_plumbingMap`: the derivative of the
   plumbing map is multiplication by this factor.
+* `TauCeti.ThricePuncturedSphere.Puncture.norm_plumbingMap_sub_plumbingMap`: the plumbing map
+  scales distances by the norm of the plumbing factor.
 * `TauCeti.ThricePuncturedSphere.Puncture.mem_plumbedTruncation_iff`: membership in the
   truncation `Σ_R`; `TauCeti.ThricePuncturedSphere.Puncture.plumbedTruncation_div_two`: for
   `R = L/2` it is `S_{L/2} ∪ ψ_{q,L}(S_{L/2})`.
@@ -240,6 +242,11 @@ theorem norm_plumbingFactor_eq_sq_div_of_ne_inf {q : Puncture} (hq : q ≠ inf) 
     ‖q.plumbingFactor L‖ = Real.exp (-(2 * π * (L / 2))) ^ 2 / 4 := by
   rw [norm_plumbingFactor_of_ne_inf hq, ← Real.exp_natCast_mul]
   ring_nf
+
+/-- The plumbing map scales distances by the norm of the plumbing factor. -/
+theorem norm_plumbingMap_sub_plumbingMap (q : Puncture) (L : ℝ) (v v' : ℂ) :
+    ‖q.plumbingMap L v - q.plumbingMap L v'‖ = ‖q.plumbingFactor L‖ * ‖v - v'‖ := by
+  rw [plumbingMap_apply, plumbingMap_apply, add_sub_add_left_eq_sub, ← mul_sub, norm_mul]
 
 /-- The first input of the inserted sphere sits at the center of the end it is plumbed into. -/
 @[simp]

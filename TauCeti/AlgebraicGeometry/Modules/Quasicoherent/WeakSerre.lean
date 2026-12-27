@@ -61,7 +61,7 @@ private theorem isQuasicoherent_X₂_of_shortExact_spec {R : CommRingCat.{u}}
   have : (moduleSpecΓFunctor (R := R)).IsRightAdjoint := tilde.adjunction.isRightAdjoint
   -- global sections of `S` form a short exact sequence, since `H¹(Spec R, S.X₁) = 0`
   have hΓ : (S.map moduleSpecΓFunctor).ShortExact :=
-    ModuleCat.shortComplex_shortExact _ (Scheme.Modules.exact_sections hS)
+    ModuleCat.shortComplex_shortExact _ (exact_app_of_mono hS.exact ⊤)
       (Scheme.Modules.Hom.app_injective_of_mono S.f ⊤)
       (Scheme.Modules.sections_surjective hS (subsingleton_cohomology_succ_of_isAffine S.X₁ 0))
   -- compare `S` with the sheaf associated with its global sections through the counit

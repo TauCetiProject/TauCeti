@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.Topology.UrysohnsLemma
+import TauCeti.Analysis.Asymptotics.Integration
 import TauCeti.MeasureTheory.Integral.Bochner.Support
 
 /-!
@@ -15,8 +16,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Support
 
 Suppose the time averages of each continuous function with compact support converge
 to its integral. Each point of the support of the limit measure is a cluster point
-of the path at infinity. Indeed, if a tail misses a neighborhood of that point,
-a test function supported there has a positive integral but its averages tend to zero.
+of the path at infinity. If a tail misses a neighborhood of that point, a test
+function with positive integral vanishes along the tail. Its time integral is
+`o(T)`, so its averages tend to zero.
 -/
 
 public section
@@ -51,17 +53,12 @@ theorem mapClusterPt_of_tendsto_intervalAverage
       rw [hz', hf (mem_singleton y)]
       exact zero_lt_one
   have ht : Tendsto (fun T : ℝ ↦ ⨍ t in (0 : ℝ)..T, f (q t)) atTop (𝓝 0) := by
-    let c := ∫ t in Ioc (0 : ℝ) s, f (q t)
-    have hc : Tendsto (fun T : ℝ ↦ c / T) atTop (𝓝 0) := tendsto_const_nhds.div_atTop tendsto_id
-    refine hc.congr' ?_
-    filter_upwards [eventually_ge_atTop s, eventually_ge_atTop (0 : ℝ)] with T hsT hT
-    rw [interval_average_eq_div, sub_zero, intervalIntegral.integral_of_le hT]
-    refine congrArg (· / T) (Eq.symm ?_)
-    refine setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioc
-      (Ioc_subset_Ioc le_rfl hsT) ?_
-    rintro t ⟨ht, hts⟩
-    have hst : s < t := lt_of_not_ge fun h ↦ hts ⟨ht.1, h⟩
-    exact hz (subset_closure (mem_image_of_mem _ hst.le))
+    have ho : (fun t : ℝ ↦ f (q t)) =o[atTop] fun t : ℝ ↦ t ^ (0 : ℝ) := by
+      refine (Asymptotics.isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl
+      filter_upwards [eventually_ge_atTop s] with t ht
+      exact (hz (subset_closure (mem_image_of_mem _ ht))).symm
+    simpa only [interval_average_eq_div, sub_zero, zero_add, Real.rpow_one] using
+      (ho.intervalIntegral_rpow (a := 0) (by norm_num)).tendsto_div_nhds_zero
   exact hp.ne' (tendsto_nhds_unique (h f f.continuous hk) (ht.mono_left hl))
 
 end TauCeti
