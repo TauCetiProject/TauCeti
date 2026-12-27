@@ -159,6 +159,24 @@ theorem quadraticPairingIncl_quadraticPairingComplexMap_f (φ : K' ⟶ K) (s : �
       (J.pairingComplexMap φ φ).f p ≫ J.quadraticPairingIncl K' s h :=
   ChainComplex.homotopyOrbitsIncl_homotopyOrbitsMap_f _ _ s h
 
+/-- The chain map `f ↦ f ⊗ e₀` commutes with pulling back along a chain map. -/
+@[reassoc (attr := simp)]
+theorem homotopyOrbitsι_comp_quadraticPairingComplexMap (φ : K' ⟶ K) :
+    (J.pairingComplex K K).homotopyOrbitsι (J.pairingTranspose K K)
+        (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.quadraticPairingComplexMap φ =
+      J.pairingComplexMap φ φ ≫ (J.pairingComplex K' K').homotopyOrbitsι
+        (J.pairingTranspose K' K') (J.pairingTranspose_comp_pairingTranspose K' K') := by
+  rw [quadraticPairingComplexMap_def, ChainComplex.homotopyOrbitsι_comp_homotopyOrbitsMap]
+
+/-- The transfer `f ⊗ e₀ ↦ f + T f` commutes with pulling back along a chain map. -/
+@[reassoc (attr := simp)]
+theorem quadraticPairingComplexMap_comp_homotopyOrbitsTransfer (φ : K' ⟶ K) :
+    J.quadraticPairingComplexMap φ ≫ (J.pairingComplex K' K').homotopyOrbitsTransfer
+        (J.pairingTranspose K' K') (J.pairingTranspose_comp_pairingTranspose K' K') =
+      (J.pairingComplex K K).homotopyOrbitsTransfer (J.pairingTranspose K K)
+        (J.pairingTranspose_comp_pairingTranspose K K) ≫ J.pairingComplexMap φ φ := by
+  rw [quadraticPairingComplexMap_def, ChainComplex.homotopyOrbitsMap_comp_homotopyOrbitsTransfer]
+
 end TauCeti.ModuleWithInvolution
 
 namespace Homotopy
