@@ -357,10 +357,8 @@ theorem mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks_of_toDistr_eq {ψ 
   refine ⟨tendsto_norm_weightedDyadicBlocks_of_mem_littleBesov hψ, fun h ↦
     mem_littleBesov_of_tendsto
       ((tendsto_norm_weightedDyadicBlocks_iff_tendsto_norm_block hψ).1 h) fun j ↦ ?_⟩
-  -- The unweighted blocks do not depend on the order.
-  have huv : u.block j = v.block j := Lp.toTemperedDistribution_injective <|
-    (coe_block u j).trans <| hvu ▸ (coe_block v j).symm
-  exact huv ▸ block_mem_closure_of_mem_littleBesov hv j
+  rw [block_eq_of_toDistr_eq hvu.symm j]
+  exact block_mem_closure_of_mem_littleBesov hv j
 
 /-- For every `1 ≤ p ≤ ∞` and `u ∈ b^s_{p,∞}(E, F)`, the dyadic partial sums `S_N u` converge to
 `u` in the `B^s_{p,∞}` norm as `N → ∞`. -/

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Besov.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
 
 /-!
 # Besov spaces of a vector bundle from an arbitrary smooth dyadic partition
@@ -24,13 +24,15 @@ partition `ψ₀, ψ₁, …` (`TauCeti.IsDyadicPartition`), for every real `s` 
   the given one, with constants that do not depend on `p` or `q`. The norms obtained from two square
   chart partitions and two dyadic partitions are equivalent.
 * An element of `B^s_{p,∞}` lies in the little Besov space `b^s_{p,∞}` of `A` exactly when
-  `2^{ks} ‖ψₖ(D) (χᵢ Tᵢⱼ)‖_p → 0` as `k → ∞` for each localization. On a compact manifold without
-  boundary this describes the closure of the smooth sections in `B^s_{p,∞}`.
+  `2^{ks} ‖ψₖ(D) (χᵢ Tᵢⱼ)‖_p → 0` as `k → ∞` for each localization.
 
-The last statement includes `p = ∞`, that is, the closure of the smooth sections in the
-Hölder–Zygmund space `𝒞^s = B^s_{∞,∞}`. On `ℝⁿ` the decay of the blocks does not characterise the
-closure of the Schwartz functions for `p = ∞`: the constant function `1` satisfies it. It does for
-the localizations, which are compactly supported.
+The last statement includes `p = ∞`, that is, the little Hölder–Zygmund space inside
+`𝒞^s = B^s_{∞,∞}`. On `ℝⁿ` the decay of the blocks does not characterise the closure of the
+Schwartz functions for `p = ∞`: the constant function `1` satisfies it. It does for the
+localizations, which are compactly supported. On a compact manifold without boundary the little
+Besov space is the closure of the smooth sections, so the last statement also describes that closure
+(`TauCeti.SquareChartPartition.mem_closure_range_besovOfContMDiffSection_iff_tendsto`, in the
+module on the density of smooth sections in Besov spaces).
 
 ## Main declarations
 
@@ -42,9 +44,8 @@ the localizations, which are compactly supported.
   equivalence of norms.
 * `TauCeti.SquareChartPartition.exists_norm_besovWeightedDyadicBlocks_besovSpaceCongr_le`: the
   comparison for two square chart partitions and two dyadic partitions.
-* `TauCeti.SquareChartPartition.mem_littleBesovSpace_iff_tendsto_norm_besovWeightedDyadicBlocks` and
-  `TauCeti.SquareChartPartition.mem_closure_range_besovOfContMDiffSection_iff_tendsto`: the little
-  Besov space and the closure of the smooth sections.
+* `TauCeti.SquareChartPartition.mem_littleBesovSpace_iff_tendsto_norm_besovWeightedDyadicBlocks`:
+  the little Besov space.
 
 ## References
 
@@ -61,8 +62,6 @@ open Bundle Set Filter Topology TopologicalSpace MeasureTheory TemperedDistribut
 open scoped Manifold ContDiff Distributions SchwartzMap CompactConvergenceCLM ENNReal
 
 namespace TauCeti.SquareChartPartition
-
-section Functionals
 
 variable {ι : Type*} [Fintype ι]
   {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -184,37 +183,5 @@ theorem mem_littleBesovSpace_iff_tendsto_norm_besovWeightedDyadicBlocks
       (htk.memBesov.toBesovSpace_mem_littleBesov_iff.2 htk)
       (htk.memBesov.toDistr_toBesovSpace.trans (A.localization_besovToDistribution φ u k))
   · exact BesovSpace.mem_littleBesov_iff_tendsto_norm_weightedDyadicBlocks hp hψ
-
-end Functionals
-
-/-! ### The closure of the smooth sections -/
-
-section Sections
-
-variable {ι : Type*} [Fintype ι]
-  {E H M : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {W : M → Type*} [∀ x, TopologicalSpace (W x)] [TopologicalSpace (TotalSpace G W)]
-  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
-  [ContMDiffVectorBundle ∞ G W I]
-  {A : SquareChartPartition ι I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x)}
-  {φ : ContDiffBump (0 : E)} {ψ : ℕ → E → ℝ} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **The closure of the smooth sections in `B^s_{p,∞}` through any dyadic partition.** Let
-`1 ≤ p ≤ ∞`, and let `ψ` be a smooth dyadic partition. A distributional section `T` of `W` in
-`B^s_{p,∞}` is a limit of smooth sections in the norm of `B^s_{p,∞}` exactly when the blocks
-`2^{ks} ψₖ(D) (χᵢ Tᵢⱼ)` of each of its localizations tend to `0` in `Lᵖ` as `k → ∞`. For `p = ∞`
-this describes the closure of the smooth sections in the Hölder–Zygmund space `𝒞^s`. -/
-theorem mem_closure_range_besovOfContMDiffSection_iff_tendsto (hψ : IsDyadicPartition ψ)
-    {u : A.besovSpace φ s p ∞} :
-    u ∈ closure (range (A.besovOfContMDiffSection φ s p ∞)) ↔
-      ∀ k, Tendsto (fun n ↦ ‖A.besovWeightedDyadicBlocks hψ u k n‖) atTop (𝓝 0) := by
-  rw [closure_range_besovOfContMDiffSection, SetLike.mem_coe,
-    mem_littleBesovSpace_iff_tendsto_norm_besovWeightedDyadicBlocks hψ]
-
-end Sections
 
 end TauCeti.SquareChartPartition
