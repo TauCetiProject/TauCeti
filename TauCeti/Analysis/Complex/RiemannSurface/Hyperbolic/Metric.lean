@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.CWModel
 public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic
-import TauCeti.Analysis.Complex.RiemannSurface.HyperbolicRigidity
-import TauCeti.Geometry.Manifold.Complex.Analytic
-import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Normalization
+import TauCeti.Analysis.Complex.Conformal.Linear
+import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.ClosedSurface
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 
 /-!
 # The compatible hyperbolic metric on a compact Riemann surface
 
-Conformal normalization preserves compatibility with the complex structure.
-Rigidity applied to the identity biholomorphism identifies any two compatible hyperbolic metrics.
+The metrics compatible with the complex structure form a single conformal class.
+Its unique hyperbolic representative is the compatible hyperbolic metric.
 
 ## Main declaration
 
@@ -61,33 +62,31 @@ theorem existsUnique_hyperbolicMetric_compatible [T2Space X] [CompactSpace X]
   obtain ⟨g, hg⟩ :=
     (SmoothAlmostComplexStructure.ofComplexManifold ℂ X).exists_contMDiffRiemannianMetric_compatible
       (n := ⊤)
-  let G := g.hyperbolicRepresentative Complex.finrank_real_complex hχ
-  have hG (x : X) (v w : ℂ) :
-      G.metric.inner x (Complex.I • v) (Complex.I • w) = G.metric.inner x v w := by
-    obtain ⟨c, hc, hc_pos, hRescale⟩ := ContMDiffRiemannianMetric.mem_conformalClass_iff.1
-      (g.hyperbolicRepresentative_mem_conformalClass Complex.finrank_real_complex hχ)
-    have hInner : g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
-      simpa only [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold_apply]
-        using hg x v w
-    rw [show G.metric = g.rescale c hc hc_pos from hRescale,
-      g.rescale_inner c hc hc_pos x (Complex.I • v) (Complex.I • w),
-      g.rescale_inner c hc hc_pos x v w, hInner]
-  refine ⟨G, hG, fun H hH ↦ ?_⟩
-  let e := (Diffeomorph.refl 𝓘(ℂ) X ∞).toHyperbolicRiemannianIsometry G H hG hH
-  have he : e.toDiffeomorph = WithMetric.diffeomorphWithMetric G.metric H.metric ∞ := by
-    apply Diffeomorph.ext
+  have hgI (x : X) (v w : ℂ) :
+      g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w := by
+    simpa only [SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold_apply]
+      using hg x v w
+  obtain ⟨G, hG, hUnique⟩ :=
+    g.existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg
+      Complex.finrank_real_complex hχ
+  refine ⟨G, ?_, fun H hH ↦ hUnique H ?_⟩
+  · obtain ⟨c, hc, hc_pos, hRescale⟩ := g.mem_conformalClass_iff.1 hG
+    intro x v w
+    rw [hRescale, g.rescale_inner c hc hc_pos x (Complex.I • v) (Complex.I • w),
+      g.rescale_inner c hc hc_pos x v w, hgI]
+  · refine g.mem_conformalClass_iff.2
+      ⟨g.relativeVolumeDensity H.metric, g.contMDiff_relativeVolumeDensity H.metric le_rfl le_rfl,
+        g.relativeVolumeDensity_pos H.metric, ?_⟩
+    apply g.eq_rescale_relativeVolumeDensity_of_finrank_eq_two H.metric Complex.finrank_real_complex
     intro x
-    simp only [RiemannianIsometry.coe_toDiffeomorph, e,
-      Diffeomorph.toHyperbolicRiemannianIsometry_apply, Diffeomorph.coe_refl, id_eq,
-      WithMetric.diffeomorphWithMetric_apply]
-  have hInner := e.inner_mfderiv
-  rw [← RiemannianIsometry.coe_toDiffeomorph e, he] at hInner
-  apply HyperbolicMetric.ext
-  ext x v w
-  have h := hInner (WithMetric.toWithMetric G.metric x)
-  rw [WithMetric.mfderiv_diffeomorphWithMetric, WithMetric.diffeomorphWithMetric_apply,
-    WithMetric.ofWithMetric_toWithMetric] at h
-  exact (WithMetric.inner_toWithMetric H.metric x v w).symm.trans
-    ((h v w).trans (WithMetric.inner_toWithMetric G.metric x v w))
+    obtain ⟨a, ha, hScale⟩ :=
+      ((ContinuousLinearMap.id ℝ ℂ).isConformalMap_iff_exists_pos_inner_scaling
+        (g.inner x) (H.metric.inner x) (g.symm x) (H.metric.symm x) (hgI x) (hH x)
+        (g.pos x (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0))
+        (H.metric.pos x (1 : ℂ) (one_ne_zero : (1 : ℂ) ≠ 0))).1 isConformalMap_id
+    refine ⟨a, ha, ?_⟩
+    ext v w
+    simp only [smul_apply, smul_eq_mul]
+    exact hScale v w
 
 end TauCeti.RiemannSurface
