@@ -21,8 +21,9 @@ Kulkarni–Nomizu product of the Schouten tensor `P` with the metric `g`:
 
 with `Rm(u, v, w, z) = ⟨R(u, v)w, z⟩` and
 `(P ⊙ g)(u, v, w, z) = P(u, z) g(v, w) + P(v, w) g(u, z) - P(u, w) g(v, z) - P(v, z) g(u, w)`.
-It is the conformally invariant part of the curvature, and its vanishing characterizes local
-conformal flatness in dimension at least `4`. In dimension `3` the Weyl tensor of a
+For the Levi-Civita connection the associated `(1, 3)`-tensor is conformally invariant, so `W` is
+multiplied by `e^{2f}` when `g` is replaced by `e^{2f} g`, and in dimension at least `4` the
+vanishing of `W` characterizes local conformal flatness. In dimension `3` the Weyl tensor of a
 metric-compatible connection vanishes identically, so there the Riemann curvature is
 `Rm = P ⊙ g` and is determined by the Ricci curvature.
 
