@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Analysis.MeanInequalities.LogSum
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Data.Finset.Jumps
+import TauCeti.Data.Finset.WithBot
 
 /-!
 # Soft maxima of families in `ℝ ∪ {-∞}`
@@ -330,16 +331,6 @@ theorem softMax_comp_le_of_injective {κ : Type*} [Fintype κ] {e : κ → ι}
     dsimp only [c']
     split_ifs <;> simp
 
-/-- The finite entries of a family, viewed as reals, have the same counts above every real. -/
-private lemma card_le_unbot {α : Type*} [Fintype α] (c : α → WithBot ℝ) (r : ℝ) :
-    #{a : {a // c a ≠ ⊥} | r ≤ (c a).unbot a.property} = #{a | (r : WithBot ℝ) ≤ c a} := by
-  refine card_bij (fun a _ => a.val) (fun a ha => ?_) (fun a _ b _ h => Subtype.ext h)
-    fun a ha => ?_
-  · simpa [WithBot.le_unbot_iff] using ha
-  · have ha' : (r : WithBot ℝ) ≤ c a := by simpa using ha
-    have hbot : c a ≠ ⊥ := ((WithBot.bot_lt_coe r).trans_le ha').ne'
-    exact ⟨⟨a, hbot⟩, by simpa [WithBot.le_unbot_iff] using ha', rfl⟩
-
 /-- **Comparison by counting.** If, above every real threshold `t`, the family `c'` has at most as
 many entries as `c`, then the soft maximum of `c'` is at most that of `c`. Entries `⊥` are never
 counted, and the two families may have different index types. -/
@@ -366,7 +357,7 @@ theorem softMax_le_softMax_of_card_lt_le {κ : Type*} [Fintype κ] {c : ι → W
   obtain ⟨f, hf, hfc⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le
     (fun k : {k // c' k ≠ ⊥} => (c' k).unbot k.property)
     fun i : {i // c i ≠ ⊥} => (c i).unbot i.property).2 fun r => by
-      rw [card_le_unbot, card_le_unbot]
+      rw [card_filter_le_unbot, card_filter_le_unbot]
       exact hle r
   rw [← softMax_coe_unbot w c', ← softMax_coe_unbot w c]
   exact (softMax_mono_right w fun k => WithBot.coe_le_coe.2 (hfc k)).trans
