@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.LinearAlgebra.End.OrbitType.Basic
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion.Module
 import TauCeti.Algebra.DirectSum.FiniteSupport
 import TauCeti.Combinatorics.Enumerative.Partition.SigmaParts
+import TauCeti.LinearAlgebra.Charpoly.CyclicDecomposition
 import TauCeti.LinearAlgebra.End.OrbitType.Charpoly
-import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
 # Endomorphisms and matrices with a prescribed orbit type
@@ -32,10 +31,8 @@ families of partitions `Φ` occur, and realizes each of them by a matrix.
   those with the orbit type `Φ`
   (`Matrix.isConj_reindex_blockDiagonal'_companion_iff_orbitType`).
 
-The construction works over any nontrivial commutative ring `R`: for finitely many monic polynomials
-`p i`, the product of the modules `R[X] ⧸ (p i)` is the module of an endomorphism of a free module
-`V` of finite rank exactly when the degrees of the `p i` add up to the rank of `V`
-(`TauCeti.exists_end_linearEquiv_pi_quotient_iff`).
+The endomorphism is constructed from its cyclic factors `K[X] ⧸ (f ^ m)` by
+`TauCeti.exists_end_linearEquiv_pi_quotient_iff`, which holds over any nontrivial commutative ring.
 
 ## References
 
@@ -52,27 +49,6 @@ public section
 open Matrix Module TauCeti.Polynomial
 open _root_.Polynomial
 open scoped DirectSum
-
-/-- **Endomorphisms with prescribed cyclic factors.** Let `V` be a free module of finite rank over a
-nontrivial commutative ring `R`, and let `p i` be finitely many monic polynomials. The product of
-the modules `R[X] ⧸ (p i)` is isomorphic to `V`, with `X` acting by some endomorphism, exactly when
-the degrees of the `p i` add up to the rank of `V`. -/
-theorem TauCeti.exists_end_linearEquiv_pi_quotient_iff {R V ι : Type*} [CommRing R] [Nontrivial R]
-    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V] [Fintype ι] {p : ι → R[X]}
-    (hp : ∀ i, (p i).Monic) :
-    (∃ g : Module.End R V, Nonempty (AEval' g ≃ₗ[R[X]] ∀ i, R[X] ⧸ Ideal.span {p i})) ↔
-      ∑ i, (p i).natDegree = finrank R V := by
-  have (i : ι) : Module.Finite R (R[X] ⧸ Ideal.span {p i}) := (hp i).finite_quotient
-  have (i : ι) : Module.Free R (R[X] ⧸ Ideal.span {p i}) := (hp i).free_quotient
-  rw [← finrank_pi_quotient_span_eq_sum_natDegree hp]
-  constructor
-  · rintro ⟨g, ⟨e⟩⟩
-    exact ((AEval'.of g).trans (e.restrictScalars R)).finrank_eq.symm
-  · intro h
-    -- Transport the multiplication by `X` along an `R`-linear isomorphism.
-    let e : V ≃ₗ[R] ∀ i, R[X] ⧸ Ideal.span {p i} := LinearEquiv.ofFinrankEq _ _ h.symm
-    exact ⟨e.symm.conj (Algebra.lsmul R R _ (X : R[X])), ⟨LinearEquiv.ofAEval _ e fun v ↦ by
-      simp [LinearEquiv.conj_apply]⟩⟩
 
 variable {K : Type*} [Field K] {Φ : MonicIrreducible K → Σ m : ℕ, m.Partition}
 

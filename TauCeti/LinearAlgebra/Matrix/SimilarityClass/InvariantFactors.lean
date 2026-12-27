@@ -9,10 +9,10 @@ public import Mathlib.Algebra.Group.Conj
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.RingTheory.AdjoinRoot
 import Mathlib.RingTheory.Ideal.MonicSpan
 import TauCeti.Algebra.Module.InvariantFactors
 import TauCeti.LinearAlgebra.Matrix.AEval.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion.Module
 import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
@@ -110,17 +110,9 @@ theorem existsUnique_invariantFactorChains_linearEquiv {V : Type*} [AddCommGroup
 private theorem exists_matrix_linearEquiv {h : Fin n → K[X]} (hh : h ∈ invariantFactorChains K n) :
     ∃ A : Matrix (Fin n) (Fin n) K,
       Nonempty (AEval' (Matrix.toLin' A) ≃ₗ[K[X]] ∀ i, K[X] ⧸ Ideal.span {h i}) := by
-  have (i : Fin n) : Module.Finite K (K[X] ⧸ Ideal.span {h i}) := (hh.1 i).finite_quotient
-  let N := ∀ i, K[X] ⧸ Ideal.span {h i}
-  -- The matrix of the multiplication by `X` in a basis.
-  let b : Basis (Fin n) K N := finBasisOfFinrankEq K N
-    ((finrank_pi_quotient_span_eq_sum_natDegree hh.1).trans hh.2.2)
-  let g : Module.End K N := Algebra.lsmul K K N (X : K[X])
-  let A := LinearMap.toMatrix b b g
-  refine ⟨A, ⟨LinearEquiv.ofAEval (R := K) (Matrix.toLin' A) b.equivFun.symm fun m ↦ ?_⟩⟩
-  obtain ⟨x, rfl⟩ := b.equivFun.surjective m
-  rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_eq]
-  exact LinearMap.toMatrix_mulVec_repr b b g x
+  -- The block diagonal matrix of the companion matrices of the polynomials `h i`.
+  let σ : (Σ i, Fin (h i).natDegree) ≃ Fin n := Fintype.equivOfCardEq (by simpa using hh.2.2)
+  exact ⟨_, ⟨Matrix.reindexAEvalEquiv _ σ ≪≫ₗ blockDiagonal'CompanionAEvalEquiv hh.1⟩⟩
 
 /-- The matrices realizing the families in `invariantFactorChains K n` represent every conjugacy
 class exactly once. -/

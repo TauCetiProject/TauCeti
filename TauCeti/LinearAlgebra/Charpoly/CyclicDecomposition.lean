@@ -13,9 +13,10 @@ import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
+import TauCeti.RingTheory.Polynomial.QuotientSpan
 
 /-!
-# The characteristic polynomial from a decomposition into cyclic modules
+# Endomorphisms with a decomposition into cyclic modules
 
 An endomorphism `g` of a finite free `R`-module `M` makes `M` an `R[X]`-module `Module.AEval' g`, on
 which `X` acts by `g`. If this module is a finite product of cyclic modules `R[X] ⧸ (q j)` with
@@ -24,11 +25,18 @@ every commutative ring `R`: on the factor `R[X] ⧸ (q j)`, which is `AdjoinRoot
 `X` acts by multiplication by the adjoined root, with characteristic polynomial `q j`
 (`AdjoinRoot.charpoly_lmul_root`).
 
+Conversely, over a nontrivial commutative ring, every finite product of modules `R[X] ⧸ (p i)` with
+`p i` monic arises in this way from an endomorphism of any free module whose rank is the sum of the
+degrees of the `p i`.
+
 ## Main results
 
 * `Module.AEval'.charpoly_eq_prod_of_linearEquiv`: if `Module.AEval' g` is a finite product
   of modules `R[X] ⧸ (q j)` with `q j` monic, then the characteristic polynomial of `g` is
   `∏ j, q j`.
+* `TauCeti.exists_end_linearEquiv_pi_quotient_iff`: for finitely many monic polynomials `p i`, the
+  product of the modules `R[X] ⧸ (p i)` is the module of an endomorphism of a free module `V` of
+  finite rank exactly when the degrees of the `p i` add up to the rank of `V`.
 
 ## References
 
@@ -36,12 +44,13 @@ every commutative ring `R`: on the factor `R[X] ⧸ (q j)`, which is `AdjoinRoot
   <https://github.com/AxiomMath/EnumerativeCombinatorics>, Apache-2.0, commit
   `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`: `FiniteFieldMatrix/OrbitType.lean` also proves,
   for matrices over a field, the formula from such a decomposition
-  (`charpoly_eq_prod_of_linearEquiv`).
+  (`charpoly_eq_prod_of_linearEquiv`). The construction of an endomorphism with prescribed cyclic
+  factors follows `exists_orbitType_eq` in the same file.
 -/
 
 public section
 
-open Polynomial
+open Module Polynomial
 
 namespace Module.AEval'
 
@@ -75,3 +84,24 @@ theorem charpoly_eq_prod_of_linearEquiv {R M ι : Type*} [CommRing R] [AddCommGr
   exact (congrArg LinearMap.charpoly hX).trans (AdjoinRoot.charpoly_lmul_root (hq j))
 
 end Module.AEval'
+
+/-- **Endomorphisms with prescribed cyclic factors.** Let `V` be a free module of finite rank over a
+nontrivial commutative ring `R`, and let `p i` be finitely many monic polynomials. The product of
+the modules `R[X] ⧸ (p i)` is isomorphic to `V`, with `X` acting by some endomorphism, exactly when
+the degrees of the `p i` add up to the rank of `V`. -/
+theorem TauCeti.exists_end_linearEquiv_pi_quotient_iff {R V ι : Type*} [CommRing R] [Nontrivial R]
+    [AddCommGroup V] [Module R V] [Module.Free R V] [Module.Finite R V] [Fintype ι] {p : ι → R[X]}
+    (hp : ∀ i, (p i).Monic) :
+    (∃ g : Module.End R V, Nonempty (AEval' g ≃ₗ[R[X]] ∀ i, R[X] ⧸ Ideal.span {p i})) ↔
+      ∑ i, (p i).natDegree = finrank R V := by
+  have (i : ι) : Module.Finite R (R[X] ⧸ Ideal.span {p i}) := (hp i).finite_quotient
+  have (i : ι) : Module.Free R (R[X] ⧸ Ideal.span {p i}) := (hp i).free_quotient
+  rw [← finrank_pi_quotient_span_eq_sum_natDegree hp]
+  constructor
+  · rintro ⟨g, ⟨e⟩⟩
+    exact ((AEval'.of g).trans (e.restrictScalars R)).finrank_eq.symm
+  · intro h
+    -- Transport the multiplication by `X` along an `R`-linear isomorphism.
+    let e : V ≃ₗ[R] ∀ i, R[X] ⧸ Ideal.span {p i} := LinearEquiv.ofFinrankEq _ _ h.symm
+    exact ⟨e.symm.conj (Algebra.lsmul R R _ (X : R[X])), ⟨LinearEquiv.ofAEval _ e fun v ↦ by
+      simp [LinearEquiv.conj_apply]⟩⟩
