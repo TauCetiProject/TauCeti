@@ -439,26 +439,15 @@ theorem summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one [Nontr
   rw [div_lt_one (by linarith), Real.sqrt_lt' (by linarith)]
   nlinarith
 
-open scoped Pointwise in
 omit [DecidableEq α] in
 /-- Every function into a seminormed group is integrable against the law of the simple random walk
 at a fixed time: the walk is in a finite ball. -/
 theorem integrable_mconvolutionPower_freeWalkStep {E : Type*} [SeminormedAddGroup E] (n : ℕ)
     (f : FreeGroup α → E) : Integrable f ((freeWalkStep α).mconvolutionPower n) := by
   classical
-  -- the letters are the only steps of positive mass, so `n` steps reach finitely many points
-  have hsupp : {g | freeWalkStep α {g} ≠ 0} ⊆ ↑(sphere (α := α) 1) := fun g hg ↦ by
-    simp_all
-  have hmem : ∀ᵐ g ∂(freeWalkStep α).mconvolutionPower n, g ∈ (↑(sphere (α := α) 1 ^ n) : Set _) :=
-    ae_iff_of_countable.2 fun g hg ↦ by
-      rw [coe_pow]
-      exact Set.pow_subset_pow_left hsupp
-        ((mconvolutionPower_apply_singleton_ne_zero_iff _ n g).1 hg)
-  have hfin : IntegrableOn f (⋃ g ∈ sphere (α := α) 1 ^ n, {g})
-      ((freeWalkStep α).mconvolutionPower n) :=
-    integrableOn_finset_iUnion.2 fun _ _ ↦ integrableOn_singleton
-  rw [← Measure.restrict_eq_self_of_ae_mem hmem]
-  simpa only [← Finset.mem_coe, Set.biUnion_of_singleton, IntegrableOn] using hfin
+  -- the letters are the only steps of positive mass
+  exact integrable_mconvolutionPower_of_finite
+    ((sphere (α := α) 1).finite_toSet.subset fun g hg ↦ by simp_all) n f
 
 /-- **The second moment of the word length.** With `k = |α| ≥ 1`,
 `E|X_{n+1}|² = E|Xₙ|² + 2 ((k - 1)/k) E|Xₙ| + 1`. -/

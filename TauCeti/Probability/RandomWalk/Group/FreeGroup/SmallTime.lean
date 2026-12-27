@@ -8,6 +8,7 @@ module
 public import TauCeti.InformationTheory.PartitionEntropy
 public import TauCeti.Probability.RandomWalk.Group.FreeGroup.Speed
 import TauCeti.Algebra.MonoidAlgebra.FreeGroup
+import TauCeti.Topology.Algebra.InfiniteSum.FreeGroup
 
 /-!
 # The first steps of the simple random walk on a free group
@@ -77,33 +78,6 @@ theorem measureReal_mconvolutionPower_two_freeWalkStep_singleton (g : FreeGroup 
       field_simp
   · simp [hg]
 
-/-- The entropy of the law after two steps, as a sum over its support: the point `1` of mass
-`1 / (2k)` and the sphere of radius two, whose points have mass `1 / (2k)²`. -/
-private theorem countablePartitionEntropy_mconvolutionPower_two_freeWalkStep_eq_sum :
-    countablePartitionEntropy ((freeWalkStep α).mconvolutionPower 2) id =
-      ENNReal.ofReal (negMulLog (2 * Fintype.card α : ℝ)⁻¹ +
-        #(sphere (α := α) 2) • negMulLog ((2 * Fintype.card α : ℝ) ^ 2)⁻¹) := by
-  have hsupp (g : FreeGroup α) (hg : g ∉ insert 1 (sphere 2)) :
-      ENNReal.ofReal (negMulLog (((freeWalkStep α).mconvolutionPower 2).real (id ⁻¹' {g}))) =
-        0 := by
-    rw [mem_insert, mem_sphere, not_or] at hg
-    simp only [Set.preimage_id, measureReal_mconvolutionPower_two_freeWalkStep_singleton, hg,
-      ite_false, negMulLog_zero, ENNReal.ofReal_zero]
-  have hnonneg (g : FreeGroup α) :
-      0 ≤ negMulLog (((freeWalkStep α).mconvolutionPower 2).real (id ⁻¹' {g})) :=
-    negMulLog_nonneg measureReal_nonneg measureReal_le_one
-  have hsphere : ∀ g ∈ (sphere 2 : Finset (FreeGroup α)),
-      negMulLog (((freeWalkStep α).mconvolutionPower 2).real (id ⁻¹' {g})) =
-        negMulLog ((2 * Fintype.card α : ℝ) ^ 2)⁻¹ := fun g hg ↦ by
-    have h2 := mem_sphere.1 hg
-    have h1 : g ≠ 1 := by rintro rfl; simp at h2
-    simp only [Set.preimage_id, measureReal_mconvolutionPower_two_freeWalkStep_singleton, h1, h2,
-      ite_true, ite_false]
-  rw [countablePartitionEntropy_def, tsum_eq_sum hsupp,
-    ← ENNReal.ofReal_sum_of_nonneg fun g _ ↦ hnonneg g, sum_insert (by simp),
-    sum_congr rfl hsphere, sum_const]
-  simp only [Set.preimage_id, measureReal_mconvolutionPower_two_freeWalkStep_singleton, ite_true]
-
 omit [DecidableEq α] in
 /-- **Entropy of the simple random walk after two steps.** With `k = |α| ≥ 1`, it is
 `H(μ^{*2}) = (2 - 1 / (2k)) log (2k)`. For `k = 0` both sides are `0`. -/
@@ -111,17 +85,32 @@ theorem countablePartitionEntropy_mconvolutionPower_two_freeWalkStep :
     countablePartitionEntropy ((freeWalkStep α).mconvolutionPower 2) id =
       ENNReal.ofReal ((2 - (2 * Fintype.card α : ℝ)⁻¹) * log (2 * Fintype.card α)) := by
   classical
-  rw [countablePartitionEntropy_mconvolutionPower_two_freeWalkStep_eq_sum]
-  congr 1
   rcases (Fintype.card α).eq_zero_or_pos with hk | hk
-  · simp [hk]
-  · have hcard : (#(sphere (α := α) 2) : ℝ) = 2 * Fintype.card α * (2 * Fintype.card α - 1) := by
-      rw [card_sphere_succ, pow_one, Nat.cast_mul, Nat.cast_sub (by omega)]
-      push_cast
-      ring
-    simp only [nsmul_eq_mul, hcard, negMulLog, log_inv, log_pow, Nat.cast_ofNat]
-    field_simp
+  · have := Fintype.card_eq_zero_iff.1 hk
+    simp [countablePartitionEntropy_def]
+  have hk1 : (1 : ℝ) ≤ 2 * Fintype.card α := by exact_mod_cast (by omega : 1 ≤ 2 * Fintype.card α)
+  have hcard : (#(sphere (α := α) 2) : ℝ) = 2 * Fintype.card α * (2 * Fintype.card α - 1) := by
+    rw [card_sphere_succ, pow_one, Nat.cast_mul, Nat.cast_sub (by omega)]
+    push_cast
     ring
+  -- the masses depend only on the word length, so the entropy is a sum over the radii `0` and `2`
+  simp_rw [countablePartitionEntropy_def, Set.preimage_id,
+    measureReal_mconvolutionPower_two_freeWalkStep_singleton, ← FreeGroup.norm_eq_zero]
+  rw [FreeGroup.tsum_apply_norm (fun m ↦ ENNReal.ofReal (negMulLog
+    (if m = 0 then (2 * Fintype.card α : ℝ)⁻¹
+      else if m = 2 then ((2 * Fintype.card α : ℝ) ^ 2)⁻¹ else 0))) (N := 3) fun m hm ↦ by
+      simp [show m ≠ 0 by omega, show m ≠ 2 by omega]]
+  simp only [sum_range_succ, range_zero, sum_empty, zero_add, sphere_zero, card_singleton, one_smul,
+    ite_true, one_ne_zero, OfNat.one_ne_ofNat, OfNat.ofNat_ne_zero, ite_false, negMulLog_zero,
+    ENNReal.ofReal_zero, smul_zero, add_zero]
+  rw [← ENNReal.ofReal_nsmul, ← ENNReal.ofReal_add
+    (negMulLog_nonneg (by positivity) (inv_le_one_of_one_le₀ hk1))
+    (nsmul_nonneg (negMulLog_nonneg (by positivity)
+      (inv_le_one_of_one_le₀ (one_le_pow₀ hk1))) _)]
+  congr 1
+  simp only [nsmul_eq_mul, hcard, negMulLog, log_inv, log_pow, Nat.cast_ofNat]
+  field_simp
+  ring
 
 /-! ### Mean word lengths -/
 
