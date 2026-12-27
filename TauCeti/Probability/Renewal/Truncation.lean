@@ -13,7 +13,8 @@ import TauCeti.Analysis.SumIntegralComparisons
 /-!
 # Uniform truncation of monotone renewal forcing
 
-For nonincreasing, integrable forcing on the half-line, which is then nonnegative, the part
+For an increment law which is a probability measure `μ` on `ℝ≥0` with `μ {0} < 1`, and
+nonincreasing, integrable forcing on the half-line, which is then nonnegative, the part
 of the renewal convolution where the age is at least `N` tends to zero uniformly in time. This
 permits compact-support truncation before approximating the forcing by step functions. The estimate
 uses the local renewal bound and the integral test, not a renewal limit theorem.
@@ -38,8 +39,8 @@ namespace MeasureTheory.Measure
 
 variable (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
 
-/-- Integrable nonincreasing forcing has uniformly negligible distant tails against
-the renewal measure. Thus truncation is uniform over all finite observation times. -/
+/-- For a probability measure `μ` with `μ {0} < 1`, integrable nonincreasing forcing has uniformly
+negligible distant tails against the renewal measure of `μ`. Thus truncation is uniform over all finite observation times. -/
 theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
     {h : ℝ≥0 → ℝ} (hh : Antitone h)
     (hint : IntegrableOn (fun x : ℝ => h x.toNNReal) (Ioi 0)) :
@@ -50,18 +51,14 @@ theorem tendsto_iSup_lintegral_renewalMeasure_tail (hμ : μ {0} < 1)
     fun _ _ _ _ hab => hh (Real.toNNReal_mono hab)
   have hsum : Summable (fun n : ℕ => h n) := by
     simpa using (hanti.summable_mul_natCast_iff one_pos).2 hint
-  have hsum' : (∑' n : ℕ, ENNReal.ofReal (h n)) ≠ ∞ := by
-    rw [← ENNReal.ofReal_tsum_of_nonneg
-      (fun n : ℕ => hh.nonneg_of_integrableOn_Ioi_toNNReal hint n) hsum]
-    exact ENNReal.ofReal_ne_top
   exact μ.renewalMeasure.tendsto_iSup_lintegral_antitone_sub_tail
     (fun a => μ.renewalMeasure_Icc_add_le a 1) (μ.renewalMeasure_Iic_lt_top hμ 1).ne
-    (fun _ _ hab => ENNReal.ofReal_le_ofReal (hh hab)) hsum'
+    (fun _ _ hab => ENNReal.ofReal_le_ofReal (hh hab)) hsum.tsum_ofReal_ne_top
 
 open TauCeti.Probability
 
-/-- Removing the initial segment of an integrable nonincreasing forcing function
-makes its renewal convolution tend uniformly to zero. This is the uniform error estimate
+/-- For a probability measure `μ` with `μ {0} < 1`, removing the initial segment of an integrable
+nonincreasing forcing function makes its renewal convolution tend uniformly to zero. This is the uniform error estimate
 for compact-support truncation of the forcing. -/
 theorem tendstoUniformly_renewalConv_indicator_Ici (μ : Measure ℝ≥0) [IsProbabilityMeasure μ]
     (hμ : μ {0} < 1) {h : ℝ≥0 → ℝ} (hh : Antitone h)
