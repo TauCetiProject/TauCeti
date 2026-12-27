@@ -21,9 +21,8 @@ morphism `f : X ⟶ Y` over `S` it gives the morphisms `T ×_S X ⟶ T ×_S Y`, 
 
 The projection to the factor `X` is `CategoryTheory.Over.fiberProductSnd`. It is natural in `T`
 (`CategoryTheory.Over.fiberProduct_obj_map_comp_fiberProductSnd`) and in `X`
-(`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`), and the naturality squares in `X`
-are pullback squares (`CategoryTheory.Over.isPullback_fiberProduct_map_app`). For pseudofunctors on
-the locally discrete bicategory of `Cᵒᵖ`, naturality in `X` is the commutative square
+(`CategoryTheory.Over.fiberProduct_map_app_comp_fiberProductSnd`). For pseudofunctors on the locally
+discrete bicategory of `Cᵒᵖ`, the second fact is the commutative square
 `CategoryTheory.Over.commSq_toLoc_op_fiberProductSnd`.
 -/
 
@@ -98,21 +97,6 @@ lemma fiberProduct_map_app_comp_fiberProductSnd {X Y : Over S} (f : X ⟶ Y) (T 
     ((fiberProduct S).map f).app T ≫ fiberProductSnd Y T = fiberProductSnd X T ≫ f.left :=
   (congrArg (· ≫ pullback.snd T.hom Y.hom) (fiberProduct_map_app f T)).trans
     (pullback.lift_snd _ _ _)
-
-/-- For a morphism `f : X ⟶ Y` over `S`, the fibre product `T ×_S X` is the base change of `f` along
-the projection `T ×_S Y ⟶ Y`. -/
-lemma isPullback_fiberProduct_map_app {X Y : Over S} (f : X ⟶ Y) (T : Over S) :
-    IsPullback (((fiberProduct S).map f).app T) (fiberProductSnd X T) (fiberProductSnd Y T)
-      f.left := by
-  have h : IsPullback (pullback.map T.hom X.hom T.hom Y.hom (𝟙 _) f.left (𝟙 _) (by simp) (by simp))
-      (pullback.snd T.hom X.hom) (pullback.snd T.hom Y.hom) f.left := by
-    refine .of_right (h₁₂ := pullback.fst T.hom Y.hom) (v₁₃ := T.hom) (h₂₂ := Y.hom) ?_ (by simp)
-      (.of_hasPullback _ _)
-    -- The pasted square is the one defining `T ×_S X`.
-    simpa using IsPullback.of_hasPullback T.hom X.hom
-  rw [fiberProduct_map_app, fiberProductSnd_eq, fiberProductSnd_eq]
-  -- The two squares agree up to `fiberProduct_obj_obj`, which holds by definition.
-  exact h
 
 /-- Naturality in `X` of the projection `T ×_S X ⟶ X`, as a commutative square in the locally
 discrete bicategory of `Cᵒᵖ`. -/

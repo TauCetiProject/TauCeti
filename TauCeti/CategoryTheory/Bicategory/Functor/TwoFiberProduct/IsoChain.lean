@@ -16,8 +16,8 @@ Let `r j : M ⟶ R j`, for `j : Fin k`, be strong transformations between pseudo
 the 2-fibre product of `r 0` with itself. If `M` is the stack of vector bundles on a scheme and
 `r j` is the restriction to an open subscheme, these are chains of modifications.
 
-It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a stack when `M` is a
-stack and every `R j` is a prestack, by instance search.
+It is the iso-inserter of two morphisms `M^{k + 1} ⟶ ∏ j, R j`, so it is a stack when `M` and every
+`R j` are stacks, by instance search.
 
 ## Main declarations
 
@@ -124,12 +124,16 @@ lemma stepIso_mk (x : Fin (k + 1) → M.obj X)
   have h := isoInserter.structureIso_mk.{u', v'} (F := pi.{0} fun _ : Fin (k + 1) ↦ M)
     (H := pi.{0} R) (α := pi.lift.{0} fun j ↦ pi.π _ j.castSucc ≫ r j)
     (β := pi.lift.{0} fun j ↦ pi.π _ j.succ ≫ r j) x (Pi.isoMk φ)
+  -- `stepIso` is the `j`-th component `Pi.isoApp` of `structureIso`, and that of `Pi.isoMk φ` is
+  -- `φ j` by definition.
   exact Iso.ext (congrFun (congrArg Iso.hom h) j)
 
 /-- A morphism of chains is determined by its components. -/
 lemma hom_ext {x y : (isoChain.{u', v'} r).obj X} {f g : x ⟶ y}
     (h : ∀ j, ((proj.{u', v'} r j).app X).toFunctor.map f =
       ((proj.{u', v'} r j).app X).toFunctor.map g) : f = g :=
+  -- The image of `f` under `proj r j` is the `j`-th component of its image under `forget`, by
+  -- definition.
   ((isoInserter.forget.{u', v'} _ _).app X).toFunctor.map_injective (funext h)
 
 /-- Morphisms `a j` between the objects of two chains are the components of a morphism of chains if
@@ -140,6 +144,7 @@ lemma exists_map_proj_eq_iff {x y : (isoChain.{u', v'} r).obj X}
     (∃ f : x ⟶ y, ∀ j, ((proj.{u', v'} r j).app X).toFunctor.map f = a j) ↔
       ∀ j : Fin k, ((r j).app X).toFunctor.map (a j.castSucc) ≫ (stepIso y j).hom =
         (stepIso x j).hom ≫ ((r j).app X).toFunctor.map (a j.succ) := by
+  -- As in `hom_ext`, both sides of `h` are the families of the two sides here, by definition.
   have h := isoInserter.exists_map_forget_eq_iff.{u', v'} (k := x) (l := y) a
   exact ⟨fun ⟨f, hf⟩ ↦ congrFun (h.mp ⟨f, funext hf⟩),
     fun H ↦ (h.mpr (funext H)).imp fun f hf ↦ congrFun hf⟩
@@ -155,7 +160,7 @@ instance isEquivalence_proj_app
     obtain ⟨f, hf⟩ := (exists_map_proj_eq_iff (x := x) (y := y)
       fun i ↦ Fin.cases a (fun i ↦ i.elim0) i).mpr fun i ↦ i.elim0
     exact ⟨f, hf 0⟩⟩
-  essSurj := ⟨fun x ↦ ⟨mk (fun _ ↦ x) fun i ↦ i.elim0, ⟨Iso.refl _⟩⟩⟩
+  essSurj := ⟨fun x ↦ ⟨mk (fun _ ↦ x) fun i ↦ i.elim0, ⟨eqToIso (proj_app_obj_mk _ _ j)⟩⟩⟩
 
 end isoChain
 

@@ -149,8 +149,11 @@ abbrev opensHom (V : X.left.Opens) : Over.mk (V.ι ≫ X.hom) ⟶ X :=
 private lemma isPullback_fiberProduct_map_app_opensHom (V : X.left.Opens) :
     IsPullback (((Over.fiberProduct B).map (opensHom V)).app T)
       (pullback.snd T.hom (V.ι ≫ X.hom)) (pullback.snd T.hom X.hom) V.ι := by
-  have h := Over.isPullback_fiberProduct_map_app (opensHom V) T
-  rwa [Over.fiberProductSnd_eq, Over.fiberProductSnd_eq] at h
+  have h := isPullback_mapSnd_snd V.ι X.hom rfl T.hom
+  rw [pullback.mapSnd_def] at h
+  rw [Over.fiberProduct_map_app]
+  -- The two squares agree up to `Over.fiberProduct_obj_obj`, which holds by definition.
+  exact h
 
 /-- For an open subscheme `V` of `X`, the preimage of `V` in `T ×_B X` is `T ×_B V`. -/
 def preimageSndIso (V : X.left.Opens) :
@@ -160,6 +163,7 @@ def preimageSndIso (V : X.left.Opens) :
 
 /-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
 `T ×_B X`. -/
+@[reassoc]
 lemma preimageSndIso_hom_comp (V : X.left.Opens) :
     (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (opensHom V)).app T =
       (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι :=

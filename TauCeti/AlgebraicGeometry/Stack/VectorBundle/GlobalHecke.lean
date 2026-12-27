@@ -42,7 +42,7 @@ fibre of the global Hecke stack over a `T`-point `(x_i)_{i ∈ I}` of `X^I` cons
   not change the Hecke stack;
 * `TauCeti.AlgebraicGeometry.globalHecke`: the global Hecke stack over `X^I`;
 * `TauCeti.AlgebraicGeometry.legsPoint`: the point of `X^I` given by a family of legs. Every point
-  is of this form (`TauCeti.AlgebraicGeometry.legsPoint_comp_tautologicalLeg_eq`).
+  is of this form (`TauCeti.AlgebraicGeometry.legsPoint_comp_tautologicalLeg_self`).
 
 ## References
 
@@ -172,7 +172,7 @@ lemma hom_ext_tautologicalLeg {g g' : T ⟶ Over.mk (WidePullback.base fun _ : I
 
 /-- Every point of the fibre power `X^I` is the one given by its legs. -/
 @[simp]
-lemma legsPoint_comp_tautologicalLeg_eq (g : T ⟶ Over.mk (WidePullback.base fun _ : I ↦ f)) :
+lemma legsPoint_comp_tautologicalLeg_self (g : T ⟶ Over.mk (WidePullback.base fun _ : I ↦ f)) :
     legsPoint (fun i ↦ g ≫ tautologicalLeg f i) = g :=
   hom_ext_tautologicalLeg fun i ↦ legsPoint_comp_tautologicalLeg _ i
 

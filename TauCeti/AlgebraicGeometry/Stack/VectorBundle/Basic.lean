@@ -352,7 +352,8 @@ lemma restrictOpensObjEquivIso_inv_app_iso_hom (V : X.left.Opens)
   rw [← h]
   change (((_ ≫ 𝟙 _) ≫ 𝟙 _) ≫ _) ≫ 𝟙 _ = _
   simp only [Category.comp_id]
-  rfl
+  -- By the definitions of `Functor.core` and of whiskering, the factors are those of the claim.
+  exact Category.assoc _ _ _
 
 variable {n T}
 
@@ -382,7 +383,7 @@ lemma restrictOpensHomEquiv_apply (V : X.left.Opens)
   (rfl)
 
 /-- `restrictOpensHomEquiv` is natural in the first point. -/
-lemma restrictOpensHomEquiv_map_comp (V : X.left.Opens)
+lemma restrictOpensHomEquiv_naturality_left (V : X.left.Opens)
     {E E' F : (vectorBundleStack n X).obj (.mk (op T))} (a : E ⟶ E')
     (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E' ⟶
       ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) :
@@ -395,7 +396,7 @@ lemma restrictOpensHomEquiv_map_comp (V : X.left.Opens)
   simp only [Functor.map_comp, Category.assoc]
 
 /-- `restrictOpensHomEquiv` is natural in the second point. -/
-lemma restrictOpensHomEquiv_comp_map (V : X.left.Opens)
+lemma restrictOpensHomEquiv_naturality_right (V : X.left.Opens)
     {E F F' : (vectorBundleStack n X).obj (.mk (op T))}
     (s : ((restrictOpens n V).app (.mk (op T))).toFunctor.obj E ⟶
       ((restrictOpens n V).app (.mk (op T))).toFunctor.obj F) (b : F ⟶ F') :

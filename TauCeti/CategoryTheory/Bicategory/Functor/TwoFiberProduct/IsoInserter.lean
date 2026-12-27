@@ -127,8 +127,10 @@ lemma forget_app_obj_mk (x : F.obj X)
 @[simp]
 lemma structureIso_mk (x : F.obj X)
     (φ : (α.app X).toFunctor.obj x ≅ (β.app X).toFunctor.obj x) :
-    structureIso (mk x φ) = φ := by
-  exact Iso.ext (Category.comp_id φ.hom)
+    structureIso (mk x φ) = φ :=
+  -- The two isomorphisms of `mk x φ` are `φ` and `Iso.refl _`, so `structureIso (mk x φ)` is
+  -- `φ ≪≫ (Iso.refl _).symm` by definition.
+  Iso.ext (Category.comp_id φ.hom)
 
 variable (α β X) in
 /-- A morphism of the iso-inserter is determined by the underlying morphism of `F`. -/
