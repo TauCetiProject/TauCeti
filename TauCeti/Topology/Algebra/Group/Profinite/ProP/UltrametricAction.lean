@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
+public import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -39,6 +42,11 @@ field.
   group act faithfully by automorphisms, with continuous orbit maps, on a nonarchimedean field in
   which the prime `p` has norm less than one. Then a subgroup is pro-`p` if its elements act
   trivially on leading terms.
+
+* `TauCeti.isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one` and
+  `TauCeti.tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one`: under the same field
+  and action hypotheses for a profinite group, a single element acting trivially on leading
+  terms generates a closed pro-`p` subgroup and its `p`-power powers converge pointwise.
 
 ## References
 
@@ -168,5 +176,64 @@ theorem isProP_of_norm_map_div_self_sub_one_lt_one {p : ℕ} (hp : p.Prime) {C :
     rw [hmul, norm_mul]
     exact mul_lt_of_lt_one_left (norm_pos_iff.mpr hx)
       (hP' g g.property x hx)
+
+/-- Let a profinite group act faithfully on an ultrametric normed field by field
+automorphisms with continuous orbit maps. If the prime `p` has norm less than one
+and `g` acts trivially on leading terms, the closed cyclic subgroup of `g` is pro-`p`. -/
+theorem isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one
+    [TotallyDisconnectedSpace G] {p : ℕ} (hp : p.Prime) {C : Type*}
+    [NormedField C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
+    (ρ : G →* (C ≃+* C)) (hρ : Function.Injective ρ)
+    (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
+    (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) :
+    IsProP p (closedZpowers g) := by
+  rw [closedZpowers_def, Subgroup.isProP_topologicalClosure_iff]
+  apply isProP_of_norm_map_div_self_sub_one_lt_one hp hpC ρ hρ hcont
+  intro a ha x hx
+  rw [div_sub_one hx, norm_div, div_lt_one (norm_pos_iff.mpr hx)]
+  refine Subgroup.zpowers_induction
+    (motive := fun b ↦ ∀ y : C, y ≠ 0 → ‖ρ b.val y - y‖ < ‖y‖) ?_ ?_ ?_ ?_ ⟨a, ha⟩ x hx
+  · intro y hy
+    simpa only [div_sub_one hy, norm_div, div_lt_one (norm_pos_iff.mpr hy)] using hg y hy
+  · intro y hy
+    rw [Subgroup.coe_one, map_one, RingAut.one_apply, sub_self, norm_zero]
+    exact norm_pos_iff.mpr hy
+  · intro b c hb hc y hy
+    rw [Subgroup.coe_mul, map_mul, RingAut.mul_apply, ← dist_eq_norm]
+    have hcy := hc y hy
+    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+      ((norm_sub_rev y (ρ c.val y)).trans_lt hcy)
+    refine (dist_triangle_max (ρ b.val (ρ c.val y)) (ρ c.val y) y).trans_lt ?_
+    rw [max_lt_iff, dist_eq_norm, dist_eq_norm]
+    refine ⟨?_, hcy⟩
+    rw [he]
+    exact hb _ ((map_ne_zero _).mpr hy)
+  · intro b hb y hy
+    rw [Subgroup.coe_inv, map_inv, RingAut.inv_apply]
+    have hby := hb ((ρ b.val).symm y) ((map_ne_zero _).mpr hy)
+    rw [RingEquiv.apply_symm_apply] at hby
+    have he := IsUltrametricDist.norm_eq_of_norm_sub_lt_left
+      ((norm_sub_rev _ _).trans_lt hby)
+    rw [norm_sub_rev, ← he]
+    exact hby
+
+open Filter Topology in
+/-- Under the hypotheses of `isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one`,
+the `p`-power powers of `g` converge pointwise to the identity. -/
+theorem tendsto_pow_pow_apply_of_norm_map_div_self_sub_one_lt_one
+    [TotallyDisconnectedSpace G] {p : ℕ} (hp : p.Prime) {C : Type*}
+    [NormedField C] [IsUltrametricDist C] (hpC : ‖(p : C)‖ < 1)
+    (ρ : G →* (C ≃+* C)) (hρ : Function.Injective ρ)
+    (hcont : ∀ x : C, Continuous fun a : G ↦ ρ a x) (g : G)
+    (hg : ∀ x : C, x ≠ 0 → ‖ρ g x / x - 1‖ < 1) (x : C) :
+    Tendsto (fun n : ℕ ↦ ρ (g ^ p ^ n) x) atTop (𝓝 x) := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : CompactSpace (closedZpowers g) :=
+    isCompact_iff_compactSpace.mp (isClosed_closedZpowers g).isCompact
+  have h := isProP_closedZpowers_of_norm_map_div_self_sub_one_lt_one hp hpC ρ hρ hcont g hg
+  have hlim := h.tendsto_pow_pow ⟨g, mem_closedZpowers g⟩
+  have hmap := ((hcont x).comp continuous_subtypeVal).tendsto (1 : closedZpowers g)
+  simpa only [Function.comp_def, Subgroup.coe_pow, Subgroup.coe_one, map_one,
+    RingAut.one_apply] using hmap.comp hlim
 
 end TauCeti
