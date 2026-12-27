@@ -26,10 +26,17 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `treeRecord`, `rootRecord`, `firstLeafRecord`, `secondLeafRecord`, `thirdLeafRecord`: the records
   of a tree and of the trees broken at the root and at each leaf, with their components
   (`treeRecord_apply` and its counterparts).
+
+## Main results
+
+* `treeRecord_injective`, `rootRecord_injective`, `firstLeafRecord_injective`,
+  `secondLeafRecord_injective`, `thirdLeafRecord_injective`: the records determine the trees, and
+  the points of the broken trajectories.
 -/
 
 public section
 
+open Function
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -48,34 +55,34 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGra
 /-- The record of a tree `x`: the point of the `X₀`-orbit of its root vertex on the level
 `max (f₀ x.2) c₀`, the tree itself, and the points of the orbits of the vertices at which its leaves
 start under `X₁`, `X₂` and `X₃` on the levels `min (fᵢ v) cᵢ`. -/
-@[expose] noncomputable def treeRecord (x : ℝ × M) : M × (ℝ × M) × M × M × M :=
+noncomputable def treeRecord (x : ℝ × M) : M × (ℝ × M) × M × M × M :=
   (hX₀.upperLevelPoint c₀ x.2, x, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY x),
     hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' x),
     hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' x))
 
 /-- The record of a tree broken at the root, from a point of the broken trajectory and the rigid
 tree. -/
-@[expose] noncomputable def rootRecord (w : M × (ℝ × M)) : M × (ℝ × M) × M × M × M :=
+noncomputable def rootRecord (w : M × (ℝ × M)) : M × (ℝ × M) × M × M × M :=
   (w.1, w.2, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.2),
     hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.2),
     hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.2))
 
 /-- The record of a tree broken at the first leaf, from the rigid tree and a point of the broken
 trajectory. -/
-@[expose] noncomputable def firstLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
+noncomputable def firstLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
   (hX₀.upperLevelPoint c₀ w.1.2, w.1, w.2,
     hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.1),
     hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.1))
 
 /-- The record of a tree broken at the second leaf, from the rigid tree and a point of the broken
 trajectory. -/
-@[expose] noncomputable def secondLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
+noncomputable def secondLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
   (hX₀.upperLevelPoint c₀ w.1.2, w.1, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.1), w.2,
     hX₃.lowerLevelPoint c₃ (morseTreeThirdLeafStart hY' w.1))
 
 /-- The record of a tree broken at the third leaf, from the rigid tree and a point of the broken
 trajectory. -/
-@[expose] noncomputable def thirdLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
+noncomputable def thirdLeafRecord (w : (ℝ × M) × M) : M × (ℝ × M) × M × M × M :=
   (hX₀.upperLevelPoint c₀ w.1.2, w.1, hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.1),
     hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.1), w.2)
 
@@ -123,6 +130,37 @@ theorem thirdLeafRecord_apply (w : (ℝ × M) × M) :
         hX₁.lowerLevelPoint c₁ (morseTreeFirstLeafStart hY w.1),
         hX₂.lowerLevelPoint c₂ (morseTreeSecondLeafStart hY hY' w.1), w.2) :=
   (rfl)
+
+/-- A tree is determined by its record. -/
+theorem treeRecord_injective :
+    Injective (treeRecord hX₀ hX₁ hX₂ hX₃ hY hY' c₀ c₁ c₂ c₃) :=
+  fun _ _ h ↦ congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h
+
+/-- A rigid tree and a point of the trajectory broken at the root are determined by their record. -/
+theorem rootRecord_injective : Injective (rootRecord hX₁ hX₂ hX₃ hY hY' c₁ c₂ c₃) :=
+  fun _ _ h ↦ Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.1) h)
+    (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
+
+/-- A rigid tree and a point of the trajectory broken at the first leaf are determined by their
+record. -/
+theorem firstLeafRecord_injective :
+    Injective (firstLeafRecord hX₀ hX₂ hX₃ hY hY' c₀ c₂ c₃) :=
+  fun _ _ h ↦ Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
+    (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.1) h)
+
+/-- A rigid tree and a point of the trajectory broken at the second leaf are determined by their
+record. -/
+theorem secondLeafRecord_injective :
+    Injective (secondLeafRecord hX₀ hX₁ hX₃ hY hY' c₀ c₁ c₃) :=
+  fun _ _ h ↦ Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
+    (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.2.1) h)
+
+/-- A rigid tree and a point of the trajectory broken at the third leaf are determined by their
+record. -/
+theorem thirdLeafRecord_injective :
+    Injective (thirdLeafRecord hX₀ hX₁ hX₂ hY hY' c₀ c₁ c₂) :=
+  fun _ _ h ↦ Prod.ext (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.1) h)
+    (congrArg (fun u : M × (ℝ × M) × M × M × M ↦ u.2.2.2.2) h)
 
 end IsAdaptedPseudoGradient
 
