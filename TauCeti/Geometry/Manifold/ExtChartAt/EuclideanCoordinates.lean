@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Basis
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
-import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
+import TauCeti.Geometry.Manifold.ContMDiff.Chart.Cutoff
 
 /-!
 # Basis-adapted Euclidean coordinates for extended charts
