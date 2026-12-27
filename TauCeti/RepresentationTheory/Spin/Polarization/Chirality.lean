@@ -12,12 +12,10 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Fock.Basic
 -- Private: the involution eigenspaces, orthonormal-basis orthogonality, the parity of the
 -- dimension, list products of endomorphisms and the half-spin dimensions are used only inside
 -- proofs.
-import TauCeti.Analysis.Normed.Module.QuadraticMap
-import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
-import TauCeti.LinearAlgebra.Eigenspace.Smul
+import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Eigenspace
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RepresentationTheory.Spin.Dimension
 
@@ -182,50 +180,14 @@ theorem eigenspace_fockAction_complexVolume_neg_one (b : OrthonormalBasis (Fin n
   rw [Module.End.mem_eigenspace_iff, J.fockAction_complexVolume hQJ hQnd hQ b hb hbJ,
     AlgHom.toLinearMap_apply, neg_one_smul, involute_eq_neg_iff, mem_spinMinus]
 
-/-- In positive dimension both eigenspaces of `Γ` have dimension `2 ^ (n / 2 - 1)`, whatever the
-orientation of `V`: for one orientation they are the even and the odd forms, and reversing the
-orientation exchanges them. -/
-private theorem finrank_eigenspace_fockAction_complexVolume_of_ne_zero
-    (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
-    finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) 1) =
-        2 ^ (n / 2 - 1) ∧
-      finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) (-1)) =
-        2 ^ (n / 2 - 1) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by
-    rw [Fact.out (p := finrank ℝ V = n)]; omega)
-  -- An adapted basis induces one of the two orientations.
-  obtain ⟨b, hbJ⟩ : ∃ b : OrthonormalBasis (Fin n) ℝ V,
-      ∀ (k : ℕ) (hk : 2 * k + 1 < n), b ⟨2 * k + 1, hk⟩ = J (b ⟨2 * k, by omega⟩) := by
-    obtain ⟨ℓ, rfl⟩ : ∃ ℓ, n = 2 * ℓ := by
-      obtain ⟨ℓ, hℓ⟩ := even_of_almostComplexStructure (n := n) J
-      exact ⟨ℓ, by omega⟩
-    obtain ⟨b, hb⟩ := J.exists_adapted_orthonormalBasis
-      (fun v ↦ QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ hQ (hQJ v)) ℓ Fact.out
-    exact ⟨b, fun k hk ↦ hb ⟨k, by omega⟩⟩
-  have hplus : finrank ℂ (Module.End.eigenspace
-      (J.fockAction hQJ hQnd (complexVolume Q b.toBasis.orientation)) 1) = 2 ^ (n / 2 - 1) := by
-    rw [J.eigenspace_fockAction_complexVolume_one hQJ hQnd hQ b rfl hbJ, finrank_spinPlus _,
-      J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
-  have hminus : finrank ℂ (Module.End.eigenspace
-      (J.fockAction hQJ hQnd (complexVolume Q b.toBasis.orientation)) (-1)) =
-      2 ^ (n / 2 - 1) := by
-    rw [J.eigenspace_fockAction_complexVolume_neg_one hQJ hQnd hQ b rfl hbJ,
-      finrank_spinMinus _ (J.spinPolarizationData_W_ne_bot hQJ hQnd),
-      J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
-  obtain rfl | rfl := o.eq_or_eq_neg b.toBasis.orientation
-    (by rw [Nat.card_fin, Fact.out (p := finrank ℝ V = n)])
-  · exact ⟨hplus, hminus⟩
-  · rw [complexVolume_neg_orientation, map_neg, Module.End.eigenspace_neg,
-      Module.End.eigenspace_neg, neg_neg]
-    exact ⟨hminus, hplus⟩
-
 /-- In positive dimension `n` the positive half-spinors of the Fock module have complex dimension
 `2 ^ (n / 2 - 1)`, for either orientation of `V`. -/
 theorem finrank_eigenspace_fockAction_complexVolume_one_of_ne_zero
     (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
     finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) 1) =
       2 ^ (n / 2 - 1) :=
-  (J.finrank_eigenspace_fockAction_complexVolume_of_ne_zero hQJ hQnd hQ o hn).1
+  (J.fockAction hQJ hQnd).finrank_eigenspace_complexVolume_of_bijective o hQ
+    (J.fockAction_bijective hQJ hQnd) hn (Or.inl rfl)
 
 /-- If `o` is the orientation of some orthonormal basis of `V`, the positive half-spinors of the
 Fock module in dimension `n` have complex dimension `2 ^ (n / 2 - 1)`. In positive dimension every
@@ -248,7 +210,8 @@ theorem finrank_eigenspace_fockAction_complexVolume_neg_one
     (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
     finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) (-1)) =
       2 ^ (n / 2 - 1) :=
-  (J.finrank_eigenspace_fockAction_complexVolume_of_ne_zero hQJ hQnd hQ o hn).2
+  (J.fockAction hQJ hQnd).finrank_eigenspace_complexVolume_of_bijective o hQ
+    (J.fockAction_bijective hQJ hQnd) hn (Or.inr rfl)
 
 end ComplexVolume
 

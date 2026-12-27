@@ -138,15 +138,21 @@ theorem _root_.QuadraticForm.nondegenerate_of_eq_neg_norm_sq (hQ : ∀ v, Q v = 
     Q.Nondegenerate :=
   QuadraticMap.Anisotropic.nondegenerate fun v hv ↦ by simpa [hQ] using hv
 
-/-- Let `Q` and `Q'` be real quadratic forms equal to the negated squared norm. If `Q v = Q' w`,
-then `v` and `w` have the same norm. In particular, a map carrying one such form to the other
-preserves norms. -/
-theorem _root_.QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq {W : Type*} [NormedAddCommGroup W]
-    [Module ℝ W] {Q' : QuadraticForm ℝ W} (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hQ' : ∀ w, Q' w = -‖w‖ ^ 2)
-    {v : V} {w : W} (h : Q v = Q' w) : ‖v‖ = ‖w‖ := by
+end Nondegenerate
+
+section Seminormed
+
+variable {V W : Type*} [SeminormedAddCommGroup V] [Module ℝ V] [SeminormedAddCommGroup W]
+  [Module ℝ W] {Q : QuadraticForm ℝ V} {Q' : QuadraticForm ℝ W}
+
+/-- Let `Q` and `Q'` be real quadratic forms equal to the negated squared seminorm. If `Q v = Q' w`,
+then `v` and `w` have the same seminorm. In particular, a map carrying one such form to the other
+preserves seminorms. -/
+theorem _root_.QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+    (hQ' : ∀ w, Q' w = -‖w‖ ^ 2) {v : V} {w : W} (h : Q v = Q' w) : ‖v‖ = ‖w‖ := by
   rw [hQ, hQ', neg_inj] at h
   exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
 
-end Nondegenerate
+end Seminormed
 
 end QuadraticMap
