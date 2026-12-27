@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.PositiveBaseChange
 import TauCeti.Algebra.Algebra.Subalgebra.Generators
+import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.ModifiedForm.Commutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.DividedPower
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Vandermonde
@@ -99,19 +100,6 @@ structure ModifiedFormRelations where
 
 namespace ModifiedFormRelations
 
-/-- If `L 1` is idempotent, then `L u * L 1 = L u` for all `u`. This has to be checked only if the
-algebra has a generator; otherwise it consists of the multiples of `1`. -/
-private theorem apply_mul_apply_one {S A M κ : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
-    [NonUnitalNonAssocSemiring M] [Module S M] [IsScalarTower S M M] {a : κ → A}
-    (ha : Algebra.adjoin S (Set.range a) = ⊤) {L : A →ₗ[S] M} (h1 : L 1 * L 1 = L 1)
-    (h : κ → ∀ u, L u * L 1 = L u) (u : A) : L u * L 1 = L u := by
-  rcases isEmpty_or_nonempty κ with hκ | ⟨⟨k⟩⟩
-  · obtain ⟨r, rfl⟩ := Algebra.mem_bot.1 (show u ∈ (⊥ : Subalgebra S A) by
-      rw [← Algebra.adjoin_range_of_isEmpty S a, ha]
-      exact Algebra.mem_top)
-    rw [Algebra.algebraMap_eq_smul_one, map_smul, smul_mul_assoc, h1]
-  · exact h k u
-
 attribute [simp] idem_mul_idem_self positive_one negative_one
 
 variable {D R B} (rel : ModifiedFormRelations D R B)
@@ -134,17 +122,19 @@ theorem idem_mul_negative (μ : X) (i : ι) (n : ℕ) :
 @[simp]
 theorem positive_mul_idem [IsScalarTower R B B] (μ : X) (u : PositiveBaseChange D R) :
     rel.positive μ u * rel.idem μ = rel.positive μ u := by
-  rw [← rel.positive_one]
-  refine apply_mul_apply_one (adjoin_range_positiveDividedE D R) (by simp) (fun p u => ?_) u
-  simpa using (rel.positive_mul μ u p.1 0).symm
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · refine (rel.positive μ).apply_mul_eq_of_bot_eq_top ?_ (by simp) u
+    rw [← adjoin_range_positiveDividedE D R, Algebra.adjoin_range_of_isEmpty]
+  · simpa using (rel.positive_mul μ u i 0).symm
 
 /-- `u 1_μ` has right weight `μ`, for `u` in the negative half. -/
 @[simp]
 theorem negative_mul_idem [IsScalarTower R B B] (μ : X) (u : NegativeBaseChange D R) :
     rel.negative μ u * rel.idem μ = rel.negative μ u := by
-  rw [← rel.negative_one]
-  refine apply_mul_apply_one (adjoin_range_negativeDividedF D R) (by simp) (fun p u => ?_) u
-  simpa using (rel.negative_mul μ u p.1 0).symm
+  rcases isEmpty_or_nonempty ι with hι | ⟨⟨i⟩⟩
+  · refine (rel.negative μ).apply_mul_eq_of_bot_eq_top ?_ (by simp) u
+    rw [← adjoin_range_negativeDividedF D R, Algebra.adjoin_range_of_isEmpty]
+  · simpa using (rel.negative_mul μ u i 0).symm
 
 section Orthogonal
 
@@ -220,6 +210,15 @@ theorem map_positive (μ : X) (u : PositiveBaseChange D R) :
 @[simp]
 theorem map_negative (μ : X) (u : NegativeBaseChange D R) :
     (rel.map f).negative μ u = f (rel.negative μ u) := (rfl)
+
+@[simp]
+theorem map_id : rel.map (NonUnitalAlgHom.id R B) = rel := by
+  ext <;> simp
+
+@[simp]
+theorem map_map {B'' : Type*} [NonUnitalNonAssocSemiring B''] [Module R B''] (g : B' →ₙₐ[R] B'') :
+    (rel.map f).map g = rel.map (g.comp f) := by
+  ext <;> simp
 
 end Map
 

@@ -87,6 +87,13 @@ theorem positiveEquivNegative_mem_negativeGrading {ν : X} {u : PositiveBaseChan
     InternalGrading.coarsen_piece, ← AddEquiv.neg_apply X ν,
     coarsenGrading_apply_of_injective _ (AddEquiv.neg X).injective]
 
+/-- The inverse of the Chevalley involution maps degree `-ν` onto degree `ν`. -/
+@[simp]
+theorem positiveEquivNegative_symm_mem_positiveGrading {ν : X} {u : NegativeBaseChange D R} :
+    (positiveEquivNegative D R).symm u ∈ (positiveGrading D R).piece ν ↔
+      u ∈ (negativeGrading D R).piece (-ν) := by
+  rw [← positiveEquivNegative_mem_negativeGrading, AlgEquiv.apply_symm_apply]
+
 /-- `R ⊗ U_A⁻` is a graded algebra. -/
 noncomputable instance instGradedAlgebraNegativeGrading :
     GradedAlgebra (negativeGrading D R).piece :=

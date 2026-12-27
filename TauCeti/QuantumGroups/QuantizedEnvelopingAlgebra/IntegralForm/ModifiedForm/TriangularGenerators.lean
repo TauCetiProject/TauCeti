@@ -401,6 +401,11 @@ theorem toModifiedFormRelations_equiv_symm (rel : ModifiedFormRelations D R B) :
   (equiv D R B).apply_symm_apply rel
 
 @[simp]
+theorem equiv_symm_toModifiedFormRelations (rel : ModifiedFormTriangularRelations D R B) :
+    (equiv D R B).symm rel.toModifiedFormRelations = rel :=
+  (equiv D R B).symm_apply_apply rel
+
+@[simp]
 theorem equiv_symm_posNeg_one (rel : ModifiedFormRelations D R B) (μ : X)
     (u : PositiveBaseChange D R) : ((equiv D R B).symm rel).posNeg μ u 1 = rel.positive μ u := by
   rw [← toModifiedFormRelations_positive, toModifiedFormRelations_equiv_symm]
@@ -489,9 +494,25 @@ theorem map_negPos (μ : X) (u : NegativeBaseChange D R) (u' : PositiveBaseChang
     (rel.map f).negPos μ u u' = f (rel.negPos μ u u') := (rfl)
 
 @[simp]
+theorem map_id : rel.map (NonUnitalAlgHom.id R B) = rel := by
+  ext <;> simp
+
+@[simp]
+theorem map_map {B'' : Type*} [NonUnitalNonAssocSemiring B''] [Module R B''] (g : B' →ₙₐ[R] B'') :
+    (rel.map f).map g = rel.map (g.comp f) := by
+  ext <;> simp
+
+@[simp]
 theorem toModifiedFormRelations_map :
     (rel.map f).toModifiedFormRelations = rel.toModifiedFormRelations.map f := by
   ext <;> simp
+
+@[simp]
+theorem equiv_symm_map {B B' : Type*} [NonUnitalSemiring B] [Module R B] [IsScalarTower R B B]
+    [SMulCommClass R B B] [NonUnitalSemiring B'] [Module R B'] [IsScalarTower R B' B']
+    [SMulCommClass R B' B'] (f : B →ₙₐ[R] B') (rel : ModifiedFormRelations D R B) :
+    (equiv D R B').symm (rel.map f) = ((equiv D R B).symm rel).map f := by
+  simp [Equiv.symm_apply_eq]
 
 end Map
 
