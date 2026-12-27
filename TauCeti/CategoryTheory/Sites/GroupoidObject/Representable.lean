@@ -89,6 +89,14 @@ lemma homEquiv_compHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g �
       ((comp_targetHom_eq_comp_sourceHom_iff hX hR f g).1 h) := by
   rw [compHom, Equiv.apply_symm_apply]
 
+/-- `compHom` commutes with precomposition: it is natural in the test object. -/
+@[reassoc]
+lemma comp_compHom {T T' : C} (k : T' ⟶ T) (f g : T ⟶ V)
+    (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) :
+    k ≫ compHom hX hR f g h =
+      compHom hX hR (k ≫ f) (k ≫ g) (by simp only [Category.assoc, h]) :=
+  hR.homEquiv.injective (by simp only [hR.homEquiv_comp, homEquiv_compHom, G.map_c])
+
 /-- The source of a composite is the source of its first arrow. -/
 @[reassoc (attr := simp)]
 lemma compHom_sourceHom {T : C} (f g : T ⟶ V) (h : f ≫ targetHom hX hR = g ≫ sourceHom hX hR) :

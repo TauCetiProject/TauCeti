@@ -67,9 +67,6 @@ isomorphism between the two pullbacks to `U ×_X U` compatible with composition.
 def coverEquiv : QCoh X ≌ GroupoidObject.Cocone.{u + 1} (isomGroupoid x) qcohPseudofunctor.{u} :=
   -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
   have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology
-      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
-    isStack_quotient_isomGroupoid x
   Stack.quotient.isomCoconeEquivalence (P := U.obj) Scheme.fppfTopology x qcohPseudofunctor.{u}
 
 /-- The functor of `coverEquiv` sends a quasi-coherent module on `X` to the cocone of its
@@ -84,9 +81,6 @@ lemma coverEquiv_functor :
           GroupoidObject.Cocone.ofStrongTransFunctor (isomGroupoid x) qcohPseudofunctor.{u} :=
   -- The source of `x` is `ofPresheaf U.obj` by definition of `ofSheaf`.
   have : StrongTrans.IsLocallyEssSurj (F := ofPresheaf.{u + 1} U.obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology
-      (GroupoidObject.isom.{u + 1} (P := U.obj) x)).IsStack Scheme.fppfTopology :=
-    isStack_quotient_isomGroupoid x
   Stack.quotient.isomCoconeEquivalence_functor (P := U.obj) Scheme.fppfTopology x _
 
 end Sheaf
@@ -111,9 +105,6 @@ def coverDescentEquiv :
   -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
   have : StrongTrans.IsLocallyEssSurj
       (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
-      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
-    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
   Stack.quotient.isomDescentDatumEquivalence (P := (Scheme.fppfTopology.yoneda.obj U).obj)
     Scheme.fppfTopology x (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}
 
@@ -126,9 +117,6 @@ lemma coverDescentEquiv_functor :
   -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
   have : StrongTrans.IsLocallyEssSurj
       (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
-      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
-    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
   Stack.quotient.isomDescentDatumEquivalence_functor
     (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x
       (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}
@@ -145,9 +133,6 @@ lemma coverDescentEquiv_functor_comp_forget :
   -- The source of `x` is the stack of the presheaf represented by `U`, by definition of `ofScheme`.
   have : StrongTrans.IsLocallyEssSurj
       (F := ofPresheaf.{u + 1} (Scheme.fppfTopology.yoneda.obj U).obj) x Scheme.fppfTopology := hx
-  have : (Stack.quotient Scheme.fppfTopology (GroupoidObject.isom.{u + 1}
-      (P := (Scheme.fppfTopology.yoneda.obj U).obj) x)).IsStack Scheme.fppfTopology :=
-    isStack_quotient_isomGroupoid (U := Scheme.fppfTopology.yoneda.obj U) x
   refine (Stack.quotient.isomDescentDatumEquivalence_functor_comp_forget
     (P := (Scheme.fppfTopology.yoneda.obj U).obj) Scheme.fppfTopology x
       (isomGroupoidRepresentableBy x) hV qcohPseudofunctor.{u}).trans ?_
