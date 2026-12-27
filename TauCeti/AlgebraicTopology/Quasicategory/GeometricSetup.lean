@@ -191,12 +191,12 @@ theorem isGeometricSetup_core [Quasicategory C] :
   exists_isPullbackSquare q hq :=
     exists_isPullbackSquare_of_isEquivalence q ((Edge.edge_mem_core_iff (Edge.mk' _)).1 hq)
   mem_of_isPullbackSquare {σ} hσ h := (Edge.edge_mem_core_iff _).2
-    ((square.isPullbackSquare_iff_isEquivalence σ ((Edge.edge_mem_core_iff _).1 h)).1 hσ)
+    ((square.isPullbackSquare_iff_isEquivalence_edgeFst ((Edge.edge_mem_core_iff _).1 h)).1 hσ)
   diagonal_mem {f} hf c hc η := by
     -- The diagonal square of an equivalence `f` is a pullback square: its edge from `(0, 1)` to
     -- `(1, 1)` is `f` and its edge from `(0, 0)` to `(1, 0)` is an identity.
     have hD : IsPullbackSquare (square.diagonal (yonedaEquiv.symm f)) :=
-      (square.isPullbackSquare_iff_isEquivalence _ ((Edge.isEquivalence_iff_of_edge_eq
+      (square.isPullbackSquare_iff_isEquivalence_edgeFst ((Edge.isEquivalence_iff_of_edge_eq
         (by simp)).2 ((Edge.edge_mem_core_iff (Edge.mk' f)).1 hf))).2
         ((Edge.isEquivalence_iff_of_edge_eq (by simp)).2 (Edge.isEquivalence_id (C.δ 1 f)))
     -- So the diagonal is a morphism between limit cones, an equivalence.
