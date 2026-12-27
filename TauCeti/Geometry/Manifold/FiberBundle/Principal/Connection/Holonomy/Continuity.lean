@@ -160,10 +160,7 @@ theorem IsConnectionForm.continuousAt_holonomy_of_continuousAt (hA : ∀ x, IsCo
     exact continuousAt_const
   by_cases hp₀ : proj G P p₀ = γ s
   case neg =>
-    have h (x : X) : holonomy (A x) γ s t p₀ = 1 :=
-      holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne _ γ s p₀ hp₀,
-        op_one, one_smul])
-    simp only [h]
+    simp only [holonomy_eq_one_of_proj_ne hp₀]
     exact continuousAt_const
   have := topologicalGroup_of_lieGroup IG ∞ (G := G)
   obtain ⟨σ, E, hσ, hE, h⟩ := exists_continuousAt_horizontalLift_eq_op_smul hA hAc hγ hp₀

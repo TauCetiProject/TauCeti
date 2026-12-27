@@ -363,7 +363,8 @@ private theorem holonomySet_horizontalLift_subset_of_rest (hA : IsConnectionForm
   -- Transport along it is transport along `σ` followed by the holonomy of `δ` at `y`, and also
   -- transport along `σ` followed by the holonomy at `x₀` of the loop out along it and back along
   -- `σ`.
-  have key := hA.horizontalLift_eq_op_holonomy_curveConcat_smul hε hσ hε₀ hε₁ (h₀ 0 le_rfl) h₁'
+  have key := hA.horizontalLift_eq_op_holonomy_curveConcat_smul (x₀ := x₀) hε hσ hε₀ hε₁
+    (h₀ 0 le_rfl) h₁'
   rw [hA.horizontalLift_curveConcat hσ hδ h₁' hδ₀ (h₀ 0 le_rfl).symm, ← hydef,
     horizontalLift_eq_op_holonomy_smul ((hδ₁ 1 le_rfl).trans (hδ₀ 0 le_rfl).symm),
     op_smul_eq_op_smul_iff] at key

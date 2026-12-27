@@ -154,22 +154,6 @@ private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
     by simp only [δ, curveConcat_one, curveConcat_zero, sub_self, h₀ 0 le_rfl, h'₀ 0 le_rfl],
     rfl⟩) k
 
-/-- **The horizontal extension does not depend on the path.** Let `c` be invariant under left
-multiplication by the based holonomies of `A` at `x₀`. If `y = z · k`, where `z` is the transport of
-`x₀` along any `C²` path `γ` from a time `s`, where `γ` is at the base point of `x₀`, to a time `t`,
-where it is at the base point of `y`, then the horizontal extension of `c` takes the value `c k` at
-`y`. -/
-theorem horizontalExtension_eq (hA : IsConnectionForm A)
-    (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
-    {y : ManifoldTotalSpace G P} {γ : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ}
-    (hs : γ s = proj G P x₀) (ht : γ t = proj G P y) {k : G}
-    (hk : op k • horizontalLift A γ s x₀ t = y) :
-    horizontalExtension A x₀ c y = c k := by
-  rw [← hA.horizontalLift_comp_smoothTransition hγ] at hk
-  exact horizontalExtension_eq_of_rest hA hc (hγ.comp_smoothTransition s t)
-    (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hs)
-    (fun _ hτ ↦ (comp_smoothTransition_of_one_le γ s t hτ).trans ht) hk
-
 variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
 
 include hA
@@ -252,6 +236,16 @@ theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : �
   exact horizontalExtension_horizontalLift_of_rest hA hc (hγ.comp_smoothTransition s t)
     (fun _ hτ ↦ (comp_smoothTransition_of_nonpos γ s t hτ).trans hy.symm)
     (fun _ hτ ↦ comp_smoothTransition_of_one_le γ s t hτ)
+
+/-- **The horizontal extension does not depend on the path.** If `y` is the right translate by
+`k` of the transport of `x₀` along a `C²` path, the horizontal extension of `c` takes the value
+`c k` at `y`. -/
+theorem horizontalExtension_eq {y : ManifoldTotalSpace G P} {γ : ℝ → B}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} {k : G}
+    (hk : op k • horizontalLift A γ s x₀ t = y) :
+    horizontalExtension A x₀ c y = c k := by
+  simpa only [hA.horizontalLift_op_smul, hk, horizontalExtension_op_smul_self hA hc] using
+    horizontalExtension_horizontalLift hA hc (y := op k • x₀) (s := s) hγ t
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
   {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]

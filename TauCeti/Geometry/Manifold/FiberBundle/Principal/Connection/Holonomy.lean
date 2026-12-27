@@ -178,6 +178,10 @@ variable [PrincipalBundle G P]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s t u : ℝ}
   {p : ManifoldTotalSpace G P}
 
+/-- Holonomy is trivial if the starting point lies outside the initial fibre. -/
+theorem holonomy_eq_one_of_proj_ne (hp : proj G P p ≠ γ s) : holonomy A γ s t p = 1 :=
+  holonomy_eq_of_horizontalLift_eq (by rw [horizontalLift_of_proj_ne A γ s p hp, op_one, one_smul])
+
 /-- Away from loops the total holonomy is trivial. A projecting lift ends in a different fibre,
 while the constant fallback always gives the identity. -/
 theorem holonomy_eq_one_of_ne (hne : γ t ≠ γ s) : holonomy A γ s t p = 1 := by
@@ -206,47 +210,43 @@ namespace IsConnectionForm
 variable [CompleteSpace EG]
 
 /-- **Transports along two paths differ by the holonomy of the loop out along one and back along
-the other.** Let `γ` and `γ'` be `C²` paths from the base point of `x₀` to a point `b`, resting at
-`b` after time `1`. The transport of `x₀` along `γ` is the right translate of its transport along
-`γ'` by the holonomy based at `x₀` around the loop `curveConcat γ (t ↦ γ' (1 - t))`, which runs
-out along `γ` and back along `γ'`. -/
+the other.** Let `γ` and `γ'` be `C²` paths from `a` to `b`, resting at `b` after time `1`. The
+transport of `x₀` along `γ` is the right translate of its transport along `γ'` by the holonomy
+around the loop out along `γ` and back along `γ'`. Off the fibre over `a`, both transports fix `x₀`. -/
 theorem horizontalLift_eq_op_holonomy_curveConcat_smul (hA : IsConnectionForm A)
     {x₀ : ManifoldTotalSpace G P} {γ' : ℝ → B} (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {b : B} (h₀ : γ 0 = proj G P x₀)
-    (h₁ : ∀ t, 1 ≤ t → γ t = b) (h'₀ : γ' 0 = proj G P x₀) (h'₁ : ∀ t, 1 ≤ t → γ' t = b) :
+    (hγ' : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ') {a b : B} (h₀ : γ 0 = a)
+    (h₁ : ∀ t, 1 ≤ t → γ t = b) (h'₀ : γ' 0 = a) (h'₁ : ∀ t, 1 ≤ t → γ' t = b) :
     horizontalLift A γ 0 x₀ 1 =
       op (holonomy A (curveConcat γ fun t ↦ γ' (1 - t)) 0 1 x₀) • horizontalLift A γ' 0 x₀ 1 := by
   set rev : ℝ → B := fun t ↦ γ' (1 - t)
+  set δ := curveConcat γ rev with hδdef
+  have hδ0 : δ 0 = a := by rw [hδdef, curveConcat_zero, h₀]
+  by_cases hx : proj G P x₀ = a
+  case neg =>
+    have hne {u : B} (hu : u = a) : proj G P x₀ ≠ u := fun h ↦ hx (h.trans hu)
+    rw [horizontalLift_of_proj_ne A γ 0 _ (hne h₀), horizontalLift_of_proj_ne A γ' 0 _ (hne h'₀),
+      holonomy_eq_one_of_proj_ne (hne hδ0), op_one, one_smul]
   have hrev : ContMDiff 𝓘(ℝ, ℝ) IB 2 rev :=
     hγ'.comp (contMDiff_iff_contDiff.2 (by fun_prop : ContDiff ℝ 2 fun t : ℝ ↦ 1 - t))
   have hrev₀ : ∀ t ≤ 0, rev t = b := fun t ht ↦ h'₁ _ (by linarith)
-  set δ := curveConcat γ rev with hδdef
-  have hδ0 : δ 0 = proj G P x₀ := by rw [hδdef, curveConcat_zero, h₀]
   have hδ1 : δ 1 = δ 0 := by
     rw [hδ0, hδdef, curveConcat_one]
     exact (congrArg γ' (sub_self 1)).trans h'₀
   set z := horizontalLift A γ 0 x₀ 1 with hzdef
-  set z' := horizontalLift A γ' 0 x₀ 1 with hz'def
   have hz : proj G P z = γ' 1 := by
-    rw [hA.proj_horizontalLift hγ h₀.symm, h₁ 1 le_rfl, h'₁ 1 le_rfl]
-  have hz' : proj G P z' = γ' 1 := hA.proj_horizontalLift hγ' h'₀.symm 1
-  obtain ⟨m, hm⟩ := exists_op_smul_eq_of_proj_eq (hz'.trans hz.symm)
-  -- Transport around `δ` is `x₀ ↦ x₀ · hol`: transport `x₀` out along `γ` to `z = z' · m`, then
-  -- back along `γ'`, which takes `z'` to `x₀` and hence `z' · m` to `x₀ · m`.
-  have h1 : horizontalLift A δ 0 x₀ 1 = op (holonomy A δ 0 1 x₀) • x₀ :=
-    horizontalLift_eq_op_holonomy_smul hδ1
-  have h2 : horizontalLift A δ 0 x₀ 1 = horizontalLift A γ' 1 z 0 := by
-    rw [hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ h₀.symm, ← hzdef]
-    have hc := hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop) (s := 0) (p₀ := z)
-    have h := congrFun hc 1
+    rw [hA.proj_horizontalLift hγ (hx.trans h₀.symm), h₁ 1 le_rfl, h'₁ 1 le_rfl]
+  -- Returning from `z` along `γ'` completes the loop. Restart this lift at time zero.
+  have hback : horizontalLift A γ' 1 z 0 = op (holonomy A δ 0 1 x₀) • x₀ := by
+    rw [← horizontalLift_eq_op_holonomy_smul hδ1, hδdef,
+      hA.horizontalLift_curveConcat hγ hrev h₁ hrev₀ (hx.trans h₀.symm), ← hzdef]
+    have h := congrFun (hA.horizontalLift_comp hγ' (φ := fun t ↦ 1 - t) (by fun_prop)
+      (s := 0) (p₀ := z)) 1
     simp only [comp_apply, sub_zero, sub_self] at h
-    exact h
-  have h3 : horizontalLift A γ' 1 z 0 = op m • x₀ := by
-    rw [← hm, hA.horizontalLift_op_smul, hz'def,
-      hA.horizontalLift_horizontalLift h'₀.symm 1]
-    dsimp only
-    rw [horizontalLift_self]
-  rw [← hm, op_smul_eq_op_smul_iff.1 (h1.symm.trans (h2.trans h3))]
+    exact h.symm
+  have h := congrFun (hA.horizontalLift_horizontalLift hz 0) 1
+  rw [hback, hA.horizontalLift_op_smul, horizontalLift_self] at h
+  exact h.symm
 
 omit [CompleteSpace EG] in
 /-- **Change of the point of the fibre**: the holonomy based at `p · g` is the conjugate
@@ -313,18 +313,24 @@ theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
     · rw [h, h']
   rw [← hA.holonomy_symm, holonomy, holonomy, he]
 
-/-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
-`p`, the first resting there from time `1` on and the second up to time `0`. The holonomy of their
+/-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at `b`,
+the first resting there from time `1` on and the second up to time `0`. The holonomy of their
 concatenation `TauCeti.curveConcat γ₁ γ₂` from time `0` to time `1`, based at `p`, is the product
 `hol_p(γ₂) hol_p(γ₁)`, in the order of Mathlib's convention `p * q = q.trans p` for loops. -/
-theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B}
+theorem holonomy_curveConcat (hA : IsConnectionForm A) {γ₁ γ₂ : ℝ → B} {b : B}
     (hγ₁ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₁) (hγ₂ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ₂)
-    (h₁ : ∀ t, 1 ≤ t → γ₁ t = proj G P p) (h₂ : ∀ t ≤ 0, γ₂ t = proj G P p)
-    (h₁₀ : γ₁ 0 = proj G P p) (h₂₁ : γ₂ 1 = proj G P p) :
+    (h₁ : ∀ t, 1 ≤ t → γ₁ t = b) (h₂ : ∀ t ≤ 0, γ₂ t = b)
+    (h₁₀ : γ₁ 0 = b) (h₂₁ : γ₂ 1 = b) :
     holonomy A (curveConcat γ₁ γ₂) 0 1 p = holonomy A γ₂ 0 1 p * holonomy A γ₁ 0 1 p := by
+  by_cases hp : proj G P p = b
+  case neg =>
+    have h₀ : curveConcat γ₁ γ₂ 0 = b := curveConcat_zero.trans h₁₀
+    have hne {u : B} (hu : u = b) : proj G P p ≠ u := fun h ↦ hp (h.trans hu)
+    rw [holonomy_eq_one_of_proj_ne (hne h₀), holonomy_eq_one_of_proj_ne (hne (h₂ 0 le_rfl)),
+      holonomy_eq_one_of_proj_ne (hne h₁₀), one_mul]
   rw [holonomy_eq_iff (γ := curveConcat γ₁ γ₂) (s := 0) (t := 1)
       (by rw [curveConcat_one, curveConcat_zero, h₁₀, h₂₁]),
-    hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ h₁₀.symm,
+    hA.horizontalLift_curveConcat hγ₁ hγ₂ h₁ h₂ (hp.trans h₁₀.symm),
     horizontalLift_eq_op_holonomy_smul ((h₁ 1 le_rfl).trans h₁₀.symm),
     hA.horizontalLift_op_smul]
   beta_reduce
