@@ -122,16 +122,10 @@ theorem normedFieldContinuousHomEquiv_comp
 /-- A map between adic spectra of fields detects equality of maps to a field spectrum. -/
 theorem ofNormedField_comp_right_inj (v : ofNormedField Ω ⟶ ofNormedField E)
     {f g : ofNormedField E ⟶ ofNormedField L} : v ≫ f = v ≫ g ↔ f = g := by
-  refine ⟨fun h ↦ ?_, congrArg (v ≫ ·)⟩
-  apply (ofPairHomEquiv _ _).injective
-  apply Pair.Hom.ext
-  apply RingHom.ext
-  intro x
-  apply (ofPairHomEquiv _ _ v).toRingHom.injective
-  simpa using RingHom.congr_fun (congrArg (fun m ↦ (ofPairHomEquiv _ _ m).toRingHom) h) x
+  exact ofPair_comp_right_inj v (ofPairHomEquiv _ _ v).toRingHom.injective
 
 /-- A pointing detects equality of morphisms over the base field. -/
-theorem normedFieldMap_comp_right_inj
+theorem overMk_normedFieldMap_comp_right_inj
     (v : Over.mk (normedFieldMap K Ω) ⟶ Over.mk (normedFieldMap K E))
     {f g : Over.mk (normedFieldMap K E) ⟶ Over.mk (normedFieldMap K L)} :
     v ≫ f = v ≫ g ↔ f = g := by
@@ -207,6 +201,6 @@ theorem existsUnique_comp_eq_iff_fieldRange_le
     have hw : v ≫ (normedFieldHomEquiv K L E).symm g = w := by
       rw [point, Equiv.apply_symm_apply]
       exact hg
-    exact ⟨_, hw, fun _ hf ↦ (normedFieldMap_comp_right_inj v).mp (hf.trans hw.symm)⟩
+    exact ⟨_, hw, fun _ hf ↦ (overMk_normedFieldMap_comp_right_inj v).mp (hf.trans hw.symm)⟩
 
 end TauCeti.AdicSpace

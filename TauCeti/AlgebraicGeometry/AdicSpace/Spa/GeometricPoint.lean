@@ -33,8 +33,8 @@ variable (K L : Type u) [NontriviallyNormedField K] [IsUltrametricDist K] [Compl
   [NormedAlgebra K L] [Algebra.IsSeparable K L]
 
 /-- Embeddings in the separable closure give exactly the lifts of the geometric point.
-The lift attached to an embedding is induced by its composite with the inclusion of the
-separable closure into the completed algebraic closure. -/
+The lift attached to an embedding is induced by its composite with the
+canonical embedding `separableClosureEmbedding K`. -/
 def adicPointHomEquiv :
     (Over.mk (adicPoint K) ⟶ Over.mk (normedFieldMap K L)) ≃ (L →ₐ[K] SeparableClosure K) :=
   let a : (L →ₐ[K] SeparableClosure K) ≃ (L →ₐ[K] AlgebraicClosure K) :=
@@ -46,16 +46,7 @@ def adicPointHomEquiv :
     Algebra.IsAlgebraic.algHomEquivAlgHomOfSplits _ _ fun _ ↦ IsAlgClosed.splits _
   (normedFieldHomEquiv K L _).trans ((a.trans b).trans c).symm
 
-private def inclusion : SeparableClosure K →ₐ[K] CompletedAlgClosure K :=
-  (IsScalarTower.toAlgHom K (SpectralAlgClosure K) (CompletedAlgClosure K)).comp
-    ((SpectralAlgClosure.algEquiv K).toAlgHom.comp
-      (separableClosure K (AlgebraicClosure K)).val)
-
 variable {K L}
-
-private theorem inclusion_apply (y : SeparableClosure K) :
-    inclusion K y = (SpectralAlgClosure.algEquiv K y : CompletedAlgClosure K) := by
-  simp [inclusion, UniformSpace.Completion.algebraMap_def]
 
 /-- The ring map of the lift sends each element to its embedded value in the completion. -/
 @[simp]
@@ -74,11 +65,12 @@ theorem coe_algEquiv_adicPointHomEquiv_apply
       (ofPairHomEquiv _ _ v.left).toRingHom x := by
   rw [← ofPairHomEquiv_adicPointHomEquiv_symm_apply, Equiv.symm_apply_apply]
 
-private theorem normedFieldHomEquiv_eq_inclusion_comp
+/-- The embedding into the completion factors through the embedding associated to the lift. -/
+theorem normedFieldHomEquiv_eq_separableClosureEmbedding_comp
     (v : Over.mk (adicPoint K) ⟶ Over.mk (normedFieldMap K L)) :
-    normedFieldHomEquiv K L _ v = (inclusion K).comp (adicPointHomEquiv K L v) := by
+    normedFieldHomEquiv K L _ v = (separableClosureEmbedding K).comp (adicPointHomEquiv K L v) := by
   ext x
-  simp [inclusion_apply]
+  simp
 
 /-- Precomposing a point by the adic map of `σ` postcomposes its embedding by `σ`. -/
 @[simp]
@@ -86,8 +78,8 @@ theorem adicPointHomEquiv_adicPointAutMulEquiv_comp (σ : Field.absoluteGaloisGr
     (v : Over.mk (adicPoint K) ⟶ Over.mk (normedFieldMap K L)) :
     adicPointHomEquiv K L ((adicPointAutMulEquiv K σ).unop.asIso.hom ≫ v) =
       (absoluteGaloisGroupRestrictEquiv K σ).toAlgHom.comp (adicPointHomEquiv K L v) := by
-  apply (AlgHom.cancel_left (inclusion K).injective).mp
-  rw [← normedFieldHomEquiv_eq_inclusion_comp]
+  apply (AlgHom.cancel_left (separableClosureEmbedding K).injective).mp
+  rw [← normedFieldHomEquiv_eq_separableClosureEmbedding_comp]
   ext x
   let τ : Gal(AlgebraicClosure K/K) := σ
   have act (y : SeparableClosure K) :
@@ -99,7 +91,7 @@ theorem adicPointHomEquiv_adicPointAutMulEquiv_comp (σ : Field.absoluteGaloisGr
     -- The absolute Galois group wraps the algebra equivalence. Its underlying algebra
     -- homomorphism and the equivalence have the same function by definition.
     rfl
-  rw [AlgHom.comp_apply, inclusion_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+  rw [AlgHom.comp_apply, separableClosureEmbedding_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
     coe_absoluteGaloisGroupRestrictEquiv_apply K σ (adicPointHomEquiv K L v x),
     ← act, coe_algEquiv_adicPointHomEquiv_apply]
   simp
@@ -114,9 +106,9 @@ theorem adicPointHomEquiv_comp
     (f : Over.mk (normedFieldMap K E) ⟶ Over.mk (normedFieldMap K L)) :
     adicPointHomEquiv K L (v ≫ f) =
       (adicPointHomEquiv K E v).comp (normedFieldHomEquiv K L E f) := by
-  apply (AlgHom.cancel_left (inclusion K).injective).mp
-  rw [← normedFieldHomEquiv_eq_inclusion_comp, normedFieldHomEquiv_comp,
-    normedFieldHomEquiv_eq_inclusion_comp v, AlgHom.comp_assoc]
+  apply (AlgHom.cancel_left (separableClosureEmbedding K).injective).mp
+  rw [← normedFieldHomEquiv_eq_separableClosureEmbedding_comp, normedFieldHomEquiv_comp,
+    normedFieldHomEquiv_eq_separableClosureEmbedding_comp v, AlgHom.comp_assoc]
 
 /-- A morphism from `Spa(E, E°)` to `Spa(L, L°)` over `Spa(K, K°)` carrying `v` to `w` exists
 and is unique exactly when the image of `L` in the separable closure lies in the image of `E`. -/
@@ -126,7 +118,8 @@ theorem existsUnique_comp_eq_iff_fieldRange_le
     (∃! f : Over.mk (normedFieldMap K E) ⟶ Over.mk (normedFieldMap K L), v ≫ f = w) ↔
       (adicPointHomEquiv K L w).fieldRange ≤ (adicPointHomEquiv K E v).fieldRange := by
   rw [AdicSpace.existsUnique_comp_eq_iff_fieldRange_le v w,
-    normedFieldHomEquiv_eq_inclusion_comp w, normedFieldHomEquiv_eq_inclusion_comp v,
+    normedFieldHomEquiv_eq_separableClosureEmbedding_comp w,
+    normedFieldHomEquiv_eq_separableClosureEmbedding_comp v,
     ← AlgHom.map_fieldRange, ← AlgHom.map_fieldRange, IntermediateField.map_le_map_iff]
 
 end TauCeti.CompletedAlgClosure
