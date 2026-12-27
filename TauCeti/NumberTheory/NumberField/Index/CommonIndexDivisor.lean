@@ -41,7 +41,7 @@ and then `p` divides `exponent θ`, hence `index θ`.
   `d` are among the degree-`d` monic irreducibles over `𝔽_p`.
 * `TauCeti.NumberField.isCommonIndexDivisor_of_ncard_lt_ncard`: the counting obstruction.
 
-The converse is Hensel's criterion — the common index divisors are exactly the primes whose
+The converse is Hensel's criterion — a prime `p` is a common index divisor exactly when its
 splitting type is not realizable modulo `p` — and is deliberately not proved here.
 
 ## References
@@ -62,9 +62,8 @@ variable {K : Type*} [Field K] [NumberField K]
 integral primitive element `θ` of `K`.
 
 Here `p` is any natural number, not only a prime. A common index divisor `p ≠ 1` obstructs
-monogenicity, while `p = 1` satisfies the condition for every `K`. If `K` admits no integral
-primitive element the condition holds vacuously, so the predicate carries content only when such a
-`θ` exists. -/
+monogenicity, while `p = 1` satisfies the condition for every `K`. Every number field has an
+integral primitive element, so the condition is never vacuous. -/
 def IsCommonIndexDivisor (p : ℕ) (K : Type*) [Field K] [NumberField K] : Prop :=
   ∀ θ : IntegralPrimitiveElement K, p ∣ θ.index
 
