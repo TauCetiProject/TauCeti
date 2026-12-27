@@ -53,6 +53,9 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
   vector space in characteristic zero contains one vector outside a finite family of proper
   subspaces. This supplies a transverse direction in an integral lattice.
+* `Set.Finite.exists_injOn_apply_of_injective` separates finitely many linear forms by
+  evaluation when their indexing monoid has injective positive multiples and embeds
+  additively into the dual.
 * `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
   coordinates is injective on a given finite set of families `σ → M`.
 
@@ -201,6 +204,48 @@ end AddMonoidHom
 end
 
 namespace Set.Finite
+
+/-- If distinct indices give distinct linear forms, a single vector distinguishes
+the forms in any finite subfamily, provided the indexing monoid has injective
+multiplication by every positive integer. The coefficient ring may have torsion. -/
+theorem exists_injOn_apply_of_injective {X V B : Type*} [AddMonoid X] [HasUniqueDiv X]
+    [Ring B] [AddCommMonoid V] [Module B V] {s : Set X} (hs : s.Finite)
+    (ev : X →+ Module.Dual B V) (he : Function.Injective ev) :
+    ∃ v : V, s.InjOn fun x ↦ ev x v := by
+  classical
+  let _ : AddCommGroup V := Module.addCommMonoidToAddCommGroup B
+  let P := {p : s × s // p.1 ≠ p.2}
+  let H (p : P) := LinearMap.ker (ev p.val.1 - ev p.val.2)
+  let := hs.to_subtype
+  let := Fintype.ofFinite P
+  by_contra h
+  -- If every vector identifies two of the forms, the kernels of the pairwise differences
+  -- cover the module. By Neumann's lemma one of these kernels has finite index.
+  have hcover : ⋃ p ∈ Finset.univ, SetLike.coe (H p) = Set.univ := by
+    rw [Set.eq_univ_iff_forall]
+    intro d
+    have hd := not_exists.mp h d
+    unfold Set.InjOn at hd
+    push Not at hd
+    obtain ⟨x, hx, y, hy, he, hne⟩ := hd
+    let p : P := ⟨(⟨x, hx⟩, ⟨y, hy⟩), fun h ↦ hne (congrArg Subtype.val h)⟩
+    refine Set.mem_iUnion₂.mpr ⟨p, Finset.mem_univ p, LinearMap.mem_ker.mpr ?_⟩
+    rw [LinearMap.sub_apply, sub_eq_zero]
+    exact he
+  obtain ⟨p, -, hp⟩ := Submodule.exists_finiteIndex_of_cover hcover
+  -- Its index annihilates the difference, which is impossible by injectivity.
+  let L := (H p).toAddSubgroup
+  apply p.prop
+  apply Subtype.ext
+  apply nsmul_right_injective hp.index_ne_zero
+  apply he
+  rw [map_nsmul, map_nsmul]
+  apply LinearMap.ext
+  intro d
+  have hd : L.index • d ∈ H p := L.nsmul_index_mem d
+  dsimp only [H] at hd
+  rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, map_nsmul, map_nsmul] at hd
+  simpa only [LinearMap.smul_apply] using hd
 
 variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
 
