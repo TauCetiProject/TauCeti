@@ -37,8 +37,6 @@ which is why no modulus appears below.
 
 * `TauCeti.Probability.randomTranspositionEigenvalue_eq_spechtChar_swap`: the character-ratio
   form of `r_μ`.
-* `TauCeti.Probability.randomTransposition_singleton_conj`: the law of a random transposition is
-  constant on conjugacy classes.
 * `TauCeti.Probability.sum_measureReal_randomTransposition_mul_spechtChar`: the Fourier coefficient
   `∑_σ P(σ) χ^μ(σ)` is `χ^μ(1) r_μ`.
 * `TauCeti.Probability.randomTranspositionEigenvalue_indiscrete` and
@@ -141,26 +139,6 @@ private theorem sum_measureReal_randomTransposition_mul (f : Perm (Fin n) → �
   have h := (integral_fintype (μ := randomTransposition n) (f := f) .of_finite).symm.trans
     (integral_randomTransposition f)
   simpa only [smul_eq_mul] using h
-
-/-- **The law of a random transposition is constant on conjugacy classes**: conjugation permutes
-the transpositions and fixes the identity. -/
-@[simp]
-theorem randomTransposition_singleton_conj (σ τ : Perm (Fin n)) :
-    randomTransposition n {τ * σ * τ⁻¹} = randomTransposition n {σ} := by
-  by_cases h : ∃ a b, swap a b = σ
-  · obtain ⟨a, b, rfl⟩ := h
-    rw [← swap_apply_apply]
-    rcases eq_or_ne a b with rfl | hab
-    · simp only [swap_self]
-    · rw [randomTransposition_singleton_swap hab,
-        randomTransposition_singleton_swap (τ.injective.ne hab)]
-  · have h' : ¬∃ a b, swap a b = τ * σ * τ⁻¹ := by
-      rintro ⟨a, b, hab⟩
-      refine h ⟨τ⁻¹ a, τ⁻¹ b, ?_⟩
-      rw [swap_apply_apply, hab]
-      group
-    rw [not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h),
-      not_ne_iff.mp (mt randomTransposition_singleton_ne_zero_iff.mp h')]
 
 /-- **The Fourier coefficients of a random transposition.** For a partition `μ` of `n`,
 `∑_σ P(σ) χ^μ(σ) = χ^μ(1) r_μ`, where `P` is the law of a random transposition, `χ^μ` is the Specht
