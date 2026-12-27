@@ -58,10 +58,8 @@ variable {C D : Type*} [Category* C] [Category* D] {Z : D}
     fun h ↦ ⟨inferInstanceAs (IsIso (𝟙 X.1)), h.isIso hZ _⟩⟩
 
 /-- Projection followed by insertion of zero kills exactly the pairs with zero first entry. -/
-@[simp] theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
+theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
     (fst C D ⋙ sectL C Z).kernel X ↔ IsZero X.1 := by
-  -- The kernel tests whether the image of X, definitionally (X.1, Z), is zero.
-  change IsZero (X.1, Z) ↔ _
-  exact (Prod.isZero_iff (X.1, Z)).trans (and_iff_left hZ)
+  simp [hZ]
 
 end CategoryTheory.Limits.IsZero
