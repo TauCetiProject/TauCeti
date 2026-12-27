@@ -16,7 +16,8 @@ import TauCeti.Topology.LocallyClosed
 
 The spectrum of finite p-local spectra has heights ordered by specialization as
 `0 < 1 < … < ∞`, numbering the generic point zero. Given this description, we compute
-both visibility loci. At a finite height two successive tails isolate the point. At the
+both visibility loci and classify the nonempty Thomason sets as tails starting at
+a finite height. At a finite height two successive tails isolate the point. At the
 closed end every nonempty Thomason set contains the point, but its singleton is not
 Thomason.
 
@@ -67,26 +68,63 @@ theorem isOpen_closure_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) 
     obtain ⟨j, rfl⟩ := e.surjective x
     exact ⟨j, (mem j).mp hx, rfl⟩
 
-/-- In the height chain the closed point alone fails weak visibility. -/
-theorem isLocallyClosed_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) :
-    @IsLocallyClosed X (inverseTopology X) {e i} ↔ i ≠ ⊤ := by
+/-- The Thomason sets of the height chain are the empty set and the tails starting at
+finite heights. In particular an arbitrary nonempty union of such tails is a single tail. -/
+theorem isOpen_inverseTopology_iff_height_tail (s : Set X) :
+    IsOpen[inverseTopology X] s ↔ s = ∅ ∨ ∃ n : ℕ, s = closure {e n} := by
   have visible := isOpen_closure_singleton_inverseTopology_iff_height_ne_top e he
+  constructor
+  · intro hs
+    rcases s.eq_empty_or_nonempty with h | ⟨x, hx⟩
+    · exact Or.inl h
+    obtain ⟨j, rfl⟩ := e.surjective x
+    have hne : (e ⁻¹' s).Nonempty := ⟨j, hx⟩
+    let i := wellFounded_lt.min (e ⁻¹' s) hne
+    have hi : e i ∈ s := wellFounded_lt.min_mem _ hne
+    have eq : s = closure {e i} := by
+      ext y
+      obtain ⟨k, rfl⟩ := e.surjective y
+      rw [← specializes_iff_mem_closure, he]
+      exact ⟨fun hk ↦ le_of_not_gt (wellFounded_lt.not_lt_min (e ⁻¹' s) (x := k) hk),
+        fun h ↦ stableUnderSpecialization_of_isOpen_inverseTopology hs ((he i k).mpr h) hi⟩
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp ((visible i).mp (eq ▸ hs))
+    exact Or.inr ⟨n, by rwa [hn]⟩
+  · rintro (rfl | ⟨n, rfl⟩)
+    · exact @isOpen_empty X (inverseTopology X)
+    · exact (visible n).mpr (ENat.natCast_lt_top n).ne
+
+/-- A difference of Thomason sets containing the closed point is itself a finite-height
+tail, since the subtracted set must be empty. -/
+theorem isLocallyClosed_inverseTopology_iff_height_tail {s : Set X} (ht : e ⊤ ∈ s) :
+    @IsLocallyClosed X (inverseTopology X) s ↔ ∃ n : ℕ, s = closure {e n} := by
   rw [@isLocallyClosed_iff_exists_sdiff X (inverseTopology X)]
   constructor
-  · rintro ⟨U, V, hU, hV, eq⟩ rfl
-    have hx : e ⊤ ∈ U \ V := eq ▸ mem_singleton _
+  · rintro ⟨U, V, hU, hV, eq⟩
+    have hx : e ⊤ ∈ U \ V := eq ▸ ht
     have empty : V = ∅ := by
       refine eq_empty_iff_forall_notMem.mpr fun y hy ↦ hx.2 ?_
       obtain ⟨j, rfl⟩ := e.surjective y
       exact stableUnderSpecialization_of_isOpen_inverseTopology hV ((he _ _).mpr le_top) hy
     rw [empty, sdiff_empty] at eq
-    apply (visible ⊤).mp _ rfl
-    have closed : closure {e ⊤} = {e ⊤} := by
-      ext y
-      obtain ⟨j, rfl⟩ := e.surjective y
-      rw [← specializes_iff_mem_closure, he, top_le_iff, mem_singleton_iff, e.injective.eq_iff]
-    rwa [closed, eq]
+    rw [eq]
+    exact ((isOpen_inverseTopology_iff_height_tail e he U).mp hU).resolve_left
+      (Set.ne_empty_iff_nonempty.mpr ⟨_, hx.1⟩)
+  · intro h
+    exact ⟨s, ∅, (isOpen_inverseTopology_iff_height_tail e he s).mpr (.inr h),
+      @isOpen_empty X (inverseTopology X), sdiff_empty.symm⟩
+
+/-- In the height chain the closed point alone fails weak visibility. -/
+theorem isLocallyClosed_singleton_inverseTopology_iff_height_ne_top (i : ℕ∞) :
+    @IsLocallyClosed X (inverseTopology X) {e i} ↔ i ≠ ⊤ := by
+  have visible := isOpen_closure_singleton_inverseTopology_iff_height_ne_top e he
+  constructor
+  · rintro h rfl
+    obtain ⟨n, eq⟩ :=
+      (isLocallyClosed_inverseTopology_iff_height_tail e he (mem_singleton _)).mp h
+    have hn : e n ∈ ({e ⊤} : Set X) := eq.symm ▸ subset_closure (mem_singleton _)
+    exact (ENat.natCast_lt_top n).ne (e.injective hn)
   · intro hi
+    rw [@isLocallyClosed_iff_exists_sdiff X (inverseTopology X)]
     induction i using ENat.recTopCoe with
     | top => exact (hi rfl).elim
     | coe n =>
