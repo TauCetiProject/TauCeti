@@ -157,6 +157,7 @@ theorem esymmAlgHom_hsymmOfEsymm (hn : Fintype.card σ ≤ n) (k : ℕ) :
     ring
 
 /-- The inverse substitution into elementary generators sends `h_k` to `hsymmOfEsymm n R k`. -/
+@[simp]
 theorem esymmAlgEquiv_symm_symmetricHsymm (hn : Fintype.card σ = n) (k : ℕ) :
     (esymmAlgEquiv σ R hn).symm (symmetricHsymm σ R k) = hsymmOfEsymm n R k := by
   rw [AlgEquiv.symm_apply_eq, esymmAlgEquiv_apply, esymmAlgHom_hsymmOfEsymm hn.le]
@@ -185,7 +186,7 @@ theorem chernPolynomial_X_mul_mk_signed_hsymmOfEsymm :
     (chernPolynomial (X : Fin n → MvPolynomial (Fin n) R) :
       PowerSeries (MvPolynomial (Fin n) R)) *
         PowerSeries.mk (fun k ↦ (-1) ^ k * hsymmOfEsymm n R k) = 1 := by
-  simpa [esymmAlgEquiv_symm_symmetricHsymm] using RingHom.chernPolynomial_mul_mk_signed_hsymm
+  simpa using RingHom.chernPolynomial_mul_mk_signed_hsymm
     (esymmAlgEquiv (Fin n) R (Fintype.card_fin n)).symm.toAlgHom.toRingHom
 
 /-- The image of `Eₖ` under `Yᵣ ↦ hᵣ` is `eₖ`, for `k ≤ n`. -/
