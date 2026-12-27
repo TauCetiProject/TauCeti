@@ -42,12 +42,11 @@ theorem memLp_iteratedFDeriv_of_memLp_coord [Finite ι] (b : Basis ι 𝕜 G) {f
   have := Fintype.ofFinite ι
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
+  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
   set L : ι → G →L[ℝ] 𝕜 := fun l ↦
-    (LinearMap.toContinuousLinearMap (b.coord l)).toAddMonoidHom.toRealLinearMap
-      (LinearMap.toContinuousLinearMap (b.coord l)).continuous
+    (LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ
   set A : ι → 𝕜 →L[ℝ] G := fun l ↦
-    (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).toAddMonoidHom.toRealLinearMap
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).continuous
+    (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).restrictScalars ℝ
   set c : ι → E → 𝕜 := fun l y ↦ b.coord l (f y)
   have hc (l : ι) : ContDiff ℝ i (c l) := (L l).contDiff.comp hf
   have hf' : f = fun y ↦ ∑ l, (A l ∘ c l) y :=
@@ -72,6 +71,7 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
       ∑ l, ‖b l‖ * lpNorm (iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)) p μ := by
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
+  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
   set D : ι → E → ContinuousMultilinearMap ℝ (fun _ : Fin i ↦ E) 𝕜 :=
     fun l ↦ iteratedFDeriv ℝ i fun y ↦ b.coord l (f y)
   by_cases hmemf : MemLp (iteratedFDeriv ℝ i f) p μ
@@ -80,8 +80,7 @@ theorem lpNorm_iteratedFDeriv_le_sum [Fintype ι] (b : Basis ι 𝕜 G) {f : E �
     exact Finset.sum_nonneg fun l _ ↦ mul_nonneg (norm_nonneg _) lpNorm_nonneg
   -- The coordinates are continuous, so their derivatives are in `Lᵖ` as well.
   have hmem (l : ι) : MemLp (D l) p μ :=
-    ((LinearMap.toContinuousLinearMap (b.coord l)).toAddMonoidHom.toRealLinearMap
-      (LinearMap.toContinuousLinearMap (b.coord l)).continuous).memLp_iteratedFDeriv_comp_left
+    ((LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ).memLp_iteratedFDeriv_comp_left
       hf le_rfl hmemf
   set h : ι → E → ℝ := fun l ↦ ‖b l‖ • fun x ↦ ‖D l x‖
   have hterm (l : ι) : MemLp (h l) p μ := (hmem l).norm.const_smul _

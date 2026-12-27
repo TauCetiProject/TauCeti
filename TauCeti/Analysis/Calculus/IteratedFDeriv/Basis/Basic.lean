@@ -43,12 +43,11 @@ theorem norm_iteratedFDeriv_le_sum (b : Basis ι 𝕜 G) {f : E → G} {i : ℕ}
   have : CompleteSpace 𝕜 := NormedAlgebra.Real.completeSpace 𝕜
   have : FiniteDimensional 𝕜 G := .of_basis b
   -- The coordinates and the maps `z ↦ z • b l`, as continuous `ℝ`-linear maps.
+  have : IsScalarTower ℝ 𝕜 G := Real.isScalarTower
   set L : ι → G →L[ℝ] 𝕜 := fun l ↦
-    (LinearMap.toContinuousLinearMap (b.coord l)).toAddMonoidHom.toRealLinearMap
-      (LinearMap.toContinuousLinearMap (b.coord l)).continuous
+    (LinearMap.toContinuousLinearMap (b.coord l)).restrictScalars ℝ
   set A : ι → 𝕜 →L[ℝ] G := fun l ↦
-    (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).toAddMonoidHom.toRealLinearMap
-      (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).continuous
+    (ContinuousLinearMap.toSpanSingleton 𝕜 (b l)).restrictScalars ℝ
   have hΛ (l : ι) : ContDiffAt ℝ i (fun y ↦ b.coord l (f y)) x :=
     (L l).contDiff.contDiffAt.comp x hf
   have hf' : f = fun y ↦ ∑ l, A l (b.coord l (f y)) :=
