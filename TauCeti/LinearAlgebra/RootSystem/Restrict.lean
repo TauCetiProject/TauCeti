@@ -110,4 +110,8 @@ theorem restrictIdx_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValued
 instance [P.IsReduced] : (P.restrictIdx p hp).IsReduced :=
   ⟨fun i j hij ↦ IsReduced.eq_or_eq_neg (P := P) i j (by simpa using hij)⟩
 
+instance [P.flip.IsReduced] : (P.restrictIdx p hp).flip.IsReduced := by
+  rw [restrictIdx_flip]
+  infer_instance
+
 end RootPairing

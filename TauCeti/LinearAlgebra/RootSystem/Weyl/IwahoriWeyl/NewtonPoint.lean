@@ -135,16 +135,17 @@ theorem _root_.MonoidHom.IsNormTranslation.coweightEquiv_symm_eq_and_linear_eq [
     (h : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ w n y)
     (hy : y ∈ dominantChamber P.flip b.flip) :
     δ.coweightEquiv.symm y = y ∧ w.val.linear y = y := by
-  have hnorm := twistedNorm_eq_cocharacterTranslation h
-  -- `w` conjugates the image of the norm under `σ` to the norm.
-  have hw : w * σ (σ.twistedNorm n w) * w⁻¹ = σ.twistedNorm n w :=
-    mul_inv_eq_iff_eq_mul.mpr (σ.semiconjBy_twistedNorm h.isPeriodicPt.eq).eq
+  -- The norm of `σ w` is the translation by `δ y`, and `w` carries it to the norm of `w`.
+  have hσw : P.extendedAffineWeylGroup.subtype.IsNormTranslation σ (σ w) n
+      (δ.coweightEquiv.symm y) := by
+    refine (MonoidHom.isNormTranslation_map_iff ?_ (fun _ ↦ rfl) fun g z ↦ ?_).mpr h
+    · rw [funext hσ]
+      exact MulEquiv.injective _
+    · rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
+        conjExtendedAffineWeylGroup_apply_coweightEquiv_symm]
   have hlin : w.val.linear (δ.coweightEquiv.symm y) = y := by
-    have hσn : σ (P.cocharacterTranslation (.ofAdd y)) =
-        P.cocharacterTranslation (.ofAdd (δ.coweightEquiv.symm y)) :=
-      Subtype.ext (by simp [hσ])
-    rw [hnorm, hσn, mul_cocharacterTranslation_mul_inv] at hw
-    simpa using congr(($hw).val 0)
+    have hw := (MonoidHom.isNormTranslation_apply_iff h.isPeriodicPt).mp hσw
+    simpa using congr($(hw.map_twistedNorm_eq.symm.trans h.map_twistedNorm_eq) 0)
   have hδy : δ.coweightEquiv.symm y ∈ dominantChamber P.flip b.flip := by
     rwa [← Base.coweightEquiv_apply_mem_dominantChamber_flip_iff hδ, LinearEquiv.apply_symm_apply]
   obtain ⟨v, hv⟩ := P.exists_flip_weylGroup_smul_eq_of_mem_closure_range_coreflection

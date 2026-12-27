@@ -123,9 +123,8 @@ theorem leviPairing_pairingIn {S : Type*} [CommRing S] [Algebra S R] [P.IsValued
 instance [P.IsReduced] : (b.leviPairing J).IsReduced :=
   inferInstanceAs (P.restrictIdx _ _).IsReduced
 
-instance [P.flip.IsReduced] : (b.leviPairing J).flip.IsReduced := by
-  rw [leviPairing, restrictIdx_flip]
-  infer_instance
+instance [P.flip.IsReduced] : (b.leviPairing J).flip.IsReduced :=
+  inferInstanceAs (P.restrictIdx _ _).flip.IsReduced
 
 /-! ### The base `J` -/
 
@@ -172,10 +171,11 @@ noncomputable def leviBase : (b.leviPairing J).Base where
     rwa [Finite.coe_toFinset, funext (b.leviPairing_root J)]
   coroot_mem_or_neg_mem i := by
     have := Fintype.ofFinite ι
+    -- `J` is a set of simple roots for `b.flip` too, since `b.flip.support` is `b.support`.
     have h := root_mem_or_neg_mem_closure_of_mem_leviRoots (b := b.flip) (J := J)
       ((P.leviRoots_flip b J).ge i.property)
     rw [Finite.coe_toFinset, funext (b.leviPairing_coroot J), b.image_coe_preimage_leviRoots J]
-    exact h
+    rwa [flip_root] at h
 
 variable {b J} in
 /-- The simple roots of the Levi subgroup of `J` are those of `J`. -/
@@ -240,6 +240,14 @@ def leviAut : (b.leviPairing J).Aut where
   bijective_coweightMap := δ.bijective_coweightMap
 
 @[simp]
+theorem weightMap_leviAut : (leviAut hδ).weightMap = δ.weightMap :=
+  (rfl)
+
+@[simp]
+theorem coweightMap_leviAut : (leviAut hδ).coweightMap = δ.coweightMap :=
+  (rfl)
+
+@[simp]
 theorem weightEquiv_leviAut : (leviAut hδ).weightEquiv = δ.weightEquiv :=
   LinearEquiv.ext fun _ ↦ (rfl)
 
@@ -268,12 +276,14 @@ theorem leviAut_one : leviAut (b := b) (J := J) (δ := 1) (fun _ ↦ by simp) = 
   Equiv.weightHom_injective _ <| by rw [weightHom_leviAut, map_one, map_one]
 
 /-- Restriction to the Levi subgroup is multiplicative. -/
+@[simp]
 theorem leviAut_mul {ε : P.Aut} (hε : ∀ i, ε.indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J) :
     leviAut hδ * leviAut hε = leviAut (δ := δ * ε) fun i ↦ by simpa using (hδ _).trans (hε i) :=
   Equiv.weightHom_injective _ <| by
     rw [map_mul, weightHom_leviAut, weightHom_leviAut, weightHom_leviAut, map_mul]
 
 /-- Restriction to the Levi subgroup is compatible with powers. -/
+@[simp]
 theorem leviAut_pow (n : ℕ) :
     leviAut hδ ^ n = leviAut (δ := δ ^ n) fun i ↦ by
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ n i :=
@@ -281,6 +291,7 @@ theorem leviAut_pow (n : ℕ) :
     rw [map_pow, weightHom_leviAut, weightHom_leviAut, map_pow]
 
 /-- Restriction to the Levi subgroup is compatible with inverses. -/
+@[simp]
 theorem leviAut_inv :
     (leviAut hδ)⁻¹ = leviAut (δ := δ⁻¹) fun i ↦ by
       simpa using Equiv.Perm.zpow_apply_iff_of_apply_iff δ.indexEquiv hδ (-1) i :=

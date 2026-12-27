@@ -31,9 +31,9 @@ data apply to `M_J`. The fundamental alcoves and the twisted norms are compared 
 
 * `RootPairing.Base.extendedAffineWeylGroup_leviPairing`: the Iwahori–Weyl group of the root pairing
   of `M_J` is `N ⋊ W_J`.
-* `RootPairing.Base.mem_extendedAffineWeylGroup_leviPairing_iff`: if `J` is the set of simple roots
-  vanishing on a dominant cocharacter `y`, this group consists of the elements of `N ⋊ W` whose
-  linear part fixes `y`.
+* `RootPairing.Base.mem_extendedAffineWeylGroup_leviPairing_setOf_root'_eq_zero_iff`: if `J` is the
+  set of simple roots vanishing on a dominant cocharacter `y`, this group consists of the elements
+  of `N ⋊ W` whose linear part fixes `y`.
 * `RootPairing.Base.leviInclusion_conjExtendedAffineWeylGroup`: compatibility with automorphisms.
 
 ## References
@@ -92,7 +92,9 @@ section
 
 variable {b J}
 
-/-- An element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of `N ⋊ W`. -/
+/-- The inverse of an element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of
+`N ⋊ W`. -/
+@[simp]
 theorem coe_weylGroupToPerm_symm_leviPairing (f : (b.leviPairing J).extendedAffineWeylGroup)
     (i : leviRoots P b J) :
     ((((b.leviPairing J).weylGroupToPerm
@@ -103,7 +105,17 @@ theorem coe_weylGroupToPerm_symm_leviPairing (f : (b.leviPairing J).extendedAffi
   have h := (b.leviPairing J).root'_linear_extendedAffineWeylGroup f i x
   rw [leviPairing_root', leviPairing_root', ← coe_leviInclusion,
     root'_linear_extendedAffineWeylGroup] at h
-  exact h.symm
+  simpa only [LinearMap.toPerfPair_apply] using h.symm
+
+/-- An element of `N ⋊ W_J` permutes the roots of `M_J` as it does as an element of `N ⋊ W`. -/
+@[simp]
+theorem coe_weylGroupToPerm_leviPairing (f : (b.leviPairing J).extendedAffineWeylGroup)
+    (i : leviRoots P b J) :
+    ((b.leviPairing J).weylGroupToPerm
+      ((b.leviPairing J).extendedAffineWeylGroupToWeylGroup f) i : ι) =
+      P.weylGroupToPerm (P.extendedAffineWeylGroupToWeylGroup (b.leviInclusion J f)) i := by
+  rw [← _root_.Equiv.symm_apply_eq, ← coe_weylGroupToPerm_symm_leviPairing,
+    _root_.Equiv.symm_apply_apply]
 
 /-- The inclusion of `N ⋊ W_J` commutes with the action of an automorphism of `P` which permutes
 the roots of `M_J`. -/
@@ -140,7 +152,8 @@ theorem extendedAffineWeylGroup_leviPairing [P.IsReduced] :
       · refine coweightAffineHom_mem_leviExtendedAffineWeylGroup_iff.mpr ?_
         simpa using (weylCoxeterSystem P b).simple_mem_parabolic hj
       · rw [weylGroup.coe_ofIdx, coweightAffineHom_reflection]
-        exact LinearEquiv.ext fun x ↦ rfl
+        exact LinearEquiv.ext fun x ↦ by
+          simpa using ((P.coreflection j).toAffineEquiv.apply_eq_linear_add x).symm
     obtain ⟨g, hg, hgf⟩ := hle <| b.closure_range_coreflection_leviPairing J ▸
       ((b.leviPairing J).mem_extendedAffineWeylGroup_iff.mp hf).1
     rw [AffineEquiv.linearHom_apply] at hgf
@@ -160,7 +173,7 @@ variable {b} in
 /-- **The stabilizer of a dominant cocharacter.** Let `y` be a dominant cocharacter and let `J` be
 the set of simple roots vanishing on `y`. The elements of `N ⋊ W` whose linear part fixes `y` are
 those of the Iwahori–Weyl group of `M_J`. -/
-theorem mem_extendedAffineWeylGroup_leviPairing_iff {y : N}
+theorem mem_extendedAffineWeylGroup_leviPairing_setOf_root'_eq_zero_iff {y : N}
     (hy : y ∈ dominantChamber P.flip b.flip) {f : N ≃ᵃ[ℤ] N} :
     f ∈ (b.leviPairing {j | P.root' j y = 0}).extendedAffineWeylGroup ↔
       f ∈ P.extendedAffineWeylGroup ∧ f.linear y = y := by

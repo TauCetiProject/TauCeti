@@ -127,8 +127,8 @@ theorem alcoveShift_cocharacterTranslation (x : Multiplicative N) (j : ι) :
   classical
   simp [alcoveShift_def]
 
-/-- **An element `v` of the finite Weyl group shifts the alcove along `v αᵢ`** only if exactly one
-of `αᵢ` and `v αᵢ` is positive. -/
+/-- **An element `v` of the finite Weyl group does not shift the alcove along `v αᵢ`** exactly when
+`αᵢ` and `v αᵢ` have the same sign. -/
 theorem alcoveShift_weylGroupToExtendedAffine_eq_zero_iff (v : P.weylGroup) (i : ι) :
     b.alcoveShift (P.weylGroupToExtendedAffine v) (P.weylGroupToPerm v i) = 0 ↔
       (b.IsPos (P.weylGroupToPerm v i) ↔ b.IsPos i) := by

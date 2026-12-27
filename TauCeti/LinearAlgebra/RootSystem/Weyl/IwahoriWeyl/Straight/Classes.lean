@@ -32,8 +32,8 @@ An exponent `n ≠ 0` is *admissible* for an element `w` of `N ⋊ W` if `σⁿ 
 twisted norm `w · σ w ⋯ σ^(n-1) w` is a translation (`MonoidHom.IsNormTranslation`). The argument
 below uses twisted norms for admissible exponents, and it compares two elements at a common
 admissible exponent. Only its conjugacy step in a Levi subgroup,
-`RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`, is stated for an arbitrary exponent
-`n ≠ 0`.
+`RootPairing.Base.twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion`, is stated for an
+arbitrary exponent `n ≠ 0`.
 
 * A straight element `w` has an admissible exponent. Let its norm be the translation by `x`. Let `y`
   be the dominant element of the Weyl orbit of `x`, and let `J` be the set of simple roots vanishing
@@ -52,10 +52,10 @@ admissible exponent. Only its conjugacy step in a Levi subgroup,
 
 * `RootPairing.Base.exists_leviInclusion_eq_of_isStraight`: the normal form of a straight element in
   the centralizer of its dominant Newton point.
-* `RootPairing.Base.mk_leviInclusion_eq_mk_leviInclusion`: let `M_J` be a standard Levi subgroup
-  whose roots are permuted by `δ`. Two elements of `N ⋊ W_J` of length zero for `M_J` are
-  `σ`-conjugate in `N ⋊ W` if their `n`-th twisted norms have the same translation part for some
-  `n ≠ 0`, admissible or not, and they have the same Kottwitz class for `P`.
+* `RootPairing.Base.twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion`: let `M_J` be a
+  standard Levi subgroup whose roots are permuted by `δ`. Two elements of `N ⋊ W_J` of length zero
+  for `M_J` are `σ`-conjugate in `N ⋊ W` if their `n`-th twisted norms have the same translation
+  part for some `n ≠ 0`, admissible or not, and they have the same Kottwitz class for `P`.
 * `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_isStraight`: **two straight elements are
   `σ`-conjugate exactly when they have the same dominant Newton point and the same Kottwitz class**.
 * `RootPairing.Base.injOn_twistedConjClassesNewtonPoint_twistedConjClassesToCoinvariants`: the same
@@ -140,7 +140,8 @@ theorem exists_leviInclusion_eq_of_isStraight [P.IsReduced] [P.flip.IsReduced] [
     rwa [show (P.extendedAffineWeylGroup.subtype g).linear x = y by simp [g, hvy]] at h'
   obtain ⟨hδy, hfy⟩ := hf.coweightEquiv_symm_eq_and_linear_eq hδ hσ hy
   obtain ⟨f, hfeq⟩ := mem_range_leviInclusion_iff.mpr <|
-    (mem_extendedAffineWeylGroup_leviPairing_iff hy).mpr ⟨(g * w * (σ g)⁻¹).property, hfy⟩
+    (mem_extendedAffineWeylGroup_leviPairing_setOf_root'_eq_zero_iff hy).mpr
+      ⟨(g * w * (σ g)⁻¹).property, hfy⟩
   refine ⟨g, f, hfeq, fun i ↦ ?_, hfeq ▸ hf⟩
   have hw : ∀ j, P.root' j x = 0 → b.alcoveShift w j = 0 := fun j hj ↦
     ((isStraight_iff_alcoveShift hδ hσ h.mem_periodicPts).mp hs).1 j
@@ -179,9 +180,9 @@ automorphism `μ φ`, which permutes the roots of the Levi subgroup of `J`, and 
 by `μ φ`. Take two elements of the Iwahori–Weyl group `N ⋊ W_J` of this Levi subgroup which do not
 move its fundamental alcove. If their `n`-th twisted norms have the same translation part for some
 `n ≠ 0`, and they have the same Kottwitz class for the whole group, then their images in `N ⋊ W` are
-`σ`-conjugate there. The proof shows more, that they are already conjugate in `N ⋊ W_J` under the
-restriction of `σ`. -/
-theorem mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ] {μ : Γ →* P.Aut} {φ : Γ}
+`σ`-conjugate there. -/
+theorem twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion {Γ : Type*} [Monoid Γ]
+    {μ : Γ →* P.Aut} {φ : Γ}
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ)) (hb : μ φ ∈ b.basedAut)
     (hσ : ∀ f, σ f = P.conjExtendedAffineWeylGroup (μ φ) f) {J : Set b.support}
     (hJ : ∀ i, (μ φ).indexEquiv i ∈ leviRoots P b J ↔ i ∈ leviRoots P b J)
@@ -267,7 +268,7 @@ theorem twistedConjClasses_mk_eq_mk_iff_of_isStraight (hb : μ φ ∈ b.basedAut
   obtain ⟨g₁, f₁, hf₁, hs₁, hn₁⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hv h₁' rfl
   obtain ⟨g₂, f₂, hf₂, hs₂, hn₂⟩ := exists_leviInclusion_eq_of_isStraight hb hσ hw h₂' hy
   have hφy := (hn₁.coweightEquiv_symm_eq_and_linear_eq hb hσ hdom).1
-  have hmk := mk_leviInclusion_eq_mk_leviInclusion hφ hb hσ
+  have hmk := twistedConjClasses_mk_leviInclusion_eq_mk_leviInclusion hφ hb hσ
     (indexEquiv_mem_leviRoots_iff_of_coweightEquiv_symm_eq hdom hφy) hs₁ hs₂ hn₁.ne_zero
     (by rw [twistedNorm_eq_cocharacterTranslation hn₁, twistedNorm_eq_cocharacterTranslation hn₂])
     <| by
