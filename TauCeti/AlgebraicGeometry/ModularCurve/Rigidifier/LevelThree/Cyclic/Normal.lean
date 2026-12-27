@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Normal
 # Normality of the coarse cyclic moduli scheme
 
 When N is invertible on the universal level-three base, the marked parameter is smooth over B.
-If B is locally Noetherian and normal, so is the marked parameter. Normality of the coarse
+If B is normal, so is the marked parameter. Normality of the coarse
 curve follows from normality of glued finite group quotients.
 
 ## References
@@ -32,9 +32,9 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable (B : Scheme.{u}) (N : ℕ)
 
-/-- The quotient is normal over a locally Noetherian normal base when N is invertible
+/-- The quotient is normal over a normal base when N is invertible
 on the universal level-three base. -/
-theorem isNormalScheme_cyclicInvariantQuotient [IsLocallyNoetherian B] [IsNormalScheme B]
+theorem isNormalScheme_cyclicInvariantQuotient [IsNormalScheme B]
     (hN : ∀ x : (EllObj.universalLevelThree B).base,
       (N : (EllObj.universalLevelThree B).base.residueField x) ≠ 0) :
     IsNormalScheme (cyclicInvariantQuotient B N) := by
@@ -42,7 +42,6 @@ theorem isNormalScheme_cyclicInvariantQuotient [IsLocallyNoetherian B] [IsNormal
   have : SmoothOfRelativeDimension 1 V.structureMap :=
     smoothOfRelativeDimension_gammaOneLevelThreeFamily_structureMap B N hN
   have : Smooth V.structureMap := SmoothOfRelativeDimension.smooth 1 V.structureMap
-  have : IsLocallyNoetherian V.base := LocallyOfFiniteType.isLocallyNoetherian V.structureMap
   have : IsNormalScheme V.base := IsNormalScheme.of_smooth V.structureMap
   exact InvariantQuotient.isNormalScheme_quotient (gammaOneLevelThreeBaseAction B N)
 

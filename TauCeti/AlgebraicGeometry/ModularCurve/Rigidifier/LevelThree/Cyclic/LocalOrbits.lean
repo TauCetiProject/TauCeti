@@ -61,9 +61,19 @@ theorem exists_isOpenCover_comp_gammaOneLevelThreeAction_eq
       (f ≫ (gammaOneLevelThreeAction B N k).asIso.hom) g
   refine ⟨W, .mk (top_unique fun x _ ↦ ?_), fun k ↦ (hW k (W k).ι).mpr (by simp)⟩
   let v := X.base.fromSpecAlgebraicClosure x
-  obtain ⟨k, hk⟩ := exists_comp_gammaOneLevelThreeAction_eq_of_geometricPoint x (hN x) f g h
+  let t := X.baseChangeFunctorHom (Over.mk v)
+  have hn : (N : AlgebraicClosure (X.base.residueField x)) ≠ 0 := by
+    rw [← map_natCast (algebraMap (X.base.residueField x) _)]
+    exact (map_ne_zero _).mpr (hN x)
+  have ht : (gammaZero B N).map (t ≫ f).op (gammaOneLevelThreeCyclic B N) =
+      (gammaZero B N).map (t ≫ g).op (gammaOneLevelThreeCyclic B N) := by
+    simp only [op_comp, Functor.map_comp_apply, h]
+  obtain ⟨k, hk⟩ := exists_comp_gammaOneLevelThreeAction_eq_of_isSepClosed
+    (b := v ≫ X.structureMap) (E := X.curve.baseChange v) hn (t ≫ f) (t ≫ g) ht
   apply Opens.mem_iSup.mpr
-  exact ⟨k, (hW k v).mp hk ⟨default, X.base.fromSpecAlgebraicClosure_apply x _⟩⟩
+  refine ⟨k, (hW k v).mp ?_ ⟨default, X.base.fromSpecAlgebraicClosure_apply x _⟩⟩
+  rw [← Category.assoc]
+  exact hk
 
 /-- A scheme morphism invariant under changes of markings takes equal values on any two
 classifying maps for the same cyclic subgroup, when N is invertible on the source base. -/

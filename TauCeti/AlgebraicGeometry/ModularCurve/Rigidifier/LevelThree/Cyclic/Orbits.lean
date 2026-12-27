@@ -26,37 +26,26 @@ open CategoryTheory MonoidalCategory CartesianMonoidalCategory Opposite Algebrai
 
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
-variable {B : Scheme.{u}} {N : ℕ} {X : EllObj B}
+variable {B : Scheme.{u}} {N : ℕ} {K : Type u} [Field K] [IsSepClosed K]
 
-/-- At a point where N is invertible, two markings of the same cyclic subgroup become
-equal over the algebraic closure of the residue field after one change of markings. -/
-theorem exists_comp_gammaOneLevelThreeAction_eq_of_geometricPoint
-    (x : X.base) (hN : (N : X.base.residueField x) ≠ 0)
-    (f g : X ⟶ gammaOneLevelThreeFamily B N)
+/-- Over a separably closed field where N is invertible, two markings of the same cyclic
+subgroup differ by a simultaneous change of generator and level-three basis. -/
+theorem exists_comp_gammaOneLevelThreeAction_eq_of_isSepClosed
+    {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))} (hN : (N : K) ≠ 0)
+    (f g : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N)
     (h : (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) =
       (gammaZero B N).map g.op (gammaOneLevelThreeCyclic B N)) :
-    let t := X.baseChangeFunctorHom (Over.mk (X.base.fromSpecAlgebraicClosure x))
-    ∃ k : CyclicLevelThreeGroup N, t ≫ f ≫ (gammaOneLevelThreeAction B N k).asIso.hom = t ≫ g := by
+    ∃ k : CyclicLevelThreeGroup N, f ≫ (gammaOneLevelThreeAction B N k).asIso.hom = g := by
   let R := gammaOneLevelThreeRepresentableBy B N
-  let K := AlgebraicClosure (X.base.residueField x)
-  let v := X.base.fromSpecAlgebraicClosure x
-  let b := v ≫ X.structureMap
-  let E := X.curve.baseChange v
   let Y : EllObj B := ⟨_, b, E⟩
-  let t := X.baseChangeFunctorHom (Over.mk v)
-  have hn : (N : K) ≠ 0 := by
-    rw [← map_natCast (algebraMap (X.base.residueField x) K)]
-    exact (map_ne_zero _).mpr hN
-  have hc : (gammaOneToGammaZero B N).app _ (R.homEquiv (t ≫ f)).1 =
-      (gammaOneToGammaZero B N).app _ (R.homEquiv (t ≫ g)).1 := by
+  have hc : (gammaOneToGammaZero B N).app _ (R.homEquiv f).1 =
+      (gammaOneToGammaZero B N).app _ (R.homEquiv g).1 := by
     rw [gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
       gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst]
-    simp only [op_comp, Functor.map_comp_apply, h]
-  -- Y is the base change along v. Use the explicit triple so the field-point action lemmas
-  -- match the two markings without unfolding the base change functor.
-  let a : (gammaOne B N ⊗ gammaNaive B 3).obj (op Y) := R.homEquiv (t ≫ f)
-  let z : (gammaOne B N ⊗ gammaNaive B 3).obj (op Y) := R.homEquiv (t ≫ g)
-  obtain ⟨u, hu, _⟩ := existsUnique_gammaOneDiamondHom_app_eq b E hn a.1 z.1 hc
+    exact h
+  let a : (gammaOne B N ⊗ gammaNaive B 3).obj (op Y) := R.homEquiv f
+  let z : (gammaOne B N ⊗ gammaNaive B 3).obj (op Y) := R.homEquiv g
+  obtain ⟨u, hu, _⟩ := existsUnique_gammaOneDiamondHom_app_eq b E hN a.1 z.1 hc
   have h₃ : ((3 : ℕ) : K) ≠ 0 :=
     (Spec.natCast_residueField_ne_zero_iff default).mp
       ((naiveLevelEquiv Y a.2).property.natCast_residueField_ne_zero default)
@@ -71,7 +60,7 @@ theorem exists_comp_gammaOneLevelThreeAction_eq_of_geometricPoint
       Matrix.GeneralLinearGroup.adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)]
     exact hm.symm
   refine ⟨⟨u, γ⟩, R.homEquiv.injective ?_⟩
-  rw [← Category.assoc, homEquiv_comp_gammaOneLevelThreeAction]
+  rw [homEquiv_comp_gammaOneLevelThreeAction]
   exact Prod.ext hu hγ
 
 end TauCeti.AlgebraicGeometry.ModuliProblem
