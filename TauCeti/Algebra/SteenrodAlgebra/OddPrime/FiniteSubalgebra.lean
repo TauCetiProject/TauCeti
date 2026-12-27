@@ -56,6 +56,14 @@ the mod `p` Steenrod algebra. -/
 def finiteGenerators (n : ℕ) : Set (OddPrimeSteenrodAlgebra p) :=
   insert bockstein (reducedPower '' {i | i ≠ 0 ∧ i < p ^ n})
 
+theorem finiteGenerators_def (n : ℕ) :
+    finiteGenerators p n = insert bockstein (reducedPower '' {i | i ≠ 0 ∧ i < p ^ n}) := (rfl)
+
+/-- The generators are `β` and the `P^i` with `0 < i < p^n`. -/
+theorem mem_finiteGenerators_iff {n : ℕ} {a : OddPrimeSteenrodAlgebra p} :
+    a ∈ finiteGenerators p n ↔ a = bockstein ∨ ∃ i, i ≠ 0 ∧ i < p ^ n ∧ reducedPower i = a := by
+  simp [finiteGenerators_def, and_assoc]
+
 /-- A property holds for the generators if and only if it holds for `β` and for the `P^i` with
 `0 < i < p^n`. -/
 theorem forall_mem_finiteGenerators_iff {n : ℕ} {P : OddPrimeSteenrodAlgebra p → Prop} :

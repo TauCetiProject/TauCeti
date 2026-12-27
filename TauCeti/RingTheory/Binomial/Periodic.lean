@@ -102,8 +102,7 @@ theorem dvd_choose_iff {p : ℕ} [hp : Fact p.Prime] {r : ℤ} {s : ℕ} :
 
 /-- For a prime `p` there is a bounded function `f` on the integers with
 `f (r + (p - 1) * s) < f r` for all `r` and all `0 < s < p ^ n` for which `p` does not divide
-`binom(r, s)`. So a walk on the integers with such steps is finite. The function constructed in the
-proof reverses the order of the `n` lowest base-`p` digits. -/
+`binom(r, s)`. So a walk on the integers with such steps is finite. -/
 theorem exists_forall_add_mul_lt_of_not_dvd_choose (p : ℕ) [hp : Fact p.Prime] (n : ℕ) :
     ∃ f : ℤ → ℕ, (∀ r, f r < p ^ n) ∧ ∀ (r : ℤ) (s : ℕ), s < p ^ n → s ≠ 0 →
       ¬ (p : ℤ) ∣ _root_.Ring.choose r s → f (r + (p - 1) * s) < f r := by
@@ -112,6 +111,7 @@ theorem exists_forall_add_mul_lt_of_not_dvd_choose (p : ℕ) [hp : Fact p.Prime]
   | zero => exact ⟨0, by simp, fun r s hs hs₀ ↦ by simp at hs; contradiction⟩
   | succ n ih =>
     obtain ⟨f, hf, hf'⟩ := ih
+    -- This function reverses the order of the `n + 1` lowest base-`p` digits of `r`.
     refine ⟨fun r ↦ (r % p).toNat * p ^ n + f (r / p), fun r ↦ ?_, fun r s hs hs₀ h ↦ ?_⟩
     · have h₀ := Int.emod_lt_of_pos r hp₀
       rw [pow_succ']

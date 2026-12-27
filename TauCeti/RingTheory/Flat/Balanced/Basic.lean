@@ -261,9 +261,9 @@ theorem exists_factorization_of_apply_eq_zero [BalancedFlat A M] {ι : Type*}
     rw [← Finsupp.single_finsetSum, hβ, Finsupp.single_zero]
 
 /-- Let `S i` be subalgebras of `A` and let `P i ⊆ M` be flat modules over `S i`, for `i` in the
-index set of a filter. If every element of `A` lies in `S i`, and every element of `M` in `P i`, for
-all large `i`, then `M` is flat over `A`. The `P i` need not be flat over a common ring, nor
-increase with `i`. -/
+index set of a nontrivial filter. If every element of `A` lies in `S i`, and every element of `M` in
+`P i`, for all large `i`, then `M` is flat over `A`. The `P i` need not be flat over a common ring,
+nor increase with `i`. -/
 theorem of_eventually_mem {R ι : Type*} [CommRing R] [Algebra R A] {l : Filter ι} [l.NeBot]
     (S : ι → Subalgebra R A) (P : ∀ i, Submodule (S i) M) [∀ i, BalancedFlat (S i) (P i)]
     (hS : ∀ a, ∀ᶠ i in l, a ∈ S i) (hP : ∀ x, ∀ᶠ i in l, x ∈ P i) : BalancedFlat A M := by
