@@ -12,14 +12,13 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import Mathlib.RingTheory.PowerSeries.Substitution
 public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Borel
-import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Algebra.BigOperators.Finset.Erase
+import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.MarkedPart
 import TauCeti.Order.Partition.Surjection
-import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Trigonometric
 
@@ -321,36 +320,15 @@ theorem _root_.PowerSeries.factorial_mul_coeff_prod {ι : Type*} [Fintype ι] [D
     (g : ι → R⟦X⟧) (n : ℕ) :
     (n ! : R) * coeff n (∏ i, g i) =
       ∑ f : Fin n → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) := by
-  induction n generalizing g with
-  | zero => simp [coeff_zero_eq_constantCoeff_apply, map_prod]
-  | succ n ih =>
-    -- `g' a` differentiates the factor labelled `a`, which adds one point to its block.
-    set g' : ι → ι → R⟦X⟧ := fun a i => if a = i then d⁄dX (g i) else g i
-    have hg' (a i : ι) (m : ℕ) : (m ! : R) * coeff m (g' a i) =
-        ((m + if a = i then 1 else 0)! : R) * coeff (m + if a = i then 1 else 0) (g i) := by
-      by_cases h : a = i
-      · simp only [g', h, ite_true, coeff_derivative, Nat.factorial_succ, Nat.cast_mul,
-          Nat.cast_succ]
-        ring
-      · simp [g', h]
-    have hsum : ∑ f : Fin (n + 1) → ι, ∏ i, ((#{j | f j = i})! : R) * coeff #{j | f j = i} (g i) =
-        ∑ a, ∑ h : Fin n → ι, ∏ i, ((#{j | h j = i})! : R) * coeff #{j | h j = i} (g' a i) := by
-      rw [← (Fin.consEquiv fun _ => ι).sum_comp, Fintype.sum_prod_type]
-      refine sum_congr rfl fun a _ => sum_congr rfl fun h _ => prod_congr rfl fun i _ => ?_
-      -- `Fin.cons a h` sends one more point to `a` than `h` does.
-      have hc : #{j | (Fin.consEquiv fun _ => ι) (a, h) j = i} =
-          #{j | h j = i} + if a = i then 1 else 0 := by
-        rw [Fin.card_filter_univ_succ']
-        simp [add_comm]
-      rw [hg', hc]
-    have hderiv : d⁄dX (∏ i, g i) = ∑ a, ∏ i, g' a i := by
-      rw [Derivation.leibniz_prod]
-      refine sum_congr rfl fun a _ => ?_
-      simp only [g', eq_comm (a := a), prod_ite_eq_mul_prod_erase (mem_univ a), smul_eq_mul]
-      exact mul_comm _ _
-    rw [hsum, ← sum_congr rfl fun a _ => ih (g' a), ← mul_sum, ← map_sum, ← hderiv,
-      coeff_derivative, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
-    ring
+  -- Group maps by their fibre sizes and cancel the factorials against the multinomial count.
+  have h := sum_piFinset_prod_card_filter_eq_sum_piAntidiag univ
+    (fun i m => (m ! : R) * coeff m (g i)) n
+  rw [Fintype.piFinset_univ] at h
+  rw [h, coeff_prod, ← sum_piAntidiag_eq_sum_finsuppAntidiag univ n
+    (fun m => ∏ i, coeff (m i) (g i)), mul_sum]
+  refine sum_congr rfl fun m hm => ?_
+  rw [prod_mul_distrib, ← mul_assoc, mul_comm (Nat.multinomial univ m : R),
+    ← Nat.cast_prod, ← Nat.cast_mul, Nat.multinomial_spec, (mem_piAntidiag.mp hm).1]
 
 omit [Algebra ℚ R] in
 /-- **Powers of power series without constant term.** If `g(0) = 0`, then `n!` times the

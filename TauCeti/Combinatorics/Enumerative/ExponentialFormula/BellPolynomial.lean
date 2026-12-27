@@ -11,6 +11,7 @@ public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Data.Nat.Choose.Sum
 import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Insert
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -187,9 +188,8 @@ theorem map_partialBell {S : Type*} [CommSemiring S] (f : R →+* S) (n k : ℕ)
 /-- **Homogeneity** (Comtet, Theorem 3.3A, p. 134): `B_{n,k}` is homogeneous of degree `k`. -/
 theorem isHomogeneous_partialBell (n k : ℕ) : (partialBell R n k).IsHomogeneous k := by
   refine IsHomogeneous.sum _ _ _ fun P hP => ?_
-  have := IsHomogeneous.prod P.parts (fun B => (X B.card : MvPolynomial ℕ R)) (fun _ => 1)
-    (fun B _ => isHomogeneous_X R _)
-  simpa [(Finset.mem_filter.mp hP).2] using this
+  simpa only [← Finset.prod_coe_sort P.parts, Fintype.card_coe, (Finset.mem_filter.mp hP).2] using
+    isHomogeneous_prod_X (R := R) (fun B : P.parts => B.val.card)
 
 /-- **Weight** (Comtet, Theorem 3.3A, p. 134): `B_{n,k}` is weighted homogeneous of weight `n`
 when `xᵢ` has weight `i`. -/
