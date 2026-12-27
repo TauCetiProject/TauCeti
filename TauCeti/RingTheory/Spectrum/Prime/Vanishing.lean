@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Spectrum.Prime.GenericFreeness
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.Smooth.Quotient
+import TauCeti.Algebra.Module.Torsion.Localization
+import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 
 /-!
 # Vanishing modulo a set of primes with zero intersection
@@ -25,7 +26,8 @@ its reductions vanish.
 ## Main results
 
 * `Module.subsingleton_tensorProduct_of_le_smul_top`: if a submodule `N` of `M` is contained in
-  `p • M`, and `N` and `M ⧸ N` are free at `p`, then the localization of `N` at `p` is zero.
+  `p • M`, `N` is free at `p`, and `M ⧸ N` is flat at `p`, then the localization of `N` at `p` is
+  zero.
 * `Module.eq_zero_of_forall_mem_smul_top_of_finiteType`: the vanishing criterion.
 
 ## References
@@ -43,35 +45,35 @@ namespace Module
 
 variable {A M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
 
-/-- Let `N` be a submodule of `M` such that `N` and `M ⧸ N` are free at the prime `p`. If `N` is
-contained in `p • M`, then the localization of `N` at `p` is zero. -/
+/-- Let `N` be a submodule of `M` such that `N` is free at the prime `p` and `M ⧸ N` is flat at
+`p`. If `N` is contained in `p • M`, then the localization of `N` at `p` is zero. -/
 theorem subsingleton_tensorProduct_of_le_smul_top {p : PrimeSpectrum A} {N : Submodule A M}
-    (hN : p ∈ freeLocus A N) (hQ : p ∈ freeLocus A (M ⧸ N))
+    (hN : p ∈ freeLocus A N)
+    [Module.Flat (Localization.AtPrime p.asIdeal)
+      (Localization.AtPrime p.asIdeal ⊗[A] (M ⧸ N))]
     (h : N ≤ p.asIdeal • (⊤ : Submodule A M)) :
     Subsingleton (Localization.AtPrime p.asIdeal ⊗[A] N) := by
   let A' := Localization.AtPrime p.asIdeal
   let m := IsLocalRing.maximalIdeal A'
   have hN' : Module.Free A' (A' ⊗[A] N) := (mem_freeLocus_iff_tensor p A').mp hN
-  have hQ' : Module.Free A' (A' ⊗[A] (M ⧸ N)) := (mem_freeLocus_iff_tensor p A').mp hQ
   let f : A' ⊗[A] N →ₗ[A'] A' ⊗[A] M := N.subtype.baseChange A'
   let g : A' ⊗[A] M →ₗ[A'] A' ⊗[A] (M ⧸ N) := N.mkQ.baseChange A'
-  have hf : Function.Injective f := Module.Flat.lTensor_preserves_injective_linearMap (M := A')
-    N.subtype N.subtype_injective
-  have hg : Function.Surjective g := LinearMap.lTensor_surjective A' N.mkQ_surjective
-  have hfg : LinearMap.ker g = LinearMap.range f :=
-    LinearMap.exact_iff.mp (lTensor_exact A' (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective)
+  have hf : Function.Injective f := by
+    have := Module.Flat.lTensor_preserves_injective_linearMap (M := A') N.subtype
+      N.subtype_injective
+    simpa only [f, ← LinearMap.baseChange_eq_lTensor] using this
+  have hg : Function.Surjective g := LinearMap.baseChange_surjective A' N.mkQ_surjective
+  have hfg : LinearMap.ker g = LinearMap.range f := by
+    have hex := lTensor_exact A' (LinearMap.exact_subtype_mkQ N) N.mkQ_surjective
+    rw [LinearMap.exact_iff] at hex
+    ext x
+    simpa only [f, g, LinearMap.mem_ker, LinearMap.mem_range, ← LinearMap.baseChange_eq_lTensor]
+      using SetLike.ext_iff.mp hex x
   have hle : LinearMap.range f ≤ m • ⊤ := by
-    rintro _ ⟨t, rfl⟩
-    induction t with
-    | add s t hs ht => rw [map_add]; exact add_mem hs ht
-    | tmul a y =>
-      have hy : (1 : A') ⊗ₜ[A] (y : M) ∈ m • (⊤ : Submodule A' (A' ⊗[A] M)) := by
-        refine Submodule.smul_induction_on (h y.property) (fun r hr x _ ↦ ?_) fun x x' hx hx' ↦ ?_
-        · rw [TensorProduct.tmul_smul, ← algebraMap_smul A' r]
-          exact Submodule.smul_mem_smul
-            ((IsLocalization.AtPrime.to_map_mem_maximal_iff A' p.asIdeal r).mpr hr) trivial
-        · rw [TensorProduct.tmul_add]; exact add_mem hx hx'
-      simpa [f, TensorProduct.smul_tmul'] using Submodule.smul_mem _ a hy
+    have hbc : N.baseChange A' ≤ m • ⊤ := by
+      simpa only [A', m, Submodule.baseChange_smul, Submodule.baseChange_top,
+        Localization.AtPrime.map_eq_maximalIdeal] using Submodule.baseChange_mono A' h
+    simpa only [f, Submodule.baseChange] using hbc
   have hmul : LinearMap.range f = m • LinearMap.range f := by
     rw [← hfg, ← LinearMap.ker_inf_smul_top_eq_smul_of_flat m g hg, hfg]
     exact (inf_eq_left.mpr hle).symm
@@ -102,19 +104,20 @@ theorem eq_zero_of_forall_mem_smul_top_of_finiteType [IsDomain A] [Module.IsTors
     have : a ∈ sInf S := Submodule.mem_sInf.mpr h
     rw [hS] at this
     exact ha this
-  have := hprime p hpS
-  have hp := hfree (a := ⟨p, this⟩) hap
+  have hp_prime := hprime p hpS
+  have hp := hfree (a := ⟨p, hp_prime⟩) hap
   have hle : N.restrictScalars A ≤ p • (⊤ : Submodule A M) := by
     intro y hy
     obtain ⟨b, rfl⟩ := Submodule.mem_span_singleton.mp hy
     exact Submodule.smul_top_le_comap_smul_top p (Algebra.lsmul A A M b) (hx p hpS)
-  have := subsingleton_tensorProduct_of_le_smul_top (p := ⟨p, this⟩) (N := N.restrictScalars A)
-    hp.1 hp.2 hle
-  have hx0 : (1 : Localization.AtPrime p) ⊗ₜ[A]
-      (⟨x, Submodule.mem_span_singleton_self x⟩ : N.restrictScalars A) = 0 := Subsingleton.elim _ _
-  obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff p.primeCompl
-    (TensorProduct.mk A (Localization.AtPrime p) (N.restrictScalars A) 1)).mp hx0
-  have hs' : (s : A) • x = 0 := by simpa [Submonoid.smul_def] using congrArg Subtype.val hs
-  exact (smul_eq_zero_iff_right fun h0 : (s : A) = 0 ↦ s.property (by simp [h0])).mp hs'
+  have : Module.Free (Localization.AtPrime p)
+      (Localization.AtPrime p ⊗[A] (M ⧸ N.restrictScalars A)) :=
+    (mem_freeLocus_iff_tensor ⟨p, hp_prime⟩ _).mp hp.2
+  have := subsingleton_tensorProduct_of_le_smul_top (p := ⟨p, hp_prime⟩) (N := N.restrictScalars A)
+    hp.1 hle
+  have := (Module.IsTorsionFree.mk_one_injective_of_isLocalization (N := N.restrictScalars A)
+    (Localization.AtPrime p) p.primeCompl_le_nonZeroDivisors).subsingleton
+  exact congrArg Subtype.val
+    (Subsingleton.elim (⟨x, Submodule.mem_span_singleton_self x⟩ : N.restrictScalars A) 0)
 
 end Module
