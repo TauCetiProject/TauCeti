@@ -27,9 +27,11 @@ sum of the signs of these crossings (`TauCeti.OrientedPDCode.writhe_reverseCompo
 For a planar code this gives a parity statement in the spirit of the Jordan curve theorem.
 Two oriented codes on the same planar code have the same number of negative crossings modulo `2`
 (`TauCeti.OrientedPDCode.negativeCrossingCount_mod_two_congr_toPDCode`). Together with the
-positive/negative crossing-count formulas, this says that reversal changes the writhe by a
-multiple of `4` (`TauCeti.OrientedPDCode.four_dvd_writhe_reverseComponents_sub`). The writhe
-formula then makes the signed mixed-crossing count even
+positive/negative crossing-count formulas, this says that any two orientations of the same
+planar PD-code have writhes congruent modulo `4`
+(`TauCeti.OrientedPDCode.four_dvd_writhe_sub_of_toPDCode_eq`). In particular, reversal changes the
+writhe by a multiple of `4` (`TauCeti.OrientedPDCode.four_dvd_writhe_reverseComponents_sub`). The
+writhe formula then makes the signed mixed-crossing count even
 (`TauCeti.OrientedPDCode.even_sum_crossingSign_apply_crossingComponentOfHalfEdge_ne`). As every
 sign is `1` or `-1`, Mathlib's finite-sum parity lemma makes the number of mixed crossings even as
 well (`TauCeti.OrientedPDCode.even_card_apply_crossingComponentOfHalfEdge_ne`). Selecting a single
@@ -224,16 +226,8 @@ theorem sum_crossingSign_reverseComponents_apply_crossingComponentOfHalfEdge_ne 
 
 /-- **Planar codes: reversing components changes the writhe by a multiple of `4`.** -/
 theorem four_dvd_writhe_reverseComponents_sub (hD : D.toPDCode.IsPlanar) :
-    (4 : ℤ) ∣ (D.reverseComponents S).writhe - D.writhe := by
-  have hmod := negativeCrossingCount_mod_two_congr_toPDCode hD
-    (D.reverseComponents_toPDCode S).symm
-  have hcountD := D.positiveCrossingCount_add_negativeCrossingCount
-  have hcountR := (D.reverseComponents S).positiveCrossingCount_add_negativeCrossingCount
-  have hwritheD := D.writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
-  have hwritheR := (D.reverseComponents S).writhe_eq_positiveCrossingCount_sub_negativeCrossingCount
-  refine ⟨(D.negativeCrossingCount / 2 : ℤ) -
-    ((D.reverseComponents S).negativeCrossingCount / 2 : ℤ), ?_⟩
-  omega
+    (4 : ℤ) ∣ (D.reverseComponents S).writhe - D.writhe :=
+  four_dvd_writhe_sub_of_toPDCode_eq hD (D.reverseComponents_toPDCode S).symm
 
 /-- **Planar codes: the mixed signs have an even sum.** In a planar code, the sum of the signs of
 the crossings between the selected components and the others is even, so half of it is an
