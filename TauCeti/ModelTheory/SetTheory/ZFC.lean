@@ -54,6 +54,9 @@ satisfies the instances of the Separation schema with parameters indexed by any 
   `FirstOrder.Language.set.foundation`, `FirstOrder.Language.set.choice`: the single axioms.
 * `FirstOrder.Language.set.separation`, `FirstOrder.Language.set.replacement`: the instances of
   the Separation and Replacement schemas for a formula.
+* `FirstOrder.Language.set.imageFormula`, `FirstOrder.Language.set.realize_imageFormula`: the
+  formula `∃ x, x ∈ A ∧ φ(x, y)` defining the image of a set under a relation, and its
+  satisfaction.
 * `FirstOrder.Language.Theory.zf`, `FirstOrder.Language.Theory.zfc`: the theories ZF and ZFC.
 * `FirstOrder.Language.Theory.mem_zf_iff`, `FirstOrder.Language.Theory.mem_zfc_iff`: the sentences
   of ZF and ZFC.
@@ -161,6 +164,16 @@ def replacement [Finite α] (φ : Language.set.Formula (α ⊕ Fin 2)) : Languag
       ∃' ∀' (mem.boundedFormula₂ &2 &0 ⟹
         ∃' (mem.boundedFormula₂ &3 &1 ⊓ BoundedFormula.relabel (k := 0) (Sum.map id ![2, 3]) φ)))
 
+/-- The formula `∃ x, x ∈ A ∧ φ(x, y)` in the distinguished variable `y`, for a formula `φ` with
+parameters `α` and two distinguished variables `x` and `y`. Its parameters are those of `φ` and a
+further parameter `A`: it defines the image of `A` under the relation defined by `φ`, and
+separating a set containing that image by it gives the image itself. -/
+def imageFormula (φ : Language.set.Formula (α ⊕ Fin 2)) :
+    Language.set.Formula ((α ⊕ Fin 1) ⊕ Fin 1) :=
+  ∃' (mem.boundedFormula₂ &0 (Term.var (Sum.inl (Sum.inl (Sum.inr 0)))) ⊓
+    BoundedFormula.relabel (k := 0)
+      (Sum.elim (fun a ↦ Sum.inl (Sum.inl (Sum.inl a))) ![Sum.inr 0, Sum.inl (Sum.inr 0)]) φ)
+
 variable {M : Type*} [Language.set.Structure M]
 
 /-! ### Satisfaction of the axioms -/
@@ -249,6 +262,22 @@ theorem realize_replacement [Finite α] (φ : Language.set.Formula (α ⊕ Fin 2
   simp only [replacement, Sentence.Realize, Formula.realize_iAlls, Formula.realize_relabel]
   simp [Formula.Realize, Matrix.empty_eq (default : Fin 0 → M), Sum.elim_comp_map, ← FinVec.map_eq,
     FinVec.map, FinVec.seq, Matrix.vecTail, ExistsUnique]
+
+/-- The formula `∃ x, x ∈ A ∧ φ(x, y)` holds at `y` exactly when some element `x` of `A` satisfies
+`φ(x, y)`. -/
+@[simp]
+theorem realize_imageFormula (φ : Language.set.Formula (α ⊕ Fin 2)) (v : α ⊕ Fin 1 → M) (y : M) :
+    (imageFormula φ).Realize (Sum.elim v ![y]) ↔
+      ∃ x : M, RelMap mem ![x, v (Sum.inr 0)] ∧ φ.Realize (Sum.elim (v ∘ Sum.inl) ![x, y]) := by
+  simp only [imageFormula, Formula.Realize, realize_ex, realize_inf,
+    Formula.boundedFormula_realize_relabel]
+  refine exists_congr fun x ↦ and_congr (by simp [Fin.snoc])
+    (iff_of_eq (congrArg (fun w ↦ BoundedFormula.Realize φ w default) ?_))
+  funext i
+  match i with
+  | .inl _ => rfl
+  | .inr 0 => simp [Fin.snoc]
+  | .inr 1 => simp
 
 /-- A structure whose membership relation is well-founded satisfies Foundation. -/
 theorem realize_foundation_of_wellFounded

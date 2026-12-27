@@ -22,21 +22,25 @@ instance of the Replacement schema
 under a function defined by a formula over `M[G]` is itself an element of `M[G]`
 (`TauCeti.Forcing.CodedPreorder.exists_forall_mem_iff_exists_mem_realize_extension`).
 
-Let `A = σ[G]` for a ground name `σ` coded by `x ∈ M`, and `φ(X, Y)` a formula whose parameters are
-assigned ground names. The candidate values are collected in the ground. The relation between a
-pair `⟨π, r⟩` of a set `π` and a condition `r`, and a name code `μ ∈ M`, saying that `r` forces
-`φ` at the names coded by `π` and `μ`, is definable over `M` by the definability of forcing
-(`TauCeti.Forcing.CodedPreorder.definable_forces_sumElim`). By Collection in `M`
-(`ZFSet.IsTransitive.exists_mem_forall_exists_mem_of_definable`), applied to the set of the pairs
-`⟨π, r⟩` of an entry of a pair of `x` and a condition, some `b ∈ M` contains, for each such pair
-that has one, a name code `μ` with `r ⊩ φ(π, μ)`. The pairs `⟨μ, p⟩` of a name code `μ ∈ b` and a
-condition `p` code a ground name `ρ`, whose valuation at the nonempty `G` consists of the
-valuations of the name codes in `b`.
+Only the finitely many parameters occurring free in a formula matter
+(`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`), so it suffices to treat formulas
+whose parameters are indexed by a finite type. Let `A = σ[G]` for a ground name `σ` coded by
+`x ∈ M`, and `φ(X, Y)` a formula whose parameters are assigned ground names. The candidate values
+are bounded in the ground (`TauCeti.Forcing.CodedPreorder.exists_mem_forall_forces_exists_mem`).
+The relation between a pair `⟨π, r⟩` of a set `π` and a condition `r`, and a name code `μ ∈ M`,
+saying that `r` forces `φ` at the names coded by `π` and `μ`, is definable over `M` by the
+definability of forcing (`TauCeti.Forcing.CodedPreorder.definable_forces_sumElim`). By Collection
+in `M` (`ZFSet.IsTransitive.exists_mem_forall_exists_mem_of_definable`), applied to the set of the
+pairs `⟨π, r⟩` of an entry of a pair of `x` and a condition, some `b ∈ M` contains, for each such
+pair that has one, a name code `μ` with `r ⊩ φ(π, μ)`. The pairs `⟨μ, p⟩` of a name code `μ ∈ b`
+and a condition `p` code a ground name `ρ`
+(`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val`), whose valuation at the
+nonempty `G` contains the valuations of the name codes in `b`.
 
 Its valuation `B = ρ[G]` collects the values of `φ` on `A`. An element `X` of `A` is the valuation
 of `π` for some pair `⟨π, q⟩ ∈ x` with `q ∈ G`. If `φ(X, Y)` holds in `M[G]` for some `Y`, the
 valuation of a ground name, then by the truth lemma
-(`TauCeti.Forcing.CodedPreorder.realize_toExtension_iff_exists_forces`) some `r ∈ G` forces it,
+(`TauCeti.Forcing.CodedPreorder.realize_sumElim_toExtension_iff`) some `r ∈ G` forces it,
 so `b` contains a name code `μ` with `r ⊩ φ(π, μ)`, and by the truth lemma again `φ(X, μ[G])`
 holds, with `μ[G] ∈ B`. The value `μ[G]` need not be `Y`, which is why the argument gives
 Collection; Replacement, whose formula defines a function on `A`, follows. Neither Choice in `M`
@@ -44,6 +48,9 @@ nor a weakest condition is used.
 
 ## Main declarations
 
+* `TauCeti.Forcing.CodedPreorder.exists_mem_forall_forces_exists_mem`: the candidate names forced
+  as values of a formula at the name codes of an element of the ground are bounded by an element
+  of the ground.
 * `TauCeti.Forcing.CodedPreorder.exists_forall_exists_mem_realize_extension`: the generic
   extension satisfies Collection.
 * `TauCeti.Forcing.CodedPreorder.realize_replacement_extension`: the generic extension satisfies
@@ -73,32 +80,14 @@ namespace TauCeti.Forcing.CodedPreorder
 open FirstOrder Language ZFSet Order
 
 variable {M : ZFSet.{u}} {P : CodedPreorder M} (hM : M.IsTransitive) [M ⊨ Theory.zf]
-  {α : Type*} [Finite α]
+  {α : Type*}
 include hM
-
-/-- The truth lemma at a formula with parameters and two further variables, assigned the ground
-names `v` and `τ`. -/
-private theorem realize_sumElim_toExtension_iff {G : PFilter P.Cond}
-    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2))
-    (v : α → P.groundNames) (τ : Fin 2 → P.groundNames) :
-    φ.Realize (Sum.elim (PName.toExtension (G : Set P.Cond) ∘ v)
-        ![PName.toExtension (G : Set P.Cond) (τ 0), PName.toExtension (G : Set P.Cond) (τ 1)]) ↔
-      ∃ p ∈ G, PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 p := by
-  have h : PName.toExtension (G : Set P.Cond) ∘ Sum.elim v τ = Sum.elim
-      (PName.toExtension (G : Set P.Cond) ∘ v)
-      ![PName.toExtension (G : Set P.Cond) (τ 0), PName.toExtension (G : Set P.Cond) (τ 1)] := by
-    rw [Sum.comp_elim]
-    congr 1
-    funext i
-    fin_cases i <;> rfl
-  rw [← realize_toExtension_iff_exists_forces hM hG, h, Formula.Realize]
-  exact iff_of_eq (congrArg _ (Subsingleton.elim _ _))
 
 /-- Over a transitive model `M` of ZF, the relation between a pair `⟨π, r⟩` of a set and a
 condition, and a set `μ`, saying that `π` and `μ` are name codes and `r` forces a formula `φ` at
 the names they code, its parameters assigned the ground names `v`, is definable over `M`. -/
-private theorem definable_exists_eq_pair_forces (φ : Language.set.Formula (α ⊕ Fin 2))
-    (v : α → P.groundNames) :
+private theorem definable_exists_eq_pair_forces [Finite α]
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (v : α → P.groundNames) :
     (Set.univ : Set M).Definable Language.set {w : Fin 2 → M |
       ∃ π, ∃ r : P.Cond, (w 0 : ZFSet.{u}) = pair π r.val ∧ ∃ τ : Fin 2 → P.groundNames,
         (∀ i, P.IsNameCode (![π, (w 1 : ZFSet.{u})] i) ∧
@@ -134,28 +123,85 @@ private theorem definable_exists_eq_pair_forces (φ : Language.set.Formula (α �
   · rintro ⟨π, r, he, hc, τ, hτ, hF⟩
     exact ⟨π, ⟨r, hc⟩, he, τ, hτ, hF⟩
 
-omit [Finite α] in
-/-- For an element `b` of `M`, the pairs `⟨μ, p⟩` of a name code `μ ∈ b` and a condition `p` code a
-ground name, whose valuation at a nonempty set of conditions contains the valuations of the names
-coded in `b`. -/
-private theorem exists_mem_groundNames_forall_mem_mk_val {b : ZFSet.{u}} (hbM : b ∈ M) :
-    ∃ ρ ∈ P.groundNames, ∀ G : Set P.Cond, G.Nonempty → ∀ μ ∈ b, P.IsNameCode μ →
-      ZFSet.mk ((P.decodeName μ).val G) ∈ ZFSet.mk (ρ.val G) := by
-  have hyM : prod (b.sep P.IsNameCode) P.carrier ∈ M :=
-    hM.prod_mem (hM.sep_mem_of_definable (definable_isNameCode hM) hbM) P.carrier.prop
-  have hy : P.IsNameCode (prod (b.sep P.IsNameCode) P.carrier) := by
-    refine isNameCode_iff.2 fun z hz ↦ ?_
-    obtain ⟨μ, hμ, p, hp, rfl⟩ := mem_prod.1 hz
-    exact ⟨μ, p, hp, rfl, (mem_sep.1 hμ).2⟩
-  refine ⟨_, decodeName_mem_groundNames hyM hy, fun G ⟨p, hp⟩ μ hμb hμ ↦ ?_⟩
-  exact mem_mk_val_decodeName_iff.2
-    ⟨μ, p, hp, pair_mem_prod.2 ⟨mem_sep.2 ⟨hμb, hμ⟩, p.mem_carrier⟩, rfl⟩
+/-- **The ground bounds the candidate names.** Let `M` be a transitive model of ZF, `P` a preorder
+coded in `M`, `a` an element of `M`, and `φ(X, Y)` a formula of set theory with parameters indexed
+by a finite type, assigned ground names `v`. Some element `b` of `M` contains, for each name code
+`π ∈ a`, each condition `r` and all ground names `τ` with `τ 0` the name coded by `π` and
+`r ⊩ φ(τ 0, τ 1)`, a name code `μ` such that `r ⊩ φ(τ 0, μ)`. No filter is involved: this is
+Collection in `M` applied to the forcing relation, which is definable over `M`. -/
+theorem exists_mem_forall_forces_exists_mem [Finite α] {a : ZFSet.{u}} (haM : a ∈ M)
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (v : α → P.groundNames) :
+    ∃ b ∈ M, ∀ π ∈ a, P.IsNameCode π → ∀ (r : P.Cond) (τ : Fin 2 → P.groundNames),
+      (τ 0 : PName.{u + 1, u} P.Cond) = P.decodeName π →
+      PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 r →
+        ∃ μ ∈ b, P.IsNameCode μ ∧ ∃ ρ : P.groundNames,
+          (ρ : PName.{u + 1, u} P.Cond) = P.decodeName μ ∧
+            PName.Forces P.groundNames φ (Sum.elim v ![τ 0, ρ]) Fin.elim0 r := by
+  -- Collect in `M` witnesses `μ` of `r ⊩ φ(π, μ)` for the pairs `⟨π, r⟩` of an element `π` of `a`
+  -- and a condition `r`.
+  obtain ⟨b, hbM, hb⟩ := hM.exists_mem_forall_exists_mem_of_definable (R := fun z μ ↦
+      ∃ π, ∃ r : P.Cond, z = pair π r.val ∧ ∃ τ : Fin 2 → P.groundNames,
+        (∀ i, P.IsNameCode (![π, μ] i) ∧ P.decodeName (![π, μ] i) = τ i) ∧
+          PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 r)
+    (definable_exists_eq_pair_forces hM φ v) (hM.prod_mem haM P.carrier.prop)
+  refine ⟨b, hbM, fun π hπ hπc r τ hτ₀ hF ↦ ?_⟩
+  obtain ⟨μ', hμ'M, hμ', hτ₁⟩ := mem_groundNames_iff.1 (τ 1).prop
+  obtain ⟨μ, hμb, π₁, r₁, he, τ', hτ', hF'⟩ := hb _ (pair_mem_prod.2 ⟨hπ, r.mem_carrier⟩)
+    ⟨μ', hμ'M, π, r, rfl, τ, Fin.forall_fin_two.2 ⟨⟨hπc, hτ₀.symm⟩, ⟨hμ', hτ₁⟩⟩, hF⟩
+  obtain ⟨rfl, hr₁⟩ := pair_inj.1 he
+  obtain rfl : r = r₁ := Cond.ext hr₁
+  obtain ⟨⟨-, hτ'₀⟩, ⟨hμ, hτ'₁⟩⟩ := Fin.forall_fin_two.1 hτ'
+  refine ⟨μ, hμb, hμ, τ' 1, hτ'₁.symm, ?_⟩
+  convert hF' using 3
+  funext i
+  match i with
+  | 0 => exact Subtype.ext (hτ₀.trans hτ'₀)
+  | 1 => rfl
+
+/-- Collection in the generic extension, for a formula with parameters indexed by a finite type. -/
+private theorem exists_forall_exists_mem_realize_extension_of_finite [Finite α]
+    {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets)
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (w : α → PName.extension P.groundNames G)
+    (A : PName.extension P.groundNames G) :
+    ∃ B : PName.extension P.groundNames G, ∀ X : PName.extension P.groundNames G,
+      (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) → (∃ Y, φ.Realize (Sum.elim w ![X, Y])) →
+        ∃ Y : PName.extension P.groundNames G, (Y : ZFSet.{u}) ∈ (B : ZFSet.{u}) ∧
+          φ.Realize (Sum.elim w ![X, Y]) := by
+  -- Write the parameters and the set `A` as valuations of ground names.
+  obtain ⟨v, rfl⟩ := (PName.toExtension_surjective (G : Set P.Cond)).comp_left w
+  obtain ⟨⟨σ, hσ⟩, rfl⟩ := PName.toExtension_surjective (G : Set P.Cond) A
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hσ
+  -- Bound in `M` the candidate names for the entries `π` of the pairs of `x`, and collect them in
+  -- the valuation of a ground name `ρ`.
+  obtain ⟨b, hbM, hb⟩ :=
+    exists_mem_forall_forces_exists_mem hM (hM.sUnion_mem (hM.sUnion_mem hxM)) φ v
+  obtain ⟨ρ, hρ, hρb⟩ := exists_mem_groundNames_forall_mem_mk_val (P := P) hM hbM
+  refine ⟨PName.toExtension (G : Set P.Cond) ⟨ρ, hρ⟩, fun X hX ⟨Y, hXY⟩ ↦ ?_⟩
+  -- The element `X` of `A` is the valuation of `π`, for a pair `⟨π, q⟩ ∈ x` with `q ∈ G`.
+  obtain ⟨π, q, -, hπ, hXe⟩ := mem_mk_val_decodeName_iff.1
+    (by simpa only [PName.coe_toExtension] using hX)
+  have hπ' : P.IsNameCode π := (hx.of_pair_mem hπ).1
+  obtain ⟨τX, hτX⟩ : ∃ τX : P.groundNames, (τX : PName.{u + 1, u} P.Cond) = P.decodeName π :=
+    ⟨⟨_, decodeName_mem_groundNames (hM.mem_of_pair_mem_left (hM.mem_trans hπ hxM)) hπ'⟩, rfl⟩
+  obtain rfl : X = PName.toExtension (G : Set P.Cond) τX :=
+    Subtype.ext (by rw [PName.coe_toExtension, hτX]; exact hXe)
+  -- By the truth lemma some condition `r ∈ G` forces `φ` at `π` and a name of `Y`, so `b`
+  -- contains a name code `μ` with `r ⊩ φ(π, μ)`, and `φ` holds at the valuations of `π` and `μ`.
+  obtain ⟨τY, rfl⟩ := PName.toExtension_surjective (G : Set P.Cond) Y
+  obtain ⟨r, hr, hF⟩ := (realize_sumElim_toExtension_iff hM hG φ v ![τX, τY]).1 hXY
+  obtain ⟨μ, hμb, hμ, ρ', hρ', hF'⟩ :=
+    hb π (mem_sUnion_sUnion_of_pair_mem_left hπ) hπ' r ![τX, τY] hτX hF
+  refine ⟨PName.toExtension (G : Set P.Cond) ρ', ?_,
+    (realize_sumElim_toExtension_iff hM hG φ v ![τX, ρ']).2 ⟨r, hr, hF'⟩⟩
+  rw [PName.coe_toExtension, PName.coe_toExtension, hρ']
+  exact hρb _ G.nonempty μ hμb hμ
 
 /-- **Collection in the generic extension.** Let `M` be a transitive model of ZF, `P` a preorder
 coded in `M`, and `G` a filter generic over `M`. For a formula `φ(X, Y)` of set theory with
-parameters indexed by a finite type, values `w` of the parameters in the extension `M[G]`, and an
-element `A` of `M[G]`, some element `B` of `M[G]` contains, for each `X ∈ A` with `φ(X, Y)` for
-some `Y` in `M[G]`, an element `Y` with `φ(X, Y)`. -/
+parameters, values `w` of the parameters in the extension `M[G]`, and an element `A` of `M[G]`,
+some element `B` of `M[G]` contains, for each `X ∈ A` with `φ(X, Y)` for some `Y` in `M[G]`, an
+element `Y` with `φ(X, Y)`. Only the finitely many parameters occurring free in `φ` matter
+(`FirstOrder.Language.BoundedFormula.restrictFreeVarLeft`). -/
 theorem exists_forall_exists_mem_realize_extension {G : PFilter P.Cond}
     (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2))
     (w : α → PName.extension P.groundNames G) (A : PName.extension P.groundNames G) :
@@ -163,60 +209,17 @@ theorem exists_forall_exists_mem_realize_extension {G : PFilter P.Cond}
       (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) → (∃ Y, φ.Realize (Sum.elim w ![X, Y])) →
         ∃ Y : PName.extension P.groundNames G, (Y : ZFSet.{u}) ∈ (B : ZFSet.{u}) ∧
           φ.Realize (Sum.elim w ![X, Y]) := by
-  -- Write the parameters and the set `A` as valuations of ground names.
-  obtain ⟨v, rfl⟩ : ∃ v : α → P.groundNames, PName.toExtension (G : Set P.Cond) ∘ v = w :=
-    ⟨_, funext fun a ↦ Function.surjInv_eq (PName.toExtension_surjective _) (w a)⟩
-  obtain ⟨⟨σ, hσ⟩, rfl⟩ := PName.toExtension_surjective (G : Set P.Cond) A
-  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hσ
-  -- Collect in `M` witnesses `μ` of `r ⊩ φ(π, μ)` for the pairs `⟨π, r⟩` of an entry `π` of a
-  -- pair of `x` and a condition `r`.
-  obtain ⟨b, hbM, hb⟩ := hM.exists_mem_forall_exists_mem_of_definable (R := fun z μ ↦
-      ∃ π, ∃ r : P.Cond, z = pair π r.val ∧ ∃ τ : Fin 2 → P.groundNames,
-        (∀ i, P.IsNameCode (![π, μ] i) ∧ P.decodeName (![π, μ] i) = τ i) ∧
-          PName.Forces P.groundNames φ (Sum.elim v τ) Fin.elim0 r)
-    (definable_exists_eq_pair_forces hM φ v)
-    (hM.prod_mem (hM.sUnion_mem (hM.sUnion_mem hxM)) P.carrier.prop)
-  -- The valuation of a ground name `ρ` contains the valuations of the names coded in `b`.
-  obtain ⟨ρ, hρ, hρb⟩ := exists_mem_groundNames_forall_mem_mk_val (P := P) hM hbM
-  refine ⟨PName.toExtension (G : Set P.Cond) ⟨ρ, hρ⟩, fun X hX ⟨Y, hXY⟩ ↦ ?_⟩
-  -- The element `X` of `A` is the valuation of `π`, for a pair `⟨π, q⟩ ∈ x` with `q ∈ G`.
-  obtain ⟨π, q, -, hπ, hXe⟩ := mem_mk_val_decodeName_iff.1
-    (by simpa only [PName.coe_toExtension] using hX)
-  have hπM : π ∈ M := hM.mem_of_pair_mem_left (hM.mem_trans hπ hxM)
-  have hπ' : P.IsNameCode π := (hx.of_pair_mem hπ).1
-  obtain rfl : X = PName.toExtension (G : Set P.Cond)
-      ⟨P.decodeName π, decodeName_mem_groundNames hπM hπ'⟩ :=
-    Subtype.ext (by rw [PName.coe_toExtension]; exact hXe)
-  -- Some condition `r ∈ G` forces `φ` at `π` and a name `μ'` of `Y`.
-  obtain ⟨⟨τY, hτY⟩, rfl⟩ := PName.toExtension_surjective (G : Set P.Cond) Y
-  obtain ⟨μ', hμ'M, hμ', rfl⟩ := mem_groundNames_iff.1 hτY
-  obtain ⟨r, hr, hF⟩ := (realize_sumElim_toExtension_iff hM hG φ v
-    ![⟨P.decodeName π, decodeName_mem_groundNames hπM hπ'⟩, ⟨P.decodeName μ', hτY⟩]).1 hXY
-  -- So `b` contains a name code `μ` with `r ⊩ φ(π, μ)`.
-  have hπr : pair π r.val ∈ prod (⋃₀ ⋃₀ x) (P.carrier : ZFSet.{u}) :=
-    mem_prod.2 ⟨π, mem_sUnion_of_mem (mem_singleton.2 rfl)
-      (mem_sUnion_of_mem (singleton_mem_pair π q.val) hπ), r.val, r.mem_carrier, rfl⟩
-  obtain ⟨μ, hμb, π₁, r₁, he, τ, hτ, hF'⟩ := hb _ hπr
-    ⟨μ', hμ'M, π, r, rfl, _, fun i ↦ by fin_cases i <;> exact ⟨by assumption, rfl⟩, hF⟩
-  obtain ⟨rfl, hr₁⟩ := pair_inj.1 he
-  obtain rfl : r = r₁ := Cond.ext hr₁
-  obtain ⟨hμ, hτ₁⟩ := hτ 1
-  obtain ⟨-, hτ₀⟩ := hτ 0
-  simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one] at hμ hτ₀ hτ₁
-  refine ⟨PName.toExtension (G : Set P.Cond) (τ 1), ?_, ?_⟩
-  · rw [PName.coe_toExtension, PName.coe_toExtension, ← hτ₁]
-    exact hρb _ G.nonempty μ hμb hμ
-  · -- By the truth lemma, `φ` holds at the valuations of `π` and `μ`.
-    have h := (realize_sumElim_toExtension_iff hM hG φ v τ).2 ⟨r, hr, hF'⟩
-    rwa [show τ 0 = ⟨P.decodeName π, decodeName_mem_groundNames hπM hπ'⟩ from
-      Subtype.ext hτ₀.symm] at h
+  classical
+  simpa only [Formula.realize_restrictFreeVarLeft] using
+    exists_forall_exists_mem_realize_extension_of_finite hM hG φ.restrictFreeVarLeft
+      (w ∘ (↑)) A
 
 /-- **The generic extension satisfies Replacement.** Let `M` be a transitive model of ZF, `P` a
 preorder coded in `M`, and `G` a filter generic over `M`. The extension `M[G]`, the valuations at
 `G` of the ground names, satisfies the instance of the Replacement schema for every formula of set
 theory whose parameters are indexed by a finite type. -/
-theorem realize_replacement_extension {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets)
-    (φ : Language.set.Formula (α ⊕ Fin 2)) :
+theorem realize_replacement_extension [Finite α] {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2)) :
     PName.extension P.groundNames G ⊨ set.replacement φ := by
   rw [set.realize_replacement]
   intro w A hA
@@ -226,40 +229,12 @@ theorem realize_replacement_extension {G : PFilter P.Cond} (hG : G.IsGeneric P.c
   obtain ⟨Y, hY, h⟩ := hB X hX (hA X ((relMap_mem_substructure _).2 hX)).exists
   exact ⟨Y, (relMap_mem_substructure _).2 hY, h⟩
 
-omit hM [Finite α] in
-/-- The formula `∃ X, X ∈ A ∧ φ(X, Y)` with the distinguished variable `Y`, the parameters of `φ`
-and the further parameter `A`. -/
-private abbrev imageFormula (φ : Language.set.Formula (α ⊕ Fin 2)) :
-    Language.set.Formula ((α ⊕ Fin 1) ⊕ Fin 1) :=
-  ∃' (mem.boundedFormula₂ &0 (Term.var (Sum.inl (Sum.inl (Sum.inr 0)))) ⊓
-    BoundedFormula.relabel (k := 0)
-      (Sum.elim (fun a ↦ Sum.inl (Sum.inl (Sum.inl a))) ![Sum.inr 0, Sum.inl (Sum.inr 0)]) φ)
-
-omit hM [M ⊨ Theory.zf] [Finite α] in
-/-- In a substructure of the universe of sets, `∃ X, X ∈ A ∧ φ(X, Y)` holds when some `X ∈ A`
-satisfies `φ(X, Y)`. -/
-private theorem realize_imageFormula {S : Language.set.Substructure ZFSet.{u}}
-    (φ : Language.set.Formula (α ⊕ Fin 2)) (v : α ⊕ Fin 1 → S) (Y : S) :
-    (imageFormula φ).Realize (Sum.elim v ![Y]) ↔
-      ∃ X : S, (X : ZFSet.{u}) ∈ (v (Sum.inr 0) : ZFSet.{u}) ∧
-        φ.Realize (Sum.elim (v ∘ Sum.inl) ![X, Y]) := by
-  simp only [imageFormula, Formula.Realize, BoundedFormula.realize_ex, BoundedFormula.realize_inf,
-    BoundedFormula.realize_relabel]
-  refine exists_congr fun X ↦ and_congr (by simp [Fin.snoc]) (iff_of_eq (congrArg₂ _ ?_ ?_))
-  · funext i
-    rcases i with a | i
-    · rfl
-    · fin_cases i <;> simp [Fin.snoc]
-  · exact Subsingleton.elim _ _
-
-/-- **The image of a function in the generic extension.** Let `M` be a transitive model of ZF, `P`
-a preorder coded in `M`, and `G` a filter generic over `M`. For a formula `φ(X, Y)` of set theory
-with parameters indexed by a finite type, values `w` of the parameters in the extension `M[G]`,
-and an element `A` of `M[G]` on which `φ` is single valued, the image
-`{Y | ∃ X ∈ A, φ(X, Y)}` computed in `M[G]` is an element of `M[G]`. -/
-theorem exists_forall_mem_iff_exists_mem_realize_extension {G : PFilter P.Cond}
-    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2))
-    (w : α → PName.extension P.groundNames G) (A : PName.extension P.groundNames G)
+/-- The image of a function in the generic extension, for a formula with parameters indexed by a
+finite type. -/
+private theorem exists_forall_mem_iff_exists_mem_realize_extension_of_finite [Finite α]
+    {G : PFilter P.Cond} (hG : G.IsGeneric P.codedDenseSets)
+    (φ : Language.set.Formula (α ⊕ Fin 2)) (w : α → PName.extension P.groundNames G)
+    (A : PName.extension P.groundNames G)
     (hφ : ∀ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) →
       ∀ Y Y', φ.Realize (Sum.elim w ![X, Y]) → φ.Realize (Sum.elim w ![X, Y']) → Y = Y') :
     ∃ B : PName.extension P.groundNames G, ∀ Y : PName.extension P.groundNames G,
@@ -269,14 +244,33 @@ theorem exists_forall_mem_iff_exists_mem_realize_extension {G : PFilter P.Cond}
   -- Separate the set given by Collection by the formula `∃ X, X ∈ A ∧ φ(X, Y)`.
   obtain ⟨B', hB'⟩ := exists_forall_exists_mem_realize_extension hM hG φ w A
   obtain ⟨B, hB⟩ := (set.realize_separation _).1
-    (realize_separation_extension hM hG (imageFormula φ)) (Sum.elim w ![A]) B'
+    (realize_separation_extension hM hG (set.imageFormula φ)) (Sum.elim w ![A]) B'
   refine ⟨B, fun Y ↦ ?_⟩
   simp only [relMap_mem_substructure, Matrix.cons_val_zero, Matrix.cons_val_one,
-    realize_imageFormula, Sum.elim_comp_inl, Sum.elim_inr] at hB
+    set.realize_imageFormula, Sum.elim_comp_inl, Sum.elim_inr] at hB
   rw [hB]
   refine ⟨fun ⟨_, h⟩ ↦ h, fun ⟨X, hX, hXY⟩ ↦ ⟨?_, X, hX, hXY⟩⟩
   -- The value given by Collection at `X` is `Y`, since `φ` is single valued on `A`.
   obtain ⟨Y', hY', hXY'⟩ := hB' X hX ⟨Y, hXY⟩
   rwa [hφ X hX Y Y' hXY hXY']
+
+/-- **The image of a function in the generic extension.** Let `M` be a transitive model of ZF, `P`
+a preorder coded in `M`, and `G` a filter generic over `M`. For a formula `φ(X, Y)` of set theory
+with parameters, values `w` of the parameters in the extension `M[G]`, and an element `A` of
+`M[G]` on which `φ` is single valued, the image `{Y | ∃ X ∈ A, φ(X, Y)}` computed in `M[G]` is an
+element of `M[G]`. -/
+theorem exists_forall_mem_iff_exists_mem_realize_extension {G : PFilter P.Cond}
+    (hG : G.IsGeneric P.codedDenseSets) (φ : Language.set.Formula (α ⊕ Fin 2))
+    (w : α → PName.extension P.groundNames G) (A : PName.extension P.groundNames G)
+    (hφ : ∀ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) →
+      ∀ Y Y', φ.Realize (Sum.elim w ![X, Y]) → φ.Realize (Sum.elim w ![X, Y']) → Y = Y') :
+    ∃ B : PName.extension P.groundNames G, ∀ Y : PName.extension P.groundNames G,
+      (Y : ZFSet.{u}) ∈ (B : ZFSet.{u}) ↔
+        ∃ X : PName.extension P.groundNames G, (X : ZFSet.{u}) ∈ (A : ZFSet.{u}) ∧
+          φ.Realize (Sum.elim w ![X, Y]) := by
+  classical
+  simpa only [Formula.realize_restrictFreeVarLeft] using
+    exists_forall_mem_iff_exists_mem_realize_extension_of_finite hM hG φ.restrictFreeVarLeft
+      (w ∘ (↑)) A (by simpa only [Formula.realize_restrictFreeVarLeft] using hφ)
 
 end TauCeti.Forcing.CodedPreorder

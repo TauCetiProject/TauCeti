@@ -116,6 +116,9 @@ set of elements of `M`, as the definability of forcing over the ground requires.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem`:
   over a transitive model of ZF, the section `{z | ∃ p ∈ G, ⟨p, z⟩ ∈ X}` of an element `X` of the
   model over a set `G` of conditions is the valuation at `G` of a ground name.
+* `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_forall_mem_mk_val`: over a transitive
+  model of ZF, the valuations of the names coded in an element of the model lie in the valuation
+  of a single ground name.
 * `TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`: over a transitive model of
   ZF, the extension has the same ordinals as the ground.
 * `TauCeti.Forcing.CodedPreorder.definable_decodeName_checkCode`: over a transitive model of ZF, a
@@ -668,6 +671,22 @@ theorem exists_mem_groundNames_forall_mem_mk_val_iff_exists_pair_mem {G : Set P.
     exact ⟨checkCode o.val z, p, hp,
       mem_sep.2 ⟨pair_mem_prod.2 ⟨hsnd hpz, p.mem_carrier⟩, p.val, z, rfl, hpz⟩,
       (mk_val_decodeName_checkCode ho z).symm⟩
+
+/-- In a transitive model `M` of ZF, for an element `b` of `M`, the pairs `⟨μ, p⟩` of a name code
+`μ ∈ b` and a condition `p` code a ground name, whose valuation at a nonempty set of conditions
+contains the valuations of the names coded in `b`. -/
+theorem exists_mem_groundNames_forall_mem_mk_val {b : ZFSet.{u}} (hbM : b ∈ M) :
+    ∃ ρ ∈ P.groundNames, ∀ G : Set P.Cond, G.Nonempty → ∀ μ ∈ b, P.IsNameCode μ →
+      ZFSet.mk ((P.decodeName μ).val G) ∈ ZFSet.mk (ρ.val G) := by
+  have hyM : prod (b.sep P.IsNameCode) P.carrier ∈ M :=
+    hM.prod_mem (hM.sep_mem_of_definable (definable_isNameCode hM) hbM) P.carrier.prop
+  have hy : P.IsNameCode (prod (b.sep P.IsNameCode) P.carrier) := by
+    refine isNameCode_iff.2 fun z hz ↦ ?_
+    obtain ⟨μ, hμ, p, hp, rfl⟩ := mem_prod.1 hz
+    exact ⟨μ, p, hp, rfl, (mem_sep.1 hμ).2⟩
+  refine ⟨_, decodeName_mem_groundNames hyM hy, fun G ⟨p, hp⟩ μ hμb hμ ↦ ?_⟩
+  exact mem_mk_val_decodeName_iff.2
+    ⟨μ, p, hp, pair_mem_prod.2 ⟨mem_sep.2 ⟨hμb, hμ⟩, p.mem_carrier⟩, rfl⟩
 
 /-- **The extension has the same ordinals as the ground.** Over a transitive model `M` of ZF, at a
 nonempty set `G` of conditions, such as a filter, a von Neumann ordinal is the valuation of a
