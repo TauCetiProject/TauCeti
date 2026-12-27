@@ -194,8 +194,9 @@ theorem integral_norm_stft_toL2_le (g f : FeichtingerAlgebra E) :
     ∫ z, ‖stft g.toL2 f.toL2 z‖ ≤ ‖g‖ * ‖f‖ := by
   have h := norm_inner_mul_integral_norm_stft_le (u := γ) f.integrable_stft
     (integrable_stft_comm.1 g.integrable_stft)
-  rwa [inner_toLp_unitGaussian_self, norm_one, one_mul, integral_norm_stft_comm g.toL2 γ,
-    ← norm_eq_integral_norm_stft, ← norm_eq_integral_norm_stft, mul_comm] at h
+  rwa [inner_self_eq_one_of_norm_eq_one norm_toLp_unitGaussian, norm_one, one_mul,
+    integral_norm_stft_comm g.toL2 γ, ← norm_eq_integral_norm_stft, ← norm_eq_integral_norm_stft,
+    mul_comm] at h
 
 /-- **Second window bound.** For `g, f ∈ S₀(E)`, `‖g‖₂² ‖f‖₀ ≤ ‖g‖₀ ‖V_g f‖₁`. For nonzero `g`
 this and `TauCeti.TimeFrequencyAnalysis.FeichtingerAlgebra.integral_norm_stft_toL2_le` give

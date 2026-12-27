@@ -104,11 +104,6 @@ theorem norm_toLp_unitGaussian : ‖(unitGaussian E).toLp 2‖ = 1 := by
 
 local notation "γ" => SchwartzMap.toLp (unitGaussian E) 2 (volume : Measure E)
 
-/-- The unit Gaussian window has inner product one with itself. -/
-theorem inner_toLp_unitGaussian_self : ⟪γ, γ⟫_ℂ = 1 := by
-  rw [inner_self_eq_norm_sq_to_K, norm_toLp_unitGaussian]
-  simp
-
 /-- The `L²` class of the unit Gaussian window is nonzero. -/
 @[simp]
 theorem toLp_unitGaussian_ne_zero : γ ≠ 0 := by
