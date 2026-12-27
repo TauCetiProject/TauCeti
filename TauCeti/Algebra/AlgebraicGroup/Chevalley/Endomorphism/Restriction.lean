@@ -13,8 +13,9 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Elementary
 Let `D` be a Chevalley datum, `A` a commutative ring and `φ : E(A) →* G` an injective homomorphism
 from the elementary subgroup into a group `G`. An endomorphism `θ` of `G` that sends the image of
 every signed simple root element into the image of `φ` preserves the whole image of `φ`, because
-the signed simple root subgroups generate `E(A)`. It therefore restricts to an endomorphism of
-`E(A)` intertwined with `θ` by `φ`.
+the signed simple root subgroups generate `E(A)`
+(`TauCeti.DynkinType.ChevalleyDatum.range_le_of_rootSubgroupPoints_mem`). It therefore restricts
+to an endomorphism of `E(A)` intertwined with `θ` by `φ`.
 
 This is how the exceptional isogenies of types `F₄` and `G₂` are obtained from the exceptional
 endomorphisms of their short-root carriers (`TauCeti.DynkinType.f4ChevalleySpecialIsogeny` and
@@ -27,8 +28,6 @@ endomorphisms of their short-root carriers (`TauCeti.DynkinType.f4ChevalleySpeci
 
 ## Main results
 
-* `TauCeti.DynkinType.ChevalleyDatum.range_le_of_rootSubgroupPoints_mem`: a homomorphism out of
-  `E(A)` takes values in a subgroup once the images of the signed simple root elements lie in it.
 * `TauCeti.DynkinType.ChevalleyDatum.apply_restrictEndomorphism` and
   `TauCeti.DynkinType.ChevalleyDatum.restrictEndomorphism_apply_eq_iff`: `φ` intertwines the
   restriction with `θ`, which determines the restriction.
@@ -40,23 +39,8 @@ namespace TauCeti.DynkinType.ChevalleyDatum
 
 universe v w
 
-variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht) {A : Type v} [CommRing A]
-  {G : Type w} [Group G]
-
-/-- A homomorphism out of the elementary subgroup takes values in a subgroup as soon as the images
-of the positive and negative simple root elements lie in it. -/
-theorem range_le_of_rootSubgroupPoints_mem {f : D.elementarySubgroup A →* G} {S : Subgroup G}
-    (hpos : ∀ i u, f ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A u,
-      D.rootSubgroupPoints_mem_elementarySubgroup A _ u⟩ ∈ S)
-    (hneg : ∀ i u, f ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
-      (t.simpleIndex ht i) (t.simpleIndex ht i)) A u,
-        D.rootSubgroupPoints_mem_elementarySubgroup A _ u⟩ ∈ S) :
-    f.range ≤ S := by
-  have hS : S.comap f = ⊤ := D.eq_top_of_rootSubgroupPoints_mem A hpos hneg
-  rintro _ ⟨x, rfl⟩
-  exact (hS ▸ Subgroup.mem_top x : x ∈ S.comap f)
-
-variable {D} {φ : D.elementarySubgroup A →* G}
+variable {t : DynkinType} {ht : t.Valid} {D : ChevalleyDatum t ht} {A : Type v} [CommRing A]
+  {G : Type w} [Group G] {φ : D.elementarySubgroup A →* G}
 
 /-- **The restriction of an endomorphism to the elementary subgroup.** For an injective
 homomorphism `φ : E(A) →* G` and an endomorphism `θ` of `G` sending the image of each positive and
