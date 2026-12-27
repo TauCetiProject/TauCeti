@@ -292,7 +292,9 @@ theorem mutation_dualBasis_dualSublatticeBasis_of_ne {i : I} (hi : i ≠ k.val) 
 
 /-- The new pivot character is the negative of the old one plus the other
 characters weighted by the opposite signed part of the pivot row. -/
-theorem mutation_dualBasis_dualSublatticeBasis_self [Fintype I] :
+theorem mutation_dualBasis_dualSublatticeBasis_self :
+    letI := B.finite_index
+    letI := Fintype.ofFinite I
     (B.mutation k σ).dualSublatticeBasis.dualBasis k =
       -B.dualSublatticeBasis.dualBasis k +
         ∑ i, (-((σ : ℤ) * (B.exchangeMatrix k i).num))⁺ • B.dualSublatticeBasis.dualBasis i := by

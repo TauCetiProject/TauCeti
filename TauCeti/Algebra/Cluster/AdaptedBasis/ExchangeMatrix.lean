@@ -89,6 +89,7 @@ def latticeToFZ : ExchangeMatrix (Function.Embedding.subtype (· ∈ B.unfrozenI
   isSkewSymmetrizer := B.isSkewSymmetrizer_skewMap
 
 /-- Column `k` consists of the coordinates of the character `p₁*(eₖ)`. -/
+@[simp]
 theorem latticeToFZ_matrix (i : I) (k : B.unfrozenIndex) :
     B.latticeToFZ.matrix i k = d.skewMap (B.unfrozenBasis k) (B.dualSublatticeBasis i) := (rfl)
 
@@ -105,7 +106,7 @@ theorem latticeToFZ_symmetrizer (k : B.unfrozenIndex) :
     B.latticeToFZ.symmetrizer k = ↑(B.unfrozenWeightLcm / B.weight k) := (rfl)
 
 /-- The extended matrix is the transpose of the mutable rows of the lattice matrix. -/
-@[simp]
+@[simp↓]
 theorem intCast_latticeToFZ_matrix (i : I) (k : B.unfrozenIndex) :
     (B.latticeToFZ.matrix i k : ℚ) = B.exchangeMatrix k i := by
   rw [latticeToFZ_matrix, intCast_skewMap_apply, unfrozenBasis_apply,
