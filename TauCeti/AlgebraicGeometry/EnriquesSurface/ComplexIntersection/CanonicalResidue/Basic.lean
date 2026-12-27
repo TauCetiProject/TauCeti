@@ -10,8 +10,8 @@ public import TauCeti.AlgebraicGeometry.EnriquesSurface.ComplexIntersection.Cano
 /-!
 # The Enriques residue sign test and deck character
 
-This file validates the projective chart sign on an explicit overlap and proves that the native
-deck involution pulls the global holomorphic canonical residue back to its negative.
+This basic module validates the projective chart sign on an explicit overlap and proves that the
+native deck involution pulls the global holomorphic canonical residue back to its negative.
 -/
 
 open Set MvPolynomial Bundle
