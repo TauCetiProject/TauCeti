@@ -278,8 +278,7 @@ theorem map_smul_eq_zero_of_injOn_weightMap [DecidableEq X'] {G : InternalGradin
   have hsum : ∑ μ ∈ S, x μ = p := DirectSum.sum_support_decompose G.piece p
   have hS : Set.InjOn φ.weightMap (S : Set X') := hφ.mono fun μ hμ =>
     (Submodule.ne_bot_iff _).mpr ⟨x μ, hx μ, (DirectSum.mem_support_decompose_iff G.piece).mp hμ⟩
-  have hinj : Function.Injective fun μ : S => φ.weightMap μ :=
-    fun μ ν h => Subtype.ext (hS μ.property ν.property h)
+  have hinj : Function.Injective fun μ : S => φ.weightMap μ := hS.injective
   -- The components of `p` are in the kernel, since their images have different weights.
   have h0 (μ : X') (hμ : μ ∈ S) : π (x μ) = 0 :=
     (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.CosetCoordinates
 
 /-!
 # Morphisms of Cartan data
@@ -214,25 +215,15 @@ lemma exists_weightMap_section :
     ∃ s : X → X', ∀ x ∈ Set.range f.weightMap, f.weightMap (s x) = x ∧
       ∀ c : ι →₀ ℤ, s (x + Finsupp.linearCombination ℤ D.root c) =
         s x + Finsupp.linearCombination ℤ D'.root c := by
-  classical
-  let Q : Submodule ℤ X := LinearMap.range (Finsupp.linearCombination ℤ D.root)
-  -- `r x` represents the coset of `x`, and `x = r x + ∑ cᵢ αᵢ` for `c = d x`.
-  let r (x : X) : X := (Q.mkQ x).out
-  have hr (x : X) : ∃ c, Finsupp.linearCombination ℤ D.root c = x - r x :=
-    (Submodule.Quotient.eq Q).mp (Quotient.out_eq (Q.mkQ x)).symm
-  choose d hd using hr
+  obtain ⟨r, d, hrd, ht⟩ := D.linearIndependent_root.exists_coset_coordinates
   refine ⟨fun x ↦ Function.invFun f.weightMap (r x) + Finsupp.linearCombination ℤ D'.root (d x),
     fun x hx ↦ ⟨?_, fun c ↦ ?_⟩⟩
   · have hrx : r x ∈ Set.range f.weightMap := by
       obtain ⟨y, rfl⟩ := hx
       exact ⟨y - Finsupp.linearCombination ℤ D'.root (d (f.weightMap y)), by
-        rw [map_sub, weightMap_linearCombination_root, hd, sub_sub_cancel]⟩
-    rw [map_add, weightMap_linearCombination_root, Function.invFun_eq hrx, hd, add_sub_cancel]
-  · have hrc : r (x + Finsupp.linearCombination ℤ D.root c) = r x :=
-      congrArg Quotient.out ((Submodule.Quotient.eq Q).mpr ⟨c, (add_sub_cancel_left _ _).symm⟩)
-    have hdc : d (x + Finsupp.linearCombination ℤ D.root c) = d x + c :=
-      D.linearIndependent_root (by rw [hd, hrc, map_add, hd]; abel)
-    simp only [hrc, hdc, map_add, add_assoc]
+        rw [map_sub, weightMap_linearCombination_root, sub_eq_iff_eq_add, hrd]⟩
+    rw [map_add, weightMap_linearCombination_root, Function.invFun_eq hrx, hrd]
+  · simp only [(ht x c).1, (ht x c).2, map_add, add_assoc]
 
 /-- The **inverse of a morphism of Cartan data** whose map of coweight lattices is bijective. -/
 noncomputable def inverse (hf : Function.Bijective f.toLinearMap) : Hom D' D where

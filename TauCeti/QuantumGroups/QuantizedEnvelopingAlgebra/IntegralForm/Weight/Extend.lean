@@ -84,7 +84,7 @@ private theorem exists_algHom_of_lift [DecidableEq X] [DecidableEq X'] {GP : Int
   let K : Submodule (IntegralFormBaseChange D' R) P :=
     { LinearMap.ker π with
       smul_mem' := fun u' _ hp => map_smul_eq_zero_of_injOn_weightMap hGP
-        (fun μ hμ ν hν hμν => by rw [← hs μ hμ, hμν, hs ν hν]) hπ u' hp }
+        (Set.LeftInvOn.injOn (f₁' := s) fun μ hμ => hs μ hμ) hπ u' hp }
   -- By definition, `K` has the elements of `ker π`.
   have hK : K.restrictScalars R = LinearMap.ker π := rfl
   let e : (P ⧸ K) ≃ₗ[R] M := (Submodule.Quotient.restrictScalarsEquiv R K).symm ≪≫ₗ

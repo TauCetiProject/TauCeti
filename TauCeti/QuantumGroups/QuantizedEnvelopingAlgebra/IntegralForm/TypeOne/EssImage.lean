@@ -111,10 +111,7 @@ theorem essImage_changeOfDatum_rankOneIsogeny_iff [DecidableEq (Module.Dual ℤ 
   have h : CartanDatum.rankOneIsogeny.weightMap = 2 • LinearMap.id :=
     (CartanDatum.rankOneIsogeny.eq_weightMap fun x y => by simp [two_mul]).symm
   rw [essImage_changeOfDatum_iff, h]
-  refine forall₂_congr fun x _ => ⟨?_, ?_⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨y, two_nsmul y⟩
-  · rintro ⟨y, rfl⟩
-    exact ⟨y, two_nsmul y⟩
+  simp only [Set.mem_range, LinearMap.smul_apply, LinearMap.id_apply, even_iff_exists_two_nsmul,
+    eq_comm]
 
 end TauCeti.QuantizedEnvelopingAlgebra.TypeOneModuleCat
