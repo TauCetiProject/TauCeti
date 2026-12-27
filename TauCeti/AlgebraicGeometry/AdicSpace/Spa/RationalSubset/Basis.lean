@@ -64,6 +64,8 @@ the basis arguments uses it.
 * `TauCeti.ValuationSpectrum.setOf_vle_or_vle_mem_spaRationalFamily`: for units `r, σ` with
   `v(r) < v(σ)` on `Spa(A,A⁺)`, the complement `{v : v(f) ≤ v(r) or v(σ) ≤ v(f)}` of an open
   annulus is the rational subset `R({σ f, f² - r σ} / (f² - r σ))`.
+* `TauCeti.ValuationSpectrum.exists_unit_spaBasicOpen_le`: over a Tate ring, a unit `u` satisfies
+  `v(u) ≤ v(s)` on the rational open `R(T/s)`.
 * `TauCeti.ValuationSpectrum.inter_mem_spaRationalFamily`: the family is closed under binary
   intersections, which is Wedhorn Remark 7.30(5).
 * `TauCeti.ValuationSpectrum.biInter_mem_spaRationalFamily`: the family is closed under *finite*
@@ -624,6 +626,20 @@ theorem exists_unit_forall_mem_spa_exists_vlt (Aplus : Subring A) {T : Finset A}
   obtain ⟨t, ht, hvt⟩ := Set.mem_iUnion₂.mp
     ((spa_eq_biUnion_rationalSubset_of_span_eq_top Aplus hT).subset hv)
   exact ⟨t, ht, hIt t ϖ (by simpa using Set.mem_iInter₂.mp hϖ t ht) v hvt⟩
+
+/-- **A unit below the denominator.** Over a Tate ring, let `R(T/s)` be a rational open, that is,
+`T` generates an open ideal. Then some unit `u` of `A` satisfies `v(u) ≤ v(s)` for every
+`v ∈ R(T/s)`. -/
+theorem exists_unit_spaBasicOpen_le {Aplus : Subring A} {T : Finset A} {s : A}
+    (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
+    ∃ u : Aˣ, spaBasicOpen Aplus T s ≤ spaBasicOpen Aplus {(u : A)} s := by
+  obtain ⟨u, hu⟩ := exists_unit_forall_mem_spa_exists_vlt Aplus (IsTateRing.eq_top_of_isOpen hT)
+  refine ⟨u, fun v hv ↦ ?_⟩
+  obtain ⟨hvT, hvs⟩ := mem_spaBasicOpen_iff_vle.mp hv
+  obtain ⟨t, ht, hut⟩ := hu v v.property
+  let := (v : Spv A).toValuativeRel
+  simp only [mem_spaBasicOpen_iff_vle, Finset.mem_singleton, forall_eq]
+  exact ⟨(ValuativeRel.vlt.trans_vle hut (hvT t ht)).vle, hvs⟩
 
 end Tate
 

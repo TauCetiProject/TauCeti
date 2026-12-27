@@ -56,7 +56,8 @@ On an input end `H'_q = H_q`, so the orbits of `H'_q` at every end are nondegene
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
 those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`).
+`contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`), and so is `J_q(±t)` as a
+section over `ℝ × M` (`TauCeti.Floer.contMDiff_toEndomorphism_endSign_mul`).
 
 **Orbits and convergence at the ends.** Applying the manifold half-cylinder theorems of
 `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Manifold` to `u ∘ φ'_q` gives, at a fixed end `q`:
@@ -306,6 +307,21 @@ theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : 
       (univ ×ˢ (extChartAt I α).target) :=
   contDiffOn_almostComplexInChartAt_comp (f := fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) hJ
     (contDiff_fst.prodMk (contDiff_const.mul contDiff_snd)) fun _ hp ↦ ⟨mem_univ _, hp.2⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- Reading a `Cⁿ` family of smooth almost complex structures `J(t)` with the time `±t` of the end
+`q`, as in the positive end chart, keeps it `Cⁿ` on `ℝ × M`. -/
+theorem _root_.TauCeti.Floer.contMDiff_toEndomorphism_endSign_mul {n : WithTop ℕ∞}
+    {J : ℝ → SmoothAlmostComplexStructure I M} (q : Puncture)
+    (hJ : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J p.1).toEndomorphism p.2))) :
+    ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ Bundle.TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J (q.endSign * p.1)).toEndomorphism p.2)) :=
+  hJ.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
 
 namespace IsNondegenerate
 

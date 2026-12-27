@@ -44,6 +44,11 @@ and `TauCeti.TitsSystem.panelProj` is the resulting projection to the panel.
   product of two double cosets of `B`.
 * `TauCeti.TitsSystem.exists_weylDist_eq_and_ne`: a panel has at least three points.
 * `TauCeti.TitsSystem.panelProj`: the projection to a panel.
+* `TauCeti.TitsSystem.setOf_weylDist_eq_and_weylDist_eq`: if `s` shortens `δ(p, r)`, the points `q`
+  with `δ(p, q) = s` and `δ(q, r) = δ(p, r)` are all points of the panel except `p` and the
+  projection of `r`.
+* `TauCeti.TitsSystem.setOf_weylDist_mk_eq`: the points at Weyl distance `w` from `gB` are the
+  translate by `g` of `B w B / B`.
 * `TauCeti.TitsSystem.weylDist_congrOfMapEq`: isomorphisms of groups with Tits systems preserve
   the Weyl distance.
 
@@ -52,6 +57,8 @@ and `TauCeti.TitsSystem.panelProj` is the resulting projection to the panel.
 * P. Abramenko and K. S. Brown, *Buildings: Theory and Applications* (2008), Definition 5.1 and
   §6.2 (Weyl distance and Tits systems), and §5.3 (projections).
 * N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4--6*, Chapter IV, §2.
+* X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, §5 (the Weyl
+  distance and its behaviour in a panel).
 -/
 
 public section
@@ -131,6 +138,15 @@ theorem weylDist_surjective (p : G ⧸ T.subgroupB) : Function.Surjective (T.wey
   induction p using QuotientGroup.induction_on with | _ g
   obtain ⟨n, -, hn⟩ := T.exists_mem_bruhatCell w
   exact ⟨(g * n : G), T.weylDist_mk_eq_iff.mpr (by simpa using hn)⟩
+
+/-- The points at Weyl distance `w` from `gB` are the translate by `g` of `B w B / B`. -/
+theorem setOf_weylDist_mk_eq (g : G) (w : T.WeylGroup) :
+    {q : G ⧸ T.subgroupB | T.weylDist g q = w} = g • (QuotientGroup.mk '' T.bruhatCell w) := by
+  ext q
+  induction q using QuotientGroup.induction_on with | _ h
+  rw [Set.mem_ofPred_eq, weylDist_mk_eq_iff, Set.mem_smul_set_iff_inv_smul_mem,
+    MulAction.Quotient.smul_coe, smul_eq_mul, ← Set.mem_preimage (f := QuotientGroup.mk),
+    QuotientGroup.preimage_image_mk_eq_mul, T.bruhatCell_mul_subgroupB]
 
 /-- An isomorphism of groups with Tits systems preserves the Weyl distance, up to the induced
 isomorphism of Weyl groups. -/
@@ -360,6 +376,24 @@ theorem weylDist_panelProj_left (hs : s ∈ T.simple)
     (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) :
     T.weylDist (T.panelProj s p r) r = s * T.weylDist p r :=
   ((T.panelProj_eq_iff hs h).mp rfl).2
+
+/-- If the simple reflection `s` shortens `δ(p, r)`, a point `q` with `δ(p, q) = s` is as far from
+`r` as `p` is, unless it is the projection of `r` to the panel. -/
+theorem weylDist_eq_iff_ne_panelProj (hs : s ∈ T.simple)
+    (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) (hq : T.weylDist p q = s) :
+    T.weylDist q r = T.weylDist p r ↔ q ≠ T.panelProj s p r := by
+  rw [ne_comm, Ne, T.panelProj_eq_iff hs h]
+  refine ⟨fun hqr ⟨_, h'⟩ ↦ h.ne (by rw [← h', hqr]), fun hne ↦ ?_⟩
+  exact (T.weylDist_eq_or_eq hs ((T.weylDist_eq_comm_of_mem_simple hs).mp hq) r).resolve_left
+    fun h' ↦ hne ⟨hq, h'⟩
+
+/-- If the simple reflection `s` shortens `δ(p, r)`, the points `q` with `δ(p, q) = s` and
+`δ(q, r) = δ(p, r)` are all points at Weyl distance `s` from `p` except the projection of `r`. -/
+theorem setOf_weylDist_eq_and_weylDist_eq (hs : s ∈ T.simple)
+    (h : ℓ (s * T.weylDist p r) < ℓ T.weylDist p r) :
+    {q | T.weylDist p q = s ∧ T.weylDist q r = T.weylDist p r} =
+      {q | T.weylDist p q = s} \ {T.panelProj s p r} :=
+  Set.ext fun _ ↦ and_congr_right (T.weylDist_eq_iff_ne_panelProj hs h)
 
 /-- The projection to a panel commutes with left multiplication. -/
 @[simp]

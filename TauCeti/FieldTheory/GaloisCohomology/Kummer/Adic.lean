@@ -39,6 +39,8 @@ completion of `Kˣ`; its inverse and the adic Kummer map both reduce to the Kumm
   Kummer class.
 * `TauCeti.explicitCoeff1_tateTwistProj_padicTateTwistKummerMap`: the reduction of the adic
   Kummer class to level `ℓʳ` is the Kummer class.
+* `TauCeti.exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk`: the adic Kummer class of an
+  `ℓʳ`-th root of unity, computed from a lift to `ℤ_ℓ(1)`.
 
 ## References
 
@@ -130,6 +132,24 @@ theorem explicitCoeff1_tateTwistProj_padicTateTwistKummerMap (hℓ : IsUnit (ℓ
   -- not for `ContinuousMonoidHom.id _ g • x`
   refine (congrArg _ (cocyclesMap1_apply ..)).trans ?_
   simp
+
+/-- **The adic Kummer class of a root of unity**: if `z ∈ ℤ_ℓ(1)` lifts `ζ ∈ μ_{ℓʳ}(K)`, then
+`g z - z = ℓʳ c(g)` for a cocycle `c` representing the adic Kummer class of `ζ`. -/
+theorem exists_padicTateTwistKummerMap_rootsOfUnity_eq_mk (hℓ : IsUnit (ℓ : K)) {r : ℕ}
+    {ζ : rootsOfUnity (ℓ ^ r) K} {z : PadicTateTwist ℓ (SeparableClosure K)}
+    (hz : PadicTateTwist.proj r z = baseRootsOfUnityEquivInvariants K (ℓ ^ r) (.ofMul ζ)) :
+    ∃ c : Z1 (AbsoluteGaloisGroup K) (PadicTateTwist ℓ (SeparableClosure K)),
+      (padicTateTwistKummerMap ℓ K hℓ ζ).toAdd = (c : H1 (AbsoluteGaloisGroup K) _) ∧
+      ∀ g, ℓ ^ r • (c : AbsoluteGaloisGroup K → PadicTateTwist ℓ (SeparableClosure K)) g =
+        g • z - z := by
+  have hz' : (TateModule.proj r z : UnitsCoeff K) = baseUnitsEquivInvariants K (.ofMul ζ) := by
+    rw [← kummerCoeffIncl_padicTateTwistProj, hz]
+    exact Additive.toMul.injective (Units.ext (by simp))
+  obtain ⟨c, hc, hcz⟩ := exists_mk_eq_tateKummerMap (nsmul_unitsCoeff_surjective hℓ) z r
+    (hz' ▸ (baseUnitsEquivInvariants K (.ofMul (ζ : Kˣ))).property)
+  refine ⟨c, ?_, hcz⟩
+  rw [toAdd_padicTateTwistKummerMap, hc]
+  exact congrArg _ (Subtype.ext hz'.symm)
 
 end TauCeti
 

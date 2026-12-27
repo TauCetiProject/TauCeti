@@ -29,6 +29,10 @@ follows from the bound `⌈y⌉₊ - m < y - z + 1` for natural numbers `m ≥ z
 * `Nat.ceil_sub_one_eq_floor`: `⌈a⌉₊ - 1 = ⌊a⌋₊` if `a` is not a positive integer.
 * `Nat.le_floor_add`: `⌊a⌋₊ + ⌊b⌋₊ ≤ ⌊a + b⌋₊` for `0 ≤ a` and `0 ≤ b`.
 * `Nat.floor_add_le_floor_add_floor_add_one`: `⌊a + b⌋₊ ≤ ⌊a⌋₊ + ⌊b⌋₊ + 1`.
+* `Nat.image_natCast_Ici_inter_Iic`: the natural numbers from `m` on that are at most `a ≥ 0` are
+  the natural numbers from `m` to `⌊a⌋₊`.
+* `Set.finite_image_natCast_inter_Iic`: a set of natural numbers has finitely many elements that are
+  at most `a`.
 * `TauCeti.natCast_ceil_sub_lt_sub_add_one`: `⌈y⌉₊ - m < y - z + 1` for `z ≤ y` and `z ≤ m`.
 * `TauCeti.card_Ioo_floor_ceil_le`: the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊`
   number at most `y - z + 1`, for `z ≤ y`.
@@ -88,7 +92,24 @@ theorem floor_add_le_floor_add_floor_add_one {R : Type*} [Semiring R] [LinearOrd
         push_cast
         rw [add_add_add_comm, ← add_assoc]
 
+/-- The natural numbers `n ≥ m` with `n ≤ a` are the natural numbers from `m` to `⌊a⌋₊`, for
+`a ≥ 0`. -/
+theorem image_natCast_Ici_inter_Iic {R : Type*} [Semiring R] [PartialOrder R] [FloorSemiring R]
+    (m : ℕ) {a : R} (ha : 0 ≤ a) :
+    (Nat.cast '' Set.Ici m : Set R) ∩ Set.Iic a = Nat.cast '' Set.Icc m ⌊a⌋₊ := by
+  rw [← Set.image_inter_preimage, ← Set.Ici_inter_Iic]
+  congr 2
+  ext n
+  exact (le_floor_iff ha).symm
+
 end Nat
+
+/-- A set of natural numbers has finitely many elements that are at most `a`, for each element `a`
+of a floor semiring. -/
+theorem Set.finite_image_natCast_inter_Iic {R : Type*} [Semiring R] [PartialOrder R]
+    [FloorSemiring R] (s : Set ℕ) (a : R) : ((Nat.cast '' s : Set R) ∩ Iic a).Finite := by
+  rw [← image_inter_preimage]
+  exact ((finite_Iic ⌊a⌋₊).subset fun n (hn : n ∈ s ∩ _) ↦ Nat.le_floor hn.2).image _
 
 namespace TauCeti
 

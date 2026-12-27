@@ -15,6 +15,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import Mathlib.Data.Fintype.Order
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -47,6 +48,8 @@ The associated additive uniformity is complete for every coefficient module: Cau
 stabilize all coefficients below each exponent bound.
 Applying a linear map to every coefficient gives `LinearMap.hahnModuleMap`, a continuous map
 preserving every lattice; these maps respect identities, composition, and monomials.
+Taking the coefficient at a fixed exponent is a linear map `HahnModule.coeffLinearMap`, continuous
+for every topology on `V`.
 
 ## Main definitions
 
@@ -92,6 +95,7 @@ preserving every lattice; these maps respect identities, composition, and monomi
   zero in `HahnModule ℤ R V`.
 * `TauCeti.HahnModule.dense_span_single`, `TauCeti.HahnModule.continuousLinearMap_ext_single`:
   the monomials `v tⁿ` span a dense submodule, so they determine continuous linear maps.
+* `TauCeti.HahnModule.continuous_coeffLinearMap`: the coefficient maps are continuous.
 * `LinearMap.continuous_iff_exists_hahnModule_lattice_le_ker`: a linear map to a discrete module
   is continuous exactly when it vanishes on some lattice.
 -/
@@ -929,21 +933,38 @@ end Map
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 
+/-- A linear map from `HahnModule ℤ R V` which vanishes on some lattice `U_a(V)` is locally
+constant, hence continuous for every topology on its target. -/
+theorem continuous_of_hahnModule_lattice_le_ker {M : Type*} [AddCommMonoid M] [Module R M]
+    [TopologicalSpace M] {ℓ : HahnModule ℤ R V →ₗ[R] M} {a : ℤ}
+    (ha : lattice R V a ≤ LinearMap.ker ℓ) : Continuous ℓ :=
+  (ℓ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    AddSubgroup.isOpen_mono (H₁ := (lattice R V a).toAddSubgroup) ha
+      (isOpen_lattice R V a)).continuous
+
 /-- A linear map from `HahnModule ℤ R V` to a discrete module is continuous exactly when it
 vanishes on some lattice `U_a(V)`. -/
 theorem continuous_iff_exists_hahnModule_lattice_le_ker {M : Type*} [AddCommMonoid M]
     [Module R M] [TopologicalSpace M] [DiscreteTopology M] (ℓ : HahnModule ℤ R V →ₗ[R] M) :
     Continuous ℓ ↔ ∃ a : ℤ, lattice R V a ≤ LinearMap.ker ℓ := by
-  constructor
-  · intro hℓ
-    have hzero : ∀ᶠ f in 𝓝 (0 : HahnModule ℤ R V), ℓ f = 0 :=
-      hℓ.continuousAt.preimage_mem_nhds ((isOpen_discrete {0}).mem_nhds (by simp))
-    obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).eventually_iff.mp hzero
-    exact ⟨a, fun f hf ↦ LinearMap.mem_ker.mpr (ha hf)⟩
-  · rintro ⟨a, ha⟩
-    apply continuous_of_continuousAt_zero ℓ
-    simp only [ContinuousAt, map_zero, nhds_discrete M, Filter.tendsto_pure]
-    exact (hasBasis_nhds_zero_lattice R V).eventually_iff.mpr
-      ⟨a, trivial, fun f hf ↦ LinearMap.mem_ker.mp (ha hf)⟩
+  refine ⟨fun hℓ ↦ ?_, fun ⟨_, ha⟩ ↦ continuous_of_hahnModule_lattice_le_ker ha⟩
+  have hzero : ∀ᶠ f in 𝓝 (0 : HahnModule ℤ R V), ℓ f = 0 :=
+    hℓ.continuousAt.preimage_mem_nhds ((isOpen_discrete {0}).mem_nhds (by simp))
+  obtain ⟨a, -, ha⟩ := (hasBasis_nhds_zero_lattice R V).eventually_iff.mp hzero
+  exact ⟨a, fun f hf ↦ LinearMap.mem_ker.mpr (ha hf)⟩
 
 end LinearMap
+
+namespace TauCeti.HahnModule
+
+open _root_.HahnModule
+
+/-- The coefficients of a series in `V((t))` depend continuously on the series, for the discrete
+topology on `V` and hence for every other one. -/
+theorem continuous_coeffLinearMap (R V : Type*) [Ring R] [AddCommGroup V] [Module R V]
+    [TopologicalSpace V] (n : ℤ) : Continuous (coeffLinearMap R V n) :=
+  LinearMap.continuous_of_hahnModule_lattice_le_ker (a := n + 1) fun x hx ↦ by
+    rw [LinearMap.mem_ker, coeffLinearMap_apply]
+    exact (mem_lattice_iff R V).mp hx n (lt_add_one n)
+
+end TauCeti.HahnModule

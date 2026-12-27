@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
+public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Frobenius.UniversalHomeomorphism
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 /-!
 # Frobenius and infinitesimal thickenings
@@ -21,12 +24,17 @@ power, so it carries an ideal sheaf `I` into `I ^ p`, and its iterate `F ^ n` ca
 On an affine scheme, positive iterates of `F` factor through any square-zero closed subscheme.
 This lets one evaluate Frobenius on a lifted point using just its reduction.
 
+More generally, a morphism from a Noetherian scheme that maps set-theoretically into a
+subscheme factors through it after precomposition with an iterate of `F`.
+
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_iterateFrobenius_le_pow`: the pullback of `I`
   along `F ^ n` is contained in `I ^ p ^ n`.
 * `AlgebraicGeometry.Scheme.exists_comp_SpecMap_quotient_mk_eq_iterateFrobenius`: positive iterates
   of `F` factor through a square-zero quotient.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_iterateFrobenius_comp`: a morphism mapping
+  set-theoretically into a subscheme factors through it after an iterate of `F`.
 -/
 
 public section
@@ -87,5 +95,36 @@ theorem comap_iterateFrobenius_le_pow (n : ℕ) :
       _ ≤ (I ^ p ^ n) ^ p := pow_le_pow_left ih p
 
 end IdealSheafData
+
+/-- **Set-theoretic factorizations become scheme-theoretic after Frobenius.** Let `t : T ⟶ E` be a
+morphism from a Noetherian scheme of characteristic `p` whose image is contained in that of an
+immersion `z : B ⟶ E`. Then `F ^ n ≫ t` factors through `z` for some `n`. -/
+theorem Hom.exists_comp_eq_iterateFrobenius_comp {T B E : Scheme.{u}}
+    [AlgebraicGeometry.IsNoetherian T] (hT : (p : Γ(T, ⊤)) = 0) (z : B ⟶ E) [IsImmersion z]
+    (t : T ⟶ E) (ht : Set.range t ⊆ Set.range z) :
+    ∃ (N : ℕ) (r : T ⟶ B), r ≫ z = T.iterateFrobenius p hT N ≫ t := by
+  -- Shrink `E` to an open subscheme in which `B` is closed.
+  let z' := z.liftCoborder
+  let t' : T ⟶ z.coborderRange := IsOpenImmersion.lift z.coborderRange.ι t
+    (ht.trans (by simpa using! subset_coborder))
+  have ht't : t' ≫ z.coborderRange.ι = t := IsOpenImmersion.lift_fac _ _ _
+  have ht' (x : T) : t' x ∈ Set.range z' := by
+    obtain ⟨y, hy⟩ := ht ⟨x, rfl⟩
+    refine ⟨y, z.coborderRange.ι.isOpenEmbedding.injective ?_⟩
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ht't, z.liftCoborder_ι, hy]
+  -- The ideal of `B` pulls back to a nilpotent ideal on `T`.
+  have hK : (z'.ker.comap t').support = ⊤ := by
+    refine SetLike.coe_injective (Set.eq_univ_of_forall fun x ↦ ?_)
+    rw [IdealSheafData.support_comap]
+    exact z'.range_subset_ker_support (ht' x)
+  obtain ⟨n, hn⟩ := (z'.ker.comap t').isNilpotent_of_support_eq_top hK
+  have hle : z'.ker ≤ (T.iterateFrobenius p hT n ≫ t').ker := by
+    rw [← IdealSheafData.map_bot (_ ≫ t'), IdealSheafData.le_map_iff_comap_le,
+      IdealSheafData.comap_comp]
+    exact (IdealSheafData.comap_iterateFrobenius_le_pow hT _ n).trans
+      ((IdealSheafData.pow_le_pow_right _ (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le).trans
+        hn.le)
+  refine ⟨n, IsClosedImmersion.lift z' _ hle, (congrArg (_ ≫ ·) z.liftCoborder_ι).symm.trans ?_⟩
+  rw [IsClosedImmersion.lift_fac_assoc, Category.assoc, ht't]
 
 end AlgebraicGeometry.Scheme

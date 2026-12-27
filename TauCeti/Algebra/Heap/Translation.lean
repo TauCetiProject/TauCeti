@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import TauCeti.Algebra.Heap.Basic
+import Mathlib.Data.Prod.Basic
 
 /-!
 # The translation groups of a heap
@@ -42,6 +43,8 @@ The right translations `x ↦ heap x b a` of `α` are the left translations of t
 
 * `TauCeti.Heap.Translation.mk_eq_mk_iff`: when two pairs define the same translation.
 * `TauCeti.Heap.Translation.existsUnique_smul_eq`: the action is simply transitive.
+* `TauCeti.Heap.Translation.map_bijective`: a bijective map of heaps induces a bijection of
+  translation groups.
 * `TauCeti.Heap.pointedGroupEquiv_trans_pointedGroupEquivTranslation`: the identification with
   the pointed groups is compatible with changing the point.
 * `TauCeti.Heap.Translation.smul_comm_op`: left and right translations commute.
@@ -236,6 +239,25 @@ theorem map_comp (g : HeapHom β γ) (f : HeapHom α β) :
   ext t
   induction t using Translation.ind
   simp
+
+/-- An injective map of heaps is injective on translation groups. -/
+theorem map_injective {f : HeapHom α β} (hf : Function.Injective f) :
+    Function.Injective (map f) := fun s t h ↦ by
+  induction s using Translation.ind
+  induction t using Translation.ind
+  rw [map_mk, map_mk, mk_eq_mk_iff, ← f.map_heap] at h
+  exact mk_eq_mk_iff.2 (hf h)
+
+/-- A surjective map of heaps is surjective on translation groups. -/
+theorem map_surjective {f : HeapHom α β} (hf : Function.Surjective f) :
+    Function.Surjective (map f) :=
+  Function.Surjective.of_comp (g := fun p : α × α ↦ mk p.1 p.2)
+    ((mk_surjective (α := β)).comp (Function.Surjective.prodMap hf hf))
+
+/-- A bijective map of heaps is bijective on translation groups. -/
+theorem map_bijective {f : HeapHom α β} (hf : Function.Bijective f) :
+    Function.Bijective (map f) :=
+  ⟨map_injective hf.injective, map_surjective hf.surjective⟩
 
 end Translation
 
