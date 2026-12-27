@@ -54,8 +54,8 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
 * `Subgroup.totallyDisconnectedSpace_of_isOpen`: a group with a totally disconnected open subgroup
   is totally disconnected.
 * `Subgroup.ambientConnectedComponentOfOne`: the identity component of a subgroup, as a subgroup of
-  the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is, and
-  preserved by continuous self-maps of `G` that preserve `H` and fix `1`
+  the ambient group, with carrier `connectedComponentIn H 1`; it is closed when `H` is,
+  compact when `H` is, and preserved by continuous self-maps of `G` that preserve `H` and fix `1`
   (`Subgroup.mapsTo_ambientConnectedComponentOfOne`).
 * `TauCeti.exists_pow_mem_connectedComponentOfOne`: in a group with finitely many connected
   components, some positive power of each element lies in the identity component.
@@ -297,6 +297,14 @@ theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
     (hH : IsClosed (H : Set G)) : IsClosed (H.ambientConnectedComponentOfOne : Set G) := by
   rw [Subgroup.coe_ambientConnectedComponentOfOne]
   exact hH.connectedComponentIn
+
+/-- The identity component of a compact subgroup is compact. -/
+@[to_additive]
+theorem _root_.Subgroup.isCompact_ambientConnectedComponentOfOne {H : Subgroup G}
+    (hH : IsCompact (H : Set G)) : IsCompact (H.ambientConnectedComponentOfOne : Set G) := by
+  have : CompactSpace H := isCompact_iff_compactSpace.mp hH
+  rw [Subgroup.coe_ambientConnectedComponentOfOne, connectedComponentIn_eq_image H.one_mem]
+  exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
 
 /-- A continuous self-map of `G` that maps a subgroup `H` into itself and fixes `1` maps the
 identity component of `H` into itself. -/

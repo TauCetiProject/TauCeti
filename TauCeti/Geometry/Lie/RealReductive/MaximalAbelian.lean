@@ -115,7 +115,7 @@ private theorem exists_Ad_lie_eq_zero_aux (D : ReductiveCartanDatum I G)
     ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, ⁅Ad (I := I) k Y, H⁆ = 0 := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   obtain ⟨k, hk, hzero⟩ := exists_mem_apply_lie_Ad_self_eq_zero D.lieInvariant_form
-    D.isCompact_ambientConnectedComponentOfOne_fixedSubgroup Y H
+    (Subgroup.isCompact_ambientConnectedComponentOfOne D.isCompact_fixedSubgroup) Y H
   refine ⟨k, hk, ?_⟩
   -- `Z = ⁅Ad k Y, H⁆` lies in `𝔨`, so `exp (s Z) ∈ K⁰`, and `B` is negative definite on `𝔨`.
   have hZ : ⁅Ad (I := I) k Y, H⁆ ∈ D.differential.toLieHom.fixedSubalgebra :=
@@ -131,9 +131,8 @@ in the identity component of the fixed subgroup of the Cartan involution makes `
 theorem exists_Ad_lie_eq_zero {Y H : LeftInvariantDerivation I G}
     (hY : Y ∈ D.differential.cartanP) (hH : H ∈ D.differential.cartanP) :
     ∃ k ∈ D.fixedSubgroup.ambientConnectedComponentOfOne, ⁅Ad (I := I) k Y, H⁆ = 0 := by
-  have h := @exists_Ad_lie_eq_zero_aux _ _ _ _ _ _ I _ _ _ _ _ _ D.reductiveCartanDatum Y H
-  rw [toCartanInvolution_reductiveCartanDatum] at h
-  exact h hY hH
+  rw [← D.toCartanInvolution_reductiveCartanDatum] at hY hH ⊢
+  exact exists_Ad_lie_eq_zero_aux D.reductiveCartanDatum hY hH
 
 /-! ### Conjugacy -/
 

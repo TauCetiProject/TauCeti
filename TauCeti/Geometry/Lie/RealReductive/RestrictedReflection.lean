@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Reflection
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Basic
-public import TauCeti.Geometry.Lie.Adjoint.AdjointGroup
 public import TauCeti.Geometry.Lie.Adjoint.Normalizer
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.LinearAlgebra.BilinearForm.Coroot
@@ -93,7 +92,10 @@ private theorem apply_lie_differential_pos (h𝔞 : D.differential.IsMaximalAbel
 /-! ### The reflection -/
 
 -- A subspace `𝔞` of the Lie algebra is finite-dimensional, as the coroots of forms on `𝔞` need.
-attribute [local instance] instFiniteDimensionalLeftInvariantDerivationOfLieGroup
+local instance instFiniteDimensionalLeftInvariantDerivationRestrictedReflection :
+    FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+  let _ : T2Space G := I.t2Space_of_lieGroup ∞
+  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
 
 variable [IsTopologicalGroup G]
 
@@ -149,7 +151,7 @@ theorem exists_Ad_lieExp_smul_eq_reflection [T2Space G]
       (by rw [hZH, hZH, smul_smul, mul_neg, div_mul_cancel₀ _ hb.ne'])
     rw [h, reflection_apply, hcoroot]
     simp only [Submodule.coe_sub, Submodule.coe_smul, smul_smul]
-    ring_nf
+    module
   exact ⟨c, ⟨D.lieExp_mem_ambientConnectedComponentOfOne (SMulMemClass.smul_mem c hZ),
     mem_adjointNormalizer_iff_forall_mem.2 fun H hH ↦ hact ⟨H, hH⟩ ▸ Subtype.property _⟩, hact⟩
 

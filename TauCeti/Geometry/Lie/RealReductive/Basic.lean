@@ -167,13 +167,6 @@ theorem isClosed_fixedSubgroup : IsClosed (D.fixedSubgroup : Set G) :=
   have := I.t2Space_of_lieGroup (G := G) ∞
   D.isCompact_fixedSubgroup.isClosed
 
-/-- The identity component of the fixed subgroup of a Cartan involution is compact. -/
-theorem isCompact_ambientConnectedComponentOfOne_fixedSubgroup [IsTopologicalGroup G] :
-    IsCompact (D.fixedSubgroup.ambientConnectedComponentOfOne : Set G) :=
-  D.isCompact_fixedSubgroup.of_isClosed_subset
-    (Subgroup.isClosed_ambientConnectedComponentOfOne D.isClosed_fixedSubgroup)
-    (Subgroup.ambientConnectedComponentOfOne_le _)
-
 /-- **The fixed subgroup of a Cartan involution is a maximal compact subgroup.** -/
 theorem maximal_isCompact_fixedSubgroup :
     Maximal (fun K : Subgroup G ↦ IsCompact (K : Set G)) D.fixedSubgroup := by
