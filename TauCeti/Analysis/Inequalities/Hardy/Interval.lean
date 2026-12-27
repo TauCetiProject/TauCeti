@@ -40,7 +40,7 @@ Unlike `TauCeti.hardy_deriv_le` on `(0, ∞)`, only absolute continuity on the c
 * `TauCeti.hardy_deriv_Ioc_sharp` and `TauCeti.isLeast_hardy_deriv_Ioc_constant`: the constant is
   best possible for every `a > 0`, as shown by `F(x) = x^β` with `β ↓ 1 - 1/p`.
 
-* `TauCeti.exists_sq_mul_one_sub_rpow_le` bounds growth at an endpoint where the function need
+* `TauCeti.exists_sq_mul_sub_rpow_le` bounds growth at an endpoint where the function need
   not vanish, given a weighted `L²` bound on its derivative.
 
 ## Method
@@ -238,27 +238,31 @@ theorem isLeast_hardy_deriv_Ioc_constant {p : ℝ} (hp : 1 < p) {a : ℝ} (ha : 
   exact (hC F hF hF0).not_gt hFlt
 
 open Real in
-/-- Let `G` have derivative `G'` on `[0, 1)`.
-If `G' ^ 2 * (1 - t) ^ (σ + 1)` has an integrable majorant on `(0, 1)` and `0 < σ`, then
-`G ^ 2 * (1 - t) ^ σ` is bounded on `[0, 1)`. -/
-theorem exists_sq_mul_one_sub_rpow_le {σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
-    (hG : ∀ t ∈ Ico (0 : ℝ) 1, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo 0 1))
-    (hle : ∀ t ∈ Ioo (0 : ℝ) 1, G' t ^ 2 * (1 - t) ^ (σ + 1) ≤ φ t) :
-    ∃ M, 0 ≤ M ∧ ∀ x ∈ Ico (0 : ℝ) 1, G x ^ 2 * (1 - x) ^ σ ≤ M := by
-  have hφ0 : ∀ t ∈ Ioo (0 : ℝ) 1, 0 ≤ φ t := fun t ht ↦
+/-- Let `G` have derivative `G'` on `[a, b)`.
+If `G' ^ 2 * (b - t) ^ (σ + 1)` has an integrable majorant on `(a, b)` and `0 < σ`, then
+`G ^ 2 * (b - t) ^ σ` is bounded on `[a, b)`. -/
+theorem exists_sq_mul_sub_rpow_le {a b σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ → ℝ}
+    (hG : ∀ t ∈ Ico a b, HasDerivAt G (G' t) t) (hφ : IntegrableOn φ (Ioo a b))
+    (hle : ∀ t ∈ Ioo a b, G' t ^ 2 * (b - t) ^ (σ + 1) ≤ φ t) :
+    ∃ M, 0 ≤ M ∧ ∀ x ∈ Ico a b, G x ^ 2 * (b - x) ^ σ ≤ M := by
+  rcases le_or_gt b a with hab | hab
+  · exact ⟨0, le_rfl, by simp [Ico_eq_empty_of_le hab]⟩
+  have hab := sub_pos.mpr hab
+  have hφ0 : ∀ t ∈ Ioo a b, 0 ≤ φ t := fun t ht ↦
     (mul_nonneg (sq_nonneg _) (rpow_nonneg (by linarith [ht.2]) _)).trans (hle t ht)
-  refine ⟨G 0 ^ 2 + σ⁻¹ * ∫ t in Ioo 0 1, φ t, add_nonneg (sq_nonneg _)
+  refine ⟨G a ^ 2 * (b - a) ^ σ + σ⁻¹ * ∫ t in Ioo a b, φ t, add_nonneg
+    (mul_nonneg (sq_nonneg _) (rpow_nonneg hab.le _))
     (mul_nonneg (inv_nonneg.2 hσ.le) (setIntegral_nonneg measurableSet_Ioo hφ0)), fun x hx ↦ ?_⟩
-  have hsub : Ioo 0 x ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_right hx.2.le
-  have hder (t : ℝ) (ht : t ∈ Ico (0 : ℝ) 1) : HasDerivAt (fun t ↦ G t ^ 2 * (1 - t) ^ σ)
-      (2 * G t * G' t * (1 - t) ^ σ - G t ^ 2 * (σ * (1 - t) ^ (σ - 1))) t := by
+  have hsub : Ioo a x ⊆ Ioo a b := Ioo_subset_Ioo_right hx.2.le
+  have hder (t : ℝ) (ht : t ∈ Ico a b) : HasDerivAt (fun t ↦ G t ^ 2 * (b - t) ^ σ)
+      (2 * G t * G' t * (b - t) ^ σ - G t ^ 2 * (σ * (b - t) ^ (σ - 1))) t := by
     have h := ((hG t ht).pow 2).mul
-      (((hasDerivAt_id t).const_sub 1).rpow_const (p := σ) (.inl (sub_pos.2 ht.2).ne'))
+      (((hasDerivAt_id t).const_sub b).rpow_const (p := σ) (.inl (sub_pos.2 ht.2).ne'))
     refine h.congr_deriv ?_
     simp only [id, Pi.pow_apply]
     push_cast
     ring
-  have hint : IntegrableOn (fun t ↦ σ⁻¹ * φ t) (Icc 0 x) :=
+  have hint : IntegrableOn (fun t ↦ σ⁻¹ * φ t) (Icc a x) :=
     (integrableOn_Icc_iff_integrableOn_Ioo).2 ((hφ.mono_set hsub).const_mul _)
   have key := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hx.1
     (fun t ht ↦ (hder t ⟨ht.1, ht.2.trans_lt hx.2⟩).continuousAt.continuousWithinAt)
@@ -267,10 +271,9 @@ theorem exists_sq_mul_one_sub_rpow_le {σ : ℝ} (hσ : 0 < σ) {G G' φ : ℝ �
       integral_const_mul] at key
     have hmono := mul_le_mul_of_nonneg_left (setIntegral_mono_set hφ
       ((ae_restrict_mem measurableSet_Ioo).mono hφ0) (ae_of_all _ hsub)) (inv_nonneg.2 hσ.le)
-    simp only [sub_zero, one_rpow, mul_one] at key
     linarith
-  · -- `2 G G' s ^ σ ≤ σ G² s ^ (σ - 1) + σ⁻¹ G'² s ^ (σ + 1)` with `s = 1 - t`.
-    have hs : 0 < 1 - t := by linarith [ht.2, hx.2]
+  · -- `2 G G' s ^ σ ≤ σ G² s ^ (σ - 1) + σ⁻¹ G'² s ^ (σ + 1)` with `s = b - t`.
+    have hs : 0 < b - t := by linarith [ht.2, hx.2]
     refine le_trans ?_ (mul_le_mul_of_nonneg_left (hle t (hsub ht)) (inv_nonneg.2 hσ.le))
     have hy := mul_le_mul_of_nonneg_right
       (two_mul_le_add_mul_sq (a := G t) (b := G' t) (div_pos hσ hs)) (rpow_nonneg hs.le σ)

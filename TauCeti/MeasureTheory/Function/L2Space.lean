@@ -20,10 +20,14 @@ import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
+import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Inner products of square-integrable functions
+
+`HilbertBasis.hasSum_sq_integral_mul` gives Parseval’s identity for a real Hilbert basis
+represented by functions divided by their normalization factors.
 
 The pointwise inner product of two square-integrable functions with values in an inner product
 space is integrable. Mathlib states this for elements of `L²` (`MeasureTheory.L2.integrable_inner`);
@@ -748,3 +752,20 @@ theorem integral_mul_le_norm_toLp_two (a : C(X, ℝ)) (μ : Measure X)
   (le_abs_self _).trans (a.abs_integral_mul_le_norm_toLp_two μ b)
 
 end ContinuousMap
+
+open Real in
+/-- Parseval's identity for a real `L²` basis represented by `φ i / √(c i)`, expressed
+in terms of the integrals against the unnormalized functions `φ i`. -/
+theorem HilbertBasis.hasSum_sq_integral_mul {ι X : Type*} [MeasurableSpace X] {μ : Measure X}
+    (b : HilbertBasis ι ℝ (Lp ℝ 2 μ)) {φ : ι → X → ℝ} {c : ι → ℝ} (hc : ∀ i, 0 ≤ c i)
+    (hb : ∀ i, ⇑(b i) =ᵐ[μ] fun x ↦ φ i x / √(c i)) {g : X → ℝ} (hg : MemLp g 2 μ) :
+    HasSum (fun i ↦ (∫ x, g x * φ i x ∂μ) ^ 2 / c i) (∫ x, g x ^ 2 ∂μ) := by
+  have h := b.hasSum_norm_inner_sq (hg.toLp g)
+  rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
+  refine h.congr_fun fun n ↦ ?_
+  have hn := hc n
+  have : inner ℝ (b n) (hg.toLp g) =
+      (∫ x, g x * φ n x ∂μ) / √(c n) := by
+    rw [real_inner_comm, L2.toLp_inner_of_ae_eq hg (hb n), ← integral_div]
+    simp [← mul_div_assoc, mul_comm]
+  rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]

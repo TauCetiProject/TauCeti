@@ -108,6 +108,35 @@ theorem isWeightedProjection_eval (hp : p.natDegree ≤ N) :
     IsWeightedProjection α β N (fun x ↦ p.eval x) p :=
   ⟨hp, fun _ _ ↦ by simp⟩
 
+/-- Scaling the input scales its weighted projection by the same real scalar. -/
+theorem IsWeightedProjection.smul (hp : IsWeightedProjection α β N u p) (c : ℝ) :
+    IsWeightedProjection α β N (c • u) (c • p) := by
+  refine ⟨(natDegree_smul_le _ _).trans hp.natDegree_le, fun r hr ↦ ?_⟩
+  simp only [Pi.smul_apply, eval_smul, smul_eq_mul, ← mul_sub, mul_assoc]
+  rw [integral_const_mul, hp.integral_eq_zero hr, mul_zero]
+
+/-- The sum of weighted projections projects the sum of square integrable inputs. -/
+theorem IsWeightedProjection.add (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
+    (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
+    (hu : MemLp u 2 (jacobiMeasure α β)) (hv : MemLp v 2 (jacobiMeasure α β)) :
+    IsWeightedProjection α β N (u + v) (p + q) := by
+  refine ⟨(natDegree_add_le _ _).trans (max_le hp.natDegree_le hq.natDegree_le), fun r hr ↦ ?_⟩
+  have hm (s : ℝ[X]) := (isOrthogonalityMeasure_jacobiMeasure hα hβ).memLp_eval
+    (p := 2) ENNReal.ofNat_ne_top s
+  simp only [Pi.add_apply, eval_add, add_sub_add_comm, add_mul]
+  rw [integral_add (f := fun x ↦ (u x - p.eval x) * r.eval x)
+    (g := fun x ↦ (v x - q.eval x) * r.eval x) ((hu.sub (hm p)).integrable_mul (hm r))
+    ((hv.sub (hm q)).integrable_mul (hm r)), hp.integral_eq_zero hr, hq.integral_eq_zero hr,
+    zero_add]
+
+/-- The difference of weighted projections projects the difference of square integrable inputs. -/
+theorem IsWeightedProjection.sub (hp : IsWeightedProjection α β N u p) {v : ℝ → ℝ} {q : ℝ[X]}
+    (hq : IsWeightedProjection α β N v q) (hα : -1 < α) (hβ : -1 < β)
+    (hu : MemLp u 2 (jacobiMeasure α β)) (hv : MemLp v 2 (jacobiMeasure α β)) :
+    IsWeightedProjection α β N (u - v) (p - q) := by
+  simpa only [neg_one_smul, sub_eq_add_neg] using
+    hp.add (hq.smul (-1)) hα hβ hu (hv.const_smul (-1 : ℝ))
+
 /-- A square integrable function has at most one weighted projection of each degree. -/
 theorem IsWeightedProjection.eq (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
     (hp : IsWeightedProjection α β N u p) {q : ℝ[X]} (hq : IsWeightedProjection α β N u q) :
@@ -124,11 +153,17 @@ theorem existsUnique_isWeightedProjection (hα : -1 < α) (hβ : -1 < β)
 
 /-- The weighted projection minimizes squared error among polynomials of degree at most `N`. -/
 theorem IsWeightedProjection.weightedNormSq_sub_le (hp : IsWeightedProjection α β N u p)
-    (hα : -1 < α) (hβ : -1 < β) (hu : MemLp u 2 (jacobiMeasure α β))
+    (hα : -1 < α) (hβ : -1 < β) (hu : AEStronglyMeasurable u (jacobiMeasure α β))
     {q : ℝ[X]} (hq : q.natDegree ≤ N) :
     weightedNormSq α β (fun x ↦ u x - p.eval x) ≤
       weightedNormSq α β (fun x ↦ u x - q.eval x) := by
   have hμ := isOrthogonalityMeasure_jacobiMeasure hα hβ
+  have hqL := hμ.memLp_eval (p := 2) ENNReal.ofNat_ne_top q
+  rcases eq_or_lt_of_le (le_top : weightedNormSq α β (fun x ↦ u x - q.eval x) ≤ ⊤) with h | h
+  · exact h.symm ▸ le_top
+  have hu : MemLp u 2 (jacobiMeasure α β) := by
+    have hsub := (weightedNormSq_lt_top_iff (hu.sub hqL.aestronglyMeasurable)).mp h
+    simpa only [sub_add_cancel] using hsub.add hqL
   obtain ⟨s, hs, heval, horth⟩ := exists_partialSum_eq_eval hμ.integrable_pow
     (isOrthogonal_jacobi hα hβ) hu N
   have heq : p = s := hp.eq hα hβ hu ⟨hs, horth⟩

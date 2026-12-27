@@ -10,7 +10,6 @@ public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.PolynomialCompleteness
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Integral.L2NormSq
 
 /-!
 # Hilbert bases for the Jacobi measure
@@ -124,15 +123,8 @@ theorem hasSum_sq_integral_mul_of_orthogonal_jacobiMeasure {g : ℝ → ℝ}
       c n) (∫ x, g x ^ 2 ∂jacobiMeasure α β) := by
   obtain ⟨b, hb⟩ := exists_hilbertBasis_jacobiMeasure_of_orthogonal
     (𝕜 := ℝ) hα hβ p hdeg hc horth
-  have h := b.hasSum_norm_inner_sq (hg.toLp g)
-  rw [L2.norm_sq_eq_integral_sq_of_ae_eq hg.coeFn_toLp] at h
-  refine h.congr_fun fun n ↦ ?_
-  have hn := (hc n).le
-  have : inner ℝ (b n) (hg.toLp g) =
-      (∫ x, g x * (p n).eval x ∂jacobiMeasure α β) / √(c n) := by
-    rw [real_inner_comm, L2.toLp_inner_of_ae_eq hg (hb n), ← integral_div]
-    simp [mul_div_assoc, mul_comm]
-  rw [this, norm_eq_abs, sq_abs, div_pow, sq_sqrt hn]
+  exact b.hasSum_sq_integral_mul (φ := fun n x ↦ (p n).eval x) (fun n ↦ (hc n).le)
+    (by simpa using hb) hg
 
 /-- For `g ∈ L²(jacobiMeasure α β)`, Parseval's identity reads
 `∑ₙ (∫ g Pₙ)² / hₙ = ∫ g²` with `hₙ = jacobiNormSq α β n`. -/

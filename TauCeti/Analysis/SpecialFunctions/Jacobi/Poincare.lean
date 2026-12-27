@@ -83,12 +83,13 @@ private theorem exists_sq_le_of_memLp_deriv (hα : -1 < α) (hβ : -1 < β)
   obtain ⟨hτ, hβτ⟩ := max_lt_iff.1 hτ'
   have hint := integrable_jacobiMeasure_iff.1 hg'.integrable_sq
   simp only [smul_eq_mul] at hint
-  obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_one_sub_rpow_le hσ
+  obtain ⟨M₁, hM₁, h₁⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hσ
     (fun t ht ↦ hg t ⟨by linarith [ht.1], ht.2⟩)
     (hint.mono_set (Ioo_subset_Ioo_left (by norm_num))) fun t ht ↦ by
       rw [mul_comm]
       exact mul_le_mul_of_nonneg_right (one_sub_rpow_le_mul hβ hασ ht) (sq_nonneg _)
-  obtain ⟨M₂, hM₂, h₂⟩ := TauCeti.exists_sq_mul_one_sub_rpow_le hτ (G := fun t ↦ g (-t))
+  obtain ⟨M₂, hM₂, h₂⟩ := TauCeti.exists_sq_mul_sub_rpow_le (a := 0) (b := 1) hτ
+    (G := fun t ↦ g (-t))
     (G' := fun t ↦ -g' (-t))
     (fun t ht ↦ ((hg (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).comp t
       (hasDerivAt_neg t)).congr_deriv (mul_neg_one _))
@@ -318,7 +319,7 @@ theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ
     {m : ℕ} (hD : ∀ j < m, ∀ x ∈ Ioo (-1 : ℝ) 1, HasDerivAt (D j) (D (j + 1) x) x)
     (hm : MemLp (D m) 2 (jacobiMeasure (α + m) (β + m)))
     (h0 : ∀ q : ℝ[X], q.natDegree ≤ N → ∫ x, D 0 x * q.eval x ∂jacobiMeasure α β = 0)
-    (hmN : m ≤ N + 1) {l k : ℕ} (hlk : l ≤ k) (hk : k ≤ m) :
+    {l k : ℕ} (hkN : k ≤ N + 1) (hlk : l ≤ k) (hk : k ≤ m) :
     (∏ j ∈ Finset.Ico l k, ((N + 1 - j : ℝ) * (N + α + β + 2 + j))) *
         ∫ x, D l x ^ 2 ∂jacobiMeasure (α + l) (β + l) ≤
       ∫ x, D k x ^ 2 ∂jacobiMeasure (α + k) (β + k) := by
@@ -335,7 +336,7 @@ theorem prod_mul_integral_sq_le (hα : -1 < α) (hβ : -1 < β) {D : ℕ → ℝ
         (by have := natDegree_jacobi_le (α + k) (β + k) i; omega)
     rw [Nat.cast_sub (by omega), Nat.cast_add_one] at h
     rw [Finset.prod_Ico_succ_top hlk, mul_right_comm]
-    refine (mul_le_mul_of_nonneg_right (ih (by omega))
+    refine (mul_le_mul_of_nonneg_right (ih (by omega) (by omega))
       (mul_nonneg (by linarith) (by linarith))).trans ((le_of_eq ?_).trans h)
     ring
 

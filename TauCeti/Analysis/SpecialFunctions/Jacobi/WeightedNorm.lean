@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Measure
+import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
@@ -54,6 +55,14 @@ theorem weightedNormSq_congr_of_eqOn [ENorm E] {g h : ℝ → E} (H : EqOn g h (
     weightedNormSq α β (0 : ℝ → E) = 0 := by
   simp [weightedNormSq]
 
+/-- The squared weighted norm of an a.e. strongly measurable function vanishes exactly
+when the function vanishes almost everywhere for the Jacobi measure. -/
+theorem weightedNormSq_eq_zero_iff [NormedAddGroup E] {g : ℝ → E}
+    (hg : AEStronglyMeasurable g (jacobiMeasure α β)) :
+    weightedNormSq α β g = 0 ↔ g =ᵐ[jacobiMeasure α β] 0 := by
+  rw [weightedNormSq, lintegral_eq_zero_iff' (hg.eNorm.pow_const 2)]
+  simp [Filter.EventuallyEq]
+
 /-- Negation preserves the squared weighted norm. -/
 @[simp] theorem weightedNormSq_neg [SeminormedAddGroup E] (g : ℝ → E) :
     weightedNormSq α β (-g) = weightedNormSq α β g := by
@@ -72,14 +81,13 @@ theorem weightedNormSq_const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [ENorm E]
   exact lintegral_const_mul' _ _ (by finiteness)
 
 /-- The squared weighted norm of a sum is at most twice the sum of the squared norms. -/
-theorem weightedNormSq_add_le [SeminormedAddGroup E] {g : ℝ → E}
+theorem weightedNormSq_add_le [SeminormedAddCommGroup E] {g : ℝ → E}
     (hg : AEStronglyMeasurable g (jacobiMeasure α β)) (h : ℝ → E) :
     weightedNormSq α β (g + h) ≤ 2 * (weightedNormSq α β g + weightedNormSq α β h) := by
   unfold weightedNormSq
-  rw [← lintegral_add_left' (hg.eNorm.pow_const 2), ← lintegral_const_mul' _ _ (by finiteness)]
-  refine lintegral_mono fun x ↦ (pow_le_pow_left (eNorm_add_le (g x) (h x)) 2).trans ?_
-  simp only [eNorm_eq_nnNorm]
-  exact_mod_cast add_sq_le (a := ‖g x‖₊) (b := ‖h x‖₊)
+  simpa only [Pi.add_apply, Pi.zero_apply, sub_zero, sub_neg_eq_add, eNorm_neg] using
+    lintegral_enorm_sub_sq_le_two_mul (μ := jacobiMeasure α β) (f := g) (g := fun x ↦ -h x)
+      (h := 0) (by simpa only [Pi.zero_apply, sub_zero] using hg.eNorm.pow_const 2)
 
 /-- For a square integrable function the squared weighted norm is the integral of `‖g‖²`. -/
 theorem weightedNormSq_eq_ofReal_integral [SeminormedAddGroup E] {g : ℝ → E}
