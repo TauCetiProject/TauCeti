@@ -216,15 +216,7 @@ end DisjointSupport
 
 section BlockDiagonal
 
-variable {o : Type*} [DecidableEq o]
-
-/-- The rows `Σ k, α k` of a block diagonal matrix, with the rows of the block `k` listed first. -/
-private def sumNeEquivSigma (α : o → Type*) (k : o) :
-    α k ⊕ {x : Σ l, α l // x.1 ≠ k} ≃ Σ l, α l :=
-  ((Equiv.sigmaSubtype k).symm.sumCongr (Equiv.refl _)).trans
-    (Equiv.sumCompl fun x : Σ l, α l ↦ x.1 = k)
-
-variable [IsDomain R] [Fintype o]
+variable {o : Type*} [DecidableEq o] [IsDomain R] [Fintype o]
 
 /-- **Rank of a block diagonal matrix.** Over a commutative domain, the rank in `ℕ∞` of the block
 diagonal matrix with finitely many blocks `M k`, of possibly different sizes, is the sum of their
@@ -254,15 +246,20 @@ theorem eRank_blockDiagonal' {m' n' : o → Type*} (M : ∀ k, Matrix (m' k) (n'
     exact hy (funext fun x ↦ hS k (.inr h))
   -- Listing the block `k` first, the matrix with the single block `M k` is `[[M k, 0], [0, 0]]`.
   have hsingle (k : o) : (S k).eRank = (M k).eRank := by
-    let em := sumNeEquivSigma m' k
-    let en := sumNeEquivSigma n' k
-    have h : (S k).submatrix em en = fromBlocks (M k) 0 0 0 := by
+    let em := Equiv.sumCompl fun x : Σ l, m' l ↦ x.1 = k
+    let en := Equiv.sumCompl fun y : Σ l, n' l ↦ y.1 = k
+    have h : (S k).submatrix em en =
+        fromBlocks ((M k).submatrix (Equiv.sigmaSubtype k) (Equiv.sigmaSubtype k)) 0 0 0 := by
       ext (i | i) (j | j)
-      · simp [S, em, en, sumNeEquivSigma, Equiv.sigmaSubtype]
-      · simpa [em, en, sumNeEquivSigma] using hS k (.inr j.property)
-      · simpa [em, en, sumNeEquivSigma] using hS k (.inl i.property)
-      · simpa [em, en, sumNeEquivSigma] using hS k (.inl i.property)
-    rw [← eRank_submatrix _ em en, h, eRank_fromBlocks_zero₁₂_zero₂₁, eRank_zero, add_zero]
+      · obtain ⟨⟨l, i⟩, rfl⟩ := i
+        obtain ⟨⟨l', j⟩, hl⟩ := j
+        obtain rfl : l' = l := hl
+        simp [S, em, en, Equiv.sigmaSubtype]
+      · simpa [em, en] using hS k (.inr j.property)
+      · simpa [em, en] using hS k (.inl i.property)
+      · simpa [em, en] using hS k (.inl i.property)
+    rw [← eRank_submatrix _ em en, h, eRank_fromBlocks_zero₁₂_zero₂₁, eRank_submatrix, eRank_zero,
+      add_zero]
   rw [hsum, eRank_sum_of_pairwise_disjoint (M := S)
     (fun k k' hk ↦ Set.disjoint_left.2 fun x hx hx' ↦ hk ((hrow k hx).symm.trans (hrow k' hx')))
     (fun k k' hk ↦ Set.disjoint_left.2 fun y hy hy' ↦ hk ((hcol k hy).symm.trans (hcol k' hy')))]
