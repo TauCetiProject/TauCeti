@@ -64,7 +64,6 @@ open TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart)
 open scoped Topology
 
-
 namespace TauCeti.Floer
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
@@ -464,12 +463,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
-  {L : ℝ} {u : ℝ × ℝ → M} {V₁ V₂ V₃ V Vn : Type*}
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
-  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
-  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn]
+  {L : ℝ} {u : ℝ × ℝ → M} {g₁ g₂ g₃ g : ℝ → M}
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
@@ -493,39 +487,10 @@ theorem area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral (hL : 4 < L)
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
     (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (zero.plumbingMap L) (endChart zero (s, t))) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₁ (u (realChart (zero.plumbingMap L) (endChart zero (s, t)))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ (u ∘ realChart (zero.plumbingMap L)) ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    {Φ₂ : PartialDiffeomorph I 𝓘(ℝ, V₂) M V₂ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₂ : ℝ → V₂}
-    (hξ₂ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₂) (hξp₂ : Periodic ξ₂ 1)
-    (hξΦ₂ : ∀ t, ξ₂ t ∈ Φ₂.target)
-    (hsrc₂ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (zero.plumbingMap L) (endChart one (s, t))) ∈ Φ₂.source)
-    (hconv₂ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₂ (u (realChart (zero.plumbingMap L) (endChart one (s, t)))) - ξ₂ t‖ +
-      ‖fderiv ℝ (Φ₂ ∘ (u ∘ realChart (zero.plumbingMap L)) ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₂ t)‖ ≤ ε)
-    {Φ₃ : PartialDiffeomorph I 𝓘(ℝ, V₃) M V₃ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₃ : ℝ → V₃}
-    (hξ₃ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₃) (hξp₃ : Periodic ξ₃ 1)
-    (hξΦ₃ : ∀ t, ξ₃ t ∈ Φ₃.target)
-    (hsrc₃ : ∀ᶠ s in atTop, ∀ t, u (endChart one (s, t)) ∈ Φ₃.source)
-    (hconv₃ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₃ (u (endChart one (s, t))) - ξ₃ t‖ +
-      ‖fderiv ℝ (Φ₃ ∘ u ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₃ t)‖ ≤ ε)
-    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart zero (L / 2, t)) ∈ Φn.source)
+    (hg₁ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero) g₁)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart one) g₂)
+    (hg₃ : HasLoopLimit I (u ∘ endChart one) g₃)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
@@ -569,9 +534,8 @@ theorem area_glue₃_plumbedSphereHomLeft_eq_add_setIntegral (hL : 4 < L)
           ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   obtain ⟨⟨hJ₀, hJ₁, hJr, hJi⟩, hdec⟩ := integrableOn_and_setIntegral_plumbedSphere_eq_add ω
     (q := zero) (by decide) (r := one) (by decide) (by decide) hL (hu.of_le (by simp)) hA
-  rw [area_glue₃_plumbedSphereHomLeft hL hu hγ₁ hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hJ₀ hξ₂ hξp₂
-    hξΦ₂ hsrc₂ hconv₂ hJ₁ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hJr hξ hξp hξΦ hsrc hconv hJi hneck ha hc₁ hc₂
-    hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃, hdec]
+  rw [area_glue₃_plumbedSphereHomLeft hL hu hγ₁ hγ₂ hγ₃ hγ hg₁ hJ₀ hg₂ hJ₁ hg₃ hJr hg hJi ha hc₁
+    hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃, hdec]
   ring
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
@@ -595,39 +559,10 @@ theorem area_glue₃_plumbedSphereHomRight_eq_add_setIntegral (hL : 4 < L)
     (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (one.plumbingMap L) ∘ endChart one)
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (endChart zero (s, t)) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (endChart zero (s, t))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ u ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
-    {Φ₂ : PartialDiffeomorph I 𝓘(ℝ, V₂) M V₂ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₂ : ℝ → V₂}
-    (hξ₂ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₂) (hξp₂ : Periodic ξ₂ 1)
-    (hξΦ₂ : ∀ t, ξ₂ t ∈ Φ₂.target)
-    (hsrc₂ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (one.plumbingMap L) (endChart zero (s, t))) ∈ Φ₂.source)
-    (hconv₂ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₂ (u (realChart (one.plumbingMap L) (endChart zero (s, t)))) - ξ₂ t‖ +
-      ‖fderiv ℝ (Φ₂ ∘ (u ∘ realChart (one.plumbingMap L)) ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₂ t)‖ ≤ ε)
-    {Φ₃ : PartialDiffeomorph I 𝓘(ℝ, V₃) M V₃ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₃ : ℝ → V₃}
-    (hξ₃ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₃) (hξp₃ : Periodic ξ₃ 1)
-    (hξΦ₃ : ∀ t, ξ₃ t ∈ Φ₃.target)
-    (hsrc₃ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (one.plumbingMap L) (endChart one (s, t))) ∈ Φ₃.source)
-    (hconv₃ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₃ (u (realChart (one.plumbingMap L) (endChart one (s, t)))) - ξ₃ t‖ +
-      ‖fderiv ℝ (Φ₃ ∘ (u ∘ realChart (one.plumbingMap L)) ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₃ t)‖ ≤ ε)
-    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart one (L / 2, t)) ∈ Φn.source)
+    (hg₁ : HasLoopLimit I (u ∘ endChart zero) g₁)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (one.plumbingMap L) ∘ endChart zero) g₂)
+    (hg₃ : HasLoopLimit I (u ∘ realChart (one.plumbingMap L) ∘ endChart one) g₃)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
     (ha : ∀ x b, a (hurewiczIntHom M x 1 b) = sphereIntegralHom x hσ hdσ b)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
@@ -671,8 +606,7 @@ theorem area_glue₃_plumbedSphereHomRight_eq_add_setIntegral (hL : 4 < L)
           ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   obtain ⟨⟨hJ₀, hJ₁, hJr, hJi⟩, hdec⟩ := integrableOn_and_setIntegral_plumbedSphere_eq_add ω
     (q := one) (by decide) (r := zero) (by decide) (by decide) hL (hu.of_le (by simp)) hA
-  rw [area_glue₃_plumbedSphereHomRight hL hu hγ₁ hγ₂ hγ₃ hγ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hJr hξ₂
-    hξp₂ hξΦ₂ hsrc₂ hconv₂ hJ₀ hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hJ₁ hξ hξp hξΦ hsrc hconv hJi hneck ha hc₁
+  rw [area_glue₃_plumbedSphereHomRight hL hu hγ₁ hγ₂ hγ₃ hγ hg₁ hJr hg₂ hJ₀ hg₃ hJ₁ hg hJi ha hc₁
     hc₂ hc₃ h hn hI₀₁ hI₀ hI₁ hR₀₁ hR₀ hR₁ κ₁ κ₂ κ₃, hdec]
   ring
 

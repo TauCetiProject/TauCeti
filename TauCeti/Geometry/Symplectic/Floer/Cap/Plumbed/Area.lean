@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
-import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 
@@ -63,9 +62,12 @@ relative to these cap classes to its energy.
   up to the neck (`TauCeti.Floer.rectangleIntegral_neck_add`).
 
 The hypotheses are those of `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom` for
-the four ends of `u`, a chart containing the loop of `u` along the middle circle of the neck, which
-is the limit loop of the neck ends of both halves, smooth based caps of that loop and of the loops
-of the halves at height `0`, and `ω` the integral of `σ` over spheres at every base point.
+the four ends of `u`, smooth based caps of the loop of `u` along the middle circle of the neck and
+of the loops of the halves at height `0`, and `ω` the integral of `σ` over spheres at every base
+point.
+The loop along the middle circle is the limit loop of the neck ends of both halves
+(`TauCeti.Floer.hasLoopLimit_plumbedReceivingMap_endChart_self`,
+`TauCeti.Floer.hasLoopLimit_plumbedInsertedMap_endChart_inf`), and need not lie in a chart.
 
 ## References
 
@@ -240,66 +242,29 @@ theorem rectangleIntegral_neck_add (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) 
 
 end NeckArea
 
-
 /-! ### The area of the glued cap classes -/
-
-section Neck
-
-variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
-  {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)}
-
-/-- The neck loop of a smooth map, read through a chart containing it, is smooth. -/
-private theorem contDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
-      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
-    (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φ.source) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ Φ (u (endChart q (L / 2, t))) :=
-  contMDiff_iff_contDiff.1
-    (Φ.contMDiffOn.comp_contMDiff (contMDiff_plumbedNeckLoop hu hq hL) hneck)
-
-end Neck
 
 section ReceivingHalf
 
-variable {E H M V Vn : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] {σ : RoughForm I M ℝ 2} {q : Puncture} {L : ℝ}
+  [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] {σ : RoughForm I M ℝ 2} {q : Puncture} {L : ℝ}
   {u : ℝ × ℝ → M}
 
-/-- **The receiving half along the neck, the output end and the core.** For a smooth map `u` of
-`Σ_L`, along the end `q` the receiving half converges in `C¹` to the neck loop, through a chart
-containing it, and its area there is that of `u` on the half `[0, L/2] × [0, 1]` of the neck. Along
-the output end it converges in `C¹` and is integrable as `u` is, with the same area, and its area
-over the core `S₀` is that of `u`. These are the facts about the receiving half shared by the two
-plumbed spheres. -/
+/-- **The areas of the receiving half along the neck, the output end and the core.** For a smooth
+map `u` of `Σ_L`, the area of the receiving half along the end `q` is that of `u` on the half
+`[0, L/2] × [0, 1]` of the neck. Along the output end it is integrable as `u` is, with the same
+area, and its area over the core `S₀` is that of `u`. These are the facts about the receiving half
+shared by the two plumbed spheres. -/
 private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ) (hq : q ≠ inf)
     (hL : 4 < L) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φn.source)
-    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
     (hint : IntegrableOn (fun z ↦ σ (u (endChart inf (-z.1, z.2)))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1)) :
-    (ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) (fun t ↦ Φn (u (endChart q (L / 2, t)))) ∧
-      Periodic (fun t ↦ Φn (u (endChart q (L / 2, t)))) 1 ∧
-      (∀ᶠ s in atTop, ∀ t, plumbedReceivingMap q L u (endChart q (s, t)) ∈ Φn.source) ∧
-      (∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-        ‖Φn (plumbedReceivingMap q L u (endChart q (s, t))) - Φn (u (endChart q (L / 2, t)))‖ +
-        ‖fderiv ℝ (Φn ∘ plumbedReceivingMap q L u ∘ endChart q) (s, t) -
-          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-            (deriv (fun t ↦ Φn (u (endChart q (L / 2, t)))) t)‖ ≤ ε) ∧
-      IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart q z))
+    (IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart q z))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)])
         (Ici 0 ×ˢ Icc 0 1) ∧
@@ -307,11 +272,7 @@ private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ)
           ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (1, 0),
             mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u ∘ endChart q) z (0, 1)] =
         rectangleIntegral σ (u ∘ endChart q) (0, 0) (L / 2, 1)) ∧
-    ((∀ᶠ s in atTop, ∀ t, plumbedReceivingMap q L u (endChart inf (-s, t)) ∈ Φ.source) ∧
-      (∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (plumbedReceivingMap q L u (endChart inf (-s, t))) - ξ t‖ +
-        ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2))))
-            (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε) ∧
-      IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
+    (IntegrableOn (fun z ↦ σ (plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I
             (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2))) z (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I
@@ -330,21 +291,15 @@ private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ)
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (plumbedReceivingMap q L u) z (0, 1)] =
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
         σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
-  have hξn := contDiff_neckLoop hq (by linarith) hu hneck
-  obtain ⟨hsrcn, hconvn⟩ := ConvergentEnd.source_and_conv_of_forall_ge_eq (a := L / 2)
-    (v := plumbedReceivingMap q L u ∘ endChart q) hneck
-    (fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs t) (hξn.differentiable (by simp))
   -- On the output end, at positive heights, the receiving half is `u`.
   have hEq : EqOn (fun z : ℝ × ℝ ↦ plumbedReceivingMap q L u (endChart inf (-z.1, z.2)))
       (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) {z | 0 < z.1} := fun z (hz : 0 < z.1) ↦
     plumbedReceivingMap_endChart_inf
       (le_min (by linarith) (by linarith) : -z.1 ≤ min 0 (L / 2 - 1))
-  obtain ⟨hsrc', hconv'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq hsrc hconv
   have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
-  exact ⟨⟨hξn, fun t ↦ by simp [endChart_add_one], hsrcn, hconvn,
-    integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hu.of_le (by simp)) hσ hq
-      (by linarith)⟩, ⟨hsrc', hconv', hE.1.2 hint, hE.2⟩,
+  exact ⟨integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hu.of_le (by simp)) hσ hq
+      (by linarith), ⟨hE.1.2 hint, hE.2⟩,
     setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
       fun z hz ↦ plumbedReceivingMap_eventuallyEq hq (by linarith)
         (mem_preimage_truncation_iff.1 hz).1 ((mem_preimage_truncation_iff.1 hz).2 q)⟩
@@ -366,12 +321,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
     (TopCat.of M) →+ ℝ}
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
-  {L : ℝ} {u : ℝ × ℝ → M} {V₁ V₂ V₃ V Vn : Type*}
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
-  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
-  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃]
-  [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn]
+  {L : ℝ} {u : ℝ × ℝ → M} {g₁ g₂ g₃ g : ℝ → M}
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
 /-- **The area of the cap class of the neck loop glued along the inserted half.** Gluing cap classes
@@ -388,32 +338,16 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ₂ : ∀ t : unitInterval, Tendsto (u ∘ realChart (q.plumbingMap L) ∘ endChart one)
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
-    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (realChart (q.plumbingMap L) (endChart zero (s, t))) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₁ (u (realChart (q.plumbingMap L) (endChart zero (s, t)))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ (u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
+    (hg₁ : HasLoopLimit I (u ∘ realChart (q.plumbingMap L) ∘ endChart zero) g₁)
     (hint₁ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (q.plumbingMap L)) (endChart zero z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φ₂ : PartialDiffeomorph I 𝓘(ℝ, V₂) M V₂ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₂ : ℝ → V₂}
-    (hξ₂ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₂) (hξp₂ : Periodic ξ₂ 1)
-    (hξΦ₂ : ∀ t, ξ₂ t ∈ Φ₂.target)
-    (hsrc₂ : ∀ᶠ s in atTop, ∀ t, u (realChart (q.plumbingMap L) (endChart one (s, t))) ∈ Φ₂.source)
-    (hconv₂ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₂ (u (realChart (q.plumbingMap L) (endChart one (s, t)))) - ξ₂ t‖ +
-      ‖fderiv ℝ (Φ₂ ∘ (u ∘ realChart (q.plumbingMap L)) ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₂ t)‖ ≤ ε)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (q.plumbingMap L) ∘ endChart one) g₂)
     (hint₂ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (q.plumbingMap L)) (endChart one z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φn.source)
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hn : ∃ v, IsSmoothBasedCap I (plumbedNeckLoop hu.continuousOn hq (by linarith)) v)
@@ -444,9 +378,6 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
         rectangleIntegral σ (u ∘ endChart q) (L / 2, 0) (L, 1) := by
   have hL0 : 0 < L := by linarith
   have hI := contMDiffOn_plumbedInsertedMap hu hq hL
-  have hξn := contDiff_neckLoop hq hL0 hu hneck
-  have hξpn : Periodic (fun t ↦ Φn (u (endChart q (L / 2, t)))) 1 := fun t ↦ by
-    simp [endChart_add_one]
   -- The inputs of the inserted half are those of `u ∘ ψ`, and its output is the neck.
   have hEq₀ : EqOn (plumbedInsertedMap q L u ∘ endChart zero)
       ((u ∘ realChart (q.plumbingMap L)) ∘ endChart zero) {z | 0 < z.1} := fun z hz ↦
@@ -454,12 +385,6 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
   have hEq₁ : EqOn (plumbedInsertedMap q L u ∘ endChart one)
       ((u ∘ realChart (q.plumbingMap L)) ∘ endChart one) {z | 0 < z.1} := fun z hz ↦
     plumbedInsertedMap_endChart_of_nonneg hq (by linarith) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₁', hconv₁'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
-  obtain ⟨hsrc₂', hconv₂'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₁ hsrc₂ hconv₂
-  obtain ⟨hsrcn, hconvn⟩ := ConvergentEnd.source_and_conv_of_forall_ge_eq (a := L / 2)
-    (v := fun z : ℝ × ℝ ↦ plumbedInsertedMap q L u (endChart inf (-z.1, z.2))) hneck
-    (fun s t _ ↦ plumbedInsertedMap_endChart_of_le (s := -s) (by linarith) t)
-    (hξn.differentiable (by simp))
   obtain ⟨hintn, hneckArea⟩ := integrableOn_and_setIntegral_comp_endChart_inf_plumbedInsertedMap
     (hu.of_le (m := 1) (by simp)) (hσ.of_le (by norm_num)) hq hL
   have hpos : IsOpen {z : ℝ × ℝ | 0 < z.1} := isOpen_lt continuous_const continuous_fst
@@ -471,8 +396,9 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     (fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t))
     (fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₂ t))
     (tendsto_plumbedInsertedMap_endChart_inf hu.continuousOn hq hL0)
-    hξ₁ hξp₁ hξΦ₁ hsrc₁' hconv₁' (hE₀.1.2 hint₁) hξ₂ hξp₂ hξΦ₂ hsrc₂' hconv₂' (hE₁.1.2 hint₂)
-    hξn hξpn (fun t ↦ Φn.map_source (hneck t)) hsrcn hconvn hintn (hω _) (hω _) (hω _) (hω _)
+    (hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₁) (hE₀.1.2 hint₁)
+    (hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₂) (hE₁.1.2 hint₂)
+    (hasLoopLimit_plumbedInsertedMap_endChart_inf hu hq hL0) hintn (hω _) (hω _) (hω _) (hω _)
     hc₁ hc₂ hI₀₁ hI₀ hI₁ hn q₁ q₂
   rw [plumbedInsertedHom_def]
   refine hA.trans ?_
@@ -489,10 +415,10 @@ plumbed at the input `0`.** Let `u` be a smooth map of the plumbed sphere `Σ_L 
 `ψ` plumbing the output of an inserted pair of pants into the input `0` of a receiving one along a
 neck of length `L > 4`, into a compact manifold, whose loops along the inputs `0` and `1` of the
 inserted pair of pants (read through `ψ`) converge to `γ₁` and `γ₂`, and along the input `1` and
-the output of the receiving pair of pants to `γ₃` and `γ`, each in `C¹` through a chart. Let `σ` be
-a closed `C¹` two-form whose pullbacks by these four ends are integrable over the half-cylinders
-`[0, ∞) × [0, 1]`, and `ω` the homomorphism of its integrals over spheres. Suppose that the loop of
-`u` along the middle circle of the neck lies in the source of a chart. Glue cap classes `q₁`,
+the output of the receiving pair of pants to `γ₃` and `γ`, each in `C¹` to a smooth loop
+(`TauCeti.Floer.HasLoopLimit`). Let `σ` be a closed `C¹` two-form whose pullbacks by these four ends
+are integrable over the half-cylinders `[0, ∞) × [0, 1]`, and `ω` the homomorphism of its integrals
+over spheres. The neck loop need not lie in a chart. Glue cap classes `q₁`,
 `q₂`, `q₃` of `γ₁`, `γ₂`, `γ₃` along the seamed four-holed sphere of `u`
 (`TauCeti.Floer.plumbedSphereHomLeft`) into a cap class of `γ`. Its area is
 
@@ -514,54 +440,25 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₂ t)))
     (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (zero.plumbingMap L) (endChart zero (s, t))) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₁ (u (realChart (zero.plumbingMap L) (endChart zero (s, t)))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ (u ∘ realChart (zero.plumbingMap L)) ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
+    (hg₁ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart zero) g₁)
     (hint₁ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (zero.plumbingMap L)) (endChart zero z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (zero.plumbingMap L)) ∘ endChart zero) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (zero.plumbingMap L)) ∘ endChart zero) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φ₂ : PartialDiffeomorph I 𝓘(ℝ, V₂) M V₂ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₂ : ℝ → V₂}
-    (hξ₂ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₂) (hξp₂ : Periodic ξ₂ 1)
-    (hξΦ₂ : ∀ t, ξ₂ t ∈ Φ₂.target)
-    (hsrc₂ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (zero.plumbingMap L) (endChart one (s, t))) ∈ Φ₂.source)
-    (hconv₂ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₂ (u (realChart (zero.plumbingMap L) (endChart one (s, t)))) - ξ₂ t‖ +
-      ‖fderiv ℝ (Φ₂ ∘ (u ∘ realChart (zero.plumbingMap L)) ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₂ t)‖ ≤ ε)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (zero.plumbingMap L) ∘ endChart one) g₂)
     (hint₂ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (zero.plumbingMap L)) (endChart one z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (zero.plumbingMap L)) ∘ endChart one) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (zero.plumbingMap L)) ∘ endChart one) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φ₃ : PartialDiffeomorph I 𝓘(ℝ, V₃) M V₃ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₃ : ℝ → V₃}
-    (hξ₃ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₃) (hξp₃ : Periodic ξ₃ 1)
-    (hξΦ₃ : ∀ t, ξ₃ t ∈ Φ₃.target)
-    (hsrc₃ : ∀ᶠ s in atTop, ∀ t, u (endChart one (s, t)) ∈ Φ₃.source)
-    (hconv₃ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₃ (u (endChart one (s, t))) - ξ₃ t‖ +
-      ‖fderiv ℝ (Φ₃ ∘ u ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₃ t)‖ ≤ ε)
+    (hg₃ : HasLoopLimit I (u ∘ endChart one) g₃)
     (hint₃ : IntegrableOn (fun z ↦ σ (u (endChart one z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart one) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart one) z (0, 1)]) (Ici 0 ×ˢ Icc 0 1))
-    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
     (hint : IntegrableOn (fun z ↦ σ (u (endChart inf (-z.1, z.2)))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart zero (L / 2, t)) ∈ Φn.source)
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
@@ -624,12 +521,11 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
   -- The receiving half: its input `0` is the neck, its input `1` and output are those of `u`.
-  obtain ⟨⟨hξn, hξpn, hsrc₀, hconv₀, hint₀, hneckArea⟩, ⟨hsrc', hconv', hint', hout⟩, hcore⟩ :=
-    plumbedReceivingMap_neck_output_core hσ₀ (q := zero) (by decide) hL hu hneck hsrc hconv hint
+  obtain ⟨⟨hint₀, hneckArea⟩, ⟨hint', hout⟩, hcore⟩ :=
+    plumbedReceivingMap_neck_output_core hσ₀ (q := zero) (by decide) hL hu hint
   have hEq₁ : EqOn (plumbedReceivingMap zero L u ∘ endChart one) (u ∘ endChart one)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₃', hconv₃'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₁ hsrc₃ hconv₃
   have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq₁.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom
@@ -638,16 +534,18 @@ theorem area_glue₃_plumbedSphereHomLeft (hL : 4 < L)
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
       (by decide) (hγ₃ t))
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
-    hξn hξpn (fun t ↦ Φn.map_source (hneck t)) hsrc₀ hconv₀ hint₀ hξ₃ hξp₃ hξΦ₃ hsrc₃' hconv₃'
-    (hE₁.1.2 hint₃) hξ hξp hξΦ hsrc' hconv' hint' (hω _) (hω _) (hω _) (hω _) hn hc₃
-    hR₀₁ hR₀ hR₁ h
+    (hasLoopLimit_plumbedReceivingMap_endChart_self hu (by decide) hL0) hint₀
+    (hasLoopLimit_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
+      (by decide) hg₃)
+    (hE₁.1.2 hint₃) (hasLoopLimit_plumbedReceivingMap_endChart_inf hg) hint' (hω _) (hω _)
+    (hω _) (hω _) hn hc₃ hR₀₁ hR₀ hR₁ h
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₁ hγ₂)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₁) q₁)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂) q₂)) q₃
   rw [glue₃_plumbedSphereHomLeft, plumbedReceivingHomLeft_def]
   refine hA.trans ?_
-  rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₁ hγ₂ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hint₁
-    hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂ hneck hω hc₁ hc₂ hn hI₀₁ hI₀ hI₁ q₁ q₂]
+  rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₁ hγ₂ hg₁ hint₁ hg₂ hint₂
+    hω hc₁ hc₂ hn hI₀₁ hI₀ hI₁ q₁ q₂]
   simp only [Function.comp_apply] at hE₁
   rw [hE₁.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring
@@ -676,54 +574,25 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
     (hγ₃ : ∀ t : unitInterval, Tendsto (u ∘ realChart (one.plumbingMap L) ∘ endChart one)
       (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₃ t)))
     (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
-    {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
-    (hξ₁ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₁) (hξp₁ : Periodic ξ₁ 1)
-    (hξΦ₁ : ∀ t, ξ₁ t ∈ Φ₁.target)
-    (hsrc₁ : ∀ᶠ s in atTop, ∀ t, u (endChart zero (s, t)) ∈ Φ₁.source)
-    (hconv₁ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ₁ (u (endChart zero (s, t))) - ξ₁ t‖ +
-      ‖fderiv ℝ (Φ₁ ∘ u ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₁ t)‖ ≤ ε)
+    (hg₁ : HasLoopLimit I (u ∘ endChart zero) g₁)
     (hint₁ : IntegrableOn (fun z ↦ σ (u (endChart zero z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z (0, 1)]) (Ici 0 ×ˢ Icc 0 1))
-    {Φ₂ : PartialDiffeomorph I 𝓘(ℝ, V₂) M V₂ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₂ : ℝ → V₂}
-    (hξ₂ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₂) (hξp₂ : Periodic ξ₂ 1)
-    (hξΦ₂ : ∀ t, ξ₂ t ∈ Φ₂.target)
-    (hsrc₂ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (one.plumbingMap L) (endChart zero (s, t))) ∈ Φ₂.source)
-    (hconv₂ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₂ (u (realChart (one.plumbingMap L) (endChart zero (s, t)))) - ξ₂ t‖ +
-      ‖fderiv ℝ (Φ₂ ∘ (u ∘ realChart (one.plumbingMap L)) ∘ endChart zero) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₂ t)‖ ≤ ε)
+    (hg₂ : HasLoopLimit I (u ∘ realChart (one.plumbingMap L) ∘ endChart zero) g₂)
     (hint₂ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (one.plumbingMap L)) (endChart zero z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (one.plumbingMap L)) ∘ endChart zero) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (one.plumbingMap L)) ∘ endChart zero) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φ₃ : PartialDiffeomorph I 𝓘(ℝ, V₃) M V₃ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₃ : ℝ → V₃}
-    (hξ₃ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ₃) (hξp₃ : Periodic ξ₃ 1)
-    (hξΦ₃ : ∀ t, ξ₃ t ∈ Φ₃.target)
-    (hsrc₃ : ∀ᶠ s in atTop, ∀ t,
-      u (realChart (one.plumbingMap L) (endChart one (s, t))) ∈ Φ₃.source)
-    (hconv₃ : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t,
-      ‖Φ₃ (u (realChart (one.plumbingMap L) (endChart one (s, t)))) - ξ₃ t‖ +
-      ‖fderiv ℝ (Φ₃ ∘ (u ∘ realChart (one.plumbingMap L)) ∘ endChart one) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ₃ t)‖ ≤ ε)
+    (hg₃ : HasLoopLimit I (u ∘ realChart (one.plumbingMap L) ∘ endChart one) g₃)
     (hint₃ : IntegrableOn (fun z ↦ σ ((u ∘ realChart (one.plumbingMap L)) (endChart one z))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (one.plumbingMap L)) ∘ endChart one) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I ((u ∘ realChart (one.plumbingMap L)) ∘ endChart one) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ : ℝ → V}
-    (hξ : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ξ) (hξp : Periodic ξ 1) (hξΦ : ∀ t, ξ t ∈ Φ.target)
-    (hsrc : ∀ᶠ s in atTop, ∀ t, u (endChart inf (-s, t)) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (endChart inf (-s, t))) - ξ t‖ +
-      ‖fderiv ℝ (fun z : ℝ × ℝ ↦ Φ (u (endChart inf (-z.1, z.2)))) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart inf (-z.1, z.2))) g)
     (hint : IntegrableOn (fun z ↦ σ (u (endChart inf (-z.1, z.2)))
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (1, 0),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart inf (-z.1, z.2))) z (0, 1)])
       (Ici 0 ×ˢ Icc 0 1))
-    {Φn : PartialDiffeomorph I 𝓘(ℝ, Vn) M Vn ((⊤ : ℕ∞) : WithTop ℕ∞)}
-    (hneck : ∀ t, u (endChart one (L / 2, t)) ∈ Φn.source)
     (hω : ∀ x a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
     (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (hc₂ : ∃ v, IsSmoothBasedCap I γ₂ v)
     (hc₃ : ∃ v, IsSmoothBasedCap I γ₃ v) (h : ∃ v, IsSmoothBasedCap I γ v)
@@ -786,12 +655,11 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
   have hu₁ := hu.of_le (m := 1) (by simp)
   have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
   -- The receiving half: its input `1` is the neck, its input `0` and output are those of `u`.
-  obtain ⟨⟨hξn, hξpn, hsrcn, hconvn, hintn, hneckArea⟩, ⟨hsrc', hconv', hint', hout⟩, hcore⟩ :=
-    plumbedReceivingMap_neck_output_core hσ₀ (q := one) (by decide) hL hu hneck hsrc hconv hint
+  obtain ⟨⟨hintn, hneckArea⟩, ⟨hint', hout⟩, hcore⟩ :=
+    plumbedReceivingMap_neck_output_core hσ₀ (q := one) (by decide) hL hu hint
   have hEq₀ : EqOn (plumbedReceivingMap one L u ∘ endChart zero) (u ∘ endChart zero)
       {z | 0 < z.1} := fun z hz ↦ plumbedReceivingMap_endChart_of_ne (by decide) (by linarith)
     (by decide) (by decide) (le_of_lt hz)
-  obtain ⟨hsrc₁', hconv₁'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq₀ hsrc₁ hconv₁
   have hE₀ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq₀.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
   have hA := area_pantsGlue_pairOfPantsHom
@@ -800,16 +668,18 @@ theorem area_glue₃_plumbedSphereHomRight (hL : 4 < L)
       (by decide) (hγ₁ t))
     (tendsto_plumbedReceivingMap_endChart_self hu.continuousOn (by decide) hL0)
     (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t))
-    hξ₁ hξp₁ hξΦ₁ hsrc₁' hconv₁' (hE₀.1.2 hint₁) hξn hξpn (fun t ↦ Φn.map_source (hneck t))
-    hsrcn hconvn hintn hξ hξp hξΦ hsrc' hconv' hint' (hω _) (hω _) (hω _) (hω _) hc₁ hn
+    (hasLoopLimit_plumbedReceivingMap_endChart_of_ne (by decide) (by linarith) (by decide)
+      (by decide) hg₁)
+    (hE₀.1.2 hint₁) (hasLoopLimit_plumbedReceivingMap_endChart_self hu (by decide) hL0) hintn
+    (hasLoopLimit_plumbedReceivingMap_endChart_inf hg) hint' (hω _) (hω _) (hω _) (hω _) hc₁ hn
     hR₀₁ hR₀ hR₁ h q₁
     (pantsGlue (plumbedInsertedHom hu.continuousOn (by decide) hL hγ₂ hγ₃)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₂) q₂)
       (transport (plumbedInsertedSeam hu.continuousOn (by decide) hL (by decide) hγ₃) q₃))
   rw [glue₃_plumbedSphereHomRight, plumbedReceivingHomRight_def]
   refine hA.trans ?_
-  rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₂ hγ₃ hξ₂ hξp₂ hξΦ₂ hsrc₂ hconv₂ hint₂
-    hξ₃ hξp₃ hξΦ₃ hsrc₃ hconv₃ hint₃ hneck hω hc₂ hc₃ hn hI₀₁ hI₀ hI₁ q₂ q₃]
+  rw [area_pantsGlue_plumbedInsertedHom (by decide) hL hu hγ₂ hγ₃ hg₂ hint₂ hg₃ hint₃
+    hω hc₂ hc₃ hn hI₀₁ hI₀ hI₁ q₂ q₃]
   simp only [Function.comp_apply] at hE₀
   rw [hE₀.2, hout, hneckArea, hcore, ← rectangleIntegral_neck_add hu₁ hσ₀ (by decide) hL]
   ring

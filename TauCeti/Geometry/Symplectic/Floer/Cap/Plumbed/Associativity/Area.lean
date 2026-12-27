@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Associativity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Truncation
@@ -149,15 +150,9 @@ private theorem exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom (hL :
       using induction_on with | h D => exact RawCap.nonempty_iff.1 ⟨D⟩
   refine ⟨hcn, ?_⟩
   -- The input ends are those of `u`, and the output end is eventually the constant neck loop.
-  have hI₁ : HasLoopLimit I (plumbedInsertedMap zero L u ∘ endChart zero) g₁ :=
-    hg₁.congr (a := 0) fun s t hs ↦
-      plumbedInsertedMap_endChart_of_nonneg hq (by linarith) (by decide) (le_of_lt hs)
-  have hI₂ : HasLoopLimit I (plumbedInsertedMap zero L u ∘ endChart one) g₂ :=
-    hg₂.congr (a := 0) fun s t hs ↦
-      plumbedInsertedMap_endChart_of_nonneg hq (by linarith) (by decide) (le_of_lt hs)
-  have hIn : HasLoopLimit I (fun z ↦ plumbedInsertedMap zero L u (endChart inf (-z.1, z.2))) _ :=
-    .of_forall_lt (a := L / 2) hn hnp fun s t hs ↦
-      plumbedInsertedMap_endChart_of_le (by linarith) t
+  have hI₁ := hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₁
+  have hI₂ := hasLoopLimit_plumbedInsertedMap_endChart hq (by linarith) (by decide) hg₂
+  have hIn := hasLoopLimit_plumbedInsertedMap_endChart_inf hu hq (by linarith)
   have hIc₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hI (q := zero) (by decide) hδ₁
     (exists_isSmoothBasedCap_iff.1 hc₁).1
   have hIc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hI (q := one) (by decide) hδ₂
@@ -211,18 +206,11 @@ private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < 
   have hεn := tendsto_plumbedReceivingMap_endChart_self hu.continuousOn hq hL0
   have hε₃ := fun t ↦ tendsto_plumbedReceivingMap_endChart_of_ne (q := zero) (by decide)
     (by linarith) (by decide) (by decide) (hγ₃ t)
-  have hn := contMDiff_plumbedNeckLoop hu hq hL0
-  have hnp : Periodic (fun t ↦ u (endChart zero (L / 2, t))) 1 := fun t ↦ by
-    simp [endChart_add_one]
   -- The input end `0` is eventually the constant neck loop, and the other ends are those of `u`.
-  have hRn : HasLoopLimit I (plumbedReceivingMap zero L u ∘ endChart zero) _ :=
-    .of_forall_lt (a := L / 2) hn hnp fun s t hs ↦ plumbedReceivingMap_endChart_of_le hs.le t
-  have hR₃ : HasLoopLimit I (plumbedReceivingMap zero L u ∘ endChart one) g₃ :=
-    hg₃.congr (a := 0) fun s t hs ↦ plumbedReceivingMap_endChart_of_ne hq (by linarith)
-      (by decide) (by decide) (le_of_lt hs)
-  have hRi : HasLoopLimit I (fun z ↦ plumbedReceivingMap zero L u (endChart inf (-z.1, z.2))) g :=
-    hg.congr (a := 0) fun s t hs ↦ plumbedReceivingMap_endChart_inf
-      (le_min (by linarith) (by linarith) : -s ≤ min 0 (L / 2 - 1))
+  have hRn := hasLoopLimit_plumbedReceivingMap_endChart_self hu hq hL0
+  have hR₃ := hasLoopLimit_plumbedReceivingMap_endChart_of_ne hq (by linarith) (by decide)
+    (by decide) hg₃
+  have hRi := hasLoopLimit_plumbedReceivingMap_endChart_inf (q := zero) (L := L) hg
   have hRc₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hR (q := zero) (by decide) hεn
     (exists_isSmoothBasedCap_iff.1 hcn).1
   have hRc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hR (q := one) (by decide) hε₃

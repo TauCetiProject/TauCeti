@@ -11,8 +11,6 @@ import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds.Plumbing
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
 import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Halves
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Clamp
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Truncation
 
 /-!
 # Two-forms over the truncations of a plumbed sphere

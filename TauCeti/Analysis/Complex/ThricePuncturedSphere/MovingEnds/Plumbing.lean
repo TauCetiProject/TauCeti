@@ -53,13 +53,9 @@ private theorem re_endCoord_le_half_iff (hq : q ≠ inf) {w : ℂ} (hw : w ∈ t
 /-- The side of the middle circle on the inserted sphere. -/
 private theorem neg_half_le_re_endCoord_inf_iff {w : ℂ} (hw : w ∈ truncation R) :
     -(L / 2) ≤ (inf.endCoord w).re ↔ ‖w‖ ≤ 2 * (Real.exp (-(π * L)))⁻¹ := by
-  have h := norm_cylindricalEndLift_sub_endCenter inf (inf.endCoord w)
-  rw [cylindricalEndLift_endCoord inf
-    (ne_endCenter ((mem_truncation.1 hw).imp_right And.left) inf), endCenter_inf, sub_zero] at h
-  have h2 : inf.endRadius (-(L / 2)) = 2 * (Real.exp (-(π * L)))⁻¹ := by
-    rw [endRadius_def, endScale_inf, Complex.norm_ofNat, ← Real.exp_neg]
-    ring_nf
-  rw [h, ← h2, endRadius_le_endRadius_iff]
+  rw [← not_lt, lt_neg, lt_neg_re_endCoord_inf_iff (mem_truncation.1 hw).1, not_lt,
+    ← Real.exp_neg]
+  ring_nf
 
 /-- Membership in the truncation of the plumbed sphere, with twice the radius `m = exp (-πL)` of the
 middle circle. -/

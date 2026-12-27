@@ -302,9 +302,7 @@ theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong {F : Type*
   refine key'.congr fun T ↦ ?_
   have h := rectangleIntegral_comp_prodMap_neg_id φ (hu.mdifferentiable (by simp)) (-T, 0) (0, 1)
   simp only [neg_zero, neg_neg] at h
-  have hw' : w = u ∘ Prod.map Neg.neg id := by
-    funext ⟨s, t⟩
-    simp only [hw, Function.comp_apply, Prod.map_apply, id_eq]
+  have hw' : w = u ∘ Prod.map Neg.neg id := rfl
   rw [rectangleIntegral_symm_fst φ u T, ← h, hw', Function.comp_apply]
 
 end TauCeti.Floer

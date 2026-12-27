@@ -172,11 +172,13 @@ theorem finite_range_pantsGlue_comp_exchangeMap_of_floer (hω : ω.IsNondegenera
     (fun φ i ↦ .of_forall (hB φ (c i) (hc i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
   -- The recentred solutions converge in `C¹` along the ends of `S`.
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q hq
-    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_pos ((hu' i).of_le (by simp)) hq)
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu' i).of_le (by simp)) hq)
       hξ hp ht (eventually_forall_comp_exchangeMap_endChart_mem hq hs)
       fun ε hε ↦ eventually_forall_comp_exchangeMap_endChart_le hq Φ (hv ε hε)⟩
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend' i
-    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg ((hu' i).of_le (by simp)))
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu' i).of_le (by simp)))
       hξ hp ht (eventually_forall_comp_exchangeMap_endChart_inf_mem hs)
       fun ε hε ↦ eventually_forall_comp_exchangeMap_endChart_inf_le Φ (hv ε hε)⟩
 

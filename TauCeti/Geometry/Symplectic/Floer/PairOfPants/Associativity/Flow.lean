@@ -539,20 +539,13 @@ theorem image_realChart_associativityFlow_preimage_puncturedSphereTruncation (τ
       Complex.equivRealProdCLM.symm ⁻¹'
         puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
           (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) R := by
-  have hpre : realChart (associativityFlow L τ) ⁻¹' (Complex.equivRealProdCLM.symm ⁻¹'
-      puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
-        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) R) = Complex.equivRealProdCLM.symm ⁻¹'
-      puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) 0)
-        (associativityScale (Real.exp (-(2 * π * L)) / 4) 0) R := by
-    ext w
-    rw [mem_preimage, mem_preimage, equivRealProdCLM_symm_realChart,
-      associativityFlow_mem_puncturedSphereTruncation_iff hL τ hR, mem_preimage]
-  rw [← hpre]
-  refine image_preimage_eq _ fun z ↦ ⟨realChart (configurationFlow
-    (associativityCenter (Real.exp (-(2 * π * L)) / 4))
-      (associativityScale (Real.exp (-(2 * π * L)) / 4)) τ 0) z, ?_⟩
-  rw [realChart_apply, equivRealProdCLM_symm_realChart, associativityFlow_configurationFlow hL,
-    ContinuousLinearEquiv.apply_symm_apply]
+  have hpre : puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) 0)
+      (associativityScale (Real.exp (-(2 * π * L)) / 4) 0) R = associativityFlow L τ ⁻¹'
+        puncturedSphereTruncation (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ)
+          (associativityScale (Real.exp (-(2 * π * L)) / 4) τ) R :=
+    Set.ext fun w ↦ (associativityFlow_mem_puncturedSphereTruncation_iff hL τ hR w).symm
+  rw [TauCeti.Complex.image_realChart_preimage, hpre, image_preimage_eq _
+    (Function.RightInverse.surjective (associativityFlow_configurationFlow hL τ))]
 
 end RealChart
 

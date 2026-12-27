@@ -157,11 +157,13 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate)
   -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
     simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv
-    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_pos ((hu i).of_le (by simp)) hq)
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) hq)
       hξ hp ht hs hv⟩
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
     simp only [Puncture.endSign_inf, neg_one_mul] at hs hv
-    exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg ((hu i).of_le (by simp)))
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp)))
       hξ hp ht hs hv⟩
 
 /-- **Finitely many classes of Floer pairs of pants below every area level.** Let `ω` be a closed
