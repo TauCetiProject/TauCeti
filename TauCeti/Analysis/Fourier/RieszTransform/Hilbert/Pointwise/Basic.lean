@@ -54,7 +54,8 @@ odd difference of `f` around `x`:
 
 (`TauCeti.hilbertTruncated_eq_integral_Ioi`). When this odd difference, divided by `t`, is
 integrable on `(0, ∞)`, the principal value exists and is the same integral from `0`
-(`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`).
+(`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioi`). For `f ∈ Lᵖ`, `1 ≤ p < ∞`, integrability
+on some interval `(0, δ)` suffices (`TauCeti.hasHilbertTransformAt_of_integrableOn_Ioo`).
 
 ## References
 
@@ -298,11 +299,11 @@ theorem HasHilbertTransformAt.neg (h : HasHilbertTransformAt f L x) :
   simpa only [hasHilbertTransformAt_iff_tendsto, hilbertTruncated_neg] using
     (hasHilbertTransformAt_iff_tendsto.1 h).neg
 
-
 /-- `-f` has the principal value `-L` at `x` exactly when `f` has the principal value `L`. -/
 @[simp] theorem hasHilbertTransformAt_neg_iff :
     HasHilbertTransformAt (-f) (-L) x ↔ HasHilbertTransformAt f L x :=
   ⟨fun h ↦ by simpa only [neg_neg] using h.neg, fun h ↦ h.neg⟩
+
 @[simp]
 theorem hilbertTransform_neg (f : ℝ → E) (x : ℝ) :
     hilbertTransform (-f) x = -hilbertTransform f x :=
@@ -561,5 +562,23 @@ theorem hasHilbertTransformAt_of_integrableOn_Ioi
   filter_upwards [self_mem_nhdsWithin, hf] with ε (hε : 0 < ε) hfε
   rw [hilbertTruncated_eq_integral_Ioi hε.le hfε,
     Measure.restrict_restrict measurableSet_Ioi, Ioi_inter_Ioi, max_eq_left hε.le]
+
+/-- **A local Dini criterion.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, and the odd difference of `f` around
+`x`, divided by `t`, is integrable on `(0, δ)` for some `δ > 0`, then the principal value exists
+at `x` and is `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`: away from `0` the odd difference is
+integrable against `1 / t` by the absolute convergence of the truncations. -/
+theorem hasHilbertTransformAt_of_integrableOn_Ioo {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (hf : MemLp f p) {δ : ℝ} (hδ : 0 < δ)
+    (h : IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ)) :
+    HasHilbertTransformAt f
+      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
+  have hf' : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
+    fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
+  refine hasHilbertTransformAt_of_integrableOn_Ioi (eventually_nhdsWithin_of_forall hf') ?_
+  refine (h.union (integrableOn_Ioi_inv_smul_sub (hf' _ (half_pos hδ)))).mono_set
+    fun t (ht : 0 < t) ↦ ?_
+  rcases lt_or_ge t δ with htδ | htδ
+  · exact Or.inl ⟨ht, htδ⟩
+  · exact Or.inr (show δ / 2 < t by linarith)
 
 end TauCeti

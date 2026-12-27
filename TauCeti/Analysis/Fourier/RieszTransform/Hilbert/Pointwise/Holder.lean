@@ -8,8 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Pointwise.Basic
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Topology.MetricSpace.Holder
-import TauCeti.Topology.MetricSpace.Holder
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.Holder.Integral
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 
@@ -46,44 +45,6 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {x : ℝ}
 
-/-- Near `0`, the odd difference of a function that is Hölder continuous of positive order on a
-ball around `x`, divided by `t`, is dominated by an integrable power of `t`. -/
-private theorem integrableOn_Ioo_inv_smul_sub_of_holderOnWith {δ : ℝ} (hδ : 0 < δ)
-    {C r : ℝ≥0} (hr : 0 < r) (hH : HolderOnWith C r f (ball x δ)) :
-    IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ) := by
-  have hmem : ∀ t ∈ Ioo 0 δ, x - t ∈ ball x δ ∧ x + t ∈ ball x δ := fun t ht ↦ by
-    simp only [mem_ball, Real.dist_eq, sub_sub_cancel_left, add_sub_cancel_left, abs_neg,
-      abs_of_pos ht.1]
-    exact ⟨ht.2, ht.2⟩
-  have hcont : ContinuousOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ) := by
-    refine (continuousOn_inv₀.mono fun t (ht : t ∈ Ioo 0 δ) ↦ ht.1.ne').smul
-      ((?_ : ContinuousOn _ _).sub ?_)
-    · exact (hH.continuousOn hr).comp (by fun_prop) fun t ht ↦ (hmem t ht).1
-    · exact (hH.continuousOn hr).comp (by fun_prop) fun t ht ↦ (hmem t ht).2
-  have hpow : IntegrableOn (fun t : ℝ ↦ ((C : ℝ) * 2 ^ (r : ℝ)) * t ^ ((r : ℝ) - 1))
-      (Ioo 0 δ) :=
-    ((intervalIntegral.integrableOn_Ioo_rpow_iff hδ).2 (by linarith [NNReal.coe_pos.2 hr])
-      ).const_mul _
-  refine hpow.mono' (hcont.aestronglyMeasurable measurableSet_Ioo)
-    ((ae_restrict_iff' measurableSet_Ioo).2 (.of_forall fun t ht ↦ ?_))
-  exact hH.norm_inv_smul_sub_le ht
-
-private theorem hasHilbertTransformAt_of_integrableOn_Ioo {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (hf : MemLp f p) {δ : ℝ} (hδ : 0 < δ)
-    (h : IntegrableOn (fun t ↦ t⁻¹ • (f (x - t) - f (x + t))) (Ioo 0 δ)) :
-    HasHilbertTransformAt f
-      (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
-  have hf' : ∀ ε > 0, IntegrableOn (fun y ↦ (x - y)⁻¹ • f y) {y : ℝ | ε < |x - y|} :=
-    fun ε hε ↦ integrableOn_inv_sub_smul_of_memLp hp hp' hf x hε
-  refine hasHilbertTransformAt_of_integrableOn_Ioi
-    (eventually_nhdsWithin_of_forall hf') ?_
-  refine (h.union
-    (integrableOn_Ioi_inv_smul_sub (hf' _ (half_pos hδ)))).mono_set
-    fun t (ht : 0 < t) ↦ ?_
-  rcases lt_or_ge t δ with htδ | htδ
-  · exact Or.inl ⟨ht, htδ⟩
-  · exact Or.inr (show δ / 2 < t by linarith)
-
 /-- **Existence at points of Hölder continuity.** If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is Hölder continuous
 of some positive order on a ball around `x`, then the principal value of its Hilbert transform
 exists at `x` and equals `π⁻¹ ∫_0^∞ (f(x - t) - f(x + t)) / t dt`. -/
@@ -93,7 +54,7 @@ theorem hasHilbertTransformAt_of_holderOnWith {p : ℝ≥0∞} (hp : 1 ≤ p) (h
     HasHilbertTransformAt f
       (Real.pi⁻¹ • ∫ t in Ioi 0, t⁻¹ • (f (x - t) - f (x + t))) x := by
   exact hasHilbertTransformAt_of_integrableOn_Ioo hp hp' hf hδ
-    (integrableOn_Ioo_inv_smul_sub_of_holderOnWith hδ hr hH)
+    (hH.integrableOn_Ioo_inv_smul_sub hr)
 
 /-- If `f ∈ Lᵖ`, `1 ≤ p < ∞`, is differentiable at `x`, its Hilbert principal value at `x`
 exists and equals the integral of the odd difference quotient divided by `π`. -/
