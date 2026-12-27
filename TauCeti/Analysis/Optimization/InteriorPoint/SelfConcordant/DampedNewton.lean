@@ -25,6 +25,9 @@ The step length `(1 + λ(f, x))⁻¹` depends on the Newton decrement only. The 
 a system of equations (`TauCeti.IsDampedNewtonStep`) is a different one: it chooses the step length
 by a test on the size of the residual.
 
+The fixed-point and iteration lemmas follow the API of `TauCeti.newtonMap` and `TauCeti.newtonSeq`
+in `TauCeti.Analysis.Calculus.Newton`.
+
 ## Main definitions
 
 * `TauCeti.dampedNewtonMap f x`: the damped Newton map `x + (1 + λ(f, x))⁻¹ e(x)`.
