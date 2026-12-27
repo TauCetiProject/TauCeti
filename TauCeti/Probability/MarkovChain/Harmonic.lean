@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Measure.ZeroOne
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.Invariant
+import TauCeti.Probability.MarkovChain.Reachability
 import TauCeti.Probability.MarkovChain.Returns
 import TauCeti.Probability.MarkovChain.Stationary
 
