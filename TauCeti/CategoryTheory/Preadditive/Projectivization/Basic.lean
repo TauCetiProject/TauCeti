@@ -48,7 +48,7 @@ Dually, `Hom(-, M)` takes values in left `Γ`-modules (Mathlib's
 `TauCeti.contravariantProjectivizationFunctor M` between `add M` and the finitely generated
 projective left `Γ`-modules when idempotents split in `C`.
 
-When `add T` is contravariantly finite, `TauCeti.homFunctor` takes all objects of `C`
+When `add T` is contravariantly finite, `TauCeti.fgPreadditiveCoyonedaObj` takes all objects of `C`
 to finitely generated modules over the opposite endomorphism ring of `T`.
 
 ## Main definitions
@@ -196,31 +196,31 @@ variable (hfin : (additiveClosure T).IsContravariantlyFinite)
 
 /-- The functor `Hom(T, -)` from `C` to finitely generated left modules
 over `(End T)ᵐᵒᵖ` when `add T` is contravariantly finite. -/
-@[expose] noncomputable def homFunctor : C ⥤ FGModuleCat.{v} (End T)ᵐᵒᵖ :=
+@[expose] noncomputable def fgPreadditiveCoyonedaObj : C ⥤ FGModuleCat.{v} (End T)ᵐᵒᵖ :=
   (ModuleCat.isFG _).lift (preadditiveCoyonedaObj T) fun X ↦ by
     obtain ⟨_, _, hp⟩ := isContravariantlyFinite_iff.mp hfin X
     exact isFG_preadditiveCoyonedaObj_obj_of_isRightApproximation hp
 
-instance : (homFunctor hfin).Additive := by
-  unfold homFunctor
+instance : (fgPreadditiveCoyonedaObj hfin).Additive := by
+  unfold fgPreadditiveCoyonedaObj
   infer_instance
 
-@[simp] theorem homFunctor_obj_obj (X : C) :
-    ((homFunctor hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
+@[simp] theorem fgPreadditiveCoyonedaObj_obj_obj (X : C) :
+    ((fgPreadditiveCoyonedaObj hfin).obj X).obj = (preadditiveCoyonedaObj T).obj X := rfl
 
-@[simp] theorem homFunctor_map_hom {X Y : C} (f : X ⟶ Y) :
-    ((homFunctor hfin).map f).hom = (preadditiveCoyonedaObj T).map f := rfl
+@[simp] theorem fgPreadditiveCoyonedaObj_map_hom {X Y : C} (f : X ⟶ Y) :
+    ((fgPreadditiveCoyonedaObj hfin).map f).hom = (preadditiveCoyonedaObj T).map f := rfl
 
 /-- Forgetting finite generation recovers the module-valued coyoneda functor. -/
-noncomputable def homFunctorCompιIso :
-    homFunctor hfin ⋙ (ModuleCat.isFG _).ι ≅ preadditiveCoyonedaObj T :=
+noncomputable def fgPreadditiveCoyonedaObjCompιIso :
+    fgPreadditiveCoyonedaObj hfin ⋙ (ModuleCat.isFG _).ι ≅ preadditiveCoyonedaObj T :=
   (ModuleCat.isFG _).liftCompιIso _ _
 
-@[simp] theorem homFunctorCompιIso_hom_app (X : C) :
-    (homFunctorCompιIso hfin).hom.app X = 𝟙 _ := by rfl
+@[simp] theorem fgPreadditiveCoyonedaObjCompιIso_hom_app (X : C) :
+    (fgPreadditiveCoyonedaObjCompιIso hfin).hom.app X = 𝟙 _ := by rfl
 
-@[simp] theorem homFunctorCompιIso_inv_app (X : C) :
-    (homFunctorCompιIso hfin).inv.app X = 𝟙 _ := by rfl
+@[simp] theorem fgPreadditiveCoyonedaObjCompιIso_inv_app (X : C) :
+    (fgPreadditiveCoyonedaObjCompιIso hfin).inv.app X = 𝟙 _ := by rfl
 
 end
 

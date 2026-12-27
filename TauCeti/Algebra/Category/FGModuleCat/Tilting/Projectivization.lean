@@ -42,9 +42,10 @@ variable [IsNoetherianRing A]
 
 /-- For a tilting module the functor to finite modules over its opposite endomorphism
 ring is fully faithful on the positive right perpendicular. -/
-noncomputable def IsClassicalTilting.fullyFaithfulPerpendicularHomFunctor
+noncomputable def IsClassicalTilting.fullyFaithfulFGPreadditiveCoyonedaObjPerpendicular
     (hT : T.IsClassicalTilting) (hfin : (additiveClosure T).IsContravariantlyFinite) :
-    ((additiveClosure T).positiveExtRightOrthogonal.{u}.ι ⋙ homFunctor hfin).FullyFaithful := by
+    ((additiveClosure T).positiveExtRightOrthogonal.{u}.ι ⋙
+      fgPreadditiveCoyonedaObj hfin).FullyFaithful := by
   apply Functor.FullyFaithful.ofCompFaithful (G := (ModuleCat.isFG _).ι)
   apply Nonempty.some
   refine (Functor.FullyFaithful.nonempty_iff_map_bijective _).mpr fun X Y ↦ ?_
