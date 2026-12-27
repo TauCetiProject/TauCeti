@@ -12,7 +12,8 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.Basic
 
 `NonarchimedeanGroup` is stated as an existence property — every neighbourhood of `1` contains an
 open subgroup — and the filter-basis form is what consumers actually use. This module records that
-form, for multiplicative and additive groups.
+form, for multiplicative and additive groups. Conversely, a group with separately continuous
+multiplication whose neighbourhoods of `1` have a basis of open subgroups is a topological group.
 
 No countability is involved: the basis is indexed by all open subgroups. Extracting an antitone
 *sequence* from it, when `𝓝 0` is countably generated, is
@@ -22,6 +23,8 @@ No countability is involved: the basis is indexed by all open subgroups. Extract
 
 * `NonarchimedeanGroup.nhds_one_hasBasis_openSubgroup`, and its additive form
   `NonarchimedeanAddGroup.nhds_zero_hasBasis_openAddSubgroup`.
+* `TauCeti.isTopologicalGroup_of_hasBasis_openSubgroup`: the open subgroup basis upgrades
+  separate continuity to a topological group structure.
 -/
 
 public section

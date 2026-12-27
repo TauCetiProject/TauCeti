@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.Algebra.MonoidAlgebra.SesquilinearForm
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
 
