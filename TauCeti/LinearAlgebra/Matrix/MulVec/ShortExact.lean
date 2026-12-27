@@ -56,6 +56,11 @@ variable [Semiring R] [Fintype p] [DecidableEq m] [DecidableEq n] [DecidableEq p
 -- The linear ladder lemma assumes a ring. Use its additive version over semirings.
 local notation "φ" M:max => LinearMap.toAddMonoidHom (mulVecBilin R Rᵐᵒᵖ M)
 
+private theorem coe_mulVecBilin_toAddMonoidHom {i j : Type*} [Fintype j] (M : Matrix i j R) :
+    ⇑(φ M) = M.mulVec := by
+  rw [LinearMap.toAddMonoidHom_coe]
+  exact funext (mulVecBilin_apply R Rᵐᵒᵖ M)
+
 /-- Changing the three frames preserves short exactness. -/
 theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
     (P : (Matrix n n R)ˣ) (T : (Matrix p p R)ˣ) :
@@ -69,13 +74,13 @@ theorem ShortExact.changeBasis (h : A.ShortExact B) (Q : (Matrix m m R)ˣ)
   · intro x z hx
     simp only [← mulVec_mulVec] at hx
     exact hQ.1 (h.injective (hP.1 hx))
-  · refine (AddMonoidHom.exact_iff_of_surjective_of_bijective_of_injective
+  · have ladder := AddMonoidHom.exact_iff_of_surjective_of_bijective_of_injective
       (φ A) (φ B) (φ (P.val * A * Q.val)) (φ (T.val * B * (↑P⁻¹ : Matrix n n R)))
-      (φ (↑Q⁻¹ : Matrix m m R)) (φ P.val) (φ T.val) ?_ ?_ hQ'.2 hP hT.1).mp h.exact
-    all_goals
-      apply AddMonoidHom.ext
-      intro x
-      simp [mulVec_mulVec, Matrix.mul_assoc]
+      (φ (↑Q⁻¹ : Matrix m m R)) (φ P.val) (φ T.val)
+      (by apply AddMonoidHom.ext; intro x; simp [mulVec_mulVec, Matrix.mul_assoc])
+      (by apply AddMonoidHom.ext; intro x; simp [mulVec_mulVec, Matrix.mul_assoc])
+    simp only [coe_mulVecBilin_toAddMonoidHom] at ladder
+    exact (ladder hQ'.2 hP hT.1).mp h.exact
   · intro w
     obtain ⟨x, hx⟩ := hT.2 w
     obtain ⟨y, hy⟩ := h.surjective x
@@ -113,7 +118,7 @@ theorem ShortExact.of_mulVec_fromCols_bijective (h : B * A = 0)
   refine ⟨fun x y hxy ↦ ?_, fun y ↦ ⟨fun hy ↦ ?_, ?_⟩, fun z ↦ ?_⟩
   · have eq : Sum.elim x (0 : q → R) = Sum.elim y 0 :=
       hb.1 (by rw [fromCols_mulVec_sumElim, fromCols_mulVec_sumElim, hxy])
-    exact funext fun i ↦ congrFun eq (.inl i)
+    exact funext fun i ↦ by simpa only [Sum.elim_inl] using congrFun eq (.inl i)
   · obtain ⟨v, rfl⟩ := hb.2 y
     rw [mulVec_fromCols_mulVec_of_mul_eq_zero h] at hy
     have hr : v ∘ Sum.inr = 0 := hC.1 (by rw [hy, mulVec_zero])
@@ -140,7 +145,7 @@ theorem shortExact_iff_mulVec_fromCols_bijective (h : B * A = 0)
     have hr := hC.1 ((he v).symm.trans ((congrArg B.mulVec hv).trans (he w)))
     rw [fromCols_mulVec, fromCols_mulVec, hr] at hv
     have hl := hi (add_right_cancel hv)
-    exact (Equiv.sumArrowEquivProdArrow m q R).injective (Prod.ext hl hr)
+    rw [← Sum.elim_comp_inl_inr v, ← Sum.elim_comp_inl_inr w, hl, hr]
   · intro y
     obtain ⟨z, hz⟩ := hC.2 (B *ᵥ y)
     obtain ⟨x, hx⟩ := (hx (y - C *ᵥ z)).mp (by rw [mulVec_sub, mulVec_mulVec, hz, sub_self])
