@@ -49,12 +49,16 @@ field of definition and no boundedness of the image of `W` is imposed.
   homomorphisms trivial on `SL₂`, respectively on `W`.
 * `TauCeti.Langlands.ArthurHom.cocharacter`: the restriction to the diagonal torus of `SL₂`.
 * `TauCeti.Langlands.ArthurHom.langlandsHom`: the associated Langlands homomorphism.
+* `TauCeti.Langlands.ArthurHom.centralTwist`: the product of the restriction to `W` with a
+  homomorphism to the centre of `G`.
 
 ## Main results
 
 * `TauCeti.Langlands.ArthurHom.langlandsHom_smul_apply`,
   `TauCeti.Langlands.ArthurHom.langlandsHom_map`, `TauCeti.Langlands.ArthurHom.langlandsHom_comp`:
   its naturality.
+* `TauCeti.Langlands.ArthurHom.langlandsHom_centralTwist_apply`: a central twist multiplies the
+  Langlands homomorphism by the same central character.
 * `TauCeti.Langlands.ArthurHom.isSemisimplePoint_langlandsHom_iff`: its value at `w` is semisimple
   exactly when `ψ(w)` is.
 * `TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil`: in characteristic zero its value at
@@ -529,6 +533,94 @@ theorem langlandsHom_ofSl2_apply (s : H ⟶ SpecialLinear.coordinateHopfAlgebra 
         (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) := by
   rw [langlandsHom_apply, pointsHom_cocharacter, sl2Points_ofSl2_apply, weil_ofSl2, one_apply,
     one_mul]
+
+/-! ### Central twists -/
+
+section CentralTwist
+
+open scoped IsMulCommutative
+
+/-- The **central twist** of an Arthur homomorphism `ψ` by a homomorphism `z` from `W` to the
+centre of `G`: its restriction to `W` is `w ↦ z(w) ψ(w)`, and its restriction to `SL₂` is that of
+`ψ`. The centre is that of the group scheme: its points stay central after every change of
+coefficients (`TauCeti.HopfAlgebra.center`). -/
+noncomputable def centralTwist (ψ : ArthurHom W H) (z : W →* HopfAlgebra.center k H k) :
+    ArthurHom W H where
+  weil := (((HopfAlgebra.center k H k).subtype.comp z).noncommCoprod ψ.weil fun w w' ↦ by
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
+    exact (HopfAlgebra.mem_center.1 (z w).property).commute (ψ.weil w')).comp
+      ((MonoidHom.id W).prod (MonoidHom.id W))
+  sl2 := ψ.sl2
+  weil_smul_sl2 w := by
+    rw [MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
+      MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, mul_smul,
+      ψ.weil_smul_sl2, CommHopfAlgCat.smul_hom_def,
+      (H.innerConjugationIso_eq_refl_iff _).2 (HopfAlgebra.mem_center.1 (z w).property),
+      Iso.refl_hom, Category.id_comp]
+
+variable (ψ : ArthurHom W H) (z z' : W →* HopfAlgebra.center k H k)
+
+/-- The restriction of a central twist to `W`. -/
+@[simp]
+theorem weil_centralTwist_apply (w : W) : (ψ.centralTwist z).weil w = z w * ψ.weil w :=
+  (rfl)
+
+/-- A central twist does not change the restriction to `SL₂`. -/
+@[simp]
+theorem sl2_centralTwist : (ψ.centralTwist z).sl2 = ψ.sl2 :=
+  (rfl)
+
+/-- A central twist does not change the values at points of `SL₂`. -/
+@[simp]
+theorem sl2Points_centralTwist : (ψ.centralTwist z).sl2Points = ψ.sl2Points := by
+  rw [sl2Points, sl2Points, sl2_centralTwist]
+
+/-- A central twist does not change the cocharacter. -/
+@[simp]
+theorem cocharacter_centralTwist : (ψ.centralTwist z).cocharacter = ψ.cocharacter := by
+  rw [cocharacter_def, cocharacter_def, sl2_centralTwist]
+
+/-- The Langlands homomorphism of a central twist is the central twist of the Langlands
+homomorphism. -/
+@[simp]
+theorem langlandsHom_centralTwist_apply (χ : W →* kˣ) (w : W) :
+    (ψ.centralTwist z).langlandsHom χ w = z w * ψ.langlandsHom χ w := by
+  rw [langlandsHom_apply, langlandsHom_apply, weil_centralTwist_apply, cocharacter_centralTwist,
+    mul_assoc]
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one : ψ.centralTwist 1 = ψ := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp
+  · exact sl2_centralTwist ψ 1
+
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+@[simp]
+theorem centralTwist_centralTwist :
+    (ψ.centralTwist z).centralTwist z' = ψ.centralTwist (z' * z) := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp [mul_assoc]
+  · simp only [sl2_centralTwist]
+
+/-- Central twists commute with conjugation. -/
+theorem smul_centralTwist (g : WithConv (H →ₐ[k] k)) :
+    g • ψ.centralTwist z = (g • ψ).centralTwist z := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by
+      simp only [weil_smul_apply, weil_centralTwist_apply, ← mul_assoc,
+        ((HopfAlgebra.mem_center.1 (z w).property).commute g).eq]
+  · simp only [sl2_smul, sl2_centralTwist]
+
+/-- Restriction along `W' → W` commutes with central twists. -/
+@[simp]
+theorem centralTwist_comp {W' : Type*} [Monoid W'] (f : W' →* W) :
+    (ψ.centralTwist z).comp f = (ψ.comp f).centralTwist (z.comp f) := by
+  ext1
+  · exact MonoidHom.ext fun w ↦ by simp
+  · simp only [sl2_comp, sl2_centralTwist]
+
+end CentralTwist
 
 section Field
 

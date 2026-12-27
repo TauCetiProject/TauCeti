@@ -13,6 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.InvariantDerivation
 public import TauCeti.Algebra.Coalgebra.Comodule.Dual
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RepresentationTheory.WeilDeligne.Operations
+import Mathlib.GroupTheory.NoncommCoprod
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Dual
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
@@ -58,6 +59,8 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
   morphism of representations.
 * `TauCeti.GroupWeilDeligneParameter.conj`: the conjugate of a parameter by a point of the group.
 * `TauCeti.GroupWeilDeligneParameter.map`: the image of a parameter under a morphism of groups.
+* `TauCeti.GroupWeilDeligneParameter.centralTwist`: the product of the homomorphism with a
+  homomorphism to the centre of the group.
 
 ## Main results
 
@@ -369,6 +372,84 @@ theorem map_conj {H' : Type*} [CommRing H'] [HopfAlgebra E H'] (f : H' →ₐc[E
       Bialgebra.CounitAlgebra.mapDomain_pointsMulEquiv_symm_apply, conj_N, map_N]
 
 end Conj
+
+/-! ### Central twists -/
+
+section CentralTwist
+
+open scoped IsMulCommutative
+
+variable (D : GroupWeilDeligneParameter E W H deg q)
+
+/-- The **central twist** `(z φ, N)` of a parameter by a homomorphism `z` with open kernel from `W`
+to the centre of the group: the homomorphism is `w ↦ z(w) φ(w)`, and the monodromy is unchanged.
+The centre is that of the group scheme: its points stay central after every change of coefficients
+(`TauCeti.HopfAlgebra.center`), so they act trivially on the Lie algebra. -/
+def centralTwist (z : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W)) :
+    GroupWeilDeligneParameter E W H deg q where
+  φ := (((HopfAlgebra.center E H E).subtype.comp z).noncommCoprod D.φ fun w w' ↦ by
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype]
+    exact (HopfAlgebra.mem_center.1 (z w).property).commute (D.φ w')).comp
+      ((MonoidHom.id W).prod (MonoidHom.id W))
+  isOpen_ker := Subgroup.isOpen_mono (H₁ := z.ker ⊓ D.φ.ker)
+    (fun w hw ↦ by
+      rw [Subgroup.mem_inf, MonoidHom.mem_ker, MonoidHom.mem_ker] at hw
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
+        MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, hw.1, hw.2, map_one, one_mul])
+    (by rw [Subgroup.coe_inf]; exact hz.inter D.isOpen_ker)
+  N := D.N
+  exists_iterate_N := D.exists_iterate_N
+  adDerivation_N w := by
+    rw [MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
+      MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, map_mul,
+      ← Derivation.adRepresentation_apply, map_mul, mul_apply_eq_comp]
+    simp only [Derivation.adRepresentation_apply]
+    rw [D.adDerivation_N, ← Derivation.pointInCounitAlgebra_eq_pointsMulEquiv_symm,
+      ← Derivation.mapValue_ofId_eq_pointInCounitAlgebra,
+      adDerivation_mapValue_ofId_eq_self_of_isCentralPoint
+        (HopfAlgebra.mem_center.1 (z w).property)]
+
+variable (z z' : W →* HopfAlgebra.center E H E) (hz : IsOpen (z.ker : Set W))
+  (hz' : IsOpen (z'.ker : Set W))
+
+/-- The homomorphism of a central twist. -/
+@[simp]
+theorem centralTwist_φ (w : W) : (D.centralTwist z hz).φ w = z w * D.φ w := by
+  rw [centralTwist, MonoidHom.comp_apply, MonoidHom.prod_apply, MonoidHom.id_apply,
+    MonoidHom.noncommCoprod_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
+
+/-- A central twist does not change the monodromy. -/
+@[simp]
+theorem centralTwist_N : (D.centralTwist z hz).N = D.N :=
+  (rfl)
+
+/-- The twist by the trivial homomorphism is the identity. -/
+@[simp]
+theorem centralTwist_one (h1 : IsOpen ((1 : W →* HopfAlgebra.center E H E).ker : Set W)) :
+    D.centralTwist 1 h1 = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) (centralTwist_N D 1 h1)
+
+/-- Twisting by `z` and then by `z'` is twisting by `z' * z`. -/
+theorem centralTwist_centralTwist (hzz' : IsOpen ((z' * z).ker : Set W)) :
+    (D.centralTwist z hz).centralTwist z' hz' = D.centralTwist (z' * z) hzz' :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp [mul_assoc]) <| by
+    simp only [centralTwist_N]
+
+/-- Twisting by `z` and then by `z⁻¹` gives back the parameter. -/
+@[simp]
+theorem centralTwist_centralTwist_inv (hzi : IsOpen ((z⁻¹).ker : Set W)) :
+    (D.centralTwist z hz).centralTwist z⁻¹ hzi = D :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by simp) <| by simp only [centralTwist_N]
+
+/-- Central twists commute with conjugation. -/
+theorem conj_centralTwist (g : WithConv (H →ₐ[E] E)) :
+    (D.centralTwist z hz).conj g = (D.conj g).centralTwist z hz :=
+  GroupWeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simp only [conj_φ, centralTwist_φ, ← mul_assoc,
+      ((HopfAlgebra.mem_center.1 (z w).property).commute g).eq]) <| by
+    simp only [conj_N, centralTwist_N]
+
+end CentralTwist
 
 end GroupWeilDeligneParameter
 

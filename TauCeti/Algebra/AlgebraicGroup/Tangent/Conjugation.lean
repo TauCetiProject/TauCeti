@@ -23,7 +23,8 @@ In particular, differentiating the inner automorphism `HopfAlgebra.pointConjugat
 of a rational point `g` recovers the adjoint action `Derivation.adDerivation B` at `g`
 (`TauCeti.derivationComp_pointConjugationBialgEquiv`). This differential is multiplicative in `g`
 (`TauCeti.derivationComp_pointConjugationBialgEquiv_mul`) and natural in the group
-(`TauCeti.derivationComp_derivationComp_pointConjugationBialgEquiv`).
+(`TauCeti.derivationComp_derivationComp_pointConjugationBialgEquiv`). A central point acts
+trivially (`TauCeti.adDerivation_mapValue_ofId_eq_self_of_isCentralPoint`).
 
 The calculation uses `Derivation.snd_conjugate_tangentPoint` and
 `TauCeti.HopfAlgebra.productMap_comp_conjugationAlgHom`.
@@ -135,5 +136,28 @@ theorem derivationComp_derivationComp_pointConjugationBialgEquiv {K : Type*} [Co
     simpa [-HopfAlgebra.pointConjugationBialgEquiv_toAlgHom] using h.symm
   simpa only [derivationComp_comp, LinearMap.comp_apply] using
     congrArg (fun φ ↦ derivationComp (B := B) φ d) hcomp
+
+section Central
+
+variable {R H B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommSemiring B] [Algebra R B]
+
+/-- **A central rational point acts trivially on tangent vectors.** Conjugation by a central point
+`g` is the identity of the coordinate algebra, so the adjoint action of `g` fixes every derivation
+with values in any `R`-algebra `B`. Unlike `Derivation.adDerivation_eq_self_of_isCentralPoint`,
+which allows points with values in the counit algebra, this places no condition on the universe of
+`B`. -/
+theorem adDerivation_mapValue_ofId_eq_self_of_isCentralPoint {g : WithConv (H →ₐ[R] R)}
+    (hg : HopfAlgebra.IsCentralPoint g) (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    Derivation.adDerivation B
+      (AlgHom.mapValue (H := H) (Algebra.ofId R (Bialgebra.CounitAlgebra R H B)) g) d = d := by
+  have hid : (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom = BialgHom.id R H := by
+    apply BialgHom.coe_toAlgHom_injective
+    apply WithConv.toConv_injective
+    rw [HopfAlgebra.pointConjugationBialgEquiv_toAlgHom, HopfAlgebra.toConv_pointConjugationAlgHom,
+      (hg.commute_mapValue (Algebra.ofId R H) _).eq, mul_inv_cancel_right]
+    rfl
+  rw [← derivationComp_pointConjugationBialgEquiv, hid, derivationComp_id, LinearMap.id_apply]
+
+end Central
 
 end TauCeti

@@ -40,6 +40,7 @@ universes. Consequently, base-valued points carry `sl₂` triples in `Lie(G)` to
   `Derivation.adjointRepresentation` give the same action of a base-valued point.
 * `Derivation.basePointsRepresentation_cotangentDualLieEquiv_symm`: the same through
   `Derivation.cotangentDualLieEquiv`, with the action given by `Derivation.adDerivation`.
+* `Derivation.basePointsRepresentation_eq_one_of_isCentralPoint`: central points act trivially.
 * `IsSl2Triple.basePointsRepresentation_adjointComodule`: the base-point adjoint action carries
   `sl₂` triples to `sl₂` triples.
 
@@ -132,6 +133,19 @@ theorem basePointsRepresentation_cotangentDualLieEquiv_symm (g : WithConv (H →
   simp only [cotangentLinearEquiv_basePointsRepresentation, cotangentDualLieEquiv_symm_apply,
     LinearEquiv.apply_symm_apply, adjointRepresentation_apply,
     pointInCounitAlgebra_eq_pointsMulEquiv_symm]
+
+/-- A central base-valued point acts trivially on the cotangent-dual Lie algebra. -/
+theorem basePointsRepresentation_eq_one_of_isCentralPoint {g : WithConv (H →ₐ[R] R)}
+    (hg : HopfAlgebra.IsCentralPoint g) :
+    letI := adjointComodule (R := R) (H := H)
+    Comodule.basePointsRepresentation (H := H) (Module.Dual R (Bialgebra.CotangentSpace R H)) g =
+      1 := by
+  let _ := adjointComodule (R := R) (H := H)
+  refine LinearMap.ext fun x ↦ ?_
+  obtain ⟨d, rfl⟩ : ∃ d, cotangentDualLieEquiv.symm d = x := cotangentDualLieEquiv.symm.surjective x
+  rw [basePointsRepresentation_cotangentDualLieEquiv_symm,
+    ← pointInCounitAlgebra_eq_pointsMulEquiv_symm, ← mapValue_ofId_eq_pointInCounitAlgebra,
+    adDerivation_mapValue_ofId_eq_self_of_isCentralPoint hg, one_apply_eq_self]
 
 /-- Every base-valued point acts on the cotangent-dual Lie algebra by a Lie algebra automorphism. -/
 noncomputable def basePointsAdjointLieEquiv (g : WithConv (H →ₐ[R] R)) :
