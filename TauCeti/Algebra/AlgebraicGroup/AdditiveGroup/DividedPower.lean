@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Polynomial.HasseDeriv
+public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Unipotent
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 import Mathlib.Algebra.BigOperators.ModEq
@@ -97,6 +98,8 @@ of `𝔾ₐ` acts on `V` by `∑ₙ aⁿ E⁽ⁿ⁾` with `E⁽ⁿ⁾ = dividedP
   morphism to the coordinate algebra of `𝔾ₐ` are a locally finite divided-power family.
 * `TauCeti.AdditiveGroup.endOfPoint_comp_tmul_eq_finsum`: for a homomorphism `x : 𝔾ₐ → G`, the
   point `x(a)` acts by `∑ₙ aⁿ E⁽ⁿ⁾`.
+* `TauCeti.AdditiveGroup.endOfPoint_comp_eq_exp`: if `E⁽¹⁾` is nilpotent, then over a `ℚ`-algebra
+  `x(a)` acts by `exp (a E⁽¹⁾)`.
 
 ## References
 
@@ -540,5 +543,44 @@ theorem endOfPoint_comp_tmul_eq_finsum (x : H →ₐc[R] SymmetricAlgebra R R)
     exact fun h0 ↦ hn (by simp only [h0, TensorProduct.tmul_zero])
 
 end Points
+
+section Exponential
+
+variable {R : Type u} [CommSemiring R] (V : Type v) [AddCommGroup V] [Module R V]
+variable {H : Type w} [Semiring H] [Bialgebra R H] [Comodule R H V]
+variable {A : Type*} [CommRing A] [Algebra R A] [Module ℚ (A ⊗[R] V)]
+
+/-- **A point of the additive group acts by an exponential.** Let `x : 𝔾ₐ → G` be a homomorphism
+whose first divided-power operator `E = E⁽¹⁾` on a representation `V` of `G` is nilpotent. If
+`A ⊗[R] V` is a `ℚ`-module, then the image in `G` of the point `g` of `𝔾ₐ` with parameter `g s`
+acts on it by `exp (g s • E)`. -/
+theorem endOfPoint_comp_eq_exp (x : H →ₐc[R] SymmetricAlgebra R R)
+    (hx : IsNilpotent (dividedPower V x.toCoalgHom 1)) (g : SymmetricAlgebra R R →ₐ[R] A) :
+    Comodule.endOfPoint V (g.comp (x : H →ₐ[R] SymmetricAlgebra R R)) =
+      IsNilpotent.exp (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) := by
+  obtain ⟨k, hk⟩ := hx
+  have hpow (n : ℕ) (a : A) (v : V) :
+      ((g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ n) (a ⊗ₜ[R] v) =
+        (n ! : ℚ) • ((a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v) := by
+    rw [smul_pow, ← LinearMap.baseChange_pow, LinearMap.smul_apply, LinearMap.baseChange_tmul,
+      (isDividedPowerFamily_dividedPower V x.toCoalgHom).apply_one_pow, LinearMap.smul_apply,
+      TensorProduct.smul_tmul', smul_eq_mul, mul_comm, TensorProduct.tmul_smul,
+      Nat.cast_smul_eq_nsmul]
+  have hzero : (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ k = 0 := by
+    rw [smul_pow, ← LinearMap.baseChange_pow, hk, LinearMap.baseChange_zero, smul_zero]
+  refine TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_
+  rw [endOfPoint_comp_tmul_eq_finsum, IsNilpotent.exp_eq_sum hzero, LinearMap.sum_apply]
+  have hterm (n : ℕ) : (a * g (ι R R 1) ^ n) ⊗ₜ[R] dividedPower V x.toCoalgHom n v =
+      ((n ! : ℚ)⁻¹ • (g (ι R R 1) • (dividedPower V x.toCoalgHom 1).baseChange A) ^ n)
+        (a ⊗ₜ[R] v) := by
+    rw [LinearMap.smul_apply, hpow, inv_smul_smul₀ (Nat.cast_ne_zero.2 n.factorial_ne_zero)]
+  simp only [hterm]
+  refine finsum_eq_sum_of_support_subset _ fun n hn ↦ ?_
+  rw [Finset.coe_range, Set.mem_Iio]
+  by_contra! h
+  exact hn (by simp only [pow_eq_zero_of_le h hzero, LinearMap.smul_apply, LinearMap.zero_apply,
+    smul_zero])
+
+end Exponential
 
 end TauCeti.AdditiveGroup

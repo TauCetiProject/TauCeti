@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Tower.SmoothEquivalence.CentralCharacter.Twist
 public import TauCeti.Algebra.Lie.Current.CompletedCoordinateAction
 public import TauCeti.Algebra.Lie.Current.CompletedModules.CentralCharacter.Basic
+public import TauCeti.Algebra.Lie.Current.MaurerCartan.Action
 
 /-!
 # Twisting smooth modules with a central character of the completed enveloping algebra
@@ -40,6 +41,12 @@ compatibility of the twists stated through `ι`.
   directions, with identity lineators
   (`TauCeti.CurrentAlgebra.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor`,
   `TauCeti.CurrentAlgebra.leftLinearSmoothCentralCharacterModulesEquivalenceInverse`).
+* **Maurer–Cartan actions.** The actions of a group on `U` and `Û` which come from a Maurer–Cartan
+  action on the currents, such as the adjoint action of loops, are compatible and continuous. So
+  every monoid mapping to the group and preserving `χ` acts on both categories, and the equivalence
+  is equivariant
+  (`TauCeti.CurrentAlgebra.MaurerCartanAction.smoothCentralCharacterMonoidalLeftAction`,
+  `TauCeti.CurrentAlgebra.MaurerCartanAction.discreteCentralCharacterMonoidalLeftAction`).
 
 The definitions are abbreviations, so the component formulas, the preservation of finite limits,
 finite colimits and direct sums by the twists, the linearity of the actions, and the equivariance of
@@ -165,6 +172,53 @@ abbrev leftLinearSmoothCentralCharacterModulesEquivalenceInverse :
   ModuleTower.leftLinearSmoothCentralCharacterModulesEquivalenceInverse _ χ α β _ hβ hχ
 
 end Action
+
+/-! ### Maurer–Cartan actions -/
+
+namespace MaurerCartanAction
+
+variable {Γ G : Type*} [Group Γ] [Monoid G] (ρ : MaurerCartanAction Γ Φ) (γ : G →* Γ)
+  (hχ : ∀ g, χ.comp
+    (Subalgebra.centerCongr (ρ.completedEnvelopingAut hΦ hΦs a (γ g)).symm).toAlgHom = χ)
+
+/-- **The action on discrete modules with a fixed central character.** Let a group `Γ` act on the
+currents by a Maurer–Cartan action, and let a monoid `G` map to `Γ` such that its action on the
+completed enveloping algebra preserves the character `χ` of the centre. Then `G` acts coherently, by
+twisting, on the discrete modules with central character `χ`. -/
+abbrev discreteCentralCharacterMonoidalLeftAction :
+    MonoidalLeftAction (Discrete G) (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
+  ((ρ.completedEnvelopingAut hΦ hΦs a).comp γ).discreteCentralCharacterMonoidalLeftAction χ
+    (fun g ↦ ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g)) hχ
+
+/-- **The action on smooth modules with a fixed central character.** Let a group `Γ` act on the
+currents by a Maurer–Cartan action, and let a monoid `G` map to `Γ` such that its action on the
+completed enveloping algebra preserves the character `χ` of the centre. Then `G` acts coherently, by
+twisting, on the smooth modules over the enveloping algebra on which that centre acts through
+`χ`. -/
+abbrev smoothCentralCharacterMonoidalLeftAction :
+    MonoidalLeftAction (Discrete G) (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
+  CurrentAlgebra.smoothCentralCharacterMonoidalLeftAction χ ((ρ.envelopingAut hΦ hΦs a).comp γ)
+    ((ρ.completedEnvelopingAut hΦ hΦs a).comp γ)
+    (fun g ↦ ρ.completedEnvelopingAut_toCompletedEnveloping hΦ hΦs a (γ g))
+    (fun g ↦ ρ.continuous_completedEnvelopingAut_symm hΦ hΦs a (γ g)) hχ
+
+/-- Extension to the completion, from smooth to discrete modules with central character `χ`, is
+equivariant for the actions coming from a Maurer–Cartan action. -/
+abbrev leftLinearSmoothCentralCharacterModulesEquivalenceFunctor :
+    letI := ρ.smoothCentralCharacterMonoidalLeftAction.{v} χ γ hχ
+    letI := ρ.discreteCentralCharacterMonoidalLeftAction.{v} χ γ hχ
+    (smoothCentralCharacterModulesEquivalence.{v} χ).functor.LeftLinear (Discrete G) :=
+  CurrentAlgebra.leftLinearSmoothCentralCharacterModulesEquivalenceFunctor χ _ _ _ _ _
+
+/-- Restriction to the enveloping algebra, from discrete to smooth modules with central character
+`χ`, is equivariant for the actions coming from a Maurer–Cartan action. -/
+abbrev leftLinearSmoothCentralCharacterModulesEquivalenceInverse :
+    letI := ρ.smoothCentralCharacterMonoidalLeftAction.{v} χ γ hχ
+    letI := ρ.discreteCentralCharacterMonoidalLeftAction.{v} χ γ hχ
+    (smoothCentralCharacterModulesEquivalence.{v} χ).inverse.LeftLinear (Discrete G) :=
+  CurrentAlgebra.leftLinearSmoothCentralCharacterModulesEquivalenceInverse χ _ _ _ _ _
+
+end MaurerCartanAction
 
 /-! ### Coordinate changes and the level comparison -/
 

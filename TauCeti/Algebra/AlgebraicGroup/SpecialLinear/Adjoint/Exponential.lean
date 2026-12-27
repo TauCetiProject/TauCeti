@@ -10,7 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Unipotent
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Smooth
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
-import Mathlib.RingTheory.LocalProperties.Basic
 import TauCeti.LinearAlgebra.Matrix.Transvection.Basic
 
 /-!
@@ -120,22 +119,13 @@ theorem adjointFormStabilizer_eq_top {Φ : LinearMap.BilinForm R
       (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))}
     (hΦ : Φ.lieInvariant (Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra R n)))) :
     adjointFormStabilizer B Φ = ⊤ := by
-  refine (Subgroup.eq_top_iff' _).2 fun g ↦ mem_adjointFormStabilizer_iff.2 fun u v ↦ ?_
-  refine sub_eq_zero.1 <| eq_zero_of_localization _ fun J _ ↦ ?_
-  let φ := IsScalarTower.toAlgHom R B (Localization.AtPrime J)
+  refine (Subgroup.eq_top_iff' _).2 fun g ↦
+    mem_adjointFormStabilizer_of_forall_isMaximal fun J _ ↦ ?_
   let _ : Module ℚ (Localization.AtPrime J ⊗[R] 𝔤) :=
     Module.compHom _ (algebraMap ℚ (Localization.AtPrime J))
-  have hg : AlgHom.mapValue φ g ∈ adjointFormStabilizer (Localization.AtPrime J) Φ :=
-    adjointExpSubgroup_le_adjointFormStabilizer hΦ <| by
-      rw [adjointExpSubgroup_eq_top
-        (SpecialLinearGroup.elementary_eq_top_of_finite_maximalSpectrum _ _)]
-      exact Subgroup.mem_top _
-  have h := mem_adjointFormStabilizer_iff.1 hg (φ.toLinearMap.rTensor _ u)
-    (φ.toLinearMap.rTensor _ v)
-  rw [← rTensor_adjointLieAut, ← rTensor_adjointLieAut,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor,
-    LinearMap.BilinForm.baseChange_rTensor_rTensor] at h
-  rw [map_sub, sub_eq_zero]
-  exact h
+  refine adjointExpSubgroup_le_adjointFormStabilizer hΦ ?_
+  rw [adjointExpSubgroup_eq_top
+    (SpecialLinearGroup.elementary_eq_top_of_finite_maximalSpectrum _ _)]
+  exact Subgroup.mem_top _
 
 end TauCeti.SpecialLinear

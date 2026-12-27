@@ -226,13 +226,22 @@ variable {hΦ hΦs a} (χ : Subalgebra.center K (CompletedEnveloping Φ hΦ hΦs
 
 /-- Every loop of `SLₙ` preserves every character of the centre of the completed enveloping
 algebra. -/
+theorem comp_centerCongr_completedEnvelopingAut_specialLinear_symm
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
+    χ.comp (Subalgebra.centerCongr
+      ((loopMaurerCartanAction K _ Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ :=
+  Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
+    (fun z ↦ completedEnvelopingAut_specialLinear_apply_eq_self_of_mem_center hΦ hΦs a g
+      z.property) χ
+
+/-- Every matrix in `SLₙ(K⸨t⸩)` preserves every character of the centre of the completed enveloping
+algebra. -/
 theorem comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm
     (g : SpecialLinearGroup (Fin n) K⸨X⸩) :
     χ.comp (Subalgebra.centerCongr
-      (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ :=
-  Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
-    (fun z ↦ specialLinearLoopCompletedEnvelopingAut_apply_eq_self_of_mem_center hΦ hΦs a g
-      z.property) χ
+      (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a g).symm).toAlgHom = χ := by
+  rw [specialLinearLoopCompletedEnvelopingAut_apply,
+    comp_centerCongr_completedEnvelopingAut_specialLinear_symm]
 
 /-- **The loop group action on discrete modules with a fixed central character.** The group
 `SLₙ(K⸨t⸩)` acts coherently on the discrete modules over the completed enveloping algebra on which
@@ -240,11 +249,9 @@ the centre acts through `χ`, by twisting. -/
 abbrev specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩))
       (discreteCentralCharacterModules.{v} χ).FullSubcategory :=
-  (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a).discreteCentralCharacterMonoidalLeftAction χ
-    (fun _ ↦ by
-      rw [specialLinearLoopCompletedEnvelopingAut_apply]
-      exact (loopMaurerCartanAction K _ Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a _)
-    (comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm χ)
+  (loopMaurerCartanAction K _ Φ).discreteCentralCharacterMonoidalLeftAction χ
+    (specialLinearLoopEquiv K hΦ).toMonoidHom
+    (fun _ ↦ comp_centerCongr_completedEnvelopingAut_specialLinear_symm χ _)
 
 /-- **The loop group action on smooth modules with a fixed central character.** The group
 `SLₙ(K⸨t⸩)` acts coherently on the smooth modules over `U(ĝ) / (ι K - a)` on which the centre of the
@@ -252,15 +259,9 @@ completed enveloping algebra acts through `χ`, by twisting. -/
 abbrev specialLinearLoopSmoothCentralCharacterMonoidalLeftAction :
     MonoidalLeftAction (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩))
       (smoothCentralCharacterModules.{v} χ).FullSubcategory :=
-  smoothCentralCharacterMonoidalLeftAction χ (specialLinearLoopEnvelopingAut hΦ hΦs a)
-    (specialLinearLoopCompletedEnvelopingAut hΦ hΦs a)
-    (fun _ _ ↦ by
-      rw [specialLinearLoopCompletedEnvelopingAut_apply, specialLinearLoopEnvelopingAut_apply,
-        MaurerCartanAction.completedEnvelopingAut_toCompletedEnveloping])
-    (fun _ ↦ by
-      rw [specialLinearLoopCompletedEnvelopingAut_apply]
-      exact (loopMaurerCartanAction K _ Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a _)
-    (comp_centerCongr_specialLinearLoopCompletedEnvelopingAut_symm χ)
+  (loopMaurerCartanAction K _ Φ).smoothCentralCharacterMonoidalLeftAction χ
+    (specialLinearLoopEquiv K hΦ).toMonoidHom
+    (fun _ ↦ comp_centerCongr_completedEnvelopingAut_specialLinear_symm χ _)
 
 /-- Extension to the completion, from smooth to discrete modules with central character `χ`, is
 equivariant for the actions of `SLₙ(K⸨t⸩)`. -/
@@ -269,7 +270,7 @@ abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterModulesEquivalenceFuncto
     letI := specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction.{v} χ
     (smoothCentralCharacterModulesEquivalence.{v} χ).functor.LeftLinear
       (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩)) :=
-  leftLinearSmoothCentralCharacterModulesEquivalenceFunctor χ _ _ _ _ _
+  (loopMaurerCartanAction K _ Φ).leftLinearSmoothCentralCharacterModulesEquivalenceFunctor χ _ _
 
 /-- Restriction to the enveloping algebra, from discrete to smooth modules with central character
 `χ`, is equivariant for the actions of `SLₙ(K⸨t⸩)`. -/
@@ -278,6 +279,6 @@ abbrev leftLinearSpecialLinearLoopSmoothCentralCharacterModulesEquivalenceInvers
     letI := specialLinearLoopDiscreteCentralCharacterMonoidalLeftAction.{v} χ
     (smoothCentralCharacterModulesEquivalence.{v} χ).inverse.LeftLinear
       (Discrete (SpecialLinearGroup (Fin n) K⸨X⸩)) :=
-  leftLinearSmoothCentralCharacterModulesEquivalenceInverse χ _ _ _ _ _
+  (loopMaurerCartanAction K _ Φ).leftLinearSmoothCentralCharacterModulesEquivalenceInverse χ _ _
 
 end TauCeti.CurrentAlgebra

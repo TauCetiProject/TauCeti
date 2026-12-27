@@ -7,19 +7,23 @@ module
 
 public import Mathlib.Algebra.EuclideanDomain.Field
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootGeneration
+public import Mathlib.RingTheory.LocalRing.Defs
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
 
 /-!
-# Symplectic generation over a Euclidean domain
+# Symplectic generation over a Euclidean domain or a local ring
 
-A subgroup containing every standard root subgroup is the full symplectic group.
-For positive genus, it suffices to have the adjacent differences in both directions
-and both long-root families at one coordinate.
+Over a Euclidean domain, and over a local ring, a subgroup containing every standard root subgroup
+is the full symplectic group. Over a Euclidean domain and for positive genus, it suffices to have
+the adjacent differences in both directions and both long-root families at one coordinate.
 
-Paired row additions reduce the columns in any order. The pivot of minimal Euclidean
-size divides every entry outside the fixed coordinates, hence is a unit. The alternating
-form forces the rows paired with fixed columns to remain fixed.
+Paired row additions reduce the columns in any order. The alternating form forces the rows paired
+with fixed columns to remain fixed. The only step which depends on the ring is to make a pivot a
+unit. Over a Euclidean domain, the pivot of minimal Euclidean size divides every entry outside the
+fixed coordinates, hence is a unit. Over a local ring, some entry of the column outside the fixed
+coordinates is a unit, and adding its row to that of a nonunit pivot makes the pivot a unit.
 
 ## References
 
@@ -204,9 +208,127 @@ private theorem pivot_exists [Nontrivial R] (hops : CanAdd S) (hA : Reduced S s 
     rwa [he, ha, zero_add, one_mul]
   exact ⟨A, hA, ha⟩
 
+/-- A pivot which is a unit can be made one, through its paired entry. -/
+private theorem exists_pivot_eq_one (hops : CanAdd S) (hA : Reduced S s A) {p : ind m}
+    (hu : mat A p p ∣ 1) : ∃ B, Reduced S s B ∧ mat B p p = 1 := by
+  by_cases h : mat A p p = 1
+  · exact ⟨A, hA, h⟩
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨hp, hm⟩ := free_pivot hA.2 h
+  -- First make the paired entry one using the inverse of the pivot.
+  obtain ⟨C, hC, hc, he⟩ := add_paired_row hops hA hp
+    ((1 - mat A (finAddFlip p) p) * a)
+  have hone : mat C (finAddFlip p) p = 1 := by
+    calc
+      _ = mat A (finAddFlip p) p + (1 - mat A (finAddFlip p) p) * (mat A p p * a) := by
+        rw [hc]
+        ring
+      _ = 1 := by rw [← ha]; ring
+  obtain ⟨D, hD, hd, _⟩ := add_row hops hC (finAddFlip_ne_self p).symm hm hm (1 - mat A p p)
+  refine ⟨D, hD, ?_⟩
+  rw [hd, he p (finAddFlip_ne_self p).symm, hone]
+  ring
+
+/-- The allowed operations can make every pivot a unit. This is the only step of the reduction
+which depends on the ring. -/
+private def HasUnitPivots (S : Set (GLSymplecticFin m R)) : Prop :=
+  ∀ ⦃s : Set (ind m)⦄ ⦃A : GLSymplecticFin m R⦄, Reduced S s A → ∀ p : ind m,
+    ∃ B, Reduced S s B ∧ mat B p p ∣ 1
+
+/-- Clear all specified entries except the pivot and its partner. Compensating
+for a row addition can change the partner, so clear that one last. -/
+private theorem clear_rows (hops : CanAdd S) (hpiv : HasUnitPivots S)
+    (hA : Reduced S s A)
+    (p : ind m) (F : Finset (ind m)) :
+    ∃ B, Reduced S s B ∧ mat B p p = 1 ∧
+      ∀ i ∈ F, i ≠ p → i ≠ finAddFlip p → mat B i p = 0 := by
+  induction F using Finset.induction_on with
+  | empty =>
+    obtain ⟨B, hB, hb⟩ := hpiv hA p
+    obtain ⟨B, hB, hb⟩ := exists_pivot_eq_one hops hB hb
+    exact ⟨B, hB, hb, by simp⟩
+  | @insert i F hi ih =>
+    obtain ⟨B, hB, hb, hz⟩ := ih
+    by_cases h : i ≠ p ∧ i ≠ finAddFlip p ∧ mat B i p ≠ 0
+    · obtain ⟨hip, _, hn⟩ := h
+      have hp := not_mem_of_ne_zero hB.2 hip hn
+      have hmi := available hB.2 hip hn
+      obtain ⟨C, hC, hc, he⟩ := add_row hops hB hip hp hmi (-(mat B i p))
+      refine ⟨C, hC, (he p hip.symm (finAddFlip_ne_self p).symm p).trans hb, ?_⟩
+      intro j hj hjp hjm
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · rw [hc, hb, mul_one, add_neg_cancel]
+      have hji : j ≠ i := ne_of_mem_of_not_mem hj hi
+      exact (he j hji hjm p).trans (hz j hj hjp hjm)
+    refine ⟨B, hB, hb, ?_⟩
+    intro j hj hjp hjm
+    rcases Finset.mem_insert.mp hj with rfl | hj
+    · by_contra hn
+      exact h ⟨hjp, hjm, hn⟩
+    exact hz j hj hjp hjm
+
+private theorem clear_column (hops : CanAdd S) (hpiv : HasUnitPivots S)
+    (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S (insert p s) B := by
+  by_cases hp : p ∈ s
+  · rw [Set.insert_eq_of_mem hp]
+    exact ⟨A, hA⟩
+  obtain ⟨B, hB, hb, hz⟩ := clear_rows hops hpiv hA p Finset.univ
+  obtain ⟨C, hC, hc, he⟩ := add_paired_row hops hB hp (-(mat B (finAddFlip p) p))
+  refine ⟨C, hC.1, mem_columnRowFixingSubgroup_iff.mpr ⟨?_, by simp⟩⟩
+  intro i hi j
+  -- Express the GL entry from the subgroup criterion in the notation of the row formulas.
+  change mat C j i = _
+  rcases Set.mem_insert_iff.mp hi with rfl | hi
+  · by_cases hj : j = i
+    · rw [hj, he _ (finAddFlip_ne_self _).symm, hb, Matrix.one_apply_eq]
+    rw [Matrix.one_apply_ne hj]
+    by_cases hm : j = finAddFlip i
+    · rw [hm, hc, hb, mul_one, add_neg_cancel]
+    rw [he _ hm, hz _ (Finset.mem_univ _) hj hm]
+  exact (mem_columnRowFixingSubgroup_iff.mp hC.2).1 i hi j
+
+private theorem one_mem_of_canAdd (hops : CanAdd S) (hpiv : HasUnitPivots S)
+    (hS : S.Nonempty) : 1 ∈ S := by
+  have reduce (F : Finset (ind m)) : ∃ B, Reduced S (F : Set (ind m)) B := by
+    induction F using Finset.induction_on with
+    | empty =>
+      obtain ⟨g, hg⟩ := hS
+      exact ⟨g, hg, by simp⟩
+    | @insert p F _ ih =>
+      obtain ⟨A, hA⟩ := ih
+      rw [Finset.coe_insert]
+      exact clear_column hops hpiv hA p
+  obtain ⟨A, hA, hs⟩ := reduce Finset.univ
+  rw [Finset.coe_univ, columnRowFixingSubgroup_univ_left, Subgroup.mem_bot] at hs
+  have he : A = 1 := Subtype.ext (hs.trans (Subgroup.coe_one _).symm)
+  exact he ▸ hA
+
+private theorem eq_top_of_root_subgroups_of_hasUnitPivots
+    (hpiv : ∀ S : Set (GLSymplecticFin m R), CanAdd S → HasUnitPivots S)
+    (H : Subgroup (GLSymplecticFin m R))
+    (hroot : ∀ (root : RootSubgroupIndex m) (c : Multiplicative R), root.hom c ∈ H) :
+    H = ⊤ := by
+  apply top_unique
+  intro g _
+  suffices 1 ∈ MulAction.orbit H g by
+    simpa only [orbit_subgroup_eq_rightCoset, mem_rightCoset_iff, SetLike.mem_coe,
+      one_mul, H.inv_mem_iff] using this
+  have hops : CanAdd (MulAction.orbit H g) := canAdd_of_roots H g ?_ ?_ ?_
+  · exact one_mem_of_canAdd hops (hpiv _ hops) (MulAction.nonempty_orbit g)
+  · intro i j hij c
+    simpa only [RootSubgroupIndex.hom_difference, differenceShortRootHom_apply,
+      toAdd_ofAdd] using hroot (.difference i j hij) (Multiplicative.ofAdd c)
+  · intro i c
+    simpa only [RootSubgroupIndex.hom_positiveLong, positiveLongRootTransvectionHom_apply,
+      toAdd_ofAdd] using hroot (.positiveLong i) (Multiplicative.ofAdd c)
+  · intro i c
+    simpa only [RootSubgroupIndex.hom_negativeLong, negativeLongRootTransvectionHom_apply,
+      toAdd_ofAdd] using hroot (.negativeLong i) (Multiplicative.ofAdd c)
+
 end Operations
 
-section Reduction
+section Euclidean
 
 variable [EuclideanDomain R]
 variable {S : Set (GLSymplecticFin m R)} {s : Set (Fin (m + m))} {A : GLSymplecticFin m R}
@@ -247,93 +369,49 @@ private theorem pivot_dvd_one_of_minimal (hops : CanAdd S) (hA : Reduced S s A)
     exact mt EuclideanDomain.mod_eq_zero.mp hd
   exact hmin C hC hn (hr.symm ▸ EuclideanDomain.mod_lt _ ha)
 
-private theorem unit_pivot (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
-    ∃ B, Reduced S s B ∧ mat B p p = 1 := by
+private theorem exists_pivot_dvd_one (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
+    ∃ B, Reduced S s B ∧ mat B p p ∣ 1 := by
   obtain ⟨B, hB, hb, hmin⟩ := least_pivot hops hA p
-  by_cases h : mat B p p = 1
-  · exact ⟨B, hB, h⟩
-  obtain ⟨a, ha⟩ := pivot_dvd_one_of_minimal hops hB hb hmin
-  obtain ⟨hp, hm⟩ := free_pivot hB.2 h
-  -- First make the paired entry one using the inverse of the pivot.
-  obtain ⟨C, hC, hc, he⟩ := add_paired_row hops hB hp
-    ((1 - mat B (finAddFlip p) p) * a)
-  have hone : mat C (finAddFlip p) p = 1 := by
-    calc
-      _ = mat B (finAddFlip p) p + (1 - mat B (finAddFlip p) p) * (mat B p p * a) := by
-        rw [hc]
-        ring
-      _ = 1 := by rw [← ha]; ring
-  obtain ⟨D, hD, hd, _⟩ := add_row hops hC (finAddFlip_ne_self p).symm hm hm (1 - mat B p p)
-  refine ⟨D, hD, ?_⟩
-  rw [hd, he p (finAddFlip_ne_self p).symm, hone]
-  ring
+  exact ⟨B, hB, pivot_dvd_one_of_minimal hops hB hb hmin⟩
 
-/-- Clear all specified entries except the pivot and its partner. Compensating
-for a row addition can change the partner, so clear that one last. -/
-private theorem clear_rows (hops : CanAdd S) (hA : Reduced S s A)
-    (p : ind m) (F : Finset (ind m)) :
-    ∃ B, Reduced S s B ∧ mat B p p = 1 ∧
-      ∀ i ∈ F, i ≠ p → i ≠ finAddFlip p → mat B i p = 0 := by
-  induction F using Finset.induction_on with
-  | empty =>
-    obtain ⟨B, hB, hb⟩ := unit_pivot hops hA p
-    exact ⟨B, hB, hb, by simp⟩
-  | @insert i F hi ih =>
-    obtain ⟨B, hB, hb, hz⟩ := ih
-    by_cases h : i ≠ p ∧ i ≠ finAddFlip p ∧ mat B i p ≠ 0
-    · obtain ⟨hip, _, hn⟩ := h
-      have hp := not_mem_of_ne_zero hB.2 hip hn
-      have hmi := available hB.2 hip hn
-      obtain ⟨C, hC, hc, he⟩ := add_row hops hB hip hp hmi (-(mat B i p))
-      refine ⟨C, hC, (he p hip.symm (finAddFlip_ne_self p).symm p).trans hb, ?_⟩
-      intro j hj hjp hjm
-      rcases Finset.mem_insert.mp hj with rfl | hj
-      · rw [hc, hb, mul_one, add_neg_cancel]
-      have hji : j ≠ i := ne_of_mem_of_not_mem hj hi
-      exact (he j hji hjm p).trans (hz j hj hjp hjm)
-    refine ⟨B, hB, hb, ?_⟩
-    intro j hj hjp hjm
-    rcases Finset.mem_insert.mp hj with rfl | hj
-    · by_contra hn
-      exact h ⟨hjp, hjm, hn⟩
-    exact hz j hj hjp hjm
+end Euclidean
 
-private theorem clear_column (hops : CanAdd S) (hA : Reduced S s A) (p : ind m) :
-    ∃ B, Reduced S (insert p s) B := by
-  by_cases hp : p ∈ s
-  · rw [Set.insert_eq_of_mem hp]
-    exact ⟨A, hA⟩
-  obtain ⟨B, hB, hb, hz⟩ := clear_rows hops hA p Finset.univ
-  obtain ⟨C, hC, hc, he⟩ := add_paired_row hops hB hp (-(mat B (finAddFlip p) p))
-  refine ⟨C, hC.1, mem_columnRowFixingSubgroup_iff.mpr ⟨?_, by simp⟩⟩
-  intro i hi j
-  -- Express the GL entry from the subgroup criterion in the notation of the row formulas.
-  change mat C j i = _
-  rcases Set.mem_insert_iff.mp hi with rfl | hi
-  · by_cases hj : j = i
-    · rw [hj, he _ (finAddFlip_ne_self _).symm, hb, Matrix.one_apply_eq]
-    rw [Matrix.one_apply_ne hj]
-    by_cases hm : j = finAddFlip i
-    · rw [hm, hc, hb, mul_one, add_neg_cancel]
-    rw [he _ hm, hz _ (Finset.mem_univ _) hj hm]
-  exact (mem_columnRowFixingSubgroup_iff.mp hC.2).1 i hi j
+section Local
 
-private theorem one_mem_of_canAdd (hops : CanAdd S) (hS : S.Nonempty) : 1 ∈ S := by
-  have reduce (F : Finset (ind m)) : ∃ B, Reduced S (F : Set (ind m)) B := by
-    induction F using Finset.induction_on with
-    | empty =>
-      obtain ⟨g, hg⟩ := hS
-      exact ⟨g, hg, by simp⟩
-    | @insert p F _ ih =>
-      obtain ⟨A, hA⟩ := ih
-      rw [Finset.coe_insert]
-      exact clear_column hops hA p
-  obtain ⟨A, hA, hs⟩ := reduce Finset.univ
-  rw [Finset.coe_univ, columnRowFixingSubgroup_univ_left, Subgroup.mem_bot] at hs
-  have he : A = 1 := Subtype.ext (hs.trans (Subgroup.coe_one _).symm)
-  exact he ▸ hA
+variable [CommRing R] [IsLocalRing R]
+variable {S : Set (GLSymplecticFin m R)} {s : Set (Fin (m + m))} {A : GLSymplecticFin m R}
 
-end Reduction
+/-- Some entry of a free column outside the fixed coordinates is a unit, since the column does not
+vanish over the residue field. -/
+private theorem exists_isUnit_of_isLocalRing (hA : A.val ∈ columnRowFixingSubgroup R s ∅)
+    {p : ind m} (hp : p ∉ s) : ∃ i ∉ s, IsUnit (mat A i p) := by
+  by_contra! h
+  let φ := IsLocalRing.residue R
+  have hφ : Matrix.GeneralLinearGroup.map φ A.val ∈
+      columnRowFixingSubgroup (IsLocalRing.ResidueField R) s ∅ := by
+    refine mem_columnRowFixingSubgroup_iff.mpr ⟨fun j hj i ↦ ?_, by simp⟩
+    rw [Matrix.GeneralLinearGroup.map_apply, (mem_columnRowFixingSubgroup_iff.mp hA).1 j hj i,
+      Matrix.one_apply, Matrix.one_apply, apply_ite φ, map_one, map_zero]
+  refine zero_ne_one (zero_dvd_iff.mp (dvd_one_of_dvd_column hφ hp fun i hi ↦ ?_)).symm
+  rw [Matrix.GeneralLinearGroup.map_apply, zero_dvd_iff]
+  exact (IsLocalRing.residue_eq_zero_iff _).mpr (h i hi)
+
+private theorem exists_pivot_dvd_one_of_isLocalRing (hops : CanAdd S) (hA : Reduced S s A)
+    (p : ind m) : ∃ B, Reduced S s B ∧ mat B p p ∣ 1 := by
+  simp only [← isUnit_iff_dvd_one]
+  by_cases hu : IsUnit (mat A p p)
+  · exact ⟨A, hA, hu⟩
+  obtain ⟨hp, hm⟩ := free_pivot hA.2 fun h ↦ hu (h ▸ isUnit_one)
+  obtain ⟨i, hi, hiu⟩ := exists_isUnit_of_isLocalRing hA.2 hp
+  have hip : i ≠ p := by rintro rfl; exact hu hiu
+  obtain ⟨B, hB, he, _⟩ := add_row hops hA hip.symm hi hm 1
+  refine ⟨B, hB, by_contra fun hb ↦ ?_⟩
+  -- The unit entry is the difference of the new pivot and the old one.
+  have := IsLocalRing.nonunits_add hb ((IsUnit.neg_iff _).not.mpr hu)
+  rw [he, one_mul, add_neg_cancel_comm] at this
+  exact this hiu
+
+end Local
 
 variable {K : Type*} [EuclideanDomain K]
 
@@ -342,22 +420,18 @@ subgroup is the whole symplectic group. This includes the case of genus zero. -/
 theorem eq_top_of_root_subgroups
     (H : Subgroup (GLSymplecticFin m K))
     (hroot : ∀ (root : RootSubgroupIndex m) (c : Multiplicative K), root.hom c ∈ H) :
-    H = ⊤ := by
-  apply top_unique
-  intro g _
-  suffices 1 ∈ MulAction.orbit H g by
-    simpa only [orbit_subgroup_eq_rightCoset, mem_rightCoset_iff, SetLike.mem_coe,
-      one_mul, H.inv_mem_iff] using this
-  refine one_mem_of_canAdd (canAdd_of_roots H g ?_ ?_ ?_) (MulAction.nonempty_orbit g)
-  · intro i j hij c
-    simpa only [RootSubgroupIndex.hom_difference, differenceShortRootHom_apply,
-      toAdd_ofAdd] using hroot (.difference i j hij) (Multiplicative.ofAdd c)
-  · intro i c
-    simpa only [RootSubgroupIndex.hom_positiveLong, positiveLongRootTransvectionHom_apply,
-      toAdd_ofAdd] using hroot (.positiveLong i) (Multiplicative.ofAdd c)
-  · intro i c
-    simpa only [RootSubgroupIndex.hom_negativeLong, negativeLongRootTransvectionHom_apply,
-      toAdd_ofAdd] using hroot (.negativeLong i) (Multiplicative.ofAdd c)
+    H = ⊤ :=
+  eq_top_of_root_subgroups_of_hasUnitPivots
+    (fun _ hops _ _ hA p ↦ exists_pivot_dvd_one hops hA p) H hroot
+
+/-- Over a local ring, a subgroup containing every standard symplectic root subgroup is the whole
+symplectic group. -/
+theorem eq_top_of_root_subgroups_of_isLocalRing [CommRing R] [IsLocalRing R]
+    (H : Subgroup (GLSymplecticFin m R))
+    (hroot : ∀ (root : RootSubgroupIndex m) (c : Multiplicative R), root.hom c ∈ H) :
+    H = ⊤ :=
+  eq_top_of_root_subgroups_of_hasUnitPivots
+    (fun _ hops _ _ hA p ↦ exists_pivot_dvd_one_of_isLocalRing hops hA p) H hroot
 
 /-- Over a Euclidean domain it suffices to contain both orientations of the adjacent
 difference roots and the two long-root families at any one coordinate. The terminal
