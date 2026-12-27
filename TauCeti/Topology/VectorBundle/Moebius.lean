@@ -252,6 +252,7 @@ theorem moebiusUnitSection_apply (i : Bool) (z : Circle) :
     moebiusUnitSection i z = (moebiusCore.localTriv i).symmL ℝ z 1 := (rfl)
 
 /-- The standard unit section is zero at the point off its chart domain. -/
+@[simp]
 theorem moebiusUnitSection_of_notMem (i : Bool) {z : Circle} (hz : z ∉ moebiusBaseSet i) :
     moebiusUnitSection i z = 0 :=
   (moebiusCore.localTriv i).symmL_apply_of_notMem ((moebiusCore_localTriv_baseSet i).symm ▸ hz) 1
@@ -276,8 +277,8 @@ theorem continuous_norm_moebiusCore :
   refine ((continuous_norm.comp continuous_snd).continuousAt.comp
     (e.continuousOn.continuousAt (e.open_source.mem_nhds hv₀))).congr
       (Eventually.of_forall fun v ↦ ?_)
-  simp only [Function.comp_apply, e, VectorBundleCore.localTriv_apply]
-  exact norm_moebiusCore_coordChange _ _ _ _
+  simp only [Function.comp_apply, e]
+  exact norm_moebiusCore_localTriv_snd _ _ _
 
 instance : ContinuousFiberNorm ℝ moebiusCore.Fiber :=
   ⟨continuous_norm_moebiusCore⟩

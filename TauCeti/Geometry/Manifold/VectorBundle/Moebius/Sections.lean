@@ -152,10 +152,10 @@ private theorem moebiusCoordChange_eq_liftSign {i j : Bool} {z : Circle}
 theorem contMDiffAt_moebiusUnitSection (i : Bool) {z : Circle} (hz : z ∈ moebiusBaseSet i)
     (n : ℕ∞ω) : ContMDiffAt (𝓡 1) ((𝓡 1).prod 𝓘(ℝ)) n
       (fun x ↦ TotalSpace.mk' ℝ x (moebiusUnitSection i x)) z := by
-  refine ((Manifold.contMDiffOn_symm_baseSet (e := moebiusCore.localTriv i) (1 : ℝ)).congr
-    fun y hy ↦ ?_).contMDiffAt ((moebiusCore.localTriv i).open_baseSet.mem_nhds
+  simp only [moebiusUnitSection_apply]
+  exact ((moebiusCore.localTriv i).contMDiffOn_section_symmL subset_rfl
+    contMDiffOn_const).contMDiffAt ((moebiusCore.localTriv i).open_baseSet.mem_nhds
       ((moebiusCore_localTriv_baseSet i).symm ▸ hz))
-  rw [moebiusUnitSection_apply, Trivialization.symmL_apply _ hy]
 
 /-- The antiperiodic angular coefficient of a section of the Möbius line. -/
 def moebiusAngularLift (s : ∀ z, moebiusCore.Fiber z) (t : ℝ) : ℝ :=
@@ -344,6 +344,12 @@ theorem moebiusCoordinate_smul (i : Bool) (r : ℝ) (s : ∀ z, moebiusCore.Fibe
   simp only [moebiusCoordinate_apply, VectorBundleCore.localTriv_apply, Pi.smul_apply]
   exact map_smul (moebiusCore.coordChange (moebiusCore.indexAt z) i z) r (s z)
 
+/-- Taking chart coordinates preserves negation. -/
+@[simp]
+theorem moebiusCoordinate_neg (i : Bool) (s : ∀ z, moebiusCore.Fiber z) (z : Circle) :
+    moebiusCoordinate i (-s) z = -moebiusCoordinate i s z := by
+  rw [← neg_one_smul ℝ s, moebiusCoordinate_smul, neg_one_mul]
+
 /-- Taking angular lifts preserves addition of sections. -/
 @[simp]
 theorem moebiusAngularLift_add (s u : ∀ z, moebiusCore.Fiber z) (t : ℝ) :
@@ -380,6 +386,12 @@ theorem moebiusSectionOfAngularLift_smul (r : ℝ) (f : ℝ → ℝ) (z : Circle
     (moebiusCore.baseSet_at _).symm ▸ moebiusCore.mem_baseSet_at z
   simp only [moebiusSectionOfAngularLift_apply, Pi.smul_apply,
     ← Trivialization.symmₗ_apply (R := ℝ) _ hz, map_smul]
+
+/-- Reconstructing sections from angular coefficients preserves negation. -/
+@[simp]
+theorem moebiusSectionOfAngularLift_neg (f : ℝ → ℝ) (z : Circle) :
+    moebiusSectionOfAngularLift (-f) z = -moebiusSectionOfAngularLift f z := by
+  rw [← neg_one_smul ℝ f, moebiusSectionOfAngularLift_smul, neg_one_smul]
 
 /-- The ℝ-linear equivalence between smooth sections of the Möbius line bundle and smooth
 `2π`-antiperiodic functions ℝ → ℝ, sending a section to `moebiusAngularLift`. -/
