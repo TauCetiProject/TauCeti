@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.Bochner.CharFun.Energy
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.MeasureTheory.Integral.Prod.Swap
 
@@ -64,31 +65,11 @@ theorem integral_exp_neg_mul_sq_norm_sub_prod [IsFiniteMeasure μ] [IsFiniteMeas
     (hc : 0 ≤ c) :
     ((∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν : ℝ) : ℂ) =
       ∫ ξ, charFun μ (√(2 * c) • ξ) * conj (charFun ν (√(2 * c) • ξ)) ∂stdGaussian E := by
-  set r := √(2 * c)
-  let e : (E × E) → E → ℂ := fun z ξ ↦
-    cexp (inner ℝ z.1 (r • ξ) * I) * cexp (inner ℝ z.2 (-(r • ξ)) * I)
-  have hpt (z : E × E) :
-      (Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) : ℂ) = ∫ ξ, e z ξ ∂stdGaussian E := by
-    rw [Complex.ofReal_exp, Complex.ofReal_neg, ← charFun_stdGaussian_sqrt_smul hc (z.1 - z.2),
-      charFun_apply]
-    refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
-    simp only [e, ← Complex.exp_add]
-    congr 1
-    rw [inner_smul_right, inner_sub_right, inner_neg_right, inner_smul_right, inner_smul_right,
-      real_inner_comm ξ z.1, real_inner_comm ξ z.2]
-    push_cast
-    ring
-  have hint : Integrable (Function.uncurry e) ((μ.prod ν).prod (stdGaussian E)) := by
-    refine (integrable_const (1 : ℝ)).mono'
-      (Continuous.aestronglyMeasurable (by fun_prop)) (Eventually.of_forall fun p ↦ ?_)
-    simp [e, Function.uncurry, Complex.norm_exp]
-  rw [← integral_complex_ofReal]
-  simp_rw [hpt]
-  rw [integral_integral_swap hint]
-  refine integral_congr_ae (Eventually.of_forall fun ξ ↦ ?_)
-  simp only [e]
-  rw [integral_prod_mul (fun x : E ↦ cexp (inner ℝ x (r • ξ) * I))
-    (fun y : E ↦ cexp (inner ℝ y (-(r • ξ)) * I)), ← charFun_apply, ← charFun_apply, charFun_neg]
+  have h := integral_charFun_sub_prod μ ν ((stdGaussian E).map (√(2 * c) • ·))
+  rw [integral_map (by fun_prop) (integrable_charFun_mul_conj_charFun μ ν _).aestronglyMeasurable]
+    at h
+  rw [← h, ← integral_complex_ofReal]
+  simp only [charFun_map_smul, charFun_stdGaussian_sqrt_smul hc, ofReal_exp, ofReal_neg]
 
 /-- **Gaussian kernel energy of a difference of measures.** For finite measures `μ` and `ν` on
 `E` and `c ≥ 0`, the double integral of `exp (-c ‖x - y‖²)` against `(μ - ν) ⊗ (μ - ν)` is the
@@ -100,29 +81,16 @@ theorem integral_norm_charFun_sub_sq_stdGaussian [IsFiniteMeasure μ] [IsFiniteM
       (∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod μ) +
         (∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂ν.prod ν) -
           2 * ∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν := by
-  set r := √(2 * c)
   have hswap : ∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂ν.prod μ =
       ∫ z, Real.exp (-(c * ‖z.1 - z.2‖ ^ 2)) ∂μ.prod ν :=
     integral_prod_swap_comp_sub (f := fun t ↦ Real.exp (-(c * ‖t‖ ^ 2)))
       (fun t ↦ by simp only [norm_neg]) μ ν
-  apply Complex.ofReal_injective
-  rw [← integral_complex_ofReal]
-  have hpt (ξ : E) : ((‖charFun μ (r • ξ) - charFun ν (r • ξ)‖ ^ 2 : ℝ) : ℂ) =
-      charFun μ (r • ξ) * conj (charFun μ (r • ξ)) + charFun ν (r • ξ) * conj (charFun ν (r • ξ)) -
-        (charFun μ (r • ξ) * conj (charFun ν (r • ξ)) +
-          charFun ν (r • ξ) * conj (charFun μ (r • ξ))) := by
-    rw [← Complex.normSq_eq_norm_sq, ← Complex.mul_conj, map_sub]
-    ring
-  simp_rw [hpt]
-  have h (α β : Measure E) : Integrable (fun ξ ↦ charFun α (r • ξ) * conj (charFun β (r • ξ)))
-      (stdGaussian E) :=
-    (integrable_charFun_mul_conj_charFun α β _).comp_measurable (measurable_const_smul r)
-  rw [integral_sub, integral_add (h μ μ) (h ν ν), integral_add (h μ ν) (h ν μ),
-    ← integral_exp_neg_mul_sq_norm_sub_prod hc, ← integral_exp_neg_mul_sq_norm_sub_prod hc,
-    ← integral_exp_neg_mul_sq_norm_sub_prod hc, ← integral_exp_neg_mul_sq_norm_sub_prod hc, hswap]
-  · push_cast
-    ring
-  · exact (h μ μ).add (h ν ν)
-  · exact (h μ ν).add (h ν μ)
+  have h := integral_norm_charFun_sub_sq μ ν ((stdGaussian E).map (√(2 * c) • ·))
+  rw [integral_map (by fun_prop) (integrable_norm_charFun_sub_sq μ ν _).aestronglyMeasurable] at h
+  simp only [charFun_map_smul, charFun_stdGaussian_sqrt_smul hc, ← ofReal_neg, ← ofReal_exp,
+    integral_complex_ofReal, hswap] at h
+  rw [← Complex.ofReal_inj, h]
+  push_cast
+  ring
 
 end TauCeti
