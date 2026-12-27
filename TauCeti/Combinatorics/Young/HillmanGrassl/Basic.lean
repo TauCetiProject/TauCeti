@@ -122,7 +122,7 @@ cell. -/
   grind [hgPath]
 
 /-- A path is its start followed by the rest of the path. -/
-theorem cons_tail_hgPath (π : ReversePlanePartition μ) (i j : ℕ) :
+@[simp] theorem cons_tail_hgPath (π : ReversePlanePartition μ) (i j : ℕ) :
     (i, j) :: (π.hgPath i j).tail = π.hgPath i j := by
   simpa using List.cons_head_tail (π.hgPath_ne_nil i j)
 

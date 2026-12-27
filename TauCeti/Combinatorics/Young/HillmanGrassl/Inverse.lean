@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Young.HillmanGrassl.Basic
-import Mathlib.Data.Multiset.Sort
 
 /-!
 # The inverse of the Hillman–Grassl map
@@ -97,7 +96,8 @@ theorem hgRevPath_of_le (h : (i + 1, j) ∈ μ → f (i + 1) j ≠ f i j) (hj : 
   grind [hgRevPath]
 
 /-- Every cell of a reverse path lies weakly below and weakly to the left of its start. -/
-theorem le_of_mem_hgRevPath {k l : ℕ} (h : (k, l) ∈ μ.hgRevPath f j₀ i j) : i ≤ k ∧ l ≤ j := by
+@[grind →] theorem le_of_mem_hgRevPath {k l : ℕ} (h : (k, l) ∈ μ.hgRevPath f j₀ i j) :
+    i ≤ k ∧ l ≤ j := by
   induction i, j using hgRevPath.induct μ f j₀ <;> grind [hgRevPath]
 
 /-- A reverse path from a cell of `μ` stays in `μ`. -/
@@ -116,7 +116,7 @@ path from the last cell of the row of `u`, bounded by the column of `u`. -/
 def hgInsert (u : ℕ × ℕ) (i j : ℕ) : ℕ :=
   if (i, j) ∈ μ.hgRevPath f u.2 u.1 (μ.rowLen u.1 - 1) then f i j + 1 else f i j
 
-theorem hgInsert_apply (u : ℕ × ℕ) (i j : ℕ) : μ.hgInsert f u i j =
+@[grind =] theorem hgInsert_apply (u : ℕ × ℕ) (i j : ℕ) : μ.hgInsert f u i j =
     if (i, j) ∈ μ.hgRevPath f u.2 u.1 (μ.rowLen u.1 - 1) then f i j + 1 else f i j := (rfl)
 
 end YoungDiagram
@@ -178,7 +178,7 @@ theorem hgRevPath_hgStep (h : π ≠ 0) :
     cons_tail_hgPath]
 
 /-- Inserting the recorded cell undoes a step. -/
-theorem hgInsert_hgStep (h : π ≠ 0) : μ.hgInsert π.hgStep π.hgCell = π := by
+@[simp] theorem hgInsert_hgStep (h : π ≠ 0) : μ.hgInsert π.hgStep π.hgCell = π := by
   funext i j
   rw [YoungDiagram.hgInsert_apply, hgRevPath_hgStep h]
   have := apply_pos_of_mem_hgStartPath h (i := i) (j := j)
@@ -188,23 +188,20 @@ theorem hgInsert_hgStep (h : π ≠ 0) : μ.hgInsert π.hgStep π.hgCell = π :=
 
 /-- The order of insertion: columns from right to left and, within a column, rows from top to
 bottom. -/
-private abbrev InsertBefore (u v : ℕ × ℕ) : Prop := v.2 < u.2 ∨ v.2 = u.2 ∧ u.1 ≤ v.1
-
-private instance : IsTrans (ℕ × ℕ) InsertBefore := ⟨by grind⟩
-
-private instance : Std.Antisymm InsertBefore := ⟨by grind⟩
-
-private instance : Std.Total InsertBefore := ⟨by grind⟩
+private abbrev insertionLinearOrder : LinearOrder (ℕ × ℕ) :=
+  LinearOrder.lift' (fun u => toLex (OrderDual.toDual u.2, u.1)) fun u v h => by
+    simpa [Prod.ext_iff, and_comm] using h
 
 /-- The cells `u` of `μ`, each repeated `a u` times, in the order in which the inverse of the
 Hillman–Grassl map inserts them: columns from right to left and, within a column, rows from top to
 bottom. -/
 def hgInsertionOrder (a : μ.cells → ℕ) : List (ℕ × ℕ) :=
-  (∑ u : μ.cells, Multiset.replicate (a u) u.val).sort InsertBefore
+  (∑ u : μ.cells, Multiset.replicate (a u) u.val).sort insertionLinearOrder.le
 
 theorem pairwise_hgInsertionOrder (a : μ.cells → ℕ) :
     (hgInsertionOrder a).Pairwise fun u v => v.2 < u.2 ∨ v.2 = u.2 ∧ u.1 ≤ v.1 :=
-  Multiset.pairwise_sort _ _
+  (Multiset.pairwise_sort _ insertionLinearOrder.le).imp fun h => by
+    simpa [eq_comm] using Prod.Lex.toLex_le_toLex.mp h
 
 @[simp] theorem mem_hgInsertionOrder {a : μ.cells → ℕ} {c : ℕ × ℕ} :
     c ∈ hgInsertionOrder a ↔ ∃ u : μ.cells, u.val = c ∧ a u ≠ 0 := by
