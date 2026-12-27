@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Exact.QConstruction.KGroup.SmallModel
 public import TauCeti.CategoryTheory.Exact.Resolving
+public import TauCeti.CategoryTheory.ObjectProperty.Small
 import TauCeti.CategoryTheory.EssentialImage
 import TauCeti.CategoryTheory.Exact.QConstruction.Resolution
 
@@ -141,11 +142,6 @@ section Subcategory
 
 variable (E : ExactStructure C) (P : ObjectProperty C) [E.IsResolving P]
   (h : ∀ X : C, ∃ r : E.FiniteResolution P X, r.length ≤ 1) (n : ℕ)
-
-omit [E.IsResolving P] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C] in
-/-- A full subcategory of an essentially small category is essentially small. -/
-local instance : EssentiallySmall.{w} P.FullSubcategory :=
-  essentiallySmall_of_fully_faithful P.ι
 
 include h
 

@@ -25,10 +25,11 @@ times of continuous-time processes, as used in localization.
 
 We first prove bounded optional sampling with conditioning at another countable-range time.
 The stopped-process theorem follows by capping the stopping time at a deterministic horizon.
-The values of a martingale at countable-range stopping times below one horizon are uniformly
-integrable, also in `Lᵖ` when the value at the horizon is in `Lᵖ`; this is what is needed to pass to
-limits of such times. A variable known at a countable-range stopping time is orthogonal to the
-increment of the martingale from this time to a later bounded one
+The values of a martingale at countable-range stopping times `ρ k ≤ T k` are uniformly integrable
+in `Lᵖ` when the values at the horizons `T k` are; this is what is needed to pass to limits of such
+times. For one horizon `T` it suffices that the value at `T` is in `Lᵖ`. A variable known at a
+countable-range stopping time is orthogonal to the increment of the martingale from this time to a
+later bounded one
 (`MeasureTheory.Martingale.integral_smul_stoppedValue_sub_stoppedValue_eq_zero_of_countable_range`).
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
@@ -80,15 +81,22 @@ theorem Martingale.integrable_stoppedValue_of_countable_range (hX : Martingale X
   integrable_condExp.congr
     (hX.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range hτ hb hc).symm
 
-/-- The values of a martingale at countable-range stopping times bounded by a common `T` form a
-uniformly `Lᵖ`-integrable family as soon as the value at `T` belongs to `Lᵖ`, for finite
-`p ≥ 1`. -/
-theorem Martingale.uniformIntegrable_stoppedValue_of_countable_range {κ : Type*}
-    (hX : Martingale X ℱ μ) {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime ℱ (ρ k))
-    (hc : ∀ k, (range (ρ k)).Countable) {T : ι} (hb : ∀ k ω, ρ k ω ≤ T) {p : ℝ≥0∞}
-    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hT : MemLp (X T) p μ) :
+omit [IsFiniteMeasure μ] in
+/-- The values of a martingale at countable-range stopping times `ρ k ≤ T k` form a uniformly
+`Lᵖ`-integrable family as soon as the values at the horizons `T k` do, for finite `p ≥ 1`. For a
+common horizon `T` this means that the value at `T` belongs to `Lᵖ`
+(`MeasureTheory.uniformIntegrable_const`). The measure is only assumed σ-finite at every time of the
+filtration. -/
+theorem Martingale.uniformIntegrable_stoppedValue_of_countable_range
+    [SigmaFiniteFiltration μ ℱ] {κ : Type*} (hX : Martingale X ℱ μ)
+    {ρ : κ → Ω → WithTop ι} (hρ : ∀ k, IsStoppingTime ℱ (ρ k))
+    (hc : ∀ k, (range (ρ k)).Countable) {T : κ → ι} (hb : ∀ k ω, ρ k ω ≤ T k) {p : ℝ≥0∞}
+    (hp : 1 ≤ p) (hp_top : p ≠ ∞) (hT : UniformIntegrable (fun k ↦ X (T k)) p μ) :
     UniformIntegrable (fun k ↦ stoppedValue X (ρ k)) p μ :=
-  (hT.uniformIntegrable_condExp hp hp_top fun k ↦ (hρ k).measurableSpace_le).ae_eq fun k ↦
+  have (k : κ) := (hρ k).sigmaFinite_stopping_time_of_countable_range (μ := μ) (hc k)
+  (hT.of_isRelativeCondExp (fun k ↦ (hρ k).measurableSpace_le)
+    (fun k ↦ (hX.integrable (T k)).isRelativeCondExp_condExp (hm := (hρ k).measurableSpace_le))
+    hp hp_top).ae_eq fun k ↦
     (hX.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ k) (hb k) (hc k)).symm
 
 end Integrability

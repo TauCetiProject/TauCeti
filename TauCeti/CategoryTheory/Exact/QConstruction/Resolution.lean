@@ -93,16 +93,6 @@ deflations over `X`. -/
 private abbrev Cover : Type (max u v) :=
   MorphismProperty.CostructuredArrow E.deflations (E.deflations.inverseImage P.ι) P.ι X
 
-/-- For a deflation `q' : V' ↠ X`, a deflation `f : V ↠ V'` over `X` induces a deflation
-`V ×_X Q ↠ V' ×_X Q`. -/
-private theorem isDeflation_pullbackLift {V V' Q : C} {q : V ⟶ X} {q' : V' ⟶ X} {g : Q ⟶ X}
-    [HasPullback q g] [HasPullback q' g] {f : V ⟶ V'} (hf : E.IsDeflation f) (w : f ≫ q' = q) :
-    E.IsDeflation (pullback.lift (pullback.fst q g ≫ f) (pullback.snd q g)
-      (by rw [Category.assoc, w, pullback.condition]) : pullback q g ⟶ pullback q' g) :=
-  E.isStableUnderBaseChange_deflations.of_isPullback (IsPullback.of_right
-    (by simpa [w] using (IsPullback.of_hasPullback q g).flip) (by simp)
-    (IsPullback.of_hasPullback q' g).flip).flip hf
-
 /-- If `X` is the quotient of a conflation `P₁ ↣ P₀ ↠ X` with `P₀` and `P₁` in `P`, then the
 deflations onto `X` from objects of `P` form a category with contractible classifying space: the
 projections `V ↞ V ×_X P₀ ↠ P₀` join the identity functor to a constant functor. -/
@@ -113,8 +103,7 @@ private theorem contractibleSpace_classifyingSpace_cover [E.IsResolving P] {S : 
     have := E.hasPullbacks_deflations.hasPullback A.hom (E.isDeflation_g hS)
     hasPullback_symmetry _ _
   have hfst (A : Cover E P S.X₃) : E.IsDeflation (pullback.fst A.hom S.g) :=
-    E.isStableUnderBaseChange_deflations.of_isPullback (IsPullback.of_hasPullback _ _).flip
-      (E.isDeflation_g hS)
+    E.deflations.pullback_fst _ _ (E.isDeflation_g hS)
   -- The kernel of the first projection is `S.X₁`, so the fibre product lies in `P`.
   have hP (A : Cover E P S.X₃) : P (pullback A.hom S.g) := by
     have := E.conflation_baseChange hS (IsPullback.of_hasPullback A.hom S.g).flip
@@ -130,7 +119,7 @@ private theorem contractibleSpace_classifyingSpace_cover [E.IsResolving P] {S : 
     { obj A := .mk _ (A := ⟨pullback A.hom S.g, hP A⟩) (pullback.fst A.hom S.g ≫ A.hom)
         (E.isDeflation_comp _ _ (hfst A) A.prop)
       map f := MorphismProperty.CostructuredArrow.homMk (ObjectProperty.homMk (m f))
-        (isDeflation_pullbackLift f.prop_hom_left (hw f)) (by simp [m, hw])
+        (E.deflations.pullbackLift_fst_snd _ (hw f).symm f.prop_hom_left) (by simp [m, hw])
       map_id A := by ext; simp [m]
       map_comp f g := by ext; exact hm f g }
   let α : T ⟶ 𝟭 _ :=
@@ -140,7 +129,7 @@ private theorem contractibleSpace_classifyingSpace_cover [E.IsResolving P] {S : 
   let β : T ⟶ (Functor.const _).obj (.mk _ (A := ⟨S.X₂, h₂⟩) S.g (E.isDeflation_g hS)) :=
     { app A := MorphismProperty.CostructuredArrow.homMk
         (ObjectProperty.homMk (pullback.snd A.hom S.g))
-        (E.isStableUnderBaseChange_deflations.of_isPullback (IsPullback.of_hasPullback _ _) A.prop)
+        (E.deflations.pullback_snd _ _ A.prop)
         pullback.condition.symm
       naturality _ _ _ := by
         ext; exact (pullback.lift_snd _ _ _).trans (Category.comp_id _).symm }
