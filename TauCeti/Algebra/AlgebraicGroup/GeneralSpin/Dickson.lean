@@ -79,9 +79,10 @@ theorem vectorActionMap_dicksonMap_delta_eq_zero {A : Type w} [CommRing A] [Alge
   have hφ : Function.Injective φ := FaithfulSMul.algebraMap_injective A (A ⊗[R] S)
   refine hφ ?_
   rw [map_zero]
-  exact vectorActionMap_dicksonMap_delta_eq_zero_of_isSplitting hq b
-    (hP.map (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S))
-    (toConv (φ.comp p.ofConv))
+  simpa only [ofConv_toConv, AlgHom.comp_apply, BialgHom.coe_toAlgHom] using
+    vectorActionMap_dicksonMap_delta_eq_zero_of_isSplitting hq b
+      (hP.map (Algebra.TensorProduct.includeRight : S →ₐ[R] A ⊗[R] S))
+      (toConv (φ.comp p.ofConv))
 
 private theorem dicksonKernelHopfIdeal_toIdeal_le_ker :
     (QuadraticOrthogonal.dicksonKernelHopfIdeal hq).toIdeal ≤
