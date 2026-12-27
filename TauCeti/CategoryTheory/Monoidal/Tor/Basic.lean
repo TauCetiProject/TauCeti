@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Tor
+public import TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients
 public import TauCeti.CategoryTheory.Abelian.LeftDerived
 public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 import Mathlib.CategoryTheory.Abelian.Exact
@@ -53,7 +54,9 @@ every `X ⊗ P`. In particular every `Torₙ(X, Y)` vanishes when `X` does
 
 Through a projective resolution `P` of `Y`, the map `Torₙ(f, Y)` is the map induced on the
 homology of `X ⊗ P` by `f ▷ P`
-(`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`).
+(`CategoryTheory.ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom`). So `Torₙ(-, Y)` is
+the homology of `P` with coefficients (`HomologicalComplex.homologyCoefficients`), as a functor
+(`CategoryTheory.ProjectiveResolution.torFlipIsoHomologyCoefficients`).
 
 `Torₙ(X, -)` is additive, and `R`-linear when the tensor product is `R`-linear, as a left derived
 functor of `X ⊗ -`.
@@ -231,11 +234,41 @@ lemma ProjectiveResolution.Tor_map_app_comp_isoLeftDerivedObj_hom {X₁ X₂ Y :
   -- `(Tor C n).map f` is by definition `NatTrans.leftDerived ((tensoringLeft C).map f) n`.
   P.leftDerived_app_comp_isoLeftDerivedObj_hom ((tensoringLeft C).map f) n
 
-/-- The functor sending `X` to the complex `X ⊗ P` for a projective resolution `P` of `Y`. -/
-private def tensorResolutionFunctor {Y : C} (P : ProjectiveResolution Y) :
-    C ⥤ ChainComplex C ℕ where
-  obj X := (((tensoringLeft C).obj X).mapHomologicalComplex _).obj P.complex
-  map f := (NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) _).app P.complex
+/-- **`Tor` is homology with coefficients.** For a projective resolution `P` of `Y`, the functor
+`Torₙ(-, Y)` is `X ↦ Hₙ(X ⊗ P)`. -/
+noncomputable def ProjectiveResolution.torFlipIsoHomologyCoefficients {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) :
+    (Tor C n).flip.obj Y ≅ P.complex.homologyCoefficients n :=
+  NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
+    -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
+    -- `P.complex.homologyCoefficients n` is the map induced on homology by `f ▷ P`, both by
+    -- definition
+    P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
+
+/-- At `X`, `torFlipIsoHomologyCoefficients` is the computation of `Torₙ(X, Y) = Lₙ(X ⊗ -)(Y)` by
+the resolution `P`. -/
+@[simp]
+lemma ProjectiveResolution.torFlipIsoHomologyCoefficients_hom_app {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) (X : C) :
+    (P.torFlipIsoHomologyCoefficients n).hom.app X =
+      (P.isoLeftDerivedObj ((tensoringLeft C).obj X) n).hom :=
+  (rfl)
+
+/-- At `X`, the inverse of `torFlipIsoHomologyCoefficients` is the inverse of the computation of
+`Torₙ(X, Y) = Lₙ(X ⊗ -)(Y)` by the resolution `P`. -/
+@[simp]
+lemma ProjectiveResolution.torFlipIsoHomologyCoefficients_inv_app {Y : C}
+    (P : ProjectiveResolution Y) (n : ℕ) (X : C) :
+    (P.torFlipIsoHomologyCoefficients n).inv.app X =
+      (P.isoLeftDerivedObj ((tensoringLeft C).obj X) n).inv :=
+  (rfl)
+
+/-- `Torₙ(X, Y)` vanishes exactly when the homology in degree `n` of a projective resolution of `Y`
+with coefficients in `X` does. -/
+lemma ProjectiveResolution.isZero_Tor_iff {Y : C} (P : ProjectiveResolution Y) (X : C) (n : ℕ) :
+    IsZero (((Tor C n).obj X).obj Y) ↔ IsZero ((P.complex.homologyCoefficients n).obj X) :=
+  -- `((Tor C n).flip.obj Y).obj X` is `((Tor C n).obj X).obj Y` by definition
+  ((P.torFlipIsoHomologyCoefficients n).app X).isZero_iff
 
 /-- When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`
 preserves colimits of shape `J`: it is the homology of `X ⊗ P` for a projective resolution `P` of
@@ -244,17 +277,12 @@ instance preservesColimitsOfShape_Tor_flip_obj {J : Type*} [Category* J] [HasCol
     [HasExactColimitsOfShape J C] [∀ Z : C, PreservesColimitsOfShape J (tensorRight Z)] (Y : C)
     (n : ℕ) : PreservesColimitsOfShape J ((Tor C n).flip.obj Y) := by
   let P := projectiveResolution Y
-  have : PreservesColimitsOfShape J (tensorResolutionFunctor P) :=
+  have : PreservesColimitsOfShape J P.complex.tensorCoefficients :=
     HomologicalComplex.preservesColimitsOfShape_of_eval _ fun k ↦
+      -- evaluating the functor `X ↦ X ⊗ P` in degree `k` gives `tensorRight (P.complex.X k)`, by
+      -- definition
       inferInstanceAs (PreservesColimitsOfShape J (tensorRight (P.complex.X k)))
-  let e : (Tor C n).flip.obj Y ≅
-      tensorResolutionFunctor P ⋙ HomologicalComplex.homologyFunctor C _ n :=
-    NatIso.ofComponents (fun X ↦ P.isoLeftDerivedObj ((tensoringLeft C).obj X) n) fun f ↦
-      -- `((Tor C n).flip.obj Y).map f` is `((Tor C n).map f).app Y`, and the image of `f` under
-      -- `tensorResolutionFunctor P ⋙ homologyFunctor` is the map induced on homology by `f ▷ P`,
-      -- both by definition
-      P.Tor_map_app_comp_isoLeftDerivedObj_hom f n
-  exact preservesColimitsOfShape_of_natIso e.symm
+  exact preservesColimitsOfShape_of_natIso (P.torFlipIsoHomologyCoefficients n).symm
 
 /-- If colimits of shape `J` are exact and preserved by tensoring on the right, and `Torₙ(-, Y)`
 vanishes on every term of a diagram `F : J ⥤ C`, then it vanishes on the colimit of `F`. -/
