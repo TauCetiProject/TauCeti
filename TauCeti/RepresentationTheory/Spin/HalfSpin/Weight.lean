@@ -10,7 +10,6 @@ public import TauCeti.RepresentationTheory.Spin.Weight
 -- Private: `Module.Basis.exteriorAlgebra_mem_evenOdd_iff` is used only inside proofs, and
 -- `HalfSpin/Basic.lean` imports this module privately too, so it is not available transitively.
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 
 /-!
@@ -192,19 +191,11 @@ variable {V : Type v} [AddCommGroup V] [Module K V]
   {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
   {ι : Type w} [LinearOrder ι] (b : Module.Basis ι K P.W)
 
-/-- The exterior basis vectors of parity `i` span the graded piece `evenOdd 0 i` of `⋀·W`. -/
-private theorem span_image_exteriorAlgebra_card_eq (i : ZMod 2) :
-    Submodule.span K (b.ExteriorAlgebra '' {s | (s.card : ZMod 2) = i}) =
-      evenOdd (0 : QuadraticForm K P.W) i :=
-  TauCeti.span_image_eq_of_span_range_eq_top (evenOdd (0 : QuadraticForm K P.W))
-    b.ExteriorAlgebra (fun s ↦ (s.card : ZMod 2)) b.exteriorAlgebra_mem_evenOdd_card
-    b.ExteriorAlgebra.span_eq i
-
 /-- **The exterior basis of `S⁺`.** The exterior basis vectors `e_s` indexed by the sets `s` of an
 even number of coordinates form a basis of the even half-spin summand. -/
 noncomputable def spinPlusBasis : Module.Basis {s : Finset ι // Even s.card} K (spinPlus Q P) :=
   ((b.ExteriorAlgebra.spanImageFiber (fun s ↦ (s.card : ZMod 2)) 0).map
-      (LinearEquiv.ofEq _ _ ((span_image_exteriorAlgebra_card_eq P b 0).trans
+      (LinearEquiv.ofEq _ _ ((b.span_image_exteriorAlgebra_card_eq 0).trans
         (spinPlus_def P).symm))).reindex
     (Equiv.subtypeEquivRight fun _ ↦ ZMod.natCast_eq_zero_iff_even)
 
@@ -225,7 +216,7 @@ theorem spinPlusBasis_repr_apply (x : spinPlus Q P) (s : {s : Finset ι // Even 
 odd number of coordinates form a basis of the odd half-spin summand. -/
 noncomputable def spinMinusBasis : Module.Basis {s : Finset ι // Odd s.card} K (spinMinus Q P) :=
   ((b.ExteriorAlgebra.spanImageFiber (fun s ↦ (s.card : ZMod 2)) 1).map
-      (LinearEquiv.ofEq _ _ ((span_image_exteriorAlgebra_card_eq P b 1).trans
+      (LinearEquiv.ofEq _ _ ((b.span_image_exteriorAlgebra_card_eq 1).trans
         (spinMinus_def P).symm))).reindex
     (Equiv.subtypeEquivRight fun _ ↦ ZMod.natCast_eq_one_iff_odd)
 

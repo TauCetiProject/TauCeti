@@ -160,15 +160,6 @@ theorem weightFiltration_typeDSpinPlusLieRep_eq_top_iff_of_nonneg {a : ι → �
   · have := Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ s) fun i _ _ ↦ ha i
     omega
 
-omit [Fintype ι] in
-/-- Changing the sign of the coordinate `a_j` lowers a partial sum by `2 a_j` when `j` is summed
-over, and leaves it unchanged otherwise. -/
-private theorem sum_update_neg (a : ι → ℤ) (j : ι) (s : Finset ι) :
-    ∑ i ∈ s, Function.update a j (-a j) i = ∑ i ∈ s, a i - if j ∈ s then 2 * a j else 0 := by
-  split_ifs with hjs
-  · linarith [Finset.sum_update_add_apply_of_mem hjs a (-a j)]
-  · rw [Finset.sum_update_of_notMem hjs, sub_zero]
-
 /-- In even rank, after changing the sign of a smallest nonnegative coordinate `a_j`, a partial sum
 over an even set is at most `∑ᵢ aᵢ - 2 a_j`: an even set containing `j` pays `2 a_j` for it, and an
 even set avoiding `j` misses another coordinate as well, since `univ.erase j` is odd. -/
@@ -178,23 +169,20 @@ private theorem sum_update_neg_le {a : ι → ℤ} (ha : ∀ i, 0 ≤ a i)
     ∑ i ∈ s, Function.update a j (-a j) i ≤ ∑ i, a i - 2 * a j := by
   have hle (t : Finset ι) (hst : s ⊆ t) := Finset.sum_le_sum_of_subset_of_nonneg hst
     fun i _ _ ↦ ha i
-  rw [sum_update_neg]
+  rw [Finset.sum_update_neg]
   split_ifs with hjs
-  · linarith [hle _ (Finset.subset_univ s)]
+  · rw [two_nsmul]
+    linarith [hle _ (Finset.subset_univ s)]
+  have hsj : s ⊆ Finset.univ.erase j := Finset.subset_erase.2 ⟨Finset.subset_univ s, hjs⟩
   obtain ⟨i, hi, his⟩ : ∃ i ∈ Finset.univ.erase j, i ∉ s := by
     by_contra! H
-    have heq : s = Finset.univ.erase j := le_antisymm
-      (fun x hx ↦ Finset.mem_erase.2 ⟨by rintro rfl; exact hjs hx, Finset.mem_univ x⟩) H
-    rw [heq, Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ] at hs
+    rw [le_antisymm hsj H, Finset.card_erase_of_mem (Finset.mem_univ j), Finset.card_univ] at hs
     have hpos : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨j⟩
     rcases hι with ⟨c, hc⟩
     rcases hs with ⟨c', hc'⟩
     omega
-  have hsub : s ⊆ (Finset.univ.erase j).erase i := fun x hx ↦
-    Finset.mem_erase.2 ⟨by rintro rfl; exact his hx,
-      Finset.mem_erase.2 ⟨by rintro rfl; exact hjs hx, Finset.mem_univ x⟩⟩
-  linarith [hle _ hsub, Finset.add_sum_erase _ a hi, Finset.add_sum_erase _ a (Finset.mem_univ j),
-    hj i]
+  linarith [hle _ (Finset.subset_erase.2 ⟨hsj, his⟩), Finset.add_sum_erase _ a hi,
+    Finset.add_sum_erase _ a (Finset.mem_univ j), hj i]
 
 /-- **The top degree after changing the sign of a smallest coordinate.** In even rank, let the
 coordinates `aᵢ` be nonnegative with `∑ᵢ aᵢ = 2A`, and let `a_j` be a smallest one. Changing its
@@ -206,8 +194,8 @@ theorem weightFiltration_typeDSpinPlusLieRep_update_neg_eq_top_iff {a : ι → �
     weightFiltration K (P.typeDSpinPlusLieRep b hline
         (typeDDiagonalEquiv fun i ↦ (Function.update a j (-a j) i : K))) (spinPlus Q P) k = ⊤ ↔
       A - a j ≤ k := by
-  have huniv := sum_update_neg a j Finset.univ
-  simp only [Finset.mem_univ, ↓reduceIte, hA] at huniv
+  have huniv := Finset.sum_update_neg a j Finset.univ
+  simp only [Finset.mem_univ, ↓reduceIte, hA, two_nsmul] at huniv
   rw [P.weightFiltration_typeDSpinPlusLieRep_eq_top_iff b hline _ (m := A - a j) (by linarith)]
   refine ⟨fun H ↦ ?_, fun hk s hs ↦ ?_⟩
   · linarith [H Finset.univ (by rwa [Finset.card_univ])]
