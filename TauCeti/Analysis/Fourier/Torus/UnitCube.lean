@@ -84,6 +84,16 @@ theorem measurePreserving_coe_measurableEquivPiIoc :
     Measure.pi_Ioc_ae_eq_pi_Icc
   rwa [Measure.restrict_congr_set hae] at h
 
+/-- The periodic lift of a function on the unit torus has the same `Lᵖ` seminorm on the
+unit cube. This also holds when the function is not a.e. strongly measurable. -/
+theorem eLpNorm_comp_coe_pi {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    (f : UnitAddTorus d → E) (p : ENNReal) :
+    eLpNorm (fun x : d → ℝ ↦ f fun i ↦ (x i : UnitAddCircle)) p
+      (volume.restrict (univ.pi fun _ ↦ Icc (0 : ℝ) 1)) = eLpNorm f p volume := by
+  rw [← measurePreserving_coe_measurableEquivPiIoc.map_eq,
+    measurableEmbedding_coe_measurableEquivPiIoc.eLpNorm_map_measure]
+  simp [Function.comp_def]
+
 /-- **Fourier coefficients on the unit cube determine square-integrable functions.** If `g` is
 square integrable on `[0, 1]ᵈ` and `∫ exp (-2πi ⟨n, x⟩) g(x) dx = 0` over `[0, 1]ᵈ` for every
 `n ∈ ℤᵈ`, then `g` vanishes almost everywhere on `[0, 1]ᵈ`. Here `exp (-2πi ⟨n, x⟩)` is the
