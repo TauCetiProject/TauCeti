@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
@@ -252,9 +251,9 @@ theorem RelationsFGAt.comp_equiv {ι' : Type*} [Fintype ι'] {f : ι → E → F
       simpa [← e.sum_comp (fun i ↦ a (e.symm i) z • f i z)] using hz)
     exact ⟨b, hb, fun i' ↦ by simpa using hab (e i')⟩
 
-/-- If an injective continuous linear map carries `f` to a tuple with finitely generated relations,
-then `f` has finitely generated relations. -/
-theorem RelationsFGAt.of_comp {f : ι → E → F} {x : E} (T : F →L[𝕜] G) (hT : Function.Injective T)
+/-- If an injective linear map carries `f` to a tuple with finitely generated relations, then `f`
+has finitely generated relations. -/
+theorem RelationsFGAt.of_comp {f : ι → E → F} {x : E} (T : F →ₗ[𝕜] G) (hT : Function.Injective T)
     (h : RelationsFGAt 𝕜 (fun i z ↦ T (f i z)) x) : RelationsFGAt 𝕜 f x := by
   have key (a : ι → E → 𝕜) (z : E) :
       ∑ i, a i z • T (f i z) = 0 ↔ ∑ i, a i z • f i z = 0 := by
@@ -369,6 +368,6 @@ theorem relationsFGAt_of_forall_fin [CompleteSpace 𝕜] [FiniteDimensional 𝕜
   let T' : F →L[𝕜] (Fin (Module.finrank 𝕜 F) → 𝕜) := T
   have h' := relationsFGAt_pi_of_forall_fin h _ _ (fun i' z ↦ T' (f (e i') z)) fun i' ↦
     (T'.analyticAt _).comp (hf (e i'))
-  simpa using (h'.of_comp T' T.injective).comp_equiv e.symm
+  simpa using (h'.of_comp T'.toLinearMap T.injective).comp_equiv e.symm
 
 end TauCeti

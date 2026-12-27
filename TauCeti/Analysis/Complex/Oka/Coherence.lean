@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Oka.Relations
-import Mathlib.Algebra.Polynomial.Lifts
+public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.Analysis.Analytic.Relations
 import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Algebra.Polynomial.Taylor
+import TauCeti.Algebra.Polynomial.Lifts
 import TauCeti.Analysis.Analytic.Germ
 import TauCeti.Analysis.Analytic.SingularDirection
 import TauCeti.Analysis.Complex.Weierstrass
@@ -120,32 +120,22 @@ private theorem X_mem_anCoeffs (y : E) : (X : (E → ℂ)[X]) ∈ anCoeffs y :=
   (lifts_iff_liftsRing _ _).1 (X_mem_lifts _)
 
 private theorem divByMonic_mem_anCoeffs {y : E} {P Q : (E → ℂ)[X]} (hP : P ∈ anCoeffs y)
-    (hQ : Q ∈ anCoeffs y) (hQm : Q.Monic) :
-    P /ₘ Q ∈ anCoeffs y ∧ P %ₘ Q ∈ anCoeffs y := by
+    (hQ : Q ∈ anCoeffs y) : P /ₘ Q ∈ anCoeffs y ∧ P %ₘ Q ∈ anCoeffs y := by
   rw [anCoeffs, ← lifts_iff_liftsRing] at hP hQ ⊢
-  obtain ⟨Q', hQ', -, hQ'm⟩ := lifts_and_natDegree_eq_and_monic hQ hQm
-  obtain ⟨P', rfl⟩ := (mem_lifts P).1 hP
-  rw [← hQ', ← map_divByMonic _ hQ'm, ← map_modByMonic _ hQ'm]
-  exact ⟨(mem_lifts _).2 ⟨_, rfl⟩, (mem_lifts _).2 ⟨_, rfl⟩⟩
+  exact ⟨divByMonic_mem_lifts hP hQ, modByMonic_mem_lifts hP hQ⟩
 
 private theorem taylor_mem_anCoeffs {y : E} {P : (E → ℂ)[X]} (hP : P ∈ anCoeffs y) (w : ℂ) :
     taylor (fun _ ↦ w) P ∈ anCoeffs y := by
   rw [anCoeffs, ← lifts_iff_liftsRing] at hP ⊢
-  obtain ⟨P', rfl⟩ := (mem_lifts _).1 hP
-  have : taylor (fun _ ↦ w) (P'.map (analyticAtSubring ℂ y).subtype) =
-      (taylor ⟨fun _ ↦ w, mem_analyticAtSubring.2 analyticAt_const⟩ P').map
-        (analyticAtSubring ℂ y).subtype := by
-    rw [map_taylor]; rfl
-  rw [this]
-  exact (mem_lifts _).2 ⟨_, rfl⟩
+  exact taylor_mem_lifts hP ⟨⟨fun _ ↦ w, mem_analyticAtSubring.2 analyticAt_const⟩,
+    Subring.subtype_apply _⟩
 
 private theorem monicOfCoeff_mem_anCoeffs {y : E} {d : ℕ} {c : Fin d → E → ℂ}
     (hc : ∀ i, AnalyticAt ℂ (c i) y) : Polynomial.monicOfCoeff c ∈ anCoeffs y := by
   rw [anCoeffs, ← lifts_iff_liftsRing]
   refine (mem_lifts _).2 ⟨Polynomial.monicOfCoeff fun i ↦
     (⟨c i, mem_analyticAtSubring.2 (hc i)⟩ : analyticAtSubring ℂ y), ?_⟩
-  rw [Polynomial.map_monicOfCoeff]
-  rfl
+  simp only [Polynomial.map_monicOfCoeff, Subring.subtype_apply]
 
 /-- A polynomial with analytic coefficients evaluates to an analytic function. -/
 private theorem analyticAt_evalAt {y : E × ℂ} {P : (E → ℂ)[X]} (hP : P ∈ anCoeffs y.1) :
@@ -206,7 +196,7 @@ private theorem evalAt_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (
     evalAt z (taylor (fun _ ↦ -w₀) (Polynomial.monicOfCoeff c)) =
       (Polynomial.monicOfCoeff fun i ↦ c i z.1).eval (z.2 - w₀) := by
   rw [evalAt_taylor, evalAt_apply, Polynomial.map_monicOfCoeff, ← sub_eq_add_neg]
-  rfl
+  simp only [Pi.evalRingHom_apply]
 
 omit [NormedAddCommGroup E] [NormedSpace ℂ E] in
 private theorem monic_taylor_monicOfCoeff {d : ℕ} (c : Fin d → E → ℂ) (w₀ : ℂ) :
@@ -312,7 +302,7 @@ private theorem exists_cofactor_of_monic {Q : (E → ℂ)[X]} (hQm : Q.Monic) {y
   have key (H : (E → ℂ)[X]) (b : E × ℂ → ℂ) (hH : H ∈ anCoeffs y.1) (hb : AnalyticAt ℂ b y)
       (hHb : (fun z ↦ evalAt z H) =ᶠ[𝓝 y] fun z ↦ evalAt z W * b z) :
       b =ᶠ[𝓝 y] fun z ↦ evalAt z (H /ₘ W) := by
-    obtain ⟨hdiv, hmod⟩ := divByMonic_mem_anCoeffs hH hW hWm
+    obtain ⟨hdiv, hmod⟩ := divByMonic_mem_anCoeffs hH hW
     refine eventuallyEq_of_evalAt_div (R := 0) (R' := H %ₘ W) hc hc0 hb
       (analyticAt_evalAt hdiv) (zero_mem _) hmod (by rw [degree_zero]; exact WithBot.bot_lt_coe d)
       (degree_taylor_monicOfCoeff c y.2 ▸ degree_modByMonic_lt _ hWm) ?_
@@ -321,12 +311,12 @@ private theorem exists_cofactor_of_monic {Q : (E → ℂ)[X]} (hQm : Q.Monic) {y
     conv_lhs => rw [← modByMonic_add_div H W]
     rw [map_add, map_mul, add_comm]
   have hT := key Q u hQ hu hprep
-  obtain ⟨hTmem, -⟩ := divByMonic_mem_anCoeffs hQ hW hWm
+  obtain ⟨hTmem, -⟩ := divByMonic_mem_anCoeffs hQ hW
   refine ⟨Q /ₘ W, hTmem, natDegree_divByMonic Q hWm ▸ Nat.sub_le _ _, ?_,
     fun H b hH hb hHb ↦ ?_⟩
   · rw [← hT.eq_of_nhds]
     exact hu0
-  · obtain ⟨hS, -⟩ := divByMonic_mem_anCoeffs hH hW hWm
+  · obtain ⟨hS, -⟩ := divByMonic_mem_anCoeffs hH hW
     refine ⟨H /ₘ W, hS, natDegree_divByMonic H hWm ▸ Nat.sub_le _ _, ?_⟩
     have hub := key H (fun z ↦ u z * b z) hH (hu.mul hb) (by
       filter_upwards [hHb, hprep] with z hz hz'
@@ -515,9 +505,8 @@ private theorem evalAt_eq_zero_of_coeff {H : (E → ℂ)[X]} {M : ℕ} (hH : H.n
     ext m
     rw [coeff_map, coeff_zero]
     by_cases hm : m < M
-    · exact h m hm
-    · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
-      rfl
+    · simpa only [Pi.evalRingHom_apply] using h m hm
+    · rw [coeff_eq_zero_of_natDegree_lt (by omega), map_zero]
   rw [evalAt_apply, this, eval_zero]
 
 omit [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E] [DecidableEq ι] in
