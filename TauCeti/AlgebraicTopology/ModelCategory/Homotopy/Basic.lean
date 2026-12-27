@@ -8,7 +8,12 @@ module
 public import Mathlib.AlgebraicTopology.ModelCategory.Homotopy
 
 /-!
-# Homotopy equivalences between bifibrant objects
+# Lifting up to homotopy, and homotopy equivalences between bifibrant objects
+
+If a square formed with a fibration commutes up to left homotopy, then a map out of a cofibrant
+object can be corrected within its homotopy class so that it commutes exactly
+(`LeftHomotopyRel.exists_lift`); dually for cofibrations and maps into a fibrant object
+(`RightHomotopyRel.exists_extension`).
 
 A map between objects that are both fibrant and cofibrant is a weak equivalence as soon as it has
 an inverse up to left homotopy. Together with Mathlib's `LeftHomotopyClass.whitehead` this
@@ -30,20 +35,25 @@ namespace HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C] [ModelCategory C]
 
-/-- If `Y` is cofibrant and `s : Y ⟶ Z` composed with a fibration `p : Z ⟶ Y` is left homotopic
-to `𝟙 Y`, then `s` is left homotopic to a section of `p`. -/
-lemma LeftHomotopyRel.exists_section {Y Z : C} [IsCofibrant Y]
-    {s : Y ⟶ Z} {p : Z ⟶ Y} [Fibration p]
-    (h : LeftHomotopyRel (s ≫ p) (𝟙 Y)) :
-    ∃ q : Y ⟶ Z, LeftHomotopyRel s q ∧ q ≫ p = 𝟙 Y := by
-  obtain ⟨P, hP, ⟨h⟩⟩ := h.exists_good_cylinder
-  let _ : P.IsGood := hP
+/-- If `A` is cofibrant and `s : A ⟶ E` composed with a fibration `p : E ⟶ B` is left homotopic to
+`f`, then `s` is left homotopic to a lift of `f` along `p`. -/
+lemma LeftHomotopyRel.exists_lift {A E B : C} [IsCofibrant A]
+    {s : A ⟶ E} {p : E ⟶ B} [Fibration p] {f : A ⟶ B}
+    (h : LeftHomotopyRel (s ≫ p) f) :
+    ∃ q : A ⟶ E, LeftHomotopyRel s q ∧ q ≫ p = f := by
+  obtain ⟨P, _, ⟨h⟩⟩ := h.exists_good_cylinder
   obtain ⟨q, h', hlift⟩ := h.covering_homotopy p s
-  refine ⟨q, h'.leftHomotopyRel, ?_⟩
-  calc
-    q ≫ p = (P.i₁ ≫ h'.h) ≫ p := by rw [h'.h₁]
-    _ = P.i₁ ≫ h.h := by rw [Category.assoc, hlift]
-    _ = 𝟙 Y := h.h₁
+  exact ⟨q, h'.leftHomotopyRel, by rw [← h'.h₁, Category.assoc, hlift, h.h₁]⟩
+
+/-- If `X` is fibrant and a cofibration `i : A ⟶ B` composed with `s : B ⟶ X` is right homotopic to
+`f`, then `s` is right homotopic to an extension of `f` along `i`. -/
+lemma RightHomotopyRel.exists_extension {A B X : C} [IsFibrant X]
+    {i : A ⟶ B} [Cofibration i] {s : B ⟶ X} {f : A ⟶ X}
+    (h : RightHomotopyRel (i ≫ s) f) :
+    ∃ q : B ⟶ X, RightHomotopyRel s q ∧ i ≫ q = f := by
+  obtain ⟨P, _, ⟨h⟩⟩ := h.exists_good_pathObject
+  obtain ⟨q, h', hext⟩ := h.homotopy_extension i s
+  exact ⟨q, h'.rightHomotopyRel, by rw [← h'.h₁, ← Category.assoc, hext, h.h₁]⟩
 
 /-- A map between bifibrant objects with a two-sided inverse up to left homotopy is a weak
 equivalence. This is the converse of `LeftHomotopyClass.whitehead`, and a step towards
@@ -61,7 +71,7 @@ lemma weakEquivalence_of_leftHomotopyRel_id_of_bifibrant {X Y : C}
   obtain ⟨j, _, hji⟩ := LeftHomotopyClass.whitehead d.i
   have hsec : LeftHomotopyRel ((g ≫ d.i) ≫ d.p) (𝟙 Y) := by
     simpa only [Category.assoc, d.fac] using hfg
-  obtain ⟨q, hgq, hqp⟩ := hsec.exists_section
+  obtain ⟨q, hgq, hqp⟩ := hsec.exists_lift
   have hp : LeftHomotopyRel (j ≫ f) d.p := by
     have h := hji.postcomp d.p
     simpa only [Category.assoc, d.fac, Category.id_comp] using h

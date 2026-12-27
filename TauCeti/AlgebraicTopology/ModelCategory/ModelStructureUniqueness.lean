@@ -41,6 +41,21 @@ universe v u
 
 variable {C : Type u} [Category.{v} C]
 
+namespace CategoryWithCofibrations
+
+/-- In a category with an initial object, the cofibrant objects depend only on the class of
+cofibrations. -/
+lemma isCofibrant_iff_of_cofibrations_eq [HasInitial C] (M₁ M₂ : CategoryWithCofibrations C)
+    (hcof : (letI := M₁; HomotopicalAlgebra.cofibrations C) =
+      (letI := M₂; HomotopicalAlgebra.cofibrations C)) (X : C) :
+    (letI := M₁; IsCofibrant X) ↔ (letI := M₂; IsCofibrant X) := by
+  let _ := M₁
+  rw [isCofibrant_iff]
+  let _ := M₂
+  rw [isCofibrant_iff, cofibration_iff, cofibration_iff, hcof]
+
+end CategoryWithCofibrations
+
 namespace ModelCategory
 
 /-- Trivial fibrations are determined by the cofibrations. -/
@@ -80,16 +95,6 @@ lemma leftHomotopyRel_of_trivialFibrations_le (M₁ : ModelCategory C)
     @Cylinder.mk C _ M₂ X (@Cylinder.toPrecylinder C _ M₁.categoryWithWeakEquivalences X P) hwe₂
   exact ⟨Q, ⟨{ h := h.h, h₀ := h.h₀, h₁ := h.h₁ }⟩⟩
 
-/-- In a category with an initial object, the cofibrant objects depend only on the class of
-cofibrations. -/
-lemma isCofibrant_iff_of_cofibrations_eq [HasInitial C] (M₁ M₂ : CategoryWithCofibrations C)
-    (hcof : (letI := M₁; cofibrations C) = (letI := M₂; cofibrations C)) (X : C) :
-    (letI := M₁; IsCofibrant X) ↔ (letI := M₂; IsCofibrant X) := by
-  let _ := M₁
-  rw [isCofibrant_iff]
-  let _ := M₂
-  rw [isCofibrant_iff, cofibration_iff, cofibration_iff, hcof]
-
 /-- If two model structures have the same cofibrations, `X` is cofibrant, and `Z` is fibrant in the
 first, then maps `X ⟶ Z` that are right homotopic in the first are right homotopic in the second. -/
 lemma rightHomotopyRel_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
@@ -108,7 +113,7 @@ lemma rightHomotopyRel_of_cofibrations_eq (M₁ M₂ : ModelCategory C)
     exact trivialFibrations_sub_weakEquivalences C
   have hl₂ := leftHomotopyRel_of_trivialFibrations_le M₁ M₂.categoryWithWeakEquivalences htf hZ hl
   let _ := M₂
-  let _ : IsCofibrant X := (isCofibrant_iff_of_cofibrations_eq M₁.categoryWithCofibrations
+  let _ : IsCofibrant X := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
     M₂.categoryWithCofibrations hcof X).1 hX
   exact hl₂.rightHomotopyRel
 
@@ -123,7 +128,7 @@ def rightHomotopyClassEquivOfCofibrationsEq (M₁ M₂ : ModelCategory C)
   Quot.congrRight fun _ _ ↦
     ⟨rightHomotopyRel_of_cofibrations_eq M₁ M₂ hcof hX hZ₁,
       rightHomotopyRel_of_cofibrations_eq M₂ M₁ hcof.symm
-        ((isCofibrant_iff_of_cofibrations_eq M₁.categoryWithCofibrations
+        ((M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
           M₂.categoryWithCofibrations hcof X).1 hX) hZ₂⟩
 
 @[simp]
@@ -186,9 +191,9 @@ private lemma weakEquivalence_of_cofibrations_eq_of_fibrantObjects_ge_of_isCofib
     {X Y : C} (hX : letI := M₁; IsCofibrant X) (hY : letI := M₁; IsCofibrant Y)
     (f : X ⟶ Y) (hf : letI := M₁; WeakEquivalence f) :
     letI := M₂; WeakEquivalence f := by
-  have hX₂ := (isCofibrant_iff_of_cofibrations_eq M₁.categoryWithCofibrations
+  have hX₂ := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
     M₂.categoryWithCofibrations hcof X).1 hX
-  have hY₂ := (isCofibrant_iff_of_cofibrations_eq M₁.categoryWithCofibrations
+  have hY₂ := (M₁.categoryWithCofibrations.isCofibrant_iff_of_cofibrations_eq
     M₂.categoryWithCofibrations hcof Y).1 hY
   let _ := M₂
   let _ : IsCofibrant X := hX₂

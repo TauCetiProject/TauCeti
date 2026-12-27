@@ -68,25 +68,11 @@ theorem weakEquivalence_iff_isIso_map {H : Type u''} [Category.{v''} H]
     let _ : IsIso (L.map f) := hf
     let f₀ := CofibrantObject.HoCat.resolutionMap f
     let f₁ := FibrantObject.HoCat.resolutionMap f₀
-    -- `L` inverts the weak equivalences that compare `f` with `f₀` and `f₀` with `f₁`.
-    have hL {A B : C} (w : A ⟶ B) [WeakEquivalence w] : IsIso (L.map w) :=
-      Localization.inverts L (weakEquivalences C) w (mem_weakEquivalences w)
-    have : IsIso (L.map f₀) := by
-      have := hL (CofibrantObject.HoCat.pResolutionObj X)
-      have := hL (CofibrantObject.HoCat.pResolutionObj Y)
-      have : IsIso (L.map f₀ ≫ L.map (CofibrantObject.HoCat.pResolutionObj Y)) := by
-        rw [← L.map_comp, CofibrantObject.HoCat.resolutionMap_fac f, L.map_comp]
-        infer_instance
-      exact IsIso.of_isIso_comp_right _ (L.map (CofibrantObject.HoCat.pResolutionObj Y))
-    have : IsIso (L.map f₁) := by
-      have := hL (FibrantObject.HoCat.iResolutionObj (CofibrantObject.HoCat.resolutionObj X))
-      have := hL (FibrantObject.HoCat.iResolutionObj (CofibrantObject.HoCat.resolutionObj Y))
-      have : IsIso (L.map (FibrantObject.HoCat.iResolutionObj
-          (CofibrantObject.HoCat.resolutionObj X)) ≫ L.map f₁) := by
-        rw [← L.map_comp, FibrantObject.HoCat.resolutionMap_fac f₀, L.map_comp]
-        infer_instance
-      exact IsIso.of_isIso_comp_left (L.map (FibrantObject.HoCat.iResolutionObj
-        (CofibrantObject.HoCat.resolutionObj X))) _
+    -- `L` turns the resolutions into natural isomorphisms, so it inverts `f₀` and `f₁` as well.
+    have hf₀ : IsIso (L.map f₀) := (NatIso.isIso_map_iff
+      (asIso (CofibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f).2 hf
+    have : IsIso (L.map f₁) := (NatIso.isIso_map_iff
+      (asIso (FibrantObject.HoCat.resolutionCompToLocalizationNatTrans L)) f₀).1 hf₀
     have hf₁ : WeakEquivalence f₁ := weakEquivalence_of_isIso_map_of_bifibrant L f₁
     exact (CofibrantObject.HoCat.weakEquivalence_resolutionMap_iff f).1
       ((FibrantObject.HoCat.weakEquivalence_resolutionMap_iff f₀).1 hf₁)

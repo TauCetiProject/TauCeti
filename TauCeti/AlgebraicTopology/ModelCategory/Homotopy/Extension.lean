@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.FundamentalLemma
+public import TauCeti.AlgebraicTopology.ModelCategory.Homotopy.Basic
 
 /-!
 # Homotopy extension and lifting in the homotopy category
@@ -52,13 +53,8 @@ theorem exists_extension_of_map_comp_eq {A B X : C} (i : A ⟶ B) [Cofibration i
   have hrel : RightHomotopyRel (i ≫ g₀) f := by
     apply (RightHomotopyRel.iff_map_eq L A X).2
     simpa only [L.map_comp, hg₀] using hh
-  obtain ⟨P, hP, ⟨H⟩⟩ := hrel.exists_good_pathObject
-  let _ := hP
-  obtain ⟨g, H', hH'⟩ := H.homotopy_extension i g₀
-  refine ⟨g, ?_, ?_⟩
-  · rw [← hg₀]
-    exact ((RightHomotopyRel.iff_map_eq L B X).1 H'.rightHomotopyRel).symm
-  · rw [← H'.h₁, ← Category.assoc, hH', H.h₁]
+  obtain ⟨g, hg, hfac⟩ := hrel.exists_extension
+  exact ⟨g, ((RightHomotopyRel.iff_map_eq L B X).1 hg).symm.trans hg₀, hfac⟩
 
 /-- Let `p : E ⟶ X` be a fibration with `X` fibrant, let `A` be cofibrant and `f : A ⟶ X`. Every
 morphism `h : L.obj A ⟶ L.obj E` of the localization with `h ≫ L.map p = L.map f` is the image of a
@@ -72,12 +68,7 @@ theorem exists_lift_of_comp_map_eq {A E X : C} (p : E ⟶ X) [Fibration p]
   have hrel : LeftHomotopyRel (g₀ ≫ p) f := by
     apply (LeftHomotopyRel.iff_map_eq L A X).2
     simpa only [L.map_comp, hg₀] using hh
-  obtain ⟨P, hP, ⟨H⟩⟩ := hrel.exists_good_cylinder
-  let _ := hP
-  obtain ⟨g, H', hH'⟩ := H.covering_homotopy p g₀
-  refine ⟨g, ?_, ?_⟩
-  · rw [← hg₀]
-    exact ((LeftHomotopyRel.iff_map_eq L A E).1 H'.leftHomotopyRel).symm
-  · rw [← H'.h₁, Category.assoc, hH', H.h₁]
+  obtain ⟨g, hg, hfac⟩ := hrel.exists_lift
+  exact ⟨g, ((LeftHomotopyRel.iff_map_eq L A E).1 hg).symm.trans hg₀, hfac⟩
 
 end HomotopicalAlgebra
