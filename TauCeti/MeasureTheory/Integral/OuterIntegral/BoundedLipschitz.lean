@@ -8,9 +8,10 @@ module
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 
 import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
-import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
 import Mathlib.Topology.MetricSpace.Completion
+import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.MeasureTheory.Measure.Tight.Basic
+import TauCeti.Topology.ContinuousMap.Ascoli
 
 /-!
 # Uniform bounded-Lipschitz characterization of outer weak convergence
@@ -40,7 +41,7 @@ closed-set portmanteau theorem controls the remaining tail.
   concentrated on a separable set implies uniform convergence over `BL₁`.
 * `TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz`: the equivalence for a
   limit concentrated on a separable set.
-* `TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTight`: the
+* `TauCeti.tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTightMeasureSet`: the
   equivalence for a tight limit.
 
 ## References
@@ -65,17 +66,10 @@ private theorem abs_outerIntegral_sub_integral_le_two {Ω₀ : Type*} [Measurabl
     [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure Ω₀} [IsProbabilityMeasure ν]
     {L : Measure E} [IsProbabilityMeasure L] (Y : Ω₀ → E) {f : E →ᵇ ℝ} (hf : ‖f‖ ≤ 1) :
     |outerIntegral ν (fun ω ↦ f (Y ω)) - ∫ x, f x ∂L| ≤ 2 := by
-  have h1 : |outerIntegral ν (fun ω ↦ f (Y ω))| ≤ 1 := by
-    refine (abs_outerIntegral_le_outerIntegral_abs (f.exists_le_comp ν Y)).trans ?_
-    have hle := outerIntegral_le_integral (μ := ν) (f := fun ω ↦ |f (Y ω)|) (g := fun _ ↦ (1 : ℝ))
-      measurable_const (integrable_const _) (fun ω ↦ (f.norm_coe_le_norm (Y ω)).trans hf)
-      ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩
-    simpa using hle
+  have h1 : |outerIntegral ν (fun ω ↦ f (Y ω))| ≤ 1 :=
+    (abs_outerIntegral_comp_le_norm f Y).trans hf
   have h2 : |∫ x, f x ∂L| ≤ 1 := by
-    calc |∫ x, f x ∂L| ≤ ∫ x, |f x| ∂L := abs_integral_le_integral_abs
-      _ ≤ ∫ _ : E, (1 : ℝ) ∂L := integral_mono (f.integrable L).abs (integrable_const 1)
-            fun x ↦ (f.norm_coe_le_norm x).trans hf
-      _ = 1 := by simp
+    simpa only [Real.norm_eq_abs] using (f.norm_integral_le_norm L).trans hf
   linarith [abs_sub (outerIntegral ν (fun ω ↦ f (Y ω))) (∫ x, f x ∂L)]
 
 private theorem bddAbove_abs_outerIntegral_sub_integral {Ω₀ : Type*} [MeasurableSpace Ω₀]
@@ -84,40 +78,6 @@ private theorem bddAbove_abs_outerIntegral_sub_integral {Ω₀ : Type*} [Measura
     BddAbove (range fun u : {u : E →ᵇ ℝ // ‖u‖ ≤ 1 ∧ LipschitzWith 1 u} ↦
       |outerIntegral ν (fun ω ↦ u.val (Y ω)) - ∫ x, u.val x ∂L|) :=
   ⟨2, by rintro _ ⟨u, rfl⟩; exact abs_outerIntegral_sub_integral_le_two Y u.property.1⟩
-
-/-- A Borel probability measure on a complete metric space concentrated on a closed separable set
-`T` is tight. -/
-private theorem isTightMeasureSet_of_isClosed_isSeparable {F : Type*} [MetricSpace F]
-    [CompleteSpace F] [MeasurableSpace F] [BorelSpace F] {ρ : Measure F} [IsProbabilityMeasure ρ]
-    {T : Set F} (hT_closed : IsClosed T) (hT_sep : TopologicalSpace.IsSeparable T)
-    (hρTc : ρ Tᶜ = 0) : IsTightMeasureSet {ρ} := by
-  have : CompleteSpace T := hT_closed.completeSpace_coe
-  have : TopologicalSpace.SeparableSpace T := hT_sep.separableSpace
-  have hemb : MeasurableEmbedding (Subtype.val : T → F) :=
-    MeasurableEmbedding.subtypeVal hT_closed.measurableSet
-  let ν : Measure T := ρ.comap Subtype.val
-  have : IsFiniteMeasure ν := ⟨by
-    rw [Measure.comap_apply _ hemb.injective (fun _ hs ↦ hemb.measurableSet_image.2 hs) _
-      MeasurableSet.univ]
-    exact measure_lt_top ρ _⟩
-  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε hε ↦ ?_
-  obtain ⟨KT, hKT_comp, hKT_le⟩ :=
-    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1
-      (isTightMeasureSet_singleton (μ := ν)) ε hε
-  refine ⟨Subtype.val '' KT, hKT_comp.image continuous_subtypeVal, fun σ hσ ↦ ?_⟩
-  rw [Set.mem_singleton_iff.1 hσ]
-  have hsub : (Subtype.val '' KT)ᶜ ⊆ Tᶜ ∪ Subtype.val '' KTᶜ := by
-    intro y hy
-    by_cases hyT : y ∈ T
-    · exact Or.inr ⟨⟨y, hyT⟩, fun hmem ↦ hy ⟨⟨y, hyT⟩, hmem, rfl⟩, rfl⟩
-    · exact Or.inl hyT
-  have hν_KTc : ρ (Subtype.val '' KTᶜ) = ν KTᶜ :=
-    (Measure.comap_apply _ hemb.injective (fun _ hs ↦ hemb.measurableSet_image.2 hs) _
-      hKT_comp.isClosed.measurableSet.compl).symm
-  calc ρ (Subtype.val '' KT)ᶜ ≤ ρ Tᶜ + ρ (Subtype.val '' KTᶜ) :=
-        (measure_mono hsub).trans (measure_union_le _ _)
-    _ = ν KTᶜ := by rw [hρTc, zero_add, hν_KTc]
-    _ ≤ ε := hKT_le ν rfl
 
 /-- A Borel probability measure `L` on `E` concentrated on a separable set pushes forward to a tight
 measure on `UniformSpace.Completion E`, so for every `δ > 0` there is a nonempty compact
@@ -137,11 +97,9 @@ private theorem exists_compact_completion_measure_compl_lt [MeasurableSpace E]
     refine le_antisymm prob_le_one ?_
     rw [Measure.map_apply hι_cont.measurable isClosed_closure.measurableSet, ← hSL]
     exact measure_mono fun x hx ↦ subset_closure (mem_image_of_mem ι hx)
-  have hLι_Tc : (L.map ι) Tᶜ = 0 := by
-    have h := prob_add_prob_compl (μ := L.map ι) (s := T) isClosed_closure.measurableSet
-    rw [hLι_T] at h
-    exact (ENNReal.add_left_inj ENNReal.one_ne_top).1 (by simpa using h)
-  have htight := isTightMeasureSet_of_isClosed_isSeparable isClosed_closure
+  have hLι_Tc : (L.map ι) Tᶜ = 0 :=
+    (prob_compl_eq_zero_iff isClosed_closure.measurableSet).2 hLι_T
+  have htight := isTightMeasureSet_singleton_of_isClosed_isSeparable isClosed_closure
     (hS_sep.image hι_cont).closure hLι_Tc
   let δ' : ℝ≥0∞ := min (ENNReal.ofReal δ) (1 / 2)
   have hδ'_pos : 0 < δ' := lt_min (ENNReal.ofReal_pos.2 hδ) (by simp)
@@ -167,38 +125,25 @@ private theorem exists_finset_approx_boundedLipschitz {K : Set (UniformSpace.Com
       ∀ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}, ∃ g ∈ F, ∀ y ∈ K,
         |UniformSpace.Completion.extension f.val y -
           UniformSpace.Completion.extension g.val y| < η := by
-  classical
-  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
-  let extK : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} → (K →ᵇ ℝ) := fun f ↦
-    BoundedContinuousFunction.mkOfCompact
-      ⟨fun y : K ↦ UniformSpace.Completion.extension f.val y.val,
-        (UniformSpace.Completion.continuous_extension (f := f.val)).comp continuous_subtypeVal⟩
+  let g : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f} → UniformSpace.Completion E → ℝ :=
+    fun f ↦ UniformSpace.Completion.extension f.val
   have hmem_Icc (f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f}) (y : UniformSpace.Completion E) :
-      UniformSpace.Completion.extension f.val y ∈ Set.Icc (-1 : ℝ) 1 := by
+      g f y ∈ Set.Icc (-1 : ℝ) 1 := by
     refine UniformSpace.Completion.induction_on y
       (isClosed_Icc.preimage (UniformSpace.Completion.continuous_extension (f := f.val))) fun x ↦ ?_
+    dsimp only [g]
     rw [UniformSpace.Completion.extension_coe f.property.2.uniformContinuous]
     exact abs_le.1 ((f.val.norm_coe_le_norm x).trans f.property.1)
-  have heqcont : Equicontinuous ((↑) : (range extK) → K → ℝ) := fun y ↦
-    Metric.equicontinuousAt_iff.2 fun ε hε ↦ ⟨ε, hε, fun z hz ⟨_, f, rfl⟩ ↦ by
-      have hlip : LipschitzWith 1 (UniformSpace.Completion.extension f.val) :=
-        f.property.2.completion_extension
-      have hlt : dist y.val z.val < ε := by simpa [Subtype.dist_eq, dist_comm] using hz
-      have hle := hlip.dist_le_mul y.val z.val
-      simp only [NNReal.coe_one, one_mul] at hle
-      exact hle.trans_lt hlt⟩
-  have htot : TotallyBounded (range extK) :=
-    (BoundedContinuousFunction.arzela_ascoli (Set.Icc (-1 : ℝ) 1) isCompact_Icc (range extK)
-      (by rintro _ y ⟨f, rfl⟩; exact hmem_Icc f y.val) heqcont).totallyBounded.subset subset_closure
-  obtain ⟨t, ht_sub, ht_fin, ht_cov⟩ := Metric.finite_approx_of_totallyBounded htot η hη
-  choose inv hinv using fun u : t ↦ ht_sub u.property
-  let : Fintype t := ht_fin.fintype
-  refine ⟨Finset.univ.image inv, fun f ↦ ?_⟩
-  obtain ⟨u, hut, hdist⟩ := mem_iUnion₂.1 (ht_cov (mem_range_self f))
-  refine ⟨inv ⟨u, hut⟩, Finset.mem_image_of_mem inv (Finset.mem_univ _), fun y hy ↦ ?_⟩
-  have hdist' : dist (extK f) (extK (inv ⟨u, hut⟩)) < η := by rwa [hinv ⟨u, hut⟩]
-  rw [← Real.dist_eq]
-  exact (BoundedContinuousFunction.dist_coe_le_dist ⟨y, hy⟩).trans_lt hdist'
+  have hequi : EquicontinuousOn g K :=
+    (LipschitzWith.uniformEquicontinuous g 1 fun f ↦
+      f.property.2.completion_extension).equicontinuous.equicontinuousOn K
+  obtain ⟨t, ht_fin, ht_cov⟩ := hequi.exists_finite_approx_of_isCompact hK
+    (fun y _ ↦ isCompact_Icc.totallyBounded.subset (range_subset_iff.2 fun f ↦ hmem_Icc f y))
+    (Metric.dist_mem_uniformity hη)
+  refine ⟨ht_fin.toFinset, fun f ↦ ?_⟩
+  obtain ⟨u, hut, hu⟩ := ht_cov f
+  exact ⟨u, ht_fin.mem_toFinset.2 hut, fun y hy ↦ by
+    simpa only [g, mem_ofPred_eq, Real.dist_eq] using hu y hy⟩
 
 /-- Pointwise bound on `|f x - g x|` when the extensions of `f, g ∈ BL₁` differ by `< η` on a
 nonempty compact set `K ⊆ Completion E`. -/
@@ -254,16 +199,13 @@ private theorem abs_outerIntegral_sub_integral_le_of_approx {Ω₀ : Type*} [Mea
   have hpt := abs_sub_le_of_completion_approx hKne hη hfg
   have hout : |outerIntegral ν (fun ω ↦ f.val (Y ω)) - outerIntegral ν (fun ω ↦ g.val (Y ω))| ≤
       3 * η + 2 * δ := by
-    refine (abs_outerIntegral_sub_le (f.val.exists_comp_le ν Y) (f.val.exists_le_comp ν Y)
-      (g.val.exists_comp_le ν Y) (g.val.exists_le_comp ν Y)).trans ?_
-    have hb := outerIntegral_le_of_le_add_sum_indicator (μ := ν)
-      (f := fun ω ↦ |f.val (Y ω) - g.val (Y ω)|)
-      ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩ (3 * η) {()}
-      (a := fun _ ↦ 2) (fun _ _ ↦ zero_le_two) (fun _ ↦ Y ⁻¹' C) fun ω ↦ by
-        rw [Finset.sum_singleton]
-        exact (hpt (Y ω)).trans_eq (by
+    have hb := abs_outerIntegral_sub_le_of_abs_sub_le_add_indicator
+      (f.val.exists_comp_le ν Y) (f.val.exists_le_comp ν Y)
+      (g.val.exists_comp_le ν Y) (g.val.exists_le_comp ν Y)
+      (a := 3 * η) (b := 2) zero_le_two (S := Y ⁻¹' C) fun ω ↦
+        (hpt (Y ω)).trans_eq (by
           by_cases hω : η ≤ Metric.infDist (Y ω : UniformSpace.Completion E) K <;> simp [C, hω])
-    simp only [probReal_univ, mul_one, Finset.sum_singleton] at hb
+    simp only [probReal_univ, mul_one] at hb
     linarith
   have hint : |∫ x, f.val x ∂L - ∫ x, g.val x ∂L| ≤ 3 * η + 2 * δ := by
     rw [← integral_sub (f.val.integrable L) (g.val.integrable L)]
@@ -294,7 +236,7 @@ private theorem exists_pos_smul_mem_boundedLipschitz {g : E →ᵇ ℝ} {K : ℝ
   set c : ℝ := max ‖g‖ (K : ℝ)
   have hcpos : 0 < c := lt_of_lt_of_le (norm_pos_iff.2 hg) (le_max_left _ _)
   let f : E →ᵇ ℝ := c⁻¹ • g
-  have hfx (x : E) : f x = c⁻¹ * g x := rfl
+  have hfx (x : E) : f x = c⁻¹ * g x := by simp [f]
   have hf_norm : ‖f‖ ≤ 1 := by
     rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hcpos.le), inv_mul_le_iff₀ hcpos, mul_one]
     exact le_max_left _ _
@@ -350,10 +292,10 @@ theorem tendstoInOuterDistribution_of_tendsto_iSup_boundedLipschitz
         fun i ↦ outerIntegral (μ i) (fun ω ↦ g (X i ω)) := by
       ext i
       rw [← outerIntegral_const_mul (μ i) hcpos.le, ← hcf]
-      rfl
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     have hright : c * ∫ x, f.val x ∂L = ∫ x, g x ∂L := by
       rw [← integral_const_mul, ← hcf]
-      rfl
+      simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     rwa [hleft, hright] at hmul
 
 /-- **Bounded-Lipschitz criterion (necessity)**: if `X i` converges weakly to a Borel probability
@@ -421,7 +363,7 @@ theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz
 /-- **Bounded-Lipschitz characterization for a tight limit**: if `L` is a tight Borel probability
 measure on `E`, then `TendstoInOuterDistribution X l L μ` is equivalent to uniform convergence of
 outer integrals over the unit ball `BL₁`. -/
-theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTight
+theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTightMeasureSet
     (hL : IsTightMeasureSet {L}) :
     TendstoInOuterDistribution X l L μ ↔
       Tendsto (fun i ↦ ⨆ f : {f : E →ᵇ ℝ // ‖f‖ ≤ 1 ∧ LipschitzWith 1 f},
@@ -432,9 +374,7 @@ theorem tendstoInOuterDistribution_iff_tendsto_iSup_boundedLipschitz_of_isTight
   have hcompl : L (⋃ j, closure (K j))ᶜ = 0 := le_antisymm
     ((measure_mono (compl_subset_compl.2 (iUnion_mono fun _ ↦ subset_closure))).trans
       (hKL L rfl).le) zero_le
-  have hsum := prob_add_prob_compl (μ := L) (s := ⋃ j, closure (K j))
-    (MeasurableSet.iUnion fun _ ↦ isClosed_closure.measurableSet)
-  rwa [hcompl, add_zero] at hsum
+  exact (prob_compl_eq_zero_iff (.iUnion fun _ ↦ isClosed_closure.measurableSet)).1 hcompl
 
 end BoundedLipschitz
 

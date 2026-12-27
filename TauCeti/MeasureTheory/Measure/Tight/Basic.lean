@@ -32,6 +32,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
   countably many events of arbitrarily small mass can be removed so that what remains is relatively
   compact.
+* `TauCeti.isTightMeasureSet_singleton_of_isClosed_isSeparable`: a finite Borel measure on a
+  completely metrizable space carried by a closed separable set is tight.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
@@ -106,6 +108,26 @@ theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Co
     _ ≤ ∑' i, P (B i) := measure_iUnion_le B
     _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
     _ ≤ η := hsum.le
+
+/-- A finite Borel measure on a completely metrizable space concentrated on a closed separable set
+`T` is tight. -/
+theorem isTightMeasureSet_singleton_of_isClosed_isSeparable {β : Type*} [TopologicalSpace β]
+    [TopologicalSpace.IsCompletelyMetrizableSpace β] [MeasurableSpace β] [BorelSpace β]
+    {ρ : Measure β} [IsFiniteMeasure ρ] {T : Set β} (hT_closed : IsClosed T)
+    (hT_sep : TopologicalSpace.IsSeparable T) (hρTc : ρ Tᶜ = 0) :
+    IsTightMeasureSet {ρ} := by
+  have : TopologicalSpace.IsCompletelyPseudoMetrizableSpace T :=
+    hT_closed.isCompletelyPseudoMetrizableSpace
+  have : SecondCountableTopology T := hT_sep.secondCountableTopology
+  let ν : Measure T := ρ.comap Subtype.val
+  have hmap : ν.map Subtype.val = ρ := by
+    rw [map_comap_subtypeVal hT_closed.measurableSet,
+      Measure.restrict_eq_self_of_ae_mem (mem_ae_iff.2 hρTc)]
+  have : IsFiniteMeasure ν := ⟨by
+    have h := Measure.map_apply (μ := ν) measurable_subtypeVal .univ
+    rw [hmap, preimage_univ] at h
+    exact h ▸ measure_lt_top ρ univ⟩
+  simpa [hmap] using (isTightMeasureSet_singleton (μ := ν)).map continuous_subtypeVal
 
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
