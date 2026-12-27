@@ -44,6 +44,7 @@ public section
 universe u
 
 open CategoryTheory Limits LightCondensed Opposite
+open LightProfinite (eq_of_forall_fintypeProj_eq fintypeProj_eq_of_le)
 
 namespace TauCeti
 
@@ -53,21 +54,12 @@ section Lifts
 
 variable {S : LightProfinite.{u}}
 
-private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m)
-    (hxy : S.fintypeProj m x = S.fintypeProj m y) : S.fintypeProj n x = S.fintypeProj n y :=
-  LightProfinite.proj_eq_of_le h hxy
-
-/-- The finite quotients of `S` jointly separate its points. -/
-private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, S.fintypeProj n x = S.fintypeProj n y) :
-    x = y :=
-  LightProfinite.eq_of_forall_proj_eq h
-
 /-- A set of points on which the projection to `S_n` is injective extends to one mapping
 bijectively onto `S_{n+1}`. -/
 private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.InjOn (S.fintypeProj n) s) :
     ∃ s', s ⊆ s' ∧ Set.BijOn (S.fintypeProj (n + 1)) s' Set.univ :=
   have hinj : Set.InjOn (S.fintypeProj (n + 1)) s := fun _ hx _ hy h ↦
-    hs hx hy (pr_eq_of_le n.le_succ h)
+    hs hx hy (fintypeProj_eq_of_le n.le_succ h)
   hinj.bijOn_image.exists_extend (Set.subset_univ _) (S.fintypeProj_surjective (n + 1)).range_eq.ge
 
 variable (S) in
@@ -156,7 +148,7 @@ private noncomputable def liftVec (x : S) : S →₀ R :=
 private lemma mapDomain_pr_liftVec_of_lt {x : S} {n : ℕ} (hn : n < liftLevel x) :
     Finsupp.mapDomain (S.fintypeProj n) (liftVec R x) = 0 := by
   rw [liftVec, ite_eq_right (by omega), Finsupp.mapDomain_sub, Finsupp.mapDomain_single,
-    Finsupp.mapDomain_single, pr_eq_of_le (by omega) (pr_liftParent x).symm, sub_self]
+    Finsupp.mapDomain_single, fintypeProj_eq_of_le (by omega) (pr_liftParent x).symm, sub_self]
 
 open Classical in
 /-- The measures contributed by the points of a lift set are triangular with respect to the
@@ -224,7 +216,7 @@ private lemma sum_liftVec_filter (n : ℕ) {w : S} (hw : w ∈ liftSet S n) :
             (if S.fintypeProj (liftLevel x) x = S.fintypeProj (liftLevel x) (liftParent w)
               then liftVec R x else 0) := by
         refine Finset.sum_congr rfl fun x hx ↦ ?_
-        rw [pr_eq_of_le (liftLevel_le hx) hpw]
+        rw [fintypeProj_eq_of_le (liftLevel_le hx) hpw]
       rw [hold, ← Finset.sum_filter (s := liftSet S n), ih hp, Finset.sum_eq_single w]
       · simp only [↓reduceIte, liftVec, show liftLevel w ≠ 0 by omega]
         abel
@@ -261,14 +253,11 @@ noncomputable abbrev lightMeasures : LightCondMod.{u} R :=
 
 section Unit
 
-attribute [local instance] FintypeCat.botTopology FintypeCat.discreteTopology in
 /-- The locally constant function `x ↦ δ_{x_n}` on `S`, valued in `R[S_n]`. -/
 private noncomputable def diracLevel (n : ℕ) :
     LocallyConstant S (S.fintypeDiagram.obj (op n) →₀ R) where
   toFun x := Finsupp.single (S.fintypeProj n x) 1
-  isLocallyConstant :=
-    ((IsLocallyConstant.iff_continuous (S.fintypeProj n)).mpr
-      (S.proj n).hom.hom.continuous).comp fun t ↦ Finsupp.single t 1
+  isLocallyConstant := (S.isLocallyConstant_fintypeProj n).comp fun t ↦ Finsupp.single t 1
 
 /-- The Dirac measures: the map `R[S] ⟶ lim_n R[S_n]` sending a point to its Dirac measure. -/
 noncomputable def lightMeasuresUnit : (free R).obj S.toCondensed ⟶ lightMeasures R S :=
@@ -325,11 +314,11 @@ private lemma infinite_pts [Infinite S] : Infinite (Pts S) := by
   intro x _
   obtain ⟨q, hq, hqx⟩ := exists_mem_liftSet_pr_eq N (S.fintypeProj N x)
   suffices x = q from this ▸ hq
-  refine eq_of_forall_pr_eq fun n ↦ ?_
+  refine eq_of_forall_fintypeProj_eq fun n ↦ ?_
   rcases le_total n N with h | h
-  · exact pr_eq_of_le h hqx.symm
+  · exact fintypeProj_eq_of_le h hqx.symm
   · obtain ⟨q', hq', hq'x⟩ := exists_mem_liftSet_pr_eq n (S.fintypeProj n x)
-    rw [← hq'x, injOn_pr_liftSet N (hsub hq') hq (pr_eq_of_le h hq'x |>.trans hqx.symm)]
+    rw [← hq'x, injOn_pr_liftSet N (hsub hq') hq (fintypeProj_eq_of_le h hq'x |>.trans hqx.symm)]
 
 open Classical in
 /-- The finite set of chosen points of level at most `n`. -/

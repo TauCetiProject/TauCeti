@@ -299,12 +299,6 @@ private noncomputable def measuresToPi : lightMeasures R S ⟶
     ∏ᶜ fun _ : ℕ ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) :=
   Pi.lift (cellCoeff R S)
 
-/-- `LightProfinite.proj_approx`, for the projections to the finite types of
-`S.fintypeDiagram`. -/
-private lemma fintypeProj_approx {k n : ℕ} (h : k ≤ n) (s : S) :
-    S.fintypeProj k (S.approx n s) = S.fintypeProj k s :=
-  S.proj_approx h s
-
 /-- The value at level `k` of `δ_{approx m s} - δ_{approx (m - 1) s}`, and of `δ_{approx 0 s}`
 for `m = 0`. -/
 private noncomputable def diffVec (k : ℕ) : ℕ → S → (S.fintypeDiagram.obj (op k) →₀ R)
@@ -312,8 +306,9 @@ private noncomputable def diffVec (k : ℕ) : ℕ → S → (S.fintypeDiagram.ob
   | n + 1, s => Finsupp.single (S.fintypeProj k (S.approx (n + 1) s)) 1 -
       Finsupp.single (S.fintypeProj k (S.approx n s)) 1
 
-private lemma diffVec_eq_of_proj_eq {k m : ℕ} {s s' : S} (h : S.proj m s = S.proj m s') :
-    diffVec R S k m s = diffVec R S k m s' := by
+private lemma diffVec_eq_of_fintypeProj_eq {k m : ℕ} {s s' : S}
+    (h : S.fintypeProj m s = S.fintypeProj m s') : diffVec R S k m s = diffVec R S k m s' := by
+  rw [fintypeProj_eq_fintypeProj_iff] at h
   cases m with
   | zero => simp only [diffVec, S.approx_eq_of_proj_eq h]
   | succ n =>
@@ -322,7 +317,7 @@ private lemma diffVec_eq_of_proj_eq {k m : ℕ} {s s' : S} (h : S.proj m s = S.p
 
 private lemma diffVec_eq_zero {k m : ℕ} (hkm : k < m) (s : S) : diffVec R S k m s = 0 := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  rw [diffVec, fintypeProj_approx S (by omega), fintypeProj_approx S (by omega), sub_self]
+  rw [diffVec, S.fintypeProj_approx (by omega), S.fintypeProj_approx (by omega), sub_self]
 
 private lemma sum_diffVec (k n : ℕ) (s : S) :
     ∑ m ∈ Finset.range (n + 1), diffVec R S k m s =
@@ -424,7 +419,7 @@ private lemma nullSeqHomEquivFinsupp_nullSeqToPi_comp_piToLevel_apply (k j : ℕ
     rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_cell, cellIndex_def,
       sum_range_sum_ite_pair_cellCode]
     split_ifs with hm
-    · exact diffVec_eq_of_proj_eq R S (S.fintypeProj_projSection m (S.fintypeProj m s))
+    · exact diffVec_eq_of_fintypeProj_eq R S (S.fintypeProj_projSection m (S.fintypeProj m s))
     · exact (diffVec_eq_zero R S (by omega) s).symm
   · rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_exists_cellIndex_eq R S k hj]
     exact sum_range_sum_ite_pair_cellCode_eq_zero S k
@@ -447,9 +442,9 @@ private lemma sum_levelLinear (k : ℕ) :
     Finset.sum_apply, Finsupp.lmapDomain_apply, Finsupp.mapDomain_single,
     FunLike.evalLinearMap_apply, LinearMap.toSpanSingleton_apply, Finsupp.single_apply, ite_smul,
     one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, LinearMap.id_apply]
-  rw [Finset.sum_congr rfl fun m _ ↦
-      diffVec_eq_of_proj_eq R S (S.fintypeProj_projSection m (S.fintypeProj m (S.projSection k u))),
-    sum_diffVec, fintypeProj_approx S le_rfl, fintypeProj_projSection]
+  rw [Finset.sum_congr rfl fun m _ ↦ diffVec_eq_of_fintypeProj_eq R S
+      (S.fintypeProj_projSection m (S.fintypeProj m (S.projSection k u))),
+    sum_diffVec, S.fintypeProj_approx le_rfl, fintypeProj_projSection]
 
 private lemma lightMeasuresDiagram_map_homOfLE {m k : ℕ} (h : m ≤ k) :
     (lightMeasuresDiagram R S).map (homOfLE h).op =
@@ -537,7 +532,6 @@ private lemma prodMk_mem_tailSet_iff (j : ℕ) (c : liftedSequence.{u}) (s : S) 
       (∃ n < (Nat.unpair j).1, c = sequencePoint n) ∧ cellIndex S (Nat.unpair j).1 s = j := by
   simp only [tailSet, Set.mem_ofPred_eq, fst_prodMk, snd_prodMk]
 
-attribute [local instance] FintypeCat.botTopology FintypeCat.discreteTopology in
 variable {S} in
 private lemma isClopen_tailSet (j : ℕ) : IsClopen (tailSet (S := S) j) := by
   have h₁ : IsClopen {c : liftedSequence.{u} | ∃ n < (Nat.unpair j).1, c = sequencePoint n} := by
@@ -547,8 +541,8 @@ private lemma isClopen_tailSet (j : ℕ) : IsClopen (tailSet (S := S) j) := by
     simp
   have h₂ : IsClopen {s : S | cellIndex S (Nat.unpair j).1 s = j} := by
     simp only [cellIndex_def]
-    exact (isClopen_discrete {t | Nat.pair (Nat.unpair j).1 (cellCode S _ t) = j}).preimage
-      (S.proj _).hom.hom.continuous
+    exact ((S.isLocallyConstant_fintypeProj _).comp
+      fun t ↦ Nat.pair (Nat.unpair j).1 (cellCode S _ t)).isClopen_fiber j
   exact (h₁.preimage (fst liftedSequence.{u} S).hom.hom.continuous).inter
     (h₂.preimage (snd liftedSequence.{u} S).hom.hom.continuous)
 

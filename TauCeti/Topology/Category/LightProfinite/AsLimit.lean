@@ -19,8 +19,9 @@ same image in every `S_n` with `n ≤ m`.
 
 The projection to `S_n`, as a function to the points of the finite type
 `S.fintypeDiagram.obj (op n)` rather than of the light profinite set `S.component n`, is
-`LightProfinite.fintypeProj`; the transition maps of `S.fintypeDiagram` commute with it
-(`LightProfinite.fintypeDiagram_map_fintypeProj`).
+`LightProfinite.fintypeProj`. It is locally constant, it has the same fibres as `S.proj n`
+(`LightProfinite.fintypeProj_eq_fintypeProj_iff`), and the transition maps of
+`S.fintypeDiagram` commute with it (`LightProfinite.fintypeDiagram_map_fintypeProj`).
 -/
 
 public section
@@ -46,7 +47,37 @@ lemma proj_eq_of_le {n m : ℕ} (h : n ≤ m) (hxy : S.proj m x = S.proj m y) :
 variable (S) in
 /-- The projection `S.proj n` of a light profinite set to its `n`th finite quotient, as a function
 to the points of the finite type `S.fintypeDiagram.obj (op n)`. -/
-@[expose] noncomputable def fintypeProj (n : ℕ) (x : S) : S.fintypeDiagram.obj (op n) := S.proj n x
+noncomputable def fintypeProj (n : ℕ) (x : S) : S.fintypeDiagram.obj (op n) := S.proj n x
+
+/-- `S.fintypeProj n x` is the point `t` exactly when `S.proj n x` is. -/
+lemma fintypeProj_eq_iff {n : ℕ} {t : S.fintypeDiagram.obj (op n)} :
+    S.fintypeProj n x = t ↔ S.proj n x = t :=
+  Iff.rfl
+
+/-- Two points have the same image under `S.fintypeProj n` exactly when they have the same image
+under `S.proj n`. -/
+lemma fintypeProj_eq_fintypeProj_iff {n : ℕ} :
+    S.fintypeProj n x = S.fintypeProj n y ↔ S.proj n x = S.proj n y :=
+  Iff.rfl
+
+variable (S) in
+/-- The projection of a light profinite set to a finite quotient is locally constant. -/
+lemma isLocallyConstant_fintypeProj (n : ℕ) : IsLocallyConstant (S.fintypeProj n) :=
+  have : Finite (S.component n) :=
+    inferInstanceAs (Finite (FintypeCat.toLightProfinite.obj (S.fintypeDiagram.obj (op n))))
+  (IsLocallyConstant.iff_eventually_eq _).mpr fun s ↦ Filter.mem_of_superset
+    (((isOpen_discrete {S.proj n s}).preimage (S.proj n).hom.hom.continuous).mem_nhds rfl)
+    fun _ h ↦ fintypeProj_eq_fintypeProj_iff.mpr h
+
+/-- The finite quotients of a light profinite set jointly separate its points. -/
+lemma eq_of_forall_fintypeProj_eq (h : ∀ n, S.fintypeProj n x = S.fintypeProj n y) : x = y :=
+  eq_of_forall_proj_eq h
+
+/-- Two points with the same image in the finite quotient `S_m` have the same image in every
+coarser quotient `S_n`, `n ≤ m`. -/
+lemma fintypeProj_eq_of_le {n m : ℕ} (h : n ≤ m) (hxy : S.fintypeProj m x = S.fintypeProj m y) :
+    S.fintypeProj n x = S.fintypeProj n y :=
+  proj_eq_of_le h hxy
 
 variable (S) in
 /-- Every point of the `n`th finite quotient lies in the image of the projection. -/

@@ -68,7 +68,7 @@ noncomputable def projSection (n : ℕ) : C((S.component n).toTop, S.toTop) :=
 /-- The chosen point `S.projSection n t` lies over `t`. -/
 lemma fintypeProj_projSection (n : ℕ) (t : S.fintypeDiagram.obj (Opposite.op n)) :
     S.fintypeProj n (S.projSection n t) = t :=
-  Function.surjInv_eq (S.proj_surjective n) t
+  fintypeProj_eq_iff.mpr (Function.surjInv_eq (S.proj_surjective n) t)
 
 /-- The `n`th approximation of the identity of a light profinite set: it sends a point to a chosen
 point of `S` in the same fibre of the projection to the `n`th finite quotient. -/
@@ -91,6 +91,12 @@ lemma approx_eq_of_proj_eq {n : ℕ} {s s' : S} (h : S.proj n s = S.proj n s') :
 lemma proj_approx {m n : ℕ} (h : m ≤ n) (s : S) : S.proj m (S.approx n s) = S.proj m s := by
   rw [← S.proj_comp_transitionMapLE' h, Function.comp_apply, Function.comp_apply, approx_apply,
     Function.surjInv_eq (S.proj_surjective n)]
+
+/-- `LightProfinite.proj_approx`, for the projections to the finite types of
+`S.fintypeDiagram`. -/
+lemma fintypeProj_approx {m n : ℕ} (h : m ≤ n) (s : S) :
+    S.fintypeProj m (S.approx n s) = S.fintypeProj m s :=
+  fintypeProj_eq_fintypeProj_iff.mpr (S.proj_approx h s)
 
 /-- The function underlying `sequenceApprox`. -/
 private noncomputable def sequenceApproxFun (p : (liftedSequence ⊗ S : LightProfinite.{u})) : S :=

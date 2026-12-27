@@ -61,8 +61,9 @@ lemma unpair_cellIndex_fst (m : ℕ) (s : S) : (Nat.unpair (S.cellIndex m s)).1 
 @[simp]
 lemma cellIndex_eq_cellIndex_iff {m : ℕ} {s s' : S} :
     S.cellIndex m s = S.cellIndex m s' ↔ S.proj m s = S.proj m s' := by
+  rw [← fintypeProj_eq_fintypeProj_iff]
   refine ⟨fun h ↦ S.cellCode_injective m (Nat.pair_eq_pair.mp h).2,
-    fun h ↦ congrArg (fun t ↦ Nat.pair m (S.cellCode m t)) h⟩
+    fun h ↦ by rw [cellIndex_def, cellIndex_def, h]⟩
 
 /-- Cells with the same index are at the same level. -/
 lemma eq_of_cellIndex_eq_cellIndex {m m' : ℕ} {s s' : S}
@@ -97,15 +98,15 @@ private lemma continuous_levelCellFun : Continuous (levelCellFun (S := S)) := by
   refine continuous_of_isClopen_preimage_sequencePoint fun k ↦ ?_
   have hset : levelCellFun ⁻¹' {sequencePoint k} =
       fst liftedSequence.{u} S ⁻¹' {sequencePoint k.unpair.1} ∩
-        (S.proj k.unpair.1 ∘ snd liftedSequence.{u} S) ⁻¹'
-          {c | S.cellCode k.unpair.1 c = k.unpair.2} := by
+        {p | S.cellCode k.unpair.1 (S.fintypeProj k.unpair.1 (snd liftedSequence.{u} S p)) =
+          k.unpair.2} := by
     ext p
     induction p using prodMk_induction with | h c s
     induction c using liftedSequence_cases with
     | hpoint n =>
       simp only [Set.mem_preimage, levelCellFun_prodMk_sequencePoint, Set.mem_singleton_iff,
-        sequencePoint_inj, Set.mem_inter_iff, fst_prodMk, Function.comp_apply, snd_prodMk,
-        Set.mem_ofPred_eq, cellIndex_def, fintypeProj]
+        sequencePoint_inj, Set.mem_inter_iff, fst_prodMk, snd_prodMk, Set.mem_ofPred_eq,
+        cellIndex_def]
       constructor
       · rintro rfl
         rw [Nat.unpair_pair]
@@ -116,8 +117,8 @@ private lemma continuous_levelCellFun : Continuous (levelCellFun (S := S)) := by
   rw [hset]
   exact ((isClopen_singleton_sequencePoint _).preimage
     (fst liftedSequence.{u} S).hom.hom.continuous).inter
-      ((isClopen_discrete _).preimage
-        ((S.proj _).hom.hom.continuous.comp (snd liftedSequence.{u} S).hom.hom.continuous))
+      ((((S.isLocallyConstant_fintypeProj _).comp_continuous
+        (snd liftedSequence.{u} S).hom.hom.continuous).comp (S.cellCode _)).isClopen_fiber _)
 
 variable (S) in
 /-- The map `ℕ∪{∞} × S ⟶ ℕ∪{∞}` sending `(m, s)` to the index of the cell of `s` at level
