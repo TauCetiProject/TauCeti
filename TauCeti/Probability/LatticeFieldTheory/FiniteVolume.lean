@@ -215,9 +215,11 @@ theorem measurePreserving_comp_perm_finiteVolumeGibbs (e : Equiv.Perm V)
 invariant under `ω ↦ -ω`. -/
 instance isNegInvariant_finiteVolumeGibbs [SigmaFinite ρ] [ρ.IsNegInvariant] (J : Sym2 V → ℝ)
     (Λ : Finset V) : (finiteVolumeGibbs J ρ Λ).IsNegInvariant := by
-  rw [finiteVolumeGibbs_def]
-  exact Measure.isNegInvariant_map (f := Function.ExtendByZero.hom ℝ Subtype.val) _
-    (by fun_prop : Measurable fun φ : Λ → ℝ ↦
-      Function.extend Subtype.val φ (0 : V → ℝ)).aemeasurable
+  have hF : (fun φ : Λ → ℝ ↦ Function.extend Subtype.val φ (0 : V → ℝ)) =
+      ⇑(Function.ExtendByZero.hom ℝ (Subtype.val : Λ → V)) := by
+    ext φ x
+    rw [Function.ExtendByZero.hom_apply]
+  rw [finiteVolumeGibbs_def, hF]
+  exact Measure.isNegInvariant_map _ (hF ▸ Measurable.aemeasurable (by fun_prop))
 
 end TauCeti.LatticeFieldTheory

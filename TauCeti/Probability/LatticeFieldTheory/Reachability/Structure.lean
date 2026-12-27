@@ -116,9 +116,10 @@ theorem fieldLaw_map_neg (n k : ℕ) (hρ : (S.ρ n).IsNegInvariant) {ι : Type*
   let F : ((Fin d → ℤ) → ℝ) →+ (ι → ℝ) :=
     AddMonoidHom.mk' (fun ω i ↦ S.field n k (f i) ω) fun ω η ↦ funext fun i ↦
       rescaledField_add_right _ _ _ _ ω η
+  have hF : (fun ω i ↦ S.field n k (f i) ω) = ⇑F := by rw [AddMonoidHom.mk'_apply]
   have : (S.fieldLaw n k f : Measure (ι → ℝ)).IsNegInvariant := by
-    rw [toMeasure_fieldLaw]
-    exact Measure.isNegInvariant_map (f := F) _ (S.measurable_field_pi n k f).aemeasurable
+    rw [toMeasure_fieldLaw, hF]
+    exact Measure.isNegInvariant_map _ (hF ▸ (S.measurable_field_pi n k f).aemeasurable)
   refine ProbabilityMeasure.toMeasure_injective ?_
   rw [ProbabilityMeasure.toMeasure_map]
   exact Measure.map_neg_eq_self _
