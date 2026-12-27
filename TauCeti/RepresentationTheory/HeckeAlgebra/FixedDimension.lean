@@ -90,8 +90,7 @@ theorem gelfand_iff_fixed_dimension [Fintype G] (hG : (Fintype.card G : k) ≠ 0
           Module.finrank k (invariants (ρ.comp K.subtype)) ≤ 1 := by
   have : NeZero (Nat.card G : k) := ⟨by rwa [Nat.card_eq_fintype_card]⟩
   have hK := K.natCast_card_ne_zero_of_natCast_fintypeCard_group_ne_zero hG
-  simp only [isGelfandPair_iff, biInvariant_iff_isHeckeFunction]
-  exact (K.countingConvolution_comm_iff_isMulCommutative hK.isUnit.isRegular.left).trans
+  exact (K.isGelfandPair_iff_isMulCommutative hK.isUnit.isRegular.left).trans
     K.isMulCommutative_heckeFunctionAlgebra_iff_finrank_invariants_le_one
 
 variable {K} in
