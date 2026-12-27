@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Inversion
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ChargeConjugation
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 
 /-!
 # The conjugate connection on the determinant of the charge conjugate
@@ -252,19 +251,9 @@ theorem bijOn_conjDetConnection [IB.Boundaryless] :
       {A : SmoothForm (IB.prod (𝓡 1))
         (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.P)) (EuclideanSpace ℝ (Fin 1)) 1 |
           IsConnectionForm A}
-      {A' | IsConnectionForm A'} := by
-  refine ⟨fun A hA ↦ s.isConnectionForm_conjDetConnection hA, fun A hA A₁ hA₁ h ↦ ?_,
-    fun A' hA' ↦ ?_⟩
-  · -- `Ā` pulls back to `-A`.
-    rw [← neg_inj, ← s.mpullback_detCircleChargeConj_conjDetConnection hA, h,
-      s.mpullback_detCircleChargeConj_conjDetConnection hA₁]
-  · -- For a connection form `A₀`, write `A' = Ā₀ + i θ`. Then `A'` is the conjugate of `A₀ - i θ`.
-    obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := IB) (IG := 𝓡 1) (G := Circle)
-      (P := spinCDetCircleBundle n hQ s.P)
-    obtain ⟨θ, hθ, -⟩ := (s.isConnectionForm_conjDetConnection
-      hA₀).existsUnique_eq_add_mpullback_proj_mapCoeff hA'
-    refine ⟨_, hA₀.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra (-θ)), ?_⟩
-    rw [s.conjDetConnection_add_mpullback_proj_mapCoeff hA₀, neg_neg, hθ]
+      {A' | IsConnectionForm A'} :=
+  IsConnectionForm.bijOn_pushforwardForm_invMonoidHom
+    (hf := s.contMDiff_fiberwiseMap_detCircleChargeConj) s.detCircleChargeConj_op_smul
 
 /-- **The conjugate connection has the opposite curvature**: `F_Ā = -F_A` for the real curvature
 two-forms on the base. -/

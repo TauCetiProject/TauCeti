@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Circle
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Naturality
 
 /-!
@@ -32,6 +33,8 @@ on the base, is `A' - π^* a`.
   connection satisfies `f^* A' = -A`, and is the only connection form which does.
 * `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm_invMonoidHom_add_mpullback_proj`:
   conjugation reverses translations.
+* `TauCeti.PrincipalBundle.IsConnectionForm.bijOn_pushforwardForm_invMonoidHom`: conjugation is a
+  bijection from the connection forms on `P` to those on `Q`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.circleCurvature_eq_neg_of_mpullback_eq_neg`: the
   conjugate connection has the opposite curvature.
 
@@ -114,6 +117,26 @@ theorem pushforwardForm_invMonoidHom_add_mpullback_proj (hA : IsConnectionForm A
         SmoothForm.mpullback (proj H Q) (ManifoldTotalSpace.contMDiff_proj ∞ H Q IB IH) a := by
   rw [hA.pushforwardForm_add_mpullback_proj (contMDiff_inv IH ∞) hfφ,
     mapCoeff_groupLieAlgebraMap_invMonoidHom, map_neg, ← sub_eq_add_neg]
+
+/-- **Conjugation of connections is a bijection**: over a boundaryless base and for a boundaryless
+commutative group, `A ↦ A'` is a bijection from the connection forms on `P` to those on `Q`. -/
+theorem bijOn_pushforwardForm_invMonoidHom [IB.Boundaryless] [IH.Boundaryless]
+    (hfφ : ∀ b (p : P b) (h : H), f b (op h • p) = op h⁻¹ • f b p) :
+    Set.BijOn (pushforwardForm IH IH f hf invMonoidHom)
+      {A : SmoothForm (IB.prod IH) (ManifoldTotalSpace H P) EH 1 | IsConnectionForm A}
+      {A' | IsConnectionForm A'} := by
+  have hconj {A} (hA : IsConnectionForm A) :=
+    hA.pushforwardForm (hf := hf) (φ := invMonoidHom) (contMDiff_inv IH ∞) hfφ
+  refine ⟨fun A hA ↦ hconj hA, fun A hA A₁ hA₁ h ↦ ?_, fun A' hA' ↦ ?_⟩
+  · -- The conjugate of `A` pulls back to `-A`.
+    rw [← neg_inj, ← hA.mpullback_pushforwardForm_invMonoidHom (hf := hf) hfφ, h,
+      hA₁.mpullback_pushforwardForm_invMonoidHom hfφ]
+  · -- For a connection form `A₀`, write `A' = A₀' + π^* a`. Then `A'` is the conjugate of
+    -- `A₀ - π^* a`.
+    obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := IB) (IG := IH) (G := H) (P := P)
+    obtain ⟨a, ha, -⟩ := (hconj hA₀).existsUnique_eq_add_mpullback_proj hA'
+    refine ⟨_, hA₀.add_mpullback_proj (-a), ?_⟩
+    rw [hA₀.pushforwardForm_invMonoidHom_add_mpullback_proj hfφ, map_neg, sub_neg_eq_add, ha]
 
 end Commutative
 
