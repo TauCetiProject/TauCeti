@@ -20,7 +20,7 @@ extension to `F` whose norm on units is surjective. This supplies local norms wh
 extension splits at a place, in the Kummer proof of the fundamental inequalities.
 
 The decomposition and norm calculation use Mathlib's `IsArtinianRing.equivPi` and
-`TauCeti.Algebra.mem_range_normUnits_iff_of_algEquiv`.
+`AlgEquiv.normGroup_le_normGroup_of_pi`.
 
 ## References
 
@@ -39,20 +39,16 @@ variable {K A : Type*} [Field K] [CommRing A] [Algebra K A]
 Reducedness is essential: the norm of a dual number is the square of its constant term. -/
 theorem normUnits_surjective [Module.Finite K A] [IsReduced A] (f : A →ₐ[K] K) :
     Function.Surjective (TauCeti.Algebra.normUnits K (S := A)) := by
-  classical
   have : IsArtinianRing A := .of_finite K A
   have hf : Function.Surjective f := fun x ↦ ⟨algebraMap K A x, f.commutes x⟩
   let m : MaximalSpectrum A :=
     ⟨RingHom.ker (f : A →+* K), RingHom.ker_isMaximal_of_surjective (f : A →+* K) hf⟩
   let e := (IsArtinianRing.equivPi A).restrictScalars K
   let q : (A ⧸ m.asIdeal) ≃ₐ[K] K := Ideal.quotientKerAlgEquivOfSurjective hf
-  intro a
-  rw [← MonoidHom.mem_range, TauCeti.Algebra.mem_range_normUnits_iff_of_algEquiv e]
-  refine ⟨Pi.mulSingle m (Units.map q.symm.toMonoidHom a), ?_⟩
-  rw [finprod_eq_single _ m fun i hi ↦ by simp [Pi.mulSingle_eq_of_ne hi]]
-  apply Units.ext
-  rw [TauCeti.Algebra.coe_normUnits, ← Algebra.norm_eq_of_algEquiv q, Algebra.norm_self]
-  simp
+  rw [← TauCeti.normGroup_eq_top_iff]
+  have hm := q.toLinearEquiv.finrank_eq.trans (Module.finrank_self K)
+  exact top_unique ((TauCeti.normGroup_eq_top_of_finrank_eq_one hm).ge.trans
+    (e.normGroup_le_normGroup_of_pi m))
 
 /-- If a finite separable field extension admits an embedding into `F`, its scalar extension
 has a surjective norm on units over `F`. -/

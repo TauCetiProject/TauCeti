@@ -8,10 +8,17 @@ module
 public import Mathlib.Order.Interval.Set.Defs
 public import Mathlib.Order.Basic
 public import Mathlib.Algebra.Order.Group.Abs
+public import Mathlib.Order.Hom.Set
+public import TauCeti.Order.Pi
 import Mathlib.Order.Interval.Set.Basic
+import Mathlib.Order.Interval.Set.Pi
 
 /-!
 # Closed intervals in `pi`-space
+
+The interval `Icc x y` of `Π i, π i` is order isomorphic to the product of the intervals
+`Icc (x i) (y i)` (`Pi.iccOrderIso`), and the principal ideal `Iic x` to the product of the
+principal ideals `Iic (x i)` (`Pi.iicOrderIso`), both by restriction to coordinates.
 
 A point `x` of the box `Icc a b` in `Π i, π i` stays in the box obtained by replacing `b i`
 with `s ≥ x i`, or by replacing `a i` with `s ≤ x i`. Only the indicated comparison with
@@ -23,6 +30,16 @@ original box and describe its cut along coordinate `i` at `s`.
 
 A point `x` lies in a symmetric box `Icc (-a) a` of a product of linearly ordered additive groups
 exactly when `|x i| ≤ a i` for every `i` (`Set.mem_Icc_neg_iff_forall_abs_le`).
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics, Volume 2*, Section 5.5, the properties of types
+  following Definition 5.5.1, for the intervals of a product.
+* `Pi.iccOrderIso` is adapted from `exists_orderIso_Icc_pi` in
+  `EnumerativeCombinatorics/ExponentialFormula/ExponentialStructureType.lean` of
+  https://github.com/AxiomMath/EnumerativeCombinatorics (Colin Defant, Apache-2.0), commit
+  `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, which treats partial orders indexed by `Fin m` and
+  assumes `x ≤ y`.
 -/
 
 public section
@@ -94,3 +111,43 @@ theorem mem_Icc_neg_iff_forall_abs_le : x ∈ Icc (-a) a ↔ ∀ i, |x i| ≤ a 
 end Abs
 
 end Set
+
+namespace Pi
+
+variable {ι : Type*} {π : ι → Type*} [∀ i, Preorder (π i)] (x y : ∀ i, π i)
+
+/-- The interval `[x, y]` of a dependent product is order isomorphic to the product of the
+intervals `[x i, y i]`, by restriction to coordinates. -/
+def iccOrderIso : Set.Icc x y ≃o ∀ i, Set.Icc (x i) (y i) :=
+  (Set.orderIsoOfEq _ _ (Set.pi_univ_Icc x y).symm).trans (OrderIso.Set.univPi _)
+
+/-- The `i`-th component of the image of `z ∈ [x, y]` under `Pi.iccOrderIso` is `z i`. -/
+@[simp]
+theorem coe_iccOrderIso_apply (z : Set.Icc x y) (i : ι) :
+    (iccOrderIso x y z i : π i) = (z : ∀ i, π i) i :=
+  OrderIso.Set.coe_univPi_apply _ _ i
+
+/-- The inverse of `Pi.iccOrderIso` assembles the coordinates into a point of `[x, y]`. -/
+@[simp]
+theorem coe_iccOrderIso_symm_apply (z : ∀ i, Set.Icc (x i) (y i)) :
+    ((iccOrderIso x y).symm z : ∀ i, π i) = fun i ↦ (z i : π i) :=
+  OrderIso.Set.coe_univPi_symm_apply _ z
+
+/-- The principal ideal of `x` in a dependent product is order isomorphic to the product of the
+principal ideals of the coordinates `x i`, by restriction to coordinates. -/
+def iicOrderIso : Set.Iic x ≃o ∀ i, Set.Iic (x i) :=
+  (Set.orderIsoOfEq _ _ (Set.pi_univ_Iic x).symm).trans (OrderIso.Set.univPi _)
+
+/-- The `i`-th component of the image of `z ≤ x` under `Pi.iicOrderIso` is `z i`. -/
+@[simp]
+theorem coe_iicOrderIso_apply (z : Set.Iic x) (i : ι) :
+    (iicOrderIso x z i : π i) = (z : ∀ i, π i) i :=
+  OrderIso.Set.coe_univPi_apply _ _ i
+
+/-- The inverse of `Pi.iicOrderIso` assembles the coordinates into a point below `x`. -/
+@[simp]
+theorem coe_iicOrderIso_symm_apply (z : ∀ i, Set.Iic (x i)) :
+    ((iicOrderIso x).symm z : ∀ i, π i) = fun i ↦ (z i : π i) :=
+  OrderIso.Set.coe_univPi_symm_apply _ z
+
+end Pi

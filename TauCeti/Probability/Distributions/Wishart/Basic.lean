@@ -12,6 +12,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Affine
 
 import Mathlib.MeasureTheory.Group.Convolution
 import Mathlib.Probability.ProductMeasure
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Determinant
@@ -43,6 +44,8 @@ a density definition cannot.
 * `TauCeti.Probability.trace_mul_coe_wishartGram` — the trace statistic of a Gram sum is the sum of
   the
   quadratic forms of its vectors.
+* `TauCeti.Probability.det_coe_wishartGram` — for a square family the determinant of the Gram sum
+  is the square of the determinant of the family.
 * `TauCeti.Probability.isProbabilityMeasure_wishartGramMeasure` — it is a probability measure,
   at every degree and every scale matrix.
 * `TauCeti.Probability.hasLaw_wishartGram_gaussian` — the Gram sum of an independent centred
@@ -111,6 +114,13 @@ theorem coe_wishartGram (X : ι → EuclideanSpace ℝ (Fin p)) :
   ext i j
   simp [coe_wishartGram_eq_gram, Matrix.sum_apply, Matrix.vecMulVec_apply, PiLp.inner_apply,
     mul_comm]
+
+/-- For a square family, the determinant of the Gram sum is the square of the determinant of the
+matrix whose rows are the vectors of the family. -/
+theorem det_coe_wishartGram (X : Fin p → EuclideanSpace ℝ (Fin p)) :
+    (wishartGram X : Matrix (Fin p) (Fin p) ℝ).det = (Matrix.of fun r i ↦ X r i).det ^ 2 := by
+  rw [coe_wishartGram_eq_gram, ← Matrix.det_transpose (Matrix.of fun r i ↦ X r i)]
+  exact Matrix.det_gram_toLp_eq_det_sq _
 
 /-- The trace statistic of a Gram sum is the sum of the quadratic forms of `Θ` at the vectors.
 This is what turns a Wishart trace statistic into a sum of Gaussian quadratic forms, one per

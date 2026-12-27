@@ -376,6 +376,15 @@ theorem IsPath.isCycle_cons {s t : V} {p : ArrowWalk Q s t} (hp : p.IsPath) (e :
   -- The head and final copy of `s` are the permitted repeated cycle endpoint.
   exact hp.2.append (List.nodup_singleton s) (List.disjoint_singleton.2 hp.1)
 
+/-- Removing the last arrow of a directed cycle leaves a directed path. -/
+theorem IsCycle.isPath_of_cons {s t : V} {p : ArrowWalk Q s t} {e : Q t s}
+    (hc : (p.cons e).IsCycle) : p.IsPath := by
+  rw [isPath_def, vertices_eq_cons_map_target_arrows, map_target_arrows, List.nodup_cons]
+  have h := hc.2
+  rw [vertices_cons, List.concat_eq_append,
+    List.tail_append_of_ne_nil (@Quiver.Path.vertices_ne_nil V ⟨Q⟩ _ _ p)] at h
+  exact ⟨fun hs ↦ List.disjoint_of_nodup_append h hs (List.mem_singleton_self s), h.of_append_left⟩
+
 /-- An initial segment of a path is a path. -/
 theorem IsPath.of_comp_left {s t x : V} {p : ArrowWalk Q s t} {p' : ArrowWalk Q t x}
     (hp : (p.comp p').IsPath) : p.IsPath := by

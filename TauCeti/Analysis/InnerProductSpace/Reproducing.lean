@@ -51,6 +51,12 @@ norm (`RKHS.norm_sum_kerFun_le`, `RKHS.eq_sum_kerFun_of_norm_le`).
 An RKHS on a separable space, with values in a separable space and kernel sections continuous in
 the point, is separable (`RKHS.separableSpace_of_continuous_kerFun`).
 
+For an RKHS on an inner product space `E` over `𝕜` with the linear kernel `K(x, y) = ⟪x, y⟫`, the
+kernel vector `K(·, x)` is linear in `x` (`RKHS.kerFun_smul_of_kernel_eq_inner`,
+`RKHS.kerFun_sub_of_kernel_eq_inner`) and isometric: `‖K(·, x)‖ = ‖x‖`
+(`RKHS.norm_kerFun_one_of_kernel_eq_inner`), and the distance between two kernel vectors is the
+distance between their centres (`RKHS.norm_kerFun_sub_kerFun_one_of_kernel_eq_inner`).
+
 ## The representer theorem for finitely many points
 
 For finitely many points `xᵢ` and finite-dimensional values, the kernel vectors at the `xᵢ` span a
@@ -386,5 +392,43 @@ theorem separableSpace_of_continuous_kerFun [TopologicalSpace X] [SeparableSpace
   simpa [eq_comm] using exists_comm
 
 end Separable
+
+section LinearKernel
+
+variable {𝕜 E H : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H] [RKHS 𝕜 H E 𝕜]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector is homogeneous in its centre: `K(·, a • x) = a • K(·, x)`. -/
+theorem kerFun_smul_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (a : 𝕜)
+    (x : E) : kerFun H (a • x) 1 = a • kerFun H x 1 := by
+  ext z
+  simp [coe_smul, kerFun_apply, hK, inner_smul_right]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector is additive in its centre: `K(·, x - x') = K(·, x) - K(·, x')`. -/
+theorem kerFun_sub_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x x' : E) :
+    kerFun H (x - x') 1 = kerFun H x 1 - kerFun H x' 1 := by
+  ext z
+  simp [coe_sub, kerFun_apply, hK, inner_sub_right]
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the kernel
+vector at `x` has the norm of `x`: `‖K(·, x)‖ = ‖x‖`. -/
+theorem norm_kerFun_one_of_kernel_eq_inner (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x : E) :
+    ‖kerFun H x 1‖ = ‖x‖ := by
+  have h := kernel_self_one_eq_norm_sq (H := H) x
+  rw [hK, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, ← RCLike.ofReal_pow,
+    RCLike.ofReal_inj] at h
+  exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 h.symm
+
+/-- For an RKHS on an inner product space with the linear kernel `K(x, y) = ⟪x, y⟫`, the distance
+between two kernel vectors is the distance between their centres:
+`‖K(·, x) - K(·, x')‖ = ‖x - x'‖`. -/
+theorem norm_kerFun_sub_kerFun_one_of_kernel_eq_inner
+    (hK : ∀ x y : E, kernel H x y 1 = ⟪x, y⟫_𝕜) (x x' : E) :
+    ‖kerFun H x 1 - kerFun H x' 1‖ = ‖x - x'‖ := by
+  rw [← kerFun_sub_of_kernel_eq_inner hK, norm_kerFun_one_of_kernel_eq_inner hK]
+
+end LinearKernel
 
 end RKHS

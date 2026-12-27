@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Mahler.Exponent
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Polynomial.SupNorm.Location
 import TauCeti.Analysis.Polynomial.SupNorm.Northcott
+import TauCeti.Analysis.Real.Sqrt.Algebraic
 import TauCeti.NumberTheory.GeometryOfNumbers.Vandermonde
 
 /-!
@@ -661,7 +662,8 @@ example {n : ℕ} (hn : 1 ≤ n) :
   have hp0 : (X ^ 2 - C (2 : ℚ)) ≠ 0 := (monic_X_pow_sub_C (2 : ℚ) (by norm_num)).ne_zero
   have hp2 : aeval (Real.sqrt 2) (X ^ 2 - C (2 : ℚ)) = 0 := by
     simp [aeval_def, Real.sq_sqrt zero_le_two]
-  have halg : IsAlgebraic ℚ (Real.sqrt 2) := ⟨X ^ 2 - C 2, hp0, hp2⟩
+  have halg : IsAlgebraic ℚ (Real.sqrt 2) := by
+    simpa using (isAlgebraic_natCast (R := ℚ) (A := ℝ) 2).sqrt
   have hdeg_le : (minpoly ℚ (Real.sqrt 2)).natDegree ≤ 2 :=
     (Polynomial.natDegree_le_of_dvd (minpoly.dvd ℚ _ hp2) hp0).trans (by compute_degree!)
   have hdeg_ge : 2 ≤ (minpoly ℚ (Real.sqrt 2)).natDegree :=

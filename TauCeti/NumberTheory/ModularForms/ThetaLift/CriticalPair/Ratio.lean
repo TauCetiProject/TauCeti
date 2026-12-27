@@ -32,8 +32,9 @@ pair `p` and `1 ≤ n ≤ m` with `F ϑ = Λ(ν, z; ϑ^n)` for every twist `ϑ`
 
 * `TauCeti.CriticalPair.ratio` and `TauCeti.CriticalPair.ratioProd`: the ratio and the ratio
   product of a critical pair and a tame character.
-* `TauCeti.CriticalPair.ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` is the product of
-  the ratios at `s = 1` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
+* `TauCeti.CriticalPair.normOnePartialLRatioProd_zpow_eq_prod_ratio` and
+  `ratioProd_eq_prod_ratio`: the ratio product of `(ν, z)` at `ϑ ^ σ` is the product of the
+  ratios at `ϑ` and `σ` of the pairs `(ν, y)`, `1 ≤ y ≤ z`.
 * `TauCeti.CriticalPair.ratioProd_one`: the ratio product at the trivial character is `1`.
 * `TauCeti.CriticalPair.ratio_pos`, `TauCeti.CriticalPair.ratio_ne_zero`: for uniformizers, the
   ratio is positive, so nonzero.
@@ -218,18 +219,23 @@ theorem ratioProd_nonneg (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) : 0 ≤ p.ratioProd ϖ ϑ :=
   normOnePartialLRatioProd_nonneg _ _ _ _ _ _
 
+/-- The ratio product of a pair `(ν, z)` at `ϑ ^ σ` is the product of the ratios at `ϑ` and `σ`
+of the pairs `(ν, y)`, `1 ≤ y ≤ z`. -/
+theorem normOnePartialLRatioProd_zpow_eq_prod_ratio (p : CriticalPair Φ Q t B)
+    (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (σ : ℤ) :
+    normOnePartialLRatioProd p.automorphicCharacter ϖ Q (ϑ.automorphicCharacter ^ σ) T p.point =
+      ∏ y ∈ Finset.Icc 1 p.point, (p.atPoint y).ratio ϖ ϑ σ := by
+  rw [normOnePartialLRatioProd_def]
+  refine Finset.prod_congr rfl fun y hy ↦ ?_
+  obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
+  rw [p.atPoint_of_le hy1 hyp, ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point]
+
 /-- The ratio product of a pair `(ν, z)` is the product of the ratios of the pairs `(ν, y)`,
 `1 ≤ y ≤ z`, at `s = 1`. -/
 theorem ratioProd_eq_prod_ratio (p : CriticalPair Φ Q t B)
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
-    p.ratioProd ϖ ϑ = ∏ y ∈ Finset.Icc 1 p.point,
-      if h : 0 < y ∧ y ≤ p.point then (p.lowerPoint y h.1 h.2).ratio ϖ ϑ 1 else 1 := by
-  rw [ratioProd_def, normOnePartialLRatioProd_def]
-  refine Finset.prod_congr rfl fun y hy ↦ ?_
-  obtain ⟨hy1, hyp⟩ := Finset.mem_Icc.1 hy
-  have hy0 : 0 < y := hy1
-  simp only [hy0, hyp, and_self, ↓reduceDIte]
-  rw [ratio_def, automorphicCharacter_lowerPoint, lowerPoint_point, zpow_one]
+    p.ratioProd ϖ ϑ = ∏ y ∈ Finset.Icc 1 p.point, (p.atPoint y).ratio ϖ ϑ 1 := by
+  rw [ratioProd_def, ← normOnePartialLRatioProd_zpow_eq_prod_ratio, zpow_one]
 
 variable {ϖ}
 
