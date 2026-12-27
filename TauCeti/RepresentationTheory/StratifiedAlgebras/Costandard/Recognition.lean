@@ -45,7 +45,7 @@ variable [LE I] (E : I → ModuleCat.{v} R) (i : I)
 
 /-- If the quotient by a submodule has a flag by subobjects of excluded injectives,
 the submodule contains the costandard. Only the labels of the factors need injectivity. -/
-theorem costandard_le_of_hasFiniteFlag_quotient {s : Set I}
+theorem cotraceFamily_le_of_hasFiniteFlag_quotient {s : Set I}
     {F : ExactStructure (ModuleCat.{v} R)} {K : Submodule R (E i)}
     (hK : F.hasFiniteFlag (ObjectProperty.ofObjOn W s) (ModuleCat.of R (E i ⧸ K)))
     (hs : ∀ j ∈ s, ¬ j ≤ i) (hE : ∀ j ∈ s, Injective (E j))
@@ -63,8 +63,9 @@ theorem costandard_le_of_hasFiniteFlag_quotient {s : Set I}
   simpa only [ModuleCat.hom_comp, costandardι_hom, ModuleCat.hom_ofHom,
     ModuleCat.hom_zero] using congrArg ModuleCat.Hom.hom hz
 
-/-- Left orthogonality to the excluded family gives the reverse containment.
-The map being tested need not be monic. -/
+/-- If every map from `N` to an excluded module `E j` vanishes and the cokernel of
+`u : N ⟶ E i` has a flag by subobjects of excluded injectives, the image of `u` is the
+costandard submodule of `E i`. The map need not be monic. -/
 theorem range_eq_cotraceFamily_of_hasFiniteFlag {N : ModuleCat.{v} R} (u : N ⟶ E i)
     (hN : ∀ j, ¬ j ≤ i → ∀ f : N ⟶ E j, f = 0)
     {s : Set I} (hs : ∀ j ∈ s, ¬ j ≤ i) (hE : ∀ j ∈ s, Injective (E j))
@@ -73,27 +74,9 @@ theorem range_eq_cotraceFamily_of_hasFiniteFlag {N : ModuleCat.{v} R} (u : N ⟶
       (ModuleCat.of R (E i ⧸ LinearMap.range u.hom)))
     (hu : ∀ j ∈ s, ∃ v : W j ⟶ E j, Mono v) :
     LinearMap.range u.hom = Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i) := by
-  refine le_antisymm ?_ (costandard_le_of_hasFiniteFlag_quotient E i hk hs hE hu)
+  refine le_antisymm ?_ (cotraceFamily_le_of_hasFiniteFlag_quotient E i hk hs hE hu)
   exact (Module.range_le_cotraceFamily_iff_comp_eq_zero
     (fun j : {j // ¬j ≤ i} ↦ E j) _ _ u).mpr fun j f ↦ hN j j.property (u ≫ f)
-
-/-- A monomorphism with costandard image identifies its source with the costandard. -/
-noncomputable def costandardIsoOfRangeEq {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
-    (h : LinearMap.range u.hom =
-      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
-    N ≅ costandard E i :=
-  ((LinearEquiv.ofInjective u.hom ((ModuleCat.mono_iff_injective u).mp inferInstance)).trans
-    (LinearEquiv.ofEq _ _ h)).toModuleIso
-
-/-- The recognition isomorphism recovers the original embedding. -/
-@[reassoc (attr := simp)]
-theorem costandardIsoOfRangeEq_hom_ι {N : ModuleCat.{v} R} (u : N ⟶ E i) [Mono u]
-    (h : LinearMap.range u.hom =
-      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
-    (costandardIsoOfRangeEq E i u h).hom ≫ costandardι E i = u := by
-  apply ModuleCat.hom_ext
-  rw [ModuleCat.hom_comp, costandardι_hom]
-  exact LinearMap.ext fun _ ↦ rfl
 
 end
 
@@ -103,17 +86,18 @@ variable [Preorder I] (D : LabelledCovers.{u, v} R I) {E : I → ModuleCat.{v} R
 
 include hι
 
-/-- Lower support and strict upper cokernel flags identify the images inside the envelopes. -/
-theorem range_eq_cotraceFamily_of_triangular
-    (hs : ∀ i, D.supportedOn (Set.Iic i) (W i))
-    (hk : ∀ i, F.hasFiniteFlag (ObjectProperty.ofObjOn W (Set.Ioi i))
-      (ModuleCat.of R (E i ⧸ LinearMap.range (u i).hom))) (i : I) :
+/-- If `W i` is supported on labels at most `i` and the cokernel of `u i` has a flag
+by `W j` with `i < j`, the image of `u i` is the costandard submodule of `E i`. -/
+theorem range_eq_cotraceFamily_of_triangular (i : I)
+    (hs : D.supportedOn (Set.Iic i) (W i))
+    (hk : F.hasFiniteFlag (ObjectProperty.ofObjOn W (Set.Ioi i))
+      (ModuleCat.of R (E i ⧸ LinearMap.range (u i).hom))) :
     LinearMap.range (u i).hom =
       Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i) :=
   range_eq_cotraceFamily_of_hasFiniteFlag E i (u i)
-    (fun j hj ↦ D.hom_eq_zero_of_supportedOn (hι j) (hs i) hj)
+    (fun j hj ↦ D.hom_eq_zero_of_supportedOn (hι j) hs hj)
     (s := Set.Ioi i) (fun _ hj ↦ not_le_of_gt hj) (fun _ _ ↦ inferInstance)
-    (hk i) (fun j _ ↦ ⟨u j, inferInstance⟩)
+    hk (fun j _ ↦ ⟨u j, inferInstance⟩)
 
 /-- The cokernels of the canonical costandard inclusions inherit the strict upper flags. -/
 theorem hasFiniteFlag_costandardObjects_of_triangular
@@ -122,7 +106,7 @@ theorem hasFiniteFlag_costandardObjects_of_triangular
       (ModuleCat.of R (E i ⧸ LinearMap.range (u i).hom))) (i : I) :
     F.hasFiniteFlag (costandardObjects E (Set.Ioi i))
       (ModuleCat.of R (E i ⧸ LinearMap.range (costandardι E i).hom)) := by
-  have he := range_eq_cotraceFamily_of_triangular D hι u hs hk
+  have he := fun j ↦ range_eq_cotraceFamily_of_triangular D hι u j (hs j) (hk j)
   have hW : costandardObjects E (Set.Ioi i) = ObjectProperty.ofObjOn W (Set.Ioi i) :=
     ObjectProperty.ofObjOn_congr fun j _ ↦ ⟨(costandardIsoOfRangeEq E j (u j) (he j)).symm⟩
   rw [hW, costandardι_hom, Submodule.range_subtype, ← he i]
