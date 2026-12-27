@@ -28,8 +28,8 @@ The integral of the absolute Perron kernel costs another. This permits the full 
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., §§17–20, for Perron inversion
   and the application of zero-free regions to primes in progressions.
 * `TauCeti.exists_norm_logDeriv_LFunction_le_of_zeroFree_box` supplies the finite-height
-  analytic bound. The vertical integral uses the exact mass in
-  `TauCeti.integral_norm_perronIntegrand`.
+  analytic bound. The vertical integral uses the logarithmic estimate in
+  `TauCeti.norm_intervalIntegral_vertical_le`.
 -/
 
 public section
@@ -47,17 +47,17 @@ theorem exists_norm_sum_mul_vonMangoldt_le_of_zeroFree_box {δ : ℝ} (hδ : 0 <
       ∀ {x σ : ℝ}, 3 ≤ x → (q : ℝ) ≤ 2 * x → 1 / 2 ≤ σ → σ + δ ≤ 1 →
         (∀ z : ℂ, σ < z.re → |z.im| ≤ 2 * x → χ.LFunction z ≠ 0) →
         ‖∑ n ∈ Ioc 0 ⌊x⌋₊, χ n * (Λ n : ℂ)‖ ≤ C * x ^ (σ + δ) * Real.log x ^ 2 := by
-  obtain ⟨A, hA, hp⟩ := exists_norm_sum_Ioc_floor_le_of_differentiableAt_LSeries
+  obtain ⟨A, hA, hp⟩ := exists_norm_sum_Ioc_floor_le_of_eq_LSeries_of_differentiableAt
   obtain ⟨B, hB, hb⟩ := exists_norm_logDeriv_LFunction_le_of_zeroFree_box
   let D := B * (1 + 1 / δ ^ 2)
   have hD : 0 < D := by dsimp [D]; positivity
-  refine ⟨A + (6 + 4 * Real.exp 1) * D * 2, by positivity, ?_⟩
+  refine ⟨A + (8 + 4 * Real.exp 1) * D * 2, by positivity, ?_⟩
   intro q _ χ hχ x σ hx hq hσ hσδ hzero
   have hx₀ : 0 < x := by linarith
   have he (s : ℂ) (hs : 1 < s.re) :
-      LSeries (fun n ↦ χ n * (Λ n : ℂ)) s = -logDeriv χ.LFunction s := by
-    rw [χ.logDeriv_LFunction_eq_neg_LSeries hs, neg_neg]
-    rfl
+      LSeries (fun n ↦ χ n * (Λ n : ℂ)) s = (-logDeriv χ.LFunction) s := by
+    rw [Pi.neg_apply, χ.logDeriv_LFunction_eq_neg_LSeries hs, neg_neg]
+    simp only [Pi.mul_def]
   have hlog : Real.log (2 * x) ≤ 2 * Real.log x := by
     rw [Real.log_mul (by norm_num) hx₀.ne', two_mul]
     exact add_le_add_left (Real.log_le_log two_pos (by linarith)) _
@@ -69,7 +69,8 @@ theorem exists_norm_sum_mul_vonMangoldt_le_of_zeroFree_box {δ : ℝ} (hδ : 0 <
     rw [Pi.neg_apply, norm_neg]
     exact (hb χ hχ hq hσ hδ hzero hs (by linarith)).trans (mul_le_mul_of_nonneg_left hlog hD.le)
   have hpow := Real.one_le_rpow (show 1 ≤ x by linarith) (show 0 ≤ σ + δ by linarith)
-  refine (hp _ (fun n _ ↦ χ.norm_mul_vonMangoldt_le n) _ he hx (by linarith) hσδ hF).trans ?_
+  refine (hp _ (fun n _ ↦ χ.norm_mul_vonMangoldt_le n) (-logDeriv χ.LFunction)
+    he hx (by linarith) hσδ hF).trans ?_
   linarith [mul_le_mul_of_nonneg_left hpow (show 0 ≤ A * Real.log x ^ 2 by positivity)]
 
 /-- For a nonprincipal character, GRH gives a square-root bound with an arbitrary
