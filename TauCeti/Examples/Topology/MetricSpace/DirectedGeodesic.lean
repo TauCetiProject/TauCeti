@@ -27,26 +27,58 @@ assigned negative infinity. The diagonal retains value zero. -/
 noncomputable def truncatedDirichletMetric (p q : ℝ × ℝ) : EReal :=
   if p.2 < 0 ∧ p ≠ q then ⊥ else dirichletMetric p q
 
+/-- The cutoff applies only to off-diagonal steps starting before zero. -/
+theorem truncatedDirichletMetric_def (p q : ℝ × ℝ) :
+    truncatedDirichletMetric p q = if p.2 < 0 ∧ p ≠ q then ⊥ else dirichletMetric p q :=
+  by rfl
+
+/-- A stationary step costs zero even before the cutoff. -/
+@[simp] theorem truncatedDirichletMetric_self (p : ℝ × ℝ) :
+    truncatedDirichletMetric p p = 0 := by
+  simp [truncatedDirichletMetric_def]
+
+/-- A nonstationary step from negative time has value negative infinity. -/
+@[simp] theorem truncatedDirichletMetric_of_neg {p q : ℝ × ℝ} (h : p.2 < 0) (hne : p ≠ q) :
+    truncatedDirichletMetric p q = ⊥ := by
+  simp [truncatedDirichletMetric_def, h, hne]
+
+/-- From time zero onward the cutoff leaves the Dirichlet metric unchanged. -/
+@[simp] theorem truncatedDirichletMetric_of_nonneg {p : ℝ × ℝ} (h : 0 ≤ p.2) (q : ℝ × ℝ) :
+    truncatedDirichletMetric p q = dirichletMetric p q := by
+  simp [truncatedDirichletMetric_def, h.not_gt]
+
 /-- Suppressing steps from negative times preserves the reverse triangle inequality. -/
 theorem isNegativeDirectedMetric_truncatedDirichletMetric :
     IsNegativeDirectedMetric truncatedDirichletMetric where
-  self p := by simp [truncatedDirichletMetric]
+  self := truncatedDirichletMetric_self
   ne_top p q := by
-    unfold truncatedDirichletMetric
+    rw [truncatedDirichletMetric_def]
     split
     · exact bot_ne_top
     · exact isNegativeDirectedMetric_dirichletMetric.ne_top p q
   triangle p q r := by
     by_cases hpq : p = q
     · subst q
-      simp [truncatedDirichletMetric]
+      simp
     by_cases hp : p.2 < 0
-    · simp [truncatedDirichletMetric, hp, hpq]
+    · rw [truncatedDirichletMetric_of_neg hp hpq]
+      simp
+    have hp₀ := le_of_not_gt hp
     by_cases hq : q.2 < 0
     · have h := dirichletMetric_of_not_lt (not_lt.mpr (hq.le.trans (le_of_not_gt hp))) hpq
-      simp [truncatedDirichletMetric, hp, h]
-    simpa [truncatedDirichletMetric, hp, hq] using
+      simp [hp₀, h]
+    simpa [hp₀, le_of_not_gt hq] using
       isNegativeDirectedMetric_dirichletMetric.triangle p q r
+
+/-- The cutoff preserves path length on intervals starting at nonnegative time. -/
+theorem directedPathLength_truncatedDirichletMetric_of_nonneg
+    {γ : ℝ → ℝ} {s t : ℝ} (hs : 0 ≤ s) :
+    directedPathLength truncatedDirichletMetric γ s t =
+      directedPathLength dirichletMetric γ s t := by
+  rw [directedPathLength_def, directedPathLength_def]
+  refine iInf_congr fun n => iInf_congr fun τ => iInf_congr fun hτ =>
+    iInf_congr fun h₀ => iInf_congr fun _ => Finset.sum_congr rfl fun i _ => ?_
+  exact truncatedDirichletMetric_of_nonneg (hs.trans (h₀ ▸ hτ.monotone (Fin.zero_le _))) _
 
 /-- On a nontrivial interval every path starting before zero is geodesic.
 For later starts precisely the affine paths are geodesic. -/
@@ -56,22 +88,15 @@ theorem isDirectedGeodesic_truncatedDirichletMetric_iff
       s < 0 ∨ ∀ r ∈ Icc s t, γ r = γ s + (r - s) / (t - s) * (γ t - γ s) := by
   by_cases hs : s < 0
   · have h : truncatedDirichletMetric (γ s, s) (γ t, t) = ⊥ := by
-      simp [truncatedDirichletMetric, hs, hst.ne]
+      exact truncatedDirichletMetric_of_neg hs (fun e => hst.ne (congrArg Prod.snd e))
     rw [isDirectedGeodesic_iff, h, eq_bot_iff]
     exact iff_of_true ((directedPathLength_le _ _ hst).trans_eq h) (Or.inl hs)
-  have hlen : directedPathLength truncatedDirichletMetric γ s t =
-      directedPathLength dirichletMetric γ s t := by
-    rw [directedPathLength_def, directedPathLength_def]
-    refine iInf_congr fun n => iInf_congr fun τ => iInf_congr fun hτ =>
-      iInf_congr fun h₀ => iInf_congr fun _ => Finset.sum_congr rfl fun i _ => ?_
-    have hi : 0 ≤ τ i.castSucc := (le_of_not_gt hs).trans (h₀ ▸ hτ.monotone (Fin.zero_le _))
-    simp [truncatedDirichletMetric, hi.not_gt]
   rw [or_iff_right hs, ← isDirectedGeodesic_dirichletMetric_iff hst,
-    isDirectedGeodesic_iff, hlen, isDirectedGeodesic_iff]
-  simp [truncatedDirichletMetric, hs]
+    isDirectedGeodesic_iff, directedPathLength_truncatedDirichletMetric_of_nonneg (le_of_not_gt hs),
+    truncatedDirichletMetric_of_nonneg (le_of_not_gt hs), isDirectedGeodesic_iff]
 
 /-- The parabola is geodesic from time −1 to 1 but its restriction to [0, 1] is not. -/
-theorem isDirectedGeodesic_sq_not_restrict :
+theorem isDirectedGeodesic_and_not_isDirectedGeodesic_truncatedDirichletMetric_sq :
     IsDirectedGeodesic truncatedDirichletMetric (fun r => r ^ 2) (-1) 1 ∧
       ¬ IsDirectedGeodesic truncatedDirichletMetric (fun r => r ^ 2) 0 1 := by
   rw [isDirectedGeodesic_truncatedDirichletMetric_iff (by norm_num),
