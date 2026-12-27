@@ -265,6 +265,14 @@ theorem isHyperbolicRelativeToFamily_iff_of_isEmpty [IsEmpty ι] :
   ⟨fun h ↦ by simpa using h.isHyperbolicRelativeTo,
     fun h ↦ ⟨pairwiseNotConj_of_isEmpty P, by simpa⟩⟩
 
+/-- Hyperbolicity relative to a family is invariant under group isomorphisms. -/
+theorem _root_.MulEquiv.isHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
+    IsHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
+      IsHyperbolicRelativeToFamily P := by
+  rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
+    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
+    φ.isHyperbolicRelativeTo_image_map_iff]
+
 namespace IsHyperbolicRelativeToFamily
 
 /-- The members of a peripheral family are infinite. -/
@@ -281,23 +289,14 @@ theorem finite (h : IsHyperbolicRelativeToFamily P) : Finite ι := by
     obtain ⟨g, hg⟩ := hP _ (apply_mem_familyConjugates P i)
     rw [← Subgroup.toConjAct_smul_eq_mulAut_conj_smul] at hg
     exact ⟨_, hg, orbitRel.Quotient.quotient_smul_eq⟩
-  exact .of_injective_finite_range (pairwiseNotConj_iff_injective.1 h.pairwiseNotConj)
+  exact .of_injective_finite_range (pairwiseNotConj_iff_injective_mk.1 h.pairwiseNotConj)
 
 /-- Hyperbolicity relative to a family is transported along group isomorphisms. -/
 theorem map (h : IsHyperbolicRelativeToFamily P) (φ : G ≃* H) :
     IsHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
-  ⟨(pairwiseNotConj_map_iff φ).2 h.pairwiseNotConj,
-    image_map_familyConjugates φ P ▸ h.isHyperbolicRelativeTo.map φ⟩
+  φ.isHyperbolicRelativeToFamily_map_iff.2 h
 
 end IsHyperbolicRelativeToFamily
-
-/-- Hyperbolicity relative to a family is invariant under group isomorphisms. -/
-theorem _root_.MulEquiv.isHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
-    IsHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
-      IsHyperbolicRelativeToFamily P := by
-  rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
-    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
-    φ.isHyperbolicRelativeTo_image_map_iff]
 
 /-! ### The two extreme cases -/
 

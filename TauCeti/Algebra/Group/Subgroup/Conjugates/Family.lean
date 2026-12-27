@@ -94,7 +94,7 @@ def PairwiseNotConj (P : ι → Subgroup G) : Prop :=
   Injective fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
 
 /-- A family is pairwise non-conjugate if and only if the map to conjugacy classes is injective. -/
-theorem pairwiseNotConj_iff_injective : PairwiseNotConj P ↔
+theorem pairwiseNotConj_iff_injective_mk : PairwiseNotConj P ↔
     Injective fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G)) := Iff.rfl
 
 /-- In a pairwise non-conjugate family, conjugate members have the same index. -/

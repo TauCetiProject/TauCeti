@@ -189,14 +189,6 @@ theorem IsDynamicallyHyperbolicRelativeToFamily.infinite_apply
     (h : IsDynamicallyHyperbolicRelativeToFamily P) (i : ι) : Infinite (P i) :=
   h.isDynamicallyHyperbolicRelativeTo.infinite_of_mem (apply_mem_familyConjugates P i)
 
-/-- Hyperbolicity relative to a family in the dynamical sense is transported along group
-isomorphisms. -/
-theorem IsDynamicallyHyperbolicRelativeToFamily.map
-    (h : IsDynamicallyHyperbolicRelativeToFamily P) (φ : G ≃* H) :
-    IsDynamicallyHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
-  ⟨(pairwiseNotConj_map_iff φ).2 h.pairwiseNotConj,
-    image_map_familyConjugates φ P ▸ h.isDynamicallyHyperbolicRelativeTo.map φ⟩
-
 /-- Hyperbolicity relative to a family in the dynamical sense is invariant under group
 isomorphisms. -/
 theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
@@ -205,5 +197,12 @@ theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeToFamily_map_iff (φ : G 
   rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
     pairwiseNotConj_map_iff, ← image_map_familyConjugates,
     φ.isDynamicallyHyperbolicRelativeTo_image_map_iff]
+
+/-- Hyperbolicity relative to a family in the dynamical sense is transported along group
+isomorphisms. -/
+theorem IsDynamicallyHyperbolicRelativeToFamily.map
+    (h : IsDynamicallyHyperbolicRelativeToFamily P) (φ : G ≃* H) :
+    IsDynamicallyHyperbolicRelativeToFamily fun i ↦ (P i).map φ.toMonoidHom :=
+  φ.isDynamicallyHyperbolicRelativeToFamily_map_iff.2 h
 
 end Group
