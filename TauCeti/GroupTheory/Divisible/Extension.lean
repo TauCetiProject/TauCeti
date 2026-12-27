@@ -30,6 +30,8 @@ commutative monoid (`AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy` 
 Grothendieck groups, between which the induced map is again injective. Applied to the power maps of
 the Grothendieck group, this shows that homomorphisms from a torsion-free commutative monoid into a
 divisible commutative group have roots of all orders (`MonoidHom.exists_pow_eq_of_isRootableBy`).
+In particular restriction to a submonoid is surjective on homomorphisms into a divisible group
+(`MonoidHom.domRestrict_surjective_of_isRootableBy`).
 
 In particular the values of a homomorphism into a divisible group can be prescribed on any family
 of `ℤ`-linearly independent elements of an abelian group
@@ -121,6 +123,14 @@ theorem exists_comp_eq_of_injective_of_isRootableBy {M N A : Type*} [CommMonoid 
     (f := f.toAdditive) hf χ.toAdditive
   exact ⟨MonoidHom.toAdditive.symm F, MonoidHom.ext fun x ↦
     congrArg Additive.toMul (DFunLike.congr_fun hF (Additive.ofMul x))⟩
+
+/-- Every homomorphism from a submonoid `S` of a cancellative commutative monoid into a divisible
+commutative group is the restriction of a homomorphism on the whole monoid. -/
+theorem domRestrict_surjective_of_isRootableBy {M A σ : Type*} [CommMonoid M] [IsCancelMul M]
+    [CommGroup A] [IsRootableBy A ℕ] [SetLike σ M] [SubmonoidClass σ M] (S : σ) :
+    Function.Surjective fun χ : M →* A ↦ χ.domRestrict S := fun χ ↦
+  exists_comp_eq_of_injective_of_isRootableBy (f := SubmonoidClass.subtype S)
+    Subtype.val_injective χ
 
 open Algebra GrothendieckGroup in
 /-- A homomorphism from a torsion-free commutative monoid into a divisible commutative group has an
