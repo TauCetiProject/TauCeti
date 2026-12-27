@@ -150,19 +150,10 @@ noncomputable abbrev coverTwistRotation (hmN : m ∣ N) :
   kummerTwistRotation hy hgen _ _ _ _ _
     fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ
 
-omit [NeZero m] in
-include hS hR hnegR in
-/-- The cover function is not the constant `-1`, since it has a zero at `n • R`. -/
-private theorem coverFunction_ne_neg_one :
-    (W.coverFunction n R : W.FunctionField) ≠ -1 := fun h ↦ by
-  have h1 := W.ord_coverFunction_zsmul_eq_one n R hS hR hnegR
-  rw [h, Place.ord_neg, Place.ord_one] at h1
-  exact zero_ne_one h1
-
 /-- **Different roots of unity give different rotations of the reflection twist.** -/
 theorem coverTwistRotation_injective (hmN : m ∣ N) :
     Function.Injective (coverTwistRotation hgen hy hS hR hnegR hξ hN htrace hmN) :=
-  kummerTwistRotation_injective _ _ _ _ _ _ _ _ (coverFunction_ne_neg_one hS hR hnegR)
+  kummerTwistRotation_injective _ _ _ _ _ _ _ _ (W.coverFunction_ne_neg_one n R hS hR hnegR)
 
 /-- **The quotient maps between reflection twists.** For `d ∣ m`, the quotient map
 `(P, Y) ↦ (P, Y ^ (m / d))` from the cover `Y ^ m = f` to the cover `Y ^ d = f` descends to the
@@ -407,7 +398,7 @@ noncomputable def coverTwistRotationEquiv :
   kummerTwistRotationEquiv hy hgen _ _ _ _ _
     (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
     (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
-    (coverFunction_ne_neg_one hS hR hnegR)
+    (W.coverFunction_ne_neg_one n R hS hR hnegR)
     (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
 
 /-- A root of unity acts on the reflection twist as the rotation. -/
@@ -435,7 +426,7 @@ theorem finrank_eq_of_algebraMap_eq_coverTwistBase :
   finrank_eq_of_algebraMap_eq_kummerTwistBase hy hgen _ _ _ _ _
     (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ) _ e
     (fun f ↦ (hB f).trans (by rw [coverTwistBase, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply]))
-    (coverFunction_ne_neg_one hS hR hnegR) (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
+    (W.coverFunction_ne_neg_one n R hS hR hnegR) (hξ.pow (by omega) (Nat.div_mul_cancel hmN).symm)
 
 include hB hmN in
 /-- The reflection twist is a finite extension of the function field of the twisted curve. -/
