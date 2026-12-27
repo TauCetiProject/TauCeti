@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Algebra.Basic
 public import Mathlib.NumberTheory.Padics.Complex
-public import Mathlib.Topology.Algebra.Field
+public import TauCeti.Topology.Algebra.IntermediateField
 public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.RingTheory.Perfectoid.Field
-import Mathlib.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Padics.Complex.Basic
@@ -36,8 +38,8 @@ Such a sum is a `p`-th power modulo `p`.
 
 * `TauCeti.Perfectoid.mem_padicCyclotomic_iff`: its elements are the limits of elements of
   `ℚ_p(μ_{p^∞})`.
-* `TauCeti.Perfectoid.padicCyclotomic_le_iff`: it is the smallest closed subfield of `ℂ_p` that
-  contains `ℚ_p(μ_{p^∞})`.
+* `TauCeti.Perfectoid.padicCyclotomic_le_iff`: it is the smallest closed intermediate field of
+  `ℂ_p` that contains `ℚ_p(μ_{p^∞})`.
 * `TauCeti.Perfectoid.mem_padicCyclotomic_of_pow_eq_one`: it contains the roots of unity of
   `p`-power order.
 * `TauCeti.Perfectoid.isPerfectoidField_padicCyclotomic`: it is a perfectoid field.
@@ -65,36 +67,33 @@ variable (p : ℕ) [Fact p.Prime]
 
 /-- The completed cyclotomic field: the closure in `ℂ_p` of the field generated over `ℚ_p` by all
 roots of unity of `p`-power order, `TauCeti.cyclotomicTower p ℚ_[p] ℂ_[p]`. -/
-def padicCyclotomic : Subfield ℂ_[p] :=
-  (cyclotomicTower p ℚ_[p] ℂ_[p]).toSubfield.topologicalClosure
+def padicCyclotomic : IntermediateField ℚ_[p] ℂ_[p] :=
+  (cyclotomicTower p ℚ_[p] ℂ_[p]).topologicalClosure
 
 /-- The completed cyclotomic field is the topological closure of `ℚ_p(μ_{p^∞})` in `ℂ_p`. -/
 theorem padicCyclotomic_def :
-    padicCyclotomic p = (cyclotomicTower p ℚ_[p] ℂ_[p]).toSubfield.topologicalClosure := (rfl)
+    padicCyclotomic p = (cyclotomicTower p ℚ_[p] ℂ_[p]).topologicalClosure := (rfl)
 
 /-- The elements of the completed cyclotomic field are the limits of elements of `ℚ_p(μ_{p^∞})`. -/
 theorem mem_padicCyclotomic_iff {z : ℂ_[p]} :
-    z ∈ padicCyclotomic p ↔ z ∈ closure (cyclotomicTower p ℚ_[p] ℂ_[p] : Set ℂ_[p]) := .rfl
+    z ∈ padicCyclotomic p ↔ z ∈ closure (cyclotomicTower p ℚ_[p] ℂ_[p] : Set ℂ_[p]) :=
+  IntermediateField.mem_topologicalClosure_iff _
 
 /-- The completed cyclotomic field contains `ℚ_p(μ_{p^∞})`. -/
 theorem cyclotomicTower_le_padicCyclotomic :
-    (cyclotomicTower p ℚ_[p] ℂ_[p]).toSubfield ≤ padicCyclotomic p :=
-  Subfield.le_topologicalClosure _
+    (cyclotomicTower p ℚ_[p] ℂ_[p]) ≤ padicCyclotomic p :=
+  IntermediateField.le_topologicalClosure _
 
 /-- The completed cyclotomic field is closed in `ℂ_p`. -/
 theorem isClosed_padicCyclotomic : IsClosed (padicCyclotomic p : Set ℂ_[p]) :=
-  Subfield.isClosed_topologicalClosure _
+  IntermediateField.isClosed_topologicalClosure _
 
-/-- The completed cyclotomic field is the smallest closed subfield of `ℂ_p` that contains
+/-- The completed cyclotomic field is the smallest closed intermediate field of `ℂ_p` that contains
 `ℚ_p(μ_{p^∞})`. -/
-theorem padicCyclotomic_le_iff {F : Subfield ℂ_[p]} (hF : IsClosed (F : Set ℂ_[p])) :
-    padicCyclotomic p ≤ F ↔ (cyclotomicTower p ℚ_[p] ℂ_[p]).toSubfield ≤ F :=
-  ⟨(cyclotomicTower_le_padicCyclotomic p).trans, fun h ↦ Subfield.topologicalClosure_minimal _ h hF⟩
-
-/-- The completed cyclotomic field contains `ℚ_p`. -/
-theorem algebraMap_mem_padicCyclotomic (x : ℚ_[p]) :
-    algebraMap ℚ_[p] ℂ_[p] x ∈ padicCyclotomic p :=
-  cyclotomicTower_le_padicCyclotomic p ((cyclotomicTower p ℚ_[p] ℂ_[p]).algebraMap_mem x)
+theorem padicCyclotomic_le_iff {F : IntermediateField ℚ_[p] ℂ_[p]} (hF : IsClosed (F : Set ℂ_[p])) :
+    padicCyclotomic p ≤ F ↔ (cyclotomicTower p ℚ_[p] ℂ_[p]) ≤ F :=
+  ⟨(cyclotomicTower_le_padicCyclotomic p).trans,
+    fun h ↦ IntermediateField.topologicalClosure_minimal _ h hF⟩
 
 /-- The completed cyclotomic field contains the roots of unity of `p`-power order. -/
 theorem mem_padicCyclotomic_of_pow_eq_one {z : ℂ_[p]} {n : ℕ} (hz : z ^ p ^ n = 1) :
@@ -104,16 +103,7 @@ theorem mem_padicCyclotomic_of_pow_eq_one {z : ℂ_[p]} {n : ℕ} (hz : z ^ p ^ 
 /-- The norm of the completed cyclotomic field is the norm of `ℂ_p`. -/
 private theorem norm_coe (x : padicCyclotomic p) : ‖(x : ℂ_[p])‖ = ‖x‖ := rfl
 
-private theorem norm_natCast_self : ‖(p : padicCyclotomic p)‖ = (p : ℝ)⁻¹ := by
-  rw [← norm_coe, SubringClass.coe_natCast, PadicComplex.norm_p]
-
-instance : NontriviallyNormedField (padicCyclotomic p) where
-  __ := (inferInstance : NormedField (padicCyclotomic p))
-  non_trivial := by
-    refine ⟨(p : padicCyclotomic p)⁻¹, ?_⟩
-    rw [norm_inv, norm_natCast_self, inv_inv]
-    exact_mod_cast (Fact.out : p.Prime).one_lt
-
+/-- The completed cyclotomic field is complete for the induced norm. -/
 instance : CompleteSpace (padicCyclotomic p) :=
   (isClosed_padicCyclotomic p).completeSpace_coe
 
@@ -127,10 +117,10 @@ private theorem exists_norm_sub_sum_le {m : ℕ} {ζ x : ℂ_[p]}
   have hp : p.Prime := Fact.out
   have hπφ : ‖ζ - 1‖ ^ (p ^ (m + 1)).totient = (p : ℝ)⁻¹ :=
     PadicComplex.norm_p p ▸ hζ.norm'_sub_one_pow_totient_prime_pow
-  have hπ1 : ‖ζ - 1‖ ≤ 1 := by
-    refine le_of_not_gt fun h ↦ ?_
-    exact (one_le_pow₀ h.le).not_gt
-      (hπφ ▸ inv_lt_one_of_one_lt₀ (mod_cast hp.one_lt : (1 : ℝ) < p))
+  have hπ1 : ‖ζ - 1‖ ≤ 1 :=
+    (pow_le_one_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.mpr
+      (pow_pos hp.pos (m + 1))).ne').1
+      (hπφ ▸ inv_le_one_of_one_le₀ (mod_cast hp.one_lt.le : (1 : ℝ) ≤ p))
   have : NeZero (p ^ (m + 1)) := ⟨(pow_pos hp.pos _).ne'⟩
   obtain ⟨a, rfl⟩ := hζ.exists_sum_smul_sub_one_pow_eq hx
   have hb : ∀ i, ∃ b : ℕ, i ∈ Finset.range (p ^ (m + 1)).totient →
@@ -143,7 +133,7 @@ private theorem exists_norm_sub_sum_le {m : ℕ} {ζ x : ℂ_[p]}
       (Finset.mem_range.1 hi)
     let c : ℤ_[p] := ⟨a i, ha1⟩
     refine ⟨c.appr 1, fun _ ↦ ?_⟩
-    have := (PadicInt.norm_le_pow_iff_mem_span_pow _ 1).2 (PadicInt.appr_spec 1 c)
+    have := c.norm_sub_appr_le 1
     rw [PadicInt.norm_def, PadicInt.coe_sub, PadicInt.coe_natCast, norm_sub_rev] at this
     exact this.trans_eq (by simp)
   choose b hb using hb
@@ -183,7 +173,8 @@ private theorem exists_one_lt_norm_lt {ε : ℝ} (hε : 1 < ε) :
     rw [norm_inv, inv_pow, hζ.norm'_sub_one_pow_totient_prime_pow, PadicComplex.norm_p, inv_inv]
   refine ⟨⟨(ζ - 1)⁻¹, inv_mem (sub_mem (mem_padicCyclotomic_of_pow_eq_one p hζ.pow_eq_one)
     (one_mem _))⟩, ?_, ?_⟩
-  · refine lt_of_not_ge fun h ↦ (pow_le_one₀ (norm_nonneg _) h (n := φ)).not_gt ?_
+  · apply (one_lt_pow_iff_of_nonneg (norm_nonneg _) (Nat.totient_pos.mpr
+      (pow_pos hp.pos (m + 1))).ne').1
     rw [← norm_coe, hn]
     exact mod_cast hp.one_lt
   · refine lt_of_pow_lt_pow_left₀ φ (zero_le_one.trans hε.le) ?_
@@ -220,8 +211,7 @@ private theorem exists_norm_sum_pow_sub_le {x : ℂ_[p]} (hx : x ∈ padicCyclot
 `p`-adic Hodge theory*, Example 3.6). -/
 instance isPerfectoidField_padicCyclotomic : IsPerfectoidField p (padicCyclotomic p) := by
   have hp : p.Prime := Fact.out
-  have hnp1 : ‖(p : padicCyclotomic p)‖ < 1 :=
-    norm_natCast_self p ▸ inv_lt_one_of_one_lt₀ (mod_cast hp.one_lt)
+  have hnp1 : ‖(p : padicCyclotomic p)‖ < 1 := TauCeti.norm_natCast_p_lt_one (p := p)
   refine isPerfectoidField_iff.2 ⟨fun ε hε ↦ exists_one_lt_norm_lt p hε, hnp1, ?_⟩
   have hle (w : padicCyclotomic p) :
       w ∈ TauCeti.Huber.powerBoundedSubring (padicCyclotomic p) ↔ ‖w‖ ≤ 1 := by
@@ -243,7 +233,7 @@ instance isPerfectoidField_padicCyclotomic : IsPerfectoidField p (padicCyclotomi
   refine ⟨Ideal.Quotient.mk _ (∑ i ∈ Finset.range d, (b i : O) * (e - 1) ^ i), ?_⟩
   refine (mk_sum_sub_one_pow_pow p e d b).trans (Ideal.Quotient.eq.2
     (Ideal.mem_span_singleton.2 (TauCeti.Huber.powerBoundedSubring.dvd_iff_norm_le.2 ?_)))
-  rw [SubringClass.coe_natCast, norm_natCast_self, ← norm_coe]
+  rw [SubringClass.coe_natCast, TauCeti.norm_natCast_p (p := p), ← norm_coe]
   simpa [e] using hb
 
 end TauCeti.Perfectoid

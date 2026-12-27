@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Algebra.Ring.Idempotent
 
 /-!
@@ -65,6 +66,7 @@ Under a multiplicative norm, if `1 < ‖a‖` and `0 < B ≤ ‖b‖`, then `B <
 (`TauCeti.lt_norm_mul_of_one_lt_norm_of_le_norm`). If moreover `‖1‖ = 1`, `‖π‖ ^ (d * e) = c⁻¹`
 with `0 < c ≠ 1` and every `‖bᵢ‖ ^ d` lies in `c ^ ℤ`, then the terms `bᵢ πⁱ`, `i < e`, have
 pairwise distinct norms (`TauCeti.pairwise_norm_mul_pow_ne`), as for a `π`-adic expansion.
+For an ultrametric norm, `TauCeti.norm_mul_pow_le_norm_sum` bounds each term by the sum.
 -/
 
 public section
@@ -600,6 +602,26 @@ theorem pairwise_norm_mul_pow_ne {L : Type*} [SeminormedRing L] [NormMulClass L]
   rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hie),
     Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hje)] at h_mod
   exact hij (by exact_mod_cast h_mod)
+
+/-- For an ultrametric multiplicative norm and `0 < c`, `c ≠ 1`, if `‖π‖ ^ (d * e) = c⁻¹` and
+the nonzero coefficients have `d`-th powers of their norms in `c ^ ℤ`, each term with `i < e`
+is bounded by the sum over `j < e`. -/
+theorem norm_mul_pow_le_norm_sum {L : Type*} [SeminormedRing L] [NormMulClass L]
+    [NormOneClass L] [IsUltrametricDist L] {c : ℝ} (hc0 : 0 < c) (hc : c ≠ 1)
+    {π : L} {d e : ℕ} (hπ : ‖π‖ ^ (d * e) = c⁻¹) {b : ℕ → L}
+    (hb : ∀ j < e, b j = 0 ∨ ∃ k : ℤ, ‖b j‖ ^ d = c ^ k) {i : ℕ} (hi : i < e) :
+    ‖b i * π ^ i‖ ≤ ‖∑ j ∈ Finset.range e, b j * π ^ j‖ := by
+  classical
+  by_cases h : b i * π ^ i = 0
+  · simp [h]
+  have hi' : i ∈ {j ∈ Finset.range e | b j * π ^ j ≠ 0} :=
+    Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, h⟩
+  rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
+    (pairwise_norm_mul_pow_ne hc0 hc hπ fun j hj ↦ ?_)]
+  · exact Finset.le_sup' (fun j ↦ ‖b j * π ^ j‖) hi'
+  obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
+  have hj' := Finset.mem_range.1 hj
+  exact ⟨hj', (hb j hj').resolve_left fun h0 ↦ hj0 (by rw [h0, zero_mul])⟩
 
 end TauCeti
 

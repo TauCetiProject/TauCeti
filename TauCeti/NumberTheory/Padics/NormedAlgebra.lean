@@ -110,16 +110,15 @@ theorem norm_smul_pow_le_norm_sum {p : ℕ} [Fact p.Prime] {K : Type*} [NormedFi
     [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K] {π : K} {e : ℕ} {a : ℕ → ℚ_[p]}
     (hπe : ‖π‖ ^ e = (p : ℝ)⁻¹) {i : ℕ} (hi : i < e) :
     ‖a i • π ^ i‖ ≤ ‖∑ j ∈ Finset.range e, a j • π ^ j‖ := by
-  classical
-  by_cases h : a i • π ^ i = 0
-  · simp [h]
-  have hi' : i ∈ {j ∈ Finset.range e | a j • π ^ j ≠ 0} :=
-    Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, h⟩
-  rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
-    (pairwise_norm_smul_pow_ne hπe fun j hj ↦ ?_)]
-  · exact Finset.le_sup' (fun j ↦ ‖a j • π ^ j‖) hi'
-  obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
-  exact ⟨Finset.mem_range.1 hj, fun h0 ↦ hj0 (by simp [h0])⟩
+  simp only [Algebra.smul_def]
+  refine norm_mul_pow_le_norm_sum (c := p) (d := 1) (b := fun j ↦ algebraMap ℚ_[p] K (a j))
+    (by exact_mod_cast (Fact.out : p.Prime).pos)
+    (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') (by rwa [one_mul]) ?_ hi
+  intro j _
+  by_cases h : a j = 0
+  · exact Or.inl (by rw [h, map_zero])
+  exact Or.inr ⟨-(a j).valuation, by
+    rw [pow_one, norm_algebraMap', Padic.norm_eq_zpow_neg_valuation h]⟩
 
 /-- **Integrality of the coefficients of a `π`-adic expansion.** In an ultrametric normed field
 extension of `ℚ_[p]`, if `‖π‖ ^ e = p⁻¹` and `∑ aⱼ πʲ` over `j < e` has norm at most `1`, then each
@@ -133,8 +132,9 @@ theorem norm_le_one_of_norm_sum_smul_pow_le_one {p : ℕ} [Fact p.Prime] {K : Ty
   have hπ0 : 0 < ‖π‖ := (norm_nonneg π).lt_of_ne fun h ↦ by
     rw [← h, zero_pow (Nat.ne_zero_of_lt hi)] at hπe
     exact (inv_pos.2 hp0).ne hπe
-  have hπ1 : ‖π‖ < 1 := lt_of_not_ge fun h ↦
-    (one_le_pow₀ h (n := e)).not_gt (hπe ▸ inv_lt_one_of_one_lt₀ hp1)
+  have hπ1 : ‖π‖ < 1 :=
+    (pow_lt_one_iff_of_nonneg (norm_nonneg _) (Nat.ne_zero_of_lt hi)).1
+      (hπe ▸ inv_lt_one_of_one_lt₀ hp1)
   rcases eq_or_ne (a i) 0 with h | h
   · simp [h]
   have hterm := (norm_smul_pow_le_norm_sum hπe hi).trans hx

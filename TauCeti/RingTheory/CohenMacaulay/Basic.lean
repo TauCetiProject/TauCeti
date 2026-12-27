@@ -64,7 +64,8 @@ variable (R : Type u) [CommRing R] [IsLocalRing R] [Small.{v} R]
 
 /-- An `R`-module `M` over a local ring `R` is *Cohen–Macaulay* if it is zero or its depth equals
 the dimension of its support. This is meant for finite modules over a Noetherian local ring, where
-the depth never exceeds the dimension of the support. Stacks, Definition 10.103.1 (00N3). -/
+the depth of a nonzero module never exceeds the dimension of its support. Stacks, Definition
+10.103.1 (00N3). -/
 @[stacks 00N3]
 def IsCohenMacaulay : Prop :=
   Subsingleton M ∨ (depth (ModuleCat.of R M) : WithBot ℕ∞) = supportDim R M

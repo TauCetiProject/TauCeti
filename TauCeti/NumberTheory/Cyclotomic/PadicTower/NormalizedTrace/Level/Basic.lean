@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Generator.Basic
 
 import TauCeti.Analysis.Normed.Field.NormalizedTrace.KernelInverse
 import TauCeti.Analysis.Normed.Field.Ultra
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.FieldTheory.Galois.Trace
 import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -155,14 +156,14 @@ theorem norm_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m 
   have hip := Finset.mem_range.mp (Finset.mem_filter.mp hi).1
   have h_le : ‖(b i : Ω) * π ^ i‖ ≤
       ‖∑ j ∈ Finset.range p with (b j : Ω) * π ^ j ≠ 0, (b j : Ω) * π ^ j‖ := by
-    rw [IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩
-      (pairwise_norm_mul_pow_ne (c := p) (by exact_mod_cast (Fact.out : p.Prime).pos)
-        (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') hπe fun j hj ↦ ?_)]
-    · exact Finset.le_sup' (fun j ↦ ‖(b j : Ω) * π ^ j‖) hi
-    obtain ⟨hj, hj0⟩ := Finset.mem_filter.mp hj
-    refine ⟨Finset.mem_range.mp hj, ?_⟩
-    have hbj : b j ≠ 0 := fun h ↦ hj0 (by simp [h])
-    exact_mod_cast exists_norm_pow_finrank_eq_zpow hbj
+    rw [Finset.sum_filter_ne_zero]
+    refine norm_mul_pow_le_norm_sum (c := p) (b := fun j ↦ (b j : Ω))
+      (by exact_mod_cast (Fact.out : p.Prime).pos)
+      (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') hπe ?_ hip
+    intro j _
+    by_cases h : b j = 0
+    · exact Or.inl (by simp [h])
+    exact Or.inr (by exact_mod_cast exists_norm_pow_finrank_eq_zpow h)
   rw [show (b i : Ω) * π ^ i = b i • π ^ i by
       rw [Algebra.smul_def, IntermediateField.algebraMap_apply], map_smul,
     normalizedTrace_compatibleCyclotomicRoot_succ_sub_one_pow p m hip, smul_eq_mul, norm_mul,

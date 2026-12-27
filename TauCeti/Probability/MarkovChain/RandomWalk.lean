@@ -45,6 +45,9 @@ process from its increment laws, rather than merely identifying its separate one
 ## Main declarations
 
 * `MeasureTheory.Measure.multiplicativeWalk`, `MeasureTheory.Measure.additiveWalk`: the walks.
+* `MeasureTheory.Measure.lintegral_multiplicativeWalk`,
+  `MeasureTheory.Measure.integral_multiplicativeWalk`: integrating `f` against one step from `a` is
+  integrating `b ↦ f (a * b)` against `μ`.
 * `MeasureTheory.Measure.multiplicativeWalk_pow_apply`: the `n`-step law from `a` is
   `(μ.mconvolutionPower n).map (a * ·)`; on a group with measurable singletons the transition
   mass from `x` to `y` is the mass of `x⁻¹ * y` under `μ.mconvolutionPower n`
@@ -155,6 +158,18 @@ theorem lintegral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α)
     {f : α → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ b, f b ∂multiplicativeWalk μ a = ∫⁻ b, f (a * b) ∂μ := by
   rw [multiplicativeWalk_apply, MeasureTheory.lintegral_map hf (by fun_prop)]
+
+/-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+left translate by `a` against the increment law. -/
+@[to_additive integral_additiveWalk
+  /-- The Bochner integral of a function against a random-walk step from `a` is the integral of its
+  translate by `a` against the increment law. -/]
+theorem integral_multiplicativeWalk (μ : Measure α) [SFinite μ] (a : α) {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α → E}
+    (hf : AEStronglyMeasurable f (multiplicativeWalk μ a)) :
+    ∫ b, f b ∂multiplicativeWalk μ a = ∫ b, f (a * b) ∂μ := by
+  rw [multiplicativeWalk_apply] at hf ⊢
+  exact integral_map (by fun_prop) hf
 
 end Mul
 
