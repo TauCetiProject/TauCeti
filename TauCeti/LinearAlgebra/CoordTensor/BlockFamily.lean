@@ -204,45 +204,38 @@ end AddCommMonoid
 
 section Tag
 
-/-- **Sums as restrictions of tagged sums.** Tag each array `f i`, `i : κ`, by the simple tensor
-`⊗_s e_(t i)` on an extra leg of dimension `m` at every site, so that its coordinate at an index
-tuple `y`, read as a pair `(a, z)` by `Fin.divNat` and `Fin.modNat`, is `f i a` when `z` is the
-constant tuple `t i` and `0` otherwise. Then the ordinary sum of the `f i` is an integral
-restriction, for every absolute value, of the sum of the tagged arrays: the matrices contract the
-extra legs with all-ones covectors, and have entries `0` and `1`. For injective `t` the tagged
-arrays form a block family (`TauCeti.CoordTensor.isBlockFamily_diagonal`,
-`TauCeti.CoordTensor.IsBlockFamily.mul_left`). -/
+/-- **Sums as restrictions of tagged sums.** Tag each array `f i`, `i : κ`, by multiplying it in
+the Kronecker product by the simple tensor `⊗_s e_(t i)` of dimension `m` at every site. Then the
+ordinary sum of the `f i` is an integral restriction, for every absolute value, of the sum of the
+tagged arrays: the matrices contract the extra legs with all-ones covectors, and have entries `0`
+and `1`. For injective `t` the tagged arrays form a block family
+(`TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`). -/
 theorem isIntegralRestriction_sum_tag [CommSemiring K] [Fintype ι] [DecidableEq ι] [Fintype κ]
     (v : AbsoluteValue K ℝ) {m : ℕ} (t : κ → Fin m) (f : κ → (∀ s, Fin (d s)) → K) :
     IsIntegralRestriction v (⟨d, ∑ i, f i⟩ : CoordTensor K ι)
-      ⟨fun s => d s * m, ∑ i, fun y => f i (fun s => (y s).divNat) *
-        if ∀ s, (y s).modNat = t i then 1 else 0⟩ := by
-  classical
+      ⟨fun s => d s * m, ∑ i, ((⟨d, f i⟩ : CoordTensor K ι) *
+        ⟨fun _ => m, fun z => if ∀ s, z s = t i then 1 else 0⟩).coeff⟩ := by
   rw [isIntegralRestriction_iff]
   dsimp only
-  refine ⟨fun s => Matrix.of fun a b => if b.divNat = a then 1 else 0, fun s a b => ?_,
-    funext fun x => ?_⟩
+  refine ⟨fun s => Matrix.of fun a b => if b.divNat = a then 1 else 0, fun s a b => ?_, ?_⟩
   · simp only [Matrix.of_apply]
     split_ifs
     · rcases subsingleton_or_nontrivial K with hK | hK
       · simp [Subsingleton.elim (1 : K) 0]
       · simp
     · simp
-  -- Write the index tuples of the tagged sum as pairs `(a, z)` of tuples, with `a s = (y s).divNat`
-  -- and `z s = (y s).modNat`. Only `a = x` contributes, and then `f i x` is counted exactly once,
-  -- at `z = fun _ => t i`.
-  let e : (∀ s, Fin (d s)) × (ι → Fin m) ≃ ∀ s, Fin (d s * m) :=
-    (Equiv.arrowProdEquivProdArrow _ _ _).symm.trans (Equiv.piCongrRight fun s => finProdFinEquiv)
-  have he (a : ∀ s, Fin (d s)) (z : ι → Fin m) :
-      e (a, z) = fun s => finProdFinEquiv (a s, z s) := rfl
-  rw [Finset.sum_apply, Matrix.mulVec, dotProduct, ← e.sum_comp, Fintype.sum_prod_type]
-  simp only [he, Matrix.kroneckerPi_apply, Matrix.of_apply, Finset.sum_apply,
-    Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv, Finset.prod_boole, Finset.mem_univ,
-    forall_const, ← funext_iff, ite_mul, one_mul, zero_mul]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, mul_ite, mul_one, mul_zero]
-  rw [Finset.sum_comm]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  -- The restriction is linear, so it suffices to recover each `f i` from its tagged array. In the
+  -- coordinate at `x`, only the index tuple `y` with `y s = (x s, t i)` for all `s` contributes.
+  rw [Matrix.mulVec_sum]
+  refine Finset.sum_congr rfl fun i _ => funext fun x => ?_
+  rw [Matrix.mulVec_apply_eq_sum, Fintype.sum_eq_single fun s => finProdFinEquiv (x s, t i)]
+  · simp [Matrix.kroneckerPi_apply]
+  · intro y hy
+    have h : ¬((∀ s, (y s).divNat = x s) ∧ ∀ s, (y s).modNat = t i) := fun h =>
+      hy (funext fun s => finProdFinEquiv.symm.injective (by simp [h.1 s, h.2 s]))
+    simp only [Matrix.kroneckerPi_apply, Matrix.of_apply, Finset.prod_boole, Finset.mem_univ,
+      forall_const, coeff_mul]
+    split_ifs <;> simp_all
 
 end Tag
 

@@ -364,9 +364,6 @@ theorem IsLocalPrice.apply_sum_le_softMax {v : AbsoluteValue K ℝ} {W : Finset 
       (fun _ k => if k = e i then 1 else 0) (fun _ k => by split_ifs <;> simp)
       (fun z => by simp [tag, Finset.prod_boole]) (x₀ := fun _ => e i) (by simp [tag])
     rw [h, map_one, Real.logb_one, WithBot.coe_zero]
-  -- The coordinates of the Kronecker products `⟨d, f i⟩ * tag i` are, by the definition of the
-  -- product (`TauCeti.CoordTensor.coeff_mul`), the tagged arrays of
-  -- `TauCeti.CoordTensor.isIntegralRestriction_sum_tag`.
   have hblock : IsBlockFamily (d := fun s => d s * m) fun i =>
       ((⟨d, f i⟩ : CoordTensor K S) * tag i).coeff :=
     ((isBlockFamily_diagonal (ι := S) fun _ : Fin m => (1 : K)).comp e.injective).mul_left f
