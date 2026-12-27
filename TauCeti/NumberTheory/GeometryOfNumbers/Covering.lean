@@ -12,7 +12,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Deviation
-import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Mass
+import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Nonzero
 import TauCeti.Topology.MetricSpace.DiscreteAddSubgroup
 
 /-!
@@ -78,19 +78,8 @@ private theorem exists_norm_sub_lt_of_tsum_gaussian_outside_le [FiniteDimensiona
   -- The nonzero dual vectors lie outside the open ball, so their mass is a Gaussian tail.
   have hR : R ≤ κ * (1 + R) := by
     rw [← hmass]
-    have hindex (x : dual L) : r ≤ ‖(0 : E) + (x : E)‖ ↔ x ≠ 0 := by
-      simp only [zero_add]
-      refine ⟨?_, fun hx ↦ hshort x x.property (Subtype.coe_ne_coe.mpr hx)⟩
-      rintro hx rfl
-      exact hr.not_ge (by simpa only [Submodule.coe_zero, norm_zero] using hx)
-    calc
-      R = ∑' x : {x : dual L // r ≤ ‖(0 : E) + (x : E)‖}, exp (-π * ‖0 + (x.val : E)‖ ^ 2) := by
-        refine ((Equiv.subtypeEquivRight hindex).tsum_eq (fun x ↦ f x.val)).symm.trans ?_
-        refine tsum_congr fun x ↦ ?_
-        rw [Equiv.subtypeEquivRight_apply, Subtype.coe_mk]
-        dsimp only [f]
-        rw [zero_add, neg_mul]
-      _ ≤ _ := htail (dual L) 0
+    simpa only [neg_mul] using
+      (tsum_gaussian_ne_zero_eq_tsum_outside (dual L) hr hshort).trans_le (htail (dual L) 0)
   have hvol : 0 < covolume (dual L) := covolume_pos (dual L)
   -- Poisson summation keeps the mass of the translate close to the covolume of the dual.
   have hdev := abs_tsum_gaussian_dual_sub_covolume_le (dual L) u
