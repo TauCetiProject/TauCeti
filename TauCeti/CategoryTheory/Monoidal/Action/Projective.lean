@@ -281,17 +281,12 @@ theorem shortExact_map_of_laxLeftLinear {S : ShortComplex M} (hS : S.ShortExact)
   -- `P ⊙ₗ S` is short exact with projective third term, hence split, and so is its image by `F`.
   have : Projective (S.map (MonoidalLeftAction.actionLeft M P)).X₃ := projective_actionObj P S.X₃
   have hPS := hS.map_of_exact (MonoidalLeftAction.actionLeft M P)
-  have := Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing F P Pᘁ
-  -- The lineators identify `P ⊙ₗ F(S)` with `F(P ⊙ₗ S)`, and `P ⊙ₗ -` reflects short exactness.
-  -- Each lineator is elaborated at its own type `P ⊙ₗ F.obj _ ⟶ F.obj (P ⊙ₗ _)`, by the `:`
-  -- ascription, so that its `IsIso` instance is found; the components of `ShortComplex.isoMk` are
-  -- stated through the functor `actionLeft N P` instead.
-  refine ShortExact.reflects_shortExact_of_faithful (MonoidalLeftAction.actionLeft N P) <|
-    ShortComplex.shortExact_of_iso (Iso.symm ?_) (hPS.splittingOfProjective.map F).shortExact
-  exact ShortComplex.isoMk (asIso (Functor.LaxLeftLinear.μₗ F P S.X₁) :)
-    (asIso (Functor.LaxLeftLinear.μₗ F P S.X₂) :) (asIso (Functor.LaxLeftLinear.μₗ F P S.X₃) :)
-    (Functor.LaxLeftLinear.μₗ_naturality_right F P S.f).symm
-    (Functor.LaxLeftLinear.μₗ_naturality_right F P S.g).symm
+  -- The mate of the lineators at `Pᘁ` is an isomorphism `F(P ⊙ₗ S) ≅ P ⊙ₗ F(S)`, and `P ⊙ₗ -`
+  -- reflects short exactness.
+  exact ShortExact.reflects_shortExact_of_faithful (MonoidalLeftAction.actionLeft N P) <|
+    ShortComplex.shortExact_of_iso
+      (S.mapNatIso (asIso (Functor.LaxLeftLinear.dualLineator F P Pᘁ)))
+      (hPS.splittingOfProjective.map F).shortExact
 
 /-- A lax left-linear additive functor out of an exact module category over a rigid monoidal
 category with enough projectives preserves finite limits, provided that the functors
