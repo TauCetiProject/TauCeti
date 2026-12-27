@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.Distributions.Geometric.Basic
 public import TauCeti.Probability.GaltonWatson.TotalProgeny
+import TauCeti.Combinatorics.Enumerative.Catalan.FussCatalan
+import TauCeti.MeasureTheory.Measure.Multiples
 import TauCeti.Probability.Distributions.Binomial.ConvolutionPower
 import TauCeti.Probability.Distributions.Geometric.ConvolutionPower
 import TauCeti.Probability.GaltonWatson.Duality
@@ -138,13 +140,6 @@ theorem IsGaltonWatson.cond_extinct_bernoulliMeasure_two_zero (ha : 1 / 2 ≤ (a
   · norm_num [field]
   · simp [hk.1.symm, hk.2.symm]
 
-/-- The sum of `k` independent offspring numbers of binary splitting is twice a `Bin(k, a)`
-variable. -/
-private theorem convolutionPower_bernoulliMeasure_two_zero (a : I) (k : ℕ) :
-    (bernoulliMeasure 2 0 a).convolutionPower k = (binomial k a).map (· * 2) := by
-  rw [bernoulliMeasure_convolutionPower_multiples]
-  exact congrArg (map · _) (funext fun j => by rw [multiplesHom_apply, smul_eq_mul])
-
 /-- **The total progeny of binary splitting.** If every individual has two children with
 probability `a` and none with probability `1 - a`, the total progeny is `2 j + 1` with probability
 `Cⱼ a ^ j (1 - a) ^ (j + 1)`, where `Cⱼ` is the `j`-th Catalan number. -/
@@ -153,20 +148,14 @@ theorem IsGaltonWatson.measure_totalProgeny_eq_of_bernoulliMeasure_two_zero
     μ {ω | totalProgeny (fun n => Z n ω) = (2 * j + 1 : ℕ)} =
       ENNReal.ofReal (catalan j * (a : ℝ) ^ j * (1 - a) ^ (j + 1)) := by
   have hdwass := h.natCast_mul_measure_totalProgeny_eq (Nat.le_add_left 1 (2 * j))
-  have hpre : (· * 2) ⁻¹' {2 * j + 1 - 1} = ({j} : Set ℕ) := by
-    ext i
-    simp only [mem_preimage, mem_singleton_iff]
-    omega
-  -- `(2 j + 1).choose j = (2 j + 1) Cⱼ`
   have hchoose : (2 * j + 1).choose j = (2 * j + 1) * catalan j := by
-    refine Nat.eq_of_mul_eq_mul_right (by omega : 0 < j + 1) ?_
-    rw [← Nat.choose_symm_half, ← Nat.add_one_mul_choose_eq, ← Nat.centralBinom_eq_two_mul_choose,
-      ← succ_mul_catalan_eq_centralBinom]
-    ring
+    simpa only [Nat.fussCatalan_two] using (Nat.mul_fussCatalan 2 j).symm
   refine (ENNReal.mul_right_inj (Nat.cast_ne_zero.2 (2 * j).succ_ne_zero)
     (ENNReal.natCast_ne_top (2 * j + 1))).1 ?_
-  rw [hdwass, convolutionPower_bernoulliMeasure_two_zero,
-    map_apply (by fun_prop) (measurableSet_singleton _), hpre, binomial_singleton, hchoose,
+  rw [hdwass, bernoulliMeasure_convolutionPower_multiples,
+    show 2 * j + 1 - 1 = j • 2 by rw [Nat.add_sub_cancel, smul_eq_mul, mul_comm],
+    map_multiplesHom_apply_singleton_nsmul _ (measurableSet_singleton _)
+      fun m hm => Nat.eq_of_mul_eq_mul_right two_pos hm, binomial_singleton, hchoose,
     ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
     show 2 * j + 1 - j = j + 1 by omega]
   push_cast
@@ -181,11 +170,12 @@ theorem IsGaltonWatson.measure_totalProgeny_eq_zero_of_even_of_bernoulliMeasure_
   · rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _)]
     exact markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt zero_lt_one
   have hdwass := h.natCast_mul_measure_totalProgeny_eq hk0
-  have hpre : (· * 2) ⁻¹' {k - 1} = (∅ : Set ℕ) := by
+  have hpre : multiplesHom ℕ 2 ⁻¹' {k - 1} = ∅ := by
     ext i
-    simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
+    simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false, multiplesHom_apply,
+      smul_eq_mul]
     grind
-  rw [convolutionPower_bernoulliMeasure_two_zero, map_apply (by fun_prop)
+  rw [bernoulliMeasure_convolutionPower_multiples, map_apply (measurable_of_countable _)
     (measurableSet_singleton _), hpre, measure_empty] at hdwass
   exact (mul_eq_zero.1 hdwass).resolve_left (Nat.cast_ne_zero.2 hk0.ne')
 
