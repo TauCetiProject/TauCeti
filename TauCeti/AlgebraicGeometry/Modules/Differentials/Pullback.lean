@@ -655,8 +655,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Derivation.d_app_eq_zero_of_isPu
     rw [← cancel_epi (relativeDifferentialsPullbackHom H.toCommSq), comp_zero]
     apply pullback_relativeDifferentials_hom_ext
     intro U a
-    have happ : (F ≫ g).app U a = F.app (g ⁻¹ᵁ U) (g.app U a) := by
-      rw [Scheme.Hom.comp_app, CommRingCat.comp_apply]
+    have happ : (F ≫ g).app U a = F.app (g ⁻¹ᵁ U) (g.app U a) :=
+      (ConcreteCategory.congr_hom (Scheme.Hom.comp_app F g U) a).trans
+        (CommRingCat.comp_apply _ _ _)
     rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
       relativeDifferentialsPullbackHom_app_pullbackSections_d, hψ, ← happ]
     exact (hF U a).trans (hz ((Scheme.Modules.pullback g).obj (X.relativeDifferentials R))
