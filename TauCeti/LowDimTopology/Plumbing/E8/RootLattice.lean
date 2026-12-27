@@ -120,8 +120,14 @@ theorem e8Plumbing_intersectionMatrix_det : e8Plumbing.intersectionMatrix.det = 
 
 /-- Unimodularity of the marked plumbing form, expressed by the native perfect-pairing API. -/
 theorem e8Plumbing_isPerfPair_intersectionForm : e8Plumbing.intersectionForm.IsPerfPair := by
-  rw [PlumbingGraph.intersectionForm, Matrix.isPerfPair_toBilin'_iff,
-    Matrix.isUnit_iff_isUnit_det, e8Plumbing_intersectionMatrix_det]
+  have hM : LinearMap.toMatrix₂ (Pi.basisFun ℤ (Fin 8)) (Pi.basisFun ℤ (Fin 8))
+      e8Plumbing.intersectionForm = e8Plumbing.intersectionMatrix := by
+    ext i j
+    simp only [LinearMap.toMatrix₂_apply, Pi.basisFun_apply,
+      PlumbingGraph.intersectionForm_single]
+  apply (Pi.basisFun ℤ (Fin 8)).isPerfPair_of_isUnit_det (Pi.basisFun ℤ (Fin 8))
+    e8Plumbing.intersectionForm
+  rw [hM, e8Plumbing_intersectionMatrix_det]
   exact isUnit_one
 
 /-- A leading principal block in the marked plumbing order. -/
