@@ -701,7 +701,8 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball {T : Submodule ℝ E} [Fin
 `μHE[k]⌞T (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x` of the space, with equality
 about the points of `T` for `R > 0`: the ball about `x` meets `T` inside the ball of the same radius
 about the orthogonal projection of `x` to `T`. -/
-theorem euclideanHausdorffMeasure_restrict_apply_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
+theorem euclideanHausdorffMeasure_restrict_apply_ball_le (T : Submodule ℝ E) [FiniteDimensional ℝ T]
+    (x : E) (R : ℝ) :
     μHE[finrank ℝ T].restrict (T : Set E) (Metric.ball x R) ≤
       TauCeti.unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T := by
   rcases le_or_gt R 0 with hR | hR
@@ -790,7 +791,7 @@ theorem euclideanHausdorffMeasure_restrict_apply_ball_le (s : AffineSubspace ℝ
     rw [mem_preimage, mem_preimage, Metric.mem_ball, Metric.mem_ball, coe_vadd,
       dist_eq_norm_vsub V, dist_eq_norm, vadd_vsub_assoc, ← neg_vsub_eq_vsub_rev, ← sub_eq_add_neg]
   rw [← s.volume_preimage_coe_vadd q, hpre,
-    ← s.direction.euclideanHausdorffMeasure_restrict_apply measurableSet_ball]
+    ← s.direction.euclideanHausdorffMeasure_restrict_apply (Metric.ball _ R)]
   exact s.direction.euclideanHausdorffMeasure_restrict_apply_ball_le _ R
 
 end AffineSubspace
