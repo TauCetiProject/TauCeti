@@ -124,9 +124,8 @@ theorem isUnit_fundamentalMatrix_map_star : IsUnit ((fundamentalMatrix q).map st
   have himage := h.map ((ι).toAlgHom.toRingHom.mapMatrix (m := Fin 2))
   rw [RingHom.mapMatrix_apply] at himage
   convert himage using 1
-  ext i j
-  rw [Matrix.map_apply, Matrix.map_apply, fundamentalMatrix_apply, Matrix.map_apply]
-  exact (map_star ι _).symm
+  exact (Matrix.conjTranspose_map (A := (OqSL2.fundamentalMatrix q).transpose) ι
+    (map_star ι)).symm
 
 /-- The fundamental coefficients generate SU_q(2) as a C*-algebra. -/
 theorem topologicalClosure_adjoin_fundamentalMatrix :

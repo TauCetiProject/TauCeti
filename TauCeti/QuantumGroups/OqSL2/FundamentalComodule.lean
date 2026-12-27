@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
 public import TauCeti.QuantumGroups.OqSL2.PairedAction
-public import TauCeti.QuantumGroups.OqSL2.Star
 public import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
