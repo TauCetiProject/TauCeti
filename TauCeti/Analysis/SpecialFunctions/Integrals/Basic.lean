@@ -127,6 +127,9 @@ Interval integrals of elementary functions in closed form or as series, continui
   normalized Poisson kernel on an oriented interval, with half weight at each endpoint.
 * `Real.integral_one_div_add_sq`: `∫ t in 0..b, 1 / (a + t)² = a⁻¹ - (a + b)⁻¹` for
   `0 ∉ [[a, a + b]]`.
+* `TauCeti.integral_one_div_add_mul_sq`:
+  `∫ t in c..d, 1 / (a + t * r)² = (d - c) / ((a + c * r) * (a + d * r))` for
+  `0 ∉ [[a + c * r, a + d * r]]`.
 * `TauCeti.integral_sub_inv`: `∫ t in a..b, (t - c)⁻¹ = log |b - c| - log |a - c|` for
   `c ∉ uIcc a b`.
 * `Complex.hasSum_integral_exp_mul_cos_mul_cexp`: `∫ θ in -π..π, e^{z cos θ} exp (n θ i)` as the
@@ -1173,6 +1176,27 @@ theorem integral_sub_inv {a b c : ℝ} (hc : c ∉ uIcc a b) :
   rw [intervalIntegral.integral_comp_sub_right (fun u : ℝ ↦ u⁻¹) c, integral_inv h0,
     log_div (fun h ↦ h0 (h ▸ right_mem_uIcc)) (fun h ↦ h0 (h ▸ left_mem_uIcc)),
     log_abs, log_abs]
+
+open Set intervalIntegral in
+/-- The reciprocal-square kernel with a linear argument integrates to
+`(d - c) / ((a + c * r) * (a + d * r))` whenever `a + t * r` does not vanish on `[[c, d]]`,
+that is, `0 ∉ [[a + c * r, a + d * r]]`. Includes `r = 0` and reversed limits. -/
+theorem integral_one_div_add_mul_sq {a c d r : ℝ} (h : (0 : ℝ) ∉ uIcc (a + c * r) (a + d * r)) :
+    ∫ t : ℝ in c..d, 1 / (a + t * r) ^ 2 = (d - c) / ((a + c * r) * (a + d * r)) := by
+  have hc : a + c * r ≠ 0 := fun h0 ↦ h (h0 ▸ left_mem_uIcc)
+  have hd : a + d * r ≠ 0 := fun h0 ↦ h (h0 ▸ right_mem_uIcc)
+  rcases eq_or_ne r 0 with rfl | hr
+  · simp only [mul_zero, add_zero, integral_const, smul_eq_mul, sq]
+    field_simp
+  · rw [integral_comp_mul_right (fun u : ℝ ↦ 1 / (a + u) ^ 2) hr,
+      integral_comp_add_left (fun u : ℝ ↦ 1 / u ^ 2) a, smul_eq_mul]
+    simp_rw [one_div, ← zpow_natCast, ← zpow_neg]
+    rw [integral_zpow (Or.inr ⟨by norm_num, h⟩)]
+    have hc' : a + r * c ≠ 0 := by rwa [mul_comm]
+    have hd' : a + r * d ≠ 0 := by rwa [mul_comm]
+    norm_num
+    field_simp [hc, hd, hc', hd', hr]
+    ring
 
 end TauCeti
 
