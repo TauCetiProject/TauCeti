@@ -32,7 +32,8 @@ extending the `R`-action on an `I`-power-torsion module. Consequently, the `R`-s
 Noetherianness, and every `R`-linear map out of such a module is automatically completion-linear
 (`TauCeti.AdicCompletion.restrictScalarsEquivOfPrimaryComponent`). For the same reason, scalars of
 `AdicCompletion I R` move across `M ⊗[R] Q` when `Q` is killed by `I ^ n`, so that
-`M ⊗[AdicCompletion I R] Q = M ⊗[R] Q` (`AdicCompletion.compatibleSMul_of_pow_le_annihilator`).
+`M ⊗[AdicCompletion I R] Q = M ⊗[R] Q`
+(`TauCeti.AdicCompletion.compatibleSMul_of_pow_le_annihilator`).
 
 For a finite `R`-module `N`, `TauCeti.AdicCompletion.torsionLiftEquiv` identifies `R`-linear maps
 `N → M` with completion-linear maps `AdicCompletion I N → M`; its inverse is restriction along
@@ -421,9 +422,9 @@ theorem smul_eq_of_mem_torsionBySet (a : AdicCompletion I R) (hI : I.FG) {x : M}
 
 end AdicCompletion
 
-namespace AdicCompletion
+namespace TauCeti.AdicCompletion
 
-open TensorProduct
+open _root_.AdicCompletion TensorProduct
 
 variable {R : Type*} [CommRing R] {I : Ideal R}
 
@@ -452,7 +453,7 @@ theorem compatibleSMul_of_pow_le_annihilator (hI : I.FG) {n : ℕ} (M Q : Type*)
     rw [hq, ← smul_tmul, ← sub_add_cancel a (algebraMap R _ r)]
     simp only [add_smul, add_tmul, key, zero_add, algebraMap_smul]
 
-end AdicCompletion
+end TauCeti.AdicCompletion
 
 namespace LinearMap
 

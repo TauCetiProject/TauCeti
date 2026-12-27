@@ -26,18 +26,18 @@ reduced to complete ones.
 
 The proof tests purity of `R̂ → S` on a finite `R̂`-module `P`. A module `Q` over `R̂` killed by
 `I ^ n` has `Q ⊗[R̂] S = Q ⊗[R] S`, because every element of `R̂` is congruent modulo `I ^ n R̂` to
-an element of `R` (`AdicCompletion.compatibleSMul_of_pow_le_annihilator`). Applying this to
-`Q = P ⧸ I ^ n P`, an element of `P` that dies in `P ⊗[R̂] S` dies in every
+an element of `R` (`TauCeti.AdicCompletion.compatibleSMul_of_pow_le_annihilator`). Applying this
+to `Q = P ⧸ I ^ n P`, an element of `P` that dies in `P ⊗[R̂] S` dies in every
 `(P ⧸ I ^ n P) ⊗[R] S`, so by purity of `R → S` it lies in every `I ^ n P`, and it vanishes by
 Krull's intersection theorem over the Noetherian ring `R̂`.
 
 ## Main results
 
-* `AdicCompletion.isPure_algebraMap_of_isPure`: if `R → S` is pure for an `R̂`-algebra `S`, then
-  `R̂ → S` is pure.
-* `AdicCompletion.isPure_algebraMap_iff`: for `R` Noetherian and `I` in the Jacobson radical,
-  `R̂ → S` is pure if and only if `R → S` is.
-* `AdicCompletion.isPure_mapₐ`: a pure map `B → B'` with `I ≤ f⁻¹ I'` induces a pure map of
+* `TauCeti.AdicCompletion.isPure_algebraMap_of_isPure`: if `R → S` is pure for an `R̂`-algebra
+  `S`, then `R̂ → S` is pure.
+* `TauCeti.AdicCompletion.isPure_algebraMap_iff`: for `R` Noetherian and `I` in the Jacobson
+  radical, `R̂ → S` is pure if and only if `R → S` is.
+* `TauCeti.AdicCompletion.isPure_mapₐ`: a pure map `B → B'` with `I ≤ f⁻¹ I'` induces a pure map of
   completions `AdicCompletion I B → AdicCompletion I' B'` when `B'` is Noetherian and `I'` lies in
   its Jacobson radical. For maximal ideals of Noetherian local rings: purity survives completion.
 
@@ -49,9 +49,9 @@ Krull's intersection theorem over the Noetherian ring `R̂`.
 
 public section
 
-open TensorProduct
+namespace TauCeti.AdicCompletion
 
-namespace AdicCompletion
+open _root_.AdicCompletion TensorProduct
 
 variable {R : Type*} [CommRing R] {I : Ideal R}
 
@@ -126,4 +126,4 @@ theorem isPure_mapₐ {R B B' : Type*} [CommRing R] [CommRing B] [CommRing B'] [
   exact isPure_algebraMap_of_isPure (IsNoetherian.noetherian I)
     (hpure.comp (RingHom.faithfullyFlat_algebraMap_iff.mpr this).isPure)
 
-end AdicCompletion
+end TauCeti.AdicCompletion
