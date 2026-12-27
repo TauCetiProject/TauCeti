@@ -202,14 +202,13 @@ theorem IsSmallSet.tvDist_pow_le (hM : κ.IsSmallSet n M E) (hπ : κ.Invariant 
     (hE : MeasurableSet E) (hπE : π Eᶜ = 0) (hκE : κ.IsClosedSet E) {x : α} (hx : x ∈ E)
     (m : ℕ) : tvDist ((κ ^ m) x) π ≤ 2 * (1 - M.real univ) ^ (m / n) := by
   have hM1 : 0 ≤ 1 - M.real univ := sub_nonneg.2 (hM.measureReal_univ_le_one hx)
-  have key (r k : ℕ) : tvDist ((κ ^ (r + n * k)) x) π ≤ 2 * (1 - M.real univ) ^ k := by
-    induction k with
-    | zero => linarith [tvDist_div_two_le_one (μ := (κ ^ (r + n * 0)) x) (ν := π)]
-    | succ k ih =>
-      have h := hM.tvDist_pow_add_le hπ hE hπE hκE hx (r + n * k)
-      rw [show r + n * (k + 1) = n + (r + n * k) by ring, pow_succ]
-      nlinarith
-  simpa only [Nat.mod_add_div] using key (m % n) (m / n)
+  have h := le_geom (u := fun k ↦ tvDist ((κ ^ (m % n + n * k)) x) π) hM1 (m / n) fun k _ ↦ by
+    simpa only [mul_add_one, add_comm n, add_assoc] using
+      hM.tvDist_pow_add_le hπ hE hπE hκE hx (m % n + n * k)
+  simp only [Nat.mod_add_div, mul_zero, add_zero] at h
+  rw [mul_comm]
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ (pow_nonneg hM1 _))
+  linarith [tvDist_div_two_le_one (μ := (κ ^ (m % n)) x) (ν := π)]
 
 /-- **Doeblin's condition implies uniform ergodicity**: in `IsSmallSet.tvDist_pow_le`, if `M` is not
 zero, the chain is uniformly ergodic on `E`. For `n = 0` the condition forces the chain to stay in
