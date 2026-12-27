@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.HopfAlgebra
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
+import TauCeti.Algebra.Bialgebra.GroupLike.BaseChange
 import TauCeti.Algebra.HopfAlgebra.Basic
 
 /-!
@@ -271,6 +272,44 @@ theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_X (i j : Fin n) :
   simpa using coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap R K n
     (1 : K) (MvPolynomial.X (i, j))
 
+/-- Scalar extension carries the generic determinant to the generic determinant over the new
+base ring. -/
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+        (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
+      (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
+  have hdet :
+      MvPolynomial.map (algebraMap R K)
+          (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) =
+        Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) K) := by
+    rw [RingHom.map_det]
+    congr 1
+    funext i j
+    simp [Matrix.mvPolynomialX]
+  rw [determinantGroupLike_val, det_localizedGenericMatrix,
+    coordinateHopfAlgebraBaseChangeBialgEquiv_tmul_coordinateRingMap, determinantGroupLike_val,
+    det_localizedGenericMatrix, hdet, one_smul]
+
+/-- Scalar extension carries every integral power of the determinant character to the same power
+over the new base ring. -/
+@[simp]
+theorem coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike_zpow (k : ℤ) :
+    coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+        (1 ⊗ₜ[R] ((determinantGroupLike R n ^ k : GroupLike R (coordinateHopfAlgebra R n)) :
+          coordinateHopfAlgebra R n)) =
+      ((determinantGroupLike K n ^ k : GroupLike K (coordinateHopfAlgebra K n)) :
+        coordinateHopfAlgebra K n) := by
+  let e := coordinateHopfAlgebraBaseChangeBialgEquiv R K n
+  let f := e.mapGroupLike.toMonoidHom.comp (groupLikeBaseChange (K := K))
+  have h : f (determinantGroupLike R n) = determinantGroupLike K n := by
+    apply GroupLike.val_injective
+    simpa only [f, e, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      BialgEquiv.val_mapGroupLike, val_groupLikeBaseChange] using
+      coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike R K n
+  have hp := (map_zpow f (determinantGroupLike R n) k).trans (congrArg (· ^ k) h)
+  simpa only [f, e, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, BialgEquiv.val_mapGroupLike,
+    val_groupLikeBaseChange] using congrArg GroupLike.val hp
+
 private theorem baseChange_antipode_one_tmul (x : coordinateHopfAlgebra R n) :
     HopfAlgebra.antipode K ((1 : K) ⊗ₜ[R] x) =
       (1 : K) ⊗ₜ[R] HopfAlgebra.antipode R x := by
@@ -356,17 +395,7 @@ theorem coordinateHopfAlgebraBaseChangeIso_hom_determinantGroupLike
     (coordinateHopfAlgebraBaseChangeIso R K n).hom.hom
         (1 ⊗ₜ[R] (determinantGroupLike R n : coordinateHopfAlgebra R n)) =
       (determinantGroupLike K n : coordinateHopfAlgebra K n) := by
-  have hdet :
-      MvPolynomial.map (algebraMap R K)
-          (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) =
-        Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) K) := by
-    rw [RingHom.map_det]
-    congr 1
-    funext i j
-    simp [Matrix.mvPolynomialX]
-  rw [determinantGroupLike_val, det_localizedGenericMatrix,
-    coordinateHopfAlgebraBaseChangeIso_hom_apply, determinantGroupLike_val,
-    det_localizedGenericMatrix, hdet, one_smul]
+  exact coordinateHopfAlgebraBaseChangeBialgEquiv_one_tmul_determinantGroupLike R K n
 
 /-- The general-linear base-change isomorphism sends the scalar extension of the bundled generic
 matrix to the bundled generic matrix over the new base. -/
