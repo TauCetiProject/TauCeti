@@ -12,7 +12,6 @@ public import TauCeti.AlgebraicTopology.Quasicategory.Sifted
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.ULift
 import TauCeti.AlgebraicTopology.CyclicCategory.Interval.Nerve
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
 
 /-!
 # Cofinality of the simplex category in the paracyclic category
@@ -44,10 +43,8 @@ namespace TauCeti.ParacyclicCategory
 /-- The interval hull induces a weak homotopy equivalence from the nerve of the comma
 category to the nerve of the poset of windows. -/
 instance (T : ParacyclicCategoryᵒᵖ) : IsWeakHomotopyEquivalence (nerveMap (toWindow T)) := by
-  refine IsWeakHomotopyEquivalence.of_homotopy _ (g := nerveMap (fromWindow T)) ?_ ?_
-  · rw [← Functor.nerveMap_comp, ← TauCeti.nerveMap_id]
-    exact (windowAdjunction T).counit.nerveHomotopy
-  · exact .ofEq (by rw [← Functor.nerveMap_comp, fromWindow_comp_toWindow, TauCeti.nerveMap_id])
+  have := (windowAdjunction T).isRightAdjoint
+  exact (Functor.isFinal_nerveMap_of_isRightAdjoint (toWindow T)).isWeakHomotopyEquivalence
 
 /-- **Nikolaus–Scholze, Theorem B.3.** The inclusion of the opposite simplex category in
 the opposite paracyclic category is cofinal as a functor of ∞-categories. -/
@@ -79,8 +76,7 @@ instance : IsSifted (nerve ParacyclicCategoryᵒᵖ) :=
 /-- **Nikolaus–Scholze, Corollary B.4**. The opposite paracyclic nerve is weakly
 contractible. -/
 instance : IsWeaklyContractible (nerve ParacyclicCategoryᵒᵖ) := by
-  have := (rightAnodyneExtensions_le_anodyneExtensions _
-    rightAnodyneExtensions_nerveMap_fromSimplex_op).isWeakHomotopyEquivalence
+  have := isFinal_nerveMap_fromSimplex_op.isWeakHomotopyEquivalence
   exact (isWeaklyContractible_iff_of_isWeakHomotopyEquivalence
     (nerveMap fromSimplex.op)).1 SimplexCategory.isTerminalZero.op.isWeaklyContractible_nerve
 

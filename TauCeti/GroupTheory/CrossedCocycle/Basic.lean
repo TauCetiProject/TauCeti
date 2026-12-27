@@ -56,6 +56,8 @@ Related files:
   homomorphisms.
 * `TauCeti.CrossedCocycle.ofMonoidHom`: a homomorphism with values fixed by the action, as a
   crossed cocycle.
+* `TauCeti.CrossedCocycle.toMonoidHom`: the homomorphism `γ ↦ f (c γ) * s γ`, for homomorphisms `f`
+  and `s` with `s γ * f h = f (α γ h) * s γ`.
 * `TauCeti.CrossedCocycle.conjInv`: the crossed cocycle `γ ↦ γ⁻¹` for conjugation.
 
 ## Main results
@@ -219,6 +221,12 @@ theorem eq_smul_iff {c c' : CrossedCocycle α} {h : H} :
 theorem eq_smul_one_iff {c : CrossedCocycle α} {h : H} :
     c = h • (1 : CrossedCocycle α) ↔ ∀ γ, c γ * α γ h = h := by
   simp only [eq_smul_iff, one_apply, mul_one]
+
+/-- If `σ` acts trivially, then the gauge transform of a crossed cocycle `c` by its value `c σ` is
+the conjugate of `c` by `σ`. -/
+theorem apply_smul_apply_of_eq_one {Γ : Type*} [Group Γ] {α : Γ →* MulAut H} (c : CrossedCocycle α)
+    {σ : Γ} (hσ : α σ = 1) (γ : Γ) : (c σ • c) γ = c (σ * γ * σ⁻¹) := by
+  simp [apply_mul, apply_inv, hσ, mul_assoc]
 
 /-- Gauge is an action of `H` on crossed cocycles. -/
 instance instMulAction : MulAction H (CrossedCocycle α) where
@@ -461,6 +469,36 @@ theorem ofMonoidHom_eq_equivMonoidHom_symm (c : Γ →* H)
     (hc : ∀ γ δ, (1 : Γ →* MulAut H) γ (c δ) = c δ) :
     ofMonoidHom c hc = equivMonoidHom.symm c :=
   ext fun _ ↦ by simp
+
+/-! ### The homomorphism attached to a crossed cocycle -/
+
+section ToMonoidHom
+
+variable {M : Type*} [Monoid M]
+
+/-- Let `f : H →* M` and `s : Γ →* M` be homomorphisms with `s γ * f h = f (α γ h) * s γ`. A crossed
+cocycle `c` for `α` gives the homomorphism `γ ↦ f (c γ) * s γ` from `Γ` to `M`. -/
+def toMonoidHom (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) : Γ →* M where
+  toFun γ := f (c γ) * s γ
+  map_one' := by simp
+  map_mul' γ δ := by
+    rw [c.apply_mul, map_mul, map_mul, mul_assoc, ← mul_assoc (f (α γ (c δ))), ← hs]
+    simp only [mul_assoc]
+
+@[simp]
+theorem toMonoidHom_apply (c : CrossedCocycle α) (f : H →* M) (s : Γ →* M)
+    (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) (γ : Γ) :
+    c.toMonoidHom f s hs γ = f (c γ) * s γ :=
+  (rfl)
+
+/-- The unit crossed cocycle gives the homomorphism `s`. -/
+@[simp]
+theorem toMonoidHom_one (f : H →* M) (s : Γ →* M) (hs : ∀ γ h, s γ * f h = f (α γ h) * s γ) :
+    (1 : CrossedCocycle α).toMonoidHom f s hs = s :=
+  MonoidHom.ext fun _ ↦ by simp
+
+end ToMonoidHom
 
 /-! ### The conjugation action -/
 

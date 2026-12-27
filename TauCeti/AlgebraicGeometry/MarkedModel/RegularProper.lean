@@ -21,11 +21,11 @@ arithmetic surfaces on which the integral part of `K₂` of `C` is defined. The 
 the closed points of `Spec O` may be singular, reducible and non-reduced; regularity is a
 condition on the total space.
 
-A morphism of regular proper models (`TauCeti.RegularProperModel.Hom`) is a morphism of total
-spaces over `Spec O` restricting to the identity of `C` along the inclusions of the generic fibres
+A morphism of regular proper models (`TauCeti.RegularProperModel.Hom`) is a morphism of total spaces
+over `Spec O` compatible with the canonical morphisms from the generic fibre `C`
 (`TauCeti.RegularProperModel.genericFibreInclusion`). The marking is data: composing it with a
-nontrivial automorphism of `C` gives another model on the same total space, and the identity of
-the total space is not a morphism between the two. A model is **minimal**
+nontrivial automorphism of `C` gives another model on the same total space, and the identity of the
+total space is not a morphism between the two. A model is **minimal**
 (`TauCeti.RegularProperModel.IsMinimal`) if every morphism out of it is an isomorphism of total
 spaces.
 
@@ -118,8 +118,9 @@ attribute [reassoc (attr := simp)] genericIso_over
 variable {O F : Type u} [CommRing O] [Field F] [Algebra O F]
   {C : Scheme.{u}} {toField : C ⟶ Spec (.of F)}
 
-/-- The inclusion `C ⟶ X` of the marked generic fibre of a regular proper model into its total
-space. -/
+/-- The canonical morphism `C ⟶ X` from the marked generic fibre of a regular proper model to its
+total space. It is the projection of the base change along `Spec F ⟶ Spec O`, so it is a
+monomorphism when `Spec F ⟶ Spec O` is one, but not in general. -/
 def genericFibreInclusion (M : RegularProperModel O F C toField) : C ⟶ M.X :=
   M.genericIso.inv ≫ pullback.fst _ _
 
@@ -134,14 +135,14 @@ lemma genericIso_inv_snd (M : RegularProperModel O F C toField) :
   rw [Iso.inv_comp_eq, genericIso_over]
 
 /-- The marked scheme `C` is the generic fibre of a regular proper model: the square formed by the
-inclusion of `C`, the structure morphisms and `Spec F ⟶ Spec O` is a pullback. -/
+canonical morphism from `C`, the structure morphisms and `Spec F ⟶ Spec O` is a pullback. -/
 theorem isPullback_genericFibreInclusion (M : RegularProperModel O F C toField) :
     IsPullback M.genericFibreInclusion toField M.toBase
       (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
   (IsPullback.of_hasPullback _ _).of_iso M.genericIso (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (by simp [genericFibreInclusion_def]) (by simp) (by simp) (by simp)
 
-/-- The inclusion of the marked generic fibre lies over `Spec F ⟶ Spec O`. -/
+/-- The canonical morphism from the marked generic fibre lies over `Spec F ⟶ Spec O`. -/
 @[reassoc (attr := simp)]
 lemma genericFibreInclusion_toBase (M : RegularProperModel O F C toField) :
     M.genericFibreInclusion ≫ M.toBase =
@@ -156,7 +157,7 @@ variable {X : Scheme.{u}} (toBase : X ⟶ Spec (.of O)) [IsProper toBase] [Flat 
 
 /-- The regular proper model given by a proper flat morphism `toBase : X ⟶ Spec O` with regular
 total space and a morphism `ι : C ⟶ X` exhibiting `C` as its generic fibre. Its total space is `X`,
-and its generic-fibre inclusion is `ι`
+and its canonical morphism from the generic fibre is `ι`
 (`TauCeti.RegularProperModel.genericFibreInclusion_ofIsPullback`). -/
 -- The body is exposed so that the total space is `X` by definition.
 @[expose] def ofIsPullback : RegularProperModel O F C toField where

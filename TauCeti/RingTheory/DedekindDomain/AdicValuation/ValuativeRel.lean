@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing

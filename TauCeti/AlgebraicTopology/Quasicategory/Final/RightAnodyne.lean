@@ -12,7 +12,7 @@ import TauCeti.AlgebraicTopology.Quasicategory.Final.TrivialFibrationCancellatio
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Slice
 import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.KanComplex
 import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.BaseChange
-import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.WeakHomotopyEquivalence
+public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 import TauCeti.AlgebraicTopology.SimplicialSet.Join.Cylinder
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.TrivialFibration
 
@@ -124,6 +124,14 @@ theorem isFinal_iff_exists_rightAnodyneExtensions_comp [Quasicategory L] (f : K 
   · rintro ⟨X, i, q, hi, hq, rfl⟩
     rw [hi.isFinal_comp_iff, ← Category.comp_id q, isFinal_precomp_iff_of_rlp_monomorphisms hq]
     exact (rightAnodyneExtensions.id_mem L).isFinal
+
+/-- A final map into a quasicategory induces a weak homotopy equivalence. -/
+theorem IsFinal.isWeakHomotopyEquivalence [Quasicategory L] {f : K ⟶ L} (hf : IsFinal f) :
+    IsWeakHomotopyEquivalence f := by
+  obtain ⟨X, i, q, hi, hq, rfl⟩ := (isFinal_iff_exists_rightAnodyneExtensions_comp f).1 hf
+  have := (rightAnodyneExtensions_le_anodyneExtensions _ hi).isWeakHomotopyEquivalence
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms hq
+  infer_instance
 
 /-- A monomorphism into a quasicategory is final exactly when it is right anodyne. -/
 theorem isFinal_iff_rightAnodyneExtensions [Quasicategory L] (f : K ⟶ L) [Mono f] :

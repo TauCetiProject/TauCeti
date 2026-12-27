@@ -91,17 +91,6 @@ lemma isSifted_iff (K : SSet.{u}) [K.Quasicategory] :
     IsSifted K ↔ K.Nonempty ∧ IsFinal (lift (𝟙 K) (𝟙 K)) :=
   ⟨fun h ↦ ⟨h.nonempty, h.isFinal_diag⟩, fun h ↦ ⟨h.1, h.2⟩⟩
 
-/-- Being sifted is invariant under isomorphism of quasicategories. -/
-lemma IsSifted.of_iso {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory] (e : K ≅ L)
-    [IsSifted K] : IsSifted L := by
-  obtain ⟨x⟩ := IsSifted.nonempty (K := K)
-  refine ⟨⟨e.hom.app _ x⟩, ?_⟩
-  have h : lift (𝟙 L) (𝟙 L) = e.inv ≫ lift (𝟙 K) (𝟙 K) ≫ (e.hom ⊗ₘ e.hom) := by
-    ext : 1 <;> simp
-  rw [h, isFinal_precomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ e.inv),
-    isFinal_postcomp_iff_of_rlp_monomorphisms (rlp_of_isIso _ _)]
-  exact IsSifted.isFinal_diag
-
 /-- A quasicategory admitting a right anodyne map from a sifted quasicategory is sifted. -/
 private theorem IsSifted.of_rightAnodyneExtensions {K L : SSet.{u}}
     [K.Quasicategory] [L.Quasicategory] [IsSifted K] {i : K ⟶ L}
@@ -137,6 +126,11 @@ theorem IsSifted.of_isFinal {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory]
   rw [h, tensorHom_def, isFinal_postcomp_iff_of_rlp_monomorphisms
     ((monomorphisms SSet.{u}).rlp.comp_mem _ _ (hr X) hl)]
   exact hs.isFinal_diag
+
+/-- Being sifted is invariant under isomorphism of quasicategories. -/
+lemma IsSifted.of_iso {K L : SSet.{u}} [K.Quasicategory] [L.Quasicategory] (e : K ≅ L)
+    [IsSifted K] : IsSifted L :=
+  IsSifted.of_isFinal (rightAnodyneExtensions.isFinal (MorphismProperty.of_isIso _ e.hom))
 
 /-- The diagonal of `Δ[0]` is an isomorphism, with inverse either projection. -/
 instance isIso_lift_id_stdSimplex_zero : IsIso (lift (𝟙 (Δ[0] : SSet.{u})) (𝟙 Δ[0])) :=
