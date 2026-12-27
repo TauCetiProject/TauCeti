@@ -16,6 +16,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RepresentationTheory.RelativeNorm
 public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.MonoidAlgebra.MapDomain
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.GroupTheory.DoubleCoset.Cover
 
@@ -691,6 +692,17 @@ theorem mapDomainRingHom_subtype_mem_conjInvariants {D : Subgroup G} (hDN : D �
   have := mapDomainRingHom_conjRepresentation (R := R) N.subtype ⟨g, hDN hg⟩ x
   rw [hx _ (Subgroup.mem_subgroupOf.2 hg)] at this
   exact this.symm
+
+/-- Elements of `R[C_G(P)]`, read in `R[G]`, are fixed by conjugation by `P`. -/
+theorem mapDomainRingHom_centralizer_subtype_mem_conjInvariants {P : Subgroup G}
+    (x : MonoidAlgebra R (Subgroup.centralizer (P : Set G))) :
+    mapDomainRingHom R (Subgroup.centralizer (P : Set G)).subtype x ∈ conjInvariants R P := by
+  refine mem_conjInvariants_iff.2 fun h hh => ?_
+  rw [conjRepresentation_apply, domCongr_eq_mapDomainRingHom, ← RingHom.comp_apply,
+    ← mapDomainRingHom_comp]
+  congr 2
+  ext c
+  simp [Subgroup.mem_centralizer_iff.1 c.property h hh]
 
 /-- **Pushing a trace forward along `N ≤ G`.** For `D ≤ N`, the image in `R[G]` of the trace
 `Tr_{D ∩ N}^N(a)` computed in `R[N]` is the trace `Tr_D^N` of the image of `a`, computed in

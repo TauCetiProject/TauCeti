@@ -36,6 +36,10 @@ threshold. The condition at `s` shows that the reciprocal of the value is at mos
 
 * `TauCeti.pow_le_oneSuccessProb_oddsThreshold`: the value is at least `(n / (n + 1)) ^ n`.
 * `TauCeti.exp_neg_one_lt_oneSuccessProb_oddsThreshold`: the value is greater than `1 / e`.
+* `TauCeti.oddsThreshold_add_of_eq_one_div_add_one` and
+  `TauCeti.oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one`: if the last `n ≥ 1` trials
+  `a, …, a + n - 1` have success probability `1 / (n + 1)`, the threshold is `a` and the value is
+  `(n / (n + 1)) ^ n`, whatever the earlier trials.
 * `TauCeti.oneSuccessProb_oddsThreshold_one_div_add_one`: for `n ≥ 1` trials of success probability
   `1 / (n + 1)` the value is `(n / (n + 1)) ^ n`.
 * `TauCeti.isGLB_oneSuccessProb_oddsThreshold`: `1 / e` is the greatest lower bound of the values.
@@ -128,33 +132,56 @@ theorem exp_neg_one_lt_oneSuccessProb_oddsThreshold (hp : ∀ j < n, 0 ≤ p j �
     Real.exp (-1) < oneSuccessProb p (oddsThreshold p n) n :=
   (Real.exp_neg_one_lt_div_add_one_pow n).trans_le (pow_le_oneSuccessProb_oddsThreshold hp h)
 
-/-- With success probability `1 / (n + 1)` every trial has odds `1 / n`, so for trials
-`k, …, n - 1` the odds sum to `(n - k) / n`. -/
-private theorem sum_odds_const (n k : ℕ) :
-    ∑ _j ∈ Ico k n, (1 / ((n : ℝ) + 1)) / (1 - 1 / ((n : ℝ) + 1)) = ((n - k : ℕ) : ℝ) / n := by
-  rw [sum_const, Nat.card_Ico, nsmul_eq_mul]
+/-- A trial of success probability `1 / (n + 1)` has odds `1 / n`, so the odds of trials
+`k, …, m - 1` with this probability sum to `(m - k) / n`. -/
+private theorem sum_odds_of_eq_one_div_add_one {k m : ℕ}
+    (hp : ∀ j ∈ Ico k m, p j = 1 / ((n : ℝ) + 1)) :
+    ∑ j ∈ Ico k m, p j / (1 - p j) = ((m - k : ℕ) : ℝ) / n := by
+  rw [sum_congr rfl fun j hj ↦ by rw [hp j hj], sum_const, Nat.card_Ico, nsmul_eq_mul]
   field_simp
   simp
 
-/-- `n` trials of success probability `1 / (n + 1)` have probabilities below `1`, unless there are
-no trials. -/
-private theorem one_div_add_one_lt_one {n j k : ℕ} (hj : j ∈ Ico k n) :
-    1 / ((n : ℝ) + 1) < 1 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast (mem_Ico.1 hj).2.pos
+/-- The success probability `1 / (n + 1)` is below `1`, unless `n = 0`. -/
+private theorem one_div_add_one_lt_one (hn : n ≠ 0) : 1 / ((n : ℝ) + 1) < 1 := by
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)
   rw [div_lt_one (by positivity)]
   linarith
+
+/-- If the last `n ≥ 1` trials `a, …, a + n - 1` have success probability `1 / (n + 1)`, then the
+odds threshold is `a`, whatever the earlier probabilities: all `n` odds `1 / n` are needed to reach
+the sum `1`. -/
+theorem oddsThreshold_add_of_eq_one_div_add_one {a : ℕ} (hn : n ≠ 0)
+    (hp : ∀ j ∈ Ico a (a + n), p j = 1 / ((n : ℝ) + 1)) : oddsThreshold p (a + n) = a := by
+  have hp₁ (j : ℕ) (hj : j ∈ Ico a (a + n)) : p j < 1 := hp j hj ▸ one_div_add_one_lt_one hn
+  refine le_antisymm (le_of_not_gt fun h ↦ ?_) (le_oddsThreshold ?_)
+  · have hsub := Ico_subset_Ico_left (b := a + n) h.le
+    have hle := prod_le_oneSuccessProb_oddsThreshold_of_pos (a.zero_le.trans_lt h)
+    rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ hp₁ j (hsub hj),
+      sum_odds_of_eq_one_div_add_one fun j hj ↦ hp j (hsub hj),
+      one_le_div (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), Nat.cast_le] at hle
+    omega
+  · rw [prod_le_oneSuccessProb_iff_one_le_sum_div hp₁, sum_odds_of_eq_one_div_add_one hp]
+    simp [hn]
+
+/-- If the last `n ≥ 1` trials `a, …, a + n - 1` have success probability `1 / (n + 1)`, then the
+largest probability of stopping on the last success is `(n / (n + 1)) ^ n`, whatever the earlier
+probabilities. -/
+theorem oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one {a : ℕ} (hn : n ≠ 0)
+    (hp : ∀ j ∈ Ico a (a + n), p j = 1 / ((n : ℝ) + 1)) :
+    oneSuccessProb p (oddsThreshold p (a + n)) (a + n) = ((n : ℝ) / (n + 1)) ^ n := by
+  have hq : 1 - 1 / ((n : ℝ) + 1) = n / (n + 1) := by field_simp; ring
+  rw [oddsThreshold_add_of_eq_one_div_add_one hn hp, oneSuccessProb_eq_prod_mul_sum_div
+    fun j hj ↦ (hp j hj ▸ one_div_add_one_lt_one hn).ne, sum_odds_of_eq_one_div_add_one hp,
+    prod_congr rfl fun j hj ↦ by rw [hp j hj, hq]]
+  simp [hn, div_pow]
 
 /-- For `n` trials of success probability `1 / (n + 1)` the odds threshold is `0`: all the odds
 are needed to reach the sum `1`. -/
 theorem oddsThreshold_one_div_add_one (n : ℕ) :
     oddsThreshold (fun _ ↦ 1 / ((n : ℝ) + 1)) n = 0 := by
-  by_contra h
-  have hs := Nat.pos_of_ne_zero h
-  have hn : 0 < n := Nat.pos_of_ne_zero fun h0 ↦ h (oddsThreshold_eq_zero (by simp [h0]))
-  have hle := prod_le_oneSuccessProb_oddsThreshold_of_pos hs
-  rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ one_div_add_one_lt_one hj,
-    sum_odds_const, one_le_div (by exact_mod_cast hn), Nat.cast_le] at hle
-  omega
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact oddsThreshold_eq_zero (by simp)
+  · simpa using oddsThreshold_add_of_eq_one_div_add_one (a := 0) hn fun _ _ ↦ rfl
 
 /-- **Sharpness of the lower bound.** For `n ≥ 1` trials of success probability `1 / (n + 1)`, the
 largest probability of stopping on the last success is exactly `(n / (n + 1)) ^ n`. For `n = 0`
@@ -162,11 +189,8 @@ it is `0`. -/
 theorem oneSuccessProb_oddsThreshold_one_div_add_one (hn : n ≠ 0) :
     oneSuccessProb (fun _ ↦ 1 / ((n : ℝ) + 1)) (oddsThreshold (fun _ ↦ 1 / ((n : ℝ) + 1)) n) n =
       ((n : ℝ) / (n + 1)) ^ n := by
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  rw [oddsThreshold_one_div_add_one, oneSuccessProb_eq_prod_mul_sum_div fun j hj ↦
-    (one_div_add_one_lt_one hj).ne, sum_odds_const]
-  have hq : 1 - ((n : ℝ) + 1)⁻¹ = n / (n + 1) := by field_simp; ring
-  simp [hq, hn', div_pow]
+  simpa only [zero_add] using
+    oneSuccessProb_oddsThreshold_add_of_eq_one_div_add_one (a := 0) hn fun _ _ ↦ rfl
 
 /-- **The bound `1 / e` is the best possible.** Over all numbers `m` of trials and all success
 probabilities `q` in `[0, 1]` for which no success is at most as likely as exactly one, `1 / e` is
@@ -182,10 +206,11 @@ theorem isGLB_oneSuccessProb_oddsThreshold :
     simpa only [div_add_one_pow_eq_inv, Real.exp_neg, one_div] using
       (Real.tendsto_one_add_div_pow_exp 1).inv₀ (Real.exp_pos 1).ne'
   refine ge_of_tendsto hlim ((eventually_ne_atTop 0).mono fun n hn ↦ hb ?_)
-  refine ⟨n, fun _ ↦ 1 / ((n : ℝ) + 1), fun j hj ↦ ⟨by positivity, ?_⟩, ?_,
+  refine ⟨n, fun _ ↦ 1 / ((n : ℝ) + 1), fun _ _ ↦ ⟨by positivity, ?_⟩, ?_,
     (oneSuccessProb_oddsThreshold_one_div_add_one hn).symm⟩
-  · exact (one_div_add_one_lt_one (mem_Ico.2 ⟨j.zero_le, hj⟩)).le
-  · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun j hj ↦ one_div_add_one_lt_one hj,
-      sum_odds_const, Nat.sub_zero, div_self (Nat.cast_ne_zero.2 hn)]
+  · exact (one_div_add_one_lt_one hn).le
+  · rw [prod_le_oneSuccessProb_iff_one_le_sum_div fun _ _ ↦ one_div_add_one_lt_one hn,
+      sum_odds_of_eq_one_div_add_one fun _ _ ↦ rfl, Nat.sub_zero,
+      div_self (Nat.cast_ne_zero.2 hn)]
 
 end TauCeti

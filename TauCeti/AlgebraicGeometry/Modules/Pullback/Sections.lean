@@ -287,6 +287,22 @@ pullback, the inverse image of the whole target being the whole source. -/
 @[simp] lemma pullbackSectionsLE_top (s : Γ(M, ⊤)) :
     pullbackSectionsLE g M ⊤ ⊤ g.preimage_top.ge s = Scheme.Hom.pullbackSections g M ⊤ s :=
   pullbackSectionsLE_self g M ⊤ s
+/-- The identification `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` on `U` to an open
+`V ≤ g⁻¹ U`, viewed as a section of `𝒪_X`, to the function `g^♯ r` on `V`. -/
+lemma pullbackObjUnitIso_hom_app_pullbackSectionsLE (r : Γ(X, U)) :
+    (pullbackObjUnitIso g).hom.app V (pullbackSectionsLE g (𝟙_ X.Modules) U V hV r) =
+      g.appLE U V hV r := by
+  have h : (pullbackObjUnitIso g).hom.app V (((pullback g).obj (𝟙_ X.Modules)).presheaf.map
+        (homOfLE hV).op (pullbackSections g (𝟙_ X.Modules) U r)) =
+      Y.presheaf.map (homOfLE hV).op ((pullbackObjUnitIso g).hom.app (g ⁻¹ᵁ U)
+        (pullbackSections g (𝟙_ X.Modules) U r)) :=
+    PresheafOfModules.naturality_apply (pullbackObjUnitIso g).hom.val (homOfLE hV).op _
+  -- The steps are composed as terms: `Γ(X, U)` and `Γ(𝟙_ X.Modules, U)` agree only up to
+  -- unfolding, so rewriting does not find them. By definition `g.appLE U V hV` is `g.app U`
+  -- followed by restriction to `V`.
+  exact (congrArg _ (pullbackSectionsLE_apply g (𝟙_ X.Modules) U V hV r)).trans
+    (h.trans (congrArg (Y.presheaf.map (homOfLE hV).op)
+      (g.pullbackObjUnitIso_hom_app_pullbackSections U r)))
 /-- Pullback to a smaller open is natural in the coefficient sheaf. -/
 lemma pullbackSectionsLE_naturality {N : X.Modules} (φ : M ⟶ N) (s : Γ(M, U)) :
     ((pullback g).map φ).app V (pullbackSectionsLE g M U V hV s) =

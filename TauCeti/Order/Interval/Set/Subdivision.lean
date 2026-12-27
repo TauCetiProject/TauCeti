@@ -12,6 +12,7 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Interval.Set.UnorderedInterval
 import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Order.Interval.Set.Disjoint
 import Mathlib.Order.Lattice.Nat
 import TauCeti.Data.Fin.Basic
 
@@ -31,6 +32,10 @@ finite sums over such points split along the cells. For a monotone sequence, the
 
 ## Main results
 
+* `Monotone.lt_of_lt_succ_of_castSucc_lt`: a point below the right endpoint of an earlier cell
+  lies below any point above the left endpoint of a later cell.
+* `Monotone.pairwise_disjoint_on_Ioc_castSucc_succ`: the half-open cells of a monotone family are
+  pairwise disjoint.
 * `TauCeti.exists_lt_mem_Ioc_of_mem_Ioc`: a point between the first and last entries of a
   finite sequence lies in a successive half-open cell.
 * `MonotoneOn.card_filter_range_mem_Ioc_eq_one`: for a sequence monotone up to `n`, that cell is
@@ -69,6 +74,13 @@ theorem exists_lt_mem_Ioc_of_mem_Ioc {α : Type*} [LinearOrder α] {τ : ℕ →
       exact ⟨j, hj.trans (Nat.lt_succ_self n), htj⟩
     · exact ⟨n, Nat.lt_succ_self n, lt_of_not_ge htn, ht.2⟩
 
+/-- In a monotone subdivision, a point below the right endpoint of cell `i` lies below
+any point above the left endpoint of cell `k` when `i < k`. -/
+theorem _root_.Monotone.lt_of_lt_succ_of_castSucc_lt {β : Type*} [Preorder β] {n : ℕ}
+    {a : Fin (n + 1) → β} (ha : Monotone a) {i k : Fin n} (hik : i < k) {u v : β}
+    (hu : u < a i.succ) (hv : a k.castSucc < v) : u < v :=
+  (hu.trans_le (ha (Fin.succ_le_castSucc_iff.mpr hik))).trans hv
+
 /-- Distinct successive cells of a sequence monotone up to `n` cannot contain the same point.
 Repeated entries of the sequence are allowed. -/
 theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α] {τ : ℕ → α}
@@ -78,6 +90,13 @@ theorem _root_.MonotoneOn.notMem_Ioc_of_mem_Ioc_of_ne {α : Type*} [Preorder α]
   rcases lt_or_gt_of_ne hij with hij | hij
   · exact (hit.2.trans (hτ (hij.trans hj) hj.le hij)).not_gt ht.1
   · exact (ht.2.trans (hτ (hij.trans hi) hi.le hij)).not_gt hit.1
+
+/-- The cells `(τ k, τ (k + 1)]` of a finite monotone subdivision are pairwise disjoint. -/
+theorem _root_.Monotone.pairwise_disjoint_on_Ioc_castSucc_succ {β : Type*} [Preorder β] {N : ℕ}
+    {τ : Fin (N + 1) → β} (hτ : Monotone τ) :
+    Pairwise (Function.onFun Disjoint fun k : Fin N ↦ Ioc (τ k.castSucc) (τ k.succ)) :=
+  (pairwise_disjoint_on _).2 fun _ _ hij ↦
+    Ioc_disjoint_Ioc_of_le (hτ (Fin.succ_le_castSucc_iff.2 hij))
 
 /-- A point of `(τ 0, τ n]` lies in exactly one successive cell `(τ i, τ (i + 1)]`, `i < n`, of a
 sequence monotone up to `n`. -/
