@@ -62,12 +62,13 @@ theorem cholesky_eq_reindex_iff {n : ℕ} {A B : PosDefMatrix n} {σ : Equiv.Per
   refine ⟨fun h i j hji hij ↦ ?_, fun hσ ↦ ?_⟩
   · -- the entry `(σ i, σ j)` of the lower triangular factor of `B` is nonzero
     refine (σ.injective.ne hji.ne').lt_of_le' (not_lt.1 fun hlt ↦ hij ?_)
-    simpa [h] using (cholesky B).property.1 hlt
+    simpa [h] using (cholesky B).property.1 (OrderDual.toDual_lt_toDual.mpr hlt)
   · -- the relabelled factor is lower triangular with positive diagonal, and squares to `B`
     have hlow : (Matrix.reindex σ σ (cholesky A).val).IsLowerTriangular :=
       Matrix.blockTriangular_reindex_iff.2 fun i j hab ↦ by
+        simp only [Function.comp_apply, OrderDual.toDual_lt_toDual] at hab
         rcases lt_trichotomy i j with hlt | rfl | hgt
-        · exact (cholesky A).property.1 hlt
+        · exact (cholesky A).property.1 (OrderDual.toDual_lt_toDual.mpr hlt)
         · exact absurd hab (lt_irrefl _)
         · by_contra hne
           exact (hσ i j hgt hne).asymm hab
