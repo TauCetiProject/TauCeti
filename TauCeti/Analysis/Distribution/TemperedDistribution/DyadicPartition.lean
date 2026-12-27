@@ -37,7 +37,6 @@ case of `ContDiffBump.isDyadicPartition_inhomogeneousLittlewoodPaley`.
 
 ## Main declarations
 
-* `TauCeti.IsDyadicFamily.hasTemperateGrowth_ofReal`: the pieces are Fourier multipliers.
 * `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_smul_le` and
   `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_le`: the `L¹` kernel bounds, for `ψⱼ g`
   with `g` a symbol of order `m`, and for `ψⱼ`.
@@ -77,12 +76,6 @@ private theorem exists_schwartzMap_coe_eq (hψ : IsDyadicFamily ψ) (j : ℕ) :
   ⟨((hψ.hasCompactSupport j).comp_left Complex.ofReal_zero).toSchwartzMap
     (Complex.ofRealCLM.contDiff.comp (hψ.contDiff j)),
     funext (HasCompactSupport.toSchwartzMap_toFun _ _)⟩
-
-/-- The pieces of a dyadic family have temperate growth, so they are Fourier multipliers. -/
-theorem hasTemperateGrowth_ofReal (hψ : IsDyadicFamily ψ) (j : ℕ) :
-    (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth := by
-  obtain ⟨σ, hσ⟩ := hψ.exists_schwartzMap_coe_eq j
-  exact hσ ▸ σ.hasTemperateGrowth
 
 variable [MeasurableSpace E] [BorelSpace E]
 

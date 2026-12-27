@@ -77,13 +77,7 @@ variable (φ : ContDiffBump (0 : E))
 `C ≥ 0`, depending only on `φ`, `s` and `L`, with the following property. Let `1 ≤ p, q ≤ ∞` and let
 `uⱼ ∈ Lᵖ` satisfy `Δₖ uⱼ = 0` whenever `|j - k| ≥ L`. If `2^{js} ‖uⱼ‖_p ≤ wⱼ` for a sequence
 `w ∈ ℓ^q`, then `∑ⱼ uⱼ` converges in the tempered distributions to an element `v` of the Besov space
-`B^s_{p,q}` with `‖v‖ ≤ C ‖w‖`.
-
-The series `∑ⱼ J^{s-1} uⱼ` converges absolutely in `Lᵖ`, since `‖J^{s-1} uⱼ‖_p` is at most a
-constant times `2^{j(s-1)} ‖uⱼ‖_p`
-(`TemperedDistribution.exists_besselPotential_eq_and_norm_le_of_littlewoodPaleyBlock_eq_zero`), and
-`J^{1-s}` maps its sum to that of `∑ⱼ uⱼ`. Each block `Δₖ` of the sum is the finite sum of the
-`Δₖ uⱼ` with `|j - k| < L`. -/
+`B^s_{p,q}` with `‖v‖ ≤ C ‖w‖`. -/
 theorem exists_hasSum_toDistr_and_norm_le_of_littlewoodPaleyBlock_eq_zero (s : ℝ) (L : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] {q : ℝ≥0∞} [Fact (1 ≤ q)]
       (u : ℕ → Lp F p (volume : Measure E)) (w : lp (fun _ : ℕ ↦ ℝ) q),

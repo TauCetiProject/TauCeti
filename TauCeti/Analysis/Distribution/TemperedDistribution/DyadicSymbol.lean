@@ -51,11 +51,10 @@ smoothness by `m`.
   factorization gives `‖g(D) Δⱼ u‖_p ≤ C W 2^{jm} ‖Δⱼ u‖_p` whenever `Δⱼ u` is an `Lᵖ` function.
   The corresponding `Lᵖ` estimate for the blocks of any smooth dyadic family
   (`TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le`) covers
-  the enlarged Littlewood–Paley blocks
-  (`TemperedDistribution.exists_fourierMultiplierCLM_enlargedLittlewoodPaleyBlock_eq_and_norm_le`).
-* `TemperedDistribution.exists_besselPotential_compL_littlewoodPaleyBlock_eq`,
-  `TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`, and
-  `TemperedDistribution.exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le`: the
+  the enlarged Littlewood–Paley blocks, through
+  `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`.
+* `TemperedDistribution.exists_besselPotential_compL_littlewoodPaleyBlock_eq` and
+  `TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`: the
   corresponding statements for the Bessel potential `J^s`, whose symbol is of order `s`
   (`TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`).
 * `TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le`: the estimate
@@ -222,27 +221,6 @@ theorem exists_fourierMultiplierCLM_littlewoodPaleyBlock_eq_and_norm_le [Complet
         gcongr
         exact hσC.trans (by gcongr; exact le_max_left _ _)
 
-/-- **Fourier multipliers of enlarged Littlewood–Paley blocks in `Lᵖ`.** For every width `L` and
-every real `m` there is a constant `C ≥ 0`, depending only on `m`, `φ`, and `L`, with the following
-property. Let `g` be a function of temperate growth with the symbol estimates
-`‖D^i g ξ‖ ≤ W (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)` of order `m` for `i ≤ n + 1`, where `n = dim E`. For
-every `1 ≤ p ≤ ∞`, every `j`, and every `f ∈ Lᵖ`, the distribution `g(D) Δ'ⱼ f` is an `Lᵖ`
-function `h` with
-
-`‖h‖_p ≤ C W 2^{jm} ‖f‖_p`. -/
-theorem exists_fourierMultiplierCLM_enlargedLittlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F]
-    (L : ℕ) (m : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {g : E → ℂ} {W : ℝ}, g.HasTemperateGrowth →
-      (∀ i ≤ finrank ℝ E + 1, ∀ ξ,
-        ‖iteratedFDeriv ℝ i g ξ‖ ≤ W * (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)) →
-      ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
-      ∃ h : Lp F p (volume : Measure E),
-        fourierMultiplierCLM F g (enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F))) = h ∧
-          ‖h‖ ≤ C * W * 2 ^ (m * j) * ‖f‖ := by
-  simpa only [enlargedLittlewoodPaleyBlock_apply] using
-    (φ.isDyadicFamily_enlargedLittlewoodPaley
-      L).exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le (F := F) m
-
 /-- **Bessel potentials on Littlewood–Paley blocks.** There is a constant `C` such that for every
 `j` the Bessel potential `J^s` of order `s`, applied after the Littlewood–Paley block `Δⱼ`, is the
 Fourier multiplier by a Schwartz symbol `σⱼ` applied after `Δⱼ`, where the kernel of `σⱼ` satisfies
@@ -293,21 +271,6 @@ theorem _root_.TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCL
   have hW0 : 0 ≤ W :=
     TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hW 0 (Nat.zero_le _))
   exact ⟨C * W, by positivity, hC hg hW⟩
-
-/-- **Bessel potentials of enlarged Littlewood–Paley blocks in `Lᵖ`.** For every width `L`, there
-is a constant `C ≥ 0`, depending only on `s`, `φ`, and `L`, such that for every `1 ≤ p ≤ ∞`, every
-`j`, and every `f ∈ Lᵖ`, the distribution `J^s Δ'ⱼ f` is an `Lᵖ` function `g` with
-
-`‖g‖_p ≤ C 2^{js} ‖f‖_p`. -/
-theorem exists_besselPotential_enlargedLittlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F]
-    (L : ℕ) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
-      ∃ g : Lp F p (volume : Measure E),
-        besselPotential E F s (enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F))) = g ∧
-          ‖g‖ ≤ C * 2 ^ (s * j) * ‖f‖ := by
-  simpa only [enlargedLittlewoodPaleyBlock_apply] using
-    (φ.isDyadicFamily_enlargedLittlewoodPaley
-      L).exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le (F := F) s
 
 /-- **Bessel potentials of a distribution with boundedly many blocks.** For `t : ℝ` and `L : ℕ`
 there is a constant `C ≥ 0`, depending only on `φ`, `t` and `L`, with the following property. Let

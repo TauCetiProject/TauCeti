@@ -21,7 +21,9 @@ radius tends to infinity with `t`.
 
 ## Main declarations
 
-* `TauCeti.IsDyadicFamily.hasTemperateGrowth`: the pieces of a dyadic family have temperate growth.
+* `TauCeti.IsDyadicFamily.hasTemperateGrowth` and
+  `TauCeti.IsDyadicFamily.hasTemperateGrowth_ofReal`: the pieces of a dyadic family have temperate
+  growth, as real-valued and as complex-valued functions.
 * `TauCeti.IsDyadicPartition.hasSum_smulLeftCLM`: `∑ⱼ ψⱼ f = f` in `𝓢(E, F)`.
 
 ## References
@@ -45,6 +47,12 @@ theorem IsDyadicFamily.hasTemperateGrowth (hψ : IsDyadicFamily ψ) (j : ℕ) :
   .of_norm_iteratedFDeriv_le (hψ.contDiff j) fun k ↦
     have ⟨B, hB⟩ := hψ.exists_norm_iteratedFDeriv_le k
     ⟨B / (2 ^ j) ^ k, hB j⟩
+
+/-- The pieces of a dyadic family, as complex-valued functions, have temperate growth, so they are
+Fourier multipliers. -/
+theorem IsDyadicFamily.hasTemperateGrowth_ofReal (hψ : IsDyadicFamily ψ) (j : ℕ) :
+    (fun ξ ↦ (ψ j ξ : ℂ)).HasTemperateGrowth :=
+  Complex.hasTemperateGrowth_ofReal.comp (hψ.hasTemperateGrowth j)
 
 /-- **A dyadic partition of unity converges in Schwartz space:** for every Schwartz function `f`,
 the series `∑ⱼ ψⱼ f` converges unconditionally to `f` in `𝓢(E, F)`. -/

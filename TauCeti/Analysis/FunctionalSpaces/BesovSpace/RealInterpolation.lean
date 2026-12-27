@@ -111,15 +111,15 @@ enlarged Littlewood–Paley multiplier of width `φ.littlewoodPaleyOverlap φ`
 `p` and `q` (`exists_norm_ofWeightedBlocksCLM_le`). -/
 def ofWeightedBlocksCLM :
     lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q :=
-  ofWeightedDyadicBlocks (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ))
+  ofWeightedDyadicBlocks F φ s p q
+    (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ))
 
 /-- The Littlewood–Paley synthesis retraction is the synthesis map `ofWeightedDyadicBlocks` of the
 dyadic family of enlarged Littlewood–Paley cutoffs of width `φ.littlewoodPaleyOverlap φ`. -/
 @[simp]
 theorem ofWeightedDyadicBlocks_enlargedLittlewoodPaley :
-    (ofWeightedDyadicBlocks
-        (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ)) :
-      lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q) =
+    ofWeightedDyadicBlocks F φ s p q
+        (φ.isDyadicFamily_enlargedLittlewoodPaley (φ.littlewoodPaleyOverlap φ)) =
       ofWeightedBlocksCLM F φ s p q :=
   (rfl)
 

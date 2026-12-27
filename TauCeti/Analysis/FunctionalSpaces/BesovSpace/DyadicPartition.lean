@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicSymbol
+import TauCeti.Analysis.Distribution.SchwartzSpace.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Annulus
 import TauCeti.Analysis.Normed.Lp.Basic
@@ -323,6 +323,7 @@ private theorem exists_hasSum_fourierMultiplierCLM_smul_and_norm_le (hΨ : IsDya
   refine ⟨v, hv.congr_fun fun j ↦ hh j, hvn.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg (le_max_right _ _), lp.norm_toNorm, mul_assoc]
 
+variable (F φ s p q) in
 /-- **Synthesis from a dyadic family.** For every smooth dyadic family `Ψ`, the continuous linear
 map `b ↦ ∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` from `ℓ^q(ℕ, Lᵖ)` to `B^s_{p,q}`. The series converges in `𝓢'(E, F)`
 (`TauCeti.BesovSpace.hasSum_ofWeightedDyadicBlocks`). If `Ψⱼ ψⱼ = ψⱼ` for a dyadic partition `ψ`, it
@@ -345,13 +346,13 @@ def ofWeightedDyadicBlocks (hΨ : IsDyadicFamily Ψ) :
         exact h.congr fun t ↦ by simp, hv.2⟩
 
 /-- **The synthesis series.** The tempered distribution of
-`TauCeti.BesovSpace.ofWeightedDyadicBlocks hΨ b` is the unconditional sum
+`TauCeti.BesovSpace.ofWeightedDyadicBlocks F φ s p q hΨ b` is the unconditional sum
 `∑ⱼ Ψⱼ(D) (2^{-js} bⱼ)` in `𝓢'(E, F)`. -/
 theorem hasSum_ofWeightedDyadicBlocks (hΨ : IsDyadicFamily Ψ)
     (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q) :
     HasSum (fun j ↦ fourierMultiplierCLM F (fun ξ ↦ (Ψ j ξ : ℂ))
       (((((2 : ℝ) ^ (s * j) : ℝ) : ℂ)⁻¹ • b j : Lp F p (volume : Measure E)) : 𝓢'(E, F)))
-      (ofWeightedDyadicBlocks hΨ b : BesovSpace F φ s p q).toDistr := by
+      (ofWeightedDyadicBlocks F φ s p q hΨ b).toDistr := by
   -- An unconditional sum is the `atTop` limit of the partial sums over finsets.
   rw [← toDistrCLM_apply, HasSum, SummationFilter.unconditional_filter]
   exact (ContinuousLinearMap.tendsto_ofTendstoOfInjective _ _ _ _ b).congr fun t ↦ by simp
@@ -363,7 +364,7 @@ theorem exists_norm_ofWeightedDyadicBlocks_le (hΨ : IsDyadicFamily Ψ) (φ : Co
     (s : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
       (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q),
-      ‖(ofWeightedDyadicBlocks hΨ b : BesovSpace F φ s p q)‖ ≤ C * ‖b‖ :=
+      ‖ofWeightedDyadicBlocks F φ s p q hΨ b‖ ≤ C * ‖b‖ :=
   ⟨(exists_hasSum_fourierMultiplierCLM_smul_and_norm_le (F := F) hΨ φ s).choose,
     (exists_hasSum_fourierMultiplierCLM_smul_and_norm_le (F := F) hΨ φ s).choose_spec.1,
     fun _ ↦ ContinuousLinearMap.norm_ofTendstoOfInjective_apply_le _ _ _ _ _⟩
@@ -374,7 +375,7 @@ satisfies `Ψⱼ ψⱼ = ψⱼ` for a dyadic partition `ψ`, then synthesis with
 (`TauCeti.IsDyadicPartition.exists_isDyadicFamily_mul_eq`). -/
 theorem ofWeightedDyadicBlocks_weightedDyadicBlocks (hΨ : IsDyadicFamily Ψ)
     (hψ : IsDyadicPartition ψ) (h : ∀ j ξ, Ψ j ξ * ψ j ξ = ψ j ξ) (u : BesovSpace F φ s p q) :
-    ofWeightedDyadicBlocks hΨ (weightedDyadicBlocks hψ u) = u := by
+    ofWeightedDyadicBlocks F φ s p q hΨ (weightedDyadicBlocks hψ u) = u := by
   refine ext ((hasSum_ofWeightedDyadicBlocks hΨ _).unique
     ((hψ.hasSum_fourierMultiplierCLM u.toDistr).congr_fun fun j ↦ ?_))
   rw [Lp.toTemperedDistribution_smul, coe_weightedDyadicBlocks_apply,
@@ -394,8 +395,8 @@ theorem toDistr_ofWeightedDyadicBlocks_eq_of_forall (hΨ : IsDyadicFamily Ψ)
     {b₁ : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q₁}
     (h : ∀ j : ℕ, (((2 : ℝ) ^ (s₀ * j) : ℝ) : ℂ)⁻¹ • b₀ j =
       (((2 : ℝ) ^ (s₁ * j) : ℝ) : ℂ)⁻¹ • b₁ j) :
-    (ofWeightedDyadicBlocks hΨ b₀ : BesovSpace F φ s₀ p q₀).toDistr =
-      (ofWeightedDyadicBlocks hΨ b₁ : BesovSpace F φ' s₁ p q₁).toDistr :=
+    (ofWeightedDyadicBlocks F φ s₀ p q₀ hΨ b₀).toDistr =
+      (ofWeightedDyadicBlocks F φ' s₁ p q₁ hΨ b₁).toDistr :=
   (hasSum_ofWeightedDyadicBlocks hΨ b₀).unique <|
     (hasSum_ofWeightedDyadicBlocks hΨ b₁).congr_fun fun j ↦ by rw [← h j]
 

@@ -408,8 +408,7 @@ section PartitionOfUnity
 functions whose finite partial sums `∑_{j ∈ t} χⱼ - 1` have derivatives bounded independently of the
 finite set `t`, and such that for every radius `R` the partial sums eventually equal `1` on the ball
 of radius `R`. Then for every Schwartz function `f` the series `∑ⱼ χⱼ f` converges unconditionally
-to `f` in `𝓢(E, F)`: the partial sums minus `f` are `f` times `∑_{j ∈ t} χⱼ - 1`, whose seminorms
-are bounded by `SchwartzMap.seminorm_le_of_eq_smul_of_eq_zero`. -/
+to `f` in `𝓢(E, F)`. -/
 theorem hasSum_smulLeftCLM_of_sum_eq_one {ι : Type*} {χ : ι → E → ℝ}
     (hχ : ∀ j, ContDiff ℝ ∞ (χ j)) {B : ℕ → ℝ}
     (hB : ∀ (t : Finset ι) (i : ℕ) (y : E),

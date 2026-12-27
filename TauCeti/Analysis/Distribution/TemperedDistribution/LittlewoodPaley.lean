@@ -166,9 +166,10 @@ blocks `Δⱼ u`.
   `TemperedDistribution.littlewoodPaleyBlock_toTemperedDistribution_volume`: the blocks of the
   Dirac mass `δ₀` are the kernels `𝓕⁻ ψⱼ`, the blocks of low-frequency plane waves `𝓕⁻ δ_ξ`
   (`‖ξ‖ ≤ φ.rIn`), and the constant `1` has only the `Δ₀` block.
-* `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le` and
-  `TemperedDistribution.exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le`: the blocks and
-  enlarged blocks are bounded on `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`; and so are the low-pass
+* `TemperedDistribution.exists_littlewoodPaleyBlock_eq_and_norm_le`: the blocks are bounded on
+  `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in `j`, as are those of any smooth dyadic family
+  (`TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_eq_and_norm_le`), such as the enlarged
+  cutoffs (`ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`); and so are the low-pass
   truncations `𝓕⁻ (φ (R⁻¹ ·) • 𝓕 ·)`, uniformly in the scale `R ≠ 0`, by `‖𝓕⁻ φ‖₁`
   (`TemperedDistribution.exists_fourierMultiplierCLM_inv_smul_eq_and_norm_le`), in particular the
   truncations `S_{N+1} = ∑_{j ≤ N} Δⱼ`
@@ -917,21 +918,6 @@ theorem exists_littlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] :
   simpa only [littlewoodPaleyBlock_apply] using
     φ.isDyadicPartition_inhomogeneousLittlewoodPaley.exists_fourierMultiplierCLM_eq_and_norm_le
       (F := F)
-
-/-- **The enlarged Littlewood–Paley blocks are bounded on `Lᵖ` uniformly in `j` and `p`.** For
-every width `L`, there is `C ≥ 0`, depending only on `F`, `φ` and `L`, such that for every
-`1 ≤ p ≤ ∞`, every `j`, and every `f ∈ Lᵖ`, the enlarged block `Δ'ⱼ f` is a function in `Lᵖ` with
-`‖Δ'ⱼ f‖_p ≤ C ‖f‖_p`. -/
-theorem exists_enlargedLittlewoodPaleyBlock_eq_and_norm_le [CompleteSpace F] (L : ℕ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p : ℝ≥0∞} [Fact (1 ≤ p)] (j : ℕ) (f : Lp F p (volume : Measure E)),
-      ∃ g : Lp F p (volume : Measure E),
-        enlargedLittlewoodPaleyBlock F φ L j (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
-  obtain ⟨C, hC⟩ :=
-    (φ.isDyadicFamily_enlargedLittlewoodPaley L).exists_fourierMultiplierCLM_eq_and_norm_le (F := F)
-  refine ⟨max C 0, le_max_right _ _, fun j f ↦ ?_⟩
-  obtain ⟨g, hg, hgf⟩ := hC j f
-  exact ⟨g, by rw [enlargedLittlewoodPaleyBlock_apply, hg],
-    hgf.trans (by gcongr; exact le_max_left _ _)⟩
 
 variable (F) in
 /-- The `j`-th Littlewood–Paley block as a bounded operator on `Lᵖ`, for `1 ≤ p ≤ ∞`. -/
