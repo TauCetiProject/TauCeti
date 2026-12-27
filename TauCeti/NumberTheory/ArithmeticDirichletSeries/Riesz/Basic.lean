@@ -176,6 +176,17 @@ theorem rieszSum_eq_sum_mul_sub_sum_of_mem_Icc (a : ℕ → ℂ) {m : ℕ} {y : 
     rw [rieszSum_def, hfl]
     exact hsum m
 
+/-- The affine formula on a closed unit interval recovers the inclusive sum at its
+left endpoint. The term entering at the right endpoint has weight zero. -/
+theorem rieszSum_unit_increment_sub_eq_sum (a : ℕ → ℂ) (n : ℕ) :
+    (n : ℂ) * (rieszSum a ((n : ℝ) + 1) - rieszSum a n) - rieszSum a n =
+      ∑ k ∈ Finset.Ioc 0 n, a k := by
+  have hn : (n : ℝ) ≤ n + 1 := by simp
+  rw [rieszSum_eq_sum_mul_sub_sum_of_mem_Icc a (m := n) ⟨hn, le_rfl⟩,
+    rieszSum_eq_sum_mul_sub_sum_of_mem_Icc a (m := n) ⟨le_rfl, hn⟩,
+    ← Finset.Icc_add_one_left_eq_Ioc, zero_add, ofReal_add, ofReal_natCast, ofReal_one]
+  ring
+
 /-- The first Riesz sum `y ↦ TauCeti.rieszSum a y` is continuous on `ℝ`. -/
 theorem continuous_rieszSum (a : ℕ → ℂ) : Continuous (rieszSum a) := by
   rw [continuous_iff_continuousAt]
