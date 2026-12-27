@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.AbsoluteVal
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Exponent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Purity
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.RayPrincipal
+import all TauCeti.NumberTheory.NumberField.Global.InfinityType.Basic
 
 /-!
 # Conjugation-equivariant Hecke characters of ideal type (1,0)
@@ -48,12 +49,10 @@ theorem infinityType_eq_neg_single_iff :
           ℂ) = ι x := by
   rw [infinityType_eq_toContinuous_iff_idealCharacter]
   refine forall_congr' fun x ↦ forall_congr' fun hx ↦ ?_
-  rw [AlgebraicInfinityType.embeddingCharacter_neg, inv_apply, inv_inv,
-    ← Units.val_inj, AlgebraicInfinityType.coe_embeddingCharacter_apply,
-    Finset.prod_eq_single_of_mem ι (Finset.mem_univ _)]
-  · simp
-  · intro σ _ hσ
-    simp [Pi.single_eq_of_ne hσ]
+  rw [AlgebraicInfinityType.embeddingCharacter_neg, inv_apply, inv_inv]
+  rw [← Units.val_inj, AlgebraicInfinityType.embeddingCharacter, Pi.single_comp_equiv,
+    algebraicCharacter_single, pow_apply, zpow_one]
+  simp
 
 open scoped Classical in
 /-- For idelic exponent `-1` at one complex embedding and zero elsewhere, the shift is `-1/2`

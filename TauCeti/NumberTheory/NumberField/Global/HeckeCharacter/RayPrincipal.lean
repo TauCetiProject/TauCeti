@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Ideal
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.NumberTheory.NumberField.Global.InfinityType.EmbeddingCharacter
 import TauCeti.NumberTheory.NumberField.Global.RayClass.WeakApproximation
 
@@ -35,7 +36,6 @@ private theorem infiniteComponent_eq_of_prod_eq (χ : HeckeCharacter K)
       (∏ w, χ.infiniteComponent w (Units.map (algebraMap K w.Completion).toMonoidHom x)) =
         ∏ w, d w (Units.map (algebraMap K w.Completion).toMonoidHom x))
     (w : InfinitePlace K) : χ.infiniteComponent w = d w := by
-  classical
   have heq : (fun z : ∀ v : InfinitePlace K, v.Completionˣ ↦ ∏ v, χ.infiniteComponent v (z v)) =
       (fun z : ∀ v : InfinitePlace K, v.Completionˣ ↦ ∏ v, d v (z v)) :=
     (χ.conductorModulus.denseRange_embedding_isCongrOne χ.conductorModulus_infinitePart).equalizer
@@ -43,15 +43,9 @@ private theorem infiniteComponent_eq_of_prod_eq (χ : HeckeCharacter K)
         (χ.infiniteComponent v).continuous.comp (continuous_apply v))
       (continuous_finsetProd _ fun v _ ↦ (d v).continuous.comp (continuous_apply v))
       (funext fun x ↦ h x.val (mem_congruenceSubgroup.mp x.property))
-  apply ContinuousMonoidHom.ext
-  intro z
-  have hz := congrFun heq (Pi.mulSingle w z)
-  rw [Finset.prod_eq_single_of_mem w (Finset.mem_univ _),
-    Finset.prod_eq_single_of_mem w (Finset.mem_univ _), Pi.mulSingle_eq_same] at hz
-  · exact hz
-  all_goals
-    intro v _ hv
-    rw [Pi.mulSingle_eq_of_ne hv, map_one]
+  have hcomp : (fun v ↦ (χ.infiniteComponent v).toMonoidHom) = fun v ↦ (d v).toMonoidHom :=
+    MonoidHom.eq_of_forall_prod_eq (MonoidHom.id _) Function.surjective_id (congrFun heq)
+  exact ContinuousMonoidHom.toMonoidHom_injective (congrFun hcomp w)
 
 /-- The values on ray-principal ideals characterize an algebraic infinity type.
 The embedding exponents in the ideal values are the negatives of those in the archimedean
