@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
@@ -128,8 +129,7 @@ private theorem isComplexLinearMap_and_setLIntegral_le_comp_exchangeMap_comp_pos
       (fun w x hw ↦ exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁
         (by rwa [endSign_inf, neg_one_mul] at hw) x) (hH _) (hHd _)
       (isOpen_thricePuncturedSphereReal.preimage (continuous_add_const ((c, 0) : ℝ × ℝ)))
-      (hu.comp ((contDiff_id.add contDiff_const).contMDiff.mdifferentiable
-        one_ne_zero).mdifferentiableOn fun _ hz ↦ hz) ha (fun ζ hζ ↦ ?_) hJe'
+      (hu.comp_add_right (c, 0)) ha (fun ζ hζ ↦ ?_) hJe'
       (fun z hz ↦ by rw [hD]; exact hfl _ hz)
       fun ζ hζ ↦ (hΦ ζ hζ).fun_comp u
     exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal
