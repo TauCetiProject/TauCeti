@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 public import TauCeti.RepresentationTheory.Intertwining.Conj
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.ToLin
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -172,8 +173,8 @@ theorem Equiv.ofGLIntertwiner_symm_apply (v : n → A) :
   have hi : Function.Injective (Equiv.ofGLIntertwiner a h) :=
     (Equiv.ofGLIntertwiner a h).injective
   apply hi
-  rw [Equiv.apply_symm_apply, Equiv.ofGLIntertwiner_apply, Matrix.mulVec_mulVec,
-    Units.mul_inv, Matrix.one_mulVec]
+  rw [Equiv.apply_symm_apply, Equiv.ofGLIntertwiner_apply]
+  exact (Matrix.GeneralLinearGroup.mulVec_inv_mulVec a v).symm
 
 @[simp]
 theorem Equiv.ofGLIntertwiner_toLinearMap :
