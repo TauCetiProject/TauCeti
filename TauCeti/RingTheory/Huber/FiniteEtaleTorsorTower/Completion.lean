@@ -28,10 +28,8 @@ are what descent along the tower uses.
 * Morphisms `(Â_∞, Â_∞⁺) → (B, B⁺)` into a complete Hausdorff uniform Huber pair correspond to
   families of morphisms `(A_i, A_i⁺) → (B, B⁺)` compatible with the transition maps.
 * `G` acts on `Â_∞` by ring automorphisms extending its action on `A_∞`. The action fixes the image
-  of `A`, preserves `Â_∞⁺`, and the action map `G × Â_∞ → Â_∞` is continuous. Continuity of
-  the extended action comes from the basis of `G`-stable neighbourhoods `ϖⁿ • colim_i A_i°` of
-  zero in `A_∞`: it makes the action equicontinuous, and the orbit maps of the dense image of `A_∞`
-  are continuous.
+  of `A`, preserves `Â_∞⁺`, and the action map `G × Â_∞ → Â_∞` is continuous, since the action
+  on `A_∞` is jointly continuous and joint continuity passes to completions.
 
 ## Main definitions
 
@@ -51,10 +49,13 @@ are what descent along the tower uses.
   `TauCeti.FiniteEtaleTorsorTower.completion_hom_ext`: the universal property of `(Â_∞, Â_∞⁺)`.
 * `TauCeti.FiniteEtaleTorsorTower.smul_coe_toColim`: the action of `G` on the image of a level.
 * `TauCeti.FiniteEtaleTorsorTower.smul_coe_algebraMap`: `G` fixes the image of `A`.
+* `TauCeti.FiniteEtaleTorsorTower.uniformizationToCompletion_comp_uniformizationHom` and
+  `TauCeti.FiniteEtaleTorsorTower.completionToUniformization_comp_completionHom`: the comparison
+  morphisms are the identity on `A_∞`.
 * `TauCeti.FiniteEtaleTorsorTower.uniformizationToCompletion_comp_completionToUniformization` and
   `TauCeti.FiniteEtaleTorsorTower.completionToUniformization_comp_uniformizationToCompletion`: the
   completed tower pair is the uniformization of `(A_∞, A_∞⁺)`.
-* `TauCeti.FiniteEtaleTorsorTower.continuousSMul_completion`: the action `G × Â_∞ → Â_∞` is
+* `TauCeti.FiniteEtaleTorsorTower.continuous_smul_completion`: the action `G × Â_∞ → Â_∞` is
   continuous.
 
 ## References
@@ -189,6 +190,44 @@ noncomputable def completionToUniformization :
     Pair.Hom (T.completion P) (T.colimPair P).uniformization :=
   (T.colimPair P).uniformizationHom.extension
 
+/-- The morphism from the uniformization to the completed tower pair restricts along the
+uniformization map to the completion map. -/
+@[simp]
+theorem uniformizationToCompletion_comp_uniformizationHom :
+    (T.uniformizationToCompletion P).comp (T.colimPair P).uniformizationHom =
+      (T.colimPair P).completionHom :=
+  Pair.Hom.uniformizationLift_comp_uniformizationHom _
+
+/-- The morphism from the uniformization to the completed tower pair sends the image `ι(x)` of
+`x ∈ A_∞` to its image in `Â_∞`. -/
+@[simp]
+theorem uniformizationToCompletion_toRingHom_toUniformization (x : T.colim) :
+    (T.uniformizationToCompletion P).toRingHom (toUniformization T.colim x) =
+      (x : Completion T.colim) := by
+  have h := congr($(T.uniformizationToCompletion_comp_uniformizationHom P).toRingHom x)
+  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, Pair.Hom.toRingHom_completionHom,
+    Pair.Hom.toRingHom_uniformizationHom] at h
+  exact h
+
+/-- The morphism from the completed tower pair to the uniformization restricts along the
+completion map to the uniformization map. -/
+@[simp]
+theorem completionToUniformization_comp_completionHom :
+    (T.completionToUniformization P).comp (T.colimPair P).completionHom =
+      (T.colimPair P).uniformizationHom :=
+  Pair.Hom.extension_comp_completionHom _
+
+/-- The morphism from the completed tower pair to the uniformization sends the image of
+`x ∈ A_∞` in `Â_∞` to its image `ι(x)`. -/
+@[simp]
+theorem completionToUniformization_toRingHom_coe (x : T.colim) :
+    (T.completionToUniformization P).toRingHom (x : Completion T.colim) =
+      toUniformization T.colim x := by
+  have h := congr($(T.completionToUniformization_comp_completionHom P).toRingHom x)
+  rw [Pair.Hom.toRingHom_comp, RingHom.comp_apply, Pair.Hom.toRingHom_completionHom,
+    Pair.Hom.toRingHom_uniformizationHom] at h
+  exact h
+
 /-- **The completed tower pair is the uniformization of `(A_∞, A_∞⁺)`**: the comparison morphisms
 are mutually inverse; this is one of the two composites. -/
 @[simp]
@@ -196,9 +235,8 @@ theorem uniformizationToCompletion_comp_completionToUniformization :
     (T.uniformizationToCompletion P).comp (T.completionToUniformization P) =
       Pair.Hom.id (T.completion P) :=
   Pair.Hom.ext_completion <| by
-    rw [Pair.Hom.comp_assoc, completionToUniformization, Pair.Hom.extension_comp_completionHom,
-      uniformizationToCompletion, Pair.Hom.uniformizationLift_comp_uniformizationHom,
-      Pair.Hom.id_comp]
+    rw [Pair.Hom.comp_assoc, completionToUniformization_comp_completionHom,
+      uniformizationToCompletion_comp_uniformizationHom, Pair.Hom.id_comp]
 
 /-- **The completed tower pair is the uniformization of `(A_∞, A_∞⁺)`**: the comparison morphisms
 are mutually inverse; this is the other composite. -/
@@ -207,9 +245,8 @@ theorem completionToUniformization_comp_uniformizationToCompletion :
     (T.completionToUniformization P).comp (T.uniformizationToCompletion P) =
       Pair.Hom.id (T.colimPair P).uniformization :=
   Pair.Hom.ext_uniformization <| by
-    rw [Pair.Hom.comp_assoc, uniformizationToCompletion,
-      Pair.Hom.uniformizationLift_comp_uniformizationHom, Pair.Hom.id_comp]
-    exact Pair.Hom.extension_comp_completionHom _
+    rw [Pair.Hom.comp_assoc, uniformizationToCompletion_comp_uniformizationHom,
+      completionToUniformization_comp_completionHom, Pair.Hom.id_comp]
 
 /-! ### The action of the limit group -/
 
@@ -240,16 +277,14 @@ theorem smul_coe_algebraMap (g : T.group) (a : A) :
 instance isInvariantSubring_completion_plus : IsInvariantSubring T.group (T.completion P).plus where
   smul_mem g x hx := by
     rw [Pair.completion_plus, completionPlus_def] at hx ⊢
-    refine Set.MapsTo.closure (fun _ hy ↦ ?_) (continuous_const_smul g) hx
-    obtain ⟨y, hy, rfl⟩ := hy
-    exact ⟨g • y, IsInvariantSubring.smul_mem g hy, Completion.coe_smul g y⟩
+    exact Completion.mapsTo_smul_closure_image (fun _ hy ↦ IsInvariantSubring.smul_mem g hy) hx
 
 /-- **The action of the limit group on the completed tower pair is continuous**: the action map
-`G × Â_∞ → Â_∞` is continuous for the profinite topology of `G`. -/
-instance continuousSMul_completion : ContinuousSMul T.group (Completion T.colim) := by
-  obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  refine Completion.continuousSMul_of_hasBasis (T.hasBasis_nhds_zero_colim hϖ) fun n _ g x hx ↦ ?_
-  obtain ⟨y, hy, rfl⟩ := hx
-  exact ⟨g • y, IsInvariantSubring.smul_mem g hy, (smul_comm g (ϖ ^ n) y).symm⟩
+`G × Â_∞ → Â_∞` is continuous for the profinite topology of `G`, since the action on `A_∞` is
+(`TauCeti.FiniteEtaleTorsorTower.continuousSMul_colim`) and joint continuity passes to completions
+(`UniformSpace.Completion.continuousSMul`). -/
+theorem continuous_smul_completion :
+    Continuous fun p : T.group × Completion T.colim ↦ p.1 • p.2 :=
+  continuous_smul
 
 end TauCeti.FiniteEtaleTorsorTower
