@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.FenchelMoreau
+import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.StrictConvexSpace
 import TauCeti.Analysis.Convex.Subdifferential.InnerProduct
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
@@ -121,40 +122,28 @@ if and only if two points with a common subgradient are equal. -/
 theorem isEssentiallyStrictlyConvex_iff_forall_eq (hf : Convex ℝ {p : E × ℝ | f p.1 ≤ p.2}) :
     IsEssentiallyStrictlyConvex f ↔ ∀ ⦃x₁ x₂ y : E⦄, y ∈ subdifferential (innerₗ E) f x₁ →
       y ∈ subdifferential (innerₗ E) f x₂ → x₁ = x₂ := by
-  refine ⟨fun h x₁ x₂ y h₁ h₂ => ?_, fun h => ⟨fun s hs hsub => ⟨hs, ?_⟩⟩⟩
-  · -- On the convex set of points with subgradient `y`, the function is affine.
+  refine ⟨fun h x₁ x₂ y h₁ h₂ => ?_, fun h => ⟨fun s hs hsub => ?_⟩⟩
+  · -- On the convex set of points with subgradient `y`, an affine minorant touches `f` only once.
     by_contra hne
-    have hconv := convex_setOf_mem_subdifferential (innerₗ E) hf y
-    have hlt := (h.strictConvexOn _ hconv fun x hx => ⟨y, hx⟩).2 h₁ h₂ hne
-      (half_pos one_pos) (half_pos one_pos) (add_halves (1 : ℝ))
-    have hm := ne_top_of_mem_subdifferential _
-      (hconv h₁ h₂ (half_pos one_pos).le (half_pos one_pos).le (add_halves (1 : ℝ)))
-    have h₁' := toReal_add_le_toReal_of_mem_subdifferential _ h₁ hm
-    have h₂' := toReal_add_le_toReal_of_mem_subdifferential _ h₂ hm
-    simp only [innerₗ_apply_apply, inner_sub_left, inner_add_left, real_inner_smul_left,
-      smul_eq_mul] at h₁' h₂' hlt
+    have hlt := (h.strictConvexOn _ (convex_setOf_mem_subdifferential (innerₗ E) hf y)
+      fun x hx => ⟨y, hx⟩).add_lt_of_forall_add_le (ℓ := (innerₗ E).flip y) h₁
+        (fun z hz => toReal_add_le_toReal_of_mem_subdifferential _ h₁
+          (ne_top_of_mem_subdifferential _ hz)) h₂ (Ne.symm hne)
+    have hle := toReal_add_le_toReal_of_mem_subdifferential _ h₂
+      (ne_top_of_mem_subdifferential _ h₁)
+    simp only [map_sub, LinearMap.flip_apply, LinearMap.sub_apply] at hlt hle
     linarith
-  · -- If strictness fails at `z = a • x₁ + b • x₂`, a subgradient at `z` is one at `x₁` and `x₂`.
-    intro x₁ hx₁ x₂ hx₂ hne a b ha hb hab
-    obtain ⟨y, hy⟩ := hsub (hs hx₁ hx₂ ha.le hb.le hab)
-    obtain ⟨y₁, hy₁⟩ := hsub hx₁
-    obtain ⟨y₂, hy₂⟩ := hsub hx₂
-    have hbot := apply_ne_bot_of_mem_subdifferential _ hy
-    have ht₁ := ne_top_of_mem_subdifferential _ hy₁
-    have ht₂ := ne_top_of_mem_subdifferential _ hy₂
-    have hb' : b = 1 - a := by linarith
-    by_contra! hle
-    have h₁ := toReal_add_le_toReal_of_mem_subdifferential _ hy ht₁
-    have h₂ := toReal_add_le_toReal_of_mem_subdifferential _ hy ht₂
-    simp only [smul_eq_mul] at hle
-    refine hne (h (y := y) ?_ ?_)
-    all_goals
-      refine (mem_subdifferential_iff_forall_toReal_add_le _ hbot ‹_›).2 fun x' hx' => ?_
-      have h' := toReal_add_le_toReal_of_mem_subdifferential _ hy hx'
-      simp only [innerₗ_apply_apply, inner_sub_left, inner_add_left, real_inner_smul_left]
-        at h₁ h₂ h' ⊢
-      subst hb'
-      nlinarith
+  · -- If the plane with slope `y ∈ ∂f(x)` touches `f` at `z`, then `y ∈ ∂f(z)`, so `z = x`.
+    refine hs.strictConvexOn_of_forall_exists_add_lt fun x hx => ?_
+    obtain ⟨y, hy⟩ := hsub hx
+    refine ⟨(innerₗ E).flip y, fun z hz hne => ?_⟩
+    have hzt := ne_top_of_mem_subdifferential _ (hsub hz).some_mem
+    refine (toReal_add_le_toReal_of_mem_subdifferential _ hy hzt).lt_of_ne fun heq => hne (h ?_ hy)
+    refine (mem_subdifferential_iff_forall_toReal_add_le _
+      (apply_ne_bot_of_mem_subdifferential _ hy) hzt).2 fun w hw => ?_
+    have hle := toReal_add_le_toReal_of_mem_subdifferential _ hy hw
+    simp only [map_sub, LinearMap.sub_apply] at heq hle ⊢
+    linarith
 
 end Defs
 
