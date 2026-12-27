@@ -35,6 +35,8 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+* `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_eq_span_list_prod_f_smul`: each weight space
+  is spanned by the words of that weight.
 * `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
   `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
 * `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
@@ -153,6 +155,28 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
     _).mpr ?_ ⟨_, negativeHalf_mem_span_list_prod_f _ _ x, rfl⟩
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
+
+/-- Each weight space of a cyclic highest-weight module is spanned by the `F`-words of that
+weight. -/
+theorem weightSpace_eq_span_list_prod_f_smul (hv : v ∈ weightSpace D q M lam)
+    (hq : IsGenericQuantumParameter q) (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (μ : X) :
+    weightSpace D q M μ = Submodule.span K
+      ((fun w : List ι => (w.map (f D q)).prod • v) '' {w | lam - (w.map D.root).sum = μ}) := by
+  let S (ν : X) := Submodule.span K
+    ((fun w : List ι => (w.map (f D q)).prod • v) '' {w | lam - (w.map D.root).sum = ν})
+  have hS (ν : X) : S ν ≤ weightSpace D q M ν := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨w, rfl, rfl⟩
+    exact list_prod_f_smul_mem_weightSpace hv w
+  have htop : ⨆ ν, S ν = ⊤ := by
+    rw [← span_list_prod_f_smul_eq_top hv he hspan]
+    refine le_antisymm (iSup_le fun ν => Submodule.span_mono (Set.image_subset_range _ _))
+      (Submodule.span_le.mpr ?_)
+    rintro _ ⟨w, rfl⟩
+    exact Submodule.mem_iSup_of_mem _ (Submodule.subset_span ⟨w, rfl, rfl⟩)
+  exact (congrFun (eq_weightSpace_of_iSup_eq_top hq htop
+    (fun ν y x hx => mem_weightSpace.mp (hS ν hx) y)) μ).symm
 
 /-- The degree in `Q⁺` of a word in the simple generators. -/
 local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)

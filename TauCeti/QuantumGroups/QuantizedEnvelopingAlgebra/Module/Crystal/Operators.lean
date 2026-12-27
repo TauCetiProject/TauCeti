@@ -362,9 +362,8 @@ theorem map_lusztigF_weightSpace (mu : X) :
   have hf {n : ℕ} {w : M} (he : e D q i • w = 0) :
       Algebra.lsmul K K M (f D q i) (F^(n) • w) =
         quantumInteger qᵢ (n + 1) • lusztigF D q M i hM hgen (F^(n) • w) := by
-    simp only [Algebra.lsmul_coe]
-    rw [lusztigF_quantumDividedPower_smul hM hgen he, ← mul_smul,
-      mul_quantumDividedPower_self _ (forall_quantumFactorial_ne_zero_iff.mpr hgen _), smul_assoc]
+    rw [Algebra.lsmul_coe, lusztigF_quantumDividedPower_smul hM hgen he]
+    exact f_smul_quantumDividedPower_f_smul i (quantumInteger_ne_zero hgen (by omega)) w
   apply le_antisymm <;> rintro _ ⟨u, hu, rfl⟩ <;>
     obtain ⟨us, h, -⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu <;>
     rw [h.eq_sum, map_finsuppSum] <;>

@@ -94,7 +94,7 @@ theorem map_kashiwaraLattice {N : Type*} [AddCommGroup N] [Module K N]
     (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (u : M) :
     (hM.kashiwaraLattice O hq u).map ((g.restrictScalars K).restrictScalars O) =
       hN.kashiwaraLattice O hq (g u) :=
-  TauCeti.map_crystalLattice (g.restrictScalars K) fun _ _ => map_kashiwaraF _ _ _ g _
+  ((g.restrictScalars K).restrictScalars O).map_crystalLattice fun _ _ => map_kashiwaraF _ _ _ g _
 
 /-! ### The weight pieces -/
 
@@ -148,25 +148,6 @@ section HighestWeight
 
 variable {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam)
 
-include hu in
-/-- In a highest-weight module, the space of weight `μ` is spanned by the `F`-words of weight
-`μ`. -/
-private theorem weightSpace_eq_span_list_prod_f_smul (hq : IsGenericQuantumParameter q)
-    (he : ∀ i, e D q i • u = 0)
-    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {u} = ⊤) (μ : X) :
-    weightSpace D q M μ = Submodule.span K
-      ((fun w : List ι => (w.map (f D q)).prod • u) '' {w | lam - (w.map D.root).sum = μ}) := by
-  have hw (w : List ι) : (w.map fun i => Algebra.lsmul K K M (f D q i)).prod u =
-      (w.map (f D q)).prod • u := by
-    induction w with
-    | nil => simp
-    | cons i w ih => simp [ih, mul_smul]
-  have h := crystalLattice_inf_eq_span (O := K) (F := fun i => Algebra.lsmul K K M (f D q i))
-    (P := weightSpace D q M) (α := D.root)
-    (fun i _ _ hx => f_smul_mem_weightSpace hx i) hu (iSupIndep_weightSpace hq) μ
-  simp only [crystalLattice_def, hw, span_list_prod_f_smul_eq_top hu he hspan, top_inf_eq] at h
-  exact h
-
 omit [Algebra O K] [IsScalarTower O K M] in
 include hu in
 /-- **Kashiwara's lattice of a highest-weight vector that generates the module spans the module**
@@ -179,7 +160,7 @@ theorem span_kashiwaraLattice_eq_top (he : ∀ i, e D q i • u = 0)
     rw [show S = _ from crystalLattice_def]
     refine Submodule.span_mono ?_
     rintro _ ⟨w, rfl⟩
-    exact list_prod_apply_mem_crystalLattice w
+    exact w.prod_apply_mem_crystalLattice
   refine top_le_iff.mp (le_trans ?_ hS)
   -- By induction on `n`, `S` contains the weight spaces of the `F`-words of length `n`: such a
   -- space is a sum of images of `Fᵢ` on spaces of words of length `n - 1`, and `Fᵢ` has the same

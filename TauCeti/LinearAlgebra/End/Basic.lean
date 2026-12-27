@@ -164,6 +164,17 @@ theorem list_prod_apply_eq_pow_smul {R M : Type*} [Semiring R] [AddCommMonoid M]
     rw [List.prod_cons, _root_.mul_apply_eq_comp, ih fun a ha ↦ h a (List.mem_cons_of_mem _ ha),
       map_smul, h a List.mem_cons_self, smul_smul, List.length_cons, pow_succ]
 
+/-- If the operator at index `k` shifts degree by `-α k`, the product along `w` shifts degree
+by the negative sum of the corresponding `α k`. -/
+theorem _root_.List.prod_apply_mem_of_forall_apply_mem {κ X R V : Type*} [AddCommGroup X]
+    [Semiring R] [AddCommMonoid V] [Module R V] {F : κ → Module.End R V}
+    {P : X → Submodule R V} {α : κ → X} {lam : X} {v : V} (w : List κ)
+    (hF : ∀ k μ, ∀ x ∈ P μ, F k x ∈ P (μ - α k)) (hv : v ∈ P lam) :
+    (w.map F).prod v ∈ P (lam - (w.map α).sum) := by
+  induction w with
+  | nil => simpa using hv
+  | cons k w ih => simpa [sub_sub, add_comm] using hF k _ _ ih
+
 /-- `μ • g` squares to `1` for an involution `g` and `μ * μ = 1`. -/
 theorem smul_mul_smul_self_eq_one {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
     {g : Module.End R M} (hg : Function.Involutive g) {μ : R} (hμ : μ * μ = 1) :
