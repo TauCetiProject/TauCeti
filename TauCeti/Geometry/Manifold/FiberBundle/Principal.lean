@@ -565,16 +565,12 @@ theorem MDifferentiableAt.division [LieGroup IG 1 G] [ContMDiffFiberBundle 1 G P
     MDifferentiableAt IM IG (fun x ↦ division G (p x) (q x)) x₀ := by
   let e := trivializationAt G P (f x₀)
   have hx₀ : f x₀ ∈ e.baseSet := mem_baseSet_trivializationAt G P (f x₀)
-  -- The fibre coordinates in `e` of both families are differentiable at `x₀`.
-  have hcoord {r : ∀ x, P (f x)} (hr : MDifferentiableAt IM (IB.prod IG)
-      (fun x ↦ ManifoldTotalSpace.homeomorph G P ⟨f x, r x⟩) x₀) :
-      MDifferentiableAt IM IG (fun x ↦ (e ⟨f x, r x⟩).2) x₀ := by
-    simpa [Function.comp_def] using ((ManifoldTotalSpace.contMDiffAt_fiberCoord (n := 1)
-      (IB := IB) (IF := IG) (by simpa using hx₀)).mdifferentiableAt one_ne_zero).comp x₀ hr
-  -- Over the base set of `e`, the division map is read in the fibre coordinates of `e`.
+  -- Over the base set of `e`, the division map is read in the fibre coordinates of `e`, which
+  -- are differentiable at `x₀` for both families.
   refine (((contMDiff_mul IG 1).mdifferentiableAt one_ne_zero).comp x₀
-    ((((contMDiff_inv IG 1).mdifferentiableAt one_ne_zero).comp x₀ (hcoord hp)).prodMk
-      (hcoord hq))).congr_of_eventuallyEq ?_
+    ((((contMDiff_inv IG 1).mdifferentiableAt one_ne_zero).comp x₀
+      (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hp)).prodMk
+      (ManifoldTotalSpace.mdifferentiableAt_trivializationAt_snd hq))).congr_of_eventuallyEq ?_
   filter_upwards [hp.continuousAt.eventually
     (ManifoldTotalSpace.eventually_mem_baseSet_trivializationAt (by simpa using hx₀))] with x hx
   rw [Homeomorph.symm_apply_apply] at hx

@@ -20,7 +20,8 @@ and the smoothness proof `ContMDiff IG IH n ρ` cannot be recovered by typeclass
 locally (e.g. `haveI := Extend.contMDiffFiberBundle IG hρ'`).
 
 We prove `C^n` smoothness of `(p, h) ↦ [p, h]` and `p ↦ [p, 1]` in fibre charts, `C^n` smoothness of
-maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), smooth
+maps `[p, h] ↦ φ p · σ h` out of an extension (`contMDiff_fiberwiseMap_of_apply_mk`), in particular
+of equivariant maps that are smooth on `P` (`contMDiff_fiberwiseMap_of_comp_inl`), smooth
 universal comparison (`diffeomorphOfEquivariant`), congruence (`congrDiffeomorph`), functoriality
 under identity and composition (`idDiffeomorph`, `compDiffeomorph`), pullback
 (`pullbackDiffeomorph`), associated-bundle identification (`associatedDiffeomorph`), and
@@ -181,6 +182,18 @@ theorem contMDiff_fiberwiseMap_of_apply_mk {ρ : G →* H} {hρ : Continuous ρ}
   exact congrArg (fun w ↦ homeomorph K R ⟨b, w⟩) <| by
     rw [hΨ, trivializationAt_mk_snd ρ hρ hbP, congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one,
       one_mul]
+
+omit [ContMDiffMul IH n H] in
+/-- **Smoothness of equivariant maps out of an extension.** Let `f : Extend P ρ hρ → R` be a
+fibrewise map to a principal `K`-bundle, equivariant along a `C^n` homomorphism `χ : H →* K`. Then
+`f` is `C^n` as soon as its restriction `p ↦ f [p, 1]` to `P` is. -/
+theorem contMDiff_fiberwiseMap_of_comp_inl (ρ : G →* H) (hρ : Continuous ρ) (χ : H →* K)
+    (hχ : ContMDiff IH IK n χ) (f : ∀ b, Extend P ρ hρ b → R b)
+    (hf : ∀ b (y : Extend P ρ hρ b) (h : H), f b (op h • y) = op (χ h) • f b y)
+    (hfs : ContMDiff (IB.prod IG) (IB.prod IK) n
+      (fiberwiseMap (F := G) (F' := K) fun b (p : P b) ↦ f b (inl ρ hρ p))) :
+    ContMDiff (IB.prod IH) (IB.prod IK) n (fiberwiseMap (F := H) (F' := K) f) :=
+  contMDiff_fiberwiseMap_of_apply_mk hχ hfs fun b p h ↦ by rw [← smul_inl, hf]
 end EquivariantMap
 end TauCeti.PrincipalBundle.Extend
 end SmoothExtend

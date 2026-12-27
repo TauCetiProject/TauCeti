@@ -32,8 +32,8 @@ gives the pullback of `A'` along `ι`:
 determinant counterpart of the rotation part `f^* A = dπ ∘ ω`
 (`TauCeti.SpinCStructure.mpullback_fiberwiseMap_frameFiber_eq_mapCoeff_connectionForm`). Since `A'`
 is the only connection form on `Q` with this property, it is the pushforward of `ω` along `ι`
-(`TauCeti.SpinCStructure.pushforwardForm_connectionForm`, from
-`TauCeti.PrincipalBundle.IsConnectionForm.eq_pushforwardForm`).
+and `det`, the determinant connection of `ω` (`TauCeti.SpinCStructure.detConnectionForm`,
+`TauCeti.SpinCStructure.detConnectionForm_connectionForm`).
 
 **The determinant line.** For every representation `W` of `U(1)` on which `Spinᶜ(n)` acts through
 `det`, the map `ι` identifies `P ×_{Spinᶜ(n)} W` with `Q ×_{U(1)} W`, `[p, w] ↦ [[p, 1], w]`
@@ -52,13 +52,19 @@ connection is compatible with the unitary connection on the determinant line.
 
 * `TauCeti.SpinCStructure.DetConnection`: the connection forms on the determinant circle bundle,
   with the action of its gauge group.
+* `TauCeti.SpinCStructure.detConnectionForm`: the determinant connection of a connection form on
+  the principal bundle of a `Spinᶜ` structure, its pushforward to the determinant circle bundle.
 
 ## Main results
 
+* `TauCeti.SpinCStructure.mpullback_detConnectionForm`,
+  `TauCeti.SpinCStructure.eq_detConnectionForm`: the determinant connection of a connection form
+  `C` is the only connection form on the determinant circle bundle whose pullback along
+  `p ↦ [p, 1]` is `d det ∘ C`.
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm`: the determinant
   part of the `Spinᶜ` connection form is the pullback of the circle connection.
-* `TauCeti.SpinCStructure.pushforwardForm_connectionForm`: the circle connection is the pushforward
-  of the `Spinᶜ` connection form along `p ↦ [p, 1]`.
+* `TauCeti.SpinCStructure.detConnectionForm_connectionForm`: the circle connection is the
+  determinant connection of the `Spinᶜ` connection form.
 * `TauCeti.SpinCStructure.covariantDerivative_equivOfEquivariant_inl_connectionForm`: the `Spinᶜ`
   connection and the circle connection induce the same covariant derivative on representations
   of `U(1)`.
@@ -150,6 +156,71 @@ theorem DetConnection.isConnectionForm (A : s.DetConnection IB) : IsConnectionFo
   mem_connectionForms_iff.1 A.property
 
 end DetConnection
+/-! ### The determinant connection -/
+
+section DetConnectionForm
+
+variable [IsManifold IB ∞ B] {s : SpinCStructure F E n}
+  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P IB IC(n)]
+  {C : SmoothForm (IB.prod IC(n)) (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0)
+    (QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm n 0))) s.P)
+    (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
+
+variable (s C) in
+/-- The **determinant connection** of a connection form `C` on the principal bundle `P` of a
+`Spinᶜ` structure `s`: the pushforward of `C` along the canonical map `ι : p ↦ [p, 1]` to the
+determinant circle bundle and the determinant `det : Spinᶜ(n) → U(1)`. When `C` is a connection
+form, it is the only connection form on the determinant circle bundle whose pullback along `ι` is
+`d det ∘ C` (`TauCeti.SpinCStructure.isConnectionForm_detConnectionForm`,
+`TauCeti.SpinCStructure.mpullback_detConnectionForm`,
+`TauCeti.SpinCStructure.eq_detConnectionForm`). -/
+def detConnectionForm : SmoothForm (IB.prod (𝓡 1))
+    (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.P)) (EuclideanSpace ℝ (Fin 1)) 1 :=
+  pushforwardForm IC(n) (𝓡 1) detInl(n)
+    (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) (det _ hQ) C
+
+variable (s C) in
+/-- The determinant connection of `C` is the pushforward of `C` along `p ↦ [p, 1]` and `det`. -/
+theorem detConnectionForm_def :
+    s.detConnectionForm C = pushforwardForm IC(n) (𝓡 1) detInl(n)
+      (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) (det _ hQ) C :=
+  (rfl)
+
+variable [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B] (hC : IsConnectionForm C)
+include hC
+
+/-- **The determinant connection of a connection form is a connection form.** -/
+theorem isConnectionForm_detConnectionForm : IsConnectionForm (s.detConnectionForm C) :=
+  hC.pushforwardForm (contMDiff_realDet n hQ) fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _
+
+/-- **The determinant connection pulls back to the determinant part**: its pullback along
+`ι : p ↦ [p, 1]` is `d det ∘ C`. -/
+theorem mpullback_detConnectionForm :
+    SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
+        (s.detConnectionForm C) =
+      SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        (G := EuclideanSpace ℝ (Fin 1))
+        ((det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC(n) (𝓡 1)) C :=
+  hC.mpullback_pushforwardForm (contMDiff_realDet n hQ)
+    fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _
+
+/-- **Uniqueness of the determinant connection**: a connection form on the determinant circle
+bundle whose pullback along `ι : p ↦ [p, 1]` is `d det ∘ C` is the determinant connection of
+`C`. -/
+theorem eq_detConnectionForm {A' : SmoothForm (IB.prod (𝓡 1))
+      (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.P)) (EuclideanSpace ℝ (Fin 1)) 1}
+    (hA' : IsConnectionForm A')
+    (h : SmoothForm.mpullback _ (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ)
+        A' =
+      SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        (G := EuclideanSpace ℝ (Fin 1))
+        ((det (realCliffordForm n 0) hQ).groupLieAlgebraMap IC(n) (𝓡 1)) C) :
+    A' = s.detConnectionForm C :=
+  hC.eq_pushforwardForm (contMDiff_realDet n hQ)
+    (fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _) hA' h
+
+end DetConnectionForm
 
 variable [IsManifold IB ∞ B] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [FiberBundle F E] [VectorBundle ℝ F E] [ContMDiffVectorBundle ∞ F E IB]
@@ -208,17 +279,14 @@ theorem mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm :
   exact h₂.trans (h₁.symm.trans (congrArg (fun L ↦ SmoothForm.mapCoeff L
     (s.connectionForm hs A A')) (groupLieAlgebraMap_det n hQ).symm))
 
-/-- **The `Spinᶜ` connection form pushes forward to the circle connection.** For connection forms
-`A` on `Fr(E)` and `A'` on the determinant circle bundle `Q`, the pushforward of the `Spinᶜ`
-connection form `ω` along `ι : p ↦ [p, 1]` and the determinant `det : Spinᶜ(n) → U(1)` is `A'`:
-it is the only connection form on `Q` whose pullback along `ι` is `d det ∘ ω`. -/
-theorem pushforwardForm_connectionForm [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
-    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
-    pushforwardForm IC(n) (𝓡 1) detInl(n)
-        (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) (det _ hQ)
-        (s.connectionForm hs A A') = A' :=
-  ((s.isConnectionForm_connectionForm hs A A' hA hA').eq_pushforwardForm (contMDiff_realDet n hQ)
-    (fun _ _ _ ↦ inl_op_smul_spinCDetCircleBundle n hQ _ _) hA'
+/-- **The determinant connection of a `Spinᶜ` connection form is the circle connection.** For
+connection forms `A` on `Fr(E)` and `A'` on the determinant circle bundle `Q`, the pushforward of
+the `Spinᶜ` connection form `ω` along `ι : p ↦ [p, 1]` and the determinant `det : Spinᶜ(n) → U(1)`
+is `A'`: it is the only connection form on `Q` whose pullback along `ι` is `d det ∘ ω`. -/
+theorem detConnectionForm_connectionForm [FiniteDimensional ℝ EB] [T2Space B]
+    [SigmaCompactSpace B] (hA : IsConnectionForm A) (hA' : IsConnectionForm A') :
+    s.detConnectionForm (s.connectionForm hs A A') = A' :=
+  (eq_detConnectionForm (s.isConnectionForm_connectionForm hs A A' hA hA') hA'
     (s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A')).symm
 
 section Representation
@@ -238,14 +306,14 @@ variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimension
 /-- **The `Spinᶜ` connection induces the circle connection.** Let `W` be a representation of
 `U(1)` on which `Spinᶜ(n)` acts through its determinant `det`. The canonical map
 `ι : p ↦ [p, 1]` identifies `P ×_{Spinᶜ(n)} W` with `Q ×_{U(1)} W`, `[p, w] ↦ [[p, 1], w]`
-(`TauCeti.AssociatedBundle.equivOfEquivariant`), where `Q` is the determinant circle bundle. For
-connection forms `A` on `Fr(E)` and `A'` on `Q`, with `Spinᶜ` connection form `ω`, and a section
-`σ` of `P ×_{Spinᶜ(n)} W` differentiable at `x`,
+(`TauCeti.AssociatedBundle.equivOfEquivariant`), where `Q` is the determinant circle bundle. For a
+one-form `A` on `Fr(E)` and a connection form `A'` on `Q`, with `Spinᶜ` form `ω`, and a section `σ`
+of `P ×_{Spinᶜ(n)} W` differentiable at `x`,
 
 `∇^{A'}_X (ι_* σ) = ι_* (∇^ω_X σ)`. -/
 theorem covariantDerivative_equivOfEquivariant_inl_connectionForm
     (hW : ∀ (g : spinCGroup (realCliffordForm n 0) hQ) (w : W), g • w = det _ hQ g • w)
-    (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
+    (hA' : IsConnectionForm A')
     {σ : ∀ y, AssociatedBundle (spinCGroup (realCliffordForm n 0) hQ) s.P W y} {x : B}
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, W)) (fun y ↦ TotalSpace.mk' W y (σ y)) x)
     (X : TangentSpace IB x) :
@@ -259,22 +327,21 @@ theorem covariantDerivative_equivOfEquivariant_inl_connectionForm
     (det _ hQ) ((contMDiff_realDet n hQ).mdifferentiableAt (by simp)) detInl(n)
     (fun _ ↦ inl_op_smul_spinCDetCircleBundle n hQ)
     (contMDiff_fiberwiseMap_inl_spinCDetCircleBundle (R := s.P) n hQ) hW
-    (s.isConnectionForm_connectionForm hs A A' hA hA') hA'
-    (s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A') hσ X
+    hA' (s.mpullback_fiberwiseMap_inl_eq_mapCoeff_connectionForm hs A A') hσ X
 
 end Representation
 
 /-- **The `Spinᶜ` connection induces the circle connection on the determinant line.** The
 canonical map `ι : p ↦ [p, 1]` identifies the determinant line `L = P ×_det ℂ` of `s` with the line
 `Q ×_{U(1)} ℂ` associated with the determinant circle bundle `Q` by the standard character,
-`[p, w] ↦ [[p, 1], w]`. For connection forms `A` on `Fr(E)` and `A'` on `Q`, with `Spinᶜ`
-connection form `ω`, and a section `σ` of `L` differentiable at `x`,
+`[p, w] ↦ [[p, 1], w]`. For a one-form `A` on `Fr(E)` and a connection form `A'` on `Q`, with
+`Spinᶜ` form `ω`, and a section `σ` of `L` differentiable at `x`,
 
 `∇^{A'}_X (ι_* σ) = ι_* (∇^ω_X σ)`:
 
 the connection that the `Spinᶜ` connection induces on its determinant line is `A'`. -/
 theorem covariantDerivative_determinantLine_connectionForm
-    (hA : IsConnectionForm A) (hA' : IsConnectionForm A') {σ : ∀ y, s.determinantLine y} {x : B}
+    (hA' : IsConnectionForm A') {σ : ∀ y, s.determinantLine y} {x : B}
     (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DeterminantModel n))
       (fun y ↦ TotalSpace.mk' (DeterminantModel n) y (σ y)) x)
     (X : TangentSpace IB x) :
@@ -287,6 +354,6 @@ theorem covariantDerivative_determinantLine_connectionForm
         DeterminantModel.smul_eq_det_smul x
         (AssociatedBundle.covariantDerivative (s.connectionForm hs A A') σ x X) :=
   covariantDerivative_equivOfEquivariant_inl_connectionForm s hs A A'
-    DeterminantModel.smul_eq_det_smul hA hA' hσ X
+    DeterminantModel.smul_eq_det_smul hA' hσ X
 
 end TauCeti.SpinCStructure
