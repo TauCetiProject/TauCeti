@@ -39,12 +39,12 @@ namespace TauCeti.Probability
 variable {p : ℕ}
 
 /-- The coordinatewise factorization of a lower-triangular Cholesky monomial holds almost
-everywhere under independent centered symmetric Beta laws. -/
+everywhere under independent centered Beta laws, with arbitrary shapes. -/
 theorem prod_pow_partialCorrelationCholesky_ae_eq_prod_pi_betaMeasure
-    {a : strictLowerTriangle p → ℝ}
+    {a b : strictLowerTriangle p → ℝ}
     (m : Fin p × Fin p → ℕ) (hm : ∀ q, m q ≠ 0 → q.2 ≤ q.1) :
     (fun z ↦ ∏ q, partialCorrelationCholesky z q.1 q.2 ^ m q) =ᵐ[
-      Measure.pi fun ij ↦ (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)]
+      Measure.pi fun ij ↦ (betaMeasure (a ij) (b ij)).map (fun x ↦ -1 + 2 * x)]
       fun z ↦ ∏ ij, z ij ^ m ij.val *
         (1 - z ij ^ 2) ^ partialCorrelationCholeskyMonomialResidualPower m ij := by
   filter_upwards [ae_abs_lt_one_pi_centered_betaMeasure] with z hz

@@ -161,13 +161,13 @@ theorem integrable_prod_pow_partialCorrelationGram_pi_betaMeasure
   memLp_one_iff_integrable.mp
     (memLp_prod_pow_partialCorrelationGram_pi_betaMeasure ha n 1)
 
-/-- Under independent centered symmetric Beta partial correlations, a mixed natural monomial in
-`partialCorrelationGram` agrees almost everywhere with its expansion into coordinate and residual
-powers. -/
+/-- Under independent centered Beta partial correlations with arbitrary shapes, a mixed natural
+monomial in `partialCorrelationGram` agrees almost everywhere with its expansion into coordinate
+and residual powers. -/
 theorem prod_pow_partialCorrelationGram_ae_eq_sum_prod_pi_betaMeasure
-    {a : strictLowerTriangle p → ℝ} (n : Fin p × Fin p → ℕ) :
+    {a b : strictLowerTriangle p → ℝ} (n : Fin p × Fin p → ℕ) :
     (fun z ↦ ∏ ij, partialCorrelationGram z ij.1 ij.2 ^ n ij) =ᵐ[
-      Measure.pi fun ij ↦ (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)]
+      Measure.pi fun ij ↦ (betaMeasure (a ij) (b ij)).map (fun x ↦ -1 + 2 * x)]
       fun z ↦ ∑ c : mulTransposeExpansionChoice n,
         ∏ ij, z ij ^ mulTransposeExpansionPower c ij.val *
           (1 - z ij ^ 2) ^

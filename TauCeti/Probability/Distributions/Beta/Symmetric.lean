@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.Beta.Square
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.Beta.Reflection
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.MeasureTheory.Integral.OddSymmetric
@@ -164,23 +165,16 @@ theorem integral_prod_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure {ι : Typ
   exact Finset.prod_congr rfl fun i _ ↦
     integral_pow_mul_one_sub_sq_rpow_map_centered_betaMeasure (ha i) (hr i) (n i)
 
-/-- Centered symmetric Beta variables lie in the open unit cube almost surely. The shapes are
-arbitrary: for every real shape the density vanishes outside the unit interval. -/
+/-- Independent centered Beta variables lie in the open unit cube almost surely. The shapes are
+arbitrary and need not be equal: for all real shapes the uncentered Beta density vanishes outside
+`(0, 1)`, so each centered law is concentrated on `(-1, 1)`. -/
 theorem ae_abs_lt_one_pi_centered_betaMeasure {ι : Type*} [Fintype ι]
-    {a : ι → ℝ} :
+    {a b : ι → ℝ} :
     ∀ᵐ z ∂(Measure.pi fun ij ↦
-      (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)), ∀ ij, |z ij| < 1 := by
-  -- the affine equivalence `x ↦ -1 + 2 * x` preserves `σ`-finiteness
-  have (ij : ι) : SigmaFinite ((betaMeasure (a ij) (a ij)).map (fun x : ℝ ↦ -1 + 2 * x)) :=
-    ((MeasurableEquiv.mulLeft₀ (2 : ℝ) two_ne_zero).trans
-      (MeasurableEquiv.addLeft (-1))).measurableEmbedding.sigmaFinite_map
-  apply ae_all_iff.2
-  intro ij
-  apply (Measure.tendsto_eval_ae_ae (α := fun _ ↦ ℝ) (μ := fun ij ↦
-    (betaMeasure (a ij) (a ij)).map (fun x ↦ -1 + 2 * x)) (i := ij)).eventually
-      (p := fun x : ℝ ↦ |x| < 1)
+      (betaMeasure (a ij) (b ij)).map (fun x ↦ -1 + 2 * x)), ∀ ij, |z ij| < 1 := by
+  refine Measure.ae_pi_of_ae (p := fun _ x ↦ |x| < 1) fun ij ↦ ?_
   apply (ae_map_iff (by fun_prop) (by measurability)).2
-  filter_upwards [ae_mem_Ioo_betaMeasure (a ij) (a ij)] with x hx
+  filter_upwards [ae_mem_Ioo_betaMeasure (a ij) (b ij)] with x hx
   rw [abs_lt]
   constructor <;> linarith [hx.1, hx.2]
 
