@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AdjoinRoot.XPowSubOne
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.TruncatedCoaction
 public import TauCeti.RingTheory.QWitt.Basic
 
+import TauCeti.Data.PNat.Basic
 import TauCeti.RingTheory.QWitt.Initial
 
 /-!
@@ -45,6 +46,10 @@ bijective, for instance if `A` is a perfect `Λ`-ring, then `qW_m(A)` is isomorp
   and Verschiebung maps.
 * `TauCeti.ArithmeticLambdaStructure.range_qGhost`: the image of `c_m` is
   `∑_{d ∣ m} [m/d]_{q ^ d} ψ_d(A)[q]`.
+* `TauCeti.ArithmeticLambdaStructure.qGhost_surjective`,
+  `TauCeti.ArithmeticLambdaStructure.qCoaction_surjective`,
+  `TauCeti.ArithmeticLambdaStructure.qCoaction_injective`: `c_m` and `s_m` are surjective if `ψ_m`
+  is, and `s_m` is injective if `ψ_m` is.
 * `TauCeti.ArithmeticLambdaStructure.lift_one_qGhost_ofWitt`: at `q = 1` the map `c_m` is the ghost
   component `w_m`.
 
@@ -90,7 +95,7 @@ private theorem wittGhost_truncatedCoaction (hm : 0 < m) (a : A) :
 private theorem wittGhost_verschiebung (h : d ∈ divisors m) (x : BigWittVector (divisors d) A) :
     Λ.wittGhost m (divisorsVerschiebung h x) =
       xPowSubOneTransfer (mem_divisors.1 h).1 (Λ.wittGhost d x) := by
-  induction x using Λ.divisors_induction_on with
+  induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
     rw [divisorsVerschiebung_divisorsVerschiebung, wittGhost_generator, wittGhost_generator,
       xPowSubOneTransfer_xPowSubOneTransfer]
@@ -101,17 +106,16 @@ private theorem wittGhost_frobenius (h : d ∈ divisors m) (x : BigWittVector (d
     Λ.wittGhost d (divisorsFrobenius h x) =
       algHomOfDvd A _ _ (dvd_pow_sub_one_of_dvd (mem_divisors.1 h).1) (Λ.wittGhost m x) := by
   have hdm := (mem_divisors.1 h).1
-  induction x using Λ.divisors_induction_on with
+  induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he a =>
     have hem := (mem_divisors.1 he).1
     have hψ : (e.gcd d).toPNat (pos_of_mem (gcd_mem_divisors_right e h)) *
         (e / e.gcd d).toPNat (div_pos_of_mem_divisors (gcd_mem_divisors_left he d)) =
           e.toPNat (pos_of_mem he) :=
-      PNat.eq (Nat.mul_div_cancel' (Nat.gcd_dvd_left e d))
+      PNat.eq (by simp [Nat.mul_div_cancel' (Nat.gcd_dvd_left e d)])
     rw [divisorsFrobenius_divisorsVerschiebung_gcd he h, divisorsFrobenius_truncatedCoaction,
       ← nsmul_eq_mul, map_nsmul, wittGhost_generator, adams_adams, hψ, wittGhost_generator,
-      algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul, ← AdjoinRoot.algebraMap_eq,
-      ← AdjoinRoot.algebraMap_eq, AlgHom.commutes]
+      algHomOfDvd_xPowSubOneTransfer_gcd hem hdm, ← nsmul_eq_mul, algHomOfDvd_of]
   | zero => simp only [map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
@@ -119,10 +123,10 @@ private theorem wittGhost_truncatedCoaction_mul (hm : 0 < m) (a : A)
     (x : BigWittVector (divisors m) A) :
     Λ.wittGhost m (Λ.truncatedCoaction (divisors m) a * x) =
       of _ (Λ.adams (m.toPNat hm) a) * Λ.wittGhost m x := by
-  induction x using Λ.divisors_induction_on with
+  induction x using Λ.bigWittVector_induction_on with
   | verschiebung e he b =>
     have hψ : e.toPNat (pos_of_mem he) * (m / e).toPNat (div_pos_of_mem_divisors he) =
-        m.toPNat hm := PNat.eq (Nat.mul_div_cancel' (mem_divisors.1 he).1)
+        m.toPNat hm := PNat.eq (by simp [Nat.mul_div_cancel' (mem_divisors.1 he).1])
     rw [← divisorsVerschiebung_divisorsFrobenius_mul, divisorsFrobenius_truncatedCoaction,
       ← map_mul, wittGhost_generator, map_mul, map_mul, adams_adams, hψ, xPowSubOneTransfer_of_mul,
       wittGhost_generator]
@@ -131,7 +135,7 @@ private theorem wittGhost_truncatedCoaction_mul (hm : 0 < m) (a : A)
 
 private theorem wittGhost_mul (x y : BigWittVector (divisors m) A) :
     Λ.wittGhost m (x * y) = Λ.wittGhost m x * Λ.wittGhost m y := by
-  induction x using Λ.divisors_induction_on with
+  induction x using Λ.bigWittVector_induction_on with
   | verschiebung d h a =>
     rw [mul_comm, ← divisorsVerschiebung_divisorsFrobenius_mul, mul_comm, wittGhost_verschiebung,
       wittGhost_truncatedCoaction_mul _ (pos_of_mem h), mul_comm, wittGhost_frobenius,
@@ -213,8 +217,8 @@ theorem qGhost_verschiebung {d m : ℕ+} (h : (d : ℕ) ∈ divisors m) (x : QWi
 @[simp]
 theorem qGhost_ofWitt_truncatedCoaction (m : ℕ+) (a : A) :
     Λ.qGhost m (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) a)) =
-      of _ (Λ.adams m a) :=
-  (Λ.qGhost_ofWitt m _).trans (Λ.wittGhost_truncatedCoaction m.pos a)
+      of _ (Λ.adams m a) := by
+  rw [qGhost_ofWitt, wittGhost_truncatedCoaction _ m.pos, PNat.coe_toPNat]
 
 /-- `c_m(V_{m/d}(s_d(a))) = [m/d]_{q ^ d} ψ_d(a)` for `d ∣ m` and `a ∈ A`. -/
 @[simp]
@@ -237,8 +241,10 @@ theorem qWitt_induction_on {m : ℕ+} {P : QWittVector m A → Prop} (x : QWittV
   induction x using QWittVector.induction_on with
   | add x y hx hy => exact add x y hx hy
   | q_pow_mul n w =>
-    induction w using Λ.divisors_induction_on with
-    | verschiebung d h a => exact q_pow_mul n ⟨d, pos_of_mem h⟩ h a
+    induction w using Λ.bigWittVector_induction_on with
+    | verschiebung d h a =>
+      lift d to ℕ+ using pos_of_mem h
+      exact q_pow_mul n d h a
     | zero => rwa [map_zero, mul_zero]
     | add x y hx hy => rw [map_add, mul_add]; exact add _ _ hx hy
 
@@ -259,7 +265,7 @@ theorem qCoaction_qGhost (m : ℕ+) (x : QWittVector m A) :
   induction x using Λ.qWitt_induction_on with
   | q_pow_mul n d h a =>
     have hψ : ((m : ℕ) / d).toPNat (div_pos_of_mem_divisors h) * d = m :=
-      PNat.eq (Nat.div_mul_cancel (mem_divisors.1 h).1)
+      PNat.eq (by simp [Nat.div_mul_cancel (mem_divisors.1 h).1])
     have hV := QWittVector.verschiebung_frobenius h
       (QWittVector.ofWitt m A (Λ.truncatedCoaction (divisors m) (Λ.adams d a)))
     rw [QWittVector.frobenius_ofWitt, divisorsFrobenius_truncatedCoaction, adams_adams, hψ,
@@ -323,7 +329,7 @@ end Naturality
 theorem lift_one_qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
     AdjoinRoot.lift (RingHom.id A) 1 (by simp) (Λ.qGhost m (QWittVector.ofWitt m A x)) =
       ghostMap x ⟨m, mem_divisors_self m.ne_zero⟩ := by
-  induction x using Λ.divisors_induction_on with
+  induction x using Λ.bigWittVector_induction_on with
   | verschiebung d h a =>
     lift d to ℕ+ using pos_of_mem h
     obtain ⟨hdm, hm⟩ := mem_divisors.1 h
@@ -331,7 +337,8 @@ theorem lift_one_qGhost_ofWitt (m : ℕ+) (x : BigWittVector (divisors m) A) :
       (divisors_div_div h).ge (mem_divisors_self d.ne_zero)
     have hw : ghostPolynomial d (Λ.truncatedCoaction (divisors m / ((m : ℕ) / (d : ℕ))) a).coeff =
         Λ.adams d a :=
-      (ghostMap_apply _ ⟨d, hd⟩).symm.trans (Λ.ghostMap_truncatedCoaction ⟨d, hd⟩ a)
+      (ghostMap_apply _ ⟨d, hd⟩).symm.trans
+        ((Λ.ghostMap_truncatedCoaction ⟨d, hd⟩ a).trans (by rw [PNat.coe_toPNat]))
     rw [qGhost_ofWitt_divisorsVerschiebung_truncatedCoaction, divisorsVerschiebung_apply,
       restrict_truncatedCoaction, ghostMap_verschiebung, ite_eq_left (Nat.div_dvd_of_dvd hdm),
       Nat.div_div_self hdm hm, hw]
@@ -358,7 +365,26 @@ theorem range_qGhost (m : ℕ+) :
     exact ⟨QWittVector.q m A ^ n * QWittVector.ofWitt m A
       (divisorsVerschiebung hd (Λ.truncatedCoaction (divisors d) a)), by simp⟩
 
-/-! ### The case of a bijective Adams operation -/
+/-! ### Injective, surjective and bijective Adams operations -/
+
+/-- If `ψ_m` is surjective, then so is `c_m`. -/
+theorem qGhost_surjective {m : ℕ+} (h : Function.Surjective (Λ.adams m)) :
+    Function.Surjective (Λ.qGhost m) := by
+  refine Function.Surjective.of_comp (g := Λ.qCoaction m) ?_
+  simpa only [Function.comp_def, qGhost_qCoaction] using AdjoinRoot.map_surjective h _
+
+/-- If `ψ_m` is injective, then so is `s_m`. -/
+theorem qCoaction_injective {m : ℕ+} (h : Function.Injective (Λ.adams m)) :
+    Function.Injective (Λ.qCoaction m) := by
+  refine Function.Injective.of_comp (f := Λ.qGhost m) ?_
+  have hm : (X ^ (m : ℕ) - 1 : A[X]).Monic := by simpa using monic_X_pow_sub_C (1 : A) m.ne_zero
+  simpa only [Function.comp_def, qGhost_qCoaction] using AdjoinRoot.map_injective h hm (by simp)
+
+/-- If `ψ_m` is surjective, then so is `s_m`. -/
+theorem qCoaction_surjective {m : ℕ+} (h : Function.Surjective (Λ.adams m)) :
+    Function.Surjective (Λ.qCoaction m) := by
+  refine Function.Surjective.of_comp (g := Λ.qGhost m) ?_
+  simpa only [Function.comp_def, qCoaction_qGhost] using QWittVector.map_surjective _ h
 
 section Bijective
 
@@ -368,26 +394,16 @@ include h
 /-- If `ψ_m` is bijective, then so is `c_m`. -/
 theorem qGhost_bijective : Function.Bijective (Λ.qGhost m) := by
   let e := RingEquiv.ofBijective _ h
-  constructor
-  · refine Function.Injective.of_comp (f := Λ.qCoaction m) <|
-      Function.LeftInverse.injective (g := QWittVector.map m (e.symm : A →+* A)) fun x ↦ ?_
-    have he : (e.symm : A →+* A).comp (Λ.adams m) = RingHom.id A := e.symm_comp
-    rw [Function.comp_apply, qCoaction_qGhost, QWittVector.map_map, he, QWittVector.map_id,
-      RingHom.id_apply]
-  · refine Function.Surjective.of_comp (g := Λ.qCoaction m) fun y ↦ ?_
-    obtain ⟨x, hx⟩ := AdjoinRoot.map_surjective h.2 (p := X ^ (m : ℕ) - 1) (q := X ^ (m : ℕ) - 1)
-      (by simp) y
-    exact ⟨x, (Λ.qGhost_qCoaction m x).trans hx⟩
+  refine ⟨Function.Injective.of_comp (f := Λ.qCoaction m) <|
+    Function.LeftInverse.injective (g := QWittVector.map m (e.symm : A →+* A)) fun x ↦ ?_,
+    Λ.qGhost_surjective h.2⟩
+  have he : (e.symm : A →+* A).comp (Λ.adams m) = RingHom.id A := e.symm_comp
+  rw [Function.comp_apply, qCoaction_qGhost, QWittVector.map_map, he, QWittVector.map_id,
+    RingHom.id_apply]
 
 /-- If `ψ_m` is bijective, then so is `s_m`. -/
-theorem qCoaction_bijective : Function.Bijective (Λ.qCoaction m) := by
-  have hc := Λ.qGhost_bijective h
-  refine (Function.Bijective.of_comp_iff' hc _).1 ?_
-  have : Λ.qGhost m ∘ Λ.qCoaction m = AdjoinRoot.map (Λ.adams m) _ _ (by simp) :=
-    funext (Λ.qGhost_qCoaction m)
-  rw [this]
-  exact ⟨AdjoinRoot.map_injective h.1 (monic_X_pow_sub_C 1 m.ne_zero) (by simp),
-    AdjoinRoot.map_surjective h.2 _⟩
+theorem qCoaction_bijective : Function.Bijective (Λ.qCoaction m) :=
+  ⟨Λ.qCoaction_injective h.1, Λ.qCoaction_surjective h.2⟩
 
 /-- **q-Witt vectors of a `Λ`-ring with bijective `ψ_m`.** The map `c_m` as an isomorphism
 `qW_m(A) ≃ A[q] / (q ^ m - 1)`. If `A` is a perfect `Λ`-ring, this applies to every `m`. -/

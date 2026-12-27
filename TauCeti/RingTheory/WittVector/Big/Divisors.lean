@@ -82,8 +82,10 @@ theorem coeff_div_divisorsVerschiebung (h : d ∈ divisors m) (x : BigWittVector
     (divisorsVerschiebung h x).coeff (m / d) = x.coeff 1 := by
   rw [coeff_divisorsVerschiebung, ite_eq_left dvd_rfl, Nat.div_self (div_pos_of_mem_divisors h)]
 
--- The Frobenius depends only on the numerical value of its index.
-private theorem restrict_frobenius_congr {n n' : ℕ} (hn : n = n') (h : T ≤ S / n)
+/-- The Frobenius depends only on the numerical value of its index. This replaces the index under a
+restriction map, where rewriting is not possible because the source of the restriction map depends
+on the index. -/
+theorem restrict_frobenius_congr {n n' : ℕ} (hn : n = n') (h : T ≤ S / n)
     (h' : T ≤ S / n') (x : BigWittVector S R) :
     restrict h (frobenius n x) = restrict h' (frobenius n' x) := by
   subst hn; rfl

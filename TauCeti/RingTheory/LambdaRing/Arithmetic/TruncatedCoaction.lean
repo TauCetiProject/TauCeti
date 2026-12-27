@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
 public import TauCeti.RingTheory.WittVector.Big.Divisors
 
+import TauCeti.Data.PNat.Basic
+
 /-!
 # Truncated big Witt vectors of a `Λ`-ring
 
@@ -34,8 +36,8 @@ in contrast to the Witt coordinates of `x`.
 
 * `TauCeti.ArithmeticLambdaStructure.divisorsFrobenius_truncatedCoaction`:
   `F_{m/d} ∘ s_m = s_d ∘ ψ_{m/d}`.
-* `TauCeti.ArithmeticLambdaStructure.divisors_induction_on`: an additive property of the elements of
-  `W_m(A)` can be checked on the elements `V_{m/d}(s_d(a))`.
+* `TauCeti.ArithmeticLambdaStructure.bigWittVector_induction_on`: an additive property of the
+  elements of `W_m(A)` can be checked on the elements `V_{m/d}(s_d(a))`.
 
 ## References
 
@@ -79,8 +81,7 @@ theorem ghostMap_truncatedCoaction (n : S) (a : A) :
     ghostMap (Λ.truncatedCoaction S a) n =
       Λ.adams ((n : ℕ).toPNat (S.pos_of_mem n.property)) a := by
   rw [truncatedCoaction_apply, ghostMap_restrict, ← ghostComponent_coaction, ghostComponent_apply,
-    ghostMap_apply]
-  rfl
+    ghostMap_apply, Nat.toPNat_coe, Set.coe_inclusion (SetLike.coe_subset_coe.2 le_top)]
 
 /-- The first coordinate of `s_S(a)` is `a`. -/
 theorem coeff_one_truncatedCoaction (h : 1 ∈ S) (a : A) :
@@ -95,7 +96,7 @@ theorem divisorsFrobenius_truncatedCoaction (h : d ∈ divisors m) (a : A) :
         (Λ.adams ((m / d).toPNat (div_pos_of_mem_divisors h)) a) := by
   rw [divisorsFrobenius_apply, truncatedCoaction_apply, frobenius_restrict, restrict_restrict,
     truncatedCoaction_apply, coaction_adams, frobeniusEnd_apply, restrict_restrict]
-  rfl
+  exact restrict_frobenius_congr (Nat.toPNat_coe _ _).symm _ _ _
 
 /-- `Λ`-maps commute with the sections `s_S`. -/
 @[simp]
@@ -150,20 +151,6 @@ private theorem expansion_injective : Function.Injective (Λ.expansion m) := by
   refine Finsupp.mem_support_iff.1 hd ?_
   rw [← Λ.coeff_div_expansion_single d (f d)]
   exact hr _ (mem_divisors_self (div_pos_of_mem_divisors d.property).ne')
-
-/-- A coordinate of `x - y` vanishes if `x` and `y` agree in all coordinates dividing it. -/
-private theorem coeff_sub_eq_zero {x y : BigWittVector S A} {n : ℕ}
-    (h : ∀ i, i ∣ n → x.coeff i = y.coeff i) : (x - y).coeff n = 0 := by
-  by_cases hn : n ∈ S
-  swap
-  · exact coeff_eq_zero_of_notMem _ n hn
-  have hle : divisors n ≤ S := fun i hi ↦ S.mem_of_dvd hn (mem_divisors.1 hi).1
-  refine (restrict_eq_zero_iff hle).1 ?_ n (mem_divisors_self (ne_zero_of_mem hn))
-  rw [map_sub, sub_eq_zero]
-  refine ext fun i ↦ ?_
-  by_cases hi : i ∈ divisors n
-  · rw [coeff_restrict_of_mem _ _ hi, coeff_restrict_of_mem _ _ hi, h i (mem_divisors.1 hi).1]
-  · rw [coeff_eq_zero_of_notMem _ i hi, coeff_eq_zero_of_notMem _ i hi]
 
 private theorem expansion_surjective : Function.Surjective (Λ.expansion m) := by
   -- an element whose coordinates of index less than `j` vanish is in the range, by descending
@@ -233,7 +220,7 @@ theorem expansionEquiv_symm_divisorsVerschiebung_truncatedCoaction (h : d ∈ di
 /-- To prove a property of all elements of `W_m(A)`, for a `Λ`-ring `A`, it suffices to prove it for
 the elements `V_{m/d}(s_d(a))`, for zero and for sums. -/
 @[elab_as_elim]
-theorem divisors_induction_on {P : BigWittVector (divisors m) A → Prop}
+theorem bigWittVector_induction_on {P : BigWittVector (divisors m) A → Prop}
     (x : BigWittVector (divisors m) A)
     (verschiebung : ∀ (d : ℕ) (h : d ∈ divisors m) (a : A),
       P (divisorsVerschiebung h (Λ.truncatedCoaction (divisors d) a)))

@@ -99,9 +99,10 @@ theorem xPowSubOneTransfer_one (h : d ∣ m) :
   simpa using xPowSubOneTransfer_of h (1 : R)
 
 /-- The transfer commutes with multiplication by constants. -/
+@[simp]
 theorem xPowSubOneTransfer_of_mul (h : d ∣ m) (r : R) (x : AdjoinRoot (X ^ d - 1 : R[X])) :
     xPowSubOneTransfer h (of _ r * x) = of _ r * xPowSubOneTransfer h x := by
-  simpa [algHomOfDvd] using
+  simpa using
     xPowSubOneTransfer_algHomOfDvd_mul h (of _ r) x
 
 /-- The transfer commutes with multiplication by `q`. -/
