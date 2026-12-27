@@ -21,10 +21,11 @@ embedded in it when `P` is a fibre bundle (`TauCeti.SubsetFiber.isInducing_total
 These are the data that `TauCeti.MapFiber.Atlas.fiberBundleOfHomeomorph` needs to turn a locally
 trivial reduction `S` of `P` to a subgroup `H` of `G`, for a right action of `G` on the fibres of
 `P`, into a fibre bundle whose fibres are subtypes of those of `P` rather than `TauCeti.MapFiber`
-fibres. For any group `K` with an isomorphism `e : K ≃ₜ* H` of topological groups, `K` acts on the
-fibres of `S` through `e` (`TauCeti.SubsetFiber.mulAction`), and the fibres of `S` form a fibre
-bundle with fibre `K` (`TauCeti.IsLocallyTrivialReduction.subsetFiberBundle`) that is a principal
-`K`-bundle (`TauCeti.IsLocallyTrivialReduction.principalBundle_subsetFiber`).
+fibres. A monoid `K` acts on the fibres of `S` through any homomorphism `K →* H`
+(`TauCeti.SubsetFiber.mulAction`). For an isomorphism `e : K ≃ₜ* H`, the fibres of `S` form a fibre
+bundle with fibre `K` (`TauCeti.IsLocallyTrivialReduction.subsetFiberBundle`), which is a principal
+`K`-bundle for the action through `e` when `K` is a group
+(`TauCeti.IsLocallyTrivialReduction.principalBundle_subsetFiber`).
 
 ## Main definitions
 
@@ -121,9 +122,11 @@ end SubsetFiber
 section Principal
 
 variable {B F G K : Type*} {P : B → Type*} {S : Set (TotalSpace F P)} [Group G]
-  [∀ b, MulAction Gᵐᵒᵖ (P b)] {H : Subgroup G} [Group K]
+  [∀ b, MulAction Gᵐᵒᵖ (P b)] {H : Subgroup G}
 
 namespace SubsetFiber
+
+variable [Monoid K]
 
 /-- The right action of `K` on the fibres of a set `S` that a subgroup `H` carries into itself,
 through a homomorphism `φ : K →* H`: `k` acts as `φ k` does on the fibres of `P`. -/
@@ -149,7 +152,10 @@ namespace IsLocallyTrivialReduction
 
 variable [TopologicalSpace B] [TopologicalSpace G] [TopologicalSpace (TotalSpace F P)]
   [TopologicalSpace K] (hS : IsLocallyTrivialReduction (TotalSpace.proj : TotalSpace F P → B) H S)
-  (e : K ≃ₜ* H)
+
+section FiberBundle
+
+variable [Mul K] (e : K ≃ₜ* H)
 
 /-- The atlas of `S` with fibre `K`: the chosen equivariant trivializations of the reduction,
 followed by `e.symm`. -/
@@ -167,12 +173,17 @@ private theorem subsetFiberAtlas_charts :
 variable [TopologicalSpace F] [∀ b, TopologicalSpace (P b)] [FiberBundle F P]
 
 /-- **The fibres of a locally trivial reduction form a fibre bundle** with fibre `K`, for an
-isomorphism `e : K ≃ₜ* H` of topological groups: its trivializations are the chosen equivariant
+continuous multiplicative isomorphism `e : K ≃ₜ* H`: its trivializations are the chosen equivariant
 trivializations of the reduction, followed by `e.symm`. -/
 @[instance_reducible]
 noncomputable def subsetFiberBundle : FiberBundle K (SubsetFiber S) :=
   (subsetFiberAtlas hS e).fiberBundleOfHomeomorph (SubsetFiber.totalSpaceHomeomorph S K)
     (fun _ ↦ rfl) SubsetFiber.isInducing_totalSpaceMk
+
+end FiberBundle
+
+variable [TopologicalSpace F] [∀ b, TopologicalSpace (P b)] [FiberBundle F P] [Group K]
+  (e : K ≃ₜ* H)
 
 /-- **The fibres of a locally trivial reduction form a principal `K`-bundle**, for an isomorphism
 `e : K ≃ₜ* H` of topological groups and the action of `K` through `e`: the trivializations of the
