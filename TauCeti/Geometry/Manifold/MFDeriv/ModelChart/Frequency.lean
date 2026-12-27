@@ -34,6 +34,8 @@ conic cutoffs read in the charts of an atlas, are compared in this way.
 * `TauCeti.exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul`: a nonzero covector,
   scaled by a large `t > 0`, has frequencies of norm greater than `R` in finitely many given
   charts.
+* `OpenPartialHomeomorph.toDual_symm_neg_comp_mfderiv_symm`: the covector `-ξ` is read in a chart
+  as the negative of the reading of `ξ`.
 -/
 
 public section
@@ -66,3 +68,19 @@ theorem exists_pos_forall_lt_norm_toDual_symm_comp_inverse_mvfderiv_smul {E : Ty
   · exact Eventually.of_forall fun _ h ↦ absurd h hx
 
 end TauCeti
+
+namespace OpenPartialHomeomorph
+
+open InnerProductSpace
+
+/-- **The frequency of `-ξ`.** In an open partial homeomorphism `c` into a real Hilbert space, the
+covector `-ξ` at `x` is read as the negative of the reading of `ξ`. -/
+theorem toDual_symm_neg_comp_mfderiv_symm {H M V : Type*} [TopologicalSpace H]
+    [TopologicalSpace M] [ChartedSpace H M] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [CompleteSpace V] {IV : ModelWithCorners ℝ V H} (c : OpenPartialHomeomorph M V) {x : M}
+    (ξ : TangentSpace IV x →L[ℝ] ℝ) :
+    (toDual ℝ V).symm ((-ξ) ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x)) =
+      -(toDual ℝ V).symm (ξ ∘L mfderiv 𝓘(ℝ, V) IV c.symm (c x)) :=
+  (congrArg _ (ContinuousLinearMap.neg_comp _ _)).trans (map_neg _ _)
+
+end OpenPartialHomeomorph
