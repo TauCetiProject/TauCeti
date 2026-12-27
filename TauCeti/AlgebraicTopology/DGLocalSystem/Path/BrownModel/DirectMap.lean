@@ -432,11 +432,9 @@ private theorem isHomogeneous_directHomotopy {k : P → cubicalChainModule (Moor
         v x ∈ cubicalChainModuleGrading (Fiber p' b') (MooreLoopSpace B' b') R (n + ind x) := by
       simpa [v] using InternalGrading.koszulTwist_mem_ofDecomposition _
         (cubicalChainModuleLinearMap_mem _ ((mem_rowFiniteTotalGrading_iff _ _).1 hu x)) 1
-    rw [← Finsupp.sum_single v, map_finsuppSum]
-    refine Submodule.finsuppSum_mem _ _ _ _ fun x _ ↦ ?_
-    rw [coefficientPairing_single]
-    convert cubicalChainPairing_mem _ (hv x) (hk x) using 2
-    ring
+    simpa only [← sub_eq_add_neg] using coefficientPairing_mem_cubicalChainModuleGrading (j := -1)
+      (fun x ↦ by simpa only [sub_eq_add_neg] using hk x) _
+      ((mem_rowFiniteTotalGrading_iff _ _).2 hv)
 
 /-- The two sides of the square agree up to the homotopy `directHomotopy`, on elements:
 `h_* proj_* Ψ_M u = ∂ K u + K (D u) + proj'_* Ψ_N (ν (sq_* u))`. -/

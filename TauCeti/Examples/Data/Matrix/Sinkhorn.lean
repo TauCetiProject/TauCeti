@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Sinkhorn.Rate
 public import TauCeti.Data.Matrix.Scaling.TwoByTwo
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 
 /-!
 # A rational Sinkhorn iteration with certified errors
@@ -97,19 +98,13 @@ theorem relEntropy_optimalPlan_le {P : Matrix (Fin 2) (Fin 2) ℝ}
 
 /-- Each half-step has contraction factor `1/3`, not merely an unspecified factor below one. -/
 theorem tanh_projectiveDiameter_kernel : tanh (kernel.projectiveDiameter / 4) = 1 / 3 := by
-  rw [projectiveDiameter_kernel]
-  let s := exp (log 4 / 4)
-  have hs : s * s = 2 := by
-    simp only [s, ← exp_add]
-    have hhalf : log (4 : ℝ) / 4 + log 4 / 4 = log 4 / 2 := by ring
-    rw [hhalf, exp_half, exp_log (by norm_num),
-      sqrt_eq_iff_mul_self_eq (by norm_num) (by norm_num)]
-    norm_num
-  calc tanh (log 4 / 4) = (s * s - 1) / (s * s + 1) := by
-        rw [tanh_eq, exp_neg]
-        dsimp [s]
-        field_simp
-    _ = 1 / 3 := by rw [hs]; norm_num
+  -- `log 4 / 4 = log 2 / 2` and `tanh (log 2 / 2) = (2 - 1) / (2 + 1)`
+  have h : log (4 : ℝ) / 4 = log 2 / 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]
+    push_cast
+    ring
+  rw [projectiveDiameter_kernel, h, tanh_half, exp_log two_pos]
+  norm_num
 
 /-- The initial pair of half-steps, computed with rational arithmetic. -/
 @[simp] theorem iterate_zero : iterate 0 = !![5 / 14, 1 / 7; 5 / 26, 4 / 13] := by

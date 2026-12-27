@@ -13,9 +13,10 @@ import Mathlib.Algebra.BigOperators.Fin
 /-!
 # Worked examples: convolution layers and transposed convolutions
 
-Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
+Small convolution layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
 `TauCeti.conv2d_adjoint`, `TauCeti.conv2d_same_adjoint_iff_odd`,
-`TauCeti.norm_conv2d_le_and_attained` and `TauCeti.sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq`.
+`TauCeti.norm_conv2d_le_and_attained`, `TauCeti.sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq` and
+`TauCeti.sum_sq_conv2d_le`.
 
 * A `2 × 1` kernel with stride `2` and no padding on a `3 × 1` image with one output entry: the
   layer is `x ↦ W₀ x₀ + W₁ x₁`, and its transposed convolution sends `y` to `(W₀ y, W₁ y, 0)`.
@@ -45,6 +46,11 @@ Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
   `ZMod 2 × ZMod 2` is the identity. On the one-point torus, too small for a `2 × 1` kernel on a
   `1 × 1` image, the kernel `(1, -1)` wraps to `0`, while the layer with padding `1` is not `0`;
   on `ZMod 2 × ZMod 1` the bound holds.
+* For the identity kernel `W o c = [o = c]` with `1 × 1` taps, every symbol of the wrapped kernel is
+  the identity matrix, so `σ = 1` in `TauCeti.sum_sq_conv2d_le`, and the largest absolute row sum of
+  `TauCeti.norm_conv2d_le_and_attained` is `1` as well.
+* With same padding `⌊(k - 1)/2⌋` for a `k × k` kernel, the bound `TauCeti.sum_sq_conv2d_le`
+  applies on the `(h + k - 1) × (w + k - 1)` torus, with the same bound for strides `1` and `2`.
 -/
 
 public section
@@ -313,5 +319,80 @@ example (x : Fin 1 → Fin 1 → Fin 1 → ℝ) :
     (by norm_num) 1 diffKernel x
 
 end L2Bound
+
+/-! ### The identity kernel -/
+
+section IdentityKernel
+
+open scoped Matrix.Norms.L2Operator
+
+variable {n n' : ℕ} [NeZero n] [NeZero n'] {C : ℕ}
+
+/-- The identity kernel from `C` channels to `C` channels with `1 × 1` taps,
+`W o c = [o = c]`. -/
+def idKernel (C : ℕ) : Fin C → Fin C → Fin 1 → Fin 1 → ℝ :=
+  fun o c _ _ ↦ if o = c then 1 else 0
+
+/-- The entries of the identity kernel: `1` if `o = c`, and `0` otherwise. -/
+@[simp]
+theorem idKernel_apply (o c : Fin C) (a b : Fin 1) :
+    idKernel C o c a b = if o = c then 1 else 0 := (rfl)
+
+/-- Every symbol of the identity kernel, wrapped onto any torus, is the identity matrix. -/
+theorem convSymbol_embedKernel_idKernel (u : ZMod n) (v : ZMod n') :
+    convSymbol (embedKernel n n' (idKernel C)) u v = 1 := by
+  ext o c
+  simp [Matrix.one_apply, apply_ite]
+
+/-- With at least one channel, the largest operator norm `σ` of the symbols of the identity kernel
+is `1`. -/
+theorem norm_convSymbol_embedKernel_idKernel [NeZero C] :
+    ‖fun f : ZMod n × ZMod n' ↦ convSymbol (embedKernel n n' (idKernel C)) f.1 f.2‖ = 1 := by
+  simp only [convSymbol_embedKernel_idKernel]
+  rw [pi_norm_const, norm_one]
+
+/-- For the identity kernel, the bound `TauCeti.sum_sq_conv2d_le` reads `∑ conv² ≤ ∑ x²`. -/
+example {h w oh ow s : ℕ} (hs : s ≠ 0) (p : ℕ)
+    (x : Fin C → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s p (idKernel C) x o i j ^ 2 ≤
+      ∑ c, ∑ u, ∑ v, x c u v ^ 2 := by
+  obtain rfl | hC := eq_or_ne C 0
+  · simp
+  have : NeZero C := ⟨hC⟩
+  simpa [norm_convSymbol_embedKernel_idKernel] using
+    sum_sq_conv2d_le (n := h + 1) (n' := w + 1) (oh := oh) (ow := ow) hs (by omega) (by omega) p
+      (idKernel C) x
+
+/-- With at least one channel, the largest absolute row sum of the identity kernel is `1`. -/
+theorem iSup_sum_abs_idKernel [NeZero C] :
+    ⨆ o, ∑ c, ∑ a, ∑ b, |idKernel C o c a b| = 1 := by
+  simp [apply_ite]
+
+/-- For the identity kernel, the sup-norm bound of `TauCeti.norm_conv2d_le_and_attained` reads
+`‖conv2d s p W x‖ ≤ ‖x‖`. -/
+example {h w oh ow : ℕ} (s p : ℕ) (x : Fin C → Fin h → Fin w → ℝ) :
+    ‖(conv2d s p (idKernel C) x : Fin C → Fin oh → Fin ow → ℝ)‖ ≤ ‖x‖ := by
+  obtain rfl | hC := eq_or_ne C 0
+  · exact (norm_of_subsingleton _).trans_le (norm_nonneg x)
+  have : NeZero C := ⟨hC⟩
+  have h := (norm_conv2d_le_and_attained (oh := oh) (ow := ow) s p (idKernel C)).1 x
+  rwa [iSup_sum_abs_idKernel, one_mul] at h
+
+end IdentityKernel
+
+/-! ### The `ℓ²` bound with same padding -/
+
+open scoped Matrix.Norms.L2Operator in
+/-- With same padding `⌊(k - 1)/2⌋` and a `k × k` kernel, the bound `TauCeti.sum_sq_conv2d_le`
+applies on the `(h + k - 1) × (w + k - 1)` torus for every positive stride, with a right side that
+does not depend on the stride: strides `1` and `2` get the same bound. -/
+example {O C h w oh ow k s : ℕ} [NeZero (h + k - 1)] [NeZero (w + k - 1)]
+    (hs : s ≠ 0) (W : Fin O → Fin C → Fin k → Fin k → ℝ)
+    (x : Fin C → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s ((k - 1) / 2) W x o i j ^ 2 ≤
+      ‖fun f : ZMod (h + k - 1) × ZMod (w + k - 1) ↦
+          convSymbol (embedKernel (h + k - 1) (w + k - 1) W) f.1 f.2‖ ^ 2 *
+        ∑ c, ∑ u, ∑ v, x c u v ^ 2 :=
+  sum_sq_conv2d_le hs (by omega) (by omega) _ W x
 
 end TauCeti.Conv2dExamples

@@ -13,10 +13,15 @@ public import Mathlib.GroupTheory.GroupAction.Hom
 public import Mathlib.GroupTheory.GroupAction.Pointwise
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import Mathlib.GroupTheory.Perm.ViaEmbedding
+public import Mathlib.Logic.Equiv.Fin.Rotate
+public import Mathlib.GroupTheory.QuotientGroup.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.Group.Action.Sum
 import Mathlib.GroupTheory.GroupAction.Blocks
 import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Logic.Embedding.Set
+import TauCeti.Data.Fin.Mk
+import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
 # Elementary equivariant maps and the existence of equivariant maps
@@ -33,7 +38,10 @@ stabilizer of the set; in particular the stabilizer of the image of a point is t
 the fibre through that point. An injective equivariant map preserves and reflects the orbit
 relation. An injective map, equivariant at a point, preserves its stabilizer and, already for
 monoid actions, whether it is fixed; no `MulActionHom` structure is needed. Injectivity on a set
-containing the orbit of the point is enough for the stabilizer.
+containing the orbit of the point is enough for the stabilizer. If such a map is equivariant along a
+homomorphism of the acting groups, the stabilizer of the point is the preimage of the stabilizer of
+its image; if the homomorphism is surjective, the stabilizer of the image is the image of the
+stabilizer.
 
 An equivariant map `X →[G] Y` sends each point to a point whose stabilizer contains the
 stabilizer of the first. Conversely, if every point of `X` has such a point in `Y`, an equivariant
@@ -51,6 +59,9 @@ Two points have the same stabilizer exactly when an equivariant permutation of t
 carries one to the other: `g • a ↦ g • b` is then a bijection between the two orbits, which is
 extended by its inverse on the orbit of `b` when the orbits differ, and by the identity elsewhere.
 
+When `G` acts on `Y` through `G ⧸ U`, the equivariant functions from `X` to `Y` are as many as the
+equivariant functions on the `G ⧸ U`-set of `U`-orbits of `X`.
+
 ## Main declarations
 
 * `MulActionHom.toPUnit`: the equivariant map from any space to the point.
@@ -63,8 +74,14 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
 * `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
   `TauCeti.MulAction.image_fixedPoints_of_bijective`: an equivariant map injective on an orbit
   preserves stabilizers, and a bijective one carries the fixed points onto the fixed points.
+* `TauCeti.MulAction.comap_stabilizer_eq_of_injOn`, `TauCeti.MulAction.stabilizer_eq_map_of_injOn`:
+  for a map that is injective on an orbit and equivariant along a homomorphism `φ` of groups, the
+  stabilizer upstairs is the preimage under `φ` of the one downstairs; if `φ` is surjective, the one
+  downstairs is the image of the one upstairs.
 * `TauCeti.MulAction.orbitRel_apply_iff_of_injective`: an injective equivariant map preserves and
   reflects the orbit relation.
+* `MulActionHom.stabilizer_le_of_apply_eq`: an equivariant map sends a point to a point whose
+  stabilizer contains the stabilizer of the first.
 * `MulActionHom.exists_comp_eq_iff`: an equivariant map lifts along an equivariant map exactly
   when every stabilizer of `X` is contained in the stabilizer of a point over the image.
 * `TauCeti.MulAction.nonempty_mulActionHom_iff`: an equivariant map exists exactly when every
@@ -77,6 +94,9 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
   the equivariant bijection `g • a ↦ g • b` between their orbits.
 * `TauCeti.MulAction.exists_perm_map_smul_apply_eq_iff`: an equivariant permutation carries `a` to
   `b` exactly when `a` and `b` have the same stabilizer.
+* `TauCeti.MulAction.equivariantEquivOfOrbits`,
+  `TauCeti.MulAction.natCard_equivariant_eq_of_orbits`: equivariant functions on `X` are the
+  pullbacks of those on its `U`-orbits.
 -/
 
 public section
@@ -222,6 +242,29 @@ theorem iterate_mul_apply_eq_pow_smul {R F M : Type*} {σ : R → R} [Monoid R] 
     rw [Nat.mul_succ, Function.iterate_add_apply, hx, iterate_map_smulₛₗ, Function.iterate_fixed hc,
       ih, smul_smul, pow_succ']
 
+/-- If a map compatible with a twisted scalar action permutes `n` points cyclically, up to a factor
+`c` at the wraparound which is fixed by the twist, then its `n`-th iterate multiplies each of them
+by `c`. -/
+theorem iterate_apply_eq_smul_of_finRotate {R F M : Type*} {σ : R → R} [Monoid R] [MulAction R M]
+    [FunLike F M M] [MulActionSemiHomClass F σ M M] (f : F) {n : ℕ} {c : R} (hc : σ c = c)
+    {v : Fin n → M}
+    (hv : ∀ j, f (v j) = (if (j : ℕ) + 1 = n then c else 1) • v (finRotate n j)) (j : Fin n) :
+    f^[n] (v j) = c • v j := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
+  have h0 (k : ℕ) (hk : k < n + 1) : f^[k] (v 0) = v ⟨k, hk⟩ := by
+    induction k with
+    | zero => rw [Function.iterate_zero_apply, Fin.mk_zero]
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih (by omega), hv, ite_eq_right (by simpa using hk.ne),
+        one_smul, Fin.finRotate_mk hk]
+  have hn : f^[n + 1] (v 0) = c • v 0 := by
+    rw [Function.iterate_succ_apply', h0 n n.lt_succ_self, hv, ite_eq_left rfl,
+      Fin.finRotate_mk_of_eq rfl, Fin.mk_zero]
+  have hj := h0 j j.isLt
+  rw [Fin.eta] at hj
+  rw [← hj, ← Function.iterate_add_apply, add_comm, Function.iterate_add_apply, hn,
+    iterate_map_smulₛₗ, Function.iterate_fixed hc]
+
 open MulAction
 
 open scoped Pointwise
@@ -271,21 +314,38 @@ end OrbitRel
 
 section Injective
 
+/-- For a map injective on a set `s` containing the orbit of `x`, and equivariant at `x` along a
+homomorphism `φ` of the acting groups, the stabilizer of `x` is the preimage under `φ` of the
+stabilizer of the image of `x`. -/
+theorem MulAction.comap_stabilizer_eq_of_injOn {H Z : Type*} [Group H] [MulAction H Z]
+    {φ : G →* H} {f : X → Z} {s : Set X} (hf : Set.InjOn f s) {x : X} (hs : ∀ g : G, g • x ∈ s)
+    (he : ∀ g : G, f (g • x) = φ g • f x) : (stabilizer H (f x)).comap φ = stabilizer G x := by
+  have hx : x ∈ s := by simpa using hs 1
+  ext g
+  simp [← he, hf.eq_iff (hs g) hx]
+
 /-- A map injective on a set `s` containing the orbit of `x`, and equivariant at `x`, sends `x` to
 a point with the same stabilizer. This applies to an equivariant partial homeomorphism whose source
 is invariant. -/
 theorem MulAction.stabilizer_eq_of_injOn (f : X → Y) {s : Set X} (hf : Set.InjOn f s) {x : X}
     (hs : ∀ g : G, g • x ∈ s) (he : ∀ g : G, f (g • x) = g • f x) :
     stabilizer G (f x) = stabilizer G x := by
-  have hx : x ∈ s := by simpa using hs 1
-  ext g
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← he g]
-  exact ⟨fun h ↦ hf (hs g) hx h, fun h ↦ by rw [h]⟩
+  simpa only [Subgroup.comap_id] using comap_stabilizer_eq_of_injOn (φ := MonoidHom.id G) hf hs
+    fun g ↦ by rw [he, MonoidHom.id_apply]
 
 /-- An injective map that is equivariant at `x` sends `x` to a point with the same stabilizer. -/
 theorem MulAction.stabilizer_eq_of_injective (f : X → Y) (hf : Function.Injective f) {x : X}
     (he : ∀ g : G, f (g • x) = g • f x) : stabilizer G (f x) = stabilizer G x :=
   stabilizer_eq_of_injOn f hf.injOn (fun _ ↦ Set.mem_univ _) he
+
+/-- A map injective on a set `s` containing the orbit of `x`, and equivariant at `x` along a
+surjective homomorphism `φ` of the acting groups, sends `x` to a point whose stabilizer is the image
+under `φ` of the stabilizer of `x`. -/
+theorem MulAction.stabilizer_eq_map_of_injOn {H Z : Type*} [Group H] [MulAction H Z]
+    {φ : G →* H} (hφ : Function.Surjective φ) {f : X → Z} {s : Set X} (hf : Set.InjOn f s) {x : X}
+    (hs : ∀ g : G, g • x ∈ s) (he : ∀ g : G, f (g • x) = φ g • f x) :
+    stabilizer H (f x) = (stabilizer G x).map φ := by
+  rw [← comap_stabilizer_eq_of_injOn hf hs he, Subgroup.map_comap_eq_self_of_surjective hφ]
 
 end Injective
 
@@ -397,14 +457,19 @@ namespace TauCeti
 
 variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
 
+/-- An equivariant map sends a point to a point whose stabilizer contains the stabilizer of the
+first. -/
+theorem _root_.MulActionHom.stabilizer_le_of_apply_eq (f : X →[G] Y) {x : X} {y : Y}
+    (h : f x = y) : stabilizer G x ≤ stabilizer G y :=
+  fun g hg ↦ by rw [mem_stabilizer_iff, ← h, ← map_smul, mem_stabilizer_iff.mp hg]
+
 /-- An equivariant map `f : X →[G] Z` lifts along an equivariant map `π : Y →[G] Z` exactly when
 every point `x` of `X` has a point over `f x` whose stabilizer contains the stabilizer of `x`. -/
 theorem _root_.MulActionHom.exists_comp_eq_iff {Z : Type*} [MulAction G Z] (π : Y →[G] Z)
     (f : X →[G] Z) : (∃ f' : X →[G] Y, π.comp f' = f) ↔
       ∀ x : X, ∃ y : Y, stabilizer G x ≤ stabilizer G y ∧ π y = f x := by
-  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, fun g hg => ?_, by rw [← hf', MulActionHom.comp_apply]⟩,
-    fun h => ?_⟩
-  · rw [mem_stabilizer_iff, ← map_smul f', mem_stabilizer_iff.mp hg]
+  refine ⟨fun ⟨f', hf'⟩ x => ⟨f' x, f'.stabilizer_le_of_apply_eq rfl,
+    by rw [← hf', MulActionHom.comp_apply]⟩, fun h => ?_⟩
   choose w hw hπw using h
   let c : orbitRel.Quotient G X → X := Quotient.out
   have hcover : ∀ x : X, ∃ (g : G) (q : orbitRel.Quotient G X), g • c q = x := by
@@ -523,5 +588,72 @@ theorem stabilizer_orbit_coe {G : Type*} {X : Type*} [Group G] [MulAction G X] {
     (y : orbit G x) : stabilizer G y = stabilizer G (y : X) :=
   (MulAction.stabilizer_eq_of_injective (Subtype.val : orbit G x → X) Subtype.val_injective
     fun _ ↦ MulAction.orbit.coe_smul).symm
+
+/-- An equivariant function on `X` is constant on the fibres of `π` when these are the orbits of
+`U` and `U` acts trivially on `Y`. -/
+private theorem apply_eq_of_orbits {G X Y Z : Type*} [Group G] [MulAction G X] [MulAction G Y]
+    {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y]
+    (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) {π : X → Z}
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x')
+    (f : {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)}) {x x' : X} (h : π x = π x') :
+    f.val x = f.val x' := by
+  obtain ⟨u, hu, rfl⟩ := hfib x x' h
+  rw [← f.property, smul_eq_self_of_mem_of_mk_smul_eq hW hu]
+
+/-- **Equivariant functions on the orbits of `U`.** Let `π : X → Z` be a surjection onto a
+`G ⧸ U`-set, compatible with the actions, whose fibres are the orbits of `U`, and let `G` act
+on `Y` through `G ⧸ U`. Then the equivariant functions on `X` are the pullbacks along `π` of
+those on `Z`. -/
+noncomputable def MulAction.equivariantEquivOfOrbits {G X Y Z : Type*} [Group G] [MulAction G X]
+    [MulAction G Y] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y] [MulAction (G ⧸ U) Z]
+    (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) (π : X → Z)
+    (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x) (hsurj : Function.Surjective π)
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x') :
+    {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)} ≃
+      {f : Z → Y // ∀ (δ : G ⧸ U) z, f (δ • z) = δ • f z} where
+  toFun f := ⟨fun z ↦ f.val (Function.surjInv hsurj z), fun δ z ↦ by
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective δ
+    rw [hW, f.property]
+    refine apply_eq_of_orbits hW hfib f ?_
+    rw [hπ, Function.surjInv_eq hsurj, Function.surjInv_eq hsurj]⟩
+  invFun F := ⟨fun x ↦ F.val (π x), fun g x ↦ by dsimp only; rw [hπ, F.property, hW]⟩
+  left_inv f := Subtype.ext (funext fun x ↦
+    apply_eq_of_orbits hW hfib f (Function.surjInv_eq hsurj (π x)))
+  right_inv F := Subtype.ext (funext fun z ↦ by simp only [Function.surjInv_eq hsurj z])
+
+/-- The function on `X` corresponding to `F` is `F ∘ π`. -/
+@[simp]
+theorem MulAction.equivariantEquivOfOrbits_symm_apply_coe {G X Y Z : Type*} [Group G]
+    [MulAction G X] [MulAction G Y] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y]
+    [MulAction (G ⧸ U) Z] (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) (π : X → Z)
+    (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x) (hsurj : Function.Surjective π)
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x')
+    (F : {f : Z → Y // ∀ (δ : G ⧸ U) z, f (δ • z) = δ • f z}) (x : X) :
+    ((equivariantEquivOfOrbits hW π hπ hsurj hfib).symm F).val x = F.val (π x) :=
+  (rfl)
+
+/-- The function on `Z` corresponding to `f` takes the value `f x` at `π x`. -/
+@[simp]
+theorem MulAction.equivariantEquivOfOrbits_apply_coe_apply {G X Y Z : Type*} [Group G]
+    [MulAction G X] [MulAction G Y] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y]
+    [MulAction (G ⧸ U) Z] (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) (π : X → Z)
+    (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x) (hsurj : Function.Surjective π)
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x')
+    (f : {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)}) (x : X) :
+    (equivariantEquivOfOrbits hW π hπ hsurj hfib f).val (π x) = f.val x :=
+  apply_eq_of_orbits hW hfib f (Function.surjInv_eq hsurj (π x))
+
+/-- **Equivariant functions on the orbits of `U`.** Let `π : X → Z` be a surjection onto a
+`G ⧸ U`-set, compatible with the actions, whose fibres are the orbits of `U`, and let `G` act
+on `Y` through `G ⧸ U`. Then the equivariant functions on `X` are as many as those on
+`Z`. -/
+theorem MulAction.natCard_equivariant_eq_of_orbits {G X Y Z : Type*} [Group G] [MulAction G X]
+    [MulAction G Y] {U : Subgroup G} [U.Normal] [MulAction (G ⧸ U) Y] [MulAction (G ⧸ U) Z]
+    (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) (π : X → Z)
+    (hπ : ∀ (g : G) x, π (g • x) = (g : G ⧸ U) • π x) (hsurj : Function.Surjective π)
+    (hfib : ∀ x x', π x = π x' → ∃ u ∈ U, u • x = x') :
+    Nat.card {f : X → Y // ∀ (g : G) x, g • f x = f (g • x)} =
+      Nat.card {f : Z → Y // ∀ (δ : G ⧸ U) z, f (δ • z) = δ • f z} :=
+  Nat.card_congr (equivariantEquivOfOrbits hW π hπ hsurj hfib)
 
 end TauCeti

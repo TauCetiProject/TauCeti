@@ -23,8 +23,11 @@ and exponent `j` acts by the `j`-th power of the operator followed by scaling by
 Conversely, restriction to the coefficients recovers the underlying module and the
 action of the shift unit recovers the semilinear equivalence.
 
-The comparison uses `TauCeti.EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra`
-for the action of the infinite cyclic group. Restricting the skew Laurent module back to the
+The first step, `TauCeti.FrobeniusModuleCat.equivariantEquivalence`, identifies difference
+modules with equivariant modules for the infinite cyclic group. The comparison in each direction
+is the identity on underlying modules. The second step uses
+`TauCeti.EquivariantModuleCat.adjunctionModuleSkewMonoidAlgebra`.
+Restricting the skew Laurent module back to the
 coefficients gives `TauCeti.FrobeniusModuleCat.skewLaurentRestrictScalarsIso`, an isomorphism of
 `R`-modules with the underlying module, natural in the difference module.
 
@@ -176,7 +179,13 @@ private theorem equivariantCounit_hom_apply (X : EquivariantModuleCat.{u} R (Mul
   unfold equivariantCounit
   exact DFunLike.congr_fun (EquivariantModuleCat.isoMk_hom_hom _ _) x
 
-private def equivariantEquivalence : Diff ≌ EquivariantModuleCat.{u} R (Multiplicative ℤ) where
+variable (R) in
+/-- Difference modules for the generator of an integer action on `R` are equivalent to
+`ℤ`-equivariant `R`-modules. The integer `j` acts by the `j`-th power of Frobenius;
+conversely the positive generator gives the semilinear operator.
+
+For an automorphism `σ`, use `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
+def equivariantEquivalence : Diff ≌ EquivariantModuleCat.{u} R (Multiplicative ℤ) where
   functor := toEquivariant
   inverse := ofEquivariant
   unitIso := NatIso.ofComponents equivariantUnit fun {X Y} f ↦
@@ -200,8 +209,105 @@ private def equivariantEquivalence : Diff ≌ EquivariantModuleCat.{u} R (Multip
     exact (congrArg (equivariantCounit (equivariantObj M)).hom.hom
       (equivariantUnit_hom_apply M x)).trans (equivariantCounit_hom_apply (equivariantObj M) x))
 
+/-- The identity on underlying modules when passing to the integer action. -/
+def equivariantObjEquiv (M : Diff) :
+    (equivariantEquivalence R).functor.obj M ≃ₗ[R] M.carrier :=
+  LinearEquiv.refl R M.carrier
+
+/-- The identity on underlying modules when linearizing the generator. -/
+def equivariantInverseObjEquiv (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    ((equivariantEquivalence R).inverse.obj X).carrier ≃ₗ[R] X :=
+  LinearEquiv.refl R X
+
+-- Both comparisons are definitionally `LinearEquiv.refl`, so the action, map, unit and
+-- counit formulas below reduce to the corresponding statements on the original carriers.
+
+/-- Under the forward comparison, the action is by integer powers of Frobenius. -/
+@[simp] theorem equivariantObjEquiv_smul (M : Diff) (j : Multiplicative ℤ)
+    (x : (equivariantEquivalence R).functor.obj M) :
+    M.equivariantObjEquiv (j • x) =
+      (j.toAdd • (M.frobeniusEquiv.toAddEquiv : AddAut M.carrier)) (M.equivariantObjEquiv x) :=
+  operatorAction_apply M j x
+
+/-- The positive generator acts by Frobenius. -/
+@[simp↓] theorem equivariantObjEquiv_generator_smul (M : Diff)
+    (x : (equivariantEquivalence R).functor.obj M) :
+    M.equivariantObjEquiv (ofAdd (1 : ℤ) • x) = M.frobenius (M.equivariantObjEquiv x) :=
+  equivariantObj_generator M x
+
+/-- The inverse comparison identifies Frobenius with the positive generator. In particular,
+the linearization sends `a ⊗ x` to `a` times the action of that generator on `x`. -/
+@[simp] theorem equivariantInverseObjEquiv_frobenius
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ))
+    (x : ((equivariantEquivalence R).inverse.obj X).carrier) :
+    equivariantInverseObjEquiv X (((equivariantEquivalence R).inverse.obj X).frobenius x) =
+      ofAdd (1 : ℤ) • equivariantInverseObjEquiv X x :=
+  ofEquivariantObj_frobenius X x
+
+/-- A horizontal map acts on the same elements after passing to the integer action. -/
+@[simp] theorem equivariantObjEquiv_map {M N : Diff} (f : M ⟶ N)
+    (x : (equivariantEquivalence R).functor.obj M) :
+    N.equivariantObjEquiv (((equivariantEquivalence R).functor.map f).hom x) =
+      f.hom.f (M.equivariantObjEquiv x) := (rfl)
+
+/-- An equivariant map acts on the same elements after linearizing the generator. -/
+@[simp] theorem equivariantInverseObjEquiv_map
+    {X Y : EquivariantModuleCat.{u} R (Multiplicative ℤ)} (f : X ⟶ Y)
+    (x : ((equivariantEquivalence R).inverse.obj X).carrier) :
+    equivariantInverseObjEquiv Y (((equivariantEquivalence R).inverse.map f).hom.f x) =
+      f.hom (equivariantInverseObjEquiv X x) := by
+  simp only [equivariantEquivalence, ofEquivariant, homMkOfFrobenius_hom_f]
+  exact ModuleCat.ofHom_apply f.hom x
+
+variable (R) in
+/-- Passing to the integer action commutes with forgetting to `R`-modules. -/
+def equivariantForgetIso :
+    (equivariantEquivalence R).functor ⋙ EquivariantModuleCat.forget R (Multiplicative ℤ) ≅
+      forget (σ : R →+* R) :=
+  NatIso.ofComponents (fun M ↦ M.equivariantObjEquiv.toModuleIso) fun f ↦
+    ModuleCat.hom_ext (LinearMap.ext (equivariantObjEquiv_map f))
+
+@[simp] theorem equivariantForgetIso_hom_app (M : Diff) :
+    (equivariantForgetIso R).hom.app M = M.equivariantObjEquiv.toModuleIso.hom := (rfl)
+
+@[simp] theorem equivariantForgetIso_inv_app (M : Diff) :
+    (equivariantForgetIso R).inv.app M = M.equivariantObjEquiv.toModuleIso.inv := (rfl)
+
+variable (R) in
+/-- Linearizing the generator commutes with forgetting to `R`-modules. -/
+def equivariantInverseForgetIso :
+    (equivariantEquivalence R).inverse ⋙ forget (σ : R →+* R) ≅
+      EquivariantModuleCat.forget R (Multiplicative ℤ) :=
+  NatIso.ofComponents (fun X ↦ (equivariantInverseObjEquiv X).toModuleIso) fun f ↦
+    ModuleCat.hom_ext (LinearMap.ext (equivariantInverseObjEquiv_map f))
+
+@[simp] theorem equivariantInverseForgetIso_hom_app
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    (equivariantInverseForgetIso R).hom.app X = (equivariantInverseObjEquiv X).toModuleIso.hom :=
+  (rfl)
+
+@[simp] theorem equivariantInverseForgetIso_inv_app
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ)) :
+    (equivariantInverseForgetIso R).inv.app X = (equivariantInverseObjEquiv X).toModuleIso.inv :=
+  (rfl)
+
+/-- The unit becomes the identity under the two underlying module comparisons. -/
+@[simp] theorem equivariantEquivalence_unitIso_hom_app_apply (M : Diff) (x : M.carrier) :
+    dsimp% equivariantInverseObjEquiv ((equivariantEquivalence R).functor.obj M)
+      (((equivariantEquivalence R).unitIso.hom.app M).hom.f x) = M.equivariantObjEquiv.symm x :=
+  equivariantUnit_hom_apply M x
+
+/-- The counit is the composite of the two underlying module comparisons. -/
+@[simp] theorem equivariantEquivalence_counitIso_hom_app_apply
+    (X : EquivariantModuleCat.{u} R (Multiplicative ℤ))
+    (x : (equivariantEquivalence R).functor.obj ((equivariantEquivalence R).inverse.obj X)) :
+    dsimp% ((equivariantEquivalence R).counitIso.hom.app X).hom x =
+      equivariantInverseObjEquiv X
+        (((equivariantEquivalence R).inverse.obj X).equivariantObjEquiv x) :=
+  equivariantCounit_hom_apply X x
+
 private def equivariantAdjunction : toEquivariant ⊣ (ofEquivariant (R := R)) :=
-  equivariantEquivalence.toAdjunction
+  (equivariantEquivalence R).toAdjunction
 
 private theorem equivariantAdjunction_unit_app (M : Diff) :
     equivariantAdjunction.unit.app M = (equivariantUnit M).hom := rfl
@@ -222,8 +328,8 @@ For a specified automorphism `σ`, equip the coefficient ring with the action
 `MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)`. -/
 def skewLaurentEquivalence : Diff ≌ ModuleCat.{u} Operators :=
   -- The adjunction carries the forward and inverse functors in its type.
-  have : (toEquivariant (R := R)).IsEquivalence := equivariantEquivalence.isEquivalence_functor
-  have : (ofEquivariant (R := R)).IsEquivalence := equivariantEquivalence.isEquivalence_inverse
+  have : (toEquivariant (R := R)).IsEquivalence := (equivariantEquivalence R).isEquivalence_functor
+  have : (ofEquivariant (R := R)).IsEquivalence := (equivariantEquivalence R).isEquivalence_inverse
   skewLaurentAdjunction.toEquivalence
 
 private theorem skewLaurentEquivalence_functor :

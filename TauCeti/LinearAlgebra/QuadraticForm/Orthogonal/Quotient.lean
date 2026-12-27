@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Radical
 public import TauCeti.LinearAlgebra.SesquilinearForm.SymplecticNormal
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 
 /-!
@@ -107,21 +108,19 @@ theorem exists_comp_mkQ_eq_restrict_iff_isTotallyIsotropic
 /-- Reduction by the zero submodule is canonically isometric to the original quadratic space. -/
 noncomputable def orthogonalQuotientBotIsometry :
     (Q.orthogonalQuotientForm ⊥ isTotallyIsotropic_bot).IsometryEquiv Q where
-  toLinearEquiv :=
-    (Submodule.quotEquivOfEqBot _ (by simp)).trans
-      (LinearEquiv.ofTop _ Submodule.orthogonalBilin_bot)
+  toLinearEquiv := Submodule.Subquotient.equivOfEqBotOfEqTop rfl Submodule.orthogonalBilin_bot
   map_app' u := by
     induction u using Submodule.Quotient.induction_on with
     | H v =>
       rw [orthogonalQuotientForm_mk]
-      exact congrArg Q (congrArg Subtype.val (Submodule.quotEquivOfEqBot_apply_mk _ _ v))
+      exact congrArg Q (Submodule.Subquotient.equivOfEqBotOfEqTop_mk _ _ v)
 
 /-- The isometry for reduction by zero sends each class to its representative. -/
 @[simp]
 theorem orthogonalQuotientBotIsometry_mk
     (x : (⊥ : Submodule R V).orthogonalBilin Q.polarBilin) :
-    Q.orthogonalQuotientBotIsometry (Submodule.Quotient.mk x) = (x : V) := by
-  exact congrArg Subtype.val (Submodule.quotEquivOfEqBot_apply_mk _ _ x)
+    Q.orthogonalQuotientBotIsometry (Submodule.Quotient.mk x) = (x : V) :=
+  Submodule.Subquotient.equivOfEqBotOfEqTop_mk _ _ x
 
 /-- The polar pairing on representatives of the orthogonal quotient is the original pairing. -/
 @[simp]

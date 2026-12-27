@@ -875,6 +875,11 @@ theorem norm_sobolevGraphIteratedLineDerivL_apply_le (h : n ≤ k) (v : Fin n �
         exact (norm_sobolevGraph_highest_apply_le _).trans
           (norm_sobolevGraphToOrderL_apply_le h u)
 
+/-- The `Lᵖ` norm of the underlying function is at most the Sobolev graph norm. -/
+theorem norm_sobolevGraph_value_apply_le (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖(sobolevGraph μ Ω p X k).value u‖ ≤ ‖u‖ := by
+  simpa using norm_sobolevGraphIteratedLineDerivL_apply_le (Nat.zero_le k) Fin.elim0 u
+
 /-- The highest field of the graph of order `n` is controlled by the weak iterated line derivatives
 of order `n` along all words in a basis `b`. -/
 private theorem norm_sobolevGraph_highest_le_pow_mul_sum {ι : Type*} [Fintype ι]

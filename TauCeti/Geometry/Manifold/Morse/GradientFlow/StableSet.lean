@@ -81,7 +81,7 @@ theorem maximalIntegralCurveInterval_neg_mgradient_comp [IsManifold J 1 N]
   (Φ.toDiffeomorph.maximalIntegralCurveInterval_apply (by simp)
     (fun y ↦ Φ.isLocalRiemannianIsometry.mfderiv_neg_mgradient_comp (hf (Φ y))) x).symm
 
-variable [T2Space N] [IsManifold J 2 N] [BoundarylessManifold J N]
+variable [T2Space N] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 
 /-- **A Riemannian isometry carries negative gradient trajectories to negative gradient
@@ -102,7 +102,7 @@ end RiemannianIsometry
 
 section Isometry
 
-variable [IsManifold I 1 M] [T2Space N] [IsManifold J 2 N] [BoundarylessManifold J N]
+variable [IsManifold I 1 M] [T2Space N] [IsManifold J 2 N]
   [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
 
 /-- **Naturality of stable sets under isometries.** For a Riemannian isometry `Φ : M → N` and a

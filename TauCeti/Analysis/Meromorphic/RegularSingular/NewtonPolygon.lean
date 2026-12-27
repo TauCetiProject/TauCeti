@@ -1,0 +1,72 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.CyclicBasis
+public import TauCeti.Analysis.Meromorphic.RegularSingular
+
+/-!
+# From slope zero to regular singularity for meromorphic germs
+
+The order of a meromorphic germ defines a shift-invariant real additive valuation.
+If the Newton face at zero has full width, the cyclic basis spans a full invariant
+lattice over the holomorphic stalk. This proves regular singularity without a
+restriction on the absolute value of the dilation factor.
+
+## References
+
+* J.-P. Ramis, J. Sauloy and C. Zhang,
+  [Local analytic classification of q-difference equations](https://arxiv.org/abs/0903.0853),
+  §2.2.2 (slope zero and Fuchsian modules).
+* M. van der Put and M. Reversat,
+  [Galois theory of q-difference equations](https://arxiv.org/abs/math/0507098),
+  §1.2 (the invariant lattice characterization).
+
+Here the cyclic basis and determinant give the lattice directly, without passing
+to a constant system or requiring a contracting dilation.
+-/
+
+public noncomputable section
+
+open CategoryTheory Module
+open scoped ChangeOfRings ModuleCat.Algebra Manifold
+
+namespace TauCeti
+
+local notation "K" => meromorphicGerms ℂ 0
+
+namespace FrobeniusModuleCat
+
+open holomorphicStructureSheaf
+
+/-- Full multiplicity at slope zero implies regular singularity for a cyclic
+meromorphic difference module. -/
+theorem isRegularSingular_of_slopeMultiplicity_zero_eq (q : ℂˣ) :
+    letI := meromorphicGerms.rescaleAction q
+    ∀ {M : FrobeniusModuleCat (meromorphicGerms.rescale q).toRingEquiv.toRingHom}
+      {n : ℕ} {x : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n x),
+      M.slopeMultiplicity (meromorphicGerms.orderValuation q)
+        (hasCyclicPresentation_of_isCyclicVector h) 0 = n → M.IsRegularSingular := by
+  let _ := meromorphicGerms.rescaleAction q
+  intro M n x h hm
+  let O := (holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ)
+  have hr (z : K) (hz : 0 ≤ (meromorphicGerms.orderValuation q).val z) :
+      z ∈ (algebraMap O K).range := by
+    rw [algebraMap_meromorphicGerms]
+    apply mem_range_toMeromorphicGerms_iff_order_nonneg.mpr
+    exact (meromorphicGerms.orderValuation_nonneg_iff q z).mp hz
+  obtain ⟨hf, hi⟩ := invariant_span_of_slopeMultiplicity_zero_eq
+    (meromorphicGerms.orderValuation q) (M := M) h hr hm
+  refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, hf, ?_⟩
+  -- The action of the generator and rescaling give the same Frobenius, hence the same inverse.
+  convert! hi using 1
+  exact Function.LeftInverse.eq_rightInverse
+    (frobeniusEquiv_symm_frobenius (σ := (meromorphicGerms.rescale q).toRingEquiv) M)
+    (frobenius_frobeniusEquiv_symm (σ := MulSemiringAction.toRingEquiv (Multiplicative ℤ) K
+      (Multiplicative.ofAdd 1)) M)
+
+end FrobeniusModuleCat
+end TauCeti

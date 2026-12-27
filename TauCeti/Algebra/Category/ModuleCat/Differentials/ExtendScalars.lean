@@ -147,6 +147,39 @@ lemma hom_ext {M : ModuleCat.{u} B} {f g : tensorDifferentials A π ⟶ M}
     | smul t _ _ hx => rw [ι_smul]; exact N.smul_mem _ hx
   exact ModuleCat.ExtendScalars.hom_ext hN
 
+section TensorProduct
+
+variable [Algebra T B] (h : algebraMap T B = π)
+
+/-- The module `B ⊗_T Ω_(T/A)` is Mathlib's tensor product of modules, when `B` is a `T`-algebra
+through `π`. This is `ModuleCat.extendScalarsAlgebraMapIso` for the module `Ω_(T/A)`. The
+isomorphism sends `1 ⊗ dt` to `1 ⊗ dt` (`isoTensorProduct_hom_D`). -/
+noncomputable def isoTensorProduct :
+    tensorDifferentials A π ≅ ModuleCat.of B (B ⊗[T] Ω[T⁄A]) := by
+  subst h
+  exact ModuleCat.extendScalarsAlgebraMapIso (ModuleCat.of T Ω[T⁄A])
+
+@[simp]
+lemma isoTensorProduct_hom_D (t : T) :
+    (isoTensorProduct (A := A) h).hom.hom (D A π t) =
+      (1 : B) ⊗ₜ[T] KaehlerDifferential.D A T t := by
+  subst h
+  exact ModuleCat.extendScalarsAlgebraMapIso_hom_tmul (ModuleCat.of T Ω[T⁄A]) 1
+    (KaehlerDifferential.D A T t)
+
+@[simp]
+lemma isoTensorProduct_inv_tmul_D (b : B) (t : T) :
+    (isoTensorProduct (A := A) h).inv.hom (b ⊗ₜ[T] KaehlerDifferential.D A T t) =
+      b • D A π t := by
+  subst h
+  refine (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (ModuleCat.of T Ω[T⁄A]) b
+    (KaehlerDifferential.D A T t)).trans ?_
+  -- By definition, `D A π t` is the pure tensor `1 ⊗ dt`.
+  exact (ModuleCat.ExtendScalars.smul_one_tmul (algebraMap T B) (M := ModuleCat.of T Ω[T⁄A]) b
+    (KaehlerDifferential.D A T t)).symm
+
+end TensorProduct
+
 /-- If `T` is a polynomial algebra over `A`, then `B ⊗_T Ω_(T/A)` is flat over `B`. -/
 lemma flat_mvPolynomial {σ : Type u} (π : MvPolynomial σ A →+* B) :
     Module.Flat B (tensorDifferentials A π) := by

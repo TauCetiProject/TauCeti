@@ -59,6 +59,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   root of `D`.
 * `TauCeti.mul_self_map_of_mul_self_eq_neg_one`: the image of a square root of `-1` is a square
   root of `-1`.
+* `TauCeti.map_eq_self_of_mul_self_eq_one`: an additive map from a ring without zero divisors to
+  itself that fixes `1` fixes the square roots of `1`.
 * `TauCeti.one_sub_map_one_mul_apply` and `TauCeti.apply_mul_one_sub_map_one`: `1 - f 1`
   annihilates `f a` on the left and right for any multiplicative map `f`.
 * `MulHom.unitize`: the unitization `a ↦ f a + (1 - f 1)` of a multiplicative map from a monoid
@@ -70,6 +72,8 @@ A ring homomorphism `χ : R →+* L` whose image lies in the range of an injecti
   (`RingHom.unitsMap_toNonUnitalRingHom`), and injectivity (`unitsMap_injective`).
 * `TauCeti.val_inv_add_map_val_inv`: for a ring endomorphism `σ` of a commutative semiring,
   `z⁻¹ + σ z⁻¹ = (z + σ z) * (z⁻¹ * σ z⁻¹)` for every unit `z`.
+* `TauCeti.map_units_inv_of_map_eq` and `TauCeti.map_units_inv_of_map_eq_neg`: a multiplicative
+  endomorphism that fixes or negates a unit does the same to its inverse.
 * `TauCeti.apply_eq_iterate_of_eq_pow`: a ring endomorphism equal to `σ ^ n` acts as the
   `n`-th iterate of `σ`.
 * `Set.MapsTo.natCast_pow_mul_apply_mem`: if a ring homomorphism `f` maps `A` into `B`, then
@@ -162,6 +166,13 @@ theorem mul_self_map_of_mul_self_eq_neg_one {R S F : Type*} [NonAssocRing R] [No
     [FunLike F R S] [RingHomClass F R S] (f : F) {i : R} (hi : i * i = -1) : f i * f i = -1 := by
   rw [← map_mul, hi, map_neg, map_one]
 
+/-- An additive map from a ring without zero divisors to itself that fixes `1`, such as a ring
+endomorphism, fixes the square roots of `1`, which are `1` and `-1`. -/
+theorem map_eq_self_of_mul_self_eq_one {R F : Type*} [NonAssocRing R] [NoZeroDivisors R]
+    [FunLike F R R] [AddMonoidHomClass F R R] [OneHomClass F R R] (σ : F) {ε : R}
+    (hε : ε * ε = 1) : σ ε = ε := by
+  rcases mul_self_eq_one_iff.mp hε with rfl | rfl <;> simp
+
 /-- For any multiplicative map `f` from a unital magma into a (possibly non-associative) ring,
 the complementary idempotent `1 - f 1` annihilates `f a` on the left. -/
 @[simp]
@@ -198,6 +209,17 @@ theorem val_inv_add_map_val_inv {R F : Type*} [CommSemiring R] [FunLike F R R]
   symm
   rw [add_mul, hs1, hs2]
   ac_rfl
+
+/-- A multiplicative endomorphism that fixes a unit `u` fixes `u⁻¹`. -/
+theorem map_units_inv_of_map_eq {M F : Type*} [Monoid M] [FunLike F M M] [MonoidHomClass F M M]
+    {σ : F} {u : Mˣ} (hu : σ u = u) : σ ↑u⁻¹ = ↑u⁻¹ :=
+  Units.eq_inv_of_mul_eq_one_left (by rw [← hu, ← map_mul, Units.mul_inv, map_one])
+
+/-- A multiplicative endomorphism that sends a unit `u` to `-u` sends `u⁻¹` to `-u⁻¹`. -/
+theorem map_units_inv_of_map_eq_neg {M F : Type*} [Monoid M] [HasDistribNeg M] [FunLike F M M]
+    [MonoidHomClass F M M] {σ : F} {u : Mˣ} (hu : σ u = -u) : σ ↑u⁻¹ = -↑u⁻¹ :=
+  neg_eq_iff_eq_neg.mp <| Units.eq_inv_of_mul_eq_one_left <| by
+    rw [← neg_mul_comm, ← hu, ← map_mul, Units.mul_inv, map_one]
 
 /-- A ring endomorphism equal to `σ ^ n` acts as the `n`-th iterate of `σ`. -/
 theorem apply_eq_iterate_of_eq_pow {R : Type*} [NonAssocSemiring R] {τ σ : R →+* R} {n : ℕ}
@@ -367,12 +389,14 @@ theorem comp_symm_eq_symm_comp {R R' S S' : Type*} [NonAssocSemiring R] [NonAsso
   RingHom.ext fun x ↦ τ.injective <| by
     simpa using (RingHom.congr_fun h (σ.symm x)).symm
 
-/-- The composite of two ring homomorphisms intertwining endomorphisms also intertwines them. -/
-theorem comp_intertwines {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
-    [NonAssocSemiring T] {σ : R →+* R} {τ : S →+* S} {υ : T →+* T}
-    {f : R →+* S} {g : S →+* T} (hf : f.comp σ = τ.comp f) (hg : g.comp τ = υ.comp g) :
-    (g.comp f).comp σ = υ.comp (g.comp f) := by
-  rw [comp_assoc, hf, ← comp_assoc f τ g, hg, comp_assoc]
+/-- Two commutative squares of ring homomorphisms side by side form a commutative square. For
+example, the composite of two ring homomorphisms intertwining endomorphisms intertwines them. -/
+theorem comp_intertwines {R S T R' S' T' : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
+    [NonAssocSemiring T] [NonAssocSemiring R'] [NonAssocSemiring S'] [NonAssocSemiring T']
+    {σ : R →+* R'} {τ : S →+* S'} {υ : T →+* T'} {f : R →+* S} {g : S →+* T} {f' : R' →+* S'}
+    {g' : S' →+* T'} (hf : f'.comp σ = τ.comp f) (hg : g'.comp τ = υ.comp g) :
+    (g'.comp f').comp σ = υ.comp (g.comp f) := by
+  rw [comp_assoc, hf, ← comp_assoc f τ g', hg, comp_assoc]
 
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,

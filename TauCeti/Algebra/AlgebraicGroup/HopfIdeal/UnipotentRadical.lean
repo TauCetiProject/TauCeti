@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Isomorphism
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Tangent
 
 /-!
 # Unipotent radicals of closed subgroups
@@ -27,6 +29,7 @@ unipotent radical of a Borel subgroup enters the definition of horospherical sub
   subgroup of the ambient group.
 * `TauCeti.HopfIdeal.unipotentRadicalQuotientIso`: its coordinate algebra is that of the unipotent
   radical of the subgroup.
+* `TauCeti.HopfIdeal.lie_mem_lieSubalgebra_unipotentRadical`: `[Lie B, Lie R_u(B)] ⊆ Lie R_u(B)`.
 * `TauCeti.HopfIdeal.unipotentRadical_conjugate`: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`.
 
 ## References
@@ -56,6 +59,14 @@ def unipotentRadical (B : HopfIdeal k G) : HopfIdeal k G :=
   (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
     (FiniteTypeCommHopfAlgCat.quotient G B)).comapOfSurjective
       (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _)
+
+/-- The unipotent radical of a closed subgroup `B` is cut out by the inverse image of the defining
+ideal of the unipotent radical of `O(B)`. -/
+theorem unipotentRadical_def (B : HopfIdeal k G) :
+    B.unipotentRadical = (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+      (FiniteTypeCommHopfAlgCat.quotient G B)).comapOfSurjective
+        (CommHopfAlgCat.mkQuotient G.obj B).hom (CommHopfAlgCat.mkQuotient_surjective _ _) :=
+  (rfl)
 
 /-- A function vanishes on `R_u(B)` exactly when its restriction to `B` vanishes on the unipotent
 radical of `B`. -/
@@ -113,6 +124,18 @@ theorem smoothUnipotent_unipotentRadical (B : HopfIdeal k G) :
       (FiniteTypeCommHopfAlgCat.quotient G B.unipotentRadical) :=
   (smoothUnipotentCommHopfAlgProperty k).prop_of_iso B.unipotentRadicalQuotientIso.symm
     (FiniteTypeCommHopfAlgCat.smoothUnipotent_unipotentRadical _)
+
+/-- The Lie algebra of the unipotent radical of a closed subgroup `B` is stable under brackets
+with the Lie algebra of `B`. -/
+theorem lie_mem_lieSubalgebra_unipotentRadical {B : HopfIdeal k G}
+    {x y : Derivation k G (Bialgebra.CounitAlgebra k G k)} (hx : x ∈ B.lieSubalgebra (B := k))
+    (hy : y ∈ B.unipotentRadical.lieSubalgebra (B := k)) :
+    ⁅x, y⁆ ∈ B.unipotentRadical.lieSubalgebra (B := k) := by
+  rw [unipotentRadical_def] at hy ⊢
+  rw [← kerOfSurjective_mkBialgHom B] at hx
+  have hN := FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal
+    (FiniteTypeCommHopfAlgCat.quotient G B)
+  exact hN.lie_mem_lieSubalgebra_comapOfSurjective _ _ hx hy
 
 /-- **Unipotent radicals of conjugate subgroups.** Conjugating a closed subgroup `B` by a
 rational point `g` conjugates its unipotent radical: `R_u(gBg⁻¹) = g R_u(B) g⁻¹`. -/

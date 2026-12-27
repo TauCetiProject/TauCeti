@@ -1,0 +1,244 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration
+public import TauCeti.Dynamics.Billiard.PeriodicPolygon
+import TauCeti.Data.ZMod.FinEquiv
+
+/-!
+# The perimeter of a configuration and its critical points
+
+Let `γ` be a convex table of perimeter `ℓ` with unit tangent `τ` and chord length `L`
+(`TauCeti.ConvexTable.chordLength`). A configuration `s ∈ D_{p,q}`
+(`TauCeti.birkhoffConfigurations`) is the lift of an inscribed closed `q`-gon of winding number `p`,
+with perimeter `W(s) = L(s₀, s₁) + ⋯ + L(s_{q-1}, s_q)`
+(`TauCeti.ConvexTable.configurationPerimeter`), the perimeter of the inscribed polygon with
+vertices `γ(s₀), …, γ(s_{q-1})`
+(`TauCeti.ConvexTable.configurationPerimeter_eq_inscribedPerimeter`). This file proves:
+
+* `W` is invariant under shifts of the index and translations by multiples of `ℓ`
+  (`TauCeti.ConvexTable.configurationPerimeter_configurationShift`), continuous
+  (`TauCeti.ConvexTable.continuous_configurationPerimeter`), and of class `C^k` on `D_{p,q}` in the
+  coordinates `s₀, …, s_{q-1}`
+  (`TauCeti.ConvexTable.contDiffOn_configurationPerimeter_quasiPeriodicExtend`);
+* its partial derivatives on `D_{p,q}` are
+  `∂W/∂s_j = ⟨u_{j-1}, τ(s_j)⟩ - ⟨u_j, τ(s_j)⟩`, where `u_j` is the unit vector along the chord from
+  `γ(s_j)` to `γ(s_{j+1})`
+  (`TauCeti.ConvexTable.hasFDerivAt_configurationPerimeter_quasiPeriodicExtend`).
+
+A *periodic configuration* of type `(p, q)` (`TauCeti.ConvexTable.IsPeriodicConfiguration`, defined
+in `TauCeti.Dynamics.Billiard.ConvexTable.PeriodicConfiguration`) is one satisfying the reflection
+law `⟨u_{j-1}, τ(s_j)⟩ = ⟨u_j, τ(s_j)⟩` at every vertex. **The periodic configurations are the
+critical points of `W` on `D_{p,q}`**
+(`TauCeti.ConvexTable.isPeriodicConfiguration_iff_fderiv_eq_zero`). Only one derivative of `γ` is
+used.
+
+## References
+
+* A. Katok and B. Hasselblatt, *Introduction to the Modern Theory of Dynamical Systems*, Cambridge
+  University Press, 1995, Section 9.3.
+-/
+
+public section
+
+noncomputable section
+
+open Function Set Filter Topology
+open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+namespace ConvexTable
+
+attribute [local instance] Complex.finrank_real_complex_fact
+
+variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q : ℕ} {s : ℤ → ℝ}
+
+/-! ### The perimeter -/
+
+/-- The **perimeter** `W(s) = L(s₀, s₁) + ⋯ + L(s_{q-1}, s_q)` of a configuration with `q`
+sides. -/
+def configurationPerimeter (q : ℕ) (s : ℤ → ℝ) : ℝ :=
+  ∑ j ∈ Finset.range q, T.chordLength (s j) (s (j + 1))
+
+theorem configurationPerimeter_def (q : ℕ) (s : ℤ → ℝ) :
+    T.configurationPerimeter q s = ∑ j ∈ Finset.range q, T.chordLength (s j) (s (j + 1)) :=
+  (rfl)
+
+theorem configurationPerimeter_nonneg (q : ℕ) (s : ℤ → ℝ) : 0 ≤ T.configurationPerimeter q s :=
+  Finset.sum_nonneg fun _ _ => T.chordLength_nonneg _ _
+
+/-- The perimeter is continuous, on degenerate configurations too. -/
+theorem continuous_configurationPerimeter : Continuous (T.configurationPerimeter q) :=
+  continuous_finsetSum _ fun j _ => T.continuous_chordLength.comp
+    (f := fun s : ℤ → ℝ => (s j, s (j + 1))) (by fun_prop)
+
+theorem configurationPerimeter_pos (hq : 0 < q) (hs : s ∈ birkhoffConfigurations ℓ p q) :
+    0 < T.configurationPerimeter q s :=
+  Finset.sum_pos (fun j _ => T.chordLength_pos ((mem_birkhoffConfigurations.1 hs).2 j))
+    ⟨0, Finset.mem_range.2 hq⟩
+
+/-- On sequences with `s (j + q) = s j + p ℓ`, the point `γ(s_n)` depends only on `n` modulo
+`q`. -/
+theorem apply_val_natCast_of_mem_quasiPeriodicSequences (hs : s ∈ quasiPeriodicSequences ℓ p q)
+    (n : ℕ) : T (s ((n : ZMod q).val)) = T (s n) := by
+  have h := apply_add_mul_of_mem_quasiPeriodicSequences hs (n % q : ℕ) (n / q : ℕ)
+  rw [← Nat.cast_mul, ← Nat.cast_add, Nat.mod_add_div'] at h
+  have h' : (((n / q : ℕ) : ℤ) : ℝ) * (p * ℓ) = ((n / q * p : ℕ) : ℝ) * ℓ := by
+    rw [Int.cast_natCast, Nat.cast_mul, mul_assoc]
+  rw [ZMod.val_natCast, h, h', T.periodic.nat_mul]
+
+/-- The perimeter of a sequence with `s (j + q) = s j + p ℓ` is the perimeter of the closed polygon
+inscribed in the table with vertices `γ(s₀), …, γ(s_{q-1})`. -/
+theorem configurationPerimeter_eq_inscribedPerimeter [NeZero q]
+    (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+    T.configurationPerimeter q s = inscribedPerimeter T (fun k : ZMod q => s k.val) := by
+  rw [configurationPerimeter_def, inscribedPerimeter_def,
+    ← ZMod.sum_val_eq_sum_range (fun j : ℕ => T.chordLength (s j) (s (j + 1)))]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  have h := T.apply_val_natCast_of_mem_quasiPeriodicSequences hs (k.val + 1)
+  rw [Nat.cast_add_one (R := ZMod q), ZMod.natCast_zmod_val, Nat.cast_add_one (R := ℤ)] at h
+  simp only [chordLength_def, h]
+
+/-- **The perimeter is invariant** under shifts of the index and translations by multiples of
+`ℓ`. -/
+theorem configurationPerimeter_configurationShift (hs : s ∈ quasiPeriodicSequences ℓ p q)
+    (m n : ℤ) :
+    T.configurationPerimeter q (configurationShift ℓ m n s) = T.configurationPerimeter q s := by
+  have htrans (s : ℤ → ℝ) : T.configurationPerimeter q (configurationShift ℓ 0 n s) =
+      T.configurationPerimeter q s :=
+    Finset.sum_congr rfl fun j _ => by
+      simp only [configurationShift_apply, add_zero, chordLength_add_int_mul]
+  have hstep (s : ℤ → ℝ) (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+      T.configurationPerimeter q (configurationShift ℓ 1 0 s) =
+        T.configurationPerimeter q s + 0 := by
+    -- The sum telescopes, and its last term `L(s_q, s_{q+1})` equals its first `L(s_0, s_1)`.
+    have h := Finset.sum_range_sub (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
+    have h₀ : T.chordLength (s q) (s (q + 1)) = T.chordLength (s 0) (s 1) := by
+      simpa only [zero_add, add_comm (1 : ℤ)] using
+        T.chordLength_add_natCast_of_mem_quasiPeriodicSequences hs 0 1
+    rw [Finset.sum_sub_distrib] at h
+    push_cast at h
+    simp only [configurationPerimeter_def, configurationShift_apply, Int.cast_zero, zero_mul,
+      add_zero]
+    linarith
+  have h := htrans (configurationShift ℓ m 0 s)
+  rwa [configurationShift_configurationShift, zero_add, add_zero,
+    apply_configurationShift_eq_add_zsmul (f := T.configurationPerimeter q) hstep hs, smul_zero,
+    add_zero] at h
+
+/-- The derivative of the perimeter along a differentiable family of configurations: the
+coefficient of the derivative of the `j`-th vertex is `⟨τ(s_j), u_{j-1}⟩ - ⟨τ(s_j), u_j⟩`. -/
+theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {S : E → ℤ → ℝ} {S' : ℤ → StrongDual ℝ E} {x : E}
+    (hS : ∀ j, HasFDerivAt (fun y => S y j) (S' j) x) (hS' : S' q = S' 0)
+    (hx : S x ∈ birkhoffConfigurations ℓ p q) :
+    HasFDerivAt (fun y => T.configurationPerimeter q (S y))
+      (∑ j ∈ Finset.range q, (⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ -
+        ⟪deriv T (S x j), T.chordDir (S x j) (S x (j + 1))⟫) • S' j) x := by
+  obtain ⟨hper, hgap⟩ := mem_birkhoffConfigurations.1 hx
+  have h := HasFDerivAt.fun_sum (u := Finset.range q) fun j _ =>
+    T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (T.apply_ne_of_mem_Ioo (hgap j))
+  refine h.congr_fderiv ?_
+  let g : ℕ → StrongDual ℝ E := fun j =>
+    ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ • S' j
+  have h₃ : g q = g 0 := by
+    have hd := T.chordDir_add_natCast_of_mem_quasiPeriodicSequences hper (0 - 1) 0
+    have hτ := T.deriv_add_natCast_of_mem_quasiPeriodicSequences hper 0
+    rw [zero_add, sub_add_eq_add_sub, zero_add] at hd
+    rw [zero_add] at hτ
+    simp only [g, Nat.cast_zero]
+    rw [hd, hτ, hS']
+  have h₄ : ∑ j ∈ Finset.range q, g (j + 1) = ∑ j ∈ Finset.range q, g j := by
+    rw [← sub_eq_zero, ← Finset.sum_sub_distrib, Finset.sum_range_sub, h₃, sub_self]
+  have h₅ (j : ℕ) : g (j + 1) =
+      ⟪deriv T (S x (j + 1)), T.chordDir (S x j) (S x (j + 1))⟫ • S' (j + 1) := by
+    simp only [g]
+    push_cast
+    rw [add_sub_cancel_right]
+  rw [Finset.sum_sub_distrib, ← Finset.sum_congr rfl fun j _ => h₅ j, h₄,
+    ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun j _ => (sub_smul _ _ _).symm
+
+section Coordinates
+
+variable [NeZero q]
+
+/-- **The partial derivatives of the perimeter** in the coordinates `s₀, …, s_{q-1}` of `D_{p,q}`:
+`∂W/∂s_j = ⟨τ(s_j), u_{j-1}⟩ - ⟨τ(s_j), u_j⟩`. -/
+theorem hasFDerivAt_configurationPerimeter_quasiPeriodicExtend {x : Fin q → ℝ}
+    (hx : quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q) :
+    HasFDerivAt (fun y => T.configurationPerimeter q (quasiPeriodicExtend ℓ p y))
+      (∑ i : Fin q,
+        (⟪deriv T (quasiPeriodicExtend ℓ p x (i : ℕ)),
+            T.chordDir (quasiPeriodicExtend ℓ p x ((i : ℕ) - 1))
+              (quasiPeriodicExtend ℓ p x (i : ℕ))⟫ -
+          ⟪deriv T (quasiPeriodicExtend ℓ p x (i : ℕ)),
+            T.chordDir (quasiPeriodicExtend ℓ p x (i : ℕ))
+              (quasiPeriodicExtend ℓ p x ((i : ℕ) + 1))⟫) •
+          ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin q => ℝ) i) x := by
+  have hS (j : ℤ) : HasFDerivAt (fun y : Fin q → ℝ => quasiPeriodicExtend ℓ p y j)
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin q => ℝ)
+        (Fin.ofNat q (j % q).toNat)) x := by
+    simp only [quasiPeriodicExtend_apply]
+    exact (hasFDerivAt_apply _ x).add_const _
+  have h := T.hasFDerivAt_configurationPerimeter_comp hS (by simp) hx
+  refine h.congr_fderiv ?_
+  rw [Finset.sum_range]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  congr 2
+  ext
+  have : ((i : ℕ) : ℤ) % q = (i : ℕ) := by exact_mod_cast Nat.mod_eq_of_lt i.isLt
+  simp [this]
+
+/-- **The perimeter is of class `C^k`** on `D_{p,q}`, in the coordinates `s₀, …, s_{q-1}`. -/
+theorem contDiffOn_configurationPerimeter_quasiPeriodicExtend :
+    ContDiffOn ℝ k (fun x : Fin q → ℝ => T.configurationPerimeter q (quasiPeriodicExtend ℓ p x))
+      {x | quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q} := by
+  have hS (j : ℤ) : ContDiff ℝ k fun x : Fin q → ℝ => quasiPeriodicExtend ℓ p x j := by
+    simp only [quasiPeriodicExtend_apply]
+    fun_prop
+  exact ContDiffOn.sum fun j _ => T.contDiffOn_chordLength.comp
+    ((hS j).prodMk (hS (j + 1))).contDiffOn fun x hx =>
+      (mem_birkhoffConfigurations.1 hx).2 j
+
+end Coordinates
+
+/-! ### Critical points -/
+
+/-- **The variational characterisation of periodic configurations.** A point of `D_{p,q}` is a
+critical point of the perimeter, in the coordinates `s₀, …, s_{q-1}`, exactly when it is a periodic
+configuration. -/
+theorem isPeriodicConfiguration_iff_fderiv_eq_zero [NeZero q] {x : Fin q → ℝ}
+    (hx : quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q) :
+    T.IsPeriodicConfiguration p q (quasiPeriodicExtend ℓ p x) ↔
+      fderiv ℝ (fun y => T.configurationPerimeter q (quasiPeriodicExtend ℓ p y)) x = 0 := by
+  rw [(T.hasFDerivAt_configurationPerimeter_quasiPeriodicExtend hx).fderiv]
+  set s := quasiPeriodicExtend ℓ p x
+  constructor
+  · intro h
+    exact Finset.sum_eq_zero fun i _ => by rw [h.inner_deriv_chordDir_eq, sub_self, zero_smul]
+  · intro h
+    refine isPeriodicConfiguration_iff.2 ⟨NeZero.pos q, hx, fun j => ?_⟩
+    obtain ⟨i, hiq, hij⟩ := Int.existsUnique_equiv_nat j
+      (by exact_mod_cast NeZero.pos q : (0 : ℤ) < q)
+    obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
+    have hi₀ : ⟪deriv T (s i), T.chordDir (s (i - 1)) (s i)⟫ -
+        ⟪deriv T (s i), T.chordDir (s i) (s (i + 1))⟫ = 0 := by
+      simpa [Pi.single_apply] using
+        DFunLike.congr_fun h (Pi.single ⟨i, by exact_mod_cast hiq⟩ 1)
+    have hp (r : ℤ) : s (r + q * a) = s r + ((a * p : ℤ) : ℝ) * ℓ := by
+      rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences (mem_birkhoffConfigurations.1 hx).1]
+      push_cast
+      ring
+    rw [add_sub_right_comm, add_right_comm, hp, hp, hp, chordDir_add_int_mul,
+      chordDir_add_int_mul, T.periodic_deriv.int_mul]
+    exact sub_eq_zero.1 hi₀
+
+end ConvexTable
+
+end TauCeti

@@ -46,32 +46,15 @@ subsets `B ⊆ s` and the finite partitions `Q` of the complement `s \ B`, with 
 theorem prod_finpartition_prod_parts (s : Finset α) (f : Finset α → Finset (Finset α) → M) :
     ∏ P : Finpartition s, ∏ B ∈ P.parts, f B (P.parts.erase B) =
       ∏ B ∈ s.powerset with B.Nonempty, ∏ Q : Finpartition (s \ B), f B Q.parts := by
-  -- Removing the marked part `B` from `P` gives `P.restrict`, a partition of `s \ B`; adding it
-  -- back to a partition `Q` of `s \ B` is `Q.extend`.
-  have hrestrict {P : Finpartition s} {B : Finset α} (hB : B ∈ P.parts) :
-      (P.restrict (sdiff_le : s \ B ≤ s)).parts = P.parts.erase B :=
-    Finpartition.parts_restrict_of_disjoint_sup hB disjoint_sdiff_self_right
-      (sup_sdiff_cancel_right (P.le hB))
-  rw [prod_sigma', prod_sigma']
-  refine prod_bij' (fun x _ => ⟨x.2, x.1.restrict (sdiff_le : s \ x.2 ≤ s)⟩)
-    (fun x hx => ⟨x.2.extend (mem_filter.1 (mem_sigma.1 hx).1).2.ne_empty disjoint_sdiff_self_left
-      (sdiff_sup_cancel (mem_powerset.1 (mem_filter.1 (mem_sigma.1 hx).1).1)), x.1⟩)
-    (fun x hx => ?_) (fun x hx => by simp) (fun x hx => ?_) (fun x hx => ?_) (fun x hx => ?_)
-  · obtain ⟨P, B⟩ := x
-    have hB : B ∈ P.parts := (mem_sigma.1 hx).2
-    simp only [mem_sigma, mem_filter, mem_powerset, mem_univ, and_true]
-    exact ⟨P.le hB, P.nonempty_of_mem_parts hB⟩
-  · obtain ⟨P, B⟩ := x
-    have hB : B ∈ P.parts := (mem_sigma.1 hx).2
-    refine Sigma.ext (Finpartition.ext ?_) HEq.rfl
-    dsimp only
-    rw [Finpartition.extend_parts, hrestrict hB, insert_erase hB]
-  · obtain ⟨B, Q⟩ := x
-    obtain ⟨hBs, hB⟩ := mem_filter.1 (mem_sigma.1 hx).1
-    exact Sigma.ext rfl (heq_of_eq (Finpartition.restrict_extend Q hB.ne_empty
-      disjoint_sdiff_self_left (sdiff_sup_cancel (mem_powerset.1 hBs))))
-  · obtain ⟨P, B⟩ := x
-    dsimp only
-    rw [hrestrict (mem_sigma.1 hx).2]
+  -- Exchange the two products: `B` is a part of `P` exactly when `B` is a nonempty subset of `s`
+  -- and `P` is one of the partitions having `B` as a part. Then delete the part `B`.
+  rw [prod_comm' (s' := fun B => {P : Finpartition s | B ∈ P.parts})
+    (t' := s.powerset.filter Finset.Nonempty) fun P B => ?_]
+  · refine prod_congr rfl fun B hB => ?_
+    obtain ⟨hBs, hB⟩ := mem_filter.1 hB
+    exact Finpartition.prod_filter_mem_parts_erase hB.ne_empty disjoint_sdiff_self_right
+      (sup_sdiff_cancel_right (mem_powerset.1 hBs)) (f B)
+  · simp only [mem_univ, true_and, mem_filter, mem_powerset]
+    exact ⟨fun hB => ⟨hB, P.le hB, P.nonempty_of_mem_parts hB⟩, fun h => h.1⟩
 
 end Finset

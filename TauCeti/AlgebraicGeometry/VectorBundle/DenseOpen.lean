@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
+import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
 /-!

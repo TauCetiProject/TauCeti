@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Unipotent.Pullback
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Lagrangian
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
 
 /-!
@@ -26,11 +27,15 @@ The matrix slices of `D_b` differ from those of `D` by a phase
 `Hom(V, T)` along the exchanged splitting is the integral of the slices of `D` against the phase
 (`TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap_unipotentPullback`):
 `ν(𝓕) · ev(f) = ∫ ψ(½ tr(b x* ε′ x)) · f_D[x] dν(x)`. For the hyperbolic plane with frames `e`
-(`k`) and `e′` (`l`), `p` a point, `T` of rank `m` and `b = β ∈ E⁺`, this is the formula behind
-the Siegel–Weil step `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line `Λ_β` of
-`e′ + j⁻¹ β e`, with `Ψ` the values of `f` in the Schrödinger model of the frame `e`, once the
-zero term along the exchanged splitting is identified with the zero term along `Λ_β` and
-`ν(𝓕) = 1`; neither step is proved here.
+(`k`) and `e′` (`l`), `p` a point, `T` definite (`ε′ = 1`) of rank `m` and `b = β ∈ E⁺`, this is
+the formula behind the Siegel–Weil step `ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` along the line
+`Λ_β` of `e′ + j⁻¹ β e`, with `Ψ` the values of `f` in the Schrödinger model of the frame `e`,
+once the zero term along the exchanged splitting is identified with the zero term along `Λ_β` and
+`ν(𝓕) = 1`. The identification holds for any complete splitting `P` (the zero space as core) and
+any Lagrangian `L` spanned by `l + k j⁻¹ b`, and gives
+(`Matrix.IsLagrangian.measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq`)
+`ν(𝓕) · ev_L(f) = ∫ ψ(½ tr(b x* ε′ x)) · f[x] dν(x)`, with `f[x]` the values of `f` in the
+Schrödinger model of `P`.
 
 ## Main definitions
 
@@ -45,6 +50,8 @@ zero term along the exchanged splitting is identified with the zero term along `
 * `TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap_unipotentPullback`: the
   zero term along the exchanged splitting of `D_b` is the integral of the slices of `D` against
   the phase.
+* `Matrix.IsLagrangian.measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq`: the zero
+  term along the span of `l + k j⁻¹ b` is the integral of the values of `f` against the phase.
 
 ## Provenance
 
@@ -55,6 +62,8 @@ descended from https://github.com/lsernau/grh-lean). There the space is the hype
 the standard definite space, the theta functionals the normalized ones and the measure of covolume
 one; here `D` is any rational splitting, `T` any framed hermitian space, `θ` any lattice invariant
 form, `θ₀` any theta functional, and the covolume `ν(𝓕)` of the Haar measure appears as a factor.
+The identification with the zero term along `Λ_β` is adapted from the same lemma, which states it
+for the hyperbolic plane; here it holds for any complete splitting and hermitian `b`.
 -/
 
 public section
@@ -203,3 +212,89 @@ end Slice
 end IsotropicSplitting
 
 end TauCeti
+
+/-! ### The zero term along the graph of a hermitian matrix -/
+
+namespace Matrix.IsLagrangian
+
+open TauCeti TauCeti.IsotropicSplitting TauCeti.ReproducingModel TauCeti.WeilData
+  TauCeti.FramedHermitianSpace
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n' p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
+  {s' : n' → ℤˣ} {V : FramedHermitianSpace E s} (T : FramedHermitianSpace E s')
+  {Φ : CMType E} (W : WeilData Φ)
+  (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
+  [IsProbabilityMeasure μ] [μ.IsAddHaarMeasure]
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  (P : CompleteSplitting V.gram p) {b : Matrix p p E}
+  {L : Submodule E (n → E)} (hL : V.gram.IsLagrangian L)
+  (ν : Measure ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))) [ν.IsAddHaarMeasure]
+  {𝓕 : Set ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E]))}
+
+include hθ h₄ h₇ in
+/-- **The zero term along the graph of a hermitian matrix.** Let `P` be a complete splitting of
+`V` along `p`, `j` the purely imaginary unit of the Weil data and `b` a `p × p` matrix such that
+`l + k j⁻¹ b` spans a Lagrangian `L` (then `b` is hermitian). The zero term along `L` satisfies
+`ν(𝓕) · ev_L(f) = ∫ ψ(½ tr(b x* ε′ x)) · f[x] dν(x)`, where `f[x]` is the value at `x` in the
+Schrödinger model of `P` (`Matrix.CompleteSplitting.mixedValue`), the integral runs over adelic
+`n′ × p` matrices `x`, read as vectors of `𝔸^{n′ × p}`, `ν` is a Haar measure on `𝔸^{n′ × p}` and
+`𝓕` a fundamental domain of the rational vectors `E^{n′ × p}`. Here `E` contains primitive fourth
+and seventh roots of unity, `θ` is invariant under the rational vectors of `Hom(V, T)`, and the
+values are taken against the Haar probability measure `μ` on `𝔸^{n′ × p} / E^{n′ × p}`. For the
+hyperbolic plane (`p` a point), `T` definite (`ε′ = 1`) and `b = β ∈ E⁺` this is
+`ev_{Λ_β}(f) = ∫ Ψ(x) ψ(β x* x / 2) dx` when `ν(𝓕) = 1`. -/
+theorem measureReal_smul_zeroTerm_eq_integral_of_range_l_add_k_mul_eq
+    (hLb : LinearMap.range (P.l + P.k * (W.j⁻¹ • b)).mulVecLin = L)
+    (h𝓕 : IsAddFundamentalDomain
+      (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range.op 𝓕 ν)
+    (f : W.spaceOfData (pairSigns s' s)) :
+    ν.real 𝓕 • hL.zeroTerm T W θ f =
+      ∫ x, unipotentSlicePhase s' b ((adelicUncurry E n' p).symm x) •
+        P.mixedValue T W μ θ ((adelicUncurry E n' p).symm x) f ∂ν := by
+  -- `l + k j⁻¹ b` spans a Lagrangian, so `j⁻¹ b` is skew-hermitian and `b` is hermitian.
+  have hb : b.IsHermitian := by
+    have hX := P.isLagrangian_range_l_add_k_mul_iff.1 (by rw [hLb]; exact hL)
+    rw [conjTranspose_smul, star_inv₀, W.star_j, inv_neg, neg_smul, neg_inj] at hX
+    exact smul_right_injective _ (inv_ne_zero W.j_ne_zero) hX
+  set j : Eˣ := Units.mk0 W.j W.j_ne_zero
+  have hj : star (j : E) = -j := W.star_j
+  set D := P.copy rfl gram_standard
+  -- The exchanged pullback of `P` by `n(0, b)` is a complete splitting with Lagrangian `L`.
+  set P' : CompleteSplitting V.gram p := (P.unipotentPullback hj b).swap
+  have hP' : P'.lagrangian = L := by
+    rw [CompleteSplitting.lagrangian_def, swap_k, unipotentPullback_l_of_isHermitian _ hj hb, ← hLb,
+      Units.val_inv_eq_inv_val, Units.val_mk0]
+  have h_copy : P'.copy rfl gram_standard = (D.unipotentPullback hj b).swap := by
+    ext1 <;> simp [D, P']
+  -- The rank-zero core carries the evaluation at its point as a theta functional.
+  let ν₀ : Measure ((((n' × Empty) → InfiniteAdeleRing E) × ((n' × Empty) → 𝔸ᶠ[E])) ⧸
+      ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors.range) :=
+    Measure.addHaarMeasure ⊤
+  have : IsProbabilityMeasure ν₀ := ⟨Measure.addHaarMeasure_self⟩
+  have hθ₀ : IsThetaFunctional ((FramedHermitianSpace.standard E Empty).hom T).rationalVectors ν₀
+      (evalCLM 0 : W.spaceOfData (pairSigns s' (1 : Empty → ℤˣ)) →L[ℂ] ℂ) :=
+    isThetaFunctional_evalCLM_zero ν₀
+  have h := D.measureReal_smul_zeroTerm_homSource_swap_unipotentPullback T W μ hθ hθ₀ h₄ h₇ b ν
+    h𝓕 f
+  have h_vac : evalCLM 0 (W.dataVacuum (pairSigns s' (1 : Empty → ℤˣ))) = 1 := by
+    rw [evalCLM_apply, dataVacuum_eq, vacuum_apply_zero]
+  -- Over the zero space each slice is its value times the vacuum.
+  have h_int (x : (n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) :
+      unipotentSlicePhase s' b ((adelicUncurry E n' p).symm x) •
+          D.homSlice T W μ θ (evalCLM 0) ((adelicUncurry E n' p).symm x) f =
+        (unipotentSlicePhase s' b ((adelicUncurry E n' p).symm x) •
+          P.mixedValue T W μ θ ((adelicUncurry E n' p).symm x) f) •
+          W.dataVacuum (pairSigns s' (1 : Empty → ℤˣ)) := by
+    conv_lhs => rw [eq_apply_zero_smul_vacuum (D.homSlice T W μ θ (evalCLM 0)
+      ((adelicUncurry E n' p).symm x) f), ← dataVacuum_eq]
+    rw [smul_smul, CompleteSplitting.mixedValue_def, ContinuousLinearMap.comp_apply, evalCLM_apply,
+      smul_eq_mul]
+  rw [hL.zeroTerm_eq_mixedValue_zero T W hθ _ hP' μ, CompleteSplitting.mixedValue_def,
+    ContinuousLinearMap.comp_apply, homSlice_zero, h_copy,
+    ← ContinuousLinearMap.map_smul_of_tower, h, integral_congr_ae (.of_forall h_int),
+    integral_smul_const, map_smul, h_vac, smul_eq_mul, mul_one]
+
+end Matrix.IsLagrangian

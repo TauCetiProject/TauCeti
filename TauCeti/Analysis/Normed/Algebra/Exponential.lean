@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Normed.Algebra.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
+import Mathlib.Tactic.Module
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Topology.Algebra.Field
 
@@ -40,10 +42,19 @@ Baker--Campbell--Hausdorff expansion.
   no completeness assumption.
 * `IsIdempotentElem.exp_mul`: for an idempotent `P` commuting with `a`,
   `exp (P * a) = P * exp a + 1 - P`.
+* `NormedSpace.hasSum_exp_series_add_of_mul_eq_zero`: if `a * b = b * a = 0`, the exponential
+  series of `a + b` has sum `s + t - 1` for sums `s` and `t` of the series of `a` and `b`, with no
+  completeness assumption.
+* `IsIdempotentElem.hasSum_exp_series_smul`: for an idempotent `e`, the exponential series of
+  `z • e` has sum `exp z • e + (1 - e)`, with no completeness assumption on the algebra.
 * `IsIdempotentElem.exp_smul`: for an idempotent `e`, `exp (z • e) = exp z • e + (1 - e)`; in
   particular `exp (2πi • e) = 1` (`IsIdempotentElem.exp_two_pi_I_smul`).
 * `NormedSpace.exp_smul_of_mul_self_eq_smul`: if `x * x = c • x` with `c ≠ 0`, then
   `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x`.
+* `NormedSpace.exp_smul_of_mul_mul_self_eq_self`: if `x * x * x = x`, then
+  `exp (z • x) = 1 + ((exp z - exp (-z)) / 2) • x + ((exp z + exp (-z)) / 2 - 1) • x²`, which over
+  `ℝ` has coefficients `sinh z` and `cosh z - 1`: such an `x` is the difference of the orthogonal
+  idempotents `(x² + x) / 2` and `(x² - x) / 2`.
 * `NormedSpace.exp_real_smul_one`: the exponential of a real scalar multiple of the unit.
 * `NormedSpace.contDiff_exp`: the exponential is smooth of every order, including analytic.
 * `NormedSpace.tendsto_exp_nhds_zero_nhds_one`: the exponential tends to `1` at the origin.
@@ -255,17 +266,38 @@ theorem _root_.IsIdempotentElem.exp_mul [NormedAlgebra ℚ 𝔸] [CompleteSpace 
   (exp_series_hasSum_exp' (𝕂 := ℚ) (P * a)).unique
     (hP.hasSum_exp_series_mul hPa (exp_series_hasSum_exp' (𝕂 := ℚ) a))
 
+/-- If `a * b = b * a = 0`, then sums `s` and `t` of the exponential series of `a` and `b` give the
+sum `s + t - 1` of the exponential series of `a + b`. This needs no completeness. -/
+theorem _root_.NormedSpace.hasSum_exp_series_add_of_mul_eq_zero {𝕂 : Type*} [Field 𝕂]
+    [Algebra 𝕂 𝔸] {a b s t : 𝔸} (hab : a * b = 0) (hba : b * a = 0)
+    (hs : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • a ^ n) s)
+    (ht : HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • b ^ n) t) :
+    HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (a + b) ^ n) (s + t - 1) := by
+  have hpow (n : ℕ) : (a + b) ^ (n + 1) = a ^ (n + 1) + b ^ (n + 1) :=
+    Commute.add_pow_eq_pow_add_pow_of_mul_eq_zero (hab.trans hba.symm) hab n.succ_ne_zero
+  refine ((hs.add ht).sub (hasSum_ite_eq 0 1)).congr_fun fun n ↦ ?_
+  rcases n with _ | n
+  · simp
+  · simp [hpow]
+
+/-- For an idempotent `e`, the exponential series of `z • e` has sum `exp z • e + (1 - e)`. This
+needs completeness of the scalars only: it is the series form of `IsIdempotentElem.exp_smul`. -/
+theorem _root_.IsIdempotentElem.hasSum_exp_series_smul {𝕂 : Type*} [NontriviallyNormedField 𝕂]
+    [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {e : 𝔸}
+    (he : IsIdempotentElem e) (z : 𝕂) :
+    HasSum (fun n : ℕ ↦ (n !⁻¹ : 𝕂) • (z • e) ^ n) (exp z • e + (1 - e)) := by
+  have hz := (exp_series_hasSum_exp' (𝕂 := 𝕂) z).map (algebraMap 𝕂 𝔸) (continuous_algebraMap 𝕂 𝔸)
+  simp only [Function.comp_def, smul_eq_mul, map_mul, map_pow, ← Algebra.smul_def] at hz
+  have h := he.hasSum_exp_series_mul (Algebra.commutes z e).symm hz
+  rwa [← Algebra.commutes z e, ← Algebra.smul_def z e, ← Algebra.commutes (exp z) e,
+    ← Algebra.smul_def, add_sub_assoc] at h
+
 /-- The exponential of a scalar multiple of an idempotent `e` is the scalar exponential on the
 range of `e` and the identity on the range of `1 - e`: `exp (z • e) = exp z • e + (1 - e)`. -/
 theorem _root_.IsIdempotentElem.exp_smul {𝕂 : Type*} [NontriviallyNormedField 𝕂] [CharZero 𝕂]
     [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂] [NormedAlgebra 𝕂 𝔸] {e : 𝔸}
-    (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) := by
-  have hz := (exp_series_hasSum_exp' (𝕂 := 𝕂) z).map (algebraMap 𝕂 𝔸) (continuous_algebraMap 𝕂 𝔸)
-  simp only [Function.comp_def, smul_eq_mul, map_mul, map_pow, ← Algebra.smul_def] at hz
-  have h := he.hasSum_exp_series_mul (Algebra.commutes z e).symm hz
-  rw [← Algebra.commutes z e, ← Algebra.smul_def z e] at h
-  rw [congrFun (exp_eq_tsum 𝕂) (z • e), h.tsum_eq, Algebra.smul_def (exp z), Algebra.commutes,
-    add_sub_assoc]
+    (he : IsIdempotentElem e) (z : 𝕂) : exp (z • e) = exp z • e + (1 - e) :=
+  (congrFun (exp_eq_tsum 𝕂) (z • e)).trans (he.hasSum_exp_series_smul z).tsum_eq
 
 /-- If `x * x = c • x` for a nonzero scalar `c`, then
 `exp (z • x) = 1 + ((exp (c * z) - 1) / c) • x` for every scalar `z`. The element `c⁻¹ • x` is
@@ -284,6 +316,40 @@ theorem _root_.NormedSpace.exp_smul_of_mul_self_eq_smul {𝕂 : Type*} [Nontrivi
     simp [div_eq_mul_inv, sub_mul, sub_smul, smul_smul]
   rw [hzx, he.exp_smul, hcoef]
   abel
+
+/-- If `x * x * x = x`, then
+`exp (z • x) = 1 + ((exp z - exp (-z)) / 2) • x + ((exp z + exp (-z)) / 2 - 1) • x²`; over `ℝ`
+the coefficients are `sinh z` and `cosh z - 1`. -/
+theorem _root_.NormedSpace.exp_smul_of_mul_mul_self_eq_self {𝕂 : Type*}
+    [NontriviallyNormedField 𝕂] [CharZero 𝕂] [ContinuousSMul ℚ 𝕂] [CompleteSpace 𝕂]
+    [NormedAlgebra 𝕂 𝔸] {x : 𝔸} (hx : x * x * x = x) (z : 𝕂) :
+    exp (z • x) = 1 + ((exp z - exp (-z)) / 2) • x + ((exp z + exp (-z)) / 2 - 1) • (x * x) := by
+  have h4 : x * x * (x * x) = x * x := by rw [← mul_assoc, hx]
+  have h3 : x * (x * x) = x := by rw [← mul_assoc, hx]
+  -- `x = e - f` for the orthogonal idempotents `e = (x² + x) / 2` and `f = (x² - x) / 2`.
+  set e : 𝔸 := (2 : 𝕂)⁻¹ • (x * x + x) with he
+  set f : 𝔸 := (2 : 𝕂)⁻¹ • (x * x - x) with hf
+  have hee : IsIdempotentElem e := by
+    rw [IsIdempotentElem, he, smul_mul_smul_comm, add_mul, mul_add, mul_add, h4, hx, h3]
+    module
+  have hff : IsIdempotentElem f := by
+    rw [IsIdempotentElem, hf, smul_mul_smul_comm, sub_mul, mul_sub, mul_sub, h4, hx, h3]
+    module
+  have hef : e * f = 0 := by
+    rw [he, hf, smul_mul_smul_comm, add_mul, mul_sub, mul_sub, h4, hx, h3]
+    module
+  have hfe : f * e = 0 := by
+    rw [he, hf, smul_mul_smul_comm, sub_mul, mul_add, mul_add, h4, hx, h3]
+    module
+  have hsum : z • x = z • e + (-z) • f := by
+    rw [he, hf]
+    module
+  have h := hasSum_exp_series_add_of_mul_eq_zero (𝕂 := 𝕂)
+    (show z • e * (-z) • f = 0 by rw [smul_mul_smul_comm, hef, smul_zero])
+    (show (-z) • f * z • e = 0 by rw [smul_mul_smul_comm, hfe, smul_zero])
+    (hee.hasSum_exp_series_smul z) (hff.hasSum_exp_series_smul (-z))
+  rw [hsum, congrFun (exp_eq_tsum 𝕂) (z • e + (-z) • f), h.tsum_eq, he, hf]
+  module
 
 /-- The exponential of `2πi` times an idempotent is `1`. -/
 theorem _root_.IsIdempotentElem.exp_two_pi_I_smul [NormedAlgebra ℂ 𝔸] {e : 𝔸}

@@ -51,11 +51,9 @@ theorem isLinearlyReductive_tensorProduct_iff :
       IsLinearlyReductive.{u, v, u} k H ∧ IsLinearlyReductive.{u, w, u} k K := by
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨hH, hK⟩ ↦ ?_⟩
   · exact h.of_injective (Bialgebra.TensorProduct.includeLeft (H₂ := K)).toCoalgHom
-      (Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectLeft (R := k))
-        (DFunLike.congr_fun Bialgebra.TensorProduct.projectLeft_comp_includeLeft))
+      Bialgebra.TensorProduct.includeLeft_injective
   · exact h.of_injective (Bialgebra.TensorProduct.includeRight (H₁ := H)).toCoalgHom
-      (Function.LeftInverse.injective (g := Bialgebra.TensorProduct.projectRight (R := k))
-        (DFunLike.congr_fun Bialgebra.TensorProduct.projectRight_comp_includeRight))
+      Bialgebra.TensorProduct.includeRight_injective
   · obtain ⟨φ, hφ, h1⟩ := isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hH
     obtain ⟨ψ, hψ, h2⟩ := isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mp hK
     refine isLinearlyReductive_iff_exists_isLeftCointegral_apply_one_eq_one.mpr

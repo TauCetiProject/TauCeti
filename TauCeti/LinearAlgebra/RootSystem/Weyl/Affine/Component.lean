@@ -46,8 +46,15 @@ roots (`RootPairing.affineWeylGroup_eq_bot_of_isEmpty`).
   group of a root datum to that of an irreducible component.
 * `RootPairing.affineWeylGroupComponentEquiv`: **the affine Weyl group of a root datum is the
   product of the affine Weyl groups of its irreducible components.**
+* `RootPairing.Base.AffineDynkinNode` and `RootPairing.Base.finiteNodes`: the nodes of the affine
+  Dynkin diagrams of the irreducible components, and those of the simple roots among them.
 * `RootPairing.Base.componentAffineWeylCoxeterSystem`: **the affine Weyl group of a reduced root
   datum as a product of Coxeter systems.**
+
+## Main results
+
+* `RootPairing.Base.exists_affineCoreflection_of_isReflection`: the reflections of this Coxeter
+  system are affine reflections `s_{αᵢ,k}`.
 
 ## References
 
@@ -71,9 +78,7 @@ variable [Finite ι] [Free ℤ N] [Module.Finite ℤ N] (C : P.rationalRootSyste
 the vector of the coroot space of `C` on which the roots of `C` take the same values
 (`RootPairing.eq_componentCoweight_iff`). -/
 noncomputable def componentCoweight : N →ₗ[ℤ] P.rationalRootSystem.corootComponentSpace C :=
-  ((P.rationalRootSystem.componentPairing C).flip.toPerfPair.symm.toLinearMap ∘ₗ
-    LinearMap.lcomp ℚ ℚ (P.rationalRootSystem.componentSpace C).subtype ∘ₗ
-      P.rationalRootSystem.toLinearMap.flip).restrictScalars ℤ ∘ₗ P.rationalCoweight
+  (P.rationalRootSystem.corootComponentProj C).restrictScalars ℤ ∘ₗ P.rationalCoweight
 
 -- Not `@[simp]`: `root'` is an `abbrev`, so `simp` rewrites the left-hand side with
 -- `componentPairing_toLinearMap_apply` before this lemma could fire. The simp lemma is
@@ -81,14 +86,8 @@ noncomputable def componentCoweight : N →ₗ[ℤ] P.rationalRootSystem.corootC
 /-- The roots of `C` take the same values on a cocharacter and on its projection to `C`. -/
 theorem root'_componentCoweight (j : C.supp) (x : N) :
     (P.rationalRootSystem.componentPairing C).root' j (P.componentCoweight C x) =
-      P.root' (j : ι) x := by
-  refine (LinearMap.congr_fun
-    ((P.rationalRootSystem.componentPairing C).flip.toLinearMap.apply_symm_toPerfPair_self
-      (LinearMap.lcomp ℚ ℚ (P.rationalRootSystem.componentSpace C).subtype
-        (P.rationalRootSystem.toLinearMap.flip (P.rationalCoweight x))))
-    ((P.rationalRootSystem.componentPairing C).root j)).trans ?_
-  rw [LinearMap.lcomp_apply, Submodule.subtype_apply, coe_componentPairing_root]
-  exact P.root'_rationalCoweight j x
+      P.root' (j : ι) x :=
+  (P.rationalRootSystem.root'_corootComponentProj C j _).trans (P.root'_rationalCoweight j x)
 
 /-- Evaluation on a projected cocharacter, in the ambient pairing's simp normal form. -/
 @[simp]
@@ -103,26 +102,22 @@ the component.** -/
 theorem eq_componentCoweight_iff {y : P.rationalRootSystem.corootComponentSpace C} {x : N} :
     y = P.componentCoweight C x ↔
       ∀ j : C.supp, (P.rationalRootSystem.componentPairing C).root' j y = P.root' (j : ι) x := by
-  refine ⟨fun h j ↦ by rw [h, root'_componentCoweight], fun h ↦ sub_eq_zero.mp ?_⟩
-  refine (P.rationalRootSystem.componentPairing C).flip.eq_zero_iff_forall_coroot'_eq_zero.mpr
-    fun j ↦ ?_
-  rw [map_sub, sub_eq_zero]
-  exact (h j).trans (P.root'_componentCoweight C j x).symm
+  rw [eq_comm, componentCoweight, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+    corootComponentProj_eq_iff]
+  simp only [root'_rationalCoweight]
 
 /-- The projection of a coroot of `C` is that coroot of the component. -/
 @[simp]
 theorem componentCoweight_coroot (i : C.supp) :
-    P.componentCoweight C (P.coroot i) = (P.rationalRootSystem.componentPairing C).coroot i :=
-  ((P.eq_componentCoweight_iff C).mpr fun j ↦ by
-    simp only [root'_coroot_eq_pairing, componentPairing_pairing, rationalRootSystem_pairing]).symm
+    P.componentCoweight C (P.coroot i) = (P.rationalRootSystem.componentPairing C).coroot i := by
+  rw [componentCoweight, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+    rationalCoweight_coroot, corootComponentProj_coroot]
 
 /-- The projection of a coroot of another component vanishes. -/
 theorem componentCoweight_coroot_of_notMem {i : ι} (hi : i ∉ C.supp) :
-    P.componentCoweight C (P.coroot i) = 0 :=
-  ((P.eq_componentCoweight_iff C).mpr fun j ↦ by
-    have h := isOrthogonal_of_componentOf_ne (P := P.rationalRootSystem) (i := (j : ι)) (j := i)
-      fun h ↦ hi (h.symm.trans j.property)
-    rw [map_zero, root'_coroot_eq_pairing, ← rationalRootSystem_pairing, h.1]).symm
+    P.componentCoweight C (P.coroot i) = 0 := by
+  rw [componentCoweight, LinearMap.comp_apply, LinearMap.coe_restrictScalars,
+    rationalCoweight_coroot, corootComponentProj_coroot_of_ne _ hi]
 
 /-- The projection of a cocharacter is a coweight of the component. -/
 theorem componentCoweight_mem_coweightLattice (x : N) :
@@ -220,13 +215,13 @@ theorem extendedAffineWeylGroupComponentHom_eq_iff {f : P.extendedAffineWeylGrou
 
 /-- The image of the translation by a cocharacter is the translation by its projection. -/
 @[simp]
-theorem coe_extendedAffineWeylGroupComponentHom_constVAdd (x : N)
-    (h : AffineEquiv.constVAdd ℤ N x ∈ P.extendedAffineWeylGroup) :
-    (P.extendedAffineWeylGroupComponentHom C ⟨_, h⟩).val =
+theorem coe_extendedAffineWeylGroupComponentHom_cocharacterTranslation (x : N) :
+    (P.extendedAffineWeylGroupComponentHom C (P.cocharacterTranslation (.ofAdd x))).val =
       AffineEquiv.constVAdd ℚ _ (P.componentCoweight C x) := by
-  have := (extendedAffineWeylGroupComponentHom_eq_iff (f := ⟨_, h⟩) (g := ⟨_,
-    (constVAdd_mem_extendedAffineWeylGroup_iff _).mpr
-      (P.componentCoweight_mem_coweightLattice C x)⟩)).mpr fun y ↦ by simp
+  have := (extendedAffineWeylGroupComponentHom_eq_iff
+    (f := P.cocharacterTranslation (.ofAdd x)) (g := ⟨_,
+      (constVAdd_mem_extendedAffineWeylGroup_iff _).mpr
+        (P.componentCoweight_mem_coweightLattice C x)⟩)).mpr fun y ↦ by simp
   rw [this]
 
 /-- The image of the affine reflection `s_{αᵢ,k}` of a root of `C` is the affine reflection
@@ -394,7 +389,26 @@ theorem affineWeylGroupComponentEquiv_symm_mulSingle_affineCoreflection
 
 namespace Base
 
-variable {P} [P.IsReduced] (b : P.Base) [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
+variable {P} (b : P.Base)
+
+/-- The nodes of the affine Dynkin diagrams of the irreducible components of a reduced root datum.
+They index the simple reflections of its affine Weyl group
+(`RootPairing.Base.componentAffineWeylCoxeterSystem`): the node `⟨C, none⟩` is the affine node of
+the component `C`, and `⟨C, some i⟩` is the node of the simple root `αᵢ` of `C`. -/
+abbrev AffineDynkinNode : Type _ :=
+  Σ C : P.rationalRootSystem.Component, Option (b.rationalBase.componentBase C).support
+
+/-- The nodes of the simple roots, that is, all nodes of the affine Dynkin diagrams except the
+affine ones. -/
+def finiteNodes : Set b.AffineDynkinNode := {s | s.2 ≠ none}
+
+variable {b} in
+/-- The finite nodes are those of the form `⟨C, some i⟩`. -/
+@[simp]
+theorem mem_finiteNodes_iff {s : b.AffineDynkinNode} : s ∈ b.finiteNodes ↔ s.2 ≠ none :=
+  Iff.rfl
+
+variable [P.IsReduced] [DecidableEq ι] [Fintype P.rationalRootSystem.Component]
   [DecidableEq P.rationalRootSystem.Component]
 
 /-- **The affine Weyl group of a reduced root datum is a Coxeter group**, the product of the Coxeter
@@ -433,6 +447,22 @@ theorem coe_componentAffineWeylCoxeterSystem_simple_some (C : P.rationalRootSyst
         affineCoreflection_mem_affineWeylGroup _ _ 0⟩ := Subtype.ext (by simp)
   rw [h, affineWeylGroupComponentEquiv_symm_mulSingle_affineCoreflection]
   simp
+
+/-- **The reflections of the Coxeter group `Q∨ ⋊ W` are affine reflections** `s_{αᵢ,k}`. -/
+theorem exists_affineCoreflection_of_isReflection {t : P.affineWeylGroup}
+    (ht : b.componentAffineWeylCoxeterSystem.IsReflection t) :
+    ∃ (i : ι) (k : ℤ), (t : N ≃ᵃ[ℤ] N) = P.affineCoreflection i k := by
+  obtain ⟨w, ⟨C, s⟩, rfl⟩ := ht
+  have hs : ∃ (i : ι) (k : ℤ), (b.componentAffineWeylCoxeterSystem.simple ⟨C, s⟩ : N ≃ᵃ[ℤ] N) =
+      P.affineCoreflection i k := by
+    cases s with
+    | none => exact ⟨_, 1, b.coe_componentAffineWeylCoxeterSystem_simple_none C⟩
+    | some i => exact ⟨i, 0, by simp⟩
+  obtain ⟨i, k, h⟩ := hs
+  obtain ⟨j, m, hjm⟩ := P.exists_mul_affineCoreflection_mul_inv_eq
+    (P.affineWeylGroup_le_extendedAffineWeylGroup w.property) i k
+  rw [Int.cast_id, Int.cast_id, ← h] at hjm
+  exact ⟨j, m, by simpa using hjm⟩
 
 /-- **The length in the affine Weyl group is the sum of the lengths over the components.** -/
 theorem componentAffineWeylCoxeterSystem_length (w : P.affineWeylGroup) :

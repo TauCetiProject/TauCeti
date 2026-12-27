@@ -91,6 +91,12 @@ theorem mem_carrier_map_iff (L : IntegralHermitianLattice R H) (e : V ≃ₗ[K] 
   rw [carrier_map]
   exact Submodule.mem_map_equiv (e := e.restrictScalars R) L.carrier
 
+/-- Transport along an isometric linear equivalence `e` is injective on lattices. -/
+theorem map_injective {e : V ≃ₗ[K] W} (he : ∀ x y, G (e x) (e y) = H x y) :
+    Function.Injective fun L : IntegralHermitianLattice R H ↦ L.map e he := fun _ _ h ↦
+  IntegralHermitianLattice.ext <| Submodule.map_injective_of_injective
+    (f := (e : V →ₗ[K] W).restrictScalars R) e.injective (congrArg carrier h)
+
 /-- Transport along the identity leaves the lattice unchanged. -/
 @[simp]
 theorem map_id (L : IntegralHermitianLattice R H) :

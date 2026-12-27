@@ -28,13 +28,10 @@ variable {L : Language} {α : Type*} {f : L.Functions 2}
 
 /-- Right association decreases the lexicographic path order, even on arbitrary terms. -/
 theorem lpoLT_assoc {s t u : L.Term α} :
-    LpoLT prec (f.apply₂ s (f.apply₂ t u)) (f.apply₂ (f.apply₂ s t) u) := by
-  unfold Functions.apply₂
-  have hs : LpoLT prec s (func f ![s, t]) := .arg f ![s, t] 0
-  have ht : LpoLT prec t (func f ![s, t]) := .arg f ![s, t] 1
-  refine .lex 0 (by simp) hs (Fin.forall_fin_two.mpr ⟨.of_arg _ _ 0 hs, ?_⟩)
-  exact .lex 0 (by simp) ht
-    (Fin.forall_fin_two.mpr ⟨.of_arg _ _ 0 ht, .arg f ![func f ![s, t], u] 1⟩)
+    LpoLT prec (f.apply₂ s (f.apply₂ t u)) (f.apply₂ (f.apply₂ s t) u) :=
+  .apply₂_of_left (hasSubtermProperty_lpoLT.apply₂_left f)
+    (.apply₂_of_left (hasSubtermProperty_lpoLT.apply₂_right f)
+      (hasSubtermProperty_lpoLT.apply₂_right f))
 
 /-- Any system consisting of right-association rules terminates. The symbol and the
 three terms may vary from rule to rule. -/
@@ -60,33 +57,20 @@ private theorem cases_var_arg (hp : ¬ prec ⟨2, f⟩ ⟨2, f⟩)
       (∃ a, RpoLT prec a t) ∧ ∀ u ∈ univ.val.map ss, u = var z ∨ RpoLT prec u t := by
   have harg (i : Fin 2) : ts i = t ∨ ts i = var z := by
     simpa [ht] using Multiset.mem_map_of_mem ts (mem_univ_val i)
-  generalize he : func f ss = s at h
-  cases h with
-  | arg _ _ i =>
-    rcases harg i with hi | hi
-    · exact .inl hi
-    · rw [hi] at he
-      contradiction
-  | of_arg _ _ i hi =>
-    rcases harg i with hi' | hi' <;> rw [hi'] at hi
-    · exact .inr (.inl hi)
-    · exact (not_rpoLT_var hi).elim
-  | of_prec h _ => cases he; exact (hp h).elim
-  | @multiset _ _ _ _ X Y Z hx hs hX c hr =>
-    cases he
-    have hy : Y ≠ 0 := by
-      have hc := congrArg Multiset.card hs
-      have hd := congrArg Multiset.card hX
-      simp only [Multiset.card_map, card_add] at hc hd
-      simp only [ne_eq, ← Multiset.card_eq_zero] at hx ⊢
-      omega
+  rcases rpoLT_func_func_iff.mp h with ⟨i, hi⟩ | ⟨hprec, _⟩ | ⟨_, hm⟩
+  · rcases harg i with hi' | hi' <;> rw [hi'] at hi
+    · exact hi.imp_right Or.inl
+    · simp only [reduceCtorEq, not_rpoLT_var, or_self] at hi
+  · exact (hp hprec).elim
+  · obtain ⟨Z, Y, X, hy, hs, hX, hr⟩ := hm.exists_add_of_card_le (by simp)
     rw [ht] at hX
     have below (a) (ha : a ∈ Y) : t ∈ X ∧ RpoLT prec a t := by
-      have hm : (c a ha).val ∈ Z + X := Multiset.mem_add.mpr (.inr (c a ha).property)
-      rw [← hX, Multiset.mem_cons, Multiset.mem_singleton] at hm
-      rcases hm with heq | heq
-      · exact heq ▸ And.intro (c a ha).property (hr a ha)
-      · exact (not_rpoLT_var (heq ▸ hr a ha)).elim
+      obtain ⟨x, hx, hax⟩ := hr a ha
+      have hx' : x ∈ Z + X := Multiset.mem_add.mpr (.inr hx)
+      rw [← hX, Multiset.mem_cons, Multiset.mem_singleton] at hx'
+      rcases hx' with rfl | rfl
+      · exact ⟨hx, hax⟩
+      · exact (not_rpoLT_var hax).elim
     obtain ⟨a, ha⟩ := exists_mem_of_ne_zero hy
     obtain ⟨hmem, hlt⟩ := below a ha
     obtain ⟨W, hw⟩ := exists_cons_of_mem hmem
@@ -100,16 +84,6 @@ private theorem cases_var_arg (hp : ¬ prec ⟨2, f⟩ ⟨2, f⟩)
       exact .inl (Multiset.mem_singleton.mp hm)
     · exact .inr (below u hy).2
 
-/-- A flat application cannot dominate another application of the same symbol. -/
-private theorem not_below_flat (hp : ¬ prec ⟨2, f⟩ ⟨2, f⟩)
-    {ss : Fin 2 → L.Term α} {x y : α} :
-    ¬ RpoLT prec (func f ss) (f.apply₂ (var x) (var y)) := by
-  unfold Functions.apply₂
-  intro h
-  have ht : univ.val.map ![var x, var y] = (var x : L.Term α) ::ₘ {var y} := by
-    simp [Fin.univ_val_map, List.ofFn_succ, ← Multiset.cons_coe]
-  simpa using cases_var_arg hp ht h
-
 /-- Neither argument order allows a nested application below a flat one paired
 with a variable. -/
 private theorem not_below_nested (hp : ¬ prec ⟨2, f⟩ ⟨2, f⟩)
@@ -118,12 +92,14 @@ private theorem not_below_nested (hp : ¬ prec ⟨2, f⟩ ⟨2, f⟩)
     (ht : univ.val.map ts = f.apply₂ (var x) (var y) ::ₘ {var z}) :
     ¬ RpoLT prec (func f ss) (func f ts) := by
   intro h
+  unfold Functions.apply₂ at ht
+  have hvars : ∀ j, ∃ a, (![var x, var y] : Fin 2 → L.Term α) j = var a :=
+    Fin.forall_fin_two.mpr ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩
   rcases cases_var_arg hp ht h with he | hlt | ⟨_, hall⟩
-  · unfold Functions.apply₂ at he
-    cases he
+  · cases he
     simp [Fin.univ_val_map, List.ofFn_succ] at hs
-  · exact not_below_flat hp hlt
-  · exact not_below_flat hp ((hall _ hs).resolve_left (by simp))
+  · exact hp (hlt.prec_of_forall_eq_var hvars)
+  · exact hp (((hall _ hs).resolve_left (by simp)).prec_of_forall_eq_var hvars)
 
 /-- No recursive path order can orient associativity to the right if the binary
 symbol does not precede itself. The variables need not be distinct. -/

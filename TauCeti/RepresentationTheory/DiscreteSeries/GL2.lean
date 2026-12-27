@@ -70,7 +70,7 @@ namespace TauCeti
 variable {μ : ℂ}
 
 open CompactWeightModule (weightVector weightLieSubmodule toSubmodule_weightLieSubmodule
-  weightVector_mem_weightLieSubmodule)
+  weightVector_mem_weightLieSubmodule weightVector_mem_weightLieSubmodule_iff)
 
 /-! ### The discrete series `D_k(μ)` -/
 
@@ -128,6 +128,12 @@ theorem exists_eq_of_mem_discreteSeriesWeights {k : ℕ} {ℓ : ℤ}
   rcases abs_cases ℓ with h' | h'
   · exact ⟨((ℓ - k) / 2).toNat, .inl (by omega)⟩
   · exact ⟨((-ℓ - k) / 2).toNat, .inr (by omega)⟩
+
+/-- The weights of the negative ray are the integers `-(k + 2 j)` for `j : ℕ`. -/
+theorem mem_negativeDiscreteSeriesWeights_iff_exists {k : ℕ} {ℓ : ℤ} :
+    ℓ ∈ negativeDiscreteSeriesWeights k ↔ ∃ j : ℕ, ℓ = -(k + 2 * j) := by
+  rw [mem_negativeDiscreteSeriesWeights]
+  exact ⟨fun h ↦ ⟨((-ℓ - k) / 2).toNat, by omega⟩, by rintro ⟨j, rfl⟩; omega⟩
 
 /-- The weights of `D_k` are those of its two rays. -/
 theorem discreteSeriesWeights_eq_union (k : ℕ) :
@@ -246,6 +252,12 @@ theorem weightVector_mem_discreteSeries {k : ℕ} {ℓ : ℤ} (hℓ : ℓ ∈ di
     weightVector (k : ℂ) μ ℓ ∈ discreteSeries k μ :=
   weightVector_mem_weightLieSubmodule hℓ
 
+/-- `v_ℓ` lies in `D_k(μ)` exactly when `ℓ` is one of its weights. -/
+@[simp]
+theorem weightVector_mem_discreteSeries_iff {k : ℕ} {ℓ : ℤ} :
+    weightVector (k : ℂ) μ ℓ ∈ discreteSeries k μ ↔ ℓ ∈ discreteSeriesWeights k :=
+  weightVector_mem_weightLieSubmodule_iff
+
 /-- `D_k(μ)` is nonzero: it contains `v_k`. -/
 instance nontrivial_discreteSeries (k : ℕ) (μ : ℂ) :
     Nontrivial (discreteSeries k μ) := by
@@ -265,6 +277,16 @@ theorem weightVector_mem_negativeDiscreteSeries {k : ℕ} {ℓ : ℤ}
     (hℓ : ℓ ∈ negativeDiscreteSeriesWeights k) :
     weightVector (k : ℂ) μ ℓ ∈ negativeDiscreteSeries k μ :=
   weightVector_mem_weightLieSubmodule hℓ
+
+/-- `D_k(μ)` is infinite-dimensional, since it has infinitely many weights. -/
+theorem not_finiteDimensional_discreteSeries (k : ℕ) (μ : ℂ) :
+    ¬FiniteDimensional ℂ (discreteSeries k μ) := fun _ ↦
+  Set.infinite_of_injective_forall_mem (f := fun n : ℕ ↦ (k : ℤ) + 2 * n)
+    (fun _ _ h ↦ by simpa using h)
+    (fun n ↦ weightVector_mem_discreteSeries (by
+      rw [mem_discreteSeriesWeights, abs_of_nonneg (by omega)]
+      omega))
+    (discreteSeries k μ).finite_setOf_weightVector_mem
 
 /-- **The Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.** -/
 theorem gl2Casimir_discreteSeries (k : ℕ) (v : discreteSeries k μ) :

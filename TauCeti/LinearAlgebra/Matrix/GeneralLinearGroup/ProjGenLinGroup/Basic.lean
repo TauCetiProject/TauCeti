@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Classes of matrices in `PGL(n, R)`
@@ -20,6 +21,8 @@ scalar multiples of matrices and with scalar matrices.
   commute, commute up to a scalar.
 * `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
   multiple of another has the same class.
+* `Matrix.ProjGenLinGroup.map_injective`: extending scalars along an injection preserves
+  distinct projective classes.
 * `Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar`: an invertible matrix that becomes a
   scalar matrix under a ring homomorphism `f` is trivial in `PGL` after `f`.
 * `Matrix.ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk`: matrices with the same class have
@@ -61,6 +64,12 @@ theorem mk_eq_mk_of_val_eq_smul {R : Type*} [CommRing R] {X Y : GL n R} {c : R}
   refine mk_eq_mk_iff.2 ⟨hc.unit⁻¹, Units.ext ?_⟩
   rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h]
   simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul]
+
+/-- An injective ring map induces an injection of projective general linear groups. -/
+theorem map_injective {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) : Function.Injective (map (n := n) f) :=
+  (QuotientGroup.map_injective_iff _ _ _ (GeneralLinearGroup.map_center_le f)).mpr
+    (Subgroup.comap_center_le_center (GeneralLinearGroup.map_injective hf))
 
 /-- An invertible matrix whose image under a ring homomorphism `f` is a scalar matrix has trivial
 class in `PGL(n, S)` after `f`. For instance, an integral matrix that is scalar modulo `p` is

@@ -609,6 +609,16 @@ theorem norm_le_sqrt_card_mul_norm_ofLp (x : PiLp 2 β) :
     ‖x‖ ≤ Real.sqrt (Fintype.card ι) * ‖WithLp.ofLp x‖ := by
   simpa only [dist_zero_right, WithLp.ofLp_zero] using dist_le_sqrt_card_mul_dist_ofLp x 0
 
+/-- If every coordinate has norm at most `c`, then the `L²` norm is at most the square root of the
+coordinate count times `c`. -/
+theorem norm_le_sqrt_card_mul_of_forall_norm_le {x : PiLp 2 β} {c : ℝ} (hx : ∀ i, ‖x i‖ ≤ c) :
+    ‖x‖ ≤ Real.sqrt (Fintype.card ι) * c := by
+  refine (norm_le_sqrt_card_mul_norm_ofLp x).trans ?_
+  rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩
+  · simp
+  · gcongr
+    exact (pi_norm_le_iff_of_nonneg ((norm_nonneg _).trans (hx i))).2 hx
+
 end SeminormedAddCommGroup
 
 section UniformSpace
@@ -645,6 +655,17 @@ theorem single_smul {𝕜 : Type*} {β : ι → Type*} [∀ i, Zero (β i)] [∀
   simp_rw [← toLp_single, ← WithLp.toLp_smul]
   exact congrArg (WithLp.toLp p)
     (Pi.single_op (fun i ↦ (c • · : β i → β i)) (fun _ ↦ smul_zero _) i a)
+
+/-- Changing the signs of coordinate-supported vectors preserves their finite `Lᵖ` norm. -/
+@[simp]
+theorem norm_sum_units_smul_single (ε : ι → ℤˣ) (x : ∀ i, E i) :
+    ‖∑ i, ε i • single p i (x i)‖ = ‖WithLp.toLp p x‖ := by
+  calc
+    _ = ‖WithLp.toLp p (fun i ↦ ε i • x i)‖ := by
+      congr 1
+      simpa only [toLp_apply, single_smul] using
+        univ_sum_single (WithLp.toLp p (fun i ↦ ε i • x i))
+    _ = _ := norm_eq_of_forall_norm_eq fun i ↦ norm_units_zsmul (ε i) (x i)
 
 omit [Fintype ι] in
 /-- Inclusion of the `i`-th coordinate into `PiLp p β` as a continuous linear map. -/

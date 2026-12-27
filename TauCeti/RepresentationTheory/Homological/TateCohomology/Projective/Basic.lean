@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.GroupTheory.Sylow
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.Coinduced
 public import TauCeti.RepresentationTheory.NormSplit.BaseChange
@@ -23,7 +24,10 @@ import TauCeti.RepresentationTheory.Rep.TensorShortExact
 Let `k` be a commutative ring and `G` a group. A representation `A` of `G` over `k` whose
 `k[G]`-module is projective has vanishing Tate cohomology in every degree on every finite subgroup
 of `G` (Serre, *Local Fields*, IX §5; Brown, *Cohomology of Groups*, VI §8). More generally, so
-does a representation of projective dimension at most one over `k[G]`. This is the easy half of
+does a representation of finite projective dimension over `k[G]`, by dimension shifting. In
+particular, if the trivial representation of a finite group `G` on `k` has finite projective
+dimension, then the order of `G` is a unit in `k`, because `H-hat^0(G, k) = k / |G| k`.
+The case of projective dimension at most one is the easy half of
 the theorem of Nakayama and Rim, which for `k = ℤ` characterizes the cohomologically trivial
 `G`-modules of a finite group `G` as those of projective dimension at most one over `ℤ[G]`.
 Both statements survive tensoring, with the diagonal action, by an arbitrary representation `M`:
@@ -77,6 +81,10 @@ the degrees `0` and `-1` on one Sylow subgroup for each of them, are used
   finite group whose underlying `k`-module is projective is projective over `k[G]`.
 * `Rep.isZero_res_of_exact`: the same vanishing when `A.ρ.asModule` has a projective resolution
   `0 → P₁ → P₀ → A → 0` of length one.
+* `Rep.isZero_res_of_hasProjectiveDimensionLT`: the same vanishing when `A` has finite projective
+  dimension.
+* `Rep.isUnit_natCard_of_hasProjectiveDimensionLT_trivial`: if the trivial representation of a
+  finite group `G` on `k` has finite projective dimension, then the order of `G` is a unit in `k`.
 * `Rep.isZero_res_tensor_of_shortExact`: `H-hat^n(S, M ⊗ A) = 0` when `A` has a projective
   resolution `0 → P₁ → P₀ → A → 0` of length one with `M ⊗ P₁ → M ⊗ P₀` injective.
 
@@ -266,6 +274,49 @@ theorem isZero_res_of_exact (A : Rep k G) {P₀ P₁ : Type u}
     (isZero_res_ofModuleMonoidAlgebra_obj (.of _ P₁) S (n + 1))).of_iso
       ((tateCohomologyFunctor n).mapIso ((resFunctor S.subtype).mapIso
         (equivalenceModuleMonoidAlgebra.unitIso.app A)))
+
+/-- **Finite projective dimension implies cohomological triviality.** If a representation `A` of `G`
+has finite projective dimension, then the Tate cohomology of every finite subgroup `S` of `G` with
+coefficients in `A` vanishes in every degree. -/
+theorem isZero_res_of_hasProjectiveDimensionLT (A : Rep k G) (d : ℕ) [HasProjectiveDimensionLT A d]
+    (S : Subgroup G) [Fintype S] (n : ℤ) : IsZero (tateCohomology (res S.subtype A) n) := by
+  induction d generalizing A n with
+  | zero =>
+    exact (resFunctor S.subtype ⋙ tateCohomologyFunctor n).map_isZero
+      (isZero_of_hasProjectiveDimensionLT_zero A)
+  | succ d ih =>
+    -- Shift the dimension along the kernel of an epimorphism from a projective object to `A`.
+    let T := ShortComplex.mk (kernel.ι (Projective.π A)) (Projective.π A) (kernel.condition _)
+    have hT : T.ShortExact :=
+      { exact := ShortComplex.exact_of_f_is_kernel _ (kernelIsKernel _) }
+    have : Module.Projective (MonoidAlgebra k G) T.X₂.ρ.asModule :=
+      (projective_iff_moduleProjective T.X₂).1 (Projective.projective_over A)
+    obtain hd | hd := Nat.eq_zero_or_pos d
+    · subst hd
+      have := (projective_iff_moduleProjective A).1
+        (projective_iff_hasProjectiveDimensionLT_one.2 ‹_›)
+      exact isZero_res_of_projective A S n
+    · have : HasProjectiveDimensionLT T.X₁ d := hT.hasProjectiveDimensionLT_X₁ d
+        (hasProjectiveDimensionLT_of_ge (Projective.over A) 1 d hd) ‹_›
+      exact TauCeti.TateCohomology.isZero_X₃_of_isZero_X₂_of_isZero_X₁
+        (hT.map_of_exact (resFunctor S.subtype)) n (n + 1) rfl
+        (isZero_res_of_projective T.X₂ S n) (ih T.X₁ (n + 1))
+
+/-- **The order of a group whose trivial representation has finite projective dimension.** If the
+trivial representation of a finite group `G` on `k` has finite projective dimension, then the order
+of `G` is a unit in `k`, because it generates the kernel of `k → H-hat^0(G, k) = 0`. -/
+theorem isUnit_natCard_of_hasProjectiveDimensionLT_trivial [Finite G] (d : ℕ)
+    [HasProjectiveDimensionLT (trivial k G k) d] : IsUnit (Nat.card G : k) := by
+  let := Fintype.ofFinite (⊤ : Subgroup G)
+  have h := isZero_res_of_hasProjectiveDimensionLT (trivial k G k) d (⊤ : Subgroup G) 0
+  -- The restriction of a trivial representation is trivial by definition.
+  have : Subsingleton (tateCohomology (trivial k (⊤ : Subgroup G) k) 0) :=
+    ModuleCat.subsingleton_of_isZero h
+  -- The class of the invariant `1` vanishes, so `1` is a norm.
+  let y : (trivial k (⊤ : Subgroup G) k).ρ.invariants := ⟨1, fun _ ↦ rfl⟩
+  obtain ⟨x, hx⟩ := (H0π_eq_zero_iff y).1 (Subsingleton.elim _ _)
+  refine IsUnit.of_mul_eq_one x (Eq.trans ?_ hx)
+  simp [Representation.norm, ← Nat.card_eq_fintype_card]
 
 /-- **Tensoring a resolution of length one.** Let `0 → P₁ → P₀ → A → 0` be a short exact sequence of
 representations whose first two terms are projective `k[G]`-modules, and suppose that

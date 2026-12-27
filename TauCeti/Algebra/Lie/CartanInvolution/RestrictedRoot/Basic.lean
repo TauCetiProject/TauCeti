@@ -70,8 +70,13 @@ in a maximal abelian subspace of `𝔭`, by Zorn's lemma.
   centralizer in `𝔭`.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_sup`: `𝔤_0 = 𝔪 + 𝔞` with
   `𝔪 = 𝔤_0 ∩ 𝔨`.
+* `LieEquiv.IsMaximalAbelianInP.disjoint_restrictedRootSpace_zero_of_disjoint`: a subspace meeting
+  `𝔨 + 𝔞` trivially meets `𝔤_0` trivially.
 * `LieEquiv.IsMaximalAbelianInP.restrictedRootSpace_zero_eq_iff`: `𝔤_0 = 𝔞` exactly when
   `𝔪 = 0`.
+* `LieEquiv.IsMaximalAbelianInP.map_of_injective`: the image of a maximal abelian subspace `𝔞` of
+  `𝔭_θ` under an embedding intertwining `θ` with `θ'` is maximal abelian in `𝔭_θ'`, if the range of
+  the embedding contains the centralizer of the image in `𝔭_θ'`.
 * `LieEquiv.IsMaximalAbelianInP.map`: the image of a maximal abelian subspace of `𝔭` under an
   isomorphism `e` is maximal abelian in the `𝔭` of `e ∘ θ ∘ e⁻¹`.
 * `LieEquiv.isMaximalAbelianInP_of_ker_ad_inf_cartanP_le`: an abelian subspace of `𝔭`
@@ -226,14 +231,8 @@ theorem iSupIndep_restrictedRootSpace [IsDomain R] [IsTorsionFree R L] :
 theorem exists_dual_eq_of_iInf_eigenspace_ne_bot [IsDomain R] [IsTorsionFree R L] {χ : 𝔞 → R}
     (hχ : ⨅ H : 𝔞, End.eigenspace (ad R L H) (χ H) ≠ ⊥) : ∃ μ : Dual R 𝔞, ⇑μ = χ := by
   obtain ⟨x, hx, hx0⟩ := (Submodule.ne_bot_iff _).mp hχ
-  have hH (H : 𝔞) : ⁅(H : L), x⁆ = χ H • x := by
+  exact TauCeti.exists_dual_eq_of_forall_lie_eq_smul hx0 fun H ↦ by
     simpa using (Submodule.mem_iInf _).mp hx H
-  have hcancel {a b : R} (h : a • x = b • x) : a = b :=
-    smul_left_injective R hx0 h
-  refine ⟨{ toFun := χ, map_add' := fun H H' ↦ hcancel ?_, map_smul' := fun c H ↦ hcancel ?_ },
-    rfl⟩
-  · rw [add_smul, ← hH, ← hH, ← hH, coe_add, add_lie]
-  · rw [smul_eq_mul, RingHom.id_apply, mul_smul, ← hH, ← hH, coe_smul, smul_lie]
 
 /-- A Noetherian Lie algebra has finitely many restricted roots for each submodule `𝔞`. -/
 theorem finite_restrictedRoots [IsDomain R] [IsTorsionFree R L] [IsNoetherian R L] :
@@ -397,6 +396,16 @@ theorem restrictedRootSpace_zero_eq_sup (h2 : IsUnit (2 : R)) (hθ : Function.In
   rw [← h𝔞.restrictedRootSpace_zero_inf_cartanP]
   exact ⟨sub_mem hx hθx, sub_apply_mem_cartanP hθ x⟩
 
+/-- **A complement of `𝔨 + 𝔞` has no zero weight.** If `𝔞` is maximal abelian in `𝔭`, a
+subspace meeting `𝔨 + 𝔞` trivially meets the centralizer `𝔤_0` of `𝔞` trivially. -/
+theorem disjoint_restrictedRootSpace_zero_of_disjoint {𝔫 : Submodule R L}
+    (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
+    (h : Disjoint (θ.toLieHom.fixedSubalgebra.toSubmodule ⊔ 𝔞) 𝔫) :
+    Disjoint (𝔞.restrictedRootSpace 0) 𝔫 :=
+  -- `𝔤_0 = 𝔪 + 𝔞 ⊆ 𝔨 + 𝔞`
+  h.mono_left <| (h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ).trans_le <|
+    sup_le_sup_right inf_le_right _
+
 /-- **`𝔤_0 = 𝔞` exactly when `𝔪 = 0`**: the centralizer of a maximal abelian subspace `𝔞` of
 `𝔭` is `𝔞` itself exactly when `𝔪 = 𝔤_0 ∩ 𝔨` vanishes. -/
 theorem restrictedRootSpace_zero_eq_iff (h2 : IsUnit (2 : R)) (hθ : Function.Involutive θ)
@@ -413,26 +422,34 @@ theorem restrictedRootSpace_zero_eq_iff (h2 : IsUnit (2 : R)) (hθ : Function.In
     rw [h𝔞.restrictedRootSpace_zero_eq_sup h2 hθ, h, bot_sup_eq]
 
 variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] in
+/-- **Maximal abelian subspaces along an embedding.** Let `f : L → L'` be an injective morphism
+intertwining `θ` with `θ'`, and `𝔞` a maximal abelian subspace of the `-1`-eigenspace of `θ`. If
+every element of the `-1`-eigenspace of `θ'` commuting with `f(𝔞)` lies in the range of `f`, then
+`f(𝔞)` is a maximal abelian subspace of the `-1`-eigenspace of `θ'`. -/
+theorem map_of_injective {θ' : L' ≃ₗ⁅R⁆ L'} (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (f : L →ₗ⁅R⁆ L')
+    (hf : Function.Injective f) (hθ : ∀ x, f (θ x) = θ' (f x))
+    (hrange : ∀ y ∈ θ'.cartanP, (∀ x ∈ 𝔞, ⁅f x, y⁆ = 0) → y ∈ f.range) :
+    θ'.IsMaximalAbelianInP (𝔞.map (f : L →ₗ[R] L')) := by
+  refine isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <| .mk ?_ ?_ fun 𝔟 h𝔟p h𝔟ab hle y hy ↦ ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    rw [mem_cartanP, LieHom.coe_toLinearMap, ← hθ, mem_cartanP.mp (h𝔞.le_cartanP hx), map_neg]
+  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    rw [LieHom.coe_toLinearMap, ← LieHom.map_lie, h𝔞.lie_eq_zero hx hy, map_zero]
+  have hcomm (x) (hx : x ∈ 𝔞) : ⁅f x, y⁆ = 0 := h𝔟ab _ (hle (mem_map_of_mem hx)) y hy
+  obtain ⟨x, rfl⟩ := (LieHom.mem_range f y).mp (hrange y (h𝔟p hy) hcomm)
+  refine mem_map_of_mem <|
+    (isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).mem_of_forall_lie_eq_zero
+      (mem_cartanP.mpr <| hf ?_) fun t ht ↦ hf ?_
+  · rw [hθ, mem_cartanP.mp (h𝔟p hy), map_neg]
+  · rw [LieHom.map_lie, hcomm t ht, map_zero]
+
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] in
 /-- The image under `e` of a maximal abelian subspace of the `-1`-eigenspace of `θ` is a maximal
 abelian subspace of the `-1`-eigenspace of `e ∘ θ ∘ e⁻¹`. -/
 theorem map (h𝔞 : θ.IsMaximalAbelianInP 𝔞) (e : L ≃ₗ⁅R⁆ L') :
-    (e.conj θ).IsMaximalAbelianInP (𝔞.map (e.toLinearEquiv : L →ₗ[R] L')) := by
-  set f := e.toLinearEquiv
-  have hmap (𝔟 : Submodule R L') : (𝔟.map (f.symm : L' →ₗ[R] L)).map (f : L →ₗ[R] L') = 𝔟 :=
-    (map_symm_eq_iff f).mp rfl
-  refine isMaximalAbelianInP_iff_isMaximalAbelianIn.mpr <| .mk ?_ ?_ fun 𝔟 h𝔟p h𝔟ab hle ↦ ?_
-  · rw [cartanP_conj]
-    exact map_mono h𝔞.le_cartanP
-  · rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
-    simp [f, ← LieEquiv.map_lie, h𝔞.lie_eq_zero hx hy]
-  · -- Pull `𝔟` back along `e`, where maximality of `𝔞` applies.
-    rw [← hmap 𝔟] at hle h𝔟p h𝔟ab ⊢
-    rw [map_le_map_iff_of_injective f.injective] at hle
-    rw [cartanP_conj, map_le_map_iff_of_injective f.injective] at h𝔟p
-    refine map_mono ((isMaximalAbelianInP_iff_isMaximalAbelianIn.mp h𝔞).le_of_ge h𝔟p
-      (fun x hx y hy ↦ ?_) hle)
-    have := h𝔟ab (f x) (mem_map_of_mem hx) (f y) (mem_map_of_mem hy)
-    simpa [f, ← LieEquiv.map_lie] using this
+    (e.conj θ).IsMaximalAbelianInP (𝔞.map (e.toLinearEquiv : L →ₗ[R] L')) :=
+  h𝔞.map_of_injective e.toLieHom e.injective (by simp) fun y _ _ ↦
+    (LieHom.mem_range _ y).mpr (e.surjective y)
 
 end IsMaximalAbelianInP
 

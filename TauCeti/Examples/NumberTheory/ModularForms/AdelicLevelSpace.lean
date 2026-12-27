@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.LevelSpace
+public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.RiemannSurface
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel
+public import TauCeti.RingTheory.Ideal.Span.Basic
+import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Level.Congruence
 import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.PrincipalLevel
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Determinant
 
 /-!
 # Checks for the adelic quotients for `GL₂` over `ℚ`
@@ -19,13 +21,15 @@ These are checks of the decomposition of the level space `X_U = GL₂(ℚ)^+\(�
 * For `U = GL₂(Ô)`, `X_U` is `SL₂(ℤ)\ℍ`.
 * For `U = K(N)`, `X_U` is a disjoint union of copies of `Γ(N)\ℍ`, indexed by the components.
 * For `U = K(3)` there are two components.
+* The change-of-level map `X_{K(3)} → X_{K₁(3)}` is not injective, since `X_{K₁(3)}` is connected.
+* The change-of-level map `X_{K(3)} → X_{K₁(3)}` is holomorphic.
 -/
 
 public section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix MulAction
 open TauCeti.AdelicExamples.GL2
-open scoped MatrixGroups UpperHalfPlane
+open scoped Manifold MatrixGroups UpperHalfPlane
 
 namespace TauCeti.Examples.AdelicLevelSpace
 
@@ -35,12 +39,9 @@ theorem exists_homeomorph_levelSpace_integralGL :
         LevelSpace (integralGL ℚ (Fin 2) (R := ℤ)).range,
       ∀ z : ℍ, e (Quotient.mk _ z) = Quotient.mk (levelSetoid _) (z, 1) := by
   have hU : IsOpen ((integralGL ℚ (Fin 2) (R := ℤ)).range :
-      Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) := by
-    rw [← level0_top]
-    exact isOpen_level0 ℚ top_ne_bot
-  have hdet : integralUnits ℤ ℚ ≤
-      (integralGL ℚ (Fin 2) (R := ℤ)).range.map GeneralLinearGroup.det := by
-    rw [← level0_top, map_det_level0]
+      Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))) :=
+    (isOpenEmbedding_integralGL ℚ (Fin 2)).isOpen_range
+  have hdet := (map_det_range_integralGL (R := ℤ) ℚ (Fin 2)).ge
   have hΓ : componentGroupReal (integralGL ℚ (Fin 2) (R := ℤ)).range 1 =
       (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ).range := by
     have h := componentGroupReal_principalLevel 1 (one_mem _)
@@ -62,12 +63,42 @@ theorem exists_homeomorph_levelSpace_principalLevel (N : ℕ) [NeZero N] :
         ∀ c (z : ℍ), e ⟨c, Quotient.mk _ z⟩ = Quotient.mk (levelSetoid _) (z, rep c) := by
   choose rep hrep hrep' using exists_mem_range_integralGL_mk_eq N
   exact ⟨rep, hrep, hrep', exists_componentHomeomorph
-    (isOpen_principalLevel ℚ (Fin 2) (by simp [NeZero.ne N])) rep hrep'
+    (isOpen_principalLevel ℚ (Fin 2)
+      (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))) rep hrep'
       fun c ↦ componentGroupReal_principalLevel N (hrep c)⟩
 
 /-- At level `K(3)` there are two components. -/
 theorem card_components_principalLevel_three :
     Nat.card (Components (principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))) = 2 :=
   card_components_principalLevel 3
+
+/-- The change-of-level map `X_{K(3)} → X_{K₁(3)}` is not injective: the source has two components
+and the target is connected, being `Γ₁(3)\ℍ`. -/
+theorem not_injective_levelMap_principalLevel_three :
+    ¬ Function.Injective
+      (levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) := by
+  intro hinj
+  have hq := isOpenQuotientMap_levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))
+  let e := (isHomeomorph_iff_isQuotientMap_injective.2 ⟨hq.isQuotientMap, hinj⟩).homeomorph
+  obtain ⟨_, _, _, e', _⟩ := exists_homeomorph_levelSpace_principalLevel 3
+  have h := ((e'.trans e).trans (gamma1Homeomorph 3).symm).connectedSpace_iff.2 inferInstance
+  obtain ⟨c, d, hcd, -⟩ := Nat.card_eq_two_iff.1 card_components_principalLevel_three
+  -- The component of `c` is open and closed, so it is the whole of the connected space.
+  obtain ⟨x, hx⟩ := h.isPreconnected_univ.subset_isClopen isClopen_range_sigmaMk
+    ⟨⟨c, Quotient.mk _ UpperHalfPlane.I⟩, trivial, _, rfl⟩
+    (Set.mem_univ ⟨d, Quotient.mk _ UpperHalfPlane.I⟩)
+  exact hcd (congrArg Sigma.fst hx)
+
+/-- The change-of-level map `X_{K(3)} → X_{K₁(3)}` is holomorphic for the complex structures of the
+level spaces. -/
+theorem mdifferentiable_levelMap_principalLevel_three :
+    letI := levelSpaceChartedSpace (isCompact_principalLevel ℚ (Fin 2) (Ideal.span {((3 : ℕ) : ℤ)}))
+      (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot three_ne_zero))
+    letI := levelSpaceChartedSpace (isCompact_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))
+      (isOpen_level1 ℚ (Ideal.span_singleton_natCast_ne_bot three_ne_zero))
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
+      (levelMap (principalLevel_le_level1 ℚ (Ideal.span {((3 : ℕ) : ℤ)}))) :=
+  mdifferentiable_levelMap (isCompact_level1 ℚ _)
+    (isOpen_principalLevel ℚ (Fin 2) (Ideal.span_singleton_natCast_ne_bot three_ne_zero)) _
 
 end TauCeti.Examples.AdelicLevelSpace

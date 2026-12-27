@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
-import TauCeti.MeasureTheory.Group.RightTranslationDeriv
+import TauCeti.MeasureTheory.Group.TranslationDeriv
 
 /-!
 # Integration by parts for unitary representations of `U(J)`

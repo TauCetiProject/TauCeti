@@ -213,6 +213,8 @@ end TauCeti.Manifold
 
 namespace Bundle.ContMDiffRiemannianMetric
 
+open TauCeti.Manifold (tangentSpaceProdEquiv)
+
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -243,6 +245,36 @@ theorem scalarCurvature_prodTangentSpace
   -- `convert` identifies the two product-metric instances through `hg`.
   convert TauCeti.Manifold.scalarCurvature_leviCivitaConnection_prod (I := I) (J := J) p using 3
 
+/-- The lowered curvature tensor of the product of supplied metrics is the sum of the factor
+tensors evaluated on the tangent projections. -/
+theorem riemannCurvatureTensor_prodTangentSpace
+    (g₁ : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+    (g₂ : ContMDiffRiemannianMetric J ∞ F (fun y : N ↦ TangentSpace J y))
+    (p : M × N) (u v w z : TangentSpace (I.prod J) p) :
+    (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
+      ⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).riemannCurvatureTensor
+        p u v w z) =
+    (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureTensor p.1
+        (tangentSpaceProdEquiv p u).1 (tangentSpaceProdEquiv p v).1
+        (tangentSpaceProdEquiv p w).1 (tangentSpaceProdEquiv p z).1) +
+    (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩;
+      (CovariantDerivative.leviCivitaConnection J N).riemannCurvatureTensor p.2
+        (tangentSpaceProdEquiv p u).2 (tangentSpaceProdEquiv p v).2
+        (tangentSpaceProdEquiv p w).2 (tangentSpaceProdEquiv p z).2) := by
+  let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
+  let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩
+  let _ := TauCeti.Manifold.instRiemannianBundleProd (I := I) (J := J) (M := M) (N := N)
+  let _ := TauCeti.Manifold.instIsContMDiffRiemannianBundleProd
+    (I := I) (J := J) (M := M) (N := N) (n := ∞)
+  have hg : RiemannianBundle.g = (g₁.prodTangentSpace g₂).toRiemannianMetric := by
+    rw [prodTangentSpace_toRiemannianMetric, TauCeti.Manifold.riemannianBundleProd_g]
+    rfl
+  exact (congrArg (fun R ↦ R u v w z)
+    (riemannCurvatureTensor_leviCivitaConnection_eq_of_riemannianBundle_eq hg p)).trans
+    (TauCeti.Manifold.riemannCurvatureTensor_leviCivitaConnection_prod p u v w z)
+
 /-- The Ricci tensor of the product of two supplied smooth metrics is the sum of the factor
 Ricci tensors. Each metric is installed only in its own curvature expression. -/
 theorem ricciTensor_prodTangentSpace
@@ -251,12 +283,14 @@ theorem ricciTensor_prodTangentSpace
     (p : M × N) (u v : TangentSpace (I.prod J) p) :
     (letI : RiemannianBundle (fun p : M × N ↦ TangentSpace (I.prod J) p) :=
       ⟨(g₁.prodTangentSpace g₂).toRiemannianMetric⟩;
-      (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
+      (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v) =
     (letI : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩;
-      (leviCivitaConnection I M).ricciTensor p.1 (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
+      (CovariantDerivative.leviCivitaConnection I M).ricciTensor p.1
+        (TauCeti.Manifold.tangentSpaceProdEquiv p u).1
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).1) +
     (letI : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩;
-      (leviCivitaConnection J N).ricciTensor p.2 (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
+      (CovariantDerivative.leviCivitaConnection J N).ricciTensor p.2
+        (TauCeti.Manifold.tangentSpaceProdEquiv p u).2
         (TauCeti.Manifold.tangentSpaceProdEquiv p v).2) := by
   let _ : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨g₁.toRiemannianMetric⟩
   let _ : RiemannianBundle (fun y : N ↦ TangentSpace J y) := ⟨g₂.toRiemannianMetric⟩
@@ -277,7 +311,7 @@ theorem ricciTensor_prodTangentSpace
   let χ : S → ℝ := fun g ↦
     letI := g.val
     letI := g.property
-    (leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v
+    (CovariantDerivative.leviCivitaConnection (I.prod J) (M × N)).ricciTensor p u v
   have heq : A = B := Subtype.ext hg
   exact (congrArg χ heq).trans
     (TauCeti.Manifold.ricciTensor_leviCivitaConnection_prod (I := I) (J := J) p u v)

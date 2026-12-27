@@ -31,6 +31,10 @@ controls the `C^{k+1,α}` norm once its lower order part is controlled.
 * `TauCeti.CkHolderSpaceOn.fderivL`: the derivative `C^{k+1,α}(Ω, F) → C^{k,α}(Ω, E →L[ℝ] F)`,
   with `TauCeti.CkHolderSpaceOn.fderivL_apply` and the bound
   `TauCeti.CkHolderSpaceOn.norm_fderivL_le_one`.
+* `TauCeti.CkHolderSpaceOn.secondFDerivL`: the second derivative
+  `C^{k+2,α}(Ω, F) → C^{k,α}(Ω, E →L[ℝ] E →L[ℝ] F)`, with
+  `TauCeti.CkHolderSpaceOn.secondFDerivL_apply` and the bound
+  `TauCeti.CkHolderSpaceOn.norm_secondFDerivL_le_one`.
 * `TauCeti.CkHolderSpaceOn.norm_eq_norm_toBoundedContinuousFunction_add_norm_fderivL`: the norm of
   `f` is the supremum norm of `f` plus the norm of its derivative.
 -/
@@ -159,6 +163,19 @@ theorem fderivL_apply_eq_fderiv (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E →
   refine (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds x.property) fun y hy ↦ ?_).fderiv_eq
   rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩]
 
+variable (k α Ω F) in
+/-- The second Fréchet derivative, with values in curried continuous bilinear maps. -/
+def secondFDerivL : CkHolderSpaceOn (k + 2) α Ω F →L[ℝ]
+    CkHolderSpaceOn k α Ω (E →L[ℝ] E →L[ℝ] F) :=
+  fderivL k α Ω (E →L[ℝ] F) ∘L fderivL (k + 1) α Ω F
+
+/-- In the domain, the second derivative agrees with the second derivative of the extension. -/
+@[simp]
+theorem secondFDerivL_apply (u : CkHolderSpaceOn (k + 2) α Ω F) (x : Ω) :
+    secondFDerivL k α Ω F u x = fderiv ℝ (fderiv ℝ u.extend) x := by
+  rw [secondFDerivL, ContinuousLinearMap.comp_apply]
+  exact fderivL_apply_eq_fderiv _ (fun y ↦ (fderivL_apply u y).symm) x
+
 /-- The derivative fields of `fderivL f` are those of `f` of one order more, with the last
 variable separated. -/
 @[simp]
@@ -170,6 +187,11 @@ theorem iteratedFDeriv_fderivL (f : CkHolderSpaceOn (k + 1) α Ω F) (i : Fin (k
 /-- The derivative has operator norm at most one. -/
 theorem norm_fderivL_le_one : ‖fderivL k α Ω F‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+/-- The second derivative has operator norm at most one. -/
+theorem norm_secondFDerivL_le_one : ‖secondFDerivL k α Ω F‖ ≤ 1 :=
+  (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    ((mul_le_of_le_one_left (norm_nonneg _) norm_fderivL_le_one).trans norm_fderivL_le_one)
 
 /-- **The norm through the derivative.** The `C^{k+1,α}(Ω)` norm of `f` is the supremum norm of
 `f` plus the `C^{k,α}(Ω)` norm of its derivative `Df`. -/

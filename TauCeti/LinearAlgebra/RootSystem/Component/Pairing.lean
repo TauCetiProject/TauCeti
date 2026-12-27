@@ -27,6 +27,8 @@ holds on the component.
 ## Main definitions
 
 * `RootPairing.componentPairing`: the root pairing of an irreducible component.
+* `RootPairing.corootComponentProj`: the projection of the coweights to the coroot space of an
+  irreducible component, the analogue of `RootPairing.componentProj` for coweights.
 * `RootPairing.Equiv.componentPairingEquiv`: the equivalence of component pairings induced by an
   equivalence of root pairings.
 
@@ -38,8 +40,13 @@ holds on the component.
   `2 ≠ 0` in the field.
 * `RootPairing.componentProj_reflection_of_eq`: the projection onto the component space of `C`
   carries the reflections at roots of `C` to the reflections of the component pairing.
+* `RootPairing.corootComponentProj_eq_iff`: the projection of a coweight to the coroot space of `C`
+  is determined by the values of the roots of `C`.
+* `RootPairing.sum_corootComponentProj`: every coweight is the sum of its component projections.
 * `RootPairing.Equiv.componentPairingEquiv_weightMap_componentProj`: the equivalence of component
   pairings intertwines the projections onto the component spaces.
+* `RootPairing.Equiv.componentPairingEquiv_comp`, `RootPairing.Equiv.componentPairingEquiv_mul`:
+  the equivalences of component pairings induced by equivalences compose like the equivalences.
 
 ## References
 
@@ -181,6 +188,89 @@ instance isReduced_componentPairing [P.IsReduced] : (P.componentPairing C).IsRed
     · exact Subtype.ext h
     · exact Subtype.ext h
 
+/-! ### The projection of coweights to a component -/
+
+/-- The **projection of the coweights to the coroot space of an irreducible component** `C` of a
+root system: the vector of the coroot space of `C` on which the roots of `C` take the same values
+(`RootPairing.corootComponentProj_eq_iff`). It is not defined as `P.flip.componentProj`, since the
+components of `P.flip` are those of `P` only by the propositional equality
+`RootPairing.nonorthogonalGraph_flip`. -/
+noncomputable def corootComponentProj : N →ₗ[K] P.corootComponentSpace C :=
+  (P.componentPairing C).toLinearMap.flip.toPerfPair.symm.toLinearMap ∘ₗ
+    LinearMap.lcomp K K (P.componentSpace C).subtype ∘ₗ P.toLinearMap.flip
+
+/-- The weights in the span of the roots of `C` take the same values on a coweight and on its
+projection to `C`. -/
+@[simp]
+theorem toLinearMap_corootComponentProj (x : P.componentSpace C) (y : N) :
+    P.toLinearMap x (P.corootComponentProj C y : N) = P.toLinearMap x y := by
+  rw [← componentPairing_toLinearMap_apply, corootComponentProj, LinearMap.comp_apply,
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.apply_toPerfPair_flip,
+    LinearMap.lcomp_apply, Submodule.subtype_apply, LinearMap.flip_apply]
+
+/-- The roots of `C` take the same values on a coweight and on its projection to `C`. -/
+theorem root'_corootComponentProj (j : C.supp) (y : N) :
+    (P.componentPairing C).root' j (P.corootComponentProj C y) = P.root' j y := by
+  rw [root', componentPairing_toLinearMap_apply, toLinearMap_corootComponentProj,
+    coe_componentPairing_root]
+
+/-- The value of a root of `C` on the projection of a coweight to `C`, in simp normal form. -/
+@[simp]
+theorem toLinearMap_root_corootComponentProj (j : C.supp) (y : N) :
+    P.toLinearMap (P.root j) (P.corootComponentProj C y : N) = P.root' j y := by
+  rw [root', ← coe_componentPairing_root, toLinearMap_corootComponentProj]
+
+variable {P C} in
+/-- **The projection of a coweight to a component is determined by the values of the roots of the
+component.** -/
+theorem corootComponentProj_eq_iff {y : N} {z : P.corootComponentSpace C} :
+    P.corootComponentProj C y = z ↔
+      ∀ j : C.supp, (P.componentPairing C).root' j z = P.root' j y := by
+  refine ⟨fun h j ↦ by rw [← h, root'_corootComponentProj], fun h ↦ ?_⟩
+  refine (LinearMap.IsPerfPair.bijective_right (P.componentPairing C).toLinearMap).injective
+    (LinearMap.ext_on_range (IsRootSystem.span_root_eq_top (P := P.componentPairing C)) fun j ↦ ?_)
+  rw [LinearMap.flip_apply, LinearMap.flip_apply]
+  exact (P.root'_corootComponentProj C j y).trans (h j).symm
+
+/-- On the coroot space of `C`, the projection to `C` is the identity. -/
+theorem corootComponentProj_apply_of_mem {y : N} (hy : y ∈ P.corootComponentSpace C) :
+    P.corootComponentProj C y = ⟨y, hy⟩ :=
+  corootComponentProj_eq_iff.mpr fun j ↦ by
+    rw [root', componentPairing_toLinearMap_apply, coe_componentPairing_root]
+
+variable {C} in
+/-- The projection to `C` kills the coroot spaces of the other components. -/
+theorem corootComponentProj_apply_of_ne {D : P.Component} (hCD : D ≠ C) {y : N}
+    (hy : y ∈ P.corootComponentSpace D) : P.corootComponentProj C y = 0 :=
+  corootComponentProj_eq_iff.mpr fun j ↦ by
+    rw [map_zero, root'_eq_zero_of_mem_corootComponentSpace (j.property.trans_ne hCD.symm) hy]
+
+/-- The projection of a coroot of `C` is that coroot of the component. -/
+@[simp]
+theorem corootComponentProj_coroot (i : C.supp) :
+    P.corootComponentProj C (P.coroot i) = (P.componentPairing C).coroot i :=
+  (P.corootComponentProj_apply_of_mem C
+    (coroot_mem_corootComponentSpace_of_mem_supp i.property)).trans
+    (Subtype.ext (P.coe_componentPairing_coroot C i).symm)
+
+variable {C} in
+/-- The projection of a coroot of another component vanishes. -/
+theorem corootComponentProj_coroot_of_ne {i : ι} (hi : P.componentOf i ≠ C) :
+    P.corootComponentProj C (P.coroot i) = 0 :=
+  P.corootComponentProj_apply_of_ne hi (coroot_mem_corootComponentSpace i)
+
+/-- **Every coweight is the sum of its component projections.** -/
+theorem sum_corootComponentProj [Fintype P.Component] (y : N) :
+    ∑ C, (P.corootComponentProj C y : N) = y := by
+  suffices h : ∑ C, (P.corootComponentSpace C).subtype ∘ₗ P.corootComponentProj C =
+      LinearMap.id by
+    simpa [LinearMap.sum_apply] using LinearMap.congr_fun h y
+  refine LinearMap.ext_on_range (IsRootSystem.span_coroot_eq_top (P := P)) fun i ↦ ?_
+  rw [LinearMap.sum_apply, Finset.sum_eq_single (P.componentOf i)
+    (fun D _ hD ↦ by simp [P.corootComponentProj_coroot_of_ne hD.symm])
+    (fun h ↦ (h (Finset.mem_univ _)).elim)]
+  simp [P.corootComponentProj_apply_of_mem _ (coroot_mem_corootComponentSpace i)]
+
 end
 
 /-! ### The equivalence of component pairings -/
@@ -255,6 +345,28 @@ theorem componentPairingEquiv_weightMap_componentProj (x : M) :
       rw [← componentEquiv_componentOf]
       exact e.componentEquiv.injective.ne h)]
     simp
+
+/-- **The equivalences of component pairings compose**: for equivalences `f : P ≃ Q` and
+`g : Q ≃ S`, the equivalence of component pairings induced by `g.comp f` is the composite of those
+induced by `f` and by `g`. -/
+@[simp]
+theorem componentPairingEquiv_comp {ι₃ M₃ N₃ : Type*} [AddCommGroup M₃] [Module K M₃]
+    [AddCommGroup N₃] [Module K N₃] {S : RootPairing ι₃ K M₃ N₃} [Finite ι₃] [S.IsRootSystem]
+    (f : P.Equiv Q) (g : Q.Equiv S) {D : Q.Component} {E : S.Component}
+    (hD : f.componentEquiv C = D) (hE : g.componentEquiv D = E) :
+    (g.componentPairingEquiv D hE).comp (f.componentPairingEquiv C hD) =
+      (g.comp f).componentPairingEquiv C (by subst hD hE; exact C.ind fun i ↦ by simp) := by
+  ext <;> simp
+
+/-- The equivalences of component pairings induced by automorphisms `σ` and `τ` compose to the one
+induced by `σ * τ`: the case `Q = S = P` of
+`RootPairing.Equiv.componentPairingEquiv_comp`. -/
+theorem componentPairingEquiv_mul (σ τ : P.Aut) {D E : P.Component} (hD : τ.componentEquiv C = D)
+    (hE : σ.componentEquiv D = E) :
+    (σ.componentPairingEquiv D hE).comp (τ.componentPairingEquiv C hD) =
+      (σ * τ).componentPairingEquiv C
+        (by rw [componentEquiv_mul, Equiv.Perm.mul_apply, hD, hE]) :=
+  componentPairingEquiv_comp C τ σ hD hE
 
 end Equiv
 

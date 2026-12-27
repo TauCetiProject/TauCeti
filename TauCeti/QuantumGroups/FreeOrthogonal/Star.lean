@@ -191,6 +191,13 @@ theorem map_star_fundamentalMatrix : (fundamentalMatrix F).map star = conjFundam
   ext i j
   simp
 
+/-- The fundamental matrix is the entrywise adjoint of the conjugate fundamental matrix. -/
+@[simp]
+theorem map_star_conjFundamentalMatrix :
+    (conjFundamentalMatrix F).map star = fundamentalMatrix F := by
+  ext i j
+  simp
+
 /-- The matrix adjoint of the fundamental matrix is `ūᵀ`. -/
 theorem star_fundamentalMatrix : star (fundamentalMatrix F) = (conjFundamentalMatrix F)ᵀ := by
   rw [star_eq_conjTranspose, conjTranspose, transpose_map, map_star_fundamentalMatrix]

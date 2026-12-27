@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Field.Subfield.Basic
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.InformationTheory.Coding.InformationSet
 
+import TauCeti.InformationTheory.Coding.Systematic.Basic
 import TauCeti.LinearAlgebra.Span.IntegralDescent
 
 /-!
@@ -49,6 +52,9 @@ intersections of subfields.
   of `W` with coordinates in `F` on an information set has all its coordinates in `F`.
 * `Submodule.isDefinedOver_iff_of_isInformationSet`: `W` is defined over `F` exactly when the
   basis of `W` dual to a finite information set has all coordinates in `F`.
+* `Submodule.IsDefinedOver.exists_vecMul_map_eq_zero`: a subspace of dimension at most
+  `#ι - k` defined over `F` is killed by `k` linear forms with coefficients in `F` whose matrix has
+  an identity `k × k` submatrix.
 * `Submodule.isDefinedOver_iInf_iff`, `Submodule.isDefinedOver_inf_iff`: a finite-dimensional
   subspace is defined over an intersection of subfields exactly when it is defined over each.
 * `Submodule.isDefinedOver_span_singleton_iff`: a line spanned by a vector with a coordinate
@@ -63,6 +69,7 @@ intersections of subfields.
 public section
 
 open Set
+open scoped Matrix
 
 namespace Submodule
 
@@ -178,6 +185,41 @@ theorem isDefinedOver_iff_of_isInformationSet [DecidableEq ι] {s : Set ι} [Fin
       simpa [hs.basis_apply] using h j i
     · rw [range_comp' Subtype.val hs.basis, ← W.coe_subtype, span_image, hs.basis.span_eq,
         map_subtype_top]
+
+/-- **Linear forms cutting out a rational subspace.** Let `W` be defined over `F`. If
+`k + dim W ≤ #ι`, then `W` is killed by the `k` linear forms given by the columns of a matrix `B`
+with entries in `F` that has the identity as a `k × k` submatrix. -/
+theorem IsDefinedOver.exists_vecMul_map_eq_zero [Fintype ι] (hW : W.IsDefinedOver F) {k : ℕ}
+    (hk : k + Module.finrank K W ≤ Fintype.card ι) :
+    ∃ (B : Matrix ι (Fin k) F) (g : Fin k → ι), B.submatrix g id = 1 ∧
+      ∀ y ∈ W, y ᵥ* B.map (algebraMap F K) = 0 := by
+  classical
+  -- The systematic parity-check matrix `H` for an information set `s` of `W` has entries in `F`.
+  obtain ⟨s, hsf, hs⟩ := TauCeti.exists_isInformationSet W
+  have := hsf.to_subtype
+  have hw := (isDefinedOver_iff_of_isInformationSet hs).1 hW
+  have hF (r : ↥sᶜ) (l : ι) : hs.parityCheckMatrix r l ∈ F := by
+    by_cases hl : l ∈ s
+    · rw [hs.parityCheckMatrix_apply r ⟨l, hl⟩, hs.generatorMatrix_apply]
+      exact F.neg_mem (hw _ _)
+    · rw [hs.parityCheckMatrix_apply_compl r ⟨l, hl⟩, Matrix.one_apply]
+      split_ifs <;> simp [F.one_mem]
+  have hcard : Fintype.card s = Module.finrank K W := by
+    rw [Set.fintypeCard_eq_ncard, hs.ncard_eq_finrank]
+  obtain ⟨g⟩ : Nonempty (Fin k ↪ ↥sᶜ) := by
+    rw [Function.Embedding.nonempty_iff_card_le, Fintype.card_fin, Fintype.card_compl_set]
+    omega
+  -- Take `k` of its rows.
+  refine ⟨.of fun l i ↦ ⟨hs.parityCheckMatrix (g i) l, hF _ _⟩, fun i ↦ g i, ?_, fun y hy ↦ ?_⟩
+  · ext i j
+    simp [Matrix.one_apply, g.injective.eq_iff, eq_comm, apply_ite]
+  · rw [← hs.checkedBy_parityCheckMatrix, Matrix.mem_checkedBy_iff] at hy
+    have hB : (Matrix.of fun l i ↦ (⟨hs.parityCheckMatrix (g i) l, hF _ _⟩ : F)).map
+        (algebraMap F K) = (hs.parityCheckMatrix.submatrix g (Equiv.refl ι))ᵀ := by
+      ext l i
+      simp [Subfield.algebraMap_ofSubfield]
+    rw [hB, Matrix.vecMul_transpose, Matrix.submatrix_mulVec_equiv, Equiv.refl_symm,
+      Equiv.coe_refl, Function.comp_id, hy, Pi.zero_comp]
 
 /-- **Descent through an intersection of subfields.** A finite-dimensional subspace of `ι → K` is
 defined over the intersection of a family of subfields exactly when it is defined over each of

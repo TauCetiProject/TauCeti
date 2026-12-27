@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.Congruence.SplitForm.Even
+public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.RootSubgroup.Basic
+public import TauCeti.Examples.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.ShortRootSubgroup
 
 /-!
 # Examples of `ker(det) ⊆ O(q_l)` for the split form `q_l`
@@ -20,10 +22,11 @@ and on its comparison with `SO_l^J` for the standard split form `q_l`
 * For `l = 2`, `q₂ = x₀x₁`: over a ring in which `2` is invertible, the points of
   `ker(det) ⊆ O(q₂) = SO_2^J` are the diagonal matrices `diag(t, t⁻¹)`, the points of `𝔾_m`.
 * For `l = 3`, `q₃ = x₀x₂ + x₁²`: the root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` has
-  determinant one and preserves `q₃` over every ring, and over a ring in which `2` is invertible
-  its conjugate `δ⁻¹ x_{ε₁}(a) δ` by `δ = diag(2, 1, 1)` is the matrix with rows `(1, a, -a²/2)`,
-  `(0, 1, -a)`, `(0, 0, 1)`, a point of `SO_3^J`; its entry `-a²/2` is why the comparison needs
-  `2` inverted.
+  determinant one and preserves `q₃` over every ring
+  (`TauCeti.AntidiagonalSpecialOrthogonal.splitFormRootMatrix`), and over a ring in which `2` is
+  invertible its conjugate `δ⁻¹ x_{ε₁}(a) δ` by `δ = diag(2, 1, 1)` is the matrix with rows
+  `(1, a, -a²/2)`, `(0, 1, -a)`, `(0, 0, 1)`, a point of `SO_3^J`; its entry `-a²/2` is why the
+  comparison needs `2` inverted.
 -/
 
 public section
@@ -88,36 +91,37 @@ example {A : Type*} [CommRing A] [Invertible (2 : A)] (g : GL (Fin 2) A) :
 
 /-! ### `l = 3`: the root map `x_{ε₁}` -/
 
-/-- The root map `x_{ε₁}(a) = I + 2a E₀₁ - a E₁₂ - a² E₀₂` of `q₃`, as an invertible matrix. -/
-noncomputable def rootMapThree {A : Type*} [CommRing A] (a : A) : GL (Fin 3) A :=
-  GeneralLinearGroup.mk'' !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] (by simp [det_fin_three])
+/-- The short root matrix `x_{ε₁}(a)` of `q₃` is `I + 2a E₀₁ - a E₁₂ - a² E₀₂`. -/
+theorem splitFormRootMatrix_short_shortRootIndexThree {A : Type*} [CommRing A] (a : A) :
+    splitFormRootMatrix (.short shortRootIndexThree) a =
+      !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] := by
+  rw [splitFormRootMatrix_short, splitFormShortRootMatrix_def]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [sq]
 
-/-- The matrix of `x_{ε₁}(a)`. -/
-@[simp]
-theorem coe_rootMapThree {A : Type*} [CommRing A] (a : A) :
-    (rootMapThree a : Matrix (Fin 3) (Fin 3) A) = !![1, 2 * a, -a ^ 2; 0, 1, -a; 0, 0, 1] := by
-  simp [rootMapThree]
-
-/-- **`x_{ε₁}(a)` is a point of `ker(det) ⊆ O(q₃)`** over every commutative ring: the image of
-`(x₀, x₁, x₂)` is `(x₀ + 2a x₁ - a² x₂, x₁ - a x₂, x₂)`, and
+/-- **`x_{ε₁}(a)` preserves `q₃`** over every commutative ring: the image of `(x₀, x₁, x₂)` is
+`(x₀ + 2a x₁ - a² x₂, x₁ - a x₂, x₂)`, and
 `(x₀ + 2a x₁ - a² x₂) x₂ + (x₁ - a x₂)² = x₀x₂ + x₁²`. -/
-theorem rootMapThree_mem_detKernelPointsSubgroup {A : Type*} [CommRing A] (a : A) :
-    rootMapThree a ∈ QuadraticOrthogonal.detKernelPointsSubgroup ℤ 3 (splitForm ℤ 3) A := by
-  refine (QuadraticOrthogonal.mem_detKernelPointsSubgroup_iff _).mpr ⟨?_, ?_⟩
-  · refine (QuadraticOrthogonal.mem_pointsSubgroup_iff _).mpr fun x ↦ ?_
-    simp only [TauCeti.QuadraticForm.baseChangeForm_splitForm, splitForm_apply, coe_rootMapThree,
-      Fin.sum_univ_three, show Fin.rev (0 : Fin 3) = 2 from rfl,
-      show Fin.rev (1 : Fin 3) = 1 from rfl, show Fin.rev (2 : Fin 3) = 0 from rfl]
-    simp [mulVec, dotProduct, Fin.sum_univ_three]
-    ring
-  · simp [det_fin_three]
+example {A : Type*} [CommRing A] (a x₀ x₁ x₂ : A) :
+    splitFormRootMatrix (.short shortRootIndexThree) a *ᵥ ![x₀, x₁, x₂] =
+        ![x₀ + 2 * a * x₁ - a ^ 2 * x₂, x₁ - a * x₂, x₂] ∧
+      splitForm A 3 ![x₀ + 2 * a * x₁ - a ^ 2 * x₂, x₁ - a * x₂, x₂] =
+        splitForm A 3 ![x₀, x₁, x₂] := by
+  have h : splitFormRootMatrix (.short shortRootIndexThree) a *ᵥ ![x₀, x₁, x₂] =
+      ![x₀ + 2 * a * x₁ - a ^ 2 * x₂, x₁ - a * x₂, x₂] := by
+    rw [splitFormRootMatrix_short_shortRootIndexThree]
+    ext i
+    fin_cases i <;> simp [mulVec, dotProduct, Fin.sum_univ_three] <;> ring
+  exact ⟨h, h ▸ splitForm_splitFormRootMatrix_mulVec _ _ _⟩
 
 /-- **`δ⁻¹ x_{ε₁}(a) δ` has rows `(1, a, -a²/2)`, `(0, 1, -a)`, `(0, 0, 1)`**, over a ring in which
 `2` is invertible. -/
 example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
-    (((splitDelta A 3)⁻¹ * rootMapThree a * splitDelta A 3 : GL (Fin 3) A) :
+    (((splitDelta A 3)⁻¹ * splitFormRootHom (.short shortRootIndexThree) A (.ofAdd a) *
+        splitDelta A 3 : GL (Fin 3) A) :
         Matrix (Fin 3) (Fin 3) A) = !![1, a, -(⅟2 * a ^ 2); 0, 1, -a; 0, 0, 1] := by
-  rw [Units.val_mul, Units.val_mul, coe_splitDelta_inv, coe_splitDelta]
+  rw [Units.val_mul, Units.val_mul, coe_splitDelta_inv, coe_splitDelta, coe_splitFormRootHom,
+    toAdd_ofAdd, splitFormRootMatrix_short_shortRootIndexThree]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [splitScale_apply, Matrix.mul_apply, Fin.sum_univ_three]
@@ -125,8 +129,9 @@ example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
 /-- **`δ⁻¹ x_{ε₁}(a) δ` is a point of `SO_3^J`**, over a ring in which `2` is invertible, by the
 comparison `SO_3^J ≅ ker(det) ⊆ O(q₃)`. -/
 example {A : Type*} [CommRing A] [Invertible (2 : A)] (a : A) :
-    (splitDelta A 3)⁻¹ * rootMapThree a * splitDelta A 3 ∈ pointsSubgroup 3 A :=
+    (splitDelta A 3)⁻¹ * splitFormRootHom (.short shortRootIndexThree) A (.ofAdd a) *
+      splitDelta A 3 ∈ pointsSubgroup 3 A :=
   (mem_detKernelPointsSubgroup_splitForm_iff (R := ℤ) _).mp
-    (rootMapThree_mem_detKernelPointsSubgroup a)
+    (splitFormRootHom_mem_detKernelPointsSubgroup _ ℤ _)
 
 end TauCeti.AntidiagonalSpecialOrthogonal
