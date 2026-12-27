@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.CategoryTheory.Generator.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Separating families and cohomology in the derived category
@@ -15,10 +16,13 @@ Let `C` be an abelian category with a separating family of objects. The cohomolo
 of `D(C)` in degree `n` is detected by the morphisms `S[-n] ⟶ X` from the objects `S` of the family
 placed in degree `n`.
 
-## Main result
+## Main results
 
 * `DerivedCategory.isZero_homologyFunctor_obj_of_isSeparating`: if all these morphisms are zero,
   then `Hⁿ(X) = 0`.
+* `DerivedCategory.isZero_of_isSeparating`: if this holds in every degree, then `X = 0`.
+* `DerivedCategory.isZero_of_isSeparator_of_forall_shift_hom_eq_zero`: the shifts of a separator of
+  `C`, placed in degree zero, detect zero objects.
 -/
 
 public section
@@ -54,5 +58,22 @@ theorem isZero_homologyFunctor_obj_of_isSeparating {P : ObjectProperty C} (hP : 
     simp [← cancel_mono (K.iCycles n), g]
   rw [← hc, Category.assoc, ← homologyπ_naturality, hgn]
   simp
+
+/-- **A separating family detects zero objects.** If every morphism `S[-n] ⟶ X` with `S` in the
+separating family `P` and `n : ℤ` is zero, then `X` is zero. -/
+theorem isZero_of_isSeparating {P : ObjectProperty C} (hP : P.IsSeparating) {X : DerivedCategory C}
+    (h : ∀ (n : ℤ) (S : C), P S → ∀ f : (singleFunctor C n).obj S ⟶ X, f = 0) : IsZero X :=
+  (isZero_iff_forall_isZero_homologyFunctor_obj X).2 fun n ↦
+    isZero_homologyFunctor_obj_of_isSeparating hP (h n)
+
+/-- The shifts of a separator of `C`, placed in degree zero, detect zero objects in the unbounded
+derived category. -/
+theorem isZero_of_isSeparator_of_forall_shift_hom_eq_zero {X : DerivedCategory C} {S : C}
+    (hS : IsSeparator S) (h : ∀ (k : ℤ) (f : ((singleFunctor C 0).obj S)⟦k⟧ ⟶ X), f = 0) :
+    IsZero X := by
+  refine isZero_of_isSeparating hS fun n S' hS' f ↦ ?_
+  obtain rfl : S' = S := (show S = S' by simpa using hS').symm
+  let s := ((singleFunctors C).shiftIso (-n) n 0 (by lia)).app S'
+  exact (cancel_epi s.hom).1 (by simpa using h (-n) (s.hom ≫ f))
 
 end DerivedCategory

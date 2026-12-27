@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
-import Mathlib.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 
 /-!
 # Cohomology of the truncations of the canonical t-structure
@@ -131,23 +131,6 @@ lemma isLE_obj₁_of_epi_of_isIso (T : Pretriangulated.Triangle (DerivedCategory
     infer_instance
 
 open HomologicalComplex ComplexShape in
-/-- If a complex `K` has no cohomology in degrees `< p`, then neither has its brutal truncation in
-degrees `≤ p`. -/
-private lemma isGE_Q_obj_stupidTrunc (K : CochainComplex C ℤ) (p : ℤ) (hK : (Q.obj K).IsGE p) :
-    (Q.obj (K.stupidTrunc (embeddingUpIntLE p))).IsGE p := by
-  let E := embeddingUpIntLE p
-  rw [isGE_Q_obj_iff, CochainComplex.isGE_iff] at hK ⊢
-  refine fun i hi ↦ (quasiIsoAt_iff_exactAt (K.πStupidTrunc E) i (hK i hi)).1 ?_
-  have hiso (j : ℤ) (hj : j ≤ p) : IsIso ((K.πStupidTrunc E).f j) :=
-    K.isIso_πStupidTrunc_f E (i := (p - j).toNat) (by simp [E]; lia)
-  rw [quasiIsoAt_iff' _ (i - 1) i (i + 1) (by simp) (by simp)]
-  let φ := (shortComplexFunctor' C _ (i - 1) i (i + 1)).map (K.πStupidTrunc E)
-  have : IsIso φ.τ₁ := hiso _ (by lia)
-  have : IsIso φ.τ₂ := hiso _ (by lia)
-  have : IsIso φ.τ₃ := hiso _ (by lia)
-  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
-
-open HomologicalComplex ComplexShape in
 /-- A morphism from an object `≥ p` to an object `≤ p` of the derived category factors through an
 object of `C` placed in degree `p`. The proof represents the morphism by a chain map `K ⟶ L` with
 `L` zero in degrees `> p`; it factors through the brutal truncation of `K` in degrees `≤ p`. -/
@@ -158,7 +141,9 @@ lemma exists_comp_singleFunctor_eq {Y X : DerivedCategory C} (p : ℤ) [Y.IsGE p
   obtain ⟨L, _, ⟨e'⟩⟩ := X.exists_iso_Q_obj_of_isLE p
   obtain ⟨K, s, _, g, hg⟩ := right_fac (e.inv ≫ f ≫ e'.hom)
   let E := embeddingUpIntLE p
-  have := isGE_Q_obj_stupidTrunc K p (t.isGE_of_iso (e ≪≫ (asIso (Q.map s)).symm) p)
+  have : K.IsGE p := (isGE_Q_obj_iff K p).1 (t.isGE_of_iso (e ≪≫ (asIso (Q.map s)).symm) p)
+  have : (Q.obj (K.stupidTrunc E)).IsGE p :=
+    (isGE_Q_obj_iff _ p).2 (K.isGE_stupidTrunc_embeddingUpIntLE p)
   have : CochainComplex.IsStrictlyLE (K.stupidTrunc E) p :=
     inferInstanceAs ((K.stupidTrunc E).IsStrictlySupported E)
   have : L.IsStrictlySupported E := inferInstanceAs (L.IsStrictlyLE p)

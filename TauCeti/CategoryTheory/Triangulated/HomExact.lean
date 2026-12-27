@@ -40,6 +40,8 @@ injectivity of composition with each of the first two maps of `T`.
   `CategoryTheory.Pretriangulated.Triangle.comp_mor₂_injective` and
   `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective`: injectivity of composition with
   `X₁ ⟶ X₂` or `X₂ ⟶ X₃` when one Hom group vanishes.
+* `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective_of_surjective`: injectivity of
+  postcomposition with `X₁ ⟶ X₂` on morphisms from `A` when the morphisms `A⟦1⟧ ⟶ X₃` lift to `X₂`.
 -/
 
 public section
@@ -118,5 +120,18 @@ theorem Triangle.comp_mor₁_injective (T : Triangle C) (hT : T ∈ distTriang C
     (h : ∀ φ : A ⟶ T.obj₃⟦(-1 : ℤ)⟧, φ = 0) :
     Function.Injective fun f : A ⟶ T.obj₁ ↦ f ≫ T.mor₁ := by
   simpa using T.invRotate.comp_mor₂_injective (inv_rot_of_distTriang _ hT) (by simpa using h)
+
+/-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧`, postcomposition with `X₁ ⟶ X₂` is
+injective on morphisms `A ⟶ X₁` when every morphism `A⟦1⟧ ⟶ X₃` lifts along `X₂ ⟶ X₃`. -/
+theorem Triangle.comp_mor₁_injective_of_surjective (T : Triangle C) (hT : T ∈ distTriang C) {A : C}
+    (h : Function.Surjective fun w : A⟦(1 : ℤ)⟧ ⟶ T.obj₂ ↦ w ≫ T.mor₂) :
+    Function.Injective fun f : A ⟶ T.obj₁ ↦ f ≫ T.mor₁ := by
+  refine fun f g hfg ↦ sub_eq_zero.1 ((CategoryTheory.shiftFunctor C (1 : ℤ)).map_injective ?_)
+  have hf : (f - g) ≫ T.mor₁ = 0 := by rw [sub_comp]; exact sub_eq_zero.2 hfg
+  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₁ _ hT ((f - g)⟦(1 : ℤ)⟧') (by
+    rw [← Functor.map_comp, hf, Functor.map_zero])
+  obtain ⟨w, rfl⟩ := h u
+  rw [hu, Functor.map_zero]
+  simp [comp_distTriang_mor_zero₂₃ _ hT]
 
 end CategoryTheory.Pretriangulated

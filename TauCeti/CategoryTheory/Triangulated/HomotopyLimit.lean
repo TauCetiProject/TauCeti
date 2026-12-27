@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.CategoryTheory.Preadditive.Tower.Difference
+import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
 # Morphisms into the homotopy limit of a tower
@@ -30,18 +31,6 @@ open Limits Opposite Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] (F : ℕᵒᵖ ⥤ C)
   [HasProduct fun n : ℕ ↦ F.obj (op n)] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-/-- In a distinguished triangle `X₁ ⟶ X₂ ⟶ X₃ ⟶ X₁⟦1⟧` such that every morphism `T⟦1⟧ ⟶ X₃` lifts
-along `X₂ ⟶ X₃`, a morphism `T ⟶ X₁` is zero if its composite with `X₁ ⟶ X₂` is zero. -/
-private lemma eq_zero_of_comp_mor₁_eq_zero {T : C} (X : Triangle C) (hX : X ∈ distTriang C)
-    (h : Function.Surjective fun w : T⟦(1 : ℤ)⟧ ⟶ X.obj₂ ↦ w ≫ X.mor₂)
-    (f : T ⟶ X.obj₁) (hf : f ≫ X.mor₁ = 0) : f = 0 := by
-  refine (shiftFunctor C (1 : ℤ)).map_injective ?_
-  obtain ⟨g, hg⟩ := Triangle.coyoneda_exact₁ _ hX (f⟦(1 : ℤ)⟧') (by
-    rw [← Functor.map_comp, hf, Functor.map_zero])
-  obtain ⟨w, rfl⟩ := h g
-  rw [hg, Functor.map_zero]
-  simp [comp_distTriang_mor_zero₂₃ _ hX]
 
 /-- Let `L ⟶ ∏ₙ Fₙ ⟶ ∏ₙ Fₙ ⟶ L⟦1⟧` be a distinguished triangle whose second map is the
 product–difference map of the tower `F`. Suppose that for all `r ≥ k` every morphism from `T` to a
@@ -87,9 +76,9 @@ theorem hom_eq_zero_of_distTriang_towerDifference {T L K : C} {k : ℕ}
       | self => exact hak
       | of_succ j hj ih => rw [← hcomp j, ← Category.assoc, ih, zero_comp]
   -- Hence `T ⟶ K ⟶ L` is zero, and so is `T ⟶ K`.
-  refine eq_zero_of_comp_mor₁_eq_zero _ hK hlift f
-    (eq_zero_of_comp_mor₁_eq_zero _ hL (fun y ↦ ?_) (f ≫ a) (by simpa using haι))
-  obtain ⟨x, -, hx⟩ := F.exists_comp_towerDifference_eq k hsurj 0 y
-  exact ⟨x, hx⟩
+  have hfa : f ≫ a = 0 := Triangle.comp_mor₁_injective_of_surjective _ hL
+    (fun y ↦ (F.exists_comp_towerDifference_eq k hsurj 0 y).imp fun _ hx ↦ hx.2)
+    (by simpa using haι)
+  exact Triangle.comp_mor₁_injective_of_surjective _ hK hlift (by simpa using hfa)
 
 end CategoryTheory.Functor
