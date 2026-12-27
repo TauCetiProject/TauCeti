@@ -119,7 +119,7 @@ theorem homOrthogonal_quotientFunctor_obj_jacobsonRadicalIdeal {κ : Type*} {t :
       (jacobsonRadicalIdeal C).quotientFunctor.obj (t l)) : f = 0 := by
     obtain ⟨f, rfl⟩ := (jacobsonRadicalIdeal C).quotientFunctor.map_surjective f
     rw [MorphismIdeal.quotientFunctor_map_eq_zero_iff, jacobsonRadicalIdeal_hom, hrad hkl]
-    trivial
+    exact AddSubgroup.mem_top _
   exact ⟨fun f g ↦ (h0 f).trans (h0 g).symm⟩
 
 /-- The kernel of the ring map `End X →+* End_{C ⧸ J(C)} X` is the Jacobson radical of `End X`. -/
