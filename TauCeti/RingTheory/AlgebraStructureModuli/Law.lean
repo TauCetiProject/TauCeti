@@ -63,12 +63,15 @@ structure Law (A : Type u) (P : Type v) [CommSemiring A] [AddCommMonoid P] [Modu
 
 namespace Law
 
+attribute [simp] one_mul
+
 section CommSemiring
 
 variable {A : Type u} {P : Type v} {Q : Type w} {R : Type x} [CommSemiring A]
   [AddCommMonoid P] [Module A P] [AddCommMonoid Q] [Module A Q] [AddCommMonoid R] [Module A R]
 
 /-- The unit of a law is neutral on the right. -/
+@[simp]
 protected theorem mul_one (L : Law A P) (x : P) : L.mul x L.one = x := by
   rw [L.mul_comm, L.one_mul]
 
@@ -162,21 +165,21 @@ theorem ofAlgebra_one {B : Type v} [CommSemiring B] [Algebra A B] : (ofAlgebra A
 
 /-- Transport of a law along a linear equivalence `e`. The new unit is `e` of the old one, and the
 new product of `x` and `y` is `e (μ (e⁻¹ x) (e⁻¹ y))`. -/
-def changeBasis (e : P ≃ₗ[A] Q) (L : Law A P) : Law A Q where
+def changeBasis (L : Law A P) (e : P ≃ₗ[A] Q) : Law A Q where
   mul := (L.mul.compl₁₂ e.symm.toLinearMap e.symm.toLinearMap).compr₂ e.toLinearMap
   one := e L.one
   mul_assoc x y z := by simp [L.mul_assoc]
   mul_comm x y := by simp [L.mul_comm (e.symm x)]
-  one_mul x := by simp [L.one_mul]
+  one_mul x := by simp
 
 /-- The unit of a transported law. -/
 @[simp]
-theorem changeBasis_one (e : P ≃ₗ[A] Q) (L : Law A P) : (L.changeBasis e).one = e L.one :=
+theorem changeBasis_one (L : Law A P) (e : P ≃ₗ[A] Q) : (L.changeBasis e).one = e L.one :=
   (rfl)
 
 /-- The multiplication of a transported law. -/
 @[simp]
-theorem changeBasis_mul_apply (e : P ≃ₗ[A] Q) (L : Law A P) (x y : Q) :
+theorem changeBasis_mul_apply (L : Law A P) (e : P ≃ₗ[A] Q) (x y : Q) :
     (L.changeBasis e).mul x y = e (L.mul (e.symm x) (e.symm y)) :=
   (rfl)
 
@@ -188,7 +191,7 @@ theorem changeBasis_refl (L : Law A P) : L.changeBasis (.refl A P) = L := by
 
 /-- Transport along a composite is the composite of the transports. -/
 @[simp]
-theorem changeBasis_trans (e : P ≃ₗ[A] Q) (f : Q ≃ₗ[A] R) (L : Law A P) :
+theorem changeBasis_trans (L : Law A P) (e : P ≃ₗ[A] Q) (f : Q ≃ₗ[A] R) :
     L.changeBasis (e.trans f) = (L.changeBasis e).changeBasis f := by
   ext
   simp
@@ -206,34 +209,34 @@ theorem changeBasis_eq_iff {e : P ≃ₗ[A] Q} {L : Law A P} {L' : Law A Q} :
 instance : MulAction (P ≃ₗ[A] P) (Law A P) where
   smul e L := L.changeBasis e
   one_smul := changeBasis_refl
-  mul_smul e f L := changeBasis_trans f e L
+  mul_smul e f L := L.changeBasis_trans f e
 
 /-- The action of a module automorphism is the transport of laws. -/
-theorem smul_def (e : P ≃ₗ[A] P) (L : Law A P) : e • L = L.changeBasis e :=
+theorem smul_def (L : Law A P) (e : P ≃ₗ[A] P) : e • L = L.changeBasis e :=
   (rfl)
 
 /-- The unit of `e • L` is the image of the unit of `L`. -/
 @[simp]
-theorem smul_one (e : P ≃ₗ[A] P) (L : Law A P) : (e • L).one = e L.one := by
+theorem smul_one (L : Law A P) (e : P ≃ₗ[A] P) : (e • L).one = e L.one := by
   rw [smul_def, changeBasis_one]
 
 /-- The multiplication of `e • L`. -/
 @[simp]
-theorem smul_mul_apply (e : P ≃ₗ[A] P) (L : Law A P) (x y : P) :
+theorem smul_mul_apply (L : Law A P) (e : P ≃ₗ[A] P) (x y : P) :
     (e • L).mul x y = e (L.mul (e.symm x) (e.symm y)) := by
   rw [smul_def, changeBasis_mul_apply]
 
 /-- A linear equivalence that carries `L` to `L'` is an isomorphism of their algebras. -/
-def algEquivOfChangeBasisEq {L : Law A P} {L' : Law A Q} (e : P ≃ₗ[A] Q)
+def algEquivOfChangeBasisEq (L : Law A P) {L' : Law A Q} (e : P ≃ₗ[A] Q)
     (he : L.changeBasis e = L') : L.Carrier ≃ₐ[A] L'.Carrier :=
   .ofLinearEquiv (L.toCarrier.symm.trans (e.trans L'.toCarrier))
     fun x y ↦ by simp [changeBasis_eq_iff.mp he]
 
 /-- The algebra isomorphism of a linear equivalence that carries `L` to `L'`, on elements. -/
 @[simp]
-theorem algEquivOfChangeBasisEq_toCarrier {L : Law A P} {L' : Law A Q} (e : P ≃ₗ[A] Q)
+theorem algEquivOfChangeBasisEq_toCarrier (L : Law A P) {L' : Law A Q} (e : P ≃ₗ[A] Q)
     (he : L.changeBasis e = L') (x : P) :
-    algEquivOfChangeBasisEq e he (L.toCarrier x) = L'.toCarrier (e x) :=
+    L.algEquivOfChangeBasisEq e he (L.toCarrier x) = L'.toCarrier (e x) :=
   (rfl)
 
 /-- **Isomorphisms of algebras are the linear equivalences that carry one law to the other.** -/
@@ -241,7 +244,7 @@ def algEquivEquiv (L : Law A P) (L' : Law A Q) :
     (L.Carrier ≃ₐ[A] L'.Carrier) ≃ {e : P ≃ₗ[A] Q // L.changeBasis e = L'} where
   toFun f := ⟨L.toCarrier.trans (f.toLinearEquiv.trans L'.toCarrier.symm),
     changeBasis_eq_iff.mpr fun x y ↦ L'.toCarrier.injective (by simp)⟩
-  invFun e := algEquivOfChangeBasisEq e.val e.property
+  invFun e := L.algEquivOfChangeBasisEq e.val e.property
   left_inv f := AlgEquiv.ext <| L.toCarrier.surjective.forall.mpr fun x ↦ by simp
   right_inv e := by ext; simp
 
@@ -255,7 +258,7 @@ theorem algEquivEquiv_apply_coe_apply (L : Law A P) (L' : Law A Q) (f : L.Carrie
 @[simp]
 theorem algEquivEquiv_symm_apply (L : Law A P) (L' : Law A Q)
     (e : {e : P ≃ₗ[A] Q // L.changeBasis e = L'}) :
-    (algEquivEquiv L L').symm e = algEquivOfChangeBasisEq e.val e.property :=
+    (algEquivEquiv L L').symm e = L.algEquivOfChangeBasisEq e.val e.property :=
   (rfl)
 
 /-- The algebra of the law of `B` is `B`. -/
@@ -278,17 +281,23 @@ theorem mem_orbit_iff_nonempty_algEquiv {L L' : Law A P} :
 
 end CommSemiring
 
+section AddCommGroup
+
+variable {A : Type u} {P : Type v} [CommSemiring A] [AddCommGroup P] [Module A P]
+
+/-- The algebra of a law on an additive group is a commutative ring. -/
+instance (L : Law A P) : CommRing L.Carrier :=
+  { (inferInstanceAs (AddCommGroup P) : AddCommGroup L.Carrier),
+    (inferInstance : CommSemiring L.Carrier) with }
+
+end AddCommGroup
+
 /-! ### Étale laws -/
 
 section CommRing
 
 variable {A : Type u} {P : Type v} {Q : Type w} [CommRing A] [AddCommGroup P] [Module A P]
   [AddCommGroup Q] [Module A Q]
-
-/-- Over a commutative ring, the algebra of a law on an additive group is a commutative ring. -/
-instance (L : Law A P) : CommRing L.Carrier :=
-  { (inferInstanceAs (AddCommGroup P) : AddCommGroup L.Carrier),
-    (inferInstance : CommSemiring L.Carrier) with }
 
 /-- A law is étale if its algebra is étale over `A`. -/
 def IsEtale (L : Law A P) : Prop := Algebra.Etale A L.Carrier
@@ -297,7 +306,7 @@ def IsEtale (L : Law A P) : Prop := Algebra.Etale A L.Carrier
 theorem isEtale_iff (L : Law A P) : L.IsEtale ↔ Algebra.Etale A L.Carrier := Iff.rfl
 
 /-- If the algebra of a law is isomorphic to `B`, then the law is étale exactly when `B` is. -/
-theorem isEtale_congr {B : Type w} [CommRing B] [Algebra A B] {L : Law A P}
+theorem isEtale_congr (L : Law A P) {B : Type w} [CommRing B] [Algebra A B]
     (e : L.Carrier ≃ₐ[A] B) : L.IsEtale ↔ Algebra.Etale A B :=
   ⟨fun h ↦ have := L.isEtale_iff.mp h; .of_equiv e, fun _ ↦ L.isEtale_iff.mpr (.of_equiv e.symm)⟩
 
@@ -305,18 +314,18 @@ theorem isEtale_congr {B : Type w} [CommRing B] [Algebra A B] {L : Law A P}
 @[simp]
 theorem isEtale_ofAlgebra_iff {B : Type v} [CommRing B] [Algebra A B] :
     (ofAlgebra A B).IsEtale ↔ Algebra.Etale A B :=
-  isEtale_congr (ofAlgebraEquiv A B)
+  (ofAlgebra A B).isEtale_congr (ofAlgebraEquiv A B)
 
 /-- Transport along a linear equivalence preserves and reflects étale laws. -/
 @[simp]
-theorem isEtale_changeBasis_iff (e : P ≃ₗ[A] Q) (L : Law A P) :
+theorem isEtale_changeBasis_iff (L : Law A P) (e : P ≃ₗ[A] Q) :
     (L.changeBasis e).IsEtale ↔ L.IsEtale :=
-  (isEtale_congr (algEquivOfChangeBasisEq e rfl)).symm
+  (L.isEtale_congr (L.algEquivOfChangeBasisEq e rfl)).symm
 
 /-- The action of the module automorphisms preserves and reflects étale laws. -/
 @[simp]
-theorem isEtale_smul_iff (e : P ≃ₗ[A] P) (L : Law A P) : (e • L).IsEtale ↔ L.IsEtale :=
-  isEtale_changeBasis_iff e L
+theorem isEtale_smul_iff (L : Law A P) (e : P ≃ₗ[A] P) : (e • L).IsEtale ↔ L.IsEtale :=
+  L.isEtale_changeBasis_iff e
 
 end CommRing
 
