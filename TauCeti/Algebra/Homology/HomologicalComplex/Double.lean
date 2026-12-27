@@ -108,8 +108,9 @@ theorem doubleMap_comp {Z₀ Z₁ : C} {g'' : Z₀ ⟶ Z₁} (σ₀ : Y₀ ⟶ Z
 /-- A map of two-term complexes with invertible components is an isomorphism. -/
 instance isIso_doubleMap [IsIso τ₀] [IsIso τ₁] : IsIso (doubleMap hi₀₁ h τ₀ τ₁ comm) :=
   ⟨doubleMap hi₀₁ h (inv τ₀) (inv τ₁)
-    (by rw [IsIso.inv_comp_eq, ← Category.assoc, comm, Category.assoc, IsIso.hom_inv_id,
-      Category.comp_id]), by ext <;> simp, by ext <;> simp⟩
+    (by simpa only [asIso_inv] using
+      (CommSq.horiz_inv (f := asIso τ₀) (i := asIso τ₁) ⟨comm⟩).w),
+    by ext <;> simp, by ext <;> simp⟩
 
 /-- A map of two-term complexes is an isomorphism exactly when both its components are. -/
 @[simp]

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.Algebra.Homology.CochainComplex.Double
 public import TauCeti.LinearAlgebra.LinearMap.FixedPoints
+import TauCeti.Algebra.Category.ModuleCat.OfHom
 import TauCeti.Algebra.Module.LinearMap.BigOperators
 
 /-!
@@ -47,7 +48,9 @@ convention puts `ker (ψ - 1)` in degree `1`, matching `H¹_Iw(K, T) ≅ D(T)^{�
   identifications `H^{i₀} ≅ ker (T - 1)` and `H^{i₁} ≅ M ⧸ range (T - 1)`.
 * `Module.End.psiComplex`: the ψ complex, in degrees `1` and `2`.
 * `Module.End.subOneComplexToOfMul`: for `Q * (T - 1) = S - 1`, the map from the complex of `T - 1`
-  to that of `S - 1` with the identity in degree `i₀` and `Q` in degree `i₁`.
+  to that of `S - 1` with the identity in degree `i₀` and `Q` in degree `i₁`. The map for `Q = 1` is
+  the identity, and the composite of the maps for `Q` and `Q'` is that for `Q' * Q`
+  (`subOneComplexToOfMul_one`, `subOneComplexToOfMul_comp`).
 * `Module.End.subOneComplexMapHomotopyId`: for `Q * (T - 1) = S - 1 = (T - 1) * Q`, the homotopy
   from the action of `S` on the complex of `T - 1` to the identity.
 * `Module.End.subOneComplexToPow` and `Module.End.subOneComplexMapPowHomotopy`: the case
@@ -310,26 +313,24 @@ theorem subOneComplexToOfMul_f₁ (hQ : Q * (T - 1) = S - 1) :
       (T.subOneComplexXIso₁ hi₀₁).hom ≫ ModuleCat.ofHom Q ≫ (S.subOneComplexXIso₁ hi₀₁).inv :=
   HomologicalComplex.doubleMap_f₁ _ _ _ _ _
 
-/-- Let `Q * (T - 1) = S - 1` and `Q' * (T' - 1) = S' - 1`. A linear map that intertwines `T` with
-`T'` and `Q` with `Q'` also intertwines `S` with `S'`. -/
-theorem comp_eq_comp_of_mul_sub_one_eq {N : Type v} [AddCommGroup N] [Module C N]
-    {T' S' Q' : Module.End C N} {f : M →ₗ[C] N} (hQ : Q * (T - 1) = S - 1)
-    (hQ' : Q' * (T' - 1) = S' - 1) (hf : f ∘ₗ T = T' ∘ₗ f) (hfQ : f ∘ₗ Q = Q' ∘ₗ f) :
-    f ∘ₗ S = S' ∘ₗ f := by
-  ext x
-  have hS : S x = Q ((T - 1) x) + x := by
-    rw [← mul_apply_eq_comp, hQ, LinearMap.sub_apply, one_apply_eq_self, sub_add_cancel]
-  have hS' : S' (f x) = Q' ((T' - 1) (f x)) + f x := by
-    rw [← mul_apply_eq_comp, hQ', LinearMap.sub_apply, one_apply_eq_self, sub_add_cancel]
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hS, hS', map_add,
-    sub_one_apply_of_comp_eq_comp hf, ← LinearMap.comp_apply f Q, hfQ, LinearMap.comp_apply]
+/-- For `Q = 1`, the map `subOneComplexToOfMul` is the identity. -/
+@[simp]
+theorem subOneComplexToOfMul_one :
+    subOneComplexToOfMul hi₀₁ (one_mul (T - 1)) = 𝟙 (T.subOneComplex hi₀₁) :=
+  -- Both sides are the statement for `HomologicalComplex.doubleMap`, by definition.
+  HomologicalComplex.doubleMap_id _ _ _
 
-/-- If `Q * (T - 1) = S - 1 = (T - 1) * Q`, then `S` commutes with `T`. -/
-theorem commute_of_mul_sub_one_eq (hQ : Q * (T - 1) = S - 1) (hQ' : (T - 1) * Q = S - 1) :
-    Commute S T := by
-  have h : T * Q = Q * T := by
-    rw [← sub_left_inj (a := Q), ← sub_one_mul, hQ', ← hQ, mul_sub_one]
-  exact (comp_eq_comp_of_mul_sub_one_eq hQ hQ rfl h).symm
+/-- The composite of the maps for `Q * (T - 1) = S - 1` and `Q' * (S - 1) = U - 1` is the map for
+`Q' * Q`. -/
+@[reassoc (attr := simp)]
+theorem subOneComplexToOfMul_comp {U Q' : Module.End C M} (hQ : Q * (T - 1) = S - 1)
+    (hQ' : Q' * (S - 1) = U - 1) :
+    subOneComplexToOfMul hi₀₁ hQ ≫ subOneComplexToOfMul hi₀₁ hQ' =
+      subOneComplexToOfMul hi₀₁ (Q := Q' * Q) (by rw [mul_assoc, hQ, hQ']) := by
+  -- All three maps are `HomologicalComplex.doubleMap`s by definition.
+  refine (HomologicalComplex.doubleMap_comp ..).symm.trans ?_
+  simp only [Category.comp_id, ← ModuleCat.ofHom_comp, ← mul_eq_comp]
+  rfl
 
 /-- The maps `subOneComplexToOfMul` are natural in linear maps that intertwine `T` with `T'` and
 `Q` with `Q'`. -/
@@ -339,12 +340,11 @@ theorem subOneComplexMap_comp_subOneComplexToOfMul {N : Type v} [AddCommGroup N]
     subOneComplexMap hi₀₁ f hf ≫ subOneComplexToOfMul hi₀₁ hQ' =
       subOneComplexToOfMul hi₀₁ hQ ≫
         subOneComplexMap hi₀₁ f (comp_eq_comp_of_mul_sub_one_eq hQ hQ' hf hfQ) := by
-  have hcomm : ModuleCat.ofHom f ≫ ModuleCat.ofHom Q' = ModuleCat.ofHom Q ≫ ModuleCat.ofHom f := by
-    rw [← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp, hfQ]
   -- All four maps are `HomologicalComplex.doubleMap`s by definition.
   refine (HomologicalComplex.doubleMap_comp ..).symm.trans
     (.trans ?_ (HomologicalComplex.doubleMap_comp ..))
-  simp only [Category.comp_id, Category.id_comp, hcomm]
+  simp only [Category.comp_id, Category.id_comp,
+    ModuleCat.ofHom_comp_ofHom_eq_of_comp_eq hfQ.symm]
 
 /-- **Change of the generator.** If `Q * (T - 1) = S - 1`, the map `subOneComplexToOfMul` from the
 complex of `T - 1` to that of `S - 1` is an isomorphism exactly when `Q` is invertible. -/
@@ -356,17 +356,13 @@ theorem isIso_subOneComplexToOfMul_iff (hQ : Q * (T - 1) = S - 1) :
   rw [and_iff_right (IsIso.id _)]
   simp only [ConcreteCategory.isIso_iff_bijective, ModuleCat.hom_ofHom, Module.End.isUnit_iff]
 
-private theorem ofHom_eq_comp_add_id {A B : Module.End C M} (h : A * B = S - 1) :
-    ModuleCat.ofHom S = ModuleCat.ofHom B ≫ ModuleCat.ofHom A + 𝟙 (ModuleCat.of C M) := by
-  rw [← ModuleCat.ofHom_comp, ← mul_eq_comp, h, ← ModuleCat.ofHom_id, ← one_eq_id,
-    ← ModuleCat.ofHom_add, sub_add_cancel]
-
 private theorem subOneComplexMap_f₀_eq_add (hQ : Q * (T - 1) = S - 1) (hS : S ∘ₗ T = T ∘ₗ S) :
     (subOneComplexMap hi₀₁ S hS).f i₀ =
       (T.subOneComplexXIso₀ hi₀₁).hom ≫ ModuleCat.ofHom (T - 1) ≫ ModuleCat.ofHom Q ≫
           (T.subOneComplexXIso₀ hi₀₁).inv +
         HomologicalComplex.Hom.f (𝟙 (T.subOneComplex hi₀₁)) i₀ := by
-  simp only [subOneComplexMap_f₀, ofHom_eq_comp_add_id hQ, Preadditive.add_comp,
+  have h := ModuleCat.ofHom_eq_comp_add_of_comp_eq_sub ((mul_eq_comp _ _).symm.trans hQ)
+  simp only [subOneComplexMap_f₀, h, one_eq_id, ModuleCat.ofHom_id, Preadditive.add_comp,
     Preadditive.comp_add, Category.id_comp, Category.assoc, Iso.hom_inv_id,
     HomologicalComplex.id_f]
 
@@ -375,7 +371,8 @@ private theorem subOneComplexMap_f₁_eq_add (hQ' : (T - 1) * Q = S - 1) (hS : S
       (T.subOneComplexXIso₁ hi₀₁).hom ≫ ModuleCat.ofHom Q ≫ ModuleCat.ofHom (T - 1) ≫
           (T.subOneComplexXIso₁ hi₀₁).inv +
         HomologicalComplex.Hom.f (𝟙 (T.subOneComplex hi₀₁)) i₁ := by
-  simp only [subOneComplexMap_f₁, ofHom_eq_comp_add_id hQ', Preadditive.add_comp,
+  have h := ModuleCat.ofHom_eq_comp_add_of_comp_eq_sub ((mul_eq_comp _ _).symm.trans hQ')
+  simp only [subOneComplexMap_f₁, h, one_eq_id, ModuleCat.ofHom_id, Preadditive.add_comp,
     Preadditive.comp_add, Category.id_comp, Category.assoc, Iso.hom_inv_id,
     HomologicalComplex.id_f]
 
@@ -475,6 +472,7 @@ theorem subOneComplexMapPowHomotopy_hom_eq_zero {i j : ℤ} (hij : ¬ (i = i₁ 
   subOneComplexMapHomotopyId_hom_eq_zero hi₀₁ _ _ hij
 
 /-- `T ^ n` acts trivially on the cohomology of the complex of `T - 1`. -/
+@[simp]
 theorem homologyMap_subOneComplexMap_pow (k : ℤ) :
     HomologicalComplex.homologyMap
         (subOneComplexMap hi₀₁ (T ^ n) (Commute.pow_self T n).eq) k =
