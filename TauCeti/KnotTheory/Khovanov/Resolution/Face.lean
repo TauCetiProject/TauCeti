@@ -88,7 +88,7 @@ private theorem forall_card_circlesAt_eq_one_of_eq_of_ne {t t' : Fin n → Bool}
     · exact hjc' ▸ hc'
     exact absurd (h j hjc hjc') hj
 
-include hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' in
+include hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u in
 /-- If one route around a face merges twice, both edges of the other route also merge. -/
 theorem card_circlesAt_eq_two_of_merge_merge
     (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2) :
@@ -97,10 +97,28 @@ theorem card_circlesAt_eq_two_of_merge_merge
   have h₂ := (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₁u hc₁').mp ht₁
   have := D.stateLoopCount_le_stateLoopCount_add_one fun j hj ↦ (hst₂ j hj).symm
   have := D.stateLoopCount_le_stateLoopCount_add_one fun j hj ↦ (ht₂u j hj).symm
-  exact ⟨(D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mpr (by omega),
-    (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₂u hc₂').mpr (by omega)⟩
+  have hs₂ : D.stateLoopCount t₂ + 1 = D.stateLoopCount s := by omega
+  have ht₂ : D.stateLoopCount u + 1 = D.stateLoopCount t₂ := by omega
+  have hc₂ : s c' ≠ t₂ c' := by
+    intro h
+    have heq : s = t₂ := funext fun j ↦ by
+      by_cases hj : j = c'
+      · simpa only [hj] using h
+      · exact hst₂ j hj
+    have := congrArg D.stateLoopCount heq
+    omega
+  have hc₂' : t₂ c ≠ u c := by
+    intro h
+    have heq : t₂ = u := funext fun j ↦ by
+      by_cases hj : j = c
+      · simpa only [hj] using h
+      · exact ht₂u j hj
+    have := congrArg D.stateLoopCount heq
+    omega
+  exact ⟨(D.card_circlesAt_eq_two_iff_stateLoopCount_add_one hst₂ hc₂).mpr hs₂,
+    (D.card_circlesAt_eq_two_iff_stateLoopCount_add_one ht₂u hc₂').mpr ht₂⟩
 
-include hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' in
+include hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u in
 /-- If one route around a face splits twice, both edges of the other route also split.
 This is the merge-count lemma applied to the face with all edges reversed. -/
 theorem card_circlesAt_eq_two_of_split_split
@@ -108,7 +126,7 @@ theorem card_circlesAt_eq_two_of_split_split
     #(D.circlesAt t₂ c') = 2 ∧ #(D.circlesAt u c) = 2 :=
   (D.card_circlesAt_eq_two_of_merge_merge
     (fun j hj ↦ (ht₁u j hj).symm) hc₁'.symm (fun j hj ↦ (hst₁ j hj).symm) hc₁.symm
-    (fun j hj ↦ (ht₂u j hj).symm) hc₂'.symm (fun j hj ↦ (hst₂ j hj).symm) hc₂.symm hu ht₁).symm
+    (fun j hj ↦ (ht₂u j hj).symm) (fun j hj ↦ (hst₂ j hj).symm) hu ht₁).symm
 
 /-- **Associativity.** If one route around a face merges twice, so does the other, and the two
 composite merges agree: both multiply the factors on each circle of `u` coming from the circles of
@@ -117,9 +135,9 @@ theorem resolutionMergeMap_comp_resolutionMergeMap_comm
     (hs : #(D.circlesAt s c) = 2) (ht₁ : #(D.circlesAt t₁ c') = 2) :
     (D.resolutionMergeMap ht₁u hc₁' ht₁ R).comp (D.resolutionMergeMap hst₁ hc₁ hs R) =
       (D.resolutionMergeMap ht₂u hc₂'
-        (D.card_circlesAt_eq_two_of_merge_merge hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs ht₁).2
+        (D.card_circlesAt_eq_two_of_merge_merge hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u hs ht₁).2
         R).comp (D.resolutionMergeMap hst₂ hc₂
-          (D.card_circlesAt_eq_two_of_merge_merge hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' hs ht₁).1
+          (D.card_circlesAt_eq_two_of_merge_merge hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u hs ht₁).1
           R) := by
   simp only [resolutionMergeMap_def, fiberwiseMul_comp]
   congr 1
@@ -132,9 +150,9 @@ theorem resolutionSplitMap_comp_resolutionSplitMap_comm
     (ht₁ : #(D.circlesAt t₁ c) = 2) (hu : #(D.circlesAt u c') = 2) :
     D.resolutionSplitMap ht₁u hc₁' hu R ∘ₗ D.resolutionSplitMap hst₁ hc₁ ht₁ R =
       D.resolutionSplitMap ht₂u hc₂'
-        (D.card_circlesAt_eq_two_of_split_split hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' ht₁ hu).2
+        (D.card_circlesAt_eq_two_of_split_split hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u ht₁ hu).2
         R ∘ₗ D.resolutionSplitMap hst₂ hc₂
-          (D.card_circlesAt_eq_two_of_split_split hst₁ hc₁ ht₁u hc₁' hst₂ hc₂ ht₂u hc₂' ht₁ hu).1
+          (D.card_circlesAt_eq_two_of_split_split hst₁ hc₁ ht₁u hc₁' hst₂ ht₂u ht₁ hu).1
           R := by
   simp only [resolutionSplitMap_def, Khovanov.fiberwiseSplit_comp]
   congr 1
