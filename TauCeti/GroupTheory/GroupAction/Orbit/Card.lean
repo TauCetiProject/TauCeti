@@ -209,7 +209,7 @@ theorem inv_natCard_mul_sum_eq_sum_quotient {G X K : Type*} [Group G] [MulAction
 /-- **Counting orbits by inverse orbit sizes.** For a group action on a finite type `X`, the number
 of orbits is `∑ₓ 1 / |G • x|`, since each orbit contributes `|G • x|` terms equal to
 `1 / |G • x|`. In characteristic zero the default proof of `horbit` applies. -/
-@[to_additive (dont_translate := K)
+@[to_additive (dont_translate := K) AddAction.natCast_natCard_orbitRelQuotient_eq_sum_inv
   /-- **Counting orbits by inverse orbit sizes.** For an additive group action on a finite type
   `X`, the number of orbits is `∑ₓ 1 / |G +ᵥ x|`. In characteristic zero, `horbit` is
   automatic. -/]
@@ -231,6 +231,7 @@ theorem natCast_natCard_orbitRelQuotient_eq_sum_inv {G X K : Type*} [Group G] [M
 finite type is the sum over the points `x` of `1 / p(x)`, where `p(x)` is the minimal period of
 `x` under `a • ·`. -/
 @[to_additive (dont_translate := K)
+  AddAction.natCast_natCard_orbitRelQuotient_zmultiples_eq_sum_inv
   /-- **Counting the cycles of a cyclic additive action.** The number of orbits of
   `AddSubgroup.zmultiples a` on a finite type is the sum over the points `x` of `1 / p(x)`, where
   `p(x)` is the minimal period of `x` under `a +ᵥ ·`. -/]

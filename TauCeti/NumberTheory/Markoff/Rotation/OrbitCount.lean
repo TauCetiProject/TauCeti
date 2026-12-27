@@ -41,8 +41,9 @@ the slice contributes its size divided by that order
 
 * If `t² ≠ 4` and `X² - t X + 1` has a root in `K`, the slice has `q - 1` points (for `t ≠ 0`), and
   the roots `λ, λ⁻¹` lie in the cyclic group of `(q - 1)`-st roots of unity, with `traceOrder t`
-  their order. Each `λ` with `λ² ≠ 1` there arises from exactly one such trace, and from exactly
-  two elements, so the sum of `1 / traceOrder t` over these traces is half the sum of the inverse
+  their order. Each `λ` with `λ² ≠ 1` there is an eigenvalue of exactly one such trace,
+  `λ + λ⁻¹`, and each such trace has exactly two eigenvalues, `λ` and `λ⁻¹`, so the sum of
+  `1 / traceOrder t` over these traces is half the sum of the inverse
   orders over the elements `λ² ≠ 1` of the cyclic group, that is, half of `Φ(q - 1) - 3 / 2`
   (`IsCyclic.sum_filter_sq_ne_one_inv_orderOf`): `±1` contribute `1` and `1 / 2`. A trace has
   `t² = 4` exactly when its eigenvalues square to `1` (`TauCeti.sq_eq_four_iff_sq_eq_one`).
