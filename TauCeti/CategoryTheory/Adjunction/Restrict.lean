@@ -148,8 +148,8 @@ section FullSubcategoryLeft
 variable {L : C ⥤ D} {R : D ⥤ C} (adj : L ⊣ R) {P : ObjectProperty C} (hR : ∀ Y, P (R.obj Y))
 
 /-- An adjunction `L ⊣ R` restricts to a full subcategory of the source of `L` which contains the
-values of `R`. Its unit and its counit are those of `adj` (`fullSubcategoryLeft_unit_app_hom`,
-`fullSubcategoryLeft_counit_app`). -/
+values of `R`. On underlying morphisms its bijection is that of `adj`
+(`fullSubcategoryLeft_homEquiv_apply_hom`, `fullSubcategoryLeft_homEquiv_symm_apply`). -/
 noncomputable def fullSubcategoryLeft : P.ι ⋙ L ⊣ P.lift R hR :=
   adj.restrictFullyFaithful P.fullyFaithfulι (Functor.FullyFaithful.id _)
     (Functor.rightUnitor _).symm (Iso.refl _)
@@ -168,6 +168,23 @@ theorem fullSubcategoryLeft_counit_app (Y : D) :
   simpa [fullSubcategoryLeft] using adj.map_restrictFullyFaithful_counit_app
     P.fullyFaithfulι (Functor.FullyFaithful.id _) (L := P.ι ⋙ L) (R := P.lift R hR)
     (Functor.rightUnitor _).symm (Iso.refl _) Y
+
+/-- The bijection of the restricted adjunction is that of the original one. -/
+@[simp]
+theorem fullSubcategoryLeft_homEquiv_apply_hom {X : P.FullSubcategory} {Y : D}
+    (f : (P.ι ⋙ L).obj X ⟶ Y) :
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj]
+      (((adj.fullSubcategoryLeft hR).homEquiv X Y f).hom = adj.homEquiv X.obj Y f) := by
+  simp [homEquiv_unit]
+
+/-- The inverse bijection of the restricted adjunction is that of the original one. -/
+@[simp]
+theorem fullSubcategoryLeft_homEquiv_symm_apply {X : P.FullSubcategory} {Y : D}
+    (g : X ⟶ (P.lift R hR).obj Y) :
+    dsimp% only [Functor.comp_obj, ObjectProperty.ι_obj]
+      (((adj.fullSubcategoryLeft hR).homEquiv X Y).symm g =
+        (adj.homEquiv X.obj Y).symm g.hom) := by
+  simp [homEquiv_counit]
 
 end FullSubcategoryLeft
 
