@@ -147,18 +147,6 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)] [∀ x, IsScalarTower ℝ ℂ (W x)]
   [VectorBundle ℝ F V] [VectorBundle ℝ G W] [CompleteSpace F] {Φ : ∀ x, V x ≃L[ℂ] W x}
 
-omit [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
-/-- The inverse of a `Cⁿ` complex bundle isomorphism, `n ≠ 0`, preserves differentiability of
-sections. -/
-theorem _root_.ContMDiff.mdifferentiableAt_clm_bundle_symm_apply {n : WithTop ℕ∞}
-    (hΦ : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n fun x ↦
-      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x)) (hn : n ≠ 0) {σ : ∀ x, W x} {x : M}
-    (hσ : MDifferentiableAt I (I.prod 𝓘(ℝ, G)) (fun y ↦ TotalSpace.mk' G y (σ y)) x) :
-    MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun y ↦ TotalSpace.mk' F y ((Φ y).symm (σ y))) x := by
-  simpa only [ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe] using
-    ((hΦ.clm_bundle_coe_symm_restrictScalars x).mdifferentiableAt hn).clm_bundle_apply hσ
-
 omit [FiniteDimensional ℝ E] [T2Space M] [∀ x, ContinuousSMul ℂ (V x)] in
 /-- **Transport preserves smoothness.** If an operator `D` sends sections of `V` that are
 `C^(k + 1)` on a set `u` to `V`-valued one-forms that are `Cᵏ` on `u`, then its transport along a

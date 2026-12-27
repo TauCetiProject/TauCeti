@@ -41,7 +41,7 @@ the removal of an arbitrary finite-energy puncture
   is a weak solution across it, with the exponent `2 + 2 / d`.
 * `TauCeti.contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow`: for the linear equation
   `∂bar w + Z w = 0`, for smooth `Z` with values `Z z v` of type `(0,1)`, that is, complex
-  antilinear, a `C¹` solution off the branch point is smooth at it and solves the equation there.
+  antilinear, a solution off the branch point is smooth at it and solves the equation there.
 
 ## References
 
@@ -118,17 +118,17 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ
   [IsScalarTower ℝ ℂ F]
 
 /-- **The linear Cauchy–Riemann equation across a branch point.** Let `w (z₀ + ζᵈ) = U ζ` for a `C¹`
-map `U` near `0`, and let `w` be a `C¹` solution of `∂bar w + Z w = 0` on a punctured disc about
-`z₀`, for a zeroth-order term `Z` which is smooth near `z₀` and whose values `Z z v : ℂ → F` are
-complex antilinear, that is, forms of type `(0,1)`. Then `w` is smooth at `z₀` and solves the
-equation there. -/
+map `U` near `0`; then `w` is `C¹` on a punctured disc about `z₀`
+(`TauCeti.contDiffAt_of_forall_add_pow_eq`). Let `w` solve `∂bar w + Z w = 0` there, for a
+zeroth-order term `Z` which is smooth near `z₀` and whose values `Z z v : ℂ → F` are complex
+antilinear, that is, forms of type `(0,1)`. Then `w` is smooth at `z₀` and solves the equation
+there. -/
 theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDimensional ℝ F]
     {z₀ : ℂ} {d : ℕ} (hd : d ≠ 0) {ρ : ℝ} (hρ : 0 < ρ) {U w : ℂ → F}
     (hU : ContDiffOn ℝ 1 U (ball 0 ρ))
     (hw : ∀ ζ ∈ ball 0 ρ, w (z₀ + ζ ^ d) = U ζ) {Z : ℂ → F →L[ℝ] ℂ →L[ℝ] F} {Ω : Set ℂ}
     (hΩ : IsOpen Ω) (hz₀ : z₀ ∈ Ω) (hZ : ContDiffOn ℝ ∞ Z Ω)
     (hZI : ∀ z ∈ Ω, ∀ v, Z z v Complex.I = -(Complex.I • Z z v 1))
-    (hw₁ : ∀ ζ ∈ ball 0 ρ, ζ ≠ 0 → ContDiffAt ℝ 1 w (z₀ + ζ ^ d))
     (hcr : ∀ ζ ∈ ball 0 ρ, ζ ≠ 0 → complexAntilinearPartL (fderiv ℝ w (z₀ + ζ ^ d)) +
       Z (z₀ + ζ ^ d) (w (z₀ + ζ ^ d)) = 0) :
     ContDiffAt ℝ ∞ w z₀ ∧ complexAntilinearPartL (fderiv ℝ w z₀) + Z z₀ (w z₀) = 0 := by
@@ -152,7 +152,8 @@ theorem contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow [FiniteDime
     exact ⟨ζ, ball_subset_ball hrρ.le hζ, fun h0 ↦ hz.2 (by simp [h0, hd]), rfl⟩
   have hc : ContDiffOn ℝ 1 w (ball z₀ (r ^ d) \ {z₀}) := fun z hz ↦ by
     obtain ⟨ζ, hζ, h0, rfl⟩ := hsub z hz
-    exact (hw₁ ζ hζ h0).contDiffWithinAt
+    have hζ' := isOpen_ball.mem_nhds hζ
+    exact (contDiffAt_of_forall_add_pow_eq hd hw hζ' h0 (hU.contDiffAt hζ')).contDiffWithinAt
   have heq : ∀ z ∈ ball z₀ (r ^ d) \ {z₀},
       fderiv ℝ w z 1 + J z (w z) (fderiv ℝ w z Complex.I) = η z (w z) := fun z hz ↦ by
     have hzΩ := hbΩ hz.1

@@ -124,10 +124,9 @@ theorem cauchyRiemannOperatorPullback_comp_apply (hD : IsRealCauchyRiemannOperat
       fun y ↦ (sectionPullback φ (e.localFrame b k) (a y) : ((φ.comp a : L → N) *ᵖ V) y) :=
     funext fun y ↦
       (sectionPullback_apply (φ.comp a) _ y).trans (sectionPullback_apply φ _ (a y)).symm
-  exact congrArg₂ (fun s t : V (φ (a x)) ↦ s + t)
-    (congrArg (fun w : V (φ (a x)) ↦ c k (a x) • w) h₁)
-    ((congrArg (fun t : Π y, ((φ.comp a : L → N) *ᵖ V) y ↦
-      i.dbarSMulRight (c k ∘ a) t x v) hsec).trans (h₂.symm.trans (formPullback_apply _ x v)))
+  rw [add_apply, smul_apply, add_apply, smul_apply, h₁, hsec]
+  -- What is left is `h₂`, up to reading the fibre of `(φ ∘ a)*V` at `x` as `V (φ (a x))`.
+  exact congrArg (c k (a x) • (_ : V (φ (a x))) + ·) (h₂.symm.trans (formPullback_apply _ x v))
 
 /-- **Functoriality of the pullback, for a map with the values of the composite.** If
 `φ (a x) = φ' x` for all `x`, then the pullback operators along `φ'` and `φ` correspond under `a`,

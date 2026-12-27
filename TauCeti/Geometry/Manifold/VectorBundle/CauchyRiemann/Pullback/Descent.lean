@@ -13,7 +13,6 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Chart.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Basic
 
 /-!
@@ -128,7 +127,7 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
   refine contDiffAt_and_complexAntilinearPartL_add_eq_zero_of_add_pow hd hρ
     (U := fun ζ ↦ (A.triv i ⟨φ (e.symm ζ), t (φ (e.symm ζ))⟩).2) ?_ (fun ζ hζ ↦ ?_)
     (A.image i).isOpen hz₀ (A.contDiffOn_chartZeroOrder_image hD hDs i) (fun z hz v ↦ ?_)
-    (fun ζ hζ h0 ↦ ?_) (fun ζ hζ h0 ↦ ?_)
+    (fun ζ hζ h0 ↦ ?_)
   · -- The reading of `t ∘ φ` in the chart `e` is `C¹`.
     have hes : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 e.symm e.target := by
       simpa only [modelWithCornersSelf_restrictScalars] using
@@ -139,13 +138,6 @@ private theorem contDiffAt_coord_and_eq_zero [T2Space N] (A : FiniteBundleAtlas 
     exact contMDiffOn_iff_contDiffOn.1 (contMDiff_snd.comp_contMDiffOn h₁)
   · rw [A.coord_def, hchart ζ hζ]
   · simpa only [smul_eq_mul, mul_one] using A.chartZeroOrder_apply_I_smul hD hz v 1
-  · have hb := A.dom_subset_baseSet i (A.symm_mem_dom (hmem ζ hζ))
-    have hs : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) 1 (A.chart i).symm (z₀ + ζ ^ d) :=
-      (contMDiffOn_chart_symm (x := A.center i)).contMDiffAt ((A.chart i).open_target.mem_nhds
-        (A.image_subset_target_inter_preimage_baseSet i (hmem ζ hζ)).1)
-    exact contMDiffAt_iff_contDiffAt.1
-      ((((A.triv i).contMDiffAt_section_iff hb).1 (hreg' ζ hζ h0).1).comp _ hs
-        |>.congr_of_eventuallyEq (.of_forall fun y ↦ A.coord_def i t y))
   · rw [← A.coord_tangentHom_eq_complexAntilinearPartL_fderiv_add_chartZeroOrder hD (hmem ζ hζ)
       ((hreg' ζ hζ h0).1.mdifferentiableAt one_ne_zero)]
     exact A.tangentHom.coord_eq_zero (by rw [A.image_tangentHom]; exact hmem ζ hζ)

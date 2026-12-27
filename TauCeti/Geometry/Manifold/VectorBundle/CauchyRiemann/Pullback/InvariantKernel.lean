@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.DeckAction
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Descent
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.SmoothKernel
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 
 /-!
 # The invariant kernel of a pulled-back Cauchy–Riemann operator
@@ -94,8 +94,7 @@ theorem symm_comp_mem_smoothKernel {t : ∀ y, V y} (ht : t ∈ hD.smoothKernel)
       (Pullback.contMDiff_mk_iff φ φ.contMDiff).2 (hts.comp φ.contMDiff)
   have hs : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦
       TotalSpace.mk' F x ((Ψ x).symm (t (φ x))) := by
-    simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm,
-      sectionPullback_apply] using hΨ.clm_bundle_equiv_symm.clm_bundle_apply hp
+    simpa only [sectionPullback_apply] using hΨ.contMDiff_clm_bundle_symm_apply hp
   refine hD'.mem_smoothKernel_iff.2 ⟨hs, funext fun x ↦ ContinuousLinearMap.ext fun v ↦
     (Ψ x).injective ?_⟩
   have hsec : (fun y ↦ Ψ y ((Ψ y).symm (t (φ y)))) = sectionPullback φ t :=
@@ -124,11 +123,8 @@ theorem exists_mem_smoothKernel_of_mem_invariants {s : ∀ x, W x} (hs : s ∈ h
     exact ((Ψ y).apply_symm_apply _).trans (sectionPullback_apply φ t y).symm
   refine ⟨t, hD.mem_smoothKernel_iff.2
     (hD.contMDiff_and_eq_zero_of_sectionPullback hDs hφ hφs hne ?_ ?_), fun x ↦ (ht x).symm⟩
-  · have h : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F)) ∞ fun x ↦
-        TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x (Ψ x (s x)) := by
-      simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-        hΨ.clm_bundle_apply hss
-    exact h.congr fun x ↦ congrArg (TotalSpace.mk' F x) (congrFun hsec x).symm
+  · exact (hΨ.contMDiff_clm_bundle_apply hss).congr fun x ↦
+      congrArg (TotalSpace.mk' F x) (congrFun hsec x).symm
   · refine funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
     rw [← hsec, ← hDD' s x ((hss x).mdifferentiableAt (by simp)), hs0]
     exact map_zero (Ψ x)

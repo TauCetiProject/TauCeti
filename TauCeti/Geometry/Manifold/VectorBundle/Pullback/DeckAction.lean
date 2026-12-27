@@ -12,6 +12,7 @@ public import TauCeti.Topology.VectorBundle.FiberCast
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Pullback
 
 /-!
@@ -267,10 +268,7 @@ theorem contMDiff_deckSectionRepresentation [CompleteSpace F] {n : ℕ∞ω} (hn
     ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
       TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x) := by
   -- Read in `V` along `φ`, the moved section is the original one composed with `g⁻¹`.
-  have h₁ : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
-      TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x (Ψ x (s x)) := by
-    simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-      (hΨ.of_le hn).clm_bundle_apply hs
+  have h₁ := (hΨ.of_le hn).contMDiff_clm_bundle_apply hs
   have h₂ := ((Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le hn)).1 h₁).comp
     ((contMDiff_const_smul (I := I) (n := ∞) g⁻¹).of_le hn)
   have h₃ : ContMDiff I (I.prod 𝓘(ℝ, F)) n fun x ↦
@@ -279,9 +277,8 @@ theorem contMDiff_deckSectionRepresentation [CompleteSpace F] {n : ℕ∞ω} (hn
     refine (Pullback.contMDiff_mk_iff φ (φ.contMDiff.of_le hn)).2 (h₂.congr fun x ↦ ?_)
     rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
     exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ x) _
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm,
-    ContinuousLinearEquiv.symm_apply_apply] using
-      (hΨ.of_le hn).clm_bundle_equiv_symm.clm_bundle_apply h₃
+  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
+    (hΨ.of_le hn).contMDiff_clm_bundle_symm_apply h₃
 
 /-- The deck action takes smooth one-forms to smooth one-forms. -/
 theorem contMDiff_deckFormRepresentation [CompleteSpace F] [T2Space M] [FiniteDimensional ℝ E]
@@ -315,10 +312,7 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {
     (hs : MDifferentiableAt I (I.prod 𝓘(ℝ, F)) (fun x ↦ TotalSpace.mk' F x (s x)) (g⁻¹ • x)) :
     MDifferentiableAt I (I.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F x (deckSectionRepresentation hφ Ψ g s x)) x := by
-  have h₁ : MDifferentiableAt I (I.prod 𝓘(ℝ, F))
-      (fun x ↦ TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x (Ψ x (s x))) (g⁻¹ • x) := by
-    simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-      ((hΨ (g⁻¹ • x)).mdifferentiableAt (by simp)).clm_bundle_apply hs
+  have h₁ := hΨ.mdifferentiableAt_clm_bundle_apply (by simp) hs
   have h₂ : MDifferentiableAt I (J.prod 𝓘(ℝ, F))
       (fun x ↦ TotalSpace.mk' F (φ x) (Ψ x (s x))) (g⁻¹ • x) :=
     (Pullback.mdifferentiableAt_lift φ (φ.contMDiff.mdifferentiableAt (by simp))).comp _ h₁
@@ -332,9 +326,8 @@ theorem mdifferentiableAt_deckSectionRepresentation [CompleteSpace F] (g : Γ) {
     dsimp only [Function.comp_apply]
     rw [deckSectionRepresentation_apply, apply_deckFiberEquiv]
     exact mk_fiberCast (R := ℂ) (E := V) (hφ g⁻¹ y) _
-  simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'_symm,
-    ContinuousLinearEquiv.symm_apply_apply] using
-      ((hΨ.clm_bundle_equiv_symm x).mdifferentiableAt (by simp)).clm_bundle_apply h₄
+  simpa only [ContinuousLinearEquiv.symm_apply_apply] using
+    hΨ.mdifferentiableAt_clm_bundle_symm_apply (by simp) h₄
 
 end Smooth
 

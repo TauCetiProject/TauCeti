@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.DeckAction
-import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Pullback.Comp
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Complex.Basic
 
 /-!
 # Pulled-back Cauchy–Riemann operators commute with the deck action
@@ -119,10 +119,7 @@ theorem apply_deckSectionRepresentation_of_eq_cauchyRiemannOperatorPullback
   apply (Ψ x).injective
   rw [hD' _ x (mdifferentiableAt_deckSectionRepresentation hφ hΨ g hs),
     deckFormRepresentation_apply, apply_deckFiberEquiv, hD' s _ hs]
-  have hΨs : MDifferentiableAt I (I.prod 𝓘(ℝ, F))
-      (fun x ↦ TotalSpace.mk' F (E := (φ : M → N) *ᵖ V) x (Ψ x (s x))) (g⁻¹ • x) := by
-    simpa only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_restrictScalars'] using
-      ((hΨ (g⁻¹ • x)).mdifferentiableAt (by simp)).clm_bundle_apply hs
+  have hΨs := hΨ.mdifferentiableAt_clm_bundle_apply (by simp) hs
   let a : C^∞⟮I, M; I, M⟯ := ⟨fun x ↦ g⁻¹ • x, contMDiff_const_smul g⁻¹⟩
   refine Eq.trans ?_ (hD.cauchyRiemannOperatorPullback_fiberCast_apply (a := a) (φ' := φ) hφj hg
     (hφ g⁻¹) hΨs v)
