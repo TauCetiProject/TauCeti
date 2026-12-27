@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1
 public import TauCeti.LinearAlgebra.BilinearForm.NegativeIndex
+import TauCeti.Analysis.Normed.Module.NegativeDefinite
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SobolevH1.Rellich
 import TauCeti.MeasureTheory.Function.LpSection.ContinuousHom
 import TauCeti.MeasureTheory.Integral.ContinuousMap
@@ -51,6 +52,8 @@ all `x`. So the variational spectral theory of compact form pairs applies to `�
 * `CovariantDerivative.isSymm_smoothSchrodingerForm`: `Q_K` is symmetric when `K` is.
 * `CovariantDerivative.negativeIndex_smoothSchrodingerForm_eq_zero`: the Morse index vanishes when
   `K` is positive semidefinite.
+* `CovariantDerivative.negativeIndex_energyForm_add_endomorphismForm`: `Q_K` has the same negative
+  index on `H¹(V)` and on the smooth sections, since these are dense.
 * `CovariantDerivative.SobolevH1.mem_formEigenspace_schrodingerFormPair_iff`: the variational
   eigenvectors are the weak solutions `w ∈ H¹(V)` of `(∇*∇ + K) w = μ w`. Smooth eigensections are
   among them (`CovariantDerivative.SobolevH1.ofSmooth_mem_formEigenspace_schrodingerFormPair`).
@@ -217,6 +220,16 @@ theorem negativeIndex_smoothSchrodingerForm_eq_zero (hK : ∀ x (v : V x), 0 ≤
   (LinearMap.BilinForm.negativeIndex_eq_zero_iff _).2 fun σ ↦ by
     rw [← energyForm_add_endomorphismForm_ofSmooth, endomorphismForm_ofSmooth]
     exact add_nonneg (energyForm_self_nonneg _) (integral_nonneg fun x ↦ hK x (σ x))
+
+/-- **The index on `H¹(V)` is the index on smooth sections.** The form
+`Q_K(w, v) = ∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` has the same negative index on `H¹(V)` and on the smooth
+sections. -/
+theorem negativeIndex_energyForm_add_endomorphismForm :
+    LinearMap.BilinForm.negativeIndex
+      (energyForm + endomorphismForm cov K :
+        cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ).toLinearMap₁₂ =
+        (smoothSchrodingerForm cov K).negativeIndex :=
+  (ContinuousLinearMap.negativeIndex_comp_of_denseRange _ (denseRange_ofSmooth cov)).symm
 
 variable [I.Boundaryless] [T2Space M] [ContMDiffVectorBundle ∞ F V I]
 

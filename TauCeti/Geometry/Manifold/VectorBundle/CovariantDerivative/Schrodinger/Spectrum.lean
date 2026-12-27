@@ -40,7 +40,7 @@ statements of `TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Spectrum`.
 * `CovariantDerivative.negativeIndex_smoothSchrodingerForm_eq_encard`: the **index theorem**. The
   Morse index is the number of negative eigenvalues in an eigenbasis, that is counted with
   multiplicity. It is finite (`CovariantDerivative.negativeIndex_smoothSchrodingerForm_lt_top`), and
-  it is the same on smooth sections and on `H¹(V)`
+  it is also the index on `H¹(V)`
   (`CovariantDerivative.negativeIndex_energyForm_add_endomorphismForm`).
 
 ## The argument
@@ -96,18 +96,15 @@ local instance instIsContinuousRiemannianBundleTangentSpaceSchrodingerSpectrumGe
 
 /-! #### Finiteness -/
 
-/-- In a Hilbert basis of `L²(V)` formed by smooth eigensections of `∇*∇ + K`, only finitely many
-eigenvalues lie below any bound. -/
+/-- For linearly independent smooth eigensections of `∇*∇ + K`, only finitely many eigenvalues lie
+below any bound. This applies in particular to smooth eigensections whose classes form a Hilbert
+basis of `L²(V)`. -/
 theorem finite_setOf_eigenvalue_smoothSchrodinger_le (hcov : cov.IsMetricCompatible)
-    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {ι : Type*}
-    (b : HilbertBasis ι ℝ (LpSection ℝ F V 2 (riemannianVolume I M)))
-    {σ : ι → Cₛ^∞⟮I; F, V⟯} {μ : ι → ℝ} (hσ : ∀ i, toLp cov (ofSmooth cov (σ i)) = b i)
-    (hμ : ∀ i, cov.smoothSchrodinger K (σ i) = μ i • σ i) (C : ℝ) : {i | μ i ≤ C}.Finite :=
+    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) {ι : Type*} {σ : ι → Cₛ^∞⟮I; F, V⟯} {μ : ι → ℝ}
+    (hσ : LinearIndependent ℝ σ) (hμ : ∀ i, cov.smoothSchrodinger K (σ i) = μ i • σ i) (C : ℝ) :
+    {i | μ i ≤ C}.Finite :=
   (schrodingerFormPair K hcov hK).finite_setOf_eigenvalue_le
-    (CompactFormPair.linearIndependent_of_orthonormal_inclusion
-      (P := schrodingerFormPair K hcov hK)
-      (CompactFormPair.orthonormal_inclusion_of_hilbertBasis b fun i ↦ by
-        rw [schrodingerFormPair_inclusion, hσ]))
+    (hσ.map' (ofSmooth cov) (LinearMap.ker_eq_bot.2 ofSmooth_injective))
     (fun i ↦ ofSmooth_mem_formEigenspace_schrodingerFormPair K hcov hK (hμ i)) C
 
 /-- The eigenspaces of `∇*∇ + K` on the smooth sections are finite dimensional. -/
@@ -167,15 +164,9 @@ theorem negativeIndex_smoothSchrodingerForm_lt_top (hcov : cov.IsMetricCompatibl
     (smoothSchrodingerForm cov K).negativeIndex < ⊤ := by
   let P := schrodingerFormPair K hcov hK
   obtain ⟨ι, b, w, μ, hb, hw⟩ := P.exists_hilbertBasis_formEigenspace
-  -- The index on smooth sections is at most the index on `H¹(V)`, where an eigenbasis exists.
-  have hQ : smoothSchrodingerForm cov K =
-      LinearMap.BilinForm.comp P.form.toLinearMap₁₂ (ofSmooth cov) (ofSmooth cov) := by
-    ext σ τ
-    exact (energyForm_add_endomorphismForm_ofSmooth σ τ).symm.trans
-      (schrodingerFormPair_form_apply _ _).symm
-  rw [hQ]
-  refine (LinearMap.BilinForm.negativeIndex_comp_le _ _).trans_lt ?_
-  rw [P.negativeIndex_eq_encard LinearMap.id (fun _ _ ↦ rfl) b hb hw, Set.encard_lt_top_iff]
+  -- The index is the same on `H¹(V)`, where an eigenbasis exists.
+  rw [← negativeIndex_energyForm_add_endomorphismForm, P.negativeIndex_eq_encard LinearMap.id
+    (fun _ _ ↦ (schrodingerFormPair_form_apply _ _).symm) b hb hw, Set.encard_lt_top_iff]
   exact (P.finite_setOf_eigenvalue_le (CompactFormPair.linearIndependent_of_orthonormal_inclusion
     (CompactFormPair.orthonormal_inclusion_of_hilbertBasis b hb)) hw 0).subset
       fun i (hi : μ i < 0) ↦ hi.le
@@ -245,24 +236,6 @@ theorem exists_hilbertBasis_smoothSchrodinger_eq_smul (hcov : cov.IsMetricCompat
   refine ⟨ι, b, μ, fun i ↦ (eigenspaceSmoothSchrodingerEquiv K hcov hK _).symm ⟨w i, hw i⟩,
     fun i ↦ ?_, fun i ↦ End.mem_eigenspace_iff.1 (Subtype.property _)⟩
   rw [ofSmooth_eigenspaceSmoothSchrodingerEquiv_symm_apply, ← hb, schrodingerFormPair_inclusion]
-
-/-! #### Comparison with the index on `H¹(V)` -/
-
-/-- **The index on `H¹(V)` is the index on smooth sections.** The form
-`Q_K(w, v) = ∫ ⟪∇w, ∇v⟫ + ⟪K w, v⟫ dV` has the same negative index on `H¹(V)` and on the smooth
-sections. -/
-theorem negativeIndex_energyForm_add_endomorphismForm (hcov : cov.IsMetricCompatible)
-    (hK : ∀ x, (K x).toLinearMap.IsSymmetric) :
-    LinearMap.BilinForm.negativeIndex
-      (energyForm + endomorphismForm cov K :
-        cov.SobolevH1 →L[ℝ] cov.SobolevH1 →L[ℝ] ℝ).toLinearMap₁₂ =
-        (smoothSchrodingerForm cov K).negativeIndex := by
-  obtain ⟨ι, b, μ, σ, hσ, hμ⟩ := exists_hilbertBasis_smoothSchrodinger_eq_smul hcov hK
-  rw [negativeIndex_smoothSchrodingerForm_eq_encard hcov hK b hσ hμ]
-  exact (schrodingerFormPair K hcov hK).negativeIndex_eq_encard LinearMap.id
-    (fun _ _ ↦ (schrodingerFormPair_form_apply _ _).symm) b
-    (fun i ↦ (congrArg (· (ofSmooth cov (σ i))) schrodingerFormPair_inclusion).trans (hσ i))
-    (fun i ↦ ofSmooth_mem_formEigenspace_schrodingerFormPair K hcov hK (hμ i))
 
 end EuclideanModel
 
