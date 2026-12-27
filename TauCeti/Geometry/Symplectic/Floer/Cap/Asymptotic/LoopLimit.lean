@@ -44,6 +44,9 @@ ends at `-∞`, applied to the end with its height reversed.
   chart implies `C¹` convergence of the loops.
 * `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end constant at large heights
   converge.
+* `TauCeti.Floer.HasLoopLimit.eqOn_extend` and
+  `TauCeti.Floer.HasLoopLimit.intervalIntegral_eq_extend`: the limit loop is the path to which the
+  loops converge pointwise, and integrals along the two agree.
 * `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`:
   the area law of caps along an end whose loops converge in `C¹`.
 
@@ -87,6 +90,20 @@ variable {v w : ℝ × ℝ → M} {g : ℝ → M}
 theorem tendsto (h : HasLoopLimit I v g) (t : ℝ) : Tendsto v (atTop ×ˢ 𝓝 t) (𝓝 (g t)) :=
   ((FiberBundle.continuous_proj E (TangentSpace I : M → Type _)).tendsto _).comp
     (h.tendsto_curveVelocity t)
+
+/-- If the loops of an end converge to a path `γ`, their `C¹` limit is `γ` on `[0, 1]`. -/
+theorem eqOn_extend [T2Space M] (h : HasLoopLimit I v g) {x y : M} {γ : Path x y}
+    (hγ : ∀ t : unitInterval, Tendsto v (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
+    EqOn g γ.extend (Icc 0 1) := fun t ht ↦ by
+  rw [γ.extend_apply ht, tendsto_nhds_unique (h.tendsto t) (hγ ⟨t, ht⟩)]
+
+/-- If the loops of an end converge to a path `γ`, the integral over `[0, 1]` of a time-dependent
+function, such as a Hamiltonian, along their `C¹` limit is its integral along `γ`. -/
+theorem intervalIntegral_eq_extend [T2Space M] (h : HasLoopLimit I v g) {x y : M} {γ : Path x y}
+    (hγ : ∀ t : unitInterval, Tendsto v (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (K : ℝ → M → V) :
+    ∫ t in (0 : ℝ)..1, K t (g t) = ∫ t in (0 : ℝ)..1, K t (γ.extend t) :=
+  intervalIntegral.integral_congr fun t ht ↦
+    congrArg (K t) (h.eqOn_extend hγ (by rwa [uIcc_of_le zero_le_one] at ht))
 
 /-- `C¹` convergence of the loops of an end only depends on the end at large heights. -/
 theorem congr {a : ℝ} (h : HasLoopLimit I v g) (hw : ∀ s t, a < s → w (s, t) = v (s, t)) :
