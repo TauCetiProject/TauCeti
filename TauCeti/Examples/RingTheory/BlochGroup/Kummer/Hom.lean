@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.BlochGroup.KummerHom
+public import TauCeti.RingTheory.BlochGroup.Kummer.Hom
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.FieldTheory.Finite.EulerCriterion
