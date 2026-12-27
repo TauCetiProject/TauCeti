@@ -152,6 +152,10 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
   dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
+  simp_rw [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+    Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
   simp only [tensorLeft_map₂,
     tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_inv, tensorMapComp_hom,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
@@ -185,6 +189,10 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
     Iso.refl, whiskerLeftIso, whiskerRightIso]
   dsimp only [tensorLeft, tensorRight, StrictPseudofunctor.mk'']
+  simp_rw [whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+    Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    eqToHom_trans, Category.id_comp, Category.comp_id, Category.assoc]
   simp only [tensorLeft_map₂,
     tensorRight_map₂, tensorLeft_map, tensorRight_map, tensorMapId_hom, tensorMapComp_inv,
     bicategoricalComp, Strict.associator_eqToIso, Strict.leftUnitor_eqToIso,
