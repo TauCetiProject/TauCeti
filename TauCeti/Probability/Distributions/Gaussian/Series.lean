@@ -90,10 +90,10 @@ moment condition (`MeasureTheory.ae_tsum_mul_pow_eq_add_tsum_succ`,
 `G` is described by:
 
 * `ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_tsum_mul_pow_succ_deriv`: for jointly
-  Gaussian coefficients, `G(t)` and `G'(t)` are jointly Gaussian;
+  Gaussian coefficients `a (k + 1)`, `G(t)` and `G'(t)` are jointly Gaussian;
 * `ProbabilityTheory.IsGaussianProcess.integral_tsum_mul_pow_succ` and
-  `ProbabilityTheory.IsGaussianProcess.integral_deriv_tsum_mul_pow_succ`: if moreover the
-  coefficients `a (k + 1)` are centred, `G(t)` and `G'(t)` have means `0`;
+  `ProbabilityTheory.IsGaussianProcess.integral_deriv_tsum_mul_pow_succ`: if moreover these
+  coefficients are centred, `G(t)` and `G'(t)` have means `0`;
 * `TauCeti.Probability.add_variance_tsum_mul_pow_succ` and
   `TauCeti.Probability.covariance_tsum_mul_pow_succ_deriv`: for independent Gaussian
   coefficients, `Var[a 0] + Var G(t) = Var F(t)` and `cov(G(t), G'(t)) = cov(F(t), F'(t))`.
@@ -187,19 +187,33 @@ private theorem ae_tsum_mul_pow_succ_eq_sub (ha : IsGaussianProcess a P)
     (fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1)) =ᵐ[P]
       (fun ω ↦ ∑' k, a k ω * t ^ k) - fun ω ↦ ∑' k, a k ω * (0 : ℝ) ^ k := by
   filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ
-    (fun k ↦ (ha.hasGaussianLaw_eval k).memLp_two) hc] with ω hω
+    (fun k ↦ (ha.hasGaussianLaw_eval (k + 1)).memLp_two) hc] with ω hω
   simp [hω t ht, hω 0 (by simpa using zero_le.trans_lt ht)]
 
+/-- Jointly Gaussian variables `a 1, a 2, …` are the coefficients of positive degree of a jointly
+Gaussian sequence. The moment condition for `a` passes to it, whatever `a 0` is. -/
+private theorem exists_succ_eq (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
+    (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+      Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k)) :
+    ∃ a' : ℕ → Ω → ℝ, IsGaussianProcess a' P ∧ (∀ k, a (k + 1) = a' (k + 1)) ∧
+      ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
+        Summable fun k ↦ (∫ ω, a' k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k) :=
+  -- Repeat `a 1` as the constant coefficient.
+  ⟨_, ha.comp_right Nat.pred, fun _ ↦ rfl, fun r hr ↦
+    (summable_nat_add_iff 1).1 ((summable_nat_add_iff 1).2 (hc r hr))⟩
+
 /-- **The value and the derivative of the series without its constant coefficient are jointly
-Gaussian.** Let `a k` be jointly Gaussian, and let `R ∈ [0, ∞]` be such that
+Gaussian.** Let the `a (k + 1)` be jointly Gaussian, and let `R ∈ [0, ∞]` be such that
 `∑ k, E[a k ²] r ^ (2 k) < ∞` for every `r < R`. For `|t| < R` the value and the derivative at `t`
-of `x ↦ ∑' k, a (k + 1) x ^ (k + 1)` have a joint Gaussian law. -/
-theorem hasGaussianLaw_tsum_mul_pow_succ_deriv (ha : IsGaussianProcess a P)
+of `x ↦ ∑' k, a (k + 1) x ^ (k + 1)` have a joint Gaussian law. Nothing is assumed of `a 0`. -/
+theorem hasGaussianLaw_tsum_mul_pow_succ_deriv (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
       Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
     {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
     HasGaussianLaw (fun ω ↦ (∑' k, a (k + 1) ω * t ^ (k + 1),
       deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t)) P := by
+  obtain ⟨a, ha, haa, hc⟩ := ha.exists_succ_eq hc
+  simp only [haa]
   have h0 : ENNReal.ofReal |(0 : ℝ)| < R := by simpa using zero_le.trans_lt ht
   -- The pair is `(F(t) - F(0), F'(t))`, a linear combination of `F(t)`, `F(0)` and `F'(t)`.
   let e : Fin 3 → ℕ × {t : ℝ // ENNReal.ofReal |t| < R} :=
@@ -210,32 +224,38 @@ theorem hasGaussianLaw_tsum_mul_pow_succ_deriv (ha : IsGaussianProcess a P)
     fun _ ↦ ![((1 : ℝ), (0 : ℝ)), (-1, 0), (0, 1)]).hasGaussianLaw_eval ()
   refine h.congr ?_
   filter_upwards [ha.ae_tsum_mul_pow_succ_eq_sub hc ht,
-    ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ (ha.hasGaussianLaw_eval k).memLp_two) hc] with ω hω hω'
+    ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ (ha.hasGaussianLaw_eval (k + 1)).memLp_two) hc]
+    with ω hω hω'
   simp [e, Fin.sum_univ_three, hω, hω' t ht, sub_eq_add_neg]
 
-/-- If the `a k` are jointly Gaussian and all but the constant coefficient `a 0` have means `0`, the
-series without its constant coefficient has mean `0` at every `|t| < R`. -/
-theorem integral_tsum_mul_pow_succ (ha : IsGaussianProcess a P) (h0 : ∀ k, P[a (k + 1)] = 0)
+/-- If the `a (k + 1)` are jointly Gaussian with means `0`, the series without its constant
+coefficient `a 0` has mean `0` at every `|t| < R`. -/
+theorem integral_tsum_mul_pow_succ (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
+    (h0 : ∀ k, P[a (k + 1)] = 0)
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
       Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
     {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
     ∫ ω, ∑' k, a (k + 1) ω * t ^ (k + 1) ∂P = 0 := by
+  obtain ⟨a, ha, haa, hc⟩ := ha.exists_succ_eq hc
+  simp only [haa] at h0 ⊢
   have hs : ∀ᵐ ω ∂P, Summable fun k ↦ a (k + 1) ω * t ^ (k + 1) :=
     (ae_summable_mul_pow (fun k ↦ (ha.hasGaussianLaw_eval k).memLp_two) hc).mono fun ω hω ↦
       (summable_nat_add_iff 1).2 (hω t ht)
   refine ((ha.comp_right Nat.succ).hasSum_integral_tsum_mul hs).unique ?_
   simp [h0, hasSum_zero]
 
-/-- If the `a k` are jointly Gaussian and all but the constant coefficient `a 0` have means `0`, the
-derivative of the series without its constant coefficient has mean `0` at every `|t| < R`. -/
-theorem integral_deriv_tsum_mul_pow_succ (ha : IsGaussianProcess a P)
+/-- If the `a (k + 1)` are jointly Gaussian with means `0`, the derivative of the series without its
+constant coefficient `a 0` has mean `0` at every `|t| < R`. -/
+theorem integral_deriv_tsum_mul_pow_succ (ha : IsGaussianProcess (fun k ↦ a (k + 1)) P)
     (h0 : ∀ k, P[a (k + 1)] = 0)
     (hc : ∀ r : ℝ≥0, (r : ℝ≥0∞) < R →
       Summable fun k ↦ (∫ ω, a k ω ^ 2 ∂P) * (r : ℝ) ^ (2 * k))
     {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
     ∫ ω, deriv (fun s ↦ ∑' k, a (k + 1) ω * s ^ (k + 1)) t ∂P = 0 := by
+  obtain ⟨a, ha, haa, hc⟩ := ha.exists_succ_eq hc
+  simp only [haa] at h0 ⊢
   rw [integral_congr_ae ((ae_deriv_tsum_mul_pow_succ_eq
-    (fun k ↦ (ha.hasGaussianLaw_eval k).memLp_two) hc).mono fun ω hω ↦ hω t ht)]
+    (fun k ↦ (ha.hasGaussianLaw_eval (k + 1)).memLp_two) hc).mono fun ω hω ↦ hω t ht)]
   have h1 (k : ℕ) (hk : 1 ≤ k) : P[a k] = 0 := by
     simpa only [Nat.sub_add_cancel hk] using h0 (k - 1)
   simpa only [iteratedDeriv_one] using ha.integral_iteratedDeriv_tsum_mul_pow h1 hc ht
@@ -427,8 +447,8 @@ theorem add_variance_tsum_mul_pow_succ (ha : ∀ k, HasGaussianLaw (a k) P) (hin
     {t : ℝ} (ht : ENNReal.ofReal |t| < R) :
     Var[a 0; P] + Var[fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1); P] =
       Var[fun ω ↦ ∑' k, a k ω * t ^ k; P] := by
-  have hG := (hind.isGaussianProcess_of_hasGaussianLaw ha).hasGaussianLaw_tsum_mul_pow_succ_deriv
-    hc ht
+  have hG := ((hind.isGaussianProcess_of_hasGaussianLaw ha).comp_right
+    Nat.succ).hasGaussianLaw_tsum_mul_pow_succ_deriv hc ht
   have hφ : Measurable fun x : {j : ℕ // j ≠ 0} → ℝ ↦
       ∑' k, x ⟨k + 1, k.succ_ne_zero⟩ * t ^ (k + 1) := by
     fun_prop
@@ -436,7 +456,7 @@ theorem add_variance_tsum_mul_pow_succ (ha : ∀ k, HasGaussianLaw (a k) P) (hin
     ((hind.indepFun_compl_singleton (fun k ↦ (ha k).aemeasurable) 0).comp hφ measurable_id).symm
   have h : (fun ω ↦ ∑' k, a k ω * t ^ k) =ᵐ[P]
       a 0 + fun ω ↦ ∑' k, a (k + 1) ω * t ^ (k + 1) := by
-    filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ (fun k ↦ (ha k).memLp_two) hc] with ω hω
+    filter_upwards [ae_tsum_mul_pow_eq_add_tsum_succ (fun k ↦ (ha (k + 1)).memLp_two) hc] with ω hω
       using hω t ht
   rw [variance_congr h, hi.variance_add (ha 0).memLp_two hG.fst.memLp_two]
 
@@ -464,7 +484,7 @@ theorem covariance_tsum_mul_pow_succ_deriv (ha : ∀ k, HasGaussianLaw (a k) P)
     (hasSum_zero.congr_fun fun k ↦ by rcases k with _ | k <;> simp)
   simp only [iteratedDeriv_zero, iteratedDeriv_one] at hL0 hL1 hcov
   rw [covariance_congr_ae (ha'.ae_tsum_mul_pow_succ_eq_sub hc ht)
-    ((ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ (ha k).memLp_two) hc).mono
+    ((ae_deriv_tsum_mul_pow_succ_eq (fun k ↦ (ha (k + 1)).memLp_two) hc).mono
       fun ω hω ↦ hω t ht),
     covariance_sub_left (hL0 ht) (hL0 h0) hL1, hcov, sub_zero]
 
