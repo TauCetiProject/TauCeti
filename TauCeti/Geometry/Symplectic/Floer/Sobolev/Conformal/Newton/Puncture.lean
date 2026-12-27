@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton
-import TauCeti.Analysis.Calculus.FDeriv.Puncture.Finite
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Puncture
 
 /-!
 # The Newton iteration for a conformal metric off finitely many punctures
@@ -22,12 +22,9 @@ iteration needs the bound on `U` only, and does the same for the other statement
 of the conformal Floer section near the reference map, the comparison of two solutions through their
 kernel components, and the solution with a prescribed kernel component.
 
-The iteration is applied to a map equal to `w` on `U` whose derivative vanishes at the punctures
-(`TauCeti.exists_eqOn_and_fderiv_eq_zero_of_finite_compl`), obtained by changing `w` at the
-punctures one at a time. On `U` the two maps have the same germs, hence the same linearized
-operator, the same defect and the same conformal Floer section
-(`TauCeti.SymplecticForm.floerConformalSection_congr_ae`), and the area measure of the metric is
-carried by `U`.
+The iteration is applied to a map equal to `w` on `U` whose derivative vanishes at the punctures,
+with the same linearized operator, defect and conformal Floer section
+(`TauCeti.SymplecticForm.exists_floerConformal_eq_of_finite_compl`).
 
 ## Main results
 
@@ -64,65 +61,6 @@ open Real
 variable [FiniteDimensional ℝ V] {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
   {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
-
-/-- **Removing the punctures from the reference map.** Let `ρ` have bounded geometry on `U`, with
-`Uᶜ` finite. For a map `w` of the plane, measurable for the area measure and with `ρ^(-1/2) ∂t w`
-bounded by `B` on `U`, there is a map `w'`, equal to `w` on `U`, with `ρ^(-1/2) ∂t w'` bounded by
-`max B 0` on the whole plane, which agrees with `w` together with its derivative almost everywhere
-for the area measure, and with the same linearized operator, the same defect `ρ^(-1/2) F(w)`
-almost everywhere and the same conformal Floer section as `w`. -/
-private theorem exists_floerConformal_eq_of_finite_compl (hρ : HasBoundedGeometry U ρ)
-    (hU : Uᶜ.Finite) (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B : ℝ}
-    (hwB : ∀ z ∈ U, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) :
-    ∃ w' : ℝ × ℝ → V,
-      (∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w' z (0, 1)‖ ≤ max B 0) ∧
-      AEStronglyMeasurable w' (areaMeasure U ρ) ∧
-      (∀ᵐ z ∂(areaMeasure U ρ), w' z = w z ∧ fderiv ℝ w' z = fderiv ℝ w z) ∧
-      ω.floerConformalW1pOperator U ρ p J Ks Kt w' = ω.floerConformalW1pOperator U ρ p J Ks Kt w ∧
-      (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w' z) =ᵐ[areaMeasure U ρ]
-        (fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) ∧
-      ω.floerConformalSection ρ (continuousValue (V := V) p hρ) J Ks Kt w' =
-        ω.floerConformalSection ρ (continuousValue (V := V) p hρ) J Ks Kt w := by
-  have hUm : MeasurableSet U := hρ.isWeight.isOpen.measurableSet
-  -- Change `w` at the punctures so that its derivative vanishes there. On `U` the two maps have
-  -- the same germs, and the area measure is carried by `U`.
-  obtain ⟨w', hw'U, hw'0⟩ := exists_eqOn_and_fderiv_eq_zero_of_finite_compl (𝕜 := ℝ) hU w
-  have hgerm (z : ℝ × ℝ) (hz : z ∈ U) : w' =ᶠ[𝓝 z] w :=
-    eventuallyEq_of_mem (hρ.isWeight.isOpen.mem_nhds hz) hw'U
-  have hae : ∀ᵐ z ∂(areaMeasure U ρ), w' z = w z ∧ fderiv ℝ w' z = fderiv ℝ w z := by
-    filter_upwards [ae_areaMeasure_mem hUm] with z hz
-    exact ⟨hw'U hz, (hgerm z hz).fderiv_eq⟩
-  refine ⟨w', fun z ↦ ?_, hw.congr (hae.mono fun z hz ↦ hz.1.symm), hae, ?_,
-    hae.mono fun z hz ↦ by simp only [floerOperator_def, hz.1, hz.2], ?_⟩
-  · by_cases hz : z ∈ U
-    · rw [(hgerm z hz).fderiv_eq]
-      exact (hwB z hz).trans (le_max_left _ _)
-    · rw [hw'0 z hz, zero_apply, smul_zero, norm_zero]
-      exact le_max_right _ _
-  · rw [floerConformalW1pOperator_def, floerConformalW1pOperator_def, jetOperator_congr_ae]
-    filter_upwards [ae_areaMeasure_mem hUm] with z hz
-    exact ω.floerConformalJetCoeff_congr_of_eventuallyEq ρ J Ks Kt (hgerm z hz)
-  · exact floerConformalSection_congr_ae ω _ _ J Ks Kt (hae.mono fun z hz ↦ hz.1)
-      (hae.mono fun z hz ↦ by rw [hz.2])
-
-/-- Along maps `w`, `w'` that agree together with their derivatives almost everywhere for the area
-measure, the Floer equation in jet form for the increment `ξ` holds for one exactly when it holds
-for the other. -/
-private theorem ae_floerConformal_add_congr (hρ : HasBoundedGeometry U ρ) {w' : ℝ × ℝ → V}
-    (h : ∀ᵐ z ∂(areaMeasure U ρ), w' z = w z ∧ fderiv ℝ w' z = fderiv ℝ w z) (ξ : W1p V U ρ p) :
-    (∀ᵐ z ∂(areaMeasure U ρ),
-      (√(ρ z))⁻¹ • fderiv ℝ w' z (1, 0) + ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
-          J z (w' z + continuousValue p hρ ξ z)
-            ((√(ρ z))⁻¹ • fderiv ℝ w' z (0, 1) +
-              ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
-        ω.floerConformalZerothOrder ρ J Ks Kt z (w' z + continuousValue p hρ ξ z) = 0) ↔
-    ∀ᵐ z ∂(areaMeasure U ρ),
-      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
-          J z (w z + continuousValue p hρ ξ z)
-            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
-              ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
-        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0 :=
-  Filter.eventually_congr (h.mono fun z hz ↦ by rw [hz.1, hz.2])
 
 /-- **Floer solutions near an approximate solution off finitely many punctures.** This is the
 Newton iteration `TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add` for a
@@ -164,7 +102,7 @@ theorem exists_norm_le_ae_floerConformal_add_of_finite_compl (hρ : HasBoundedGe
           ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0 := by
   -- The iteration reads the derivative of the map at every point of the plane, so apply it to a
   -- map equal to `w` on `U` whose derivative vanishes at the punctures.
-  obtain ⟨w', hw'B, hw'm, hae, hD, hFae, -⟩ :=
+  obtain ⟨w', -, hw'B, hw'm, hae, hD, hFae, -⟩ :=
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   obtain ⟨ξ, -, hξn, hξ⟩ := exists_mem_range_norm_le_ae_floerConformal_add hρ hp hpt hJc hGc hJ'c
@@ -202,7 +140,7 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_finite_compl
     ∃ Q' : Lp V p (areaMeasure U ρ) →L[ℝ] W1p V U ρ p,
       (fderiv ℝ (ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w) x).comp Q' =
         ContinuousLinearMap.id ℝ _ ∧ ‖Q'‖ ≤ 2 * ‖Q‖ := by
-  obtain ⟨w', hw'B, hw'm, -, hD, -, hS⟩ :=
+  obtain ⟨w', -, hw'B, hw'm, -, hD, -, hS⟩ :=
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   rw [← hS]
@@ -248,7 +186,7 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add_of_finite_
     (1 - ‖Q‖ * (‖continuousValue (V := V) p hρ‖ * (2 * K + M * max B 0 + N)) * r) * ‖ξ - η‖ ≤
       ‖(ξ - Q (ω.floerConformalW1pOperator U ρ p J Ks Kt w ξ)) -
         (η - Q (ω.floerConformalW1pOperator U ρ p J Ks Kt w η))‖ := by
-  obtain ⟨w', hw'B, hw'm, hae, hD, -, -⟩ :=
+  obtain ⟨w', -, hw'B, hw'm, hae, hD, -, -⟩ :=
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   rw [← hD]
@@ -295,7 +233,7 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq_of_finite_comp
                 ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
           ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0) ∧
       ξ - Q (ω.floerConformalW1pOperator U ρ p J Ks Kt w ξ) = k := by
-  obtain ⟨w', hw'B, hw'm, hae, hD, hFae, -⟩ :=
+  obtain ⟨w', -, hw'B, hw'm, hae, hD, hFae, -⟩ :=
     exists_floerConformal_eq_of_finite_compl (ω := ω) (J := J) (Ks := Ks) (Kt := Kt) (p := p) hρ
       hU hw hwB
   obtain ⟨ξ, hξk, hξF, hξ⟩ := exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq hρ hp hpt

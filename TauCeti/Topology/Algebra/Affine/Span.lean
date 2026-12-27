@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.AffineSubspace
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
-# Closure and affine span
+# Closure, interior and affine span
 
 In a Hausdorff topological vector space over a complete nontrivially normed field, a
 finite-dimensional subspace is closed (`Submodule.isClosed_of_finiteDimensional`), and an affine
@@ -18,17 +18,32 @@ the closure of a set with finite-dimensional vector span lies in its affine span
 (`TauCeti.closure_subset_affineSpan`), so taking the closure preserves the affine span
 (`TauCeti.affineSpan_closure`). In a finite-dimensional space this holds for every set.
 
+A set with nonempty interior has full affine span
+(`TauCeti.affineSpan_eq_top_of_interior_nonempty`), because small multiples of every vector stay in
+the set when based at an interior point. This needs neither completeness, nor separation, nor
+finite dimension. It extends Mathlib's `IsOpen.affineSpan_eq_top`, which is stated for open sets in
+real normed spaces. In a real normed space, Mathlib's `affineSpan_eq_top_of_nonempty_interior` needs
+only that the convex hull of the set has nonempty interior.
+
 ## Main results
 
 * `TauCeti.closure_subset_affineSpan`: `closure s ⊆ affineSpan 𝕜 s` when `vectorSpan 𝕜 s` is
   finite-dimensional.
 * `TauCeti.affineSpan_closure`: `affineSpan 𝕜 (closure s) = affineSpan 𝕜 s` when `vectorSpan 𝕜 s`
   is finite-dimensional.
+* `TauCeti.affineSpan_eq_top_of_interior_nonempty`: `affineSpan 𝕜 s = ⊤` when `s` has nonempty
+  interior.
+* `TauCeti.finrank_vectorSpan_of_interior_nonempty`: a set with nonempty interior has the dimension
+  of the whole space.
 -/
 
 public section
 
+open Filter Module Topology
+
 namespace TauCeti
+
+section Closure
 
 variable {𝕜 V P : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup V]
   [TopologicalSpace V] [IsTopologicalAddGroup V] [Module 𝕜 V] [ContinuousSMul 𝕜 V] [T2Space V]
@@ -46,5 +61,36 @@ theorem closure_subset_affineSpan (s : Set P) [FiniteDimensional 𝕜 (vectorSpa
 @[simp] theorem affineSpan_closure (s : Set P) [FiniteDimensional 𝕜 (vectorSpan 𝕜 s)] :
     affineSpan 𝕜 (closure s) = affineSpan 𝕜 s :=
   (affineSpan_le.2 (closure_subset_affineSpan s)).antisymm (affineSpan_mono 𝕜 subset_closure)
+
+end Closure
+
+section Interior
+
+variable (𝕜 : Type*) {V P : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup V]
+  [TopologicalSpace V] [Module 𝕜 V] [ContinuousSMul 𝕜 V]
+  [TopologicalSpace P] [AddTorsor V P] [IsTopologicalAddTorsor P] {s : Set P}
+
+/-- The affine span of a set with nonempty interior is the whole space. -/
+theorem affineSpan_eq_top_of_interior_nonempty (hs : (interior s).Nonempty) :
+    affineSpan 𝕜 s = ⊤ := by
+  obtain ⟨x, hx⟩ := hs
+  refine top_unique fun y _ ↦ ?_
+  -- A point `z = x + t • (y - x)` with `t ≠ 0` small lies in `s`, and `y` is on the line `x z`.
+  have hc : Continuous fun t : 𝕜 ↦ t • (y -ᵥ x) +ᵥ x := by fun_prop
+  have hmem : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), t • (y -ᵥ x) +ᵥ x ∈ s :=
+    (hc.tendsto' 0 x (by simp)).mono_left nhdsWithin_le_nhds
+      |>.eventually (mem_interior_iff_mem_nhds.1 hx)
+  obtain ⟨t, hts, ht⟩ := (hmem.and eventually_mem_nhdsWithin).exists
+  have hy := AffineMap.lineMap_mem (Q := affineSpan 𝕜 s) t⁻¹
+    (subset_affineSpan 𝕜 s (interior_subset hx)) (subset_affineSpan 𝕜 s hts)
+  rwa [AffineMap.lineMap_apply, vadd_vsub, inv_smul_smul₀ ht, vsub_vadd] at hy
+
+/-- A set with nonempty interior has the dimension of the whole space. -/
+theorem finrank_vectorSpan_of_interior_nonempty (hs : (interior s).Nonempty) :
+    finrank 𝕜 (vectorSpan 𝕜 s) = finrank 𝕜 V := by
+  rw [← direction_affineSpan, affineSpan_eq_top_of_interior_nonempty 𝕜 hs,
+    AffineSubspace.direction_top, finrank_top]
+
+end Interior
 
 end TauCeti

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
-public import TauCeti.MeasureTheory.Function.LpSection.Measurable
+public import TauCeti.MeasureTheory.Function.LpSection.Measurable.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!

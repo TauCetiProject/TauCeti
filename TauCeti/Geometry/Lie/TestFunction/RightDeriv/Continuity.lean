@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.TestFunction.Continuity
 public import TauCeti.Geometry.Lie.TestFunction.RightDeriv.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 import TauCeti.Topology.Compactness.Normed
 
 /-!
@@ -50,6 +52,8 @@ fixed-support seminorms.
 * `TauCeti.LieTestFunction.exists_fixedSupportSeminorm_cons_le_rightDeriv`: conversely, on a
   compact set the seminorm along `Y :: w` is bounded by the seminorms along `w` of the right
   derivatives in a basis.
+* `TauCeti.LieTestFunction.FixedSupport.exists_clm_frameDerivWord_mulInvariantVectorField`:
+  iterated right differentiation is continuous on the fixed-support space of a compact set.
 * `TauCeti.LieTestFunction.continuous_rightDeriv`: `R(X)` is continuous for the LF topology.
 
 ## References
@@ -120,24 +124,23 @@ theorem leftDeriv_apply_eq_rightDeriv_adjoint (Y : GroupLieAlgebra I G) (a : Lie
   rw [rightDeriv_apply_eq_leftDeriv_adjoint,
     adjointContinuousLinearMap_adjointContinuousLinearMap_inv]
 
-/-- Expansion of a right differentiation in a basis of the Lie algebra. -/
-theorem rightDeriv_eq_sum_basis {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) :
-    rightDeriv (I := I) (G := G) X = ∑ i, ((b.repr X i : ℝ) : ℂ) • rightDeriv (b i) := by
-  have h := map_sum (AddMonoidHom.mk' (rightDeriv (I := I) (G := G)) rightDeriv_add)
-    (fun i ↦ b.repr X i • b i) Finset.univ
-  simp only [AddMonoidHom.mk'_apply, b.sum_repr] at h
-  rw [h]
-  simp only [rightDeriv_smul]
-
 /-- Pointwise expansion of a right differentiation in a basis of the Lie algebra. -/
 theorem rightDeriv_apply_eq_sum_basis {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G)
     (a : LieTestFunction I G) (g : G) :
     rightDeriv X a g = ∑ i, ((b.repr X i : ℝ) : ℂ) * rightDeriv (b i) a g := by
-  have h := congrArg (fun T ↦ toFunction I G (T a) g) (rightDeriv_eq_sum_basis b X)
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul] at h
-  simpa only [Finset.sum_apply, Pi.smul_apply, toFunction_apply, smul_eq_mul] using h
+  simpa only [Finset.sum_apply, Pi.smul_apply, frameDeriv_apply, ← rightDeriv_apply,
+    Complex.real_smul] using
+    congrFun (frameDeriv_mulInvariantVectorField_eq_sum_basis b X a) g
+
+/-- Expansion of a right differentiation in a basis of the Lie algebra. -/
+theorem rightDeriv_eq_sum_basis {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) :
+    rightDeriv (I := I) (G := G) X = ∑ i, ((b.repr X i : ℝ) : ℂ) • rightDeriv (b i) := by
+  refine LinearMap.ext fun a ↦ toFunction_injective (funext fun g ↦ ?_)
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, Finset.sum_apply,
+    Pi.smul_apply, toFunction_apply, smul_eq_mul]
+  exact rightDeriv_apply_eq_sum_basis b X a g
 
 /-- **The seminorm bound by right differentiations.** On test functions supported in a compact
 set `C`, the fixed-support seminorm of `a` along a word `Y :: w` is bounded by a constant, which
@@ -196,6 +199,19 @@ theorem inclusion_rightDeriv {C : Set G} (hC : IsCompact C) (X : GroupLieAlgebra
     (a : FixedSupport I G C) :
     inclusion I G C (rightDeriv hC X a) = LieTestFunction.rightDeriv X (inclusion I G C a) :=
   inclusion_mkCLM _ _ _ a
+
+/-- Iterated right differentiation is continuous on the fixed-support space of a compact set. -/
+theorem exists_clm_frameDerivWord_mulInvariantVectorField {C : Set G} (hC : IsCompact C)
+    (v : List (GroupLieAlgebra I G)) :
+    ∃ T : FixedSupport I G C →L[ℂ] FixedSupport I G C, ∀ a, ⇑(inclusion I G C (T a)) =
+      frameDerivWord I mulInvariantVectorField v (inclusion I G C a) := by
+  induction v with
+  | nil => exact ⟨.id ℂ _, fun a ↦ by simp⟩
+  | cons X v ih =>
+    obtain ⟨T, hT⟩ := ih
+    refine ⟨(rightDeriv hC X).comp T, fun a ↦ ?_⟩
+    rw [ContinuousLinearMap.comp_apply, inclusion_rightDeriv, coe_rightDeriv, hT,
+      frameDerivWord_cons]
 
 end FixedSupport
 

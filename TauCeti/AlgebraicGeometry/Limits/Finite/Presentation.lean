@@ -46,6 +46,8 @@ property hold for the same lift.
 * `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation`: a morphism
   from the limit to a scheme locally of finite presentation over a member factors through a later
   member.
+* `CategoryTheory.Limits.IsLimit.exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from`:
+  the same for a scheme locally of finite presentation over `Spec ℤ`.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_pullbackMap`: isomorphism inheritance for a
   locally finitely presented morphism between suitable quasi-compact stage models.
 * `CategoryTheory.Limits.IsLimit.exists_isIso_overPullback`: the same for the base change functors
@@ -70,7 +72,7 @@ property hold for the same lift.
 
 * The Stacks Project, [Tag 01ZM](https://stacks.math.columbia.edu/tag/01ZM).
 * The Stacks Project, [Tag 081E](https://stacks.math.columbia.edu/tag/081E).
-* The Stacks Project, [Tag 01ZP](https://stacks.math.columbia.edu/tag/01ZP).
+* The Stacks Project, [Tag 07RQ](https://stacks.math.columbia.edu/tag/07RQ).
 * The Stacks Project, [Tag 01ZC](https://stacks.math.columbia.edu/tag/01ZC).
 -/
 
@@ -122,21 +124,17 @@ theorem exists_pullbackMap_comp_eq [∀ i, CompactSpace (D.obj i)]
     exact hg'₁.trans (by simp)
 
 include hc in
-/-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
-transition maps, and `f : Y ⟶ Dᵢ` locally of finite presentation. Every morphism `a : S ⟶ Y` over
-`Dᵢ` factors as `S ⟶ Dⱼ ⟶ Y` through a morphism `Dⱼ ⟶ Y` over `Dᵢ`, for some `j ⟶ i`. This is
-Mathlib's `AlgebraicGeometry.Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
-(Stacks, Tag 01ZC) for the diagram of members over `Dᵢ`. -/
-theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation [∀ i, CompactSpace (D.obj i)]
-    [∀ i, QuasiSeparatedSpace (D.obj i)] {i : I} {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
+/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, and
+`f : Y ⟶ Dᵢ` locally of finite presentation over a quasi-compact quasi-separated member `Dᵢ`.
+Every morphism `a : S ⟶ Y` over `Dᵢ` factors as `S ⟶ Dⱼ ⟶ Y` through a morphism `Dⱼ ⟶ Y` over
+`Dᵢ`, for some `j ⟶ i`. This is Mathlib's
+`AlgebraicGeometry.Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation`
+(Stacks, Tag 01ZC) for the diagram of members over `Dᵢ`, which are quasi-compact and
+quasi-separated since the transition maps are affine. -/
+theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation {i : I} [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] {Y : Scheme.{u}} (f : Y ⟶ D.obj i)
     [LocallyOfFinitePresentation f] (a : c.pt ⟶ Y) (ha : a ≫ f = c.π.app i) :
     ∃ (j : I) (g : j ⟶ i) (b : D.obj j ⟶ Y), c.π.app j ≫ b = a ∧ b ≫ f = D.map g := by
-  have {j k : Over i} (f : j ⟶ k) : IsAffineHom ((Over.forget i ⋙ D).map f) :=
-    inferInstanceAs (IsAffineHom (D.map f.left))
-  have (j : Over i) : CompactSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (CompactSpace (D.obj j.left))
-  have (j : Over i) : QuasiSeparatedSpace ((Over.forget i ⋙ D).obj j) :=
-    inferInstanceAs (QuasiSeparatedSpace (D.obj j.left))
   let q : Over.forget i ⋙ D ⟶ (Functor.const _).obj (D.obj i) :=
     { app j := D.map j.hom
       naturality j k f := by simp [← D.map_comp] }
@@ -144,6 +142,20 @@ theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation [∀ i, CompactSpac
     (Over.forget i ⋙ D) q f _ ((Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc) a
     (by ext j; exact (c.w j.hom).trans ha.symm)
   exact ⟨j.left, j.hom, b, hb, hb'⟩
+
+include hc in
+/-- Let `S = lim Dⱼ` be a cofiltered limit of schemes with affine transition maps, one of whose
+members `Dᵢ` is quasi-compact and quasi-separated, and let `X` be locally of finite presentation
+over `Spec ℤ`. Every morphism `a : S ⟶ X` factors as `S ⟶ Dⱼ ⟶ X` for some `j ⟶ i` (Stacks, Tag
+01ZC): this is `exists_π_app_comp_eq_of_locallyOfFinitePresentation` for `X ×_{Spec ℤ} Dᵢ`. -/
+theorem exists_π_app_comp_eq_of_locallyOfFinitePresentation_terminal_from (i : I)
+    [CompactSpace (D.obj i)] [QuasiSeparatedSpace (D.obj i)] {X : Scheme.{u}}
+    [LocallyOfFinitePresentation (terminal.from X)] (a : c.pt ⟶ X) :
+    ∃ (j : I) (_ : j ⟶ i) (b : D.obj j ⟶ X), c.π.app j ≫ b = a := by
+  obtain ⟨j, t, b, hb, -⟩ := hc.exists_π_app_comp_eq_of_locallyOfFinitePresentation
+    (pullback.snd (terminal.from X) (terminal.from (D.obj i)))
+    (pullback.lift a (c.π.app i) (terminal.hom_ext _ _)) (pullback.lift_snd _ _ _)
+  exact ⟨j, t, b ≫ pullback.fst _ _, by rw [← Category.assoc, hb, pullback.lift_fst]⟩
 
 include hc in
 /-- Let `S = lim Dⱼ` be a cofiltered limit of quasi-compact quasi-separated schemes with affine
@@ -531,7 +543,7 @@ private theorem exists_mono_pullback_snd {i : I}
 include hc in
 /-- For a cofiltered diagram with affine transition maps, a quasi-compact locally finite type
 stage morphism with quasi-compact quasi-separated source becomes a monomorphism at a finite stage
-if it is one over the limit. Stacks, Tag 01ZP. -/
+if it is one over the limit. Stacks, Lemma 32.8.14 (07RQ). -/
 theorem exists_mono_pullbackMap
     {i : I} {X Y : Scheme.{u}} {p : X ⟶ D.obj i} {q : Y ⟶ D.obj i}
     [CompactSpace X] [QuasiSeparatedSpace X]

@@ -1,0 +1,112 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.LineBundle.Idele
+public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Degree
+
+/-!
+# Vector bundle degrees from determinant ideles
+
+A determinant idele records the orders of the local basis sections of the top exterior
+power in a rational trivialization. On a proper integral curve the degree difference of two bundles
+is the negative degree of the ratio of their determinant ideles. If that ratio has divisor
+`m • ofPoint P`,
+the difference of the bundle degrees is `-m * P.degree`.
+-/
+
+public noncomputable section
+
+open CategoryTheory AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank
+
+universe u
+
+section Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+  {r s : ℕ} (E : FixedRank X r)
+
+/-- An idele of the local generators of the determinant line, for some rational basis. -/
+def IsDeterminantIdele (x : IdeleGroup k X.functionField) : Prop :=
+  ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+      ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
+    InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x
+
+/-- A determinant idele is a frame idele for some rational trivialization of the determinant. -/
+theorem isDeterminantIdele_iff (x : IdeleGroup k X.functionField) :
+    IsDeterminantIdele E x ↔
+      ∃ (U : X.Opens) (e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+          ((determinant X r).obj E).obj.over U) (hU : Dense (U : Set X)),
+        InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x :=
+  Iff.rfl
+
+/-- A frame idele for the determinant line gives a determinant idele of the bundle. -/
+theorem isDeterminantIdele_of_isFrameIdele {U : X.Opens}
+    {e : SheafOfModules.free (R := X.ringCatSheaf.over U) PUnit ≅
+      ((determinant X r).obj E).obj.over U} {hU : Dense (U : Set X)}
+    {x : IdeleGroup k X.functionField}
+    (hx : InvertibleSheaf.IsFrameIdele ((determinant X r).obj E) e hU x) :
+    IsDeterminantIdele E x :=
+  ⟨U, e, hU, hx⟩
+
+/-- On a separated Noetherian integral scheme with discrete valuation rings in codimension
+one, every vector bundle of fixed rank has a determinant idele. -/
+theorem exists_isDeterminantIdele [IsNoetherian X] [X.IsSeparated] :
+    ∃ x : IdeleGroup k X.functionField, IsDeterminantIdele E x := by
+  let L := (determinant X r).obj E
+  obtain ⟨U, _, hU, ⟨e⟩⟩ := TauCeti.SheafOfModules.exists_dense_open_trivialization L.obj
+  obtain ⟨x, hx⟩ := InvertibleSheaf.exists_isFrameIdele (k := k) L e hU
+  exact ⟨x, isDeterminantIdele_of_isFrameIdele E hx⟩
+
+end Integral
+
+variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [X.IsCurveOver k]
+  [∀ y : CodimensionOnePoint X, IsDiscreteValuationRing (X.presheaf.stalk (y : X))]
+  {r s : ℕ} (E : FixedRank X r)
+
+namespace IsDeterminantIdele
+
+variable {E} {F : FixedRank X s} {x z : IdeleGroup k X.functionField}
+
+/-- A fixed determinant idele identifies all others by their divisor class. -/
+theorem iff_divisorClassHom_eq (hx : IsDeterminantIdele E x) (z : IdeleGroup k X.functionField) :
+    IsDeterminantIdele E z ↔ IdeleGroup.divisorClassHom
+      (Scheme.IsCurveOver.isFunctionField (k := k)) z =
+        IdeleGroup.divisorClassHom (Scheme.IsCurveOver.isFunctionField (k := k)) x := by
+  obtain ⟨U, e, hU, h⟩ := hx
+  exact h.exists_isFrameIdele_iff_divisorClassHom_eq z
+
+/-- Bundle degree is minus the weighted sum of local determinant generator orders. -/
+theorem vectorBundleDegree_eq_neg_degree_divisor (hx : IsDeterminantIdele E x) :
+    vectorBundleDegree k E = -Divisor.degree (IdeleGroup.divisor x) := by
+  obtain ⟨_, _, _, h⟩ := hx
+  exact (vectorBundleDegree_eq_eulerDegree_determinant_obj k E).trans
+    h.eulerDegree_eq_neg_degree_divisor
+
+/-- The change of degree is the negative degree of the relative determinant divisor. -/
+theorem vectorBundleDegree_sub_eq_neg_degree_divisor_div (hx : IsDeterminantIdele E x)
+    (hz : IsDeterminantIdele F z) :
+    vectorBundleDegree k F - vectorBundleDegree k E =
+      -Divisor.degree (IdeleGroup.divisor (z / x)) := by
+  rw [hx.vectorBundleDegree_eq_neg_degree_divisor, hz.vectorBundleDegree_eq_neg_degree_divisor,
+    IdeleGroup.divisor_div, map_sub, neg_sub, neg_sub_neg]
+
+/-- If the ratio has divisor `m • ofPoint P`, the degree changes by `-m * P.degree`. The cases
+`m = 1` and `m = -1` give opposite changes. -/
+theorem vectorBundleDegree_sub_eq_neg_mul_degree_of_zsmul_ofPoint (hx : IsDeterminantIdele E x)
+    (hz : IsDeterminantIdele F z) (P : Place k X.functionField) (m : ℤ)
+    (h : IdeleGroup.divisor (z / x) = m • WeilDivisor.ofPoint P) :
+    vectorBundleDegree k F - vectorBundleDegree k E = -m * P.degree := by
+  rw [hx.vectorBundleDegree_sub_eq_neg_degree_divisor_div hz, h, Divisor.degree_zsmul,
+    Divisor.degree_ofPoint,
+    neg_mul]
+
+end IsDeterminantIdele
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank

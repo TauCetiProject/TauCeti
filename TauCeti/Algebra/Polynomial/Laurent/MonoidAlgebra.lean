@@ -26,10 +26,13 @@ acts as the group element `g` with `e g = ofAdd n` (`TauCeti.T_smul_eq_asModuleE
 * `TauCeti.monoidAlgebraRingEquivLaurentPolynomial`: the group ring of an infinite cyclic group,
   with a chosen generator, is the ring of Laurent polynomials.
 * `TauCeti.monoidAlgebraAlgEquivLaurentPolynomial`: the same identification as an isomorphism of
-  `R`-algebras.
+  `R`-algebras, for coefficients in an `R`-algebra that need not be commutative.
 
 ## Main results
 
+* `TauCeti.coeff_monoidAlgebraRingEquivLaurentPolynomial`,
+  `TauCeti.coeff_monoidAlgebraAlgEquivLaurentPolynomial`: the coefficient of `T ^ n` is the
+  coefficient of the group element `g` with `e g = ofAdd n`.
 * `TauCeti.T_smul_eq_asModuleEquiv_symm_rho`: `T ^ n` acts on a representation as the group
   element `g` with `e g = ofAdd n`.
 -/
@@ -71,34 +74,49 @@ theorem monoidAlgebraRingEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicativ
   rw [RingEquiv.symm_apply_eq]
   simp
 
+/-- The coefficient of `T ^ n` is the coefficient of the group element `g` with `e g = ofAdd n`. -/
+@[simp]
+theorem coeff_monoidAlgebraRingEquivLaurentPolynomial (e : G ≃* Multiplicative ℤ)
+    (f : MonoidAlgebra R G) (n : ℤ) :
+    (monoidAlgebraRingEquivLaurentPolynomial R e f).coeff n = f.coeff (e.symm (.ofAdd n)) := by
+  simp [monoidAlgebraRingEquivLaurentPolynomial]
+
 end Semiring
 
-section CommSemiring
+section Algebra
 
-variable (R : Type*) [CommSemiring R] {G : Type*} [Monoid G]
+variable (R A : Type*) [CommSemiring R] [Semiring A] [Algebra R A] {G : Type*} [Monoid G]
 
 /-- **The group algebra of an infinite cyclic group is the algebra of Laurent polynomials**: the
-`R`-algebra version of `TauCeti.monoidAlgebraRingEquivLaurentPolynomial`. -/
+version of `TauCeti.monoidAlgebraRingEquivLaurentPolynomial` for the coefficients `A` of an
+`R`-algebra, as an isomorphism of `R`-algebras. -/
 def monoidAlgebraAlgEquivLaurentPolynomial (e : G ≃* Multiplicative ℤ) :
-    MonoidAlgebra R G ≃ₐ[R] R[T;T⁻¹] :=
-  .ofCommutes (monoidAlgebraRingEquivLaurentPolynomial R e) fun r ↦ by simp
+    MonoidAlgebra A G ≃ₐ[R] A[T;T⁻¹] :=
+  .ofCommutes (monoidAlgebraRingEquivLaurentPolynomial A e) fun r ↦ by simp
 
-/-- The monomial `r g` goes to `C r * T n` for `e g = ofAdd n`. -/
+/-- The monomial `a g` goes to `C a * T n` for `e g = ofAdd n`. -/
 @[simp]
 theorem monoidAlgebraAlgEquivLaurentPolynomial_single (e : G ≃* Multiplicative ℤ) (g : G)
-    (r : R) :
-    monoidAlgebraAlgEquivLaurentPolynomial R e (MonoidAlgebra.single g r) =
-      C r * T (e g).toAdd :=
-  monoidAlgebraRingEquivLaurentPolynomial_single R e g r
+    (a : A) :
+    monoidAlgebraAlgEquivLaurentPolynomial R A e (MonoidAlgebra.single g a) =
+      C a * T (e g).toAdd :=
+  monoidAlgebraRingEquivLaurentPolynomial_single A e g a
 
 /-- `T ^ n` comes from the group element `g` with `e g = ofAdd n`. -/
 @[simp]
 theorem monoidAlgebraAlgEquivLaurentPolynomial_symm_T (e : G ≃* Multiplicative ℤ) (n : ℤ) :
-    (monoidAlgebraAlgEquivLaurentPolynomial R e).symm (T n) =
+    (monoidAlgebraAlgEquivLaurentPolynomial R A e).symm (T n) =
       MonoidAlgebra.single (e.symm (.ofAdd n)) 1 :=
-  monoidAlgebraRingEquivLaurentPolynomial_symm_T R e n
+  monoidAlgebraRingEquivLaurentPolynomial_symm_T A e n
 
-end CommSemiring
+/-- The coefficient of `T ^ n` is the coefficient of the group element `g` with `e g = ofAdd n`. -/
+@[simp]
+theorem coeff_monoidAlgebraAlgEquivLaurentPolynomial (e : G ≃* Multiplicative ℤ)
+    (f : MonoidAlgebra A G) (n : ℤ) :
+    (monoidAlgebraAlgEquivLaurentPolynomial R A e f).coeff n = f.coeff (e.symm (.ofAdd n)) :=
+  coeff_monoidAlgebraRingEquivLaurentPolynomial A e f n
+
+end Algebra
 
 variable (R : Type*) [CommRing R] {G : Type*} [Group G]
 

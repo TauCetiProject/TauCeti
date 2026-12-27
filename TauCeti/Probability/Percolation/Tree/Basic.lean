@@ -5,307 +5,455 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Tree.Cutset
 public import TauCeti.Combinatorics.Tree.KeptSubtree
 public import TauCeti.Probability.Distributions.SetBernoulli
-import TauCeti.Combinatorics.Tree.Cutset
-import Mathlib.MeasureTheory.Measure.Continuity
+public import TauCeti.Probability.StochasticOrder.UpperSets
+
+import TauCeti.Data.List.Prefix.Finset
 
 /-!
-# Bernoulli bond percolation on locally finite trees
+# Bernoulli bond percolation on a locally finite tree
 
-A non-root vertex represents the edge joining it to its parent. Under `T.percolationLaw p`,
-these edges are open independently with probability `p`. The root cluster consists of the
-vertices whose non-root prefixes are all open, and `T.percolationProb p` is the probability
-that this cluster is infinite.
+Let `T` be a locally finite plane tree in the Ulam–Harris coding. A non-root vertex `x` stands for
+the edge from `x` to its parent, so a bond configuration is a set `ω` of words, read only at the
+non-root vertices of `T`. In Bernoulli(`p`) bond percolation each edge is open with probability `p`,
+independently: the configuration is Mathlib's Bernoulli random set of the non-root vertices.
 
-A vertex lies in the root cluster exactly when the finite set of its nonempty prefixes is open.
-Membership is computed along both constructors of words: appending a letter to a vertex asks for
-one more open edge, and prepending one passes to the cluster of a subtree at a child of the root.
-More generally, the cluster below any of its vertices is the cluster of the subtree there.
-Renumbering the cluster gives the kept tree `T.keptTree ω`, which is finite exactly when the
-cluster is.
+The open cluster of the root is the set of vertices all of whose non-root prefixes are open, and
+the percolation probability `θ_T(p)` is the probability that this cluster is infinite. These are
+the tree analogues of `TauCeti.bondPercolation` and `TauCeti.percolationProb` on `ℤ^d`. Since the
+open cluster is closed under prefixes, it is infinite exactly when it reaches every depth; this
+gives measurability of the event and the approximation of `θ_T(p)` by the probabilities of reaching
+depth `n`, which only depend on the generation `n` of `T`.
 
-The cluster is prefix-closed and is infinite exactly when it reaches every generation.
-Consequently the probabilities of reaching successive generations decrease to the percolation
-probability. The monotone coupling of Bernoulli random sets makes this probability increasing
-in the parameter. These facts allow finite-generation moment bounds to pass to infinity.
+The part of the open cluster below one of its vertices `u` is the open cluster of the subtree at
+`u`, and renumbering the open cluster gives the kept tree `T.keptTree ω`, which is finite exactly
+when the cluster is.
+
+## Main definitions
+
+* `TauCeti.LocallyFiniteTree.percolationLaw T p`: the law of the set of open non-root vertices.
+* `TauCeti.LocallyFiniteTree.rootCluster T ω`: the open cluster of the root in the configuration
+  `ω`.
+* `TauCeti.LocallyFiniteTree.reachLevel T n`: the event that the open cluster of the root has a
+  vertex of depth `n`.
+* `TauCeti.LocallyFiniteTree.percolationProb T p`: the percolation probability `θ_T(p)`.
+
+## Main statements
+
+* `TauCeti.LocallyFiniteTree.infinite_rootCluster_iff`: the open cluster is infinite exactly when
+  it reaches every depth.
+* `TauCeti.LocallyFiniteTree.append_mem_rootCluster_iff`: the open cluster below a vertex `u` of the
+  cluster is the open cluster of the subtree at `u`.
+* `TauCeti.LocallyFiniteTree.isFinite_keptTree_iff_finite_rootCluster`: the tree of open edges is
+  finite exactly when the open cluster is.
+* `TauCeti.LocallyFiniteTree.percolationLaw_setOf_mem_rootCluster`: a vertex `x` is joined to the
+  root by an open path with probability `p ^ |x|`.
+* `TauCeti.LocallyFiniteTree.stochasticLE_percolationLaw`,
+  `TauCeti.LocallyFiniteTree.percolationProb_mono`: the configurations increase stochastically
+  with `p`, so `θ_T` is nondecreasing.
+* `TauCeti.LocallyFiniteTree.antitone_percolationLaw_real_reachLevel`,
+  `TauCeti.LocallyFiniteTree.tendsto_percolationLaw_real_reachLevel`: the probabilities of reaching
+  depth `n` decrease to `θ_T(p)`.
+* `TauCeti.LocallyFiniteTree.percolationLaw_reachLevel_congr`: the probability of reaching depth
+  `n` only depends on the vertices of depth `n`.
+* `TauCeti.LocallyFiniteTree.percolationProb_eq_zero_of_isFinite`,
+  `TauCeti.LocallyFiniteTree.percolationProb_one_of_not_isFinite`: `θ_T ≡ 0` on a finite tree, and
+  `θ_T(1) = 1` on an infinite one.
+* `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_tsum`: the first-moment bound
+  `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|` for every cutset `C`.
+* `TauCeti.LocallyFiniteTree.ofReal_percolationProb_le_cutset`: the first-moment bound for the
+  infimum of these sums over all cutsets, the quantity that defines the branching number.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Chapter 5, especially (5.6).
+  §5.2: the coupling proving monotonicity (p. 140), Proposition 5.8 (p. 139) and (5.6) (p. 140).
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory unitInterval Filter
+open MeasureTheory ProbabilityTheory unitInterval Filter Topology
+open scoped ENNReal
 
 namespace TauCeti.LocallyFiniteTree
 
 variable (T : LocallyFiniteTree)
 
-/-- Independent Bernoulli bond percolation, indexed by the non-root vertices of `T`. -/
+/-! ### The percolation law and the open cluster -/
+
+/-- Bernoulli(`p`) bond percolation on `T`: the law of the random set of open non-root vertices,
+each open with probability `p` independently. A non-root vertex stands for the edge to its
+parent. -/
 noncomputable def percolationLaw (p : I) : Measure (Set (List ℕ)) :=
   setBer({x : List ℕ | T.IsVertex x ∧ x ≠ []}, p)
 
-/-- Characterization of the percolation law as a Bernoulli random set. -/
 theorem percolationLaw_def (p : I) :
-    T.percolationLaw p = setBer({x : List ℕ | T.IsVertex x ∧ x ≠ []}, p) := (rfl)
+    T.percolationLaw p = setBer({x : List ℕ | T.IsVertex x ∧ x ≠ []}, p) :=
+  (rfl)
 
 instance (p : I) : IsProbabilityMeasure (T.percolationLaw p) := by
   rw [percolationLaw_def]
   infer_instance
 
-/-- The root cluster: vertices connected to the root by open edges. -/
+/-- At `p = 0` every edge is closed. -/
+@[simp] theorem percolationLaw_zero : T.percolationLaw 0 = Measure.dirac ∅ := by
+  simp [percolationLaw_def]
+
+/-- At `p = 1` every edge is open. -/
+@[simp] theorem percolationLaw_one :
+    T.percolationLaw 1 = Measure.dirac {x : List ℕ | T.IsVertex x ∧ x ≠ []} := by
+  simp [percolationLaw_def]
+
+/-- The open cluster of the root in the configuration `ω`: the vertices of `T` all of whose
+non-root prefixes are open. -/
 def rootCluster (ω : Set (List ℕ)) : Set (List ℕ) :=
-  {x | T.IsVertex x ∧ ∀ k, 1 ≤ k → k ≤ x.length → x.take k ∈ ω}
+  {x | T.IsVertex x ∧ ∀ y, y <+: x → y ≠ [] → y ∈ ω}
 
 variable {T} {ω ω' : Set (List ℕ)} {x y : List ℕ}
 
-/-- Membership in the root cluster is determined by the non-root prefixes. -/
-theorem mem_rootCluster_iff :
-    x ∈ T.rootCluster ω ↔ T.IsVertex x ∧ ∀ k, 1 ≤ k → k ≤ x.length → x.take k ∈ ω :=
-  (Iff.rfl)
+@[simp] theorem mem_rootCluster :
+    x ∈ T.rootCluster ω ↔ T.IsVertex x ∧ ∀ y, y <+: x → y ≠ [] → y ∈ ω :=
+  Iff.rfl
 
-/-- The root always belongs to its cluster. -/
-@[simp] theorem nil_mem_rootCluster : [] ∈ T.rootCluster ω := by
-  simp [mem_rootCluster_iff]
+theorem isVertex_of_mem_rootCluster (hx : x ∈ T.rootCluster ω) : T.IsVertex x :=
+  hx.1
 
-/-- Every vertex in the root cluster is a vertex of the underlying tree. -/
-theorem rootCluster_subset : T.rootCluster ω ⊆ {x | T.IsVertex x} :=
-  fun _ hx ↦ (mem_rootCluster_iff.1 hx).1
+/-- The root always belongs to its open cluster. -/
+theorem nil_mem_rootCluster : [] ∈ T.rootCluster ω :=
+  ⟨T.isVertex_nil, fun _ hy hne ↦ (hne (List.prefix_nil.1 hy)).elim⟩
 
-/-- A vertex belongs to the root cluster exactly when all its nonempty prefixes are open. This is
-the description of the vertices retained by `keptTree`, as in `keptAddress_bijOn`. -/
-theorem mem_rootCluster_iff_forall_prefix :
-    x ∈ T.rootCluster ω ↔ T.IsVertex x ∧ ∀ y, y <+: x → y ≠ [] → y ∈ ω := by
-  refine mem_rootCluster_iff.trans <| and_congr_right fun _ ↦
-    ⟨fun h y hy hne ↦ ?_, fun h k hk hkx ↦ ?_⟩
-  · rw [List.prefix_iff_eq_take.1 hy]
-    exact h y.length (List.length_pos_iff.2 hne) hy.length_le
-  · exact h _ (List.take_prefix k x) (List.ne_nil_of_length_pos (by simp; omega))
+/-- The open cluster is closed under prefixes. -/
+theorem mem_rootCluster_of_prefix (hyx : y <+: x) (hx : x ∈ T.rootCluster ω) :
+    y ∈ T.rootCluster ω :=
+  ⟨hx.1.of_prefix hyx, fun z hzy hz ↦ hx.2 z (hzy.trans hyx) hz⟩
 
-/-- An open connection to a vertex also connects each of its prefixes. -/
-theorem mem_rootCluster_of_prefix (hxy : x <+: y) (hy : y ∈ T.rootCluster ω) :
-    x ∈ T.rootCluster ω := by
-  rw [mem_rootCluster_iff_forall_prefix] at hy ⊢
-  exact ⟨IsVertex.of_prefix hxy hy.1, fun z hz ↦ hy.2 z (hz.trans hxy)⟩
-
-/-- A child belongs to the root cluster exactly when its parent does and the edge between them is
+/-- A child belongs to the open cluster exactly when its parent does and the edge between them is
 an open edge of the tree. -/
-@[simp] theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
+theorem append_singleton_mem_rootCluster_iff {j : ℕ} :
     x ++ [j] ∈ T.rootCluster ω ↔
       x ∈ T.rootCluster ω ∧ T.IsVertex (x ++ [j]) ∧ x ++ [j] ∈ ω := by
-  constructor
-  · intro h
-    obtain ⟨hT, hω⟩ := mem_rootCluster_iff.1 h
-    exact ⟨mem_rootCluster_of_prefix (List.prefix_append x [j]) h, hT,
-      by simpa only [List.take_length] using hω (x ++ [j]).length (by simp) le_rfl⟩
-  · rintro ⟨hx, hT, hω⟩
-    refine mem_rootCluster_iff.2 ⟨hT, fun k hk1 hk2 ↦ ?_⟩
-    rcases hk2.lt_or_eq with hk | rfl
-    · have hkx : k ≤ x.length := by simpa [Nat.lt_succ_iff] using hk
-      rw [List.take_append_of_le_length hkx]
-      exact (mem_rootCluster_iff.1 hx).2 k hk1 hkx
-    · rwa [List.take_length]
+  refine ⟨fun h ↦ ⟨mem_rootCluster_of_prefix (List.prefix_append x [j]) h, h.1,
+    h.2 _ List.prefix_rfl (by simp)⟩, fun ⟨hx, hT, hω⟩ ↦ ⟨hT, fun y hy hne ↦ ?_⟩⟩
+  rcases List.prefix_concat_iff.1 hy with rfl | hy
+  exacts [hω, hx.2 y hy hne]
 
-/-- The part of the root cluster below a vertex `u` of the cluster is the root cluster of the
+/-- The part of the open cluster below a vertex `u` of the cluster is the open cluster of the
 subtree at `u`, for the configuration read below `u`. -/
 theorem append_mem_rootCluster_iff {u v : List ℕ} :
     u ++ v ∈ T.rootCluster ω ↔
       u ∈ T.rootCluster ω ∧ v ∈ (u.foldl child T).rootCluster {y | u ++ y ∈ ω} := by
   induction v using List.reverseRecOn with
-  | nil => simp
+  | nil => simp only [List.append_nil, nil_mem_rootCluster, and_true]
   | append_singleton v k ih =>
     rw [← List.append_assoc, append_singleton_mem_rootCluster_iff, ih,
       append_singleton_mem_rootCluster_iff, List.append_assoc, isVertex_append_iff_foldl_child,
       Set.mem_ofPred_eq]
-    have hu : u ∈ T.rootCluster ω → T.IsVertex u := fun h ↦ rootCluster_subset h
+    have hu : u ∈ T.rootCluster ω → T.IsVertex u := isVertex_of_mem_rootCluster
     tauto
 
-/-- The part of the root cluster below the child `[j]` of the root is the root cluster of the
+/-- The part of the open cluster below the child `[j]` of the root is the open cluster of the
 subtree at `[j]`, for the configuration read below `[j]`, when the edge to `[j]` is open. -/
 theorem cons_mem_rootCluster_iff {j : ℕ} :
     j :: x ∈ T.rootCluster ω ↔
       T.IsVertex [j] ∧ [j] ∈ ω ∧ x ∈ (T.child j).rootCluster {y | j :: y ∈ ω} := by
-  have hj : [j] ∈ T.rootCluster ω ↔ T.IsVertex [j] ∧ [j] ∈ ω := by
-    simpa using append_singleton_mem_rootCluster_iff (T := T) (ω := ω) (x := []) (j := j)
-  simpa [hj, and_assoc] using append_mem_rootCluster_iff (T := T) (ω := ω) (u := [j]) (v := x)
+  have hj : [j] ∈ T.rootCluster ω ↔ T.IsVertex [j] ∧ [j] ∈ ω :=
+    (append_singleton_mem_rootCluster_iff (x := [])).trans (and_iff_right nil_mem_rootCluster)
+  exact (append_mem_rootCluster_iff (u := [j])).trans (by rw [hj, and_assoc]; rfl)
 
-/-- A vertex belongs to the root cluster exactly when the finite set of its nonempty prefixes is
-open. -/
-theorem mem_rootCluster_iff_coe_image_take_subset :
-    x ∈ T.rootCluster ω ↔
-      T.IsVertex x ∧ ((Finset.Icc 1 x.length).image x.take : Set (List ℕ)) ⊆ ω := by
-  simp [mem_rootCluster_iff, Set.subset_def]
-
-/-- The root cluster depends only on which edges of the tree are open. -/
-@[simp] theorem rootCluster_inter_setOf_isVertex_ne_nil :
-    T.rootCluster (ω ∩ {x | T.IsVertex x ∧ x ≠ []}) = T.rootCluster ω := by
+/-- The open cluster only depends on the configuration at the non-root vertices of `T`. -/
+theorem rootCluster_congr (h : ∀ x, T.IsVertex x → x ≠ [] → (x ∈ ω ↔ x ∈ ω')) :
+    T.rootCluster ω = T.rootCluster ω' := by
   ext x
-  simp only [mem_rootCluster_iff_coe_image_take_subset, Set.subset_inter_iff]
-  exact and_congr_right fun hx ↦ and_iff_left hx.coe_image_take_subset
+  exact and_congr_right fun hx ↦ forall_congr' fun y ↦ imp_congr_right fun hyx ↦
+    forall_congr' fun hy ↦ h y (hx.of_prefix hyx) hy
 
-/-- The root cluster grows when more edges are opened. -/
-theorem rootCluster_mono (hω : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster ω' := by
-  intro x hx
-  obtain ⟨hxT, hxω⟩ := mem_rootCluster_iff.1 hx
-  exact mem_rootCluster_iff.2 ⟨hxT, fun k hk1 hk2 ↦ hω (hxω k hk1 hk2)⟩
+/-- The open cluster ignores the configuration outside the non-root vertices of `T`. -/
+@[simp] theorem rootCluster_inter_setOf_isVertex :
+    T.rootCluster (ω ∩ {x | T.IsVertex x ∧ x ≠ []}) = T.rootCluster ω :=
+  rootCluster_congr fun _ hx hne ↦ by simp [hx, hne]
 
-/-- With every edge closed the root cluster is a singleton. -/
+/-- Opening more edges enlarges the open cluster. -/
+@[gcongr] theorem rootCluster_mono (h : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster ω' :=
+  fun _ hx ↦ ⟨hx.1, fun y hyx hy ↦ h (hx.2 y hyx hy)⟩
+
+/-- When every edge is closed, the open cluster is the root alone. -/
 @[simp] theorem rootCluster_empty : T.rootCluster ∅ = {[]} := by
   ext x
-  simp only [mem_rootCluster_iff, Set.mem_singleton_iff]
-  constructor
-  · rintro ⟨_, hx⟩
-    by_contra hx0
-    exact hx x.length (List.length_pos_iff.2 hx0) le_rfl
-  · rintro rfl
-    exact mem_rootCluster_iff.1 nil_mem_rootCluster
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx ▸ nil_mem_rootCluster⟩
+  by_contra hne
+  exact hx.2 x List.prefix_rfl hne
 
-/-- Opening all edges of the tree connects every vertex to the root. -/
-@[simp] theorem rootCluster_setOf_isVertex_ne_nil :
-    T.rootCluster {x | T.IsVertex x ∧ x ≠ []} = {x | T.IsVertex x} :=
-  Set.Subset.antisymm rootCluster_subset fun _ hx ↦
-    mem_rootCluster_iff_coe_image_take_subset.2 ⟨hx, IsVertex.coe_image_take_subset hx⟩
+variable (T) in
+/-- When every edge is open, the open cluster is the whole vertex set. -/
+@[simp] theorem rootCluster_setOf_isVertex :
+    T.rootCluster {x | T.IsVertex x ∧ x ≠ []} = {x | T.IsVertex x} := by
+  ext x
+  exact ⟨fun hx ↦ hx.1, fun hx ↦ ⟨hx, fun y hyx hy ↦ ⟨hx.of_prefix hyx, hy⟩⟩⟩
 
-variable (T)
+/-- The open cluster of a finite tree is finite. -/
+theorem IsFinite.finite_rootCluster (hT : T.IsFinite) (ω : Set (List ℕ)) :
+    (T.rootCluster ω).Finite :=
+  (isFinite_iff.1 hT).subset fun _ ↦ isVertex_of_mem_rootCluster
 
-/-- The tree obtained by keeping the open edges is finite exactly when the root cluster is. -/
+variable (T) in
+/-- The tree obtained by keeping the open edges is finite exactly when the open cluster is. -/
 theorem isFinite_keptTree_iff_finite_rootCluster (ω : Set (List ℕ)) :
-    (T.keptTree ω).IsFinite ↔ (T.rootCluster ω).Finite := by
-  simp only [isFinite_keptTree_iff, ← mem_rootCluster_iff_forall_prefix, Set.ofPred_mem_eq]
+    (T.keptTree ω).IsFinite ↔ (T.rootCluster ω).Finite :=
+  T.isFinite_keptTree_iff ω
 
-/-- The cluster is infinite exactly when it meets every generation. -/
-theorem infinite_rootCluster_iff (ω : Set (List ℕ)) :
+/-- An infinite open cluster meets every cutset. -/
+theorem IsCutset.exists_mem_rootCluster {C : Set (List ℕ)} (hC : T.IsCutset C)
+    (hω : (T.rootCluster ω).Infinite) : ∃ x ∈ C, x ∈ T.rootCluster ω := by
+  obtain ⟨r, hr, hrmem⟩ := T.exists_isRay_forall_mem (fun _ ↦ isVertex_of_mem_rootCluster)
+    (fun _ _ ↦ mem_rootCluster_of_prefix) hω
+  obtain ⟨n, hn⟩ := hC.exists_apply_mem hr
+  exact ⟨r n, hn, hrmem n⟩
+
+/-- The open cluster of the root is infinite exactly when it has vertices of every depth. -/
+theorem infinite_rootCluster_iff :
     (T.rootCluster ω).Infinite ↔ ∀ n, ∃ x ∈ T.rootCluster ω, x.length = n := by
-  constructor
-  · intro hinf n
-    obtain ⟨r, hr, hrU⟩ := T.exists_isRay_forall_mem (fun _ hx ↦ rootCluster_subset hx)
-      (fun _ _ h hy ↦ mem_rootCluster_of_prefix h hy) hinf
-    exact ⟨r n, hrU n, hr.length_apply n⟩
-  · intro h hfin
-    obtain ⟨B, hB⟩ := (hfin.image List.length).bddAbove
+  refine ⟨fun hinf n ↦ ?_, fun h hfin ↦ ?_⟩
+  · obtain ⟨r, hr, hrmem⟩ := T.exists_isRay_forall_mem (U := T.rootCluster ω)
+      (fun _ hx ↦ hx.1) (fun _ _ hxy hy ↦ mem_rootCluster_of_prefix hxy hy) hinf
+    exact ⟨r n, hrmem n, hr.length_apply n⟩
+  · obtain ⟨B, hB⟩ := (hfin.image List.length).bddAbove
     obtain ⟨x, hx, hxl⟩ := h (B + 1)
-    have := hB ⟨x, hx, rfl⟩
+    have := hB ⟨x, hx, hxl⟩
     omega
 
-/-- The root cluster depends measurably on the configuration. -/
-@[fun_prop] theorem measurable_rootCluster : Measurable T.rootCluster := by
-  refine measurable_set_iff.2 fun x ↦ ?_
-  simp only [mem_rootCluster_iff]
-  exact Measurable.and measurable_const <| Measurable.forall fun k ↦
-    Measurable.imp measurable_const <| Measurable.imp measurable_const (measurable_set_mem _)
+/-! ### Measurability -/
 
-/-- Having an infinite root cluster is a measurable event. -/
-theorem measurableSet_infinite_rootCluster :
-    MeasurableSet {ω | (T.rootCluster ω).Infinite} :=
-  MeasurableSet.setOfPred_infinite.preimage T.measurable_rootCluster
+/-- The event that a given word lies in the open cluster is measurable. -/
+theorem measurableSet_setOf_mem_rootCluster (x : List ℕ) :
+    MeasurableSet {ω : Set (List ℕ) | x ∈ T.rootCluster ω} := by
+  simp only [mem_rootCluster]
+  exact measurableSet_setOfPred.2 <| measurable_const.and <| Measurable.forall fun y ↦
+    measurable_const.imp <| measurable_const.imp <| measurable_set_mem y
 
-/-- Reaching a specified generation is a measurable event. -/
-theorem measurableSet_reachLevel (n : ℕ) :
-    MeasurableSet {ω | ∃ x ∈ T.rootCluster ω, x.length = n} :=
-  (Measurable.exists fun x ↦
-    ((measurable_set_mem x).comp T.measurable_rootCluster).and measurable_const).setOf
+variable (T) in
+/-- The open cluster is a measurable function of the configuration. -/
+@[fun_prop] theorem measurable_rootCluster : Measurable T.rootCluster :=
+  measurable_set_iff.2 fun x ↦ measurableSet_setOfPred.1 (measurableSet_setOf_mem_rootCluster x)
 
-/-- Reaching a later generation implies reaching every earlier generation. -/
-theorem antitone_reachLevel :
-    Antitone (fun n : ℕ ↦ {ω | ∃ x ∈ T.rootCluster ω, x.length = n}) := by
-  intro m n hmn ω hω
-  obtain ⟨x, hx, hxl⟩ := hω
-  exact ⟨x.take m, mem_rootCluster_of_prefix (List.take_prefix m x) hx,
-    by simp [hxl, hmn]⟩
+variable (T) in
+/-- The event that the open cluster of the root has a vertex of depth `n`. -/
+def reachLevel (n : ℕ) : Set (Set (List ℕ)) :=
+  {ω | ∃ x ∈ T.rootCluster ω, x.length = n}
 
-/-- Trees with the same vertices at depth `n` have the same probability of reaching
-generation `n`. -/
-theorem percolationLaw_reachLevel_congr (S : LocallyFiniteTree) (n : ℕ)
-    (hTS : ∀ x : List ℕ, x.length = n → (T.IsVertex x ↔ S.IsVertex x)) (p : I) :
-    T.percolationLaw p {ω | ∃ x ∈ T.rootCluster ω, x.length = n} =
-      S.percolationLaw p {ω | ∃ x ∈ S.rootCluster ω, x.length = n} := by
-  rw [percolationLaw_def, percolationLaw_def,
-    ← map_infinitePi_volume_eq_setBernoulli, ← map_infinitePi_volume_eq_setBernoulli,
-    Measure.map_apply (measurable_setOf_mem_and_lt _ p) (T.measurableSet_reachLevel n),
-    Measure.map_apply (measurable_setOf_mem_and_lt _ p) (S.measurableSet_reachLevel n)]
-  congr 1
-  ext U
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-  apply exists_congr
-  intro x
-  by_cases hx : x.length = n
-  · simp only [hx, and_true, mem_rootCluster_iff, Set.mem_ofPred_eq]
-    rw [hTS x hx]
-    refine and_congr_right fun hxS ↦ forall_congr' fun k ↦ ?_
-    have hT : T.IsVertex (x.take k) := .of_prefix (List.take_prefix k x) ((hTS x hx).2 hxS)
-    have hS : S.IsVertex (x.take k) := .of_prefix (List.take_prefix k x) hxS
-    simp only [hT, hS]
-  · simp [hx]
+@[simp] theorem mem_reachLevel {n : ℕ} :
+    ω ∈ T.reachLevel n ↔ ∃ x ∈ T.rootCluster ω, x.length = n :=
+  Iff.rfl
 
-/-- The probability that the open cluster of the root is infinite. -/
+variable (T) in
+/-- The open cluster always reaches depth `0`. -/
+@[simp] theorem reachLevel_zero : T.reachLevel 0 = Set.univ :=
+  Set.eq_univ_of_forall fun _ ↦ ⟨[], nil_mem_rootCluster, rfl⟩
+
+variable (T) in
+/-- An open cluster reaching depth `n` reaches every smaller depth. -/
+theorem antitone_reachLevel : Antitone T.reachLevel := by
+  intro m n hmn ω ⟨x, hx, hxl⟩
+  exact ⟨x.take m, mem_rootCluster_of_prefix (List.take_prefix m x) hx, by simp [hxl, hmn]⟩
+
+variable (T) in
+/-- The open cluster is infinite exactly when it reaches every depth. -/
+theorem iInter_reachLevel :
+    ⋂ n, T.reachLevel n = {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} := by
+  ext ω
+  simp only [Set.mem_iInter, mem_reachLevel, Set.mem_ofPred_eq, infinite_rootCluster_iff]
+
+variable (T) in
+theorem measurableSet_reachLevel (n : ℕ) : MeasurableSet (T.reachLevel n) := by
+  have : T.reachLevel n =
+      ⋃ x ∈ {x : List ℕ | x.length = n}, {ω : Set (List ℕ) | x ∈ T.rootCluster ω} := by
+    ext ω
+    simp only [mem_reachLevel, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+    exact exists_congr fun _ ↦ and_comm
+  rw [this]
+  exact MeasurableSet.biUnion (Set.to_countable _) fun x _ ↦
+    measurableSet_setOf_mem_rootCluster x
+
+variable (T) in
+/-- The event that the open cluster of the root is infinite is measurable. -/
+theorem measurableSet_setOf_infinite_rootCluster :
+    MeasurableSet {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} := by
+  rw [← iInter_reachLevel]
+  exact MeasurableSet.iInter T.measurableSet_reachLevel
+
+variable (T) in
+/-- Opening more edges keeps an infinite open cluster infinite. -/
+theorem isUpperSet_setOf_infinite_rootCluster :
+    IsUpperSet {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} :=
+  fun _ _ h hω ↦ hω.mono (rootCluster_mono h)
+
+/-! ### Connection probabilities and the first-moment bound -/
+
+/-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
+theorem percolationLaw_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
+    T.percolationLaw p {ω | x ∈ T.rootCluster ω} = (toNNReal p : ℝ≥0∞) ^ x.length := by
+  set F := (Finset.Icc 1 x.length).image x.take
+  have hset : {ω : Set (List ℕ) | x ∈ T.rootCluster ω} = {ω | (F : Set (List ℕ)) ⊆ ω} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq, mem_rootCluster, hx, true_and, Set.subset_def,
+      Finset.mem_coe, F, List.mem_image_take_Icc_one_length, and_imp]
+  have hsub : (F : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := fun y hy ↦
+    have hy := List.mem_image_take_Icc_one_length.1 hy
+    ⟨hx.of_prefix hy.1, hy.2⟩
+  rw [hset, percolationLaw_def, setBernoulli_setOf_subset p hsub,
+    List.card_image_take_Icc_one_length]
+
+/-- A vertex `x` is joined to the root by an open path with probability `p ^ |x|`. -/
+theorem percolationLaw_real_setOf_mem_rootCluster (p : I) (hx : T.IsVertex x) :
+    (T.percolationLaw p).real {ω | x ∈ T.rootCluster ω} = (p : ℝ) ^ x.length := by
+  rw [measureReal_def, percolationLaw_setOf_mem_rootCluster p hx]
+  simp
+
+/-! ### The percolation probability -/
+
+variable (T) in
+/-- The percolation probability `θ_T(p)`: the probability that the open cluster of the root is
+infinite. -/
 noncomputable def percolationProb (p : I) : ℝ :=
   (T.percolationLaw p).real {ω | (T.rootCluster ω).Infinite}
 
-/-- Characterization of the percolation probability by the infinite-cluster event. -/
+variable (T) in
 theorem percolationProb_def (p : I) :
-    T.percolationProb p = (T.percolationLaw p).real {ω | (T.rootCluster ω).Infinite} := (rfl)
+    T.percolationProb p = (T.percolationLaw p).real {ω | (T.rootCluster ω).Infinite} :=
+  (rfl)
 
-/-- Percolation probabilities are nonnegative. -/
-theorem percolationProb_nonneg (p : I) : 0 ≤ T.percolationProb p := ENNReal.toReal_nonneg
+variable (T) in
+theorem percolationProb_nonneg (p : I) : 0 ≤ T.percolationProb p :=
+  measureReal_nonneg
 
-/-- Percolation probabilities are at most one. -/
-theorem percolationProb_le_one (p : I) : T.percolationProb p ≤ 1 := measureReal_le_one
+variable (T) in
+theorem percolationProb_le_one (p : I) : T.percolationProb p ≤ 1 :=
+  measureReal_le_one
 
-/-- Increasing the edge-opening probability increases the percolation probability. -/
-theorem percolationProb_mono : Monotone T.percolationProb := by
-  intro p q hpq
-  rw [percolationProb_def, percolationProb_def, measureReal_def, measureReal_def,
-    percolationLaw_def, percolationLaw_def]
-  exact ENNReal.toReal_mono (measure_ne_top _ _)
-    ((stochasticLE_setBernoulli hpq).measure_le T.measurableSet_infinite_rootCluster
-      (fun _ _ hω h ↦ h.mono (rootCluster_mono hω)))
+variable (T) in
+/-- The percolation laws are stochastically ordered in `p`: for `p ≤ q`, every measurable
+increasing event (an upper set of configurations) has probability under `percolationLaw p` at most
+its probability under `percolationLaw q`. -/
+theorem stochasticLE_percolationLaw {p q : I} (hpq : p ≤ q) :
+    StochasticLE (T.percolationLaw p) (T.percolationLaw q) := by
+  rw [percolationLaw_def, percolationLaw_def]
+  exact stochasticLE_setBernoulli hpq
 
-/-- The probabilities of reaching successive generations decrease to the percolation
-probability. -/
-theorem antitone_tendsto_reachLevel (p : I) :
-    Antitone (fun n : ℕ ↦ (T.percolationLaw p).real
-        {ω | ∃ x ∈ T.rootCluster ω, x.length = n}) ∧
-      Tendsto (fun n : ℕ ↦ (T.percolationLaw p).real
-        {ω | ∃ x ∈ T.rootCluster ω, x.length = n}) atTop (nhds (T.percolationProb p)) := by
-  have hinter : (⋂ n : ℕ, {ω | ∃ x ∈ T.rootCluster ω, x.length = n}) =
-      {ω | (T.rootCluster ω).Infinite} := by
-    ext ω
-    simp only [Set.mem_iInter, Set.mem_ofPred_eq, T.infinite_rootCluster_iff]
-  refine ⟨fun _ _ hmn ↦ measureReal_mono (T.antitone_reachLevel hmn), ?_⟩
+variable (T) in
+/-- The percolation probability is nondecreasing in `p`. -/
+theorem percolationProb_mono : Monotone T.percolationProb := fun _ _ hpq ↦ by
+  simp only [percolationProb_def, measureReal_def]
+  exact ENNReal.toReal_mono (measure_ne_top _ _) <| (T.stochasticLE_percolationLaw hpq).measure_le
+    T.measurableSet_setOf_infinite_rootCluster T.isUpperSet_setOf_infinite_rootCluster
+
+variable (T) in
+/-- The probability that the open cluster reaches depth `n` is nonincreasing in `n`. -/
+theorem antitone_percolationLaw_real_reachLevel (p : I) :
+    Antitone fun n ↦ (T.percolationLaw p).real (T.reachLevel n) :=
+  fun _ _ hmn ↦ measureReal_mono (T.antitone_reachLevel hmn)
+
+variable (T) in
+/-- The probability that the open cluster reaches depth `n` tends to `θ_T(p)`. -/
+theorem tendsto_percolationLaw_real_reachLevel (p : I) :
+    Tendsto (fun n ↦ (T.percolationLaw p).real (T.reachLevel n)) atTop
+      (𝓝 (T.percolationProb p)) := by
   have h := tendsto_measure_iInter_atTop (μ := T.percolationLaw p)
     (fun n ↦ (T.measurableSet_reachLevel n).nullMeasurableSet) T.antitone_reachLevel
     ⟨0, measure_ne_top _ _⟩
-  rw [hinter] at h
+  rw [iInter_reachLevel] at h
+  simp only [percolationProb_def, measureReal_def]
   exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp h
 
-/-- At parameter zero every edge is closed. -/
-@[simp] theorem percolationLaw_zero : T.percolationLaw 0 = Measure.dirac ∅ := by
-  rw [percolationLaw_def, setBernoulli_zero]
+/-- Whether the open cluster reaches depth `n` only depends on the vertices of depth `n`. -/
+theorem reachLevel_congr {T' : LocallyFiniteTree} {n : ℕ}
+    (h : ∀ x : List ℕ, x.length = n → (T.IsVertex x ↔ T'.IsVertex x)) :
+    T.reachLevel n = T'.reachLevel n := by
+  ext ω
+  simp only [mem_reachLevel, mem_rootCluster]
+  exact exists_congr fun x ↦ ⟨fun ⟨⟨hx, hω⟩, hxl⟩ ↦ ⟨⟨(h x hxl).1 hx, hω⟩, hxl⟩,
+    fun ⟨⟨hx, hω⟩, hxl⟩ ↦ ⟨⟨(h x hxl).2 hx, hω⟩, hxl⟩⟩
 
-/-- At parameter one every edge of the tree is open. -/
-@[simp] theorem percolationLaw_one :
-    T.percolationLaw 1 = Measure.dirac {x | T.IsVertex x ∧ x ≠ []} := by
-  rw [percolationLaw_def, setBernoulli_one]
+/-- The probability that the open cluster reaches depth `n` only depends on the vertices of depth
+`n`: two trees with the same such vertices give it the same probability. -/
+theorem percolationLaw_reachLevel_congr {T' : LocallyFiniteTree} {n : ℕ}
+    (h : ∀ x : List ℕ, x.length = n → (T.IsVertex x ↔ T'.IsVertex x)) (p : I) :
+    T.percolationLaw p (T.reachLevel n) = T'.percolationLaw p (T'.reachLevel n) := by
+  rw [← reachLevel_congr h]
+  -- The event reads the configuration only on the prefixes of the vertices of depth `n`, which
+  -- are vertices of both trees.
+  let W := {y : List ℕ // ∃ x, T.IsVertex x ∧ x.length = n ∧ y <+: x}
+  let e : W ↪ List ℕ := Function.Embedding.subtype _
+  let S : Set (Set W) :=
+    {s | ∃ x : List ℕ, x.length = n ∧ T.IsVertex x ∧ ∀ y : W, y.val <+: x → y.val ≠ [] → y ∈ s}
+  have hpre : T.reachLevel n = (fun ω ↦ e ⁻¹' ω) ⁻¹' S := by
+    ext ω
+    simp only [mem_reachLevel, mem_rootCluster, Set.mem_preimage, S, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨x, ⟨hx, hω⟩, hxl⟩
+      exact ⟨x, hxl, hx, fun y hyx hy ↦ hω y hyx hy⟩
+    · rintro ⟨x, hxl, hx, hω⟩
+      exact ⟨x, ⟨hx, fun y hyx hy ↦ hω ⟨y, x, hx, hxl, hyx⟩ hyx hy⟩, hxl⟩
+  have hS : MeasurableSet S :=
+    measurableSet_setOfPred.2 <| Measurable.exists fun _ ↦ measurable_const.and <|
+      measurable_const.and <| Measurable.forall fun y ↦
+        measurable_const.imp <| measurable_const.imp <| measurable_set_mem y
+  have hmeas : Measurable fun ω : Set (List ℕ) ↦ e ⁻¹' ω :=
+    measurable_set_iff.2 fun i ↦ measurable_set_mem (e i)
+  have key (U : LocallyFiniteTree) : U.percolationLaw p ((fun ω ↦ e ⁻¹' ω) ⁻¹' S) =
+      setBer(e ⁻¹' {x : List ℕ | U.IsVertex x ∧ x ≠ []}, p) S := by
+    rw [← Measure.map_apply hmeas hS, percolationLaw_def, map_preimage_setBernoulli]
+  have hu : e ⁻¹' {x : List ℕ | T.IsVertex x ∧ x ≠ []} =
+      e ⁻¹' {x : List ℕ | T'.IsVertex x ∧ x ≠ []} := by
+    refine Set.ext fun ⟨y, x, hx, hxl, hyx⟩ ↦ and_congr_left fun _ ↦ ?_
+    exact iff_of_true (hx.of_prefix hyx) (((h x hxl).1 hx).of_prefix hyx)
+  rw [hpre, key, key, hu]
 
-/-- With every edge closed the root cluster is finite. -/
+variable (T) in
+/-- At `p = 0` the open cluster is the root alone, so `θ_T(0) = 0`. -/
 @[simp] theorem percolationProb_zero : T.percolationProb 0 = 0 := by
-  simp [percolationProb_def, T.measurableSet_infinite_rootCluster, measureReal_def]
+  simp [percolationProb_def, measureReal_def,
+    Measure.dirac_apply' _ T.measurableSet_setOf_infinite_rootCluster]
 
-/-- An infinite tree percolates with probability one when every edge is open. -/
-theorem percolationProb_one (hT : ¬T.IsFinite) : T.percolationProb 1 = 1 := by
-  have h : ({x | T.IsVertex x} : Set (List ℕ)).Infinite := fun hfin ↦ hT (isFinite_iff.2 hfin)
-  simp [percolationProb_def, T.measurableSet_infinite_rootCluster, measureReal_def, h]
-
-/-- A finite tree has no infinite cluster, for any percolation parameter. -/
+/-- On a finite tree the open cluster is finite, so `θ_T ≡ 0`. -/
 theorem percolationProb_eq_zero_of_isFinite (hT : T.IsFinite) (p : I) :
     T.percolationProb p = 0 := by
-  have h : {ω | (T.rootCluster ω).Infinite} = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.2
+  have : {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun ω hω ↦ hω (hT.finite_rootCluster ω)
+  rw [percolationProb_def, this, measureReal_empty]
+
+/-- On an infinite tree, at `p = 1` the open cluster is the whole tree, so `θ_T(1) = 1`. -/
+theorem percolationProb_one_of_not_isFinite (hT : ¬T.IsFinite) : T.percolationProb 1 = 1 := by
+  have : {x : List ℕ | T.IsVertex x ∧ x ≠ []} ∈ {ω | (T.rootCluster ω).Infinite} := by
+    rw [Set.mem_ofPred_eq, rootCluster_setOf_isVertex, ← Set.not_finite, ← isFinite_iff]
+    exact hT
+  rw [percolationProb_def, percolationLaw_one, measureReal_def,
+    Measure.dirac_apply_of_mem this, ENNReal.toReal_one]
+
+/-- **First-moment bound.** For every cutset `C`, `θ_T(p) ≤ ∑_{x ∈ C} p ^ |x|`: an infinite open
+cluster contains a vertex of `C`, and each vertex `x` of `C` is in the open cluster with
+probability `p ^ |x|`. -/
+theorem ofReal_percolationProb_le_tsum (p : I) {C : Set (List ℕ)} (hC : T.IsCutset C) :
+    ENNReal.ofReal (T.percolationProb p) ≤
+      ∑' x : C, (toNNReal p : ℝ≥0∞) ^ (x : List ℕ).length := by
+  have hsub : {ω : Set (List ℕ) | (T.rootCluster ω).Infinite} ⊆
+      ⋃ x : C, {ω | (x : List ℕ) ∈ T.rootCluster ω} := by
     intro ω hω
-    exact hω ((isFinite_iff.1 hT).subset rootCluster_subset)
-  simp [percolationProb_def, h]
+    obtain ⟨x, hxC, hx⟩ := hC.exists_mem_rootCluster hω
+    exact Set.mem_iUnion.2 ⟨⟨x, hxC⟩, hx⟩
+  rw [percolationProb_def, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+  refine (measure_mono hsub).trans <| (measure_iUnion_le _).trans <|
+    tsum_le_tsum fun x ↦ ?_
+  rw [percolationLaw_setOf_mem_rootCluster p (hC.isVertex x.property)]
+
+variable (T) in
+/-- **First-moment bound, infimum form.** `θ_T(p)` is at most the infimum over all cutsets `C` of
+`∑_{x ∈ C} p ^ |x|`. The branching number is defined by the positivity of such infima. -/
+theorem ofReal_percolationProb_le_cutset (p : I) :
+    ENNReal.ofReal (T.percolationProb p) ≤
+      ⨅ (C : Set (List ℕ)) (_ : T.IsCutset C),
+        ∑' x : C, ENNReal.ofReal p ^ (x : List ℕ).length :=
+  le_iInf₂ fun _ hC ↦ by
+    simpa only [← ENNReal.ofReal_coe_nnreal, coe_toNNReal] using ofReal_percolationProb_le_tsum p hC
 
 end TauCeti.LocallyFiniteTree

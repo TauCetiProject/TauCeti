@@ -55,10 +55,13 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
   pairwise distinct nearby.
+* `IsOpen.offDiag`: the off-diagonal of an open set in a Hausdorff space is open.
 * `IsCompact.closure_image`: a map into an R₁ space, continuous on the closure of `s`, sends a set
   `s` with compact closure to a set with compact closure.
 * `IsCompact.closure_range_comp`: a continuous map into an R₁ space preserves relative compactness
   of the range of a family.
+* `DenseRange.closure_range_comp`: the range of a continuous map from a compact space into a
+  Hausdorff space is the closure of its values along a family with dense range.
 * `IsCompact.exists_isCompact_notMem_eventually`: for `K` compact and `x ≠ a`, some compact set
   misses `a` and contains all points of `K` close to `x`.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
@@ -162,6 +165,12 @@ theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
 
 end TauCeti
 
+/-- The off-diagonal of an open set in a Hausdorff space is open. -/
+theorem IsOpen.offDiag {X : Type*} [TopologicalSpace X] [T2Space X] {U : Set X}
+    (hU : IsOpen U) : IsOpen U.offDiag := by
+  rw [Set.offDiag_eq_sep_prod]
+  exact (hU.prod hU).inter (isOpen_ne_fun continuous_fst continuous_snd)
+
 /-- A map into an R₁ space that is continuous on the closure of `s` sends a set `s` with compact
 closure to a set with compact closure. -/
 theorem IsCompact.closure_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
@@ -176,6 +185,14 @@ theorem IsCompact.closure_range_comp {ι X Y : Type*} [TopologicalSpace X] [Topo
     (hg : Continuous g) : IsCompact (closure (Set.range (g ∘ f))) := by
   rw [Set.range_comp]
   exact hf.closure_image hg.continuousOn
+
+/-- The range of a continuous map from a compact space into a Hausdorff space is the closure of the
+values of the map along a family with dense range. -/
+theorem DenseRange.closure_range_comp {ι X Y : Type*} [TopologicalSpace X] [CompactSpace X]
+    [TopologicalSpace Y] [T2Space Y] {u : ι → X} (hu : DenseRange u) {f : X → Y}
+    (hf : Continuous f) : closure (Set.range (f ∘ u)) = Set.range f := by
+  rw [Set.range_comp, ← image_closure_of_isCompact isClosed_closure.isCompact hf.continuousOn,
+    hu.closure_range, Set.image_univ]
 
 /-- For a compact set `K` of a Hausdorff space and points `x ≠ a`, some compact set misses `a` and
 contains all points of `K` close to `x`. -/

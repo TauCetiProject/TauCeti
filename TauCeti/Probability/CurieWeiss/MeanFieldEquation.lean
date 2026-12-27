@@ -10,13 +10,15 @@ public import TauCeti.Probability.CurieWeiss.FreeEnergy
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.SpecialFunctions.Artanh
+import TauCeti.Dynamics.FixedPoints.Topology
 
 /-!
 # The mean-field equation of the Curie–Weiss model
 
 This file solves the mean-field equation `tanh (β m) = m` of the Curie–Weiss model and finds the
 minimisers of the mean-field free energy `TauCeti.CurieWeiss.freeEnergy β` on `[-1, 1]`, on both
-sides of the phase transition at `β = 1`.
+sides of the phase transition at `β = 1`. It also determines the limits of the fixed-point
+iteration `m ↦ tanh (β m)`.
 
 * For every real `β` the real solutions of `tanh (β m) = m` are exactly `-m*(β)`, `0` and `m*(β)`,
   where `m*(β)` is the spontaneous magnetisation (`TauCeti.CurieWeiss.setOf_tanh_mul_eq_self`).
@@ -35,6 +37,16 @@ sides of the phase transition at `β = 1`.
   spontaneous magnetisation vanishes continuously as `β` decreases to `1`.
   The bounds, solutions and minimisers are collected in
   `TauCeti.CurieWeiss.spontaneousMagnetization_spec`.
+* *Iteration.* The map `m ↦ tanh (β m)` lies above the identity on `(0, m*(β))`
+  (`TauCeti.CurieWeiss.lt_tanh_mul`) and below it on `(m*(β), ∞)`
+  (`TauCeti.CurieWeiss.tanh_mul_lt`). Hence for `β ≥ -1` its iterates from every positive
+  starting point converge to `m*(β)` (`TauCeti.CurieWeiss.tendsto_iterate_tanh_mul`), and those
+  from every negative one to `-m*(β)`. For every real `β` and every starting point `x ≠ 0` the
+  absolute values of the iterates converge to `m*(|β|)`
+  (`TauCeti.CurieWeiss.tendsto_abs_iterate_tanh_mul`), and for `β < -1` the iterates do not
+  converge (`TauCeti.CurieWeiss.not_tendsto_iterate_tanh_mul`). The same map is the update of
+  the modern Hopfield network at inverse temperature `β` storing the two patterns `1` and `-1`
+  of `ℝ`, so these are its dynamics.
 
 The argument works with `Real.artanh`: for `m ∈ (-1, 1)`, `tanh (β m) = m` exactly when
 `artanh m = β m`, and `artanh m - β m` is the derivative of the free energy
@@ -47,6 +59,8 @@ point `tanh β`. The bound on `m*(β)` comes from `artanh m ≥ m + m³ / 3`.
 
 ## References
 
+* H. Ramsauer et al., *Hopfield networks is all you need*, ICLR 2021, arXiv:2008.02217, eq. (3),
+  for the modern Hopfield update.
 * S. Friedli and Y. Velenik, *Statistical mechanics of lattice systems: a concrete mathematical
   introduction*, Cambridge University Press, 2017, proof of Theorem 2.2, where the solutions are
   counted from a figure, and Remark 2.6, (2.13), for the behaviour of `m*(β)` as `β` decreases
@@ -55,7 +69,7 @@ point `tanh β`. The bound on `m*(β)` comes from `artanh m ≥ m + m³ / 3`.
 
 public section
 
-open Real Set
+open Filter Real Set Topology
 
 namespace TauCeti.CurieWeiss
 
@@ -337,5 +351,106 @@ theorem rateFunction_zero_middle_eq_zero_iff {m : ℝ} (hm : m ∈ Icc (-1) 1) :
       m = spontaneousMagnetization β ∨ m = -spontaneousMagnetization β := by
   rw [← isMinOn_freeEnergy_iff hm, rateFunction_eq_zero_iff β 0 hm]
   simp only [zero_mul, zero_sub, isMaxOn_iff, isMinOn_iff, neg_le_neg_iff]
+
+/-! ### Iterating the mean-field map -/
+
+/-- On `(0, m*(β))` the mean-field map `m ↦ tanh (β m)` lies strictly above the identity. -/
+theorem lt_tanh_mul {m : ℝ} (hm : m ∈ Ioo 0 (spontaneousMagnetization β)) :
+    m < tanh (β * m) := by
+  have hm₁ : m < 1 := hm.2.trans (spontaneousMagnetization_lt_one β)
+  calc m = tanh (artanh m) := (tanh_artanh ⟨by linarith [hm.1], hm₁⟩).symm
+    _ < tanh (β * m) := tanh_strictMono (artanh_lt_mul hm)
+
+/-- Above `m*(β)` the mean-field map `m ↦ tanh (β m)` lies strictly below the identity. -/
+theorem tanh_mul_lt {m : ℝ} (hm : spontaneousMagnetization β < m) : tanh (β * m) < m := by
+  rcases lt_or_ge m 1 with hm₁ | hm₁
+  · calc tanh (β * m) < tanh (artanh m) := tanh_strictMono (mul_lt_artanh ⟨hm, hm₁⟩)
+      _ = m := tanh_artanh ⟨by linarith [spontaneousMagnetization_nonneg β], hm₁⟩
+  · exact (tanh_lt_one _).trans_le hm₁
+
+/-- On `[0, m*(β)]` the mean-field map moves no point down. -/
+private theorem le_tanh_mul {m : ℝ} (hm : m ∈ Icc 0 (spontaneousMagnetization β)) :
+    m ≤ tanh (β * m) := by
+  rcases hm.1.eq_or_lt with rfl | h₀
+  · simp
+  rcases hm.2.eq_or_lt with rfl | h₁
+  · exact (tanh_mul_spontaneousMagnetization β).ge
+  exact (lt_tanh_mul ⟨h₀, h₁⟩).le
+
+/-- From `m*(β)` on the mean-field map moves no point up. -/
+private theorem tanh_mul_le {m : ℝ} (hm : spontaneousMagnetization β ≤ m) :
+    tanh (β * m) ≤ m := by
+  rcases hm.eq_or_lt with rfl | h
+  · exact (tanh_mul_spontaneousMagnetization β).le
+  exact (tanh_mul_lt h).le
+
+/-- For `β ≥ 0`, the iterates of `m ↦ tanh (β m)` from every positive starting point converge
+to `m*(β)`. -/
+private theorem tendsto_iterate_tanh_mul_of_nonneg (hβ : 0 ≤ β) {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop (𝓝 (spontaneousMagnetization β)) := by
+  have hmono : Monotone fun m ↦ tanh (β * m) :=
+    tanh_strictMono.monotone.comp (monotone_id.const_mul hβ)
+  have hcont : ContinuousOn (fun m ↦ tanh (β * m)) univ :=
+    (continuous_tanh.comp (continuous_const.mul continuous_id)).continuousOn
+  have hfix := tanh_mul_spontaneousMagnetization β
+  rcases le_total x (spontaneousMagnetization β) with hxs | hxs
+  · -- From below: the orbit increases in `[0, m*(β)]`, where `m*(β)` is the only positive
+    -- fixed point.
+    exact Set.MapsTo.tendsto_iterate_of_le_map_of_mem_Ioc (a := 0)
+      (fun y hy ↦ ⟨hy.1.trans (le_tanh_mul hy), (hmono hy.2).trans_eq hfix⟩)
+      (fun y hy ↦ le_tanh_mul hy) (hcont.mono (subset_univ _))
+      (fun y hy h ↦ eq_spontaneousMagnetization_of_tanh_mul_eq_self hy.1 h) ⟨hx, hxs⟩
+  · -- From above: the orbit decreases in `[m*(β), x]`, where `m*(β)` is the only fixed point.
+    refine Set.MapsTo.tendsto_iterate_of_map_le (b := x)
+      (fun y hy ↦ ⟨hfix.symm.trans_le (hmono hy.1), (tanh_mul_le hy.1).trans hy.2⟩)
+      (fun y hy ↦ tanh_mul_le hy.1) (hcont.mono (subset_univ _)) (fun y hy h ↦ ?_)
+      ⟨hxs, le_rfl⟩
+    rcases ((spontaneousMagnetization_nonneg β).trans hy.1).eq_or_lt with h₀ | h₀
+    · linarith [hy.1, spontaneousMagnetization_nonneg β]
+    · exact eq_spontaneousMagnetization_of_tanh_mul_eq_self h₀ h
+
+/-- For every real `β` and every `x ≠ 0`, the absolute values of the iterates of
+`m ↦ tanh (β m)` from `x` converge to `m*(|β|)`. -/
+theorem tendsto_abs_iterate_tanh_mul (β : ℝ) {x : ℝ} (hx : x ≠ 0) :
+    Tendsto (fun n ↦ |(fun m ↦ tanh (β * m))^[n] x|) atTop
+      (𝓝 (spontaneousMagnetization |β|)) := by
+  have hsc : Function.Semiconj abs (fun m ↦ tanh (β * m)) (fun m ↦ tanh (|β| * m)) :=
+    fun m ↦ by simp only [abs_tanh, abs_mul]
+  refine (tendsto_iterate_tanh_mul_of_nonneg (abs_nonneg β) (abs_pos.2 hx)).congr fun n ↦ ?_
+  exact ((hsc.iterate_right n).eq x).symm
+
+/-- **Convergence of the mean-field iteration.** For `β ≥ -1`, the iterates of
+`m ↦ tanh (β m)` from every positive starting point converge to the spontaneous magnetisation
+`m*(β)`. For `-1 ≤ β < 0` this limit is `m*(β) = 0`. -/
+theorem tendsto_iterate_tanh_mul (hβ : -1 ≤ β) {x : ℝ} (hx : 0 < x) :
+    Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop (𝓝 (spontaneousMagnetization β)) := by
+  rcases le_or_gt 0 β with hβ₀ | hβ₀
+  · exact tendsto_iterate_tanh_mul_of_nonneg hβ₀ hx
+  rw [spontaneousMagnetization_eq_zero_of_le_one (by linarith), tendsto_zero_iff_abs_tendsto_zero]
+  have h := tendsto_abs_iterate_tanh_mul β hx.ne'
+  rwa [spontaneousMagnetization_eq_zero_of_le_one (abs_le.2 ⟨hβ, by linarith⟩)] at h
+
+/-- For `β ≥ -1`, the iterates of `m ↦ tanh (β m)` from every negative starting point converge
+to `-m*(β)`. -/
+theorem tendsto_iterate_tanh_mul_of_neg (hβ : -1 ≤ β) {x : ℝ} (hx : x < 0) :
+    Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop
+      (𝓝 (-spontaneousMagnetization β)) := by
+  have hcomm : Function.Commute (fun m ↦ tanh (β * m)) Neg.neg := fun m ↦ by
+    simp only [mul_neg, tanh_neg]
+  refine (tendsto_iterate_tanh_mul hβ (neg_pos.2 hx)).neg.congr fun n ↦ ?_
+  rw [(hcomm.iterate_left n).eq x, neg_neg]
+
+/-- For `β < -1` and `x ≠ 0` the iterates of `m ↦ tanh (β m)` from `x` do not converge, although
+their absolute values converge to `m*(|β|) > 0` (`TauCeti.CurieWeiss.tendsto_abs_iterate_tanh_mul`).
+-/
+theorem not_tendsto_iterate_tanh_mul (hβ : β < -1) {x : ℝ} (hx : x ≠ 0) (L : ℝ) :
+    ¬Tendsto (fun n ↦ (fun m ↦ tanh (β * m))^[n] x) atTop (𝓝 L) := by
+  intro h
+  have hL : L ∈ {m : ℝ | tanh (β * m) = m} := isFixedPt_of_tendsto_iterate h
+    (continuous_tanh.comp (continuous_const.mul continuous_id)).continuousAt
+  rw [setOf_tanh_mul_eq_self_of_le_one (by linarith), mem_singleton_iff] at hL
+  have habs := tendsto_nhds_unique h.abs (tendsto_abs_iterate_tanh_mul β hx)
+  rw [hL, abs_zero] at habs
+  exact (spontaneousMagnetization_pos (lt_abs.2 (Or.inr (by linarith)))).ne habs
 
 end TauCeti.CurieWeiss

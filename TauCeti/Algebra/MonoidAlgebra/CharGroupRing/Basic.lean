@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.FiniteAbelian.Duality
-public import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 public import Mathlib.RingTheory.IntegralDomain
 public import TauCeti.Algebra.MonoidAlgebra.CharEval.Basic
 import TauCeti.Algebra.Algebra.Pi
+import TauCeti.Algebra.MonoidAlgebra.CharEval.Pairing
 
 /-!
 # Character group rings
@@ -309,17 +309,13 @@ of `O[G]` is determined by its values at all characters `G →* Oˣ`. -/
 theorem TauCeti.eq_of_forall_charEval_eq {x y : MonoidAlgebra O G}
     (h : ∀ ψ : G →* Oˣ, ψ.charEval x = ψ.charEval y) : x = y := by
   -- The functions `ψ ↦ ψ(g)` are pairwise distinct characters of the character group.
-  let e : G → (G →* Oˣ) →* O := fun g ↦ (Units.coeHom O).comp (MonoidHom.eval g)
-  have he : Function.Injective e := fun g g' hgg' ↦
+  let P : G →* (G →* Oˣ) →* O := (MonoidHom.compHom (Units.coeHom O)).comp MonoidHom.eval
+  have hP : Function.Injective P := fun g g' hgg' ↦
     (CommGroup.forall_apply_eq_apply_iff G).mp fun ψ ↦ Units.ext (DFunLike.congr_fun hgg' ψ)
-  -- The family of evaluations sends the standard basis of `O[G]` to these characters.
-  let L : MonoidAlgebra O G →ₗ[O] (G →* Oˣ) → O := LinearMap.pi fun ψ ↦ ψ.charEval.toLinearMap
-  have hL : Function.Injective L := by
-    refine LinearMap.injective_of_linearIndependent (MonoidAlgebra.basis G O).span_eq ?_
-    convert (linearIndependent_monoidHom (G →* Oˣ) O).comp e he using 1
-    ext g ψ
-    simp [L, e]
-  exact hL (funext h)
+  have hlift (ψ : G →* Oˣ) : MonoidAlgebra.lift O O G (P.flip ψ) = ψ.charEval :=
+    MonoidAlgebra.algHom_ext (fun g ↦ by simp [P]) (by ext)
+  exact MonoidAlgebra.eq_of_forall_lift_mul_flip_eq (r := 1) (fun _ ↦ one_ne_zero) hP.injOn
+    fun ψ ↦ by simpa only [one_mul, hlift] using h ψ
 
 /-- **The joint evaluation at all characters is injective**: for a finite commutative group `G`
 and a domain `O` with enough roots of unity, `ev_Ψ : O[G] → ∏_{ψ ∈ Ψ} O` with `Ψ = univ` is

@@ -8,14 +8,11 @@ module
 public import Mathlib.Data.List.Infix
 public import Mathlib.Data.List.Rotate
 public import Mathlib.Logic.Equiv.Defs
-public import Mathlib.Order.Interval.Finset.Nat
 
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-!
 # Prefixes of repeated lists, prefix chains, and infixes of concatenations
-
-A list has as many nonempty prefixes as entries (`List.card_image_take_Icc`).
 
 Concatenating fewer copies of a list gives a prefix of concatenating more copies, and the factor of
 length `|l|` of `m` concatenated copies of `l` starting at position `d` is the rotation of `l` by
@@ -29,9 +26,10 @@ entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list whi
 `v₁` nor `v₂` starts with `x`, an equality `replicate m x ++ v₁ = replicate n x ++ v₂` forces `m =
 n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
 that is an infix of `l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes.
-A bijection of lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`. In
-the tree of lists, with an edge between each nonempty list and its parent, a path from `[]` out of a
-set containing `[]` crosses an edge that leaves the set
+A list has extensions with a prescribed entry at any position at or beyond its length
+(`List.exists_prefix_getElem?_eq_some`). A bijection of lists preserving and reflecting prefixes
+preserves the parent `l ↦ l.dropLast`. In the tree of lists, with an edge between each nonempty list
+and its parent, a path from `[]` out of a set containing `[]` crosses an edge that leaves the set
 (`List.exists_prefix_notMem_and_dropLast_mem`).
 -/
 
@@ -166,6 +164,12 @@ theorem eq_of_forall_prefix_succ_of_getElem?_eq_some {σs : ℕ → List α}
   · obtain ⟨hlt₂, rfl⟩ := getElem?_eq_some_iff.1 h₂
     exact Option.some.inj (h₁.symm.trans (prefix_iff_getElem?.1 (hle h) x hlt₂))
 
+/-- A list extends to one with a prescribed entry at any position at or beyond its length. -/
+theorem exists_prefix_getElem?_eq_some (l : List α) {n : ℕ} (hn : l.length ≤ n) (a : α) :
+    ∃ l', l <+: l' ∧ l'[n]? = some a :=
+  ⟨l ++ replicate (n - l.length + 1) a, prefix_append _ _, by
+    rw [getElem?_append_right hn, getElem?_replicate, ite_eq_left (Nat.lt_succ_self _)]⟩
+
 /-- A list with no entry in `l₁` that is an infix of `l₁ ++ l₂` is an infix of `l₂`. This is the
 infix analogue of `List.Sublist.of_sublist_append_right`. -/
 theorem IsInfix.of_infix_append_right {l l₁ l₂ : List α} (w : ∀ a ∈ l, a ∉ l₁)
@@ -253,16 +257,6 @@ theorem getElem_flatten_replicate {ℓ : List α} {q e r : ℕ} (hr : r < ℓ.le
     replicate_succ, flatten_cons]
   rw [getElem_append_right (by simp), getElem_append_left (by simp [hr])]
   simp
-
-/-- A list has as many nonempty prefixes as entries. -/
-@[simp]
-theorem card_image_take_Icc [DecidableEq α] (l : List α) :
-    ((Finset.Icc 1 l.length).image l.take).card = l.length := by
-  rw [Finset.card_image_of_injOn, Nat.card_Icc, Nat.add_sub_cancel]
-  intro a ha b hb hab
-  have := congrArg length hab
-  simp only [Finset.coe_Icc, Set.mem_Icc, length_take] at ha hb this
-  omega
 
 end List
 
