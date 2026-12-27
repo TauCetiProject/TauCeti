@@ -46,7 +46,8 @@ The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`
   are orders of vanishing of `x_i - ε` on `W`;
 * `Chow.cubicalFace_comp_cubicalFace`: the cubical identity;
 * `Chow.coe_cubicalFace_eq_pullback`: the faces of the pullback of a cycle along a flat map of
-  cubes, when the equation of a face pulls back to the equation of a face;
+  cubes over `k`, of pure relative dimension, when the equation of a face pulls back to the equation
+  of a face;
 * `Chow.cubicalCyclesPullback_cubicalFace` and `Chow.cubicalCyclesRestrict_cubicalFace`: the face
   maps commute with flat pullback and with open restriction;
 * `Chow.cubicalCyclesMap_cubicalFace`: the face maps commute with proper pushforward.
@@ -230,10 +231,11 @@ section Functoriality
 variable {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (Y ↘ Spec (.of k))]
 
-/-- **Faces of a pulled-back cycle.** Let `g` be a flat map of cubes that restricts to a map `g'`
-from a face of the source to a face of the target, and suppose that the equation of the face of the
-target pulls back to the equation of the face of the source. If a cubical cycle `β` is the pullback
-of `α` along `g`, then the face of `β` is the pullback of the face of `α` along `g'`. -/
+/-- **Faces of a pulled-back cycle.** Let `g` be a flat map of cubes over `k`, of pure relative
+dimension `e`, that restricts to a map `g'` from a face of the source to a face of the target, and
+suppose that the equation of the face of the target pulls back to the equation of the face of the
+source. If a cubical cycle `β` is the pullback of `α` along `g`, then the face of `β` is the
+pullback of the face of `α` along `g'`. -/
 theorem coe_cubicalFace_eq_pullback {j' : ℤ} {m : ℕ} {i : Fin (n + 1)} {l : Fin (m + 1)}
     {ε : Bool} {g : 𝔸(ULift.{u} (Fin (m + 1)); Y) ⟶ 𝔸(ULift.{u} (Fin (n + 1)); X)}
     {g' : 𝔸(ULift.{u} (Fin m); Y) ⟶ 𝔸(ULift.{u} (Fin n); X)} [Flat g]

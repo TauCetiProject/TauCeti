@@ -32,18 +32,20 @@ those at `1` are the inverse image of the face of `Z` at `1` under a coordinate 
 faces in the other coordinates are inverse images of faces of `Z` under connection maps of smaller
 cubes. None of this depends on the characteristic.
 
-Over a field the connection maps satisfy the expected identities with the face maps, as identities
-of cycles and not only of cycle classes. The faces of `Γ_i α` at `0` in the coordinates `i` and
-`i + 1` are `α`. Its faces at `1` in these coordinates are both `σ_i (∂_i^1 α)`: the equation
-`z - 1` of the face of the smaller cube pulls back to `-(x - 1) (y - 1)`, so away from the face
-`y = 1` the inverse image of this face is the face `x = 1`, and vice versa. By admissibility no
-component of these faces of `Γ_i α` lies in both. The faces in the other coordinates commute with
-the connection maps, by the compatibility of intersections with functions and flat pullback.
+If `X` is locally of finite type over a field, the connection maps satisfy the expected identities
+with the face maps, as identities of cycles and not only of cycle classes. The faces of `Γ_i α` at
+`0` in the coordinates `i` and `i + 1` are `α`. Its faces at `1` in these coordinates are both
+`σ_i (∂_i^1 α)`: the equation `z - 1` of the face of the smaller cube pulls back to
+`-(x - 1) (y - 1)`, so away from the face `y = 1` the inverse image of this face is the face
+`x = 1`, and vice versa. By admissibility no component of these faces of `Γ_i α` lies in both. The
+faces in the other coordinates commute with the connection maps, by the compatibility of
+intersections with functions and flat pullback.
 
 Such extra degeneracies are what is needed to retract the normalized complex of a cubical module
 onto the refined one, of the normalized cubes whose faces at `0` vanish in all coordinates but the
 first (`TauCeti.CubicalModule.Connection.refinedHomotopyEquiv`). The indexing here is that of
-`TauCeti.CubicalModule.Connection`, and the identities proved here are its axioms.
+`TauCeti.CubicalModule.Connection`, whose axioms are the identities with the face maps and the
+interchange law proved here. The identities with the degeneracies are not among these axioms.
 
 ## Main declarations
 
@@ -373,10 +375,11 @@ theorem cubicalFace_succ_true_cubicalCyclesConn (i : Fin (n + 1))
 theorem cubicalFace_castSucc_comp_cubicalCyclesConn_succ {l : Fin (n + 2)} {i : Fin (n + 1)}
     (h : l ≤ i.castSucc) (ε : Bool) :
     (cubicalFace k j l.castSucc ε).comp (cubicalCyclesConn (X := X) j i.succ) =
-      (cubicalCyclesConn j i).comp (cubicalFace k j l ε) :=
-  AddMonoidHom.ext fun α ↦ Subtype.ext <|
-    coe_cubicalFace_eq_pullback k 1 (cubeFace_castSucc_cubeConn_succ h _)
-      (cubeConn_succ_appTop_cubeFaceEquation h _) (coe_cubicalCyclesConn i.succ α)
+      (cubicalCyclesConn j i).comp (cubicalFace k j l ε) := by
+  refine AddMonoidHom.ext fun α ↦ Subtype.ext ?_
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, coe_cubicalCyclesConn i]
+  exact coe_cubicalFace_eq_pullback k 1 (cubeFace_castSucc_cubeConn_succ h _)
+    (cubeConn_succ_appTop_cubeFaceEquation h _) (coe_cubicalCyclesConn i.succ α)
 
 /-- The face of `Γ_{i + 1} α` in a coordinate `l ≤ i` is the image under `Γ_i` of the face of `α` in
 the same coordinate. -/
@@ -391,10 +394,11 @@ theorem cubicalFace_castSucc_cubicalCyclesConn_succ {l : Fin (n + 2)} {i : Fin (
 theorem cubicalFace_succ_comp_cubicalCyclesConn_castSucc {l : Fin (n + 2)} {i : Fin (n + 1)}
     (h : i.castSucc < l) (ε : Bool) :
     (cubicalFace k j l.succ ε).comp (cubicalCyclesConn (X := X) j i.castSucc) =
-      (cubicalCyclesConn j i).comp (cubicalFace k j l ε) :=
-  AddMonoidHom.ext fun α ↦ Subtype.ext <|
-    coe_cubicalFace_eq_pullback k 1 (cubeFace_succ_cubeConn_castSucc h _)
-      (cubeConn_castSucc_appTop_cubeFaceEquation h _) (coe_cubicalCyclesConn i.castSucc α)
+      (cubicalCyclesConn j i).comp (cubicalFace k j l ε) := by
+  refine AddMonoidHom.ext fun α ↦ Subtype.ext ?_
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, coe_cubicalCyclesConn i]
+  exact coe_cubicalFace_eq_pullback k 1 (cubeFace_succ_cubeConn_castSucc h _)
+    (cubeConn_castSucc_appTop_cubeFaceEquation h _) (coe_cubicalCyclesConn i.castSucc α)
 
 /-- The face of `Γ_i α` in the coordinate `l + 1`, for `i < l`, is the image under `Γ_i` of the face
 of `α` in the coordinate `l`. -/

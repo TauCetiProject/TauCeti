@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Basic
 import Mathlib.Tactic.ComputeDegree
 import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -672,29 +673,15 @@ private lemma isPullback_morphismRestrict_cubeFace_one_cubeConn_aux {i : Fin (n 
       (U.ι ≫ cubeConn S i) (cubeFace S i 1) := by
   set U := 𝔸(ULift.{u} (Fin (n + 2)); S).basicOpen (cubeFaceEquation S l' 1)
   have H := isPullback_morphismRestrict (cubeFace S l 1) U
-  -- On a scheme over `U` and over the face `z = 1` the function `x - 1` vanishes.
-  have fac (s : PullbackCone (U.ι ≫ cubeConn S i) (cubeFace S i 1)) :
-      (s.fst ≫ U.ι) ≫ cubeForget S l ≫ cubeFace S l 1 = s.fst ≫ U.ι := by
-    refine comp_cubeForget_cubeFace_of_appTop_eq_zero _ ?_
-    have hu : IsUnit ((s.fst ≫ U.ι).appTop (cubeFaceEquation S l' 1)) := by
-      have hU : (s.fst ≫ U.ι) ⁻¹ᵁ U = ⊤ := by
-        rw [Scheme.Hom.comp_preimage, Scheme.Opens.ι_preimage_self, Scheme.Hom.preimage_top]
-      rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-      exact Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen _ _ le_rfl hU.ge
-    have h0 : (s.fst ≫ U.ι).appTop ((cubeConn S i).appTop (cubeFaceEquation S i 1)) = 0 := by
-      rw [← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, Category.assoc, s.condition,
-        Scheme.Hom.comp_appTop, CommRingCat.comp_apply, cubeFace_appTop_cubeFaceEquation_self,
-        map_zero]
-    rw [h, map_neg, map_mul, neg_eq_zero] at h0
-    exact hu.mul_left_eq_zero.mp h0
-  refine IsPullback.of_isLimit (PullbackCone.IsLimit.mk ?_
-    (fun s ↦ H.lift s.fst (s.fst ≫ U.ι ≫ cubeForget S l) (by simpa using (fac s).symm))
-    (fun s ↦ H.lift_fst _ _ _) (fun s ↦ ?_) fun s m hm _ ↦ ?_)
-  · rw [H.w_assoc, w, Category.assoc]
-  · rw [← cancel_mono (cubeFace S i 1), H.lift_snd_assoc, ← s.condition]
-    simpa only [Category.assoc, w] using congr($(fac s) ≫ cubeConn S i)
-  · have : Mono (cubeFace S l 1 ∣_ U) := MorphismProperty.of_isPullback H.flip inferInstance
-    rw [← cancel_mono (cubeFace S l 1 ∣_ U), hm, H.lift_fst]
+  have hu : IsUnit (U.ι.appTop (cubeFaceEquation S l' 1)) := by
+    rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
+    exact Scheme.Hom.isUnit_appLE_of_le_preimage_basicOpen _ _ le_rfl U.ι_preimage_self.ge
+  -- On `U` the equations `z - 1` and `x - 1` differ by a unit, so they generate the same ideal.
+  refine isPullback_of_isClosedImmersion _ _ _ _ (by rw [H.w_assoc, w, Category.assoc]) ?_
+  rw [Scheme.IdealSheafData.ker_eq_comap_of_isPullback _ H, Scheme.IdealSheafData.comap_comp,
+    ker_cubeFace, ker_cubeFace]
+  simp only [Scheme.IdealSheafData.comap_ofIdealTop, Ideal.map_span, Set.image_singleton]
+  rw [h, map_neg, map_mul, Ideal.span_singleton_neg, Ideal.span_singleton_mul_right_unit hu]
 
 /-- Away from the face `y = 1`, the inverse image of the face `z = 1` under a connection map
 `z = x + y - x y` is the face `x = 1`, as a scheme pullback. -/
