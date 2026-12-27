@@ -8,7 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Basic
 public import TauCeti.Analysis.Matrix.DiagonalScaling
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import TauCeti.NumericalAnalysis.BackwardError.Cholesky.Scaling
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Data.Fin.PartialProd
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import TauCeti.Data.Matrix.DotProduct
@@ -17,14 +17,17 @@ import TauCeti.Data.Matrix.DotProduct
 # Demmel's criteria for rounded Cholesky factorization
 
 Let `H` be the scaling of a real symmetric matrix `A` to unit diagonal, and write
-`γ = γ_(n+1)`. A completed factor gives the strict lower bound `-nγ/(1-γ)` for the
-Rayleigh quotient of `H`. Conversely, a lower bound strictly above `nγ/(1+γ) = n(n+1)u`
-guarantees a positive square-root argument in every partial run.
+`γ = γ_(n+1)`. When `(n+1)u < 1/2`, a completed factor gives the strict lower bound
+`-nγ/(1-γ)` for the Rayleigh quotient of `H`. Conversely, a lower bound strictly above
+`n(n+1)u` guarantees a positive square-root argument in every partial run, without a
+separate smallness assumption on `u`. In either criterion, diagonal positivity follows
+from the hypotheses.
 
 The two denominators differ. To show success, suppose a candidate argument is nonpositive.
 Set that pivot to zero and let `G = RᵀR` for the resulting truncated factor. Even for the
 unfinished column, `aᵢᵢ ≤ (1+γ) Gᵢᵢ`. Keeping the actual diagonal discrepancy, rather than
-taking its absolute value, bounds the quadratic form of `A - G` by
+taking its absolute value, gives the following bound on the quadratic form of `A - G`
+for vectors supported on the leading block through the candidate pivot:
 
 `∑ᵢ (aᵢᵢ - (1-(n-1)γ) Gᵢᵢ) vᵢ² ≤ nγ/(1+γ) ∑ᵢ aᵢᵢ vᵢ²`.
 
@@ -46,14 +49,11 @@ namespace TauCeti
 variable {n : ℕ} {rnd : ℝ → ℝ} {u : ℝ} {A R : Matrix (Fin n) (Fin n) ℝ}
 
 private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsSymm)
-    (hu : 0 ≤ u) (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) (v : Fin n → ℝ) :
+    (hu : 0 ≤ u) (hn' : ((n + 1 : ℕ) : ℝ) * u < 1)
+    (hp : 0 < 1 - roundingGamma u (n + 1)) (v : Fin n → ℝ) :
     v ⬝ᵥ ((Rᵀ * R - A) *ᵥ v) ≤ n * roundingGamma u (n + 1) /
       (1 - roundingGamma u (n + 1)) * ∑ i, A i i * v i ^ 2 := by
-  have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by linarith
   have hγ := roundingGamma_nonneg hu hn'
-  have hp : 0 < 1 - roundingGamma u (n + 1) := by
-    rw [sub_pos, roundingGamma_def, div_lt_one (by linarith)]
-    linarith
   have herr := h.abs_residual_le hA hn'
   refine (dotProduct_mulVec_le_of_offDiag_gram (R := R) (E := Rᵀ * R - A) hγ v
     (fun i j _ _ _ ↦ herr i j)).trans ?_
@@ -72,36 +72,45 @@ private theorem completed_error_le (h : IsRoundedCholesky rnd u A R) (hA : A.IsS
 /-- A completed factorization gives a strict lower bound on every scaled Rayleigh
 quotient, even if the input was not known to be positive definite. -/
 theorem IsRoundedCholesky.lt_unitDiagonalScaling (h : IsRoundedCholesky rnd u A R)
-    (hA : A.IsSymm) (hdiag : ∀ i, 0 < A i i)
+    (hA : A.IsSymm)
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2) :
     ∀ v : Fin n → ℝ, v ≠ 0 →
       -(n * roundingGamma u (n + 1) / (1 - roundingGamma u (n + 1))) * (v ⬝ᵥ v) <
         v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v) := by
+  obtain ⟨ht, hc⟩ := isRoundedCholesky_iff.mp h
+  have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by linarith
+  have hp : 0 < 1 - roundingGamma u (n + 1) := by
+    rw [sub_pos, roundingGamma_def, div_lt_one (by linarith)]
+    linarith
+  have hu₁ : u < 1 := lt_one_of_natCast_mul_lt_one (k := n + 1) (by omega) hn'
+  have hdiag (i : Fin n) : 0 < A i i := by
+    have hsum : 0 < ∑ p, R p i ^ 2 :=
+      sum_pos' (fun _ _ ↦ sq_nonneg _) ⟨i, mem_univ _, pow_pos (hc.diag_pos hu₁ i.isLt) 2⟩
+    exact (mul_pos hp hsum).trans_le
+      (hc.one_sub_roundingGamma_mul_sum_sq_le hn' (j := i) (fun _ hpi ↦ ht hpi) i.isLt)
   rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag]
   intro v hv
-  obtain ⟨ht, hc⟩ := isRoundedCholesky_iff.mp h
   have hu : 0 ≤ u := by
     obtain ⟨i, _⟩ := Function.ne_iff.mp hv
     obtain ⟨s, -, -, he⟩ := (isRoundedCholeskyUpTo_iff.mp hc).2 i i.isLt
     exact he.nonneg
-  have hu₁ : u < 1 := lt_one_of_natCast_mul_lt_one (k := n + 1) (by omega) (by linarith)
   have hdet : R.det ≠ 0 :=
     ht.det_ne_zero_iff.mpr fun i ↦ (hc.diag_pos hu₁ i.isLt).ne'
   have hne : R *ᵥ v ≠ 0 := fun hz ↦ hdet (exists_mulVec_eq_zero_iff.mp ⟨v, hv, hz⟩)
-  have hb := completed_error_le h hA hu hn v
+  have hb := completed_error_le h hA hu hn' hp v
   rw [sub_mulVec, dotProduct_sub, ← mulVec_mulVec, dotProduct_transpose_mulVec] at hb
   linarith only [hb, Matrix.dotProduct_self_pos_iff.mpr hne]
 
 /-- **Demmel's failure criterion.** A direction at or below the negative threshold
 precludes a completed factorization, including equality at the threshold. -/
-theorem not_isRoundedCholesky_of_scaling (hA : A.IsSymm) (hdiag : ∀ i, 0 < A i i)
+theorem _root_.Matrix.IsSymm.not_isRoundedCholesky_of_scaling (hA : A.IsSymm)
     (hn : ((n + 1 : ℕ) : ℝ) * u < 1 / 2)
     (hH : ∃ v : Fin n → ℝ, v ≠ 0 ∧ v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v) ≤
       -(n * roundingGamma u (n + 1) / (1 - roundingGamma u (n + 1))) * (v ⬝ᵥ v)) :
     ¬ ∃ R, IsRoundedCholesky rnd u A R := by
   obtain ⟨v, hv, he⟩ := hH
   rintro ⟨R, hR⟩
-  exact (hR.lt_unitDiagonalScaling hA hdiag hn v hv).not_ge he
+  exact (hR.lt_unitDiagonalScaling hA hn v hv).not_ge he
 
 section Partial
 
@@ -120,7 +129,7 @@ private theorem truncateFactor_eq {i j : Fin n} (hi : i < k) (hij : i ≤ j) :
 private theorem truncateFactor_triangular :
     (truncateFactor R k).IsUpperTriangular := by
   intro i j h
-  change j < i at h
+  simp only [id_eq] at h
   simp [truncateFactor, not_le.mpr h, h.ne']
 
 private theorem truncateFactor_run (h : IsRoundedCholeskyUpTo rnd u A R k) :
@@ -129,18 +138,22 @@ private theorem truncateFactor_run (h : IsRoundedCholeskyUpTo rnd u A R k) :
       (fun p : Fin i ↦ truncateFactor R k (Fin.castLE i.isLt.le p) j) =
         (fun p ↦ R (Fin.castLE i.isLt.le p) j) := by
     funext p
-    have hpi : Fin.castLE i.isLt.le p < i := p.isLt
+    have hpi : Fin.castLE i.isLt.le p < i := by
+      apply Fin.lt_def.mpr
+      rw [Fin.val_castLE]
+      exact p.isLt
     exact truncateFactor_eq (hpi.trans_le hi) (hpi.le.trans hij)
   obtain ⟨hoff, hd⟩ := isRoundedCholeskyUpTo_iff.mp h
   apply isRoundedCholeskyUpTo_iff.mpr
   constructor
   · intro i j hij hj
-    have hi := hij.trans_le (show j ≤ k from hj)
+    have hi := hij.trans_le (Fin.le_def.mpr hj)
     rw [hp i i le_rfl hi.le, hp i j hij.le hi.le, truncateFactor_eq hi le_rfl,
       truncateFactor_eq hi hij.le]
     exact hoff i j hij hj
   · intro i hi
-    rw [hp i i le_rfl (show i < k from hi).le, truncateFactor_eq (show i < k from hi) le_rfl]
+    have hik : i < k := Fin.lt_def.mpr hi
+    rw [hp i i le_rfl hik.le, truncateFactor_eq hik le_rfl]
     exact hd i hi
 
 private theorem truncateFactor_null (R : Matrix (Fin n) (Fin n) ℝ) (k : Fin n) :
@@ -164,7 +177,10 @@ private theorem truncateFactor_diag :
   simp only [Matrix.mul_apply, transpose_apply]
   rw [Fin.sum_univ_eq_sum_castLE_add k _ htail, hkk, zero_mul, add_zero]
   refine sum_congr rfl fun p _ ↦ ?_
-  have hp : Fin.castLE k.isLt.le p < k := p.isLt
+  have hp : Fin.castLE k.isLt.le p < k := by
+    apply Fin.lt_def.mpr
+    rw [Fin.val_castLE]
+    exact p.isLt
   rw [truncateFactor_eq hp hp.le, sq]
 
 private theorem last_diag_le (hu : 0 ≤ u) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
@@ -182,18 +198,6 @@ private theorem last_diag_le (hu : 0 ≤ u) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
   rw [← sq, mul_comm]
   have hb := (abs_le.mp (hθ p)).2.trans (roundingGamma_mono hu (by omega) hn)
   exact mul_le_mul_of_nonneg_right (by linarith) (sq_nonneg _)
-
-private theorem partial_entry_le (hA : A.IsSymm) (hT : R.IsUpperTriangular)
-    (hR : IsRoundedCholeskyUpTo rnd u A R k) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
-    (i j : Fin n) (hi : i ≤ k) (hj : j ≤ k) (hne : i ≠ j) :
-    |(A - Rᵀ * R) i j| ≤ roundingGamma u (n + 1) * (Rᵀ.map abs * R.map abs) i j := by
-  rw [Matrix.sub_apply, abs_sub_comm]
-  rcases lt_or_gt_of_ne hne with hij | hij
-  · exact hR.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hij.le (hij.trans_le hj) hj
-  · have he := (isSymm_transpose_mul_self (R.map abs)).apply i j
-    rw [← Matrix.transpose_map] at he
-    rw [← (isSymm_transpose_mul_self R).apply i j, ← hA.apply i j, ← he]
-    exact hR.abs_residual_le_of_le hn (fun _ hp ↦ hT hp) hij.le (hij.trans_le hi) hi
 
 private theorem partial_diag_le (hT : R.IsUpperTriangular)
     (hR : IsRoundedCholeskyUpTo rnd u A R k) (hn : ((n + 1 : ℕ) : ℝ) * u < 1)
@@ -225,8 +229,11 @@ private theorem partial_error_le (hA : A.IsSymm) (hu : 0 ≤ u)
     {v : Fin n → ℝ} (hv : ∀ i, v i ≠ 0 → i ≤ k) :
     v ⬝ᵥ ((A - Rᵀ * R) *ᵥ v) ≤ n * (((n + 1 : ℕ) : ℝ) * u) * ∑ i, A i i * v i ^ 2 := by
   refine (dotProduct_mulVec_le_of_offDiag_gram (E := A - Rᵀ * R) (R := R)
-    (roundingGamma_nonneg hu hn) v (fun i j hi hj ↦
-      partial_entry_le hA hT hR hn i j (hv i hi) (hv j hj))).trans ?_
+    (roundingGamma_nonneg hu hn) v (fun i j hi hj hij ↦ by
+      have hi' := hv i hi
+      have hj' := hv j hj
+      rw [Matrix.sub_apply, abs_sub_comm]
+      exact hR.abs_residual_le hA hT hn i j (by omega) (by omega))).trans ?_
   rw [Finset.mul_sum]
   refine sum_le_sum fun i _ ↦ ?_
   by_cases hi : v i = 0
@@ -235,15 +242,6 @@ private theorem partial_error_le (hA : A.IsSymm) (hu : 0 ≤ u)
   rw [Matrix.sub_apply, Fintype.card_fin, ← mul_assoc]
   rw [roundingGamma_def] at hd ⊢
   exact mul_le_mul_of_nonneg_right (diag_error_le hn ht hd) (sq_nonneg _)
-
-private theorem scaled_lt_one (k : Fin n) (hdiag : ∀ i, 0 < A i i) {t : ℝ}
-    (hH : ∀ v : Fin n → ℝ, v ≠ 0 → t * (v ⬝ᵥ v) < v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v)) :
-    t < 1 := by
-  have hv : Pi.single k (1 : ℝ) ≠ (0 : Fin n → ℝ) := by
-    intro he
-    simpa using congrFun he k
-  simpa only [single_dotProduct, Pi.single_eq_same, one_mul, mul_one, mulVec_single_one,
-    col_apply, unitDiagonalScaling_apply_self (hdiag k)] using hH _ hv
 
 private theorem partial_budget (k : Fin n) (hu : 0 ≤ u)
     (ht : n * (((n + 1 : ℕ) : ℝ) * u) < 1) :
@@ -260,14 +258,16 @@ private theorem partial_budget (k : Fin n) (hu : 0 ≤ u)
 Rayleigh quotient ensures positive definiteness and a positive next pivot for any
 partial run. This bound implies the needed smallness of the rounding unit. -/
 theorem IsRoundedCholeskyUpTo.pos_of_scaling (hR : IsRoundedCholeskyUpTo rnd u A R k)
-    (hA : A.IsSymm) (hdiag : ∀ i, 0 < A i i) (hu : 0 ≤ u)
+    (hA : A.IsSymm) (hu : 0 ≤ u)
     (hH : ∀ v : Fin n → ℝ, v ≠ 0 →
       n * (((n + 1 : ℕ) : ℝ) * u) * (v ⬝ᵥ v) < v ⬝ᵥ (A.unitDiagonalScaling *ᵥ v))
     {s : ℝ} (hs : IsComputedResidual rnd u (A k k)
       (fun p : Fin k ↦ R (Fin.castLE k.isLt.le p) k)
       (fun p ↦ R (Fin.castLE k.isLt.le p) k) s) :
     A.PosDef ∧ 0 < s := by
-  have ht := scaled_lt_one k hdiag hH
+  let : Nonempty (Fin n) := ⟨k⟩
+  have ht := lt_one_of_lt_unitDiagonalScaling_mulVec hH
+  have hdiag := diag_pos_of_lt_unitDiagonalScaling_mulVec (by positivity) hH
   obtain ⟨hn, hk⟩ := partial_budget k hu ht
   rw [lt_dotProduct_unitDiagonalScaling_mulVec_iff hdiag] at hH
   constructor

@@ -25,6 +25,11 @@ off-diagonal form `star v ⬝ᵥ (A - diagonal A.diag) *ᵥ v`
 vector with unit coordinate norms, `Matrix.IsSymm.dotProduct_mulVec_sub_trace_eq_sum_lt`
 expresses the form minus the trace as an upper-triangle sum.
 
+Over a linearly ordered field, `Matrix.dotProduct_mulVec_le_of_offDiag_gram` bounds a quadratic
+form when the off-diagonal entries on the support of the vector are controlled by a multiple
+of the Gram matrix of the entrywise absolute values of a rectangular matrix. The diagonal
+entries enter the bound with their original signs.
+
 The form of a diagonal matrix is the weighted sum `∑ i, d i * ‖v i‖ ^ 2`
 (`Matrix.star_dotProduct_diagonal_mulVec`), so isotropy of `v` for a real diagonal Hermitian form
 gives `∑ k, d k * ‖v k‖ ^ 2 = 0` (`Matrix.sum_mul_norm_sq_eq_zero_of_isotropic`), and the form of
@@ -173,5 +178,84 @@ omit [Fintype n] [DecidableEq n] in
 theorem isHermitian_ofReal_smul_vecMulVec_self_star (c : ℝ) (u : n → 𝕜) :
     ((c : 𝕜) • vecMulVec u (star u)).IsHermitian :=
   IsHermitian.smul (by simp [IsHermitian, conjTranspose_vecMulVec]) (RCLike.conj_ofReal c)
+
+section Gram
+
+open Finset
+
+variable {ι ρ K : Type*} [Fintype ρ] [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+
+private theorem offDiag_le {R : Matrix ρ ι K} {γ e x y : K} {i j : ι}
+    (hγ : 0 ≤ γ) (h : |e| ≤ γ * (Rᵀ.map abs * R.map abs) i j) :
+    x * (e * y) ≤ (γ * (Rᵀ * R) i i * x ^ 2 + γ * (Rᵀ * R) j j * y ^ 2) / 2 := by
+  calc
+    _ ≤ |x| * (γ * (Rᵀ.map abs * R.map abs) i j * |y|) := by
+      apply (le_abs_self _).trans
+      rw [abs_mul, abs_mul]
+      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right h (abs_nonneg _))
+        (abs_nonneg _)
+    _ = γ * ∑ p, |R p i * x| * |R p j * y| := by
+      simp only [Matrix.mul_apply, transpose_apply, map_apply, sum_mul, mul_sum]
+      apply sum_congr rfl
+      intro p _
+      simp only [abs_mul]
+      ring
+    _ ≤ γ * ∑ p, ((R p i * x) ^ 2 + (R p j * y) ^ 2) / 2 := by
+      apply mul_le_mul_of_nonneg_left _ hγ
+      apply sum_le_sum
+      intro p _
+      have hpair := two_mul_le_add_sq |R p i * x| |R p j * y|
+      rw [sq_abs, sq_abs] at hpair
+      linarith only [hpair]
+    _ = _ := by
+      simp only [Matrix.mul_apply, transpose_apply, mul_pow, div_eq_mul_inv, sum_add_distrib,
+        ← sum_mul, ← sq]
+      ring
+
+variable [Fintype ι]
+
+private theorem sum_pair_bound (f g : ι → K) [DecidableEq ι] :
+    (∑ i, ∑ j, ((f i + f j) / 2 + if i = j then g i - f i else 0)) =
+      ∑ i, (g i + ((Fintype.card ι : K) - 1) * f i) := by
+  simp only [sum_add_distrib, div_eq_mul_inv, ← sum_mul, sum_const, card_univ, nsmul_eq_mul,
+    sum_ite_eq, mem_univ, ite_true, sum_sub_distrib, ← mul_sum]
+  ring
+
+/-- A one-sided quadratic form bound from **off-diagonal** Gram error estimates.
+Only indices on the support of `v` matter. Each diagonal error is counted exactly;
+the remaining `card ι - 1` entries each cost at most one column weight on average. -/
+theorem dotProduct_mulVec_le_of_offDiag_gram {E : Matrix ι ι K} {R : Matrix ρ ι K}
+    {γ : K} (hγ : 0 ≤ γ) (v : ι → K)
+    (hoff : ∀ i j, v i ≠ 0 → v j ≠ 0 → i ≠ j → |E i j| ≤ γ * (Rᵀ.map abs * R.map abs) i j) :
+    v ⬝ᵥ (E *ᵥ v) ≤ ∑ i, (E i i + ((Fintype.card ι : K) - 1) * γ * (Rᵀ * R) i i) * v i ^ 2 := by
+  classical
+  let f := fun i ↦ γ * (Rᵀ * R) i i * v i ^ 2
+  let g := fun i ↦ E i i * v i ^ 2
+  have hf (i) : 0 ≤ f i :=
+    mul_nonneg (mul_nonneg hγ (Matrix.dotProduct_self_nonneg (fun p ↦ R p i))) (sq_nonneg _)
+  have he (i j) : v i * (E i j * v j) ≤
+      (f i + f j) / 2 + if i = j then g i - f i else 0 := by
+    by_cases hij : i = j
+    · subst j
+      simp only [↓reduceIte]
+      dsimp [g]
+      exact le_of_eq (by ring)
+    simp only [hij, ↓reduceIte, add_zero]
+    by_cases hi : v i = 0
+    · rw [hi, zero_mul]
+      exact div_nonneg (add_nonneg (hf i) (hf j)) (by norm_num)
+    by_cases hj : v j = 0
+    · rw [hj, mul_zero, mul_zero]
+      exact div_nonneg (add_nonneg (hf i) (hf j)) (by norm_num)
+    exact offDiag_le hγ (hoff i j hi hj hij)
+  simp only [mulVec, dotProduct, mul_sum]
+  refine (sum_le_sum fun i _ ↦ sum_le_sum fun j _ ↦ he i j).trans_eq ?_
+  rw [sum_pair_bound]
+  apply sum_congr rfl
+  intro i _
+  dsimp only [f, g]
+  ring
+
+end Gram
 
 end Matrix
