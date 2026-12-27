@@ -10,6 +10,7 @@ public import TauCeti.Probability.LatticeFieldTheory.GibbsMeasure
 public import TauCeti.Probability.LatticeFieldTheory.SingleSite
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Dirac
 import TauCeti.Probability.LatticeFieldTheory.Continuity
 
 /-!
@@ -56,14 +57,12 @@ def escapingMeasure (k : ℕ) : Measure ℝ :=
   ENNReal.ofReal (1 - Real.exp (-k)) • Measure.dirac 0 +
     ENNReal.ofReal (Real.exp (-k) / 2) • (Measure.dirac (k : ℝ) + Measure.dirac (-k : ℝ))
 
-private theorem exp_neg_le_one (k : ℕ) : Real.exp (-k) ≤ 1 :=
-  Real.exp_le_one_iff.2 (neg_nonpos.2 k.cast_nonneg)
-
 /-- The escaping measures are probability measures. -/
 instance isProbabilityMeasure_escapingMeasure (k : ℕ) :
     IsProbabilityMeasure (escapingMeasure k) := by
   constructor
-  have h' := sub_nonneg.2 (exp_neg_le_one k)
+  have h' : 0 ≤ 1 - Real.exp (-k) :=
+    sub_nonneg.2 (Real.exp_le_one_iff.2 (neg_nonpos.2 k.cast_nonneg))
   simp only [escapingMeasure, FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply,
     measure_univ, smul_eq_mul, mul_one, mul_add]
   rw [← ENNReal.ofReal_add (by positivity) (by positivity),
@@ -79,26 +78,14 @@ theorem isAdmissible_escapingMeasure (k : ℕ) : IsAdmissible (escapingMeasure k
 theorem tendsto_escapingMeasure :
     Tendsto (β := ProbabilityMeasure ℝ) (fun k : ℕ ↦ ⟨escapingMeasure k, inferInstance⟩) atTop
       (𝓝 ⟨Measure.dirac 0, inferInstance⟩) := by
-  refine ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.2 fun f ↦ ?_
-  have hint (a : ℝ) : Integrable f (Measure.dirac a) := integrable_dirac (by simp)
-  have hf (k : ℕ) : ∫ φ, f φ ∂escapingMeasure k =
-      f 0 + Real.exp (-k) * ((f k + f (-k)) / 2 - f 0) := by
-    rw [escapingMeasure, integral_add_measure ((hint _).smul_measure ENNReal.ofReal_ne_top)
-      (((hint _).add_measure (hint _)).smul_measure ENNReal.ofReal_ne_top),
-      integral_smul_measure, integral_smul_measure, integral_add_measure (hint _) (hint _),
-      ENNReal.toReal_ofReal (sub_nonneg.2 (exp_neg_le_one k)),
-      ENNReal.toReal_ofReal (by positivity)]
-    simp only [integral_dirac, smul_eq_mul]
-    ring
-  have hexp : Tendsto (fun k : ℕ ↦ Real.exp (-k)) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop
-  have hlim : Tendsto (fun k : ℕ ↦ Real.exp (-k) * ((f k + f (-k)) / 2 - f 0)) atTop (𝓝 0) := by
-    refine hexp.zero_mul_isBoundedUnder_le (isBoundedUnder_of ⟨2 * ‖f‖, fun k ↦ ?_⟩)
-    have h (a : ℝ) := abs_le.1 (f.norm_coe_le_norm a)
-    refine abs_le.2 ⟨?_, ?_⟩ <;>
-      linarith [(h k).1, (h k).2, (h (-k)).1, (h (-k)).2, (h 0).1, (h 0).2]
-  simp_rw [ProbabilityMeasure.coe_mk, hf, integral_dirac]
-  simpa using hlim.const_add (f 0)
+  refine ProbabilityMeasure.tendsto_diracProba_of_forall_isOpen fun U _ hU ↦ ?_
+  have hlim : Tendsto (fun k : ℕ ↦ ENNReal.ofReal (1 - Real.exp (-k))) atTop (𝓝 1) := by
+    simpa using ENNReal.tendsto_ofReal
+      ((Real.tendsto_exp_neg_atTop_nhds_zero.comp tendsto_natCast_atTop_atTop).const_sub 1)
+  -- The atom at `0` alone has mass `1 - e^{-k}`.
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds (fun k ↦ ?_)
+    fun k ↦ prob_le_one (μ := escapingMeasure k)
+  simp [escapingMeasure, Measure.dirac_apply_of_mem hU]
 
 /-- The partition function of two sites with coupling `1` for the single-site measure `δ₀` is
 `1`. -/

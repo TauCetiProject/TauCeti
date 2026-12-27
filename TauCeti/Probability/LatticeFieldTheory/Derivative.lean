@@ -92,9 +92,7 @@ private theorem exp_neg_hamiltonian_le {J₀ J : Sym2 V → ℝ} (hJ : J ∈ Met
     (φ : V → ℝ) :
     Real.exp (-hamiltonian J φ) ≤
       Real.exp (Fintype.card V * (‖J₀‖ + 1) / 2 * ∑ x, φ x ^ 2) := by
-  have hnorm : ‖J‖ ≤ ‖J₀‖ + 1 := by
-    have := norm_sub_norm_le J J₀
-    linarith [mem_ball_iff_norm.1 hJ]
+  have hnorm := (norm_lt_of_mem_ball hJ).le
   refine Real.exp_le_exp.2 ((neg_le_abs _).trans ((abs_hamiltonian_le_card_mul_norm J φ).trans ?_))
   gcongr
 

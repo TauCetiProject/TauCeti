@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LatticeFieldTheory.Ising.Basic
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Examples.Probability.LatticeFieldTheory.Griffiths
 import TauCeti.Examples.Probability.LatticeFieldTheory.IsingBlock
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.MeasureTheory.Integral.Pi
@@ -30,13 +30,6 @@ open MeasureTheory TauCeti.LatticeFieldTheory TauCeti.Probability
 
 namespace TauCeti.Examples.LatticeFieldDerivative
 
-/-- For two Ising spins, `⟨(σ₀ σ₁)²⟩ = 1`. -/
-theorem integral_mul_mul_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
-    ∫ σ, σ 0 * σ 1 * (σ 0 * σ 1) ∂gibbsMeasure J rademacherMeasure = 1 := by
-  rw [integral_gibbsMeasure_rademacherMeasure, Fintype.sum_finTwoArrow, Fintype.sum_finTwoArrow]
-  simp [IsingBlock.hamiltonian_fin_two, UnitsInt.univ]
-  field_simp
-
 /-- The derivative of the two-point function of two Ising spins, computed from the truncated
 correlation, is `1 - tanh² J`. -/
 theorem hasDerivAt_integral_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
@@ -46,8 +39,8 @@ theorem hasDerivAt_integral_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) 
   have h := isAdmissible_rademacherMeasure.hasDerivAt_integral_gibbsMeasure_update
     (F := fun σ : Fin 2 → ℝ ↦ σ 0 * σ 1) (C := 1) (c := 1) (by fun_prop)
     (ae_of_all _ fun σ ↦ by simpa using abs_mul_le_exp_sum_sq σ 0 1) J zero_ne_one
-  rwa [integral_mul_mul_mul_gibbsMeasure_fin_two, IsingBlock.integral_mul_gibbsMeasure_fin_two,
-    ← sq] at h
+  rwa [Griffiths.integral_mul_mul_mul_gibbsMeasure_fin_two,
+    IsingBlock.integral_mul_gibbsMeasure_fin_two, ← sq] at h
 
 /-- At zero coupling, the derivative of `⟨φ_x φ_y⟩` in `J_{xy}`, `x ≠ y`, for an even admissible
 single-site probability measure `ρ` is `(∫ φ² dρ)²`. -/

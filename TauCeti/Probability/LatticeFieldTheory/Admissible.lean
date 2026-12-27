@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 import TauCeti.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Moments.IntegrableExpMul
@@ -345,10 +346,9 @@ theorem norm_le_abs_mul_exp_of_le_mul_one_add_pow {E : Type*} [NormedAddCommGrou
   have : 0 ≤ ∑ x, φ x ^ 2 := Finset.sum_nonneg fun x _ ↦ sq_nonneg _
   calc ‖F φ‖ ≤ C * (1 + ∑ x, φ x ^ 2) ^ k := h
     _ ≤ |C| * (1 + ∑ x, φ x ^ 2) ^ k := mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity)
-    _ ≤ |C| * Real.exp (∑ x, φ x ^ 2) ^ k := by
+    _ ≤ |C| * Real.exp (k * ∑ x, φ x ^ 2) := by
       gcongr
-      linarith [Real.add_one_le_exp (∑ x, φ x ^ 2)]
-    _ = |C| * Real.exp (k * ∑ x, φ x ^ 2) := by rw [← Real.exp_natCast_mul]
+      simpa [Real.rpow_natCast] using Real.one_add_rpow_le_exp this k
 
 /-- The product of two spins has at most Gaussian growth: `|φ_x φ_y| ≤ exp (∑_z φ_z²)`. -/
 theorem abs_mul_le_exp_sum_sq (φ : V → ℝ) (x y : V) :
