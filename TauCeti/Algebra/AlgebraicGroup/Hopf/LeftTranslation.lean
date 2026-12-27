@@ -148,6 +148,21 @@ theorem toConv_comp_leftTranslationAlgEquiv {A : Type*} [CommSemiring A] [Algebr
   rw [map_mul, AlgHom.mapValue_mapValue_ofId] at h
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id] using h
 
+/-- **Left translation commutes with right translation.** The comultiplication of a left-translated
+function is the left translate, in the first variable, of its comultiplication:
+`(λ_g f)(x y) = f((g x) y)`. -/
+theorem map_leftTranslationAlgEquiv_id_comp_comulAlgHom (g : WithConv (H →ₐ[R] R)) :
+    (Algebra.TensorProduct.map (leftTranslationAlgEquiv g).toAlgHom (AlgHom.id R H)).comp
+        (_root_.Bialgebra.comulAlgHom R H) =
+      (_root_.Bialgebra.comulAlgHom R H).comp (leftTranslationAlgEquiv g).toAlgHom := by
+  apply toConv_injective
+  rw [_root_.AlgHom.toConv_comp_comulAlgHom, Algebra.TensorProduct.map_comp_includeLeft,
+    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id,
+    toConv_comp_leftTranslationAlgEquiv g
+      (toConv (Algebra.TensorProduct.includeLeft : H →ₐ[R] TensorProduct R H H)),
+    toConv_comp_leftTranslationAlgEquiv g (toConv (_root_.Bialgebra.comulAlgHom R H)),
+    Bialgebra.comulPoint_eq_include_mul, mul_assoc]
+
 /-- Left translation by the identity point is the identity algebra automorphism. -/
 @[simp]
 theorem leftTranslationAlgEquiv_one :

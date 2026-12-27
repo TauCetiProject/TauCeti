@@ -34,7 +34,7 @@ coordinatewise, multiplying each coordinate of a finite product by a factor cont
 origin has there the derivative multiplying the coordinates by the values of the factors.
 
 The dilation `x ↦ a • x` has derivative `a • id` at every point, hence derivative norm
-`‖a‖ ‖id‖` and Jacobian determinant `a ^ n`, where `n` is the dimension.
+`‖a‖ ‖id‖`, at most `‖a‖`, and Jacobian determinant `a ^ n`, where `n` is the dimension.
 
 ## Main results
 
@@ -58,6 +58,7 @@ The dilation `x ↦ a • x` has derivative `a • id` at every point, hence der
   at a point is strictly differentiable there, with derivative zero.
 * `TauCeti.fderiv_const_smul_id`, `TauCeti.norm_fderiv_const_smul_id`,
   `TauCeti.det_fderiv_const_smul_id`: the derivative of a dilation, its norm and its determinant.
+* `TauCeti.norm_fderiv_const_smul_le`: the derivative of the dilation by `a` has norm at most `‖a‖`.
 -/
 
 public section
@@ -169,8 +170,15 @@ theorem norm_fderiv_const_smul_id (a : 𝕜) (x : E) :
     ‖fderiv 𝕜 (fun x : E => a • x) x‖ = ‖a‖ * ‖ContinuousLinearMap.id 𝕜 E‖ := by
   rw [fderiv_const_smul_id, norm_smul]
 
+/-- The derivative of the dilation `x ↦ a • x` has norm at most `‖a‖` at every point. -/
+theorem norm_fderiv_const_smul_le (a : 𝕜) (x : E) :
+    ‖fderiv 𝕜 (fun x : E => a • x) x‖ ≤ ‖a‖ :=
+  (norm_fderiv_const_smul_id a x).trans_le
+    (mul_le_of_le_one_right (norm_nonneg a) ContinuousLinearMap.norm_id_le)
+
 /-- The Jacobian determinant of the dilation `x ↦ a • x` is `a ^ n` at every point, where `n` is
 the dimension. -/
+@[simp]
 theorem det_fderiv_const_smul_id (a : 𝕜) (x : E) :
     (fderiv 𝕜 (fun x : E => a • x) x).det = a ^ Module.finrank 𝕜 E := by
   simp [fderiv_const_smul_id, ContinuousLinearMap.det, LinearMap.det_smul]
