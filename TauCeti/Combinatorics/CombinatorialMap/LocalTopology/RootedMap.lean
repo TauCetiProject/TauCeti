@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Defs
 public import Mathlib.Topology.Order
-public import TauCeti.Combinatorics.CombinatorialMap.PlaneTree
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
 
 /-!
 # Finite rooted maps
