@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LocalField.Tame.Coordinate
 public import TauCeti.NumberTheory.LocalField.Tame.PadicCharacter
+public import TauCeti.RepresentationTheory.Continuous.FGContinuous
 public import TauCeti.RepresentationTheory.Transvection
+import TauCeti.NumberTheory.Padics.FGContinuous
 
 /-!
 # Tame monodromy in dimension two
@@ -23,16 +26,23 @@ conductor calculation for multiplicative reduction: once an inertia action is id
 this representation, its tame contribution is one and its wild contribution vanishes. No
 identification with the Tate module of a curve is asserted here.
 
+The representation is FG-continuous over `ℤ_ℓ`, which is the continuity condition of Fargues and
+Scholze for `ℓ`-adic coefficients, but for nonzero `c` it is not smooth: no open subgroup of inertia
+acts trivially. It is the basic example that separates the two conditions.
+
 The choice `e` is kept explicit; it exists by
 `TauCeti.PadicTateTwist.nonempty_continuousAddEquiv`.
 
 The additive character `σ ↦ c * e(t_ℓ(σ))` of inertia is `TauCeti.tameMonodromyCharacter`.
 Conjugation by an arithmetic Frobenius lift multiplies it by the order of the residue field
-(`TauCeti.toAdd_tameMonodromyCharacter_conj`).
+(`TauCeti.toAdd_tameMonodromyCharacter_conj`). When `e` is `ℤ_ℓ`-linear, the character is `c` times
+the tame coordinate `TauCeti.inertiaTameCoordinate`
+(`TauCeti.toAdd_tameMonodromyCharacter_toContinuousAddEquiv`).
 
 ## References
 
 * [J.-P. Serre, *Corps Locaux*][serre1968], IV §2.
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*, §VIII.1.
 * J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, V §6.
 -/
 
@@ -62,6 +72,15 @@ theorem toAdd_tameMonodromyCharacter (σ : inertiaSubgroup K) :
     (tameMonodromyCharacter K hℓ e c σ).toAdd =
       c * (e (inertiaPadicTameCharacter K hℓ σ).toAdd : ℚ_[ℓ]) :=
   (rfl)
+
+/-- For a continuous linear coordinate `T` on the Tate twist, the tame monodromy character is `c`
+times the tame coordinate of `T`. -/
+theorem toAdd_tameMonodromyCharacter_toContinuousAddEquiv
+    (T : PadicTateTwist ℓ (AlgebraicClosure K) ≃L[ℤ_[ℓ]] ℤ_[ℓ]) (σ : inertiaSubgroup K) :
+    (tameMonodromyCharacter K hℓ T.toContinuousAddEquiv c σ).toAdd =
+      c * ((inertiaTameCoordinate K hℓ T.toLinearEquiv σ).toAdd : ℚ_[ℓ]) := by
+  rw [toAdd_tameMonodromyCharacter, toAdd_inertiaTameCoordinate,
+    ContinuousLinearEquiv.toContinuousAddEquiv_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 /-- The tame monodromy character is continuous. -/
 @[fun_prop]
@@ -123,6 +142,29 @@ theorem continuous_tameMonodromyRepresentation :
   simp only [tameMonodromyRepresentation_apply]
   have ht := continuous_toAdd (X := PadicTateTwist ℓ (AlgebraicClosure K))
   fun_prop
+
+/-- The tame monodromy representation is FG-continuous over `ℤ_ℓ`. -/
+instance isFGContinuous_tameMonodromyRepresentation :
+    (tameMonodromyRepresentation K hℓ e c).IsFGContinuous ℤ_[ℓ] :=
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  Representation.isFGContinuous_padicInt_iff_forall_continuous.2 fun v ↦
+    (continuous_tameMonodromyRepresentation K hℓ e c).comp (.prodMk_left v)
+
+/-- For nonzero monodromy parameter the representation is not smooth, although it is
+FG-continuous: its restriction to every open subgroup of inertia is nontrivial. -/
+theorem not_isSmooth_tameMonodromyRepresentation (hc : c ≠ 0) :
+    ¬ (tameMonodromyRepresentation K hℓ e c).IsSmooth := fun _ ↦ by
+  have : CompactSpace (inertiaSubgroup K) :=
+    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
+  -- The stabilizer of `(0, 1)` has finite index, so it contains a power of an element at which the
+  -- tame character is a generator.
+  obtain ⟨σ, hσ⟩ := inertiaPadicTameCharacter_surjective K hℓ (Multiplicative.ofAdd (e.symm 1))
+  obtain ⟨n, hn, -, hmem⟩ := Subgroup.exists_pow_mem_of_index_ne_zero
+    (Representation.IsSmooth.finiteIndex_stabilizer (ρ := tameMonodromyRepresentation K hℓ e c)
+      (0, 1)).index_ne_zero σ
+  rw [Representation.mem_stabilizer, tameMonodromyRepresentation_apply] at hmem
+  exact hn.ne' (by simpa [hσ, hc] using congrArg Prod.fst hmem)
 
 /-- Wild inertia acts trivially in the tame monodromy representation. -/
 theorem tameMonodromyRepresentation_eq_one_of_mem_wildInertiaSubgroup

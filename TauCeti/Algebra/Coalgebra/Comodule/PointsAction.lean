@@ -10,10 +10,9 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.EvalBaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Tower
-public import Mathlib.RingTheory.Bialgebra.Convolution
 public import Mathlib.RepresentationTheory.Basic
-import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
 /-!
 # The points action of a comodule
@@ -53,6 +52,9 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.pointCochain`: evaluation of a regular one-cochain at a point.
 * `TauCeti.Comodule.rTensor_pointCochain` and `TauCeti.Comodule.pointCochain_rTensor`: this
   evaluation is natural in the value algebra and in the coefficient module.
+* `TauCeti.Comodule.pointCochain_ofId_comp` and
+  `TauCeti.Comodule.liftBaseChange_pointCochain_ofId_comp`: the value at the image in `A` of an
+  `R`-valued point.
 * `TauCeti.Comodule.endOfPoint_pointCochain`: a point acts on the value of a cochain by coacting
   on its coefficients.
 * `TauCeti.Comodule.endOfPoint_comm_lTensor`, `TauCeti.Comodule.endOfPoint_comm_lTensor_coact`:
@@ -80,7 +82,13 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_corestrict`: compatibility with corestriction in the coalgebra.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint_of_coact`: a linear map carrying one coaction to
   another pushed forward along an algebra map intertwines the corresponding point actions.
-* `TauCeti.Comodule.endOfPoint_tensor`: point actions preserve the diagonal tensor product.
+* `LinearMap.baseChange_comp_endOfPoint_comp_of_coact`: the same for two coactions that are
+  both pushed forward along algebra maps.
+* `TauCeti.Comodule.endOfPoint_tensor` and `TauCeti.Comodule.endOfPoint_tensor_eq_conj`: point
+  actions preserve the diagonal tensor product, acting there as the conjugate of the tensor product
+  of the actions on the factors.
+* `TauCeti.Comodule.endOfPoint_tensor_eq_smul_id`: if a point acts by scalars on two comodules,
+  then it acts on their tensor product by the product of the scalars.
 * `TauCeti.Comodule.endOfPoint_groupLike`: on a group-like comodule a point acts by the scalar
   given by its value on the group-like element.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
@@ -88,8 +96,15 @@ tensor expressions in the regular cocycle identity.
   convolution monoid of points on the scalar extension.
 * `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
   on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
+* `TauCeti.Comodule.rTensor_comp_endOfPoint`: the action is natural in the value algebra;
+  `TauCeti.Comodule.cancelBaseChange_baseChange_endOfPoint`: for a tower `R → A → A'`, the scalar
+  extension to `A'` of the action of an `A`-valued point is the action of its image.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
+* `TauCeti.Comodule.isNilpotent_endOfPoint_sub_one_of_injective`: nilpotence of `ρ(g) - 1` pulls
+  back along a comodule morphism with injective scalar extension.
+* `TauCeti.Comodule.Hom.tmul_apply_eq_tmul_apply`: a morphism between two comodules on which a
+  point acts by scalars.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
   preserve and reflect subspace stabilizers after flat scalar extension.
 * `BialgHom.baseChange_comp_endOfPoint_regular`: bialgebra morphisms intertwine regular actions.
@@ -175,6 +190,27 @@ theorem pointCochain_rTensor {W : Type*} [AddCommMonoid W] [Module R W] (u : V �
   rw [pointCochain, pointCochain, TensorProduct.baseChange_evalBaseChange,
     LinearMap.restrictScalars_self]
 
+variable (V) in
+/-- **Values at base-valued points.** The value of a regular cochain `b : V ⊗[R] H` at the image in
+`A` of a point `s` with values in `R` is `1 ⊗ b(s)`, where `b(s)` is read in `R ⊗[R] V ≃ V`. -/
+theorem pointCochain_ofId_comp (s : H →ₐ[R] R) (b : V ⊗[R] H) :
+    pointCochain V ((Algebra.ofId R A).comp s) b =
+      1 ⊗ₜ[R] TensorProduct.lid R V (pointCochain V s b) := by
+  induction b using TensorProduct.inductionOn with
+  | tmul v h => simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, TensorProduct.tmul_add, h₁, h₂]
+
+variable (V) in
+/-- **Values of a family of cochains at base-valued points.** Let `u : W → V ⊗[R] H` be a linear
+family of regular cochains. Evaluation at the image in `A` of a point `s` with values in `R`,
+extended to `A ⊗[R] W`, is the base change to `A` of the evaluation at `s`. -/
+theorem liftBaseChange_pointCochain_ofId_comp {W : Type*} [AddCommMonoid W] [Module R W]
+    (s : H →ₐ[R] R) (u : W →ₗ[R] V ⊗[R] H) :
+    (pointCochain V ((Algebra.ofId R A).comp s) ∘ₗ u).liftBaseChange A =
+      ((TensorProduct.lid R V).toLinearMap ∘ₗ pointCochain V s ∘ₗ u).baseChange A := by
+  refine TensorProduct.AlgebraTensorModule.ext fun a w ↦ ?_
+  simp [pointCochain_ofId_comp, TensorProduct.smul_tmul']
+
 end Cochain
 
 
@@ -241,6 +277,22 @@ lemma rTensor_comp_endOfPoint (φ : A →ₐ[R] A') (g : H →ₐ[R] A) :
     LinearMap.rTensor_tmul, endOfPoint_tmul, AlgHom.rTensor_toLinearMap_apply_smul, hc,
     AlgHom.toLinearMap_apply]
 
+/-- Cancelling the base change `A' ⊗[A] (A ⊗[R] V) ≃ A' ⊗[R] V` carries the scalar extension of the
+action of a point to the action of its image in the value algebra `A'`. -/
+theorem cancelBaseChange_baseChange_endOfPoint [Algebra A A'] [IsScalarTower R A A']
+    (g : H →ₐ[R] A) (x : A' ⊗[A] (A ⊗[R] V)) :
+    AlgebraTensorModule.cancelBaseChange R A A' A' V ((endOfPoint V g).baseChange A' x) =
+      endOfPoint V ((IsScalarTower.toAlgHom R A A').comp g)
+        (AlgebraTensorModule.cancelBaseChange R A A' A' V x) := by
+  induction x with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul a y =>
+    have h := LinearMap.congr_fun (rTensor_comp_endOfPoint V (IsScalarTower.toAlgHom R A A') g) y
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+      LinearMap.restrictScalars_apply] at h
+    rw [LinearMap.baseChange_tmul, AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor,
+      AlgebraTensorModule.cancelBaseChange_tmul_eq_smul_rTensor, map_smul, h]
+
 /-- Acting with a point on the first factor of `(A ⊗[R] V) ⊗[R] B` is acting with its image in the
 value algebra `A ⊗[R] B`. -/
 theorem rightComm_rTensor_endOfPoint {B : Type*} [CommSemiring B] [Algebra R B] (g : H →ₐ[R] A)
@@ -285,6 +337,29 @@ lemma baseChange_comp_endOfPoint (f : Hom R H V W) (g : H →ₐ[R] A) :
   simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
     endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul, hc, Hom.map_coact_apply,
     Hom.coe_toLinearMap]
+
+/-- Nilpotence of a point action after subtracting the identity restricts along a comodule
+morphism whose scalar extension to the value algebra is injective. -/
+theorem isNilpotent_endOfPoint_sub_one_of_injective {B : Type*} [CommRing B] [Algebra R B]
+    {W : Type*} [AddCommMonoid W] [Module R W] [Comodule R H W] (f : Hom R H V W)
+    (g : H →ₐ[R] B) (hf : Function.Injective (f.toLinearMap.baseChange B))
+    (hg : IsNilpotent (endOfPoint W g - 1)) :
+    IsNilpotent (endOfPoint V g - 1) := by
+  obtain ⟨n, hn⟩ := hg
+  have h : Function.Semiconj (f.toLinearMap.baseChange B) (endOfPoint V g) (endOfPoint W g) :=
+    fun x ↦ LinearMap.congr_fun (baseChange_comp_endOfPoint f g) x
+  refine ⟨n, LinearMap.ext fun z ↦ hf ?_⟩
+  rw [Module.End.map_pow_sub_one_apply (f.toLinearMap.baseChange B) h n z,
+    LinearMap.zero_apply, map_zero]
+  exact LinearMap.congr_fun hn _
+
+/-- Suppose that a point acts on `V` by the scalar `a` and on `W` by the scalar `b`. Then every
+morphism of comodules `f : V → W` satisfies `a ⊗ f v = b ⊗ f v`. -/
+theorem Hom.tmul_apply_eq_tmul_apply (f : Hom R H V W) {g : H →ₐ[R] A} {a b : A}
+    (hV : endOfPoint V g = a • LinearMap.id) (hW : endOfPoint W g = b • LinearMap.id) (v : V) :
+    a ⊗ₜ[R] f v = b ⊗ₜ[R] f v := by
+  have h := LinearMap.congr_fun (baseChange_comp_endOfPoint f g) (1 ⊗ₜ[R] v)
+  simpa [hV, hW, TensorProduct.smul_tmul'] using h
 
 /-- An injective comodule morphism preserves and reflects the stabilizer of a subspace
 after flat scalar extension. Thus a subspace has the same stabilizer in a subrepresentation
@@ -544,6 +619,32 @@ variable [AddCommMonoid V] [Module R V] [Comodule R H₂ V]
 variable [AddCommMonoid W] [Module R W] [Comodule R H₁ W]
 variable [CommSemiring A] [Algebra R A]
 
+/-- Let the coactions of `V` and `W` be pushed forward along algebra maps `ψ₁ : H₂ → C` and
+`ψ₂ : H₁ → C`. If a linear map `f : V → W` carries one to the other, then it intertwines the actions
+of the points `g ∘ ψ₁` on `V` and `g ∘ ψ₂` on `W`, for each point `g` of `C`. For bialgebra maps the
+hypothesis says that `f` is a map of `C`-comodules between the corestrictions of `V` and `W`. -/
+theorem _root_.LinearMap.baseChange_comp_endOfPoint_comp_of_coact {C : Type*} [Semiring C]
+    [Algebra R C] (f : V →ₗ[R] W) (ψ₁ : H₂ →ₐ[R] C) (ψ₂ : H₁ →ₐ[R] C)
+    (hψ : ∀ x : V, TensorProduct.map f ψ₁.toLinearMap (coact (R := R) (C := H₂) x) =
+      ψ₂.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
+    (g : C →ₐ[R] A) :
+    f.baseChange A ∘ₗ endOfPoint V (g.comp ψ₁) =
+      endOfPoint W (g.comp ψ₂) ∘ₗ f.baseChange A := by
+  have hcol : (f.baseChange A).restrictScalars R ∘ₗ
+      (TensorProduct.comm R V A).toLinearMap ∘ₗ LinearMap.lTensor V (g.comp ψ₁).toLinearMap =
+      (TensorProduct.comm R W A).toLinearMap ∘ₗ LinearMap.lTensor W g.toLinearMap ∘ₗ
+        TensorProduct.map f ψ₁.toLinearMap := by
+    refine TensorProduct.ext' fun w x => ?_
+    simp
+  apply LinearMap.restrictScalars_injective R
+  refine TensorProduct.ext' fun a v => ?_
+  have hc := DFunLike.congr_fun hcol (coact (R := R) (C := H₂) v)
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap] at hc
+  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
+    endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul]
+  rw [hc, hψ, AlgHom.comp_toLinearMap, LinearMap.lTensor_comp, LinearMap.comp_apply]
+
 /-- If a linear map `f : V → W` carries the coaction of `V` to the coaction of `W` pushed forward
 along an algebra map `ψ : H₁ → H₂`, then it intertwines the action of a point `g` on `V` with the
 action of `g ∘ ψ` on `W`. For a bialgebra map `ψ` the hypothesis says that `f` is a comodule map
@@ -553,20 +654,9 @@ theorem baseChange_comp_endOfPoint_of_coact (f : V →ₗ[R] W) (ψ : H₁ →�
       ψ.toLinearMap.lTensor W (coact (R := R) (C := H₁) (f x)))
     (g : H₂ →ₐ[R] A) :
     f.baseChange A ∘ₗ endOfPoint V g = endOfPoint W (g.comp ψ) ∘ₗ f.baseChange A := by
-  have hcol : (f.baseChange A).restrictScalars R ∘ₗ
-      (TensorProduct.comm R V A).toLinearMap ∘ₗ LinearMap.lTensor V g.toLinearMap =
-      (TensorProduct.comm R W A).toLinearMap ∘ₗ LinearMap.lTensor W g.toLinearMap ∘ₗ
-        f.rTensor H₂ := by
-    refine TensorProduct.ext' fun w x => ?_
-    simp
-  apply LinearMap.restrictScalars_injective R
-  refine TensorProduct.ext' fun a v => ?_
-  have hc := DFunLike.congr_fun hcol (coact (R := R) (C := H₂) v)
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_toLinearMap] at hc
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.restrictScalars_apply,
-    endOfPoint_tmul, map_smul, LinearMap.baseChange_tmul, hc, hψ, AlgHom.comp_toLinearMap,
-    LinearMap.lTensor_comp]
+  simpa only [AlgHom.comp_id] using
+    f.baseChange_comp_endOfPoint_comp_of_coact (AlgHom.id R H₂) ψ
+      (fun x ↦ by rw [AlgHom.toLinearMap_id, ← LinearMap.rTensor_def, hψ]) g
 
 end Pushforward
 
@@ -663,6 +753,29 @@ theorem endOfPoint_tensor (g : H →ₐ[R] A) :
       endOfPoint (V ⊗[R] W) g ∘ₗ
         (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.toLinearMap :=
   endOfPoint_tensor_of_coact_eq tensor_coact g
+
+/-- A point acts on the diagonal tensor product of two comodules as the conjugate, by the
+scalar-extension tensor comparison, of the tensor product of its actions on the factors. -/
+theorem endOfPoint_tensor_eq_conj (g : H →ₐ[R] A) :
+    endOfPoint (V ⊗[R] W) g =
+      (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm.conj
+        (TensorProduct.map (endOfPoint V g) (endOfPoint W g)) := by
+  rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
+  exact (endOfPoint_tensor g).symm
+
+/-- If a point acts on `V` by the scalar `a` and on `W` by the scalar `b`, then it acts on `V ⊗ W`
+by the scalar `a * b`. -/
+theorem endOfPoint_tensor_eq_smul_id {g : H →ₐ[R] A} {a b : A}
+    (hV : endOfPoint V g = a • LinearMap.id) (hW : endOfPoint W g = b • LinearMap.id) :
+    endOfPoint (V ⊗[R] W) g = (a * b) • LinearMap.id := by
+  have h := endOfPoint_tensor (V := V) (W := W) g
+  rw [hV, hW] at h
+  refine (LinearMap.cancel_right (LinearEquiv.surjective
+    (TensorProduct.AlgebraTensorModule.distribBaseChange R A V W).symm)).mp ?_
+  simpa only [TensorProduct.map_smul_left, TensorProduct.map_smul_right, TensorProduct.map_id,
+    smul_smul, mul_comm b a, LinearMap.comp_smul, LinearMap.comp_id, LinearMap.smul_comp,
+    LinearMap.id_comp]
+    using h.symm
 
 end Tensor
 

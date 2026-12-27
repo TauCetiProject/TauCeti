@@ -9,6 +9,7 @@ public import Mathlib.Topology.Compactification.OnePoint.Sphere
 public import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 public import TauCeti.Topology.Compactification.OnePoint.UnitBall
 public import TauCeti.Topology.CWComplex.Classical.FiniteCWType
+import TauCeti.Topology.CWComplex.Classical.Skeleton.Basic
 
 /-!
 # The CW structure on a sphere
@@ -30,7 +31,8 @@ the two points of `S⁰`.
   (`TauCeti.nat_card_cell_sphereCWComplex`), unique for `n ≠ 0`
   (`TauCeti.uniqueCellZeroSphereCWComplex`, `TauCeti.uniqueCellSphereCWComplex`); for
   `1 ≤ k ≤ n`, `skeletonLT k` (the `(k - 1)`-skeleton) is the pole
-  (`TauCeti.skeletonLT_sphereCWComplex`).
+  (`TauCeti.skeletonLT_sphereCWComplex`), and for `n < m` it is all of `Sⁿ`
+  (`TauCeti.skeletonLT_sphereCWComplex_eq_sphere`).
 * `TauCeti.finiteCWType_sphere`: the unit sphere of every finite-dimensional real normed space has
   finite CW type.
 * `TauCeti.finiteCWType_onePoint`: so has the one-point compactification of every
@@ -338,6 +340,15 @@ theorem skeletonLT_sphereCWComplex {k : ℕ∞} (hk : 1 ≤ k) (hkn : k ≤ n) :
       rw [closedCell_zero_eq_singleton, map_sphereCWComplex_inl]
       exact mem_singleton _
     exact skeletonLT_mono (by exact_mod_cast hk) (closedCell_subset_skeletonLT _ _ hp)
+
+/-- For `n < m`, `skeletonLT m` of the CW structure on `Sⁿ`, the union of the cells of dimension
+less than `m`, is all of `Sⁿ`: there is no cell of dimension greater than `n`. -/
+theorem skeletonLT_sphereCWComplex_eq_sphere {m : ℕ} (hm : n < m) :
+    letI := sphereCWComplex h
+    (skeletonLT (sphere (0 : EuclideanSpace ℝ ι) 1) (m : ℕ∞) : Set (EuclideanSpace ℝ ι)) =
+      sphere (0 : EuclideanSpace ℝ ι) 1 :=
+  letI := sphereCWComplex h
+  skeletonLT_eq_complex_of_isEmpty_cell _ m fun _ hl ↦ isEmpty_cell_sphereCWComplex h (by omega)
 
 /-- The unit sphere of a finite-dimensional real normed space has finite CW type: it is
 homeomorphic to the unit sphere of `EuclideanSpace ℝ (ULift (Fin (n + 1)))` for `n + 1` the

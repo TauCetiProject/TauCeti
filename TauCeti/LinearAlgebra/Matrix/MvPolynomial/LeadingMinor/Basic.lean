@@ -89,6 +89,11 @@ multiplies a leading minor by the diagonal entries of `A` and `B` on that segmen
   monic with leading monomial the diagonal monomial `∏ⱼ X (j, j) ^ cⱼ`.
 * `TauCeti.coeff_diag_leadingMinorProd`: the diagonal monomial has coefficient `1` in `Δ_λ`; in
   particular `Δ_λ ≠ 0` over a nontrivial ring (`TauCeti.leadingMinorProd_ne_zero`).
+* `TauCeti.aeval_leadingMinorProd_of_isLowerTriangular` and
+  `TauCeti.aeval_leadingMinorProd_of_isUpperTriangular`: the value of `Δ_λ` at a triangular
+  matrix `T` is `∏ⱼ (T j j) ^ cⱼ`.
+* `TauCeti.det_mvPolynomialX_pow_dvd_leadingMinorProd_iff`: over a nonzero ring, the `s`-th power
+  of the determinant of the generic matrix divides `Δ_λ` exactly when every `cⱼ` is at least `s`.
 
 ## References
 
@@ -476,5 +481,68 @@ theorem leadingMinorProd_ne_zero [Nontrivial R] (m : ι → ℕ) : leadingMinorP
   fun h ↦ by simpa [h] using coeff_diag_leadingMinorProd (R := R) m
 
 end Normalization
+
+/-! ### Values at triangular matrices and divisibility by the determinant -/
+
+/-- The products of leading principal minors take the value `1` at the identity matrix with
+entries in a commutative `R`-algebra. -/
+@[simp]
+theorem aeval_leadingMinorProd_one {S : Type*} [CommRing S] [Algebra R S] (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ (1 : Matrix ι ι S) ij.1 ij.2) (leadingMinorProd R m) = 1 := by
+  rw [aeval_def, eval₂_eq_eval_map, map_leadingMinorProd, eval_leadingMinorProd_one]
+
+/-- **Products of leading principal minors at a lower triangular matrix.** The value of `Δ_λ` at
+a lower triangular matrix `L` with entries in a commutative `R`-algebra is `∏ⱼ L j j ^ cⱼ`. -/
+theorem aeval_leadingMinorProd_of_isLowerTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {L : Matrix ι ι S} (hL : L.IsLowerTriangular) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ L ij.1 ij.2) (leadingMinorProd R m) =
+      ∏ j, L j j ^ leadingMinorWeight m j := by
+  simpa using aeval_leadingMinorProd_mul_of_isLowerTriangular (R := R) hL 1 m
+
+/-- **Products of leading principal minors at an upper triangular matrix.** The value of `Δ_λ` at
+an upper triangular matrix `U` with entries in a commutative `R`-algebra is `∏ⱼ U j j ^ cⱼ`. -/
+theorem aeval_leadingMinorProd_of_isUpperTriangular {S : Type*} [CommRing S] [Algebra R S]
+    {U : Matrix ι ι S} (hU : U.IsUpperTriangular) (m : ι → ℕ) :
+    aeval (fun ij : ι × ι ↦ U ij.1 ij.2) (leadingMinorProd R m) =
+      ∏ j, U j j ^ leadingMinorWeight m j := by
+  simpa using aeval_leadingMinorProd_mul_of_isUpperTriangular (R := R) hU 1 m
+
+/-- **The powers of the determinant dividing `Δ_λ`.** Over a nonzero commutative ring, the `s`-th
+power of the determinant of the generic matrix divides the product of leading principal minors of
+weight `c` if and only if every entry of `c` is at least `s`. -/
+theorem det_mvPolynomialX_pow_dvd_leadingMinorProd_iff [Nontrivial R] (m : ι → ℕ) (s : ℕ) :
+    (mvPolynomialX ι ι R).det ^ s ∣ leadingMinorProd R m ↔ ∀ i, s ≤ leadingMinorWeight m i := by
+  refine ⟨fun ⟨p, hp⟩ i ↦ ?_, fun h ↦ ?_⟩
+  · -- Evaluate at the diagonal matrix with entry `X` at `i` and `1` elsewhere: there `Δ_λ` is
+    -- `X ^ cᵢ` and the determinant is `X`.
+    have hX := congr(aeval (fun ij : ι × ι ↦ diagonal
+      (Function.update (1 : ι → Polynomial R) i Polynomial.X) ij.1 ij.2) $hp)
+    rw [aeval_leadingMinorProd_of_isLowerTriangular (blockTriangular_diagonal _), map_mul,
+      map_pow, AlgHom.map_det, mvPolynomialX_mapMatrix_aeval, det_diagonal,
+      prod_update_of_mem (mem_univ i)] at hX
+    simp only [diagonal_apply_eq, Function.update_apply, Pi.one_apply, ite_pow, one_pow,
+      prod_ite_eq', mem_univ, ite_true, prod_const_one, mul_one] at hX
+    -- As `X ^ s` divides `X ^ cᵢ`, the exponent `s` is at most `cᵢ`.
+    by_contra hlt
+    have hcoeff := Polynomial.X_pow_dvd_iff.mp (Dvd.intro _ hX.symm) (leadingMinorWeight m i)
+      (by omega)
+    rw [Polynomial.coeff_X_pow_self] at hcoeff
+    exact one_ne_zero hcoeff
+  · -- Each factor `det` of `Δ_λ` lowers every entry of the weight by one.
+    induction s generalizing m with
+    | zero => simp
+    | succ s ih =>
+      have hc : Antitone fun i ↦ leadingMinorWeight m i - 1 := fun i j hij ↦
+        Nat.sub_le_sub_right (antitone_leadingMinorWeight m hij) 1
+      have hm : leadingMinorExponent (fun i ↦ leadingMinorWeight m i - 1) +
+          leadingMinorExponent 1 = m := by
+        rw [← leadingMinorExponent_add (c' := 1) hc antitone_const,
+          show (fun i ↦ leadingMinorWeight m i - 1) + 1 = leadingMinorWeight m from
+            funext fun i ↦ Nat.sub_add_cancel ((Nat.le_add_left 1 s).trans (h i)),
+          leadingMinorExponent_leadingMinorWeight]
+      rw [← hm, leadingMinorProd_add, leadingMinorProd_leadingMinorExponent_one, pow_succ]
+      refine mul_dvd_mul_right (ih _ fun i ↦ ?_) _
+      rw [leadingMinorWeight_leadingMinorExponent hc]
+      exact Nat.le_sub_one_of_lt (h i)
 
 end TauCeti

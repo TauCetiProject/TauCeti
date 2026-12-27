@@ -11,12 +11,13 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Basic
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Induced
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Regular
 import TauCeti.LinearAlgebra.Basis.SpanExtend
 
@@ -80,7 +81,8 @@ specialization to the adjoint representation.
 * `TauCeti.DiagonalizableGroup.eq_of_forall_rTensor_convolutionAction_eq`: an element of `V ⊗ N`
   is determined by its images under the weight projections of `V`.
 * `TauCeti.DiagonalizableGroup.mem_weightSpace_iff_endOfPoint`: the universal point detects
-  membership in a weight space.
+  membership in a weight space, and `TauCeti.DiagonalizableGroup.weightSpace_eq_top_iff_endOfPoint`:
+  the comodule has pure weight `x` exactly when the universal point acts by the scalar `x`.
 * `TauCeti.DiagonalizableGroup.map_mem_weightSpace`: a comodule morphism preserves weight vectors.
 * `TauCeti.DiagonalizableGroup.isStrict_iSup_weightSpace`: a comodule morphism is strict for the
   sums of weight submodules over sets of characters. For single characters this is
@@ -95,7 +97,8 @@ specialization to the adjoint representation.
   the `x`-weight submodule by multiplication by its value on `x`; for a commutative group `X`,
   this is the corresponding action of a point of `D(X)`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace`: the matrix coefficients
-  of an `x`-weight vector restrict to multiples of `x`.
+  of an `x`-weight vector restrict to multiples of `x`. For the regular comodule this is
+  `TauCeti.DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace`.
 * `TauCeti.DiagonalizableGroup.map_matrixCoefficient_mem_span_single`: every matrix coefficient
   restricts into the span of the occurring weights.
 * `TauCeti.DiagonalizableGroup.exists_finite_subcomodule_weightSpace_ne_bot`: every weight in the
@@ -411,13 +414,10 @@ theorem endOfPoint_tmul_comp (π : C →ₐc[R] MonoidAlgebra R X)
         (LinearMap.lTensor V f.toLinearMap
           (TensorProduct.map LinearMap.id π.toCoalgHom.toLinearMap
             (Comodule.coact (R := R) (C := C) (M := V) v))) := by
-  have hπ : (π : C →ₐ[R] MonoidAlgebra R X).toLinearMap =
-      π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
   rw [Comodule.endOfPoint_tmul]
   congr 2
-  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap, hπ, LinearMap.lTensor_def]
+  rw [LinearMap.lTensor_map, AlgHom.comp_toLinearMap,
+    BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
 
 /-- A monoid-algebra weight is detected by the universal point, even over a nonreduced
 base ring. -/
@@ -427,16 +427,28 @@ theorem mem_weightSpace_iff_endOfPoint {X' : Type*} [CommMonoid X']
       Comodule.endOfPoint V π.toAlgHom (1 ⊗ₜ[R] v) =
         MonoidAlgebra.single x 1 ⊗ₜ[R] v := by
   rw [mem_weightSpace, Comodule.endOfPoint_tmul, one_smul]
-  have hπ : π.toAlgHom.toLinearMap = π.toCoalgHom.toLinearMap := by
-    rw [CoalgHom.toLinearMap_eq_ofClass]
-    exact BialgHom.toAlgHom_toLinearMap π
-  rw [hπ, LinearMap.lTensor_def]
+  rw [← BialgHom.toCoalgHom_toLinearMap_eq_toAlgHom_toLinearMap, LinearMap.lTensor_def]
   constructor
   · intro h
     rw [h, TensorProduct.comm_tmul]
   · intro h
     apply (TensorProduct.comm R V (MonoidAlgebra R X')).injective
     simpa only [TensorProduct.comm_tmul] using h
+
+/-- **A comodule has pure weight `x` exactly when the universal point acts on it by the scalar
+`x`.** -/
+theorem weightSpace_eq_top_iff_endOfPoint {X' : Type*} [CommMonoid X']
+    (π : C →ₐc[R] MonoidAlgebra R X') (x : X') :
+    weightSpace V π.toCoalgHom x = ⊤ ↔
+      Comodule.endOfPoint V π.toAlgHom = MonoidAlgebra.single x (1 : R) • LinearMap.id := by
+  simp only [Submodule.eq_top_iff', mem_weightSpace_iff_endOfPoint]
+  refine ⟨fun h ↦ TensorProduct.AlgebraTensorModule.ext fun a v ↦ ?_, fun h v ↦ ?_⟩
+  · have ht (b : MonoidAlgebra R X') : b ⊗ₜ[R] v = b • ((1 : MonoidAlgebra R X') ⊗ₜ[R] v) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    rw [ht a, map_smul, map_smul, h, ht (MonoidAlgebra.single x 1), LinearMap.smul_apply,
+      LinearMap.id_apply]
+  · rw [h, LinearMap.smul_apply, LinearMap.id_apply, TensorProduct.smul_tmul', smul_eq_mul,
+      mul_one]
 
 /-- **A monoid-algebra point acts on the `x`-weight submodule by its value on `x`.**
 
@@ -556,6 +568,15 @@ theorem map_matrixCoefficient_of_mem_weightSpace [CommSemiring R] [AddCommMonoid
   rw [← CoalgHom.matrixCoefficient_corestrict, Comodule.matrixCoefficient_def,
     Comodule.corestrict_coact_apply, hw]
   simp
+
+/-- Under `π`, a vector `c` of weight `x` in the regular comodule becomes the multiple `ε(c) • x` of
+the basis element `x` of `R[X]`, where `ε` is the counit. -/
+theorem map_eq_counit_smul_single_of_mem_weightSpace [CommSemiring R] [AddCommMonoid C]
+    [Module R C] [Coalgebra R C] (π : C →ₗc[R] MonoidAlgebra R X) {x : X} {c : C}
+    (hc : c ∈ weightSpace C π x) :
+    π c = Coalgebra.counit (R := R) c • MonoidAlgebra.single x 1 := by
+  simpa only [Comodule.matrixCoefficient_counit_self] using
+    map_matrixCoefficient_of_mem_weightSpace π hc Coalgebra.counit
 
 /-- Under `π`, every matrix coefficient lies in the span of the weights whose weight spaces are
 nonzero. -/

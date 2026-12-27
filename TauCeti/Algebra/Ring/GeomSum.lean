@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Defs
 public import Mathlib.Algebra.Ring.GeomSum
-import Mathlib.Data.Nat.ModEq
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.BigOperators.ModEq
 import Mathlib.Tactic.Ring
 
 /-!
@@ -27,7 +28,8 @@ split-semisimplicity product `∏_{d=1}^{n} [d]_x` of a Hecke algebra, is nonzer
 `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `[dᵢ]_x`.
 
 In any ring, the `x`-integers satisfy `[m]_x ∣ [n]_{x ^ m} - n`, `[m]_x ^ 2 ∣ [m n]_x - n [m]_x`,
-and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
+and, for `c` coprime to `n`, `[n]_x ∣ [n]_{x ^ c}` and `[n k]_{x ^ c} ≡ k [n]_x` modulo
+`x ^ n - 1`.
 
 ## Main results
 
@@ -57,13 +59,30 @@ and `[n]_x ∣ [n]_{x ^ c}` for `c` coprime to `n`.
   `S = ∑_{i < n} x ^ i`, in any semiring.
 * `TauCeti.pow_mul_geom_sum_of_pow_eq_one`, `TauCeti.geom_sum_mul_pow_of_pow_eq_one`: if
   `x ^ n = 1`, then `∑_{i < n} x ^ i` absorbs the powers of `x` on both sides, in any semiring.
+* `TauCeti.one_sub_mul_sum_geom_sum`, `TauCeti.sum_geom_sum_mul_one_sub`: the product of `1 - x`
+  and `∑_{j < n} [j]_x`, in either order, is `n - [n]_x`, in any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_sub`: `[m]_x` divides `[n]_{x ^ m} - n` in any ring.
 * `TauCeti.sq_geom_sum_dvd_geom_sum_range_mul_sub`: `[m]_x ^ 2` divides `[m n]_x - n [m]_x` in
+  any ring.
+* `TauCeti.pow_sub_one_dvd_geom_sum_pow_sub_of_coprime`,
+  `TauCeti.pow_sub_one_dvd_geom_sum_range_mul_pow_sub_of_coprime`: `x ^ n - 1` divides
+  `[n]_{x ^ c} - [n]_x`, and more generally `[n k]_{x ^ c} - k [n]_x`, for `c` coprime to `n`, in
   any ring.
 * `TauCeti.geom_sum_dvd_geom_sum_pow_of_coprime`: `[n]_x` divides `[n]_{x ^ c}` for `c` coprime
   to `n`, in any ring.
 * `TauCeti.mul_pow_sub_one_dvd_pow_sub_one`: if `c ∣ ∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a
   unit in a commutative ring, then `c * (x ^ m - 1) ∣ x ^ l - 1`.
+* `TauCeti.one_sub_sq_mul_sum_succ_mul_pow`, `TauCeti.one_sub_pow_three_mul_sum_succ_sq_mul_pow`:
+  closed forms of the weighted geometric sums `∑_{i < n} (i + 1) xⁱ` and `∑_{i < n} (i + 1)² xⁱ`,
+  multiplied by `(1 - x) ^ 2` and `(1 - x) ^ 3` respectively, in any commutative ring.
+
+* `TauCeti.one_sub_sq_mul_sum_range_mul_pow_sub_one`,
+  `TauCeti.one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one`: closed forms of
+  `∑_{i ≤ n} i x ^ (i - 1)` and `∑_{i ≤ n} i ² x ^ (i - 1)` after multiplying by `(1 - x) ^ 2`
+  and `(1 - x) ^ 3`, in any commutative ring.
+
+* `TauCeti.iterate_smul_pow`: the `n`-fold iterate of `z ↦ c • z ^ k` is
+  `z ↦ c ^ (∑_{j < n} k ^ j) • z ^ (k ^ n)`.
 
 * `Units.pow_mul_sum_inv_pow_succ`: `t ^ n * ∑_{i < n} t⁻¹ ^ (i + 1) = ∑_{i < n} t ^ i` for a unit
   `t` of any semiring.
@@ -138,6 +157,22 @@ theorem geom_sum_mul_pow_of_pow_eq_one {R : Type*} [Semiring R] {x : R} {n : ℕ
   have h : Commute (x ^ k) (∑ i ∈ range n, x ^ i) :=
     Commute.sum_right _ _ _ fun i _ ↦ Commute.pow_pow_self x k i
   rw [← h.eq, pow_mul_geom_sum_of_pow_eq_one hx]
+
+/-! ### Sums of geometric sums -/
+
+/-- Telescoping a sum of geometric sums: `(1 - x) ∑_{j < n} (1 + x + ⋯ + x ^ (j - 1))` is
+`n - (1 + x + ⋯ + x ^ (n - 1))`, in any ring. -/
+theorem one_sub_mul_sum_geom_sum {R : Type*} [Ring R] (x : R) (n : ℕ) :
+    (1 - x) * ∑ j ∈ range n, ∑ i ∈ range j, x ^ i = n - ∑ j ∈ range n, x ^ j := by
+  simp only [mul_sum (range n), mul_neg_geom_sum]
+  simp
+
+/-- Telescoping a sum of geometric sums: `(∑_{j < n} (1 + x + ⋯ + x ^ (j - 1))) (1 - x)` is
+`n - (1 + x + ⋯ + x ^ (n - 1))`, in any ring. -/
+theorem sum_geom_sum_mul_one_sub {R : Type*} [Ring R] (x : R) (n : ℕ) :
+    (∑ j ∈ range n, ∑ i ∈ range j, x ^ i) * (1 - x) = n - ∑ j ∈ range n, x ^ j := by
+  simp only [sum_mul (range n), geom_sum_mul_neg]
+  simp
 
 /-! ### Vanishing of geometric sums and cube roots of unity -/
 
@@ -272,28 +307,76 @@ theorem sq_geom_sum_dvd_geom_sum_range_mul_sub {R : Type*} [Ring R] (x : R) (m n
   rw [geom_sum_range_mul, sq, Nat.cast_comm, ← mul_sub]
   exact mul_dvd_mul_left _ (geom_sum_dvd_geom_sum_pow_sub x m n)
 
-/-- For `c` coprime to `n`, the `x`-integer `[n]_x` divides `[n]_{x ^ c}`, in any ring:
-`x ^ n ≡ 1` modulo `[n]_x`, and multiplication by `c` permutes the residues modulo `n`. -/
-theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
-    (h : c.Coprime n) : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, (x ^ c) ^ i := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hmaps : Set.MapsTo (fun i ↦ c * i % n) (range n : Set ℕ) (range n : Set ℕ) :=
-    fun i _ ↦ mem_range.mpr (Nat.mod_lt _ hn)
-  have hinj : Set.InjOn (fun i ↦ c * i % n) (range n : Set ℕ) := fun i hi j hj hij ↦
-    (Nat.ModEq.cancel_left_of_coprime h.symm hij).eq_of_lt_of_lt (mem_range.mp hi)
-      (mem_range.mp hj)
+/-- For `c` coprime to `n`, the `x`-integers `[n]_{x ^ c}` and `[n]_x` agree modulo `x ^ n - 1`, in
+any ring: multiplication by `c` permutes the residues modulo `n`. -/
+theorem pow_sub_one_dvd_geom_sum_pow_sub_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
+    (h : c.Coprime n) : x ^ n - 1 ∣ ∑ i ∈ range n, (x ^ c) ^ i - ∑ i ∈ range n, x ^ i := by
   have hperm : ∑ i ∈ range n, x ^ (c * i % n) = ∑ i ∈ range n, x ^ i :=
-    sum_nbij _ hmaps hinj (surjOn_of_injOn_of_card_le _ hmaps hinj le_rfl) fun _ _ ↦ rfl
-  -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1 = [n]_x (x - 1)`.
-  have hdiff : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, ((x ^ c) ^ i - x ^ (c * i % n)) := by
-    refine dvd_sum fun i _ ↦ ?_
-    have hi : (x ^ c) ^ i - x ^ (c * i % n) = ((x ^ n) ^ (c * i / n) - 1) * x ^ (c * i % n) := by
-      rw [sub_mul, one_mul, ← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
-    rw [hi]
-    exact dvd_mul_of_dvd_left
-      ((Dvd.intro _ (geom_sum_mul x n)).trans (sub_one_dvd_pow_sub_one _ _)) _
-  simpa [hperm] using dvd_add hdiff (dvd_refl (∑ i ∈ range n, x ^ i))
+    h.sum_range_mul_mod (x ^ ·)
+  -- Each `x ^ (c i)` differs from `x ^ (c i % n)` by a multiple of `x ^ n - 1`.
+  rw [← hperm, ← sum_sub_distrib]
+  refine dvd_sum fun i _ ↦ ?_
+  have hi : (x ^ c) ^ i - x ^ (c * i % n) = ((x ^ n) ^ (c * i / n) - 1) * x ^ (c * i % n) := by
+    rw [sub_mul, one_mul, ← pow_mul, ← pow_mul, ← pow_add, Nat.div_add_mod]
+  rw [hi]
+  exact dvd_mul_of_dvd_left (sub_one_dvd_pow_sub_one _ _) _
+
+/-- For `c` coprime to `n`, the `x`-integer `[n]_x` divides `[n]_{x ^ c}`, in any ring, since the
+two agree modulo `x ^ n - 1 = [n]_x (x - 1)`. -/
+theorem geom_sum_dvd_geom_sum_pow_of_coprime {R : Type*} [Ring R] (x : R) {n c : ℕ}
+    (h : c.Coprime n) : ∑ i ∈ range n, x ^ i ∣ ∑ i ∈ range n, (x ^ c) ^ i :=
+  (dvd_iff_dvd_of_dvd_sub ((Dvd.intro _ (geom_sum_mul x n)).trans
+    (pow_sub_one_dvd_geom_sum_pow_sub_of_coprime x h))).2 dvd_rfl
+
+/-- For `c` coprime to `n`, the `x`-integers satisfy `[n k]_{x ^ c} ≡ k [n]_x` modulo `x ^ n - 1`,
+in any ring: the powers of `x ^ c` run `k` times through the powers of `x`. -/
+theorem pow_sub_one_dvd_geom_sum_range_mul_pow_sub_of_coprime {R : Type*} [Ring R] (x : R)
+    {n c : ℕ} (h : c.Coprime n) (k : ℕ) :
+    x ^ n - 1 ∣ ∑ i ∈ range (n * k), (x ^ c) ^ i - k * ∑ i ∈ range n, x ^ i := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hshift : ∑ i ∈ range n, (x ^ c) ^ (n * k + i) - ∑ i ∈ range n, (x ^ c) ^ i =
+        ((x ^ n) ^ (c * k) - 1) * ∑ i ∈ range n, (x ^ c) ^ i := by
+      rw [sub_mul, one_mul, mul_sum]
+      congr 1
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [pow_add, pow_mul, pow_right_comm x c n, pow_mul (x ^ n)]
+    have h1 : x ^ n - 1 ∣
+        ∑ i ∈ range n, (x ^ c) ^ (n * k + i) - ∑ i ∈ range n, (x ^ c) ^ i :=
+      hshift ▸ dvd_mul_of_dvd_left (sub_one_dvd_pow_sub_one _ _) _
+    convert dvd_add ih (dvd_add h1 (pow_sub_one_dvd_geom_sum_pow_sub_of_coprime x h)) using 1
+    rw [Nat.mul_add_one, sum_range_add, Nat.cast_succ, add_one_mul, sub_add_sub_cancel,
+      add_sub_add_comm]
+
+/-! ### Derivatives of geometric sums -/
+
+/-- The closed form of the derivative `∑_{i ≤ n} i x ^ (i - 1)` of a geometric sum, cleared of
+its denominator: `(1 - x) ^ 2 ∑_{i ≤ n} i x ^ (i - 1) = 1 - (n + 1) x ^ n + n x ^ (n + 1)`. -/
+theorem one_sub_sq_mul_sum_range_mul_pow_sub_one {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range (n + 1), (i : R) * x ^ (i - 1) =
+      1 - (n + 1) * x ^ n + n * x ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
+
+/-- The closed form of `∑_{i ≤ n} i ² x ^ (i - 1)`, cleared of its denominator:
+`(1 - x) ^ 3 ∑_{i ≤ n} i ² x ^ (i - 1) =
+1 + x - (n + 1) ² x ^ n + (2 n ² + 2 n - 1) x ^ (n + 1) - n ² x ^ (n + 2)`. -/
+theorem one_sub_pow_three_mul_sum_range_sq_mul_pow_sub_one {R : Type*} [CommRing R] (x : R)
+    (n : ℕ) :
+    (1 - x) ^ 3 * ∑ i ∈ range (n + 1), (i : R) ^ 2 * x ^ (i - 1) =
+      1 + x - (n + 1) ^ 2 * x ^ n + (2 * n ^ 2 + 2 * n - 1) * x ^ (n + 1) -
+        n ^ 2 * x ^ (n + 2) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [sum_range_succ, mul_add, ih, Nat.add_sub_cancel]
+    push_cast
+    ring
 
 /-- For a unit `t` of any semiring, multiplying `t⁻¹ + t⁻² + ⋯ + t⁻ⁿ` by `t ^ n` gives the geometric
 sum `1 + t + ⋯ + t ^ (n - 1)`. -/
@@ -305,11 +388,42 @@ theorem _root_.Units.pow_mul_sum_inv_pow_succ {R : Type*} [Semiring R] (t : Rˣ)
     rw [sum_range_succ, mul_add, pow_mul_pow_eq_one (n + 1) t.mul_inv, pow_succ', mul_assoc, ih,
       geom_sum_succ]
 
+/-- The `n`-fold iterate of `z ↦ c • z ^ k` is `z ↦ c ^ (1 + k + ⋯ + k ^ (n - 1)) • z ^ (k ^ n)`. -/
+theorem iterate_smul_pow {M N : Type*} [Monoid M] [Monoid N] [MulAction M N] [IsScalarTower M N N]
+    [SMulCommClass M N N] (c : M) (k : ℕ) (z : N) (n : ℕ) :
+    (fun z : N ↦ c • z ^ k)^[n] z = c ^ (∑ j ∈ range n, k ^ j) • z ^ k ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [Function.iterate_succ_apply', ih, smul_pow, geom_sum_succ, pow_succ', pow_mul',
+      mul_smul]
+
 /-- If `c` divides `∑ i < l, x ^ i` and `∑ i < m, x ^ i` is a unit, then
 `c * (x ^ m - 1) ∣ x ^ l - 1`. -/
 theorem mul_pow_sub_one_dvd_pow_sub_one {R : Type*} [CommRing R] {c x : R} {m l : ℕ}
     (hc : c ∣ ∑ i ∈ range l, x ^ i) (hu : IsUnit (∑ i ∈ range m, x ^ i)) :
     c * (x ^ m - 1) ∣ x ^ l - 1 := by
   simpa only [geom_sum_mul] using mul_dvd_mul hc (hu.mul_left_dvd.mpr (dvd_refl (x - 1)))
+
+/-! ### Weighted geometric sums -/
+
+/-- The derivative of the geometric sum, in closed form, in any commutative ring:
+`(1 - x) ^ 2 * ∑_{i < n} (i + 1) xⁱ = 1 - (n + 1) xⁿ + n x^{n+1}`. -/
+theorem one_sub_sq_mul_sum_succ_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 2 * ∑ i ∈ range n, ((i : R) + 1) * x ^ i =
+      1 - (n + 1) * x ^ n + n * x ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
+
+/-- The sum `∑_{i < n} (i + 1)² xⁱ` in closed form, in any commutative ring:
+`(1 - x) ^ 3` times it is `1 + x - (n + 1)² xⁿ + (2n² + 2n - 1) x^{n+1} - n² x^{n+2}`. -/
+theorem one_sub_pow_three_mul_sum_succ_sq_mul_pow {R : Type*} [CommRing R] (x : R) (n : ℕ) :
+    (1 - x) ^ 3 * ∑ i ∈ range n, ((i : R) + 1) ^ 2 * x ^ i =
+      1 + x - (n + 1) ^ 2 * x ^ n + (2 * n ^ 2 + 2 * n - 1) * x ^ (n + 1) -
+        n ^ 2 * x ^ (n + 2) := by
+  induction n with
+  | zero => rw [range_zero, sum_empty]; push_cast; ring
+  | succ n ih => rw [sum_range_succ, mul_add, ih]; push_cast; ring
 
 end TauCeti

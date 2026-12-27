@@ -10,6 +10,8 @@ public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.Combinatorics.SimpleGraph.Spectrum.Polynomial
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
+import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
@@ -39,6 +41,8 @@ normalized sums over the adjacency spectrum, so the `TauCeti.OrthogonalPolynomia
   `⟨p, q⟩ = (1 / n) ∑ p(θ) q(θ)`.
 * `SimpleGraph.pairing_adjSpectralMeasure_eq_trace_aeval_mul`:
   `⟨p, q⟩ = tr ((p q)(A)) / n`.
+* `SimpleGraph.pairing_adjSpectralMeasure_eq_sum_aeval_apply_mul`:
+  `⟨p, q⟩ = (1 / n) ∑_(x, y) p(A)_(x, y) q(A)_(x, y)`.
 * `SimpleGraph.support_adjSpectralMeasure`: the support of `G.adjSpectralMeasure` is the set of
   distinct adjacency eigenvalues.
 * `SimpleGraph.ae_le_adjSpectralMeasure`: if every adjacency eigenvalue is at most `k`, then
@@ -109,6 +113,14 @@ theorem pairing_adjSpectralMeasure_eq_trace_aeval_mul (p q : ℝ[X]) :
     pairing G.adjSpectralMeasure p q = (aeval (G.adjMatrix ℝ) (p * q)).trace / Fintype.card V := by
   rw [pairing_adjSpectralMeasure_eq_sum_adjSpectrum, trace_aeval_adjMatrix]
   simp only [eval_mul]
+
+/-- The spectral pairing is the normalized entrywise inner product of the matrices `p(A)` and
+`q(A)`: `⟨p, q⟩ = (1 / n) ∑_(x, y) p(A)_(x, y) q(A)_(x, y)`. -/
+theorem pairing_adjSpectralMeasure_eq_sum_aeval_apply_mul (p q : ℝ[X]) :
+    pairing G.adjSpectralMeasure p q =
+      (∑ x, ∑ y, aeval (G.adjMatrix ℝ) p x y * aeval (G.adjMatrix ℝ) q x y) / Fintype.card V := by
+  rw [pairing_adjSpectralMeasure_eq_trace_aeval_mul, map_mul, ← trace_transpose_mul_eq_sum,
+    ← aeval_transpose, transpose_adjMatrix]
 
 /-- The topological support of `G.adjSpectralMeasure` is the set of distinct adjacency
 eigenvalues. -/

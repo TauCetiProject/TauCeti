@@ -15,7 +15,9 @@ import Mathlib.Tactic.Positivity
 # Spheres and balls in pseudo-metric spaces
 
 A sphere of positive radius `r < R` lies in the open ball of radius `R` about the same centre
-(`Metric.sphere_abs_subset_ball`); the radius is written `|r|`, as in circle integrals.
+(`Metric.sphere_abs_subset_ball`); the radius is written `|r|`, as in circle integrals. The sphere
+of radius `|r|` is disjoint from the open ball of radius `r` (`Metric.sphere_abs_disjoint_ball`)
+and, for `r ≥ 0`, lies in the closed ball (`Metric.sphere_abs_subset_closedBall`).
 
 For `R > 0` and a ratio `c > 1`, the annuli `R c ^ k ≤ dist y x < R c ^ (k + 1)`, `k ∈ ℤ`, cover
 the points at positive distance from `x` (`Metric.iUnion_ball_diff_ball_mul_zpow`). With `c = 2`
@@ -24,6 +26,9 @@ this is the dyadic decomposition used to split singular integrals into shells.
 Along `l ×ˢ 𝓝 x`, a radius sequence tending to zero plus the distance to `x` eventually
 stays below any positive `r` (`Metric.eventually_add_dist_lt_of_tendsto_zero`), so the closed
 balls of those radii about the points near `x` eventually lie in `ball x r`.
+
+Moving two points by at most `a` and `b` increases their distance by at most `a + b`
+(`TauCeti.dist_le_dist_add_add`).
 
 The bounded transform `dist x y / (1 + dist x y)` satisfies the triangle inequality
 (`Metric.dist_div_one_add_dist_le`).
@@ -43,12 +48,31 @@ public section
 
 open Metric
 
+/-- Moving two points `x` and `y` by at most `a` and `b` increases their distance by at most
+`a + b`. -/
+theorem TauCeti.dist_le_dist_add_add {X : Type*} [PseudoMetricSpace X] {x x' y y' : X} {a b : ℝ}
+    (hx : dist x' x ≤ a) (hy : dist y' y ≤ b) : dist x' y' ≤ dist x y + a + b := by
+  linarith [dist_triangle4 x' x y y', dist_comm y y']
+
 /-- A sphere of positive radius `r < R` lies in the open ball of radius `R` about the same
 centre; the radius is written `|r|`, as in circle integrals. -/
 theorem Metric.sphere_abs_subset_ball {X : Type*} [PseudoMetricSpace X] {x : X} {r R : ℝ}
     (hr : r ∈ Set.Ioo 0 R) : sphere x |r| ⊆ ball x R := by
   rw [abs_of_pos hr.1]
   exact sphere_subset_ball hr.2
+
+/-- The sphere of radius `|r|` is disjoint from the open ball of radius `r` about the same centre,
+for every real `r`. -/
+theorem Metric.sphere_abs_disjoint_ball {X : Type*} [PseudoMetricSpace X] {x : X} {r : ℝ} :
+    Disjoint (sphere x |r|) (ball x r) :=
+  sphere_disjoint_ball.mono_right (ball_subset_ball (le_abs_self r))
+
+/-- For `r ≥ 0`, the sphere of radius `|r|` lies in the closed ball of radius `r` about the same
+centre. -/
+theorem Metric.sphere_abs_subset_closedBall {X : Type*} [PseudoMetricSpace X] {x : X} {r : ℝ}
+    (hr : 0 ≤ r) : sphere x |r| ⊆ closedBall x r := by
+  rw [abs_of_nonneg hr]
+  exact sphere_subset_closedBall
 
 /-- For `R > 0` and `c > 1`, the annuli `R c ^ k ≤ dist y x < R c ^ (k + 1)`, `k ∈ ℤ`, cover
 exactly the points at positive distance from `x`, the complement of `closedBall x 0`. In a metric

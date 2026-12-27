@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Dual
-public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Derivative
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
 
 /-!
 # The transpose derivative of locally analytic distributions
@@ -29,6 +29,8 @@ and the Amice transform of the transpose derivative, `A_{d μ} = log (1 + T) · 
 
 * `TauCeti.LocallyAnalyticDistribution.stageSeminorm_derivative_le`: the derivative multiplies the
   stage seminorm of level `h` by at most `‖p‖⁻ʰ`.
+* `TauCeti.LocallyAnalyticDistribution.coe_iterate_derivative_apply_eq_zero`: the `n`-th transpose
+  derivative vanishes on the locally polynomial functions of degree less than `n`.
 
 ## References
 
@@ -60,6 +62,24 @@ theorem coe_derivative_apply (μ : LocallyAnalyticDistribution p K) (f : Locally
     (derivative μ : Module.Dual K (LocallyAnalytic p K K)) f =
       (μ : Module.Dual K (LocallyAnalytic p K K)) (LocallyAnalytic.derivative K f) :=
   coe_dualMap_apply μ f
+
+/-- The `n`-th transpose derivative of `μ` takes the value `μ(f⁽ⁿ⁾)` on `f`. -/
+@[simp]
+theorem coe_iterate_derivative_apply (n : ℕ) (μ : LocallyAnalyticDistribution p K)
+    (f : LocallyAnalytic p K K) :
+    (derivative^[n] μ : Module.Dual K (LocallyAnalytic p K K)) f =
+      (μ : Module.Dual K (LocallyAnalytic p K K)) ((LocallyAnalytic.derivative K)^[n] f) := by
+  induction n generalizing f with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', coe_derivative_apply, ih, Function.iterate_succ_apply]
+
+/-- The iterated transpose derivative `dⁿμ : f ↦ μ(f⁽ⁿ⁾)` vanishes on the locally polynomial
+functions of degree at most `N`, for `N < n`. -/
+theorem coe_iterate_derivative_apply_eq_zero (μ : LocallyAnalyticDistribution p K) {N : ℕ∞} {n : ℕ}
+    (hn : N < n) {f : LocallyAnalytic p K K} (hf : f ∈ locallyPolynomial p K K N) :
+    (derivative^[n] μ : Module.Dual K (LocallyAnalytic p K K)) f = 0 := by
+  simp [iterate_derivative_apply_eq_zero hn hf]
 
 /-- The restriction of `d μ` to a stage is the restriction of `μ` composed with the derivative on
 that stage. -/

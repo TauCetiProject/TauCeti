@@ -6,21 +6,26 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.CategoryTheory.Limits.Preserves.Filtered
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
 import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
+import Mathlib.Algebra.Category.Grp.FilteredColimits
 
 /-!
 # Recognising colimits of commutative groups
 
 A cocone on a diagram of commutative groups is colimiting as soon as its legs
 are jointly surjective and any two elements with the same image in the apex already have a common
-image somewhere deeper in the diagram.
+image somewhere deeper in the diagram. The forgetful functor from abelian groups in any universe to
+types preserves filtered colimits indexed by categories in `Type`, for instance sequential colimits.
 
 ## Main declarations
 
 * `TauCeti.AddCommGrpCat.isColimitOfJointlySurjective`: the criterion for additive groups.
 * `TauCeti.CommGrpCat.isColimitOfJointlySurjective`: the multiplicative criterion, transported
   through `commGroupAddCommGroupEquivalence`.
+* `TauCeti.AddCommGrpCat.preservesFilteredColimitsOfSize_zero_forget`: the forgetful functor from
+  abelian groups to types preserves filtered colimits indexed by categories in `Type`.
 
 ## Implementation notes
 
@@ -40,6 +45,12 @@ open CategoryTheory CategoryTheory.Limits
 universe u v w
 
 namespace AddCommGrpCat
+
+/-- The forgetful functor from abelian groups in any universe to types preserves filtered colimits
+whose index category lives in `Type`, such as colimits of sequences. -/
+instance preservesFilteredColimitsOfSize_zero_forget :
+    PreservesFilteredColimitsOfSize.{0, 0} (forget _root_.AddCommGrpCat.{u}) :=
+  preservesFilteredColimitsOfSize_shrink.{0, u, 0, u} _
 
 variable {J : Type u} [Category.{w} J]
   {F : J ⥤ _root_.AddCommGrpCat.{v}}

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
+public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Datum
 -- The finite certificates evaluate the existing coroot table.
+import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.E8.Basic
+import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Reduced
 
 /-!
 # Simple-root coefficients and the highest root of type `E₈`
@@ -34,6 +37,8 @@ from the table instead.
 * `TauCeti.DynkinType.highestRoot_e8SimplyConnectedBase`: the highest root has index `119`.
 * `TauCeti.DynkinType.rootCoefficients_highestRoot_e8SimplyConnectedBase`: its coefficients are
   `(2, 3, 4, 6, 5, 4, 3, 2)`.
+* `TauCeti.HasCartanType.rootCoefficients_highestRoot_of_E8`: for any base of type `E₈` the
+  coefficients of the highest root are at least `2`, and `2` and `3` occur.
 * `TauCeti.DynkinType.root_highestRoot_sub_mem_posRootCone_e8`: it lies above every root.
 * `TauCeti.DynkinType.height_highestRoot_e8SimplyConnectedBase`: its height is `29`.
 * `TauCeti.DynkinType.ncard_posRoots_e8SimplyConnectedRootDatum`: there are `120` positive roots,
@@ -125,5 +130,36 @@ theorem ncard_posRoots_e8SimplyConnectedRootDatum (b : e8SimplyConnectedRootDatu
   norm_num
 
 end TauCeti.DynkinType
+
+namespace TauCeti
+
+open RootPairing.Base in
+/-- **The highest root coefficients for any base of type `E₈`**: they are all at least `2`, and both
+`2` and `3` occur. This is for finite, reduced, irreducible, crystallographic root pairings over a
+domain of characteristic zero. -/
+theorem HasCartanType.rootCoefficients_highestRoot_of_E8 {ι R M N : Type*} [CommRing R] [CharZero R]
+    [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    [Nonempty ι] {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+    {b : P.Base} (h : HasCartanType P b .E8) :
+    (∀ i, 2 ≤ b.rootCoefficients b.highestRoot i) ∧
+      (∃ i, b.rootCoefficients b.highestRoot i = 2) ∧
+        ∃ i, b.rootCoefficients b.highestRoot i = 3 := by
+  obtain ⟨e, he⟩ :=
+    DynkinType.hasCartanType_e8SimplyConnectedRootDatum.exists_supportEquiv_cartanMatrix_eq h
+  have key (k : Fin 8) := (congrFun ((DynkinType.e8SimplyConnectedBase
+    ).rootCoefficients_indexEquivOfCartanMatrixEq b e he
+      DynkinType.e8SimplyConnectedBase.highestRoot) (e ⟨DynkinType.e8SimpleIndex k, by simp⟩)).trans
+    ((congrArg _ (e.symm_apply_apply _)).trans
+      (DynkinType.rootCoefficients_highestRoot_e8SimplyConnectedBase k))
+  rw [indexEquivOfCartanMatrixEq_highestRoot] at key
+  refine ⟨fun i ↦ ?_, ⟨_, key 0⟩, ⟨_, key 1⟩⟩
+  obtain ⟨j, rfl⟩ := e.surjective i
+  obtain ⟨k, -, hk⟩ := DynkinType.bijOn_e8SimpleIndex.surjOn j.property
+  obtain rfl : (⟨DynkinType.e8SimpleIndex k, by simp⟩ :
+    DynkinType.e8SimplyConnectedBase.support) = j := Subtype.ext hk
+  rw [key]
+  fin_cases k <;> decide
+
+end TauCeti
 
 end

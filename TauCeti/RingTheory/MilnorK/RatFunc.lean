@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.FieldTheory.FunctionField.Place.MilnorK
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Map
 public import TauCeti.RingTheory.Ideal.Span.Comap
+public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.CoefficientMap
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
@@ -69,7 +71,8 @@ map `F(t) → F'(t)` (`TauCeti.Place.ord_adicOfIrreducible_mapRingHom_of_dvd_map
 ## Main definitions
 
 * `TauCeti.MilnorK.leadingCoeffSpecialization F`: the ring homomorphism
-  `λ : K_*ᴹ(F(t)) → K_*ᴹ(F)`.
+  `λ : K_*ᴹ(F(t)) → K_*ᴹ(F)`, and `TauCeti.MilnorK.degreeLeadingCoeffSpecialization F n` its
+  restriction `λ : K_nᴹ(F(t)) → K_nᴹ(F)` to the graded pieces.
 * `TauCeti.MilnorK.ratFuncResidue F hi`: the residue `∂_π : K_*ᴹ(F(t)) → K_*ᴹ(F[t]/(π))` at the
   finite place of an irreducible polynomial `π`.
 * `TauCeti.MilnorK.ratFuncInftyResidue F`: the residue `∂_∞ : K_*ᴹ(F(t)) → K_*ᴹ(F)` at the place
@@ -145,10 +148,17 @@ through the identification of the residue field at infinity with `F`
 (`TauCeti.MilnorK.map_comp_leadingCoeffSpecialization`), and it retracts the map induced by the
 inclusion of constants (`TauCeti.MilnorK.leadingCoeffSpecialization_map_C`). -/
 noncomputable def leadingCoeffSpecialization : MilnorK (RatFunc F) →+* MilnorK F :=
-  (map (inftyResidueFieldToConst F)).comp
-    ((infty F).valuation.milnorSpecialization _ (ord_infty_inv_mk0_X F))
+  (map ((inftyResidueFieldEquiv F).symm : (infty F).ResidueField →+* F)).comp
+    ((infty F).milnorSpecialization ((Place.ord_valuation _ _).symm.trans (ord_infty_inv_mk0_X F)))
 
 variable {F}
+
+/-- The leading-coefficient specialization in terms of the valuation at infinity. -/
+private theorem leadingCoeffSpecialization_apply (x : MilnorK (RatFunc F)) :
+    leadingCoeffSpecialization F x = map (inftyResidueFieldToConst F)
+      ((infty F).valuation.milnorSpecialization _ (ord_infty_inv_mk0_X F) x) := by
+  rw [leadingCoeffSpecialization, RingHom.comp_apply, Place.milnorSpecialization_apply, map_map,
+    inftyResidueFieldToConst]
 
 /-- The reduced unit part at infinity of `f`, relative to `t⁻¹`, is the leading coefficient of
 `f`: the unit part is `f t^{-deg f}`, a function of degree `0` with the same leading
@@ -176,8 +186,7 @@ private theorem inftyResidueFieldToConst_unitPartResidue (f : (RatFunc F)ˣ) :
 theorem leadingCoeffSpecialization_ofUnit (f : (RatFunc F)ˣ) :
     leadingCoeffSpecialization F (ofUnit f) =
       ofUnit (Units.map (RatFunc.leadingCoeffHom (K := F) : RatFunc F →* F) f) := by
-  rw [leadingCoeffSpecialization, RingHom.comp_apply, Valuation.milnorSpecialization_ofUnit,
-    map_ofUnit]
+  rw [leadingCoeffSpecialization_apply, Valuation.milnorSpecialization_ofUnit, map_ofUnit]
   congr 1
   ext
   exact inftyResidueFieldToConst_unitPartResidue f
@@ -221,7 +230,8 @@ theorem map_comp_leadingCoeffSpecialization {t : (RatFunc F)ˣ}
       (algebraMap F (infty F).ResidueField)).comp (inftyResidueFieldToConst F) = RingHom.id _ := by
     ext y
     simp [inftyResidueFieldToConst, ← inftyResidueFieldEquiv_apply]
-  rw [leadingCoeffSpecialization, ← RingHom.comp_assoc, ← map_comp, h, map_id, RingHom.id_comp]
+  ext x
+  rw [RingHom.comp_apply, leadingCoeffSpecialization_apply, map_map, h, map_id, RingHom.id_apply]
 
 /-- **`K_*ᴹ(F)` embeds in `K_*ᴹ(F(t))`**: the map induced by the inclusion of constants is a
 split injection, split by `TauCeti.MilnorK.leadingCoeffSpecialization`. -/
@@ -238,7 +248,26 @@ theorem leadingCoeffSpecialization_surjective :
 /-- The leading-coefficient specialization preserves degrees. -/
 theorem leadingCoeffSpecialization_mem_degree {n : ℕ} {x : MilnorK (RatFunc F)}
     (hx : x ∈ degree (RatFunc F) n) : leadingCoeffSpecialization F x ∈ degree F n :=
-  map_mem_degree _ (Valuation.milnorSpecialization_mem_degree _ _ _ hx)
+  map_mem_degree _ (Place.milnorSpecialization_mem_degree _ _ hx)
+
+variable (F) in
+/-- The leading-coefficient specialization `λ : K_nᴹ(F(t)) → K_nᴹ(F)` in degree `n`. -/
+noncomputable def degreeLeadingCoeffSpecialization (n : ℕ) :
+    degree (RatFunc F) n →ₗ[ℤ] degree F n :=
+  (leadingCoeffSpecialization F).toIntAlgHom.toLinearMap.restrict fun _ hx ↦
+    leadingCoeffSpecialization_mem_degree hx
+
+/-- `TauCeti.MilnorK.degreeLeadingCoeffSpecialization` is the restriction of `λ` to degree `n`. -/
+@[simp]
+theorem coe_degreeLeadingCoeffSpecialization_apply {n : ℕ} (x : degree (RatFunc F) n) :
+    (degreeLeadingCoeffSpecialization F n x : MilnorK F) = leadingCoeffSpecialization F x :=
+  LinearMap.coe_restrict_apply _ x
+
+/-- In degree `n`, `λ` retracts `K_nᴹ(F) → K_nᴹ(F(t))`: `λ (res y) = y`. -/
+@[simp]
+theorem degreeLeadingCoeffSpecialization_degreeMap_C {n : ℕ} (y : degree F n) :
+    degreeLeadingCoeffSpecialization F n (degreeMap RatFunc.C n y) = y :=
+  Subtype.ext (by simp)
 
 /-! ### Residues at the finite places -/
 
@@ -389,19 +418,18 @@ private theorem map_milnorSpecialization_map_C (hi : Irreducible π) (x : Milnor
         (RatFunc.polyUnit π hi.ne_zero) (ord_polyUnit_self hi)
         (map (RatFunc.C : F →+* RatFunc F) x)) =
       map (algebraMap F (F[X] ⧸ Ideal.span {π})) x := by
-  suffices H : ((map (residueFieldToQuotient hi).toRingHom).comp
-      ((adicOfIrreducible hi).valuation.milnorSpecialization (RatFunc.polyUnit π hi.ne_zero)
-        (ord_polyUnit_self hi))).comp (map (RatFunc.C : F →+* RatFunc F)) =
-      map (algebraMap F (F[X] ⧸ Ideal.span {π})) from RingHom.congr_fun H x
-  refine ringHom_ext fun c ↦ ?_
-  simp only [RingHom.comp_apply, map_ofUnit, Valuation.milnorSpecialization_ofUnit]
-  congr 1
-  ext
-  simp only [Units.coe_map, MonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
-  refine (residueFieldToQuotient_unitPartResidue hi (a := Polynomial.C (c : F))
-    (u := Units.map ((RatFunc.C : F →+* RatFunc F) : F →* RatFunc F) c)
-    (by simp [RatFunc.algebraMap_C]) (by simpa using ord_adicOfIrreducible_C hi c)).trans ?_
-  rw [← Polynomial.algebraMap_eq, Ideal.Quotient.mk_algebraMap]
+  have hq : (residueFieldToQuotient hi).toRingHom =
+      ((adicOfIrreducibleResidueFieldEquiv hi).symm : _ →+* F[X] ⧸ Ideal.span {π}).comp
+        ((adicOfIrreducible hi).residueFieldEquivValuationSubring.symm :
+          _ →+* (adicOfIrreducible hi).ResidueField) := by
+    ext
+    simp [residueFieldToQuotient]
+  rw [hq, ← map_map, ← Place.milnorSpecialization_apply _
+    ((Place.ord_valuation _ _).symm.trans (ord_polyUnit_self hi)), ← RatFunc.algebraMap_eq_C,
+    Place.milnorSpecialization_map_algebraMap, map_map]
+  congr 2
+  ext c
+  simp
 
 /-- **The residue at `π` is linear over `K_*ᴹ(F)`**: `∂_π(x y) = res_π(x) ∂_π(y)` for `x` in the
 image of `K_*ᴹ(F)`, where `res_π(x)` is the image of `x` in `K_*ᴹ(F[t]/(π))`. -/
@@ -491,7 +519,7 @@ theorem ratFuncInftyResidue_map_C_mul (x : MilnorK F) (y : MilnorK (RatFunc F)) 
   -- The specialization at infinity is `λ`, which is the identity on the image of `K_*ᴹ(F)`.
   have hspec : map (inftyResidueFieldToConst F) ((infty F).valuation.milnorSpecialization _
       (ord_infty_inv_mk0_X F) (map (RatFunc.C : F →+* RatFunc F) x)) = x := by
-    simpa [leadingCoeffSpecialization] using leadingCoeffSpecialization_map_C x
+    rw [← leadingCoeffSpecialization_apply, leadingCoeffSpecialization_map_C]
   simp [ratFuncInftyResidue, Valuation.milnorResidue_mul, h0, hspec]
 
 /-- The residue at infinity kills the image of `K_*ᴹ(F)`. -/

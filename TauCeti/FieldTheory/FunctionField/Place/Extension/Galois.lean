@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.RingTheory.Valuation.Ramification.Group
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
+import TauCeti.FieldTheory.Separable.PrimeDegree
 import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
@@ -66,6 +67,8 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   `TauCeti.Place.relativeDegree_eq_of_restrict_eq`: `e` and `f` are constant on a fibre, whence
   `TauCeti.Place.ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank`, the product form
   `r · e · f = [F' : F]` of the fundamental identity (Stichtenoth, Corollary 3.7.2).
+* `TauCeti.Place.isSeparable_residueField_of_cast_finrank_ne_zero`: if the degree of a finite
+  Galois extension is invertible in `k`, all its residue extensions are separable.
 * `TauCeti.Place.ramificationIdxIn_eq_ramificationIdx`: for a finite Galois extension the places
   over a place `P` of `F` all share one ramification index, which is
   `TauCeti.Place.ramificationIdxIn` (defined for any algebraic extension in
@@ -441,6 +444,19 @@ theorem ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (P : Place k F')
   · rw [← ramificationIdx_eq_of_restrict_eq (hfin.mem_toFinset.mp hQ),
       ← relativeDegree_eq_of_restrict_eq (hfin.mem_toFinset.mp hQ)]
 
+/-- **The residue extensions of a Galois extension of invertible degree are separable**: if
+`F' / F` is finite Galois and `[F' : F]` is invertible in `k`, the residue field of every place `P`
+of `F'` is separable over that of its restriction to `F`. No hypothesis on `k` is needed. -/
+theorem isSeparable_residueField_of_cast_finrank_ne_zero (h : (Module.finrank F F' : k) ≠ 0)
+    (P : Place k F') : Algebra.IsSeparable (P.restrict k F).ResidueField P.ResidueField := by
+  -- The residue degree divides `[F' : F]`, which is nonzero in the residue field.
+  have hκ : (Module.finrank F F' : (P.restrict k F).ResidueField) ≠ 0 := by
+    rwa [← map_natCast (algebraMap k _), map_ne_zero]
+  have hdvd : relativeDegree k F P ∣ Module.finrank F F' :=
+    ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (k := k) (F := F) P ▸
+      dvd_mul_of_dvd_right (dvd_mul_left _ _) _
+  exact Algebra.isSeparable_of_cast_finrank_ne_zero
+    (relativeDegree_def (k := k) (F := F) P ▸ ne_zero_of_dvd_ne_zero hκ (Nat.cast_dvd_cast hdvd))
 
 /-- The ramification index of a place of the base is the ramification index of any place above
 it. -/

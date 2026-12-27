@@ -51,6 +51,10 @@ general single-site uniqueness results of `TauCeti.Probability.Gibbs.Specificati
   positivity and row normalization of the matrix of (3.7).
 * `Matrix.transitionOfDetermining_eq_of_ne_zero`, `Matrix.transitionOfDetermining_eq`: the
   identity expressing `P` by (3.7) using its function (3.11) and `q`, `r` taken from `P`.
+* `TauCeti.IsPositiveHomogeneousMarkov.sum_eq_one`,
+  `TauCeti.IsPositiveHomogeneousMarkov.determining_eq_mul_div_sq`: normalization of the
+  determining function and its expression `g(x, y, z) = P(x, y) P(y, z) / P²(x, z)` from
+  consistency on `{0, 1}` (Georgii, proof of Theorem (3.5), stage 1).
 
 ## References
 
@@ -183,5 +187,192 @@ theorem _root_.Matrix.transitionOfDetermining_eq {K : Type*} [Field K] [LinearOr
     exact (Finset.sum_pos (fun z _ ↦ mul_pos (hP a z) (hP z y)) ⟨a, Finset.mem_univ a⟩).ne'
 
 end Transition
+
+/-! ### Determining functions and consistency on `{0, 1}` -/
+
+section DeterminingConsistency
+
+variable [TopologicalSpace E]
+
+/-- The boundary configuration on `⊤` taking value `a` at `-1` and `z` everywhere else. -/
+private def pairBoundary (a z : E) : (⊤ : Subshift (Multiplicative ℤ) ℤ E) :=
+  ⟨fun k ↦ if k = -1 then a else z, Subshift.mem_top _⟩
+
+/-- The configuration on `⊤` agreeing with `pairBoundary a z` off `{0, 1}`, with value `x` at `0`
+and `y` at `1`. -/
+private def pairConfig (a z x y : E) : (⊤ : Subshift (Multiplicative ℤ) ℤ E) :=
+  ⟨Function.update (Function.update (pairBoundary a z).val 0 x) 1 y, Subshift.mem_top _⟩
+
+@[simp]
+private theorem pairBoundary_apply_neg_one (a z : E) : (pairBoundary a z).val (-1) = a := by
+  simp [pairBoundary]
+
+@[simp]
+private theorem pairBoundary_apply_one (a z : E) : (pairBoundary a z).val 1 = z := by
+  simp [pairBoundary]
+
+@[simp]
+private theorem pairConfig_apply_zero (a z x y : E) : (pairConfig a z x y).val 0 = x := by
+  simp [pairConfig]
+
+@[simp]
+private theorem pairConfig_apply_one (a z x y : E) : (pairConfig a z x y).val 1 = y := by
+  simp [pairConfig]
+
+@[simp]
+private theorem pairConfig_apply_neg_one (a z x y : E) : (pairConfig a z x y).val (-1) = a := by
+  simp [pairConfig, pairBoundary]
+
+@[simp]
+private theorem pairConfig_apply_two (a z x y : E) : (pairConfig a z x y).val 2 = z := by
+  simp [pairConfig, pairBoundary]
+
+private theorem pairConfig_apply_of_ne_zero {a z x₁ x₂ y : E} {k : ℤ} (hk : k ≠ 0) :
+    (pairConfig a z x₁ y).val k = (pairConfig a z x₂ y).val k := by
+  by_cases hk1 : k = 1 <;> simp [pairConfig, hk, hk1]
+
+private theorem pairConfig_apply_of_ne_one {a z x y₁ y₂ : E} {k : ℤ} (hk : k ≠ 1) :
+    (pairConfig a z x y₁).val k = (pairConfig a z x y₂).val k := by
+  simp [pairConfig, hk]
+
+variable [MeasurableSpace E] [MeasurableSingletonClass E]
+
+/-- The determining function of a positive homogeneous Markov specification sums to `1` over the
+middle spin. -/
+theorem IsPositiveHomogeneousMarkov.sum_eq_one [Fintype E]
+    {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
+    (hg : IsPositiveHomogeneousMarkov γ g) (x z : E) : ∑ y, g x y z = 1 := by
+  have h1 : ENNReal.ofReal (∑ y, g x y z) = 1 := by
+    rw [ENNReal.ofReal_sum_of_nonneg fun y _ ↦ (hg.pos x y z).le,
+      ← γ.sum_kernel_singleton_apply_eq_one 0 (pairBoundary x z)]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [hg.kernel_singleton_apply]
+    simp
+  exact ENNReal.ofReal_eq_one.1 h1
+
+/-- Single-site factorization of the two-site kernel `γ_{{0, 1}}` at `pairBoundary a z` into
+`g a x y` times a function of `y`, and `g x y z` times a function of `x`. -/
+private theorem IsPositiveHomogeneousMarkov.kernel_pair_apply_singleton_eq_mul
+    {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
+    (hg : IsPositiveHomogeneousMarkov γ g) (a z : E) :
+    ∃ (t₀ t₁ : E → ℝ≥0∞), ∀ x y : E,
+      γ.kernel {0, 1} (pairBoundary a z) {pairConfig a z x y} = ENNReal.ofReal (g a x y) * t₀ y ∧
+        γ.kernel {0, 1} (pairBoundary a z) {pairConfig a z x y} =
+          ENNReal.ofReal (g x y z) * t₁ x := by
+  refine ⟨fun y ↦ γ.kernel {0, 1} (pairBoundary a z)
+      {σ | ∀ k ∉ ({0} : Finset ℤ), σ.val k = (pairConfig a z a y).val k},
+    fun x ↦ γ.kernel {0, 1} (pairBoundary a z)
+      {σ | ∀ k ∉ ({1} : Finset ℤ), σ.val k = (pairConfig a z x a).val k},
+    fun x y ↦ ⟨?_, ?_⟩⟩
+  · have h := γ.kernel_apply_singleton_eq_mul (Λ := {0, 1}) (i := 0) (by simp)
+      (pairBoundary a z) (pairConfig a z x y)
+    have hset : {σ : (⊤ : Subshift (Multiplicative ℤ) ℤ E) |
+        ∀ k ∉ ({0} : Finset ℤ), σ.val k = (pairConfig a z x y).val k} =
+        {σ | ∀ k ∉ ({0} : Finset ℤ), σ.val k = (pairConfig a z a y).val k} := by
+      ext σ; refine forall₂_congr fun k hk ↦ ?_
+      rw [pairConfig_apply_of_ne_zero (by simpa using hk)]
+    rw [hg.kernel_singleton_apply, hset] at h
+    simpa using h
+  · have h := γ.kernel_apply_singleton_eq_mul (Λ := {0, 1}) (i := 1) (by simp)
+      (pairBoundary a z) (pairConfig a z x y)
+    have hset : {σ : (⊤ : Subshift (Multiplicative ℤ) ℤ E) |
+        ∀ k ∉ ({1} : Finset ℤ), σ.val k = (pairConfig a z x y).val k} =
+        {σ | ∀ k ∉ ({1} : Finset ℤ), σ.val k = (pairConfig a z x a).val k} := by
+      ext σ; refine forall₂_congr fun k hk ↦ ?_
+      rw [pairConfig_apply_of_ne_one (by simpa using hk)]
+    rw [hg.kernel_singleton_apply, hset] at h
+    have h11 : (1 : ℤ) + 1 = 2 := by omega
+    rw [h11] at h
+    simpa using h
+
+/-- Existence of a real matrix `r` and nowhere-zero vectors `s₀`, `s₁` with
+`r x y = g a x y * s₀ y = g x y z * s₁ x`, obtained from the two-site kernel weights on `{0, 1}`. -/
+private theorem IsPositiveHomogeneousMarkov.exists_pair_weights [Finite E]
+    {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
+    (hg : IsPositiveHomogeneousMarkov γ g) (a z : E) :
+    ∃ (r : E → E → ℝ) (s₀ s₁ : E → ℝ),
+      (∀ y, s₀ y ≠ 0) ∧ (∀ x, s₁ x ≠ 0) ∧
+      (∀ x y, r x y = g a x y * s₀ y) ∧ (∀ x y, r x y = g x y z * s₁ x) := by
+  have := Fintype.ofFinite E
+  let p (x y : E) : ℝ≥0∞ := γ.kernel {0, 1} (pairBoundary a z) {pairConfig a z x y}
+  obtain ⟨t₀, t₁, ht⟩ := hg.kernel_pair_apply_singleton_eq_mul a z
+  have hp₀ (x y : E) : p x y = ENNReal.ofReal (g a x y) * t₀ y := (ht x y).1
+  have hp₁ (x y : E) : p x y = ENNReal.ofReal (g x y z) * t₁ x := (ht x y).2
+  have hp_pos (x y : E) : p x y ≠ 0 :=
+    γ.kernel_apply_singleton_ne_zero
+      (fun i _ η s ↦ by
+        rw [hg.kernel_singleton_apply]
+        exact (ENNReal.ofReal_pos.2 (hg.pos _ _ _)).ne')
+      fun k hk ↦ by
+        have hk0 : k ≠ 0 := fun h ↦ hk (by simp [h])
+        have hk1 : k ≠ 1 := fun h ↦ hk (by simp [h])
+        simp [pairConfig, hk0, hk1]
+  have hr₀ (x y : E) : (p x y).toReal = g a x y * (t₀ y).toReal := by
+    rw [hp₀, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hg.pos _ _ _).le]
+  have hr₁ (x y : E) : (p x y).toReal = g x y z * (t₁ x).toReal := by
+    rw [hp₁, ENNReal.toReal_mul, ENNReal.toReal_ofReal (hg.pos _ _ _).le]
+  refine ⟨fun x y ↦ (p x y).toReal, fun y ↦ (t₀ y).toReal, fun x ↦ (t₁ x).toReal,
+    fun y ↦ right_ne_zero_of_mul (hr₀ a y ▸ (ENNReal.toReal_pos (hp_pos a y)
+      (measure_ne_top _ _)).ne'),
+    fun x ↦ right_ne_zero_of_mul (hr₁ x a ▸ (ENNReal.toReal_pos (hp_pos x a)
+      (measure_ne_top _ _)).ne'),
+    hr₀, hr₁⟩
+
+/-- Consistency of the two-site kernel `γ_{{0, 1}}` with the single-site kernels `γ_{{0}}` and
+`γ_{{1}}` relates the matrix `Q(x, y) = g(a, x, y) / g(a, a, y)` to the determining function `g`
+(Georgii, proof of Theorem (3.5), stage 1). -/
+private theorem IsPositiveHomogeneousMarkov.mul_determining_eq [Finite E]
+    {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
+    (hg : IsPositiveHomogeneousMarkov γ g) (a u v z : E) :
+    g a u v / g a a v * (g a v z / g a a z) = g u v z * (g a u a / (g a a a * g u a z)) := by
+  obtain ⟨r, s₀, s₁, hs₀, hs₁, hr₀, hr₁⟩ := hg.exists_pair_weights a z
+  have hmul : g a u v * g a v z * (g a a a * g u a z) * (s₀ v * s₁ a * s₁ u * s₀ a) =
+      g u v z * g a u a * (g a a v * g a a z) * (s₀ v * s₁ a * s₁ u * s₀ a) := by
+    calc _ = (g a u v * s₀ v) * (g a v z * s₁ a) * (g a a a * s₀ a) * (g u a z * s₁ u) := by ring
+      _ = r u v * r a v * r a a * r u a := by rw [← hr₀ u v, ← hr₁ a v, ← hr₀ a a, ← hr₁ u a]
+      _ = (g u v z * s₁ u) * (g a u a * s₀ a) * (g a a v * s₀ v) * (g a a z * s₁ a) := by
+            rw [← hr₁ u v, ← hr₀ u a, ← hr₀ a v, ← hr₁ a a]; ring
+      _ = _ := by ring
+  have hcancel := mul_right_cancel₀
+    (mul_ne_zero (mul_ne_zero (mul_ne_zero (hs₀ v) (hs₁ a)) (hs₁ u)) (hs₀ a)) hmul
+  have hg1 := (hg.pos a a v).ne'; have hg2 := (hg.pos a a z).ne'
+  have hg3 := (hg.pos a a a).ne'; have hg4 := (hg.pos u a z).ne'
+  field_simp [hg1, hg2, hg3, hg4]
+  linarith
+
+/-- **Determining function in terms of the transition matrix** (Georgii, proof of Theorem (3.5),
+stage 1): for any positive homogeneous Markov specification with determining function `g`, any
+reference state `a`, any nonzero scalar `q` and any nowhere-zero vector `r`, the matrix
+`P = transitionOfDetermining g a q r` satisfies `g(x, y, z) = P(x, y) P(y, z) / P²(x, z)`. -/
+theorem IsPositiveHomogeneousMarkov.determining_eq_mul_div_sq [Fintype E]
+    {γ : Specification (⊤ : Subshift (Multiplicative ℤ) ℤ E)} {g : E → E → E → ℝ}
+    (hg : IsPositiveHomogeneousMarkov γ g) (a : E) {q : ℝ} (hq : q ≠ 0) {r : E → ℝ}
+    (hr : ∀ x, r x ≠ 0) (x y z : E) :
+    g x y z = transitionOfDetermining g a q r x y * transitionOfDetermining g a q r y z /
+      (transitionOfDetermining g a q r * transitionOfDetermining g a q r) x z := by
+  let Q : Matrix E E ℝ := Matrix.of fun u v ↦ g a u v / g a a v
+  let P : Matrix E E ℝ := transitionOfDetermining g a q r
+  have hQ_pos (u v : E) : 0 < Q u v := div_pos (hg.pos a u v) (hg.pos a a v)
+  have hQ_mul (u v w : E) : Q u v * Q v w = g u v w * (g a u a / (g a a a * g u a w)) :=
+    hg.mul_determining_eq a u v w
+  have hQ2 (u w : E) : (Q * Q) u w = g a u a / (g a a a * g u a w) := by
+    rw [Matrix.mul_apply]
+    simp_rw [hQ_mul]
+    rw [← Finset.sum_mul, hg.sum_eq_one u w, one_mul]
+  have hQ2_pos : 0 < (Q * Q) x z := by
+    rw [Matrix.mul_apply]
+    exact Finset.sum_pos (fun v _ ↦ mul_pos (hQ_pos x v) (hQ_pos v z)) ⟨a, Finset.mem_univ a⟩
+  have hP_mul (u v w : E) : P u v * P v w = r w / (q ^ 2 * r u) * (Q u v * Q v w) := by
+    simp only [P, Q, transitionOfDetermining_apply, Matrix.of_apply]
+    field_simp [hq, hr u, hr v, hr w]
+  have hP2 : (P * P) x z = r z / (q ^ 2 * r x) * (Q * Q) x z := by
+    rw [Matrix.mul_apply, Matrix.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun v _ ↦ hP_mul x v z
+  have hfac : r z / (q ^ 2 * r x) ≠ 0 :=
+    div_ne_zero (hr z) (mul_ne_zero (pow_ne_zero 2 hq) (hr x))
+  rw [hP_mul, hP2, mul_div_mul_left _ _ hfac, hQ_mul, hQ2,
+    mul_div_cancel_right₀ _ (hQ2 x z ▸ hQ2_pos.ne')]
+
+end DeterminingConsistency
 
 end TauCeti

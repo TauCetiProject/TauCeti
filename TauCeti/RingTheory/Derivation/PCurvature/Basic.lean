@@ -142,4 +142,16 @@ theorem IsHorizontal.pCurvature {c' : ModuleConnection (KaehlerDifferential.D R 
   rw [pCurvature_apply, pCurvature_apply, map_sub, hf.evalDerivation]
   exact congrArg (· - _) (LinearMap.congr_fun hpow m)
 
+/-- Along a surjective horizontal linear map `f : M →ₗ[A] N`, `c'.pCurvature p D` vanishes if and
+only if `c.pCurvature p D` maps `M` into `LinearMap.ker f`. -/
+theorem IsHorizontal.pCurvature_eq_zero_iff_of_surjective {N : Type*} [AddCommGroup N]
+    [Module A N] [Module R N] [IsScalarTower R A N]
+    {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (hs : Function.Surjective f)
+    (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
+    c'.pCurvature p D = 0 ↔ ∀ m : M, c.pCurvature p D m ∈ LinearMap.ker f := by
+  rw [LinearMap.ext_iff, hs.forall]
+  simp only [LinearMap.zero_apply, LinearMap.mem_ker, hf.pCurvature p D]
+
 end TauCeti.ModuleConnection
