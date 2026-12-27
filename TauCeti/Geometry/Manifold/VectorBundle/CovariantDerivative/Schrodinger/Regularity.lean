@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Schrodinger.Form
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Real
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.InnerMetric
 import TauCeti.MeasureTheory.Function.LpSection.BundleMap
 
 /-!
@@ -119,7 +119,9 @@ private theorem exists_toLp_ofSmooth_eq
     (hu : ∀ φ, ⟪u, toLp cov (ofSmooth cov ((D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯) φ))⟫_ℝ =
       ⟪toLp cov (ofSmooth cov f), toLp cov (ofSmooth cov φ)⟫_ℝ) :
     ∃ σ, (D : Cₛ^∞⟮I₀; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I₀; F, V⟯) σ = f ∧ toLp cov (ofSmooth cov σ) = u := by
-  obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_eq I₀ ∞ F V
+  let g := ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V
+  have hg : ∀ x (v w : V x), g.inner x v w = ⟪v, w⟫_ℝ :=
+    ContMDiffRiemannianMetric.ofInnerProductSpace_inner
   let G := g.toContinuousRiemannianMetric
   have hG : ∀ x (v w : V x), G.inner x v w = ⟪v, w⟫_ℝ := hg
   let := fun x ↦ complexificationTopology (V x)
