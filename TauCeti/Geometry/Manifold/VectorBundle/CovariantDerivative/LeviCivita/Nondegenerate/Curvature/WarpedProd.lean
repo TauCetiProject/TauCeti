@@ -11,7 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradien
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 import TauCeti.LinearAlgebra.Trace.Prod
 import TauCeti.Geometry.Manifold.IsManifold.Basic
-import TauCeti.Geometry.Manifold.MFDeriv.Div
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Symmetry
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Gradient
