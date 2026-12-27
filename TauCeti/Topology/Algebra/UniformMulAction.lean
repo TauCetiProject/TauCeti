@@ -13,17 +13,21 @@ public import Mathlib.Topology.Algebra.UniformRing
 /-!
 # Scalar actions on completions
 
-Let `R` be a topological ring and `M` a topological `R`-module whose uniformity is that of its
-additive group, with each `m ↦ a • m` uniformly continuous. Mathlib extends the action to the
-separated completion `M̂` (`UniformSpace.Completion.instModule`), with each `x ↦ a • x` uniformly
-continuous. This file shows that the action `R × M̂ → M̂` is jointly continuous, so that `M̂` is
-again a topological `R`-module. The completed tensor product of topological modules uses it to make
-its completion a topological module, the target of the maps induced on completions.
+Let a monoid `G` with a topology act on an additive group `M` whose uniformity is that of the
+group, with each `m ↦ g • m` uniformly continuous. Mathlib extends the action to the separated
+completion `M̂`, with each `x ↦ g • x` uniformly continuous; for a module this is
+`UniformSpace.Completion.instModule`. This file shows that if the action `G × M → M` is jointly
+continuous, so is the action `G × M̂ → M̂`. In particular the completion of a topological module is
+a topological module; the completed tensor product of topological modules uses this to make its
+completion a topological module, the target of the maps induced on completions. Another instance
+is a profinite group acting on a union of finite Galois extensions with a nondiscrete topology,
+which then acts continuously on its completion.
 
-The proof checks the three neighbourhood conditions of `ContinuousSMul.of_nhds_zero`. Closures of
-neighbourhoods of `0` in `M` are neighbourhoods of `0` in `M̂`, and `a • ·` carries such a closure
-into the closure of the image, which gives continuity at `(0, 0)`. Continuity of `a ↦ a • x` at
-`0` for a fixed `x ∈ M̂` follows by approximating `x` by an element of `M`.
+Closures of neighbourhoods of `0` in `M` are neighbourhoods of `0` in `M̂`, and `g • ·` carries such
+a closure into the closure of the image. Joint continuity at `(g₀, 0)` in `M` therefore makes the
+maps `x ↦ g • x` of `M̂` equicontinuous at `0` for `g` near `g₀`. The orbit map `g ↦ g • x` of a
+point `x ∈ M̂` is continuous by approximating `x` by an element of `M`, and equicontinuity
+together with continuity of the orbit maps gives joint continuity.
 
 The file also records two algebraic properties that a uniformly continuous action keeps on the
 completion. An action by ring automorphisms of a topological ring extends to an action by ring
@@ -38,8 +42,11 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 
 ## Main results
 
-* `UniformSpace.Completion.continuousSMul`: the completion of a topological module is a
-  topological module.
+* `UniformSpace.Completion.continuousSMul`: a jointly continuous action on `M` extends to a jointly
+  continuous action on `M̂`; in particular the completion of a topological module is a topological
+  module.
+* `UniformSpace.Completion.mapsTo_smul_closure_image`: if `g` preserves a set `s ⊆ M`, it preserves
+  the closure of its image in `M̂`.
 * `UniformSpace.Completion.instMulSemiringAction`: the completion of a topological ring with a
   uniformly continuous action by ring automorphisms carries the extended action by ring
   automorphisms.
@@ -60,55 +67,87 @@ open Filter Topology
 
 namespace UniformSpace.Completion
 
-variable {R M : Type*} [Ring R] [TopologicalSpace R] [AddCommGroup M]
-  [Module R M] [UniformSpace M] [IsUniformAddGroup M] [ContinuousSMul R M]
-  [UniformContinuousConstSMul R M]
+/-- If `g` maps a set `s` of `M` into itself, it maps the closure of the image of `s` in `M̂` into
+itself. -/
+theorem mapsTo_smul_closure_image {G M : Type*} [UniformSpace M] [SMul G M]
+    [UniformContinuousConstSMul G M] {g : G} {s : Set M} (h : Set.MapsTo (g • ·) s s) :
+    Set.MapsTo (g • ·) (closure (((↑) : M → Completion M) '' s))
+      (closure (((↑) : M → Completion M) '' s)) := by
+  refine Set.MapsTo.closure ?_ (continuous_const_smul g)
+  rintro _ ⟨y, hy, rfl⟩
+  exact ⟨g • y, h hy, coe_smul g y⟩
 
-/-- The action of `R` on `M̂` is continuous at `(0, 0)`. -/
-private theorem tendsto_smul_zero :
-    Tendsto (fun p : R × Completion M ↦ p.1 • p.2) (𝓝 0 ×ˢ 𝓝 0) (𝓝 0) := by
-  intro U hU
-  obtain ⟨C, ⟨hC, hCc⟩, hCU⟩ := (closed_nhds_basis (0 : Completion M)).mem_iff.mp hU
+section Action
+
+variable {G M : Type*} [Monoid G] [TopologicalSpace G] [AddGroup M] [UniformSpace M]
+  [IsUniformAddGroup M] [DistribMulAction G M] [UniformContinuousConstSMul G M]
+  [ContinuousSMul G M]
+
+/-- The maps `x ↦ g • x` of `M̂` are equicontinuous at zero for `g` near any `g₀`. -/
+private theorem exists_smul_mem_of_mem_nhds_zero (g₀ : G) {W : Set (Completion M)}
+    (hW : W ∈ 𝓝 (0 : Completion M)) :
+    ∃ U ∈ 𝓝 g₀, ∃ V ∈ 𝓝 (0 : Completion M), ∀ g ∈ U, ∀ x ∈ V, g • x ∈ W := by
+  obtain ⟨C, ⟨hC, hCc⟩, hCW⟩ := (closed_nhds_basis (0 : Completion M)).mem_iff.mp hW
   have hC' : ((↑) : M → Completion M) ⁻¹' C ∈ 𝓝 (0 : M) :=
     (continuous_coe M).continuousAt (by simpa using hC)
-  -- the action of `R` on `M` is continuous at `(0, 0)`
-  have hsmul : Tendsto (fun p : R × M ↦ p.1 • p.2) (𝓝 0 ×ˢ 𝓝 0) (𝓝 0) := by
-    simpa [← nhds_prod_eq] using (continuous_smul (M := R) (X := M)).tendsto ((0 : R), (0 : M))
-  obtain ⟨N, hN, V, hV, hNV⟩ := mem_prod_iff.mp (hsmul hC')
-  have hV' : closure (((↑) : M → Completion M) '' V) ∈ 𝓝 (0 : Completion M) := by
-    simpa using (isDenseInducing_coe (X := M)).closure_image_mem_nhds hV
-  refine mem_map.mpr (mem_of_superset (prod_mem_prod hN hV') ?_)
-  rintro ⟨a, x⟩ ⟨ha, hx⟩
-  -- `{x | a • x ∈ C}` is closed and contains the image of `V`, hence its closure
-  have hsub : closure (((↑) : M → Completion M) '' V) ⊆ (fun x ↦ a • x) ⁻¹' C := by
-    refine closure_minimal ?_ (hCc.preimage (continuous_const_smul a))
-    rintro _ ⟨v, hv, rfl⟩
-    simpa [← coe_smul] using hNV (Set.mk_mem_prod ha hv)
-  exact hCU (hsub hx)
+  -- the action of `G` on `M` is continuous at `(g₀, 0)`
+  have hsmul : Tendsto (fun p : G × M ↦ p.1 • p.2) (𝓝 g₀ ×ˢ 𝓝 0) (𝓝 0) := by
+    simpa [← nhds_prod_eq] using (continuous_smul (M := G) (X := M)).tendsto (g₀, (0 : M))
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_prod_iff.mp (hsmul hC')
+  refine ⟨U, hU, _, by simpa using (isDenseInducing_coe (X := M)).closure_image_mem_nhds hV,
+    fun g hg x hx ↦ hCW ?_⟩
+  -- `{x | g • x ∈ C}` is closed and contains the image of `V`, hence its closure
+  refine closure_minimal ?_ (hCc.preimage (continuous_const_smul g)) hx
+  rintro _ ⟨v, hv, rfl⟩
+  simpa [← coe_smul] using hUV (Set.mk_mem_prod hg hv)
 
-/-- **The completion of a topological module is a topological module**: the action of `R` on the
-separated completion `M̂` is jointly continuous. -/
-instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) := by
-  refine .of_nhds_zero tendsto_smul_zero (fun x ↦ ?_) fun a ↦ ?_
-  · intro U hU
-    obtain ⟨U', hU', hU'U⟩ := exists_nhds_zero_half hU
-    obtain ⟨N, hN, O, hO, hNO⟩ := mem_prod_iff.mp (tendsto_smul_zero (R := R) (M := M) hU')
-    -- approximate `x` by some `m ∈ M` with `x - m ∈ O`
-    have hx : (fun y ↦ x - y) ⁻¹' O ∈ 𝓝 x :=
-      (continuous_const.sub continuous_id : Continuous fun y : Completion M ↦ x - y).continuousAt
-        (by simpa using hO)
-    obtain ⟨m, hm⟩ := (denseRange_coe (X := M)).mem_nhds hx
-    have hm' : Tendsto (fun a : R ↦ ((a • m : M) : Completion M)) (𝓝 0) (𝓝 0) := by
-      simpa [Function.comp_def] using
-        ((continuous_coe M).comp (continuous_id.smul (continuous_const (y := m)))).tendsto (0 : R)
+/-- The orbit maps `g ↦ g • x` of `M̂` are continuous. -/
+private theorem tendsto_smul_sub_smul (x : Completion M) (g₀ : G) :
+    Tendsto (fun g : G ↦ g • x - g₀ • x) (𝓝 g₀) (𝓝 0) := by
+  intro W hW
+  -- split `W` into three small pieces, and approximate `x` by some `m ∈ M`
+  obtain ⟨W₁, hW₁, hW₁W⟩ := exists_nhds_zero_half hW
+  obtain ⟨W₂, hW₂, hW₂W₁⟩ := exists_nhds_zero_half hW₁
+  obtain ⟨U, hU, V, hV, hUV⟩ := exists_smul_mem_of_mem_nhds_zero g₀ (inter_mem hW₁ hW₂)
+  have hx : {y | x - y ∈ V ∧ y - x ∈ V} ∈ 𝓝 x :=
+    inter_mem (mem_map.mp ((continuous_sub_left x).tendsto' x 0 (sub_self x) hV))
+      (mem_map.mp ((continuous_sub_right x).tendsto' x 0 (sub_self x) hV))
+  obtain ⟨m, hxm, hmx⟩ := (denseRange_coe (X := M)).mem_nhds hx
+  have hm : Tendsto (fun g : G ↦ ((g • m : M) : Completion M) - ((g₀ • m : M) : Completion M))
+      (𝓝 g₀) (𝓝 0) := by
+    rw [← sub_self ((g₀ • m : M) : Completion M)]
+    exact (((continuous_coe M).comp (continuous_id.smul continuous_const)).tendsto g₀).sub_const _
+  refine mem_map.mpr ?_
+  filter_upwards [hU, hm.eventually_mem hW₂] with g hg hgm
+  -- `g • x - g₀ • x = g • (x - m) + (g • m - g₀ • m) + g₀ • (m - x)`
+  have hsplit : g • x - g₀ • x = (g • (x - (m : Completion M)) +
+      (((g • m : M) : Completion M) - ((g₀ • m : M) : Completion M))) +
+      g₀ • ((m : Completion M) - x) := by
+    simp only [smul_sub, coe_smul, sub_add_sub_cancel]
+  rw [Set.mem_preimage, hsplit]
+  exact hW₁W _ (hW₂W₁ _ (hUV g hg _ hxm).2 _ hgm) _ (hUV g₀ (mem_of_mem_nhds hU) _ hmx).1
+
+/-- **Joint continuity of an action passes to the completion**: if a monoid `G` acts jointly
+continuously on `M` by uniformly continuous additive maps, the extended action `G × M̂ → M̂` is
+jointly continuous. In particular the completion of a topological module is a topological
+module. -/
+instance continuousSMul : ContinuousSMul G (Completion M) := by
+  refine ⟨continuous_iff_continuousAt.mpr fun ⟨g₀, x₀⟩ ↦ ?_⟩
+  -- near `(g₀, x₀)`, `g • x = g • (x - x₀) + g • x₀`, and the first summand is small
+  have hzero : Tendsto (fun q : G × Completion M ↦ q.1 • (q.2 - x₀)) (𝓝 (g₀, x₀)) (𝓝 0) := by
+    intro W hW
+    obtain ⟨U, hU, V, hV, hUV⟩ := exists_smul_mem_of_mem_nhds_zero g₀ hW
+    have hsub : Tendsto (fun q : G × Completion M ↦ q.2 - x₀) (𝓝 (g₀, x₀)) (𝓝 0) :=
+      (continuous_snd.sub continuous_const).tendsto' _ _ (sub_self x₀)
     refine mem_map.mpr ?_
-    filter_upwards [hN, hm'.eventually_mem hU'] with a haN ham
-    have h : a • x = ((a • m : M) : Completion M) + a • (x - m) := by
-      rw [coe_smul, ← smul_add, add_sub_cancel]
-    rw [Set.mem_preimage, h]
-    have hmem := hNO (Set.mk_mem_prod haN hm)
-    exact hU'U _ ham _ hmem
-  · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
+    filter_upwards [(continuous_fst.tendsto (g₀, x₀)).eventually hU, hsub.eventually_mem hV]
+      with q hq hq' using hUV _ hq _ hq'
+  have horbit : Tendsto (fun q : G × Completion M ↦ q.1 • x₀) (𝓝 (g₀, x₀)) (𝓝 (g₀ • x₀)) :=
+    (tendsto_sub_nhds_zero_iff.mp (tendsto_smul_sub_smul x₀ g₀)).comp
+      (continuous_fst.tendsto (g₀, x₀))
+  simpa [ContinuousAt, ← smul_add] using hzero.add horbit
+
+end Action
 
 section Ring
 
