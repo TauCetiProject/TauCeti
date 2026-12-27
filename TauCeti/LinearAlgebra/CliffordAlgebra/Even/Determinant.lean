@@ -29,7 +29,9 @@ Fix a basis `b` of `M` (finite free), with `l` elements. Reading off the top ext
 linear form `τ : C(Q) → R` such that `τ(ι(v₁) ⋯ ι(v_l)) = det_b(v₁, …, v_l)` and `τ` vanishes on
 every contraction `d ⌋ x`. Since `ι(v) x - α(x) ι(v)` is a contraction
 (`CliffordAlgebra.contractLeft_polarBilin`), `τ(ι(v) x) = τ(α(x) ι(v))`, and hence `τ(a x) = τ(x a)`
-for every even `a`. So `τ(g x g⁻¹) = τ(x)`, and for `x = ι(b₁) ⋯ ι(b_l)` the two sides are
+for every even `a`
+(`CliffordAlgebra.map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even`). So
+`τ(g x g⁻¹) = τ(x)`, and for `x = ι(b₁) ⋯ ι(b_l)` the two sides are
 `det_b(f(b₁), …, f(b_l)) = det f` and `1`.
 
 ## References
@@ -97,24 +99,6 @@ private theorem exists_topCoefficient {l : ℕ} (b : Module.Basis (Fin l) R M)
     rw [iSup_filtration_eq_top] at h
     exact LinearMap.mem_ker.mp (h (Submodule.mem_top (x := y)))
 
-/-- A linear form which vanishes on contractions is symmetric against even elements. -/
-private theorem apply_mul_comm_of_mem_even {Q : QuadraticForm R M} {τ : CliffordAlgebra Q →ₗ[R] R}
-    (hτ : ∀ (d : Module.Dual R M) (x : CliffordAlgebra Q), τ (contractLeft d x) = 0)
-    {a : CliffordAlgebra Q} (ha : a ∈ even Q) (x : CliffordAlgebra Q) : τ (a * x) = τ (x * a) := by
-  have hι (v : M) (x : CliffordAlgebra Q) : τ (ι Q v * x) = τ (involute x * ι Q v) := by
-    rw [← sub_eq_zero, ← map_sub, ← contractLeft_polarBilin, hτ]
-  induction a, ha using even_induction generalizing x with
-  | algebraMap r => rw [Algebra.commutes]
-  | add a a' _ _ h h' => rw [add_mul, mul_add, map_add, map_add, h, h']
-  | ι_mul_ι_mul v w a _ h =>
-    have h1 : involute (ι Q w * (a * x)) * ι Q v = -(ι Q w * (involute (a * x) * ι Q v)) := by
-      rw [map_mul involute, involute_ι, neg_mul, neg_mul, mul_assoc]
-    have h2 : involute (involute (a * x) * ι Q v) * ι Q w = -(a * (x * ι Q v * ι Q w)) := by
-      rw [map_mul involute, involute_involute, involute_ι, mul_neg, neg_mul]
-      simp only [mul_assoc]
-    rw [mul_assoc, mul_assoc, hι, h1, map_neg, hι, h2, map_neg, neg_neg, h]
-    simp only [mul_assoc]
-
 /-- **Conjugation by an even Clifford unit has determinant one on vectors**, for every quadratic
 form on a module over a commutative ring. If the module has no finite basis, the determinant is
 one by convention. -/
@@ -136,7 +120,8 @@ theorem det_eq_one_of_mem_even_of_forall_ι_eq_conj
       rw [List.map_cons, List.map_cons, List.prod_cons, h, hf, List.map_cons, List.prod_cons]
       simp only [mul_assoc, Units.inv_mul_cancel_left]
   have h := hdet (f ∘ b)
-  rw [← List.map_ofFn, hconj, mul_assoc, apply_mul_comm_of_mem_even hτ hg, mul_assoc,
+  rw [← List.map_ofFn, hconj, mul_assoc,
+    map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even (fun _ ↦ hτ _) hg, mul_assoc,
     Units.inv_mul, mul_one, hdet, b.det_comp, b.det_self, mul_one] at h
   exact hf1 h.symm
 

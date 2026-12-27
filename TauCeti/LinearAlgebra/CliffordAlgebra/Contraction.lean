@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 import Mathlib.Tactic.NoncommRing
 -- Private: `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`
@@ -55,6 +56,8 @@ involution, `changeForm` commutes with the grade involution for every bilinear f
 * `CliffordAlgebra.contractRight_contractLeft`: `(d ⌋ x) ⌊ d' = d ⌋ (x ⌊ d')`.
 * `CliffordAlgebra.contractLeft_polarBilin`: contraction by the polar form is the twisted
   commutator with a vector, `b_Q(v, ·) ⌋ x = ι(v) x - α(x) ι(v)`, with no assumption on `2`.
+* `CliffordAlgebra.map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even`: a linear map `τ`
+  which vanishes on the contractions by the polar form satisfies `τ(a x) = τ(x a)` for even `a`.
 * `CliffordAlgebra.contractLeft_prod_map_ι_eq_zero`: a contraction kills a product of vectors in
   its kernel.
 * `CliffordAlgebra.changeForm_mul_ι`: `changeForm` on a right vector factor.
@@ -210,6 +213,27 @@ with `b_Q(v, ·)`. -/
 theorem contractLeft_polarBilin_eq_zero_iff {v : M} {x : CliffordAlgebra Q} :
     contractLeft (Q.polarBilin v) x = 0 ↔ involute x * ι Q v = ι Q v * x := by
   rw [contractLeft_polarBilin, sub_eq_zero, eq_comm]
+
+/-- **A linear map which vanishes on the contractions by the polar form is symmetric against even
+elements**: `τ(a x) = τ(x a)` for `a` even. For a vector `v` in place of `a` the rule is
+`τ(ι(v) x) = τ(α(x) ι(v))`. -/
+theorem map_mul_comm_of_contractLeft_polarBilin_eq_zero_of_mem_even {N : Type*} [AddCommGroup N]
+    [Module R N] {τ : CliffordAlgebra Q →ₗ[R] N}
+    (hτ : ∀ v x, τ (contractLeft (Q.polarBilin v) x) = 0) {a : CliffordAlgebra Q} (ha : a ∈ even Q)
+    (x : CliffordAlgebra Q) : τ (a * x) = τ (x * a) := by
+  have hι (v : M) (x : CliffordAlgebra Q) : τ (ι Q v * x) = τ (involute x * ι Q v) := by
+    rw [← sub_eq_zero, ← map_sub, ← contractLeft_polarBilin, hτ]
+  induction a, ha using even_induction generalizing x with
+  | algebraMap r => rw [Algebra.commutes]
+  | add a a' _ _ h h' => rw [add_mul, mul_add, map_add, map_add, h, h']
+  | ι_mul_ι_mul v w a _ h =>
+    have h1 : involute (ι Q w * (a * x)) * ι Q v = -(ι Q w * (involute (a * x) * ι Q v)) := by
+      rw [map_mul involute, involute_ι, neg_mul, neg_mul, mul_assoc]
+    have h2 : involute (involute (a * x) * ι Q v) * ι Q w = -(a * (x * ι Q v * ι Q w)) := by
+      rw [map_mul involute, involute_involute, involute_ι, mul_neg, neg_mul]
+      simp only [mul_assoc]
+    rw [mul_assoc, mul_assoc, hι, h1, map_neg, hι, h2, map_neg, neg_neg, h]
+    simp only [mul_assoc]
 
 /-- Contraction against a functional `d` kills a product of vectors that `d` annihilates. -/
 theorem contractLeft_prod_map_ι_eq_zero (d : Module.Dual R M) {l : List M}

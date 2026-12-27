@@ -81,8 +81,7 @@ private theorem mapValue_vectorActionPointsHom {A : Type w} [CommRing A] [Algebr
     pointsMulEquivOrthogonalGroup_vectorActionPointsHom, ← baseChangeFormMap_ι,
     ι_cliffordGroupToOrthogonal_apply, ι_cliffordGroupToOrthogonal_apply,
     coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap]
-  simp only [← map_inv, Units.coe_map, MonoidHom.coe_ofClass, map_mul, baseChangeFormMap_involute,
-    baseChangeFormMap_ι]
+  simp [← map_inv]
 
 /-- **The coordinate morphism `O(O(q)) ⟶ O(GPin(q))`** of the vector action. -/
 noncomputable def vectorActionMap :

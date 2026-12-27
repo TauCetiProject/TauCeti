@@ -45,8 +45,9 @@ field in which `2` is invertible directly, without the reduction to the split fo
 Over a faithfully flat algebra `Q` becomes the split form `Σ x_i x_{l-1-i}`
 (`QuadraticForm.IsDiscrNondegenerate.isFlatLocallySplit`), whose polar form represents every
 coordinate form except the middle one in odd rank. If `x` is annihilated by the contractions with
-the other coordinate forms, its contraction `y` with the middle one is annihilated by every
-contraction, so `y` is a scalar (`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_eq_zero`).
+the other coordinate forms, its contraction `y` with the middle one is annihilated by
+the contractions with all of them, so `y` is a scalar
+(`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_coord_eq_zero`).
 When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithfully flat algebras
 (`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap`).
 
@@ -60,7 +61,7 @@ public section
 
 namespace CliffordAlgebra
 
-variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+variable {R : Type*} [CommRing R]
 
 /-! ### The split form -/
 
@@ -74,51 +75,41 @@ variable {l : ℕ}
 one. -/
 private theorem polarBilin_splitForm_single (i : Fin l) :
     (splitForm R l).polarBilin (Pi.single i 1) =
-      if i = i.rev then (2 : R) • LinearMap.proj i else LinearMap.proj i.rev := by
+      if i = i.rev then (2 : R) • (Pi.basisFun R (Fin l)).coord i
+      else (Pi.basisFun R (Fin l)).coord i.rev := by
   refine LinearMap.ext fun v ↦ ?_
   rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
     TauCeti.QuadraticForm.polar_splitForm_single]
   split_ifs <;> simp
 
-private theorem contractLeft_proj_eq_zero {x : CliffordAlgebra (splitForm R l)}
+private theorem contractLeft_coord_eq_zero {x : CliffordAlgebra (splitForm R l)}
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) {i : Fin l}
-    (hi : i ≠ i.rev) : contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) x = 0 := by
-  have h : (splitForm R l).polarBilin (Pi.single i.rev 1) = LinearMap.proj i := by
+    (hi : i ≠ i.rev) : contractLeft ((Pi.basisFun R (Fin l)).coord i) x = 0 := by
+  have h : (splitForm R l).polarBilin (Pi.single i.rev 1) = (Pi.basisFun R (Fin l)).coord i := by
     rw [polarBilin_splitForm_single, Fin.rev_rev, ite_eq_right hi.symm]
   rw [← h, contractLeft_polarBilin_eq_zero_iff.mpr (hx _)]
 
-private theorem two_smul_contractLeft_proj_eq_zero {x : CliffordAlgebra (splitForm R l)}
+private theorem two_smul_contractLeft_coord_eq_zero {x : CliffordAlgebra (splitForm R l)}
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) (i : Fin l) :
-    (2 : R) • contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) x = 0 := by
+    (2 : R) • contractLeft ((Pi.basisFun R (Fin l)).coord i) x = 0 := by
   by_cases hi : i = i.rev
-  · have h : (splitForm R l).polarBilin (Pi.single i 1) = (2 : R) • LinearMap.proj i := by
+  · have h : (splitForm R l).polarBilin (Pi.single i 1) =
+        (2 : R) • (Pi.basisFun R (Fin l)).coord i := by
       rw [polarBilin_splitForm_single, ite_eq_left hi]
     rw [← LinearMap.smul_apply, ← map_smul, ← h, contractLeft_polarBilin_eq_zero_iff.mpr (hx _)]
-  · rw [contractLeft_proj_eq_zero hx hi, smul_zero]
-
-/-- An element is a scalar when it is annihilated by the contractions with the coordinate forms. -/
-private theorem exists_eq_algebraMap_of_contractLeft_proj {Q : QuadraticForm R (Fin l → R)}
-    {y : CliffordAlgebra Q}
-    (hy : ∀ i, contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) y = 0) :
-    ∃ r, y = algebraMap R (CliffordAlgebra Q) r := by
-  refine exists_eq_algebraMap_of_contractLeft_eq_zero Q y fun d ↦ ?_
-  have hd : d = ∑ i, d (Pi.single i 1) • (LinearMap.proj i : (Fin l → R) →ₗ[R] R) := by
-    refine LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring ?_
-    simp [Pi.single_apply]
-  rw [hd, map_sum, LinearMap.sum_apply]
-  exact Finset.sum_eq_zero fun i _ ↦ by rw [map_smul, LinearMap.smul_apply, hy, smul_zero]
+  · rw [contractLeft_coord_eq_zero hx hi, smul_zero]
 
 private theorem exists_eq_algebraMap_of_splitForm {x : CliffordAlgebra (splitForm R l)}
     (h : x ∈ evenOdd (splitForm R l) 0 ∨ Even l ∨ IsUnit (2 : R))
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) :
     ∃ r, x = algebraMap R _ r := by
-  refine exists_eq_algebraMap_of_contractLeft_proj fun i ↦ ?_
+  refine exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Pi.basisFun R (Fin l)) fun i ↦ ?_
   by_cases hi : i = i.rev
   · obtain h | h | h := h
     · -- the contraction `y` with the middle coordinate form is a scalar, and it is odd
-      obtain ⟨r, hr⟩ : ∃ r, contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) x =
+      obtain ⟨r, hr⟩ : ∃ r, contractLeft ((Pi.basisFun R (Fin l)).coord i) x =
           algebraMap R _ r := by
-        refine exists_eq_algebraMap_of_contractLeft_proj fun j ↦ ?_
+        refine exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Pi.basisFun R (Fin l)) fun j ↦ ?_
         by_cases hj : j = i
         · rw [hj, contractLeft_contractLeft]
         · have hj' : j ≠ j.rev := fun h' ↦ hj (Fin.ext (by
@@ -126,39 +117,18 @@ private theorem exists_eq_algebraMap_of_splitForm {x : CliffordAlgebra (splitFor
             have h2 := congrArg Fin.val hi
             rw [Fin.val_rev] at h1 h2
             omega))
-          rw [contractLeft_comm, contractLeft_proj_eq_zero hx hj', map_zero, neg_zero]
-      have hodd := contractLeft_mem_evenOdd (LinearMap.proj i : (Fin l → R) →ₗ[R] R) h
+          rw [contractLeft_comm, contractLeft_coord_eq_zero hx hj', map_zero, neg_zero]
+      have hodd := contractLeft_mem_evenOdd ((Pi.basisFun R (Fin l)).coord i) h
       rw [hr] at hodd ⊢
       exact algebraMap_eq_zero_of_mem_evenOdd_one hodd
     · have h2 := congrArg Fin.val hi
       rw [Fin.val_rev] at h2
       obtain ⟨k, hk⟩ := h
       omega
-    · exact h.smul_eq_zero.mp (two_smul_contractLeft_proj_eq_zero hx i)
-  · exact contractLeft_proj_eq_zero hx hi
+    · exact h.smul_eq_zero.mp (two_smul_contractLeft_coord_eq_zero hx i)
+  · exact contractLeft_coord_eq_zero hx hi
 
 end Split
-
-/-! ### Transport and scalar extension -/
-
-/-- The hypothesis `α(x) ι(v) = ι(v) x` for the coordinate vectors passes to scalar extensions. -/
-private theorem involute_mul_ι_baseChangeHom {n : Type*} [Fintype n] [LinearOrder n]
-    {q : QuadraticForm R (n → R)} (S : Type*) [CommRing S] [Algebra R S] {x : CliffordAlgebra q}
-    (hx : ∀ v, involute x * ι q v = ι q v * x) (v : n → S) :
-    involute (baseChangeHom q S x) * ι (QuadraticForm.baseChangeForm q S) v =
-      ι (QuadraticForm.baseChangeForm q S) v * baseChangeHom q S x := by
-  simp only [ι_eq_sum_smul_baseChangeHom v, Finset.mul_sum, Finset.sum_mul, mul_smul_comm,
-    smul_mul_assoc, ← baseChangeHom_involute, ← map_mul, hx]
-
-/-- The hypothesis `α(x) ι(v) = ι(v) x` is transported by isometries. -/
-private theorem involute_mul_ι_equivOfIsometry {N : Type*} [AddCommGroup N] [Module R N]
-    {Q : QuadraticForm R M} {Q' : QuadraticForm R N} (e : Q.IsometryEquiv Q')
-    {x : CliffordAlgebra Q} (hx : ∀ v, involute x * ι Q v = ι Q v * x) (v : N) :
-    involute (equivOfIsometry e x) * ι Q' v = ι Q' v * equivOfIsometry e x := by
-  have hι : ι Q' v = equivOfIsometry e (ι Q (e.symm v)) := by simp
-  have hα : involute (equivOfIsometry e x) = equivOfIsometry e (involute x) := by
-    rw [equivOfIsometry_apply, equivOfIsometry_apply, map_involute]
-  rw [hι, hα, ← map_mul, ← map_mul, hx]
 
 end CliffordAlgebra
 
@@ -187,8 +157,9 @@ private theorem exists_eq_algebraMap (hQ : IsDiscrNondegenerate Q) {x : Clifford
         exact map_mem_evenOdd _ (baseChangeHom_mem_evenOdd (map_mem_evenOdd _ h))
       · simpa only [map_ofNat] using h.map (algebraMap R S)
     obtain ⟨s, hs⟩ := exists_eq_algebraMap_of_splitForm h'
-      (involute_mul_ι_equivOfIsometry _ (involute_mul_ι_baseChangeHom S
-        (involute_mul_ι_equivOfIsometry e hx)))
+      fun _ ↦ (involute_equivOfIsometry_mul_ι_eq_ι_mul_iff _).mpr
+        (involute_baseChangeHom_mul_ι_eq_ι_mul
+          (fun _ ↦ (involute_equivOfIsometry_mul_ι_eq_ι_mul_iff e).mpr (hx _)) _)
     exact ⟨s, (equivOfIsometry hP.isometryEquiv).injective (by rw [hs, AlgEquiv.commutes])⟩
   obtain ⟨r, hr⟩ := exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap S hS
   exact ⟨r, (equivOfIsometry e).injective (by rw [hr, AlgEquiv.commutes])⟩

@@ -130,6 +130,7 @@ theorem baseChangeFormMap_mem_even {x : CliffordAlgebra (baseChangeForm q A)}
   exact baseChangeFormMap_mem_evenOdd φ hx
 
 /-- `baseChangeFormMap` commutes with the grade involution. -/
+@[simp]
 theorem baseChangeFormMap_involute (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q φ (involute x) = involute (baseChangeFormMap q φ x) := by
   induction x using baseChangeForm_induction with
@@ -139,6 +140,7 @@ theorem baseChangeFormMap_involute (x : CliffordAlgebra (baseChangeForm q A)) :
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- `baseChangeFormMap` commutes with reversion. -/
+@[simp]
 theorem baseChangeFormMap_reverse (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q φ (reverse x) = reverse (baseChangeFormMap q φ x) := by
   induction x using baseChangeForm_induction with
@@ -148,6 +150,7 @@ theorem baseChangeFormMap_reverse (x : CliffordAlgebra (baseChangeForm q A)) :
   | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- `baseChangeFormMap` commutes with Clifford conjugation. -/
+@[simp]
 theorem baseChangeFormMap_star (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q φ (star x) = star (baseChangeFormMap q φ x) := by
   rw [star_def, star_def, baseChangeFormMap_reverse, baseChangeFormMap_involute]

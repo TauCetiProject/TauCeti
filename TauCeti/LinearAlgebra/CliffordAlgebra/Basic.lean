@@ -41,6 +41,9 @@ scalars (`CliffordAlgebra.ι_injective_of_projective`,
 `CliffordAlgebra.algebraMap_injective_of_projective`), and invertibility of `Q(m)` for an
 invertible vector `ι(m)` (`CliffordAlgebra.isUnit_of_isUnit_ι_of_projective`).
 
+An element annihilated by the contractions with the coordinate forms of a basis is a scalar
+(`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_coord_eq_zero`).
+
 Twisted conjugation `ι m ↦ involute x * ι m * x⁻¹` by a unit preserves the square of a vector
 (`CliffordAlgebra.algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv`), in every characteristic.
 -/
@@ -177,10 +180,9 @@ private theorem exteriorCoordProj_repr_of_mem
       · rfl
   exact LinearMap.congr_fun hmap x
 
-private theorem eq_algebraMap_of_all_contractLeft_eq_zero
+private theorem eq_algebraMap_of_contractLeft_coord_eq_zero
     (b : Module.Basis I R M) (x : ExteriorAlgebra R M)
-    (hx : ∀ d : Module.Dual R M,
-      contractLeft (Q := (0 : QuadraticForm R M)) d x = 0) :
+    (hx : ∀ i, contractLeft (Q := (0 : QuadraticForm R M)) (b.coord i) x = 0) :
     x = algebraMap R (ExteriorAlgebra R M) (b.ExteriorAlgebra.repr x ∅) := by
   have hbempty : b.ExteriorAlgebra (∅ : Finset I) = 1 := by
     rw [ExteriorAlgebra.basis_apply]
@@ -310,27 +312,27 @@ theorem isUnit_of_isUnit_ι_of_projective {Q : QuadraticForm R M} {m : M} (h : I
 
 end Projective
 
+/-- **A Clifford element annihilated by the contractions with the coordinate forms of a basis is a
+scalar.** The basis may be infinite. -/
+theorem exists_eq_algebraMap_of_contractLeft_coord_eq_zero {I : Type*} (b : Module.Basis I R M)
+    {Q : QuadraticForm R M} {x : CliffordAlgebra Q} (hx : ∀ i, contractLeft (b.coord i) x = 0) :
+    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r := by
+  -- the exterior basis needs a linear order on the index type; any classical one will do
+  classical
+  let _ : LinearOrder I := linearOrderOfSTO WellOrderingRel
+  have := Module.Free.of_basis b
+  obtain ⟨B, h⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
+  refine ⟨b.ExteriorAlgebra.repr (changeForm h x) ∅, (changeFormEquiv h).injective ?_⟩
+  simpa only [changeFormEquiv_apply, changeForm_algebraMap] using
+    eq_algebraMap_of_contractLeft_coord_eq_zero b (changeForm h x) fun i ↦ by
+      rw [← changeForm_contractLeft h, hx, map_zero]
+
 /-- A Clifford element annihilated by every left contraction is a scalar. -/
 theorem exists_eq_algebraMap_of_contractLeft_eq_zero [Module.Free R M]
     (Q : QuadraticForm R M) (x : CliffordAlgebra Q)
     (hx : ∀ d : Module.Dual R M, contractLeft d x = 0) :
-    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r := by
-  -- the exterior basis needs a linear order on the index type; any classical one will do
-  classical
-  let _ : LinearOrder (Module.Free.ChooseBasisIndex R M) :=
-    linearOrderOfSTO WellOrderingRel
-  let b := Module.Free.chooseBasis R M
-  obtain ⟨B, h⟩ := LinearMap.BilinMap.toQuadraticMap_surjective (0 - Q)
-  let y : ExteriorAlgebra R M := changeForm h x
-  have hycontract (d : Module.Dual R M) :
-      contractLeft (Q := (0 : QuadraticForm R M)) d y = 0 := by
-    dsimp only [y]
-    rw [← changeForm_contractLeft h d x, hx, map_zero]
-  let r := b.ExteriorAlgebra.repr y ∅
-  refine ⟨r, ?_⟩
-  apply (changeFormEquiv h).injective
-  simpa only [y, r, changeFormEquiv_apply, changeForm_algebraMap] using
-    eq_algebraMap_of_all_contractLeft_eq_zero b y hycontract
+    ∃ r : R, x = algebraMap R (CliffordAlgebra Q) r :=
+  exists_eq_algebraMap_of_contractLeft_coord_eq_zero (Module.Free.chooseBasis R M) fun _ ↦ hx _
 
 variable {K : Type u} [Field K] [Module K M] [FiniteDimensional K M]
   [Invertible (2 : K)]
