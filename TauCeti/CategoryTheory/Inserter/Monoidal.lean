@@ -204,8 +204,8 @@ end
 
 /-- The inserter of a braided functor and a lax braided functor out of a symmetric monoidal
 category is symmetric. -/
-instance instSymmetricCategory [SymmetricCategory C] [BraidedCategory D] [F.Braided] [G.LaxBraided] :
-    SymmetricCategory (Inserter F G) where
+instance instSymmetricCategory [SymmetricCategory C] [BraidedCategory D]
+    [F.Braided] [G.LaxBraided] : SymmetricCategory (Inserter F G) where
   symmetry X Y := hom_ext (SymmetricCategory.symmetry X.obj Y.obj)
 
 end Braided
