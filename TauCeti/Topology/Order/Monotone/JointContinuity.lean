@@ -27,8 +27,9 @@ pointwise everywhere, then `t` need not be a limit from both sides: it may be an
 * `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn`,
   `TauCeti.tendsto_uncurry_nhds_prod_of_antitoneOn`: pointwise convergence of monotone functions to
   a function continuous at `t` is continuous convergence at `t`.
-* `TauCeti.tendsto_prod_nhds_of_monotone`, `TauCeti.tendsto_prod_nhds_of_antitone`: the same for
-  functions converging at every point, without a condition on `t`.
+* `Filter.Eventually.tendsto_prod_nhds_of_monotone`,
+  `Filter.Eventually.tendsto_prod_nhds_of_antitone`: the same for functions converging at every
+  point, without a condition on `t`.
 * `TauCeti.continuousAt_uncurry_of_monotoneOn`, `TauCeti.continuousAt_uncurry_of_antitoneOn`:
   separate continuity and monotonicity in the first variable give joint continuity at a point.
 -/
@@ -84,9 +85,10 @@ theorem tendsto_uncurry_nhds_prod_of_antitoneOn {ι : Type*} {l : Filter ι} {f 
 /-- If monotone functions `F i` converge at every point to a function `g` that is continuous at `t`,
 then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
 on one side or on both. -/
-theorem tendsto_prod_nhds_of_monotone {ι : Type*} {l : Filter ι} {F : ι → α → β} {g : α → β}
-    (hmono : ∀ᶠ i in l, Monotone (F i)) (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s)))
-    (hg : ContinuousAt g t) : Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) := by
+theorem _root_.Filter.Eventually.tendsto_prod_nhds_of_monotone {ι : Type*} {l : Filter ι}
+    {F : ι → α → β} {g : α → β} (hmono : ∀ᶠ i in l, Monotone (F i))
+    (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
+    Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) := by
   refine tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ ?_⟩
   · obtain ⟨s, hsc, hs⟩ : ∃ s, c < g s ∧ Ici s ∈ 𝓝 t := by
       rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
@@ -106,10 +108,11 @@ theorem tendsto_prod_nhds_of_monotone {ι : Type*} {l : Filter ι} {F : ι → �
 /-- If antitone functions `F i` converge at every point to a function `g` that is continuous at `t`,
 then `F i s → g t` as `i` tends along the filter and `s → t`, jointly. The point `t` may be isolated
 on one side or on both. -/
-theorem tendsto_prod_nhds_of_antitone {ι : Type*} {l : Filter ι} {F : ι → α → β} {g : α → β}
-    (hanti : ∀ᶠ i in l, Antitone (F i)) (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s)))
-    (hg : ContinuousAt g t) : Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) :=
-  (continuous_ofDual.tendsto _).comp <| tendsto_prod_nhds_of_monotone
+theorem _root_.Filter.Eventually.tendsto_prod_nhds_of_antitone {ι : Type*} {l : Filter ι}
+    {F : ι → α → β} {g : α → β} (hanti : ∀ᶠ i in l, Antitone (F i))
+    (hF : ∀ s, Tendsto (fun i ↦ F i s) l (𝓝 (g s))) (hg : ContinuousAt g t) :
+    Tendsto (fun p : ι × α ↦ F p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 (g t)) :=
+  (continuous_ofDual.tendsto _).comp <| Eventually.tendsto_prod_nhds_of_monotone
     (F := fun i s ↦ toDual (F i s)) (hanti.mono fun _ h ↦ h.dual_right)
     (fun s ↦ (continuous_toDual.tendsto _).comp (hF s)) (continuous_toDual.continuousAt.comp hg)
 

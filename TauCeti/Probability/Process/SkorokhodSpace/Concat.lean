@@ -577,7 +577,7 @@ theorem _root_.Filter.Tendsto.cadlagConcat_of_inseparable (hx : Tendsto x l (�
     (fun t _ ↦ hr t) hq (fun i ↦ lt_min hs (pos_of_gt ((r i).strictMono hs)))
     (by simpa using (tendsto_const_nhds (x := s)).min (hr s))
   have hφ' (t : ℝ≥0) : Tendsto (fun p : ι × ℝ≥0 ↦ φ p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
-    tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (φ i).monotone) hφ continuousAt_id
+    Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (φ i).monotone) hφ continuousAt_id
   refine tendsto_iff_exists_orderIso_tendstoLocallyUniformly.2 ⟨φ, hφ,
     tendstoLocallyUniformly_iff_forall_tendsto.2 fun t ↦ ?_⟩
   rcases lt_trichotomy t s with ht | rfl | ht
@@ -586,7 +586,7 @@ theorem _root_.Filter.Tendsto.cadlagConcat_of_inseparable (hx : Tendsto x l (�
       (hφ' t).eventually_lt_const ht] with p h₁ h₂ h₃
     rw [concat_apply_of_lt h₂, concat_apply_of_lt h₃, h₁]
   · have hr' : Tendsto (fun p : ι × ℝ≥0 ↦ (r p.1).symm p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
-      tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (r i).symm.monotone)
+      Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (r i).symm.monotone)
         (OrderIso.tendsto_symm_apply (e₀ := .refl _) hr) continuousAt_id
     have hσ := hr'.comp (tendsto_fst.prodMk (hφ' t))
     rw [← nhdsLT_sup_nhdsGE, prod_sup, tendsto_sup]

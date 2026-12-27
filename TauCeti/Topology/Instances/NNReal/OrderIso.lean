@@ -352,11 +352,12 @@ theorem exists_tendsto_splice {r q : ι → ℝ≥0 ≃o ℝ≥0} {c : ι → �
   choose θ hθs hθ using fun i ↦ NNReal.exists_orderIso_apply_eq_of_pos hs (hc0 i)
   choose ψ hψ₁ hψ₂ using fun i ↦ ((m i).trans (ρ i)).exists_concat (q i) (hρs i)
   have hmt (t : ℝ≥0) : Tendsto (fun p : ι × ℝ≥0 ↦ m p.1 p.2) (l ×ˢ 𝓝 t) (𝓝 t) :=
-    TauCeti.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (m i).monotone) hm continuousAt_id
+    Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (m i).monotone) hm continuousAt_id
   have hqt (t : ℝ≥0) (ht : s < t) :
       Tendsto (fun p : ι × ℝ≥0 ↦ s + q p.1 (p.2 - s)) (l ×ˢ 𝓝 t) (𝓝 t) := by
     have hq' : Tendsto (fun p : ι × ℝ≥0 ↦ q p.1 p.2) (l ×ˢ 𝓝 (t - s)) (𝓝 (t - s)) :=
-      TauCeti.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (q i).monotone) hq continuousAt_id
+      Eventually.tendsto_prod_nhds_of_monotone (.of_forall fun i ↦ (q i).monotone) hq
+        continuousAt_id
     simpa [Function.comp_def, add_tsub_cancel_of_le ht.le] using
       (hq'.comp (tendsto_fst.prodMk (tendsto_snd.sub_const s))).const_add s
   have hlt (t : ℝ≥0) (ht : t < s) :
