@@ -29,6 +29,8 @@ prescribed point, which is a nontrivial finite-type `K`-algebra and therefore ha
   spectral image of a finite-type map.
 * `AlgHom.surjective_comp_right_of_comap_surjective`: a map surjective on prime spectra is
   surjective on algebraically closed points when the map is of finite type.
+* `Subalgebra.surjective_comp_val_of_comap_surjective`: the case of the inclusion of a subalgebra of
+  a finitely generated algebra.
 * `AlgHom.surjective_comp_right_of_faithfullyFlat`: precomposition along a faithfully flat
   map of finite type is surjective on algebraically closed points.
 
@@ -133,3 +135,22 @@ theorem surjective_comp_right_of_faithfullyFlat (f : A →ₐ[k] B) (hft : f.Fin
     (RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp hf).2
 
 end AlgHom
+
+namespace Subalgebra
+
+/-- Let `S` be a subalgebra of a finitely generated algebra `B`. If each prime of `S` is the
+contraction of a prime of `B`, then each point of `S` with values in an algebraically closed field
+extends to a point of `B`. -/
+theorem surjective_comp_val_of_comap_surjective {k B K : Type*} [CommRing k] [CommRing B]
+    [Algebra k B] [Algebra.FiniteType k B] [Field K] [IsAlgClosed K] [Algebra k K]
+    (S : Subalgebra k B) (hS : Function.Surjective (PrimeSpectrum.comap (algebraMap S B))) :
+    Function.Surjective fun ψ : B →ₐ[k] K ↦ ψ.comp S.val := by
+  have : Algebra.FiniteType S B := .of_restrictScalars_finiteType k S B
+  have hval : S.val.toRingHom = algebraMap S B := by
+    rw [AlgHom.toRingHom_eq_coe, algebraMap_eq, Algebra.algebraMap_self, RingHom.id_comp]
+  refine AlgHom.surjective_comp_right_of_comap_surjective _ ?_ ?_
+  · rw [AlgHom.FiniteType, hval]
+    exact RingHom.finiteType_algebraMap.2 inferInstance
+  · rwa [hval]
+
+end Subalgebra

@@ -23,10 +23,13 @@ tuples.
   last entries when the prefixes are equal.
 * `Fin.le_snoc` and `Fin.snoc_le`: the `Fin.snoc` analogues of `Fin.le_cons` and `Fin.cons_le`,
   comparing a tuple with an appended one entry by entry.
+* `Fin.strictMono_append_iff`: when `Fin.append a b` is strictly increasing.
 * `Monotone.cons_le_snoc` and `Antitone.snoc_le_cons` compare consecutive entries of a
   tuple extended by bounds at both ends.
 * `OrderEmbedding.snoc`: an increasing tuple `s : Fin n ↪o α` extended by a point above all of its
   entries, the increasing-tuple form of `Fin.snoc`.
+* `OrderEmbedding.append`: two increasing tuples, one lying entirely below the other, joined into a
+  single one, the increasing-tuple form of `Fin.append`.
 * `TauCeti.monotoneFinEquivSigma`: monotone tuples of length `m` correspond to monotone tuples of
   length `m + 1` with first entry `⊥`, sorted by their last entry, by prepending `⊥`.
 * `TauCeti.IntermediateSteps e` records a monotone tuple and a monotone choice of positions in it
@@ -68,6 +71,22 @@ theorem snoc_le {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, LE (α i)] {q : �
     Fin.snoc p x ≤ q ↔ p ≤ Fin.init q ∧ x ≤ q (Fin.last n) :=
   le_snoc (α := fun i ↦ (α i)ᵒᵈ)
 
+/-- Appending a strictly increasing tuple `b` to a strictly increasing tuple `a` gives a strictly
+increasing tuple exactly when every entry of `a` lies below every entry of `b`. -/
+theorem strictMono_append_iff {α : Type*} [Preorder α] {m n : ℕ} {a : Fin m → α} {b : Fin n → α} :
+    StrictMono (Fin.append a b) ↔ StrictMono a ∧ StrictMono b ∧ ∀ i j, a i < b j := by
+  refine ⟨fun h ↦ ⟨fun i j hij ↦ ?_, fun i j hij ↦ ?_, fun i j ↦ ?_⟩, fun ⟨ha, hb, hab⟩ ↦ ?_⟩
+  · simpa using h (strictMono_castAdd n hij)
+  · simpa using h (strictMono_natAdd m hij)
+  · simpa using h (show castAdd n i < natAdd m j by simp [Fin.lt_def]; omega)
+  · intro i j hij
+    induction i using Fin.addCases <;> induction j using Fin.addCases
+    · simpa using ha ((strictMono_castAdd n).lt_iff_lt.1 hij)
+    · simpa using hab _ _
+    · simp only [Fin.lt_def, val_natAdd, val_castAdd] at hij
+      omega
+    · simpa using hb ((strictMono_natAdd m).lt_iff_lt.1 hij)
+
 end Fin
 
 namespace OrderEmbedding
@@ -95,6 +114,32 @@ theorem snoc_castSucc (s : Fin n ↪o α) (a : α) (h : ∀ k, s k < a) (k : Fin
 @[simp]
 theorem snoc_last (s : Fin n ↪o α) (a : α) (h : ∀ k, s k < a) : s.snoc a h (Fin.last n) = a := by
   simp
+
+/-- The increasing tuple `a` followed by an increasing tuple `b` whose entries all lie above those
+of `a`: the increasing-tuple form of `Fin.append`. -/
+def append {m : ℕ} (a : Fin m ↪o α) (b : Fin n ↪o α) (h : ∀ i j, a i < b j) :
+    Fin (m + n) ↪o α :=
+  .ofStrictMono (Fin.append a b) (Fin.strictMono_append_iff.2 ⟨a.strictMono, b.strictMono, h⟩)
+
+section Append
+
+variable {m : ℕ} (a : Fin m ↪o α) (b : Fin n ↪o α) (h : ∀ i j, a i < b j)
+
+@[simp]
+theorem coe_append : ⇑(a.append b h) = Fin.append a b :=
+  coe_ofStrictMono _
+
+/-- The first entries of `a.append b h` are those of `a`. -/
+@[simp]
+theorem castAddOrderEmb_trans_append : (Fin.castAddOrderEmb n).trans (a.append b h) = a :=
+  RelEmbedding.ext fun k ↦ by simp
+
+/-- The last entries of `a.append b h` are those of `b`. -/
+@[simp]
+theorem natAddOrderEmb_trans_append : (Fin.natAddOrderEmb m).trans (a.append b h) = b :=
+  RelEmbedding.ext fun k ↦ by simp
+
+end Append
 
 end OrderEmbedding
 
