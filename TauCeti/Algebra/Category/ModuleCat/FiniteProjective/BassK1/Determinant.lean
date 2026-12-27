@@ -37,7 +37,8 @@ This file computes it on the classes which are given by projective modules rathe
 
 * `TauCeti.FiniteProjectiveRight.val_det_toMul_bassK1Equiv_of`: `det [X, a] = det a`.
 * `TauCeti.AlgebraicK1.toAdditive_det_smul`: `det (r • x) = (det x) ^ rank r`;
-  `TauCeti.AlgebraicK1.toAdditive_det_splitK0_of_smul` is the case of a module of constant rank.
+  `TauCeti.AlgebraicK1.toAdditive_det_smul_self` is the case `B = A`, and
+  `TauCeti.AlgebraicK1.toAdditive_det_splitK0_of_smul` the case of a module of constant rank.
 * `TauCeti.AlgebraicK1.smul_mem_specialAlgebraicK1`: the action of `K₀(A)` preserves `SK₁(B)`.
 * `RingHom.det_algebraicK1Transfer`: `det (f_* x) = N_{S/R} (det x)`.
 * `RingHom.toAdditive_det_algebraicK1Transfer_map`: `det (f_* (f^* x)) = (det x) ^ [S : R]`.
@@ -108,8 +109,11 @@ section Self
 
 variable {R : Type u} [CommRing R]
 
-/-- `TauCeti.AlgebraicK1.toAdditive_det_smul` for `B = A`. -/
-private theorem toAdditive_det_smul_self
+/-- **The determinant of the action of `K₀(R)` on `K₁(R)`.** For `r ∈ K₀(R)` and `x ∈ K₁(R)`,
+`det (r • x) = (det x) ^ rank r`, where the exponent is the rank of `r`, a locally constant function
+on `Spec R`. This is the case `B = A` of `TauCeti.AlgebraicK1.toAdditive_det_smul`, where the rank
+does not have to be pulled back. -/
+theorem toAdditive_det_smul_self
     (r : SplitK0.{u} (finiteProjectiveModules R).FullSubcategory) (x : Additive (AlgebraicK1 R)) :
     (det R).toAdditive (r • x) = rank R r • (det R).toAdditive x := by
   refine Units.eq_locallyConstant_smul_iff.2 fun p ↦ ?_
