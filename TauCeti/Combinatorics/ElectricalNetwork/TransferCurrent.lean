@@ -19,8 +19,9 @@ current from `e.1` to `e.2`, evaluated across `f` from `f.1` to `f.2`. It is
 
 By the four-point reciprocity of voltages, also `Y(e, f) = c(f) (v_f(e.1) - v_f(e.2))`. Green's
 identity and the Poisson equation `L v_f = δ_{f.1} - δ_{f.2}` then give the projection identity
-`½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. In
-the basis of the edges, `Y` is the matrix of the orthogonal projection onto the star space.
+`½ ∑_{x, y} Y(e, (x, y)) Y((x, y), f) = Y(e, f)`, where the sum runs over all ordered pairs. On
+a connected network, in the basis of the edges, `Y` is the matrix of the projection onto the star
+space that is orthogonal for the inner product weighted by the resistances.
 
 The matrix `Y` is not symmetric, but rescaling by the square roots of the conductances makes it
 so: the symmetrized transfer current `K(e, f) = √c(e) √c(f) (v_e(f.1) - v_e(f.2))` is symmetric
@@ -29,9 +30,10 @@ semidefinite, being half its own Gram matrix. For pairs of positive conductance
 `K(e, f) = √(c(e) / c(f)) Y(e, f)`, a diagonal similarity, so the minor of `Y` on any family of
 pairs is the minor of `K` on it, also when some pair has conductance `0`. Hence these minors are
 nonnegative and obey the Hadamard--Fischer inequality: the minor on the concatenation of two
-families of pairs is at most the product of the two minors. For distinct edges the minors are the
-probabilities that the weighted uniform spanning tree contains them (the transfer-current theorem
-of Burton and Pemantle), and the inequality is the negative correlation of disjoint edge sets.
+families of pairs is at most the product of the two minors. For distinct edges of a connected
+network the minors are the probabilities that the weighted uniform spanning tree contains them (the
+transfer-current theorem of Burton and Pemantle), and the inequality is the negative correlation of
+disjoint edge sets.
 
 ## Main definitions
 
