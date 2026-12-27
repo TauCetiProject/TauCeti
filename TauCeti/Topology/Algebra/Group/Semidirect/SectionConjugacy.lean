@@ -308,6 +308,14 @@ variable {ρ : Δ →* MulAut J}
   let := MulDistribMulAction.compHom J ρ
   exact NonabelianH1.map_mk f u hu
 
+/-- Pullback and change of coefficients preserve the class of the trivial cocycle. -/
+@[simp] theorem map_one (f : Δ →ₜ* Γ) (u : H →ₜ* J)
+    (hu : ∀ g x, u (μ (f g) x) = ρ g (u x)) :
+    map (μ := μ) (ν := ρ) f u hu 1 = 1 := by
+  let := MulDistribMulAction.compHom H μ
+  let := MulDistribMulAction.compHom J ρ
+  exact NonabelianH1.map_one f u hu
+
 @[simp] theorem map_id :
     map (μ := μ) (ν := μ) (ContinuousMonoidHom.id Γ) (ContinuousMonoidHom.id H)
       (fun _ _ ↦ rfl) = (id : Classes μ → Classes μ) := by
@@ -382,6 +390,22 @@ theorem classOf_eq_classOf_iff (s t : ContinuousLift β η) :
   refine exists_congr fun x ↦ ?_
   rw [← CrossedCocycle.toSemidirectHom_inj (β := β) (η := (η : Γ →* Q)), DFunLike.ext_iff]
   simp [CrossedCocycle.toSemidirectHom_smul]
+
+/-- The canonical lift represents the base point of nonabelian cohomology. -/
+@[simp] theorem classOf_canonical (β : Q →* MulAut H) (η : Γ →ₜ* Q) :
+    classOf (canonical β η) = 1 := by
+  let := MulDistribMulAction.compHom H (β.comp (η : Γ →* Q))
+  rw [classOf_def, NonabelianH1.one_def]
+  apply congrArg NonabelianH1.mk
+  ext g
+  rw [NonabelianH1.Cocycle.coe_mk, cocycle_apply, canonical_apply, left_inr,
+    NonabelianH1.Cocycle.one_apply]
+
+/-- A lift is in the base class exactly when it is conjugate to the canonical lift. -/
+theorem classOf_eq_one_iff (s : ContinuousLift β η) :
+    classOf s = 1 ↔ ∃ x : H, ∀ g, inl x * inr (η g) * (inl x)⁻¹ = s.val g := by
+  rw [eq_comm, ← classOf_canonical β η, classOf_eq_classOf_iff]
+  simp only [canonical_apply]
 
 @[simp] theorem classOf_conjugate [IsTopologicalGroup H] (x : H)
     (hx : Continuous fun g ↦ β (η g) x) (s : ContinuousLift β η) :
@@ -458,7 +482,8 @@ end ContinuousLift
 
 /-- A splitting of the semidirect product extension is continuous precisely when
 its difference with the canonical splitting is continuous. -/
-theorem continuous_iff_continuous_sectionDiff_inr (t : (toGroupExtension μ).Splitting) :
+theorem _root_.GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr
+    (t : (toGroupExtension μ).Splitting) :
     Continuous t ↔ Continuous (GroupExtension.sectionDiff t.toSection
       (inr_splitting μ).toSection) := by
   rw [SemidirectProduct.continuous_iff, funext (sectionDiff_inr_apply t)]
@@ -478,6 +503,7 @@ open ContinuousLift (classOf)
     ContinuousLift.ext fun g ↦ (equiv_apply_left c g).trans
       (ContinuousLift.equiv_apply_left (β := μ) (η := ContinuousMonoidHom.id Γ) c g).symm
   rw [he]
+  -- Pulling μ back along the identity gives the same action instance on H.
   exact ContinuousLift.classOf_equiv (β := μ) (η := ContinuousMonoidHom.id Γ) c
 
 /-- Projecting a section to a lift preserves its cohomology class. -/
@@ -521,7 +547,7 @@ def classesEquiv (μ : Γ →* MulAut H) :
   letI := MulDistribMulAction.compHom H μ
   -- The action is evaluation of μ, and the canonical splitting evaluates to inr.
   (inr_splitting μ).continuousNonabelianH1EquivOf (fun g x ↦ (conjAct_inr μ g x).symm)
-    continuous_iff_continuous_sectionDiff_inr
+    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr
 
 @[simp] theorem classesEquiv_mk (t : (toGroupExtension μ).Splitting) (ht : Continuous t) :
     classesEquiv μ (mk t ht) = classOf ((splittingEquiv μ).symm ⟨t, ht⟩) := by
@@ -529,16 +555,26 @@ def classesEquiv (μ : Γ →* MulAut H) :
   have ha (g : Γ) (x : H) : g • x = (toGroupExtension μ).conjAct (inr_splitting μ g) x :=
     (conjAct_inr μ g x).symm
   rw [ContinuousLift.classOf_def]
+  -- The cohomology classes here use μ and its definitionally equal pullback along id.
   refine ((inr_splitting μ).continuousNonabelianH1EquivOf_mk ha
-    continuous_iff_continuous_sectionDiff_inr t ht).trans ?_
+    GroupExtension.Splitting.continuous_iff_continuous_sectionDiff_inr t ht).trans ?_
   apply congrArg NonabelianH1.mk
   apply NonabelianH1.Cocycle.ext
   intro g
   refine Eq.trans ?_ (DFunLike.congr_fun (cocycle_splittingEquiv_symm
     (μ := μ) ⟨t, ht⟩) g).symm
   exact ((inr_splitting μ).toCocycleOf_apply ha t
-    ((continuous_iff_continuous_sectionDiff_inr t).mp ht) g).trans
+    (t.continuous_iff_continuous_sectionDiff_inr.mp ht) g).trans
       ((sectionDiff_inr_apply t g).trans (t.toCrossedCocycle_apply g).symm)
+
+-- Compute the base point before classesEquiv_mk expands the representative.
+/-- The class of the standard splitting corresponds to the trivial cohomology class. -/
+@[simp↓] theorem classesEquiv_mk_inr_splitting (μ : Γ →* MulAut H) :
+    classesEquiv μ (mk (inr_splitting μ)
+      (continuous_inr.congr fun g ↦ (inr_splitting_apply μ g).symm)) = 1 := by
+  rw [classesEquiv_mk]
+  -- The pullback along the identity has the same base point as the original action.
+  exact (ContinuousLift.classOf_eq_one_iff _).mpr ⟨1, fun g ↦ by simp⟩
 
 -- Use the class formula before simplifying the underlying splitting to a cocycle.
 @[simp↓] theorem classesEquiv_mk_splittingEquiv (s : ContinuousSection μ) :

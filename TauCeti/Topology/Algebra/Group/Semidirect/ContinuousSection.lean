@@ -82,6 +82,16 @@ theorem ContinuousLift.equiv_symm_apply (s : ContinuousLift β η) (g : Γ) :
 
 namespace ContinuousLift
 
+/-- The lift with trivial first coordinate. -/
+def canonical (β : Q →* MulAut H) (η : Γ →ₜ* Q) : ContinuousLift β η :=
+  ⟨⟨inr.comp η.toMonoidHom, continuous_inr.comp η.continuous⟩, by
+    ext g
+    exact rightHom_inr (φ := β) (η g)⟩
+
+@[simp] theorem canonical_apply (β : Q →* MulAut H) (η : Γ →ₜ* Q) (g : Γ) :
+    (canonical β η).val g = inr (η g) :=
+  MonoidHom.comp_apply inr η.toMonoidHom g
+
 /-- The crossed cocycle of a lift for the pullback action. -/
 def cocycle (s : ContinuousLift β η) : CrossedCocycle (β.comp (η : Γ →* Q)) :=
   ((equiv β η).symm s).val
@@ -111,6 +121,8 @@ theorem continuous_cocycle (s : ContinuousLift β η) : Continuous (cocycle s) :
 the kernel, including for a monoid source. -/
 def continuousMonoidHomEquiv (η : Γ →ₜ* Q) :
     (Γ →ₜ* H) ≃ ContinuousLift (1 : Q →* MulAut H) η :=
+  -- Pullback of the trivial action along η reduces to the trivial action.
+  -- Thus the two crossed cocycle types in this composition coincide.
   Equiv.trans
     ((Equiv.subtypeEquiv CrossedCocycle.equivMonoidHom
       (p := fun c : CrossedCocycle (1 : Γ →* MulAut H) ↦ Continuous c)
@@ -148,6 +160,8 @@ variable {μ : Γ →* MulAut H}
 /-- Continuous sections of a semidirect product correspond to continuous crossed cocycles. -/
 def equiv (μ : Γ →* MulAut H) :
     {c : CrossedCocycle μ // Continuous c} ≃ ContinuousSection μ :=
+  -- The action μ.comp (MonoidHom.id Γ) reduces to μ. All section formulas use
+  -- this identification of the cocycles for the two actions.
   ContinuousLift.equiv μ (ContinuousMonoidHom.id Γ)
 
 @[simp] theorem equiv_apply_left (c : {c : CrossedCocycle μ // Continuous c}) (g : Γ) :
@@ -169,6 +183,18 @@ def splittingEquiv (μ : Γ →* MulAut H) :
 @[simp] theorem splittingEquiv_apply (s : ContinuousSection μ) :
     (splittingEquiv μ s).val = (ContinuousLift.cocycle s).toSplitting :=
   CrossedCocycle.splittingEquiv_apply (ContinuousLift.cocycle s)
+
+-- Evaluate before simplifying the splitting itself to a cocycle.
+@[simp↓] theorem splittingEquiv_apply_apply (s : ContinuousSection μ) (g : Γ) :
+    (splittingEquiv μ s).val g = s.val g := by
+  rw [splittingEquiv_apply]
+  exact SemidirectProduct.ext ((CrossedCocycle.left_toSplitting _ g).trans
+    (ContinuousLift.cocycle_apply s g)) ((right_splitting _ g).trans (s.right_apply g).symm)
+
+@[simp] theorem splittingEquiv_symm_apply
+    (t : {t : (toGroupExtension μ).Splitting // Continuous t}) (g : Γ) :
+    ((splittingEquiv μ).symm t).val g = t.val g := by
+  rw [← splittingEquiv_apply_apply, Equiv.apply_symm_apply]
 
 @[simp] theorem cocycle_splittingEquiv_symm
     (t : {t : (toGroupExtension μ).Splitting // Continuous t}) :
