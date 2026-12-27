@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.ConstMulAction
 public import TauCeti.Topology.Maps.OpenQuotient
 public import TauCeti.Topology.Spectral.LocallyProConstructible
 import TauCeti.Topology.Sober
@@ -511,16 +510,14 @@ locally spectral. -/
 theorem isLocallySpectralSpace_quotient_orbitRel (hX : IsLocallySpectralSpace X) :
     IsLocallySpectralSpace (Quotient (MulAction.orbitRel G X)) :=
   isLocallySpectralSpace_quotient_of_isOpenMap hX (isLocallyProConstructible_orbitRel G hX)
-    ((MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
-      MulAction.isOpenQuotientMap_quotientMk.isOpenMap)
+    (MulAction.isOpenMap_fst_orbitRel G X)
 
 /-- The orbit space of a properly discontinuous action on a quasiseparated locally spectral space is
 quasiseparated. -/
 theorem quasiSeparatedSpace_quotient_orbitRel (hX : IsLocallySpectralSpace X) :
     QuasiSeparatedSpace (Quotient (MulAction.orbitRel G X)) :=
   quasiSeparatedSpace_quotient_of_isOpenMap hX (isLocallyProConstructible_orbitRel G hX)
-    ((MulAction.orbitRel G X).isOpenMap_quotientMk_iff.mp
-      MulAction.isOpenQuotientMap_quotientMk.isOpenMap)
+    (MulAction.isOpenMap_fst_orbitRel G X)
 
 end ProperlyDiscontinuousSMul
 

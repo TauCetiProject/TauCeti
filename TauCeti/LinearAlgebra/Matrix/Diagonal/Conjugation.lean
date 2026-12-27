@@ -22,19 +22,19 @@ public section
 open Module.End (PositiveEigenbasis)
 open Matrix Module
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
 namespace Module.End.PositiveEigenbasis
 
-variable {s : (Matrix ι ι ℝ)ˣ} (b : Basis ι ℝ (ι → ℝ)) {d : ι → ℝ} (hd : ∀ i, 0 < d i)
+variable {s : (Matrix ι ι ℝ)ˣ} (b : Basis κ ℝ (ι → ℝ)) {d : κ → ℝ} (hd : ∀ i, 0 < d i)
   (he : ∀ i, (s : Matrix ι ι ℝ) *ᵥ b i = d i • b i)
 
 /-- If `b` is an eigenbasis of `s` with positive eigenvalues `d`, the conjugation action
 `Units.conjLinear ℝ s` has positive eigenbasis `b.endMatrix` with eigenvalue
 `d i / d j` at `(i, j)`. -/
-noncomputable def ofMatrixConj (b : Basis ι ℝ (ι → ℝ)) (hd : ∀ i, 0 < d i)
+noncomputable def ofMatrixConj (b : Basis κ ℝ (ι → ℝ)) (hd : ∀ i, 0 < d i)
     (he : ∀ i, (s : Matrix ι ι ℝ) *ᵥ b i = d i • b i) :
-    PositiveEigenbasis (Units.conjLinear ℝ s) (ι × ι) where
+    PositiveEigenbasis (Units.conjLinear ℝ s) (κ × κ) where
   b := b.endMatrix
   eigenvalue ij := d ij.1 / d ij.2
   eigenvalue_pos ij := div_pos (hd _) (hd _)
@@ -53,7 +53,7 @@ noncomputable def ofMatrixConj (b : Basis ι ℝ (ι → ℝ)) (hd : ∀ i, 0 < 
 
 @[simp] theorem ofMatrixConj_b : (ofMatrixConj b hd he).b = b.endMatrix := (rfl)
 
-@[simp] theorem ofMatrixConj_eigenvalue (a : ι × ι) :
+@[simp] theorem ofMatrixConj_eigenvalue (a : κ × κ) :
     (ofMatrixConj b hd he).eigenvalue a = d a.1 / d a.2 := (rfl)
 
 end Module.End.PositiveEigenbasis

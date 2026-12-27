@@ -173,28 +173,29 @@ namespace Module.Basis
 
 section
 
-variable {R ι : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+variable {R ι κ : Type*} [CommSemiring R] [Fintype ι] [DecidableEq ι]
+  [Fintype κ] [DecidableEq κ]
 
 /-- The basis of matrices obtained by representing the endomorphisms in `b.end` as matrices
 in the standard coordinates. -/
-noncomputable def endMatrix (b : Module.Basis ι R (ι → R)) :
-    Module.Basis (ι × ι) R (Matrix ι ι R) :=
+noncomputable def endMatrix (b : Module.Basis κ R (ι → R)) :
+    Module.Basis (κ × κ) R (Matrix ι ι R) :=
   b.end.map Matrix.toLin'.symm
 
 /-- The matrix at index `a` represents the corresponding endomorphism in `b.end`. -/
-theorem endMatrix_apply (b : Module.Basis ι R (ι → R)) (a : ι × ι) :
+theorem endMatrix_apply (b : Module.Basis κ R (ι → R)) (a : κ × κ) :
     b.endMatrix a = Matrix.toLin'.symm (b.end a) := by
   rw [endMatrix, Module.Basis.map_apply]
 
 /-- The coordinates of a matrix in `b.endMatrix` are the entries of its matrix in `b`. -/
-@[simp] theorem endMatrix_repr_apply (b : Module.Basis ι R (ι → R))
-    (M : Matrix ι ι R) (i j : ι) :
+@[simp] theorem endMatrix_repr_apply (b : Module.Basis κ R (ι → R))
+    (M : Matrix ι ι R) (i j : κ) :
     b.endMatrix.repr M (i, j) = LinearMap.toMatrix b b M.mulVecLin i j := by
   simp only [endMatrix, Module.Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
     Matrix.toLin'_apply', Module.Basis.end_repr_apply, Matrix.stdBasis_repr_apply]
 
 /-- In `b`-coordinates, the endomorphism at index `(i, j)` has matrix `Matrix.single i j 1`. -/
-@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis ι R (ι → R)) (i j : ι) :
+@[simp] theorem toMatrix_mulVecLin_endMatrix (b : Module.Basis κ R (ι → R)) (i j : κ) :
     LinearMap.toMatrix b b (b.endMatrix (i, j)).mulVecLin = Matrix.single i j 1 := by
   rw [endMatrix_apply, ← Matrix.toLin'_apply', LinearEquiv.apply_symm_apply,
     Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single]

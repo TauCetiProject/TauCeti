@@ -27,6 +27,7 @@ condition is not vacuous.
 
 * `TauCeti.AlgebraicGeometry.RepresentableProperty`: the morphisms representable by algebraic
   spaces all of whose base changes to schemes have `P`.
+* `TauCeti.AlgebraicGeometry.representableProperty_inf_iff`: the representable property `P ⊓ Q`.
 * `TauCeti.AlgebraicGeometry.representableProperty_iff_forall_exists`: for a property respecting
   isomorphisms, one presentation of each base change with the property suffices.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.representableProperty_ofSheafMap_iff`: for a morphism
@@ -165,6 +166,14 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
   exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty
+
+/-- A morphism has the representable property `P ⊓ Q` exactly when it has both `P` and `Q`. -/
+theorem representableProperty_inf_iff {P Q : MorphismProperty SchemePresheaf.{u}}
+    {X Y : SchPseudofunctor.{u}} {f : X ⟶ Y} :
+    RepresentableProperty (P ⊓ Q) f ↔ RepresentableProperty P f ∧ RepresentableProperty Q f := by
+  refine ⟨fun h ↦ ⟨h.of_le inf_le_left, h.of_le inf_le_right⟩, fun ⟨hP, hQ⟩ ↦
+    (representableProperty_iff _ _).2 ⟨hP.isRepresentableBySpaces, fun T y F φ α hφ hα ↦ ?_⟩⟩
+  exact ⟨hP.prop y φ α hα, hQ.prop y φ α hα⟩
 
 /-- A fiberwise equivalence of stacks in groupoids has the representable property `P` for every
 property `P` containing the isomorphisms. -/

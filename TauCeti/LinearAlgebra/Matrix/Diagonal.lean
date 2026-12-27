@@ -49,6 +49,8 @@ basis vector maps to the corresponding scalar multiple of the target basis vecto
   whose diagonal contains it.
 * `Matrix.isDiag_fin_two_iff`: a `2 × 2` matrix is diagonal exactly when its two off-diagonal
   entries vanish.
+* `Matrix.IsDiag.eq_zero_of_isNilpotent`: over a reduced semiring, a nilpotent diagonal matrix is
+  zero.
 * `Matrix.vecMul_diagonal_vec2`: a row vector times `diag(a, b)` scales its two coordinates by
   `a` and `b`.
 * `Matrix.map_diagonal_mulSingle`: mapping `diag(1, …, a, …, 1)` entrywise by a function preserving
@@ -119,6 +121,13 @@ theorem isDiag_fin_two_iff {α : Type*} [Zero α] {A : Matrix (Fin 2) (Fin 2) α
     A.IsDiag ↔ A 0 1 = 0 ∧ A 1 0 = 0 := by
   refine ⟨fun h ↦ ⟨h (by decide), h (by decide)⟩, fun h i j hij ↦ ?_⟩
   fin_cases i <;> fin_cases j <;> simp_all
+
+/-- Over a reduced semiring, the only nilpotent diagonal matrix is zero. -/
+theorem IsDiag.eq_zero_of_isNilpotent {n R : Type*} [Fintype n] [DecidableEq n] [Semiring R]
+    [IsReduced R] {A : Matrix n n R} (hA : A.IsDiag) (h : IsNilpotent A) : A = 0 := by
+  rw [← hA.diagonal_diag] at h ⊢
+  rw [← diagonalRingHom_apply, IsNilpotent.map_iff diagonal_injective] at h
+  rw [h.eq_zero, diagonal_zero']
 
 /-- A row vector times the diagonal matrix `diag(a, b)` has coordinates `v 0 * a` and `v 1 * b`. -/
 theorem vecMul_diagonal_vec2 {α : Type*} [NonUnitalNonAssocSemiring α] (v : Fin 2 → α)
@@ -372,8 +381,9 @@ theorem toMatrix_eq_diagonal_iff
 
 /-- If the columns of `b` are eigenvectors of an invertible matrix, its inverse is diagonal
 in that basis with reciprocal diagonal entries. -/
-theorem toMatrix_mulVecLin_inv_eq_diagonal {K ι : Type*} [Semifield K] [Fintype ι]
-    [DecidableEq ι] (b : Module.Basis ι K (ι → K)) {s : (Matrix ι ι K)ˣ} {d : ι → K}
+theorem toMatrix_mulVecLin_inv_eq_diagonal {K ι κ : Type*} [Semifield K] [Fintype ι]
+    [DecidableEq ι] [Fintype κ] [DecidableEq κ] (b : Module.Basis κ K (ι → K))
+    {s : (Matrix ι ι K)ˣ} {d : κ → K}
     (he : ∀ i, (s : Matrix ι ι K) *ᵥ b i = d i • b i) :
     LinearMap.toMatrix b b (↑s⁻¹ : Matrix ι ι K).mulVecLin = Matrix.diagonal d⁻¹ := by
   rw [b.toMatrix_eq_diagonal_iff]

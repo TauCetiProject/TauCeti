@@ -57,6 +57,8 @@ lift, so it is stable under `W`.
   values are Weil `q`-numbers of integer weights.
 * `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
   `ρ(w⁻¹)` and every `ρ(w ^ k)`.
+* `Representation.Equiv.isGeometric_iff`, `Representation.Equiv.weightMultiset_apply`: invariance
+  under isomorphism.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
   `Representation.IsGeometric.tprod`, `Representation.isGeometric_dual_iff`: the linear
   operations.
@@ -156,6 +158,16 @@ theorem IsGeometric.of_surjective (h : ρ.IsGeometric q) (π : IntertwiningMap �
     (hπ : Function.Surjective π) : τ.IsGeometric q :=
   isGeometric_iff.mpr fun w ↦
     (h.isMixed w).of_surjective (π := π.toLinearMap) hπ (π.isIntertwining' w)
+
+/-- Isomorphic representations are geometric together. -/
+theorem Equiv.isGeometric_iff (e : Equiv σ ρ) : σ.IsGeometric q ↔ ρ.IsGeometric q :=
+  ⟨fun h ↦ h.of_injective e.symm.toIntertwiningMap e.symm.injective,
+    fun h ↦ h.of_injective e.toIntertwiningMap e.injective⟩
+
+/-- An element acts with the same weights on isomorphic representations. -/
+theorem Equiv.weightMultiset_apply (e : Equiv σ ρ) (w : W) :
+    weightMultiset q (σ w) = weightMultiset q (ρ w) := by
+  rw [← e.conj_apply_self w, weightMultiset_conj]
 
 /-- **Geometricity along a short exact sequence.** If `0 → σ --i--> ρ --π--> τ → 0` is an exact
 sequence of representations, which need not split, then `ρ` is geometric exactly when `σ` and `τ`
