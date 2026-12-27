@@ -9,8 +9,8 @@ public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.RepresentationTheory.Subrepresentation
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.RepresentationTheory.Subrepresentation
-public import TauCeti.Topology.Algebra.Group.AlmostPeriodic
 public import TauCeti.Topology.ContinuousMap.Bounded.Normed
+public import TauCeti.Topology.ContinuousMap.Bounded.Translate
 
 /-!
 # Right translation of bounded continuous functions
