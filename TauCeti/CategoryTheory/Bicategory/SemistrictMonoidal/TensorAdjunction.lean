@@ -127,16 +127,34 @@ theorem tensorAdjunction_map_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
   exact (tensorPrelaxFunctor_map₂_eq_map (a := (a, c)) (b := (b, d)) η).symm.trans
     (tensorPrelaxFunctor_map₂ (a := (a, c)) (b := (b, d)) η)
 
+/-- The local tensor map between the explicit tensor words, with endpoint comparisons. -/
+@[expose]
+def tensorAdjunctionCell {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
+    (tensorLeftMap a s.2 ≫ tensorRightMap s.1 d) ⟶
+      (tensorLeftMap a t.2 ≫ tensorRightMap t.1 d) :=
+  eqToHom (by
+    have h := tensorHomFunctor_obj a b c d s
+    exact (h.trans (by rfl)).symm) ≫
+      (tensorHomFunctor a b c d).map η ≫
+        eqToHom (by
+          have h := tensorHomFunctor_obj a b c d t
+          exact h.trans (by rfl))
+
+/-- The endpoint comparisons do not change the tensor map's whisker word. -/
+theorem tensorAdjunctionCell_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
+    tensorAdjunctionCell η ≍ tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
+      tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
+  unfold tensorAdjunctionCell
+  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  exact tensorAdjunction_map_heq η
+
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
 theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     (tensorAdjunction af ag).unit = (tensorMapId a c).inv ≫
-      (show (tensorLeftMap a (𝟙 c) ≫ tensorRightMap (𝟙 a) c) ⟶
-          (tensorLeftMap a (g ≫ g') ≫ tensorRightMap (f ≫ f') c) from by
-        have η := (tensorHomFunctor a a c c).map
-          ((af.unit, ag.unit) : ((𝟙 a, 𝟙 c) : (a ⟶ a) × (c ⟶ c)) ⟶
-            (f ≫ f', g ≫ g'))
-        simpa only [tensorHomFunctor_obj, Functor.uncurry, precomposing, precomp] using η) ≫
+      tensorAdjunctionCell
+        ((af.unit, ag.unit) : ((𝟙 a, 𝟙 c) : (a ⟶ a) × (c ⟶ c)) ⟶
+          (f ≫ f', g ≫ g')) ≫
       (tensorMapComp f f' g g').hom := by
   rw [tensorAdjunction_unit]
   unfold tensorAdjunctionComposite
@@ -171,12 +189,9 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
 The identity comparison has the forward direction. -/
 theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     (tensorAdjunction af ag).counit = (tensorMapComp f' f g' g).inv ≫
-      (show (tensorLeftMap b (g' ≫ g) ≫ tensorRightMap (f' ≫ f) d) ⟶
-          (tensorLeftMap b (𝟙 d) ≫ tensorRightMap (𝟙 b) d) from by
-        have ε := (tensorHomFunctor b b d d).map
-          ((af.counit, ag.counit) :
-            ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d))
-        simpa only [tensorHomFunctor_obj, Functor.uncurry, precomposing, precomp] using ε) ≫
+      tensorAdjunctionCell
+        ((af.counit, ag.counit) :
+          ((f' ≫ f, g' ≫ g) : (b ⟶ b) × (d ⟶ d)) ⟶ (𝟙 b, 𝟙 d)) ≫
       (tensorMapId b d).hom := by
   rw [tensorAdjunction_counit]
   unfold tensorAdjunctionComposite
