@@ -65,6 +65,11 @@ theorem isClosed_relativeCubeBoundary [TopologicalSpace X] (hY : IsClosed Y) :
     IsClosed (relativeCubeBoundary n Y) :=
   (hY.preimage continuous_fst).union (Cube.isClosed_boundary.preimage continuous_snd)
 
+/-- The boundary of the relative cube over a closed subspace of a compact space is compact. -/
+theorem compactSpace_relativeCubeBoundary [TopologicalSpace X] [CompactSpace X]
+    (hY : IsClosed Y) : CompactSpace (relativeCubeBoundary n Y) :=
+  isCompact_iff_compactSpace.1 (isClosed_relativeCubeBoundary hY).isCompact
+
 theorem mapsTo_prodMap_relativeCubeBoundary [TopologicalSpace X] {X' : Type u'}
     [TopologicalSpace X'] {Y' : Set X'} {f : C(X, X')} (hf : Set.MapsTo f Y Y') :
     Set.MapsTo (f.prodMap (.id (Fin n → unitInterval))) (relativeCubeBoundary n Y)
@@ -126,8 +131,8 @@ theorem cubeSplitLastSubset_apply (p : Y × (Fin (n + 1) → unitInterval)) :
       (⟨(p.1.val, Fin.init p.2), mem_relativeCubeBoundary.2 (.inl p.1.property)⟩,
         p.2 (Fin.last n)) := (rfl)
 
-theorem cylinderInclusion_comp_cubeSplitLastSubset :
-    (cylinderInclusion (relativeCubeBoundary n Y)).comp (cubeSplitLastSubset n Y) =
+theorem subsetCylinderInclusion_comp_cubeSplitLastSubset :
+    (subsetCylinderInclusion (relativeCubeBoundary n Y)).comp (cubeSplitLastSubset n Y) =
       (cubeSplitLast X n).toContinuousMap.comp ((ContinuousMap.subtypeVal Y).prodMap (.id _)) :=
   ContinuousMap.ext fun p ↦ by simp
 
@@ -181,7 +186,7 @@ theorem bijOn_cubeSplitLastSubset {Z : Set X} :
     fun p _ q _ h ↦ ?_, ?_⟩
   · refine (Subtype.val_injective.prodMap Function.injective_id) <|
       (cubeSplitLast X n).injective ?_
-    simpa using congrArg (cylinderInclusion _) h
+    simpa using congrArg (subsetCylinderInclusion _) h
   · rintro ⟨⟨⟨x, c⟩, hx⟩, t⟩ h
     have hxY : x ∈ Y := (mem_relativeCubeBoundary.1 hx).resolve_right fun h' ↦
       h (by simp [h'])

@@ -18,7 +18,7 @@ facts on this subset, and the two inclusions of `W` as its ends (`TauCeti.relati
 
 For subsets `Z ⊆ Y` of `X`, the cone boundary `Z × [0, 1] ∪ X × {0} ∪ Y × {1}` in `X × [0, 1]`
 (`TauCeti.coneBoundary`) lies between the boundary of the relative cylinder over `(Y, Z)`, along the
-inclusion `Y × [0, 1] → X × [0, 1]` (`TauCeti.cylinderInclusion`), and that over `(X, Z)`. The
+inclusion `Y × [0, 1] → X × [0, 1]` (`TauCeti.subsetCylinderInclusion`), and that over `(X, Z)`. The
 connecting map of the triple `(X, Y, Z)` is constructed from it.
 
 ## Main definitions
@@ -26,7 +26,7 @@ connecting map of the triple `(X, Y, Z)` is constructed from it.
 * `TauCeti.relativeCylinderBoundary`: the subset `W × {0, 1} ∪ D × [0, 1]` of `W × [0, 1]`.
 * `TauCeti.cylinderEnd`, `TauCeti.relativeCylinderEnd`: the inclusion `w ↦ (w, t)` of `W` in the
   cylinder, and, for `t ∈ {0, 1}`, in the boundary of the relative cylinder.
-* `TauCeti.cylinderInclusion`: the inclusion of the cylinder on a subspace.
+* `TauCeti.subsetCylinderInclusion`: the inclusion of the cylinder on a subspace.
 * `TauCeti.coneBoundary`: the subset `Z × [0, 1] ∪ X × {0} ∪ Y × {1}` of `X × [0, 1]`.
 -/
 
@@ -64,6 +64,11 @@ theorem isClosed_relativeCylinderBoundary (hD : IsClosed D) :
   simp only [relativeCylinderBoundary, Set.ofPred_or]
   exact (isClosed_eq continuous_snd continuous_const).union
     ((isClosed_eq continuous_snd continuous_const).union (hD.preimage continuous_fst))
+
+/-- The boundary of the relative cylinder over a closed subspace of a compact space is compact. -/
+theorem compactSpace_relativeCylinderBoundary [CompactSpace W] (hD : IsClosed D) :
+    CompactSpace (relativeCylinderBoundary D) :=
+  isCompact_iff_compactSpace.1 (isClosed_relativeCylinderBoundary hD).isCompact
 
 /-- A map of pairs induces a map of relative cylinders. -/
 theorem mapsTo_prodMap_relativeCylinderBoundary {f : C(W, W')} (hf : Set.MapsTo f D D') :
@@ -109,11 +114,12 @@ theorem subtypeVal_comp_relativeCylinderEnd (t : I) (ht : t = 0 ∨ t = 1) :
 -- The body is exposed: the projection to `W` after this inclusion is literally the projection to
 -- `D` followed by the inclusion, and statements about bundles pulled back along both maps use this.
 @[expose]
-def cylinderInclusion (D : Set W) : C(D × I, W × I) :=
+def subsetCylinderInclusion (D : Set W) : C(D × I, W × I) :=
   (ContinuousMap.subtypeVal D).prodMap (.id _)
 
 @[simp]
-theorem cylinderInclusion_apply (p : D × I) : cylinderInclusion D p = (p.1.val, p.2) := (rfl)
+theorem subsetCylinderInclusion_apply (p : D × I) : subsetCylinderInclusion D p = (p.1.val, p.2) :=
+  (rfl)
 
 section ConeBoundary
 
@@ -143,15 +149,15 @@ theorem isClosed_coneBoundary (hY : IsClosed Y) (hZ : IsClosed Z) : IsClosed (co
 
 /-- A point of `Y × I` is in the boundary of the relative cylinder over `(Y, Z)` exactly when it is
 in the cone boundary. -/
-theorem cylinderInclusion_mem_coneBoundary_iff {p : Y × I} :
-    cylinderInclusion Y p ∈ coneBoundary Y Z ↔
+theorem subsetCylinderInclusion_mem_coneBoundary_iff {p : Y × I} :
+    subsetCylinderInclusion Y p ∈ coneBoundary Y Z ↔
       p ∈ relativeCylinderBoundary (Subtype.val ⁻¹' Z) := by
   simp
 
-theorem mapsTo_cylinderInclusion_coneBoundary :
-    Set.MapsTo (cylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))
+theorem mapsTo_subsetCylinderInclusion_coneBoundary :
+    Set.MapsTo (subsetCylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))
       (coneBoundary Y Z) :=
-  fun _ ↦ cylinderInclusion_mem_coneBoundary_iff.2
+  fun _ ↦ subsetCylinderInclusion_mem_coneBoundary_iff.2
 
 theorem mapsTo_cylinderEnd_one_coneBoundary : Set.MapsTo (cylinderEnd X 1) Y (coneBoundary Y Z) :=
   fun _ h ↦ mem_coneBoundary.2 (.inr (.inl ⟨h, rfl⟩))

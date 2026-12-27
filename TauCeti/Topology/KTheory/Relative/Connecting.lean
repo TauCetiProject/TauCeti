@@ -57,7 +57,7 @@ on `X` and an isomorphism `σ` over `Z × [0, 1] ∪ Y × {0, 1}` between their 
 * `TauCeti.RelativeTopologicalKZero.connecting_of`: the connecting map on triples whose
   bundles are pulled back from `X`.
 * `TauCeti.RelativeTopologicalKZero.exact_connecting_mapOfSubset`,
-  `TauCeti.RelativeTopologicalKZero.exact_pullback_cylinderInclusion_connecting`: exactness at
+  `TauCeti.RelativeTopologicalKZero.exact_pullback_subsetCylinderInclusion_connecting`: exactness at
   `K(X, Y)` and at the source of `δ`.
 * `TauCeti.RelativeTopologicalKZero.connecting_naturality`: naturality of the connecting map.
 * `TauCeti.RelativeTopologicalKZero.connecting_pullback_prodMap_symm`: reversing the parameter.
@@ -163,12 +163,13 @@ private theorem exists_pullback_eq_of (hY : IsClosed Y) (hZ : IsClosed Z) (hZY :
         ((A.pullback (.subtypeVal Y)).pullback .fst))
     (hτ : ∀ y, τ.hom.fiberMap ⟨(y, 0), mk_zero_mem_relativeCylinderBoundary y⟩ = LinearMap.id) :
     ∃ v : RelativeTopologicalKZero 𝕜 (X × unitInterval) (coneBoundary Y Z),
-      pullback 𝕜 (cylinderInclusion Y) mapsTo_cylinderInclusion_coneBoundary v = of ⟨_, _, τ⟩ ∧
+      pullback 𝕜 (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary v =
+          of ⟨_, _, τ⟩ ∧
         pullback 𝕜 (cylinderEnd X 1) mapsTo_cylinderEnd_one_coneBoundary v =
           of ⟨A, A, (pullbackFunctor 𝕜 (relativeCylinderEnd _ 1 (.inr rfl))).mapIso τ⟩ := by
   let J : Set (Y × unitInterval) := relativeCylinderBoundary (Subtype.val ⁻¹' Z)
   have hJ : IsClosed J := isClosed_relativeCylinderBoundary (hZ.preimage continuous_subtypeVal)
-  let i : C(J, X × unitInterval) := (cylinderInclusion Y).comp (.subtypeVal J)
+  let i : C(J, X × unitInterval) := (subsetCylinderInclusion Y).comp (.subtypeVal J)
   have hi : IsClosedEmbedding i :=
     (hY.isClosedEmbedding_subtypeVal.prodMap .id).comp hJ.isClosedEmbedding_subtypeVal
   obtain ⟨h, h₀, h₁⟩ := exists_hom_of_fiberMap_eq_id hi (A := A) τ.hom
@@ -185,7 +186,7 @@ private theorem exists_pullback_eq_of (hY : IsClosed Y) (hZ : IsClosed Z) (hZY :
   · rw [pullback_ofHom, ofHom_def]
     refine congrArg (fun τ ↦ of ⟨_, _, τ⟩) (Iso.ext (FiniteRankAtlas.hom_ext fun w ↦ ?_))
     exact (fiberMap_pullbackIsoOfBijective_hom _ _ _ w).trans <|
-      (fiberMap_pullbackMap (cylinderInclusion Y) h w).trans (h₁ w)
+      (fiberMap_pullbackMap (subsetCylinderInclusion Y) h w).trans (h₁ w)
   · rw [pullback_ofHom, ofHom_def]
     -- The pullback of `A` along `fst ∘ cylinderEnd X 1` is literally that along the identity.
     refine Eq.trans ?_ <| (pullback_of (.id X) (Set.mapsTo_id Y) _).symm.trans <|
@@ -201,9 +202,10 @@ private theorem exists_pullback_eq_of (hY : IsClosed Y) (hZ : IsClosed Z) (hZY :
 
 /-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is injective, for the
 cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
-private theorem pullback_cylinderInclusion_injective (hY : IsClosed Y) (hZ : IsClosed Z)
+private theorem pullback_subsetCylinderInclusion_injective (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) : Function.Injective
-      (pullback 𝕜 (cylinderInclusion Y) (mapsTo_cylinderInclusion_coneBoundary (Z := Z))) := by
+      (pullback 𝕜 (subsetCylinderInclusion Y)
+        (mapsTo_subsetCylinderInclusion_coneBoundary (Z := Z))) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   -- By excision the kernel is the image of `K(X × [0, 1], P)`, which vanishes.
@@ -215,16 +217,17 @@ private theorem pullback_cylinderInclusion_injective (hY : IsClosed Y) (hZ : IsC
     intro p hp
     rcases mem_coneBoundary.1 hp with h | h | h
     exacts [.inl h, .inr h.1, .inr (hZY h)]
-  have hbij : Set.BijOn (cylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))ᶜ
+  have hbij : Set.BijOn (subsetCylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))ᶜ
       (P \ coneBoundary Y Z) := by
-    refine ⟨fun p hp ↦ ⟨.inr p.1.property, fun h ↦ hp (cylinderInclusion_mem_coneBoundary_iff.1 h)⟩,
+    refine ⟨fun p hp ↦ ⟨.inr p.1.property, fun h ↦
+        hp (subsetCylinderInclusion_mem_coneBoundary_iff.1 h)⟩,
       (Subtype.val_injective.prodMap Function.injective_id).injOn, fun p hp ↦ ?_⟩
     have hpY : p.1 ∈ Y := hp.1.resolve_left fun h ↦ hp.2 (mem_coneBoundary.2 (.inl h))
-    exact ⟨(⟨p.1, hpY⟩, p.2), fun h ↦ hp.2 (mapsTo_cylinderInclusion_coneBoundary h),
-      cylinderInclusion_apply _⟩
+    exact ⟨(⟨p.1, hpY⟩, p.2), fun h ↦ hp.2 (mapsTo_subsetCylinderInclusion_coneBoundary h),
+      subsetCylinderInclusion_apply _⟩
   obtain ⟨w, rfl⟩ := (exact_mapOfSubset_pullback_of_bijOn (isClosed_coneBoundary hY hZ) hBP
-    (cylinderInclusion Y) mapsTo_cylinderInclusion_coneBoundary (fun p ↦ .inr p.1.property) hbij
-      z).1 hz
+    (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary
+      (fun p ↦ .inr p.1.property) hbij z).1 hz
   have : Subsingleton (RelativeTopologicalKZero 𝕜 (X × unitInterval) P) :=
     subsingleton_of_mul_mem (fun _ ↦ .inl rfl) fun _ s t h ↦ h.imp_left fun (h : t = 0) ↦ by
       rw [h, mul_zero]
@@ -232,10 +235,11 @@ private theorem pullback_cylinderInclusion_injective (hY : IsClosed Y) (hZ : IsC
 
 /-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is an isomorphism, for
 the cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/
-theorem pullback_cylinderInclusion_bijective (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
-    Function.Bijective (pullback 𝕜 (cylinderInclusion Y)
-      (mapsTo_cylinderInclusion_coneBoundary (Z := Z))) := by
-  refine ⟨pullback_cylinderInclusion_injective hY hZ hZY, fun w ↦ ?_⟩
+theorem pullback_subsetCylinderInclusion_bijective (hY : IsClosed Y) (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) :
+    Function.Bijective (pullback 𝕜 (subsetCylinderInclusion Y)
+      (mapsTo_subsetCylinderInclusion_coneBoundary (Z := Z))) := by
+  refine ⟨pullback_subsetCylinderInclusion_injective hY hZ hZY, fun w ↦ ?_⟩
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   obtain ⟨n, τ, hτ, rfl⟩ := exists_eq_of_trivial_of_mk_zero_mem
     (P := relativeCylinderBoundary (Subtype.val ⁻¹' Z)) mk_zero_mem_relativeCylinderBoundary w
@@ -252,17 +256,19 @@ noncomputable def connecting (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
     RelativeTopologicalKZero 𝕜 (Y × unitInterval) (relativeCylinderBoundary (Subtype.val ⁻¹' Z)) →+
       RelativeTopologicalKZero 𝕜 X Y :=
   (pullback 𝕜 (cylinderEnd X 1) mapsTo_cylinderEnd_one_coneBoundary).comp
-    (AddEquiv.ofBijective _ (pullback_cylinderInclusion_bijective hY hZ hZY)).symm.toAddMonoidHom
+    (AddEquiv.ofBijective _
+      (pullback_subsetCylinderInclusion_bijective hY hZ hZY)).symm.toAddMonoidHom
 
 /-- The characterization of the connecting map by classes relative to the cone boundary. -/
 @[simp]
 theorem connecting_pullback (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y)
     (v : RelativeTopologicalKZero 𝕜 (X × unitInterval) (coneBoundary Y Z)) :
     connecting hY hZ hZY
-        (pullback 𝕜 (cylinderInclusion Y) mapsTo_cylinderInclusion_coneBoundary v) =
+        (pullback 𝕜 (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary v) =
       pullback 𝕜 (cylinderEnd X 1) mapsTo_cylinderEnd_one_coneBoundary v :=
   congrArg (pullback 𝕜 (cylinderEnd X 1) mapsTo_cylinderEnd_one_coneBoundary)
-    ((AddEquiv.ofBijective _ (pullback_cylinderInclusion_bijective hY hZ hZY)).symm_apply_apply v)
+    ((AddEquiv.ofBijective _
+      (pullback_subsetCylinderInclusion_bijective hY hZ hZY)).symm_apply_apply v)
 
 /-- The connecting map on triples whose bundles are pulled back from `X`. Let `E` and `F` be bundles
 on `X`, and let `σ` be an isomorphism over `Z × [0, 1] ∪ Y × {0, 1}` between their pullbacks to
@@ -344,14 +350,15 @@ theorem exact_connecting_mapOfSubset (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : 
         (pullback_pullback .fst hCY _ _ a).trans <|
           (DFunLike.congr_fun (mapOfSubset_def hZY) a).symm.trans ha
     have h₁ : Set.MapsTo (cylinderEnd X 1) Y C := fun _ h ↦ .inl ⟨h, rfl⟩
-    refine ⟨pullback 𝕜 (cylinderInclusion Y) mapsTo_cylinderInclusion_coneBoundary v, ?_⟩
+    refine ⟨pullback 𝕜 (subsetCylinderInclusion Y)
+      mapsTo_subsetCylinderInclusion_coneBoundary v, ?_⟩
     refine (connecting_pullback hY hZ hZY v).trans <|
       (pullback_mapOfSubset hCB (cylinderEnd X 1) h₁ v).symm.trans ?_
     rw [hv]
     exact (pullback_pullback .fst hCY (cylinderEnd X 1) h₁ a).trans
       (DFunLike.congr_fun (pullback_id 𝕜 X Y) a)
   · rintro ⟨w, rfl⟩
-    obtain ⟨v, rfl⟩ := (pullback_cylinderInclusion_bijective hY hZ hZY).2 w
+    obtain ⟨v, rfl⟩ := (pullback_subsetCylinderInclusion_bijective hY hZ hZY).2 w
     have h₀ : Set.MapsTo (cylinderEnd X 0) Set.univ B :=
       fun _ _ ↦ mem_coneBoundary.2 (.inl rfl)
     have h : (cylinderEnd X 1).HomotopicWith (cylinderEnd X 0) fun f ↦ Set.MapsTo f Z B :=
@@ -363,21 +370,20 @@ theorem exact_connecting_mapOfSubset (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : 
 
 /-- Exactness at the source of the connecting map: the kernel of `δ` is the image of the restriction
 map from `K(X × [0, 1], Z × [0, 1] ∪ X × {0, 1})`. -/
-theorem exact_pullback_cylinderInclusion_connecting (hY : IsClosed Y) (hZ : IsClosed Z)
+theorem exact_pullback_subsetCylinderInclusion_connecting (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) :
-    Function.Exact (pullback 𝕜 (cylinderInclusion Y)
-        (mapsTo_cylinderInclusion_coneBoundary.mono_right
+    Function.Exact (pullback 𝕜 (subsetCylinderInclusion Y)
+        (mapsTo_subsetCylinderInclusion_coneBoundary.mono_right
           coneBoundary_subset_relativeCylinderBoundary))
       (connecting (𝕜 := 𝕜) hY hZ hZY) := by
   let B : Set (X × unitInterval) := coneBoundary Y Z
   let P : Set (X × unitInterval) := relativeCylinderBoundary Z
   have hB : IsClosed B := isClosed_coneBoundary hY hZ
-  have hP : IsClosed P := isClosed_relativeCylinderBoundary hZ
   have hBP : B ⊆ P := coneBoundary_subset_relativeCylinderBoundary
   refine fun w ↦ ⟨fun hw ↦ ?_, ?_⟩
-  · obtain ⟨v, rfl⟩ := (pullback_cylinderInclusion_bijective hY hZ hZY).2 w
+  · obtain ⟨v, rfl⟩ := (pullback_subsetCylinderInclusion_bijective hY hZ hZY).2 w
     rw [connecting_pullback] at hw
-    have : CompactSpace P := isCompact_iff_compactSpace.1 hP.isCompact
+    have := compactSpace_relativeCylinderBoundary hZ
     have hbij : Set.BijOn (cylinderEnd X 1) Yᶜ (P \ B) := by
       refine ⟨fun x hx ↦ ⟨mk_one_mem_relativeCylinderBoundary x, fun h ↦ hx ?_⟩,
         fun x _ y _ h ↦ congrArg Prod.fst h, ?_⟩
@@ -394,8 +400,8 @@ theorem exact_pullback_cylinderInclusion_connecting (hY : IsClosed Y) (hZ : IsCl
   · rintro ⟨u, rfl⟩
     have h₁ : Set.MapsTo (cylinderEnd X 1) Set.univ P :=
       fun x _ ↦ mk_one_mem_relativeCylinderBoundary x
-    rw [← pullback_mapOfSubset hBP _ mapsTo_cylinderInclusion_coneBoundary, connecting_pullback,
-      pullback_mapOfSubset, pullback_eq_zero_of_mapsTo_univ _ _ h₁, zero_apply]
+    rw [← pullback_mapOfSubset hBP _ mapsTo_subsetCylinderInclusion_coneBoundary,
+      connecting_pullback, pullback_mapOfSubset, pullback_eq_zero_of_mapsTo_univ _ _ h₁, zero_apply]
 
 /-- The connecting map is natural for maps of triples `(X, Y, Z) → (X', Y', Z')`. -/
 theorem connecting_naturality {X' : Type u'} [TopologicalSpace X'] [CompactSpace X'] [T2Space X']
@@ -407,7 +413,7 @@ theorem connecting_naturality {X' : Type u'} [TopologicalSpace X'] [CompactSpace
     connecting hY hZ hZY (pullback 𝕜 _ (mapsTo_prodMap_relativeCylinderBoundary
         (f := ⟨hfY.restrict f Y Y', f.continuous.restrict hfY⟩) fun _ h ↦ hfZ h) w) =
       pullback 𝕜 f hfY (connecting hY' hZ' hZY' w) := by
-  obtain ⟨v, rfl⟩ := (pullback_cylinderInclusion_bijective hY' hZ' hZY').2 w
+  obtain ⟨v, rfl⟩ := (pullback_subsetCylinderInclusion_bijective hY' hZ' hZY').2 w
   let F : C(X × unitInterval, X' × unitInterval) := f.prodMap (.id _)
   have hF : Set.MapsTo F (coneBoundary Y Z) (coneBoundary Y' Z') :=
     fun p hp ↦ mem_coneBoundary.2 <| (mem_coneBoundary.1 hp).imp_right
@@ -415,7 +421,7 @@ theorem connecting_naturality {X' : Type u'} [TopologicalSpace X'] [CompactSpace
   rw [connecting_pullback, pullback_pullback]
   -- Both composites `Y × [0, 1] → X' × [0, 1]` are `(y, t) ↦ (f y, t)`.
   refine (congrArg (connecting hY hZ hZY)
-    (pullback_pullback F hF (cylinderInclusion Y) mapsTo_cylinderInclusion_coneBoundary
+    (pullback_pullback F hF (subsetCylinderInclusion Y) mapsTo_subsetCylinderInclusion_coneBoundary
       v)).symm.trans ?_
   rw [connecting_pullback]
   exact (pullback_pullback F hF _ mapsTo_cylinderEnd_one_coneBoundary v).trans

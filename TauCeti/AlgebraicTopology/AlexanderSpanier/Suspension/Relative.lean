@@ -185,10 +185,6 @@ private lemma mapsTo_relativeCylinderEnd_one :
 
 variable [CompactSpace W]
 
-private lemma compactSpace_relativeCylinderBoundary (hD : IsClosed D) :
-    CompactSpace (relativeCylinderBoundary D) :=
-  isCompact_iff_compactSpace.1 (isClosed_relativeCylinderBoundary hD).isCompact
-
 private lemma compactSpace_lower (hD : IsClosed D) : CompactSpace (lower D) :=
   have := compactSpace_relativeCylinderBoundary hD
   isCompact_iff_compactSpace.1 (isClosed_lower hD).isCompact

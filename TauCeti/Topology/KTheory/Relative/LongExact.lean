@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Homotopy.Cube.Relative
 public import TauCeti.Topology.KTheory.Relative.Connecting
+public import TauCeti.Topology.KTheory.Relative.Cube
 
 import TauCeti.Topology.KTheory.Relative.Excision
 
@@ -14,10 +14,8 @@ import TauCeti.Topology.KTheory.Relative.Excision
 # The long exact sequence of a pair in topological `K`-theory, in nonpositive degrees
 
 For a pair `(X, Y)` the group `K⁻ⁿ(X, Y)` is the relative group
-`K(X × [0, 1]ⁿ, Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ)`. When `X` is compact Hausdorff and `Y` is closed, the
-comparison `TauCeti.RelativeTopologicalKZero.addEquivReducedQuotient` identifies it with the reduced
-group of the quotient of `X × [0, 1]ⁿ` by this subspace. The absolute group `K⁻ⁿ(X)` is the case
-`Y = ∅`.
+`K(X × [0, 1]ⁿ, Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ)` (`TauCeti.RelativeTopologicalKNeg`). The absolute group
+`K⁻ⁿ(X)` is the case `Y = ∅`.
 
 For closed subspaces `Z ⊆ Y` of a compact Hausdorff space `X`, this file constructs connecting maps
 `δ : K⁻⁽ⁿ⁺¹⁾(Y, Z) → K⁻ⁿ(X, Y)` for real and complex bundles, natural in `(X, Y, Z)`, and proves
@@ -39,9 +37,6 @@ excision.
 
 ## Main definitions
 
-* `TauCeti.RelativeTopologicalKNeg`: the group `K⁻ⁿ(X, Y)`, defined with the subspace
-  `TauCeti.relativeCubeBoundary` of `X × [0, 1]ⁿ`, with functoriality
-  `TauCeti.RelativeTopologicalKNeg.pullback`.
 * `TauCeti.RelativeTopologicalKNeg.connecting`: the connecting map.
 
 ## Main results
@@ -65,81 +60,11 @@ open CategoryTheory Topology
 
 namespace TauCeti
 
-universe u u' u'' v
-
-/-- The relative topological `K`-group `K⁻ⁿ(X, Y) = K(X × [0, 1]ⁿ, Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ)` in
-the nonpositive degree `-n`. -/
-abbrev RelativeTopologicalKNeg (𝕜 : Type v) [NontriviallyNormedField 𝕜] (n : ℕ) (X : Type u)
-    [TopologicalSpace X] (Y : Set X) : Type (max u v) :=
-  RelativeTopologicalKZero 𝕜 (X × (Fin n → unitInterval)) (relativeCubeBoundary n Y)
+universe u u' v
 
 namespace RelativeTopologicalKNeg
 
 open RelativeTopologicalKZero
-
-section Functoriality
-
-variable (𝕜 : Type v) [NontriviallyNormedField 𝕜] (n : ℕ) {X : Type u} [TopologicalSpace X]
-  {X' : Type u'} [TopologicalSpace X'] {X'' : Type u''} [TopologicalSpace X'']
-  {Y Z : Set X} {Y' : Set X'} {Y'' : Set X''}
-
-/-- The homomorphism `K⁻ⁿ(X', Y') → K⁻ⁿ(X, Y)` induced by a map of pairs `(X, Y) → (X', Y')`:
-pullback along its product with the identity of the cube. -/
-noncomputable def pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y') :
-    RelativeTopologicalKNeg 𝕜 n X' Y' →+ RelativeTopologicalKNeg 𝕜 n X Y :=
-  RelativeTopologicalKZero.pullback 𝕜 (f.prodMap (.id _)) (mapsTo_prodMap_relativeCubeBoundary hf)
-
-/-- The defining formula of `TauCeti.RelativeTopologicalKNeg.pullback`. -/
-theorem pullback_def (f : C(X, X')) (hf : Set.MapsTo f Y Y') :
-    pullback 𝕜 n f hf =
-      RelativeTopologicalKZero.pullback 𝕜 (f.prodMap (.id _))
-        (mapsTo_prodMap_relativeCubeBoundary hf) :=
-  (rfl)
-
-@[simp]
-theorem pullback_id : pullback 𝕜 n (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id _ :=
-  RelativeTopologicalKZero.pullback_id 𝕜 _ _
-
-@[simp]
-theorem pullback_pullback (g : C(X', X'')) (hg : Set.MapsTo g Y' Y'') (f : C(X, X'))
-    (hf : Set.MapsTo f Y Y') (z : RelativeTopologicalKNeg 𝕜 n X'' Y'') :
-    pullback 𝕜 n f hf (pullback 𝕜 n g hg z) = pullback 𝕜 n (g.comp f) (hg.comp hf) z :=
-  RelativeTopologicalKZero.pullback_pullback _ _ _ _ z
-
-variable (Y) in
-/-- In degree `0` the group `K⁻⁰(X, Y)` is `K(X, Y)`, by pullback along `x ↦ (x, default)`. -/
-noncomputable def zeroEquiv :
-    RelativeTopologicalKNeg 𝕜 0 X Y ≃+ RelativeTopologicalKZero 𝕜 X Y :=
-  pullbackAddEquiv 𝕜 (Homeomorph.prodUnique X (Fin 0 → unitInterval)).symm
-    fun _ ↦ prodUnique_symm_mem_relativeCubeBoundary_iff
-
-/-- The identification `K⁻⁰(X, Y) ≃ K(X, Y)` is pullback along `x ↦ (x, default)`. -/
-theorem zeroEquiv_apply (z : RelativeTopologicalKNeg 𝕜 0 X Y) :
-    zeroEquiv 𝕜 Y z = RelativeTopologicalKZero.pullback 𝕜
-      (Homeomorph.prodUnique X (Fin 0 → unitInterval)).symm.toContinuousMap
-      mapsTo_prodUnique_symm_relativeCubeBoundary z :=
-  pullbackAddEquiv_apply _ _ z
-
-/-- The identification `K⁻⁰(X, Y) ≃ K(X, Y)` is natural for maps of pairs. -/
-@[simp]
-theorem zeroEquiv_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y')
-    (z : RelativeTopologicalKNeg 𝕜 0 X' Y') :
-    zeroEquiv 𝕜 Y (pullback 𝕜 0 f hf z) =
-      RelativeTopologicalKZero.pullback 𝕜 f hf (zeroEquiv 𝕜 Y' z) := by
-  rw [zeroEquiv_apply, zeroEquiv_apply, pullback_def]
-  -- Both composites `X → X' × [0, 1]⁰` are `x ↦ (f x, default)`.
-  exact (RelativeTopologicalKZero.pullback_pullback _ _ _ _ z).trans
-    (RelativeTopologicalKZero.pullback_pullback _ mapsTo_prodUnique_symm_relativeCubeBoundary f hf
-      z).symm
-
-/-- The identification `K⁻⁰(X, Y) ≃ K(X, Y)` is compatible with passing to a smaller subset. -/
-@[simp]
-theorem zeroEquiv_mapOfSubset (h : Z ⊆ Y) (z : RelativeTopologicalKNeg 𝕜 0 X Y) :
-    zeroEquiv 𝕜 Z (mapOfSubset 𝕜 (relativeCubeBoundary_mono h) z) =
-      mapOfSubset 𝕜 h (zeroEquiv 𝕜 Y z) := by
-  rw [zeroEquiv_apply, zeroEquiv_apply, pullback_mapOfSubset, mapOfSubset_pullback]
-
-end Functoriality
 
 section LongExact
 
@@ -152,9 +77,8 @@ theorem exact_mapOfSubset_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
     Function.Exact (mapOfSubset 𝕜 (relativeCubeBoundary_mono hZY))
       (pullback 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)) := by
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
-  have : CompactSpace (relativeCubeBoundary n Y) :=
-    isCompact_iff_compactSpace.1 (isClosed_relativeCubeBoundary hY).isCompact
-  -- By definition `TauCeti.RelativeTopologicalKNeg.pullback` is pullback along this product map.
+  have := compactSpace_relativeCubeBoundary (n := n) hY
+  rw [pullback_def 𝕜 n (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)]
   refine exact_mapOfSubset_pullback_of_bijOn (isClosed_relativeCubeBoundary hZ)
     (relativeCubeBoundary_mono hZY) ((ContinuousMap.subtypeVal Y).prodMap (.id _))
       (mapsTo_prodMap_relativeCubeBoundary (Set.mapsTo_preimage _ Z))
@@ -171,8 +95,7 @@ theorem pullback_cubeSplitLastSubset_bijective (n : ℕ) (hY : IsClosed Y) (hZ :
     Function.Bijective (RelativeTopologicalKZero.pullback 𝕜 (cubeSplitLastSubset n Y)
       (mapsTo_cubeSplitLastSubset (Z := Z))) := by
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
-  have : CompactSpace (relativeCubeBoundary n Y) :=
-    isCompact_iff_compactSpace.1 (isClosed_relativeCubeBoundary hY).isCompact
+  have := compactSpace_relativeCubeBoundary (n := n) hY
   refine pullback_bijective_of_bijOn _ _ (isClosed_relativeCylinderBoundary
     ((isClosed_relativeCubeBoundary hZ).preimage continuous_subtypeVal))
       bijOn_cubeSplitLastSubset
@@ -225,19 +148,19 @@ theorem exact_pullback_connecting (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) 
     (Y := relativeCubeBoundary (n + 1) Z)
     (Y' := relativeCylinderBoundary (relativeCubeBoundary n Z)) he
   let e₂ := AddEquiv.ofBijective _ (pullback_cubeSplitLastSubset_bijective (𝕜 := 𝕜) n hY hZ)
+  rw [pullback_def 𝕜 (n + 1) (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)]
   refine (Function.Exact.iff_of_ladder_addEquiv e₁ e₂ (.refl _) ?_ ?_).2
-    (exact_pullback_cylinderInclusion_connecting (isClosed_relativeCubeBoundary hY)
+    (exact_pullback_subsetCylinderInclusion_connecting (isClosed_relativeCubeBoundary hY)
       (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY))
-  · -- Both composites `Y × [0, 1]ⁿ⁺¹ → (X × [0, 1]ⁿ) × [0, 1]` split off the last coordinate. By
-    -- definition `TauCeti.RelativeTopologicalKNeg.pullback` is a pullback, so the composites of
-    -- pullbacks are combined by unification.
-    refine AddMonoidHom.ext fun z ↦ (congrArg (pullback 𝕜 (n + 1) _ _)
+  · -- Both composites `Y × [0, 1]ⁿ⁺¹ → (X × [0, 1]ⁿ) × [0, 1]` split off the last coordinate.
+    refine AddMonoidHom.ext fun z ↦ (congrArg (RelativeTopologicalKZero.pullback 𝕜 _ _)
       (pullbackAddEquiv_apply _ he z)).trans ?_
     exact (RelativeTopologicalKZero.pullback_pullback _ _ _ _ z).trans <|
       (DFunLike.congr_fun
-        (pullback_congr (cylinderInclusion_comp_cubeSplitLastSubset n Y).symm _ _) z).trans <|
-          (RelativeTopologicalKZero.pullback_pullback (cylinderInclusion (relativeCubeBoundary n Y))
-            (mapsTo_cylinderInclusion_coneBoundary.mono_right
+        (pullback_congr (subsetCylinderInclusion_comp_cubeSplitLastSubset n Y).symm _ _) z).trans <|
+          (RelativeTopologicalKZero.pullback_pullback
+            (subsetCylinderInclusion (relativeCubeBoundary n Y))
+            (mapsTo_subsetCylinderInclusion_coneBoundary.mono_right
               coneBoundary_subset_relativeCylinderBoundary) _
               mapsTo_cubeSplitLastSubset z).symm
   · exact AddMonoidHom.ext fun w ↦ connecting_pullback_cubeSplitLastSubset n hY hZ hZY w
@@ -275,7 +198,7 @@ theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [Co
     rw [pullback_def, RelativeTopologicalKZero.pullback_pullback,
       RelativeTopologicalKZero.pullback_pullback]
     exact DFunLike.congr_fun (pullback_congr h _ _) w
-  rw [key, connecting_pullback_cubeSplitLastSubset]
+  rw [key, connecting_pullback_cubeSplitLastSubset, pullback_def]
   exact RelativeTopologicalKZero.connecting_naturality _ _ _ _ _ _ _ _
     (mapsTo_prodMap_relativeCubeBoundary hfZ) w
 
