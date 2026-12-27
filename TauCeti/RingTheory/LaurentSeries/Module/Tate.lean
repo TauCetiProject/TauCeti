@@ -165,7 +165,7 @@ private theorem bijective_prod : Function.Bijective ((negPart R V).prod (nonnegP
     refine ⟨of R (ofSuppBddBelow f hf), Prod.ext ?_ ?_⟩
     · ext n
       simp [negPart_apply, f, show (-1 - (n : ℤ)) < 0 by omega]
-    · refine (DiscreteDual.linearEquiv R _).injective (Finsupp.lhom_ext fun n φ ↦ ?_)
+    · refine DiscreteDual.ext_finsupp fun n φ ↦ ?_
       simp [nonnegPart_single, f, show ¬ (n : ℤ) < 0 by omega]
 
 /-- A series depends continuously on its two parts: it lies in `t ^ a V⟦t⟧` when its coefficients of

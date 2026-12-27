@@ -9,6 +9,7 @@ public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.DiscreteDual
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Tate.Lattice
 import Mathlib.Topology.Algebra.IsUniformGroup.Constructions
 import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import Mathlib.Topology.Algebra.Module.TransferInstance
 import TauCeti.Topology.Algebra.LinearTopology
 
 /-!
@@ -234,12 +235,8 @@ theorem isElementaryTate_of_equiv_prod {P Q : Type*} [AddCommGroup P] [Module R 
       refine sub_eq_zero.mp ((Module.forall_dual_apply_eq_zero_iff R _).mp fun φ ↦ ?_)
       have := congr_fun h (e.symm (0, (DiscreteDual.linearEquiv R Q).symm φ))
       simpa [sub_eq_zero] using this
-  let _ : TopologicalSpace (Shrink.{max u v} P) := ⊥
-  have : DiscreteTopology (Shrink.{max u v} P) := ⟨rfl⟩
-  let eP : P ≃L[R] Shrink.{max u v} P :=
-    { (Shrink.linearEquiv R P).symm with
-      continuous_toFun := continuous_of_discreteTopology
-      continuous_invFun := continuous_of_discreteTopology }
+  let eP := (Shrink.continuousLinearEquiv.{max u v} R P).symm
+  have : DiscreteTopology (Shrink.{max u v} P) := eP.toHomeomorph.discreteTopology
   exact isElementaryTate_iff.mpr ⟨Shrink.{max u v} P, Shrink.{max u v} Q, _, _, _, _, _,
     inferInstance, inferInstance, inferInstance,
     ⟨e.trans (eP.prodCongr (DiscreteDual.dualMapEquiv (Shrink.linearEquiv R Q)))⟩⟩
@@ -357,12 +354,8 @@ theorem IsTate.completeSpace [UniformSpace M] [IsUniformAddGroup M] [IsTate R M]
   obtain ⟨I, J, t, ht, i, r, h⟩ := IsTate.exists_free_retract R M
   obtain rfl : t = ⊥ := ht.eq_bot
   let _ : UniformSpace (I →₀ R) := ⊥
-  have : IsUniformAddGroup (I →₀ R) := inferInstance
-  have hri : Function.LeftInverse r i := ContinuousLinearMap.leftInverse_of_comp h
-  have hi : IsUniformInducing i := AddMonoidHom.isUniformInducing_of_isInducing
-    (hri.isEmbedding r.continuous i.continuous).isInducing
-  exact (completeSpace_iff_isComplete_range hi).mpr
-    (hri.isClosed_range r.continuous i.continuous).isComplete
+  exact .of_comp_eq_id r i (ContinuousLinearMap.leftInverse_of_comp h).comp_eq_id r.continuous
+    i.uniformContinuous
 
 end Properties
 

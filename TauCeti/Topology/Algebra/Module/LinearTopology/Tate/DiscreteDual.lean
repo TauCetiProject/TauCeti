@@ -97,6 +97,12 @@ theorem linearEquiv_symm_apply (f : Module.Dual R Q) (q : Q) :
 @[ext]
 theorem ext {f g : DiscreteDual R Q} (h : ∀ q, f q = g q) : f = g := DFunLike.ext f g h
 
+/-- Two functionals on `J →₀ M` which agree on each `Finsupp.single j m` are equal. -/
+@[ext high]
+theorem ext_finsupp {J M : Type*} [AddCommGroup M] [Module R M] {f g : DiscreteDual R (J →₀ M)}
+    (h : ∀ j m, f (.single j m) = g (.single j m)) : f = g :=
+  (linearEquiv R _).injective (Finsupp.lhom_ext h)
+
 instance : IsZeroApply (DiscreteDual R Q) where
 
 instance : IsAddApply (DiscreteDual R Q) where
