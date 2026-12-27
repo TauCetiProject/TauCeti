@@ -88,21 +88,22 @@ points of the latter over `T ⟶ Y` are the points of the former over `T ⟶ Y �
 @[implicit_reducible]
 def pullbackAction : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
     𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
-  AddModObj.ofBijective (map_add_comp_symmetricAlgebraRelativeSpecOverMap F g)
+  AddModObj.ofBijective (map_add_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
     (bijective_map_comp_gradedRelativeSpecOverMap A g)
 
 /-- The projections from the base changes of `𝕍(F)` and of the cone are compatible with the
 pulled-back action. -/
 lemma isCompatibleAlong_pullbackAction :
     letI := pullbackAction F A g
-    IsCompatibleAlong (symmetricAlgebraRelativeSpecOverMap F g) (gradedRelativeSpecOverMap A g) :=
+    IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
+      (gradedRelativeSpecOverMap A g) :=
   AddModObj.isCompatibleAlong_ofBijective _ _
 
 variable {F A g} in
 /-- An action which is compatible with the given action of `𝕍(F)` is the pulled-back action. -/
 lemma eq_pullbackAction (m : AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A))
-    (h : IsCompatibleAlong (symmetricAlgebraRelativeSpecOverMap F g)
+    (h : IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
       (gradedRelativeSpecOverMap A g)) : m = pullbackAction F A g :=
   _root_.CategoryTheory.AddModObj.ext_of_isCompatibleAlong
     (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1) _ _ h
@@ -112,7 +113,8 @@ end Action
 
 variable {F A g} [AddModObj 𝕍(F) 𝐒(A)] [AddModObj 𝕍((QuasicoherentSheaf.pullback g).obj F)
   𝐒((GradedQuasicoherentAlgebra.pullback g).obj A)]
-  (h : IsCompatibleAlong (symmetricAlgebraRelativeSpecOverMap F g) (gradedRelativeSpecOverMap A g))
+  (h : IsCompatibleAlong (relativeSpecSymmetricAlgebraPullbackFst g F)
+    (gradedRelativeSpecOverMap A g))
 
 include h in
 /-- If `𝕍(F)` acts on the cone by a morphism of cones, then so does its base change on the base
@@ -123,7 +125,7 @@ lemma smulVAddDistribClass_of_isCompatibleAlong
       𝐒((GradedQuasicoherentAlgebra.pullback g).obj A) :=
   h.smulVAddDistribClass (fun T ↦ (bijective_map_comp_gradedRelativeSpecOverMap A g T).1)
     (AffineSpace.asOverMap PUnit.{u + 1} g)
-    (map_smul_comp_symmetricAlgebraRelativeSpecOverMap F g)
+    (map_smul_comp_relativeSpecSymmetricAlgebraPullbackFst g F)
     (map_smul_comp_gradedRelativeSpecOverMap A g)
 
 /-- The morphism from the quotient stack `[g^* C / g^* E]` over `Y` to the base change along
@@ -142,8 +144,8 @@ equivalences. -/
 theorem isEquivalence_baseChange_app (T : Over Y) :
     ((baseChange h).app (.mk (op T))).toFunctor.IsEquivalence :=
   Over.addActionQuotient.isEquivalence_baseChange_app g h
-    (isPullback_symmetricAlgebraRelativeSpecOverMap F g) (isPullback_gradedRelativeSpecOverMap A g)
-    T
+    (isPullback_relativeSpecSymmetricAlgebraPullbackFst g F)
+    (isPullback_gradedRelativeSpecOverMap A g) T
 
 /-- The equivalence between the quotient stack `[g^* C / g^* E]` and the base change of the quotient
 stack `[C/E]`. -/
@@ -152,7 +154,8 @@ def baseChangeEquivalence : Bicategory.Equivalence
       ((GradedQuasicoherentAlgebra.pullback g).obj A))
     ((Over.map g).op.toPseudofunctor.comp (coneQuotient F A)) :=
   Over.addActionQuotient.baseChangeEquivalence g h
-    (isPullback_symmetricAlgebraRelativeSpecOverMap F g) (isPullback_gradedRelativeSpecOverMap A g)
+    (isPullback_relativeSpecSymmetricAlgebraPullbackFst g F)
+    (isPullback_gradedRelativeSpecOverMap A g)
 
 /-- The equivalence `baseChangeEquivalence` is given by `baseChange`. -/
 @[simp]

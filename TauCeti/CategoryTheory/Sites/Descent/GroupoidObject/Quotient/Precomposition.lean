@@ -69,16 +69,13 @@ topology. -/
 lemma isLocalEquivalence_of_bijective {C : Type u} [Category.{v} C] {G G' : GroupoidObject.{w} C}
     (F : Hom G G') (hX : ∀ U, Function.Bijective (F.homX.app U))
     (hR : ∀ U, Function.Bijective (F.homR.app U)) (J : GrothendieckTopology C) :
-    F.IsLocalEquivalence J where
-  isRestriction := F.isRestriction_iff.2 fun U x y r' hs ht ↦ by
+    F.IsLocalEquivalence J := by
+  have hF : F.IsRestriction := F.isRestriction_iff.2 fun U x y r' hs ht ↦ by
     obtain ⟨r, rfl⟩ := (hR U).2 r'
     exact ⟨r, ⟨rfl, (hX U).1 ((F.s_homR r).symm.trans hs), (hX U).1 ((F.t_homR r).symm.trans ht)⟩,
       fun q hq ↦ (hR U).1 hq.1⟩
-  exists_covering {U} y := by
-    obtain ⟨x, hx⟩ := (hX _).2 y
-    refine ⟨⊤, J.top_mem _, fun V f _ ↦
-      ⟨G.X.map f.op x, G'.e.app _ (G'.X.map f.op y), ?_, G'.t_e _⟩⟩
-    rw [G'.s_e, NatTrans.naturality_apply, hx]
+  have := Presheaf.isLocallySurjective_of_surjective J F.homX fun U ↦ (hX U).2
+  exact hF.isLocalEquivalence
 
 end TauCeti.CategoryTheory.GroupoidObject.Hom
 
