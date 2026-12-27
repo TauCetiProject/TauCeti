@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Filtration
 import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Order.Directed
 
@@ -67,25 +68,18 @@ by the vectors of `B` it contains. No finiteness of `V` is needed. -/
 theorem exists_linearIndepOn_span_inter_eq_of_antitone (F : ℕ → Submodule K V) (hF : Antitone F)
     (N : ℕ) (hN : F N = ⊥) (S : Set V) (hS : ∀ k, Submodule.span K (S ∩ F k) = F k) :
     ∃ B ⊆ S, LinearIndepOn K id B ∧ ∀ k, Submodule.span K (B ∩ F k) = F k := by
-  induction N generalizing F with
-  | zero =>
-    refine ⟨∅, Set.empty_subset S, linearIndepOn_empty K id, fun k ↦ ?_⟩
-    have hk : F k = ⊥ := le_bot_iff.mp (hN ▸ hF k.zero_le)
-    simp [hk]
-  | succ N ih =>
-    -- Take such a set `B₁` for the shifted chain `k ↦ F (k + 1)`, keep its part in `F 1`, and
-    -- extend that part to a basis of `F 0` drawn from `S ∩ F 0`.
-    obtain ⟨B₁, hB₁S, hB₁, hB₁F⟩ := ih (fun k ↦ F (k + 1)) (fun _ _ h ↦ hF (by omega)) hN
-      (fun k ↦ hS (k + 1))
-    obtain ⟨B, hBt, hB₁B, htB, hB⟩ := exists_linearIndepOn_id_extension
-      (hB₁.mono Set.inter_subset_left) (Set.inter_subset_inter hB₁S (hF (Nat.zero_le 1)))
-    refine ⟨B, fun x hx ↦ (hBt hx).1, hB, fun k ↦
-      le_antisymm (Submodule.span_le.mpr Set.inter_subset_right) ?_⟩
-    rcases k with _ | k
-    · rw [Set.inter_eq_left.mpr fun x hx ↦ (hBt hx).2]
-      exact (hS 0).ge.trans (Submodule.span_le.mpr htB)
-    · exact (hB₁F k).ge.trans
-        (Submodule.span_mono fun x hx ↦ ⟨hB₁B ⟨hx.1, hF (by omega) hx.2⟩, hx.2⟩)
+  -- Select along the increasing chain of index sets `S ∩ F N ⊆ ⋯ ⊆ S ∩ F 0`.
+  obtain ⟨B, hBt, hB, -, hBF⟩ := exists_linearIndepOn_inter_span_eq (K := K) id
+    (fun i : Fin (N + 1) ↦ S ∩ F (N - i))
+    (fun _ _ h ↦ Set.inter_subset_inter_right S (hF (Nat.sub_le_sub_left h N)))
+    (S ∩ F 0) (fun _ ↦ Set.inter_subset_inter_right S (hF (Nat.zero_le _)))
+  refine ⟨B, fun x hx ↦ (hBt hx).1, hB, fun k ↦
+    le_antisymm (Submodule.span_le.mpr Set.inter_subset_right) ?_⟩
+  rcases le_or_gt k N with hk | hk
+  · have hBk := hBF ⟨N - k, by omega⟩
+    simp only [Set.image_id, Nat.sub_sub_self hk, hS] at hBk
+    exact hBk.ge.trans (Submodule.span_mono (Set.inter_subset_inter_right B Set.inter_subset_right))
+  · simp [le_bot_iff.mp (hN ▸ hF hk.le)]
 
 /-- **Adapted bases drawn from a spanning set.** Let `F` be a finite descending filtration of a
 finite-dimensional vector space, with `F 0 = ⊤` and `F N = ⊥`, and let `S` be a set such that
