@@ -382,7 +382,7 @@ private theorem isCompletelyMonotoneOnIoi_deriv_bernsteinLevyJumpExponent
 
 /-- Every Levy jump exponent is a Bernstein function. No condition at the origin is needed, because
 an atom at zero contributes the identically zero jump kernel. When `min 1 x` is not `μ`-integrable,
-the jump exponent is `0` on `[0, ∞)` by convention. -/
+the statement holds by the junk value of the integral: the jump exponent is `0` on `[0, ∞)`. -/
 theorem isBernsteinFunction_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
     IsBernsteinFunction (bernsteinLevyJumpExponent μ) := by
   by_cases hμ : Integrable (fun x : ℝ≥0 => min 1 (x : ℝ)) μ
@@ -400,7 +400,9 @@ theorem isBernsteinFunction_bernsteinLevyJumpExponent (μ : Measure ℝ≥0) :
     fun t ht => bernsteinLevyJumpExponent_nonneg μ ht, hderiv⟩
 
 /-- Nonnegative killing and drift coefficients together with any jump measure give a Bernstein
-function by the Levy--Khintchine formula. -/
+function by the Levy--Khintchine formula. When `min 1 x` is not `μ`-integrable, the statement holds
+by the junk value of the integral: the jump exponent is `0` on `[0, ∞)`, and only the killing and
+drift terms remain there. -/
 theorem isBernsteinFunction_bernsteinLevyKhintchineExponent (μ : Measure ℝ≥0) {a b : ℝ}
     (ha : 0 ≤ a) (hb : 0 ≤ b) :
     IsBernsteinFunction (bernsteinLevyKhintchineExponent a b μ) := by
