@@ -1,0 +1,93 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
+public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
+
+/-!
+# The centralizer in a Lie group of a set of the Lie algebra
+
+For a set `S` of elements of the Lie algebra `𝔤` of a Lie group `G`, the subgroup
+`Z_G(S) = {g ∈ G | Ad_g X = X for all X ∈ S}` is closed, and its Lie algebra is the centralizer
+`{Z ∈ 𝔤 | [Z, X] = 0 for all X ∈ S}` of `S`. For one element `S = {Y}` it is the stabilizer of `Y`
+under the adjoint representation (`TauCeti.Lie.adjointCentralizer_singleton`).
+
+## Main definitions
+
+* `TauCeti.Lie.adjointCentralizer`: the subgroup `Z_G(S)`.
+
+## Main results
+
+* `TauCeti.Lie.isClosed_adjointCentralizer`: `Z_G(S)` is closed.
+* `TauCeti.Lie.mem_lieSubalgebraOfSubgroup_adjointCentralizer`: the Lie algebra of `Z_G(S)` is the
+  centralizer of `S`.
+-/
+
+public noncomputable section
+
+open scoped ContDiff Manifold
+
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+namespace TauCeti.Lie
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {G : Type*} [TopologicalSpace G]
+  [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+/-- **The centralizer in `G` of a set `S` of the Lie algebra**: the subgroup
+`Z_G(S) = {g ∈ G | Ad_g X = X for all X ∈ S}`. -/
+def adjointCentralizer (S : Set (LeftInvariantDerivation I G)) : Subgroup G where
+  carrier := {g | ∀ X ∈ S, Ad (I := I) g X = X}
+  mul_mem' {g h} hg hh X hX := by rw [map_mul, mul_apply_eq_comp, hh X hX, hg X hX]
+  one_mem' X _ := by rw [map_one, one_apply_eq_self]
+  inv_mem' {g} hg X hX := by
+    have h : Ad (I := I) g⁻¹ (Ad (I := I) g X) = X := by
+      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+    rwa [hg X hX] at h
+
+variable {S T : Set (LeftInvariantDerivation I G)} {g : G}
+
+@[simp]
+theorem mem_adjointCentralizer : g ∈ adjointCentralizer S ↔ ∀ X ∈ S, Ad (I := I) g X = X :=
+  Iff.rfl
+
+/-- A larger set has a smaller centralizer. -/
+theorem adjointCentralizer_anti (h : S ⊆ T) : adjointCentralizer T ≤ adjointCentralizer S :=
+  fun _ hg X hX ↦ hg X (h hX)
+
+variable [T2Space G]
+
+/-- The centralizer of one element is its stabilizer under the adjoint representation. -/
+theorem adjointCentralizer_singleton (Y : LeftInvariantDerivation I G) :
+    adjointCentralizer {Y} =
+      (continuousAdjointRepresentation (I := I) (G := G)).toRepresentation.stabilizer Y := by
+  ext g
+  rw [mem_stabilizer_continuousAdjointRepresentation_iff, mem_adjointCentralizer,
+    Set.forall_mem_singleton]
+
+/-- **The centralizer of a set of the Lie algebra is a closed subgroup.** -/
+theorem isClosed_adjointCentralizer (S : Set (LeftInvariantDerivation I G)) :
+    IsClosed (adjointCentralizer S : Set G) := by
+  have h : (adjointCentralizer S : Set G) = ⋂ X ∈ S, {g : G | Ad (I := I) g X = X} := by
+    ext g
+    simp
+  rw [h]
+  exact isClosed_biInter fun X _ ↦ isClosed_eq
+    ((contMDiff_Ad_apply (I := I) (G := G)).continuous.comp
+      (continuous_id.prodMk continuous_const)) continuous_const
+
+/-- **The Lie algebra of `Z_G(S)`** is the centralizer of `S` in the Lie algebra of `G`. -/
+@[simp]
+theorem mem_lieSubalgebraOfSubgroup_adjointCentralizer {Z : LeftInvariantDerivation I G} :
+    Z ∈ lieSubalgebraOfSubgroup (I := I) (adjointCentralizer S) ↔ ∀ X ∈ S, ⁅Z, X⁆ = 0 := by
+  simp only [mem_lieSubalgebraOfSubgroup (isClosed_adjointCentralizer S), mem_adjointCentralizer,
+    ← Ad_lieExp_smul_apply_eq_self_iff]
+  exact ⟨fun h X hX s ↦ h s X hX, fun h s X hX ↦ h X hX s⟩
+
+end TauCeti.Lie
