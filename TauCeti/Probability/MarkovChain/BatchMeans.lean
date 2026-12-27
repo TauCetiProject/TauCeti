@@ -159,28 +159,6 @@ section Consistency
 
 variable [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S] {κ : Kernel S S}
 
-omit [Fintype S] in
-/-- Every function of two coordinates of the path is bounded. -/
-private theorem memLp_top_comp_eval_eval [Finite S] (F : S → S → ℝ) (i j : ℕ)
-    (μ : Measure (ℕ → S)) :
-    MemLp (fun ω : ℕ → S ↦ F (ω i) (ω j)) ⊤ μ := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S ↦ ‖F p.1 p.2‖
-  have hF : Measurable (Function.uncurry F ∘ fun ω : ℕ → S ↦ (ω i, ω j)) :=
-    (measurable_of_finite _).comp ((measurable_pi_apply i).prodMk (measurable_pi_apply j))
-  exact memLp_top_of_bound (f := fun ω : ℕ → S ↦ F (ω i) (ω j)) hF.aestronglyMeasurable C
-    (ae_of_all _ fun ω ↦ hC (ω i, ω j))
-
-omit [Fintype S] in
-/-- A function of the states at the times `j` and `j + 1` is known at time `j + 1`. -/
-private theorem stronglyMeasurable_piLE_succ [Finite S] (F : S → S → ℝ) (j : ℕ) :
-    StronglyMeasurable[Filtration.piLE (j + 1)] fun ω : ℕ → S ↦ F (ω j) (ω (j + 1)) := by
-  have hF : Measurable[Filtration.piLE (j + 1)]
-      (Function.uncurry F ∘ fun ω : ℕ → S ↦ (ω j, ω (j + 1))) :=
-    (measurable_of_finite _).comp
-      (((Filtration.adapted_piLE j).mono (Filtration.piLE.mono j.le_succ) le_rfl).prodMk
-        (Filtration.adapted_piLE (j + 1)))
-  exact hF.stronglyMeasurable
-
 /-- The martingale difference `g (X (j + 1)) - (P g) (X j)`. -/
 private def increment (κ : Kernel S S) (g : S → ℝ) (j : ℕ) (ω : ℕ → S) : ℝ :=
   g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)
