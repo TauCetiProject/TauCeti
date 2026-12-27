@@ -248,20 +248,24 @@ theorem hasDerivAt_log_huberLeastFavorableDensity {ε k : ℝ} (hε : ε < 1) (h
   convert (hasDerivAt_huberLeastFavorableDensity ε hk x).log hpos using 1
   field_simp
 
-/-- The Huber least favourable density is continuous for `k ≥ 0`. -/
+/-- The Huber least favourable density is continuous. -/
 @[fun_prop]
-theorem continuous_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 ≤ k) :
-    Continuous (huberLeastFavorableDensity ε k) :=
-  continuous_iff_continuousAt.2 fun x ↦
-    (hasDerivAt_huberLeastFavorableDensity ε hk x).continuousAt
+theorem continuous_huberLeastFavorableDensity (ε k : ℝ) :
+    Continuous (huberLeastFavorableDensity ε k) := by
+  rcases lt_or_ge k 0 with hk | hk
+  · have hEq : huberLeastFavorableDensity ε k =
+        fun x ↦ (1 - ε) * (gaussianPDFReal 0 1 k * Real.exp (k ^ 2 - k * |x|)) :=
+      funext fun x ↦ huberLeastFavorableDensity_of_lt_abs (hk.trans_le (abs_nonneg x))
+    rw [hEq]
+    fun_prop
+  · exact continuous_iff_continuousAt.2 fun x ↦
+      (hasDerivAt_huberLeastFavorableDensity ε hk x).continuousAt
 
 /-- The Huber least favourable density is measurable. -/
 @[fun_prop]
 theorem measurable_huberLeastFavorableDensity (ε k : ℝ) :
-    Measurable (huberLeastFavorableDensity ε k) := by
-  unfold huberLeastFavorableDensity
-  exact measurable_const.mul (Measurable.ite (measurableSet_le continuous_abs.measurable
-    measurable_const) (measurable_gaussianPDFReal 0 1) (by fun_prop))
+    Measurable (huberLeastFavorableDensity ε k) :=
+  (continuous_huberLeastFavorableDensity ε k).measurable
 
 /-- The Huber least favourable measure is symmetric about `0`. -/
 @[simp]
@@ -344,7 +348,7 @@ theorem integrable_huberLeastFavorableDensity (ε : ℝ) {k : ℝ} (hk : 0 < k) 
     IntegrableOn.congr_fun ((integrableOn_exp_mul_Ioi (neg_lt_zero.2 hk) k).const_mul _)
       (huberLeastFavorableDensity_eqOn_Ioi ε hk).symm measurableSet_Ioi
   have hIcc : IntegrableOn (huberLeastFavorableDensity ε k) (Icc 0 k) :=
-    (continuous_huberLeastFavorableDensity ε hk.le).continuousOn.integrableOn_Icc
+    (continuous_huberLeastFavorableDensity ε k).continuousOn.integrableOn_Icc
   have hpos : IntegrableOn (huberLeastFavorableDensity ε k) (Ioi 0) :=
     (hIcc.union hIoi).mono_set (Ioi_subset_Ici_self.trans Ici_subset_Icc_union_Ioi)
   have heven : (fun x ↦ huberLeastFavorableDensity ε k |x|) = huberLeastFavorableDensity ε k :=
@@ -605,7 +609,7 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
     have hcont : Continuous (deriv g₀) := by
       have : deriv g₀ = fun x ↦ -huberScore k x * g₀ x := funext fun x ↦ (hg₀_deriv x).deriv
       rw [this]
-      exact (continuous_huberScore k).neg.mul (continuous_huberLeastFavorableDensity ε hk)
+      exact (continuous_huberScore k).neg.mul (continuous_huberLeastFavorableDensity ε k)
     exact (contDiff_one_iff_deriv.2
       ⟨fun x ↦ (hg₀_deriv x).differentiableAt, hcont⟩).contDiffOn.absolutelyContinuousOnInterval
   have hψ_deriv : ∀ᵐ t, HasDerivAt ψ (deriv ψ t) t :=
@@ -620,7 +624,7 @@ theorem integral_deriv_huberLeastFavorableMeasure (ε : ℝ) {k : ℝ} (hk : 0 �
   have hg₀'ψ : Integrable (fun x ↦ (-huberScore k x * g₀ x) * ψ x) := by
     refine (hg₀ψ.norm.const_mul k).mono'
       ((((continuous_huberScore k).neg.mul
-        (continuous_huberLeastFavorableDensity ε hk)).mul hψcont).aestronglyMeasurable)
+        (continuous_huberLeastFavorableDensity ε k)).mul hψcont).aestronglyMeasurable)
       (.of_forall fun x ↦ ?_)
     rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_mul, abs_mul, abs_neg, mul_assoc, ← abs_mul]
     exact mul_le_mul_of_nonneg_right (abs_huberScore_le hk x) (abs_nonneg _)
