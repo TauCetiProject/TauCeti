@@ -548,11 +548,13 @@ private theorem minimum_cost_iff {A B S : Finset (Fin 6)} (hA : 4 ∉ A) :
     refine isMinimum_iff.mpr ⟨hS, fun T _ ↦ ?_⟩
     simp [cost, h4]
 
-private theorem smallest_cost {A B : Finset (Fin 6)}
-    (hAB : Disjoint A B) (hA : 4 ∉ A) : smallest submodular_cost hAB = A := by
-  apply (smallest_eq_iff submodular_cost hAB).mpr
-  exact ⟨(minimum_cost_iff hA).mpr ⟨isAdmissible_self hAB, hA⟩,
-    fun S hS ↦ hS.admissible.subset⟩
+private theorem smallest_cost {A B : Finset (Fin 6)} (hAB : Disjoint A B) :
+    smallest submodular_cost hAB = A := by
+  refine (smallest_eq_iff submodular_cost hAB).mpr
+    ⟨isMinimum_iff.mpr ⟨isAdmissible_self hAB, fun T hT ↦ ?_⟩, fun S hS ↦ hS.admissible.subset⟩
+  by_cases hA : 4 ∈ A
+  · simp [cost, hA, hT.subset hA]
+  · simp [cost, hA]
 
 private theorem largest_cost {A B : Finset (Fin 6)}
     (hAB : Disjoint A B) (hA : 4 ∉ A) :
@@ -591,7 +593,7 @@ example (S : Finset (Fin 6)) :
   · rintro (rfl | rfl) <;> decide
 
 example : smallest submodular_cost (A := {0, 1}) (B := {2, 3}) (by decide) = {0, 1} :=
-  smallest_cost (by decide) (by decide)
+  smallest_cost (by decide)
 
 example : largest submodular_cost (A := {0, 1}) (B := {2, 3}) (by decide) = {0, 1, 5} := by
   rw [largest_cost _ (by decide)]
@@ -599,14 +601,14 @@ example : largest submodular_cost (A := {0, 1}) (B := {2, 3}) (by decide) = {0, 
 
 -- The same formulas include empty source sets, empty sink sets, and both empty.
 example : smallest submodular_cost (A := ∅) (B := {2, 3}) (by simp) = ∅ :=
-  smallest_cost (by simp) (by simp)
+  smallest_cost (by simp)
 
 example : largest submodular_cost (A := {0, 1}) (B := ∅) (by simp) = {0, 1, 2, 3, 5} := by
   rw [largest_cost _ (by decide)]
   decide
 
 example : smallest submodular_cost (A := ∅) (B := ∅) (by simp) = ∅ :=
-  smallest_cost (by simp) (by simp)
+  smallest_cost (by simp)
 
 example : largest submodular_cost (A := ∅) (B := ∅) (by simp) = {0, 1, 2, 3, 5} := by
   rw [largest_cost _ (by simp)]
