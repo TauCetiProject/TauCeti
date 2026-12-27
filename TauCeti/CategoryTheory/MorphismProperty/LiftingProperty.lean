@@ -157,12 +157,9 @@ the morphisms of `T` exactly when its image under the left adjoint has the left 
 property against `T`. -/
 lemma llp_strictMap (T : MorphismProperty D) :
     (T.strictMap G).llp = T.llp.inverseImage F := by
-  ext A B i
-  constructor
-  · intro hi X Y p hp
-    exact (adj.hasLiftingProperty_iff i p).2 (hi _ ⟨hp⟩)
-  · rintro hi _ _ _ ⟨hp⟩
-    exact (adj.hasLiftingProperty_iff i _).1 (hi _ hp)
+  refine eq_of_forall_le_iff fun P ↦ ?_
+  rw [le_llp_iff_le_rlp, strictMap_le_iff_le_inverseImage, ← adj.rlp_strictMap,
+    ← le_llp_iff_le_rlp, strictMap_le_iff_le_inverseImage]
 
 /-- A morphism has the left lifting property against the essential image `T.map G` of `T` under a
 right adjoint `G` exactly when its image under the left adjoint has the left lifting property
