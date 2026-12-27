@@ -61,6 +61,8 @@ an object whose map to it is quasicompact is itself quasicompact
   monomorphism is quasiseparated (`TauCeti.Topos.monomorphisms_le_quasiseparated`).
 * `TauCeti.Topos.IsQuasiseparated.of_mono`: a subobject of a quasiseparated object is
   quasiseparated.
+* `TauCeti.Topos.IsQuasiseparated.isQuasicompact_of_isPullback_comp`: refining one leg of a fibre
+  product through a quasiseparated object by a quasicompact object preserves quasicompactness.
 * `TauCeti.Topos.isQuasicompact_of_quasicompact`: the source of a quasicompact morphism with
   quasicompact target is quasicompact. In particular, if the terminal object is quasicompact, an
   object whose map to it is quasicompact is quasicompact
@@ -199,6 +201,15 @@ is also a fibre product over the ambient object. -/
 theorem IsQuasiseparated.of_mono {X X' : C} (m : X' ⟶ X) [Mono m] (hX : IsQuasiseparated X) :
     IsQuasiseparated X' :=
   fun _ _ _ f g _ _ h hY hZ ↦ hX (f ≫ m) (g ≫ m) _ _ (h.comp_mono m) hY hZ
+
+/-- Refining one leg of a fibre product through a quasiseparated object preserves quasicompactness:
+if `G ×_F Z` and `U` are quasicompact and `G` is quasiseparated, then `U ×_F Z` is quasicompact for
+every `m : U ⟶ G`, because it is the fibre product of `U` and `G ×_F Z` over `G`. -/
+theorem IsQuasiseparated.isQuasicompact_of_isPullback_comp {F G Z P U W : C}
+    (hG : IsQuasiseparated G) {a : G ⟶ F} {g : Z ⟶ F} {p : P ⟶ G} {q : P ⟶ Z}
+    (sq : IsPullback p q a g) (hP : IsQuasicompact P) (hU : IsQuasicompact U) {m : U ⟶ G}
+    {fst : W ⟶ U} {snd : W ⟶ Z} (t : IsPullback fst snd (m ≫ a) g) : IsQuasicompact W :=
+  hG m p _ _ (.of_bot' t sq) hU hP
 
 /-- Identities are quasicompact: a fibre product along an identity is isomorphic to the base. -/
 instance : (quasicompact : MorphismProperty C).ContainsIdentities where

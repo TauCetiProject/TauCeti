@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import TauCeti.RingTheory.HopfAlgebroid.Hom
 public import TauCeti.RingTheory.Invariant.Free
@@ -18,9 +17,8 @@ action groupoid of `G` on `S = Spec B` has objects `S` and arrows `S × G`. Its 
 the arrows is `G → B`. The source is `b ↦ (g ↦ b)`, the target is `b ↦ (g ↦ g • b)`, and the
 composition of the arrows labelled `g` and `h` is labelled `g * h`.
 
-The map `a ⊗ b ↦ (g ↦ a * g • b)` is a morphism to it from the Hopf algebroid `(B, B ⊗_k B)` of
-`S × S`. It is bijective when the action is free with ring of invariants `k`, in particular when `B`
-is a Galois extension of the field `k` with group `G`.
+The arrow-ring map `a ⊗ b ↦ (g ↦ a * g • b)` and the identity on the object ring define a
+morphism of Hopf algebroids from `(B, B ⊗_k B)` to `(B, G → B)`. On spectra the direction reverses.
 
 ## Main definitions
 
@@ -29,10 +27,11 @@ is a Galois extension of the field `k` with group `G`.
 
 ## Main results
 
-* `TauCeti.CommHopfAlgebroid.bijective_codiscreteToAction_arr`: it is an isomorphism for a free
-  action with invariant ring `k`.
-* `TauCeti.CommHopfAlgebroid.bijective_codiscreteToAction_arr_of_isGaloisGroup`: it is an
-  isomorphism for a Galois extension of fields.
+* `TauCeti.CommHopfAlgebroid.action_comul_apply` computes comultiplication for the finite action.
+* `TauCeti.CommHopfAlgebroid.codiscreteToAction_arr_bijective`: the arrow-ring map is bijective
+  for a free finite action with invariant ring `k`.
+* `TauCeti.CommHopfAlgebroid.codiscreteToAction_arr_bijective_of_isGaloisGroup`: the arrow-ring
+  map is bijective if `B` is a field and `G` is a finite Galois group for `B` over `k`.
 
 ## References
 
@@ -88,18 +87,10 @@ private theorem actionSum_mul (φ ψ : G → B) :
     obtain h | h : p.1 ≠ q.1 ∨ p.2 ≠ q.2 := by
       rw [← not_and_or, ← Prod.ext_iff]
       exact hq.symm
-    · have : (Pi.single p.1 (φ (p.1 * p.2)) * Pi.single q.1 (ψ (q.1 * q.2)) : G → B) = 0 := by
-        ext g
-        by_cases hg : g = p.1
-        · subst hg; simp [h]
-        · simp [hg]
-      rw [this, map_zero, zero_mul]
-    · have : (Pi.single p.2 1 * Pi.single q.2 1 : G → B) = 0 := by
-        ext g
-        by_cases hg : g = p.2
-        · subst hg; simp [h]
-        · simp [hg]
-      rw [this, map_zero, mul_zero]
+    · simp only [← Pi.single_mul_left]
+      simp [h]
+    · simp only [← Pi.single_mul_left]
+      simp [h]
   · simp
 
 omit [MulSemiringAction G B] [SMulCommClass G k B] in
@@ -120,16 +111,10 @@ private theorem actionSum_target
       u (Pi.single g 1) * v (Pi.single g' (g' • b)) := by
     have h₁ : (Pi.single g (actionTarget k B G b (g * g')) : G → B) =
         Pi.single g 1 * actionTarget k B G (g' • b) := by
-      ext x
-      by_cases hx : x = g
-      · subst hx; simp [actionTarget_apply, mul_smul]
-      · simp [hx]
+      rw [← Pi.single_mul_left, one_mul, actionTarget_apply, actionTarget_apply, mul_smul]
     have h₂ : (Pi.constAlgHom k G B (g' • b) : G → B) * Pi.single g' 1 =
         Pi.single g' (g' • b) := by
-      ext x
-      by_cases hx : x = g'
-      · subst hx; simp
-      · simp [hx]
+      simp [← Pi.single_mul_right]
     rw [h₁, map_mul, ← AlgHom.comp_apply u (actionTarget k B G), h, AlgHom.comp_apply,
       _root_.mul_assoc, ← map_mul, h₂]
   simp only [actionSum, Fintype.sum_prod_type, key, ← Finset.mul_sum, ← map_sum, ← Finset.sum_mul]
@@ -137,16 +122,6 @@ private theorem actionSum_target
   rw [show (∑ g : G, Pi.single g (1 : B)) = 1 from Finset.univ_sum_single (1 : G → B), map_one,
     one_mul]
   exact congrArg v (Finset.univ_sum_single (actionTarget k B G b))
-
-omit [MulSemiringAction G B] in
-private theorem sum_single_single (a b : G) (φ : G → B) :
-    ∑ g : G, (Pi.single a ((Pi.single g (φ g) : G → B) (a * b)) : G → B) =
-      Pi.single a (φ (a * b)) := by
-  rw [Finset.sum_eq_single (a * b)]
-  · simp
-  · intro g _ hg
-    simp [hg.symm]
-  · simp
 
 omit [MulSemiringAction G B] [SMulCommClass G k B] in
 /-- The two ways to compose three arrows give the same sum. -/
@@ -169,7 +144,10 @@ private theorem actionSum_coassoc (p q t : (G → B) →ₐ[k] R) (φ : G → B)
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun b _ ↦ ?_
       simp only [← Finset.sum_mul, ← map_sum]
-      rw [sum_single_single B G a b fun g ↦ φ (g * c)]
+      have collapse := congrArg (AddMonoidHom.single (fun _ : G ↦ B) a)
+        (Fintype.sum_pi_single (a * b) (fun g ↦ φ (g * c)))
+      simp only [map_sum, AddMonoidHom.single_apply] at collapse
+      rw [collapse]
     · rw [Finset.sum_comm]
       exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_comm
   · refine Finset.sum_congr rfl fun a _ ↦ ?_
@@ -294,10 +272,7 @@ private theorem lift_counit_actionComul [Finite G] :
   rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_eq_single 1]
   · conv_rhs => rw [AlgHom.id_apply, ← Finset.univ_sum_single φ]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    ext x
-    by_cases hx : x = g
-    · subst hx; simp
-    · simp [hx]
+    simp [← Pi.single_mul_right]
   · intro g _ hg
     simp [hg.symm]
   · simp
@@ -328,16 +303,12 @@ private theorem actionAntipode_single [DecidableEq G] (g : G) (b : B) :
   · have : x⁻¹ ≠ g := fun h ↦ hx (by rw [← h, inv_inv])
     simp [hx, this]
 
-private theorem lift_id_antipode_actionComul [Finite G] :
-    (Pushout.lift (.id k (G → B)) (actionAntipode k B G)
-      (by ext; simp [actionTarget_apply, actionAntipode_apply])).comp (actionComul k B G) =
-      (Pi.constAlgHom k G B).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1) := by
-  classical
-  have := Fintype.ofFinite G
-  refine AlgHom.ext fun φ ↦ ?_
-  rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_comm]
-  simp only [AlgHom.id_apply, actionAntipode_single, smul_one]
-  ext x
+omit [MulSemiringAction G B] [SMulCommClass G k B] in
+private theorem actionAntipode_sum [Fintype G] [DecidableEq G]
+    (c e : G → G → B) (x : G) :
+    (∑ g : G, ∑ h : G, (Pi.single g⁻¹ (c g h) : G → B) *
+      (Pi.single h (e g h) : G → B) : G → B) x =
+      c x⁻¹ x * e x⁻¹ x := by
   rw [Finset.sum_apply, Finset.sum_eq_single x⁻¹]
   · rw [Finset.sum_apply, Finset.sum_eq_single x]
     · simp
@@ -349,6 +320,21 @@ private theorem lift_id_antipode_actionComul [Finite G] :
     simp [this]
   · simp
 
+private theorem lift_id_antipode_actionComul [Finite G] :
+    (Pushout.lift (.id k (G → B)) (actionAntipode k B G)
+      (by ext; simp [actionTarget_apply, actionAntipode_apply])).comp (actionComul k B G) =
+      (Pi.constAlgHom k G B).comp (Pi.evalAlgHom k (fun _ : G ↦ B) 1) := by
+  classical
+  have := Fintype.ofFinite G
+  refine AlgHom.ext fun φ ↦ ?_
+  rw [AlgHom.comp_apply, lift_actionComul, Finset.sum_comm]
+  simp only [AlgHom.id_apply, actionAntipode_single, smul_one]
+  ext x
+  have swap (g h : G) := mul_comm (Pi.single h (φ (h * g)) : G → B) (Pi.single g⁻¹ 1)
+  simp only [swap]
+  rw [actionAntipode_sum B G (fun _ _ ↦ 1) (fun g h ↦ φ (h * g))]
+  simp
+
 private theorem lift_antipode_id_actionComul [Finite G] :
     (Pushout.lift (actionAntipode k B G) (.id k (G → B))
       (by ext; simp [actionTarget_apply, actionAntipode_apply])).comp (actionComul k B G) =
@@ -359,16 +345,8 @@ private theorem lift_antipode_id_actionComul [Finite G] :
   rw [AlgHom.comp_apply, lift_actionComul]
   simp only [AlgHom.id_apply, actionAntipode_single]
   ext x
-  rw [Finset.sum_apply, Finset.sum_eq_single x⁻¹]
-  · rw [Finset.sum_apply, Finset.sum_eq_single x]
-    · simp [actionTarget_apply]
-    · intro g _ hg
-      simp [hg.symm]
-    · simp
-  · intro g _ hg
-    have : x ≠ g⁻¹ := fun h ↦ hg (by rw [h, inv_inv])
-    simp [this]
-  · simp
+  rw [actionAntipode_sum B G (fun g h ↦ g⁻¹ • φ (g * h)) (fun _ _ ↦ 1)]
+  simp [actionTarget_apply]
 
 /-- **The Hopf algebroid of the action groupoid** of a finite group `G` on `Spec B`: the ring of
 functions on the arrows is `G → B`, the source is `b ↦ (g ↦ b)` and the target is
@@ -397,6 +375,7 @@ section Lemmas
 variable [Finite G]
 
 /-- The source of the action groupoid sends `b` to the constant function. -/
+@[simp]
 theorem action_source : (action k B G).source = Pi.constAlgHom k G B :=
   (rfl)
 
@@ -406,6 +385,7 @@ theorem action_target_apply (b : B) (g : G) : (action k B G).target b g = g • 
   (rfl)
 
 /-- The identity arrows are the arrows labelled `1`. -/
+@[simp]
 theorem action_counit : (action k B G).counit = Pi.evalAlgHom k (fun _ : G ↦ B) 1 :=
   (rfl)
 
@@ -413,6 +393,14 @@ theorem action_counit : (action k B G).counit = Pi.evalAlgHom k (fun _ : G ↦ B
 @[simp]
 theorem action_antipode_apply (φ : G → B) (g : G) : (action k B G).antipode φ g = g • φ g⁻¹ :=
   (rfl)
+
+/-- Comultiplication sums over the pairs of labels whose product indexes the input. -/
+theorem action_comul_apply [Fintype G] [DecidableEq G] (φ : G → B) :
+    (action k B G).comul φ =
+      ∑ g : G, ∑ h : G,
+        Pushout.inl (action k B G).target (action k B G).source (Pi.single g (φ (g * h))) *
+        Pushout.inr (action k B G).target (action k B G).source (Pi.single h 1) := by
+  simpa only [action, actionSum, Fintype.sum_prod_type] using! actionComul_apply k B G φ
 
 /-- A homomorphism on the composable pairs, applied to the comultiplication of `φ`: it is the sum
 over the composable arrows `g`, `h`, with the value of `φ` at `g * h`. -/
@@ -433,15 +421,15 @@ private theorem tensorToPi_comp_source [Finite G] :
     ((tensorToPi k B G).restrictScalars k).comp (codiscrete k B).source =
       (action k B G).source.comp (.id k B) := by
   refine AlgHom.ext fun b ↦ funext fun g ↦ ?_
-  simp [action, codiscrete_source]
+  simp [codiscrete_source]
 
 private theorem tensorToPi_comp_target [Finite G] :
     ((tensorToPi k B G).restrictScalars k).comp (codiscrete k B).target =
       (action k B G).target.comp (.id k B) := by
   refine AlgHom.ext fun b ↦ funext fun g ↦ ?_
-  simp [action, codiscrete_target, actionTarget_apply]
+  simp [codiscrete_target]
 
-/-- **The morphism from `S × S` to the action groupoid**: on the arrows it is the map
+/-- The Hopf algebroid morphism from `codiscrete k B` to `action k B G` has arrow-ring map
 `B ⊗_k B → (G → B)`, `a ⊗ b ↦ (g ↦ a * g • b)`, and it is the identity on the objects. -/
 noncomputable def codiscreteToAction [Finite G] : Hom (codiscrete k B) (action k B G) where
   obj := .id k B
@@ -450,7 +438,7 @@ noncomputable def codiscreteToAction [Finite G] : Hom (codiscrete k B) (action k
   arr_comp_target := tensorToPi_comp_target k B G
   counit_comp_arr := by
     refine AlgHom.ext fun z ↦ ?_
-    simp [action, codiscrete_counit, MulSemiringAction.tensorToPi_apply_one]
+    simp [codiscrete_counit, MulSemiringAction.tensorToPi_apply_one]
   comul_comp_arr := by
     have hs : ((tensorToPi k B G).restrictScalars k).comp (codiscrete k B).source =
         (action k B G).source.comp (.id k B) :=
@@ -458,15 +446,15 @@ noncomputable def codiscreteToAction [Finite G] : Hom (codiscrete k B) (action k
     have ht : ((tensorToPi k B G).restrictScalars k).comp (codiscrete k B).target =
         (action k B G).target.comp (.id k B) :=
       tensorToPi_comp_target k B G
+    rw [← mul_def]
     refine codiscrete_hom_ext ?_ ?_
-    · rw [AlgHom.comp_assoc, hs, AlgHom.comp_id, (action k B G).comul_comp_source,
-        AlgHom.comp_assoc, (codiscrete k B).comul_comp_source, ← AlgHom.comp_assoc,
-        Pushout.lift_comp_inl, AlgHom.comp_assoc, hs, AlgHom.comp_id]
-    · rw [AlgHom.comp_assoc, ht, AlgHom.comp_id, (action k B G).comul_comp_target,
-        AlgHom.comp_assoc, (codiscrete k B).comul_comp_target, ← AlgHom.comp_assoc,
-        Pushout.lift_comp_inr, AlgHom.comp_assoc, ht, AlgHom.comp_id]
+    · rw [mul_comp_source]
+      simp only [AlgHom.comp_assoc, hs, AlgHom.comp_id, comul_comp_source]
+    · rw [mul_comp_target]
+      simp only [AlgHom.comp_assoc, ht, AlgHom.comp_id, comul_comp_target]
 
 /-- The morphism `codiscreteToAction` is the identity on the objects. -/
+@[simp]
 theorem codiscreteToAction_obj [Finite G] : (codiscreteToAction k B G).obj = .id k B :=
   (rfl)
 
@@ -476,25 +464,22 @@ theorem codiscreteToAction_arr_apply [Finite G] (z : B ⊗[k] B) :
     (codiscreteToAction k B G).arr z = tensorToPi k B G z :=
   (rfl)
 
-/-- For a free action of a finite group with invariant ring `k`, the groupoid `S × S` is the action
-groupoid. -/
-theorem bijective_codiscreteToAction_arr [Finite G] [Algebra.IsInvariant k B G]
+/-- For a free action of a finite group with invariant ring `k`, the arrow-ring map of
+`codiscreteToAction` is bijective. -/
+theorem codiscreteToAction_arr_bijective [Finite G] [Algebra.IsInvariant k B G]
     (hG : ∀ g : G, g ≠ 1 → Ideal.span (Set.range fun b : B ↦ g • b - b) = ⊤) :
     Function.Bijective (codiscreteToAction k B G).arr :=
   MulSemiringAction.tensorToPi_bijective hG
 
-/-- For a Galois extension `B / k` of fields with group `G`, the groupoid `S × S` is the action
-groupoid. -/
-theorem bijective_codiscreteToAction_arr_of_isGaloisGroup {k B : Type*} [Field k] [Field B]
+/-- If `B` is a field and `G` is a finite Galois group for `B` over the commutative ring `k`,
+the arrow-ring map of `codiscreteToAction` is bijective. -/
+theorem codiscreteToAction_arr_bijective_of_isGaloisGroup {k B : Type*} [CommRing k] [Field B]
     [Algebra k B] [MulSemiringAction G B] [hGal : IsGaloisGroup G k B] [Finite G] :
     Function.Bijective (codiscreteToAction k B G).arr := by
   have := hGal.isInvariant
   have := hGal.faithful
-  refine bijective_codiscreteToAction_arr k B G fun g hg ↦ ?_
-  obtain ⟨b, hb⟩ : ∃ b : B, g • b ≠ b := by
-    by_contra! h
-    exact hg (eq_of_smul_eq_smul fun b : B ↦ by rw [h, one_smul])
-  exact Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span ⟨b, rfl⟩) (sub_ne_zero.mpr hb).isUnit
+  exact codiscreteToAction_arr_bijective k B G fun _ hg ↦
+    MulSemiringAction.span_range_smul_sub_eq_top_of_faithfulSMul hg
 
 end Codiscrete
 
