@@ -89,6 +89,20 @@ theorem cosetSum_def (f : finiteAdelicUnitaryGroup E ι → X)
     cosetSum f A = ∑' q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A, f (cosetRep q) :=
   (rfl)
 
+/-- When the level `K_A` is all of `G_f`, there is one coset and `cosetSum f A` is the value of `f`
+on the representative of the trivial coset. -/
+theorem cosetSum_eq_of_integralOn_eq_top (f : finiteAdelicUnitaryGroup E ι → X)
+    (hA : integralOn E ι A = ⊤) :
+    cosetSum f A = f (cosetRep ((1 : finiteAdelicUnitaryGroup E ι) :
+      finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) := by
+  have h_one (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+      q = ((1 : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    exact QuotientGroup.eq.2 (by rw [hA]; trivial)
+  rw [cosetSum_def, tsum_eq_single ((1 : finiteAdelicUnitaryGroup E ι) :
+    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) fun q hq ↦ (hq (h_one q)).elim]
+
 /-- Over the empty set of places there is one coset, represented by `1`. -/
 @[simp]
 theorem cosetSum_empty (f : finiteAdelicUnitaryGroup E ι → X) : cosetSum f ∅ = f 1 := by
