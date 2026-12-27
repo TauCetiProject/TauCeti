@@ -26,7 +26,9 @@ surjectivity forces this uses that fully faithful functors reflect retracts
 (`CategoryTheory.Functor.FullyFaithful.preimageRetract`). In that case
 `CategoryTheory.Functor.FullyFaithful.karoubiEquivalence` is the resulting equivalence
 `Karoubi C ≌ Karoubi D`. If `D` is idempotent complete, the extension `Karoubi C ⥤ D` is an
-equivalence too (`CategoryTheory.Functor.FullyFaithful.isEquivalence_functorExtension`).
+equivalence too (`CategoryTheory.Functor.FullyFaithful.isEquivalence_functorExtension`), and
+`CategoryTheory.Functor.FullyFaithful.karoubiEquivalenceOfIsIdempotentComplete` is the resulting
+equivalence `Karoubi C ≌ D`, which restricts to `F`.
 This is the cofinality statement for idempotent completions: for
 instance, a dense triangulated subcategory has the same idempotent completion as its ambient
 category.
@@ -196,6 +198,52 @@ noncomputable def karoubiEquivalence (hF : F.FullyFaithful) (h : F.essImage.retr
 theorem karoubiEquivalence_functor (hF : F.FullyFaithful) (h : F.essImage.retractClosure = ⊤) :
     (hF.karoubiEquivalence h).functor = (Idempotents.functorExtension₂ C D).obj F :=
   (rfl)
+
+section IsIdempotentComplete
+
+variable [IsIdempotentComplete D] (hF : F.FullyFaithful) (h : F.essImage.retractClosure = ⊤)
+
+/-- The equivalence `Karoubi C ≌ D` induced by a fully faithful functor `F : C ⥤ D` to an idempotent
+complete category such that every object of `D` is a retract of an object of the essential image of
+`F`. This is an abbreviation for a composite of two equivalences, so that it inherits their
+compatibility with shifts and triangulations. -/
+noncomputable abbrev karoubiEquivalenceOfIsIdempotentComplete : Karoubi C ≌ D :=
+  (hF.karoubiEquivalence h).trans (toKaroubiEquivalence D).symm
+
+/-- The equivalence `CategoryTheory.Functor.FullyFaithful.karoubiEquivalenceOfIsIdempotentComplete`
+restricts to the original functor. -/
+noncomputable def toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso :
+    toKaroubi C ⋙ (hF.karoubiEquivalenceOfIsIdempotentComplete h).functor ≅ F :=
+  -- By definition, `functorExtension` is `functorExtension₂` followed by the inverse of
+  -- `toKaroubiEquivalence D`, which is the functor of the equivalence.
+  F.toKaroubiCompFunctorExtensionIso
+
+/-- The defining equation: the restriction isomorphism is that of the extension
+`(functorExtension C D).obj F`, which is the functor of the equivalence by definition. -/
+theorem toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_eq :
+    hF.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso h =
+      F.toKaroubiCompFunctorExtensionIso :=
+  (rfl)
+
+@[simp]
+theorem toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_hom_app (X : C) :
+    (hF.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso h).hom.app X =
+      (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).hom.app F).app X) ≫
+        (toKaroubiEquivalence D).unitIso.inv.app (F.obj X) := by
+  rw [toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_eq]
+  exact F.toKaroubiCompFunctorExtensionIso_hom_app X
+
+@[simp]
+theorem toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_inv_app (X : C) :
+    (hF.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso h).inv.app X =
+      (toKaroubiEquivalence D).unitIso.hom.app (F.obj X) ≫
+        (toKaroubiEquivalence D).inverse.map
+          (((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).inv.app F).app X) := by
+  rw [toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_eq]
+  exact F.toKaroubiCompFunctorExtensionIso_inv_app X
+
+end IsIdempotentComplete
 
 end Functor.FullyFaithful
 
