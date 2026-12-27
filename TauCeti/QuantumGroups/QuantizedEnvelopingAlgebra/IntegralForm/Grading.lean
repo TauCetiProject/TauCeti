@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # The grading of the positive part of the integral form
@@ -44,6 +45,10 @@ homogeneous components are those in `U_v`, by `Subalgebra.coe_decompose_grading`
   `β`.
 * `TauCeti.QuantizedEnvelopingAlgebra.chevalleyInvolution_mem_integralFormNegativePiece_iff`: the
   Chevalley involution exchanges the pieces of `U_A^+` and `U_A^-` of opposite degrees.
+* `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_integralFormNegativePiece`,
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativePiece_eq_bot`,
+  `TauCeti.QuantizedEnvelopingAlgebra.integralFormNegativePiece_zero`: the homogeneous components of
+  elements of `U_A^-`, and the pieces outside `-Q⁺` and in degree `0`.
 
 ## References
 
@@ -230,15 +235,6 @@ theorem mem_integralFormNegativePiece {β : ι →₀ ℤ} {x : U} :
   rw [integralFormNegativePiece, Submodule.mem_inf, Subalgebra.mem_toSubmodule,
     Submodule.restrictScalars_mem]
 
-/-- The Chevalley involution maps `x` into `U_A^-` exactly when `x` is in `U_A^+`. -/
-theorem chevalleyInvolution_mem_integralFormNegative_iff {x : U} :
-    chevalleyInvolution D v x ∈ integralFormNegative D K ↔ x ∈ integralFormPositive D K := by
-  constructor
-  · intro h
-    simpa using ((integralFormPositiveEquivNegative D K).symm ⟨_, h⟩).property
-  · intro h
-    simpa using (integralFormPositiveEquivNegative D K ⟨x, h⟩).property
-
 /-- The Chevalley involution maps `x` into the part of `U_A^-` of degree `β` exactly when `x` is in
 the part of `U_A^+` of degree `-β`. -/
 theorem chevalleyInvolution_mem_integralFormNegativePiece_iff {β : ι →₀ ℤ} {x : U} :
@@ -246,6 +242,50 @@ theorem chevalleyInvolution_mem_integralFormNegativePiece_iff {β : ι →₀ �
       x ∈ integralFormPositivePiece D K (-β) := by
   rw [mem_integralFormNegativePiece, mem_integralFormPositivePiece,
     chevalleyInvolution_mem_integralFormNegative_iff, chevalleyInvolution_mem_gradedPiece_iff]
+
+/-- The Chevalley involution maps `x` into the part of `U_A^+` of degree `β` exactly when `x` is in
+the part of `U_A^-` of degree `-β`. -/
+theorem chevalleyInvolution_mem_integralFormPositivePiece_iff {β : ι →₀ ℤ} {x : U} :
+    chevalleyInvolution D v x ∈ integralFormPositivePiece D K β ↔
+      x ∈ integralFormNegativePiece D K (-β) := by
+  rw [mem_integralFormNegativePiece, mem_integralFormPositivePiece,
+    chevalleyInvolution_mem_integralFormPositive_iff, chevalleyInvolution_mem_gradedPiece_iff]
+
+/-- The anti-involution `reverse` maps the part of degree `β` of `U_A^-` into itself. -/
+theorem reverse_mem_integralFormNegativePiece {β : ι →₀ ℤ} {x : U}
+    (hx : x ∈ integralFormNegativePiece D K β) :
+    reverse D v x ∈ integralFormNegativePiece D K β := by
+  rw [mem_integralFormNegativePiece] at hx ⊢
+  exact ⟨reverse_mem_integralFormNegative hx.1, reverse_mem_gradedPiece hx.2⟩
+
+variable (D K)
+
+/-- The component of degree `β` of an element of `U_A^-` is in `U_A^-`. -/
+theorem decompose_mem_integralFormNegativePiece {x : U} (hx : x ∈ integralFormNegative D K)
+    (β : ι →₀ ℤ) :
+    (decompose (gradedPiece D v) x β : U) ∈ integralFormNegativePiece D K β := by
+  have h := decompose_mem_integralFormPositivePiece D K
+    (chevalleyInvolution_mem_integralFormPositive_iff.2 hx) (-β)
+  rwa [coe_decompose_chevalleyInvolution, chevalleyInvolution_mem_integralFormPositivePiece_iff,
+    neg_neg] at h
+
+/-- `U_A^-` has no part of degree `β` unless `-β ∈ Q⁺`. -/
+theorem integralFormNegativePiece_eq_bot {β : ι →₀ ℤ} (hβ : ¬ β ≤ 0) :
+    integralFormNegativePiece D K β = ⊥ := by
+  refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
+  rw [← neg_neg β, ← chevalleyInvolution_mem_integralFormPositivePiece_iff,
+    integralFormPositivePiece_eq_bot D K (by rwa [Left.nonneg_neg_iff]), Submodule.mem_bot] at hx
+  exact (map_eq_zero_iff _ (chevalleyInvolution D v).injective).1 hx
+
+/-- The part of `U_A^-` of degree `0` is the `A`-span of `1`. -/
+@[simp]
+theorem integralFormNegativePiece_zero :
+    integralFormNegativePiece D K 0 = Submodule.span ℤ[T;T⁻¹] {1} := by
+  have h := (Submodule.map_equiv_eq_iff
+    (e := (chevalleyInvolution D v).toLinearEquiv.restrictScalars ℤ[T;T⁻¹])).2 fun x =>
+      (chevalleyInvolution_mem_integralFormNegativePiece_iff (D := D) (K := K) (β := 0) (x := x))
+  rw [← h, neg_zero, integralFormPositivePiece_zero, Submodule.map_span]
+  simp
 
 end QuantizedEnvelopingAlgebra
 
