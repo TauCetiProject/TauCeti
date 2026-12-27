@@ -24,7 +24,7 @@ constants. The main case is that of an elliptic curve, but `W` can be singular.
 In particular an invariant class of the tame kernel of `k'(W) / k'`, for instance one constructed
 from torsion points of `W` that are not defined over `k`, comes from the tame kernel of `k(W) / k`
 after tensoring with a ring in which `[k' : k]` is invertible, such as `ℚ`. Integrally, `[k' : k]`
-times the class does (`WeierstrassCurve.finrank_nsmul_mem_range_tameKernelRestriction`).
+times the class does (`WeierstrassCurve.finrank_nsmul_mem_range_tameKernel_restriction`).
 
 Both statements are the specialization to `k'(W) = k(W) · k'` of the descent theorems for function
 fields in `TauCeti.FieldTheory.FunctionField.TameKernel.GaloisDescent`. All places of `k'(W)` are
@@ -42,14 +42,14 @@ divided by `[k' : k]`.
 
 ## Main results
 
-* `WeierstrassCurve.finrank_nsmul_eq_zero_of_tameKernelRestriction_eq_zero`,
-  `WeierstrassCurve.finrank_nsmul_mem_range_tameKernelRestriction`: integrally, the kernel of
+* `WeierstrassCurve.finrank_nsmul_eq_zero_of_tameKernel_restriction_eq_zero`,
+  `WeierstrassCurve.finrank_nsmul_mem_range_tameKernel_restriction`: integrally, the kernel of
   restriction, and its cokernel in the invariants, are killed by `[k' : k]`.
-* `WeierstrassCurve.tameKernelTransfer_comp_tameKernelRestriction`,
-  `WeierstrassCurve.tameKernelQuotientTransfer_comp_tameKernelQuotientRestriction`: restriction
+* `WeierstrassCurve.tameKernel_transfer_comp_restriction`,
+  `WeierstrassCurve.tameKernel_quotientTransfer_comp_quotientRestriction`: restriction
   followed by transfer is multiplication by `[k' : k]`.
-* `WeierstrassCurve.tameKernelRestriction_comp_tameKernelTransfer`,
-  `WeierstrassCurve.tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer`: transfer
+* `WeierstrassCurve.tameKernel_restriction_comp_transfer`,
+  `WeierstrassCurve.tameKernel_quotientRestriction_comp_quotientTransfer`: transfer
   followed by restriction is the norm of the action of `Gal(k'/k)`.
 * `WeierstrassCurve.finrank_nsmul_tameKernelGaloisDescent_symm_apply`,
   `WeierstrassCurve.finrank_nsmul_tameKernelQuotientGaloisDescent_symm_apply`: the inverse of
@@ -164,7 +164,7 @@ variable [FiniteDimensional k k']
 variable {W} in
 /-- **The kernel of restriction to `k'(W)` is killed by `[k' : k]`** on the tame kernel, for a
 finite extension `k' / k`. -/
-theorem finrank_nsmul_eq_zero_of_tameKernelRestriction_eq_zero
+theorem finrank_nsmul_eq_zero_of_tameKernel_restriction_eq_zero
     {x : tameKernel k W.toAffine.FunctionField}
     (hx : tameKernel.restriction k k' W.toAffine.FunctionField
       (W⁄k').toAffine.FunctionField x = 0) : finrank k k' • x = 0 := by
@@ -177,7 +177,7 @@ variable {k' W} in
 /-- **Integral Galois descent for the tame kernel up to the degree**: `[k' : k]` times a Galois
 invariant class of the tame kernel of `k'(W) / k'` is the restriction of a class of the tame kernel
 of `k(W) / k`. -/
-theorem finrank_nsmul_mem_range_tameKernelRestriction
+theorem finrank_nsmul_mem_range_tameKernel_restriction
     {y : tameKernel k' (W⁄k').toAffine.FunctionField}
     (hy : y ∈ (tameKernelGaloisRepresentation k' W).invariants) :
     finrank k k' • y ∈ (tameKernel.restriction k k' W.toAffine.FunctionField
@@ -189,7 +189,7 @@ theorem finrank_nsmul_mem_range_tameKernelRestriction
 
 /-- **Restriction followed by transfer** on the tame kernel of `k(W) / k` is multiplication by
 `[k' : k]`, for every list `l` that generates `k'(W)` over `k(W)`. -/
-theorem tameKernelTransfer_comp_tameKernelRestriction {l : List (W⁄k').toAffine.FunctionField}
+theorem tameKernel_transfer_comp_restriction {l : List (W⁄k').toAffine.FunctionField}
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.transfer k 1 h (W⁄k').toAffine.isFunctionField
           (fun P' ↦ (ramificationIdx_functionFieldBaseChange W P').dvd) ∘ₗ
@@ -199,7 +199,7 @@ theorem tameKernelTransfer_comp_tameKernelRestriction {l : List (W⁄k').toAffin
 
 /-- **Transfer followed by restriction** is the norm of the action of `Gal(k'/k)` on the tame kernel
 of `k'(W) / k'`, for every list `l` that generates `k'(W)` over `k(W)`. -/
-theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffine.FunctionField}
+theorem tameKernel_restriction_comp_transfer {l : List (W⁄k').toAffine.FunctionField}
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.restriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ
         tameKernel.transfer k 1 h (W⁄k').toAffine.isFunctionField
@@ -210,7 +210,7 @@ theorem tameKernelRestriction_comp_tameKernelTransfer {l : List (W⁄k').toAffin
 
 /-- **Restriction followed by transfer** modulo constants and torsion is multiplication by
 `[k' : k]`, for every list `l` that generates `k'(W)` over `k(W)`. -/
-theorem tameKernelQuotientTransfer_comp_tameKernelQuotientRestriction
+theorem tameKernel_quotientTransfer_comp_quotientRestriction
     {l : List (W⁄k').toAffine.FunctionField}
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.quotientTransfer 1 h (W⁄k').toAffine.isFunctionField
@@ -224,7 +224,7 @@ theorem tameKernelQuotientTransfer_comp_tameKernelQuotientRestriction
 
 /-- **Transfer followed by restriction** modulo constants and torsion is the norm of the action of
 `Gal(k'/k)`, for every list `l` that generates `k'(W)` over `k(W)`. -/
-theorem tameKernelQuotientRestriction_comp_tameKernelQuotientTransfer
+theorem tameKernel_quotientRestriction_comp_quotientTransfer
     {l : List (W⁄k').toAffine.FunctionField}
     (h : IntermediateField.adjoin W.toAffine.FunctionField {b | b ∈ l} = ⊤) :
     tameKernel.quotientRestriction k k' W.toAffine.FunctionField (W⁄k').toAffine.FunctionField ∘ₗ

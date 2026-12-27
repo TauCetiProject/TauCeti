@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.ConstantExtension
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
@@ -63,15 +64,12 @@ private theorem exists_algEquiv_algebraMap_eq [Algebra.IsAlgebraic F K]
   let i := IsScalarTower.toAlgHom F K (W⁄K).toAffine.FunctionField
   let j := (τ.restrictScalars F : _ →ₐ[F] (W⁄K).toAffine.FunctionField).comp i
   -- `τ c` is algebraic over `F`, and `K` is algebraically closed in `K(W)`.
-  have hj (c : K) : j c ∈ i.range := by
+  have hj (c : K) : j c ∈ Set.range i := by
     have hc : IsIntegral F (j c) := (Algebra.IsIntegral.isIntegral c).map j
-    obtain ⟨d, hd⟩ := (W⁄K).toAffine.isIntegrallyClosedIn_functionField.isIntegral_iff.1
-      (hc.tower_top (A := K))
-    exact ⟨d, hd⟩
-  let σ := (AlgEquiv.ofInjective i i.injective).symm.toAlgHom.comp (j.codRestrict i.range hj)
-  refine ⟨.ofBijective σ (Algebra.IsAlgebraic.algHom_bijective σ), fun c ↦ ?_⟩
-  exact (AlgEquiv.ofInjective_apply i i.injective (σ c)).symm.trans <| congrArg Subtype.val <|
-    (AlgEquiv.ofInjective i i.injective).apply_symm_apply (j.codRestrict i.range hj c)
+    exact (W⁄K).toAffine.isIntegrallyClosedIn_functionField.isIntegral_iff.1 (hc.tower_top (A := K))
+  obtain ⟨σ, hσ⟩ := (AlgHom.range_comp_left_of_injective i i.injective).ge hj
+  exact ⟨.ofBijective σ (Algebra.IsAlgebraic.algHom_bijective σ), fun c ↦ by
+    simpa [i, j] using DFunLike.congr_fun hσ c⟩
 
 /-- **The Galois group of `K(W)/F(W)` is that of `K/F`**, acting on the coefficients, for an
 algebraic extension `K/F`. -/

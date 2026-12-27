@@ -98,6 +98,7 @@ theorem norm_apply_of_mem_invariants {v : V} (hv : v ∈ ρ.invariants) :
   simp [norm, (mem_invariants ρ v).1 hv, Nat.card_eq_fintype_card]
 
 /-- **The norm commutes with extension of scalars.** -/
+@[simp]
 theorem norm_baseChange {k G V : Type*} [CommSemiring k] [Group G] [Fintype G] [AddCommMonoid V]
     [Module k V] (ρ : Representation k G V) (A : Type*) [Semiring A] [Algebra k A] :
     (ρ.baseChange A).norm = ρ.norm.baseChange A := by

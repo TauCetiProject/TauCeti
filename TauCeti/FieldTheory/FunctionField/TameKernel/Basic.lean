@@ -98,23 +98,14 @@ theorem tameHom_degreeMap_algebraMap_eq_zero_iff {k' K' : Type*} [Field k'] [Fie
     P'.tameHom (MilnorK.degreeMap (algebraMap K K') 2 x) = 0 ↔ P.tameHom (e • x) = 0 := by
   obtain ⟨t, ht⟩ := P.valuation.surjective_iff_exists_ord_eq_one.1 P.valuation_surjective
   obtain ⟨s, hs⟩ := P'.valuation.surjective_iff_exists_ord_eq_one.1 P'.valuation_surjective
-  -- `K₁ᴹ` of the residue field at `P` embeds into that at `P'`.
-  have hinj : Function.Injective (MilnorK.degreeMap (algebraMap
-      (IsLocalRing.ResidueField P.valuation.valuationSubring)
-      (IsLocalRing.ResidueField P'.valuation.valuationSubring)) 1) := fun a b hab ↦ by
-    obtain ⟨a, rfl⟩ := MilnorK.degreeOneEquiv.surjective a
-    obtain ⟨b, rfl⟩ := MilnorK.degreeOneEquiv.surjective b
-    rw [← ofMul_toMul a, ← ofMul_toMul b, MilnorK.degreeMap_degreeOneEquiv,
-      MilnorK.degreeMap_degreeOneEquiv, EmbeddingLike.apply_eq_iff_eq,
-      EmbeddingLike.apply_eq_iff_eq] at hab
-    rw [← ofMul_toMul a, ← ofMul_toMul b,
-      Units.map_injective (FaithfulSMul.algebraMap_injective _ _) hab]
   rw [P'.tameHom_eq_zero_iff (by rwa [← ord_valuation]), P.tameHom_eq_zero_iff
     (by rwa [← ord_valuation]), ← Valuation.coe_degreeMilnorResidue_apply,
     ← Valuation.coe_degreeMilnorResidue_apply, ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
     P.valuation.degreeMilnorResidue_degreeMap_algebraMap P'.valuation t ht s hs (e := e)
       (by simpa only [ord_valuation] using h),
-    natCast_zsmul, ← map_nsmul, map_eq_zero_iff _ hinj, ← map_nsmul]
+    natCast_zsmul, ← map_nsmul,
+    map_eq_zero_iff _ (MilnorK.degreeMap_one_injective (FaithfulSMul.algebraMap_injective _ _)),
+    ← map_nsmul]
 
 end Place
 
