@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Coalgebra.GroupLike
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.HopfAlgebra.Form.BaseChange
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Coproduct
@@ -49,6 +50,7 @@ cases, for every Cartan datum.
 * `counit_specializedK`, `counit_specializedDividedE`, `counit_specializedDividedF`,
   `counit_specializedToralBinomial`, `counit_specializedSimpleToralBinomial`: the counit on the
   generators of `U_R`.
+* `isGroupLikeElem_specializedK`: `K_y` is group-like in `U_R`.
 * `antipode_specializedK`, `antipode_specializedDividedE`, `antipode_specializedDividedF`,
   `antipode_specializedToralBinomial`: the antipode on generators of `U_R`.
 * `antipode_specializedToralBinomialPow`, `antipode_specializedSimpleToralBinomial`: the antipode on
@@ -352,6 +354,10 @@ private theorem counit_one_tmul_eq {x : integralForm D (FractionRing ℤ[T;T⁻�
 @[simp] theorem counit_specializedK (y : Y) :
     Coalgebra.counit (R := R) (specializedK D R y) = 1 := by
   rw [specializedK_def, counit_one_tmul_eq D R (a := 1) (by simp), map_one]
+
+/-- `K_y` is group-like in `U_R`. -/
+theorem isGroupLikeElem_specializedK (y : Y) : IsGroupLikeElem R (specializedK D R y) :=
+  ⟨counit_specializedK D R y, comul_specializedK D R y⟩
 
 /-- `ε([K_y; c choose m]) = [c choose m]_v` in `U_R`. -/
 @[simp] theorem counit_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :

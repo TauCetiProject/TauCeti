@@ -15,6 +15,7 @@ import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Torsion
 import TauCeti.FieldTheory.GaloisCohomology.FiniteOrder
 import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.FirstCohomology.Archimedean
 import TauCeti.FieldTheory.GaloisCohomology.KalethaGroup.Hom
+import TauCeti.FieldTheory.GaloisCohomology.MuTwo.Basic
 import TauCeti.GroupTheory.Index.DomRestrict
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Archimedean.ClassFormation
@@ -94,16 +95,13 @@ theorem existsUnique_continuous_ne_zero_hom_zmod_two :
   have hE : Module.finrank F E = 2 :=
     IntermediateField.finrank_top'.trans ((IsGalois.card_aut_eq_finrank F _).symm.trans h2)
   let e : KummerCoeff F 2 ≃+ ZMod 2 := kummerCoeffAddEquivZMod (IsUnit.mk0 _ hF)
-  have hsmul (g : AbsoluteGaloisGroup F) (t : ZMod 2) : g • e.symm t = e.symm t := by
-    by_cases hg : g = 1
-    · rw [hg, one_smul]
-    · rw [hneg 2 g hg, ← map_neg, ZMod.neg_eq_self_mod_two]
   -- `Hom(u, μ₂)^Γ` is the group of continuous homomorphisms `u → ℤ/2`
   let T : {χ : KalethaGroup F →+ ZMod 2 // Continuous χ} ≃
       {f : KalethaGroup F →+[AbsoluteGaloisGroup F] KummerCoeff F 2 // Continuous f} :=
     { toFun χ := ⟨{ e.symm.toAddMonoidHom.comp χ.val with
           map_smul' := fun g x ↦ by
-            simpa [smul_eq_self_of_forall_smul_eq_neg (.inl h2) hneg] using (hsmul g _).symm },
+            rw [smul_eq_self_of_forall_smul_eq_neg (.inl h2) hneg]
+            exact (mu2_smul_eq_self F g _).symm },
         (continuous_of_discreteTopology (f := e.symm)).comp χ.property⟩
       invFun f := ⟨e.toAddMonoidHom.comp f.val.toAddMonoidHom,
         (continuous_of_discreteTopology (f := e)).comp f.property⟩
