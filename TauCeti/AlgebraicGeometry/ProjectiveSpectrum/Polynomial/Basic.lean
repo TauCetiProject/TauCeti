@@ -166,6 +166,16 @@ theorem mem_projSymmetricAlgebraIsoPolynomial_inv_asHomogeneousIdeal (b : Basis 
     ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap, Ideal.mem_comap]
   simp [HomogeneousIdeal.mem_iff]
 
+/-- The polynomial standard open of a variable pulls back along the basis isomorphism to the
+coordinate open of the corresponding basis vector. -/
+@[simp]
+theorem projSymmetricAlgebraIsoPolynomial_hom_preimage_basicOpen (b : Basis ι R M) (i : ι) :
+    b.projSymmetricAlgebraIsoPolynomial.hom ⁻¹ᵁ
+        Proj.basicOpen (MvPolynomial.homogeneousSubmodule ι R) (MvPolynomial.X i) =
+      Proj.basicOpen (homogeneousSubmodule R M) (SymmetricAlgebra.ι R M (b i)) := by
+  rw [projSymmetricAlgebraIsoPolynomial_hom, Proj.map_preimage_basicOpen,
+    SymmetricAlgebra.equivMvPolynomialSymmGraded_apply, SymmetricAlgebra.equivMvPolynomial_symm_X]
+
 /-- The coordinate open of a basis vector pulls back, along the inverse of the basis isomorphism,
 to the polynomial standard open of the corresponding variable. -/
 @[simp]

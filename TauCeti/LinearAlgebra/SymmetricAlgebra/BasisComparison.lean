@@ -54,6 +54,8 @@ the Finsupp specialization also retains an arbitrary unchanged index type.
   `∏ᵢ (b i) ^ d i` in the generators of the basis vectors.
 * `SymmetricAlgebra.equivMvPolynomial_map`: a linear map carrying basis vectors to basis vectors
   acts on the polynomial rings by renaming variables.
+* `SymmetricAlgebra.equivMvPolynomial_map_eq_aeval`: in arbitrary bases, a linear map acts on
+  polynomial coordinates by evaluation at the coordinate linear forms of its images.
 * `SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatrix`: in finite bases with a
   common index type, a linear map acts on the polynomial rings by the substitution of standard
   vectors by its matrix.
@@ -294,6 +296,22 @@ theorem _root_.Module.Basis.coe_symmetricAlgebraHomogeneous_apply {ι : Type w}
   rw [TauCeti.prod_map_X_eq_monomial, Sym.coe_equivFinsuppDegree_apply]
 
 variable {R M} in
+/-- In arbitrary bases `b` of `M` and `c` of `N`, the algebra map of a linear map `f` acts on
+polynomial coordinates by substituting the coordinate linear form of `f (b i)` for each variable.
+The bases may have different, infinite index types. -/
+theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_aeval
+    {N : Type*} [AddCommMonoid N] [Module R N] {ι κ : Type*}
+    (b : Basis ι R M) (c : Basis κ R N) (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
+    SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
+      MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (f (b i)))
+        (SymmetricAlgebra.equivMvPolynomial b x) := by
+  have : (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f) =
+      (MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (f (b i)))).comp
+        (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
+    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
+  exact AlgHom.congr_fun this x
+
+variable {R M} in
 /-- A linear map carrying each basis vector `b i` to a basis vector `c (e i)` acts on the
 polynomial rings of the two bases by renaming the variables along `e`. -/
 theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid N] [Module R N]
@@ -301,10 +319,8 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_map {N : Type*} [AddCommMonoid
     (h : ∀ i, f (b i) = c (e i)) (x : SymmetricAlgebra R M) :
     SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
       MvPolynomial.rename e (SymmetricAlgebra.equivMvPolynomial b x) := by
-  have : ((SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f)) =
-      (MvPolynomial.rename e).comp (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
-    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp [h i]
-  exact AlgHom.congr_fun this x
+  rw [SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c f, MvPolynomial.rename_eq_aeval]
+  simp [h, Function.comp_def]
 
 variable {R M} in
 /-- In the polynomial coordinates of finite bases `b` of `M` and `c` of `N` with the same index
@@ -316,13 +332,11 @@ theorem _root_.SymmetricAlgebra.equivMvPolynomial_map_eq_polynomialAction_toMatr
     (b : Basis ι R M) (c : Basis ι R N) (f : M →ₗ[R] N) (x : SymmetricAlgebra R M) :
     SymmetricAlgebra.equivMvPolynomial c (SymmetricAlgebra.map R f x) =
       polynomialAction (LinearMap.toMatrix b c f) (SymmetricAlgebra.equivMvPolynomial b x) := by
-  have : (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp (SymmetricAlgebra.map R f) =
-      (polynomialAction (LinearMap.toMatrix b c f)).comp
-        (SymmetricAlgebra.equivMvPolynomial b).toAlgHom :=
-    SymmetricAlgebra.algHom_ext <| b.ext fun j ↦ by
-      simp [polynomialAction_X, LinearMap.toMatrix_apply, Basis.constr_apply_fintype,
-        MvPolynomial.smul_eq_C_mul]
-  exact AlgHom.congr_fun this x
+  rw [SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c f]
+  congr 1
+  ext j
+  simp [polynomialAction_X, LinearMap.toMatrix_apply, Basis.constr_apply_fintype,
+    MvPolynomial.smul_eq_C_mul]
 
 variable {R M} in
 /-- The monomial basis of the symmetric algebra of a reindexed basis is the monomial basis of the
@@ -451,15 +465,8 @@ theorem equivMvPolynomial_symm_eq_aeval (b : Module.Basis ι R M) (c : Module.Ba
     (p : MvPolynomial ι R) :
     SymmetricAlgebra.equivMvPolynomial c ((SymmetricAlgebra.equivMvPolynomial b).symm p) =
       MvPolynomial.aeval (fun i ↦ c.constr R MvPolynomial.X (b i)) p := by
-  let f := (SymmetricAlgebra.equivMvPolynomial c).toAlgHom.comp
-    (SymmetricAlgebra.equivMvPolynomial b).symm.toAlgHom
-  have hf := MvPolynomial.aeval_unique f
-  have hg : f ∘ MvPolynomial.X = fun i ↦ c.constr R MvPolynomial.X (b i) := by
-    funext i
-    simp only [f, Function.comp_apply, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      SymmetricAlgebra.equivMvPolynomial_symm_X, SymmetricAlgebra.equivMvPolynomial_ι]
-  rw [hg] at hf
-  exact AlgHom.congr_fun hf p
+  simpa using SymmetricAlgebra.equivMvPolynomial_map_eq_aeval b c LinearMap.id
+    ((SymmetricAlgebra.equivMvPolynomial b).symm p)
 
 end BasisChange
 
