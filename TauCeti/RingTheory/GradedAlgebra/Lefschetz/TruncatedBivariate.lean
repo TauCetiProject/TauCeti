@@ -367,8 +367,8 @@ theorem grading_eq_bot_of_lt {n : ℕ} (hn : a + b < n) : grading K a b n = ⊥ 
   omega
 
 variable {K a b} in
-/-- **Poincaré duality for `K[x, y] / (x ^ (a + 1), y ^ (b + 1))`.** An element of degree `n` whose
-products with all elements of the complementary degree `a + b - n` have degree zero vanishes. -/
+/-- **Poincaré duality for `K[x, y] / (x ^ (a + 1), y ^ (b + 1))`.** An element `w` of degree `n`
+with `deg (w * u) = 0` for every `u` of the complementary degree `a + b - n` vanishes. -/
 theorem eq_zero_of_forall_deg_mul_eq_zero {n : ℕ} {w : TruncatedBivariate K a b}
     (hw : w ∈ grading K a b n) (h : ∀ u ∈ grading K a b (a + b - n), deg K a b (w * u) = 0) :
     w = 0 := by
