@@ -22,7 +22,7 @@ Applying the scalar jet estimate (`TauCeti.WeilData.norm_map_jetPairing_jetSerie
 coefficient polynomials `prodSchurCoeffPoly μ A ξ` with their conjugate growth bound
 (`TauCeti.DualWeylModule.hasConjugateGrowth_prodSchurCoeffPoly`), and recovering the Weyl Gram
 norm from dual-unit covectors `A`
-(`TauCeti.DualWeylModule.WeylCoord.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le`), yields
+(`RingEquiv.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le`), yields
 operator norm bounds on the `σ`-conjugates of Schur jet matrices for every automorphism `σ` of `ℂ`.
 
 ## Main results
@@ -76,7 +76,7 @@ theorem norm_ofCoords_comp_prodSchurJetMatrix_jetSeries_le {n n' : ℕ}
       M * Real.exp (schurGrowthExponent n μ L u) *
         (2 * L + 2) ^ Fintype.card (InfinitePlace E × Fin n' × Fin n) *
         ‖WeylCoord.ofCoords (N := fun _ ↦ n) (σ ∘ ξ)‖ := by
-  refine WeylCoord.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le σ _ fun A hA ↦ ?_
+  refine σ.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le _ fun A hA ↦ ?_
   rw [← jetPairing_prodSchurCoeffPoly]
   exact (W.norm_map_jetPairing_jetSeries_le θ σ e hconj hM hT
     (hasConjugateGrowth_prodSchurCoeffPoly μ (σ : ℂ →+* ℂ) hA ξ hL u)).trans_eq (by ac_rfl)
@@ -107,7 +107,7 @@ theorem norm_ofCoords_comp_prodSchurJetMatrix_jetSeries_le_of_isVacuumCombinatio
       B * (M * Real.exp (schurGrowthExponent n μ L u) *
         (2 * L + 2) ^ Fintype.card (InfinitePlace E × Fin n' × Fin n)) *
         ‖WeylCoord.ofCoords (N := fun _ ↦ n) (σ ∘ ξ)‖ := by
-  refine WeylCoord.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le σ _ fun A hA ↦ ?_
+  refine σ.norm_ofCoords_comp_le_of_forall_norm_map_dotProduct_le _ fun A hA ↦ ?_
   rw [← jetPairing_prodSchurCoeffPoly]
   exact (W.norm_map_jetPairing_jetSeries_le_of_isVacuumCombination θ σ e ω Λ hconj hM hT
     (hasConjugateGrowth_prodSchurCoeffPoly μ (σ : ℂ →+* ℂ) hA ξ hL u) hF).trans_eq (by ac_rfl)
