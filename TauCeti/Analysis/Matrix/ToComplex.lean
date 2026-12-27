@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.Complex.Basic
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 
 /-!
 # Entrywise embedding of matrices into complex matrices
@@ -133,19 +133,8 @@ theorem IsHermitian.det_toComplex [Fintype n] [DecidableEq n] {X : Matrix n n �
   simp [toComplexStarAlgHom_apply, h]
 
 /-- The entrywise embedding preserves positive definiteness. -/
-theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.PosDef := by
-  classical
-  refine posDef_iff_submatrix_finset.mpr fun s ↦ ?_
-  have hA := posDef_iff_submatrix_finset.mp hX s
-  set A := X.submatrix (fun i : s ↦ i.val) (fun i : s ↦ i.val)
-  have hR : (CFC.sqrt A).IsHermitian := (CFC.sqrt_nonneg A).isSelfAdjoint
-  have hfactor : A.toComplex = (CFC.sqrt A).toComplexᴴ * (CFC.sqrt A).toComplex := by
-    rw [conjTranspose_toComplex, hR.eq, ← toComplex_mul,
-      CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-  suffices A.toComplex.PosDef by simpa only [Matrix.toComplex, submatrix_map] using this
-  rw [hfactor]
-  refine PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.2 ?_)
-  rw [isUnit_iff_isUnit_det, det_toComplex]
-  exact ((isUnit_iff_isUnit_det _).1 (hA.isStrictlyPositive.isUnit_cfcSqrt A)).map _
+theorem PosDef.toComplex {X : Matrix n n 𝕜} (hX : X.PosDef) : X.toComplex.PosDef :=
+  hX.map (toComplexStarAlgHom 𝕜).toRingHom (OrderHomClass.mono (toComplexStarAlgHom 𝕜))
+    (map_star (toComplexStarAlgHom 𝕜))
 
 end Matrix

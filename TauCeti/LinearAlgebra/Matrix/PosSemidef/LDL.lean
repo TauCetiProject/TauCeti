@@ -223,6 +223,17 @@ theorem PosSemidef.map {n R : Type*} [Ring R] [PartialOrder R] [StarRing R]
   rw [hLd, Matrix.map_mul, Matrix.map_mul, diagonal_map (map_zero f), conjTranspose_map _ hstar]
   exact (PosSemidef.diagonal fun i ↦ by simpa using hf (hd i)).mul_mul_conjTranspose_same _
 
+/-- A monotone ring homomorphism between star-ordered fields that commutes with the stars
+preserves positive definiteness. -/
+theorem PosDef.map {n R : Type*} [Field R] [PartialOrder R] [StarRing R]
+    [StarOrderedRing R] {M : Matrix n n K} (hM : M.PosDef) (f : K →+* R) (hf : Monotone f)
+    (hstar : Function.Semiconj f star star) : (M.map f).PosDef := by
+  classical
+  refine posDef_iff_submatrix_finset.mpr fun s ↦ ?_
+  have h := posDef_iff_submatrix_finset.mp hM s
+  rw [submatrix_map]
+  exact (h.posSemidef.map f hf hstar).posDef_iff_isUnit.mpr (h.isUnit.map f.mapMatrix)
+
 /-- The cast of a positive-semidefinite rational matrix to a linearly ordered star-ordered field,
 such as `ℝ`, is positive semidefinite. -/
 theorem PosSemidef.map_ratCast {n F : Type*} [Field F] [LinearOrder F] [IsOrderedRing F]
