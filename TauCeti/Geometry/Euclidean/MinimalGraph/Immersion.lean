@@ -177,22 +177,6 @@ theorem inner_mfderiv_inclusion (hu : ContDiffOn ℝ (n + 1) u Ω) (x : GraphHyp
     (inclusion hu x).snd = u x.ofWithMetric := by
   rw [inclusion_apply, WithLp.toLp_snd]
 
-/-- Every vector of `E` is the horizontal component of a tangent vector of the graph
-hypersurface. -/
-private theorem surjective_mvfderiv_coe_ofWithMetric (hu : ContDiffOn ℝ (n + 1) u Ω)
-    (x : GraphHypersurface hu) :
-    Function.Surjective
-      (mvfderiv I (fun y : GraphHypersurface hu ↦ (y.ofWithMetric : E)) x) := by
-  intro e
-  refine ⟨mfderiv I I (WithMetric.toWithMetric (graphMetric hu)) x.ofWithMetric
-    ((tangentSpaceOpenEquiv x.ofWithMetric).symm
-      ((NormedSpace.fromTangentSpace (x.ofWithMetric : E)).symm e)), ?_⟩
-  refine (WithMetric.mvfderiv_comp_ofWithMetric_apply (Subtype.val : Ω → E) x _).trans ?_
-  rw [WithMetric.mfderiv_ofWithMetric_mfderiv_toWithMetric,
-    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, mfderiv_subtype_val,
-    ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply,
-    ContinuousLinearEquiv.apply_symm_apply]
-
 /-- **Minimal graphs.** Let `u` be `C^(n+1)` on an open set `Ω`, with `1 ≤ n`. The graph of `u`
 over `Ω` is a minimal immersion exactly when `u` is harmonic for the metric induced by the graph.
 The case of `u ∈ C²(Ω)` is `n = 1`, where a hypothesis `ContDiffOn ℝ 2 u Ω` can be given as `hu`.
@@ -230,11 +214,12 @@ theorem isMinimalImmersion_inclusion_iff (hn : 1 ≤ n) (hu : ContDiffOn ℝ (n 
     have hd := hu.differentiableAt_of_isOpen (by simp) Ω.isOpen x.ofWithMetric.property
     have horth (e : E) : ⟪fderiv ℝ (fun y ↦ WithLp.toLp 2 (y, u y)) x.ofWithMetric e,
         NormedSpace.fromTangentSpace (inclusion hu x) T⟫_ℝ = 0 := by
-      obtain ⟨v, rfl⟩ := surjective_mvfderiv_coe_ofWithMetric hu x e
+      let v : TangentSpace I x := e
       have hw := mem_orthogonalNormalSpace_iff.mp
         (immersionMeanCurvatureVector_mem : T ∈ orthogonalNormalSpace I J (inclusion hu) x) v
       rwa [inner_tangentSpace_vectorSpace, ← mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
-        mvfderiv_inclusion_apply, ← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph] at hw
+        mvfderiv_inclusion_apply, WithMetric.mvfderiv_coe_ofWithMetric_apply,
+        ← ContinuousLinearMap.graphL_apply, ← hd.fderiv_graph] at hw
     have hv : (NormedSpace.fromTangentSpace (inclusion hu x) T).snd = 0 := by
       have hΔ := laplaceBeltrami_inner_eq_finrank_mul_inner_immersionMeanCurvatureVector
         hC2.contMDiffAt (Filter.Eventually.of_forall (hg ·)) (WithLp.toLp 2 (0, 1)) (x := x)
