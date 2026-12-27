@@ -13,6 +13,7 @@ import Mathlib.Probability.Distributions.Bernoulli
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Data.ENNReal.Inv
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
@@ -115,14 +116,15 @@ theorem exists_isTwoStateChain (n : ℕ) : ∃ (Ω : Type) (m : MeasurableSpace 
   have hMξ : IndepFun (fun (ω : Ω × (ℕ → Bool)) t ↦ M t ω.1) (fun ω k ↦ ξ k ω) (P.prod Q) :=
     indepFun_prod (measurable_pi_iff.2 h.measurable_eval_nat)
       (measurable_pi_iff.2 fun k ↦ (hg k).comp (measurable_pi_apply k))
+  have hX (t : ℝ≥0) := (measurable_pi_iff.2 hξ).eval_index (hN.measurable_eval_nat t)
   let X (ω : Ω × (ℕ → Bool)) : Cadlag ℝ :=
     ⟨fun t ↦ f (ξ (M t ω.1) ω), (hpath ω.1).isCadlag.continuous_comp
       (g := fun k ↦ f (ξ k ω)) continuous_of_discreteTopology⟩
   refine ⟨Ω × (ℕ → Bool), inferInstance,
-    Filtration.naturalOfMeasurable _ (hN.measurable_comp_mark hξ), P.prod Q, X,
+    Filtration.naturalOfMeasurable _ hX, P.prod Q, X,
     inferInstance, ?_, fun ω ↦ ?_, fun ω t ↦ ?_, fun s t hst ↦ ?_⟩
   · exact fun t ↦ hf.measurable.comp ((Filtration.naturalOfMeasurable_le_iff
-      _ (hN.measurable_comp_mark hξ) _).1 le_rfl t)
+      _ hX _).1 le_rfl t)
   · simp [X, (hpath ω.1).apply_zero, ξ, g, f]
   · simp only [X, coe_mk, f]
     split_ifs <;> simp
@@ -288,16 +290,13 @@ theorem integral_apply_mul_apply (h : IsTwoStateChain n F P X) {s t : ℝ≥0} (
   have hprod : Integrable ((fun ω ↦ X ω s) * fun ω ↦ X ω t) P :=
     (h.integrable_apply t).bdd_mul (h.measurable_apply s).aestronglyMeasurable
       (ae_of_all _ (h.norm_apply_le · s))
-  have hpull := condExp_mul_of_stronglyMeasurable_left (h.adapted s).stronglyMeasurable hprod
-    (h.integrable_apply t)
-  calc ∫ ω, X ω s * X ω t ∂P = ∫ ω, P[(fun ω ↦ X ω s) * fun ω ↦ X ω t | F s] ω ∂P :=
-        (integral_condExp (F.le s)).symm
-    _ = _ := by
-        rw [← integral_const_mul]
-        refine integral_congr_ae ?_
-        filter_upwards [hpull, h.condExp_ae_eq hst] with ω h1 h2
-        rw [h1, Pi.mul_apply, h2]
-        obtain hx | hx := h.apply_eq_zero_or_one ω s <;> simp [hx]
+  refine (MeasureTheory.integral_bilin_condExp (ContinuousLinearMap.mul ℝ ℝ) (F.le s)
+    (h.adapted s).stronglyMeasurable.aestronglyMeasurable hprod
+    (h.integrable_apply t)).symm.trans ?_
+  rw [← integral_const_mul]
+  refine integral_congr_ae ((h.condExp_ae_eq hst).mono fun ω hω ↦ ?_)
+  simp only [ContinuousLinearMap.mul_apply', hω]
+  obtain hx | hx := h.apply_eq_zero_or_one ω s <;> simp [hx]
 
 /-- The mean of the chain at time `t`. -/
 theorem integral_apply (h : IsTwoStateChain n F P X) (t : ℝ≥0) :
@@ -570,11 +569,8 @@ theorem lintegral_eLpNorm_generator_le (h : IsTwoStateChain n F P X) (f : ℝ �
           n * ENNReal.ofReal (T / (n + 1)) ^ (1 / p.toReal)) := by gcongr
     _ = ENNReal.ofReal (|f 1 - f 0| *
           (T ^ (1 / p.toReal) + n * (T / (n + 1) : ℝ) ^ (1 / p.toReal))) := by
-        rw [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_mul (abs_nonneg _),
-          ENNReal.ofReal_add (by positivity) (by positivity),
-          ENNReal.ofReal_mul n.cast_nonneg, ENNReal.ofReal_natCast,
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-          ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
+        simp (disch := positivity) only [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_mul,
+          ENNReal.ofReal_add, ENNReal.ofReal_natCast, ENNReal.ofReal_rpow_of_nonneg]
     _ ≤ _ := ENNReal.ofReal_le_ofReal hreal
 
 /-- For `p ≠ 0` and `n ≥ 1`, the mean of the `L^p` norm of the drift on `[0, T]` is at least a

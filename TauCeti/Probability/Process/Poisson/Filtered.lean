@@ -365,8 +365,8 @@ theorem comp_measurePreserving {Ω' : Type*} {mΩ' : MeasurableSpace Ω'} {Q : M
   indep_sub s t hst := by
     rw [Filtration.comap_apply]
     simpa only [MeasurableSpace.comap_comp, Pi.sub_def, Function.comp_def] using
-      (h.indep_sub hst).comap_of_measurePreserving
-        ((h.measurable t).sub (h.measurable s)).comap_le (ℱ.le s) hf
+      (h.indep_sub hst).comap_of_hasLaw
+        ((h.measurable t).sub (h.measurable s)).comap_le (ℱ.le s) hf.hasLaw
 
 /-- Fixed-time almost-sure equality preserves the Poisson property, provided the replacement is
 adapted to the same filtration. Adaptedness is not inferred from almost-sure equality on a raw

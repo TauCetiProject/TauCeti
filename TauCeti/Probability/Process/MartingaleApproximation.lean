@@ -13,7 +13,6 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
-import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Filtration.RightCont
@@ -45,11 +44,13 @@ jumps at a fixed time violates the conclusion.
 Under probability measures, uniform limits of martingale approximable families are martingale
 approximable (`TauCeti.IsMartingaleApproximable.of_forall_exists_dist_le`).
 
-An adapted process with integrable values has the strongly progressive process `Z`, integrable on
-`Ω × [0, t]` for every `t`, as martingale drift if its mean increments over events known in the past
-are the integrals in time of the means of `Z` (`TauCeti.HasMartingaleDrift.of_setIntegral_sub_eq`).
-This applies to processes whose conditional expectations relax exponentially towards a constant,
-such as the functions of a two-state Markov chain
+Assume that the measure is σ-finite on every σ-algebra of the filtration (`SigmaFiniteFiltration`).
+Then an adapted process with integrable values has the strongly progressive process `Z`, integrable
+on `Ω × [0, t]` for every `t`, as martingale drift if its mean increments over events known in the
+past are the integrals in time of the means of `Z`
+(`TauCeti.HasMartingaleDrift.of_setIntegral_sub_eq`). Under the same assumption, this applies to
+strongly progressive processes whose conditional expectations relax exponentially towards a
+constant, such as the functions of a two-state Markov chain
 (`TauCeti.HasMartingaleDrift.of_condExp_ae_eq`).
 
 ## Proof of the main result
@@ -110,8 +111,9 @@ theorem HasMartingaleDrift.of_eq_add_setIntegral [SigmaFiniteFiltration μ F] {Y
   martingale := by
     simpa only [hY, add_sub_cancel_right] using martingale_const_fun F μ (by rwa [bot_eq_zero]) hi
 
-/-- Let `Y` be an adapted process with integrable values, and let `Z` be a strongly progressive
-process which is integrable on `Ω × [0, t]` for every `t`. If the mean increment of `Y` between any
+/-- Let `μ` be σ-finite on every σ-algebra of the filtration `F` (`SigmaFiniteFiltration μ F`).
+Let `Y` be an adapted process with integrable values, and let `Z` be a strongly progressive process
+which is integrable on `Ω × [0, t]` for every `t`. If the mean increment of `Y` between any
 times `s ≤ t`, over any event known at time `s`, is the integral over `(s, t]` of the means of `Z`
 over this event, then `Y` has martingale drift `Z`. -/
 theorem HasMartingaleDrift.of_setIntegral_sub_eq [SigmaFiniteFiltration μ F]
@@ -150,35 +152,8 @@ theorem HasMartingaleDrift.of_setIntegral_sub_eq [SigmaFiniteFiltration μ F]
     integral_sub (hi t).integrableOn (hint t).integrableOn, hfub, ← h hst A hA]
   ring
 
-/-- A strongly progressive process whose conditional expectations relax exponentially towards `0` is
-integrable on `Ω × [0, t]`: its `L¹` norms at times `u ≤ t` are controlled by the one at time `t`,
-which is finite by the hypothesis for `s = t`. -/
-private theorem integrable_uncurry_of_condExp_ae_eq [SFinite μ] (hZ : IsStronglyProgressive F Z)
-    {a : ℝ}
-    (h : ∀ ⦃s t : ℝ≥0⦄, s ≤ t → μ[Z t | F s] =ᵐ[μ] fun ω ↦ Real.exp (-(a * (t - s))) * Z s ω)
-    (t : ℝ≥0) : Integrable (uncurry fun ω s ↦ Z s ω) (μ.prod (nnvolume.restrict (Iic t))) := by
-  have hm := hZ.stronglyMeasurable_uncurry.comp_measurable (measurable_swap (α := Ω) (β := ℝ≥0))
-  have hi (t : ℝ≥0) : Integrable (Z t) μ := by
-    simpa using integrable_condExp.congr (h (le_refl t))
-  refine (integrable_prod_iff' hm.aestronglyMeasurable).2 ⟨ae_of_all _ hi, ?_⟩
-  refine IntegrableOn.of_bound measure_Iic_lt_top hm.norm.integral_prod_left'.aestronglyMeasurable
-    (Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂μ) (ae_restrict_of_forall_mem measurableSet_Iic
-      fun u (hu : u ≤ t) ↦ ?_)
-  have hut : (0 : ℝ) ≤ t - u := sub_nonneg.2 (mod_cast hu)
-  have hle : Real.exp (-(a * (t - u))) * ∫ ω, ‖Z u ω‖ ∂μ ≤ ∫ ω, ‖Z t ω‖ ∂μ := by
-    refine le_of_eq_of_le ?_ (integral_norm_condExp_le (m := F u) (Z t))
-    rw [integral_congr_ae ((h hu).mono fun ω h ↦ congrArg norm h), ← integral_const_mul]
-    simp only [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  rw [Real.norm_of_nonneg (by positivity)]
-  calc ∫ ω, ‖Z u ω‖ ∂μ
-      = Real.exp (a * (t - u)) * (Real.exp (-(a * (t - u))) * ∫ ω, ‖Z u ω‖ ∂μ) := by
-        rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul]
-    _ ≤ Real.exp (|a| * t) * ∫ ω, ‖Z t ω‖ ∂μ := by
-        gcongr
-        · exact le_abs_self a
-        · simp
-
-/-- Let `Y` be a strongly progressive process whose conditional expectations relax exponentially at
+/-- Let `μ` be σ-finite on every σ-algebra of the filtration `F` (`SigmaFiniteFiltration μ F`).
+Let `Y` be a strongly progressive process whose conditional expectations relax exponentially at
 rate `a` towards `b`: for `s ≤ t`, almost surely,
 `E[Y t | F s] = exp (-a (t - s)) Y s + (1 - exp (-a (t - s))) b`. Then `Y` has martingale drift
 `a (b - Y)`. This applies to functions of a two-state Markov chain. The sign of `a` is arbitrary.
@@ -220,7 +195,7 @@ theorem HasMartingaleDrift.of_condExp_ae_eq [SigmaFiniteFiltration μ F]
   have hZ : IsStronglyProgressive F fun t ω ↦ a * (b - Y t ω) := fun t ↦
     (stronglyMeasurable_const.sub (hY t)).const_mul a
   refine .of_setIntegral_sub_eq hY.stronglyAdapted hi hZ
-    (integrable_uncurry_of_condExp_ae_eq hZ hcond) fun s t hst A hA ↦ ?_
+    (hZ.integrable_uncurry_of_condExp_ae_eq nnvolume a hcond) fun s t hst A hA ↦ ?_
   have hAm := F.le s A hA
   have hmean (u : ℝ≥0) (hu : s ≤ u) : ∫ ω in A, a * (b - Y u ω) ∂μ =
       -a • Real.exp (-a * (u - s)) • ∫ ω in A, Y s ω - b ∂μ := by
