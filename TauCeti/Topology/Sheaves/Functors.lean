@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Sheaves.Functors
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
-import TauCeti.CategoryTheory.Sites.Continuous
 import TauCeti.CategoryTheory.Thin
 
 /-!

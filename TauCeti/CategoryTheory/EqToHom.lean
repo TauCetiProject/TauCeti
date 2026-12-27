@@ -24,6 +24,8 @@ and avoid exposing the definitional equality of the objects being transported.
   only be definitional, leaves a composite unchanged.
 * `TauCeti.eqToHom_conjugate_cancel`: transporting a morphism and then transporting it back leaves
   it unchanged.
+* `TauCeti.comp_eqToHom_cancel`: transports along three equalities that lead back to the starting
+  object cancel inside a composite.
 * `TauCeti.eqToHom_conjugate_eq_id_iff`, `TauCeti.eqToHom_conjugate_eq_comp_iff` and
   `TauCeti.eqToHom_conjugate_add_iff`: the transport of a morphism is the identity, the composite
   of the transports of two morphisms or the sum of their transports if and only if the morphism
@@ -94,6 +96,14 @@ theorem eqToHom_conjugate_cancel {C : Type*} [Category* C] {X X' Y Y' : C}
     eqToHom hX.symm ≫ (eqToHom hX ≫ f ≫ eqToHom hY.symm) ≫ eqToHom hY = f := by
   subst X'
   subst Y'
+  simp
+
+/-- Transports along three equalities that lead back to the starting object cancel inside a
+composite. -/
+theorem comp_eqToHom_cancel {C : Type*} [Category* C] {T A B D A' B' : C} (a : T ⟶ A) (p : A = B)
+    (q : B = D) (r : D = A) (b : A ⟶ A') (c : A' ⟶ B') :
+    (a ≫ eqToHom p) ≫ eqToHom q ≫ eqToHom r ≫ b ≫ c = (a ≫ b) ≫ c := by
+  subst p q
   simp
 
 /-- **Transport detects the identity**: conjugating `f : Y ⟶ Y` by the object equality `X = Y`

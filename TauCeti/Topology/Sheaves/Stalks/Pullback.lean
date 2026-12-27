@@ -179,18 +179,10 @@ noncomputable def sheafPullbackCompStalkFunctorIso (y : Y) :
     hf.sheafPullback C ⋙ TopCat.Sheaf.forget C Y ⋙ TopCat.Presheaf.stalkFunctor C y ≅
       TopCat.Sheaf.forget C X ⋙ TopCat.Presheaf.stalkFunctor C (f y) :=
   NatIso.ofComponents
-    (fun F ↦ AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, F.obj⟩ hf y) fun {F G} α ↦ by
-      refine TopCat.Presheaf.stalk_hom_ext _ fun V hV ↦ ?_
-      have hF := AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, F.obj⟩ hf V y hV
-      have hG := AlgebraicGeometry.PresheafedSpace.restrictStalkIso_hom_eq_germ ⟨X, G.obj⟩ hf V y hV
-      have h := TopCat.Presheaf.stalkFunctor_map_germ V y hV ((hf.sheafPullback C).map α).hom
-      have h' := TopCat.Presheaf.stalkFunctor_map_germ (hf.functor.obj V) (f y) ⟨y, hV, rfl⟩ α.hom
-      -- `(hf.sheafPullback C).obj F` and `PresheafedSpace.restrict ⟨X, F.obj⟩ hf` have the same
-      -- underlying presheaf (and `((hf.sheafPullback C).map α).hom.app (op V) = α.hom.app _`) only
-      -- after unfolding `sheafPullback`, so `rw` cannot match across them.
-      refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h).trans
-        ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hG).trans ?_)))
-      exact h'.symm.trans ((congrArg (· ≫ _) hF).symm.trans (Category.assoc _ _ _))
+    (fun F ↦ AlgebraicGeometry.PresheafedSpace.restrictStalkIso ⟨X, F.obj⟩ hf y) fun α ↦
+      -- `restrictStalkIso` is `colimit.pre` along `hf.functorNhds y` by definition.
+      (colimit.pre_map (Functor.whiskerLeft (OpenNhds.inclusion (f y)).op α.hom)
+        (hf.functorNhds y).op).symm
 
 /-- `sheafPullbackCompStalkFunctorIso` sends the germ at `y` of a section over `V` to its germ at
 `f y` as a section over `f '' V`. -/
