@@ -775,24 +775,6 @@ private theorem exists_twistedConjugate_mul_monomial_eq {α : Type*} [LinearOrde
   rw [← twistedConjugate_twistedConjugate, ← twistedConjugate_twistedConjugate, ← h₁]
   exact (congrArg (twistedConjugate _ · g₃) h).trans (twistedConjugate_eq_of_twist_eq hσ h₃)
 
-omit [IsFractionRing O L] in
-include hσ hφ hπ hφπ in
-/-- The Iwahori subgroup is contained in its image under the Frobenius lift. -/
-private theorem iwahori_le_map :
-    (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) ≤
-      ((iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L))).map
-        (GeneralLinearGroup.map σ) := by
-  rintro _ ⟨g, hg, rfl⟩
-  let e := RingEquiv.ofBijective φ
-    (IsLocalRing.bijective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)
-  refine ⟨_, ⟨GeneralLinearGroup.map (e.symm : O →+* O) g, ?_, rfl⟩, ?_⟩
-  · rw [SetLike.mem_coe, mem_upperTriangularCongruenceSubgroup_iff] at hg ⊢
-    intro i j hij
-    simpa using hg hij
-  · ext i j
-    have h : φ (e.symm (g.val i j)) = g.val i j := e.apply_symm_apply _
-    simp [hσ, h]
-
 include hσ hf hφ hφπ hπ in
 /-- **Fundamental elements of `GL_n`.** Let `I` be the upper triangular Iwahori subgroup of
 `GL_n(L)` and let `m` be the monomial matrix with entry `u ^ c (τ i)` at `(τ i, i)`. Let `ν` be a
@@ -813,8 +795,8 @@ theorem exists_twistedConjugate_eq_diagonal_mul_permutationGL {α : Type*} [Line
     ∃ g ∈ (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)),
       (GeneralLinearGroup.map σ).twistedConjugate x g =
         GeneralLinearGroup.diagonal (fun i ↦ u ^ c i) * permutationGL τ := by
-  refine exists_twistedConjugate_eq_of_mem_doubleCoset (iwahori_le_map hσ hφ hπ hφπ)
-    (fun y hy ↦ ?_) hx
+  refine exists_twistedConjugate_eq_of_mem_doubleCoset (map_map_algebraMap_iwahori_of_surjective hσ
+    (IsLocalRing.surjective_of_residue_eq_pow hφ hπ.maximalIdeal_eq hφπ)).ge (fun y hy ↦ ?_) hx
   have hI : iwahoriStep O L n 0 =
       (iwahori (Fin n) O).map (GeneralLinearGroup.map (algebraMap O L)) := by
     rw [iwahoriStep, iwahoriFiltration_zero]

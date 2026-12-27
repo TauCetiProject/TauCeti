@@ -248,37 +248,35 @@ permutation to its permutation matrix. So conjugation by the lift of the transla
 multiplies the entry `(i, j)` of a matrix by `u ^ (a j - a i)`. For a uniformizer `u` of a
 discretely valued field this lifts the Iwahori–Weyl group. -/
 def iwahoriWeylLift (u : kˣ) :
-    PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι →* GL ι k where
-  toFun g := Matrix.GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(g.left i).toAdd)) *
-    permutationGL g.right
-  map_one' := by simp [← Pi.one_def]
-  map_mul' g h := by
-    have hd : (fun i ↦ u ^ (-((g * h).left i).toAdd)) = (fun i ↦ u ^ (-(g.left i).toAdd)) *
-        fun i ↦ u ^ (-(h.left (g.right⁻¹ i)).toAdd) := by
-      ext i
-      simp [zpow_add, mul_comm, Perm.inv_def]
-    have hc := permutationGL_mul_diagGL g.right fun i ↦ u ^ (-(h.left i).toAdd)
-    simp only [hd, map_mul, SemidirectProduct.mul_right, mul_assoc]
-    rw [← mul_assoc (permutationGL _), hc, mul_assoc]
-
-theorem iwahoriWeylLift_apply (u : kˣ)
-    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
-    iwahoriWeylLift u g =
-      Matrix.GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(g.left i).toAdd)) *
-        permutationGL g.right := (rfl)
+    PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι →* GL ι k :=
+  SemidirectProduct.lift
+    (Matrix.GeneralLinearGroup.diagonal.comp ((zpowersHom kˣ u⁻¹).compLeft ι)) permutationGL
+    fun σ ↦ MonoidHom.ext fun a ↦ by
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply,
+        permutationGL_mul_diagGL, mul_inv_cancel_right]
+      exact congrArg _ (funext fun i ↦ by simp)
 
 /-- The lift of the translation by `a` is the diagonal matrix with entries `u ^ (-a i)`. -/
 @[simp]
 theorem iwahoriWeylLift_inl (u : kˣ) (a : ι → Multiplicative ℤ) :
     iwahoriWeylLift u (SemidirectProduct.inl a) =
       Matrix.GeneralLinearGroup.diagonal fun i ↦ u ^ (-(a i).toAdd) := by
-  simp [iwahoriWeylLift_apply]
+  rw [iwahoriWeylLift, SemidirectProduct.lift_inl, MonoidHom.comp_apply]
+  exact congrArg _ (funext fun i ↦ by simp)
 
 /-- The lift of a permutation is its permutation matrix. -/
 @[simp]
 theorem iwahoriWeylLift_inr (u : kˣ) (σ : Perm ι) :
-    iwahoriWeylLift u (SemidirectProduct.inr σ) = permutationGL σ := by
-  simp [iwahoriWeylLift_apply, ← Pi.one_def]
+    iwahoriWeylLift u (SemidirectProduct.inr σ) = permutationGL σ :=
+  SemidirectProduct.lift_inr _ _ _ σ
+
+theorem iwahoriWeylLift_apply (u : kˣ)
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
+    iwahoriWeylLift u g =
+      Matrix.GeneralLinearGroup.diagonal (fun i ↦ u ^ (-(g.left i).toAdd)) *
+        permutationGL g.right := by
+  rw [← iwahoriWeylLift_inl, ← iwahoriWeylLift_inr u, ← map_mul,
+    SemidirectProduct.inl_left_mul_inr_right]
 
 /-- Conjugation by the lift of `(a, σ)` moves the entry of a matrix at `(σ⁻¹ i, σ⁻¹ j)` to the
 position `(i, j)` and multiplies it by `u ^ (a j - a i)`. -/
