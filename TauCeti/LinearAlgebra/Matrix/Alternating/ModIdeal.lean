@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # Matrices alternating modulo an ideal
@@ -33,9 +35,14 @@ every characteristic: `g` preserves the form with coefficient matrix `M` exactly
 * `Matrix.IsAltMod.map`: stability under a ring morphism carrying the ideal into another.
 * `Matrix.altRelationSet`: the diagonal entries and symmetric sums, which generate the smallest
   ideal modulo which the matrix is alternating (`Matrix.span_altRelationSet_le_iff`), with
-  `Matrix.mem_altRelationSet_iff`, `Matrix.image_altRelationSet` and
-  `Matrix.IsAltMod.apply_mem_of_map`.
+  `Matrix.mem_altRelationSet_iff`, `Matrix.finite_altRelationSet`, `Matrix.image_altRelationSet`
+  and `Matrix.IsAltMod.apply_mem_of_map`.
 * `Matrix.isAltMod_bot_iff`: alternating modulo `⊥` means the quadratic form vanishes.
+* `Matrix.isAltMod_bot_map_mk_iff`: alternating modulo `I` means alternating over the quotient ring.
+* `Matrix.IsAltMod.exists_eq_add_sub_transpose`: a matrix alternating modulo `I` is the sum of a
+  matrix with entries in `I` and a matrix `Z - Zᵀ`.
+* `Matrix.IsAltMod.transpose_mul_add_transpose_mul`: a matrix carrying one quadratic form to another
+  carries the polar Gram matrices to each other.
 * `Matrix.mul_mul_transpose_apply_self`: congruence `x ↦ h * x * hᵀ` by any matrix `h` keeps the
   diagonal of an alternating matrix (`xᵀ = -x` with zero diagonal) zero.
 -/
@@ -181,6 +188,11 @@ theorem mem_altRelationSet_iff {N : Matrix ι ι S} {x : S} :
     x ∈ N.altRelationSet ↔ (∃ i, N i i = x) ∨ ∃ i j, N i j + N j i = x := by
   rw [altRelationSet_def, Set.mem_union, Set.mem_range, Set.mem_range, Prod.exists]
 
+/-- The set of alternating relations of a matrix with finitely many entries is finite. -/
+theorem finite_altRelationSet [Finite ι] (N : Matrix ι ι S) : N.altRelationSet.Finite := by
+  rw [altRelationSet_def]
+  exact (Set.finite_range _).union (Set.finite_range _)
+
 /-- The image of the alternating relations of `N` under a ring morphism `f` is the set of
 alternating relations of `N.map f`. -/
 theorem image_altRelationSet {T F : Type*} [CommSemiring T] [FunLike F S T]
@@ -252,6 +264,52 @@ theorem isAltMod_iff_forall_dotProduct_mulVec_mem [Fintype ι] {I : Ideal S}
 theorem isAltMod_bot_iff [Fintype ι] (N : Matrix ι ι S) :
     IsAltMod ⊥ N ↔ ∀ x : ι → S, x ⬝ᵥ (N *ᵥ x) = 0 := by
   simp only [isAltMod_iff_forall_dotProduct_mulVec_mem, Ideal.mem_bot]
+
+/-- A matrix `Z - Zᵀ` is alternating modulo every ideal. -/
+theorem isAltMod_sub_transpose (I : Ideal S) (Z : Matrix ι ι S) : IsAltMod I (Z - Zᵀ) :=
+  .of_mem (fun i ↦ by simp) fun i j ↦ by simp
+
+/-- A difference of matrices alternating modulo `I` is alternating modulo `I`. -/
+theorem IsAltMod.sub {I : Ideal S} {N N' : Matrix ι ι S} (hN : IsAltMod I N)
+    (hN' : IsAltMod I N') : IsAltMod I (N - N') := by
+  rw [sub_eq_add_neg]
+  exact hN.add hN'.neg
+
+/-- The image of a matrix in `S ⧸ I` is alternating exactly when the matrix is alternating modulo
+`I`. -/
+theorem isAltMod_bot_map_mk_iff {I : Ideal S} {N : Matrix ι ι S} :
+    IsAltMod ⊥ (N.map (Ideal.Quotient.mk I)) ↔ IsAltMod I N := by
+  simp only [isAltMod_iff, map_apply, ← map_add, Ideal.mem_bot, Ideal.Quotient.eq_zero_iff_mem]
+
+/-- **A matrix alternating modulo `I` is the sum of a matrix with entries in `I` and a matrix
+`Z - Zᵀ`.** -/
+theorem IsAltMod.exists_eq_add_sub_transpose [Finite ι] {I : Ideal S} {N : Matrix ι ι S}
+    (hN : IsAltMod I N) :
+    ∃ C Z : Matrix ι ι S, (∀ i j, C i j ∈ I) ∧ N = C + (Z - Zᵀ) := by
+  have := Fintype.ofFinite ι
+  let _ : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
+  -- `Z` is the part of `N` below the diagonal.
+  let Z : Matrix ι ι S := of fun i j ↦ if j < i then N i j else 0
+  have hZ (i j : ι) : Z i j = if j < i then N i j else 0 := rfl
+  refine ⟨N - (Z - Zᵀ), Z, fun i j ↦ ?_, (sub_add_cancel _ _).symm⟩
+  rw [Matrix.sub_apply, Matrix.sub_apply, transpose_apply, hZ, hZ]
+  rcases lt_trichotomy i j with h | rfl | h
+  · simpa [h, h.not_gt] using hN.add_transpose_mem i j
+  · simpa using hN.diag_mem i
+  · simp [h, h.not_gt]
+
+/-- If `W` carries the quadratic form of `M'` to that of `M`, it carries the polar Gram matrix
+`M' + M'ᵀ` to `M + Mᵀ`. -/
+theorem IsAltMod.transpose_mul_add_transpose_mul [Fintype ι] {M M' W : Matrix ι ι S}
+    (h : IsAltMod ⊥ (Wᵀ * M' * W - M)) : Wᵀ * (M' + M'ᵀ) * W = M + Mᵀ := by
+  ext i j
+  have hij := h.add_transpose_mem i j
+  have ht : (Wᵀ * M'ᵀ * W) i j = (Wᵀ * M' * W) j i := by
+    rw [← transpose_apply (Wᵀ * M' * W), transpose_mul, transpose_mul, transpose_transpose,
+      Matrix.mul_assoc]
+  rw [Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, Matrix.add_apply, transpose_apply, ht]
+  rw [Ideal.mem_bot, Matrix.sub_apply, Matrix.sub_apply] at hij
+  linear_combination hij
 
 /-- **Congruence preserves alternating matrices**: if `xᵀ = -x` and `x` has zero diagonal, then
 `h * x * hᵀ` has zero diagonal, for any matrix `h`, square or not. This is the case `⊥` of
