@@ -7,8 +7,10 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lorentz
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
+import TauCeti.MeasureTheory.Function.Lp.SMulMeasure
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Integral.Marcinkiewicz.InfiniteEndpoint
 
@@ -98,6 +100,29 @@ theorem marcinkiewiczConst_comm (q₀ q₁ q : ℝ≥0∞) :
 variable {α β E : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β} {μ : Measure α}
   {ν : Measure β}
 
+/-- An endpoint exponent `0` makes the interpolated exponent `0` or the other endpoint. -/
+private theorem eq_zero_or_eq_of_inv_eq {p₁ p : ℝ≥0∞} {θ : ℝ} (hθ : θ ≤ 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * (0 : ℝ≥0∞)⁻¹ + ENNReal.ofReal θ * p₁⁻¹) :
+    p = 0 ∨ p = p₁ := by
+  rcases hθ.lt_or_eq with hθ | rfl
+  · rw [ENNReal.inv_zero, ENNReal.mul_top (by simpa using hθ), top_add, ENNReal.inv_eq_top] at hp
+    exact .inl hp
+  · exact .inr (by simpa using hp)
+
+/-- A function in `L^{p₀} ∩ L^{p₁}` lies in `Lᵖ` at the interpolated exponent `p`. -/
+private theorem memLp_of_inv_eq {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε] {v : α → ε}
+    {p₀ p₁ p : ℝ≥0∞} {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hv₀ : MemLp v p₀ μ)
+    (hv₁ : MemLp v p₁ μ) : MemLp v p μ := by
+  rcases eq_or_ne p₀ 0 with rfl | hp₀
+  · rcases eq_zero_or_eq_of_inv_eq hθ.2 hp with rfl | rfl <;> assumption
+  rcases eq_or_ne p₁ 0 with rfl | hp₁
+  · rcases eq_zero_or_eq_of_inv_eq (p := p) (p₁ := p₀) (θ := 1 - θ) (by linarith [hθ.1])
+      (by rw [sub_sub_cancel, hp, add_comm]) with rfl | rfl <;> assumption
+  rcases mem_uIcc.1 (mem_uIcc_of_inv_eq hθ hp) with h | h
+  · exact hv₀.of_le_of_le hv₁ hp₀ h.1 h.2
+  · exact hv₁.of_le_of_le hv₀ hp₁ h.1 h.2
+
 section Sublinear
 
 variable [TopologicalSpace E] [ESeminormedAddMonoid E] {T : (α → E) → β → ℝ≥0∞} {g v : α → E}
@@ -135,8 +160,8 @@ private theorem eLpNorm_le_marcinkiewiczConst_mul {u : β → ℝ≥0∞} (hu : 
           rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity),
             ← ENNReal.ofReal_rpow_of_pos two_pos, ← ENNReal.rpow_mul,
             mul_one_div_cancel hQ.ne', ENNReal.rpow_one, ENNReal.ofReal_ofNat, ENNReal.coe_mul,
-            ENNReal.coe_rpow_of_nonneg _ (by positivity)]
-          rfl
+            ENNReal.coe_rpow_of_nonneg _ (by positivity), ENNReal.ofNNReal_toNNReal,
+            ENNReal.coe_ofNat]
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq0 hq hu,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hv]
   simp only [eNorm_eq_self]
@@ -341,20 +366,6 @@ private theorem eLpNorm_le_of_eLorentzNorm_top_le (hp₀ : p₀ ≠ 0) (hp₁ : 
   · exact eLpNorm_le_of_eLorentzNorm_top_le_of_ne_top hp₀ hp₁ hpq₀ hpq₁ hpp hqq hq₀ hθ hp hq hadd
       h₀ h₁ hv
 
-/-- For `u₀ ≠ u₁` and `M₀, M₁ > 0` there are `κ, l > 0` with `κ ^ uᵢ = l Mᵢ`. -/
-private theorem exists_rpow_eq_mul {u₀ u₁ : ℝ} (hu : u₀ ≠ u₁) {M₀ M₁ : ℝ≥0} (hM₀ : M₀ ≠ 0)
-    (hM₁ : M₁ ≠ 0) :
-    ∃ κ l : ℝ≥0, κ ≠ 0 ∧ l ≠ 0 ∧ κ ^ u₀ = l * M₀ ∧ κ ^ u₁ = l * M₁ := by
-  have hu' : u₀ - u₁ ≠ 0 := sub_ne_zero.2 hu
-  set κ : ℝ≥0 := (M₀ / M₁) ^ (u₀ - u₁)⁻¹
-  have hκ : κ ≠ 0 := (NNReal.rpow_pos (div_pos hM₀.bot_lt hM₁.bot_lt)).ne'
-  have hκu : κ ^ u₀ = κ ^ u₁ * (M₀ / M₁) := by
-    rw [← NNReal.rpow_inv_rpow hu' (M₀ / M₁), ← NNReal.rpow_add hκ, add_sub_cancel]
-  refine ⟨κ, κ ^ u₁ / M₁, hκ, div_ne_zero (NNReal.rpow_pos hκ.bot_lt).ne' hM₁, ?_, ?_⟩
-  · rw [hκu]
-    ring
-  · rw [div_mul_cancel₀ _ hM₁]
-
 /-- The off-diagonal Marcinkiewicz theorem on `L^{p₀} ∩ L^{p₁}` for positive weak-type constants,
 by scaling the operator and the source measure. -/
 private theorem eLpNorm_le_marcinkiewiczConst_mul_of_ne_zero (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
@@ -371,12 +382,20 @@ private theorem eLpNorm_le_marcinkiewiczConst_mul_of_ne_zero (hp₀ : p₀ ≠ 0
     (hv : MemLp v p₀ μ ∧ MemLp v p₁ μ) :
     eLpNorm (T v) q ν ≤
       ↑(marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm v p μ := by
-  obtain ⟨κ, l, hκ, hl, hκ₀, hκ₁⟩ := exists_rpow_eq_mul (u₀ := p₀.toReal⁻¹) (u₁ := p₁.toReal⁻¹)
-    (fun h => hpp (inv_injective ((ENNReal.toReal_eq_toReal_iff' (ENNReal.inv_ne_top.2 hp₀)
-      (ENNReal.inv_ne_top.2 hp₁)).1 (by simpa only [ENNReal.toReal_inv] using h)))) hM₀ hM₁
+  obtain ⟨κ, K, hκ, hK₀, hK₁⟩ := NNReal.exists_mul_rpow_eq (x₀ := p₀.toReal⁻¹)
+    (x₁ := p₁.toReal⁻¹) (fun h => hpp (inv_injective ((ENNReal.toReal_eq_toReal_iff'
+      (ENNReal.inv_ne_top.2 hp₀) (ENNReal.inv_ne_top.2 hp₁)).1
+        (by simpa only [ENNReal.toReal_inv] using h)))) hM₀ hM₁
+  replace hκ : κ ≠ 0 := hκ.ne'
+  have hK : K ≠ 0 := left_ne_zero_of_mul (hK₀.trans_ne hM₀)
+  -- Scale `T` by `l = K⁻¹`, so that `κ ^ (1 / pᵢ) = l Mᵢ`.
+  set l : ℝ≥0 := K⁻¹
+  have hl : l ≠ 0 := inv_ne_zero hK
+  have hκ₀ : κ ^ p₀.toReal⁻¹ = l * M₀ := by rw [← hK₀, inv_mul_cancel_left₀ hK]
+  have hκ₁ : κ ^ p₁.toReal⁻¹ = l * M₁ := by rw [← hK₁, inv_mul_cancel_left₀ hK]
   -- Membership in the intersection does not see the scaling of `μ`.
-  have hmem {r : ℝ≥0∞} {g : α → E} (hg : MemLp g r (κ • μ)) : MemLp g r μ := by
-    simpa [smul_smul, inv_mul_cancel₀ hκ] using hg.smul_measure_nnreal (c := κ⁻¹)
+  have hmem {r : ℝ≥0∞} {g : α → E} : MemLp g r (κ • μ) → MemLp g r μ :=
+    (memLp_smul_measure_nnreal_iff hκ).1
   have hTm (g : α → E) (hg : MemLp g p₀ μ ∧ MemLp g p₁ μ) : AEStronglyMeasurable (T g) ν :=
     aestronglyMeasurable_of_eLorentzNorm_top_le hg.1 (h₀ g hg)
   -- The scaled weak-type bounds have constant `1`.
@@ -438,10 +457,8 @@ theorem eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le (hp₀ : p₀ �
   have hlim : Tendsto (fun ε : ℝ≥0 =>
       ↑(marcinkiewiczConst q₀ q₁ q * (M₀ + ε) ^ (1 - θ) * (M₁ + ε) ^ θ) * eLpNorm v p μ) (𝓝[>] 0)
       (𝓝 (↑(marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ) * eLpNorm v p μ)) := by
-    have hvp : eLpNorm v p μ ≠ ∞ := by
-      rcases mem_uIcc.1 (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hp) with h | h
-      · exact (hv.1.of_le_of_le hv.2 hp₀ h.1 h.2).eLpNorm_ne_top
-      · exact (hv.2.of_le_of_le hv.1 hp₁ h.1 h.2).eLpNorm_ne_top
+    have hvp : eLpNorm v p μ ≠ ∞ :=
+      (memLp_of_inv_eq (Ioo_subset_Icc_self hθ) hp hv.1 hv.2).eLpNorm_ne_top
     refine ENNReal.Tendsto.mul_const (ENNReal.tendsto_coe.2 ?_) (Or.inr hvp)
     have hM (M : ℝ≥0) {t : ℝ} (ht : 0 < t) :
         Tendsto (fun ε : ℝ≥0 => (M + ε) ^ t) (𝓝[>] 0) (𝓝 (M ^ t)) := by
@@ -541,10 +558,8 @@ theorem exists_continuousLinearMap_of_eLorentzNorm_top_le [CompleteSpace F] [Fac
     hpp (h'.1.trans h'.2.symm)
   set C : ℝ≥0 := marcinkiewiczConst q₀ q₁ q * M₀ ^ (1 - θ) * M₁ ^ θ
   let D := memLpSubmodule 𝕜 (E := E) (p := p₀) (μ := μ) p₁
-  have hD (f : D) : MemLp f.val p μ := by
-    rcases mem_uIcc.1 (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hp) with h | h
-    · exact (Lp.memLp f.val).of_le_of_le (memLpSubmodule.memLp f) hp₀ h.1 h.2
-    · exact (memLpSubmodule.memLp f).of_le_of_le (Lp.memLp f.val) hp₁ h.1 h.2
+  have hD (f : D) : MemLp f.val p μ :=
+    memLp_of_inv_eq (Ioo_subset_Icc_self hθ) hp (Lp.memLp f.val) (memLpSubmodule.memLp f)
   have hT (f : D) : eLpNorm (T f) q ν ≤ C * eLpNorm f.val p μ :=
     T.eLpNorm_le_marcinkiewiczConst_mul_of_eLorentzNorm_top_le hp₀ hp₁ hpq₀ hpq₁ hpp hqq hθ hp hq
       h₀ h₁ f
