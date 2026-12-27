@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Eigenbasis
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
-import TauCeti.Analysis.InnerProductSpace.PowerIteration
+import TauCeti.Analysis.InnerProductSpace.PowerIteration.Basic
 import TauCeti.LinearAlgebra.Eigenspace.ContinuousLinearMap
 
 /-!
