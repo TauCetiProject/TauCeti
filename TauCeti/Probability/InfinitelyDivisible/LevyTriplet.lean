@@ -23,10 +23,15 @@ For `c : ℝ≥0` and a triplet `T = (b, σ², ν)`, the triplet `c • T = (c b
 triplet: `c ν` has no atom at `0`, and `∫ min 1 x² d(c ν) = c ∫ min 1 x² dν` is finite. This is
 the triplet of the law at time `c` of a Lévy process whose law at time `1` has triplet `T`.
 
+Triplets are also added componentwise, `T + S = (b + b', σ² + σ'², ν + ν')`: this is the triplet of
+the convolution of a law with triplet `T` and a law with triplet `S`. With these operations and the
+zero triplet `(0, 0, 0)`, the triplets form a module over `ℝ≥0`.
+
 ## Main definitions
 
 * `TauCeti.LevyTriplet`: a real Lévy–Khintchine triplet `(b, σ², ν)`.
-* `TauCeti.LevyTriplet.instMulAction`: the componentwise action of `ℝ≥0` on triplets.
+* `TauCeti.LevyTriplet.instAddCommMonoid`: the componentwise addition of triplets.
+* `TauCeti.LevyTriplet.instModule`: the componentwise action of `ℝ≥0` on triplets.
 * `TauCeti.LevyTriplet.sigmaFiniteCover n`: the set `{0} ∪ {x | 1 / (n + 1) ≤ |x|}`. These sets
   exhaust the line, and every Lévy measure is finite on each of them.
 * `TauCeti.LevyTriplet.restrict T s`: the triplet `(b, σ², ν|_s)`.
@@ -102,10 +107,74 @@ theorem smul_gaussVar : (c • T).gaussVar = c * T.gaussVar :=
 theorem smul_levyMeasure : (c • T).levyMeasure = c • T.levyMeasure :=
   (rfl)
 
-/-- Nonnegative reals act on triplets componentwise. -/
-instance instMulAction : MulAction ℝ≥0 LevyTriplet where
-  one_smul T := by ext <;> simp
-  mul_smul c d T := by ext <;> simp [mul_assoc, mul_smul]
+/-- The zero triplet `(0, 0, 0)`, the triplet of the Dirac mass at `0`. -/
+instance : Zero LevyTriplet where
+  zero :=
+    { drift := 0
+      gaussVar := 0
+      levyMeasure := 0
+      measure_zero := by simp
+      lintegral_min_lt_top := by simp }
+
+/-- The drift of the zero triplet is `0`. -/
+@[simp]
+theorem zero_drift : (0 : LevyTriplet).drift = 0 :=
+  (rfl)
+
+/-- The Gaussian variance of the zero triplet is `0`. -/
+@[simp]
+theorem zero_gaussVar : (0 : LevyTriplet).gaussVar = 0 :=
+  (rfl)
+
+/-- The Lévy measure of the zero triplet is `0`. -/
+@[simp]
+theorem zero_levyMeasure : (0 : LevyTriplet).levyMeasure = 0 :=
+  (rfl)
+
+/-- The componentwise sum `(b + b', σ² + σ'², ν + ν')` of two triplets. -/
+instance : Add LevyTriplet where
+  add T S :=
+    { drift := T.drift + S.drift
+      gaussVar := T.gaussVar + S.gaussVar
+      levyMeasure := T.levyMeasure + S.levyMeasure
+      measure_zero := by simp [T.measure_zero, S.measure_zero]
+      lintegral_min_lt_top := by
+        rw [lintegral_add_measure]
+        exact ENNReal.add_lt_top.2 ⟨T.lintegral_min_lt_top, S.lintegral_min_lt_top⟩ }
+
+variable (S : LevyTriplet)
+
+/-- The drift of `T + S` is the sum of the drifts. -/
+@[simp]
+theorem add_drift : (T + S).drift = T.drift + S.drift :=
+  (rfl)
+
+/-- The Gaussian variance of `T + S` is the sum of the Gaussian variances. -/
+@[simp]
+theorem add_gaussVar : (T + S).gaussVar = T.gaussVar + S.gaussVar :=
+  (rfl)
+
+/-- The Lévy measure of `T + S` is the sum of the Lévy measures. -/
+@[simp]
+theorem add_levyMeasure : (T + S).levyMeasure = T.levyMeasure + S.levyMeasure :=
+  (rfl)
+
+/-- Triplets form a commutative monoid under componentwise addition. -/
+instance instAddCommMonoid : AddCommMonoid LevyTriplet where
+  add_assoc T S R := by ext1 <;> simp [add_assoc]
+  add_comm T S := by ext1 <;> simp [add_comm]
+  zero_add T := by ext1 <;> simp
+  add_zero T := by ext1 <;> simp
+  nsmul := nsmulRec
+
+/-- Triplets form a module over the nonnegative reals, with the componentwise operations. -/
+instance instModule : Module ℝ≥0 LevyTriplet where
+  one_smul T := by ext1 <;> simp
+  mul_smul c d T := by ext1 <;> simp [mul_assoc, mul_smul]
+  smul_zero c := by ext1 <;> simp
+  smul_add c T S := by ext1 <;> simp [mul_add]
+  add_smul c d T := by ext1 <;> simp [add_mul, add_smul]
+  zero_smul T := by ext1 <;> simp
 
 /-- A Lévy measure gives finite mass to `{x | r ≤ |x|}` for every `r > 0`, since `min 1 x²` is
 at least `min 1 r² > 0` there. -/
@@ -274,6 +343,21 @@ theorem restrict_gaussVar : (T.restrict s).gaussVar = T.gaussVar :=
 @[simp]
 theorem restrict_levyMeasure : (T.restrict s).levyMeasure = T.levyMeasure.restrict s :=
   (rfl)
+
+/-- Restricting the zero triplet gives the zero triplet. -/
+@[simp]
+theorem restrict_zero : (0 : LevyTriplet).restrict s = 0 := by
+  ext1 <;> simp
+
+/-- Restriction is additive, with drifts and Gaussian variances added as in `T + S`. -/
+@[simp]
+theorem restrict_add : (T + S).restrict s = T.restrict s + S.restrict s := by
+  ext1 <;> simp
+
+/-- Restriction commutes with nonnegative multiples. -/
+@[simp]
+theorem restrict_smul : (c • T).restrict s = c • T.restrict s := by
+  ext1 <;> simp
 
 /-- Restricting a triplet to `{x | r ≤ |x|}`, `r > 0`, leaves a finite Lévy measure. -/
 theorem isFiniteMeasure_restrict_levyMeasure {r : ℝ} (hr : 0 < r) :
