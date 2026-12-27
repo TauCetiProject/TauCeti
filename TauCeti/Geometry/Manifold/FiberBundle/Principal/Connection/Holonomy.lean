@@ -80,7 +80,7 @@ in the stabilizer of `A` takes at every point `p` a value commuting with every h
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_curveConcat`,
   `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp_one_sub`: the holonomy of a
-  concatenation of loops and of a reversed loop.
+  concatenation of loops and of a reversed path.
 * `TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`: loops over a horizontal local
   section have trivial holonomy.
 * `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_apply_of_mfderiv_mem`: holonomy along a
@@ -279,8 +279,10 @@ theorem holonomy_trans (hA : IsConnectionForm A) (hts : γ t = γ s) (hus : γ u
 omit [CompleteSpace EG] in
 /-- **Reversal.** The holonomy from `t` back to `s` is the inverse of the holonomy from `s` to
 `t`. -/
-theorem holonomy_symm (hA : IsConnectionForm A) (hts : γ t = γ s) :
+theorem holonomy_symm (hA : IsConnectionForm A) :
     holonomy A γ t s p = (holonomy A γ s t p)⁻¹ := by
+  by_cases hts : γ t = γ s
+  case neg => rw [holonomy_eq_one_of_ne (Ne.symm hts), holonomy_eq_one_of_ne hts, inv_one]
   have h := hA.holonomy_trans (p := p) hts rfl
   rw [holonomy_self] at h
   exact eq_inv_of_mul_eq_one_left h.symm
@@ -292,13 +294,23 @@ theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) 
     holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
   rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ, comp_apply]
 
-/-- **Holonomy of a reversed loop.** Running a `C²` loop over `[0, 1]` backwards inverts its
-holonomy. -/
-theorem holonomy_comp_one_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (h₀ : γ 0 = proj G P p) (h₁ : γ 1 = proj G P p) :
+omit [CompleteSpace EG] in
+/-- Running any path over `[0, 1]` backwards inverts its holonomy. Reversal preserves the
+existence of a lift in both directions, so the constant fallback also respects reversal. -/
+theorem holonomy_comp_one_sub (hA : IsConnectionForm A) :
     holonomy A (γ ∘ fun t ↦ 1 - t) 0 1 p = (holonomy A γ 0 1 p)⁻¹ := by
-  rw [hA.holonomy_comp hγ (by fun_prop), sub_zero, sub_self,
-    hA.holonomy_symm (h₁.trans h₀.symm)]
+  have he : horizontalLift A (γ ∘ fun t ↦ 1 - t) 0 p 1 = horizontalLift A γ 1 p 0 := by
+    rcases proj_horizontalLift_or_eq_const A γ 1 p with h | h
+    · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
+        (fun u ↦ h (1 - u)) 0
+      simpa only [comp_apply, sub_zero, sub_self, horizontalLift_self] using (congrFun hc 1).symm
+    rcases proj_horizontalLift_or_eq_const A (γ ∘ fun t ↦ 1 - t) 0 p with h' | h'
+    · have hc := hA.horizontalLift_comp_of_proj (φ := fun u ↦ 1 - u) (by fun_prop)
+        (fun u ↦ h' (1 - u)) 1
+      rw [show (γ ∘ fun t : ℝ ↦ 1 - t) ∘ (fun u ↦ 1 - u) = γ from funext fun u ↦ by simp] at hc
+      simpa only [comp_apply, sub_self, sub_zero, horizontalLift_self] using congrFun hc 0
+    · rw [h, h']
+  rw [← hA.holonomy_symm, holonomy, holonomy, he]
 
 /-- **Holonomy of a concatenation of loops.** Let `γ₁` and `γ₂` be `C²` loops at the base point of
 `p`, the first resting there from time `1` on and the second up to time `0`. The holonomy of their

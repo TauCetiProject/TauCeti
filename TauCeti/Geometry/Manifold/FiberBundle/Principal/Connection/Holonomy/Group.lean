@@ -233,7 +233,7 @@ theorem coe_holonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 ha
         exact mem_holonomySet.2 ⟨γ, t, s, hγ, hts.trans hs, hts.symm,
-          hA.holonomy_symm hts⟩ }
+          hA.holonomy_symm⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
 /-- For a connection form, an element of `G` lies in the holonomy group at `x₀` exactly when it
@@ -262,7 +262,7 @@ theorem coe_restrictedHolonomyGroup (hA : IsConnectionForm A) (x₀ : ManifoldTo
       inv_mem' := fun {a} ha ↦ by
         obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := ha
         exact ⟨γ, t, s, hγ, ht, hs, by rw [FundamentalGroup.ofCurve_symm _ hs ht, hcl, inv_one],
-          hA.holonomy_symm (ht.trans hs.symm)⟩ }
+          hA.holonomy_symm⟩ }
   exact congrArg SetLike.coe (Subgroup.closure_eq H)
 
 /-- For a connection form, an element of `G` lies in the restricted holonomy group at `x₀` exactly
@@ -300,7 +300,7 @@ theorem mul_mul_inv_mem_restrictedHolonomyGroup (hA : IsConnectionForm A) {h k :
       (hγ'₀ 0 le_rfl) (hδ₁ 1 le_rfl), hcl, hcl', one_mul, mul_inv_cancel]
   · rw [hA.holonomy_curveConcat hε hγ hε₁ hγ₀ (hε₀ 0 le_rfl) (hγ₁ 1 le_rfl),
       hA.holonomy_curveConcat hγ' hδ hγ'₁ hδ₀ (hγ'₀ 0 le_rfl) (hδ₁ 1 le_rfl),
-      hA.holonomy_comp_one_sub hγ (hγ₀ 0 le_rfl) (hγ₁ 1 le_rfl), mul_assoc]
+      hA.holonomy_comp_one_sub, mul_assoc]
 
 /-- **The restricted holonomy group is a normal subgroup of the holonomy group.** -/
 theorem normal_restrictedHolonomyGroup_subgroupOf (hA : IsConnectionForm A)
