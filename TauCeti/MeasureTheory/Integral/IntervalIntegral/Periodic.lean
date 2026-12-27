@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.Topology.Instances.AddCircle.Lift
 
 import Mathlib.MeasureTheory.Function.Jacobian
-import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.Calculus.DerivativeTest
@@ -87,6 +87,11 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
 * `Function.Periodic.eq_zero_of_tendsto_average_zero`: a continuous nonnegative periodic function
   whose averages over `[0, S]` tend to `0` as `S → ∞` vanishes.
+* `Function.Periodic.eq_zero_of_integrableOn_Ioi`: a continuous periodic function which is
+  integrable on a right half-line vanishes.
+* `TauCeti.eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_exp_smul_add_exp_smul_rpow`: if a power
+  of the norm of `e^{irx} A + e^{isx} B`, `r ≠ s`, is integrable on a right half-line, then
+  `A = 0` and `B = 0`.
 * `Function.Periodic.intervalIntegral_deriv_eq_zero`: the derivative of a periodic function
   integrates to zero over one period if the function is continuous on the closed interval,
   differentiable in its interior, and its derivative is interval integrable.
@@ -110,6 +115,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
 * `Function.Periodic.intervalIntegral_add_int_mul_eq_add_of_even`: quasi-periodicity of the
   integral of an almost-everywhere even `T`-periodic function which is interval integrable on
   `[0, T/2]`.
+* `intervalIntegral.integral_comp_fract`: reading a function modulo `1` does not change its
+  integral over `[0, 1]`.
 * `intervalIntegral.integral_add_nsmul_eq_geom_sum_smul`: if `f (x + T) = c • f x`, the integral
   of `f` over `m` periods is `1 + c + ⋯ + c ^ (m - 1)` times its integral over one period.
 -/
@@ -431,25 +438,24 @@ theorem Function.Periodic.intervalIntegral_neg_div_two_eq {E : Type*} [NormedAdd
   have h := hf.intervalIntegral_add_eq (-T / 2) 0
   rwa [zero_add, show -T / 2 + T = T / 2 by ring] at h
 
-/-- **Integer dilations preserve integrals over a period.** For a measurable `T`-periodic function
-`f : ℝ → [0, ∞]` and a nonzero integer `n`, the function `x ↦ f (n x)` has the same integral over
-any period `(t, t + T]` as `f`. -/
-theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ} (hT : 0 < T)
-    (hf : Periodic f T) (hfm : Measurable f) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
+/-- **Integer dilations preserve integrals over a period.** For a `T`-periodic function
+`f : ℝ → [0, ∞]`, measurable or not, and a nonzero integer `n`, the function `x ↦ f (n x)` has the
+same integral over any period `(t, t + T]` as `f`. -/
+theorem Function.Periodic.setLIntegral_Ioc_comp_int_mul {f : ℝ → ℝ≥0∞} {T : ℝ}
+    (hf : Periodic f T) {n : ℤ} (hn : n ≠ 0) (t : ℝ) :
     ∫⁻ x in Ioc t (t + T), f (n * x) = ∫⁻ x in Ioc t (t + T), f x := by
+  rcases le_or_gt T 0 with hT | hT
+  · simp [Ioc_eq_empty (show ¬t < t + T by linarith)]
   -- The dilation `x ↦ n x` descends to the map `y ↦ n • y` of the circle `ℝ / Tℤ`, which
   -- preserves its Haar measure.
   have : Fact (0 < T) := ⟨hT⟩
-  have hg : Measurable hf.lift :=
-    measurable_from_quotient.2 (by rwa [show hf.lift ∘ Quotient.mk'' = f from funext hf.lift_coe])
   have h₁ : ∀ x : ℝ, f (n * x) = hf.lift (n • (x : AddCircle T)) := fun x ↦ by
     rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Periodic.lift_coe]
   calc ∫⁻ x in Ioc t (t + T), f (n * x)
       = ∫⁻ x in Ioc t (t + T), hf.lift (n • (x : AddCircle T)) := by simp_rw [h₁]
     _ = ∫⁻ y : AddCircle T, hf.lift (n • y) :=
       AddCircle.lintegral_preimage T t (fun y ↦ hf.lift (n • y))
-    _ = ∫⁻ y : AddCircle T, hf.lift y :=
-      (Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn).lintegral_comp hg
+    _ = ∫⁻ y : AddCircle T, hf.lift y := AddCircle.lintegral_comp_zsmul hf.lift hn
     _ = ∫⁻ x in Ioc t (t + T), f x := by
       rw [← AddCircle.lintegral_preimage T t]
       simp only [Periodic.lift_coe]
@@ -566,7 +572,68 @@ theorem eq_zero_of_tendsto_average_zero {g : ℝ → ℝ} (hper : Periodic g T) 
   exact hper.eqOn_zero_of_intervalIntegral_eq_zero hg (a := s - T / 2) (fun t _ ↦ hnn t)
     ((mul_eq_zero.1 hint).resolve_left (inv_ne_zero hT)) ⟨by linarith, by linarith⟩
 
+omit [NormedSpace ℝ E] in
+/-- A continuous periodic function that is integrable on a right half-line vanishes. -/
+theorem eq_zero_of_integrableOn_Ioi (hper : Periodic f T) (hT : T ≠ 0) (hf : Continuous f) {a : ℝ}
+    (hint : IntegrableOn f (Ioi a)) : f = 0 := by
+  have h : (fun s ↦ ‖f s‖) = 0 := by
+    refine eq_zero_of_tendsto_average_zero (hper.comp norm) hT hf.norm (fun s ↦ norm_nonneg _) ?_
+    have hi (b c : ℝ) : IntervalIntegrable (fun s ↦ ‖f s‖) volume b c :=
+      hf.norm.intervalIntegrable b c
+    have hlim := (intervalIntegral_tendsto_integral_Ioi a hint.norm tendsto_id).const_add
+      (∫ s in 0..a, ‖f s‖)
+    simpa using tendsto_inv_atTop_zero.mul (hlim.congr fun S ↦
+      intervalIntegral.integral_add_adjacent_intervals (hi 0 a) (hi a S))
+  exact funext fun s ↦ norm_eq_zero.mp (congrFun h s)
+
 end Function.Periodic
+
+/-- **Reading a function modulo `1` keeps its integral over `[0, 1]`.** The functions
+`t ↦ g (Int.fract t)` and `g` agree on `[0, 1)`, hence almost everywhere on `[0, 1]`. -/
+theorem intervalIntegral.integral_comp_fract {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : ℝ → E) : ∫ t in (0 : ℝ)..1, g (Int.fract t) = ∫ t in (0 : ℝ)..1, g t := by
+  simp only [intervalIntegral.integral_of_le zero_le_one, ← setIntegral_congr_set Ico_ae_eq_Ioc]
+  exact setIntegral_congr_fun measurableSet_Ico fun t ht ↦ by rw [Int.fract_eq_self.2 ht]
+
+/-- **A combination of two distinct oscillating exponentials with an integrable power of its norm on
+a right half-line vanishes**: if `‖e^{irx} A + e^{isx} B‖ ^ p` is integrable on `(a, ∞)` for some
+`p ≥ 0`, and `r ≠ s`, then `A = 0` and `B = 0`. -/
+theorem TauCeti.eq_zero_and_eq_zero_of_integrableOn_Ioi_norm_exp_smul_add_exp_smul_rpow {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {A B : E} {a p r s : ℝ} (hp : 0 ≤ p) (hrs : r ≠ s)
+    (hint : IntegrableOn (fun x : ℝ ↦ ‖Complex.exp (r * x * Complex.I) • A +
+      Complex.exp (s * x * Complex.I) • B‖ ^ p) (Ioi a)) : A = 0 ∧ B = 0 := by
+  have hd : s - r ≠ 0 := sub_ne_zero.mpr hrs.symm
+  -- dividing by `e^{irx}` leaves a function of period `2π / (s - r)`
+  have hnorm (x : ℝ) : ‖Complex.exp (r * x * Complex.I) • A + Complex.exp (s * x * Complex.I) • B‖ =
+      ‖A + Complex.exp ((s - r : ℝ) * x * Complex.I) • B‖ := by
+    rw [show (s : ℂ) * x * Complex.I = r * x * Complex.I + (s - r : ℝ) * x * Complex.I by
+      push_cast; ring, Complex.exp_add, mul_smul, ← smul_add, norm_smul, ← Complex.ofReal_mul,
+      Complex.norm_exp_ofReal_mul_I, one_mul]
+  simp only [hnorm] at hint
+  have hper : Function.Periodic
+      (fun x : ℝ ↦ ‖A + Complex.exp ((s - r : ℝ) * x * Complex.I) • B‖ ^ p)
+      (2 * Real.pi / (s - r)) := fun x ↦ by
+    have hx : ((s - r : ℝ) : ℂ) * ((x + 2 * Real.pi / (s - r) : ℝ) : ℂ) * Complex.I =
+        (s - r : ℝ) * x * Complex.I + 2 * Real.pi * Complex.I := by
+      rw [← Complex.ofReal_mul, mul_add, mul_div_cancel₀ _ hd]
+      push_cast
+      ring
+    simp only [hx, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
+  have hzero (x : ℝ) : A + Complex.exp ((s - r : ℝ) * x * Complex.I) • B = 0 :=
+    norm_eq_zero.mp ((Real.rpow_eq_zero_iff_of_nonneg (norm_nonneg _)).mp (congrFun
+      (hper.eq_zero_of_integrableOn_Ioi (div_ne_zero Real.two_pi_pos.ne' hd)
+        (Continuous.rpow_const (by fun_prop) fun _ ↦ .inr hp) hint) x)).1
+  -- at `x = 0` this is `A + B`, and at `x = π / (s - r)` it is `A - B`
+  have h0 : A + B = 0 := by simpa using hzero 0
+  have h1 : A - B = 0 := by
+    have h := hzero (Real.pi / (s - r))
+    rwa [← Complex.ofReal_mul, mul_div_cancel₀ _ hd, Complex.exp_pi_mul_I, neg_one_smul,
+      ← sub_eq_add_neg] at h
+  have hA : A = 0 := by
+    have h : (2 : ℂ) • A = (A + B) + (A - B) := by rw [two_smul]; abel
+    rw [h0, h1, add_zero] at h
+    exact (smul_eq_zero.mp h).resolve_left two_ne_zero
+  exact ⟨hA, by simpa [hA] using h0⟩
 
 /-- **Integrals of a function with a multiplier over several periods.** If `f (x + T) = c • f x`
 for every `x`, then the integral of `f` over the `m` periods `[t, t + m T]` is

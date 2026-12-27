@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
 /-!
@@ -25,9 +26,18 @@ identities and composites. A vector bundle pulled back from `X` is its own Frobe
 
 ## Main declarations
 
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwist`: the Frobenius twist, as an
+  endofunctor of the vector bundles on `S × X`.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso`: the Frobenius twist
   commutes with base change, compatibly with identities (`frobeniusBaseChangeIso_id`) and
   composites (`frobeniusBaseChangeIso_comp`).
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_id_hom_app_comp_map`,
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusBaseChangeIso_comp_hom_app_comp_map`:
+  base change of a morphism `(Frob_S × id_X)^* E ⟶ F` along identities and composites.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.frobeniusTwistIso`: the Frobenius twist is the
+  base change along the `q`-power Frobenius of `S`.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isElementaryModification_frobeniusTwist_map`:
+  the Frobenius twist moves the leg of an elementary modification by the Frobenius of `S`.
 -/
 
 public section
@@ -47,14 +57,19 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {a : ℕ}
 
 namespace FiniteLocallyFreeSheaf
 
+variable (S) in
+/-- The **Frobenius twist** of vector bundles on `S × X`: the pullback along `Frob_S × id_X`. -/
+abbrev frobeniusTwist (ha : Nat.card k = p ^ a) :
+    FiniteLocallyFreeSheaf (Limits.pullback S.hom f) ⥤
+      FiniteLocallyFreeSheaf (Limits.pullback S.hom f) :=
+  pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)
+
 /-- The Frobenius twist commutes with base change: for `φ : S' ⟶ S`, the pullback along
 `φ × id_X` followed by the Frobenius twist over `S'` is the Frobenius twist over `S` followed by
 that pullback. -/
 def frobeniusBaseChangeIso (ha : Nat.card k = p ^ a) (φ : S' ⟶ S) :
-    pullback (baseChangeMap f φ) ⋙
-        pullback (partialFrobenius (IsPullback.of_hasPullback S'.hom f).flip ha) ≅
-      pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha) ⋙
-        pullback (baseChangeMap f φ) :=
+    pullback (baseChangeMap f φ) ⋙ frobeniusTwist f S' ha ≅
+      frobeniusTwist f S ha ⋙ pullback (baseChangeMap f φ) :=
   pullbackCompIsoOfCommSq ⟨partialFrobenius_comp_baseChangeMap ha φ⟩
 
 variable {f} {ha : Nat.card k = p ^ a}
@@ -71,9 +86,8 @@ theorem frobeniusBaseChangeIso_def (φ : S' ⟶ S) :
 theorem frobeniusBaseChangeIso_id (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
     (frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E ≫
         (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app
-          ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) =
-      (pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).map
-        ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E) :=
+          ((frobeniusTwist f S ha).obj E) =
+      (frobeniusTwist f S ha).map ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E) :=
   pullbackCompIsoOfCommSq_hom_app_of_eq_id _ _ _ E
 
 /-- The comparison of the Frobenius twist with base change along a composite is the composite of the
@@ -81,14 +95,100 @@ two comparisons. -/
 @[reassoc]
 theorem frobeniusBaseChangeIso_comp (ψ : S'' ⟶ S') (φ : S' ⟶ S)
     (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
-    (pullback (partialFrobenius (IsPullback.of_hasPullback S''.hom f).flip ha)).map
+    (frobeniusTwist f S'' ha).map
           ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E) ≫
         (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E =
       (frobeniusBaseChangeIso f ha ψ).hom.app ((pullback (baseChangeMap f φ)).obj E) ≫
         (pullback (baseChangeMap f ψ)).map ((frobeniusBaseChangeIso f ha φ).hom.app E) ≫
           (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app
-            ((pullback (partialFrobenius (IsPullback.of_hasPullback S.hom f).flip ha)).obj E) :=
+            ((frobeniusTwist f S ha).obj E) :=
   pullbackCompIsoOfCommSq_hom_app_of_comp_eq _ _ _ _ _ E
+
+variable (f S ha) in
+/-- The Frobenius twist is the base change along the `q`-power Frobenius `Frob_S : S ⟶ S`. -/
+def frobeniusTwistIso :
+    frobeniusTwist f S ha ≅ pullback (baseChangeMap f (qPowerFrobeniusOver k a ha S)) :=
+  eqToIso (congrArg (fun g ↦ pullback g) (partialFrobenius_eq_baseChangeMap ha S))
+
+variable (f S ha) in
+/-- The comparison `frobeniusTwistIso` is the transport along
+`Frob_S × id_X = baseChangeMap f Frob_S`. -/
+theorem frobeniusTwistIso_def :
+    frobeniusTwistIso f S ha =
+      eqToIso (congrArg (fun g ↦ pullback g) (partialFrobenius_eq_baseChangeMap ha S)) :=
+  (rfl)
+
+/-- For the base change along the `q`-power Frobenius of `S`, the comparison of the Frobenius twist
+with base change is the identity, once base change along Frobenius is identified with the Frobenius
+twist. -/
+@[reassoc]
+theorem map_frobeniusTwistIso_hom_app_comp_frobeniusBaseChangeIso_hom_app
+    (E : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)) :
+    (frobeniusTwist f S ha).map ((frobeniusTwistIso f S ha).hom.app E) ≫
+        (frobeniusBaseChangeIso f ha (qPowerFrobeniusOver k a ha S)).hom.app E =
+      (frobeniusTwistIso f S ha).hom.app ((frobeniusTwist f S ha).obj E) := by
+  have h := partialFrobenius_eq_baseChangeMap (f := f) ha S
+  rw [frobeniusBaseChangeIso_def, frobeniusTwistIso_def,
+    pullbackCompIsoOfCommSq_hom_app_of_eq h h.symm]
+  simp [eqToHom_map]
+
+/-- The Frobenius twist of an elementary modification along the graph of `x : S ⟶ X` is one along
+the graph of `Frob_S ≫ x`. -/
+theorem isElementaryModification_frobeniusTwist_map [IsSeparated f]
+    {E E' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)} {φ : E ⟶ E'} {x x' : S ⟶ Over.mk f}
+    (hφ : φ.hom.IsElementaryModification (graphSection x))
+    (hx : qPowerFrobeniusOver k a ha S ≫ x = x') :
+    ((frobeniusTwist f S ha).map φ).hom.IsElementaryModification (graphSection x') := by
+  rw [frobeniusTwist, partialFrobenius_eq_baseChangeMap]
+  exact hφ.pullback_baseChangeMap _ hx
+
+/-! Base change of a morphism `e : (Frob_S × id_X)^* E ⟶ F` from a Frobenius twist, as in the
+definition of a shtuka: the base change along `φ` is
+`(frobeniusBaseChangeIso f ha φ).hom.app E ≫ (φ × id_X)^* e`. -/
+
+/-- Base change of morphisms from Frobenius twists is functorial: it preserves commutative squares.
+-/
+theorem frobeniusBaseChangeIso_hom_app_comp_map_naturality (φ : S' ⟶ S)
+    {E E' F F' : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    {e : (frobeniusTwist f S ha).obj E ⟶ F} {e' : (frobeniusTwist f S ha).obj E' ⟶ F'}
+    {u : E ⟶ E'} {v : F ⟶ F'}
+    (h : e ≫ v = (frobeniusTwist f S ha).map u ≫ e') :
+    ((frobeniusBaseChangeIso f ha φ).hom.app E ≫ (pullback (baseChangeMap f φ)).map e) ≫
+        (pullback (baseChangeMap f φ)).map v =
+      (frobeniusTwist f S' ha).map ((pullback (baseChangeMap f φ)).map u) ≫
+        (frobeniusBaseChangeIso f ha φ).hom.app E' ≫ (pullback (baseChangeMap f φ)).map e' := by
+  have hn := (frobeniusBaseChangeIso f ha φ).hom.naturality u
+  simp only [Functor.comp_map] at hn
+  rw [Category.assoc, ← Functor.map_comp, h, Functor.map_comp, reassoc_of% hn]
+
+/-- Base change along the identity of a morphism from a Frobenius twist is that morphism, up to the
+comparison of the pullback along the identity. -/
+theorem frobeniusBaseChangeIso_id_hom_app_comp_map
+    {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    (e : (frobeniusTwist f S ha).obj E ⟶ F) :
+    ((frobeniusBaseChangeIso f ha (𝟙 S)).hom.app E ≫
+        (pullback (baseChangeMap f (𝟙 S))).map e) ≫
+          (pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app F =
+      (frobeniusTwist f S ha).map ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.app E) ≫ e := by
+  rw [← frobeniusBaseChangeIso_id, Category.assoc, Category.assoc]
+  exact congrArg _ ((pullbackIsoIdOfEq (baseChangeMap_id f S)).hom.naturality e)
+
+/-- Base change along a composite of a morphism from a Frobenius twist is the iterated base change,
+up to the comparison of the pullbacks. -/
+theorem frobeniusBaseChangeIso_comp_hom_app_comp_map (ψ : S'' ⟶ S') (φ : S' ⟶ S)
+    {E F : FiniteLocallyFreeSheaf (Limits.pullback S.hom f)}
+    (e : (frobeniusTwist f S ha).obj E ⟶ F) :
+    ((frobeniusBaseChangeIso f ha ψ).hom.app ((pullback (baseChangeMap f φ)).obj E) ≫
+        (pullback (baseChangeMap f ψ)).map
+          ((frobeniusBaseChangeIso f ha φ).hom.app E ≫ (pullback (baseChangeMap f φ)).map e)) ≫
+          (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app F =
+      (frobeniusTwist f S'' ha).map
+          ((pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.app E) ≫
+        (frobeniusBaseChangeIso f ha (ψ ≫ φ)).hom.app E ≫
+          (pullback (baseChangeMap f (ψ ≫ φ))).map e := by
+  have h := (pullbackCompIsoOfEq (baseChangeMap_comp f ψ φ).symm).hom.naturality e
+  simp only [Functor.comp_map] at h
+  simp only [Functor.map_comp, Category.assoc, h, frobeniusBaseChangeIso_comp_assoc]
 
 end FiniteLocallyFreeSheaf
 

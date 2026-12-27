@@ -292,7 +292,8 @@ lemma trivial_left (x : X.sheaf.obj.obj (op U)) :
 @[simp]
 lemma trivial_hom_hom_hom_app (x : X.sheaf.obj.obj (op U)) (T : (Over U)ᵒᵖ)
     (g : G.obj.obj (op T.unop.left)) :
-    (trivial X x).hom.hom.hom.app T g = g • X.sheaf.obj.map T.unop.hom.op x :=
+    dsimp% only [Torsor.toMulActionSheaf_obj_sheaf] (trivial X x).hom.hom.hom.app T g =
+      g • X.sheaf.obj.map T.unop.hom.op x :=
   (rfl)
 
 /-- Morphisms from `trivial X x` agree if they agree on the sections of `G`. -/

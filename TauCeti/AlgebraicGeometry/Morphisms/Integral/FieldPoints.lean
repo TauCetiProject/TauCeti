@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Normal
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
 # Integral morphisms with lifts of field-valued points
@@ -16,11 +17,14 @@ import TauCeti.AlgebraicGeometry.ResidueField
 An integral morphism between integral schemes with normal target is an isomorphism if the
 canonical morphism from the function field of the target lifts. For a possibly disconnected
 normal target, lifts of all field-valued points also imply integrality of the target.
+
+Points with values in an algebraically closed field lift along every surjective integral morphism
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegralHom`).
 -/
 
 public section
 
-open CategoryTheory IsLocalRing Topology TauCeti.AlgebraicGeometry
+open CategoryTheory IsLocalRing Limits Topology TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -64,5 +68,25 @@ theorem isIso_of_isIntegralHom_of_fieldValuedPoint_lifts [IsIntegral X] [IsNorma
   have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
   obtain ⟨x, hx⟩ := h Y.functionField (Y.fromSpecStalk (genericPoint Y))
   exact f.isIso_of_isIntegralHom_of_section_genericPoint x hx
+
+/-- **Points with values in an algebraically closed field lift along integral surjections**, without
+extending the field. -/
+theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
+    [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t := by
+  -- the fibre product is the spectrum of a nonzero integral `K`-algebra, which maps to `K`
+  let W := pullback f t
+  have : IsAffine W := isAffine_of_isAffineHom (pullback.snd f t)
+  have : Nonempty W := ⟨((pullback.snd f t).surjective default).choose⟩
+  let φ := Spec.preimage (W.isoSpec.inv ≫ pullback.snd f t)
+  have hφ : Spec.map φ = W.isoSpec.inv ≫ pullback.snd f t := Spec.map_preimage _
+  have hi : φ.hom.IsIntegral := by
+    rw [← IsIntegralHom.SpecMap_iff, hφ]
+    infer_instance
+  obtain ⟨χ, hχ⟩ := φ.hom.exists_ringHom_comp_eq_of_isIntegral (RingHom.id K) hi
+    (by rw [(RingHom.injective_iff_ker_eq_bot _).mp φ.hom.injective]; exact bot_le)
+  have hφχ : φ ≫ CommRingCat.ofHom χ = 𝟙 _ := CommRingCat.hom_ext hχ
+  refine ⟨Spec.map (CommRingCat.ofHom χ) ≫ W.isoSpec.inv ≫ pullback.fst f t, ?_⟩
+  rw [Category.assoc, Category.assoc, pullback.condition, ← Category.assoc W.isoSpec.inv, ← hφ,
+    ← Spec.map_comp_assoc, hφχ, Spec.map_id, Category.id_comp]
 
 end AlgebraicGeometry.Scheme.Hom

@@ -32,6 +32,8 @@ built from pre-R-symbols is a braiding only if they are R-symbols.
 * `TauCeti.PreRSymbols.braiding_inv_entry`: the entry of `(β_ V W).inv` in the row of `(w, v, j)`
   and the column of `(v, w, i)` is `R^{ab}_c[i,j]`; `TauCeti.PreRSymbols.braiding_hom_entry` is the
   same for `(β_ V W).hom` and the inverse R-matrix.
+* `TauCeti.PreRSymbols.simpleTensorBasis_eq_sum_braiding`: over a commutative ring, the R-matrices
+  expand a standard fusion vector in the braided ones, without any hexagon.
 * `TauCeti.PreRSymbols.braiding_naturality`: naturality in both variables, without any hexagon;
   `TauCeti.PreRSymbols.braiding_naturality_right` and
   `TauCeti.PreRSymbols.braiding_naturality_left` are the cases of one variable.
@@ -157,6 +159,29 @@ theorem braiding_hom_entry_of_grade_ne (V W : Model P.toPreFSymbols) {a b a' b' 
   obtain rfl | ha := eq_or_ne a a'
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ (h.resolve_left (· rfl))]
   · simp [swapEquiv, blockDiagonal'_apply_ne _ _ _ ha]
+
+section FusionVectors
+
+variable {R : Type v} [CommRing R] {P : FSymbols R N} (X : PreRSymbols P)
+
+/-- In the model, the standard fusion vector `i` of `a ⊗ b → c` is the combination of the braided
+standard fusion vectors of `b ⊗ a → c` with coefficients the row `i` of `R^{ab}_c`. -/
+theorem simpleTensorBasis_eq_sum_braiding (a b c : ι) (i : Fin (N.N a b c)) :
+    Model.simpleTensorBasis (P := P.toPreFSymbols) a b c i =
+      ∑ j, X.R a b c i j •
+        ((X.braiding (Model.simple _ a) (Model.simple _ b)).hom ≫
+          Model.simpleTensorBasis b a c j) := by
+  simp only [← Linear.comp_smul, ← Preadditive.comp_sum]
+  rw [← Iso.inv_comp_eq]
+  apply (Model.homSimpleEquiv _ c).injective
+  rw [Model.homSimpleEquiv_comp, Model.homSimpleEquiv_simpleTensorBasis, map_sum]
+  ext w
+  obtain ⟨j, rfl⟩ := (Model.simpleTensorIndexEquiv (P := P.toPreFSymbols) b a c).surjective w
+  rw [Matrix.mulVec_single_one, Matrix.col_apply, Model.simpleTensorIndexEquiv_apply,
+    Model.simpleTensorIndexEquiv_apply, braiding_inv_entry, Finset.sum_apply]
+  simp
+
+end FusionVectors
 
 /-- The isomorphism given by pre-R-symbols is natural in both variables. -/
 theorem braiding_naturality {V V' W W' : Model P.toPreFSymbols} (f : V ⟶ V') (g : W ⟶ W') :

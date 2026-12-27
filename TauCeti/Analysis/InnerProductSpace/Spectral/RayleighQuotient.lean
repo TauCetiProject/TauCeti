@@ -53,8 +53,8 @@ The orthonormal eigenbasis is needed: for `T = [[0, 1], [0, 1]]`, `λ = 0`, `c =
 
 public section
 
-open Module.End RCLike
-open scoped InnerProductSpace
+open Filter Module.End RCLike
+open scoped InnerProductSpace Topology
 
 namespace ContinuousLinearMap
 
@@ -134,6 +134,19 @@ theorem rayleigh_eq_of_mem_eigenspace {μ : 𝕜} {x : E} (hx : x ∈ eigenspace
   rw [hTx, sub_self, inner_zero_right] at h
   have hx' : (‖x‖ : 𝕜) ^ 2 ≠ 0 := by simpa using hx0
   exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left hx')
+
+/-- If the rescaled vectors `a i • x i` converge along `l` to a nonzero vector `u`, then the
+Rayleigh quotients of `x i` converge along `l` to `T.rayleigh u`. -/
+theorem tendsto_rayleigh_of_tendsto_smul {α : Type*} {l : Filter α} {x : α → E} {a : α → 𝕜}
+    {u : E} (hu : u ≠ 0) (ha : Tendsto (fun i ↦ a i • x i) l (𝓝 u)) :
+    Tendsto (fun i ↦ T.rayleigh (x i)) l (𝓝 (T.rayleigh u)) := by
+  have h : Tendsto (fun i ↦ T.rayleigh (a i • x i)) l (𝓝 (T.rayleigh u)) := by
+    simp only [rayleigh_def]
+    exact (ha.inner ((T.continuous.tendsto u).comp ha)).div (ha.norm.ofReal'.pow 2)
+      (by simpa using hu)
+  refine h.congr' ?_
+  filter_upwards [ha.eventually_ne hu] with i hi
+  exact T.rayleigh_apply_smul _ (left_ne_zero_of_smul hi)
 
 /-- The Rayleigh quotient is bounded by the operator norm. -/
 theorem norm_rayleigh_le (x : E) : ‖T.rayleigh x‖ ≤ ‖T‖ := by
