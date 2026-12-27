@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.Coprime.Ideal
 import Mathlib.LinearAlgebra.DFinsupp
+import TauCeti.Algebra.BigOperators.Module
 import TauCeti.RingTheory.Jacobson.Basic
 import Mathlib.RingTheory.Finiteness.Ideal
 import Mathlib.Tactic.LinearCombination
@@ -124,16 +125,14 @@ theorem TauCeti.exists_forall_associated_map_of_pairwise_isCoprime
   obtain ⟨w, hw⟩ := htop
   refine ⟨∑ j, (w j : R) * a j, fun i ↦ ?_⟩
   have h : f i (∑ j, (w j : R) * a j) - f i (a i) ∈ Ideal.span {f i (a i)} * J i := by
-    have he : f i (∑ j, (w j : R) * a j) - f i (a i) =
-        ∑ j, f i (w j) * (f i (a j) - f i (a i)) := by
-      simp only [map_sum, map_mul, mul_sub, Finset.sum_sub_distrib]
-      rw [← Finset.sum_mul, ← map_sum, hw, map_one, one_mul]
-    rw [he]
-    refine Ideal.sum_mem _ fun j _ ↦ ?_
-    by_cases hij : i = j
-    · simp [hij]
+    have hsum : ∑ j, f i (w j) = 1 := by rw [← map_sum, hw, map_one]
+    simp only [map_sum, map_mul]
+    rw [show ∑ j, f i (w j) * f i (a j) - f i (a i) = _ from
+      TauCeti.sum_smul_sub_eq_sum_erase hsum (fun j ↦ f i (a j)) i]
+    refine Ideal.sum_mem _ fun j hj ↦ ?_
     have hwj := (w j).property
     simp only [Submodule.mem_iInf] at hwj
-    exact Ideal.mul_mem_right _ _ (Ideal.mem_comap.mp (hwj i (Finset.mem_univ i) hij))
+    exact Ideal.mul_mem_right _ _
+      (Ideal.mem_comap.mp (hwj i (Finset.mem_univ i) (Finset.ne_of_mem_erase hj).symm))
   obtain ⟨z, hz, he⟩ := Ideal.mem_span_singleton_mul.mp h
   exact TauCeti.associated_of_mul_dvd_sub_of_mem_jacobson (hjac i hz) (dvd_of_eq he)
