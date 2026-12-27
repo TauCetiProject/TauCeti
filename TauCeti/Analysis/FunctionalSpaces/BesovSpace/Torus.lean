@@ -81,6 +81,9 @@ coefficients are recovered from the blocks: `c(n) = ∑_{j ≤ N} (Δⱼ c)^(n)`
   weighted blocks of one element by a multiple of those of another bounds the norms, and
   `TauCeti.UnitAddTorus.BesovSpace.norm_le_of_forall_rpow_mul_norm_le_sum_Ico`: a bound on them by
   window sums `K ∑_{j - L ≤ k < j + L} ‖bₖ‖` of some `b ∈ ℓ^q` gives `‖v‖ ≤ K (2 L) ‖b‖`.
+  Conversely, a formal series whose weighted blocks are bounded by some `b ∈ ℓ^q` lies in
+  `B^s_{p,q}(𝕋ᵈ)`, with norm at most `‖b‖`
+  (`TauCeti.UnitAddTorus.BesovSpace.exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le`).
 * `TauCeti.UnitAddTorus.BesovSpace.coeffCLM`: each Fourier coefficient is a continuous linear
   functional on `B^s_{p,q}(𝕋ᵈ)`, bounded by `TauCeti.UnitAddTorus.BesovSpace.norm_coeff_le`.
 * The instance `CompleteSpace (TauCeti.UnitAddTorus.BesovSpace φ s p q)`: `B^s_{p,q}(𝕋ᵈ)` is a
@@ -330,6 +333,13 @@ theorem continuous_littlewoodPaleyBlockLp (p : ℝ≥0∞) [Fact (1 ≤ p)] (j :
     Continuous (littlewoodPaleyBlockLp φ p j) := by
   simp only [littlewoodPaleyBlockLp, LinearMap.coe_mk, AddHom.coe_mk]
   fun_prop
+
+/-- The blocks of a coefficientwise convergent series of formal Fourier series: if `c = ∑ⱼ cⱼ`, then
+`Δₖ c = ∑ⱼ Δₖ cⱼ` in `Lᵖ(𝕋ᵈ)`. -/
+theorem hasSum_littlewoodPaleyBlockLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {ι : Type*}
+    {c : ι → (d → ℤ) → ℂ} {c' : (d → ℤ) → ℂ} (h : HasSum c c') (k : ℕ) :
+    HasSum (fun i ↦ littlewoodPaleyBlockLp φ p k (c i)) (littlewoodPaleyBlockLp φ p k c') :=
+  h.map (littlewoodPaleyBlockLp φ p k) (continuous_littlewoodPaleyBlockLp p k)
 
 /-- For `j ≥ 1`, the block `Δⱼ c` vanishes as soon as `c` vanishes on the frequencies `n` with
 `2^{j-1} φ.rIn < ‖n‖`. -/
@@ -884,6 +894,20 @@ theorem norm_le_mul_norm_of_forall_rpow_mul_norm_le {s' B : ℝ} (hB : 0 ≤ B)
   rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
     norm_weightedBlocks_apply, norm_weightedBlocks_apply]
   exact h j
+
+/-- **Membership in `B^s_{p,q}(𝕋ᵈ)` from an `ℓ^q` bound on the weighted blocks.** If
+`2^{js} ‖Δⱼ c‖_p ≤ bⱼ` for some `b ∈ ℓ^q`, then `c ∈ B^s_{p,q}(𝕋ᵈ)` with norm at most `‖b‖`. -/
+theorem exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le {c : (d → ℤ) → ℂ}
+    (b : lp (fun _ : ℕ ↦ ℝ) q)
+    (h : ∀ j : ℕ, 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j c‖ ≤ b j) :
+    ∃ v : BesovSpace φ s p q, v.coeff = c ∧ ‖v‖ ≤ ‖b‖ := by
+  have hc : MemBesov φ s p q c := (memBesov_def ..).2 <| (lp.memℓp b).mono fun j ↦
+    (Real.norm_of_nonneg (by positivity)).trans_le (h j)
+  refine ⟨⟨c, hc⟩, rfl, ?_⟩
+  rw [← norm_weightedBlocks]
+  refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
+  rw [norm_weightedBlocks_apply]
+  exact (h j).trans (Real.le_norm_self _)
 
 /-- For `q < ∞` the norm of `B^s_{p,q}(𝕋ᵈ)` is `(∑ⱼ (2^{js} ‖Δⱼ u‖_p)^q)^{1/q}`. -/
 theorem norm_eq_tsum_rpow (hq : q ≠ ∞) (u : BesovSpace φ s p q) :

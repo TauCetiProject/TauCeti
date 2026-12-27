@@ -156,8 +156,8 @@ private theorem two_rpow_mul_norm_block_smul_sum_le (N j : ℕ) {t : Finset ℕ}
     (Lp.norm_smul_le _ _).trans <| mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans <|
       Finset.sum_le_sum_of_subset_of_nonneg ht fun _ _ _ ↦ norm_nonneg _) (norm_nonneg _)
   refine (mul_le_mul_of_nonneg_left hnorm (by positivity)).trans <|
-    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (fun _ ↦ norm_nonneg _)
-      fun _ ↦ norm_nonneg _).trans_eq ?_
+    (TauCeti.two_rpow_mul_mul_sum_Icc_le α β N j (x := fun i ↦ ‖u.block i‖) (norm_nonneg _)
+      fun _ _ ↦ norm_nonneg _).trans_eq ?_
   simp only [u.norm_weightedBlocks_apply, v.norm_weightedBlocks_apply]
   ring
 

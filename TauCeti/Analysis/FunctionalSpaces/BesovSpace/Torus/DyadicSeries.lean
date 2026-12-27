@@ -62,13 +62,6 @@ open scoped TauCeti.UnitAddTorus.Haar
 
 variable {φ : ContDiffBump (0 : EuclideanSpace ℝ d)} {s : ℝ} {p q : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- The blocks of a coefficientwise convergent series of formal Fourier series: if `c = ∑ⱼ cⱼ`, then
-`Δₖ c = ∑ⱼ Δₖ cⱼ` in `Lᵖ(𝕋ᵈ)`. -/
-theorem hasSum_littlewoodPaleyBlockLp {ι : Type*} {c : ι → (d → ℤ) → ℂ} {c' : (d → ℤ) → ℂ}
-    (h : HasSum c c') (k : ℕ) :
-    HasSum (fun i ↦ littlewoodPaleyBlockLp φ p k (c i)) (littlewoodPaleyBlockLp φ p k c') :=
-  h.map (littlewoodPaleyBlockLp φ p k) (continuous_littlewoodPaleyBlockLp p k)
-
 variable (φ) in
 /-- **High blocks of low-frequency functions vanish.** For every `b` there is `N` such that
 `Δₖ c = 0` for `k ≥ j + N` whenever the frequencies of `c` lie in the ball `‖n‖ ≤ 2^j b`. -/
@@ -110,20 +103,6 @@ theorem exists_littlewoodPaleyBlockLp_eq_zero_of_compl_ball {a : ℝ} (ha : 0 < 
 namespace BesovSpace
 
 variable [Fact (1 ≤ q)]
-
-/-- **Membership in `B^s_{p,q}(𝕋ᵈ)` from an `ℓ^q` bound on the weighted blocks.** If
-`2^{js} ‖Δⱼ c‖_p ≤ bⱼ` for some `b ∈ ℓ^q`, then `c ∈ B^s_{p,q}(𝕋ᵈ)` with norm at most `‖b‖`. -/
-theorem exists_coeff_eq_and_norm_le_of_forall_rpow_mul_norm_le {c : (d → ℤ) → ℂ}
-    (b : lp (fun _ : ℕ ↦ ℝ) q)
-    (h : ∀ j : ℕ, 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j c‖ ≤ b j) :
-    ∃ v : BesovSpace φ s p q, v.coeff = c ∧ ‖v‖ ≤ ‖b‖ := by
-  have hc : MemBesov φ s p q c := (memBesov_def ..).2 <| (lp.memℓp b).mono fun j ↦
-    (Real.norm_of_nonneg (by positivity)).trans_le (h j)
-  refine ⟨⟨c, hc⟩, rfl, ?_⟩
-  rw [← norm_weightedBlocks]
-  refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-  rw [norm_weightedBlocks_apply]
-  exact (h j).trans (Real.le_norm_self _)
 
 variable (φ) in
 /-- **Series with spectra in dyadic annuli.** For `s : ℝ`, `a > 0` and `b` there is `C ≥ 0`,

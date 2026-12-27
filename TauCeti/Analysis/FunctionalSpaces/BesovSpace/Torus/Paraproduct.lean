@@ -395,8 +395,9 @@ private theorem exists_resonant (φ : ContDiffBump (0 : EuclideanSpace ℝ d)) (
       rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.mulL_apply_apply, hb]
       simp only [lp.coe_toNorm, norm_weightedBlocks_apply]
       exact (mul_le_mul_of_nonneg_left (norm_block_smul_sum_le subset_rfl _ _)
-        (by positivity)).trans (two_rpow_mul_mul_sum_Icc_le α β N j (fun _ ↦ norm_nonneg _)
-          fun _ ↦ norm_nonneg _)
+        (by positivity)).trans (two_rpow_mul_mul_sum_Icc_le α β N j
+          (x := fun i ↦ ‖littlewoodPaleyBlockLp φ p₁ i u.coeff‖) (norm_nonneg _)
+          fun _ _ ↦ norm_nonneg _)
   refine ⟨w, by simpa [resonantTerm_apply] using hw, hwn.trans ?_⟩
   rw [lp.norm_toNorm, norm_weightedBlocks] at hbn
   rw [norm_smul, Real.norm_of_nonneg hK]
@@ -460,8 +461,9 @@ private theorem summable_norm_mul_sum_norm (N : ℕ) (hαβ : 0 < α + β) (u : 
   refine ((summable_geometric_of_lt_one (by positivity) hρ).mul_left
     (2 ^ (|β| * (N + 1 : ℕ)) * (‖u‖ * (2 * N + 2) • ‖v‖))).of_nonneg_of_le
     (fun j ↦ by positivity) fun j ↦ Real.le_mul_rpow_neg_pow_of_rpow_mul_le two_pos ?_
-  refine (two_rpow_mul_mul_sum_Icc_le α β N j (fun _ ↦ norm_nonneg _) fun _ ↦
-    norm_nonneg _).trans ?_
+  refine (two_rpow_mul_mul_sum_Icc_le α β N j
+    (x := fun i ↦ ‖littlewoodPaleyBlockLp φ p₁ i u.coeff‖) (norm_nonneg _)
+    fun _ _ ↦ norm_nonneg _).trans ?_
   gcongr
   exacts [rpow_mul_norm_littlewoodPaleyBlockLp_le u j, hle j]
 
