@@ -20,7 +20,10 @@ quasi-compact base one can choose a finite affine cover and a single exponent bo
 For line bundles, global generation can be tested on one affine cover of the base. Thus over a
 quasi-compact base every sufficiently high relatively ample twist of any line bundle is relatively
 globally generated. Taking the trivial bundle shows that relatively ample bundles are relatively
-semiample. Quasi-compactness of the base is used only to obtain a uniform exponent, rather than
+semiample. Hence a class with a positive power pulled back from a relatively ample class is
+relatively semiample
+(`LineBundleClass.isRelativelySemiample_of_isRelativelyAmple_of_pullback_eq_pow`).
+Quasi-compactness of the base is used only to obtain a uniform exponent, rather than
 separate bounds on its affine opens.
 
 The proofs use the absolute Serre generation theorem
@@ -104,5 +107,17 @@ theorem IsRelativelyAmple.isRelativelySemiample [CompactSpace S] {a : LineBundle
   obtain ⟨n, hn, hgen⟩ := (ha.eventually_isRelativelyGloballyGenerated_mul_pow 1).and
     (Filter.eventually_gt_atTop 0) |>.exists
   exact isRelativelySemiample_iff.mpr ⟨n, hgen, by simpa only [one_mul] using hn⟩
+
+/-- **A class with a positive power pulled back from a relatively ample class is relatively
+semiample.** Let `f : X ⟶ S` factor as `c : X ⟶ Q` followed by `q : Q ⟶ S`, with `S`
+quasi-compact. If a positive power of a class `a` on `X` is the pullback along `c` of a class
+relatively ample for `q`, then `a` is relatively semiample for `f`. -/
+theorem isRelativelySemiample_of_isRelativelyAmple_of_pullback_eq_pow [CompactSpace S]
+    {a : LineBundleClass X} {Q : Scheme.{u}} {c : X ⟶ Q} {q : Q ⟶ S} {b : LineBundleClass Q}
+    {n : ℕ} (hn : 0 < n) (hf : c ≫ q = f) (hb : b.IsRelativelyAmple q)
+    (h : pullback c b = a ^ n) : a.IsRelativelySemiample f := by
+  refine .of_pow hn ?_
+  rw [← h, ← hf]
+  exact hb.isRelativelySemiample.pullback c
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
