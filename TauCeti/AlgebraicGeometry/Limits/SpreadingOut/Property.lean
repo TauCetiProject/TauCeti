@@ -62,6 +62,8 @@ theorem exists_isPullback_over_localizationAway_of_isProper
       (k : Spec (.of K) ⟶ Spec (.of (Localization.Away (f : R)))) (a : X ⟶ Y),
       k ≫ Spec.algebraMap R (Localization.Away (f : R)) = Spec.algebraMap R K ∧
       IsProper q ∧ LocallyOfFinitePresentation q ∧ IsPullback a p q k := by
+  have : MorphismProperty.RespectsIso @IsProper :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
   obtain ⟨f, Y, q, k, a, hk, hfp, -, -, hq, h⟩ :=
     p.exists_isPullback_over_localizationAway_of_property M @IsProper
       (fun q _ _ _ _ ↦ (M.localizationAwaySpecConeIsLimit K).exists_isProper_pullback_snd q) ‹_›

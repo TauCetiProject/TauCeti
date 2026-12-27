@@ -197,6 +197,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_isPullback_over_finitePresent
   have (j : J) : IsAffine (A.obj j) := (hmodel j).1
   have (j : J) : IsNoetherian (A.obj j) := (hmodel j).2.1
   obtain ⟨j₀⟩ : Nonempty J := IsCofiltered.nonempty
+  have : MorphismProperty.RespectsIso @IsProper :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
   obtain ⟨k, Z, p, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property j₀ @IsProper
     (fun {j} _ _ {Z} p hfp hqc _ hproper ↦ by
       have : CompactSpace Z := QuasiCompact.compactSpace_of_compactSpace p
@@ -291,6 +293,8 @@ theorem exists_isPullback_of_isProper
     ∃ (i : I) (X₀ : Scheme.{u}) (f₀ : X₀ ⟶ D.obj i)
       (_ : IsProper f₀) (_ : LocallyOfFinitePresentation f₀) (a : X ⟶ X₀),
       IsPullback a f f₀ (c.π.app i) := by
+  have : MorphismProperty.RespectsIso @IsProper :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
   obtain ⟨i, X₀, f₀, hfp, -, -, hp, a, H⟩ := hc.exists_isPullback_of_property i₀ @IsProper
     (fun {_} _ _ {_} q _ _ _ _ ↦ hc.exists_isProper_pullback_snd q) f ‹_›
   exact ⟨i, X₀, f₀, hp, hfp, a, H⟩
