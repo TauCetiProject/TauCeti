@@ -21,9 +21,11 @@ sheaf.
 
 Vanishing of the sections of an ideal sheaf under a morphism also passes to smaller affine opens
 (`AlgebraicGeometry.Scheme.IdealSheafData.ideal_le_ker_appLE_of_le`), so it can be checked
-locally on an affine basis. An ideal sheaf lies in the kernel of a quasi-compact morphism as soon
-as it lies in the kernel of the morphism's restriction to each member of an open cover of the
-source (`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`). The inverse image of the kernel
+locally on an affine basis. An ideal sheaf lies in the kernel of a morphism as soon as it lies in
+the kernel of the morphism's restriction to each member of an open cover of the source
+(`AlgebraicGeometry.Scheme.Hom.le_ker_iff_of_openCover`), in particular to the inverse image of
+each member of an open cover of a scheme under a morphism to it
+(`AlgebraicGeometry.Scheme.Hom.le_ker_of_forall_isPullback`). The inverse image of the kernel
 of a morphism along that morphism vanishes (`AlgebraicGeometry.Scheme.Hom.comap_ker_self`), and
 an ideal sheaf lies in the kernel of a morphism exactly when its inverse image along it vanishes
 (`AlgebraicGeometry.Scheme.IdealSheafData.le_ker_iff_comap_eq_bot`). For a commutative square
@@ -143,12 +145,37 @@ instance [IsEmpty X] : Subsingleton X.IdealSheafData where
     (I.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).trans
       (J.support_eq_bot_iff.1 (TopologicalSpace.Closeds.ext (Set.eq_empty_of_isEmpty _))).symm
 
-/-- An ideal sheaf `I` on `Y` lies in the kernel of a quasi-compact morphism `f : X ⟶ Y` if and
-only if it lies in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/
+/-- An ideal sheaf `I` on `Y` lies in the kernel of `f : X ⟶ Y`, that is, `f` factors through the
+closed subscheme of `I`, exactly when the inverse image of `I` along `f` vanishes. -/
+theorem IdealSheafData.le_ker_iff_comap_eq_bot {Y : Scheme.{u}} (I : Y.IdealSheafData)
+    (f : X ⟶ Y) : I ≤ f.ker ↔ I.comap f = ⊥ := by
+  rw [← map_bot, le_map_iff_comap_le, le_bot_iff]
+
+/-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` if and only if it lies
+in the kernel of `𝒰.f a ≫ f` for every member `a` of an open cover `𝒰` of `X`. -/
 theorem Hom.le_ker_iff_of_openCover {X Y : Scheme.{u}} (f : X ⟶ Y)
-    [QuasiCompact f] (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
+    (I : Y.IdealSheafData) (𝒰 : X.OpenCover) :
     I ≤ f.ker ↔ ∀ a, I ≤ (𝒰.f a ≫ f).ker := by
-  rw [← f.iInf_ker_openCover_map_comp 𝒰, le_iInf_iff]
+  refine ⟨fun h a ↦ h.trans (Hom.le_ker_comp _ _), fun h ↦ ?_⟩
+  rw [IdealSheafData.le_ker_iff_comap_eq_bot]
+  refine IdealSheafData.ext_of_comap_openCover 𝒰 fun a ↦ ?_
+  rw [IdealSheafData.comap_bot, ← IdealSheafData.comap_comp]
+  exact (IdealSheafData.le_ker_iff_comap_eq_bot _ _).mp (h a)
+
+/-- An ideal sheaf `I` on `Y` lies in the kernel of a morphism `f : X ⟶ Y` as soon as, for some
+morphism `t : X ⟶ S` and open cover `𝒰` of `S`, it lies in the kernel of the restriction of `f` to
+the inverse image under `t` of each member of `𝒰`, given by any cartesian square. -/
+theorem Hom.le_ker_of_forall_isPullback {X Y S : Scheme.{u}} (f : X ⟶ Y)
+    (I : Y.IdealSheafData) (t : X ⟶ S) (𝒰 : S.OpenCover)
+    (h : ∀ j, ∃ (V : Scheme.{u}) (a : V ⟶ X) (b : V ⟶ 𝒰.X j), IsPullback a b t (𝒰.f j) ∧
+      I ≤ (a ≫ f).ker) :
+    I ≤ f.ker := by
+  refine (f.le_ker_iff_of_openCover I (𝒰.pullback₁ t)).2 fun j ↦ ?_
+  obtain ⟨V, a, b, hab, hI⟩ := h j
+  have h₁ : (𝒰.pullback₁ t).f j = hab.isoPullback.inv ≫ a := hab.isoPullback_inv_fst.symm
+  have h₂ := Scheme.Hom.le_ker_comp hab.isoPullback.inv (a ≫ f)
+  rw [← Category.assoc, ← h₁] at h₂
+  exact hI.trans h₂
 
 /-- Ideal sheaves on `X` are equal if their pullbacks agree on every affine chart mapping
 into an affine open of `Y`. This allows comparisons local on both sides of `f`. -/
@@ -171,12 +198,6 @@ theorem IdealSheafData.eq_of_forall_le_ker_iff {I J : X.IdealSheafData}
 @[simp]
 theorem Hom.comap_ker_self {Y : Scheme.{u}} (f : X ⟶ Y) : f.ker.comap f = ⊥ :=
   le_bot_iff.mp (le_map_iff_comap_le.mp (map_bot f).symm.le)
-
-/-- An ideal sheaf `I` on `Y` lies in the kernel of `f : X ⟶ Y`, that is, `f` factors through the
-closed subscheme of `I`, exactly when the inverse image of `I` along `f` vanishes. -/
-theorem IdealSheafData.le_ker_iff_comap_eq_bot {Y : Scheme.{u}} (I : Y.IdealSheafData)
-    (f : X ⟶ Y) : I ≤ f.ker ↔ I.comap f = ⊥ := by
-  rw [← map_bot, le_map_iff_comap_le, le_bot_iff]
 
 /-- **Factorization through a closed subscheme pulls back along commutative squares.** For a
 commutative square `φ' ≫ g = p ≫ φ`, if `φ` factors through `V(D)`, then `φ'` factors through the

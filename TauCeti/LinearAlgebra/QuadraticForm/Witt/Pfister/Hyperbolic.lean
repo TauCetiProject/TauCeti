@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Quaternion.SplittingCriterion
 public import TauCeti.LinearAlgebra.QuadraticForm.Quaternary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.Pfister.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Quaternion
 
 /-!
 # Isotropic two-fold Pfister forms are hyperbolic
@@ -57,13 +58,8 @@ quaternion algebra `ℍ[K,a,b]` is. -/
 theorem anisotropic_pfisterFormClass_two_iff (a b : Kˣ) :
     (pfisterFormClass ![a, b]).Anisotropic ↔
       (_root_.QuaternionAlgebra.normForm (a : K) 0 (b : K)).Anisotropic := by
-  have hw : (fun i => ((![1, -a, -b, a * b] i : Kˣ) : K)) =
-      ![(1 : K), -(a : K), -(b : K), (a : K) * b] := by
-    funext i
-    fin_cases i <;> simp
-  rw [pfisterFormClass_two, RegularFormClass.anisotropic_mk,
-    presentedForm_eq_weightedSumSquares_coe, hw,
-    (QuaternionAlgebra.equivalent_normForm_weightedSumSquares (a : K) (b : K)).anisotropic_iff]
+  rw [pfisterFormClass_two, RegularFormClass.anisotropic_mk]
+  exact (QuaternionAlgebra.equivalent_normForm_presentedForm a b).anisotropic_iff.symm
 
 /-- **A two-fold Pfister form is isotropic exactly when it is hyperbolic.** -/
 theorem not_anisotropic_pfisterFormClass_two_iff (a b : Kˣ) :

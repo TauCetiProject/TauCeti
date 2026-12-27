@@ -119,12 +119,8 @@ theorem exists_continuous_frame_eqOn_of_relativeClutchingNumber_eq_zero
       ((g y).toLinearEquiv : F →ₗ[ℂ] F)
     simp only [c, ha, LinearMap.det_smul, LinearMap.det_id, hF, pow_one, mul_one]
     simpa using LinearMap.congr_fun ha v
-  have hgcont : ContinuousOn (fun y ↦ (g y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) := by
-    rw [continuousOn_iff_continuous_domRestrict]
-    have hval : Continuous fun q : Cube.boundary (Fin 2) × F ↦ ((q.1 : Fin 2 → I), q.2) :=
-      (continuous_subtypeVal.comp continuous_fst).prodMk continuous_snd
-    exact continuous_trans_symm_of_continuous_frame (f := fun y : Cube.boundary (Fin 2) ↦ u y)
-      (hτ.comp_continuous hval fun q ↦ ⟨q.1.property, mem_univ _⟩) (hφ.comp hval)
+  have hgcont : ContinuousOn (fun y ↦ (g y : F →L[ℂ] F)) (Cube.boundary (Fin 2)) :=
+    continuousOn_trans_symm_of_continuousOn_frame hτ hφ.continuousOn
   have hcc : ContinuousOn c (Cube.boundary (Fin 2)) :=
     ContinuousLinearMap.continuous_det.comp_continuousOn hgcont
   -- The direction `c / |c|` has degree `0`, so it lifts through `Circle.exp` over the square.

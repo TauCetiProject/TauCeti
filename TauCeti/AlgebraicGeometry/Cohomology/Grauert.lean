@@ -276,7 +276,7 @@ theorem bijective_cohomologyBaseChange_of_isLocallyConstant {n : ℕ}
       n p)
     (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Function.Bijective (cohomologyBaseChange H M n) := by
+    Function.Bijective (cohomologyBaseChange H.toCommSq M n) := by
   obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   exact (bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange H U M hU hcover n).2
     (homologyBaseChange_cech_bijective_of_isLocallyConstant M U hU hcover hM hfin n h)
@@ -288,7 +288,7 @@ theorem bijective_cohomologyBaseChange_of_isLocallyConstant_succ {n : ℕ}
       (n + 1) p)
     (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Function.Bijective (cohomologyBaseChange H M n) := by
+    Function.Bijective (cohomologyBaseChange H.toCommSq M n) := by
   obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
   exact (bijective_cohomologyBaseChange_iff_bijective_homologyBaseChange H U M hU hcover n).2
     (homologyBaseChange_cech_bijective_of_isLocallyConstant_succ M U hU hcover hM hfin n h)
@@ -338,7 +338,7 @@ variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   (hfin : ∀ n, Module.Finite R (Cohomology M n))
   (h : ∀ (I : Ideal R) [I.IsMaximal], Function.Surjective (cohomologyBaseChange (R := R)
     (R' := I.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) M 0))
+      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))).toCommSq M 0))
 
 include hM hfin h
 
@@ -383,7 +383,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_surjective
     {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
     {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
-    Function.Bijective (cohomologyBaseChange H M 0) := by
+    Function.Bijective (cohomologyBaseChange H.toCommSq M 0) := by
   obtain ⟨ι, _, _, U, hU, hcover, K, _, ψ, _, hK, hψ, hs⟩ :=
     exists_finite_projective_complex_forall_surjective_tensorKer M hM hfin h
   have := (hK 0).1
@@ -395,7 +395,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_surjective
   have := ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := R') (K.d 0 1)
   have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M K ψ
   have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
-  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H.toCommSq M
 
 /-- **Cohomology and base change in degree zero: global sections are locally free.** Under the
 hypotheses of `bijective_cohomologyBaseChange_zero_of_forall_surjective`, `H⁰(X, M)` is a

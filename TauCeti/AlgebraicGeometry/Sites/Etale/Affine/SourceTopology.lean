@@ -129,12 +129,13 @@ theorem exists_finite_preZeroHypercover_le_of_mem_affineEtaleSourceTopology (X :
       (AffineEtale.topology X) e.inverse).cover_preserve hR
     rwa [Sieve.functorPushforward_inverse R e] at h
   obtain ⟨H, hH, hle⟩ := GrothendieckTopology.OneHypercoverFamily.IsGenerating.le
-    (H := AffineEtale.finiteOneHypercoverFamily X) R' hR'
+    (H := (AffineEtale.topology X).finiteOneHypercoverFamily) R' hR'
   let H₀ := H.toPreOneHypercover.toPreZeroHypercover
   let E : PreZeroHypercover.{u} U := (H₀.map L).pushforward p.hom
   have hE : E.sieve₀ = (H₀.sieve₀.functorPushforward L).pullback p.inv := by
     rw [PreZeroHypercover.sieve₀_pushforward_hom, PreZeroHypercover.sieve₀_map]
-  refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩ <;> rw [hE]
+  refine ⟨E, (((AffineEtale.topology X).finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩ <;>
+    rw [hE]
   · exact X.affineEtaleSourceTopology.pullback_stable p.inv
       ((L.functorPushforward_mem_iff (AffineEtale.topology X)
         X.affineEtaleSourceTopology).mpr H.mem₀)

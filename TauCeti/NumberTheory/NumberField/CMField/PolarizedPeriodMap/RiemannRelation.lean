@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ThetaProduct
+public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.Theta.Product
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Translation
 
 /-!

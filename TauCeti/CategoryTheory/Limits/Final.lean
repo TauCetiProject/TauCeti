@@ -23,6 +23,9 @@ constant presheaves on two sites.
 `Monotone.final_functor_iff` with `Functor.Initial.isLimitWhiskerEquiv`: a limit cone
 over an inverse system remains a limit after restriction along a cofinal monotone map
 from a directed preorder.
+
+For a final functor `u` with filtered source, `CategoryTheory.Functor.Final.exists_comp_eq_map`
+turns two arrows from values of `u` to one object into the values of `u` on two arrows.
 -/
 
 public section
@@ -41,6 +44,26 @@ theorem final_of_isTerminal_obj {C D : Type*} [Category* C] [Category* D]
   infer_instance
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Functor.Final
+
+/-- Two arrows from values of a final functor `u` with filtered source to the same object become,
+after one further arrow, the values of `u` on two arrows with the same target. -/
+theorem exists_comp_eq_map {C D : Type*} [Category* C] [Category* D] (u : C ⥤ D)
+    [IsFilteredOrEmpty C] [u.Final] {i j : C} {k : D} (a : u.obj i ⟶ k) (b : u.obj j ⟶ k) :
+    ∃ (l : C) (a' : i ⟶ l) (b' : j ⟶ l) (d : k ⟶ u.obj l),
+      a ≫ d = u.map a' ∧ b ≫ d = u.map b' := by
+  obtain ⟨h₁, h₂⟩ := (final_iff_of_isFiltered u).1 inferInstance
+  obtain ⟨m, ⟨e⟩⟩ := h₁ k
+  obtain ⟨n, p, q, -⟩ := IsFilteredOrEmpty.cocone_objs i j
+  obtain ⟨l, r, s, -⟩ := IsFilteredOrEmpty.cocone_objs n m
+  obtain ⟨l₁, t, ht⟩ := h₂ (a ≫ e ≫ u.map s) (u.map (p ≫ r))
+  obtain ⟨l₂, t', ht'⟩ := h₂ (b ≫ e ≫ u.map s ≫ u.map t) (u.map (q ≫ r ≫ t))
+  refine ⟨l₂, p ≫ r ≫ t ≫ t', q ≫ r ≫ t ≫ t', e ≫ u.map s ≫ u.map t ≫ u.map t', ?_, ?_⟩
+  · simpa only [map_comp, Category.assoc] using congrArg (· ≫ u.map t') ht
+  · simpa only [map_comp, Category.assoc] using ht'
+
+end CategoryTheory.Functor.Final
 
 namespace CategoryTheory.Functor.Initial
 

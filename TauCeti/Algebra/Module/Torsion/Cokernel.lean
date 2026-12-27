@@ -6,28 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
-import Mathlib.RingTheory.Finiteness.Cardinality
-import Mathlib.SetTheory.Cardinal.Finite
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.LinearAlgebra.FreeModule.Int
-import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 
 /-!
 # Torsion of a cokernel with short relations
 
-Let `ι` be a finite type and `Λ₀` a set of vectors of `ℤ^ι` whose `ℓ¹` norms `∑ i, |v i|` are at
-most `b ≥ 1`. Then the torsion subgroup of the cokernel `ℤ^ι ⧸ ⟨Λ₀⟩`, which is finite as the
-torsion of a finitely generated abelian group (`Module.finite_of_fg_torsion`), has at most
-`b ^ #ι` elements. For `ι` a point and `Λ₀ = {b}` the cokernel is `ℤ ⧸ b`, of order `b ^ #ι`.
+Let `ι` be a finite type and `Λ₀` a set of vectors of `ℤ^ι` whose Euclidean norms are at most `b`.
+Then the torsion subgroup of the cokernel `ℤ^ι ⧸ ⟨Λ₀⟩`, which is finite as the torsion of a
+finitely generated abelian group (`Module.finite_of_fg_torsion`), has at most `b ^ r` elements,
+where `r` is the rank of `⟨Λ₀⟩`. For `ι` a point and `Λ₀ = {b}` with `b ≥ 1` the cokernel is
+`ℤ ⧸ b`, of order `b`. The same bounds follow for the `ℓ¹` norm `∑ i, |v i|`, which is at least the
+Euclidean norm.
 
 The proof chooses a subset `s ⊆ Λ₀` that is a basis of the rational span of `Λ₀` and completes it
 by unit vectors to a basis `B` of `ℚ^ι`. The lattice `L` spanned by `B` has finite index
-`|det B| ≠ 0` (`Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`), which by the `ℓ¹` form
-of Hadamard's bound (`Matrix.abs_det_le_prod_sum_abs'`) is at most the product of the `ℓ¹` norms
+`|det B| ≠ 0` (`Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det`), which by Hadamard's
+inequality (`Matrix.natAbs_det_le_prod_norm_toLp_col`) is at most the product of the Euclidean norms
 of the members of `s`, the unit vectors having norm `1`. An element of `L` whose class in
 `ℤ^ι ⧸ ⟨Λ₀⟩` is torsion lies in the span of `s`, so the image of `L` in the cokernel meets the
 torsion trivially, and then the torsion injects into a quotient of `ℤ^ι ⧸ L`. The last step is a
@@ -39,9 +36,14 @@ general fact about modules, `Submodule.natCard_torsion_quotient_le_of_disjoint`.
   `Submodule.natCard_torsion_quotient_le_of_disjoint`: if `M ⧸ L` is finite and the image of `L`
   in `M ⧸ N` meets the torsion of `M ⧸ N` trivially, that torsion is finite with at most
   `Nat.card (M ⧸ L)` elements.
-* `Set.exists_natCard_torsion_quotient_span_le_prod`: the torsion of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most
-  as many elements as the product of the `ℓ¹` norms of a subset of `Λ₀` that is a basis of the
-  rational span of `Λ₀`.
+* `Set.exists_natCard_torsion_quotient_span_le_prod_norm`: the torsion of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most
+  as many elements as the product of the Euclidean norms of a subset of `Λ₀` that is a basis of the
+  rational span of `Λ₀`; `Set.exists_natCard_torsion_quotient_span_le_prod` is the form for `ℓ¹`
+  norms.
+* `TauCeti.natCard_torsion_quotient_span_le_pow_finrank`: if every vector of `Λ₀` has Euclidean
+  norm at most `b`, the torsion of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `b ^ r` elements, for `r` the rank of
+  `⟨Λ₀⟩`; `Module.Basis.natCard_torsion_quotient_span_le_pow_finrank` is the same bound for a free
+  abelian group with a finite basis.
 * `TauCeti.natCard_torsion_quotient_span_le_pow`: if every vector of `Λ₀` has `ℓ¹` norm at most
   `b ≥ 1`, the torsion of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `b ^ #ι` elements.
 * `Matrix.natCard_torsion_quotient_range_mulVecLin_le_pow`: the same bound for the cokernel of an
@@ -157,15 +159,20 @@ private theorem disjoint_map_span_torsion {Λ₀ s B : Set (ι → ℤ)} (hsΛ :
     (disjoint_def.mp h3 _ (h1 hzN) (h2 (smul_mem _ a hz))).trans (map_zero _).symm
   exact (smul_eq_zero.mp (castQ_injective h0)).resolve_left (nonZeroDivisors.ne_zero ha)
 
+/-- A unit vector of `ℤ^ι` has Euclidean norm `1`. -/
+private theorem norm_toLp_single_one [Fintype ι] [DecidableEq ι] (i : ι) :
+    ‖WithLp.toLp 2 fun j ↦ ((Pi.single i 1 : ι → ℤ) j : ℝ)‖ = 1 := by
+  simp [EuclideanSpace.norm_eq, Pi.single_apply, apply_ite Int.cast]
+
 /-- If the image of a set `B ⊆ ℤ^ι` in `ℚ^ι` is linearly independent, `ℚ^ι` has a basis indexed
 by `B`, and `B` consists of the members of `s` and of unit vectors, then `ℤ^ι ⧸ ⟨B⟩` is finite
-with at most `∏ v ∈ s, ‖v‖₁` elements. -/
+with at most `∏ v ∈ s, ‖v‖₂` elements. -/
 private theorem finite_quotient_span_and_natCard_le [Fintype ι] [DecidableEq ι]
     {s : Finset (ι → ℤ)} {B : Set (ι → ℤ)} (hsB : ↑s ⊆ B)
     (hB : B ⊆ ↑s ∪ range (fun i ↦ Pi.single i 1)) (hBi : LinearIndepOn ℚ (castQ ι) B)
     (bas : Basis B ℚ (ι → ℚ)) :
     Finite ((ι → ℤ) ⧸ span ℤ B) ∧
-      Nat.card ((ι → ℤ) ⧸ span ℤ B) ≤ ∏ v ∈ s, ∑ i, (v i).natAbs := by
+      (Nat.card ((ι → ℤ) ⧸ span ℤ B) : ℝ) ≤ ∏ v ∈ s, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ := by
   have : Finite B := Module.Finite.finite_basis bas
   have : Fintype B := Fintype.ofFinite B
   obtain ⟨e⟩ : Nonempty (ι ≃ B) := Finite.card_eq.mp (by
@@ -183,29 +190,31 @@ private theorem finite_quotient_span_and_natCard_le [Fintype ι] [DecidableEq ι
     obtain ⟨v, hv, hAv⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr h0
     exact hv (Matrix.mulVec_injective_iff.mpr hli (hAv.trans (Matrix.mulVec_zero A).symm))
   refine ⟨Nat.finite_of_card_ne_zero (hcard ▸ Int.natAbs_ne_zero.mpr hdet), hcard ▸ ?_⟩
-  have hHad := A.abs_det_le_prod_sum_abs'
-  simp only [Int.abs_eq_natAbs] at hHad
-  refine (Int.ofNat_le.mp (by exact_mod_cast hHad)).trans_eq ?_
-  calc ∏ j, ∑ i, (A i j).natAbs = ∏ v : B, ∑ i, (v.val i).natAbs :=
+  refine A.natAbs_det_le_prod_norm_toLp_col.trans_eq ?_
+  calc ∏ j, ‖WithLp.toLp 2 fun i ↦ (A i j : ℝ)‖
+      = ∏ v : B, ‖WithLp.toLp 2 fun i ↦ (v.val i : ℝ)‖ :=
         Fintype.prod_equiv e _ _ fun j ↦ by
           simp only [← Matrix.col_apply A j, hcol, Function.comp_apply]
-    _ = ∏ v ∈ B.toFinset, ∑ i, (v i).natAbs :=
-        (Finset.prod_subtype _ (fun _ ↦ mem_toFinset) fun v : ι → ℤ ↦ ∑ i, (v i).natAbs).symm
-    _ = ∏ v ∈ s, ∑ i, (v i).natAbs := by
+    _ = ∏ v ∈ B.toFinset, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ :=
+        (Finset.prod_subtype _ (fun _ ↦ mem_toFinset)
+          fun v : ι → ℤ ↦ ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖).symm
+    _ = ∏ v ∈ s, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ := by
       refine (Finset.prod_subset (fun v hv ↦ mem_toFinset.mpr (hsB hv)) fun v hvB hvs ↦ ?_).symm
       obtain ⟨i, rfl⟩ := (hB (mem_toFinset.mp hvB)).resolve_left hvs
-      simp [Pi.single_apply, apply_ite Int.natAbs]
+      exact norm_toLp_single_one i
 
 /-- **Torsion of a cokernel, sharp form.** For a set `Λ₀` of vectors of `ℤ^ι`, there is a finite
 linearly independent subset `s ⊆ Λ₀` with the same rational span as `Λ₀` (so `s` is a basis of the
-rational span of `Λ₀`) such that the torsion subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most
-`∏ v ∈ s, ∑ i, |v i|` elements. That torsion subgroup is finite, as is the torsion of any finitely
-generated abelian group (`Module.finite_of_fg_torsion`). -/
-theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod [Fintype ι] (Λ₀ : Set (ι → ℤ)) :
+rational span of `Λ₀`) such that the torsion subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `∏ v ∈ s, ‖v‖`
+elements, for the Euclidean norm. That torsion subgroup is finite, as is the torsion of any
+finitely generated abelian group (`Module.finite_of_fg_torsion`). -/
+theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod_norm [Fintype ι]
+    (Λ₀ : Set (ι → ℤ)) :
     ∃ s : Finset (ι → ℤ), ↑s ⊆ Λ₀ ∧ LinearIndepOn ℤ id (s : Set (ι → ℤ)) ∧
       span ℚ ((fun (v : ι → ℤ) i ↦ (v i : ℚ)) '' s) =
         span ℚ ((fun (v : ι → ℤ) i ↦ (v i : ℚ)) '' Λ₀) ∧
-      Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) ≤ ∏ v ∈ s, ∑ i, (v i).natAbs := by
+      (Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) : ℝ) ≤
+        ∏ v ∈ s, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ := by
   classical
   obtain ⟨s, B, hsΛ, hsB, hB, hBi, hΛ, hspan⟩ := exists_completion Λ₀
   let bas := Basis.mk hBi (by rw [← image_eq_range, hspan])
@@ -221,7 +230,46 @@ theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod [Fintype ι] (Λ
     rw [Finite.coe_toFinset]
     exact le_antisymm (span_mono (image_mono hsΛ)) (span_le.mpr hΛ)
   · rw [← torsion_int]
-    exact ((span ℤ Λ₀).natCard_torsion_quotient_le_of_disjoint hdisj).trans hcard
+    exact (Nat.cast_le.mpr ((span ℤ Λ₀).natCard_torsion_quotient_le_of_disjoint hdisj)).trans hcard
+
+/-- The `ℓ¹` form of `Set.exists_natCard_torsion_quotient_span_le_prod_norm`: there is a finite
+linearly independent subset `s ⊆ Λ₀` with the same rational span as `Λ₀` such that the torsion
+subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `∏ v ∈ s, ∑ i, |v i|` elements. -/
+theorem _root_.Set.exists_natCard_torsion_quotient_span_le_prod [Fintype ι] (Λ₀ : Set (ι → ℤ)) :
+    ∃ s : Finset (ι → ℤ), ↑s ⊆ Λ₀ ∧ LinearIndepOn ℤ id (s : Set (ι → ℤ)) ∧
+      span ℚ ((fun (v : ι → ℤ) i ↦ (v i : ℚ)) '' s) =
+        span ℚ ((fun (v : ι → ℤ) i ↦ (v i : ℚ)) '' Λ₀) ∧
+      Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) ≤ ∏ v ∈ s, ∑ i, (v i).natAbs := by
+  obtain ⟨s, hsΛ, hs, hspan, hcard⟩ := Λ₀.exists_natCard_torsion_quotient_span_le_prod_norm
+  refine ⟨s, hsΛ, hs, hspan, ?_⟩
+  rw [← Nat.cast_le (α := ℝ), Nat.cast_prod]
+  exact hcard.trans (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)
+    fun v _ ↦ (PiLp.norm_le_sum_norm _).trans_eq (by simp [Nat.cast_natAbs]))
+
+/-- **Torsion of a cokernel with short relations, Euclidean form.** If every vector of a set
+`Λ₀ ⊆ ℤ^ι` has Euclidean norm at most `b`, the torsion subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most `b ^ r`
+elements, where `r` is the rank of the subgroup `⟨Λ₀⟩`. -/
+theorem natCard_torsion_quotient_span_le_pow_finrank [Fintype ι] {Λ₀ : Set (ι → ℤ)} {b : ℝ}
+    (hΛ : ∀ v ∈ Λ₀, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖ ≤ b) :
+    (Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) : ℝ) ≤ b ^ Λ₀.finrank ℤ := by
+  obtain ⟨s, hsΛ, hs, -, hcard⟩ := Λ₀.exists_natCard_torsion_quotient_span_le_prod_norm
+  have hsb : (∏ v ∈ s, ‖WithLp.toLp 2 fun i ↦ (v i : ℝ)‖) ≤ b ^ s.card :=
+    (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun v hv ↦ hΛ v (hsΛ hv)).trans_eq
+      (Finset.prod_const b)
+  refine (hcard.trans hsb).trans ?_
+  rcases le_or_gt 1 b with hb | hb
+  · refine pow_le_pow_right₀ hb ?_
+    rw [← finrank_span_finset_eq_card hs]
+    exact Submodule.finrank_mono (R := ℤ) (span_mono hsΛ)
+  · -- a nonzero integer vector has norm at least `1`, so here `Λ₀ ⊆ {0}` and both ranks vanish
+    have h0 : ∀ v ∈ Λ₀, v = 0 := fun v hv ↦ funext fun i ↦ Int.abs_lt_one_iff.mp <| by
+      have := (PiLp.norm_apply_le (WithLp.toLp 2 fun i ↦ (v i : ℝ)) i).trans_lt
+        ((hΛ v hv).trans_lt hb)
+      rw [Real.norm_eq_abs, PiLp.toLp_apply] at this
+      exact_mod_cast this
+    have hs0 : s = ∅ := Finset.eq_empty_of_forall_notMem fun v hv ↦
+      hs.ne_zero hv (h0 v (hsΛ hv))
+    rw [Set.finrank, span_eq_bot.mpr h0, finrank_bot, hs0, Finset.card_empty]
 
 /-- **Torsion of a cokernel with short relations.** If every vector of a set `Λ₀ ⊆ ℤ^ι` has
 `ℓ¹` norm `∑ i, |v i|` at most `b ≥ 1`, the torsion subgroup of `ℤ^ι ⧸ ⟨Λ₀⟩` has at most
@@ -230,12 +278,11 @@ abelian group (`Module.finite_of_fg_torsion`). -/
 theorem natCard_torsion_quotient_span_le_pow [Fintype ι] {Λ₀ : Set (ι → ℤ)} {b : ℕ}
     (hb : 1 ≤ b) (hΛ : ∀ v ∈ Λ₀, ∑ i, (v i).natAbs ≤ b) :
     Nat.card (AddCommGroup.torsion ((ι → ℤ) ⧸ span ℤ Λ₀)) ≤ b ^ Fintype.card ι := by
-  obtain ⟨s, hsΛ, hs, -, hcard⟩ := Λ₀.exists_natCard_torsion_quotient_span_le_prod
-  have hrank : s.card ≤ Fintype.card ι := by
-    simpa using LinearIndependent.finset_card_le_finrank (R := ℤ) hs
-  calc _ ≤ ∏ v ∈ s, ∑ i, (v i).natAbs := hcard
-    _ ≤ b ^ s.card := Finset.prod_le_pow_card s _ b fun v hv ↦ hΛ v (hsΛ hv)
-    _ ≤ b ^ Fintype.card ι := Nat.pow_le_pow_right hb hrank
+  have h := natCard_torsion_quotient_span_le_pow_finrank (Λ₀ := Λ₀) (b := b) fun v hv ↦
+    (PiLp.norm_le_sum_norm _).trans <| by
+      simpa [Nat.cast_natAbs] using Nat.cast_le (α := ℝ) |>.mpr (hΛ v hv)
+  refine (by exact_mod_cast h : _ ≤ b ^ Λ₀.finrank ℤ).trans (Nat.pow_le_pow_right hb ?_)
+  simpa [Set.finrank] using (span ℤ Λ₀).finrank_le
 
 end TauCeti
 
@@ -248,3 +295,23 @@ theorem Matrix.natCard_torsion_quotient_range_mulVecLin_le_pow {ι κ : Type*} [
       b ^ Fintype.card ι := by
   rw [A.range_mulVecLin]
   exact TauCeti.natCard_torsion_quotient_span_le_pow hb (forall_mem_range.mpr hA)
+
+/-- **Torsion of a quotient of a free abelian group with short relations.** Let `B` be a finite
+basis of a free abelian group `M`. If every element of `Λ₀ ⊆ M` has coordinates in `B` of Euclidean
+norm at most `b`, the torsion subgroup of `M ⧸ ⟨Λ₀⟩` has at most `b ^ r` elements, where `r` is the
+rank of `⟨Λ₀⟩`. -/
+theorem Module.Basis.natCard_torsion_quotient_span_le_pow_finrank {ι M : Type*} [Fintype ι]
+    [AddCommGroup M] [Module ℤ M] (B : Basis ι ℤ M) {Λ₀ : Set M} {b : ℝ}
+    (hΛ : ∀ v ∈ Λ₀, ‖WithLp.toLp 2 fun i ↦ (B.repr v i : ℝ)‖ ≤ b) :
+    (Nat.card (AddCommGroup.torsion (M ⧸ Submodule.span ℤ Λ₀)) : ℝ) ≤ b ^ Λ₀.finrank ℤ := by
+  -- `M` has only one `ℤ`-module structure
+  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
+  have hmap : (Submodule.span ℤ Λ₀).map (B.equivFun : M →ₗ[ℤ] ι → ℤ) =
+      Submodule.span ℤ (B.equivFun '' Λ₀) := Submodule.map_span _ _
+  have e := (Submodule.Quotient.equiv _ _ B.equivFun hmap).toAddEquiv
+  have hrank : Λ₀.finrank ℤ = (B.equivFun '' Λ₀).finrank ℤ := by
+    rw [Set.finrank, Set.finrank, ← hmap]
+    exact (LinearEquiv.finrank_map_eq B.equivFun _).symm
+  rw [hrank, Nat.card_congr ((e.addSubgroupMap _).trans (.addSubgroupCongr e.map_torsion)).toEquiv]
+  exact TauCeti.natCard_torsion_quotient_span_le_pow_finrank
+    (forall_mem_image.mpr fun v hv ↦ by simpa only [B.equivFun_apply] using hΛ v hv)

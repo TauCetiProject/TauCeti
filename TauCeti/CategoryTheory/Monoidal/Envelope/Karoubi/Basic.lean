@@ -31,6 +31,9 @@ is the summand split off by `e ⊗ₘ e'` (`Karoubi.tensorObj_p`).
 * `CategoryTheory.Idempotents.toKaroubiMonoidal`: the strong monoidal structure on `toKaroubi C`,
   whose unit and tensorator have identity underlying morphisms
   (`CategoryTheory.Idempotents.toKaroubi_ε_f`, `CategoryTheory.Idempotents.toKaroubi_μ_f`).
+* `CategoryTheory.Idempotents.toKaroubiEquivalenceFunctorMonoidal` and
+  `CategoryTheory.Idempotents.toKaroubiEquivalenceInverseMonoidal`: for `C` idempotent complete, the
+  equivalence `C ≌ Karoubi C` is strong monoidal in both directions.
 * `CategoryTheory.Idempotents.Karoubi.instMonoidalPreadditive`: `Karoubi C` is monoidal
   preadditive when `C` is.
 -/
@@ -200,6 +203,28 @@ theorem toKaroubi_μ_f (X Y : C) : (Functor.LaxMonoidal.μ (toKaroubi C) X Y).f 
 @[simp]
 theorem toKaroubi_δ_f (X Y : C) : (Functor.OplaxMonoidal.δ (toKaroubi C) X Y).f = 𝟙 (X ⊗ Y) :=
   (rfl)
+
+section Equivalence
+
+variable (C) [IsIdempotentComplete C]
+
+/-- For `C` idempotent complete, the functor of the equivalence `C ≌ Karoubi C` is strong
+monoidal. -/
+instance toKaroubiEquivalenceFunctorMonoidal : (toKaroubiEquivalence C).functor.Monoidal :=
+  inferInstanceAs (toKaroubi C).Monoidal
+
+/-- For `C` idempotent complete, the inverse of the equivalence `C ≌ Karoubi C` is strong
+monoidal. -/
+noncomputable instance toKaroubiEquivalenceInverseMonoidal :
+    (toKaroubiEquivalence C).inverse.Monoidal :=
+  (toKaroubiEquivalence C).inverseMonoidal
+
+/-- For `C` idempotent complete, the equivalence `C ≌ Karoubi C` is monoidal. -/
+instance isMonoidal_toKaroubiEquivalence : (toKaroubiEquivalence C).IsMonoidal :=
+  inferInstanceAs (letI := (toKaroubiEquivalence C).inverseMonoidal
+    (toKaroubiEquivalence C).IsMonoidal)
+
+end Equivalence
 
 end CategoryTheory.Idempotents
 

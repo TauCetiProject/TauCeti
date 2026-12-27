@@ -68,6 +68,8 @@ determined by `F` as soon as `W ≠ M` (`TauCeti.IsLinearAtInfinity.unique`).
 * `TauCeti.IsLiouvilleCompletion.continuous_liouvilleRadialCoordinate`,
   `TauCeti.IsLiouvilleCompletion.isCompact_setOf_liouvilleRadialCoordinate_le`: `r` is continuous
   with compact sublevel sets.
+* `TauCeti.IsLiouvilleCompletion.sigmaCompactSpace`: a completion of a Liouville domain is
+  σ-compact.
 * `TauCeti.IsLiouvilleCompletion.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le`: the
   truncations `{r ≤ c}`, `c ≥ 1`, of a completion are Liouville domains.
 * `TauCeti.IsLiouvilleCompletion.isLinearAtInfinity_iff`: linearity at infinity in terms of the
@@ -170,14 +172,11 @@ form the closed half-line starting at their infimum. -/
 private theorem sInf_le_iff (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (x : M) (hT : 0 ≤ T) :
     sInf {t : ℝ | 0 ≤ t ∧ flowOf Z (-t) x ∈ W} ≤ T ↔ flowOf Z (-T) x ∈ W := by
-  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
   set S := {t : ℝ | 0 ≤ t ∧ flowOf Z (-t) x ∈ W}
   have hbdd : BddBelow S := ⟨0, fun _ ht ↦ ht.1⟩
   -- The set is closed upwards, since the backward flow preserves `W`.
-  have hup : ∀ ⦃s t⦄, s ∈ S → s ≤ t → t ∈ S := fun s t hs hst ↦ by
-    refine ⟨hs.1.trans hst, ?_⟩
-    have := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ) hs.2 (sub_nonneg.2 hst)
-    rwa [h.flowOf_flowOf hZ, show -(t - s) + -s = -t by ring] at this
+  have hup : ∀ ⦃s t⦄, s ∈ S → s ≤ t → t ∈ S := fun _ _ hs hst ↦
+    ⟨hs.1.trans hst, h.flowOf_neg_mem_of_le hZ hs.2 hst⟩
   -- It is nonempty: if the flow carries `x` into `W` at a positive time, then `x` already lies
   -- in the interior of `W`.
   have hne : S.Nonempty := by
@@ -190,10 +189,8 @@ private theorem sInf_le_iff (h : IsLiouvilleCompletion ω α W)
         ((h.isCompleteVectorField hZ).mem_flowDomain _ _) ht
       rw [neg_zero, flowOf_zero Z]
       exact interior_subset hx
-  have hclosed : IsClosed S := by
-    refine (isClosed_le continuous_const continuous_id).inter (h.isClosed.preimage ?_)
-    simp only [hψ]
-    exact ψ.continuous continuous_neg continuous_const
+  have hclosed : IsClosed S :=
+    (isClosed_le continuous_const continuous_id).inter (h.isClosed_setOf_flowOf_neg_mem hZ x)
   exact ⟨fun hle ↦ (hup (hclosed.csInf_mem hne hbdd) hle).2, fun hT' ↦ csInf_le hbdd ⟨hT, hT'⟩⟩
 
 /-- **The sublevel sets of the radial coordinate.** For `T ≥ 0`, `r(x) ≤ e^T` exactly when the
@@ -394,6 +391,14 @@ theorem isCompact_setOf_liouvilleRadialCoordinate_le (h : IsLiouvilleCompletion 
       fun x hx ↦ (hc.trans_le (one_le_liouvilleRadialCoordinate Z W x)).not_ge hx
     exact this ▸ isCompact_empty
   · exact (h.isLiouvilleDomain_setOf_liouvilleRadialCoordinate_le hZ hc).isCompact
+
+/-- A completion of a Liouville domain is σ-compact: it is the union of the compact sublevel sets
+`{r ≤ n}` of its radial coordinate. -/
+theorem sigmaCompactSpace (h : IsLiouvilleCompletion ω α W) : SigmaCompactSpace M := by
+  obtain ⟨Z, hZ, -⟩ := h.exists_isCompleteVectorField
+  exact ⟨⟨fun n : ℕ ↦ {x | liouvilleRadialCoordinate Z W x ≤ n},
+    fun n ↦ h.isCompact_setOf_liouvilleRadialCoordinate_le hZ n,
+    iUnion_eq_univ_iff.2 fun x ↦ exists_nat_ge (liouvilleRadialCoordinate Z W x)⟩⟩
 
 /-- For `c > 1`, a Liouville domain lies in the interior of the truncation `{r ≤ c}` of its
 completion. -/

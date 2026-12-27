@@ -21,13 +21,13 @@ energy pair with a second pair given by a dual estimate
 
 `‖∫ S(-s) F(s) ds‖₂ ≤ C ‖F‖_{L^p_t L^a_x}`
 
-with `1 ≤ p < ∞`, in either order:
+with `1 ≤ p`, in either order:
 
 * **forcing in `L¹_t L²_x`, solution along the second pair**: the retarded estimate
   `‖∫_{s < t} S(t - s) F(s) ds‖_{L^{p'}_t L^{a'}_x} ≤ (1 - 2^{-1/p})⁻¹ C ‖F‖_{L¹_t L²_x}`, in
   weak form, from the Christ–Kiselev lemma
-  (`TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le`), whose condition on the time
-  exponents, `1 / 1 + 1 / p > 1`, holds since `p < ∞`;
+  (`TauCeti.enorm_integral_setIntegral_Iio_inner_adjoint_le`), whose constant is finite when
+  `p < ∞`;
 * **forcing in `L^p_t L^a_x`, solution in `L^∞_t L²_x`**: the bound
   `‖∫_I S(t - s) F(s) ds‖₂ ≤ C ‖F‖_{L^p(I; L^a)}` for every set of times `I` and every time `t`.
   It needs no Christ–Kiselev argument: since `S(t - s) = S(t) S(-s)` and `S(t)` is unitary, the
@@ -63,16 +63,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **The retarded estimate with forcing in the energy space**, in weak form: if `S(t) =
 exp(itω(D))` satisfies the dual estimate `‖∫ S(-s) G(s) ds‖₂ ≤ C ‖G‖_{L^p_t L^a_x}` with
-`1 ≤ p < ∞`, then for all almost everywhere strongly measurable `F, G : ℝ → L²(E, V)` for which
+`1 ≤ p`, then for all almost everywhere strongly measurable `F, G : ℝ → L²(E, V)` for which
 `s ↦ S(-s) F(s)` and `t ↦ S(-t) G(t)` are integrable,
 
 `|∫ ∫_{s < t} ⟪S(t - s) F(s), G(t)⟫ ds dt| ≤ (1 - 2^{-1/p})⁻¹ C ‖F‖_{L¹_t L²_x} ‖G‖_{L^p_t L^a_x}`.
 
+The constant is finite when `p < ∞`, and infinite for `p = ∞`.
 This is the Duhamel estimate `‖∫_{s < t} S(t - s) F(s) ds‖_{L^{p'}_t L^{a'}_x} ≲ ‖F‖_{L¹_t L²_x}`
 tested against `G`, pairing the energy pair `(∞, 2)` on the forcing side with the pair dual to
 `(p, a)` on the solution side. -/
 theorem enorm_integral_setIntegral_Iio_inner_phasePropagator_sub_le_eLpNorm_one (hp : 1 ≤ p)
-    (hp_top : p ≠ ∞)
     (hC : ∀ G : ℝ → Lp V 2 (volume : Measure E), AEStronglyMeasurable G →
       Integrable (fun t ↦ phasePropagator V ω (-t) (G t)) →
       ‖∫ t, phasePropagator V ω (-t) (G t)‖ₑ ≤ C * eLpNorm (fun t ↦ eLpNorm (G t) a volume) p)
@@ -82,13 +82,9 @@ theorem enorm_integral_setIntegral_Iio_inner_phasePropagator_sub_le_eLpNorm_one 
     ‖∫ t, ∫ s in Iio t, ⟪phasePropagator V ω (t - s) (F s), G t⟫_ℂ‖ₑ ≤
       (1 - 2 ^ (-p⁻¹.toReal))⁻¹ * C * eLpNorm (fun s ↦ eLpNorm (F s) 2 volume) 1 *
         eLpNorm (fun t ↦ eLpNorm (G t) a volume) p := by
-  -- The time exponents `1` and `p < ∞` satisfy the Christ–Kiselev condition `1 / 1 + 1 / p > 1`.
-  have hpp : 1 < (1 : ℝ≥0∞)⁻¹ + p⁻¹ := by
-    rw [inv_one]
-    exact ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 hp_top)
   simp_rw [inner_phasePropagator_sub_apply]
   simp_rw [← adjoint_phasePropagator] at hC hSF hSG
-  refine (enorm_integral_setIntegral_Iio_inner_adjoint_le (a₁ := 2) (C₁ := 1) hp hpp
+  refine (enorm_integral_setIntegral_Iio_inner_adjoint_le (a₁ := 2) (C₁ := 1) hp
     (fun F _ _ ↦ by
       simpa only [one_mul, adjoint_phasePropagator] using
         enorm_integral_phasePropagator_neg_le ω F)

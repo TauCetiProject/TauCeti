@@ -130,9 +130,8 @@ theorem locallyRingedSpaceHom_c_app_top_algebraMap (f : X → Y) (hf : ContMDiff
     (locallyRingedSpaceHom f hf).c.app (op ⊤)
         (algebraMap ℂ ((holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) c) =
       algebraMap ℂ ((holomorphicStructureSheaf I X).presheaf.obj (op ⊤)) c :=
-  holomorphicStructureSheaf.ext fun x ↦
-    (locallyRingedSpaceHom_c_app_apply f hf (op ⊤) _ x).trans
-      ((algebraMap_apply _ c _).trans (algebraMap_apply _ c _).symm)
+  (ConcreteCategory.congr_hom (locallyRingedSpaceHom_c_app f hf (op ⊤)) _).trans
+    (precomp_algebraMap I X f hf (op ⊤) c)
 
 /-- On stalks, the morphism attached to an analytic map is pullback of germs. -/
 theorem stalkMap_locallyRingedSpaceHom_apply (f : X → Y) (hf : ContMDiff I J ω f) (x : X)

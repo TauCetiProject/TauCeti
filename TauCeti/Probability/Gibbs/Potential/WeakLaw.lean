@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
-public import TauCeti.Probability.Gibbs.Potential.Coding
+public import TauCeti.Probability.Gibbs.Potential.Coding.Basic
 import TauCeti.Data.Finset.Update
 import TauCeti.Probability.Moments.Pi
 

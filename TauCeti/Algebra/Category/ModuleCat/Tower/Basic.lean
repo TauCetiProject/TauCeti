@@ -64,6 +64,10 @@ noncommutative ring are allowed.
   `∏ₙ Bₙ` inside the image of the shift map.
 * `TauCeti.ModuleTower.subsingleton_limOne_of_surjective`: towers with surjective transitions
   have vanishing `lim¹`.
+* `TauCeti.ModuleTower.subsingleton_limOne_of_add_eq_id`: a tower which is a direct sum of two
+  towers with vanishing `lim¹` has vanishing `lim¹`.
+* `TauCeti.ModuleTower.constToLim`: the bijection from `M` to the limit of the constant tower on
+  `M`, whose `lim¹` vanishes (`TauCeti.ModuleTower.subsingleton_limOne_const`).
 * `TauCeti.ModuleTower.smulTower`: the tower `M ←f M ←f ⋯` of a module over a commutative ring,
   whose transitions are multiplication by `f`.
 
@@ -571,6 +575,17 @@ theorem limOneMap_add (f g : F ⟶ G) : limOneMap (f + g) = limOneMap f + limOne
   ext x
   rfl
 
+/-- A tower which is a direct sum of two towers with vanishing `lim¹` has vanishing `lim¹`. -/
+theorem subsingleton_limOne_of_add_eq_id (hG : Subsingleton G.limOne) (hH : Subsingleton H.limOne)
+    (p : F ⟶ G) (i : G ⟶ F) (q : F ⟶ H) (j : H ⟶ F) (h : p ≫ i + q ≫ j = 𝟙 F) :
+    Subsingleton F.limOne := by
+  refine ⟨fun x y ↦ ?_⟩
+  have hx (z : F.limOne) : z = limOneMap i (limOneMap p z) + limOneMap j (limOneMap q z) := by
+    have := LinearMap.congr_fun (congrArg limOneMap h) z
+    simpa using this.symm
+  rw [hx x, hx y, Subsingleton.elim (limOneMap p x) (limOneMap p y),
+    Subsingleton.elim (limOneMap q x) (limOneMap q y)]
+
 /-- The last map of the six-term sequence: `lim¹ B → lim¹ C` is surjective when every
 `Bₙ → Cₙ` is. -/
 theorem limOneMap_surjective {g : G ⟶ H} (hg : ∀ n, Function.Surjective (g.app (op n)).hom) :
@@ -597,6 +612,49 @@ theorem limOneEquivOfIso_symm_apply (e : F ≅ G) (x : G.limOne) :
   (rfl)
 
 end Functoriality
+
+section Const
+
+variable (M : ModuleCat.{v} R)
+
+/-- The transitions of a constant tower are identities. -/
+@[simp]
+theorem const_transition (n : ℕ) :
+    transition ((Functor.const ℕᵒᵖ).obj M) n = (LinearMap.id : M →ₗ[R] M) := by
+  rw [transition_def, Functor.const_obj_map]
+  exact ModuleCat.hom_id
+
+/-- Constant towers have vanishing `lim¹`. -/
+theorem subsingleton_limOne_const : Subsingleton (limOne ((Functor.const ℕᵒᵖ).obj M)) :=
+  subsingleton_limOne_of_surjective _ fun n ↦ by
+    rw [const_transition]
+    exact Function.surjective_id
+
+/-- The map from `M` to the limit of the constant tower on `M` sending `x` to the constant family
+with value `x`. -/
+def constToLim : M →ₗ[R] lim ((Functor.const ℕᵒᵖ).obj M) :=
+  limLift _ (fun _ ↦ (LinearMap.id : M →ₗ[R] M)) fun _ ↦ by
+    rw [const_transition]
+    exact LinearMap.id_comp _
+
+/-- Every coordinate of the constant family with value `x` is `x`. -/
+@[simp]
+theorem constToLim_apply_coe (x : M) (n : ℕ) :
+    (constToLim M x : Product ((Functor.const ℕᵒᵖ).obj M)) n = x :=
+  coe_limLift_apply _ _ _ x n
+
+/-- The map to the limit of the constant tower is natural in the module. -/
+theorem constToLim_natural {M N : ModuleCat.{v} R} (f : M ⟶ N) :
+    constToLim N ∘ₗ f.hom = limMap ((Functor.const ℕᵒᵖ).map f) ∘ₗ constToLim M := by
+  refine LinearMap.ext fun x ↦ Subtype.ext (funext fun n ↦ ?_)
+  simp only [LinearMap.comp_apply, coe_limMap_apply, productMap_apply, constToLim_apply_coe,
+    Functor.const_map_app]
+
+/-- Every element of the limit of a constant tower is a constant family. -/
+theorem constToLim_bijective : Function.Bijective (constToLim M) :=
+  limLift_bijective_of_le _ _ _ 0 fun _ _ ↦ Function.bijective_id
+
+end Const
 
 end ModuleTower
 

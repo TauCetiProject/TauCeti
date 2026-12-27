@@ -37,6 +37,8 @@ with `cos (π z)` at the integers too.
 * `Complex.hasProd_euler_cos_prod`: the same statement as an unconditional infinite product.
 * `Complex.hasProdLocallyUniformly_euler_cos_prod`: the product converges locally uniformly on
   `ℂ`.
+* `Real.hasProd_euler_cosh_prod`: the product for the real hyperbolic cosine, obtained
+  by evaluating the cosine product at a purely imaginary argument.
 
 ## References
 
@@ -141,3 +143,19 @@ theorem hasProd_euler_cos_prod (z : ℂ) :
   hasProdLocallyUniformly_euler_cos_prod.hasProd
 
 end Complex
+
+/-- Euler's product for the hyperbolic cosine, with real nonnegative factor increments. -/
+theorem Real.hasProd_euler_cosh_prod (x : ℝ) :
+    HasProd (fun j : ℕ ↦ 1 + (2 / ((2 * j + 1) * π) * x) ^ 2) (Real.cosh x) := by
+  have h := Complex.hasProd_euler_cos_prod (x * Complex.I / π)
+  rw [mul_div_cancel₀ _ (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero),
+    Complex.cos_mul_I] at h
+  apply (Topology.IsInducing.hasProd_iff (g := Complex.ofRealHom)
+    Complex.isUniformEmbedding_ofReal.isInducing _ _).mp
+  rw [Complex.ofRealHom_eq_coe, Complex.ofReal_cosh]
+  refine h.congr_fun fun j ↦ ?_
+  rw [Function.comp_apply, Complex.ofRealHom_eq_coe]
+  push_cast
+  rw [div_pow, mul_pow _ Complex.I, Complex.I_sq]
+  simp only [div_eq_mul_inv, mul_inv, ← inv_pow]
+  ring

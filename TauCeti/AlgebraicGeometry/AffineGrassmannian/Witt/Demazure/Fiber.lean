@@ -1,0 +1,248 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Basic
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
+import TauCeti.Algebra.Category.CommAlgCat.Perfect.WittVector
+import TauCeti.RingTheory.Filtration.Demazure.Fiber
+import TauCeti.RingTheory.Grassmannian.WittVector
+
+/-!
+# The fibres of the first step of the Demazure functor
+
+Let `Q` be a `W(R)`-module. The first step of a Demazure filtration is a map from the functor
+`Dem_μ(Q)` on perfect `R`-algebras to the Grassmannian `S ↦ G(c, S ⊗ Q; S)`, where
+`c = #{j | 0 < μ j}`. This file computes its fibre over a point `g` with values in an arbitrary
+perfect `R`-algebra `S`: it is the functor `Dem_{μ - 1}(K)` on perfect `S`-algebras, where `K` is
+the kernel of `W(S) ⊗ Q → (S ⊗ Q) ⧸ g`
+(`TauCeti.AffineGrassmannian.exists_isFiber_wittDemazureToGrassmannian`). It is a finite
+`W(S)`-module when `Q` is finite. For the extension to `S` of a point of the Grassmannian of
+`Q ⧸ p Q` over `W(R) ⧸ p`, the fibre is described by
+`TauCeti.AffineGrassmannian.wittDemazureFiberIso`.
+
+## Main results
+
+* `TauCeti.AffineGrassmannian.rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff`: the
+  step `N 1` is the preimage under `W(S) ⊗ Q → S ⊗ Q` of the kernel of the first step.
+* `TauCeti.AffineGrassmannian.wittDemazureToGrassmannian_app_eq_iff`: the first step and the step
+  `N 1` determine each other.
+* `TauCeti.AffineGrassmannian.exists_isFiber_wittDemazureToGrassmannian`: the fibres of the first
+  step are Demazure functors, of finite modules when `Q` is finite.
+
+## References
+
+* B. Bhatt, P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math. 209
+  (2017), §7, especially 7.10–7.13.
+-/
+
+public section
+
+open CategoryTheory Finset Module TensorProduct CommAlgCat TauCeti.CommAlgCat
+open scoped Module.Grassmannian
+
+universe u
+
+variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
+
+local notation "𝕎" => WittVector p
+
+namespace TauCeti.AffineGrassmannian
+
+variable {ι : Type*} [Fintype ι] {μ : ι → ℕ} {Q : Type u} [AddCommGroup Q]
+  [Module (WittVector p R) Q]
+
+/-- The first step of `N`, read over `S`, determines `N 1`: it is the preimage of the kernel of the
+first step under `W(S) ⊗ Q → S ⊗ Q`. -/
+theorem rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff
+    {S : PerfectFpAlgCat.{u} p R}
+    {N : ((Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R)
+      ((wittVector p R).obj S.obj))).DemazureFiltration μ ((wittVector p R).obj S.obj ⊗[𝕎 R] Q)}
+    {z : (wittVector p R).obj S.obj ⊗[𝕎 R] Q} :
+    ((wittVectorConstantCoeff p R).app S.obj).hom.toLinearMap.rTensor Q z ∈
+      ((wittDemazureToGrassmannian p μ Q).app S N).toSubmodule ↔ z ∈ N.N 1 := by
+  -- The `show` identifies `(wittDemazureFunctor p μ Q).obj S` with the type of `N`, which are equal
+  -- by definition.
+  rw [← N.comapMkQ_toGrassmannian, ← Grassmannian.rTensor_mem_wittReductionEquiv_iff rfl,
+    Grassmannian.wittReductionEquiv_rfl_apply,
+    show (wittDemazureToGrassmannian p μ Q).app S N = _ from
+      wittDemazureToGrassmannian_app_apply S N]
+
+/-- Two filtrations have the same first step over `S` exactly when they have the same step `N 1`. -/
+theorem wittDemazureToGrassmannian_app_eq_iff {S : PerfectFpAlgCat.{u} p R}
+    {F G : ((Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R)
+      ((wittVector p R).obj S.obj))).DemazureFiltration μ ((wittVector p R).obj S.obj ⊗[𝕎 R] Q)} :
+    (wittDemazureToGrassmannian p μ Q).app S F = (wittDemazureToGrassmannian p μ Q).app S G ↔
+      F.N 1 = G.N 1 := by
+  refine ⟨fun h ↦ Submodule.ext fun z ↦ ?_, fun h ↦ Grassmannian.ext (Submodule.ext fun w ↦ ?_)⟩
+  · exact rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff.symm.trans <|
+      (iff_of_eq (congrArg (_ ∈ Grassmannian.toSubmodule ·) h)).trans
+        rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff
+  · obtain ⟨z, rfl⟩ := LinearMap.rTensor_surjective Q
+      (g := ((wittVectorConstantCoeff p R).app S.obj).hom.toLinearMap)
+      (wittVectorConstantCoeff_app_hom_surjective p S.obj) w
+    exact rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff.trans <|
+      (iff_of_eq (congrArg (z ∈ ·) h)).trans
+        rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff.symm
+
+attribute [local instance] WittVector.mapAlgebra
+
+variable (μ Q) in
+/-- The points of the Grassmannian of the reduction modulo `p` of `W(S) ⊗ Q` which are the possible
+first steps of Demazure filtrations of type `μ`. -/
+private abbrev FirstStep (S : PerfectFpAlgCat.{u} p R) : Type u :=
+  G(#{j | 0 < μ j}, (𝕎 S.obj ⊗[𝕎 R] Q) ⧸ Ideal.span {(p : 𝕎 S.obj)} •
+    (⊤ : Submodule (𝕎 S.obj) (𝕎 S.obj ⊗[𝕎 R] Q)); 𝕎 S.obj ⧸ Ideal.span {(p : 𝕎 S.obj)})
+
+/-- The kernel in `W(S) ⊗ Q` of a possible first step. -/
+private noncomputable abbrev FirstStep.kernel {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S) :
+    Submodule (𝕎 S.obj) (𝕎 S.obj ⊗[𝕎 R] Q) :=
+  Grassmannian.comapMkQ (I := Ideal.span {(p : 𝕎 S.obj)}) x
+
+section Fiber
+
+/-- The map of the fibre over `x` into `Dem_μ(Q)`, on points over a perfect `S`-algebra `T`. -/
+private noncomputable def fiberMap {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S)
+    (T : PerfectFpAlgCat.{u} p S.obj)
+    (G : (wittDemazureFunctor p (μ - 1) x.kernel).obj T) :
+    (wittDemazureFunctor p μ Q).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T) :=
+  letI : Algebra (𝕎 R) (𝕎 T.obj) :=
+    WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj
+  haveI := isScalarTower_wittVector T
+  Ideal.DemazureFiltration.ofFiber (A' := 𝕎 S.obj) (B := 𝕎 T.obj) (I := Ideal.span {(p : 𝕎 R)}) x
+    (lTensor_span_natCast_subtype_injective T)
+    (by simp only [Ideal.map_span, Set.image_singleton, map_natCast]) G
+
+/-- `fiberMap x T` is natural in `T`. -/
+private theorem fiberMap_map {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S)
+    {T T' : PerfectFpAlgCat.{u} p S.obj} (χ : T ⟶ T')
+    (G : (wittDemazureFunctor p (μ - 1) x.kernel).obj T) :
+    fiberMap x T' ((wittDemazureFunctor p (μ - 1) x.kernel).map χ G) =
+      (wittDemazureFunctor p μ Q).map ((perfectRestrictScalars (algebraMap R S.obj)).map χ)
+        (fiberMap x T G) := by
+  let : Algebra (𝕎 R) (𝕎 T.obj) :=
+    WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj
+  let : Algebra (𝕎 R) (𝕎 T'.obj) :=
+    WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T').obj
+  have h : IsScalarTower (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) := isScalarTower_wittVector T
+  have h' : IsScalarTower (𝕎 R) (𝕎 S.obj) (𝕎 T'.obj) := isScalarTower_wittVector T'
+  have hinj : Function.Injective ((Ideal.span {(p : 𝕎 R)}).subtype.lTensor (𝕎 T'.obj)) :=
+    lTensor_span_natCast_subtype_injective
+      ((perfectRestrictScalars (algebraMap R S.obj)).obj T')
+  let φ : 𝕎 T.obj →ₐ[𝕎 S.obj] 𝕎 T'.obj := ((wittVector p S.obj).map χ.hom).hom
+  -- By definition `fiberMap x T` is `ofFiber x` for the actions above, and both functors map a
+  -- filtration by `Ideal.DemazureFiltration.map` (`Ideal.DemazureFiltration.functor_map_apply`).
+  -- That lemma does not apply to `G`, whose type is stated with `𝕎 T.obj` and not with the value of
+  -- `perfectWittVector` at `T`.
+  exact (Ideal.DemazureFiltration.ofFiber_map (B := 𝕎 T.obj) (C := 𝕎 T'.obj)
+    (I := Ideal.span {(p : 𝕎 R)}) x
+    (lTensor_span_natCast_subtype_injective T) _ (lTensor_span_natCast_subtype_injective T')
+    hinj _ φ G).trans
+      (congrArg (fun φ ↦ Ideal.DemazureFiltration.map φ hinj (fiberMap x T G))
+        (restrictScalars_wittVector_map χ))
+
+/-- The steps of `fiberMap x T G`, beyond the zeroth, are the images of the steps of `G` under the
+map `W(T) ⊗ x.kernel → W(T) ⊗ Q` which sends `b ⊗ k` to `b` times the image of `k ∈ W(S) ⊗ Q`. -/
+private theorem exists_fiberMap_N_succ {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S)
+    (T : PerfectFpAlgCat.{u} p S.obj) :
+    ∃ u : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] x.kernel →+
+        (wittVector p R).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj ⊗[𝕎 R] Q,
+      (∀ (b : (wittVector p R).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj) k,
+        u (b ⊗ₜ k) =
+          b • ((wittVector p R).map (perfectStructureMap T).hom).hom.toLinearMap.rTensor Q k.val) ∧
+      ∀ (G : (wittDemazureFunctor p (μ - 1) x.kernel).obj T) (i : ℕ) {z},
+        z ∈ (fiberMap x T G).N (i + 1) ↔ ∃ y ∈ G.N i, u y = z := by
+  let : Algebra (𝕎 R) (𝕎 T.obj) :=
+    WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj
+  have h : IsScalarTower (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) := isScalarTower_wittVector T
+  let u : 𝕎 T.obj ⊗[𝕎 S.obj] x.kernel →ₗ[𝕎 T.obj] 𝕎 T.obj ⊗[𝕎 R] Q :=
+    (AlgebraTensorModule.cancelBaseChange (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) (𝕎 T.obj) Q).toLinearMap ∘ₗ
+      x.kernel.subtype.baseChange (𝕎 T.obj)
+  refine ⟨u.toAddMonoidHom, fun b k ↦ cancelBaseChange_wittVector_tmul T b k.val,
+    fun G i {z : 𝕎 T.obj ⊗[𝕎 R] Q} ↦ ?_⟩
+  -- By definition `fiberMap x T` is `ofFiber x`, for the action of `W(R)` on `W(T)` above.
+  have hN : Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration (fiberMap x T G)) (i + 1) =
+      (Ideal.Filtration.N (Ideal.DemazureFiltration.toFiltration G) i).map u :=
+    (Ideal.DemazureFiltration.ofFiber_N_succ (B := 𝕎 T.obj) (I := Ideal.span {(p : 𝕎 R)}) x
+      (lTensor_span_natCast_subtype_injective T) _ G i).trans (Submodule.map_comp _ _ _).symm
+  exact (iff_of_eq (congrArg (z ∈ ·) hN)).trans Submodule.mem_map
+
+/-- The image of `fiberMap x T` consists of the filtrations whose first step is the extension of
+`x`. -/
+private theorem mem_range_fiberMap_iff {S : PerfectFpAlgCat.{u} p R} (x : FirstStep μ Q S)
+    {T : PerfectFpAlgCat.{u} p S.obj}
+    {F : ((Ideal.span {(p : 𝕎 R)}).map (algebraMap (𝕎 R) ((wittVector p R).obj
+      ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj))).DemazureFiltration μ
+        ((wittVector p R).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj ⊗[𝕎 R] Q)} :
+    F ∈ Set.range (fiberMap x T) ↔ F.N 1 = Submodule.span _
+      (((wittVector p R).map (perfectStructureMap T).hom).hom.toLinearMap.rTensor Q ''
+        (x.kernel : Set (𝕎 S.obj ⊗[𝕎 R] Q))) := by
+  let : Algebra (𝕎 R) (𝕎 T.obj) :=
+    WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj
+  have h : IsScalarTower (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) := isScalarTower_wittVector T
+  -- By definition `fiberMap x T` is `ofFiber x`, for the action of `W(R)` on `W(T)` above.
+  exact (Ideal.DemazureFiltration.mem_range_ofFiber_iff (B := 𝕎 T.obj)
+    (I := Ideal.span {(p : 𝕎 R)}) x _ _).trans
+    (iff_of_eq (congrArg (fun φ : 𝕎 S.obj →ₐ[𝕎 R] 𝕎 T.obj ↦ F.N 1 = Submodule.span (𝕎 T.obj)
+      (φ.toLinearMap.rTensor Q '' x.kernel)) (toAlgHom_wittVector_eq T)))
+
+end Fiber
+
+/-- **The fibres of the first step.** Let `Q` be a `W(R)`-module and `S` a perfect `R`-algebra of
+characteristic `p`. The fibre of `Dem_μ(Q) → G(#{j | 0 < μ j}, Q)` over a point `g` over `S` is
+`Dem_{μ - 1}(K)`, where `K` is the kernel of `W(S) ⊗ Q → (S ⊗ Q) ⧸ g`. If `Q` is finite, then so is
+the `W(S)`-module `K`. The inclusion `j` of the fibre shifts the steps by one: over a perfect
+`S`-algebra `T`, the step `N (i + 1)` of the filtration attached to `G` is the image of `G.N i`
+under the map `u : W(T) ⊗ K → W(T) ⊗ Q` which sends `b ⊗ k` to `b` times the image of
+`k ∈ W(S) ⊗ Q`. -/
+theorem exists_isFiber_wittDemazureToGrassmannian (S : PerfectFpAlgCat.{u} p R)
+    (g : ((isPerfectFpAlgebra.{u} (R := R) p).ι ⋙ restrictScalars WittVector.constantCoeff ⋙
+      Grassmannian.functor (R := 𝕎 R) (M := Q) #{j | 0 < μ j}).obj S) :
+    ∃ K : Submodule (𝕎 S.obj) (𝕎 S.obj ⊗[𝕎 R] Q),
+      (∀ z, z ∈ K ↔ ((wittVectorConstantCoeff p R).app S.obj).hom.toLinearMap.rTensor Q z ∈
+        g.toSubmodule) ∧
+      (Module.Finite (𝕎 R) Q → Module.Finite (𝕎 S.obj) K) ∧
+      ∃ j : wittDemazureFunctor p (μ - 1) K ⟶
+        perfectRestrictScalars (algebraMap R S.obj) ⋙ wittDemazureFunctor p μ Q,
+        FunctorOfPoints.Perfect.IsFiber (wittDemazureToGrassmannian p μ Q) g j ∧
+        ∀ T : PerfectFpAlgCat.{u} p S.obj,
+          ∃ u : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] K →+
+            (wittVector p R).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj ⊗[𝕎 R] Q,
+          (∀ (b : (wittVector p R).obj ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj)
+              k, u (b ⊗ₜ k) = b • ((wittVector p R).map
+                (perfectStructureMap T).hom).hom.toLinearMap.rTensor Q k.val) ∧
+          ∀ (G : (wittDemazureFunctor p (μ - 1) K).obj T) (i : ℕ) {z},
+            z ∈ (j.app T G).N (i + 1) ↔ ∃ y ∈ G.N i, u y = z := by
+  have hJ := Ideal.map_span_natCast (algebraMap (𝕎 R) ((wittVector p R).obj S.obj)) p
+  let x : FirstStep μ Q S := (Grassmannian.wittReductionEquiv S _ hJ).symm g
+  have hx (z) : z ∈ x.kernel ↔ _ := Grassmannian.mem_comapMkQ_wittReductionEquiv_symm_iff hJ
+  refine ⟨x.kernel, hx, fun _ ↦
+    Module.Finite.iff_fg.2 (Grassmannian.fg_comapMkQ (Submodule.fg_span_singleton _) x),
+    { app T := ↾(fiberMap x T)
+      naturality T T' χ := by ext G; exact fiberMap_map x χ G }, ⟨fun T ↦ ?_, ?_⟩,
+    exists_fiberMap_N_succ x⟩
+  · let : Algebra (𝕎 R) (𝕎 T.obj) :=
+      WittVector.mapAlgebra p R ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj
+    have h : IsScalarTower (𝕎 R) (𝕎 S.obj) (𝕎 T.obj) := isScalarTower_wittVector T
+    -- By definition `fiberMap x T` is `ofFiber x`, for the action of `W(R)` on `W(T)` above.
+    exact Ideal.DemazureFiltration.ofFiber_injective (B := 𝕎 T.obj) (I := Ideal.span {(p : 𝕎 R)}) x
+      (lTensor_span_natCast_subtype_injective T) _
+  intro T F
+  refine (mem_range_fiberMap_iff x).trans ?_
+  have hspan (z) := Grassmannian.mem_span_rTensor_wittVector_image_iff hx (perfectStructureMap T)
+    (z := z)
+  refine ⟨fun hF ↦ Grassmannian.ext (Submodule.ext fun w ↦ ?_), fun hF ↦ Submodule.ext fun z ↦ ?_⟩
+  · obtain ⟨z, rfl⟩ := LinearMap.rTensor_surjective Q
+      (g := ((wittVectorConstantCoeff p R).app _).hom.toLinearMap)
+      (wittVectorConstantCoeff_app_hom_surjective p
+        ((perfectRestrictScalars (algebraMap R S.obj)).obj T).obj) w
+    rw [← hspan]
+    exact rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff.trans (by rw [hF])
+  · refine rTensor_mem_toSubmodule_wittDemazureToGrassmannian_app_iff.symm.trans ?_
+    refine Iff.trans ?_ (hspan z).symm
+    rw [hF]
+
+end TauCeti.AffineGrassmannian

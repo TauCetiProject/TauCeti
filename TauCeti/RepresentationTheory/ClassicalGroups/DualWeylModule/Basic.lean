@@ -21,6 +21,7 @@ import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.Data.Matrix.Basis
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
+import TauCeti.RingTheory.MvPolynomial.MultiHomogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
 /-!
@@ -58,6 +59,8 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 ## Main definitions
 
+* `TauCeti.DualWeylModule.fillingWeight`: the content of a filling, the number of its cells
+  holding each row.
 * `TauCeti.DualWeylModule.columnOperation`: the column operation `x ↦ x·(1 + T·e_{st})`.
 * `TauCeti.dualWeylModule`: the dual Weyl module of column degrees `d`.
 * `TauCeti.DualWeylModule.columnMinor` and `TauCeti.DualWeylModule.bideterminant`: the minor of a
@@ -65,8 +68,13 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
 
 ## Main results
 
+* `TauCeti.DualWeylModule.isWeightedHomogeneous_bideterminant_fillingWeight` and
+  `TauCeti.DualWeylModule.mvPolynomialMulLeft_diagonal_bideterminant_filling`: the bideterminant
+  of every filling is a weight vector, the diagonal matrices acting through its content.
 * `TauCeti.mem_dualWeylModule`: the defining conditions, as two statements about the monomials
   and about the column operations.
+* `TauCeti.DualWeylModule.monomial_mem_dualWeylModule_of_degree_eq`: single-column monomials of
+  degree `d` lie in `dualWeylModule R N (fun _ : Fin 1 ↦ d)` over any commutative semiring `R`.
 * `TauCeti.DualWeylModule.aeval_ite_mul_eq_pow_mul_aeval` and
   `TauCeti.DualWeylModule.aeval_add_ite_mul_eq_aeval`: the conditions specialised to any matrix
   over any commutative algebra.
@@ -185,6 +193,19 @@ theorem mem_dualWeylModule :
   simp [dualWeylModule, mem_restrictSupport_iff, Set.subset_def]
 
 namespace DualWeylModule
+
+/-- Every monomial of degree `d` in the single-column polynomial ring
+`MvPolynomial (Fin N × Fin 1) R` lies in `dualWeylModule R N (fun _ : Fin 1 ↦ d)`, over every
+commutative semiring `R`. -/
+theorem monomial_mem_dualWeylModule_of_degree_eq {R : Type*} [CommSemiring R] {N d : ℕ}
+    {δ : Fin N × Fin 1 →₀ ℕ} (c : R) (hδ : δ.degree = d) :
+    monomial δ c ∈ dualWeylModule R N (fun _ : Fin 1 ↦ d) := by
+  refine mem_dualWeylModule.mpr
+    ⟨fun m hm s ↦ ?_, fun s t hst ↦ (hst.ne (Subsingleton.elim s t)).elim⟩
+  obtain rfl : m = δ := Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hm)
+  obtain rfl : s = 0 := Subsingleton.elim s 0
+  simpa only [Finsupp.degree_eq_sum, Fintype.sum_prod_type, Fintype.sum_unique,
+    Fin.default_eq_zero] using hδ
 
 open Matrix in
 /-- The upper triangular semi-invariance identity over commutative algebras in the
@@ -764,6 +785,63 @@ theorem bideterminant_eq_sum_monomial (μ : YoungDiagram) (hμ : μ.colLen 0 ≤
   simp [bideterminantExponent, bideterminantSign, Units.smul_def]
 
 end Minor
+
+section FillingWeight
+
+variable {R : Type*} [CommRing R] {N n : ℕ} {μ : YoungDiagram}
+
+/-- The **content** of a filling `T` of the Young diagram `μ` by the rows of the `N × n` matrix of
+variables: at the row `a`, the number of cells of `μ` that `T` fills with `a`, counted column by
+column. -/
+def fillingWeight (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) : ℕ :=
+  ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
+    T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card
+
+/-- The defining formula of `TauCeti.DualWeylModule.fillingWeight`: the number of cells filled
+with `a`, counted column by column. -/
+theorem fillingWeight_apply (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
+    fillingWeight T a = ∑ j ∈ range (μ.rowLen 0), (univ.filter fun i : Fin (μ.colLen j) =>
+      T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt) = a).card :=
+  (rfl)
+
+/-- The content monomial of a filling is the product of its entries, column by column. -/
+theorem prod_pow_fillingWeight {M : Type*} [CommMonoid M]
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (u : Fin N → M) :
+    (∏ a, u a ^ fillingWeight T a) =
+      ∏ j ∈ range (μ.rowLen 0), ∏ i : Fin (μ.colLen j),
+        u (T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) := by
+  classical
+  simp only [fillingWeight, ← Finset.prod_pow_eq_pow_sum]
+  rw [Finset.prod_comm]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  simpa only [Finset.prod_const] using
+    (Finset.prod_fiberwise' (univ : Finset (Fin (μ.colLen j)))
+      (fun i => T i j (YoungDiagram.mem_iff_lt_colLen.mpr i.isLt)) u)
+
+/-- **Bideterminants are weight vectors.** The bideterminant of a filling `T` is weighted
+homogeneous of degree `fillingWeight T a` for the row weight `rowWeight a`. -/
+theorem isWeightedHomogeneous_bideterminant_fillingWeight (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
+    IsWeightedHomogeneous (rowWeight a) (bideterminant R μ hμ T) (fillingWeight T a) := by
+  rw [bideterminant_eq_prod_range R μ hμ T le_rfl, fillingWeight]
+  exact IsWeightedHomogeneous.prod _ _ _ fun j _ => by
+    rw [columnMinor_def]
+    exact isWeightedHomogeneous_mvPolynomialMinor R a _ _
+
+/-- **The torus acts on bideterminants by their content.** Replacing the matrix of variables `x`
+by `diagonal t * x` multiplies the bideterminant of a filling `T` by `∏ a, t a ^ c_a`,
+`c_a = fillingWeight T a`. -/
+theorem mvPolynomialMulLeft_diagonal_bideterminant_filling (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (t : Fin N → R) :
+    Matrix.mvPolynomialMulLeft (Matrix.diagonal t) (bideterminant R μ hμ T) =
+      (∏ a, t a ^ fillingWeight T a) • bideterminant R μ hμ T := by
+  rw [Matrix.mvPolynomialMulLeft_diagonal]
+  refine IsMultiHomogeneous.rescale_eq_prod_pow_smul
+    (isMultiHomogeneous_iff_forall_isWeightedHomogeneous.mpr fun a => ?_) t
+  rw [← funext (rowWeight_apply (n := n) a)]
+  exact isWeightedHomogeneous_bideterminant_fillingWeight hμ T a
+
+end FillingWeight
 
 end DualWeylModule
 

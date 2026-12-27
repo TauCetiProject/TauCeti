@@ -65,6 +65,9 @@ representative.
   converge at points where the essential oscillation vanishes.
 * `TauCeti.MeasureTheory.tendsto_setAverage_closedBall_preciseRepresentative_of_rpow`: the
   averages converge at points where the essential oscillation decays like a power of the radius.
+* `TauCeti.MeasureTheory.dist_preciseRepresentative_le_of_ae_ae_dist_le`: if on every ball
+  `ball w s ⊆ ball z r` the inequality `‖f a - f b‖ ≤ C s^α` holds for almost all pairs of points,
+  then the precise representative satisfies it on `ball z r` at all pairs of points.
 * `TauCeti.MeasureTheory.dist_preciseRepresentative_le`: two points of a ball on which `f` takes
   values in a closed ball of radius `L` have precise representatives at distance at most `2 L`.
 * `TauCeti.MeasureTheory.holderOnWith_preciseRepresentative`: oscillation decaying like `r^α`
@@ -403,6 +406,39 @@ theorem tendsto_setAverage_closedBall_preciseRepresentative_of_rpow {C α ρ : �
   obtain ⟨r, hrε, hr⟩ := ((h0.eventually (gt_mem_nhds hε)).and (Ioc_mem_nhdsGT hρ)).exists
   obtain ⟨c, hc⟩ := hosc r hr.1 hr.2
   exact ⟨r, hr.1, c, by filter_upwards [hc] with y hy using closedBall_subset_closedBall hrε.le hy⟩
+
+/-- **An almost-everywhere oscillation bound holds everywhere for the precise representative.** If
+`f` is integrable near every point of `ball z r`, and `‖f a - f b‖ ≤ C s ^ α` for almost all
+`a, b ∈ ball w s`, for every ball `ball w s ⊆ ball z r`, then the precise representative of `f`
+satisfies `‖f*(x) - f*(y)‖ ≤ C r ^ α` for all `x, y ∈ ball z r`. -/
+theorem dist_preciseRepresentative_le_of_ae_ae_dist_le {z y : X} {r C α : ℝ}
+    (hα : 0 < α)
+    (hf : ∀ w ∈ ball z r, IntegrableAtFilter f (𝓝 w) μ)
+    (hosc : ∀ (w : X) (s : ℝ), 0 < s → ball w s ⊆ ball z r → ∀ᵐ a ∂μ.restrict (ball w s),
+      ∀ᵐ b ∂μ.restrict (ball w s), dist (f a) (f b) ≤ C * s ^ α)
+    (hx : x ∈ ball z r) (hy : y ∈ ball z r) :
+    dist (preciseRepresentative μ f x) (preciseRepresentative μ f y) ≤ C * r ^ α := by
+  -- The averages converge at every point of the ball.
+  have hlim : ∀ w ∈ ball z r, Tendsto (fun ε => ⨍ b in closedBall w ε, f b ∂μ) (𝓝[>] 0)
+      (𝓝 (preciseRepresentative μ f w)) := fun w hw =>
+    tendsto_setAverage_closedBall_preciseRepresentative_of_rpow hα (sub_pos.2 hw) (hf w hw)
+      fun s hs hsr => by
+        have : (ae (μ.restrict (ball w s))).NeBot :=
+          ae_restrict_neBot.2 (measure_ball_pos μ w hs).ne'
+        obtain ⟨a, ha⟩ := (hosc w s hs (ball_subset_ball' (by linarith))).exists
+        exact ⟨f a, ha.mono fun b hb => by rwa [mem_closedBall, dist_comm]⟩
+  -- A closed ball containing almost all values of `f` contains all values of `f*`.
+  have hmem : ∀ (c : E), (∀ᵐ b ∂μ.restrict (ball z r), dist c (f b) ≤ C * r ^ α) →
+      ∀ w ∈ ball z r, dist c (preciseRepresentative μ f w) ≤ C * r ^ α := fun c hc w hw => by
+    rw [dist_comm, ← mem_closedBall]
+    refine preciseRepresentative_mem (convex_closedBall _ _) isClosed_closedBall (sub_pos.2 hw)
+      (hf w hw) ?_ (hlim w hw)
+    filter_upwards [ae_restrict_of_ae_restrict_of_subset (ball_subset_ball' (by simp)) hc] with b hb
+    rwa [mem_closedBall, dist_comm]
+  refine hmem _ ?_ y hy
+  filter_upwards [hosc z r (dist_nonneg.trans_lt hx) subset_rfl] with a ha
+  rw [dist_comm]
+  exact hmem _ ha x hx
 
 /-- **Hölder continuity from oscillation decay.** Let `s` be a set, `ρ > 0` and `α > 0`. Suppose
 `f` is integrable near every point of `s`, essentially bounded by `M` on the balls `ball x ρ`,

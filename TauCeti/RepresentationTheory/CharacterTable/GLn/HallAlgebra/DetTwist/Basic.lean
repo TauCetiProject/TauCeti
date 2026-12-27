@@ -34,6 +34,7 @@ multiplied pointwise by `χ ∘ det`.
 * `MulChar.detTwist_mul`: composition law `(χ₁ * χ₂).detTwist F = χ₁.detTwist (χ₂.detTwist F)`.
 * `MulChar.detTwist_constOne`: `χ.detTwist constOne = χ.detChar`.
 * `MulChar.detTwist_rankPart`: `χ.detTwist` commutes with `TauCeti.HallAlgebra.rankPart`.
+* `MulChar.map_det_inv_mul_map_det`: `χ (det g⁻¹) * χ (det g) = 1`.
 * `MulChar.toClassFunction_detChar` and `MulChar.toClassFunction_detTwist`: evaluation of
   `χ.detChar` and `χ.detTwist F` on `GL_n(k)` via `TauCeti.HallAlgebra.toClassFunction`.
 
@@ -108,6 +109,13 @@ theorem toClassFunction_detChar (χ : MulChar k ℂ) {n : Type*} [Fintype n] [De
     (g : Matrix.GeneralLinearGroup n k) :
     (χ.detChar.toClassFunction n).val g = χ (g : Matrix n n k).det := by
   simp only [toClassFunction_apply, detChar_ofEnd, Matrix.toLin'_apply', Matrix.det_mulVecLin]
+
+/-- A multiplicative character of the determinant takes inverse values at `g⁻¹` and `g`. -/
+theorem map_det_inv_mul_map_det {k n : Type*} [Field k] [Fintype n] [DecidableEq n]
+    (χ : MulChar k ℂ) (g : GL n k) :
+    χ ((g⁻¹ : GL n k) : Matrix n n k).det * χ (g : Matrix n n k).det = 1 := by
+  rw [← map_mul, ← Matrix.det_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.det_one, map_one]
 
 end Field
 

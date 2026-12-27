@@ -282,8 +282,7 @@ theorem mextDeriv_smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB 
   have h := congrArg (fun f : E [⋀^Fin 2]→L[ℝ] F ↦ f ![v, w])
     (mextDeriv_opens_eq_extDeriv (U := U) (k := 1)
       (ω₀ := fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B z)) hω x)
-  exact h.trans <| extDeriv_ofSubsingletonLIE_apply_pair
-    ((hB.contDiffAt (U.isOpen.mem_nhds x.property)).differentiableAt (by simp)) v w
+  exact h.trans <| extDeriv_ofSubsingletonLIE_apply_pair (x : E) v w
 
 end SmoothOneForm
 

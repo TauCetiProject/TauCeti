@@ -104,20 +104,6 @@ variable {R : Type w} [CommRing R] {Λ : Type v} [Ring Λ] [Algebra R Λ]
 variable {Y : Type u} [UniformSpace Y] [CompactSpace Y]
 
 omit [CompactSpace Y] in
-/-- The cohomology of a compact space `Y` is the cohomology of the product of `Y` with a point,
-here the cube `[0, 1]^∅`, through the projection. -/
-private lemma bijective_cohomologyMap_fst_pempty (j : ℕ) :
-    Function.Bijective
-      (cohomologyMap R Λ (ContinuousMap.fst : C(Y × (PEmpty.{1} → I), Y)) j).hom := by
-  let s : C(Y, Y × (PEmpty.{1} → I)) := ⟨fun y ↦ (y, isEmptyElim), by fun_prop⟩
-  have h₁ : (ContinuousMap.fst : C(Y × (PEmpty.{1} → I), Y)).comp s = ContinuousMap.id Y := rfl
-  have h₂ : s.comp (ContinuousMap.fst : C(Y × (PEmpty.{1} → I), Y)) = ContinuousMap.id _ :=
-    ContinuousMap.ext fun p ↦ Prod.ext rfl (funext isEmptyElim)
-  refine Function.bijective_iff_has_inverse.2 ⟨(cohomologyMap R Λ s j).hom, fun c ↦ ?_, fun c ↦ ?_⟩
-  · rw [← cohomologyMap_comp_apply, h₁, cohomologyMap_id, ModuleCat.id_apply]
-  · rw [← cohomologyMap_comp_apply, h₂, cohomologyMap_id, ModuleCat.id_apply]
-
-omit [CompactSpace Y] in
 /-- Over the empty subspace, cup product with the class corresponding to the unit class is
 pullback along `π`, read in relative cohomology: it is bijective when pullback along `π` is. -/
 private lemma bijective_relativeCohomologyCup_empty {X : Type u} [TopologicalSpace X]
@@ -164,7 +150,11 @@ private lemma hasCubeClass_pempty : HasCubeClass R Λ Y PEmpty.{1} 0 := by
   exact ⟨_, fun j ↦ bijective_relativeCohomologyCup_homologyMap_homeomorph isClosed_empty
     (hempty ▸ isClosed_empty) (.refl _) (fun _ hp ↦ (hempty ▸ hp : _ ∈ (∅ : Set _)))
     (Set.mapsTo_empty _ _) ContinuousMap.fst _
-    (bijective_relativeCohomologyCup_empty _ bijective_cohomologyMap_fst_pempty j)⟩
+    (bijective_relativeCohomologyCup_empty _ (fun j ↦
+      -- The cube `[0, 1]^∅` is a point, hence contractible. The composite of the projection
+      -- with the identity homotopy equivalence is the projection by unfolding `HomotopyEquiv.refl`.
+      bijective_cohomologyMap_fst_comp_of_homotopyEquiv R Λ
+        (.refl (Y × (PEmpty.{1} → I))) j) j)⟩
 
 /-- Cube classes transport along bijections of the coordinates. -/
 private lemma HasCubeClass.of_equiv {α β : Type} [Finite α] (e : α ≃ β) {K : ℕ}

@@ -300,6 +300,10 @@ theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (h
   Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
     (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
 
+section BasePoint
+
+omit [I.Boundaryless] [T2Space M]
+
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
   ⟨0, h.zero_mem, riemannianExp_zero p⟩
@@ -321,6 +325,8 @@ theorem riemannianExp_smul_ne (h : IsNormalDomain I M p U) (hU : Metric.ball 0 r
 theorem image_mem_nhds (h : IsNormalDomain I M p U) :
     riemannianExp I M p '' U ∈ 𝓝 p :=
   h.isOpen_image.mem_nhds h.self_mem_image
+
+end BasePoint
 
 /-- The Riemannian length of the differential of the exponential map, applied to a fixed tangent
 vector `w`, is smooth on any normal domain, where that differential is injective. -/
@@ -474,6 +480,12 @@ namespace IsNormalDomain
 
 variable {p : M} {U : Set (TangentSpace I p)} {v : TangentSpace I p} {q : M}
 
+/-- If `q ∈ exp_p '' U`, the segment from zero to its logarithm lies in the domain of `exp_p`. -/
+theorem smul_riemannianLog_mem_expDomain (h : IsNormalDomain I M p U)
+    (hq : q ∈ riemannianExp I M p '' U) {s : ℝ} (hs : s ∈ Icc (0 : ℝ) 1) :
+    s • riemannianLog I M p U q ∈ expDomain I M p :=
+  h.subset_expDomain (h.smul_mem (riemannianLog_mem hq) hs.1 hs.2)
+
 /-- **The logarithm inverts the exponential map** on a normal domain. -/
 @[simp] theorem riemannianLog_riemannianExp (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     riemannianLog I M p U (riemannianExp I M p v) = v := by
@@ -604,6 +616,7 @@ theorem isInvertible_mfderiv_riemannianLog (h : IsNormalDomain I M p U)
     (h.mfderiv_riemannianLog_comp_mfderiv_riemannianExp hv)
     (h.mfderiv_riemannianExp_comp_mfderiv_riemannianLog hv)
 
+omit [I.Boundaryless] [T2Space M] in
 /-- The logarithm vanishes at the base point. -/
 @[simp] theorem riemannianLog_self (h : IsNormalDomain I M p U) :
     riemannianLog I M p U p = 0 := by
@@ -732,7 +745,7 @@ theorem IsNormalDomain.Icc_prod_subset_radialGeodesicHomotopyDomain {q : M}
     Icc (0 : ℝ) 1 ×ˢ W ⊆ radialGeodesicHomotopyDomain I M q U := by
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   rw [mem_radialGeodesicHomotopyDomain_iff]
-  exact ⟨hW hx, hq.subset_expDomain (hq.smul_mem (riemannianLog_mem (hW hx)) hs.1 hs.2)⟩
+  exact ⟨hW hx, hq.smul_riemannianLog_mem_expDomain (hW hx) hs⟩
 
 /-- On a normal domain `U` at `q`, the raw radial geodesic homotopy maps `[0, 1] ×ˢ (exp_q '' U)`
 into `exp_q '' U`. -/
@@ -742,8 +755,6 @@ theorem IsNormalDomain.mapsTo_radialGeodesicHomotopy {q : M} {U : Set (TangentSp
       (riemannianExp I M q '' U) := by
   rintro ⟨s, x⟩ ⟨hs, hx⟩
   exact ⟨s • riemannianLog I M q U x, hq.smul_mem (riemannianLog_mem hx) hs.1 hs.2, rfl⟩
-
-variable [I.Boundaryless] [T2Space M]
 
 @[simp]
 theorem radialGeodesicHomotopy_zero_left (q : M) (U : Set (TangentSpace I q)) (x : M) :
@@ -755,6 +766,8 @@ theorem IsNormalDomain.radialGeodesicHomotopy_self_right {q : M} {U : Set (Tange
     (hq : IsNormalDomain I M q U) (s : ℝ) :
     radialGeodesicHomotopy I M q U (s, q) = q := by
   simp [radialGeodesicHomotopy, hq.riemannianLog_self]
+
+variable [I.Boundaryless] [T2Space M]
 
 /-- When `U` is a normal domain at `q`, the natural domain of `radialGeodesicHomotopy` is open in
 `ℝ × M`. -/

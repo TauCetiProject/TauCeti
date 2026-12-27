@@ -13,7 +13,7 @@ public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 # Covariance domination of circular Gaussian sums
 
 Domination of the scalar covariance forms of two finite circular Gaussian sums reverses
-their probabilities on symmetric convex Borel sets and bounds every finite moment with constant
+their probabilities on symmetric convex Borel sets and bounds every moment with constant
 one, including exponents below one. The circular coefficients have second absolute moment
 one. The ambient complex normed space may be incomplete and need not be separable.
 
@@ -166,11 +166,11 @@ theorem complexGaussianSum_measure_lt_norm_le_of_weakTwo_le (x : ι → E) (y : 
   exact gaussianSum_measure_lt_norm_le_of_weakTwo_le
     (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) t
 
-/-- Complex scalar covariance domination decreases every finite moment of a circular
-Gaussian sum, including moments below one. At exponent zero both sides vanish. -/
+/-- Complex scalar covariance domination decreases every moment of a circular Gaussian sum,
+including moments below one and the essential supremum. At exponent zero both sides vanish. -/
 theorem eLpNorm_complexGaussianSum_le_of_weakTwo_le (x : ι → E) (y : κ → E)
     (h : ∀ f : StrongDual ℂ E, ∑ i, ‖f (x i)‖ ^ 2 ≤ ∑ j, ‖f (y j)‖ ^ 2)
-    {p : ℝ≥0∞} (hptop : p ≠ ∞) :
+    (p : ℝ≥0∞) :
     eLpNorm (fun z : ι → ℂ ↦ ∑ i, z i • x i) p
         (Measure.pi fun _ ↦ Probability.properComplexGaussianScalar) ≤
       eLpNorm (fun z : κ → ℂ ↦ ∑ j, z j • y j) p
@@ -179,6 +179,6 @@ theorem eLpNorm_complexGaussianSum_le_of_weakTwo_le (x : ι → E) (y : κ → E
   rw [(identDistrib_complexGaussianSum_real x).eLpNorm_eq p,
     (identDistrib_complexGaussianSum_real y).eLpNorm_eq p]
   exact eLpNorm_gaussianSum_le_of_weakTwo_le
-    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) hptop
+    (circularRealFamily x) (circularRealFamily y) (circularRealFamily_weakTwo_le x y h) p
 
 end TauCeti

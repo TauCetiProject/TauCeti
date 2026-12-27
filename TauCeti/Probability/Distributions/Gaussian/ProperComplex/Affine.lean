@@ -19,7 +19,7 @@ and coordinate restrictions. The real and imaginary parts of a coordinate have a
 Gaussian law with spherical covariance equal to half the complex variance. Multiplication
 by a unit complex scalar preserves a centered proper complex Gaussian law. Complex conjugation
 conjugates the mean and transposes the covariance; in particular it preserves the standard
-scalar law.
+scalar law, and the law of independent standard scalar coordinates.
 
 The affine identity follows by realification from
 `TauCeti.Probability.map_affine_multivariateGaussian`. The planar marginal uses
@@ -36,7 +36,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
-open scoped Matrix ComplexOrder
+open scoped ComplexConjugate Matrix ComplexOrder
 
 namespace TauCeti.Probability
 
@@ -185,6 +185,26 @@ theorem map_conj_properComplexGaussianScalar :
     simp
   rw [properComplexGaussianScalar_def, ← Pi.zero_def, Measure.map_map (by fun_prop) (by fun_prop),
     hconj, ← Measure.map_map (by fun_prop) (by fun_prop), h]
+
+omit [DecidableEq ι] in
+/-- Coordinatewise complex conjugation preserves the law of independent standard complex Gaussian
+coordinates. -/
+theorem measurePreserving_conj_pi_properComplexGaussianScalar :
+    MeasurePreserving (fun (z : ι → ℂ) i ↦ conj (z i))
+      (Measure.pi fun _ ↦ properComplexGaussianScalar)
+      (Measure.pi fun _ ↦ properComplexGaussianScalar) :=
+  measurePreserving_pi _ _ fun _ ↦ ⟨by fun_prop, map_conj_properComplexGaussianScalar⟩
+
+omit [DecidableEq ι] in
+/-- Conjugating the variables does not change an integral over independent standard complex Gaussian
+coordinates. -/
+theorem integral_comp_conj_pi_properComplexGaussianScalar {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (F : (ι → ℂ) → E) :
+    ∫ z, F (fun i ↦ conj (z i)) ∂(Measure.pi fun _ : ι ↦ properComplexGaussianScalar) =
+      ∫ z, F z ∂(Measure.pi fun _ : ι ↦ properComplexGaussianScalar) :=
+  measurePreserving_conj_pi_properComplexGaussianScalar.integral_comp
+    (MeasurableEquiv.ofInvolutive (fun (z : ι → ℂ) i ↦ conj (z i)) (fun z ↦ by simp)
+      (by fun_prop)).measurableEmbedding F
 
 end TauCeti.Probability
 
