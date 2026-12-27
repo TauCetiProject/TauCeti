@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.GradedModule.Contraction.Basic
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.DividedPower

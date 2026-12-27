@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Dual
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Hopf
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.QuantumGroups.Frobenius.SerreRelation
 import TauCeti.RingTheory.RootsOfUnity.Sign
