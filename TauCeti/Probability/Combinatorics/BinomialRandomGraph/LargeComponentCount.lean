@@ -63,20 +63,6 @@ private theorem setOf_reachable_eq_of_mem_edgeSet_iff {G G' : SimpleGraph V} {v 
   exact reachable_iff_of_forall_adj_iff
     (fun a ha b ↦ (h s(a, b) ⟨a, Sym2.mem_mk_left a b, ha⟩).symm) x
 
-/-- Deleting the edges that meet the component of `v` does not change the component of a vertex
-outside it. -/
-private theorem componentSize_deleteEdges_of_not_reachable {G : SimpleGraph V} {v w : V}
-    (hvw : ¬ G.Reachable v w) :
-    (G.deleteEdges {e | ∃ x ∈ e, G.Reachable v x}).componentSize w = G.componentSize w := by
-  simp only [componentSize_eq_ncard]
-  congr 1
-  ext x
-  refine reachable_iff_of_forall_adj_iff (fun a ha b ↦ ?_) x
-  have hva : ¬ G.Reachable v a := fun h ↦ hvw (h.trans ha.symm)
-  simp only [deleteEdges_adj, Set.mem_ofPred_eq, Sym2.mem_iff, exists_eq_or_imp, exists_eq_left,
-    hva, false_or, and_iff_left_iff_imp]
-  exact fun hab hvb ↦ hva (hvb.trans hab.symm.reachable)
-
 /-- **Different large components are negatively correlated.** In `G(V, p)` the vertices `v` and
 `w` lie in different components, with at least `k` and at least `l` vertices, with probability at
 most the product of the probabilities that the component of `v` has at least `k` vertices and that
