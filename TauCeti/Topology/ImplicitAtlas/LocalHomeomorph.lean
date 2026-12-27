@@ -36,7 +36,9 @@ for local homology, on which the orientation lines of the charts of an implicit 
   local homology `Hₖ(Z_IJ, Z_IJ ∖ {x})` of the zero set with the local homology
   `Hₖ(X_I, X_I ∖ {ψ_IJ x})` of the thickening at the image point
   (`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso`), through excision into
-  `ψ_IJ⁻¹(X_I^reg)` and `TauCeti.localHomologyIsoOfIsLocalHomeomorph`.
+  `ψ_IJ⁻¹(X_I^reg)` and `TauCeti.localHomologyIsoOfIsLocalHomeomorph`. It is the isomorphism of any
+  open partial homeomorphism at `x` that agrees with `ψ_IJ` near `x`
+  (`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso_eq_localHomologyIso`).
 * **Equivariance.** The action of `g ∈ Γ_J` on `Z_IJ` (`TauCeti.ImplicitAtlas.Core.zeroSetAct`)
   covers the action of its restriction `g|_I ∈ Γ_I` on `X_I`, so these identifications intertwine
   the maps the two actions induce on local homology
@@ -176,6 +178,33 @@ theorem localHomologyFootprintMapIso_hom {I J : Finset A} (h : I ⊆ J)
         (localHomologyIsoOfIsLocalHomeomorph R (𝒜.isLocalHomeomorph_restrict_footprintMap h)
           ⟨x, hx⟩ k).hom := by
   simp only [localHomologyFootprintMapIso, Iso.trans_hom, Iso.symm_hom]
+
+/-- **The isomorphism of a footprint map, in a chart.** The isomorphism
+`TauCeti.ImplicitAtlas.Core.localHomologyFootprintMapIso` at `x` is that of every open partial
+homeomorphism `Ψ` defined at `x` which agrees with `ψ_IJ` near `x`, such as those provided by
+`TauCeti.ImplicitAtlas.Core.isLocalHomeomorphOn_footprintMap`. -/
+theorem localHomologyFootprintMapIso_eq_localHomologyIso {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet 𝒜.kuranishi I J) (hx : 𝒜.footprintMap h x ∈ 𝒜.regLocus I)
+    (Ψ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi I J) (T I)) (hxΨ : x ∈ Ψ.source)
+    (hΨ : ∀ᶠ y in 𝓝 x, Ψ y = 𝒜.footprintMap h y) (k : ℕ) :
+    𝒜.localHomologyFootprintMapIso R h x hx k =
+      Ψ.localHomologyIso R hxΨ hΨ.self_of_nhds k := by
+  have hi := (𝒜.isOpen_preimage_regLocus h).isOpenEmbedding_subtypeVal
+  have : Nonempty (𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) := ⟨⟨x, hx⟩⟩
+  let i := hi.toOpenPartialHomeomorph
+  have hi' : (⟨x, hx⟩ : 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) ∈ i.source := by simp [i]
+  have hix : i ⟨x, hx⟩ = x := by simp [i]
+  have hval : (localHomologyIsoOfIsOpenEmbedding R hi
+      (⟨x, hx⟩ : 𝒜.footprintMap h ⁻¹' 𝒜.regLocus I) k).hom =
+        (i.localHomologyIso R hi' hix k).hom := by
+    rw [localHomologyIsoOfIsOpenEmbedding_hom]
+    exact (i.localHomologyIso_hom_eq_localHomologyMap R hi' hix
+      (Eventually.of_forall fun y ↦ by simp [i]) _ k).symm
+  ext : 1
+  rw [localHomologyFootprintMapIso_hom, Iso.inv_comp_eq, hval, ← Iso.trans_hom,
+    ← OpenPartialHomeomorph.localHomologyIso_trans]
+  exact congrArg Iso.hom (localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIso R _ _ _
+    ((continuous_subtypeVal.continuousAt.eventually hΨ).mono fun y hy ↦ by simp [i, hy]) k)
 
 /-- **The local homology isomorphisms of the footprint maps are equivariant.** For `g ∈ Γ_J`
 sending `x ∈ Z_IJ` over the regular locus to `y`, the map induced by `g` from the local homology

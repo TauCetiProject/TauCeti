@@ -10,7 +10,7 @@ public import TauCeti.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Flat.Quotient
 import TauCeti.RingTheory.Perfect.Colimit
-import TauCeti.RingTheory.Perfect.QuotientFlat
+import TauCeti.RingTheory.Perfect.IsPRadical.QuotientFlat
 
 /-!
 # Faithful flatness modulo an element after completed perfection
