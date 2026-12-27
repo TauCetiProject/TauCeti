@@ -142,6 +142,21 @@ theorem augment_surjective (hs : Function.Surjective f) :
   obtain ⟨a, rfl⟩ := hs t
   exact ⟨algebraMap A Dhat a, augment_algebraMap p f hf hp a⟩
 
+/-- For a surjection with kernel `I`, the completed envelope modulo the closure of the
+extended augmentation ideal is canonically isomorphic to the target. -/
+def quotientAugmentationIdealEquiv (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
+    (Dhat ⧸ ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure) ≃+* T :=
+  (Ideal.quotEquivOfEq (ker_augment p f hker.ge hp hs hker).symm).trans
+    (RingHom.quotientKerEquivOfSurjective (augment_surjective p f hker.ge hp hs))
+
+/-- The quotient equivalence sends the class of an element to its augmentation. -/
+@[simp]
+theorem quotientAugmentationIdealEquiv_mk (hs : Function.Surjective f)
+    (hker : RingHom.ker f = I) (x : Dhat) :
+    quotientAugmentationIdealEquiv p f hp hs hker (Ideal.Quotient.mk _ x) =
+      augment p f hker.ge hp x := by
+  simp [quotientAugmentationIdealEquiv]
+
 /-- The augmentation agrees with the principal augmentation in every presentation. -/
 theorem augment_presentation {ξ : A} (h : I = span {ξ}) (x : Dhat) :
     f.augmentPeriodPDEnvelopeCompletion
