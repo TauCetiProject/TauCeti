@@ -17,7 +17,7 @@ For a short exact sequence of comodules over a flat bialgebra, the isomorphism i
 connecting maps from the two cochain conventions, with their original signs.
 
 See J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.14–4.16 for the
-Hochschild complex in coefficient-last coordinates.
+Hochschild complex in the coefficient-first convention.
 -/
 
 public section
@@ -99,6 +99,7 @@ private theorem cochainsMap_coefficientLastEquiv_symm_tmul (f : M ⟶ N) (n : �
     rw [hochschildCoefficientLastEquiv_one_symm_tmul R H M,
       hochschildCoefficientLastEquiv_one_symm_tmul R H N, cochainsMap_succ_tmul,
       cochainsMap_zero_apply]
+    -- The `ComoduleCat` morphism acts by its underlying `Comodule.Hom`.
     rfl
   | succ n ih =>
     refine TensorProduct.inductionOn t (fun a h ↦ ?_) (fun a b ha hb ↦ ?_)
@@ -122,13 +123,14 @@ private theorem hom_coefficientLastComplexFunctor_map_f (f : M ⟶ N) (n : ℕ) 
 @[simp]
 theorem coefficientLastComplexFunctor_map_f_zero (f : M ⟶ N) :
     ((coefficientLastComplexFunctor.{u, v, w} R H).map f).f 0 = ModuleCat.ofHom f.toLinearMap := by
-  apply ModuleCat.hom_ext
-  rw [hom_coefficientLastComplexFunctor_map_f]
-  erw [ModuleCat.hom_ofHom]
+  refine ModuleCat.hom_ext ((hom_coefficientLastComplexFunctor_map_f f 0).trans ?_)
+  -- The degree-zero term is `ModuleCat.of R M` (and similarly for `N`).
+  change _ = f.toLinearMap
   ext m
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [hochschildCoefficientLastEquiv_zero_symm_apply R H M, cochainsMap_zero_apply,
     hochschildCoefficientLastEquiv_zero_apply R H N]
+  -- Both remaining morphism applications evaluate the same underlying linear map.
   rfl
 
 /-- In positive degree the induced cochain map applies the coefficient morphism on the last
@@ -137,14 +139,14 @@ factor and leaves the tensor power of the bialgebra fixed. -/
 theorem coefficientLastComplexFunctor_map_f_succ (f : M ⟶ N) (n : ℕ) :
     ((coefficientLastComplexFunctor.{u, v, w} R H).map f).f (n + 1) =
       ModuleCat.ofHom (f.toLinearMap.lTensor (hochschildCochains.{u, v, v} R H H n)) := by
-  apply ModuleCat.hom_ext
-  rw [hom_coefficientLastComplexFunctor_map_f]
-  erw [ModuleCat.hom_ofHom]
+  refine ModuleCat.hom_ext ((hom_coefficientLastComplexFunctor_map_f f (n + 1)).trans ?_)
+  -- The positive-degree terms are the tensor modules with the coefficient factor last.
+  change _ = f.toLinearMap.lTensor (hochschildCochains.{u, v, v} R H H n)
   apply TensorProduct.ext'
   intro t m
-  erw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, cochainsMap_coefficientLastEquiv_symm_tmul,
-    LinearEquiv.apply_symm_apply, LinearMap.lTensor_tmul]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.lTensor_tmul]
+  rw [cochainsMap_coefficientLastEquiv_symm_tmul, LinearEquiv.apply_symm_apply]
+  -- Evaluation of the coefficient morphism agrees with evaluation of its linear map.
   rfl
 
 variable (R H) in
