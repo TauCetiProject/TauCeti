@@ -371,8 +371,8 @@ such that `K' ⊗ A → B` is injective. Then a form over `K'` comes from `K` if
 at the base change of `X` to `B` lies in the image of `A`.
 
 This is a faithfully flat analogue of the `q`-expansion principle (Katz, §1.6), in which `X` is a
-Tate curve. That principle also covers extensions such as `ℤ[1/N] ⊂ ℂ`, which are not faithfully flat
-and are not covered here. -/
+Tate curve. That principle also covers extensions such as `ℤ[1/N] ⊂ ℂ`, which are not faithfully
+flat and are not covered here. -/
 theorem mem_range_extendScalars_iff {A B : Type u} [CommRing A] [Algebra K A] [CommRing B]
     [Algebra K B] [Algebra K' B] [IsScalarTower K K' B] {X : MuMarkedWeierstrassCurve A N}
     (hX : Function.Injective (X.eval K k)) (φ : A →ₐ[K] B)

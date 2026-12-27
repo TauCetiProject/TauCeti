@@ -355,8 +355,8 @@ theorem toAlgHom_algEquiv : (hU.algEquiv hU' : R →ₐ[K] R') = hU.lift U' :=
 
 /-- An isomorphism of `K`-algebras which carries `U` to `U'` is `algEquiv`. -/
 theorem eq_algEquiv {e : R ≃ₐ[K] R'} (h : U.map (e : R →+* R') = U') : e = hU.algEquiv hU' :=
-  AlgEquiv.coe_toAlgHom_injective <| by
-    rw [toAlgHom_algEquiv, hU.eq_lift (φ := (e : R →ₐ[K] R')) (by rw [AlgEquiv.toAlgHom_toRingHom, h])]
+  AlgEquiv.coe_toAlgHom_injective <|
+    (hU.eq_lift (by rw [AlgEquiv.toAlgHom_toRingHom, h])).trans (hU.toAlgHom_algEquiv hU').symm
 
 /-- The inverse of `algEquiv` is `algEquiv` with the two universal marked curves exchanged. -/
 @[simp]
@@ -402,7 +402,8 @@ theorem coaction_baseChange (K' : Type u) [CommRing K'] [Algebra K K'] (r : R) :
   rw [map_map] at h
   refine h.trans ?_
   rw [AlgHom.comp_toRingHom, ← map_map, map_coaction, map_variableChange, map_map, map_map,
-    ChangeRing.toRingHom_mapAlgHom, ChangeRing.universalChange_map_map, ChangeRing.map_comp_algebraMap]
+    ChangeRing.toRingHom_mapAlgHom, ChangeRing.universalChange_map_map,
+    ChangeRing.map_comp_algebraMap]
 
 end IsUniversal
 
