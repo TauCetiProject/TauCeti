@@ -41,7 +41,7 @@ def randomTranspositionEigenvalue (μ : n.Partition) : ℝ :=
   (n + 2 * (ofPartition μ).jackContentSum (1 : ℝ)) / (n : ℝ) ^ 2
 
 /-- The eigenvalue in terms of the sum of the integer contents of the cells. -/
-theorem randomTranspositionEigenvalue_def (μ : n.Partition) :
+theorem randomTranspositionEigenvalue_eq_sum_cellContent (μ : n.Partition) :
     μ.randomTranspositionEigenvalue =
       (n + 2 * ((∑ c ∈ (ofPartition μ).cells, cellContent c : ℤ) : ℝ)) / (n : ℝ) ^ 2 := by
   rw [randomTranspositionEigenvalue, jackContentSum_one]
@@ -80,8 +80,8 @@ theorem randomTranspositionEigenvalue_indiscrete (n : ℕ) [NeZero n] :
 /-- Conjugating the partition reflects the eigenvalue about the holding probability. -/
 theorem randomTranspositionEigenvalue_conjugate (μ : n.Partition) :
     μ.conjugate.randomTranspositionEigenvalue = 2 / n - μ.randomTranspositionEigenvalue := by
-  rw [randomTranspositionEigenvalue_def, randomTranspositionEigenvalue_def,
-    ofPartition_conjugate, sum_cells_transpose]
+  rw [randomTranspositionEigenvalue_eq_sum_cellContent,
+    randomTranspositionEigenvalue_eq_sum_cellContent, ofPartition_conjugate, sum_cells_transpose]
   simp only [cellContent_swap, Finset.sum_neg_distrib, Int.cast_neg]
   rcases eq_or_ne n 0 with rfl | hn
   · simp
@@ -111,7 +111,7 @@ theorem randomTranspositionEigenvalue_singletonSecondRow (m : ℕ) :
 theorem le_randomTranspositionEigenvalue (μ : n.Partition) :
     2 / (n : ℝ) - 1 ≤ μ.randomTranspositionEigenvalue := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [randomTranspositionEigenvalue_def]
+  · simp [randomTranspositionEigenvalue_eq_sum_cellContent]
   have : NeZero n := ⟨hn⟩
   rw [← randomTranspositionEigenvalue_ones]
   exact μ.dominates_ones.randomTranspositionEigenvalue_le

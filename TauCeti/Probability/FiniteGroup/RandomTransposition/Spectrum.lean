@@ -46,12 +46,12 @@ variable (n : ℕ) [MeasurableSpace (Perm (Fin n))] [MeasurableSingletonClass (P
 theorem sum_randomTransposition_real_mul_spechtChar_div (μ : n.Partition) :
     (∑ σ, ((randomTransposition n).real {σ} : ℂ) * spechtChar μ σ) / (spechtChar μ 1 : ℂ) =
       μ.randomTranspositionEigenvalue := by
-  have havg := integral_randomTransposition n (fun σ ↦ (spechtChar μ σ : ℂ))
+  have havg := integral_randomTransposition (fun σ ↦ (spechtChar μ σ : ℂ))
   rw [integral_fintype Integrable.of_finite] at havg
   simp only [Complex.real_smul] at havg
-  rw [havg]
+  rw [havg, ← Fintype.sum_prod_type']
   rcases n with _ | _ | m
-  · simp [Nat.Partition.randomTranspositionEigenvalue_def]
+  · simp [Nat.Partition.randomTranspositionEigenvalue_eq_sum_cellContent]
   · rw [Subsingleton.elim (α := Nat.Partition 1) μ (Nat.Partition.indiscrete 1)]
     simp
   -- Sum Frobenius's formula over the off-diagonal ordered pairs.
@@ -76,7 +76,7 @@ theorem sum_randomTransposition_real_mul_spechtChar_div (μ : n.Partition) :
     simp only [swap_eq_one_iff.mpr (Eq.refl _), sum_const, card_univ, Fintype.card_fin,
       nsmul_eq_mul]
   have hd : (spechtChar μ 1 : ℂ) ≠ 0 := Int.cast_ne_zero.mpr (spechtChar_one_pos μ).ne'
-  rw [← Int.cast_sum, hsum, Nat.Partition.randomTranspositionEigenvalue_def]
+  rw [← Int.cast_sum, hsum, Nat.Partition.randomTranspositionEigenvalue_eq_sum_cellContent]
   push_cast
   field_simp
   ring

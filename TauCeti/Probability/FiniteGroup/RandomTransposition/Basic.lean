@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Perm.Cycle.Type
-public import TauCeti.Probability.Distributions.Uniform.Finite.Basic
-import TauCeti.Logic.Equiv.Basic
+public import TauCeti.Probability.MarkovChain.Examples.RandomTransposition.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
 # The random transposition shuffle
@@ -18,8 +18,8 @@ the deck unchanged. The step law `TauCeti.Probability.randomTransposition` assig
 deck there is no pair to draw and the measure is zero.
 
 The singleton formula gives conjugation invariance, which allows the use of the character
-bound for convergence to the uniform law. The integral formula computes expectations by
-averaging over ordered pairs of cards.
+bound for convergence to the uniform law. The general mass formula counts the ordered
+pairs whose swap belongs to a given measurable set.
 
 ## References
 
@@ -39,37 +39,20 @@ namespace TauCeti.Probability
 
 variable (n : ℕ) [MeasurableSpace (Perm (Fin n))]
 
-/-- The law of the swap of two independent uniform labels in a deck of `n` cards. -/
-def randomTransposition : Measure (Perm (Fin n)) :=
-  (Measure.uniformOfFinset (univ : Finset (Fin n × Fin n))).map fun p ↦ swap p.1 p.2
-
-theorem randomTransposition_def :
-    randomTransposition n =
-      (Measure.uniformOfFinset (univ : Finset (Fin n × Fin n))).map fun p ↦ swap p.1 p.2 :=
-  (rfl)
-
 @[simp]
 theorem randomTransposition_zero {_ : MeasurableSpace (Perm (Fin 0))} :
     randomTransposition 0 = 0 := by
-  rw [randomTransposition_def, Measure.eq_zero_of_isEmpty (Measure.uniformOfFinset _),
+  rw [randomTransposition_def, ← Finset.coe_univ, uniformOn_coe_finset_eq_uniformOfFinset,
+    Measure.eq_zero_of_isEmpty (Measure.uniformOfFinset _),
     Measure.map_zero]
-
-instance isProbabilityMeasure_randomTransposition [NeZero n] :
-    IsProbabilityMeasure (randomTransposition n) := by
-  rw [randomTransposition_def]
-  infer_instance
-
-instance isFiniteMeasure_randomTransposition : IsFiniteMeasure (randomTransposition n) := by
-  cases n with
-  | zero => rw [randomTransposition_zero]; infer_instance
-  | succ => infer_instance
 
 /-- The mass of a measurable set is the count of ordered draws producing it, divided by `n²`. -/
 theorem randomTransposition_apply {s : Set (Perm (Fin n))} [DecidablePred (· ∈ s)]
     (hs : MeasurableSet s) :
     randomTransposition n s =
       #{p : Fin n × Fin n | swap p.1 p.2 ∈ s} / (n : ℝ≥0∞) ^ 2 := by
-  rw [randomTransposition_def, Measure.map_apply Measurable.of_discrete hs,
+  rw [randomTransposition_def, ← Finset.coe_univ, uniformOn_coe_finset_eq_uniformOfFinset,
+    Measure.map_apply Measurable.of_discrete hs,
     Measure.uniformOfFinset_apply]
   simp [Fintype.card_prod, sq]
 
@@ -82,41 +65,20 @@ theorem randomTransposition_apply_singleton (σ : Perm (Fin n)) :
     randomTransposition n {σ} =
       (if σ = 1 then (n : ℝ≥0∞) else if σ.IsSwap then 2 else 0) / (n : ℝ≥0∞) ^ 2 := by
   classical
-  rw [randomTransposition_apply n (measurableSet_singleton σ)]
-  simp only [Set.mem_singleton_iff]
-  by_cases hσ : σ = 1
+  split_ifs with hσ hs
   · subst σ
-    have hd : (univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = 1) =
-        (univ : Finset (Fin n)).diag := by
-      ext p
-      simp
-    rw [hd]; simp
-  rw [ite_eq_right hσ]
-  split_ifs with hs
+    cases n with
+    | zero => simp
+    | succ m =>
+      rw [randomTransposition_singleton_one, sq]
+      simpa using (ENNReal.mul_div_mul_left 1 ((m + 1 : ℕ) : ℝ≥0∞)
+        (by simp) (by simp)).symm
   · obtain ⟨i, j, hij, rfl⟩ := hs
-    have hp : (univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = swap i j) = {(i, j), (j, i)} := by
-      ext ⟨a, b⟩
-      simp [swap_eq_swap_iff_of_ne hij]
-    rw [hp]; simp [hij]
-  · have he : (univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = σ) = ∅ := by
-      refine filter_eq_empty_iff.mpr fun p _ h ↦ ?_
-      exact hs ⟨p.1, p.2, fun he ↦ hσ (h.symm.trans (swap_eq_one_iff.mpr he)), h.symm⟩
-    rw [he]; simp
-
-/-- The shuffle holds with probability `1/n`. -/
-@[simp]
-theorem randomTransposition_apply_singleton_one [NeZero n] :
-    randomTransposition n {1} = (n : ℝ≥0∞)⁻¹ := by
-  rw [randomTransposition_apply_singleton, ite_eq_left rfl, sq]
-  simpa using ENNReal.mul_div_mul_left 1 (n : ℝ≥0∞)
-    (Nat.cast_ne_zero.mpr (NeZero.ne n)) (ENNReal.natCast_ne_top n)
-
-/-- Each transposition occurs in the two orders of the two distinct draws. -/
-@[simp]
-theorem randomTransposition_apply_singleton_swap {i j : Fin n} (hij : i ≠ j) :
-    randomTransposition n {swap i j} = 2 / (n : ℝ≥0∞) ^ 2 := by
-  rw [randomTransposition_apply_singleton, ite_eq_right (mt swap_eq_one_iff.mp hij),
-    ite_eq_left (show (swap i j).IsSwap from ⟨i, j, hij, rfl⟩)]
+    exact randomTransposition_singleton_swap hij
+  · rw [ENNReal.zero_div]
+    by_contra h
+    obtain ⟨i, j, rfl⟩ := randomTransposition_singleton_ne_zero_iff.mp h
+    exact hs ⟨i, j, mt swap_eq_one_iff.mpr hσ, rfl⟩
 
 /-- Relabeling the cards preserves the mass of every permutation. -/
 @[simp]
@@ -124,14 +86,5 @@ theorem randomTransposition_apply_singleton_conj (σ τ : Perm (Fin n)) :
     randomTransposition n {τ * σ * τ⁻¹} = randomTransposition n {σ} := by
   simp only [randomTransposition_apply_singleton, conj_eq_one_iff, Perm.isSwap_iff_cycleType,
     Perm.cycleType_conj]
-
-/-- Expectations under the shuffle are averages over ordered pairs, including the diagonal. -/
-theorem integral_randomTransposition {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (f : Perm (Fin n) → E) :
-    ∫ σ, f σ ∂randomTransposition n =
-      ((n : ℝ) ^ 2)⁻¹ • ∑ p : Fin n × Fin n, f (swap p.1 p.2) := by
-  rw [randomTransposition_def, ← Finset.uniformOn_coe_finset_eq_uniformOfFinset,
-    Finset.integral_map_uniformOn_finset]
-  simp [Fintype.card_prod, sq]
 
 end TauCeti.Probability
