@@ -77,7 +77,7 @@ forcing the integral and real ranks to agree.
 * `TauCeti.Toric.IsIntegralLattice.eq_of_isPrimitive_of_eq_smul`: two primitive lattice vectors
   whose images point in the same direction are equal.
 * `TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`: if the lattice vectors have
-  rational coordinates in a real basis `b`, the ray opposite to each `b k` is spanned by a primitive
+  rational coordinates in a real basis `b`, the ray through each `b k` is spanned by a primitive
   lattice vector.
 * `TauCeti.Toric.IsIntegralLattice.prod`: products of integral lattices are integral lattices for
   the componentwise lattice map.
@@ -466,12 +466,12 @@ theorem IsIntegralLattice.eq_of_isPrimitive_of_eq_smul (h : IsIntegralLattice i)
   rw [hwv, hw.eq_one_of_eq_nsmul hwv, one_nsmul]
 
 /-- **Rational bases of an integral lattice.** Let `b` be a real basis of `V` such that every
-lattice vector has a positive multiple with integer coordinates in `b`. Then the ray opposite to
-each `b k` is spanned by a primitive lattice vector. -/
+lattice vector has a positive multiple with integer coordinates in `b`. Then the ray through each
+`b k` is spanned by a primitive lattice vector. -/
 theorem IsIntegralLattice.exists_isPrimitive_eq_smul {ι : Type*}
     (h : IsIntegralLattice i) (b : Module.Basis ι ℝ V)
     (hb : ∀ n, ∃ m : ℕ, 0 < m ∧ ∀ k, ∃ z : ℤ, b.repr (i (m • n)) k = z) (k : ι) :
-    ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, c < 0 ∧ i u = c • b k := by
+    ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, 0 < c ∧ i u = c • b k := by
   have := h.free
   have := h.finite
   have := h.finiteDimensional
@@ -494,24 +494,27 @@ theorem IsIntegralLattice.exists_isPrimitive_eq_smul {ι : Type*}
     have hfL : ⊤ ≤ L.comap (i.toIntLinearMap ∘ₗ f) := by
       rw [← c.span_eq, Submodule.span_le]
       rintro _ ⟨j, rfl⟩
-      change i (f (c j)) ∈ L
-      rw [c.constr_basis]
+      rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.comp_apply,
+        AddMonoidHom.coe_toIntLinearMap, c.constr_basis]
       refine (b.mem_span_iff_repr_mem ℤ _).2 fun k ↦ ?_
       obtain ⟨z, hz⟩ := hint (c j) k
       exact ⟨z, by rw [hz, algebraMap_int_eq, eq_intCast]⟩
     rintro _ ⟨n, rfl⟩
+    -- `i.comp f.toAddMonoidHom` and `i.toIntLinearMap ∘ₗ f` agree pointwise by definition, and
+    -- `L.subtype.toAddMonoidHom` sends `⟨v, hv⟩` to `v`, so both sides are `i (f n)`.
     exact ⟨⟨_, hfL Submodule.mem_top⟩, rfl⟩
   obtain ⟨d, hd, n, hn⟩ := hf.exists_nsmul_mem_range hL hle ⟨b k, Submodule.subset_span ⟨k, rfl⟩⟩
-  replace hn : i (f n) = d • b k := hn
+  simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply]
+    at hn
   have hd' : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero hd
   obtain ⟨e, w, he, hw, hew⟩ := exists_eq_nsmul_isPrimitive (v := f n) <| by
     intro h0
     rw [h0, map_zero, ← Nat.cast_smul_eq_nsmul ℝ, eq_comm, smul_eq_zero] at hn
     exact hn.elim hd'.ne' (b.ne_zero k)
   have he' : (0 : ℝ) < e := by exact_mod_cast he
-  refine ⟨-w, hw.neg, -(d / e), neg_lt_zero.2 (by positivity), ?_⟩
+  refine ⟨w, hw, d / e, by positivity, ?_⟩
   rw [hew, map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ← Nat.cast_smul_eq_nsmul ℝ] at hn
-  rw [map_neg, neg_smul, div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
+  rw [div_eq_inv_mul, mul_smul, ← hn, inv_smul_smul₀ he'.ne']
 
 /-- Every additive real-valued function on the integral characters is evaluation at a point of
 the ambient real space: the real extensions of the characters identify `V` with the real-valued

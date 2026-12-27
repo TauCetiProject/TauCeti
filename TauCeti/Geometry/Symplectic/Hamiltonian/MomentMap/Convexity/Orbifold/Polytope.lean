@@ -68,7 +68,7 @@ which form a basis of `𝔤` over `ℝ` but need not generate the lattice.
   periods of `G`, so a sublattice of the lattice lies in the lattice spanned by `b`. Hence a
   multiple of each `bₖ` lies in the lattice
   (`TauCeti.Toric.IsIntegralLattice.exists_nsmul_mem_range`), and the inward normals are the
-  primitive vectors on the rays of the `-bₖ`
+  negatives of the primitive vectors on the rays of the `bₖ`
   (`TauCeti.Toric.IsIntegralLattice.exists_isPrimitive_eq_smul`).
 * A compact convex set with finitely many extreme points and such corners is a rational simple
   polytope (`TauCeti.Toric.existsUnique_isRationalSimple_facetPolyhedron_eq`).
@@ -183,8 +183,9 @@ theorem mem_fixedPoints_of_mem_extremePoints_isomorphismClasses [PreconnectedSpa
     · exact (congrArg (t * ·) (hcS hξ)).trans (mul_zero t)
   intro g
   obtain ⟨ξ, rfl⟩ := mulInvariantExp_surjective (I := I) (G := G) g
+  -- `GroupLieAlgebra I G` is `E` by definition, so `ξ` is an element of `S`.
   have hξ : ξ ∈ (InfinitesimalAction.fundamental I G I' C).isotropy x :=
-    (hS.ge Submodule.mem_top : (ξ : E) ∈ S)
+    (LieSubalgebra.mem_toSubmodule _).1 (hS.ge (Submodule.mem_top (x := (ξ : E))))
   have := Lie.mem_isotropy_fundamental_iff.1 hξ 1
   rwa [one_smul] at this
 
@@ -338,12 +339,16 @@ theorem exists_corner_of_mem_fixedPoints_isomorphismClasses [T2Space G]
   obtain ⟨b, hbint, hmap⟩ := h.exists_basis_map_nhds_of_mem_fixedPoints J hσ hG hμ' hdim hx
   simp only [← hμ']
   set q : Quotient (isIsomorphicSetoid C) := Quotient.mk _ x
-  -- A negative multiple of each `b k` is a primitive lattice vector `u k`.
-  choose u hprim c hc huc using hi.exists_isPrimitive_eq_smul b fun n ↦ by
-    obtain ⟨m, hm, hmn⟩ := isOfFinOrder_iff_pow_eq_one.1 (hint n)
-    refine ⟨m, hm, hbint _ ?_⟩
-    rw [map_nsmul, smul_comm]
-    exact (mulInvariantExp_nsmul _ m).trans hmn
+  -- A negative multiple of each `b k` is a primitive lattice vector `u k`: negate the primitive
+  -- vector on the ray through `b k`.
+  have hneg (k) : ∃ u : N, IsPrimitive u ∧ ∃ c : ℝ, c < 0 ∧ i u = c • b k := by
+    obtain ⟨u, hu, c, hc, huc⟩ := hi.exists_isPrimitive_eq_smul b (fun n ↦ by
+      obtain ⟨m, hm, hmn⟩ := isOfFinOrder_iff_pow_eq_one.1 (hint n)
+      refine ⟨m, hm, hbint _ ?_⟩
+      rw [map_nsmul, smul_comm]
+      exact (mulInvariantExp_nsmul _ m).trans hmn) k
+    exact ⟨-u, hu.neg, -c, neg_lt_zero.2 hc, by rw [map_neg, huc, neg_smul]⟩
+  choose u hprim c hc huc using hneg
   let b' := b.isUnitSMul fun k ↦ (hc k).ne.isUnit
   have hb' : ⇑b' = i ∘ u := funext fun k ↦ (b.isUnitSMul_apply _ k).trans (huc k).symm
   have hineq (y : StrongDual ℝ E) : (∀ n ∈ range u, f q (i n) ≤ y (i n)) ↔

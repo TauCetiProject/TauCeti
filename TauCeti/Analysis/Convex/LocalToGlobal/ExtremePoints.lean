@@ -76,7 +76,7 @@ theorem eventually_eq_of_mem_extremePoints_range_of_map_nhds_eq
     exact inter_mem (mem_nhdsWithin_of_mem_nhds (hW.mem_nhds hxW)) self_mem_nhdsWithin
   filter_upwards [hnear] with y ⟨hyW, c, hc, hcy⟩ hy
   -- `f y = f x + c` is the midpoint of `f x + (1 ± ε) c`, which lie in the image.
-  replace hcy : f x + c = f y := hcy
+  simp only [vadd_eq_add] at hcy
   have key : ∀ᶠ t in 𝓝 (1 : ℝ), f x + t • c ∈ range f := by
     have ht : Tendsto (fun t : ℝ ↦ f x + t • c) (𝓝 1) (𝓝 (f y)) :=
       Continuous.tendsto' (by fun_prop) 1 _ (by simp [hcy])
