@@ -180,16 +180,11 @@ private theorem exists_pullback_eq_of (hY : IsClosed Y) (hZ : IsClosed Z) (hZY :
       (fiberMap_pullbackMap (subsetCylinderInclusion Y) h w).trans (h₁ w)
   · rw [pullback_ofHom, ofHom_def]
     -- The pullback of `A` along `fst ∘ cylinderEnd X 1` is literally that along the identity.
-    refine Eq.trans ?_ <| (pullback_of (.id X) (Set.mapsTo_id Y) _).symm.trans <|
-      DFunLike.congr_fun (pullback_id 𝕜 X Y) _
-    refine congrArg (fun τ ↦ of ⟨A.pullback (.id X), A.pullback (.id X), τ⟩)
-      (Iso.ext (FiniteRankAtlas.hom_ext fun y ↦ ?_))
+    refine of_eq_of_pullback_id fun y ↦ ?_
     exact (fiberMap_pullbackIsoOfBijective_hom _ _ _ y).trans <|
       (fiberMap_pullbackMap (cylinderEnd X 1) h y).trans <|
         (h₁ ⟨(y, 1), mk_one_mem_relativeCylinderBoundary y⟩).trans <|
-          (fiberMap_pullbackMap (relativeCylinderEnd _ 1 (.inr rfl)) τ.hom y).symm.trans
-            (fiberMap_pullbackMap ⟨(Set.mapsTo_id Y).restrict _ Y Y, continuous_id.restrict _⟩
-              _ y).symm
+          (fiberMap_pullbackMap (relativeCylinderEnd _ 1 (.inr rfl)) τ.hom y).symm
 
 /-- Restriction `K(X × [0, 1], B) → K(Y × [0, 1], Z × [0, 1] ∪ Y × {0, 1})` is injective, for the
 cone boundary `B = Z × [0, 1] ∪ X × {0} ∪ Y × {1}`. -/

@@ -38,6 +38,8 @@ excision.
 
 ## Main definitions
 
+* `TauCeti.RelativeTopologicalKNeg.cubeSplitLastSubsetAddEquiv`: the excision isomorphism that
+  identifies the source of the connecting map with `K⁻⁽ⁿ⁺¹⁾(Y, Z)`.
 * `TauCeti.RelativeTopologicalKNeg.connecting`: the connecting map.
 
 ## Main results
@@ -94,16 +96,45 @@ theorem exact_mapOfSubset_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
     hp.2 (mem_relativeCubeBoundary.2 (.inr h))
   exact ⟨(⟨p.1, hpY⟩, p.2), rfl⟩
 
+variable (𝕜) in
 /-- Excision: for `B = Y × [0, 1]ⁿ ∪ X × ∂[0, 1]ⁿ`, pullback along `Y × [0, 1]ⁿ⁺¹ → B × [0, 1]`
 identifies the source of the connecting map of `X × [0, 1]ⁿ` with `K⁻⁽ⁿ⁺¹⁾(Y, Z)`. -/
-theorem pullback_cubeSplitLastSubset_bijective (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) :
-    Function.Bijective (RelativeTopologicalKZero.pullback 𝕜 (cubeSplitLastSubset n Y)
-      (mapsTo_cubeSplitLastSubset (Z := Z))) := by
+noncomputable def cubeSplitLastSubsetAddEquiv (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) :
+    RelativeTopologicalKZero 𝕜 (relativeCubeBoundary n Y × unitInterval)
+        (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z)) ≃+
+      RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z) :=
   have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
   have := compactSpace_relativeCubeBoundary (n := n) hY
-  refine pullback_bijective_of_bijOn _ _ (isClosed_relativeCylinderBoundary
-    ((isClosed_relativeCubeBoundary hZ).preimage continuous_subtypeVal))
-      bijOn_cubeSplitLastSubset
+  excisionAddEquiv 𝕜 (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset
+    (isClosed_relativeCylinderBoundary
+      ((isClosed_relativeCubeBoundary hZ).preimage continuous_subtypeVal))
+    bijOn_cubeSplitLastSubset
+
+@[simp]
+theorem cubeSplitLastSubsetAddEquiv_apply (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (w : RelativeTopologicalKZero 𝕜 (relativeCubeBoundary n Y × unitInterval)
+      (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z))) :
+    cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ w = RelativeTopologicalKZero.pullback 𝕜
+      (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset w := by
+  have : CompactSpace Y := isCompact_iff_compactSpace.1 hY.isCompact
+  have := compactSpace_relativeCubeBoundary (n := n) hY
+  unfold cubeSplitLastSubsetAddEquiv
+  exact excisionAddEquiv_apply _ _ _ _ w
+
+@[simp]
+theorem cubeSplitLastSubsetAddEquiv_symm_pullback (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (w : RelativeTopologicalKZero 𝕜 (relativeCubeBoundary n Y × unitInterval)
+      (relativeCylinderBoundary (Subtype.val ⁻¹' relativeCubeBoundary n Z))) :
+    (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).symm (RelativeTopologicalKZero.pullback 𝕜
+      (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset w) = w := by
+  rw [← cubeSplitLastSubsetAddEquiv_apply n hY hZ, AddEquiv.symm_apply_apply]
+
+@[simp]
+theorem pullback_cubeSplitLastSubsetAddEquiv_symm (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
+    (z : RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z)) :
+    RelativeTopologicalKZero.pullback 𝕜 (cubeSplitLastSubset n Y) mapsTo_cubeSplitLastSubset
+      ((cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).symm z) = z := by
+  rw [← cubeSplitLastSubsetAddEquiv_apply n hY hZ, AddEquiv.apply_symm_apply]
 
 /-- The connecting map `δ : K⁻⁽ⁿ⁺¹⁾(Y, Z) → K⁻ⁿ(X, Y)` for closed subspaces `Z ⊆ Y` of a compact
 Hausdorff space `X`. Its cone parameter is the last coordinate of the cube, and the ends `0` and `1`
@@ -112,12 +143,12 @@ of that coordinate contribute with signs `−` and `+`. It is characterized by
 noncomputable def connecting (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) (hZY : Z ⊆ Y) :
     RelativeTopologicalKNeg 𝕜 (n + 1) Y (Subtype.val ⁻¹' Z) →+ RelativeTopologicalKNeg 𝕜 n X Y :=
   (RelativeTopologicalKZero.connecting (isClosed_relativeCubeBoundary hY)
-    (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY)).comp (AddEquiv.ofBijective _
-      (pullback_cubeSplitLastSubset_bijective n hY hZ)).symm.toAddMonoidHom
+    (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY)).comp
+      (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).symm.toAddMonoidHom
 
-/-- Up to the excision isomorphism of
-`TauCeti.RelativeTopologicalKNeg.pullback_cubeSplitLastSubset_bijective`, the connecting map in
-degree `-n` is `TauCeti.RelativeTopologicalKZero.connecting` for the space `X × [0, 1]ⁿ`. -/
+/-- Up to the excision isomorphism
+`TauCeti.RelativeTopologicalKNeg.cubeSplitLastSubsetAddEquiv`, the connecting map in degree `-n` is
+`TauCeti.RelativeTopologicalKZero.connecting` for the space `X × [0, 1]ⁿ`. -/
 @[simp]
 theorem connecting_pullback_cubeSplitLastSubset (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z)
     (hZY : Z ⊆ Y) (w : RelativeTopologicalKZero 𝕜 (relativeCubeBoundary n Y × unitInterval)
@@ -126,8 +157,8 @@ theorem connecting_pullback_cubeSplitLastSubset (n : ℕ) (hY : IsClosed Y) (hZ 
       mapsTo_cubeSplitLastSubset w) =
       RelativeTopologicalKZero.connecting (isClosed_relativeCubeBoundary hY)
         (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY) w :=
-  congrArg (RelativeTopologicalKZero.connecting _ _ _) ((AddEquiv.ofBijective _
-    (pullback_cubeSplitLastSubset_bijective n hY hZ)).symm_apply_apply w)
+  congrArg (RelativeTopologicalKZero.connecting _ _ _)
+    (cubeSplitLastSubsetAddEquiv_symm_pullback n hY hZ w)
 
 /-- Exactness of the long exact sequence at `K⁻ⁿ(X, Y)`: the sequence
 `K⁻⁽ⁿ⁺¹⁾(Y, Z) → K⁻ⁿ(X, Y) → K⁻ⁿ(X, Z)` is exact. -/
@@ -138,8 +169,9 @@ theorem exact_connecting_mapOfSubset (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed 
   rw [RelativeTopologicalKZero.exact_connecting_mapOfSubset
     (isClosed_relativeCubeBoundary hY) (isClosed_relativeCubeBoundary hZ)
     (relativeCubeBoundary_mono hZY) a,
-    ← (pullback_cubeSplitLastSubset_bijective n hY hZ).2.range_comp]
-  simp only [Function.comp_def, connecting_pullback_cubeSplitLastSubset]
+    ← (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).surjective.range_comp]
+  simp only [Function.comp_def, cubeSplitLastSubsetAddEquiv_apply,
+    connecting_pullback_cubeSplitLastSubset]
 
 /-- Exactness of the long exact sequence at `K⁻⁽ⁿ⁺¹⁾(Y, Z)`: the sequence
 `K⁻⁽ⁿ⁺¹⁾(X, Z) → K⁻⁽ⁿ⁺¹⁾(Y, Z) → K⁻ⁿ(X, Y)` is exact. -/
@@ -152,14 +184,15 @@ theorem exact_pullback_connecting (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) 
   let e₁ := pullbackAddEquiv 𝕜 (cubeSplitLast X n)
     (Y := relativeCubeBoundary (n + 1) Z)
     (Y' := relativeCylinderBoundary (relativeCubeBoundary n Z)) he
-  let e₂ := AddEquiv.ofBijective _ (pullback_cubeSplitLastSubset_bijective (𝕜 := 𝕜) n hY hZ)
   rw [pullback_def 𝕜 (n + 1) (.subtypeVal Y) (Set.mapsTo_preimage Subtype.val Z)]
-  refine (Function.Exact.iff_of_ladder_addEquiv e₁ e₂ (.refl _) ?_ ?_).2
+  refine (Function.Exact.iff_of_ladder_addEquiv e₁ (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ)
+    (.refl _) ?_ ?_).2
     (exact_pullback_subsetCylinderInclusion_connecting (isClosed_relativeCubeBoundary hY)
       (isClosed_relativeCubeBoundary hZ) (relativeCubeBoundary_mono hZY))
   · -- Both composites `Y × [0, 1]ⁿ⁺¹ → (X × [0, 1]ⁿ) × [0, 1]` split off the last coordinate.
     refine AddMonoidHom.ext fun z ↦ (congrArg (RelativeTopologicalKZero.pullback 𝕜 _ _)
       (pullbackAddEquiv_apply _ he z)).trans ?_
+    refine Eq.trans ?_ (cubeSplitLastSubsetAddEquiv_apply n hY hZ _).symm
     exact (RelativeTopologicalKZero.pullback_pullback _ _ _ _ z).trans <|
       (DFunLike.congr_fun
         (pullback_congr (subsetCylinderInclusion_comp_cubeSplitLastSubset n Y).symm _ _) z).trans <|
@@ -168,7 +201,9 @@ theorem exact_pullback_connecting (n : ℕ) (hY : IsClosed Y) (hZ : IsClosed Z) 
             (mapsTo_subsetCylinderInclusion_coneBoundary.mono_right
               coneBoundary_subset_relativeCylinderBoundary) _
               mapsTo_cubeSplitLastSubset z).symm
-  · exact AddMonoidHom.ext fun w ↦ connecting_pullback_cubeSplitLastSubset n hY hZ hZY w
+  · exact AddMonoidHom.ext fun w ↦ (congrArg (connecting n hY hZ hZY)
+      (cubeSplitLastSubsetAddEquiv_apply n hY hZ w)).trans
+        (connecting_pullback_cubeSplitLastSubset n hY hZ hZY w)
 
 /-- The connecting map is natural for maps of triples `(X, Y, Z) → (X', Y', Z')`. -/
 theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [CompactSpace X']
@@ -179,8 +214,8 @@ theorem connecting_naturality (n : ℕ) {X' : Type u'} [TopologicalSpace X'] [Co
     connecting n hY hZ hZY (pullback 𝕜 (n + 1)
         ⟨hfY.restrict f Y Y', f.continuous.restrict hfY⟩ (fun _ h ↦ hfZ h) w) =
       pullback 𝕜 n f hfY (connecting n hY' hZ' hZY' w) := by
-  obtain ⟨w, rfl⟩ := (pullback_cubeSplitLastSubset_bijective n hY' hZ').2 w
-  rw [connecting_pullback_cubeSplitLastSubset]
+  obtain ⟨w, rfl⟩ := (cubeSplitLastSubsetAddEquiv 𝕜 n hY' hZ').surjective w
+  rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset]
   let fY : C(Y, Y') := ⟨hfY.restrict f Y Y', f.continuous.restrict hfY⟩
   have hfZ' : Set.MapsTo fY (Subtype.val ⁻¹' Z) (Subtype.val ⁻¹' Z') := fun _ h ↦ hfZ h
   have hf := mapsTo_prodMap_relativeCubeBoundary (n := n) hfY
@@ -215,8 +250,8 @@ theorem connecting_pullback_cubeSymmAt_last (n : ℕ) (hY : IsClosed Y) (hZ : Is
     connecting n hY hZ hZY (RelativeTopologicalKZero.pullback 𝕜
       (cubeSymmAt (Fin.last n) (.id _)) mapsTo_cubeSymmAt_last_relativeCubeBoundary w) =
         -connecting n hY hZ hZY w := by
-  obtain ⟨w, rfl⟩ := (pullback_cubeSplitLastSubset_bijective n hY hZ).2 w
-  rw [connecting_pullback_cubeSplitLastSubset, ← connecting_pullback_prodMap_symm,
+  obtain ⟨w, rfl⟩ := (cubeSplitLastSubsetAddEquiv 𝕜 n hY hZ).surjective w
+  rw [cubeSplitLastSubsetAddEquiv_apply, connecting_pullback_cubeSplitLastSubset, ← connecting_pullback_prodMap_symm,
     ← connecting_pullback_cubeSplitLastSubset, RelativeTopologicalKZero.pullback_pullback,
     RelativeTopologicalKZero.pullback_pullback,
     pullback_congr cubeSplitLastSubset_comp_cubeSymmAt_last]

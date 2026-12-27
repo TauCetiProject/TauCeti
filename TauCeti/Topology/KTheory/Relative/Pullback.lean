@@ -138,12 +138,15 @@ theorem toTopologicalKZero_pullback (f : C(X, X')) (hf : Set.MapsTo f Y Y')
   obtain ⟨⟨A, D, σ⟩, rfl⟩ := exists_eq_of z
   simp
 
-variable (𝕜 X Y) in
-/-- Pullback along the identity of a pair is the identity. -/
-@[simp]
-theorem pullback_id : pullback 𝕜 (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id _ := by
-  refine hom_ext fun ⟨A, D, σ⟩ ↦ (pullback_of _ _ σ).trans <|
-    of_congr (Limits.CategoricalPullback.mkIso (pullbackIdIso A) (pullbackIdIso D) ?_)
+/-- A triple whose bundles are pullbacks along the identity has the class of the triple of the
+original bundles with the same fibre maps. -/
+theorem of_eq_of_pullback_id {A D : FiniteRankAtlas 𝕜 X}
+    {τ : (restrictFunctor 𝕜 X Y).obj (A.pullback (.id X)) ≅
+      (restrictFunctor 𝕜 X Y).obj (D.pullback (.id X))}
+    {σ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D}
+    (hτ : ∀ y, τ.hom.fiberMap y = σ.hom.fiberMap y) :
+    of ⟨A.pullback (.id X), D.pullback (.id X), τ⟩ = of ⟨A, D, σ⟩ := by
+  refine of_congr (Limits.CategoricalPullback.mkIso (pullbackIdIso A) (pullbackIdIso D) ?_)
   refine FiniteRankAtlas.hom_ext fun y ↦ ?_
   -- On the fibre over `y` both composites are the fibre map of `σ`. The fibres of an atlas and of
   -- its pullback along the identity are literally equal, so the lemmas are applied by unification.
@@ -152,9 +155,14 @@ theorem pullback_id : pullback 𝕜 (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id 
     (fiberMap_pullbackMap _ _ y).trans (fiberMap_pullbackIdIso_hom B y)
   refine (fiberMap_comp _ _ y).trans <| (congrArg (σ.hom.fiberMap y ∘ₗ ·) (h A)).trans ?_
   refine Eq.trans ?_ ((fiberMap_comp _ _ y).trans (congrArg (· ∘ₗ _) (h D))).symm
-  exact (LinearMap.comp_id _).trans <|
-    (fiberMap_pullbackMap ⟨(Set.mapsTo_id Y).restrict _ Y Y, continuous_id.restrict _⟩
-      σ.hom y).symm.trans (LinearMap.id_comp _).symm
+  exact (LinearMap.comp_id _).trans <| (hτ y).symm.trans (LinearMap.id_comp _).symm
+
+variable (𝕜 X Y) in
+/-- Pullback along the identity of a pair is the identity. -/
+@[simp]
+theorem pullback_id : pullback 𝕜 (.id X) (Set.mapsTo_id Y) = AddMonoidHom.id _ :=
+  hom_ext fun ⟨_, _, σ⟩ ↦ (pullback_of _ _ σ).trans <|
+    of_eq_of_pullback_id fun y ↦ fiberMap_pullbackMap _ σ.hom y
 
 /-- Pullback along a composite of maps of pairs is the composite of the pullbacks, in the opposite
 order. -/
@@ -242,17 +250,9 @@ theorem mapOfSubset_rfl : mapOfSubset 𝕜 (subset_rfl : Y ⊆ Y) = AddMonoidHom
 theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}
     (σ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D) :
     mapOfSubset 𝕜 h (of ⟨A, D, σ⟩) =
-      of ⟨A, D, (pullbackFunctor 𝕜 (.inclusion h)).mapIso σ⟩ := by
-  refine (pullback_of (.id X) h σ).trans <| Eq.trans ?_ <|
-    (pullback_of (.id X) (Set.mapsTo_id Z) _).symm.trans <|
-      DFunLike.congr_fun (pullback_id 𝕜 X Z) _
-  -- Both sides are now triples with ends `A.pullback (.id X)` and `D.pullback (.id X)`, whose
-  -- isomorphisms have the fibre maps of `σ`.
-  refine congrArg (fun τ ↦ of ⟨A.pullback (.id X), D.pullback (.id X), τ⟩)
-    (Iso.ext (FiniteRankAtlas.hom_ext fun z ↦ ?_))
-  exact (fiberMap_pullbackMap _ σ.hom z).trans <|
-    (fiberMap_pullbackMap (.inclusion h) σ.hom z).symm.trans
-      (fiberMap_pullbackMap ⟨(Set.mapsTo_id Z).restrict _ Z Z, continuous_id.restrict _⟩ _ z).symm
+      of ⟨A, D, (pullbackFunctor 𝕜 (.inclusion h)).mapIso σ⟩ :=
+  (pullback_of (.id X) h σ).trans <| of_eq_of_pullback_id fun z ↦
+    (fiberMap_pullbackMap _ σ.hom z).trans (fiberMap_pullbackMap (.inclusion h) σ.hom z).symm
 
 /-- Pulling back after passing to a smaller subset. -/
 @[simp]
