@@ -161,18 +161,6 @@ theorem geometricFiberGalois_eq_id_of_isAlgClosed [IsAlgClosed K]
 
 end Galois
 
-section Point
-
-variable [HasPullback (𝟙 (ofNormedField K)) (adicPoint K)]
-
-/-- For `X = Spa(K, K°)`, where `X_C ≅ Spa(C, C°)`, the action of `σ` on `X_C` is `Spa(σ)`. -/
-theorem inv_snd_geometricFiberGalois_id_snd (σ : Field.absoluteGaloisGroup K) :
-    inv (pullback.snd (𝟙 (ofNormedField K)) (adicPoint K)) ≫ geometricFiberGalois (𝟙 _) σ ≫
-      pullback.snd (𝟙 (ofNormedField K)) (adicPoint K) = σ.toAdicPointHom := by
-  simp
-
-end Point
-
 section Map
 
 variable (p : X ⟶ ofNormedField K) (p' : X' ⟶ ofNormedField K) (p'' : X'' ⟶ ofNormedField K)
@@ -270,8 +258,7 @@ theorem geometricFiberGalois_snd_eq_snd_iff [Nonempty X.obj] (hp : LocallyOfWeak
       σ = 1 := by
   refine ⟨fun h ↦ ?_, by rintro rfl; simp⟩
   have := nonempty_geometricFiber hp
-  refine comp_toAdicPointHom_injective (isLocallyStablySheafy_geometricFiber hp)
-    (pullback.snd p (adicPoint K)) ?_
+  refine comp_toAdicPointHom_injective (pullback.snd p (adicPoint K)) ?_
   simpa using h
 
 /-- **The Galois action on `X_C` is faithful** for a nonempty `X`. -/
@@ -279,8 +266,7 @@ theorem geometricFiberGalois_injective [Nonempty X.obj] (hp : LocallyOfWeaklyFin
     Function.Injective (geometricFiberGalois p) := by
   intro σ τ h
   have := nonempty_geometricFiber hp
-  refine comp_toAdicPointHom_injective (isLocallyStablySheafy_geometricFiber hp)
-    (pullback.snd p (adicPoint K)) ?_
+  refine comp_toAdicPointHom_injective (pullback.snd p (adicPoint K)) ?_
   simpa using congrArg (· ≫ pullback.snd p (adicPoint K)) h
 
 end Faithful

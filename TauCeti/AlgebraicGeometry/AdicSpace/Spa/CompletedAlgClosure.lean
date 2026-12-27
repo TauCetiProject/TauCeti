@@ -22,7 +22,7 @@ through `Field.absoluteGaloisGroup.toContinuousAlgEquiv`. The affinoid morphism 
 `AdicSpace.ofPairHomEquiv` identifies every endomorphism over the base with one of these maps.
 The resulting anti-isomorphism gives the right action on this adic space used to construct
 the left action on cohomology. The Galois group also acts freely on the morphisms from a nonempty
-locally stably sheafy adic space to `Spa(C, C°)`.
+adic space to `Spa(C, C°)`.
 
 ## References
 
@@ -113,12 +113,12 @@ theorem toAdicPointHom_injective :
   have hh := congrArg (fun f ↦ (ofPairHomEquiv _ _ f).toRingHom) h
   simpa using congrArg DFunLike.coe hh
 
-/-- **`G_K` acts freely on morphisms to `Spa(C, C°)`.** If `Z` is a nonempty locally stably sheafy
-adic space and `q : Z ⟶ Spa(C, C°)` a morphism, then `Spa(σ) ∘ q = Spa(τ) ∘ q` only for `σ = τ`. -/
+/-- **`G_K` acts freely on morphisms to `Spa(C, C°)`.** If `Z` is a nonempty adic space and
+`q : Z ⟶ Spa(C, C°)` a morphism, then `Spa(σ) ∘ q = Spa(τ) ∘ q` only for `σ = τ`. -/
 theorem comp_toAdicPointHom_injective {Z : AdicSpace.{u}} [Nonempty Z.obj]
-    (hZ : Z.IsLocallyStablySheafy) (q : Z ⟶ ofNormedField (CompletedAlgClosure K)) :
+    (q : Z ⟶ ofNormedField (CompletedAlgClosure K)) :
     Function.Injective fun σ : Field.absoluteGaloisGroup K ↦ q ≫ σ.toAdicPointHom :=
-  (hZ.comp_injective_of_field q).comp toAdicPointHom_injective
+  (comp_injective_of_field q).comp toAdicPointHom_injective
 
 end Field.absoluteGaloisGroup
 
