@@ -133,9 +133,9 @@ theorem intervalRingFrobenius_tsum_lubinTateSeries
     intervalRingFrobenius hpow hπ hc hr hs (∑' i : ℤ, ((u' ^ i : B'ˣ) : B') * τ' (x i)) =
       algebraMap O B π * ∑' i : ℤ, ((u ^ i : Bˣ) : B) * τ (x i) := by
   let g := intervalRingFrobenius hpow hπ hc hr hs
-  have hu : Units.map g.toRingHom.toMonoidHom u' = u := by
+  have hu : Units.map (g : B' →* B) u' = u := by
     apply Units.ext
-    rw [Units.coe_map, RingHom.coe_toMonoidHom, IsUnit.unit_spec, IsUnit.unit_spec]
+    rw [Units.coe_map, AlgHom.coe_toMonoidHom, IsUnit.unit_spec, IsUnit.unit_spec]
     exact g.commutes π
   have h := summable_lubinTateSeries hpow hπ hc hr hs x hx hx₀
   rw [(summable_lubinTateSeries hpow hπ hc hr' hs' x hx hx₀).map_tsum g
@@ -143,13 +143,7 @@ theorem intervalRingFrobenius_tsum_lubinTateSeries
   refine (Equiv.addRight (1 : ℤ)).tsum_eq _ |>.symm.trans ?_
   refine tsum_congr fun i ↦ ?_
   have hui (j : ℤ) : g ((u' ^ j : B'ˣ) : B') = ((u ^ j : Bˣ) : B) := by
-    have e := map_zpow (Units.map g.toRingHom.toMonoidHom) u' j
-    rw [hu] at e
-    have hcoe : g ((u' ^ j : B'ˣ) : B') = g.toRingHom ((u' ^ j : B'ˣ) : B') :=
-      congrFun (AlgHom.coe_toRingHom g).symm _
-    refine hcoe.trans ?_
-    simpa only [Units.coe_map, RingHom.coe_toMonoidHom] using
-      congrArg (fun z : Bˣ ↦ (z : B)) e
+    rw [← AlgHom.coe_toMonoidHom g, ← Units.coe_map, map_zpow, hu]
   rw [Equiv.coe_addRight, map_mul, hui]
   simp only [MonoidHom.comp_apply, RingHom.coe_toMonoidHom]
   rw [intervalRingFrobenius_algebraMap, boundedFrobenius_boundedTeichmuller, hx]
