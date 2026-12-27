@@ -14,8 +14,8 @@ import Mathlib.Analysis.Complex.CauchyIntegral
 /-!
 # Monodromy in a constant-residue logarithmic frame
 
-For the local logarithmic connection with bounded-operator residue `A dz/z`, a positive
-meridian acts in this frame by the operator exponential of `-(2 * π * I) • A`.
+For the local logarithmic connection `d + A dz/z` with bounded-operator residue `A`, a
+positive meridian acts in this frame by the operator exponential of `-(2 * π * I) • A`.
 The theorem gives the continued horizontal germs in the transverse coordinate
 with the initial fibre identified by the normalized logarithm.
 
