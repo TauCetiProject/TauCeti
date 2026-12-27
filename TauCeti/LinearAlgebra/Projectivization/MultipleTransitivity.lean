@@ -51,10 +51,13 @@ representatives, which such a group preserves (`Projectivization.independent_smu
 * `Projectivization.instIsMultiplyPretransitiveGLOne`,
   `Projectivization.instIsMultiplyPretransitiveGLTwo`: `GL ι K` acts `1`- and `2`-transitively on
   the projective space of `ι → K`.
+* `Projectivization.instIsPretransitiveGL`: `GL ι K` acts transitively on the projective space
+  of `ι → K`.
 * `TauCeti.Projectivization.stabilizer_zeroEmbedding`: the stabilizer of `(0)` is the Borel
   subgroup of upper triangular matrices.
 * `TauCeti.Projectivization.stabilizer_inftyZeroEmbedding`: the stabilizer of `(∞, 0)` is the
-  diagonal torus.
+  diagonal torus, and `TauCeti.Projectivization.torusHom_smul_inftyZeroEmbedding`: diagonal matrices
+  fix `(∞, 0)`.
 * `Projectivization.exists_smul_eq_zero_infty_one`: three pairwise distinct points are carried to
   `0`, `∞`, `1`, and `Projectivization.exists_smul_eq_zero_infty_one_of_injective`: the same for
   three entries of an injective family.
@@ -128,6 +131,12 @@ instance instIsMultiplyPretransitiveGLTwo {ι : Type*} [Fintype ι] [DecidableEq
 instance instIsMultiplyPretransitiveGLOne {ι : Type*} [Fintype ι] [DecidableEq ι] :
     MulAction.IsMultiplyPretransitive (GL ι K) (ℙ K (ι → K)) 1 :=
   MulAction.is_one_pretransitive_iff.2 MulAction.isPretransitive_of_is_two_pretransitive
+
+/-- **`GL ι K` acts transitively on projective space**: any point is carried to any other by an
+invertible matrix. -/
+instance instIsPretransitiveGL {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    MulAction.IsPretransitive (GL ι K) (ℙ K (ι → K)) :=
+  MulAction.isPretransitive_of_is_two_pretransitive
 
 /-- **The stabilizer of three distinct points is the centre**: an invertible matrix fixes an
 ordered triple of pairwise distinct points of the projective line exactly when it is scalar. -/
@@ -294,6 +303,13 @@ theorem coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom (t : Kˣ × Kˣ) :
     ((stabilizerInftyZeroEquiv K).symm t : GL (Fin 2) K) = (GL2Borel.torusHom t : GL2Borel K) := by
   ext i j
   fin_cases i <;> fin_cases j <;> simp
+
+/-- Diagonal matrices fix the pair `(∞, 0)`. -/
+theorem torusHom_smul_inftyZeroEmbedding (t : Kˣ × Kˣ) :
+    ((GL2Borel.torusHom t : GL2Borel K) : GL (Fin 2) K) • inftyZeroEmbedding K =
+      inftyZeroEmbedding K := by
+  rw [← coe_stabilizerInftyZeroEquiv_symm_apply_eq_torusHom]
+  exact MulAction.mem_stabilizer_iff.1 (SetLike.coe_mem _)
 
 /-- The first unit attached to a matrix stabilizing `(∞, 0)` is its upper-left entry. -/
 @[simp]

@@ -225,7 +225,7 @@ theorem forall_isIso_singularHomologyMap_sphere_iff_bijective_zmultiplesHom
   | zero =>
     have : PathConnectedSpace X :=
       (pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2 (hX 0 (by omega))
-    exact IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε _ f)
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace _ f
   | succ k =>
     by_cases hk : k + 1 = n + 2
     · rwa [hk]

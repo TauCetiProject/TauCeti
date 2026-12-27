@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.ExactFunctor
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import Mathlib.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Homology.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.ChangeOfRings
@@ -17,6 +18,10 @@ public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.Derives
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
 import Mathlib.CategoryTheory.Triangulated.Adjunction
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+import TauCeti.Algebra.Homology.Monoidal.KFlat.ProjectionFormula
+import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
 
 /-!
 # Derived extension of scalars and its adjunction with restriction of scalars
@@ -25,7 +30,9 @@ For a homomorphism `f : R →+* S` of commutative rings, degreewise extension of
 complexes (`TauCeti.complexBaseChange f`) does not preserve arbitrary quasi-isomorphisms when `S`
 is not flat over `R`, so it does not descend directly to derived categories. It does, however,
 preserve quasi-isomorphisms between K-flat complexes of `R`-modules
-(`TauCeti.quasiIso_complexBaseChange_map_of_isKFlat`).
+(`TauCeti.quasiIso_complexBaseChange_map_of_isKFlat`), and it preserves K-flat complexes
+(`TauCeti.isKFlat_complexBaseChange_obj`), by the projection formula
+`(S ⊗_R X) ⊗_S N ≅ X ⊗_R N` (`ModuleCat.extendScalarsTensorIso`).
 
 Together with the K-flat left derivability structure on `CochainComplex (ModuleCat.{u} R) ℤ`, this
 provides:
@@ -57,6 +64,10 @@ provides:
   Extension preserves the free generator (`RingHom.derivedExtendScalarsUnitIso`), and under
   this identification the adjunction unit is the stalk map induced by `f`
   (`RingHom.derivedExtendScalarsAdj_unit_app_comp_derivedExtendScalarsUnitIso`).
+
+For a K-flat complex, `TauCeti.restrictScalarsHomologyComplexBaseChangeIso` identifies the
+cohomology after base change, viewed over the source ring, with the cohomology of the derived
+tensor product with the target ring.
 
 ## References
 
@@ -115,7 +126,41 @@ theorem localizerMorphism_derives_complexBaseChange
   simp only [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.ι_obj]
   infer_instance
 
+/-- Degreewise extension of scalars along a homomorphism of commutative rings preserves K-flat
+complexes. -/
+instance isKFlat_complexBaseChange_obj (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsKFlat] :
+    ((complexBaseChange f).obj K).IsKFlat :=
+  (ModuleCat.extendScalars f).isKFlat_mapHomologicalComplex_obj_of_projectionFormula
+    (ModuleCat.restrictScalars f) (ModuleCat.extendScalarsTensorIso f) K
+
 end BaseChangeQuasiIso
+
+section BaseChangeHomology
+
+open DerivedCategory
+
+variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
+
+/-- For a ring homomorphism `f : A →+* S` and a K-flat complex `P` of `A`-modules, the cohomology of
+the base change of `P` to `S`, as an `A`-module, is the cohomology of the derived tensor product of
+`P` with the `A`-module `S`. -/
+def restrictScalarsHomologyComplexBaseChangeIso {S : Type u} [CommRing S]
+    (f : A →+* S) (P : CochainComplex (ModuleCat.{u} A) ℤ) [P.IsKFlat] (n : ℤ) :
+    (ModuleCat.restrictScalars.{u} f).obj (((complexBaseChange f).obj P).homology n) ≅
+      (DerivedCategory.homologyFunctor (ModuleCat.{u} A) n).obj
+        (((derivedTensor (ModuleCat.{u} A)).obj (Q.obj P)).obj ((singleFunctor _ 0).obj
+          ((ModuleCat.restrictScalars.{u} f).obj (𝟙_ (ModuleCat.{u} S))))) :=
+  ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplexCompHomologyFunctorIso
+      (.up ℤ) n).symm.app ((complexBaseChange f).obj P) ≪≫
+    (HomologicalComplex.homologyFunctor _ _ n).mapIso
+      ((complexBaseChangeCompRestrictScalarsIso f).app P ≪≫
+        HomologicalComplex.tensorBraiding _ P) ≪≫
+    ((DerivedCategory.homologyFunctorFactors (ModuleCat.{u} A) n).app _).symm ≪≫
+    (DerivedCategory.homologyFunctor _ n).mapIso
+      ((P.derivedTensorKFlatLeftIso _).symm ≪≫
+        ((derivedTensor _).obj (Q.obj P)).mapIso ((singleFunctorIsoCompQ _ 0).app _).symm)
+
+end BaseChangeHomology
 
 section DerivedExtendScalars
 

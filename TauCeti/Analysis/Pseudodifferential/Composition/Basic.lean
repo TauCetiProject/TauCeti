@@ -642,9 +642,10 @@ private theorem exists_bound_compCoeff (P : ∀ {m' : ℝ}, Symbol n W U m' → 
     (ha : P a) (hb : b.HasCompactSpatialSupport) (α β : List (Fin n)) :
     ∃ C, 0 ≤ C ∧ ∀ x ∈ K, ∀ ξ,
       ‖mixedDeriv α β (compCoeff a b) x ξ‖ ≤ C * (1 + ‖ξ‖ ^ 2) ^ ((m' + m - β.length) / 2) := by
-  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 P hPspatial
-    hPfrequency (fun b ↦ (b ()).HasCompactSpatialSupport) (fun hb j ↦ hb.spatialDeriv j)
-    (fun hb j ↦ hb.frequencyDeriv j) (fun a b _ _ ↦ compCoeff a (b ()))
+  obtain ⟨C, hC0, hC⟩ := exists_norm_mixedDeriv_le_of_leibniz (ι := Unit) 0 (fun a ↦ P (a ()))
+    (fun ha j ↦ hPspatial ha j) (fun ha j ↦ hPfrequency ha j)
+    (fun b ↦ (b ()).HasCompactSpatialSupport) (fun hb j ↦ hb.spatialDeriv j)
+    (fun hb j ↦ hb.frequencyDeriv j) (fun a b _ _ ↦ compCoeff (a ()) (b ()))
     (fun _ _ hb _ ↦ contDiff_compCoeff hb) (fun _ _ hb j _ ↦ coordinateDeriv_fst_compCoeff hb j)
     (fun _ _ hb j _ ↦ coordinateDeriv_snd_compCoeff hb j)
     (fun _ ha _ hb ↦ by
@@ -653,7 +654,7 @@ private theorem exists_bound_compCoeff (P : ∀ {m' : ℝ}, Symbol n W U m' → 
       exact ⟨C, hC0, by
         simpa only [sub_zero, forall_const, compCoeff, compIntegrand] using
           hC _ (abs_of_pos Real.two_pi_pos).le⟩)
-    a ha (b := fun _ ↦ b) hb α β
+    (fun _ ↦ a) ha (b := fun _ ↦ b) hb α β
   exact ⟨C, hC0, by simpa only [sub_zero] using hC ()⟩
 
 end Integrand

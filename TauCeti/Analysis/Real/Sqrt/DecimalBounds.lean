@@ -13,6 +13,8 @@ public import Mathlib.Analysis.Real.Sqrt
 The intervals for `√2` and `√5` have widths `10⁻⁶` and `10⁻⁷`, respectively.
 They give enough precision to round the scaled errors at the convergents
 `7/5` of `√2` and `8/5` of the golden ratio to four decimal places.
+A finer interval for `√5`, of width `10⁻¹⁰`, bounds the golden ratio `(1 + √5) / 2` to within
+`5 · 10⁻¹¹`.
 -/
 
 public section
@@ -35,6 +37,14 @@ theorem sqrt_five_gt_d7 : 2.2360679 < √5 :=
 
 /-- The square root of five is less than `2.236068`. -/
 theorem sqrt_five_lt_d6 : √5 < 2.236068 :=
+  (sqrt_lt' (by norm_num)).2 (by norm_num)
+
+/-- The square root of five is greater than `2.2360679774`. -/
+theorem sqrt_five_gt_d10 : 2.2360679774 < √5 :=
+  lt_sqrt_of_sq_lt (by norm_num)
+
+/-- The square root of five is less than `2.2360679775`. -/
+theorem sqrt_five_lt_d10 : √5 < 2.2360679775 :=
   (sqrt_lt' (by norm_num)).2 (by norm_num)
 
 end TauCeti

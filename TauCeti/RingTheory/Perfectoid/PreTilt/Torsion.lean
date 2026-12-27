@@ -21,6 +21,9 @@ compares the `t`-power torsion `A♭[t^∞]` with the `ϖ`-power torsion `A[ϖ^�
 
 ## Main results
 
+* `PreTilt.ker_map_eq_torsionBy`: let `A` be reduced, `B` `p`-adically separated and `t : A♭`. If
+  the kernel of `f : A →+* B` is the annihilator of `t♯`, the kernel of `A♭ → B♭` is the
+  annihilator of `t`.
 * `PreTilt.ker_map_mk_torsion'_powers`: if `A` is reduced and `p` stays a nonunit modulo `A[ϖ^∞]`,
   the kernel of `A♭ → (A ⧸ A[ϖ^∞])♭` is `A♭[t^∞]`.
 * `PreTilt.torsion'_powers_le_comap_map`: if a ring homomorphism from `A` to a reduced `p`-adically
@@ -35,6 +38,30 @@ namespace PreTilt
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A] {t : PreTilt A p} {ϖ : A}
+
+/-- **The kernel of a tilted map is an annihilator.** Let `A` be a reduced `p`-adically complete
+ring, `B` a `p`-adically separated ring, `f : A →+* B` and `t : A♭`. If the kernel of `f` is the
+annihilator of the sharp `t♯`, then the kernel of the map of tilts `A♭ → B♭` is the annihilator of
+`t`. -/
+theorem ker_map_eq_torsionBy [IsReduced A] {B : Type*} [CommRing B] [Fact ¬IsUnit (p : B)]
+    [IsHausdorff (span {(p : B)}) B] {f : A →+* B}
+    (hker : ∀ a, f a = 0 ↔ t.untilt * a = 0) :
+    RingHom.ker (map p f) = Submodule.torsionBy (PreTilt A p) (PreTilt A p) t := by
+  have : IsReduced (PreTilt A p) := TauCeti.isReduced_of_perfectRing _ p
+  ext x
+  rw [Submodule.mem_torsionBy_iff, smul_eq_mul, RingHom.mem_ker]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ ext fun n ↦ ?_⟩
+  · rw [← untilt_eq_zero_iff, map_mul]
+    refine (hker _).mp ?_
+    simpa using apply_untilt_eq_of_map_eq (v := (0 : PreTilt A p)) (g := f)
+      (hx.trans (map_zero _).symm)
+  · -- `t` also kills the `p ^ n`-th root `y` of `x`, because the tilt is reduced.
+    set y := (frobeniusEquiv (PreTilt A p) p).symm^[n] x with hy
+    have hty : t * y = 0 := TauCeti.mul_eq_zero_of_mul_pow_eq_zero (k := p ^ n) <| by
+      rw [hy, iterate_frobeniusEquiv_symm_pow_p_pow, hx]
+    have hfy : f y.untilt = 0 := (hker _).mpr <| by
+      rw [← map_mul, hty, untilt_zero]
+    simp only [coeff_map, coeff_eq_mk_untilt_iterate, ModP.map_mk, ← hy, hfy, map_zero]
 
 /-- **The kernel of the tilted projection to the torsion-free quotient.** Let `A` be a reduced
 `p`-adically complete ring, and let `t : A♭` have sharp `t♯` associated to `ϖ`. If `p` is not a
@@ -55,25 +82,11 @@ theorem ker_map_mk_torsion'_powers [IsReduced A] (ht : Associated t.untilt ϖ)
       (Submodule.ker_liftQ_eq_bot _ _ _ hker.ge))
   have := (IsHausdorff.span_natCast_iff
     (S := A ⧸ Submodule.torsion' A A (Submonoid.powers ϖ)) p).mp this
-  -- The sharp of `y` vanishes in the quotient exactly when `t` kills `y`.
-  have key (y : PreTilt A p) :
-      Ideal.Quotient.mk (Submodule.torsion' A A (Submonoid.powers ϖ)) y.untilt = 0 ↔
-        t * y = 0 := by
-    rw [Ideal.Quotient.eq_zero_iff_mem, hT, Submodule.mem_torsionBy_self_iff,
-      ← untilt_eq_zero_iff, map_mul]
-    exact (ht.mul_right y.untilt).eq_zero_iff.symm
-  ext x
-  rw [Submodule.torsion'_powers_eq_torsionBy_of_isReduced t,
-    Submodule.mem_torsionBy_self_iff, RingHom.mem_ker]
-  refine ⟨fun hx ↦ (key x).mp ?_, fun hx ↦ ext fun n ↦ ?_⟩
-  · simpa using apply_untilt_eq_of_map_eq (v := (0 : PreTilt A p))
-      (g := Ideal.Quotient.mk (Submodule.torsion' A A (Submonoid.powers ϖ)))
-      (hx.trans (map_zero _).symm)
-  · -- `t` also kills the `p ^ n`-th root of `x`, because the tilt is reduced.
-    have hn := (key ((frobeniusEquiv (PreTilt A p) p).symm^[n] x)).mpr <|
-      TauCeti.mul_eq_zero_of_mul_pow_eq_zero (k := p ^ n) <| by
-        rw [iterate_frobeniusEquiv_symm_pow_p_pow, hx]
-    simp only [coeff_map, coeff_eq_mk_untilt_iterate, ModP.map_mk, hn, map_zero]
+  rw [Submodule.torsion'_powers_eq_torsionBy_of_isReduced t]
+  -- Both `ϖ` and its unit multiple `t♯` have the annihilator `A[ϖ^∞]`.
+  refine ker_map_eq_torsionBy fun a ↦ ?_
+  rw [Ideal.Quotient.eq_zero_iff_mem, hT, Submodule.mem_torsionBy_self_iff]
+  exact (ht.mul_right a).eq_zero_iff.symm
 
 /-- **The tilt of a ring homomorphism preserves power torsion.** Let `A` and `A'` be `p`-adically
 complete rings in which `p` is not a unit, with `A'` reduced, and let `t : A♭` and `t' : A'♭` have

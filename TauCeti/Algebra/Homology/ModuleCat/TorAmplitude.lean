@@ -11,11 +11,10 @@ public import TauCeti.Algebra.Homology.Monoidal.KFlat.TorAmplitude
 import Mathlib.Algebra.Homology.DerivedCategory.SingleTriangle
 import Mathlib.RingTheory.Flat.CategoryTheory
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.Algebra.Homology.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Homology.ModuleCat.Extend
 import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
-import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
-import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
+import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.GroupTheory.Index.Exact
 
 /-!
@@ -70,25 +69,6 @@ theorem IsPerfect.finiteTorAmplitude {K : DerivedCategory (ModuleCat.{u} A)}
   exact (DerivedCategory.finiteTorAmplitude _).prop_of_iso e
     (torAmplitude_le_finiteTorAmplitude a b _ (torAmplitude_Q_obj_of_flat P))
 
-/-- For a ring homomorphism `f : A →+* S` and a K-flat complex `P` of `A`-modules, the cohomology of
-the base change of `P` to `S`, as an `A`-module, is the cohomology of the derived tensor product of
-`P` with the `A`-module `S`. -/
-private noncomputable def restrictScalarsHomologyComplexBaseChangeIso {S : Type u} [CommRing S]
-    (f : A →+* S) (P : CochainComplex (ModuleCat.{u} A) ℤ) [P.IsKFlat] (n : ℤ) :
-    (ModuleCat.restrictScalars.{u} f).obj (((complexBaseChange f).obj P).homology n) ≅
-      (homologyFunctor (ModuleCat.{u} A) n).obj
-        (((derivedTensor (ModuleCat.{u} A)).obj (Q.obj P)).obj ((singleFunctor _ 0).obj
-          ((ModuleCat.restrictScalars.{u} f).obj (𝟙_ (ModuleCat.{u} S))))) :=
-  ((ModuleCat.restrictScalars.{u} f).mapHomologicalComplexCompHomologyFunctorIso
-      (.up ℤ) n).symm.app ((complexBaseChange f).obj P) ≪≫
-    (HomologicalComplex.homologyFunctor _ _ n).mapIso
-      ((complexBaseChangeCompRestrictScalarsIso f).app P ≪≫
-        HomologicalComplex.tensorBraiding _ P) ≪≫
-    ((homologyFunctorFactors (ModuleCat.{u} A) n).app _).symm ≪≫
-    (homologyFunctor _ n).mapIso
-      ((P.derivedTensorKFlatLeftIso _).symm ≪≫
-        ((derivedTensor _).obj (Q.obj P)).mapIso ((singleFunctorIsoCompQ _ 0).app _).symm)
-
 /-- A perfect object of the derived category of modules over a commutative ring has Tor amplitude
 in `[n, n]` exactly when it is a finitely generated projective module placed in degree `n`. -/
 theorem IsPerfect.torAmplitude_self_iff {K : DerivedCategory (ModuleCat.{u} A)}
@@ -111,9 +91,8 @@ theorem IsPerfect.torAmplitude_self_iff {K : DerivedCategory (ModuleCat.{u} A)}
     let f := algebraMap A I.ResidueField
     have hT := (torAmplitude_iff.1 hQ _ m hm).of_iso
       (restrictScalarsHomologyComplexBaseChangeIso f P m)
-    -- restriction of scalars is faithful, so it reflects zero objects
-    exact ModuleCat.subsingleton_of_isZero <| (IsZero.iff_id_eq_zero _).2 <|
-      (ModuleCat.restrictScalars.{u} f).map_injective (hT.eq_of_src _ _)
+    exact ModuleCat.subsingleton_of_isZero
+      ((ModuleCat.restrictScalars.{u} f).isZero_of_isZero_obj hT)
   obtain ⟨_, _⟩ := P.finite_projective_homology_of_adjacent_subsingleton
     (i := n - 1) (j := n) (k := n + 1) (k' := n + 1 + 1) (by simp) (by simp) (by simp) (by simp)
     (by simp) (fun I _ ↦ hfib I (n - 1) (.inl (by lia))) fun I _ ↦ hfib I (n + 1) (.inr (by lia))
@@ -122,6 +101,20 @@ theorem IsPerfect.torAmplitude_self_iff {K : DerivedCategory (ModuleCat.{u} A)}
       (isoSingleFunctorHomology (Q.obj P) n).symm ≪≫ e⟩⟩
 
 end TauCeti.DerivedDeRham
+
+namespace CochainComplex
+
+/-- A cochain complex of flat modules indexed by `ℕ` that is zero above degree `n`, extended by zero
+to a complex indexed by `ℤ`, has Tor amplitude in `[0, n]`. -/
+theorem torAmplitude_Q_obj_extend_embeddingUpNat {A : Type u} [CommRing A]
+    [HasDerivedCategory.{w} (ModuleCat.{u} A)] {K : CochainComplex (ModuleCat.{u} A) ℕ}
+    [∀ i, Module.Flat A (K.X i)] {n : ℕ} (hK : ∀ i, n < i → IsZero (K.X i)) :
+    torAmplitude (ModuleCat.{u} A) 0 n (Q.obj (K.extend ComplexShape.embeddingUpNat)) :=
+  have := isStrictlyLE_extend_embeddingUpNat hK
+  have := K.flat_extend_X ComplexShape.embeddingUpNat
+  torAmplitude_Q_obj_of_flat _
+
+end CochainComplex
 
 namespace ModuleCat
 

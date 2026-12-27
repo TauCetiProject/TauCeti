@@ -34,6 +34,8 @@ to each other on points: their composite is the `q`-power Frobenius of `P`.
 
 * `AlgebraicGeometry.Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff`: for connected `Y`,
   the stable open and closed subsets of `X ×_k Y` are the preimages of those of `X`.
+* `AlgebraicGeometry.Scheme.isClopen_and_partialFrobenius_preimage_eq_self_iff_snd`: for connected
+  `X`, they are the preimages of the open and closed subsets of `Y`.
 * `AlgebraicGeometry.Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self`: for connected
   `X` and `Y`, a stable open and closed subset of `X ×_k Y` is empty or everything.
 
@@ -143,6 +145,14 @@ theorem isClopen_and_partialFrobenius_preimage_eq_self_iff {W : Set P} :
     ext z
     rw [Set.mem_preimage, Set.mem_preimage, ← Hom.comp_apply, partialFrobenius_fst,
       Set.mem_preimage]
+
+omit [PreconnectedSpace Y] in
+/-- If `X` is connected, the open and closed subsets of `X ×_k Y` stable under the partial Frobenius
+`id × Frob_Y` are the preimages of the open and closed subsets of `Y`. -/
+theorem isClopen_and_partialFrobenius_preimage_eq_self_iff_snd [PreconnectedSpace X] {W : Set P} :
+    IsClopen W ∧ partialFrobenius h ha ⁻¹' W = W ↔ ∃ W₀, IsClopen W₀ ∧ snd ⁻¹' W₀ = W := by
+  rw [← partialFrobenius_flip_preimage_eq_self_iff,
+    isClopen_and_partialFrobenius_preimage_eq_self_iff]
 
 /-- **The quotient of a product by a partial Frobenius is connected.** If `X` and `Y` are connected
 schemes over a finite field `k`, an open and closed subset of `X ×_k Y` stable under the partial
