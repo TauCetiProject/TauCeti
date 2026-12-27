@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
+public import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Generic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Spreading out smoothness from the generic fibre
