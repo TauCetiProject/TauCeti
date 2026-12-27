@@ -110,10 +110,9 @@ theorem contMDiff [FiniteDimensional ℝ E] (h : IsWeinsteinHandleAt σ α Z p k
 /-- The Liouville field of a Weinstein handle is a Liouville vector field of its symplectic form,
 `L_Z σ = σ`. -/
 theorem isLiouvilleVectorField [FiniteDimensional ℝ E] (h : IsWeinsteinHandleAt σ α Z p k) :
-    IsLiouvilleVectorField σ.val Z := by
-  have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-    (h.contMDiff.mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, h.interior_eq])
-  rwa [h.mextDeriv_eq] at this
+    IsLiouvilleVectorField σ.val Z :=
+  isLiouvilleVectorField_of_interior_eq (α.isSmoothForm.of_le (by simp))
+    (h.contMDiff.mdifferentiable (by simp)) h.mextDeriv_eq h.interior_eq
 
 /-- **The index of a Weinstein handle is at most half the dimension**, on a Hausdorff manifold
 without boundary. -/

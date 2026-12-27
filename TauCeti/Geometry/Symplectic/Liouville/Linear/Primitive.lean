@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
-public import TauCeti.Geometry.Symplectic.Liouville.Linear
+public import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
 /-!

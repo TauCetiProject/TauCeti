@@ -40,7 +40,8 @@ space. The norm bounds for exponentials in a general normed algebra live in
 * `ContinuousLinearMap.hasDerivAt_exp_smul_apply`, `ContinuousLinearMap.apply_exp_smul_apply`: the
   orbit `t ↦ exp (t • A) z` has derivative `exp (t • A) (A z)`, and `A` commutes with `exp (t • A)`.
 * `ContinuousLinearMap.comp_exp_of_comp_eq`: a bounded operator intertwining `A` with `B`
-  intertwines `exp A` with `exp B`.
+  intertwines `exp A` with `exp B`, and so maps the orbits `exp (t • A) x` to those of `B`
+  (`ContinuousLinearMap.apply_exp_smul_apply_of_comp_eq`).
 * `ContinuousLinearMap.expEquiv`: the exponential of a bounded operator as a continuous linear
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
@@ -152,6 +153,13 @@ theorem comp_exp_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜
   have hB := (exp_series_hasSum_exp' (𝕂 := 𝕜) B).mapL ((compL 𝕜 X Y Y).flip ι)
   simp only [compL_apply, flip_apply, comp_smul, smul_comp, hpow] at hA hB
   exact hA.unique hB
+
+/-- A bounded operator `T` intertwining `A` with `B`, `T ∘ A = B ∘ T`, maps the orbits of the linear
+flow of `A` to those of `B`. -/
+theorem apply_exp_smul_apply_of_comp_eq {Y : Type*} [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+    [CompleteSpace Y] {T : X →L[𝕜] Y} {A : X →L[𝕜] X} {B : Y →L[𝕜] Y} (h : T ∘L A = B ∘L T)
+    (t : 𝕜) (x : X) : T (exp (t • A) x) = exp (t • B) (T x) :=
+  congr($(T.comp_exp_of_comp_eq (A := t • A) (B := t • B) (by rw [comp_smul, h, smul_comp])) x)
 
 /-- The exponential of a block sum `A ⊕ B` on an `L^p` product is the block sum of the
 exponentials. -/

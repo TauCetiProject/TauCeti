@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.ODE.Linear
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
-public import TauCeti.Geometry.Symplectic.Liouville.LinearPrimitive
+public import TauCeti.Geometry.Symplectic.Liouville.Linear.Primitive
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Exponential
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace

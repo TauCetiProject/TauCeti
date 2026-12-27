@@ -190,11 +190,6 @@ section Intertwining
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] {T : X →L[ℝ] Y}
   {A : X →L[ℝ] X} {B : Y →L[ℝ] Y} {v : X}
 
-private theorem apply_exp_smul_apply_of_comp_eq (h : T ∘L A = B ∘L T) (t : ℝ) (v : X) :
-    T (exp (t • A) v) = exp (t • B) (T v) :=
-  congr($(T.comp_exp_of_comp_eq (A := t • A) (B := t • B)
-    (by rw [comp_smul, h, smul_comp])) v)
-
 /-- A bounded operator `T` intertwining `A` with `B`, for instance an operator commuting with
 `A = B`, maps the stable subspace of `A` into that of `B`. -/
 theorem apply_mem_stableSubspace_of_comp_eq (h : T ∘L A = B ∘L T) (hv : v ∈ A.stableSubspace) :

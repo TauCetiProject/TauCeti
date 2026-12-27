@@ -402,10 +402,9 @@ theorem exists_hasContractibleClosedCharacteristic_image_flowOf (h : IsLiouville
     ∃ t ∈ Ioo (-T) T, ω.HasContractibleClosedCharacteristic (flowOf Z t '' U)
       (fun x ↦ Real.log (liouvilleRadialCoordinate Z W x)) T := by
   have hZs := h.contMDiff_of_interior_eq hZ
-  have hZσ : IsLiouvilleVectorField ω.val Z := by
-    have := isLiouvilleVectorField_mextDeriv_of_interior_eq (α.isSmoothForm.of_le (by simp))
-      (hZs.mdifferentiable (by simp)) (by rw [h.mextDeriv_eq, hZ])
-    rwa [h.mextDeriv_eq] at this
+  have hZσ : IsLiouvilleVectorField ω.val Z :=
+    isLiouvilleVectorField_of_interior_eq (α.isSmoothForm.of_le (by simp))
+      (hZs.mdifferentiable (by simp)) h.mextDeriv_eq hZ
   -- The band `0 < log r < 2T` lies outside `W`, where `log r` is smooth.
   have hband (x : M) (hx : Real.log (liouvilleRadialCoordinate Z W x) ∈ Ioo (T - T) (T + T)) :
       x ∉ W := by
