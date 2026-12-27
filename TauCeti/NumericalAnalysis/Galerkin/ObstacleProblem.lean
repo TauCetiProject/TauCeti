@@ -27,8 +27,8 @@ Poincaré inequality enters and the constants do not depend on `Ω`.
 
 ## References
 
-* S. Bartels, *Numerical Approximation of Partial Differential Equations*, Springer, 2016,
-  Theorems 5.7 and 5.8.
+* S. Bartels, *Numerical Methods for Nonlinear Partial Differential Equations*, Springer Series
+  in Computational Mathematics 47, Springer, 2015, Theorems 5.7 and 5.8, pp. 138–139.
 * R. S. Falk, *Error estimates for the approximation of a class of variational inequalities*,
   Math. Comp. 28 (1974), 963–971.
 -/

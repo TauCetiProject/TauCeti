@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 public import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Conformity
 import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Interpolation
 
 /-!
@@ -38,11 +37,30 @@ orders `0` and `1` can be summed in this way, since a Lagrange function is in ge
 public section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
 variable {d : ℕ} [NeZero d] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+omit [NeZero d] in
+/-- Cellwise bounds `‖F_K‖ ≤ C h_K ^ m |u|_{s+1,p,K}` of the restrictions `F_K` of a class `F` give
+the bound `‖F‖ ≤ C h ^ m |u|_{s+1,p}` on the mesh domain. -/
+private theorem norm_le_mul_meshSize_pow_mul_of_forall_cellOpen {E : Type*} [NormedAddCommGroup E]
+    {M : SimplicialMesh d} {s : ℕ} {u : Wkp volume M.domainOpens p (s + 1)} {C : ℝ≥0}
+    (m : ℕ) {F : Lp E p (volume.restrict (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))))}
+    {FK : ∀ i, Lp E p (volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d))))}
+    (hF : ∀ i, FK i =ᵐ[volume.restrict (M.cell i).cellOpen] F)
+    (h : ∀ i, ‖FK i‖ ≤ C * (M.cell i).cellDiam ^ m *
+      ‖Wkp.iteratedGradient s (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)‖) :
+    ‖F‖ ≤ C * M.meshSize ^ m * ‖Wkp.iteratedGradient s u‖ := by
+  have hh := M.meshSize_nonneg
+  refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
+  refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le (hF i)
+    (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) ((h i).trans ?_)
+  have hK := (M.cell i).cellDiam_nonneg
+  gcongr
+  exact (M.cell i).cellDiam_def ▸ M.diam_le_meshSize i
 
 /-- **Interpolation error on the mesh domain.** Let `1 ≤ k`, `s ≤ k`, `1 ≤ p ≤ ∞`, and let
 `d < (s + 1) p`, or `p = 1` and `d ≤ s + 1`. For every real `σ` there is `C ≥ 0` such that for every
@@ -66,35 +84,22 @@ theorem exists_norm_value_sub_le_and_norm_gradient_sub_le_of_eqOn_globalNodes (�
   obtain ⟨C, hC, hCM⟩ := exists_globalInterpolation_norm_value_add_mul_norm_gradient_le
     (d := d) (p := p) σ hk hs hsob
   refine ⟨C, hC, fun M hM u f v hf hu hv hvf V hV => ?_⟩
-  have hh := M.meshSize_nonneg
-  have hdiam (i : Fin M.numCells) : (M.cell i).cellDiam ≤ M.meshSize :=
-    (M.cell i).cellDiam_def ▸ M.diam_le_meshSize i
   obtain rfl := (M.coe_lagrangeEquivW1p_eq_iff ⟨v, hv⟩ V).2 hV
+  lift C to ℝ≥0 using hC
+  have hb (i) := Wkp.seminorm_succ_self_apply (p := p) s le_rfl
+      (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u) ▸
+    hCM M u hf hu ⟨v, hv⟩ hvf i (hM i)
   rw [Wkp.seminorm_succ_self_apply]
   constructor
-  · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
+  · refine norm_le_mul_meshSize_pow_mul_of_forall_cellOpen (s + 1)
+      (FK := fun i => W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) _))
+      (fun i => W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) _) fun i => ?_
     have hK := (M.cell i).cellDiam_nonneg
-    have hb := hCM M u hf hu ⟨v, hv⟩ hvf i (hM i)
-    rw [Wkp.seminorm_succ_self_apply] at hb
-    refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
-      (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) _)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u)
-      ((le_of_add_le_of_nonneg_left hb (by positivity)).trans ?_)
-    gcongr
-    exact hdiam i
-  · refine M.norm_le_mul_norm_of_forall_cellOpen (by positivity) fun i => ?_
-    have hK := (M.cell i).cellDiam_pos
-    have hb := hCM M u hf hu ⟨v, hv⟩ hvf i (hM i)
-    rw [Wkp.seminorm_succ_self_apply] at hb
-    refine Lp.eLpNorm_le_mul_eLpNorm_of_norm_le
-      (W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _)
-      (Wkp.iteratedGradient_restrictL_ae (M.cellOpen_le_domainOpens i) s u) ?_
-    calc _ ≤ C * (M.cell i).cellDiam ^ s *
-          ‖Wkp.iteratedGradient s (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)‖ :=
-          le_of_mul_le_mul_left ((le_of_add_le_of_nonneg_right hb
-            (norm_nonneg _)).trans_eq (by ring)) hK
-      _ ≤ _ := by
-        gcongr
-        exact hdiam i
+    exact le_of_add_le_of_nonneg_left (hb i) (by positivity)
+  · refine norm_le_mul_meshSize_pow_mul_of_forall_cellOpen s
+      (FK := fun i => W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) _))
+      (fun i => W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) _) fun i => ?_
+    exact le_of_mul_le_mul_left ((le_of_add_le_of_nonneg_right (hb i)
+      (norm_nonneg _)).trans_eq (by ring)) (M.cell i).cellDiam_pos
 
 end TauCeti

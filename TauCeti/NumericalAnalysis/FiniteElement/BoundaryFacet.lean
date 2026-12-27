@@ -407,30 +407,20 @@ theorem sharesFacet_of_closedInterior_faceOpposite_eq {i i' : Fin M.numCells} {j
     ncard_range_of_injective ((M.cell i).faceOpposite j).independent.injective, Nat.card_fin,
     Nat.sub_add_cancel NeZero.one_le]
 
-/-- Another cell with all vertices of a facet of the cell `i` shares a facet with `i`: it does not
-have the remaining vertex, since the open cells are disjoint. -/
+/-- Another cell with all vertices of a facet of the cell `i` shares a facet with `i`: the two cells
+meet in a closed facet of `i`, which is then this one. -/
 theorem sharesFacet_of_range_faceOpposite_subset {i i' : Fin M.numCells} {j : Fin (d + 1)}
     (hi : i' ≠ i) (hF : range ((M.cell i).faceOpposite j).points ⊆ range (M.cell i').points) :
     M.SharesFacet i i' := by
-  have hj : (M.cell i).points j ∉ range (M.cell i').points := fun hj => by
-    have hsub : (M.cell i).closedInterior ⊆ (M.cell i').closedInterior := by
-      rw [← Affine.Simplex.convexHull_eq_closedInterior,
-        ← Affine.Simplex.convexHull_eq_closedInterior]
-      refine convexHull_mono (range_subset_iff.2 fun l => ?_)
-      by_cases hl : l = j
-      · rwa [hl]
-      · exact hF (by rw [Affine.Simplex.range_faceOpposite_points]; exact ⟨l, hl, rfl⟩)
-    obtain ⟨x, hx⟩ := (M.cell i).interior_closedInterior_nonempty finrank_euclideanSpace_fin
-    exact disjoint_left.mp (M.disjoint_interior_closedInterior hi) (interior_mono hsub hx) hx
-  refine M.sharesFacet_of_closedInterior_faceOpposite_eq (j := j) ?_
-  rw [← Affine.Simplex.convexHull_eq_closedInterior, M.conforming]
-  congr 1
-  refine Subset.antisymm (subset_inter ?_ hF) ?_
-  · rw [Affine.Simplex.range_faceOpposite_points]
-    exact image_subset_range _ _
-  · rintro _ ⟨⟨l, rfl⟩, hl⟩
-    rw [Affine.Simplex.range_faceOpposite_points]
-    exact ⟨l, fun hlj => hj (hlj ▸ hl), rfl⟩
+  obtain ⟨a, ha⟩ := M.exists_closedInterior_inter_subset_faceOpposite hi.symm
+  have hF' := M.closedInterior_faceOpposite_subset_iff.2 hF
+  have hFa' := subset_inter ((M.cell i).closedInterior_faceOpposite_subset_closedInterior j) hF'
+  -- The facet opposite `j` lies in the one opposite `a`, so they agree.
+  obtain rfl : a = j := by
+    by_contra haj
+    exact (M.cell i).point_mem_closedInterior_faceOpposite_iff.1
+      (ha (hFa' ((M.cell i).point_mem_closedInterior_faceOpposite_iff.2 haj))) rfl
+  exact M.sharesFacet_of_closedInterior_faceOpposite_eq (hFa'.antisymm ha)
 
 omit [NeZero d] in
 open MeasureTheory in

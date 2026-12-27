@@ -331,27 +331,8 @@ theorem sharesFacet_iff_exists_neighborFacet_eq_some {i j : Fin M.numCells} :
     obtain ⟨b, hb⟩ := (M.cell j).exists_range_faceOpposite_points_eq_of_ncard_eq
       (fun _ hx => M.mem_cellVertices.1 (Finset.mem_inter.1 hx).2) h
     exact ⟨a, b, M.neighborFacet_eq_some_iff.2 ⟨hne, hb.trans ha.symm⟩⟩
-  · -- The vertices of `i` other than `a` are common, and `a` is not.
-    have hcard := Finset.card_sdiff_add_card_inter (M.cellVertices i) (M.cellVertices j)
-    rw [card_cellVertices] at hcard
-    rw [sharesFacet_iff_card_inter]
-    have hsub := (M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)).2
-    suffices M.cellVertices i \ M.cellVertices j = {(M.cell i).points a} by
-      rw [this, Finset.card_singleton] at hcard
-      omega
-    ext x
-    simp only [Finset.mem_sdiff, mem_cellVertices, Finset.mem_singleton]
-    refine ⟨?_, ?_⟩
-    · rintro ⟨⟨l, rfl⟩, hl⟩
-      by_contra hla
-      refine hl (hsub ?_)
-      rw [range_faceOpposite_points]
-      exact mem_image_of_mem _ fun hal => hla (congrArg _ hal)
-    · rintro rfl
-      refine ⟨mem_range_self a, fun ⟨m, hm⟩ =>
-        (M.cell i).points_notMem_affineSpan_faceOpposite a (closedInterior_subset_affineSpan ?_)⟩
-      rw [← M.closedInterior_inter_eq_of_neighborFacet_eq_some h]
-      exact ⟨(M.cell i).point_mem_closedInterior a, hm ▸ (M.cell j).point_mem_closedInterior m⟩
+  · obtain ⟨hne, hsub⟩ := M.neighbor_eq_some_iff.1 (M.neighbor_eq_some_of_neighborFacet_eq_some h)
+    exact M.sharesFacet_of_range_faceOpposite_subset hne hsub
 
 /-- In dimension one a facet is a point, so any cell containing a point of a facet of another cell
 has that facet. -/

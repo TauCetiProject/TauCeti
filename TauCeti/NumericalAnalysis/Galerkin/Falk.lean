@@ -12,9 +12,9 @@ public import Mathlib.Analysis.Normed.Operator.Bilinear
 # Falk's estimate for variational inequalities
 
 Let `A : V →L[ℝ] StrongDual ℝ V` be a bounded bilinear form on a real seminormed space, coercive
-with constant `α > 0`, and let `f` be a bounded linear functional. If `u` solves the
-variational inequality `f (v - u) ≤ A u (v - u)` for all `v ∈ K` and `u_h` solves it on a second
-set `K_h` (possibly outside `K`), then for all `v ∈ K` and `v_h ∈ K_h`
+with constant `α`, and let `f` be a linear functional. In the classical setting `α > 0` and `f` is
+bounded. If then `u` solves the variational inequality `f (v - u) ≤ A u (v - u)` for all `v ∈ K` and
+`u_h` solves it on a second set `K_h` (possibly outside `K`), then for all `v ∈ K` and `v_h ∈ K_h`
 
   `(α / 2) ‖u - u_h‖² ≤ ‖A u - f‖ (‖u_h - v‖ + ‖u - v_h‖) + (‖A‖² / (2 α)) ‖u - v_h‖²`.
 
@@ -38,8 +38,8 @@ for `A` also allow `α = 0`, where `‖A‖² / (2 α) = 0` and they hold trivia
 
 ## References
 
-* S. Bartels, *Numerical Approximation of Partial Differential Equations*, Springer, 2016,
-  Theorem 5.7 and Remark 5.4.
+* S. Bartels, *Numerical Methods for Nonlinear Partial Differential Equations*, Springer Series
+  in Computational Mathematics 47, Springer, 2015, Theorem 5.7, p. 138, and Remark 5.4, p. 139.
 * R. S. Falk, *Error estimates for the approximation of a class of variational inequalities*,
   Math. Comp. 28 (1974), 963–971.
 

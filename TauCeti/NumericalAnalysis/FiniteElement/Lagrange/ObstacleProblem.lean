@@ -36,8 +36,8 @@ above the nodal interpolant `I_h χ` at the vertices and hence everywhere.
 
 ## References
 
-* S. Bartels, *Numerical Approximation of Partial Differential Equations*, Springer, 2016,
-  Theorem 5.8.
+* S. Bartels, *Numerical Methods for Nonlinear Partial Differential Equations*, Springer Series
+  in Computational Mathematics 47, Springer, 2015, Theorem 5.8, p. 139.
 * R. S. Falk, *Error estimates for the approximation of a class of variational inequalities*,
   Math. Comp. 28 (1974), 963–971.
 -/
@@ -51,28 +51,28 @@ namespace TauCeti
 
 open PDE
 
-variable {d : ℕ}
+variable {d : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- The convex set of the piecewise linear discretization of the obstacle problem: the functions of
-`H¹₀(Ω)` represented by a continuous piecewise linear function on the mesh `M` that lies above the
-obstacle `χ` at the vertices of the mesh. -/
+`W^{1,p}_0(Ω)` represented by a continuous piecewise linear function on the mesh `M` that lies above
+the obstacle `χ` at the vertices of the mesh. The obstacle problem for `-Δ` is the case `p = 2`. -/
 def discreteObstacleSet (Ω : Opens (EuclideanSpace ℝ (Fin d))) (M : SimplicialMesh d)
-    (χ : EuclideanSpace ℝ (Fin d) → ℝ) : Set (W1p0 volume Ω 2) :=
+    (χ : EuclideanSpace ℝ (Fin d) → ℝ) : Set (W1p0 volume Ω p) :=
   {v | ∃ w ∈ M.lagrangeSpace 1,
-    W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] w ∧
+    W1p.value (v : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] w ∧
       ∀ i a, χ ((M.cell i).points a) ≤ w ((M.cell i).points a)}
 
 @[simp]
 theorem mem_discreteObstacleSet {Ω : Opens (EuclideanSpace ℝ (Fin d))} {M : SimplicialMesh d}
-    {χ : EuclideanSpace ℝ (Fin d) → ℝ} {v : W1p0 volume Ω 2} :
+    {χ : EuclideanSpace ℝ (Fin d) → ℝ} {v : W1p0 volume Ω p} :
     v ∈ discreteObstacleSet Ω M χ ↔ ∃ w ∈ M.lagrangeSpace 1,
-      W1p.value (v : W1p volume Ω 2) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] w ∧
+      W1p.value (v : W1p volume Ω p) =ᵐ[volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))] w ∧
         ∀ i a, χ ((M.cell i).points a) ≤ w ((M.cell i).points a) :=
   Iff.rfl
 
 /-- The set of the discrete obstacle problem is convex. -/
 theorem convex_discreteObstacleSet {Ω : Opens (EuclideanSpace ℝ (Fin d))} {M : SimplicialMesh d}
-    {χ : EuclideanSpace ℝ (Fin d) → ℝ} : Convex ℝ (discreteObstacleSet Ω M χ) := by
+    {χ : EuclideanSpace ℝ (Fin d) → ℝ} : Convex ℝ (discreteObstacleSet (p := p) Ω M χ) := by
   rintro v ⟨v', hv', hvv', hv⟩ w ⟨w', hw', hww', hw⟩ a b ha hb hab
   refine ⟨a • v' + b • w', add_mem (Submodule.smul_mem _ a hv') (Submodule.smul_mem _ b hw'), ?_,
     fun i l => convex_Ici (χ ((M.cell i).points l)) (hv i l) (hw i l) ha hb hab⟩
@@ -103,7 +103,8 @@ lie below some function of `H¹₀`, and let `X ∈ H¹` be represented by its p
 interpolant. For `u_h` in the discrete obstacle set there is `v ∈ H¹₀`
 above the obstacle, namely `max u_h χ`, with `‖u_h - v‖ ≤ ‖G - X‖` in `L²`. -/
 private theorem exists_mem_obstacleSet_norm_value_sub_le {M : SimplicialMesh d}
-    {χ x' : EuclideanSpace ℝ (Fin d) → ℝ} (hne : (obstacleSet volume M.domainOpens χ).Nonempty)
+    {χ x' : EuclideanSpace ℝ (Fin d) → ℝ}
+    (hne : (obstacleSet (p := 2) volume M.domainOpens χ).Nonempty)
     {G X : W1p volume M.domainOpens 2}
     (hG : W1p.value G =ᵐ[volume.restrict M.domainOpens] χ) (hx' : x' ∈ M.lagrangeSpace 1)
     (hxχ : EqOn x' χ (M.globalNodes 1))
@@ -113,7 +114,7 @@ private theorem exists_mem_obstacleSet_norm_value_sub_le {M : SimplicialMesh d}
       ‖W1p.value ((uh : W1p volume M.domainOpens 2) - (v : W1p volume M.domainOpens 2))‖ ≤
         ‖W1p.value (G - X)‖ := by
   obtain ⟨w, hw, huw, hχw⟩ := huh
-  obtain ⟨v, hv, hvmax⟩ := exists_mem_obstacleSet_value_ae_eq_max hne hG uh
+  obtain ⟨v, hv, hvmax⟩ := exists_mem_obstacleSet_value_ae_eq_max (by norm_num) hne hG uh
   refine ⟨v, hv, Lp.norm_le_norm_of_ae_le ?_⟩
   filter_upwards [hvmax, huw, hG, hX, W1p.value_sub_ae G X,
     W1p.value_sub_ae (uh : W1p volume M.domainOpens 2) (v : W1p volume M.domainOpens 2)]

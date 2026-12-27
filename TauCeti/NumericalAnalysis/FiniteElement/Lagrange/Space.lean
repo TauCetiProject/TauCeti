@@ -566,7 +566,7 @@ theorem finrank_lagrangeSpace (hk : 0 < k) :
 
 /-! ### Piecewise linear functions and their vertex values -/
 
-/-- The vertices of the cells are the global nodes of degree one. -/
+/-- Every vertex of a cell is a global node of degree one. -/
 theorem points_mem_globalNodes_one (i : Fin M.numCells) (a : Fin (d + 1)) :
     (M.cell i).points a ∈ M.globalNodes 1 :=
   M.range_node_subset_globalNodes 1 i ((M.cell i).range_node_one ▸ mem_range_self a)

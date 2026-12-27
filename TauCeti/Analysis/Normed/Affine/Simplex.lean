@@ -194,8 +194,8 @@ theorem closedInterior_faceOpposite_subset_closure_setOf_coord_pos {n : ℕ} [Ne
   filter_upwards [Ioo_mem_nhdsGT one_pos] with ε hε
   have hn : (0 : ℝ) < n := Nat.cast_pos.mpr (NeZero.pos n)
   refine ⟨?_, fun j hj ↦ ?_⟩
-  · rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring, hxi, hc, ite_eq_left rfl, mul_zero,
-      mul_zero, add_zero]
+  · rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring, hxi, hc]
+    simp
   · rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_ring, hc, ite_eq_right hj]
     exact add_pos_of_nonneg_of_pos (mul_nonneg (sub_nonneg.mpr hε.2.le) (hx0 j))
       (mul_pos hε.1 (inv_pos.mpr hn))
