@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Distribution.TemperateGrowth
-import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.DyadicPartition
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
@@ -36,26 +35,16 @@ smoothness by `m`.
   `ContDiffBump.exists_mul_inhomogeneousLittlewoodPaley_eq_one_add_norm_sq_rpow_mul`. Being a
   statement about symbols, it also applies to Fourier series, where the symbols are sampled at the
   integer points.
-* `TemperedDistribution.exists_fourierMultiplierCLM_compL_littlewoodPaleyBlock_eq`: there is `C`
-  such that for every `j` the operator `g(D) Δⱼ` factors as `T_{σⱼ} Δⱼ`, where `T_{σⱼ}` is the
-  Fourier multiplier by a Schwartz symbol `σⱼ` whose kernel satisfies `‖𝓕⁻ σⱼ‖₁ ≤ C W 2^{jm}`
-  when `W` is a constant in the symbol estimates of `g` of order at most `dim E + 1`; `C` depends
-  neither on `g` nor on `W`. The
-  symbol is `σⱼ = Ψⱼ g` for the enlarged cutoff `Ψⱼ` (`ContDiffBump.enlargedLittlewoodPaley`),
-  which equals `1` on the support of the piece `ψⱼ`. The kernel bound is
-  `TauCeti.IsDyadicFamily.exists_integral_norm_fourierInv_smul_le` for the dyadic family of
-  enlarged cutoffs (`ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`).
 * `TemperedDistribution.exists_fourierMultiplierCLM_littlewoodPaleyBlock_eq_and_norm_le`: the
-  localized estimates themselves. A Fourier multiplier with Schwartz symbol `σ` is the convolution
-  with `𝓕⁻ σ`, so Young's inequality bounds it on every `Lᵖ` by `‖𝓕⁻ σ‖₁`; applied to `Δⱼ u`, the
-  factorization gives `‖g(D) Δⱼ u‖_p ≤ C W 2^{jm} ‖Δⱼ u‖_p` whenever `Δⱼ u` is an `Lᵖ` function.
-  The corresponding `Lᵖ` estimate for the blocks of any smooth dyadic family
-  (`TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le`) covers
-  the enlarged Littlewood–Paley blocks, through
-  `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`.
-* `TemperedDistribution.exists_besselPotential_compL_littlewoodPaleyBlock_eq` and
-  `TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`: the
-  corresponding statements for the Bessel potential `J^s`, whose symbol is of order `s`
+  localized estimates themselves, `‖g(D) Δⱼ u‖_p ≤ C W 2^{jm} ‖Δⱼ u‖_p` whenever `Δⱼ u` is an `Lᵖ`
+  function, where `W` is a constant in the symbol estimates of `g` of order at most `dim E + 1` and
+  `C` depends neither on `g` nor on `W`. The enlarged cutoffs `Ψⱼ`
+  (`ContDiffBump.enlargedLittlewoodPaley`) equal `1` on the support of the pieces `ψⱼ`, so
+  `Δⱼ u = Ψⱼ(D) Δⱼ u`, and the estimate is the one for the blocks of a smooth dyadic family
+  (`TauCeti.IsDyadicFamily.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le`)
+  applied to `ContDiffBump.isDyadicFamily_enlargedLittlewoodPaley`.
+* `TemperedDistribution.exists_besselPotential_littlewoodPaleyBlock_eq_and_norm_le`: the
+  corresponding estimate for the Bessel potential `J^s`, whose symbol is of order `s`
   (`TauCeti.exists_norm_iteratedFDeriv_ofReal_one_add_norm_sq_rpow_half_le`).
 * `TauCeti.IsDyadicFamily.exists_besselPotential_fourierMultiplierCLM_eq_and_norm_le`: the estimate
   `‖J^s ψⱼ(D) f‖_p ≤ C 2^{js} ‖f‖_p` for the blocks of any smooth dyadic family.
@@ -155,39 +144,6 @@ namespace TemperedDistribution
 
 variable [NormedSpace ℂ F] (φ : ContDiffBump (0 : E))
 
-/-- **Fourier multipliers on Littlewood–Paley blocks.** For every real `m` there is a constant `C`
-with the following property. Let `g` be a function of temperate growth with the symbol estimates
-`‖D^i g ξ‖ ≤ W (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)` of order `m` for `i ≤ n + 1`, where `n = dim E`. For
-every `j` the Fourier multiplier `g(D)`, applied after the Littlewood–Paley block `Δⱼ`, is the
-Fourier multiplier by a Schwartz symbol `σⱼ` applied after `Δⱼ`, where the kernel of `σⱼ` satisfies
-
-`∫ ‖𝓕⁻ σⱼ x‖ dx ≤ C W 2^{jm}`.
-
-The symbol `σⱼ` is `g` cut off to the frequencies of `Δⱼ` by the enlarged cutoff `Ψⱼ`, and the
-factorization `g(D) Δⱼ = T_{σⱼ} Δⱼ` holds because `Ψⱼ ψⱼ = ψⱼ`. -/
-theorem exists_fourierMultiplierCLM_compL_littlewoodPaleyBlock_eq (m : ℝ) :
-    ∃ C, ∀ {g : E → ℂ} {W : ℝ}, g.HasTemperateGrowth →
-      (∀ i ≤ finrank ℝ E + 1, ∀ ξ,
-        ‖iteratedFDeriv ℝ i g ξ‖ ≤ W * (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)) →
-      ∀ j : ℕ, ∃ σ : 𝓢(E, ℂ),
-        fourierMultiplierCLM F g ∘L littlewoodPaleyBlock F φ j =
-            fourierMultiplierCLM F σ ∘L littlewoodPaleyBlock F φ j ∧
-          ∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * W * (2 ^ j) ^ m := by
-  obtain ⟨C, hC⟩ := φ.exists_mul_inhomogeneousLittlewoodPaley_eq m
-  refine ⟨C, fun {g W} hg hgW j ↦ ?_⟩
-  obtain ⟨σ, hσ, hσC⟩ := hC hg.1 hgW j
-  refine ⟨σ, ?_, hσC⟩
-  -- Both sides are Fourier multipliers; their symbols agree since `σⱼ ψⱼ = g ψⱼ`.
-  rw [littlewoodPaleyBlock_eq_fourierMultiplierCLM,
-    fourierMultiplierCLM_compL_fourierMultiplierCLM
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) hg,
-    fourierMultiplierCLM_compL_fourierMultiplierCLM
-      (φ.hasTemperateGrowth_ofReal_inhomogeneousLittlewoodPaley j) σ.hasTemperateGrowth]
-  congr 1
-  funext ξ
-  simp only [Pi.mul_apply]
-  linear_combination -(hσ ξ)
-
 /-- **Fourier multipliers of Littlewood–Paley blocks in `Lᵖ`.** For every real `m` there is a
 constant `C ≥ 0`, depending only on `m` and `φ`, with the following property. Let `g` be a function
 of temperate growth with the symbol estimates `‖D^i g ξ‖ ≤ W (1 + ‖ξ‖ ^ 2) ^ ((m - i) / 2)` of
@@ -205,35 +161,17 @@ theorem exists_fourierMultiplierCLM_littlewoodPaleyBlock_eq_and_norm_le [Complet
       ∃ h : Lp F p (volume : Measure E),
         fourierMultiplierCLM F g (littlewoodPaleyBlock F φ j u) = h ∧
           ‖h‖ ≤ C * W * 2 ^ (m * j) * ‖f‖ := by
-  obtain ⟨C, hC⟩ := exists_fourierMultiplierCLM_compL_littlewoodPaleyBlock_eq (F := F) φ m
-  refine ⟨max C 0, le_max_right _ _, fun {g W} hg hgW {p} _ j u f hf ↦ ?_⟩
-  have hW : 0 ≤ W :=
-    TauCeti.nonneg_of_forall_norm_le_mul_one_add_norm_sq_rpow (hgW 0 (Nat.zero_le _))
-  obtain ⟨σ, hσ, hσC⟩ := hC hg hgW j
-  obtain ⟨h, hh, hhf⟩ := exists_fourierMultiplierCLM_eq_and_norm_le σ f
-  refine ⟨h, ?_, ?_⟩
-  · rw [← ContinuousLinearMap.comp_apply, hσ, ContinuousLinearMap.comp_apply, hf, hh]
-  · have h2 : ((2 : ℝ) ^ j) ^ m = 2 ^ (m * j) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul zero_le_two, mul_comm]
-    calc ‖h‖ ≤ (∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖) * ‖f‖ := hhf
-      _ ≤ max C 0 * W * 2 ^ (m * j) * ‖f‖ := by
-        rw [← h2]
-        gcongr
-        exact hσC.trans (by gcongr; exact le_max_left _ _)
-
-/-- **Bessel potentials on Littlewood–Paley blocks.** There is a constant `C` such that for every
-`j` the Bessel potential `J^s` of order `s`, applied after the Littlewood–Paley block `Δⱼ`, is the
-Fourier multiplier by a Schwartz symbol `σⱼ` applied after `Δⱼ`, where the kernel of `σⱼ` satisfies
-
-`∫ ‖𝓕⁻ σⱼ x‖ dx ≤ C 2^{js}`. -/
-theorem exists_besselPotential_compL_littlewoodPaleyBlock_eq (s : ℝ) :
-    ∃ C, ∀ j : ℕ, ∃ σ : 𝓢(E, ℂ),
-      besselPotential E F s ∘L littlewoodPaleyBlock F φ j =
-          fourierMultiplierCLM F σ ∘L littlewoodPaleyBlock F φ j ∧
-        ∫ x, ‖𝓕⁻ (σ : E → ℂ) x‖ ≤ C * (2 ^ j) ^ s := by
-  obtain ⟨C, hC⟩ := exists_fourierMultiplierCLM_compL_littlewoodPaleyBlock_eq (F := F) φ s
-  obtain ⟨hg, W, hW⟩ := hasTemperateGrowth_and_exists_norm_iteratedFDeriv_besselSymbol_le (E := E) s
-  exact ⟨C * W, hC hg hW⟩
+  obtain ⟨L, hL⟩ := φ.exists_inhomogeneousLittlewoodPaley_mul_eq_zero φ
+  have hΨ := φ.isDyadicFamily_enlargedLittlewoodPaley L
+  obtain ⟨C, hC₀, hC⟩ :=
+    hΨ.exists_fourierMultiplierCLM_fourierMultiplierCLM_eq_and_norm_le (F := F) m
+  refine ⟨C, hC₀, fun {g W} hg hgW {p} _ j u f hf ↦ ?_⟩
+  -- The enlarged block `Ψⱼ(D)` fixes `Δⱼ u = f`.
+  have hfix : fourierMultiplierCLM F (fun ξ ↦ (φ.enlargedLittlewoodPaley L j ξ : ℂ))
+      (f : 𝓢'(E, F)) = f := by
+    rw [← hf, ← enlargedLittlewoodPaleyBlock_apply,
+      enlargedLittlewoodPaleyBlock_littlewoodPaleyBlock φ hL]
+  simpa only [hf, hfix] using hC hg hgW j f
 
 /-- **Bessel potentials of Littlewood–Paley blocks in `Lᵖ`.** There is a constant `C ≥ 0`,
 depending only on `s` and `φ`, such that for every `1 ≤ p ≤ ∞` and every `j`: if the block

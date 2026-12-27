@@ -55,7 +55,7 @@ The proof follows Bergh–Löfström, Theorems 6.4.3 and 6.4.5(1), by exhibiting
   `TauCeti.BesovSpace.hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM`, left inverse to
   `TauCeti.BesovSpace.weightedBlocksₗᵢ` (`TauCeti.BesovSpace.ofWeightedBlocksCLM_weightedBlocks`),
   with operator norm bounded uniformly in `p` and `q`
-  (`TauCeti.BesovSpace.exists_norm_ofWeightedBlocksCLM_le`).
+  (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`).
 * `TauCeti.CompatibleCouple.besov`: the compatible couple `(B^{s₀}_{p,q₀}, B^{s₁}_{p,q₁})` inside
   `𝓢'(E, F)`.
 * `TauCeti.CompatibleCouple.besovToWeightedLpSum` and
@@ -108,7 +108,7 @@ variable (F φ s p q) in
 enlarged Littlewood–Paley multiplier of width `φ.littlewoodPaleyOverlap φ`
 (`hasSum_enlargedLittlewoodPaleyBlock_ofWeightedBlocksCLM`). It is a continuous left inverse to
 `weightedBlocksₗᵢ` (`ofWeightedBlocksCLM_weightedBlocks`), with operator norm bounded uniformly in
-`p` and `q` (`exists_norm_ofWeightedBlocksCLM_le`). -/
+`p` and `q` (`TauCeti.BesovSpace.exists_norm_ofWeightedDyadicBlocks_le`). -/
 def ofWeightedBlocksCLM :
     lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →L[ℂ] BesovSpace F φ s p q :=
   ofWeightedDyadicBlocks F φ s p q
@@ -148,29 +148,6 @@ theorem ofWeightedBlocksCLM_weightedBlocks (u : BesovSpace F φ s p q) :
 theorem leftInverse_ofWeightedBlocksCLM :
     Function.LeftInverse (ofWeightedBlocksCLM F φ s p q) (weightedBlocksₗᵢ F φ s p q) :=
   fun u ↦ by rw [weightedBlocksₗᵢ_apply, ofWeightedBlocksCLM_weightedBlocks]
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ q)] in
-/-- **Uniformity of the synthesis bound.** The operator norm of `ofWeightedBlocksCLM` is bounded by
-a constant depending only on `φ` and `s`, independent of the exponents `p` and `q`. -/
-theorem exists_norm_ofWeightedBlocksCLM_le (φ : ContDiffBump (0 : E)) (s : ℝ) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
-      (b : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q),
-      ‖ofWeightedBlocksCLM F φ s p q b‖ ≤ C * ‖b‖ :=
-  exists_norm_ofWeightedDyadicBlocks_le _ φ s
-
-omit [Fact (1 ≤ q)] in
-/-- Two sequences with the same unweighted `Lᵖ` coordinates `(2^{-jsᵢ} bⱼ)ⱼ` synthesize to the
-same tempered distribution, regardless of the smoothness orders `s₀, s₁` and fine indices `q₀, q₁`.
-This is the compatibility by which `ofWeightedBlocksCLM` glues across a couple. -/
-theorem toDistr_ofWeightedBlocksCLM_eq_of_forall {s₀ s₁ : ℝ} {q₀ q₁ : ℝ≥0∞}
-    [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
-    {b₀ : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q₀}
-    {b₁ : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q₁}
-    (h : ∀ j : ℕ, (((2 : ℝ) ^ (s₀ * j) : ℝ) : ℂ)⁻¹ • b₀ j =
-      (((2 : ℝ) ^ (s₁ * j) : ℝ) : ℂ)⁻¹ • b₁ j) :
-    (ofWeightedBlocksCLM F φ s₀ p q₀ b₀).toDistr =
-      (ofWeightedBlocksCLM F φ s₁ p q₁ b₁).toDistr :=
-  toDistr_ofWeightedDyadicBlocks_eq_of_forall _ h
 
 end Retraction
 
@@ -252,7 +229,7 @@ private theorem weightedLpToBesovSum_compat (φ : ContDiffBump (0 : E))
   refine (besov F φ s₀ s₁ p q₀ q₁).sumSpace_ext ?_
   simp only [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, besov_embed₀, besov_embed₁,
     BesovSpace.toDistrCLM_apply]
-  exact BesovSpace.toDistr_ofWeightedBlocksCLM_eq_of_forall fun j ↦ by
+  exact BesovSpace.toDistr_ofWeightedDyadicBlocks_eq_of_forall _ fun j ↦ by
     have hj := congr_fun hy j
     rw [weightedLp_embed₀_apply, weightedLp_embed₁_apply] at hj
     exact hj
