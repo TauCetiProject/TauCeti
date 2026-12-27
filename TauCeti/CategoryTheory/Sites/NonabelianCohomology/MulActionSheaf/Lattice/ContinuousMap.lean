@@ -81,14 +81,14 @@ lemma yonedaGrpSheafSubgroupSubtype_smul_apply (H : Subgroup G) {V : Cᵒᵖ} (k
       yonedaGrpSheafMap_hom_app_apply _ _ (TauCeti.ContinuousMonoidHom.subgroupSubtype H) V k x
 
 /-- The map `ContinuousMap.invCoset H` commutes with restriction of sections of the trivial torsor,
-whose sections and restrictions are, by the exposed definition of `Torsor.trivial`, those of the
-sheaf of groups `X ↦ C(F X, G)`. -/
+whose sections are, by the exposed definition of `Torsor.trivial`, the continuous maps to `G`. -/
 lemma invCoset_trivial_map (H : Subgroup G) {V W : Cᵒᵖ} (a : V ⟶ W) (g : C(F.obj V.unop, G)) :
     invCoset (X := F.obj W.unop) H
         ((Torsor.trivial (yonedaGrpSheaf F G (hF G))).sheaf.obj.map a g) =
       (invCoset H g).comp (F.map a.unop).hom :=
-  (congrArg (invCoset H) (ContinuousMap.ext (yonedaGrpSheaf_obj_map_apply (hF G) a g))).trans
-    (invCoset_comp H g (F.map a.unop).hom)
+  (congrArg (invCoset H) ((Torsor.trivial_sheaf_obj_map_apply a _).trans <|
+    ContinuousMap.ext (yonedaGrpSheaf_obj_map_apply (hF G) a g))).trans
+      (invCoset_comp H g (F.map a.unop).hom)
 
 /-- Two continuous maps to `G` differ by the action of a continuous map to `H` on the trivial torsor
 if and only if they have the same image in `H \ G`. -/
@@ -98,6 +98,7 @@ lemma exists_yonedaGrpSheafSubgroupSubtype_smul_eq_iff (H : Subgroup G) {V : C�
     (∃ k : (yonedaGrpSheaf F H (hF H)).obj.obj V,
       (yonedaGrpSheafSubgroupSubtype hF H).hom.app V k • g = g') ↔
       invCoset (X := F.obj V.unop) H g = invCoset H g' :=
+  -- The sections of the trivial torsor are, by the exposed definitions, continuous maps to `G`.
   (exists_congr fun k ↦ ContinuousMap.ext_iff.trans <| forall_congr' fun x ↦
     (yonedaGrpSheafSubgroupSubtype_smul_apply hF H k g x).congr_left).trans
       invCoset_eq_invCoset_iff.symm
@@ -165,7 +166,8 @@ lemma subgroup_le_of_forall_carrier_subset {H H' : Subgroup G} {V : C} [Nonempty
         ContinuousMap.ext fun y ↦ ((hc W f hf).false y).elim
     simpa using ContinuousMap.congr_fun hsep (Classical.arbitrary _)
   obtain ⟨g, hg⟩ := hne f hf
-  -- Both `g` and `h * g` are sections of `L`, and hence of `L'`.
+  -- Both `g` and `h * g` are sections of `L`, and hence of `L'`. The sections of the trivial torsor
+  -- are, by the exposed definitions, continuous maps to `G`.
   have hhg := hL f (L.smul_mem f (ContinuousMap.const (F.obj W) (⟨h, hh⟩ : H)) hg)
   obtain ⟨k, hk⟩ := invCoset_eq_invCoset_iff.1 ((mem_carrier_iff_invCoset_eq L' (hL f hg)).1 hhg)
   have hky : (k y : G) = h :=
@@ -220,6 +222,8 @@ theorem isLatticeLimit_yonedaGrpSheafSubgroupSubtype [T0Space G]
   refine .of_trivial exists_le_le (isLatticeLimit_iff.2 fun V L hL ↦ ?_) X
   choose φ hφ _ using fun j ↦ existsUnique_forall_mem_carrier_iff_comp_eq_invCoset hF (H j) (L j)
   rcases isEmpty_or_nonempty (F.obj V) with hV | hV
+  -- In the rest of the proof, the sections of the trivial torsor are read as continuous maps to
+  -- `G`, which they are by the exposed definitions.
   · -- There is only one continuous map from the empty space.
     exact ⟨(1 : C(F.obj V, G)), fun j ↦ (hφ j (𝟙 V) 1).2 (ContinuousMap.ext fun x ↦ hV.elim x),
       fun _ _ ↦ ContinuousMap.ext fun x ↦ hV.elim x⟩
@@ -363,8 +367,8 @@ lemma mem_carrier_iff_latticeSheafTrivialIsoYonedaSheaf_comp_eq (hH : IsOpen (H�
   set e := latticeSheafTrivialIsoYonedaSheaf hF H₀ hH
   have hnat : e.hom.hom.app (op W) (L.restrict f) =
       ContinuousMap.comp (e.hom.hom.app (op V) L) (F.map f).hom :=
-    (congrArg _ (latticeSheaf_obj_map_apply _ _ f.op L).symm).trans
-      ((NatTrans.naturality_apply e.hom.hom f.op L).trans (yonedaSheaf_obj_map_apply _ f.op _))
+    (latticeSheaf_hom_app_restrict.{max u v w w'} e.hom f L).trans
+      (yonedaSheaf_obj_map_apply (hF (G ⧸ H₀)) f.op _)
   have hinj : Function.Injective (e.hom.hom.app (op W)) := injective_app_of_mono e.hom (op W)
   refine Lattice.ofSection_eq_restrict_iff.symm.trans <| hinj.eq_iff.symm.trans ?_
   rw [hnat]

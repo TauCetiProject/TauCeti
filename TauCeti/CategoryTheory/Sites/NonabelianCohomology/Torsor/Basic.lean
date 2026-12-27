@@ -375,8 +375,8 @@ variable (G) in
 /-- The trivial `G`-torsor: `G` acting on itself by left multiplication.
 
 The body is exposed because the sections of the trivial torsor are, by definition, the sections
-of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`
-and `trivial_smul` rather than unfolding it. -/
+of `G`; statements about morphisms out of it apply them to elements of `G`. Use `trivial_sheaf`,
+`trivial_smul` and `trivial_sheaf_obj_map_apply` rather than unfolding it. -/
 @[expose] def trivial : Torsor G where
   sheaf := (sheafCompose J (forget GrpCat.{w})).obj G
   mulAction U := Monoid.toMulAction (G.obj.obj U)
@@ -393,6 +393,11 @@ lemma trivial_sheaf : (trivial G).sheaf = (sheafCompose J (forget GrpCat.{w})).o
 @[simp]
 lemma trivial_smul {U : Cᵒᵖ} (g : G.obj.obj U) (p : (trivial G).sheaf.obj.obj U) :
     g • p = @HMul.hMul (G.obj.obj U) (G.obj.obj U) _ _ g p :=
+  rfl
+
+/-- Restriction of sections of the trivial torsor is restriction of sections of `G`. -/
+lemma trivial_sheaf_obj_map_apply {U V : Cᵒᵖ} (f : U ⟶ V) (g : G.obj.obj U) :
+    (trivial G).sheaf.obj.map f g = G.obj.map f g :=
   rfl
 
 /-- Morphisms from the trivial torsor to `P` correspond to global sections of `P`: a morphism

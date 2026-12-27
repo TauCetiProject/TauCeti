@@ -89,15 +89,15 @@ private def Lattice.sdiv {K : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSh
     (hp : ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
       ∃ g : G.obj.obj (op V), g • X.sheaf.obj.map f.op p ∈ L.carrier f) :
     Lattice i ((Torsor.toMulActionSheaf G).obj (Torsor.trivial G)) U where
-  -- The sections of `Torsor.trivial G` and their restrictions are, by its exposed definition, those
-  -- of `G`, and the binders `g` below read them in this way. The action is rewritten with
-  -- `Torsor.trivial_smul`.
+  -- The sections of `Torsor.trivial G` are, by its exposed definition, those of `G`, and the
+  -- binders `g` below read them in this way. The restrictions and the action are rewritten with
+  -- `Torsor.trivial_sheaf_obj_map_apply` and `Torsor.trivial_smul`.
   carrier V f := {g : G.obj.obj (op V) | g • X.sheaf.obj.map f.op p ∈ L.carrier f}
   map_mem := by
     intro V W f a (g : G.obj.obj (op V)) hg
     have h : G.obj.map a.op g • X.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) := by
       simpa [X.map_smul] using L.map_mem f a hg
-    exact h
+    exact Set.mem_of_eq_of_mem (Torsor.trivial_sheaf_obj_map_apply a.op g) h
   smul_mem := by
     intro V f k (g : G.obj.obj (op V)) hg
     have h : (i.hom.app (op V) k * g) • X.sheaf.obj.map f.op p ∈ L.carrier f := by
@@ -114,7 +114,9 @@ private def Lattice.sdiv {K : Sheaf J GrpCat.{w}} {i : K ⟶ G} {X : MulActionSh
   mem_of_locally := by
     intro V f (g : G.obj.obj (op V)) S hS h
     refine L.mem_of_locally f hS fun W a ha ↦ ?_
-    have h' : G.obj.map a.op g • X.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) := h a ha
+    have h' : G.obj.map a.op g • X.sheaf.obj.map (a ≫ f).op p ∈ L.carrier (a ≫ f) :=
+      Set.mem_of_eq_of_mem (congrArg (fun b : G.obj.obj (op W) ↦ b • X.sheaf.obj.map (a ≫ f).op p)
+        (Torsor.trivial_sheaf_obj_map_apply a.op g).symm) (h a ha)
     simpa [X.map_smul] using h'
 
 /-- A section `g` of `G` belongs to `L.sdiv p hp` if and only if `g • p` belongs to `L`. -/

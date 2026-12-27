@@ -129,14 +129,10 @@ lemma latticeMap_hom_app_eq_iff {U : C} (L : Lattice i X U) (L' : Lattice i' Y U
       isLocallySurjective_toLatticeSheaf i X
     refine Presheaf.ext_of_isLocallySurjective J (toLatticeSheaf i X).hom (Z := latticeSheaf i' Y) L
       fun V f p hp ↦ ?_
-    replace hp : p ∈ L.carrier f := Lattice.ofSection_eq_restrict_iff.1 <|
-      (toLatticeSheaf_hom_app_apply i X p).symm.trans <|
-        hp.trans (latticeSheaf_obj_map_apply i X f.op L)
-    exact (latticeSheaf_obj_map_apply i' Y f.op _).trans <|
-      (Lattice.ofSection_eq_restrict_iff.2
-        (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans <|
-        (Lattice.ofSection_eq_restrict_iff.2 (h f hp)).trans
-          (latticeSheaf_obj_map_apply i' Y f.op L').symm
+    replace hp : p ∈ L.carrier f := toLatticeSheaf_hom_app_eq_map_iff.1 hp
+    exact (toLatticeSheaf_hom_app_eq_map_iff.2
+      (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans <|
+        toLatticeSheaf_hom_app_eq_map_iff.2 (h f hp)
 
 /-- If `u` is locally surjective, then so is the induced morphism on sheaves of lattices. -/
 instance isLocallySurjective_latticeMap [IsLocallySurjective u] :

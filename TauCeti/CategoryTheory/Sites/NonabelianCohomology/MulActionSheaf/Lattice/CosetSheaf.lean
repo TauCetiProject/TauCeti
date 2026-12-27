@@ -57,7 +57,8 @@ def trivialToCosetSheaf :
       naturality U V a := ConcreteCategory.hom_ext _ _ fun g : G.obj.obj U ↦ by
         have h := cosetSheaf.map_π_app.{0} J i.hom a g⁻¹
         rw [map_inv] at h
-        exact h.symm }
+        exact (congrArg (fun b : G.obj.obj V ↦ (cosetSheaf.π J i.hom).app V (ULift.up b⁻¹))
+          (Torsor.trivial_sheaf_obj_map_apply a g)).trans h.symm }
 
 /-- The morphism `trivialToCosetSheaf i` sends a section `g` of `G` to the class of `g⁻¹`. -/
 @[simp]
@@ -74,14 +75,17 @@ lemma trivialToCosetSheaf_hom_app_eq_iff [Mono i] {U : Cᵒᵖ}
   -- Membership in the image of `K` is local, so the presheaf of left cosets is separated.
   have hsep : Presieve.IsSeparated J (cosetPresheaf.{0} i.hom) :=
     (cosetPresheaf.isSeparated_iff J i.hom).2 fun V S hS g hg ↦ by
-      have hmul {W : C} (k : K.obj.obj (op W)) (a : G.obj.obj (op W)) (ha : a = 1) :
-          i.hom.app (op W) k * a = i.hom.app (op W) k := by rw [ha, mul_one]
       obtain ⟨k, hk⟩ := exists_smul_eq_of_locally
         (X := (Torsor.toMulActionSheaf G).obj (Torsor.trivial G)) i
-        (x := (1 : G.obj.obj (op V))) (y := g) hS fun W f hf ↦
-          let ⟨k, hk⟩ := hg f hf
-          ⟨k, (Torsor.trivial_smul _ _).trans ((hmul k _ (map_one (G.obj.map f.op).hom)).trans hk)⟩
-      exact ⟨k, (hmul k 1 rfl).symm.trans ((Torsor.trivial_smul _ _).symm.trans hk)⟩
+        (x := (1 : G.obj.obj (op V))) (y := g) hS fun W f hf ↦ by
+          obtain ⟨k, hk⟩ := hg f hf
+          have h₁ := (Torsor.trivial_sheaf_obj_map_apply f.op (1 : G.obj.obj (op V))).trans
+            (map_one (G.obj.map f.op).hom)
+          exact ⟨k, (Torsor.trivial_smul _ _).trans <|
+            (congrArg (i.hom.app (op W) k * ·) h₁).trans <| (mul_one _).trans <|
+              hk.trans (Torsor.trivial_sheaf_obj_map_apply f.op g).symm⟩
+      exact ⟨k, (mul_one (M := G.obj.obj (op V)) _).symm.trans <|
+        (Torsor.trivial_smul _ _).symm.trans hk⟩
   have key (a b : G.obj.obj U) : (cosetSheaf.π.{0} J i.hom).app U (ULift.up a⁻¹) =
       (cosetSheaf.π J i.hom).app U (ULift.up b⁻¹) ↔ ∃ k : K.obj.obj U, i.hom.app U k * a = b := by
     rw [cosetSheaf.π_app_eq_iff J i.hom hsep, ← inv_mem_iff,
