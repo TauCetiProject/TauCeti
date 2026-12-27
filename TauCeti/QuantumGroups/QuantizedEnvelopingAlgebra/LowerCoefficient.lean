@@ -101,17 +101,11 @@ theorem oppositeTriangular_induction {P : U → Prop} (add : ∀ a b, P a → P 
 
 variable (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
-omit [DecidableEq ι] in
-include hi in
-private theorem ne_zero_of_isGenericQuantumParameter_pow : q ≠ 0 := by
-  rintro rfl
-  exact hi.ne_zero (zero_pow (D.symmetrizer_pos i).ne')
-
 /-- The linear map `cₘ : U → U` with `cₘ(p t n) = p t cₘ(n)` for `p ∈ U⁺`, `t ∈ U⁰` and `n ∈ U⁻`,
 where `n = ∑ₘ cₘ(n) Fᵢ^(m)` and `cₘ(n)` is in the image of the kernel of `Rᵢ`. -/
 def lowerCoeff (m : ℕ) : U →ₗ[K] U :=
   oppositeTriangularMap D q ∘ₗ .lTensor H (.lTensor (AddMonoidAlgebra K Y) c[hi, m]) ∘ₗ
-    (oppositeTriangularEquiv (ne_zero_of_isGenericQuantumParameter_pow hi)).symm.toLinearMap
+    (oppositeTriangularEquiv hi.of_pow.ne_zero).symm.toLinearMap
 
 /-- `cₘ(p t n) = p t cₘ(n)` for `t ∈ U⁰` the image of an element of `K[Y]`. -/
 theorem lowerCoeff_mul_torusAlgHom_mul (m : ℕ) (x z : H) (a : AddMonoidAlgebra K Y) :
@@ -232,9 +226,7 @@ theorem lowerCoeff_mul_negativeHalf {u : U} {N : ℕ}
 /-- `Fᵢ^(m) K_y = q^(m ⟨αᵢ, y⟩) K_y Fᵢ^(m)`. -/
 private theorem quantumDividedPower_f_mul_k (m : ℕ) (y : Y) :
     F^(m) * k D q y = ((q ^ D.pairing (D.root i) y) ^ m • k D q y) * F^(m) := by
-  rw [← negativeHalf_generator, ← map_quantumDividedPower, negativeHalf_mul_k,
-    map_quantumDividedPower, halfScale_generator, quantumDividedPower_smul, torusScale_apply,
-    map_neg, neg_neg, map_smul, mul_smul_comm, smul_mul_assoc]
+  rw [quantumDividedPower_mul_of_mul_eq_smul_mul _ (f_mul_k D q y i), smul_mul_assoc]
 
 /-- `cₘ(u K_y) = q^(m ⟨αᵢ, y⟩) cₘ(u) K_y`. -/
 theorem lowerCoeff_mul_k (m : ℕ) (u : U) (y : Y) : lowerCoeff hi m (u * k D q y) =
