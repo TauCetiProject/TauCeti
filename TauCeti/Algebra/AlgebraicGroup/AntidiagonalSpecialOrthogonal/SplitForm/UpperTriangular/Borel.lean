@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Geometry
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Over
-public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.BaseChange.Split
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.RootSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
@@ -541,25 +540,6 @@ theorem isBorelOver_orthogonalHopfIdeal (l : ℕ) :
     (isBorelOverAlgClosed_orthogonalHopfIdeal k l)
 
 variable (n : ℕ) [NeZero n]
-
-/-- The base-change isomorphism of `SO(q_{2n})` carries the scalar extension of the Hopf ideal of
-the upper triangular subgroup to the corresponding Hopf ideal over the new base. -/
-@[simp]
-theorem map_baseChangeHopfIdeal_evenHopfIdeal (S : Type u) [CommRing S] [Algebra R S] :
-    (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (evenHopfIdeal R n)).map
-        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R n S).hom.hom =
-      evenHopfIdeal S n := by
-  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
-    (evenHopfIdeal R n) (evenHopfIdeal S n) _
-    (evenHopfIdeal_toIdeal R n) (evenHopfIdeal_toIdeal S n) ?_
-  rw [Set.image_image, ← GeneralLinear.UpperTriangular.image_definingRelationSet_baseChange R S,
-    Set.image_image]
-  refine Set.image_congr fun x _ ↦ ?_
-  rw [evenRestriction_def, evenRestriction_def, _root_.CommHopfAlgCat.comp_apply,
-    _root_.CommHopfAlgCat.comp_apply]
-  exact
-    QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom_tmul_mkQuotient
-      R n S 1 x
 
 /-- **The upper triangular Borel subgroup of `SO(q_{2n})` over every commutative ring**, with no
 assumption on `2`: it is smooth over the base, and a Borel subgroup on every geometric fibre. -/

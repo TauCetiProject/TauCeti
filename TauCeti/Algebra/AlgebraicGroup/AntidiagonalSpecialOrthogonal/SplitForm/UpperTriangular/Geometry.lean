@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.AntidiagonalSpecialOrthogonal.SplitForm.UpperTriangular.Even
 public import TauCeti.Algebra.AlgebraicGroup.Borel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.DetKernel.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.QuadraticOrthogonal.Dickson.BaseChange.Split
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 import TauCeti.Algebra.AlgebraicGroup.Borel.Subgroup
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.SmoothConnected
@@ -41,8 +42,9 @@ which units lift
 In the namespace `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormUpperTriangular`:
 
 * `coordinateHopfAlgebraBaseChangeIso`: base change of the upper triangular subgroup.
-* `map_baseChangeHopfIdeal_orthogonalHopfIdeal`: base change of its Hopf ideal in the coordinate
-  Hopf algebra of `ker(det) ⊆ O(q_l)`.
+* `map_baseChangeHopfIdeal_orthogonalHopfIdeal` and `map_baseChangeHopfIdeal_evenHopfIdeal`: base
+  change of its Hopf ideals in the coordinate Hopf algebras of `ker(det) ⊆ O(q_l)` and, for
+  `l = 2n`, of `SO(q_{2n})`.
 * `instSmoothCoordinateHopfAlgebra`: the upper triangular subgroup is smooth over every commutative
   ring.
 * `isDomain_coordinateHopfAlgebra` and
@@ -131,6 +133,26 @@ theorem map_baseChangeHopfIdeal_orthogonalHopfIdeal :
     QuadraticOrthogonal.detKernelCoordinateHopfAlgebraBaseChangeIso_hom_tmul_mkQuotient
       (coefficientMatrix_splitForm_map R l K) 1 x
 
+/-- The base-change isomorphism of `SO(q_{2n})` carries the scalar extension of the Hopf ideal of
+the upper triangular subgroup to the corresponding Hopf ideal over the new base. -/
+@[simp]
+theorem map_baseChangeHopfIdeal_evenHopfIdeal (n : ℕ) [NeZero n] (S : Type max u v) [CommRing S]
+    [Algebra R S] :
+    (CommHopfAlgCat.baseChangeHopfIdeal (K := S) (evenHopfIdeal R n)).map
+        (QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso R n S).hom.hom =
+      evenHopfIdeal S n := by
+  refine CommHopfAlgCat.map_baseChangeHopfIdeal_of_toIdeal_eq_span
+    (evenHopfIdeal R n) (evenHopfIdeal S n) _
+    (evenHopfIdeal_toIdeal R n) (evenHopfIdeal_toIdeal S n) ?_
+  rw [Set.image_image, ← GeneralLinear.UpperTriangular.image_definingRelationSet_baseChange R S,
+    Set.image_image]
+  refine Set.image_congr fun x _ ↦ ?_
+  rw [evenRestriction_def, evenRestriction_def, _root_.CommHopfAlgCat.comp_apply,
+    _root_.CommHopfAlgCat.comp_apply]
+  exact
+    QuadraticOrthogonal.splitDicksonKernelCoordinateHopfAlgebraBaseChangeIso_hom_tmul_mkQuotient
+      R n S 1 x
+
 end BaseChange
 
 /-! ### Smoothness -/
@@ -191,7 +213,7 @@ variable (l : ℕ)
 over every domain. -/
 instance isDomain_coordinateHopfAlgebra (K : Type u) [CommRing K] [IsDomain K] :
     IsDomain (coordinateHopfAlgebra K l) := by
-  obtain ⟨D, _, _, f, _, hf, hu⟩ := 
+  obtain ⟨D, _, _, f, _, hf, hu⟩ :=
     exists_isDomain_algHom_surjective_units K (coordinateHopfAlgebra K l)
   -- The universal point lifts to a point with values in `D`, which splits `D → O(B)`.
   obtain ⟨g, hg⟩ := mapValue_surjective K l f hf hu (toConv (AlgHom.id K _))
