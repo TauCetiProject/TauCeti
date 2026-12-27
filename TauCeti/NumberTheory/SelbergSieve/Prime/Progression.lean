@@ -180,33 +180,14 @@ theorem abs_rem_primeProgression_le (hx : 0 ≤ x) {d : ℕ} (hcop : d.Coprime k
     have h0' : (d : ℝ) * k = 0 := by exact_mod_cast h0
     rw [h0', div_zero, sub_zero, abs_of_nonneg (Nat.cast_nonneg _)]
     exact_mod_cast hcard.trans one_le_two
-  set c : ℕ := (Nat.chineseRemainder hcop 0 a : ℕ)
   have hfilter : ((Ioc 0 ⌊x⌋₊).filter (· ≡ a [MOD k])).filter (d ∣ ·) =
-      (Ioc 0 ⌊x⌋₊).filter (· ≡ c [MOD d * k]) := by
-    rw [filter_filter]
-    refine filter_congr fun n _ ↦ ⟨fun ⟨h1, h2⟩ ↦ ?_, fun h ↦ ⟨?_, ?_⟩⟩
-    · exact Nat.chineseRemainder_modEq_unique hcop (Nat.modEq_zero_iff_dvd.2 h2) h1
-    · exact (Nat.ModEq.of_mul_left d h).trans (Nat.chineseRemainder hcop 0 a).prop.2
-    · exact Nat.modEq_zero_iff_dvd.1
-        ((Nat.ModEq.of_mul_right k h).trans (Nat.chineseRemainder hcop 0 a).prop.1)
-  have hcount : |(#((Ioc 0 ⌊x⌋₊).filter (· ≡ c [MOD d * k])) : ℝ) -
-      (⌊x⌋₊ : ℝ) / ((d * k : ℕ) : ℝ)| < 1 := by
-    have h := (Rat.cast_lt (K := ℝ)).2
-      (Nat.abs_card_Ioc_filter_modEq_sub_div_lt hdk (Nat.zero_le ⌊x⌋₊) c)
-    push_cast at h
-    simpa using h
-  have hdk' : (1 : ℝ) ≤ ((d * k : ℕ) : ℝ) := by exact_mod_cast hdk
-  have hfloor : |(⌊x⌋₊ : ℝ) / ((d * k : ℕ) : ℝ) - x / ((d * k : ℕ) : ℝ)| ≤ 1 := by
-    rw [← sub_div, abs_div, abs_of_pos (by linarith : (0 : ℝ) < ((d * k : ℕ) : ℝ)),
-      div_le_one (by linarith)]
-    exact (Nat.abs_floor_sub_le hx).trans hdk'
-  have hsplit : (#((Ioc 0 ⌊x⌋₊).filter (· ≡ c [MOD d * k])) : ℝ) - x / (d * k) =
-      ((#((Ioc 0 ⌊x⌋₊).filter (· ≡ c [MOD d * k])) : ℝ) - (⌊x⌋₊ : ℝ) / ((d * k : ℕ) : ℝ)) +
-        ((⌊x⌋₊ : ℝ) / ((d * k : ℕ) : ℝ) - x / ((d * k : ℕ) : ℝ)) := by
-    rw [Nat.cast_mul]
-    ring
-  rw [hfilter, hsplit]
-  exact (abs_add_le _ _).trans (by linarith)
+      (Ioc 0 ⌊x⌋₊).filter (· ≡ Nat.chineseRemainder hcop 0 a [MOD d * k]) := by
+    rw [filter_filter, ← Nat.filter_dvd_and_modEq_eq_filter_modEq_mul hcop]
+    exact filter_congr fun _ _ ↦ and_comm
+  have h := Nat.abs_card_Ioc_floor_filter_modEq_sub_div_lt hx hdk (Nat.chineseRemainder hcop 0 a)
+  rw [Nat.cast_mul] at h
+  rw [hfilter]
+  exact h.le.trans one_le_two
 
 /-- The sifted sum of a progression sieve counts the members of the progression coprime to the
 sieving product. -/

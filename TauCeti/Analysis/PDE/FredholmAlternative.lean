@@ -14,9 +14,9 @@ public import TauCeti.Analysis.Sobolev.RellichKondrachov
 /-!
 # The Fredholm alternative for the Dirichlet problem
 
-Let `B` be the bounded energy form of a divergence-form operator on `H¹₀(Ω)`, and first suppose
-that `B` is coercive.  Shifting its mass coefficient by a constant `-κ` changes the weak
-equation to
+Let `B` be the energy form on `H¹₀(Ω)` of a divergence-form operator whose energy density is
+essentially bounded, and first suppose that `B` is coercive.  Shifting its mass
+coefficient by a constant `-κ` changes the weak equation to
 
 `B(u, v) - κ ⟪u, v⟫_{L²} = ⟪f, v⟫_{L²}`.
 
@@ -85,9 +85,9 @@ solution `u ∈ H¹(ℝⁿ)` when `∫ f ≠ 0`
 * `exists_forall_energyFormH1_eq_iff`, `existsUnique_forall_energyFormH1_eq`,
   `exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff` and
   `existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq` in the namespace
-  `TauCeti.PDE.IsUniformlyEllipticAE`: the same four statements for an inverse-coercive principal
-  coefficient, not necessarily symmetric, and lower-order coefficients bounded almost everywhere,
-  through Gårding's inequality
+  `TauCeti.PDE.IsUniformlyEllipticAE`: the same four statements for a measurable
+  inverse-coercive principal coefficient, not necessarily symmetric, and measurable lower-order
+  coefficients bounded almost everywhere, through Gårding's inequality
   `TauCeti.PDE.IsUniformlyEllipticAE.garding_energyFormH1_self_norm_of_norm_le`.
 
 ## References
@@ -217,8 +217,8 @@ theorem isWeakSolutionDirichletMassShift_iff_operator_eq
   · exact fun h => (habstract.mp h).trans hsolution.symm
   · exact fun h => habstract.mpr (h.trans hsolution)
 
-/-- The homogeneous solution space of a scalar mass shift of a coercive Dirichlet form is finite
-dimensional on a bounded domain. -/
+/-- The homogeneous solution space of a scalar mass shift of a coercive Dirichlet form with
+essentially bounded energy density is finite dimensional on a bounded domain. -/
 theorem finiteDimensional_ker_one_sub_smul_dirichletMassOperator
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hcoercive : IsCoercive (energyFormH1L0 hcoeff))
@@ -232,8 +232,9 @@ theorem finiteDimensional_ker_one_sub_smul_dirichletMassOperator
   hcoercive.finiteDimensional_ker_one_sub_smul_formPerturbationOperator
     (W1p0.isCompactOperator_valueL (by simp) hOmega) kappa
 
-/-- **The Fredholm alternative for the mass-shifted Dirichlet problem.** On a bounded domain,
-the operator with mass coefficient `c - κ` either has a nonzero homogeneous weak solution, or
+/-- **The Fredholm alternative for the mass-shifted Dirichlet problem.** On a bounded domain, let
+the energy density of `(a, b, c)` be essentially bounded and its energy form coercive on `H¹₀(Ω)`.
+Then the operator with mass coefficient `c - κ` either has a nonzero homogeneous weak solution, or
 admits a unique weak solution for every `L²` forcing. -/
 theorem fredholmAlternative_isWeakSolutionDirichlet_sub_const
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
@@ -268,8 +269,9 @@ open scoped Pointwise in
 boundary values are exactly the functions `u₀ + w` with `w` in the kernel
 `{w ∈ H¹₀(Ω) | ∀ v, B(w, v) = 0}` of weak solutions of the homogeneous problem. So two solutions
 differ by an element of the kernel, and the solution is unique when the kernel is zero. Nothing is
-assumed about the coefficients beyond boundedness; under Gårding's inequality on a bounded set the
-kernel is finite dimensional (`TauCeti.PDE.finiteDimensional_ker_energyFormH1L0_of_garding`). -/
+assumed about the coefficients beyond essential boundedness of the energy density; under Gårding's
+inequality on a bounded set the kernel is finite dimensional
+(`TauCeti.PDE.finiteDimensional_ker_energyFormH1L0_of_garding`). -/
 theorem setOf_sub_mem_w1p0Submodule_forall_energyFormH1_eq_eq_vadd
     (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     {g u₀ : W1p mu Omega 2} {ℓ : StrongDual ℝ (W1p0 mu Omega 2)}
@@ -304,9 +306,10 @@ theorem setOf_sub_mem_w1p0Submodule_forall_energyFormH1_eq_eq_vadd
 
 /-! ### The compatibility condition under Gårding's inequality
 
-The abstract theorems are applied with the Hilbert spaces `H¹₀(Ω)` and `L²(Ω)` named explicitly:
-inferring them from the compact value map would make instance search unify the structures of
-`H¹₀(Ω)` against metavariables, which times out. -/
+Throughout this section the energy density is essentially bounded. The abstract theorems are applied
+with the Hilbert spaces `H¹₀(Ω)` and `L²(Ω)` named explicitly: inferring them from the compact value
+map would make instance search unify the structures of `H¹₀(Ω)` against metavariables, which times
+out. -/
 
 section Garding
 
@@ -317,11 +320,11 @@ variable (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
     C₀ * ‖w‖ ^ 2 ≤ energyFormH1L0 hcoeff w w + β * ‖W1p0.valueL w‖ ^ 2)
 include hOmega hC₀ hgarding
 
-/-- **The Fredholm compatibility condition for the Dirichlet problem.** On a bounded open set,
-let the energy form `B` of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` satisfy Gårding's inequality
-`C₀‖w‖²_{H¹} ≤ B(w, w) + β‖w‖²_{L²}` on `H¹₀(Ω)`, with `C₀ > 0`. For `ℓ ∈ H⁻¹(Ω)` the weak
-problem `B(u, ·) = ℓ` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ` vanishes on the weak adjoint
-kernel `{w | ∀ v, B(v, w) = 0}`. -/
+/-- **The Fredholm compatibility condition for the Dirichlet problem.** On a bounded open set, let
+the energy density be essentially bounded and let the energy form `B` of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` satisfy Gårding's inequality `C₀‖w‖²_{H¹} ≤ B(w, w) + β‖w‖²_{L²}` on
+`H¹₀(Ω)`, with `C₀ > 0`. For `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has a solution `u ∈ H¹₀(Ω)`
+exactly when `ℓ` vanishes on the weak adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
 theorem exists_forall_energyFormH1L0_eq_iff_of_garding (ℓ : StrongDual ℝ (W1p0 mu Omega 2)) :
     (∃ u : W1p0 mu Omega 2, ∀ v, energyFormH1L0 hcoeff u v = ℓ v) ↔
       ∀ w : W1p0 mu Omega 2, (∀ v, energyFormH1L0 hcoeff v w = 0) → ℓ w = 0 :=
@@ -410,8 +413,8 @@ namespace IsUniformlyEllipticAE
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
 /-- Gårding's inequality for the bundled energy form of an inverse-coercive operator with
-essentially bounded measurable lower-order coefficients, in the form consumed by the
-compatibility theorems. -/
+measurable coefficients whose lower-order coefficients are essentially bounded, in the form consumed
+by the compatibility theorems. -/
 private theorem garding_energyFormH1L0
     (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -533,10 +536,10 @@ namespace UniformlyEllipticOn
 variable [DecidableEq ι] {lam Lam beta gamma : ℝ}
 
 /-- **The Fredholm compatibility condition for uniformly elliptic operators.** On a bounded open
-set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable, with no sign
-condition on `c` and no smallness of `b`. For `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` for
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ` vanishes on the weak
-adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
+set, let `a` be measurable and uniformly elliptic and let `b` and `c` be bounded and measurable,
+with no sign condition on `c` and no smallness of `b`. For `ℓ ∈ H⁻¹(Ω)` the weak problem
+`B(u, ·) = ℓ` for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has a solution `u ∈ H¹₀(Ω)` exactly when `ℓ`
+vanishes on the weak adjoint kernel `{w | ∀ v, B(v, w) = 0}`. -/
 theorem exists_forall_energyFormH1_eq_iff
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -557,9 +560,9 @@ theorem exists_forall_energyFormH1_eq_iff
     ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega ℓ
 
 /-- **Uniqueness implies existence for uniformly elliptic operators.** On a bounded open set, let
-`a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If the homogeneous
-Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution, then for
-every `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has exactly one solution `u ∈ H¹₀(Ω)`. -/
+`a` be measurable and uniformly elliptic and let `b` and `c` be bounded and measurable. If the
+homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak solution,
+then for every `ℓ ∈ H⁻¹(Ω)` the weak problem `B(u, ·) = ℓ` has exactly one solution `u ∈ H¹₀(Ω)`. -/
 theorem existsUnique_forall_energyFormH1_eq
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
@@ -580,9 +583,9 @@ theorem existsUnique_forall_energyFormH1_eq
     ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega hker ℓ
 
 /-- **The compatibility condition with boundary values for uniformly elliptic operators.** On a
-bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable,
-with no sign condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` the
-weak problem `L u = ℓ` in `Ω`, `u = g` on `∂Ω`, for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a
+bounded open set, let `a` be measurable and uniformly elliptic and let `b` and `c` be bounded and
+measurable, with no sign condition on `c` and no smallness of `b`. For `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)`
+the weak problem `L u = ℓ` in `Ω`, `u = g` on `∂Ω`, for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, has a
 solution exactly when `ℓ w = B(g, w)` for every `w` in the weak adjoint kernel
 `{w | ∀ v, B(v, w) = 0}`. -/
 theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
@@ -606,10 +609,10 @@ theorem exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_iff
     ((ae_restrict_mem hΩ).mono hb_bound) ((ae_restrict_mem hΩ).mono hc_bound) hOmega g ℓ
 
 /-- **Uniqueness implies existence for uniformly elliptic operators, with boundary values.** On a
-bounded open set, let `a` be uniformly elliptic and let `b` and `c` be bounded and measurable. If
-the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the trivial weak
-solution, then for every `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. -/
+bounded open set, let `a` be measurable and uniformly elliptic and let `b` and `c` be bounded and
+measurable. If the homogeneous Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` has only the
+trivial weak solution, then for every `g ∈ H¹(Ω)` and `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)`
+with `u - g ∈ H¹₀(Ω)` and `B(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`. -/
 theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega))

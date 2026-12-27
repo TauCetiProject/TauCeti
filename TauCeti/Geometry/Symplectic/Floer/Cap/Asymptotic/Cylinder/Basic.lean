@@ -43,6 +43,10 @@ change transport (`TauCeti.Floer.SphericalCapClass.transportAlong_reparamTime`).
 additivity then follows since transport preserves differences of cap classes
 (`TauCeti.Floer.SphericalCapClass.transportAlong_vsub_transportAlong`).
 
+Following a disc along a cylinder commutes with continuous maps `v : Z → X`: the cap obtained by
+following the image of a disc along the image of a cylinder is the image of a disc
+(`TauCeti.Floer.RawCap.exists_path_transportAlong_cylinderLoopHomotopy_eq`).
+
 ## References
 
 * D. McDuff and D. Salamon, *J-holomorphic curves and symplectic topology*, 2nd ed., AMS
@@ -59,6 +63,33 @@ open ContinuousMap Filter Topology
 namespace TauCeti.Floer
 
 open TauCeti
+
+/-! ### Discs along the image of a cylinder -/
+
+/-- **Discs followed along the image of a cylinder.** Let `u = v ∘ u'` be a cylinder with asymptotic
+loops the images under `v` of those of `u'`, and let the disc `d₁` be the image of a disc `D₁`
+bounding the loop of `u'` at `∞`. Then the raw cap obtained by following `d₁` along `u` is the class
+of the image `d` of a disc `D` bounding the loop of `u'` at `-∞`. -/
+theorem RawCap.exists_path_transportAlong_cylinderLoopHomotopy_eq {X Z : Type*}
+    [TopologicalSpace X] [TopologicalSpace Z] (v : C(Z, X)) {u : ℝ × ℝ → X} {u' : ℝ × ℝ → Z}
+    (h : ∀ z, u z = v (u' z)) (hu : Continuous u) (hu' : Continuous u')
+    (hper : ∀ s, u (s, 0) = u (s, 1)) (hper' : ∀ s, u' (s, 0) = u' (s, 1)) {y₀ y₁ : X} {z₀ z₁ : Z}
+    {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {Γ₀ : Path z₀ z₀} {Γ₁ : Path z₁ z₁}
+    (h₀ : Tendsto (cylinderLoops u hu) atBot (𝓝 γ₀.toContinuousMap))
+    (h₁ : Tendsto (cylinderLoops u hu) atTop (𝓝 γ₁.toContinuousMap))
+    (h₀' : Tendsto (cylinderLoops u' hu') atBot (𝓝 Γ₀.toContinuousMap))
+    (h₁' : Tendsto (cylinderLoops u' hu') atTop (𝓝 Γ₁.toContinuousMap))
+    (hγΓ : ∀ t, γ₀ t = v (Γ₀ t)) {d₁ : Path γ₁ (Path.refl y₁)} {D₁ : Path Γ₁ (Path.refl z₁)}
+    (hd₁ : ∀ r t, d₁ r t = v (D₁ r t)) :
+    ∃ (d : Path γ₀ (Path.refl y₀)) (D : Path Γ₀ (Path.refl z₀)), (∀ r t, d r t = v (D r t)) ∧
+      transportAlong (cylinderLoopHomotopy hu hper h₀ h₁)
+        (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁)) =
+          FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d) :=
+  ⟨transportPath (cylinderLoopHomotopy hu hper h₀ h₁) d₁,
+    transportPath (cylinderLoopHomotopy hu' hper' h₀' h₁') D₁,
+    transportPath_apply_of_apply v (cylinderLoopHomotopy_apply_of_apply v h hu hu' hper hper'
+      h₀ h₁ h₀' h₁' hγΓ fun t ↦ by simpa using hd₁ 0 t) hd₁,
+    transportAlong_fromPath_mk_eq_transportPath _ _⟩
 
 variable {M : Type} [TopologicalSpace M]
   {ω : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj

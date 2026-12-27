@@ -652,7 +652,7 @@ theorem card_center_dvd {n : Type*} [Fintype n] [DecidableEq n] [NoZeroDivisors 
 /-- **The centre of `SL₂` has at most two elements.** Stated as a bound rather than an equality
 because `1 = -1` when `R` has characteristic `2`, where the centre is trivial.
 
-This is a strictly weaker statement than finiteness: `Nat.card` is `0` on an infinite type, so
+This does not imply finiteness: `Nat.card` is `0` on an infinite type, so
 `≤ 2` alone would also hold for an infinite centre. Callers that need both take `finite_center`
 as well. -/
 theorem card_center_le_two [NoZeroDivisors R] :

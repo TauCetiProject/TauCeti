@@ -15,9 +15,9 @@ import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 # Smooth rational curves on surfaces
 
 Let `X` be a smooth projective surface over a field `k`, with canonical class
-`K = [det Ω_{X/k}]`, and let `C ⊆ X` be a smooth geometrically connected curve, given as an
-effective Cartier divisor. The adjunction formula `2g(C) - 2 = C · C + C · K` reads, for a smooth
-rational curve `C ≅ ℙ¹_k`, as `C · C + C · K = -2`.
+`K = [ω_X]` for `ω_X = det Ω_{X/k}`, and let `C ⊆ X` be a smooth geometrically connected curve,
+given as an effective Cartier divisor. The adjunction formula `2g(C) - 2 = C · C + C · K` reads, for
+a smooth rational curve `C ≅ ℙ¹_k`, as `C · C + C · K = -2`.
 
 When `C` is orthogonal to the canonical class, `C · K = 0`, adjunction says that `C · C = 2g(C) - 2`
 is determined by the genus. This applies to every curve on a surface whose canonical class is
@@ -83,8 +83,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] {I : X.
 variable [X.IsProjectiveOver k] [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
   (hI : I.IsEffectiveCartier)
 
-local notation "ω" =>
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
 local notation "B" => classIntersectionNumber k X
 
 include e in
@@ -94,7 +92,7 @@ smooth projective surface `X` over `k` and `C ≅ ℙ¹_k` over `k`, then `C · 
 theorem classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a a + B a (LineBundleClass.mk ω) = -2 := by
+    B a a + B a (LineBundleClass.mk (X.canonicalSheaf k)) = -2 := by
   have := e.smoothOfRelativeDimension_one_of_projectiveLine
   have := e.geometricallyConnected_of_projectiveLine
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
@@ -113,7 +111,7 @@ include e in
 theorem classIntersectionNumber_self_eq_neg_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 → B a a = -2 := by
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → B a a = -2 := by
   intro a hK
   have h := hI.classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two e
   simp only at h
@@ -127,7 +125,7 @@ or a K3 surface (`K = 0`), every smooth rational curve `C ≅ ℙ¹_k` has `C ·
 theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder [IsIntegral X] :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    IsOfFinOrder (LineBundleClass.mk ω) → B a a = -2 := by
+    IsOfFinOrder (LineBundleClass.mk (X.canonicalSheaf k)) → B a a = -2 := by
   intro _ hK
   have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
   have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
@@ -144,7 +142,7 @@ integral smooth projective surface over `k` is `K = d⁻¹`, then an effective C
 theorem classIntersectionNumber_eq_self_add_two_of_anticanonical [IsIntegral X]
     {d : LineBundleClass X}
     (hd : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
-      LineBundleClass.mk ω = d⁻¹) :
+      LineBundleClass.mk (X.canonicalSheaf k) = d⁻¹) :
     B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d =
       B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ +
         2 := by
@@ -167,8 +165,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
   [SmoothOfRelativeDimension 1 (I.subscheme ↘ Spec (.of k))]
   [GeometricallyConnected (I.subscheme ↘ Spec (.of k))]
 
-local notation "ω" =>
-  FiniteLocallyFreeSheaf.det (FiniteLocallyFreeSheaf.relativeDifferentials k X)
 local notation "B" => classIntersectionNumber k X
 
 /-- **Self-intersection of a smooth curve orthogonal to the canonical class.** If `C` is a smooth
@@ -178,7 +174,8 @@ theorem classIntersectionNumber_self_eq_two_mul_genus_sub_two :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 → B a a = 2 * (I.subscheme.genus k : ℤ) - 2 := by
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 →
+      B a a = 2 * (I.subscheme.genus k : ℤ) - 2 := by
   intro a hK
   have h := hI.two_mul_genus_sub_two_eq_classIntersectionNumber (k := k)
   simp only at h
@@ -191,7 +188,7 @@ smooth geometrically connected effective Cartier curve on a smooth projective su
 theorem neg_two_le_classIntersectionNumber_self :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 → -2 ≤ B a a := by
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → -2 ≤ B a a := by
   intro a hK
   have h := hI.classIntersectionNumber_self_eq_two_mul_genus_sub_two hK
   simp only [a] at h ⊢
@@ -204,7 +201,7 @@ theorem classIntersectionNumber_self_neg_iff_genus_eq_zero :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 → (B a a < 0 ↔ I.subscheme.genus k = 0) := by
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → (B a a < 0 ↔ I.subscheme.genus k = 0) := by
   intro a hK
   have h := hI.classIntersectionNumber_self_eq_two_mul_genus_sub_two hK
   simp only [a] at h ⊢
@@ -217,7 +214,7 @@ theorem classIntersectionNumber_self_eq_neg_two_iff_genus_eq_zero :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     haveI := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 → (B a a = -2 ↔ I.subscheme.genus k = 0) := by
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 → (B a a = -2 ↔ I.subscheme.genus k = 0) := by
   intro a hK
   have h := hI.classIntersectionNumber_self_eq_two_mul_genus_sub_two hK
   simp only [a] at h ⊢
@@ -231,7 +228,7 @@ exactly when `C ≅ ℙ¹_k` over `k`, and in that case `C · C = -2`
 theorem classIntersectionNumber_self_neg_iff_exists_iso_projectiveLine [IsAlgClosed k] :
     haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
     let a := (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹
-    B a (LineBundleClass.mk ω) = 0 →
+    B a (LineBundleClass.mk (X.canonicalSheaf k)) = 0 →
       (B a a < 0 ↔ ∃ e : I.subscheme ≅ projectiveLine k, e.hom.IsOver (Spec (.of k))) := by
   intro a hK
   have := Scheme.IsProjectiveOver.of_isClosedImmersion k I.subschemeι

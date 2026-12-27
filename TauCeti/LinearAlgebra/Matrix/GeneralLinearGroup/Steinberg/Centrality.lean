@@ -14,16 +14,27 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.RowColumn
 
 For an associative unital ring `R`, the canonical homomorphism
 `TauCeti.SteinbergGroup.toStableGL : St(R) →* GL_∞(R)` has image the stable elementary subgroup
-`E_∞(R)`. Every element `z ∈ ker (St(R) →* GL_∞(R))` comes from `Stₙ(R)` for some `n`. Inside
-`St_{n + 1}(R)`, the stabilized subgroup `Stₙ(R)` normalizes the `n`-th column root subgroup
-`Pₙ = ⟨x_{in}(a) | i < n⟩`, the range of `TauCeti.IndexedSteinbergGroup.colHom`, on which `toGL`
-is injective (`TauCeti.IndexedSteinbergGroup.toGL_comp_colHom_injective`). Hence `z` centralizes
-`Pₙ`, and by opposite-ring inverse-transpose duality (`IndexedSteinbergGroup.transposeOp`) it also
-centralizes the `n`-th row root subgroup `⟨x_{nj}(b) | j < n⟩`, and therefore every generator
-`x_{pq}(b) = ⁅x_{pn}(b), x_{nq}(1)⁆` with `p, q < n`.
+`E_∞(R)`. This file shows that its kernel is the center of `St(R)`.
+
+Let `e : κ ↪ ι` be an embedding of a finite index type that avoids an index `t`, such as
+`Fin n ↪ Fin (n + 1)` or `Fin n ↪ ℕ`. We show that an element of `St_κ(R)` with trivial matrix maps
+to the center of `St_ι(R)`. We may assume that `ι` is finite, since an element commuting with a
+given generator can be tested on finitely many indices. Inside `St_ι(R)`, the image of `St_κ(R)`
+normalizes the column root subgroup `P_t = ⟨x_{it}(a) | i ≠ t⟩`, the range of
+`TauCeti.IndexedSteinbergGroup.colHom`, on which `toGL` is injective
+(`TauCeti.IndexedSteinbergGroup.toGL_comp_colHom_injective`). Hence the image `z` of an element of
+`St_κ(R)` with trivial matrix centralizes `P_t`, and by opposite-ring inverse-transpose duality
+(`IndexedSteinbergGroup.transposeOp`) it also centralizes the row root subgroup
+`⟨x_{tj}(b) | j ≠ t⟩`, and therefore every generator `x_{pq}(b) = ⁅x_{pt}(b), x_{tq}(1)⁆`.
+
+Every element of `ker (St(R) →* GL_∞(R))` comes from `Stₙ(R)` for some `n`, and the inclusion
+`Fin n ↪ ℕ` is not surjective, so the stable statement follows.
 
 ## Main results
 
+* `TauCeti.IndexedSteinbergGroup.mapIndex_mem_center`: an element of `St_κ(R)` with trivial matrix
+  maps to the center of `St_ι(R)`, for an embedding `κ ↪ ι` of a finite index type that is not
+  surjective.
 * `TauCeti.SteinbergGroup.ker_toStableGL_le_center`: `ker (toStableGL R)` lies in the center of
   `St(R)`.
 * `TauCeti.SteinbergGroup.ker_toStableGL_eq_center`: `ker (toStableGL R)` is the center of
@@ -49,6 +60,86 @@ namespace TauCeti
 
 universe u
 
+/-! ## Elements with trivial matrix are central after adding an index -/
+
+namespace IndexedSteinbergGroup
+
+variable {ι κ R : Type*} [Ring R] [Finite ι] [Fintype κ] [DecidableEq κ]
+
+/-- If the embedding of index types `e : κ ↪ ι` avoids `t` and `u ∈ St_κ(R)` maps to the identity of
+`GL κ R`, then the image of `u` in `St_ι(R)` commutes with every column generator `x_{pt}(b)`. -/
+private theorem commute_mapIndex_x_col (e : κ ↪ ι) {t : ι} (ht : t ∉ Set.range e)
+    {u : IndexedSteinbergGroup κ R} (hu : toGL u = 1) {p : ι} (hp : p ≠ t) (b : R) :
+    Commute (mapIndex e u) (x hp b) := by
+  classical
+  cases nonempty_fintype ι
+  have hinf : (toGL (ι := ι) (R := R)).ker ⊓ (colHom (R := R) t).range = ⊥ := by
+    rw [eq_bot_iff]
+    rintro _ ⟨hker, ⟨v, rfl⟩⟩
+    have hv : v = 1 := toGL_comp_colHom_injective t (by simpa using hker)
+    rw [hv, map_one, Subgroup.mem_bot]
+  have hmem := inf_normalizer_le_centralizer_of_inf_eq_bot Subgroup.le_normalizer_of_normal hinf
+    ⟨show mapIndex e u ∈ (toGL (ι := ι) (R := R)).ker by
+      rw [MonoidHom.mem_ker, toGL_mapIndex, hu, map_one],
+      range_mapIndex_le_normalizer_range_colHom e ht ⟨u, rfl⟩⟩
+  exact (Subgroup.mem_centralizer_iff.mp hmem _ (x_mem_range_colHom ⟨p, hp⟩ b)).symm
+
+/-- If the embedding of index types `e : κ ↪ ι` avoids `t` and `u ∈ St_κ(R)` maps to the identity of
+`GL κ R`, then the image of `u` in `St_ι(R)` commutes with every row generator `x_{tq}(b)`. -/
+private theorem commute_mapIndex_x_row (e : κ ↪ ι) {t : ι} (ht : t ∉ Set.range e)
+    {u : IndexedSteinbergGroup κ R} (hu : toGL u = 1) {q : ι} (hq : q ≠ t) (b : R) :
+    Commute (mapIndex e u) (x hq.symm b) := by
+  classical
+  have hu_op : toGL (transposeOp u) = 1 := by
+    apply Units.ext
+    simp [coe_toGL_transposeOp, hu]
+  have h := (commute_mapIndex_x_col e ht hu_op hq (MulOpposite.op (-b))).map
+    (transposeOp (ι := ι) (R := R)).symm
+  rwa [← transposeOp_mapIndex, MulEquiv.symm_apply_apply, transposeOp_symm_x,
+    MulOpposite.unop_op, neg_neg] at h
+
+/-- The case of `TauCeti.IndexedSteinbergGroup.mapIndex_mem_center` of a finite index type `ι`. -/
+private theorem mapIndex_mem_center_of_finite (e : κ ↪ ι) {t : ι} (ht : t ∉ Set.range e)
+    {u : IndexedSteinbergGroup κ R} (hu : toGL u = 1) :
+    mapIndex e u ∈ Subgroup.center (IndexedSteinbergGroup ι R) := by
+  refine mem_center_iff_forall_commute_x.2 fun p q hpq b ↦ ?_
+  rcases eq_or_ne p t with rfl | hp
+  · exact commute_mapIndex_x_row e ht hu hpq.symm b
+  rcases eq_or_ne q t with rfl | hq
+  · exact commute_mapIndex_x_col e ht hu hpq b
+  -- `x_{pq}(b) = ⁅x_{pt}(b), x_{tq}(1)⁆`
+  have hcp := commute_mapIndex_x_col e ht hu hp b
+  have hcq := commute_mapIndex_x_row e ht hu hq (1 : R)
+  rw [← mul_one b, ← commutatorElement_x hp hq.symm hpq, commutatorElement_def]
+  exact ((hcp.mul_right hcq).mul_right hcp.inv_right).mul_right hcq.inv_right
+
+omit [Finite ι] in
+/-- **Elements with trivial matrix become central after adding an index.** If an embedding of index
+types `e : κ ↪ ι`, with `κ` finite, is not surjective, then an element of `St_κ(R)` in the kernel of
+`St_κ(R) → GL κ R` maps to the center of `St_ι(R)`. -/
+theorem mapIndex_mem_center (e : κ ↪ ι) (he : ¬ Function.Surjective e)
+    {u : IndexedSteinbergGroup κ R} (hu : toGL u = 1) :
+    mapIndex e u ∈ Subgroup.center (IndexedSteinbergGroup ι R) := by
+  classical
+  obtain ⟨t, ht⟩ := not_forall.1 he
+  refine mem_center_iff_forall_commute_x.2 fun p q hpq b ↦ ?_
+  -- Work in the Steinberg group on the finite set of indices `range e ∪ {t, p, q}`.
+  let F : Finset ι := Finset.univ.map e ∪ {t, p, q}
+  let e' : κ ↪ F := ⟨fun k ↦ ⟨e k, by simp [F]⟩, fun _ _ h ↦ e.injective (Subtype.mk.inj h)⟩
+  -- By the definition of the local embedding `e'`.
+  have he' (k : κ) : (e' k : ι) = e k := rfl
+  have hcomp : e'.trans (Function.Embedding.subtype (· ∈ F)) = e := by
+    ext k
+    rw [Function.Embedding.trans_apply, Function.Embedding.subtype_apply, he']
+  have hcenter := mapIndex_mem_center_of_finite e' (t := ⟨t, by simp [F]⟩)
+    (fun ⟨k, hk⟩ ↦ ht ⟨k, by rw [← he', hk]⟩) hu
+  have hpq' : (⟨p, by simp [F]⟩ : F) ≠ ⟨q, by simp [F]⟩ := fun h ↦ hpq (Subtype.mk.inj h)
+  have := (mem_center_iff_forall_commute_x.1 hcenter hpq' b).map
+    (mapIndex (Function.Embedding.subtype (· ∈ F)))
+  simpa only [mapIndex_mapIndex, hcomp, mapIndex_x, Function.Embedding.subtype_apply] using this
+
+end IndexedSteinbergGroup
+
 /-! ## Centrality of `ker (toStableGL R)` -/
 
 namespace SteinbergGroup
@@ -57,68 +148,18 @@ section Center
 
 variable {R : Type u} [Ring R]
 
-/-- Any element of `Stₙ(R)` in the kernel of `toGL` commutes, after stabilizing to `St_{n + 1}(R)`,
-with every column generator `x_{p, n}(b)` (`p < n`). -/
-private theorem commute_stabilize_col {n : ℕ} {u : IndexedSteinbergGroup (Fin n) R}
-    (hu : IndexedSteinbergGroup.toGL u = 1) (p : Fin n) (b : R) :
-    Commute (stabilize (Nat.le_succ n) u)
-      (IndexedSteinbergGroup.x (Fin.castSucc_lt_last p).ne b) := by
-  have hinf : (IndexedSteinbergGroup.toGL (ι := Fin (n + 1)) (R := R)).ker ⊓
-      (IndexedSteinbergGroup.colHom (R := R) (Fin.last n)).range = ⊥ := by
-    rw [eq_bot_iff]
-    rintro _ ⟨hker, ⟨v, rfl⟩⟩
-    have hv : v = 1 := IndexedSteinbergGroup.toGL_comp_colHom_injective (Fin.last n)
-      (by simpa using hker)
-    rw [hv, map_one, Subgroup.mem_bot]
-  have hle := inf_normalizer_le_centralizer_of_inf_eq_bot Subgroup.le_normalizer_of_normal hinf
-  have hker_u : stabilize (Nat.le_succ n) u ∈
-      (IndexedSteinbergGroup.toGL (ι := Fin (n + 1)) (R := R)).ker := by
-    rw [MonoidHom.mem_ker, IndexedSteinbergGroup.toGL_mapIndex_castLE, hu, map_one]
-  have hmem : stabilize (Nat.le_succ n) u ∈
-      Subgroup.centralizer ((IndexedSteinbergGroup.colHom (R := R) (Fin.last n)).range :
-        Set (IndexedSteinbergGroup (Fin (n + 1)) R)) :=
-    hle ⟨hker_u, IndexedSteinbergGroup.range_mapIndex_le_normalizer_range_colHom _
-      (by simp) ⟨u, rfl⟩⟩
-  exact (Subgroup.mem_centralizer_iff.mp hmem _
-    (IndexedSteinbergGroup.x_mem_range_colHom ⟨p.castSucc, (Fin.castSucc_lt_last p).ne⟩ b)).symm
-
-/-- Any element of `Stₙ(R)` in the kernel of `toGL` commutes, after stabilizing to `St_{n + 1}(R)`,
-with every row generator `x_{n, q}(b)` (`q < n`). -/
-private theorem commute_stabilize_row {n : ℕ} {u : IndexedSteinbergGroup (Fin n) R}
-    (hu : IndexedSteinbergGroup.toGL u = 1) (q : Fin n) (b : R) :
-    Commute (stabilize (Nat.le_succ n) u)
-      (IndexedSteinbergGroup.x (Fin.castSucc_lt_last q).ne.symm b) := by
-  have hu_op : IndexedSteinbergGroup.toGL (IndexedSteinbergGroup.transposeOp u) = 1 := by
-    apply Units.ext
-    simp [IndexedSteinbergGroup.coe_toGL_transposeOp, hu]
-  have h := (commute_stabilize_col hu_op q (MulOpposite.op (-b))).map
-    (IndexedSteinbergGroup.transposeOp (ι := Fin (n + 1)) (R := R)).symm
-  rwa [← IndexedSteinbergGroup.transposeOp_mapIndex, MulEquiv.symm_apply_apply,
-    IndexedSteinbergGroup.transposeOp_symm_x, MulOpposite.unop_op, neg_neg] at h
-
 /-- **Milnor's centrality theorem (`K₂(R) ≤ Z(St(R))`).** The kernel of `toStableGL R` lies in the
 center of `SteinbergGroup R`. -/
 theorem ker_toStableGL_le_center :
     (toStableGL R).ker ≤ Subgroup.center (SteinbergGroup R) := by
   intro z hz
-  refine IndexedSteinbergGroup.mem_center_iff_forall_commute_x.2 fun p q hpq b ↦ ?_
-  obtain ⟨n, hn, u, hu, rfl⟩ :=
-    exists_ofFin_of_toStableGL_eq_one (MonoidHom.mem_ker.1 hz) (max p q + 1)
-  have hp : p < n := by omega
-  have hq : q < n := by omega
-  have hcp := commute_stabilize_col hu ⟨p, hp⟩ b
-  have hcq := commute_stabilize_row hu ⟨q, hq⟩ (1 : R)
-  have hcomm_fin : Commute (stabilize (Nat.le_succ n) u)
-      ⁅IndexedSteinbergGroup.x (Fin.castSucc_lt_last ⟨p, hp⟩).ne b,
-        IndexedSteinbergGroup.x (Fin.castSucc_lt_last ⟨q, hq⟩).ne.symm (1 : R)⁆ := by
-    rw [commutatorElement_def]
-    exact ((hcp.mul_right hcq).mul_right hcp.inv_right).mul_right hcq.inv_right
-  have hpq_fin : (⟨p, hp⟩ : Fin n).castSucc ≠ (⟨q, hq⟩ : Fin n).castSucc := fun h ↦
-    hpq (congrArg Fin.val h)
-  rw [IndexedSteinbergGroup.commutatorElement_x _ _ hpq_fin, mul_one] at hcomm_fin
-  have hcomm := hcomm_fin.map (ofFin R (n + 1))
-  rw [ofFin_stabilize, ofFin_x] at hcomm
-  simpa only [Fin.val_castSucc] using hcomm
+  obtain ⟨n, -, u, hu, rfl⟩ := exists_ofFin_of_toStableGL_eq_one (MonoidHom.mem_ker.1 hz) 0
+  rw [ofFin_eq_mapIndex]
+  exact IndexedSteinbergGroup.mapIndex_mem_center _
+    (fun h ↦ by
+      obtain ⟨i, hi⟩ := h n
+      rw [Fin.valEmbedding_apply] at hi
+      exact i.isLt.ne hi) hu
 
 variable (R) in
 /-- **`ker (St(R) →* GL_∞(R))` is the center of the Steinberg group `St(R)`.** The kernel is
