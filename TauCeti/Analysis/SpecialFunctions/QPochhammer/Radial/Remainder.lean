@@ -26,7 +26,8 @@ Let `ζ` be a primitive `m`-th root of unity and let `q = ζ exp (-ε / m)` tend
 `-Li₂(w ^ m) / (m ε) - (ν / m - 1 / 2) Log (1 - w ^ m) - ε ν ^ 2 w ^ m / (2 m (1 - w ^ m))
 - (1 / m) ∑_{r < m} r Log (1 - ζ ^ r w) - Log (1 - w) + ψ_{w,ζ}(ν, ε)`,
 
-and this file expands the remainder `ψ_{w,ζ}(ν, ε)`:
+and this file expands the remainder `ψ_{w,ζ}(ν, ε)`. For the proof, collect the leading terms of
+`TauCeti.exists_norm_logQPochhammerInf_radial_sub_sum_le`. The result is
 
 `ψ_{w,ζ}(ν, ε) ∼ -∑_{r ≥ 2} ε ^ (r - 1) / r! ∑_{1 ≤ a ≤ m}
 (Bᵣ(1 - (a + ν) / m) - [r = 2] ν ^ 2 / m ^ 2) Li_{2 - r}(ζ ^ a w)`.
@@ -46,8 +47,6 @@ remainder is small.
 
 ## Main results
 
-* `TauCeti.exists_norm_logQPochhammerInf_radial_sub_sum_le`: the expansion of the logarithm of the
-  product as a double sum, before the leading terms are collected.
 * `TauCeti.exists_norm_pochhammerRadialPsi_sub_sum_le`: the expansion of the remainder for complex
   shifts, uniformly as long as the `m` paths from `ζ ^ a w` to `exp (-ε (a + ν) / m) ζ ^ a w` stay
   in a fixed compact subset of `ℂ ∖ [1, ∞)`.
@@ -77,65 +76,6 @@ namespace TauCeti
 open Polylog
 
 variable {K : Set ℂ} {m : ℕ} {ζ w ν : ℂ} {ε : ℝ}
-
-/-! ### The expansion before the leading terms are collected -/
-
-/-- Sorting the factors of `(q w exp (-ν ε / m); q)_∞`, `q = ζ exp (-ε / m)`, by exponent modulo
-`m`. -/
-private theorem logQPochhammerInf_radial_eq_sum (hζ : ζ ^ m = 1) (hm : m ≠ 0) (w ν : ℂ) (ε : ℝ) :
-    logQPochhammerInf (ζ * Real.exp (-(ε / m)) * w * Complex.exp (-(ν * ε / m)))
-        (ζ * Real.exp (-(ε / m))) =
-      ∑ a ∈ range m, logQPochhammerInf
-        (Complex.exp (-(ε * ((a + 1 + ν) / m))) * (ζ ^ (a + 1) * w)) (Real.exp (-ε)) := by
-  rw [logQPochhammerInf_eq_sum_range _ _ hm]
-  refine sum_congr rfl fun a _ ↦ ?_
-  have hbase : (ζ * (Real.exp (-(ε / m)) : ℂ)) ^ m = Real.exp (-ε) := by
-    rw [mul_pow, hζ, one_mul, ← Complex.ofReal_pow, ← Real.exp_natCast_mul]
-    field_simp
-  have harg : Complex.exp (-(ε * ((a + 1 + ν) / m))) =
-      (Real.exp (-(ε / m)) : ℂ) ^ (a + 1) * Complex.exp (-(ν * ε / m)) := by
-    rw [Complex.ofReal_exp, ← Complex.exp_natCast_mul, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  rw [hbase, harg]
-  ring_nf
-
-/-- **The expansion of `(q w exp (-ν ε / m); q)_∞` at a root of unity.** Let `ζ ^ m = 1` with
-`m ≠ 0` and `q = ζ exp (-ε / m)`. For every `J`, the logarithm of the product by factors is
-`∑_{1 ≤ a ≤ m} ∑_{r ≤ J} (-ε) ^ (r - 1) Bᵣ((a + ν) / m) / r! Li_{2 - r}(ζ ^ a w)
-+ O(ε ^ J (1 + ‖ν‖) ^ (J + 1))`. The constant depends only on `m`, `J` and on a compact subset `K`
-of `ℂ ∖ [1, ∞)` that contains the `m` paths from `ζ ^ a w` to `exp (-ε (a + ν) / m) ζ ^ a w`. -/
-theorem exists_norm_logQPochhammerInf_radial_sub_sum_le (hm : m ≠ 0) (hK : IsCompact K)
-    (hKΩ : K ⊆ {z : ℂ | 1 - z ∈ Complex.slitPlane}) (J : ℕ) :
-    ∃ C, 0 ≤ C ∧ ∀ ζ : ℂ, ζ ^ m = 1 → ∀ ε > (0 : ℝ), ∀ w ν : ℂ,
-      (∀ a < m, ∀ t ∈ Icc (0 : ℝ) 1,
-        Complex.exp (-(t * (ε * ((a + 1 + ν) / m)))) * (ζ ^ (a + 1) * w) ∈ K) →
-      ‖logQPochhammerInf (ζ * Real.exp (-(ε / m)) * w * Complex.exp (-(ν * ε / m)))
-          (ζ * Real.exp (-(ε / m))) -
-        ∑ a ∈ range m, ∑ r ∈ range (J + 1), (-ε : ℂ) ^ (r - 1 : ℤ) / r ! *
-          Polynomial.aeval ((a + 1 + ν) / m) (Polynomial.bernoulli r) *
-            polylog (2 - r) (ζ ^ (a + 1) * w)‖ ≤ C * ε ^ J * (1 + ‖ν‖) ^ (J + 1) := by
-  obtain ⟨C, hC₀, hC⟩ := exists_norm_logQPochhammerInf_exp_neg_mul_sub_sum_le hK hKΩ J
-  refine ⟨m * (C * 2 ^ (J + 1)), by positivity, fun ζ hζ ε hε w ν hw ↦ ?_⟩
-  have hshift (a : ℕ) (ha : a < m) : 1 + ‖(a + 1 + ν) / m‖ ≤ 2 * (1 + ‖ν‖) := by
-    have hm₁ : (1 : ℝ) ≤ m := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hm
-    have h1 : ‖(a : ℂ) + 1 + ν‖ ≤ m + ‖ν‖ := by
-      refine (norm_add_le _ _).trans (add_le_add_left ?_ _)
-      rw [← Nat.cast_add_one, Complex.norm_natCast]
-      exact_mod_cast ha
-    have h2 : ‖(a + 1 + ν) / m‖ ≤ 1 + ‖ν‖ := by
-      rw [norm_div, Complex.norm_natCast, div_le_iff₀ (by positivity)]
-      nlinarith [norm_nonneg ν]
-    linarith [norm_nonneg ν]
-  rw [logQPochhammerInf_radial_eq_sum hζ hm, ← sum_sub_distrib]
-  refine (norm_sum_le_of_le _ (n := fun _ ↦ C * ε ^ J * (2 * (1 + ‖ν‖)) ^ (J + 1))
-    fun a ha ↦ ?_).trans_eq ?_
-  · have ha := Finset.mem_range.1 ha
-    refine (hC ε hε _ _ (hw a ha)).trans ?_
-    gcongr
-    exact hshift a ha
-  · rw [sum_const, card_range, nsmul_eq_mul, mul_pow]
-    ring
 
 /-! ### The remainder -/
 

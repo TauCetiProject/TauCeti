@@ -14,7 +14,6 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Image
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Distribution
 import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Expansion
-import TauCeti.Analysis.SpecialFunctions.QPochhammer.Radial.Remainder
 
 /-!
 # Radial asymptotics of the infinite q-Pochhammer product at a root of unity
