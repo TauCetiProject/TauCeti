@@ -44,10 +44,9 @@ theorem coeff_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] (n j : ℕ) :
 theorem natDegree_trunc_exp {A : Type*} [Ring A] [Algebra ℚ A] [Nontrivial A] (n : ℕ) :
     (trunc (n + 1) (exp A)).natDegree = n := by
   refine natDegree_eq_of_le_of_coeff_ne_zero
-    (natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_) ?_
-  · rw [coeff_trunc_exp, ite_eq_right (by exact_mod_cast hj.not_ge)]
-  · rw [coeff_trunc_exp, ite_eq_left le_rfl, _root_.map_ne_zero]
-    exact one_div_ne_zero (Nat.cast_ne_zero.2 n.factorial_ne_zero)
+    (Nat.le_of_lt_succ (natDegree_trunc_lt (exp A) n)) ?_
+  rw [coeff_trunc_exp, ite_eq_left le_rfl, _root_.map_ne_zero]
+  exact one_div_ne_zero (Nat.cast_ne_zero.2 n.factorial_ne_zero)
 
 end PowerSeries
 

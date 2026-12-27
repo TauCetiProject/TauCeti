@@ -172,6 +172,7 @@ theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
 
 /-- On a nonzero rational number, `padicRealValuation p` is `padicValRat p` viewed as a real
 number. At `0` the valuation is `⊤`. -/
+@[simp]
 theorem padicRealValuation_ratCast {x : ℚ} (hx : x ≠ 0) :
     padicRealValuation p (x : ℚ_[p]) = (((padicValRat p x : ℤ) : ℝ) : WithTop ℝ) := by
   rw [padicRealValuation_eq_map, Padic.addValuation.apply (by exact_mod_cast hx),

@@ -55,10 +55,10 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   constant coefficient and a single finite slope `m` has slope multiset `d` copies of `m`.
 * `Polynomial.sum_newtonSlopes`: the sum of the finite slopes is the difference between the
   valuations of the leading and trailing coefficients.
-* `Polynomial.den_dvd_card_newtonSlopes`: for a valuation taking integer values on nonzero
-  elements, if every finite slope equals the rational `q`, then the denominator of `q` divides
+* `Polynomial.den_dvd_card_newtonSlopes`: for integer-valued finite coefficient heights,
+  if every finite slope equals the rational `q`, then the denominator of `q` divides
   the number of finite slopes.
-* `Polynomial.den_dvd_count_newtonSlopes`: for such a valuation, the denominator of a rational
+* `Polynomial.den_dvd_count_newtonSlopes`: under the same hypothesis, the denominator of a rational
   `q` divides the multiplicity of `q` among the finite slopes.
 * `Polynomial.exists_rat_of_mem_newtonSlopes`: if every finite value of `v` is rational, every
   finite slope of `f.newtonPolygon v` is rational.
@@ -358,31 +358,33 @@ theorem newtonSlopes_eq_replicate_of_forall_eq (hv : ∀ x, v x = ⊤ → x = 0)
     natTrailingDegree_eq_zero_of_constantCoeff_ne_zero (by simpa using hf), Nat.sub_zero]
 
 variable {f v} in
-/-- If the valuation takes integer values on nonzero elements, then for every rational `q` the
+/-- If all finite coefficient heights of `f` are integers, then for every rational `q` the
 denominator of `q` divides the multiplicity of `q` among the finite slopes of `f`. If `q` occurs,
 its face joins two coefficient points with integer heights and has positive width equal to
 the multiplicity. Otherwise the count is zero, including when `f = 0`. -/
-theorem den_dvd_count_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
+theorem den_dvd_count_newtonSlopes
+    (hint : ∀ i, v (f.coeff i) ≠ ⊤ → ∃ z : ℤ, v (f.coeff i) = ((z : ℝ) : WithTop ℝ))
     (q : ℚ) : q.den ∣ (f.newtonSlopes v).count (q : ℝ) := by
-  have hv := AddValuation.eq_zero_of_eq_top_of_forall_ne_zero hint
-  rcases eq_or_ne f 0 with rfl | hf
-  · simp
-  obtain ⟨l, u, hface⟩ :=
-    exists_isFiniteFace_newtonPolygon (newtonPolygon_ne_top_of_ne_zero hv hf) (q : ℝ)
+  rcases eq_or_ne (f.newtonPolygon v) ⊤ with htop | htop
+  · rw [Multiset.count_eq_zero.mpr]
+    · exact dvd_zero _
+    simp [mem_newtonSlopes, htop]
+  obtain ⟨l, u, hface⟩ := exists_isFiniteFace_newtonPolygon htop (q : ℝ)
   rw [count_newtonSlopes_of_isFiniteFace hface]
   rcases hface.left_le_right.eq_or_lt with rfl | hlu
   · simp
   obtain ⟨q', hq', hden⟩ :=
     (isLowerConvexEnvelope_newtonPolygon f v).exists_rat_eq_and_den_dvd_of_isFiniteFace
-      (fun n hn ↦ hint _ fun h0 ↦ hn (by rw [h0, v.map_zero])) hface hlu
+      hint hface hlu
   obtain rfl : q' = q := by exact_mod_cast hq'
   exact hden
 
 variable {f v} in
-/-- If the valuation takes integer values on nonzero elements and every finite slope of `f`
+/-- If all finite coefficient heights of `f` are integers and every finite slope of `f`
 equals the rational number `q`, then the denominator of `q` divides the number of finite slopes
 of `f`, that is, the horizontal length of its Newton polygon. -/
-theorem den_dvd_card_newtonSlopes (hint : ∀ x, x ≠ 0 → ∃ n : ℤ, v x = ((n : ℝ) : WithTop ℝ))
+theorem den_dvd_card_newtonSlopes
+    (hint : ∀ i, v (f.coeff i) ≠ ⊤ → ∃ z : ℤ, v (f.coeff i) = ((z : ℝ) : WithTop ℝ))
     {q : ℚ} (hf : ∀ m ∈ f.newtonSlopes v, m = q) :
     q.den ∣ (f.newtonSlopes v).card := by
   rw [← Multiset.count_eq_card.mpr fun m hm ↦ (hf m hm).symm]

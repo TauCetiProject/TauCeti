@@ -154,19 +154,15 @@ theorem sum_digits_of_lt {b j : ℕ} (hj : j < b) : (digits b j).sum = j := by
 padded to length `t`, followed by those of `q`. -/
 theorem sum_digits_add_pow_mul {b t r : ℕ} (hr : r < b ^ t) (q : ℕ) :
     (digits b (r + b ^ t * q)).sum = (digits b r).sum + (digits b q).sum := by
-  induction t generalizing r with
-  | zero =>
-    obtain rfl : r = 0 := by simpa using hr
+  rcases le_or_gt b 1 with hb | hb
+  · have h : b ^ t ≤ 1 := by simpa using Nat.pow_le_pow_left hb t
+    rw [show r = 0 by omega, show b ^ t = 1 by omega]
     simp
-  | succ t ih =>
-    have hb : 0 < b := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hr
-    have hrb : r % b < b := Nat.mod_lt r hb
-    have hrt : r / b < b ^ t := Nat.div_lt_of_lt_mul (by rwa [← pow_succ'])
-    have hsplit : r + b ^ (t + 1) * q = r % b + b * (r / b + b ^ t * q) := by
-      conv_lhs => rw [← Nat.mod_add_div r b]
-      ring
-    rw [hsplit, sum_digits_add_mul hrb, ih hrt, ← add_assoc, ← sum_digits_add_mul hrb,
-      Nat.mod_add_div]
+  rcases eq_zero_or_pos q with rfl | hq
+  · simp
+  have h := digits_append_zeroes_append_digits (n := r) (k := t - (digits b r).length) hb hq
+  rw [Nat.add_sub_of_le ((digits_length_le_iff hb r).2 hr)] at h
+  simp [← h]
 
 /-- Dividing by `b ^ h` removes at most `h` base-`b` digits:
 `(digits b n).length ≤ h + (digits b (n / b ^ h)).length`. -/

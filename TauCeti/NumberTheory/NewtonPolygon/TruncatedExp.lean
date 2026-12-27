@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.Exp.Trunc
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 import TauCeti.Data.Nat.Factorial.Prime
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.NumberTheory.NewtonPolygon.Irreducible
@@ -157,27 +158,18 @@ private theorem exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime {n k : ℕ} (hk
     ∃ t, k ≤ t ∧ m = -(((p : ℝ) ^ t - 1) / ((p - 1) * p ^ t)) := by
   have hp : p.Prime := Fact.out
   obtain ⟨j, hj, rfl⟩ := (mem_newtonSlopes _ _).1 hm
-  rw [finiteEdges_newtonPolygon _ _ fun _ ↦ (AddValuation.top_iff _).1, natDegree_trunc_exp,
-    natTrailingDegree_eq_zero_of_constantCoeff_ne_zero (by simp [coeff_trunc_exp])] at hj
+  have hjn : j < n := by
+    simpa using Set.mem_Iio.mp (finiteEdges_newtonPolygon_subset_Iio_natDegree _ _ hj)
   have hex : ∃ t, p ^ t * (n / p ^ t) ≤ j :=
     ⟨n, by rw [Nat.div_eq_of_lt (Nat.lt_pow_self hp.one_lt), mul_zero]; exact Nat.zero_le _⟩
-  classical
-  have hspec : p ^ Nat.find hex * (n / p ^ Nat.find hex) ≤ j := Nat.find_spec hex
-  have hdvd (t : ℕ) (ht : t ≤ k) : p ^ t * (n / p ^ t) = n :=
-    Nat.mul_div_cancel' ((pow_dvd_pow p ht).trans hk)
-  obtain ⟨t, ht⟩ : ∃ t, Nat.find hex = t + 1 := by
-    refine Nat.exists_eq_succ_of_ne_zero fun h0 ↦ ?_
-    rw [h0, hdvd 0 (Nat.zero_le _)] at hspec
-    exact absurd hj.2 (not_lt.2 hspec)
-  have hlt : j < p ^ t * (n / p ^ t) := by
-    by_contra! h
-    exact Nat.find_min hex (by omega : t < Nat.find hex) h
+  obtain ⟨t, ht, hspec⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (p := fun t ↦ p ^ t * (n / p ^ t) ≤ j) (by simpa using hjn.not_ge) hex
   refine ⟨t, ?_, ?_⟩
   · by_contra! htk
-    rw [ht, hdvd (t + 1) htk] at hspec
-    exact absurd hj.2 (not_lt.2 hspec)
-  · rw [ht, pow_succ, ← Nat.div_div_eq_div_mul, ← pow_succ] at hspec
-    exact unitSlope_newtonPolygon_trunc_exp hspec hlt
+    rw [Nat.mul_div_cancel' ((pow_dvd_pow p htk).trans hk)] at hspec
+    exact hjn.not_ge hspec
+  · rw [pow_succ, ← Nat.div_div_eq_div_mul, ← pow_succ] at hspec
+    exact unitSlope_newtonPolygon_trunc_exp hspec (lt_of_not_ge ht)
 
 end Slopes
 
@@ -205,8 +197,7 @@ theorem exists_eq_of_mem_newtonSlopes_trunc_exp {p : ℕ} {v : AddValuation ℚ 
     rw [hv x hx]
     interval_cases p <;> simp [padicValRat_def, padicValInt]
   set f := trunc (n + 1) (exp ℚ)
-  have hf0 : f ≠ 0 := fun h0 ↦ by
-    simpa [f, coeff_trunc_exp] using congrArg (fun g : ℚ[X] ↦ g.coeff 0) h0
+  have hf0 : f ≠ 0 := ne_zero_of_coeff_ne_zero (n := 0) (by simp [f, coeff_trunc_exp])
   have hflat := (forall_mem_newtonSlopes_eq_iff
     (by rw [hv0 _ (trailingCoeff_ne_zero.2 hf0)]; exact WithTop.zero_ne_top)
     (by rw [hv0 _ (leadingCoeff_ne_zero.2 hf0)]; exact WithTop.zero_ne_top) (m := 0)).2
@@ -224,7 +215,7 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
     n ∣ g.natDegree := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).2 fun p k hp hk ↦ ?_
   have := Fact.mk hp
-  refine dvd_natDegree_of_dvd_of_forall_mem_newtonSlopes
+  refine dvd_natDegree_of_forall_mem_newtonSlopes_of_dvd
     (v := (padicRealValuation p).comap (algebraMap ℚ ℚ_[p])) ?_ (by simp [coeff_trunc_exp]) ?_ hg
   · intro x hx
     rw [AddValuation.comap_apply, eq_ratCast]
@@ -247,8 +238,9 @@ unit `1`. -/
 theorem irreducible_trunc_exp {n : ℕ} (hn : 0 < n) :
     Irreducible (trunc (n + 1) (exp ℚ)) := by
   have hdeg := natDegree_trunc_exp (A := ℚ) n
-  refine (irreducible_iff_lt_natDegree_lt (fun h0 ↦ by rw [h0, natDegree_zero] at hdeg; omega)
-    fun hu ↦ by rw [natDegree_eq_zero_of_isUnit hu] at hdeg; omega).2 fun g _ hg hgf ↦ ?_
+  have hpos : 0 < (trunc (n + 1) (exp ℚ)).natDegree := hdeg.symm ▸ hn
+  refine (irreducible_iff_lt_natDegree_lt (ne_zero_of_natDegree_gt hpos)
+    (not_isUnit_of_natDegree_pos _ hpos)).2 fun g _ hg hgf ↦ ?_
   rw [Finset.mem_Ioc, hdeg] at hg
   have := Nat.le_of_dvd hg.1 (dvd_natDegree_of_dvd_trunc_exp hgf)
   omega

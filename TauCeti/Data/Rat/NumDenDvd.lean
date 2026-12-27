@@ -16,7 +16,6 @@ import Mathlib.Algebra.Order.Ring.Nat
 import Mathlib.Algebra.Order.Ring.Rat
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.RingTheory.Coprime.Basic
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Positivity
 
 /-!
@@ -159,19 +158,20 @@ theorem pow_dvd_den_neg_pow_sub_one_div {p : ℕ} (hp : 0 < p) (t : ℕ) :
     p ^ t ∣ (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t))).den := by
   rcases (by omega : p = 1 ∨ 1 < p) with rfl | hp1
   · simp
-  generalize hq : -(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)) = q
-  have hD : ((p : ℚ) - 1) * p ^ t ≠ 0 := by
-    have : (1 : ℚ) < p := by exact_mod_cast hp1
+  rw [neg_den]
+  let q := divInt ((p : ℤ) ^ t - 1) (((p : ℤ) - 1) * p ^ t)
+  have hD : ((p : ℤ) - 1) * p ^ t ≠ 0 := by
+    have : (1 : ℤ) < p := by exact_mod_cast hp1
     positivity
-  have hqD : q * (((p : ℚ) - 1) * p ^ t) = -((p : ℚ) ^ t - 1) := by
-    rw [← hq, neg_mul, div_mul_cancel₀ _ hD]
-  have h : ((p : ℚ) ^ t - 1) * q.den = -q.num * (((p : ℚ) - 1) * p ^ t) := by
-    linear_combination (-(((p : ℚ) - 1) * p ^ t)) * Rat.mul_den_eq_num q + (q.den : ℚ) * hqD
-  have hZ : ((p : ℤ) ^ t - 1) * q.den = -q.num * (((p : ℤ) - 1) * p ^ t) := by
-    exact_mod_cast h
-  have hdvd : (p : ℤ) ^ t ∣ ((p : ℤ) ^ t - 1) * q.den := ⟨-q.num * ((p : ℤ) - 1), by rw [hZ]; ring⟩
-  have hcop : IsCoprime ((p : ℤ) ^ t) ((p : ℤ) ^ t - 1) := ⟨1, -1, by ring⟩
-  exact_mod_cast hcop.dvd_of_dvd_mul_left hdvd
+  have h := (divInt_eq_divInt_iff hD (Int.natCast_ne_zero.mpr q.den_ne_zero)).mp
+    (num_divInt_den q).symm
+  have hdvd : (p : ℤ) ^ t ∣ ((p : ℤ) ^ t - 1) * q.den := by
+    rw [h]
+    exact dvd_mul_of_dvd_right (dvd_mul_left _ _) _
+  have hcop : IsCoprime ((p : ℤ) ^ t) ((p : ℤ) ^ t - 1) :=
+    IsCoprime.sub_one_right_of_dvd dvd_rfl
+  have hq : p ^ t ∣ q.den := by exact_mod_cast hcop.dvd_of_dvd_mul_left hdvd
+  simpa [q, divInt_eq_div] using hq
 
 /-- The sum of two rationals as a fraction over the least common multiple of their denominators,
 with numerator `a.num * (lcm / a.den) + b.num * (lcm / b.den)`. -/
