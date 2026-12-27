@@ -135,4 +135,40 @@ theorem IsBielliptic.gonality_le_four [IsAlgClosed k] (h : IsBielliptic k F)
         Subgroup.finrank_fixedField_eq_card H, hcard]
     _ ≤ 4 := Nat.mul_le_mul_right 2 hgon
 
+/-- In genus at least five a bielliptic function field over perfect exact constants admits no
+pencil of degree at most three. A pencil contained in the genus-one quotient would have ambient
+degree two and make the quotient rational; an independent pencil gives genus at most four by
+Castelnuovo–Severi. -/
+theorem IsBielliptic.four_le_gonality [PerfectField k] (h : IsBielliptic k F)
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 5 ≤ genus k F) :
+    4 ≤ gonality k F := by
+  obtain ⟨H, hcard, hgenus⟩ := h
+  let E := IntermediateField.fixedField H
+  have hE : Module.finrank E F = 2 := (Subgroup.finrank_fixedField_eq_card H).trans hcard
+  change genus k E = 1 at hgenus
+  obtain ⟨x, hx, hdeg⟩ := exists_finrank_adjoin_eq_gonality hF
+  have : FiniteDimensional E F := Module.finite_of_finrank_pos (hE ▸ Nat.zero_lt_two)
+  have : FiniteDimensional k⟮x⟯ F := hF.finiteDimensional_adjoin hx
+  by_contra! hsmall
+  have hnot : ¬ k⟮x⟯ ≤ E := by
+    intro hle
+    have hdvd : 2 ∣ gonality k F := hE ▸ hdeg ▸ IntermediateField.finrank_dvd_of_le_left hle
+    have hpos := gonality_pos hF
+    have heq : Module.finrank k⟮x⟯ F = Module.finrank E F := by omega
+    have hsub := IntermediateField.eq_of_le_of_finrank_eq' hle heq
+    rw [← hsub, genus_adjoin_simple_eq_zero] at hgenus
+    exact zero_ne_one hgenus
+  have htop := IntermediateField.adjoin_range_algebraMap_eq_top_of_finrank_prime
+    (hE ▸ Nat.prime_two) hnot
+  have hbound := genus_le_finrank_mul_genus_add_finrank_mul_genus_add_of_perfectField hF hex htop
+  rw [hE, hdeg, hgenus, genus_adjoin_simple_eq_zero] at hbound
+  omega
+
+/-- A bielliptic function field of genus at least five over algebraically closed constants has
+gonality exactly four. -/
+theorem IsBielliptic.gonality_eq_four [IsAlgClosed k] (h : IsBielliptic k F)
+    (hF : IsFunctionField k F) (hg : 5 ≤ genus k F) : gonality k F = 4 :=
+  le_antisymm (h.gonality_le_four hF)
+    (h.four_le_gonality hF isIntegrallyClosedIn_of_isAlgClosed hg)
+
 end TauCeti
