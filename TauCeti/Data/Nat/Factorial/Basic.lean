@@ -41,7 +41,7 @@ and `0 < p`;
 products of factorials in double hypergeometric series;
 `Nat.factorial_add_le_two_pow_mul_factorial_mul_factorial`, `(k + n)! ≤ 2 ^ (k + n) * k ! * n !`,
 which splits the factorial of a sum at the cost of a geometric factor;
-`Nat.succ_factorial_mul_factorial_mul_factorial_le`, `(k + 1)! * i ! * (n - i)! ≤ k ! * n !`
+`Nat.factorial_succ_mul_factorial_mul_factorial_le`, `(k + 1)! * i ! * (n - i)! ≤ k ! * n !`
 for `k ≤ i < n`, used to bound coefficients of powers of a series with zero constant term;
 `Nat.factorial_le_two_pow_mul_factorial_mul_factorial`, `k ! ≤ 2 ^ k * m ! * N !` for `k - m ≤ N`,
 used to split off a nilpotent constant term in Gevrey composition;
@@ -171,7 +171,7 @@ theorem factorial_add_le_two_pow_mul_factorial_mul_factorial (k n : ℕ) :
   exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_right _ (choose_le_two_pow _ _))
 
 /-- For `k ≤ i < n`, we have `(k + 1)! * i ! * (n - i)! ≤ k ! * n !`. -/
-theorem succ_factorial_mul_factorial_mul_factorial_le {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
+theorem factorial_succ_mul_factorial_mul_factorial_le {k i n : ℕ} (hki : k ≤ i) (hin : i < n) :
     (k + 1)! * i ! * (n - i)! ≤ k ! * n ! := by
   have hc : k + 1 ≤ n.choose i :=
     (Nat.succ_le_succ hki).trans ((Nat.choose_succ_self_right i).symm.trans_le
