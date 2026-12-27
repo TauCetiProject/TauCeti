@@ -177,12 +177,20 @@ theorem continuousValue_farEndTransferW1p_realChart [CompleteSpace V] (hp : 2 < 
     ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight
         (farEndTransferW1p hp.le hpt x) (TauCeti.Complex.realChart positive.cylindricalEndLift ζ) =
       CylinderSobolev.continuousValue p x ζ := by
+  have hψ (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
+      (z : ℝ × ℝ) (hz : z ≠ endLiftBandChart.center) :
+      ContDiffAt ℝ 2 (ξ ∘ endLiftBandChart.bandCoord) z :=
+    endLiftBandChart_bandCoord ▸
+      contDiffAt_comp_endBandCoord hξ hξp (by rwa [endLiftBandChart_center] at hz)
+  have hx : farEndTransferW1p hp.le hpt x = endLiftBandChart.transferW1p
+      isWeight_cylindricalWeight hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+        (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x :=
+    Subtype.ext (by rw [coe_farEndTransferW1p, ConformalBandChart.coe_transferW1p])
   have h := endLiftBandChart.continuousValue_transferW1p_chart hasBoundedGeometry_cylindricalWeight
-    hp hpt (fun _ hξ hξp _ hz ↦ endLiftBandChart_bandCoord ▸
-      contDiffAt_comp_endBandCoord hξ hξp (by rwa [endLiftBandChart_center] at hz))
-    (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z) (memLp_areaTransferCoeff_endCutoff hp.le le_rfl)
-    x ζ
-  rwa [endLiftBandChart_chart, endCutoff_realChart_positive_eq_one (by linarith), one_smul] at h
+    hp hpt hψ (contDiff_endCutoff 1) (fun z _ _ ↦ mem_univ z)
+    (memLp_areaTransferCoeff_endCutoff hp.le le_rfl) x ζ
+  rw [hx, ← endLiftBandChart_chart, h, endLiftBandChart_chart,
+    endCutoff_realChart_positive_eq_one (by linarith), one_smul]
 
 end FarEndTransferW1p
 

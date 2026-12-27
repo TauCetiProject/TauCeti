@@ -23,7 +23,8 @@ for the conformal factor `r √ρ` of the cylindrical metric read in the end cha
 Far out on the end `r √ρ` tends to a positive constant `c`
 (`TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_of_ne_inf`,
 `TauCeti.Floer.tendsto_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_inf`). So fields glued
-from `M` and `N` on `W^{1,2}` are glued from `M` and `k N` on `W^{1,p}`, with `k = c ^ (2 / p - 1)`
+from `M` and `N` on `W^{1,2}` are glued from `M` and `k N` on `W^{1,p}` for some `k > 0`; the proof
+takes `k = c ^ (2 / p - 1)`, which the statements do not record
 (`TauCeti.Floer.exists_pos_smul_glued_areaTransferCoeff`), by the corresponding statement for a
 conformal band chart (`TauCeti.ConformalBandChart.exists_pos_smul_glued_areaTransferCoeff`). This
 supplies the hypotheses of the linear gluing theorems on `W^{1,p}`, such as

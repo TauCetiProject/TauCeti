@@ -35,8 +35,9 @@ the end, as it does on the cylindrical ends of punctured spheres.
   read through the `W^{1,p}` jet coefficient it tends to `c^e G(t)`
   (`TauCeti.ConformalBandChart.tendstoUniformlyOn_comp_areaTransferCoeff`).
 * **Glued fields.** Fields `M'_R` on `U` glued from `M` and from a field `N` on the cylinder along
-  necks of length `2R`, compared through `T`, are glued from `M` and `c^e N` when compared through
-  the `W^{1,p}` jet coefficient
+  necks of length `2R`, compared through `T`, are glued from `M` and `k N` for some `k > 0` when
+  compared through the `W^{1,p}` jet coefficient; the proof takes `k = c^e`, which the statement
+  does not record
   (`TauCeti.ConformalBandChart.exists_pos_smul_glued_areaTransferCoeff`). This supplies the
   hypotheses of linear gluing on `W^{1,p}`.
 -/

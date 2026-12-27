@@ -155,11 +155,9 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
         (preglueEnd x u v R)).prod (endConstraint p z₀ l R)) =
           ContinuousLinearMap.id ℝ _ ∧ ‖S‖ ≤ A := by
   -- The coefficient field along `u` is essentially bounded, since `D_u` has a right inverse.
-  have : Nontrivial V := ⟨_, 0, fun h ↦ hl ((congrArg l h).trans (map_zero l))⟩
-  have := endLiftBandChart.nontrivial_Lp_areaMeasure (W := V) isWeight_cylindricalWeight hpt
+  have hM := (memLp_floerConformalJetCoeff_of_floerConformalW1pOperator_comp_eq_id ω
+    hQu).mono_ac_top isWeight_cylindricalWeight.volume_restrict_absolutelyContinuous
   rw [floerConformalW1pOperator_def] at hQu hDu
-  have hM := (memLp_of_jetOperator_comp_comp_eq_id hQu).mono_ac_top
-    isWeight_cylindricalWeight.volume_restrict_absolutelyContinuous
   have hHv : ContDiff ℝ 2 (uncurry fun p : ℝ × ℝ ↦ H p.2) :=
     hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=

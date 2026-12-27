@@ -191,29 +191,6 @@ private theorem injective_prod_endConstraint_of_norm_le (hρ : HasBoundedGeometr
   have hx₂ : Φ.endConstraint hρ p z₀ l R x = 0 := congrArg Prod.snd hx
   rw [hx₁, hx₂, norm_zero, norm_zero, add_zero, mul_zero]
 
-include Φ in
-omit [CompleteSpace V] in
-/-- The coefficient fields of two operators with right inverses, on `U` and on the cylinder, are
-essentially bounded. -/
-private theorem memLp_and_memLp_of_comp_eq_id (hρ : ConformalSobolev.IsWeight U ρ) (hpt : p ≠ ∞)
-    {Q₁ : Lp W p (areaMeasure U ρ) →L[ℝ] ConformalSobolev.W1p V U ρ p}
-    (hQ₁ : ((jetOperator p (areaMeasure U ρ) M).comp
-      (ConformalSobolev.W1p V U ρ p).subtypeL).comp Q₁ = ContinuousLinearMap.id ℝ _)
-    {Q₂ : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
-    (hQ₂ : ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).comp Q₂ =
-      ContinuousLinearMap.id ℝ _) :
-    MemLp M ∞ (areaMeasure U ρ) ∧ MemLp N ∞ stripMeasure := by
-  cases subsingleton_or_nontrivial W with
-  | inl _ =>
-    have h (T : V × V × V →L[ℝ] W) : 0 = T :=
-      ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim (α := W) _ _
-    exact ⟨(memLp_top_const (0 : V × V × V →L[ℝ] W)).ae_eq (.of_forall fun z ↦ h (M z)),
-      (memLp_top_const (0 : V × V × V →L[ℝ] W)).ae_eq (.of_forall fun z ↦ h (N z))⟩
-  | inr _ =>
-    have := Φ.nontrivial_Lp_areaMeasure (W := W) hρ hpt
-    have := StripSobolev.nontrivial_Lp_stripMeasure (E := W) hpt
-    exact ⟨memLp_of_jetOperator_comp_comp_eq_id hQ₁, memLp_of_jetOperator_comp_comp_eq_id hQ₂⟩
-
 end Glued
 
 /-- **Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint.**
@@ -278,7 +255,8 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
           (ConformalSobolev.W1p V U ρ p).subtypeL).prod (Φ.endConstraint hρ p z₀ l R)) =
             ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
-  obtain ⟨hM, hN⟩ := Φ.memLp_and_memLp_of_comp_eq_id hρ.isWeight hpt hQ₁ hQ₂
+  have hM := memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite hQ₁
+  have hN := memLp_of_jetOperator_comp_comp_eq_id_of_sigmaFinite hQ₂
   -- The estimates of the two pieces: `D` is invertible, and `D_N` is with the constraint at `z₀`.
   have h₁ (x : ConformalSobolev.W1p V U ρ p) :
       ‖x‖ ≤ ‖Q₁‖ * ‖jetOperator p (areaMeasure U ρ) M (x : Lp (V × V × V) p _)‖ := by
