@@ -66,7 +66,7 @@ perfect. -/
 instance Ideal.perfectRing_residueField {R : Type*} [CommRing R] (𝔭 : Ideal R) [𝔭.IsPrime] (p : ℕ)
     [hp : ExpChar R p] [PerfectRing R p] : PerfectRing 𝔭.ResidueField p := by
   cases hp with
-  | zero => exact ⟨by simpa only [pow_one, Function.id_def] using Function.bijective_id⟩
+  | zero => exact PerfectRing.one _
   | prime hp =>
     have : Fact p.Prime := ⟨hp⟩
     have : CharP (R ⧸ 𝔭) p := TauCeti.charP_of_ringHom_of_prime (Ideal.Quotient.mk 𝔭) p

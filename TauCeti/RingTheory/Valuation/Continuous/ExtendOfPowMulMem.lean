@@ -77,11 +77,7 @@ theorem isContinuous_extendOfPowMulMem (hR : IsOpen (R : Set A)) (v : Valuation 
     (hv : ∀ a, v a ≠ 0 → ∃ n : ℕ, v ⟨s, hs⟩ ^ n < v a) :
     (v.extendOfPowMulMem hs hcomm hpow h0).IsContinuous := by
   have : SeparatelyContinuousAdd R :=
-    { continuous_const_add := fun {a} ↦ continuous_induced_rng.mpr
-        ((SeparatelyContinuousAdd.continuous_const_add (a := (a : A))).comp continuous_subtypeVal)
-      continuous_add_const := fun {a} ↦ continuous_induced_rng.mpr
-        ((SeparatelyContinuousAdd.continuous_add_const (a := (a : A))).comp
-          continuous_subtypeVal) }
+    Topology.IsInducing.separatelyContinuousAdd R.subtype .subtypeVal
   refine (isContinuous_extendOfPowMulMem_iff hR v hs hcomm hpow h0).mpr
     ((isContinuous_iff_of_hasBasis_nhds_zero (nhds (0 : R)).basis_sets).mpr fun b hb ↦ ?_)
   obtain ⟨n, hn⟩ := hv b hb

@@ -61,7 +61,9 @@ theorem exists_mul_algebraMap_residueField_eq (h : 𝔭 = w.supp) (z : 𝔭.Resi
   obtain ⟨⟨x, y, hy⟩, hxy⟩ := IsLocalization.surj (nonZeroDivisors (R ⧸ 𝔭)) z
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-  exact ⟨x, y, w.onQuot_ne_zero h (nonZeroDivisors.ne_zero hy), hxy⟩
+  refine ⟨x, y, ?_, by simpa only [Ideal.algebraMap_quotient_residueField_mk] using hxy⟩
+  have hw := w.onQuot_ne_zero h (nonZeroDivisors.ne_zero hy)
+  rwa [← comap_apply, onQuot_comap_eq] at hw
 
 /-- The **residue-field valuation** of `w`: for `𝔭 = supp w`, the valuation `w` descended to
 `R ⧸ 𝔭` and extended to its fraction field `κ(𝔭) = 𝔭.ResidueField`. -/

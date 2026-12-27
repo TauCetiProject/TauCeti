@@ -88,10 +88,7 @@ theorem exists_isAdicComplete_valuationRing_of_not_isNilpotent {B : Type u} [Com
   have : IsLocalHom π := AdicCompletion.isLocalHom_algebraMap_of_le_jacobson <|
     (span_singleton_le_iff_mem _).mpr <|
     (IsLocalRing.ringJacobson_eq_maximalIdeal G).symm ▸ (IsLocalRing.mem_maximalIdeal _).mpr ht_nu
-  have hmap : (span {t}).map π = span {π t} := by rw [Ideal.map_span, Set.image_singleton]
-  have : IsAdicComplete (span {π t}) W := hmap ▸
-    (IsAdicComplete.map_algebraMap_iff (span {t}) W).mpr
-      (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
+  have : IsAdicComplete (span {π t}) W := AdicCompletion.isAdicComplete_span_algebraMap t
   have : Nontrivial W :=
     nontrivial_of_ne (π t) 1 fun h ↦ ht_nu (isUnit_of_map_unit π t (h ▸ isUnit_one))
   have : NoZeroDivisors W := hG_reg.adicCompletion.noZeroDivisors_of_isHausdorff
