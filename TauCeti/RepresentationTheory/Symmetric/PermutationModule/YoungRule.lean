@@ -165,9 +165,9 @@ private theorem inv_factorial_mul_sum_char_permutationModule_mul_spechtChar (l �
       simp only [Matrix.mul_apply, Matrix.transpose_apply]
       have hE : ∀ π, ∑ l, U l ν * spechtChar l π = (permutationModule (R := ℚ) ν).ρ.character π :=
         fun π => by
-          have h := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) π
-          simp only [ClassFunction.ofCharacter_apply] at h
-          exact h.symm
+          simpa only [U, Matrix.of_apply, ClassFunction.ofCharacter_apply,
+            Ring.inverse_eq_inv] using (eq_sum_spechtChar hfac.isUnit
+              (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) π).symm
       have hL : ∑ l, U l ν * U l ξ = (n.factorial : ℚ)⁻¹ * ∑ π,
           (permutationModule (R := ℚ) ν).ρ.character π * (permutationModule (R := ℚ)
             ξ).ρ.character π := by
@@ -203,11 +203,10 @@ theorem char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (ν : n.Partit
       ∑ l : n.Partition, (kostkaNumber l ν : R) * spechtChar l σ := by
   have h : (permutationModule (R := ℚ) ν).ρ.character σ =
       ∑ l : n.Partition, (kostkaNumber l ν : ℚ) * spechtChar l σ := by
-    have hχ := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
-    simp only [ClassFunction.ofCharacter_apply] at hχ
-    rw [hχ]
-    exact Finset.sum_congr rfl fun l _ => by
-      rw [inv_factorial_mul_sum_char_permutationModule_mul_spechtChar]
+    have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr n.factorial_ne_zero
+    simpa only [ClassFunction.ofCharacter_apply, Ring.inverse_eq_inv,
+      inv_factorial_mul_sum_char_permutationModule_mul_spechtChar] using
+      eq_sum_spechtChar hfac.isUnit (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
   rw [char_permutationModule] at h ⊢
   norm_cast at h
   simpa only [Int.cast_natCast, Int.cast_sum, Int.cast_mul] using congrArg (Int.cast : ℤ → R) h
