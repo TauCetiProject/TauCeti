@@ -28,10 +28,13 @@ module (`TauCeti.Comodule.addMonoidAlgebraEquiv`). This file adds the multiplica
   (`TauCeti.GradedAlgebra.relativeHopfModuleEquiv`).
 
 For `ι = ℤ`, `R[ℤ]` is the Laurent polynomial ring `R[T;T⁻¹]`, the coordinate Hopf algebra of the
-multiplicative group `𝔾_m`. In the standard dictionary, which is not formalized here, a comodule
-algebra over `R[ℤ]` is an action of `𝔾_m` on `Spec A`, with `A_d` the functions `a` satisfying
-`a(t · x) = tᵈ a(x)`, and relative Hopf modules model `𝔾_m`-equivariant quasi-coherent sheaves on
-`Spec A`. The results here are the algebraic statements: comodule algebras are gradings, and
+multiplicative group `𝔾_m`. For the action on `Spec A`, see
+`TauCeti.AlgebraicGeometry.AffineGroupScheme.Comodule.Grading`.
+`TauCeti.ComoduleAlgebra.gradingEquivSpecModObj` identifies gradings with actions, and
+`TauCeti.GradedAlgebra.apply_eq_mul_of_map_eq_smul_map` gives `a(t · x) = tᵈ a(x)` for
+a function `a` of degree `d`. The interpretation of relative Hopf modules as equivariant
+quasi-coherent sheaves on `Spec A` is not formalized here. The results here are the algebraic
+statements: comodule algebras are gradings, and
 relative Hopf modules are compatible gradings. The consequence for `M = A` over a connected
 spectrum is in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected`.
 

@@ -21,7 +21,9 @@ statement holds in the opposite category of algebras
 
 The group scheme `Spec H` is `(hopfSpec _).obj (op (.of R H))`. Its underlying scheme over `Spec R`
 is by definition `(algSpec _).obj (op (.of R H))`, with the monoid structure that the monoidal
-functor `algSpec` gives. The statements use the first form and the proofs the second one.
+functor `algSpec` gives. The action, the equivalence and the equivariance criterion
+use `hopfSpec`. The formulas for the action morphism (`specModObj_smul`) and for its value on
+points (`specModObj_smul_map`) use `algSpec`.
 
 ## Main declarations
 

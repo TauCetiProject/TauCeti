@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.Span.UnitsSMul
+import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Basis.Semilinear
 
 /-!
 # Rescaled basis vectors
@@ -18,6 +20,8 @@ by diagonal matrices.
 
 ## Main results
 
+* `Module.Basis.smulOfIsRightRegular` rescales the vectors of a basis by right-regular weights
+  to give a basis of their span over a possibly noncommutative semiring.
 * `Module.Basis.span_image_unitsSMul`: the vectors of `v.unitsSMul u` indexed by a set `S` span
   the same submodule as the vectors of `v` indexed by `S`.
 * `LinearMap.toMatrix_unitsSMul_unitsSMul`: rescaling the bases of the source and the target by
@@ -30,6 +34,30 @@ public section
 namespace Module.Basis
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+
+section Regular
+
+variable (b : Basis ι R M) (w : ι → R) (hw : ∀ i, IsRightRegular (w i))
+  {L : Submodule R M} (hL : Submodule.span R (Set.range fun i ↦ w i • b i) = L)
+
+/-- Rescaling by right-regular weights gives a basis of the submodule they span. -/
+noncomputable def smulOfIsRightRegular : Basis ι R L :=
+  Basis.ofSpanEq (b.linearIndependent.smul_of_isRightRegular hw) hL
+
+@[simp]
+theorem coe_smulOfIsRightRegular_apply (i : ι) :
+    (b.smulOfIsRightRegular w hw hL i : M) = w i • b i := by
+  rw [smulOfIsRightRegular, Basis.coe_ofSpanEq]
+  rfl
+
+/-- Inclusion multiplies each coordinate on the right by its weight. -/
+theorem repr_coe_eq_smulOfIsRightRegular_repr_mul (x : L) (i : ι) :
+    b.repr (x : M) i = (b.smulOfIsRightRegular w hw hL).repr x i * w i := by
+  exact LinearMap.repr_apply_of_forall_apply_eq_smul (Φ := L.subtype)
+    (b := b.smulOfIsRightRegular w hw hL) (b' := b) (a := w)
+    (b.coe_smulOfIsRightRegular_apply w hw hL) x i
+
+end Regular
 
 open Submodule in
 /-- Rescaling the vectors of a basis by units does not change the span of the vectors indexed by

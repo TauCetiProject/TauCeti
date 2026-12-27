@@ -37,6 +37,8 @@ change.
   identified with the quotient by `N`.
 * `Module.Grassmannian.quotientDetPoly_map`: the formation of `quotientDetPoly` commutes with base
   change.
+* `Module.Grassmannian.quotientDetPoly_baseChangeEquiv`: it is unchanged by base change of the
+  module and of the family of endomorphisms.
 * `Module.Grassmannian.determinantLocus_eq_bot_iff`: the determinant locus vanishes exactly when
   the determinant condition holds.
 * `Module.Grassmannian.determinantLocus_map`: the formation of `determinantLocus` commutes with
@@ -115,6 +117,30 @@ theorem quotientDetPoly_map (f : A →ₐ[R] B) (N : G(d, A ⊗[R] M; A)) (φ : 
     simp
   exact quotientDetPoly_eq_projectiveDetPoly _ φ _ (baseChangeMkQ_surjective N.toSubmodule)
     (map_toSubmodule f N) hcomp
+
+/-- **`quotientDetPoly` is compatible with base change of the module.** For an `R`-algebra `R'` and
+a point `N` of the Grassmannian of `R' ⊗[R] M` over an `R'`-algebra `A`, the determinant polynomial
+of `φ` on the quotient by the image of `N` in `G(d, A ⊗[R] M; A)` is that of the base change of `φ`
+to `R'` on the quotient by `N`. -/
+@[simp]
+theorem quotientDetPoly_baseChangeEquiv {R' : Type*} [CommRing R'] [Algebra R R'] [Algebra R' A]
+    [IsScalarTower R R' A] (N : G(d, A ⊗[R'] (R' ⊗[R] M); A)) (φ : κ → Module.End R M)
+    (hN : ∀ k, (baseChangeEquiv R' N).toSubmodule ∈ Module.End.invtSubmodule ((φ k).baseChange A)) :
+    quotientDetPoly (baseChangeEquiv R' N) φ hN =
+      quotientDetPoly N (fun k ↦ (φ k).baseChange R')
+        fun k ↦ (mem_invtSubmodule_baseChangeEquiv_iff N (φ k)).1 (hN k) := by
+  set c := AlgebraTensorModule.cancelBaseChange R R' A A M
+  rw [quotientDetPoly_def (baseChangeEquiv R' N)]
+  refine (quotientDetPoly_eq_projectiveDetPoly N (fun k ↦ (φ k).baseChange R') _
+    (g := (baseChangeEquiv R' N).toSubmodule.mkQ ∘ₗ c.toLinearMap)
+    ((Submodule.mkQ_surjective _).comp c.surjective) ?_ fun k ↦ ?_).symm
+  · rw [LinearMap.ker_comp, Submodule.ker_mkQ, toSubmodule_baseChangeEquiv,
+      Submodule.comap_map_eq_of_injective c.injective]
+  · -- by definition `(φ k).baseChange A` is `AlgebraTensorModule.lTensor A A (φ k)`
+    have h : (φ k).baseChange A ∘ₗ c.toLinearMap =
+        c.toLinearMap ∘ₗ ((φ k).baseChange R').baseChange A :=
+      AlgebraTensorModule.lTensor_comp_cancelBaseChange R R' A (M := A) (φ k)
+    rw [← LinearMap.comp_assoc, Submodule.mapQ_mkQ, LinearMap.comp_assoc, h, LinearMap.comp_assoc]
 
 /-- On the quotient by any point of quotient rank `d`, a family of scalars `c k` has determinant
 polynomial `(∑ k, c k X k) ^ d`. -/

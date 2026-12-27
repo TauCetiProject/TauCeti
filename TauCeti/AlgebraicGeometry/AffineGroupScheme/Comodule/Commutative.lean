@@ -17,7 +17,9 @@ A right comodule algebra `A` over a commutative Hopf algebra `H` represents a ri
 `H = R[ι]`, a function `a` of degree `i` satisfies `a (g • x) = χ^i(g) a(x)`.
 
 This action is `TauCeti.ComoduleAlgebra.specModObj`, whose action is `g • x = x · g⁻¹`, for the
-corestriction of the coaction along the antipode. By definition, it is the composite of
+corestriction of the coaction along the antipode. The bijection
+`TauCeti.ComoduleAlgebra.specModObjOfIsCocommEquiv` between coactions and actions is the
+composite of
 `TauCeti.ComoduleAlgebra.corestrictAntipodeEquiv` and `TauCeti.ComoduleAlgebra.specModObjEquiv`.
 
 ## Main declarations

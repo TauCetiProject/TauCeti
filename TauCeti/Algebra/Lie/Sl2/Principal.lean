@@ -10,9 +10,11 @@ public import TauCeti.Algebra.Lie.Sl2.WeightedDiagram.Finite
 public import TauCeti.Algebra.Lie.Weights.Sl2System
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import Mathlib.Algebra.CharZero.Infinite
+import TauCeti.Algebra.Lie.Killing.CartanRestriction
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Presentation.Serre.Killing
 import TauCeti.Algebra.Lie.Sl2.Centralizer
+import TauCeti.Algebra.Lie.Sl2.EigenspaceMap
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.Algebra.Lie.Weights.Eigenspace
 import TauCeti.Algebra.Lie.Weights.Eigenvector
@@ -108,6 +110,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
   `TauCeti.exists_mem_positiveNilradical_isSl2Triple_twoWeylVector_flip`: a sum of nonzero
   positive, respectively negative, simple root vectors is the nilpositive, respectively
   nilnegative, element of a principal `sl₂` triple.
+* `IsSl2Triple.exists_mem_rootSpace_lie_eq_coroot`: for the nilnegative element `f` of a principal
+  triple, every simple root `αᵢ` has a root vector `x` with `[x, f] = αᵢ^∨`.
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
   `RootPairing.Base.weightedDynkinDiagram_eq_two_iff`: the weighted Dynkin diagram of the principal
   triple is the constant labelling `2`, and it determines the neutral element `2ρ^∨`.
@@ -445,6 +449,46 @@ theorem finrank_ker_ad_e_eq_finrank_cartan
   have h := (ad K L e).finrank_range_add_finrank_ker
   have h' := t.finrank_range_ad_e_add_finrank_cartan
   omega
+
+/-- **Simple root vectors and the nilnegative element.** For an `sl₂` triple `(2ρ^∨, e, f)`, every
+simple root `αᵢ` has a root vector `x` with `⁅x, f⁆ = αᵢ^∨`. -/
+theorem exists_mem_rootSpace_lie_eq_coroot
+    (t : IsSl2Triple ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L) e f)
+    (i : b.support) :
+    ∃ x ∈ rootSpace H ((i : H.root) : Weight K H L),
+      ⁅x, f⁆ = (((rootSystem H).coroot i : H) : L) := by
+  obtain ⟨x, hx, hx0⟩ := ((i : H.root) : Weight K H L).exists_ne_zero
+  have hx2 : x ∈ (toEnd K L L
+      ((TauCeti.twoWeylVector (rootSystem H).flip b.flip : H) : L)).eigenspace 2 := by
+    rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply, ← LieSubalgebra.coe_bracket_of_module,
+      lie_eq_smul_of_mem_rootSpace hx, TauCeti.root_apply_twoWeylVector_flip b i.property]
+  -- The bracket `⁅x, f⁆` has weight `0`, so it lies in `H` and is a multiple of the coroot.
+  have hH : ⁅x, f⁆ ∈ H := by
+    rw [← LieSubalgebra.mem_toSubmodule, ← b.eigenspace_ad_twoWeylVector_flip_zero, ← lie_skew,
+      neg_mem_iff]
+    simpa [ad_eq_toEnd] using t.isSl2TripleOrZero.lie_mem_eigenspace_sub_two hx2
+  obtain ⟨c, hc⟩ : ∃ c : K, ⁅x, f⁆ = c • ((coroot ((i : H.root) : Weight K H L) : H) : L) := by
+    have hπ := TauCeti.killingCartanProjection_lie (χ := ((i : H.root) : Weight K H L).toLinear)
+      (lie_eq_smul_of_mem_rootSpace hx) f
+    have hcoe : TauCeti.killingCartanProjection H ⁅x, f⁆ = ⟨_, hH⟩ :=
+      TauCeti.killingCartanProjection_coe H ⟨_, hH⟩
+    rw [hcoe] at hπ
+    have hα := cartanEquivDual_symm_apply_mem_corootSpace ((i : H.root) : Weight K H L)
+    rw [← LieSubmodule.mem_toSubmodule, coe_corootSpace_eq_span_singleton,
+      Submodule.mem_span_singleton] at hα
+    obtain ⟨d, hd⟩ := hα
+    exact ⟨killingForm K L x f * d, by
+      simpa [← hd, smul_smul] using congrArg (Subtype.val : H → L) hπ⟩
+  -- It is nonzero, because bracketing with `f` is injective in weight `2`.
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    refine hx0 (Submodule.disjoint_def.1 (t.disjoint_ker_toEnd_f_eigenspace (M := L) (μ := (2 : K))
+      fun n hn ↦ ?_) x ?_ hx2)
+    · have : ((2 + n : ℕ) : K) = 0 := by push_cast; rw [hn, neg_add_cancel]
+      exact absurd (Nat.cast_eq_zero.1 this) (by omega)
+    · rw [LinearMap.mem_ker, toEnd_apply_apply, ← lie_skew, hc, zero_smul, neg_zero]
+  refine ⟨c⁻¹ • x, Submodule.smul_mem _ _ hx, ?_⟩
+  rw [smul_lie, hc, inv_smul_smul₀ hc0, rootSystem_coroot_apply]
 
 end IsSl2Triple
 

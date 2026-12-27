@@ -161,6 +161,19 @@ public theorem modularGroup_apply (t : ℝ) (v : H) :
     S.modularGroup t v = (P).borelCalculus ((P).borelPhase t) v :=
   S.hasBorelPhase_modularGroup.apply_eq_borelCalculus t v
 
+/-- On an eigenvector of the sum of the projections onto the subspace and its multiple
+by `i`, the modular group acts by the spectral phase at half the eigenvalue. -/
+public theorem modularGroup_apply_of_projectionSum_eq_smul {x : H} {r : ℂ}
+    (hx : S.toClosedSubmodule.projectionSum x = r • x) (t : ℝ) :
+    S.modularGroup t x =
+      Complex.exp ((Real.log ‖(1 - r / 2) / (r / 2)‖ : ℂ) * (t * Complex.I)) • x := by
+  have h : P x = (r / 2) • x := by
+    rw [ClosedSubmodule.complexLinearPart_starProjection_apply,
+      ← ClosedSubmodule.projectionSum_apply, hx, ← Complex.coe_smul, smul_smul]
+    simp [div_eq_mul_inv, mul_comm]
+  rw [S.hasBorelPhase_modularGroup.apply_of_apply_eq_smul h t, Complex.ofReal_mul,
+    mul_comm (t : ℂ), mul_assoc]
+
 /-- A bounded Borel symbol agreeing with the modular phase off zero and one
 gives the same unitary, regardless of its values at those two points. -/
 public theorem modularGroup_eq_borelCalculus (t : ℝ)
