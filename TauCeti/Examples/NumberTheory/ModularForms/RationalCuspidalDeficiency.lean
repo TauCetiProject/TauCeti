@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.DeficientPlace
-public import Mathlib.NumberTheory.ModularForms.Discriminant
-public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.Basic
 public import Mathlib.NumberTheory.Real.Irrational
 
 /-!
@@ -127,7 +125,9 @@ theorem hasCuspidalExpansionOver_discriminant :
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
     exact ModularForm.periodic_discriminant
-  bounded _ := ModularForm.discriminant_isZeroAtImInfty.isBoundedAtImInfty
+  bounded j := by
+    rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
+    exact ModularForm.discriminant_isZeroAtImInfty.isBoundedAtImInfty
   analytic j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]

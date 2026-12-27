@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.PrincipalParts.Basic
-public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
-public import Mathlib.LinearAlgebra.Basis.Basic
-public import Mathlib.NumberTheory.ModularForms.SlashActions
+public import Mathlib.LinearAlgebra.Semisimple
 
 /-!
 # Actual integral-weight vector-valued modular forms
@@ -34,6 +32,8 @@ and scalar-multiplication closure by extending the existing `IsVectorWeakForm` p
   `TauCeti.IsVectorValuedForm.smul`: the zero form and closure under addition and scalars.
 * `TauCeti.vectorComponent`: the `j`-th coordinate of a vector-valued function, with its
   rewrite lemmas, including `TauCeti.vectorComponent_const` for a constant carrier.
+* `TauCeti.coordinateCuspForm`: a coordinate bundled as a `CuspForm` on any subgroup inside the
+  kernel of a weak-form representation.
 
 ## References
 
@@ -59,16 +59,14 @@ structure IsVectorValuedForm {ι : Type*} [Fintype ι] [DecidableEq ι]
     extends PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho.toHomUnits F where
   /-- The representation factors through `PSL₂(ℤ)`. -/
   neg_one : rho (-1) = 1
-  /-- The translation matrix is semisimple over `ℂ`, expressed by an eigenbasis. -/
-  semisimple_T : ∃ b : Module.Basis ι ℂ (ι → ℂ),
-    ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i
+  /-- The translation matrix acts semisimply over `ℂ`. -/
+  semisimple_T : Module.End.IsSemisimple (Matrix.toLin' (rho ModularGroup.T))
 
 /-- The zero function is an actual vector-valued modular form for every admissible carrier. -/
 theorem isVectorValuedForm_zero {ι : Type*} [Fintype ι] [DecidableEq ι]
     (rho : SL(2, ℤ) →* Matrix (ι) (ι) ℂ) (k : ℤ)
     (hneg : rho (-1) = 1)
-    (hsemi : ∃ b : Module.Basis (ι) ℂ (ι → ℂ),
-      ∀ i, ∃ mu : ℂ, rho ModularGroup.T *ᵥ b i = mu • b i) :
+    (hsemi : Module.End.IsSemisimple (Matrix.toLin' (rho ModularGroup.T))) :
     IsVectorValuedForm rho k (fun _ _ ↦ 0) where
   neg_one := hneg
   semisimple_T := hsemi
@@ -95,25 +93,107 @@ theorem IsVectorValuedForm.smul {ι : Type*} [Fintype ι] [DecidableEq ι]
   toIsVectorWeakForm := hF.toIsVectorWeakForm.smul c
 
 /-- The `j`-th scalar component of a vector-valued function. -/
-abbrev vectorComponent {ι : Type*} (F : ℍ → ι → ℂ) (j : ι) : ℍ → ℂ :=
+@[irreducible]
+def vectorComponent {ι : Type*} (F : ℍ → ι → ℂ) (j : ι) : ℍ → ℂ :=
   fun tau ↦ F tau j
 
+/-- Evaluating a scalar component recovers the corresponding coordinate. -/
+@[simp]
+theorem vectorComponent_apply {ι : Type*} (F : ℍ → ι → ℂ) (j : ι) (tau : ℍ) :
+    vectorComponent F j tau = F tau j := by
+  unfold vectorComponent
+  rfl
+
 /-- Every component of the zero vector-valued function is the zero function. -/
+@[simp]
 theorem vectorComponent_zero {ι : Type*} (j : ι) :
-    vectorComponent (0 : ℍ → ι → ℂ) j = 0 := rfl
+    vectorComponent (0 : ℍ → ι → ℂ) j = 0 := by
+  funext tau
+  unfold vectorComponent
+  rfl
 
 /-- Components of a pointwise sum are the sums of the components. -/
+@[simp]
 theorem vectorComponent_add {ι : Type*} (F G : ℍ → ι → ℂ) (j : ι) :
     vectorComponent (fun tau i ↦ F tau i + G tau i) j =
-      vectorComponent F j + vectorComponent G j := rfl
+      vectorComponent F j + vectorComponent G j := by
+  funext tau
+  unfold vectorComponent
+  rfl
 
 /-- Components of a pointwise scalar multiple are the scalar multiples of the components. -/
+@[simp]
 theorem vectorComponent_smul {ι : Type*} (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
-    vectorComponent (fun tau i ↦ c • F tau i) j = c • vectorComponent F j := rfl
+    vectorComponent (fun tau i ↦ c * F tau i) j = c • vectorComponent F j := by
+  funext tau
+  unfold vectorComponent
+  rfl
 
 /-- Every component of a carrier built from a single scalar function is that scalar function. -/
+@[simp]
 theorem vectorComponent_const {ι : Type*} (f : ℍ → ℂ) (j : ι) :
-    vectorComponent (fun tau (_ : ι) ↦ f tau) j = f := rfl
+    vectorComponent (fun tau (_ : ι) ↦ f tau) j = f := by
+  funext tau
+  unfold vectorComponent
+  rfl
+
+/-! ## Vanishing at every cusp and native cusp forms -/
+
+/-- Every modular translate of each coordinate vanishes at `i∞`
+if all coordinates of the vector-valued weak form do. -/
+theorem PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.isZeroAtImInfty_slash
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (gamma : SL(2, ℤ)) (j : ι) :
+    IsZeroAtImInfty ((vectorComponent F j) ∣[k] gamma) := by
+  unfold vectorComponent
+  rw [hF.slash_eq gamma j]
+  simpa [IsZeroAtImInfty, Filter.ZeroAtFilter, Matrix.mulVec, dotProduct, vectorComponent] using
+    tendsto_finsetSum Finset.univ fun x _ ↦
+      (hzero x).const_mul ((rho gamma : Matrix ι ι ℂ) j x)
+
+/-- If every coordinate vanishes at `i∞`, each coordinate is a cusp form on any subgroup
+in the kernel of the representation, with no congruence, arithmetic or finite-index condition. -/
+def coordinateCuspForm {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (Γ : Subgroup SL(2, ℤ))
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1) (j : ι) :
+    CuspForm Γ k where
+  toFun := vectorComponent F j
+  slash_action_eq' gamma hgamma := by
+    obtain ⟨gamma, hgamma, rfl⟩ := hgamma
+    -- `vectorComponent F j` is the scalar component; the subgroup coercion is definitional.
+    unfold vectorComponent
+    change ((fun tau ↦ F tau j) : ℍ → ℂ) ∣[k] gamma = fun tau ↦ F tau j
+    rw [hF.slash_eq gamma j, hkernel gamma hgamma]
+    simp
+  holo' := by
+    unfold vectorComponent
+    exact hF.mdifferentiable j
+  zero_at_cusps' := by
+    intro c hc
+    replace hc : IsCusp c 𝒮ℒ := hc.mono (fun x hx ↦ by
+      obtain ⟨y, -, rfl⟩ := hx
+      exact ⟨y, rfl⟩)
+    rw [OnePoint.isZeroAt_iff_forall_SL2Z hc]
+    intro gamma _
+    exact hF.isZeroAtImInfty_slash hzero gamma j
+
+@[simp]
+theorem coordinateCuspForm_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {rho : SL(2, ℤ) →* GL ι ℂ} {k : ℤ} {F : ℍ → ι → ℂ}
+    (hF : PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm k rho F)
+    (hzero : ∀ j, IsZeroAtImInfty (vectorComponent F j))
+    (Γ : Subgroup SL(2, ℤ))
+    (hkernel : ∀ gamma ∈ Γ, rho gamma = 1)
+    (j : ι) (tau : ℍ) :
+    coordinateCuspForm hF hzero Γ hkernel j tau = F tau j := by
+  unfold coordinateCuspForm vectorComponent
+  rfl
 
 end TauCeti
 

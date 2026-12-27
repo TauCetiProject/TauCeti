@@ -78,6 +78,23 @@ theorem FinitePlaceCoefficientUnbounded.expand {K : Type*} [Field K] [NumberFiel
   rw [PowerSeries.coeff_expand_mul]
   exact hCm
 
+/-- A positive period change preserves and reflects finite-place coefficient unboundedness. -/
+theorem FinitePlaceCoefficientUnbounded.expand_iff {K : Type*} [Field K] [NumberField K]
+    {v : FinitePlace K} {a : PowerSeries K} {r : ℕ} (hr : 0 < r) :
+    FinitePlaceCoefficientUnbounded v (PowerSeries.expand r hr.ne' a) ↔
+      FinitePlaceCoefficientUnbounded v a := by
+  refine ⟨?_, fun ha ↦ ha.expand hr⟩
+  intro ha C
+  obtain ⟨n, hn, hCn⟩ := ha (max C 0)
+  have hdiv : r ∣ n := by
+    by_contra hnd
+    rw [PowerSeries.coeff_expand_of_not_dvd r hr.ne' a hnd] at hCn
+    simpa using (lt_of_le_of_lt (le_max_right C 0) hCn)
+  obtain ⟨m, rfl⟩ := hdiv
+  refine ⟨m, Nat.pos_of_mul_pos_left hn, ?_⟩
+  rw [PowerSeries.coeff_expand_mul] at hCn
+  exact (le_max_left C 0).trans_lt hCn
+
 /-- Multiplication by a nonzero field element preserves finite-place coefficient
 unboundedness. -/
 theorem FinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K] [NumberField K]
@@ -90,6 +107,21 @@ theorem FinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K] [NumberF
   refine ⟨m, hm, ?_⟩
   rw [PowerSeries.coeff_C_mul, map_mul]
   simpa [mul_comm] using (div_lt_iff₀ hvc).mp hCm
+
+/-- Multiplication by a nonzero field element preserves and reflects finite-place coefficient
+unboundedness. -/
+theorem FinitePlaceCoefficientUnbounded.const_mul_iff
+    {K : Type*} [Field K] [NumberField K] {v : FinitePlace K} {a : PowerSeries K}
+    {c : K} (hc : c ≠ 0) :
+    FinitePlaceCoefficientUnbounded v (PowerSeries.C c * a) ↔
+      FinitePlaceCoefficientUnbounded v a := by
+  refine ⟨?_, fun ha ↦ ha.const_mul hc⟩
+  intro ha C
+  have hvc : 0 < v c := FinitePlace.pos_iff.mpr hc
+  obtain ⟨m, hm, hCm⟩ := ha (v c * C)
+  refine ⟨m, hm, ?_⟩
+  rw [PowerSeries.coeff_C_mul, map_mul] at hCm
+  exact lt_of_mul_lt_mul_left (by simpa [mul_assoc] using hCm) hvc.le
 
 /-- A finite-place unbounded sequence transports along a field embedding when a supplied power
 normalization identifies the new norm of `phi x` with the `e`-th power of the old norm of `x`.
@@ -136,23 +168,45 @@ theorem InfinitePlaceCoefficientUnbounded.expand {K : Type*} [Field K]
     InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.expand r hr.ne' a) := by
   refine ⟨ha.1, fun C ↦ ?_⟩
   let alpha : ℝ := ((k : ℝ) - 1) / 2 + epsilon
-  by_cases hC : 0 < C
-  · obtain ⟨m, hm, hCm⟩ := ha.2 (C * (r : ℝ) ^ alpha)
-    refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
-    rw [PowerSeries.coeff_expand_mul]
-    calc
-      C * ((r * m : ℕ) : ℝ) ^ alpha =
-          (C * (r : ℝ) ^ alpha) * (m : ℝ) ^ alpha := by
-            rw [Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity)]
-            ring
-      _ < v ((a.coeff m)) := hCm
-  · obtain ⟨m, hm, h0m⟩ := ha.2 0
-    refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
-    rw [PowerSeries.coeff_expand_mul]
-    have h0 : 0 < v (a.coeff m) := by simpa using h0m
-    exact lt_of_le_of_lt
-      (mul_nonpos_of_nonpos_of_nonneg (le_of_not_gt hC)
-        (Real.rpow_nonneg (by positivity) _)) h0
+  obtain ⟨m, hm, hCm⟩ := ha.2 (C * (r : ℝ) ^ alpha)
+  refine ⟨r * m, Nat.mul_pos hr hm, ?_⟩
+  rw [PowerSeries.coeff_expand_mul]
+  calc
+    C * ((r * m : ℕ) : ℝ) ^ alpha =
+        (C * (r : ℝ) ^ alpha) * (m : ℝ) ^ alpha := by
+          rw [Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity)]
+          ring
+    _ < v ((a.coeff m)) := hCm
+
+/-- A positive period change preserves and reflects archimedean coefficient unboundedness with
+the same weight and positive margin. -/
+theorem InfinitePlaceCoefficientUnbounded.expand_iff {K : Type*} [Field K]
+    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : PowerSeries K}
+    {r : ℕ} (hr : 0 < r) :
+    InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.expand r hr.ne' a) ↔
+      InfinitePlaceCoefficientUnbounded v k epsilon a := by
+  refine ⟨?_, fun ha ↦ ha.expand hr⟩
+  rintro ⟨hepsilon, ha⟩
+  refine ⟨hepsilon, fun C ↦ ?_⟩
+  let alpha : ℝ := ((k : ℝ) - 1) / 2 + epsilon
+  have hrpow : 0 < (r : ℝ) ^ alpha := Real.rpow_pos_of_pos (by positivity) _
+  obtain ⟨n, hn, hCn⟩ := ha (max C 0 / (r : ℝ) ^ alpha)
+  have hdiv : r ∣ n := by
+    by_contra hnd
+    rw [PowerSeries.coeff_expand_of_not_dvd r hr.ne' a hnd] at hCn
+    have hnonneg : 0 ≤ (max C 0 / (r : ℝ) ^ alpha) * (n : ℝ) ^ alpha :=
+      mul_nonneg (div_nonneg (le_max_right C 0) hrpow.le) (Real.rpow_nonneg (by positivity) _)
+    exact (not_lt_of_ge hnonneg) (by simpa using hCn)
+  obtain ⟨m, rfl⟩ := hdiv
+  refine ⟨m, Nat.pos_of_mul_pos_left hn, ?_⟩
+  rw [PowerSeries.coeff_expand_mul] at hCn
+  calc
+    C * (m : ℝ) ^ alpha ≤ max C 0 * (m : ℝ) ^ alpha :=
+      mul_le_mul_of_nonneg_right (le_max_left C 0) (Real.rpow_nonneg (by positivity) _)
+    _ = (max C 0 / (r : ℝ) ^ alpha) * ((r * m : ℕ) : ℝ) ^ alpha := by
+      rw [Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity)]
+      field_simp
+    _ < v (a.coeff m) := hCn
 
 /-- Multiplication by a nonzero field element preserves archimedean coefficient
 unboundedness. -/
@@ -170,6 +224,22 @@ theorem InfinitePlaceCoefficientUnbounded.const_mul {K : Type*} [Field K]
         v c * ((C / v c) * (m : ℝ) ^ (((k : ℝ) - 1) / 2 + epsilon)) := by
           field_simp
     _ < v c * v (a.coeff m) := mul_lt_mul_of_pos_left hCm hvc
+
+/-- Multiplication by a nonzero field element preserves and reflects archimedean coefficient
+unboundedness with the same weight and positive margin. -/
+theorem InfinitePlaceCoefficientUnbounded.const_mul_iff {K : Type*} [Field K]
+    {v : InfinitePlace K} {k : ℤ} {epsilon : ℝ} {a : PowerSeries K}
+    {c : K} (hc : c ≠ 0) :
+    InfinitePlaceCoefficientUnbounded v k epsilon (PowerSeries.C c * a) ↔
+      InfinitePlaceCoefficientUnbounded v k epsilon a := by
+  refine ⟨?_, fun ha ↦ ha.const_mul hc⟩
+  rintro ⟨hepsilon, ha⟩
+  refine ⟨hepsilon, fun C ↦ ?_⟩
+  have hvc : 0 < v c := InfinitePlace.pos_iff.mpr hc
+  obtain ⟨m, hm, hCm⟩ := ha (v c * C)
+  refine ⟨m, hm, ?_⟩
+  rw [PowerSeries.coeff_C_mul, map_mul] at hCm
+  exact lt_of_mul_lt_mul_left (by simpa only [mul_assoc] using hCm) hvc.le
 
 /-- An archimedean unbounded series transports along a field embedding to a place above the
 given one: the comparison is an equality of places rather than a power normalization, so the
@@ -519,6 +589,8 @@ def IsInfiniteDeficient {K : Type*} [Field K] {ι : Type*} [Fintype ι] [Decidab
     (rho : SL(2, ℤ) →* Matrix ι ι ℂ) (iota : K →+* ℂ)
     (v : InfinitePlace K) : Prop := Nonempty (InfiniteDeficiencyWitness rho iota v)
 
+/-- A finite place is deficient exactly when some rational cuspidal component has unbounded
+finite-place coefficient norms. -/
 theorem isFiniteDeficient_iff {K : Type*} [Field K] [NumberField K]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : FinitePlace K} :
@@ -532,7 +604,8 @@ theorem isFiniteDeficient_iff {K : Type*} [Field K] [NumberField K]
   · rintro ⟨k, F, h, a, j, hF, ha, hj⟩
     exact ⟨⟨k, F, hF, h, a, ha, j, hj⟩⟩
 
-/-- Infinite deficiency is characterized by a cuspidal form, a component, and a positive margin. -/
+/-- An infinite place is deficient exactly when some rational cuspidal component has coefficients
+unbounded after normalization by `m ^ ((k - 1) / 2 + epsilon)` for some `epsilon > 0`. -/
 theorem isInfiniteDeficient_iff {K : Type*} [Field K]
     {ι : Type*} [Fintype ι] [DecidableEq ι]
     {rho : SL(2, ℤ) →* Matrix ι ι ℂ} {iota : K →+* ℂ} {v : InfinitePlace K} :

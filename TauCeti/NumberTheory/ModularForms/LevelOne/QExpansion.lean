@@ -164,11 +164,8 @@ theorem E₄_qExpansion_coeff_two : (qExpansion 1 E₄).coeff 2 = 2160 := by
 
 /-- The normalized Eisenstein series of even weight at least four has value one at `i∞`. -/
 theorem valueAtInfty_E {k : ℕ} (hk : 3 ≤ k) (hk2 : Even k) :
-    valueAtInfty (E hk : ℍ → ℂ) = 1 := by
-  rw [← qExpansion_coeff_zero one_pos
-    (ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos one_mem_strictPeriods_SL)
-    (SlashInvariantFormClass.periodic_comp_ofComplex (E hk) one_mem_strictPeriods_SL)]
-  simpa using E_qExpansion_coeff_zero hk hk2
+    valueAtInfty (E hk : ℍ → ℂ) = 1 :=
+  (EisensteinSeries.tendsto_E_atImInfty hk hk2).limUnder_eq
 
 /-- The modular discriminant is periodic with period one. -/
 theorem periodic_discriminant :
