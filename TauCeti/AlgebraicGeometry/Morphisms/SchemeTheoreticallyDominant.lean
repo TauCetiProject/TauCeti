@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
-import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.UnderlyingMap
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.RingTheory.Localization.Annihilator
@@ -46,8 +45,6 @@ dense open `V` of a reduced open `U` is scheme-theoretically dominant
 (`AlgebraicGeometry.Opens.isSchemeTheoreticallyDominant_homOfLE`), and so is the inclusion of any
 open containing the image of a scheme-theoretically dominant morphism
 (`AlgebraicGeometry.Scheme.Opens.isSchemeTheoreticallyDominant_ι_of_range_subset`).
-A scheme-theoretically dominant morphism with reduced
-source is dominant (`AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`).
 If `a : U ⟶ T` precomposed with
 a scheme-theoretically dominant morphism factors through `b : A ⟶ T`, then the kernel of `b` lies
 in that of `a` (`AlgebraicGeometry.Scheme.Hom.ker_le_ker_of_comp_eq`).
@@ -87,19 +84,6 @@ theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.of_comp
     IsSchemeTheoreticallyDominant g := by
   constructor
   exact eq_bot_iff.mpr ((Scheme.Hom.le_ker_comp f g).trans (f ≫ g).ker_eq_bot.le)
-
-/-- A scheme-theoretically dominant morphism with reduced source is dominant. Mathlib has the
-statement for a quasi-compact morphism with arbitrary source, as an instance. -/
-theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced
-    [IsReduced W] (f : W ⟶ X) [IsSchemeTheoreticallyDominant f] : IsDominant f := by
-  let Z : TopologicalSpace.Closeds X := ⟨closure (Set.range f), isClosed_closure⟩
-  have h : Scheme.IdealSheafData.vanishingIdeal Z = ⊥ :=
-    eq_bot_iff.mpr ((Scheme.IdealSheafData.vanishingIdeal_le_ker_of_range_subset f
-      subset_closure).trans f.ker_eq_bot.le)
-  have hZ : (Z : Set X) = Set.univ := by
-    rw [← Scheme.IdealSheafData.coe_support_vanishingIdeal, h, Scheme.IdealSheafData.support_bot,
-      TopologicalSpace.Closeds.coe_top]
-  exact ⟨dense_iff_closure_eq.mpr hZ⟩
 
 /-- An open containing the image of a scheme-theoretically dominant morphism is scheme-theoretically
 dense. -/

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.NashModification.Basic
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.Basic
 
 /-!
 # The universal property of the Nash modification

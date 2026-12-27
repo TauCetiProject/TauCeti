@@ -354,7 +354,7 @@ def nashBlowupBaseChangeMapCotangentIso :
 
 /-- The identification of the Nash cotangent bundles over a base change `g : X' ⟶ X` is compatible
 with the projections and the base change isomorphism `g^* Ω_{X/R} ≅ Ω_{X'/S}`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem nashCotangentπ_nashBlowupBaseChangeMapCotangentIso_hom :
     nashCotangentπ S X' d ≫ (nashBlowupBaseChangeMapCotangentIso H d).hom =
       (Scheme.Modules.pullback (nashBlowupHom S X' d)).map
