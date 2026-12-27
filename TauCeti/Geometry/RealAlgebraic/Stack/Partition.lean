@@ -83,24 +83,22 @@ theorem exists_eq_range_sectionSet_union_range_sectorSet [PreconnectedSpace X] [
       (∀ x, StrictMono fun i ↦ θ i x) ∧ A ∈ range (sectionSet θ) ∪ range (sectorSet θ)) :
     ∃ k, ∃ θ : Fin k → X → ℝ, (∀ i, Continuous (θ i)) ∧ (∀ x, StrictMono fun i ↦ θ i x) ∧
       𝒜 = range (sectionSet θ) ∪ range (sectorSet θ) := by
-  have hgraph {k : ℕ} (θ : Fin k → X → ℝ) (i : Fin k) : sectionSet θ i = (θ i).graph := by
-    ext ⟨x, t⟩
-    simp
   -- The continuous functions whose graphs are cells are pointwise distinct, so they form the
   -- common stack.
   obtain ⟨k, θ, hθG, hθ⟩ := exists_strictMono_range_eq (G := {g | Continuous g ∧ g.graph ∈ 𝒜})
     (hfin.preimage graph_injective.injOn |>.subset fun _ hg ↦ hg.2) (fun _ hg ↦ hg.1)
-    fun f hf g hg hfg x hx ↦ hfg <| graph_injective <| hdisj.elim hf.2 hg.2 <|
-      not_disjoint_iff.2 ⟨(x, f x), by simp, by simp [hx]⟩
+    fun f hf g hg hfg x hx ↦ hfg <| graph_injective <|
+      hdisj.elim_set hf.2 hg.2 (x, f x) (by simp) (by simp [hx])
   have hθ' (i : Fin k) : Continuous (θ i) ∧ (θ i).graph ∈ 𝒜 := hθG.subset (mem_range_self i)
   have hc (i : Fin k) : Continuous (θ i) := (hθ' i).1
-  have hS : range (sectionSet θ) ⊆ 𝒜 := range_subset_iff.2 fun i ↦ hgraph θ i ▸ (hθ' i).2
+  have hS : range (sectionSet θ) ⊆ 𝒜 :=
+    range_subset_iff.2 fun i ↦ sectionSet_eq_graph θ i ▸ (hθ' i).2
   -- A cell that is not a graph is a sector of its own stack, hence open, preconnected and nonempty.
   have hsector {A : Set (X × ℝ)} (hA : A ∈ 𝒜 \ range (sectionSet θ)) :
       IsOpen A ∧ IsPreconnected A ∧ A.Nonempty := by
     obtain ⟨k', θ', hc', hθ', ⟨i, rfl⟩ | ⟨j, rfl⟩⟩ := hcell A hA.1
-    · obtain ⟨i', hi'⟩ := hθG.superset ⟨hc' i, hgraph θ' i ▸ hA.1⟩
-      exact absurd ⟨i', by rw [hgraph, hi', hgraph]⟩ hA.2
+    · obtain ⟨i', hi'⟩ := hθG.superset ⟨hc' i, sectionSet_eq_graph θ' i ▸ hA.1⟩
+      exact absurd ⟨i', by rw [sectionSet_eq_graph, hi', sectionSet_eq_graph]⟩ hA.2
     · exact ⟨isOpen_sectorSet hc' j, isPreconnected_sectorSet hc' hθ' j, sectorSet_nonempty hθ' j⟩
   have hdisjA : (𝒜 \ range (sectionSet θ)).PairwiseDisjoint id := hdisj.subset sdiff_subset
   have hdisjS : (range (sectorSet θ)).PairwiseDisjoint id :=

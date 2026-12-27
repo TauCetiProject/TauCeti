@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Pairwise.Basic
+import TauCeti.Order.Antichain
 
 /-!
 # Pairwise relations on images of sets, and pairwise disjoint sequences
@@ -64,15 +65,12 @@ theorem exists_pairwise_disjoint_of_forall_exists_diff {P Q : Set α → Prop} {
 
 /-- A set `s` of pairwise disjoint elements other than `⊥`, such as the parts of a partition, is
 contained in every set `t` with the property that each element of either set lies below an element
-of the other. -/
+of the other. See `IsAntichain.subset_of_forall_exists_le` for antichains. -/
 theorem PairwiseDisjoint.subset_of_forall_exists_le {α : Type*} [PartialOrder α] [OrderBot α]
     {s t : Set α} (hs : s.PairwiseDisjoint id) (hbot : ⊥ ∉ s) (hst : ∀ a ∈ s, ∃ b ∈ t, a ≤ b)
-    (hts : ∀ b ∈ t, ∃ a ∈ s, b ≤ a) : s ⊆ t := fun a ha ↦ by
-  obtain ⟨b, hb, hab⟩ := hst a ha
-  obtain ⟨a', ha', hba'⟩ := hts b hb
-  obtain rfl := hs.elim ha ha' fun hd ↦
-    ne_of_mem_of_not_mem ha hbot (le_bot_iff.1 (hd le_rfl (hab.trans hba')))
-  rwa [hab.antisymm hba']
+    (hts : ∀ b ∈ t, ∃ a ∈ s, b ≤ a) : s ⊆ t :=
+  IsAntichain.subset_of_forall_exists_le (fun _ ha _ hb hne hab ↦
+    ne_of_mem_of_not_mem ha hbot ((hs ha hb hne).eq_bot_of_le hab)) hst hts
 
 /-- **Representatives of a disjoint cover.** Let the pairwise disjoint sets `U x`, `x ∈ Z`, cover
 `A`, and let `φ x` be the only point of `A` in `U x`. Then `φ` is a bijection from `Z` onto

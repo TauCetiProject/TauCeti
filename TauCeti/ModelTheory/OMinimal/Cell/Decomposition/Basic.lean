@@ -159,8 +159,8 @@ theorem exists_mem_and_image_tail_eq {𝒟 : Set (Set (Fin (n + 1) → R))}
     (h : S.IsCellDecomposition (n + 1) 𝒟) {C : Set (Fin n → R)} (hC : C ∈ image Fin.tail '' 𝒟)
     {x : Fin (n + 1) → R} (hx : Fin.tail x ∈ C) : ∃ E ∈ 𝒟, x ∈ E ∧ Fin.tail '' E = C := by
   obtain ⟨E, hE, hxE⟩ := h.exists_mem x
-  exact ⟨E, hE, hxE, h.image_tail.isPartition.pairwiseDisjoint.elim (mem_image_of_mem _ hE) hC
-    (not_disjoint_iff.2 ⟨_, mem_image_of_mem _ hxE, hx⟩)⟩
+  exact ⟨E, hE, hxE, h.image_tail.isPartition.pairwiseDisjoint.elim_set (mem_image_of_mem _ hE)
+    hC _ (mem_image_of_mem _ hxE) hx⟩
 
 /-- The projections of the cells of a cell decomposition of `Rᵐ⁺ⁿ` to the last `m` coordinates form
 a cell decomposition of `Rᵐ`. -/

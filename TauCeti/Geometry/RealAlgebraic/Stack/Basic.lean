@@ -71,7 +71,9 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   over their base, and over a connected base they are connected.
 * `Set.Nonempty.ncard_stackCells`, `Set.Nonempty.ncard_stackCells_of_noMinOrder`: a strictly ordered
   stack of `k` functions over a nonempty base, with values in a densely ordered type without a
-  greatest element or without a least element, has `2 * k + 1` cells.
+  greatest element or without a least element, has `2 * k + 1` cells. So
+  does every stack of `k` distinct functions with distinct sectors
+  (`Function.Injective.ncard_stackCells`).
 * `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
   a partition of `α ^ n` partition `α ^ (n + 1)`.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
@@ -109,6 +111,10 @@ def sectionSet (θ : Fin k → X → α) (i : Fin k) : Set (X × α) :=
 theorem mem_sectionSet {θ : Fin k → X → α} {i : Fin k} {z : X × α} :
     z ∈ sectionSet θ i ↔ θ i z.1 = z.2 :=
   Iff.rfl
+
+/-- A section is the graph of its function. -/
+theorem sectionSet_eq_graph (θ : Fin k → X → α) (i : Fin k) : sectionSet θ i = (θ i).graph :=
+  (rfl)
 
 /-- A section is the range of the graph map of its function. -/
 theorem sectionSet_eq_range (θ : Fin k → X → α) (i : Fin k) :
@@ -547,10 +553,9 @@ set lying over `S`. -/
 theorem _root_.IsOpen.preimage_val_image_cylinder {A : Set (S × α)} (hA : IsOpen A)
     {E : Set (Fin (n + 1) → α)} (hE : E ⊆ Fin.tail ⁻¹' S) :
     IsOpen (Subtype.val ⁻¹' (cylinder S '' A) : Set E) := by
-  obtain ⟨V, hV, rfl⟩ := isEmbedding_cylinder.isInducing.isOpen_iff.1 hA
-  have hS : (Subtype.val ⁻¹' {y | Fin.tail y ∈ S} : Set E) = univ :=
-    eq_univ_of_forall fun y ↦ hE y.property
-  rw [image_preimage_eq_inter_range, range_cylinder, preimage_inter, hS, inter_univ]
+  obtain ⟨V, hV, hAV⟩ := isEmbedding_cylinder.isInducing.image_eq_isOpen_inter_range hA
+  rw [hAV, range_cylinder, preimage_inter,
+    preimage_val_eq_univ_of_subset (B := {y : Fin (n + 1) → α | Fin.tail y ∈ S}) hE, inter_univ]
   exact hV.preimage continuous_subtypeVal
 
 /-- Forgetting the height identifies an ambient continuous section with its base by an
@@ -782,12 +787,11 @@ theorem tail_mem_of_mem_stackCells {E : Set (Fin (n + 1) → α)} (hE : E ∈ st
   rcases mem_stackCells.mp hE with ⟨i, rfl⟩ | ⟨j, rfl⟩ <;> exact (mem_image_cylinder.mp hv).1
 
 /-- A stack of `k` distinct functions whose `k + 1` sectors are distinct has `2 * k + 1` cells. -/
-theorem ncard_stackCells_of_injective (hθ : Injective θ) (hsector : Injective (sectorSet θ)) :
-    (stackCells C θ).ncard = 2 * k + 1 := by
+theorem _root_.Function.Injective.ncard_stackCells (hθ : Injective θ)
+    (hsector : Injective (sectorSet θ)) : (stackCells C θ).ncard = 2 * k + 1 := by
   have hcyl := cylinder_injective (S := C).image_injective
-  -- By definition a section is a graph.
-  have hsection : Injective fun i ↦ cylinder C '' sectionSet θ i :=
-    hcyl.comp (graph_injective.comp hθ)
+  have hsection : Injective fun i ↦ cylinder C '' sectionSet θ i := by
+    simpa only [sectionSet_eq_graph, comp_def] using hcyl.comp (graph_injective.comp hθ)
   have hsector' : Injective fun j ↦ cylinder C '' sectorSet θ j := hcyl.comp hsector
   have hdisj : Disjoint (range fun i ↦ cylinder C '' sectionSet θ i)
       (range fun j ↦ cylinder C '' sectorSet θ j) := by
@@ -808,7 +812,7 @@ element; if it has a least element, the lowest sector may be empty. -/
 theorem _root_.Set.Nonempty.ncard_stackCells [DenselyOrdered α] [NoMaxOrder α] (hC : C.Nonempty)
     (hθ : ∀ x, StrictMono fun i ↦ θ i x) : (stackCells C θ).ncard = 2 * k + 1 := by
   have := hC.to_subtype
-  refine ncard_stackCells_of_injective (fun i i' h ↦ (hθ hC.to_subtype.some).injective
+  refine Injective.ncard_stackCells (fun i i' h ↦ (hθ hC.to_subtype.some).injective
     (congrFun h _)) (Injective.of_lt_imp_ne fun j j' hj ↦ ?_)
   -- The sectors are disjoint, and the higher of the two is nonempty.
   obtain ⟨i, rfl⟩ := Fin.exists_succ_eq.2 (Fin.ne_zero_of_lt hj)
@@ -821,7 +825,7 @@ theorem _root_.Set.Nonempty.ncard_stackCells_of_noMinOrder [DenselyOrdered α] [
     (hC : C.Nonempty) (hθ : ∀ x, StrictMono fun i ↦ θ i x) :
     (stackCells C θ).ncard = 2 * k + 1 := by
   have := hC.to_subtype
-  refine ncard_stackCells_of_injective (fun i i' h ↦ (hθ hC.to_subtype.some).injective
+  refine Injective.ncard_stackCells (fun i i' h ↦ (hθ hC.to_subtype.some).injective
     (congrFun h _)) (Injective.of_lt_imp_ne fun j j' hj ↦ ?_)
   -- The sectors are disjoint, and the lower of the two is nonempty.
   obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_last_of_lt hj)

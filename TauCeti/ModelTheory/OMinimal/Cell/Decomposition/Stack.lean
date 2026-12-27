@@ -80,9 +80,8 @@ private theorem IsCellDecomposition.exists_isDefinableStack_graph_mem_iff
   have hΓ : Injective Γ := cylinder_injective.image_injective.comp graph_injective
   have hΓf (f : (Fin n → R) → R) :
       Γ (C.domRestrict f) = {x : Fin (n + 1) → R | Fin.tail x ∈ C ∧ x 0 = f (Fin.tail x)} := by
-    ext x
-    rw [mem_image_cylinder]
-    simp [eq_comm]
+    simpa only [sectionSet_eq_graph] using
+      image_cylinder_sectionSet_domRestrict C (fun _ : Fin 1 => f) 0
   let F := {f | S.DefinableFunOn f C ∧ ContinuousOn f C ∧ Γ (C.domRestrict f) ∈ 𝒟}
   have hfin : (C.domRestrict '' F).Finite :=
     .of_injOn (mapsTo_image_iff.2 fun f hf => hf.2.2) hΓ.injOn h.finite
@@ -90,9 +89,8 @@ private theorem IsCellDecomposition.exists_isDefinableStack_graph_mem_iff
   have hpair : (C.domRestrict '' F).Pairwise fun f g => (∀ x, f x < g x) ∨ ∀ x, g x < f x := by
     rintro _ ⟨f, ⟨hf, hfc, hf𝒟⟩, rfl⟩ _ ⟨g, ⟨hg, hgc, hg𝒟⟩, rfl⟩ hne
     simpa using hd.forall_lt_or_forall_lt hf hfc hg hgc fun x hx hfg => hne <| hΓ <|
-      h.isPartition.pairwiseDisjoint.elim hf𝒟 hg𝒟 <| not_disjoint_iff.2
-        ⟨cylinder C (⟨x, hx⟩, f x), mem_image_of_mem _ (by simp),
-          mem_image_of_mem _ (by simp [hfg])⟩
+      h.isPartition.pairwiseDisjoint.elim_set hf𝒟 hg𝒟 (cylinder C (⟨x, hx⟩, f x))
+        (mem_image_of_mem _ (by simp)) (mem_image_of_mem _ (by simp [hfg]))
   obtain ⟨k, θ', hθ', hmono⟩ := hfin.exists_strictMono_range_eq_of_pairwise hpair
   choose θ hθF hθ using fun i => hθ'.subset (mem_range_self i)
   refine ⟨k, θ, ⟨fun i => (hθF i).1, fun i => (hθF i).2.1, fun x hx => ?_⟩, fun f hf hfc => ?_⟩
@@ -195,8 +193,9 @@ theorem IsCellDecomposition.exists_isDefinableStack (h : S.IsCellDecomposition (
     obtain ⟨E, hxE⟩ := mem_iUnion.1 (hcov hx)
     refine ⟨E, ⟨E.property.1, E.property.2.1⟩, hj.subset_of_subset_iUnion
       (U := fun E : 𝒪 => E.val) (fun E => ?_)
-      (fun E E' hE => hdisj E.property.1 E'.property.1 (Subtype.coe_injective.ne hE))
-      hcov (h.definable E.property.1) ⟨x, hx, hxE⟩⟩
+      hcov (h.definable E.property.1)
+      (fun E' hE => (hdisj E.property.1 E'.property.1 (Subtype.coe_injective.ne hE.symm)).mono
+        inter_subset_right inter_subset_right) ⟨x, hx, hxE⟩⟩
     obtain ⟨A, hA, hEA⟩ := (hopen E E.property.1 E.property.2.1).resolve_left E.property.2.2
     rw [hEA]
     exact hA.preimage_val_image_cylinder hjC

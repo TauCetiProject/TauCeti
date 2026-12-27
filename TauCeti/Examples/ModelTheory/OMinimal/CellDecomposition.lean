@@ -8,6 +8,7 @@ module
 public import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Basic
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Order.Interval.Set.Nat
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Geometry.RealAlgebraic.Stack.Band
 import TauCeti.ModelTheory.OMinimal.Cell.Decomposition.Existence
 
@@ -67,10 +68,6 @@ private theorem isCellDecomposition_sign :
     Fin.exists_fin_two, h₀, h₁, h₂]
   grind
 
-/-- The base coordinate of a point of `ℝ²` is coordinate `0` of its tail. -/
-private theorem tail_apply_zero (y : Fin 2 → ℝ) : Fin.tail y 0 = y 1 := by
-  simp [Fin.tail_def]
-
 variable (hmul : S.Definable 3 {x | x 2 = x 0 * x 1})
 include hmul
 
@@ -88,8 +85,8 @@ private theorem isDefinableStack_inv {C : Set (Fin 1 → ℝ)} {k : ℕ} (hC : S
   convert h using 1
   ext y
   refine and_congr_right fun hy ↦ ?_
-  have hy₁ : y 1 ≠ 0 := by simpa only [tail_apply_zero] using hk₀ i.pos _ hy
-  simp [tail_apply_zero, mul_eq_one_iff_eq_inv₀ hy₁]
+  have hy₁ : y 1 ≠ 0 := by simpa only [Fin.tail_apply_zero] using hk₀ i.pos _ hy
+  simp [mul_eq_one_iff_eq_inv₀ hy₁]
 
 omit hmul in
 /-- Over a base on which either `x ≠ 0` everywhere and the stack is `x ↦ x⁻¹`, or `x = 0` everywhere
@@ -101,12 +98,12 @@ private theorem subset_or_disjoint_hyperbola {C : Set (Fin 1 → ℝ)} {k : ℕ}
   rcases mem_stackCells.1 hE with ⟨i, rfl⟩ | ⟨j, rfl⟩
   · refine .inl fun y hy ↦ ?_
     obtain ⟨hyC, hy⟩ := mem_image_cylinder.1 hy
-    simp only [mem_sectionSet, domRestrict_apply, tail_apply_zero] at hy
-    have hy₁ : y 1 ≠ 0 := by simpa only [tail_apply_zero] using hk i.pos _ hyC
+    simp only [mem_sectionSet, domRestrict_apply, Fin.tail_apply_zero] at hy
+    have hy₁ : y 1 ≠ 0 := by simpa only [Fin.tail_apply_zero] using hk i.pos _ hyC
     simp [← hy, hy₁]
   · refine .inr (disjoint_left.2 fun y hy hyH ↦ ?_)
     obtain ⟨hyC, hy⟩ := mem_image_cylinder.1 hy
-    rw [mem_ofPred_eq, ← tail_apply_zero y] at hyH
+    rw [mem_ofPred_eq, ← Fin.tail_apply_zero y] at hyH
     have hpos : 0 < k := Nat.pos_of_ne_zero fun h ↦ left_ne_zero_of_mul_eq_one hyH (hk₀ h _ hyC)
     exact disjoint_left.1 (disjoint_sectionSet_sectorSet _ ⟨0, hpos⟩ j)
       (by rw [mem_sectionSet, domRestrict_apply, inv_eq_of_mul_eq_one_right hyH]) hy

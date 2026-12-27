@@ -15,6 +15,7 @@ public import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.Set.Finite.Lemmas
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Order.WellFounded
 
@@ -208,13 +209,10 @@ theorem exists_strictMono_range_eq_of_pairwise {B Y : Type*} [Preorder Y] {G : S
     (hG : G.Finite) (h : G.Pairwise fun f g ↦ (∀ x, f x < g x) ∨ ∀ x, g x < f x) :
     ∃ k, ∃ θ : Fin k → B → Y, Set.range θ = G ∧ ∀ x, StrictMono fun i ↦ θ i x := by
   classical
-  -- Over an empty base there is a single function, so `G` has at most one member.
+  -- Over an empty base every listing will do.
   rcases isEmpty_or_nonempty B with hB | ⟨⟨x₀⟩⟩
-  · rcases G.eq_empty_or_nonempty with rfl | ⟨g, hg⟩
-    · exact ⟨0, Fin.elim0, by simp, fun x ↦ (hB.false x).elim⟩
-    · refine ⟨1, fun _ ↦ g, ?_, fun x ↦ (hB.false x).elim⟩
-      ext f
-      simp [Subsingleton.elim f g, hg]
+  · obtain ⟨k, θ, -, hθ⟩ := hG.fin_param
+    exact ⟨k, θ, hθ, fun x ↦ (hB.false x).elim⟩
   -- Otherwise "smaller at every point" is a strict total order on `G`.
   let r (f g : G) : Prop := ∀ x, f.val x < g.val x
   have : IsStrictTotalOrder G r :=

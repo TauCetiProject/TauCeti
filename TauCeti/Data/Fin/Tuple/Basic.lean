@@ -54,6 +54,7 @@ set of the earlier ones.
   prepending.
 * `Fin.tail_tail_comp_swap_zero_one`: exchanging the first two entries leaves
   `Fin.tail (Fin.tail a)` unchanged.
+* `Fin.tail_apply_zero`: the first entry of the tail is the second entry of the tuple.
 * `Fin.tail_snoc`: dropping the first entry commutes with appending a last one.
 * `Fin.tail_single_zero`, `Fin.tail_single_succ`: dropping the first entry of `Pi.single i x`
   gives the zero tuple for `i = 0` and `Pi.single j x` for `i = j.succ`.
@@ -216,6 +217,11 @@ theorem tail_tail_comp_swap_zero_one {n : ℕ} (a : Fin (n + 2) → α) :
     tail (tail (a ∘ Equiv.swap 0 1)) = tail (tail a) :=
   funext fun r => by
     simp [tail, Equiv.swap_apply_of_ne_of_ne (succ_ne_zero _) (succ_succ_ne_one r)]
+
+/-- The first entry of the tail of `a` is the entry of `a` in position `1`. -/
+@[simp]
+theorem tail_apply_zero {n : ℕ} (a : Fin (n + 2) → α) : tail a 0 = a 1 := by
+  simp [tail_def]
 
 /-- Dropping the first entry of `Fin.snoc a x` is appending `x` to the tail of `a`. -/
 theorem tail_snoc {n : ℕ} (a : Fin (n + 1) → α) (x : α) :
