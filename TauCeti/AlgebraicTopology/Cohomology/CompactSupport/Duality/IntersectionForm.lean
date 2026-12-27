@@ -324,11 +324,10 @@ theorem intersectionForm_map_of_homeomorph {N F : Type} [TopologicalSpace N] [T2
   have hsurj (x : secondHomology M) : ∃ α,
       o.secondPoincareDualEquiv hn h ((TopCat.singularCohomologyMap f 2).hom α) = x := by
     obtain ⟨β, rfl⟩ := (o.secondPoincareDualEquiv hn h).surjective x
+    have hid : f ≫ TopCat.ofHom e.symm.toContinuousMap = 𝟙 _ :=
+      (TopCat.isoOfHomeo (X := .of M) (Y := .of N) e).hom_inv_id
     refine ⟨(TopCat.singularCohomologyMap (TopCat.ofHom e.symm.toContinuousMap) 2).hom β, ?_⟩
-    rw [← ModuleCat.comp_apply, ← TopCat.singularCohomologyMap_comp, ← TopCat.ofHom_comp,
-      show e.symm.toContinuousMap.comp e.toContinuousMap = ContinuousMap.id M from
-        ContinuousMap.ext e.symm_apply_apply, TopCat.ofHom_id, TopCat.singularCohomologyMap_id,
-      ModuleCat.id_apply]
+    rw [TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id hid]
   obtain ⟨α, rfl⟩ := hsurj x
   obtain ⟨β, rfl⟩ := hsurj y
   rw [hPD, hPD, intersectionForm_secondPoincareDualEquiv, intersectionForm_secondPoincareDualEquiv,

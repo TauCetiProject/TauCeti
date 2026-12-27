@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.TaubesCount
-import TauCeti.Geometry.Manifold.Degree.Homological
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount.Map
+import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.IntersectionForm
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Map
 
 /-!
@@ -116,25 +116,6 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
   [TopologicalSpace X'] [T2Space X'] [ChartedSpace E X'] [IsManifold I ∞ X']
   {J : SmoothAlmostComplexStructure I X} {K : SmoothAlmostComplexStructure I X'}
   {v : X ≃ₘ⟮I, I⟯ X'}
-
-/-- **Pseudoholomorphic diffeomorphisms preserve intersection numbers**: if `v : X ≃ X'` is a
-pseudoholomorphic diffeomorphism of closed almost complex four-manifolds, oriented by their almost
-complex structures, then `v_* x · v_* y = x · y`. -/
-theorem IsPseudoholomorphic.intersectionForm_map [CompactSpace X] [CompactSpace X']
-    (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4) (x y : secondHomology X) :
-    HomologicalOrientation.intersectionForm
-        (Manifold.Orientation.toHomologicalOrientation hE (K.orientation hE)) hE rfl
-        (((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom v.toHomeomorph.toContinuousMap)).hom) x)
-        (((((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom v.toHomeomorph.toContinuousMap)).hom) y) =
-      HomologicalOrientation.intersectionForm
-        (Manifold.Orientation.toHomologicalOrientation hE (J.orientation hE)) hE rfl x y :=
-  HomologicalOrientation.intersectionForm_map_of_homeomorph _ hE rfl _ hE v.toHomeomorph
-    (v.mapFundamentalClass_toHomologicalOrientation hE hE _ _ fun z ↦
-      J.isOrientationPreservingAt_orientation hE hE
-        (hv.isPseudoholomorphicAt z).mfderiv_apply_commute
-        (v.isInvertible_mfderiv (by simp)).injective) x y
 
 namespace SmoothAlmostComplexStructure
 

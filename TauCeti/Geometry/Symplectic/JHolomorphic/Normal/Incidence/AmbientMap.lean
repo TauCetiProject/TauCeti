@@ -109,13 +109,8 @@ theorem normalIncidenceSign_of_comp_left_eq (h : v ∘ f = g) (hv : ContMDiff I'
       TotalSpace.mk' (G →L[ℝ] G')
         (E := fun x ↦ (JN).Fiber x →L[ℝ] ((φ : S → S) *ᵖ (KN).Fiber) x) x
         ((Φ x).restrictScalars' ℝ : (JN).Fiber x →L[ℝ] ((φ : S → S) *ᵖ (KN).Fiber) x) :=
-    (contMDiff_hom_bundle_iff (E₁ := (JN).Fiber) (E₂ := (φ : S → S) *ᵖ (KN).Fiber) _).2
-      ((Bundle.Pullback.contMDiff_iff (E := (KN).Fiber) φ φ.contMDiff).2 ⟨contMDiff_proj _,
-        (contMDiff_normalEquivOfComp G G' hn hn hdim hdim' hJ hK h hvi hvJf (m := ∞)
-          (by simp) (by simp) hv).congr fun p ↦
-            (Pullback.lift_mk (E := (KN).Fiber) (φ : S → S) p.proj _).trans
-              (congrArg (TotalSpace.mk' G' (E := (KN).Fiber) p.proj)
-                (congrFun (ContinuousLinearEquiv.coe_restrictScalars' ℝ (Φ p.proj)) p.snd))⟩)
+    contMDiff_hom_normalEquivOfComp G G' hn hn hdim hdim' hJ hK h hvi hvJf (m := ∞) (by simp)
+      (by simp) hv
   refine (IsRealCauchyRiemannOperator.incidenceSign_eq_of_bundleEquiv (φ := φ) (Φ := Φ) B
     (isPseudoholomorphic_id _) _ _ _ _ A hΦ (fun s hs y w ↦ ?_) _ _ _ _ x).symm
   have hD := normalCauchyRiemannOperator_normalEquivOfComp (G := G) hn hn hdim hdim' hJ hK

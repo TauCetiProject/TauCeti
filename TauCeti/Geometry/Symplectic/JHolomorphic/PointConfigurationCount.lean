@@ -311,13 +311,9 @@ theorem pointConfigurationCount_image_equiv {κ : Type*} {r' : κ → κ → Pro
       Equiv.symm_apply_apply]
     exact and_congr_right fun hc ↦ by
       rw [hpts c ((mem_compatibleConfigurations.1 hl).1 (Finsupp.mem_support_iff.2 hc))]
-  rw [pointConfigurationCount_def, pointConfigurationCount_def, himage,
-    finsum_mem_image (g := Finsupp.equivMapDomain σ) fun l _ l' _ h ↦
-      (Finsupp.equivCongrLeft σ).injective h]
-  refine finsum_mem_congr rfl fun l hl ↦ ?_
-  rw [Finsupp.prod_equivMapDomain]
-  exact Finsupp.prod_congr fun c hc ↦ by
-    rw [hw c ((mem_compatibleConfigurations.1 hl.1).1 hc)]
+  rw [pointConfigurationCount_def, pointConfigurationCount_def, himage]
+  exact finsum_mem_image_equivMapDomain_prod σ
+    (fun l hl ↦ (mem_compatibleConfigurations.1 hl.1).1) hw
 
 /-- **Conditional comparison**: if every point configuration in class `A` of candidates from
 `s` is supported in `t ⊆ s`, then the counts over `t` and over `s` agree. -/

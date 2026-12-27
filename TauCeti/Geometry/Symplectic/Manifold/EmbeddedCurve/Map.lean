@@ -91,11 +91,13 @@ theorem homologyClass_map :
     (C.map v hv).homologyClass =
       (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
         (TopCat.ofHom v.toHomeomorph.toContinuousMap)).hom C.homologyClass := by
+  have hcomp : ⇑(v.toHomeomorph.toContinuousMap.comp C.toContinuousMap) = v ∘ C.toFun := by
+    rw [ContinuousMap.coe_comp, Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph,
+      C.coe_toContinuousMap]
   have h : (C.map v hv).toContinuousMap =
-      v.toHomeomorph.toContinuousMap.comp C.toContinuousMap := by
-    refine DFunLike.coe_injective ((C.map v hv).coe_toContinuousMap.trans ?_)
-    rw [toFun_map, ← C.coe_toContinuousMap]
-    rfl
+      v.toHomeomorph.toContinuousMap.comp C.toContinuousMap :=
+    DFunLike.coe_injective
+      (((C.map v hv).coe_toContinuousMap.trans (C.toFun_map v hv)).trans hcomp.symm)
   rw [homologyClass_def, homologyClass_def, ← HomologicalOrientation.mapFundamentalClass_comp]
   exact congrArg _ h
 
@@ -151,6 +153,7 @@ local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
 /-- **The incidence sign of an embedded curve is invariant under pseudoholomorphic
 diffeomorphisms**: the signs of `u` and `v ∘ u` through the same parameters agree. -/
+@[simp]
 theorem EmbeddedPseudoholomorphicCurve.incidenceSign_map (C : EmbeddedPseudoholomorphicCurve J)
     (hv : IsPseudoholomorphic J K v) (hE : finrank ℝ E = 4) (x : ι → C.carrier) :
     (C.map v hv).incidenceSign hE x = C.incidenceSign hE x := by

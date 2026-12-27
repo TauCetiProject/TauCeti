@@ -39,6 +39,8 @@ This is the counterpart for maps of the target of the isomorphism
 
 * `TauCeti.SmoothEmbedding.contMDiff_normalEquivOfComp`: it is `C^m` in `x` when `f` and `g` are
   `C^(m + 1)`.
+* `TauCeti.SmoothEmbedding.contMDiff_hom_normalEquivOfComp`: it is a `C^m` section of the bundle of
+  real linear maps between the complex normal bundles.
 * `TauCeti.SmoothEmbedding.contMDiff_section_normalEquivOfComp`: it preserves `C^m` sections.
 * `TauCeti.SmoothEmbedding.normalCauchyRiemannOperator_normalEquivOfComp`: it intertwines the normal
   Cauchy–Riemann operators.
@@ -160,14 +162,6 @@ theorem contMDiff_normalEquivOfComp :
     ContMDiff (I.prod 𝓘(ℝ, G)) (I.prod 𝓘(ℝ, G')) m (fun p : TotalSpace G (JN).Fiber ↦
       TotalSpace.mk' G' p.proj
         (normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ p.proj p.snd)) := by
-  -- The manifolds are `C^(m + 1)`, since `m + 1 ≤ ∞`.
-  have hmtop : m + 1 ≤ ∞ := by
-    obtain ⟨k, rfl⟩ : ∃ k : ℕ∞, (k : ℕ∞ω) = m :=
-      WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top (by simp) ENat.LEInfty.out)
-    exact_mod_cast le_top
-  have : IsManifold I (m + 1) M := .of_le hmtop
-  have : IsManifold I' (m + 1) X := .of_le hmtop
-  have : IsManifold I'' (m + 1) X' := .of_le hmtop
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
   let := g.normalSpaceFiberBundle hn' hdim'
@@ -179,6 +173,40 @@ theorem contMDiff_normalEquivOfComp :
     (g.contMDiff_normalComplexStructure hn' K hm' hdim' hK) (f := fun x ↦ x)
     (normalSpaceEquivOfComp_normalComplexStructure hn hn' hdim hdim' hJ hK h hvi hvJ)
     (hN.congr fun p ↦ by rw [normalBundleMap_apply, normalSpaceEquivOfComp_apply])
+
+variable (G G') in
+include hm hm' hv in
+/-- The isomorphisms `N_f x ≃ N_g x` of the complex normal bundles of `f` and `g = v ∘ f` form a
+`C^m` section of the bundle of real linear maps from the complex normal bundle of `f` to that of
+`g`, the identity of `M` being read as a continuous map, when `v` is `C^(m + 1)`, `f` is `C^n` and
+`g` is `C^n'` with `m + 1 ≤ n`, `m + 1 ≤ n'` and `m ≤ ∞`. -/
+theorem contMDiff_hom_normalEquivOfComp :
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    letI := g.normalSpaceFiberBundle hn' hdim'
+    letI := g.normalSpaceVectorBundle hn' hdim'
+    letI := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+    letI := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
+    ContMDiff I (I.prod 𝓘(ℝ, G →L[ℝ] G')) m (fun x ↦
+      TotalSpace.mk' (G →L[ℝ] G')
+        (E := fun x ↦ (JN).Fiber x →L[ℝ] ((ContinuousMap.id M : M → M) *ᵖ (KN).Fiber) x) x
+        ((normalEquivOfComp hn hn' hdim hdim' hJ hK h hvi hvJ x).restrictScalars' ℝ :
+          (JN).Fiber x →L[ℝ] (KN).Fiber x)) := by
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  let := g.normalSpaceFiberBundle hn' hdim'
+  let := g.normalSpaceVectorBundle hn' hdim'
+  let := VectorBundle.restrictScalars ℝ ℂ G (JN).Fiber
+  let := VectorBundle.restrictScalars ℝ ℂ G' (KN).Fiber
+  have hN := f.contMDiff_normalBundleMap (P := P) (P' := P') (r := m) g hn hn' hm hm' hdim hdim'
+    (u := fun x ↦ x) hv h
+  exact (JN).contMDiff_hom_fiberEquivOfIntertwines G
+    (f.contMDiff_normalComplexStructure hn J hm hdim hJ) G'
+    (g.contMDiff_normalComplexStructure hn' K hm' hdim' hK) (f := ContinuousMap.id M)
+    (normalSpaceEquivOfComp_normalComplexStructure hn hn' hdim hdim' hJ hK h hvi hvJ)
+    (hN.congr fun p ↦ .trans
+      (congrArg (TotalSpace.mk' P' p.proj) (normalSpaceEquivOfComp_apply f g hn hn' h (hvi _) _))
+      (normalBundleMap_apply f g (u := fun x ↦ x) hn hn' h p).symm)
 
 include hm hm' hv in
 /-- The isomorphism of the complex normal bundles of `f` and `g = v ∘ f` carries `C^m` sections to

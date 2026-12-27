@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap.Equiv
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.AmbientMap.Equiv
 
 /-!
 # Taubes's label of a torus under pseudoholomorphic diffeomorphisms
@@ -27,6 +27,7 @@ Taubes's labels `(σ, i)` (`TauCeti.NormallyFramedTorus.label_map`).
 
 ## Main results
 
+* `TauCeti.NormallyFramedTorus.twistSign_map`: the image has the same twisted signs.
 * `TauCeti.NormallyFramedTorus.label_map`: the image has the same label.
 
 ## References
@@ -61,8 +62,8 @@ variable {J : SmoothAlmostComplexStructure I' X} {K : SmoothAlmostComplexStructu
 /-- **The image of a framed torus under a pseudoholomorphic diffeomorphism** `v : X ≃ X'`: the
 embedding is composed with `v`, and the frame is carried along the isomorphism of complex normal
 lines induced by the differential of `v`. -/
-def map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X') (hv : IsPseudoholomorphic J K v) :
-    NormallyFramedTorus K hW :=
+@[expose] def map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+    (hv : IsPseudoholomorphic J K v) : NormallyFramedTorus K hW :=
   have hT : IsPseudoholomorphic (ofComplexManifold ℂ (ℂ ⧸ T.lattice)) K
       (T.toSmoothEmbedding.transDiffeomorph v) := by
     rw [SmoothEmbedding.coe_transDiffeomorph]
@@ -77,6 +78,30 @@ def map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X') (hv : IsPse
       (T.frame_ne_zero x)
     contMDiff_frame := SmoothEmbedding.contMDiff_section_normalEquivOfComp (n := ∞) (n' := ∞)
       (m := ∞) _ _ _ _ _ _ _ _ _ (by simp) (by simp) v.contMDiff T.contMDiff_frame }
+
+/-- The image of a framed torus under a pseudoholomorphic diffeomorphism has the same lattice. -/
+@[simp]
+theorem lattice_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+    (hv : IsPseudoholomorphic J K v) : (T.map v hv).lattice = T.lattice :=
+  (rfl)
+
+/-- The embedding of the image of a framed torus `T` under `v` is the embedding of `T` followed by
+`v`. -/
+@[simp]
+theorem toSmoothEmbedding_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+    (hv : IsPseudoholomorphic J K v) :
+    (T.map v hv).toSmoothEmbedding = T.toSmoothEmbedding.transDiffeomorph v :=
+  (rfl)
+
+/-- The frame of the image of a framed torus `T` under `v` at `x` is the frame of `T` at `x`,
+carried along the isomorphism of complex normal lines induced by the differential of `v`. -/
+@[simp]
+theorem frame_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+    (hv : IsPseudoholomorphic J K v) (x : ℂ ⧸ T.lattice) :
+    (T.map v hv).frame x = SmoothEmbedding.normalEquivOfComp (P := ℂ) (P' := ℂ) _ _ _ _ _ _
+      (SmoothEmbedding.coe_transDiffeomorph _ v).symm (fun _ ↦ v.isInvertible_mfderiv (by simp))
+      (fun _ ↦ hv.isPseudoholomorphicAt _) x (T.frame x) :=
+  (rfl)
 
 /-- The image of the framed torus `T.map v hv` is the image under `v` of the image of `T`. -/
 theorem range_toSmoothEmbedding_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
@@ -104,8 +129,10 @@ private theorem normalOperator_map_const (T : NormallyFramedTorus J hW) (v : X �
     (by simp) (by simp) (v.contMDiff.of_le (by simp)) T.isPseudoholomorphic hv T.frame_ne_zero _
     (fun _ ↦ rfl) (T.contMDiff_frame.mdifferentiable (by simp) x) mdifferentiableAt_const
 
-/-- The twisted signs of a framed torus and of its image agree. -/
-private theorem twistSign_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
+/-- **The twisted signs of a framed torus are invariant under pseudoholomorphic
+diffeomorphisms**: the twisted signs of a framed torus and of its image agree. -/
+@[simp]
+theorem twistSign_map (T : NormallyFramedTorus J hW) (v : X ≃ₘ⟮I', I'⟯ X')
     (hv : IsPseudoholomorphic J K v) : (T.map v hv).twistSign = T.twistSign := by
   have : Fact ((1 : ℝ≥0∞) ≤ 2) := ⟨one_le_two⟩
   have h (c : ℂ) (x : ℂ ⧸ T.lattice) : (T.map v hv).normalOperator (fun _ ↦ c) x (1 : ℂ) =
