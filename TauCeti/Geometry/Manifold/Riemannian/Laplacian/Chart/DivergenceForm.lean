@@ -46,18 +46,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- The partial derivatives of the coordinate reading of `u` are the derivatives of `u` along the
-chart frame. -/
-private theorem fderiv_comp_chartInvMap_basisFun [IsManifold I 1 M] (p : M) (u : M → ℝ)
-    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
-    (i : Fin (finrank ℝ E)) :
-    fderiv ℝ (fun z ↦ u (chartInvMap (I := I) p z)) y (EuclideanSpace.basisFun _ ℝ i) =
-      mvfderiv I u (chartInvMap (I := I) p y)
-        (chartLocalFrame (I := I) p i (chartInvMap (I := I) p y)) := by
-  rw [← gradient_comp_chartInvMap_apply p hy i, EuclideanSpace.basisFun_apply,
-    ← inner_gradient_left, EuclideanSpace.inner_single_right, one_mul, conj_trivial]
-
 /-- The coordinate flux of the gradient of `Φ` is `∑ j, a i j ∂ j (Φ ∘ ψ)`, where
 `a = SobolevH1.chartMatrix p`. -/
 private theorem chartFlux_mgradient_euclideanEquivL_symm [IsManifold I 2 M]

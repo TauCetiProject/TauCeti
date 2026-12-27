@@ -151,6 +151,22 @@ theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))
   rw [chartMatrix, chartInvGramMatrix_def]
   exact (posDef_chartGramMatrix p hyb).inv.smul (chartVolumeDensity_pos p hyb)
 
+omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+/-- The coefficient field `a = chartMatrix p` is positive definite at every point of the chart
+target, as a statement about the quadratic form `∑ i, ∑ j, a i j ξ i ξ j`. -/
+theorem sum_chartMatrix_mul_inner_mul_inner_pos (p : M)
+    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
+    {ξ : EuclideanSpace ℝ (Fin (finrank ℝ E))} (hξ : ξ ≠ 0) :
+    0 < ∑ i, ∑ j, chartMatrix (I := I) p y i j *
+      (⟪EuclideanSpace.basisFun _ ℝ i, ξ⟫_ℝ * ⟪EuclideanSpace.basisFun _ ℝ j, ξ⟫_ℝ) := by
+  refine ((posDef_chartMatrix (I := I) p hy).dotProduct_mulVec_pos
+    (x := ξ.ofLp) (by simpa using hξ)).trans_eq ?_
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply, star_trivial]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  simp only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one, one_mul]
+  ring
+
 private theorem aestronglyMeasurable_chartMatrix_of_mapsTo (p : M)
     {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) :

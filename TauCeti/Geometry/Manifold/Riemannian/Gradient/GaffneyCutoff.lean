@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-import Mathlib.Topology.MetricSpace.ThickenedIndicator
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Compactness
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Lipschitz.SmoothApproximation
+import TauCeti.Topology.MetricSpace.ThickenedIndicator
 
 /-!
 # Gaffney cutoffs on a complete Riemannian manifold
@@ -44,7 +44,7 @@ On an incomplete manifold such cutoffs need not exist: they do not exist on a bo
 public section
 
 open Bundle Filter Metric Set
-open scoped ContDiff Manifold NNReal Topology
+open scoped ContDiff Manifold Topology
 
 namespace TauCeti.Manifold
 
@@ -72,7 +72,7 @@ theorem exists_contMDiff_hasCompactSupport_norm_mgradient_le {K : Set M} (hK : I
   let δ : ℝ := 4 * (L + 1) / ε
   have hδ : 0 < δ := by positivity
   let f : M → ℝ := fun x ↦ thickenedIndicator hδ K' x
-  have hf : LipschitzWith δ.toNNReal⁻¹ f := lipschitzWith_thickenedIndicator hδ K'
+  have hf : LipschitzWith δ.toNNReal⁻¹ f := lipschitzWith_coe_thickenedIndicator hδ K'
   obtain ⟨g, hg, hgf, hdg⟩ := hf.exists_contMDiff_abs_sub_le_norm_mvfderiv_le (I := I)
     (η := fun _ ↦ 1 / 4) continuous_const (fun _ ↦ by norm_num) (inv_pos.2 hδ)
   have hdg' (x : M) : ‖mgradient I g x‖ ≤ 2 * δ⁻¹ := by
@@ -87,16 +87,13 @@ theorem exists_contMDiff_hasCompactSupport_norm_mgradient_le {K : Set M} (hK : I
   refine ⟨φ ∘ g, hφs.contMDiff.comp hg, ?_,
     fun x ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩, ?_, fun x ↦ ?_⟩
   · refine HasCompactSupport.intro (isCompact_cthickening_of_completeSpace I hK' δ) fun x hx ↦ ?_
-    have hfx : f x = 0 := by
-      simp only [f, NNReal.coe_eq_zero]
-      exact thickenedIndicator_zero hδ K' fun h ↦ hx (thickening_subset_cthickening _ _ h)
+    have hfx : f x = 0 :=
+      coe_thickenedIndicator_eq_zero hδ K' fun h ↦ hx (thickening_subset_cthickening _ _ h)
     refine Real.smoothTransition.zero_of_nonpos ?_
     linarith [(abs_le.1 (hgf x)).2]
   · filter_upwards [mem_nhdsSet_iff_forall.2 fun x hx ↦ mem_interior_iff_mem_nhds.1 (hKK' hx)]
       with x hx
-    have hfx : f x = 1 := by
-      simp only [f, NNReal.coe_eq_one]
-      exact thickenedIndicator_one hδ K' hx
+    have hfx : f x = 1 := coe_thickenedIndicator_eq_one hδ K' hx
     refine Real.smoothTransition.one_of_one_le ?_
     linarith [(abs_le.1 (hgf x)).1]
   · rw [mgradient_comp_hasDerivAt (hφ (g x)) (hg.mdifferentiable (by simp) x), norm_smul, norm_mul,

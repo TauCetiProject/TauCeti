@@ -142,19 +142,7 @@ theorem mem_graph_closure_initialNegLaplacian_iff {u w : Lp ℂ 2 (riemannianVol
       ∀ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ φ → HasCompactSupport φ →
         ∫ x, conj (complexNegLaplacian I φ x) * u x ∂riemannianVolume I M =
           ∫ x, conj (φ x) * w x ∂riemannianVolume I M := by
-  rw [closure_initialNegLaplacian_eq_adjoint,
-    LinearPMap.mem_graph_adjoint_iff dense_domain_initialNegLaplacian]
-  constructor
-  · intro h φ hφ hφc
-    have hz := h ⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨⟨φ, hφ, hφc⟩, rfl⟩⟩
-    rw [initialNegLaplacian_toL2] at hz
-    simpa only [inner_conj_symm, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
-      LieTestFunction.coe_mk] using (congrArg conj hz).symm
-  · rintro h ⟨z, hz⟩
-    obtain ⟨φ, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hz
-    rw [initialNegLaplacian_toL2, ← inner_conj_symm, ← inner_conj_symm u,
-      LieTestFunction.inner_toL2_left, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
-      h φ φ.contMDiff φ.hasCompactSupport]
+  rw [closure_initialNegLaplacian_eq_adjoint, mem_graph_adjoint_initialNegLaplacian_iff]
 
 /-- **The domain of the self-adjoint Laplacian of a complete Riemannian manifold** is the domain of
 the maximal Laplacian: the square-integrable functions whose weak Laplacian is square-integrable. -/
@@ -163,6 +151,6 @@ theorem mem_domain_closure_initialNegLaplacian_iff {u : Lp ℂ 2 (riemannianVolu
       ∃ w : Lp ℂ 2 (riemannianVolume I M), ∀ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ φ →
         HasCompactSupport φ → ∫ x, conj (complexNegLaplacian I φ x) * u x ∂riemannianVolume I M =
           ∫ x, conj (φ x) * w x ∂riemannianVolume I M := by
-  simp only [LinearPMap.mem_domain_iff, mem_graph_closure_initialNegLaplacian_iff]
+  rw [closure_initialNegLaplacian_eq_adjoint, mem_domain_adjoint_initialNegLaplacian_iff]
 
 end TauCeti.Manifold

@@ -41,30 +41,13 @@ by the elliptic regularity of the wave front set
 public section
 
 open Bundle Filter MeasureTheory Module Set TauCeti TauCeti.Manifold TopologicalSpace
-open scoped ContDiff Distributions InnerProductSpace Manifold Matrix Topology
+open scoped ContDiff Distributions Manifold Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 namespace TauCeti.Manifold
-
-/-- The coefficient matrix of the Laplacian in a chart is positive definite, as a statement about
-the quadratic form `∑ i, ∑ j, A i j ξ i ξ j`. -/
-private theorem sum_chartMatrix_mul_inner_mul_inner_pos [IsManifold I 1 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (p : M)
-    {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
-    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target)
-    {ξ : EuclideanSpace ℝ (Fin (finrank ℝ E))} (hξ : ξ ≠ 0) :
-    0 < ∑ i, ∑ j, SobolevH1.chartMatrix (I := I) p y i j *
-      (⟪EuclideanSpace.basisFun _ ℝ i, ξ⟫_ℝ * ⟪EuclideanSpace.basisFun _ ℝ j, ξ⟫_ℝ) := by
-  have hpos := (SobolevH1.posDef_chartMatrix (I := I) p hy).dotProduct_mulVec_pos
-    (x := ξ.ofLp) (by simpa using hξ)
-  refine hpos.trans_eq ?_
-  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum, Pi.star_apply, star_trivial]
-  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [EuclideanSpace.basisFun_apply, EuclideanSpace.inner_single_left, map_one, one_mul]
-  ring
 
 variable [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
   [SigmaCompactSpace M] [MeasurableSpace M] [BorelSpace M]
@@ -172,7 +155,8 @@ theorem _root_.MeasureTheory.LocallyIntegrable.exists_contMDiff_ae_eq_of_neg_lap
     (haK i j y (hΩK hy)).eq_of_nhds
   obtain ⟨g, hg, hug⟩ := huψ.exists_contDiffOn_ae_eq_of_divergenceForm
     (EuclideanSpace.basisFun _ ℝ) (a := a) (V := W) ha hW (fun y hy ξ hξ ↦ by
-      simpa only [haΩ _ _ y hy] using (sum_chartMatrix_mul_inner_mul_inner_pos p (hΩt hy) hξ).ne')
+      simpa only [haΩ _ _ y hy] using
+        (SobolevH1.sum_chartMatrix_mul_inner_mul_inner_pos p (hΩt hy) hξ).ne')
     hfψ (integral_divergenceForm_smul_comp_chartInvMap p hΩt ha haΩ hW
       (fun y hy ↦ (hWK y (hΩK hy)).eq_of_nhds) h)
   refine ⟨chartSet (I := I) p Ω, (isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p hpΩ),

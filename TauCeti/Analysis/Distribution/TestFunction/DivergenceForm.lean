@@ -28,7 +28,7 @@ integrates it by parts. The vectors `b i` need not form a basis.
 ## Main results
 
 * `TestFunction.divergenceFormCLM_apply_apply`: the value of `L φ` at a point.
-* `TestFunction.integral_divergenceFormCLM_zero_mul`: integration by parts for `L` with `V = 0`.
+* `TestFunction.integral_divergenceFormCLM_mul`: integration by parts for `L`.
 -/
 
 public section
@@ -65,6 +65,7 @@ private theorem sum_smulLeftCLM_lineDerivOp_apply (b : ι → E) {a : ι → E �
   simp [smulLeftCLM_apply_apply (n := ⊤) (ha _), lineDerivOp_apply_eq_fderiv, -lineDerivOp_apply]
 
 /-- **The pointwise formula for a divergence-form operator** with smooth coefficients. -/
+@[simp]
 theorem divergenceFormCLM_apply_apply (b : ι → E) {a : ι → ι → E → ℝ}
     (ha : ∀ i j, ContDiff ℝ ∞ (a i j)) {V : E → ℝ} (hV : ContDiff ℝ ∞ V) (φ : 𝓓(Ω, ℝ)) (x : E) :
     divergenceFormCLM Ω b a V φ x =
@@ -85,32 +86,40 @@ theorem divergenceFormCLM_apply_eq_add (b : ι → E) (a : ι → ι → E → �
   simp [divergenceFormCLM_apply, smulLeftCLM_apply_apply (n := ⊤) (g := V) hV,
     smulLeftCLM_apply_apply (n := ⊤) (g := (0 : E → ℝ)) contDiff_const]
 
-/-- **Integration by parts for a divergence-form operator**: with `L = divergenceFormCLM Ω b a 0`,
-`∫ (L φ) η = ∫ ∑ i, ∑ j, a i j ∂_{b j} φ ∂_{b i} η`. -/
-theorem integral_divergenceFormCLM_zero_mul [FiniteDimensional ℝ E] [MeasurableSpace E]
+/-- **Integration by parts for a divergence-form operator**: with `L = divergenceFormCLM Ω b a V`,
+`∫ (L φ) η = ∫ (∑ i, ∑ j, a i j ∂_{b j} φ ∂_{b i} η + V φ η)`. -/
+theorem integral_divergenceFormCLM_mul [FiniteDimensional ℝ E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
-    (b : ι → E) {a : ι → ι → E → ℝ} (ha : ∀ i j, ContDiff ℝ ∞ (a i j)) (φ η : 𝓓(Ω, ℝ)) :
-    ∫ x, divergenceFormCLM Ω b a 0 φ x * η x ∂μ =
-      ∫ x, ∑ i, (∑ j, a i j x * fderiv ℝ φ x (b j)) * fderiv ℝ η x (b i) ∂μ := by
+    (b : ι → E) {a : ι → ι → E → ℝ} (ha : ∀ i j, ContDiff ℝ ∞ (a i j)) {V : E → ℝ}
+    (hV : ContDiff ℝ ∞ V) (φ η : 𝓓(Ω, ℝ)) :
+    ∫ x, divergenceFormCLM Ω b a V φ x * η x ∂μ =
+      ∫ x, (∑ i, (∑ j, a i j x * fderiv ℝ φ x (b j)) * fderiv ℝ η x (b i) +
+        V x * φ x * η x) ∂μ := by
   have hint (f g : 𝓓(Ω, ℝ)) : Integrable (fun x ↦ f x * g x) μ :=
     (f.continuous.mul g.continuous).integrable_of_hasCompactSupport f.hasCompactSupport.mul_right
   have hdiff (f : 𝓓(Ω, ℝ)) : Differentiable ℝ f := f.contDiff.differentiable (by simp)
   let F (i : ι) : 𝓓(Ω, ℝ) := ∑ j, smulLeftCLM Ω ℝ ⊤ (a i j) (∂_{b j} φ)
   have hF (i : ι) (x : E) : F i x = ∑ j, a i j x * fderiv ℝ φ x (b j) :=
     sum_smulLeftCLM_lineDerivOp_apply b (ha i) φ x
+  have hint' (i : ι) : Integrable (fun x ↦ F i x * fderiv ℝ η x (b i)) μ := by
+    simpa only [lineDerivOp_apply_eq_fderiv] using hint (F i) (∂_{b i} η)
+  have hVint : Integrable (fun x ↦ V x * φ x * η x) μ := by
+    simpa only [smulLeftCLM_apply_apply (n := ⊤) hV, smul_eq_mul] using
+      hint (smulLeftCLM Ω ℝ ⊤ V φ) η
   have hparts (i : ι) : -∫ x, ∂_{b i} (F i) x * η x ∂μ = ∫ x, F i x * fderiv ℝ η x (b i) ∂μ := by
     simp only [lineDerivOp_apply_eq_fderiv]
-    refine (integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ ?_ (hint _ _)
+    refine (integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable ?_ (hint' i) (hint _ _)
       (fun x _ ↦ hdiff _ x) (fun x _ ↦ hdiff _ x)).symm
-    · simpa only [lineDerivOp_apply_eq_fderiv] using hint (∂_{b i} (F i)) η
-    · simpa only [lineDerivOp_apply_eq_fderiv] using hint (F i) (∂_{b i} η)
-  have hdiv (x : E) : divergenceFormCLM Ω b a 0 φ x * η x = -∑ i, ∂_{b i} (F i) x * η x := by
-    simp [divergenceFormCLM_apply, F, Finset.sum_mul, -lineDerivOp_apply,
-      smulLeftCLM_apply_apply (n := ⊤) (g := (0 : E → ℝ)) contDiff_const]
+    simpa only [lineDerivOp_apply_eq_fderiv] using hint (∂_{b i} (F i)) η
+  have hdiv (x : E) : divergenceFormCLM Ω b a V φ x * η x =
+      -∑ i, ∂_{b i} (F i) x * η x + V x * φ x * η x := by
+    simp [divergenceFormCLM_apply, F, Finset.sum_mul, add_mul, -lineDerivOp_apply,
+      -divergenceFormCLM_apply_apply, smulLeftCLM_apply_apply (n := ⊤) hV]
   simp only [hdiv, ← hF]
-  rw [integral_neg, integral_finsetSum _ fun i _ ↦ hint _ _, integral_finsetSum _ fun i _ ↦ by
-      simpa only [lineDerivOp_apply_eq_fderiv] using hint (F i) (∂_{b i} η),
+  rw [integral_add (integrable_finsetSum _ fun i _ ↦ hint _ _).fun_neg hVint,
+    integral_add (integrable_finsetSum _ fun i _ ↦ hint' i) hVint, integral_neg,
+    integral_finsetSum _ fun i _ ↦ hint _ _, integral_finsetSum _ fun i _ ↦ hint' i,
     ← Finset.sum_neg_distrib]
-  exact Finset.sum_congr rfl fun i _ ↦ hparts i
+  exact congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ hparts i)
 
 end TestFunction
