@@ -25,12 +25,14 @@ Completeness then gives summability in the ring itself. A double series dominate
 a product of two nonnegative geometric sequences with ratios less than one is absolutely
 summable (`TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow`). In a complete seminormed group, a
 sequence whose consecutive norms shrink by factors `C ρᵏ` with `ρ < 1` is summable, by the ratio
-test. In any seminormed ring, the shifted polynomial-geometric terms `(n + c) ^ k * r ^ n` tend to
-zero whenever `‖r‖ < 1`, which absorbs polynomial growth after shifting an index; under the same
-hypothesis `‖r‖ < 1`, in any normed ring with summable geometric series, the series
-`∑ (n + c) ^ k * r ^ n` is summable. Summability of `∑ n * f n * r ^ n` and `∑ f n * r ^ n`
-yields summability of `∑ (n + 1) * f n * r ^ (n + 1)`. Shifting the coefficients of a power series
-by one does not change its summability at a point. On the closed unit ball away from `1`, the
+test. In a non-unital seminormed ring, a recurrence `f (n + 1) = m n * f n` whose multipliers
+converge to a limit of norm less than one gives an absolutely summable sequence, even when some
+terms vanish (`TauCeti.summable_norm_of_eq_mul_of_tendsto`). In any seminormed ring, the shifted
+polynomial-geometric terms `(n + c) ^ k * r ^ n` tend to zero whenever `‖r‖ < 1`, which absorbs
+polynomial growth after shifting an index; under the same hypothesis `‖r‖ < 1`, in any normed
+ring with summable geometric series, the series `∑ (n + c) ^ k * r ^ n` is summable.
+Summability of `∑ n * f n * r ^ n` and `∑ f n * r ^ n` yields summability of
+`∑ (n + 1) * f n * r ^ (n + 1)`. On the closed unit ball away from `1`, the
 geometric partial sums are bounded by `2 / ‖x - 1‖`, so over a real normed division algebra the
 Cesàro means `N⁻¹ ∑_{i < N} xⁱ` of the geometric sequence tend to zero. **Dirichlet's test**
 holds for coefficients of bounded variation tending to zero: their products with a sequence of
@@ -234,6 +236,18 @@ theorem summable_of_norm_succ_le_mul_pow {E : Type*} [SeminormedAddCommGroup E] 
     filter_upwards [Filter.eventually_ge_atTop 2] with n hn
     simpa [add_tsub_cancel_of_le (hj2.trans hn)] using hzero j hj (n - j)
 
+/-- The ratio test for a sequence given by a multiplicative recurrence `f (n + 1) = m n * f n`.
+A limiting multiplier of norm less than one gives absolute summability, without dividing by the
+terms, so terminating sequences are included. -/
+theorem summable_norm_of_eq_mul_of_tendsto {R : Type*} [NonUnitalSeminormedRing R]
+    {f m : ℕ → R} {l : R} (hf : ∀ n, f (n + 1) = m n * f n)
+    (hm : Filter.Tendsto m Filter.atTop (nhds l)) (hl : ‖l‖ < 1) : Summable fun n ↦ ‖f n‖ := by
+  obtain ⟨r, hlr, hr⟩ := exists_between hl
+  apply summable_of_ratio_norm_eventually_le hr
+  filter_upwards [hm.norm.eventually_le_const hlr] with n hn
+  rw [norm_norm, norm_norm, hf]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
+
 /-- For `0 ≤ η < 1`, `√n ηⁿ → 0`, since `√n ηⁿ ≤ n ηⁿ`. -/
 theorem tendsto_sqrt_mul_pow_of_lt_one {η : ℝ} (hη₀ : 0 ≤ η) (hη : η < 1) :
     Filter.Tendsto (fun n : ℕ ↦ √(n : ℝ) * η ^ n) Filter.atTop (nhds 0) := by
@@ -307,18 +321,6 @@ theorem summable_add_one_mul_pow_succ {R : Type*} [CommSemiring R] [TopologicalS
   refine ((hnf.mul_left r).add (hf.mul_left r)).congr fun n => ?_
   rw [pow_succ r n]
   ring
-
-/-- Shifting the coefficients of a power series by one does not change its summability at a point
-`x`, including `x = 0`, where both series are summable. -/
-theorem summable_succ_mul_pow_iff {K : Type*} [DivisionRing K] [TopologicalSpace K]
-    [IsTopologicalRing K] {c : ℕ → K} {x : K} :
-    (Summable fun k ↦ c (k + 1) * x ^ k) ↔ Summable fun k ↦ c k * x ^ k := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · have h (b : ℕ → K) : Summable fun k ↦ b k * (0 : K) ^ k :=
-      summable_of_ne_finset_zero (s := {0}) fun k hk ↦ by simp_all
-    exact iff_of_true (h _) (h c)
-  · rw [← summable_nat_add_iff (f := fun k ↦ c k * x ^ k) 1, ← summable_mul_right_iff hx]
-    simp only [pow_succ, mul_assoc]
 
 /-- On the closed unit ball of a normed division ring, away from `1`, the partial sums of the
 geometric series `∑ xⁱ` are bounded by `2 / ‖x - 1‖`. These are the bounded partial sums fed to

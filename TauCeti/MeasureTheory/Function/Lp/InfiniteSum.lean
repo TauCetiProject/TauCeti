@@ -18,7 +18,7 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
-import TauCeti.Analysis.SpecificLimits.Normed
+import TauCeti.Topology.Algebra.InfiniteSum.Ring
 
 /-!
 # Infinite sums in `Lᵖ`: pointwise behaviour and absolutely convergent series in `L^r`
