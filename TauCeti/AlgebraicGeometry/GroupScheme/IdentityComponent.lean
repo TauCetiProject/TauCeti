@@ -45,6 +45,12 @@ form a subgroup of finite index in the rational points
 `n`-th power of a rational point for every `n > 0` lies in the identity component
 (`CategoryTheory.Grp.mem_identityComponentPoints_of_forall_exists_pow_eq`).
 
+More generally, points with values in any scheme over the field whose image lies in the connected
+component of the identity are stable under the group operations
+(`CategoryTheory.Grp.range_mul_subset_connectedComponent`), and a homomorphism maps the connected
+component of the identity into that of its target
+(`CategoryTheory.Grp.apply_mem_connectedComponent`).
+
 ## Main declarations
 
 * `CategoryTheory.Grp.identityComponent`: the identity component, with its inclusion
@@ -439,6 +445,51 @@ instance smooth_identityComponent [Smooth G.X.hom] : Smooth G.identityComponent.
 
 instance isProper_identityComponent [IsProper G.X.hom] : IsProper G.identityComponent.X.hom :=
   Over.w G.identityComponentι.hom.hom ▸ inferInstance
+
+section Points
+
+variable [LocallyOfFiniteType G.X.hom]
+
+/-- The unit point of a group scheme over a field lands in the connected component of the
+identity. -/
+theorem range_one_subset_connectedComponent (T : Over (Spec (.of k))) :
+    Set.range (1 : T ⟶ G.X).left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+  rw [← MonObj.one_comp G.identityComponentι.hom.hom, ← range_identityComponentι, Over.comp_left]
+  exact Scheme.Hom.range_comp_subset_range _ _
+
+/-- Points of a group scheme over a field with image in the connected component of the identity
+are stable under products. -/
+theorem range_mul_subset_connectedComponent {T : Over (Spec (.of k))} {a b : T ⟶ G.X}
+    (ha : Set.range a.left ⊆ connectedComponent (Over.pointValue η[G.X]))
+    (hb : Set.range b.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
+    Set.range (a * b).left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+  rw [← G.identityComponentLiftOfRange_identityComponentι a ha,
+    ← G.identityComponentLiftOfRange_identityComponentι b hb, ← MonObj.mul_comp,
+    ← range_identityComponentι, Over.comp_left]
+  exact Scheme.Hom.range_comp_subset_range _ _
+
+/-- Points of a group scheme over a field with image in the connected component of the identity
+are stable under inverses. -/
+theorem range_inv_subset_connectedComponent {T : Over (Spec (.of k))} {a : T ⟶ G.X}
+    (ha : Set.range a.left ⊆ connectedComponent (Over.pointValue η[G.X])) :
+    Set.range a⁻¹.left ⊆ connectedComponent (Over.pointValue η[G.X]) := by
+  rw [← G.identityComponentLiftOfRange_identityComponentι a ha, ← GrpObj.inv_comp,
+    ← range_identityComponentι, Over.comp_left]
+  exact Scheme.Hom.range_comp_subset_range _ _
+
+/-- A homomorphism of group schemes over a field maps the connected component of the identity
+into the connected component of the identity. -/
+theorem apply_mem_connectedComponent {H : Grp (Over (Spec (.of k)))} [LocallyOfFiniteType H.X.hom]
+    (f : G ⟶ H) {c : G.X.left} (hc : c ∈ connectedComponent (Over.pointValue η[G.X])) :
+    f.hom.hom.left c ∈ connectedComponent (Over.pointValue η[H.X]) := by
+  rw [← range_identityComponentι] at hc
+  obtain ⟨d, rfl⟩ := hc
+  rw [← Scheme.Hom.comp_apply, ← Over.comp_left, ← Grp.comp_hom_hom,
+    ← H.identityComponentLift_identityComponentι (G.identityComponentι ≫ f), Grp.comp_hom_hom,
+    ← range_identityComponentι, Over.comp_left, Scheme.Hom.comp_apply]
+  exact ⟨_, rfl⟩
+
+end Points
 
 end
 
