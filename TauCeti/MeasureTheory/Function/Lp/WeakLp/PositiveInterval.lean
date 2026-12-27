@@ -36,7 +36,7 @@ theorem isGrothendieck_of_positiveInterval {α : Type*} [MeasurableSpace α] {μ
     (h : IsGrothendieck ℝ
       (WeakLp ℝ p (volume.restrict (Ioi 0 ∩ {t : ℝ | ENNReal.ofReal t < μ univ})))) :
     IsGrothendieck ℝ (WeakLp ℝ p μ) := by
-  refine isGrothendieck_of_pi_real hp fun ν _ hν ↦ ?_
+  refine isGrothendieck_of_nat_prod_pi_real hp fun ν _ hν ↦ ?_
   let η : Measure unitInterval := volume
   have hmass : (ν.prod η) univ = μ univ := by
     rw [← univ_prod_univ, Measure.prod_prod, measure_univ (μ := η), mul_one, hν]
