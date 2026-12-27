@@ -13,6 +13,7 @@ import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Data.Finset.Max
 import TauCeti.Data.Multiset.Filter
+import TauCeti.Order.Interval.Finite
 
 /-!
 # The concave polygon of a finite list of ranks and slopes
@@ -92,6 +93,13 @@ omit [IsStrictOrderedRing 𝕜] in
 /-- The empty list has excess `0`. -/
 @[simp]
 theorem hnExcess_zero (t : 𝕜) : hnExcess (0 : Multiset (𝕜 × 𝕜)) t = 0 := by
+  simp [hnExcess_def]
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- A single piece contributes its rank times the positive part of its slope minus `t`. -/
+@[simp]
+theorem hnExcess_singleton (p : 𝕜 × 𝕜) (t : 𝕜) :
+    hnExcess {p} t = p.1 * max (p.2 - t) 0 := by
   simp [hnExcess_def]
 
 omit [IsStrictOrderedRing 𝕜] in
@@ -249,14 +257,10 @@ theorem isLeast_hnPolygon {x : 𝕜} (hx : 0 ≤ x) (hxM : x ≤ (M.map Prod.fst
 private theorem sum_fst_le_of_forall_le {x μ : 𝕜} (hA : ∀ a ∈ A, μ < a.2) (hB : ∀ b ∈ B, b.2 ≤ μ)
     (h : ∀ t, μ * x + hnExcess (A + B) μ ≤ t * x + hnExcess (A + B) t) :
     (A.map Prod.fst).sum ≤ x := by
-  -- Over the integers there need not be a slope strictly between μ and the next slope.
-  obtain ⟨s, hs, hsA⟩ : ∃ s, μ < s ∧ ∀ a ∈ A, s ≤ a.2 := by
-    obtain ⟨q, hq, hmin⟩ := Multiset.exists_min_image Prod.snd
-      (s := (0, μ + 1) ::ₘ A) (by simp)
-    refine ⟨q.2, ?_, fun a ha ↦ hmin a (Multiset.mem_cons.2 (.inr ha))⟩
-    rcases Multiset.mem_cons.1 hq with rfl | ha
-    · exact lt_add_one μ
-    · exact hA q ha
+  obtain ⟨s, hs, hsep⟩ := TauCeti.exists_lt_forall_le_of_finite_inter_Ioo (lt_add_one μ)
+    ((A.map Prod.snd).finite_toSet.inter_of_left _)
+  have hsA (a) (ha : a ∈ A) : s ≤ a.2 :=
+    hsep a.2 (Multiset.mem_map_of_mem Prod.snd ha) (hA a ha)
   have h := h s
   rw [mul_add_hnExcess_add x (fun a ha ↦ (hA a ha).le) hB,
     mul_add_hnExcess_add x hsA fun b hb ↦ (hB b hb).trans hs.le] at h
@@ -269,12 +273,11 @@ private theorem le_sum_fst_of_forall_le {x μ : 𝕜} (hA : ∀ a ∈ A, μ ≤ 
     (h : ∀ t, μ * x + hnExcess (A + B) μ ≤ t * x + hnExcess (A + B) t) :
     x ≤ (A.map Prod.fst).sum := by
   obtain ⟨s, hs, hsB⟩ : ∃ s, s < μ ∧ ∀ b ∈ B, b.2 ≤ s := by
-    obtain ⟨q, hq, hmax⟩ := Multiset.exists_max_image Prod.snd
-      (s := (0, μ - 1) ::ₘ B) (by simp)
-    refine ⟨q.2, ?_, fun b hb ↦ hmax b (Multiset.mem_cons.2 (.inr hb))⟩
-    rcases Multiset.mem_cons.1 hq with rfl | hb
-    · exact sub_one_lt μ
-    · exact hB q hb
+    obtain ⟨s, hs, hsep⟩ := TauCeti.exists_lt_forall_le_of_finite_inter_Ioo
+      (α := OrderDual 𝕜) (a := OrderDual.toDual μ) (b := OrderDual.toDual (μ - 1)) (sub_one_lt μ)
+      ((B.map fun p ↦ OrderDual.toDual p.2).finite_toSet.inter_of_left _)
+    exact ⟨OrderDual.ofDual s, hs, fun b hb ↦ hsep (OrderDual.toDual b.2)
+      (Multiset.mem_map_of_mem (fun p ↦ OrderDual.toDual p.2) hb) (hB b hb)⟩
   have h := h s
   rw [mul_add_hnExcess_add x hA fun b hb ↦ (hB b hb).le,
     mul_add_hnExcess_add x (fun a ha ↦ hs.le.trans (hA a ha)) hsB] at h
