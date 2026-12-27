@@ -78,11 +78,8 @@ private theorem length_quotSMulTop_quotSMulTop_X_pi {ϖ : O} (hϖ : (Ideal.span 
     (a : ℕ) : Module.length O (QuotSMulTop ϖ (QuotSMulTop (X : O⟦X⟧) (Fin a → O⟦X⟧))) = a := by
   rw [(QuotSMulTop.congr ϖ (quotSMulTopXPiEquiv O (Fin a))).length_eq]
   dsimp only [QuotSMulTop]
-  rw [← ideal_span_singleton_smul, length_pi_quotient_smul_top]
-  have := hϖ
-  have : Module.length O (O ⧸ Ideal.span {ϖ} • (⊤ : Submodule O O)) = 1 := by
-    rw [smul_eq_mul, Ideal.mul_top, Ideal.length_quotient_eq_one]
-  simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
+  rw [← ideal_span_singleton_smul, Ideal.length_pi_quotient_smul_top_eq_card_mul,
+    Ideal.length_quotient_eq_one, mul_one, Fintype.card_fin]
 
 /-- If `ϖ` generates the maximal ideal of the local ring `O`, an element of `Λ^a` with entries in
 the maximal ideal `(ϖ, T)` reduces modulo `T` into `ϖ (Λ^a ⧸ TΛ^a)`. -/

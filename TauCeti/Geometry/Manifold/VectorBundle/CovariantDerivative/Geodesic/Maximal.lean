@@ -19,16 +19,16 @@ Let `∇` be a connection on the tangent bundle of a manifold `M`. The maximal g
 initial point `p` and initial velocity `v` is the projection to `M` of the maximal integral curve
 of the geodesic spray `CovariantDerivative.geodesicSpray` through `(p, v)`, and its interval of
 definition is the maximal interval of that integral curve. Both definitions make sense for every
-connection. For a `C¹` connection on a smooth Hausdorff manifold without boundary the curve is a
-geodesic on its interval, and every geodesic with the same initial data on an open interval around
-`0` is a restriction of it.
+connection. For a `C¹` connection on a smooth Hausdorff manifold, possibly with boundary, the curve
+is a geodesic on its interval, and every geodesic with the same initial data on an open interval
+around `0` is a restriction of it.
 Local existence of geodesics needs only a continuous spray on a manifold of class `C²` without
 boundary, by Peano's theorem, and uniqueness only a `C¹` spray on a Hausdorff manifold of class
 `C³`.
 
-The geodesics assemble into a flow on `TM`. Its domain is open in `TM × ℝ`, it is `C^n` for a `C^n`
-connection with `1 ≤ n ≤ ∞`, and it satisfies the flow law on its domain. Since the geodesic
-equation is homogeneous, rescaling the initial velocity rescales time:
+The geodesics assemble into a flow on `TM` satisfying the flow law on its domain. When the manifold
+is boundaryless the domain is open in `TM × ℝ`, and the flow is `C^n` for a `C^n` connection with
+`1 ≤ n ≤ ∞`. By homogeneity of the geodesic equation, scaling the initial velocity scales time:
 `γ_{c v}(t) = γ_v (c t)` for all real `c` and `t`.
 
 No metric appears, so the results apply to the Levi-Civita connection of a pseudo-Riemannian metric
@@ -273,8 +273,6 @@ theorem IsGeodesicOn.eqOn_of_curveVelocityLiftWithin_eq
   hγ.eqOn_of_curveVelocityLiftWithin_eq_of_contMDiff_geodesicSpray cov.contMDiff_geodesicSpray hδ hs
     ha h
 
-variable [I.Boundaryless]
-
 /-- **The maximal geodesic extends every geodesic with the same initial data** defined on an open
 interval containing `0`. -/
 theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
@@ -283,7 +281,7 @@ theorem IsGeodesicOn.eqOn_maximalGeodesic (hγ : cov.IsGeodesicOn γ (Ioo a b))
   have h := hγ.isMIntegralCurveOn_and_eq h0 hv
   intro t ht
   rw [CovariantDerivative.maximalGeodesic_def,
-    h.1.eqOn_maximalIntegralCurve cov.contMDiff_geodesicSpray h0 h.2 ht,
+    h.1.eqOn_maximalIntegralCurve (fun _ _ ↦ cov.contMDiff_geodesicSpray _) h0 h.2 ht,
     curveVelocityLiftWithin_proj]
 
 /-- A geodesic defined for all time is the maximal geodesic with its initial data. -/
@@ -312,6 +310,10 @@ theorem geodesicInterval_mem_nhds (p : M) (v : TangentSpace I p) :
     cov.geodesicInterval p v ∈ 𝓝 (0 : ℝ) :=
   (cov.isOpen_geodesicInterval p v).mem_nhds (cov.zero_mem_geodesicInterval p v)
 
+section OnInterval
+
+omit [I.Boundaryless]
+
 /-- The maximal integral curve of the spray, on the maximal interval of the geodesic. -/
 private theorem isMIntegralCurveOn_geodesicInterval (p : M) (v : TangentSpace I p) :
     IsMIntegralCurveOn (maximalIntegralCurve cov.geodesicSpray (TotalSpace.mk' E p v))
@@ -336,6 +338,8 @@ protected theorem maximalIntegralCurve_geodesicSpray (ht : t ∈ cov.geodesicInt
     curveVelocityLiftWithin_of_mem_nhds (hopen.mem_nhds ht)]
   exact congrArg (curveVelocityLift I · t)
     (funext fun r ↦ (CovariantDerivative.maximalGeodesic_def cov p v r).symm)
+
+end OnInterval
 
 /-- The maximal geodesic has the prescribed initial position and velocity, as an equality in the
 tangent bundle. -/
@@ -379,6 +383,7 @@ theorem exists_isGeodesicOn_Ioo [ContMDiffCovariantDerivative cov 0] (p : M)
 
 /-! ### Constant geodesics -/
 
+omit [I.Boundaryless] in
 /-- The geodesic with zero initial velocity is constant. -/
 @[simp]
 protected theorem maximalGeodesic_zero_velocity (p : M) :
@@ -448,6 +453,10 @@ protected theorem maximalGeodesic_smul (p : M) (v : TangentSpace I p) (c t : ℝ
 
 /-! ### The flow law -/
 
+section Restart
+
+omit [I.Boundaryless]
+
 /-- **The maximal interval after restarting a geodesic**: starting from the position and velocity
 which the geodesic has at time `t` translates the maximal interval by `-t`. -/
 @[simp]
@@ -469,6 +478,8 @@ protected theorem maximalGeodesic_add (ht : t ∈ cov.geodesicInterval p v)
     maximalIntegralCurve_add cov.contMDiff_geodesicSpray ht htu,
     cov.maximalIntegralCurve_geodesicSpray ht, curveVelocityLift_apply,
     ← CovariantDerivative.maximalGeodesic_def]
+
+end Restart
 
 /-! ### Dependence on the initial data -/
 

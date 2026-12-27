@@ -21,12 +21,13 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Translation
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LittlewoodPaley
 import TauCeti.Analysis.Normed.Module.Ball
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.SpecificLimits.ZPow
 import TauCeti.Data.ENNReal.Finrank
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
+import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
 /-!
 # The homogeneous Littlewood–Paley decomposition of a tempered distribution
@@ -113,6 +114,9 @@ carrying `ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
   commute with every Fourier multiplier.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
+* `TemperedDistribution.homogeneousLittlewoodPaleyBlock_postcomp` and
+  `TemperedDistribution.homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp`: the blocks commute with
+  a continuous linear map applied to the values.
 * `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero_of_mul_eq_zero`,
   in the `TemperedDistribution` namespace: blocks whose cutoffs have disjoint supports compose to
   zero.
@@ -412,6 +416,14 @@ theorem homogeneousLittlewoodPaleyBlock_fourierMultiplierCLM_comm (g : E → ℂ
   rw [homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM,
     fourierMultiplierCLM_fourierMultiplierCLM_comm]
 
+/-- The homogeneous Littlewood–Paley blocks commute with a continuous linear map applied to the
+values of a tempered distribution. -/
+theorem homogeneousLittlewoodPaleyBlock_postcomp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] (j : ℤ) (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    homogeneousLittlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (homogeneousLittlewoodPaleyBlock F φ j u) := by
+  simp only [homogeneousLittlewoodPaleyBlock_apply, fourierMultiplierCLM_postcomp]
+
 /-- **The homogeneous blocks commute.** For two bump functions `φ` and `φ'`, `Pⱼ P'ₖ u = P'ₖ Pⱼ u`,
 where `P` and `P'` are the homogeneous blocks built from `φ` and `φ'`. -/
 theorem homogeneousLittlewoodPaleyBlock_comm (φ' : ContDiffBump (0 : E)) (j k : ℤ)
@@ -512,13 +524,12 @@ theorem homogeneousLittlewoodPaleyBlock_sum_littlewoodPaleyBlock_range {j : ℤ}
   have hN : (0 : ℝ) < 2 ^ N := by positivity
   rw [← _root_.sum_apply, ← littlewoodPaleyLowPass_def,
     littlewoodPaleyLowPass_succ_eq_fourierMultiplierCLM, homogeneousLittlewoodPaleyBlock_apply,
-    homogeneousLittlewoodPaleyBlock_apply,
-    ← φ.coe_lowPassSchwartz hN.ne', fourierMultiplierCLM_fourierMultiplierCLM_apply
-      (φ.lowPassSchwartz hN.ne').hasTemperateGrowth (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
-    mul_comm, φ.mul_lowPassSchwartz_of_support_subset hN]
+    homogeneousLittlewoodPaleyBlock_apply]
   -- On the support of `ψⱼ`, `‖ξ‖ ≤ 2^j φ.rOut ≤ 2^N φ.rIn`.
-  refine (subset_tsupport _).trans <| (tsupport_comp_subset Complex.ofReal_zero _).trans
-    fun ξ hξ ↦ mem_closedBall_zero_iff.2 ?_
+  refine fourierMultiplierCLM_fourierMultiplierCLM_inv_smul_of_support_subset φ hN
+    (φ.hasTemperateGrowth_ofReal_littlewoodPaley j) ((subset_tsupport _).trans <|
+      (tsupport_comp_subset Complex.ofReal_zero _).trans fun ξ hξ ↦
+        mem_closedBall_zero_iff.2 ?_) u
   exact (φ.tsupport_littlewoodPaley_subset j hξ).2.trans hjN
 
 /-! ### Reconstruction -/
@@ -963,6 +974,19 @@ theorem exists_tendsto_sum_homogeneousLittlewoodPaleyBlock_of_summable {u : 𝓢
         (Lp.toTemperedDistributionCLM F volume ∞).continuous
   have hlim := hlow.tendsto_sum_Ioc_atBot.sum_Ioc_prod_atBot_atTop hhigh
   exact ⟨_, hlim, isVanishingOn_fourier_sub_of_tendsto_sum_homogeneousLittlewoodPaleyBlock φ hlim⟩
+
+variable {φ} in
+/-- If the `j`-th homogeneous Littlewood–Paley block of `u` is the `Lᵖ` function `f`, then the
+`j`-th block of `L ∘ u` is `L.compLp f`. -/
+theorem homogeneousLittlewoodPaleyBlock_postcomp_eq_compLp {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace ℂ G] [CompleteSpace G] {j : ℤ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (L : F →L[ℂ] G) {u : 𝓢'(E, F)} {f : Lp F p (volume : Measure E)}
+    (hf : homogeneousLittlewoodPaleyBlock F φ j u = f) :
+    homogeneousLittlewoodPaleyBlock G φ j (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      (L.compLp f : 𝓢'(E, G)) := by
+  rw [homogeneousLittlewoodPaleyBlock_postcomp, hf]
+  ext ψ
+  rw [PointwiseConvergenceCLM.postcomp_apply_apply, Lp.toTemperedDistribution_compLp_apply]
 
 end Lp
 

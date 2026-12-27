@@ -12,13 +12,11 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import Mathlib.Algebra.Order.Group.Int
 public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Data.Finsupp.Order
-import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Characterization
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Pushforward
+import TauCeti.AlgebraicGeometry.VectorBundle.ElementaryModification
 import TauCeti.AlgebraicGeometry.VectorBundle.Retract
 import TauCeti.CategoryTheory.MorphismProperty.Finsupp
 import TauCeti.CategoryTheory.Thin
@@ -246,16 +244,10 @@ instance (E : IwahoriBundle D n) (f : d ⟶ d') : Mono (E.obj.map f) :=
 at the points outside `Dᵢ`. -/
 theorem isIso_stalkFunctor_map (E : IwahoriBundle D n) (i : σ) (f : d ⟶ d')
     (h : d' = d + Finsupp.single i 1) {x : X} (hx : x ∉ (D i).support) :
-    IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) := by
-  obtain ⟨L, -, ⟨e⟩⟩ := E.property.exists_cokernel_iso i f h
-  have hL : Subsingleton (((Scheme.Modules.pushforward (D i).subschemeι).obj L).presheaf.stalk x) :=
-    Scheme.Modules.subsingleton_stalk_pushforward _ _ <| by
-      rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq]
-  have : Subsingleton ((cokernel (E.obj.map f)).presheaf.stalk x) :=
-    AddCommGrpCat.isZero_iff_subsingleton.mp <|
-      (AddCommGrpCat.isZero_iff_subsingleton.mpr hL).of_iso
-        ((Scheme.Modules.stalkFunctor x).mapIso e)
-  exact Scheme.Modules.Hom.isIso_stalkFunctor_map_of_subsingleton_stalk_cokernel _ x
+    IsIso ((Scheme.Modules.stalkFunctor x).map (E.obj.map f)) :=
+  have hf : (E.obj.map f).IsElementaryModification (D i).subschemeι :=
+    ⟨inferInstance, E.property.exists_cokernel_iso i f h⟩
+  hf.isIso_stalkFunctor_map (by rwa [(D i).range_subschemeι, (D i).support.isClosed.closure_eq])
 
 variable (D n) in
 /-- The vector bundle `E(d)` of rank `n` in an Iwahori bundle `E`. For `d = 0` this is the
