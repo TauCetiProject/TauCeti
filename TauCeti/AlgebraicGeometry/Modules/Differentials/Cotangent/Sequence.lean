@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.Ramification
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.LocallyConstantRank
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.RingTheory.Kaehler.BaseChange
@@ -139,7 +140,7 @@ omit [Smooth f] in
 map. This applies to smooth morphisms by `mono_cotangentMap_of_smooth`. -/
 theorem shortExact_cotangentMap [Mono (cotangentMap R f)] :
     (ShortComplex.mk (cotangentMap R f) (cokernel.π _) (cokernel.condition _)).ShortExact :=
-  .mk' (ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)) inferInstance inferInstance
+  cokernelSequence_shortExact (cotangentMap R f)
 
 /-- The cotangent sequence of a smooth morphism remains short exact after replacing its terms by
 equal `𝒪_X`-modules, such as the underlying sheaves of bundled finite locally free sheaves. -/
