@@ -178,12 +178,9 @@ theorem multiderivation_one_apply [FiniteDimensional ℝ E] (P : MultivectorFiel
 interior product of `P` with `df`. -/
 theorem curryLeft_multiderivation (P : MultivectorField I M (k + 1)) (f : C^∞⟮I, M; ℝ⟯) :
     P.multiderivation.curryLeft f = multiderivation (P.interior (mvfderivDerivation I M f)) := by
-  ext g x
-  simp only [AlternatingMap.curryLeft_apply_apply, multiderivation_apply,
-    ContMDiffSection.interior_apply, mvfderivDerivation_apply]
-  congr 1
-  funext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp
+  simp only [multiderivation, AlternatingMap.curryLeft_compLinearMap,
+    AlternatingMap.curryLeft_restrictScalars, ContMDiffSection.evalAlternating_interior,
+    Derivation.coeFn_coe]
 
 /-! ### Tensoriality of multiderivations -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Derivation.Lie
+public import TauCeti.Algebra.Ring.Parity
 public import TauCeti.LinearAlgebra.Alternating.Curry
 public import TauCeti.RingTheory.Derivation.Multiderivation
 
@@ -89,41 +90,35 @@ private theorem ins_ins (p : ℕ) (a : A) (P : Alt[p]) : ins (p - 1) a (ins p a 
 
 /-! ### The bracket with values in multilinear maps -/
 
+/-- The bracket `[P, f] = P(f)` of `P` in one argument and `f` in none, as a multilinear map in no
+argument. -/
+private def schoutenOneZero :
+    Alt[1] →ₗ[R] Alt[0] →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin 0 ↦ A) A :=
+  LinearMap.mk₂ R (fun P Q ↦ MultilinearMap.constOfIsEmpty (RingHom.id R) _ (P ![Q ![]]))
+    (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
+    (fun _ _ _ ↦ by ext; simp [map_vecCons_add]) (fun _ _ _ ↦ by ext; simp [map_vecCons_smul])
+
 /-- The bracket in degree zero: `[P, f] = P(f)` and `[f, Q] = -Q(f)` for `P`, `Q` in degree one and
 `f` in degree zero, and zero otherwise. -/
 private def schoutenZero :
     (p q : ℕ) → Alt[p] →ₗ[R] Alt[q] →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin 0 ↦ A) A
-  | 1, 0 => LinearMap.mk₂ R (fun P Q ↦ MultilinearMap.constOfIsEmpty (RingHom.id R) _ (P ![Q ![]]))
-      (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
-      (fun _ _ _ ↦ by ext; simp [map_vecCons_add]) (fun _ _ _ ↦ by ext; simp [map_vecCons_smul])
-  | 0, 1 => LinearMap.mk₂ R (fun P Q ↦ MultilinearMap.constOfIsEmpty (RingHom.id R) _ (-Q ![P ![]]))
-      (fun _ _ _ ↦ by ext; simp [map_vecCons_add, add_comm])
-      (fun _ _ _ ↦ by ext; simp [map_vecCons_smul]) (fun _ _ _ ↦ by ext; simp [add_comm])
-      (fun _ _ _ ↦ by ext; simp)
+  | 1, 0 => schoutenOneZero
+  | 0, 1 => -schoutenOneZero.flip
   | _, _ => 0
 
-/-- The insertion rule as a bilinear map: from brackets `S₁` and `S₂` in `n` arguments, the
-family `a ↦ S₁ (ι_a P) Q + (-1)^(p + 1) S₂ P (ι_a Q)` of multilinear maps. -/
-private def schoutenStep {n p q : ℕ}
-    (S₁ : Alt[p - 1] →ₗ[R] Alt[q] →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A)
-    (S₂ : Alt[p] →ₗ[R] Alt[q - 1] →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A) :
-    Alt[p] →ₗ[R] Alt[q] →ₗ[R] A →ₗ[R] MultilinearMap (RingHom.id R) (fun _ : Fin n ↦ A) A :=
-  LinearMap.mk₂ R
-    (fun P Q ↦ S₁.flip Q ∘ₗ (ins p).flip P + (-1 : R) ^ (p + 1) • S₂ P ∘ₗ (ins q).flip Q)
-    (fun _ _ _ ↦ by ext; simp only [map_add, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearMap.flip_apply, LinearMap.smul_apply, smul_add]; abel_nf)
-    (fun c P Q ↦ by
-      ext a v
-      simp only [map_smul, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-        LinearMap.smul_apply, smul_add, _root_.add_apply, _root_.smul_apply]
-      rw [smul_comm c ((-1 : R) ^ (p + 1))])
-    (fun _ _ _ ↦ by ext; simp only [map_add, LinearMap.add_apply, LinearMap.comp_apply,
-      LinearMap.flip_apply, LinearMap.smul_apply, smul_add]; abel_nf)
-    (fun c P Q ↦ by
-      ext a v
-      simp only [map_smul, LinearMap.add_apply, LinearMap.comp_apply, LinearMap.flip_apply,
-        LinearMap.smul_apply, smul_add, _root_.add_apply, _root_.smul_apply]
-      rw [smul_comm c ((-1 : R) ^ (p + 1))])
+/-- The insertion rule as a bilinear map: from brackets `S₁` and `S₂` with values in `N`, the
+family `a ↦ S₁ (ι_a P) Q + (-1)^(p + 1) S₂ P (ι_a Q)`. -/
+private def schoutenStep {N : Type*} [AddCommGroup N] [Module R N] {p q : ℕ}
+    (S₁ : Alt[p - 1] →ₗ[R] Alt[q] →ₗ[R] N) (S₂ : Alt[p] →ₗ[R] Alt[q - 1] →ₗ[R] N) :
+    Alt[p] →ₗ[R] Alt[q] →ₗ[R] A →ₗ[R] N :=
+  ((LinearMap.llcomp R A _ _).compl₁₂ S₁.flip (ins p).flip).flip +
+    (-1 : R) ^ (p + 1) • (LinearMap.llcomp R A _ _).compl₁₂ S₂ (ins q).flip
+
+private theorem schoutenStep_apply {N : Type*} [AddCommGroup N] [Module R N] {p q : ℕ}
+    (S₁ : Alt[p - 1] →ₗ[R] Alt[q] →ₗ[R] N) (S₂ : Alt[p] →ₗ[R] Alt[q - 1] →ₗ[R] N) (P : Alt[p])
+    (Q : Alt[q]) (a : A) :
+    schoutenStep S₁ S₂ P Q a = S₁ (ins p a P) Q + (-1 : R) ^ (p + 1) • S₂ P (ins q a Q) := by
+  simp [schoutenStep]
 
 /-- The bracket in `n` arguments with values in multilinear maps, through the insertion rule
 `ι_a [P, Q] = [ι_a P, Q] + (-1)^(p + 1) [P, ι_a Q]`. -/
@@ -138,7 +133,7 @@ private theorem schoutenAux_succ_apply (n p q : ℕ) (P : Alt[p]) (Q : Alt[q])
     schoutenAux (n + 1) p q P Q v =
       schoutenAux n (p - 1) q (ins p (v 0) P) Q (tail v) +
         (-1 : R) ^ (p + 1) • schoutenAux n p (q - 1) P (ins q (v 0) Q) (tail v) := by
-  simp [schoutenAux, schoutenStep]
+  simp [schoutenAux, schoutenStep_apply]
 
 /-- Inserting the first argument of the bracket a second time gives zero. -/
 private theorem schoutenAux_cons_ins (m p q : ℕ) (P : Alt[p]) (Q : Alt[q]) (a : A)
@@ -179,15 +174,14 @@ private theorem schoutenAux_map_eq_zero_of_eq :
         (fun _ _ _ ↦ by ext; simp) (fun _ _ _ ↦ by ext; simp)
     have hD (p q : ℕ) (P : Alt[p]) (Q : Alt[q]) (w : Fin (m + 1) → A) :
         D p q P Q w = schoutenAux (m + 1) p q P Q w := (rfl)
-    let g : A →ₗ[R] Alt[m + 1] :=
-      (D (p - 1) q).flip Q ∘ₗ (ins p).flip P + (-1 : R) ^ (p + 1) • D p (q - 1) P ∘ₗ (ins q).flip Q
+    let g : A →ₗ[R] Alt[m + 1] := schoutenStep (D (p - 1) q) (D p (q - 1)) P Q
     have hg : ∀ a, (g a).curryLeft a = 0 := fun a ↦ by
       ext w
-      simpa [g, hD] using schoutenAux_cons_ins m p q P Q a w
+      simpa [g, hD, schoutenStep_apply] using schoutenAux_cons_ins m p q P Q a w
     have h := (uncurryLeft g hg).map_eq_zero_of_eq v hv hij
     rw [uncurryLeft_apply] at h
     rw [schoutenAux_succ_apply]
-    simpa [g, hD] using h
+    simpa [g, hD, schoutenStep_apply] using h
 
 /-! ### The Schouten bracket -/
 
@@ -255,7 +249,7 @@ theorem schoutenBracket_zero_zero (n : ℕ) : schoutenBracket n 0 0 = (0 : Alt[0
     rw [schoutenBracket_succ_apply, ins_zero, ins_zero, LinearMap.map_zero₂, LinearMap.map_zero]
     simp
 
-/-- **The insertion rule** `ι_a [P, Q] = [ι_a P, Q] + (-1)^(p - 1) [P, ι_a Q]` for `P` in `p + 1`
+/-- **The insertion rule** `ι_a [P, Q] = [ι_a P, Q] + (-1)^p [P, ι_a Q]` for `P` in `p + 1`
 arguments and `Q` in `q + 1` arguments. -/
 theorem curryLeft_schoutenBracket (n p q : ℕ) (P : Alt[p + 1]) (Q : Alt[q + 1]) (a : A) :
     (schoutenBracket (n + 1) (p + 1) (q + 1) P Q).curryLeft a =
@@ -315,11 +309,6 @@ theorem schoutenBracket_eq_zero_of_ne {n p q : ℕ} (h : p + q ≠ n + 1) :
 
 /-! ### Graded antisymmetry -/
 
-/-- `(-1)^b = (-1)^a` when `b - a` is even. -/
-private theorem neg_one_pow_eq_of_eq_add_two_mul {a b : ℕ} (k : ℕ) (h : b = a + 2 * k) :
-    (-1 : R) ^ b = (-1) ^ a := by
-  rw [h, pow_add, pow_mul, neg_one_sq, one_pow, mul_one]
-
 /-- **Graded antisymmetry** of the Schouten bracket: `[P, Q] = -(-1)^((p - 1)(q - 1)) [Q, P]`, the
 sign being written with `(p + 1)(q + 1)`, which has the same parity. -/
 theorem schoutenBracket_comm (n p q : ℕ) (P : Alt[p]) (Q : Alt[q]) :
@@ -344,8 +333,8 @@ theorem schoutenBracket_comm (n p q : ℕ) (P : Alt[p]) (Q : Alt[q]) :
     · rw [curryLeft_schoutenBracket_zero_right, curryLeft_schoutenBracket_zero_left, ih]
       module
     · rw [curryLeft_schoutenBracket, curryLeft_schoutenBracket, ih p (q + 1), ih (p + 1) q,
-        ← neg_one_pow_eq_of_eq_add_two_mul (a := (p + 1) * (q + 1 + 1))
-          (b := (p + 1 + 1) * (q + 1 + 1) + q) (q + 1) (by ring)]
+        ← TauCeti.neg_one_pow_add_two_mul ((p + 1) * (q + 1 + 1)) (q + 1),
+        show (p + 1) * (q + 1 + 1) + 2 * (q + 1) = (p + 1 + 1) * (q + 1 + 1) + q by ring]
       module
 
 /-! ### The bracket of multiderivations -/
@@ -360,11 +349,6 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
 
 local notation "Alt[" n "]" => A [⋀^Fin n]→ₗ[R] A
 local notation "Der[" n "]" => multiderivations R A A (Fin n)
-
-/-- `Fin.update_cons_zero` for `Matrix.vecCons`, in the form `simp` can use. -/
-private theorem update_vecCons_zero {α : Type*} {k : ℕ} (x a : α) (w : Fin k → α) :
-    Function.update (Matrix.vecCons x w) 0 a = Matrix.vecCons a w :=
-  Fin.update_cons_zero ..
 
 /-- An alternating map in one argument that is a derivation is a multiderivation. -/
 private theorem mem_multiderivations_one_of_eq_derivation {D : Alt[1]} (δ : Derivation R A A)
@@ -398,13 +382,16 @@ theorem schoutenBracket_mem_multiderivations {n p q : ℕ} {P : Alt[p]} {Q : Alt
             p = 2 ∧ q = 0 ∨ p = 1 ∧ q = 1 ∨ p = 0 ∧ q = 2 := by omega
         · refine mem_multiderivations_one_of_eq_derivation
             (derivationAt P hP ![0, Q ![]] 0) fun a ↦ ?_
-          simp [schoutenBracket_two_zero_apply, update_vecCons_zero]
+          simp only [Nat.reduceAdd, schoutenBracket_two_zero_apply, derivationAt_apply,
+            Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero]
         · refine mem_multiderivations_one_of_eq_derivation
             ⁅derivationAt P hP ![0] 0, derivationAt Q hQ ![0] 0⁆ fun a ↦ ?_
-          simp [schoutenBracket_one_one_apply, Derivation.commutator_apply, update_vecCons_zero]
+          simp only [Nat.reduceAdd, schoutenBracket_one_one_apply, Derivation.commutator_apply,
+            derivationAt_apply, Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero]
         · refine mem_multiderivations_one_of_eq_derivation
             (derivationAt Q hQ ![0, P ![]] 0) fun a ↦ ?_
-          simp [schoutenBracket_zero_two_apply, update_vecCons_zero]
+          simp only [Nat.reduceAdd, schoutenBracket_zero_two_apply, derivationAt_apply,
+            Matrix.vecCons, Fin.update_cons_zero, Fin.cons_zero]
       · rw [schoutenBracket_eq_zero_of_ne h]
         exact zero_mem _
     | succ m =>
