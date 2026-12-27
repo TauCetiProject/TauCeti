@@ -94,9 +94,10 @@ theorem pontryaginMul_singularHomologyMapOfGeneratedBy {A B : TopCat.{u}}
     (φ : TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) A) ⟶ TopCat.of M)
     (ψ : TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) B) ⟶ TopCat.of M)
     (χ : TopCat.of (WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) (A × B)) ⟶ TopCat.of M)
-    (hχ : ∀ x y, χ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K)).symm (x, y)) =
-      φ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K)).symm x) *
-        ψ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K)).symm y))
+    (hχ : ∀ x y,
+      χ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K) (Y := A × B)).symm (x, y)) =
+      φ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K) (Y := A)).symm x) *
+        ψ ((WithGeneratedByTopology.equiv (X := fun K : CompHaus.{u} ↦ K) (Y := B)).symm y))
     {p q n : ℕ} (h : p + q = n) (a : ((singularChains k).obj A).homology p)
     (b : ((singularChains k).obj B).homology q) :
     pontryaginMul k M p q n h
@@ -112,13 +113,12 @@ theorem pontryaginMul_singularHomologyMapOfGeneratedBy {A B : TopCat.{u}}
       G)).prodMk
       (ψ.hom.comp ((ContinuousMap.snd.comp (WithGeneratedByTopology.counit G
         (A × B))).toGeneratedBy G))
-  have hθ (x : A) (y : B) : θ ((WithGeneratedByTopology.equiv (X := G)).symm (x, y)) =
-      (φ ((WithGeneratedByTopology.equiv (X := G)).symm x),
-        ψ ((WithGeneratedByTopology.equiv (X := G)).symm y)) := by
-    simp only [θ, ContinuousMap.prodMk, ContinuousMap.coe_mk, ContinuousMap.comp_apply,
+  have hθ (x : A) (y : B) : θ ((WithGeneratedByTopology.equiv (X := G) (Y := A × B)).symm (x, y)) =
+      (φ ((WithGeneratedByTopology.equiv (X := G) (Y := A)).symm x),
+        ψ ((WithGeneratedByTopology.equiv (X := G) (Y := B)).symm y)) := by
+    simp only [θ, ContinuousMap.prod_eval, ContinuousMap.comp_apply,
       ContinuousMap.toGeneratedBy_apply, WithGeneratedByTopology.counit_apply,
       Equiv.apply_symm_apply, ContinuousMap.fst_apply, ContinuousMap.snd_apply]
-    rfl
   have h₁ := singularHomologyCrossBilinear_singularHomologyMapOfGeneratedBy G k φ ψ
     (TopCat.ofHom θ) hθ p q n h a b
   have h₂ := ConcreteCategory.congr_hom (singularHomologyMapOfGeneratedBy_comp

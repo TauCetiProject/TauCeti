@@ -17,6 +17,9 @@ cocone to preserve. So a functor preserves all colimits of shape `Discrete J` as
 preserves the coproducts of shape `J` that exist. This reduces a proof of coproduct preservation
 to the case of an existing coproduct, where its cofan and the comparison map are available.
 
+A functor which is, objectwise and naturally, a coproduct of functors that preserve a colimit also
+preserves it.
+
 ## Main results
 
 * `CategoryTheory.Limits.piComparison_id`: the comparison for an existing product under
@@ -25,6 +28,8 @@ to the case of an existing coproduct, where its cofan and the comparison map are
   comparison for a composite functor is the composite of the comparisons.
 * `CategoryTheory.Limits.preservesColimitsOfShape_discrete_of_hasCoproduct`: a functor that
   preserves every existing coproduct of shape `J` preserves all colimits of shape `Discrete J`.
+* `CategoryTheory.Limits.preservesColimit_of_isColimit_cofan`: a natural coproduct of functors
+  that preserve a colimit preserves it.
 -/
 
 public section
@@ -89,5 +94,31 @@ lemma preservesColimitsOfShape_discrete_of_hasCoproduct {C : Type u'} [Category.
     · exact h X hX
     · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
   exact preservesColimitsOfShape_of_discrete F
+
+/-- A functor `F` whose values are, naturally, coproducts of the values of functors `G s` preserves
+every colimit that all the `G s` preserve. -/
+lemma preservesColimit_of_isColimit_cofan {J C D : Type*} [Category* J] [Category* C]
+    [Category* D] {K : J ⥤ D} {F : D ⥤ C} {S : Type*} {G : S → D ⥤ C} (ι : ∀ s, G s ⟶ F)
+    (hι : ∀ X, IsColimit (Cofan.mk (F.obj X) fun s ↦ (ι s).app X))
+    [∀ s, PreservesColimit K (G s)] : PreservesColimit K F where
+  preserves {c} hc := by
+    let d (t : Cocone (K ⋙ F)) (s : S) : (G s).obj c.pt ⟶ t.pt :=
+      (isColimitOfPreserves (G s) hc).desc
+        ⟨t.pt, { app j := (ι s).app (K.obj j) ≫ t.ι.app j
+                 naturality _ _ u := by simpa using (ι s).app _ ≫= t.ι.naturality u }⟩
+    have hd (t : Cocone (K ⋙ F)) (s : S) (j : J) :
+        (G s).map (c.ι.app j) ≫ d t s = (ι s).app (K.obj j) ≫ t.ι.app j :=
+      (isColimitOfPreserves (G s) hc).fac _ j
+    refine ⟨{ desc t := Cofan.IsColimit.desc (hι c.pt) (d t), fac t j := ?_, uniq t m hm := ?_ }⟩
+    · refine Cofan.IsColimit.hom_ext (hι (K.obj j)) _ _ fun s ↦ ?_
+      have h := Cofan.IsColimit.fac (hι c.pt) (d t) s
+      simp only [Cofan.mk_ι_app, Cofan.inj, Functor.mapCocone_ι_app] at h ⊢
+      rw [← NatTrans.naturality_assoc, h, hd]
+    · refine Cofan.IsColimit.hom_ext (hι c.pt) _ _ fun s ↦ ?_
+      refine (isColimitOfPreserves (G s) hc).hom_ext fun j ↦ ?_
+      have h := Cofan.IsColimit.fac (hι c.pt) (d t) s
+      have h' := hm j
+      simp only [Cofan.mk_ι_app, Cofan.inj, Functor.mapCocone_ι_app] at h h' ⊢
+      rw [h, hd, NatTrans.naturality_assoc, h']
 
 end CategoryTheory.Limits

@@ -27,7 +27,7 @@ morphisms of graded algebras.
 ## Main results
 
 * `TauCeti.KContinuousMul.gradedSingularHomology_one_zero`,
-  `TauCeti.KContinuousMul.ι_gradedSingularHomology_mul_tmul`: its unit and its product.
+  `TauCeti.KContinuousMul.ιTensorObj_gradedSingularHomology_mul`: its unit and its product.
 * `TauCeti.KContinuousMul.isMonHom_gradedSingularHomology_map`: the map induced by a continuous
   monoid homomorphism is a morphism of graded algebras.
 
@@ -84,6 +84,7 @@ instance gradedSingularHomologyMonObj :
           (pontryaginMul k M j l (j + l) rfl b c)).symm))
 
 /-- In degree zero, the unit of `H_*(M; k)` is the class of the point `1`. -/
+@[simp]
 theorem gradedSingularHomology_one_zero :
     η[(gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M)] 0 =
       GradedObject.Monoidal.tensorUnit₀.hom ≫
@@ -93,18 +94,18 @@ theorem gradedSingularHomology_one_zero :
 variable {k M}
 
 /-- The product of the graded algebra `H_*(M; k)` is the Pontryagin product. -/
-theorem ι_gradedSingularHomology_mul_tmul {p q n : ℕ} (h : p + q = n)
-    (a : ((singularChains k).obj (TopCat.of M)).homology p)
-    (b : ((singularChains k).obj (TopCat.of M)).homology q) :
-    (GradedObject.Monoidal.ιTensorObj
+@[reassoc (attr := simp)]
+theorem ιTensorObj_gradedSingularHomology_mul {p q n : ℕ} (h : p + q = n) :
+    GradedObject.Monoidal.ιTensorObj
         ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M))
         ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M)) p q n h ≫
-          μ[(gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M)] n).hom (a ⊗ₜ b) =
-      pontryaginMul k M p q n h a b :=
-  (ConcreteCategory.congr_hom (GradedObject.Monoidal.ιTensorObj_mulOfHomogeneous
+          μ[(gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M)] n =
+      ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k M p q n h)) :=
+  (GradedObject.Monoidal.ιTensorObj_mulOfHomogeneous
     ((gradedSingularHomology (ModuleCat.of k k)).obj (TopCat.of M))
     (fun i j ↦ ModuleCat.ofHom (TensorProduct.lift (pontryaginMul k M i j (i + j) rfl)))
-      p q n h) (a ⊗ₜ b)).trans (eqToHom_pontryaginMul rfl h a b)
+      p q n h).trans
+    (ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ eqToHom_pontryaginMul rfl h a b))
 
 variable (k) in
 /-- A continuous monoid homomorphism induces a morphism of graded algebras `H_*(M; k) ⟶ H_*(N; k)`.
@@ -118,13 +119,14 @@ instance isMonHom_gradedSingularHomology_map {N : Type u} [TopologicalSpace N] [
       (TopCat.ofHom f.toContinuousMap) (1 : M)
     rw [gradedSingularHomology_one_zero, gradedSingularHomology_one_zero, Category.assoc]
     exact congrArg (_ ≫ ·) (h.trans (congrArg _ (map_one f)))
-  · refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
+  · rw [ιTensorObj_gradedSingularHomology_mul_assoc, ιTensorObj_gradedSingularHomology_mul]
+    refine ModuleCat.hom_ext (TensorProduct.ext' fun a b ↦ ?_)
     have h := singularHomologyMap_pontryaginMul f.toContinuousMap (map_mul f) rfl a b
     rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
       ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
       ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
-    exact (congrArg _ (ι_gradedSingularHomology_mul_tmul rfl a b)).trans
-      (h.trans (ι_gradedSingularHomology_mul_tmul rfl _ _).symm)
+    -- Both sides are composites applied to `a ⊗ b`: `h` computes them one map at a time.
+    exact h
 
 end KContinuousMul
 

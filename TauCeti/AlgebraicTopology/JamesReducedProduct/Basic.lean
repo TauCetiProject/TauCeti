@@ -76,7 +76,7 @@ or connectivity hypothesis:
 * `TauCeti.JamesReducedProduct.continuous_mul`,
   `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
   continuous on compactly generated spaces, in particular on the compactly generated product
-  `k(J X × J X)`, which is an instance of `TauCeti.KContinuousMul`.
+  `k(J X × J X)`, so `J X` is an instance of `TauCeti.KContinuousMul`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
