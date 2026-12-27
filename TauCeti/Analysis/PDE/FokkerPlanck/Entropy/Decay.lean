@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.FokkerPlanck.EntropyDissipation
+public import TauCeti.Analysis.PDE.FokkerPlanck.Entropy.Dissipation
 public import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 
 import Mathlib.Analysis.ODE.Gronwall
