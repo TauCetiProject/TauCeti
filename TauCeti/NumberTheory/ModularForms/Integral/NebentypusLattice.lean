@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Lattice.Full
-public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.NumberTheory.ModularForms.Integral.Hecke.Pairing
 
@@ -128,15 +127,11 @@ instance free_charIntegral [IsPrincipalIdealRing R] : Module.Free R (charIntegra
 Fourier coefficient. -/
 theorem exists_ne_zero_smul_mem_charIntegral [IsFractionRing R K] (f : charDefinedOver K k χ) :
     ∃ r : R, r ≠ 0 ∧ r • f ∈ charIntegral R k χ := by
-  let g := Submodule.inclusion charDefinedOver_le_definedOver f
-  obtain ⟨r, hr, hclear⟩ := exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem R g
+  obtain ⟨r, hr, hclear⟩ := exists_ne_zero_smul_qExpansionCoeffDefinedOverₗ_mem R
+    (Submodule.inclusion charDefinedOver_le_definedOver f)
   refine ⟨r, hr, (mem_charIntegral_iff R).mpr fun n ↦ ?_⟩
-  have hc : qExpansionCoeffCharDefinedOverₗ n f = qExpansionCoeffDefinedOverₗ n g := by
-    apply Subtype.ext
-    simp only [coe_qExpansionCoeffCharDefinedOverₗ_apply, coe_qExpansionCoeffDefinedOverₗ_apply,
-      g, Submodule.coe_inclusion]
-  rw [LinearMap.map_smul_of_tower, hc]
-  exact hclear n
+  simpa only [LinearMap.map_smul_of_tower, qExpansionCoeffDefinedOverₗ_inclusion_apply] using
+    hclear n
 
 /-- The integral cusp lattice spans the coefficient-rational cusp space over the fraction
 field. -/
@@ -222,7 +217,7 @@ theorem heckeTCharIntegral_one (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) :
   intro f _
   simp only [LinearMap.restrictScalars_apply, heckeTCharDefinedOver_one, one_apply_eq_self]
 
-/-- For coprime indices `m` and `n`, the `m`-th coefficient of `T_n f` is the
+/-- For coprime indices `m` and `n` with `n ≠ 0`, the `m`-th coefficient of `T_n f` is the
 `(m * n)`-th coefficient of `f`. -/
 theorem qExpansionCoeffCharIntegralₗ_heckeTCharIntegral_of_coprime
     (hχ : ∀ u, (χ u : ℂ) ∈ R.map K.subtype) {m n : ℕ} (hn : n ≠ 0) (hmn : m.Coprime n)

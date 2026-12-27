@@ -88,6 +88,14 @@ def qExpansionCoeffCharDefinedOverₗ (n : ℕ) : charDefinedOver K k χ →ₗ[
   (qExpansionCoeffDefinedOverₗ n).comp
     (Submodule.inclusion charDefinedOver_le_definedOver)
 
+/-- Restricting the coefficient over `K` along the inclusion gives the character-space
+coefficient. -/
+@[simp]
+theorem qExpansionCoeffDefinedOverₗ_inclusion_apply (n : ℕ) (f : charDefinedOver K k χ) :
+    qExpansionCoeffDefinedOverₗ n (Submodule.inclusion charDefinedOver_le_definedOver f) =
+      qExpansionCoeffCharDefinedOverₗ n f :=
+  (rfl)
+
 /-- The coefficient over `K` maps to the analytic Fourier coefficient at infinity. -/
 @[simp]
 theorem coe_qExpansionCoeffCharDefinedOverₗ_apply (n : ℕ) (f : charDefinedOver K k χ) :
