@@ -248,40 +248,44 @@ private theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_one_lt (V : Valu
     (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K}
     (hxc : x ^ n = algebraMap K L c) (ha : W.valuation (x - 1) < W.valuation (n : L)) :
     ∃ b : K, x = algebraMap K L b := by
-  have hle := valuation_algebraMap_le_iff hVW
+  have hn : 0 < W.valuation (n : L) := zero_le.trans_lt ha
   have hn1 : W.valuation (n : L) ≤ 1 := W.valuation.map_natCast_le_one n
   have hx : W.valuation x = 1 := W.valuation.map_eq_of_sub_lt (by simpa using ha.trans_le hn1)
-  let cV : V := ⟨c, hVW ▸ mem_comap.mpr
-    ((W.valuation_le_one_iff _).mp (by rw [← hxc, map_pow, hx, one_pow]))⟩
-  let f : V[X] := X ^ n - C cV
-  have hf : algebraMap K L (f.eval 1 : V) = 1 - x ^ n := by
-    simp [f, cV, hxc]
-  have hd : W.valuation (algebraMap K L (f.derivative.eval 1 : V)) = W.valuation (n : L) := by
-    simp [f, derivative_X_pow]
-  have herr : W.valuation (algebraMap K L (f.eval 1 : V)) < W.valuation (n : L) ^ 2 := by
-    rw [hf, W.valuation.map_sub_swap]
+  -- Write `c = 1 + n² * d` with `d` in the maximal ideal.
+  let d : K := (c - 1) / (n : K) ^ 2
+  have hd : W.valuation (algebraMap K L d) < 1 := by
     have hpow := W.valuation.map_one_add_pow_sub_one_of_lt ha
-    rw [add_sub_cancel] at hpow
-    rw [hpow, pow_two]
-    exact mul_lt_mul_of_pos_left ha (zero_le.trans_lt ha)
-  obtain ⟨b, hb, hba⟩ := V.exists_isRoot_of_valuation_eval_lt_sq (f := f) (a := 1)
-    ((lt_iff_lt_of_le_iff_le (hle _ _)).mp (by simpa [pow_two, hd] using herr))
-  have hba' := ((hle _ _).mpr hba)
-  simp only [map_mul, map_sub, hd, OneMemClass.coe_one, map_one] at hba'
+    rw [add_sub_cancel, hxc] at hpow
+    dsimp only [d]
+    rw [map_div₀, map_sub, map_one, map_pow, map_natCast, map_div₀, map_pow,
+      div_lt_one₀ (pow_pos hn 2), hpow, pow_two]
+    exact mul_lt_mul_of_pos_left ha hn
+  let dV : V := ⟨d, hVW ▸ mem_comap.mpr ((W.valuation_le_one_iff _).mp hd.le)⟩
+  have hlt : ∀ a b : K, V.valuation a < V.valuation b ↔
+      W.valuation (algebraMap K L a) < W.valuation (algebraMap K L b) :=
+    fun a b ↦ (lt_iff_lt_of_le_iff_le (valuation_algebraMap_le_iff hVW b a)).symm
+  obtain ⟨t, ht, hpow⟩ := TauCeti.HenselianRing.exists_pow_eq_one_add_sq_mul_of_mem n
+    ((V.valuation_lt_one_iff dV).mpr ((hlt d 1).mpr (by simpa using hd)))
+  let b : K := 1 + (n : K) * (t : K)
   have hclose : W.valuation (x - algebraMap K L b) < W.valuation (n : L) := by
     rw [← sub_add_sub_cancel x 1]
     refine (W.valuation.map_add _ _).trans_lt (max_lt ha ?_)
-    rw [W.valuation.map_sub_swap]
-    exact lt_of_mul_lt_mul_right (hba'.trans_lt (by simpa [pow_two] using herr)) zero_le
+    dsimp only [b]
+    rw [W.valuation.map_sub_swap, map_add, map_one, map_mul, map_natCast,
+      add_sub_cancel_left, map_mul]
+    have ht' := (hlt (t : K) 1).mp ((V.valuation_lt_one_iff t).mp ht)
+    exact mul_lt_of_lt_one_right hn (by simpa using ht')
   have hb1 : W.valuation (algebraMap K L b) = 1 :=
     (W.valuation.map_eq_of_sub_lt (by
       rw [hx, W.valuation.map_sub_swap]
       exact hclose.trans_le hn1)).trans hx
   have hb0 := W.valuation.ne_zero_iff.mp (hb1.trans_ne one_ne_zero)
   have hbpow : (algebraMap K L (b : K)) ^ n = x ^ n := by
-    rw [Polynomial.IsRoot.def] at hb
-    have h := congrArg (fun z : V ↦ algebraMap K L (z : K)) hb
-    simpa [f, cV, hxc, sub_eq_zero] using h
+    have hcd : (n : L) ^ 2 * algebraMap K L d = algebraMap K L c - 1 := by
+      simp only [d, map_div₀, map_sub, map_one, map_pow, map_natCast]
+      rw [mul_comm, div_mul_cancel₀ _ (pow_ne_zero _ (W.valuation.ne_zero_iff.mp hn.ne'))]
+    have h := congrArg (fun z : V ↦ algebraMap K L (z : K)) hpow
+    simpa [b, dV, hcd, hxc, add_sub_cancel_left] using h
   -- The ratio of the two roots is too close to one to be a nontrivial root of unity.
   have hdiv : W.valuation (x / algebraMap K L b - 1) ≤ 0 := by
     apply W.valuation.map_sub_one_le_of_map_pow_sub_one_le le_rfl
