@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.Spin.SpinC.ThreeSpinor
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Basic
-import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.Real.Euclidean
 import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SimplyConnected
 
 /-!
@@ -27,7 +26,6 @@ circle of the lifts of the rotations about the first axis
 * The instance `ContinuousSMul (realCliffordSpinCGroupZero 3) ThreeSpinor`.
 * `TauCeti.ThreeSpinor.exists_continuousMap_smul_one_eq`: a continuous section of the orbit map of
   the spinor `1`.
-* `TauCeti.ThreeSpinor.smul_one_eq_one_iff`: the stabilizer of the spinor `1`.
 
 ## References
 
@@ -86,30 +84,5 @@ theorem exists_continuousMap_smul_one_eq :
     ← coe_realSpinThreeHomeomorphQuaternionSphere_apply, Homeomorph.apply_symm_apply,
     toQuaternion_one, mul_one]
   simp [j]
-
-/-- **The stabilizer of the spinor `1`** in `Spinᶜ(3)` is the image of the lift
-`TauCeti.axisSpinCLift` of the rotations about the first axis. -/
-theorem smul_one_eq_one_iff {c : realCliffordSpinCGroupZero 3} :
-    c • (1 : ThreeSpinor) = 1 ↔ c ∈ axisSpinCLift.range := by
-  refine ⟨fun hc ↦ ?_, ?_⟩
-  · obtain ⟨⟨x, z⟩, rfl⟩ := spinCGroup.mk_surjective _ hQ₃ c
-    -- The rotation of `x` fixes `e₀`, the vector of the spinor `1`.
-    let r := CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal 3 x
-    have hr (v : EuclideanSpace ℝ (Fin 3)) :
-        ((r : unitary (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))) :
-          EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) v =
-        WithLp.toLp 2 ((spinCGroup.toSpecialOrthogonal _ hQ₃ (spinCGroup.mk _ hQ₃ (x, z)) :
-          (Fin (3 + 0) → ℝ) ≃ₗ[ℝ] (Fin (3 + 0) → ℝ)) (WithLp.ofLp v)) := by
-      rw [spinCGroup.toSpecialOrthogonal_mk, coe_spinToSpecialOrthogonal_apply]
-      exact CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_apply_apply 3 x v
-    have hr₀ : (r : unitary (EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3))) ∈
-        axisRotationGroup := by
-      refine mem_axisRotationGroup_iff.2 ⟨?_, mem_specialOrthogonalGroup_iff.1 r.property⟩
-      rw [hr, ← toVector_one, ← toVector_spinC_smul, hc]
-    refine ⟨⟨r, hr₀⟩, (eq_axisSpinCLift_of_smul_one hc ?_).symm⟩
-    refine Subtype.ext (LinearEquiv.ext fun v ↦ ?_)
-    rw [toSpecialOrthogonal_axisSpinCLift_apply, hr]
-  · rintro ⟨g, rfl⟩
-    exact axisSpinCLift_smul_one g
 
 end TauCeti.ThreeSpinor

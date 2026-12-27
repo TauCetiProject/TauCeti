@@ -22,8 +22,9 @@ right multiplication by `j`. The space `TauCeti.ThreeSpinor` is the quaternions 
 A spinor `ψ` determines a vector `TauCeti.ThreeSpinor.toVector ψ` of `ℝ³`, the one whose pure
 quaternion is `ψ j ψ*`. The map is quadratic, satisfies `‖toVector ψ‖ = ‖ψ‖²`, sends the spinor `1`
 to the basis vector `e₀`, and is equivariant along the rotation homomorphism `Spinᶜ(3) → SO(3)`.
-The lift `TauCeti.axisSpinCLift` of the rotations about `e₀` fixes the spinor `1`, and an element
-of `Spinᶜ(3)` fixing the spinor `1` is determined by its rotation.
+The stabilizer of the spinor `1` is the image of the lift `TauCeti.axisSpinCLift` of the rotations
+about `e₀`: the class `[x, z]` fixes `1` exactly when `x` is `TauCeti.axisSpinCircle z`, whose unit
+quaternion is `Re z - Im z j`, and the lift consists of the classes `[axisSpinCircle z, z]`.
 
 ## Main definitions
 
@@ -34,12 +35,15 @@ of `Spinᶜ(3)` fixing the spinor `1` is determined by its rotation.
 
 ## Main results
 
+* `TauCeti.coe_realSpinThreeEquivQuaternionUnitary_axisSpinCircle`: the unit quaternion of
+  `axisSpinCircle z` is `Re z - Im z j`.
 * `TauCeti.ThreeSpinor.toQuaternion_mk_smul`: the action in terms of quaternions.
 * `TauCeti.ThreeSpinor.norm_spinC_smul`: the action is isometric.
 * `TauCeti.ThreeSpinor.norm_toVector`, `TauCeti.ThreeSpinor.toVector_spinC_smul`: the length of the
   vector of a spinor, and its equivariance.
-* `TauCeti.ThreeSpinor.axisSpinCLift_smul_one`,
-  `TauCeti.ThreeSpinor.eq_axisSpinCLift_of_smul_one`: the elements fixing the spinor `1`.
+* `TauCeti.ThreeSpinor.smul_one_eq_one_iff`: the stabilizer of the spinor `1`.
+* `TauCeti.ThreeSpinor.eq_axisSpinCLift_of_smul_one`: an element fixing the spinor `1` is determined
+  by its rotation.
 
 ## References
 
@@ -64,36 +68,35 @@ local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
 /-- The proof that the standard form on `ℝ³` is nonzero, on which `Spinᶜ(3)` depends. -/
 local notation "hQ₃" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realCliffordForm 3 0)
 
-/-- The lift `spinCircle` to `Spin(3)` of the rotations of the plane `⟨e₁, e₂⟩`. -/
-private abbrev jSpinCircle : Circle →* spinGroup (realCliffordForm 3 0) :=
-  spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
-    (isOrtho_realCliffordForm_single (by decide) 1 1)
-    (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
+/-- The unit quaternion of `axisSpinCircle z` is `Re z - Im z j`. -/
+theorem coe_realSpinThreeEquivQuaternionUnitary_axisSpinCircle (z : Circle) :
+    (realSpinThreeEquivQuaternionUnitary (axisSpinCircle z) : ℍ[ℝ]) =
+      ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ := by
+  have h : evenUnitaryGroupEvenPart (realCliffordForm 3 0)
+      (spinGroupToEvenUnitary (realCliffordForm 3 0) (axisSpinCircle z)) =
+      algebraMap ℝ _ (z : ℂ).re +
+        (z : ℂ).im • (even.ι (realCliffordForm 3 0)).bilin (Pi.single 2 1) (Pi.single 1 1) := by
+    apply Subtype.ext
+    rw [evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply, coe_spinGroupToEven_apply,
+      coe_axisSpinCircle, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_algebraMap,
+      coe_even_ι_bilin]
+  rw [coe_realSpinThreeEquivQuaternionUnitary_apply, h, map_add, map_smul, AlgEquiv.commutes,
+    realCliffordThreeZeroEvenEquivQuaternion_ι]
+  ext <;> simp
 
-/-- The unit quaternion `Re z - Im z j`, as the image of the lift `spinCircle` of the rotations of
-the plane `⟨e₁, e₂⟩`. -/
+/-- The unit quaternion of `axisSpinCircle z`, as a homomorphism. -/
 private def circleQuaternion : Circle →* unitary ℍ[ℝ] :=
-  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp jSpinCircle
+  realSpinThreeEquivQuaternionUnitary.toMonoidHom.comp axisSpinCircle
 
-/-- `circleQuaternion z` is the unit quaternion of `spinCircle z`. -/
+/-- `circleQuaternion z` is the unit quaternion of `axisSpinCircle z`. -/
 private theorem circleQuaternion_apply (z : Circle) :
-    circleQuaternion z = realSpinThreeEquivQuaternionUnitary (jSpinCircle z) :=
+    circleQuaternion z = realSpinThreeEquivQuaternionUnitary (axisSpinCircle z) :=
   rfl
 
 /-- The coordinates of `circleQuaternion z`. -/
 private theorem coe_circleQuaternion (z : Circle) :
     (circleQuaternion z : ℍ[ℝ]) = ⟨(z : ℂ).re, 0, -(z : ℂ).im, 0⟩ := by
-  have h : evenUnitaryGroupEvenPart (realCliffordForm 3 0)
-      (spinGroupToEvenUnitary (realCliffordForm 3 0) (jSpinCircle z)) =
-      algebraMap ℝ _ (z : ℂ).re +
-        (z : ℂ).im • (even.ι (realCliffordForm 3 0)).bilin (Pi.single 2 1) (Pi.single 1 1) := by
-    apply Subtype.ext
-    rw [evenUnitaryGroupEvenPart_spinGroupToEvenUnitary_apply, coe_spinGroupToEven_apply,
-      coe_spinCircle, Subalgebra.coe_add, Subalgebra.coe_smul, Subalgebra.coe_algebraMap,
-      coe_even_ι_bilin]
-  rw [circleQuaternion_apply, coe_realSpinThreeEquivQuaternionUnitary_apply, h, map_add,
-    map_smul, AlgEquiv.commutes, realCliffordThreeZeroEvenEquivQuaternion_ι]
-  ext <;> simp
+  rw [circleQuaternion_apply, coe_realSpinThreeEquivQuaternionUnitary_axisSpinCircle]
 
 /-- Conjugation by `Re z - Im z j` fixes `j`. -/
 private theorem circleQuaternion_mul_j_mul_star (z : Circle) :
@@ -146,13 +149,9 @@ private theorem toQuaternion_pairHom (p : spinGroup (realCliffordForm 3 0) × Ci
 private theorem pairHom_negOne :
     pairHom (spinGroup.negOne (realCliffordForm 3 0) hQ₃, -1) = 1 := by
   ext1 ψ
-  have h' : (circleQuaternion (-1) : ℍ[ℝ]) = -1 := by
-    rw [coe_circleQuaternion]; ext <;> simp
-  have h : (realSpinThreeEquivQuaternionUnitary
-      (spinGroup.negOne (realCliffordForm 3 0) hQ₃) : ℍ[ℝ]) = -1 := by
-    rw [← h', circleQuaternion_apply, spinCircle_neg_one]
   apply toQuaternion.injective
-  rw [toQuaternion_pairHom, h, h']
+  rw [toQuaternion_pairHom, circleQuaternion_apply, axisSpinCircle_neg_one,
+    coe_realSpinThreeEquivQuaternionUnitary_negOne]
   simp
 
 /-- The spin representation of `Spinᶜ(3)` on its spinors. -/
@@ -298,15 +297,29 @@ theorem toVector_spinC_smul (c : realCliffordSpinCGroupZero 3) (ψ : ThreeSpinor
   conv_rhs => rw [← hj]
   simp only [mul_assoc]
 
+/-- **The stabilizer of the spinor `1`** in `Spinᶜ(3)` is the image of the lift
+`TauCeti.axisSpinCLift` of the rotations about the first axis. -/
+theorem smul_one_eq_one_iff {c : realCliffordSpinCGroupZero 3} :
+    c • (1 : ThreeSpinor) = 1 ↔ c ∈ axisSpinCLift.range := by
+  have key (q : spinGroup (realCliffordForm 3 0)) (z : Circle) :
+      spinCGroup.mk _ hQ₃ (q, z) • (1 : ThreeSpinor) = 1 ↔ q = axisSpinCircle z := by
+    rw [← toQuaternion.injective.eq_iff, toQuaternion_mk_smul, coe_circleQuaternion_inv,
+      toQuaternion_one, mul_one, ← Submonoid.coe_mul, OneMemClass.coe_eq_one, map_inv,
+      mul_inv_eq_one, circleQuaternion_apply, EmbeddingLike.apply_eq_iff_eq]
+  constructor
+  · intro h
+    obtain ⟨⟨q, z⟩, rfl⟩ := spinCGroup.mk_surjective _ hQ₃ c
+    obtain ⟨r, hr⟩ := axisRotationAngle_surjective (z ^ 2)
+    exact ⟨r, by rw [axisSpinCLift_eq_mk hr, (key q z).1 h]⟩
+  · rintro ⟨r, rfl⟩
+    obtain ⟨z, hz⟩ := (axisRotationAngle r).exists_pow_nat_eq two_ne_zero
+    rw [axisSpinCLift_eq_mk hz.symm, key]
+
 /-- The lift of the rotations about the first axis fixes the spinor `1`. -/
 @[simp]
 theorem axisSpinCLift_smul_one (g : axisRotationGroup) :
-    axisSpinCLift g • (1 : ThreeSpinor) = 1 := by
-  obtain ⟨y, hy⟩ := Circle.exists_pow_nat_eq (axisRotationAngle g) two_ne_zero
-  apply toQuaternion.injective
-  rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, ← hy, spinCCircle_sq, toQuaternion_mk_smul,
-    coe_circleQuaternion_inv, toQuaternion_one, mul_one, ← circleQuaternion_apply,
-    ← Submonoid.coe_mul, ← map_mul, mul_inv_cancel, map_one, Submonoid.coe_one]
+    axisSpinCLift g • (1 : ThreeSpinor) = 1 :=
+  smul_one_eq_one_iff.2 ⟨g, rfl⟩
 
 /-- An element of `Spinᶜ(3)` which fixes the spinor `1` and has the rotation of the lift of `g` is
 the lift of `g`. -/
