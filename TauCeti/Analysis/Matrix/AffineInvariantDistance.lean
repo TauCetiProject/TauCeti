@@ -24,7 +24,8 @@ import TauCeti.Analysis.Matrix.Exponential.Log
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.WeightedGeometricMean
+import TauCeti.Analysis.Matrix.WeightedGeometricMean
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Polar.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.DividedDifference
 
 /-!
@@ -78,9 +79,9 @@ invariant speed, `∫₀¹ ‖γ^(-1/2) γ' γ^(-1/2)‖_F dt` (`Matrix.pathLeng
 infinitesimal bound, `log γ` moves at Frobenius speed at most the invariant speed of `γ`, so
 `‖log γ(1) - log γ(0)‖_F ≤ pathLength γ`
 (`Matrix.frobenius_norm_cfc_log_sub_cfc_log_le_pathLength`). Along the geodesic `t ↦ A #ₜ B` the
-invariant speed is constantly `δ(A, B)` (its derivative is `Matrix.hasDerivAt_wgm`), so its length
-is `δ(A, B)` (`Matrix.pathLength_wgm`), and the bound along it is the **exponential metric
-increasing property**
+invariant speed is constantly `δ(A, B)` (its derivative is `Matrix.PosDef.hasDerivAt_wgm`), so
+its length is `δ(A, B)` (`Matrix.pathLength_wgm`), and the bound along it is the **exponential
+metric increasing property**
 `‖log A - log B‖_F ≤ δ(A, B)` (`Matrix.frobenius_norm_cfc_log_sub_cfc_log_le_riemDist`). Since the
 Frobenius norm comes from an inner product, it is strictly convex, and this inequality forces
 uniqueness of the geodesic: a positive definite `X` with `δ(A, X) = t δ(A, B)` and
@@ -275,22 +276,14 @@ theorem PosDef.riemDist_rpow_rpow {P : Matrix n n 𝕜} (hP : P.PosDef) (s t : �
     (isHermitian_iff_isSelfAdjoint.2 ((IsSelfAdjoint.all (t - s)).smul
       (cfc_predicate Real.log P))).cfc_log_exp, norm_smul, Real.norm_eq_abs, abs_sub_comm]
 
-/-- The weighted geometric mean `A #ᵣ B` is the congruence by `A^(1/2)` of the real power `P ^ r`
-of `P = A^(-1/2) B A^(-1/2)`. -/
-private theorem wgm_eq_conjTranspose_mul_rpow_mul {A B : Matrix n n 𝕜} (hB : B.PosSemidef)
-    (r : ℝ) : TauCeti.wgm r A B =
-      (CFC.sqrt A)ᴴ * ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹) ^ r * CFC.sqrt A := by
-  rw [TauCeti.wgm_eq_sqrt_mul_rpow_mul_sqrt r hB.nonneg,
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq, nonsing_inv_eq_ringInverse]
-
 /-- **The weighted geometric means are a constant-speed geodesic**:
 `δ(A #ₛ B, A #ₜ B) = |s - t| δ(A, B)` for positive definite `A`, `B` and all real `s`, `t`. -/
 theorem riemDist_wgm_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (s t : ℝ) :
     riemDist (TauCeti.wgm s A B) (TauCeti.wgm t A B) = |s - t| * riemDist A B := by
   have hS : (CFC.sqrt A).PosDef := isStrictlyPositive_iff_posDef.1 (hA.isStrictlyPositive.sqrt A)
   have hP := (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).isStrictlyPositive
-  rw [wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef,
-    wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef,
+  rw [hB.posSemidef.wgm_eq_conjTranspose_mul_rpow_mul,
+    hB.posSemidef.wgm_eq_conjTranspose_mul_rpow_mul,
     riemDist_conjTranspose_mul_mul (isStrictlyPositive_iff_posDef.1 (hP.rpow _ s)).posSemidef
       (isStrictlyPositive_iff_posDef.1 (hP.rpow _ t)).isHermitian hS.isUnit,
     (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).riemDist_rpow_rpow, riemDist_def]
@@ -411,30 +404,26 @@ theorem frobenius_norm_inv_sqrt_conjTranspose_mul_mul {P X : Matrix n n 𝕜} (h
     simp only [inv_sqrt_eq_zero_of_not_posDef hP, inv_sqrt_eq_zero_of_not_posDef hQ,
       Matrix.mul_zero, Matrix.zero_mul]
   have hQ : (Xᴴ * P * X).PosDef := hP.conjTranspose_mul_mul_same (mulVec_injective_iff_isUnit.2 hX)
-  have hRQR : (CFC.sqrt (Xᴴ * P * X))⁻¹ * (Xᴴ * P * X) * (CFC.sqrt (Xᴴ * P * X))⁻¹ = 1 := by
-    simpa only [(isHermitian_inv_sqrt (Xᴴ * P * X)).eq] using
-      hQ.conjTranspose_inv_sqrt_mul_mul_inv_sqrt
   set R := (CFC.sqrt (Xᴴ * P * X))⁻¹
   set S := CFC.sqrt P
   have hS : S.PosDef := isStrictlyPositive_iff_posDef.1 (hP.isStrictlyPositive.sqrt P)
   have hdet := (isUnit_iff_isUnit_det S).1 hS.isUnit
   have hR : R.IsHermitian := isHermitian_inv_sqrt _
-  -- `W = S X R` is unitary, since `Wᴴ W = R (Xᴴ P X) R = 1`, and it conjugates one side into the
-  -- other.
-  set W := S * X * R
-  have hWh : Wᴴ = R * Xᴴ * S := by
-    simp only [W, conjTranspose_mul, hR.eq, hS.isHermitian.eq, Matrix.mul_assoc]
-  have hW : W ∈ unitaryGroup n 𝕜 := by
-    rw [mem_unitaryGroup_iff', star_eq_conjTranspose, hWh]
-    calc R * Xᴴ * S * (S * X * R) = R * (Xᴴ * (S * S) * X) * R := by simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [CFC.sqrt_mul_sqrt_self P hP.posSemidef.nonneg, hRQR]
-  have heq : R * (Xᴴ * Y * X) * R = Wᴴ * (S⁻¹ * Y * S⁻¹) * W := by
+  -- By the polar decomposition of `S X`, `W = S X R` is unitary, and it conjugates one side into
+  -- the other.
+  obtain ⟨u, hu⟩ := hX.exists_unitary_mul_sqrt_star_left_conjugate hP.isStrictlyPositive
+  rw [star_eq_conjTranspose] at hu
+  have hW : S * X * R = u := by
+    rw [← hu, Matrix.mul_assoc, mul_nonsing_inv _ hQ.isUnit_det_sqrt, Matrix.mul_one]
+  have hWh : (S * X * R)ᴴ = R * Xᴴ * S := by
+    simp only [conjTranspose_mul, hR.eq, hS.isHermitian.eq, Matrix.mul_assoc]
+  have heq : R * (Xᴴ * Y * X) * R = (S * X * R)ᴴ * (S⁻¹ * Y * S⁻¹) * (S * X * R) := by
     rw [hWh]
     calc R * (Xᴴ * Y * X) * R = R * Xᴴ * (S * S⁻¹) * Y * (S⁻¹ * S) * X * R := by
           rw [mul_nonsing_inv _ hdet, nonsing_inv_mul _ hdet]
           simp only [Matrix.mul_one, Matrix.mul_assoc]
       _ = R * Xᴴ * S * (S⁻¹ * Y * S⁻¹) * (S * X * R) := by simp only [Matrix.mul_assoc]
-  rw [heq, frobenius_norm_conj_unitary W _ hW]
+  rw [heq, hW, frobenius_norm_conj_unitary (u : Matrix n n 𝕜) _ u.property]
 
 /-- The invariant speed of `t ↦ S e^(t L) S` at time `t` is `‖L‖_F`. -/
 private theorem frobenius_norm_inv_sqrt_mul_mul_exp_smul_mul_mul_inv_sqrt {S L : Matrix n n 𝕜}
@@ -459,31 +448,12 @@ private theorem frobenius_norm_inv_sqrt_mul_mul_exp_smul_mul_mul_inv_sqrt {S L :
   rw [h1, hL', frobenius_norm_inv_sqrt_conjTranspose_mul_mul ((Matrix.isUnit_exp _).mul hSu),
     CFC.sqrt_one, inv_one, Matrix.one_mul, Matrix.mul_one]
 
-/-- The weighted geometric means `A #ₜ B` are `S e^(t L) S` with `S = A^(1/2)` and
-`L = log (A^(-1/2) B A^(-1/2))`. -/
-theorem wgm_eq_sqrt_mul_exp_smul_mul_sqrt {A B : Matrix n n 𝕜} (hA : A.PosDef)
-    (hB : B.PosDef) (t : ℝ) :
-    TauCeti.wgm t A B = CFC.sqrt A *
-      exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A := by
-  rw [wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef,
-    (hA.posDef_inv_sqrt_mul_mul_inv_sqrt hB).rpow_eq_exp_smul_cfc_log,
-    (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian.eq]
-
-/-- The derivative of `t ↦ A #ₜ B` is `S e^(t L) L S`, with `S` and `L` as in
-`wgm_eq_sqrt_mul_exp_smul_mul_sqrt`. -/
-theorem hasDerivAt_wgm {A B : Matrix n n 𝕜} (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
-    HasDerivAt (fun s ↦ TauCeti.wgm s A B) (CFC.sqrt A *
-      (exp (t • cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) *
-        cfc Real.log ((CFC.sqrt A)⁻¹ * B * (CFC.sqrt A)⁻¹)) * CFC.sqrt A) t := by
-  simp only [wgm_eq_sqrt_mul_exp_smul_mul_sqrt hA hB]
-  exact ((hasDerivAt_exp_smul_const _ t).const_mul _).mul_const _
-
 /-- Along the geodesic `t ↦ A #ₜ B`, the invariant speed is constantly `δ(A, B)`. -/
 private theorem frobenius_norm_inv_sqrt_wgm_mul_deriv_wgm_mul_inv_sqrt_wgm {A B : Matrix n n 𝕜}
     (hA : A.PosDef) (hB : B.PosDef) (t : ℝ) :
     ‖(CFC.sqrt (TauCeti.wgm t A B))⁻¹ * deriv (fun s ↦ TauCeti.wgm s A B) t *
       (CFC.sqrt (TauCeti.wgm t A B))⁻¹‖ = riemDist A B := by
-  rw [(hasDerivAt_wgm hA hB t).deriv, wgm_eq_sqrt_mul_exp_smul_mul_sqrt hA hB]
+  rw [(hA.hasDerivAt_wgm hB t).deriv, hA.wgm_eq_sqrt_mul_exp_smul_mul_sqrt hB]
   exact frobenius_norm_inv_sqrt_mul_mul_exp_smul_mul_mul_inv_sqrt
     (Matrix.LE.le.posSemidef (CFC.sqrt_nonneg A)).isHermitian
     ((isUnit_iff_isUnit_det _).2 hA.isUnit_det_sqrt)
@@ -500,7 +470,7 @@ definite `A` and `B`. -/
 theorem frobenius_norm_cfc_log_sub_cfc_log_le_riemDist {A B : Matrix n n 𝕜} (hA : A.PosDef)
     (hB : B.PosDef) : ‖cfc Real.log A - cfc Real.log B‖ ≤ riemDist A B := by
   -- Apply the path-length bound along the geodesic `t ↦ A #ₜ B`, whose length is `δ(A, B)`.
-  have hd (t : ℝ) := (hasDerivAt_wgm hA hB t).differentiableAt
+  have hd (t : ℝ) := (hA.hasDerivAt_wgm hB t).differentiableAt
   have h := frobenius_norm_cfc_log_sub_cfc_log_le_pathLength
     (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ (hd t).differentiableWithinAt)
     (fun t _ ↦ isStrictlyPositive_iff_posDef.1
@@ -554,7 +524,7 @@ theorem eq_wgm_of_riemDist_eq_mul_of_riemDist_eq_mul {A B X : Matrix n n 𝕜} (
         rw [hT.eq, hS.isHermitian.eq, Matrix.mul_assoc T, mul_nonsing_inv_cancel_left _ _ hdet,
           nonsing_inv_mul_cancel_right _ _ hdet]
     _ = TauCeti.wgm t A B := by
-        rw [hX'eq, wgm_eq_conjTranspose_mul_rpow_mul hB.posSemidef, hT.eq]
+        rw [hX'eq, hB.posSemidef.wgm_eq_conjTranspose_mul_rpow_mul, hT.eq]
 
 /-! ### Length minimization and the metric axioms -/
 
