@@ -116,6 +116,12 @@ theorem mul_inr {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring A]
     [SMulWithZero R A] (x : Unitization R A) (a : A) : x * inr a = inr (x.fst • a + x.snd * a) :=
   Unitization.ext (by simp) (by simp)
 
+/-- The range of `A → Unitization R A` is a left ideal. -/
+theorem mul_inr_mem_range {R A : Type*} [MulZeroClass R] [NonUnitalNonAssocSemiring A]
+    [SMulWithZero R A] (x : Unitization R A) (a : A) :
+    x * inr a ∈ Set.range (inr : A → Unitization R A) :=
+  ⟨_, (mul_inr x a).symm⟩
+
 /-- A nonunital algebra `A` is a right ideal of its unitization: `a * x` lies in `A`, with value
 `x.fst • a + a * x.snd`. This mirrors `Unitization.mul_inr`; the name `Unitization.inr_mul` is
 Mathlib's statement that `inr` is multiplicative. -/

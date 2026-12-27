@@ -16,9 +16,11 @@ Hilbert space this is the usual notion: `star u * u` is then the orthogonal proj
 initial space of `u`, and `u` is isometric there and zero on its orthogonal complement. Mathlib
 proves that the adjoint of a partial isometry is one, that its initial and final projections are
 star projections, and the converse in a ring with a proper star. This file adds:
-* a criterion for being a partial isometry;
+* criteria for being a partial isometry, and the partial isometry `v * star v * v` with the same
+  initial and final projections as an element `v` for which these are idempotent;
 * when a partial isometry is fixed by an element that fixes its initial or final projection;
-* when two partial isometries have orthogonal final projections;
+* when two partial isometries have orthogonal final projections, and when they are
+  star-orthogonal;
 * when the initial projections of a partial isometry and of an extension compare;
 * in a star-ordered ring, that the initial and final projections lie below every star
   projection fixing `u`.
@@ -43,6 +45,11 @@ The Hilbert-space characterizations are in
   under that of `w`.
 * `IsStarPartialIsometry.star_mul_eq_zero_iff`: two partial isometries `v`, `w` have
   orthogonal final projections exactly when `star v * w = 0`.
+* `IsStarPartialIsometry.isStarOrtho_iff`: two partial isometries are star-orthogonal exactly when
+  their initial projections and their final projections are orthogonal.
+* `IsStarPartialIsometry.mul_star_self_mul_self`: if `star v * v` and `v * star v` are idempotent,
+  then `v * star v * v` is a partial isometry; its initial and final projections are those of `v`
+  (`IsIdempotentElem.star_mul_star_self_mul_self`, `IsIdempotentElem.mul_star_self_mul_self_star`).
 
 ## References
 
@@ -51,6 +58,8 @@ The Hilbert-space characterizations are in
 -/
 
 public section
+
+open scoped StarRing
 
 variable {R : Type*}
 
@@ -76,6 +85,32 @@ theorem mul_eq_self_of_star_mul_self_mul_eq (hu : IsStarPartialIsometry u) {p : 
     (hp : star u * u * p = star u * u) : u * p = u := by
   rw [← hu.mul_star_mul_self_assoc, mul_assoc, hp]
 
+/-- If `star v * v` is idempotent, then `v * star v * v` has the same initial projection
+`star v * v` as `v`. -/
+theorem _root_.IsIdempotentElem.star_mul_star_self_mul_self {v : R}
+    (h : IsIdempotentElem (star v * v)) :
+    star (v * star v * v) * (v * star v * v) = star v * v := by
+  have h' : star v * v * (star v * v) = star v * v := h
+  calc _ = star v * v * (star v * v) * (star v * v) := by
+        simp only [star_mul, star_star, mul_assoc]
+    _ = _ := by rw [h', h']
+
+/-- If `v * star v` is idempotent, then `v * star v * v` has the same final projection
+`v * star v` as `v`. -/
+theorem _root_.IsIdempotentElem.mul_star_self_mul_self_star {v : R}
+    (h : IsIdempotentElem (v * star v)) :
+    v * star v * v * star (v * star v * v) = v * star v := by
+  have h' : v * star v * (v * star v) = v * star v := h
+  calc _ = v * star v * (v * star v) * (v * star v) := by
+        simp only [star_mul, star_star, mul_assoc]
+    _ = _ := by rw [h', h']
+
+/-- If `v * star v` is idempotent, then `v * star v * v` is a partial isometry. When `star v * v`
+is idempotent too, it has the same initial and final projections as `v`. -/
+theorem mul_star_self_mul_self {v : R} (h : IsIdempotentElem (v * star v)) :
+    IsStarPartialIsometry (v * star v * v) := by
+  rw [isStarPartialIsometry_iff, h.mul_star_self_mul_self_star, ← mul_assoc, h.eq]
+
 end Semigroup
 
 /-- Two partial isometries `v`, `w` have orthogonal final projections,
@@ -90,6 +125,17 @@ theorem star_mul_eq_zero_iff [SemigroupWithZero R] [StarMul R] {v w : R}
           rw [hv.star_mul_mul_star_self, hw.mul_star_mul_self]
       _ = star v * (v * star v * (w * star w)) * w := by simp only [mul_assoc]
       _ = 0 := by rw [h, mul_zero, zero_mul]
+
+/-- Two partial isometries are star-orthogonal exactly when their initial projections and their
+final projections are orthogonal. -/
+theorem isStarOrtho_iff [NonUnitalSemiring R] [StarRing R] {v w : R}
+    (hv : IsStarPartialIsometry v) (hw : IsStarPartialIsometry w) :
+    v ⋆⟂ w ↔ star v * v * (star w * w) = 0 ∧ v * star v * (w * star w) = 0 := by
+  have h : star w * v = 0 ↔ star v * w = 0 := by
+    rw [← star_eq_zero, star_mul, star_star]
+  have h' := hv.star.star_mul_eq_zero_iff hw.star
+  rw [star_star, star_star] at h'
+  rw [_root_.isStarOrtho_iff, h', h, hv.star_mul_eq_zero_iff hw]
 
 /-- In a ring with a proper star, if `star u * u = p` for a star projection `p`, then `u` is a
 partial isometry. -/

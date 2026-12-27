@@ -22,6 +22,7 @@ homomorphism lemmas for matrix units `Matrix.single i j c`.
 
 * `Matrix.single_eq_smul_single_one` and `Matrix.smul_vecMulVec_single_single`: scaling and
   outer-product expressions for `Matrix.single i j c`.
+* `Matrix.eq_single_of_subsingleton`: a `1 × 1` matrix is `Matrix.single i j` of its entry.
 * `Matrix.single_mul_apply`, `Matrix.mul_single_apply`, `Matrix.single_mul_single_eq_ite`,
   `Matrix.mul_single_mul_apply`, and `Matrix.one_add_single_mul_one_add_single_of_ne`: entrywise
   and algebraic multiplication formulas for matrix units and elementary matrices `1 + c Eᵢⱼ`.
@@ -62,6 +63,13 @@ namespace Matrix
 theorem single_eq_smul_single_one {m n R : Type*} [DecidableEq m] [DecidableEq n]
     [MulZeroOneClass R] (i : m) (j : n) (c : R) : single i j c = c • single i j (1 : R) := by
   rw [smul_single, smul_eq_mul, mul_one]
+
+/-- A matrix with at most one row and at most one column is the matrix with its only entry. -/
+theorem eq_single_of_subsingleton {m n α : Type*} [Zero α] [DecidableEq m] [DecidableEq n]
+    [Subsingleton m] [Subsingleton n] (M : Matrix m n α) (i : m) (j : n) :
+    M = single i j (M i j) :=
+  ext fun a b ↦ by
+    rw [Subsingleton.elim a i, Subsingleton.elim b j, single_apply_same]
 
 /-- A scaled outer product of two coordinate vectors is a matrix unit. -/
 theorem smul_vecMulVec_single_single {m n R : Type*} [MulZeroOneClass R]

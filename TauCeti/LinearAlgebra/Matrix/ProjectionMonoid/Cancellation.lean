@@ -44,6 +44,13 @@ exactly when they have the same rank, and rank is additive on block sums.
   hereditary in the positive cone.
 * `TauCeti.ProjectionKZero.map_orderUnit_eq_orderUnit_iff`: into a unital star ring with projection
   cancellation, a homomorphism is unital exactly when it preserves `[1]`.
+* `TauCeti.ProjectionKZero.exists_mul_star_eq_of_sum_mem_scale`: under projection cancellation, if a
+  sum of classes of projections of `R` lies in the scale, then the projections are equivalent to
+  pairwise orthogonal ones.
+* `TauCeti.ProjectionKZero.exists_star_mul_self_eq_of_map_of_mk_eq` and
+  `TauCeti.ProjectionKZero.exists_star_mul_self_eq_one_sub_of_map_orderUnit_eq`: under projection
+  cancellation, homomorphisms that agree on `[p]`, or on `[1]`, have equivalent values at `p`, or
+  equivalent complements of their values at `1`.
 
 ## References
 
@@ -217,6 +224,66 @@ theorem map_orderUnit_eq_orderUnit_iff {A B : Type*} [Semiring A] [StarRing A] [
     ← ProjectionMonoid.mk_add_mk_one_sub hp, left_eq_add, ProjectionMonoid.mk_eq_zero_iff,
     sub_eq_zero] at hf
   simpa using (congr_fun₂ hf 0 0).symm
+
+/-- **Realizing a sum of projections.** Let `R` have projection cancellation, and let `q a` be
+finitely many projections of `R`. If the sum of their classes lies in the scale of `K₀(R)`, then
+`R` contains partial isometries `w a` with final projections `q a` and pairwise orthogonal initial
+projections. -/
+theorem exists_mul_star_eq_of_sum_mem_scale (h : HasProjectionCancellation R) {κ : Type*}
+    [Fintype κ] {q : κ → R} (hq : ∀ a, IsStarProjection (q a))
+    (hs : ∑ a, GrothendieckAddGroup.of (ProjectionMonoid.mk
+      (Matrix.single (0 : Fin 1) (0 : Fin 1) (q a)) (isStarProjection_single_iff.2 (hq a))) ∈
+        scale R) :
+    ∃ w : κ → R, (∀ a, w a * star (w a) = q a) ∧ (∀ a b, a ≠ b → w a * star (w b) = 0) ∧
+      ∀ a, q a * w a = w a := by
+  classical
+  obtain ⟨P, hP, hPs⟩ := mem_scale_iff.1 hs
+  rw [← map_sum, ← ProjectionMonoid.mk_diagonal hq,
+    of_mk_eq_of_mk_iff_of_hasProjectionCancellation h] at hPs
+  obtain ⟨v, -, hvq, hv⟩ := hPs.exists_mul_conjTranspose_mul_self_eq
+  have hvv (a b : κ) : v a 0 * star (v b 0) = diagonal q a b := by
+    rw [← hvq]
+    simp [Matrix.mul_apply]
+  refine ⟨fun a ↦ v a 0, fun a ↦ by rw [hvv, diagonal_apply_eq],
+    fun a b hab ↦ by rw [hvv, diagonal_apply_ne _ hab], fun a ↦ ?_⟩
+  have hva := congr_fun₂ hv a 0
+  rwa [hvq, diagonal_mul] at hva
+
+/-- Under projection cancellation, if two star homomorphisms send the class of a projection `p` to
+the same class, then the images of `p` are equivalent. -/
+theorem exists_star_mul_self_eq_of_map_of_mk_eq {A : Type*} [NonUnitalSemiring A] [StarRing A]
+    (h : HasProjectionCancellation R) {f g : A →⋆ₙ+* R} {p : A}
+    (hp : IsStarProjection (Matrix.single (0 : Fin 1) (0 : Fin 1) p))
+    (hfg : map f (GrothendieckAddGroup.of (ProjectionMonoid.mk _ hp)) =
+      map g (GrothendieckAddGroup.of (ProjectionMonoid.mk _ hp))) :
+    ∃ v : R, star v * v = f p ∧ v * star v = g p := by
+  rw [map_of_mk, map_of_mk, of_mk_eq_of_mk_iff_of_hasProjectionCancellation h, Matrix.map_single,
+    Matrix.map_single, isMurrayVonNeumannEquivalent_single_iff] at hfg
+  obtain ⟨v, -, hv⟩ := hfg
+  exact ⟨v, hv⟩
+
+/-- Under projection cancellation, if two star homomorphisms `f` and `g` of unital star rings send
+`[1]` to the same class, then `1 - f 1` and `1 - g 1` are equivalent. -/
+theorem exists_star_mul_self_eq_one_sub_of_map_orderUnit_eq {A B : Type*} [Semiring A] [StarRing A]
+    [Ring B] [StarRing B] (h : HasProjectionCancellation B) {f g : A →⋆ₙ+* B}
+    (hfg : map f (orderUnit A) = map g (orderUnit A)) :
+    ∃ w : B, star w * w = 1 - f 1 ∧ w * star w = 1 - g 1 := by
+  have hp (f : A →⋆ₙ+* B) : IsStarProjection ((1 : Matrix (Fin 1) (Fin 1) A).map f) :=
+    (IsStarProjection.one _).matrix_map f
+  have hs (f : A →⋆ₙ+* B) : 1 - (1 : Matrix (Fin 1) (Fin 1) A).map f =
+      Matrix.single 0 0 (1 - f 1) := by
+    rw [eq_single_of_subsingleton (1 - _) 0 0, Matrix.sub_apply, Matrix.map_apply,
+      Matrix.one_apply_eq, Matrix.one_apply_eq]
+  -- `[1 - f 1] = [1] - f [1]`.
+  have h1 (f : A →⋆ₙ+* B) : GrothendieckAddGroup.of (ProjectionMonoid.mk _ (hp f).one_sub) =
+      orderUnit B - map f (orderUnit A) := by
+    rw [orderUnit_def, orderUnit_def, map_of_mk, ← ProjectionMonoid.mk_add_mk_one_sub (hp f),
+      map_add, add_sub_cancel_left]
+  have hw := (of_mk_eq_of_mk_iff_of_hasProjectionCancellation h (hp f).one_sub (hp g).one_sub).1
+    (by rw [h1, h1, hfg])
+  rw [hs, hs, isMurrayVonNeumannEquivalent_single_iff] at hw
+  obtain ⟨w, -, hw⟩ := hw
+  exact ⟨w, hw⟩
 
 end ProjectionKZero
 

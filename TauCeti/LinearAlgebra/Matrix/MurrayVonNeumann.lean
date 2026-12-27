@@ -372,24 +372,14 @@ theorem isMurrayVonNeumannEquivalent_single_iff [DecidableEq m] [DecidableEq n] 
       ∃ v : R, IsStarPartialIsometry v ∧ star v * v = p ∧ v * star v = q := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨v, hvp, hvq, hv⟩ := h.exists_mul_conjTranspose_mul_self_eq
-    -- `v = single j j q * v = v * single i i p` is supported at the entry `(j, i)`.
-    have hv₁ (k : n) (hk : k ≠ j) : v k i = 0 := by
-      rw [← hv, hvq, single_mul_apply_of_ne _ _ _ _ _ hk]
-    have hv₂ (k : m) (hk : k ≠ i) : v j k = 0 := by
-      rw [← hv, Matrix.mul_assoc, hvp, mul_single_apply_of_ne _ _ _ _ _ hk]
-    have h₁ : star (v j i) * v j i = p := by
-      have := congr_fun₂ hvp i i
-      rw [single_apply_same, Matrix.mul_apply,
-        Finset.sum_eq_single j (fun k _ hk ↦ by rw [hv₁ k hk, mul_zero]) (by simp)] at this
-      simpa using this
-    have h₂ : v j i * star (v j i) = q := by
-      have := congr_fun₂ hvq j j
-      rw [single_apply_same, Matrix.mul_apply,
-        Finset.sum_eq_single i (fun k _ hk ↦ by rw [hv₂ k hk, zero_mul]) (by simp)] at this
-      simpa using this
-    refine ⟨v j i, isStarPartialIsometry_iff.mpr ?_, h₁, h₂⟩
-    conv_rhs => rw [← hv, hvq]
-    rw [h₂, single_mul_apply_same]
+    -- `v = single j j q * v * single i i p` is supported at the entry `(j, i)`.
+    have hv' : single j j q * v * single i i p = v := by
+      rw [← hvq, ← hvp, hv, ← Matrix.mul_assoc, hv]
+    rw [single_mul_mul_single] at hv'
+    obtain ⟨x, rfl⟩ : ∃ x, v = single j i x := ⟨_, hv'.symm⟩
+    simp only [conjTranspose_single, single_mul_single_same] at hvp hvq hv
+    exact ⟨x, isStarPartialIsometry_iff.2 (by simpa using congr_fun₂ hv j i),
+      by simpa using congr_fun₂ hvp i i, by simpa using congr_fun₂ hvq j j⟩
   · rintro ⟨v, hv, rfl, rfl⟩
     refine ⟨isStarProjection_single_iff.2 hv.isStarProjection_star_mul_self,
       isStarProjection_single_iff.2 hv.isStarProjection_mul_star_self, single j i v, ?_, ?_⟩ <;>

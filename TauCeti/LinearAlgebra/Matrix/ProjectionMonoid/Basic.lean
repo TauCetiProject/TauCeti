@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Orthogonal
 public import TauCeti.LinearAlgebra.Matrix.MurrayVonNeumann
+import Mathlib.LinearAlgebra.UnitaryGroup
 
 /-!
 # The projection monoid `V(R)`
@@ -448,9 +449,8 @@ theorem map_eq_map_of_mem_unitary {A : Type*} [Semiring A] [StarRing A] {f g : R
     (hu : u ∈ unitary A) (h : ∀ x, u * f x * star u = g x) : map f = map g := by
   ext x
   induction x using ind with | mk k p hp => ?_
-  have hU : diagonal (fun _ : Fin k ↦ u) ∈ unitary (Matrix (Fin k) (Fin k) A) := by
-    simp [Unitary.mem_iff, star_eq_conjTranspose, Unitary.star_mul_self_of_mem hu,
-      Unitary.mul_star_self_of_mem hu, Pi.star_def]
+  have hU : diagonal (fun _ : Fin k ↦ u) ∈ unitary (Matrix (Fin k) (Fin k) A) :=
+    diagonal_mem_unitary.2 (Pi.mem_unitary_iff.2 fun _ ↦ hu)
   have hfg : diagonal (fun _ ↦ u) * p.map f * (diagonal fun _ ↦ u)ᴴ = p.map g := by
     ext i j
     simp [Pi.star_def, h]

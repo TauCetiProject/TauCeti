@@ -62,7 +62,7 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   fixes the image of `algebraMap`.
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
-  there.
+  there; `TauCeti.smulCommClass_of_starModule` is the class itself.
 * `TauCeti.ringInverse_add_star_ringInverse_add_mul_eq_zero_of_add_star_add_eq_zero`: in a
   commutative ring with involution, `b + star b + c = 0` implies
   `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0` for `b⁻¹ = Ring.inverse b`, also when `b` is not a unit.
@@ -227,6 +227,13 @@ theorem mul_smul_comm_of_starModule (c : R) (x y : A) : x * (c • y) = c • (x
   -- star c • (star y * star x)`, an instance of `IsScalarTower R A A`
   apply star_injective
   rw [star_mul, star_smul, smul_mul_assoc, star_smul, star_mul]
+
+variable (R A) in
+/-- In a star module with a multiplicative star, `(c • x) * y = c • (x * y)` implies
+`SMulCommClass R A A`. This is not an instance, since `SMulCommClass R A A` is usually found from
+other structure. -/
+theorem smulCommClass_of_starModule : SMulCommClass R A A where
+  smul_comm c x y := (mul_smul_comm_of_starModule c x y).symm
 
 end TauCeti
 

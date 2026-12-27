@@ -12,6 +12,7 @@ import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
+import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit.Basic
 import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Stability
 
@@ -197,18 +198,11 @@ have the same class. -/
 theorem _root_.TauCeti.ProjectionMonoid.mk_single_piSingle_single_eq (i : ι) (p q : n i) :
     ProjectionMonoid.mk _ (isStarProjection_single_piSingle_single i p) =
       ProjectionMonoid.mk _ (isStarProjection_single_piSingle_single i q) := by
-  have hs (a b c : n i) : CStarMatrix.ofMatrix (Matrix.single a b (1 : ℂ)) *
-      CStarMatrix.ofMatrix (Matrix.single b c (1 : ℂ)) =
-      CStarMatrix.ofMatrix (Matrix.single a c (1 : ℂ)) := by
-    simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_mul, single_mul_single_same, mul_one]
-  have hstar : star (CStarMatrix.ofMatrix (Matrix.single q p (1 : ℂ))) =
-      CStarMatrix.ofMatrix (Matrix.single p q (1 : ℂ)) := by
-    simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_star, star_eq_conjTranspose,
-      conjTranspose_single, star_one]
   refine ProjectionMonoid.mk_eq_mk (isMurrayVonNeumannEquivalent_single_iff.2
     ⟨Pi.single i (CStarMatrix.ofMatrix (Matrix.single q p 1)), isStarPartialIsometry_iff.2 ?_,
       ?_, ?_⟩) <;>
-  simp only [← Pi.single_star, ← Pi.single_mul, hstar, hs]
+  simp only [CStarMatrix.star_piSingle_ofMatrix_single, star_one,
+    CStarMatrix.piSingle_ofMatrix_single_mul_same, mul_one]
 
 /-- The class `[1]` of the unit is the sum of the classes of the diagonal matrix units of all the
 summands. -/
@@ -225,23 +219,15 @@ theorem orderUnit_eq_sum_of_mk_single [Fintype ι] :
     simp only [P, single_mul_single_same]
     rcases eq_or_ne i j with rfl | hij
     · have hpq : p ≠ q := fun h ↦ hab (by rw [h])
-      simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← Pi.single_mul, ← map_mul,
-        single_mul_single_of_ne _ _ _ _ hpq, map_zero, Pi.single_zero, Matrix.single_zero]
+      rw [CStarMatrix.piSingle_ofMatrix_single_mul_of_ne i p hpq, Matrix.single_zero]
     · rw [Pi.single_mul_single_of_ne hij, Matrix.single_zero]
   have hsum : ∑ a, P a = 1 := by
-    have h (i : ι) : ∑ p : n i, (Pi.single i (CStarMatrix.ofMatrix (Matrix.single p p (1 : ℂ))) :
-        ∀ i, CStarMatrix (n i) (n i) ℂ) = Pi.single i 1 := by
-      refine (map_sum (AddMonoidHom.single (fun i ↦ CStarMatrix (n i) (n i) ℂ) i) _ _).symm.trans
-        (congrArg (Pi.single i) ?_)
-      simp only [← CStarMatrix.ofMatrixStarAlgEquiv_apply, ← map_sum, sum_single_eq_diagonal,
-        diagonal_one, map_one]
     refine (map_sum (Matrix.singleAddMonoidHom (α := ∀ i, CStarMatrix (n i) (n i) ℂ)
       (0 : Fin 1) (0 : Fin 1)) _ _).symm.trans ?_
-    rw [Fintype.sum_sigma, Finset.sum_congr rfl fun i _ ↦ h i, Finset.univ_sum_single]
-    refine Matrix.ext fun a b ↦ ?_
-    rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b, Matrix.singleAddMonoidHom_apply,
-      Matrix.single_apply_same, Matrix.one_apply_eq]
-    rfl
+    rw [Fintype.sum_sigma,
+      Finset.sum_congr rfl fun i _ ↦ (CStarMatrix.piSingle_one_eq_sum_ofMatrix_single i).symm,
+      eq_single_of_subsingleton 1 0 0, Matrix.one_apply_eq, Matrix.singleAddMonoidHom_apply]
+    exact congrArg (Matrix.single 0 0) (Finset.univ_sum_single 1)
   rw [orderUnit_def, ← map_sum, ← ProjectionMonoid.mk_sum_of_pairwise_isStarOrtho hP horth]
   simp only [hsum]
 
@@ -278,9 +264,7 @@ theorem cstarMatrixPi_addMonoidHom_ext [Finite ι] {G : Type*} [AddCommGroup G]
         Equiv.symm_apply_apply, ← diagonal_single, rank_diagonal]
       simp [Pi.single_apply]
     rw [hz (y i)]
-    simp only [map_zsmul, map_of_mk]
-    congr 1
-    convert h i p using 4 <;> simp
+    simp only [map_zsmul, map_of_mk, Matrix.map_single, NonUnitalStarRingHom.single_apply, h i p]
 
 omit [DecidableEq ι] [∀ i, DecidableEq (n i)] in
 /-- The scale of `∀ i, CStarMatrix (n i) (n i) ℂ` generates its `K₀`-group. -/

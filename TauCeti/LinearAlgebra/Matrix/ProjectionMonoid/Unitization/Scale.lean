@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Cancellation
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.UnitalComparison
-import TauCeti.Algebra.Algebra.Unitization
 
 /-!
 # Projections of a nonunital algebra in its `K₀`-group, and the scale
@@ -22,7 +21,8 @@ projections of `A` itself.
 
 Two matrix projections over `A` that are equivalent over `A⁺` are equivalent over `A`: if `v`
 implements the equivalence, then the entries of `v p` lie in the ideal `A`. So `V(A) → V(A⁺)` is
-injective, projection cancellation passes from `A⁺` to `A`, and then `K₀ᵖ(A) → K₀(A)` is injective.
+injective (`TauCeti.ProjectionMonoid.map_inr_injective`), projection cancellation passes from `A⁺`
+to `A`, and then `K₀ᵖ(A) → K₀(A)` is injective.
 
 ## Main definitions
 
@@ -30,7 +30,6 @@ injective, projection cancellation passes from `A⁺` to `A`, and then `K₀ᵖ(
 
 ## Main statements
 
-* `TauCeti.ProjectionMonoid.map_inr_injective`: `V(A) → V(A⁺)` is injective.
 * `TauCeti.HasProjectionCancellation.of_unitization`: if `A⁺` has projection cancellation, so
   does `A`.
 * `TauCeti.UnitizationKZero.ofProjectionKZero_injective`: if `A⁺` has projection cancellation, then
@@ -38,8 +37,9 @@ injective, projection cancellation passes from `A⁺` to `A`, and then `K₀ᵖ(
 * `TauCeti.UnitizationKZero.mem_scale_iff_unitalEquiv_mem_scale`: for unital `A`, the isomorphism
   `K₀(A) ≃+ K₀ᵖ(A)` identifies the scale with `TauCeti.ProjectionKZero.scale A`.
 * `TauCeti.UnitizationKZero.map_mem_scale`: star homomorphisms preserve the scale.
-* `TauCeti.UnitizationKZero.map_eq_map_iff`: for unital `A`, star homomorphisms `A → B` agree on
-  `K₀` exactly when their composites with `B → B⁺` agree on `K₀ᵖ`.
+* `TauCeti.UnitizationKZero.exists_ofProjectionKZero_eq`: a homomorphism `K₀(A) → K₀(B)` preserving
+  the scale restricts to `K₀ᵖ(A) → K₀ᵖ(B)`, when `B⁺` has projection cancellation and the scale
+  generates `K₀ᵖ(A)`.
 
 ## References
 
@@ -58,26 +58,13 @@ namespace TauCeti
 variable (R A : Type*) [CommSemiring R] [StarRing R] [NonUnitalSemiring A] [StarRing A]
   [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A]
 
-omit [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A] in
-private theorem mul_inr_mem_range (x : Unitization R A) (a : A) :
-    x * Unitization.inrNonUnitalStarAlgHom R A a ∈
-      Set.range (Unitization.inrNonUnitalStarAlgHom R A) :=
-  ⟨x.fst • a + x.snd * a, (Unitization.mul_inr x a).symm⟩
-
-/-- The homomorphism `V(A) → V(A⁺)` induced by the inclusion of a nonunital star algebra `A` in its
-unitization is injective. -/
-theorem ProjectionMonoid.map_inr_injective :
-    Function.Injective (map (NonUnitalStarRingHom.ofClass
-      (Unitization.inrNonUnitalStarAlgHom R A))) :=
-  map_injective_of_mul_mem_range Unitization.inr_injective (mul_inr_mem_range R A)
-
 variable {A} in
 /-- If the unitization of a nonunital star algebra `A` has projection cancellation, so does `A`. -/
 theorem HasProjectionCancellation.of_unitization
     (h : HasProjectionCancellation (Unitization R A)) : HasProjectionCancellation A :=
   h.of_injective_of_mul_mem_range
     (f := NonUnitalStarRingHom.ofClass (Unitization.inrNonUnitalStarAlgHom R A))
-    Unitization.inr_injective (mul_inr_mem_range R A)
+    Unitization.inr_injective Unitization.mul_inr_mem_range
 
 namespace UnitizationKZero
 
@@ -102,6 +89,11 @@ projections of `A` itself. -/
 noncomputable def scale : Set (UnitizationKZero R A) :=
   ofProjectionKZero R A '' ProjectionKZero.scale A
 
+variable (A) in
+/-- The scale of `K₀(A)` is the image of the scale of `K₀ᵖ(A)`. -/
+theorem scale_def : scale R A = ofProjectionKZero R A '' ProjectionKZero.scale A :=
+  (rfl)
+
 variable {R}
 
 /-- An element of `K₀(A)` lies in the scale exactly when it is the image of an element of the scale
@@ -115,6 +107,11 @@ theorem ofProjectionKZero_mem_scale {x : ProjectionKZero A} (hx : x ∈ Projecti
     ofProjectionKZero R A x ∈ scale R A :=
   mem_scale_iff.2 ⟨x, hx, rfl⟩
 
+/-- `0` lies in the scale. -/
+@[simp]
+theorem zero_mem_scale : (0 : UnitizationKZero R A) ∈ scale R A := by
+  simpa using ofProjectionKZero_mem_scale (R := R) (ProjectionKZero.zero_mem_scale (R := A))
+
 /-- A star homomorphism, unital or not, maps the scale into the scale. -/
 theorem map_mem_scale {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B]
     [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B] (φ : A →⋆ₙₐ[R] B)
@@ -122,6 +119,33 @@ theorem map_mem_scale {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B
   obtain ⟨y, hy, rfl⟩ := mem_scale_iff.1 hx
   rw [map_ofProjectionKZero]
   exact ofProjectionKZero_mem_scale (ProjectionKZero.map_mem_scale _ hy)
+
+/-- If the scale generates `K₀ᵖ(A)` and `B⁺` has cancellation, then a homomorphism `K₀(A) → K₀(B)`
+mapping the scale into the scale restricts to a homomorphism `K₀ᵖ(A) → K₀ᵖ(B)` with the same
+property. -/
+theorem exists_ofProjectionKZero_eq {B : Type*} [NonUnitalSemiring B] [StarRing B]
+    [Module R B] [IsScalarTower R B B] [SMulCommClass R B B] [StarModule R B]
+    (hA : AddSubgroup.closure (ProjectionKZero.scale A) = ⊤)
+    (h : HasProjectionCancellation (Unitization R B))
+    {α : UnitizationKZero R A →+ UnitizationKZero R B}
+    (hα : Set.MapsTo α (scale R A) (scale R B)) :
+    ∃ β : ProjectionKZero A →+ ProjectionKZero B,
+      Set.MapsTo β (ProjectionKZero.scale A) (ProjectionKZero.scale B) ∧
+        ∀ x, ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) := by
+  have hinj := ofProjectionKZero_injective R h
+  have hle : ⊤ ≤ (ofProjectionKZero R B).range.comap (α.comp (ofProjectionKZero R A)) := by
+    rw [← hA, AddSubgroup.closure_le]
+    intro x hx
+    obtain ⟨y, -, hy⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
+    exact ⟨y, hy⟩
+  let β := (AddMonoidHom.ofInjective hinj).symm.toAddMonoidHom.comp
+    ((α.comp (ofProjectionKZero R A)).codRestrict _ fun x ↦ hle (AddSubgroup.mem_top x))
+  have hβ (x : ProjectionKZero A) :
+      ofProjectionKZero R B (β x) = α (ofProjectionKZero R A x) :=
+    congrArg Subtype.val ((AddMonoidHom.ofInjective hinj).apply_symm_apply _)
+  refine ⟨β, fun x hx ↦ ?_, hβ⟩
+  obtain ⟨y, hy, hyx⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
+  rwa [← hinj (hyx.trans (hβ x).symm)]
 
 section Unital
 
@@ -135,27 +159,6 @@ theorem mem_scale_iff_unitalEquiv_mem_scale {x : UnitizationKZero R U} :
   · obtain ⟨y, hy, rfl⟩ := mem_scale_iff.1 hx
     rwa [unitalEquiv_ofProjectionKZero]
   · exact mem_scale_iff.2 ⟨_, hx, ofProjectionKZero_unitalEquiv x⟩
-
-variable {B : Type*} [NonUnitalSemiring B] [StarRing B] [Module R B] [IsScalarTower R B B]
-  [SMulCommClass R B B] [StarModule R B]
-
-/-- Star homomorphisms from a unital star algebra to `B` induce the same map on `K₀` exactly when
-their composites with the inclusion of `B` in its unitization induce the same map on `K₀ᵖ`. -/
-theorem map_eq_map_iff {φ ψ : U →⋆ₙₐ[R] B} :
-    map φ = map ψ ↔
-      ProjectionKZero.map (NonUnitalStarRingHom.ofClass
-          ((Unitization.inrNonUnitalStarAlgHom R B).comp φ)) =
-        ProjectionKZero.map (NonUnitalStarRingHom.ofClass
-          ((Unitization.inrNonUnitalStarAlgHom R B).comp ψ)) := by
-  have h (φ : U →⋆ₙₐ[R] B) (x : ProjectionKZero U) :
-      ProjectionKZero.map (NonUnitalStarRingHom.ofClass
-        ((Unitization.inrNonUnitalStarAlgHom R B).comp φ)) x =
-        map φ (ofProjectionKZero R U x) := by
-    rw [map_ofProjectionKZero, coe_ofProjectionKZero, ProjectionKZero.map_map]
-    rfl
-  refine ⟨fun hφψ ↦ DFunLike.ext _ _ fun x ↦ by rw [h, h, hφψ],
-    fun hφψ ↦ DFunLike.ext _ _ fun x ↦ Subtype.ext ?_⟩
-  rw [← ofProjectionKZero_unitalEquiv x, ← h, ← h, hφψ]
 
 end Unital
 

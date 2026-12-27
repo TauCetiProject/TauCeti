@@ -43,6 +43,8 @@ homomorphism `K₀(A) → K₀(B)` through the unitization `Unitization.starMap 
 * `TauCeti.UnitizationKZero.augmentation_comp_map_starMap`: `K₀(ε)` is natural for unitized star
   homomorphisms.
 * `TauCeti.UnitizationKZero.inl_comp_map_starMap`: so is the scalar inclusion `K₀(ι)`.
+* `TauCeti.ProjectionMonoid.map_inr_injective`: the homomorphism `V(A) → V(A⁺)` of projection
+  monoids is injective.
 
 ## References
 
@@ -58,6 +60,13 @@ namespace TauCeti
 
 variable (R A : Type*) [CommSemiring R] [StarRing R] [NonUnitalSemiring A] [StarRing A]
   [Module R A] [IsScalarTower R A A] [SMulCommClass R A A] [StarModule R A]
+
+/-- The homomorphism `V(A) → V(A⁺)` induced by the inclusion of a nonunital star algebra `A` in its
+unitization is injective. -/
+theorem ProjectionMonoid.map_inr_injective :
+    Function.Injective (map (NonUnitalStarRingHom.ofClass
+      (Unitization.inrNonUnitalStarAlgHom R A))) :=
+  map_injective_of_mul_mem_range Unitization.inr_injective Unitization.mul_inr_mem_range
 
 namespace UnitizationKZero
 

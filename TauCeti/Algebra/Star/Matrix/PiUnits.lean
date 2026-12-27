@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.Pi
 public import TauCeti.Algebra.Star.Matrix.Units
 import TauCeti.Algebra.GroupWithZero.Pi
-import TauCeti.Data.Matrix.Basis
+import TauCeti.Algebra.Star.Basic
 
 /-!
 # `⋆`-homomorphisms out of a direct sum of matrix algebras
@@ -41,8 +41,8 @@ are matrix units.
   matrix units.
 * `TauCeti.isPiStarMatrixUnits_star_mul`: the matrix units `wₐ⋆ wᵦ` of a family of partial
   isometries.
-* `TauCeti.smulCommClass_of_starModule`: in a `⋆`-algebra, one of the two compatibilities of scalar
-  and algebra multiplication implies the other.
+* `TauCeti.IsPiStarMatrixUnits.lift_map_single`: every `⋆`-homomorphism out of the direct sum is the
+  lift of the images of the matrix units.
 -/
 
 public section
@@ -82,7 +82,7 @@ theorem isPiStarMatrixUnits_map_single [DecidableEq ι] [∀ i, Fintype (n i)]
 `w a * star (w a) = p i` and `p i * w a = w a` for `a` in the block `i`, and
 `w a * star (w b) = 0` for `a ≠ b`. Then the elements `star (w a) * w b`, for `a` and `b` in a
 common block, form a system of `⋆`-matrix units. -/
-theorem isPiStarMatrixUnits_star_mul [NonUnitalSemiring B] [StarRing B]
+theorem isPiStarMatrixUnits_star_mul [SemigroupWithZero B] [StarMul B]
     {w : (Σ i, n i) → B} {p : ι → B} (hw : ∀ a, w a * star (w a) = p a.1)
     (hne : ∀ a b, a ≠ b → w a * star (w b) = 0) (hp : ∀ a, p a.1 * w a = w a) :
     IsPiStarMatrixUnits fun i a b ↦ star (w ⟨i, a⟩) * w ⟨i, b⟩ where
@@ -95,11 +95,17 @@ theorem isPiStarMatrixUnits_star_mul [NonUnitalSemiring B] [StarRing B]
     rw [mul_assoc, ← mul_assoc (w _), hne _ _ fun h' ↦ h (congrArg Sigma.fst h'), zero_mul,
       mul_zero]
 
-/-- In a `⋆`-algebra `(r • a) * b = r • (a * b)` implies `a * (r • b) = r • (a * b)`. -/
-theorem smulCommClass_of_starModule (R B : Type*) [Star R] [Mul B] [StarMul B] [SMul R B]
-    [IsScalarTower R B B] [StarModule R B] : SMulCommClass R B B where
-  smul_comm r a b := star_injective (by
-    simp only [smul_eq_mul, star_smul, star_mul, smul_mul_assoc])
+/-- Two `⋆`-homomorphisms out of a finite direct sum of matrix algebras that agree on the matrix
+units are equal. -/
+theorem _root_.NonUnitalStarAlgHom.pi_matrix_ext [Finite ι] [DecidableEq ι] [∀ i, Fintype (n i)]
+    [∀ i, DecidableEq (n i)] [Semiring R] [Star R]
+    [NonUnitalNonAssocSemiring B] [DistribMulAction R B] [Star B]
+    {φ ψ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B}
+    (h : ∀ i a b, φ (Pi.single i (single a b 1)) = ψ (Pi.single i (single a b 1))) : φ = ψ := by
+  cases nonempty_fintype ι
+  ext x
+  rw [piMatrix_eq_sum_single x]
+  simp only [map_sum, map_smul, h]
 
 namespace IsPiStarMatrixUnits
 
@@ -140,18 +146,13 @@ theorem lift_single [DecidableEq ι] (hE : IsPiStarMatrixUnits E) (i : ι) (a b 
     Pi.single_eq_same, ← (hE.isStarMatrixUnits i).matrixHom_apply,
     IsStarMatrixUnits.matrixHom_single]
 
+/-- Every `⋆`-homomorphism out of a finite direct sum of matrix algebras is the lift of the images
+of the matrix units. -/
+@[simp]
+theorem lift_map_single [DecidableEq ι] (φ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B) :
+    (isPiStarMatrixUnits_map_single φ).lift R = φ :=
+  NonUnitalStarAlgHom.pi_matrix_ext fun i a b ↦ by rw [lift_single, one_smul]
+
 end IsPiStarMatrixUnits
 
 end TauCeti
-
-/-- Two `⋆`-homomorphisms out of a finite direct sum of matrix algebras that agree on the matrix
-units are equal. -/
-theorem NonUnitalStarAlgHom.pi_matrix_ext [Finite ι] [DecidableEq ι] [∀ i, Fintype (n i)]
-    [∀ i, DecidableEq (n i)] [Semiring R] [StarRing R]
-    [NonUnitalNonAssocSemiring B] [Module R B] [Star B]
-    {φ ψ : (∀ i, Matrix (n i) (n i) R) →⋆ₙₐ[R] B}
-    (h : ∀ i a b, φ (Pi.single i (single a b 1)) = ψ (Pi.single i (single a b 1))) : φ = ψ := by
-  cases nonempty_fintype ι
-  ext x
-  rw [piMatrix_eq_sum_single x]
-  simp only [map_sum, map_smul, h]

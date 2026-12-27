@@ -122,8 +122,22 @@ theorem piCongrRight_symm (e : ∀ i, A i ≃⋆ₐ[R] B i) :
     (piCongrRight e).symm = piCongrRight fun i ↦ (e i).symm :=
   (rfl)
 
+/-- The family of identities induces the identity. -/
+@[simp]
+theorem piCongrRight_refl : (piCongrRight fun i ↦ StarAlgEquiv.refl R (A i)) =
+    StarAlgEquiv.refl R (∀ i, A i) :=
+  (rfl)
+
+/-- `StarAlgEquiv.piCongrRight` is compatible with composition. -/
+@[simp]
+theorem piCongrRight_trans {C : ι → Type*} [∀ i, Add (C i)] [∀ i, Mul (C i)] [∀ i, SMul R (C i)]
+    [∀ i, Star (C i)] (e : ∀ i, A i ≃⋆ₐ[R] B i) (f : ∀ i, B i ≃⋆ₐ[R] C i) :
+    (piCongrRight e).trans (piCongrRight f) = piCongrRight fun i ↦ (e i).trans (f i) :=
+  (rfl)
+
 /-- `StarAlgEquiv.piCongrRight e` maps the elements supported at `i` to the elements supported at
 `i`. -/
+@[simp]
 theorem piCongrRight_single {R ι : Type*} [DecidableEq ι] {A B : ι → Type*}
     [∀ i, NonUnitalNonAssocSemiring (A i)] [∀ i, SMul R (A i)] [∀ i, Star (A i)]
     [∀ i, NonUnitalNonAssocSemiring (B i)] [∀ i, SMul R (B i)] [∀ i, Star (B i)]

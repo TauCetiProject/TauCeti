@@ -8,9 +8,8 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.Analysis.CStarAlgebra.FiniteDimensional.KZero
 public import TauCeti.LinearAlgebra.Matrix.ProjectionMonoid.Unitization.Scale
+import TauCeti.Algebra.Star.Matrix.PiUnits
 import TauCeti.Algebra.Star.Matrix.UnitaryConjugacy
-import TauCeti.Algebra.Star.Pi
-import TauCeti.Data.Matrix.StarLift
 
 /-!
 # Lifting `K₀`-maps out of finite-dimensional C⋆-algebras
@@ -69,38 +68,9 @@ variable {ι : Type*} {n : ι → Type*} [∀ i, Fintype (n i)]
 
 namespace ProjectionKZero
 
-private theorem eq_single {B : Type*} [Zero B] (Q : Matrix (Fin 1) (Fin 1) B) :
-    Q = Matrix.single 0 0 (Q 0 0) :=
-  Matrix.ext fun a b ↦ by
-    rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b, Matrix.single_apply_same]
-
 section Existence
 
 variable {B : Type*} [NonUnitalSemiring B] [StarRing B]
-
-/-- If the class of a projection of `B` is the sum of the classes of projections `q i` of `B`, each
-repeated once for every element of `n i`, then `B` contains partial isometries `w a`, one for each
-summand, with final projections the `q i` and orthogonal initial projections. -/
-private theorem exists_mul_star_eq_of_mem_scale [Fintype ι] (h : HasProjectionCancellation B)
-    {q : ι → B} (hq : ∀ i, IsStarProjection (q i))
-    (hs : ∑ a : Σ i, n i, GrothendieckAddGroup.of (ProjectionMonoid.mk
-      (Matrix.single (0 : Fin 1) (0 : Fin 1) (q a.1)) (isStarProjection_single_iff.2 (hq a.1))) ∈
-        scale B) :
-    ∃ w : (Σ i, n i) → B, (∀ a, w a * star (w a) = q a.1) ∧
-      (∀ a b, a ≠ b → w a * star (w b) = 0) ∧ ∀ a, q a.1 * w a = w a := by
-  classical
-  obtain ⟨P, hP, hPs⟩ := mem_scale_iff.1 hs
-  rw [← map_sum, ← ProjectionMonoid.mk_diagonal (fun a : Σ i, n i ↦ hq a.1),
-    of_mk_eq_of_mk_iff_of_hasProjectionCancellation h] at hPs
-  obtain ⟨v, -, hvq, hv⟩ := hPs.exists_mul_conjTranspose_mul_self_eq
-  have hvv (a b : Σ i, n i) :
-      v a 0 * star (v b 0) = diagonal (fun a : Σ i, n i ↦ q a.1) a b := by
-    rw [← hvq]
-    simp [Matrix.mul_apply]
-  refine ⟨fun a ↦ v a 0, fun a ↦ by rw [hvv, diagonal_apply_eq],
-    fun a b hab ↦ by rw [hvv, diagonal_apply_ne _ hab], fun a ↦ ?_⟩
-  have hva := congr_fun₂ hv a 0
-  rwa [hvq, diagonal_mul] at hva
 
 variable [Module ℂ B] [IsScalarTower ℂ B B] [StarModule ℂ B] [Finite ι]
 
@@ -126,13 +96,13 @@ theorem exists_map_eq_iff_mapsTo_scale (h : HasProjectionCancellation B)
     · exact ⟨0, .zero _, fun a ↦ isEmptyElim a⟩
     · obtain ⟨Q, hQ, hQα⟩ := mem_scale_iff.1 (hα (of_mk_mem_scale
         (isStarProjection_single_piSingle_single i a)))
-      obtain ⟨q, rfl⟩ : ∃ q, Q = Matrix.single 0 0 q := ⟨_, eq_single Q⟩
+      obtain ⟨q, rfl⟩ : ∃ q, Q = Matrix.single 0 0 q := ⟨_, eq_single_of_subsingleton Q 0 0⟩
       exact ⟨q, isStarProjection_single_iff.1 hQ, fun b ↦ by
         rw [ProjectionMonoid.mk_single_piSingle_single_eq i b a, hQα]⟩
   choose q hq hαq using hq
   have hs := hα (orderUnit_mem_scale _)
   simp_rw [orderUnit_eq_sum_of_mk_single, map_sum, hαq] at hs
-  obtain ⟨w, hw, hne, hqw⟩ := exists_mul_star_eq_of_mem_scale h hq hs
+  obtain ⟨w, hw, hne, hqw⟩ := exists_mul_star_eq_of_sum_mem_scale h (fun a : Σ i, n i ↦ hq a.1) hs
   -- The matrix units `star (w a) * w b` define the lift.
   let φ := ((isPiStarMatrixUnits_star_mul hw hne hqw).lift ℂ).comp
     (NonUnitalStarAlgHom.ofClass (StarAlgEquiv.piCongrRight fun i ↦
@@ -164,24 +134,6 @@ theorem exists_map_eq_iff [∀ i, DecidableEq (n i)] (h : HasProjectionCancellat
 
 end Existence
 
-section Projection
-
-variable {A B : Type*} [NonUnitalSemiring A] [StarRing A] [NonUnitalSemiring B] [StarRing B]
-
-/-- Under cancellation, if two star homomorphisms send the class of a projection `p` to the same
-class, then the images of `p` are equivalent. -/
-private theorem exists_star_mul_eq_of_map_eq (h : HasProjectionCancellation B) {f g : A →⋆ₙ+* B}
-    {p : A} (hp : IsStarProjection (Matrix.single (0 : Fin 1) (0 : Fin 1) p))
-    (hfg : map f (GrothendieckAddGroup.of (ProjectionMonoid.mk _ hp)) =
-      map g (GrothendieckAddGroup.of (ProjectionMonoid.mk _ hp))) :
-    ∃ v : B, star v * v = f p ∧ v * star v = g p := by
-  rw [map_of_mk, map_of_mk, of_mk_eq_of_mk_iff_of_hasProjectionCancellation h, Matrix.map_single,
-    Matrix.map_single, isMurrayVonNeumannEquivalent_single_iff] at hfg
-  obtain ⟨v, -, hv⟩ := hfg
-  exact ⟨v, hv⟩
-
-end Projection
-
 section Unital
 
 variable {B : Type*} [Ring B] [StarRing B] [Algebra ℂ B] [Finite ι]
@@ -202,29 +154,8 @@ theorem exists_starAlgHom_map_eq_iff [∀ i, DecidableEq (n i)] [StarModule ℂ 
     exact ⟨{ φ with
       map_one' := hφ
       commutes' := fun c ↦ by
-        simp [Algebra.algebraMap_eq_smul_one, hφ] }, rfl⟩
-
-omit [Algebra ℂ B] in
-/-- If `f` and `g` send `[1]` to the same class, then `1 - f 1` and `1 - g 1` are equivalent. -/
-private theorem exists_star_mul_eq_one_sub (h : HasProjectionCancellation B) {A : Type*}
-    [Semiring A] [StarRing A] {f g : A →⋆ₙ+* B} (hfg : map f (orderUnit A) = map g (orderUnit A)) :
-    ∃ w : B, star w * w = 1 - f 1 ∧ w * star w = 1 - g 1 := by
-  have hp (f : A →⋆ₙ+* B) : IsStarProjection ((1 : Matrix (Fin 1) (Fin 1) A).map f) :=
-    (IsStarProjection.one _).matrix_map f
-  have hs (f : A →⋆ₙ+* B) : 1 - (1 : Matrix (Fin 1) (Fin 1) A).map f =
-      Matrix.single 0 0 (1 - f 1) := by
-    rw [eq_single (1 - _), Matrix.sub_apply, Matrix.map_apply, Matrix.one_apply_eq,
-      Matrix.one_apply_eq]
-  -- `[1 - f 1] = [1] - f [1]`.
-  have h1 (f : A →⋆ₙ+* B) : GrothendieckAddGroup.of (ProjectionMonoid.mk _ (hp f).one_sub) =
-      orderUnit B - map f (orderUnit A) := by
-    rw [orderUnit_def, orderUnit_def, map_of_mk, ← ProjectionMonoid.mk_add_mk_one_sub (hp f),
-      map_add, add_sub_cancel_left]
-  have hw := (of_mk_eq_of_mk_iff_of_hasProjectionCancellation h (hp f).one_sub (hp g).one_sub).1
-    (by rw [h1, h1, hfg])
-  rw [hs, hs, isMurrayVonNeumannEquivalent_single_iff] at hw
-  obtain ⟨w, -, hw⟩ := hw
-  exact ⟨w, hw⟩
+        simp [Algebra.algebraMap_eq_smul_one, hφ] },
+      congrArg map (NonUnitalStarRingHom.ext fun _ ↦ rfl)⟩
 
 /-- **Uniqueness.** Let `B` be unital with projection cancellation. Two `⋆`-homomorphisms
 `(∀ i, CStarMatrix (n i) (n i) ℂ) → B`, not necessarily unital, induce the same map on `K₀` exactly
@@ -236,10 +167,10 @@ theorem map_eq_map_iff_exists_mem_unitary (h : HasProjectionCancellation B)
   classical
   constructor
   · intro hφψ
-    have hv (i : ι) (a : n i) := exists_star_mul_eq_of_map_eq h
+    have hv (i : ι) (a : n i) := exists_star_mul_self_eq_of_map_of_mk_eq h
       (isStarProjection_single_piSingle_single i a) (DFunLike.congr_fun hφψ _)
     have hw := DFunLike.congr_fun hφψ (orderUnit _)
-    obtain ⟨w, hwφ, hwψ⟩ := exists_star_mul_eq_one_sub h hw
+    obtain ⟨w, hwφ, hwψ⟩ := exists_star_mul_self_eq_one_sub_of_map_orderUnit_eq h hw
     let e := StarAlgEquiv.piCongrRight fun i ↦
       CStarMatrix.ofMatrixStarAlgEquiv (n := n i) (A := ℂ)
     obtain ⟨u, hu, huφ⟩ := NonUnitalStarAlgHom.exists_mem_unitary_mul_map_pi_mul_star_eq
@@ -260,33 +191,6 @@ namespace UnitizationKZero
 
 variable {B : Type*} [NonUnitalRing B] [StarRing B] [Module ℂ B] [IsScalarTower ℂ B B]
   [SMulCommClass ℂ B B] [StarModule ℂ B]
-
-/-- If the scale generates `K₀ᵖ(A)` and `B⁺` has cancellation, then a homomorphism `K₀(A) → K₀(B)`
-mapping the scale into the scale restricts to a homomorphism `K₀ᵖ(A) → K₀ᵖ(B)` with the same
-property. -/
-private theorem exists_ofProjectionKZero_eq {A : Type*} [NonUnitalSemiring A] [StarRing A]
-    [Module ℂ A] [IsScalarTower ℂ A A] [SMulCommClass ℂ A A] [StarModule ℂ A]
-    (hA : AddSubgroup.closure (ProjectionKZero.scale A) = ⊤)
-    (h : HasProjectionCancellation (Unitization ℂ B))
-    {α : UnitizationKZero ℂ A →+ UnitizationKZero ℂ B}
-    (hα : Set.MapsTo α (scale ℂ A) (scale ℂ B)) :
-    ∃ β : ProjectionKZero A →+ ProjectionKZero B,
-      Set.MapsTo β (ProjectionKZero.scale A) (ProjectionKZero.scale B) ∧
-        ∀ x, ofProjectionKZero ℂ B (β x) = α (ofProjectionKZero ℂ A x) := by
-  have hinj := ofProjectionKZero_injective ℂ h
-  have hle : ⊤ ≤ (ofProjectionKZero ℂ B).range.comap (α.comp (ofProjectionKZero ℂ A)) := by
-    rw [← hA, AddSubgroup.closure_le]
-    intro x hx
-    obtain ⟨y, -, hy⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
-    exact ⟨y, hy⟩
-  let β := (AddMonoidHom.ofInjective hinj).symm.toAddMonoidHom.comp
-    ((α.comp (ofProjectionKZero ℂ A)).codRestrict _ fun x ↦ hle (AddSubgroup.mem_top x))
-  have hβ (x : ProjectionKZero A) :
-      ofProjectionKZero ℂ B (β x) = α (ofProjectionKZero ℂ A x) :=
-    congrArg Subtype.val ((AddMonoidHom.ofInjective hinj).apply_symm_apply _)
-  refine ⟨β, fun x hx ↦ ?_, hβ⟩
-  obtain ⟨y, hy, hyx⟩ := mem_scale_iff.1 (hα (ofProjectionKZero_mem_scale hx))
-  rwa [← hinj (hyx.trans (hβ x).symm)]
 
 variable [Finite ι]
 
@@ -314,7 +218,8 @@ theorem map_eq_map_iff_exists_mem_unitary (h : HasProjectionCancellation (Unitiz
     {φ ψ : (∀ i, CStarMatrix (n i) (n i) ℂ) →⋆ₙₐ[ℂ] B} :
     map φ = map ψ ↔ ∃ u ∈ unitary (Unitization ℂ B), ∀ x, u * φ x * star u = ψ x := by
   classical
-  exact map_eq_map_iff.trans (ProjectionKZero.map_eq_map_iff_exists_mem_unitary h)
+  rw [map_eq_map_iff, ProjectionKZero.map_eq_map_iff_exists_mem_unitary h]
+  simp only [NonUnitalStarAlgHom.comp_apply, Unitization.inrNonUnitalStarAlgHom_apply]
 
 end UnitizationKZero
 
