@@ -92,47 +92,43 @@ variable {F : Type*} [NormedDivisionRing F] [Fact D.N.Prime] [NormedAlgebra ℚ_
 local notation "Σ_N" =>
   ((D.conjInducedLevelPlaces ι : Finset (HeightOneSpectrum (𝓞 E))) : Set (HeightOneSpectrum (𝓞 E)))
 
-/-- At a place `w` of `Σ_N`, the residue field of `𝒪_w` is `ℤ/N`: it is the residue field
-`𝒪_E / w`, which has `N` elements. -/
+/-- At a place `w` of `Σ_N`, the residue field of `𝒪_w` is `ℤ/N`: reduction identifies `ℤ/N`
+with `𝒪_E / w`, as `levelPrimeResidueEquiv` does at the places of the level factor, and
+`𝒪_E / w` is the residue field of the completion. The places of `Σ_N`, chosen through `ι`, need
+not contain the level factor `πN`, so `levelPrimeResidueEquiv` does not apply to them. -/
 def levelPrimeResidueFieldEquiv (w : Σ_N) :
-    IsLocalRing.ResidueField (w.val.adicCompletionIntegers E) ≃+* ZMod D.N :=
+    ZMod D.N ≃+* IsLocalRing.ResidueField (w.val.adicCompletionIntegers E) :=
   haveI := liesOver_of_mem_conjInducedLevelPlaces (Finset.mem_coe.mp w.property)
-  (w.val.residueFieldEquivAdicCompletionIntegers (K := E)).symm.trans
-    (w.val.asIdeal.zmodEquivQuotientOfNcardPrimesOverEqFinrank D.ncard_primesOver_levelPrime).symm
+  (w.val.asIdeal.zmodEquivQuotientOfNcardPrimesOverEqFinrank D.ncard_primesOver_levelPrime).trans
+    (w.val.residueFieldEquivAdicCompletionIntegers (K := E))
 
 /-- The reduction `∏_{w ∈ Σ_N} 𝒪_w → (ℤ/N)^{Σ_N}`: at each place `w` of `Σ_N`, the residue of
 the component at `w`, read in `ℤ/N`. -/
 def levelPrimeReduction : piIntegers E Σ_N →+* (Σ_N → ZMod D.N) :=
-  (RingEquiv.piCongrRight (D.levelPrimeResidueFieldEquiv ι)).toRingHom.comp
+  (RingEquiv.piCongrRight fun w ↦ (D.levelPrimeResidueFieldEquiv ι w).symm).toRingHom.comp
     (piIntegersResidue E Σ_N)
 
 /-- The reduction at `Σ_N` is the reduction to the residue fields `piIntegersResidue`, read in
 `ℤ/N`. -/
 theorem levelPrimeReduction_apply (y : piIntegers E Σ_N) (w : Σ_N) :
     D.levelPrimeReduction ι y w =
-      D.levelPrimeResidueFieldEquiv ι w (piIntegersResidue E Σ_N y w) := by
+      (D.levelPrimeResidueFieldEquiv ι w).symm (piIntegersResidue E Σ_N y w) := by
   simp [levelPrimeReduction]
 
 /-- The reduction at `Σ_N` is surjective. -/
 theorem levelPrimeReduction_surjective : Function.Surjective (D.levelPrimeReduction ι) := by
   intro c
-  obtain ⟨y, hy⟩ :=
-    piIntegersResidue_surjective ((RingEquiv.piCongrRight (D.levelPrimeResidueFieldEquiv ι)).symm c)
-  refine ⟨y, ?_⟩
-  rw [levelPrimeReduction, RingHom.comp_apply, hy]
-  exact (RingEquiv.piCongrRight _).apply_symm_apply c
+  obtain ⟨y, hy⟩ := piIntegersResidue_surjective fun w ↦ D.levelPrimeResidueFieldEquiv ι w (c w)
+  refine ⟨y, funext fun w ↦ ?_⟩
+  rw [levelPrimeReduction_apply, hy, RingEquiv.symm_apply_apply]
 
 /-- The reduction at `Σ_N` reflects units, each `𝒪_w` being local. -/
 instance : IsLocalHom (D.levelPrimeReduction ι) where
-  map_nonunit _ hy := isUnit_of_isUnit_piIntegersResidue <|
-    (MulEquiv.isUnit_map (RingEquiv.piCongrRight (D.levelPrimeResidueFieldEquiv ι))).mp hy
-
-/-- The integers `∏_{w ∈ Σ_N} 𝒪_w` act on `∏_{w ∈ Σ_N} E_w` by inclusion. -/
-instance : Algebra (piIntegers E Σ_N) (∀ w : Σ_N, w.val.adicCompletion E) :=
-  Algebra.ofSubsemiring (piIntegers E Σ_N)
+  map_nonunit _ hy := isUnit_of_isUnit_piIntegersResidue <| (MulEquiv.isUnit_map
+    (RingEquiv.piCongrRight fun w ↦ (D.levelPrimeResidueFieldEquiv ι w).symm)).mp hy
 
 /-- The embedding `GL_{n₀}(∏_{w ∈ Σ_N} E_w) → G_f` at the split places `Σ_N`, conjugated by the
-base point `δ₀ = levelLatticeShift Σ_N l`: a matrix `a` goes to `δ₀ ι_{Σ_N}(a) δ₀⁻¹`, so `a` is read
+base point `δ₀ = levelLatticeShift Σ_N l`: a matrix `a` goes to `δ₀ i_{Σ_N}(a) δ₀⁻¹`, so `a` is read
 in a basis of the lattice `L₀ = δ₀ 𝒪^{n₀}` at `Σ_N`. -/
 def levelPrimeEmbed :
     GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E) →* finiteAdelicUnitaryGroup E (Fin n₀) :=
@@ -141,7 +137,7 @@ def levelPrimeEmbed :
       fun _ hw ↦ Finset.mem_coe.not.mpr
         (conjPlace_notMem_conjInducedLevelPlaces (Finset.mem_coe.mp hw)))
 
-/-- The embedding at `Σ_N` in a basis of `L₀` is `a ↦ δ₀ ι_{Σ_N}(a) δ₀⁻¹`. -/
+/-- The embedding at `Σ_N` in a basis of `L₀` is `a ↦ δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
 theorem levelPrimeEmbed_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E)) :
     D.levelPrimeEmbed ι a =
       D.levelLatticeShift (D.conjInducedLevelPlaces ι) D.sourceRow *
@@ -194,7 +190,7 @@ def levelPrimeFormRep : Representation ℂ (GL (Fin n₀) (∀ w : Σ_N, w.val.a
   (Representation.coind (X₀).finiteRationalEmbedding ((X₀).coefficientRep D.sourceWeightRep)).comp
     (D.levelPrimeEmbed ι)
 
-/-- A matrix `a` at `Σ_N` acts on forms on `X₀` by right translation by `δ₀ ι_{Σ_N}(a) δ₀⁻¹`. -/
+/-- A matrix `a` at `Σ_N` acts on forms on `X₀` by right translation by `δ₀ i_{Σ_N}(a) δ₀⁻¹`. -/
 @[simp]
 theorem levelPrimeFormRep_apply_apply (a : GL (Fin n₀) (∀ w : Σ_N, w.val.adicCompletion E))
     (φ : Representation.coindV (X₀).finiteRationalEmbedding
@@ -206,7 +202,7 @@ open Classical in
 /-- **The operator `Up` at the level prime** on the forms on `X₀`:
 `Up = π(diag(1, …, 1, N⁻¹)) ∑_y ψ_N(y_l) π(g_y)`, where `π` is the action of `GL` at `Σ_N` in a
 basis of `L₀`, `N⁻¹` sits at the marked row `l`, `g` is the chosen `Up`-family and `y` runs over
-the vectors of `(ℤ/N)^{Σ_N}` whose marked entry is a unit. -/
+the vectors of `((ℤ/N)^{Σ_N})^{n₀}` whose marked entry `y_l` is a unit. -/
 def levelPrimeUp (W : WeilData (P.hostCMType (22 * D.e))) :
     Module.End ℂ (Representation.coindV (X₀).finiteRationalEmbedding
       ((X₀).coefficientRep D.sourceWeightRep)) :=
