@@ -74,7 +74,7 @@ theorem regularizedGaussHGFun_div_ode (a c : ℂ) {t z : ℂ} (hz : ‖z‖ < �
 /-- **Confluence of the equations.** The three terms of the rescaled Gauss equation
 converge locally uniformly to the corresponding terms of Kummer's equation as the
 real upper parameter tends to positive infinity. -/
-theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_ode (a c : ℂ) :
+theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_ode_terms_atTop (a c : ℂ) :
     TendstoLocallyUniformly (fun (t : ℝ) (z : ℂ) ↦
       let w := fun u ↦ regularizedGaussHGFun a t c (u / t)
       (z * (1 - (t : ℂ)⁻¹ * z) * deriv^[2] w z,
@@ -103,7 +103,7 @@ theorem tendstoLocallyUniformly_regularizedGaussHGFun_div_ode (a c : ℂ) :
 
 /-- The residual of the confluent family in the coordinate `x = 1/z`. The leading
 coefficient becomes `x² (x - ε)`, including for Kummer's equation (`ε = 0`). -/
-theorem rescaledGaussEquation_comp_inv (a c ε : ℂ) {x : ℂ} (hx : x ≠ 0)
+theorem rescaledGaussEquation_residual_comp_inv (a c ε : ℂ) {x : ℂ} (hx : x ≠ 0)
     {w : ℂ → ℂ} (hw : DifferentiableAt ℂ (deriv w) x⁻¹) :
     let v := fun u ↦ w u⁻¹
     x ^ 2 * (x - ε) * deriv^[2] v x +
@@ -190,7 +190,7 @@ theorem tendsto_rescaledGaussEquation_indicial_zero (a c ε ρ : ℂ) :
 /-- For all sufficiently small nonzero `ε`, the first-derivative coefficient in the
 monic reciprocal equation has simple poles precisely at `0` and `ε`. This excludes
 cancellation of either pole as the two points approach one another. -/
-theorem eventually_meromorphicOrderAt_rescaledGaussEquation_firstCoeff_reciprocal_eq_neg_one_iff
+theorem eventually_meromorphicOrderAt_rescaledGaussEquation_firstCoeff_infinity_eq_neg_one_iff
     (a c : ℂ) :
     ∀ᶠ ε : ℂ in 𝓝[≠] 0, ∀ p : ℂ,
       meromorphicOrderAt (fun x ↦ ((2 - c) * x + 1 + (a - 1) * ε) / (x * (x - ε))) p =
