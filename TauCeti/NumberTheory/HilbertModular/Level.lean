@@ -15,6 +15,7 @@ public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Extension
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TotallyDisconnected
 import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
+import TauCeti.Topology.Homeomorph.IsEmbedding
 
 /-!
 # Finite adelic levels of the Hilbert group
@@ -77,8 +78,7 @@ theorem finiteAdelicPointsEquiv_finiteDiagonal
       GeneralLinearGroup.map (algebraMap F 𝔸ᶠ[F])
         (GeneralLinear.pointsMulEquiv 2 (basePointsMulEquiv ℚ F _ x)) := by
   rw [finiteAdelicPointsEquiv_apply, finiteAdelicPointsContinuousMulEquiv_finiteDiagonal,
-    finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue]
-  rfl
+    finiteDiagonal_def, GeneralLinear.pointsMulEquiv_mapValue, Algebra.toRingHom_ofId]
 
 /-- The homomorphism on finite adelic points induced by restriction of scalars of the
 determinant, expressed as a finite idele via the multiplicative group comparison. -/
@@ -111,6 +111,12 @@ theorem finiteAdelicDet_apply (x) :
     rw [GeneralLinear.determinantPoints_apply_apply, BialgHom.mapDomain_apply_apply]
   rw [finiteAdelicDet_def, finiteAdelicPointsContinuousMulEquiv_mapDomain_mapBialgHom, h,
     GeneralLinear.pointsMulEquiv_determinantPoints, finiteAdelicPointsEquiv_apply]
+
+/-- The restricted determinant is continuous for the finite idele topology. -/
+@[continuity, fun_prop]
+theorem continuous_finiteAdelicDet : Continuous (finiteAdelicDet F) :=
+  (GeneralLinearGroup.continuous_det.comp (finiteAdelicPointsEquiv F).continuous).congr
+    fun x ↦ (finiteAdelicDet_apply F x).symm
 
 /-- The finite adelic Hilbert subgroup with determinant in the scalar finite ideles. -/
 noncomputable def finiteAdelicStar : Subgroup (GL (Fin 2) 𝔸ᶠ[F]) :=
@@ -161,11 +167,12 @@ noncomputable def finiteAdelicStarEquiv :
     (Topology.IsClosedEmbedding.units_map (f := (finiteAdeleExtension (𝓞 ℚ) ℚ (𝓞 F) F).toMonoidHom)
       (isClosedEmbedding_finiteAdeleExtension ℚ F)).isEmbedding
   let e := finiteAdelicPointsEquiv F
-  have h (g : finiteAdelicStar F) : ∃ t, i t = g.val.det :=
-    (mem_finiteAdelicStar_iff F).mp g.property
-  choose t ht using h
-  have ct : Continuous t := hi.continuous_iff.mpr
-    ((GeneralLinearGroup.continuous_det.comp continuous_subtypeVal).congr fun g ↦ (ht g).symm)
+  let d (g : finiteAdelicStar F) : Set.range i :=
+    ⟨g.val.det, (mem_finiteAdelicStar_iff F).mp g.property⟩
+  let t := hi.toHomeomorph.symm ∘ d
+  have ht (g) : i (t g) = g.val.det := hi.apply_toHomeomorph_symm (d g)
+  have ct : Continuous t := hi.toHomeomorph.symm.continuous.comp
+    ((GeneralLinearGroup.continuous_det.comp continuous_subtypeVal).subtype_mk _)
   refine
     { toFun := fun x ↦ ⟨e x.val.1, (mem_finiteAdelicStar_iff F).mpr
         ⟨x.val.2, ((mem_finiteAdelicStarFiber_iff F).mp x.property).symm⟩⟩
@@ -203,6 +210,7 @@ theorem map_finiteAdelicStarEquiv_symm_apply_snd (g : finiteAdelicStar F) :
   exact h.symm
 
 /-- Intersecting with `GL₂(F)` recovers exactly the matrices of rational determinant. -/
+@[simp]
 theorem comap_finiteAdelicStar :
     (finiteAdelicStar F).comap (GeneralLinearGroup.map (algebraMap F 𝔸ᶠ[F])) =
       detSubgroup (Fin 2) (Units.map (algebraMap ℚ F).toMonoidHom).range := by

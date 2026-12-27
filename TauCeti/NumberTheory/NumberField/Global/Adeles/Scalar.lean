@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FiniteBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.TensorProduct.Lift
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Scalar finite adeles
@@ -58,6 +59,8 @@ theorem isClosedEmbedding_finiteAdeleExtension :
   exact hp.isClosedEmbedding p.continuous (continuous_finiteAdeleExtension ..)
 
 /-- A diagonal element of `L` is a scalar finite adele exactly when it comes from `K`. -/
+-- Simplify diagonal membership before the generic range rules introduce existential witnesses.
+@[simp↓]
 theorem algebraMap_mem_range_finiteAdeleExtension_iff (x : L) :
     algebraMap L 𝔸ᶠ[L] x ∈ Set.range (finiteAdeleExtension (𝓞 K) K (𝓞 L) L) ↔
       x ∈ Set.range (algebraMap K L) := by
@@ -73,18 +76,15 @@ theorem algebraMap_mem_range_finiteAdeleExtension_iff (x : L) :
 
 /-- A principal finite idele of `L` extends a finite idele of `K` exactly when its generator
 comes from `Kˣ`. -/
+@[simp↓]
 theorem units_map_algebraMap_mem_range_finiteAdeleExtension_iff (x : Lˣ) :
     Units.map (algebraMap L 𝔸ᶠ[L]) x ∈
         (Units.map (finiteAdeleExtension (𝓞 K) K (𝓞 L) L).toMonoidHom).range ↔
       x ∈ (Units.map (algebraMap K L).toMonoidHom).range := by
   constructor
   · rintro ⟨a, ha⟩
-    obtain ⟨b, hb⟩ := (algebraMap_mem_range_finiteAdeleExtension_iff K L x).mp
-      ⟨a.val, congrArg Units.val ha⟩
-    have h : b ≠ 0 := by
-      rintro rfl
-      exact x.ne_zero (hb.symm.trans (map_zero _))
-    exact ⟨Units.mk0 b h, Units.ext hb⟩
+    exact (mem_range_iff_exists_units_map_eq (algebraMap K L) x).mp
+      ((algebraMap_mem_range_finiteAdeleExtension_iff K L x).mp ⟨a.val, congrArg Units.val ha⟩)
   · rintro ⟨b, rfl⟩
     exact ⟨Units.map (algebraMap K 𝔸ᶠ[K]).toMonoidHom b,
       Units.ext (finiteAdeleExtension_algebraMap (𝓞 K) K (𝓞 L) L b)⟩
