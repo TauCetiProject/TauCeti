@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.CategoryTheory.Sites.Canonical
 public import TauCeti.CategoryTheory.Sites.EpiMono
@@ -116,39 +117,15 @@ theorem quotientSheaf.isKernelPair_toPullbackMap [IsEquivalenceRelation t₁ s�
   have k₂ := quotientSheaf.kernelPair.{w} (J := J) ‹IsEquivalenceRelation t₂ s₂›
   have hW' := hW.map J.uliftYoneda.{w}
   have hR := hR'.map J.uliftYoneda.{w}
-  refine IsPullback.mk' (pullback.hom_ext ?_ ?_) (fun X m m' ht hs ↦ ?_) (fun X x y h ↦ ?_)
-  · simp only [Category.assoc, quotientSheaf.toPullbackMap_fst, ← Functor.map_comp_assoc]
-    exact quotientSheaf.uliftYoneda_map_π_eq_of_factor (J := J) ρ₁ ht'₁.symm hs'₁.symm
-  · simp only [Category.assoc, quotientSheaf.toPullbackMap_snd, ← Functor.map_comp_assoc]
-    exact quotientSheaf.uliftYoneda_map_π_eq_of_factor (J := J) ρ₂ ht'₂.symm hs'₂.symm
-  · refine hR.hom_ext (k₁.hom_ext ?_ ?_) (k₂.hom_ext ?_ ?_)
-    · simpa only [Category.assoc, ← Functor.map_comp, ht'₁] using ht =≫ J.uliftYoneda.{w}.map u₁
-    · simpa only [Category.assoc, ← Functor.map_comp, hs'₁] using hs =≫ J.uliftYoneda.{w}.map u₁
-    · simpa only [Category.assoc, ← Functor.map_comp, ht'₂] using ht =≫ J.uliftYoneda.{w}.map u₂
-    · simpa only [Category.assoc, ← Functor.map_comp, hs'₂] using hs =≫ J.uliftYoneda.{w}.map u₂
-  · have h₁ := h =≫ pullback.fst _ _
-    have h₂ := h =≫ pullback.snd _ _
-    simp only [Category.assoc, quotientSheaf.toPullbackMap_fst,
-      quotientSheaf.toPullbackMap_snd] at h₁ h₂
-    rw [← Category.assoc, ← Category.assoc] at h₁ h₂
-    let l₁ := IsPullback.lift k₁ _ _ h₁
-    let l₂ := IsPullback.lift k₂ _ _ h₂
-    have hl : l₁ ≫ J.uliftYoneda.{w}.map r₁ = l₂ ≫ J.uliftYoneda.{w}.map r₂ := by
-      refine JointlyMono₂.right_cancellation (p₁ := J.uliftYoneda.{w}.map tV)
-        (p₂ := J.uliftYoneda.{w}.map sV) _ _ ?_ ?_
-      · simp only [l₁, l₂, Category.assoc, ← Functor.map_comp, ht₁, ht₂]
-        simp only [Functor.map_comp, IsPullback.lift_fst_assoc, Category.assoc, hW'.w]
-      · simp only [l₁, l₂, Category.assoc, ← Functor.map_comp, hs₁, hs₂]
-        simp only [Functor.map_comp, IsPullback.lift_snd_assoc, Category.assoc, hW'.w]
-    refine ⟨hR.lift l₁ l₂ hl, hW'.hom_ext ?_ ?_, hW'.hom_ext ?_ ?_⟩
-    · rw [Category.assoc, ← Functor.map_comp, ht'₁, Functor.map_comp, IsPullback.lift_fst_assoc]
-      exact IsPullback.lift_fst k₁ _ _ _
-    · rw [Category.assoc, ← Functor.map_comp, ht'₂, Functor.map_comp, IsPullback.lift_snd_assoc]
-      exact IsPullback.lift_fst k₂ _ _ _
-    · rw [Category.assoc, ← Functor.map_comp, hs'₁, Functor.map_comp, IsPullback.lift_fst_assoc]
-      exact IsPullback.lift_snd k₁ _ _ _
-    · rw [Category.assoc, ← Functor.map_comp, hs'₂, Functor.map_comp, IsPullback.lift_snd_assoc]
-      exact IsPullback.lift_snd k₂ _ _ _
+  exact IsKernelPair.pullbackLift k₁ k₂ hW' hR
+    (by rw [← Functor.map_comp, ← Functor.map_comp, ht₁])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, ht₂])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs₁])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs₂])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, ht'₁])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, ht'₂])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'₁])
+    (by rw [← Functor.map_comp, ← Functor.map_comp, hs'₂]) _
 
 section Iso
 
