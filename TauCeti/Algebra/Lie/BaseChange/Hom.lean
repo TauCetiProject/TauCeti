@@ -224,6 +224,11 @@ theorem baseChange_tmul (e : L ≃ₗ⁅R⁆ L') (a : A) (x : L) :
     baseChange A e (a ⊗ₜ[R] x) = a ⊗ₜ[R] e x :=
   (rfl)
 
+/-- The extension of scalars of an isomorphism acts as that of the underlying linear map. -/
+theorem baseChange_apply (e : L ≃ₗ⁅R⁆ L') (x : A ⊗[R] L) :
+    baseChange A e x = (e : L →ₗ[R] L').baseChange A x :=
+  (rfl)
+
 @[simp]
 theorem toLieHom_baseChange (e : L ≃ₗ⁅R⁆ L') :
     (baseChange A e).toLieHom = LieHom.baseChange A (e : L →ₗ⁅R⁆ L') :=
