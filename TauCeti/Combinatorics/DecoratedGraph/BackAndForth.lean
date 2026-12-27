@@ -26,6 +26,8 @@ an automorphism.
 
 * `TauCeti.DecoratedGraph.isExtensionPair_of_isRado`: every decorated graph, at `ℓ = 2` with the
   reciprocity law, forms an extension pair with a Rado graph.
+* `TauCeti.DecoratedGraph.exists_equiv_extending_of_isRado`: every finitely generated partial
+  equivalence between two countable Rado graphs lies below an equivalence of the encoded structures.
 * `TauCeti.DecoratedGraph.exists_iso_extending_of_isRado`: an injective map from a finite set of
   vertices of a countable Rado graph to another that preserves all decorations among them extends to
   an isomorphism.
@@ -172,6 +174,23 @@ end OnePoint
 
 /-! ### Back and forth -/
 
+/-- **Finite partial isomorphisms between countable Rado graphs extend to equivalences.** Every
+finitely generated partial equivalence `g` between the encodings of two countable Rado graphs `Φ`
+and `Ψ` lies below some equivalence of the encoded structures. With `Ψ = Φ` this is the homogeneity
+of a countable Rado graph. -/
+theorem exists_equiv_extending_of_isRado [Countable V] [Countable W]
+    {Φ : DecoratedGraph ℓ L V level} {Ψ : DecoratedGraph ℓ L W level'} (hΦ : Φ.IsRado)
+    (hΨ : Ψ.IsRado) (g : @FGEquiv (language ℓ) V W Φ.toStructure Ψ.toStructure) :
+    ∃ e : @Language.Equiv (language ℓ) V W Φ.toStructure Ψ.toStructure,
+      @LE.le _ (@PartialEquiv.instLE (language ℓ) V W Φ.toStructure Ψ.toStructure) g.val
+        (@Embedding.toPartialEquiv (language ℓ) V W Φ.toStructure Ψ.toStructure
+          (@Language.Equiv.toEmbedding (language ℓ) V W Φ.toStructure Ψ.toStructure e)) :=
+  let := Φ.toStructure
+  let := Ψ.toStructure
+  equiv_between_cg cg_of_countable cg_of_countable g
+    (isExtensionPair_of_isRado hΨ Φ ((isRado_def Φ).1 hΦ).1)
+    (isExtensionPair_of_isRado hΦ Ψ ((isRado_def Ψ).1 hΨ).1)
+
 /-- **Finite partial isomorphisms between countable Rado graphs extend to isomorphisms.** If `φ` is
 an injective map from a finite set `S` of vertices of `Φ` to the vertices of `Ψ` that preserves
 levels, units and all labels at and among the points of `S`, then some isomorphism `Φ ≅ Ψ` agrees
@@ -192,9 +211,7 @@ theorem exists_iso_extending_of_isRado [Countable V] [Countable W]
     Subtype.ext (congrArg Subtype.val (hφ hxy) :)
   let F := hk.toEmbedding hinj
   let g : (language ℓ).FGEquiv V W := ⟨⟨_, _, F.equivRange⟩, fg_closure hS⟩
-  obtain ⟨f, hf⟩ := equiv_between_cg cg_of_countable cg_of_countable g
-    (isExtensionPair_of_isRado hΨ Φ ((isRado_def Φ).1 hΦ).1)
-    (isExtensionPair_of_isRado hΦ Ψ ((isRado_def Ψ).1 hΨ).1)
+  obtain ⟨f, hf⟩ := exists_equiv_extending_of_isRado hΦ hΨ g
   refine ⟨Iso.toLanguageEquiv.symm f, fun s => ?_⟩
   have h1 := DFunLike.congr_fun (PartialEquiv.subtype_toEquiv_inclusion hf)
     ⟨s, (hmem s).2 s.property⟩
