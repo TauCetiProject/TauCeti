@@ -59,6 +59,8 @@ degenerates: `P(l)` and `Z(l)` are everything and `U(l)` is trivial.
   constant coefficient of the conjugate is the counit.
 * `TauCeti.Cocharacter.toConv_aeval_unit_comp_extend`: the extension over `t = 0` of the conjugates
   of a point has the value `l(u) · g · l(u)⁻¹` at each unit `u`.
+* `TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`: for a point of `P(l)(A)`
+  and a unit `u` of an `A`-algebra that comes from `A`, that value comes from an `A`-valued point.
 * `TauCeti.Cocharacter.limit_of_mem_levi` and `TauCeti.Cocharacter.limit_mem_levi`: the limit is
   a retraction of the dynamic parabolic onto its Levi subgroup.
 * `TauCeti.Cocharacter.coeff_coeff_conjugate_conjugate`: the cocycle identity for conjugation by
@@ -129,6 +131,15 @@ theorem _root_.BialgHom.mapValue_laurentEval_conjugate (u : Aˣ) (g : WithConv (
     simp [e]
   rw [hu, hc]
   simp
+
+/-- The value of `l(u) g l(u)⁻¹` on the function `h` is the Laurent polynomial `h(l(T) g l(T)⁻¹)`
+evaluated at `u`. -/
+theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_apply (u : Aˣ) (g : WithConv (H →ₐ[R] A))
+    (h : H) :
+    (pointsHom A l u * g * (pointsHom A l u)⁻¹).ofConv h =
+      laurentEval u ((conjugate A l g).ofConv h) := by
+  rw [← l.mapValue_laurentEval_conjugate u g, AlgHom.mapValue_apply, ofConv_toConv,
+    AlgHom.comp_apply, AlgHom.restrictScalars_apply]
 
 /-- Evaluating generic conjugation at the Laurent parameter one recovers the original point. -/
 theorem mapValue_laurentEval_one_conjugate (g : WithConv (H →ₐ[R] A)) :
@@ -411,6 +422,23 @@ theorem unipotent_le_comap : unipotent A l ≤ (unipotent B l).comap (AlgHom.map
   rw [← mapValue_limit φ ⟨g, hgP⟩, hg1, map_one]
 
 end Functoriality
+
+/-- If `g ∈ G(A)` lies in the dynamic parabolic `P(l)` and the unit `t` of `B` comes from `A`, then
+`l(t) g l(t)⁻¹` comes from `G(A)`: it is the value at `t` of the extension of the conjugates of `g`
+over the origin. -/
+theorem pointsHom_mul_mul_inv_mem_range_of_mem_parabolic [Algebra A B] [IsScalarTower R A B]
+    {ϖ : A} {t : Bˣ} (ht : algebraMap A B ϖ = t) {g : WithConv (H →ₐ[R] A)}
+    (hg : g ∈ parabolic A l) :
+    pointsHom B l t * AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g * (pointsHom B l t)⁻¹ ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range := by
+  let φ := IsScalarTower.toAlgHom R A B
+  have h := toConv_aeval_unit_comp_extend ⟨_, parabolic_le_comap φ hg⟩ t
+  rw [← AlgHom.mapValue_apply, extend_mapValue φ ⟨g, hg⟩, AlgHom.mapValue_mapValue] at h
+  rw [← h]
+  refine ⟨AlgHom.mapValue ((Polynomial.aeval ϖ).restrictScalars R) (extend A l ⟨g, hg⟩), ?_⟩
+  rw [AlgHom.mapValue_mapValue]
+  refine congrArg (fun ψ ↦ AlgHom.mapValue ψ _) (AlgHom.ext fun p ↦ ?_)
+  simp [φ, ← ht, Polynomial.aeval_def]
 
 /-- Constant points of the Levi subgroup are Laurent-valued points of the Levi subgroup. -/
 theorem constPoint_mem_levi {g : WithConv (H →ₐ[R] A)} (hg : g ∈ levi A l) :

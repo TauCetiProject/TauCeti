@@ -32,6 +32,15 @@ Universal conjugation is natural in the group
 (`BialgHom.conjugationAlgHom_groupLike`). For a commutative group the dynamic parabolic of every
 cocharacter is the whole group (`BialgHom.parabolicDefiningHopfIdeal_eq_bot`).
 
+The coefficients of universal conjugation also decide integrality of conjugates: for `A ⊆ B`,
+`g ∈ G(B)` and a unit `u` of `B`, the point `l(u) g l(u)⁻¹` lies in `G(A)` exactly when `A` contains
+`cₙ(g) uⁿ` for every `n`-th coefficient `cₙ`
+(`BialgHom.pointsHom_mul_mul_inv_mem_range_mapValue_iff`). For `g` in the dynamic parabolic of `A`
+and `u` in `A` this always holds
+(`TauCeti.Cocharacter.pointsHom_mul_mul_inv_mem_range_of_mem_parabolic`), and over a field, if
+`u` is not a unit of `A`, the rational points for which it holds are those of the dynamic parabolic
+(`TauCeti.Cocharacter.pointsHom_mul_mapValue_ofId_mul_inv_mem_range_iff`).
+
 ## References
 
 * B. Conrad, O. Gabber, G. Prasad, *Pseudo-reductive Groups*, §2.1.
@@ -124,6 +133,106 @@ theorem conjugate_ofConv_coeff_conjugationAlgHom (l : H →ₐc[R] LaurentPolyno
     AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
   split_ifs <;> simp_all [eq_comm]
 
+/-- The coefficients of negative degree of universal conjugation vanish at the points of the dynamic
+parabolic. -/
+theorem ofConv_coeff_conjugationAlgHom_eq_zero_of_mem_parabolic {l : H →ₐc[R] LaurentPolynomial R}
+    {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) (h : H) {n : ℤ} (hn : n < 0) :
+    g.ofConv ((conjugationAlgHom l h).coeff n) = 0 := by
+  rw [← coeff_conjugate]
+  exact mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mp hg h n hn
+
+/-- Conjugation by `l(u)` multiplies the value on the `n`-th coefficient of universal conjugation by
+`uⁿ`. -/
+theorem _root_.BialgHom.ofConv_pointsHom_mul_mul_inv_coeff (l : H →ₐc[R] LaurentPolynomial R)
+    (u : Aˣ) (g : WithConv (H →ₐ[R] A)) (h : H) (n : ℤ) :
+    (pointsHom A l u * g * (pointsHom A l u)⁻¹).ofConv ((conjugationAlgHom l h).coeff n) =
+      g.ofConv ((conjugationAlgHom l h).coeff n) * ↑(u ^ n) := by
+  rw [l.ofConv_pointsHom_mul_mul_inv_apply, conjugate_ofConv_coeff_conjugationAlgHom, map_mul,
+    laurentEval_T, AlgHom.apply_laurentPolynomial_C_self]
+
+/-- **Integrality of a conjugate by `l(u)`.** Let `φ : A → B` be injective. For `g ∈ G(B)` and
+`u ∈ Bˣ`, the point `l(u) g l(u)⁻¹` comes from `G(A)` exactly when `A` contains `cₙ(h)(g) uⁿ` for
+all functions `h` on `G` and all `n`, where `cₙ(h)` is the `n`-th coefficient of universal
+conjugation. -/
+theorem _root_.BialgHom.pointsHom_mul_mul_inv_mem_range_mapValue_iff {B : Type*} [CommRing B]
+    [Algebra R B] (l : H →ₐc[R] LaurentPolynomial R) {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
+    (u : Bˣ) (g : WithConv (H →ₐ[R] B)) :
+    pointsHom B l u * g * (pointsHom B l u)⁻¹ ∈ (AlgHom.mapValue (H := H) φ).range ↔
+      ∀ (h : H) (n : ℤ), g.ofConv ((conjugationAlgHom l h).coeff n) * ↑(u ^ n) ∈ φ.range := by
+  refine (AlgHom.mem_mrange_mapValue_iff hφ).trans ⟨fun hg h n ↦ ?_, fun hg h ↦ ?_⟩
+  · rw [← l.ofConv_pointsHom_mul_mul_inv_coeff]
+    exact hg _
+  · rw [l.ofConv_pointsHom_mul_mul_inv_apply, laurentEval_eq_eval₂,
+      LaurentPolynomial.eval₂_eq_smeval, LaurentPolynomial.smeval_eq_sum]
+    refine φ.range.sum_mem fun n _ ↦ ?_
+    have hn := hg h n
+    rw [← coeff_conjugate] at hn
+    simpa using hn
+
+section Integral
+
+variable {R H A B : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A] [Algebra R A]
+  [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B] {l : H →ₐc[R] LaurentPolynomial R}
+  {ϖ : A} {t : Bˣ}
+
+/-- Suppose that `A → B` is injective and sends `ϖ` to the unit `t`. For `g ∈ P(l)(A)`, the point
+`l(t)⁻¹ g l(t)` comes from `G(A)` exactly when the `n`-th coefficients of universal conjugation take
+values divisible by `ϖⁿ` at `g`. -/
+theorem inv_pointsHom_mul_mul_mem_range_iff (hAB : Function.Injective (algebraMap A B))
+    (ht : algebraMap A B ϖ = t) {g : WithConv (H →ₐ[R] A)} (hg : g ∈ parabolic A l) :
+    (pointsHom B l t)⁻¹ * AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g * pointsHom B l t ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom R A B)).range ↔
+      ∀ (h : H) (n : ℕ), g.ofConv ((conjugationAlgHom l h).coeff n) ∈ Ideal.span {ϖ ^ n} := by
+  have hconj := l.pointsHom_mul_mul_inv_mem_range_mapValue_iff
+    (φ := IsScalarTower.toAlgHom R A B) hAB t⁻¹ (AlgHom.mapValue (IsScalarTower.toAlgHom R A B) g)
+  rw [map_inv, inv_inv] at hconj
+  refine hconj.trans (forall_congr' fun h ↦ ⟨fun hn n ↦ ?_, fun hn n ↦ ?_⟩)
+  · obtain ⟨b, hb⟩ := AlgHom.mem_range _ |>.mp (hn n)
+    rw [IsScalarTower.toAlgHom_apply] at hb
+    exact Ideal.mem_span_singleton'.mpr ⟨b, hAB (by simp [hb, ht, mul_assoc, ← mul_pow])⟩
+  · obtain hn0 | hn0 := lt_or_ge n 0
+    · simp [ofConv_coeff_conjugationAlgHom_eq_zero_of_mem_parabolic hg h hn0]
+    · lift n to ℕ using hn0
+      obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (hn n)
+      exact AlgHom.mem_range _ |>.mpr ⟨b, by simp [← hb, ht, mul_assoc, ← mul_pow]⟩
+
+end Integral
+
+section RationalPoint
+
+variable {L H A B : Type*} [Field L] [CommRing H] [HopfAlgebra L H] [CommRing A] [Algebra L A]
+  [CommRing B] [Algebra L B] [Algebra A B] [IsScalarTower L A B] {l : H →ₐc[L] LaurentPolynomial L}
+  {ϖ : A} {t : Bˣ}
+
+/-- **The parabolic is the stabilizer among rational points.** Let `A → B` be an injective map of
+algebras over a field `L`, sending the nonunit `ϖ` to the unit `t`. For a rational point `g ∈ G(L)`,
+the conjugate `l(t) g l(t)⁻¹` comes from `G(A)` exactly when `g` lies in the dynamic parabolic
+`P(l)`. -/
+theorem pointsHom_mul_mapValue_ofId_mul_inv_mem_range_iff
+    (hAB : Function.Injective (algebraMap A B)) (hϖ : ¬IsUnit ϖ) (ht : algebraMap A B ϖ = t)
+    {g : WithConv (H →ₐ[L] L)} :
+    pointsHom B l t * AlgHom.mapValue (Algebra.ofId L B) g * (pointsHom B l t)⁻¹ ∈
+      (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom L A B)).range ↔ g ∈ parabolic L l := by
+  refine ⟨fun hg ↦ mem_parabolic_iff_forall_coeff_conjugate_eq_zero.mpr fun h n hn ↦ ?_,
+    fun hg ↦ ?_⟩
+  · obtain ⟨b, hb⟩ := AlgHom.mem_range _ |>.mp <| (l.pointsHom_mul_mul_inv_mem_range_mapValue_iff
+      (φ := IsScalarTower.toAlgHom L A B) hAB t _).mp hg h n
+    rw [IsScalarTower.toAlgHom_apply] at hb
+    rw [coeff_conjugate]
+    -- A nonzero value `c ∈ L` in degree `-m` gives `c = b ϖᵐ`, so `ϖ` divides a unit.
+    by_contra h0
+    obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = -m := ⟨n.natAbs, by omega⟩
+    have hc : b * ϖ ^ m = algebraMap L A (g.ofConv ((conjugationAlgHom l h).coeff (-m))) :=
+      hAB <| by simp [hb, ht, mul_assoc, ← mul_pow, ← IsScalarTower.algebraMap_apply]
+    exact hϖ (isUnit_of_dvd_unit (dvd_mul_of_dvd_right (dvd_pow_self ϖ (by omega)) b)
+      (hc ▸ (isUnit_iff_ne_zero.mpr h0).map (algebraMap L A)))
+  · have hgA : AlgHom.mapValue (Algebra.ofId L A) g ∈ parabolic A l :=
+      Subgroup.mem_comap.mp (parabolic_le_comap (Algebra.ofId L A) hg)
+    rw [← AlgHom.mapValue_mapValue_ofId (IsScalarTower.toAlgHom L A B)]
+    exact pointsHom_mul_mul_inv_mem_range_of_mem_parabolic ht hgA
+
+end RationalPoint
+
 private def negativeCoefficientIdeal (l : H →ₐc[R] LaurentPolynomial R) : Ideal H :=
   Ideal.span {x | ∃ h : H, ∃ n : ℤ, n < 0 ∧ (conjugationAlgHom l h).coeff n = x}
 
@@ -181,6 +290,14 @@ theorem quotientPointsSubgroup_parabolicDefiningHopfIdeal
       RingHom.coe_coe]
   rw [hker, parabolicDefiningHopfIdeal_toIdeal]
   exact negativeCoefficientIdeal_le_ker_iff l g
+
+/-- A point of the ambient group that factors through the coordinate ring of the dynamic parabolic
+lies in the dynamic parabolic. -/
+theorem toConv_comp_mkₐ_mem_parabolic (l : H →ₐc[R] LaurentPolynomial R)
+    (q : H ⧸ (parabolicDefiningHopfIdeal l).toIdeal →ₐ[R] A) :
+    toConv (q.comp (Ideal.Quotient.mkₐ R _)) ∈ parabolic A l := by
+  rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal]
+  exact CommHopfAlgCat.toConv_comp_mkₐ_mem_quotientPointsSubgroup (.of R H) _ (.of R A) q
 
 /-- The universal point of a closed subgroup of the dynamic parabolic, that is, of a closed subgroup
 whose defining ideal contains the coefficient ideal, lies in the dynamic parabolic. -/

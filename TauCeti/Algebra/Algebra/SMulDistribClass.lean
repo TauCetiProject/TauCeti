@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.RingTheory.Ideal.Defs
+import Mathlib.Algebra.Algebra.Tower
 
 /-!
 # Semilinear actions are linear over the fixed scalars
@@ -37,6 +39,9 @@ on `L`.
   endomorphisms is a semilinear module over itself.
 * `TauCeti.MulSemiringAction.smulDistribClass_of_isScalarTower`: a `B`-semilinear action is
   `A`-semilinear, for scalars `A` acting through `B`.
+* `TauCeti.MulSemiringAction.exists_sub_algebraMap_mem_ideal_of_forall_submodule`: if the invariant
+  classes of an `A`-algebra `B ⊇ A` modulo `A`-submodules come from scalars, then so do those of `A`
+  modulo ideals.
 * `TauCeti.DistribMulAction.smul_mem_span_of_forall_smul_mem`: the span of a set is stable under
   an element acting semilinearly if this element maps the set into its span.
 -/
@@ -83,6 +88,21 @@ tensor products with `R` as a factor (see `TauCeti.SemilinearTensor.lid_smul`). 
 instance smulDistribClass_self (G R : Type*) [Monoid G] [Semiring R] [MulSemiringAction G R] :
     SMulDistribClass G R R :=
   ⟨smul_mul'⟩
+
+/-- Let `A → B` be injective. If `Γ`-invariant classes of `B` modulo `A`-submodules come from `L`,
+then so do `Γ`-invariant classes of `A` modulo ideals. -/
+theorem exists_sub_algebraMap_mem_ideal_of_forall_submodule {L A B Γ : Type*} [CommSemiring L]
+    [CommRing A] [Algebra L A] [Ring B] [Algebra L B] [Algebra A B] [IsScalarTower L A B]
+    [Monoid Γ] [MulSemiringAction Γ A] [MulSemiringAction Γ B] [SMulDistribClass Γ A B]
+    (hAB : Function.Injective (algebraMap A B))
+    (hinv : ∀ (S : Submodule A B) (x : B), (∀ σ : Γ, σ • x - x ∈ S) →
+      ∃ c : L, x - algebraMap L B c ∈ S)
+    (I : Ideal A) (a : A) (ha : ∀ σ : Γ, σ • a - a ∈ I) : ∃ c : L, a - algebraMap L A c ∈ I := by
+  obtain ⟨c, b, hb, hbc⟩ := hinv (Submodule.map (Algebra.linearMap A B) I) (algebraMap A B a)
+    fun σ ↦ ⟨σ • a - a, ha σ, by simp [algebraMap.smul']⟩
+  have hb' : b = a - algebraMap L A c :=
+    hAB (by simpa [← IsScalarTower.algebraMap_apply] using hbc)
+  exact ⟨c, hb' ▸ hb⟩
 
 end TauCeti.MulSemiringAction
 

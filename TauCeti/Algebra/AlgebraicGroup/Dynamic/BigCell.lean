@@ -84,6 +84,18 @@ theorem toConv_comp_bigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
         toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) :=
   Bialgebra.toConv_comp_productCoordinateMap f
 
+open scoped Pointwise in
+/-- A point of the ambient group that factors through the big cell is the product of a point of the
+dynamic unipotent subgroup and a point of the opposite dynamic parabolic. -/
+theorem toConv_comp_bigCellCoordinateMap_mem {A : Type*} [CommRing A] [Algebra R A]
+    (f : (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) →ₐ[R] A) :
+    toConv (f.comp l.bigCellCoordinateMap) ∈
+      (unipotent A l * parabolic A l.oppositeCocharacter : Set (WithConv (H →ₐ[R] A))) := by
+  rw [toConv_comp_bigCellCoordinateMap]
+  exact Set.mul_mem_mul (l.toConv_comp_mkₐ_mem_unipotent _)
+    (toConv_comp_mkₐ_mem_parabolic _ _)
+
 /-- The coordinate morphism for multiplication of the opposite dynamic parabolic by the dynamic
 unipotent subgroup, the product in the other order. -/
 noncomputable def parabolicBigCellCoordinateMap :
@@ -147,41 +159,20 @@ are determined by their composites with the coordinate morphism: the factors of 
 unique. -/
 theorem comp_bigCellCoordinateMap_injective (A : Type*) [CommRing A] [Algebra R A] :
     Function.Injective fun f : _ →ₐ[R] A ↦ f.comp l.bigCellCoordinateMap := by
-  let I := l.unipotentDefiningHopfIdeal
-  let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
-  let G := _root_.CommHopfAlgCat.of R H
-  let S := CommAlgCat.of R A
-  let left (f : (H ⧸ I.toIdeal) ⊗[R] (H ⧸ J.toIdeal) →ₐ[R] A) :=
-    f.comp Algebra.TensorProduct.includeLeft
-  let right (f : (H ⧸ I.toIdeal) ⊗[R] (H ⧸ J.toIdeal) →ₐ[R] A) :=
-    f.comp Algebra.TensorProduct.includeRight
-  let u f := CommHopfAlgCat.quotientPointsHom G I S (toConv (left f))
-  let p f := CommHopfAlgCat.quotientPointsHom G J S (toConv (right f))
-  have hu (f) : u f ∈ unipotent A l := by
-    rw [← quotientPointsSubgroup_unipotentDefiningHopfIdeal (A := S) l]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup G I S _
-  have hp (f) : p f ∈ parabolic A l.oppositeCocharacter := by
-    rw [← quotientPointsSubgroup_parabolicDefiningHopfIdeal (A := S) l.oppositeCocharacter]
-    exact CommHopfAlgCat.quotientPointsHom_mem_quotientPointsSubgroup G J S _
-  have hprod (f) : (u f * p f).ofConv = f.comp l.bigCellCoordinateMap := by
-    apply toConv_injective
-    rw [toConv_ofConv, toConv_comp_bigCellCoordinateMap]
-    apply congrArg₂ (· * ·)
-    · apply ofConv_injective
-      exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply G I S (toConv (left f)))
-    · apply ofConv_injective
-      exact AlgHom.ext (CommHopfAlgCat.quotientPointsHom_apply_apply G J S (toConv (right f)))
   intro f g h
-  have heq : u f * p f = u g * p g :=
-    ofConv_injective ((hprod f).trans (h.trans (hprod g).symm))
-  have hpair : (⟨u f, hu f⟩, ⟨p f, hp f⟩) =
-      ((⟨u g, hu g⟩, ⟨p g, hp g⟩) : unipotent A l × parabolic A l.oppositeCocharacter) :=
-    Subgroup.mul_injective_of_disjoint (disjoint_unipotent_parabolic_oppositeCocharacter l) heq
-  apply Algebra.TensorProduct.ext
-  · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G I S
-      (congrArg (fun z ↦ z.1.val) hpair))
-  · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G J S
-      (congrArg (fun z ↦ z.2.val) hpair))
+  have hfg := congrArg toConv h
+  rw [toConv_comp_bigCellCoordinateMap, toConv_comp_bigCellCoordinateMap] at hfg
+  have hpair := Subgroup.mul_injective_of_disjoint
+    (disjoint_unipotent_parabolic_oppositeCocharacter l)
+    (a₁ := (⟨_, l.toConv_comp_mkₐ_mem_unipotent _⟩,
+      ⟨_, toConv_comp_mkₐ_mem_parabolic _ _⟩))
+    (a₂ := (⟨_, l.toConv_comp_mkₐ_mem_unipotent _⟩,
+      ⟨_, toConv_comp_mkₐ_mem_parabolic _ _⟩)) hfg
+  refine Algebra.TensorProduct.ext ?_ ?_
+  · exact (AlgHom.cancel_right (Ideal.Quotient.mkₐ_surjective R _)).mp
+      (toConv_injective (congrArg (fun z ↦ z.1.val) hpair))
+  · exact (AlgHom.cancel_right (Ideal.Quotient.mkₐ_surjective R _)).mp
+      (toConv_injective (congrArg (fun z ↦ z.2.val) hpair))
 
 /-- **Multiplication `U_G(λ) × P_G(-λ) → G` is a monomorphism**, over any base ring. -/
 theorem mono_specMap_bigCellCoordinateMap :
