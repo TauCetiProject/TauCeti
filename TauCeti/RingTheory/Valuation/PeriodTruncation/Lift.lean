@@ -40,7 +40,9 @@ filtered Frobenius morphisms `M ⟶ A` into the truncation. It is injective for 
 and bijective when `𝒪` is moreover Henselian
 (`Valuation.PeriodTruncation.exactPeriodSolutionsEquiv`). Thus the number of exact solutions
 is independent of the invertible permitted lift. For a generating module every permitted lift
-is invertible (`Valuation.PeriodTruncation.reduceExactSolution_bijective`).
+is invertible (`Valuation.PeriodTruncation.isUnit_of_mk_eq_repr_phi`), so over a Henselian
+valuation ring reduction is bijective for every permitted lift
+(`Valuation.PeriodTruncation.reduceExactSolution_bijective`).
 
 Transport the vector space structure on morphisms along this equivalence `e` using
 `e.addCommGroup` and `e.addEquiv.module (ZMod p)` from Mathlib's transfer API. Addition
@@ -124,14 +126,8 @@ private lemma mixed_term_lt (hi : i < p) (hx : x ∈ v.periodFiltrationIdeal p i
   have hpos := pos_iff_ne_zero.mpr (v.ne_zero_iff.mpr hp0)
   have h := pow_mul_pow_le_of_mem_periodFiltrationIdeal hx hd k (p - 1 - k)
   rw [Nat.add_sub_of_le (by omega : k ≤ p - 1)] at h
-  apply (pow_lt_pow_iff_left₀ zero_le zero_le hp.out.ne_zero).mp
-  rw [mul_pow]
-  calc
-    _ ≤ (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ p := mul_le_mul' h le_rfl
-    _ < (v (p : E) ^ i) ^ (p - 1) * v (p : E) ^ i :=
-      mul_lt_mul_of_pos_left (pow_lt_pow_right_of_lt_one₀ hpos hp1 hi)
-        (pow_pos (pow_pos hpos _) _)
-    _ = _ := by rw [← pow_succ, Nat.sub_add_cancel hp.out.one_le]
+  rw [mul_comm]
+  exact map_natCast_mul_lt_of_pow_le hp1 hi (pow_pos hpos i) h
 
 include hp0 hp1 in
 private lemma exists_scaled_coeff (hi : i ≤ r) (hir : i < p)
