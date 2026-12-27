@@ -190,11 +190,7 @@ theorem bijective_baseChange₂ {L : Type*} [AddCommMonoid L] [Module R L]
     {p : M →ₗ[R] N →ₗ[R] L} [Projective R N] [Module.Finite R N] (hp : Function.Bijective p) :
     Function.Bijective (p.baseChange₂ S) := by
   rw [bijective_baseChange₂_iff]
-  have h : ((LinearEquiv.ofBijective p hp).baseChange R S _ _).toLinearMap = p.baseChange S := by
-    ext
-    simp
-  rw [← h, LinearEquiv.coe_toLinearMap]
-  exact LinearEquiv.bijective _
+  exact ((LinearEquiv.ofBijective p hp).baseChange R S _ _).bijective
 
 /-- **Extension of scalars preserves perfect pairings.** If `p` is perfect and `N` is finite and
 projective, then the extended pairing of `S ⊗[R] M` with `S ⊗[R] N` is perfect over `S`. (The module
