@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.IsoperimetricProfile
 import TauCeti.Analysis.Convex.Function.Basic
+import TauCeti.Analysis.Convex.Strong
 
 /-!
 # Gaussian interval masses and density differences
@@ -18,8 +19,10 @@ If the first interval has positive midpoint, the ratio
 A half-line version compares `φ(c) - φ(d)` with the
 mass `Φ(d) - Φ(c)` and the tail beyond any `s ≥ c`.
 
-The tangent bound `mul_cdf_sub_le_gaussianPDFReal_sub` compares the mass of an interval with its
-density difference through the left endpoint alone.
+The tangent bound `mul_cdf_sub_le_gaussianPDFReal_sub` compares the signed mass between two points
+with their density difference through one of the points alone. An interval `(x, a)` with
+`a² ≥ x² + 2 d` carries at least the fraction `1 - exp (-d)` of the tail beyond `x`
+(`one_sub_cdf_mul_one_sub_exp_neg_le_cdf_sub`).
 
 These comparisons supply scalar bounds for planar Gaussian width–perimeter estimates.
 In particular, `gaussianPDFReal_le_add_mul_of_one_sub_cdf_le` converts a weighted
@@ -103,21 +106,37 @@ theorem one_sub_cdf_mul_gaussianPDFReal_sub_le {c d s : ℝ}
   simpa only [mul_comm] using
     (div_le_div_iff₀ (sub_pos.2 (hm hcd)) htail).1 h
 
-/-- **Tangent bound for Gaussian interval masses.** For `a ≤ b`, `a (Φ(b) - Φ(a)) ≤ φ(a) - φ(b)`.
-There is no sign restriction on the endpoints. -/
-theorem mul_cdf_sub_le_gaussianPDFReal_sub {a b : ℝ} (hab : a ≤ b) :
+/-- **Gaussian interval mass as a fraction of the tail.** If `x ≤ a` and `x² + 2 d ≤ a²`, then the
+mass of `(x, a)` is at least `1 - exp (-d)` times the tail beyond `x`. There is no sign restriction
+on `x` or `d`. -/
+theorem one_sub_cdf_mul_one_sub_exp_neg_le_cdf_sub {x a d : ℝ} (hxa : x ≤ a)
+    (hgap : x ^ 2 + 2 * d ≤ a ^ 2) :
+    (1 - cdf (gaussianReal 0 1) x) * (1 - Real.exp (-d)) ≤
+      cdf (gaussianReal 0 1) a - cdf (gaussianReal 0 1) x := by
+  have h := one_sub_cdf_mul_gaussianPDFReal_sub_le hxa le_rfl
+  have hφ : gaussianPDFReal 0 1 a ≤ Real.exp (-d) * gaussianPDFReal 0 1 x := by
+    simp only [gaussianPDFReal_zero_one]
+    rw [mul_left_comm, ← Real.exp_add]
+    gcongr
+    linarith
+  have hT := sub_nonneg.2 (cdf_le_one (gaussianReal 0 1) x)
+  refine le_of_mul_le_mul_right ?_ (gaussianPDFReal_pos 0 1 x one_ne_zero)
+  nlinarith [mul_le_mul_of_nonneg_left hφ hT]
+
+/-- **Tangent bound for Gaussian interval masses.** For all real `a` and `b`, in either order,
+`a (Φ(b) - Φ(a)) ≤ φ(a) - φ(b)`. This is the tangent inequality at `Φ(a)` for the concave Gaussian
+isoperimetric function. -/
+theorem mul_cdf_sub_le_gaussianPDFReal_sub (a b : ℝ) :
     a * (cdf (gaussianReal 0 1) b - cdf (gaussianReal 0 1) a) ≤
       gaussianPDFReal 0 1 a - gaussianPDFReal 0 1 b := by
-  have hd (t : ℝ) := ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero t).const_mul a).add
-    (hasDerivAt_gaussianPDFReal 0 1 t)
-  have h := antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici a)
-    (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ (hd t).hasDerivWithinAt)
-    (fun t ht ↦ by
-      have ht : a ≤ t := interior_subset ht
-      simp only [sub_zero, NNReal.coe_one, div_one]
-      nlinarith [mul_nonneg (sub_nonneg.2 ht) (gaussianPDFReal_nonneg 0 1 t)])
-    self_mem_Ici hab hab
-  simp only [Pi.add_apply] at h
+  have hd := hasDerivAt_gaussianIsoperimetricProfile
+    ⟨cdf_gaussianReal_pos 0 one_ne_zero a, cdf_gaussianReal_lt_one 0 one_ne_zero a⟩
+  have h := strictConcaveOn_gaussianIsoperimetricProfile.concaveOn.le_add_of_hasFDerivWithinAt
+    ⟨cdf_nonneg _ a, cdf_le_one _ a⟩
+    ⟨cdf_nonneg (gaussianReal 0 1) b, cdf_le_one (gaussianReal 0 1) b⟩
+    hd.hasFDerivAt.hasFDerivWithinAt
+  simp only [gaussianIsoperimetricProfile_cdf, quantile_cdf_gaussianReal 0 one_ne_zero,
+    ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul] at h
   linarith
 
 /-- **Tail-to-density comparison.** For `p ≥ 0` and `s ≥ u`, a bound

@@ -14,6 +14,7 @@ import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Sqrt
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Tactic
 import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Probability.Distributions.Gaussian.MassDensity
 import TauCeti.Probability.Distributions.Gaussian.MillsRatio
 import TauCeti.Probability.Distributions.Gaussian.Planar.Mass
@@ -72,40 +73,9 @@ private theorem tail_mul_exp_sub_lt_of_le {x d : ℝ} (hx : x ≤ 0.7072) (hx0 :
   generalize exp (-d / 2) = e at *
   dyadic_interval +kernel [prec := 20]
 
-/-- The Birnbaum–Komatu lower bound for the Gaussian tail, with the difference of square root and
-argument rationalized. -/
-private theorem two_div_mul_gaussianPDFReal_le (x : ℝ) :
-    2 / (√(x ^ 2 + 4) + x) * gaussianPDFReal 0 1 x ≤ 1 - cdf (gaussianReal 0 1) x := by
-  have hpos : 0 < √(x ^ 2 + 4) + x := by
-    have : |x| < √(x ^ 2 + 4) := lt_sqrt_of_sq_lt (by rw [sq_abs]; linarith)
-    linarith [neg_abs_le x]
-  have hs : √(x ^ 2 + 4) ^ 2 = x ^ 2 + 4 := sq_sqrt (by positivity)
-  have h : 2 / (√(x ^ 2 + 4) + x) = (√(x ^ 2 + 4) - x) / 2 := by
-    rw [div_eq_div_iff hpos.ne' two_ne_zero]
-    linear_combination -hs
-  rw [h, ← millsRatio_mul_gaussianPDFReal]
-  exact mul_le_mul_of_nonneg_right (sqrt_sq_add_four_sub_div_two_lt_millsRatio x).le
-    (gaussianPDFReal_nonneg 0 1 x)
-
-/-- If `a² ≥ x² + 15/4`, the interval `(x, a)` carries a definite fraction of the Gaussian tail
-beyond `x`. -/
-private theorem one_sub_cdf_mul_one_sub_exp_le {x a : ℝ} (hxa : x ≤ a)
-    (hgap : x ^ 2 + 15 / 4 ≤ a ^ 2) :
-    (1 - cdf (gaussianReal 0 1) x) * (1 - exp (-(15 / 8))) ≤
-      cdf (gaussianReal 0 1) a - cdf (gaussianReal 0 1) x := by
-  have h := one_sub_cdf_mul_gaussianPDFReal_sub_le hxa le_rfl
-  have hφ : gaussianPDFReal 0 1 a ≤ exp (-(15 / 8)) * gaussianPDFReal 0 1 x := by
-    simp only [gaussianPDFReal_zero_one]
-    rw [mul_left_comm, ← exp_add]
-    gcongr
-    linarith
-  have hT := sub_pos.2 (cdf_gaussianReal_lt_one 0 one_ne_zero x)
-  refine le_of_mul_le_mul_right ?_ (gaussianPDFReal_pos 0 1 x one_ne_zero)
-  nlinarith [mul_le_mul_of_nonneg_left hφ hT.le]
-
 /-- The tail estimate at a point `(x, y)` with a large radial gap. -/
 private theorem two_mul_div_mul_le_of_cdf_sub_le {x y a w : ℝ} (hx : 0 ≤ x)
-    (hy : 3 / 2 ≤ y) (ha : 0 < a) (haw : a ≤ w) (hgap : x ^ 2 + y ^ 2 + 3 / 2 ≤ a ^ 2)
+    (hy : 3 / 2 ≤ y) (ha : 0 < a) (hgap : x ^ 2 + y ^ 2 + 3 / 2 ≤ a ^ 2)
     (hmass : (1 - cdf (gaussianReal 0 1) y) *
       (cdf (gaussianReal 0 1) a - cdf (gaussianReal 0 1) x) ≤
         cdf (gaussianReal 0 1) w - cdf (gaussianReal 0 1) a) :
@@ -117,15 +87,15 @@ private theorem two_mul_div_mul_le_of_cdf_sub_le {x y a w : ℝ} (hx : 0 ≤ x)
   have hφx := gaussianPDFReal_pos 0 1 x one_ne_zero
   have hφy := gaussianPDFReal_pos 0 1 y one_ne_zero
   have hE : 0 ≤ 1 - exp (-(15 / 8)) := sub_nonneg.2 (exp_le_one_iff.2 (by norm_num))
-  have h1 := one_sub_cdf_mul_one_sub_exp_le hxa (by nlinarith)
+  have h1 := one_sub_cdf_mul_one_sub_exp_neg_le_cdf_sub (d := 15 / 8) hxa (by nlinarith)
   have h2 : a * (2 / (√(y ^ 2 + 4) + y) * gaussianPDFReal 0 1 y *
       (2 / (√(x ^ 2 + 4) + x) * gaussianPDFReal 0 1 x * (1 - exp (-(15 / 8))))) ≤
       gaussianPDFReal 0 1 a - gaussianPDFReal 0 1 w := by
-    refine le_trans ?_ (mul_cdf_sub_le_gaussianPDFReal_sub haw)
+    refine le_trans ?_ (mul_cdf_sub_le_gaussianPDFReal_sub a w)
     refine mul_le_mul_of_nonneg_left (le_trans ?_ hmass) ha.le
-    refine mul_le_mul (two_div_mul_gaussianPDFReal_le y) (le_trans ?_ h1) (by positivity)
+    have hT (t : ℝ) := (two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf t).le
+    exact mul_le_mul (hT y) ((mul_le_mul_of_nonneg_right (hT x) hE).trans h1) (by positivity)
       (sub_nonneg.2 (cdf_le_one _ _))
-    exact mul_le_mul_of_nonneg_right (two_div_mul_gaussianPDFReal_le x) hE
   have hφw : gaussianPDFReal 0 1 w = √(2 * π) * gaussianPDFReal 0 1 x * gaussianPDFReal 0 1 y *
       exp (-(w ^ 2 - x ^ 2 - y ^ 2) / 2) := by
     simp only [gaussianPDFReal_zero_one]
@@ -157,35 +127,21 @@ private theorem le_chord_bound {x y s u p w k : ℝ} (hs : s = k * x + y)
     w ^ 2 - x ^ 2 - y ^ 2 ≤ 2 * log 4 ∧
     x ≤ √(2 * log 4 - (w ^ 2 - x ^ 2 - y ^ 2)) +
       √(-2 * log (2 - 4 * exp (-(w ^ 2 - x ^ 2 - y ^ 2) / 2))) := by
-  have hk : 0 < √(1 + k ^ 2) := by positivity
   have hk2 : √(1 + k ^ 2) ^ 2 = 1 + k ^ 2 := sq_sqrt (by positivity)
-  have hu2 : u ^ 2 * (1 + k ^ 2) = s ^ 2 := by rw [hu, div_pow, hk2]; field_simp
-  constructor
-  · have he : exp ((u ^ 2 - s ^ 2) / 2) ≤ 1 :=
-      exp_le_one_iff.mpr (by nlinarith [sq_nonneg (u * k)])
-    have hl := (log_le_iff_le_exp (by norm_num : (0 : ℝ) < 1 / 2)).mpr
-      (show (1 / 2 : ℝ) ≤ exp ((u ^ 2 - p ^ 2) / 2) by linarith)
-    rw [log_div (by norm_num) (by norm_num), log_one] at hl
-    have huxy : u ^ 2 ≤ x ^ 2 + y ^ 2 := by
-      refine le_of_mul_le_mul_right ?_ (by positivity : 0 < 1 + k ^ 2)
-      rw [hu2, hs]
-      nlinarith [sq_nonneg (x - k * y)]
-    rw [log_four_eq] at hstrip ⊢
-    linarith
-  · let ν : ℂ := ⟨k / √(1 + k ^ 2), 1 / √(1 + k ^ 2)⟩
-    have hν : ‖ν‖ = 1 := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, Complex.sq_norm, Complex.normSq_mk]
-      field_simp
-      rw [hk2]; ring
-    have ha : ⟪(⟨x, y⟩ : ℂ), ν⟫ = u := by
-      rw [Complex.inner]; simp [ν, hu, hs]; ring
-    have hb : ⟪(⟨0, s⟩ : ℂ), ν⟫ = u := by
-      rw [Complex.inner]; simp [ν, hu]; ring
-    have h := norm_sub_le_of_tangent_exp_comparison hν (ha.trans hb.symm) hd hstrip
-      (a := ⟨x, y⟩) (b := ⟨0, s⟩) (by rw [Complex.sq_norm, Complex.normSq_mk]; linarith)
-      (by rw [ha, Complex.sq_norm, Complex.normSq_mk]; simpa [sq] using hmix)
-    refine le_trans ?_ h
-    simpa using (le_abs_self _).trans (Complex.abs_re_le_norm ((⟨x, y⟩ : ℂ) - ⟨0, s⟩))
+  let ν : ℂ := ⟨k / √(1 + k ^ 2), 1 / √(1 + k ^ 2)⟩
+  have hν : ‖ν‖ = 1 := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) zero_le_one, Complex.sq_norm, Complex.normSq_mk]
+    field_simp
+    rw [hk2]; ring
+  have ha : ⟪(⟨x, y⟩ : ℂ), ν⟫ = u := by
+    rw [Complex.inner]; simp [ν, hu, hs]; ring
+  have hb : ⟪(⟨0, s⟩ : ℂ), ν⟫ = u := by
+    rw [Complex.inner]; simp [ν, hu]; ring
+  have h := le_and_norm_sub_le_of_tangent_exp_comparison hν (ha.trans hb.symm) hd hstrip
+    (a := ⟨x, y⟩) (b := ⟨0, s⟩) (by rw [Complex.sq_norm, Complex.normSq_mk]; linarith)
+    (by rw [ha, Complex.sq_norm, Complex.normSq_mk]; simpa [sq] using hmix)
+  refine ⟨h.1, le_trans ?_ h.2⟩
+  simpa using (le_abs_self _).trans (Complex.abs_re_le_norm ((⟨x, y⟩ : ℂ) - ⟨0, s⟩))
 
 /-- Comparison of the strip radius with the Mills ratio bound at height `y`. -/
 private theorem le_two_mul_div {x y a : ℝ} (hy : 3 / 2 ≤ y) (ha : 0 < a)
@@ -202,9 +158,9 @@ private theorem le_two_mul_div {x y a : ℝ} (hy : 3 / 2 ≤ y) (ha : 0 < a)
 
 /-- **Exclusion of large radial gaps.** Write `Φ` for the standard normal distribution function.
 Let `(x, y)` with `x ≥ 0` and `y ≥ 3/2` lie on the line of slope `-k` with vertical
-intercept `s = k x + y ≥ 0`, at distance `u = s / √(1 + k²)` from the origin. Suppose
-`2 Φ(p) - 1 ≤ 2 Φ(u) - Φ(s)`, the mass bound for a symmetric set below that line, and
-`Φ(a) ≤ Φ(y) Φ(w) + (1 - Φ(y)) Φ(x)` with `0 ≤ a ≤ w`. If `w² ≤ p² + log 4`, then
+intercept `s = k x + y ≥ 0`, at distance `u = s / √(1 + k²)` from the origin. Suppose that `p ≥ 0`
+satisfies `2 Φ(p) - 1 ≤ 2 Φ(u) - Φ(s)`, the mass bound for a symmetric set below that line, and
+that `Φ(a) ≤ Φ(y) Φ(w) + (1 - Φ(y)) Φ(x)` with `0 ≤ a ≤ w`. If `w² ≤ p² + log 4`, then
 `a² - x² ≤ y² + 3/2`. -/
 theorem sq_sub_sq_le_sq_add_three_halves_of_tangent {x y a w p k : ℝ} (hx : 0 ≤ x)
     (hy : 3 / 2 ≤ y) (ha : 0 ≤ a) (haw : a ≤ w) (hp : 0 ≤ p) (hs0 : 0 ≤ k * x + y)
@@ -223,7 +179,7 @@ theorem sq_sub_sq_le_sq_add_three_halves_of_tangent {x y a w p k : ℝ} (hx : 0 
     linarith [log_two_lt_d9]
   set s := k * x + y with hs
   have hus : s / √(1 + k ^ 2) ≤ s :=
-    div_le_self hs0 (one_le_sqrt.2 (le_add_of_nonneg_right (sq_nonneg k)))
+    div_le_self hs0 (Real.one_le_sqrt_one_add_sq k)
   have hmix : 1 ≤ exp (((s / √(1 + k ^ 2)) ^ 2 - s ^ 2) / 2) / 2 +
       exp (((s / √(1 + k ^ 2)) ^ 2 - p ^ 2) / 2) := by
     have h := gaussianPDFReal_le_add_mul_of_one_sub_cdf_le (K := 1 / 2) hp hus (by norm_num)
@@ -239,7 +195,7 @@ theorem sq_sub_sq_le_sq_add_three_halves_of_tangent {x y a w p k : ℝ} (hx : 0 
     linarith
   obtain ⟨hd, hchord⟩ := le_chord_bound hs rfl (w := w) (by linarith) hstrip hmix
   have hy1 := cdf_le_one (gaussianReal 0 1) y
-  have hside := two_mul_div_mul_le_of_cdf_sub_le hx hy ha' haw (by linarith) (by
+  have hside := two_mul_div_mul_le_of_cdf_sub_le (w := w) hx hy ha' (by linarith) (by
     nlinarith [monotone_cdf (gaussianReal 0 1) haw])
   obtain ⟨hr, hr'⟩ := le_two_mul_div (x := x) hy ha' (by linarith)
   have hE : 0 ≤ 2 * (1 - exp (-(15 / 8))) :=

@@ -48,6 +48,8 @@ has the true order `1/x²` as `x → ∞`.
   `TauCeti.Probability.div_one_add_sq_lt_millsRatio`, `TauCeti.Probability.mul_millsRatio_lt_one`
   — the strict bounds `(√(x² + 4) − x)/2 < R(x)` and `x/(1 + x²) < R(x)` for every real `x`, and
   `x R(x) < 1`.
+* `TauCeti.Probability.two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf` — the first
+  bound as the tail bound `2 φ(x)/(√(x² + 4) + x) < 1 − Φ(x)` for every real `x`.
 * `TauCeti.Probability.inv_one_add_le_millsRatio` — the bound `1/(1 + x) ≤ R(x)` for `x ≥ 0`.
 * `TauCeti.Probability.exp_div_sqrt_two_mul_pi_le_one_sub_cdf` — the tail bound
   `exp (-r²/(2q))/√(2π) ≤ 1 − Φ(r)` for `0 < q < 1` and `r ≥ 2q/(1 − q)`.
@@ -300,6 +302,20 @@ theorem sqrt_sq_add_four_sub_div_two_lt_millsRatio (x : ℝ) :
       linarith [abs_nonneg x]
     · rw [abs_of_nonpos h0] at hsy
       linarith [neg_le_abs x]
+
+/-- **The Birnbaum–Komatu tail bound**, with the difference of square root and argument
+rationalized: `2 φ(x)/(√(x² + 4) + x) < 1 − Φ(x)` for every real `x`. -/
+theorem two_div_sqrt_sq_add_four_add_mul_gaussianPDFReal_lt_one_sub_cdf (x : ℝ) :
+    2 / (√(x ^ 2 + 4) + x) * gaussianPDFReal 0 1 x < 1 - cdf (gaussianReal 0 1) x := by
+  have hpos : 0 < √(x ^ 2 + 4) + x := by
+    simpa only [add_comm] using Real.add_sqrt_sq_add_pos (p := 4) (by norm_num) x
+  have hs : √(x ^ 2 + 4) ^ 2 = x ^ 2 + 4 := Real.sq_sqrt (by positivity)
+  have h : 2 / (√(x ^ 2 + 4) + x) = (√(x ^ 2 + 4) - x) / 2 := by
+    rw [div_eq_div_iff hpos.ne' two_ne_zero]
+    linear_combination -hs
+  rw [h, ← millsRatio_mul_gaussianPDFReal]
+  exact mul_lt_mul_of_pos_right (sqrt_sq_add_four_sub_div_two_lt_millsRatio x)
+    (gaussianPDFReal_pos 0 1 x one_ne_zero)
 
 /-- The strict lower bound `x/(1 + x²) < R(x)` for every real `x`; Tau Ceti's
 `TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf` is its non-strict form. -/
