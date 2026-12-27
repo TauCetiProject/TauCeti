@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.Interpolate
+import TauCeti.Topology.Order.Interval.Compact
 import TauCeti.Topology.UnitInterval
 
 /-!
@@ -40,18 +41,6 @@ open scoped Topology
 
 namespace ContinuousMap
 
-private theorem isCompact_image_Iic {T E : Type*} [LinearOrder T] [TopologicalSpace T]
-    [OrderBot T] [CompactIccSpace T] [TopologicalSpace E] (f : C(T, E)) (t : T) :
-    IsCompact (f '' Iic t) :=
-  (Icc_bot (a := t) ▸ isCompact_Icc).image f.continuous
-
-private theorem exists_Iic_mem_nhds {T : Type*} [LinearOrder T] [TopologicalSpace T]
-    [OrderClosedTopology T] (t : T) : ∃ u, Iic u ∈ 𝓝 t := by
-  by_cases h : IsMax t
-  · exact ⟨t, by simp [h.isTop.Iic_eq]⟩
-  · obtain ⟨u, hu⟩ := not_isMax_iff.1 h
-    exact ⟨u, Iic_mem_nhds hu⟩
-
 variable {T E : Type*} [LinearOrder T] [TopologicalSpace T] [OrderClosedTopology T] [OrderBot T]
   [CompactIccSpace T] [ConditionallyCompleteLinearOrder E] [TopologicalSpace E] [OrderTopology E]
 
@@ -59,13 +48,13 @@ private theorem continuous_sInf_image_Iic :
     Continuous fun p : C(T, E) × T ↦ sInf (p.1 '' Iic p.2) := by
   -- The compact sets `Iic u` are neighbourhoods, so `T` is locally compact.
   have : WeaklyLocallyCompactSpace T := ⟨fun t ↦
-    let ⟨u, hu⟩ := exists_Iic_mem_nhds t
-    ⟨Iic u, Icc_bot (a := u) ▸ isCompact_Icc, hu⟩⟩
+    let ⟨u, hu⟩ := isBounded_le_nhds t
+    ⟨Iic u, TauCeti.isCompact_Iic, hu⟩⟩
   refine continuous_iff_continuousAt.2 fun p ↦ ?_
   -- Near `p`, the time is at most `u`, and the infimum is over the compact set `Iic u`.
-  obtain ⟨u, hu⟩ := exists_Iic_mem_nhds p.2
+  obtain ⟨u, hu : Iic u ∈ 𝓝 p.2⟩ := isBounded_le_nhds p.2
   have hcont : Continuous fun q : C(T, E) × T ↦ sInf ((fun s ↦ q.1 (min s q.2)) '' Iic u) :=
-    (Icc_bot (a := u) ▸ isCompact_Icc).continuous_sInf
+    TauCeti.isCompact_Iic.continuous_sInf
       (f := fun (q : C(T, E) × T) s ↦ q.1 (min s q.2)) (by fun_prop)
   refine hcont.continuousAt.congr ?_
   filter_upwards [continuousAt_snd hu] with q hq
@@ -84,14 +73,14 @@ theorem runningInf_apply (f : C(T, E)) (t : T) : f.runningInf t = sInf (f '' Iic
 
 /-- The infimum of `f` up to time `t` is attained. -/
 theorem exists_le_apply_eq_runningInf (f : C(T, E)) (t : T) : ∃ s ≤ t, f s = f.runningInf t :=
-  (f.isCompact_image_Iic t).sInf_mem (nonempty_Iic.image f)
+  (TauCeti.isCompact_Iic.image f.continuous).sInf_mem (nonempty_Iic.image f)
 
 /-- The running infimum at time `t` is the greatest lower bound of the values up to time `t`. -/
 @[simp]
 theorem le_runningInf_iff {f : C(T, E)} {t : T} {a : E} :
     a ≤ f.runningInf t ↔ ∀ s ≤ t, a ≤ f s := by
-  rw [runningInf_apply, le_csInf_iff (f.isCompact_image_Iic t).bddBelow (nonempty_Iic.image f),
-    forall_mem_image]
+  rw [runningInf_apply, le_csInf_iff (TauCeti.isCompact_Iic.image f.continuous).bddBelow
+    (nonempty_Iic.image f), forall_mem_image]
   simp only [mem_Iic]
 
 /-- The running infimum at time `t` is below `a` exactly when a value up to time `t` is. -/
