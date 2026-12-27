@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.MilnorK
 public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
+public import TauCeti.FieldTheory.RatFunc.Basic
 public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Map
 public import TauCeti.RingTheory.Ideal.Span.Comap
@@ -274,7 +275,7 @@ theorem degreeLeadingCoeffSpecialization_degreeMap_C {n : ℕ} (y : degree F n) 
 variable {π : F[X]}
 
 /-- An irreducible polynomial has order one at its own place. -/
-private theorem ord_polyUnit_self (hi : Irreducible π) :
+theorem ord_polyUnit_self (hi : Irreducible π) :
     (adicOfIrreducible hi).valuation.ord (RatFunc.polyUnit π hi.ne_zero : RatFunc F) = 1 := by
   rw [Place.ord_valuation, RatFunc.coe_polyUnit, ord_adicOfIrreducible_algebraMap_irreducible hi hi]
   simp

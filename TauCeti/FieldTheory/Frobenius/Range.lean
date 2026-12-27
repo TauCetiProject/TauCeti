@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.PurelyInseparable.Basic
+import Mathlib.SetTheory.Cardinal.Arithmetic
 
 /-!
 # Frobenius power subfields over perfect constants
@@ -33,7 +34,7 @@ K-theory over fields with `[k : k ^ p] = p`.
 * `TauCeti.isAlgebraic_fieldRange_frobenius`: any field `k` of exponential characteristic `p` is
   algebraic over `k ^ p`.
 * `TauCeti.finrank_fieldRange_frobenius_of_perfectRing`: `[k : k ^ p] = 1` for a perfect field `k`.
-* `TauCeti.finrank_fieldRange_frobenius_of_finiteDimensional`: `[L : L ^ p] = [k : k ^ p]` for a
+* `TauCeti.lift_rank_fieldRange_frobenius_of_finiteDimensional`: `[L : L ^ p] = [k : k ^ p]` for a
   finite extension `L / k`.
 * `TauCeti.prime_of_notMem_fieldRange_frobenius`: if some element of `k` is not a `p`-th power,
   then `p` is prime.
@@ -48,6 +49,8 @@ K-theory over fields with `[k : k ^ p] = p`.
 -/
 
 public section
+
+universe u v
 
 namespace TauCeti
 
@@ -154,10 +157,11 @@ theorem finrank_fieldRange_frobenius_of_perfectRing (p : ℕ) (k : Type*) [Field
 
 /-- **The degree of a field over its `p`-th powers is invariant under finite extensions**: if `L` is
 a finite extension of a field `k` of exponential characteristic `p`, then
-`[L : L ^ p] = [k : k ^ p]`. Both sides are zero when the degrees are infinite. -/
-theorem finrank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k L : Type*) [Field k] [Field L]
-    [ExpChar k p] [ExpChar L p] [Algebra k L] [FiniteDimensional k L] :
-    Module.finrank (frobenius L p).fieldRange L = Module.finrank (frobenius k p).fieldRange k := by
+`[L : L ^ p] = [k : k ^ p]` as cardinals. -/
+theorem lift_rank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k : Type u) (L : Type v)
+    [Field k] [Field L] [ExpChar k p] [ExpChar L p] [Algebra k L] [FiniteDimensional k L] :
+    Cardinal.lift.{u} (Module.rank (frobenius L p).fieldRange L) =
+      Cardinal.lift.{v} (Module.rank (frobenius k p).fieldRange k) := by
   -- Compute `[L : k ^ p]` through `k` and through `L ^ p`, where `[L ^ p : k ^ p] = [L : k]`.
   let f : (frobenius k p).fieldRange →+* (frobenius L p).fieldRange :=
     (algebraMap (frobenius k p).fieldRange L).codRestrict _ fun x ↦
@@ -165,14 +169,16 @@ theorem finrank_fieldRange_frobenius_of_finiteDimensional (p : ℕ) (k L : Type*
   let _ : Algebra (frobenius k p).fieldRange (frobenius L p).fieldRange := f.toAlgebra
   have : IsScalarTower (frobenius k p).fieldRange (frobenius L p).fieldRange L :=
     .of_algebraMap_eq fun _ ↦ rfl
-  have h : Module.finrank (frobenius k p).fieldRange (frobenius L p).fieldRange =
-      Module.finrank k L :=
-    (Algebra.finrank_eq_of_equiv_equiv (frobenius k p).rangeRestrictFieldEquiv
+  have h : Module.rank (frobenius k p).fieldRange (frobenius L p).fieldRange =
+      Module.finrank k L := by
+    rw [Module.finrank_eq_rank]
+    exact (Algebra.rank_eq_of_equiv_equiv (frobenius k p).rangeRestrictFieldEquiv
       (frobenius L p).rangeRestrictFieldEquiv <| RingHom.ext fun x ↦ Subtype.ext
         ((algebraMap k L).map_frobenius p x)).symm
-  have h1 := Module.finrank_mul_finrank (frobenius k p).fieldRange (frobenius L p).fieldRange L
-  rw [← Module.finrank_mul_finrank (frobenius k p).fieldRange k L, h, mul_comm] at h1
-  exact Nat.eq_of_mul_eq_mul_right Module.finrank_pos h1
+  have h1 := lift_rank_mul_lift_rank (frobenius k p).fieldRange k L
+  rw [← rank_mul_rank (frobenius k p).fieldRange (frobenius L p).fieldRange L, h,
+    ← Module.finrank_eq_rank k L, Cardinal.lift_mul, Cardinal.lift_natCast, mul_comm] at h1
+  exact ((Cardinal.natCast_mul_inj Module.finrank_pos.ne').1 h1).symm
 
 /-- If some `a ∈ k` is not a `p`-th power, then the exponential characteristic `p` of `k` is
 prime. -/

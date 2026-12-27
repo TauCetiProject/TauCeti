@@ -33,10 +33,10 @@ degree `n`, then it is injective for `k(t)` in degree `n + 1`.
 
 The proof uses the Bass–Tate sequence `0 → K_{n+1}ᴹ(k) → K_{n+1}ᴹ(k(t)) → ⨁_π K_nᴹ(k[t]/(π)) → 0`.
 Let `x ∈ K_{n+1}ᴹ(k(t))` have `dlog x = 0`. Since `dlog` is compatible with residues
-(`Valuation.map_eq_dlog_milnorResidue`), every residue has `dlog (∂_π x) = 0`, so it is divisible by
-`p` in the Milnor K-theory of the finite extension `k[t]/(π)` of `k`. Hence `x = p y + c` with `c`
-the image of a class of `k`. The residue at `t` of `c {t}` shows that `dlog c = 0` already over `k`,
-so that `c` is divisible by `p` as well.
+(`Valuation.kaehlerDeRhamMap_eq_dlog_milnorResidue`), every residue has `dlog (∂_π x) = 0`, so it is
+divisible by `p` in the Milnor K-theory of the finite extension `k[t]/(π)` of `k`. Hence
+`x = p y + c` with `c` the image of a class of `k`. The residue at `t` of `c {t}` shows that
+`dlog c = 0` already over `k`, so that `c` is divisible by `p` as well.
 
 In degree one the differential symbol modulo `p` is injective for every field, so in degree two the
 condition on finite extensions always holds. Adjoining the variables one at a time, injectivity in
@@ -46,6 +46,9 @@ every finite extension `L` of `k`, so the differential symbol modulo `p` is inje
 for all such `L` in every degree, and hence for `k(t)`.
 
 ## Main results
+
+The base ring `A` of the differentials may be any ring whose image in `k` lies in `k ^ p`, such as
+`ℤ` or a perfect subfield.
 
 * `TauCeti.MilnorK.dlog_ratFuncResidue_eq_zero`: if `dlog x = 0` over `k(t)`, then
   `dlog (∂_π x) = 0` over `k[t]/(π)` for every irreducible polynomial `π`.
@@ -100,11 +103,7 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
     (IsDedekindDomain.HeightOneSpectrum.ofIrreducible hi).asIdeal.primeCompl
   have := Algebra.FormallySmooth.comp K k k[X]
   have := Algebra.FormallySmooth.comp K k[X] v.valuationSubring
-  have ht : v.ord (RatFunc.polyUnit π hi.ne_zero : RatFunc k) = 1 := by
-    rw [Place.ord_valuation, RatFunc.coe_polyUnit,
-      ord_adicOfIrreducible_algebraMap_irreducible hi hi]
-    simp
-  rw [ratFuncResidue_eq_map_milnorResidue hi ht]
+  rw [ratFuncResidue_eq_map_milnorResidue hi (ord_polyUnit_self hi)]
   let e : IsLocalRing.ResidueField v.valuationSubring →ₐ[K] k[X] ⧸ Ideal.span {π} :=
     { ((adicOfIrreducible hi).residueFieldEquivValuationSubring.symm.trans
         (adicOfIrreducibleResidueFieldEquiv hi).symm.toRingEquiv).toRingHom with
@@ -112,12 +111,16 @@ private theorem dlog_perfectField_ratFuncResidue_eq_zero {K : Type*} [Field K] [
         have h : algebraMap K (IsLocalRing.ResidueField v.valuationSubring) r =
             (adicOfIrreducible hi).residueFieldEquivValuationSubring
               (algebraMap k (adicOfIrreducible hi).ResidueField (algebraMap K k r)) := by
-          rw [algebraMap_residueField, residueFieldEquivValuationSubring_residue]
-          refine congrArg (IsLocalRing.residue _) (Subtype.ext ?_)
-          exact (IsScalarTower.algebraMap_apply K v.valuationSubring (RatFunc k) r).symm.trans
-            (IsScalarTower.algebraMap_apply K k (RatFunc k) r)
+          rw [algebraMap_residueField, residueFieldEquivValuationSubring_residue,
+            IsScalarTower.algebraMap_apply K v.valuationSubring,
+            IsLocalRing.ResidueField.algebraMap_eq]
+          refine congrArg _ (Subtype.ext ?_)
+          simp only [← ValuationSubring.algebraMap_apply, ← IsScalarTower.algebraMap_apply]
         simp [h, ← IsScalarTower.algebraMap_apply] }
-  exact (map_dlog e _).symm.trans (by rw [v.dlog_milnorResidue_eq_zero _ ht hx, map_zero])
+  -- By definition, `e` is the identification of residue fields in the goal.
+  change dlog K (map
+    (e : IsLocalRing.ResidueField v.valuationSubring →+* k[X] ⧸ Ideal.span {π}) _) = 0
+  rw [← map_dlog, v.dlog_milnorResidue_eq_zero _ (ord_polyUnit_self hi) hx, map_zero]
 
 /-- The case of `TauCeti.MilnorK.dlog_ratFuncResidue_eq_zero` where `k` contains a perfect
 field `K`. -/
@@ -167,7 +170,8 @@ private theorem dlog_eq_zero_of_dlog_map_C_eq_zero
 
 /-- **Injectivity of the differential symbol modulo `p` for `k(t)`**: if `K_{n+1}ᴹ(k)/p → ν(n + 1)`
 is injective, and `K_nᴹ(L)/p → ν(n)` is injective for every finite extension `L` of `k`, then
-`K_{n+1}ᴹ(k(t))/p → ν(n + 1)` is injective. -/
+`K_{n+1}ᴹ(k(t))/p → ν(n + 1)` is injective. The forms on `k` and `k(t)` are taken over any base ring
+`A` whose image lies in `k ^ p`, and those on `L` over `ℤ`. -/
 theorem injective_dlogModP_ratFunc [CharP (RatFunc k) p]
     (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange) {n : ℕ}
     (hk : Function.Injective (dlogModP p A (R := k) (n + 1)))
@@ -220,7 +224,8 @@ theorem injective_dlogModP_of_injective_dlogModP_ratFunc [CharP (RatFunc k) p] {
   exact ⟨_, leadingCoeffSpecialization_mem_degree hy, by
     rw [← map_nsmul, hxy, leadingCoeffSpecialization_map_C]⟩
 
-/-- **Degree two**: `K_2ᴹ(k(t))/p → ν(2)` is injective exactly when `K_2ᴹ(k)/p → ν(2)` is. -/
+/-- **Degree two**: `K_2ᴹ(k(t))/p → ν(2)` is injective exactly when `K_2ᴹ(k)/p → ν(2)` is, over any
+base ring `A` whose image lies in `k ^ p`. -/
 theorem injective_dlogModP_two_ratFunc_iff [CharP (RatFunc k) p]
     (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange) :
     Function.Injective (dlogModP p A (R := RatFunc k) 2) ↔
@@ -229,8 +234,8 @@ theorem injective_dlogModP_two_ratFunc_iff [CharP (RatFunc k) p]
     injective_dlogModP_ratFunc hA hk fun _ _ _ _ _ ↦ (bijective_dlogModP_one p (by simp)).1⟩
 
 /-- **Injectivity over `k(t)` in every degree when `[k : k ^ p] ≤ p`**: for such a field `k`, for
-instance a perfect field, `K_nᴹ(k(t))/p → ν(n)` is injective for every `n`. Note that
-`[k(t) : k(t) ^ p] = p [k : k ^ p]` may be `p ^ 2`. -/
+instance a perfect field, `K_nᴹ(k(t))/p → ν(n)` is injective for every `n`, over any base ring `A`
+whose image lies in `k ^ p`. Note that `[k(t) : k(t) ^ p] = p [k : k ^ p]` may be `p ^ 2`. -/
 theorem injective_dlogModP_ratFunc_of_rank_le [CharP (RatFunc k) p]
     (hA : ∀ r : A, algebraMap A k r ∈ (frobenius k p).fieldRange)
     (hrank : Module.rank (frobenius k p).fieldRange k ≤ p) (n : ℕ) :
@@ -241,12 +246,7 @@ theorem injective_dlogModP_ratFunc_of_rank_le [CharP (RatFunc k) p]
     refine injective_dlogModP_ratFunc hA (bijective_dlogModP_of_rank_le p hA hrank _).1
       fun L _ _ _ _ ↦ (bijective_dlogModP_of_rank_le p (by simp) ?_ n).1
     -- `[L : L ^ p] = [k : k ^ p]` for a finite extension `L` of `k`.
-    have : FiniteDimensional (frobenius k p).fieldRange k :=
-      Module.rank_lt_aleph0_iff.1 (hrank.trans_lt Cardinal.natCast_lt_aleph0)
-    have hL := finrank_fieldRange_frobenius_of_finiteDimensional p k L
-    have : FiniteDimensional (frobenius L p).fieldRange L :=
-      Module.finite_of_finrank_pos (hL ▸ Module.finrank_pos)
-    rwa [← Module.finrank_eq_rank, hL, Module.finrank_eq_rank]
+    rwa [Cardinal.lift_injective (lift_rank_fieldRange_frobenius_of_finiteDimensional p k L)]
 
 /-- The case of `TauCeti.MilnorK.injective_dlogModP_two_of_isFractionRing_mvPolynomial` for
 `FractionRing (MvPolynomial σ k)` and the base ring `ℤ`. -/

@@ -30,7 +30,7 @@ The residue of such a form is the restriction of `β` to `κ`, and the theorem i
 `dlog (∂_v x)`. The content is that the residue does not depend on the choice of `α` and `β`. If
 `α + β ∧ dt/t = 0` over `F`, then `t α + β ∧ dt = 0` over `𝒪_v`, because forms on `𝒪_v` embed in
 forms on `F` when `Ω[𝒪_v⁄A]` is projective. When `κ` is formally smooth over `A` some linear form
-`φ` on `Ω[𝒪_v⁄A]` takes a unit value at `dt`; contracting the relation with `φ` and restricting to
+`φ` on `Ω[𝒪_v⁄A]` takes the value `1` at `dt`; contracting the relation with `φ` and restricting to
 `κ`, where `t` and `dt` vanish, gives `β = 0` on `κ`.
 
 Both conditions hold when `𝒪_v` is a localization of a smooth algebra over a perfect field `A`. The
@@ -38,14 +38,15 @@ condition on `κ` cannot be dropped: if `A` contains `t`, then `dt = 0` and ther
 
 ## Main results
 
-* `Valuation.exists_dlog_eq_and_map_eq_dlog_milnorResidue`: `dlog x = α + β ∧ dt/t` for some forms
-  `α` and `β` on `𝒪_v` such that `β` restricts to `dlog (∂_v x)` on `κ`.
+* `Valuation.exists_dlog_eq_and_kaehlerDeRhamMap_eq_dlog_milnorResidue`:
+  `dlog x = α + β ∧ dt/t` for some forms `α` and `β` on `𝒪_v` such that `β` restricts to
+  `dlog (∂_v x)` on `κ`.
 
 When the residue field `κ` is formally smooth over `A` and `Ω[𝒪_v⁄A]` is projective:
 
-* `Valuation.map_eq_zero_of_map_add_map_mul_dlog_eq_zero`: the residue of a form with a logarithmic
-  pole is well defined.
-* `Valuation.map_eq_dlog_milnorResidue`: the residue of `dlog x` is `dlog (∂_v x)`.
+* `Valuation.kaehlerDeRhamMap_eq_zero_of_add_mul_dlog_eq_zero`: the residue of a form with a
+  logarithmic pole is well defined.
+* `Valuation.kaehlerDeRhamMap_eq_dlog_milnorResidue`: the residue of `dlog x` is `dlog (∂_v x)`.
 * `Valuation.dlog_milnorResidue_eq_zero`: if `dlog x = 0`, then `dlog (∂_v x) = 0`.
 
 ## References
@@ -71,7 +72,7 @@ variable {A F : Type*} [CommRing A] [Field F] (v : Valuation F ℤᵐ⁰) [Algeb
 /-- **The differential symbol has logarithmic poles**: for every class `x` of `K_*ᴹ(F)` there are
 forms `α` and `β` on the valuation ring with `dlog x = α + β ∧ dt/t`, such that `β` restricts to the
 differential symbol of the residue `∂_v x` on the residue field. -/
-theorem exists_dlog_eq_and_map_eq_dlog_milnorResidue (x : MilnorK F) :
+theorem exists_dlog_eq_and_kaehlerDeRhamMap_eq_dlog_milnorResidue (x : MilnorK F) :
     ∃ α β : ExteriorAlgebra v.valuationSubring Ω[v.valuationSubring⁄A],
       dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) α +
         KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) β *
@@ -93,7 +94,7 @@ include ht in
 formally smooth over `A` and `Ω[𝒪_v⁄A]` is projective: if `α + β ∧ dt/t = 0` over `F` for forms `α`
 and `β` on the valuation ring, then `β` restricts to zero on the residue field. Both conditions hold
 when `𝒪_v` is a localization of a smooth algebra over a perfect field `A`. -/
-theorem map_eq_zero_of_map_add_map_mul_dlog_eq_zero
+theorem kaehlerDeRhamMap_eq_zero_of_add_mul_dlog_eq_zero
     {α β : ExteriorAlgebra v.valuationSubring Ω[v.valuationSubring⁄A]}
     (h : KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) α +
       KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) β *
@@ -105,11 +106,13 @@ theorem map_eq_zero_of_map_add_map_mul_dlog_eq_zero
   have := v.valuationSubring_isDiscreteValuationRing_of_surjective hv
   have hirr : Irreducible t₀ := (v.irreducible_iff_ord_eq_one hv t₀).2 ht
   have ht₀ : t₀ ∈ maximalIdeal v.valuationSubring := (mem_maximalIdeal _).2 hirr.not_isUnit
-  obtain ⟨φ, hφ⟩ := exists_linearMap_isUnit_apply_D (k := A) ht₀ hirr.notMem_maximalIdeal_sq
+  obtain ⟨φ, hφ⟩ := Module.isUnimodular_iff.1
+    (isUnimodular_D_of_notMem_sq (k := A) ht₀ hirr.notMem_maximalIdeal_sq)
   refine KaehlerDeRham.map_eq_zero_of_smul_add_mul_ι_D_eq_zero _ (t := t₀) (φ := φ) (α := α)
-    ((residue_eq_zero_iff _).2 ht₀) (hφ.map _) ?_
+    (by rwa [IsScalarTower.toAlgHom_apply, ResidueField.algebraMap_eq, residue_eq_zero_iff])
+    (by simp [hφ]) ?_
   -- The relation over `F`, multiplied by `t`, is the image of the relation over `𝒪_v`.
-  refine KaehlerDeRham.map_injective_of_isFractionRing (R := A) (K := F) ?_
+  refine KaehlerDeRham.map_injective_of_le_nonZeroDivisors (R := A) (B := F) _ le_rfl ?_
   have hD : KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F)
       (ExteriorAlgebra.ι _ (D A v.valuationSubring t₀)) = (t : F) • dlog A (ofUnit t) := by
     rw [KaehlerDeRham.map_ι, mapSemilinear_D]
@@ -122,15 +125,16 @@ theorem map_eq_zero_of_map_add_map_mul_dlog_eq_zero
 smooth over `A` and `Ω[𝒪_v⁄A]` is projective: if `dlog x = α + β ∧ dt/t` for forms `α` and `β` on
 the valuation ring, then the restriction of `β` to the residue field is the differential symbol of
 the residue `∂_v x`. -/
-theorem map_eq_dlog_milnorResidue {x : MilnorK F}
+theorem kaehlerDeRhamMap_eq_dlog_milnorResidue {x : MilnorK F}
     {α β : ExteriorAlgebra v.valuationSubring Ω[v.valuationSubring⁄A]}
     (h : dlog A x = KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) α +
       KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring F) β * dlog A (ofUnit t)) :
     KaehlerDeRham.map (IsScalarTower.toAlgHom A v.valuationSubring (ResidueField _)) β =
       dlog A (v.milnorResidue t ht x) := by
-  obtain ⟨α', β', h', hβ'⟩ := v.exists_dlog_eq_and_map_eq_dlog_milnorResidue (A := A) t ht x
+  obtain ⟨α', β', h', hβ'⟩ :=
+    v.exists_dlog_eq_and_kaehlerDeRhamMap_eq_dlog_milnorResidue (A := A) t ht x
   rw [← hβ', ← sub_eq_zero, ← _root_.map_sub]
-  refine v.map_eq_zero_of_map_add_map_mul_dlog_eq_zero t ht (α := α - α') ?_
+  refine v.kaehlerDeRhamMap_eq_zero_of_add_mul_dlog_eq_zero t ht (α := α - α') ?_
   rw [_root_.map_sub, _root_.map_sub, sub_mul, sub_add_sub_comm, ← h, ← h', sub_self]
 
 /-- If the residue field is formally smooth over `A` and `Ω[𝒪_v⁄A]` is projective, and the
@@ -139,6 +143,6 @@ condition on the residue field cannot be dropped: over a base `A` containing `t`
 `∂_v {t} = 1`. -/
 theorem dlog_milnorResidue_eq_zero {x : MilnorK F} (hx : dlog A x = 0) :
     dlog A (v.milnorResidue t ht x) = 0 := by
-  rw [← v.map_eq_dlog_milnorResidue t ht (α := 0) (β := 0) (by simp [hx]), map_zero]
+  rw [← v.kaehlerDeRhamMap_eq_dlog_milnorResidue t ht (α := 0) (β := 0) (by simp [hx]), map_zero]
 
 end Valuation
