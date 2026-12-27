@@ -99,8 +99,9 @@ variable (hq : IsGenericQuantumParameter q) {lam mu : X} (hlam : D.IsDominant la
 include hq hlam
 
 omit hlam in
-/-- At the weight of a short alternating word, a nonzero vector is highest for the next
-rank-one string, with nonnegative coweight and the corresponding bound on lowering powers. -/
+/-- For `q` generic, at the weight of a short alternating word a nonzero vector of `V(λ)` is highest
+for the next rank-one string, with nonnegative coweight and the corresponding bound on lowering
+powers. -/
 private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
     {x : IrreducibleIntegrable D q lam} (hk : k < D.coxeterMatrix i j)
     (hx : x ∈ weightSpace D q _ (((alternatingWord i j k).reverse.map D.reflection).prod lam))
@@ -121,8 +122,8 @@ private theorem alternatingWord_weightSpace_string {i j : ι} {k : ℕ}
   exact ⟨he, coweight_nonneg_of_e_smul_eq_zero i hgen hx hx0 he hF,
     f_pow_toNat_succ_smul_eq_zero_of_e_smul_eq_zero i hgen hx he hF⟩
 
-/-- The extremal vector of an alternating word of length at most `mᵢⱼ` is a nonzero vector of the
-extremal weight space. -/
+/-- For `q` generic and `λ` dominant, the extremal vector of an alternating word of length at most
+`mᵢⱼ` is a nonzero vector of the extremal weight space of `V(λ)`. -/
 private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
     (hk : k ≤ D.coxeterMatrix i j) :
     negativeHalf D q (halfExtremalMonomial D q lam (alternatingWord i j k).reverse) •
@@ -140,7 +141,8 @@ private theorem extremal_smul_highestVector_mem_and_ne_zero {i j : ι} {k : ℕ}
 include hmu
 
 open BialgebraModule in
-/-- Extremal vectors of `V(λ)` and `V(μ)` multiply to those of `V(λ + μ)`. -/
+/-- For `q` generic and `λ`, `μ` dominant, the extremal vectors of `V(λ)` and `V(μ)` for an
+alternating word of length at most `mᵢⱼ` multiply to the one of `V(λ + μ)`. -/
 private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxeterMatrix i j) :
     negativeHalf D q (halfExtremalMonomial D q (lam + mu) (alternatingWord i j k).reverse) •
         tmul K (QuantizedEnvelopingAlgebra D q) (highestVector D q lam) (highestVector D q mu) =
@@ -166,9 +168,10 @@ private theorem extremal_add_smul_tmul {i j : ι} {k : ℕ} (hk : k ≤ D.coxete
       hF hF' hx' (Int.toNat_of_nonneg h0').symm
 
 open BialgebraModule in
-/-- **The Verma identity is additive in the highest weight**: if the two extremal vectors for the
-longest element agree in `V(λ)` and in `V(μ)`, they agree in `V(λ + μ)`. They are proportional,
-because their weight space is a line, and their images in `V(λ) ⊗ V(μ)` are equal and nonzero. -/
+/-- **The Verma identity is additive in the highest weight**, for `q` generic and `λ`, `μ` dominant:
+if the two extremal vectors for the longest element agree in `V(λ)` and in `V(μ)`, they agree in
+`V(λ + μ)`. They are proportional, because their weight space is a line, and their images in
+`V(λ) ⊗ V(μ)` are equal and nonzero. -/
 private theorem extremal_smul_highestVector_eq_add {i j : ι}
     (hl : negativeHalf D q
         (halfExtremalMonomial D q lam (alternatingWord i j (D.coxeterMatrix i j)).reverse) •

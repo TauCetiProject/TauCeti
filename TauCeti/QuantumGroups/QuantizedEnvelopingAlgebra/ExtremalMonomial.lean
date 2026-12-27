@@ -12,9 +12,11 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
 For a word `i₁ ⋯ i_r` in the simple roots and a weight `λ`, this file defines the monomial
 `θ_(i₁)^(a₁) ⋯ θ_(i_r)^(a_r)` in Lusztig's algebra `f`, with the exponents
-`a_k = max(⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩, 0)`. Its images in the quantized enveloping algebra
-give the extremal vectors of integrable modules, and for the two reduced words of the longest
-element of a dihedral group they are the two sides of the quantum Verma identity.
+`a_k = max(⟨s_(i_(k+1)) ⋯ s_(i_r) λ, h_(i_k)⟩, 0)`. For `λ` dominant and a reduced word, its image
+in the negative half of the quantized enveloping algebra, applied to a highest-weight vector of
+weight `λ` in an integrable module, gives an extremal vector, if all `qᵢ` are generic. For `λ`
+dominant and the two reduced words of the longest element of a dihedral group, the images are the
+two sides of the quantum Verma identity.
 
 ## Main definitions
 

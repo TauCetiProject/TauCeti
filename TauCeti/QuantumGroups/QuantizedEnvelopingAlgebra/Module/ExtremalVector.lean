@@ -37,12 +37,14 @@ statements for all `u ∈ M_λ` are therefore statements about the images under 
 Suppose that all weights of `M` lie in `λ - Q⁺`. Then `Eᵢ` kills `M_(wλ)` if `sᵢ w > w`, and `Fᵢ`
 kills it if `sᵢ w < w`: otherwise `λ + w⁻¹ αᵢ` in the first case, or `λ - w⁻¹ αᵢ` in the second,
 would be a weight, but it is not in `λ - Q⁺`, by the sign criterion for the Weyl group. In this case
-every `u ∈ M_λ` is killed by all `Eᵢ`, so its images are extremal vectors.
+every `u ∈ M_λ` is killed by all `Eᵢ`, so its images under the monomials of reduced words are
+extremal vectors.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.extremalMonomial`: the product `F_(i₁)^(a₁) ⋯ F_(i_r)^(a_r)`,
-  the image of `TauCeti.QuantizedEnvelopingAlgebra.halfExtremalMonomial` under `f → U⁻`.
+  the image of `TauCeti.QuantizedEnvelopingAlgebra.halfExtremalMonomial` under `f → U⁻`. It is
+  defined for every weight and every word, with negative exponents replaced by zero.
 * `TauCeti.QuantizedEnvelopingAlgebra.normalizedExtremalMonomial`: the product
   `f_(i₁)^(a₁) ⋯ f_(i_r)^(a_r)` with `fᵢ = Fᵢ Kᵢ`, the image of the first product under the
   automorphism `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv` with `Fᵢ ↦ fᵢ`.
@@ -73,7 +75,7 @@ In the following results `M` is integrable and all `qᵢ` are generic.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_eq_zero_of_not_isLeftDescent`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_eq_zero_of_isLeftDescent`: if all weights
   of `M` lie in `λ - Q⁺`, then `M_(wλ)` is killed by `Eᵢ` if `sᵢ w > w`, and by `Fᵢ` if `sᵢ w < w`.
-  The same for the extremal vectors, the images of `u ∈ M_λ` under the monomials, is
+  For the extremal vectors, the images of `u ∈ M_λ` under the monomials of reduced words, see
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.e_smul_extremalMonomial_smul_eq_zero` and
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.f_smul_extremalMonomial_smul_eq_zero`.
 
@@ -109,8 +111,9 @@ noncomputable def normalizedExtremalMonomial (D : CartanDatum ι X Y) (q : K) (l
     (ω : List ι) : QuantizedEnvelopingAlgebra D q :=
   kashiwaraEquiv D q (extremalMonomial D q lam ω)
 
-/-- The sum `∑ₖ d_(i_k) a_k` over the exponents `a_k` of `extremalMonomial`. By
-`normalizedExtremalMonomial_smul`, the two monomials differ on `M_λ` by this power of `q`. -/
+/-- The sum `∑ₖ d_(i_k) a_k` over the exponents `a_k` of `extremalMonomial`, where a negative
+exponent is replaced by zero. By `normalizedExtremalMonomial_smul`, for `λ` dominant and `ω` reduced
+the monomial in the `fᵢ` acts on `M_λ` as this power of `q` times the monomial in the `Fᵢ`. -/
 noncomputable def extremalExponent (D : CartanDatum ι X Y) (lam : X) : List ι → ℕ
   | [] => 0
   | i :: ω => D.symmetrizer i *
@@ -154,8 +157,10 @@ theorem extremalMonomial_mem_range_negativeHalf (lam : X) (ω : List ι) :
 theorem normalizedExtremalMonomial_nil (lam : X) : normalizedExtremalMonomial D q lam [] = 1 := by
   rw [← kashiwaraEquiv_extremalMonomial, extremalMonomial_nil, map_one]
 
-/-- The recursion for the monomials in the `fᵢ`. At a highest-weight vector it is Kashiwara's
-recursion `u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)` for the extremal vectors. -/
+/-- The recursion for the monomials in the `fᵢ`, for every weight and every word. For `λ` dominant
+and `i ω` reduced, with `w` the product of `ω`, it gives Kashiwara's recursion
+`u_(sᵢwλ) = fᵢ^(⟨wλ, hᵢ⟩) u_(wλ)` for the extremal vectors: apply both sides to a highest-weight
+vector of weight `λ` in an integrable module, with all `qᵢ` generic. -/
 theorem normalizedExtremalMonomial_cons (lam : X) (i : ι) (ω : List ι) :
     normalizedExtremalMonomial D q lam (i :: ω) =
       quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
@@ -312,7 +317,8 @@ end Dominant
 /-! ### Modules with weights in `λ - Q⁺`
 
 In this section `M` is integrable and all `qᵢ` are generic. Since `λ + αᵢ` is not a weight, every
-`u ∈ M_λ` is killed by all `Eᵢ`, so its images under the monomials are extremal vectors. -/
+`u ∈ M_λ` is killed by all `Eᵢ`. If `M_λ ≠ 0`, then `λ` is dominant, so the images of `u` under the
+monomials of reduced words are extremal vectors. -/
 
 section Extremal
 
@@ -322,7 +328,8 @@ variable (hM : IsIntegrable D q M) (hgen : ∀ i, IsGenericQuantumParameter (q ^
 
 include hM hgen hwt
 
-/-- If all weights of `M` lie in `λ - Q⁺` and `wλ + δ` is a weight, then `-w⁻¹δ ∈ Q⁺`. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `wλ + δ` is a
+weight, then `-w⁻¹δ ∈ Q⁺`. -/
 private theorem IsIntegrable.neg_weightAction_inv_mem_closure {w : D.weylGroup} {δ : X}
     (h : weightSpace D q M (D.weightAction w lam + δ) ≠ ⊥) :
     -D.weightAction w⁻¹ δ ∈ AddSubmonoid.closure (Set.range D.root) := by
@@ -331,7 +338,8 @@ private theorem IsIntegrable.neg_weightAction_inv_mem_closure {w : D.weylGroup} 
     simp [← mul_apply_eq_comp]
   rwa [map_add, h2, sub_add_cancel_left] at h1
 
-/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then `wλ + αᵢ` is not a weight. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `sᵢ w > w`, then
+`wλ + αᵢ` is not a weight. -/
 theorem IsIntegrable.weightSpace_weightAction_add_root_eq_bot {w : D.weylGroup} {i : ι}
     (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) :
     weightSpace D q M (D.weightAction w lam + D.root i) = ⊥ := by
@@ -340,7 +348,8 @@ theorem IsIntegrable.weightSpace_weightAction_add_root_eq_bot {w : D.weylGroup} 
   rw [D.neg_weightAction_root_mem_closure_iff, D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
   exact h h1
 
-/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w < w`, then `wλ - αᵢ` is not a weight. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `sᵢ w < w`, then
+`wλ - αᵢ` is not a weight. -/
 theorem IsIntegrable.weightSpace_weightAction_sub_root_eq_bot {w : D.weylGroup} {i : ι}
     (h : D.weylCoxeterSystem.IsLeftDescent w i) :
     weightSpace D q M (D.weightAction w lam - D.root i) = ⊥ := by
@@ -351,19 +360,22 @@ theorem IsIntegrable.weightSpace_weightAction_sub_root_eq_bot {w : D.weylGroup} 
     D.weylCoxeterSystem.isRightDescent_inv_iff] at h1
   exact h1 h
 
-/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w > w`, then `Eᵢ` kills `M_(wλ)`. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `sᵢ w > w`, then
+`Eᵢ` kills `M_(wλ)`. -/
 theorem IsIntegrable.e_smul_eq_zero_of_not_isLeftDescent {w : D.weylGroup} {i : ι}
     (h : ¬D.weylCoxeterSystem.IsLeftDescent w i) {x : M}
     (hx : x ∈ weightSpace D q M (D.weightAction w lam)) : e D q i • x = 0 := by
   simpa [hM.weightSpace_weightAction_add_root_eq_bot hgen hwt h] using e_smul_mem_weightSpace hx i
 
-/-- If all weights of `M` lie in `λ - Q⁺` and `sᵢ w < w`, then `Fᵢ` kills `M_(wλ)`. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `sᵢ w < w`, then
+`Fᵢ` kills `M_(wλ)`. -/
 theorem IsIntegrable.f_smul_eq_zero_of_isLeftDescent {w : D.weylGroup} {i : ι}
     (h : D.weylCoxeterSystem.IsLeftDescent w i) {x : M}
     (hx : x ∈ weightSpace D q M (D.weightAction w lam)) : f D q i • x = 0 := by
   simpa [hM.weightSpace_weightAction_sub_root_eq_bot hgen hwt h] using f_smul_mem_weightSpace hx i
 
-/-- If `λ` is a weight and all weights of `M` lie in `λ - Q⁺`, then `λ` is dominant. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. If `λ` is a weight,
+then `λ` is dominant. -/
 theorem IsIntegrable.isDominant_of_weightSpace_ne_bot (h : weightSpace D q M lam ≠ ⊥) :
     D.IsDominant lam := by
   obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
@@ -372,8 +384,9 @@ theorem IsIntegrable.isDominant_of_weightSpace_ne_bot (h : weightSpace D q M lam
 
 include hu
 
-/-- If all weights of `M` lie in `λ - Q⁺`, then `Eᵢ` kills the extremal vector, the image of
-`u ∈ M_λ` under the monomial of a reduced word with product `w`, if `sᵢ w > w`. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. Then `Eᵢ` kills the
+extremal vector, the image of `u ∈ M_λ` under the monomial of a reduced word with product `w`, if
+`sᵢ w > w`. -/
 theorem IsIntegrable.e_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : ¬D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
@@ -385,8 +398,9 @@ theorem IsIntegrable.e_smul_extremalMonomial_smul_eq_zero {ω : List ι}
   exact hM.e_smul_eq_zero_of_not_isLeftDescent hgen hwt hi
     (extremalMonomial_smul_mem_weightSpace hlam hω hu)
 
-/-- If all weights of `M` lie in `λ - Q⁺`, then `Fᵢ` kills the extremal vector, the image of
-`u ∈ M_λ` under the monomial of a reduced word with product `w`, if `sᵢ w < w`. -/
+/-- Let `M` be integrable with all weights in `λ - Q⁺`, and all `qᵢ` generic. Then `Fᵢ` kills the
+extremal vector, the image of `u ∈ M_λ` under the monomial of a reduced word with product `w`, if
+`sᵢ w < w`. -/
 theorem IsIntegrable.f_smul_extremalMonomial_smul_eq_zero {ω : List ι}
     (hω : D.weylCoxeterSystem.IsReduced ω) {i : ι}
     (hi : D.weylCoxeterSystem.IsLeftDescent (D.weylCoxeterSystem.wordProd ω) i) :
