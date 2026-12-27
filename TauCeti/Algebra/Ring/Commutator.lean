@@ -39,6 +39,8 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 
 ## Main results
 
+* `TauCeti.mul_mul_eq_mul_mul_add_mul`: a commutator relation multiplied by a further factor on the
+  right, for products associated to the right.
 * `TauCeti.add_intCast_mul_eq_mul_add_intCast`: translating the first argument of an
   integer-eigenvector commutator relation preserves its eigenvalue.
 * `TauCeti.Associative.mul_pow_eq_pow_mul_add_zsmul`: moving an element past a power of an
@@ -150,6 +152,12 @@ end Jacobi
 end Commute
 
 namespace TauCeti
+
+/-- If `x * y = y * x + z`, then `x` moves past `y` inside a product associated to the right, at the
+cost of the correction term `z * w`. -/
+theorem mul_mul_eq_mul_mul_add_mul {A : Type*} [NonUnitalSemiring A] {x y z : A}
+    (hxy : x * y = y * x + z) (w : A) : x * (y * w) = y * (x * w) + z * w := by
+  rw [← mul_assoc, hxy, add_mul, mul_assoc]
 
 /-- Translating by an integer preserves the eigenvalue of a commutator relation. -/
 theorem add_intCast_mul_eq_mul_add_intCast {A : Type*} [NonAssocRing A]

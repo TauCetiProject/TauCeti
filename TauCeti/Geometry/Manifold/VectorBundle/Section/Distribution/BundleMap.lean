@@ -183,8 +183,9 @@ variable [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] {ϕ : ∀ x, V x �
 include hϕψ in
 /-- If `ψ` is a fibrewise right inverse of `ϕ`, then transposing a functional by `ϕ` and then by
 `ψ` gives it back: `(T ∘ ϕ) ∘ ψ = T`. -/
-theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap
-    (T : BundleTest I G W →L_c[ℝ] ℝ) :
+theorem localOperatorDualCLM_mapLinearMap_localOperatorDualCLM_mapLinearMap {U : Type*}
+    [AddCommGroup U] [Module ℝ U] [TopologicalSpace U] [IsTopologicalAddGroup U]
+    [ContinuousConstSMul ℝ U] (T : BundleTest I G W →L_c[ℝ] U) :
     localOperatorDualCLM (ContMDiffSection.mapLinearMap ψ hψ) (fun _ _ ↦
         ContMDiffSection.mapLinearMap_apply_eq_zero_of_eventuallyEq ψ hψ)
       (localOperatorDualCLM (ContMDiffSection.mapLinearMap ϕ hϕ) (fun _ _ ↦

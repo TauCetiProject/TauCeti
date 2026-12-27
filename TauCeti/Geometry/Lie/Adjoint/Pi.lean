@@ -31,6 +31,19 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
 
 local notation "prodModel" => ModelWithCorners.pi I
 
+/-- Conjugation on a finite product differentiates coordinatewise. -/
+@[simp]
+theorem adjointContinuousLinearMap_pi [∀ i, LieGroup (I i) 1 (G i)] (g : ∀ i, G i) :
+    adjointContinuousLinearMap (I := prodModel) g =
+      ContinuousLinearMap.piMap fun i ↦ adjointContinuousLinearMap (I := I i) (g i) := by
+  ext1 X
+  funext i
+  have h := (Pi.evalMonoidHom G i).groupLieAlgebraMap_adjointContinuousLinearMap
+    (I := I i) (J := prodModel) g X
+  rw [MonoidHom.groupLieAlgebraMap_evalMonoidHom, Pi.evalMonoidHom_apply] at h
+  -- The product model identifies the tangent space with the product of the tangent spaces.
+  exact h
+
 variable [∀ i, LieGroup (I i) (minSmoothness 𝕜 3) (G i)]
 variable [∀ i, CompleteSpace (E i)]
 
@@ -41,7 +54,7 @@ theorem groupLieAlgebraPiEquiv_tangentAd (g : ∀ i, G i) (X : GroupLieAlgebra p
     groupLieAlgebraPiEquiv I G (tangentAd (I := prodModel) g X) i =
       tangentAd (I := I i) (g i) (groupLieAlgebraPiEquiv I G X i) := by
   rw [groupLieAlgebraPiEquiv_apply, groupLieAlgebraPiEquiv_apply, tangentAd_apply,
-    tangentAd_apply, MonoidHom.groupLieAlgebraMap_adjointContinuousLinearMap,
-    Pi.evalMonoidHom_apply]
+    tangentAd_apply, adjointContinuousLinearMap_pi, MonoidHom.groupLieAlgebraMap_evalMonoidHom]
+  rfl
 
 end TauCeti.Lie
