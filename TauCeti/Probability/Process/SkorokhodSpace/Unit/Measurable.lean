@@ -42,7 +42,7 @@ half-line every dense set of times suffices, since each value is a limit from th
 The results are transferred from the half-line. The restriction to `[0, t]` can be discontinuous
 only at the paths that jump at `t`. Freezing a path at its left limit at `t` removes this jump, and
 the restriction is recovered from the frozen path and from the value at `t` by a map that is
-continuous by `TauCeti.Cadlag.continuousAt_restrictUnit_concat`. Generation follows because the
+continuous by `TauCeti.Cadlag.continuous_restrictUnit_concat`. Generation follows because the
 identity is the restriction to `[0, 1]` of the extension to the half-line, where evaluations
 generate.
 
@@ -102,10 +102,7 @@ theorem Cadlag.measurable_restrictUnit (t : ℝ≥0) : Measurable (restrictUnit 
   -- On pairs whose first path is continuous at `t`, replacing the final value is continuous.
   let g : {x : Cadlag E // ContinuousAt x t} × Cadlag E → CadlagUnit E :=
     fun p ↦ restrictUnit t (concat t p.1 p.2)
-  have hg : Continuous g := continuous_iff_continuousAt.2 fun p ↦
-    (continuousAt_restrictUnit_concat p.1.property).comp
-      (f := fun p : {x : Cadlag E // ContinuousAt x t} × Cadlag E ↦ ((p.1 : Cadlag E), p.2))
-      (by fun_prop)
+  have hg : Continuous g := continuous_restrictUnit_concat t
   -- Freeze a path at its left limit at `t`, and record its value at `t` separately.
   have hleft : Measurable fun x : Cadlag E ↦ concat t x (const (Function.leftLim x t)) :=
     (measurable_concat t).comp (measurable_id.prodMk

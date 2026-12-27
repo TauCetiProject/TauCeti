@@ -294,19 +294,27 @@ end JumpLimit
 section LeftLimitBound
 
 variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
-  [PseudoMetricSpace E] {f g : X → E}
 
-/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
-theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
-    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
-    dist (f.leftLim t) (g.leftLim t) ≤ C := by
+/-- A uniform bound on the extended distance also bounds the extended distance between
+corresponding left limits. -/
+theorem edist_leftLim_le [PseudoEMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g)
+    {T : X} {C : ℝ≥0∞} (h : ∀ s ≤ T, edist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    edist (f.leftLim t) (g.leftLim t) ≤ C := by
   rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
   · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
     exact h t ht
   · apply le_of_tendsto_of_tendsto
-      ((hf.tendsto_nhdsLT_leftLim t).dist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
+      ((hf.tendsto_nhdsLT_leftLim t).edist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
     filter_upwards [self_mem_nhdsWithin] with s hs
     exact h s (hs.le.trans ht)
+
+/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
+theorem dist_leftLim_le [PseudoMetricSpace E] {f g : X → E} (hf : IsCadlag f) (hg : IsCadlag g)
+    {T : X} {C : ℝ} (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    dist (f.leftLim t) (g.leftLim t) ≤ C := by
+  have hC : 0 ≤ C := dist_nonneg.trans (h t ht)
+  simp only [← edist_le_ofReal hC] at h ⊢
+  exact hf.edist_leftLim_le hg h ht
 
 end LeftLimitBound
 

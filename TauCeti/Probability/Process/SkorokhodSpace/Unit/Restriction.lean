@@ -44,7 +44,8 @@ Convergence on the half-line is convergence of all restrictions at continuity ti
 * `TauCeti.Cadlag.jumpSize_restrictUnit`, `TauCeti.Cadlag.jumpSize_extendUnit`: the jumps of a
   rescaled restriction, and those of an extension at times of `[0, 1]`.
 * `TauCeti.Cadlag.continuousAt_restrictUnit`: continuity of the rescaled restriction.
-* `TauCeti.Cadlag.continuousAt_restrictUnit_concat`: joint continuity of the restriction of a
+* `TauCeti.Cadlag.continuousAt_restrictUnit_concat`,
+  `TauCeti.Cadlag.continuous_restrictUnit_concat`: joint continuity of the restriction of a
   concatenation at the end of the interval.
 * `TauCeti.Cadlag.continuous_extendUnit`: continuity of the extension.
 * `TauCeti.Cadlag.continuous_concat_extendUnit`: joint continuity of the continuation of a path of
@@ -170,6 +171,12 @@ theorem timeChange_extendUnit_restrictUnit {t : ℝ≥0} (ht : 0 < t) (x : Cadla
   ext s
   simp
 
+/-- Continuing the extension of a path by its final value from time `1` on does not change it. -/
+@[simp] theorem concat_extendUnit_const (f : CadlagUnit E) :
+    concat 1 (extendUnit f) (const (f 1)) = extendUnit f := by
+  have h1 : extendUnit f 1 = f 1 := by simp
+  rw [← h1, concat_const_eq_stop, ← extendUnit_restrictUnit_one, restrictUnit_one_extendUnit]
+
 end Defs
 
 section Jumps
@@ -261,6 +268,15 @@ theorem continuousAt_restrictUnit_concat {t : ℝ≥0} {x y : Cadlag E} (hx : Co
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (by simpa using h₁.max h₂)
     (fun _ ↦ zero_le) fun p ↦ edist_restrictUnit_concat_le t p.1 x p.2 y
 
+/-- On the pairs `(x, y)` with `x` continuous at `t`, the rescaled restriction to `[0, t]` of
+`concat t x y` is a J1 continuous function of the pair. -/
+theorem continuous_restrictUnit_concat (t : ℝ≥0) :
+    Continuous fun p : {x : Cadlag E // ContinuousAt x t} × Cadlag E ↦
+      restrictUnit t (concat t p.1 p.2) :=
+  continuous_iff_continuousAt.2 fun p ↦ (continuousAt_restrictUnit_concat p.1.property).comp
+    (f := fun p : {x : Cadlag E // ContinuousAt x t} × Cadlag E ↦ ((p.1 : Cadlag E), p.2))
+    (by fun_prop)
+
 /-- **Continuing a path of the unit interval by a half-line path** started at time `1` is jointly J1
 continuous, even at paths that jump at `1`, since time changes of the unit interval fix `1`. -/
 theorem continuous_concat_extendUnit :
@@ -281,10 +297,7 @@ theorem continuous_concat_extendUnit :
 
 /-- The extension from the unit interval to the half-line is J1 continuous. -/
 theorem continuous_extendUnit : Continuous (extendUnit (E := E)) := by
-  have heq (f : CadlagUnit E) : extendUnit f = concat 1 (extendUnit f) (const (f 1)) := by
-    have h1 : extendUnit f 1 = f 1 := by simp
-    rw [← h1, concat_const_eq_stop, ← extendUnit_restrictUnit_one, restrictUnit_one_extendUnit]
-  rw [funext heq]
+  rw [← funext concat_extendUnit_const]
   exact continuous_concat_extendUnit.comp
     (continuous_id.prodMk (Cadlag.continuous_const.comp CadlagUnit.continuous_eval_one))
 

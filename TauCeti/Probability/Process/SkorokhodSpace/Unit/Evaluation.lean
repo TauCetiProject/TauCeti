@@ -58,17 +58,17 @@ private theorem continuousAt_of_continuousAt_eval (ht : t ≠ 1)
   -- The half-line path `y` follows `f` before time `1` and then stays at the left limit of `f`.
   let x := Cadlag.extendUnit f
   let y := Cadlag.concat 1 x (Cadlag.const (Function.leftLim x 1))
-  have hyf : Cadlag.restrictUnit 1 (Cadlag.concat 1 y (Cadlag.const (x 1))) = f := by
-    rw [Cadlag.concat_concat_self, Cadlag.concat_const_eq_stop, Cadlag.restrictUnit_stop,
+  have hyf : Cadlag.restrictUnit 1 (Cadlag.concat 1 y (Cadlag.const (f 1))) = f := by
+    rw [Cadlag.concat_concat_self, Cadlag.concat_extendUnit_const,
       Cadlag.restrictUnit_one_extendUnit]
   -- Replacing the final value does not affect evaluation at `t`, so evaluation at `t` is
   -- continuous at `y`.
   have hy : ContinuousAt (fun z : Cadlag E ↦ z (unitInterval.toNNReal t)) y := by
     have hc : ContinuousAt (fun z : Cadlag E ↦
-        Cadlag.restrictUnit 1 (Cadlag.concat 1 z (Cadlag.const (x 1)))) y :=
+        Cadlag.restrictUnit 1 (Cadlag.concat 1 z (Cadlag.const (f 1)))) y :=
       (Cadlag.continuousAt_restrictUnit_concat
         (Cadlag.continuousAt_coe_concat_const_leftLim 1 x)).comp
-        (f := fun z ↦ (z, Cadlag.const (x 1))) (by fun_prop)
+        (f := fun z ↦ (z, Cadlag.const (f 1))) (by fun_prop)
     simpa [Function.comp_def, ht1] using ContinuousAt.comp (g := fun g : CadlagUnit E ↦ g t)
       (by rwa [hyf]) hc
   have hft : (fun s : I ↦ y (unitInterval.toNNReal s)) =ᶠ[𝓝 t] f := by
