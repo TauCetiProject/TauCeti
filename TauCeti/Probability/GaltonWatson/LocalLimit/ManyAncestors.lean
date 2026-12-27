@@ -131,14 +131,14 @@ private theorem sum_range_bgwForestLaw_real_sum_vertexCount_le_exp {c x : ℝ} {
   have hm : Measurable fun F : Fin r → LocallyFiniteTree ↦ ∑ i, (F i).vertexCount :=
     Finset.measurable_fun_sum _ fun i _ ↦
       LocallyFiniteTree.measurable_vertexCount.comp (measurable_pi_apply i)
-  calc _ = (bgwForestLaw ν r).real
-        {F | ∃ j ∈ Finset.range (n + 1), ∑ i, (F i).vertexCount = j} :=
-        sum_measureReal_setOf_eq _ Nat.cast_injective.injOn fun _ _ ↦
-          hm (measurableSet_singleton _)
+  calc _ = (bgwForestLaw ν r).real ((fun F ↦ ∑ i, (F i).vertexCount) ⁻¹'
+        ((Finset.range (n + 1)).map Nat.castEmbedding : Finset ℕ∞)) :=
+        (Finset.sum_map ..).symm.trans <|
+          sum_measureReal_preimage_singleton _ fun _ _ ↦ hm (measurableSet_singleton _)
     _ ≤ (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount < (n + 1 : ℕ)} := by
-        refine measureReal_mono ?_
-        rintro F ⟨j, hj, hjF⟩
-        exact hjF.trans_lt (Nat.cast_lt.2 (Finset.mem_range.1 hj))
+        refine measureReal_mono fun F hF ↦ ?_
+        obtain ⟨j, hj, hjF⟩ := Finset.mem_map.1 (Finset.mem_coe.1 (Set.mem_preimage.1 hF))
+        exact hjF.symm.trans_lt (Nat.cast_lt.2 (Finset.mem_range.1 hj))
     _ ≤ (1 - (bgwLaw ν).real {T | ((n + 1 : ℕ) : ℕ∞) ≤ T.vertexCount}) ^ r :=
         bgwForestLaw_real_setOf_sum_vertexCount_lt_le_pow r _
     _ ≤ Real.exp (-(c / x)) ^ r := by

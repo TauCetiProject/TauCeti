@@ -292,11 +292,13 @@ theorem exists_eventually_le_mul_bgwLaw_real_lt_vertexCount {a : ℕ → ℝ} {�
   filter_upwards [hK, tendsto_natCast_atTop_atTop.eventually ha.eventually_pos] with n hn han
   rw [Nat.ceil_natCast] at han
   refine hn.trans (mul_le_mul_of_nonneg_left ?_ han.le)
-  rw [sum_measureReal_setOf_eq _ Nat.cast_injective.injOn fun _ _ ↦
-    LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)]
-  refine measureReal_mono ?_
-  rintro T ⟨k, hk, hkT⟩
-  exact (Nat.cast_lt.2 (mem_Ioc.1 hk).1).trans_eq hkT.symm
+  refine ((Finset.sum_map _ Nat.castEmbedding fun k : ℕ∞ ↦
+    (bgwLaw ν).real (LocallyFiniteTree.vertexCount ⁻¹' {k})).symm.trans <|
+      sum_measureReal_preimage_singleton _ fun _ _ ↦
+        LocallyFiniteTree.measurable_vertexCount (measurableSet_singleton _)).trans_le ?_
+  refine measureReal_mono fun T hT ↦ ?_
+  obtain ⟨k, hk, hkT⟩ := Finset.mem_map.1 (Finset.mem_coe.1 (Set.mem_preimage.1 hT))
+  exact (Nat.cast_lt.2 (Finset.mem_Ioc.1 hk).1).trans_eq hkT
 
 /-- The lower bound `P(|T| ≥ n) ≥ c / √n` for large `n`, from the local limit theorem. -/
 private theorem exists_eventually_le_sqrt_mul_bgwLaw_real_setOf_le_vertexCount
