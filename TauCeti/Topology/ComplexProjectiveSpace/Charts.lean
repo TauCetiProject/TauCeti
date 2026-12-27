@@ -351,6 +351,7 @@ theorem affineParam_one_eq_affineParam_zero_iff {z w : ℂ} :
   · have h₀ := congrArg (ratio 1 0) h
     have h₁ := congrArg (ratio 1 1) h
     have hw : w ≠ 0 := by rintro rfl; simp at h₁
+    -- By definition `(1 : Fin 2).succAbove 0` is `0`.
     have hz : Fin.insertNth (α := fun _ ↦ ℂ) (1 : Fin 2) 1 (fun _ ↦ z) 0 = z :=
       Fin.insertNth_apply_succAbove (1 : Fin 2) _ _ 0
     have h₀ : z = w⁻¹ := by simpa [hz] using h₀

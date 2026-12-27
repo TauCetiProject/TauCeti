@@ -98,6 +98,7 @@ def tautologicalLineClutchingFrames :
   mk_inl_eq_mk_inr s v := by
     refine mk_affineFrame_eq_mk_affineFrame _ _
       congr($(pushout.condition (f := discBoundaryLeft T) (g := discBoundaryRight T)) s) ?_
+    -- By definition `(1 : Fin 2).succAbove 0` is `0`, and `(0 : Fin 2).succAbove 0` is `1`.
     have h₁ (z : ℂ) : affineVector (1 : Fin 2) (fun _ ↦ z) 0 = z :=
       affineVector_apply_succAbove 1 _ 0
     have h₀ (w : ℂ) : affineVector (0 : Fin 2) (fun _ ↦ w) 1 = w :=
@@ -130,15 +131,15 @@ theorem coe_tautologicalLineClutchingFrames_inr_apply (w : closedBall (0 : ℂ) 
 over the continuous functions. -/
 instance : Module.Finite C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
-  (tautologicalLineClutchingFrames 1).finite_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discBoundaryLeft 1))
+  (tautologicalLineClutchingFrames (T := 1)).finite_continuousSection_of_homeomorph
+    (.inl (surjective_compRightRingHom_discBoundaryLeft (T := 1)))
 
 /-- The continuous sections of the tautological line over `CP¹` form a projective module over the
 continuous functions. -/
 instance : Module.Projective C(ComplexProjectiveSpace 1, ℂ)
     (ContinuousSection ℂ (Fin 1 → ℂ) (tautologicalLine 1)) :=
-  (tautologicalLineClutchingFrames 1).projective_continuousSection_of_homeomorph
-    (.inl (surjective_compRightRingHom_discBoundaryLeft 1))
+  (tautologicalLineClutchingFrames (T := 1)).projective_continuousSection_of_homeomorph
+    (.inl (surjective_compRightRingHom_discBoundaryLeft (T := 1)))
 
 /-- **The Bott class** `β = [L] - 1` of the tautological line `L = O(-1)` over `CP¹`, in the `K₀` of
 the ring of continuous functions on `CP¹`: the class of the module of continuous sections of `L`
@@ -244,7 +245,8 @@ theorem windingNumberHom_det_eq_one_of_clutchingBoundary_eq_zero
     {x : AlgebraicK1 C(AddCircle T, ℂ)} (hx : clutchingBoundary T (.ofMul x) = 0) :
     ContinuousMap.windingNumberHom T (AlgebraicK1.det _ x) = 1 := by
   rw [clutchingBoundary_apply] at hx
-  have h₀ := (KZero.map_ringEquiv_bijective _).injective (hx.trans (map_zero _).symm)
+  have h₀ := (map_eq_zero_iff _ (KZero.mapEquiv _).injective).1
+    ((KZero.mapEquiv_apply _ _).trans hx)
   obtain ⟨⟨y₁, y₂⟩, rfl⟩ := (RingHom.milnorBoundary_ofMul_eq_zero_iff
     (.inl (surjective_compRightRingHom_discBoundaryLeft T)) x).1 h₀
   simp only [div_apply, MonoidHom.comp_apply, MonoidHom.coe_fst, MonoidHom.coe_snd,
@@ -262,7 +264,7 @@ theorem clutchingBoundary_ofUnits_eq_zero_iff (v : C(AddCircle T, ℂ)ˣ) :
 /-- **The Bott class has infinite order** in `K₀(C(CP¹, ℂ))`. -/
 @[simp]
 theorem zsmul_bottClass_eq_zero_iff {n : ℤ} : n • bottClass = 0 ↔ n = 0 := by
-  rw [← clutchingBoundary_ofUnits_fourierUnit 1, clutchingBoundary_ofUnits_eq_zero_iff,
+  rw [← clutchingBoundary_ofUnits_fourierUnit (T := 1), clutchingBoundary_ofUnits_eq_zero_iff,
     ContinuousMap.windingNumberHom_fourierUnit, ofAdd_eq_one]
 
 end TauCeti.ComplexProjectiveSpace
