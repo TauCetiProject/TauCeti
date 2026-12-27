@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import TauCeti.Algebra.Module.LinearMap.Index
-import TauCeti.LinearAlgebra.End.Basic
+public import TauCeti.LinearAlgebra.End.Basic
 
 /-!
 # Slash homology of a nilpotent differential
@@ -44,6 +43,7 @@ variable {p j : ℕ} {d : Module.End R M} {e : Module.End R N} {b : Module.End R
 /-- Both summands of the denominator are cycles for a p-complex. -/
 theorem boundaries_le_cycles (hd : d ^ p = 0) :
     range (d ^ (p - j - 1)) ⊔ ker (d ^ j) ≤ ker (d ^ (j + 1)) := by
+  -- The order map d.iterateKer evaluates at n to ker (d ^ n).
   refine sup_le ?_ (d.iterateKer.monotone (Nat.le_succ j))
   rw [range_le_ker_iff, ← Module.End.mul_eq_comp, ← pow_add]
   exact pow_eq_zero_of_le (by omega) hd
@@ -61,39 +61,35 @@ theorem forall_subsingleton_iff :
   by_cases hp : p ≤ j + 1
   · simp [Module.End.one_eq_id, show p - j - 1 = 0 by omega]
   have hexp : j + (p - j - 1) = p - 1 := by omega
-  rw [← Submodule.comap_map_eq, ← range_comp, ← Module.End.mul_eq_comp, ← pow_add, hexp,
-    Module.End.iterate_succ', ker_comp]
+  have hcycles : ker (d ^ (j + 1)) = (ker d).comap (d ^ j) := by
+    rw [Module.End.iterate_succ', ker_comp]
+  have himage : (range (d ^ (p - j - 1))).map (d ^ j) = range (d ^ (p - 1)) := by
+    rw [← range_comp, ← Module.End.mul_eq_comp, ← pow_add, hexp]
+  rw [hcycles, ← Submodule.comap_map_eq, himage]
   exact Submodule.comap_mono h
 
 variable {f g : M →ₗ[R] N}
 
-/-- An intertwiner carries cycles of each order to cycles of the same order. -/
-theorem cycles_le_comap (hf : Function.Semiconj f d e) (n : ℕ) :
-    ker (d ^ n) ≤ (ker (e ^ n)).comap f :=
-  ker_le_comap_ker_of_apply_eq
-    (Module.End.pow_apply_of_comp_eq (show f.comp d = e.comp f from LinearMap.ext hf) n)
-
 private theorem boundaries_le_comap (hf : Function.Semiconj f d e) (p j : ℕ) :
     range (d ^ (p - j - 1)) ⊔ ker (d ^ j) ≤
       (range (e ^ (p - j - 1)) ⊔ ker (e ^ j)).comap f :=
-  sup_le ((range_le_comap_range_of_apply_eq
-    (Module.End.pow_apply_of_comp_eq (show f.comp d = e.comp f from LinearMap.ext hf) _)).trans
-      (Submodule.comap_mono le_sup_left))
-    ((cycles_le_comap hf j).trans
-      (Submodule.comap_mono le_sup_right))
+  sup_le
+    ((Module.End.range_pow_le_comap_range_pow hf _).trans (Submodule.comap_mono le_sup_left))
+    ((Module.End.ker_pow_le_comap_ker_pow hf _).trans (Submodule.comap_mono le_sup_right))
 
 /-- An intertwiner induces a map in each slash degree. -/
 def map (p j : ℕ) (f : M →ₗ[R] N) (hf : Function.Semiconj f d e) :
     SlashHomology p d j →ₗ[R] SlashHomology p e j :=
-  Submodule.Subquotient.map f (cycles_le_comap hf (j + 1))
+  Submodule.Subquotient.map f (Module.End.ker_pow_le_comap_ker_pow hf (j + 1))
     (boundaries_le_comap hf p j)
 
 @[simp]
 theorem map_mk (hf : Function.Semiconj f d e) (x : ker (d ^ (j + 1))) :
     map p j f hf (Submodule.Quotient.mk x) = Submodule.Quotient.mk
-      (⟨f x, cycles_le_comap hf (j + 1) x.property⟩ :
+      (⟨f x, Module.End.ker_pow_le_comap_ker_pow hf (j + 1) x.property⟩ :
         ker (e ^ (j + 1))) :=
-  Submodule.Subquotient.map_mk f (cycles_le_comap hf (j + 1)) (boundaries_le_comap hf p j) x
+  Submodule.Subquotient.map_mk f (Module.End.ker_pow_le_comap_ker_pow hf (j + 1))
+    (boundaries_le_comap hf p j) x
 
 @[simp]
 theorem map_id (d : Module.End R M) :
@@ -104,8 +100,8 @@ theorem map_comp {u : N →ₗ[R] L} (hu : Function.Semiconj u e b)
     (hf : Function.Semiconj f d e) :
     map p j (u.comp f) (d := d) (e := b) (hu.comp_left hf) =
       (map p j u hu).comp (map p j f hf) :=
-  Submodule.Subquotient.map_comp f (cycles_le_comap hf (j + 1))
-    (boundaries_le_comap hf p j) u (cycles_le_comap hu (j + 1))
+  Submodule.Subquotient.map_comp f (Module.End.ker_pow_le_comap_ker_pow hf (j + 1))
+    (boundaries_le_comap hf p j) u (Module.End.ker_pow_le_comap_ker_pow hu (j + 1))
     (boundaries_le_comap hu p j)
 
 /-- Homotopic maps induce equal maps on slash homology. The formula is pointwise,
@@ -121,8 +117,10 @@ theorem map_eq_of_homotopy (hf : Function.Semiconj f d e) (hg : Function.Semicon
   apply Submodule.sum_mem
   intro i _
   by_cases hle : p - j - 1 ≤ i
-  · exact (e.iterateRange.monotone hle : range (e ^ i) ≤ range (e ^ (p - j - 1)))
-      (mem_range_self _ _)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hle
+    rw [Module.End.pow_add_apply]
+    exact mem_range_self _ _
+  -- Evaluating iterateKer at both indices gives the inclusion of the two power kernels.
   have hy : (y : M) ∈ ker (d ^ (p - 1 - i)) :=
     d.iterateKer.monotone (show j + 1 ≤ p - 1 - i by omega) y.property
   simp [mem_ker.mp hy]
