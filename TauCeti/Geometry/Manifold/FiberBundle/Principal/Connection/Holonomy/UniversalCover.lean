@@ -269,8 +269,8 @@ variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ
 
 namespace IsConnectionForm
 
-open WithHorizontalLeafTopology (isQuotientCoveringMap_proj universalCoverLift_comp_eq_horizontalLift
-  universalCoverLift_basepointLift proj_universalCoverLift)
+open WithHorizontalLeafTopology (isQuotientCoveringMap_proj proj_universalCoverLift
+  universalCoverLift_basepointLift universalCoverLift_comp_eq_horizontalLift)
 
 /-- For a flat principal connection with finite-dimensional boundaryless base and group models,
 the horizontal lift of a differentiable curve from a point over its starting value projects to
