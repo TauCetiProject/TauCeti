@@ -33,8 +33,8 @@ onto its terminal copy is from
   cylinder is collapsible.
 * `AbstractSimplicialComplex.collapsesTo_point_orderedCylinder_top`: the cylinder of a finite full
   simplex collapses to each of its terminal vertices.
-* `AbstractSimplicialComplex.collapsible_orderedCylinder_top`: the cylinder of a finite full simplex
-  is collapsible.
+* `AbstractSimplicialComplex.collapsible_orderedCylinder_top`: the cylinder of a full simplex on a
+  finite nonempty vertex type is collapsible.
 -/
 
 public section
@@ -69,7 +69,8 @@ theorem collapsesTo_point_orderedCylinder_top [Finite ι] (v : ι) :
       (PreAbstractSimplicialComplex.point (v, (1 : Fin 2))) := by
   have := Fintype.ofFinite ι
   exact collapsesTo_point_orderedCylinder_of_isCone (Set.toFinite _)
-    ⟨Finset.singleton_nonempty _, fun _ _ ↦ Finset.insert_nonempty _ _⟩
+    (by simpa only [top_toPreAbstractSimplicialComplex, PreAbstractSimplicialComplex.simplex_univ]
+      using PreAbstractSimplicialComplex.isCone_simplex (Finset.mem_univ v))
 
 /-- The ordered cylinder of a full simplex on a finite nonempty vertex type is collapsible. -/
 theorem collapsible_orderedCylinder_top [Finite ι] [Nonempty ι] :
