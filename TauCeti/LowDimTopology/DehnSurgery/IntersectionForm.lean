@@ -9,6 +9,9 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Orientation
 public import TauCeti.Algebra.Category.ModuleCat.End
 public import TauCeti.AlgebraicTopology.Singular.Torus.TopExterior
 public import TauCeti.LowDimTopology.DehnSurgery.Distance
+public import TauCeti.LowDimTopology.DehnSurgery.Homology
+import TauCeti.Data.Fin.VecNotation
+import TauCeti.LinearAlgebra.ExteriorPower.Orientation
 
 /-!
 # The intersection form of a boundary torus
@@ -32,23 +35,23 @@ namespace TauCeti.BoundaryTorus
 
 variable (T : BoundaryTorus)
 
-/-- The second integral singular homology of a boundary torus. -/
-abbrev secondHomology : Type :=
-  ((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj (TopCat.of T.carrier)
-
 /-- The orientation of the first homology lattice induced by the generator sent to one by
 the top homology coordinate equivalence. -/
 def firstHomologyOrientation (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
     Orientation ℤ T.firstHomology (Fin 2) :=
   exteriorPower.volOrientation ((torusTopExteriorEquiv T.parametrization).trans o)
 
-variable {T} in
-/-- The first homology of a boundary torus has a basis indexed by two coordinates. -/
-theorem nonempty_firstHomology_basis : Nonempty (Basis (Fin 2) ℤ T.firstHomology) := by
-  obtain ⟨e⟩ := T.parametrization
-  let F := (singularHomologyFunctor (ModuleCat ℤ) 1).obj (ModuleCat.of ℤ ℤ)
-  exact ⟨.ofEquivFun ((F.mapIso (TopCat.isoOfHomeo e)).toLinearEquiv.trans
-    (torusFirstHomologyEquiv (fun _ ↦ 1) (fun _ ↦ one_ne_zero)))⟩
+/-- The induced orientation is the volume orientation given by the top homology coordinate. -/
+theorem firstHomologyOrientation_def (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
+    T.firstHomologyOrientation o =
+      exteriorPower.volOrientation ((torusTopExteriorEquiv T.parametrization).trans o) := (rfl)
+
+/-- Negating the top homology coordinate reverses the induced orientation. -/
+@[simp]
+theorem firstHomologyOrientation_trans_neg (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
+    T.firstHomologyOrientation (o.trans (.neg ℤ)) = -T.firstHomologyOrientation o := by
+  simp only [firstHomologyOrientation_def]
+  exact exteriorPower.volOrientation_trans_neg ((torusTopExteriorEquiv T.parametrization).trans o)
 
 /-- The intersection form on first homology for the orientation with fundamental class
 given by the inverse image of one. -/
@@ -66,41 +69,30 @@ theorem intersectionForm_apply (o : T.secondHomology ≃ₗ[ℤ] ℤ) (a b : T.f
     T.intersectionForm o a b =
       o (torusTopExteriorEquiv T.parametrization (exteriorPower.ιMulti ℤ 2 ![a, b])) := by
   let vol := (torusTopExteriorEquiv T.parametrization).trans o
-  let f := exteriorPower.alternatingMapLinearEquiv.symm vol.toLinearMap
   obtain ⟨e, he⟩ := (T.firstHomologyOrientation o).exists_basis_orientation_eq
     T.nonempty_firstHomology_basis
-  have hf : f e = vol (exteriorPower.ιMulti ℤ 2 e) :=
-    exteriorPower.alternatingMapLinearEquiv_symm_apply _ _
-  obtain ⟨k, hk⟩ := e.exists_smul_ιMulti_eq (vol.symm 1)
-  have hk' : f e * k = 1 := by
-    have h := congrArg vol hk
-    rw [map_smul, LinearEquiv.apply_symm_apply] at h
-    simpa only [hf, mul_comm, smul_eq_mul] using h
-  have hpos : 0 < f e := by
-    -- The chosen basis and the volume form represent the same ray of alternating forms.
-    have hray : SameRay ℤ (e.det) f := (ray_eq_iff _ _).mp he
-    rw [f.eq_smul_basis_det e,
-      sameRay_smul_right_iff_of_ne e.det_ne_zero (by intro h; simp [h] at hk')] at hray
-    exact hray
-  have hfe : f e = 1 := by
-    rcases Int.eq_one_or_neg_one_of_mul_eq_one hk' with h | h <;> omega
   rw [intersectionForm_def, (T.firstHomologyOrientation o).intersectionForm_apply_eq_det he]
-  have hdet : f = e.det := by simpa only [hfe, one_smul] using f.eq_smul_basis_det e
-  rw [← hdet]
-  exact exteriorPower.alternatingMapLinearEquiv_symm_apply _ _
+  rw [firstHomologyOrientation_def] at he
+  exact (exteriorPower.apply_ιMulti_eq_det_of_orientation_eq vol he ![a, b]).symm
 
 /-- Reversing the orientation negates the intersection form. -/
 @[simp]
 theorem intersectionForm_trans_neg (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
     T.intersectionForm (o.trans (.neg ℤ)) = -T.intersectionForm o := by
-  ext a b
-  simp [intersectionForm_apply]
+  simp only [intersectionForm_def, firstHomologyOrientation_trans_neg,
+    Orientation.intersectionForm_neg_orientation]
 
 /-- The intersection form is alternating. -/
 theorem isAlt_intersectionForm (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
     (T.intersectionForm o).IsAlt := by
   rw [intersectionForm_def]
   exact (T.firstHomologyOrientation o).isAlt_intersectionForm
+
+/-- Every first homology class has intersection number zero with itself. -/
+@[simp]
+theorem intersectionForm_self (o : T.secondHomology ≃ₗ[ℤ] ℤ) (a : T.firstHomology) :
+    T.intersectionForm o a a = 0 :=
+  T.isAlt_intersectionForm o a
 
 /-- The intersection form gives a perfect pairing on first homology. -/
 theorem bijective_intersectionForm (o : T.secondHomology ≃ₗ[ℤ] ℤ) :
@@ -120,6 +112,13 @@ theorem intersectionForm_apply_of_orientation_eq (o : T.secondHomology ≃ₗ[�
     T.intersectionForm o a b = e.repr a 0 * e.repr b 1 - e.repr a 1 * e.repr b 0 := by
   rw [intersectionForm_def, Orientation.intersectionForm_apply_of_orientation_eq _ he]
 
+/-- A basis of first homology is positive exactly when its ordered vectors have intersection
+number one. -/
+theorem orientation_eq_iff_intersectionForm_basis_eq_one (o : T.secondHomology ≃ₗ[ℤ] ℤ)
+    (e : Basis (Fin 2) ℤ T.firstHomology) :
+    e.orientation = T.firstHomologyOrientation o ↔ T.intersectionForm o (e 0) (e 1) = 1 := by
+  rw [intersectionForm_def, Orientation.orientation_eq_iff_intersectionForm_basis_eq_one]
+
 /-- The distance between slopes is the absolute intersection number of their representatives. -/
 theorem distance_mk_mk (o : T.secondHomology ≃ₗ[ℤ] ℤ) {a b : T.firstHomology}
     (ha : IsPrimitive a) (hb : IsPrimitive b) :
@@ -128,7 +127,7 @@ theorem distance_mk_mk (o : T.secondHomology ≃ₗ[ℤ] ℤ) {a b : T.firstHomo
 
 variable {U : BoundaryTorus}
 
-open ContinuousMap (singularHomologyMap)
+open ContinuousMap (singularHomologyMap singularHomologyMap_eq_singularHomologyFunctor_map)
 
 /-- A continuous map multiplies the intersection form by its degree, the signed coefficient
 of the image of the fundamental class in the target orientation. -/
@@ -136,28 +135,26 @@ theorem intersectionForm_singularHomologyMap (o : T.secondHomology ≃ₗ[ℤ] �
     (o' : U.secondHomology ≃ₗ[ℤ] ℤ) (f : C(T.carrier, U.carrier)) (a b : T.firstHomology) :
     U.intersectionForm o' (singularHomologyMap ℤ 1 f a) (singularHomologyMap ℤ 1 f b) =
       o' (singularHomologyMap ℤ 2 f (o.symm 1)) * T.intersectionForm o a b := by
+  simp only [singularHomologyMap_eq_singularHomologyFunctor_map]
   let w := torusTopExteriorEquiv T.parametrization (exteriorPower.ιMulti ℤ 2 ![a, b])
-  have hw : w = o w • o.symm 1 := o.injective (by simp)
   have h := torusTopExteriorEquiv_natural T.parametrization U.parametrization
     (TopCat.ofHom f) (exteriorPower.ιMulti ℤ 2 ![a, b])
   let f₁ := (((singularHomologyFunctor (ModuleCat ℤ) 1).obj (ModuleCat.of ℤ ℤ)).map
     (TopCat.ofHom f)).hom
-  have hv : (f₁ ∘ ![a, b]) = ![f₁ a, f₁ b] := by
-    funext i
-    fin_cases i <;> rfl
-  rw [exteriorPower.map_apply_ιMulti, hv] at h
+  rw [exteriorPower.map_apply_ιMulti, Matrix.comp_vec2] at h
+  let f₂ := (((singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)).map
+    (TopCat.ofHom f)).hom
   calc
     _ = o' (torusTopExteriorEquiv U.parametrization (exteriorPower.ιMulti ℤ 2 ![f₁ a, f₁ b])) :=
       U.intersectionForm_apply o' _ _
-    _ = o' (singularHomologyMap ℤ 2 f w) := congrArg o' h
+    _ = o' (f₂ w) := congrArg o' h
     _ = _ := by
-      let g : T.secondHomology →ₗ[ℤ] ℤ := o'.toLinearMap.comp (singularHomologyMap ℤ 2 f)
-      have hg : g w = o w * g (o.symm 1) := by
-        calc
-          g w = g (o w • o.symm 1) := congrArg g hw
-          _ = o w * g (o.symm 1) := map_zsmul g _ _
+      let g := o'.toLinearMap.comp f₂
       rw [T.intersectionForm_apply]
-      exact hg.trans (mul_comm _ _)
+      have hscale := (Dual.apply_one_mul_eq (g.comp o.symm.toLinearMap) (o w)).symm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply] at hscale
+      exact hscale
 
 /-- The determinant of the map on first homology in positive bases is the degree, even
 when the source and target are different tori. -/
@@ -170,8 +167,8 @@ theorem det_toMatrix_singularHomologyMap (o : T.secondHomology ≃ₗ[ℤ] ℤ)
       o' (singularHomologyMap ℤ 2 f (o.symm 1)) := by
   let g : T.firstHomology →ₗ[ℤ] U.firstHomology := singularHomologyMap ℤ 1 f
   have hm : LinearMap.toMatrix e e' g = e'.toMatrix ![g (e 0), g (e 1)] := by
-    ext i j
-    fin_cases j <;> simp [LinearMap.toMatrix_apply, Basis.toMatrix_apply]
+    rw [LinearMap.toMatrix_eq_basisToMatrix]
+    exact congrArg e'.toMatrix (FinVec.map_eq g e).symm
   have h := T.intersectionForm_singularHomologyMap o o' f (e 0) (e 1)
   rw [T.intersectionForm_def, (T.firstHomologyOrientation o).intersectionForm_basis he,
     mul_one] at h
@@ -187,10 +184,10 @@ minus one in any chosen orientations. -/
 theorem isUnit_singularHomologyMap_fundamentalClass (o : T.secondHomology ≃ₗ[ℤ] ℤ)
     (o' : U.secondHomology ≃ₗ[ℤ] ℤ) (f : T.carrier ≃ₜ U.carrier) :
     IsUnit (o' (singularHomologyMap ℤ 2 f.toContinuousMap (o.symm 1))) := by
+  rw [singularHomologyMap_eq_singularHomologyFunctor_map]
   let F := (singularHomologyFunctor (ModuleCat ℤ) 2).obj (ModuleCat.of ℤ ℤ)
   let e : ℤ ≃ₗ[ℤ] ℤ :=
     (o.symm.trans (F.mapIso (TopCat.isoOfHomeo f)).toLinearEquiv).trans o'
-  have he := ModuleCat.isUnit_apply_one_of_isIso e.toModuleIso.hom
-  exact he
+  exact ModuleCat.isUnit_apply_one_of_isIso e.toModuleIso.hom
 
 end TauCeti.BoundaryTorus
