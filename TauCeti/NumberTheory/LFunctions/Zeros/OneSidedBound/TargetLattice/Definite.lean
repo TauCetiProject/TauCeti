@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FreeLevel
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TargetLattice
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm.ConjugateNorm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 
 /-!
@@ -26,11 +27,14 @@ its stabiliser hypothesis discharged by `simp`.
   finitely many classes.
 * `TauCeti.OneSidedBound.AdmissibleData.mackeySubgroup_chainLevel_eq_bot`: its class stabilisers
   are trivial.
+* `TauCeti.OneSidedBound.AdmissibleData.chainTargetLattice_normSqAt_eq`: the conjugate squared
+  norm in `D.chainTargetLattice` equals `weylLevelFormNormSqAt` of the trivial-twist lift.
 
 ## References
 
-* `New.Data.classAut_lastResidueLevel_eq_bot` in `New/Reduction/IntegralTargetForms.lean` of
-  [lsernau/grh-lean][short-proof] (Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `New.Data.classAut_lastResidueLevel_eq_bot` and `New.Data.normSqAt_targetLattice` in
+  `New/Reduction/IntegralTargetForms.lean` of [lsernau/grh-lean][short-proof] (Apache 2.0,
+  Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src
 -/
@@ -69,5 +73,29 @@ of the level reduce to the identity at the auxiliary places. -/
 @[simp] theorem mackeySubgroup_chainLevel_eq_bot (ξ : Twists) (g : finiteAdelicUnitaryGroup E ι) :
     mackeySubgroup g (D.chainLevel blocks ξ) V.finiteRationalPoints = ⊥ :=
   D.mackeySubgroup_lastLevel_eq_bot V ξ.modulus blocks g
+
+/-- On a definite space, the conjugate squared norm in `D.chainTargetLattice` equals the
+conjugate squared norm `weylLevelFormNormSqAt` of the trivial-twist lift, because all class
+stabilisers of `D.chainLevel blocks 1` are trivial. -/
+theorem chainTargetLattice_normSqAt_eq
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] (N : Φ → ℕ) (μ : Φ → YoungDiagram)
+    (ρ : Representation ℂ (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ))
+      (TauCeti.DualWeylModule.WeylCoord N μ))
+    {U : Type*} [AddCommMonoid U] [Module ℂ U]
+    [∀ ξ : Twists, Fintype Classes[ξ]]
+    (Θ : ∀ ξ : Twists, U →ₗ[ℂ]
+      V.algebraicModularFormsOfLevel ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ))
+    (σ : ℂ ≃+* ℂ) (u : U) :
+    letI : ∀ ξ : Twists, NormedAddCommGroup
+        (V.algebraicModularFormsOfLevel ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)) :=
+      fun ξ ↦ V.levelClassNormedAddCommGroup ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
+    letI : ∀ ξ : Twists, InnerProductSpace ℂ
+        (V.algebraicModularFormsOfLevel ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)) :=
+      fun ξ ↦ V.levelClassInnerProductSpace ρ (D.chainLevel blocks ξ) (D.chainLevelChar blocks ξ)
+    (D.chainTargetLattice N μ V ρ blocks Θ).normSqAt σ u =
+      V.weylLevelFormNormSqAt N μ ρ (D.chainLevel blocks 1) (D.chainLevelChar blocks 1) σ
+        (Θ 1 u) :=
+  V.weylTwistedLatticeOfLevelForms_normSqAt_eq N μ ρ (D.chainLevel blocks) (D.chainLevelChar blocks)
+    Θ _ (fun q ↦ by simp [D.mackeySubgroup_chainLevel_eq_bot]) σ u
 
 end TauCeti.OneSidedBound.AdmissibleData
