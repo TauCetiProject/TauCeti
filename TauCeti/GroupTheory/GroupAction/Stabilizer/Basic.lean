@@ -344,6 +344,8 @@ variable {G α : Type*} [Group G] [MulAction G α]
 open Set in
 open scoped Pointwise in
 /-- An element stabilizes a set if and only if it and its inverse map the set into itself. -/
+@[to_additive mem_addStabilizer_set_iff_mapsTo /-- An element of an additive group stabilizes a set
+if and only if it and its negative map the set into itself. -/]
 theorem mem_stabilizer_set_iff_mapsTo {a : G} {s : Set α} :
     a ∈ MulAction.stabilizer G s ↔ MapsTo (a • ·) s s ∧ MapsTo (a⁻¹ • ·) s s := by
   rw [MulAction.mem_stabilizer_set]

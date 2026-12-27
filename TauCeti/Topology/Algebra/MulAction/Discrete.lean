@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Topology.Algebra.MulAction
 import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Scalar actions on discrete spaces, and stabilizers of sets
@@ -144,15 +145,11 @@ continuously on a space `X`, the stabilizer `{g | g +ᵥ C = C}` of a compact op
 open. -/]
 theorem IsCompact.isOpen_stabilizer [ContinuousInv G] (hC : IsCompact C) (hCo : IsOpen C) :
     IsOpen (MulAction.stabilizer G C : Set G) := by
-  have hV : IsOpen {g : G | ∀ x ∈ C, g • x ∈ C} := isOpen_iff_mem_nhds.2 fun g hg ↦
+  have hV : IsOpen {g : G | MapsTo (g • ·) C C} := isOpen_iff_mem_nhds.2 fun g hg ↦
     hC.eventually_forall_of_forall_eventually fun x hx ↦
-      continuous_smul.continuousAt.preimage_mem_nhds (hCo.mem_nhds (hg x hx))
+      continuous_smul.continuousAt.preimage_mem_nhds (hCo.mem_nhds (hg hx))
   convert hV.inter (hV.preimage continuous_inv) using 1
-  ext g
-  simp only [SetLike.mem_coe, MulAction.mem_stabilizer_set, mem_inter_iff, mem_preimage,
-    mem_ofPred_eq]
-  exact ⟨fun h ↦ ⟨fun x hx ↦ (h x).2 hx, fun x hx ↦ (h (g⁻¹ • x)).1 (by simpa using hx)⟩,
-    fun h x ↦ ⟨fun hx ↦ by simpa using h.2 _ hx, h.1 x⟩⟩
+  exact Set.ext fun g ↦ TauCeti.mem_stabilizer_set_iff_mapsTo
 
 /-- A compact open set has only finitely many translates under a compact group acting
 continuously. The multiplication and the inversion of the group need not be continuous. -/
