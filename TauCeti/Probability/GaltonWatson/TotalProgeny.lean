@@ -46,6 +46,10 @@ infinite exactly when the process survives, so `P(T = ⊤) = 1 - q` for the exti
   decomposition `P_j(T = k) = ∑ₘ ν^{*j}{m} P_m(T = k - j)` for `j ≤ k`.
 * `MeasureTheory.Measure.IsGaltonWatson.natCast_mul_measure_totalProgeny_eq`: the law of the
   total progeny of a Galton–Watson process, `k P(T = k) = ν^{*k}{k - 1}` for `k ≥ 1`.
+* `MeasureTheory.Measure.IsGaltonWatson.measureReal_le_totalProgeny_eq_one_sub_sum`: the tail
+  `P(T ≥ k) = 1 - ∑_{1 ≤ i < k} ν^{*i}{i - 1} / i`, with
+  `MeasureTheory.Measure.measureReal_markovChainLaw_gwKernel_le_totalProgeny_eq_one_sub_sum` for the
+  chain started from `j` individuals.
 * `MeasureTheory.Measure.IsGaltonWatson.measure_totalProgeny_eq_of_poissonMeasure`: Borel's law
   for Poisson offspring.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_totalProgeny_eq_top`: `P(T = ⊤) = 1 - q`.
@@ -260,6 +264,39 @@ theorem natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq {j k : ℕ} (hjk : j
   rw [mul_left_comm, hkey]
   ring
 
+/-- **Tails of the total progeny from Dwass's formula, from `j` individuals.** For the chain started
+from `j ≥ 1` individuals, the total progeny is at least `k` with probability
+`1 - ∑_{j ≤ i < k} (j / i) ν^{*i}{i - j}`. -/
+theorem measureReal_markovChainLaw_gwKernel_le_totalProgeny_eq_one_sub_sum {j : ℕ} (hj : 0 < j)
+    (k : ℕ) :
+    (markovChainLaw (dirac j) ν.gwKernel).real {x | (k : ℕ∞) ≤ totalProgeny x} =
+      1 - ∑ i ∈ Finset.Ico j k, (j / i : ℝ) * (ν.convolutionPower i).real {i - j} := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    -- `{T ≥ k}` is the disjoint union of `{T = k}` and `{T ≥ k + 1}`.
+    have hstep := measureReal_sdiff (μ := markovChainLaw (dirac j) ν.gwKernel)
+      (s₁ := {x | (k : ℕ∞) ≤ totalProgeny x}) (fun x hx => (Set.mem_ofPred.1 hx).ge)
+      (measurableSet_totalProgeny_eq k)
+    have hdiff : {x | (k : ℕ∞) ≤ totalProgeny x} \ {x | totalProgeny x = k} =
+        {x | ((k + 1 : ℕ) : ℕ∞) ≤ totalProgeny x} := by
+      ext x
+      rw [Set.mem_sdiff, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Set.mem_ofPred_eq, Nat.cast_succ,
+        ENat.add_one_le_iff (ENat.natCast_ne_top k), lt_iff_le_and_ne, ne_comm]
+    rw [hdiff, ih] at hstep
+    rw [hstep]
+    rcases lt_or_ge k j with hkj | hjk
+    · rw [measureReal_def, markovChainLaw_gwKernel_totalProgeny_eq_zero_of_lt hkj,
+        Finset.Ico_eq_empty (by omega), Finset.Ico_eq_empty (by omega)]
+      simp
+    · have hk : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (hj.trans_le hjk).ne'
+      have hmass := congrArg ENNReal.toReal
+        (natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq (ν := ν) hjk)
+      rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_natCast, ENNReal.toReal_natCast,
+        ← measureReal_def, ← measureReal_def] at hmass
+      rw [Finset.sum_Ico_succ_top hjk, ← sub_sub, div_mul_eq_mul_div, ← hmass,
+        mul_div_cancel_left₀ _ hk]
+
 /-! ### Galton–Watson processes -/
 
 variable {Ω : Type*} [MeasurableSpace Ω] {Z : ℕ → Ω → ℕ} {μ : Measure Ω}
@@ -273,6 +310,19 @@ theorem IsGaltonWatson.natCast_mul_measure_totalProgeny_eq (h : IsGaltonWatson �
     (k : ℝ≥0∞) * μ {ω | totalProgeny (fun n => Z n ω) = k} = ν.convolutionPower k {k - 1} := by
   rw [(isGaltonWatson_iff.1 h).measure_eq (measurableSet_totalProgeny_eq _),
     natCast_mul_markovChainLaw_gwKernel_totalProgeny_eq hk, Nat.cast_one, one_mul]
+
+/-- **Tails of the total progeny from Dwass's formula.** For a Galton–Watson process with offspring
+law `ν`, the total progeny is at least `k` with probability
+`1 - ∑_{1 ≤ i < k} ν^{*i}{i - 1} / i`. -/
+theorem IsGaltonWatson.measureReal_le_totalProgeny_eq_one_sub_sum (h : IsGaltonWatson ν Z μ)
+    (k : ℕ) :
+    μ.real {ω | (k : ℕ∞) ≤ totalProgeny (fun n => Z n ω)} =
+      1 - ∑ i ∈ Finset.Ico 1 k, (ν.convolutionPower i).real {i - 1} / i := by
+  have hmeas : MeasurableSet {x : ℕ → ℕ | (k : ℕ∞) ≤ totalProgeny x} :=
+    measurable_totalProgeny (t := Set.Ici _) .of_discrete
+  rw [measureReal_def, (isGaltonWatson_iff.1 h).measure_eq hmeas, ← measureReal_def,
+    measureReal_markovChainLaw_gwKernel_le_totalProgeny_eq_one_sub_sum one_pos]
+  simp [div_eq_inv_mul]
 
 /-- **Borel's law.** For a Galton–Watson process with Poisson offspring of mean `c`, the total
 progeny is `k ≥ 1` with probability `e^{-ck} (ck)^{k-1} / k!`. -/
