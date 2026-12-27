@@ -26,6 +26,8 @@ as in the real interpolation of the couple `(X, ι Y)`.
 * `TauCeti.QuasiENorm.le_map_iff`, `TauCeti.QuasiENorm.le_mul_map_iff`,
   `TauCeti.QuasiENorm.map_lt_iff`: the characterization of the image as an infimum over the fibres
   of the linear map.
+* `TauCeti.QuasiENorm.finiteSubmodule_map`: the space on which the image of `N` is finite is the
+  image of the space on which `N` is finite.
 * `TauCeti.QuasiENorm.K_map_le`: the quasi-triangle constant does not increase.
 -/
 
@@ -61,14 +63,8 @@ private theorem iInf_fibre_add_le (x x' : X) :
 `x ↦ ⨅ y, ι y = x, N y` on `X`. It takes the value `∞` off the range of `ι`. -/
 def map : QuasiENorm 𝕜 X where
   toFun x := ⨅ (y : Y) (_ : ι y = x), N y
-  map_smul' c x := by
-    refine le_antisymm (N.iInf_fibre_smul_le ι c x) ?_
-    rcases eq_or_ne c 0 with rfl | hc
-    · simp
-    have h := N.iInf_fibre_smul_le ι c⁻¹ (c • x)
-    rw [inv_smul_smul₀ hc] at h
-    refine (mul_le_mul_right h _).trans_eq ?_
-    rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
+  map_smul' := map_smul_eq_enorm_mul_of_le (f := fun x ↦ ⨅ (y : Y) (_ : ι y = x), N y)
+    (N.iInf_fibre_smul_le ι)
   exists_add_le' := ⟨N.K, N.iInf_fibre_add_le ι⟩
 
 theorem map_apply (x : X) : N.map ι x = ⨅ (y : Y) (_ : ι y = x), N y :=
@@ -95,12 +91,20 @@ theorem map_apply_le (y : Y) : N.map ι (ι y) ≤ N y :=
   le_map_iff.1 le_rfl y rfl
 
 /-- For an injective linear map the image quasi-norm of `ι y` is the quasi-norm of `y`. -/
+@[simp]
 theorem map_apply_of_injective (hι : Function.Injective ι) (y : Y) : N.map ι (ι y) = N y :=
   le_antisymm (N.map_apply_le ι y) (le_map_iff.2 fun _ h ↦ (congrArg N (hι h)).ge)
 
 /-- The image quasi-norm is `∞` off the range of the linear map. -/
+@[simp]
 theorem map_apply_of_notMem_range (hx : x ∉ Set.range ι) : N.map ι x = ∞ :=
   top_le_iff.1 <| le_map_iff.2 fun y hy ↦ (hx ⟨y, hy⟩).elim
+
+/-- The elements of finite image quasi-norm are the images of the elements of finite quasi-norm. -/
+@[simp]
+theorem finiteSubmodule_map : (N.map ι).finiteSubmodule = N.finiteSubmodule.map ι := by
+  ext x
+  simp only [mem_finiteSubmodule, map_lt_iff, Submodule.mem_map, and_comm]
 
 /-- The quasi-triangle constant of the image of `N` is at most that of `N`. -/
 theorem K_map_le : (N.map ι).K ≤ N.K :=

@@ -242,6 +242,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `(x + y) ^ q ≤ 2 ^ (max q 1 - 1) * (x ^ q + y ^ q)` for every `q ≥ 0`.
 * `ENNReal.rpow_le_rpow_tsum_rpow_div`: `a j ^ p ≤ (∑' i, a i ^ r) ^ (p / r)` for `0 < r` and
   `0 ≤ p`.
+* `ENNReal.two_pow_succ_rpow`, `ENNReal.ofReal_inv_two_pow_rpow`: `(2^{k+1})^t = 2^t 2^{tk}` and
+  `(2^{-k})^t = 2^{-kt}` for every real `t`.
 * `ENNReal.rpow_le_two_rpow_abs_mul_two_rpow_mul`,
   `ENNReal.two_rpow_mul_le_two_rpow_abs_mul_rpow`: on the dyadic block `2^k ≤ y ≤ 2^{k+1}`,
   `y^t` and `2^{tk}` are each at most `2^{|t|}` times the other, for every real `t`.
@@ -1036,6 +1038,12 @@ theorem two_pow_succ_rpow (t : ℝ) (k : ℕ) :
   congr 1
   push_cast
   ring
+
+/-- `(2^{-k})^t = 2^{-kt}` for every real `t`, for the real number `2^{-k}` mapped to `ℝ≥0∞`. -/
+theorem ofReal_inv_two_pow_rpow (t : ℝ) (k : ℕ) :
+    ENNReal.ofReal ((2 ^ k)⁻¹) ^ t = 2 ^ (-((k : ℝ) * t)) := by
+  rw [ofReal_inv_of_pos (by positivity), ofReal_pow zero_le_two, ofReal_ofNat, ← rpow_natCast,
+    ← rpow_neg, ← rpow_mul, neg_mul]
 
 private theorem one_le_two_rpow_abs (t : ℝ) : 1 ≤ (2 : ℝ≥0∞) ^ |t| := by
   simpa using rpow_le_rpow_of_exponent_le one_le_two (abs_nonneg t)

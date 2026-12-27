@@ -41,6 +41,7 @@ not deteriorate when iterated over many summands. By the Aoki–Rolewicz theorem
 
 ## Main results
 
+* `TauCeti.map_smul_eq_enorm_mul_of_le`: homogeneity follows from `f (c • x) ≤ ‖c‖ₑ f x`.
 * `TauCeti.QuasiENorm.add_le`: the quasi-triangle inequality with the constant `N.K`.
 * `TauCeti.QuasiENorm.IsRhoNorm.add_le` and `TauCeti.QuasiENorm.IsRhoNorm.K_le`: a `ρ`-norm,
   `0 < ρ ≤ 1`, is a quasi-norm with constant `2 ^ (ρ⁻¹ - 1)`.
@@ -59,6 +60,20 @@ noncomputable section
 open scoped ENNReal NNReal
 
 namespace TauCeti
+
+/-- A function `f` with `f (c • x) ≤ ‖c‖ₑ f x` for all scalars `c` is homogeneous: the inequality
+for `c⁻¹` and `c • x` is the reverse one for `c` and `x`. -/
+theorem map_smul_eq_enorm_mul_of_le {𝕜 X : Type*} [NormedDivisionRing 𝕜] [MulAction 𝕜 X]
+    {f : X → ℝ≥0∞} (hf : ∀ (c : 𝕜) (x : X), f (c • x) ≤ ‖c‖ₑ * f x) (c : 𝕜) (x : X) :
+    f (c • x) = ‖c‖ₑ * f x := by
+  refine le_antisymm (hf c x) ?_
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  calc ‖c‖ₑ * f x = ‖c‖ₑ * f (c⁻¹ • c • x) := by rw [inv_smul_smul₀ hc]
+    _ ≤ ‖c‖ₑ * (‖c⁻¹‖ₑ * f (c • x)) := by
+        gcongr
+        exact hf c⁻¹ (c • x)
+    _ = f (c • x) := by rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
 
 /-- A **quasi-norm** on a `𝕜`-module `X`, with values in `ℝ≥0∞`: a function `N : X → ℝ≥0∞` with
 `N (c • x) = ‖c‖ₑ N x` that satisfies the quasi-triangle inequality `N (x + y) ≤ C (N x + N y)`

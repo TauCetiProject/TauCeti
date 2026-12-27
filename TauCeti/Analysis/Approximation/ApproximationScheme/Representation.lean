@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Approximation.QuasiENorm.Map
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Analysis.Approximation.QuasiENorm.AokiRolewicz
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -81,20 +82,8 @@ approximation by the K-functional of the couple `(N, N₁)` at `t`. -/
 theorem approxError_le_mul_kFunctional {n : ℕ} {B : ℝ≥0} {t : ℝ≥0∞}
     (jackson : ∀ x, A.approxError n x ≤ B * t * N₁ x) (f : X) :
     A.approxError n f ≤ (N.K * max 1 B : ℝ≥0) * (QuasiCouple.mk N N₁).kFunctional t f := by
-  have hc : (N.K * max 1 B : ℝ≥0) ≠ 0 := (mul_pos N.K_pos (lt_max_of_lt_left one_pos)).ne'
-  simp only [QuasiCouple.kFunctional_def,
-    ENNReal.mul_iInf_of_ne (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top]
-  refine le_iInf fun x₀ ↦ le_iInf₂ fun x₁ h ↦ ?_
-  calc A.approxError n f ≤ N.K * (A.approxError n x₁ + N (f - x₁)) :=
-        A.approxError_le_mul_add n f x₁
-    _ ≤ N.K * ((max 1 B : ℝ≥0) * t * N₁ x₁ + (max 1 B : ℝ≥0) * N x₀) := by
-        rw [← h, add_sub_cancel_right]
-        gcongr
-        · refine (jackson x₁).trans ?_
-          gcongr
-          exact le_max_right _ _
-        · exact le_mul_of_one_le_left' (by exact_mod_cast le_max_left 1 B)
-    _ = _ := by push_cast; ring
+  refine QuasiCouple.apply_le_mul_kFunctional (C := .mk N N₁) (fun x₀ x₁ ↦ ?_) jackson f
+  simpa [add_comm] using A.approxError_le_mul_add n (x₀ + x₁) x₁
 
 /-- **Jackson's inequality bounds the approximation quasi-norm by the K-method.** For `r > 0`, real
 `s` and every exponent `q` there is a constant `D`, depending only on `s`, `r`, `q`, the constant
@@ -109,7 +98,7 @@ theorem exists_approxNorm_le_mul_add_kMethodENorm {r : ℝ} (hr : 0 < r) (s : �
       ∀ f, A.approxNorm s q f ≤
         D * (N f + (QuasiCouple.mk N N₁).kMethodENorm (s / r) q f) := by
   obtain ⟨C₁, hC₁⟩ := exists_approxNorm_le_mul_approxNormDyadic s q
-  obtain ⟨C₂, hC₂⟩ := QuasiCouple.exists_eLpNorm_kFunctional_le_mul_add_kMethodENorm hr (s / r) q
+  obtain ⟨C₂, hC₂⟩ := QuasiCouple.exists_eLpNorm_kFunctional_le_mul_kMethodENorm hr (s / r) q
   rw [mul_div_cancel₀ s hr.ne'] at hC₂
   refine ⟨C₁ * (1 + κ * max 1 B * C₂), fun {_ X} _ _ _ {N N₁} A hK jackson f ↦ ?_⟩
   set c : ℝ≥0 := κ * max 1 B
@@ -130,19 +119,13 @@ theorem exists_approxNorm_le_mul_add_kMethodENorm {r : ℝ} (hr : 0 < r) (s : �
     · exact le_self_add
     · rw [mul_assoc]
       exact (eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' (g := u) q .of_discrete
-        (.of_forall hterm)).trans (mul_le_mul_right (hC₂ (QuasiCouple.mk N N₁) f) _)
+        (.of_forall hterm)).trans
+          (mul_le_mul_right ((hC₂ (QuasiCouple.mk N N₁) f).trans (by gcongr; exact le_add_self)) _)
   calc A.approxNorm s q f ≤ C₁ * A.approxNormDyadic s q f := hC₁ A f
     _ ≤ C₁ * ((1 + c * C₂) * M) := by gcongr
     _ = _ := by push_cast; ring
 
 /-! ### Bernstein's inequality -/
-
-private theorem natCast_two_pow_succ_rpow (j : ℕ) (r : ℝ) :
-    ((2 ^ (j + 1) : ℕ) : ℝ≥0∞) ^ r = 2 ^ r * 2 ^ ((j : ℝ) * r) := by
-  rw [Nat.cast_pow, Nat.cast_ofNat, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-    ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
-  push_cast
-  ring_nf
 
 /-- Bernstein's inequality for the difference of two approximants of `f` with error at most `e`, of
 the levels `2 ^ j / 2` and `2 ^ (j + 1) / 2`. -/
@@ -164,7 +147,7 @@ private theorem apply_sub_le_of_bernstein {r : ℝ} {B : ℝ≥0∞}
   calc N₁ (b - a) ≤ B * ((2 ^ (j + 1) : ℕ) : ℝ≥0∞) ^ r * N (b - a) :=
         bernstein _ _ Nat.one_le_two_pow hmem
     _ ≤ B * (2 ^ r * 2 ^ ((j : ℝ) * r)) * (N.K * (2 * e)) := by
-        rw [natCast_two_pow_succ_rpow]
+        rw [Nat.cast_pow, Nat.cast_ofNat, ENNReal.two_pow_succ_rpow, mul_comm r]
         gcongr
     _ = _ := by
         rw [ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top, ENNReal.rpow_one]
@@ -250,26 +233,6 @@ theorem kFunctional_two_rpow_neg_le {ρ r : ℝ} (hρ : 0 < ρ) (hN₁ : N₁.Is
   filter_upwards [self_mem_nhdsWithin] with η hη
   exact A.kFunctional_two_rpow_neg_le_add hρ hN₁ bernstein k f (ne_of_gt hη)
 
-/-- The sum of the weighted errors of `kFunctional_two_rpow_neg_le`, measured in `ℓ_q`, is bounded
-by the dyadic approximation quasi-norm. -/
-private theorem eLpNorm_two_rpow_mul_approxError_half_le (s : ℝ) (q : ℝ≥0∞) (f : X) :
-    eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ ((k : ℝ) * s) * A.approxError (2 ^ k / 2) f) q count ≤
-      ENNReal.LpAddConst q * (1 + 2 ^ s) * A.approxNormDyadic s q f := by
-  have hsucc (k : ℕ) : (2 : ℝ≥0∞) ^ (((k + 1 : ℕ) : ℝ) * s) * A.approxError (2 ^ (k + 1) / 2) f =
-      2 ^ s * (2 ^ (s * k) * A.approxError (2 ^ k) f) := by
-    rw [pow_succ, Nat.mul_div_cancel _ two_pos, ← mul_assoc,
-      ← ENNReal.rpow_add _ _ two_ne_zero ENNReal.ofNat_ne_top]
-    push_cast
-    ring_nf
-  refine (eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ _ q).trans ?_
-  simp only [hsucc, eLpNorm_const_mul_ennreal .of_discrete, eNorm_eq_self, approxNormDyadic_def]
-  rw [mul_assoc]
-  gcongr
-  rw [add_mul, one_mul]
-  gcongr
-  · simp
-  · exact le_add_self
-
 /-- The weighted bound of `kFunctional_two_rpow_neg_le` for a quasi-norm `N₁` that is only
 equivalent to a `ρ`-norm. -/
 private theorem two_rpow_mul_kFunctional_le {ρ r : ℝ} (s : ℝ) (hρ : 0 < ρ) {κ B : ℝ≥0}
@@ -313,7 +276,7 @@ theorem exists_kMethodENorm_le_mul_approxNorm {r s : ℝ} (hs : 0 < s) (hsr : s 
       (∀ (n : ℕ) (a : X), 1 ≤ n → a ∈ A.level n → N₁ a ≤ B * (n : ℝ≥0∞) ^ r * N a) →
       ∀ f, (QuasiCouple.mk N N₁).kMethodENorm (s / r) q f ≤ D * A.approxNorm s q f := by
   rcases eq_or_ne q 0 with rfl | hq
-  · exact ⟨0, fun A _ _ _ f ↦ by simp [QuasiCouple.kMethodENorm_exponent_zero]⟩
+  · exact ⟨0, fun A _ _ _ f ↦ by simp⟩
   have hr : 0 < r := hs.trans hsr
   -- an exponent `ρ` such that a quasi-norm with constant at most `κ` is equivalent to a `ρ`-norm
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt κ one_lt_two
@@ -407,8 +370,7 @@ theorem exists_approxNorm_le_and_kMethodENorm_le {r s : ℝ} (hs : 0 < s) (hsr :
       ∀ f, A.approxNorm s q f ≤ D * (QuasiCouple.mk N (NY.map ι)).kMethodENorm (s / r) q f ∧
         (QuasiCouple.mk N (NY.map ι)).kMethodENorm (s / r) q f ≤ D * A.approxNorm s q f := by
   rcases eq_or_ne q 0 with rfl | hq
-  · exact ⟨0, fun A _ _ _ _ _ f ↦ by
-      simp [approxNorm_def, eLpNorm_exponent_zero AEStronglyMeasurable.of_discrete]⟩
+  · exact ⟨0, fun A _ _ _ _ _ f ↦ by simp⟩
   -- a nonzero constant, so that it can be taken out of the infimum over a fibre of `ι`
   set B' := max 1 B
   have hB' : B' ≠ 0 := (lt_max_of_lt_left one_pos).ne'
@@ -456,7 +418,7 @@ theorem approxSpace_eq_finiteSubmodule_kMethodQuasiENorm {r s : ℝ} (hs : 0 < s
   ext f
   rw [mem_approxSpace_iff, QuasiENorm.mem_finiteSubmodule, QuasiCouple.kMethodQuasiENorm_apply]
   rcases eq_or_ne q 0 with rfl | hq
-  · simp [approxNorm_def, eLpNorm_exponent_zero AEStronglyMeasurable.of_discrete]
+  · simp
   constructor
   · intro h
     obtain ⟨D, hD⟩ := exists_kMethodENorm_le_mul_approxNorm hs hsr q (max N.K NY.K) B
@@ -466,14 +428,16 @@ theorem approxSpace_eq_finiteSubmodule_kMethodQuasiENorm {r s : ℝ} (hs : 0 < s
     have hB' : max 1 B ≠ 0 := (lt_max_of_lt_left one_pos).ne'
     have hjackson := approxError_le_mul_map (ι := ι) (NY := NY) (A := A) (r := r) hB'
       fun y n hn ↦ (jackson y n hn).trans (by gcongr; exact le_max_right _ _)
-    obtain ⟨C, hC⟩ := QuasiCouple.exists_kFunctional_one_le_mul_kMethodENorm (s / r) hq
+    obtain ⟨C, hC⟩ := QuasiCouple.exists_kFunctional_le_mul_kMethodENorm (s / r) hq
+    have hK : (QuasiCouple.mk N (NY.map ι)).kFunctional 1 f ≤
+        C * (QuasiCouple.mk N (NY.map ι)).kMethodENorm (s / r) q f := by
+      simpa using hC (QuasiCouple.mk N (NY.map ι)) f one_pos
     -- `f` has a finite error of best approximation by the first level, so `N f < ∞`
     have hf : N f < ∞ := by
       refine (A.approxError_lt_top_iff (n := 1)).1
         ((A.approxError_le_mul_kFunctional (B := max 1 B) (t := 1) (fun x ↦ ?_) f).trans_lt
           (ENNReal.mul_lt_top ENNReal.coe_lt_top
-            ((hC (QuasiCouple.mk N (NY.map ι)) f).trans_lt
-              (ENNReal.mul_lt_top ENNReal.coe_lt_top h))))
+            (hK.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top h))))
       simpa using hjackson x 1 le_rfl
     obtain ⟨D, hD⟩ := exists_approxNorm_le_mul_add_kMethodENorm (hs.trans hsr) s q N.K (max 1 B)
     exact (hD A le_rfl hjackson f).trans_lt

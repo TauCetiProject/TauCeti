@@ -10,8 +10,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic.MultHaar
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Real interpolation of quasi-normed couples
@@ -48,8 +50,9 @@ left out of `N₀ x + ‖x‖_{θ,q}`, since then `N₀ x` is at most a multiple
 
 * `TauCeti.QuasiCouple.kFunctional_add_le`: the quasi-triangle inequality of `K(t, ·)`, with the
   constant `max K₀ K₁`.
+* `TauCeti.QuasiCouple.exists_kFunctional_le_mul_kMethodENorm`: `K(t, x) ≤ D t ^ θ ‖x‖_{θ,q}`.
 * `TauCeti.QuasiCouple.exists_kMethodENorm_le_mul_add_eLpNorm` and
-  `TauCeti.QuasiCouple.exists_eLpNorm_kFunctional_le_mul_add_kMethodENorm`: the two halves of the
+  `TauCeti.QuasiCouple.exists_eLpNorm_kFunctional_le_mul_kMethodENorm`: the two halves of the
   comparison with the samples of the K-functional at `2^{-kκ}`, `k ≥ 0`.
 * `TauCeti.QuasiCouple.exists_apply_le_mul_kMethodENorm`: if `N₀ ≤ C N₁`, then `N₀` is at most a
   multiple of the K-method quasi-norm.
@@ -99,6 +102,14 @@ theorem le_kFunctional_iff :
     r ≤ C.kFunctional t x ↔ ∀ x₀ x₁, x₀ + x₁ = x → r ≤ C.N₀ x₀ + t * C.N₁ x₁ := by
   simp only [kFunctional_def, le_iInf_iff]
 
+/-- The characterization of the K-functional, for a multiple of it: a bound by `c * K(t, x)` can be
+checked on the decompositions of `x`. -/
+theorem le_mul_kFunctional_iff {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    r ≤ c * C.kFunctional t x ↔ ∀ x₀ x₁, x₀ + x₁ = x → r ≤ c * (C.N₀ x₀ + t * C.N₁ x₁) := by
+  rcases eq_or_ne c 0 with rfl | hc₀
+  · simpa using ⟨fun h _ _ _ ↦ h, fun h ↦ h x 0 (add_zero x)⟩
+  simp only [kFunctional_def, ENNReal.mul_iInf_of_ne hc₀ hc, le_iInf_iff]
+
 theorem kFunctional_lt_iff :
     C.kFunctional t x < r ↔ ∃ x₀ x₁, x₀ + x₁ = x ∧ C.N₀ x₀ + t * C.N₁ x₁ < r := by
   simp only [kFunctional_def, iInf_lt_iff, exists_prop]
@@ -123,28 +134,29 @@ theorem kFunctional_zero_right (t : ℝ≥0∞) : C.kFunctional t 0 = 0 :=
 theorem kFunctional_mono (x : V) : Monotone (C.kFunctional · x) := fun _ _ hst ↦
   le_kFunctional_iff.2 fun _ _ h ↦ (kFunctional_le h).trans (by gcongr)
 
-/-- `min 1 t K(1, x) ≤ K(t, x)`. -/
-theorem min_one_mul_kFunctional_one_le (t : ℝ≥0∞) (x : V) :
-    min 1 t * C.kFunctional 1 x ≤ C.kFunctional t x := by
+/-- Changing the parameter from `s` to `t` multiplies the K-functional by at least
+`min 1 (t / s)`. -/
+theorem min_mul_kFunctional_le (s t : ℝ≥0∞) (x : V) :
+    min 1 (t / s) * C.kFunctional s x ≤ C.kFunctional t x := by
   refine le_kFunctional_iff.2 fun x₀ x₁ h ↦ ?_
-  calc min 1 t * C.kFunctional 1 x ≤ min 1 t * (C.N₀ x₀ + 1 * C.N₁ x₁) := by
+  calc min 1 (t / s) * C.kFunctional s x ≤ min 1 (t / s) * (C.N₀ x₀ + s * C.N₁ x₁) := by
         gcongr
         exact kFunctional_le h
-    _ = min 1 t * C.N₀ x₀ + min 1 t * C.N₁ x₁ := by rw [one_mul, mul_add]
-    _ ≤ 1 * C.N₀ x₀ + t * C.N₁ x₁ := by
+    _ = min 1 (t / s) * C.N₀ x₀ + min 1 (t / s) * s * C.N₁ x₁ := by rw [mul_add, mul_assoc]
+    _ ≤ 1 * C.N₀ x₀ + t / s * s * C.N₁ x₁ := by
         gcongr
         exacts [min_le_left _ _, min_le_right _ _]
-    _ = _ := by rw [one_mul]
+    _ ≤ C.N₀ x₀ + t * C.N₁ x₁ := by
+        rw [one_mul]
+        gcongr
+        exact ENNReal.mul_le_of_le_div le_rfl
 
 variable {C} in
 /-- Couples with comparable quasi-norms have comparable K-functionals. -/
 theorem kFunctional_le_mul_kFunctional {C' : QuasiCouple 𝕜 V} {c : ℝ≥0∞} (hc : c ≠ ∞)
     (h₀ : ∀ x, C.N₀ x ≤ c * C'.N₀ x) (h₁ : ∀ x, C.N₁ x ≤ c * C'.N₁ x) (t : ℝ≥0∞) (x : V) :
     C.kFunctional t x ≤ c * C'.kFunctional t x := by
-  rcases eq_or_ne c 0 with rfl | hc₀
-  · simpa using (C.kFunctional_le_left t x).trans (h₀ x)
-  simp only [C'.kFunctional_def, ENNReal.mul_iInf_of_ne hc₀ hc]
-  refine le_iInf fun x₀ ↦ le_iInf₂ fun x₁ h ↦ (kFunctional_le h).trans ?_
+  refine (le_mul_kFunctional_iff hc).2 fun x₀ x₁ h ↦ (kFunctional_le h).trans ?_
   calc C.N₀ x₀ + t * C.N₁ x₁ ≤ c * C'.N₀ x₀ + t * (c * C'.N₁ x₁) := by
         gcongr
         exacts [h₀ x₀, h₁ x₁]
@@ -152,10 +164,7 @@ theorem kFunctional_le_mul_kFunctional {C' : QuasiCouple 𝕜 V} {c : ℝ≥0∞
 
 private theorem kFunctional_smul_le (t : ℝ≥0∞) (c : 𝕜) (x : V) :
     C.kFunctional t (c • x) ≤ ‖c‖ₑ * C.kFunctional t x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  simp only [C.kFunctional_def t x, ENNReal.mul_iInf_of_ne (eNorm_ne_zero.2 hc) eNorm_ne_top]
-  refine le_iInf fun x₀ ↦ le_iInf₂ fun x₁ h ↦ ?_
+  refine (le_mul_kFunctional_iff eNorm_ne_top).2 fun x₀ x₁ h ↦ ?_
   refine (kFunctional_le (x₀ := c • x₀) (x₁ := c • x₁) (by rw [← smul_add, h])).trans_eq ?_
   simp only [QuasiENorm.map_smul_eq_mul]
   ring
@@ -163,14 +172,12 @@ private theorem kFunctional_smul_le (t : ℝ≥0∞) (c : 𝕜) (x : V) :
 /-- The K-functional is homogeneous. -/
 @[simp]
 theorem kFunctional_smul (t : ℝ≥0∞) (c : 𝕜) (x : V) :
-    C.kFunctional t (c • x) = ‖c‖ₑ * C.kFunctional t x := by
-  refine le_antisymm (C.kFunctional_smul_le t c x) ?_
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  have h := C.kFunctional_smul_le t c⁻¹ (c • x)
-  rw [inv_smul_smul₀ hc] at h
-  refine (mul_le_mul_right h _).trans_eq ?_
-  rw [← mul_assoc, ← eNorm_mul, mul_inv_cancel₀ hc, eNorm_one, one_mul]
+    C.kFunctional t (c • x) = ‖c‖ₑ * C.kFunctional t x :=
+  map_smul_eq_enorm_mul_of_le (C.kFunctional_smul_le t) c x
+
+@[simp]
+theorem kFunctional_neg (t : ℝ≥0∞) (x : V) : C.kFunctional t (-x) = C.kFunctional t x := by
+  simpa using C.kFunctional_smul t (-1 : 𝕜) x
 
 /-- The quasi-triangle inequality of the K-functional, with the larger of the two quasi-triangle
 constants of the couple. -/
@@ -193,6 +200,22 @@ theorem kFunctional_add_le (t : ℝ≥0∞) (x y : V) :
           gcongr
           exact le_max_right _ _
     _ = _ := by ring
+
+variable {C} in
+/-- A function `F` that satisfies `F (x₀ + x₁) ≤ K (N₀ x₀ + F x₁)` and is bounded by the second
+quasi-norm, `F x ≤ B t N₁ x`, is at most a multiple of the K-functional at `t`. -/
+theorem apply_le_mul_kFunctional {F : V → ℝ≥0∞} {K B : ℝ≥0}
+    (hF : ∀ x₀ x₁, F (x₀ + x₁) ≤ K * (C.N₀ x₀ + F x₁)) (hB : ∀ x, F x ≤ B * t * C.N₁ x) (x : V) :
+    F x ≤ (K * max 1 B : ℝ≥0) * C.kFunctional t x := by
+  refine (le_mul_kFunctional_iff ENNReal.coe_ne_top).2 fun x₀ x₁ h ↦ ?_
+  calc F x ≤ K * (C.N₀ x₀ + F x₁) := h ▸ hF x₀ x₁
+    _ ≤ K * ((max 1 B : ℝ≥0) * C.N₀ x₀ + (max 1 B : ℝ≥0) * t * C.N₁ x₁) := by
+        gcongr
+        · exact le_mul_of_one_le_left' (by exact_mod_cast le_max_left 1 B)
+        · refine (hB x₁).trans ?_
+          gcongr
+          exact le_max_right _ _
+    _ = _ := by push_cast; ring
 
 /-! ### The K-method -/
 
@@ -222,6 +245,15 @@ theorem kMethodENorm_smul (θ : ℝ) (q : ℝ≥0∞) (c : 𝕜) (x : V) :
     C.kMethodENorm θ q (c • x) = ‖c‖ₑ * C.kMethodENorm θ q x := by
   simp only [kMethodENorm_def, kFunctional_smul, mul_left_comm _ ‖c‖ₑ]
   exact eLpNorm_const_mul_ennreal (C.measurable_rpow_neg_mul_kFunctional θ x).aestronglyMeasurable
+
+@[simp]
+theorem kMethodENorm_zero (θ : ℝ) (q : ℝ≥0∞) : C.kMethodENorm θ q 0 = 0 := by
+  simpa using C.kMethodENorm_smul θ q 0 0
+
+@[simp]
+theorem kMethodENorm_neg (θ : ℝ) (q : ℝ≥0∞) (x : V) :
+    C.kMethodENorm θ q (-x) = C.kMethodENorm θ q x := by
+  simpa using C.kMethodENorm_smul θ q (-1) x
 
 /-- The quasi-triangle inequality of the K-method quasi-norm: its constant is the product of that
 of `L_q` and the larger one of the couple. -/
@@ -260,17 +292,104 @@ theorem kMethodQuasiENorm_apply (θ : ℝ) (q : ℝ≥0∞) (x : V) :
     C.kMethodQuasiENorm θ q x = C.kMethodENorm θ q x :=
   (rfl)
 
+/-- The quasi-triangle constant of the K-method quasi-norm is at most the product of that of `L_q`
+and the larger one of the couple. -/
+theorem K_kMethodQuasiENorm_le (θ : ℝ) (q : ℝ≥0∞) :
+    ((C.kMethodQuasiENorm θ q).K : ℝ≥0∞) ≤
+      (max C.N₀.K C.N₁.K : ℝ≥0) * ENNReal.LpAddConst q :=
+  (C.kMethodQuasiENorm θ q).K_le
+    (one_le_mul (by exact_mod_cast C.N₀.one_le_K.trans (le_max_left _ _))
+      (ENNReal.one_le_LpAddConst q))
+    (C.kMethodENorm_add_le θ q)
+
+/-! ### The K-functional is bounded by the K-method -/
+
+/-- A weight in `L_q(dt / t)` with nonzero norm that is at most `t ^ (-θ) min 1 t`. -/
+private theorem exists_weight_le (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
+    ∃ w : ℝ → ℝ≥0∞, Measurable w ∧ (∀ t, 0 < t → w t ≤ ENNReal.ofReal (t ^ (-θ) * min 1 t)) ∧
+      eLpNorm w q multHaar ≠ 0 ∧ eLpNorm w q multHaar ≠ ∞ := by
+  have hw : Measurable fun t : ℝ ↦
+      ENNReal.ofReal (min (t ^ (-θ)) (t ^ (-(1 / 2) : ℝ)) * min 1 t) :=
+    Measurable.ennreal_ofReal (by fun_prop)
+  refine ⟨_, hw, fun t ht ↦ ?_, ?_, ?_⟩
+  · gcongr
+    exact min_le_left _ _
+  · rw [ne_eq, eLpNorm_eq_zero_iff hq]
+    intro h
+    obtain ⟨t, ht, hwt⟩ := (ae_pos_multHaar.and h).exists
+    refine (ENNReal.ofReal_pos.2 ?_).ne' hwt
+    positivity
+  · have h := CompatibleCouple.kMethodConst_lt_top (θ := 1 / 2) (by norm_num) q
+    rw [← CompatibleCouple.eLpNorm_ofReal_rpow_neg_mul_min_one] at h
+    refine ((eLpNorm_mono_eNorm_ae hw.aestronglyMeasurable ?_).trans_lt h).ne
+    filter_upwards [ae_pos_multHaar] with t ht
+    simp only [eNorm_eq_self]
+    gcongr
+    exact min_le_right _ _
+
+/-- `K(t, x)` is at most a multiple of `t ^ θ ‖x‖_{θ,q}`, for `q ≠ 0`. The constant depends only on
+`θ` and `q`. -/
+theorem exists_kFunctional_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
+    ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
+      (C : QuasiCouple 𝕜 V) (x : V) {t : ℝ}, 0 < t →
+      C.kFunctional (ENNReal.ofReal t) x ≤
+        D * ENNReal.ofReal (t ^ θ) * C.kMethodENorm θ q x := by
+  obtain ⟨w, hw, hwle, hw₀, hw'⟩ := exists_weight_le θ hq
+  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ≥0∞) = (eLpNorm w q multHaar)⁻¹ :=
+    ⟨_, ENNReal.coe_toNNReal (by finiteness)⟩
+  refine ⟨D, fun C x t ht ↦ ?_⟩
+  have hm : Measurable fun s : ℝ ↦
+      ENNReal.ofReal ((t * s) ^ (-θ)) * C.kFunctional (ENNReal.ofReal (t * s)) x :=
+    (C.measurable_rpow_neg_mul_kFunctional θ x).comp (measurable_const_mul t)
+  rw [hD, mul_assoc, ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (.inl hw₀) (.inl hw'),
+    ← eLpNorm_const_mul_ennreal hw.aestronglyMeasurable, kMethodENorm_def,
+    ← eLpNorm_comp_mul_left_multHaar
+      (fun s ↦ ENNReal.ofReal (s ^ (-θ)) * C.kFunctional (ENNReal.ofReal s) x) ht,
+    ← eLpNorm_const_mul_ennreal hm.aestronglyMeasurable]
+  refine eLpNorm_mono_eNorm_ae (hw.const_mul _).aestronglyMeasurable ?_
+  filter_upwards [ae_pos_multHaar] with s hs
+  have hdiv : ENNReal.ofReal (t * s) / ENNReal.ofReal t = ENNReal.ofReal s := by
+    rw [← ENNReal.ofReal_div_of_pos ht, mul_div_cancel_left₀ s ht.ne']
+  have hpow : t ^ θ * (t * s) ^ (-θ) = s ^ (-θ) := by
+    rw [Real.mul_rpow ht.le hs.le, ← mul_assoc, ← Real.rpow_add ht, add_neg_cancel,
+      Real.rpow_zero, one_mul]
+  simp only [eNorm_eq_self]
+  calc C.kFunctional (ENNReal.ofReal t) x * w s
+      ≤ C.kFunctional (ENNReal.ofReal t) x * ENNReal.ofReal (s ^ (-θ) * min 1 s) := by
+        gcongr
+        exact hwle s hs
+    _ = ENNReal.ofReal (s ^ (-θ)) * (min 1 (ENNReal.ofReal (t * s) / ENNReal.ofReal t) *
+          C.kFunctional (ENNReal.ofReal t) x) := by
+        rw [hdiv, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_min, ENNReal.ofReal_one]
+        ring
+    _ ≤ ENNReal.ofReal (s ^ (-θ)) * C.kFunctional (ENNReal.ofReal (t * s)) x := by
+        gcongr
+        exact C.min_mul_kFunctional_le _ _ x
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), hpow]
+
+/-- If `N₀ ≤ B N₁`, then `N₀ x` is at most a multiple of the K-method quasi-norm of `x`, for
+`q ≠ 0`. The constant depends only on `θ`, `q`, `B` and a bound `κ₀` for the quasi-triangle constant
+of `N₀`. -/
+theorem exists_apply_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (κ₀ B : ℝ≥0) :
+    ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
+      (C : QuasiCouple 𝕜 V), C.N₀.K ≤ κ₀ → (∀ x, C.N₀ x ≤ B * C.N₁ x) → ∀ x,
+      C.N₀ x ≤ D * C.kMethodENorm θ q x := by
+  obtain ⟨D, hD⟩ := exists_kFunctional_le_mul_kMethodENorm θ hq
+  refine ⟨κ₀ * max 1 B * D, fun C hK hB x ↦ ?_⟩
+  have h : C.N₀ x ≤ (κ₀ * max 1 B : ℝ≥0) * C.kFunctional 1 x :=
+    apply_le_mul_kFunctional (fun x₀ x₁ ↦ (C.N₀.add_le x₀ x₁).trans (by gcongr))
+      (by simpa using hB) x
+  refine h.trans ?_
+  rw [ENNReal.coe_mul _ D, mul_assoc]
+  gcongr
+  simpa using hD C x one_pos
+
 /-! ### Comparison with a geometric sequence of samples -/
 
 /-- The K-functional at the parameter `t ^ κ`, `κ ≥ 0`, as a function of `t : ℝ`, is monotone. -/
 private theorem monotone_kFunctional_ofReal_rpow {κ : ℝ} (hκ : 0 ≤ κ) (x : V) :
     Monotone fun t : ℝ ↦ C.kFunctional (ENNReal.ofReal t ^ κ) x := fun _ _ hst ↦
   C.kFunctional_mono x (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hst) hκ)
-
-private theorem ofReal_inv_two_pow_rpow (κ : ℝ) (k : ℕ) :
-    ENNReal.ofReal ((2 ^ k)⁻¹) ^ κ = 2 ^ (-((k : ℝ) * κ)) := by
-  rw [ENNReal.ofReal_inv_of_pos (by positivity), ENNReal.ofReal_pow zero_le_two,
-    ENNReal.ofReal_ofNat, ← ENNReal.rpow_natCast, ← ENNReal.rpow_neg, ← ENNReal.rpow_mul, neg_mul]
 
 /-- The substitution `t ↦ t ^ κ` in the K-method quasi-norm. -/
 private theorem eLpNorm_kFunctional_rpow (θ : ℝ) {κ : ℝ} (hκ : κ ≠ 0) (q : ℝ≥0∞) (x : V) :
@@ -282,17 +401,6 @@ private theorem eLpNorm_kFunctional_rpow (θ : ℝ) {κ : ℝ} (hκ : κ ≠ 0) 
   refine eLpNorm_congr_ae ?_
   filter_upwards [ae_pos_multHaar] with t ht
   rw [← Real.rpow_mul ht.le, mul_neg, ENNReal.ofReal_rpow_of_pos ht]
-
-/-- The functions `t ↦ t ^ (-θ) min 1 t` lie in `L_q(dt / t)` for `0 < θ < 1`. -/
-private theorem eLpNorm_ofReal_rpow_neg_mul_min_lt_top {θ : ℝ} (hθ : θ ∈ Set.Ioo 0 1)
-    (q : ℝ≥0∞) :
-    eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-θ) * min 1 t)) q multHaar < ∞ := by
-  refine lt_of_eq_of_lt ?_ (CompatibleCouple.kMethodConst_lt_top hθ q)
-  rw [CompatibleCouple.kMethodConst_def]
-  have hm : Measurable fun t : ℝ ↦ t ^ (-θ) * min 1 t := by fun_prop
-  refine eLpNorm_congr_eNorm_ae hm.ennreal_ofReal.aestronglyMeasurable hm.aestronglyMeasurable ?_
-  filter_upwards [ae_pos_multHaar] with t ht
-  rw [eNorm_eq_self, Real.eNorm_of_nonneg (by positivity)]
 
 /-- The K-method quasi-norm after the substitution `t ↦ t ^ κ`, bounded by samples of the
 K-functional on `(0, 1]` and by `K(t, x) ≤ N₀ x` on `(1, ∞)`. There the weight `t ^ (-κθ)` is at
@@ -328,7 +436,8 @@ private theorem rpow_mul_kMethodENorm_le {κ θ σ : ℝ} (hκ : 0 < κ) (hσ : 
   rw [eLpNorm_const_mul_ennreal hw,
     eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Ioc.nullMeasurableSet]
   gcongr
-  simpa only [ω, ofReal_inv_two_pow_rpow] using hω.eLpNorm_rpow_neg_mul_multHaar_le (κ * θ) q
+  simpa only [ω, ENNReal.ofReal_inv_two_pow_rpow]
+    using hω.eLpNorm_rpow_neg_mul_multHaar_le (κ * θ) q
 
 /-- **The K-method quasi-norm is bounded by samples of the K-functional.** For `κ, θ > 0` and every
 exponent `q` there is a constant `D`, depending only on `κ`, `θ` and `q`, such that
@@ -341,8 +450,10 @@ theorem exists_kMethodENorm_le_mul_add_eLpNorm {κ θ : ℝ} (hκ : 0 < κ) (hθ
   set σ := min (κ * θ) (1 / 2)
   have hσ : σ ∈ Set.Ioo 0 1 :=
     ⟨lt_min (mul_pos hκ hθ) one_half_pos, (min_le_right _ _).trans_lt one_half_lt_one⟩
-  set W := eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-σ) * min 1 t)) q multHaar
-  have hW : W ≠ ∞ := (eLpNorm_ofReal_rpow_neg_mul_min_lt_top hσ q).ne
+  set W := eLpNorm (fun t : ℝ ↦ ENNReal.ofReal (t ^ (-σ) * min 1 t)) q multHaar with hWdef
+  have hW : W ≠ ∞ := by
+    rw [hWdef, CompatibleCouple.eLpNorm_ofReal_rpow_neg_mul_min_one]
+    exact (CompatibleCouple.kMethodConst_lt_top hσ q).ne
   set a := ENNReal.ofReal |κ⁻¹| ^ (1 / q).toReal
   have ha₀ : a ≠ 0 := (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero hκ.ne')))
     ENNReal.ofReal_ne_top).ne'
@@ -368,14 +479,17 @@ theorem exists_kMethodENorm_le_mul_add_eLpNorm {κ θ : ℝ} (hκ : 0 < κ) (hθ
 
 /-- **Samples of the K-functional are bounded by the K-method quasi-norm.** For `κ > 0`, every real
 `θ` and every exponent `q` there is a constant `D`, depending only on `κ`, `θ` and `q`, such that
-`‖(2^{kκθ} K(2^{-kκ}, x))_{k ≥ 0}‖_{ℓ_q} ≤ D (N₀ x + ‖x‖_{θ,q})` for every quasi-normed couple. -/
-theorem exists_eLpNorm_kFunctional_le_mul_add_kMethodENorm {κ : ℝ} (hκ : 0 < κ) (θ : ℝ)
+`‖(2^{kκθ} K(2^{-kκ}, x))_{k ≥ 0}‖_{ℓ_q} ≤ D ‖x‖_{θ,q}` for every quasi-normed couple. -/
+theorem exists_eLpNorm_kFunctional_le_mul_kMethodENorm {κ : ℝ} (hκ : 0 < κ) (θ : ℝ)
     (q : ℝ≥0∞) :
     ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
       (C : QuasiCouple 𝕜 V) (x : V),
       eLpNorm (fun k : ℕ ↦
           (2 : ℝ≥0∞) ^ ((k : ℝ) * (κ * θ)) * C.kFunctional (2 ^ (-((k : ℝ) * κ))) x) q count ≤
-        D * (C.N₀ x + C.kMethodENorm θ q x) := by
+        D * C.kMethodENorm θ q x := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact ⟨0, fun C x ↦ by simp [eLpNorm_exponent_zero .of_discrete]⟩
+  obtain ⟨D₁, hD₁⟩ := exists_kFunctional_le_mul_kMethodENorm θ hq
   set s := κ * θ
   set a := ENNReal.ofReal |κ⁻¹| ^ (1 / q).toReal
   have ha : a ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top
@@ -386,7 +500,7 @@ theorem exists_eLpNorm_kFunctional_le_mul_add_kMethodENorm {κ : ℝ} (hκ : 0 <
     ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) ENNReal.ofReal_ne_top
   set L := ENNReal.LpAddConst q
   have hL : L ≠ ∞ := (ENNReal.LpAddConst_lt_top q).ne
-  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ≥0∞) = L * (1 + l⁻¹ * (2 ^ |s| * a)) :=
+  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ≥0∞) = L * (D₁ + l⁻¹ * (2 ^ |s| * a)) :=
     ⟨_, ENNReal.coe_toNNReal (by finiteness)⟩
   refine ⟨D, fun C x ↦ ?_⟩
   set u : ℕ → ℝ≥0∞ := fun k ↦
@@ -394,88 +508,17 @@ theorem exists_eLpNorm_kFunctional_le_mul_add_kMethodENorm {κ : ℝ} (hκ : 0 <
   have hω := C.monotone_kFunctional_ofReal_rpow hκ.le x
   have htail : l * eLpNorm (fun k ↦ u (k + 1)) q count ≤ 2 ^ |s| * (a * C.kMethodENorm θ q x) := by
     have h := hω.ofReal_rpow_mul_eLpNorm_count_succ_le_eLpNorm_rpow_neg_mul_multHaar s q
-    simp only [ofReal_inv_two_pow_rpow, ← Nat.cast_add_one] at h
+    simp only [ENNReal.ofReal_inv_two_pow_rpow, ← Nat.cast_add_one] at h
     refine h.trans ?_
     rw [← C.eLpNorm_kFunctional_rpow θ hκ.ne' q x]
     exact mul_le_mul_right (eLpNorm_mono_measure _ restrict_le_self) _
   calc eLpNorm u q count ≤ L * (‖u 0‖ₑ + eLpNorm (fun k ↦ u (k + 1)) q count) :=
         eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ u q
-    _ ≤ L * (C.N₀ x + l⁻¹ * (2 ^ |s| * (a * C.kMethodENorm θ q x))) := by
+    _ ≤ L * (D₁ * C.kMethodENorm θ q x + l⁻¹ * (2 ^ |s| * (a * C.kMethodENorm θ q x))) := by
         gcongr
-        · simpa [u] using C.kFunctional_le_left 1 x
+        · simpa [u] using hD₁ C x one_pos
         · rwa [← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (.inl hl₀) (.inl hl), mul_comm]
-    _ ≤ L * ((1 + l⁻¹ * (2 ^ |s| * a)) * C.N₀ x +
-          (1 + l⁻¹ * (2 ^ |s| * a)) * C.kMethodENorm θ q x) := by
-        rw [← mul_assoc (2 ^ |s|), ← mul_assoc l⁻¹]
-        gcongr
-        exacts [le_mul_of_one_le_left' le_self_add, le_add_self]
-    _ = D * (C.N₀ x + C.kMethodENorm θ q x) := by rw [hD]; ring
-
-/-- `K(1, x)` is at most a multiple of the K-method quasi-norm of `x`, for `q ≠ 0`. The constant
-depends only on `θ` and `q`. -/
-theorem exists_kFunctional_one_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) :
-    ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
-      (C : QuasiCouple 𝕜 V) (x : V), C.kFunctional 1 x ≤ D * C.kMethodENorm θ q x := by
-  -- a positive weight in `L_q(dt / t)` below `t ^ (-θ) min 1 t`
-  set w : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (min (t ^ (-θ)) (t ^ (-(1 / 2) : ℝ)) * min 1 t)
-  have hw : AEStronglyMeasurable w multHaar :=
-    Measurable.aestronglyMeasurable (Measurable.ennreal_ofReal (by fun_prop))
-  have hw₀ : eLpNorm w q multHaar ≠ 0 := by
-    rw [ne_eq, eLpNorm_eq_zero_iff hq]
-    intro h
-    obtain ⟨t, ht, hwt⟩ := (ae_pos_multHaar.and h).exists
-    refine (ENNReal.ofReal_pos.2 ?_).ne' hwt
-    positivity
-  have hw' : eLpNorm w q multHaar ≠ ∞ := by
-    refine ((eLpNorm_mono_eNorm_ae hw ?_).trans_lt
-      (eLpNorm_ofReal_rpow_neg_mul_min_lt_top (θ := 1 / 2) (by norm_num) q)).ne
-    filter_upwards [ae_pos_multHaar] with t ht
-    simp only [eNorm_eq_self, w]
-    gcongr
-    exact min_le_right _ _
-  obtain ⟨D, hD⟩ : ∃ D : ℝ≥0, (D : ℝ≥0∞) = (eLpNorm w q multHaar)⁻¹ :=
-    ⟨_, ENNReal.coe_toNNReal (by finiteness)⟩
-  refine ⟨D, fun C x ↦ ?_⟩
-  rw [hD, ← ENNReal.div_eq_inv_mul, ENNReal.le_div_iff_mul_le (.inl hw₀) (.inl hw'),
-    ← eLpNorm_const_mul_ennreal hw, kMethodENorm_def]
-  refine eLpNorm_mono_eNorm_ae (hw.aemeasurable.const_mul _).aestronglyMeasurable ?_
-  filter_upwards [ae_pos_multHaar] with t ht
-  simp only [eNorm_eq_self, w]
-  calc C.kFunctional 1 x * ENNReal.ofReal (min (t ^ (-θ)) (t ^ (-(1 / 2) : ℝ)) * min 1 t)
-      ≤ C.kFunctional 1 x * ENNReal.ofReal (t ^ (-θ) * min 1 t) := by
-        gcongr
-        exact min_le_left _ _
-    _ = ENNReal.ofReal (t ^ (-θ)) * (min 1 (ENNReal.ofReal t) * C.kFunctional 1 x) := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_min, ENNReal.ofReal_one]
-        ring
-    _ ≤ _ := by
-        gcongr
-        exact C.min_one_mul_kFunctional_one_le _ x
-
-/-- If `N₀ ≤ B N₁`, then `N₀ x` is at most a multiple of the K-method quasi-norm of `x`, for
-`q ≠ 0`. The constant depends only on `θ`, `q`, `B` and a bound `κ₀` for the quasi-triangle constant
-of `N₀`. -/
-theorem exists_apply_le_mul_kMethodENorm (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) (κ₀ B : ℝ≥0) :
-    ∃ D : ℝ≥0, ∀ {𝕜 V : Type*} [NormedField 𝕜] [AddCommGroup V] [Module 𝕜 V]
-      (C : QuasiCouple 𝕜 V), C.N₀.K ≤ κ₀ → (∀ x, C.N₀ x ≤ B * C.N₁ x) → ∀ x,
-      C.N₀ x ≤ D * C.kMethodENorm θ q x := by
-  obtain ⟨D, hD⟩ := exists_kFunctional_one_le_mul_kMethodENorm θ hq
-  refine ⟨κ₀ * max 1 B * D, fun C hK hB x ↦ ?_⟩
-  have h : C.N₀ x ≤ (κ₀ * max 1 B : ℝ≥0) * C.kFunctional 1 x := by
-    have hc : (κ₀ * max 1 B : ℝ≥0) ≠ 0 :=
-      (mul_pos (C.N₀.K_pos.trans_le hK) (lt_max_of_lt_left one_pos)).ne'
-    simp only [kFunctional_def,
-      ENNReal.mul_iInf_of_ne (ENNReal.coe_ne_zero.2 hc) ENNReal.coe_ne_top]
-    refine le_iInf fun x₀ ↦ le_iInf₂ fun x₁ h ↦ ?_
-    calc C.N₀ x ≤ C.N₀.K * (C.N₀ x₀ + C.N₀ x₁) := h ▸ C.N₀.add_le x₀ x₁
-      _ ≤ κ₀ * ((max 1 B : ℝ≥0) * C.N₀ x₀ + (max 1 B : ℝ≥0) * C.N₁ x₁) := by
-          gcongr
-          · exact le_mul_of_one_le_left' (by exact_mod_cast le_max_left 1 B)
-          · exact (hB x₁).trans (by gcongr; exact le_max_right _ _)
-      _ = _ := by push_cast; ring
-  refine h.trans ?_
-  rw [ENNReal.coe_mul _ D, mul_assoc]
-  exact mul_le_mul_right (hD C x) _
+    _ = D * C.kMethodENorm θ q x := by rw [hD]; ring
 
 end QuasiCouple
 
