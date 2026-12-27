@@ -75,7 +75,8 @@ namespace IsDistanceRegular
 variable (hG : G.IsDistanceRegular)
 include hG
 
-/-- On a distance-regular graph, if `T u = θ u` with `u_0 = 1`, the matrix `∑_j u_j A_j` acts on
+/-- On a distance-regular graph, work over an additively torsion-free commutative ring.
+If `T u = θ u` with `u_0 = 1`, the matrix `∑_j u_j A_j` acts on
 the `θ`-eigenspace of the adjacency matrix as multiplication by `∑_j k_j u_j²`. -/
 private theorem sum_smul_distAdjMatrix_mulVec_eq_smul [CommRing R] [IsAddTorsionFree R]
     {u : Fin (G.diam + 1) → R} {θ : R} (hu : G.intersectionMatrix R *ᵥ u = θ • u)

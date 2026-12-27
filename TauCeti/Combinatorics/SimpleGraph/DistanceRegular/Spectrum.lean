@@ -36,7 +36,8 @@ at least `d + 1` of them by the diameter bound
 * `SimpleGraph.IsDistanceRegular.adjMatrix_mul_sum_smul_distAdjMatrix_eq_smul`: if `T u = θ u`,
   then `A (∑_j u_j A_j) = θ ∑_j u_j A_j`.
 * `SimpleGraph.IsDistanceRegular.distAdjMatrix_mulVec_eq_smul`: on a distance-regular graph,
-  if `T u = θ u`, `u_0 = 1` and `A w = θ w`, then `A_j w = k_j u_j w`.
+  work over an additively torsion-free commutative ring and let `k_j` be the sphere sizes.
+  If `T u = θ u`, `u_0 = 1` and `A w = θ w`, then `A_j w = k_j u_j w`.
 * `SimpleGraph.IsDistanceRegular.mem_adjSpectrum_iff_isRoot_charpoly`: `θ` is an adjacency
   eigenvalue exactly when it is a root of the characteristic polynomial of `T`.
 * `SimpleGraph.IsDistanceRegular.card_adjSpectrum_toFinset`: there are exactly `diam + 1` distinct
@@ -98,8 +99,8 @@ theorem adjMatrix_mul_sum_smul_distAdjMatrix_eq_smul [CommSemiring R]
   rw [← this]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
 
-/-- **The distance matrices on an eigenspace.** On a distance-regular graph,
-if `T u = θ u` with `u_0 = 1` for the
+/-- **The distance matrices on an eigenspace.** Let `k_j` be the sphere sizes of a distance-regular
+graph. Over an additively torsion-free commutative ring, if `T u = θ u` with `u_0 = 1` for the
 intersection matrix `T`, and `A w = θ w` for the adjacency matrix `A`, then the distance matrix
 `A_j` acts on `w` as the scalar `k_j u_j`. -/
 theorem distAdjMatrix_mulVec_eq_smul [CommRing R] [IsAddTorsionFree R]

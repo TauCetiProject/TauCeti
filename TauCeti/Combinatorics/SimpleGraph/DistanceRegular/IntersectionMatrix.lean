@@ -101,11 +101,11 @@ theorem intersectionMatrix_apply_eq_zero [AddMonoidWithOne R] {i j : Fin (G.diam
     (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : G.intersectionMatrix R i j = 0 := by
   rw [intersectionMatrix_apply, intersectionCount_eq_zero h, Nat.cast_zero]
 
-/-- **A left eigenvector of `T` with first entry zero vanishes.** On every finite graph, a
-vector `v` with `v T = θ v` for the intersection matrix `T` and `v_0 = 0` vanishes: `T` is upper
-Hessenberg and its subdiagonal entries `c_(i+1)` are positive natural numbers, so this is
-`Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`. Over a ring, applied to a difference, this
-says that a solution of `v T = θ v` is determined by `v_0`. -/
+/-- On every finite graph over an additively torsion-free semiring, a vector `v` satisfying
+`v T = θ v` and `v_0 = 0` vanishes. The intersection matrix `T` is upper Hessenberg with positive
+natural subdiagonal entries `c_(i+1)`, so `Matrix.IsUpperHessenberg.eq_zero_of_vecMul_eq_smul`
+applies. Over an additively torsion-free ring, applying this to a difference shows that a solution
+of `v T = θ v` is determined by `v_0`. -/
 theorem eq_zero_of_vecMul_intersectionMatrix_eq_smul [NonAssocSemiring R] [IsAddTorsionFree R]
     {v : Fin (G.diam + 1) → R} {θ : R}
     (hv : v ᵥ* G.intersectionMatrix R = θ • v) (h0 : v 0 = 0) : v = 0 := by

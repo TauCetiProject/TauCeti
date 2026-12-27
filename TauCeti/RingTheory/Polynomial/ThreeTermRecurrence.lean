@@ -377,7 +377,9 @@ namespace TauCeti
 
 open Polynomial
 
-variable {R S : Type*} [CommRing R] [CommRing S]
+section Entries
+
+variable {R : Type*} [Zero R]
 
 /-- The truncated Jacobi (tridiagonal) matrix `J_n` with diagonal `b₀, …, b_{n-1}`, entries `a_i`
 at `(i, i + 1)` above the diagonal and `c_i` at `(i, i - 1)` below it (DLMF 18.2.18). -/
@@ -428,6 +430,10 @@ theorem jacobiMatrix_congr {a' b' c' : ℕ → R} {n : ℕ} (ha : ∀ k, k + 1 <
   · rw [jacobiMatrix_apply_subdiag _ _ _ h₁, jacobiMatrix_apply_subdiag _ _ _ h₁,
       hc i (by omega) i.isLt]
   · rw [jacobiMatrix_apply_eq_zero _ _ _ h₁, jacobiMatrix_apply_eq_zero _ _ _ h₁]
+
+end Entries
+
+variable {R S : Type*} [CommRing R] [CommRing S] (a b c : ℕ → R)
 
 /-- The sum of two Jacobi matrices is the Jacobi matrix of the sums of their entries. -/
 @[simp]
@@ -714,7 +720,8 @@ theorem jacobiMatrix_mulVec_eq_smul_sub_single {w : ℕ → R} {x : R} {n : ℕ}
 
 /-- If the superdiagonal entries of a Jacobi matrix are regular, a solution of
 `J v = θ v` with vanishing first coordinate is zero. -/
-theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {n : ℕ} (ha : ∀ i < n, IsRegular (a i))
+theorem eq_zero_of_jacobiMatrix_mulVec_eq_smul {R : Type*} [NonUnitalCommSemiring R]
+    (a b c : ℕ → R) {n : ℕ} (ha : ∀ i < n, IsRegular (a i))
     {v : Fin (n + 1) → R} {θ : R} (hv : jacobiMatrix a b c (n + 1) *ᵥ v = θ • v)
     (h₀ : v 0 = 0) : v = 0 := by
   have hJ : (jacobiMatrix a b c (n + 1))ᵀ.IsUpperHessenberg := by
