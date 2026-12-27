@@ -45,8 +45,9 @@ projective models.
   vector bundle on `X^perf` is, over `X`, that of a vector bundle on `X`.
 * `AlgebraicGeometry.Scheme.exists_smooth_isProjective_perfection_grassmannian_iso`: if `P` has a
   smooth projective model over `S`, so does the perfected Grassmannian of a vector bundle on `P`.
-* `AlgebraicGeometry.Scheme.exists_smooth_isProjective_perfection_iso_of_tower`: iterated perfected
-  Grassmannian bundles over a scheme with a smooth projective model have smooth projective models.
+* `AlgebraicGeometry.Scheme.exists_smooth_isProjective_perfection_iso_of_tower`: all stages of a
+  finite tower of perfected Grassmannian bundles over a scheme with a smooth projective model have
+  smooth projective models.
 
 ## References
 
@@ -143,21 +144,22 @@ theorem exists_smooth_isProjective_perfection_grassmannian_iso (e : P ≅ X.perf
     rw [reassoc_of% hφ]⟩
 
 /-- **An iterated perfected Grassmannian bundle has a smooth projective model.** Let `S` be a
-quasi-compact quasi-separated scheme and let `P 0, P 1, …` be schemes over `S` such that `P 0` is
+quasi-compact quasi-separated scheme and let `P 0, …, P n` be schemes over `S` such that `P 0` is
 isomorphic over `S` to the perfection of a smooth projective `S`-scheme `X`, for instance to
-`S^perf`, and `P (i + 1)` is the perfection of the Grassmannian of rank-`k i` quotients of a vector
-bundle `E i` on `P i`. Then every `P m` is isomorphic over `S` to the perfection of a smooth
-projective `S`-scheme. -/
-theorem exists_smooth_isProjective_perfection_iso_of_tower (P : ℕ → Scheme.{u})
+`S^perf`, and, for `i < n`, `P (i + 1)` is the perfection of the Grassmannian of rank-`k i`
+quotients of a vector bundle `E i` on `P i`. Then every `P m` is isomorphic over `S` to the
+perfection of a smooth projective `S`-scheme. -/
+theorem exists_smooth_isProjective_perfection_iso_of_tower {n : ℕ} (P : Fin (n + 1) → Scheme.{u})
     (s : ∀ i, P i ⟶ S) (e₀ : P 0 ≅ X.perfection p hX)
-    (he₀ : e₀.hom ≫ X.fromPerfection p hX ≫ x = s 0) (E : ∀ i, FiniteLocallyFreeSheaf (P i))
-    (k : ℕ → ℕ) (hE : ∀ i, (p : Γ(grassmannian (E i).obj (k i), ⊤)) = 0)
-    (e : ∀ i, P (i + 1) ≅ (grassmannian (E i).obj (k i)).perfection p (hE i))
+    (he₀ : e₀.hom ≫ X.fromPerfection p hX ≫ x = s 0)
+    (E : ∀ i : Fin n, FiniteLocallyFreeSheaf (P i.castSucc)) (k : Fin n → ℕ)
+    (hE : ∀ i, (p : Γ(grassmannian (E i).obj (k i), ⊤)) = 0)
+    (e : ∀ i, P i.succ ≅ (grassmannian (E i).obj (k i)).perfection p (hE i))
     (he : ∀ i, (e i).hom ≫ (grassmannian (E i).obj (k i)).fromPerfection p (hE i) ≫
-      grassmannianToBase (E i).obj (k i) ≫ s i = s (i + 1)) (m : ℕ) :
+      grassmannianToBase (E i).obj (k i) ≫ s i.castSucc = s i.succ) (m : Fin (n + 1)) :
     ∃ (Y : Scheme.{u}) (y : Y ⟶ S) (_ : Smooth y) (_ : IsProjective y) (hY : (p : Γ(Y, ⊤)) = 0)
       (φ : P m ≅ Y.perfection p hY), φ.hom ≫ Y.fromPerfection p hY ≫ y = s m := by
-  induction m with
+  induction m using Fin.induction with
   | zero => exact ⟨X, x, inferInstance, inferInstance, hX, e₀, he₀⟩
   | succ m ih =>
     obtain ⟨Y, y, _, _, hY, φ, hφ⟩ := ih
