@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 
 /-! # Moments of dyadically rescaled Schwartz kernels -/
 
@@ -34,7 +35,9 @@ theorem fourier_dyadicPiece (α : ℝ) (k : 𝓢(E, ℂ)) (n : ℕ) (ξ : E) :
   rw [← SchwartzMap.fourier_coe, dyadicPiece, FourierTransform.fourier_smul,
     FourierInvPair.fourier_fourierInv_eq, smul_apply, SchwartzMap.dilate_apply]
 
-/-- After the amplitude correction, the β-moment scales by a factor of 2^(n(β-α)). -/
+/-- Scaling law for the totalized integral, valid for all real orders. If the integrand
+is not integrable the integral is zero by convention. For genuine finite moments see
+`summable_moment_dyadicPiece`. -/
 theorem integral_moment_dyadicPiece (α β : ℝ) (k : 𝓢(E, ℂ)) (n : ℕ) :
     (∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖) =
       ((2 : ℝ) ^ (β - α)) ^ n * ∫ x, ‖x‖ ^ β * ‖𝓕⁻ k x‖ := by
@@ -48,9 +51,12 @@ theorem integral_moment_dyadicPiece (α β : ℝ) (k : 𝓢(E, ℂ)) (n : ℕ) :
     show (n : ℝ) * (-α + β) = (β - α) * (n : ℝ) by ring,
     Real.rpow_mul_natCast (by norm_num : (0 : ℝ) ≤ 2)]
 
-/-- Below the order of the symbol the absolute moments form a summable series. -/
-theorem summable_moment_dyadicPiece {α β : ℝ} (h : β < α) (k : 𝓢(E, ℂ)) :
+/-- For `0 ≤ β < α` every absolute β-moment is finite and their series converges.
+The integrability assertion rules out a zero from totalization. -/
+theorem summable_moment_dyadicPiece {α β : ℝ} (hβ : 0 ≤ β) (h : β < α) (k : 𝓢(E, ℂ)) :
+    (∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖dyadicPiece α k n x‖)) ∧
     Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖dyadicPiece α k n x‖ := by
+  refine ⟨fun n ↦ (dyadicPiece α k n).integrable_norm_rpow_mul_norm hβ, ?_⟩
   simp_rw [integral_moment_dyadicPiece]
   exact (summable_geometric_of_lt_one (by positivity)
     (Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (sub_neg.mpr h))).mul_right _
