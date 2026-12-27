@@ -32,10 +32,11 @@ of their field component. -/
   | .inl (_, I) => toLex (I.val.degree, toLex (0, I.val p))
   | .inr (_, I) => toLex (I.val.degree, toLex (1, I.val none))
 
+/-- Total derivative order has priority over every tie-breaking count. -/
 theorem rank_lt_of_degree_lt {i j : Row σ α β m}
     (h : (label j).2.val.degree < (label i).2.val.degree) : rank p j < rank p i := by
   rcases i with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases j with ⟨_, _⟩ | ⟨_, _⟩ <;>
-    exact Prod.Lex.left _ _ (by simpa [label] using h)
+    exact Prod.Lex.left _ _ (by simpa using h)
 
 /-- A slot is free or its leader is available strictly before the current row. -/
 @[expose] def Earlier (i : Row σ α β m) (s : Slot σ α β (m + 2)) : Prop :=
@@ -43,6 +44,7 @@ theorem rank_lt_of_degree_lt {i j : Row σ α β m}
 
 variable {p}
 
+/-- Jets assembled from the same free data agree on every earlier slot. -/
 theorem Earlier.fill_eq {i : Row σ α β m} {s : Slot σ α β (m + 2)} (hs : Earlier p i s)
     (y : Free p α β m → V) {z w : Row σ α β m → V}
     (h : ∀ j, rank p j < rank p i → z j = w j) :
@@ -82,20 +84,22 @@ a new temporal leader to a temporal row. -/
 theorem earlier_inl_inl (I : Multi σ m) (c : α) (h : ¬(k = some p ∧ l = some p)) :
     Earlier p (.inl (a, I) : Row σ α β m) (.inl c, shift (spatial I) k l) := by
   rintro (⟨d, J⟩ | ⟨d, J⟩) he
-  · have hj : shift (spatial J) (some p) (some p) = shift (spatial I) k l :=
+  · rw [leader_inl] at he
+    have hj : shift (spatial J) (some p) (some p) = shift (spatial I) k l :=
       congrArg Prod.snd he
     have hd : J.val.degree = I.val.degree := by simpa using degree_eq_of_shift_eq hj
     have hc : J.val p < I.val p := by simpa using count_lt_of_shift_eq hj h
     simp only [rank, hd]
     exact Prod.Lex.right _ (Prod.Lex.right _ hc)
-  simp [leader] at he
+  simp [leader_inr] at he
 
 /-- The only possible spatial-component leaders in a temporal row would
 require two time derivatives. Their coefficients must vanish. -/
 theorem earlier_inl_inr (I : Multi σ m) (h : ¬(k = none ∧ l = none)) :
     Earlier p (.inl (a, I)) (.inr b, shift (spatial I) k l) := by
   rintro (⟨d, J⟩ | ⟨d, J⟩) he
-  · simp [leader] at he
+  · simp [leader_inl] at he
+  rw [leader_inr] at he
   have hj : shift J none none = shift (spatial I) k l := congrArg Prod.snd he
   have hc := count_lt_of_shift_eq hj h
   simp at hc
@@ -104,17 +108,19 @@ theorem earlier_inl_inr (I : Multi σ m) (h : ¬(k = none ∧ l = none)) :
 theorem earlier_inr_inl (I : Multi (Option σ) m) :
     Earlier p (.inr (b, I)) (.inl a, shift I k l) := by
   rintro (⟨d, J⟩ | ⟨d, J⟩) he
-  · have hj : shift (spatial J) (some p) (some p) = shift I k l := congrArg Prod.snd he
+  · rw [leader_inl] at he
+    have hj : shift (spatial J) (some p) (some p) = shift I k l := congrArg Prod.snd he
     have hd : J.val.degree = I.val.degree := by simpa using degree_eq_of_shift_eq hj
     simp only [rank, hd]
     exact Prod.Lex.right _ (Prod.Lex.left _ _ Nat.zero_lt_one)
-  simp [leader] at he
+  simp [leader_inr] at he
 
 /-- Only the double time derivative contributes to the current spatial block. -/
 theorem earlier_inr_inr (I : Multi (Option σ) m) (c : β) (h : ¬(k = none ∧ l = none)) :
     Earlier p (.inr (b, I) : Row σ α β m) (.inr c, shift I k l) := by
   rintro (⟨d, J⟩ | ⟨d, J⟩) he
-  · simp [leader] at he
+  · simp [leader_inl] at he
+  rw [leader_inr] at he
   have hj : shift J none none = shift I k l := congrArg Prod.snd he
   have hd := degree_eq_of_shift_eq hj
   simp only [rank, hd]

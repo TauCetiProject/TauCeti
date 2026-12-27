@@ -33,8 +33,9 @@ variable {σ α τ 𝕜 X : Type*} {m : ℕ} [NontriviallyNormedField 𝕜]
 theorem contDiffOn_gaugeSymbol (hg : ∀ i j, ContDiffOn 𝕜 n (fun u ↦ g u i j) s)
     (hh : ∀ a c, ContDiffOn 𝕜 n (fun u ↦ H u a c) s) (i j : α ⊕ (α × σ) ⊕ τ)
     (k l : Option σ) : ContDiffOn 𝕜 n (fun u ↦ gaugeSymbol (g u) (H u) α i j k l) s := by
-  have h (a c : Unit ⊕ σ) : ContDiffOn 𝕜 n (fun u ↦ gaugeCoeff (g u) a c k l) s :=
-    ((hg _ _).mul (hg _ _)).sub ((hg _ _).mul (hg _ _))
+  have h (a c : Unit ⊕ σ) : ContDiffOn 𝕜 n (fun u ↦ gaugeCoeff (g u) a c k l) s := by
+    simp only [gaugeCoeff_apply]
+    exact ((hg _ _).mul (hg _ _)).sub ((hg _ _).mul (hg _ _))
   rcases i with a | (⟨a, i⟩ | a) <;> rcases j with c | (⟨c, j⟩ | c) <;>
     simp only [gaugeSymbol] <;> try split_ifs
   all_goals first | exact h _ _ | exact contDiffOn_const | exact (hg _ _).mul (hh _ _)
@@ -58,7 +59,9 @@ theorem contDiffOn_iff_gaugeEquations {p : σ}
       ContDiffOn 𝕜 n (fun u ↦ equations (gaugeSymbol (g u) (H u) α) (R u) (x u)) s :=
   contDiffOn_iff_free_equations (K := fun u ↦ gaugeSymbol (g u) (H u) α)
     (contDiffOn_gaugeSymbol hg hh) hr
-    (fun u hu ↦ ⟨gaugeBlocks α (ha u hu) (hb u hu) (hd u hu) (he u hu)⟩) hl x
+    (fun u hu ↦ ⟨gaugeBlocks α (isUnit_iff_ne_zero.mpr (ha u hu))
+      (isUnit_iff_ne_zero.mpr (hb u hu)) (isUnit_iff_ne_zero.mpr (hd u hu))
+      (isUnit_iff_ne_zero.mpr (he u hu))⟩) hl x
 
 /-- Exact length of the substitution list in the inverse at field order `m + 2`. -/
 theorem length_gauge_order (p : σ) (α τ : Type*) [Fintype α] [Fintype τ] (m : ℕ) :

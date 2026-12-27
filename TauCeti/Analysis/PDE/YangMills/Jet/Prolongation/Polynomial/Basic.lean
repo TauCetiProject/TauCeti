@@ -18,7 +18,7 @@ algebra. This bounds both the background derivatives and the differential
 order of the nonlinear field terms.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -45,20 +45,21 @@ variable [CommSemiring R]
 def includeCoeff (α β : Type*) (p : Coeff σ γ R) : Jet σ α β γ R :=
   rename (Sum.elim Sum.inl fun c ↦ Sum.inr (.inr c, 0)) p
 
+theorem includeCoeff_eq (α β : Type*) (p : Coeff σ γ R) :
+    includeCoeff α β p = rename (Sum.elim Sum.inl fun c ↦ Sum.inr (.inr c, 0)) p := (rfl)
+
+/-- Embedding a coefficient introduces only undifferentiated background fields. -/
 theorem includeCoeff_mem_stage (α β : Type*) (p : Coeff σ γ R) :
     includeCoeff α β p ∈ stage R (Option σ) ((α ⊕ β) ⊕ γ) 0 := by
-  unfold includeCoeff
-  induction p using MvPolynomial.induction_on with
-  | C c =>
-    rw [rename_C]
-    exact (stage R (Option σ) ((α ⊕ β) ⊕ γ) 0).algebraMap_mem c
-  | add _ _ hp hq => rw [map_add]; exact add_mem hp hq
-  | mul_X p i hp =>
-    rw [map_mul, rename_X]
-    apply mul_mem hp
-    cases i with
-    | inl k => exact X_base_mem_stage _ k
-    | inr c => exact X_field_mem_stage _ _ _ (by simp)
+  rw [PolynomialJet.mem_stage_iff]
+  intro a I h
+  rw [includeCoeff] at h
+  obtain ⟨i, _, he⟩ := MvPolynomial.mem_vars_rename _ _ h
+  cases i with
+  | inl k => cases he
+  | inr c =>
+    have hI : 0 = I := congrArg Prod.snd (Sum.inr.inj he)
+    simp [← hI]
 
 variable [Fintype σ] [Fintype α] [Fintype β]
 
@@ -70,10 +71,18 @@ def topTerm (K : Symbol σ α β (Coeff σ γ R)) (i : α ⊕ β) (I : Option σ
     includeCoeff α β (K i j q.1 q.2) *
       X (Sum.inr (.inl j, I + single q.1 1 + single q.2 1))
 
-/-- The unprolonged second-order equations. -/
+theorem topTerm_eq (K : Symbol σ α β (Coeff σ γ R)) (i : α ⊕ β) (I : Option σ →₀ ℕ) :
+    topTerm K i I = ∑ j, ∑ q : Option σ × Option σ,
+      includeCoeff α β (K i j q.1 q.2) *
+        X (Sum.inr (.inl j, I + single q.1 1 + single q.2 1)) := (rfl)
+
+/-- The unprolonged equations. They have order at most two if `L` belongs to stage one. -/
 def system (K : Symbol σ α β (Coeff σ γ R)) (L : α ⊕ β → Jet σ α β γ R)
     (i : α ⊕ β) : Jet σ α β γ R :=
   topTerm K i 0 + L i
+
+theorem system_apply (K : Symbol σ α β (Coeff σ γ R)) (L : α ⊕ β → Jet σ α β γ R) (i : α ⊕ β) :
+    system K L i = topTerm K i 0 + L i := (rfl)
 
 end Coefficients
 
@@ -83,6 +92,9 @@ variable [CommRing R] [Fintype σ] [Fintype α] [Fintype β]
 /-- The actual difference between the iterated derivative and the shifted top term. -/
 def remainder (i : α ⊕ β) (I : Option σ →₀ ℕ) : Jet σ α β γ R :=
   iteratedTotalDeriv I (system K L i) - topTerm K i I
+
+theorem remainder_eq (i : α ⊕ β) (I : Option σ →₀ ℕ) :
+    remainder K L i I = iteratedTotalDeriv I (system K L i) - topTerm K i I := (rfl)
 
 /-- All terms differentiating a coefficient and all prolonged lower terms lie in
 strictly lower order than the shifted second derivatives. -/

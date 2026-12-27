@@ -17,7 +17,7 @@ the two distinguished derivatives are in time. The split exhausts every jet
 slot and is compatible with increasing the order.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -28,7 +28,7 @@ open Finsupp
 variable {σ α β V : Type*} {m n : ℕ}
 
 /-- Append two derivatives in arbitrary directions. -/
-def shift (I : Multi σ m) (k l : σ) : Multi σ (m + 2) :=
+@[expose] def shift (I : Multi σ m) (k l : σ) : Multi σ (m + 2) :=
   ⟨I.val + single k 1 + single l 1, by
     rw [map_add, map_add, degree_single, degree_single]
     exact Nat.add_le_add_right I.property 2⟩
@@ -37,6 +37,7 @@ def shift (I : Multi σ m) (k l : σ) : Multi σ (m + 2) :=
     (shift I k l).val.degree = I.val.degree + 2 := by
   simp only [shift, map_add, degree_single]
 
+/-- Appending the same two derivatives preserves distinct multi-indices. -/
 theorem shift_injective (k l : σ) : Function.Injective (fun I : Multi σ m ↦ shift I k l) := by
   intro I J h
   exact Subtype.ext (add_right_cancel (add_right_cancel (congrArg Subtype.val h)))
@@ -61,11 +62,20 @@ theorem exists_shift_same (K : Multi σ (m + 2)) (k : σ) :
 
 variable (p : σ)
 
-/-- Field slot solved for by one independent equation. -/
+/-- Field slot assigned to a row. The slots of a diagonal block are recovered jointly
+by inverting that block. -/
 def leader : Row σ α β m → Slot σ α β (m + 2)
   | .inl (a, I) => (.inl a, shift (spatial I) (some p) (some p))
   | .inr (b, I) => (.inr b, shift I none none)
 
+theorem leader_inl (a : α) (I : Multi σ m) :
+    leader p (.inl (a, I) : Row σ α β m) =
+      (.inl a, shift (spatial I) (some p) (some p)) := (rfl)
+
+theorem leader_inr (b : β) (I : Multi (Option σ) m) :
+    leader p (.inr (b, I) : Row σ α β m) = (.inr b, shift I none none) := (rfl)
+
+/-- Each chosen leading slot belongs to exactly one row. -/
 theorem leader_injective :
     Function.Injective (leader (α := α) (β := β) (m := m) p) := by
   rintro (⟨a, I⟩ | ⟨b, I⟩) (⟨a', J⟩ | ⟨b', J⟩) <;>
@@ -73,11 +83,15 @@ theorem leader_injective :
 
 @[simp] theorem degree_leader (i : Row σ α β m) :
     (leader p i).2.val.degree = (label i).2.val.degree + 2 := by
-  rcases i with ⟨_, _⟩ | ⟨_, _⟩ <;> simp [leader, label]
+  rcases i with ⟨_, _⟩ | ⟨_, _⟩ <;> simp [leader]
 
 @[simp] theorem leader_raiseRow (h : m ≤ n) (i : Row σ α β m) :
     leader p (raiseRow h i) = raiseSlot (Nat.add_le_add_right h 2) (leader p i) := by
-  rcases i with ⟨_, _⟩ | ⟨_, _⟩ <;> rfl
+  rcases i with ⟨_, _⟩ | ⟨_, _⟩
+  · rw [raiseRow_inl, leader_inl, leader_inl, spatial_raise]
+    rfl
+  rw [raiseRow_inr, leader_inr, leader_inr]
+  rfl
 
 /-- Even two or more distinguished spatial indices cannot make a temporal
 component a leader in the presence of any time derivative. -/
@@ -95,6 +109,7 @@ theorem mem_range_leader_inl (a : α) (K : Multi (Option σ) (m + 2)) :
   obtain ⟨I, rfl⟩ := (mem_range_spatial J).mpr (by simpa [shift_same] using ht)
   exact ⟨.inl (a, I), rfl⟩
 
+/-- An evolution component is a leader exactly from two time derivatives onward. -/
 theorem mem_range_leader_inr (b : β) (K : Multi (Option σ) (m + 2)) :
     ((Sum.inr b, K) : Slot σ α β (m + 2)) ∈ Set.range (leader p) ↔
       2 ≤ K.val none := by

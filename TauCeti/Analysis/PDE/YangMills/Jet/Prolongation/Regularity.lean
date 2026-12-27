@@ -56,13 +56,16 @@ variable [DecidableEq α] [DecidableEq β]
   (hl : IsLowerOrder R) (hr : ContDiff 𝕜 n R)
 include hr
 
+/-- Smooth lower-order terms give a smooth forward chart at fixed regular symbol. -/
 theorem contDiff_coordinates : ContDiff 𝕜 n (D.coordinates hl) := by
   rw [← contDiffOn_univ]
   have he := contDiffOn_equations (K := fun _ ↦ K) (R := fun _ ↦ R)
     (n := n) (s := Set.univ) (fun _ _ _ _ ↦ contDiffOn_const)
     (fun _ hx ↦ hr.comp_contDiffOn hx) (x := id) contDiffOn_id
+  rw [show ⇑(D.coordinates hl) = _ from funext (D.coordinates_apply hl)]
   exact (contDiffOn_pi.mpr fun t ↦ contDiffOn_pi.mp contDiffOn_id t.val).prodMk he
 
+/-- The inverse chart is smooth without a smallness condition on the lower terms. -/
 theorem contDiff_coordinates_symm : ContDiff 𝕜 n (D.coordinates hl).symm := by
   rw [← contDiffOn_univ]
   apply (contDiffOn_iff_free_equations (K := fun _ ↦ K) (R := fun _ ↦ R)

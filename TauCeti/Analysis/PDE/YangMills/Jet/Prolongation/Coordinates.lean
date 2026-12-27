@@ -16,7 +16,7 @@ substitution per independent equation in nondecreasing rank. The data all live
 at the given finite stage.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -33,11 +33,12 @@ variable {σ α β 𝕜 : Type*} {m : ℕ} [Ring 𝕜] [Fintype σ] [Fintype α]
 
 /-- Replace the leaders at fixed free coordinates by the unnormalized equations. -/
 def leaderChange (y : Free p α β m → 𝕜) : (Row σ α β m → 𝕜) ≃ (Row σ α β m → 𝕜) :=
-  (D.triangular y hr).addEquiv.trans (diagonal D.time D.evolution).toEquiv
+  (D.triangular y hr).equivAddCorrection.trans (diagonal D.time D.evolution).toEquiv
 
+/-- At fixed free coordinates the forward map returns the original equation values. -/
 theorem leaderChange_apply (y : Free p α β m → 𝕜) (z : Row σ α β m → 𝕜) :
     D.leaderChange hr y z = equations K R (fill p y z) := by
-  simp only [leaderChange, Equiv.trans_apply, addEquiv_apply, correction,
+  simp only [leaderChange, Equiv.trans_apply, equivAddCorrection_apply, correction_apply,
     LinearEquiv.coe_toEquiv, add_sub_cancel, LinearEquiv.apply_symm_apply]
 
 /-- A prescription of the equations determines each leader by a finite substitution. -/
@@ -45,8 +46,9 @@ theorem leaderChange_symm_apply (y : Free p α β m → 𝕜) (v : Row σ α β 
     (D.leaderChange hr y).symm v =
       forwardSubstitute (D.correction y R) (order (rank p))
         ((diagonal D.time D.evolution).symm v) := by
-  exact (D.triangular y hr).addEquiv_symm_apply ((diagonal D.time D.evolution).symm v)
+  exact (D.triangular y hr).equivAddCorrection_symm_apply ((diagonal D.time D.evolution).symm v)
 
+/-- Inverting the equations of a given jet recovers its actual leading entries. -/
 theorem recover_leaders (x : Slot σ α β (m + 2) → 𝕜) :
     (D.leaderChange hr fun s ↦ x s.val).symm (equations K R x) =
       fun i ↦ x (leader p i) := by
@@ -66,9 +68,11 @@ def coordinates : (Slot σ α β (m + 2) → 𝕜) ≃ (Free p α β m → 𝕜)
     dsimp only
     rw [← D.leaderChange_apply hr, Equiv.apply_symm_apply]
 
+/-- Read the free coordinates and the full equations of a jet. -/
 theorem coordinates_apply (x : Slot σ α β (m + 2) → 𝕜) :
     D.coordinates hr x = (fun s ↦ x s.val, equations K R x) := (rfl)
 
+/-- To invert the chart, solve for the leaders and retain the supplied free entries. -/
 theorem coordinates_symm_apply (y : Free p α β m → 𝕜) (v : Row σ α β m → 𝕜) :
     (D.coordinates hr).symm (y, v) = fill p y ((D.leaderChange hr y).symm v) := (rfl)
 
@@ -88,12 +92,8 @@ theorem existsUnique_of_free (y : Free p α β m → 𝕜) (v : Row σ α β m �
     ∃! x : Slot σ α β (m + 2) → 𝕜, (∀ s : Free p α β m, x s.val = y s) ∧
       equations K R x = v := by
   classical
-  refine ⟨(D.coordinates hr).symm (y, v),
-    ⟨D.coordinates_symm_free hr y v, D.equations_coordinates_symm hr y v⟩, ?_⟩
-  rintro x ⟨hx, he⟩
-  apply (D.coordinates hr).injective
-  rw [Equiv.apply_symm_apply, coordinates_apply]
-  exact Prod.ext (funext hx) he
+  simpa only [coordinates_apply, Prod.mk.injEq, funext_iff] using
+    (D.coordinates hr).bijective.existsUnique (y, v)
 
 end Blocks
 

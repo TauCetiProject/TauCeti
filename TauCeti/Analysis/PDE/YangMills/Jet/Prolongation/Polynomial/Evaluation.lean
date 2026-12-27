@@ -18,7 +18,7 @@ the same principal coefficients as the original equations. The derived
 remainder is lower order and compatible across stages.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -40,7 +40,7 @@ variable [CommSemiring R] (x : Option σ → R) (b : γ → Multi (Option σ) (m
   (u : Slot σ α β (m + 2) → R)
 
 /-- Assign values to all formal variables using zero outside the supplied stages. -/
-def values : Index σ α β γ → R
+@[expose] def values : Index σ α β γ → R
   | .inl k => x k
   | .inr (.inl j, I) => if h : I.degree ≤ m + 2 then u (j, ⟨I, h⟩) else 0
   | .inr (.inr c, I) => if h : I.degree ≤ m + 1 then b c ⟨I, h⟩ else 0
@@ -49,20 +49,27 @@ def values : Index σ α β γ → R
 def symbolAt (K : Symbol σ α β (Coeff σ γ R)) : Symbol σ α β R :=
   fun i j k l ↦ aeval (Sum.elim x fun c ↦ b c ⟨0, by simp⟩) (K i j k l)
 
+theorem symbolAt_apply (K : Symbol σ α β (Coeff σ γ R)) (i j : α ⊕ β) (k l : Option σ) :
+    symbolAt x b K i j k l =
+      aeval (Sum.elim x fun c ↦ b c ⟨0, by simp⟩) (K i j k l) := (rfl)
+
+/-- Evaluating a coefficient only needs the base point and background values. -/
 theorem aeval_includeCoeff (p : Coeff σ γ R) :
     aeval (values x b u) (includeCoeff α β p) =
       aeval (Sum.elim x fun c ↦ b c ⟨0, by simp⟩) p := by
-  rw [includeCoeff, aeval_rename]
+  rw [includeCoeff_eq, aeval_rename]
   congr 2
   funext i
   cases i <;> simp [values]
 
 variable [Fintype σ] [Fintype α] [Fintype β]
 
+/-- The shifted polynomial top term evaluates to the ordered principal sum. -/
 theorem aeval_topTerm (K : Symbol σ α β (Coeff σ γ R)) (i : Row σ α β m) :
     aeval (values x b u) (topTerm K (label i).1 (label i).2.val) =
       principal (symbolAt x b K) u i := by
-  simp only [topTerm, map_sum, map_mul, aeval_includeCoeff, aeval_X, principal]
+  simp only [topTerm_eq, map_sum, map_mul, aeval_includeCoeff, aeval_X, principal_apply,
+    symbolAt_apply]
   refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun q _ ↦ ?_
   have hd : ((label i).2.val + single q.1 1 + single q.2 1).degree ≤ m + 2 :=
     (shift (label i).2 q.1 q.2).property
@@ -82,20 +89,31 @@ def prolonged (K : Symbol σ α β (Coeff σ γ R)) (L : α ⊕ β → Jet σ α
     (i : Row σ α β m) : R :=
   aeval (values x b u) (iteratedTotalDeriv (label i).2.val (system K L (label i).1))
 
+theorem prolonged_apply (K : Symbol σ α β (Coeff σ γ R)) (L : α ⊕ β → Jet σ α β γ R)
+    (i : Row σ α β m) :
+    prolonged x b u K L i =
+      aeval (values x b u) (iteratedTotalDeriv (label i).2.val (system K L (label i).1)) := (rfl)
+
 end
 
 variable [CommRing R] [Fintype σ] [Fintype α] [Fintype β]
   (x : Option σ → R) (b : γ → Multi (Option σ) (m + 1) → R)
   (K : Symbol σ α β (Coeff σ γ R)) (L : α ⊕ β → Jet σ α β γ R)
 
-/-- The lower term evaluated on a finite jet. -/
+/-- Evaluate the formal remainder on a finite jet. Its lower order follows when `L`
+belongs to stage one. -/
 def lower (u : Slot σ α β (m + 2) → R) (i : Row σ α β m) : R :=
   aeval (values x b u) (remainder K L (label i).1 (label i).2.val)
 
+theorem lower_apply (u : Slot σ α β (m + 2) → R) (i : Row σ α β m) :
+    lower x b K L u i =
+      aeval (values x b u) (remainder K L (label i).1 (label i).2.val) := (rfl)
+
+/-- The evaluated total derivatives agree with the equations used in the block solver. -/
 theorem prolonged_eq (u : Slot σ α β (m + 2) → R) :
     prolonged x b u K L = equations (symbolAt x b K) (lower x b K L) u := by
   funext i
-  rw [equations, Pi.add_apply, lower, remainder, map_sub, aeval_topTerm, add_sub_cancel]
+  rw [equations_eq, Pi.add_apply, lower, remainder_eq, map_sub, aeval_topTerm, add_sub_cancel]
   rfl
 
 variable (hL : ∀ i, L i ∈ stage R (Option σ) ((α ⊕ β) ⊕ γ) 1)

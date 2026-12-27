@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.Jet.Prolongation.Normalization
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.LinearAlgebra.Matrix.Determinant.Sylvester
-import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
 /-!
 # Gauge and scalar principal symbols
@@ -21,7 +19,7 @@ of background coefficients belong to lower field order. The block test
 does not refer to any field value.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -30,18 +28,7 @@ namespace TauCeti.YangMillsJet.Prolongation
 open Matrix
 open scoped Kronecker
 
-variable {σ α β τ 𝕜 : Type*}
-
-/-- Construct block data directly from nonsingularity and cancellation. -/
-def Blocks.ofMatrices [CommRing 𝕜] [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    {p : σ} {K : Symbol σ α β 𝕜} (ha : IsUnit (timeMatrix p K))
-    (hb : IsUnit (evolutionMatrix K)) (hc : ∀ a j, K (.inl a) j none none = 0) :
-    Blocks p K where
-  time := (timeMatrix p K).toLinearEquiv' ha.nonempty_invertible.some
-  evolution := (evolutionMatrix K).toLinearEquiv' hb.nonempty_invertible.some
-  cancel := hc
-  time_apply _ _ := rfl
-  evolution_apply _ _ := rfl
+variable {σ α τ 𝕜 : Type*}
 
 section Symbol
 
@@ -55,14 +42,22 @@ def axis : Option σ → Unit ⊕ σ
   | none => .inl ()
   | some i => .inr i
 
+@[simp] theorem axis_none : axis (σ := σ) none = .inl () := (rfl)
+
+@[simp] theorem axis_some (i : σ) : axis (some i) = .inr i := (rfl)
+
 /-- The uncontracted coefficient for a gauge equation `i`, component `j`
 and ordered derivative axes `k,l`. -/
 def gaugeCoeff (i j : Unit ⊕ σ) (k l : Option σ) : 𝕜 :=
   g (axis k) (axis l) * g i j - g (axis k) j * g i (axis l)
 
+theorem gaugeCoeff_apply (i j : Unit ⊕ σ) (k l : Option σ) :
+    gaugeCoeff g i j k l =
+      g (axis k) (axis l) * g i j - g (axis k) j * g i (axis l) := (rfl)
+
 /-- The normalized principal array. Use an empty scalar index for pure
 Yang–Mills or two real scalars and one colour for scalar electrodynamics. -/
-def gaugeSymbol (α : Type*) [DecidableEq α] : Symbol σ α ((α × σ) ⊕ τ) 𝕜
+@[expose] def gaugeSymbol (α : Type*) [DecidableEq α] : Symbol σ α ((α × σ) ⊕ τ) 𝕜
   | .inl a, .inl c, k, l => if a = c then gaugeCoeff g t₀ t₀ k l else 0
   | .inl a, .inr (.inl (c, j)), k, l =>
       if a = c then gaugeCoeff g t₀ (.inr j) k l else 0
@@ -76,37 +71,37 @@ def gaugeSymbol (α : Type*) [DecidableEq α] : Symbol σ α ((α × σ) ⊕ τ)
 /-- Antisymmetry removes every double time derivative in the temporal equation. -/
 theorem gaugeSymbol_cancel (a : α) (j : α ⊕ (α × σ) ⊕ τ) :
     gaugeSymbol g H α (.inl a) j none none = 0 := by
-  rcases j with _ | (⟨_, _⟩ | _) <;> simp [gaugeSymbol, gaugeCoeff, axis, mul_comm]
+  rcases j with _ | (⟨_, _⟩ | _) <;> simp [gaugeSymbol, gaugeCoeff, mul_comm]
 
 /-- The coupling to a temporal leader is retained, even for a mixed metric. -/
 theorem gaugeSymbol_coupling (a : α) (i : σ) :
     gaugeSymbol g H α (.inr (.inl (a, i))) (.inl a) (some p) (some p) =
       g (.inr p) (.inr p) * g (.inr i) t₀ - g (.inr p) t₀ * g (.inr i) (.inr p) := by
-  simp [gaugeSymbol, gaugeCoeff, axis]
+  simp [gaugeSymbol, gaugeCoeff]
 
-private theorem minor_entry (i j : σ) :
-    g.borderedMinors i j =
-      g t₀ t₀ * g (.inr i) (.inr j) - g t₀ (.inr j) * g (.inr i) t₀ := by
-  let e : Fin 2 ≃ Unit ⊕ Unit := finTwoEquiv.trans Equiv.boolEquivPUnitSumPUnit
-  rw [borderedMinors_apply, ← det_submatrix_equiv_self e, det_fin_two]
-  rfl
-
+/-- The chosen bordered minor is the temporal coefficient for every colour. -/
 theorem timeMatrix_gaugeSymbol :
     timeMatrix p (gaugeSymbol g H α) = g.borderedMinors p p • (1 : Matrix α α 𝕜) := by
   ext a c
-  rw [minor_entry]
-  by_cases h : a = c <;> simp [timeMatrix, gaugeSymbol, gaugeCoeff, axis, h, mul_comm]
+  rw [borderedMinors_unit_apply]
+  by_cases h : a = c <;> simp [gaugeSymbol, gaugeCoeff, h, mul_comm]
 
+/-- The evolution block consists of a copy of the bordered minors per
+colour and the scalar kinetic matrix scaled by the time coefficient. -/
 theorem evolutionMatrix_gaugeSymbol :
     evolutionMatrix (gaugeSymbol g H α) =
       fromBlocks ((1 : Matrix α α 𝕜) ⊗ₖ g.borderedMinors) 0 0 (g t₀ t₀ • H) := by
   ext (⟨a, i⟩ | a) (⟨c, j⟩ | c)
-  · rw [fromBlocks_apply₁₁, kronecker_apply, minor_entry, Matrix.one_apply]
-    by_cases h : a = c <;> simp [evolutionMatrix, gaugeSymbol, gaugeCoeff, axis, h]
-  · rfl
-  · rfl
-  rfl
+  · rw [fromBlocks_apply₁₁, kronecker_apply, borderedMinors_unit_apply, Matrix.one_apply]
+    by_cases h : a = c <;> simp [gaugeSymbol, gaugeCoeff, h]
+  · rw [evolutionMatrix_apply, fromBlocks_apply₁₂]
+    rfl
+  · rw [evolutionMatrix_apply, fromBlocks_apply₂₁]
+    rfl
+  rw [evolutionMatrix_apply, fromBlocks_apply₂₂, Matrix.smul_apply]
+  simp [gaugeSymbol]
 
+/-- The temporal determinant depends on a single chosen bordered minor. -/
 theorem det_timeMatrix_gaugeSymbol [Fintype α] :
     (timeMatrix p (gaugeSymbol g H α)).det =
       g.borderedMinors p p ^ Fintype.card α := by
@@ -127,19 +122,20 @@ theorem det_evolutionMatrix_gaugeSymbol [Fintype α] [Fintype σ] [DecidableEq �
 end Symbol
 
 /-- An admissible metric chart and nonsingular scalar kinetic matrix give the two
-blocks simultaneously at every order. No field occurs in the hypotheses. -/
-def gaugeBlocks (α : Type*) [Fintype α] [DecidableEq α] [Field 𝕜]
+blocks simultaneously at every order. Over a commutative ring the four
+factors need to be units for this uniform criterion. For a field it suffices
+that they are nonzero. Empty sectors can remove factors in the determinants. -/
+def gaugeBlocks (α : Type*) [Fintype α] [DecidableEq α] [CommRing 𝕜]
     [Fintype σ] [DecidableEq σ] [Fintype τ] [DecidableEq τ]
     {p : σ} {g : Matrix (Unit ⊕ σ) (Unit ⊕ σ) 𝕜} {H : Matrix τ τ 𝕜}
-    (ha : g (.inl ()) (.inl ()) ≠ 0) (hb : g.borderedMinors p p ≠ 0)
-    (hg : g.det ≠ 0) (hh : H.det ≠ 0) :
+    (ha : IsUnit (g (.inl ()) (.inl ()))) (hb : IsUnit (g.borderedMinors p p))
+    (hg : IsUnit g.det) (hh : IsUnit H.det) :
     Blocks p (gaugeSymbol g H α) := by
   have : Nonempty σ := ⟨p⟩
-  refine Blocks.ofMatrices ?_ ?_ (gaugeSymbol_cancel g H)
+  refine Blocks.ofMatrices ?_ ?_ (fun a b ↦ gaugeSymbol_cancel g H a (.inr b))
   · rw [isUnit_iff_isUnit_det, det_timeMatrix_gaugeSymbol]
-    exact (isUnit_iff_ne_zero.mpr hb).pow _
-  rw [isUnit_iff_isUnit_det, det_evolutionMatrix_gaugeSymbol, isUnit_iff_ne_zero]
-  exact mul_ne_zero (pow_ne_zero _ (mul_ne_zero (pow_ne_zero _ ha) hg))
-    (mul_ne_zero (pow_ne_zero _ ha) hh)
+    exact hb.pow _
+  rw [isUnit_iff_isUnit_det, det_evolutionMatrix_gaugeSymbol]
+  exact (((ha.pow _).mul hg).pow _).mul ((ha.pow _).mul hh)
 
 end TauCeti.YangMillsJet.Prolongation

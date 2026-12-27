@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.YangMills.Jet.Prolongation.Evaluation
+public import TauCeti.Analysis.PDE.YangMills.Jet.Prolongation.Polynomial.Evaluation
 public import TauCeti.Analysis.PDE.YangMills.Jet.Prolongation.Regularity
 public import TauCeti.Analysis.PDE.YangMills.Jet.Prolongation.Gauge.Basic
 import TauCeti.Analysis.MvPolynomial.ContDiff
@@ -41,8 +41,8 @@ theorem symbolAt_gaugeSymbol {τ : Type*} [CommRing R] [DecidableEq α]
     symbolAt x b (gaugeSymbol g H α) = gaugeSymbol (g.map f) (H.map f) α := by
   funext i j k l
   rcases i with a | (⟨a, i⟩ | a) <;> rcases j with c | (⟨c, j⟩ | c) <;>
-    simp only [symbolAt, gaugeSymbol] <;> try split_ifs
-  all_goals simp [gaugeCoeff]
+    simp only [symbolAt_apply, gaugeSymbol] <;> try split_ifs
+  all_goals simp [gaugeCoeff_apply]
 
 /-- Arbitrary values can be prescribed simultaneously for all free entries
 and all selected total derivatives. -/
@@ -62,16 +62,21 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
   (hx : ∀ k, ContDiffOn 𝕜 n (fun z ↦ x z k) s)
   (hb : ∀ c I, ContDiffOn 𝕜 n (fun z ↦ b z c I) s)
 
-include hx hb
+include hx
 
-theorem contDiffOn_symbolAt (K : Symbol σ α β (Coeff σ γ 𝕜)) (i j : α ⊕ β) (k l : Option σ) :
+/-- The symbol needs only smooth base coordinates and background values of order zero. -/
+theorem contDiffOn_symbolAt (hb₀ : ∀ c, ContDiffOn 𝕜 n (fun z ↦ b z c ⟨0, by simp⟩) s)
+    (K : Symbol σ α β (Coeff σ γ 𝕜)) (i j : α ⊕ β) (k l : Option σ) :
     ContDiffOn 𝕜 n (fun z ↦ symbolAt (x z) (b z) K i j k l) s := by
-  simp only [symbolAt]
+  simp only [symbolAt_apply]
   refine ContDiffOn.aeval_mvPolynomial ?_ _
   rintro (r | c)
   · exact hx r
-  exact hb c _
+  exact hb₀ c
 
+include hb
+
+/-- The finite jet assignment, extended by zero, varies smoothly in each variable. -/
 theorem contDiffOn_values {u : E → Slot σ α β (m + 2) → 𝕜}
     (hu : ∀ i, ContDiffOn 𝕜 n (fun z ↦ u z i) s) (v : Index σ α β γ) :
     ContDiffOn 𝕜 n (fun z ↦ values (x z) (b z) (u z) v) s := by
@@ -91,10 +96,12 @@ theorem contDiffOn_values {u : E → Slot σ α β (m + 2) → 𝕜}
 variable [Fintype σ] [DecidableEq σ] [Fintype α] [Fintype β]
   (K : Symbol σ α β (Coeff σ γ 𝕜)) (L : α ⊕ β → Jet σ α β γ 𝕜)
 
+/-- The evaluated lower-order polynomial preserves smooth families of jets. -/
 theorem contDiffOn_lower {u : E → Slot σ α β (m + 2) → 𝕜} (hu : ContDiffOn 𝕜 n u s) :
     ContDiffOn 𝕜 n (fun z ↦ lower (x z) (b z) K L (u z)) s := by
   rw [contDiffOn_pi]
   intro i
+  simp only [lower_apply]
   exact ContDiffOn.aeval_mvPolynomial (contDiffOn_values hx hb (contDiffOn_pi.mp hu)) _
 
 /-- Smoothness equivalence for the original polynomial system. Coefficients may
@@ -108,7 +115,7 @@ theorem contDiffOn_iff_prolonged
       ContDiffOn 𝕜 n (fun z ↦ prolonged (x z) (b z) (u z) K L) s := by
   simp only [prolonged_eq]
   exact contDiffOn_iff_free_equations (K := fun z ↦ symbolAt (x z) (b z) K)
-    (R := fun z ↦ lower (x z) (b z) K L) (contDiffOn_symbolAt hx hb K)
+    (R := fun z ↦ lower (x z) (b z) K L) (contDiffOn_symbolAt hx (fun c ↦ hb c _) K)
     (fun _ hu ↦ contDiffOn_lower hx hb K L hu) hd
     (fun z _ ↦ isLowerOrder_lower (x z) (b z) K L hL) u
 

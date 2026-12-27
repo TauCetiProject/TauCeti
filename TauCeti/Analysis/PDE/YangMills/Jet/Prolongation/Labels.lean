@@ -24,7 +24,7 @@ Multi-indices are ordinary derivative counts, with `none` the time direction.
   §5.1.3, equations (5.10)–(5.13), for the split in flat coordinates.
 -/
 
-@[expose] public section
+public section
 
 namespace TauCeti.YangMillsJet.Prolongation
 
@@ -35,14 +35,19 @@ abbrev Multi (σ : Type*) (m : ℕ) := {I : σ →₀ ℕ // I.degree ≤ m}
 two stages higher in field order. -/
 abbrev Slot (σ α β : Type*) (m : ℕ) := (α ⊕ β) × Multi (Option σ) m
 
-/-- The temporal equations take only spatial derivatives. All derivatives of
-the remaining equations are kept. -/
+/-- The retained temporal equations take only spatial derivatives.
+All derivatives of the remaining equations are kept. -/
 abbrev Row (σ α β : Type*) (m : ℕ) := (α × Multi σ m) ⊕ (β × Multi (Option σ) m)
 
 variable {σ α β : Type*} {m n : ℕ}
 
 /-- Include derivatives in a larger stage without changing any count. -/
-def raise (h : m ≤ n) (I : Multi σ m) : Multi σ n := ⟨I.val, I.property.trans h⟩
+@[expose] def raise (h : m ≤ n) (I : Multi σ m) : Multi σ n := ⟨I.val, I.property.trans h⟩
+
+@[simp] theorem raise_refl (I : Multi σ m) : raise le_rfl I = I := (rfl)
+
+@[simp] theorem raise_raise {l : ℕ} (h : m ≤ n) (g : n ≤ l) (I : Multi σ m) :
+    raise g (raise h I) = raise (h.trans g) I := (rfl)
 
 /-- Regard a purely spatial derivative as a spacetime derivative. -/
 noncomputable def spatial (I : Multi σ m) : Multi (Option σ) m :=
@@ -58,10 +63,15 @@ noncomputable def spatial (I : Multi σ m) : Multi (Option σ) m :=
 @[simp] theorem degree_spatial (I : Multi σ m) : (spatial I).val.degree = I.val.degree := by
   simp [spatial, Finsupp.degree_optionElim]
 
+@[simp] theorem spatial_raise (h : m ≤ n) (I : Multi σ m) :
+    spatial (raise h I) = raise h (spatial I) := (rfl)
+
+/-- Inserting a zero time count preserves distinct spatial multi-indices. -/
 theorem spatial_injective : Function.Injective (spatial (σ := σ) (m := m)) := by
   intro I J h
   exact Subtype.ext (Finsupp.ext fun i ↦ by simpa using congrArg (fun K ↦ K.val (some i)) h)
 
+/-- A spacetime derivative is purely spatial precisely when its time count vanishes. -/
 theorem mem_range_spatial (I : Multi (Option σ) m) :
     I ∈ Set.range spatial ↔ I.val none = 0 := by
   constructor
@@ -80,11 +90,19 @@ noncomputable def label : Row σ α β m → Slot σ α β m
   | .inl (a, I) => (.inl a, spatial I)
   | .inr (b, I) => (.inr b, I)
 
+@[simp] theorem label_inl (a : α) (I : Multi σ m) :
+    label (.inl (a, I) : Row σ α β m) = (.inl a, spatial I) := (rfl)
+
+@[simp] theorem label_inr (b : β) (I : Multi (Option σ) m) :
+    label (.inr (b, I) : Row σ α β m) = (.inr b, I) := (rfl)
+
+/-- Distinct retained rows have distinct equation labels. -/
 theorem label_injective : Function.Injective (label (σ := σ) (α := α) (β := β) (m := m)) := by
   rintro (⟨a, I⟩ | ⟨b, I⟩) (⟨a', J⟩ | ⟨b', J⟩) <;>
     simp [label, spatial_injective.eq_iff]
 
-/-- The dependent labels are precisely the temporal equations with a time derivative. -/
+/-- The omitted labels are exactly the temporal equations with a time derivative.
+Dependence of the corresponding equations requires additional differential identities. -/
 theorem not_mem_range_label (s : Slot σ α β m) :
     s ∉ Set.range label ↔ (∃ a, s.1 = .inl a) ∧ 0 < s.2.val none := by
   obtain ⟨a | b, I⟩ := s
@@ -106,7 +124,25 @@ def raiseRow (h : m ≤ n) : Row σ α β m → Row σ α β n
   | .inr (b, I) => .inr (b, raise h I)
 
 /-- Include jet labels at a higher order. -/
-def raiseSlot (h : m ≤ n) (s : Slot σ α β m) : Slot σ α β n := (s.1, raise h s.2)
+@[expose] def raiseSlot (h : m ≤ n) (s : Slot σ α β m) : Slot σ α β n := (s.1, raise h s.2)
+
+@[simp] theorem raiseSlot_refl (s : Slot σ α β m) : raiseSlot le_rfl s = s := (rfl)
+
+@[simp] theorem raiseSlot_raiseSlot {l : ℕ} (h : m ≤ n) (g : n ≤ l) (s : Slot σ α β m) :
+    raiseSlot g (raiseSlot h s) = raiseSlot (h.trans g) s := (rfl)
+
+@[simp] theorem raiseRow_refl (i : Row σ α β m) : raiseRow le_rfl i = i := by
+  cases i <;> rfl
+
+@[simp] theorem raiseRow_raiseRow {l : ℕ} (h : m ≤ n) (g : n ≤ l) (i : Row σ α β m) :
+    raiseRow g (raiseRow h i) = raiseRow (h.trans g) i := by
+  cases i <;> rfl
+
+@[simp] theorem raiseRow_inl (h : m ≤ n) (a : α) (I : Multi σ m) :
+    raiseRow h (.inl (a, I) : Row σ α β m) = .inl (a, raise h I) := (rfl)
+
+@[simp] theorem raiseRow_inr (h : m ≤ n) (b : β) (I : Multi (Option σ) m) :
+    raiseRow h (.inr (b, I) : Row σ α β m) = .inr (b, raise h I) := (rfl)
 
 @[simp] theorem label_raiseRow (h : m ≤ n) (i : Row σ α β m) :
     label (raiseRow h i) = raiseSlot h (label i) := by

@@ -36,9 +36,26 @@ variable {σ α β 𝕜 : Type*} {m n : ℕ} {p : σ}
 @[simp] theorem raiseFree_val (h : m ≤ n) (s : Free p α β m) :
     (raiseFree h s).val = raiseSlot (Nat.add_le_add_right h 2) s.val := rfl
 
+@[simp] theorem raiseFree_refl (s : Free p α β m) : raiseFree le_rfl s = s :=
+  Subtype.ext rfl
+
+@[simp] theorem raiseFree_raiseFree {l : ℕ} (h : m ≤ n) (g : n ≤ l) (s : Free p α β m) :
+    raiseFree g (raiseFree h s) = raiseFree (h.trans g) s :=
+  Subtype.ext rfl
+
 /-- Truncate field data to the order of a lower equation stage. -/
 @[expose] def truncate (h : m ≤ n) (x : Slot σ α β (n + 2) → 𝕜) : Slot σ α β (m + 2) → 𝕜 :=
   x ∘ raiseSlot (Nat.add_le_add_right h 2)
+
+@[simp] theorem truncate_refl (x : Slot σ α β (m + 2) → 𝕜) : truncate le_rfl x = x := (rfl)
+
+@[simp] theorem truncate_truncate {l : ℕ} (h : m ≤ n) (g : n ≤ l)
+    (x : Slot σ α β (l + 2) → 𝕜) :
+    truncate h (truncate g x) = truncate (h.trans g) x := (rfl)
+
+@[simp] theorem truncate_apply (h : m ≤ n) (x : Slot σ α β (n + 2) → 𝕜)
+    (s : Slot σ α β (m + 2)) : truncate h x s = x (raiseSlot (Nat.add_le_add_right h 2) s) :=
+  (rfl)
 
 /-- Agreement of the lower-order parts on each retained row. -/
 @[expose] def Compatible (h : m ≤ n)
@@ -51,16 +68,18 @@ variable [Fintype σ] [Fintype α] [Fintype β]
   {R : (Slot σ α β (m + 2) → 𝕜) → Row σ α β m → 𝕜}
   {S : (Slot σ α β (n + 2) → 𝕜) → Row σ α β n → 𝕜}
 
+/-- Differentiating slots twice commutes with restriction to a lower jet order. -/
 theorem principal_truncate [Semiring 𝕜] (K : Symbol σ α β 𝕜) (h : m ≤ n)
     (x : Slot σ α β (n + 2) → 𝕜) (i : Row σ α β m) :
     principal K (truncate h x) i = principal K x (raiseRow h i) := by
-  rw [principal, principal, label_raiseRow]
+  rw [principal_apply, principal_apply, label_raiseRow]
   rfl
 
+/-- Compatible lower terms make the full equations agree at all retained rows. -/
 theorem Compatible.equations_truncate [Semiring 𝕜] {h : m ≤ n} (hs : Compatible h R S)
     (K : Symbol σ α β 𝕜) (x : Slot σ α β (n + 2) → 𝕜) (i : Row σ α β m) :
     equations K R (truncate h x) i = equations K S x (raiseRow h i) := by
-  simp only [equations, Pi.add_apply, principal_truncate, hs x i]
+  simp only [equations_eq, Pi.add_apply, principal_truncate, hs x i]
 
 namespace Blocks
 
@@ -69,6 +88,7 @@ variable [Ring 𝕜] [DecidableEq σ] [DecidableEq α] [DecidableEq β]
   {h : m ≤ n} (hc : Compatible h R S)
 include hc
 
+/-- Lower-stage coordinates are obtained by restricting both factors of the chart. -/
 theorem coordinates_truncate (x : Slot σ α β (n + 2) → 𝕜) :
     D.coordinates hr (truncate h x) =
       ((D.coordinates hs x).1 ∘ raiseFree h, (D.coordinates hs x).2 ∘ raiseRow h) := by
