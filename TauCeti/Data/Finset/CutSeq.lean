@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Data.Finset.Sort
-import Mathlib.Data.Fin.Tuple.Sort
+public import TauCeti.Data.Finset.GapIndex
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Order.Fin.Basic
 
@@ -24,9 +23,11 @@ Cut sequences index the products over the gaps of a set of cut points, such as t
 coefficients counting the permutations whose descents lie in a given set, and the determinants
 obtained from such products by inclusion–exclusion.
 
-They also describe the cuts of `{0, …, n - 1}` into consecutive blocks, some of which may be empty:
-`Finset.exists_monotone_card_filter_eq_cutSeq_sub` gives the word that records the block of each
-element, in which each block has the size of the corresponding gap.
+They also describe the cuts of `{0, …, n - 1}` into consecutive blocks, some of which may be empty.
+The index of the block containing `i` is the gap number `T.gapIndex (i + 1)`, which counts the cut
+points that are at most `i`; `Finset.gapIndex_eq_iff_cutSeq` describes the blocks, and
+`Finset.card_filter_gapIndex_add_one_eq` says that each has the size of the corresponding gap of the
+cut sequence.
 
 ## References
 
@@ -127,47 +128,37 @@ theorem strictMono_cutSeq_iff : StrictMono (T.cutSeq n) ↔ 0 < n ∧ T ⊆ Ioo 
   exact ⟨Fin.lastCases (by simpa using hn) fun i ↦ by simpa using (h i).1,
     Fin.strictMono_snoc (T.orderEmbOfFin rfl).strictMono fun i ↦ (h i).2⟩
 
-/-- **The blocks of a cut sequence.** If no element of `T` exceeds `n`, then cutting
-`{0, …, n - 1}` before each element of `T` gives a weakly increasing word `g`, whose value at `i` is
-the index of the block containing `i`: the letter `l` occurs `s_{l+1} - s_l` times, with
-`(s₀, …, s_{k+1})` the cut sequence of `T`, and `g` goes up from `j - 1` to `j` exactly when
-`j ∈ T`. -/
-theorem exists_monotone_card_filter_eq_cutSeq_sub (hT : ∀ t ∈ T, t ≤ n) :
-    ∃ g : Fin n → Fin (#T + 1), Monotone g ∧
-      (∀ l, #{i | g i = l} = T.cutSeq n l.succ - T.cutSeq n l.castSucc) ∧
-      ∀ i j : Fin n, (j : ℕ) = i + 1 → (g i < g j ↔ (j : ℕ) ∈ T) := by
-  have hmono := monotone_cutSeq_iff.2 hT
-  -- The index of the block of `i` is the number of cut points `s₁, s₂, …` that are at most `i`.
-  have hcount (i : Fin n) (l : Fin (#T + 1)) :
-      (l : ℕ) < #{j : Fin (#T + 1) | T.cutSeq n j.succ ≤ i} ↔ T.cutSeq n l.succ ≤ i :=
-    Tuple.lt_card_le_iff_apply_le_of_monotone (hmono.comp Fin.strictMono_succ.monotone)
-  have hlt (i : Fin n) : #{j : Fin (#T + 1) | T.cutSeq n j.succ ≤ i} < #T + 1 := by
-    have := (hcount i (Fin.last _)).not
-    simp only [Fin.succ_last, cutSeq_last, Fin.val_last] at this
-    omega
-  obtain ⟨g, hg⟩ : ∃ g : Fin n → Fin (#T + 1), ∀ i l, l < g i ↔ T.cutSeq n l.succ ≤ i :=
-    ⟨fun i ↦ ⟨_, hlt i⟩, hcount⟩
-  refine ⟨g, fun i j hij ↦ le_of_forall_lt fun l hl ↦ ?_, fun l ↦ ?_, fun i j hij ↦ ?_⟩
-  · exact (hg j l).2 (((hg i l).1 hl).trans hij)
-  · have hl (i : Fin n) : g i = l ↔ T.cutSeq n l.castSucc ≤ i ∧ (i : ℕ) < T.cutSeq n l.succ := by
-      rw [← not_le, ← hg, not_lt, eq_comm, le_antisymm_iff, and_congr_left_iff]
-      intro _
-      cases l using Fin.cases with
-      | zero => simp
-      | succ l => rw [← Fin.succ_castSucc, ← hg, Fin.castSucc_lt_iff_succ_le]
-    have hle : T.cutSeq n l.succ ≤ n := by simpa using hmono (Fin.le_last l.succ)
-    simp only [hl, Fin.card_filter_le_val_lt, min_eq_right hle]
-  · have hmem : (j : ℕ) ∈ T ↔ ∃ l : Fin (#T + 1), T.cutSeq n l.succ = j := by
-      have h : (j : ℕ) ∈ Set.range (T.cutSeq n) ↔ (j : ℕ) ∈ T := by
-        rw [range_cutSeq]
-        simp [hij, (hij ▸ j.isLt).ne]
-      rw [← h, Set.mem_range, Fin.exists_fin_succ, cutSeq_zero, or_iff_right (by omega)]
-    rw [hmem]
-    refine ⟨fun h ↦ ⟨g i, ?_⟩, fun ⟨l, hl⟩ ↦ ?_⟩
-    · have h₁ := (hg j _).1 h
-      have h₂ := (hg i (g i)).not.1 (lt_irrefl _)
-      omega
-    · exact (not_lt.1 ((hg i l).not.2 (by omega))).trans_lt ((hg j l).2 hl.le)
+/-- For `x ≤ n`, the gap number of `x` in `T` exceeds `l` exactly when the term of index `l + 1` of
+the cut sequence of `T` lies strictly below `x`. -/
+theorem lt_gapIndex_iff_cutSeq_succ_lt {x : ℕ} (hx : x ≤ n) (l : Fin (#T + 1)) :
+    l < T.gapIndex x ↔ T.cutSeq n l.succ < x := by
+  cases l using Fin.lastCases with
+  | last => simp [hx.not_gt, (Fin.le_last _).not_gt]
+  | cast l => rw [cutSeq_succ_castSucc, orderEmbOfFin_lt_iff_lt_gapIndex, Fin.lt_def,
+      Fin.val_castSucc]
+
+/-- For `0 < x ≤ n`, the gap number of `x` in `T` is `l` exactly when `x` lies in the half-open
+interval `(s_l, s_{l+1}]`, with `(s₀, …, s_{k+1})` the cut sequence of `T`. -/
+theorem gapIndex_eq_iff_cutSeq {x : ℕ} (hx₀ : 0 < x) (hx : x ≤ n) (l : Fin (#T + 1)) :
+    T.gapIndex x = l ↔ T.cutSeq n l.castSucc < x ∧ x ≤ T.cutSeq n l.succ := by
+  have hle : T.gapIndex x ≤ l ↔ x ≤ T.cutSeq n l.succ := by
+    rw [← not_lt, lt_gapIndex_iff_cutSeq_succ_lt hx, not_lt]
+  have hge : l ≤ T.gapIndex x ↔ T.cutSeq n l.castSucc < x := by
+    cases l using Fin.cases with
+    | zero => simp [hx₀]
+    | succ l => rw [← Fin.succ_castSucc, ← lt_gapIndex_iff_cutSeq_succ_lt hx,
+        Fin.castSucc_lt_iff_succ_le]
+  rw [le_antisymm_iff, hle, hge, and_comm]
+
+/-- **The sizes of the blocks of a cut sequence.** If no element of `T` exceeds `n`, then cutting
+`{0, …, n - 1}` before each element of `T` gives blocks of sizes `s_{l+1} - s_l`, with
+`(s₀, …, s_{k+1})` the cut sequence of `T`. The index of the block containing `i` is the number
+`T.gapIndex (i + 1)` of cut points that are at most `i`. -/
+theorem card_filter_gapIndex_add_one_eq (hT : ∀ t ∈ T, t ≤ n) (l : Fin (#T + 1)) :
+    #{i : Fin n | T.gapIndex (i + 1) = l} = T.cutSeq n l.succ - T.cutSeq n l.castSucc := by
+  have hle : T.cutSeq n l.succ ≤ n := by simpa using monotone_cutSeq_iff.2 hT (Fin.le_last l.succ)
+  simp only [gapIndex_eq_iff_cutSeq (Nat.succ_pos _) (Nat.succ_le_of_lt (Fin.is_lt _)),
+    Nat.lt_succ_iff, Nat.succ_le_iff, Fin.card_filter_le_val_lt, min_eq_right hle]
 
 /-- Inserting a new largest cut point `m` cuts the last gap of the cut sequence ending at `n`: the
 new sequence is the cut sequence of `T` ending at `m`, followed by `n`. -/

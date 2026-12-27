@@ -128,16 +128,13 @@ theorem sum_descentSet_subset_sortAscents_pow_card_inversions (q : R) (hM : M.ca
     ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSet σ ⊆ M.sortAscents}, q ^ #(univ.inversions σ) =
       M.toFinsupp.qMultinomial q := by
   rw [← sum_wordsOfContent_pow_card_inversions q hM]
-  have h := bijOn_standardize_wordsOfContent hM
+  have h := ((Equiv.inv (Equiv.Perm (Fin n))).bijOn
+    (t := ↑({σ | descentSet σ ⊆ M.sortAscents} : Finset (Equiv.Perm (Fin n))))
+    fun _ ↦ by simp).comp (bijOn_standardize_wordsOfContent hM)
   -- The inverse of the standardization of `w` has as many inversions as `w`.
-  refine (sum_nbij (fun w ↦ (Tuple.standardize w)⁻¹)
-    (fun w hw ↦ (mem_filter_univ _).2 (h.mapsTo hw)) (inv_injective.comp_injOn h.injOn)
-    (fun σ hσ ↦ ?_) fun w _ ↦ ?_).symm
-  · obtain ⟨w, hw, hσw⟩ := h.surjOn (a := σ⁻¹) (by
-      simpa only [Set.mem_ofPred_eq, inv_inv] using (mem_filter_univ σ).1 hσ)
-    exact ⟨w, hw, inv_eq_iff_eq_inv.2 hσw⟩
-  · rw [← Tuple.inversions_standardize w univ]
-    simpa using congrArg (q ^ ·) (card_inversions_map_symm (Tuple.standardize w) univ).symm
+  refine (sum_nbij _ h.mapsTo h.injOn h.surjOn fun w _ ↦ ?_).symm
+  rw [← Tuple.inversions_standardize w univ]
+  simpa using congrArg (q ^ ·) (card_inversions_map_symm (Tuple.standardize w) univ).symm
 
 /-- **Inversions of words in two letters**: over the words with `j` letters `a` and `k` letters `b`,
 the generating function of the number of inversions is the Gaussian binomial `[j + k  j]_q`. -/

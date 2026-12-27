@@ -82,7 +82,9 @@ theorem sum_descentSubset_subset_pow_card_inversions (q : R) (hS : ∀ s ∈ S, 
     ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSubset σ ⊆ S}, q ^ #(univ.inversions σ) =
       Multiset.qMultinomial q
         (univ.val.map fun i : Fin (#S + 1) ↦ S.cutSeq n i.succ - S.cutSeq n i.castSucc) := by
-  obtain ⟨g, hg, hcard, hup⟩ := exists_monotone_card_filter_eq_cutSeq_sub hS
+  -- The word that records the block of each element, for the blocks cut out by `S`.
+  let g (i : Fin n) : Fin (#S + 1) := S.gapIndex (i + 1)
+  have hg : Monotone g := fun _ _ hij ↦ S.gapIndex_monotone (Nat.succ_le_succ hij)
   have hM : (univ.val.map g).card = n := by simp
   -- The descents of `σ` lie in `S` exactly when they are positions where `g` goes up.
   have hdesc (σ : Equiv.Perm (Fin n)) :
@@ -91,14 +93,14 @@ theorem sum_descentSubset_subset_pow_card_inversions (q : R) (hS : ∀ s ∈ S, 
     refine forall₂_congr fun i hi ↦ ?_
     have hlt := lt_of_mem_descentSet hi
     exact (Multiset.mem_sortAscents_map_univ_iff hg (i := ⟨i, by omega⟩) (j := ⟨i + 1, hlt⟩)
-      rfl).trans (hup _ _ rfl)
+      rfl).trans gapIndex_lt_gapIndex_add_one_iff
   simp only [← hdesc]
   rw [sum_descentSet_subset_sortAscents_pow_card_inversions q hM,
     Finsupp.qMultinomial_eq_of_support_subset q (subset_univ _)]
   congr 1
   refine Multiset.map_congr rfl fun l _ ↦ ?_
-  rw [Multiset.toFinsupp_apply, ← hcard, ← Function.occCount_eq_count_map_univ,
-    Function.occCount_eq_card_filter]
+  rw [Multiset.toFinsupp_apply, ← card_filter_gapIndex_add_one_eq hS,
+    ← Function.occCount_eq_count_map_univ, Function.occCount_eq_card_filter]
 
 end Semiring
 
