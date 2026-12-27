@@ -137,9 +137,7 @@ theorem algebraMap_injective_of_mem_ideal (hker : RingHom.ker (algebraMap A B) �
   have hχ : χ ∘ algebraMap D (D ⊗[A] B) = algebraMap D L := funext χ.commutes
   refine Function.Injective.of_comp (f := χ) ?_
   rw [hχ]
-  refine IsLocalization.injectiveₛ (M := Submonoid.powers d) L fun _ hm ↦ ?_
-  obtain ⟨n, rfl⟩ := hm
-  exact hx.pow n
+  exact (IsLocalization.Away.injective_iff_isRegular d).mpr hx
 
 /-- **Base change of a Milnor square to a domain.** Let `algebraMap A B` be injective on the ideal
 `I`, and let every element of the ideal `I.map (algebraMap A B)` lie in the image of `A`. For every
