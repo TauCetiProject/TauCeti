@@ -80,6 +80,13 @@ noncomputable def barTensorDifferential :
     (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd).map_smul
     (inducedDifferential_smul hd hι)
 
+/-- The differential of the bar tensor product as a tensor differential. -/
+theorem barTensorDifferential_def : N.barTensorDifferential Mm hd hι =
+    BalancedTensorProduct.ungradedDifferential
+      (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd).map_smul
+      (inducedDifferential_smul hd hι) :=
+  (rfl)
+
 /-- The differential of the bar tensor product on pure tensors. -/
 @[simp]
 theorem barTensorDifferential_tmul (x : Mm.NormalizedBarCarrier ι) (ψ : N.inducedModule) :
@@ -107,6 +114,15 @@ noncomputable def typeABoxTensorToBarTensor :
       (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).toLinearMap ∘ₗ
     N.typeABoxTensorMapOfHom hMm (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι
       (Mm.isStrictlyUnital_normalizedBarSection hd)
+
+/-- The comparison map is the map induced by the section followed by the identification of `B M ⊠ N`
+with `B M ⊗_A (A ⊠ N)`. -/
+theorem typeABoxTensorToBarTensor_def : N.typeABoxTensorToBarTensor hd hidem hι hMm =
+    (N.typeABoxTensorEquivBalancedTensor
+      (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).toLinearMap ∘ₗ
+    N.typeABoxTensorMapOfHom hMm (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι
+      (Mm.isStrictlyUnital_normalizedBarSection hd) :=
+  (rfl)
 
 /-- The comparison map sends `φ` to `∑ x, (T_s φ) x ⊗ (1 ⊗ x)`, for the section `s`. -/
 theorem typeABoxTensorToBarTensor_apply (φ : N.typeABoxTensor Mm) :
@@ -152,6 +168,30 @@ noncomputable def typeABoxTensorHomologyEquivBarTensor
     (N.typeABoxTensorEquivBalancedTensor
       (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).homologyEquiv _ _
       (typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential _ hd hidem hι)
+
+/-- The isomorphism of homologies is the isomorphism induced by the homotopy equivalence
+`M → B M`, followed by the one induced by the identification `B M ⊠ N ≃ B M ⊗_A (A ⊠ N)`. -/
+theorem typeABoxTensorHomologyEquivBarTensor_def
+    (hu : Mm.IsStrictlyUnital fun _ : Unit => (1 : A)) (hone : ∀ m, Mm.act 1 (fun _ => 1) m = m) :
+    N.typeABoxTensorHomologyEquivBarTensor hd hidem hι hMm hN hu hone =
+      N.typeABoxTensorHomologyEquivOfHomOfIsBounded hMm
+          (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι hN
+          (Mm.isStrictlyUnital_normalizedBarSection hd)
+          (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarAugmentation hd hMm)
+          (H := .ofEq
+            (UngradedAInfinityRightModule.normalizedBarAugmentation_comp_normalizedBarSection
+              hd hMm hu hone))
+          (UngradedAInfinityRightModuleHom.Homotopy.isStrictlyUnital_iff.mpr fun _ _ _ _ _ => by
+            simp)
+          (H' := UngradedAInfinityRightModule.normalizedBarHomotopy hd hMm)
+          (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarHomotopy hd hMm) ≪≫ₗ
+        (N.typeABoxTensorEquivBalancedTensor
+          (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).homologyEquiv _
+          (barTensorDifferential_comp_self hd hι) (by
+            rw [barTensorDifferential_def]
+            exact typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential _ hd hidem
+              hι) := by
+  rw [typeABoxTensorHomologyEquivBarTensor]
 
 /-- The isomorphism of homologies is the map induced by the comparison map
 `TauCeti.TypeDStructure.typeABoxTensorToBarTensor`. -/

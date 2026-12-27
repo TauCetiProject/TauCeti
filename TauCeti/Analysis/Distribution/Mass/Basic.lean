@@ -34,6 +34,8 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
   monotonicity, subadditivity, homogeneity and weak lower semicontinuity.
 * `Distribution.mass`, `Distribution.localMass`: the extended mass and local mass for the
   reference norm, recovered from `localMassWithComass` by `localMassWithComass_normSeminorm`.
+* `Distribution.localMass_iUnion_of_directed`: the local mass on the union of a directed family of
+  open sets is the supremum of the local masses.
 * `Distribution.enorm_apply_le_localMass_mul`: for linear `T`,
   `‖T φ‖ₑ ≤ localMass T U * ‖φ‖_∞` when `φ` is supported in `U`.
 * `Distribution.localMass_comp_le_of_enorm_apply_le`,
@@ -43,7 +45,8 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
 * `Distribution.mass_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space every
   linear map has mass zero.
 * `Distribution.localMass_add_localMass_le`: for a real-valued linear map, the local masses on
-  disjoint sets add up to at most the local mass on their union, and
+  disjoint sets add up to at most the local mass on their union (for countably or uncountably
+  many sets, `Distribution.tsum_localMass_le_localMass_iUnion`), and
   `Distribution.localMass_eq_iSup_ofReal_apply` drops the absolute value from its local mass.
 * `Distribution.mass_add_le`, `Distribution.mass_smul`: the triangle inequality and homogeneity.
 * `Distribution.lowerSemicontinuous_mass`: mass is lower semicontinuous for pointwise
@@ -239,6 +242,17 @@ theorem localMass_mono (h : U ⊆ U') : localMass f U ≤ localMass f U' := by
 
 theorem localMass_le_mass : localMass f U ≤ mass f :=
   localMass_univ (f := f) ▸ localMass_mono (subset_univ U)
+
+/-- **Continuity of the local mass along open sets.** The local mass on the union of a directed
+family of open sets is the supremum of the local masses, since a test supported in the union has
+compact support, so it is supported in one of the sets. -/
+theorem localMass_iUnion_of_directed {ι : Type*} [Nonempty ι] {W : ι → Set E}
+    (hW : ∀ i, IsOpen (W i)) (hd : Directed (· ⊆ ·) W) :
+    localMass f (⋃ i, W i) = ⨆ i, localMass f (W i) := by
+  refine le_antisymm (localMass_le_iff.2 fun φ hφW hφ => ?_)
+    (iSup_le fun i => localMass_mono (subset_iUnion W i))
+  obtain ⟨i, hi⟩ := φ.hasCompactSupport.isCompact.elim_directed_cover W hW hφW hd
+  exact le_iSup_of_le i (enorm_le_localMass hi hφ)
 
 @[simp]
 theorem localMass_zero : localMass (0 : 𝓓^{n}(Ω, F) → V) U = 0 := by
@@ -445,6 +459,26 @@ theorem localMass_add_localMass_le (T : 𝓕) (h : Disjoint U U') :
           (localMass_le_iff.2 fun φ h₁ h₂ => le_iSup₂_of_le φ ⟨h₁, h₂⟩ le_rfl)
     _ ≤ localMass T (U ∪ U') := ENNReal.biSup_add_biSup_le' ⟨0, by simp, by simp⟩
         ⟨0, by simp, by simp⟩ key
+
+open Function in
+/-- On a family of pairwise disjoint sets, the local masses of a real-valued linear map sum to at
+most the local mass on the union. -/
+theorem tsum_localMass_le_localMass_iUnion (T : 𝓕) {ι : Type*} {A : ι → Set E}
+    (h : Pairwise (Disjoint on A)) : ∑' i, localMass T (A i) ≤ localMass T (⋃ i, A i) := by
+  classical
+  -- The bound for finite subfamilies, by induction on their index set.
+  have hfin (s : Finset ι) : ∑ i ∈ s, localMass T (A i) ≤ localMass T (⋃ i ∈ s, A i) := by
+    induction s using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.sum_insert ha, Finset.set_biUnion_insert]
+      calc localMass T (A a) + ∑ i ∈ s, localMass T (A i)
+          ≤ localMass T (A a) + localMass T (⋃ i ∈ s, A i) := by gcongr
+        _ ≤ localMass T (A a ∪ ⋃ i ∈ s, A i) := localMass_add_localMass_le T
+            (disjoint_iUnion₂_right.2 fun i hi => h fun hai => ha (hai ▸ hi))
+  rw [tsum_eq_iSup_sum]
+  exact iSup_le fun s => (hfin s).trans (localMass_mono (iUnion₂_subset fun i _ =>
+    subset_iUnion A i))
 
 /-- For a real-valued linear map the absolute value in the local mass can be dropped: `-φ` is a
 test with the same support and bound as `φ`, so the local mass on `U` is the supremum of `T φ`

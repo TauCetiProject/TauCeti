@@ -88,6 +88,7 @@ theorem radicalQuotientSupport_le_iff :
     (J.map (Ideal.Quotient.mk (Ring.jacobson A))).asIdeal ↔ _
   rw [asIdeal_map_of_surjective Ideal.Quotient.mk_surjective,
     asIdeal_map_of_surjective Ideal.Quotient.mk_surjective]
+  rfl
 
 /-- Count strict increases by the isomorphism classes of simple left ideals of the
 semisimple quotient. These represent all simple modules since the radical kills them. -/
@@ -135,7 +136,7 @@ theorem _root_.TauCeti.hasHeredityChain_of_step {P : TwoSidedIdeal A → Prop} (
       (by rwa [RelSeries.last_singleton]) rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro p h₁ hp hn
     by_cases ht : p.last = ⊤
     · exact hasHeredityChain_iff.mpr ⟨p, h₁, ht⟩
