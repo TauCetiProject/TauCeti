@@ -36,9 +36,17 @@ open TauCeti.CombinatorialMap TauCeti.Examples.BipartiteMap TauCeti.Examples.Con
 def rootedSingleEdge : RootedClassOf 0 :=
   RootedClass.mk (rootDart 0) ⟨singleEdge, isPlanar_singleEdge.isConnected⟩
 
+/-- `rootedSingleEdge` is the rooted class of the map `singleEdge` at the dart `0`. -/
+theorem rootedSingleEdge_def : rootedSingleEdge =
+    RootedClass.mk (rootDart 0) ⟨singleEdge, isPlanar_singleEdge.isConnected⟩ := (rfl)
+
 /-- The loop, rooted at the dart `0`. -/
 def rootedLoop : RootedClassOf 0 :=
   RootedClass.mk (rootDart 0) ⟨loop, isPlanar_loop.isConnected⟩
+
+/-- `rootedLoop` is the rooted class of the map `loop` at the dart `0`. -/
+theorem rootedLoop_def : rootedLoop =
+    RootedClass.mk (rootDart 0) ⟨loop, isPlanar_loop.isConnected⟩ := (rfl)
 
 example {r : ℕ} (hr : 0 < r) :
     RootedMap.ball r (.ofClass rootedSingleEdge) = .ofClass rootedSingleEdge :=

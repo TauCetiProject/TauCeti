@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Finite
 import TauCeti.Combinatorics.CombinatorialMap.Connectivity
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 import TauCeti.Combinatorics.SimpleGraph.InducedBall
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # Balls of rooted maps
@@ -250,7 +251,7 @@ theorem isBall_ball_ofClass (r : ℕ) (c : RootedClassOf n) :
 representative of the class at the root dart. -/
 theorem ball_ofClass_eq_iff {c : RootedClassOf n} :
     ball r (.ofClass c) = b ↔ c.rep.IsBall (rootDart n) r b :=
-  ⟨fun h ↦ h ▸ isBall_ball_ofClass r c, (isBall_ball_ofClass r c).unique⟩
+  (c.rep.existsUnique_isBall (rootDart n) r).choose_eq_iff
 
 /-- **The ball of a finite rooted map is computed on any representative.** -/
 theorem ball_ofClass_mk_eq_iff
@@ -287,9 +288,8 @@ theorem ball_ofClass_eq_self_of_pos (c : RootedClassOf 0) (hr : 0 < r) :
   have h : rootDart 0 ∈ c.rep.ballDarts (rootDart 0) r := CombinatorialMap.mem_ballDarts_self hr
   refine ball_ofClass_eq_self_iff.2 (eq_univ_of_forall fun d ↦ ?_)
   -- The two darts are the root and its opposite dart.
-  obtain rfl | rfl : d = rootDart 0 ∨ d = c.rep.α (rootDart 0) := by
-    have := c.rep.α_free (rootDart 0)
-    omega
+  obtain rfl | rfl := Finite.eq_or_eq_of_card_le_two (Nat.card_fin 2).le
+    (c.rep.α_free (rootDart 0)).symm d
   · exact h
   · exact CombinatorialMap.α_mem_ballDarts_iff.2 h
 
