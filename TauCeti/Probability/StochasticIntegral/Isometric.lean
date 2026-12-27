@@ -48,6 +48,8 @@ The space `ℳ²(G)` is complete because the filtration is complete and the meas
   stochastic integral is the unique continuous linear map which agrees with the elementary integral
   on simple processes.
 * `TauCeti.norm_stochasticIntegralL2_le`: its operator norm is at most `‖B‖`.
+* `TauCeti.ae_tendstoUniformly_stochasticIntegralL2`: if integrands converge in `L²(ν)` with
+  summable errors, then almost surely the integrals converge uniformly in time.
 * `TauCeti.norm_stochasticIntegralL2_apply`, `TauCeti.inner_stochasticIntegralL2`: the **Itô
   isometry**, for the norm and for the inner product.
 * `TauCeti.eNorm_stochasticIntegralL2_doleansMeasureOfMono_sq`: the Itô isometry for a compensator
@@ -205,6 +207,19 @@ theorem stochasticIntegralL2_unique (hM : IsSquareIntegrable M 𝓕 P)
     stochasticIntegralL2 B hM ν = T :=
   LinearMap.extendOfNorm_unique denseRange_toL2Predictable ‖T‖
     (fun V ↦ hT V ▸ T.le_opNorm _) T (LinearMap.ext hT)
+
+/-- If the integrands `W n` converge to `V` in `L²(ν)` with summable errors, their stochastic
+integrals converge to the stochastic integral of `V` almost surely, uniformly in time. -/
+theorem ae_tendstoUniformly_stochasticIntegralL2 (hM : IsSquareIntegrable M 𝓕 P)
+    {W : ℕ → L2Predictable E 𝓕 ν} {V : L2Predictable E 𝓕 ν} (hW : ∑' n, ‖W n - V‖ₑ ≠ ∞) :
+    ∀ᵐ ω ∂P, TendstoUniformly (fun n t ↦ stochasticIntegralL2 B hM ν (W n) t ω)
+      (stochasticIntegralL2 B hM ν V · ω) atTop := by
+  refine SquareIntegrable.ae_tendstoUniformly_of_tsum_ne_top (ne_top_of_le_ne_top
+    (ENNReal.mul_ne_top (eNorm_ne_top (x := stochasticIntegralL2 (E := E) B hM ν)) hW) ?_)
+  rw [← ENNReal.tsum_mul_left]
+  refine tsum_le_tsum fun n ↦ ?_
+  rw [← map_sub]
+  exact ContinuousLinearMap.le_opENorm _ _
 
 section Le
 

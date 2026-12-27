@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Predictable
 public import TauCeti.Probability.Process.SingleJump.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Analysis.Normed.Group.Indicator
 import TauCeti.Data.Finsupp.Single
 import TauCeti.MeasureTheory.Constructions.BorelSpace.RightContinuous
@@ -79,6 +80,8 @@ semimartingales extend.
   time is almost everywhere measurable.
 * `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`: if the path of `X` tends to `l` from the left of
   `t`, the path of `V ●[B] X` tends to `(V ●[B] X) t ω - B (V t ω) (X t ω - l)`.
+* `TauCeti.SimpleProcess.tendsto_coe_Iio_atTop_integral`: the same formula for left values, that is
+  limits along `atTop` on `Iio t`, which has content at the times isolated on the left.
 * `TauCeti.SimpleProcess.isCadlag_integral`, `TauCeti.SimpleProcess.continuous_integral`: the
   elementary integral of a process with càdlàg (resp. continuous) paths has càdlàg
   (resp. continuous) paths.
@@ -836,6 +839,30 @@ theorem tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]
       Set.indicator_of_mem (Set.mem_Ioc.mpr ⟨h1, h2⟩), ← map_sub]
     abel_nf
   · simp [min_eq_left h1.le, min_eq_left h2.le, not_le.mpr h1, not_le.mpr h2]
+
+/-- **Left values of the elementary integral.** If the path of `X` at `ω` has the left value `l` at
+`s`, its limit along `atTop` on `Iio s`, then the path of `V ●[B] X` has the left value
+`(V ●[B] X) s ω - B (V s ω) (X s ω - l)`. This is `TauCeti.SimpleProcess.tendsto_nhdsLT_integral`
+when `s` is not isolated on the left; when `s` has a predecessor, the left values are the values
+there, so on `ℕ` this is the formula for the increments. -/
+theorem tendsto_coe_Iio_atTop_integral [TopologicalSpace ι] [OrderTopology ι]
+    (V : SimpleProcess E 𝓕) {X : ι → Ω → F} {s : ι} {ω : Ω} {l : F}
+    (hX : Tendsto (fun x : Set.Iio s ↦ X x ω) atTop (𝓝 l)) :
+    Tendsto (fun x : Set.Iio s ↦ (V ●[B] X) x ω) atTop
+      (𝓝 ((V ●[B] X) s ω - B (V s ω) (X s ω - l))) := by
+  by_cases hs : Order.IsSuccPrelimit s
+  · exact (tendsto_comp_coe_Iio_atTop hs).2
+      (V.tendsto_nhdsLT_integral ((tendsto_comp_coe_Iio_atTop hs).1 hX))
+  obtain ⟨u, hu⟩ := Order.not_isSuccPrelimit_iff.1 hs
+  -- the times before `s` are eventually equal to its predecessor `u`
+  have hev : ∀ᶠ x : Set.Iio s in atTop, u = x := by
+    filter_upwards [eventually_ge_atTop (⟨u, hu.lt⟩ : Set.Iio s)] with x hx
+    exact le_antisymm (Subtype.coe_le_coe.2 hx) (hu.le_of_lt x.property)
+  have : Nonempty (Set.Iio s) := ⟨⟨u, hu.lt⟩⟩
+  obtain rfl : l = X u ω :=
+    tendsto_nhds_unique hX (tendsto_const_nhds.congr' (hev.mono fun x hx ↦ congrArg (X · ω) hx))
+  rw [← V.integral_apply_sub_integral_apply_of_covBy X hu, sub_sub_cancel]
+  exact tendsto_const_nhds.congr' (hev.mono fun x hx ↦ congrArg ((V ●[B] X) · ω) hx)
 
 /-- If the path of `X` at `ω` has a left limit at `t`, so does the path of `V ●[B] X`. -/
 theorem exists_tendsto_nhdsLT_integral [TopologicalSpace ι] [ClosedIicTopology ι]

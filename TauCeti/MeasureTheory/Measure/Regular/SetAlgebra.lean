@@ -24,6 +24,9 @@ difference (`MeasureTheory.Measure.MeasureDense.of_generateFrom_isSetAlgebra_fin
 * `MeasureTheory.IsSetAlgebra.innerRegularWRT_countableInfClosure`: a finite measure is inner
   regular for measurable sets with respect to the countable intersections of elements of a
   generating algebra of sets.
+* `MeasureTheory.IsSetSemiring.exists_subset_iUnion_supClosure_measure_le`: if the generating family
+  is only a semiring of sets, a measurable subset of one of its members of finite measure is covered
+  by countably many disjoint finite unions of members, of total measure close to its own.
 
 ## References
 
@@ -32,7 +35,7 @@ difference (`MeasureTheory.Measure.MeasureDense.of_generateFrom_isSetAlgebra_fin
 
 public section
 
-open Set
+open Function Set
 open scoped ENNReal
 
 namespace MeasureTheory.IsSetAlgebra
@@ -100,3 +103,53 @@ theorem innerRegularWRT_countableInfClosure (h𝒞 : IsSetAlgebra 𝒞)
     _ = μ s := tsub_add_cancel_of_le hr.le
 
 end MeasureTheory.IsSetAlgebra
+
+namespace MeasureTheory.IsSetSemiring
+
+variable {α : Type*} {𝒞 : Set (Set α)} [mα : MeasurableSpace α] {μ : Measure α}
+
+/-- A measurable subset `S` of a member `R` of finite measure of a generating semiring of sets is
+covered by countably many disjoint finite unions of members of the semiring, with total measure
+close to that of `S`. -/
+theorem exists_subset_iUnion_supClosure_measure_le (h𝒞 : IsSetSemiring 𝒞)
+    (hgen : mα = MeasurableSpace.generateFrom 𝒞) {R S : Set α} (hR : R ∈ 𝒞) (hμR : μ R ≠ ∞)
+    (hS : MeasurableSet S) (hSR : S ⊆ R) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ Q : ℕ → Set α, (∀ n, Q n ∈ supClosure 𝒞) ∧ Pairwise (Disjoint on Q) ∧
+      S ⊆ ⋃ n, Q n ∧ μ (⋃ n, Q n) ≤ μ S + ε := by
+  have hring := h𝒞.isSetRing_supClosure
+  have halg : IsSetAlgebra (generateSetAlgebra 𝒞) := isSetAlgebra_generateSetAlgebra
+  have hgen' := hgen.trans generateFrom_generateSetAlgebra_eq.symm
+  -- the trace on `R` of the generated algebra is in the generated ring
+  have htrace : ∀ A ∈ generateSetAlgebra 𝒞, R ∩ A ∈ supClosure 𝒞 := by
+    intro A hA
+    induction hA using generateSetAlgebra_induction with
+    | base A hA => exact subset_supClosure (h𝒞.inter_mem R hR A hA)
+    | empty => simpa using hring.empty_mem
+    | compl A _ hA =>
+      rw [← Set.sdiff_eq, ← sdiff_self_inter]
+      exact hring.sdiff_mem (subset_supClosure hR) hA
+    | union A A' _ _ hA hA' => simpa [inter_union_distrib_left] using hring.union_mem hA hA'
+  have : IsFiniteMeasure (μ.restrict R) := ⟨by simpa using hμR.lt_top⟩
+  -- fill the complement of `S` by a countable intersection of sets `t n` of the algebra
+  obtain ⟨K, hKS, hK, hlt⟩ := (halg.innerRegularWRT_countableInfClosure hgen'
+    (μ.restrict R)).exists_subset_lt_add (subset_countableInfClosure halg.empty_mem) hS.compl
+      (measure_ne_top _ _) hε
+  obtain ⟨t, ht, rfl⟩ := mem_countableInfClosure_iff_iInf.1 hK
+  have hU : ⋃ n, disjointed (fun n ↦ R ∩ (t n)ᶜ) n = R \ ⋂ n, t n := by
+    rw [iUnion_disjointed, ← inter_iUnion, ← compl_iInter, Set.sdiff_eq]
+  refine ⟨_, hring.disjointed_mem fun n ↦ htrace _ (halg.compl_mem (ht n)), disjoint_disjointed _,
+    hU ▸ fun x hx ↦ ⟨hSR hx, fun hxK ↦ hKS hxK hx⟩, hU ▸ ?_⟩
+  have hKm : MeasurableSet (⋂ n, t n) :=
+    .iInter fun n ↦ hgen'.ge _ (MeasurableSpace.measurableSet_generateFrom (ht n))
+  rw [iInf_eq_iInter, Measure.restrict_apply hS.compl, Measure.restrict_apply hKm, inter_comm,
+    ← Set.sdiff_eq, inter_comm] at hlt
+  refine (ENNReal.add_le_add_iff_left (a := μ (R ∩ ⋂ n, t n))
+    (measure_ne_top_of_subset inter_subset_left hμR)).1 ?_
+  calc μ (R ∩ ⋂ n, t n) + μ (R \ ⋂ n, t n) = μ (R ∩ S) + μ (R \ S) := by
+        rw [measure_inter_add_sdiff R hKm, measure_inter_add_sdiff R hS]
+    _ ≤ μ S + (μ (R ∩ ⋂ n, t n) + ε) := by
+        gcongr
+        exact inter_subset_right
+    _ = μ (R ∩ ⋂ n, t n) + (μ S + ε) := add_left_comm _ _ _
+
+end MeasureTheory.IsSetSemiring
