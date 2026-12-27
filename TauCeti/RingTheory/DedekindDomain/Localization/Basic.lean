@@ -32,8 +32,9 @@ with `a ∈ 𝔭`.
 
 * `TauCeti.IsLocalization.isDedekindDomain_of_nontrivial`: a nontrivial localization of a
   Dedekind domain is a Dedekind domain.
-* `Ideal.exists_mul_eq_or_exists_mul_eq`: every element of the fraction field of a Dedekind
-  domain lies in the localization at a prime `𝔭`, or has its inverse in `𝔭` times it.
+* `Ideal.exists_mul_eq_or_exists_mul_eq`: at a prime `𝔭` of a Dedekind domain, every element
+  `x` of the fraction field lies in the localization `A_𝔭`, or `x⁻¹` lies in its maximal ideal
+  `𝔭 A_𝔭`.
 -/
 
 public section
@@ -89,7 +90,9 @@ theorem exists_mul_eq_or_exists_mul_eq {A K : Type*} [CommRing A] [IsDedekindDom
     rw [h0, zero_mul, inv_eq_zero] at hxa
     exact hx hxa
   have hxa' : x * algebraMap A K a = algebraMap A K s := by
-    rw [← inv_inv x, hxa, mul_inv, inv_inv, mul_comm, ← mul_assoc, mul_inv_cancel₀ ha0, one_mul]
+    rw [inv_eq_iff_eq_inv] at hxa
+    rw [hxa]
+    field_simp
   by_cases ha : a ∈ 𝔭
   · exact .inr ⟨a, s, ha, hs, hxa'⟩
   · exact .inl ⟨s, a, ha, hxa'⟩

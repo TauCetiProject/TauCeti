@@ -165,9 +165,7 @@ private theorem exists_forall_apply_ofQuotient_eq_of_forall_ne_infty {τ : ℍ}
 `σ` be a ring endomorphism of `ℂ` that fixes `j(τ)`. Then there is `γ ∈ GL(2, ℤ/Nℤ)` such that `σ`
 acts on `ℚ(ζ_N)` as `ζ_N ↦ ζ_N^(det γ)`, and such that for every `F ∈ F_N` finite at `τ`, `σ`
 sends the value `F(τ)` to the value `F^γ(τ)` of the translate of `F`; in particular `F^γ` is
-finite at `τ`. The law is first obtained for the functions without poles on the upper half-plane,
-and extends to all functions finite at `τ`, which are quotients of those
-(`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty`). -/
+finite at `τ`. -/
 theorem exists_forall_unop_modularFunctionFieldGLAction_apply_ofQuotient_eq {τ : ℍ}
     {σ : ℂ →+* ℂ} (hσ : σ (ModularForm.j τ) = ModularForm.j τ) :
     ∃ γ : GL (Fin 2) (ZMod N),

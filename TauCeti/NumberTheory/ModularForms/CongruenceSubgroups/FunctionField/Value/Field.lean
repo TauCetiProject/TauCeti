@@ -88,30 +88,14 @@ theorem modularFunctionValueField_le_iff {τ : ℍ} {k : Subfield ℂ}
     exact h F hF z hz
 
 /-- Every finite value `F(τ)` of a level-`N` arithmetic modular function belongs to the modular
-value field, also when `F` has poles elsewhere on the upper half-plane: `F` is a quotient `G / H`
-of functions without poles on `ℍ` with `H(τ) ≠ 0` (`TauCeti.exists_div_eq_of_apply_ne_infty`). -/
+value field, also when `F` has poles elsewhere on the upper half-plane. -/
 theorem mem_modularFunctionValueField {τ : ℍ} (k : Subfield ℂ) (F : modularFunctionField N)
     {z : ℂ} (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
       (ofQuotient (Quotient.mk _ τ)) = z) :
     z ∈ modularFunctionValueField N τ k := by
-  obtain ⟨G, H, hGk, hHk, hG, hH, hH0, hFGH⟩ := exists_div_eq_of_apply_ne_infty
-    (by rw [← modularFunctionField_def]; exact F.property) (hz.trans_ne (OnePoint.coe_ne_infty z))
-  rw [hFGH] at hz
-  obtain ⟨g, hg⟩ := OnePoint.ne_infty_iff_exists.mp (hG τ)
-  obtain ⟨h, hh⟩ := OnePoint.ne_infty_iff_exists.mp (hH τ)
-  have hh0 : h ≠ 0 := by
-    rintro rfl
-    exact hH0 hh.symm
-  have hgh : z = g / h := OnePoint.coe_injective
-    ((MeromorphicFunction.div_apply_of_eq_coe hg.symm hh.symm hh0).symm.trans hz).symm
-  have hmem (F' : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
-      (hF'k : F' ∈ coeffSubfield (cuspDatumInftyGamma N) (Subfield.closure {z : ℂ | z ^ N = 1}))
-      (hF' : ∀ τ' : ℍ, F' (ofQuotient (Quotient.mk _ τ')) ≠ ∞) {w : ℂ}
-      (hw : F' (ofQuotient (Quotient.mk _ τ)) = w) : w ∈ modularFunctionValueField N τ k :=
-    modularFunctionValueField_le_iff.mp le_rfl
-      ⟨F', by rw [modularFunctionField_def]; exact hF'k⟩ hF' w hw
-  rw [hgh]
-  exact div_mem (hmem G hGk hG hg.symm) (hmem H hHk hH hh.symm)
+  obtain ⟨G, H, hG, hH, -, g, h, hg, hh, -, rfl⟩ := exists_div_eq_of_apply_eq F hz
+  exact div_mem (modularFunctionValueField_le_iff.mp le_rfl G hG g hg)
+    (modularFunctionValueField_le_iff.mp le_rfl H hH h hh)
 
 /-- The modular value field lies in an intermediate field `L` if every automorphism of `ℂ`
 over `L` fixes the generating modular-function values. -/

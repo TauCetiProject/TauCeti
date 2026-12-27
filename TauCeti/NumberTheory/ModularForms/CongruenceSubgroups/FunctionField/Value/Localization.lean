@@ -33,7 +33,9 @@ Consequently, a law `σ(F(τ)) = F^γ(τ)` for the right action `F ↦ F^γ` of 
 field `F_N` and a ring endomorphism `σ` of `ℂ`, known for the functions of `F_N` without poles on
 `ℍ`, holds for every `F ∈ F_N` finite at `τ`, and `F^γ` is then finite at `τ` as well
 (`TauCeti.unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty`): the action is
-a field automorphism, so `F^γ = G^γ / H^γ`, and `H^γ(τ) = σ(H(τ)) ≠ 0`. This is how the Galois
+a field automorphism, so `F^γ = G^γ / H^γ`, and `H^γ(τ) = σ(H(τ)) ≠ 0`. For this, the quotient is
+taken inside `F_N` together with the values of `G` and `H` at `τ`
+(`TauCeti.exists_div_eq_of_apply_eq`). This is how the Galois
 conjugation laws for the values of holomorphic modular functions at a point extend to all modular
 functions finite there.
 
@@ -67,19 +69,12 @@ private theorem apply_ne_infty_of_isIntegral {F : coeffIntermediateField (cuspDa
   -- `k[j]` maps into `ℂ[j]` under the inclusion of `E` into the meromorphic functions.
   have hle : (Algebra.adjoin k {modularFunctionJ N k}).map E.val ≤
       (jPolynomialSubalgebra N).restrictScalars k := by
-    rw [AlgHom.map_adjoin, Set.image_singleton, Algebra.adjoin_le_iff, Set.singleton_subset_iff]
-    -- Unfold membership in the restriction of scalars to membership in `ℂ[j]` itself.
-    change ((modularFunctionJ N k : E) :
-      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) ∈
-        jPolynomialSubalgebra N
-    rw [coe_modularFunctionJ]
+    rw [AlgHom.map_adjoin, Set.image_singleton, Algebra.adjoin_le_iff, Set.singleton_subset_iff,
+      SetLike.mem_coe, Subalgebra.mem_restrictScalars, IntermediateField.coe_val,
+      coe_modularFunctionJ]
     exact Algebra.self_mem_adjoin_singleton ℂ _
-  let φ : Algebra.adjoin k {modularFunctionJ N k} →+* jPolynomialSubalgebra N :=
-    { toFun a := ⟨E.val a, hle ⟨a, a.property, rfl⟩⟩
-      map_one' := by ext; simp
-      map_mul' a b := by ext; simp
-      map_zero' := by ext; simp
-      map_add' a b := by ext; simp }
+  let φ := (E.val.toRingHom.comp (Algebra.adjoin k {modularFunctionJ N k}).val.toRingHom)
+    |>.codRestrict (jPolynomialSubalgebra N) fun a ↦ hle ⟨a, a.property, rfl⟩
   exact mem_holomorphicSubalgebra_range_ofQuotient_iff.mp
     (isIntegral_jPolynomialSubalgebra_iff_mem_holomorphicSubalgebra.mp
       (hF.map_of_comp_eq φ E.val.toRingHom rfl)) τ
@@ -146,6 +141,34 @@ theorem exists_div_eq_of_apply_ne_infty
     rw [← (order x).map_mul, h', hzero] at hle
     exact absurd hpos (not_lt.mpr hle)
 
+/-- A function `F ∈ F_N` with finite value `z` at `τ` is a quotient `G / H` of functions of `F_N`
+without poles on the upper half-plane, whose values `g = G(τ)` and `h = H(τ) ≠ 0` satisfy
+`z = g / h`. -/
+theorem exists_div_eq_of_apply_eq {τ : ℍ} (F : modularFunctionField N) {z : ℂ}
+    (hz : (F : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+      (ofQuotient (Quotient.mk _ τ)) = z) :
+    ∃ G H : modularFunctionField N,
+      (∀ τ' : ℍ, (G : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) ∧
+      (∀ τ' : ℍ, (H : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ')) ≠ ∞) ∧ F = G / H ∧
+      ∃ g h : ℂ, (G : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) = g ∧
+        (H : MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+          (ofQuotient (Quotient.mk _ τ)) = h ∧ h ≠ 0 ∧ z = g / h := by
+  obtain ⟨G, H, hGk, hHk, hG, hH, hH0, hFGH⟩ := exists_div_eq_of_apply_ne_infty
+    (by rw [← modularFunctionField_def]; exact F.property) (hz.trans_ne (coe_ne_infty z))
+  obtain ⟨g, hg⟩ := OnePoint.ne_infty_iff_exists.mp (hG τ)
+  obtain ⟨h, hh⟩ := OnePoint.ne_infty_iff_exists.mp (hH τ)
+  have hh0 : h ≠ 0 := by
+    rintro rfl
+    exact hH0 hh.symm
+  refine ⟨⟨G, by rw [modularFunctionField_def]; exact hGk⟩,
+    ⟨H, by rw [modularFunctionField_def]; exact hHk⟩, hG, hH, Subtype.ext hFGH, g, h, hg.symm,
+    hh.symm, hh0, OnePoint.coe_injective ?_⟩
+  rw [← hz, hFGH]
+  exact div_apply_of_eq_coe hg.symm hh.symm hh0
+
 /-- **Value laws extend from holomorphic functions to functions finite at the point.** Let `σ` be a
 ring endomorphism of `ℂ` and `γ ∈ GL(2, ℤ/Nℤ)` such that `σ(F(τ)) = F^γ(τ)` for every `F ∈ F_N`
 without poles on the upper half-plane. Then `σ(F(τ)) = F^γ(τ)` for every `F ∈ F_N` finite at `τ`;
@@ -166,22 +189,8 @@ theorem unop_modularFunctionFieldGLAction_apply_ofQuotient_eq_of_forall_ne_infty
     (unop (modularFunctionFieldGLAction N γ) F :
         MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
         (ofQuotient (Quotient.mk _ τ)) = σ z := by
-  obtain ⟨G, H, hGk, hHk, hG, hH, hH0, hFGH⟩ := exists_div_eq_of_apply_ne_infty
-    (by rw [← modularFunctionField_def]; exact F.property) (hz.trans_ne (coe_ne_infty z))
-  let G' : modularFunctionField N := ⟨G, by rw [modularFunctionField_def]; exact hGk⟩
-  let H' : modularFunctionField N := ⟨H, by rw [modularFunctionField_def]; exact hHk⟩
-  obtain ⟨g, hg⟩ := OnePoint.ne_infty_iff_exists.mp (hG τ)
-  obtain ⟨h, hh⟩ := OnePoint.ne_infty_iff_exists.mp (hH τ)
-  have hh0 : h ≠ 0 := by
-    rintro rfl
-    exact hH0 hh.symm
-  have hF : F = G' / H' := Subtype.ext hFGH
-  have hgh : z = g / h := by
-    have := div_apply_of_eq_coe hg.symm hh.symm hh0
-    rw [← hFGH, hz] at this
-    exact OnePoint.coe_injective this
-  rw [hF, map_div₀, hgh, map_div₀]
-  exact div_apply_of_eq_coe (hγ G' hG g hg.symm) (hγ H' hH h hh.symm)
-    ((map_ne_zero σ).mpr hh0)
+  obtain ⟨G, H, hG, hH, rfl, g, h, hg, hh, hh0, rfl⟩ := exists_div_eq_of_apply_eq F hz
+  rw [map_div₀, map_div₀]
+  exact div_apply_of_eq_coe (hγ G hG g hg) (hγ H hH h hh) ((map_ne_zero σ).mpr hh0)
 
 end TauCeti
