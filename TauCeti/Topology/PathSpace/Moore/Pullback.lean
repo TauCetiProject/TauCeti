@@ -36,7 +36,8 @@ It is a homotopy trivialization, not a homeomorphism or a strict inverse asserti
 A map `g : D' → D` of parameter spaces induces a loop-equivariant map `paramMap g` from the
 pullback along `f ∘ g` to the pullback along `f`, an open embedding when `g` is one. For a
 disjoint union of disks, it includes the pullback over a single disk into the pullback over all
-of them.
+of them. The pullback along `f ∘ g` is the pullback along `g` of the pullback along `f`
+(`homeomorphPullbackProj`).
 
 The part of the pullback over a subset `S` of the parameter space is the pullback along the
 restriction of `f` to `S` (`restrictHomeomorph`). Over a contractible parameter space the
@@ -281,6 +282,34 @@ theorem isOpenEmbedding_paramMap (hg : Topology.IsOpenEmbedding g) :
   refine ⟨isEmbedding_paramMap g hg.isEmbedding, ?_⟩
   rw [range_paramMap]
   exact hg.isOpen_range.preimage continuous_point
+
+/-- **Pasting pullbacks of the path fibration.** The pullback along `f ∘ g` is the pullback along
+`g` of the pullback along `f`: a path from `b` to `f (g d')` over `d'` is the pair of `d'` and the
+same path over `g d'`. -/
+def homeomorphPullbackProj :
+    MoorePathPullback (f.comp g) b ≃ₜ {p : D' × MoorePathPullback f b // g p.1 = proj f b p.2} where
+  toFun x := ⟨(x.point, paramMap g x), rfl⟩
+  invFun y := ⟨(y.val.1, toMoorePathFrom y.val.2), by
+    have h := y.property
+    simp only [proj_apply] at h
+    simp [h]⟩
+  left_inv x := ext (by simp) (by simp)
+  right_inv y := Subtype.ext (Prod.ext (by simp) (ext (by simpa using y.property) (by simp)))
+  continuous_toFun := by fun_prop
+  continuous_invFun := by fun_prop
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullbackProj` keeps the parameter. -/
+@[simp]
+theorem fst_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
+    (homeomorphPullbackProj g x).val.1 = x.point :=
+  (rfl)
+
+/-- `TauCeti.MoorePathPullback.homeomorphPullbackProj` sends a path over `d'` to the same path over
+`g d'`. -/
+@[simp]
+theorem snd_homeomorphPullbackProj (x : MoorePathPullback (f.comp g) b) :
+    (homeomorphPullbackProj g x).val.2 = paramMap g x :=
+  (rfl)
 
 end ParamMap
 

@@ -71,12 +71,12 @@ act through the cross product with the chain in the second factor.
   map, an isomorphism when the relative homology of the pair is projective.
 * `TauCeti.cubicalHomologyCubeBoundaryPairProdRightEquiv`: the isomorphism
   `H_q(Y; k) ≃ₗ[k] Hₘ₊₁₊q(Iᵐ⁺¹ × Y, ∂Iᵐ⁺¹ × Y; k)`, `x ↦ [Iᵐ⁺¹] × x`.
-* `TauCeti.cubicalHomologyProdLeftEquiv`: the isomorphism `H_q(X; k) ≃ₗ[k] Hₙ(X × Y, X × B; k)`,
-  `q + m = n`, for a pair `(Y, B)` whose relative homology is `k` in degree `m` and zero otherwise,
+* `TauCeti.cubicalHomologyProdLeftEquiv`: the isomorphism `H_q(Y; k) ≃ₗ[k] Hₙ(Y × Z, Y × B; k)`,
+  `q + m = n`, for a pair `(Z, B)` whose relative homology is `k` in degree `m` and zero otherwise,
   given on chains by the cross product with a representative of the generator
   (`TauCeti.isCubicalRepresentative_cubicalHomologyProdLeftEquiv`).
 * `TauCeti.isZero_cubicalHomology_prodLeft_of_lt`: for such a pair, the relative homology of
-  `(X × Y, X × B)` vanishes below degree `m`.
+  `(Y × Z, Y × B)` vanishes below degree `m`.
 * `TauCeti.cubicalHomologyCubeBoundaryPairProdLeftEquiv`: the isomorphism
   `H_q(Y; k) ≃ₗ[k] H_{q+m+1}(Y × Iᵐ⁺¹, Y × ∂Iᵐ⁺¹; k)`, `x ↦ x × [Iᵐ⁺¹]`.
 * `TauCeti.isZero_cubicalHomology_cubeBoundaryPair_prodLeft_of_lt`: below degree `m + 1`, the
@@ -319,6 +319,7 @@ def cubicalHomologyProdLeftEquiv
 
 /-- The isomorphism `H_q(X; k) ≃ₗ[k] Hₙ(X × Y, X × B; k)` sends a class `x` to the relative cross
 product of `x` with the generator `ν` of `Hₘ(Y, B; k)`. -/
+@[simp]
 theorem cubicalHomologyProdLeftEquiv_apply
     (hP : ∀ q ≠ m, IsZero ((P.cubicalChainComplex k).homology q))
     {ν : (P.cubicalChainComplex k).homology m}

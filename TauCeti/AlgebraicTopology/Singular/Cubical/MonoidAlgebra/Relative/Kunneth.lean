@@ -61,59 +61,6 @@ namespace TauCeti
 
 variable {R : Type u} [CommRing R] {F : Type u} [TopologicalSpace F] (G H : Type*)
 
-/-! ### Representatives of relative classes, on the graded chains -/
-
-section Representative
-
-variable {P : TopPair.{u}} {n : ℕ}
-
-/-- A chain of the ambient space of a pair whose differential is supported in the subspace
-represents a relative class. -/
-private theorem exists_isCubicalRepresentative_of_differential_mem
-    (b : NormalizedCubicalChain P.fst R n)
-    (hb : cubicalChainModuleDifferential P.fst H R (cubicalChainModuleLof P.fst H R n b) ∈
-      cubicalChainModuleSupportedIn H R (Set.range P.map)) :
-    ∃ x, P.IsCubicalRepresentative R b x := by
-  cases n with
-  | zero => exact TopPair.exists_isCubicalRepresentative_of_dim_zero b
-  | succ n =>
-    rw [cubicalChainModuleDifferential_lof_succ,
-      cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff,
-      ← NormalizedCubicalChain.range_map_eq_supportedIn_range R P.isEmbedding_map.isInducing] at hb
-    obtain ⟨a, ha⟩ := hb
-    exact TopPair.exists_isCubicalRepresentative_of_map_eq_boundary b a ha
-
-/-- The differential of a chain representing a relative class is supported in the subspace. -/
-private theorem differential_mem_of_isCubicalRepresentative {b : NormalizedCubicalChain P.fst R n}
-    {x : (P.cubicalChainComplex R).homology n} (hb : P.IsCubicalRepresentative R b x) :
-    cubicalChainModuleDifferential P.fst H R (cubicalChainModuleLof P.fst H R n b) ∈
-      cubicalChainModuleSupportedIn H R (Set.range P.map) := by
-  cases n with
-  | zero =>
-    rw [cubicalChainModuleDifferential_lof_zero]
-    exact zero_mem _
-  | succ n =>
-    rw [cubicalChainModuleDifferential_lof_succ,
-      cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff,
-      ← NormalizedCubicalChain.range_map_eq_supportedIn_range R P.isEmbedding_map.isInducing]
-    exact hb.exists_map_eq_boundary
-
-/-- A chain represents the zero class exactly when it is a differential, modulo the chains supported
-in the subspace. -/
-private theorem eq_zero_iff_exists_sub_differential_mem {b : NormalizedCubicalChain P.fst R n}
-    {x : (P.cubicalChainComplex R).homology n} (hb : P.IsCubicalRepresentative R b x) :
-    x = 0 ↔ ∃ a : NormalizedCubicalChain P.fst R (n + 1), cubicalChainModuleLof P.fst H R n b -
-        cubicalChainModuleDifferential P.fst H R (cubicalChainModuleLof P.fst H R (n + 1) a) ∈
-      cubicalChainModuleSupportedIn H R (Set.range P.map) := by
-  rw [hb.eq_zero_iff_exists_map_eq]
-  refine exists_congr fun a ↦ ?_
-  rw [cubicalChainModuleDifferential_lof_succ, ← map_sub,
-    cubicalChainModuleLof_mem_cubicalChainModuleSupportedIn_iff,
-    ← NormalizedCubicalChain.range_map_eq_supportedIn_range R P.isEmbedding_map.isInducing]
-  exact Iff.rfl
-
-end Representative
-
 /-! ### One pair -/
 
 section OnePair
@@ -277,7 +224,7 @@ private theorem exists_mapRange_eq_of_sumPairing_sub_mem {i : ℤ}
     exists_sumPairing_eq_lof_and_isCubicalRepresentative G H hφ y.support hb hbx
   have hsum : ∑ j ∈ y.support, Finsupp.single j (y j) = y := Finsupp.sum_single y
   rw [hsum] at ha
-  have h0 := (eq_zero_iff_exists_sub_differential_mem H hax).2 ⟨u, ha ▸ hyu⟩
+  have h0 := (hax.eq_zero_iff_exists_sub_differential_mem H).2 ⟨u, ha ▸ hyu⟩
   choose! y' hy' hdy' using fun j hj ↦
     hx j (ModuleCat.eq_zero_of_sum_inj_eq_zero_of_isColimit (hΨ n).some h0 hj)
   refine ⟨∑ j ∈ y.support, Finsupp.single j (y' j), fun k ↦ ?_, ?_⟩
@@ -306,12 +253,12 @@ private theorem exists_mapRange_eq_zero_and_sub_sumPairing_sub_mem {i : ℤ}
     rw [eq_zero_of_mem_cubicalChainModuleGrading hr hi]
     simp
   obtain ⟨r, rfl⟩ := exists_cubicalChainModuleLof_eq hr (-i).toNat (by omega)
-  obtain ⟨μ, hμ⟩ := exists_isCubicalRepresentative_of_differential_mem H r hdr
+  obtain ⟨μ, hμ⟩ := TopPair.exists_isCubicalRepresentative_of_differential_mem H r hdr
   obtain ⟨s, x, hx⟩ := ModuleCat.exists_sum_inj_eq_of_isColimit (hΨ (-i).toNat).some μ
   choose y b hdy hb hbx using fun j ↦ exists_differential_eq_zero_and_isCubicalRepresentative
     G H (hP j) (hν j) (hc j) (-i).toNat (x j)
   obtain ⟨a, ha, hax⟩ := exists_sumPairing_eq_lof_and_isCubicalRepresentative G H hφ s hb hbx
-  obtain ⟨u, hu⟩ := (eq_zero_iff_exists_sub_differential_mem H (hμ.sub hax)).1
+  obtain ⟨u, hu⟩ := ((hμ.sub hax).eq_zero_iff_exists_sub_differential_mem H).1
     (sub_eq_zero.2 hx.symm)
   refine ⟨∑ j ∈ s, Finsupp.single j (y j), cubicalChainModuleLof _ H R _ u, ?_, ?_⟩
   · rw [map_sum]
@@ -336,7 +283,7 @@ private theorem differential_sumPairing_sub_mem {i : ℤ} {y : κ →₀ cubical
     sumPairing_single, cubicalChainModuleDifferential_cubicalChainPairing _ (hy j),
     add_sub_cancel_left, Units.smul_def]
   refine zsmul_mem (cubicalChainPairing_mem_cubicalChainModuleSupportedIn (fun a z hz ↦ ?_) _
-    (differential_mem_of_isCubicalRepresentative H (hc j))) _
+    ((hc j).differential_mem H)) _
   rw [hφ]
   obtain ⟨v, hv⟩ := (TopPair.mem_range_prodLeft_map (X := TopCat.of F) (x := (a, z))).2 hz
   exact ⟨TopPair.Hom.snd (Ψ j) v, (TopPair.Hom.w_apply (Ψ j) v).trans (congrArg _ hv)⟩

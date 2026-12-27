@@ -17,8 +17,10 @@ Let `θ : B → Y` be a map, `y₀` a point of `Y`, and `θ^*P_{y₀} Y → B` t
 `s : D → θ^*P_{y₀} Y` over a map `e : D → B` is a section of the pullback `e^*θ^*P_{y₀} Y` over `D`.
 The Moore loops `Ω_{y₀} Y` act on the paths, so the section trivializes this pullback up to fibre
 homotopy: the map `Ω_{y₀} Y × D → e^*θ^*P_{y₀} Y`, `(ω, d) ↦ (d, ω • s d)`, is a fibre homotopy
-equivalence over `D` (`TauCeti.MoorePathPullback.fiberHomotopyEquiv`). Hence for every subset `S`
-of `D` it induces isomorphisms
+equivalence over `D`, built from the fibre homotopy equivalence
+`TauCeti.MoorePathPullback.fiberHomotopyEquiv` for `θ ∘ e` and the homeomorphism
+`(θ ∘ e)^*P_{y₀} Y ≃ e^*θ^*P_{y₀} Y` (`TauCeti.MoorePathPullback.homeomorphPullbackProj`). Hence
+for every subset `S` of `D` it induces isomorphisms
 
 `H_*(Ω_{y₀} Y × (D, S)) ≃ H_*(e^*θ^*P_{y₀} Y, e^*θ^*P_{y₀} Y|_S)`
 
@@ -74,29 +76,6 @@ theorem coe_actionPairMap_fst_apply (z : MooreLoopSpace Y y₀ × D) :
         (z.2, z.1 • s z.2) :=
   (rfl)
 
-/-- The pullback of `θ ∘ e` along the path fibration is the pullback along `e` of its pullback
-along `θ`. -/
-private def homeomorphPullbackFst (e : TopCat.of D ⟶ TopCat.of B) (θ : C(B, Y)) (y₀ : Y) :
-    MoorePathPullback (θ.comp e.hom) y₀ ≃ₜ
-      {p : D × MoorePathPullback θ y₀ // e p.1 = TopCat.ofHom (proj θ y₀) p.2} where
-  toFun x := ⟨(x.point, paramMap e.hom x), by simp⟩
-  invFun y := ⟨(y.val.1, toMoorePathFrom y.val.2), by
-    have h := y.property
-    simp only [TopCat.hom_ofHom, proj_apply] at h
-    simp [h]⟩
-  left_inv x := ext (by simp) (by simp)
-  right_inv y := Subtype.ext (Prod.ext (by simp) (ext (by simpa using y.property) (by simp)))
-  continuous_toFun := by fun_prop
-  continuous_invFun := by fun_prop
-
-private theorem fst_homeomorphPullbackFst (x : MoorePathPullback (θ.comp e.hom) y₀) :
-    (homeomorphPullbackFst e θ y₀ x).val.1 = x.point :=
-  (rfl)
-
-private theorem snd_homeomorphPullbackFst (x : MoorePathPullback (θ.comp e.hom) y₀) :
-    (homeomorphPullbackFst e θ y₀ x).val.2 = paramMap e.hom x :=
-  (rfl)
-
 /-- The fibre homotopy equivalence `(ω, d) ↦ (d, ω • s d)`. -/
 private def actionFiberHomotopyEquiv :
     FiberHomotopyEquiv (ContinuousMap.snd : C(MooreLoopSpace Y y₀ × D, D))
@@ -104,15 +83,16 @@ private def actionFiberHomotopyEquiv :
   (FiberHomotopyEquiv.ofHomeomorph (Homeomorph.prodComm _ _) rfl).trans <|
     (fiberHomotopyEquiv (f := θ.comp e.hom) ⟨fun d ↦ (s d).path, by fun_prop⟩ (by simp)
       (by simp [hs])).trans (FiberHomotopyEquiv.ofHomeomorph
-        (q := (TopCat.pullbackFst e (TopCat.ofHom (proj θ y₀))).hom) (homeomorphPullbackFst e θ y₀)
-        (ContinuousMap.ext fun x ↦ (fst_homeomorphPullbackFst x).trans (proj_apply x).symm))
+        (q := (TopCat.pullbackFst e (TopCat.ofHom (proj θ y₀))).hom)
+        (homeomorphPullbackProj (f := θ) (b := y₀) e.hom)
+        (ContinuousMap.ext fun x ↦ (fst_homeomorphPullbackProj e.hom x).trans (proj_apply x).symm))
 
 private theorem coe_actionFiberHomotopyEquiv_toFun_apply (z : MooreLoopSpace Y y₀ × D) :
     ((actionFiberHomotopyEquiv s hs).toFun z).val = (z.2, z.1 • s z.2) := by
   simp only [actionFiberHomotopyEquiv, FiberHomotopyEquiv.trans_toFun, ContinuousMap.comp_apply,
     FiberHomotopyEquiv.ofHomeomorph_toFun, fiberHomotopyEquiv_toFun]
-  refine Prod.ext ((fst_homeomorphPullbackFst _).trans (point_trivializationMap ..))
-    ((snd_homeomorphPullbackFst _).trans (ext ?_ ?_))
+  refine Prod.ext ((fst_homeomorphPullbackProj e.hom _).trans (point_trivializationMap ..))
+    ((snd_homeomorphPullbackProj e.hom _).trans (ext ?_ ?_))
   · rw [point_paramMap, point_trivializationMap, smul_eq_leftAct, point_leftAct]
     exact (hs _).symm
   · rw [path_paramMap, path_trivializationMap, smul_eq_leftAct, path_leftAct]

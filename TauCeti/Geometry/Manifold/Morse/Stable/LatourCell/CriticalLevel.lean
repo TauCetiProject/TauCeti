@@ -245,6 +245,39 @@ private theorem exists_lift_pairMap (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε)
     ⟨χ (TopCat.diskBoundaryInclusion _ s), (hsphere _).2 ⟨s, rfl⟩⟩, by fun_prop⟩) rfl,
     hχ, hχB, fun w ↦ (hsphere w).1, hcover, hχψ⟩
 
+include hφ hdisc in
+/-- **The lifted characteristic disc computes the homology of a Latour cell.** The lift of the
+characteristic disc of `x` induces isomorphisms from the homology of `(Dᵐ, Sᵐ⁻¹)` to the homology of
+the Latour cell relative to its part ending in `{f ≤ f x - ε}`, and through them a fundamental class
+of the Latour cell relative to its boundary is the image of a generator. -/
+private theorem exists_lift_pairMap_and_span_eq_top (k : Type u) [Ring k]
+    (hf : IsMorse 𝓘(ℝ, E) f) (hε : 0 < ε)
+    (hB : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x)
+      {w | f w.val.1 ≤ f x - ε}) :
+    ∃ χ : diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x) ⟶
+        TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x)) {w | f w.val.1 ≤ f x - ε},
+      (∀ q, IsIso (TopPair.singularHomologyMap χ (ModuleCat.of k k) q)) ∧
+      (∀ ν : ((TopPair.ofSubset (X := TopCat.of (hX.morseLatourCell c x))
+          (hX.morseLatourCellBoundary c x)).cubicalChainComplex k).homology
+            (manifoldMorseIndex 𝓘(ℝ, E) f x), IsFundamentalClassRel ν →
+        ∃ δ : ((diskBoundaryPair.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x)).singularHomology
+            (ModuleCat.of k k) (manifoldMorseIndex 𝓘(ℝ, E) f x) : ModuleCat k),
+          (k ∙ δ) = ⊤ ∧ (TopPair.singularHomologyMap χ (ModuleCat.of k k) _).hom δ =
+            (TopPair.singularHomologyMap (TopPair.ofSubsetMap _ hB) (ModuleCat.of k k) _).hom
+              ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)) ∧
+      ∀ w : TopCat.disk.{u} (manifoldMorseIndex 𝓘(ℝ, E) f x),
+        (TopPair.Hom.fst χ w : hX.morseLatourCell c x).val.1 =
+          φ.normalizedChart.toOpenPartialHomeomorph.morseCellMap
+            (manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := x)) ε w.down := by
+  obtain ⟨χ, hχ, hχB, hχA, hcover, hχψ⟩ := exists_lift_pairMap (c := c) φ hφ hdisc hf hε hB
+  have hA : IsClosed {w : hX.morseLatourCell c x | f w.val.1 ≤ f x - ε} := isClosed_le
+    (hf.contMDiff.continuous.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
+  exact ⟨χ, TopPair.isIso_singularHomologyMap_of_attach_disk (ModuleCat.of k k) hA χ hχ hχA hcover,
+    fun ν hν ↦ exists_span_eq_top_and_singularHomologyMap_eq
+      (X := TopCat.of (hX.morseLatourCell c x)) (B := hX.morseLatourCellBoundary c x)
+      hB hA χ hχ hχA hcover ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)
+      (subset_compl_singleton_iff.2 (hχB _)) ((isFundamentalClassRel_iff ν).1 hν _ (hχB _)), hχψ⟩
+
 omit hdisc in
 include hφ in
 /-- **A fundamental class of a Latour cell is a generator of its characteristic disc.** Let `X` be
@@ -274,16 +307,11 @@ theorem exists_span_eq_top_and_morseCharacteristicPairMap_eq {k : Type u} [Ring 
               ((TopPair.singularCubicalHomologyIso k _ m).inv.hom ν) := by
   subst hx hm
   have hψf := φ.eq_quadratic_normalizedChart_of_eq (rfl : f x = f x) rfl
-  obtain ⟨χA, hχ, hχB, hχA, hcover, hχψ⟩ := exists_lift_pairMap (c := c) φ hφ hdisc hf hε hB
   let A : Set (hX.morseLatourCell c x) := {w | f w.val.1 ≤ f x - ε}
-  have hA : IsClosed A := isClosed_le
-    (hf.contMDiff.continuous.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
   have hBA : MapsTo (𝟙 (TopCat.of (hX.morseLatourCell c x))) (hX.morseLatourCellBoundary c x) A :=
     hB
-  obtain ⟨δ, hδ, hδν⟩ := exists_span_eq_top_and_singularHomologyMap_eq
-    (X := TopCat.of (hX.morseLatourCell c x)) (B := hX.morseLatourCellBoundary c x) (A := A)
-    hBA hA χA hχ hχA hcover ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)
-    (subset_compl_singleton_iff.2 (hχB _)) ((isFundamentalClassRel_iff ν).1 hν _ (hχB _))
+  obtain ⟨χA, -, hgen, hχψ⟩ := exists_lift_pairMap_and_span_eq_top (c := c) φ hφ hdisc k hf hε hBA
+  obtain ⟨δ, hδ, hδν⟩ := hgen ν hν
   refine ⟨δ, hδ, ?_⟩
   -- Both maps of pairs factor through the pair of the Latour cell and `A`.
   let eA := hX.morseLatourCellEndMap c (by linarith : f x - ε ≤ f x + ε)
@@ -326,21 +354,15 @@ theorem eventually_isZero_homology_and_bijective_toSpanSingleton_morseLatourCell
     (finite_singleton x) (singleton_subset_iff.2 hx)
   subst hm hxc
   filter_upwards [hball, self_mem_nhdsWithin] with ε hball hε hB k _
-  obtain ⟨χ, hχ, hχB, hχA, hcover, -⟩ := exists_lift_pairMap (c := c) (φ ⟨x, rfl⟩) (hφ ⟨x, rfl⟩)
-    (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball ⟨x, rfl⟩)) hf hε hB
-  have hA : IsClosed {w : hX.morseLatourCell c x | f w.val.1 ≤ f x - ε} := isClosed_le
-    (hf.contMDiff.continuous.comp (continuous_fst.comp continuous_subtypeVal)) continuous_const
   -- The lifted characteristic disc computes the relative homology.
-  have hiso := TopPair.isIso_singularHomologyMap_of_attach_disk (ModuleCat.of k k)
-    (X := TopCat.of (hX.morseLatourCell c x)) hA χ hχ hχA hcover
+  obtain ⟨χ, hiso, hgen, -⟩ := exists_lift_pairMap_and_span_eq_top (c := c) (φ ⟨x, rfl⟩)
+    (hφ ⟨x, rfl⟩) (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball ⟨x, rfl⟩)) k hf
+    hε hB
   let e (q : ℕ) := asIso (TopPair.singularHomologyMap χ (ModuleCat.of k k) q) ≪≫
     TopPair.singularCubicalHomologyIso k _ q
   refine ⟨fun q hq ↦ (isZero_singularHomology_diskBoundaryPair_of_ne _ hq).of_iso (e q).symm,
     fun ν hν ↦ ?_⟩
-  obtain ⟨δ, hδ, hδν⟩ := exists_span_eq_top_and_singularHomologyMap_eq
-    (X := TopCat.of (hX.morseLatourCell c x)) (B := hX.morseLatourCellBoundary c x)
-    hB hA χ hχ hχA hcover ((TopPair.singularCubicalHomologyIso k _ _).inv.hom ν)
-    (subset_compl_singleton_iff.2 (hχB _)) ((isFundamentalClassRel_iff ν).1 hν _ (hχB _))
+  obtain ⟨δ, hδ, hδν⟩ := hgen ν hν
   have hν' : (HomologicalComplex.homologyMap (TopPair.cubicalChainComplexMap k
       (TopPair.ofSubsetMap (𝟙 _) hB)) (manifoldMorseIndex 𝓘(ℝ, E) f x)).hom ν =
         (e _).toLinearEquiv δ := by
