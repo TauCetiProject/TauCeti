@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Distributions.Pareto.Support
 import TauCeti.Probability.Distributions.Stable.Levy
+import TauCeti.Probability.Moments.Tail.Basic
 
 /-!
 # Local limit theorems for laws with a power-law tail
@@ -264,13 +265,11 @@ private theorem tendsto_tails_of_hasLaw_paretoMeasure {Z : Ω → ℝ}
   constructor
   · refine (one_rpow α ▸ tendsto_rpow_mul_paretoMeasure_real_Ioi zero_le_one hα.1).congr fun x ↦ ?_
     rw [hZ.measureReal_eq (p := fun y ↦ x < y) measurableSet_Ioi, Ioi_def]
-  · refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_ge_atTop 0] with x hx
-    have h0 : paretoMeasure 1 α {y | y < -x} = 0 :=
-      measure_eq_zero_iff_ae_notMem.2 ((ae_paretoMeasure_mem_Ici 1 α).mono
-        fun y (hy : 1 ≤ y) (hyx : y < -x) ↦ by linarith)
-    rw [hZ.measureReal_eq (p := fun y ↦ y < -x) measurableSet_Iio, measureReal_def, h0,
-      ENNReal.toReal_zero, mul_zero]
+  · have h1 : ∀ᵐ ω ∂P, 1 ≤ Z ω := ae_of_ae_map hZ.aemeasurable <| by
+      simpa only [hZ.map_eq] using ae_paretoMeasure_mem_Ici 1 α
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [measureReal_lt_neg_eventuallyEq_zero h1] with x hx
+    simp [hx]
 
 /-- **Pareto summands with a tail of index `0 < α < 1`.** No centering is needed. The bound `0 < α`
 follows from the hypotheses: for `α ≤ 0` the measure `paretoMeasure 1 α` is zero, so it is not the
