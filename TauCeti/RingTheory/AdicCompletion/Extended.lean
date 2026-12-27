@@ -38,7 +38,8 @@ Noetherian or finite-generation hypotheses. This bridges module-level exactness 
 * `AdicCompletion.mapₐ_ofId_injective`: injectivity of `AdicCompletion.mapₐ (Algebra.ofId R S)` for
   a module-finite faithful extension `S` of a Noetherian ring `R`.
 * `AdicCompletion.eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero`: a basis of `S` over `R` stays
-  linearly independent over the completion of `R` in the completion of `S`.
+  linearly independent over the completion of `R` along `I` in the completion of `S` along an ideal
+  `I'` contained in the extension of `I`.
 * `AdicCompletion.mapₐ_surjective`: surjectivity of `AdicCompletion.mapₐ f hf` when `f` is
   surjective modulo `I'` and `I' ≤ I.map f`.
 
@@ -206,7 +207,12 @@ theorem eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero {S ι : Type*} [CommR
   have key : ∑ i, a i • b i ∈ I ^ n • (⊤ : Submodule R S) := by
     rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_pow]
     refine Ideal.pow_right_mono hI' n (Ideal.Quotient.eq_zero_iff_mem.mp ?_)
-    simpa [← ha, Algebra.smul_def, Algebra.ofId_apply, mul_comm] using congr(evalₐ I' n $h)
+    have hn := congr(evalₐ I' n $h)
+    simp only [map_sum, map_mul, evalₐ_mapₐ, ← ha, _root_.map_zero] at hn
+    rw [map_sum]
+    refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans hn
+    rw [Algebra.smul_def, mul_comm, map_mul]
+    simp
   rw [← ha, Pi.zero_apply, _root_.map_zero, Ideal.Quotient.eq_zero_iff_mem]
   have := b.mem_smul_top_iff.mp key i
   rwa [b.repr_sum_self] at this

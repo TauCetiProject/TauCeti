@@ -206,13 +206,6 @@ theorem coord_one (m : ℕ+) (k j : ℕ) :
   · simp [coord_apply, IsAdjoinRootMonic.coeff_one, Pi.single_apply]
   · simp [coord_apply, hk]
 
-/-- The constant collection `r` has `γ_{m,1,0} = r` in every order `m`, and its other reduced
-coordinates vanish. -/
-@[simp]
-theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
-    coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
-  split_ifs with h <;> simp [Algebra.algebraMap_eq_smul_one, h]
-
 /-- The collection whose only nonzero component is the monomial `a u ^ k` in order `m` has the
 reduced coordinates of `a` at `u ^ k` in order `m`, and its other reduced coordinates vanish. -/
 theorem coord_single_monomial (m : ℕ+) (k : ℕ) (a : AdjoinRoot (cyclotomic (m : ℕ) R)) (m' : ℕ+)
@@ -263,10 +256,19 @@ theorem coord_constants_mul (r : ℕ+ → R) (x : TaylorProduct R) (m : ℕ+) (k
     coord m k j (constants R r * x) = r m * coord m k j x := by
   simp [coord_apply, ← Algebra.smul_def]
 
+/-- A collection of constants has `γ_{m,1,0} = r m` in order `m`, and its other reduced coordinates
+vanish. -/
 @[simp]
 theorem coord_constants (r : ℕ+ → R) (m : ℕ+) (k j : ℕ) :
     coord m k j (constants R r) = if k = 0 ∧ j = 0 then r m else 0 := by
   simpa using coord_constants_mul r 1 m k j
+
+/-- The constant collection `r` has `γ_{m,1,0} = r` in every order `m`, and its other reduced
+coordinates vanish. -/
+@[simp]
+theorem coord_algebraMap (m : ℕ+) (k j : ℕ) (r : R) :
+    coord m k j (algebraMap R (TaylorProduct R) r) = if k = 0 ∧ j = 0 then r else 0 := by
+  rw [← constants_const, coord_constants, Function.const_apply]
 
 variable (R) in
 /-- A collection of constants determines the constants. -/
@@ -305,18 +307,17 @@ theorem coord_map (f : R →+* S) (m : ℕ+) (k j : ℕ) (x : TaylorProduct R) :
   rw [← Polynomial.coeff_map, Polynomial.map_modByMonic f (cyclotomic.monic _ R),
     Polynomial.map_cyclotomic]
 
-/-- Extension of coefficients carries constant collections to constant collections. -/
-@[simp]
-theorem map_algebraMap (f : R →+* S) (r : R) :
-    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) :=
-  ext_coord fun m k j _ ↦ by
-    rw [coord_map, coord_algebraMap, coord_algebraMap]
-    split_ifs <;> simp
-
+/-- Extension of coefficients applies the coefficient map to the constants of a collection. -/
 @[simp]
 theorem map_constants (f : R →+* S) (r : ℕ+ → R) :
     map f (constants R r) = constants S (f ∘ r) :=
   ext_coord fun m k j _ ↦ by simp [apply_ite f]
+
+/-- Extension of coefficients carries constant collections to constant collections. -/
+@[simp]
+theorem map_algebraMap (f : R →+* S) (r : R) :
+    map f (algebraMap R (TaylorProduct R) r) = algebraMap S (TaylorProduct S) (f r) := by
+  rw [← constants_const, map_constants, Function.comp_const, constants_const]
 
 @[simp]
 theorem map_id : map (RingHom.id R) = RingHom.id (TaylorProduct R) :=

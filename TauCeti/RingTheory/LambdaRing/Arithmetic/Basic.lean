@@ -120,8 +120,7 @@ of `ℤ`. -/
 @[simp]
 theorem adams_algebraMap {R : Type*} [CommRing R] [Algebra R A] [Algebra.IsEpi ℤ R] (n : ℕ+)
     (r : R) : Λ.adams n (algebraMap R A r) = algebraMap R A r :=
-  RingHom.congr_fun (Algebra.IsEpi.ringHom_ext (R := ℤ) (Subsingleton.elim _ _) :
-    (Λ.adams n).comp (algebraMap R A) = algebraMap R A) r
+  Algebra.IsEpi.ringHom_apply_algebraMap_eq (Λ.adams n) (RingHom.id A) r
 
 /-- **Adams operations on elements of rank one**: if `s(x) = [x]`, then `ψ_n(x) = x ^ n`. -/
 theorem adams_eq_pow_of_coaction_eq_teichmuller {x : A} (h : Λ.coaction x = teichmuller ⊤ x)

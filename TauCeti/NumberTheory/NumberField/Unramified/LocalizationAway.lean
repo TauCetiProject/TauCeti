@@ -152,6 +152,7 @@ include K in
 away from `Δ`. -/
 theorem finite_localizationLocalization (Δ : ℤ) [IsLocalization.Away Δ A]
     [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Module.Finite A R := by
+  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
   obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
   have := IsIntegralClosure.finite ℤ ℚ K 𝒪
   have : IsLocalization (Algebra.algebraMapSubmonoid 𝒪 (.powers Δ)) R := by
@@ -164,6 +165,7 @@ variable (K 𝒪) in
 localization of `ℤ` away from `Δ`. -/
 theorem finrank_localizationLocalization {Δ : ℤ} (hΔ : Δ ≠ 0) [IsLocalization.Away Δ A]
     [IsLocalization.Away (algebraMap ℤ 𝒪 Δ) R] : Module.finrank A R = Module.finrank ℚ K := by
+  -- There is only one `ℤ`-algebra structure on `A`; use the canonical one.
   obtain rfl : ‹Algebra ℤ A› = Ring.toIntAlgebra A := Subsingleton.elim _ _
   have := IsIntegralClosure.module_free ℤ ℚ K 𝒪
   have : Nontrivial A :=

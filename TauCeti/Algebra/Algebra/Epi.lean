@@ -86,7 +86,7 @@ theorem linearMap_map_smul {N P : Type*} [AddCommMonoid N] [AddCommMonoid P] [Mo
 
 variable (R A) in
 /-- Scalars from an epi `R`-algebra `A` move across tensor products over `R` of `A`-modules. -/
-theorem compatibleSMul (N P : Type*) [AddCommMonoid N] [AddCommMonoid P] [Module R N]
+theorem tensorProduct_compatibleSMul (N P : Type*) [AddCommMonoid N] [AddCommMonoid P] [Module R N]
     [Module R P] [Module A N] [Module A P] [IsScalarTower R A N] [IsScalarTower R A P] :
     CompatibleSMul R A N P where
   smul_tmul a n p := by
@@ -118,6 +118,14 @@ theorem IsEpi.ringHom_ext {R A T : Type*} [CommSemiring R] [Semiring A] [Algebra
   have := congr(Algebra.TensorProduct.lift f' g' (fun _ _ ↦ .all _ _)
     $((isEpi_iff_forall_one_tmul_eq R A).mp ‹_› a))
   simpa [f', g'] using this.symm
+
+/-- If `A` is epi over `ℤ`, for instance a localization of `ℤ`, any two ring homomorphisms from an
+`A`-algebra to a commutative ring agree on the image of `A`. -/
+theorem IsEpi.ringHom_apply_algebraMap_eq {A R T : Type*} [CommRing A] [Ring R] [Algebra A R]
+    [CommRing T] [Algebra.IsEpi ℤ A] (f g : R →+* T) (a : A) :
+    f (algebraMap A R a) = g (algebraMap A R a) :=
+  RingHom.congr_fun (IsEpi.ringHom_ext (R := ℤ) (A := A) (f := f.comp (algebraMap A R))
+    (g := g.comp (algebraMap A R)) (Subsingleton.elim _ _)) a
 
 /-- A commutative `R`-algebra `A` is epi exactly when ring homomorphisms from `A` to commutative
 semirings are determined by their restriction to `R`. It suffices to test commutative semirings

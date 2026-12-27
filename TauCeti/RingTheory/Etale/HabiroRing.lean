@@ -281,11 +281,10 @@ belong to the arithmetic Habiro ring of every formally étale `ℤ`-algebra whic
 theorem algebraMap_algebraMap_mem_arithmeticHabiroRing {A : Type*} [CommRing A] [Algebra A R]
     [Algebra.IsEpi ℤ A] (a : A) :
     algebraMap R (TaylorProduct R) (algebraMap A R a) ∈ arithmeticHabiroRing R :=
-  algebraMap_mem_arithmeticHabiroRing_iff.mpr fun p _ ↦ by
-    have h : ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R).comp
-        (algebraMap R _)).comp (algebraMap A R) = (algebraMap R _).comp (algebraMap A R) :=
-      Algebra.IsEpi.ringHom_ext (R := ℤ) (Subsingleton.elim _ _)
-    exact RingHom.congr_fun h a
+  algebraMap_mem_arithmeticHabiroRing_iff.mpr fun p _ ↦
+    Algebra.IsEpi.ringHom_apply_algebraMap_eq
+      ((isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) R).comp (algebraMap R _))
+      (algebraMap R _) a
 
 /-- **Taylor families glue.** Let `R` be an `A`-algebra such that the constant families from `A`
 belong to the arithmetic Habiro ring of `R`. Then so does the family of Taylor expansions at the
@@ -357,6 +356,7 @@ noncomputable def constAlgebra : Algebra A (arithmeticHabiroRing R) :=
     algebraMap_algebraMap_mem_arithmeticHabiroRing).toAlgebra
 
 /-- The structure map of `constAlgebra` sends `a` to the constant family of the image of `a`. -/
+@[simp]
 theorem coe_algebraMap_constAlgebra (a : A) :
     letI := constAlgebra R A
     (algebraMap A (arithmeticHabiroRing R) a : TaylorProduct R) =

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.HabiroRing
-import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
+import TauCeti.NumberTheory.Chebotarev.Kronecker
+import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
 /-!
 # Constant families in the Habiro ring of a number field
@@ -18,9 +19,9 @@ exactly when `a` lies in `ℤ[1/Δ]`. So the constant families make the Habiro r
 
 If the constant family of `a` satisfies the gluing equations, then the Frobenius of the `p`-adic
 completion of `R` fixes `a` for every prime `p`, and hence `a ^ p ≡ a` modulo `p`. After
-multiplication by a power of `Δ` we may assume that `a` is an algebraic integer. Then it is fixed by
-the Frobenius elements, in a Galois closure of `K`, at all primes not dividing `Δ`, and by
-Chebotarev's theorem it is a rational integer.
+multiplication by a power of `Δ` we may assume that `a` is an algebraic integer. Its reduction at
+every prime not containing `Δ` is then fixed by the Frobenius, so by Kronecker's theorem
+(`NumberField.RingOfIntegers.exists_intCast_eq_of_eventually_pow_sub_mem`) it is a rational integer.
 
 ## Main results
 
@@ -62,20 +63,27 @@ theorem algebraMap_mem_habiroRing_iff {Δ : ℤ} {R : Type*} [CommRing R] [Algeb
   have hxa : algebraMap R (TaylorProduct R) (algebraMap (𝓞 K) R x) ∈ arithmeticHabiroRing R := by
     rw [← hx, map_mul]
     simpa using mul_mem ha (pow_mem (intCast_mem (arithmeticHabiroRing R) Δ) k)
-  obtain ⟨n, rfl⟩ := Chebotarev.mem_range_algebraMap_int_of_forall_pow_sub_self_mem hΔ0 (x := x)
-    fun p _ Q _ hpQ hΔQ ↦ by
-    have h : algebraMap (𝓞 K) R (x ^ p - x) ∈ Q.map (algebraMap (𝓞 K) R) := by
+  -- At every prime `Q` not containing `Δ` the reduction of `x` is fixed by the Frobenius.
+  obtain ⟨n, rfl⟩ := RingOfIntegers.exists_intCast_eq_of_eventually_pow_sub_mem x <| by
+    filter_upwards [(finite_setOf_mem_asIdeal
+      (Int.cast_ne_zero.mpr hΔ0 : (Δ : 𝓞 K) ≠ 0)).eventually_cofinite_notMem] with Q hΔQ
+    have := Fact.mk (CharP.prime_ringChar (𝓞 K ⧸ Q.asIdeal))
+    set p := ringChar (𝓞 K ⧸ Q.asIdeal) with hp
+    have hpQ : (p : 𝓞 K) ∈ Q.asIdeal := by
+      rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast, hp, ringChar.Nat.cast_ringChar]
+    have h : algebraMap (𝓞 K) R (x ^ p - x) ∈ Q.asIdeal.map (algebraMap (𝓞 K) R) := by
       rw [map_sub, map_pow]
       refine span_singleton_le_iff_mem _ |>.mpr ?_
         (pow_sub_self_mem_of_algebraMap_mem_arithmeticHabiroRing hxa p)
       simpa using mem_map_of_mem (algebraMap (𝓞 K) R) hpQ
-    obtain ⟨_, ⟨j, rfl⟩, hj⟩ :=
-      (IsLocalization.algebraMap_mem_map_algebraMap_iff (.powers (algebraMap ℤ (𝓞 K) Δ)) R Q _).mp h
-    exact (IsPrime.mem_or_mem ‹_› hj).resolve_left fun hj ↦
-      hΔQ (by simpa using IsPrime.mem_of_pow_mem ‹_› _ hj)
-  obtain ⟨u, hu⟩ := IsLocalization.Away.algebraMap_isUnit (S := A) Δ
-  refine ⟨n * ↑(u⁻¹ ^ k), ((u ^ k).isUnit.map (algebraMap A R)).mul_right_cancel ?_⟩
-  rw [← map_mul, mul_assoc, ← Units.val_mul, ← mul_pow, inv_mul_cancel, one_pow]
-  simpa [hu] using hx.symm
+    obtain ⟨_, ⟨j, rfl⟩, hj⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff
+      (.powers (algebraMap ℤ (𝓞 K) Δ)) R Q.asIdeal _).mp h
+    exact (Q.isPrime.mem_or_mem hj).resolve_left fun hj ↦
+      hΔQ (by simpa using Q.isPrime.mem_of_pow_mem _ hj)
+  -- So `a = n / Δ ^ k`.
+  let s : Submonoid.powers Δ := ⟨Δ ^ k, k, rfl⟩
+  refine ⟨IsLocalization.mk' A n s, (IsLocalization.map_units R _).mul_right_cancel
+    (Eq.trans ?_ hx.symm)⟩
+  simpa [s] using congr(algebraMap A R $(IsLocalization.mk'_spec A n s))
 
 end NumberField

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Perfection
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Smooth.Flat
+import TauCeti.Algebra.Algebra.Epi
 import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.Data.PNat.PrimesLift
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -94,6 +95,14 @@ noncomputable def localizationAut : (K ≃ₐ[ℚ] K) →* (R ≃+* R) where
 theorem localizationAut_algebraMap (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
     localizationAut Δ R σ (algebraMap _ R x) = algebraMap _ R (σ • x) :=
   localizationEquiv_algebraMap Δ R σ x
+
+/-- The automorphisms of `K` fix the image in `R` of a ring that is epi over `ℤ`, for instance of
+`ℤ[1/Δ]`. -/
+@[simp]
+theorem localizationAut_algebraMap_of_isEpi {A : Type*} [CommRing A] [Algebra A R]
+    [Algebra.IsEpi ℤ A] (σ : K ≃ₐ[ℚ] K) (a : A) :
+    localizationAut Δ R σ (algebraMap A R a) = algebraMap A R a :=
+  Algebra.IsEpi.ringHom_apply_algebraMap_eq (localizationAut Δ R σ : R →+* R) (RingHom.id R) a
 
 variable {Δ} in
 /-- **Global Frobenius lifts.** Let `discr K ∣ Δ`. If `σ` is a Frobenius at every prime of `K` above

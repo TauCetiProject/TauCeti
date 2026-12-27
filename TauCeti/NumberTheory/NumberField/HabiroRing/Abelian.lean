@@ -55,27 +55,13 @@ namespace NumberField
 variable {K : Type*} [Field K] [NumberField K] [IsAbelianGalois ℚ K] {Δ : ℤ} (R : Type*)
   [CommRing R] [Algebra (𝓞 K) R] [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R]
 
-/-- The Habiro ring of `K` and the arithmetic Habiro ring of `R` are the same subring. -/
-private noncomputable def equivArithmetic (hΔ : discr K ∣ Δ) :
-    haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-    arithmeticHabiroRing R ≃+* habiroRing R hΔ :=
-  haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  .subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm
-
-omit [IsAbelianGalois ℚ K] in
-@[simp]
-private theorem coe_equivArithmetic (hΔ : discr K ∣ Δ) :
-    haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-    ∀ f : arithmeticHabiroRing R, (equivArithmetic R hΔ f : TaylorProduct R) = f :=
-  RingEquiv.coe_subringCongr_apply _
-
 /-- **The scalar embedding of an abelian number field.** For `K / ℚ` abelian and `R = (𝓞 K)[1/Δ]`,
 the ring homomorphism from `R` to the Habiro ring of `K` that sends `a` to the family of the
 constants `φ_m⁻¹ a`, where `φ_m = artinAut hΔ m` is the product of the Artin automorphisms at the
 primes `p ∤ Δ` with exponents `v_p(m)`. -/
 noncomputable def abelianScalarMap (hΔ : discr K ∣ Δ) : R →+* habiroRing R hΔ :=
   haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  (equivArithmetic R hΔ : _ →+* _).comp
+  (RingEquiv.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm : _ →+* _).comp
     (arithmeticHabiroRing.scalarMap (isPerfect_abelianLambdaStructure R hΔ))
 
 variable {R}
@@ -86,13 +72,22 @@ theorem coe_abelianScalarMap (hΔ : discr K ∣ Δ) (a : R) :
     (abelianScalarMap R hΔ a : TaylorProduct R) =
       TaylorProduct.constants R fun m ↦ localizationAut Δ R (artinAut hΔ m)⁻¹ a := by
   have := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  simp [abelianScalarMap]
+  simp [abelianScalarMap, RingEquiv.coe_subringCongr_apply]
 
 /-- The component of order `m` of the image of `a` is the constant `φ_m⁻¹ a`. -/
 theorem coe_abelianScalarMap_apply (hΔ : discr K ∣ Δ) (a : R) (m : ℕ+) :
     (abelianScalarMap R hΔ a : TaylorProduct R) m =
       algebraMap R _ (localizationAut Δ R (artinAut hΔ m)⁻¹ a) := by
   rw [coe_abelianScalarMap, TaylorProduct.constants_apply]
+
+/-- On the image of a ring `A` that is epi over `ℤ`, for instance `A = ℤ[1/Δ]`, the scalar embedding
+is given by the constant families. -/
+theorem coe_abelianScalarMap_algebraMap {A : Type*} [CommRing A] [Algebra A R] [Algebra.IsEpi ℤ A]
+    (hΔ : discr K ∣ Δ) (a : A) :
+    (abelianScalarMap R hΔ (algebraMap A R a) : TaylorProduct R) =
+      algebraMap R _ (algebraMap A R a) := by
+  simp only [coe_abelianScalarMap, localizationAut_algebraMap_of_isEpi]
+  exact TaylorProduct.constants_const _
 
 /-- Multiplication by the image of `a` multiplies the coordinates of order `m` by `φ_m⁻¹ a`. -/
 theorem coord_abelianScalarMap_mul (hΔ : discr K ∣ Δ) (a : R) (f : habiroRing R hΔ) (m : ℕ+)
@@ -107,7 +102,7 @@ variable (R) in
 theorem abelianScalarMap_injective (hΔ : discr K ∣ Δ) :
     Function.Injective (abelianScalarMap R hΔ) :=
   haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
-  (equivArithmetic R hΔ).injective.comp (arithmeticHabiroRing.scalarMap_injective _)
+  (RingEquiv.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm).injective.comp (arithmeticHabiroRing.scalarMap_injective _)
 
 variable (R) in
 /-- The `R`-algebra structure on the Habiro ring of an abelian number field given by the scalar
@@ -116,6 +111,7 @@ embedding. The constant families do not define an `R`-algebra structure unless `
 noncomputable def abelianScalarAlgebra (hΔ : discr K ∣ Δ) : Algebra R (habiroRing R hΔ) :=
   (abelianScalarMap R hΔ).toAlgebra
 
+@[simp]
 theorem algebraMap_abelianScalarAlgebra (hΔ : discr K ∣ Δ) (a : R) :
     letI := abelianScalarAlgebra R hΔ
     algebraMap R (habiroRing R hΔ) a = abelianScalarMap R hΔ a :=
@@ -140,12 +136,13 @@ noncomputable def abelianBaseChangeEquiv (hΔ : discr K ∣ Δ) :
   letI := abelianScalarAlgebra R hΔ
   letI := arithmeticHabiroRing.scalarAlgebra (isPerfect_abelianLambdaStructure R hΔ)
   (arithmeticHabiroRing.baseChangeEquiv (isPerfect_abelianLambdaStructure R hΔ) A).trans
-    (.ofCommutes (equivArithmetic R hΔ) fun a ↦ by
+    (.ofCommutes (.subringCongr (habiroRing_eq_arithmeticHabiroRing R hΔ).symm) fun a ↦ by
       rw [arithmeticHabiroRing.algebraMap_scalarAlgebra, algebraMap_abelianScalarAlgebra,
         abelianScalarMap, RingHom.comp_apply, RingHom.coe_coe])
 
 /-- The isomorphism `abelianBaseChangeEquiv` sends `a ⊗ₜ f` to the product of the image of `a` under
 the scalar embedding and the family `f`, with coefficients extended to `R`. -/
+@[simp]
 theorem coe_abelianBaseChangeEquiv_tmul (hΔ : discr K ∣ Δ) (a : R) :
     haveI := Algebra.Etale.of_isLocalizationAway (A := A) Δ
     letI := abelianScalarAlgebra R hΔ
@@ -157,7 +154,7 @@ theorem coe_abelianBaseChangeEquiv_tmul (hΔ : discr K ∣ Δ) (a : R) :
   have : Algebra.IsEpi ℤ A := IsLocalization.isEpi (.powers Δ) A
   have := finite_localizationLocalization K (𝓞 K) Δ (A := A) (R := R)
   intro f
-  simp [abelianBaseChangeEquiv, abelianScalarMap]
+  simp [abelianBaseChangeEquiv, abelianScalarMap, RingEquiv.coe_subringCongr_apply]
 
 /-- The component of order `m` of the image of `a ⊗ₜ f` is the component of `f`, with coefficients
 extended to `R`, times the constant `φ_m⁻¹ a`. -/

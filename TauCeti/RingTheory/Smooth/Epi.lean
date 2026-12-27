@@ -19,7 +19,7 @@ import TauCeti.RingTheory.Flat.Epi
 import TauCeti.RingTheory.Unramified.Epi
 
 /-!
-# Formally smooth epi algebras over a Dedekind domain are torsion-free
+# Formally smooth epi algebras over a Dedekind domain
 
 Let `A` be a Dedekind domain and `R` a commutative `A`-algebra which is epi
 (`Algebra.IsEpi A R`) and formally smooth. Then `R` is torsion-free over `A`
@@ -40,6 +40,10 @@ smoothness lifts `R → A/π` to a homomorphism `h : R → A/π^n` for each `n`.
 Second, a divisible module over `A` is injective, so there is an `A`-linear retraction `ρ : R → T`.
 As `R` is epi over `A`, it is `R`-linear, and therefore `t = t ρ(1)` for `t ∈ T`. Some `b ≠ 0` in
 `A` kills `ρ(1)`, and `t = b s`, so `t = s (b ρ(1)) = 0`.
+
+If `A` is a principal ideal domain, then `R` is zero or again a principal ideal domain. Therefore a
+finite `R`-algebra which is formally smooth over `A` is a free `R`-module
+(`Algebra.IsEpi.free_of_finite_of_formallySmooth`).
 
 ## Main results
 

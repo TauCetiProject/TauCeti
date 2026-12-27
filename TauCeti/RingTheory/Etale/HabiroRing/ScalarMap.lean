@@ -228,6 +228,9 @@ private theorem mem_of_sum_mem {ι : Type*} [Fintype ι] (b : Module.Basis ι A 
     simpa using TaylorProduct.coeff_eq_zero_iff_coord_eq_zero.mpr
       fun j _ ↦ congr_fun (this p hmn k j) i
   intro p _ m n hmn k j
+  -- The defects are single components of order `n`. Reduced coordinates are defined for families, so
+  -- we extend each defect by zero to a family. Then the basis `ψ_m⁻¹ (b i)`, which is linearly
+  -- independent over the completion, separates the coordinates of the combination `y`.
   have h0 := mem_iff_defect.mp hx p hmn
   simp only [map_sum, defect_scalarMap_mul, defect_map] at h0
   refine AdicCompletion.eq_zero_of_sum_algebraMap_basis_mul_mapₐ_eq_zero (twistedBasis h b m)
@@ -239,6 +242,8 @@ private theorem mem_of_sum_mem {ι : Type*} [Fintype ι] (b : Module.Basis ι A 
     simpa [y, twistedBasis_apply] using h0
   trans TaylorProduct.coord n k j y
   · simp only [y, map_sum, ← Algebra.smul_def, map_smul, TaylorProduct.coord_map, smul_eq_mul]
+    -- The map of completions is induced by a homomorphism of `ℤ`-algebras, as the naturality of the
+    -- Frobenius requires; linear independence uses the same map as a homomorphism of `A`-algebras.
     exact Finset.sum_congr rfl fun i _ ↦ congrArg _ <| AdicCompletion.mapₐ_congr
       (f₁ := Algebra.ofId A R) (f₂ := (algebraMap A R).toIntAlgHom) (fun _ ↦ rfl) _
   · simp [TaylorProduct.coord_apply, hy]
@@ -287,7 +292,7 @@ private theorem exists_eq_sum_tmul {ι : Type*} [Fintype ι] (b : Module.Basis �
     ∃ g : ι → arithmeticHabiroRing A, t = ∑ i, b i ⊗ₜ g i := by
   -- The constant families make `H_A` an `A`-module, and scalars from `A` cross the tensor product.
   let _ := constAlgebra A A
-  have := Algebra.IsEpi.compatibleSMul ℤ A R (arithmeticHabiroRing A)
+  have := Algebra.IsEpi.tensorProduct_compatibleSMul ℤ A R (arithmeticHabiroRing A)
   induction t with
   | add t t' ht ht' =>
     obtain ⟨g, rfl⟩ := ht
@@ -318,6 +323,7 @@ an `R`-algebra structure on `H_R` in general. -/
 noncomputable def scalarAlgebra : Algebra R (arithmeticHabiroRing R) :=
   (scalarMap h).toAlgebra
 
+@[simp]
 theorem algebraMap_scalarAlgebra (a : R) :
     letI := scalarAlgebra h
     algebraMap R (arithmeticHabiroRing R) a = scalarMap h a :=
@@ -333,7 +339,7 @@ noncomputable def baseChangeEquiv [Module.Finite A R] :
     R ⊗[ℤ] arithmeticHabiroRing A ≃ₐ[R] arithmeticHabiroRing R :=
   letI := scalarAlgebra h
   .ofCommutes (.ofBijective _ (baseChange_bijective h A)) fun a ↦ by
-    simp [algebraMap_scalarAlgebra]
+    simp
 
 @[simp]
 theorem baseChangeEquiv_tmul [Module.Finite A R] (a : R) (f : arithmeticHabiroRing A) :
