@@ -7,7 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading
-import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Projective
+import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.LinearAlgebra.Matrix.Cartan.Projective
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BraidOperator.Factorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Flat
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
@@ -17,7 +18,7 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specializat
 
 Let `D` be a Cartan datum of finite type, let `A = ℤ[v, v⁻¹]`, and let `U_A` be Lusztig's integral
 form of the quantized enveloping algebra, with positive and negative parts `U_A^+` and `U_A^-`. This
-file proves that `U_A^+`, its graded pieces and `U_A^-` are projective over `A`, and that `U_A` is
+file proves that `U_A^+`, `U_A^-` and their graded pieces are projective over `A`, and that `U_A` is
 flat over `A`.
 
 Here `U_A` is a subalgebra of `U_v` over a field `K` with a map `A → K`. Projectivity needs this map
@@ -27,12 +28,14 @@ For a simple root `αᵢ`, each graded piece of `U_A^+` is the direct sum of gra
 `U_A^+ ∩ Tᵢ(U_A^+)` times the divided powers of `Eᵢ`, and also of the divided powers of `Eᵢ` times
 graded pieces of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`. The braid operator `Tᵢ⁻¹` identifies the pieces of the two
 intersections, up to the simple reflection of the degrees. So the criterion
-`TauCeti.CartanDatum.IsFiniteType.projective_of_reflection` applies.
+`Matrix.IsFiniteCartan.projective_of_reflection` applies. The Chevalley involution gives the results
+for `U_A^-`.
 
 ## Main results
 
-* `TauCeti.CartanDatum.IsFiniteType.projective_integralFormPositivePiece`: the graded pieces of
-  `U_A^+` are projective.
+* `TauCeti.CartanDatum.IsFiniteType.projective_integralFormPositivePiece`,
+  `TauCeti.CartanDatum.IsFiniteType.projective_integralFormNegativePiece`: the graded pieces of
+  `U_A^+` and `U_A^-` are projective.
 * `TauCeti.CartanDatum.IsFiniteType.projective_integralFormPositive`,
   `TauCeti.CartanDatum.IsFiniteType.projective_integralFormNegative`: `U_A^+` and `U_A^-` are
   projective.
@@ -67,12 +70,26 @@ theorem projective_integralFormPositivePiece (hD : D.IsFiniteType) (β : ι →�
     have : Module.IsTorsionFree ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K)) :=
       .trans_faithfulSMul _ K _
     exact Module.Projective.of_equiv (LinearEquiv.toSpanNonzeroSingleton ℤ[T;T⁻¹] _ 1 one_ne_zero)
-  exact hD.projective_of_reflection (M := fun β => integralFormPositivePiece D K β)
+  exact (D.isFiniteType_iff.1 hD).projective_of_reflection
+    (M := fun β => integralFormPositivePiece D K β)
     (S := fun i β => integralFormPositiveBraidPiece hgen i β)
     (S' := fun i β => integralFormPositiveBraidSymmPiece hgen i β) h0
     (fun i β => ⟨integralFormPositivePieceEquiv hgen i β⟩)
     (fun i β => ⟨integralFormPositivePieceEquivLeft hgen i β⟩)
-    (fun i β => ⟨integralFormPositiveBraidPieceEquiv hgen i β⟩) β
+    (fun i β => by
+      rw [← D.rootLatticeReflection_apply]
+      exact ⟨integralFormPositiveBraidPieceEquiv hgen i β⟩) β
+
+/-- **The graded pieces of `U_A^-` are projective over `A = ℤ[v, v⁻¹]`** for a Cartan datum of
+finite type. -/
+theorem projective_integralFormNegativePiece (hD : D.IsFiniteType) (β : ι →₀ ℤ) :
+    Module.Projective ℤ[T;T⁻¹] (integralFormNegativePiece D K β) := by
+  let e := (chevalleyInvolution D (laurentParameter K)).toLinearEquiv.restrictScalars ℤ[T;T⁻¹]
+  have he : (integralFormPositivePiece D K (-β)).map e.toLinearMap =
+      integralFormNegativePiece D K β :=
+    Submodule.map_equiv_eq_iff.2 fun _ => chevalleyInvolution_mem_integralFormNegativePiece_iff
+  have := hD.projective_integralFormPositivePiece K (-β)
+  exact Module.Projective.of_equiv (e.ofSubmodules _ _ he)
 
 /-- **`U_A^+` is projective over `A = ℤ[v, v⁻¹]`** for a Cartan datum of finite type. -/
 theorem projective_integralFormPositive (hD : D.IsFiniteType) :
