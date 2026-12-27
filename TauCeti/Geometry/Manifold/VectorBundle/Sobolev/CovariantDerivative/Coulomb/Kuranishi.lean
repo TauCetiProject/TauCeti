@@ -195,7 +195,7 @@ theorem IsMetricCompatible.exists_openPartialHomeomorph_preimage_harmonicOneForm
       (leviCivitaConnection I₀ M)).isSectionElliptic.exists_openPartialHomeomorph_add_bilin B
       (cov.smoothExteriorCodifferential_mem_differentialOperators_one (leviCivitaConnection I₀ M))
       Q one_lt_two hs hcov.isCompl_range_ker_smoothOneFormLaplacian
-      (hcov.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian hflat)
+      hcov.range_smoothExteriorCodifferential_le_range_smoothOneFormLaplacian
   refine ⟨φ, h0, hφ0, hφ', hφ, hφs, Set.ext fun a ↦ ?_⟩
   rw [Set.mem_preimage, SetLike.mem_coe, ← hcov.ker_smoothOneFormLaplacian, hφk, Set.mem_image]
   refine exists_congr fun α ↦ and_comm.trans (and_congr_left fun _ ↦ ?_)
