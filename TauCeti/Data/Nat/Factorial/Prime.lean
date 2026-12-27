@@ -34,7 +34,7 @@ order of any of its subgroups.
 * `Nat.multiplicity_factorial_add_le` and `Nat.multiplicity_factorial_add_add_le`: the prime
   multiplicity lost when splitting a factorial into two or three factorials is bounded by
   one or two copies, respectively, of the base-prime logarithm of the total.
-* `Nat.Prime.sub_one_mul_multiplicity_factorial_intCast`: Legendre's formula
+* `Nat.Prime.sub_one_mul_multiplicity_factorial_natCast`: Legendre's formula
   `(p - 1) v_p(n!) = n - s_p(n)` in `ℤ`, with `s_p` the base-`p` digit sum.
 * `Nat.Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le` and
   `Nat.Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_eq`: the points `(j, -v_p(j!))` with
@@ -147,7 +147,7 @@ theorem multiplicity_factorial_add_add_le {p : ℕ} [Fact p.Prime] (u v w : ℕ)
 
 /-- **Legendre's formula in `ℤ`**: `(p - 1) v_p(n!) = n - s_p(n)`, where `s_p(n)` is the
 base-`p` digit sum of `n`. -/
-theorem Prime.sub_one_mul_multiplicity_factorial_intCast {p : ℕ} (hp : p.Prime) (n : ℕ) :
+theorem Prime.sub_one_mul_multiplicity_factorial_natCast {p : ℕ} (hp : p.Prime) (n : ℕ) :
     ((p : ℤ) - 1) * multiplicity p n ! = n - (p.digits n).sum := by
   have h := congrArg (Nat.cast : ℕ → ℤ) (hp.sub_one_mul_multiplicity_factorial (n := n))
   rwa [Nat.cast_mul, Nat.cast_sub hp.one_le, Nat.cast_sub (digit_sum_le p n), Nat.cast_one] at h
@@ -176,8 +176,8 @@ theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_le {p t j Q : ℕ} 
   have hmono := monotone_sub_sum_digits p hj
   have hq := digit_sum_le p (j / p ^ t)
   have hQ := digit_sum_le p Q
-  have h1 := hp.sub_one_mul_multiplicity_factorial_intCast j
-  have h2 := hp.sub_one_mul_multiplicity_factorial_intCast (p ^ t * Q)
+  have h1 := hp.sub_one_mul_multiplicity_factorial_natCast j
+  have h2 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ t * Q)
   rw [hsj, Nat.cast_add] at h1
   rw [hsN, Nat.cast_mul, Nat.cast_pow] at h2
   have hj' : (j : ℤ) = (j % p ^ t : ℕ) + (p : ℤ) ^ t * (j / p ^ t : ℕ) := by
@@ -206,8 +206,8 @@ theorem Prime.sub_one_mul_pow_mul_multiplicity_factorial_sub_eq {p : ℕ} (hp : 
     simpa using sum_digits_add_pow_mul (pow_pos hp.pos k) q
   have hQ := sum_digits_add_mul (mod_lt Q hp.pos) (Q / p)
   rw [mod_add_div] at hQ
-  have h1 := hp.sub_one_mul_multiplicity_factorial_intCast (p ^ t * Q)
-  have h2 := hp.sub_one_mul_multiplicity_factorial_intCast (p ^ (t + 1) * (Q / p))
+  have h1 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ t * Q)
+  have h2 := hp.sub_one_mul_multiplicity_factorial_natCast (p ^ (t + 1) * (Q / p))
   rw [hpt, hQ] at h1
   rw [hpt] at h2
   simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow] at h1 h2

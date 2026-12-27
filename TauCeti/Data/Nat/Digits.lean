@@ -232,13 +232,8 @@ theorem monotone_sub_sum_digits (b : ℕ) : Monotone fun n ↦ n - (digits b n).
       sub_one_mul_sum_div_pow_succ_eq_sub_sum_digits (hn.trans_lt (Nat.lt_pow_self hb))
     simp only [← key x hxy, ← key y le_rfl]
     exact Nat.mul_le_mul_left _ (Finset.sum_le_sum fun i _ ↦ Nat.div_le_div_right hxy)
-  · have hs (n : ℕ) : (digits b n).sum = n := by
-      obtain _ | _ | b := b
-      · rcases eq_or_ne n 0 with rfl | hn
-        · simp
-        · simp [digits_zero_succ' hn]
-      · simp [digits_one]
-      · omega
+  · have hs (n : ℕ) : n - (digits b n).sum = 0 := by
+      rw [← sub_one_mul_sum_log_div_pow_eq_sub_sum_digits, Nat.sub_eq_zero_of_le hb, zero_mul]
     simp [hs]
 
 /-- **Multiplication by `b ^ i` shifts digits cyclically modulo `b ^ (i + k) - 1`.** For

@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.RingTheory.PowerSeries.Exp.Trunc
 import TauCeti.Data.Nat.Factorial.Prime
 import TauCeti.Data.Rat.NumDenDvd
-import TauCeti.NumberTheory.NewtonPolygon.Mul
+import TauCeti.NumberTheory.NewtonPolygon.Irreducible
 import TauCeti.NumberTheory.Padics.LogGauge
 import TauCeti.NumberTheory.Padics.PadicVal.Rat
 import TauCeti.RingTheory.Valuation.AddValuation
@@ -224,28 +224,15 @@ theorem dvd_natDegree_of_dvd_trunc_exp {n : ℕ} {g : ℚ[X]} (hg : g ∣ trunc 
     n ∣ g.natDegree := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd _ _).2 fun p k hp hk ↦ ?_
   have := Fact.mk hp
-  have hv0 : ∀ x, (padicRealValuation p).comap (algebraMap ℚ ℚ_[p]) x = ⊤ → x = 0 :=
-    fun _ ↦ (AddValuation.top_iff _).1
-  have hf : trunc (n + 1) (exp ℚ) ≠ 0 := fun h0 ↦ by
-    simpa [coeff_trunc_exp] using congrArg (fun f : ℚ[X] ↦ f.coeff 0) h0
-  have hg0 : g.coeff 0 ≠ 0 := by
-    obtain ⟨h, hgh⟩ := hg
-    intro h0
-    have := congrArg (fun f : ℚ[X] ↦ f.coeff 0) hgh
-    simp [coeff_trunc_exp, mul_coeff_zero, h0] at this
-  rw [← tsub_zero g.natDegree, ← natTrailingDegree_eq_zero_of_constantCoeff_ne_zero
-    (by simpa using hg0), ← card_newtonSlopes g _ hv0, ← Multiset.toFinset_sum_count_eq]
-  refine Finset.dvd_sum fun σ hσ ↦ ?_
-  obtain ⟨t, hkt, rfl⟩ := exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk
-    (Multiset.mem_of_le (newtonSlopes_le_of_dvd (newtonPolygon_ne_top_of_ne_zero hv0 hf) hg)
-      (Multiset.mem_toFinset.1 hσ))
-  have hden := den_dvd_count_newtonSlopes (f := g)
-    (v := (padicRealValuation p).comap (algebraMap ℚ ℚ_[p])) (fun x hx ↦ by
-      rw [AddValuation.comap_apply, eq_ratCast]
-      exact exists_int_padicRealValuation (by exact_mod_cast hx))
-    (-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)))
-  push_cast at hden
-  exact (pow_dvd_pow p hkt).trans ((Rat.pow_dvd_den_neg_pow_sub_one_div hp.pos t).trans hden)
+  refine dvd_natDegree_of_dvd_of_forall_mem_newtonSlopes
+    (v := (padicRealValuation p).comap (algebraMap ℚ ℚ_[p])) ?_ (by simp [coeff_trunc_exp]) ?_ hg
+  · intro x hx
+    rw [AddValuation.comap_apply, eq_ratCast]
+    exact exists_int_padicRealValuation (by exact_mod_cast hx)
+  intro m hm
+  obtain ⟨t, hkt, rfl⟩ := exists_eq_of_mem_newtonSlopes_trunc_exp_of_prime hk hm
+  exact ⟨-(((p : ℚ) ^ t - 1) / ((p - 1) * p ^ t)), by push_cast; rfl,
+    (pow_dvd_pow p hkt).trans (Rat.pow_dvd_den_neg_pow_sub_one_div hp.pos t)⟩
 
 /-- **Degrees of factors of the truncated exponential**: if `pᵏ` divides `n`, then `pᵏ` divides
 the degree of every factor of `1 + x + ⋯ + xⁿ / n!` in `ℚ[X]`. The number `p` need not be
