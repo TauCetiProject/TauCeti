@@ -57,6 +57,8 @@ respect homotopy.
 * `TauCeti.Diffeotopy.reparam_reparam`, `reparam_id`: reparametrizations compose.
 * `TauCeti.Diffeotopy.final_reverse`, `reverse_reverse`: reversal ends at `φ₁⁻¹` and is
   involutive.
+* `TauCeti.Diffeotopy.initialPart_initialPart`, `initialPart_trans`, `initialPart_symm`: initial
+  parts of initial parts, and compatibility with the pointwise operations.
 * `TauCeti.Diffeotopy.concat_apply_of_le`, `concat_apply_of_ge`: the two halves of a
   concatenation.
 * `TauCeti.Diffeotopy.final_concat`: a concatenation ends at `ψ₁ ∘ φ₁`.
@@ -269,6 +271,29 @@ theorem initialPart_zero : Φ.initialPart 0 = refl J n M := by
 theorem initialPart_one : Φ.initialPart 1 = Φ := by
   rw [initialPart_def, show (⟨(1 * ·), contMDiff_mul_left⟩ : C^n⟮𝓡∂ 1, I; 𝓡∂ 1, I⟯) =
     ContMDiffMap.id from ContMDiffMap.ext one_mul, reparam_id]
+
+/-- The initial part up to the time `s` of the initial part up to the time `t` is the initial part
+up to the time `t s`. -/
+@[simp]
+theorem initialPart_initialPart (t s : I) :
+    (Φ.initialPart t).initialPart s = Φ.initialPart (t * s) :=
+  ext fun p ↦ by simp only [initialPart_apply, mul_assoc]
+
+/-- Taking initial parts commutes with pointwise composition. -/
+@[simp]
+theorem initialPart_trans (t : I) :
+    (Φ.trans Ψ).initialPart t = (Φ.initialPart t).trans (Ψ.initialPart t) :=
+  Φ.reparam_trans Ψ (mul_zero t)
+
+/-- Taking initial parts commutes with pointwise inversion. -/
+@[simp]
+theorem initialPart_symm (t : I) : Φ.symm.initialPart t = (Φ.initialPart t).symm :=
+  Φ.reparam_symm (mul_zero t)
+
+/-- The initial parts of the constant diffeotopy are constant. -/
+@[simp]
+theorem initialPart_refl (t : I) : (refl J n M).initialPart t = refl J n M :=
+  ext fun p ↦ by simp only [initialPart_apply, refl_apply]
 
 /-! ### Concatenation -/
 
