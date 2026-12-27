@@ -522,10 +522,9 @@ lemma mixedComplexHomologyIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y
     homologyMap (mixedComplexMap f).hom n ≫ (Y.mixedComplexHomologyIso n).hom =
       (X.mixedComplexHomologyIso n).hom ≫
         homologyMap ((AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial) n := by
-  rw [mixedComplexHomologyIso, mixedComplexHomologyIso, Iso.trans_hom, Iso.trans_hom,
-    Functor.mapIso_hom, Functor.mapIso_hom, homologyFunctor_map, homologyFunctor_map,
-    Category.assoc, ← homologyMap_comp, ← hochschildComplexIso_hom_naturality, homologyMap_comp,
-    mixedComplexMap_hom]
+  simp only [mixedComplexHomologyIso, Iso.trans_hom, Functor.mapIso_hom, homologyFunctor_map,
+    Category.assoc, ← homologyMap_comp, ← hochschildComplexIso_hom_naturality, mixedComplexMap_hom]
+  rw [homologyMap_comp]
   exact extendHomologyIso_hom_naturality_assoc _ _ _ _
 
 /-- Connes' operator on the homology of the simplicial object underlying a cyclic object. -/

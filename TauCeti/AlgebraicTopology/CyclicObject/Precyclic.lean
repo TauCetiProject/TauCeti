@@ -679,8 +679,8 @@ lemma hochschildComplexIso_hom_naturality {X Y : CyclicObject C} (f : X ⟶ Y) :
       X.hochschildComplexIso.hom ≫
         (AlgebraicTopology.alternatingFaceMapComplex C).map f.toSimplicial := by
   ext n
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, hochschildComplexIso_hom_f,
-    hochschildComplexIso_hom_f, PrecyclicObject.hochschildComplexMap_f, toPrecyclicMap_app,
+  simp only [HomologicalComplex.comp_f, hochschildComplexIso_hom_f,
+    PrecyclicObject.hochschildComplexMap_f, toPrecyclicMap_app,
     AlgebraicTopology.alternatingFaceMapComplex_map_f]
   -- The term of degree `n` of the Hochschild complex is `X.toSimplicial _⦋n⦌` by definition.
   exact (Category.comp_id _).trans (Category.id_comp _).symm

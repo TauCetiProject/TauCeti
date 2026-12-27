@@ -134,13 +134,12 @@ theorem IsCyclicVector.basis_eq_pow_apply (h : IsCyclicVector R f.toAddMonoidHom
   -- definition.
   rfl
 
-/-- On the basis `b` given by a cyclic vector `v` of rank `n + 1` with `fⁿ⁺¹ v = ε v`, the
-endomorphism `f` is a cycle with the weights `1, …, 1, ε`. -/
-private theorem IsCyclicVector.exists_basis (h : IsCyclicVector R f.toAddMonoidHom (n + 1) v)
-    (hε : (f ^ (n + 1)) v = ε • v) :
-    ∃ b : Basis (Fin (n + 1)) R M, (∀ i, b i = (f ^ (i : ℕ)) v) ∧
-      ∀ i, f (b i) = (Fin.snoc (fun _ ↦ 1) ε : Fin (n + 1) → R) i • b (finRotate (n + 1) i) := by
-  refine ⟨h.basis, h.basis_eq_pow_apply, fun i ↦ ?_⟩
+/-- On the basis given by a cyclic vector `v` of rank `n + 1` with `fⁿ⁺¹ v = ε v`, the endomorphism
+`f` is a cycle with the weights `1, …, 1, ε`. -/
+theorem IsCyclicVector.apply_basis_of_pow_apply_eq_smul
+    (h : IsCyclicVector R f.toAddMonoidHom (n + 1) v) (hε : (f ^ (n + 1)) v = ε • v)
+    (i : Fin (n + 1)) : f (h.basis i) =
+      (Fin.snoc (fun _ ↦ 1) ε : Fin (n + 1) → R) i • h.basis (finRotate (n + 1) i) := by
   rw [h.basis_eq_pow_apply, h.basis_eq_pow_apply, ← mul_apply_eq_comp, ← pow_succ']
   cases i using Fin.lastCases with
   | last => simp [hε]
@@ -171,18 +170,18 @@ theorem IsCyclicVector.smul_mem_range_one_sub_iff (h : IsCyclicVector R f.toAddM
     a • v ∈ LinearMap.range (1 - f) ↔ 1 - ε ∣ a := by
   refine ⟨fun ⟨y, hy⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ⟨c • ∑ i ∈ Finset.range n, (f ^ i) v, ?_⟩⟩
   · obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
-    obtain ⟨b, hb, hf⟩ := h.exists_basis hε
+    have hf := h.apply_basis_of_pow_apply_eq_smul hε
     -- The sum of the coordinates modulo `1 - ε` is invariant under `f`.
-    let r := b.constr R fun _ ↦ (1 : R ⧸ Ideal.span {1 - ε})
-    have hr (i) : r (b i) = 1 := b.constr_basis R _ i
+    let r := h.basis.constr R fun _ ↦ (1 : R ⧸ Ideal.span {1 - ε})
+    have hr (i) : r (h.basis i) = 1 := h.basis.constr_basis R _ i
     have hε' : ε • (1 : R ⧸ Ideal.span {1 - ε}) = 1 := by
       rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq, ← map_one (Ideal.Quotient.mk _),
         eq_comm, Ideal.Quotient.eq]
       exact Ideal.mem_span_singleton_self _
-    have hrf : r ∘ₗ f = r := b.ext fun i ↦ by
+    have hrf : r ∘ₗ f = r := h.basis.ext fun i ↦ by
       rw [LinearMap.comp_apply, hf, map_smul, hr, hr]
       cases i using Fin.lastCases <;> simp [hε']
-    have hv : r v = 1 := by simpa [hb] using hr 0
+    have hv : r v = 1 := by simpa [h.basis_eq_pow_apply] using hr 0
     have ha : r (a • v) = 0 := by
       rw [← hy, LinearMap.sub_apply, map_sub, one_apply_eq_self, ← LinearMap.comp_apply, hrf,
         sub_self]
@@ -205,17 +204,17 @@ theorem IsCyclicVector.mem_ker_one_sub_iff (h : IsCyclicVector R f.toAddMonoidHo
     | succ n =>
       have hx' : x ∈ f.fixedSubmodule := by
         rwa [LinearMap.mem_ker, LinearMap.sub_apply, one_apply_eq_self, sub_eq_zero, eq_comm] at hx
-      obtain ⟨b, hb, hf⟩ := h.exists_basis hε
-      let E := b.fixedEquivTorsionOfBasis (Equiv.refl _) _ f hf
+      have hf := h.apply_basis_of_pow_apply_eq_smul hε
+      let E := h.basis.fixedEquivTorsionOfBasis (Equiv.refl _) _ f hf
       obtain ⟨a, haE⟩ : ∃ a : R, a = E ⟨x, hx'⟩ := ⟨_, rfl⟩
       have ha := (Submodule.mem_torsionBy_iff _ _).1 (E ⟨x, hx'⟩).property
-      have hE := (b.fixedEquivTorsionOfBasis_symm_apply (Equiv.refl _) _ f hf
+      have hE := (h.basis.fixedEquivTorsionOfBasis_symm_apply (Equiv.refl _) _ f hf
         (E ⟨x, hx'⟩)).symm.trans (congrArg Subtype.val (E.symm_apply_apply ⟨x, hx'⟩))
       rw [← haE] at hE
       rw [← haE, Fin.prod_snoc, Finset.prod_const_one, one_mul, smul_eq_mul] at ha
       refine ⟨a, by rw [← neg_sub, neg_mul, ha, neg_zero], ?_⟩
       rw [← Fin.sum_univ_eq_sum_range (fun i ↦ (f ^ i) v), Finset.smul_sum]
-      simpa [hb, Fin.partialProd_const] using hE
+      simpa [h.basis_eq_pow_apply, Fin.partialProd_const] using hE
   · rintro ⟨a, ha, rfl⟩
     rw [LinearMap.mem_ker, map_smul, f.one_sub_apply_sum_pow_apply, hε, ← zero_smul R v, ← ha,
       mul_comm, mul_smul, sub_smul, one_smul]

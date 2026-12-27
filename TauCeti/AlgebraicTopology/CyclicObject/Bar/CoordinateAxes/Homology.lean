@@ -99,7 +99,23 @@ variable {ω : Cycle ι} {n : ℕ}
 
 The simplices of `B(ω)` are written with `wordPart ω` in the results on tuples and with
 `wordPartCyclic ω` in the results on cyclic objects. The two agree up to unfolding, and the lemmas
-on the relation `IsTuple` pass from the first to the second. -/
+on the relation `IsTuple` pass from the first to the second, by the formulas
+`ConnesCyclicObject.toCyclicObject_obj_t_asHom` and `wordPartCyclic_σ` for the operators. -/
+
+/-- The degeneracies of `wordPartCyclic ω` are the action of those of the simplex category on
+`wordPart ω`. -/
+private lemma wordPartCyclic_σ (i : Fin (n + 1)) :
+    (wordPartCyclic ω).toSimplicial.σ i =
+      (wordPart ω).map (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op :=
+  SimplicialObject.σ_def _ i
+
+/-- A tuple of nonzero elements whose word has no two equal consecutive letters and fewer letters
+than the tuple has entries contains the entry `1`. -/
+private lemma exists_eq_one_of_length_lt {m : ℕ} {x : Fin m → CoordinateAxesMonoid ι}
+    (hx : ∀ i, x i ≠ 0) (h : (tupleWord x).IsChain (· ≠ ·)) (hm : (tupleWord x).length < m) :
+    ∃ i, x i = 1 := by
+  by_contra! h'
+  simp [length_tupleWord_eq_card hx h, h'] at hm
 
 /-- The simplex `z` of `B(ω)` is given by the tuple `x`. -/
 private def IsTuple (z : (wordPartCyclic ω).toSimplicial _⦋n⦌)
@@ -119,8 +135,9 @@ private lemma eq_iff (hz : IsTuple z x) (hz' : IsTuple z' x') (hx : ∀ i, x i �
   exact fun h ↦ not_exists.2 hx h.1
 
 private lemma t (hz : IsTuple z x) :
-    IsTuple (((wordPartCyclic ω).t n).asHom.toFun z) (x ∘ (finRotate (n + 1)).symm) :=
-  (congrFun (congrArg Pointed.Hom.toFun
+    IsTuple (((wordPartCyclic ω).t n).asHom.toFun z) (x ∘ (finRotate (n + 1)).symm) := by
+  rw [ConnesCyclicObject.toCyclicObject_obj_t_asHom]
+  exact (congrFun (congrArg Pointed.Hom.toFun
     ((wordPartι ω).naturality (CyclicCategory.τ n).op)) z).trans
       ((congrArg _ hz).trans (map_τ_mk x))
 
@@ -134,15 +151,17 @@ private lemma iterate_t (hz : IsTuple z x) (j : ℕ) :
     exact ih.t
 
 private lemma σ (hz : IsTuple z x) (i : Fin (n + 1)) :
-    IsTuple (((wordPartCyclic ω).toSimplicial.σ i).toFun z) (i.succ.insertNth 1 x) :=
-  (congrFun (congrArg Pointed.Hom.toFun ((wordPartι ω).naturality
+    IsTuple (((wordPartCyclic ω).toSimplicial.σ i).toFun z) (i.succ.insertNth 1 x) := by
+  rw [wordPartCyclic_σ]
+  exact (congrFun (congrArg Pointed.Hom.toFun ((wordPartι ω).naturality
     (CyclicCategory.fromSimplex.map (SimplexCategory.σ i)).op)) z).trans
       ((congrArg _ hz).trans (map_σ_mk i x))
 
 private lemma exists_σ_eq {z : (wordPartCyclic ω).toSimplicial _⦋n + 1⦌}
     {x : Fin (n + 2) → CoordinateAxesMonoid ι} (hz : IsTuple z x) {i : Fin (n + 1)}
-    (hi : x i.succ = 1) : ∃ y, ((wordPartCyclic ω).toSimplicial.σ i).toFun y = z :=
-  exists_traceWeightPart_map_σ_eq hz hi
+    (hi : x i.succ = 1) : ∃ y, ((wordPartCyclic ω).toSimplicial.σ i).toFun y = z := by
+  rw [wordPartCyclic_σ]
+  exact exists_traceWeightPart_map_σ_eq hz hi
 
 variable (z) in
 private lemma exists_isTuple : ∃ x, IsTuple z x :=
@@ -192,12 +211,9 @@ lemma exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq (hω : ω.Chain (· ≠ 
   by_cases hl : x (Fin.last (n + 1)) = 1
   · obtain ⟨y, rfl⟩ := hwx.exists_σ_eq (i := Fin.last n) hl
     exact .inl ⟨y, CyclicObject.extraDegeneracy_toFun _ y⟩
-  · obtain ⟨j, hj⟩ : ∃ j, x j = 1 := by
-      by_contra! h
-      rw [← hxω, Cycle.length_coe, length_tupleWord_eq_card hx
-        (List.isChain_append_self_iff.2 (hxω ▸ hω)).left_of_append, Finset.filter_true_of_mem
-          fun i _ ↦ h i, Finset.card_univ, Fintype.card_fin] at hn
-      simp at hn
+  · obtain ⟨j, hj⟩ := exists_eq_one_of_length_lt hx
+      (List.isChain_append_self_iff.2 (hxω ▸ hω)).left_of_append
+      (by rw [← Cycle.length_coe, hxω, hn]; exact Nat.lt_succ_self _)
     obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 fun h ↦ hl (h ▸ hj)
     exact .inr ⟨i, hwx.t.exists_σ_eq (by rwa [Function.comp_apply, Fin.finRotate_symm_succ])⟩
 
@@ -350,8 +366,9 @@ theorem quasiIso_wordPartHom : MixedComplex.quasiIso _ (wordPartHom w hn k hω h
     (fun _ hz ↦ exists_iterate_t_wordPartCyclic_eq hω hn (wordSimplex_ne_point w hn) hz)
     (exists_wordPartCyclic_extraDegeneracy_eq_or_σ_eq hω hn)
     (eq_point_of_wordPartCyclic_extraDegeneracy_eq_σ hω hn)
-    -- The degeneracies of `wordPartCyclic ω` are those of `wordPart ω` by definition.
-    (fun m hm z ↦ exists_wordPart_map_σ_eq (n := m) (by rw [Cycle.length_coe]; omega) z)
+    (fun m hm z ↦ by
+      simp only [wordPartCyclic_σ]
+      exact exists_wordPart_map_σ_eq (n := m) (by rw [Cycle.length_coe]; omega) z)
     ((minimalPeriod_t_wordSimplex w hn).trans hs) hi
 
 /-- The reduced homology of `B(ω)` is that of the two-term mixed complex of `wordPartHom`. -/
