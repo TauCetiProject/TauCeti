@@ -17,7 +17,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
 -- `Matrix.GeneralLinearGroup.map_neg`: reduction commutes with negation.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
--- `Matrix.GeneralLinearGroup.map_zmod_castHom_surjective`: reduction is surjective.
+-- Lifting along the reduction, also with a prescribed determinant.
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
 -- The indices of `Γ₀(N)` and `Γ₁(N)` in `SL(2, ℤ)`, and strong approximation for `SL₂`.
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
@@ -75,8 +76,6 @@ projective index (`Subgroup.projectiveIndex_pointwise_smul`) and the same determ
   their indices.
 * `TauCeti.projectiveIndex_GL2Borel_zmod_prime`, `TauCeti.two_mul_projectiveIndex_GL2Gamma1_zmod`:
   their projective indices; `TauCeti.two_mul_projectiveIndex_GL2Mirabolic_zmod` for `Γ₁^μ(N)`.
-* `TauCeti.GL2.exists_map_castHom_eq_and_det_eq`: an element of `GL₂(ℤ / n)` lifts to
-  `GL₂(ℤ / m)`, for `n ∣ m`, with any prescribed determinant lifting its own.
 * `TauCeti.GL2.projectiveIndex_comap_map_castHom`, `TauCeti.GL2.map_det_comap_map_castHom`: the
   projective index and the determinant image of a level pulled back to a multiple modulus.
 
@@ -219,29 +218,6 @@ section ChangeOfLevel
 
 variable {m n : ℕ} (h : n ∣ m)
 
-/-- **Lifting with a prescribed determinant.** An element `g` of `GL₂(ℤ / n)` lifts to an element
-of `GL₂(ℤ / m)` with any prescribed determinant `u` reducing to `det g`. Write `g` as an element of
-`SL₂(ℤ / n)` times `!![det g, 0; 0, 1]`; the first factor lifts through `SL(2, ℤ)` by strong
-approximation, and the second lifts to `!![u, 0; 0, 1]`. -/
-theorem exists_map_castHom_eq_and_det_eq (g : GL (Fin 2) (ZMod n)) {u : (ZMod m)ˣ}
-    (hu : ZMod.unitsMap h u = GeneralLinearGroup.det g) :
-    ∃ g' : GL (Fin 2) (ZMod m),
-      GeneralLinearGroup.map (ZMod.castHom h (ZMod n)) g' = g ∧ GeneralLinearGroup.det g' = u := by
-  set f := GeneralLinearGroup.map (n := Fin 2) (ZMod.castHom h (ZMod n))
-  have hD (v : (ZMod m)ˣ) : f (GL2Borel.mk v 1 0) = GL2Borel.mk (ZMod.unitsMap h v) 1 0 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [f, GeneralLinearGroup.map_apply, ZMod.unitsMap_def, -ZMod.castHom_apply]
-  -- The determinant-one factor `s = g * !![det g, 0; 0, 1]⁻¹` lifts through `SL(2, ℤ)`.
-  set s := g * (GL2Borel.mk (GeneralLinearGroup.det g) 1 0)⁻¹ with hs
-  have hs1 : s ∈ (GeneralLinearGroup.det : GL (Fin 2) (ZMod n) →* _).ker := by
-    simp [hs]
-  obtain ⟨γ, hγ⟩ := (range_mapGL_zmod n).ge hs1
-  have hγ' : f (mapGL (ZMod m) γ) = s := by
-    rw [← hγ, map_mapGL_int]
-  refine ⟨mapGL (ZMod m) γ * GL2Borel.mk u 1 0, ?_, by simp⟩
-  rw [map_mul, hD, hu, hγ', hs, inv_mul_cancel_right]
-
 /-- **Change of level preserves the projective index**: the preimage in `GL₂(ℤ / m)` of a level
 `H` of `GL₂(ℤ / n)` has the projective index of `H`, for `n ∣ m` and `m ≠ 0`. The same holds for
 the index, by `Subgroup.index_comap_of_surjective` and
@@ -264,7 +240,8 @@ theorem map_det_comap_map_castHom (H : Subgroup (GL (Fin 2) (ZMod n))) :
   · rintro ⟨g, hg, rfl⟩
     exact ⟨_, hg, by rw [GeneralLinearGroup.map_det, ZMod.unitsMap_def]⟩
   · rintro ⟨g, hg, hgu⟩
-    obtain ⟨g', hg', hdet⟩ := exists_map_castHom_eq_and_det_eq h g hgu.symm
+    obtain ⟨g', hg', hdet⟩ := GeneralLinearGroup.exists_map_eq_and_det_eq _
+      (SpecialLinearGroup.map_zmod_castHom_surjective h) g hgu.symm
     exact ⟨g', hg' ▸ hg, hdet⟩
 
 end ChangeOfLevel

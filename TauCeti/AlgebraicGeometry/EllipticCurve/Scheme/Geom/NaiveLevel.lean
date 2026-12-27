@@ -618,10 +618,8 @@ end SepClosed
 `φ : (ℤ/Nℤ)² →* E(S)` be injective on every fibre, for `N ≠ 0`, and let `ψ : A →* E(S)` be a
 homomorphism from a finite group with values killed by `N`. Near every point of `S`, the points
 `ψ a` are combinations of the basis `φ` with constant coefficients: `ψ = φ ∘ χ` for a homomorphism
-`χ : A →* (ℤ/Nℤ)²`. In the geometric fibre this is because `φ` is a basis of the `N`-torsion, and
-two points killed by `N`, which is invertible on `S`, agree on an open subset. For `N = 0` this
-fails: over a field, two independent points of infinite order define `φ : ℤ² →* E(S)`, and a point
-of order `2` is not a combination of them. -/
+`χ : A →* (ℤ/Nℤ)²`. For `N = 0` this fails: over a field, two independent points of infinite order
+define `φ : ℤ² →* E(S)`, and a point of order `2` is not a combination of them. -/
 theorem IsFiberwiseInjective.exists_opens_ι_comp_eq {N : ℕ} [NeZero N]
     {φ : Multiplicative (ZMod N × ZMod N) →* (𝟙_ (Over S) ⟶ Over.mk E.structureMap)}
     (hφ : E.IsFiberwiseInjective φ) {A : Type*} [Group A] [Finite A]

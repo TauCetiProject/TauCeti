@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.Module.ZMod
 public import Mathlib.LinearAlgebra.Basis.Fin
-public import TauCeti.Data.ZMod.MulCastHom
+public import TauCeti.Data.ZMod.MulCastHom.Prod
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 import TauCeti.Algebra.Module.ZMod.Exponent
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.GeneratingTuples
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 
 /-!
 # `GL₂(ℤ/Nℤ)` is the automorphism group of `(ℤ/Nℤ)²`
@@ -37,13 +37,12 @@ row action `(A, B) g = (aA + cB, bA + dB)` above.
 
 For `N ≠ 0`, the group `GL₂(ℤ/Nℤ)` acts transitively on the embeddings of `ℤ/Nℤ`, and on those of
 `(ℤ/mℤ)²` for `m ∣ N`, into `(ℤ/Nℤ)²`. The stabiliser of the standard embedding of `(ℤ/mℤ)²`,
-multiplication by `N/m`, consists of the matrices congruent to the identity modulo `m`.
+multiplication by `N/m` (`TauCeti.zmodProdMulCastHom`), consists of the matrices congruent to the
+identity modulo `m`.
 
 ## Main definitions
 
 * `TauCeti.zmodProdMulAutEquiv N`: the group isomorphism `GL₂(ℤ/Nℤ) ≃* Aut((ℤ/Nℤ)²)`.
-* `TauCeti.zmodProdMulCastHom k h`: multiplication by `k`, as a homomorphism from `(ℤ/mℤ)²` to
-  `(ℤ/nℤ)²` for `m * k = n`.
 
 ## Main results
 
@@ -135,39 +134,6 @@ section MulCast
 
 variable {m n k : ℕ} (h : m * k = n)
 
-variable (k) in
-/-- **Multiplication by `k`** as a homomorphism `(ℤ/mℤ)² → (ℤ/nℤ)²`, for `m * k = n`: the map
-`ZMod.mulCastHom` on both coordinates. -/
-def zmodProdMulCastHom : Multiplicative (ZMod m × ZMod m) →* Multiplicative (ZMod n × ZMod n) :=
-  AddMonoidHom.toMultiplicative ((ZMod.mulCastHom k h).prodMap (ZMod.mulCastHom k h))
-
-/-- Multiplication by `k` sends `(x, y)` to `(k x, k y)`. -/
-@[simp]
-theorem zmodProdMulCastHom_ofAdd (x y : ZMod m) :
-    zmodProdMulCastHom k h (.ofAdd (x, y)) =
-      .ofAdd (ZMod.mulCastHom k h x, ZMod.mulCastHom k h y) :=
-  (rfl)
-
-/-- Multiplication by `k ≠ 0` embeds `(ℤ/mℤ)²` into `(ℤ/nℤ)²`. -/
-theorem zmodProdMulCastHom_injective (hk : k ≠ 0) : Function.Injective (zmodProdMulCastHom k h) :=
-  (ZMod.mulCastHom_injective k h hk).prodMap (ZMod.mulCastHom_injective k h hk)
-
-/-- Multiplication by `1` is the identity. -/
-@[simp]
-theorem zmodProdMulCastHom_one : zmodProdMulCastHom 1 (mul_one m) = MonoidHom.id _ :=
-  MonoidHom.ext fun x ↦ by
-    obtain ⟨⟨x, y⟩, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp
-
-/-- Multiplication by `k` and then by `k'` is multiplication by `k * k'`. -/
-theorem zmodProdMulCastHom_comp_zmodProdMulCastHom {n' k' : ℕ} (h' : n * k' = n')
-    (h'' : m * (k * k') = n') :
-    (zmodProdMulCastHom k' h').comp (zmodProdMulCastHom k h) = zmodProdMulCastHom (k * k') h'' :=
-  MonoidHom.ext fun x ↦ by
-    obtain ⟨⟨x, y⟩, rfl⟩ := Multiplicative.ofAdd.surjective x
-    simp only [MonoidHom.comp_apply, zmodProdMulCastHom_ofAdd,
-      ZMod.mulCastHom_mulCastHom k h k' h' h'']
-
 /-- Multiplication by `k` carries the action of the reduction of `g` modulo `m` to that of `g`. -/
 theorem zmodProdMulAutEquiv_comp_zmodProdMulCastHom (g : GL (Fin 2) (ZMod n)) :
     (zmodProdMulAutEquiv n g).toMonoidHom.comp (zmodProdMulCastHom k h) =
@@ -187,21 +153,6 @@ theorem zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq_iff (hk : k ≠ 0) {g : G
   exact MonoidHom.cancel_left (g := zmodProdMulCastHom k h) (f₂ := .id _)
     (zmodProdMulCastHom_injective h hk)
 
-/-- For `n = m * k ≠ 0`, the elements of `(ℤ/nℤ)²` killed by `m` are the multiples of `k`. -/
-theorem mem_range_zmodProdMulCastHom_iff [NeZero n] {z : Multiplicative (ZMod n × ZMod n)} :
-    z ∈ (zmodProdMulCastHom k h).range ↔ z ^ m = 1 := by
-  have hm : m ≠ 0 := left_ne_zero_of_mul (h ▸ NeZero.ne n)
-  have key (y : ZMod n) : (∃ x, ZMod.mulCastHom k h x = y) ↔ m • y = 0 := by
-    rw [nsmul_eq_mul, ZMod.natCast_mul_eq_zero_iff k h hm]
-    exact (ZMod.exact_mulCastHom_castHom k h y).symm
-  obtain ⟨⟨a, b⟩, rfl⟩ := Multiplicative.ofAdd.surjective z
-  rw [← ofAdd_nsmul, ofAdd_eq_one, Prod.smul_mk, Prod.mk_eq_zero, ← key, ← key]
-  constructor
-  · rintro ⟨x, hx⟩
-    exact ⟨⟨_, congrArg (·.toAdd.1) hx⟩, ⟨_, congrArg (·.toAdd.2) hx⟩⟩
-  · rintro ⟨⟨x, rfl⟩, ⟨y, rfl⟩⟩
-    exact ⟨.ofAdd (x, y), zmodProdMulCastHom_ofAdd h x y⟩
-
 /-- **`GL₂(ℤ/nℤ)` acts transitively on the embeddings of `(ℤ/mℤ)²` into `(ℤ/nℤ)²`** for
 `n = m * k ≠ 0`: every injective homomorphism is multiplication by `k` followed by an invertible
 matrix. It takes values in the multiples of `k`, so it is multiplication by `k` after an
@@ -214,7 +165,8 @@ theorem exists_zmodProdMulAutEquiv_comp_zmodProdMulCastHom_eq [NeZero n]
   have hk : k ≠ 0 := right_ne_zero_of_mul (h ▸ NeZero.ne n)
   have : NeZero m := ⟨left_ne_zero_of_mul (h ▸ NeZero.ne n)⟩
   have hrange (a) : χ a ∈ (zmodProdMulCastHom k h).range := by
-    rw [mem_range_zmodProdMulCastHom_iff, ← map_pow, a.pow_eq_one_of_module_zmod, map_one]
+    rw [mem_range_zmodProdMulCastHom_iff h (NeZero.ne m), ← map_pow, a.pow_eq_one_of_module_zmod,
+      map_one]
   let e := MonoidHom.ofInjective (zmodProdMulCastHom_injective h hk)
   let χ' := e.symm.toMonoidHom.comp (χ.codRestrict _ hrange)
   have hχ' : (zmodProdMulCastHom k h).comp χ' = χ :=

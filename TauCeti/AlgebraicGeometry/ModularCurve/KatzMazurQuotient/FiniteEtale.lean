@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Basic
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
+import TauCeti.AlgebraicGeometry.ModularCurve.Ell.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Lifts
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Sheaf
@@ -71,31 +72,7 @@ open CategoryTheory Limits Opposite AlgebraicGeometry
 
 universe u v
 
-namespace TauCeti.AlgebraicGeometry
-
-/-- **Coverings can be refined locally.** Let `p` be a condition on the arrows of `Ell/B` to
-`X = (E/S)`. If, for every arrow `f : Y ⟶ X` over a member of an fppf covering of `S`, the arrows
-`g ≫ f` satisfy `p` for all `g` over the members of an fppf covering of the base of `Y`, then `p`
-holds for all arrows over the members of a single fppf covering of `S`. -/
-theorem EllObj.exists_mem_fppfTopology_of_forall_exists {B : Scheme.{u}} {X : EllObj B}
-    {p : ∀ ⦃Y : EllObj B⦄, (Y ⟶ X) → Prop} {R : Sieve X.base} (hR : R ∈ Scheme.fppfTopology X.base)
-    (h : ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R f.base → ∃ R' ∈ Scheme.fppfTopology Y.base,
-      ∀ ⦃Z : EllObj B⦄ (g : Z ⟶ Y), R' g.base → p (g ≫ f)) :
-    ∃ R' ∈ Scheme.fppfTopology X.base, ∀ ⦃Y : EllObj B⦄ (f : Y ⟶ X), R' f.base → p f := by
-  choose R' hR' hp using fun T (k : T ⟶ X.base) (hk : R k) ↦
-    h (X.baseChangeFunctorHom (Over.mk k)) (by rwa [EllObj.baseChangeFunctorHom_base])
-  refine ⟨Sieve.bind R fun T k hk ↦ R' T k hk, GrothendieckTopology.bind_covering _ hR
-    fun T k hk ↦ hR' T k hk, fun Y f hf ↦ ?_⟩
-  obtain ⟨T, g, k, hk, hg, hgk⟩ := hf
-  -- the base of the base change of `X` along `k` is `T` by definition
-  let g' : Y.base ⟶ (X.baseChangeFunctor.obj (Over.mk k)).base := g
-  have hg' : g' ≫ (X.baseChangeFunctorHom (Over.mk k)).base = f.base := by
-    rw [EllObj.baseChangeFunctorHom_base]
-    exact hgk
-  rw [← EllObj.Hom.lift_comp (X.baseChangeFunctorHom (Over.mk k)) f g' hg']
-  exact hp T k hk _ (by rw [EllObj.Hom.lift_base]; exact hg)
-
-namespace ModuliProblem
+namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {P Q : ModuliProblem B} {G : Type v} [Group G]
 
@@ -431,6 +408,4 @@ theorem exists_isFinite_etale_surjective_app_eq {X : EllObj B} (q : Q.obj (op X)
 
 end IsFppfQuotient
 
-end ModuliProblem
-
-end TauCeti.AlgebraicGeometry
+end TauCeti.AlgebraicGeometry.ModuliProblem

@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.QuotientRing
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import Mathlib.Data.ZMod.Units
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 
 /-!
 # Prime-power decomposition and reduction of `SL(n, ℤ/Nℤ)`
@@ -17,8 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 This file develops the prime-power decomposition
 `SL(n, ℤ/Nℤ) ≃* ∀ p : N.primeFactors, SL(n, ℤ/p^{v_p(N)}ℤ)` for `N ≠ 0` and surjectivity of
 the reduction map `SL(n, ℤ/Nℤ) →* SL(n, ℤ/Mℤ)` whenever `M ∣ N` (exact cardinalities live in
-`TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card`). As units also lift, the reduction map
-`GL(n, ℤ/Nℤ) →* GL(n, ℤ/Mℤ)` is surjective for `N ≠ 0`.
+`TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Card`).
 
 The `p`-group/solvability structure of congruence kernels is in
 `TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.CongruenceKernel`, signed-quotient orders
@@ -79,13 +75,3 @@ theorem map_zmod_castHom_surjective {n : Type*} [Fintype n] [DecidableEq n] {M N
       (Int.castRingHom (ZMod M))]
 
 end Matrix.SpecialLinearGroup
-
-/-- **Surjectivity of reduction modulo a divisor**: whenever `M ∣ N` and `N ≠ 0`, the natural
-reduction `GL(n, ℤ/Nℤ) →* GL(n, ℤ/Mℤ)` is surjective. For `N = 0` this can fail: an invertible
-integral matrix has determinant `±1`, so for nonempty `n` the image of `GL(n, ℤ)` in `GL(n, ℤ/5ℤ)`
-contains no matrix of determinant `2`. -/
-theorem Matrix.GeneralLinearGroup.map_zmod_castHom_surjective {n : Type*} [Fintype n]
-    [DecidableEq n] {M N : ℕ} [NeZero N] (h : M ∣ N) :
-    Function.Surjective (GeneralLinearGroup.map (n := n) (ZMod.castHom h (ZMod M))) :=
-  map_surjective_of_units_map _ (ZMod.unitsMap_surjective h)
-    (SpecialLinearGroup.map_zmod_castHom_surjective h)
