@@ -15,6 +15,7 @@ public import TauCeti.Topology.ConnectedComponents
 import Mathlib.Data.Fintype.Pigeonhole
 import Mathlib.Topology.Connected.Clopen
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Connectedness of topological groups
@@ -302,9 +303,8 @@ theorem _root_.Subgroup.isClosed_ambientConnectedComponentOfOne {H : Subgroup G}
 @[to_additive]
 theorem _root_.Subgroup.isCompact_ambientConnectedComponentOfOne {H : Subgroup G}
     (hH : IsCompact (H : Set G)) : IsCompact (H.ambientConnectedComponentOfOne : Set G) := by
-  have : CompactSpace H := isCompact_iff_compactSpace.mp hH
-  rw [Subgroup.coe_ambientConnectedComponentOfOne, connectedComponentIn_eq_image H.one_mem]
-  exact isClosed_connectedComponent.isCompact.image continuous_subtypeVal
+  rw [Subgroup.coe_ambientConnectedComponentOfOne]
+  exact hH.connectedComponentIn 1
 
 /-- A continuous self-map of `G` that maps a subgroup `H` into itself and fixes `1` maps the
 identity component of `H` into itself. -/

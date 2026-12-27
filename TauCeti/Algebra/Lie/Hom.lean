@@ -63,6 +63,10 @@ theorem symm_ofLieHoms (f : L →ₗ⁅R⁆ M) (g : M →ₗ⁅R⁆ L) (h₁ h�
     (ofLieHoms f g h₁ h₂).symm = ofLieHoms g f h₂ h₁ := by
   ext x; rfl
 
+/-- Forgetting the bracket commutes with taking inverses. -/
+theorem toLinearEquiv_symm (e : L ≃ₗ⁅R⁆ M) : e.symm.toLinearEquiv = e.toLinearEquiv.symm :=
+  LinearEquiv.ext fun x ↦ (e.toLinearEquiv.eq_symm_apply).2 (e.apply_symm_apply x)
+
 variable {f : L →ₗ⁅R⁆ L} {g : M →ₗ⁅R⁆ M} {k : N →ₗ⁅R⁆ N}
 
 /-- The inverse of an intertwining equivalence intertwines in the opposite direction. -/

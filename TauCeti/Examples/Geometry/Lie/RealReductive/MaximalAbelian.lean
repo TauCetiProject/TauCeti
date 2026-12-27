@@ -170,8 +170,8 @@ theorem map_Ad_rotation_span_S :
     (Submodule.span ℝ {S}).map
       (Ad (I := 𝓘(ℝ, Model (Fin 2) ℝ)) (rotation (π / 4))).toLinearEquiv.toLinearMap =
         diagonalSubspace 1 := by
-  rw [Submodule.map_span, Set.image_singleton, diagonalSubspace_eq_span]
-  exact congrArg (fun Y ↦ Submodule.span ℝ {Y}) Ad_rotation_pi_div_four_S
+  rw [Submodule.map_span, Set.image_singleton, diagonalSubspace_eq_span,
+    LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, Ad_rotation_pi_div_four_S]
 
 /-- **`exp (c (X + dθ X))` is `rotation c`.** -/
 theorem lieExp_smul_X_add (c : ℝ) :

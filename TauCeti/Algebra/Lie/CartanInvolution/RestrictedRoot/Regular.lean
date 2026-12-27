@@ -43,8 +43,9 @@ abelian subspaces of `𝔭` to the statement that every element of `𝔭` is `K_
 * `LieEquiv.IsReductiveCartanInvolution.ker_ad_inf_cartanP_eq`: for `𝔞` maximal abelian in `𝔭` and
   `H` regular, `Z_𝔭(H) = 𝔞`; `LieEquiv.IsReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq`
   gives such an `H`.
-* `LieEquiv.IsCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq`: an abelian
-  subspace of `𝔭` is maximal exactly when it is the centralizer in `𝔭` of one of its elements.
+* `LieEquiv.IsReductiveCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq`: an
+  abelian subspace of `𝔭` is maximal exactly when it is the centralizer in `𝔭` of one of its
+  elements.
 * `LieEquiv.exists_eq_setOf_restrictedRoots_pos_iff`: the sets of restricted roots positive at a
   regular element are the choices of one of `λ`, `-λ` for every `λ ∈ Σ` whose closed chamber
   spans `𝔞`.
@@ -163,20 +164,18 @@ theorem exists_ker_ad_inf_cartanP_eq (hθ : θ.IsReductiveCartanInvolution)
   obtain ⟨H, hH⟩ := 𝔞.exists_forall_restrictedRoots_apply_ne_zero
   exact ⟨H, H.property, hθ.ker_ad_inf_cartanP_eq h𝔞 hH⟩
 
-end IsReductiveCartanInvolution
-
-/-- **Maximal abelian subspaces of `𝔭` are centralizers.** For a Cartan involution `θ`, a
-submodule `𝔞` is maximal abelian in `𝔭` exactly when it is an abelian subspace of `𝔭` equal to
-the centralizer in `𝔭` of one of its elements. -/
-theorem IsCartanInvolution.isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq {L : Type*}
-    [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} (hθ : θ.IsCartanInvolution)
-    {𝔞 : Submodule ℝ L} :
+/-- **Maximal abelian subspaces of `𝔭` are centralizers.** For a reductive Cartan involution `θ` of
+a finite-dimensional real Lie algebra, a submodule `𝔞` is maximal abelian in `𝔭` exactly when it is
+an abelian subspace of `𝔭` equal to the centralizer in `𝔭` of one of its elements. -/
+theorem isMaximalAbelianInP_iff_exists_ker_ad_inf_cartanP_eq
+    (hθ : θ.IsReductiveCartanInvolution) :
     θ.IsMaximalAbelianInP 𝔞 ↔ (𝔞 ≤ θ.cartanP ∧ ∀ x ∈ 𝔞, ∀ y ∈ 𝔞, ⁅x, y⁆ = 0) ∧
       ∃ H ∈ 𝔞, LinearMap.ker (ad ℝ L H) ⊓ θ.cartanP = 𝔞 :=
-  have := hθ.finiteDimensional
   ⟨fun h𝔞 ↦ ⟨⟨h𝔞.le_cartanP, fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy⟩,
-    hθ.isReductiveCartanInvolution.exists_ker_ad_inf_cartanP_eq h𝔞⟩,
+    hθ.exists_ker_ad_inf_cartanP_eq h𝔞⟩,
     fun ⟨⟨h𝔞, hab⟩, _, hH𝔞, hH⟩ ↦ isMaximalAbelianInP_of_ker_ad_inf_cartanP_le h𝔞 hab hH𝔞 hH.le⟩
+
+end IsReductiveCartanInvolution
 
 /-- **Two descriptions of a positive system.** Let `𝔞` be a subspace of the `-1`-eigenspace `𝔭` of
 an automorphism `θ` of a finite-dimensional Lie algebra over an ordered field. A set `P` of

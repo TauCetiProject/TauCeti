@@ -189,8 +189,7 @@ theorem isMaximalAbelianInP_comap_specialLinearDiagonal (r : ℕ)
   have h := (isMaximalAbelianInP_specialLinearDiagonal (r := r)).map
     (realSpecialLinearLieEquiv I (Fin (r + 1))).symm
   rw [← conj_realSpecialLinearLieEquiv_differential_specialLinear I, LieEquiv.symm_conj_conj] at h
-  rw [Submodule.map_equiv_eq_comap_symm] at h
-  exact h
+  rwa [LieEquiv.toLinearEquiv_symm, ← Submodule.comap_equiv_eq_map_symm] at h
 
 end CartanInvolution
 
