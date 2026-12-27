@@ -31,6 +31,7 @@ simple-coroot binomial `[Kⱼ; 0 choose m]`, taken in `vⱼ`, need not be one of
 
 * `braidOperator_mem_integralForm_iff`, `braidOperator_symm_mem_integralForm_iff`: `Tᵢ x`,
   respectively `Tᵢ⁻¹ x`, is in `U_A` if and only if `x` is.
+* `list_prod_map_braidOperator_mem_integralForm_iff`: the same for a word in the `Tᵢ`.
 * `map_braidOperator_integralForm`: `Tᵢ(U_A) = U_A`.
 
 ## References
@@ -111,6 +112,14 @@ theorem braidOperator_symm_mem_integralForm (i : ι)
     braidOperator hgen i x ∈ integralForm D K ↔ x ∈ integralForm D K :=
   ⟨fun h => by simpa using braidOperator_symm_mem_integralForm hgen i h,
     braidOperator_mem_integralForm hgen i⟩
+
+/-- A word in the braid operators maps `x` into `U_A` if and only if `x` is in `U_A`. -/
+theorem list_prod_map_braidOperator_mem_integralForm_iff (w : List ι)
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} :
+    (w.map (braidOperator hgen)).prod x ∈ integralForm D K ↔ x ∈ integralForm D K := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simpa [AlgEquiv.mul_apply] using ih
 
 /-- `Tᵢ⁻¹ x` is in `U_A` if and only if `x` is. -/
 @[simp] theorem braidOperator_symm_mem_integralForm_iff (i : ι)
