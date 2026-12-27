@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
 
 /-!
@@ -94,21 +95,20 @@ theorem not_isStoppingTime_firstPassageBelow_canonicalFiltration :
     ¬IsStoppingTime (canonicalFiltration ℝ) (firstPassageBelow 1) := by
   intro h
   have h1 := h.measurableSet_le 1
-  rw [canonicalFiltration_eq_comap, MeasurableSpace.measurableSet_comap] at h1
-  obtain ⟨B, -, hB⟩ := h1
-  -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
-  have hmem (x : Cadlag ℝ) :
-      (fun s : Set.Iic (1 : ℝ≥0) ↦ x s) ∈ B ↔ firstPassageBelow 1 x ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
-    Set.ext_iff.1 hB x
+  rw [canonicalFiltration_eq_comap] at h1
   -- The two paths have the same restriction to `[0, 1]`.
   have hrestrict : (fun s : Set.Iic (1 : ℝ≥0) ↦ descendingPath s) =
       fun s : Set.Iic (1 : ℝ≥0) ↦ stop 1 descendingPath s := by
     ext ⟨s, hs⟩
     rw [stop_apply, min_eq_left (Set.mem_Iic.1 hs)]
-  have hle := (hmem descendingPath).2 (by simp [firstPassageBelow_descendingPath])
+  -- Stopping times take values in `WithTop ℝ≥0`, which is `ℝ≥0∞` by definition.
+  have hdesc : firstPassageBelow 1 descendingPath ≤ ((1 : ℝ≥0) : ℝ≥0∞) := by
+    simp [firstPassageBelow_descendingPath]
+  have hle : firstPassageBelow 1 (stop 1 descendingPath) ≤ ((1 : ℝ≥0) : ℝ≥0∞) :=
+    h1.preimage_singleton_subset_of_comap hdesc hrestrict.symm
   -- The stopped path never passes strictly below `-1`.
   have htop : firstPassageBelow 1 (stop 1 descendingPath) = ⊤ := by simp
-  rw [hrestrict, hmem, htop] at hle
+  rw [htop] at hle
   exact ENNReal.coe_ne_top (top_le_iff.1 hle)
 
 end TauCeti.Examples.CadlagReflected
