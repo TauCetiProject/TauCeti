@@ -138,11 +138,14 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
       inv_hom_id := by
         have : i ≫ F.map p ≫ r = 𝟙 A := by simp [hpF, hir]
         simpa [← hqj] using this }
-  refine ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) ?_⟩⟩
-  -- `tripleMap` is unfolded because `tripleMap_obj_iso` leaves its image in the types of the
-  -- composites, where the category laws no longer match. The same holds in the next proof.
-  simpa [θ, α, hr, tripleMap] using
-    congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
+  have hθ : T'.map θ.hom ≫ σ.hom =
+      (e.inv.app P ≫ G.map α.hom ≫ e.hom.app Q) ≫ T'.map (𝟙 (F.obj Q)) := by
+    simpa [θ, α, hr] using
+      congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
+  -- The isomorphism of the image triple is replaced as a term, because rewriting it leaves the
+  -- image in the types of the composites, where the category laws no longer match.
+  exact ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) (hθ.trans
+    congr($(tripleMap_obj_iso_hom F G e ⟨P, Q, α⟩) ≫ T'.map (𝟙 (F.obj Q))).symm)⟩⟩
 
 variable [T.Additive] [EssentiallySmall.{w} C] [LocallySmall.{w} D]
 
@@ -157,8 +160,8 @@ theorem map_injective_of_fullyFaithful_patchingFunctor [HasZeroObject C]
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   obtain ⟨⟨P, Q, α⟩, γ, rfl, hγ⟩ := exists_eq_of_and_mapIso_eq_of_map_eq_zero hz
   have hα : G.map α.hom ≫ e.hom.app Q = e.hom.app P ≫ T'.map γ.hom := by
-    rw [← T'.mapIso_hom, hγ]
-    simp [tripleMap]
+    rw [← T'.mapIso_hom, hγ, tripleMap_obj_iso_hom]
+    simp
   -- The isomorphism `γ` patches with that of the triple to an isomorphism of `C`.
   let β : P ≅ Q := h.preimageIso (mkIso α γ hα)
   have hβ : T.mapIso β = α := Iso.ext <|

@@ -188,10 +188,8 @@ theorem smul_endOfPoint (σ : K ≃ₐ[k] K) (g : WithConv (H →ₐ[k] K)) (x :
     σ • endOfPoint M g.ofConv x =
       endOfPoint M (AlgHom.mapValue (σ : K →ₐ[k] K) g).ofConv (σ • x) := by
   have h := LinearMap.congr_fun (rTensor_comp_endOfPoint M (σ : K →ₐ[k] K) g.ofConv) x
-  have hσ (y : K ⊗[k] M) : (σ : K →ₐ[k] K).toLinearMap.rTensor M y = σ • y := by
-    rw [AlgEquiv.toAlgHom_toLinearMap, LinearMap.rTensor_def, ScalarAut.tensorProductMap_eq_smul]
-  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, hσ,
-    AlgHom.mapValue_apply, ofConv_toConv] using h
+  simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
+    ScalarAut.rTensor_toLinearMap_eq_smul, AlgHom.mapValue_apply, ofConv_toConv] using h
 
 /-- **Iterates of a twisted Frobenius.** The `n`-th iterate of the `σ`-semilinear map `x ↦ b (σ x)`
 of `K ⊗[k] M` is `x ↦ N_n(b) (σ ^ n x)`, where `N_n(b) = b σ(b) ⋯ σ^(n-1)(b)` is the twisted norm of

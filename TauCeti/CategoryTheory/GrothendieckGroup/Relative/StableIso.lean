@@ -201,8 +201,11 @@ theorem exists_eq_of_and_mapIso_eq_of_map_eq_zero [T'.Full] {F : C ⥤ C'} {G : 
   obtain ⟨S, S', ⟨g⟩⟩ := hz
   -- Add an identity triple of `C` whose image contains the stabilizer `S` as a summand.
   obtain ⟨R, P, ⟨f⟩⟩ := Functor.IsSummandDense.exists_biprod_iso F S
+  have hf : T'.map f.inv ≫ 𝟙 (T'.obj (S ⊞ R)) =
+      (e.inv.app P ≫ G.map (𝟙 (T.obj P)) ≫ e.hom.app P) ≫ T'.map f.inv := by simp
   let i : (tripleMap F G e).obj ⟨P, P, Iso.refl _⟩ ≅ ⟨S ⊞ R, S ⊞ R, Iso.refl _⟩ :=
-    mkIso f.symm f.symm (by simp [tripleMap])
+    mkIso f.symm f.symm (hf.trans
+      congr($(tripleMap_obj_iso_hom F G e ⟨P, P, Iso.refl _⟩) ≫ T'.map f.inv).symm)
   obtain ⟨γ, hγ⟩ := exists_mapIso_eq_iso_of_iso_refl <|
     tripleMapTripleBiprodIso F G e x ⟨P, P, Iso.refl _⟩ ≪≫ tripleBiprodMapIso (Iso.refl _) i ≪≫
       (tripleBiprodReflAssoc _ S R).symm ≪≫ tripleBiprodMapIso g (Iso.refl _) ≪≫
