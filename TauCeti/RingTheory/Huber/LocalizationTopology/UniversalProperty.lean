@@ -29,9 +29,9 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 * `map_mul_mem_of_mem_span`: the bound for an additive map on generators
   extends to their span over the ring of definition.
-* `continuous_of_forall_exists_pow_mul_locSubring_mem`: the resulting continuity criterion
-  for additive maps.
-
+* `continuous_of_forall_exists_pow_mul_locSubring_mem`: an additive map out of `Aₛ` is continuous
+  if for each open additive subgroup `G` it sends `x · b` into `G` for all `x ∈ D` and
+  `b ∈ Iᵐ` for some `m`.
 * `continuous_of_continuous_algebraMap_of_isBounded_submonoidClosure`: a sufficient criterion for
   a ring homomorphism out of `Aₛ` to be continuous, for an arbitrary numerator set. The converse
   is not proved here.
@@ -47,10 +47,13 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Provenance
 
-The declarations here other than `locTopology_congr_pairOfDefinition` and the two
+The declarations here other than `map_mul_mem_of_mem_span`, `locTopology_congr_pairOfDefinition`
+and the two
 `…_of_isBounded_submonoidClosure` forms for an arbitrary numerator set are relocated from the
 AINTLIB port recorded in `LocalizationTopology.Basic`; see that module's Provenance section for
 the source file and commit.
+
+The continuity criterion is generalized here from ring homomorphisms to additive maps.
 
 ## References
 
@@ -119,9 +122,10 @@ theorem map_mul_mem_of_mem_span {B : Type*} [AddGroup B] (P : PairOfDefinition A
     rw [e]
     exact hx (a * b) (Ideal.mul_mem_left _ a hb)
 
-/-- The same statement with `A₀` replaced by all of `D = A₀[T/s]`, for an arbitrary numerator
-set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`. Every element of `D` is
-an `A₀`-linear combination of products of fractions, so `x · b` with `b ∈ Iᵐ` is a sum of terms
+/-- The statement of `exists_pow_mul_algebraMap_mem` with `A₀` replaced by all of `D = A₀[T/s]`,
+for a numerator set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`.
+Every element of `D` is an `A₀`-linear combination of products of fractions, so `x · b` with
+`b ∈ Iᵐ` is a sum of terms
 `(a · b) · μ` with `a ∈ A₀` and `μ` a product of fractions, and `f` sends each to a product of an
 element close to zero with an element of `M`. -/
 private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
@@ -150,7 +154,7 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
   clear hx
   refine map_mul_mem_of_mem_span P f.toAddMonoidHom G.toAddSubgroup ?_ hx'
   intro μ hμmem b hb
-  change f _ ∈ G
+  rw [OpenAddSubgroup.mem_toAddSubgroup, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
   rw [mul_comm, map_mul]
   have hb' := hm 1 (Subring.one_mem _) b hb
   rw [one_mul] at hb'
