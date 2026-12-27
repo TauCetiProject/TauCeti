@@ -114,7 +114,7 @@ theorem conjAct_inl (m : M) : S.conjAct (S.inl m) = 1 := by
 quotient. -/
 theorem conjAct_eq_of_rightHom_eq {e e' : E} (h : S.rightHom e = S.rightHom e') :
     S.conjAct e = S.conjAct e' := by
-  obtain ⟨m, rfl⟩ := GroupExtension.exists_eq_inl_mul_of_rightHom_eq h
+  obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
   rw [map_mul, conjAct_inl, one_mul]
 
 /-- **The action of `G` on an abelian kernel.** Conjugation in `E` descends along the projection

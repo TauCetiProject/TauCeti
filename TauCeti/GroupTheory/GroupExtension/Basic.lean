@@ -114,7 +114,7 @@ of the kernel term on the left. -/
 @[to_additive
   /-- Two elements of an additive group extension with the same image in the quotient term differ
   by an element of the kernel term on the left. -/]
-theorem exists_eq_inl_mul_of_rightHom_eq {S : GroupExtension N E G} {e e' : E}
+theorem exists_eq_inl_mul_of_rightHom_eq (S : GroupExtension N E G) {e e' : E}
     (h : S.rightHom e = S.rightHom e') : ∃ n, e = S.inl n * e' := by
   obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
     rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]

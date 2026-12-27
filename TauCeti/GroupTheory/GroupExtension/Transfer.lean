@@ -26,16 +26,16 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 ## Main definitions
 
 * `GroupExtension.transfer`: the transfer `E →* M`.
-* `GroupExtension.abelianizationTransfer`: the induced map from the abelianization of `E` to the
-  fixed points of `G` in `M`.
+* `GroupExtension.InducesAction.abelianizationTransfer`: the induced map from the
+  abelianization of `E` to the fixed points of `G` in `M`.
 
 ## Main results
 
 * `GroupExtension.Section.transfer_eq_prod`: the transfer computed with a section.
-* `GroupExtension.transfer_inl`: on the kernel the transfer is the norm.
+* `GroupExtension.InducesAction.transfer_inl`: on the kernel the transfer is the norm.
 * `GroupExtension.Section.transfer_section`: on a section the transfer is a product of values of
   the factor set.
-* `GroupExtension.smul_transfer`: the values of the transfer are fixed by `G`.
+* `GroupExtension.InducesAction.smul_transfer`: the values of the transfer are fixed by `G`.
 
 ## References
 
@@ -84,13 +84,13 @@ theorem Section.transfer_section [Fintype G] (σ : S.Section) (g : G) :
 variable [MulDistribMulAction G M]
 
 /-- **On the kernel the transfer is the norm.** -/
-theorem transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
+theorem InducesAction.transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
     S.transfer (S.inl m) = ∏ g : G, g • m :=
   S.surjInvRightHom.transfer_eq_prod fun g ↦ by
     rw [S.surjInvRightHom.inl_smul hS, S.rightHom_inl, mul_one, inv_mul_cancel_right]
 
 /-- The values of the transfer are fixed by `G`. -/
-theorem smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :
+theorem InducesAction.smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :
     g • S.transfer e = S.transfer e := by
   have := S.finiteIndex_range_inl
   refine MonoidHom.apply_transfer_eq_self_of_conj _ (S.surjInvRightHom g)
@@ -100,20 +100,20 @@ theorem smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :
   simp [MulAut.conjNormal_apply, MonoidHom.ofInjective_apply, S.surjInvRightHom.inl_smul hS]
 
 /-- Two elements of `E` with the same image in `G` have transfers that differ by a norm. -/
-theorem exists_transfer_eq_prod_smul_mul [Fintype G] (hS : S.InducesAction) {e e' : E}
+theorem InducesAction.exists_transfer_eq_prod_smul_mul [Fintype G] (hS : S.InducesAction) {e e' : E}
     (h : S.rightHom e = S.rightHom e') :
     ∃ m : M, S.transfer e = (∏ g : G, g • m) * S.transfer e' := by
-  obtain ⟨m, rfl⟩ := exists_eq_inl_mul_of_rightHom_eq h
-  exact ⟨m, by rw [map_mul, transfer_inl hS]⟩
+  obtain ⟨m, rfl⟩ := S.exists_eq_inl_mul_of_rightHom_eq h
+  exact ⟨m, by rw [map_mul, hS.transfer_inl]⟩
 
 /-- The transfer as a homomorphism from the abelianization of `E` to the fixed points `Mᴳ`. -/
-noncomputable def abelianizationTransfer [Finite G] (hS : S.InducesAction) :
+noncomputable def InducesAction.abelianizationTransfer [Finite G] (hS : S.InducesAction) :
     Group.Abelianization E →* FixedPoints.subgroup G M :=
-  Group.Abelianization.lift (S.transfer.codRestrict _ fun e g ↦ smul_transfer hS g e)
+  Group.Abelianization.lift (S.transfer.codRestrict _ fun e g ↦ hS.smul_transfer g e)
 
 @[simp]
-theorem coe_abelianizationTransfer_of [Finite G] (hS : S.InducesAction) (e : E) :
-    (abelianizationTransfer hS (Group.Abelianization.of e) : M) = S.transfer e := by
+theorem InducesAction.coe_abelianizationTransfer_of [Finite G] (hS : S.InducesAction) (e : E) :
+    (hS.abelianizationTransfer (Group.Abelianization.of e) : M) = S.transfer e := by
   rw [abelianizationTransfer, Group.Abelianization.lift_apply_of]
   exact congrArg Subtype.val (MonoidHom.codRestrict_apply S.transfer (FixedPoints.subgroup G M) _ e)
 

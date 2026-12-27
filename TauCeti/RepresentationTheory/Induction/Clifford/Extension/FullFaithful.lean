@@ -73,7 +73,7 @@ private theorem multiplicityMap_operator {W W' : FDRep k (inertia A)}
       cliffordMultiplicitySemilinearAction_operator] using
       h.hom.map_smul (CrossedSystem.Algebra.basis (cliffordCrossedSystem A s hs).opInv q) f
   obtain ⟨d, hc⟩ : ∃ d, c = (groupExtension A).inl d * s (rightHom A c) :=
-    GroupExtension.exists_eq_inl_mul_of_rightHom_eq (S := groupExtension A) (e := c)
+    (groupExtension A).exists_eq_inl_mul_of_rightHom_eq (e := c)
       (e' := s (rightHom A c))
       (by rw [GroupExtension.Section.rightHom_section, groupExtension_rightHom])
   rw [groupExtension_inl] at hc

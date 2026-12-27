@@ -108,7 +108,7 @@ theorem mem_orbit_iff_isConj {t s : S.Splitting} :
   refine ⟨?_, fun ⟨n, hn⟩ ↦ ⟨S.inl n, hn⟩⟩
   rintro ⟨γ, rfl⟩
   -- Factor `γ` through the kernel and the image of `s`.
-  obtain ⟨n, hn⟩ := exists_eq_inl_mul_of_rightHom_eq (s.rightHom_splitting (S.rightHom γ)).symm
+  obtain ⟨n, hn⟩ := S.exists_eq_inl_mul_of_rightHom_eq (s.rightHom_splitting (S.rightHom γ)).symm
   refine ⟨n, ?_⟩
   change S.inl n • s = γ • s
   rw [hn, mul_smul, smul_self]

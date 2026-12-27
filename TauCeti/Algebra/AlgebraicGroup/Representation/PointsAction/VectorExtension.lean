@@ -425,7 +425,7 @@ theorem exists_mapDomain_mul_eq_of_comp_eq_id {s t : E →ₐ[R] D}
   -- The difference at the universal point `id : D → D` lies in the kernel; its tensor
   -- coordinates are the cochain.
   let S := h.vectorPointsExtension s hs (CommAlgCat.of R D)
-  obtain ⟨x, hx⟩ := GroupExtension.exists_eq_inl_mul_of_rightHom_eq (S := S) (e := toConv t)
+  obtain ⟨x, hx⟩ := S.exists_eq_inl_mul_of_rightHom_eq (e := toConv t)
     (e' := toConv s) (by simp [S, hs, ht])
   refine ⟨TensorProduct.comm R D (Module.Dual R P) x.toAdd,
     (forall_mapDomain_mul_eq_iff _).mpr ?_⟩
