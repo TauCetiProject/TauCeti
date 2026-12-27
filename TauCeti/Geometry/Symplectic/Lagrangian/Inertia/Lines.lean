@@ -120,4 +120,35 @@ theorem inertiaIndex_span_singleton_smul_add (v w : V) (s t : ℝ) :
   · simp [h]
   rw [sign_mul, sign_pos (sq_pos_of_ne_zero h), mul_one]
 
+private theorem neg_sign_triple_of_add_eq_zero (a b c : ℝ) (h : a + b + c = 0) :
+    -(SignType.sign (a * b * c) : ℤ) =
+      (SignType.sign a : ℤ) + SignType.sign b + SignType.sign c := by
+  rw [sign_mul, sign_mul, SignType.coe_mul, SignType.coe_mul]
+  simp only [sign_apply]
+  split_ifs <;> norm_num <;> linarith
+
+/-- For three points on an affine line, the inertia index of their spans is
+the sum of the signs of the cyclic pairings. This includes coinciding points. -/
+theorem inertiaIndex_affineLine (v w : V) (r s t : ℝ) :
+    σ.inertiaIndex (ℝ ∙ (r • v + w)) (ℝ ∙ (s • v + w)) (ℝ ∙ (t • v + w)) =
+      (SignType.sign ((r - s) * σ v w) : ℤ) + SignType.sign ((s - t) * σ v w) +
+        SignType.sign ((t - r) * σ v w) := by
+  have pair (a b : ℝ) : σ (a • v + w) (b • v + w) = (a - b) * σ v w := by
+    have hw : σ w v = -σ v w := (σ.neg_eq v w).symm
+    simp [self_eq_zero, hw, add_mul, sub_eq_add_neg]
+  rw [inertiaIndex_span_singleton, pair, pair, pair]
+  exact neg_sign_triple_of_add_eq_zero _ _ _ (by ring)
+
+/-- The four-term cocycle identity for graph lines in a common slope chart.
+The chart need not be symplectic or even injective. -/
+theorem inertiaIndex_affineLine_cocycle (v w : V) (r s t u : ℝ) :
+    let L := fun a : ℝ ↦ ℝ ∙ (a • v + w)
+    σ.inertiaIndex (L r) (L s) (L t) - σ.inertiaIndex (L s) (L t) (L u) +
+      σ.inertiaIndex (L t) (L u) (L r) - σ.inertiaIndex (L u) (L r) (L s) = 0 := by
+  dsimp only
+  simp only [inertiaIndex_affineLine]
+  rw [← neg_sub r t, ← neg_sub s u, neg_mul, neg_mul, Left.sign_neg, Left.sign_neg]
+  simp only [SignType.coe_neg]
+  ring
+
 end TauCeti.SymplecticForm
