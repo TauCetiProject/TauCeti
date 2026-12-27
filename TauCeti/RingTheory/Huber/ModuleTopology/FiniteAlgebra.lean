@@ -234,6 +234,9 @@ theorem isPowerBounded_of_isIntegral_of_isModuleTopology [NonarchimedeanRing A] 
   let φ : powerBoundedSubring A →+* powerBoundedSubring B :=
     (algebraMap A B).restrict _ _ fun _ ha ↦ mem_powerBoundedSubring.mpr
       (mem_powerBoundedSubring.mp ha).algebraMap_of_isModuleTopology
+  have hφ : (algebraMap (powerBoundedSubring B) B).comp φ =
+      algebraMap (powerBoundedSubring A) B := RingHom.ext fun _ ↦ rfl
+  rw [IsIntegral, ← hφ] at hb
   exact isPowerBounded_of_isIntegral (RingHom.IsIntegralElem.of_comp (f := φ) hb)
 
 section Norm

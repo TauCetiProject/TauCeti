@@ -52,8 +52,8 @@ theorem isPowerBounded_adjoinRoot_root {R : Type*} [CommRing R] [TopologicalSpac
     IsPowerBounded (AdjoinRoot.root (P.map (powerBoundedSubring R).subtype)) := by
   have := (hP.map (powerBoundedSubring R).subtype).finite_adjoinRoot
   refine isPowerBounded_of_isIntegral_of_isModuleTopology (A := R) ⟨P, hP, ?_⟩
-  change P.eval₂ ((AdjoinRoot.of _).comp (powerBoundedSubring R).subtype) _ = 0
-  rw [← eval₂_map]
+  rw [IsScalarTower.algebraMap_eq (powerBoundedSubring R) R, AdjoinRoot.algebraMap_eq,
+    Algebra.algebraMap_ofSubring, ← eval₂_map]
   exact AdjoinRoot.eval₂_root _
 
 variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
@@ -98,7 +98,8 @@ theorem exists_isRoot_powerBoundedSubring_of_mk_derivative_eq
   obtain ⟨r, hr⟩ := exists_isRoot_of_mk_derivative_eq (hP.map _)
     (by rwa [natDegree_map_eq_of_injective (powerBoundedSubring R).subtype_injective]) u hτ h
   have hr' : IsPowerBounded r :=
-    isPowerBounded_of_isIntegral ⟨P, hP, by rwa [IsRoot.def, eval_map] at hr⟩
+    isPowerBounded_of_isIntegral ⟨P, hP, by
+      rwa [IsRoot.def, eval_map, ← Algebra.algebraMap_ofSubring] at hr⟩
   exact ⟨⟨r, mem_powerBoundedSubring.mpr hr'⟩,
     IsRoot.of_map (f := (powerBoundedSubring R).subtype) hr Subtype.val_injective⟩
 
