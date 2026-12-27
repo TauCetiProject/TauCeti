@@ -68,6 +68,8 @@ Splitting off these summands one at a time shows that `M` is free.
   rank one over a local ring is spanned by one element of any spanning set.
 * `TauCeti.IsLocalRing.exists_basis_forall_mem_of_span_eq_top`: every spanning set of a finite flat
   module over a local ring contains a basis.
+* `Set.Nonempty.exists_span_range_eq_of_finrank_le`: choose a generating family of prescribed
+  size from a nonempty set whose finite flat span has rank at most that size.
 * `TauCeti.IsLocalRing.exists_basis_of_linearIndependent_residue_coord`: a family of `n`
   elements of a free module of rank `n` whose coordinates have linearly independent residues is a
   basis.
@@ -196,6 +198,33 @@ theorem exists_basis_forall_mem_of_span_eq_top [Module.Finite R M] [Module.Flat 
   refine ⟨b.reindex (Fintype.equivFinOfCardEq (Module.finrank_eq_card_basis b).symm), fun i ↦ ?_⟩
   rw [Module.Basis.reindex_apply, hb]
   exact (a _).property
+
+open Submodule Set Function in
+/-- A nonempty set whose span over a local ring is finite flat of rank at most `n` contains
+a family of `n` elements with the same span, allowing repetitions. -/
+theorem _root_.Set.Nonempty.exists_span_range_eq_of_finrank_le {s : Set M} (hs : s.Nonempty)
+    [Module.Finite R (span R s)] [Module.Flat R (span R s)]
+    {n : ℕ} (h : Module.finrank R (span R s) ≤ n) :
+    ∃ v : Fin n → M, range v ⊆ s ∧ span R (range v) = span R s := by
+  classical
+  obtain ⟨x, hx⟩ := hs
+  let P := span R s
+  let u : s → P := fun y ↦ ⟨y, subset_span y.property⟩
+  have hu : span R (range u) = ⊤ := by
+    rw [← P.span_val_image_eq_iff, ← Set.range_comp]
+    exact congrArg (span R) (Subtype.range_coe (s := s))
+  obtain ⟨b, hb⟩ := exists_basis_forall_mem_of_span_eq_top hu
+  choose a ha using hb
+  -- Pad unused slots with a point of the set.
+  let e := Fin.castLEEmb h
+  let pad : Fin n → s := fun _ ↦ ⟨x, hx⟩
+  let w := Function.extend e a pad
+  refine ⟨Subtype.val ∘ w, range_subset_iff.mpr fun k ↦ (w k).property, ?_⟩
+  apply (P.span_range_subtype_eq_top_iff (s := Subtype.val ∘ w)
+    (fun k ↦ subset_span (w k).property)).mp
+  refine top_unique (b.span_eq.ge.trans (span_mono ?_))
+  rintro _ ⟨j, rfl⟩
+  exact ⟨e j, (congrArg u (e.injective.extend_apply a pad j)).trans (ha j)⟩
 
 /-- **A family with linearly independent residues is a basis.** If `M` has a basis `b` indexed by
 `ι`, and `v` is a family of `|ι|` elements whose coordinates in `b`, read in the residue field,
