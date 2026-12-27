@@ -169,6 +169,23 @@ theorem isClosed_bochnerUpperEndpoint [Fact (1 ≤ p)] :
 instance [CompleteSpace X] [Fact (1 ≤ p)] : CompleteSpace (bochnerUpperEndpoint 𝕜 X p μ) :=
   isClosed_bochnerUpperEndpoint.isComplete.completeSpace_coe
 
+/-- Two continuous semilinear maps on the upper endpoint for the exponent `p` that agree on its
+elements in `Lʳ` are equal, for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`. This is
+`MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` with σ-finite supports. -/
+theorem bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp [Fact (1 ≤ p)] {R G : Type*}
+    [Semiring R] {σ : 𝕜 →+* R} [AddCommMonoid G] [Module R G] [TopologicalSpace G] [T2Space G]
+    {r : ℝ≥0∞} (hr : p = ∞ → r = ∞) {S S' : bochnerUpperEndpoint 𝕜 X p μ →SL[σ] G}
+    (h : ∀ f : bochnerUpperEndpoint 𝕜 X p μ, MemLp (f : Lp X p μ) r μ → S f = S' f) : S = S' := by
+  rcases eq_or_ne p ∞ with rfl | hp
+  · obtain rfl := hr rfl
+    exact ContinuousLinearMap.ext fun f ↦ h f (Lp.memLp _)
+  · let e : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
+      (ContinuousLinearMap.id 𝕜 _).codRestrict _ fun f ↦
+        mem_bochnerUpperEndpoint_iff.2 fun hp' ↦ absurd hp' hp
+    have key : S.comp e = S'.comp e :=
+      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) hf
+    exact ContinuousLinearMap.ext fun f ↦ congr($key f)
+
 /-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
 couple. -/
 theorem indicatorConstLp_mem_bochnerUpperEndpoint {s : Set α} (hs : MeasurableSet s)
@@ -227,30 +244,10 @@ theorem bochnerUpperEndpoint.exists_add_ae_eq_of_mem_uIcc {p₀ p₁ : ℝ≥0�
     ⟨_, indicatorMultiplication_mem_bochnerUpperEndpoint ht h⟩, ?_,
     (Lp.norm_indicatorMultiplication_apply_le ht g).trans hg,
     (Lp.norm_indicatorMultiplication_apply_le ht h).trans hh⟩
-  filter_upwards [Lp.indicatorMultiplication_ae (𝕜 := 𝕜) ht g,
-    Lp.indicatorMultiplication_ae (𝕜 := 𝕜) ht h, hgh, hft] with x hgx hhx hx hfx
-  rw [Pi.add_apply, hgx, hhx, ← hx, Pi.add_apply]
-  by_cases hxt : x ∈ t
-  · simp only [Set.indicator_of_mem hxt]
-  · rw [Set.indicator_of_notMem hxt, Set.indicator_of_notMem hxt, add_zero, ← Pi.add_apply, hx,
-      hfx hxt]
-
-/-- Two continuous linear maps on the upper endpoint for the exponent `p` that agree on its elements
-in `Lʳ` are equal, for every `r` if `p < ∞` and for `r = ∞` if `p = ∞`. This is
-`MeasureTheory.Lp.continuousLinearMap_ext_of_memLp` with σ-finite supports. -/
-theorem bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp {G : Type*} [AddCommMonoid G]
-    [Module 𝕜 G] [TopologicalSpace G] [T2Space G] {r : ℝ≥0∞} (hr : p = ∞ → r = ∞)
-    {S S' : bochnerUpperEndpoint 𝕜 X p μ →L[𝕜] G}
-    (h : ∀ f : bochnerUpperEndpoint 𝕜 X p μ, MemLp (f : Lp X p μ) r μ → S f = S' f) : S = S' := by
-  rcases eq_or_ne p ∞ with rfl | hp
-  · obtain rfl := hr rfl
-    exact ContinuousLinearMap.ext fun f ↦ h f (Lp.memLp _)
-  · let e : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
-      (ContinuousLinearMap.id 𝕜 _).codRestrict _ fun f ↦
-        mem_bochnerUpperEndpoint_iff.2 fun hp' ↦ absurd hp' hp
-    have key : S.comp e = S'.comp e :=
-      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) hf
-    exact ContinuousLinearMap.ext fun f ↦ congr($key f)
+  refine ((Lp.indicatorMultiplication_ae ht g).add (Lp.indicatorMultiplication_ae ht h)).trans ?_
+  rw [← Set.indicator_add']
+  exact hgh.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
+    (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := 𝕜) ht hft))
 
 end Cutoff
 

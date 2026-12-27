@@ -139,12 +139,10 @@ private theorem coeFn_localized {f : Lp X p μ} (hf : ∀ᵐ x ∂μ, x ∉ t �
     ⇑(localized T₀ T₁ h hθ hp hq ht f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
   refine (coeFn_rieszThorin_of_ae_eq_add _ _ _ hθ hp hq hf').trans
     (coeFn_add_ae_eq_of_ae_eq_add T₀ T₁ h (f₀ := cutoff ht f₀) (f₁ := cutoff ht f₁) ?_)
-  filter_upwards [coeFn_cutoff ht (f₀ : Lp X p₀ μ), coeFn_cutoff ht (f₁ : Lp X p₁ μ), hf, hf'] with
-    x h₀ h₁ hx hx'
-  rw [Pi.add_apply, h₀, h₁, ← hx']
-  by_cases hxt : x ∈ t
-  · rw [Set.indicator_of_mem hxt, Set.indicator_of_mem hxt, hx', Pi.add_apply]
-  · rw [Set.indicator_of_notMem hxt, Set.indicator_of_notMem hxt, hx hxt, add_zero]
+  refine ((coeFn_cutoff ht _).add (coeFn_cutoff ht _)).trans ?_
+  rw [← Set.indicator_add']
+  exact (hf'.symm.indicator.trans (Lp.indicatorMultiplication_eq_iff.1
+    (Lp.indicatorMultiplication_eq_self_of_ae_notMem (𝕜 := ℂ) ht hf))).trans hf'
 
 private theorem norm_localized_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖) (f : Lp X p μ) :
