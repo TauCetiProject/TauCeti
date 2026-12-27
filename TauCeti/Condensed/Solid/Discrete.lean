@@ -9,6 +9,7 @@ public import Mathlib.Condensed.Discrete.Characterization
 public import TauCeti.Condensed.Free
 public import TauCeti.Condensed.Solid
 public import TauCeti.Condensed.Solid.Free
+public import TauCeti.Topology.DiscreteQuotient
 import TauCeti.Topology.LocallyConstant.Compact
 import TauCeti.Topology.LocallyConstant.Product
 
@@ -297,8 +298,7 @@ theorem exists_profiniteSolid_map_prodMap_comp_eq {T : Profinite.{u}}
       (h : (profiniteSolid R).obj (Profinite.of (P × Q)) ⟶
         (CondensedMod.LocallyConstant.functor R).obj M),
       (profiniteSolid R).map (CompHausLike.ofHom _
-        (⟨Prod.map P.proj Q.proj, P.proj_continuous.prodMap Q.proj_continuous⟩ :
-          C(S × T, P × Q))) ≫ h = g := by
+        (P.projContinuousMap.prodMap Q.projContinuousMap)) ≫ h = g := by
   let e := profiniteSolidIsoLocallyConstantIntDual R (Profinite.of (S × T))
   -- The morphism only sees finitely many functions `S × T → ℤ`, and these functions factor through
   -- one product of finite quotients.
@@ -307,10 +307,13 @@ theorem exists_profiniteSolid_map_prodMap_comp_eq {T : Profinite.{u}}
     (fun f : s ↦ (f : LocallyConstant (S × T) ℤ))
   refine ⟨P, Q, ?_⟩
   let F := Profinite.of (P × Q)
+  have hp' : ⇑(P.projContinuousMap.prodMap Q.projContinuousMap) = Prod.map P.proj Q.proj :=
+    funext fun x ↦ by simp [ContinuousMap.prodMap_apply]
   let p : Profinite.of (S × T) ⟶ F := CompHausLike.ofHom _
-    (⟨Prod.map P.proj Q.proj, P.proj_continuous.prodMap Q.proj_continuous⟩ : C(S × T, P × Q))
-  have hp : Function.Surjective (Prod.map P.proj Q.proj) :=
-    P.proj_surjective.prodMap Q.proj_surjective
+    (P.projContinuousMap.prodMap Q.projContinuousMap)
+  have hp : Function.Surjective (P.projContinuousMap.prodMap Q.projContinuousMap) := fun x ↦ by
+    obtain ⟨y, hy⟩ := P.proj_surjective.prodMap Q.proj_surjective x
+    exact ⟨y, by simpa [ContinuousMap.prodMap_apply] using hy⟩
   let sec : F ⟶ Profinite.of (S × T) :=
     CompHausLike.ofHom _
       (⟨Function.surjInv hp, continuous_of_discreteTopology⟩ : C(P × Q, S × T))
@@ -320,7 +323,8 @@ theorem exists_profiniteSolid_map_prodMap_comp_eq {T : Profinite.{u}}
       e.inv ≫ g := by
     refine eq_locallyConstantIntDualMap_comp _ hs hsec fun f hf ↦ ?_
     obtain ⟨φ, hφ⟩ := hPQ ⟨f, hf⟩
-    exact ⟨⟨φ, IsLocallyConstant.of_discrete φ⟩, LocallyConstant.ext fun x ↦ (congrFun hφ x).symm⟩
+    exact ⟨⟨φ, IsLocallyConstant.of_discrete φ⟩, LocallyConstant.ext fun x ↦
+      (congrArg φ (congrFun hp' x)).trans (congrFun hφ x).symm⟩
   refine ⟨(profiniteSolidIsoLocallyConstantIntDual R F).hom ≫ locallyConstantIntDualMap R sec ≫
     e.inv ≫ g, ?_⟩
   change (profiniteSolid R).map p ≫ _ = g

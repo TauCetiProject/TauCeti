@@ -93,7 +93,7 @@ theorem exists_discreteQuotient_prod [CompactSpace T] {ι : Type*} [Finite ι]
       ∀ i, ∃ g : P × Q → M, ⇑(f i) = g ∘ Prod.map P.proj Q.proj := by
   -- Treat the whole family as one function with values in `ι → M`.
   let F : LocallyConstant (T × S) (ι → M) := LocallyConstant.unflip f
-  let F' : LocallyConstant (S × T) (ι → M) := F.comap ⟨Prod.swap, continuous_swap⟩
+  let F' : LocallyConstant (S × T) (ι → M) := F.comap ContinuousMap.prodSwap
   -- The quotients identify the points at which the curried functions agree.
   let P := (curryEquiv F).discreteQuotient
   let Q := (curryEquiv F').discreteQuotient
