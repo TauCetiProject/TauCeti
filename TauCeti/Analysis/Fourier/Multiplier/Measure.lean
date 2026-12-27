@@ -65,19 +65,9 @@ convention. -/
 theorem _root_.MeasureTheory.Integrable.integral_fourierInv_add_eq (hv : Integrable v)
     (μ : Measure V) [IsFiniteMeasure μ] (x : V) :
     ∫ y, 𝓕⁻ v (x + y) ∂μ = 𝓕⁻ (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ) x := by
-  by_cases hF : CompleteSpace F
-  swap
-  · simp [Real.fourierInv_eq, integral_of_not_completeSpace hF]
-  -- Reflecting the frequency reflects the inverse transform and turns `x + y` into `-x - y`.
-  have hneg (w : V → F) (z : V) : 𝓕⁻ w z = 𝓕⁻ (fun ξ ↦ w (-ξ)) (-z) := by
-    rw [Real.fourierInv_eq_fourier_neg (fun ξ ↦ w (-ξ)), neg_neg,
-      Real.fourierInv_eq_fourier_comp_neg]
-  have hsymbol (ξ : V) : ∫ y, 𝐞 (-⟪y, ξ⟫) • (1 : ℂ) ∂μ = charFun μ ((2 * Real.pi) • -ξ) := by
-    simp only [charFun_apply, Circle.smul_def, smul_eq_mul, mul_one, Real.fourierChar_apply,
-      inner_smul_right, inner_neg_right]
-  have h := (integrable_const (μ := μ) (1 : ℂ)).integral_smul_fourierInv_eq hv.comp_neg (-x)
-  simp only [hsymbol, one_smul] at h
-  simp only [hneg v, hneg (fun ξ ↦ charFun μ ((2 * Real.pi) • ξ) • v ξ), neg_add', h]
+  simpa [charFun_apply, Circle.smul_def, Real.fourierChar_apply, inner_smul_right] using
+    (integrable_const (μ := μ) (1 : ℂ)).integral_smul_fourierInv_sub_clm hv
+      (-ContinuousLinearMap.id ℝ V) x
 
 /-- For `1 ≤ p ≤ ∞`, multiplication by the Fourier–Stieltjes symbol of a density along
 a continuous linear map `A` bounds the inverse transform's `Lᵖ` seminorm by
