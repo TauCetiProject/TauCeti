@@ -8,6 +8,8 @@ module
 public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 
+import TauCeti.Combinatorics.SimpleGraph.Chordal.Simplicial
+
 /-!
 # Clique tags
 
@@ -17,21 +19,21 @@ original vertices, a clique on the `κ x + 3` tag vertices `⟨x, i⟩` of each 
 `x` to its tag vertex `⟨x, 0⟩`. The size of the clique attached to `x` records the colour of `x`,
 so that the colouring becomes part of the uncoloured graph.
 
-When `H` is triangle-free, the tags can be recognised inside the tagged graph: a vertex lies in a
-triangle exactly when it is a tag vertex, the unique such neighbour of an original vertex `x` is
-`⟨x, 0⟩`, and `⟨x, 0⟩` has exactly `κ x + 2` neighbours lying in triangles. Consequently two
-triangle-free coloured graphs have isomorphic tagged graphs exactly when they are isomorphic
-through a colour-preserving isomorphism. This turns coloured graphs into plain graphs, the last
-step in coding a countable structure into a countable graph so that isomorphism is preserved and
-reflected (H. Friedman and L. Stanley, *A Borel reducibility theory for classes of countable
-structures*, J. Symbolic Logic 54 (1989), Theorem 1). Attaching gadgets to vertices that are told
-apart from the coded edges by the short cycles they create follows A. Montalbán, *Computable
-Structure Theory: Within the Arithmetic*, Theorem VI.27, whose gadgets differ from the cliques
-used here.
+The tags can be recognised inside the tagged graph: the tag vertices `⟨x, i⟩` with `i ≠ 0` are the
+simplicial vertices with at least two neighbours, and `⟨x, 0⟩` is adjacent to
+such vertices while no original vertex is. The unique tag neighbour of an original vertex `x` is
+`⟨x, 0⟩`, and `⟨x, 0⟩` has exactly `κ x + 2` tag neighbours. Consequently two coloured graphs have
+isomorphic tagged graphs exactly when they are isomorphic through a colour-preserving isomorphism.
+This turns coloured graphs into plain graphs, the last step in coding a countable structure into a
+countable graph so that isomorphism is preserved and reflected (H. Friedman and L. Stanley, *A Borel
+reducibility theory for classes of countable structures*, J. Symbolic Logic 54 (1989), Theorem 1).
+Attaching gadgets to vertices that are told apart from the coded edges by the short cycles they
+create follows A. Montalbán, *Computable Structure Theory: Within the Arithmetic*, Theorem VI.27,
+whose gadgets differ from the cliques used here.
 
-The two directions are `SimpleGraph.nonempty_iso_cliqueTag_of_iso`, which needs no hypothesis on
-the graphs, and `SimpleGraph.exists_iso_of_iso_cliqueTag`, which needs both to be triangle-free:
-in the tagged graph of a triangle the original vertices lie in triangles as well.
+The two directions are `SimpleGraph.nonempty_iso_cliqueTag_of_iso` and
+`SimpleGraph.exists_iso_of_iso_cliqueTag`. When `H` is triangle-free the tag vertices are also the
+vertices of the tagged graph lying in triangles.
 
 ## Main definitions and results
 
@@ -43,8 +45,10 @@ in the tagged graph of a triangle the original vertices lie in triangles as well
   `x` is `⟨x, 0⟩`.
 * `SimpleGraph.ncard_setOf_cliqueTag_adj_inr_zero_and_isRight`: `⟨x, 0⟩` has `κ x + 2` tag
   neighbours.
-* `SimpleGraph.nonempty_iso_cliqueTag_iff`: for triangle-free graphs, the tagged graphs are
-  isomorphic exactly when there is a colour-preserving isomorphism of the coloured graphs.
+* `SimpleGraph.exists_iso_of_iso_cliqueTag`: an isomorphism of tagged graphs restricts to a
+  colour-preserving isomorphism of the coloured graphs.
+* `SimpleGraph.nonempty_iso_cliqueTag_iff`: the tagged graphs are isomorphic exactly when there is a
+  colour-preserving isomorphism of the coloured graphs.
 -/
 
 public section
@@ -164,25 +168,70 @@ theorem nonempty_iso_cliqueTag_of_iso {H' : SimpleGraph V'} {κ' : V' → ℕ} (
   refine ⟨⟨e.toEquiv.sumCongr (e.toEquiv.sigmaCongrLeft (β := fun x ↦ Fin (κ' x + 3))), ?_⟩⟩
   rintro (u | ⟨x, i⟩) (v | ⟨y, j⟩) <;> simp [Equiv.sigmaCongrLeft_apply, e.map_adj_iff]
 
-/-- An isomorphism of the tagged graphs of triangle-free graphs restricts to a colour-preserving
-isomorphism of the coloured graphs. -/
-theorem exists_iso_of_iso_cliqueTag {H' : SimpleGraph V'} {κ' : V' → ℕ} (hH : H.CliqueFree 3)
-    (hH' : H'.CliqueFree 3) (ψ : H.cliqueTag κ ≃g H'.cliqueTag κ') :
-    ∃ e : H ≃g H', ∀ v, κ' (e v) = κ v := by
+/-- A simplicial vertex with at least two neighbours. In a tagged graph these are the tag vertices
+`⟨x, i⟩` with `i ≠ 0`. -/
+private def IsInnerTag (G : SimpleGraph V) (w : V) : Prop :=
+  (G.neighborSet w).Nontrivial ∧ G.IsSimplicial w
+
+private theorem Iso.isInnerTag_iff {G : SimpleGraph V} {G' : SimpleGraph V'} (ψ : G ≃g G') {w : V} :
+    G'.IsInnerTag (ψ w) ↔ G.IsInnerTag w := by
+  rw [IsInnerTag, IsInnerTag, ← ψ.isSimplicial_iff, ← Set.nontrivial_coe_sort,
+    ← Set.nontrivial_coe_sort, (ψ.mapNeighborSet w).nontrivial_congr]
+
+private theorem not_isInnerTag_cliqueTag_inl : ¬ (H.cliqueTag κ).IsInnerTag (.inl v) := by
+  rintro ⟨hnt, h⟩
+  -- A neighbour other than `⟨v, 0⟩` is not adjacent to it.
+  obtain ⟨z, hz, hz0⟩ := hnt.exists_ne (.inr ⟨v, 0⟩)
+  rw [mem_neighborSet] at hz
+  have hz' := h.adj hz (by simp) hz0
+  rcases z with u | ⟨u, i⟩
+  · exact (cliqueTag_adj_inl_inl.1 hz).ne (cliqueTag_adj_inl_inr.1 hz').1
+  · obtain ⟨rfl, hi⟩ := cliqueTag_adj_inl_inr.1 hz
+    exact hz0 (by simp_all)
+
+private theorem isInnerTag_cliqueTag_inr {p : Σ x : V, Fin (κ x + 3)} :
+    (H.cliqueTag κ).IsInnerTag (.inr p) ↔ p.2 ≠ 0 := by
+  refine ⟨?_, fun hi ↦ ⟨?_, isSimplicial_iff.2 ?_⟩⟩
+  · obtain ⟨x, i⟩ := p
+    rintro ⟨-, h⟩ (rfl : i = 0)
+    simpa using h.adj (x := .inl x) (y := .inr ⟨x, 1⟩) (by simp) (by simp) (by simp)
+  · obtain ⟨a, b, ha, hb, hab⟩ :=
+      exists_isNClique_three_mem_iff.1 (exists_isNClique_three_mem_cliqueTag_inr (H := H) p)
+    exact ⟨a, ha, b, hb, hab.ne⟩
+  · rintro (u | q) hy (v | q') hz hyz
+    · exact absurd hy.2 hi
+    · exact absurd hy.2 hi
+    · exact absurd hz.2 hi
+    · exact ⟨hy.1.symm.trans hz.1, fun h ↦ hyz (congrArg _ h)⟩
+
+/-- The tag vertices can be told apart from the original ones by adjacency alone. -/
+private theorem isRight_iff_isInnerTag {w : V ⊕ Σ x : V, Fin (κ x + 3)} :
+    w.isRight ↔ (H.cliqueTag κ).IsInnerTag w ∨
+      ∃ z, (H.cliqueTag κ).IsInnerTag z ∧ (H.cliqueTag κ).Adj w z := by
+  rcases w with v | ⟨x, i⟩
+  · simp only [Sum.isRight_inl, Bool.false_eq_true, not_isInnerTag_cliqueTag_inl, false_or,
+      false_iff]
+    rintro ⟨(u | p), hp, hadj⟩
+    · exact not_isInnerTag_cliqueTag_inl hp
+    · exact isInnerTag_cliqueTag_inr.1 hp (cliqueTag_adj_inl_inr.1 hadj).2
+  · simp only [Sum.isRight_inr, true_iff, isInnerTag_cliqueTag_inr]
+    refine or_iff_not_imp_left.2 fun hi ↦ ⟨.inr ⟨x, 1⟩, isInnerTag_cliqueTag_inr.2 (by simp), ?_⟩
+    simp_all
+
+/-- An isomorphism `ψ` of the tagged graphs of coloured graphs restricts to a colour-preserving
+isomorphism `e` of the coloured graphs: `ψ` maps the original vertex `v` to `e v`. -/
+theorem exists_iso_of_iso_cliqueTag {H' : SimpleGraph V'} {κ' : V' → ℕ}
+    (ψ : H.cliqueTag κ ≃g H'.cliqueTag κ') :
+    ∃ e : H ≃g H', (∀ v, κ' (e v) = κ v) ∧ ∀ v, ψ (.inl v) = .inl (e v) := by
   have hR : ∀ w, (ψ w).isRight ↔ w.isRight := fun w ↦ by
-    rw [← exists_isNClique_three_mem_cliqueTag_iff hH, ← ψ.exists_isNClique_mem_iff,
-      exists_isNClique_three_mem_cliqueTag_iff hH']
+    simp only [isRight_iff_isInnerTag (H := H), isRight_iff_isInnerTag (H := H'),
+      ψ.surjective.exists, ψ.isInnerTag_iff, ψ.map_adj_iff]
   have hL : ∀ w, (ψ w).isLeft ↔ w.isLeft := fun w ↦ by
     simpa only [Sum.not_isRight] using (hR w).not
-  have hL' : ∀ w, (ψ.symm w).isLeft ↔ w.isLeft := fun w ↦ by
-    simpa using (hL (ψ.symm w)).symm
-  let f : V ≃ V' :=
-    { toFun v := (ψ (.inl v)).getLeft ((hL _).2 rfl)
-      invFun v := (ψ.symm (.inl v)).getLeft ((hL' _).2 rfl)
-      left_inv v := Sum.inl_injective (β := Σ x : V, Fin (κ x + 3)) (by simp)
-      right_inv v := Sum.inl_injective (β := Σ x : V', Fin (κ' x + 3)) (by simp) }
+  let f : V ≃ V' := Equiv.sumIsLeft.symm.trans
+    ((ψ.toEquiv.subtypeEquiv fun w ↦ (hL w).symm).trans Equiv.sumIsLeft)
   have hf : ∀ v, Sum.inl (f v) = ψ (.inl v) := fun v ↦ Sum.inl_getLeft _ _
-  refine ⟨⟨f, fun {u v} ↦ ?_⟩, fun v ↦ ?_⟩
+  refine ⟨⟨f, fun {u v} ↦ ?_⟩, fun v ↦ ?_, fun v ↦ (hf v).symm⟩
   · rw [← cliqueTag_adj_inl_inl (κ := κ'), hf, hf, ψ.map_adj_iff, cliqueTag_adj_inl_inl]
   · have h0 : ψ (.inr ⟨v, 0⟩) = .inr ⟨f v, 0⟩ := by
       rw [← cliqueTag_adj_inl_and_isRight_iff (H := H'), hf, ψ.map_adj_iff, hR]
@@ -194,12 +243,11 @@ theorem exists_iso_of_iso_cliqueTag {H' : SimpleGraph V'} {κ' : V' → ℕ} (hH
     rw [← h0, ← Set.ncard_congr' hN, ncard_setOf_cliqueTag_adj_inr_zero_and_isRight] at hc
     exact (Nat.add_right_cancel hc).symm
 
-/-- **Clique tags.** Two triangle-free coloured graphs have isomorphic tagged graphs exactly when
+/-- **Clique tags.** Two coloured graphs have isomorphic tagged graphs exactly when
 there is a colour-preserving isomorphism between them. -/
-theorem nonempty_iso_cliqueTag_iff {H' : SimpleGraph V'} {κ' : V' → ℕ} (hH : H.CliqueFree 3)
-    (hH' : H'.CliqueFree 3) :
+theorem nonempty_iso_cliqueTag_iff {H' : SimpleGraph V'} {κ' : V' → ℕ} :
     Nonempty (H.cliqueTag κ ≃g H'.cliqueTag κ') ↔ ∃ e : H ≃g H', ∀ v, κ' (e v) = κ v :=
-  ⟨fun ⟨ψ⟩ ↦ exists_iso_of_iso_cliqueTag hH hH' ψ,
+  ⟨fun ⟨ψ⟩ ↦ (exists_iso_of_iso_cliqueTag ψ).imp fun _ ↦ And.left,
     fun ⟨e, hκ⟩ ↦ nonempty_iso_cliqueTag_of_iso e hκ⟩
 
 end SimpleGraph
