@@ -52,7 +52,7 @@ theorem LinearMap.mem_span_of_forall_apply_mem_span {R M ι : Type*} [Semiring R
 
 /-- Functions on an index type with at most one element, valued in a cyclic module, form a cyclic
 module. -/
-theorem Module.IsPrincipal.pi_of_subsingleton {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+instance Module.IsPrincipal.pi_of_subsingleton {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [Module.IsPrincipal R M] [Subsingleton ι] : Module.IsPrincipal R (ι → M) := by
   refine .of_surjective (LinearMap.pi fun _ ↦ LinearMap.id : M →ₗ[R] ι → M) fun v ↦ ?_
   rcases isEmpty_or_nonempty ι with _ | ⟨⟨i⟩⟩

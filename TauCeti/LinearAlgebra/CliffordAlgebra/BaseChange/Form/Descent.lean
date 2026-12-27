@@ -16,7 +16,8 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
 
 Let `q` be a quadratic form on `R^n` and let `S` be a faithfully flat commutative `R`-algebra. An
 element of `C(q)` whose image in `C(q_S)` is a scalar is itself a scalar
-(`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom`). Nothing is assumed of `q` or of `2`.
+(`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap`). Nothing is assumed of `q`
+or of `2`.
 
 ## References
 
@@ -33,7 +34,7 @@ namespace CliffordAlgebra
 variable {R : Type*} [CommRing R]
 
 /-- Being a scalar of the Clifford algebra descends along a faithfully flat algebra. -/
-theorem exists_eq_algebraMap_of_baseChangeHom {n : Type*} [Fintype n] [LinearOrder n]
+theorem exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap {n : Type*} [Fintype n] [LinearOrder n]
     {q : QuadraticForm R (n → R)} (S : Type*) [CommRing S] [Algebra R S]
     [Module.FaithfullyFlat R S] {x : CliffordAlgebra q}
     (h : ∃ s, baseChangeHom q S x = algebraMap S _ s) :

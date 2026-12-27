@@ -80,9 +80,9 @@ private theorem mapValue_vectorActionPointsHom {A : Type w} [CommRing A] [Algebr
     pointsMulEquivOrthogonalGroup_vectorActionPointsHom,
     pointsMulEquivOrthogonalGroup_vectorActionPointsHom, ← baseChangeFormMap_ι,
     ι_cliffordGroupToOrthogonal_apply, ι_cliffordGroupToOrthogonal_apply,
-    coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap, ← map_inv, Units.coe_map,
-    Units.coe_map, MonoidHom.coe_ofClass, map_mul, map_mul,
-    baseChangeFormMap_involute, baseChangeFormMap_ι]
+    coe_pointsMulEquiv_mapValue_eq_map_baseChangeFormMap]
+  simp only [← map_inv, Units.coe_map, MonoidHom.coe_ofClass, map_mul, baseChangeFormMap_involute,
+    baseChangeFormMap_ι]
 
 /-- **The coordinate morphism `O(O(q)) ⟶ O(GPin(q))`** of the vector action. -/
 noncomputable def vectorActionMap :
@@ -112,9 +112,9 @@ theorem pointsMulEquivOrthogonalGroup_toConv_comp_vectorActionMap
           QuadraticOrthogonal.coordinateHopfAlgebra R n q →ₐ[R] coordinateHopfAlgebra b))) =
       cliffordGroupToOrthogonal (baseChangeForm q A) (ι_injective_of_projective _)
         (algebraMap_injective_of_projective _) (pointsMulEquiv b A p) := by
-  rw [vectorActionMap, CommHopfAlgCat.toConv_comp_homOfPointsHom, mapValue_vectorActionPointsHom,
-    pointsMulEquivOrthogonalGroup_vectorActionPointsHom, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_id, toConv_ofConv]
+  rw [← pointsMulEquivOrthogonalGroup_vectorActionPointsHom, vectorActionMap,
+    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (vectorActionPointsHom b A) p
+      (mapValue_vectorActionPointsHom b _ _)]
 
 /-- **The matrix of `ρ(g)` acts by twisted conjugation**: `ι(ρ(g) v) = α(g) ι(v) g⁻¹`. -/
 theorem ι_mulVec_toConv_comp_vectorActionMap

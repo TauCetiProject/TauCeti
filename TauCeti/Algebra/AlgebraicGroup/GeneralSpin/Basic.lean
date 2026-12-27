@@ -250,8 +250,8 @@ theorem generalPin_pointsMulEquiv_toConv_comp_toGeneralPinMap {A : Type w} [Comm
       Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup _) (pointsMulEquiv b A p) := by
   refine Subtype.ext ?_
   have h := coe_generalPin_pointsMulEquiv_quotientMapOfLe b p
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  exact h
+  rwa [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply, ← toGeneralPinMap,
+    ← Subgroup.coe_inclusion (specialCliffordGroup_le_cliffordGroup _)] at h
 
 /-- The inclusion of `GSpin(q)` into `GPin(q)` is compatible with the inclusions into
 `GL(C(q))`. -/

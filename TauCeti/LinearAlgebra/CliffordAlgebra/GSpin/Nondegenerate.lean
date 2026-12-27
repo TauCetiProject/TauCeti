@@ -21,9 +21,9 @@ Let `Q` be a quadratic form on a module over a commutative ring `R`. The norms
 group `GPin(Q)` and the general spin group `GSpin(Q)` take values in the centre of the unit group
 of `C(Q)`. When `Q` is nondegenerate (`QuadraticForm.IsDiscrNondegenerate`), an even element of
 `C(Q)` commuting with every vector is a scalar
-(`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_mem_even`), so these norms take values
-in `Rˣ`, in every rank and with no assumption on `2`. For the same reason the elements of `GSpin(Q)`
-acting trivially on the vectors are the scalars `Rˣ`.
+(`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_mem_even_of_commute`), so these norms
+take values in `Rˣ`, in every rank and with no assumption on `2`. For the same reason the elements
+of `GSpin(Q)` acting trivially on the vectors are the scalars `Rˣ`.
 
 On `GPin(Q)` the last statement needs the rank to be even or `2` to be invertible: for `Q = z²` over
 `𝔽₂`, the odd element `ι(1)` lies in `GPin(Q)`, acts trivially on the vectors and is not a scalar.
@@ -67,11 +67,12 @@ theorem algebraMap_cliffordAlgebra_injective (hQ : IsDiscrNondegenerate Q) :
 
 /-- **An even unit of the Clifford algebra commuting with every vector is a unit scalar**, for a
 nondegenerate form. -/
-theorem exists_unitsMap_algebraMap_eq (hQ : IsDiscrNondegenerate Q) {x : (CliffordAlgebra Q)ˣ}
-    (hx : (x : CliffordAlgebra Q) ∈ even Q) (hc : ∀ v, Commute (x : CliffordAlgebra Q) (ι Q v)) :
+theorem exists_unitsMap_algebraMap_eq_of_mem_even_of_commute (hQ : IsDiscrNondegenerate Q)
+    {x : (CliffordAlgebra Q)ˣ} (hx : (x : CliffordAlgebra Q) ∈ even Q)
+    (hc : ∀ v, Commute (x : CliffordAlgebra Q) (ι Q v)) :
     ∃ c : Rˣ, Units.map (algebraMap R (CliffordAlgebra Q) : R →* CliffordAlgebra Q) c = x := by
-  obtain ⟨r, hr⟩ := hQ.exists_eq_algebraMap_of_mem_even hx hc
-  obtain ⟨s, hs⟩ := hQ.exists_eq_algebraMap_of_mem_even
+  obtain ⟨r, hr⟩ := hQ.exists_eq_algebraMap_of_mem_even_of_commute hx hc
+  obtain ⟨s, hs⟩ := hQ.exists_eq_algebraMap_of_mem_even_of_commute
     ((mem_evenUnits_iff Q).mp (inv_mem ((mem_evenUnits_iff Q).mpr hx)))
     fun v ↦ (hc v).units_inv_left
   exact TauCeti.exists_units_map_eq_of_mem_range hQ.algebraMap_cliffordAlgebra_injective
@@ -82,7 +83,7 @@ private theorem coe_cliffordGroupNorm_mem_range (hQ : IsDiscrNondegenerate Q)
     (x : CliffordAlgebra.cliffordGroup Q) :
     (Subgroup.center (CliffordAlgebra Q)ˣ).subtype (CliffordAlgebra.cliffordGroupNorm Q x) ∈
       (Units.map (algebraMap R (CliffordAlgebra Q) : R →* CliffordAlgebra Q)).range := by
-  refine hQ.exists_unitsMap_algebraMap_eq ?_ fun v ↦ ?_
+  refine hQ.exists_unitsMap_algebraMap_eq_of_mem_even_of_commute ?_ fun v ↦ ?_
   · rw [Subgroup.coe_subtype, coe_cliffordGroupNorm]
     exact (mem_cliffordGroup_iff.mp x.property).2.star_mul_self_mem_even
   · rw [Subgroup.coe_subtype, coe_cliffordGroupNorm]
@@ -97,6 +98,7 @@ noncomputable def cliffordGroupNorm (hQ : IsDiscrNondegenerate Q) :
       (CliffordAlgebra.cliffordGroupNorm Q)).codRestrict _ hQ.coe_cliffordGroupNorm_mem_range)
 
 /-- The Clifford norm of `g ∈ GPin(Q)`, as a scalar of the Clifford algebra, is `star(g) g`. -/
+@[simp]
 theorem algebraMap_cliffordGroupNorm (hQ : IsDiscrNondegenerate Q)
     (x : CliffordAlgebra.cliffordGroup Q) :
     algebraMap R (CliffordAlgebra Q) (hQ.cliffordGroupNorm x) =
@@ -121,6 +123,7 @@ noncomputable def specialCliffordGroupNorm (hQ : IsDiscrNondegenerate Q) :
   hQ.cliffordGroupNorm.comp (Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup Q))
 
 /-- The Clifford norm on `GSpin(Q)` is the restriction of the Clifford norm on `GPin(Q)`. -/
+@[simp]
 theorem cliffordGroupNorm_inclusion (hQ : IsDiscrNondegenerate Q)
     (x : CliffordAlgebra.specialCliffordGroup Q) :
     hQ.cliffordGroupNorm (Subgroup.inclusion (specialCliffordGroup_le_cliffordGroup Q) x) =
@@ -128,6 +131,7 @@ theorem cliffordGroupNorm_inclusion (hQ : IsDiscrNondegenerate Q)
   rw [specialCliffordGroupNorm, MonoidHom.comp_apply]
 
 /-- The Clifford norm of `g ∈ GSpin(Q)`, as a scalar of the Clifford algebra, is `reverse(g) g`. -/
+@[simp]
 theorem algebraMap_specialCliffordGroupNorm (hQ : IsDiscrNondegenerate Q)
     (x : CliffordAlgebra.specialCliffordGroup Q) :
     algebraMap R (CliffordAlgebra Q) (hQ.specialCliffordGroupNorm x) =
@@ -180,7 +184,7 @@ theorem cliffordGroupToOrthogonal_eq_one_iff_of_mem_even (hQ : IsDiscrNondegener
     cliffordGroupToOrthogonal Q hι hinj x = 1 ↔
       ∃ c : Rˣ, Units.map (algebraMap R (CliffordAlgebra Q) : R →* CliffordAlgebra Q) c = x := by
   rw [cliffordGroupToOrthogonal_eq_one_iff_forall]
-  refine ⟨fun h ↦ hQ.exists_unitsMap_algebraMap_eq hx fun v ↦ ?_, ?_⟩
+  refine ⟨fun h ↦ hQ.exists_unitsMap_algebraMap_eq_of_mem_even_of_commute hx fun v ↦ ?_, ?_⟩
   · have := h v
     rwa [involute_eq_of_mem_even hx] at this
   · rintro ⟨c, hc⟩ v
@@ -202,7 +206,7 @@ theorem cliffordGroupToOrthogonal_eq_one_iff (hQ : IsDiscrNondegenerate Q)
     exact Subalgebra.algebraMap_mem _ _
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · refine (hQ.cliffordGroupToOrthogonal_eq_one_iff_of_mem_even hι hinj (heven ?_)).mp h
-    exact hQ.exists_eq_algebraMap_of_involute_mul_ι h2
+    exact hQ.exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul h2
       ((cliffordGroupToOrthogonal_eq_one_iff_forall hι hinj).mp h)
   · refine (hQ.cliffordGroupToOrthogonal_eq_one_iff_of_mem_even hι hinj (heven ?_)).mpr h
     obtain ⟨c, hc⟩ := h

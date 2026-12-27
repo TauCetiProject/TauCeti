@@ -161,7 +161,9 @@ private theorem detKernelHopfIdeal_toIdeal_le_ker :
   intro x hx
   have h' := h x (HopfIdeal.mem_toIdeal.mp hx)
   rw [CommHopfAlgCat.quotientPointsHom_apply] at h'
-  exact h'
+  simpa only [p, g, AlgHom.id_comp, AlgHom.comp_apply, BialgHom.coe_toAlgHom, RingHom.mem_ker,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe, _root_.CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply] using h'
 
 /-- The coordinate morphism of the vector action of `GSpin(q)` as a morphism to `ker(det)`. -/
 noncomputable def detKernelVectorActionMap :

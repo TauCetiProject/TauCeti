@@ -102,11 +102,9 @@ theorem pointsMulEquiv_toConv_comp_normMap {A : Type w} [CommRing A] [Algebra R 
     MultiplicativeGroup.pointsMulEquiv
         (toConv (p.ofConv.comp ((normMap hq b).hom : R[T;T⁻¹] →ₐ[R] coordinateHopfAlgebra b))) =
       (hq.baseChangeForm A).cliffordGroupNorm (pointsMulEquiv b A p) := by
-  have h := CommHopfAlgCat.toConv_comp_homOfPointsHom (fun A ↦ normPointsHom hq b A)
-    (mapValue_normPointsHom hq b) p
-  rw [mapValue_normPointsHom, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
-    toConv_ofConv] at h
-  rw [← pointsMulEquiv_normPointsHom hq b, ← h, normMap]
+  rw [← pointsMulEquiv_normPointsHom hq b, normMap,
+    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (normPointsHom hq b A) p
+      (mapValue_normPointsHom hq b _ _)]
 
 /-! ### The group scheme `Pin(q)` -/
 

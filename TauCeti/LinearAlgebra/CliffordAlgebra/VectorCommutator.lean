@@ -30,9 +30,9 @@ rank, the half-discriminant in odd rank), this makes `x` a scalar in two cases, 
 on `2` in the first:
 
 * `x` is even, in which case the hypothesis is that `x` commutes with every vector
-  (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_mem_even`);
+  (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_mem_even_of_commute`);
 * the rank is even or `2` is invertible
-  (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_involute_mul_ι`).
+  (`QuadraticForm.IsDiscrNondegenerate.exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul`).
 
 Neither condition can be dropped: for `Q = z²` over `𝔽₂`, the odd element `ι(1)` of the commutative
 algebra `C(Q)` satisfies the hypothesis and is not a scalar.
@@ -48,7 +48,7 @@ coordinate form except the middle one in odd rank. If `x` is annihilated by the 
 the other coordinate forms, its contraction `y` with the middle one is annihilated by every
 contraction, so `y` is a scalar (`CliffordAlgebra.exists_eq_algebraMap_of_contractLeft_eq_zero`).
 When `x` is even, `y` is odd, hence zero. Being a scalar descends along faithfully flat algebras
-(`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom`).
+(`CliffordAlgebra.exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap`).
 
 ## References
 
@@ -70,21 +70,21 @@ open TauCeti.QuadraticForm (splitForm)
 
 variable {l : ℕ}
 
+/-- The polar form of the split form represents the coordinate forms, twice over for the middle
+one. -/
+private theorem polarBilin_splitForm_single (i : Fin l) :
+    (splitForm R l).polarBilin (Pi.single i 1) =
+      if i = i.rev then (2 : R) • LinearMap.proj i else LinearMap.proj i.rev := by
+  refine LinearMap.ext fun v ↦ ?_
+  rw [QuadraticMap.polarBilin_apply_apply, QuadraticMap.polar_comm,
+    TauCeti.QuadraticForm.polar_splitForm_single]
+  split_ifs <;> simp
+
 private theorem contractLeft_proj_eq_zero {x : CliffordAlgebra (splitForm R l)}
     (hx : ∀ v : Fin l → R, involute x * ι (splitForm R l) v = ι (splitForm R l) v * x) {i : Fin l}
     (hi : i ≠ i.rev) : contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) x = 0 := by
   have h : (splitForm R l).polarBilin (Pi.single i.rev 1) = LinearMap.proj i := by
-    refine LinearMap.pi_ext fun j c ↦ ?_
-    rw [QuadraticMap.polarBilin_apply_apply, TauCeti.QuadraticForm.polar_splitForm_single,
-      LinearMap.proj_apply]
-    by_cases hj : j = i
-    · subst hj
-      simp [hi]
-    · have hj' : j.rev ≠ i.rev := fun h ↦ hj (Fin.rev_injective h)
-      split_ifs with h
-      · rw [← h] at hj'
-        simp [hj', Ne.symm hj]
-      · simp [hj', Ne.symm hj]
+    rw [polarBilin_splitForm_single, Fin.rev_rev, ite_eq_right hi.symm]
   rw [← h, contractLeft_polarBilin_eq_zero_iff.mpr (hx _)]
 
 private theorem two_smul_contractLeft_proj_eq_zero {x : CliffordAlgebra (splitForm R l)}
@@ -92,14 +92,7 @@ private theorem two_smul_contractLeft_proj_eq_zero {x : CliffordAlgebra (splitFo
     (2 : R) • contractLeft (LinearMap.proj i : (Fin l → R) →ₗ[R] R) x = 0 := by
   by_cases hi : i = i.rev
   · have h : (splitForm R l).polarBilin (Pi.single i 1) = (2 : R) • LinearMap.proj i := by
-      refine LinearMap.pi_ext fun j c ↦ ?_
-      rw [QuadraticMap.polarBilin_apply_apply, TauCeti.QuadraticForm.polar_splitForm_single,
-        LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
-      by_cases hj : j = i
-      · subst hj
-        simp [← hi]
-      · have hj' : j.rev ≠ i := fun h ↦ hj (Fin.rev_injective (h.trans hi))
-        simp [hj, hj', Ne.symm hj]
+      rw [polarBilin_splitForm_single, ite_eq_left hi]
     rw [← LinearMap.smul_apply, ← map_smul, ← h, contractLeft_polarBilin_eq_zero_iff.mpr (hx _)]
   · rw [contractLeft_proj_eq_zero hx hi, smul_zero]
 
@@ -197,20 +190,21 @@ private theorem exists_eq_algebraMap (hQ : IsDiscrNondegenerate Q) {x : Clifford
       (involute_mul_ι_equivOfIsometry _ (involute_mul_ι_baseChangeHom S
         (involute_mul_ι_equivOfIsometry e hx)))
     exact ⟨s, (equivOfIsometry hP.isometryEquiv).injective (by rw [hs, AlgEquiv.commutes])⟩
-  obtain ⟨r, hr⟩ := exists_eq_algebraMap_of_baseChangeHom S hS
+  obtain ⟨r, hr⟩ := exists_eq_algebraMap_of_baseChangeHom_eq_algebraMap S hS
   exact ⟨r, (equivOfIsometry e).injective (by rw [hr, AlgEquiv.commutes])⟩
 
 /-- **An even Clifford element commuting with every vector is a scalar**, for a nondegenerate form
 of any rank over any commutative ring. Nothing is assumed of `2`. -/
-theorem exists_eq_algebraMap_of_mem_even (hQ : IsDiscrNondegenerate Q) {x : CliffordAlgebra Q}
-    (h : x ∈ even Q) (hx : ∀ v, Commute x (ι Q v)) : ∃ r, x = algebraMap R _ r := by
+theorem exists_eq_algebraMap_of_mem_even_of_commute (hQ : IsDiscrNondegenerate Q)
+    {x : CliffordAlgebra Q} (h : x ∈ even Q) (hx : ∀ v, Commute x (ι Q v)) :
+    ∃ r, x = algebraMap R _ r := by
   refine hQ.exists_eq_algebraMap (.inl ?_) fun v ↦ ?_
   · rwa [← even_toSubmodule, Subalgebra.mem_toSubmodule]
   · rw [involute_eq_of_mem_even h, (hx v).eq]
 
 /-- **A Clifford element with `α(x) ι(v) = ι(v) x` for every vector `v` is a scalar**, for a
 nondegenerate form, when the rank is even or `2` is invertible. -/
-theorem exists_eq_algebraMap_of_involute_mul_ι (hQ : IsDiscrNondegenerate Q)
+theorem exists_eq_algebraMap_of_involute_mul_ι_eq_ι_mul (hQ : IsDiscrNondegenerate Q)
     (h2 : Even (Module.finrank R M) ∨ IsUnit (2 : R)) {x : CliffordAlgebra Q}
     (hx : ∀ v, involute x * ι Q v = ι Q v * x) : ∃ r, x = algebraMap R _ r :=
   hQ.exists_eq_algebraMap (.inr h2) hx

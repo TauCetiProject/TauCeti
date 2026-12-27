@@ -51,7 +51,6 @@ example {q : QuadraticForm R (Fin 1 → R)} (hq : IsDiscrNondegenerate q)
       (spinPointsMulEquiv hq b A p : (CliffordAlgebra (baseChangeForm q A))ˣ)) =
       Units.map (algebraMap A (CliffordAlgebra (baseChangeForm q A)) : A →* _) ''
         {c | c ^ 2 = 1} := by
-  have : Module.IsPrincipal A (Fin 1 → A) := .pi_of_subsingleton
   rw [← Function.comp_def Subtype.val, Set.range_comp,
     (spinPointsMulEquiv hq b A).surjective.range_eq,
     Set.image_univ, Subtype.range_coe, normOneSpinGroup_eq_map_rootsOfUnity_of_isPrincipal]

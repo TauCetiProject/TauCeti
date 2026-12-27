@@ -89,10 +89,10 @@ private theorem dicksonKernelHopfIdeal_toIdeal_le_ker :
   -- the generic point of `GSpin(q)` acts with Dickson invariant `0`
   have h := (QuadraticOrthogonal.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff hq
     (toConv ((vectorActionMap b).hom : QuadraticOrthogonal.coordinateHopfAlgebra R (2 * n) q →ₐ[R]
-      coordinateHopfAlgebra b))).mpr
-    (vectorActionMap_dicksonMap_delta_eq_zero hq b (toConv (AlgHom.id R _)))
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at h
-  exact h
+      coordinateHopfAlgebra b))).mpr <| by
+    simpa only [ofConv_toConv, AlgHom.id_apply, BialgHom.coe_toAlgHom] using
+      vectorActionMap_dicksonMap_delta_eq_zero hq b (toConv (AlgHom.id R _))
+  rwa [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ofConv_toConv] at h
 
 /-- The coordinate morphism `O(SO(q)) ⟶ O(GSpin(q))` of the vector action. -/
 noncomputable def dicksonKernelVectorActionMap :

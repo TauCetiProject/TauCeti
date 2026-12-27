@@ -23,6 +23,8 @@ that formula and its naturality.
   homomorphisms on points.
 * `TauCeti.CommHopfAlgCat.toConv_comp_homOfPointsHom`: on a point `p` with values in an algebra in
   any universe, it is the image under `p` of the value of `f` at the generic point.
+* `TauCeti.CommHopfAlgCat.toConv_comp_homOfPointsHom_eq`: on such a point it is given by any map
+  compatible with `f`, so by the formula defining `f` when that makes sense in every universe.
 * `TauCeti.CommHopfAlgCat.toConv_comp_hom_comp`: composites of coordinate morphisms on points.
 * `TauCeti.CommHopfAlgCat.isIso_of_bijective_points`: a coordinate morphism which is bijective on
   points is an isomorphism.
@@ -58,6 +60,13 @@ private noncomputable def pointsHomMap :
     exact (congrArg (f B) (HopfAlgebra.pointsFunctor_map_eq_mapValue φ p)).trans
       ((hf φ.hom p).symm.trans (HopfAlgebra.pointsFunctor_map_eq_mapValue φ (f A p)).symm)
 
+private theorem pointsHomMap_app_apply (A : Type u) [CommRing A] [Algebra R A]
+    (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
+    (pointsHomMap f hf).app (CommAlgCat.of R A) p = f A p :=
+  -- The component is `GrpCat.ofHom (f A)`, but its source is spelled `pointsFunctor.obj A` rather
+  -- than `points A`, so `GrpCat.hom_ofHom` does not rewrite here.
+  rfl
+
 /-- **The coordinate morphism of a natural family of group homomorphisms on points**: the morphism
 `K ⟶ H` of commutative Hopf algebras whose precomposition is `f A : H(A) → K(A)` on `A`-valued
 points. -/
@@ -70,16 +79,21 @@ theorem toConv_comp_homOfPointsHom {A : Type w} [CommRing A] [Algebra R A]
     (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
     toConv (p.ofConv.comp ((homOfPointsHom f hf).hom : K →ₐ[R] H)) =
       AlgHom.mapValue (H := K) p.ofConv (f H (toConv (AlgHom.id R H))) := by
-  have h := mapPointsFunctor_homOfPointsMap_app (pointsHomMap f hf) (CommAlgCat.of R A) p
-  rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
-  exact h
+  rw [homOfPointsHom, ← CommHopfAlgCat.Hom.mapPointsFunctor_app_apply,
+    mapPointsFunctor_homOfPointsMap_app, pointsHomMap_app_apply]
 
-/-- **Precomposition with the coordinate morphism is `f`** on points with values in an algebra in
-the universe of `R`. -/
-theorem toConv_comp_homOfPointsHom_eq {A : Type u} [CommRing A] [Algebra R A]
-    (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A)) :
-    toConv (p.ofConv.comp ((homOfPointsHom f hf).hom : K →ₐ[R] H)) = f A p := by
-  rw [toConv_comp_homOfPointsHom, hf, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
+/-- **Precomposition with the coordinate morphism is given by the formula defining `f`**, over value
+algebras of any universe: if `g : H(A) → K(A)` is compatible with `f` along `p : H → A`, the
+coordinate morphism sends `p` to `g p`. For `A` in the universe of `R` one can take `g = f A`, and
+the hypothesis is `hf`. -/
+theorem toConv_comp_homOfPointsHom_eq {A : Type w} [CommRing A] [Algebra R A]
+    (g : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A) →
+      HopfAlgebra.points (R := R) (H := K) (CommAlgCat.of R A))
+    (p : HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R A))
+    (hg : AlgHom.mapValue (H := K) p.ofConv (f H (toConv (AlgHom.id R H))) =
+      g (AlgHom.mapValue (H := H) p.ofConv (toConv (AlgHom.id R H)))) :
+    toConv (p.ofConv.comp ((homOfPointsHom f hf).hom : K →ₐ[R] H)) = g p := by
+  rw [toConv_comp_homOfPointsHom, hg, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
     toConv_ofConv]
 
 /-- Precomposition of a point with a composite of coordinate morphisms is the composite of the

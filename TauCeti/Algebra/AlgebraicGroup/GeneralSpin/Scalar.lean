@@ -114,11 +114,9 @@ theorem pointsMulEquiv_toConv_comp_scalarMap
     pointsMulEquiv b A
         (toConv (c.ofConv.comp ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹]))) =
       scalarSpecialCliffordGroup (baseChangeForm q A) (MultiplicativeGroup.pointsMulEquiv c) := by
-  have h := CommHopfAlgCat.toConv_comp_homOfPointsHom (fun A ↦ scalarPointsHom b A)
-    (mapValue_scalarPointsHom b) c
-  rw [mapValue_scalarPointsHom, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id,
-    toConv_ofConv] at h
-  rw [← pointsMulEquiv_scalarPointsHom b, ← h, scalarMap]
+  rw [← pointsMulEquiv_scalarPointsHom b, scalarMap,
+    CommHopfAlgCat.toConv_comp_homOfPointsHom_eq _ _ (scalarPointsHom b A) c
+      (mapValue_scalarPointsHom b _ _)]
 
 /-- **The scalars embed in `GSpin(q)`** on points. -/
 theorem toConv_comp_scalarMap_injective :
@@ -150,8 +148,9 @@ theorem toConv_comp_vectorActionMap_eq_one_iff (hq : IsDiscrNondegenerate q)
     (MultiplicativeGroup.pointsMulEquiv (R := R) (A := A)).symm.surjective.exists]
   refine exists_congr fun c ↦ ?_
   rw [← (pointsMulEquiv b A).injective.eq_iff, pointsMulEquiv_toConv_comp_scalarMap,
-    MulEquiv.apply_symm_apply, Subtype.ext_iff, Units.ext_iff, Units.ext_iff,
-    coe_scalarSpecialCliffordGroup, Units.coe_map, MonoidHom.coe_ofClass, Subgroup.coe_inclusion]
+    MulEquiv.apply_symm_apply]
+  simp only [Subtype.ext_iff, Units.ext_iff, coe_scalarSpecialCliffordGroup, Units.coe_map,
+    MonoidHom.coe_ofClass, Subgroup.coe_inclusion]
 
 /-- **The Clifford norm of a scalar is its square**: `ν(c) = c²`. -/
 theorem pointsMulEquiv_toConv_comp_normMap_comp_scalarMap_eq_sq (hq : IsDiscrNondegenerate q)
@@ -189,8 +188,8 @@ private theorem kernelHopfIdeal_vectorActionMap_toIdeal_le_ker :
   have h := (CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff (vectorActionMap b) _ _).mp
     (toConv_comp_vectorActionMap_scalarMap_eq_one b
       (toConv (AlgHom.id R (_root_.CommHopfAlgCat.of R R[T;T⁻¹]))))
-  rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker] at h
-  exact h
+  rwa [CommHopfAlgCat.mem_quotientPointsSubgroup_iff_toIdeal_le_ker, ofConv_toConv, ofConv_toConv,
+    AlgHom.id_comp] at h
 
 /-- The coordinate morphism `O(ker ρ) ⟶ O(𝔾_m)` of the scalars, as a morphism to the kernel of the
 vector action of `GSpin(q)`. -/
@@ -260,7 +259,6 @@ theorem exists_toConv_comp_scalarMap_eq_of_le_one (hn : n ≤ 1)
         (CommAlgCat.of R A),
       toConv (c.ofConv.comp ((scalarMap b).hom : coordinateHopfAlgebra b →ₐ[R] R[T;T⁻¹])) = p := by
   have := Fin.subsingleton_iff_le_one.mpr hn
-  have : Module.IsPrincipal A (Fin n → A) := .pi_of_subsingleton
   obtain ⟨c, hc⟩ := (scalarSpecialCliffordGroup_bijective_of_isPrincipal (baseChangeForm q A)).2
     (pointsMulEquiv b A p)
   refine ⟨MultiplicativeGroup.pointsMulEquiv.symm c, (pointsMulEquiv b A).injective ?_⟩

@@ -161,6 +161,7 @@ theorem baseChangeFormMap_id : baseChangeFormMap q (AlgHom.id R A) = AlgHom.id R
   | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 /-- **Functoriality**: `C(q_A) → C(q_B) → C(q_C)` is induced by the composite `A → B → C`. -/
+@[simp]
 theorem baseChangeFormMap_baseChangeFormMap {C : Type*} [CommRing C] [Algebra R C]
     (ψ : B →ₐ[R] C) (x : CliffordAlgebra (baseChangeForm q A)) :
     baseChangeFormMap q ψ (baseChangeFormMap q φ x) = baseChangeFormMap q (ψ.comp φ) x := by
