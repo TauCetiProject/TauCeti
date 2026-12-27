@@ -175,8 +175,8 @@ theorem ust_weightedTriangle_mem :
   rw [weightedTriangle.ust_real_mem (0, 1), weightedTriangle.ust_real_mem (1, 2),
     weightedTriangle.ust_real_mem (0, 2)]
   have h := congrFun₂ transferCurrent_weightedTriangle
-  exact ⟨by simpa [edgesTriangle] using h 0 0, by simpa [edgesTriangle] using h 1 1,
-    by simpa [edgesTriangle] using h 2 2⟩
+  exact ⟨by simpa [edgesTriangle_def] using h 0 0, by simpa [edgesTriangle_def] using h 1 1,
+    by simpa [edgesTriangle_def] using h 2 2⟩
 
 /-- **Foster's theorem on the weighted triangle**: the edge probabilities `5/11`, `8/11` and `9/11`
 add up to `2`, the number of edges of a spanning tree. -/
@@ -202,7 +202,7 @@ theorem ust_weightedTriangle_cycle :
     weightedTriangle.ust.real {T | s(0, 1) ∈ T ∧ s(1, 2) ∈ T ∧ s(0, 2) ∈ T} = 0 := by
   rw [ust_real_mem_and_mem_and_mem _ (e := (0, 1)) (f := (1, 2)) (g := (0, 2))
     (by decide) (by decide) (by decide)]
-  simpa [edgesTriangle] using det_transferCurrent_weightedTriangle
+  simpa [edgesTriangle_def] using det_transferCurrent_weightedTriangle
 
 /-- The bridge `23` of the triangle with a pendant edge lies in the uniform spanning tree with
 probability `1`. -/
