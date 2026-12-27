@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Asymptotic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Geometry.Symplectic.Floer.Compactness.NoBubbling.Subsequence
+import TauCeti.Geometry.Symplectic.Floer.ExponentialDecay
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Convergence
 
@@ -49,6 +53,15 @@ with `s → ∞` at the puncture.
   `exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPants`: along an end `r`
   with nondegenerate orbits a Floer pair of pants converges to an orbit of action `a_r`.
 * `TauCeti.SymplecticForm.hamiltonianAction_comp_positiveEndChart_mem_Icc`: the action window.
+* In the same namespace,
+  `isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants`: read in an
+  end chart, a Floer pair of pants solves the Floer equation of the end datum.
+* In the same namespace,
+  `isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants`: read in an end chart, a
+  Floer pair of pants is a Floer half-cylinder.
+* In the same namespace,
+  `exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants`:
+  a Floer pair of pants converges to orbits exponentially fast in `C¹` at every end.
 * `TauCeti.SymplecticForm.exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants`:
   compactness up to breaking at the ends.
 
@@ -165,6 +178,15 @@ theorem floerPairsOfPants_mono {B' : Set V} {E E' : ℝ} {a : Puncture → ℝ} 
     (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu).trans
       (ENNReal.ofReal_le_ofReal hE), tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu⟩
 
+/-- A negative energy bound for Floer pairs of pants amounts to the bound zero, as the energy is
+measured in `ℝ≥0∞`. -/
+@[simp]
+theorem floerPairsOfPants_max_zero {E : ℝ} {a : Puncture → ℝ} :
+    ω.floerPairsOfPants K J H B (max E 0) a = ω.floerPairsOfPants K J H B E a := by
+  ext u
+  rw [mem_floerPairsOfPants, mem_floerPairsOfPants, ENNReal.ofReal_max, ENNReal.ofReal_zero,
+    max_eq_left zero_le]
+
 /-- **Floer pairs of pants are maps on `S`.** Membership in the set of Floer pairs of pants only
 depends on the values on `S = ℂ ∖ {0, 1}`. -/
 theorem mem_floerPairsOfPants_congr {E : ℝ} {a : Puncture → ℝ} {u v : ℝ × ℝ → V}
@@ -251,6 +273,67 @@ theorem hamiltonianAction_comp_positiveEndChart_mem_Icc
     (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hu r) hs
   rwa [max_eq_left hE₀] at h
 
+/-- **The ends of a Floer pair of pants solve the end Floer equation.** Let `K` be equal to
+`H_r(t) dt` beyond `T₀` on the end `r`, and suppose that beyond `T₀` the structures `J(z, x)` read
+in its positive end chart `φ'_r` are `J_r(t, x)`. Then at every point `ζ` of the chart with `s ≥ T₀`
+and `s > 0`, a Floer pair of pants `u` read in the chart solves the Floer equation of the end
+Hamiltonian `H'_r` and the structures `J_r`. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants
+    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) (hHd : ∀ t, Differentiable ℝ (H r t))
+    {Je : ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2) {E : ℝ}
+    {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a) {ζ : ℝ × ℝ}
+    (hζT : T₀ ≤ ζ.1) (hζ : 0 < ζ.1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Je ζ.2 ((u ∘ positiveEndChart r) ζ))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H r w.2)
+        (u ∘ positiveEndChart r) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
+  have hz := positiveEndChart_mem_thricePuncturedSphereReal (q := r) hζ
+  rw [← hJeq ζ hζT]
+  exact isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart hKH hH hHd hζT
+    (((contDiffOn_one_of_mem_floerPairsOfPants hu).contDiffAt
+      (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt one_ne_zero)
+    (isComplexLinearMap_of_mem_floerPairsOfPants hu hz)
+
+/-- **The ends of a Floer pair of pants are Floer half-cylinders.** Let `K` be equal to `H_r(t) dt`
+beyond `T₀` on the end `r`, for a `1`-periodic Hamiltonian `H_r`, let the perturbation and `J(z, x)`
+be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`, and suppose that beyond `T₀` the structures `J(z, x)`
+read in the positive end chart `φ'_r` are `J_r(t, x)`. If the loops of a Floer pair of pants `u` in
+`B` with energy at most `E` converge uniformly to `y` along the end `r`, then `u ∘ φ'_r` is a Floer
+half-cylinder on `(max T₀ 0, ∞) × ℝ` for the end Hamiltonian `H'_r` and the structures `J_r`, in
+`B`, with energy at most `E` and end `y`. -/
+theorem isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants
+    {r : Puncture} (hKH : ∀ w x, T₀ ≤ r.endSign * (r.endCoord w).re →
+      K w x = H r (r.endCoord w).im x • r.endAngularForm w)
+    (hH : Periodic (H r) 1) {Je : ℝ → V → AlmostComplexStructure V}
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je ζ.2)
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {u : ℝ × ℝ → V} (hu : u ∈ ω.floerPairsOfPants K J H B E a)
+    {y : ℝ → V} (huy : TendstoUniformly (fun s t ↦ (u ∘ positiveEndChart r) (s, t)) y atTop) :
+    ω.IsFloerHalfCylinder (positiveEndHamiltonian H r) Je B E (max T₀ 0) y
+      (u ∘ positiveEndChart r) := by
+  have hHs : ContDiff ℝ 1 (uncurry (H r)) :=
+    contDiff_uncurry_of_forall_eq_smul_endAngularForm hKH hH (hKs.of_le (by simp))
+      (hKt.of_le (by simp))
+  have hHd (t : ℝ) : Differentiable ℝ (H r t) :=
+    (hHs.differentiable (by simp)).comp (differentiable_const t |>.prodMk differentiable_id)
+  obtain ⟨h₁, h₂, h₃, -, h₅⟩ := floer_comp_positiveEndChart_of_forall_positiveEndChart_eq hKH hH
+    hHd (contDiffOn_of_mem_floerPairsOfPants (hKs.of_le (by simp)) (hKt.of_le (by simp)) hJ hu)
+    (by simp) (fun _ hz ↦ mapsTo_of_mem_floerPairsOfPants hu hz)
+    (fun _ ↦ isComplexLinearMap_of_mem_floerPairsOfPants hu) hJeq
+  exact ⟨h₁, h₂, h₃, fun ζ hζ ↦
+    isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_of_mem_floerPairsOfPants hKH hH hHd
+      hJeq hu ((le_max_left _ _).trans hζ.1.le) ((le_max_right _ _).trans_lt hζ.1),
+    h₅.trans (setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants hu), huy⟩
+
 end NormedSpace
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
@@ -308,6 +391,77 @@ theorem exists_tendstoUniformly_and_hamiltonianAction_eq_of_mem_floerPairsOfPant
   exact ⟨⟨y, hyper, hy, hyB, hyv,
     tendsto_nhds_unique hyA (tendsto_hamiltonianAction_of_mem_floerPairsOfPants hv r)⟩, hC⟩
 
+/-- **Exponential convergence at the ends of a Floer pair of pants.** Let `K` be equal to
+`H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the
+perturbation and `J(z, x)` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`. Suppose that beyond `T₀` the
+structures `J(z, x)` read in the positive end chart `φ'_r` of every end are `J_r(t, x)`, tamed by
+`ω` for `x` in the compact set `B`. Suppose that the suspended Hamiltonian vector field of every end
+Hamiltonian `H'_r` (`TauCeti.Floer.positiveEndHamiltonian`) is globally Lipschitz, so that its
+evolution is defined, and that every `1`-periodic orbit in `B` of every `H'_r` is nondegenerate.
+
+Let `v` be a Floer pair of pants in `B` whose loops along every end `r` converge uniformly to a loop
+`y_r`, which is then a `1`-periodic orbit of `H'_r` by
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_periodic` and
+`TauCeti.SymplecticForm.IsFloerHalfCylinder.end_hasDerivAt`. Then `v ∘ φ'_r` and its derivative
+converge to those of the stationary cylinder over `y_r` at the rate `C exp(-κ s)`, with the same `C`
+and `κ > 0` for all three ends. -/
+theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp_of_mem_floerPairsOfPants
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hB : IsCompact B)
+    {Je : Puncture → ℝ → V → AlmostComplexStructure V} (hJet : ∀ r t, ∀ x ∈ B, ω.Tames (Je r t x))
+    (hJeq : ∀ r, ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart r ζ) = Je r ζ.2)
+    {L : Puncture → ℝ≥0}
+    (hL : ∀ r, LipschitzWith (L r)
+      (ω.timeDependentHamiltonianSuspension (positiveEndHamiltonian H r)))
+    (hnd : ∀ r, ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y t)) t) →
+      (∀ t, y t ∈ B) → IsNondegenerateFixedPt 𝓘(ℝ, V)
+        (ω.timeDependentHamiltonianFlow (positiveEndHamiltonian H r) (hL r) 0 1) (y 0))
+    (hKs : ContDiffOn ℝ (⊤ : ℕ∞) (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hKt : ContDiffOn ℝ (⊤ : ℕ∞)
+      (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+      (thricePuncturedSphereReal ×ˢ univ))
+    (hJ : ContDiffOn ℝ (⊤ : ℕ∞)
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+      (thricePuncturedSphereReal ×ˢ univ))
+    {E : ℝ} {a : Puncture → ℝ} {v : ℝ × ℝ → V} (hv : v ∈ ω.floerPairsOfPants K J H B E a)
+    {y : Puncture → ℝ → V}
+    (hvy : ∀ r, TendstoUniformly (fun s t ↦ (v ∘ positiveEndChart r) (s, t)) (y r) atTop) :
+    ∃ κ > 0, ∃ C, ∀ᶠ s in atTop, ∀ r t,
+      ‖(v ∘ positiveEndChart r) (s, t) - y r t‖ +
+        ‖fderiv ℝ (v ∘ positiveEndChart r) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
+          (ω.hamiltonianVectorField (positiveEndHamiltonian H r t) (y r t))‖ ≤
+            C * Real.exp (-(κ * s)) := by
+  have hle {n : ℕ} : (n : WithTop ℕ∞) ≤ ((⊤ : ℕ∞) : WithTop ℕ∞) := mod_cast le_top
+  refine exists_pos_eventually_forall_le_mul_exp fun r ↦ ?_
+  have hHs := contDiff_uncurry_of_forall_eq_smul_endAngularForm (hKH r) (hH r)
+    (hKs.of_le (hle (n := 3))) (hKt.of_le (hle (n := 3)))
+  have hHe := contDiff_uncurry_positiveEndHamiltonian hHs
+  -- In the end chart, `v` is a Floer half-cylinder of finite energy.
+  have hc := isFloerHalfCylinder_comp_positiveEndChart_of_mem_floerPairsOfPants (hKH r) (hH r)
+    (hJeq r) hKs hKt hJ hv (hvy r)
+  obtain ⟨x, -, -, κ, hκ, C, h⟩ :=
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_exp hHe
+      (periodic_positiveEndHamiltonian (hH r)) isOpen_univ
+      (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (hJ.of_le (hle (n := 2)))
+        (hJeq r)).contDiffOn (periodic_of_forall_positiveEndChart_eq r (hJeq r)) hB (subset_univ _)
+      (hJet r) (hc.contDiffOn_nat 3) hc.periodic hc.mem
+      (fun z hz ↦ hc.isComplexLinearMap z ⟨hz.1, mem_univ _⟩)
+      (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hc.setLIntegral_floerEnergyDensity_le)
+      (fun x hxper hx hxB ↦ (ω.exists_pos_forall_eq_of_isNondegenerateFixedPt (hL r) hx
+        (hnd r x hxper hx hxB)).imp fun _ h ↦ ⟨h.1, fun y hy hy' hxy ↦ h.2 y hy hy' hxy⟩)
+      fun x hxper hx hxB _ ↦ ω.eq_zero_of_dysonSeriesLeft_apply_eq_self (hL r)
+        (hHe.of_le (by norm_num)) hx (hnd r x hxper hx hxB)
+  -- The orbit found there is the limit `y_r` of the loops.
+  obtain rfl : x = y r := funext fun t ↦ by
+    refine tendsto_nhds_unique (tendsto_iff_norm_sub_tendsto_zero.2 ?_) ((hvy r).tendsto_at t)
+    exact squeeze_zero' (.of_forall fun _ ↦ norm_nonneg _) (h.mono fun s hs ↦
+      (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t))
+      (Real.tendsto_const_mul_exp_neg_mul_atTop C hκ)
+  exact ⟨κ, hκ, C, h⟩
+
 /-- **Compactness of Floer pairs of pants, up to breaking at the ends.** Let `K` be equal to
 `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic Hamiltonians `H_q`, and let the
 perturbation and `J(z, x)` be smooth on `S × V`, for `S = ℂ ∖ {0, 1}`, with `J(z, x)` tamed by `ω`
@@ -360,7 +514,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_fderiv_floerPairsOfPants
   have hJe (r : Puncture) :=
     (contDiff_toContinuousLinearMap_of_forall_positiveEndChart_eq (n := 2) (hJ.of_le (hle (n := 2)))
       (hJeq r)).contDiffOn (s := univ)
-  have hJet (r : Puncture) := tames_of_forall_positiveEndChart_eq hJt (hJeq r)
+  have hJet (r : Puncture) := forall_apply_of_forall_positiveEndChart_eq ω.Tames hJt (hJeq r)
   have huE (n : ℕ) := setLIntegral_floerEnergyDensity_le_of_mem_floerPairsOfPants (hu n)
   obtain ⟨φ, v, hφ, hv, hvB, hvfl, hvE, hconv, hdconv⟩ :=
     ω.exists_subseq_tendstoLocallyUniformlyOn_fderiv_of_setLIntegral_floerEnergyDensity_le
