@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.TotalComplex.Functor
 
@@ -38,6 +39,9 @@ Mayer–Vietoris axiom.
   each object of the diagram.
 * `CategoryTheory.ObjectProperty.prop_totalComplex`: the total complex of a diagram of double
   complexes with finitely many nonzero columns satisfying such a property satisfies it.
+* `CategoryTheory.ObjectProperty.prop_total`: the same for a single double complex, for a
+  property closed under shifts and extensions split in each degree and holding for the zero
+  complex; closure under isomorphisms then follows.
 
 ## References
 
@@ -142,5 +146,39 @@ theorem prop_totalComplex
         else P.prop_of_isZero (Functor.isZero _ fun j ↦ hF j p (by omega)))
 
 end Total
+
+section Single
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- Let `P` be a property of cochain complexes which is closed under shifts and extensions split
+in each degree, and holds for the zero complex. If a double complex `K` has no nonzero columns
+outside `[a, b]` and its columns `K.X p` with `a ≤ p ≤ b` satisfy `P`, then its total complex
+satisfies `P`. -/
+theorem prop_total (P : ObjectProperty (CochainComplex C ℤ)) [P.ContainsZero]
+    [P.IsStableUnderShift ℤ]
+    (he : ∀ {S : ShortComplex (CochainComplex C ℤ)}, S.ShortExact →
+      (∀ n, IsSplitMono (S.f.f n)) → P S.X₁ → P S.X₃ → P S.X₂)
+    (K : HomologicalComplex₂ C (.up ℤ) (.up ℤ)) [K.HasTotal (.up ℤ)] (a b : ℤ)
+    (hK : ∀ p, p < a ∨ b < p → IsZero (K.X p)) (hcol : ∀ p, a ≤ p → p ≤ b → P (K.X p)) :
+    P (K.total (.up ℤ)) := by
+  -- `P` is closed under isomorphisms: `L'` is an extension of `L ≅ L'` by a zero complex.
+  obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+  have : P.IsClosedUnderIsomorphisms := ⟨fun {L L'} e hL ↦
+    have : Mono (0 : Z ⟶ L') := ⟨fun _ _ _ ↦ hZ.eq_of_tgt _ _⟩
+    he (S := .mk 0 e.inv zero_comp)
+      { exact := (ShortComplex.exact_iff_mono _ rfl).mpr inferInstance }
+      (fun n ↦ .mk' ⟨0, ((HomologicalComplex.eval _ _ n).map_isZero hZ).eq_of_src _ _⟩) hPZ hL⟩
+  -- Apply the version for diagrams to the diagram with one object and value `K`.
+  let j : Discrete PUnit.{1} := ⟨⟨⟩⟩
+  let E := (evaluation _ (CochainComplex C ℤ)).obj j
+  refine (P.inverseImage E).prop_totalComplex_of_shifted_columns
+    (fun {S} hS hs h₁ h₃ ↦ he (hS.map_of_exact E) (hs j) h₁ h₃) (b - a).toNat a
+    ((Functor.const _).obj K) (fun _ p hp ↦ hK p (by omega)) fun p hp _ ↦ ?_
+  by_cases hpb : p ≤ b
+  · exact P.le_shift (-p) _ (hcol p hp hpb)
+  · exact P.prop_of_isZero ((shiftFunctor _ (-p)).map_isZero (hK p (by omega)))
+
+end Single
 
 end CategoryTheory.ObjectProperty

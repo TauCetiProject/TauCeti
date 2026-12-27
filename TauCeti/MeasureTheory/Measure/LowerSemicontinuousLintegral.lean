@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Function.Lusin
 public import TauCeti.Topology.Semicontinuity.Approximation
+import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
 
 /-!
 # Lower semicontinuity of a lower semicontinuous integrand in the measure
@@ -27,6 +28,8 @@ the value `∞` is allowed on both sides.
 
 * `TauCeti.lowerSemicontinuous_lintegral_finiteMeasure` and
   `TauCeti.lowerSemicontinuous_lintegral_probabilityMeasure`: the pairing is lower semicontinuous.
+* `TauCeti.lowerSemicontinuous_lintegral_prodMk_finiteMeasure`: the pairing is jointly lower
+  semicontinuous in a parameter of the integrand and the finite measure.
 * `TauCeti.le_liminf_lintegral_of_tendsto_probabilityMeasure` and
   `TauCeti.le_liminf_lintegral_of_tendsto_finiteMeasure`: the `liminf` form along a weakly
   convergent family.
@@ -35,6 +38,9 @@ the value `∞` is allowed on both sides.
 * `TauCeti.isClosed_setOfPred_lintegral_le_finiteMeasure` and
   `TauCeti.isClosed_setOfPred_lintegral_le_probabilityMeasure`: the sublevel sets of the pairing
   are closed.
+* `TauCeti.le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure`: the `liminf` inequality when
+  the integrand is lower semicontinuous on a product and its parameter converges together with
+  the measures.
 * `TauCeti.lintegral_le_of_tendsto_finiteMeasure`: an eventual upper bound on the integrals along
   a weakly convergent family bounds the integral against the limit.
 * `TauCeti.lowerSemicontinuousOn_lintegral_comp`: for `h` lower semicontinuous and `Φ` arbitrary,
@@ -64,26 +70,75 @@ namespace TauCeti
 variable {Ω : Type*} [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
   {f : Ω → ℝ≥0∞}
 
+/-- For `F` lower semicontinuous and `g` continuous, the integral of `F ∘ g` is the supremum
+over `n` of the integrals of `lscApprox F n ∘ g`. -/
+theorem lintegral_comp_eq_iSup_lintegral_lscApprox {Z : Type*} [PseudoMetricSpace Z]
+    {F : Z → ℝ≥0∞} (hF : LowerSemicontinuous F) {g : Ω → Z} (hg : Continuous g)
+    (μ : Measure Ω) :
+    ∫⁻ y, F (g y) ∂μ = ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (g y) : ℝ≥0∞) ∂μ := by
+  calc
+    _ = ∫⁻ y, ⨆ n : ℕ, (lscApprox F n (g y) : ℝ≥0∞) ∂μ :=
+      lintegral_congr fun y ↦ (iSup_coe_lscApprox (hF (g y))).symm
+    _ = _ := lintegral_iSup (fun n ↦ ((lscApprox F n).continuous.comp
+      hg).measurable.coe_nnreal_ennreal) (fun _ _ h y ↦ monotone_coe_lscApprox F h (g y))
+
 /-- Monotone convergence applied to the approximating sequence `TauCeti.lscApprox`: the
 integral of a lower semicontinuous `f` is the supremum of the integrals of bounded continuous
 test functions below it. -/
 theorem lintegral_eq_iSup_lintegral_lscApprox (hf : LowerSemicontinuous f) (μ : Measure Ω) :
     ∫⁻ x, f x ∂μ = ⨆ n : ℕ, ∫⁻ x, (lscApprox f n x : ℝ≥0∞) ∂μ := by
-  rw [← lintegral_iSup (fun n ↦ (lscApprox f n).continuous.measurable.coe_nnreal_ennreal)
-    (monotone_coe_lscApprox f)]
-  exact lintegral_congr fun x ↦ (iSup_coe_lscApprox (hf x)).symm
+  simpa using lintegral_comp_eq_iSup_lintegral_lscApprox hf continuous_id μ
+
+/-- Integration of a lower semicontinuous integrand is jointly lower semicontinuous in a
+parameter of the integrand and the finite measure, for the topology of weak convergence. -/
+theorem lowerSemicontinuous_lintegral_prodMk_finiteMeasure {X : Type*} [PseudoMetricSpace X]
+    {F : X × Ω → ℝ≥0∞} (hF : LowerSemicontinuous F) :
+    LowerSemicontinuous fun p : X × FiniteMeasure Ω ↦
+      ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω) := by
+  have h : (fun p : X × FiniteMeasure Ω ↦ ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω)) =
+      fun p : X × FiniteMeasure Ω ↦
+        ⨆ n : ℕ, ∫⁻ y, (lscApprox F n (p.1, y) : ℝ≥0∞) ∂(p.2 : Measure Ω) :=
+    funext fun p ↦ lintegral_comp_eq_iSup_lintegral_lscApprox hF
+      (continuous_const.prodMk continuous_id) _
+  rw [h]
+  refine lowerSemicontinuous_iSup fun n ↦
+    (continuous_iff_continuousAt.2 fun p ↦ ?_).lowerSemicontinuous
+  let g : X → (Ω →ᵇ ℝ) := fun z ↦ ((lscApprox F n).compContinuous
+    ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
+      ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
+  have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := by
+    simp [g, BoundedContinuousFunction.comp_apply,
+      BoundedContinuousFunction.compContinuous_apply]
+  have hgL : LipschitzWith (n : ℝ≥0) g := by
+    refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
+    refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
+    rw [hg, hg, Real.dist_eq, ← NNReal.dist_eq]
+    simpa using (lipschitzWith_lscApprox F n).dist_le_mul (z, y) (w, y)
+  have hglim : Tendsto (fun q : X × FiniteMeasure Ω ↦ g q.1) (𝓝 p) (𝓝 (g p.1)) :=
+    (hgL.continuous.tendsto p.1).comp continuous_fst.continuousAt
+  have hreal := FiniteMeasure.tendsto_integral_of_tendstoUniformly continuous_snd.continuousAt
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hglim)
+    (.of_forall fun q : X × FiniteMeasure Ω ↦ (g q.1).continuous.aestronglyMeasurable)
+  have h_ofReal (z : X) (ρ : FiniteMeasure Ω) :
+      ENNReal.ofReal (∫ y, g z y ∂(ρ : Measure Ω)) =
+        ∫⁻ y, (lscApprox F n (z, y) : ℝ≥0∞) ∂(ρ : Measure Ω) := by
+    simp only [hg]
+    exact (lintegral_coe_eq_integral (fun y ↦ lscApprox F n (z, y))
+      (by simpa only [hg] using (show Integrable (fun y ↦ g z y) (ρ : Measure Ω) from
+        (g z).integrable _))).symm
+  have henn := (ENNReal.continuous_ofReal.tendsto _).comp hreal
+  simpa only [ContinuousAt, Function.comp_def, h_ofReal] using henn
 
 /-- Integration of a lower semicontinuous `f : Ω → ℝ≥0∞` is lower semicontinuous in the finite
 measure, for the topology of weak convergence. -/
 theorem lowerSemicontinuous_lintegral_finiteMeasure (hf : LowerSemicontinuous f) :
     LowerSemicontinuous fun μ : FiniteMeasure Ω ↦ ∫⁻ x, f x ∂(μ : Measure Ω) := by
-  have h : (fun μ : FiniteMeasure Ω ↦ ∫⁻ x, f x ∂(μ : Measure Ω)) =
-      fun μ : FiniteMeasure Ω ↦ ⨆ n : ℕ, ∫⁻ x, (lscApprox f n x : ℝ≥0∞) ∂(μ : Measure Ω) :=
-    funext fun μ ↦ lintegral_eq_iSup_lintegral_lscApprox hf _
-  rw [h]
-  exact lowerSemicontinuous_iSup fun n ↦
-    (FiniteMeasure.continuous_lintegral_boundedContinuousFunction
-      (lscApprox f n)).lowerSemicontinuous
+  let F : PUnit.{1} × Ω → ℝ≥0∞ := fun p ↦ f p.2
+  have hF : LowerSemicontinuous F := hf.comp continuous_snd
+  have hcont : Continuous (fun μ : FiniteMeasure Ω ↦ (PUnit.unit, μ)) :=
+    continuous_const.prodMk continuous_id
+  simpa [F, Function.comp_def] using
+    (lowerSemicontinuous_lintegral_prodMk_finiteMeasure hF).comp hcont
 
 /-- Integration of a lower semicontinuous `f : Ω → ℝ≥0∞` is lower semicontinuous in the
 probability measure, for the topology of weak convergence. -/
@@ -113,6 +168,21 @@ theorem le_liminf_lintegral_of_tendsto_finiteMeasure {γ : Type*} {L : Filter γ
   refine ((lowerSemicontinuous_lintegral_finiteMeasure hf).le_liminf μ).trans ?_
   simpa [Function.comp_def] using h.liminf_le_liminf_comp
     (u := fun ν : FiniteMeasure Ω ↦ ∫⁻ x, f x ∂(ν : Measure Ω))
+
+/-- **Fatou's lemma with a varying parameter and varying finite measures.** If `νs` converges
+weakly to `ν`, `xs` converges to `x`, and `F` is lower semicontinuous on the product, then the
+integral of `F (x, ·)` against `ν` is at most the lower limit of the integrals of `F (xs i, ·)`
+against `νs i`. -/
+theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
+    [PseudoMetricSpace X] [PseudoMetricSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+    {l : Filter ι} {νs : ι → FiniteMeasure Ω} {ν : FiniteMeasure Ω}
+    {F : X × Ω → ℝ≥0∞} (hF : LowerSemicontinuous F) (hν : Tendsto νs l (𝓝 ν))
+    {xs : ι → X} {x : X} (hx : Tendsto xs l (𝓝 x)) :
+    ∫⁻ y, F (x, y) ∂(ν : Measure Ω) ≤
+      liminf (fun i ↦ ∫⁻ y, F (xs i, y) ∂(νs i : Measure Ω)) l := by
+  refine ((lowerSemicontinuous_lintegral_prodMk_finiteMeasure hF).le_liminf (x, ν)).trans ?_
+  simpa [Function.comp_def] using (hx.prodMk_nhds hν).liminf_le_liminf_comp
+    (u := fun p : X × FiniteMeasure Ω ↦ ∫⁻ y, F (p.1, y) ∂(p.2 : Measure Ω))
 
 /-- Sublevel sets of the finite-measure pairing against a lower semicontinuous integrand are
 weakly closed. -/

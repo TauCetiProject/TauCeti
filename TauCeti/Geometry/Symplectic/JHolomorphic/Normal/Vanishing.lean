@@ -70,7 +70,7 @@ open scoped Manifold ContDiff ENNReal TauCeti.ComplexManifold
 
 namespace TauCeti.SmoothEmbedding
 
-variable {V P H' S X : Type}
+variable {V H' S X : Type} {P : Type*}
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ V H'} [I'.Boundaryless]

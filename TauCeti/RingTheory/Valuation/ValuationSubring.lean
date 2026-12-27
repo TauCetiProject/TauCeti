@@ -57,8 +57,8 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   `1 - x` is a nonunit.
 * `ValuationSubring.valuation_eq_one_iff_mem_and_inv_mem`: a nonzero element has valuation `1`
   exactly when it and its inverse lie in the valuation subring.
-* `ValuationSubring.exists_mk0_valuation_eq`: every unit of the value group is the valuation of
-  a nonzero element.
+* `ValuationSubring.exists_mk0_valuation_eq` and `ValuationSubring.unitsMap_valuation_surjective`:
+  every unit of the value group is the valuation of a nonzero element.
 * `ValuationSubring.surjective_pow_valueGroup_of_forall_prime_dvd`: every unit of the value group
   is an `n`-th power once every value is an `ℓ`-th power of a value for every prime `ℓ ∣ n`.
 * `Valuation.monotone_iff_valuationSubring`: monotonicity under `v` agrees with monotonicity under
@@ -134,6 +134,9 @@ The units of the value group are divisible as soon as, for every prime `ℓ`, ev
   a proper subring.
 * `Valuation.residue_eq_residue_iff_sub_lt_one`: two elements of the valuation subring of `v` have
   the same reduction exactly when their difference has valuation `< 1`.
+* `Valuation.exists_residue_eq_of_forall_exists_map_sub_lt`: if a zero-preserving map `f` to the
+  field approximates every element of valuation `1` with an error of valuation `< 1`, then every
+  residue is the residue of some `f a`.
 * `Valuation.mem_valuationSubring_of_add_mul_mem`: for a ring endomorphism `τ` preserving the
   valuation subring `O` and `y ∈ O` with `y − τ y` a unit of `O`, if `a + τ a`, `b + τ b` and
   `a + y b` lie in `O`, then so does `b`.
@@ -234,6 +237,13 @@ theorem exists_mk0_valuation_eq {R : ValuationSubring K} (γ : R.ValueGroupˣ) :
     ∃ x : K, ∃ hx : x ≠ 0, Units.mk0 (R.valuation x) (by simpa using hx) = γ := by
   obtain ⟨x, hx⟩ := R.valuation_surjective γ
   exact ⟨x, (Valuation.ne_zero_iff _).mp (hx ▸ γ.ne_zero), Units.ext hx⟩
+
+/-- The valuation `Kˣ → Γ` onto the value group of a valuation subring is surjective. -/
+theorem unitsMap_valuation_surjective (R : ValuationSubring K) :
+    Function.Surjective (Units.map (R.valuation : K →* R.ValueGroup)) := by
+  intro γ
+  obtain ⟨x, hx, rfl⟩ := exists_mk0_valuation_eq γ
+  exact ⟨Units.mk0 x hx, Units.ext rfl⟩
 
 /-- Units of `O` are sent to units of every valuation subring `W` of `L` whose pullback along
 `f : K →+* L` contains `O`. -/
@@ -687,6 +697,24 @@ theorem residue_eq_residue_iff_sub_lt_one (v : Valuation K Γ₀) {x y : v.valua
     IsLocalRing.residue _ x = IsLocalRing.residue _ y ↔ v ((x : K) - y) < 1 := by
   rw [← sub_eq_zero, ← _root_.map_sub, IsLocalRing.residue_eq_zero_iff, mem_maximalIdeal_iff,
     AddSubgroupClass.coe_sub]
+
+/-- **Approximation gives every residue.** Let `f : E → K` preserve zero, and suppose that every
+`y : K` with `v y = 1` has some `a : E` with `v (f a - y) < 1`. Then every element of the residue
+field of `v` is the residue of some `f a` in the valuation subring. -/
+theorem exists_residue_eq_of_forall_exists_map_sub_lt (v : Valuation K Γ₀) {E F : Type*} [Zero E]
+    [FunLike F E K] [ZeroHomClass F E K] (f : F)
+    (hf : ∀ y : K, v y = 1 → ∃ a : E, v (f a - y) < 1)
+    (r : IsLocalRing.ResidueField v.valuationSubring) :
+    ∃ (a : E) (ha : f a ∈ v.valuationSubring), IsLocalRing.residue _ ⟨f a, ha⟩ = r := by
+  obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective r
+  have hz : v (z : K) ≤ 1 := (v.mem_valuationSubring_iff _).1 z.property
+  obtain ⟨a, ha⟩ : ∃ a : E, v (f a - z) < 1 := by
+    rcases hz.lt_or_eq with h | h
+    · exact ⟨0, by simpa using h⟩
+    · exact hf z h
+  have hfa : f a ∈ v.valuationSubring := by
+    simpa using add_mem ((v.mem_valuationSubring_iff _).2 ha.le) z.property
+  exact ⟨a, hfa, v.residue_eq_residue_iff_sub_lt_one.2 ha⟩
 
 /-- **Integrality from a twisted sum.** Let `τ` be a ring endomorphism of `K` mapping the
 valuation subring `O` of `v` into itself, and `y ∈ O` with `v (y − τ y) = 1`. If `a + τ a`,

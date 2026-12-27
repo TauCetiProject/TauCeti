@@ -12,7 +12,8 @@ public import TauCeti.CategoryTheory.Endomorphism.Power
 # Powers of endomorphisms and multiplicative morphism properties
 
 A property containing identities and closed under composition holds for every power
-of an endomorphism with that property.
+of an endomorphism with that property. For an endomorphism, membership in the class of
+identities is equivalent to equality with the identity.
 -/
 
 public section
@@ -30,3 +31,18 @@ lemma CategoryTheory.MorphismProperty.pow_asHom_mem {C : Type*} [Category* C] {X
   | succ n ih =>
     rw [End.pow_succ_asHom]
     exact P.comp_mem _ _ h ih
+
+namespace CategoryTheory.MorphismProperty
+
+/-- An endomorphism belongs to the class of identities exactly when it is the identity. -/
+@[simp]
+lemma identities_iff_eq_id {C : Type*} [Category* C] {X : C} {f : X ⟶ X} :
+    identities C f ↔ f = 𝟙 X := by
+  refine ⟨fun hf ↦ ?_, by rintro rfl; exact (identities C).id_mem X⟩
+  have key {Y : C} (g : X ⟶ Y) (hg : identities C g) : ∃ h : X = Y, g = eqToHom h := by
+    obtain ⟨_⟩ := hg
+    exact ⟨rfl, rfl⟩
+  obtain ⟨h, hh⟩ := key f hf
+  simpa using hh
+
+end CategoryTheory.MorphismProperty

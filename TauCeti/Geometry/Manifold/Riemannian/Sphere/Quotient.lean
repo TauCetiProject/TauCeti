@@ -84,16 +84,9 @@ theorem isLocalRiemannianIsometry_quotientMk_sphereRoundQuotientMetric :
       ⟨(sphereRoundQuotientMetric h).toRiemannianMetric⟩
     IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (Quotient.mk (MulAction.orbitRel G S)) := by
   have := FiniteDimensional.of_fact_finrank_eq_succ (K := ℝ) (V := E) n
-  have hsource :
-      (⟨((sphereRoundMetric (E := E) (n := n)).ofLE (m := ∞) le_top).toRiemannianMetric⟩ :
-        RiemannianBundle (fun x : S ↦ TangentSpace (𝓡 n) x)) =
-      instRiemannianBundleSphere (E := E) (n := n) := by
-    rw [ContMDiffRiemannianMetric.toRiemannianMetric_ofLE]
-    -- The canonical sphere bundle installs the round metric before restricting regularity.
-    rfl
   have hlocal := ContMDiffRiemannianMetric.isLocalRiemannianIsometry_quotient _
     (preserves_sphereRoundMetric h)
-  rwa [hsource] at hlocal
+  rwa [sphereRoundMetric_ofLE_riemannianBundle_eq] at hlocal
 
 /-- The round metric on the orbit space has constant-curvature tensor with parameter one. -/
 theorem isConstantCurvatureTensor_sphereRoundQuotientMetric :

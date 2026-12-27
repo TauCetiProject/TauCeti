@@ -58,9 +58,13 @@ coset of `H`.
 * `TauCeti.ContinuousRep.moduleFinite_indV`,
   `TauCeti.ContinuousRep.isModuleTopology_indV_of_finiteIndex`: for `H` of finite index, the
   induced module of a finite module is finite, and carries the module topology when `U` does.
-* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `[Γ : H] · rank U`.
+* `TauCeti.ContinuousRep.finrank_indV`: the induced module has rank `|S| · rank U` for a finite
+  right transversal `S`; `TauCeti.ContinuousRep.finrank_indV_of_finiteIndex`: for `H` of finite
+  index, it has rank `[Γ : H] · rank U`.
 * `TauCeti.ContinuousRep.ind_apply_indSingle`: `h • e_u = e_{σ h u}` for `h ∈ H`.
 * `TauCeti.ContinuousRep.Hom.ind_indSingle`: naturality of `e_u`, `f.ind e_u = e_{f u}`.
+* `TauCeti.ContinuousRep.ker_ind`: for `U ≠ 0`, the kernel of `ind H σ` is the normal core in `Γ`
+  of the image of the kernel of `σ`.
 * `TauCeti.ContinuousRep.finsum_ind_indSingle`: every element of the induced module is the sum of
   its pieces on the cosets of `H`.
 * `TauCeti.ContinuousRep.indTrivialEquiv_ind`: `Ind 1` is the permutation representation on
@@ -342,6 +346,35 @@ theorem Hom.ind_indSingle {V : Type*} [AddCommGroup V] [Module A V] [Topological
   · rw [indSingle_apply_of_mem σ hH u hx, indSingle_apply_of_mem τ hH _ hx, f.isIntertwining]
   · rw [indSingle_apply_of_notMem σ hH u hx, indSingle_apply_of_notMem τ hH _ hx, map_zero]
 
+include hH in
+/-- **The kernel of an induced representation.** For `U ≠ 0`, the elements of `Γ` acting trivially
+on the induced module form the normal core in `Γ` of the image of the kernel of `σ`, the largest
+normal subgroup of `Γ` contained in that image. For `U = 0` the kernel is all of `Γ` instead. -/
+theorem ker_ind [Nontrivial U] :
+    (ind H σ).toRepresentation.ker = (σ.toRepresentation.ker.map H.subtype).normalCore := by
+  -- An element acting trivially fixes every `e_u`; evaluating at `1`, it lies in `H` and acts
+  -- trivially on `U`.
+  have mem_map {y : Γ} (hy : y ∈ (ind H σ).toRepresentation.ker) :
+      y ∈ σ.toRepresentation.ker.map H.subtype := by
+    have key (u : U) : (indSingle σ hH u : C(Γ, U)) y = u := by
+      have h := congr((($(MonoidHom.mem_ker.1 hy) (indSingle σ hH u) : indV H σ) : C(Γ, U)) 1)
+      simp only [coe_toRepresentation, ind_apply_apply, one_mul, one_apply_eq_self,
+        indSingle_apply_of_mem σ hH u H.one_mem] at h
+      exact h.trans congr($(map_one σ) u)
+    obtain ⟨u, hu⟩ := exists_ne (0 : U)
+    by_cases hm : y ∈ H
+    · refine ⟨⟨y, hm⟩, MonoidHom.mem_ker.2 (LinearMap.ext fun u ↦ ?_), rfl⟩
+      simpa [indSingle_apply_of_mem σ hH u hm] using key u
+    · exact (hu ((indSingle_apply_of_notMem σ hH u hm).symm.trans (key u)).symm).elim
+  refine le_antisymm (fun y hy b ↦ mem_map ((MonoidHom.normal_ker _).conj_mem y hy b)) fun y hy ↦
+    MonoidHom.mem_ker.2 (LinearMap.ext fun f ↦ Subtype.ext (ContinuousMap.ext fun x ↦ ?_))
+  -- `x * y = (x * y * x⁻¹) * x`, and `x * y * x⁻¹` is the image of an element of `ker σ`.
+  obtain ⟨h, hh, hhy⟩ := hy x
+  have hf := (mem_indV _).1 f.property h x
+  have hσ : σ h = 1 := MonoidHom.mem_ker.1 hh
+  rw [hσ, one_apply_eq_self, show (h : Γ) = x * y * x⁻¹ from hhy, inv_mul_cancel_right] at hf
+  simpa using hf
+
 /-- **Decomposition along the cosets.** For `H` open of finite index, every element `φ` of the
 induced module is the sum over `x H ∈ Γ / H` of the translates `x • e_{φ x⁻¹}`, the piece of `φ`
 supported on the coset `H x⁻¹`. -/
@@ -440,6 +473,15 @@ theorem isModuleTopology_indV_of_finiteIndex [IsModuleTopology A U] :
   haveI hT := (default : H.RightTransversal).property
   haveI := hT.finite_right_iff.2 ‹H.FiniteIndex›
   isModuleTopology_indV σ hH hT
+
+include hH in
+/-- **The rank of the induced module.** For an open subgroup `H` of finite index, the induced
+module of a finite free module `U` has rank `[Γ : H] · rank U`. -/
+theorem finrank_indV_of_finiteIndex [StrongRankCondition A] [Module.Free A U]
+    [Module.Finite A U] : Module.finrank A (indV H σ) = H.index * Module.finrank A U := by
+  have hT := (default : H.RightTransversal).property
+  have := hT.finite_right_iff.2 ‹H.FiniteIndex›
+  rw [finrank_indV σ hH hT, hT.card_right]
 
 end FiniteIndex
 

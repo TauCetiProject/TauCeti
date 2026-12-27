@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.Topology.Algebra.Valued.DiscreteValuationRing
@@ -62,12 +62,15 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
   (`isUniformizer_iff_valued_eq_exp_neg_one`), an element of `K` of valuation `exp (-1)` is a
-  uniformizer of `K_v` (`exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
+  uniformizer of `K_v` (`isUniformizer_unitsMap_algebraMap_iff`,
+  `exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
   uniformizers (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m`
   of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
   (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
-  of an adic completion carrying a nonarchimedean local-field structure is compact.
+  of an adic completion carrying a nonarchimedean local-field structure is compact;
+  `compactSpace_valuationSubring_adicCompletion` is the form `(Valued.v).valuationSubring` used by
+  the lemmas on `GL_n` over a valued field.
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
   `U(K_v, n)` consists of the units `u` of `𝒪_v` with `Valued.v (u - 1) ≤ exp (-n)`; its
   depth-zero step is `Valued.v u = 1` (`mem_unitFiltration_zero_adicCompletion_iff`), which
@@ -75,6 +78,11 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
   subgroup of units of `𝒪_v` (`units_adicCompletionIntegers_eq_unitFiltration_zero`).
 * `IsDedekindDomain.HeightOneSpectrum.coe_normalizedValuation_unitsMap_algebraMap`: on the units
   of `K`, the normalized valuation of `K_v` is the inverse of the `v`-adic valuation.
+* `IsDedekindDomain.HeightOneSpectrum.toAdd_normalizedValuation_unitsMap_algebraMap`: additively,
+  the normalized valuation of `a ∈ Kˣ` in `K_v` is the order of `a` at `v`.
+* `IsDedekindDomain.HeightOneSpectrum.unitsMap_algebraMap_div_mem_unitFiltration_one_iff`: for a
+  `v`-adic unit `t`, the quotient `s / t` is a principal unit of `K_v` exactly when `s ≡ t`
+  modulo `v`.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_adicCompletion_eq_nnnorm`: when `R`
   has finite quotients, the normalized absolute value of `K_v` coincides with its pinned `nnnorm`.
 
@@ -351,6 +359,14 @@ theorem exists_isUniformizer_coe_eq_algebraMap [Finite (R ⧸ v.asIdeal)] {ϖ : 
     WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
   exact ⟨Units.mk0 _ h0, rfl, v.isUniformizer_iff_valued_eq_exp_neg_one.mpr hval⟩
 
+/-- A unit of `K` is a uniformizer of `K_v` exactly when its `v`-adic valuation is `exp (-1)`. -/
+theorem isUniformizer_unitsMap_algebraMap_iff [Finite (R ⧸ v.asIdeal)] {π : Kˣ} :
+    TauCeti.IsUniformizer (v.adicCompletion K)
+        (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) π) ↔
+      v.valuation K π = WithZero.exp (-1) := by
+  rw [isUniformizer_iff_valued_eq_exp_neg_one, Units.coe_map, MonoidHom.coe_ofClass,
+    valuedAdicCompletion_algebraMap]
+
 /-- `adicCompletionCongr` preserves uniformizers. -/
 theorem isUniformizer_unitsMap_adicCompletionCongr_iff
     {R' K' : Type*} [CommRing R'] [IsDedekindDomain R'] [Field K']
@@ -392,6 +408,14 @@ instance compactSpace_adicCompletionIntegers
   change CompactSpace ↥(v.adicCompletionIntegers K).toSubring
   rw [← v.integer_eq_adicCompletionIntegers]
   infer_instance
+
+/-- `𝒪_v` is compact, stated for the valuation subring `(Valued.v).valuationSubring` of `K_v` in
+which the lemmas on `GL_n` over a valued field are phrased. `v.adicCompletionIntegers K` is defined
+as that valuation subring, so the instance for `𝒪_v` applies by `inferInstanceAs`. -/
+instance compactSpace_valuationSubring_adicCompletion
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] :
+    CompactSpace (Valued.v (R := v.adicCompletion K)).valuationSubring :=
+  inferInstanceAs (CompactSpace (v.adicCompletionIntegers K))
 
 /-- **The unit filtration of `K_v` in terms of the adic valuation.** A unit `u` of `K_v` lies in
 the `n`-th step `U(K_v, n)` of the unit filtration exactly when it is a unit of `𝒪_v` and
@@ -488,6 +512,32 @@ theorem coe_normalizedValuation_unitsMap_algebraMap [Finite (R ⧸ v.asIdeal)] (
   rw [← TauCeti.normalizedValuationWithZero_coe, normalizedValuationWithZero_adicCompletion,
     Units.coe_map, MonoidHom.coe_ofClass, algebraMap_adicCompletion, Function.comp_apply,
     valuedAdicCompletion_eq_valuation', Algebra.algebraMap_self_apply]
+
+/-- The additive form of `coe_normalizedValuation_unitsMap_algebraMap`: the normalized valuation
+of the image in `K_v` of a unit `a` of `K` is the order of `a` at `v`. -/
+theorem toAdd_normalizedValuation_unitsMap_algebraMap [Finite (R ⧸ v.asIdeal)] (a : Kˣ) :
+    (TauCeti.normalizedValuation (v.adicCompletion K)
+        (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) a)).toAdd =
+      (v.valuation K).ord (a : K) := by
+  rw [Valuation.ord_def, ← WithZero.log_inv, ← v.coe_normalizedValuation_unitsMap_algebraMap a]
+  exact (WithZero.log_exp _).symm
+
+/-- **Congruence of units in terms of principal units of `K_v`.** For a `v`-adic unit `t` of `K`,
+the image of `s / t` in `K_v` is a principal unit exactly when `s` and `t` are congruent modulo
+`v`. -/
+theorem unitsMap_algebraMap_div_mem_unitFiltration_one_iff
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] {s t : Kˣ} (ht : v.valuation K (t : K) = 1) :
+    Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) (s / t) ∈
+        TauCeti.unitFiltration (v.adicCompletion K) 1 ↔ v.valuation K ((s : K) - t) < 1 := by
+  have hst : v.valuation K ((s / t : K) - 1) = v.valuation K ((s : K) - t) := by
+    rw [div_sub_one t.ne_zero, map_div₀, ht, div_one]
+  rw [mem_unitFiltration_adicCompletion_iff, Units.coe_map, MonoidHom.coe_ofClass,
+    ← map_one (algebraMap K (v.adicCompletion K)), ← map_sub, v.valuedAdicCompletion_algebraMap,
+    v.valuedAdicCompletion_algebraMap, Nat.cast_one, ← TauCeti.lt_one_iff_le_exp_neg_one,
+    Units.val_div_eq_div_val, hst, map_div₀, ht, div_one, and_iff_right_iff_imp]
+  intro h
+  rw [← ht] at h ⊢
+  simpa using Valuation.map_add_eq_of_lt_left _ h
 
 /-- When `R` has finite quotients, the normalized absolute value of `v.adicCompletion K` coincides
 with its pinned `nnnorm` `‖·‖₊`. -/

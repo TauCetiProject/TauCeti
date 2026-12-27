@@ -19,6 +19,7 @@ import TauCeti.Topology.UnitInterval.Basic
 * `Path.trans_mem_of_mem`: a concatenation of two paths lying in a set lies in that set.
 * `Path.image_Ioo_eq_range_sdiff_endpoints`: an injective path carries `(0, 1)` onto its range
   minus its endpoints.
+* `Path.symmHomeomorph`: reversal of paths, as a homeomorphism `Path x y ≃ₜ Path y x`.
 * `Path.injective_symm_iff`: reversing a path preserves injectivity.
 * `Path.injective_trans`: concatenating two injective paths that meet only at their shared endpoint
   yields an injective path.
@@ -40,6 +41,8 @@ import TauCeti.Topology.UnitInterval.Basic
 * `Path.exists_injective_path_range_subset_inter_eq_singleton`: an injective path that starts
   outside a closed set and meets it admits an injective path from the same source with range
   contained in the original range and meeting the closed set only at its endpoint.
+* `Path.isClosedEmbedding_of_isClosed_range`: in a space in which the range of every path is closed,
+  an injective path is a closed embedding.
 * `Path.exists_injective_path_range_subset_of_mem_range`: two distinct points of the range of an
   injective path are joined by an injective path inside that range.
 * `Path.exists_injective_path_of_chain`: a chain of injective paths in which consecutive ones meet
@@ -52,7 +55,7 @@ import TauCeti.Topology.UnitInterval.Basic
 
 public section
 
-open Function Set
+open Function Set Topology
 
 namespace Path
 
@@ -80,6 +83,18 @@ theorem image_Ioo_eq_range_sdiff_endpoints {γ : Path x y} (hγ : Injective γ) 
     rw [unitInterval.univ_eq_Icc, Set.Icc_sdiff_both]
   rw [h, Set.image_sdiff hγ]
   simp
+
+variable (x y) in
+/-- **Reversal of paths** `γ ↦ γ.symm`, as a homeomorphism `Path x y ≃ₜ Path y x`; it is its own
+inverse. -/
+@[expose, simps]
+def symmHomeomorph : Path x y ≃ₜ Path y x where
+  toFun := Path.symm
+  invFun := Path.symm
+  left_inv := Path.symm_symm
+  right_inv := Path.symm_symm
+  continuous_toFun := Path.continuous_symm
+  continuous_invFun := Path.continuous_symm
 
 /-- Reversing a path preserves injectivity. -/
 @[simp]
@@ -303,6 +318,34 @@ theorem exists_injective_path_range_subset_inter_eq_singleton {γ : Path x y} (h
     rintro p ⟨⟨r, hr, rfl⟩, hrs⟩
     have hrt : r = t := hr.2.eq_of_not_lt (fun h => hfirst r h hrs)
     exact congrArg γ hrt
+
+/-! ### Spaces in which path ranges are closed -/
+
+/-- If the range of every path in `X` is closed, a continuous map from the unit interval to `X`
+carries closed intervals to closed sets. -/
+theorem _root_.Continuous.isClosed_image_Icc_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {f : unitInterval → X} (hf : Continuous f)
+    (s t : unitInterval) : IsClosed (f '' Icc s t) := by
+  rcases le_or_gt s t with hst | hst
+  · let γ : Path (f 0) (f 1) := ⟨⟨f, hf⟩, rfl, rfl⟩
+    exact γ.range_subpath_of_le s t hst ▸ hX _ _ (γ.subpath s t)
+  · simp [Icc_eq_empty_of_lt hst]
+
+/-- If the range of every path in `X` is closed, an injective path in `X` is a closed embedding of
+the unit interval. In a Hausdorff space this is `Continuous.isClosedEmbedding`. -/
+theorem isClosedEmbedding_of_isClosed_range
+    (hX : ∀ (a b : X) (γ : Path a b), IsClosed (range γ)) {γ : Path x y} (hγ : Injective γ) :
+    IsClosedEmbedding γ := by
+  refine ⟨⟨⟨le_antisymm γ.continuous.le_induced ?_⟩, hγ⟩, hX _ _ γ⟩
+  rw [OrderTopology.topology_eq_generate_intervals (X := unitInterval)]
+  refine le_generateFrom ?_
+  -- An open ray is the preimage of the complement of the image of the complementary closed ray.
+  have key (s t : unitInterval) : IsOpen[.induced γ ‹_›] (Icc s t)ᶜ :=
+    ⟨_, (γ.continuous.isClosed_image_Icc_of_isClosed_range hX s t).isOpen_compl, by
+      rw [preimage_compl, hγ.preimage_image]⟩
+  rintro _ ⟨a, rfl | rfl⟩
+  · simpa [Icc_bot] using key ⊥ a
+  · simpa [Icc_top] using key a ⊤
 
 /-! ### Subarcs and chains of arcs
 

@@ -29,6 +29,7 @@ This file also records how membership in a double coset `HaK` interacts with mul
 * `DoubleCoset.indicator_doubleCoset_mul_left` and `DoubleCoset.indicator_doubleCoset_mul_right`:
   the indicator of `H g K` is invariant under left multiplication by `H` and right
   multiplication by `K`.
+* `DoubleCoset.mk_out_bijective`: the chosen representatives represent each double coset once.
 * `DoubleCoset.apply_out_mk`: a left `H`-invariant and right `K`-invariant function takes the
   same value at `g` and at the chosen representative of the double coset `H g K`.
 * `DoubleCoset.mul_mul_mem_doubleCoset`: membership in `HaK` is closed under left multiplication
@@ -148,6 +149,12 @@ theorem indicator_doubleCoset_mul_right {B : Type*} [Zero B] [One B]
       (doubleCoset g H K).indicator 1 x := by
   classical
   simp only [Set.indicator_apply, Pi.one_apply, mul_mem_doubleCoset_iff_right hk]
+
+/-- The chosen representatives `Quotient.out` of the double cosets `H \ G / K` represent each double
+coset exactly once. -/
+theorem mk_out_bijective (H K : Subgroup G) :
+    Function.Bijective fun q : Quotient (H : Set G) (K : Set G) ↦ mk H K q.out := by
+  simpa only [out_eq'] using! Function.bijective_id
 
 /-- A function invariant under left multiplication by `H` and right multiplication by `K` takes
 the same value at `g` and at the chosen representative of the double coset `H g K`. -/

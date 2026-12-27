@@ -57,6 +57,8 @@ Kan–Quillen model structure and is not proved here.
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
   Evaluation `Fun(K, Z) ⟶ Z` is an isomorphism when `K` is terminal
   (`SSet.isIso_evalAt_of_isTerminal`), for instance when `K = Δ[0]`.
+* `SSet.Homotopy.component_eq_ofEq_map_evalAt`: the component edge of a homotopy at a vertex is the
+  evaluation at that vertex of the corresponding edge of the internal hom.
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -162,6 +164,14 @@ lemma ihomEdgeEquiv_symm_map_evalAt_edge {Z : SSet.{u}} {f g : K ⟶ Z} (H : Hom
   rw [Edge.map_edge, ihomEdgeEquiv_symm_apply_edge, ← yonedaEquiv_comp, curry_evalAt]
 
 variable {K} in
+/-- The component is the evaluation of the internal-hom edge with its endpoints identified. -/
+lemma Homotopy.component_eq_ofEq_map_evalAt {Z : SSet.{u}} {f g : K ⟶ Z} (H : Homotopy f g)
+    (x : K _⦋0⦌) :
+    H.component x = (((ihomEdgeEquiv f g).symm H).map (evalAt x Z)).ofEq
+      (evalAt_app_ihomObj₀Equiv_symm x f) (evalAt_app_ihomObj₀Equiv_symm x g) :=
+  Edge.ext ((H.component_edge x).trans (ihomEdgeEquiv_symm_map_evalAt_edge K H x).symm)
+
+variable {K} in
 /-- Restricting the uncurried form `K ⊗ Y ⟶ Z` of `f : Y ⟶ Fun(K, Z)` to a vertex `v` of `K` is
 evaluation of `f` at `v`. -/
 @[reassoc]
@@ -184,6 +194,27 @@ lemma ihomObj₀Equiv_ihomSwapEquiv_app {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj
     ihomObj₀Equiv Y Z ((ihomSwapEquiv K Y Z g).app _ x) = g ≫ evalAt x Z := by
   rw [ihomObj₀Equiv_app, ihomSwapEquiv_apply, uncurry_curry, lift_braiding_hom_assoc,
     ← curry_evalAt, curry_uncurry]
+
+variable {K} in
+/-- The isomorphism `Fun(Y, Fun(K, Z)) ≅ Fun(K, Fun(Y, Z))` sends the vertex given by a map
+`g : Y ⟶ Fun(K, Z)` to the vertex given by the exchanged map `K ⟶ Fun(Y, Z)`. -/
+@[simp]
+lemma ihomCompIhomIso_hom_app_ihomObj₀Equiv_symm {Y Z : SSet.{u}} (g : Y ⟶ (ihom K).obj Z) :
+    dsimp% (((ihomCompIhomIso K Y).hom.app Z).app _ ((ihomObj₀Equiv Y ((ihom K).obj Z)).symm g)) =
+      (ihomObj₀Equiv K ((ihom Y).obj Z)).symm (ihomSwapEquiv K Y Z g) := by
+  apply yonedaEquiv.symm.injective
+  rw [← yonedaEquiv_symm_comp, yonedaEquiv_symm_ihomObj₀Equiv_symm,
+    yonedaEquiv_symm_ihomObj₀Equiv_symm, ihomCompIhomIso_hom_app, ihomSwapEquiv_apply,
+    ← curry_natural_left, ← curry_natural_left, ← curry_natural_left]
+  -- Naturality moves the curried map next to the evaluation at `Y`, which undoes the currying.
+  rw [associator_inv_naturality_right_assoc, whisker_exchange_assoc,
+    associator_naturality_right_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc,
+    whiskerLeft_curry_ihom_ev_app, MonoidalCategory.whiskerLeft_comp_assoc, ← uncurry_eq]
+  -- Both sides now braid `Y` past `K` and forget `Δ[0]`, before applying `uncurry g`.
+  have h : (α_ Y K Δ[0]).inv ≫ (β_ Y K).hom ▷ Δ[0] ≫ (α_ K Y Δ[0]).hom ≫ K ◁ fst Y Δ[0] =
+      Y ◁ fst K Δ[0] ≫ (β_ Y K).hom := by
+    ext : 1 <;> simp
+  rw [reassoc_of% h]
 
 variable {K} in
 /-- Evaluating the exchanged map `K ⟶ Fun(Y, Z)` at a vertex `y` of `Y` gives the map
@@ -325,7 +356,7 @@ lemma exists_homotopy_const {Z : SSet.{u}} [KanComplex Z] (f : K ⟶ Z) :
   -- the vertex `f` to that vertex, which is a homotopy from a constant map to `f`.
   let v := (ihomObj₀Equiv K Z).symm f
   refine ⟨g.app _ v, ⟨ihomEdgeEquiv _ _
-    ((Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy v).ofEq ?_ rfl)⟩⟩
+    ((H.component v).ofEq ?_ rfl)⟩⟩
   rw [Equiv.eq_symm_apply, NatTrans.comp_app, types_comp_apply, ihomObj₀Equiv_constMaps_app]
 
 /-- A weakly contractible simplicial set is connected. -/

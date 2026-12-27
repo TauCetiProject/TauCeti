@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Specialization
@@ -21,7 +22,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 For a pointed morphism from a universally closed and open family with
 geometrically reduced and geometrically connected fibres to a separated family, the locus of
 agreement with the constant map on the residue fibre is open and closed. Over a reduced source,
-agreement on one fibre in each connected component then implies equality of morphisms.
+agreement on one fibre in each connected component then implies equality of morphisms. The same
+holds for a source that need not be reduced when `𝒪_S ≅ π_*𝒪_X`: the map of points is then
+constant on the fibres, so the morphism is pulled back from the base.
 
 The argument uses an affine neighbourhood of the value of the section and the fact that
 global functions on each fibre come from its residue field.
@@ -44,6 +47,14 @@ namespace CategoryTheory.Over
 universe u
 
 variable {S : Scheme.{u}} {X Y : Over S}
+
+/-- A point of a residue fibre on which a morphism agrees with the target section is sent to the
+value of the section. -/
+private theorem apply_eq_of_fiber_eq_section (f : X ⟶ Y) (e : 𝟙_ (Over S) ⟶ Y) {s : S}
+    (hs : X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left) {x : X.left}
+    (hx : X.hom x = s) : f.left x = e.left s := by
+  simpa only [Scheme.Hom.comp_apply, hx] using X.hom.apply_eq_apply_of_fiberι_comp_eq hs hx
+
 variable [UniversallyClosed X.hom] [GeometricallyReduced X.hom] [GeometricallyConnected X.hom]
 
 private theorem fiber_comp_eq_comp_section_of_range_subset
@@ -94,11 +105,8 @@ theorem isClopen_setOf_fiber_eq_section
     IsClopen {s : S | X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left} := by
   let Z : Set S := {s | X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left}
   have hpoint (s : S) (hs : s ∈ Z) (x : X.left) (hx : X.hom x = s) :
-      f.left x = e.left s := by
-    obtain ⟨y, rfl⟩ : x ∈ Set.range (X.hom.fiberι s) := by
-      rw [X.hom.range_fiberι]
-      exact hx
-    simpa only [Scheme.Hom.comp_apply, hx] using congrArg (fun g : X.hom.fiber s ⟶ Y.left ↦ g y) hs
+      f.left x = e.left s :=
+    apply_eq_of_fiber_eq_section f e hs hx
   have hchart (s : S) {V : Y.left.Opens} (hV : IsAffineOpen V)
       (h : ∀ x : X.left, X.hom x = s → f.left x ∈ V) : s ∈ Z := by
     apply fiber_comp_eq_comp_section_of_range_subset f a e ha s hV
@@ -134,6 +142,18 @@ theorem isClopen_setOf_fiber_eq_section
     rw [Set.mem_preimage, hpoint s hs x hx]
     exact heV
 
+/-- A pointed morphism that is constant on one residue fibre in each connected component of the
+base is constant on every residue fibre. -/
+private theorem fiber_eq_section_of_fiber_eq_on_connectedComponents [IsSeparated Y.hom]
+    (hopen : IsOpenMap X.hom) (f : X ⟶ Y) (a : 𝟙_ (Over S) ⟶ X) (e : 𝟙_ (Over S) ⟶ Y)
+    (ha : a ≫ f = e)
+    (h : ∀ s : S, ∃ t ∈ connectedComponent s,
+      X.hom.fiberι t ≫ f.left = X.hom.fiberι t ≫ X.hom ≫ e.left) (s : S) :
+    X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left := by
+  obtain ⟨t, ht, hteq⟩ := h s
+  exact (isClopen_setOf_fiber_eq_section hopen f a e ha).connectedComponent_subset hteq
+    (connectedComponent_eq ht ▸ mem_connectedComponent)
+
 /-- If the source is reduced and a pointed morphism is constant on one residue fibre in each
 connected component of the base, it is the composite through the target section. -/
 theorem eq_comp_section_of_fiber_eq_on_connectedComponents
@@ -143,15 +163,29 @@ theorem eq_comp_section_of_fiber_eq_on_connectedComponents
     (h : ∀ s : S, ∃ t ∈ connectedComponent s,
       X.hom.fiberι t ≫ f.left = X.hom.fiberι t ≫ X.hom ≫ e.left) :
     f = toUnit X ≫ e := by
-  have hclopen := isClopen_setOf_fiber_eq_section hopen f a e ha
-  have hall (s : S) : X.hom.fiberι s ≫ f.left = X.hom.fiberι s ≫ X.hom ≫ e.left := by
-    obtain ⟨t, ht, hteq⟩ := h s
-    exact hclopen.connectedComponent_subset hteq (connectedComponent_eq ht ▸ mem_connectedComponent)
+  have hall := fiber_eq_section_of_fiber_eq_on_connectedComponents hopen f a e ha h
   ext1
   apply _root_.AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated Y.hom
     ((Over.w f).trans (Over.w (toUnit X ≫ e)).symm) X.hom.fiberι
   · refine dense_univ.mono fun x _ ↦ Set.mem_iUnion.mpr ?_
     exact ⟨X.hom x, X.hom.asFiber x, X.hom.fiberι_asFiber x⟩
   · simpa using hall
+
+/-- If the structure map induces isomorphisms `Γ(S, V) ≅ Γ(X, π⁻¹ V)` over affine opens and a
+pointed morphism is constant on one residue fibre in each connected component of the base, it is
+the composite through the target section. Unlike
+`eq_comp_section_of_fiber_eq_on_connectedComponents`, the source need not be reduced. -/
+theorem eq_comp_section_of_fiber_eq_on_connectedComponents_of_isIso_app
+    [IsSeparated Y.hom] (hX : ∀ V : S.affineOpens, IsIso (X.hom.app V))
+    (hopen : IsOpenMap X.hom) (f : X ⟶ Y) (a : 𝟙_ (Over S) ⟶ X) (e : 𝟙_ (Over S) ⟶ Y)
+    (ha : a ≫ f = e)
+    (h : ∀ s : S, ∃ t ∈ connectedComponent s,
+      X.hom.fiberι t ≫ f.left = X.hom.fiberι t ≫ X.hom ≫ e.left) :
+    f = toUnit X ≫ e := by
+  have hall := fiber_eq_section_of_fiber_eq_on_connectedComponents hopen f a e ha h
+  have hpoint (x : X.left) : f.left x = e.left (X.hom x) :=
+    apply_eq_of_fiber_eq_section f e (hall (X.hom x)) rfl
+  rw [eq_toUnit_comp_of_factorsThrough hX a f fun x y hxy ↦ by
+    rw [hpoint, hpoint, hxy], ha]
 
 end CategoryTheory.Over
