@@ -66,6 +66,8 @@ disconnected base this constant-degree case is the one in which a single integer
   by `n`.
 * `TauCeti.GroupScheme.IsogenyOfDegree.baseChange`: isogenies of degree `n` remain so after
   arbitrary base change.
+* `TauCeti.GroupScheme.IsogenyOfDegree.finrank_eq`: an isogeny of degree `n` has rank `n` at every
+  point of its target.
 
 ## References
 
@@ -244,6 +246,15 @@ theorem comp {g : H ⟶ K} {m n : ℕ} (hf : IsogenyOfDegree f m) (hg : IsogenyO
     have := hg.isIsogeny.isFinite
     have := hg.isIsogeny.flat
     rw [degree_comp, hf.degree_eq, hg.degree_eq]
+
+/-- **An isogeny of degree `n` has rank `n` everywhere.** The underlying morphism of an isogeny
+of degree `n` has rank `n` at every point of its target. -/
+theorem finrank_eq {n : ℕ} (hf : IsogenyOfDegree f n) (x : H.X.left) :
+    f.hom.hom.left.finrank x = n := by
+  have := hf.isIsogeny.isFinite
+  have := hf.isIsogeny.flat
+  have := hf.isIsogeny.surjective
+  rw [GroupScheme.finrank_hom_hom_left, hf.degree_eq]
 
 /-- Pulling an isogeny back along a morphism of schemes over the base preserves its degree. -/
 theorem of_isPullback {G' H' : Grp (Over S)} {g : G' ⟶ H'} {i : G'.X ⟶ G.X}

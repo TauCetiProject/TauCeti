@@ -82,6 +82,8 @@ schemes in an arbitrary universe the universal Tate normal form is read over its
   the point `P = φ 1` of a naive `[Γ₁(N)]`-structure `φ` is a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfNaiveExactOrder.isTatePoint`: for `N ≥ 4`, a
   point of naive exact order `N` is a Tate point.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isTatePoint`: every elliptic curve over a
+  separably closed field has a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.isTatePoint_iff_of_isPullback` and
   `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsTatePoint.pointsPullback`: Tate points of a base
   change, and their stability under base change.
@@ -795,6 +797,23 @@ theorem IsOfNaiveExactOrder.isTatePoint {N : ℕ} {P : 𝟙_ (Over S) ⟶ Over.m
   have : NeZero N := ⟨by omega⟩
   exact isTatePoint_of_forall_pow_left_ne_zero hN fun k hk hkN ↦
     (isEmpty_equalizer_one_iff _).mp ((isOfNaiveExactOrder_iff_forall_lt.mp hP).2 k hk hkN)
+
+open MonObj in
+/-- **Every elliptic curve over a separably closed field has a Tate point**: a point `P` such that
+none of `P`, `2P` and `3P` is zero. -/
+theorem exists_isTatePoint {K : Type u} [Field K] [IsSepClosed K]
+    (E : EllipticCurveGeom (Spec (.of K))) :
+    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap, E.IsTatePoint P := by
+  -- `4` or `5` is invertible in `K`, and `E` has a point of that exact order
+  obtain ⟨N, h4, hN⟩ : ∃ N : ℕ, 4 ≤ N ∧ (N : K) ≠ 0 := by
+    by_contra! h
+    have h4 := h 4 le_rfl
+    have h5 := h 5 (by norm_num)
+    push_cast at h4 h5
+    exact one_ne_zero (α := K) (by linear_combination h5 - h4)
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨P, hP⟩ := E.exists_isOfNaiveExactOrder hN
+  exact ⟨P, hP.isTatePoint h4⟩
 
 /-- **The conditions of the Tate normal form are necessary.** An `S`-point `P` of an elliptic curve
 `E` over `S` is the pullback of the point `(0, 0)` of the universal Tate normal form along a

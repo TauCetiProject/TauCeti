@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Homotopy
-public import TauCeti.AlgebraicTopology.SimplicialSet.AlexanderWhitney
+public import TauCeti.AlgebraicTopology.SimplicialSet.AlexanderWhitney.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Shuffle
 
 /-!
