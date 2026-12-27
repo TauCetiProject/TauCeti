@@ -22,6 +22,7 @@ run at constant speed, is a path from `a` to `b` on `[0, 1]`.
 
 ## Main results
 
+* `Isometry.range_toPath`: this path has the same range as `f`.
 * `Isometry.toPath_eq_refl`: for `a = b` this path is the constant path.
 * `Isometry.injective_toPath_iff`: this path is injective if and only if `a ≠ b`.
 -/
@@ -50,6 +51,29 @@ theorem Isometry.toPath_apply (hf : Isometry f)
     hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
   (rfl)
 
+/-- The path along an isometry `f` from `a` to `b` is `f` after the interpolation from `0` to
+`d(a, b)`. -/
+private theorem Isometry.coe_toPath (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
+    ⇑(hf.toPath hf0 hf1) = f ∘ Icc.convexComb ⟨0, left_mem_Icc.2 dist_nonneg⟩
+      ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ := by
+  ext t
+  simp [Icc.convexComb]
+
+/-- The path along an isometry `f` from `a` to `b` has the same range as `f`. If `d(a, b) = 0`, this
+range is `{a}`. -/
+@[simp]
+theorem Isometry.range_toPath (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
+    range (hf.toPath hf0 hf1) = range f := by
+  rw [hf.coe_toPath]
+  refine Function.Surjective.range_comp (fun s ↦ ?_) f
+  apply intermediate_value_univ 0 1 (Icc.continuous_convexComb _ _)
+  rw [Icc.convexComb_zero, Icc.convexComb_one]
+  exact s.property
+
 /-- The path along an isometry from `a` to `a`, whose domain `[0, d(a, a)]` is a point, is the
 constant path. -/
 @[simp]
@@ -68,7 +92,6 @@ theorem Isometry.injective_toPath_iff (hf : Isometry f)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     Function.Injective (hf.toPath hf0 hf1) ↔ a ≠ b := by
   refine ⟨fun h ↦ (TauCeti.isArcBetween_range h).ne, fun hab ↦ ?_⟩
-  convert hf.injective.comp <| Icc.convexComb_injective fun h ↦
-    hab (hf0.symm.trans ((congrArg f h).trans hf1)) using 1
-  ext t
-  simp [Icc.convexComb]
+  rw [hf.coe_toPath]
+  exact hf.injective.comp <| Icc.convexComb_injective fun h ↦
+    hab (hf0.symm.trans ((congrArg f h).trans hf1))

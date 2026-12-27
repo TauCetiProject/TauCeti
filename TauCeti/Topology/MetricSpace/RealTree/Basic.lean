@@ -507,20 +507,20 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 
 /-! ### Injective paths -/
 
+/-- In a real tree, two distinct points are joined by an injective path whose range is
+`treeSegment a b`. -/
+theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
+    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b := by
+  obtain ⟨hf, hf0, hf1⟩ := hT.iso_spec a b
+  exact ⟨hf.toPath hf0 hf1, (hf.injective_toPath_iff hf0 hf1).2 hab,
+    (hf.range_toPath hf0 hf1).trans (hT.range_iso a b)⟩
+
 /-- In a real tree, every injective path from `a` to `b` has range `treeSegment a b`. -/
 theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
     (hq : Function.Injective q) : range q = treeSegment a b := by
   rw [hT.range_eq_of_injective a b q hq _ (hT.iso_spec a b).1 (hT.iso_spec a b).2.1
     (hT.iso_spec a b).2.2]
   exact hT.range_iso a b
-
-/-- In a real tree, two distinct points are joined by an injective path whose range is
-`treeSegment a b`. -/
-theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
-    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b := by
-  obtain ⟨hf, hf0, hf1⟩ := hT.iso_spec a b
-  have hq := hf.injective_toPath_iff hf0 hf1 |>.2 hab
-  exact ⟨_, hq, hT.range_eq_treeSegment_of_injective _ hq⟩
 
 /-- **Two segments meeting at one point.** In a real tree, if `[[a, c]]` and `[[c, b]]` meet
 only at `c`, then their union is `[[a, b]]`, even if one of the segments is a singleton. -/
