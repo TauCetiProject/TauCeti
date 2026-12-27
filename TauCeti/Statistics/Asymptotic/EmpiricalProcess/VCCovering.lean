@@ -5,14 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Measure.Real
 public import TauCeti.Combinatorics.SetFamily.VCDimSet
 
 import TauCeti.Analysis.SpecialFunctions.Choose
 import TauCeti.Basic.Rel.Separated
 import TauCeti.Data.ENNReal.NatCastDiv
-import TauCeti.Data.Finset.Basic
 import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
 
 /-!
@@ -29,14 +27,13 @@ bound does not depend on `μ`.
 
 * `TauCeti.card_le_of_pairwise_le_measureReal_symmDiff`: the packing bound.
 * `MeasureTheory.Measure.exists_finset_measureReal_symmDiff_lt_of_vcDimSet_le`: the covering bound.
-* `TauCeti.exists_forall_ne_exists_mem_symmDiff`: finitely many sets at pairwise distance at least
-  `ε > 0` are told apart by some sample of `n > 2 * log N / ε` points, where `N` is their number.
 
 ## Implementation notes
 
 `N` sets at pairwise distance at least `ε` are told apart by a sample of `n` independent points
-with positive probability, as soon as `N ^ 2 * exp (-(ε * n)) < 1`. They then have different
-traces on the sample, so `N ≤ ∑ k ≤ d, n.choose k` by the Sauer–Shelah lemma
+with positive probability, as soon as `N ^ 2 * exp (-(ε * n)) < 1`
+(`MeasureTheory.exists_forall_ne_exists_mem_symmDiff`). They then have different traces on the
+sample, so `N ≤ ∑ k ≤ d, n.choose k` by the Sauer–Shelah lemma
 (`Set.card_le_sum_choose_of_vcDimSet_le`). With `n` of order `log N / ε` this is an inequality for
 `N` alone, and `TauCeti.cast_le_div_pow_of_forall_le_sum_choose` solves it.
 
@@ -59,40 +56,6 @@ open scoped symmDiff Finset
 namespace TauCeti
 
 variable {X : Type*} {mX : MeasurableSpace X} {μ : Measure X} {G : Finset (Set X)} {ε : ℝ}
-
-/-- **A sample that tells sets apart.** Let `μ` be a probability measure and `G` a finite family of
-sets whose pairwise symmetric differences are null-measurable, with `μ (A ∆ B) ≥ ε` for all
-`A ≠ B` in `G`. If `2 * log #G < ε * n`, then there are `n` points such that every two different
-members of `G` differ at one of them. -/
-theorem exists_forall_ne_exists_mem_symmDiff [IsProbabilityMeasure μ]
-    (hm : (G : Set (Set X)).Pairwise fun A B ↦ NullMeasurableSet (A ∆ B) μ)
-    (hsep : (G : Set (Set X)).Pairwise fun A B ↦ ε ≤ μ.real (A ∆ B)) {n : ℕ}
-    (hn : 2 * Real.log #G < ε * n) :
-    ∃ x : Fin n → X, ∀ A ∈ G, ∀ B ∈ G, A ≠ B → ∃ i, x i ∈ A ∆ B := by
-  by_contra! hcon
-  -- The samples that miss the symmetric difference of `A` and `B`.
-  let bad (p : Set X × Set X) : Set (Fin n → X) := Set.univ.pi fun _ ↦ (p.1 ∆ p.2)ᶜ
-  have hbad (p) (hp : p ∈ G.offDiag) :
-      (Measure.pi fun _ : Fin n ↦ μ).real (bad p) ≤ Real.exp (-(ε * n)) := by
-    obtain ⟨hA, hB, hAB⟩ := Finset.mem_offDiag.1 hp
-    have h := measure_pi_univ_pi_compl_le_exp_neg (ι := Fin n) (hm hA hB hAB)
-      (ENNReal.ofReal_le_of_le_toReal (hsep hA hB hAB))
-    rw [Fintype.card_fin, mul_comm] at h
-    exact ENNReal.toReal_le_of_le_ofReal (Real.exp_pos _).le h
-  have huniv : (Set.univ : Set (Fin n → X)) ⊆ ⋃ p ∈ G.offDiag, bad p := fun x _ ↦ by
-    obtain ⟨A, hA, B, hB, hAB, hx⟩ := hcon x
-    exact Set.mem_biUnion (x := (A, B)) (Finset.mem_offDiag.2 ⟨hA, hB, hAB⟩) fun i _ ↦ hx i
-  have h1 := ((measureReal_mono huniv (measure_ne_top _ _)).trans
-    (measureReal_biUnion_finset_le _ _)).trans (Finset.sum_le_card_nsmul _ _ _ hbad)
-  rw [probReal_univ, nsmul_eq_mul] at h1
-  have h2 : (#G.offDiag : ℝ) ≤ (#G : ℝ) ^ 2 := by exact_mod_cast Finset.card_offDiag_le_sq G
-  have h3 := h1.trans (mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le)
-  have hG : (0 : ℝ) < #G := by
-    refine Nat.cast_pos.2 (Nat.pos_of_ne_zero fun h0 ↦ ?_)
-    norm_num [h0] at h3
-  rw [← Real.exp_log hG, ← Real.exp_natCast_mul, ← Real.exp_add, Real.one_le_exp_iff] at h3
-  push_cast at h3
-  linarith
 
 /-- **The packing bound for families of finite VC dimension.** Let `C` have VC dimension at most
 `d`, let `μ` be a probability measure, and let `0 < ε ≤ 6`. A finite family of members of `C` whose

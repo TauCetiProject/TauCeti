@@ -23,6 +23,8 @@ import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Algebra.GroupWithZero
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -85,8 +87,8 @@ coefficients in the binomial basis.
 * `TauCeti.log_choose_le_mul_log` — the bound `log (p.choose k) ≤ k log (e p / k)` for `k ≤ p`.
 * `TauCeti.inv_factorial_pow_mul_pow_mul_choose_le` — the bound
   `(k l choose m) a ^ (k l - m) / k! ^ l ≤ (e a / k) ^ (k l)` for `k ≤ a`.
-* `TauCeti.cast_le_div_pow_of_forall_le_sum_choose` — if `N ≤ ∑ k ≤ d, n.choose k` as soon as
-  `n > 2 log N / ε`, then `N ≤ (6 / ε) ^ (2 d)`.
+* `TauCeti.cast_le_div_pow_of_forall_le_sum_choose` — for `0 < ε ≤ 1`, if
+  `N ≤ ∑ k ≤ d, n.choose k` as soon as `n > 2 log N / ε`, then `N ≤ (6 / ε) ^ (2 d)`.
 -/
 
 public section
@@ -354,17 +356,6 @@ theorem inv_factorial_pow_mul_pow_mul_choose_le {k l m : ℕ} {a : ℝ} (hka : (
     _ = (Real.exp 1 * a / k) ^ (k * l) := by
         rw [← pow_mul, mul_div_right_comm, mul_pow]
 
-/-- The line `2 * u + 1` lies below `2 * exp (u / 2)`. -/
-private theorem two_mul_add_one_le_two_mul_exp_half (u : ℝ) :
-    2 * u + 1 ≤ 2 * Real.exp (u / 2) := by
-  have h1 : 2 ≤ Real.exp (3 / 4) := by
-    rw [← Real.log_le_iff_le_exp two_pos]
-    linarith [Real.log_two_lt_d9]
-  have h2 : Real.exp (u / 2) = Real.exp (3 / 4) * Real.exp (u / 2 - 3 / 4) := by
-    rw [← Real.exp_add]
-    ring_nf
-  nlinarith [Real.add_one_le_exp (u / 2 - 3 / 4), Real.exp_pos (u / 2 - 3 / 4)]
-
 /-- **Solving a binomial-sum inequality with a logarithmic upper index.** Let `0 < ε ≤ 1`. If
 `N ≤ ∑ k ≤ d, n.choose k` for every `n > 2 * log N / ε`, then `N ≤ (6 / ε) ^ (2 * d)`. Such an
 inequality comes from the Sauer–Shelah lemma applied to a sample whose size depends on `log N`. -/
@@ -398,7 +389,7 @@ theorem cast_le_div_pow_of_forall_le_sum_choose {N d : ℕ} {ε : ℝ} (hε : 0 
   have h1 : Real.exp u ≤ Real.exp 1 / d * n := by
     refine le_of_pow_le_pow_left₀ hd.ne' (by positivity) (hNu.symm.trans_le ?_)
     exact le_trans (by exact_mod_cast hNn) (Real.sum_choose_le_exp_pow (le_max_left d _))
-  have hsq : Real.exp (u / 2) ^ 2 = Real.exp u := by rw [sq, ← Real.exp_add, add_halves]
+  have hsq : Real.exp (u / 2) ^ 2 = Real.exp u := by rw [sq, Real.exp_half_mul_exp_half]
   have h2 : Real.exp (u / 2) ≤ 6 / ε := by
     refine le_of_mul_le_mul_right ?_ (Real.exp_pos (u / 2))
     calc Real.exp (u / 2) * Real.exp (u / 2) = Real.exp u := by rw [← sq, hsq]
