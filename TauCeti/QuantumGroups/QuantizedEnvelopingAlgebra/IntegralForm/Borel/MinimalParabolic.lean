@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Borel.Basic
 
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerCommutation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Generators
@@ -95,15 +96,11 @@ variable {D R i}
 
 private theorem mem_rightOrder_of_forall {x : IntegralFormBaseChange D R}
     (hx : ∀ m, specializedDividedE D R i m * x ∈ 𝒮) : x ∈ 𝒪 := by
-  refine Submodule.mem_rightOrder_iff.2 fun z hz => ?_
-  rw [Submodule.restrictScalars_mem] at hz ⊢
-  induction hz using Submodule.span_induction with
-  | mem z hz => obtain ⟨m, rfl⟩ := hz; exact hx m
-  | zero => rw [zero_mul]; exact zero_mem _
-  | add z w _ _ hz hw => rw [add_mul]; exact add_mem hz hw
-  | smul b z _ hz =>
-    rw [Subalgebra.smul_def, smul_eq_mul, mul_assoc]
-    exact Submodule.smul_mem _ b hz
+  have : IsScalarTower (specializedNegativeBorel D R) (IntegralFormBaseChange D R)
+      (IntegralFormBaseChange D R) := Subalgebra.isScalarTower_left _
+  exact Submodule.mem_rightOrder_iff.2 fun _ hz =>
+    (Submodule.map_span_le (LinearMap.mulRight (specializedNegativeBorel D R) x) _ 𝒮).2
+      (Set.forall_mem_range.2 hx) (Submodule.mem_map_of_mem hz)
 
 private theorem mul_specializedDividedE_mem_span {b : IntegralFormBaseChange D R}
     (hb : b ∈ specializedNegativeBorel D R) (n : ℕ) : b * specializedDividedE D R i n ∈ 𝒮 :=
@@ -146,25 +143,19 @@ theorem mem_specializedMinimalParabolic_iff_mem_span {x : IntegralFormBaseChange
   · rw [← one_mul x]
     exact Submodule.mem_rightOrder_iff.1 (specializedMinimalParabolic_le_rightOrder D R i hx) 1
       (Submodule.subset_span ⟨0, specializedDividedE_zero D R i⟩)
-  · induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨n, rfl⟩ := hx
-      exact specializedDividedE_mem_specializedMinimalParabolic D R i n
-    | zero => exact zero_mem _
-    | add x y _ _ hx hy => exact add_mem hx hy
-    | smul b x _ hx =>
-      exact mul_mem (specializedNegativeBorel_le_specializedMinimalParabolic D R i b.property) hx
+  · obtain ⟨b, rfl⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hx
+    exact sum_mem fun n _ => mul_mem
+      (specializedNegativeBorel_le_specializedMinimalParabolic D R i (b n).property)
+      (specializedDividedE_mem_specializedMinimalParabolic D R i n)
 
 /-- **Freeness of `P_i` over `B_R`**: every element of `P_i` is `∑ₙ bₙ Eᵢ^(n)` for a unique finitely
 supported family of coefficients `bₙ ∈ B_R`. -/
 theorem existsUnique_linearCombination_specializedDividedE_eq {x : IntegralFormBaseChange D R}
     (hx : x ∈ specializedMinimalParabolic D R i) :
     ∃! b : ℕ →₀ B_R, Finsupp.linearCombination B_R (specializedDividedE D R i) b = x := by
-  obtain ⟨b, hb⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1
-    (mem_specializedMinimalParabolic_iff_mem_span.1 hx)
-  rw [← Finsupp.linearCombination_apply] at hb
-  exact ⟨b, hb, fun c hc =>
-    linearIndependent_specializedNegativeBorel_specializedDividedE D R i (hc.trans hb.symm)⟩
+  simpa only [Finsupp.linearCombination_apply] using
+    ((linearIndependent_specializedNegativeBorel_specializedDividedE D R
+      i).mem_span_range_iff_existsUnique x).1 (mem_specializedMinimalParabolic_iff_mem_span.1 hx)
 
 variable (D R i)
 
