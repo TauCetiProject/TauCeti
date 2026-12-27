@@ -145,7 +145,7 @@ theorem factor_comp_actMap (a b : O) :
       Algebra.ofId_apply, ← Ideal.Quotient.mk_algebraMap,
       algebraMap_apply, Algebra.algebraMap_self_apply]
     rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
-    simpa using dvd_subst_sub_C_constantCoeff (ρ.act b).hasSubst f
+    simpa [C_apply] using dvd_subst_sub_C_constantCoeff (ρ.act b).hasSubst f
 
 end TorsionAlgebra
 

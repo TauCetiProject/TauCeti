@@ -32,6 +32,8 @@ maximum cycle mean.
   greatest eigenvalue.
 * `Matrix.IsEigenpair.isGreatest_cycleMeans`: an eigenvalue with an eigenvector whose
   coordinates are all finite is the maximum cycle mean.
+* `Matrix.IsEigenpair.eigenvalues_eq_singleton`: for an irreducible pattern, the eigenvalue of any
+  eigenpair is the only eigenvalue.
 * `Matrix.eigenvalue_eq_maxCycleMean`: a matrix with irreducible pattern on a nonempty index type
   has a maximum cycle mean, which is its only eigenvalue, and all its eigenvectors are finite.
 
@@ -93,6 +95,14 @@ theorem IsEigenpair.isGreatest_cycleMeans (h : A.IsEigenpair μ x)
     A.mem_upperBounds_cycleMeans_of_mpPow_apply_self_le fun k i ↦ ?_⟩
   exact (WithBot.add_le_add_iff_right (hx i)).mp (h.mpPow_apply_add_le (k + 1) i i)
 
+/-- If the pattern of finite entries of `A` is irreducible, the eigenvalue of any eigenpair is the
+only eigenvalue of `A`. -/
+theorem IsEigenpair.eigenvalues_eq_singleton (h : A.IsEigenpair μ x)
+    (hA : (mpPattern A).IsIrreducible) : {ν | ∃ y, A.IsEigenpair ν y} = {μ} := by
+  have key {ν : R} {y : n → WithBot R} (hy : A.IsEigenpair ν y) : IsGreatest A.cycleMeans ν :=
+    hy.isGreatest_cycleMeans (hy.apply_ne_bot_of_isIrreducible hA)
+  exact Set.eq_singleton_iff_unique_mem.mpr ⟨⟨x, h⟩, fun ν ⟨y, hy⟩ ↦ (key hy).unique (key h)⟩
+
 end Irreducible
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
@@ -135,10 +145,7 @@ theorem eigenvalue_eq_maxCycleMean [Nonempty n] (hA : (mpPattern A).IsIrreducibl
     ∃ μ, IsGreatest A.cycleMeans μ ∧ {ν | ∃ x, A.IsEigenpair ν x} = {μ} ∧
       ∀ ν x, A.IsEigenpair ν x → ∀ i, x i ≠ ⊥ := by
   obtain ⟨μ, hμ, -⟩ := A.exists_isGreatest_cycleMeans (cycleMeans_nonempty_of_isIrreducible hA)
-  refine ⟨μ, hμ, Set.eq_singleton_iff_unique_mem.mpr
-    ⟨exists_isEigenpair_of_isGreatest_cycleMeans hμ, ?_⟩,
-    fun _ _ h ↦ h.apply_ne_bot_of_isIrreducible hA⟩
-  rintro ν ⟨x, h⟩
-  exact (h.isGreatest_cycleMeans (h.apply_ne_bot_of_isIrreducible hA)).unique hμ
+  obtain ⟨x, hx⟩ := exists_isEigenpair_of_isGreatest_cycleMeans hμ
+  exact ⟨μ, hμ, hx.eigenvalues_eq_singleton hA, fun _ _ h ↦ h.apply_ne_bot_of_isIrreducible hA⟩
 
 end Matrix

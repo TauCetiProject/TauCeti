@@ -134,6 +134,10 @@ theorem toOriginal_inv (x : M.Twist c) : x⁻¹.toOriginal = x.toOriginal⁻¹ :
 instance [TopologicalSpace T] : TopologicalSpace (M.Twist c) :=
   .induced toOriginal inferInstance
 
+/-- The twisted group inherits the topological group structure from the original group. -/
+instance [TopologicalSpace T] [IsTopologicalGroup T] : IsTopologicalGroup (M.Twist c) :=
+  Topology.IsInducing.isTopologicalGroup (mulEquiv M c) ⟨rfl⟩
+
 @[continuity, fun_prop]
 theorem continuous_toOriginal [TopologicalSpace T] :
     Continuous (toOriginal : M.Twist c → T) :=

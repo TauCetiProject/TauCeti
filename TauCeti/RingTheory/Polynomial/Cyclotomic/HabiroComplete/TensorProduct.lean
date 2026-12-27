@@ -21,6 +21,9 @@ it: it satisfies `L_H(L_H M ⊗^L L_H N) ≅ L_H(M ⊗^L N)`
 (`TauCeti.completedDerivedTensorAtCompletionIso`), and `L_H(R[X])` is a unit on both sides
 (`TauCeti.completedDerivedTensorAtLeftUnitor`, `TauCeti.completedDerivedTensorAtRightUnitor`).
 
+The resulting symmetric monoidal category of Habiro-complete objects is constructed in
+`TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete.Monoidal`.
+
 This file records what is specific to the polynomials `X ^ m - 1`. For `m ≥ 1`, the derived
 `(X ^ m - 1)`-completion of `M ⊗̂_H N` is the derived `(X ^ m - 1)`-completion of the derived tensor
 product of the derived `(X ^ m - 1)`-completions of `M` and `N`
@@ -46,7 +49,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory DerivedCategory Opposite Polynomial
+open CategoryTheory DerivedCategory MonoidalCategory Opposite Polynomial
 
 universe w w' u
 
