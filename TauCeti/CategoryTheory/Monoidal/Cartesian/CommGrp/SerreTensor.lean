@@ -111,7 +111,8 @@ noncomputable def pointsTensorHom (β : BalancedHom ρ M B) (T : Cᵒᵖ) :
     fun r m x ↦ by simp
 
 @[simp]
-theorem pointsTensorHom_tmul (β : BalancedHom ρ M B) {T : Cᵒᵖ} (m : M) (x : (pointsModule ρ).obj T) :
+theorem pointsTensorHom_tmul (β : BalancedHom ρ M B) {T : Cᵒᵖ} (m : M)
+    (x : (pointsModule ρ).obj T) :
     pointsTensorHom β T (BalancedTensorProduct.tmul ℤ R m x) =
       pointsPostcomp T.unop (β.val m) (pointsModuleEquiv ρ T x) := by
   simp [pointsTensorHom]
@@ -119,7 +120,8 @@ theorem pointsTensorHom_tmul (β : BalancedHom ρ M B) {T : Cᵒᵖ} (m : M) (x 
 /-- The comparison `M ⊗_R G(T) →+ B(T)` is natural in `T`. -/
 theorem toMul_pointsTensorHom_map (β : BalancedHom ρ M B) {T T' : Cᵒᵖ} (t : T ⟶ T')
     (z : BalancedTensorProduct ℤ R M ((pointsModule ρ).obj T)) :
-    (pointsTensorHom β T' (BalancedTensorProduct.lTensor ℤ M ((pointsModule ρ).map t).hom z)).toMul =
+    (pointsTensorHom β T'
+      (BalancedTensorProduct.lTensor ℤ M ((pointsModule ρ).map t).hom z)).toMul =
       t.unop ≫ (pointsTensorHom β T z).toMul := by
   induction z using BalancedTensorProduct.induction_on with
   | ht m x => simp
