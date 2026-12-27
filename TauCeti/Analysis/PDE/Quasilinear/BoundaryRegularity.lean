@@ -162,7 +162,7 @@ theorem exists_gradient_ae_eq_and_holderOnWith_closure_quasilinear_of_holderOnWi
     (fun x hx => abs_le.1 (hM _ (mem_image_of_mem _ hx)))
     (fun s hs => (hKx s hs).of_le hD hα'α) hL
   obtain ⟨C, -, H⟩ := exists_holderOnWith_gradient_closure_of_sub_mem_w1p0Submodule hβ hβ1 hβα'
-    hq hβq hΩ (forall_frontier_chart_of_le hα'α (min_le_right _ _) hchart)
+    (two_pos.trans_le hq).ne' hβq hΩ (forall_frontier_chart_of_le hα'α (min_le_right _ _) hchart)
     lam Lam
     (Kx * D ^ ((α : ℝ) - α') + L * (Kv * D ^ ((γ : ℝ) - α')) : ℝ≥0)
   obtain ⟨Mg, hMg⟩ := (hDgK.isBounded_image hΩ.closure).exists_norm_le
