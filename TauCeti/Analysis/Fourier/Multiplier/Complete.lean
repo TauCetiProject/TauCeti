@@ -55,10 +55,7 @@ private theorem exists_ae_tendsto_of_multiplier_cauchy (hp : 1 ≤ p)
   have hnorm (i j : ℕ) : ∀ᵐ ξ ∂volume,
       ‖M i ξ - M j ξ‖ ≤ (fourierMultiplierNorm p (M i - M j)).toReal := by
     have hb := fourierMultiplierBound_norm_toNNReal (hdiff i j)
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp hb.isFourierSymbol).1
-    exact ae_norm_symbol_le_of_fourierInv_bound (zero_lt_one.trans_le hp).ne'
-      ((memLp_top_of_bound ((hM i).sub (hM j)) B hB).locallyIntegrable le_top)
-      (fun a ha hap _ ↦ (hb.memLp_and_eLpNorm_le ha hap).2)
+    exact hb.ae_norm_le (zero_lt_one.trans_le hp).ne' ((hM i).sub (hM j))
   apply exists_stronglyMeasurable_limit_of_tendsto_ae hM
   filter_upwards [ae_all_iff.mpr fun i ↦ ae_all_iff.mpr (hnorm i)] with ξ hξ
   apply cauchySeq_tendsto_of_complete
@@ -121,10 +118,7 @@ theorem exists_fourierMultiplierNorm_tendsto_of_cauchy (hp : 1 ≤ p)
       fourierMultiplierBound_iff_norm_le.mpr (hN i hi j hj)
     apply multiplier_cauchy_tail_bound (zero_lt_one.trans_le hp).ne' hM hm hlim hb
     intro j hj
-    obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp (hb j hj).isFourierSymbol).1
-    exact ae_norm_symbol_le_of_fourierInv_bound (zero_lt_one.trans_le hp).ne'
-      ((memLp_top_of_bound ((hM i).sub (hM j)) B hB).locallyIntegrable le_top)
-      (fun a ha hap _ ↦ ((hb j hj).memLp_and_eLpNorm_le ha hap).2)
+    exact (hb j hj).ae_norm_le (zero_lt_one.trans_le hp).ne' ((hM i).sub (hM j))
   obtain ⟨N, hN⟩ := hc 1 zero_lt_one
   have hf : fourierMultiplierNorm p m ≠ ∞ := by
     have h := (fourierMultiplierBound_norm_toNNReal (hfin N)).sub (htail hN N le_rfl) hp

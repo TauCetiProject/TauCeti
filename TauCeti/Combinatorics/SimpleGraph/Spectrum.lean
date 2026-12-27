@@ -87,6 +87,9 @@ adjacency spectrum with multiplicities.
   `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
 * `SimpleGraph.abs_le_maxDegree_of_mem_adjSpectrum`: `|θ| ≤ Δ(G)` for every adjacency eigenvalue
   `θ` (with `SimpleGraph.IsRegularOfDegree.abs_le_of_mem_adjSpectrum` for `k`-regular graphs).
+* `SimpleGraph.secondAdjEigenvalue_mem_erase_adjSpectrum`,
+  `SimpleGraph.le_secondAdjEigenvalue_of_mem_erase_adjSpectrum`: `θ₂` is the greatest element of
+  the adjacency spectrum with one copy of `θ₁` removed.
 * `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
   an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
@@ -370,6 +373,33 @@ theorem smallestEigenvalue_eq_of_isLeast [Nonempty V] {θ : ℝ}
     (h : IsLeast {x | x ∈ G.adjSpectrum} θ) : G.smallestEigenvalue = θ :=
   le_antisymm (G.smallestEigenvalue_le_of_mem_adjSpectrum h.1)
     (h.2 G.smallestEigenvalue_mem_adjSpectrum)
+
+/-! ### The second eigenvalue -/
+
+/-- Removing one copy of `θ₁` from the adjacency spectrum leaves the multiset of the sorted
+adjacency eigenvalues at the indices other than `0`. -/
+private theorem adjSpectrum_erase_largestEigenvalue [Nonempty V] :
+    G.adjSpectrum.erase G.largestEigenvalue =
+      ((univ : Finset (Fin (Fintype.card V))).erase ⟨0, Fintype.card_pos⟩).val.map
+        G.adjEigenvalues := by
+  rw [adjSpectrum_def, ← Multiset.cons_erase (mem_univ_val ⟨0, Fintype.card_pos⟩),
+    Multiset.map_cons, largestEigenvalue_def, Multiset.erase_cons_head, Finset.erase_val]
+
+/-- On at least two vertices, `θ₂` lies in the adjacency spectrum with one copy of `θ₁` removed.
+Together with `SimpleGraph.le_secondAdjEigenvalue_of_mem_erase_adjSpectrum`, `θ₂` is the greatest
+element of that multiset; this computes `θ₂` from the spectrum as a multiset. -/
+theorem secondAdjEigenvalue_mem_erase_adjSpectrum [Nonempty V] (h : 2 ≤ Fintype.card V) :
+    G.secondAdjEigenvalue ∈ G.adjSpectrum.erase G.largestEigenvalue := by
+  rw [adjSpectrum_erase_largestEigenvalue, G.secondAdjEigenvalue_eq h]
+  exact Multiset.mem_map_of_mem _ (Finset.mem_def.1 (Finset.mem_erase.2 ⟨by simp, mem_univ _⟩))
+
+/-- Every element of the adjacency spectrum with one copy of `θ₁` removed is at most `θ₂`. -/
+theorem le_secondAdjEigenvalue_of_mem_erase_adjSpectrum [Nonempty V] {θ : ℝ}
+    (h : θ ∈ G.adjSpectrum.erase G.largestEigenvalue) : θ ≤ G.secondAdjEigenvalue := by
+  rw [adjSpectrum_erase_largestEigenvalue] at h
+  obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 h
+  have hi0 := (Finset.mem_erase.1 (Finset.mem_def.2 hi)).1
+  exact G.adjEigenvalues_le_secondAdjEigenvalue fun h0 ↦ hi0 (Fin.ext h0)
 
 /-- The Ramanujan property read on the adjacency spectrum: every eigenvalue `θ` with
 `|θ| ≠ q + 1` satisfies `|θ| ≤ 2 √q`. -/

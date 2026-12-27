@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Colimits
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
+public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.HomologySequence
 public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Basic
 
 /-!
@@ -57,6 +58,9 @@ is the colimit of the reindexed stages since restriction of complexes preserves 
 * `TauCeti.MixedComplex.homologyMap_toPeriodicCyclic_periodicCyclicHomologyU`: on the classes
   coming from the stage `r`, the map `u` on `HP` is induced by multiplication by `u` on that
   stage.
+* `TauCeti.MixedComplex.negativeCyclicU_negativeCyclicToPeriodicCyclic`,
+  `TauCeti.MixedComplex.negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic`: the
+  canonical maps `CC⁻(M) ⟶ CP(M)` and `HC⁻_n(M) ⟶ HP_n(M)` commute with multiplication by `u`.
 
 ## References
 
@@ -106,6 +110,16 @@ lemma periodicCyclicStageU_f_π_succ (r : ℕ) (n : ℤ) (i : ℕ) :
     (M.periodicCyclicStageU r).f n ≫ M.periodicCyclicStageπ r n (i + 1) =
       M.periodicCyclicStageπ r (n + 2) i ≫ (M.complex.XIsoOfEq (by omega)).hom :=
   M.periodicCyclicStageLift_π _ (i + 1)
+
+/-- Dropping the coefficient of `u ^ (-(r + 1))` from `u x`, for `x` in the stage `r + 1`: the
+result is `u` times the tail of `x`, plus `u` times the lowest term of `x`. -/
+@[reassoc]
+lemma periodicCyclicStageU_f_tail (r : ℕ) (n : ℤ) :
+    (M.periodicCyclicStageU (r + 1)).f n ≫ M.periodicCyclicStageTail r n =
+      M.periodicCyclicStageTail r (n + 2) ≫ (M.periodicCyclicStageU r).f n +
+        M.periodicCyclicStageπ (r + 1) (n + 2) 0 ≫
+          (M.complex.XIsoOfEq (by push_cast; omega)).hom ≫ M.periodicCyclicStageιZero r n := by
+  ext (_ | i) <;> simp
 
 /-- The inverse of multiplication by `u`, from the stage `u ^ (-r) CC⁻(M)` to the stage
 `u ^ (-(r + 1)) CC⁻(M)` reindexed by `n ↦ n + 2`. Both have `CC⁻(M)_{n - 2 r}` in degree `n`, and
@@ -243,6 +257,20 @@ lemma toPeriodicCyclicShiftTwo_periodicCyclicU (r : ℕ) :
       M.periodicCyclicStageU r ≫ M.toPeriodicCyclic r :=
   M.toPeriodicCyclicShiftTwo_periodicCyclicShiftTwoDesc _ _ r
 
+/-- The canonical map `CC⁻(M) ⟶ CP(M)` commutes with multiplication by `u`. -/
+@[reassoc]
+lemma negativeCyclicU_negativeCyclicToPeriodicCyclic :
+    M.negativeCyclicU ≫ M.negativeCyclicToPeriodicCyclic =
+      HomologicalComplex.restrictionMap M.negativeCyclicToPeriodicCyclic _ ≫
+        M.periodicCyclicU := by
+  have h : M.negativeCyclicU ≫ M.periodicCyclicStageZeroIso.inv =
+      HomologicalComplex.restrictionMap M.periodicCyclicStageZeroIso.inv _ ≫
+        M.periodicCyclicStageU 0 := by
+    ext n : 1
+    ext (_ | i) <;> simp
+  rw [negativeCyclicToPeriodicCyclic_def, reassoc_of% h, HomologicalComplex.restrictionMap_comp,
+    Category.assoc, toPeriodicCyclicShiftTwo_periodicCyclicU]
+
 /-- The inverse of multiplication by `u`, the chain map `CP(M) ⟶ CP(M)[-2]`, sending the stage
 `r` to the stage `r + 1` by `TauCeti.MixedComplex.periodicCyclicStageUInv`. -/
 noncomputable def periodicCyclicUInv : M.periodicCyclic ⟶ M.periodicCyclicShiftTwo :=
@@ -275,6 +303,13 @@ noncomputable def periodicCyclicUIso : M.periodicCyclicShiftTwo ≅ M.periodicCy
 
 instance : IsIso M.periodicCyclicU :=
   M.periodicCyclicUIso.isIso_hom
+
+/-- For a cycle `z` of `CP(M)_n`, its image `u z` in `CP(M)_{n - 2}` is a cycle. -/
+lemma comp_periodicCyclicU_f_d_eq_zero {n : ℤ} {A : C} (z : A ⟶ M.periodicCyclic.X n)
+    (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
+    (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
+        M.periodicCyclicU.f (n - 2)) ≫ M.periodicCyclic.d (n - 2) (n - 3) = 0 :=
+  ChainComplex.comp_XIsoOfEq_hom_f_d_eq_zero M.periodicCyclicU (sub_add_cancel n 2) (by omega) z hz
 
 variable {M} {N : MixedComplex C}
 
@@ -350,6 +385,22 @@ lemma periodicCyclicHomologyUIso_inv (n : ℤ) :
     ← HomologicalComplex.homologyMap_comp_assoc, ← periodicCyclicUIso_hom, ← periodicCyclicUIso_inv,
     Iso.hom_inv_id, HomologicalComplex.homologyMap_id, Category.id_comp, Iso.inv_hom_id]
 
+/-- The map `u : HP_n(M) ⟶ HP_{n - 2}(M)` sends the class of a cycle `z` of `CP(M)_n` to the class
+of `u z`. -/
+@[reassoc]
+theorem liftCycles_homologyπ_periodicCyclicHomologyU {n : ℤ} {A : C}
+    (z : A ⟶ M.periodicCyclic.X n) (hz : z ≫ M.periodicCyclic.d n (n - 1) = 0) :
+    M.periodicCyclic.liftCycles z (n - 1) (by simp) hz ≫ M.periodicCyclic.homologyπ n ≫
+        M.periodicCyclicHomologyU n =
+      M.periodicCyclic.liftCycles
+          (z ≫ (M.periodicCyclic.XIsoOfEq (by omega : n = n - 2 + 2)).hom ≫
+            M.periodicCyclicU.f (n - 2)) (n - 3) (by simp; omega)
+          (M.comp_periodicCyclicU_f_d_eq_zero z hz) ≫
+        M.periodicCyclic.homologyπ (n - 2) := by
+  rw [periodicCyclicHomologyU_def]
+  exact ChainComplex.liftCycles_homologyπ_restrictionAddHomologyIso_inv_homologyMap
+    M.periodicCyclicU (sub_add_cancel n 2) z (n - 3) (n - 1) (by simp; omega) (by simp) hz
+
 /-- On the classes coming from the stage `u ^ (-r) CC⁻(M)`, the map `u : HP_n(M) ⟶ HP_{n - 2}(M)`
 is induced by multiplication by `u` on that stage. -/
 @[reassoc]
@@ -361,6 +412,18 @@ theorem homologyMap_toPeriodicCyclic_periodicCyclicHomologyU (r : ℕ) (n : ℤ)
   rw [periodicCyclicHomologyU_def, ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc,
     ← HomologicalComplex.homologyMap_comp, toPeriodicCyclicShiftTwo_periodicCyclicU,
     HomologicalComplex.homologyMap_comp]
+
+/-- The canonical map `HC⁻_n(M) ⟶ HP_n(M)` commutes with multiplication by `u`. -/
+@[reassoc]
+theorem negativeCyclicHomologyU_homologyMap_negativeCyclicToPeriodicCyclic (n : ℤ) :
+    M.negativeCyclicHomologyU n ≫
+        HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic (n - 2) =
+      HomologicalComplex.homologyMap M.negativeCyclicToPeriodicCyclic n ≫
+        M.periodicCyclicHomologyU n := by
+  rw [negativeCyclicHomologyU_def, periodicCyclicHomologyU_def, Category.assoc,
+    ← HomologicalComplex.homologyMap_comp, negativeCyclicU_negativeCyclicToPeriodicCyclic,
+    HomologicalComplex.homologyMap_comp,
+    ChainComplex.homologyMap_restrictionAddHomologyIso_inv_assoc]
 
 variable {M} {N : MixedComplex C}
 

@@ -12,26 +12,30 @@ public import TauCeti.CategoryTheory.EffectiveEpi.Colimit
 /-!
 # Filtered colimits with monic legs
 
-For a filtered diagram, two stages map to a common stage. If its map to the cocone point is
-monic, equality over the point implies equality at that stage. Thus the cocone relations
-suffice for descent along an effective epimorphic family. For sheaves of sets we use
-`Sheaf.effectiveEpiFamily_iff_exists_sieve` to express this condition by local lifts.
+A cocone with monic legs over a filtered or empty diagram is colimiting if its legs form
+an effective epimorphic family (`Limits.Cocone.isColimitOfMonoOfEffectiveEpiFamily`).
+For sheaves of sets, the cocone is colimiting precisely when every section of its point
+locally lifts to a stage (`Sheaf.isColimit_iff_exists_sieve`).
 
 ## References
 
 * Peter Scholze, *Étale cohomology of diamonds*, §10, Proposition 10.5, pp. 50–51.
+  The proof expresses a sub-v-sheaf of a totally disconnected perfectoid space as a
+  filtered colimit of subobjects. The criterion here reduces the colimit step to local
+  lifting of sections.
 -/
 
 public section
 
 namespace CategoryTheory.Limits
 
-variable {J : Type*} [Category* J] [IsFiltered J]
+variable {J : Type*} [Category* J] [IsFilteredOrEmpty J]
 variable {C : Type*} [Category* C] {F : J ⥤ C} (c : Cocone F) [∀ j, Mono (c.ι.app j)]
 
-/-- A filtered cocone with monic legs forming an effective epimorphic family is colimiting. -/
-noncomputable def isColimitOfMonicEffectiveEpiFamily [EffectiveEpiFamily F.obj c.ι.app] :
-    IsColimit c := by
+/-- A cocone over a filtered or empty diagram is colimiting if its legs are monomorphisms
+and form an effective epimorphic family. -/
+noncomputable def Cocone.isColimitOfMonoOfEffectiveEpiFamily
+    [EffectiveEpiFamily F.obj c.ι.app] : IsColimit c := by
   have compatible (s : Cocone F) {Z : C} (i j : J) (f : Z ⟶ F.obj i) (g : Z ⟶ F.obj j)
       (h : f ≫ c.ι.app i = g ≫ c.ι.app j) : f ≫ s.ι.app i = g ≫ s.ι.app j := by
     let u := IsFiltered.leftToMax i j
@@ -56,9 +60,9 @@ open Limits Opposite
 universe w
 variable {C : Type*} [Category* C] {K : GrothendieckTopology C}
 variable [HasSheafify K (Type w)] [K.WEqualsLocallyBijective (Type w)]
-variable {J : Type*} [Category* J] [IsFiltered J]
+variable {J : Type*} [Category* J] [IsFilteredOrEmpty J]
 
-/-- A filtered diagram of subsheaves exhibits its ambient sheaf as its colimit precisely
+/-- A filtered or empty diagram of subsheaves has the ambient sheaf as its colimit precisely
 when each section locally lifts to some stage. The stage can vary across the cover. -/
 theorem isColimit_iff_exists_sieve {F : J ⥤ Sheaf K (Type w)} (c : Cocone F)
     [∀ j, Mono (c.ι.app j)] :
@@ -67,6 +71,8 @@ theorem isColimit_iff_exists_sieve {F : J ⥤ Sheaf K (Type w)} (c : Cocone F)
         ∃ i, Presheaf.imageSieve (c.ι.app i).hom x f := by
   rw [← effectiveEpiFamily_iff_exists_sieve]
   exact ⟨fun ⟨hc⟩ ↦ hc.effectiveEpiFamily,
-    fun h ↦ ⟨@isColimitOfMonicEffectiveEpiFamily _ _ _ _ _ _ c _ h⟩⟩
+    fun h ↦ by
+      have := h
+      exact ⟨c.isColimitOfMonoOfEffectiveEpiFamily⟩⟩
 
 end CategoryTheory.Sheaf
