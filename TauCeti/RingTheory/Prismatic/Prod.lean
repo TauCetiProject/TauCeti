@@ -7,11 +7,10 @@ module
 
 public import Mathlib.RingTheory.Ideal.Prod
 public import TauCeti.RingTheory.DeltaRing.Prod
-public import TauCeti.RingTheory.Prismatic.Flat
+public import TauCeti.RingTheory.Prismatic.Category
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Prod
 import TauCeti.RingTheory.PicardGroup.Prod
 import TauCeti.RingTheory.Prismatic.Bounded
-import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # The product of two prisms
@@ -20,24 +19,22 @@ For prisms `(A, I)` and `(B, J)` over `p`, the product ring `A × B` with its co
 `δ`-structure and the ideal `I × J` is a prism `(A × B, I × J)`, and it is the product in the
 category of prisms. It is bounded exactly when `(A, I)` and `(B, J)` are.
 
-The projections of `A × B` onto its two factors are flat, and every proper ideal of `A × B`
-generates a proper ideal in one of the factors, so together they are faithfully flat
-(`TauCeti.PrismCat.jointlyFaithfullyFlat_prodProj`, in
-`TauCeti.RingTheory.Prismatic.Flat.Prod`). If `B` is not zero, the projection to `(A, I)` alone is
-not faithfully flat.
+The targets of the two projections are different rings. In the category of prisms the projections
+are therefore also given as a family of maps to the members of a family of prisms `X` indexed by
+`Bool`. Flatness of the projections is in `TauCeti.RingTheory.Prismatic.Flat.Prod`.
 
 ## Main definitions
 
 * `TauCeti.Prism.prod P Q`: the product of two prisms.
 * `TauCeti.Prism.Hom.fst`, `TauCeti.Prism.Hom.snd`, `TauCeti.Prism.Hom.prod`: the projections and
   the map into a product.
+* `TauCeti.PrismCat.prodProj X`: the two projections from the product of `X true` and `X false`.
+* `TauCeti.BoundedPrismCat.prod X Y`, `TauCeti.BoundedPrismCat.prodProj X Y`: the product of two
+  bounded prisms and its two projections.
 
 ## Main results
 
 * `TauCeti.Prism.isBounded_prod_iff`: boundedness of a product.
-* `TauCeti.Prism.Hom.isFlat_fst`, `TauCeti.Prism.Hom.isFlat_snd`: the projections are flat.
-* `TauCeti.Prism.Hom.isFaithfullyFlat_fst_iff`, `TauCeti.Prism.Hom.isFaithfullyFlat_snd_iff`: a
-  projection is faithfully flat exactly when the other factor is zero.
 
 ## References
 
@@ -49,13 +46,15 @@ public section
 
 universe u
 
+open CategoryTheory
+
 namespace TauCeti
+
+variable {p : ℕ} [Fact p.Prime]
 
 namespace Prism
 
 open DeltaRing
-
-variable {p : ℕ} [Fact p.Prime]
 
 section Prod
 
@@ -171,41 +170,34 @@ end Hom
 
 end Prod
 
-namespace Hom
-
-variable {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A] [DeltaRing p B] (P : Prism p A)
-  (Q : Prism p B)
-
-/-- The first projection of a product of prisms is flat. -/
-theorem isFlat_fst : (fst P Q).IsFlat :=
-  isFlat_of_flat _ (fst_toRingHom P Q ▸ RingHom.Flat.fst A B)
-
-/-- The second projection of a product of prisms is flat. -/
-theorem isFlat_snd : (snd P Q).IsFlat :=
-  isFlat_of_flat _ (snd_toRingHom P Q ▸ RingHom.Flat.snd A B)
-
-/-- The first projection of `(A × B, I × J)` is faithfully flat exactly when `B` is zero. -/
-theorem isFaithfullyFlat_fst_iff : (fst P Q).IsFaithfullyFlat ↔ Subsingleton B := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ isFaithfullyFlat_of_bijective _
-    ⟨fun x y hxy ↦ Prod.ext hxy (Subsingleton.elim _ _), Prod.fst_surjective⟩⟩
-  by_contra hB
-  have := not_subsingleton_iff_nontrivial.1 hB
-  -- The ideal `A × 0` is proper, but it generates the unit ideal of `A`.
-  exact h.map_ne_top (𝔞 := (⊤ : Ideal A).prod (⊥ : Ideal B))
-    (fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).2) (Ideal.map_fst_prod _ _)
-
-/-- The second projection of `(A × B, I × J)` is faithfully flat exactly when `A` is zero. -/
-theorem isFaithfullyFlat_snd_iff : (snd P Q).IsFaithfullyFlat ↔ Subsingleton A := by
-  refine ⟨fun h ↦ ?_, fun _ ↦ isFaithfullyFlat_of_bijective _
-    ⟨fun x y hxy ↦ Prod.ext (Subsingleton.elim _ _) hxy, Prod.snd_surjective⟩⟩
-  by_contra hA
-  have := not_subsingleton_iff_nontrivial.1 hA
-  -- The ideal `0 × B` is proper, but it generates the unit ideal of `B`.
-  exact h.map_ne_top (𝔞 := (⊥ : Ideal A).prod (⊤ : Ideal B))
-    (fun htop ↦ bot_ne_top (Ideal.prod_eq_top_iff.1 htop).1) (Ideal.map_snd_prod _ _)
-
-end Hom
-
 end Prism
+
+namespace PrismCat
+
+variable (X : Bool → PrismCat.{u} p)
+
+/-- The two projections out of the product of the prisms `X true` and `X false`, as a family indexed
+by `Bool`. -/
+abbrev prodProj : ∀ b, of ((X true).prism.prod (X false).prism) ⟶ X b
+  | true => Prism.Hom.fst (X true).prism (X false).prism
+  | false => Prism.Hom.snd (X true).prism (X false).prism
+
+end PrismCat
+
+namespace BoundedPrismCat
+
+variable (X Y : BoundedPrismCat.{u} p)
+
+/-- The product `(A × B, I × J)` of two bounded prisms. -/
+abbrev prod : BoundedPrismCat.{u} p :=
+  of (X.obj.prism.prod Y.obj.prism) (Prism.IsBounded.prod X.property Y.property)
+
+/-- The two projections out of a product of bounded prisms, as a family indexed by `Bool`. They are
+the projections `TauCeti.PrismCat.prodProj` of the underlying prisms, which are jointly faithfully
+flat by `TauCeti.PrismCat.jointlyFaithfullyFlat_prodProj`. -/
+abbrev prodProj (b : Bool) : X.prod Y ⟶ cond b X Y :=
+  ObjectProperty.homMk (PrismCat.prodProj (fun b ↦ (cond b X Y).obj) b)
+
+end BoundedPrismCat
 
 end TauCeti
