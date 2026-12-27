@@ -46,6 +46,7 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `HasFPowerSeriesAt.coeff_mul`: the coefficients of the power series of `f * g` are the Cauchy
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
+* `TauCeti.taylorCoeff`: the matrix of entrywise Taylor coefficients at an arbitrary point.
 * `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at zero.
 * `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
@@ -636,6 +637,38 @@ theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) :
 theorem taylorMatrix_const (A : Matrix ι κ B) :
     taylorMatrix (fun _ : 𝕜 ↦ A) = A.map C := by
   ext i j
+  simp
+
+/-- The order-`j` Taylor coefficient of each entry at `a`. -/
+def taylorCoeff (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) : Matrix ι κ B :=
+  Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a)
+
+/-- The coefficient matrix is formed by taking the same coefficient in each entry. -/
+theorem taylorCoeff_def (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) :
+    taylorCoeff F a j = Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a) := (rfl)
+
+@[simp]
+theorem taylorCoeff_apply (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) (r : ι) (c : κ) :
+    taylorCoeff F a j r c = coeff j (taylorSeries (fun z ↦ F z r c) a) := by
+  rw [taylorCoeff_def, of_apply]
+
+/-- For an analytic entry in characteristic zero the coefficient is its normalized derivative. -/
+theorem taylorCoeff_apply_eq_iteratedDeriv_div {L : Type*} [NormedField L]
+    [NormedAlgebra 𝕜 L] [CompleteSpace L] [CharZero L]
+    (F : 𝕜 → Matrix ι κ L) {a : 𝕜} {r : ι} {c : κ}
+    (h : AnalyticAt 𝕜 (fun z ↦ F z r c) a) (j : ℕ) :
+    taylorCoeff F a j r c = iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : L) := by
+  rw [taylorCoeff_apply, h.coeff_taylorSeries_eq_iteratedDeriv_div]
+
+@[simp]
+theorem taylorCoeff_zero (F : 𝕜 → Matrix ι κ B) (a : 𝕜) : taylorCoeff F a 0 = F a := by
+  ext
+  rw [taylorCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries]
+
+@[simp]
+theorem taylorCoeff_transpose (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) :
+    taylorCoeff (fun z ↦ (F z)ᵀ) a j = (taylorCoeff F a j)ᵀ := by
+  ext
   simp
 
 end TaylorMatrix

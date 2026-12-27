@@ -25,6 +25,7 @@ These partial multiplicities control the principal part of the inverse at an eig
   unused tail and shortening a chain, with analogous results for left chains.
 * `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities.
 * `TauCeti.isLeftJordanChain_iff` reduces left chains to right chains of the transpose.
+* `TauCeti.isLeftJordanChain_one_iff` characterizes length-one chains by the left kernel.
 * `TauCeti.IsJordanChain.le_analyticOrderAt_det` bounds a chain's length by the order
   of the determinant, using the adjugate over the ring of Taylor series.
 * `TauCeti.exists_isCompleteJordanSystem` gives a complete system whenever the determinant
@@ -42,32 +43,6 @@ open Matrix PowerSeries
 open scoped PowerSeries
 
 variable {𝕜 n m : Type*} [NontriviallyNormedField 𝕜]
-
-/-- The order-`j` Taylor coefficient of each entry at `a`. -/
-def taylorCoeff (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) : Matrix m n 𝕜 :=
-  Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a)
-
-@[simp]
-theorem taylorCoeff_apply (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) (r : m) (c : n) :
-    taylorCoeff F a j r c = coeff j (taylorSeries (fun z ↦ F z r c) a) := (rfl)
-
-/-- For an analytic entry in characteristic zero the coefficient is its normalized derivative. -/
-theorem taylorCoeff_apply_eq_iteratedDeriv_div [CompleteSpace 𝕜] [CharZero 𝕜]
-    (F : 𝕜 → Matrix m n 𝕜) {a : 𝕜} {r : m} {c : n}
-    (h : AnalyticAt 𝕜 (fun z ↦ F z r c) a) (j : ℕ) :
-    taylorCoeff F a j r c = iteratedDeriv j (fun z ↦ F z r c) a / (j.factorial : 𝕜) := by
-  rw [taylorCoeff_apply, h.coeff_taylorSeries_eq_iteratedDeriv_div]
-
-@[simp]
-theorem taylorCoeff_zero (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) : taylorCoeff F a 0 = F a := by
-  ext
-  rw [taylorCoeff_apply, coeff_zero_eq_constantCoeff_apply, constantCoeff_taylorSeries]
-
-@[simp]
-theorem taylorCoeff_transpose (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (j : ℕ) :
-    taylorCoeff (fun z ↦ (F z)ᵀ) a j = (taylorCoeff F a j)ᵀ := by
-  ext
-  simp
 
 variable [Fintype n]
 
@@ -128,6 +103,18 @@ theorem isLeftJordanChain_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜
   constructor <;> intro h <;>
     exact ⟨h.pos, by simpa using h.head_ne_zero, by
       simpa only [taylorCoeff_transpose, mulVec_transpose] using h.coeff_eq_zero⟩
+
+/-- The conjugate of a left chain's head lies in the left kernel. -/
+theorem IsLeftJordanChain.head_mem_ker [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜}
+    (h : IsLeftJordanChain G a k v) : star (v 0) ∈ LinearMap.ker (G a).vecMulLinear := by
+  simpa [LinearMap.mem_ker, mulVec_transpose] using (isLeftJordanChain_iff.mp h).head_mem_ker
+
+/-- A left chain of length one is determined by its nonzero head and the left kernel equation. -/
+@[simp]
+theorem isLeftJordanChain_one_iff [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜} :
+    IsLeftJordanChain G a 1 v ↔ v 0 ≠ 0 ∧ star (v 0) ᵥ* G a = 0 := by
+  rw [isLeftJordanChain_iff, isJordanChain_one_iff]
+  simp [mulVec_transpose]
 
 /-- Replacing the unused tail preserves a left chain. -/
 theorem isLeftJordanChain_congr [StarAddMonoid 𝕜] {G : 𝕜 → Matrix n m 𝕜} {w : ℕ → n → 𝕜}
