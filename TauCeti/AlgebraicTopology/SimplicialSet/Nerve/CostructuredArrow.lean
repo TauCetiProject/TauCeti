@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Weighted
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
 import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+import TauCeti.AlgebraicTopology.SimplicialSet.FrontFace
 import TauCeti.CategoryTheory.Comma.StructuredArrow.Pullback
 
 /-!
@@ -41,6 +42,8 @@ universes. They are defined on simplices, and they are equal to the maps `nerveM
   string of costructured arrows to the image of its last object.
 * `CategoryTheory.Functor.nerveCostructuredArrowProj`: the map from the nerve of
   `CostructuredArrow p b` to the nerve of `E`.
+* `CategoryTheory.Functor.nerveCostructuredArrowCocone`: the nerve of `E` as a cocone under the
+  nerves of the categories `CostructuredArrow p b`.
 * `CategoryTheory.Functor.nerveCostructuredArrowIso`: the isomorphism of the diagram
   `b ↦ nerve (CostructuredArrow p b)` with `SSet.overPullback (nerveMap p)`.
 * `CategoryTheory.Functor.nerveToWeightedNerve`: the comparison map from the nerve of `E` to the
@@ -52,6 +55,8 @@ universes. They are defined on simplices, and they are equal to the maps `nerveM
 
 * `CategoryTheory.Functor.isPullback_nerveMap_toOver`: the nerve of `CostructuredArrow p b` is a
   pullback.
+* `CategoryTheory.Functor.isColimitNerveCostructuredArrowCocone`: the nerve of `E` is the colimit of
+  the nerves of the categories `CostructuredArrow p b` over the objects `b` of `B`.
 * `CategoryTheory.Functor.toWeightedNerve_nerveMap_comp_weightedNerveMap_inv`: the map
   `nerveToWeightedNerve` is `SSet.toWeightedNerve (nerveMap p)` under the isomorphism of the
   diagrams.
@@ -141,6 +146,21 @@ lemma frontCostructuredArrow_comp_map {i j : Fin (n + 1)} (h : i ≤ j) :
       congr(whiskerLeft $(s.frontCostructuredArrow_comp_toOver p j) _)).symm
     exact frontOver_comp_map (s ⋙ p) h
 
+/-- A string of costructured arrows is the front face of full dimension of its underlying string of
+`E`, composed with the structure map of its last object. -/
+lemma frontCostructuredArrow_last_comp_map {b : B}
+    (s : ComposableArrows (CostructuredArrow p b) n) :
+    frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last n) ⋙
+      CostructuredArrow.map (s.obj (Fin.last n)).hom = s := by
+  have h : frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last n) ⋙
+      CostructuredArrow.proj p _ = s ⋙ CostructuredArrow.proj p b :=
+    (frontCostructuredArrow_comp_proj _ p _).trans (map_subinterval_self (X := nerve E) _)
+  refine CostructuredArrow.functor_ext (p := p) h fun j ↦ ?_
+  -- The two objects are values of `s` at vertices which are equal by definition.
+  have hj : p.map (eqToHom congr(($h).obj j)) = 𝟙 (p.obj (s.obj j).left) := p.map_id _
+  exact congr($hj ≫ (s.obj j).hom).trans ((Category.id_comp _).trans
+    (CostructuredArrow.w (s.map (homOfLE (Fin.le_last j)))).symm)
+
 /-- The front face at `j` of the reindexing of a string along `f` is the reindexing of the front
 face at `f j` along the restriction of `f` to front faces. -/
 lemma frontCostructuredArrow_whiskerLeft {m : ℕ} (f : ⦋m⦌ ⟶ ⦋n⦌) (j : Fin (m + 1)) :
@@ -192,6 +212,38 @@ lemma nerveCostructuredArrowProj_eq_nerveMap {E : Type (max u v)} {B : Type w}
 lemma nerveMap_costructuredArrowMap_comp_nerveCostructuredArrowProj {b b' : B} (f : b ⟶ b') :
     nerveMap (CostructuredArrow.map (S := p) f) ≫ p.nerveCostructuredArrowProj b' =
       p.nerveCostructuredArrowProj b := (rfl)
+
+/-- For a composite `q ⋙ p`, the projections to `E'` and `E` commute with the functor
+`CostructuredArrow.pre q p b` and with `q`. -/
+@[reassoc]
+lemma nerveMap_pre_comp_nerveCostructuredArrowProj {E' : Type u} [Category.{v} E'] (q : E' ⥤ E)
+    (b : B) :
+    nerveMap (CostructuredArrow.pre q p b) ≫ p.nerveCostructuredArrowProj b =
+      (q ⋙ p).nerveCostructuredArrowProj b ≫ nerveMap q := (rfl)
+
+/-- The nerve of `E` as a cocone under the nerves of the categories `CostructuredArrow p b`. -/
+-- Exposed so that the legs of the cocone have their stated types, between nerves.
+@[expose, simps]
+def nerveCostructuredArrowCocone : Cocone (CostructuredArrow.functor p ⋙ nerveFunctor) where
+  pt := nerve E
+  ι := { app := p.nerveCostructuredArrowProj }
+
+/-- **The nerve of `E` is the colimit of the nerves of the categories `CostructuredArrow p b`**: a
+string `x₀ ⟶ ⋯ ⟶ xₙ` of `E` with a structure map `p xₙ ⟶ b` comes from the string over `p xₙ`
+whose last structure map is the identity. -/
+noncomputable def isColimitNerveCostructuredArrowCocone :
+    IsColimit p.nerveCostructuredArrowCocone :=
+  evaluationJointlyReflectsColimits _ fun n ↦
+    { desc t := ↾fun s ↦ t.ι.app _ (ComposableArrows.frontCostructuredArrow s p (Fin.last _))
+      fac t b := ConcreteCategory.hom_ext _ _ fun s ↦ by
+        have h := ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom)
+          (ComposableArrows.frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last _))
+        refine Eq.trans h.symm ?_
+        exact congrArg (t.ι.app b) (ComposableArrows.frontCostructuredArrow_last_comp_map p s)
+      uniq t m h := ConcreteCategory.hom_ext _ _ fun s ↦
+        (congrArg m ((ComposableArrows.frontCostructuredArrow_comp_proj s p (Fin.last _)).trans
+          (map_subinterval_self (nerve E) s))).symm.trans
+            (ConcreteCategory.congr_hom (h (p.obj (s.obj (Fin.last _)))) _) }
 
 /-- The map from the nerve of the fibre of `p` over `b` to the nerve of `CostructuredArrow p b` that
 the functor `x ↦ (x, 𝟙)` induces. The two categories may have objects in different universes, so it
