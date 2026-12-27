@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.Calculus.DSlope
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.Calculus.Deriv.Integrable
 
 /-!
 # The difference quotient of a complex exponential at `0`
@@ -61,12 +61,9 @@ theorem tendsto_inv_smul_exp_mul_ofReal_sub_one (c : ℂ) :
 `0` is integrable on every bounded interval, including across `0`. -/
 theorem intervalIntegrable_inv_smul_exp_mul_ofReal_sub_one (c : ℂ) (a b : ℝ) :
     IntervalIntegrable (fun t : ℝ => t⁻¹ • (Complex.exp (c * t) - 1)) volume a b := by
-  have hcont : Continuous (dslope (fun t : ℝ => Complex.exp (c * t)) 0) := by
-    rw [← continuousOn_univ, continuousOn_dslope univ_mem]
-    exact ⟨by fun_prop, ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp.differentiableAt⟩
-  refine (hcont.intervalIntegrable a b).congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (volume.ae_ne (0 : ℝ))] with t ht
-  simp [dslope_of_ne _ ht, slope_def_module]
+  have hcont : Continuous fun t : ℝ => Complex.exp (c * t) := by fun_prop
+  simpa using hcont.locallyIntegrable.intervalIntegrable_inv_smul_sub
+    ((hasDerivAt_id (0 : ℝ)).ofReal_comp.const_mul c).cexp.differentiableAt a b
 
 /-- For real `a`, the difference quotients `t⁻¹ (exp (i a t) - 1)` of `t ↦ exp (i a t)` at `0`
 are bounded by `|a|`, uniformly in `t`. -/

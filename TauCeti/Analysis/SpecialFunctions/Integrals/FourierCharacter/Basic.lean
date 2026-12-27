@@ -9,14 +9,14 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
 
 /-!
-# Integrals of Fourier characters over a period and over symmetric intervals
+# Integrals of Fourier characters over a period and over bounded intervals
 
 This file records the elementary angular integral
 `∫ θ in a..a + 2π, exp (k θ i) = if k = 0 then 2π else 0` for an integer `k`, the orthogonality of
 the Fourier characters over a period, and its case `[-π, π]`. For an arbitrary real frequency, it
-evaluates the integrals over a symmetric interval `[-r, r]` and over `[0, 1]` in terms of
-`Real.sinc`. It has only light imports, so that polar-coordinate and probabilistic clients can use
-it without the broader interval-integral library of
+evaluates the integral over any interval `[a, b]` in terms of `Real.sinc`, with the cases `[-r, r]`
+and `[0, 1]` recorded separately. It has only light imports, so that polar-coordinate and
+probabilistic clients can use it without the broader interval-integral library of
 `TauCeti.Analysis.SpecialFunctions.Integrals.Basic`.
 
 ## Main results
@@ -27,6 +27,8 @@ it without the broader interval-integral library of
   `k = 0` and `0` otherwise.
 * `TauCeti.integral_add_one_cexp_two_pi_mul_I_mul_intCast_mul`: in the unit-period normalization,
   `∫ t in a..a + 1, exp (2πi k t)` is `1` for integer `k = 0` and `0` otherwise.
+* `Real.integral_exp_mul_mul_I_eq_exp_mul_sinc`:
+  `∫ x in a..b, exp (c x i) = (b - a) exp (c (a + b) / 2 i) sinc (c (b - a) / 2)` for real `c`.
 * `Real.integral_exp_mul_mul_I_eq_sinc`: `∫ x in -r..r, exp (b x i) = 2 r sinc (r b)` for real `b`
   and `r`.
 * `Real.integral_exp_two_mul_mul_I_eq_exp_mul_sinc`:
@@ -39,38 +41,39 @@ namespace Real
 
 open Complex (I ofReal_ne_zero real_smul)
 
-/-- The integral of `x ↦ exp (b i x)` over `[-r, r]` is `2 r sinc (r b)`. -/
-theorem integral_exp_mul_mul_I_eq_sinc (b r : ℝ) :
-    ∫ x in (-r)..r, Complex.exp (b * x * I) = 2 * r * sinc (r * b) := by
-  rcases eq_or_ne b 0 with rfl | hb
-  · simp [two_mul]
-  have h := intervalIntegral.smul_integral_comp_mul_left (f := fun t : ℝ ↦ Complex.exp (t * I))
-    (a := -r) (b := r) b
-  rw [mul_neg, integral_exp_mul_I_eq_sinc, real_smul, mul_comm b r] at h
-  refine mul_left_cancel₀ (ofReal_ne_zero.2 hb) ?_
-  push_cast at h ⊢
-  rw [h]
-  ring
-
-/-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
-theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
-    ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
-  rcases eq_or_ne θ 0 with rfl | hθ
+/-- The integral of `x ↦ exp (c i x)` over `[a, b]` is the length `b - a`, times the value of the
+integrand at the midpoint, times `sinc (c (b - a) / 2)`. -/
+theorem integral_exp_mul_mul_I_eq_exp_mul_sinc (a b c : ℝ) :
+    ∫ x in a..b, Complex.exp (c * x * I) =
+      (b - a) * Complex.exp ((c * (a + b) / 2 : ℝ) * I) * sinc (c * (b - a) / 2) := by
+  rcases eq_or_ne c 0 with rfl | hc
   · simp
-  have hsplit (x : ℝ) : Complex.exp (2 * θ * I * x) =
-      Complex.exp (θ * I) * Complex.exp (((2 * θ * x - θ : ℝ) : ℂ) * I) := by
+  -- Substitute `u = c x - c (a + b) / 2`, which is symmetric about `0`.
+  have hsplit (x : ℝ) : Complex.exp (c * x * I) = Complex.exp ((c * (a + b) / 2 : ℝ) * I) *
+      Complex.exp (((c * x - c * (a + b) / 2 : ℝ) : ℂ) * I) := by
     rw [← Complex.exp_add]
     congr 1
     push_cast
     ring
   simp_rw [hsplit]
   rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_mul_sub
-      (fun x : ℝ ↦ Complex.exp (x * I)) (mul_ne_zero two_ne_zero hθ) θ]
-  have hθ' : (θ : ℂ) ≠ 0 := by exact_mod_cast hθ
-  simp only [mul_zero, zero_sub, mul_one, two_mul, add_sub_cancel_right,
-    integral_exp_mul_I_eq_sinc, Complex.real_smul]
+      (fun x : ℝ ↦ Complex.exp (x * I)) hc,
+    show c * a - c * (a + b) / 2 = -(c * (b - a) / 2) by ring,
+    show c * b - c * (a + b) / 2 = c * (b - a) / 2 by ring, integral_exp_mul_I_eq_sinc, real_smul]
+  have hc' : (c : ℂ) ≠ 0 := ofReal_ne_zero.2 hc
   push_cast
   field_simp
+
+/-- The integral of `x ↦ exp (b i x)` over `[-r, r]` is `2 r sinc (r b)`. -/
+theorem integral_exp_mul_mul_I_eq_sinc (b r : ℝ) :
+    ∫ x in (-r)..r, Complex.exp (b * x * I) = 2 * r * sinc (r * b) := by
+  rw [integral_exp_mul_mul_I_eq_exp_mul_sinc, show b * (r - -r) / 2 = r * b by ring]
+  simp [two_mul]
+
+/-- The integral of `x ↦ exp (2 θ i x)` over `[0, 1]` is `exp (θ i) sinc θ`. -/
+theorem integral_exp_two_mul_mul_I_eq_exp_mul_sinc (θ : ℝ) :
+    ∫ x in (0 : ℝ)..1, Complex.exp (2 * θ * I * x) = Complex.exp (θ * I) * sinc θ := by
+  simpa [mul_right_comm] using integral_exp_mul_mul_I_eq_exp_mul_sinc 0 1 (2 * θ)
 
 end Real
 
