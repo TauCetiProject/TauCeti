@@ -199,7 +199,7 @@ theorem maximalIntegralCurve_neg_mgradient_exp_neg {x₀ t : ℝ} (ht : -Real.ex
   have h0 : (0 : ℝ) ∈ Ioo (-Real.exp x₀) (max t 0 + 1) :=
     ⟨neg_lt_zero.2 (Real.exp_pos x₀), by linarith [le_max_right t 0]⟩
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt
-    (f := fun y : ℝ ↦ Real.exp (-y)) (by fun_prop) h0
+    (f := fun y : ℝ ↦ Real.exp (-y)) (fun _ _ ↦ by fun_prop) h0
     (fun s hs ↦ hasDerivAt_expNegTrajectory (by linarith [hs.1]))
     (mem_Ioo.mpr ⟨ht, by linarith [le_max_left t 0]⟩)
 

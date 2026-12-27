@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.Analysis.Normed.Operator.Restrict
 public import TauCeti.Topology.Algebra.Module.Essential
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Topology.Algebra.Module.Span
 import TauCeti.Topology.ApproximateUnit
 

@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Log
+public import Mathlib.RingTheory.MvPowerSeries.Derivative
 public import Mathlib.RingTheory.MvPowerSeries.Expand
+public import TauCeti.RingTheory.Derivation.LogDeriv
+import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Units
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -33,6 +37,9 @@ and the series without constant term, and it turns products into sums.
   `log (exp g) = g`.
 * `MvPowerSeries.logOf_mul`, `MvPowerSeries.logOf_prod`, `MvPowerSeries.logOf_pow`: the logarithm
   turns products into sums and powers into multiples.
+* `MvPowerSeries.logOf_val_inv`: `log (u⁻¹) = -log u`.
+* `MvPowerSeries.pderiv_logOf_mul`, `MvPowerSeries.logDeriv_smul_pderiv_ofMul`: the partial
+  derivatives of the logarithm, as `∂ᵢ (log f) * f = ∂ᵢ f` and as logarithmic derivatives of units.
 * `MvPowerSeries.map_logOf`, `MvPowerSeries.logOf_subst`, `MvPowerSeries.logOf_expand`,
   `MvPowerSeries.logOf_rescale`: the logarithm commutes with coefficient homomorphisms and with
   substitutions.
@@ -111,6 +118,36 @@ theorem logOf_prod {ι : Type*} {s : Finset ι} {f : ι → MvPowerSeries σ A}
 theorem logOf_pow {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) (n : ℕ) :
     logOf (f ^ n) = n • logOf f := by
   simpa using logOf_prod (s := Finset.range n) (f := fun _ ↦ f) fun _ _ ↦ hf
+
+/-- The formal logarithm of the inverse of a unit `u` with constant coefficient `1` is `-log u`. -/
+theorem logOf_val_inv {u : (MvPowerSeries σ A)ˣ}
+    (hu : constantCoeff (u : MvPowerSeries σ A) = 1) :
+    logOf ((u⁻¹ : (MvPowerSeries σ A)ˣ) : MvPowerSeries σ A) = -logOf (u : MvPowerSeries σ A) := by
+  rw [eq_neg_iff_add_eq_zero, ← logOf_mul (constantCoeff_val_inv_eq_one hu) hu, Units.inv_mul,
+    logOf_one]
+
+/-! ### Derivatives -/
+
+/-- The formal logarithm of a power series `f` with constant coefficient `1` satisfies
+`∂ᵢ (log f) * f = ∂ᵢ f`. -/
+theorem pderiv_logOf_mul {f : MvPowerSeries σ A} (hf : constantCoeff f = 1) (i : σ) :
+    pderiv i (logOf f) * f = pderiv i f := by
+  have h : PowerSeries.HasSubst (f - 1) := .of_constantCoeff_zero (by simp [hf])
+  have hlog := congrArg (PowerSeries.subst (f - 1))
+    (PowerSeries.derivative_log_mul_one_add_X (A := A))
+  rw [PowerSeries.subst_mul h, PowerSeries.subst_add h, PowerSeries.subst_X h,
+    PowerSeries.subst_one, add_sub_cancel] at hlog
+  rw [logOf, PowerSeries.pderiv_subst h, map_sub, Derivation.map_one_eq_zero, sub_zero,
+    mul_right_comm, hlog, one_mul]
+
+/-- For the derivation `a ∂ᵢ`, the logarithmic derivative of a unit `u` with constant coefficient
+`1` is `a ∂ᵢ (log u)`. -/
+theorem logDeriv_smul_pderiv_ofMul (a : MvPowerSeries σ A) {u : (MvPowerSeries σ A)ˣ}
+    (hu : constantCoeff (u : MvPowerSeries σ A) = 1) (i : σ) :
+    (a • pderiv i).logDeriv (.ofMul u) = a * pderiv i (logOf (u : MvPowerSeries σ A)) := by
+  rw [Derivation.logDeriv_apply, _root_.smul_apply, smul_eq_mul, smul_eq_mul,
+    ← pderiv_logOf_mul hu i, mul_left_comm, mul_comm _ (u : MvPowerSeries σ A),
+    Units.inv_mul_cancel_left]
 
 /-! ### Naturality -/
 
