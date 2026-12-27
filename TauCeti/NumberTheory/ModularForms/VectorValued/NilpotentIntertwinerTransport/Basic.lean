@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Guujincheng
 -/
 module
-public import TauCeti.LinearAlgebra.Matrix.Exponential.Nilpotent
+public import TauCeti.Analysis.Matrix.Exponential.Nilpotent
 public import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Normed.Module.InfiniteSum
 public import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 public import Mathlib.RingTheory.LaurentSeries
 /-!
@@ -288,19 +289,6 @@ theorem blockCoefficientContribution_mul [Fintype ι]
   rw [blockCoefficientContribution_def, blockCoefficientContribution_def]
   rw [show n - (m + k) = n - k - m by omega, Matrix.mulVec_mulVec]
 
-/-- Reindex an actual Laurent sum by an arbitrary integer exponent lift. -/
-theorem hasSum_shift (a : LaurentSeries (ι → ℂ))
-    (m : ℤ) {q : ℂ} (hq : q ≠ 0) (y : ι) {f : ℂ}
-    (hsum : HasSum (fun n : ℤ ↦ a.coeff n y * q ^ n) f) :
-    HasSum (fun n : ℤ ↦ a.coeff (n - m) y * q ^ n) (q ^ m * f) := by
-  have hsource : HasSum (fun n : ℤ ↦ a.coeff n y * q ^ (n + m)) (q ^ m * f) := by
-    convert hsum.mul_left (q ^ m) using 1
-    funext n
-    rw [zpow_add₀ hq]
-    ring
-  refine (Equiv.addRight m).hasSum_iff.mp ?_
-  simpa [Function.comp_def] using hsource
-
 /-- A rectangular block preserves coordinatewise convergence of shifted Laurent series. -/
 theorem hasSum_blockCoefficientContribution [Fintype ι]
     (P : Matrix κ ι ℂ) (a : LaurentSeries (ι → ℂ)) (m : ℤ)
@@ -472,17 +460,15 @@ theorem exponentLiftTransportBlockCoefficients_comp {J L U : Type*} [Fintype J] 
   intro j _
   apply Finset.sum_congr rfl
   intro l _
-  rcases hP.block_eq_zero_or_sub_eq_exponentLift source middle P l j with hz | ⟨hm, _⟩
-  · simp [hz]
-  rcases hR.block_eq_zero_or_sub_eq_exponentLift middle target R u l with hz | ⟨hk, _⟩
-  · simp [hz]
-  have he : exponentLift (source.exponent j) (target.exponent u) =
-      exponentLift (source.exponent j) (middle.exponent l) +
-        exponentLift (middle.exponent l) (target.exponent u) := by
-    apply exponentLift_eq_of_sub_eq
-    rw [Int.cast_add, ← hm, ← hk]
-    ring
-  rw [he]
+  by_cases hs : Complex.exp ((2 * Real.pi * Complex.I) * source.exponent j) =
+      Complex.exp ((2 * Real.pi * Complex.I) * middle.exponent l)
+  · by_cases hs' : Complex.exp ((2 * Real.pi * Complex.I) * middle.exponent l) =
+        Complex.exp ((2 * Real.pi * Complex.I) * target.exponent u)
+    · rw [exponentLift_add hs hs']
+    · rw [hR.block_eq_zero_of_scalar_ne middle target R (l := u) (j := l) hs']
+      simp
+  · rw [hP.block_eq_zero_of_scalar_ne source middle P (l := l) (j := j) hs]
+    simp
 
 /-- Finite block transport preserves the actual sums of supplied shifted Laurent series. -/
 theorem hasSum_transportBlockCoefficients {J L : Type*} [Fintype J]
@@ -516,6 +502,6 @@ theorem hasSum_transportBlockCoefficients_zpow {J L : Type*}
   apply hasSum_transportBlockCoefficients P m a (fun n ↦ q ^ n)
     (fun j y ↦ q ^ (m l j) * f j y) l
   intro j y
-  exact hasSum_shift (a j) (m l j) hq y (hsum j y)
+  exact hasSum_laurent_shift (f := fun n ↦ (a j).coeff n y) hq (m l j) (hsum j y)
 
 end TauCeti.NilpotentIntertwinerTransport

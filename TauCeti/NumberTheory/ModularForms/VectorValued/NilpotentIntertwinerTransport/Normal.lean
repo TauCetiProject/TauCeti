@@ -60,8 +60,9 @@ theorem hasNormalMajorantOn_transportBlockCoefficients {X J L : Type*}
   refine hfinite.congr fun n z _ ↦ ?_
   simp only [transportBlockCoefficients_coeff, Finset.sum_apply, Finset.sum_mul]
 
-/-- Canonical coefficient transport derives every shifted normal majorant from
-the original, unshifted expansions on a compact set. -/
+/-- On a compact set where `q` is continuous and nonvanishing, normal majorants for the
+source expansions in powers of `q` give one for each coordinate of the exponent-lift
+transported expansion. -/
 theorem hasNormalMajorantOn_exponentLiftTransportBlockCoefficients_zpow
     {X J L : Type*} [TopologicalSpace X] [Fintype J]
     {ι : J → Type*} {κ : L → Type*}

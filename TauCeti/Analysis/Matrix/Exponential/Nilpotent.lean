@@ -16,7 +16,7 @@ import Mathlib.LinearAlgebra.Matrix.ToLin
 # Rectangular transport of nilpotent matrix exponentials
 
 Native exponential monodromy intertwiners vanish between unequal scalar eigenvalues and always
-intertwine the nilpotent parts. No truncation bound appears in the API or its proofs.
+intertwine the nilpotent parts.
 -/
 public section
 open scoped BigOperators Matrix
@@ -24,34 +24,41 @@ namespace Matrix
 variable {ι κ μ : Type*}
 /-! ### Recovering nilpotents from native exponentials -/
 
-/-- Native exponential intertwining recovers nilpotent matrices. -/
-private theorem RectIntertwines.of_normedSpace_exp [Fintype ι] [DecidableEq ι]
+/-- For nilpotent square matrices, a rectangular matrix intertwines their native
+exponentials exactly when it intertwines the matrices themselves. -/
+theorem RectIntertwines.normedSpace_exp_iff [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ]
     {P : Matrix κ ι ℂ} {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ}
-    (hN : IsNilpotent N) (hK : IsNilpotent K)
-    (hP : RectIntertwines P (NormedSpace.exp N) (NormedSpace.exp K)) :
-    RectIntertwines P N K := by
-  have htoN (M : Matrix ι ι ℂ) : Matrix.toLinAlgEquiv' M = M.mulVecLin :=
-    LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply M x
-  have htoK (M : Matrix κ κ ℂ) : Matrix.toLinAlgEquiv' M = M.mulVecLin :=
-    LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply M x
-  have hNlin : IsNilpotent (Matrix.toLinAlgEquiv' N) := hN.map Matrix.toLinAlgEquiv'
-  have hKlin : IsNilpotent (Matrix.toLinAlgEquiv' K) := hK.map Matrix.toLinAlgEquiv'
-  have hmatrix : P * IsNilpotent.exp N = IsNilpotent.exp K * P := by
-    simpa only [← hN.normedSpace_exp_eq_exp, ← hK.normedSpace_exp_eq_exp] using
-      (Matrix.rectIntertwines_iff _ _ _).mp hP
-  have hcomp : P.mulVecLin.comp (IsNilpotent.exp (Matrix.toLinAlgEquiv' N)) =
-      (IsNilpotent.exp (Matrix.toLinAlgEquiv' K)).comp P.mulVecLin := by
-    have hm := congrArg Matrix.mulVecLin hmatrix
-    rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul] at hm
-    rw [← hN.map_exp Matrix.toLinAlgEquiv', ← hK.map_exp Matrix.toLinAlgEquiv',
-      htoN, htoK]
-    exact hm
-  have hlin := (Module.End.comp_exp_eq_exp_comp_iff hNlin hKlin).mp hcomp
-  rw [htoN, htoK] at hlin
-  rw [Matrix.rectIntertwines_iff]
-  apply Matrix.mulVecLin_injective
-  simpa only [Matrix.mulVecLin_mul] using hlin
+    (hN : IsNilpotent N) (hK : IsNilpotent K) :
+    RectIntertwines P (NormedSpace.exp N) (NormedSpace.exp K) ↔
+      RectIntertwines P N K := by
+  constructor
+  · intro hP
+    have htoN (M : Matrix ι ι ℂ) : Matrix.toLinAlgEquiv' M = M.mulVecLin :=
+      LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply M x
+    have htoK (M : Matrix κ κ ℂ) : Matrix.toLinAlgEquiv' M = M.mulVecLin :=
+      LinearMap.ext fun x ↦ Matrix.toLinAlgEquiv'_apply M x
+    have hNlin : IsNilpotent (Matrix.toLinAlgEquiv' N) := hN.map Matrix.toLinAlgEquiv'
+    have hKlin : IsNilpotent (Matrix.toLinAlgEquiv' K) := hK.map Matrix.toLinAlgEquiv'
+    have hmatrix : P * IsNilpotent.exp N = IsNilpotent.exp K * P := by
+      simpa only [← hN.normedSpace_exp_eq_exp, ← hK.normedSpace_exp_eq_exp] using
+        (Matrix.rectIntertwines_iff _ _ _).mp hP
+    have hcomp : P.mulVecLin.comp (IsNilpotent.exp (Matrix.toLinAlgEquiv' N)) =
+        (IsNilpotent.exp (Matrix.toLinAlgEquiv' K)).comp P.mulVecLin := by
+      have hm := congrArg Matrix.mulVecLin hmatrix
+      rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul] at hm
+      rw [← hN.map_exp Matrix.toLinAlgEquiv', ← hK.map_exp Matrix.toLinAlgEquiv',
+        htoN, htoK]
+      exact hm
+    have hlin := (Module.End.comp_exp_eq_exp_comp_iff hNlin hKlin).mp hcomp
+    rw [htoN, htoK] at hlin
+    rw [Matrix.rectIntertwines_iff]
+    apply Matrix.mulVecLin_injective
+    simpa only [Matrix.mulVecLin_mul] using hlin
+  · intro hP
+    rw [Matrix.rectIntertwines_iff] at hP ⊢
+    simpa only [one_smul] using
+      (Matrix.exp_smul_mul_eq_mul_exp_smul_of_mul_eq_mul hP.symm (1 : ℂ)).symm
 
 private theorem exists_aeval_pow_sub_C_eq_zero [Fintype ι] [DecidableEq ι]
     (a : ℂ) (U : Matrix ι ι ℂ) (hU : IsNilpotent (U - 1)) :
@@ -109,8 +116,9 @@ theorem RectIntertwines.eq_zero_of_normedSpace_exp_smul_add_scalar_ne
   simpa only [Matrix.mulVecLin_zero] using
     Module.End.eq_zero_of_comp_eq_of_isCoprime hcomp hp hq hc
 
-/-- Native monodromy intertwining recovers the nilpotent parts without exposing a truncation
-bound. -/
+/-- If nilpotent matrices `N` and `K` have monodromies
+`exp (2πi (r • 1 + N))` and `exp (2πi (s • 1 + K))` intertwined by `P`, then
+`P * N = K * P`, for any `r` and `s`. -/
 theorem RectIntertwines.of_normedSpace_exp_smul_add [Fintype ι] [DecidableEq ι]
     [Fintype κ] [DecidableEq κ] {P : Matrix κ ι ℂ}
     {N : Matrix ι ι ℂ} {K : Matrix κ κ ℂ} {r s : ℂ}
@@ -128,7 +136,8 @@ theorem RectIntertwines.of_normedSpace_exp_smul_add [Fintype ι] [DecidableEq ι
       rw [Matrix.exp_smul_smul_one_add, Matrix.exp_smul_smul_one_add,
         Matrix.mul_smul, Matrix.smul_mul, hs] at hP
       exact (smul_right_inj (Complex.exp_ne_zero _)).mp hP
-    have hScaled := hExp.of_normedSpace_exp (hN.smul _) (hK.smul _)
+    have hScaled :=
+      (RectIntertwines.normedSpace_exp_iff (hN.smul _) (hK.smul _)).mp hExp
     rw [rectIntertwines_iff] at hScaled ⊢
     rw [Matrix.mul_smul, Matrix.smul_mul] at hScaled
     exact (smul_right_inj Complex.two_pi_I_ne_zero).mp hScaled

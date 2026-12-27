@@ -87,8 +87,8 @@ theorem congr {I X E : Type*} [NormedAddCommGroup E] {u v : I → X → E} {s : 
   obtain ⟨b, hb, hsumb, hle⟩ := hu
   exact ⟨b, hb, hsumb, fun n z hz ↦ by rw [← h n z hz]; exact hle n z hz⟩
 
-/-- Integer reindexing preserves a normal majorant when the corresponding power
-of the parameter is uniformly bounded. -/
+/-- Integer reindexing preserves a normal majorant when the parameter is nonzero on the set
+and the corresponding power is uniformly bounded. -/
 theorem shift_zpow {X : Type*} {a : ℤ → X → ℂ} {q : X → ℂ} {s : Set X}
     (h : HasNormalMajorantOn (fun n z ↦ a n z * q z ^ n) s)
     (m : ℤ) (C : ℝ)
