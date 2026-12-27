@@ -229,72 +229,35 @@ section LiftLevel
 
 variable {T : Type*} [AddCommGroup T] [Module k T] (φ : RelativeBarH1 H M →ₗ[k] T)
 
-/-- If `φ` kills the classes `[u] ⊗ m` with `u ∈ N`, then `φ ([g] ⊗ m)` depends only on the coset
-`g N`. -/
-private lemma comp_mk_eq_of_inv_mul_mem (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) {g g' : G}
-    (h : g⁻¹ * g' ∈ N) : φ ∘ₗ mk H M g = φ ∘ₗ mk H M g' := by
-  have h' : g' * g⁻¹ ∈ N := (Subgroup.Normal.mem_comm_iff ‹_›).1 h
-  have key := comp_mk_mul_apply φ (g' * g⁻¹) g
-  simp only [inv_mul_cancel_right, hN _ h', LinearMap.zero_apply, zero_add] at key
-  exact LinearMap.ext fun m ↦ (key m).symm
-
 /-- If `φ` kills the classes `[u] ⊗ m` with `u ∈ N`, then `φ ([g] ⊗ m)` is invariant under the
 action of `N` on `m`. -/
 private lemma comp_mk_comp_ρ (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (g : G) {u : G} (hu : u ∈ N) :
     (φ ∘ₗ mk H M g) ∘ₗ M.ρ u = φ ∘ₗ mk H M g := by
   have key := comp_mk_mul_apply φ g u
-  rw [← comp_mk_eq_of_inv_mul_mem φ hN (g := g) (g' := g * u) (by simpa using hu)] at key
+  rw [comp_mk_eq_of_map_eq (f := QuotientGroup.mk' N) (g := g * u) (g' := g)
+    (by simpa using hN) (by simpa using hu)] at key
   exact LinearMap.ext fun m ↦ by simpa [hN u hu] using (key m).symm
-
-/-- The value `m ↦ φ ([g] ⊗ m)` of `φ`, on the coefficients of the level. -/
-private def descend (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (g : G) :
-    (levelCoefficients J N M).V →ₗ[k] T :=
-  levelCoefficients.lift (φ ∘ₗ mk H M g) (fun _ hu ↦ comp_mk_comp_ρ φ hN g hu)
-    ((Submodule.smul_top_le_comap_smul_top J (mk H M g)).trans (Submodule.comap_mono hJ))
-
-private lemma descend_toLevelCoefficients (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker)
-    (g : G) (m : M.V) :
-    descend φ hN hJ g ((toLevelCoefficients J N M).hom m) = φ (mk H M g m) := by
-  rw [descend, levelCoefficients.lift_toLevelCoefficients, LinearMap.comp_apply]
-
-/-- The family of linear maps `q ↦ (m ↦ φ ([g] ⊗ m))`, for `g` in the coset `q`, on the
-coefficients of the level. -/
-private def descendQuotient (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (q : G ⧸ N) :
-    (levelCoefficients J N M).V →ₗ[k] T :=
-  Quotient.liftOn' q (descend φ hN hJ) fun _ _ h ↦ levelCoefficients.hom_ext fun m ↦ by
-    rw [descend_toLevelCoefficients, descend_toLevelCoefficients]
-    exact LinearMap.congr_fun
-      (comp_mk_eq_of_inv_mul_mem φ hN (QuotientGroup.leftRel_apply.1 h)) m
-
-private lemma descendQuotient_mk (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (g : G)
-    (m : M.V) :
-    descendQuotient φ hN hJ g ((toLevelCoefficients J N M).hom m) = φ (mk H M g m) :=
-  (LinearMap.congr_fun (Quotient.liftOn'_mk'' _ _ g) _).trans
-    (descend_toLevelCoefficients φ hN hJ g m)
 
 /-- **The universal property of a level**: a linear map out of `H₁(G, H; M)` which kills
 `J H₁(G, H; M)` and the classes `[u] ⊗ m` with `u ∈ N` factors through
 `H₁(G ⧸ N, HN ⧸ N; (M ⧸ J M)_N)`. -/
 def liftLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) : Level J N H M →ₗ[k] T :=
-  lift (descendQuotient φ hN hJ)
-    (fun q q' m ↦ by
-      obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-      obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective q'
-      obtain ⟨m, rfl⟩ := levelCoefficients.exists_toLevelCoefficients_eq J N m
-      rw [levelCoefficients.ρ_toLevelCoefficients, ← QuotientGroup.mk_mul, descendQuotient_mk,
-        descendQuotient_mk, descendQuotient_mk]
-      exact comp_mk_mul_apply φ g g' m)
-    (by
-      rintro _ ⟨h, hh, rfl⟩
-      exact levelCoefficients.hom_ext fun m ↦ (descendQuotient_mk φ hN hJ h m).trans
-        (LinearMap.congr_fun (comp_mk_eq_zero_of_mem φ hh) m))
+  liftOfSurjective (f := QuotientGroup.mk' N) (u := toLevelCoefficients J N M) le_rfl
+    (QuotientGroup.mk'_surjective N) (levelCoefficients.exists_toLevelCoefficients_eq J N) φ
+    (fun g m hm ↦ by
+      -- The map `m ↦ φ ([g] ⊗ m)` factors through the coefficients of the level.
+      rw [LinearMap.mem_ker, ← levelCoefficients.lift_toLevelCoefficients (φ ∘ₗ mk H M g)
+        (fun _ hu ↦ comp_mk_comp_ρ φ hN g hu)
+        ((Submodule.smul_top_le_comap_smul_top J (mk H M g)).trans (Submodule.comap_mono hJ)) m]
+      exact (congrArg _ (LinearMap.mem_ker.1 hm)).trans (map_zero _))
+    (by simpa using hN)
 
 /-- The map `liftLevel φ` sends `[g] ⊗ m` to `φ ([g] ⊗ m)`. -/
 @[simp]
 lemma liftLevel_mk (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker) (g : G) (m : M.V) :
     liftLevel φ hN hJ (mk _ _ (g : G ⧸ N) (no_index ((toLevelCoefficients J N M).hom m))) =
-      φ (mk H M g m) := by
-  rw [liftLevel, lift_mk, descendQuotient_mk]
+      φ (mk H M g m) :=
+  liftOfSurjective_mk (f := QuotientGroup.mk' N) ..
 
 @[simp]
 lemma liftLevel_toLevel (hN : ∀ u ∈ N, φ ∘ₗ mk H M u = 0) (hJ : J • ⊤ ≤ φ.ker)
