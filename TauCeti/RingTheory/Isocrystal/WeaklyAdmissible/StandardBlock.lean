@@ -75,13 +75,22 @@ noncomputable abbrev standardBlockFiltration (d : Fin r → ℤ) :
     ℤ → Submodule K (K ⊗[L] (Fin r → L)) :=
   ((Pi.basisFun L (Fin r)).baseChange K).jumpFiltration d
 
-/-- The basis vector `e_i` has the jump `d i` for the trace on `D(s, r)` of the filtration with
-jumps `d`. -/
-theorem filtrationJump_tensorTrace_standardBlockFiltration_single (d : Fin r → ℤ) (i : Fin r) :
-    filtrationJump (tensorTrace L (standardBlockFiltration K d)) (Pi.single i 1) = d i := by
+/-- The vector `1 ⊗ e_i` has the jump `d i` for the filtration of `K ⊗ D(s, r)` with jumps `d`. -/
+@[simp]
+theorem filtrationJump_standardBlockFiltration_one_tmul_single (d : Fin r → ℤ) (i : Fin r) :
+    filtrationJump (standardBlockFiltration K d) ((1 : K) ⊗ₜ[L] Pi.single i 1) = d i := by
   simpa using ((Pi.basisFun L (Fin r)).baseChange K).filtrationJump_jumpFiltration (w := d) i
 
-/-- The Newton number of the standard block `D(s, r)`, for `r ≠ 0`, is `s`. -/
+/-- The basis vector `e_i` has the jump `d i` for the trace on `D(s, r)` of the filtration with
+jumps `d`. -/
+theorem filtrationJump_tensorTraceFiltration_standardBlockFiltration_single (d : Fin r → ℤ)
+    (i : Fin r) :
+    filtrationJump (tensorTraceFiltration L (standardBlockFiltration K d)) (Pi.single i 1) =
+      d i := by
+  simp
+
+/-- Let `σ` preserve the valuation `v` and let `π` be fixed by `σ` and have additive valuation `1`.
+The Newton number of the standard block `D(s, r)`, for `r ≠ 0`, is `s`. -/
 theorem newtonNumber_standardBlockFrobenius [NeZero r] {v : Valuation L ℤᵐ⁰}
     (hv : ∀ x, v (σ x) = v x) (hvπ : v π = WithZero.exp (-1)) (hσπ : σ π = π) :
     (standardBlockFrobenius σ π s r).newtonNumber v = s := by
@@ -187,13 +196,13 @@ the Newton and Hodge equations for the period `r` and the integer `s`. -/
 theorem single_zero_mem_newtonHodgeVectors_standardBlockFrobenius [NeZero r]
     {d : Fin r → ℤ} (hd : ∑ i, d i = s) :
     Pi.single 0 1 ∈ (standardBlockFrobenius σ π s r).newtonHodgeVectors
-      (tensorTrace L (standardBlockFiltration K d)) π r s := by
+      (tensorTraceFiltration L (standardBlockFiltration K d)) π r s := by
   refine LinearMap.mem_newtonHodgeVectors.2 ⟨by simp, ?_, ?_⟩
   · rw [standardBlockFrobenius_iterate_rank_single_zero, Pi.smul_single_one]
   · rw [birkhoffSum, ← Fin.sum_univ_eq_sum_range, ← hd]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [standardBlockFrobenius_iterate_single_zero,
-      filtrationJump_tensorTrace_standardBlockFiltration_single]
+      filtrationJump_tensorTraceFiltration_standardBlockFiltration_single]
 
 /-! ### Examples -/
 
@@ -223,16 +232,17 @@ example {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x) (hvπ : v π = 
     Semiconj f Φ (standardBlockFrobenius σ π 0 1) ∧
       (∀ i, Fil i ≤ (Fil' i).comap (f.baseChange K)) ∧
       ¬(standardBlockFrobenius σ π 0 1).IsWeaklyAdmissible v Fil' ∧
-      1 ∈ Φ.newtonHodgeVectors (tensorTrace L Fil) π 1 0 ∧ f 1 ≠ 0 ∧
-      f 1 ∉ (standardBlockFrobenius σ π 0 1).newtonHodgeVectors (tensorTrace L Fil') π 1 0 := by
+      1 ∈ Φ.newtonHodgeVectors (tensorTraceFiltration L Fil) π 1 0 ∧ f 1 ≠ 0 ∧
+      f 1 ∉ (standardBlockFrobenius σ π 0 1).newtonHodgeVectors
+        (tensorTraceFiltration L Fil') π 1 0 := by
   intro Φ Fil Fil' f
   have hf1 : f 1 = Pi.single 0 1 := by
     ext i
     simp [f, LinearMap.funLeft_apply, Subsingleton.elim i 0]
-  have hjump : HasFiltrationJump (tensorTrace L Fil) (1 : Fin 2 → L) 0 := by
+  have hjump : HasFiltrationJump (tensorTraceFiltration L Fil) (1 : Fin 2 → L) 0 := by
     constructor <;> simp [Fil, Fin.forall_fin_two]
   refine ⟨fun x ↦ ?_, (Basis.jumpFiltration_le_comap_iff
-    (Basis.antitone_jumpFiltration _ _) _).2 fun j ↦ ?_, ?_, ?_, by simp [hf1], fun h ↦ ?_⟩
+    (Basis.jumpFiltration_antitone _ _) _).2 fun j ↦ ?_, ?_, ?_, by simp [hf1], fun h ↦ ?_⟩
   · ext i
     simp [f, Φ, LinearMap.funLeft_apply, Subsingleton.elim i 0]
   · fin_cases j <;> simp [f, LinearMap.funLeft_apply]
@@ -241,10 +251,11 @@ example {v : Valuation L ℤᵐ⁰} (hv : ∀ x, v (σ x) = v x) (hvπ : v π = 
     · ext i
       simp [Φ]
     · rw [birkhoffSum_one_apply,
-        hjump.filtrationJump_eq (antitone_tensorTrace (Basis.antitone_jumpFiltration _ _))]
+        hjump.filtrationJump_eq
+          (tensorTraceFiltration_antitone (Basis.jumpFiltration_antitone _ _))]
   · have hsum := (LinearMap.mem_newtonHodgeVectors.1 h).2.2
     rw [birkhoffSum_one_apply, hf1,
-      filtrationJump_tensorTrace_standardBlockFiltration_single] at hsum
+      filtrationJump_tensorTraceFiltration_standardBlockFiltration_single] at hsum
     exact one_ne_zero hsum
 
 end TauCeti

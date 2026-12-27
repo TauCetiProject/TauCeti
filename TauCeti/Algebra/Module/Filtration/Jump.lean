@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.Algebra.Module.Submodule.Basic
 public import Mathlib.Algebra.Module.Submodule.Map
-public import Mathlib.Algebra.Module.Submodule.RestrictScalars
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Order.Directed
 public import Mathlib.Order.Int.ConditionallyCompleteOrder
@@ -261,25 +260,6 @@ theorem HasFiltrationJump.filtrationJump_le_of_le_comap (hF : Antitone F) (hex :
     fun _ ha ↦ hfv.le_of_le_comap hG hf ha
 
 end Comap
-
-section RestrictScalars
-
-variable (S : Type*) [Semiring S] [Module S M] [SMul S R] [IsScalarTower S R M]
-
-/-- Restricting the scalars of the members of a filtration does not change which jumps a vector
-has. -/
-@[simp]
-theorem hasFiltrationJump_restrictScalars_iff :
-    HasFiltrationJump (fun i ↦ (F i).restrictScalars S) v d ↔ HasFiltrationJump F v d := by
-  simp [hasFiltrationJump_iff]
-
-/-- Restricting the scalars of the members of a filtration does not change the jump of a vector. -/
-@[simp]
-theorem filtrationJump_restrictScalars :
-    filtrationJump (fun i ↦ (F i).restrictScalars S) v = filtrationJump F v := by
-  simp [filtrationJump]
-
-end RestrictScalars
 
 end Semiring
 

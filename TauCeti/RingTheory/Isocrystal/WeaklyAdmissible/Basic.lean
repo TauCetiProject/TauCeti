@@ -107,8 +107,9 @@ theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp
   rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
   exact_mod_cast by linear_combination -hdet
 
-/-- If all Newton slopes of `Φ` are `k / r`, for `r ≠ 0`, then `r` times the Newton number is `k`
-times the dimension. -/
+/-- Let `σ` preserve the valuation `v` and let `π` have additive valuation `1`. If all Newton slopes
+of `Φ` with respect to `π` are `k / r`, for `r ≠ 0`, then `r` times the Newton number is `k` times
+the dimension. -/
 theorem HasNewtonSlopes.mul_newtonNumber_eq {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
     [Finite ι] {Φ : N →ₛₗ[σ] N} {k : ℤ} {r : ℕ} (hr : r ≠ 0)
     (h : Φ.HasNewtonSlopes π fun _ : ι ↦ (k / r : ℚ)) :
