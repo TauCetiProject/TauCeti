@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Burkholder.Envelope
+import TauCeti.Algebra.Order.BigOperators.Majorization.RobinHood
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 import TauCeti.Analysis.RCLike.Pi
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import TauCeti.Analysis.Normed.Module.UMD.MeanReflection
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Convex.Quasiconvex
 
 /-!
 # Common-sign splitting for UMD bounds on finite supremum spaces
@@ -130,22 +130,6 @@ private theorem OnStep.move {k : ℕ} {x y w : ℝ} (h : OnStep b δ (k + 1) x y
       field_simp
       ring
 
-private theorem exists_nonpos_move {U : (ι → ℝ) → (ι → ℝ) → ℝ} (hU : ZigzagConcave ℝ U)
-    {x y : ι → ℝ} (hxy : U x y ≤ 0) {c : ℝ} (hc : ‖c‖ = 1)
-    (v : ι → ℝ) {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
-    ∃ u : ℝ, (u = -a ∨ u = d) ∧ U (x + u • v) (y + c • (u • v)) ≤ 0 := by
-  have h := (quasiconcaveOn_iff_min_le.mp (hU.concaveOn x y hc).quasiconcaveOn).2
-    (Set.mem_univ ((-a) • v)) (Set.mem_univ (d • v))
-    (by positivity : 0 ≤ d / (a + d)) (by positivity : 0 ≤ a / (a + d))
-    (by rw [← add_div, add_comm d, div_self (by positivity)])
-  have hz : (d / (a + d)) • (-a) • v + (a / (a + d)) • d • v = 0 := by
-    rw [smul_smul, smul_smul, ← add_smul, show d / (a + d) * -a + a / (a + d) * d = 0 by
-      ring, zero_smul]
-  rw [hz, smul_zero, add_zero, add_zero] at h
-  rcases min_le_iff.mp (h.trans hxy) with h | h
-  · exact ⟨-a, .inl rfl, h⟩
-  · exact ⟨d, .inr rfl, h⟩
-
 variable [Fintype ι] {U : (ι → ℝ) → (ι → ℝ) → ℝ}
 
 -- Couple the moves on i and j up to the first endpoint in either direction.
@@ -159,9 +143,9 @@ private theorem lower_rank (hU : ZigzagConcave ℝ U) (hδ : 0 < δ) (hd : δ < 
   classical
   obtain ⟨L, R, v, hL, hR, hv⟩ := OnStep.move (hi ▸ h i : OnStep b δ (k + 1) _ _ _) hδ hd
   obtain ⟨A, B, z, hA, hB, hz⟩ := OnStep.move (hj ▸ h j : OnStep b δ (m + 1) _ _ _) hδ hd
-  let V : ι → ℝ := fun l ↦ (if l = i then v else 0) - (if l = j then z else 0)
-  obtain ⟨u, hu, hU'⟩ := exists_nonpos_move hU hxy (by simp : ‖(-1 : ℝ) ^ k‖ = 1)
-    V (lt_min hL hB) (lt_min hR hA)
+  let V : ι → ℝ := Pi.single i v - Pi.single j z
+  obtain ⟨u, hu, hU'⟩ := hU.exists_nonpos_move hxy (by simp : ‖(-1 : ℝ) ^ k‖ = 1)
+    V (lt_min hL hB).le (lt_min hR hA).le
   have h₁ : -L ≤ u ∧ u ≤ R ∧ -A ≤ -u ∧ -u ≤ B := by
     rcases hu with rfl | rfl
     · simp only [neg_neg, neg_le_neg_iff]
@@ -169,25 +153,24 @@ private theorem lower_rank (hU : ZigzagConcave ℝ U) (hδ : 0 < δ) (hd : δ < 
         min_le_right _ _⟩
     · exact ⟨by linarith [lt_min hR hA], min_le_left _ _, neg_le_neg (min_le_right _ _),
         by linarith [lt_min hR hA]⟩
-  let W : ι → ℝ := fun l ↦ w l + ((if l = i then u else 0) - (if l = j then u else 0))
+  let W := robinHood w j i u
   have hall (l : ι) : ∃ n ≤ r l, OnStep b δ n ((x + u • V) l)
       ((y + (-1 : ℝ) ^ k • (u • V)) l) (W l) ∧
       ((l = i ∧ (u = -L ∨ u = R)) ∨ (l = j ∧ (-u = -A ∨ -u = B)) → n < r l) := by
     by_cases hli : l = i
     · subst l
-      simpa [hi, V, W, hij] using hv u h₁.1 h₁.2.1
+      simpa [hi, V, W, hij, hij.symm] using hv u h₁.1 h₁.2.1
     by_cases hlj : l = j
     · subst l
       simpa [hj, V, W, hli, hs, sub_eq_add_neg] using hz (-u) h₁.2.2.1 h₁.2.2.2
     exact ⟨r l, le_rfl, by simpa [V, W, hli, hlj] using h l, by simp [hli, hlj]⟩
   choose r' hr' hstep he using hall
-  refine ⟨r', sum_lt_sum (fun l _ ↦ hr' l) ?_, _, _, W, hstep, hU', ?_⟩
-  · have : (u = -L ∨ u = R) ∨ (-u = -A ∨ -u = B) := by
-      rcases hu with rfl | rfl <;> simp only [neg_neg, neg_inj] <;> grind [min_choice]
-    rcases this with hi' | hj'
-    · exact ⟨i, mem_univ _, he i (.inl ⟨rfl, hi'⟩)⟩
-    · exact ⟨j, mem_univ _, he j (.inr ⟨rfl, hj'⟩)⟩
-  · simp [W, sum_add_distrib, sum_sub_distrib]
+  refine ⟨r', sum_lt_sum (fun l _ ↦ hr' l) ?_, _, _, W, hstep, hU', sum_robinHood w j i u⟩
+  have : (u = -L ∨ u = R) ∨ (-u = -A ∨ -u = B) := by
+    rcases hu with rfl | rfl <;> simp only [neg_neg, neg_inj] <;> grind [min_choice]
+  rcases this with hi' | hj'
+  · exact ⟨i, mem_univ _, he i (.inl ⟨rfl, hi'⟩)⟩
+  · exact ⟨j, mem_univ _, he j (.inr ⟨rfl, hj'⟩)⟩
 
 -- Among all nonpositive states of the same total mass, minimize the sum of ranks.
 private theorem exists_irreducible (hU : ZigzagConcave ℝ U) (hδ : 0 < δ) (hd : δ < 1)
@@ -245,7 +228,7 @@ private theorem active_pair {s : ι → ℕ} {w : ι → ℝ} (hw : ∀ l, w l <
     norm_num [fun l ↦ hz l (h l)] at hsum
   obtain ⟨j, hji, hj⟩ : ∃ j, j ≠ i ∧ s j ≠ 0 := by
     by_contra! h
-    rw [sum_eq_single i (fun l _ hli ↦ hz l (h l hli)) (by simp)] at hsum
+    rw [Fintype.sum_eq_single i (fun l hli ↦ hz l (h l hli))] at hsum
     exact (hw i).not_ge hsum.le
   obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hi
   obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hj
@@ -256,10 +239,8 @@ private theorem active_pair {s : ι → ℕ} {w : ι → ℝ} (hw : ∀ l, w l <
     have := mt (hirr l i n k hn hk) hli
     have := mt (hirr l j n m hn hm) hlj
     grind [neg_one_pow_eq_or]
-  have hsum' : ∑ l, w l = w i + w j := by
-    rw [← add_sum_erase _ _ (mem_univ i), sum_eq_single j]
-    · exact fun l hl hlj ↦ hz l (hrest l (mem_erase.mp hl).1 hlj)
-    · simp [hji]
+  have hsum' : ∑ l, w l = w i + w j :=
+    Fintype.sum_eq_add i j hji.symm fun l hl ↦ hz l (hrest l hl.1 hl.2)
   rcases neg_one_pow_eq_or ℝ k with h | h
   · exact ⟨i, j, k, m, hji.symm, hk, hm, h, (neg_one_pow_eq_or ℝ m).resolve_left
       (fun he ↦ hne (h.trans he.symm)), hrest, hsum'⟩
