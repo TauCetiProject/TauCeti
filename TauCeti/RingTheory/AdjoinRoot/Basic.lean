@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.Polynomial.Div
-import TauCeti.LinearAlgebra.Basis.Powers
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Regular.Pair
@@ -96,8 +95,7 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   `AdjoinRoot.powerBasis'` reindexed along `natDegree (X ^ n - C a) = n`.
   `AdjoinRoot.basisXPowSubC_repr_root_pow`, `AdjoinRoot.basisXPowSubC_repr_algebraMap_mul_root_pow`
   and `AdjoinRoot.basisXPowSubC_repr_root_pow_self` give the coordinates of `c root ^ k` and of
-  `root ^ n = a` in this basis, `AdjoinRoot.basisXPowSubC_repr_one` those of `1`, and
-  `AdjoinRoot.basisXPowSubC_repr_mul_apply` those of a product of two basis vectors.
+  `root ^ n = a` in this basis, and `AdjoinRoot.basisXPowSubC_repr_one` those of `1`.
 * `AdjoinRoot.apply_eq_apply_repr_zero_of_apply_root_eq_zero`: a ring map killing the root
   evaluates an expansion at its constant coordinate.
 * `AdjoinRoot.faithfulSMul_X_pow_sub_C`: for `n ≠ 0`, `R → R[X]/(X ^ n - C a)` is injective,
@@ -603,15 +601,6 @@ theorem basisXPowSubC_repr_root_pow_self [Nontrivial R] (n : ℕ) [NeZero n] (a 
 theorem basisXPowSubC_repr_one [Nontrivial R] (n : ℕ) [NeZero n] (a : R) :
     (basisXPowSubC n a).repr 1 = Finsupp.single 0 1 := by
   exact rootPowBasis_repr_one _ _
-
-/-- The product of two vectors `root ^ k` and `root ^ j` of `AdjoinRoot.basisXPowSubC` has the
-single coordinate `1` at `k + j` if `k + j < n`, and `a` at `k + j - n` otherwise; in both cases
-the coordinate at `i` is nonzero only if `i - j = k` in `Fin n`. -/
-theorem basisXPowSubC_repr_mul_apply [Nontrivial R] (n : ℕ) [NeZero n] (a : R) (i j k : Fin n) :
-    (basisXPowSubC n a).repr (basisXPowSubC n a k * basisXPowSubC n a j) i =
-      (if j ≤ i then 1 else a) * if k = i - j then 1 else 0 :=
-  (basisXPowSubC n a).repr_mul_apply_of_pow_eq (a := a) (basisXPowSubC_apply n a)
-    (by rw [AdjoinRoot.algebraMap_eq, AdjoinRoot.root_X_pow_sub_C_pow]) i j k
 
 /-- A ring map sending the adjoined root to zero sends each element to the image of its
 constant coordinate in the power basis. -/
