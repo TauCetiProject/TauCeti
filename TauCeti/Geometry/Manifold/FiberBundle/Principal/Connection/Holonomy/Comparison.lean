@@ -317,7 +317,7 @@ private theorem mfderiv_holonomyComparison_mem {x : ManifoldTotalSpace G P'}
     mfderiv (IB.prod IG) (IB.prod IG) (holonomyComparison A A' x₀ x₀' g) x v ∈
       horizontalDistribution A (holonomyComparison A A' x₀ x₀' g x) := by
   have hd := (contMDiff_holonomyComparison hA hA' hx hhol x).mdifferentiableAt (by simp)
-  obtain ⟨γ, -, hγ, hvel⟩ := hA'.exists_contMDiff_curveVelocity_comp_horizontalLift_eq
+  obtain ⟨γ, -, hγ, -, hvel⟩ := hA'.exists_contMDiff_curveVelocity_comp_horizontalLift_eq
     BoundarylessManifold.isInteriorPoint hv hd 0
   have hΦL : holonomyComparison A A' x₀ x₀' g ∘ horizontalLift A' γ 0 x =
       horizontalLift A γ 0 (holonomyComparison A A' x₀ x₀' g x) :=

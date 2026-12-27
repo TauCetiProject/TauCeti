@@ -311,7 +311,7 @@ theorem mfderiv_horizontalExtension_apply_eq_zero
     mfderiv (IB.prod IG) IF (horizontalExtension A x₀ c) x v = 0 := by
   by_cases hd : MDifferentiableAt (IB.prod IG) IF (horizontalExtension A x₀ c) x
   case neg => rw [mfderiv_zero_of_not_mdifferentiableAt hd]; rfl
-  obtain ⟨γ, -, hγ, hvel⟩ := hA.exists_contMDiff_curveVelocity_comp_horizontalLift_eq hx hv hd 0
+  obtain ⟨γ, -, hγ, -, hvel⟩ := hA.exists_contMDiff_curveVelocity_comp_horizontalLift_eq hx hv hd 0
   have hconst : horizontalExtension A x₀ c ∘ horizontalLift A γ 0 x =
       fun _ ↦ horizontalExtension A x₀ c x :=
     funext fun t ↦ horizontalExtension_horizontalLift hA hc (hγ.of_le (by norm_cast)) t

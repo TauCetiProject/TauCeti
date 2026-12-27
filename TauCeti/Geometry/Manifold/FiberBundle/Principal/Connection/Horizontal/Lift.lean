@@ -623,7 +623,8 @@ theorem mfderiv_horizontalLift_self_apply_one (hA : IsConnectionForm A)
 
 /-- For a principal connection with complete group model, let `v` be horizontal over an interior
 point of the base and let `f` be differentiable at its foot point. A smooth base path through
-the projection at time `s` realizes `df(v)` as the velocity of `f` along its horizontal lift. -/
+the projection at time `s` has horizontal lift with velocity `v` at `s`, and composing the lift
+with `f` gives velocity `df(v)` there. -/
 theorem exists_contMDiff_curveVelocity_comp_horizontalLift_eq (hA : IsConnectionForm A)
     {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
     {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
@@ -631,15 +632,16 @@ theorem exists_contMDiff_curveVelocity_comp_horizontalLift_eq (hA : IsConnection
     (hp₀ : IB.IsInteriorPoint (proj G P p₀)) {v : TangentSpace (IB.prod IG) p₀}
     (hv : v ∈ horizontalDistribution A p₀) (hf : MDifferentiableAt (IB.prod IG) IM f p₀) (s : ℝ) :
     ∃ γ : ℝ → B, γ s = proj G P p₀ ∧ ContMDiff 𝓘(ℝ, ℝ) IB ∞ γ ∧
+      Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) s = v ∧
       Manifold.curveVelocity IM (f ∘ horizontalLift A γ s p₀) s =
         mfderiv (IB.prod IG) IM f p₀ v := by
   obtain ⟨γ, hγs, hγ, hvel⟩ := Manifold.exists_contMDiff_curveVelocity_eq (n := ∞) (proj G P p₀)
     hp₀ (mfderiv (IB.prod IG) IB (proj G P) p₀ v) s
-  refine ⟨γ, hγs, hγ, ?_⟩
   rw [Manifold.curveVelocity_apply] at hvel
   have hL : Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) s = v := by
     rw [Manifold.curveVelocity_apply]
     exact hA.mfderiv_horizontalLift_self_apply_one (hγ.of_le (by norm_cast)) hγs.symm hv hvel
+  refine ⟨γ, hγs, hγ, hL, ?_⟩
   have hfd : MDifferentiableAt (IB.prod IG) IM f (horizontalLift A γ s p₀ s) := by
     rwa [horizontalLift_self]
   rw [Manifold.curveVelocity_map hfd (mdifferentiable_horizontalLift A γ s p₀ s),
