@@ -143,7 +143,7 @@ theorem IsQuasifibration.of_deformation {p' : C(E', B')} (hp' : p'.IsQuasifibrat
   have hf' : (subtypeVal E').comp f' = f := ContinuousMap.ext fun _ ↦ rfl
   have hr' : (subtypeVal B').comp r' = r := ContinuousMap.ext fun _ ↦ rfl
   have hij : p.comp (subtypeVal E') = (subtypeVal B').comp p' :=
-    ContinuousMap.ext fun e ↦ (hpp' e).symm
+    (ContinuousMap.ext hpp').symm
   hp'.of_square_of_square hij (hf'.symm ▸ hf) (hr'.symm ▸ hr) (φ := φ)
     (fun b x ↦ Subtype.ext (hφ b x)) hφw
 

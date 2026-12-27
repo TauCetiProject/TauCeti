@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.Homotopy.Quasifibration.Deformation
 public import TauCeti.Topology.PathComponent
 public import TauCeti.Topology.UnitInterval.Contractible
-import TauCeti.Topology.Homotopy.Contractible
 
 /-!
 # Quasifibrations over the interval
