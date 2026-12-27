@@ -395,21 +395,23 @@ theorem map_mem_of_forall_stringLattice (hN : IsStringFamily M F E F' E' N k J) 
 /-- Let `M.IsAdLocallyNilpotentOnKer` hold and let `p` be the image of an element of `𝔪`. Then
 `E F'` preserves every `N j` with `j ≤ J`, also the last one. -/
 theorem E_flipF_mem (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (hj : j ≤ J) {x : V}
-    (hx : x ∈ N j) : E (F' x) ∈ N j :=
-  hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E * F').restrictScalars A)
-    (fun _ _ _ _ hc hx => by
-      simpa using hFE.E_mem_stringLattice hc.removeLeft_eq_zero (hFE'.flipF_mem_stringLattice hpA hc
-        (adString_eq_zero_of_isPrimitive hpA hnil hc) hx)) hx
+    (hx : x ∈ N j) : E (F' x) ∈ N j := by
+  simpa only [LinearMap.restrictScalars_apply, mul_apply_eq_comp] using
+    hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E * F').restrictScalars A)
+      (fun _ _ _ _ hc hx => by
+        simpa using hFE.E_mem_stringLattice hc.removeLeft_eq_zero
+          (hFE'.flipF_mem_stringLattice hpA hc (adString_eq_zero_of_isPrimitive hpA hnil hc) hx)) hx
 
 /-- Let `M.IsAdLocallyNilpotentOnKer` hold and let `p` be the image of an element of `𝔪`. Then
 `E' F` preserves every `N j` with `j ≤ J`, also the last one. -/
 theorem flipE_F_mem (hN : IsStringFamily M F E F' E' N k J) {j : ℕ} (hj : j ≤ J) {x : V}
-    (hx : x ∈ N j) : E' (F x) ∈ N j :=
-  hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E' * F).restrictScalars A)
-    (fun _ _ _ _ hc hx => by
-      simpa using hFE'.flipE_mem_stringLattice hpA hc
-        (adString_eq_zero_of_isPrimitive hpA hnil hc)
-        (hFE.F_mem_stringLattice hc.removeLeft_eq_zero hx)) hx
+    (hx : x ∈ N j) : E' (F x) ∈ N j := by
+  simpa only [LinearMap.restrictScalars_apply, mul_apply_eq_comp] using
+    hN.map_mem_of_forall_stringLattice hpA hFE hFE' hnil hj ((E' * F).restrictScalars A)
+      (fun _ _ _ _ hc hx => by
+        simpa using hFE'.flipE_mem_stringLattice hpA hc
+          (adString_eq_zero_of_isPrimitive hpA hnil hc)
+          (hFE.F_mem_stringLattice hc.removeLeft_eq_zero hx)) hx
 
 /-- **Vectors killed by both raising operators modulo the maximal ideal.** Let
 `M.IsAdLocallyNilpotentOnKer` hold and let `p` be the image of an element of `𝔪`. If `E` and `E'`

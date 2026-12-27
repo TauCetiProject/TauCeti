@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.QuantumGroups.TwoSidedBoson.Basic
-import TauCeti.Algebra.Module.LinearMap.LoweringString
+import TauCeti.Algebra.Field.GeomSum
 import TauCeti.QuantumGroups.QuantumInteger.FiniteOrder
 
 /-!
@@ -74,7 +74,7 @@ vanishes. -/
 private theorem eq_zero_of_neg (h : M.IsAdLocallyNilpotentOnKer) (hp : ¬IsOfFinOrder p) {x : V}
     {w : ℤ} (hw : w < 0) (hL : M.removeLeft x = 0) (hx : M.scale x = p ^ w • x)
     (hR : p ^ (-2 : ℤ) • (M.mulRight - M.mulLeft * M.scale) (M.removeRight x) = 0) : x = 0 := by
-  obtain ⟨n, hn⟩ := h x hL
+  obtain ⟨n, hn⟩ := isAdLocallyNilpotentOnKer_iff.1 h x hL
   rw [pow_apply_eq_iterate] at hn
   induction n with
   | zero => simpa using hn

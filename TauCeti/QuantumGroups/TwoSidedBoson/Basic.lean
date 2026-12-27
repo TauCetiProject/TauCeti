@@ -378,7 +378,9 @@ theorem removeRight_ad_iterate_succ {x : V}
     M.removeRight ((M.mulRight - M.mulLeft * M.scale)^[s + 1] x) =
       ((∑ k ∈ Finset.range (s + 1), (p ^ (-2 : ℤ)) ^ k) *
         (1 - (p ^ m) ^ 2 * (p ^ (-2 : ℤ)) ^ s)) • (M.mulRight - M.mulLeft * M.scale)^[s] x := by
-  refine lower_iterate_succ (fun y => ?_) (LinearMap.congr_fun scale_mul_ad) hR hS s
+  refine lower_iterate_succ (fun y => ?_) (fun y => ?_) hR hS s
+  swap
+  · simpa only [mul_apply_eq_comp, LinearMap.smul_apply] using LinearMap.congr_fun scale_mul_ad y
   simp only [LinearMap.sub_apply, mul_apply_eq_comp, map_sub, M.removeRight_mulRight,
     M.removeRight_mulLeft, M.removeRight_scale, map_smul]
   module

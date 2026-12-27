@@ -20,15 +20,15 @@ units of `A`.
 
 ## Main results
 
-* `Submodule.smul_mem_smul_of_mem_coeSubmodule`: if a `K`-module contains `L` as an `A`-submodule,
-  then the image of `I` in `K` carries `L` into `I • L`.
-* `Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton`: if `I` is in the Jacobson
+* `TauCeti.Submodule.smul_mem_smul_of_mem_coeSubmodule`: if a `K`-module contains `L` as an
+  `A`-submodule, then the image of `I` in `K` carries `L` into `I • L`.
+* `TauCeti.Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton`: if `I` is in the Jacobson
   radical, a vector congruent to `x` modulo `I • span {x}` is a unit multiple of `x`.
 -/
 
 public section
 
-namespace Submodule
+namespace TauCeti.Submodule
 
 /-- If `a` is the image in the algebra `K` of an element of `I`, then `a • x ∈ I • L` for
 `x ∈ L`. -/
@@ -38,17 +38,17 @@ theorem smul_mem_smul_of_mem_coeSubmodule {A K M : Type*} [CommSemiring A] [Comm
     {x : M} (hx : x ∈ L) : a • x ∈ I • L := by
   obtain ⟨b, hb, rfl⟩ := (IsLocalization.mem_coeSubmodule K I).1 ha
   rw [algebraMap_smul]
-  exact smul_mem_smul hb hx
+  exact Submodule.smul_mem_smul hb hx
 
 /-- If the left ideal `I` is contained in the Jacobson radical, then a vector congruent to `x`
 modulo `I • span {x}` is a unit multiple of `x`. -/
 theorem exists_units_smul_eq_of_sub_mem_smul_span_singleton {A M : Type*} [Ring A]
     [AddCommGroup M] [Module A M] {I : Ideal A} (hI : I ≤ Ring.jacobson A) {x y : M}
-    (h : y - x ∈ I • span A {x}) : ∃ u : Aˣ, y = u • x := by
-  obtain ⟨a, ha, h⟩ := mem_smul_span_singleton.1 (smul_mono_left hI h)
+    (h : y - x ∈ I • Submodule.span A {x}) : ∃ u : Aˣ, y = u • x := by
+  obtain ⟨a, ha, h⟩ := Submodule.mem_smul_span_singleton.1 (Submodule.smul_mono_left hI h)
   have hu : IsUnit (a + 1) := by
-    simpa [add_comm] using TauCeti.Ring.isUnit_one_sub_of_mem_jacobson (neg_mem ha)
+    simpa [add_comm] using Ring.isUnit_one_sub_of_mem_jacobson (neg_mem ha)
   refine ⟨hu.unit, ?_⟩
   rw [Units.smul_def, IsUnit.unit_spec, add_smul, one_smul, h, sub_add_cancel]
 
-end Submodule
+end TauCeti.Submodule

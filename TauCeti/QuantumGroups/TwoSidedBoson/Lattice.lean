@@ -168,6 +168,19 @@ theorem sub_mem_span_adString (hFE : M.IsStringOperators F E)
     one_apply_eq_self, mul_apply_eq_comp] using h hx
 
 
+/-- Let `I` be an ideal in the Jacobson radical of `A`. If `L c = 0` and `x` is congruent to `κ_n`
+modulo `I Λ_n`, then `(1 - F E) x` is a unit multiple of `κ_n`. -/
+theorem exists_units_sub_eq_smul_adString {A : Type*} [Ring A] [Module A V]
+    [LinearMap.CompatibleSMul V V A K] {I : Ideal A} (hI : I ≤ Ring.jacobson A)
+    (hFE : M.IsStringOperators F E) (hL : M.removeLeft c = 0) {n : ℕ} {x : V}
+    (hx : x - M.adString c n ∈ I • stringLattice A M m c n) :
+    ∃ u : Aˣ, x - F (E x) = u • M.adString c n := by
+  refine Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton hI ?_
+  have h := Submodule.map_mem_smul (g := (1 - F * E : Module.End K V)) (fun y hy => by
+    simpa only [LinearMap.sub_apply, one_apply_eq_self, mul_apply_eq_comp] using
+      hFE.sub_mem_span_adString hL hy) hx
+  simpa [hFE.E_eq_zero _ (removeLeft_adString hL n), sub_right_comm] using h
+
 end IsStringOperators
 
 /-! ### The operators of the right strings -/
@@ -309,12 +322,15 @@ theorem stringLattice_succ_le (hFE : M.IsStringOperators F E)
     (ringJacobson_eq_maximalIdeal A).ge (stringLattice_le_iff.2 fun s hs => ?_)
   rcases lt_trichotomy s (n + 1) with h | rfl | h
   · rw [← hFE.F_stringVec hc.removeLeft_eq_zero (Nat.lt_succ_iff.1 h)]
-    exact Submodule.mem_sup_left (Submodule.mem_sup_left
-      (Submodule.mem_map_of_mem (f := F.restrictScalars A) (stringVec_mem_stringLattice hs)))
+    have h1 := Submodule.mem_map_of_mem (f := F.restrictScalars A)
+      (stringVec_mem_stringLattice (A := A) (M := M) (c := c) (n := n) hs)
+    rw [LinearMap.restrictScalars_apply] at h1
+    exact Submodule.mem_sup_left (Submodule.mem_sup_left h1)
   · have h1 := hFE'.flipF_stringVec_sub_mem hpA hc hm n n
     rw [ite_eq_left (by omega)] at h1
     have h2 := Submodule.mem_map_of_mem (f := F'.restrictScalars A)
       (stringVec_mem_stringLattice (A := A) (M := M) (c := c) (n := n) (n.le_succ.trans hs))
+    rw [LinearMap.restrictScalars_apply] at h2
     rw [← sub_sub_cancel (F' (M.stringVec c n n)) (M.stringVec c (n + 1) (n + 1))]
     exact sub_mem (Submodule.mem_sup_left (Submodule.mem_sup_right h2)) (Submodule.mem_sup_right h1)
   · rw [stringVec_of_lt h]
@@ -405,26 +421,13 @@ theorem E_flipF_sub_mem_or (hFE : M.IsStringOperators F E)
   · left
     rwa [ite_eq_right hn, ← hFE.F_stringVec hL le_rfl, stringVec_self, adString_zero] at hy
 
-omit hpA hc hm in
-/-- If `L c = 0` and `x` is congruent to `κ_n` modulo `𝔪 Λ_n`, then `(1 - F E) x` is a unit multiple
-of `κ_n`. -/
-theorem exists_units_sub_eq_smul_adString (hFE : M.IsStringOperators F E)
-    (hL : M.removeLeft c = 0) {n : ℕ} {x : V}
-    (hx : x - M.adString c n ∈ maximalIdeal A • stringLattice A M m c n) :
-    ∃ u : Aˣ, x - F (E x) = u • M.adString c n := by
-  refine Submodule.exists_units_smul_eq_of_sub_mem_smul_span_singleton
-    (ringJacobson_eq_maximalIdeal A).ge ?_
-  have h := Submodule.map_mem_smul (g := (1 - F * E : Module.End K V)) (fun y hy => by
-    simpa only [LinearMap.sub_apply, one_apply_eq_self, mul_apply_eq_comp] using
-      hFE.sub_mem_span_adString hL hy) hx
-  simpa [hFE.E_eq_zero _ (removeLeft_adString hL n), sub_right_comm] using h
-
 /-- Let `c` be primitive of weight `m` with `κ_(m+1) = 0`, and let `p` be the image of an
 element of `𝔪`. For `s < m`, the vector `(1 - F E) E' κ_(s+1)` is a unit multiple of `κ_s`. -/
 theorem exists_units_flipE_adString_sub (hFE : M.IsStringOperators F E)
     (hFE' : M.flip.IsStringOperators F' E') {s : ℕ} (hs : s < m) : ∃ u : Aˣ,
     E' (M.adString c (s + 1)) - F (E (E' (M.adString c (s + 1)))) = u • M.adString c s := by
-  refine exists_units_sub_eq_smul_adString hFE hc.removeLeft_eq_zero (m := m) ?_
+  refine exists_units_sub_eq_smul_adString (ringJacobson_eq_maximalIdeal A).ge hFE
+    hc.removeLeft_eq_zero (m := m) ?_
   have h := hFE'.flipE_stringVec_succ_sub_mem hpA hc hm s (s + 1)
   rwa [ite_eq_left hs, ite_eq_right s.succ_ne_zero, Nat.add_sub_cancel, stringVec_self,
     stringVec_self] at h
