@@ -371,7 +371,7 @@ private lemma homMk_w (m : φ ≫ forget α β ⟶ ψ ≫ forget α β)
         (structureIso ((ψ.app X).toFunctor.obj k)).hom =
       (structureIso ((φ.app X).toFunctor.obj k)).hom ≫
         (β.app X).toFunctor.map ((m.as.app X).toNatTrans.app k) := by
-  have h := twoFiberProduct.map_app_comp_app_of_whiskerRight_comp_eq α β
+  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
     (isoInserter.iso α β).hom m m w X k
   rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 

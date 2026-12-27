@@ -291,7 +291,7 @@ private lemma homMk_w (m : ∀ j, φ ≫ proj.{u', v'} r j ⟶ ψ ≫ proj.{u', 
         (stepIso ((ψ.app X).toFunctor.obj x) j).hom =
       (stepIso ((φ.app X).toFunctor.obj x) j).hom ≫
         ((r j).app X).toFunctor.map (((m j.succ).as.app X).toNatTrans.app x) := by
-  have h := twoFiberProduct.map_app_comp_app_of_whiskerRight_comp_eq (r j) (r j)
+  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
     (isoChain.step r j).hom (m j.castSucc) (m j.succ) w X x
   rwa [step_hom_as_app_toNatTrans_app, step_hom_as_app_toNatTrans_app] at h
 

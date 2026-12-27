@@ -796,36 +796,6 @@ private lemma naturality_snd (m₂ : φ ≫ snd α β ⟶ ψ ≫ snd α β) {X Y
   erw [Category.comp_id] at h'
   exact h'
 
-/-- Let `γ : p ≫ α ⟶ q ≫ β` be a modification and let `m₁ : φ ≫ p ⟶ ψ ≫ p` and
-`m₂ : φ ≫ q ⟶ ψ ≫ q` be modifications compatible with `γ`. Then their components at an object `k`
-are compatible with the components of `γ` at `φ k` and `ψ k`. -/
-lemma map_app_comp_app_of_whiskerRight_comp_eq
-    {L : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{v', max u' v'}} {p : L ⟶ F} {q : L ⟶ G}
-    (γ : p ≫ α ⟶ q ≫ β) {φ ψ : K ⟶ L} (m₁ : φ ≫ p ⟶ ψ ≫ p) (m₂ : φ ≫ q ⟶ ψ ≫ q)
-    (w : m₁ ▷ α ≫ (α_ _ _ _).hom ≫ ψ ◁ γ ≫ (α_ _ _ _).inv =
-      (α_ _ _ _).hom ≫ φ ◁ γ ≫ (α_ _ _ _).inv ≫ m₂ ▷ β)
-    (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
-    (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫
-        (γ.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) =
-      (γ.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫
-        (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
-  have h := congrArg (fun m ↦ (m.as.app X).toNatTrans.app k) w
-  simp only [Pseudofunctor.StrongTrans.homCategory_comp_as_app,
-    Pseudofunctor.StrongTrans.whiskerLeft_as_app, Pseudofunctor.StrongTrans.whiskerRight_as_app,
-    Pseudofunctor.StrongTrans.associator_hom_as_app,
-    Pseudofunctor.StrongTrans.associator_inv_as_app] at h
-  -- The associators of `Cat` have identity components, and the component of a whiskered natural
-  -- transformation at `k` is its component at the image of `k`, by definition.
-  have h' : (α.app X).toFunctor.map ((m₁.as.app X).toNatTrans.app k) ≫ 𝟙 _ ≫
-      (γ.as.app X).toNatTrans.app ((ψ.app X).toFunctor.obj k) ≫ 𝟙 _ =
-        𝟙 _ ≫ (γ.as.app X).toNatTrans.app ((φ.app X).toFunctor.obj k) ≫ 𝟙 _ ≫
-          (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := h
-  simp only [Category.id_comp] at h'
-  -- The remaining identities live over objects that agree with those of the components of `γ` by
-  -- definition.
-  exact (congrArg (_ ≫ ·) (Category.comp_id _)).symm.trans
-    (h'.trans (congrArg (_ ≫ ·) (Category.id_comp _)))
-
 /-- The compatibility of modifications `m₁ : φ ≫ fst ⟶ ψ ≫ fst` and `m₂ : φ ≫ snd ⟶ ψ ≫ snd`
 with `iso`, on components. -/
 private lemma homMk_w (m₁ : φ ≫ fst α β ⟶ ψ ≫ fst α β) (m₂ : φ ≫ snd α β ⟶ ψ ≫ snd α β)
@@ -836,7 +806,8 @@ private lemma homMk_w (m₁ : φ ≫ fst α β ⟶ ψ ≫ fst α β) (m₂ : φ 
         ((ψ.app X).toFunctor.obj k).iso.hom =
       ((φ.app X).toFunctor.obj k).iso.hom ≫
         (β.app X).toFunctor.map ((m₂.as.app X).toNatTrans.app k) := by
-  have h := map_app_comp_app_of_whiskerRight_comp_eq α β (iso α β).hom m₁ m₂ w X k
+  have h := Pseudofunctor.StrongTrans.map_app_comp_app_of_whiskerRight_comp_eq
+    (iso α β).hom m₁ m₂ w X k
   rwa [iso_hom_as_app_toNatTrans_app, iso_hom_as_app_toNatTrans_app] at h
 
 /-- A modification `φ ⟶ ψ` between strong transformations into the 2-fiber product, from
