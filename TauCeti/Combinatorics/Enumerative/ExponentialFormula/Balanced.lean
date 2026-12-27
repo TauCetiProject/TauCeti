@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
+public import TauCeti.Combinatorics.Enumerative.RPartition.Basic
 public import Mathlib.Data.Finset.Sum
-import TauCeti.GroupTheory.Perm.FiberSubgroup
+import TauCeti.Data.Nat.Choose.Multinomial
 import TauCeti.Order.Partition.Finpartition
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -18,9 +19,9 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 Let the points of a finite set `α` be coloured by `p : α → κ`, with `r` colours and exactly `n`
 points of each colour. A set partition of `α` is *balanced* when each of its blocks has as many
 points of one colour as of any other. For `α = Fin r × Fin n`, coloured by the first coordinate,
-the balanced partitions are Stanley's `r`-partitions. For `α = Fin n ⊕ Fin n` they are the
-partitions of the rows and columns of an `n × n` matrix in which every block has as many rows as
-columns.
+the balanced partitions are Stanley's `r`-partitions, `TauCeti.RPartition`. For
+`α = Fin n ⊕ Fin n` they are the partitions of the rows and columns of an `n × n` matrix in which
+every block has as many rows as columns.
 
 This file proves the compositional and the exponential formula for balanced partitions. The size of
 a block `B` is measured by its number of points of one fixed colour `j₀`, and the factorials `n!` of
@@ -44,10 +45,10 @@ coefficient of a product of the series `∑ cᵢ(m) Xᵐ / m!^r`.
 * `TauCeti.factorial_pow_mul_coeff_powFactorialEGF_pow`: the balanced partitions into `k` blocks.
 * `TauCeti.sum_balanced_finpartition_mul_prod_eq_factorial_pow_mul_coeff_subst`: the compositional
   formula for the balanced partitions of a coloured set.
-* `TauCeti.powFactorialEGF_sum_balanced_finpartition_eq_subst`,
-  `TauCeti.powFactorialEGF_sum_balanced_finpartition_eq_exp`: the compositional and the exponential
-  formula for `r`-partitions.
-* `TauCeti.powFactorialEGF_card_balanced_finpartition`: the number of `r`-partitions.
+* `TauCeti.powFactorialEGF_sum_rPartition_eq_subst`,
+  `TauCeti.powFactorialEGF_sum_rPartition_eq_exp`: the compositional and the exponential formula for
+  `r`-partitions.
+* `TauCeti.powFactorialEGF_card_rPartition`: the number of `r`-partitions.
 * `TauCeti.sum_finpartition_toLeft_toRight_mul_prod_eq_factorial_sq_mul_coeff_subst`,
   `TauCeti.powFactorialEGF_two_sum_finpartition_toLeft_toRight_eq_exp`: the case of two colours, for
   the partitions of a disjoint union.
@@ -289,61 +290,51 @@ theorem sum_balanced_finpartition_mul_prod_eq_factorial_pow_mul_coeff_subst (p :
 end Coloured
 
 /-- **The compositional formula for `r`-partitions** (Stanley, *Enumerative Combinatorics*, vol. 2,
-Theorem 5.5.4 for Example 5.5.2(d)). Call a partition of `Fin r × Fin n` balanced when each of its
-blocks has equally many points in every slice `{j} × Fin n`, and let `c 0 = 0`. For every slice
-`j₀`, the series `∑ h(n) Xⁿ / n!^r` of the sums `h(n)`, over the balanced partitions `P` of
-`Fin r × Fin n`, of `f #P.parts` times the product over the blocks of `c` at the number of points
-in the slice `j₀` is the composite of `∑ f(k) Xᵏ / k!` with `∑ c(m) Xᵐ / m!^r`. -/
-theorem powFactorialEGF_sum_balanced_finpartition_eq_subst {r : ℕ} (j₀ : Fin r) (f c : ℕ → R)
+Theorem 5.5.4 for Example 5.5.2(d)). Let `c 0 = 0`. For every `j₀ : Fin r`, the series
+`∑ h(n) Xⁿ / n!^r` of the sums `h(n)`, over the `r`-partitions `π` of `Fin n`, of `f #π.val.parts`
+times the product over the parts of `c` at the size of the `j₀`-th slice is the composite of
+`∑ f(k) Xᵏ / k!` with `∑ c(m) Xᵐ / m!^r`. -/
+theorem powFactorialEGF_sum_rPartition_eq_subst {r : ℕ} (j₀ : Fin r) (f c : ℕ → R)
     (hc : c 0 = 0) :
-    powFactorialEGF r (fun n => ∑ P : Finpartition (univ : Finset (Fin r × Fin n)) with
-        ∀ B ∈ P.parts, ∀ j j', #{x ∈ B | x.1 = j} = #{x ∈ B | x.1 = j'},
-          f #P.parts * ∏ B ∈ P.parts, c #{x ∈ B | x.1 = j₀}) =
+    powFactorialEGF r (fun n => ∑ π : RPartition r (Fin n),
+        f #π.val.parts * ∏ B ∈ π.val.parts, c #(B.prodSlice j₀)) =
       (egf f).subst (powFactorialEGF r c) := by
-  have hslice (n : ℕ) (j : Fin r) : #{x : Fin r × Fin n | x.1 = j} = n := by
-    rw [card_filter, Fintype.sum_prod_type, sum_eq_single j (by simp +contextual) (by simp)]
-    simp
   rw [← powFactorialEGF_factorial_pow_mul_coeff ((egf f).subst (powFactorialEGF r c)) r]
   congr 1
   funext n
+  have hslice (j : Fin r) : #{x : Fin r × Fin n | x.1 = j} = n := by
+    rw [← card_prodSlice, prodSlice_univ, card_univ, Fintype.card_fin]
   have h := sum_balanced_finpartition_mul_prod_eq_factorial_pow_mul_coeff_subst Prod.fst
-    (hslice n) j₀ f c hc
+    hslice j₀ f c hc
   rw [Fintype.card_fin] at h
-  -- The two filters differ only in the instance deciding the condition.
-  exact (sum_congr (by ext P; simp only [mem_filter]) fun _ _ => rfl).trans h
+  simp only [card_prodSlice]
+  rw [← h]
+  exact (sum_subtype (p := Finpartition.IsBalanced) _
+    (fun P => by simp [Finpartition.isBalanced_def, card_prodSlice])
+    fun P => f #P.parts * ∏ B ∈ P.parts, c #{x ∈ B | x.1 = j₀}).symm
 
 /-- **The exponential formula for `r`-partitions** (Stanley, *Enumerative Combinatorics*, vol. 2,
-Corollary 5.5.5 for Example 5.5.2(d)). Let `c 0 = 0`. For every slice `j₀`, the series
-`∑ h(n) Xⁿ / n!^r` of the sums `h(n)`, over the partitions of `Fin r × Fin n` whose blocks have
-equally many points in every slice `{j} × Fin n`, of the product over the blocks of `c` at the
-number of points in the slice `j₀` is the exponential of `∑ c(m) Xᵐ / m!^r`. -/
-theorem powFactorialEGF_sum_balanced_finpartition_eq_exp {r : ℕ} (j₀ : Fin r) (c : ℕ → R)
-    (hc : c 0 = 0) :
-    powFactorialEGF r (fun n => ∑ P : Finpartition (univ : Finset (Fin r × Fin n)) with
-        ∀ B ∈ P.parts, ∀ j j', #{x ∈ B | x.1 = j} = #{x ∈ B | x.1 = j'},
-          ∏ B ∈ P.parts, c #{x ∈ B | x.1 = j₀}) =
+Corollary 5.5.5 for Example 5.5.2(d)). Let `c 0 = 0`. For every `j₀ : Fin r`, the series
+`∑ h(n) Xⁿ / n!^r` of the sums `h(n)`, over the `r`-partitions of `Fin n`, of the product over the
+parts of `c` at the size of the `j₀`-th slice is the exponential of `∑ c(m) Xᵐ / m!^r`. -/
+theorem powFactorialEGF_sum_rPartition_eq_exp {r : ℕ} (j₀ : Fin r) (c : ℕ → R) (hc : c 0 = 0) :
+    powFactorialEGF r (fun n => ∑ π : RPartition r (Fin n),
+        ∏ B ∈ π.val.parts, c #(B.prodSlice j₀)) =
       (exp R).subst (powFactorialEGF r c) := by
-  simpa [← egf_one] using powFactorialEGF_sum_balanced_finpartition_eq_subst j₀ 1 c hc
+  simpa [← egf_one] using powFactorialEGF_sum_rPartition_eq_subst j₀ 1 c hc
 
-/-- **The number of `r`-partitions.** For `r ≠ 0`, let `q(n)` be the number of partitions of
-`Fin r × Fin n` whose blocks have equally many points in every slice `{j} × Fin n`. Then
-`∑ q(n) Xⁿ / n!^r` is the exponential of `∑_{m ≥ 1} Xᵐ / m!^r`. -/
-theorem powFactorialEGF_card_balanced_finpartition (r : ℕ) [NeZero r] :
-    powFactorialEGF r (fun n => (#{P : Finpartition (univ : Finset (Fin r × Fin n)) |
-        ∀ B ∈ P.parts, ∀ j j', #{x ∈ B | x.1 = j} = #{x ∈ B | x.1 = j'}} : R)) =
+/-- **The number of `r`-partitions.** For `r ≠ 0`, let `q(n)` be the number of `r`-partitions of
+`Fin n`. Then `∑ q(n) Xⁿ / n!^r` is the exponential of `∑_{m ≥ 1} Xᵐ / m!^r`. -/
+theorem powFactorialEGF_card_rPartition (r : ℕ) [NeZero r] :
+    powFactorialEGF r (fun n => (Fintype.card (RPartition r (Fin n)) : R)) =
       (exp R).subst (powFactorialEGF r fun m => if m = 0 then 0 else 1) := by
-  rw [← powFactorialEGF_sum_balanced_finpartition_eq_exp (0 : Fin r) _ (by simp)]
+  rw [← powFactorialEGF_sum_rPartition_eq_exp (0 : Fin r) _ (by simp)]
   congr 1
   funext n
-  rw [card_eq_sum_ones, Nat.cast_sum]
-  refine sum_congr rfl fun P hP => ?_
+  rw [← card_univ, card_eq_sum_ones, Nat.cast_sum]
+  refine sum_congr rfl fun π _ => ?_
   rw [Nat.cast_one, prod_eq_one]
-  intro B hB
-  -- A block has a point in some slice, so it has one in the slice `0`.
-  obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB
-  rw [ite_eq_right]
-  rw [(mem_filter.1 hP).2 B hB 0 x.1]
-  exact (card_pos.2 ⟨x, by simpa using hx⟩).ne'
+  exact fun B hB => ite_eq_right (π.property.prodSlice_nonempty hB 0).card_ne_zero
 
 section Sum
 
