@@ -19,11 +19,15 @@ has a coroot `γ^∨ ∈ t` (`LinearMap.BilinForm.coroot`) and a reflection `H �
 The examples in mind are the restricted roots of a real reductive Lie algebra. The set `S` need not
 be a root system: no integrality is assumed.
 
-The coroot of `γ ≠ 0` is a reflective vector of `t` (`LinearMap.BilinForm.isReflective_coroot`),
-and the form that Mathlib attaches to it, `LinearMap.IsReflective.coroot`, is `γ`
-(`LinearMap.BilinForm.isReflective_coroot_coroot`). So the reflections in `S` are the reflections in
-the reflective vectors `γ^∨`, and they generate the group `LinearMap.BilinForm.reflectionSubgroup`
-of the set of coroots (`LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff`).
+If `2 ≠ 0` in the field, the coroot of `γ ≠ 0` is a reflective vector of `t`
+(`LinearMap.BilinForm.isReflective_coroot`), and the form that Mathlib attaches to it,
+`LinearMap.IsReflective.coroot`, is `γ` (`LinearMap.BilinForm.isReflective_coroot_coroot`). So the
+reflections in `S` are the reflections in the reflective vectors `γ^∨`, and they generate the group
+`LinearMap.BilinForm.reflectionSubgroup` of the set of coroots
+(`LinearMap.BilinForm.reflectionSubgroup_image_coroot_le_iff`). In characteristic two every coroot
+is `0` (`LinearMap.BilinForm.coroot_eq_zero_of_two_eq_zero`), so it is not reflective. The
+reflections in `S` are then the identity and the group is trivial, so the last statement still
+holds.
 
 If `S` is stable under the reflections, the group permutes `S`
 (`LinearMap.BilinForm.comp_mem_iff_of_mem_reflectionSubgroup`), and if `S` is also finite, the group
@@ -46,7 +50,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : LinearMap.Bi
   {t : Submodule K V} {hB : (B.restrict t).toQuadraticMap.Anisotropic} [FiniteDimensional K t]
   {S : Set (Dual K t)}
 
-/-- The coroot of a nonzero form is a reflective vector of `t`. -/
+/-- If `2 ≠ 0` in `K`, the coroot of a nonzero form is a reflective vector of `t`. -/
 theorem isReflective_coroot [NeZero (2 : K)] {γ : Dual K t} (hγ : γ ≠ 0) :
     IsReflective (B.restrict t) (B.coroot hB γ) := by
   have h : B.restrict t (B.coroot hB γ) (B.coroot hB γ) ≠ 0 := fun h ↦
