@@ -23,6 +23,8 @@ The canonical map `TensorProduct.rTensorHomToHomRTensor : Hom(M, P) ⊗ Q → Ho
 `f ⊗ q` to `m ↦ f m ⊗ q`, for semilinear maps `f`. Evaluating its value at `m` is the same as
 tensoring the evaluation map `f ↦ f m` with `Q`
 (`TensorProduct.rTensorHomToHomRTensor_apply_eq_rTensor`).
+Exchanging the tensor factors turns it into `TensorProduct.lTensorHomToHomLTensor`
+(`TensorProduct.lTensorHomToHomLTensor_comm_apply`).
 A map `F` of Hom spaces that commutes with evaluation, `F f m' = g (f m)`, is turned by
 `F ⊗ 1` into `g ⊗ 1` on the values at `m` and `m'`
 (`TensorProduct.rTensorHomToHomRTensor_rTensor_apply`). For linear maps, evaluation
@@ -93,6 +95,15 @@ theorem rTensorHomToHomRTensor_rTensor_apply {F : (M →ₛₗ[σ] P) →ₗ[S] 
       g.rTensor Q (rTensorHomToHomRTensor σ M P Q x m) := by
   induction x using TensorProduct.inductionOn with
   | tmul f q => simp [h]
+  | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
+
+/-- Exchanging the tensor factors turns the canonical map `Hom(M, P) ⊗ Q → Hom(M, P ⊗ Q)` into
+`Q ⊗ Hom(M, P) → Hom(M, Q ⊗ P)`. -/
+theorem lTensorHomToHomLTensor_comm_apply (z : (M →ₛₗ[σ] P) ⊗[S] Q) (m : M) :
+    lTensorHomToHomLTensor σ M Q P (TensorProduct.comm S _ Q z) m =
+      TensorProduct.comm S P Q (rTensorHomToHomRTensor σ M P Q z m) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul f q => simp
   | add x y hx hy => simp only [map_add, LinearMap.add_apply, hx, hy]
 
 section Evaluation
