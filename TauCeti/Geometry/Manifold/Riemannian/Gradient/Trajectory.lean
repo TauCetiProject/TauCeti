@@ -26,7 +26,10 @@ boundaryless model.
 On the same time sets, differentiability of `f` along the trajectory suffices for weak
 monotonicity. This uses only a `C¹` atlas and a pointwise metric. For a differentiable
 potential, each forward value of the maximal curve lies in the initial sublevel, even
-without uniqueness.
+without uniqueness. If the squared gradient norm is bounded below by `c` on the band
+`f⁻¹[a, f x]`, the forward value at any time `t` in the domain with `c * t > f x - a` is below
+`a`. This uses only the solution giving that value. A lower bound just along the selected maximal
+curve instead uses uniqueness to compare its choices at intermediate times.
 
 Suppose a forward curve for a `C¹` metric on a Hausdorff manifold has a cluster point `p` as
 time tends to infinity. Assume `f` is lower semicontinuous at `p` and `C²` at the critical points
@@ -46,6 +49,14 @@ to `p` are positive at every time in its domain.
   `IsMIntegralCurve.antitone_comp_neg_mgradient` give weak monotonicity.
 * `MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic` gives the initial
   sublevel bound at every nonnegative time.
+* `IsMIntegralCurveOn.comp_neg_mgradient_le_sub_mul` and
+  `IsMIntegralCurveOn.comp_neg_mgradient_lt` give linear decrease and band crossing.
+* `MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_lt` gives band crossing for the
+  maximal curve. `MDifferentiable.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt`
+  gives a uniform time on a compact regular band when the squared gradient norm is lower
+  semicontinuous there.
+* `MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul` gives linear decrease
+  for a bound along the chosen curve on a Hausdorff manifold with a `C¹` field on the band.
 * `IsMIntegralCurveOn.forall_eq_or_forall_pos_of_mapClusterPt_neg_mgradient` gives the
   dichotomy for forward trajectories.
 -/
@@ -100,6 +111,116 @@ theorem MDifferentiable.mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic {
     rw [he, ← hx]
     exact hγ.antitoneOn_comp_neg_mgradient isPreconnected_Ioo (fun _ _ ↦ hf _) h₀ hₛ hs
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
+
+/-! ### Crossing a band -/
+
+/-- **Linear decrease along a solution.** Suppose the potential is differentiable along a
+negative gradient trajectory from time `s` to `t`. A lower bound `c` on the squared gradient norm
+at the interior times forces a drop of at least `c * (t - s)` over the whole interval. -/
+theorem IsMIntegralCurveOn.comp_neg_mgradient_le_sub_mul {s t c : ℝ}
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Icc s t)) (hst : s ≤ t)
+    (hf : ∀ u ∈ Icc s t, MDifferentiableAt I 𝓘(ℝ) f (γ u))
+    (hc : ∀ u ∈ Ioo s t, c ≤ ‖mgradient I f (γ u)‖ ^ 2) :
+    f (γ t) ≤ f (γ s) - c * (t - s) := by
+  have hd (u : ℝ) (hu : u ∈ interior (Icc s t)) :=
+    hasDerivAt_comp_curve (hf u (interior_subset hu))
+      (hγ.isMIntegralCurveAt (mem_interior_iff_mem_nhds.mp hu)).hasMFDerivAt
+  have h := (convex_Icc s t).image_sub_le_mul_sub_of_deriv_le (f := f ∘ γ) (C := -c)
+    (fun u hu ↦ (hasDerivWithinAt_comp_curve (hf u hu) (hγ u hu)).continuousWithinAt)
+    (fun u hu ↦ (hd u hu).differentiableAt.differentiableWithinAt)
+    (fun u hu ↦ by
+      rw [(hd u hu).deriv, Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_le_neg_iff]
+      exact hc u (by rwa [interior_Icc] at hu))
+    s (left_mem_Icc.2 hst) t (right_mem_Icc.2 hst) hst
+  simp only [Function.comp_apply, neg_mul] at h
+  linarith
+
+/-- **Crossing a band along a solution.** If the squared gradient norm is at least `c` at the
+interior times in the band `f⁻¹[a, f (γ s)]`, then the trajectory ends below `a` once `c` times
+the elapsed time exceeds the initial height above `a`. -/
+theorem IsMIntegralCurveOn.comp_neg_mgradient_lt {s t a c : ℝ}
+    (hγ : IsMIntegralCurveOn γ (-mgradient I f) (Icc s t)) (hst : s ≤ t)
+    (hf : ∀ u ∈ Icc s t, MDifferentiableAt I 𝓘(ℝ) f (γ u))
+    (hc : ∀ u ∈ Ioo s t, a ≤ f (γ u) → f (γ u) ≤ f (γ s) →
+      c ≤ ‖mgradient I f (γ u)‖ ^ 2)
+    (hct : f (γ s) - a < c * (t - s)) : f (γ t) < a := by
+  by_contra! h
+  have hanti := hγ.antitoneOn_comp_neg_mgradient isPreconnected_Icc hf
+  have hband (u : ℝ) (hu : u ∈ Ioo s t) : c ≤ ‖mgradient I f (γ u)‖ ^ 2 :=
+    hc u hu (h.trans (hanti (Ioo_subset_Icc_self hu) (right_mem_Icc.2 hst) hu.2.le))
+      (hanti (left_mem_Icc.2 hst) (Ioo_subset_Icc_self hu) hu.1.le)
+  linarith [hγ.comp_neg_mgradient_le_sub_mul hst hf hband]
+
+/-- **Crossing a band without uniqueness.** Suppose `‖grad f‖² ≥ c` on the band `f⁻¹[a, f x]`.
+At each nonnegative time `t` in its domain with `c * t > f x - a`, the maximal curve of `-grad f`
+through `x` lies strictly below level `a`. A single solution through the chosen endpoint suffices,
+even if the choices at different times disagree. -/
+theorem MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_lt {a c t : ℝ} {x : M}
+    (hf : MDifferentiable I 𝓘(ℝ) f)
+    (hc : ∀ y, a ≤ f y → f y ≤ f x → c ≤ ‖mgradient I f y‖ ^ 2)
+    (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) (ht0 : 0 ≤ t)
+    (hct : f x - a < c * t) :
+    f (maximalIntegralCurve (-mgradient I f) x t) < a := by
+  obtain ⟨γ, u, v, hγ, h₀, hz, ht', he⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  rw [he]
+  refine (hγ.mono (ordConnected_Ioo.out hz ht')).comp_neg_mgradient_lt ht0
+    (fun _ _ ↦ hf _) (c := c) ?_ (by rwa [h₀, sub_zero])
+  exact fun _ _ ha hb ↦ hc _ ha (by rwa [h₀] at hb)
+
+/-- **Crossing a compact band without critical points.** If the squared gradient norm is lower
+semicontinuous on a compact band free of critical points, it has a positive lower bound there.
+Thus one time `T ≥ 0` suffices for all starting points at or below the upper level, at every time
+`t ≥ T` in the domain. For a `C¹` function and continuous metric one may use
+`TauCeti.Manifold.continuous_norm_sq_mgradient` for the semicontinuity hypothesis. -/
+theorem MDifferentiable.exists_forall_comp_maximalIntegralCurve_neg_mgradient_lt {a b : ℝ}
+    (hf : MDifferentiable I 𝓘(ℝ) f) (hcompact : IsCompact (f ⁻¹' Icc a b))
+    (hlsc : LowerSemicontinuousOn (fun y ↦ ‖mgradient I f y‖ ^ 2) (f ⁻¹' Icc a b))
+    (hreg : ∀ y, a ≤ f y → f y ≤ b → mfderiv I 𝓘(ℝ) f y ≠ 0) :
+    ∃ T ≥ 0, ∀ x, f x ≤ b → ∀ t ∈ maximalIntegralCurveInterval (-mgradient I f) x, T ≤ t →
+      f (maximalIntegralCurve (-mgradient I f) x t) < a := by
+  obtain ⟨c, hc0, hc⟩ : ∃ c > 0, ∀ y, a ≤ f y → f y ≤ b → c ≤ ‖mgradient I f y‖ ^ 2 := by
+    rcases (f ⁻¹' Icc a b).eq_empty_or_nonempty with he | hne
+    · exact ⟨1, one_pos, fun y ha hb ↦ (he.subset (mem_preimage.2 ⟨ha, hb⟩)).elim⟩
+    obtain ⟨y₀, hy₀, hmin⟩ := hlsc.exists_isMinOn hne hcompact
+    have hne₀ : mgradient I f y₀ ≠ 0 := by
+      rw [Ne, mgradient_eq_zero_iff, ← mem_criticalPoints, mem_criticalPoints_iff_mfderiv_eq_zero]
+      exact hreg y₀ hy₀.1 hy₀.2
+    exact ⟨_, pow_pos (norm_pos_iff.2 hne₀) 2, fun y ha hb ↦ isMinOn_iff.1 hmin y ⟨ha, hb⟩⟩
+  obtain ⟨T, hT⟩ := exists_gt (max 0 ((b - a) / c))
+  obtain ⟨hT0, hT'⟩ := max_lt_iff.mp hT
+  refine ⟨T, hT0.le, fun x hx t ht hTt ↦ hf.comp_maximalIntegralCurve_neg_mgradient_lt
+    (c := c) (fun y ha hy ↦ hc y ha (hy.trans hx)) ht (hT0.le.trans hTt) ?_⟩
+  exact (sub_le_sub hx (le_refl a)).trans_lt ((div_lt_iff₀' hc0).1 (hT'.trans_le hTt))
+
+/-- **Linear decrease along the maximal curve.** A bound only along the chosen curve
+requires the choices to agree with a single solution. It suffices that the negative gradient
+field be `C¹` between the proposed final level and the initial level on a Hausdorff manifold. -/
+theorem MDifferentiable.comp_maximalIntegralCurve_neg_mgradient_le_sub_mul [T2Space M]
+    {x : M} {t c : ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
+    (hv : ∀ y, f x - c * t < f y → f y ≤ f x →
+      CMDiffAt 1 (fun z ↦ (⟨z, -mgradient I f z⟩ : TangentBundle I M)) y)
+    (ht : t ∈ maximalIntegralCurveInterval (-mgradient I f) x) (ht0 : 0 ≤ t)
+    (hc : ∀ s ∈ Ioo 0 t, c ≤ ‖mgradient I f (maximalIntegralCurve (-mgradient I f) x s)‖ ^ 2) :
+    f (maximalIntegralCurve (-mgradient I f) x t) ≤ f x - c * t := by
+  obtain ⟨γ, u, v, hγ, h₀, hz, ht', he⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  rw [he]
+  by_contra! h
+  have hseg := hγ.mono (ordConnected_Ioo.out hz ht')
+  have hanti := hseg.antitoneOn_comp_neg_mgradient isPreconnected_Icc (fun _ _ ↦ hf _)
+  -- Under the contrary assumption the entire solution remains in the band of uniqueness.
+  have hreg (r : ℝ) (hr : r ∈ Icc 0 t) :=
+    hv (γ r) (h.trans_le (hanti hr (right_mem_Icc.2 ht0) hr.2))
+      ((hanti (left_mem_Icc.2 ht0) hr hr.1).trans_eq (congrArg f h₀))
+  have heq := hseg.eqOn_maximalIntegralCurve_of_contMDiffAt isPreconnected_Icc
+    (fun r hr ↦ hreg r hr.1) (left_mem_Icc.2 ht0) h₀
+  have hsub := ordConnected_maximalIntegralCurveInterval.out
+    (zero_mem_maximalIntegralCurveInterval_of_mem ht) ht
+  have hbound (r : ℝ) (hr : r ∈ Ioo 0 t) : c ≤ ‖mgradient I f (γ r)‖ ^ 2 := by
+    rw [← heq ⟨Ioo_subset_Icc_self hr, hsub (Ioo_subset_Icc_self hr)⟩]
+    exact hc r hr
+  have hle := hseg.comp_neg_mgradient_le_sub_mul ht0 (fun _ _ ↦ hf _) hbound
+  rw [h₀, sub_zero] at hle
+  exact h.not_ge hle
 
 end Monotonicity
 
