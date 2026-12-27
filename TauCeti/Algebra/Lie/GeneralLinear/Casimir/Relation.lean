@@ -285,9 +285,8 @@ private theorem glRelationCasimir_lower_sub_upper
         refine Finset.sum_congr rfl fun a _ ↦ ?_
         rw [← Finset.sum_sub_distrib]
         exact Finset.sum_congr rfl fun b _ ↦ hcomm a b
-    _ = ∑ a : n, twoRhoOn l r a • ρ (single a a 1) := by
-        simp only [Finset.sum_sub_distrib, hswap fun a _ ↦ ρ (single a a 1),
-          Finset.sum_const, twoRhoOn_def, sub_smul, natCast_zsmul]
+    _ = ∑ a : n, twoRhoOn l r a • ρ (single a a 1) :=
+        sum_sum_filter_sub_eq_sum_twoRhoOn_smul l r hr fun a ↦ ρ (single a a 1)
 
 /-- Normal-ordering decomposition of `glRelationCasimir ρ r` for a symmetric relation `r` and an
 ordering map `l : n → α` that is injective on `r`-related pairs. -/
