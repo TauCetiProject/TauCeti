@@ -40,6 +40,8 @@ fibres but do not depend on the norm; nothing is claimed about how it varies wit
   the model fibre, and its uniform version
   `TauCeti.IsContinuousFiberNorm.exists_bounds_of_isCompact` on a compact set of base points,
   through finitely many trivializations.
+* `TauCeti.IsContinuousFiberNorm.eventually_le_mul_of_mem`: near a point `b₀`, the norms of vectors
+  with the same coordinates over `b` and `b₀` agree up to a factor arbitrarily close to `1`.
 * `TauCeti.IsContinuousFiberNorm.exists_eventually_le_smul`,
   `TauCeti.IsContinuousFiberNorm.exists_forall_le_smul_of_isCompact`: two continuous fibre norms
   on the same bundle are comparable near every point, and uniformly on compact sets.
@@ -161,6 +163,20 @@ theorem eventually_bounds (e : Trivialization F (π F E)) [MemTrivializationAtla
   filter_upwards [hν.eventually_abs_sub_le_of_mem e hb₀ (half_pos hc)] with b hb v
   have := abs_le.1 (hb v)
   have := h v
+  constructor <;> linarith
+
+/-- Near `b₀`, the norms of the vectors over `b` and over `b₀` with the same coordinates in a
+trivialization of the atlas agree up to a prescribed factor `r > 1`, in both directions. -/
+theorem eventually_le_mul_of_mem (e : Trivialization F (π F E)) [MemTrivializationAtlas e] {b₀ : B}
+    (hb₀ : b₀ ∈ e.baseSet) {r : ℝ} (hr : 1 < r) :
+    ∀ᶠ b in 𝓝 b₀, ∀ v : F, ν b (e.symmL ℝ b v) ≤ r * ν b₀ (e.symmL ℝ b₀ v) ∧
+      ν b₀ (e.symmL ℝ b₀ v) ≤ r * ν b (e.symmL ℝ b v) := by
+  obtain ⟨c, hc, C, h⟩ := hν.eventually_bounds e hb₀
+  have hr' : 0 < r - 1 := sub_pos.2 hr
+  filter_upwards [h, hν.eventually_abs_sub_le_of_mem e hb₀ (mul_pos hr' hc)] with b hb hsub v
+  have hv := abs_le.1 (hsub v)
+  have h₀ := mul_le_mul_of_nonneg_left (h.self_of_nhds v).1 hr'.le
+  have h₁ := mul_le_mul_of_nonneg_left (hb v).1 hr'.le
   constructor <;> linarith
 
 /-- On a compact set of base points, a continuous fibre norm is comparable with the model norm,

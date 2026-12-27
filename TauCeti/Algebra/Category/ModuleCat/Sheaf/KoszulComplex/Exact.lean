@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Basic
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExactImageSieve
 import TauCeti.CategoryTheory.Sites.LocallyBijective
 
@@ -44,6 +46,9 @@ used to compute the direct images of the sheaves `𝒪(n)`.
   `φ` is an epimorphism, and in degree `n + 1` that `⋀ⁿ⁺² M ⟶ ⋀ⁿ⁺¹ M ⟶ ⋀ⁿ M` is exact.
 * `SheafOfModules.acyclic_koszulComplex_iff`: the Koszul complex of `φ` is acyclic if and only if
   `φ` is an epimorphism.
+* `SheafOfModules.cyclesKoszulComplexZeroIso`: the degree-zero cycles of the Koszul complex are `R`.
+* `SheafOfModules.shortExact_cycles_koszulComplex`: if `φ` is an epimorphism, the Koszul complex
+  breaks up into the short exact sequences `0 ⟶ Zₙ₊₁ ⟶ ⋀ⁿ⁺¹ M ⟶ Zₙ ⟶ 0` of its cycles.
 
 ## References
 
@@ -176,5 +181,59 @@ theorem acyclic_koszulComplex_iff : (koszulComplex φ).Acyclic ↔ Epi φ := by
   cases n with
   | zero => exact (koszulComplex.exactAt_zero_iff φ).2 inferInstance
   | succ n => exact (koszulComplex.exactAt_succ_iff φ n).2 (exact_koszulDifferential φ n)
+
+end SheafOfModules
+
+/-! ### Cycles -/
+
+namespace SheafOfModules
+
+variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
+  [J.HasSheafCompose (forget₂ CommRingCat RingCat.{u})]
+  {R : Sheaf J CommRingCat.{u}} {M : SheafOfModules.{u} (ringCatSheaf R)}
+  [HasSheafify J AddCommGrpCat.{u}] [J.WEqualsLocallyBijective AddCommGrpCat.{u}]
+  (φ : M ⟶ unit (ringCatSheaf R))
+
+/-- The degree-zero cycles of the Koszul complex of `φ : M ⟶ R` are the structure sheaf `R`. -/
+noncomputable def cyclesKoszulComplexZeroIso :
+    (koszulComplex φ).cycles 0 ≅ unit (ringCatSheaf R) :=
+  -- The terms of the Koszul complex are the exterior powers by definition (`koszulComplex_X`).
+  (koszulComplex φ).iCyclesIso 0 0 (by simp) (by simp) ≪≫ (exteriorPowerZeroIso R).app M
+
+/-- `cyclesKoszulComplexZeroIso` is the inclusion of the cycles into `⋀⁰ M`, followed by the
+identification of `⋀⁰ M` with `R`. -/
+theorem cyclesKoszulComplexZeroIso_hom :
+    (cyclesKoszulComplexZeroIso φ).hom =
+      (koszulComplex φ).iCycles 0 ≫ (exteriorPowerZeroIso R).hom.app M :=
+  (rfl)
+
+/-- The inverse of `cyclesKoszulComplexZeroIso`, followed by the inclusion of the cycles into
+`⋀⁰ M`, is the identification of `R` with `⋀⁰ M`. -/
+@[reassoc (attr := simp)]
+theorem cyclesKoszulComplexZeroIso_inv_iCycles :
+    (cyclesKoszulComplexZeroIso φ).inv ≫ (koszulComplex φ).iCycles 0 =
+      (exteriorPowerZeroIso R).inv.app M :=
+  -- A term, because `rw` does not identify the degree-zero term of the complex with `⋀⁰ M`.
+  ((cyclesKoszulComplexZeroIso φ).inv_comp_eq).2 <| ((congrArg (· ≫ _)
+    (cyclesKoszulComplexZeroIso_hom φ)).trans <| (Category.assoc _ _ _).trans <|
+      (congrArg _ ((exteriorPowerZeroIso R).hom_inv_id_app M)).trans (Category.comp_id _)).symm
+
+/-- Up to `⋀¹ M ≅ M` and `cyclesKoszulComplexZeroIso`, the map from `⋀¹ M` to the degree-zero cycles
+of the Koszul complex of `φ` is `φ`. -/
+@[reassoc (attr := simp)]
+theorem toCycles_cyclesKoszulComplexZeroIso_hom :
+    (koszulComplex φ).toCycles 1 0 ≫ (cyclesKoszulComplexZeroIso φ).hom =
+      (exteriorPowerOneIso R).hom.app M ≫ φ := by
+  rw [← koszulDifferential_zero_comp_exteriorPowerZeroIso_hom_app, ← koszulComplex_d,
+    cyclesKoszulComplexZeroIso_hom]
+  exact HomologicalComplex.toCycles_i_assoc _ _ _ _
+
+/-- For an epimorphism `φ : M ⟶ R`, the Koszul complex breaks up into the short exact sequences
+`0 ⟶ Zₙ₊₁ ⟶ ⋀ⁿ⁺¹ M ⟶ Zₙ ⟶ 0` of its cycles. -/
+theorem shortExact_cycles_koszulComplex [Epi φ] (n : ℕ) :
+    (ShortComplex.mk ((koszulComplex φ).iCycles (n + 1)) ((koszulComplex φ).toCycles (n + 1) n)
+      ((koszulComplex φ).iCycles_toCycles (n + 1) n)).ShortExact :=
+  (koszulComplex φ).shortExact_mk_iCycles_toCycles (n + 1) n (by simp)
+    ((acyclic_koszulComplex_iff φ).2 ‹_› n)
 
 end SheafOfModules

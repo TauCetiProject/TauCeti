@@ -20,7 +20,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Convex.Topology
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import TauCeti.LinearAlgebra.AffineSpace.Basis
 
 /-!
 # Simplicial cells
@@ -35,8 +36,10 @@ quantities attached to a single cell in finite element analysis:
   when the cell spans the space (`Affine.Simplex.cellMap_bijective`).
 * `TauCeti.refSimplex n`, the reference simplex `K̂` with vertices `0, e₀, …, eₙ₋₁`, whose closed
   interior is `TauCeti.fullSimplex n`. The cell map of `K` carries `K̂` onto `K`
-  (`Affine.Simplex.refSimplex_map_cellMap`), hence every closed face of `K̂` onto the closed face
-  of `K` with the same vertex indices (`Affine.Simplex.cellMap_image_closedInterior_face`,
+  (`Affine.Simplex.refSimplex_map_cellMap`), preserving vertices and barycentric coordinates
+  (`Affine.Simplex.cellMap_refSimplex_points`, `Affine.Simplex.coord_cellMap`), hence every
+  closed face of `K̂` onto the closed face of `K` with the same vertex indices
+  (`Affine.Simplex.cellMap_image_closedInterior_face`,
   `Affine.Simplex.cellMap_image_closedInterior_faceOpposite`). Integrals over a face of `K`
   against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
   the Lipschitz and inverse-Lipschitz bounds
@@ -285,6 +288,20 @@ variable [AddCommGroup V] [Module ℝ V] [AddTorsor V P] (K : Simplex ℝ P n)
 theorem refSimplex_map_cellMap : (refSimplex n).map K.cellMap K.cellMap_injective = K := by
   ext i
   cases i using Fin.cases <;> simp
+
+/-- The cell map carries the vertices of the reference simplex to those of the cell. -/
+@[simp]
+theorem cellMap_refSimplex_points (i : Fin (n + 1)) :
+    K.cellMap ((refSimplex n).points i) = K.points i := by
+  cases i using Fin.cases <;> simp
+
+/-- The cell map transports the barycentric coordinates of the reference simplex to those of the
+cell. -/
+theorem coord_cellMap (hK : affineSpan ℝ (range K.points) = ⊤) (i : Fin (n + 1))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    (K.affineBasis hK).coord i (K.cellMap x) = ((refSimplex n).affineBasis
+      ((refSimplex n).affineSpan_eq_top finrank_euclideanSpace_fin)).coord i x :=
+  AffineBasis.coord_apply_of_forall_apply_eq _ _ (by simp) i x
 
 /-- The cell map of a simplex `K` carries the closed face of the reference simplex with vertex
 set `fs` onto the closed face of `K` with the same vertex set. -/

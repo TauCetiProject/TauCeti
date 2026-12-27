@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Algebra.Group.Basic
 public import TauCeti.ModelTheory.Order
+import Mathlib.Tactic.FinCases
 
 /-!
 # The language of ordered groups
@@ -14,8 +15,10 @@ public import TauCeti.ModelTheory.Order
 `TauCeti.orderedGroup` is the language of groups, written multiplicatively, together with a binary
 relation symbol `≤`. A type with group operations and an order is a structure in this language
 through `TauCeti.orderedGroupStructure`: the group symbols denote the operations and `≤` denotes
-the order. This is the language in which ordered abelian groups, and in particular the value
-groups of valued fields, are compared up to elementary equivalence.
+the order. Conversely, a structure whose symbols are interpreted by the operations and the order is
+`TauCeti.orderedGroupStructure` (`TauCeti.orderedGroupStructure_eq`). This is the language in which
+ordered abelian groups, and in particular the value groups of valued fields, are compared up to
+elementary equivalence.
 -/
 
 public section
@@ -55,5 +58,30 @@ instance orderedStructure_orderedGroupStructure :
   let := Group.structureOfGroup Γ
   let := orderStructure Γ
   orderedStructure_sum
+
+/-- An `orderedGroup`-structure is `orderedGroupStructure Γ` as soon as the operations and the order
+of `Γ` are the interpretations of its symbols. -/
+theorem orderedGroupStructure_eq [S : orderedGroup.Structure Γ]
+    (one : (1 : Γ) = Structure.funMap (L := orderedGroup) (Sum.inl Group.oneFunc) ![])
+    (inv : ∀ x : Γ, x⁻¹ = Structure.funMap (L := orderedGroup) (Sum.inl Group.invFunc) ![x])
+    (mul : ∀ x y : Γ,
+      x * y = Structure.funMap (L := orderedGroup) (Sum.inl Group.mulFunc) ![x, y])
+    (le : ∀ x y : Γ, x ≤ y ↔ Structure.RelMap (leSymb : orderedGroup.Relations 2) ![x, y]) :
+    orderedGroupStructure Γ = S := by
+  apply Language.Structure.ext
+  · funext n f xs
+    rcases f with f | f
+    · -- `LHom.reduct` interprets each group symbol as its image under `LHom.sumInl`, by definition.
+      rw [orderedGroupStructure_funMap]
+      exact congrArg (fun T : Language.group.Structure Γ => T.funMap f xs)
+        (Group.structureOfGroup_eq (S := (LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ)
+          one inv mul)
+    · exact isEmptyElim f
+  · funext n r xs
+    rcases r with r | r
+    · exact isEmptyElim r
+    · cases r
+      refine propext ((relMap_leSymb xs).trans ((le _ _).trans (iff_of_eq (congrArg _ ?_))))
+      exact funext fun i => by fin_cases i <;> rfl
 
 end TauCeti
