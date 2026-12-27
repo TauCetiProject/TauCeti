@@ -13,6 +13,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Lift.Pullback
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
+import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 
 /-!
 # Spinor bundles of Spin structures
@@ -190,12 +191,9 @@ theorem inner_smul_smul (g : realCliffordSpinGroupZero n) (ψ φ : SpinorModel h
     (b.realSpinGroupEquiv hQ g).property
       (toModule ψ) (toModule φ)
 
-instance instIsIsometricSMul : IsIsometricSMul (realCliffordSpinGroupZero n) (SpinorModel hQ b ρ hρ)
-    where
-  isometry_smul g := AddMonoidHomClass.isometry_of_norm (DistribSMul.toAddMonoidHom _ g)
-    fun ψ ↦ by
-      rw [DistribSMul.toAddMonoidHom_apply, @norm_eq_sqrt_re_inner ℂ,
-        @norm_eq_sqrt_re_inner ℂ, inner_smul_smul]
+instance instIsIsometricSMul :
+    IsIsometricSMul (realCliffordSpinGroupZero n) (SpinorModel hQ b ρ hρ) :=
+  isIsometricSMul_iff_inner_smul_smul.2 inner_smul_smul
 
 /-- **The central element `-1` of `Spin(n)` acts by `-1`** on the model spinors, in positive rank:
 the action of `Spin(n)` does not factor through `SO(n)`. -/
@@ -242,6 +240,7 @@ theorem cliffordMul_cliffordMul_add_swap (v w : V)
     (toModule ψ)
 
 /-- **The Clifford relation** on the model spinors: `c(v) c(v) = -‖v‖²`. -/
+@[simp]
 theorem cliffordMul_cliffordMul (v : V) (ψ : SpinorModel hQ b ρ hρ) :
     cliffordMul v (cliffordMul v ψ) = ((-‖v‖ ^ 2 : ℝ) : ℂ) • ψ := by
   apply toModule.injective
@@ -273,8 +272,9 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type w}
 
 /-- The **spinor bundle** `S = P ×_{Spin(n)} W` of a Spin structure of rank `n`: the Hermitian
 vector bundle associated to its principal `Spin(n)`-bundle by the action of `Spin(n)` on a model
-Hermitian Clifford module `W` of the negative form on `ℝⁿ` (`TauCeti.SpinorModel`). For the
-irreducible module of the complexified Clifford algebra this is the complex spinor bundle. -/
+Hermitian Clifford module `W` of the negative form on a real inner product space `V` with
+orthonormal basis `b` (`TauCeti.SpinorModel`). For the irreducible module of the complexified
+Clifford algebra this is the complex spinor bundle. -/
 abbrev spinorBundle (s : SpinStructure F E n) : X → Type _ :=
   AssociatedBundle (realCliffordSpinGroupZero n) s.P (SpinorModel hQ b ρ hρ)
 
@@ -353,6 +353,7 @@ theorem cliffordMul_cliffordMul_add_swap (s : SpinStructure F E n) {x : X}
     LinearIsometryEquiv.inner_map_map, AssociatedBundle.mk_smul_scalar]
 
 /-- **The Clifford relation** `c(v) c(v) = -‖v‖²` on the spinor bundle. -/
+@[simp]
 theorem cliffordMul_cliffordMul (s : SpinStructure F E n) {x : X} (v : E x)
     (ψ : s.spinorBundle hQ b ρ hρ x) :
     s.cliffordMul hQ b ρ hρ x v (s.cliffordMul hQ b ρ hρ x v ψ) = ((-‖v‖ ^ 2 : ℝ) : ℂ) • ψ := by

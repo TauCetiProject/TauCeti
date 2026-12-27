@@ -742,12 +742,8 @@ theorem vectorFrame_smul (s : SpinCStructure F E 4) {x : X} (p : s.P x) (g : Spi
       s.vectorFrame b p v := by
   rw [vectorFrame_apply (hQ := hQ)]
   congr 2
-  set u := ((s.frameAt (op g • p)).symm v).ofLp
-  -- The frame of `p • g` is the frame of `p` precomposed with the rotation of `g`, so the
-  -- coordinates of `v` in the frame `p` are the rotated coordinates `u` in the frame `p • g`.
-  have h := s.frameAt_smul p g u
-  rw [WithLp.toLp_ofLp, LinearIsometryEquiv.apply_symm_apply] at h
-  rw [h, LinearIsometryEquiv.symm_apply_apply, WithLp.ofLp_toLp, MonoidHom.comp_apply,
+  -- The coordinates of `v` in the frame `p` are its rotated coordinates in the frame `p • g`.
+  rw [← s.toLp_frameAt_smul_symm p g v, WithLp.ofLp_toLp, MonoidHom.comp_apply,
     Subgroup.coe_subtype]
 
 omit [Fact (finrank ℝ V = 4)] in
