@@ -34,8 +34,8 @@ constant deformation of `A` to a connection with the constant symbol `ψ`, up to
 points of `N`. These interpretations are proved in
 `TauCeti.Algebra.AlgebraicGroup.Oper.Deformation`, together with a comparison, for `ψ = 1`, with the
 arrows of the isomonodromy groupoid of normalized opers; this file studies the two modules. The
-kernel and the cokernel are related by the **anchor** `x ↦ -∇_ad x = [x, A] - x′`, which is minus the
-connecting map of the snake lemma. It is part of an exact sequence
+kernel and the cokernel are related by the **anchor** `x ↦ -∇_ad x = [x, A] - x′`, which is minus
+the connecting map of the snake lemma. It is part of an exact sequence
 
 ```text
 ker ∇_ad → ker (𝔤/𝔫 → 𝔤/𝔟) → coker (𝔫 → 𝔟) → coker ∇_ad
@@ -70,7 +70,7 @@ The computations rest on the description of opers over the dual numbers `B[ε]`:
 * `IsSl2Triple.sup_range_adConnection_eq_top`, `IsSl2Triple.cokerForget_surjective`: opers are
   transversal to the gauge orbits.
 * `IsSl2Triple.disjoint_ker_adConnection`, `IsSl2Triple.isotropyMap_injective`: opers have no
-  infinitesimal automorphisms.
+  infinitesimal automorphisms in `𝔫 ⊗ B`.
 
 ## References
 
@@ -352,8 +352,9 @@ theorem _root_.IsSl2Triple.sup_range_adConnection_eq_top (hA : IsOper e A) :
     ← lie_skew A]
   abel
 
-/-- **Every first-order deformation of the connection of an oper comes from a deformation of the
-oper with constant symbol**: the cokernel of `∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B` maps onto that of `∇_ad` on `𝔤 ⊗ B`. -/
+/-- **Up to gauge equivalence, every first-order deformation of the connection of an oper comes from
+a deformation of the oper with constant symbol**, for an `sl₂`-triple as above: the cokernel of
+`∇_ad : 𝔫 ⊗ B → 𝔟 ⊗ B` maps onto that of `∇_ad` on `𝔤 ⊗ B`. -/
 theorem _root_.IsSl2Triple.cokerForget_surjective {ψ : b.support → Bˣ}
     (h : HasOperSymbol e A fun i ↦ ψ i) (hodd : ∀ χ : Multiplicative M,
       DiagonalizableGroup.pairing χ (P.twoWeylCocharacter b) = -1 →
@@ -364,8 +365,8 @@ theorem _root_.IsSl2Triple.cokerForget_surjective {ψ : b.support → Bˣ}
     ((t.sup_range_adConnection_eq_top D h.isOper).ge (Submodule.mem_top (x := x)))
   exact ⟨Submodule.Quotient.mk ⟨C, hC⟩, by simpa [Submodule.Quotient.eq] using hy⟩
 
-/-- **Opers have no infinitesimal automorphisms**: no nonzero `x ∈ 𝔫 ⊗ B` is horizontal for the
-adjoint connection of an oper, for an `sl₂`-triple as above. -/
+/-- **Opers have no infinitesimal automorphisms in `𝔫 ⊗ B`**: no nonzero `x ∈ 𝔫 ⊗ B` is horizontal
+for the adjoint connection of an oper, for an `sl₂`-triple as above. -/
 theorem _root_.IsSl2Triple.disjoint_ker_adConnection (hA : IsOper e A) :
     Disjoint 𝔫 (LinearMap.ker (D.adConnection A)) := by
   refine Submodule.disjoint_def.mpr fun x hx hxA ↦ ?_

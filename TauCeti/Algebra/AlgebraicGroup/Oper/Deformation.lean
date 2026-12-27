@@ -27,7 +27,8 @@ place over the dual numbers `B[ε]`, with `D` extended coefficientwise.
 * A **source-fixed first-order isomorphism** (`Derivation.operArrows`) is a point `g ∈ G(B[ε])` over
   the identity, not necessarily in `N`, that carries the constant connection `A` to a connection
   with the constant symbol `ψ`. Two of them are equivalent when they differ by a point of `N(B[ε])`
-  on the left, an isomorphism of the targets as opers. They are the `1 + ε x` with
+  on the left, which is in particular an isomorphism of the targets as opers; points of the torus
+  can also give such isomorphisms, but are not used here. They are the `1 + ε x` with
   `∇_ad x ∈ 𝔟 ⊗ B`, and up to equivalence they are the kernel of `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B`
   (`Derivation.HasOperSymbol.operArrowEquiv`).
 * The target of `g` is the deformation `g · A` (`Derivation.operArrowTarget`). Under the two
@@ -121,8 +122,8 @@ noncomputable def operDeformationSetoid : Setoid (operDeformations e A ψ) :=
     ↥(Cocharacter.unipotent B[ε] (π.cocharacter (P.twoWeylCocharacter b)) ⊓
       (AlgHom.mapValue (H := H) (fstHom R B B)).ker) _)
 
-/-- **Equivalence of source-fixed isomorphisms**: they differ by a point of `N(B[ε])` on the left,
-that is, by an isomorphism of their targets as opers. -/
+/-- **Equivalence of source-fixed isomorphisms**: they differ by a point of `N(B[ε])` on the left.
+Such a point is in particular an isomorphism of their targets as opers. -/
 noncomputable def operArrowSetoid : Setoid (operArrows e D A ψ) :=
   (QuotientGroup.rightRel
     (Cocharacter.unipotent B[ε] (π.cocharacter (P.twoWeylCocharacter b)))).comap Subtype.val
@@ -391,9 +392,9 @@ theorem HasOperSymbol.cokerForget_operDeformationEquiv_mk (h : HasOperSymbol e A
       D.deformationEquiv A ⟦⟨d.val, (mem_operDeformations_iff.mp d.property).1⟩⟧ := by
   rw [operDeformationEquiv_mk, cokerForget_mk, deformationEquiv_mk]
 
-/-- **Source-fixed first-order isomorphisms of opers with constant symbol, modulo `N`.** Sending `1 + ε x` to
-the class of `x` identifies the source-fixed first-order isomorphisms from an oper `D + A`, up to
-equivalence, with the kernel of `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B`. -/
+/-- **Source-fixed first-order isomorphisms of opers with constant symbol, modulo `N`.**
+Sending `1 + ε x` to the class of `x` identifies the source-fixed first-order isomorphisms from an
+oper `D + A`, up to equivalence, with the kernel of `∇_ad : (𝔤/𝔫) ⊗ B → (𝔤/𝔟) ⊗ B`. -/
 noncomputable def HasOperSymbol.operArrowEquiv (h : HasOperSymbol e A ψ) :
     Quotient (operArrowSetoid e D A ψ) ≃ LinearMap.ker (h.quotientAdConnection D hodd) :=
   let T (g : operArrows e D A ψ) : Derivation R H (Bialgebra.CounitAlgebra R H B) :=
