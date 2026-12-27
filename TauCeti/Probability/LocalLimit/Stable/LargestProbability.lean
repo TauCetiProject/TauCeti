@@ -29,7 +29,9 @@ every norming and centering and for `h ≥ 0`:
 * `h sup g`, if the law of `X 0` is nonlattice;
 * `δ (⌊h / δ⌋ + 1) sup g`, if the law of `X 0` is carried by a coset of `δℤ`, with `δ` maximal.
 
-These limits are the best constants in the uniform bound for large `n`. Since `sup g > 0`, by
+These limits are the sharp asymptotic constants in the uniform bound. If `C` is larger than the
+limit, then `a n P(x ≤ S n ≤ x + h) ≤ C` for all large `n` and all `x`; if `C` is smaller, then this
+fails for all large `n`, for some `x` depending on `n`. Since `sup g > 0`, by
 `MeasureTheory.Measure.iSup_charFunDensity_pos`, the largest probability of an interval has the
 exact order `1 / a n`, except that of a single point for a nonlattice law, which is `o(1 / a n)`.
 For a symmetric stable law of index `α` and scale `s`, `sup g = Γ(1 / α) / (π α s)`, by
