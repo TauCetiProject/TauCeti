@@ -146,11 +146,14 @@ private theorem IsIrreducible.exists_forall_apply_eq_and_forall_apply_star_eq
     { toLinearMap := (π : A →ₗ[ℂ] H →L[ℂ] H), cont := map_continuous π }
   let R : Submodule ℂ ((H →L[ℂ] H) × (H →L[ℂ] H)) := LinearMap.range (Φ : (H →L[ℂ] H) →ₗ[ℂ] _)
   let f : A →L[ℂ] R := (Φ ∘L πL).codRestrict R fun a ↦ ⟨π a, rfl⟩
+  have hΦ (X : H →L[ℂ] H) : Φ X = (X * P, Q * X) := by simp [Φ]
+  -- `f a` is `Φ (π a)` coerced from `R`, since `πL` is `π` as a continuous linear map.
+  have hfa (a : A) : (f a : (H →L[ℂ] H) × (H →L[ℂ] H)) = Φ (π a) := rfl
   have hf (y : R) : ∃ a, dist (f a) y ≤ 1 / 2 * ‖y‖ ∧ ‖a‖ ≤ 2 * ‖y‖ := by
     obtain ⟨X, hX⟩ := y.property
+    rw [ContinuousLinearMap.coe_coe] at hX
     have hy : ‖y‖ = max ‖X * P‖ ‖Q * X‖ := by
-      rw [← Submodule.norm_coe, ← hX, Prod.norm_def]
-      rfl
+      rw [← Submodule.norm_coe, ← hX, hΦ, Prod.norm_def]
     rcases (norm_nonneg y).eq_or_lt with h0 | hpos
     · exact ⟨0, by simp [← h0], by simp [← h0]⟩
     obtain ⟨a, ha, hlt⟩ :=
@@ -158,17 +161,15 @@ private theorem IsIrreducible.exists_forall_apply_eq_and_forall_apply_star_eq
     rw [hQ] at ha
     refine ⟨a, ?_, by linarith [le_max_left ‖X * P‖ ‖Q * X‖, le_max_right ‖X * P‖ ‖Q * X‖]⟩
     have hd : dist (f a) y = max ‖(X - π a) * P‖ ‖star (X - π a) * Q‖ := by
-      rw [dist_comm, dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub, ← hX, hQ]
-      change ‖Φ X - Φ (π a)‖ = _
-      rw [← map_sub, Prod.norm_def]
-      rfl
+      rw [dist_comm, dist_eq_norm, ← Submodule.norm_coe, Submodule.coe_sub, ← hX, hfa, hQ,
+        ← map_sub, hΦ, Prod.norm_def]
     rw [hd]
     linarith [max_le_add_of_nonneg (norm_nonneg ((X - π a) * P))
       (norm_nonneg (star (X - π a) * Q))]
   obtain ⟨a, ha, -⟩ := f.exists_preimage_norm_le_of_approx (by norm_num) hf ⟨Φ T, T, rfl⟩
-  have h := Prod.ext_iff.1 (congrArg Subtype.val ha)
-  have h₁ : π a * P = T * P := h.1
-  have h₂ : Q * π a = Q * T := h.2
+  have h : Φ (π a) = Φ T := (hfa a).symm.trans (congrArg Subtype.val ha)
+  rw [hΦ, hΦ, Prod.mk.injEq] at h
+  obtain ⟨h₁, h₂⟩ := h
   refine ⟨a, fun ξ hξ ↦ ?_, fun η hη ↦ ?_⟩
   · simpa [P, mul_apply_eq_comp, Submodule.starProjection_eq_self_iff.2 hξ] using congr($h₁ ξ)
   · have h₂' : star (π a) * Q = star T * Q := by
