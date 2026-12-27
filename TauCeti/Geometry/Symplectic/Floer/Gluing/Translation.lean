@@ -160,16 +160,12 @@ private theorem tendsto_shift_of_preglue_comp_add_eq (hu : ω.IsConnectingTrajec
       fun z ↦ (hu' z).mono_left hl with ⟨e, he, h⟩ | ⟨e, -, h⟩ | h | h | h
     · rwa [hu.eq_zero_of_comp_add_eq h₀ h] at he
     · exact absurd (hu.ends_unique (funext h ▸ hv.comp_add_right e)).1 h₀
-    all_goals
-      obtain ⟨s, t, hst⟩ := hu.exists_apply_ne_apply_zero h₀
-      exact absurd ((h (s, t)).trans (h (0, t)).symm) hst
+    all_goals exact absurd h (hu.not_forall_eq_apply_snd h₀)
   · rcases eq_comp_add_or_eq_of_tendsto_preglue_add_continuousValue hu hv hξ (hR'.mono_left hl)
       fun z ↦ (hv' z).mono_left hl with ⟨e, -, h⟩ | ⟨e, he, h⟩ | h | h | h
     · exact absurd (hv.ends_unique (funext h ▸ hu.comp_add_right e)).1.symm h₀
     · rwa [hv.eq_zero_of_comp_add_eq h₁ h] at he
-    all_goals
-      obtain ⟨s, t, hst⟩ := hv.exists_apply_ne_apply_zero h₁
-      exact absurd ((h (s, t)).trans (h (0, t)).symm) hst
+    all_goals exact absurd h (hv.not_forall_eq_apply_snd h₁)
 
 end Limits
 

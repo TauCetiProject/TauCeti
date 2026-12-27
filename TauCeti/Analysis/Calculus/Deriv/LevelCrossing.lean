@@ -9,12 +9,12 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.LineDeriv.Basic
 public import Mathlib.Topology.Order.IntermediateValue
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
+import TauCeti.Analysis.Calculus.Deriv.InjOn
 import TauCeti.Analysis.Calculus.Deriv.SignChange
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Darboux
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 import Mathlib.Topology.UniformSpace.UniformApproximation
 import Mathlib.Tactic.Linarith
 
@@ -297,15 +297,9 @@ theorem TendstoLocallyUniformly.eventually_eq_zero_of_apply_add_smul_eq {E V ι 
       by_contra h0
       exact hPQ hPk (hδQ (by simpa using hb)) (by simp [fderiv_zero_of_not_differentiableAt h0])
     exact l.hasFDerivAt.comp_hasDerivAt b (h₂.hasFDerivAt.comp_hasDerivAt b h₁)
-  -- So by Rolle's theorem `l ∘ w k` is injective on the line near `z`.
-  have hrolle {b c : ℝ} (hbc : b < c) (hb : -δ < b) (hc : c < δ)
-      (h : l (w k (z + b • e)) = l (w k (z + c • e))) : False := by
-    obtain ⟨y, hy, hy0⟩ := exists_hasDerivAt_eq_zero hbc
-      (HasDerivAt.continuousOn fun y hy ↦ hd y (abs_lt.2 ⟨hb.trans_le hy.1, hy.2.trans_lt hc⟩))
-      h fun y hy ↦ hd y (abs_lt.2 ⟨hb.trans hy.1, hy.2.trans hc⟩)
-    exact hPQ hPk (hδQ (by simpa using abs_lt.2 ⟨hb.trans hy.1, hy.2.trans hc⟩)) hy0
-  obtain ⟨ha₁, ha₂⟩ := abs_lt.1 (by simpa using hak : |a k| < δ)
-  by_contra h0
-  rcases lt_or_gt_of_ne h0 with h0 | h0
-  · exact hrolle h0 ha₁ hδ (by simpa using hk)
-  · exact hrolle h0 (neg_lt_zero.2 hδ) ha₂ (by simpa using hk.symm)
+  -- So `l ∘ w k` is injective on the line near `z`.
+  have hinj : InjOn (fun b : ℝ ↦ l (w k (z + b • e))) (Ioo (-δ) δ) :=
+    ordConnected_Ioo.injOn_of_deriv_ne_zero fun b hb ↦ by
+      rw [(hd b (abs_lt.2 hb)).deriv]
+      exact hPQ hPk (hδQ (by simpa using abs_lt.2 hb))
+  exact hinj (abs_lt.1 (by simpa using hak)) ⟨neg_lt_zero.2 hδ, hδ⟩ (by simpa using hk)

@@ -139,9 +139,7 @@ private theorem tendsto_mk_cocompact (hu : ω.IsConnectingTrajectory H J K x₀ 
     ⟨e, -, h⟩ | ⟨e, -, h⟩ | h | h | h
   · exact h₁ (hw'.ends_unique (funext h ▸ hu.comp_add_right e)).2.symm
   · exact h₀ (hw'.ends_unique (funext h ▸ hv.comp_add_right e)).1
-  all_goals
-    obtain ⟨s, t, hst⟩ := hw'.exists_apply_ne_apply_zero h₀₁
-    exact hst ((h (s, t)).trans (h (0, t)).symm)
+  all_goals exact hw'.not_forall_eq_apply_snd h₀₁ h
 
 end Proper
 

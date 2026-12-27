@@ -173,6 +173,12 @@ theorem exists_apply_ne_apply_zero (h : ω.IsConnectingTrajectory H J K x₀ x�
   exact (tendsto_nhds_unique hbot tendsto_const_nhds).trans
     (tendsto_nhds_unique tendsto_const_nhds htop)
 
+/-- A connecting trajectory with different ends is not the stationary cylinder over a loop. -/
+theorem not_forall_eq_apply_snd (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hne : x₀ ≠ x₁)
+    {y : ℝ → V} : ¬ ∀ z, u z = y z.2 := fun hy ↦
+  let ⟨s, t, hst⟩ := h.exists_apply_ne_apply_zero hne
+  hst ((hy (s, t)).trans (hy (0, t)).symm)
+
 /-- **Translations act freely on connecting trajectories with different ends.** The only
 translation in `s` that fixes a connecting trajectory with different ends is the identity. -/
 theorem eq_zero_of_comp_add_eq (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hne : x₀ ≠ x₁) {e : ℝ}

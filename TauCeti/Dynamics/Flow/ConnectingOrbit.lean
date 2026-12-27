@@ -16,11 +16,10 @@ assumption on the phase space; reversing time does not change it (`Flow.orbitRel
 `S` is invariant, flowing a point does not change its class (`Flow.quotient_mk_restrict_apply`),
 and the projection from `S` to the quotient is open (`Flow.isOpenMap_quotient_mk_orbitRelOn`). So
 convergence of classes lifts to convergence of time translates of representatives
-(`Flow.neBot_comap_fst_inf_comap_of_tendsto_quotient_mk`). For
-the connecting set `S = Wᵘ(p) ∩ Wˢ(q)` it is
-`Flow.connectingOrbitSetoid`, whose quotient represents unparametrized connecting orbits; unions of
-connecting sets, such as the trajectories between two critical submanifolds of a Morse–Bott
-function, are handled the same way.
+(`Flow.neBot_comap_fst_inf_comap_of_tendsto_quotient_mk`). For the connecting set
+`S = Wᵘ(p) ∩ Wˢ(q)` the relation `Flow.orbitRelOn` is `Flow.connectingOrbitSetoid`, whose quotient
+represents unparametrized connecting orbits; unions of connecting sets, such as the trajectories
+between two critical submanifolds of a Morse–Bott function, are handled the same way.
 
 A periodic orbit with a forward or backward limit is constant. A nonconstant orbit with either
 limit is therefore injectively parametrized by time. In particular, an orbit connecting distinct
@@ -88,11 +87,12 @@ theorem isOpenMap_quotient_mk_orbitRelOn (hS : IsInvariant φ S) :
     IsOpenMap (Quotient.mk (orbitRelOn φ S)) := by
   -- The relation is the orbit relation of the restricted flow, acting on `S` by homeomorphisms.
   let : AddAction ℝ ↥S := (φ.restrict hS).toAddAction
-  have : ContinuousConstVAdd ℝ ↥S := ⟨fun t ↦ (φ.restrict hS).continuous_toFun t⟩
+  have := (φ.restrict hS).continuousVAdd
   have h : orbitRelOn φ S = AddAction.orbitRel ℝ ↥S := by
     ext x y
     refine (orbitRelOn_apply x y).trans (exists_congr fun t ↦ ?_)
     rw [← coe_restrict_apply φ hS, Subtype.coe_inj]
+    -- `t +ᵥ y` is `φ.restrict hS t y` by definition of `Flow.toAddAction`.
     rfl
   exact h ▸ isOpenMap_quotient_mk'_add
 

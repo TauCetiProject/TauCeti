@@ -192,8 +192,6 @@ theorem t2Space_connectingModuliSpace
   rcases (isConnectingTrajectory_val p₀.2).eq_comp_add_or_eq_of_tendsto (l := Ultrafilter.of atTop)
     fun z ↦ (h₃ z).mono_left (Ultrafilter.of_le _) with ⟨c, -, hc⟩ | h | h
   · exact ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c, fun z ↦ (hc z).symm⟩
-  all_goals
-    obtain ⟨s, t, hst⟩ := (isConnectingTrajectory_val p₀.1).exists_apply_ne_apply_zero hne
-    exact absurd ((h (s, t)).trans (h (0, t)).symm) hst
+  all_goals exact absurd h ((isConnectingTrajectory_val p₀.1).not_forall_eq_apply_snd hne)
 
 end TauCeti.SymplecticForm
