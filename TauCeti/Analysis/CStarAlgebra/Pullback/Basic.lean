@@ -38,6 +38,8 @@ homotopies of C⋆-algebras).
   projection is `ker ψ`, embedded by `b ↦ (0, b)`.
 * `TauCeti.CStarPullback.fstHom_surjective`, `quotientKerFstHomEquiv`: when `ψ` is surjective, the
   first projection is surjective, which gives the extension `0 → ker ψ → A ×_C B → A → 0`.
+* `TauCeti.CStarPullback.kerProd`, `kerProd_injective`, `exact_kerProd`: the inclusion of
+  `ker φ × ker ψ`, whose image is the kernel of `A ×_C B → C`.
 -/
 
 public section
@@ -370,9 +372,7 @@ variable (φ : A →⋆ₙₐ[ℂ] C) (ψ : B →⋆ₙₐ[ℂ] C)
 
 /-- The inclusion `b ↦ (0, b)` of `ker ψ` into the pullback. -/
 def inr : TwoSidedIdeal.ker ψ →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
-  lift φ ψ 0 (TwoSidedIdeal.ker ψ).starAlgHom <| by
-    ext b
-    simpa using ((TwoSidedIdeal.mem_ker ψ).mp b.property).symm
+  lift φ ψ 0 (TwoSidedIdeal.ker ψ).starAlgHom (by ext; simp)
 
 @[simp] theorem fst_inr_apply (b : TwoSidedIdeal.ker ψ) : (inr φ ψ b).fst = 0 := (rfl)
 
@@ -415,7 +415,47 @@ def equivKerFstHom : TwoSidedIdeal.ker ψ ≃⋆ₐ[ℂ] TwoSidedIdeal.ker (fstH
 @[simp] theorem coe_equivKerFstHom_symm_apply (x : TwoSidedIdeal.ker (fstHom φ ψ)) :
     ((equivKerFstHom φ ψ).symm x : B) = (x : CStarPullback φ ψ).snd := (rfl)
 
+/-- The inclusion `(a, b) ↦ (a, b)` of `ker φ × ker ψ` into the pullback. -/
+def kerProd : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ →⋆ₙₐ[ℂ] CStarPullback φ ψ :=
+  lift φ ψ ((TwoSidedIdeal.ker φ).starAlgHom.comp (NonUnitalStarAlgHom.fst ℂ _ _))
+    ((TwoSidedIdeal.ker ψ).starAlgHom.comp (NonUnitalStarAlgHom.snd ℂ _ _)) <|
+    NonUnitalStarAlgHom.ext fun x ↦ by
+      simp [(TwoSidedIdeal.mem_ker φ).1 x.1.property, (TwoSidedIdeal.mem_ker ψ).1 x.2.property]
+
+@[simp] theorem fst_kerProd_apply (x : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
+    (kerProd φ ψ x).fst = x.1 := by simp [kerProd]
+
+@[simp] theorem snd_kerProd_apply (x : TwoSidedIdeal.ker φ × TwoSidedIdeal.ker ψ) :
+    (kerProd φ ψ x).snd = x.2 := by simp [kerProd]
+
+@[simp] theorem fstHom_comp_kerProd :
+    (fstHom φ ψ).comp (kerProd φ ψ) = (TwoSidedIdeal.ker φ).starAlgHom.comp (.fst ℂ _ _) :=
+  fstHom_comp_lift _ _ _
+
+@[simp] theorem sndHom_comp_kerProd :
+    (sndHom φ ψ).comp (kerProd φ ψ) = (TwoSidedIdeal.ker ψ).starAlgHom.comp (.snd ℂ _ _) :=
+  sndHom_comp_lift _ _ _
+
+theorem kerProd_injective : Function.Injective (kerProd φ ψ) := fun x y h ↦
+  Prod.ext (Subtype.ext (by simpa using congrArg fst h))
+    (Subtype.ext (by simpa using congrArg snd h))
+
+/-- The sequence `ker φ × ker ψ → A ×_C B → C` is exact. When `φ` and `ψ` are surjective, it is an
+extension of `C`. -/
+theorem exact_kerProd : Function.Exact (kerProd φ ψ) (φ.comp (fstHom φ ψ)) := fun x ↦ by
+  refine ⟨fun hx ↦ ?_, ?_⟩
+  · have hx₁ : φ x.fst = 0 := by simpa using hx
+    exact ⟨(⟨x.fst, (TwoSidedIdeal.mem_ker φ).2 hx₁⟩,
+      ⟨x.snd, (TwoSidedIdeal.mem_ker ψ).2 (x.condition ▸ hx₁)⟩), ext (by simp) (by simp)⟩
+  · rintro ⟨y, rfl⟩
+    simpa using (TwoSidedIdeal.mem_ker φ).1 y.1.property
+
 variable {ψ}
+
+variable {φ} (ψ) in
+/-- When `φ` is surjective, so is the second projection of the pullback. -/
+theorem sndHom_surjective (hφ : Function.Surjective φ) : Function.Surjective (sndHom φ ψ) :=
+  fun b => let ⟨a, ha⟩ := hφ (ψ b); ⟨mk φ ψ a b ha, rfl⟩
 
 /-- When `ψ` is surjective, so is the first projection of the pullback. -/
 theorem fstHom_surjective (hψ : Function.Surjective ψ) : Function.Surjective (fstHom φ ψ) :=
