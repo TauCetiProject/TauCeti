@@ -67,8 +67,8 @@ theorem eq_poissonMeasure_iff_integral_stein (μ : Measure ℕ) [IsProbabilityMe
     have hb (g : ℕ → ℕ) : ∀ᵐ k ∂poissonMeasure r, ‖f (g k)‖ ≤ C :=
       ae_of_all _ fun k ↦ by simpa using hC (g k)
     rw [integral_sub ((integrable_const _).mul_bdd (by fun_prop) (hb (· + 1)))
-      (hk.mul_bdd (by fun_prop) (hb (fun k ↦ k))), integral_const_mul,
-      integral_natCast_mul_poissonMeasure, sub_self]
+      (hk.mul_bdd (by fun_prop) (hb (fun k ↦ k))), integral_const_mul]
+    simpa [sub_eq_zero] using (integral_natCast_smul_poissonMeasure r f).symm
   · intro h
     apply (eq_poissonMeasure_iff_singleton_recurrence μ r).2
     intro j

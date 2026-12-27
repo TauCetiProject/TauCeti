@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gaussian.Stein.IndependentSum
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.Gaussian.Stein.SizeBias
 import TauCeti.Probability.Distributions.PoissonBinomial.SizeBias
+import TauCeti.Probability.Moments.Variance
 
 /-!
 # Normal approximation of sums of independent Bernoulli variables in `W₁`
@@ -27,8 +28,8 @@ The bound `W₁(law of ∑ Xᵢ, γ) ≤ 2 ∑ E Xᵢ² · E|Xᵢ| + ∑ E|Xᵢ|
 
 A second bound comes from the size-bias coupling that replaces one variable, chosen with
 probability proportional to `pᵢ`, by `1`
-(`TauCeti.Probability.integral_sum_mul_comp_sum_of_hasLaw_bernoulliMeasure`). It moves the sum by
-`1 - Bᵢ`, and `TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias` gives
+(`ProbabilityTheory.iIndepFun.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure`). It moves
+the sum by `1 - Bᵢ`, and `TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias` gives
 `√(2/π) σ⁻² √(∑ pᵢ³ qᵢ) + σ⁻¹`. For a common `p` this is `(1 + √(2/π) p) / √(n p q)`, smaller than
 the first bound exactly when `2 q > √(2/π)`, that is for `p` below about `0.6`.
 
@@ -134,20 +135,6 @@ theorem wassersteinEDist_map_sum_bernoulli_const_le [Nonempty ι] {p : unitInter
   have := Real.sqrt_pos.2 hv
   field_simp
 
-/-- The variance of a linear combination of independent Bernoulli variables. -/
-private theorem variance_sum_mul_of_hasLaw_bernoulliMeasure {p : ι → unitInterval}
-    {B : ι → Ω → ℝ} (hindep : iIndepFun B P) (hB : ∀ i, HasLaw (B i) Ber(1, 0, p i) P)
-    (hL : ∀ i, MemLp (B i) 2 P) (c : ι → ℝ) :
-    variance (fun ω => ∑ i, c i * B i ω) P = ∑ i, c i ^ 2 * (p i * (1 - p i)) := by
-  have h := IndepFun.variance_sum (s := Finset.univ) (X := fun i ω => c i * B i ω)
-    (fun i _ => (hL i).const_mul (c i)) fun i _ j _ hij =>
-      (hindep.indepFun hij).comp (measurable_const_mul (c i)) (measurable_const_mul (c j))
-  simp only [variance_const_mul, variance_of_hasLaw_bernoulliMeasure (hB _)] at h
-  rw [← h]
-  congr 1
-  ext ω
-  simp
-
 /-- **Centred Bernoulli variables, through the size-bias coupling.** Let the `Bᵢ` be independent
 Bernoulli variables with success probabilities `pᵢ`, write `qᵢ = 1 - pᵢ`, and let
 `σ² = ∑ pᵢ qᵢ`, the variance of `∑ Bᵢ`, be positive. Then the law of the standardised sum
@@ -175,6 +162,10 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
   have hmean : ∫ ω, ∑ i, B i ω ∂P = ∑ i, (p i : ℝ) := by
     rw [integral_finsetSum _ fun i _ => (hL i).integrable one_le_two]
     exact Finset.sum_congr rfl fun i _ => integral_of_hasLaw_bernoulliMeasure (hB i)
+  have hvar (c : ι → ℝ) :
+      variance (fun ω => ∑ i, c i * B i ω) P = ∑ i, c i ^ 2 * (p i * (1 - p i)) := by
+    simpa only [variance_of_hasLaw_bernoulliMeasure (hB _)] using
+      variance_weighted_coordinate_sum c (fun i _ => hL i) fun i _ j _ hij => hindep.indepFun hij
   -- replacing `Bᵢ` by `1` moves the sum by `1 - Bᵢ`
   have hinc (i : ι) (ω : Ω) : ∑ j, B j ω - B i ω + 1 - ∑ j, B j ω = 1 - B i ω := by ring
   have hsqi (i : ι) : ∫ ω, (1 - B i ω) ^ 2 ∂P = (1 - p i : ℝ) := by
@@ -185,14 +176,14 @@ theorem wassersteinEDist_map_sum_bernoulli_le_sqrt_add {p : ι → unitInterval}
   have key := wassersteinEDist_le_of_sum_sizeBias (a := fun i => (p i : ℝ))
     (Xs := fun i ω => ∑ j, B j ω - B i ω + 1) hS (fun i => unitInterval.nonneg _)
     (fun i => by simpa only [hinc] using! (memLp_const (1 : ℝ)).sub (hL i)) hs
-    (by simpa [hsq] using variance_sum_mul_of_hasLaw_bernoulliMeasure hindep hB hL 1) fun f =>
-      integral_sum_mul_comp_sum_of_hasLaw_bernoulliMeasure hindep hB f.continuous.measurable
+    (by simpa [hsq] using hvar 1) fun f =>
+      hindep.integral_sum_smul_comp_sum_of_hasLaw_bernoulliMeasure hB f
   have hV : variance (fun ω => ∑ i, (p i : ℝ) * (1 - B i ω)) P =
       ∑ i, (p i : ℝ) ^ 3 * (1 - p i) := by
     simp only [mul_sub, mul_one, Finset.sum_sub_distrib]
     rw [variance_const_sub (Finset.aestronglyMeasurable_fun_sum _ fun i _ =>
         (hL i).aestronglyMeasurable.const_mul _),
-      variance_sum_mul_of_hasLaw_bernoulliMeasure hindep hB hL, ← Finset.sum_sub_distrib]
+      hvar, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
   simp only [hinc, hV, hsqi, hmean, hsq] at key
   refine key.trans_eq (congrArg ENNReal.ofReal ?_)

@@ -26,7 +26,8 @@ law in `W₁` as `r → ∞`.
 
 * `ProbabilityTheory.HasLaw.wassersteinEDist_map_sub_div_sqrt_poissonMeasure_le`: the bound
   `1 / √r`.
-* `TauCeti.Probability.tendsto_wassersteinEDist_poissonMeasure_gaussianReal`: the convergence.
+* `TauCeti.Probability.tendsto_wassersteinEDist_map_sub_div_sqrt_poissonMeasure_gaussianReal`: the
+  convergence.
 
 ## References
 
@@ -56,7 +57,7 @@ theorem ProbabilityTheory.HasLaw.wassersteinEDist_map_sub_div_sqrt_poissonMeasur
     rw [← Function.comp_def (f := fun x => x * f x), ← Function.comp_def (f := fun x => f (x + 1)),
       hX.integral_comp (by fun_prop), hX.integral_comp (by fun_prop),
       integral_map (by fun_prop) (by fun_prop), integral_map (by fun_prop) (by fun_prop)]
-    simpa using TauCeti.Probability.integral_natCast_mul_poissonMeasure r fun n => f n
+    simpa using TauCeti.Probability.integral_natCast_smul_poissonMeasure r fun n => f n
   have key := TauCeti.Probability.wassersteinEDist_le_of_sum_sizeBias (ι := Unit)
     (Xs := fun _ ω => X ω + 1) (a := fun _ => (r : ℝ)) hX.aemeasurable (fun _ => hr'.le)
     (fun _ => by simpa using memLp_const (1 : ℝ)) hs
@@ -75,7 +76,7 @@ namespace TauCeti.Probability
 
 /-- **Convergence of standardized Poisson laws.** As the rate `r` tends to infinity, the law of
 `(X - r) / √r` for `X` Poisson of rate `r` converges to the standard normal law in `W₁`. -/
-theorem tendsto_wassersteinEDist_poissonMeasure_gaussianReal :
+theorem tendsto_wassersteinEDist_map_sub_div_sqrt_poissonMeasure_gaussianReal :
     Tendsto (fun r : ℝ≥0 => wassersteinEDist 1
       ((poissonMeasure r).map fun n : ℕ => ((n : ℝ) - r) / √r) (gaussianReal 0 1))
       atTop (𝓝 0) := by

@@ -11,7 +11,9 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
-import TauCeti.MeasureTheory.Measure.Weighted
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Topology.Algebra.Order.Group
 
@@ -302,64 +304,45 @@ section Mixture
 
 variable {ι : Type*} [Fintype ι] {X : Ω → ℝ} {Xs : ι → Ω → ℝ} {a : ι → ℝ}
 
-/-- The law on `ι` with weights `aᵢ / ∑ⱼ aⱼ`, the law of the index of the variable `Xsᵢ` that is
-used as the size-biased partner of `X`. -/
-private noncomputable def indexLaw [MeasurableSpace ι] (a : ι → ℝ) : Measure ι :=
-  Measure.count.weighted fun i => (a i).toNNReal
-
 variable [MeasurableSpace ι] [MeasurableSingletonClass ι]
 
-private theorem lintegral_count_toNNReal (ha : ∀ i, 0 ≤ a i) :
-    ∫⁻ i, ((a i).toNNReal : ENNReal) ∂Measure.count = ENNReal.ofReal (∑ i, a i) := by
-  rw [lintegral_count, tsum_fintype, ENNReal.ofReal_sum_of_nonneg fun i _ => ha i]
-  rfl
-
-private theorem isProbabilityMeasure_indexLaw (ha : ∀ i, 0 ≤ a i) (hpos : 0 < ∑ i, a i) :
-    IsProbabilityMeasure (indexLaw a) := by
-  rw [indexLaw, Measure.isProbabilityMeasure_weighted_iff, lintegral_count_toNNReal ha]
-  exact ⟨ENNReal.ofReal_pos.2 hpos, ENNReal.ofReal_ne_top⟩
-
-private theorem integral_indexLaw (ha : ∀ i, 0 ≤ a i) (g : ι → ℝ) :
-    ∫ i, g i ∂indexLaw a = (∑ i, a i * g i) / ∑ i, a i := by
-  rw [indexLaw, Measure.integral_weighted (by fun_prop), lintegral_count_toNNReal ha,
-    ENNReal.toReal_ofReal (Finset.sum_nonneg fun i _ => ha i), integral_fintype .of_finite,
-    smul_eq_mul, div_eq_inv_mul]
-  simp [NNReal.smul_def, ha]
-
-/-- The mean of a function on `Ω × ι` under the product of `P` and `indexLaw a`. -/
-private theorem integral_prod_indexLaw [IsProbabilityMeasure P]
+/-- The mean of a function on `Ω × ι` under the product of `P` and the law on `ι` with weights
+`aᵢ / ∑ⱼ aⱼ`, the law of the index of the variable `Xsᵢ` that is used as the size-biased partner
+of `X`. -/
+private theorem integral_prod_finiteBoltzmannMeasure_univ [IsProbabilityMeasure P]
     (ha : ∀ i, 0 ≤ a i) {g : Ω × ι → ℝ}
-    (hg : Integrable g (P.prod (indexLaw a))) :
-    ∫ z, g z ∂P.prod (indexLaw a) = (∑ i, a i * ∫ ω, g (ω, i) ∂P) / ∑ i, a i := by
-  rw [integral_prod_symm _ hg, integral_indexLaw ha]
-
-omit [Fintype ι] in
-/-- For a finite measure on a finite type `ι`, a measurable function on `Ω × ι` with integrable
-sections is integrable. -/
-private theorem integrable_prod_of_finite [Finite ι] [IsProbabilityMeasure P] {ν : Measure ι}
-    [IsFiniteMeasure ν] {g : Ω × ι → ℝ} (hg : Measurable g)
-    (hi : ∀ i, Integrable (fun ω => g (ω, i)) P) : Integrable g (P.prod ν) :=
-  (integrable_prod_iff' hg.aestronglyMeasurable).2 ⟨.of_forall hi, .of_finite⟩
+    (hg : Integrable g (P.prod (finiteBoltzmannMeasure Set.finite_univ a))) :
+    ∫ z, g z ∂P.prod (finiteBoltzmannMeasure Set.finite_univ a) =
+      (∑ i, a i * ∫ ω, g (ω, i) ∂P) / ∑ i, a i := by
+  rw [integral_prod_symm _ hg, integral_finiteBoltzmannMeasure _ fun i _ => ha i]
+  simp [Finset.sum_div, div_mul_eq_mul_div]
 
 /-- Given the first coordinate, the conditional mean of the increment `Xsᵢ ω - X ω` over the
-product of `P` and `indexLaw a` is its mean over the index `i`. -/
-private theorem condExp_prod_indexLaw_sub [IsProbabilityMeasure P]
-    [IsProbabilityMeasure (indexLaw a)] (hX : Measurable X) (hXs : ∀ i, Measurable (Xs i))
-    (ha : ∀ i, 0 ≤ a i)
-    (hD : MemLp (fun z : Ω × ι => Xs z.2 z.1 - X z.1) 2 (P.prod (indexLaw a))) :
-    (P.prod (indexLaw a))[fun z => Xs z.2 z.1 - X z.1 |
-        MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance] =ᵐ[P.prod (indexLaw a)]
+product of `P` and the law on `ι` with weights `aᵢ / ∑ⱼ aⱼ` is its mean over the index `i`. -/
+private theorem condExp_prod_finiteBoltzmannMeasure_univ_sub [IsProbabilityMeasure P]
+    [IsProbabilityMeasure (finiteBoltzmannMeasure Set.finite_univ a)] (hX : Measurable X)
+    (hXs : ∀ i, Measurable (Xs i)) (ha : ∀ i, 0 ≤ a i)
+    (hD : ∀ i, Integrable (fun ω => Xs i ω - X ω) P) :
+    (P.prod (finiteBoltzmannMeasure Set.finite_univ a))[fun z => Xs z.2 z.1 - X z.1 |
+        MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance]
+      =ᵐ[P.prod (finiteBoltzmannMeasure Set.finite_univ a)]
       fun z => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1) := by
   have hind : Indep (MeasurableSpace.comap (Prod.snd : Ω × ι → ι) inferInstance)
-      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance) (P.prod (indexLaw a)) :=
+      (MeasurableSpace.comap (Prod.fst : Ω × ι → Ω) inferInstance)
+      (P.prod (finiteBoltzmannMeasure Set.finite_univ a)) :=
     (IndepFun_iff_Indep _ _ _).1 (indepFun_prod measurable_id measurable_id).symm
-  have hDm : Measurable fun z : Ω × ι => Xs z.2 z.1 - X z.1 :=
-    (measurable_from_prod_countable_left hXs).sub (hX.comp measurable_fst)
-  refine (condExp_comp_prodMk_ae_eq_integral_of_indep measurable_fst.comap_le
-    (comap_measurable Prod.fst) measurable_snd hind (f := fun z => Xs z.2 z.1 - X z.1)
-    hDm.stronglyMeasurable (hD.integrable one_le_two)).trans (.of_forall fun z => ?_)
-  simp only [Measure.map_snd_prod, measure_univ, one_smul]
-  rw [integral_indexLaw ha, div_eq_inv_mul]
+  refine (condExp_eval_ae_eq_sum_of_indep measurable_fst.comap_le measurable_snd hind
+    (h := fun i z => Xs i z.1 - X z.1)
+    (fun i => (((hXs i).sub hX).comp (comap_measurable Prod.fst)).stronglyMeasurable)
+    fun i => (hD i).comp_fst _).trans (.of_forall fun z => ?_)
+  have hw (i : ι) : (P.prod (finiteBoltzmannMeasure Set.finite_univ a)).real
+      (Prod.snd ⁻¹' {i}) = a i / ∑ j, a j := by
+    rw [measurePreserving_snd.measureReal_preimage (measurableSet_singleton i).nullMeasurableSet,
+      measureReal_def, finiteBoltzmannMeasure_singleton _ _ (Set.mem_univ i),
+      Set.Finite.toFinset_univ,
+      ENNReal.toReal_ofReal (div_nonneg (ha i) (Finset.sum_nonneg fun j _ => ha j))]
+  simp only [hw, smul_eq_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- The mixture bound for measurable variables: apply `wassersteinEDist_le_of_sizeBias` on
 `Ω × ι` to `X` and `(ω, i) ↦ Xsᵢ ω`, conditioning on the first coordinate. -/
@@ -372,33 +355,33 @@ private theorem wassersteinEDist_le_of_sum_sizeBias_of_measurable [IsProbability
     wassersteinEDist 1 (P.map fun ω => (X ω - P[X]) / s) (gaussianReal 0 1) ≤
       ENNReal.ofReal (√(2 / π) * √(variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P) / s ^ 2 +
         (∑ i, a i * ∫ ω, (Xs i ω - X ω) ^ 2 ∂P) / s ^ 3) := by
-  have hν := isProbabilityMeasure_indexLaw ha hpos
-  set Q := P.prod (indexLaw a) with hQ
+  have hν := isProbabilityMeasure_finiteBoltzmannMeasure Set.finite_univ (fun i _ => ha i)
+    (by simpa using hpos)
+  set Q := P.prod (finiteBoltzmannMeasure Set.finite_univ a) with hQ
   have hfst : MeasurePreserving (Prod.fst : Ω × ι → Ω) Q P := measurePreserving_fst
-  have hXsm : Measurable fun z : Ω × ι => Xs z.2 z.1 := measurable_from_prod_countable_left hXs
-  have hDm : Measurable fun z : Ω × ι => Xs z.2 z.1 - X z.1 := hXsm.sub (hX.comp measurable_fst)
-  have hDsq : Integrable (fun z : Ω × ι => (Xs z.2 z.1 - X z.1) ^ 2) Q :=
-    integrable_prod_of_finite (hDm.pow_const 2) fun i => (hD i).integrable_sq
   have hD2 : MemLp (fun z : Ω × ι => Xs z.2 z.1 - X z.1) 2 Q :=
-    (memLp_two_iff_integrable_sq hDm.aestronglyMeasurable).2 hDsq
+    memLp_eval_of_finite (h := fun i z => Xs i z.1 - X z.1) measurable_snd.aemeasurable
+      fun i => (hD i).comp_fst _
   have hQ1 (g : Ω → ℝ) : ∫ z, g z.1 ∂Q = ∫ ω, g ω ∂P := by simp [hQ, integral_fun_fst]
-  have hcond := condExp_prod_indexLaw_sub hX hXs ha hD2
+  have hcond := condExp_prod_finiteBoltzmannMeasure_univ_sub hX hXs ha
+    fun i => (hD i).integrable one_le_two
   have key := wassersteinEDist_le_of_sizeBias (P := Q) measurable_fst.comap_le
     (X := fun z => X z.1) (Xs := fun z => Xs z.2 z.1) (hX.comp (comap_measurable Prod.fst))
     hD2 hs ((hfst.variance_fun_comp hX.aemeasurable).trans hvar) fun f => by
-      rw [hQ1 fun ω => X ω * f (X ω), hsb, hQ1 X, hmean, integral_prod_indexLaw ha
-        (g := fun z => f (Xs z.2 z.1))
-        (integrable_prod_of_finite (f.continuous.measurable.comp hXsm) fun i => .of_bound
-          (f.continuous.measurable.comp (hXs i)).aestronglyMeasurable ‖f‖
-            (.of_forall fun ω => f.norm_coe_le_norm _)), mul_div_cancel₀ _ hpos.ne']
+      rw [hQ1 fun ω => X ω * f (X ω), hsb, hQ1 X, hmean,
+        integral_prod_finiteBoltzmannMeasure_univ ha (g := fun z => f (Xs z.2 z.1))
+          (.of_bound (f.continuous.measurable.comp
+            (measurable_from_prod_countable_left hXs)).aestronglyMeasurable ‖f‖
+            (.of_forall fun z => f.norm_coe_le_norm _)), mul_div_cancel₀ _ hpos.ne']
   have hlaw : Q.map (fun z => (X z.1 - P[X]) / s) = P.map fun ω => (X ω - P[X]) / s := by
     rw [← hfst.map_eq, Measure.map_map (by fun_prop) measurable_fst]
     rfl
   have hV : variance (fun z : Ω × ι => (∑ i, a i)⁻¹ * ∑ i, a i * (Xs i z.1 - X z.1)) Q =
       (∑ i, a i)⁻¹ ^ 2 * variance (fun ω => ∑ i, a i * (Xs i ω - X ω)) P := by
     rw [variance_const_mul, ← hfst.variance_fun_comp (by fun_prop)]
-  rw [hQ1 X, hlaw, variance_congr hcond, hV, integral_prod_indexLaw ha hDsq, hmean,
-    abs_of_pos hpos, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hpos.le)] at key
+  rw [hQ1 X, hlaw, variance_congr hcond, hV,
+    integral_prod_finiteBoltzmannMeasure_univ ha hD2.integrable_sq, hmean, abs_of_pos hpos,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (inv_nonneg.2 hpos.le)] at key
   rw [hmean]
   refine key.trans_eq (congrArg ENNReal.ofReal ?_)
   field_simp
