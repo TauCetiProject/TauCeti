@@ -22,7 +22,7 @@ the class of an invertible multiplier to zero.
 
 * `TauCeti.CoronaAlgebra.indexMap`: the index map of the corona extension.
 * `TauCeti.CoronaAlgebra.exponentialMap`: the exponential map of the corona extension.
-* `TauCeti.CoronaAlgebra.indexMap_ofUnits_map_mk`: invertible multipliers have index zero.
+* `TauCeti.CoronaAlgebra.indexMap_ofUnits_map_mk_eq_zero`: invertible multipliers have index zero.
 
 ## References
 
@@ -46,20 +46,20 @@ variable (B) in
 /-- The **index map of the corona extension** `0 → B → 𝓜(ℂ, B) → 𝓜(ℂ, B) ⧸ B → 0`, a homomorphism
 `K₁(𝓜(ℂ, B) ⧸ B) → K₀(B)`. -/
 def indexMap : Additive (UnitizationKOne ℂ (CoronaAlgebra B)) →+ UnitizationKZero ℂ B :=
-  UnitizationKOne.indexMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal B)) coe_injective
+  UnitizationKOne.indexMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal ℂ B)) coe_injective
     (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)
 
 variable (B) in
 /-- The **exponential map of the corona extension** `0 → B → 𝓜(ℂ, B) → 𝓜(ℂ, B) ⧸ B → 0`, a
 homomorphism `K₀(𝓜(ℂ, B) ⧸ B) → K₁(B)`. -/
 def exponentialMap : UnitizationKZero ℂ (CoronaAlgebra B) →+ Additive (UnitizationKOne ℂ B) :=
-  UnitizationKZero.exponentialMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal B))
+  UnitizationKZero.exponentialMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal ℂ B))
     coe_injective (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)
 
 /-- The index map of the corona extension is the general index map
 `TauCeti.UnitizationKOne.indexMap` of the exact sequence `0 → B → 𝓜(ℂ, B) → 𝓜(ℂ, B) ⧸ B → 0`. -/
 theorem indexMap_def :
-    indexMap B = UnitizationKOne.indexMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal B))
+    indexMap B = UnitizationKOne.indexMap (coeHom (𝕜 := ℂ)) (mkStarAlgHom (coeTwoSidedIdeal ℂ B))
       coe_injective (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B) :=
   (rfl)
 
@@ -68,14 +68,14 @@ theorem indexMap_def :
 `0 → B → 𝓜(ℂ, B) → 𝓜(ℂ, B) ⧸ B → 0`. -/
 theorem exponentialMap_def :
     exponentialMap B = UnitizationKZero.exponentialMap (coeHom (𝕜 := ℂ))
-      (mkStarAlgHom (coeTwoSidedIdeal B)) coe_injective (mkStarAlgHom_surjective _)
+      (mkStarAlgHom (coeTwoSidedIdeal ℂ B)) coe_injective (mkStarAlgHom_surjective _)
       (exact_coeHom_mkStarAlgHom B) :=
   (rfl)
 
 /-- The class in the corona algebra of an invertible multiplier has index zero. -/
-theorem indexMap_ofUnits_map_mk (u : 𝓜(ℂ, B)ˣ) :
+theorem indexMap_ofUnits_map_mk_eq_zero (u : 𝓜(ℂ, B)ˣ) :
     indexMap B (.ofMul (UnitizationKOne.ofUnits ℂ _
-      (Units.map (mkUnitalStarAlgHom (coeTwoSidedIdeal B)) u))) = 0 := by
+      (Units.map (mkUnitalStarAlgHom (coeTwoSidedIdeal ℂ B)) u))) = 0 := by
   rw [← UnitizationKOne.map_ofUnits, toNonUnitalStarAlgHom_mkUnitalStarAlgHom]
   exact DFunLike.congr_fun (UnitizationKOne.indexMap_comp_map_eq_zero coe_injective
     (mkStarAlgHom_surjective _) (exact_coeHom_mkStarAlgHom B)) _

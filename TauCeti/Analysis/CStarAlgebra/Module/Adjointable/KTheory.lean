@@ -22,8 +22,8 @@ adjointable operators on `F` vanish, by the Eilenberg swindle. The countable amp
 `φ_* = id + φ_*` on K-theory.
 
 This applies to `F = ℓ²(ℕ, E)` for every Hilbert module `E`, because
-`ℓ²(ℕ, ℓ²(ℕ, E)) ≅ ℓ²(ℕ, E)`; in particular to the standard module `H_A = ℓ²(ℕ, A)`. No
-completeness or countable generation is assumed.
+`ℓ²(ℕ, ℓ²(ℕ, E)) ≅ ℓ²(ℕ, E)` (`TauCeti.hilbertSum.natUnitary`); in particular to the standard module
+`H_A = ℓ²(ℕ, A)`. No completeness or countable generation is assumed.
 
 ## Main statements
 
@@ -32,7 +32,6 @@ completeness or countable generation is assumed.
   `TauCeti.UnitizationKZero.subsingleton_adjointableMap`: `K₀(L(F)) = 0`.
 * `TauCeti.AlgebraicK1.subsingleton_adjointableMap`,
   `TauCeti.UnitizationKOne.subsingleton_adjointableMap`: `K₁(L(F)) = 0`.
-* `TauCeti.hilbertSum.natUnitary`: the unitary `ℓ²(ℕ, ℓ²(ℕ, E)) ≅ ℓ²(ℕ, E)`.
 
 ## References
 
@@ -116,15 +115,6 @@ end Swindle
 section HilbertSum
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
-
-variable (A E) in
-/-- The Hilbert direct sum of countably many copies of `ℓ²(ℕ, E)` is `ℓ²(ℕ, E)`, through the pairing
-function `ℕ × ℕ ≃ ℕ`. -/
-def hilbertSum.natUnitary :
-    CStarModuleUnitary A (hilbertSum A fun _ : ℕ ↦ hilbertSum A fun _ : ℕ ↦ E)
-      (hilbertSum A fun _ : ℕ ↦ E) :=
-  (sigmaUnitary A fun _ _ : ℕ ↦ E).symm.trans
-    (reindex A (fun _ : Σ _ : ℕ, ℕ ↦ E) ((Equiv.sigmaEquivProd ℕ ℕ).trans Nat.pairEquiv))
 
 /-- `K₀(L(ℓ²(ℕ, E))) = 0`. -/
 instance UnitizationKZero.subsingleton_adjointableMap_hilbertSum :

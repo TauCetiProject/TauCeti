@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Module.HilbertSum
-import Mathlib.Algebra.Star.Orthogonal
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Algebra.Star.Projection.Add
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 
 /-!
 # Internal Hilbert direct sums
@@ -44,6 +44,17 @@ variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
   {V : ∀ i, AdjointableMap A (E i) F}
 
+omit [StarOrderedRing A] in
+/-- For adjointable isometries `V i : E i → F` with pairwise orthogonal ranges, `(V j)* (V i x)` is
+the `j`-th coordinate of the family with the single entry `x` at `i`. -/
+private theorem AdjointableMap.adjoint_apply_apply_eq_single [DecidableEq ι]
+    (hV : ∀ i, (V i).adjoint.comp (V i) = .id A (E i))
+    (hV' : Pairwise fun i j ↦ (V i).adjoint.comp (V j) = 0) (i j : ι) (x : E i) :
+    (V j).adjoint (V i x) = (Pi.single i x : ∀ j, E j) j := by
+  obtain rfl | hij := eq_or_ne j i
+  · simpa using DFunLike.congr_fun (hV j) x
+  · simpa [hij] using DFunLike.congr_fun (hV' hij) x
+
 /-- Let `V i : E i → F` be adjointable isometries with pairwise orthogonal ranges which together
 span a dense subspace. Then every `y` is the sum of its components `V i ((V i)* y)`. -/
 theorem AdjointableMap.hasSum_apply_adjoint_apply
@@ -54,9 +65,7 @@ theorem AdjointableMap.hasSum_apply_adjoint_apply
   let P (s : Finset ι) : AdjointableMap A F F := ∑ i ∈ s, (V i).comp (V i).adjoint
   have hp i := AdjointableMap.isStarProjection_self_comp_adjoint_of_adjoint_comp_self_eq_id (hV i)
   have hP (s : Finset ι) : IsStarProjection (P s) := by
-    refine IsStarProjection.sum (fun i _ ↦ hp i) fun i _ j _ hij ↦
-      ((hp i).isSelfAdjoint.isStarOrtho_iff_mul_eq_zero (hp j).isSelfAdjoint).mpr <|
-        AdjointableMap.ext fun x ↦ ?_
+    refine .sum_of_mul_eq_zero (fun i _ ↦ hp i) fun i _ j _ hij ↦ AdjointableMap.ext fun x ↦ ?_
     simpa [AdjointableMap.mul_def] using
       congrArg (V i) (DFunLike.congr_fun (hV' hij) ((V j).adjoint x))
   have hPV (y : F) (hy : y ∈ Submodule.span ℂ (⋃ i, Set.range (V i))) :
@@ -64,9 +73,11 @@ theorem AdjointableMap.hasSum_apply_adjoint_apply
     induction hy using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨j, x, rfl⟩ := Set.mem_iUnion.mp hx
+      classical
+      simp only [adjoint_apply_apply_eq_single hV hV']
       convert hasSum_single j fun i hi ↦ ?_ using 1
-      · simpa using (congrArg (V j) (DFunLike.congr_fun (hV j) x)).symm
-      · simpa using congrArg (V i) (DFunLike.congr_fun (hV' hi) x)
+      · simp
+      · simp [hi]
     | zero => simp
     | add _ _ _ _ hu hv => simpa using hu.add hv
     | smul c _ _ hu => simpa using hu.const_smul c
@@ -110,9 +121,7 @@ noncomputable def hilbertSum.unitaryOfOrthogonal
   .ofSurjective U (LinearMap.range_eq_top.mp <| by
     classical
     refine eq_top_of_isClosed_of_single_mem hc fun i x ↦ ⟨V i x, hilbertSum.ext fun j ↦ ?_⟩
-    obtain rfl | hij := eq_or_ne j i
-    · simpa [U] using DFunLike.congr_fun (hV j) x
-    · simpa [U, hij] using DFunLike.congr_fun (hV' hij) x) hU
+    simp [U, AdjointableMap.adjoint_apply_apply_eq_single hV hV']) hU
 
 @[simp]
 theorem hilbertSum.unitaryOfOrthogonal_apply (hV : ∀ i, (V i).adjoint.comp (V i) = .id A (E i))
@@ -127,12 +136,8 @@ theorem hilbertSum.unitaryOfOrthogonal_symm_single [DecidableEq ι]
     (hV' : Pairwise fun i j ↦ (V i).adjoint.comp (V j) = 0)
     (hd : Dense (Submodule.span ℂ (⋃ i, Set.range (V i)) : Set F)) (i : ι) (x : E i) :
     (unitaryOfOrthogonal hV hV' hd).symm (single A E i x) = V i x := by
-  have h : hilbertSum.unitaryOfOrthogonal hV hV' hd (V i x) = hilbertSum.single A E i x := by
-    refine hilbertSum.ext fun j ↦ ?_
-    rw [hilbertSum.unitaryOfOrthogonal_apply]
-    obtain rfl | hij := eq_or_ne j i
-    · simpa using DFunLike.congr_fun (hV j) x
-    · simpa [hij] using DFunLike.congr_fun (hV' hij) x
+  have h : hilbertSum.unitaryOfOrthogonal hV hV' hd (V i x) = hilbertSum.single A E i x :=
+    hilbertSum.ext fun j ↦ by simp [AdjointableMap.adjoint_apply_apply_eq_single hV hV']
   rw [← h, CStarModuleUnitary.symm_apply_apply]
 
 end TauCeti

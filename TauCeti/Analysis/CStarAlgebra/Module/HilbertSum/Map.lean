@@ -23,6 +23,8 @@ type.
   unitary.
 * `TauCeti.hilbertSum.sigmaUnitary A E`: the Hilbert direct sum over a sigma type is the
   iterated Hilbert direct sum.
+* `TauCeti.hilbertSum.natUnitary A E`: the unitary `ℓ²(ℕ, ℓ²(ℕ, E)) ≅ ℓ²(ℕ, E)` of the pairing
+  function `ℕ × ℕ ≃ ℕ`.
 * `TauCeti.hilbertSum.ampliationStarAlgHom A ι E`: the ampliation `T ↦ ⊕_{i : ι} T` of the
   adjointable endomorphisms of a module to the Hilbert direct sum of copies of it, as a unital star
   homomorphism.
@@ -270,6 +272,37 @@ theorem sigmaUnitary_symm_apply (y : hilbertSum A fun i ↦ hilbertSum A (E i)) 
   rw [← sigmaUnitary_apply, CStarModuleUnitary.apply_symm_apply]
 
 end Sigma
+
+/-! ### Countable sums of countable sums -/
+
+section Nat
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+
+variable (A E) in
+/-- The Hilbert direct sum of countably many copies of `ℓ²(ℕ, E)` is `ℓ²(ℕ, E)`, through the pairing
+function `ℕ × ℕ ≃ ℕ`. -/
+noncomputable def natUnitary :
+    CStarModuleUnitary A (hilbertSum A fun _ : ℕ ↦ hilbertSum A fun _ : ℕ ↦ E)
+      (hilbertSum A fun _ : ℕ ↦ E) :=
+  (sigmaUnitary A fun _ _ : ℕ ↦ E).symm.trans
+    (reindex A (fun _ : Σ _ : ℕ, ℕ ↦ E) ((Equiv.sigmaEquivProd ℕ ℕ).trans Nat.pairEquiv))
+
+/-- The coordinate of `natUnitary A E x` at `n` is that of `x` at the two components of
+`n.unpair`. -/
+@[simp]
+theorem natUnitary_apply (x : hilbertSum A fun _ : ℕ ↦ hilbertSum A fun _ : ℕ ↦ E) (n : ℕ) :
+    natUnitary A E x n = x n.unpair.1 n.unpair.2 := by
+  simp [natUnitary]
+
+/-- The coordinate of `(natUnitary A E).symm y` at `m` and `n` is that of `y` at `Nat.pair m n`. -/
+@[simp]
+theorem natUnitary_symm_apply (y : hilbertSum A fun _ : ℕ ↦ E) (m n : ℕ) :
+    (natUnitary A E).symm y m n = y (Nat.pair m n) := by
+  obtain ⟨x, rfl⟩ := (natUnitary A E).surjective y
+  simp
+
+end Nat
 
 /-! ### Ampliations -/
 

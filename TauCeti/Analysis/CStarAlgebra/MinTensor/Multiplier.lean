@@ -88,10 +88,7 @@ theorem includeLeftMultiplier_fst_of_tmul (a a' : A) (b : B) :
       of (minCStarTensorNorm A B) ((a * a') ⊗ₜ b) := by
   refine map_injective_right (ψ := Unitization.inrNonUnitalStarAlgHom ℂ B)
     Unitization.inr_injective ?_
-  rw [includeLeftMultiplier, NonUnitalStarAlgHom.comp_apply,
-    NonUnitalStarAlgHom.map_idealToMultiplier_fst, tmulProjection_apply, map_of_tmul, map_of_tmul,
-    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  simp
+  simp [includeLeftMultiplier, ← map_mul]
 
 /-- `(a' ⊗ b) (a ⊗ 1) = a' a ⊗ b`. -/
 @[simp]
@@ -100,10 +97,7 @@ theorem includeLeftMultiplier_snd_of_tmul (a a' : A) (b : B) :
       of (minCStarTensorNorm A B) ((a' * a) ⊗ₜ b) := by
   refine map_injective_right (ψ := Unitization.inrNonUnitalStarAlgHom ℂ B)
     Unitization.inr_injective ?_
-  rw [includeLeftMultiplier, NonUnitalStarAlgHom.comp_apply,
-    NonUnitalStarAlgHom.map_idealToMultiplier_snd, tmulProjection_apply, map_of_tmul, map_of_tmul,
-    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-  simp
+  simp [includeLeftMultiplier, ← map_mul]
 
 variable (A B) in
 /-- The star homomorphism `b ↦ 1 ⊗ b` from the second factor of `A ⊗min B` to the multiplier
@@ -121,10 +115,7 @@ theorem includeRightMultiplier_fst_of_tmul (b : B) (a : A) (b' : B) :
       of (minCStarTensorNorm A B) (a ⊗ₜ (b * b')) := by
   refine map_injective_left (φ := Unitization.inrNonUnitalStarAlgHom ℂ A)
     Unitization.inr_injective ?_
-  rw [includeRightMultiplier, NonUnitalStarAlgHom.comp_apply,
-    NonUnitalStarAlgHom.map_idealToMultiplier_fst, projectionTmul_apply, map_of_tmul, map_of_tmul,
-    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  simp
+  simp [includeRightMultiplier, ← map_mul]
 
 /-- `(a ⊗ b') (1 ⊗ b) = a ⊗ b' b`. -/
 @[simp]
@@ -133,12 +124,10 @@ theorem includeRightMultiplier_snd_of_tmul (b : B) (a : A) (b' : B) :
       of (minCStarTensorNorm A B) (a ⊗ₜ (b' * b)) := by
   refine map_injective_left (φ := Unitization.inrNonUnitalStarAlgHom ℂ A)
     Unitization.inr_injective ?_
-  rw [includeRightMultiplier, NonUnitalStarAlgHom.comp_apply,
-    NonUnitalStarAlgHom.map_idealToMultiplier_snd, projectionTmul_apply, map_of_tmul, map_of_tmul,
-    ← map_mul, Algebra.TensorProduct.tmul_mul_tmul, mul_one]
-  simp
+  simp [includeRightMultiplier, ← map_mul]
 
 /-- `(a ⊗ 1) (1 ⊗ b) = a ⊗ b`. -/
+@[simp]
 theorem includeLeftMultiplier_mul_includeRightMultiplier (a : A) (b : B) :
     includeLeftMultiplier A B a * includeRightMultiplier A B b =
       (of (minCStarTensorNorm A B) (a ⊗ₜ b) : 𝓜(ℂ, MinTensorProduct A B)) :=
@@ -146,6 +135,7 @@ theorem includeLeftMultiplier_mul_includeRightMultiplier (a : A) (b : B) :
     simp [← map_mul]
 
 /-- `(1 ⊗ b) (a ⊗ 1) = a ⊗ b`. -/
+@[simp]
 theorem includeRightMultiplier_mul_includeLeftMultiplier (a : A) (b : B) :
     includeRightMultiplier A B b * includeLeftMultiplier A B a =
       (of (minCStarTensorNorm A B) (a ⊗ₜ b) : 𝓜(ℂ, MinTensorProduct A B)) := by
@@ -153,22 +143,15 @@ theorem includeRightMultiplier_mul_includeLeftMultiplier (a : A) (b : B) :
   rw [star_mul, ← map_star, ← map_star, includeLeftMultiplier_mul_includeRightMultiplier,
     ← DoubleCentralizer.coe_star, ← map_star, star_tmul]
 
-/-- The products `b b'` span a dense subspace of a C⋆-algebra. -/
-private theorem dense_span_mul (B : Type*) [NonUnitalCStarAlgebra B] :
-    Dense (Submodule.span ℂ (⋃ b : B, Set.range (b * ·)) : Set B) := by
-  have h (b : B) : Set.range (b * ·) = Set.range (DoubleCentralizer.coeHom (𝕜 := ℂ) b).fst :=
-    congrArg Set.range (funext fun b' ↦ by simp)
-  simp_rw [h]
-  exact NonUnitalStarAlgHom.isMultiplierNondegenerate_iff_dense.mp
-    NonUnitalStarAlgHom.isMultiplierNondegenerate_coeHom
-
 variable (A B) in
 /-- `a ↦ a ⊗ 1` is nondegenerate, so it extends to the multiplier algebra of `A`. -/
 theorem isMultiplierNondegenerate_includeLeftMultiplier :
     (includeLeftMultiplier A B).IsMultiplierNondegenerate := by
   refine NonUnitalStarAlgHom.isMultiplierNondegenerate_iff_dense.mpr fun u ↦ ?_
   refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le
-    (.id ℂ (MinTensorProduct A B)) (Submodule.isClosed_topologicalClosure _) (dense_span_mul A)
+    (.id ℂ (MinTensorProduct A B)) (Submodule.isClosed_topologicalClosure _)
+    (NonUnitalStarAlgHom.isMultiplierNondegenerate_iff_dense.mp
+      (NonUnitalStarAlgHom.isMultiplierNondegenerate_coeHom (A := A)))
     (t := .univ) (by simp) (fun a ha b _ ↦ ?_) u
   obtain ⟨a, a', rfl⟩ := Set.mem_iUnion.mp ha
   exact subset_closure <| Submodule.subset_span <| Set.mem_iUnion.mpr
@@ -181,7 +164,9 @@ theorem isMultiplierNondegenerate_includeRightMultiplier :
   refine NonUnitalStarAlgHom.isMultiplierNondegenerate_iff_dense.mpr fun u ↦ ?_
   refine apply_mem_of_forall_tmul_mem minCStarTensorNorm_tmul_le
     (.id ℂ (MinTensorProduct A B)) (Submodule.isClosed_topologicalClosure _)
-    (s := .univ) (by simp) (dense_span_mul B) (fun a _ b hb ↦ ?_) u
+    (s := .univ) (by simp)
+    (NonUnitalStarAlgHom.isMultiplierNondegenerate_iff_dense.mp
+      (NonUnitalStarAlgHom.isMultiplierNondegenerate_coeHom (A := B))) (fun a _ b hb ↦ ?_) u
   obtain ⟨b, b', rfl⟩ := Set.mem_iUnion.mp hb
   exact subset_closure <| Submodule.subset_span <| Set.mem_iUnion.mpr
     ⟨b, of _ (a ⊗ₜ b'), by simp⟩

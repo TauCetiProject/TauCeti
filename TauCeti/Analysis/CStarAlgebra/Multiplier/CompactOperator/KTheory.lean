@@ -187,14 +187,15 @@ theorem tensorCompactIndex_ofMul (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarP
   (rfl)
 
 /-- The class in the corona algebra of an invertible multiplier has index zero. -/
-theorem tensorCompactIndex_map_mk (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjection p)
-    (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
+theorem tensorCompactIndex_ofMul_map_mk_eq_zero (hH : ¬ FiniteDimensional ℂ H)
+    (hp : IsStarProjection p) (h1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
     (u : 𝓜(ℂ, MinTensorProduct A (compactOperatorIdeal ℂ H))ˣ) :
     tensorCompactIndex A hH hp h1 (.ofMul (Units.map (mkUnitalStarAlgHom
-      (coeTwoSidedIdeal (MinTensorProduct A (compactOperatorIdeal ℂ H)))) u)) = 0 := by
+      (coeTwoSidedIdeal ℂ (MinTensorProduct A (compactOperatorIdeal ℂ H)))) u)) = 0 := by
   refine (UnitizationKZero.map_tmulProjection_compact_bijective hp h1).injective ?_
   rw [map_zero]
-  exact (map_tmulProjection_tensorCompactIndexEquiv A hH hp h1 _).trans (indexMap_ofUnits_map_mk u)
+  exact (map_tmulProjection_tensorCompactIndexEquiv A hH hp h1 _).trans
+    (indexMap_ofUnits_map_mk_eq_zero u)
 
 /-- For a C⋆-algebra `A`, unital or not, and an infinite-dimensional Hilbert space `H`, the
 exponential map of the corona extension of `A ⊗ K(H)`, followed by the stability isomorphism of a
@@ -218,6 +219,18 @@ theorem map_tmulProjection_tensorCompactExponentialEquiv (hH : ¬ FiniteDimensio
       (tensorCompactExponentialEquiv A hH hp h1 x).toMul = (exponentialMap _ x).toMul :=
   (UnitizationKOne.compactEquiv_apply hp h1 _).symm.trans
     ((UnitizationKOne.compactEquiv A hp h1).apply_symm_apply _)
+
+/-- The isomorphism `TauCeti.CoronaAlgebra.tensorCompactExponentialEquiv` does not depend on the
+rank-one projection. -/
+theorem tensorCompactExponentialEquiv_eq (hH : ¬ FiniteDimensional ℂ H) (hp : IsStarProjection p)
+    (hq : IsStarProjection q) (hp1 : Module.finrank ℂ (p : H →L[ℂ] H).range = 1)
+    (hq1 : Module.finrank ℂ (q : H →L[ℂ] H).range = 1) :
+    tensorCompactExponentialEquiv A hH hp hp1 = tensorCompactExponentialEquiv A hH hq hq1 :=
+  AddEquiv.ext fun x ↦ Additive.toMul.injective <|
+    (UnitizationKOne.map_tmulProjection_compact_bijective hp hp1).injective <|
+      (map_tmulProjection_tensorCompactExponentialEquiv A hH hp hp1 x).trans <|
+        (map_tmulProjection_tensorCompactExponentialEquiv A hH hq hq1 x).symm.trans <|
+          DFunLike.congr_fun (UnitizationKOne.map_tmulProjection_compact_eq hq hp hq1 hp1) _
 
 end CoronaAlgebra
 
