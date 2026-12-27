@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
-import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
+import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Fourier.Multiplier.Extension
+import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
 
 /-!
 # Fourier multiplier bounds act on tempered distributions
@@ -24,9 +26,20 @@ Riesz symbols do whenever the line Hilbert transform is bounded on `Lᵖ(ℝ; X)
 (`TauCeti.FourierMultiplierBound.regularizedRiesz_of_hilbert`). Then `T_m` maps the tempered
 distribution of every `f ∈ Lᵖ(V; X)` to the tempered distribution of some `g ∈ Lᵖ(V; X)` with
 `‖g‖_p ≤ C ‖f‖_p`
-(`TauCeti.FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le`): on Schwartz
-functions the distributional multiplier is the multiplier of the core, and the bound passes to
-`Lᵖ` by density (`ContinuousLinearMap.exists_apply_eq_toTemperedDistribution_and_norm_le`).
+(`TauCeti.FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le`).
+
+The symbols of singular integral operators are discontinuous at the origin, and the distributional
+multiplier does not apply to them. Such a symbol `m` still acts on `Lᵖ(V; X)` by a bounded operator
+`T`, the extension of `𝓕⁻ a ↦ 𝓕⁻ (m a)` from the core. It is described by distributional multipliers
+after a frequency localization: `𝓕⁻ (σ • 𝓕 (T f)) = 𝓕⁻ (σ m • 𝓕 f)` whenever `σ` and `σ m` have
+temperate growth (`ContinuousLinearMap.fourierMultiplierCLM_apply_eq_of_fourier`). If `m` is smooth
+away from the origin and `V ≠ 0`, this for all test functions `σ` supported away from the origin
+determines `T f` in `Lᵖ(V; X)`
+(`ContinuousLinearMap.apply_eq_iff_forall_fourierMultiplierCLM_eq`): the difference of two solutions
+has spectrum at the origin, and `0` is the only such element of `Lᵖ`, `p < ∞`. So a symbol `m`
+smooth away from the origin with multiplier bound `C` gives, for each `f ∈ Lᵖ(V; X)`, exactly one
+`g ∈ Lᵖ(V; X)` with `𝓕 g = m • 𝓕 f` on `V \ {0}`, and `‖g‖_p ≤ C ‖f‖_p`
+(`TauCeti.FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff`).
 
 Since `T_m` commutes with the Bessel potentials, it then maps every Bessel-potential space
 `H^{s,p}(V, X)` into itself
@@ -54,6 +67,70 @@ variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   {p : ℝ≥0∞} [Fact (1 ≤ p)] {m : V → ℂ} {C : ℝ≥0}
 
+/-- **An `Lᵖ` multiplier, localized in frequency.** Let `T` be a bounded operator on `Lᵖ(V; X)`,
+`1 ≤ p < ∞`, with symbol `m`: it acts by `T (𝓕⁻ a) = 𝓕⁻ (m a)` on inverse Fourier transforms of
+integrable functions. If `σ` and `σ m` have temperate growth, then
+`𝓕⁻ (σ • 𝓕 (T f)) = 𝓕⁻ (σ m • 𝓕 f)` as tempered distributions, for every `f ∈ Lᵖ(V; X)`. The symbol
+`m` itself need not have temperate growth: it may be singular where `σ` vanishes. -/
+theorem _root_.ContinuousLinearMap.fourierMultiplierCLM_apply_eq_of_fourier (hp : p ≠ ∞)
+    (T : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
+    (hm : IsFourierSymbol volume fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X)
+    (hT : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      T (hap.toLp (𝓕⁻ a)) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ • a ξ))
+    {σ : V → ℂ} (hσ : σ.HasTemperateGrowth) (hσm : (fun ξ ↦ σ ξ * m ξ).HasTemperateGrowth)
+    (f : Lp X p (volume : Measure V)) :
+    fourierMultiplierCLM X σ (T f : 𝓢'(V, X)) =
+      fourierMultiplierCLM X (fun ξ ↦ σ ξ * m ξ) (f : 𝓢'(V, X)) := by
+  -- Both sides are continuous in `f`, so it suffices to compare them on the inverse Fourier core.
+  refine congrFun ((fourierInvLpDomain.denseRange_toLp (V := V) (X := X) hp).equalizer
+    (g := fun f ↦ fourierMultiplierCLM X σ (T f : 𝓢'(V, X)))
+    (h := fun f : Lp X p (volume : Measure V) ↦
+      fourierMultiplierCLM X (fun ξ ↦ σ ξ * m ξ) (f : 𝓢'(V, X)))
+    ((fourierMultiplierCLM X σ ∘L Lp.toTemperedDistributionCLM X volume p ∘L T).continuous)
+    ((fourierMultiplierCLM X _ ∘L Lp.toTemperedDistributionCLM X volume p).continuous)
+    (funext fun a ↦ ?_)) f
+  have ha := fourierInvLpDomain.integrable a
+  have hTa := hT a ha (fourierInvLpDomain.memLp a)
+  rw [← fourierInvLpDomain.toLp_def] at hTa
+  ext φ
+  simp only [Function.comp_apply]
+  rw [Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv (hm.integrable_apply ha) hTa hσ,
+    Lp.fourierMultiplierCLM_apply_of_ae_eq_fourierInv ha (fourierInvLpDomain.toLp_ae a) hσm]
+  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+  simp only [smul_apply, ContinuousLinearMap.id_apply, smul_smul]
+  ring_nf
+
+open scoped ContDiff in
+/-- **An `Lᵖ` multiplier with a symbol singular at the origin, through tempered distributions.**
+Let `T` be a bounded operator on `Lᵖ(V; X)`, `1 ≤ p < ∞`, `V ≠ 0`, with symbol `m`, as in
+`ContinuousLinearMap.fourierMultiplierCLM_apply_eq_of_fourier`, and let `m` be smooth away from the
+origin. Then `T f` is the only `g ∈ Lᵖ(V; X)` with `𝓕 g = m • 𝓕 f` on `V \ {0}`, in the sense that
+`𝓕⁻ (σ • 𝓕 g) = 𝓕⁻ (σ m • 𝓕 f)` for every test function `σ` supported away from the origin. -/
+theorem _root_.ContinuousLinearMap.apply_eq_iff_forall_fourierMultiplierCLM_eq [Nontrivial V]
+    (hp : p ≠ (∞ : ℝ≥0∞)) (T : Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))
+    (hm : IsFourierSymbol volume fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X)
+    (hT : ∀ (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+      T (hap.toLp (𝓕⁻ a)) =ᵐ[volume] 𝓕⁻ (fun ξ ↦ m ξ • a ξ))
+    (hsmooth : ContDiffOn ℝ ∞ m {0}ᶜ) {f g : Lp X p (volume : Measure V)} :
+    T f = g ↔ ∀ σ : V → ℂ, ContDiff ℝ ∞ σ → HasCompactSupport σ → 0 ∉ tsupport σ →
+      fourierMultiplierCLM X σ (g : 𝓢'(V, X)) =
+        fourierMultiplierCLM X (fun ξ ↦ σ ξ * m ξ) (f : 𝓢'(V, X)) := by
+  have key (σ : V → ℂ) (hσ : ContDiff ℝ ∞ σ) (hσc : HasCompactSupport σ) (hσ0 : 0 ∉ tsupport σ) :
+      fourierMultiplierCLM X σ (T f : 𝓢'(V, X)) =
+        fourierMultiplierCLM X (fun ξ ↦ σ ξ * m ξ) (f : 𝓢'(V, X)) :=
+    T.fourierMultiplierCLM_apply_eq_of_fourier hp hm hT (hσc.hasTemperateGrowth hσ)
+      (hσc.mul_right.hasTemperateGrowth <|
+        (ContinuousLinearMap.mul ℝ ℂ).flip.contDiff_of_tsupport_subset_right hsmooth
+          hσ.contDiffOn isOpen_compl_singleton (Set.subset_compl_singleton_iff.2 hσ0)) f
+  refine ⟨fun h ↦ h ▸ key, fun h ↦ Lp.toTemperedDistribution_injective ?_⟩
+  -- Both functions vanish at low frequencies, so they are determined off the origin.
+  let φ : ContDiffBump (0 : V) := ⟨1, 2, one_pos, one_lt_two⟩
+  have hφ (u : Lp X p (volume : Measure V)) : (u : 𝓢'(V, X)) ∈ vanishingAtLowFrequencies X φ := by
+    rw [← mem_vanishingAtLowFrequenciesLp, vanishingAtLowFrequenciesLp_eq_top φ hp]
+    exact Submodule.mem_top
+  exact eq_of_forall_fourierMultiplierCLM_eq φ (hφ _) (hφ _) fun σ hσ hσc hσ0 ↦
+    (key σ hσ hσc hσ0).trans (h σ hσ hσc hσ0).symm
+
 /-- **A Fourier multiplier bound acts on `Lᵖ` as tempered distributions.** For `1 ≤ p < ∞` and a
 scalar symbol `m` with Fourier multiplier bound `C` on `X`-valued functions, the distributional
 Fourier multiplier `T_m` maps the tempered distribution of every `f ∈ Lᵖ(V; X)` to that of some
@@ -71,30 +148,33 @@ theorem FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le (hp : 
   · refine ⟨0, ?_, by rw [norm_zero]; positivity⟩
     rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hm, zero_apply]
     exact (map_zero (Lp.toTemperedDistributionCLM X volume p)).symm
-  set M : 𝓢(V, X) →L[ℂ] 𝓢(V, X) := SchwartzMap.fourierMultiplierCLM X m
-  -- On a Schwartz function `φ`, the multiplier of the core applied to the datum `𝓕 φ` is `M φ`.
-  have hM (φ : 𝓢(V, X)) : 𝓕⁻ (fun ξ ↦ (m ξ • ContinuousLinearMap.id ℂ X) (𝓕 (φ : V → X) ξ)) =
-      (M φ : V → X) := by
-    rw [SchwartzMap.fourierMultiplierCLM_apply, SchwartzMap.fourierInv_coe]
-    congr 1
-    ext ξ
-    simp [SchwartzMap.smulLeftCLM_apply_apply hm, SchwartzMap.fourier_coe]
-  refine (fourierMultiplierCLM X m ∘L Lp.toTemperedDistributionCLM X volume p)
-    |>.exists_apply_eq_toTemperedDistribution_and_norm_le hp M.toLinearMap (fun φ ↦ ?_)
-      (fun φ ↦ ?_) f
-  · simp only [M, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-      Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistribution_toLp_eq,
-      fourierMultiplierCLM_toTemperedDistributionCLM_eq hm]
-  · have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    have hφ : 𝓕⁻ (𝓕 (φ : V → X)) = (φ : V → X) := by
-      rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe, fourierInv_fourier_eq]
-    have hbound := (h.memLp_and_eLpNorm_le (a := 𝓕 (φ : V → X))
-      (by simpa only [SchwartzMap.fourier_coe] using
-      (𝓕 φ).integrable) (by rw [hφ]; exact φ.memLp p hp0 volume)).2
-    rw [hM, hφ] at hbound
-    rw [ContinuousLinearMap.coe_coe, SchwartzMap.toLp_of_ne_zero (M φ) hp0]
-    exact ((M φ).memLp p hp0 volume).norm_toLp_le_of_eLpNorm_le
-      (φ.coeFn_toLp hp0 volume).symm hbound
+  obtain ⟨T, hTC, hT, -⟩ := h.exists_continuousLinearMap hp
+  refine ⟨T f, ?_, T.le_of_opNorm_le hTC f⟩
+  -- Localize to the symbol `σ = 1`.
+  simpa only [fourierMultiplierCLM_const, one_smul, ContinuousLinearMap.id_apply, one_mul] using
+    (T.fourierMultiplierCLM_apply_eq_of_fourier hp h.isFourierSymbol hT
+      (σ := fun _ ↦ 1) (.const 1) (by simpa only [one_mul] using hm) f).symm
+
+open scoped ContDiff in
+/-- **A multiplier bound with a symbol singular at the origin, through tempered distributions.**
+Let `1 ≤ p < ∞`, `V ≠ 0`, and let the scalar symbol `m` be smooth away from the origin and have
+Fourier multiplier bound `C` on `X`-valued functions; no condition is imposed at the origin. Then
+for every `f ∈ Lᵖ(V; X)` there is a `g ∈ Lᵖ(V; X)` with `‖g‖_p ≤ C ‖f‖_p` which is the unique
+solution in `Lᵖ(V; X)` of `𝓕 g = m • 𝓕 f` on `V \ {0}`: an element `g'` of `Lᵖ(V; X)` satisfies
+`𝓕⁻ (σ • 𝓕 g') = 𝓕⁻ (σ m • 𝓕 f)` for every test function `σ` supported away from the origin if
+and only if `g' = g`. -/
+theorem FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff [Nontrivial V]
+    (hp : p ≠ (∞ : ℝ≥0∞))
+    (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C)
+    (hsmooth : ContDiffOn ℝ ∞ m {0}ᶜ) (f : Lp X p (volume : Measure V)) :
+    ∃ g : Lp X p (volume : Measure V), ‖g‖ ≤ C * ‖f‖ ∧ ∀ g' : Lp X p (volume : Measure V),
+      (∀ σ : V → ℂ, ContDiff ℝ ∞ σ → HasCompactSupport σ → 0 ∉ tsupport σ →
+        fourierMultiplierCLM X σ (g' : 𝓢'(V, X)) =
+          fourierMultiplierCLM X (fun ξ ↦ σ ξ * m ξ) (f : 𝓢'(V, X))) ↔ g' = g := by
+  obtain ⟨T, hTC, hT, -⟩ := h.exists_continuousLinearMap hp
+  refine ⟨T f, T.le_of_opNorm_le hTC f, fun g' ↦ ?_⟩
+  rw [eq_comm (a := g')]
+  exact (T.apply_eq_iff_forall_fourierMultiplierCLM_eq hp h.isFourierSymbol hT hsmooth).symm
 
 end TauCeti
 
@@ -116,6 +196,6 @@ theorem MemSobolev.fourierMultiplierCLM_of_fourierMultiplierBound (hp : p ≠ �
     {f : 𝓢'(V, X)} (hf : MemSobolev s p f) : MemSobolev s p (fourierMultiplierCLM X m f) := by
   obtain ⟨f', hf'⟩ := hf
   obtain ⟨g, hg, -⟩ := h.exists_fourierMultiplierCLM_eq_and_norm_le hp f'
-  exact ⟨g, by rw [besselPotential_fourierMultiplierCLM, hf', hg]⟩
+  exact ⟨g, by rw [← hg, ← hf']; exact fourierMultiplierCLM_fourierMultiplierCLM_comm _ m f⟩
 
 end TemperedDistribution
