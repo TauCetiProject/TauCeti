@@ -544,10 +544,10 @@ theorem map_ofPoint {F F' : Type u} [Field F] [DecidableEq F] [Field F'] [Decida
     {ξ : 𝟙_ (Over (Spec (.of F'))) ⟶ (mu (Spec (.of F')) N).X} (hξ : IsPrimitiveSection ξ)
     {W : WeierstrassCurve F'} {P : W.toAffine.Point}
     (hP : (⟨W, P⟩ : PointedWeierstrassCurve F') ∈ PointedWeierstrassCurve.exactOrder F' N)
-    (φ : F' →+* F) (hφ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ζ)
-    (hX : (⟨W.map φ, P.mapAlong φ φ.injective⟩ : PointedWeierstrassCurve F) ∈
-      PointedWeierstrassCurve.exactOrder F N) :
-    (ofPoint hξ ⟨⟨W, P⟩, hP⟩).map φ = ofPoint hζ ⟨⟨W.map φ, P.mapAlong φ φ.injective⟩, hX⟩ := by
+    (φ : F' →+* F) (hφ : muSectionPullback N (Spec.map (CommRingCat.ofHom φ)) ξ = ζ) :
+    (ofPoint hξ ⟨⟨W, P⟩, hP⟩).map φ = ofPoint hζ ⟨⟨W.map φ, P.mapAlong φ φ.injective⟩,
+      (PointedWeierstrassCurve.mk_mapAlong_mem_exactOrder_iff φ φ.injective).mpr hP⟩ := by
+  have hX := (PointedWeierstrassCurve.mk_mapAlong_mem_exactOrder_iff φ φ.injective).mpr hP
   cases P with
   | zero =>
     obtain rfl : N = 1 := by
