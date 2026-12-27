@@ -87,8 +87,7 @@ Compression is its inverse on this corner, and extension preserves composition a
   continuous family it is continuous (`Continuous.clm_adjoint`). Its derivative is the adjoint of
   the derivative (`HasFDerivAt.clm_adjoint`, `fderiv_clm_adjoint`).
 * `ContinuousLinearMap.adjointCompL`, `ContinuousLinearMap.compAdjointL`: the real-bilinear
-  continuous maps `(S, T) ↦ S† ∘ T` and `(T, S) ↦ S ∘ T†`; sandwiched compositions obey
-  `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖` (`ContinuousLinearMap.norm_adjoint_comp_comp_le`).
+  continuous maps `(S, T) ↦ S† ∘ T` and `(T, S) ↦ S ∘ T†`.
 * `ContinuousLinearMap.finiteRankOperators`: the nonunital star subalgebra of finite-rank
   bounded operators on a Hilbert space.
 
@@ -426,14 +425,6 @@ theorem norm_compAdjointL_apply_le (T S : V →L[𝕜] W) : ‖compAdjointL T S�
   exact opNorm_comp_le _ _
 
 end RealAdjoint
-
-/-- Operator-norm bound `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`. -/
-theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [SeminormedAddCommGroup H] [NormedSpace 𝕜 H] [CompleteSpace E] [CompleteSpace F]
-    (P : E →L[𝕜] F) (T : H →L[𝕜] F) (Q : G →L[𝕜] H) : ‖P† ∘L T ∘L Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖ := by
-  calc ‖P† ∘L T ∘L Q‖ ≤ ‖P†‖ * (‖T‖ * ‖Q‖) := (opNorm_comp_le _ _).trans <|
-        mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
-    _ = ‖P‖ * ‖T‖ * ‖Q‖ := by rw [adjoint.norm_map]; ring
 
 /-- An extended operator-norm bound `‖T‖ₑ ≤ M` bounds the adjoint pointwise:
 `‖T† v‖ ≤ M * ‖v‖`. -/
