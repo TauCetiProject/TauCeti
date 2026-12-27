@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
+import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Fourier.MihlinHormander
 import TauCeti.Analysis.Fourier.Multiplier.L2
 import TauCeti.Analysis.Fourier.Multiplier.OperatorNorm
@@ -30,6 +31,9 @@ constructs the operator on all of `Lᵖ(V; F)` and describes it on every `f ∈ 
   (`TauCeti.exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le`). So the results on
   `TauCeti.FourierMultiplierBound` apply to it, such as those on duality, products of symbols and
   transference to the torus.
+* The multiplier on tempered distributions maps every `f ∈ Lᵖ(V; F)` to an `Lᵖ` function `g` with
+  `‖g‖_p ≤ C A ‖f‖_p`; this has content for symbols of temperate growth
+  (`TauCeti.exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le`).
 * There is a bounded operator `T` on `Lᵖ(V; F)` with `‖T‖ ≤ C A` and `T (𝓕⁻ a) = 𝓕⁻ (m a)` for every
   integrable `a` with `𝓕⁻ a ∈ Lᵖ`. It is the only bounded operator with this property, and it agrees
   with `T_m` on `L² ∩ Lᵖ`
@@ -40,8 +44,9 @@ constructs the operator on all of `Lᵖ(V; F)` and describes it on every `f ∈ 
   away from the origin, and `‖g‖_p ≤ C A ‖f‖_p`
   (`TauCeti.exists_forall_fourierMultiplierCLM_eq_iff_of_norm_iteratedFDeriv_le`).
 
-The last two results hold for every scalar symbol with a multiplier bound on a Banach space
-(`TauCeti.FourierMultiplierBound.exists_continuousLinearMap`,
+The last three results hold for every scalar symbol with a multiplier bound on a Banach space
+(`TauCeti.FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le`,
+`TauCeti.FourierMultiplierBound.exists_continuousLinearMap`,
 `ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier` and
 `TauCeti.FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff`); here they are
 specialized to the Mihlin–Hörmander bound.
@@ -101,6 +106,37 @@ theorem exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le [Nontriv
   · simpa only [ENNReal.coe_mul] using hC hm hmA (hmem.toLp m) hmem.coeFn_toLp f
   · filter_upwards [hmem.coeFn_toLp] with ξ hξ
     rw [hξ]
+
+/-- **The Mihlin–Hörmander multiplier theorem on `Lᵖ`.** Let `V` be a real inner product space of
+finite dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C` such that for
+every symbol `m` satisfying Mihlin's condition of order `N` with constant `A`,
+
+`‖D^k m ξ‖ ≤ A / ‖ξ‖ ^ k` for every `k ≤ N` and every `ξ ≠ 0`,
+
+the Fourier multiplier `𝓕⁻ (m • 𝓕 f)` of the tempered distribution of any `f ∈ Lᵖ(V, F)` is an
+`Lᵖ` function `g` with `‖g‖_p ≤ C A ‖f‖_p`.
+
+Temperate growth of `m` is not assumed: without it the multiplier on tempered distributions is the
+junk value `0` (`TemperedDistribution.fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth`), so
+the statement has content only for symbols of temperate growth. -/
+theorem exists_fourierMultiplierCLM_eq_and_norm_le_of_norm_iteratedFDeriv_le [Nontrivial V]
+    {N : ℕ} (hN : finrank ℝ V < 2 * N) {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ (∞ : ℝ≥0∞)) :
+    ∃ C : ℝ≥0, ∀ {m : V → ℂ} {A : ℝ≥0},
+      (∀ k ≤ N, ∀ ξ ≠ 0, ‖iteratedFDeriv ℝ k m ξ‖ ≤ A / ‖ξ‖ ^ k) →
+      ∀ f : Lp F p (volume : Measure V), ∃ g : Lp F p (volume : Measure V),
+        TemperedDistribution.fourierMultiplierCLM F m (f : 𝓢'(V, F)) = g ∧
+          ‖g‖ ≤ C * A * ‖f‖ := by
+  obtain ⟨C, hC⟩ :=
+    exists_fourierMultiplierBound_smul_id_of_norm_iteratedFDeriv_le (F := F) hN hp hp_top
+  refine ⟨C, fun {m} {A} hmA f ↦ ?_⟩
+  by_cases hm : m.HasTemperateGrowth
+  · simpa only [NNReal.coe_mul] using
+      (hC (hm.1.of_le (mod_cast le_top)).contDiffOn hmA).exists_fourierMultiplierCLM_eq_and_norm_le
+        hp_top f
+  · refine ⟨0, ?_, by rw [norm_zero]; positivity⟩
+    rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hm, zero_apply]
+    exact (map_zero (Lp.toTemperedDistributionCLM F volume p)).symm
 
 /-- **The Mihlin–Hörmander operator on `Lᵖ`.** Let `V` be a real inner product space of finite
 dimension `n ≥ 1`, let `2N > n` and `1 < p < ∞`. There is a constant `C` such that for every symbol

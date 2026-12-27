@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
-import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.VanishingAtLowFrequencies
@@ -197,6 +196,6 @@ theorem MemSobolev.fourierMultiplierCLM_of_fourierMultiplierBound (hp : p ≠ �
     {f : 𝓢'(V, X)} (hf : MemSobolev s p f) : MemSobolev s p (fourierMultiplierCLM X m f) := by
   obtain ⟨f', hf'⟩ := hf
   obtain ⟨g, hg, -⟩ := h.exists_fourierMultiplierCLM_eq_and_norm_le hp f'
-  exact ⟨g, by rw [besselPotential_fourierMultiplierCLM, hf', hg]⟩
+  exact ⟨g, by rw [← hg, ← hf']; exact fourierMultiplierCLM_fourierMultiplierCLM_comm _ m f⟩
 
 end TemperedDistribution
