@@ -143,6 +143,14 @@ private theorem coeff_determinantDivisor_eq_lengthIndex_trans (p : CodimensionOn
     Iso.refl_symm, modifiedLattice_refl, WeilDivisor.coeff_neg, coeff_determinantDivisor,
     Submodule.neg_lengthIndex]
 
+/-- The coefficient computed in the source generic fiber, with the target lattice
+transported back along the isomorphism. -/
+theorem coeff_determinantDivisor_eq_lengthIndex (p : CodimensionOnePoint X) :
+    WeilDivisor.coeff (determinantDivisor g) p =
+      (modifiedLattice g p).lengthIndex (E.localLattice p) := by
+  simpa only [determinantDivisor_symm, WeilDivisor.coeff_neg, neg_neg, Iso.symm_symm_eq,
+    Submodule.neg_lengthIndex] using congrArg Neg.neg (coeff_determinantDivisor g.symm p)
+
 /-- The determinant divisor of a composite is the sum of the two divisors. -/
 @[simp] theorem determinantDivisor_trans
     [∀ p : CodimensionOnePoint X, IsNoetherianRing (X.presheaf.stalk (p : X))] :

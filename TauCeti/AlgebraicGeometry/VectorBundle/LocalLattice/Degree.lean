@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.DeterminantDiv
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Gluing
 import TauCeti.AlgebraicGeometry.Cohomology.EulerCharacteristic.FiniteSupport
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 
 /-!
 # Degree change under a rational isomorphism of vector bundles
@@ -28,7 +27,7 @@ formulas gives the result even at singular points of the curve.
 
 public section
 open CategoryTheory Limits TopologicalSpace
-open scoped AlgebraicGeometry Pointwise
+open scoped AlgebraicGeometry
 
 universe u
 
@@ -37,41 +36,6 @@ open _root_.AlgebraicGeometry
 
 variable {X : Scheme.{u}} [IsIntegral X] {E F : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj F)
-
--- At each point clear denominators by one scalar, leaving the source unchanged wherever
--- the generic isomorphism already carries the source lattice into the target lattice.
-private theorem exists_common_lattice (x : X) :
-    ∃ L : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj,
-      Module.Free (X.stalkSubring x) L ∧ L.IsFullLattice X.functionField ∧
-      L ≤ E.localLattice x ∧ L ≤ modifiedLattice g x ∧
-      (E.localLattice x ≤ modifiedLattice g x → L = E.localLattice x) := by
-  by_cases h : E.localLattice x ≤ modifiedLattice g x
-  · exact ⟨_, inferInstance, inferInstance, le_rfl, h, fun _ ↦ rfl⟩
-  obtain ⟨r, hr, hrM⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem
-    X.functionField (modifiedLattice g x) Submodule.IsFullLattice.span_eq_top
-    (Submodule.IsLattice.fg X.functionField (E.localLattice x))
-  let a := Units.mk0 (r : X.functionField) (mt ZeroMemClass.coe_eq_zero.mp hr)
-  let e := (LinearEquiv.smulOfUnit (M := ((genericFiber X).obj E).obj) a).restrictScalars
-    (X.stalkSubring x)
-  refine ⟨a • E.localLattice x, ?_, inferInstance, ?_, ?_, fun h' ↦ (h h').elim⟩
-  · exact Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective e.toLinearMap e.injective)
-  · intro v hv
-    obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hv
-    exact (E.localLattice x).smul_mem r hw
-  · intro v hv
-    obtain ⟨w, hw, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hv
-    exact hrM w hw
-
-private theorem subsingleton_generic_stalk_cokernel (φ : E ⟶ F)
-    (hg : g.hom = (genericFiber X).map φ) :
-    Subsingleton ((cokernel φ.hom).presheaf.stalk (genericPoint X)) := by
-  apply φ.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ
-  intro v
-  obtain ⟨m, hm⟩ := E.genericStalkEquiv.surjective (g.inv.hom (F.genericStalkEquiv v))
-  refine ⟨m, F.genericStalkEquiv.injective ?_⟩
-  rw [genericStalkEquiv_apply, stalkToGenericFiber_naturality, ← hg,
-    ← genericStalkEquiv_apply, hm]
-  exact Iso.inv_hom_id_apply g _
 
 open Scheme.Modules
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
@@ -104,25 +68,21 @@ private theorem relativeDegree_determinantDivisor_of_map
   have : (cokernel φ.hom).IsQuasicoherent := isQuasicoherent_cokernel _
   have : (cokernel φ.hom).IsFiniteType := isFiniteType_of_epi (cokernel.π φ.hom)
   rw [h, add_sub_cancel_left, eulerCharBelow_eq_finsum_of_finite_support k _ hf 1,
-      SchemeWeilDivisor.relativeDegree_apply, Finsupp.sum,
-      finsum_eq_sum_of_support_subset _ (s := (determinantDivisor g).support.image Subtype.val)]
-  · rw [Finset.sum_image Subtype.val_injective.injOn, Nat.cast_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [Nat.cast_mul, mul_comm]
-    apply congrArg
-    exact (coeff_determinantDivisor_eq_length_stalk_cokernel g φ hg p)
-  · intro x hx
-    have hlen := right_ne_zero_of_mul (show _ * _ ≠ 0 from hx)
-    have hne : x ≠ genericPoint X := by
-      rintro rfl
-      apply hlen
-      rw [Module.length_eq_zero_iff.mpr (subsingleton_generic_stalk_cokernel g φ hg)]
-      rfl
-    let p : CodimensionOnePoint X := ⟨x, (Scheme.coheight_eq_one_iff_ne_genericPoint hd).mpr hne⟩
-    refine Finset.mem_image.mpr ⟨p, Finsupp.mem_support_iff.mpr ?_, rfl⟩
-    change WeilDivisor.coeff _ p ≠ 0
-    rw [coeff_determinantDivisor_eq_length_stalk_cokernel g φ hg, Nat.cast_ne_zero]
-    exact hlen
+    ← SchemeWeilDivisor.degree_toAlgebraicCycle, AlgebraicCycle.degree_apply,
+    ← Nat.coe_castAddMonoidHom,
+    (Nat.castAddMonoidHom ℤ).map_finsum_of_injective Nat.cast_injective]
+  refine finsum_congr fun x ↦ ?_
+  rw [Nat.coe_castAddMonoidHom, Nat.cast_mul, nsmul_eq_mul]
+  by_cases hx : Order.coheight x = 1
+  · rw [SchemeWeilDivisor.toAlgebraicCycle_apply _ ⟨x, hx⟩]
+    exact congrArg (_ * ·) (coeff_determinantDivisor_eq_length_stalk_cokernel g φ hg ⟨x, hx⟩)
+  rw [SchemeWeilDivisor.toAlgebraicCycle_apply_of_coheight_ne_one _ x hx]
+  have hsurj : Function.Surjective ((genericFiber X).map φ).hom := by
+    rw [← hg]
+    exact Function.RightInverse.surjective (g := g.inv.hom) (Iso.inv_hom_id_apply g)
+  rw [Scheme.coheight_eq_one_iff_ne_genericPoint hd, not_ne_iff] at hx
+  rw [hx, Module.length_eq_zero_iff.mpr (subsingleton_generic_stalk_cokernel φ hsurj)]
+  simp
 
 /-- The degree of the determinant divisor of a rational bundle isomorphism on a proper
 integral curve is the change in bundle degree. The curve need not be normal. -/
@@ -180,8 +140,7 @@ theorem degree_sub_degree_eq_lengthIndex_mul_residueDegree (hd : topologicalKrul
       (modifiedLattice g p).lengthIndex (E.localLattice p) • ofPoint p := by
     apply WeilDivisor.ext
     intro x
-    rw [← neg_inj, ← coeff_neg, ← determinantDivisor_symm, coeff_determinantDivisor,
-      Iso.symm_symm_eq, ← Submodule.neg_lengthIndex, neg_inj, coeff_zsmul]
+    rw [coeff_determinantDivisor_eq_lengthIndex, coeff_zsmul]
     by_cases hx : x = p
     · rw [hx, coeff_ofPoint_self, mul_one]
     rw [hoff x hx, coeff_ofPoint_of_ne hx, mul_zero]

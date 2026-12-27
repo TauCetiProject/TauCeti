@@ -7,6 +7,7 @@ module
 
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.AlgebraicGeometry.Modules.GenericSections
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
@@ -123,21 +124,6 @@ theorem stalkToGenericFiber_injective (E : FiniteLocallyFreeSheaf X) (x : X) :
   rw [stalkToGenericFiber_germ] at hm
   have hs : s = 0 := sectionsToGenericFiber_injective E U (hm.trans (map_zero _).symm)
   rw [hs, map_zero]
-
-/-- A map of bundles is a monomorphism of sheaves exactly when it is injective on the
-generic fiber. This works because each source stalk embeds in that fiber. -/
-theorem genericFiber_map_injective_iff {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F) :
-    Function.Injective ((genericFiber X).map φ).hom.hom ↔ Mono φ.hom := by
-  refine ⟨fun hφ ↦ ?_, fun _ ↦ genericFiber_map_injective φ⟩
-  apply (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ.hom).mpr
-  intro x
-  rw [← Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing φ.hom x]
-  change Function.Injective (φ.hom.stalkₗ x)
-  intro v w h
-  apply E.stalkToGenericFiber_injective x
-  apply hφ
-  exact (stalkToGenericFiber_naturality φ x v).symm.trans
-    ((congrArg (F.stalkToGenericFiber x) h).trans (stalkToGenericFiber_naturality φ x w))
 
 /-- The image of `stalkToGenericFiber E x` spans the generic fiber over `k(X)`. -/
 theorem span_range_stalkToGenericFiber_eq_top (E : FiniteLocallyFreeSheaf X) (x : X) :
@@ -317,6 +303,18 @@ theorem genericStalkEquiv_naturality {A B : FiniteLocallyFreeSheaf X} (g : A ⟶
     B.genericStalkEquiv (g.hom.stalkₗ (genericPoint X) x)
   rw [genericStalkEquiv_apply, genericStalkEquiv_apply]
   exact (stalkToGenericFiber_naturality g (genericPoint X) x).symm
+
+/-- Surjectivity on generic fibers makes the generic stalk of the cokernel trivial. -/
+theorem subsingleton_generic_stalk_cokernel {A B : FiniteLocallyFreeSheaf X} (φ : A ⟶ B)
+    (hφ : Function.Surjective ((genericFiber X).map φ).hom) :
+    Subsingleton ((cokernel φ.hom).presheaf.stalk (genericPoint X)) := by
+  apply φ.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ
+  intro v
+  obtain ⟨w, hw⟩ := hφ (B.genericStalkEquiv v)
+  obtain ⟨m, hm⟩ := A.genericStalkEquiv.surjective w
+  refine ⟨m, B.genericStalkEquiv.injective ?_⟩
+  rw [genericStalkEquiv_apply, stalkToGenericFiber_naturality, ← genericStalkEquiv_apply, hm]
+  exact hw
 
 /-- Every generic vector is represented by a section on some nonempty open. -/
 theorem exists_sectionsToGenericFiber (v : ((genericFiber X).obj E).obj) :
@@ -655,6 +653,31 @@ instance isFullLattice_modifiedLattice (x : X) :
     (modifiedLattice g x).IsFullLattice X.functionField := by
   rw [modifiedLattice_eq_modelLattice]
   infer_instance
+
+open scoped Pointwise in
+/-- Clearing denominators gives a free full lattice inside both lattices.
+We can keep the source lattice wherever it already maps into the target. -/
+theorem exists_common_lattice (x : X) :
+    ∃ L : Submodule (X.stalkSubring x) ((genericFiber X).obj E).obj,
+      Module.Free (X.stalkSubring x) L ∧ L.IsFullLattice X.functionField ∧
+      L ≤ E.localLattice x ∧ L ≤ modifiedLattice g x ∧
+      (E.localLattice x ≤ modifiedLattice g x → L = E.localLattice x) := by
+  by_cases h : E.localLattice x ≤ modifiedLattice g x
+  · exact ⟨_, inferInstance, inferInstance, le_rfl, h, fun _ ↦ rfl⟩
+  obtain ⟨r, hr, hrM⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem
+    X.functionField (modifiedLattice g x) Submodule.IsFullLattice.span_eq_top
+    (Submodule.IsLattice.fg X.functionField (E.localLattice x))
+  let a := Units.mk0 (r : X.functionField) (mt ZeroMemClass.coe_eq_zero.mp hr)
+  let e := (LinearEquiv.smulOfUnit (M := ((genericFiber X).obj E).obj) a).restrictScalars
+    (X.stalkSubring x)
+  refine ⟨a • E.localLattice x, ?_, inferInstance, ?_, ?_, fun h' ↦ (h h').elim⟩
+  · exact Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective e.toLinearMap e.injective)
+  · rw [← SetLike.coe_subset_coe]
+    erw [Submodule.coe_pointwise_smul a (E.localLattice x), Set.smul_set_subset_iff]
+    exact fun _ hw ↦ (E.localLattice x).smul_mem r hw
+  · rw [← SetLike.coe_subset_coe]
+    erw [Submodule.coe_pointwise_smul a (E.localLattice x), Set.smul_set_subset_iff]
+    exact hrM
 
 @[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
     v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
