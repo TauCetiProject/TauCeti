@@ -6,6 +6,8 @@ Authors: Jon Crall, Claude Opus 5, OpenAI gpt-6.1-sol
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Reducing
+import TauCeti.Analysis.Normed.Operator.LinearPMap.ClosedGraph
 
 /-!
 # Bounded spectral multipliers of a self-adjoint partial operator
@@ -192,33 +194,12 @@ theorem _root_.IsSelfAdjoint.exists_isSelfAdjoint_toPMap_top_eq_restrict_range_s
         (T : ((A.spectralPVM hA).proj B hB).range →ₗ[ℂ]
           ((A.spectralPVM hA).proj B hB).range).toPMap ⊤ =
         A.restrict (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hBdd
-  have hr : 0 ≤ max R 0 := le_max_right R 0
-  have hcr : ∀ s ∈ B, |s - 0| ≤ max R 0 := fun s hs ↦ by
-    simpa [Real.norm_eq_abs] using (hR s hs).trans (le_max_left R 0)
-  set S := A.spectralCut hA B hB 0 (max R 0) hr hcr
-  set U := ((A.spectralPVM hA).proj B hB).range
-  have hgraph (u : U) : ((u : H), S u) ∈ A.graph := by
-    obtain ⟨y, hy⟩ := u.property
-    have hproj : (A.spectralPVM hA).proj B hB u = u := by
-      rw [← hy]
-      exact (A.spectralPVM hA).proj_apply_proj B hB y
-    have h := hA.mem_graph_spectralCut B hB 0 (max R 0) hr hcr u
-    rwa [hproj, Complex.ofReal_zero, zero_smul, add_zero] at h
-  have hinv (u : H) (hu : u ∈ U) : S u ∈ U := by
-    obtain ⟨w, hw, hSw⟩ := (mem_graph_iff A).1 (hgraph ⟨u, hu⟩)
-    dsimp only at hw hSw
-    rw [← hSw]
-    exact (hA.isReducing_range_spectralPVM_proj B hB).isInvariant.apply_mem w (hw ▸ hu)
-  refine ⟨S.restrict hinv, ?_, ?_⟩
-  · exact (hA.isSelfAdjoint_spectralCut B hB 0 (max R 0) hr hcr).restrict hinv
-  · refine LinearPMap.ext ?_ fun u _ hu' ↦ Subtype.ext ?_
-    · ext u
-      simp only [LinearMap.toPMap_domain, Submodule.mem_top, mem_restrict_domain, true_iff]
-      exact hA.range_spectralPVM_proj_le_domain hB hBdd u.property
-    · simp only [LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe,
-        ContinuousLinearMap.coe_restrict_apply, coe_restrict_apply]
-      exact A.mem_graph_snd_inj (hgraph u) (A.mem_graph ⟨u, (mem_restrict_domain _).1 hu'⟩) rfl
+  have hR := hA.isReducing_range_spectralPVM_proj B hB
+  have hSA := hR.isSelfAdjoint_restrict hA
+  have hdom : (A.restrict hR.isInvariant.apply_mem).domain = ⊤ :=
+    (restrict_domain_eq_top_iff hR.isInvariant.apply_mem).2 (hA.range_spectralPVM_proj_le_domain hB hBdd)
+  obtain ⟨T, hTeq⟩ := hSA.isClosed.exists_continuousLinearMap_eq_toPMap_of_domain_eq_top hdom
+  exact ⟨T, hR.isSelfAdjoint_of_toPMap_top_eq_restrict hA hTeq.symm, hTeq.symm⟩
 
 private def reciprocalSymbol (δ : ℝ) (hδ : 0 < δ) : BoundedBorelFunction ℝ :=
   BoundedBorelFunction.ofFunction (fun s => if δ ≤ |s| then (s : ℂ)⁻¹ else 0)

@@ -162,4 +162,16 @@ theorem _root_.IsSelfAdjoint.spectrum_restrict_range_spectralPVM_proj_subset
     exact ⟨by linarith [hs.1.1], by linarith [hs.1.2]⟩
   exact not_le_of_gt hdist (hno s ⟨(A.mem_spectrum_iff _).2 hsA, s, hs.2, rfl⟩)
 
+/-- A bounded operator on a reducing subspace whose full-domain partial map equals the reduced
+restriction of a self-adjoint operator is itself self-adjoint. -/
+theorem IsReducing.isSelfAdjoint_of_toPMap_top_eq_restrict
+    (hA : IsSelfAdjoint A) (hR : A.IsReducing U) {T : U →L[ℂ] U}
+    (hTeq : (T : U →ₗ[ℂ] U).toPMap ⊤ = A.restrict hR.isInvariant.apply_mem) :
+    IsSelfAdjoint T := by
+  rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
+  intro v w
+  have hsym := (hTeq ▸ hR.isSelfAdjoint_restrict hA).isFormalAdjoint
+    ⟨v, Submodule.mem_top⟩ ⟨w, Submodule.mem_top⟩
+  simpa [LinearMap.toPMap_apply] using hsym
+
 end LinearPMap

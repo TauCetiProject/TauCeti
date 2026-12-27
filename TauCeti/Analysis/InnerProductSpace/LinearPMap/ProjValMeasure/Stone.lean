@@ -121,12 +121,7 @@ theorem coe_ofBoundedExp_eq_expGroup_apply (hA : IsSelfAdjoint A)
     (t : ℝ) (u : U) :
     ((Semigroups.StronglyContinuousGroup.ofBoundedExp T t u : U) : H) =
       (A.spectralPVM hA).expGroup t (u : H) := by
-  have hT : IsSelfAdjoint T := by
-    rw [ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric]
-    intro v w
-    have hsym := (hTeq ▸ hR.isSelfAdjoint_restrict hA).isFormalAdjoint
-      ⟨v, Submodule.mem_top⟩ ⟨w, Submodule.mem_top⟩
-    simpa [LinearMap.toPMap_apply] using hsym
+  have hT : IsSelfAdjoint T := hR.isSelfAdjoint_of_toPMap_top_eq_restrict hA hTeq
   have hgroup : Semigroups.StronglyContinuousGroup.ofBoundedExp T =
       ((T.toLinearMap.toPMap ⊤).spectralPVM (LinearPMap.isSelfAdjoint_toPMap_top hT)).expGroup :=
     (LinearPMap.isSelfAdjoint_toPMap_top hT).eq_expGroup_spectralPVM

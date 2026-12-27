@@ -19,9 +19,12 @@ import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Reducing
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Stone
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Rosenblum
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConvergence
+import TauCeti.Analysis.InnerProductSpace.Sylvester.HaagerupZsido
 import TauCeti.Analysis.InnerProductSpace.Sylvester.Pairwise
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Semigroups.Group.Stone.Basic
 import TauCeti.Analysis.Semigroups.Group.Stone.Unbounded
+import TauCeti.Order.Filter.AtTopBot
 
 /-!
 # Pairwise `π / 2` bound and solvability for unbounded Sylvester equations
@@ -69,52 +72,10 @@ noncomputable section
 open Filter MeasureTheory Set TauCeti TauCeti.HaagerupZsido Topology
 open scoped InnerProductSpace
 
-namespace LinearPMap
-
-section RCLike
-
-variable {𝕜 E F : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
-  [AddCommGroup F] [TopologicalSpace F] [Module 𝕜 F]
-
-/-- **Weak pairing characterization of the domain-aware Sylvester equation.** When `A` is
-self-adjoint, `X` maps `dom B` into `dom A` and satisfies `A X y - X B y = C y` exactly when
-`⟪A x, X y⟫ - ⟪x, X (B y)⟫ = ⟪x, C y⟫` for all `x ∈ dom A` and `y ∈ dom B`. -/
-theorem _root_.IsSelfAdjoint.sylvesterEquation_iff_forall_inner
-    {A : E →ₗ.[𝕜] E} {B : F →ₗ.[𝕜] F} {X C : F →L[𝕜] E} (hA : IsSelfAdjoint A) :
-    SylvesterEquation A B X C ↔
-      ∀ (x : A.domain) (y : B.domain),
-        ⟪A x, X y⟫_𝕜 - ⟪(x : E), X (B y)⟫_𝕜 = ⟪(x : E), C y⟫_𝕜 := by
-  rw [sylvesterEquation_iff_forall_mem_graph]
-  simp_rw [hA.mem_graph_iff_forall_inner_eq]
-  rw [forall_comm]
-  refine forall₂_congr fun x y ↦ ?_
-  rw [inner_add_left, ← inner_conj_symm (X (B y)), ← inner_conj_symm (C y),
-    ← inner_conj_symm (X y), ← _root_.map_add, (starRingEnd 𝕜).injective.eq_iff,
-    sub_eq_iff_eq_add', eq_comm]
-
-end RCLike
-
-end LinearPMap
-
 section UnitaryIntegrability
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
   [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-
-private theorem norm_inner_unitaryGroup_le
-    {U : Semigroups.StronglyContinuousGroup E} (hU : U.IsUnitary)
-    {V : Semigroups.StronglyContinuousGroup F} (hV : V.IsUnitary)
-    (C : F →L[ℂ] E) (x : E) (y : F) (t : ℝ) :
-    ‖⟪U (-t) x, C (V (-t) y)⟫_ℂ‖ ≤ ‖C‖ * (‖x‖ * ‖y‖) :=
-  calc ‖⟪U (-t) x, C (V (-t) y)⟫_ℂ‖
-      ≤ ‖U (-t) x‖ * ‖C (V (-t) y)‖ := norm_inner_le_norm _ _
-    _ ≤ ‖x‖ * (‖C‖ * ‖y‖) := by
-        rw [hU.norm_map]
-        exact mul_le_mul_of_nonneg_left
-          ((C.le_opNorm _).trans_eq (by rw [hV.norm_map]))
-          (norm_nonneg _)
-    _ = ‖C‖ * (‖x‖ * ‖y‖) := by ring
 
 namespace TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
 
@@ -125,20 +86,12 @@ theorem integrable_reciprocalKernel_mul_inner
     {V : Semigroups.StronglyContinuousGroup F} (hV : V.IsUnitary)
     (C : F →L[ℂ] E) (δ : ℝ) (x : E) (y : F) :
     Integrable fun t : ℝ ↦ reciprocalKernel (δ * t) * ⟪U (-t) x, C (V (-t) y)⟫_ℂ := by
-  rcases eq_or_ne δ 0 with rfl | hδ
-  · simp only [zero_mul, reciprocalKernel_def, realKernel_def, Real.sin_zero, zero_div,
-      Complex.ofReal_zero, mul_zero]
-    exact integrable_zero ℝ ℂ volume
-  have hk : Integrable fun t : ℝ ↦ ‖reciprocalKernel (δ * t)‖ * (‖C‖ * (‖x‖ * ‖y‖)) :=
-    (integrable_reciprocalKernel.comp_mul_left' hδ).norm.mul_const _
   have hcont : Continuous fun t : ℝ ↦ ⟪U (-t) x, C (V (-t) y)⟫_ℂ :=
     ((U.continuous_orbit x).comp continuous_neg).inner
       (C.continuous.comp ((V.continuous_orbit y).comp continuous_neg))
-  have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ reciprocalKernel (δ * t)) volume :=
-    (measurable_reciprocalKernel.comp (measurable_const.mul measurable_id)).aestronglyMeasurable
-  refine hk.mono' (hmeas.mul hcont.aestronglyMeasurable) (.of_forall fun t ↦ ?_)
-  rw [norm_mul]
-  exact mul_le_mul_of_nonneg_left (norm_inner_unitaryGroup_le hU hV C x y t) (norm_nonneg _)
+  simpa only [smul_eq_mul] using
+    integrable_reciprocalKernel_mul_smul δ hcont.aestronglyMeasurable
+      (.of_forall (hU.norm_inner_unitaryGroup_le hV C x y))
 
 end TauCeti.Semigroups.StronglyContinuousGroup.IsUnitary
 
@@ -207,12 +160,6 @@ private theorem sylvester_compress_bounded {A : E →ₗ.[ℂ] E} {B : F →ₗ.
     ⟨u, mem_domain_of_toPMap_top_eq_restrict hA₀ u⟩
     ⟨v, mem_domain_of_toPMap_top_eq_restrict hB₀ v⟩
 
-private theorem eventually_mem_Icc_neg_nat (r : ℝ) :
-    ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : ℝ)) n := by
-  obtain ⟨N, hN⟩ := exists_nat_ge |r|
-  filter_upwards [eventually_ge_atTop N] with n hn
-  exact abs_le.1 (hN.trans (Nat.cast_le.2 hn))
-
 private theorem tendsto_proj_comp_apply {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F}
     (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
     {s t : Set ℝ} (hs : MeasurableSet s) (ht : MeasurableSet t)
@@ -230,15 +177,10 @@ private theorem tendsto_proj_comp_apply {A : E →ₗ.[ℂ] E} {B : F →ₗ.[�
   have hQ := (B.spectralPVM hB).tendsto_proj_apply_of_eventually_mem_iff
     (fun n : ℕ ↦ ht.inter measurableSet_Icc) ht y
     (Eventually.of_forall (hmem_iff t))
-  have hdiff : Tendsto (fun n : ℕ ↦
-      (A.spectralPVM hA).proj (s ∩ Set.Icc (-(n : ℝ)) n) (hs.inter measurableSet_Icc)
-        (X ((B.spectralPVM hB).proj (t ∩ Set.Icc (-(n : ℝ)) n) (ht.inter measurableSet_Icc) y) -
-          X ((B.spectralPVM hB).proj t ht y))) atTop (𝓝 0) := by
-    refine tendsto_zero_iff_norm_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _)
-      (fun n ↦ (A.spectralPVM hA).norm_proj_apply_le _ _ _) ?_)
-    have hX := (X.continuous.tendsto _).comp hQ
-    simpa [Function.comp_def] using tendsto_iff_norm_sub_tendsto_zero.1 hX
-  simpa [map_sub, ContinuousLinearMap.comp_apply] using hdiff.add hP
+  exact ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
+    (.of_forall fun n ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x ↦ by
+      simpa only [one_mul] using (A.spectralPVM hA).norm_proj_apply_le _ _ x)
+    hP ((X.continuous.tendsto _).comp hQ)
 
 private theorem norm_compress_proj_subset_le
     {A : E →ₗ.[ℂ] E} {B : F →ₗ.[ℂ] F} (hA : IsSelfAdjoint A) (hB : IsSelfAdjoint B)
@@ -301,10 +243,7 @@ private theorem mul_norm_proj_inter_Icc_apply_le
     _ ≤ (δ * ‖Xₙ‖) * ‖V.orthogonalProjectionOnto y‖ := by
         rw [mul_assoc]; exact mul_le_mul_of_nonneg_left (Xₙ.le_opNorm _) hδ.le
     _ ≤ (Real.pi / 2 * ‖Cₙ‖) * ‖y‖ :=
-        mul_le_mul hbd (by
-          rw [← Submodule.norm_coe, Submodule.coe_orthogonalProjectionOnto_apply,
-            ProjValMeasure.starProjection_range_proj]
-          exact (B.spectralPVM hB).norm_proj_apply_le _ _ _) (norm_nonneg _) (by positivity)
+        mul_le_mul hbd (V.norm_orthogonalProjectionOnto_apply_le y) (norm_nonneg _) (by positivity)
     _ ≤ (Real.pi / 2 * ‖(A.spectralPVM hA).proj s hs ∘L C ∘L (B.spectralPVM hB).proj t ht‖) *
           ‖y‖ := by gcongr
 
@@ -347,20 +286,16 @@ private theorem norm_integral_reciprocalKernel_inner_expGroup_le
     ‖∫ t : ℝ, reciprocalKernel (δ * t) *
         ⟪(A.spectralPVM hA).expGroup (-t) x, C ((B.spectralPVM hB).expGroup (-t) y)⟫_ℂ‖ ≤
       (Real.pi / 2 / δ * ‖C‖) * ‖x‖ * ‖y‖ := by
-  have hcomp := Measure.integral_comp_mul_left
-    (fun u : ℝ ↦ reciprocalKernel u •
-      ⟪(A.spectralPVM hA).expGroup (-(u / δ)) x, C ((B.spectralPVM hB).expGroup (-(u / δ)) y)⟫_ℂ) δ
-  rw [abs_of_pos (inv_pos.2 hδ)] at hcomp
   have heq : (∫ t : ℝ, reciprocalKernel (δ * t) *
       ⟪(A.spectralPVM hA).expGroup (-t) x, C ((B.spectralPVM hB).expGroup (-t) y)⟫_ℂ) =
       δ⁻¹ • ∫ u : ℝ, reciprocalKernel u •
         ⟪(A.spectralPVM hA).expGroup (-(u / δ)) x,
           C ((B.spectralPVM hB).expGroup (-(u / δ)) y)⟫_ℂ := by
-    rw [← hcomp]
-    exact integral_congr_ae (.of_forall fun t ↦ by simp [mul_div_cancel_left₀ _ hδ.ne'])
+    simpa only [smul_eq_mul] using integral_reciprocalKernel_mul_smul hδ fun t : ℝ ↦
+      ⟪(A.spectralPVM hA).expGroup (-t) x, C ((B.spectralPVM hB).expGroup (-t) y)⟫_ℂ
   rw [heq, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hδ.le)]
   have hbd := norm_integral_reciprocalKernel_smul_le (.of_forall fun u ↦
-    norm_inner_unitaryGroup_le (A.spectralPVM hA).isUnitary_expGroup
+    (A.spectralPVM hA).isUnitary_expGroup.norm_inner_unitaryGroup_le
       (B.spectralPVM hB).isUnitary_expGroup C x y (u / δ))
   calc δ⁻¹ * ‖∫ u : ℝ, reciprocalKernel u •
           ⟪(A.spectralPVM hA).expGroup (-(u / δ)) x,

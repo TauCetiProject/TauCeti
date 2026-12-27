@@ -57,7 +57,8 @@ numbers `k` exactly when `a = b = 0`, and otherwise it is nonzero for all large 
 (`TauCeti.eventually_add_mul_eq_zero_iff`): it vanishes for at most one `k` unless `b = 0`. In an
 Archimedean ordered semiring, truncating a finite `WithTop` element at natural casts eventually
 stabilizes (`WithTop.eventually_min_natCast_eq`). For any integer `m`, `min 0 (m - n)` tends to
-`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`).
+`-∞` as `n : ℕ` tends to `∞` (`TauCeti.tendsto_min_zero_sub_nat`), and every real `r` eventually
+lies in `Set.Icc (-(n : ℝ)) n` (`TauCeti.eventually_mem_Icc_neg_nat`).
 
 An eventual right inverse of a map monotone on a final interval tends to `atTop`
 (`MonotoneOn.tendsto_atTop_of_eventually_apply_eq`).
@@ -311,6 +312,15 @@ theorem eventually_add_mul_eq_zero_iff {R : Type*} [Ring R] [NoZeroDivisors R] [
 theorem tendsto_min_zero_sub_nat (m : ℤ) :
     Tendsto (fun n : ℕ ↦ min (0 : ℤ) (m - n)) atTop atBot :=
   tendsto_atBot.2 fun N ↦ eventually_atTop.2 ⟨(m - N).toNat, fun n hn ↦ by omega⟩
+
+/-- Every element `r` of an archimedean ordered ring eventually lies in the symmetric interval
+`[-n, n]`. -/
+theorem eventually_mem_Icc_neg_nat {α : Type*} [Ring α] [LinearOrder α] [IsOrderedRing α]
+    [Archimedean α] (r : α) :
+    ∀ᶠ n : ℕ in atTop, r ∈ Set.Icc (-(n : α)) n := by
+  obtain ⟨N, hN⟩ := exists_nat_ge |r|
+  filter_upwards [eventually_ge_atTop N] with n hn
+  exact abs_le.1 (hN.trans (Nat.mono_cast hn))
 
 end TauCeti
 
