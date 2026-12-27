@@ -35,7 +35,7 @@ this form it transfers along an equivalence of categories
 (`CategoryTheory.Equivalence.forall_prop_colimit_iff`).
 
 The closure of a property under colimits of a family of shapes is contained in a property closed
-under these colimits exactly when the property itself is
+under isomorphisms and under these colimits exactly when the original property is
 (`CategoryTheory.ObjectProperty.colimitsClosure_le_iff`).
 -/
 
