@@ -13,7 +13,6 @@ public import TauCeti.Topology.VectorBundle.GrassmannBundle.Trivial
 import TauCeti.Geometry.Manifold.MFDeriv.Coordinates
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Convergence
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.Trivial
@@ -443,24 +442,20 @@ theorem euclideanPushforward_of_subset {O' : Set M} (hO' : IsOpen O') (h : O' �
 theorem weight_euclideanPushforward_apply {s : Set F} (hs : MeasurableSet s) :
     Euclidean.weight (euclideanPushforward I φ O V) s =
       ∫⁻ p in proj ⁻¹' (O ∩ φ ⁻¹' s), ENNReal.ofReal (euclideanJacobian I φ p) ∂V := by
-  borelize M
   have hs' : MeasurableSet (Subtype.val ⁻¹' s : Set (⊤ : Opens F)) := measurable_subtypeVal hs
-  have hOs : MeasurableSet (O ∩ φ ⁻¹' s) := by
-    rw [inter_comm]
-    exact hφ.continuousOn.measurableSet_preimage_inter hO.measurableSet hs
-  have hm : MeasurableSet (proj ⁻¹' (O ∩ φ ⁻¹' s) :
-      Set (grassmannBundle E (TangentSpace I : M → Type _) k)) := measurable_proj hOs
-  rw [Euclidean.weight_apply hs, ← lintegral_indicator_one (measurable_fst hs'),
-    lintegral_euclideanPushforward hO hφ
-      (measurable_one.indicator (measurable_fst hs')).aemeasurable,
-    ← lintegral_indicator (hO.preimage continuous_proj).measurableSet, ← lintegral_indicator hm]
-  refine lintegral_congr fun p ↦ ?_
-  by_cases hp : proj p ∈ O
-  · by_cases hJ : euclideanJacobian I φ p = 0
-    · simp only [indicator, hJ]
-      split_ifs <;> simp_all
-    · by_cases hps : φ (proj p) ∈ s <;> simp [indicator, hp, hJ, hps]
-  · simp [indicator, hp]
+  have hpre : trivialHomeomorph (⊤ : Opens F) F k ⁻¹' (Prod.fst ⁻¹' (Subtype.val ⁻¹' s)) =
+      proj ⁻¹' (Subtype.val ⁻¹' s) := by
+    ext p
+    simp only [mem_preimage, trivialHomeomorph_apply_fst]
+  rw [Euclidean.weight_apply hs, euclideanPushforward,
+    (trivialHomeomorph (⊤ : Opens F) F k).measurableEmbedding.map_apply, hpre, ← weight_apply hs',
+    weight_pushforward_apply (A := restrictDeriv I φ O) (continuous_toTop_comp_val hφ)
+      (continuousAt_inCoordinates_restrictDeriv hO hφ) hs', inter_comm, preimage_inter,
+    ← Measure.restrict_restrict' (hO.preimage continuous_proj).measurableSet,
+    ← map_inclusion_restrictOpens V hO, (measurableEmbedding_inclusion hO).restrict_map,
+    (measurableEmbedding_inclusion hO).lintegral_map, preimage_inclusion_preimage_proj]
+  simp only [jacobian_restrictDeriv]
+  rfl
 
 /-! ### Dilations -/
 
