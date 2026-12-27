@@ -16,7 +16,7 @@ import TauCeti.Algebra.Polynomial.Cubic.BinaryForm
 # Checks for the étale criterion for cubic algebras
 
 * For `f = x³` over a field, `disc(f) = 0`, and the cubic algebra, which is `K[t]/(t³)`, is not
-  étale: `ω` is a nonzero nilpotent.
+  étale: `ω` satisfies `ω³ = 0`, so it is nilpotent.
 * For the split form `x² y - x y²` over any commutative ring, `disc(f) = 1`, so the cubic algebra,
   which is `R × R × R`, is étale.
 * Over `K = 𝔽₃(t)`, the form `x³ - t y³` has discriminant `-27 t² = 0`, so its cubic algebra
@@ -32,7 +32,7 @@ open Cubic Cubic.CubicAlgebra
 /-- The form `x³`. -/
 abbrev cubeForm (R : Type*) [CommRing R] : Cubic R := ⟨1, 0, 0, 0⟩
 
-/-- For `f = x³`, the element `ω` is a nonzero nilpotent: `ω³ = 0`. -/
+/-- For `f = x³`, the element `ω` satisfies `ω³ = 0`, so it is nilpotent. -/
 theorem omega_pow_three_cubeForm (R : Type*) [CommRing R] : ω (cubeForm R) ^ 3 = 0 := by
   simp [omega_pow_three]
 
