@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 
@@ -47,7 +49,9 @@ and three come from `ν = 0` and from the elementary Bessel functions of order `
   away from the origin.
 * `TauCeti.hasFDerivAt_helmholtzKernel`, `TauCeti.fderiv_helmholtzKernel_apply`: the derivative
   of `Φ_k` away from the origin, in terms of `H⁽¹⁾_{ν+1}(k|x|)`.
-* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin.
+* `TauCeti.laplacian_helmholtzKernel`: `ΔΦ_k = −k²Φ_k` away from the origin, and
+  `TauCeti.isHelmholtzOn_helmholtzKernel_sub`: every translate `Φ_k(· − y)` is a classical
+  solution away from its pole `y`.
 * `TauCeti.helmholtzKernel_of_finrank_eq_two`: `Φ_k(x) = (i/4) H⁽¹⁾_0(k|x|)` in the plane.
 * `TauCeti.helmholtzKernel_of_finrank_eq_three`: `Φ_k(x) = e^{ik|x|}/(4π|x|)` in space.
 
@@ -229,6 +233,16 @@ theorem laplacian_helmholtzKernel {k : ℝ} (hk : 0 < k) {x : V} (hx : x ≠ 0) 
   rw [(InnerProductSpace.laplacian_congr_nhds heq).self_of_nhds, hG.laplacian_comp_norm' hx, hdd,
     hd.self_of_nhds, real_smul, hcoef, heq.self_of_nhds]
   linear_combination c * hode
+
+/-- **Translates of the fundamental solution are solutions**: for `k > 0` and every pole `y`,
+`x ↦ Φ_k(x − y)` solves the Helmholtz equation `Δu + k²u = 0` on `V ∖ {y}`. -/
+theorem isHelmholtzOn_helmholtzKernel_sub {k : ℝ} (hk : 0 < k) (y : V) :
+    IsHelmholtzOn k (fun x ↦ helmholtzKernel V k (x - y)) {y}ᶜ := by
+  refine ⟨(contDiffOn_helmholtzKernel hk).comp (contDiffOn_id.sub contDiffOn_const)
+    fun x hx ↦ sub_ne_zero.2 hx, fun x hx ↦ ?_⟩
+  have h := congrFun (laplacian_comp_add_right (helmholtzKernel V k) (-y)) x
+  simp only [← sub_eq_add_neg] at h
+  rw [h, laplacian_helmholtzKernel hk (sub_ne_zero.2 hx)]
 
 omit [FiniteDimensional ℝ V]
 
