@@ -31,8 +31,9 @@ The proofs transport the statements of `TauCeti.QuantumGroups.HalfAlgebra.Crysta
 
 ## Main results
 
-* `TauCeti.halfReverse_conj_halfKashiwaraF`, `TauCeti.halfReverse_conj_halfKashiwaraE`: these are
-  the conjugates of the operators on the left by the reversal.
+* `TauCeti.halfReverse_conj_halfKashiwaraF`, `TauCeti.halfReverse_conj_halfKashiwaraE`,
+  `TauCeti.halfReverse_conj_halfKashiwaraFRight`, `TauCeti.halfReverse_conj_halfKashiwaraERight`:
+  conjugation by the reversal exchanges the operators on the left with those on the right.
 * `TauCeti.halfKashiwaraFRight_mul_quantumDividedPower`,
   `TauCeti.halfKashiwaraERight_mul_quantumDividedPower_succ`,
   `TauCeti.halfKashiwaraERight_eq_zero_of_mem_halfRemoveRightKer`: the operators on the strings.
@@ -93,6 +94,13 @@ theorem halfReverse_conj_halfKashiwaraF :
   -- this conjugate is the definition of `halfKashiwaraFRight`
   (rfl)
 
+/-- The conjugate of `halfKashiwaraFRight` by the reversal is `halfKashiwaraF`. -/
+@[simp]
+theorem halfReverse_conj_halfKashiwaraFRight :
+    (halfReverse χ hχ).conj (halfKashiwaraFRight χ hχ i ht hgen) =
+      halfKashiwaraF χ hχ i ht hgen := by
+  rw [← halfReverse_conj_halfKashiwaraF, halfReverse_conj_conj]
+
 theorem halfKashiwaraFRight_apply (x : Half χ hχ) : halfKashiwaraFRight χ hχ i ht hgen x =
     halfReverse χ hχ (halfKashiwaraF χ hχ i ht hgen (halfReverse χ hχ x)) := by
   rw [← halfReverse_conj_halfKashiwaraF, LinearEquiv.conj_apply_apply, halfReverse_symm]
@@ -104,6 +112,13 @@ theorem halfReverse_conj_halfKashiwaraE :
   -- this conjugate is the definition of `halfKashiwaraERight`
   (rfl)
 
+/-- The conjugate of `halfKashiwaraERight` by the reversal is `halfKashiwaraE`. -/
+@[simp]
+theorem halfReverse_conj_halfKashiwaraERight :
+    (halfReverse χ hχ).conj (halfKashiwaraERight χ hχ i ht hgen) =
+      halfKashiwaraE χ hχ i ht hgen := by
+  rw [← halfReverse_conj_halfKashiwaraE, halfReverse_conj_conj]
+
 theorem halfKashiwaraERight_apply (x : Half χ hχ) : halfKashiwaraERight χ hχ i ht hgen x =
     halfReverse χ hχ (halfKashiwaraE χ hχ i ht hgen (halfReverse χ hχ x)) := by
   rw [← halfReverse_conj_halfKashiwaraE, LinearEquiv.conj_apply_apply, halfReverse_symm]
@@ -114,10 +129,22 @@ theorem halfReverse_halfKashiwaraF (x : Half χ hχ) :
       halfKashiwaraFRight χ hχ i ht hgen (halfReverse χ hχ x) := by
   rw [halfKashiwaraFRight_apply, halfReverse_halfReverse]
 
+/-- The reversal intertwines `halfKashiwaraFRight` with `halfKashiwaraF`. -/
+theorem halfReverse_halfKashiwaraFRight (x : Half χ hχ) :
+    halfReverse χ hχ (halfKashiwaraFRight χ hχ i ht hgen x) =
+      halfKashiwaraF χ hχ i ht hgen (halfReverse χ hχ x) := by
+  rw [halfKashiwaraFRight_apply, halfReverse_halfReverse]
+
 /-- The reversal intertwines `halfKashiwaraE` with `halfKashiwaraERight`. -/
 theorem halfReverse_halfKashiwaraE (x : Half χ hχ) :
     halfReverse χ hχ (halfKashiwaraE χ hχ i ht hgen x) =
       halfKashiwaraERight χ hχ i ht hgen (halfReverse χ hχ x) := by
+  rw [halfKashiwaraERight_apply, halfReverse_halfReverse]
+
+/-- The reversal intertwines `halfKashiwaraERight` with `halfKashiwaraE`. -/
+theorem halfReverse_halfKashiwaraERight (x : Half χ hχ) :
+    halfReverse χ hχ (halfKashiwaraERight χ hχ i ht hgen x) =
+      halfKashiwaraE χ hχ i ht hgen (halfReverse χ hχ x) := by
   rw [halfKashiwaraERight_apply, halfReverse_halfReverse]
 
 variable {c : Half χ hχ}
