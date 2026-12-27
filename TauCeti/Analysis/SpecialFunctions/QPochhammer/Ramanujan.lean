@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Ramanujan
 public import TauCeti.Analysis.SpecialFunctions.QPochhammer.Binomial
+import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
 # Convergence of Ramanujan's bilateral series
@@ -41,19 +42,6 @@ namespace TauCeti
 open Filter Topology
 
 variable {𝕜 : Type*} [NormedField 𝕜]
-
-/-- The ratio test for a sequence given by a multiplicative recurrence. A limiting multiplier of
-norm less than one gives absolute summability, without dividing by the terms, so terminating
-sequences are included. -/
-private theorem summable_norm_of_eq_mul_of_tendsto {f m : ℕ → 𝕜} {l : 𝕜}
-    (hf : ∀ n, f (n + 1) = m n * f n) (hm : Tendsto m atTop (𝓝 l)) (hl : ‖l‖ < 1) :
-    Summable fun n ↦ ‖f n‖ := by
-  obtain ⟨r, hlr, hr⟩ := exists_between hl
-  apply summable_of_ratio_norm_eventually_le hr
-  filter_upwards [hm.norm.eventually_le_const hlr] with n hn
-  simp only [norm_norm]
-  rw [hf, norm_mul]
-  exact mul_le_mul_of_nonneg_right hn (norm_nonneg _)
 
 /-- The positive half of Ramanujan's series is absolutely summable in the unit disc.
 Numerator termination is allowed. -/

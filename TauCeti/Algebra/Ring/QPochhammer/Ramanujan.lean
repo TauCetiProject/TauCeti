@@ -23,10 +23,10 @@ it is `(a; q)_j z^j / (b; q)_j`; at index `-n` it is
 `(∏ r < n, (b - q^(r+1)) / (a - q^(r+1))) z^(-n)`.
 The formula is totalized using field division. For nonzero `q` and `z`, the only denominator
 factor that the bilateral recurrence needs to be nonzero is the one at the current index.
-For nonzero `q` and `z`, the shift by `N` of the specialization `b = q^(N+1)` is the
-q-binomial term with parameter `a/q^N`. At index `j` this needs the reciprocal factors
-`a - q^(n+1)` with `n < N` and the factors `1 - q^(n+1)` with `n < j` to be nonzero; beyond
-index `-N` the negative tail vanishes.
+For nonzero `q` and `z`, the shift by `N` of the specialization `b = q^(N+1)` is the term at
+index `-N` times the q-binomial term with parameter `a/q^N`. At index `j` this needs the
+reciprocal factors `a - q^(n+1)` with `n < N` and the factors `1 - q^(n+1)` with `n < j` to be
+nonzero; beyond index `-N` the negative tail vanishes.
 The comparison with `List.qPochhammerRatio` identifies these terms with the regular quotient
 wherever that quotient is defined.
 
@@ -78,6 +78,7 @@ theorem ramanujanOnePsiOneTerm_one (a b q z : K) :
   simp [div_mul_eq_mul_div]
 
 /-- The negative half-line is a finite product of polynomial ratios. This includes `n = 0`. -/
+@[simp]
 theorem ramanujanOnePsiOneTerm_neg_natCast (a b q z : K) (n : ℕ) :
     ramanujanOnePsiOneTerm a b q z (-n) =
       (∏ r ∈ range n, (b - q ^ (r + 1)) / (a - q ^ (r + 1))) * z ^ (-(n : ℤ)) := by
@@ -222,10 +223,11 @@ private theorem ramanujanOnePsiOneTerm_pow_succ_natCast_sub (a : K) {q z : K} (h
         ramanujanOnePsiOneTerm (a * (q ^ N)⁻¹) q q z k) * mul_inv_cancel₀ hk
 
 /-- Shifting the first potentially nonzero negative term to index zero turns the specialization
-`b = q^(N+1)` into the ordinary q-binomial series with parameter `a/q^N`, at every integer
-index `j`. Besides `q ≠ 0` and `z ≠ 0`, this needs the first `N` reciprocal factors
-`a - q^(n+1)` and the factors `1 - q^(n+1)` below a nonnegative `j` to be nonzero, so `q` may be
-a root of unity of order greater than `j`. Negative indices `j` need neither of the latter. -/
+`b = q^(N+1)` into the term at index `-N` times the ordinary q-binomial series with parameter
+`a/q^N`, at every integer index `j`. Besides `q ≠ 0` and `z ≠ 0`, this needs the first `N`
+reciprocal factors `a - q^(n+1)` and the factors `1 - q^(n+1)` below a nonnegative `j` to be
+nonzero, so `q` may be a root of unity of order greater than `j`. Negative indices `j` need
+neither of the latter. -/
 theorem ramanujanOnePsiOneTerm_pow_succ_sub_natCast (a : K) {q z : K} (hq : q ≠ 0)
     (hz : z ≠ 0) (N : ℕ) (j : ℤ) (hpow : ∀ n < j.toNat, 1 - q ^ (n + 1) ≠ 0)
     (ha : ∀ n < N, a - q ^ (n + 1) ≠ 0) :
