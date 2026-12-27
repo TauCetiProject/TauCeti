@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.Analysis.Calculus.Morse.Index
 
 /-!
@@ -23,6 +24,8 @@ Hessian quadratic form `TauCeti.hessianQuadraticForm φ x` in the standard basis
   in the standard basis.
 * `TauCeti.isSymm_hessianMatrix`: the Hessian matrix at a point where `φ` is `C²` is symmetric.
 * `TauCeti.dotProduct_mulVec_hessianMatrix`: `vᵀHv` is the Hessian quadratic form at `v`.
+* `TauCeti.posDef_hessianQuadraticForm_of_posDef_hessianMatrix`: positive definiteness passes
+  from the Hessian matrix to its quadratic form.
 * `TauCeti.isNondegenerateCriticalPoint_iff_det_hessianMatrix_ne_zero`: a `C²` critical point is
   nondegenerate exactly when the Hessian matrix has nonzero determinant.
 * `TauCeti.signature_hessianMatrix`: the signature of the Hessian matrix is the positive index of
@@ -76,6 +79,14 @@ theorem dotProduct_mulVec_hessianMatrix (phi : (Fin m → ℝ) → ℝ) (x v : F
     v ⬝ᵥ (hessianMatrix phi x *ᵥ v) = hessianQuadraticForm phi x v := by
   rw [← Matrix.toBilin'_apply', hessianMatrix_eq_toMatrix', Matrix.toBilin'_toMatrix',
     hessianQuadraticForm_apply, ContinuousLinearMap.toBilinForm_apply]
+
+/-- A positive definite Hessian matrix gives a positive definite Hessian quadratic form. -/
+theorem posDef_hessianQuadraticForm_of_posDef_hessianMatrix {phi : (Fin m → ℝ) → ℝ}
+    {x : Fin m → ℝ} (hH : (hessianMatrix phi x).PosDef) :
+    (hessianQuadraticForm phi x).PosDef := by
+  intro v hv
+  rw [← dotProduct_mulVec_hessianMatrix]
+  simpa using hH.dotProduct_mulVec_pos hv
 
 /-- A point at which `phi` is `C²` and critical is a nondegenerate critical point exactly when the
 Hessian matrix there has nonzero determinant. -/

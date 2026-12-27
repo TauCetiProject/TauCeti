@@ -23,7 +23,7 @@ import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.Topology.Compactness.Normed
 
 /-!
-# Exponential integrals on the real line and radial exponentials
+# Exponential integrals and decay estimates
 
 This file records integrability and evaluation of exponential integrands: on a half-line or the
 whole real line, natural powers multiplied by an exponentially decaying factor, the exact rate at
@@ -39,7 +39,15 @@ Mathlib supplies the *sufficient* direction of the right-half-line integrability
 which is what lets a caller describe an exponential-moment domain as an exact set rather than an
 inclusion.
 
+On any measure space, an almost everywhere lower bound on a phase `φ` controls the shifted
+weights `exp (-(λ * (φ x - c)))` and gives exponential decay when the bound exceeds `c`.
+
 ## Main results
+
+* `TauCeti.aestronglyMeasurable_exp_neg_mul_sub_smul`: transfer measurability between weights.
+* `TauCeti.norm_integral_exp_neg_mul_sub_smul_le`: bound a shifted integral at a larger rate.
+* `TauCeti.tendsto_rpow_smul_integral_exp_neg_mul_sub_smul_of_add_le`: decay after multiplying
+  by any real power of the rate.
 
 * `TauCeti.integrableOn_pow_mul_exp_neg_mul_Ioi`: integrability on `(0, ∞)`.
 * `TauCeti.integrableOn_rpow_mul_exp_mul_sub_mul_rpow`: integrability of
@@ -973,19 +981,35 @@ open Real Topology
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- A lower bound on the phase controls the shifted exponential weight by its value at
-a reference parameter times a uniform exponential factor. -/
-theorem norm_exp_neg_mul_sub_smul_le {lam₀ lam c η t : ℝ} (hlam : lam₀ ≤ lam)
-    (ht : c + η ≤ t) (v : F) :
-    ‖exp (-(lam * (t - c))) • v‖ ≤
-      exp (lam₀ * (c + η)) * exp (-η * lam) * ‖exp (-(lam₀ * t)) • v‖ := by
-  simp only [norm_smul, norm_of_nonneg (exp_pos _).le, ← mul_assoc, ← exp_add]
-  refine mul_le_mul_of_nonneg_right (exp_le_exp.mpr ?_) (norm_nonneg _)
-  nlinarith [mul_le_mul_of_nonneg_left ht (sub_nonneg.mpr hlam)]
+/-- If the phase is a.e. strongly measurable and the integrand is a.e. strongly measurable
+at `lam₀`, the shifted integrand is a.e. strongly measurable for every `lam`. -/
+theorem aestronglyMeasurable_exp_neg_mul_sub_smul
+    {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {phi : X → ℝ} {A : X → F} {lam₀ : ℝ} (hphi : AEStronglyMeasurable phi μ)
+    (h : AEStronglyMeasurable (fun x => exp (-(lam₀ * phi x)) • A x) μ) (lam c : ℝ) :
+    AEStronglyMeasurable (fun x => exp (-(lam * (phi x - c))) • A x) μ := by
+  have h' := (continuous_exp.comp_aestronglyMeasurable
+    ((hphi.const_mul (lam₀ - lam)).add_const (lam * c))).smul h
+  refine h'.congr (.of_forall fun x => ?_)
+  simp only [Pi.smul_apply', smul_smul, ← exp_add]
+  congr 2
+  ring
+
+/-- An almost everywhere lower bound on the phase gives a uniform exponential bound
+on the shifted integral in terms of the integrable weight at `lam₀`. -/
+theorem norm_integral_exp_neg_mul_sub_smul_le {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {phi : X → ℝ} {A : X → F} {lam₀ lam c η : ℝ} (hlam : lam₀ ≤ lam)
+    (hle : ∀ᵐ x ∂μ, c + η ≤ phi x)
+    (hint : Integrable (fun x => exp (-(lam₀ * phi x)) • A x) μ) :
+    ‖∫ x, exp (-(lam * (phi x - c))) • A x ∂μ‖ ≤
+      exp (lam₀ * (c + η)) * exp (-η * lam) * ∫ x, ‖exp (-(lam₀ * phi x)) • A x‖ ∂μ := by
+  rw [← integral_const_mul]
+  exact norm_integral_le_of_norm_le (hint.norm.const_mul _)
+    (hle.mono fun _ hx => norm_exp_neg_mul_sub_smul_le hlam hx _)
 
 /-- The part of the integral away from the minimum is negligible: if `c + η ≤ phi` almost
 everywhere with `η > 0`, then `λ ^ s ∫ e^{-λ (phi - c)} A → 0`. -/
-theorem tendsto_rpow_smul_integral_of_add_le {X : Type*} [MeasurableSpace X]
+theorem tendsto_rpow_smul_integral_exp_neg_mul_sub_smul_of_add_le {X : Type*} [MeasurableSpace X]
     {μ : Measure X} {phi : X → ℝ} {A : X → F} {c η : ℝ} (hη : 0 < η)
     (hle : ∀ᵐ x ∂μ, c + η ≤ phi x) (s : ℝ) :
     Tendsto (fun lam : ℝ => lam ^ s • ∫ x, exp (-(lam * (phi x - c))) • A x ∂μ) atTop (𝓝 0) := by
@@ -994,13 +1018,7 @@ theorem tendsto_rpow_smul_integral_of_add_le {X : Type*} [MeasurableSpace X]
   swap
   · push Not at hex
     refine tendsto_const_nhds.congr fun lam => ?_
-    have heq : (fun x => exp (-(lam * (phi x - c))) • A x) =
-        fun x => exp (lam * c) • (exp (-(lam * phi x)) • A x) := by
-      funext x
-      rw [smul_smul, ← exp_add]
-      congr 2
-      ring
-    rw [heq, integral_smul, integral_undef (hex lam), smul_zero, smul_zero]
+    simp only [exp_neg_mul_sub, mul_smul, integral_smul, integral_undef (hex lam), smul_zero]
   obtain ⟨lam₀, hint⟩ := hex
   set K : ℝ := exp (lam₀ * (c + η)) * ∫ x, ‖exp (-(lam₀ * phi x)) • A x‖ ∂μ with hK
   have hlim : Tendsto (fun lam : ℝ => lam ^ s * exp (-η * lam) * K) atTop (𝓝 0) := by
@@ -1009,10 +1027,8 @@ theorem tendsto_rpow_smul_integral_of_add_le {X : Type*} [MeasurableSpace X]
   filter_upwards [eventually_ge_atTop lam₀, eventually_ge_atTop 0] with lam hlam hlam0
   rw [norm_smul, norm_of_nonneg (rpow_nonneg hlam0 s), mul_assoc]
   refine mul_le_mul_of_nonneg_left ?_ (rpow_nonneg hlam0 s)
-  rw [hK, ← mul_assoc, ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hint.norm.const_mul _) (hle.mono fun x hx => ?_)
-  rw [mul_comm (exp (-η * lam))]
-  exact norm_exp_neg_mul_sub_smul_le hlam hx _
+  rw [hK, ← mul_assoc, mul_comm (exp (-η * lam))]
+  exact norm_integral_exp_neg_mul_sub_smul_le hlam hle hint
 
 end
 

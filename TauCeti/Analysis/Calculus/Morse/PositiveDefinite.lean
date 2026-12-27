@@ -29,8 +29,8 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- A positive definite Hessian makes the second derivative injective, so the first derivative
-is differentiable at the point by `differentiableAt_of_fderiv_injective`. -/
+/-- A positive definite Hessian quadratic form at `x₀` makes the second derivative
+`fderiv ℝ (fderiv ℝ phi) x₀` injective. -/
 theorem injective_fderiv_fderiv_of_posDef {phi : E → ℝ} {x₀ : E}
     (hH : (hessianQuadraticForm phi x₀).PosDef) :
     Function.Injective (fderiv ℝ (fderiv ℝ phi) x₀) :=
@@ -39,7 +39,8 @@ theorem injective_fderiv_fderiv_of_posDef {phi : E → ℝ} {x₀ : E}
       hH.anisotropic v (by simpa [hessianQuadraticForm_apply] using hv))
 
 /-- A positive definite Hessian quadratic form on a finite-dimensional space is coercive. -/
-theorem exists_pos_mul_norm_sq_le_of_posDef [FiniteDimensional ℝ E] {phi : E → ℝ} {x₀ : E}
+theorem exists_pos_mul_norm_sq_le_fderiv_fderiv_of_posDef [FiniteDimensional ℝ E]
+    {phi : E → ℝ} {x₀ : E}
     (hH : (hessianQuadraticForm phi x₀).PosDef) :
     ∃ c > 0, ∀ v, c * ‖v‖ ^ 2 ≤ fderiv ℝ (fderiv ℝ phi) x₀ v v := by
   have hcont : Continuous (hessianQuadraticForm phi x₀) :=
@@ -73,7 +74,7 @@ theorem isLittleO_sub_taylor_two_of_posDef [FiniteDimensional ℝ E] {phi : E �
 /-- At a critical point `x₀` where `phi` is differentiable with positive definite Hessian quadratic
 form, the increments of `phi` on the scale `1 / √λ`, multiplied by `λ`, converge to half the
 Hessian quadratic form. -/
-theorem tendsto_mul_sub_inv_sqrt_smul [FiniteDimensional ℝ E] {phi : E → ℝ} {x₀ : E}
+theorem tendsto_mul_sub_inv_sqrt_smul_of_posDef [FiniteDimensional ℝ E] {phi : E → ℝ} {x₀ : E}
     (hphi : DifferentiableAt ℝ phi x₀) (hcrit : fderiv ℝ phi x₀ = 0)
     (hH : (hessianQuadraticForm phi x₀).PosDef) (v : E) :
     Tendsto (fun lam : ℝ => lam * (phi (x₀ + (√lam)⁻¹ • v) - phi x₀)) atTop
@@ -103,7 +104,7 @@ theorem exists_quadratic_growth_of_posDef [FiniteDimensional ℝ E] {phi : E →
     (hphi : DifferentiableAt ℝ phi x₀) (hcrit : fderiv ℝ phi x₀ = 0)
     (hH : (hessianQuadraticForm phi x₀).PosDef) :
     ∃ σ > 0, ∀ᶠ x in 𝓝 x₀, phi x₀ + σ * ‖x - x₀‖ ^ 2 ≤ phi x := by
-  obtain ⟨c, hc, hcQ⟩ := exists_pos_mul_norm_sq_le_of_posDef hH
+  obtain ⟨c, hc, hcQ⟩ := exists_pos_mul_norm_sq_le_fderiv_fderiv_of_posDef hH
   refine ⟨c / 4, by positivity, ?_⟩
   filter_upwards [(isLittleO_sub_taylor_two_of_posDef hphi hcrit hH).bound (by positivity :
     0 < c / 4)] with x hx

@@ -81,7 +81,9 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
   covariance `c cᵀ` the law is almost surely on the line through `m` in the direction `c`;
 * `TauCeti.Probability.multivariateGaussian_eq_withDensity` — the density presentation of the law;
 * `TauCeti.Probability.integral_multivariateGaussianPDFReal_eq_one` — the density integrates to
-  `1`, and `TauCeti.Probability.integral_exp_neg_inner_div_two` gives the normalizing constant;
+  `1`, and `TauCeti.Probability.integral_exp_neg_inner_div_two` gives the normalizing constant
+  in Euclidean space and `TauCeti.Probability.integral_exp_neg_dotProduct_mulVec_div_two`
+  gives it in product coordinates;
 * `TauCeti.Probability.multivariateGaussian_eq_tilted` — the law is Lebesgue measure tilted by
   `x ↦ -⟪x - m, S⁻¹ (x - m)⟫ / 2`, the Gibbs-measure presentation through which entropies and
   divergences relative to a Gaussian reduce to entropies relative to Lebesgue measure;
@@ -631,7 +633,8 @@ theorem integral_exp_neg_inner_div_two (hS : S.PosDef) (m : EuclideanSpace ℝ �
       integral_multivariateGaussianPDFReal_eq_one hS m
 
 open scoped Matrix in
-/-- The Gaussian integral of a positive definite matrix in product coordinates. -/
+/-- For a positive definite matrix `H`, the integral of `exp (-(v ⬝ᵥ (H *ᵥ v)) / 2)` over
+`ι → ℝ` equals `(2π)^(d/2) (det H)^(-1/2)`, where `d = Fintype.card ι`. -/
 theorem integral_exp_neg_dotProduct_mulVec_div_two {H : Matrix ι ι ℝ}
     (hH : H.PosDef) :
     ∫ v : ι → ℝ, exp (-(v ⬝ᵥ (H *ᵥ v) / 2)) =

@@ -20,6 +20,7 @@ import TauCeti.Analysis.SpecialFunctions.Gaussian.Bilinear
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Lp
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -136,16 +137,6 @@ theorem eventually_integrable_of_laplaceMethod {E : Type*} [NormedAddCommGroup E
   have hexp : -(γ * (t : ℝ)) = -(2 * γ * t) / 2 := by ring
   exact hv.trans_eq (by rw [hexp])
 
-private theorem rescaled_integral_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
-    [μ.IsAddHaarMeasure] (g : E → ℂ) (t : ℕ) :
-    ∫ w : E, g ((Real.sqrt t)⁻¹ • w) ∂μ =
-      (((t : ℝ) ^ ((finrank ℝ E : ℝ) / 2) : ℝ) : ℂ) * ∫ v : E, g v ∂μ := by
-  rw [Measure.integral_comp_inv_smul_of_nonneg μ g (Real.sqrt_nonneg _), Complex.real_smul]
-  congr 2
-  rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg t)]
-  ring_nf
-
 /-- **Rescaled limit** in multivariate Laplace's method: if `c, γ > 0`, `f t` is eventually
 `μ`-almost everywhere strongly measurable, `‖f t v‖ ≤ (1 + c * ‖v‖ ^ 2) ^ (-(γ * t))` holds
 eventually for `μ`-almost every `v`, and `f t ((Real.sqrt t)⁻¹ • v) → g v` for `μ`-almost
@@ -187,7 +178,8 @@ theorem tendsto_rpow_mul_integral_of_laplaceMethod {E : Type*} [NormedAddCommGro
     exact rpow_neg_one_add_div_le (by positivity) hp htp
   have hconv := tendsto_integral_filter_of_dominated_convergence
     (fun w : E ↦ (1 + (γ * c / p) * ‖w‖ ^ 2) ^ (-p)) hmeas hdom hbound_int hlim
-  simpa only [rescaled_integral_eq] using hconv
+  simpa only [fun t : ℕ => μ.integral_comp_inv_sqrt_smul (f t) (Nat.cast_nonneg t),
+    Complex.real_smul] using hconv
 
 /-- **Positivity** in multivariate Laplace's method: if `c, γ > 0`,
 `f t ((Real.sqrt t)⁻¹ • v) → Complex.exp (-B v v)` for `μ`-almost every `v`, and

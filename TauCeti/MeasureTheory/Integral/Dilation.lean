@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
@@ -54,6 +55,9 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 
 ## Main declarations
 
+* `MeasureTheory.Measure.integral_comp_inv_sqrt_smul` and
+  `MeasureTheory.Measure.rpow_smul_setIntegral_eq`: the substitution `v ↦ v / √λ` on the whole
+  space and its translate on a measurable set.
 * `MeasureTheory.Measure.lintegral_comp_smul`:
   `∫⁻ x, g (r • x) ∂μ = |(r ^ n)⁻¹| * ∫⁻ x, g x ∂μ`.
 * `MeasureTheory.Measure.lintegral_comp_inv_smul`: the same law written for `r⁻¹`, with factor
@@ -118,6 +122,27 @@ open scoped ENNReal
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
   [FiniteDimensional ℝ E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+section
+
+open Real
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- Precomposing with dilation by `(√λ)⁻¹` scales the integral by `λ^(dim E / 2)`. -/
+theorem integral_comp_inv_sqrt_smul (g : E → F) {lam : ℝ} (hlam : 0 ≤ lam) :
+    ∫ v, g ((√lam)⁻¹ • v) ∂μ = lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ v, g v ∂μ := by
+  rw [integral_comp_inv_smul_of_nonneg μ g (sqrt_nonneg _), pow_sqrt_eq_rpow hlam]
+
+/-- The substitution `x = x₀ + v / √λ` in an integral over a set. -/
+theorem rpow_smul_setIntegral_eq {S : Set E}
+    (hS : MeasurableSet S) (g : E → F) (x₀ : E) {lam : ℝ} (hlam : 0 ≤ lam) :
+    lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ x in S, g x ∂μ =
+      ∫ v, S.indicator g (x₀ + (√lam)⁻¹ • v) ∂μ := by
+  rw [integral_comp_inv_sqrt_smul μ (fun v => S.indicator g (x₀ + v)) hlam,
+    integral_add_left_eq_self (S.indicator g) x₀, integral_indicator hS]
+
+end
 
 /-- **Dilation scaling of the lower Lebesgue integral.** This is the counterpart, for `∫⁻`, of
 `MeasureTheory.Measure.integral_comp_smul`; as there, `g` need not be measurable. -/

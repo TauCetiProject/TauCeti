@@ -9,6 +9,7 @@ public import TauCeti.Analysis.LaplaceTransform.Watson.Basic
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
@@ -133,22 +134,12 @@ theorem isBigO_exp_mul_smul_setIntegral_Ici {η x₀ : ℝ} (hpη : ∀ t ∈ Ic
   set C := Real.exp (x₀ * (p a + η)) * ∫ t in Ici b, ‖Real.exp (-x₀ * p t) • q t‖
   refine IsBigO.of_bound C ?_
   filter_upwards [eventually_ge_atTop x₀] with x hx
-  have hle : ∀ t ∈ Ici b, ‖Real.exp (x * p a) • (Real.exp (-x * p t) • q t)‖ ≤
-      Real.exp (x₀ * (p a + η)) * Real.exp (-η * x) * ‖Real.exp (-x₀ * p t) • q t‖ := by
-    intro t ht
-    rw [smul_smul, ← Real.exp_add, show x * p a + -x * p t = -(x * (p t - p a)) by ring,
-      neg_mul x₀]
-    exact TauCeti.norm_exp_neg_mul_sub_smul_le hx (hpη t ht) (q t)
-  calc ‖Real.exp (x * p a) • ∫ t in Ici b, Real.exp (-x * p t) • q t‖
-      = ‖∫ t in Ici b, Real.exp (x * p a) • (Real.exp (-x * p t) • q t)‖ := by
-        rw [integral_smul]
-    _ ≤ ∫ t in Ici b, Real.exp (x₀ * (p a + η)) * Real.exp (-η * x) *
-          ‖Real.exp (-x₀ * p t) • q t‖ :=
-        norm_integral_le_of_norm_le (hint.norm.const_mul _)
-          (ae_restrict_of_forall_mem measurableSet_Ici hle)
-    _ = C * ‖Real.exp (-η * x)‖ := by
-        rw [integral_const_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-        ring
+  have hle := ae_restrict_of_forall_mem (μ := volume) measurableSet_Ici hpη
+  simp only [neg_mul] at hint
+  have h := TauCeti.norm_integral_exp_neg_mul_sub_smul_le hx hle hint
+  simp only [TauCeti.exp_neg_mul_sub, mul_smul, integral_smul] at h
+  rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+  simpa only [C, neg_mul, mul_right_comm (Real.exp (x₀ * (p a + η)))] using h
 
 /-- If `p(t) ≥ p(a) + η` for `t ≥ b`, `p` is almost everywhere measurable on `[b, ∞)` and
 `t ↦ e^{-x₀ p(t)} q(t)` is integrable there, then so is `t ↦ e^{-x p(t)} q(t)` for `x ≥ x₀`. -/

@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.Calculus.Morse.HessianMatrix
 import TauCeti.Analysis.Calculus.Morse.PositiveDefinite
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Shift
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.Probability.Distributions.Gaussian.Density
 
@@ -65,30 +67,7 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 
 namespace MeasureTheory.Measure
 
-/-- If the phase is a.e. strongly measurable and the integrand is a.e. strongly measurable
-at `lam₀`, the shifted integrand is a.e. strongly measurable for every `lam`. -/
-private theorem aestronglyMeasurable_laplace {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    {phi : X → ℝ} {A : X → F} {lam₀ : ℝ} (hphi : AEStronglyMeasurable phi μ)
-    (h : AEStronglyMeasurable (fun x => exp (-(lam₀ * phi x)) • A x) μ) (lam c : ℝ) :
-    AEStronglyMeasurable (fun x => exp (-(lam * (phi x - c))) • A x) μ := by
-  have h' := (continuous_exp.comp_aestronglyMeasurable
-    ((hphi.const_mul (lam₀ - lam)).add_const (lam * c))).smul h
-  refine h'.congr (.of_forall fun x => ?_)
-  simp only [Pi.smul_apply', smul_smul, ← exp_add]
-  congr 2
-  ring
-
 variable [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E]
-
-/-- The substitution `x = x₀ + v / √λ` in an integral over a set. -/
-private theorem rpow_smul_setIntegral_eq (μ : Measure E) [μ.IsAddHaarMeasure] {S : Set E}
-    (hS : MeasurableSet S) (g : E → F) (x₀ : E) {lam : ℝ} (hlam : 0 ≤ lam) :
-    lam ^ ((finrank ℝ E : ℝ) / 2) • ∫ x in S, g x ∂μ =
-      ∫ v, S.indicator g (x₀ + (√lam)⁻¹ • v) ∂μ := by
-  rw [Measure.integral_comp_inv_smul_of_nonneg μ (fun v => S.indicator g (x₀ + v)) (sqrt_nonneg _),
-    integral_add_left_eq_self (S.indicator g) x₀, integral_indicator hS, sqrt_eq_rpow,
-    ← rpow_natCast, ← rpow_mul hlam]
-  ring_nf
 
 /-- The part of the integral over a small ball around the minimum, by dominated convergence. -/
 private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaarMeasure]
@@ -133,7 +112,7 @@ private theorem tendsto_rpow_smul_setIntegral_ball (μ : Measure E) [μ.IsAddHaa
     rw [norm_smul, norm_of_nonneg (exp_pos _).le, mul_comm, mul_assoc, ← exp_add]
     refine mul_le_mul (hC _ hx) (exp_le_exp.mpr ?_) (exp_pos _).le hC0
     nlinarith [mul_nonneg hσ.le (sq_nonneg (‖v‖ - 1 / 2))]
-  · refine (((tendsto_mul_sub_inv_sqrt_smul hphi hcrit hH v).neg.rexp).smul
+  · refine (((tendsto_mul_sub_inv_sqrt_smul_of_posDef hphi hcrit hH v).neg.rexp).smul
       (hA.tendsto.comp (hs v))).congr' ?_
     filter_upwards [hs v (ball_mem_nhds x₀ hr)] with lam hx
     rw [indicator_of_mem (mem_preimage.mp hx)]
@@ -168,13 +147,15 @@ theorem tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul [CompleteSpace F] (μ 
   obtain ⟨r, hr, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hgrowth.and
     ((hA.norm.eventually (gt_mem_nhds (lt_add_one ‖A x₀‖))).and hx₀))
   have hrU : ball x₀ r ⊆ U := fun x hx => (hball x hx).2.2
-  have hm (lam : ℝ) := aestronglyMeasurable_laplace hphiU hint.aestronglyMeasurable lam (phi x₀)
+  have hm (lam : ℝ) := aestronglyMeasurable_exp_neg_mul_sub_smul
+    hphiU hint.aestronglyMeasurable lam (phi x₀)
   obtain ⟨η, hη, hfar⟩ := hsep r hr
   have hnear := μ.tendsto_rpow_smul_setIntegral_ball hr hσ hphi hH hA
     (fun x hx => (hball x hx).1) (fun x hx => (hball x hx).2.1.le)
     fun lam => (hm lam).mono_measure (Measure.restrict_mono hrU le_rfl)
   -- `U` need not be measurable: the sets where the bounds hold are null measurable
-  have hfar' := tendsto_rpow_smul_integral_of_add_le (μ := μ.restrict (U \ ball x₀ r)) (A := A) hη
+  have hfar' := tendsto_rpow_smul_integral_exp_neg_mul_sub_smul_of_add_le
+    (μ := μ.restrict (U \ ball x₀ r)) (A := A) hη
     ((ae_restrict_iff₀ (nullMeasurableSet_le aemeasurable_const (hphiU.mono_measure
       (Measure.restrict_mono sdiff_subset le_rfl)).aemeasurable)).2 (.of_forall fun x hx =>
         hfar x hx.1 (by simpa [dist_eq_norm] using hx.2))) ((finrank ℝ E : ℝ) / 2)
@@ -223,9 +204,7 @@ theorem tendsto_laplace_leadingTerm {U : Set (Fin m → ℝ)} {phi : (Fin m → 
       (𝓝 ((((2 * π) ^ ((m : ℝ) / 2) * (hessianMatrix phi x₀).det ^ (-(1 / 2 : ℝ)) : ℝ) : ℂ) *
         A x₀)) := by
   have h := volume.tendsto_rpow_mul_exp_smul_setIntegral_exp_neg_mul hx₀ hphiU hphi hA
-    (fun v hv => by
-      rw [← dotProduct_mulVec_hessianMatrix]
-      simpa using hH.dotProduct_mulVec_pos hv) hsep hint
+    (posDef_hessianQuadraticForm_of_posDef_hessianMatrix hH) hsep hint
   simp only [← dotProduct_mulVec_hessianMatrix] at h
   rwa [Probability.integral_exp_neg_dotProduct_mulVec_div_two hH, Fintype.card_fin,
     finrank_fin_fun, Complex.real_smul] at h

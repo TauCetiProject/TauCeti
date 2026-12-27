@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Exponential
+public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.SpecialFunctions.Exp
 
@@ -27,6 +28,7 @@ a larger constant.
 
 ## Main declarations
 
+* `TauCeti.norm_exp_neg_mul_sub_smul_le`: comparison of shifted exponential weights at two rates.
 * `TauCeti.exp_neg_mul_sub`: `exp (-c (t - R)) = exp (c R) exp (-c t)`.
 * `Real.exp_mul_exp_neg_mul_sub`: `exp (c t) exp (-c (t - R)) = exp (c R)`.
 * `TauCeti.exp_neg_half_mul_sq`: `exp (-(c / 2) t) ^ 2 = exp (-c t)`.
@@ -62,6 +64,18 @@ theorem exp_neg_mul_sub (c t R : ℝ) :
     Real.exp (-(c * (t - R))) = Real.exp (c * R) * Real.exp (-(c * t)) := by
   rw [← Real.exp_add]
   ring_nf
+
+open Real in
+/-- A lower bound on the phase controls the shifted exponential weight by its value at
+a reference parameter times a uniform exponential factor. -/
+theorem norm_exp_neg_mul_sub_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {lam₀ lam c η t : ℝ} (hlam : lam₀ ≤ lam)
+    (ht : c + η ≤ t) (v : F) :
+    ‖exp (-(lam * (t - c))) • v‖ ≤
+      exp (lam₀ * (c + η)) * exp (-η * lam) * ‖exp (-(lam₀ * t)) • v‖ := by
+  simp only [norm_smul, norm_of_nonneg (exp_pos _).le, ← mul_assoc, ← exp_add]
+  refine mul_le_mul_of_nonneg_right (exp_le_exp.mpr ?_) (norm_nonneg _)
+  nlinarith [mul_le_mul_of_nonneg_left ht (sub_nonneg.mpr hlam)]
 
 /-- Multiplying a shifted decay profile by the opposite exponential leaves its amplitude. -/
 theorem _root_.Real.exp_mul_exp_neg_mul_sub (c t R : ℝ) :
