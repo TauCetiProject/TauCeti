@@ -34,6 +34,11 @@ it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open s
 A compactly supported function on a linear order without maximum vanishes eventually along
 `atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
 
+In a linear order whose closed intervals are compact, such as `ℝ` or `ℤ`, a family tends to
+`atBot`, to a point or to `atTop` along every ultrafilter
+(`Ultrafilter.tendsto_atBot_or_nhds_or_atTop`): if it does not tend to `atBot` or `atTop`, the
+ultrafilter eventually lies in a closed interval, where it converges by compactness.
+
 In a nonempty compact linear order whose closed rays are closed, every set, including the empty
 set, has a least upper bound (`TauCeti.exists_isLUB_of_compactSpace`), the least element of its
 closed set of upper bounds.
@@ -161,6 +166,24 @@ theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpa
     (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
   (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
     (atTop_le_cocompact.trans cocompact_le_coclosedCompact)
+
+/-- In a linear order whose closed intervals are compact, a family has a limit along every
+ultrafilter in the two-point compactification: it tends to `atBot`, to a point, or to `atTop`. -/
+theorem Ultrafilter.tendsto_atBot_or_nhds_or_atTop {ι α : Type*} [LinearOrder α]
+    [TopologicalSpace α] [CompactIccSpace α] (l : Ultrafilter ι) (a : ι → α) :
+    Tendsto a l atBot ∨ (∃ c, Tendsto a l (𝓝 c)) ∨ Tendsto a l atTop := by
+  by_cases ht : Tendsto a l atTop
+  · exact .inr (.inr ht)
+  by_cases hb : Tendsto a l atBot
+  · exact .inl hb
+  -- Otherwise `a` eventually lies in a closed interval, which is compact.
+  obtain ⟨c, hc⟩ := not_forall.1 (mt tendsto_atTop.2 ht)
+  obtain ⟨b, hb⟩ := not_forall.1 (mt tendsto_atBot.2 hb)
+  have hab : Icc b c ∈ l.map a :=
+    ((l.eventually_not.2 hb).and (l.eventually_not.2 hc)).mono fun _ h ↦
+      ⟨(not_le.1 h.1).le, (not_le.1 h.2).le⟩
+  obtain ⟨e, -, he⟩ := isCompact_Icc.ultrafilter_le_nhds' (l.map a) hab
+  exact .inr (.inl ⟨e, by rwa [Ultrafilter.coe_map] at he⟩)
 
 namespace TauCeti
 

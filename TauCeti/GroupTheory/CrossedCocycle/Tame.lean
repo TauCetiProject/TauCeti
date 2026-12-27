@@ -74,7 +74,7 @@ The crossed cocycles are the pairs `(x, y)` of values at `τ` and `F` with
 `y * α F x = N x * (α τ) ^ q y`, where `N x = x * α τ x * ⋯ * (α τ) ^ (q - 1) x` is the twisted
 norm of length `q`. -/
 noncomputable def tameEquivTwistedNorm
-    (α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H) :
+    {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H} :
     CrossedCocycle α ≃ {z : H × H // z.2 * α (.of true) z.1 =
       (α (.of false) : H →* H).twistedNorm q z.1 * (α (.of false) ^ q) z.2} :=
   presentedGroupEquiv.trans <| (Equiv.boolArrowEquivProd H).subtypeEquiv fun x ↦ by
@@ -91,19 +91,19 @@ variable {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H
 
 @[simp]
 theorem coe_tameEquivTwistedNorm_apply (c : CrossedCocycle α) :
-    (tameEquivTwistedNorm α c : H × H) = (c (.of false), c (.of true)) := by
+    (tameEquivTwistedNorm (α := α) c : H × H) = (c (.of false), c (.of true)) := by
   simp [tameEquivTwistedNorm]
 
 @[simp]
 theorem tameEquivTwistedNorm_symm_apply_of_false (z : {z : H × H // z.2 * α (.of true) z.1 =
       (α (.of false) : H →* H).twistedNorm q z.1 * (α (.of false) ^ q) z.2}) :
-    (tameEquivTwistedNorm α).symm z (.of false) = z.val.1 :=
+    (tameEquivTwistedNorm (α := α)).symm z (.of false) = z.val.1 :=
   (congrArg Prod.fst (coe_tameEquivTwistedNorm_apply _)).symm.trans (by rw [Equiv.apply_symm_apply])
 
 @[simp]
 theorem tameEquivTwistedNorm_symm_apply_of_true (z : {z : H × H // z.2 * α (.of true) z.1 =
       (α (.of false) : H →* H).twistedNorm q z.1 * (α (.of false) ^ q) z.2}) :
-    (tameEquivTwistedNorm α).symm z (.of true) = z.val.2 :=
+    (tameEquivTwistedNorm (α := α)).symm z (.of true) = z.val.2 :=
   (congrArg Prod.snd (coe_tameEquivTwistedNorm_apply _)).symm.trans (by rw [Equiv.apply_symm_apply])
 
 end General
@@ -115,7 +115,7 @@ values at `τ` and `F` with `y * θ x = x ^ q * y`. -/
 noncomputable def tameEquiv {α : PresentedGroup {baumslagSolitarRelator (q : ℤ) 1} →* MulAut H}
     (hα : α (.of false) = 1) :
     CrossedCocycle α ≃ {z : H × H // z.2 * α (.of true) z.1 = z.1 ^ q * z.2} :=
-  (tameEquivTwistedNorm α).trans <| Equiv.subtypeEquivRight fun z ↦ by
+  (tameEquivTwistedNorm (α := α)).trans <| Equiv.subtypeEquivRight fun z ↦ by
     have hN := (α (.of false) : H →* H).twistedNorm_eq_pow_of_apply_eq_self (δ := z.1)
       (by simp [hα]) q
     rw [hN, hα, one_pow, MulAut.one_apply]

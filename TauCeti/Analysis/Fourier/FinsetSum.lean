@@ -72,6 +72,21 @@ theorem fourierInv_finsetSum {ι : Type*} (s : Finset ι) {g : ι → V → E}
   VectorFourier.fourierIntegral_finsetSum (L := -innerₗ V) Real.continuous_fourierChar
     continuous_inner.neg s hg
 
+open Function in
+/-- For data supported almost everywhere in pairwise disjoint sets, restricting their sum
+to any one set recovers the inverse Fourier transform of the corresponding summand. -/
+theorem fourierInv_indicator_sum_of_pairwise_disjoint {ι : Type*} [Fintype ι]
+    {B : ι → Set V} (hB : Pairwise (Disjoint on B)) {a : ι → V → E}
+    (hs : ∀ i, ∀ᵐ ξ, ξ ∉ B i → a i ξ = 0) (i : ι) (x : V) :
+    𝓕⁻ ((B i).indicator (∑ j, a j)) x = 𝓕⁻ (a i) x := by
+  refine fourierInv_congr_ae ?_ x
+  filter_upwards [ae_all_iff.mpr hs] with ξ hξ
+  by_cases hi : ξ ∈ B i
+  · rw [Set.indicator_of_mem hi, Finset.sum_apply]
+    exact Finset.sum_eq_single_of_mem i (Finset.mem_univ _) fun j _ hji ↦
+      hξ j (Set.disjoint_left.mp (hB hji.symm) hi)
+  · rw [Set.indicator_of_notMem hi, hξ i hi]
+
 end Real
 
 namespace Finset

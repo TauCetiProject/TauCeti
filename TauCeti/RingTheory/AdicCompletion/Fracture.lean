@@ -35,7 +35,7 @@ pullback. Its supersingular corner `(R̂_v)^_p` is the `(p, v)`-adic completion 
 `(R[1/v₁])^_p`, the supersingular coefficients `R̂_{(p, v₁)}` and their overlap
 `(R̂_{v₁}[1/v₁])^_p`.
 
-For a regular element `r`, the pair `(R → R̂, r)` is a glueing pair (Stacks, Remark 15.92.7), so
+For a regular element `r`, the pair `(R → R̂, r)` is a glueing pair (Stacks, Tag 0BNS), so
 the square is the exact square `TauCeti.GlueingPair.exactSquare` of that pair, and the results on
 the native carriers below are derived from it.
 
@@ -62,8 +62,8 @@ be faithfully flat: localization retains the part invisible to completion.
 
 * Douglas–Francis–Henriques–Hill, *Topological Modular Forms*, Chapter 12, §8, for the
   localization/completion square in the comparison of ordinary and supersingular coefficients.
-* The Stacks Project, Section 15.91, formal glueing.
-* [The Stacks Project, Remark 15.92.7](https://stacks.math.columbia.edu/tag/0BNS), the completion
+* [The Stacks Project, Tag 05E5](https://stacks.math.columbia.edu/tag/05E5), formal glueing.
+* [The Stacks Project, Tag 0BNS](https://stacks.math.columbia.edu/tag/0BNS), the completion
   at a nonzerodivisor as a glueing pair.
 -/
 
@@ -74,7 +74,7 @@ namespace AdicCompletion
 variable {R : Type*} [CommRing R] {r : R}
 
 /-- If `f` is a nonzerodivisor of `R`, then `R` and its `(f)`-adic completion form a glueing pair
-(Stacks, Remark 15.92.7). No noetherian hypothesis is needed: the completion has the same
+(Stacks, Tag 0BNS). No noetherian hypothesis is needed: the completion has the same
 quotients by the powers of `f`, and `f` stays a nonzerodivisor in it, so neither ring has
 `f`-power torsion. -/
 theorem _root_.IsRegular.glueingPair_adicCompletion {f : R} (hf : IsRegular f) :
@@ -115,8 +115,8 @@ theorem exists_localization_sub_completion (r : R)
   let := (Localization.awayMap (algebraMap R (AdicCompletion (Ideal.span {r}) R)) r).toAlgebra
   have := Localization.isScalarTower_awayMap (AdicCompletion (Ideal.span {r}) R) r
   obtain ⟨⟨b, a⟩, h⟩ := TauCeti.surjective_sub_of_quotient_surjective (R₂ := Localization.Away r)
-    (fun n y ↦ by simpa [Ideal.span_singleton_pow, Ideal.map_span] using
-      exists_sub_algebraMap_mem_map_pow (Submodule.fg_span_singleton r) n y) (-z)
+    (fun n y ↦ by simpa only [Ideal.mem_span_singleton] using
+      exists_algebraMap_pow_dvd_sub (t := r) y n) (-z)
   exact ⟨a, b, by rw [← neg_sub, ← neg_neg z]; exact congrArg Neg.neg h⟩
 
 section Completion

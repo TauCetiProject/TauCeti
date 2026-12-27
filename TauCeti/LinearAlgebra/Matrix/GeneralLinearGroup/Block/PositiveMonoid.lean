@@ -8,10 +8,14 @@ module
 -- `TauCeti.blockCongruenceSubgroup` and its Iwahori decomposition
 -- `TauCeti.BlockCongruenceSubgroup.exists_blockUDL`.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Congruence
+-- `TauCeti.blockDiagonal'GL`, the block-diagonal embedding with blocks of varying sizes.
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 -- `Matrix.GeneralLinearGroup.diagonal` and conjugation by diagonal matrices.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 -- `TauCeti.commute_diagonal_of_apply_eq_zero`.
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+-- `Finset.prod_zpow_eq_zpow_sum`.
+import TauCeti.Algebra.BigOperators.ZPow
 
 /-!
 # Block-central cocharacters and the positive parahoric monoid
@@ -59,7 +63,12 @@ submonoid; see the examples file for `diag(1, ϖ)`.
 
 * `TauCeti.blockCocharacter_add`, `TauCeti.blockCocharacter_neg`: evaluation at `ϖ` sends sums of
   cocharacters to products.
+* `TauCeti.det_blockCocharacter`: the determinant of `ν_a(ϖ)` is `ϖ ^ ∑ i, a (b i)`.
 * `TauCeti.commute_blockCocharacter`: block-central cocharacters commute with the Levi subgroup.
+* `TauCeti.blockDiagonal'GL_mem_leviSubgroup`: the block-diagonal embedding of `∏ᵢ GL (κ i) L` takes
+  its values in the Levi subgroup.
+* `TauCeti.coe_blockDiagonal'GL_mul_blockCocharacter`: multiplication by `ν_a(ϖ)` multiplies the
+  block `i` of a block-diagonal matrix by `ϖ ^ a i`.
 * `TauCeti.blockCocharacter_mul_mul_inv_apply`: conjugation by `ν_a(ϖ)` multiplies the entry
   `(i, j)` by `ϖ ^ (a (b i) - a (b j))`.
 * `TauCeti.blockCocharacter_mul_map_mul_inv_mem`, `TauCeti.inv_blockCocharacter_mul_map_mul_mem`:
@@ -174,6 +183,12 @@ theorem blockCocharacter_mul_mul_inv_apply (ϖ : Lˣ) (a : β → ℤ) (M : Matr
       ((ϖ ^ (a (b i) - a (b j)) : Lˣ) : L) * M i j := by
   simp [← blockCocharacter_neg, coe_blockCocharacter, _root_.zpow_sub, mul_right_comm]
 
+/-- The determinant of the value of a block-central cocharacter. -/
+@[simp]
+theorem det_blockCocharacter (ϖ : Lˣ) (a : β → ℤ) :
+    GeneralLinearGroup.det (blockCocharacter b ϖ a) = ϖ ^ ∑ i, a (b i) := by
+  rw [blockCocharacter_def, det_diagGL, Finset.prod_zpow_eq_zpow_sum]
+
 /-- The value of a block-central cocharacter lies in the block diagonal Levi subgroup. -/
 theorem blockCocharacter_mem_leviSubgroup (ϖ : Lˣ) (a : β → ℤ) :
     blockCocharacter b ϖ a ∈ leviSubgroup b L := by
@@ -187,6 +202,31 @@ theorem commute_blockCocharacter {g : GL I L} (hg : g ∈ leviSubgroup b L) (ϖ 
   refine Units.ext ?_
   rw [Units.val_mul, Units.val_mul, coe_blockCocharacter]
   exact commute_diagonal_of_apply_eq_zero (fun i j h ↦ hg i j fun e ↦ h (by rw [e])) |>.eq
+
+section BlockDiagonal
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {κ : ι → Type*} [∀ i, Fintype (κ i)]
+  [∀ i, DecidableEq (κ i)]
+
+/-- The block-diagonal embedding takes its values in the block diagonal Levi subgroup. -/
+theorem blockDiagonal'GL_mem_leviSubgroup (m : ∀ i, GL (κ i) L) :
+    blockDiagonal'GL L κ m ∈ leviSubgroup Sigma.fst L :=
+  (mem_leviSubgroup _).2 fun ⟨_, _⟩ ⟨_, _⟩ h ↦ by
+    rw [coe_blockDiagonal'GL, blockDiagonal'_apply_ne _ _ _ h]
+
+/-- Multiplication by the value of a block-central cocharacter multiplies the block `i` of a
+block-diagonal matrix by `ϖ ^ a i`. -/
+theorem coe_blockDiagonal'GL_mul_blockCocharacter (m : ∀ i, GL (κ i) L) (ϖ : Lˣ) (a : ι → ℤ) :
+    ((blockDiagonal'GL L κ m * blockCocharacter Sigma.fst ϖ a : GL (Σ i, κ i) L) :
+        Matrix (Σ i, κ i) (Σ i, κ i) L) =
+      blockDiagonal' fun i ↦ ((ϖ ^ a i : Lˣ) : L) • (m i : Matrix (κ i) (κ i) L) := by
+  ext ⟨i, x⟩ ⟨j, y⟩
+  rw [Units.val_mul, coe_blockDiagonal'GL, coe_blockCocharacter, mul_diagonal]
+  obtain rfl | h := eq_or_ne i j
+  · rw [blockDiagonal'_apply_eq, blockDiagonal'_apply_eq, Matrix.smul_apply, smul_eq_mul, mul_comm]
+  · rw [blockDiagonal'_apply_ne _ _ _ h, blockDiagonal'_apply_ne _ _ _ h, zero_mul]
+
+end BlockDiagonal
 
 end Cocharacter
 

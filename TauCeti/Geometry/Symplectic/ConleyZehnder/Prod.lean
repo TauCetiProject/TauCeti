@@ -169,7 +169,8 @@ theorem maslovIndex_prod {A : V →L[ℝ] V} {C : W →L[ℝ] W} (g : Path A A) 
   obtain ⟨m, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
   obtain ⟨m', b', hb'⟩ := ω'.isAlt.exists_basis_toMatrix_eq_J ω'.nondegenerate
   rw [(ω.prod ω').maslovIndex_eq (ω.toMatrix_prod_reindex_eq_J ω' hb hb'),
-    ω.maslovIndex_eq hb, ω'.maslovIndex_eq hb', ← GLSymplectic.maslovIndex_sum]
+    ω.maslovIndex_eq hb, ω'.maslovIndex_eq hb', ← neg_add, neg_inj,
+    ← GLSymplectic.maslovIndex_sum]
   exact GLSymplectic.maslovIndex_congr _ _ (ω.matrixPath_prod_apply ω' hb hb' g h hg hh)
 
 end TauCeti.SymplecticForm
