@@ -294,6 +294,7 @@ theorem algebraMap_repr_apply_eq_sum [DecidableEq ι] {C : Type*} [Field C] [Alg
     trace_eq_sum_embeddings]
   simp only [map_mul, mul_comm]
 
+omit [Finite ι] in
 /-- **Coordinates of a point whose conjugates lie in a subspace.** Let `b` be a basis of a finite
 separable extension `E / K` and `V` a subspace of `C ^ I` over an algebraically closed field `C`.
 If the conjugate `σ ∘ x` of a point `x : I → E` lies in `V` for every `K`-embedding `σ : E → C`,
@@ -303,6 +304,7 @@ theorem algebraMap_repr_mem_of_forall_algHom_mem {C I : Type*} [Field C] [Algebr
     (hx : ∀ σ : E →ₐ[K] C, (fun j ↦ σ (x j)) ∈ V) (i : ι) :
     (fun j ↦ algebraMap K C (b.repr (x j) i)) ∈ V := by
   classical
+  have := Module.Finite.finite_basis b
   have h : (fun j ↦ algebraMap K C (b.repr (x j) i)) =
       ∑ σ : E →ₐ[K] C, σ (b.traceDual i) • fun j ↦ σ (x j) := by
     ext j

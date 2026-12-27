@@ -7,11 +7,11 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.NumberTheory.NumberField.Basic
-import Mathlib.NumberTheory.NumberField.House
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.Algebra.Module.ZLattice.Transference.Euclidean
 import TauCeti.LinearAlgebra.Quotient.Basic
-import TauCeti.RingTheory.Trace.EmbeddingsMatrix
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.BoundedConjugates
 
 /-!
 # Mesh separation
@@ -43,12 +43,10 @@ embeddings of a subfield are the restrictions of those of `F`.
 
 ## Main results
 
-* `NumberField.sum_smul_eq_zero_of_forall_dvd_of_forall_norm_lt`: an integral form that agrees with
-  a complex form `g` on the integer points of `V` and is divisible by `N` there vanishes at every
-  vector of algebraic integers whose conjugates lie in `V` and have `|g ⬝ σ (x)| < |N|`.
-* `ZLattice.exists_sum_smul_eq_zero_of_forall_exists_lt_abs_sub`: mesh separation.
-* `ZLattice.exists_int_sum_smul_eq_zero_of_forall_exists_lt_abs_sub`: for `T = ℂ^I` the forms `f`
-  and `g` agree, so the separating form is itself integral.
+* `ZLattice.exists_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub`: mesh
+  separation.
+* `ZLattice.exists_int_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub`: for
+  `T = ℂ^I` the forms `f` and `g` agree, so the separating form is itself integral.
 
 ## References
 
@@ -65,63 +63,6 @@ open Module Submodule NumberField
 open scoped RealInnerProductSpace
 
 variable {I : Type*} [Fintype I]
-
-namespace NumberField
-
-/-- **Algebraic points on which an integral form vanishes.** Let `V` be a complex subspace of
-`ℂ^I`, and `f : I → ℤ` and `g : I → ℂ` forms with `f ⬝ c = g ⬝ c` and `N ∣ f ⬝ c` for every
-integer point `c` of `V`. If `x` is a vector of algebraic integers of a number field `F` such that
-every conjugate `σ ∘ x` lies in `V` and has `|g ⬝ σ (x)| < |N|`, then `f ⬝ x = 0`. -/
-theorem sum_smul_eq_zero_of_forall_dvd_of_forall_norm_lt {F : Type*} [Field F] [NumberField F]
-    {V : Submodule ℂ (I → ℂ)} {N : ℤ} {f : I → ℤ} {g : I → ℂ}
-    (hfg : ∀ c : I → ℤ, (fun i ↦ (c i : ℂ)) ∈ V → ∑ i, (f i : ℂ) * c i = ∑ i, g i * c i)
-    (hN : ∀ c : I → ℤ, (fun i ↦ (c i : ℂ)) ∈ V → N ∣ ∑ i, f i * c i)
-    {x : I → 𝓞 F} (hxV : ∀ σ : F →+* ℂ, (fun i ↦ σ (x i)) ∈ V)
-    (hxN : ∀ σ : F →+* ℂ, ‖∑ i, g i * σ (x i)‖ < |N|) :
-    ∑ i, f i • x i = 0 := by
-  set b := RingOfIntegers.basis F
-  -- The coordinate vectors `c k` of `x` in the integral basis are integer points of `V`.
-  set c : Free.ChooseBasisIndex ℤ (𝓞 F) → I → ℤ := fun k i ↦ b.repr (x i) k
-  have hcV (k) : (fun i ↦ (c k i : ℂ)) ∈ V := by
-    have h := (integralBasis F).algebraMap_repr_mem_of_forall_algHom_mem (C := ℂ) (V := V)
-      (x := fun i ↦ (x i : F)) (fun σ ↦ hxV σ.toRingHom) k
-    convert h using 2 with i
-    rw [RingOfIntegers.coe_eq_algebraMap, integralBasis_repr_apply]
-    simp [c, b]
-  choose m hm using fun k ↦ hN (c k) (hcV k)
-  have hx (i : I) : x i = ∑ k, c k i • b k := (b.sum_repr (x i)).symm
-  -- `f ⬝ x = ∑ k, (f ⬝ c k) ω_k = N β`.
-  have hfx : ∑ i, f i • x i = ∑ k, (∑ i, f i * c k i) • b k := by
-    simp_rw [hx, Finset.smul_sum, smul_smul, Finset.sum_smul]
-    exact Finset.sum_comm
-  set β := ∑ k, m k • b k
-  have hβ : ∑ i, f i • x i = N • β := by
-    simp_rw [hfx, hm, β, Finset.smul_sum, smul_smul]
-  -- Every conjugate of `f ⬝ x` is `g ⬝ σ (x)`, of absolute value less than `|N|`.
-  have hσ (σ : F →+* ℂ) :
-      σ.comp (algebraMap (𝓞 F) F) (∑ i, f i • x i) = ∑ i, g i * σ (x i) := by
-    have hσx (i : I) : σ (x i) = ∑ k, (c k i : ℂ) * σ.comp (algebraMap (𝓞 F) F) (b k) := by
-      rw [RingOfIntegers.coe_eq_algebraMap, ← RingHom.comp_apply, hx i]
-      simp
-    rw [hfx]
-    simp_rw [hσx, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    simp only [map_sum, zsmul_eq_mul, map_mul, map_intCast]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    simp_rw [← mul_assoc, ← Finset.sum_mul]
-    push_cast
-    rw [hfg (c k) (hcV k)]
-  -- So every conjugate of `β` has absolute value less than `1`, and `β = 0`.
-  rw [hβ]
-  by_contra hne
-  obtain ⟨σ, hσβ⟩ := exists_conjugate_one_le_norm (right_ne_zero_of_smul hne)
-  have h := hxN σ
-  rw [← hσ, hβ, map_zsmul, zsmul_eq_mul, norm_mul, Complex.norm_intCast, Int.cast_abs] at h
-  have := mul_le_mul_of_nonneg_left hσβ (abs_nonneg (N : ℝ))
-  rw [RingHom.comp_apply, ← RingOfIntegers.coe_eq_algebraMap] at h
-  linarith
-
-end NumberField
 
 namespace ZLattice
 
@@ -181,27 +122,17 @@ private theorem exists_int_forall_sum_mul_eq {T : Submodule ℂ (I → ℂ)} {g 
     ∃ f : I → ℤ, ∀ d : I → ℤ, (fun i ↦ (d i : ℂ)) ∈ T →
       ∑ i, (f i : ℝ) * d i = ∑ i, g i * d i := by
   classical
-  choose! φ hφ using fun d (hd : d ∈ intPoints T) ↦ hg d (mem_intPoints.1 hd)
-  -- `φ` is the integer-valued form `d ↦ g ⬝ d` on the integer points of `T`.
-  let φl : intPoints T →ₗ[ℤ] ℤ :=
-    { toFun d := φ d
-      map_add' a b := Int.cast_injective (α := ℝ) <| by
-        rw [Int.cast_add, ← hφ _ a.property, ← hφ _ b.property, ← hφ _ (a + b).property,
-          ← Finset.sum_add_distrib]
-        simp [mul_add]
-      map_smul' k a := Int.cast_injective (α := ℝ) <| by
-        rw [RingHom.id_apply, smul_eq_mul, Int.cast_mul, ← hφ _ a.property,
-          ← hφ _ (k • a).property, Finset.mul_sum]
-        simp [mul_left_comm] }
-  -- The quotient by the integer points of `T` is torsion-free, hence free and projective, so `φ`
-  -- extends to an integral form `ψ` on `ℤ^I`.
-  obtain ⟨ψ, hψ⟩ := Submodule.dualRestrict_surjective_of_projective_quotient
-    (W := intPoints T) φl
-  refine ⟨fun i ↦ ψ fun j ↦ if i = j then 1 else 0, fun d hd ↦ ?_⟩
-  have hψd : ψ d = φ d := LinearMap.congr_fun hψ ⟨d, mem_intPoints.2 hd⟩
-  rw [hφ d (mem_intPoints.2 hd), ← hψd, LinearMap.pi_apply_eq_sum_univ ψ d]
-  push_cast
-  simp [mul_comm]
+  -- The form `d ↦ g ⬝ d` on `ℤ^I` is integral on the integer points of `T`, whose quotient is
+  -- torsion-free, hence free and projective; so it agrees there with an integral form.
+  obtain ⟨ψ, hψ⟩ := Submodule.exists_forall_algebraMap_apply_eq_of_projective_quotient
+    (W := intPoints T) (FaithfulSMul.algebraMap_injective ℤ ℝ)
+    (g := (dotProductEquiv ℝ I g).restrictScalars ℤ ∘ₗ LinearMap.compLeft (Algebra.linearMap ℤ ℝ) I)
+    fun d hd ↦ by
+      obtain ⟨m, hm⟩ := hg d (mem_intPoints.1 hd)
+      exact ⟨m, by simpa [dotProduct] using hm.symm⟩
+  obtain ⟨f, rfl⟩ := (dotProductEquiv ℤ I).surjective ψ
+  refine ⟨f, fun d hd ↦ ?_⟩
+  simpa [dotProduct] using hψ d (mem_intPoints.2 hd)
 
 /-- **Mesh separation.** Let `S ≤ T` be complex subspaces of `ℂ^I`, `Y ∈ ℝ^I`, `D` and `Q`
 natural numbers with `Q > 0`, and `H > 0` and `B` reals with `|I| H B < D`. Suppose that no
@@ -211,9 +142,9 @@ integral form `f` that agrees with `g` on the integer points of `T` and vanishes
 point of `S` of size `B`: every vector `x` of algebraic integers of a number field `F` such that,
 for every embedding `σ : F → ℂ`, the conjugate `σ ∘ x` lies in `S` and has coordinates of absolute
 value at most `B`. -/
-theorem exists_sum_smul_eq_zero_of_forall_exists_lt_abs_sub {S T : Submodule ℂ (I → ℂ)}
-    (hST : S ≤ T) {Y : I → ℝ} {D Q : ℕ} (hQ : 0 < Q) {H B : ℝ} (hH : 0 < H)
-    (hHB : Fintype.card I * H * B < D)
+theorem exists_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub
+    {S T : Submodule ℂ (I → ℂ)} (hST : S ≤ T) {Y : I → ℝ} {D Q : ℕ} (hQ : 0 < Q) {H B : ℝ}
+    (hH : 0 < H) (hHB : Fintype.card I * H * B < D)
     (hfar : ∀ z d : I → ℤ, (fun i ↦ (z i : ℂ)) ∈ S → (fun i ↦ (d i : ℂ)) ∈ T →
       ∃ i, (Fintype.card I : ℝ) ^ 2 / H < |Y i - z i / D - Q * d i|) :
     ∃ g : I → ℝ, (∀ i, |g i| ≤ Q * H) ∧ ∑ i, g i * Y i ≠ 0 ∧
@@ -270,8 +201,8 @@ theorem exists_sum_smul_eq_zero_of_forall_exists_lt_abs_sub {S T : Submodule ℂ
 integer point `z` of `S` and integer vector `d` have `|Y i - z i / D - Q d i| ≤ |I|² / H` for all
 `i`. Then some integral form `f` with `|f i| ≤ Q H` for all `i` and `f ⬝ Y ≠ 0` vanishes at every
 algebraic point of `S` of size `B`. -/
-theorem exists_int_sum_smul_eq_zero_of_forall_exists_lt_abs_sub {S : Submodule ℂ (I → ℂ)}
-    {Y : I → ℝ} {D Q : ℕ} (hQ : 0 < Q) {H B : ℝ} (hH : 0 < H)
+theorem exists_int_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub
+    {S : Submodule ℂ (I → ℂ)} {Y : I → ℝ} {D Q : ℕ} (hQ : 0 < Q) {H B : ℝ} (hH : 0 < H)
     (hHB : Fintype.card I * H * B < D)
     (hfar : ∀ z d : I → ℤ, (fun i ↦ (z i : ℂ)) ∈ S →
       ∃ i, (Fintype.card I : ℝ) ^ 2 / H < |Y i - z i / D - Q * d i|) :
@@ -280,8 +211,9 @@ theorem exists_int_sum_smul_eq_zero_of_forall_exists_lt_abs_sub {S : Submodule �
         (∀ σ : F →+* ℂ, (fun i ↦ σ (x i)) ∈ S ∧ ∀ i, ‖σ (x i)‖ ≤ B) →
           ∑ i, f i • x i = 0 := by
   classical
-  obtain ⟨g, hgH, hgY, f, hfg, hf⟩ := exists_sum_smul_eq_zero_of_forall_exists_lt_abs_sub
-    le_top hQ hH hHB fun z d hz _ ↦ hfar z d hz
+  obtain ⟨g, hgH, hgY, f, hfg, hf⟩ :=
+    exists_sum_mul_ne_zero_and_sum_smul_eq_zero_of_forall_exists_lt_abs_sub le_top hQ hH hHB
+      fun z d hz _ ↦ hfar z d hz
   -- Testing the agreement of `f` and `g` on the unit vectors gives `f = g`.
   obtain rfl : (fun i ↦ (f i : ℝ)) = g := funext fun i ↦ by
     simpa [Pi.single_apply] using hfg (Pi.single i 1) mem_top
