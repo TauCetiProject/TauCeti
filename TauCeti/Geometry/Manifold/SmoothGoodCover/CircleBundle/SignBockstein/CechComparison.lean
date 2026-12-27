@@ -73,10 +73,10 @@ theorem singularCohomologyBockstein_comp_nerveComparison_default (n : ℕ) :
       U R ℤ S.X₃ hX hU _
   have hs : X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫ c₁ = c₃ ≫ d :=
     (congrArg (· ≫ c₁) (X.singularCohomologyBockstein_eq_δ R ℤ hS n (n + 1) rfl)).trans
-      (linearYoneda_coefficient_δ_naturality_general ℤ
+      (linearYoneda_coefficient_δ_naturality ℤ
         (openCoverSingularTotalAugmentation U R) hS n)
   have hn : dN ≫ a = b ≫ d :=
-    linearYoneda_coefficient_δ_naturality_general ℤ
+    linearYoneda_coefficient_δ_naturality ℤ
       (openCoverNerveTotalAugmentation U R) hS n
   apply (cancel_mono a).1
   exact (Category.assoc _ _ _).trans <|
@@ -94,18 +94,9 @@ variable {C : Type*} [Category C] [HasCoproducts.{0} C] [Abelian C]
   (X : _root_.TopCat.{0}) (k : Type*) [Ring k] [Linear k C]
   {R R' A B : C}
 
-/-- Changing the singular-chain source and the cochain values commutes on the same space. -/
-theorem singularValueMap_comp_chainCoefficientMap (f : R' ⟶ R) (g : A ⟶ B) (n : ℕ) :
-    X.singularCohomologyValueMap (R := R) k g n ≫
-        X.singularCohomologyChainCoefficientMap k B f n =
-      X.singularCohomologyChainCoefficientMap k A f n ≫
-        X.singularCohomologyValueMap (R := R') k g n :=
-  _root_.ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map k
-    (((SSet.chainComplexFunctor C).map f).app (_root_.TopCat.toSSet.obj X)) g n
-
 /-- The source-coefficient Bockstein comparison uses the actual projective singular chains,
 for whichever native linear structure defines the cohomology. -/
-theorem singularBockstein_chainCoefficient_naturality_general [Projective R] [Projective R']
+theorem singularBockstein_chainCoefficient_naturality [Projective R] [Projective R']
     (f : R' ⟶ R) {S : ShortComplex C} (hS : S.ShortExact) (n : ℕ) :
     X.singularCohomologyBockstein R k hS n (n + 1) rfl ≫
         X.singularCohomologyChainCoefficientMap k S.X₁ f (n + 1) =
@@ -114,7 +105,7 @@ theorem singularBockstein_chainCoefficient_naturality_general [Projective R] [Pr
   rw [X.singularCohomologyBockstein_eq_δ R k hS n (n + 1) rfl,
     X.singularCohomologyBockstein_eq_δ R' k hS n (n + 1) rfl]
   dsimp only [_root_.TopCat.singularCohomologyChainCoefficientMap]
-  exact linearYoneda_coefficient_δ_naturality_general k
+  exact linearYoneda_coefficient_δ_naturality k
     (((SSet.chainComplexFunctor C).map f).app (_root_.TopCat.toSSet.obj X)) hS n
 
 
@@ -129,8 +120,17 @@ theorem singularValueMap_integralCoeffIso_hom_comp_uliftIntIso_inv
       X.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ (ULift.{0} ℤ))
         integralCoeffIso.hom n := by
   rw [X.uliftIntCohomologyIso_inv, ← Category.assoc]
-  erw [singularValueMap_comp_chainCoefficientMap X ℤ integralCoeffIso.hom
-    integralCoeffIso.hom n]
+  have h : X.singularCohomologyValueMap (R := ModuleCat.of ℤ ℤ) ℤ integralCoeffIso.hom n ≫
+      X.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ ℤ)
+        integralCoeffIso.hom n =
+    X.singularCohomologyChainCoefficientMap ℤ (ModuleCat.of ℤ (ULift.{0} ℤ))
+        integralCoeffIso.hom n ≫
+      X.singularCohomologyValueMap (R := ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+        integralCoeffIso.hom n :=
+    _root_.ChainComplex.homologyMap_linearYonedaObjMap_comp_homologyMap_linearYonedaFunctor_map
+      ℤ (((SSet.chainComplexFunctor (ModuleCat ℤ)).map integralCoeffIso.hom).app
+        (_root_.TopCat.toSSet.obj X)) integralCoeffIso.hom n
+  erw [h]
   rw [Category.assoc, ← _root_.TopCat.singularCohomologyValueMap_comp, Iso.hom_inv_id,
     _root_.TopCat.singularCohomologyValueMap_id, Category.comp_id]
 
@@ -154,7 +154,7 @@ theorem integralBockstein_ulift_reading (X : _root_.TopCat.{0})
   simp only [ConcreteCategory.comp_apply] at h
   erw [h]
   exact ConcreteCategory.congr_hom
-    (singularBockstein_chainCoefficient_naturality_general X ℤ integralCoeffIso.hom
+    (singularBockstein_chainCoefficient_naturality X ℤ integralCoeffIso.hom
       (zmodCoefficientSequence_shortExact 2) n) a
 
 section ConstantLocallyConstant

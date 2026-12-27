@@ -148,7 +148,7 @@ variable {C : Type*} [Category C] [Abelian C] (k : Type*) [Ring k] [Linear k C]
 
 /-- Precomposition with the same projective chain map commutes with coefficient connecting maps
 for the native linear structure defining its cochains. -/
-theorem linearYoneda_coefficient_δ_naturality_general (f : A ⟶ B) (hS : S.ShortExact) (n : ℕ) :
+theorem linearYoneda_coefficient_δ_naturality (f : A ⟶ B) (hS : S.ShortExact) (n : ℕ) :
     (B.shortExact_map_linearYonedaObjFunctor k hS).δ n (n + 1) rfl ≫
         HomologicalComplex.homologyMap
           ((ChainComplex.linearYonedaFunctor k S.X₁).map f.op) (n + 1) =

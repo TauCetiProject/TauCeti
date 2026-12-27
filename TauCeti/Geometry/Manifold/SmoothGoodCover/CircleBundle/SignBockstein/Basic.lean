@@ -37,38 +37,6 @@ open scoped ContDiff Manifold
 
 namespace TauCeti
 
-section Coefficients
-
-attribute [local instance 2000] ModuleCat.instLinear
-
-variable {A B : ChainComplex (ModuleCat.{0} ℤ) ℕ}
-  [∀ n, Projective (A.X n)] [∀ n, Projective (B.X n)]
-  {S : ShortComplex (ModuleCat.{0} ℤ)}
-
-/-- Precomposition with a chain map commutes with the coefficient connecting maps. -/
-theorem linearYoneda_coefficient_δ_naturality (f : A ⟶ B) (hS : S.ShortExact) (n : ℕ) :
-    (B.shortExact_map_linearYonedaObjFunctor ℤ hS).δ n (n + 1) rfl ≫
-        HomologicalComplex.homologyMap
-          ((ChainComplex.linearYonedaFunctor ℤ S.X₁).map f.op) (n + 1) =
-      HomologicalComplex.homologyMap
-          ((ChainComplex.linearYonedaFunctor ℤ S.X₃).map f.op) n ≫
-        (A.shortExact_map_linearYonedaObjFunctor ℤ hS).δ n (n + 1) rfl := by
-  have h := HomologicalComplex.HomologySequence.δ_naturality
-    (S.mapNatTrans (_root_.ChainComplex.linearYonedaObjFunctorMap ℤ f))
-    (B.shortExact_map_linearYonedaObjFunctor ℤ hS)
-    (A.shortExact_map_linearYonedaObjFunctor ℤ hS) n (n + 1) rfl
-  simp only [ShortComplex.mapNatTrans_τ₁, ShortComplex.mapNatTrans_τ₃,
-    _root_.ChainComplex.linearYonedaObjFunctorMap_app] at h
-  dsimp only [_root_.ChainComplex.linearYonedaObjFunctor,
-    ChainComplex.linearYonedaFunctor, _root_.ChainComplex.linearYonedaObj,
-    Functor.comp_obj, Functor.comp_map, Functor.op_obj, Functor.op_map,
-    HomologicalComplex.unopFunctor_obj] at h ⊢
-  exact h
-
-
-end Coefficients
-
-
 namespace TopCat
 
 attribute [local instance 2000] ModuleCat.instLinear
@@ -95,23 +63,6 @@ theorem two_smul_singularBockstein (X : _root_.TopCat.{0})
   exact hi.symm.trans h'
 
 
-/-- Changing the actual singular-chain coefficients commutes with the coefficient Bockstein. -/
-theorem singularBockstein_chainCoefficient_naturality (X : _root_.TopCat.{0})
-    {R R' : ModuleCat.{0} ℤ} [Projective R] [Projective R']
-    (f : R' ⟶ R) {S : ShortComplex (ModuleCat.{0} ℤ)} (hS : S.ShortExact) (n : ℕ) :
-    X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫
-        X.singularCohomologyChainCoefficientMap ℤ S.X₁ f (n + 1) =
-      X.singularCohomologyChainCoefficientMap ℤ S.X₃ f n ≫
-        X.singularCohomologyBockstein R' ℤ hS n (n + 1) rfl := by
-  have (i : ℕ) : Projective (((_root_.TopCat.toSSet.obj X).chainComplex R).X i) :=
-    inferInstance
-  have (i : ℕ) : Projective (((_root_.TopCat.toSSet.obj X).chainComplex R').X i) :=
-    inferInstance
-  rw [X.singularCohomologyBockstein_eq_δ R ℤ hS n (n + 1) rfl,
-    X.singularCohomologyBockstein_eq_δ R' ℤ hS n (n + 1) rfl]
-  exact linearYoneda_coefficient_δ_naturality
-    (((SSet.chainComplexFunctor (ModuleCat.{0} ℤ)).map f).app (_root_.TopCat.toSSet.obj X))
-    hS n
 
 end TopCat
 
@@ -163,9 +114,9 @@ theorem singularCohomologyBockstein_comp_nerveComparison (n : ℕ) :
       U R ℤ S.X₃ hX hU _
   have hs : X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫ c₁ = c₃ ≫ d :=
     (congrArg (· ≫ c₁) (X.singularCohomologyBockstein_eq_δ R ℤ hS n (n + 1) rfl)).trans
-      (linearYoneda_coefficient_δ_naturality (openCoverSingularTotalAugmentation U R) hS n)
+      (linearYoneda_coefficient_δ_naturality ℤ (openCoverSingularTotalAugmentation U R) hS n)
   have hn : dN ≫ a = b ≫ d :=
-    linearYoneda_coefficient_δ_naturality (openCoverNerveTotalAugmentation U R) hS n
+    linearYoneda_coefficient_δ_naturality ℤ (openCoverNerveTotalAugmentation U R) hS n
   apply (cancel_mono a).1
   exact (Category.assoc _ _ _).trans <|
     (congrArg (X.singularCohomologyBockstein R ℤ hS n (n + 1) rfl ≫ ·) h₁).trans <|
