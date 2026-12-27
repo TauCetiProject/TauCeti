@@ -24,17 +24,17 @@ public section
 
 open CategoryTheory Opposite
 
-namespace DerivedCategory
+namespace CategoryTheory.Functor
 
 universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 
-open TStructure
+open DerivedCategory TStructure
 
 /-- For a compatible truncation tower, all transitions in degree `m` to stages
 `n ≥ max(0, -m)` are isomorphisms. -/
-theorem isEventuallyConstantTo_homologyFunctor_of_isIso_descTruncGE
+theorem isEventuallyConstantTo_comp_homologyFunctor_of_isIso_descTruncGE
     (F : ℕᵒᵖ ⥤ DerivedCategory C) [∀ n : ℕ, t.IsGE (F.obj (op n)) (-(n : ℤ))]
     (h : ∀ n : ℕ, IsIso (t.descTruncGE (F.map (homOfLE (Order.le_succ n)).op) (-(n : ℤ))))
     (m : ℤ) : (F ⋙ homologyFunctor C m).IsEventuallyConstantTo (op (-m).toNat) := by
@@ -47,4 +47,4 @@ theorem isEventuallyConstantTo_homologyFunctor_of_isIso_descTruncGE
     Functor.map_comp]
   infer_instance
 
-end DerivedCategory
+end CategoryTheory.Functor
