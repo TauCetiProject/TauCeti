@@ -115,16 +115,16 @@ theorem IsAdapted.zeroTerm_realIntegrated
   rw [← slice_zero, IsAdapted.realZeroTerm_def]
   exact hg.apply_zero_realIntegrated W h₄ h₇ _ _ v f
 
-/-- **Intertwining through the real zero term.** Let `A`, `B` be operators on the Fock spaces of
-`V` and `V₀`, and `P`, `Q` operators on `𝒮(V)` and `𝒮(V₀)` that act on real insertions through
+/-- **Intertwining through the real zero term.** Let `A`, `B` be maps on the Fock spaces of
+`V` and `V₀`, and `P`, `Q` maps on `𝒮(V)` and `𝒮(V₀)` that act on real insertions through
 the Fock vector: `P(v ⊗ f) = A v ⊗ f` and `Q(v ⊗ f) = B v ⊗ f`. If the zero term `ev` of `D`
 satisfies `ev ∘ P = c • Q ∘ ev`, then the real zero term satisfies `(A v)[0] = c • B (v[0])`. -/
 theorem IsAdapted.realZeroTerm_apply_eq_smul
-    {A : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s) →L[ℂ]
+    {A : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s) →
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)}
-    {B : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀) →L[ℂ]
+    {B : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀) →
       Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀)}
-    {P : W.spaceOfData s →ₗ[ℂ] W.spaceOfData s} {Q : W.spaceOfData s₀ →ₗ[ℂ] W.spaceOfData s₀}
+    {P : W.spaceOfData s → W.spaceOfData s} {Q : W.spaceOfData s₀ → W.spaceOfData s₀}
     (c : ℂ) (hP : ∀ v f, P (W.realIntegrated s v f) = W.realIntegrated s (A v) f)
     (hQ : ∀ v f, Q (W.realIntegrated s₀ v f) = W.realIntegrated s₀ (B v) f)
     (hPQ : ∀ f, D.zeroTerm W μ θ θ₀ (P f) = c • Q (D.zeroTerm W μ θ θ₀ f))

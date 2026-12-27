@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealTargetZeroTerm
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealTarget.ZeroTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.RealPair
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant.Weight
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Determinant
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.InfiniteLevi
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
@@ -16,12 +15,12 @@ import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Conductor
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
 
 /-!
-# Real points of the source group under the real target zero term
+# Real points of the target group under the real target zero term
 
 Let `D` be a base-adapted isotropic splitting of a framed hermitian space `V` over `V₀` along `p`
 and `T` a framed hermitian space of dimension `|m|`. A real point `g` of `U(V)` that maps the
-archimedean frame `x⁻¹ k` of `D` to `x⁻¹ k a`, for some `a ∈ GL_p(E_∞)`, stabilises `k`, and acts
-on the core by a real point `h` of `U(V₀)`
+archimedean frame `x⁻¹ k` of `D` to `x⁻¹ k a`, for some `a ∈ GL_p(E_∞)`, stabilises the span of
+the adelic frame `k`, and acts on the core modulo `k` by a real point `h` of `U(V₀)`
 (`TauCeti.IsotropicSplitting.ofInfinite_smul_kVec_and_exists_smul_coreVec_of_mul_k`).
 
 For `|m|` even the real target zero term `Z_∞` of `D` on `Hom(T, V)`
@@ -29,7 +28,8 @@ For `|m|` even the real target zero term `Z_∞` of `D` on `Hom(T, V)`
 and `h` with the weight `γ_w = |m|/2 − κ_w` (`TauCeti.realPairWeil`):
 `Z_∞(ω^γ_∞(1, g) v) = ∏_w (Φ_w(d_w) / |Φ_w(d_w)|)^{−2κ_w} · |d|^{|m|/2} · ω^γ_∞(1, h) Z_∞(v)`,
 with `d = det a` and `|d|` its idele norm. The case `γ = |m|/2` is the law of the zero term under
-the stabiliser of `k` (`TauCeti.IsotropicSplitting.zeroTerm_homTarget_pairWeilRep_of_smul_kVec`)
+the stabiliser of the span of `k`
+(`TauCeti.IsotropicSplitting.zeroTerm_homTarget_pairWeilRep_of_smul_kVec`)
 for the characters `(υ_1^{|m|/2}, υ_1^{|p|})`, whose scalar is `|d|^{|m|/2}` because
 `(υ_1^{|m|/2})_{|m|}` is trivial; it passes to the real zero term by
 `TauCeti.IsotropicSplitting.IsAdapted.realZeroTerm_apply_eq_smul`. Other weights multiply the two
@@ -39,7 +39,8 @@ since `det g = (d / conj d) det h`.
 ## Main results
 
 * `TauCeti.IsotropicSplitting.realTargetZeroTerm_realPairWeil_of_smul_kVec`: the law of the real
-  target zero term under real points `g`, `h` stabilising `k`, at the weight `|m|/2`.
+  target zero term under a real point `g` stabilising the span of `k` and acting on the core
+  modulo `k` by a real point `h`, at the weight `|m|/2`.
 * `TauCeti.IsotropicSplitting.exists_realTargetZeroTerm_realPairWeil`: the law at the weight
   `|m|/2 − κ`, for a real point `g` acting on `x⁻¹ k`.
 
@@ -110,8 +111,8 @@ theorem realTargetZeroTerm_realPairWeil_of_smul_kVec (hm : Even (Fintype.card m)
       (hu : IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1) :=
     W.isSplitting.coe_normOneAutomorphicRestriction_pow_apply_of_mem_integralUnits l u
       (hu ▸ one_mem _)
-  -- `(υ_1^k)_{|m|}` is trivial, so the law of the zero term under the stabiliser of `k` has the
-  -- scalar `|d|^{|m|/2}`.
+  -- `(υ_1^k)_{|m|}` is trivial, so the law of the zero term under the stabiliser of the span of
+  -- `k` has the scalar `|d|^{|m|/2}`.
   have htwist := ofNormOneHom_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_ite
     W.isSplitting.apply_conj 1 (Fintype.card m)
   simp only [hm, ↓reduceIte, one_mul, map_one] at htwist

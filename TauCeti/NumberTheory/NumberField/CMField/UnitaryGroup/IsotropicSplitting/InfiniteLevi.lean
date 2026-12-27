@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.ParabolicAction
 
 /-!
-# Real points stabilising the frame of an isotropic splitting
+# Real points stabilising the span of the frame of an isotropic splitting
 
 Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`. A real point
 `g` of `G(s)` that maps the archimedean frame `x⁻¹ k` to `x⁻¹ k a`, for some `a ∈ GL_p(E_∞)`, is
@@ -42,9 +42,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ}
   {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
 
-/-- **Real points stabilising `k`.** If a real point `g` of `U(V)` maps the archimedean frame
-`x⁻¹ k` of `D` to `x⁻¹ k a` with `a ∈ GL_p(E_∞)`, then `(g, 1)` maps the adelic frame `k` to
-`k (a, 1)` and acts on the core modulo `k` by a real point `(h, 1)` of `U(V₀)`. -/
+/-- **Real points stabilising the span of `k`.** If a real point `g` of `U(V)` maps the
+archimedean frame `x⁻¹ k` of `D` to `x⁻¹ k a` with `a ∈ GL_p(E_∞)`, then `(g, 1)` maps the adelic
+frame `k` to `k (a, 1)` and acts on the core modulo `k` by a real point `(h, 1)` of `U(V₀)`. -/
 theorem ofInfinite_smul_kVec_and_exists_smul_coreVec_of_mul_k
     (D : IsotropicSplitting V.gram V₀.gram p)
     {g : infiniteAdelicUnitaryGroup E s} {a : GL p (InfiniteAdeleRing E)}
