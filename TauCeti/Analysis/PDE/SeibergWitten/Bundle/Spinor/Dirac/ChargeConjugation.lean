@@ -100,7 +100,7 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   [ContinuousFiberNorm EB (fun x : B ↦ TangentSpace IB x)]
   [Fact (finrank ℝ (EuclideanSpace ℝ (Fin 4)) = finrank ℝ EB)]
   (s : SpinCStructure EB (fun x : B ↦ TangentSpace IB x) 4)
-  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] [ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
     (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal) s.frameFiber))
   (hs' : ContMDiff (IB.prod IC) (IB.prod IO) ∞

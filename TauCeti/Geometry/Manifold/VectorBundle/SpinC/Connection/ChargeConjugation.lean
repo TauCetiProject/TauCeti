@@ -56,6 +56,9 @@ for charge conjugation of the Dirac operators of spinors.
 ## Main results
 
 * `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_chargeConjInl`: `p ↦ [p, 1]` is smooth.
+* `TauCeti.SpinCStructure.contMDiffFiberBundle_chargeConj`,
+  `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_chargeConj`: the charge conjugate of a
+  smooth `Spinᶜ` structure is smooth, that is, its principal bundle and its frame map are smooth.
 * `TauCeti.SpinCStructure.mpullback_fiberwiseMap_chargeConjInl_connectionForm`:
   `ι_χ^* ω' = dχ ∘ ω` for the conjugate determinant connection.
 * `TauCeti.SpinCStructure.covariantDerivative_halfSpinorBundleChargeConjEquiv`:
@@ -151,6 +154,31 @@ theorem contMDiff_fiberwiseMap_chargeConjInl :
   exact (Extend.contMDiff_inl _ (contMDiff_realChargeConj n hQ)).congr
     (congrFun (ManifoldTotalSpace.fiberwiseMap_eq _))
 
+/-- The principal bundle of the charge conjugate of a smooth `Spinᶜ` structure is a smooth principal
+bundle. -/
+instance contMDiffFiberBundle_chargeConj [ContMDiffFiberBundle ∞ SpinC s.P IB IC(n)] :
+    ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC(n) :=
+  Extend.contMDiffFiberBundle (hρ := hχ) IC(n) (contMDiff_realChargeConj n hQ)
+
+/-- **The frame map of the charge conjugate is smooth** when that of `s` is. -/
+theorem contMDiff_fiberwiseMap_frameFiber_chargeConj [FiniteDimensional ℝ F]
+    [ContinuousFiberNorm F E]
+    [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin n)) = Module.finrank ℝ F)]
+    (hs : ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
+      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal(n)) s.frameFiber)) :
+    ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
+      (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal(n)) s.chargeConj.frameFiber) := by
+  refine Extend.contMDiff_fiberwiseMap_of_apply_mk (IG := IC(n)) (hρ := hχ)
+    (contMDiff_realCliffordSpecialOrthogonalToOrthogonal_comp_realToSpecialOrthogonalRange n hQ) hs
+    fun x p g ↦ ?_
+  -- `[p, g] = [p, 1] · g`, and `[p, 1]` has the frame of `p`.
+  have hp : s.chargeConj.frameFiber x (s.chargeConjInl x p) = s.frameFiber x p :=
+    OrthonormalFrameBundle.Fiber.ext ((s.chargeConj.frame_frameFiber _).trans
+      ((s.frameAt_chargeConjInl p).trans (s.frame_frameFiber p).symm))
+  rw [← hp, chargeConjInl_def]
+  exact (congrArg (s.chargeConj.frameFiber x) (Extend.smul_inl χ hχ p g).symm).trans
+    (s.chargeConj.frameFiber_op_smul x (Extend.inl χ hχ p) g)
+
 -- Forms on the frame bundles need `IsManifold _ 1`, which instance search reaches from `∞` through
 -- `minSmoothness ℝ 1 = 1`.
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -196,7 +224,6 @@ of `ω` under the differential of charge conjugation `χ`:
 
 `ι_χ^* ω' = dχ ∘ ω`. -/
 theorem mpullback_fiberwiseMap_chargeConjInl_connectionForm
-    [ContMDiffFiberBundle ∞ SpinC s.chargeConj.P IB IC(n)]
     (hs' : ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
       (fiberwiseMap (F := SpinC) (F' := EuclideanOrthogonal(n)) s.chargeConj.frameFiber))
     (A'' : SmoothForm (IB.prod (𝓡 1))
@@ -292,7 +319,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 4)) = Module.finrank ℝ F)]
   (s : SpinCStructure F E 4)
   [ContMDiffFiberBundle ∞ SpinC₄ s.P IB IC(4)]
-  [ContMDiffFiberBundle ∞ SpinC₄ s.chargeConj.P IB IC(4)]
   (hs : ContMDiff (IB.prod IC(4)) (IB.prod IO(4)) ∞
     (fiberwiseMap (F := SpinC₄) (F' := EuclideanOrthogonal(4)) s.frameFiber))
   (A : SmoothForm (IB.prod IO(4))

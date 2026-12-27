@@ -22,7 +22,8 @@ is the transition cocycle of `P`. It is built from an unexposed core `extendCore
 We establish the canonical `ρ`-equivariant map `inl : P → Extend P ρ hρ`, the universal property
 and comparison with any principal `H`-bundle receiving a `ρ`-equivariant map from `P`
 (`equivOfEquivariant`, `equivOfEquivariant_unique`, `homeomorphOfEquivariant`, and as an
-equivalence of principal bundles `principalEquivOfEquivariant`), congruence along equal
+equivalence of principal bundles `principalEquivOfEquivariant`), maps out of the extension which are
+equivariant along a homomorphism of the structure group (`mapOfEquivariant`), congruence along equal
 homomorphisms (`congrHomeomorph`, `congrPrincipalEquiv`), functoriality under identity and
 composition (`idHomeomorph`, `compHomeomorph`, `compPrincipalEquiv`) and under equivalences of
 principal bundles (`TauCeti.PrincipalBundle.Equiv.extend`), compatibility with pullback
@@ -334,6 +335,43 @@ theorem equivOfEquivariant_unique (ψ : ∀ b, Extend P ρ hρ b → Q b)
   rw [← smul_inl, hψ_smul, hψ_inl, smul_inl, equivOfEquivariant_mk]
 end
 end Reduction
+
+section EquivariantMap
+variable {L : Type*} [Group L] {R : B → Type*} [∀ b, MulAction Lᵐᵒᵖ (R b)] [ContinuousMul H]
+  (ρ : G →* H) (hρ : Continuous ρ) (σ : H →* L) (φ : ∀ b, P b → R b)
+  (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (σ (ρ g)) • φ b p)
+
+/-- **Maps out of an extension along a homomorphism.** A map of fibres `φ : P → R` equivariant along
+a composite `σ ∘ ρ`, for `ρ : G →* H` and `σ : H →* L`, induces the `σ`-equivariant map
+`[p, h] ↦ φ p · σ h` from `Extend P ρ hρ` to `R`. For `σ = id` it is the comparison
+`TauCeti.PrincipalBundle.Extend.equivOfEquivariant`. -/
+noncomputable def mapOfEquivariant
+    (_hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (σ (ρ g)) • φ b p)
+    (b : B) (z : Extend P ρ hρ b) : R b :=
+  let p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
+  op (σ (division H (inl ρ hρ p₀) z)) • φ b p₀
+
+/-- The map induced on an extension sends `[p, h]` to `φ p · σ h`. -/
+@[simp] theorem mapOfEquivariant_mk {b : B} (p : P b) (h : H) :
+    mapOfEquivariant ρ hρ σ φ hφ b (mk ρ hρ p h) = op (σ h) • φ b p := by
+  set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1 with hp₀
+  obtain ⟨g, rfl⟩ : ∃ g : G, op g • p₀ = p := ⟨division G p₀ p, smul_division p₀ p⟩
+  rw [mk_smul, hφ, smul_smul, ← op_mul, ← map_mul, mapOfEquivariant]
+  simp only [← hp₀]
+  rw [inl_def, division_mk_same, inv_one, one_mul]
+
+/-- The map induced on an extension sends `[p, 1]` to `φ p`. -/
+@[simp] theorem mapOfEquivariant_inl {b : B} (p : P b) :
+    mapOfEquivariant ρ hρ σ φ hφ b (inl ρ hρ p) = φ b p := by
+  rw [inl_def, mapOfEquivariant_mk, map_one, op_one, one_smul]
+
+/-- The map induced on an extension is equivariant along `σ`. -/
+@[simp↓] theorem mapOfEquivariant_smul (b : B) (h : H) (z : Extend P ρ hρ b) :
+    mapOfEquivariant ρ hρ σ φ hφ b (op h • z) =
+      op (σ h) • mapOfEquivariant ρ hρ σ φ hφ b z := by
+  obtain ⟨p, k, rfl⟩ := exists_mk z
+  rw [op_smul_mk, mapOfEquivariant_mk, mapOfEquivariant_mk, map_mul, op_mul, mul_smul]
+end EquivariantMap
 
 section ReductionHomeomorph
 variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
