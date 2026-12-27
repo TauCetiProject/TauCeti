@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.ZFC.Ordinal
+public import TauCeti.SetTheory.ZFC.Basic
 
 /-!
 # The von Neumann ordinal `ω`
@@ -78,8 +79,7 @@ theorem toZFSet_union_toZFSet (a b : Ordinal.{u}) : a.toZFSet ∪ b.toZFSet = (m
 
 /-- The von Neumann ordinal of a natural number is a finite set. -/
 theorem finite_toZFSet_natCast (n : ℕ) : (toZFSet.{u} n : Set ZFSet.{u}).Finite := by
-  rw [← Set.finite_coe_iff, ← Cardinal.mk_lt_aleph0_iff, SetLike.coe_sort_coe,
-    ZFSet.cardinalMk_coe_sort, Cardinal.lift_lt_aleph0, card_toZFSet, card_nat]
+  rw [ZFSet.finite_coe_iff_card_lt_aleph0, card_toZFSet, card_nat]
   exact Cardinal.natCast_lt_aleph0
 
 end Ordinal

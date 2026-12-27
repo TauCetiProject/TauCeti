@@ -52,7 +52,7 @@ wherever the relation relates an element to something.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
 * `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
-* `ZFSet.IsTransitive.mem_of_isFunc`: a transitive model of ZF contains the domain of each of
+* `ZFSet.IsTransitive.mem_of_isFunc_left`: a transitive model of ZF contains the domain of each of
   its functions.
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_of_subset`: a transitive model of ZF contains the
   inclusion of each of its elements into a larger one.
@@ -224,7 +224,7 @@ include hM
 
 /-- In a transitive model `M` of ZF, the domain `x` of a function whose graph `f` belongs to `M`
 belongs to `M`: it consists of the first entries of the pairs of `f`. -/
-theorem IsTransitive.mem_of_isFunc (hf : f ∈ M) (hxf : IsFunc x y f) : x ∈ M := by
+theorem IsTransitive.mem_of_isFunc_left (hf : f ∈ M) (hxf : IsFunc x y f) : x ∈ M := by
   have hx : x = (⋃₀ ⋃₀ f).sep fun a ↦ ∃ b : M, pair a (b : ZFSet.{u}) ∈ f := by
     ext a
     rw [mem_sep]

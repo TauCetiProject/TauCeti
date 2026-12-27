@@ -103,22 +103,22 @@ private def PairLT (q p : ZFSet.{u}) : Prop :=
   ∃ a b c d : ZFSet.{u}, q = pair a b ∧ p = pair c d ∧
     (a ∪ b ∈ c ∪ d ∨ a ∪ b = c ∪ d ∧ (a ∈ c ∨ a = c ∧ b ∈ d))
 
+private theorem pairLT_pair_pair_iff {a b c d : ZFSet.{u}} : PairLT (pair a b) (pair c d) ↔
+    (a ∪ b ∈ c ∪ d ∨ a ∪ b = c ∪ d ∧ (a ∈ c ∨ a = c ∧ b ∈ d)) := by
+  constructor
+  · rintro ⟨a', b', c', d', hq, hp, h⟩
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hq
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hp
+    exact h
+  · exact fun h ↦ ⟨a, b, c, d, rfl, rfl, h⟩
+
 private theorem pairLT_iff {a b c d : ℕ} :
     PairLT (pair (a : Ordinal.{u}).toZFSet (b : Ordinal.{u}).toZFSet)
       (pair (c : Ordinal.{u}).toZFSet (d : Ordinal.{u}).toZFSet) ↔
       natPairKey a b < natPairKey c d := by
-  simp only [natPairKey_lt_iff, PairLT]
-  constructor
-  · rintro ⟨a', b', c', d', hq, hp, h⟩
-    obtain ⟨rfl, rfl⟩ := pair_inj.1 hq.symm
-    obtain ⟨rfl, rfl⟩ := pair_inj.1 hp.symm
-    simpa only [Ordinal.toZFSet_union_toZFSet, ← Nat.mono_cast.map_max,
-      Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt, Ordinal.toZFSet_injective.eq_iff,
-      Nat.cast_inj] using h
-  · intro h
-    exact ⟨_, _, _, _, rfl, rfl, by simpa only [Ordinal.toZFSet_union_toZFSet,
-      ← Nat.mono_cast.map_max, Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt,
-      Ordinal.toZFSet_injective.eq_iff, Nat.cast_inj] using h⟩
+  simp only [pairLT_pair_pair_iff, natPairKey_lt_iff, Ordinal.toZFSet_union_toZFSet,
+    ← Nat.mono_cast.map_max, Ordinal.toZFSet_mem_toZFSet_iff, Nat.cast_lt,
+    Ordinal.toZFSet_injective.eq_iff, Nat.cast_inj]
 
 /-- The pairs of natural numbers preceding `p` for `≺`. -/
 private noncomputable def pairSeg (p : ZFSet.{u}) : ZFSet.{u} :=
@@ -148,9 +148,7 @@ private theorem finite_pairSeg (c d : ℕ) : (pairSeg (pair (c : Ordinal.{u}).to
 /-- The set of pairs preceding a pair of natural numbers has finite cardinality. -/
 private theorem card_pairSeg_lt_aleph0 (c d : ℕ) :
     card (pairSeg (pair (c : Ordinal.{u}).toZFSet (d : Ordinal.{u}).toZFSet)) < ℵ₀ := by
-  have h := finite_pairSeg.{u} c d
-  rwa [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
-    lift_lt_aleph0] at h
+  exact finite_coe_iff_card_lt_aleph0.1 (finite_pairSeg.{u} c d)
 
 /-- A later pair of natural numbers is preceded by more pairs. -/
 private theorem card_pairSeg_lt {a b c d : ℕ} (h : natPairKey a b < natPairKey c d) :
@@ -383,7 +381,7 @@ private theorem IsTransitive.exists_mem_isFunc_forall_isInjFunc [M ⊨ Theory.zf
     ∃ c ∈ M, ∃ W, IsFunc I W c ∧
       ∀ i h, pair i h ∈ c → ∃ y, pair i y ∈ f ∧ IsInjFunc y (ω : Ordinal.{u}).toZFSet h := by
   have hω := hM.toZFSet_omega0_mem
-  have hIM := hM.mem_of_isFunc hf hfI
+  have hIM := hM.mem_of_isFunc_left hf hfI
   -- The injections are among the subsets in `M` of `(⋃₀ ⋃₀ ⋃₀ f) × ω`.
   have hWM := hM.inter_powerset_mem
     (hM.prod_mem (hM.sUnion_mem (hM.sUnion_mem (hM.sUnion_mem hf))) hω)
@@ -415,7 +413,7 @@ private theorem IsTransitive.exists_mem_isFunc_forall_mem [M ⊨ Theory.zf] (hC 
     {I Y f X : ZFSet.{u}} (hf : f ∈ M) (hfI : IsFunc I Y f) (hX : X ∈ M)
     (hXf : ∀ x ∈ X, ∃ i y, pair i y ∈ f ∧ x ∈ y) :
     ∃ d ∈ M, IsFunc X I d ∧ ∀ x i, pair x i ∈ d → ∃ y, pair i y ∈ f ∧ x ∈ y := by
-  have hIM := hM.mem_of_isFunc hf hfI
+  have hIM := hM.mem_of_isFunc_left hf hfI
   have hRM : ((prod X I).sep fun w ↦ ∃ x i : M, w = pair (x : ZFSet.{u}) i ∧
       ∃ y : M, pair (i : ZFSet.{u}) y ∈ f ∧ (x : ZFSet.{u}) ∈ (y : ZFSet.{u})) ∈ M :=
     hM.sep_mem_of_definable (Set.Definable.ofPred_exists <| Set.Definable.ofPred_exists <|
@@ -525,7 +523,7 @@ theorem IsTransitive.exists_mem_isInjFunc_insert_omega0 [M ⊨ Theory.zf] {a X g
     rw [hins]
     exact ⟨g, hg, hXg⟩
   have hω := hM.toZFSet_omega0_mem
-  have hXM := hM.mem_of_isFunc hg hXg.isFunc
+  have hXM := hM.mem_of_isFunc_left hg hXg.isFunc
   -- The elements of `X` are sent to the successors of their values under `g`.
   have hg₁M : ((prod X (ω : Ordinal.{u}).toZFSet).sep fun w ↦ ∃ x n s : M,
       w = pair (x : ZFSet.{u}) s ∧ (s : ZFSet.{u}) = insert (n : ZFSet.{u}) (n : ZFSet.{u}) ∧
@@ -554,7 +552,7 @@ injection into a set `x` of the set of the subsets of `x` that lie in `M`. -/
 theorem IsTransitive.not_isInjFunc_inter_powerset [M ⊨ Theory.zf] {x g : ZFSet.{u}}
     (hg : g ∈ M) : ¬IsInjFunc (M ∩ powerset x) x g := by
   intro hgx
-  have hPM := hM.mem_of_isFunc hg hgx.isFunc
+  have hPM := hM.mem_of_isFunc_left hg hgx.isFunc
   -- The diagonal set of the `n` not belonging to the subset of `x` sent to `n`.
   have hDM : ((⋃₀ (M ∩ powerset x)).sep fun n ↦
       ∃ y : M, pair (y : ZFSet.{u}) n ∈ g ∧ n ∉ (y : ZFSet.{u})) ∈ M :=
