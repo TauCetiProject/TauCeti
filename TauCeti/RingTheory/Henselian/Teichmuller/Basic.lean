@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.RingTheory.LocalRing.Basic
 
 /-!
@@ -76,6 +75,72 @@ noncomputable section
 
 open IsLocalRing
 
+namespace RingHom
+
+open TauCeti
+
+variable {F R : Type*} [Field F] [_root_.Finite F] [CommRing R] [HenselianLocalRing R]
+
+/-- The Teichmüller lift of units of a finite field embedded in the residue field of a
+Henselian local ring. Each value is the unique `(#F - 1)`-st root of unity above its image. -/
+noncomputable def teichmullerUnits (j : F →+* ResidueField R) : Fˣ →* Rˣ :=
+  let reduction := rootsOfUnityEquivResidueField (j.isUnit_natCast_card_sub_one)
+  (rootsOfUnity (Nat.card F - 1) R).subtype.comp <|
+    reduction.symm.toMonoidHom.comp
+      ((j : F →* ResidueField R).unitsEquivRootsOfUnity j.injective).toMonoidHom
+
+/-- The residue of a Teichmüller unit is the image of the original unit under the embedding. -/
+@[simp] theorem residue_teichmullerUnits (j : F →+* ResidueField R) (u : Fˣ) :
+    residue R (j.teichmullerUnits u : R) = j (u : F) := by
+  simp only [teichmullerUnits, MonoidHom.comp_apply, Subgroup.subtype_apply,
+    MulEquiv.coe_toMonoidHom]
+  have hunit := j.isUnit_natCast_card_sub_one
+  refine (coe_rootsOfUnityEquivResidueField hunit _).symm.trans ?_
+  rw [MulEquiv.apply_symm_apply]
+  exact MonoidHom.coe_unitsEquivRootsOfUnity_apply (j : F →* ResidueField R) j.injective u
+
+/-- Reduction on units sends a Teichmüller lift to the image under the residue embedding. -/
+@[simp] theorem unitsMap_residue_teichmullerUnits (j : F →+* ResidueField R) (u : Fˣ) :
+    Units.map (residue R : R →* ResidueField R) (j.teichmullerUnits u) = Units.map j u :=
+  Units.ext (j.residue_teichmullerUnits u)
+
+/-- A Teichmüller unit lifted from `F` has order dividing `#F - 1`. -/
+theorem teichmullerUnits_pow_card_sub_one (j : F →+* ResidueField R) (u : Fˣ) :
+    j.teichmullerUnits u ^ (Nat.card F - 1) = 1 := by
+  rw [← map_pow, ← Nat.card_units, pow_card_eq_one', map_one]
+
+/-- The Teichmüller unit is the unique root of unity of order dividing `#F - 1` above the
+image of the given unit. -/
+theorem teichmullerUnits_eq_iff (j : F →+* ResidueField R) {u : Fˣ} {v : Rˣ} :
+    j.teichmullerUnits u = v ↔
+      v ^ (Nat.card F - 1) = 1 ∧ residue R (v : R) = j (u : F) := by
+  refine ⟨fun h ↦ h ▸ ⟨j.teichmullerUnits_pow_card_sub_one u, j.residue_teichmullerUnits u⟩, ?_⟩
+  rintro ⟨hpow, hres⟩
+  have hx := congrArg Units.val (j.teichmullerUnits_pow_card_sub_one u)
+  have hy := congrArg Units.val hpow
+  simp only [Units.val_pow_eq_pow_val, Units.val_one] at hx hy
+  exact Units.ext (eq_of_residue_eq_of_pow_eq_one j.isUnit_natCast_card_sub_one hx hy
+    ((j.residue_teichmullerUnits u).trans hres.symm))
+
+/-- Distinct units of `F` have distinct Teichmüller lifts along the residue embedding. -/
+theorem teichmullerUnits_injective (j : F →+* ResidueField R) :
+    Function.Injective j.teichmullerUnits := by
+  intro u v h
+  apply Units.ext
+  apply j.injective
+  simpa only [residue_teichmullerUnits] using
+    congrArg (fun z : Rˣ ↦ residue R (z : R)) h
+
+/-- Lifting along a composite residue embedding is the same as mapping the unit into the
+intermediate finite field and lifting from there. -/
+theorem teichmullerUnits_comp_apply {F' : Type*} [Field F'] [_root_.Finite F']
+    (j : F' →+* ResidueField R) (i : F →+* F') (u : Fˣ) :
+    (j.comp i).teichmullerUnits u = j.teichmullerUnits (Units.map i u) := by
+  refine ((j.comp i).teichmullerUnits_eq_iff).2 ⟨?_, j.residue_teichmullerUnits _⟩
+  rw [← map_pow, ← map_pow, ← Nat.card_units, pow_card_eq_one', map_one, map_one]
+
+end RingHom
+
 namespace TauCeti
 
 variable (R : Type*) [CommRing R] [HenselianLocalRing R] [Finite (ResidueField R)]
@@ -101,21 +166,12 @@ noncomputable def rootsOfUnityMulEquivUnitsResidueField :
 cardinality `q`: the multiplicative section of reduction that sends `x` to the unique
 `(q - 1)`-st root of unity above `x`. -/
 noncomputable def teichmuller : (ResidueField R)ˣ →* Rˣ :=
-  (rootsOfUnity (Nat.card (ResidueField R) - 1) R).subtype.comp
-    (rootsOfUnityMulEquivUnitsResidueField R).symm.toMonoidHom
-
-/-- The Teichmüller lift is the inverse of the roots-of-unity equivalence, read in `Rˣ`. This
-unfolds the definition of `teichmuller`; stating it once lets the proofs below work with the
-equivalence. -/
-@[simp] theorem rootsOfUnityMulEquivUnitsResidueField_symm_apply (x : (ResidueField R)ˣ) :
-    ((rootsOfUnityMulEquivUnitsResidueField R).symm x : Rˣ) = teichmuller R x := by
-  rw [teichmuller, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.subtype_apply]
+  (RingHom.id (ResidueField R)).teichmullerUnits
 
 /-- The Teichmüller lift takes its values in the `(q - 1)`-st roots of unity. -/
 theorem teichmuller_pow_card_sub_one (x : (ResidueField R)ˣ) :
-    teichmuller R x ^ (Nat.card (ResidueField R) - 1) = 1 := by
-  rw [← rootsOfUnityMulEquivUnitsResidueField_symm_apply]
-  exact (mem_rootsOfUnity _ _).1 ((rootsOfUnityMulEquivUnitsResidueField R).symm x).property
+    teichmuller R x ^ (Nat.card (ResidueField R) - 1) = 1 :=
+  (RingHom.id (ResidueField R)).teichmullerUnits_pow_card_sub_one x
 
 /-- The simplifier-normalized form of the torsion property of the Teichmüller lift, stated with
 `Fintype.card` rather than `Nat.card`. -/
@@ -126,9 +182,8 @@ theorem teichmuller_pow_card_sub_one (x : (ResidueField R)ˣ) :
 
 /-- The Teichmüller lift is a section of reduction. -/
 @[simp] theorem residue_teichmuller (x : (ResidueField R)ˣ) :
-    residue R (teichmuller R x : R) = x := by
-  rw [← rootsOfUnityMulEquivUnitsResidueField_symm_apply,
-    ← coe_rootsOfUnityMulEquivUnitsResidueField, MulEquiv.apply_symm_apply]
+    residue R (teichmuller R x : R) = x :=
+  (RingHom.id (ResidueField R)).residue_teichmullerUnits x
 
 /-- The Teichmüller lift is a section of reduction, read in the unit group of the residue field. -/
 @[simp high] theorem unitsMap_residue_teichmuller (x : (ResidueField R)ˣ) :
@@ -139,22 +194,19 @@ theorem teichmuller_pow_card_sub_one (x : (ResidueField R)ˣ) :
 `x`. -/
 theorem teichmuller_eq_iff {x : (ResidueField R)ˣ} {u : Rˣ} :
     teichmuller R x = u ↔
-      u ^ (Nat.card (ResidueField R) - 1) = 1 ∧ residue R (u : R) = x := by
-  refine ⟨?_, ?_⟩
-  · rintro rfl
-    exact ⟨teichmuller_pow_card_sub_one R x, residue_teichmuller R x⟩
-  · rintro ⟨hpow, hres⟩
-    let v : rootsOfUnity (Nat.card (ResidueField R) - 1) R := ⟨u, hpow⟩
-    have hv : rootsOfUnityMulEquivUnitsResidueField R v = x := by
-      apply Units.ext
-      simpa only [coe_rootsOfUnityMulEquivUnitsResidueField] using hres
-    have hv' := congrArg (rootsOfUnityMulEquivUnitsResidueField R).symm hv
-    rw [MulEquiv.symm_apply_apply] at hv'
-    rw [← rootsOfUnityMulEquivUnitsResidueField_symm_apply, ← hv']
+      u ^ (Nat.card (ResidueField R) - 1) = 1 ∧ residue R (u : R) = x :=
+  (RingHom.id (ResidueField R)).teichmullerUnits_eq_iff
+
+/-- The Teichmüller lift is the inverse of the roots-of-unity equivalence, read in `Rˣ`. -/
+@[simp] theorem rootsOfUnityMulEquivUnitsResidueField_symm_apply (x : (ResidueField R)ˣ) :
+    ((rootsOfUnityMulEquivUnitsResidueField R).symm x : Rˣ) = teichmuller R x := by
+  symm
+  refine (teichmuller_eq_iff R).2 ⟨((rootsOfUnityMulEquivUnitsResidueField R).symm x).property, ?_⟩
+  rw [← coe_rootsOfUnityMulEquivUnitsResidueField, MulEquiv.apply_symm_apply]
 
 /-- The Teichmüller lift is injective, being a section of reduction. -/
-theorem teichmuller_injective : Function.Injective (teichmuller R) := fun x y h ↦ by
-  simpa using congrArg (Units.map (residue R : R →* ResidueField R)) h
+theorem teichmuller_injective : Function.Injective (teichmuller R) :=
+  (RingHom.id (ResidueField R)).teichmullerUnits_injective
 
 /-- The Teichmüller lift is the only multiplicative section of reduction. No torsion assumption on
 the section is needed: a monoid hom out of `kˣ`, a group of order `q - 1`, automatically takes
@@ -395,68 +447,11 @@ open TauCeti
 
 variable {F R : Type*} [Field F] [_root_.Finite F] [CommRing R] [HenselianLocalRing R]
 
-/-- The Teichmüller lift of units of a finite field embedded in the residue field of a
-Henselian local ring. Each value is the unique `(#F - 1)`-st root of unity above its image. -/
-noncomputable def teichmullerUnits (j : F →+* ResidueField R) : Fˣ →* Rˣ :=
-  let reduction := rootsOfUnityEquivResidueField (j.isUnit_natCast_card_sub_one)
-  (rootsOfUnity (Nat.card F - 1) R).subtype.comp <|
-    reduction.symm.toMonoidHom.comp
-      ((j : F →* ResidueField R).unitsEquivRootsOfUnity j.injective).toMonoidHom
-
-/-- Each Teichmüller unit reduces to the image of the original unit under the residue embedding. -/
-@[simp] theorem unitsMap_residue_teichmullerUnits (j : F →+* ResidueField R) (u : Fˣ) :
-    Units.map (residue R : R →* ResidueField R) (j.teichmullerUnits u) = Units.map j u := by
-  apply Units.ext
-  simp only [teichmullerUnits, Units.coe_map, MonoidHom.comp_apply, Subgroup.subtype_apply,
-    MulEquiv.coe_toMonoidHom, MonoidHom.coe_ofClass]
-  have hunit := j.isUnit_natCast_card_sub_one
-  refine (coe_rootsOfUnityEquivResidueField hunit _).symm.trans ?_
-  rw [MulEquiv.apply_symm_apply]
-  exact MonoidHom.coe_unitsEquivRootsOfUnity_apply (j : F →* ResidueField R) j.injective u
-
-/-- A Teichmüller unit lifted from `F` has order dividing `#F - 1`. -/
-theorem teichmullerUnits_pow_card_sub_one (j : F →+* ResidueField R) (u : Fˣ) :
-    j.teichmullerUnits u ^ (Nat.card F - 1) = 1 := by
-  rw [← map_pow, ← Nat.card_units, pow_card_eq_one', map_one]
-
-/-- The Teichmüller unit is the unique root of unity of order dividing `#F - 1` above the
-image of the given unit. -/
-theorem teichmullerUnits_eq_iff (j : F →+* ResidueField R) {u : Fˣ} {v : Rˣ} :
-    j.teichmullerUnits u = v ↔
-      v ^ (Nat.card F - 1) = 1 ∧ residue R (v : R) = j (u : F) := by
-  have hres := congrArg Units.val (j.unitsMap_residue_teichmullerUnits u)
-  refine ⟨fun h ↦ h ▸ ⟨j.teichmullerUnits_pow_card_sub_one u, hres⟩, ?_⟩
-  rintro ⟨hpow, hv⟩
-  let x : rootsOfUnity (Nat.card F - 1) R := ⟨_, j.teichmullerUnits_pow_card_sub_one u⟩
-  let y : rootsOfUnity (Nat.card F - 1) R := ⟨v, hpow⟩
-  have heq : x = y := by
-    apply (rootsOfUnityEquivResidueField j.isUnit_natCast_card_sub_one).injective
-    apply Subtype.ext
-    apply Units.ext
-    rw [coe_rootsOfUnityEquivResidueField, coe_rootsOfUnityEquivResidueField]
-    exact hres.trans hv.symm
-  exact congrArg Subtype.val heq
-
-/-- Distinct units of `F` have distinct Teichmüller lifts along the residue embedding. -/
-theorem teichmullerUnits_injective (j : F →+* ResidueField R) :
-    Function.Injective j.teichmullerUnits := by
-  intro u v h
-  apply Units.ext
-  apply j.injective
-  have hres := congrArg (Units.map (residue R : R →* ResidueField R)) h
-  rw [unitsMap_residue_teichmullerUnits, unitsMap_residue_teichmullerUnits] at hres
-  exact congrArg Units.val hres
-
 /-- For a finite target residue field, the lift along a residue embedding agrees with the
 Teichmüller lift on the entire residue field. -/
 theorem teichmullerUnits_apply_of_finite [_root_.Finite (ResidueField R)]
     (j : F →+* ResidueField R) (u : Fˣ) :
-    j.teichmullerUnits u = teichmuller R (Units.map j u) := by
-  have htorsion := j.teichmullerUnits_pow_card_sub_one u
-  let : Algebra F (ResidueField R) := j.toAlgebra
-  obtain ⟨d, hd⟩ := TauCeti.FiniteField.card_sub_one_dvd_card_sub_one F (ResidueField R)
-  symm
-  refine (teichmuller_eq_iff R).2 ⟨by rw [hd, pow_mul, htorsion, one_pow], ?_⟩
-  exact congrArg Units.val (unitsMap_residue_teichmullerUnits j u)
+    j.teichmullerUnits u = teichmuller R (Units.map j u) :=
+  (RingHom.id (ResidueField R)).teichmullerUnits_comp_apply j u
 
 end RingHom

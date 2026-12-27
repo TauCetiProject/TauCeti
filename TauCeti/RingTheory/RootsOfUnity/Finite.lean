@@ -89,6 +89,13 @@ theorem coe_unitsEquivRootsOfUnity_apply (μ : k →* R) (hμ : Function.Injecti
   rw [unitsEquivRootsOfUnity, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
     MonoidHom.ofInjective_apply, Units.coe_map]
 
+/-- The unit corresponding to a root of unity maps back to that root. -/
+@[simp]
+theorem apply_unitsEquivRootsOfUnity_symm (μ : k →* R) (hμ : Function.Injective μ)
+    (ζ : rootsOfUnity (Nat.card k - 1) R) :
+    μ (((μ.unitsEquivRootsOfUnity hμ).symm ζ : kˣ) : k) = ((ζ : Rˣ) : R) := by
+  rw [← μ.coe_unitsEquivRootsOfUnity_apply hμ, MulEquiv.apply_symm_apply]
+
 /-- **Roots of `y ^ (#k - 1) = 1` via an injective multiplicative map from a finite group with
 zero.** For a finite commutative group with zero `k` (such as a finite field) and an injective
 monoid homomorphism `μ : k →* R` into an integral domain `R`, an element `y : R` satisfies

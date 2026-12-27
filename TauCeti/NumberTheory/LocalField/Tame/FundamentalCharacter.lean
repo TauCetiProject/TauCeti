@@ -83,9 +83,8 @@ private theorem coe_fundamentalCharacter (ι : F →+* 𝓀[Unramified K])
       ((rootsOfUnityReduction (coprime_fundamentalCharacterLevel ι)
         (PrimeToPTateModule.proj (fundamentalCharacterLevel ι)
           (quotientWildInertiaSubgroupEquiv K x)) : 𝓀[Unramified K]ˣ) : 𝓀[Unramified K]) := by
-  rw [← MonoidHom.coe_ofClass ι,
-    ← MonoidHom.coe_unitsEquivRootsOfUnity_apply (ι : F →* 𝓀[Unramified K]) ι.injective,
-    fundamentalCharacter_apply, MulEquiv.apply_symm_apply]
+  rw [fundamentalCharacter_apply, ← MonoidHom.coe_ofClass ι,
+    MonoidHom.apply_unitsEquivRootsOfUnity_symm]
 
 /-- On a class represented by `σ ∈ I_K`, the fundamental character is the residue of the
 Kummer ratio `σ(α) / α` in the chosen embedding, for any `(#F - 1)`-st root `α` of any
@@ -200,6 +199,33 @@ residue embedding. -/
     Units.map (residue R : R →* ResidueField R) (fundamentalCharacterTeichmuller ι j x) =
       Units.map j (fundamentalCharacter ι x) := by
   simp [fundamentalCharacterTeichmuller]
+
+/-- Raising the Teichmüller character to the finite-field norm exponent gives the
+Teichmüller character for the restricted residue embeddings. -/
+theorem fundamentalCharacterTeichmuller_pow_norm {F' : Type*} [Field F'] [_root_.Finite F']
+    [Algebra F F'] (ι : F' →+* 𝓀[Unramified K]) (j : F' →+* ResidueField R)
+    (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
+    fundamentalCharacterTeichmuller ι j x ^ ((Nat.card F' - 1) / (Nat.card F - 1)) =
+      fundamentalCharacterTeichmuller (ι.comp (algebraMap F F')) (j.comp (algebraMap F F')) x := by
+  have hnorm (u : F'ˣ) :
+      Units.map (algebraMap F F') (Units.map (Algebra.norm F (S := F')) u) =
+        u ^ ((Nat.card F' - 1) / (Nat.card F - 1)) := by
+    apply Units.ext
+    simpa only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val] using
+      FiniteField.algebraMap_norm_eq_pow (K := F) (x := (u : F'))
+  rw [fundamentalCharacterTeichmuller_apply, fundamentalCharacterTeichmuller_apply,
+    RingHom.teichmullerUnits_comp_apply, ← ι.unitsMap_norm_fundamentalCharacter,
+    hnorm, map_pow]
+
+/-- Simultaneously precomposing both residue embeddings with a coefficient endomorphism
+leaves the Teichmüller character unchanged. -/
+theorem fundamentalCharacterTeichmuller_comp (ι : F →+* 𝓀[Unramified K])
+    (j : F →+* ResidueField R) (φ : F →+* F)
+    (x : inertiaSubgroup K ⧸ (wildInertiaSubgroup K).subgroupOf (inertiaSubgroup K)) :
+    fundamentalCharacterTeichmuller (ι.comp φ) (j.comp φ) x =
+      fundamentalCharacterTeichmuller ι j x := by
+  simp only [fundamentalCharacterTeichmuller_apply, RingHom.teichmullerUnits_comp_apply,
+    unitsMap_fundamentalCharacter_comp]
 
 /-- Every value of the Teichmüller lift has order dividing `#F - 1`. -/
 theorem fundamentalCharacterTeichmuller_pow_card_sub_one
