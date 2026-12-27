@@ -7,12 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.QuadraticTwist
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.RationalPoint
-import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Equivariance
+import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Genus
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
-import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 
 /-!
 # The elliptic cyclic cover and its reflection twist as smooth proper curves
@@ -238,18 +237,18 @@ theorem coverCurveOrigin_coverCurveReflection : coverCurveOrigin hgen hy hS hR h
 /-- The field `F` is the exact constant field of the function field of `C_m`. -/
 private theorem isIntegrallyClosedIn_functionField_coverCurve :
     IsIntegrallyClosedIn F (coverCurve hgen hy hS hR hnegR).toScheme.functionField :=
-  (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).symm.isIntegrallyClosedIn.mp
+  -- `coverCurve` is the two-chart model of `L`, by definition.
+  twoChartModel.isIntegrallyClosedIn_functionField
+    (transcendental_modelGenerator (coverField hgen hy hS hR hnegR))
     (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR)
 
 /-- **The curve `C_m` has genus `m`**, for `m` invertible in `F` and `m ∣ n`. -/
 theorem genus_coverCurve (hmn : (m : ℤ) ∣ n) :
-    (coverCurve hgen hy hS hR hnegR).toScheme.genus F = m := by
-  rw [← Scheme.normalizationGenus_eq_genus, Scheme.normalizationGenus_eq_genus_functionField
-      (isIntegrallyClosedIn_functionField_coverCurve hgen hy hS hR hnegR),
-    ← genus_eq_of_ringEquiv (RingEquiv.refl F)
-      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).toRingEquiv
-      (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).commutes]
-  exact genus_eq_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hmn hS hR hnegR
+    (coverCurve hgen hy hS hR hnegR).toScheme.genus F = m :=
+  -- `coverCurve` is the two-chart model of `L`, by definition.
+  (twoChartModel.genus_eq_genus (transcendental_modelGenerator (coverField hgen hy hS hR hnegR))
+    (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hS hR hnegR)).trans
+      (genus_eq_of_pow_eq_coverFunction hgen hy (NeZero.ne _) hmn hS hR hnegR)
 
 variable [PerfectField F]
 
@@ -357,6 +356,7 @@ theorem functionFieldMap_coverReflectionTwistCurveBaseChangeIso_inv
   simp [Algebra.TensorProduct.congr_apply, AlgEquiv.aut_one]
 
 /-- The comparison commutes with the conjugation by the automorphisms of `M / F` fixing `ξ`. -/
+@[reassoc]
 theorem baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq {g : M ≃ₐ[F] M}
     (hg : g ξ = ξ) :
     (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).baseChangeConj g ≫
@@ -369,6 +369,7 @@ theorem baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq {g
 
 /-- The comparison carries the conjugation by an automorphism of `M / F` inverting `ξ` to the
 conjugation preceded by the reflection. -/
+@[reassoc]
 theorem baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq_inv {g : M ≃ₐ[F] M}
     (hg : g ξ = ξ⁻¹) :
     (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).baseChangeConj g ≫
