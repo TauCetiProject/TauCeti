@@ -188,7 +188,7 @@ theorem represents_rademacherMeasure :
 /-- Lebesgue measure on the unit interval represents the Hilbert moments. -/
 theorem represents_volume_restrict_Icc_zero_one :
     Represents (volume.restrict (Set.Icc 0 1)) (fun k => 1 / ((k : ℝ) + 1)) := by
-  refine represents_iff.mpr fun k => ⟨(continuous_pow k).integrableOn_Icc, ?_⟩
+  refine represents_iff.mpr fun k => ⟨(continuous_pow k).integrableOn_Icc.integrable, ?_⟩
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one, integral_pow]
   simp
 
