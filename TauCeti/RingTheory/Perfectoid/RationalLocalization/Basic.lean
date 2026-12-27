@@ -280,18 +280,6 @@ private theorem exists_perfectoid_ringEquiv (P : PairOfDefinition B)
   obtain ⟨f, hfT, rfl⟩ := Finset.mem_image.mp hf
   exact mem_powerBoundedSubring.mp (hcT f (by simp [hfT]))
 
-/-- A sufficiently high power of a topologically nilpotent element can be adjoined to the
-numerators without changing the ring of definition. -/
-private theorem eventually_pow_divBy_mem {A : Type*} [CommRing A] [UniformSpace A]
-    (P : PairOfDefinition A) {T : Set A} {s : A}
-    (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
-    (hden : P.HasDenominatorPower T s S) {a : A} (ha : IsTopologicallyNilpotent a) :
-    ∀ᶠ n in Filter.atTop, divBy (a ^ n) s ∈ P.locSubring T s S := by
-  obtain ⟨N, hN⟩ := (hasDenominatorPower_iff P T s S).mp hden
-  filter_upwards [ha.eventually_mem (P.hasBasis_nhds_zero.mem_of_mem (i := N) trivial)] with n hn
-  obtain ⟨y, hy, heq⟩ := (P.mem_idealImage N).mp hn
-  simpa [heq] using hN y hy
-
 omit [IsPerfectoidTateRing p B] in
 open scoped Classical in
 /-- Adjoining a unit whose sharp fraction belongs to the ring of definition gives a set spanning
@@ -333,7 +321,7 @@ theorem isPerfectoidTateRing_completion_locTopology_image_coeff_zero (P : PairOf
   have _ := RingHom.isTateRing_uniformTilt (p := p) (RingHom.id B) continuous_id
   obtain ⟨P'⟩ := IsHuberRing.nonempty_pairOfDefinition (A := uniformTilt p B)
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
-  have hpow := P.eventually_pow_divBy_mem S hden
+  have hpow := hden.eventually_pow_divBy_mem_locSubring
     (uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent)
   obtain ⟨n, hn⟩ := hpow.exists
   obtain ⟨hUspan, hdenU, hsub⟩ := P.insert_unit_sharp S hden (hϖ.isUnit.pow n)
@@ -389,10 +377,10 @@ theorem existsUnique_ringEquiv_uniformTilt_completion_locTopology (P : PairOfDef
     ⟨IsPerfectoidTateRing.isTopologicallyNilpotent_natCast p⟩
   have _ := RingHom.isTateRing_uniformTilt (p := p) (RingHom.id B) continuous_id
   obtain ⟨ϖ, hϖ⟩ := IsTateRing.exists_isPseudoUniformizer (A := uniformTilt p B)
-  have hpow := P.eventually_pow_divBy_mem S hden
+  have hpow := hden.eventually_pow_divBy_mem_locSubring
     (uniformTilt.isTopologicallyNilpotent_iff_coeff_zero.mp hϖ.isTopologicallyNilpotent)
   obtain ⟨n, hn, hn'⟩ :=
-    (hpow.and (P'.eventually_pow_divBy_mem S' hden' hϖ.isTopologicallyNilpotent)).exists
+    (hpow.and (hden'.eventually_pow_divBy_mem_locSubring hϖ.isTopologicallyNilpotent)).exists
   obtain ⟨hUspan, hdenU, hsub⟩ := P.insert_unit_sharp S hden (hϖ.isUnit.pow n)
     (by rw [map_pow]; exact hn)
   let U := insert (ϖ ^ n) T

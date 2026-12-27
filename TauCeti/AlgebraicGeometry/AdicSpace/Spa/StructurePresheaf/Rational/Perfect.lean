@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.RationalLocalization.CharP
 
 import TauCeti.AlgebraicGeometry.PerfectoidSpace.RationalLocalization
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfectoid.PerfectRing
 
 /-!
 # The structure sheaf of a perfect Tate ring

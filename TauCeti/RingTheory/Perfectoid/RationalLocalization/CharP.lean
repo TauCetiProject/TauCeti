@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.LocalizationTopology.Plus
-public import TauCeti.RingTheory.Perfectoid.PerfectRing
+public import Mathlib.FieldTheory.Perfect
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Huber.LocalizationTopology.Restriction
@@ -29,7 +30,7 @@ The plus ring of the localization is also perfect.
 
 public section
 
-open UniformSpace TauCeti.Perfectoid
+open UniformSpace
 
 namespace TauCeti.Huber
 
