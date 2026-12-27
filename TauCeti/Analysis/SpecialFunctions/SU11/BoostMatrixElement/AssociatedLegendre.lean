@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.SpecialFunctions.Legendre.FirstKind
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Pow
 import TauCeti.Analysis.SpecialFunctions.Legendre.IntegerOrder
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Jacobi.Function
 

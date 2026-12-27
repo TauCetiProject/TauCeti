@@ -10,7 +10,6 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
@@ -111,11 +110,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
 * `Real.cosh_eq_one_add_two_mul_sinh_half_sq` — `cosh x = 1 + 2 * sinh (x / 2) ^ 2`, the
   half-argument formula that turns `cosh` into a square under the substitution
   `s = 2 sinh (x / 2)`.
-* `Real.cosh_add_one_div_cosh_sub_one` and `Real.cosh_add_one_div_cosh_sub_one_cpow` —
-  `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`, written with `sinh (x / 2) / cosh (x / 2)`,
-  and for `0 ≤ x` its principal power `((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is
-  `(sinh (x / 2) / cosh (x / 2)) ^ s`, the prefactor of an associated Legendre function of
-  `cosh x`.
+* `Real.cosh_add_one_div_cosh_sub_one` — `(cosh x + 1) / (cosh x - 1) = (tanh² (x / 2))⁻¹`,
+  written with `sinh (x / 2) / cosh (x / 2)`.
 * `Real.one_add_sq_div_two_le_cosh` — `1 + x ^ 2 / 2 ≤ cosh x`, the lower companion of
   Mathlib's `Real.cosh_le_exp_half_sq`, which bounds Laplace-type integrals of `exp (-c cosh x)`
   by Gaussian ones.
@@ -402,32 +398,6 @@ theorem cosh_add_one_div_cosh_sub_one (x : ℝ) :
     show 1 + 2 * sinh (x / 2) ^ 2 + 1 = 2 * cosh (x / 2) ^ 2 by rw [cosh_sq]; ring,
     show 1 + 2 * sinh (x / 2) ^ 2 - 1 = 2 * sinh (x / 2) ^ 2 by ring,
     mul_div_mul_left _ _ two_ne_zero]
-
-/-- For `0 ≤ x` and a complex exponent `s`, the principal power
-`((cosh x + 1) / (cosh x - 1)) ^ (-s / 2)` is `(sinh (x / 2) / cosh (x / 2)) ^ s`, the
-principal power of `tanh (x / 2) ≥ 0`. This is the prefactor of an associated Legendre function
-of `cosh x`. -/
-theorem cosh_add_one_div_cosh_sub_one_cpow {x : ℝ} (hx : 0 ≤ x) (s : ℂ) :
-    ((((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1)) ^ (-s / 2) =
-      (((sinh (x / 2) : ℝ) : ℂ) / ((cosh (x / 2) : ℝ) : ℂ)) ^ s := by
-  have hy : 0 ≤ sinh (x / 2) / cosh (x / 2) :=
-    div_nonneg (sinh_nonneg_iff.2 (by linarith)) (cosh_pos _).le
-  -- the base is the nonnegative real `(tanh² (x / 2))⁻¹`
-  have hbase : (((cosh x : ℝ) : ℂ) + 1) / (((cosh x : ℝ) : ℂ) - 1) =
-      ((((sinh (x / 2) / cosh (x / 2)) ^ 2 : ℝ) : ℂ))⁻¹ := by
-    exact_mod_cast congrArg ((↑) : ℝ → ℂ) (cosh_add_one_div_cosh_sub_one x)
-  -- `tanh (x / 2) ≥ 0` has argument `0`, so `(tanh² (x / 2)) ^ (s / 2) = tanh (x / 2) ^ s`
-  -- does not cross the principal branch cut
-  have harg : ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ).arg = 0 := Complex.arg_ofReal_of_nonneg hy
-  have hpow : (((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ 2) ^ (s / 2) =
-      ((sinh (x / 2) / cosh (x / 2) : ℝ) : ℂ) ^ s := by
-    rw [← Complex.cpow_nat_mul' (by rw [harg, mul_zero]; linarith [pi_pos])
-      (by rw [harg, mul_zero]; exact pi_pos.le)]
-    congr 1
-    push_cast
-    ring
-  rw [hbase, Complex.inv_cpow_ofReal_nonneg (sq_nonneg _), ← Complex.cpow_neg, neg_div, neg_neg,
-    Complex.ofReal_pow, hpow, Complex.ofReal_div]
 
 /-- `1 + x ^ 2 / 2 ≤ cosh x`: the first two terms of the power series of `Real.cosh` bound it
 from below. -/
