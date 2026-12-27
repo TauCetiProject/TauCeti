@@ -14,12 +14,13 @@ public import TauCeti.Probability.MarkovChain.MeanHittingTime.Basic
 # The lazy network
 
 Adding at every vertex `x` of a network a loop of conductance `c x` gives the *lazy network*
-`N.lazy`. Its random walk is the lazy version `(I + P) / 2` of the walk `P` of `N`: from `x` it
-stays put with probability `1 / 2` and otherwise steps as `P` does. Loops are not edges, carry no
-current and cancel on the diagonal of the Laplacian, so the lazy network has the same graph, the
-same Laplacian, the same harmonic functions, the same voltages and the same effective resistances
-as `N`. Every weight doubles, and so does the total weight `c_G`; the stationary law `c x / c_G`
-is unchanged. Since holding in place doubles every mean hitting time, the commute time identity
+`N.lazy`. On a locally finite network (in particular on a finite one), its random walk is the
+lazy version `(I + P) / 2` of the walk `P` of `N`: from `x` it stays put with probability `1 / 2`
+and otherwise steps as `P` does. Loops are not edges, carry no current and cancel on the diagonal
+of the Laplacian, so the lazy network has the same graph, the same Laplacian, the same harmonic
+functions, the same voltages and the same effective resistances as `N`. Every weight doubles, and
+so does the total weight `c_G`; the stationary law `c x / c_G` is unchanged. On a locally finite
+network, holding in place doubles every mean hitting time, so the commute time identity
 `E_a τ_b + E_b τ_a = c_G R(a ↔ b)` holds for the lazy walk with both sides doubled.
 
 ## Main definitions
@@ -59,8 +60,9 @@ variable {V : Type*} (N : ElectricalNetwork V)
 
 open scoped Classical in
 /-- The lazy network of `N`: a loop of conductance `c x` is added at every vertex `x`, so that the
-conductance at `(x, x)` becomes `c x x + c x` and the other conductances are unchanged. Its walk is
-the lazy version of the walk of `N` (`TauCeti.ElectricalNetwork.walk_lazy`). -/
+conductance at `(x, x)` becomes `c x x + c x` and the other conductances are unchanged. On a locally
+finite network its walk is the lazy version of the walk of `N`
+(`TauCeti.ElectricalNetwork.walk_lazy`). -/
 noncomputable def lazy : ElectricalNetwork V where
   cond x y := N.cond x y + if x = y then N.weight x else 0
   symm x y := by
@@ -150,17 +152,17 @@ theorem walkPMF_lazy_apply (x y : V)
         ((N.finite_support_lazy_cond_iff x).2 hfin),
       ← two_mul, ← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
   have hx' : 0 < N.lazy.weight x := by rw [weight_lazy]; positivity
-  rw [N.lazy.walkPMF_apply hx', N.walkPMF_apply hx]
+  have h2 : (2⁻¹ : ℝ≥0∞) = ENNReal.ofReal 2⁻¹ := by
+    rw [ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  rw [N.lazy.walkPMF_apply hx', N.walkPMF_apply hx, h2]
   have hcw : 0 ≤ N.cond x y / N.weight x := div_nonneg (N.nonneg x y) hx.le
   rcases eq_or_ne y x with rfl | hxy
   · rw [PMF.pure_apply_self, lazy_cond_self, weight_lazy, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_add zero_le_one hcw, ← ENNReal.ofReal_ofNat 2,
-      ← ENNReal.ofReal_inv_of_pos two_pos, ← ENNReal.ofReal_mul (by norm_num)]
+      ← ENNReal.ofReal_add zero_le_one hcw, ← ENNReal.ofReal_mul (by norm_num)]
     congr 1
     field_simp
     ring
   · rw [PMF.pure_apply_of_ne _ _ hxy, lazy_cond_of_ne _ (Ne.symm hxy), weight_lazy, zero_add,
-      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_inv_of_pos two_pos,
       ← ENNReal.ofReal_mul (by norm_num)]
     congr 1
     field_simp
@@ -261,9 +263,8 @@ identity predicts: the effective resistance is unchanged while the total weight 
 theorem meanHittingTime_walk_lazy (ν : Measure V) (A : Set V)
     (hlf : N.IsLocallyFiniteNetwork := by exact isLocallyFiniteNetwork_of_finite _) :
     N.lazy.walk.meanHittingTime ν A = 2 * N.walk.meanHittingTime ν A := by
-  convert Kernel.meanHittingTime_lazyKernel (κ := N.walk) ν (MeasurableSet.of_discrete (s := A))
-    using 2
-  exact N.walk_lazy hlf
+  simp only [N.walk_lazy hlf]
+  exact Kernel.meanHittingTime_lazyKernel ν MeasurableSet.of_discrete
 
 end Walk
 
