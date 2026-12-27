@@ -82,10 +82,9 @@ variable {K V} in
 /-- `SL(V)` is the image of Mathlib's `SpecialLinearGroup K V`. -/
 theorem range_specialLinearGroup_eq_specialLinearInt :
     ((linearToInt K V).comp SpecialLinearGroup.toLinearEquiv).range = specialLinearInt K V := by
-  have hval (g : SpecialLinearGroup K V) : SpecialLinearGroup.toLinearEquiv g = g.val :=
-    LinearEquiv.ext fun v ↦ SpecialLinearGroup.toLinearEquiv_apply g v
   ext f
-  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, hval, mem_specialLinearInt_iff]
+  simp only [MonoidHom.mem_range, MonoidHom.comp_apply, SpecialLinearGroup.toLinearEquiv_eq_coe,
+    mem_specialLinearInt_iff]
   exact ⟨fun ⟨g, hg⟩ ↦ ⟨g.val, g.property, hg⟩, fun ⟨g, hg, h⟩ ↦ ⟨⟨g, hg⟩, h⟩⟩
 
 variable {K} in
