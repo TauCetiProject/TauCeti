@@ -103,11 +103,15 @@ theorem HasFourierSymbol.smul (h : T.HasFourierSymbol m) (c : ℂ) :
   rw [← Real.fourierInv_const_smul]
   simp only [Pi.smul_def, FunLike.coe_smul, EventuallyEq.rfl]
 
+/-- Negating a realization negates its symbol. -/
+theorem HasFourierSymbol.neg (h : T.HasFourierSymbol m) : (-T).HasFourierSymbol (-m) := by
+  rw [← neg_one_smul ℂ T, ← neg_one_smul ℂ m]
+  exact h.smul (-1)
+
 /-- Subtraction of realizations subtracts their symbols. -/
 theorem HasFourierSymbol.sub (h : T.HasFourierSymbol m) (k : S.HasFourierSymbol n) :
     (T - S).HasFourierSymbol (m - n) := by
-  rw [sub_eq_add_neg, sub_eq_add_neg, ← neg_one_smul ℂ S, ← neg_one_smul ℂ n]
-  exact h.add (k.smul (-1))
+  simpa only [sub_eq_add_neg] using h.add k.neg
 
 /-- Composition of realizations corresponds to composition on each fibre. -/
 theorem HasFourierSymbol.comp
@@ -127,15 +131,21 @@ theorem HasFourierSymbol.mul
 
 variable [CompleteSpace X] [CompleteSpace Y]
 
+/-- A realization supplies a multiplier bound with its own operator norm. -/
+theorem HasFourierSymbol.fourierMultiplierBound (h : T.HasFourierSymbol m) :
+    FourierMultiplierBound p m ‖T‖₊ :=
+  T.fourierMultiplierBound_of_fourier h.isFourierSymbol h.apply_fourierInv
+
+/-- At finite exponents the operator norm of a realization equals the multiplier norm. -/
+theorem HasFourierSymbol.opENorm_eq (h : T.HasFourierSymbol m) (hp : p ≠ ∞) :
+    ‖T‖ₑ = fourierMultiplierNorm p m :=
+  T.opENorm_eq_fourierMultiplierNorm hp h.isFourierSymbol h.apply_fourierInv
+
 /-- An operator-norm Bochner measurable symbol is bounded almost everywhere by the norm
 of its realization, with a single exceptional set for all vectors. -/
 theorem HasFourierSymbol.ae_norm_le (h : T.HasFourierSymbol m)
-    (hm : AEStronglyMeasurable m volume) : ∀ᵐ ξ, ‖m ξ‖ ≤ ‖T‖ := by
-  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-  have hb := T.fourierMultiplierBound_of_fourier h.isFourierSymbol h.apply_fourierInv
-  exact ae_norm_symbol_le_of_fourierInv_bound (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-    ((memLp_top_of_bound hm B hB).locallyIntegrable le_top)
-    (fun _ ha hap _ ↦ (hb.memLp_and_eLpNorm_le ha hap).2)
+    (hm : AEStronglyMeasurable m volume) : ∀ᵐ ξ, ‖m ξ‖ ≤ ‖T‖ :=
+  h.fourierMultiplierBound.ae_norm_le (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hm
 
 /-- The norm of an essentially bounded symbol class is at most the norm of any realization. -/
 theorem HasFourierSymbol.norm_le
@@ -192,8 +202,7 @@ theorem mem_fourierMultiplierSubmodule_iff :
 theorem _root_.ContinuousLinearMap.HasFourierSymbol.mem_fourierMultiplierSubmodule
     {m : V → X →L[ℂ] Y} (h : T.HasFourierSymbol m) (hm : AEStronglyMeasurable m volume) :
     T ∈ fourierMultiplierSubmodule V X Y p := by
-  obtain ⟨B, hB⟩ := (isFourierSymbol_iff.mp h.isFourierSymbol).1
-  have hm' := memLp_top_of_bound hm B hB
+  have hm' := h.isFourierSymbol.memLp_top hm
   exact mem_fourierMultiplierSubmodule_iff.mpr ⟨hm'.toLp m, h.congr hm'.coeFn_toLp.symm⟩
 
 /-- Composable multipliers with Bochner measurable symbols have Bochner measurable product. -/
@@ -235,7 +244,7 @@ theorem exists_hasFourierSymbol_iff (hp : p ≠ ∞) {m : V → X →L[ℂ] Y} :
   rw [fourierMultiplierNorm_ne_top_iff]
   constructor
   · rintro ⟨S, h⟩
-    exact ⟨_, S.fourierMultiplierBound_of_fourier h.isFourierSymbol h.apply_fourierInv⟩
+    exact ⟨_, h.fourierMultiplierBound⟩
   · rintro ⟨C, h⟩
     obtain ⟨S, _, hS, _⟩ := exists_fourierMultiplier_extension hp
       (fun _ ha _ ↦ h.isFourierSymbol.integrable_apply ha)
@@ -250,8 +259,6 @@ theorem isClosed_fourierMultiplierSubmodule :
   apply isSeqClosed_iff_isClosed.mp
   intro F S hF hlim
   choose M hM using fun n ↦ mem_fourierMultiplierSubmodule_iff.mp (hF n)
-  have hb (n : ℕ) := (F n).fourierMultiplierBound_of_fourier
-    (hM n).isFourierSymbol (hM n).apply_fourierInv
   -- Differences of realizations control the multiplier-norm Cauchy criterion.
   have hc (ε : ℝ≥0) (hε : 0 < ε) : ∃ N : ℕ, ∀ i ≥ N, ∀ j ≥ N,
       fourierMultiplierNorm p (⇑(M i) - ⇑(M j)) ≤ ε := by
@@ -260,11 +267,10 @@ theorem isClosed_fourierMultiplierSubmodule :
     have h := (hM i).sub (hM j)
     have hdist := hN i hi j hj
     rw [eDist_eq_eNorm_sub, eNorm_eq_nnNorm] at hdist
-    exact ((F i - F j).fourierMultiplierBound_of_fourier h.isFourierSymbol
-      h.apply_fourierInv).norm_le.trans hdist.le
+    exact h.fourierMultiplierBound.norm_le.trans hdist.le
   obtain ⟨m, hm, hfin, _, hconv⟩ := exists_fourierMultiplierNorm_tendsto_of_cauchy
     (Fact.out : 1 ≤ p) (fun n ↦ Lp.aestronglyMeasurable (M n))
-    (fun n ↦ fourierMultiplierNorm_ne_top_iff.mpr ⟨_, hb n⟩) hc
+    (fun n ↦ fourierMultiplierNorm_ne_top_iff.mpr ⟨_, (hM n).fourierMultiplierBound⟩) hc
   suffices h : S.HasFourierSymbol m from h.mem_fourierMultiplierSubmodule hm.aestronglyMeasurable
   refine ⟨(fourierMultiplierBound_norm_toNNReal hfin).isFourierSymbol, fun a ha hap ↦ ?_⟩
   obtain ⟨B, hB⟩ := hlim.norm.bddAbove_range
@@ -284,8 +290,9 @@ theorem isClosed_fourierMultiplierSubmodule :
 /-- The Fourier multiplier algebra is closed for the operator norm. -/
 theorem isClosed_fourierMultiplierAlgebra :
     IsClosed (fourierMultiplierAlgebra V X p :
-      Set (Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))) :=
-  isClosed_fourierMultiplierSubmodule
+      Set (Lp X p (volume : Measure V) →L[ℂ] Lp X p (volume : Measure V))) := by
+  rw [← Subalgebra.coe_toSubmodule, fourierMultiplierAlgebra_toSubmodule]
+  exact isClosed_fourierMultiplierSubmodule
 
 instance : CompleteSpace (fourierMultiplierSubmodule V X Y p) :=
   isClosed_fourierMultiplierSubmodule.completeSpace_coe
@@ -299,14 +306,20 @@ private theorem eq_of_hasFourierSymbol {m n : Lp (X →L[ℂ] Y) ∞ (volume : M
     (hm : T.HasFourierSymbol m) (hn : T.HasFourierSymbol n) : m = n :=
   Lp.ext (hm.ae_eq hn (Lp.aestronglyMeasurable m) (Lp.aestronglyMeasurable n))
 
+private def symbolAux (S : fourierMultiplierSubmodule V X Y p) :
+    Lp (X →L[ℂ] Y) ∞ (volume : Measure V) :=
+  (mem_fourierMultiplierSubmodule_iff.mp S.property).choose
+
+omit [CompleteSpace X] [CompleteSpace Y] in
+private theorem hasFourierSymbol_symbolAux (S : fourierMultiplierSubmodule V X Y p) :
+    S.val.HasFourierSymbol (symbolAux S) :=
+  (mem_fourierMultiplierSubmodule_iff.mp S.property).choose_spec
+
 /-- The unique symbol class of a Fourier multiplier, as a continuous linear map to `L∞`. -/
 def symbol : fourierMultiplierSubmodule V X Y p →L[ℂ] Lp (X →L[ℂ] Y) ∞ (volume : Measure V) := by
-  let f (S : fourierMultiplierSubmodule V X Y p) :=
-    (mem_fourierMultiplierSubmodule_iff.mp S.property).choose
-  have hf (S : fourierMultiplierSubmodule V X Y p) : S.val.HasFourierSymbol (f S) :=
-    (mem_fourierMultiplierSubmodule_iff.mp S.property).choose_spec
+  have hf := hasFourierSymbol_symbolAux (V := V) (X := X) (Y := Y) (p := p)
   let L : fourierMultiplierSubmodule V X Y p →ₗ[ℂ] Lp (X →L[ℂ] Y) ∞ (volume : Measure V) :=
-    { toFun := f
+    { toFun := symbolAux
       map_add' := fun S T ↦ eq_of_hasFourierSymbol (hf (S + T))
         (((hf S).add (hf T)).congr (Lp.coeFn_add _ _).symm)
       map_smul' := fun c S ↦ eq_of_hasFourierSymbol (hf (c • S))
@@ -317,8 +330,10 @@ def symbol : fourierMultiplierSubmodule V X Y p →L[ℂ] Lp (X →L[ℂ] Y) ∞
 
 /-- The canonical symbol acts on every input in the Fourier core. -/
 theorem hasFourierSymbol_symbol (S : fourierMultiplierSubmodule V X Y p) :
-    S.val.HasFourierSymbol (symbol S) :=
-  (mem_fourierMultiplierSubmodule_iff.mp S.property).choose_spec
+    S.val.HasFourierSymbol (symbol S) := by
+  have h : symbol S = symbolAux S := rfl
+  rw [h]
+  exact hasFourierSymbol_symbolAux S
 
 /-- Identify the canonical symbol by checking the action of a proposed symbol. -/
 theorem symbol_eq_iff {S : fourierMultiplierSubmodule V X Y p}
@@ -348,8 +363,7 @@ theorem mem_range_symbol_iff (hp : p ≠ ∞) {m : Lp (X →L[ℂ] Y) ∞ (volum
 /-- For finite `p`, the ambient operator norm is the multiplier norm of the symbol. -/
 @[simp] theorem fourierMultiplierNorm_symbol (hp : p ≠ ∞)
     (S : fourierMultiplierSubmodule V X Y p) : fourierMultiplierNorm p (symbol S) = ‖S‖ₑ :=
-  (S.val.opENorm_eq_fourierMultiplierNorm hp (hasFourierSymbol_symbol S).isFourierSymbol
-    (hasFourierSymbol_symbol S).apply_fourierInv).symm
+  ((hasFourierSymbol_symbol S).opENorm_eq hp).symm
 
 end fourierMultiplierSubmodule
 
@@ -360,6 +374,8 @@ open fourierMultiplierSubmodule
 /-- The symbol homomorphism sends composition to multiplication in the algebra of
 essentially bounded operator fields. -/
 def symbolHom : fourierMultiplierAlgebra V X p →A[ℂ] Lp (X →L[ℂ] X) ∞ (volume : Measure V) where
+  -- Submodule.toSubalgebra keeps the same subtype, module structure and topology
+  -- definitionally, so the linear map and its continuity proof apply unchanged.
   toAlgHom := AlgHom.ofLinearMap (symbol (V := V) (X := X) (Y := X) (p := p)).toLinearMap
     (symbol_eq_iff.mpr (hasFourierSymbol_one.congr Lp.coeFn_one.symm))
     fun S T ↦ symbol_eq_iff.mpr (((hasFourierSymbol_symbol S).mul
@@ -378,10 +394,34 @@ theorem symbolHom_eq_iff {S : fourierMultiplierAlgebra V X p}
     symbolHom S = m ↔ S.val.HasFourierSymbol m := by
   rw [symbolHom_apply, symbol_eq_iff]
 
+/-- The symbol homomorphism is contractive, including at the infinite exponent. -/
+theorem norm_symbolHom_le (S : fourierMultiplierAlgebra V X p) : ‖symbolHom S‖ ≤ ‖S‖ := by
+  -- Both subtype norms are the norm of the same ambient operator.
+  rw [symbolHom_apply]
+  exact norm_symbol_le _
+
 /-- The symbol homomorphism is faithful at every finite exponent. -/
 theorem symbolHom_injective (hp : p ≠ ∞) :
-    Function.Injective (symbolHom (V := V) (X := X) (p := p)) :=
-  symbol_injective hp
+    Function.Injective (symbolHom (V := V) (X := X) (p := p)) := by
+  intro S T h
+  exact Subtype.ext ((symbolHom_eq_iff.mp h).unique (symbolHom_eq_iff.mp rfl) hp)
+
+/-- At finite exponents the symbol homomorphism has range exactly the classes of finite
+multiplier norm. -/
+theorem mem_range_symbolHom_iff (hp : p ≠ ∞) {m : Lp (X →L[ℂ] X) ∞ (volume : Measure V)} :
+    m ∈ Set.range (symbolHom (p := p)) ↔ fourierMultiplierNorm p m ≠ ∞ := by
+  rw [← mem_range_symbol_iff hp]
+  simp only [Set.mem_range, symbolHom_eq_iff, symbol_eq_iff, Subtype.exists,
+    mem_fourierMultiplierAlgebra_iff, mem_fourierMultiplierSubmodule_iff]
+
+-- Use the inherited seminorm directly to avoid a long instance search for the extended norm.
+attribute [local instance high] NNNorm.toENorm SeminormedAddGroup.toNNNorm in
+/-- At finite exponents the multiplier norm of an algebra element's symbol is its operator
+norm. -/
+@[simp] theorem fourierMultiplierNorm_symbolHom (hp : p ≠ ∞)
+    (S : fourierMultiplierAlgebra V X p) : fourierMultiplierNorm p (symbolHom S) = ‖S‖ₑ := by
+  rw [symbolHom_apply, fourierMultiplierNorm_symbol hp]
+  rfl
 
 end fourierMultiplierAlgebra
 
