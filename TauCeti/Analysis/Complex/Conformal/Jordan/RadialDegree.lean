@@ -19,8 +19,8 @@ import TauCeti.Topology.Homotopy.Punctured.StarConvex
 # Radial degree of a parametrized Jordan curve
 
 The directions from a point off a planar Jordan curve define a circle map with the given
-parametrization. At an inside point this map has degree `±1`. A path of inside points gives
-a free homotopy of the direction maps.
+parametrization. At an inside point this map has degree `±1`. A path of centres in the
+complement of the curve gives a free homotopy of the direction maps.
 
 The degree proof combines the prescribed Schoenflies homeomorphism with the straight-line
 radial deformation of each punctured plane onto a circle.
@@ -38,17 +38,8 @@ The homotopy inverse argument adapts Section 4 of `BigonPush.lean` by the PaperL
 
 public section
 
-open Set TauCeti
+open Set TauCeti ContinuousMap
 open scoped unitInterval
-
-private theorem homotopic_of_circleDirection_homotopy.{u}
-    {X : Type u} [TopologicalSpace X]
-    (F : C(I × X, ℂ)) (hne : ∀ w, F w ≠ 0) {f g : C(X, Circle)}
-    (h₀ : ∀ z, f z = (F (0, z)).circleDirection)
-    (h₁ : ∀ z, g z = (F (1, z)).circleDirection) : f.Homotopic g :=
-  ⟨{ toContinuousMap := F.normalizeToCircle hne
-     map_zero_left := fun z ↦ (F.normalizeToCircle_apply hne (0, z)).trans (h₀ z).symm
-     map_one_left := fun z ↦ (F.normalizeToCircle_apply hne (1, z)).trans (h₁ z).symm }⟩
 
 namespace Homeomorph
 
@@ -60,6 +51,7 @@ noncomputable def jordanDirection (hp : p ∉ J) : C(Circle, Circle) :=
     fun z ↦ sub_ne_zero.mpr (ne_of_mem_of_not_mem (φ z).property hp)
 
 /-- The value of the direction map at the original parameter `z`. -/
+@[simp]
 theorem jordanDirection_apply (hp : p ∉ J) (z : Circle) :
     φ.jordanDirection hp z = ((φ z : ℂ) - p).circleDirection :=
   ContinuousMap.normalizeToCircle_apply _ _ _
@@ -72,28 +64,35 @@ theorem circleDegree_jordanDirection_eq_one_or_eq_neg_one (hp : p ∈ filledHull
     exists_homeomorph_sphere_eq_of_mem hp (Circle.homeomorphSphere.symm.trans φ)
   let punctured : ({0}ᶜ : Set ℂ) ≃ₜ ({p}ᶜ : Set ℂ) :=
     e.subtype fun z ↦ by simp [← he₀, e.injective.eq_iff]
-  let radial (c : ℂ) :=
-    (complSingletonHomotopyEquivSphere c).trans Circle.homeomorphSphere.symm.toHomotopyEquiv
-  let d := ((radial 0).symm.trans punctured.toHomotopyEquiv).trans (radial p)
+  let inclusion := Circle.homeomorphSphere.toHomotopyEquiv.trans
+    (complSingletonHomotopyEquivSphere (0 : ℂ)).symm
+  let projection :=
+    (complSingletonHomotopyEquivSphere p).trans Circle.homeomorphSphere.symm.toHomotopyEquiv
+  let d := (inclusion.trans punctured.toHomotopyEquiv).trans projection
   have hd : d.toFun = φ.jordanDirection hp.2 := by
     apply ContinuousMap.ext
     intro z
     apply Circle.ext
-    let w := (complSingletonHomotopyEquivSphere (0 : ℂ)).symm (Circle.homeomorphSphere z)
-    have hw : (punctured w : ℂ) = φ z := by
-      change e (w : ℂ) = φ z
-      simp only [w, coe_complSingletonHomotopyEquivSphere_symm_apply, add_zero, heφ,
-        Homeomorph.trans_apply, Homeomorph.symm_apply_apply]
-    change (Circle.homeomorphSphere.symm
-      (complSingletonHomotopyEquivSphere p (punctured w)) : ℂ) = _
-    rw [Circle.coe_homeomorphSphere_symm_apply, coe_complSingletonHomotopyEquivSphere_apply, hw,
+    have hw : (punctured (inclusion z) : ℂ) = φ z := by
+      simp only [punctured, Homeomorph.subtype_apply_coe, inclusion, HomotopyEquiv.trans_apply,
+        Homeomorph.coe_toHomotopyEquiv, coe_complSingletonHomotopyEquivSphere_symm_apply, add_zero,
+        heφ, Homeomorph.trans_apply, Homeomorph.symm_apply_apply]
+    simp only [d, projection, HomotopyEquiv.trans_apply, Homeomorph.coe_toHomotopyEquiv,
+      Circle.coe_homeomorphSphere_symm_apply, coe_complSingletonHomotopyEquivSphere_apply, hw,
       jordanDirection_apply,
       Complex.coe_circleDirection (sub_ne_zero.mpr (ne_of_mem_of_not_mem (φ z).property hp.2)),
       Complex.real_smul, Complex.ofReal_inv, inv_mul_eq_div]
   rw [← hd]
-  apply Int.eq_one_or_neg_one_of_mul_eq_one (v := d.invFun.circleDegree)
-  rw [mul_comm, ← ContinuousMap.circleDegree_comp, d.left_inv.circleDegree_eq,
-    ContinuousMap.circleDegree_id]
+  exact d.circleDegree_eq_one_or_eq_neg_one
+
+/-- Centres joined by a path in the complement of a Jordan curve have homotopic direction maps. -/
+theorem homotopic_jordanDirection_of_joinedIn (h : JoinedIn Jᶜ p q) :
+    (φ.jordanDirection h.source_mem).Homotopic (φ.jordanDirection h.target_mem) := by
+  obtain ⟨γ, hγ⟩ := h
+  let F : C(I × Circle, ℂ) := ⟨fun w ↦ (φ w.2 : ℂ) - γ w.1, by fun_prop⟩
+  refine F.homotopic_of_circleDirection_homotopy
+    (fun w ↦ sub_ne_zero.mpr (ne_of_mem_of_not_mem (φ w.2).property (hγ w.1))) ?_ ?_ <;>
+    simp [F]
 
 /-- Moving the centre within the inside of a Jordan curve gives a free homotopy of the
 direction maps with the same parametrization. -/
@@ -102,13 +101,7 @@ theorem homotopic_jordanDirection (hp : p ∈ filledHull J \ J) (hq : q ∈ fill
   have hJ : IsJordanCurve J := isJordanCurve_iff.mpr ⟨φ.symm⟩
   have hopen := hJ.isClosed.isOpen_filledHull_sdiff
   have hpath := hopen.isConnected_iff_isPathConnected.mp hJ.isConnected_filledHull_sdiff
-  obtain ⟨γ, hγ⟩ := hpath.joinedIn p hp q hq
-  let F : C(I × Circle, ℂ) := ⟨fun w ↦ (φ w.2 : ℂ) - γ w.1, by fun_prop⟩
-  refine homotopic_of_circleDirection_homotopy F
-    (fun w ↦ sub_ne_zero.mpr (ne_of_mem_of_not_mem (φ w.2).property (hγ w.1).2)) ?_ ?_
-  · intro z
-    simpa only [F, ContinuousMap.coe_mk, γ.source] using φ.jordanDirection_apply hp.2 z
-  · intro z
-    simpa only [F, ContinuousMap.coe_mk, γ.target] using φ.jordanDirection_apply hq.2 z
+  exact φ.homotopic_jordanDirection_of_joinedIn
+    ((hpath.joinedIn p hp q hq).mono (sdiff_subset_compl _ _))
 
 end Homeomorph
