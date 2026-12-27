@@ -92,7 +92,7 @@ variable {E HM : Type} {V ι P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ 
   [FiniteDimensional ℝ E] [TopologicalSpace HM] {I : ModelWithCorners ℝ E HM} [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   [TopologicalSpace P] {A : Set P} {ω : SmoothTwoForm I M} {K : P → ℂ → M → ℂ →L[ℝ] ℝ}
   {H : Puncture → ℝ → M → ℝ} {T₀ : ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
@@ -172,8 +172,20 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate) (hA : IsCompa
   choose C hC using fun φ : closedForms I M 2 ↦
     hω.exists_forall_norm_setIntegral_truncation_le_of_floer (φ.val.isSmoothForm.of_le (by simp))
       ((mem_closedForms I _).mp φ.property) hA hXs hXt hJc hJq hJt hKH hH hHs hJe hiso E₀
-  exact SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ hend
-    hc₀ hc₁ h C (fun φ i ↦ hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+  refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
+    (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C
+    (fun φ i ↦ .of_forall (hC φ (p i) (hpA i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
+  -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
+    simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_of_ne_inf ((hu i).of_le (by simp)) hq)
+      hξ hp ht hs hv⟩
+  · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i .inf
+    simp only [Puncture.endSign_inf, neg_one_mul] at hs hv
+    exact ⟨_, .of_partialDiffeomorph
+      (contMDiffOn_comp_endChart_inf_comp_neg ((hu i).of_le (by simp)))
+      hξ hp ht hs hv⟩
 
 /-- **Finitely many classes of Floer pairs of pants below every area level, uniformly over a
 compact family.** Let `ω` be a closed nondegenerate two-form on a closed manifold `M`, and `a` a
