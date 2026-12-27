@@ -107,6 +107,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`: for `α ∈ [0, π]`, a function on
   `(0, 2π]` equal to `g θ` where `cos θ < cos α` and to `0` where `cos θ > cos α`
   integrates to `∫_α^{2π−α} g θ dθ`, the level set `cos θ = cos α` being null.
+* `TauCeti.setIntegral_Ioc_eq_intervalIntegral_symm_arc`: for the complementary arc, a
+  `2π`-periodic function equal to `g θ` where `cos α < cos θ` and to `0` where `cos θ < cos α`
+  integrates over `(0, 2π]` to `∫_{−α}^{α} g θ dθ`.
 * `TauCeti.setIntegral_cexp_intCast_mul_add_intCast_mul_mul_I`:
   `∫∫_{(0,2π]²} exp ((d₁ θ + d₂ φ) i)` is `4π²` for `d = 0` in `ℤ²` and `0` otherwise, the
   orthogonality of the characters of the torus.
@@ -819,6 +822,36 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
   rcases em (θ ∈ Ioo α (2 * π - α)) with h | h
   · rw [indicator_of_mem h, ite_eq_left ((Real.cos_lt_cos_iff_mem_Ioo hα hmem).2 h)]
   · rw [indicator_of_notMem h, ite_eq_right (mt (Real.cos_lt_cos_iff_mem_Ioo hα hmem).1 h)]
+
+open Set in
+open scoped Real in
+/-- A `2π`-periodic integrand that equals `g θ` where `cos α < cos θ` and `0` where
+`cos θ < cos α` integrates over a period to `∫_{−α}^{α} g θ dθ`, for `α ∈ [0, π]`. The arc
+complementary to that of `TauCeti.setIntegral_Ioc_eq_intervalIntegral_arc`. -/
+theorem setIntegral_Ioc_eq_intervalIntegral_symm_arc {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
+    (hper : Function.Periodic f (2 * π))
+    (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos α < Real.cos θ then g θ else 0) :
+    ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in -α..α, g θ := by
+  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α := Real.ae_cos_ne (Real.cos α)
+  have hsub : Ioo (-α) α ⊆ Ioc (-π) π := fun x hx =>
+    ⟨by linarith [hα.2, hx.1], by linarith [hα.2, hx.2]⟩
+  have hshift := hper.intervalIntegral_add_eq 0 (-π)
+  rw [zero_add, show -π + 2 * π = π by ring,
+    intervalIntegral.integral_of_le (by positivity),
+    intervalIntegral.integral_of_le (by linarith [Real.pi_pos])] at hshift
+  rw [hshift, MeasureTheory.setIntegral_congr_ae measurableSet_Ioc
+      (g := (Ioo (-α) α).indicator g) (hae.mono fun θ hθ hmem => ?_),
+    MeasureTheory.setIntegral_indicator measurableSet_Ioo, inter_eq_right.2 hsub,
+    ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le (by linarith [hα.1])]
+  have hiff : Real.cos α < Real.cos θ ↔ θ ∈ Ioo (-α) α := by
+    rw [← Real.cos_abs θ, Real.strictAntiOn_cos.lt_iff_gt hα
+      ⟨abs_nonneg θ, abs_le.2 ⟨hmem.1.le, hmem.2⟩⟩, abs_lt, mem_Ioo]
+  rw [hf θ hθ]
+  rcases em (θ ∈ Ioo (-α) α) with h | h
+  · rw [indicator_of_mem h, ite_eq_left (hiff.2 h)]
+  · rw [indicator_of_notMem h, ite_eq_right (mt hiff.1 h)]
 
 open MeasureTheory Set in
 /-- The integral of the Fourier character `(θ, φ) ↦ exp ((d₁ θ + d₂ φ) i)` over the torus
