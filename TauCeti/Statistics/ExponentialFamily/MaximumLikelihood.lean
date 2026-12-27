@@ -43,8 +43,11 @@ strict midpoint convexity of the log partition function.
   of `t` attains its maximum on `N` if and only if `t ∈ interior (convexHull ℝ ν.support)`.
 * `TauCeti.exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support` and
   `TauCeti.mem_interior_convexHull_support_of_isMaxOn_logLikelihood`: the two directions.
-* `MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub`: the coercivity
-  estimate for the shifted partition function.
+* `MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub` and
+  `MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub_of_aemeasurable`:
+  the coercivity estimate for the shifted partition function.
+* `TauCeti.lintegral_exp_inner_sub`: the shifted partition function identity on the natural
+  parameter space.
 * `TauCeti.integral_exponentialFamilyMeasure_eq_of_isMaxOn`: the likelihood equation at an
   interior maximizer.
 * `TauCeti.isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq`: an interior parameter
@@ -69,6 +72,48 @@ open scoped ENNReal RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- **Coercivity of the shifted partition function** without assuming open sets are measurable:
+if `t` lies in the interior of the convex hull of the support of a measure `ν` on a
+finite-dimensional real inner product space, then `∫⁻ exp ⟪η, x - t⟫ dν` grows at least like
+`m * exp (ρ * ‖η‖)` for some `ρ > 0` and `m > 0`, for every `η` with `ν`-almost everywhere
+measurable inner product `x ↦ ⟪η, x⟫`. -/
+theorem MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub_of_aemeasurable
+    [FiniteDimensional ℝ E] [MeasurableSpace E] (ν : Measure E) {t : E}
+    (ht : t ∈ interior (convexHull ℝ ν.support)) :
+    ∃ ρ > 0, ∃ m : ℝ≥0∞, 0 < m ∧ ∀ η : E, AEMeasurable (fun x ↦ ⟪η, x⟫) ν →
+      m * ENNReal.ofReal (exp (ρ * ‖η‖)) ≤ ∫⁻ x, ENNReal.ofReal (exp ⟪η, x - t⟫) ∂ν := by
+  obtain ⟨F, hF, κ, hκ, hdir⟩ := TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub ht
+  refine ⟨κ / 2, half_pos hκ, F.inf fun y ↦ ν (Metric.ball y (κ / 2)), ?_, fun η hη ↦ ?_⟩
+  · rw [Finset.lt_inf_iff ENNReal.zero_lt_top]
+    exact fun y hy ↦ (Measure.mem_support_iff_forall y).mp (hF hy) _
+      (Metric.ball_mem_nhds y (half_pos hκ))
+  obtain ⟨y, hy, hyη⟩ := hdir η
+  set H : Set E := {x | κ / 2 * ‖η‖ ≤ ⟪η, x - t⟫}
+  have hH : NullMeasurableSet H ν := by
+    have hsub : AEMeasurable (fun x ↦ ⟪η, x - t⟫) ν := by
+      simpa only [inner_sub_right] using hη.sub_const ⟪η, t⟫
+    exact hsub.nullMeasurable measurableSet_Ici
+  have hballH : Metric.ball y (κ / 2) ⊆ H := fun x hx ↦ by
+    have h1 : ⟪η, x - t⟫ = ⟪η, y - t⟫ + ⟪η, x - y⟫ := by
+      rw [← inner_add_right, sub_add_sub_cancel']
+    have hxy : ‖x - y‖ < κ / 2 := by rwa [← dist_eq_norm, ← Metric.mem_ball]
+    have h2 := neg_abs_le ⟪η, x - y⟫
+    have h3 := abs_real_inner_le_norm η (x - y)
+    have h4 := mul_le_mul_of_nonneg_left hxy.le (norm_nonneg η)
+    have hle : κ / 2 * ‖η‖ ≤ ⟪η, x - t⟫ := by nlinarith
+    exact hle
+  rw [mul_comm]
+  calc ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * F.inf (fun y ↦ ν (Metric.ball y (κ / 2)))
+      ≤ ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * ν (Metric.ball y (κ / 2)) := by
+        gcongr; exact Finset.inf_le hy
+    _ ≤ ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * ν H := by gcongr
+    _ = ∫⁻ x, H.indicator (fun _ ↦ ENNReal.ofReal (exp (κ / 2 * ‖η‖))) x ∂ν :=
+        (lintegral_indicator_const₀ hH _).symm
+    _ ≤ _ := lintegral_mono fun x ↦ by
+        by_cases hx : x ∈ H
+        · rw [indicator_of_mem hx]; exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 hx)
+        · rw [indicator_of_notMem hx]; exact zero_le
+
 /-- **Coercivity of the shifted partition function.** If `t` lies in the interior of the convex
 hull of the support of a measure `ν` on a finite-dimensional real inner product space, then
 `∫⁻ exp ⟪η, x - t⟫ dν` grows at least like `m * exp (ρ * ‖η‖)` for some `ρ > 0` and `m > 0`. -/
@@ -76,47 +121,25 @@ theorem MeasureTheory.Measure.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E] (ν : Measure E) {t : E}
     (ht : t ∈ interior (convexHull ℝ ν.support)) :
     ∃ ρ > 0, ∃ m : ℝ≥0∞, 0 < m ∧ ∀ η : E,
-      m * ENNReal.ofReal (exp (ρ * ‖η‖)) ≤ ∫⁻ x, ENNReal.ofReal (exp ⟪η, x - t⟫) ∂ν := by
-  obtain ⟨F, hF, κ, hκ, hdir⟩ := TauCeti.exists_finset_subset_forall_exists_mul_norm_le_inner_sub ht
-  refine ⟨κ / 2, half_pos hκ, F.inf fun y ↦ ν (Metric.ball y (κ / 2)), ?_, fun η ↦ ?_⟩
-  · rw [Finset.lt_inf_iff ENNReal.zero_lt_top]
-    exact fun y hy ↦ (Measure.mem_support_iff_forall y).1 (hF hy) _
-      (Metric.ball_mem_nhds y (half_pos hκ))
-  obtain ⟨y, hy, hyη⟩ := hdir η
-  rw [mul_comm]
-  calc ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * F.inf (fun y ↦ ν (Metric.ball y (κ / 2)))
-      ≤ ENNReal.ofReal (exp (κ / 2 * ‖η‖)) * ν (Metric.ball y (κ / 2)) := by
-        gcongr; exact Finset.inf_le hy
-    _ = ∫⁻ x, (Metric.ball y (κ / 2)).indicator
-          (fun _ ↦ ENNReal.ofReal (exp (κ / 2 * ‖η‖))) x ∂ν :=
-        (lintegral_indicator_const measurableSet_ball _).symm
-    _ ≤ _ := lintegral_mono fun x ↦ by
-        by_cases hx : x ∈ Metric.ball y (κ / 2)
-        · rw [indicator_of_mem hx]
-          refine ENNReal.ofReal_le_ofReal (exp_le_exp.2 ?_)
-          have h1 : ⟪η, x - t⟫ = ⟪η, y - t⟫ + ⟪η, x - y⟫ := by
-            rw [← inner_add_right, sub_add_sub_cancel']
-          have hxy : ‖x - y‖ < κ / 2 := by rwa [← dist_eq_norm, ← Metric.mem_ball]
-          have h2 := neg_abs_le ⟪η, x - y⟫
-          have h3 := abs_real_inner_le_norm η (x - y)
-          have h4 := mul_le_mul_of_nonneg_left hxy.le (norm_nonneg η)
-          nlinarith
-        · rw [indicator_of_notMem hx]; exact zero_le
+      m * ENNReal.ofReal (exp (ρ * ‖η‖)) ≤ ∫⁻ x, ENNReal.ofReal (exp ⟪η, x - t⟫) ∂ν :=
+  have ⟨ρ, hρ, m, hm, h⟩ :=
+    ν.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub_of_aemeasurable ht
+  ⟨ρ, hρ, m, hm, fun η ↦ h η (by fun_prop : Continuous fun x ↦ ⟪η, x⟫).aemeasurable⟩
 
 namespace TauCeti
 
-/-- On the natural parameter space, the shifted partition function `∫⁻ exp ⟪ζ, x - t⟫ dν` is the
-exponential of minus the log likelihood `⟪ζ, t⟫ - logPartition ν id ζ`. -/
-private theorem lintegral_exp_inner_sub_eq [MeasurableSpace E] {ν : Measure E} [NeZero ν]
-    {t ζ : E}
-    (hζ : ζ ∈ naturalParameterSpace ν id) :
-    ∫⁻ x, ENNReal.ofReal (exp ⟪ζ, x - t⟫) ∂ν =
-      ENNReal.ofReal (exp (-(⟪ζ, t⟫ - logPartition ν id ζ))) := by
+/-- On the natural parameter space of a nonzero measure, the shifted partition function
+`∫⁻ exp ⟪ζ, T x - t⟫ dν` is the exponential of minus the log likelihood
+`⟪ζ, t⟫ - logPartition ν T ζ`. -/
+theorem lintegral_exp_inner_sub {X : Type*} [MeasurableSpace X] {ν : Measure X} [NeZero ν]
+    {T : X → E} {t ζ : E} (hζ : ζ ∈ naturalParameterSpace ν T) :
+    ∫⁻ x, ENNReal.ofReal (exp ⟪ζ, T x - t⟫) ∂ν =
+      ENNReal.ofReal (exp (-(⟪ζ, t⟫ - logPartition ν T ζ))) := by
   rw [mem_naturalParameterSpace] at hζ
-  have hexp (x : E) : exp ⟪ζ, x - t⟫ = exp (-⟪ζ, t⟫) * exp ⟪ζ, id x⟫ := by
-    rw [inner_sub_right, ← exp_add, id_eq, neg_add_eq_sub]
+  have hexp (x : X) : exp ⟪ζ, T x - t⟫ = exp (-⟪ζ, t⟫) * exp ⟪ζ, T x⟫ := by
+    rw [inner_sub_right, ← exp_add, neg_add_eq_sub]
   simp_rw [hexp]
-  rw [← ofReal_integral_eq_lintegral_ofReal (hζ.const_mul _) (ae_of_all _ fun x ↦ by positivity),
+  rw [← ofReal_integral_eq_lintegral_ofReal (hζ.const_mul _) (ae_of_all _ fun _ ↦ by positivity),
     integral_const_mul, logPartition_def, neg_sub, sub_eq_neg_add, exp_add,
     exp_log (integral_exp_pos hζ)]
 
@@ -157,7 +180,7 @@ theorem exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support
   -- `Φ` has a compact sublevel set at a natural parameter `η₀`
   obtain ⟨ρ, hρ, m, hm, hcoer⟩ := ν.exists_mul_exp_mul_norm_le_lintegral_exp_inner_sub ht
   obtain ⟨η₀, hη₀⟩ := hNne
-  have hΦ₀ : Φ η₀ ≠ ⊤ := (lintegral_exp_inner_sub_eq hη₀).trans_ne ENNReal.ofReal_ne_top
+  have hΦ₀ : Φ η₀ ≠ ⊤ := (lintegral_exp_inner_sub hη₀).trans_ne ENNReal.ofReal_ne_top
   have hKc : IsCompact {η | Φ η ≤ Φ η₀} := by
     refine Metric.isCompact_of_isClosed_isBounded (hlsc.isClosed_preimage _) ?_
     have hm' : min m 1 ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top (min_le_right _ _)
@@ -179,8 +202,8 @@ theorem exists_isMaxOn_logLikelihood_of_mem_interior_convexHull_support
     by_cases hζK : Φ ζ ≤ Φ η₀
     · exact hmin hζK
     · exact hηK.trans (not_le.1 hζK).le
-  have e1 : Φ η = _ := lintegral_exp_inner_sub_eq hηN
-  have e2 : Φ ζ = _ := lintegral_exp_inner_sub_eq hζ
+  have e1 : Φ η = _ := lintegral_exp_inner_sub hηN
+  have e2 : Φ ζ = _ := lintegral_exp_inner_sub hζ
   rw [e1, e2, ENNReal.ofReal_le_ofReal_iff (exp_pos _).le, exp_le_exp] at hle
   exact neg_le_neg_iff.1 hle
 
