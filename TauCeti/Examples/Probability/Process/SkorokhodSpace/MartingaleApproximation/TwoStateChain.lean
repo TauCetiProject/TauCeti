@@ -346,12 +346,11 @@ theorem hasMartingaleDrift_comp (h : IsTwoStateChain n F P X) (f : ℝ → ℝ) 
     rw [generator_def]
     field_simp
     ring
-  · have hadd := condExp_add (integrable_const (f 0)) ((h.integrable_apply t).smul (f 1 - f 0))
-      (F s)
-    have hsmul := condExp_smul (μ := P) (f 1 - f 0) (fun ω ↦ X ω t) (F s)
-    filter_upwards [hadd, hsmul, h.condExp_ae_eq hst] with ω h1 h2 h3
-    simp only [Pi.add_def, Pi.smul_def, smul_eq_mul] at h1 h2
-    rw [h1, h2, h3, condExp_const (F.le s)]
+  · have haff := ContinuousLinearMap.comp_condExp_add_const_comm (F.le s) (h.integrable_apply t)
+      (ContinuousLinearMap.mul ℝ ℝ (f 1 - f 0)) (f 0)
+    simp only [ContinuousLinearMap.mul_apply', add_comm _ (f 0)] at haff
+    filter_upwards [haff, h.condExp_ae_eq hst] with ω h1 h2
+    rw [← h1, h2]
     ring
 
 /-- The mean of the absolute value of the drift at time `t`. -/

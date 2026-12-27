@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.Bochner.SymmDiff
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
+import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Filtration.RightCont

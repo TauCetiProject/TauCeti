@@ -206,12 +206,9 @@ theorem _root_.MeasureTheory.Integrable.comp_mark {G : Type*} [TopologicalSpace 
     (hasLaw_map (hpred.comp_aemeasurable hK)).eval_bind (Y := fun k ↦ ξ (k + 1))
       (ae_of_all _ fun k ↦ (hKξ k).comp hpred measurable_id) (ae_of_all _ hlaw)
   have hν : (P.map fun ω ↦ K ω - 1).bind (fun _ ↦ ν) = ν := by
-    ext B hB
-    have hmul := (hKξ 0).measure_inter_preimage_eq_mul univ B .univ hB
-    have hB' : P (ξ (0 + 1) ⁻¹' B) = ν B := (hlaw 0).measure_eq hB
-    rw [preimage_univ, univ_inter, hB'] at hmul
+    have huniv := ((IndepFun_iff_Indep _ _ _).1 (hKξ 0).symm).hasLaw_restrict (hlaw 0) .univ
     rw [Measure.bind_const, Measure.map_apply_of_aemeasurable (hpred.comp_aemeasurable' hK) .univ,
-      preimage_univ, smul_apply, smul_eq_mul, ← hmul]
+      preimage_univ, ← huniv.map_eq, Measure.restrict_univ, (hlaw 0).map_eq]
   rw [hν] at hbind
   classical
   refine (Integrable.piecewise (hK.nullMeasurableSet_preimage (measurableSet_singleton 0))
