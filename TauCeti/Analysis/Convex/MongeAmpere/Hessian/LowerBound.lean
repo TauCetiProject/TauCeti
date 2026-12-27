@@ -13,10 +13,9 @@ import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Convex.MongeAmpere.Decomposition
 import TauCeti.Analysis.Convex.MongeAmpere.Hessian.Section
 import TauCeti.Analysis.Convex.MongeAmpere.Vitali
-import TauCeti.Analysis.InnerProductSpace.Positive.DetTrace
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.Analysis.InnerProductSpace.Positive.Trace
-import TauCeti.Analysis.InnerProductSpace.Spectrum
-import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
+import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -33,9 +32,9 @@ the Hessian of `u / h` has bounded integral over `S(x, h)`, by
 `MeasureTheory.Measure.exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_le`,
 while its determinant is bounded below by a constant, by the equation and the volume estimate for
 sections. A positive operator with bounded trace and determinant bounded below is uniformly
-elliptic. So in these coordinates the
-Hessian of `u / h` is comparable with the identity outside a set of small measure, and in the
-original coordinates its norm is at least a multiple of `‖T.linear‖²` there.
+elliptic. So in these coordinates the Hessian of `u / h` is comparable with the identity outside a
+set of small measure, and in the original coordinates its norm is at least a multiple of
+`‖T.linear‖²` there.
 
 This is the nondegeneracy that makes the Hessian satisfy a reverse Hölder inequality on sections:
 the quantity `h ‖T.linear‖²`, which bounds the average of `‖D²u‖` over a section from above, also
@@ -153,9 +152,11 @@ private theorem exists_det_sq_mul_pow_le [Nontrivial E] (κ : ℝ≥0) :
     calc H ^ finrank ℝ E ≤ C * μ.real S * (Lam * μ.real S) := h2
       _ ≤ C * μ.real S * (κ * lam * μ.real S) := by gcongr
       _ = C * κ * lam * μ.real S ^ 2 := by ring
+  have hd : d = LinearMap.det (T.linear : E →ₗ[ℝ] E) := by
+    simp [d, ContinuousLinearMap.det]
   have hdet : |d| * μ.real S ≤ μ.real (ball (0 : E) 1) := by
     have h1 := measure_mono (μ := μ) hT
-    rw [Measure.addHaar_image_affineEquiv] at h1
+    rw [Measure.addHaar_image_affineEquiv, ← hd] at h1
     have h2 := ENNReal.toReal_mono measure_ball_lt_top.ne h1
     rwa [ENNReal.toReal_mul, ENNReal.toReal_ofReal (abs_nonneg _)] at h2
   calc d ^ 2 * H ^ finrank ℝ E ≤ d ^ 2 * (C * κ * lam * μ.real S ^ 2) := by gcongr

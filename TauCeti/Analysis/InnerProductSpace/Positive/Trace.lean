@@ -119,6 +119,7 @@ theorem ContinuousLinearMap.IsPositive.norm_le_sum_re_inner {𝕜 E ι : Type*} 
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] [Fintype ι]
     {A : E →L[𝕜] E} (hA : A.IsPositive) (b : OrthonormalBasis ι 𝕜 E) :
     ‖A‖ ≤ ∑ i, RCLike.re ⟪A (b i), b i⟫_𝕜 := by
-  refine hA.toLinearMap.norm_toContinuousLinearMap_le_re_trace.trans_eq ?_
-  rw [LinearMap.trace_eq_sum_inner _ b, map_sum]
-  exact Finset.sum_congr rfl fun i _ => inner_re_symm _ _
+  have hA' : (A : E →ₗ[𝕜] E).toContinuousLinearMap = A := by ext; simp
+  have h := hA.toLinearMap.norm_toContinuousLinearMap_le_re_trace
+  rw [hA', LinearMap.trace_eq_sum_inner _ b, map_sum] at h
+  simpa only [ContinuousLinearMap.coe_coe, inner_re_symm] using h

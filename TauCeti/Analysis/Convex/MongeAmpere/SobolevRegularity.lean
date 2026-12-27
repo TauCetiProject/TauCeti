@@ -26,8 +26,8 @@ file states the interior Sobolev regularity of De Philippis, Figalli and Savin: 
 strictly convex, its gradient is weakly differentiable, the weak derivative is the pointwise Hessian
 `D(∇ u)`, and `D(∇ u)` is integrable to a power `1 + ε` on every compact subset. The exponent
 depends only on the space `E`, on the Haar measure `μ` and on an upper bound `κ` for the ratio
-`Λ / λ`. By Wang's examples `ε` has to tend to `0` as `κ → ∞`, so the dependence on `κ` cannot be
-avoided.
+`Λ / λ`. If `dim E ≥ 2`, then by Wang's examples `ε` has to tend to `0` as `κ → ∞`, so the
+dependence on `κ` cannot be avoided.
 
 The quantitative statement is the estimate on sections,
 `Measure.exists_forall_hasWeakFDerivOn_and_setLIntegral_enorm_fderiv_gradient_rpow_le`;

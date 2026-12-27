@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Decomposition
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
+import TauCeti.Analysis.InnerProductSpace.Positive.Determinant
 import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 
 /-!

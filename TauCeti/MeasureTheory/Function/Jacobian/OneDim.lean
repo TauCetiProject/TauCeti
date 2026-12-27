@@ -8,12 +8,16 @@ module
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Monotone
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.Deriv.InjOn
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -43,12 +47,19 @@ values lie in `(a, b)`, then `f` maps `(t₁, t₂)` onto `(a, b)`. The integral
 (`intervalIntegral.integral_eq_integral_Ioo_abs_deriv_smul_of_ne_zero`). This is the step
 `dt = dx / |x'|` of the time quadratures of one-dimensional motions.
 
+On nonnegative rays, the substitution `u = r^p` for `p > 0` transports integrability with
+weight `r^(p - 1)` (`MeasureTheory.integrableOn_Ioi_comp_rpow_iff_of_pos`). Squaring gives
+the radial weight `r` (`MeasureTheory.integrableOn_Ioi_comp_sq_iff`).
+
 Two explicit substitutions in lower integrals over intervals are recorded as well: `s = ρ²` turns
 a radial integral against `ρ dρ` over `(0, √c)` into half an integral over `(0, c)`
 (`MeasureTheory.setLIntegral_Ioo_ofReal_mul_comp_sq`), and the decreasing affine substitution
 `s = (c - a t) / b` exchanges `(0, c / a)` and `(0, c / b)` at the cost of the factor `b / a`
 (`MeasureTheory.setLIntegral_Ioo_comp_sub_mul_div`). These are the radial steps of computing areas
-in polar coordinates.
+in polar coordinates. In Bochner integrals, the substitution `p = r (r + u)` turns `dr` into
+`dp / √(u² + 4p)` (`MeasureTheory.setIntegral_Ioi_comp_self_mul_self_add`), and `x = e^{ct} - 1`
+with `c > 0` maps `(0, ∞)` onto itself (`MeasureTheory.setIntegral_Ioi_comp_exp_mul_sub_one`,
+`MeasureTheory.integrableOn_Ioi_comp_exp_mul_sub_one_iff`).
 
 The substitution `u = c / t` exchanges `(a, b)` and `(c / b, c / a)` on an interval not
 containing `0`, with `du = -c dt / t²`
@@ -63,12 +74,37 @@ space by `intervalIntegral.integral_zero_one_eq_integral_sin_smul_comp_cos`. It 
 
 public section
 
-open Set
+open Filter Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : Set ℝ} {f f' : ℝ → ℝ}
+
+/-- Integrability under a positive power substitution on a nonnegative ray.
+The constant factor `p` in the Jacobian does not affect integrability. -/
+theorem integrableOn_Ioi_comp_rpow_iff_of_pos (g : ℝ → F) {p c : ℝ} (hp : 0 < p) (hc : 0 ≤ c) :
+    IntegrableOn (fun x ↦ x ^ (p - 1) • g (x ^ p)) (Ioi (c ^ p⁻¹)) ↔ IntegrableOn g (Ioi c) := by
+  have ha := Real.rpow_nonneg hc p⁻¹
+  have hi := (Real.strictMonoOn_rpow_Ici_of_exponent_pos hp).mono (Ici_subset_Ici.mpr ha)
+  have him : (fun x : ℝ ↦ x ^ p) '' Ioi (c ^ p⁻¹) = Ioi c := by
+    rw [(Real.continuous_rpow_const hp.le).continuousOn.image_Ioi_of_strictMonoOn hi
+      (tendsto_rpow_atTop hp), Real.rpow_inv_rpow hc hp.ne']
+  have hd : ∀ x ∈ Ioi (c ^ p⁻¹),
+      HasDerivWithinAt (fun r : ℝ ↦ r ^ p) (p * x ^ (p - 1)) (Ioi (c ^ p⁻¹)) x :=
+    fun _ hx ↦ (Real.hasDerivAt_rpow_const (.inl (ha.trans_lt hx).ne')).hasDerivWithinAt
+  rw [← him, integrableOn_image_iff_integrableOn_abs_deriv_smul measurableSet_Ioi hd
+    (hi.injOn.mono Ioi_subset_Ici_self)]
+  refine (integrable_fun_smul_iff hp.ne' _).symm.trans ?_
+  refine integrableOn_congr_fun (fun x hx ↦ ?_) measurableSet_Ioi
+  rw [abs_of_pos (mul_pos hp (Real.rpow_pos_of_pos (ha.trans_lt hx) _)), mul_smul]
+
+/-- Squaring on a nonnegative ray transports integrability with radial weight `r`. -/
+theorem integrableOn_Ioi_comp_sq_iff (g : ℝ → F) {a : ℝ} (ha : 0 ≤ a) :
+    IntegrableOn (fun r ↦ r • g (r ^ 2)) (Ioi a) ↔ IntegrableOn g (Ioi (a ^ 2)) := by
+  have h := integrableOn_Ioi_comp_rpow_iff_of_pos g two_pos (Real.rpow_nonneg ha 2)
+  rw [Real.rpow_rpow_inv ha two_ne_zero] at h
+  simpa only [Real.rpow_two, show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one] using h
 
 /-- **Change of variables for a derivative nonvanishing in the interior.** If `f` has
 nonvanishing derivative `f'` in the interior of an interval `s`, then the integral of `g` over
@@ -171,6 +207,49 @@ theorem setLIntegral_Ioo_comp_sub_mul_div {a b c : ℝ} (ha : 0 < a) (hb : 0 < b
   · congr 1
     field_simp
     ring
+
+/-- **The substitution `p = r (r + u)`**, which maps the half-line where `r > 0` and `r + u > 0`
+onto `(0, ∞)`: `∫_{r > 0, r + u > 0} g (r (r + u)) dr = ∫_0^∞ g(p) / √(u² + 4p) dp`. -/
+theorem setIntegral_Ioi_comp_self_mul_self_add (g : ℝ → F) (u : ℝ) :
+    ∫ r in Ioi (max 0 (-u)), g (r * (r + u)) = ∫ p in Ioi 0, (√(u ^ 2 + 4 * p))⁻¹ • g p := by
+  have hmem {r : ℝ} (hr : r ∈ Ioi (max 0 (-u))) : 0 < r ∧ 0 < r + u := by
+    obtain ⟨h₁, h₂⟩ := max_lt_iff.1 (mem_Ioi.1 hr)
+    exact ⟨h₁, by linarith⟩
+  have hmono : StrictMonoOn (fun r : ℝ ↦ r * (r + u)) (Ici (max 0 (-u))) := by
+    intro r hr s _ (hrs : r < s)
+    obtain ⟨h₁, h₂⟩ := max_le_iff.1 (mem_Ici.1 hr)
+    exact mul_lt_mul'' hrs (by linarith) h₁ (by linarith)
+  have himage : (fun r : ℝ ↦ r * (r + u)) '' Ioi (max 0 (-u)) = Ioi 0 := by
+    rw [ContinuousOn.image_Ioi_of_strictMonoOn (by fun_prop) hmono
+      (tendsto_id.atTop_mul_atTop₀ (tendsto_atTop_add_const_right _ u tendsto_id))]
+    rcases max_choice 0 (-u) with h | h <;> simp [h]
+  rw [← himage, integral_image_eq_integral_abs_deriv_smul (f' := fun r ↦ r + u + r)
+    measurableSet_Ioi (fun r _ ↦ ?_) (hmono.injOn.mono Ioi_subset_Ici_self)]
+  · refine setIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
+    have hpos : 0 < r + u + r := by linarith [(hmem hr).1, (hmem hr).2]
+    rw [show u ^ 2 + 4 * (r * (r + u)) = (r + u + r) ^ 2 by ring, Real.sqrt_sq hpos.le,
+      abs_of_pos hpos, smul_inv_smul₀ hpos.ne']
+  · simpa using ((hasDerivAt_id' r).fun_mul ((hasDerivAt_id' r).add_const u)).hasDerivWithinAt
+
+/-- **The substitution `x = e^{ct} - 1`**, which maps `(0, ∞)` onto itself for `c > 0`:
+`∫_0^∞ c e^{ct} g(e^{ct} - 1) dt = ∫_0^∞ g(x) dx`. -/
+theorem setIntegral_Ioi_comp_exp_mul_sub_one {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
+    ∫ t in Ioi 0, (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1) = ∫ x in Ioi 0, g x := by
+  have h := integral_comp_mul_left_Ioi' (fun y ↦ Real.exp y • g (Real.exp y + -1)) 0 hc
+  rw [integral_comp_exp_Ioi (fun y ↦ g (y + -1)), TauCeti.integral_comp_add_right_Ioi] at h
+  simpa [mul_smul, integral_smul, sub_eq_add_neg] using h
+
+/-- For `c > 0`, the integrand `c e^{ct} g(e^{ct} - 1)` of the substitution `x = e^{ct} - 1` is
+integrable on `(0, ∞)` if and only if `g` is. -/
+theorem integrableOn_Ioi_comp_exp_mul_sub_one_iff {c : ℝ} (hc : 0 < c) (g : ℝ → F) :
+    IntegrableOn (fun t ↦ (c * Real.exp (c * t)) • g (Real.exp (c * t) - 1)) (Ioi 0) ↔
+      IntegrableOn g (Ioi 0) := by
+  have h := integrableOn_Ioi_comp_mul_left_iff (fun y ↦ Real.exp y • g (Real.exp y + -1)) 0 hc
+  rw [integrableOn_comp_exp_Ioi (fun y ↦ g (y + -1)),
+    TauCeti.integrableOn_Ioi_comp_add_right_iff] at h
+  simp only [mul_smul, sub_eq_add_neg]
+  rw [IntegrableOn, integrable_fun_smul_iff hc.ne']
+  simpa [IntegrableOn] using h
 
 end MeasureTheory
 

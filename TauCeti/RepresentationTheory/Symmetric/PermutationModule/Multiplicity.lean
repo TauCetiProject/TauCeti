@@ -113,7 +113,8 @@ private theorem exists_intertwiningMap_eq_smul_subtype
           (columnAntisymmetrizer (R := ℚ) t) v' = et := by
     apply Subtype.ext
     simpa only [v', et, Subrepresentation.coe_toRepresentation_asAlgebraHom_apply] using hbv
-  obtain ⟨κ, hκ⟩ := exists_eq_smul_polytabloid t (f v')
+  have hκ := asAlgebraHom_columnAntisymmetrizer_eq_tabloidForm_smul t (f v')
+  set κ : ℚ := tabloidForm (shapePartition lam) (f v') (polytabloid (R := ℚ) t)
   refine ⟨κ, ?_⟩
   have het : f et = κ • (et : (permutationModule (R := ℚ) (shapePartition lam)).V) := by
     rw [← hbet, hmap, hκ]

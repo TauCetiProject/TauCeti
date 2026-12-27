@@ -46,9 +46,12 @@ constructions give tests on `Ω` supported in `W`, even when `W` extends outside
 * For a singleton, `TestFunction.exists_tsupport_subset_apply_eq` prescribes the value at the
   point. `TestFunction.exists_eqOn_one_tsupport_subset` gives an open neighbourhood of the point
   on which the cutoff is one.
-* `Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv` gives cutoffs in the
-  coordinates of an affine equivalence `T`, at least one on a set `A`, with second derivatives
-  bounded by a multiple of `‖T.linear e‖ ^ 2` that depends neither on `T` nor on `A`.
+
+For a bounded set `K` and `δ > 0`,
+`Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv` gives a constant `D`. If an
+affine equivalence `T` maps `A` into `K` and the open set `S` onto a set containing the
+`δ`-neighbourhood of `T '' A`, there is a nonnegative test function `ψ` on `S`, at least one on `A`,
+with `|∂_e ∂_e ψ| ≤ D * ‖T.linear e‖ ^ 2`.
 
 ## Dividing and multiplying tests
 
@@ -425,9 +428,14 @@ theorem Bornology.IsBounded.exists_forall_testFunction_cutoff_affineEquiv {E F :
       fun _ hz => T.injective.mem_set_image.1 (hS hz)
   have hψ : ⇑ψ = χ ∘ g := TestFunction.compOfIsProperMap_apply _ _ _ _
   refine ⟨ψ, fun x => hψ ▸ hχ0 _, fun x hx => hψ ▸ hχ1 _ (mem_image_of_mem T hx), fun e x => ?_⟩
-  rw [sq, ← mul_assoc]
-  exact ψ.norm_lineDerivOp_lineDerivOp_le_of_eq_comp hψ (hχ.of_le (by simp)).contDiffAt
-    (hχD 2 le_rfl _) e e
+  have hg : g.contLinear e = T.linear e := by
+    simp only [g, ContinuousAffineMap.coe_contLinear,
+      ContinuousAffineEquiv.toContinuousAffineMap_toAffineMap,
+      AffineEquiv.toAffineEquiv_toContinuousAffineEquiv, AffineEquiv.linear_toAffineMap,
+      LinearEquiv.coe_toLinearMap]
+  have h := ψ.norm_lineDerivOp_lineDerivOp_le_of_eq_comp hψ (x := x)
+    (hχ.of_le (by simp)).contDiffAt (hχD 2 le_rfl _) e e
+  rwa [hg, Real.norm_eq_abs, mul_assoc, ← sq] at h
 
 namespace AddMonoidHom
 

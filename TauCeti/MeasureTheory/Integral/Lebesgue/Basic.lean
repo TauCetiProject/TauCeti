@@ -34,8 +34,6 @@ A decreasing density ratio gives a decreasing ratio of lower integrals on initia
   null-measurable, then `c * μ s ≤ ∫⁻ x in s, f x ∂μ`.
 * `TauCeti.mul_measure_le_setLIntegral₀`: pointwise form of
   `TauCeti.mul_measure_le_setLIntegral_ae₀`.
-* `TauCeti.measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le`: a set that contains almost
-  every point of `s` where `f < c` contains half of `s`, if `f` has average at most `c / 2` on `s`.
 * `TauCeti.setLIntegral_le_of_measure_le_of_forall_mul_le`: if `μ t ≤ m` and `f x * m ≤ w` for
   every `x ∈ t`, then `∫⁻ x in t, f x ∂μ ≤ w`.
 * `TauCeti.eq_of_forall_mul_eq_mul_of_lintegral_eq`: two proportional `ℝ≥0`-valued functions
@@ -99,32 +97,6 @@ theorem mul_measure_le_setLIntegral₀ {s : Set α} {f : α → ℝ≥0∞} {c :
     (hs : NullMeasurableSet s μ) (hcf : ∀ x ∈ s, c ≤ f x) :
     c * μ s ≤ ∫⁻ x in s, f x ∂μ :=
   mul_measure_le_setLIntegral_ae₀ hs (ae_of_all _ hcf)
-
-/-- **Chebyshev's inequality on half of a set.** If the average of `f` over a set `s` of finite
-measure is at most `c / 2`, with `0 < c < ∞`, and almost every point of `s` with `f x < c` lies in
-`t`, then `t` contains at least half of `s`. Neither `s` nor `t` needs to be measurable. -/
-theorem measure_le_two_mul_measure_inter_of_two_mul_setLIntegral_le {s t : Set α} {f : α → ℝ≥0∞}
-    {c : ℝ≥0∞} (hs : μ s ≠ ∞) (hf : AEMeasurable f (μ.restrict s)) (hc0 : c ≠ 0) (hc : c ≠ ∞)
-    (hint : 2 * ∫⁻ x in s, f x ∂μ ≤ c * μ s) (ht : ∀ᵐ x ∂μ, x ∈ s → f x < c → x ∈ t) :
-    μ s ≤ 2 * μ (s ∩ t) := by
-  have hbad : 2 * μ (s ∩ {x | c ≤ f x}) ≤ μ s := by
-    refine (ENNReal.mul_le_mul_iff_right hc0 hc).1 ?_
-    calc c * (2 * μ (s ∩ {x | c ≤ f x})) ≤ 2 * (c * μ.restrict s {x | c ≤ f x}) := by
-          rw [mul_left_comm, inter_comm s]
-          exact mul_le_mul_right (mul_le_mul_right (Measure.le_restrict_apply _ _) c) 2
-      _ ≤ 2 * ∫⁻ x in s, f x ∂μ := by gcongr; exact mul_meas_ge_le_lintegral₀ hf c
-      _ ≤ c * μ s := hint
-  have hcov : μ s ≤ μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t) := by
-    refine (measure_mono_ae ?_).trans (measure_union_le _ _)
-    filter_upwards [ht] with x hx hxs
-    rcases le_or_gt c (f x) with h | h
-    · exact Or.inl ⟨hxs, h⟩
-    · exact Or.inr ⟨hxs, hx hxs h⟩
-  refine (ENNReal.add_le_add_iff_left hs).1 ?_
-  calc μ s + μ s = 2 * μ s := (two_mul _).symm
-    _ ≤ 2 * (μ (s ∩ {x | c ≤ f x}) + μ (s ∩ t)) := by gcongr
-    _ = 2 * μ (s ∩ {x | c ≤ f x}) + 2 * μ (s ∩ t) := mul_add _ _ _
-    _ ≤ μ s + 2 * μ (s ∩ t) := by gcongr
 
 /-- If `μ t ≤ m` and `f x · m ≤ w` on `t`, then the integral of `f` over `t` is at most `w`.
 Neither `f` nor `t` needs to be measurable. -/

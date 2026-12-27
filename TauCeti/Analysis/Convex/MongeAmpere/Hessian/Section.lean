@@ -125,9 +125,11 @@ theorem exists_forall_setLIntegral_ofReal_fderiv_fderiv_le_and_totalVariationOn_
   -- Chords ending in the smaller section extend, so there is room for a cutoff.
   obtain ⟨ψ, hψ0, hψ1, hψD⟩ := hcut T W S ((image_mono hWS).trans hT1) fun z hz => by
     obtain ⟨_, ⟨y, hy, rfl⟩, hzy⟩ := mem_thickening_iff.1 hz
-    exact (convex_convexSection hu).ball_subset_image_affineMap_of_forall_add_smul_sub_mem
-      (T := T.toAffineMap) hr ht0.le hrT
-      (hchord Ω u x ℓ h lam Lam hΩ hu hℓ hSb hSΩ hlam hκ hlo hhi y (hW ▸ hy)) hzy
+    have hball := (convex_convexSection hu).ball_subset_image_affineMap_of_forall_add_smul_sub_mem
+      (T := T.toAffineMap) hr ht0.le (by rwa [AffineEquiv.coe_toAffineMap])
+      (hchord Ω u x ℓ h lam Lam hΩ hu hℓ hSb hSΩ hlam hκ hlo hhi y (hW ▸ hy))
+    rw [AffineEquiv.coe_toAffineMap] at hball
+    exact hball hzy
   obtain ⟨v, hv, hvS⟩ := exists_convexOn_abs_le_of_convexSection hu hℓ S.isOpen hd
   have hvh (y) (hy : y ∈ S) : |v y| ≤ 2 * h := (hvS y hy).1
   have hSfin : μ S ≠ ⊤ := hSb.measure_lt_top.ne

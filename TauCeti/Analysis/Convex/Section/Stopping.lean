@@ -124,14 +124,19 @@ private theorem mul_norm_linear_le_of_subset_convexSection (hu : ConvexOn ℝ Ω
     H / K * r * ‖(T₂.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ ≤
       2 * ‖(T₁.linear.toContinuousLinearEquiv : E →L[ℝ] E)‖ := by
   have hK : 0 < K := hH.trans_le hHK
-  have key (w : E) := T₁.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem
-    (T₂ := T₂.toAffineMap) (x := y) hr (div_pos hH hK).le h₁ h₂ (fun z hz => by
-      have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK) ((div_le_one hK).2 hHK)
-      rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
+  rw [← AffineEquiv.coe_toAffineMap] at h₂
+  have key (w : E) : H / K * r * ‖T₂.linear w‖ ≤ 2 * 1 * ‖T₁.linear w‖ := by
+    have h := T₁.mul_norm_linear_apply_le_of_forall_add_smul_sub_mem (x := y) hr
+      (div_pos hH hK).le h₁ h₂ (fun z hz => by
+        have := smul_sub_add_mem_convexSection hu hy (hS hz) (div_pos hH hK)
+          ((div_le_one hK).2 hHK)
+        rwa [div_mul_cancel₀ _ hK.ne', add_comm] at this) w
+    rwa [AffineEquiv.linear_toAffineMap, LinearEquiv.coe_toLinearMap] at h
   have hc : 0 < H / K * r := by positivity
   rw [← le_div_iff₀' hc]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w => ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀' hc]
+  rw [div_mul_eq_mul_div, le_div_iff₀' hc, ContinuousLinearEquiv.coe_coe,
+    LinearEquiv.coe_toContinuousLinearEquiv']
   refine (key w).trans ?_
   rw [mul_one, mul_assoc]
   gcongr
@@ -188,9 +193,11 @@ theorem _root_.ConvexOn.exists_lt_div_two_pow_mul_norm_sq_of_isLittleO (hu : Con
     (hlim.eventually (hA.eventually_mul_sq_le_mul_norm_sq_of_isLittleO hexp hshrink hM hδ)).exists
   obtain ⟨T, hrT, hT1⟩ := hnorm j
   refine ⟨j, T, hrT, hT1, ?_⟩
-  have h1 := hj T ((convex_convexSection hu).ball_subset_image_affineMap_of_forall_add_smul_sub_mem
-    (T := T.toAffineMap) hr ht.le hrT (hdeep _ (by positivity)
-      (div_le_self (by positivity) (one_le_pow₀ one_le_two))))
+  have hball := (convex_convexSection hu).ball_subset_image_affineMap_of_forall_add_smul_sub_mem
+    (T := T.toAffineMap) hr ht.le (by rwa [AffineEquiv.coe_toAffineMap]) (hdeep _ (by positivity)
+      (div_le_self (by positivity) (one_le_pow₀ one_le_two)))
+  rw [AffineEquiv.coe_toAffineMap] at hball
+  have h1 := hj T hball
   rw [mul_div_assoc 2 h, mul_assoc 2] at h1
   nlinarith [mul_pos hM0 (sq_pos_of_pos hδ)]
 
