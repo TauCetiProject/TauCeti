@@ -146,18 +146,8 @@ theorem transitionMatrix_hypercubeWalk_apply {n : ℕ} [NeZero n] (x y : Fin n �
 /-- The hypercube walk is reversible for the uniform law. -/
 theorem isReversible_hypercubeWalk (n : ℕ) :
     (hypercubeWalk n).IsReversible (uniformOn Set.univ) := by
-  obtain rfl | hn := eq_or_ne n 0
-  · -- The kernel is zero.
-    rw [hypercubeWalk_eq_coordinateKernel]
-    intro A B _ _
-    simp [Kernel.coordinateKernel_apply]
-  have : NeZero n := ⟨hn⟩
-  refine (Kernel.isReversible_iff_measureReal_mul_transitionMatrix _ _).2 fun x y ↦ ?_
-  have h (i : Fin n) : bitFlip i x = y ↔ bitFlip i y = x := by
-    rw [← Equiv.eq_symm_apply, bitFlip_symm, eq_comm]
-  rw [uniformOn_univ_real_singleton, uniformOn_univ_real_singleton,
-    transitionMatrix_hypercubeWalk_apply, transitionMatrix_hypercubeWalk_apply]
-  simp only [h, eq_comm (a := x)]
+  rw [uniformOn_univ_pi, hypercubeWalk_eq_coordinateKernel]
+  exact Kernel.isReversible_coordinateKernel _ fun _ ↦ Kernel.isReversible_const _
 
 /-- **Separation distance of the hypercube walk.** For `n ≥ 1` and every starting point, the
 separation distance to the uniform law after `t` steps is at most `n (1 - 1/n) ^ t`. -/
