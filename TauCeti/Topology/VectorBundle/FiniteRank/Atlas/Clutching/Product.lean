@@ -14,8 +14,10 @@ import TauCeti.Topology.Homotopy.Contractible
 /-!
 # Clutching bundles over a product with a glued space
 
-Let `T` be glued from a compact R₁ space `A` and a regular space `B` along maps `m : S → A` and
-`g : S → B`, the first a closed embedding. For a space `X`, a *clutching datum* over `X × S`
+Let `A` be a compact R₁ space, `B` a regular space, `m : S → A` a closed embedding and `g : S → B` a
+map, and let `X × T` be glued from `X × A` and `X × B` along `X × S` by `id × m` and `id × g`. This
+is a hypothesis on the products: if `T` is glued from `A` and `B`, it does not follow for every
+space `X`. A *clutching datum* over `X × S`
 consists of two bundles `E` and `F` over `X` and an isomorphism `φ` of their pullbacks to `X × S`
 (`TauCeti.FiniteRankAtlas.ProdClutchingData`). It is a continuous family of isomorphisms `E_x ≃ F_x`
 indexed by `S`. Clutching pulls `E` back to `X × A` and `F` back to `X × B` and glues the two
@@ -44,8 +46,8 @@ example is the sphere `T = S²`, glued from two discs along the circle.
   pullback in `X` (`TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_refl_iso`,
   `TauCeti.FiniteRankAtlas.nonempty_prodClutchingFunctor_obj_pullback_iso`).
 
-The bundles are over a paracompact regular space `X`, for instance a paracompact Hausdorff space,
-and may have different ranks at different points.
+The bundles are real or complex, over a paracompact regular space `X`, for instance a paracompact
+Hausdorff space, and may have different ranks at different points.
 
 ## References
 
@@ -82,6 +84,8 @@ variable (m : C(S, A)) (g : C(S, B))
 private def prodSquare : CatCommSq (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X)))
     (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × A, X))) (𝟭 _)
     (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap m)) :=
+  -- The iterated pullback is literally the pullback along `fst ∘ (id × m) = fst` (`pullback_comp`),
+  -- so the components are identities, and the identity laws are applied by unification.
   ⟨NatIso.ofComponents (fun E ↦ Iso.refl (E.pullback (ContinuousMap.fst : C(X × S, X))))
     fun u ↦ (Category.comp_id (pullbackMap (ContinuousMap.fst : C(X × S, X)) u)).trans <|
       (pullbackMap_pullbackMap ((ContinuousMap.id X).prodMap m) .fst u).symm.trans
@@ -129,8 +133,8 @@ theorem exists_sliceIso_eq_refl_and_nonempty_iso (P : ProdClutchingData 𝕜 X S
   · have hf : sliceIso f s₀ = sliceIso P.iso s₀ ≪≫ b :=
       (sliceIso_trans _ _ s₀).trans (congrArg _ (sliceIso_mapIso b s₀))
     rw [hf, Iso.self_symm_id]
-  · -- `f` is an automorphism of the object of `pullbackFunctor` only by unfolding it, so the identity
-    -- laws are applied by unification.
+  · -- `f` is an automorphism of the object of `pullbackFunctor` only by unfolding it, so the
+    -- identity laws are applied by unification.
     exact (congrArg (· ≫ f.hom) ((pullbackFunctor 𝕜 .fst).map_id P.fst)).trans
       (Category.id_comp f.hom)
 
@@ -160,6 +164,7 @@ the clutching datum. -/
 noncomputable def prodClutchingFunctorCompPullbackInlIso :
     prodClutchingFunctor 𝕜 sq hm ⋙ pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap i) ≅
       CategoricalPullback.π₁ _ _ ⋙ pullbackFunctor 𝕜 .fst :=
+  -- By definition `map ψ ⋙ π₁` is `π₁ ⋙ ψ.left`.
   Functor.isoWhiskerLeft (CategoricalPullback.map (prodTransform 𝕜 X m g))
     (clutchingInverseCompPullbackInlIso 𝕜 sq (.prodMap .id hm))
 
@@ -169,6 +174,7 @@ in the clutching datum. -/
 noncomputable def prodClutchingFunctorCompPullbackInrIso :
     prodClutchingFunctor 𝕜 sq hm ⋙ pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap j) ≅
       CategoricalPullback.π₂ _ _ ⋙ pullbackFunctor 𝕜 .fst :=
+  -- By definition `map ψ ⋙ π₂` is `π₂ ⋙ ψ.right`.
   Functor.isoWhiskerLeft (CategoricalPullback.map (prodTransform 𝕜 X m g))
     (clutchingInverseCompPullbackInrIso 𝕜 sq (.prodMap .id hm))
 
@@ -211,6 +217,8 @@ theorem nonempty_prodClutchingFunctor_obj_iso_iff {D : FiniteRankAtlas 𝕜 (X �
   have he : e.functor = _ := clutchingEquivalence_functor sq (.prodMap .id hm)
   rw [he] at h
   refine h.trans (CategoricalPullback.nonempty_iso_iff.trans ?_)
+  -- The components of `R` and of the patching functor at `D` are the pullbacks in the statement by
+  -- definition.
   refine exists_congr fun α ↦ exists_congr fun β ↦ ?_
   refine (pullbackMap_comp_hom_app_eq_iff sq.toCommSq.hom_comp_eq (φ := R.iso.hom)
     (α := α.hom) (β := β.hom)).trans ?_
@@ -273,6 +281,7 @@ theorem nonempty_prodClutchingFunctor_obj_iso_obj_iff :
 /-- Clutching is additive, so it sends direct sums of clutching data to direct sums of bundles. -/
 instance additive_prodClutchingFunctor : (prodClutchingFunctor 𝕜 sq hm).Additive := by
   let e := clutchingEquivalence 𝕜 sq (.prodMap .id hm)
+  -- The outer functors of `prodTransform` are by definition pullback functors.
   have : (prodTransform 𝕜 X m g).left.Additive :=
     inferInstanceAs (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × A, X))).Additive
   have : (prodTransform 𝕜 X m g).right.Additive :=
@@ -280,6 +289,8 @@ instance additive_prodClutchingFunctor : (prodClutchingFunctor 𝕜 sq hm).Addit
   have : e.functor.Additive := by
     have he : e.functor = _ := clutchingEquivalence_functor sq (.prodMap .id hm)
     rw [he]
+    -- The patching functor followed by a projection is by definition the pullback functor along
+    -- `id × i` or `id × j`.
     have : (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜
         sq.toCommSq.hom_comp_eq) ⋙ CategoricalPullback.π₁ _ _).Additive :=
       inferInstanceAs (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap i)).Additive
@@ -294,6 +305,8 @@ instance additive_prodClutchingFunctor : (prodClutchingFunctor 𝕜 sq hm).Addit
 instance essSurj_prodClutchingFunctor [ContractibleSpace A] [ContractibleSpace B]
     [CompactSpace B] :
     (prodClutchingFunctor 𝕜 sq hm).EssSurj := by
+  -- The outer functors of `prodTransform` are by definition pullback functors along projections,
+  -- and its middle functor is the identity.
   have : (prodTransform 𝕜 X m g).left.EssSurj := essSurj_pullbackFunctor_fst
   have : (prodTransform 𝕜 X m g).right.EssSurj := essSurj_pullbackFunctor_fst
   have : (prodTransform 𝕜 X m g).base.Full := inferInstanceAs (𝟭 _).Full
@@ -333,8 +346,8 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
     (ContinuousMap.homotopic_of_contractibleSpace (g.comp .snd) (.const _ b₀))
   refine ⟨sliceIso α a₀, sliceIso β b₀, ?_⟩
   have key := hα.hcomp ((Iso.FiniteRankAtlasHomotopic.refl Q.iso).hcomp hβ.symm₂)
-  -- As in `nonempty_prodClutchingFunctor_obj_iso_obj_iff`, we regard the pullbacks of `α` and `β` as
-  -- isomorphisms between the objects that `P.iso` and `Q.iso` relate.
+  -- As in `nonempty_prodClutchingFunctor_obj_iso_obj_iff`, we regard the pullbacks of `α` and `β`
+  -- as isomorphisms between the objects that `P.iso` and `Q.iso` relate.
   let u : (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × S, X))).obj P.fst ≅
       (pullbackFunctor 𝕜 .fst).obj Q.fst :=
     (pullbackFunctor 𝕜 ((ContinuousMap.id X).prodMap m)).mapIso α
@@ -345,6 +358,8 @@ theorem exists_finiteRankAtlasHomotopic_of_prodClutchingFunctor_obj_iso [Contrac
   have hP : P.iso = u ≪≫ Q.iso ≪≫ w.symm := by
     rw [← Iso.trans_assoc, huw, Iso.trans_assoc, Iso.self_symm_id, Iso.trans_refl]
   rw [mapIso_sliceIso, mapIso_sliceIso, hP]
+  -- In `key` the maps `id × m` and `id × g` are written `(fst, m ∘ snd)` and `(fst, g ∘ snd)`,
+  -- which are the same maps by definition.
   exact key
 
 /-- If `A` and `B` are contractible and two automorphisms `f` and `k`, normalized to be the identity

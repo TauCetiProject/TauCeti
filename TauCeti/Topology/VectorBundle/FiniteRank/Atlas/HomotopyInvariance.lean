@@ -39,8 +39,8 @@ and so do composition and inversion of isomorphisms
 (`CategoryTheory.Iso.FiniteRankAtlasHomotopic.hcomp`,
 `CategoryTheory.Iso.FiniteRankAtlasHomotopic.symm₂`).
 
-If `T` is contractible, every bundle over `X × T` is pulled back from `X`
-(`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
+If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled back
+from `X` (`TauCeti.FiniteRankAtlas.essSurj_pullbackFunctor_fst`). For every `T`, the pullbacks of an
 isomorphism over `X × T` along maps `z ↦ (b z, c₀ z)` and `z ↦ (b z, c₁ z)` are homotopic when `c₀`
 and `c₁` are (`TauCeti.FiniteRankAtlas.finiteRankAtlasHomotopic_mapIso_prodMk`).
 
@@ -174,6 +174,8 @@ theorem _root_.CategoryTheory.Iso.FiniteRankAtlasHomotopic.sliceIso
     (h : φ.FiniteRankAtlasHomotopic ψ) (t : T) :
     (sliceIso φ t).FiniteRankAtlasHomotopic (sliceIso ψ t) := by
   obtain ⟨H, hH⟩ := h.pullback ((ContinuousMap.id X).prodMk (.const X t))
+  -- Pulling back along `x ↦ (x, t)` and then along `fst` is literally pulling back along `id`, so
+  -- `H` is also an isomorphism between the pullbacks of `E` and `F` to `X × [0, 1]`.
   refine ⟨H, fun x ↦ ⟨?_, ?_⟩⟩
   · exact (hH x).1.trans ((fiberMap_pullbackMap _ φ.hom x).trans (fiberMap_sliceIso_hom φ t x).symm)
   · exact (hH x).2.trans ((fiberMap_pullbackMap _ ψ.hom x).trans (fiberMap_sliceIso_hom ψ t x).symm)
@@ -218,15 +220,15 @@ theorem finiteRankAtlasHomotopic_conj_of_sliceIso_eq_refl
   have hu : sliceIso u t = a := sliceIso_mapIso a t
   have hw : sliceIso w t = b := sliceIso_mapIso b t
   have h' : f.FiniteRankAtlasHomotopic (u ≪≫ k ≪≫ w.symm) := h
+  change f.FiniteRankAtlasHomotopic (u ≪≫ k ≪≫ u.symm)
   -- Restricting the homotopy to the slice at `t` shows that `a` and `b` are homotopic.
   have hab : (Iso.refl E).FiniteRankAtlasHomotopic (a ≪≫ b.symm) := by
     simpa [hf, hk, hu, hw] using h'.sliceIso t
   have hba := hab.symm₂.pullback (ContinuousMap.fst : C(X × T, X))
-  rw [Iso.refl_symm, Functor.mapIso_refl, Iso.trans_symm, Iso.symm_symm_eq, Functor.mapIso_trans,
-    Functor.mapIso_symm] at hba
+  simp only [Iso.refl_symm, Functor.mapIso_refl, Iso.trans_symm, Iso.symm_symm_eq,
+    Functor.mapIso_trans, Functor.mapIso_symm] at hba
   have hwu : (Iso.refl (E.pullback .fst)).FiniteRankAtlasHomotopic (w ≪≫ u.symm) := hba
-  have key : f.FiniteRankAtlasHomotopic (u ≪≫ k ≪≫ u.symm) := by simpa using h'.hcomp hwu
-  exact key
+  simpa using h'.hcomp hwu
 
 end Slice
 
@@ -299,8 +301,8 @@ theorem essSurj_pullbackFunctor_of_homotopic_id {p : C(X, Y)} {s : C(Y, X)}
     (· ≪≫ pullbackIdIso A)⟩
 
 omit [R1Space X] [ParacompactSpace X] in
-/-- Every bundle over the product of `X` with a contractible space is pulled back from `X`, up to
-isomorphism. -/
+/-- If `T` is contractible and `X × T` is paracompact and R₁, every bundle over `X × T` is pulled
+back from `X`, up to isomorphism. -/
 theorem essSurj_pullbackFunctor_fst {T : Type*} [TopologicalSpace T] [ContractibleSpace T]
     [R1Space (X × T)] [ParacompactSpace (X × T)] :
     (pullbackFunctor 𝕜 (ContinuousMap.fst : C(X × T, X))).EssSurj := by

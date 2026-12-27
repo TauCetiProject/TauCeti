@@ -5,17 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Convex.Contractible
 public import TauCeti.Topology.Compactification.OnePoint.ClosedDiscs
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Clutching.Product
-import TauCeti.Analysis.Convex.Contractible
 
 /-!
 # Clutching bundles over the product with the two-sphere
 
-Let `S² = ℂ ∪ {∞}` be the Riemann sphere, glued from the unit disc `D₀` about `0` and the unit disc
-`D∞` about `∞` with its reciprocal coordinate. Given bundles `E` and `F` over `X` and an isomorphism
-`φ` of their pullbacks to `X × S¹`, generalized clutching puts `E` over `X × D₀` and `F` over
-`X × D∞` and glues them by `φ`, from `D₀` to `D∞`
+Let `X` be a paracompact regular space, for instance a paracompact Hausdorff space, and consider
+real or complex vector bundles. Let `S² = ℂ ∪ {∞}` be the Riemann sphere, glued from the unit disc
+`D₀` about `0` and the unit disc `D∞` about `∞` with its reciprocal coordinate. Given bundles `E`
+and `F` over `X` and an isomorphism `φ` of their pullbacks to `X × S¹`, generalized clutching puts
+`E` over `X × D₀` and `F` over `X × D∞` and glues them by `φ`, from `D₀` to `D∞`
 (`TauCeti.FiniteRankAtlas.sphereClutchingFunctor`). For instance `φ = z ↦ z` on the trivial line
 over a point has transition function `z` from the coordinate on `D₀` to the coordinate on `D∞`.
 
