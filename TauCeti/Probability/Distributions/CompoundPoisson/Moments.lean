@@ -70,7 +70,7 @@ theorem memLp_id_compoundPoissonMeasure {p : ℝ≥0∞} (hp_top : p ≠ ∞)
   · have hmoment : 0 ≤ ∫ x, ‖x‖ ^ p.toReal ∂μ :=
       integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
     apply (((integrable_natCast_rpow_poissonMeasure r p.toReal).add
-      (by simpa using (integrable_natCast_rpow_poissonMeasure r (1 : ℝ)))).mul_const
+      (integrable_natCast_poissonMeasure r)).mul_const
       (∫ x, ‖x‖ ^ p.toReal ∂μ)).mono' (by fun_prop)
     filter_upwards [] with n
     rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
