@@ -86,7 +86,7 @@ theorem realizes_iff : Realizes x F ↔
 
 /-- A pair that is realized by an autoequivalence of the model of `P` fixes `P`. -/
 theorem Realizes.smul_eq (h : Realizes x F) : x • P = P := by
-  obtain ⟨e, he⟩ := h
+  obtain ⟨e, he⟩ := realizes_iff.1 h
   have hP := isSplitSimpleFamily_simple (P := P.toPreFSymbols)
   have h₁ := (P.standardFusionBasis.map F).congrIso_fSymbols e (hP.map F)
     (hP.comp_equiv x.right.toEquiv)
@@ -100,8 +100,8 @@ theorem Realizes.smul_eq (h : Realizes x F) : x • P = P := by
 /-- Two autoequivalences that realize the same pair are isomorphic as monoidal functors. -/
 theorem Realizes.exists_iso (hF : Realizes x F) (hG : Realizes x G) :
     ∃ τ : F ≅ G, NatTrans.IsMonoidal τ.hom := by
-  obtain ⟨e, he⟩ := hF
-  obtain ⟨f, hf⟩ := hG
+  obtain ⟨e, he⟩ := realizes_iff.1 hF
+  obtain ⟨f, hf⟩ := realizes_iff.1 hG
   refine (P.standardFusionBasis.exists_iso_isMonoidal_iff isSplitSimpleFamily_simple).2
     ⟨fun a ↦ e a ≪≫ (f a).symm, ?_⟩
   rw [← FusionBasis.congrIso_congrIso, he, ← hf, FusionBasis.congrIso_congrIso_symm]
@@ -109,20 +109,20 @@ theorem Realizes.exists_iso (hF : Realizes x F) (hG : Realizes x G) :
 /-- What an autoequivalence realizes depends only on its monoidal isomorphism class. -/
 theorem Realizes.of_iso (hF : Realizes x F) (τ : F ≅ G) [NatTrans.IsMonoidal τ.hom] :
     Realizes x G := by
-  obtain ⟨e, he⟩ := hF
-  refine ⟨fun a ↦ (τ.app _).symm ≪≫ e a, ?_⟩
+  obtain ⟨e, he⟩ := realizes_iff.1 hF
+  refine realizes_iff.2 ⟨fun a ↦ (τ.app _).symm ≪≫ e a, ?_⟩
   rw [← FusionBasis.congrIso_congrIso, ← P.standardFusionBasis.congrIso_map_of_isMonoidal τ,
     FusionBasis.congrIso_congrIso_symm, he]
 
 /-- If `F` realizes `x` and `G` realizes `y`, then `F` after `G` realizes `x * y`. -/
 theorem Realizes.comp (hF : Realizes x F) (hG : Realizes y G) : Realizes (x * y) (G ⋙ F) := by
-  obtain ⟨e, he⟩ := hF
-  obtain ⟨f, hf⟩ := hG
+  obtain ⟨e, he⟩ := realizes_iff.1 hF
+  obtain ⟨f, hf⟩ := realizes_iff.1 hG
   let φ := P.standardFusionBasis
   -- The relabeling `(x * y).right` is `y.right.trans x.right` by definition of the product of
   -- relabelings. Its value at `a` is `x.right (y.right a)` only up to an equation, so the objects
   -- are identified by `eqToIso`.
-  refine ⟨fun a ↦ F.mapIso (f a) ≪≫ e (y.right a) ≪≫
+  refine realizes_iff.2 ⟨fun a ↦ F.mapIso (f a) ≪≫ e (y.right a) ≪≫
     eqToIso (congrArg _ (FusionRules.Equiv.trans_apply y.right x.right a).symm), ?_⟩
   have key : (φ.map (G ⋙ F)).congrIso (fun a ↦ F.mapIso (f a) ≪≫ e (y.right a)) =
       (((x * y).left⁻¹ • φ).comap (y.right.trans x.right)).congrIso fun a ↦
@@ -157,7 +157,8 @@ theorem exists_realizes (h : x • P = P) :
         standardFusionBasis_fSymbols]
       nth_rw 1 [← h]
       rw [FusionRules.RelabelingGaugeGroup.smul_eq, inv_smul_smul, reindex_symm_reindex])
-  exact ⟨F, inferInstance, inferInstance, inferInstance, inferInstance, e, he⟩
+  exact ⟨F, inferInstance, inferInstance, inferInstance, inferInstance,
+    realizes_iff.2 ⟨e, he⟩⟩
 
 section
 variable (F : Model P.toPreFSymbols ⥤ Model P.toPreFSymbols)
@@ -167,22 +168,17 @@ variable (F : Model P.toPreFSymbols ⥤ Model P.toPreFSymbols)
 theorem exists_realizes_of_functor : ∃ x : N.RelabelingGaugeGroup R, Realizes x F := by
   let φ := P.standardFusionBasis
   cases subsingleton_or_nontrivial R
-  · refine ⟨1, fun a ↦ ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩, ?_⟩
+  · refine ⟨1, realizes_iff.2 ⟨fun a ↦ ⟨0, 0, Subsingleton.elim _ _, Subsingleton.elim _ _⟩, ?_⟩⟩
     exact FusionBasis.ext (Iso.ext (Subsingleton.elim _ _)) (funext fun a ↦ funext fun b ↦
       funext fun c ↦ Module.Basis.eq_of_apply_eq fun i ↦ Subsingleton.elim _ _)
   obtain ⟨σ, -, hσ, -⟩ := exists_eq_smul_reindex F
   let e (a : ι) := (hσ a).some
-  let ψ := (φ.map F).congrIso e
-  -- Correct the isomorphism at the unit label, so that the unit identifications agree.
-  let u : ∀ a, simple P.toPreFSymbols (σ a) ≅ simple P.toPreFSymbols (σ a) :=
-    Function.update (fun a ↦ Iso.refl _) N.unit (ψ.unitIso.symm ≪≫ (φ.comap σ).unitIso)
-  have hu : (ψ.congrIso u).unitIso = (φ.comap σ).unitIso := by
-    rw [FusionBasis.congrIso_unitIso, show u N.unit = _ from Function.update_self _ _ _,
-      Iso.self_symm_id_assoc]
-  obtain ⟨g, hg, -⟩ := (FusionBasis.existsUnique_smul_eq_iff _ _).2 hu
-  refine ⟨⟨(FusionRules.gaugeGroup.reindex σ g)⁻¹, σ⟩, fun a ↦ e a ≪≫ u a, ?_⟩
+  -- Up to automorphisms of the simple objects, the image of `φ` is a gauge transform of
+  -- `φ.comap σ`.
+  obtain ⟨u, g, hg⟩ := ((φ.map F).congrIso e).exists_congrIso_eq_smul (φ.comap σ)
+  refine ⟨⟨(FusionRules.gaugeGroup.reindex σ g)⁻¹, σ⟩, realizes_iff.2 ⟨fun a ↦ e a ≪≫ u a, ?_⟩⟩
   rw [← FusionBasis.congrIso_congrIso, inv_inv, FusionBasis.comap_smul]
-  refine hg.symm.trans ?_
+  refine hg.trans ?_
   simp [φ]
 
 end
@@ -199,35 +195,38 @@ theorem realizes_id_iff [Nontrivial R] :
       ∃ e : ∀ a, simple P.toPreFSymbols a ≅ simple P.toPreFSymbols a,
         φ.congrIso e = g⁻¹ • φ := by
     let t (a : ι) := eqToIso (congrArg (simple P.toPreFSymbols)
-      (FusionRules.Equiv.refl_apply (N := N) a).symm)
-    -- The unit of the group of relabelings is `Equiv.refl N` by definition.
-    have ht : (g⁻¹ • φ).comap (1 : N.Equiv N) = (g⁻¹ • φ).congrIso t := FusionBasis.comap_refl _
+      (FusionRules.Equiv.one_apply (N := N) a).symm)
+    -- In both directions, `(𝟭 _).obj X` is `X` by definition.
     constructor
-    · rintro ⟨e, he⟩
+    · intro h
+      obtain ⟨e, he⟩ := realizes_iff.1 h
+      have he' : φ.congrIso e = (g⁻¹ • φ).congrIso t :=
+        (congrArg (·.congrIso e) φ.map_id).symm.trans (he.trans (FusionBasis.comap_one _))
       refine ⟨fun a ↦ e a ≪≫ (t a).symm, ?_⟩
-      rw [← φ.congrIso_congrIso]
-      rw [φ.map_id] at he
-      exact (congrArg (fun ψ ↦ ψ.congrIso fun a ↦ (t a).symm) (he.trans ht)).trans
-        (FusionBasis.congrIso_congrIso_symm _ _)
+      rw [← φ.congrIso_congrIso, he', FusionBasis.congrIso_congrIso_symm]
     · rintro ⟨e, he⟩
-      refine ⟨fun a ↦ e a ≪≫ t a, ?_⟩
+      refine realizes_iff.2 ⟨fun a ↦ e a ≪≫ t a, ?_⟩
       rw [φ.map_id]
-      exact ((φ.congrIso_congrIso e t).symm.trans (congrArg (·.congrIso t) he)).trans ht.symm
+      refine (φ.congrIso_congrIso e t).symm.trans ?_
+      rw [he]
+      exact (FusionBasis.comap_one _).symm
   obtain ⟨g, σ⟩ := x
   constructor
   · intro h
+    obtain ⟨e, -⟩ := realizes_iff.1 h
+    -- `e a` is an isomorphism `simple a ≅ simple (σ a)`, since `(𝟭 _).obj X` is `X` by definition.
     obtain rfl : σ = 1 := FusionRules.Equiv.ext fun a ↦
-      (hP.eq_of_iso (h.choose a)).symm.trans (FusionRules.Equiv.refl_apply a).symm
+      (hP.eq_of_iso (e a)).symm.trans (FusionRules.Equiv.one_apply a).symm
     obtain ⟨η, hη⟩ := (φ.exists_congrIso_eq_smul_iff _).1 ((key g).1 h)
     refine ⟨η⁻¹, ?_⟩
     rw [map_inv, hη, inv_inv]
-    -- `SemidirectProduct.inl g` is `⟨g, 1⟩` by definition.
-    rfl
+    exact SemidirectProduct.ext (SemidirectProduct.left_inl _) (SemidirectProduct.right_inl _)
   · rintro ⟨η, hη⟩
-    obtain rfl : FusionRules.gaugeGroup.coboundary η = g := congrArg SemidirectProduct.left hη
-    obtain rfl : 1 = σ := congrArg SemidirectProduct.right hη
-    exact (key _).2 ((φ.exists_congrIso_eq_smul_iff _).2
-      ⟨η⁻¹, map_inv _ _⟩)
+    obtain rfl : FusionRules.gaugeGroup.coboundary η = g :=
+      (SemidirectProduct.left_inl _).symm.trans (congrArg SemidirectProduct.left hη)
+    obtain rfl : 1 = σ :=
+      (SemidirectProduct.right_inl _).symm.trans (congrArg SemidirectProduct.right hη)
+    exact (key _).2 ((φ.exists_congrIso_eq_smul_iff _).2 ⟨η⁻¹, map_inv _ _⟩)
 
 section Hom
 
@@ -302,8 +301,7 @@ theorem ker_autoequivalenceHom [Nontrivial R] :
         Subgroup (N.RelabelingGaugeGroup R)).subgroupOf (MulAction.stabilizer _ P) := by
   ext x
   rw [mem_ker_autoequivalenceHom_iff, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-  -- The value of a composite of homomorphisms is the composite of the values, by definition.
-  rfl
+  simp only [MonoidHom.comp_apply]
 
 end Hom
 

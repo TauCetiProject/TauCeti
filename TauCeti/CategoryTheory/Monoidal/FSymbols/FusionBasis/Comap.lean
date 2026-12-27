@@ -100,17 +100,26 @@ private theorem basis_eq_of_eq {a a' b b' c c' : ι'} (ha : a = a') (hb : b = b'
   obtain rfl := Fin.ext hi
   simp
 
-/-- Relabeling along the identity does nothing, up to the identifications `S (refl a) = S a`. -/
-theorem comap_refl : φ.comap (FusionRules.Equiv.refl N') =
-    φ.congrIso fun a ↦ eqToIso (congrArg S (FusionRules.Equiv.refl_apply a).symm) := by
+private theorem comap_of_apply_eq {τ : N'.Equiv N'} (h : ∀ a, τ a = a) :
+    φ.comap τ = φ.congrIso fun a ↦ eqToIso (congrArg S (h a).symm) := by
   apply FusionBasis.ext
   · rw [comap_unitIso, congrIso_unitIso]
   · funext a b c
     refine Basis.eq_of_apply_eq fun i ↦ ?_
     rw [comap_basis, congrIso_basis]
-    exact φ.basis_eq_of_eq (FusionRules.Equiv.refl_apply a).symm
-      (FusionRules.Equiv.refl_apply b).symm (FusionRules.Equiv.refl_apply c).symm
+    exact φ.basis_eq_of_eq (h a).symm (h b).symm (h c).symm
       (FusionRules.Equiv.coe_finCongr _ i).symm
+
+/-- Relabeling along the identity does nothing, up to the identifications `S (refl a) = S a`. -/
+theorem comap_refl : φ.comap (FusionRules.Equiv.refl N') =
+    φ.congrIso fun a ↦ eqToIso (congrArg S (FusionRules.Equiv.refl_apply a).symm) :=
+  φ.comap_of_apply_eq FusionRules.Equiv.refl_apply
+
+/-- Relabeling along the unit of the group of relabelings does nothing, up to the identifications
+`S ((1 : N'.Equiv N') a) = S a`. -/
+theorem comap_one : φ.comap (1 : N'.Equiv N') =
+    φ.congrIso fun a ↦ eqToIso (congrArg S (FusionRules.Equiv.one_apply a).symm) :=
+  φ.comap_of_apply_eq FusionRules.Equiv.one_apply
 
 /-- Relabeling along `σ` and then along `τ` is relabeling along the composite of `τ` and `σ`, up to
 the identifications `S ((τ.trans σ) a) = S (σ (τ a))`. -/
