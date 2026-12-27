@@ -41,7 +41,6 @@ transformation `ξ` and `T a = [a, ξ]`.
 
 * `ContinuousLinearMap.hasDerivAt_affineExp_smul`,
   `ContinuousLinearMap.eq_affineExp_smul_of_hasDerivAt`: it is the flow of the affine vector field.
-* `ContinuousLinearMap.eq_zero_of_hasDerivAt`: a solution of `y' = T y` that vanishes once is zero.
 * `ContinuousLinearMap.hasSum_affineExp_sub_self`: the power series of the displacement.
 * `ContinuousLinearMap.map_affineExp`: naturality under intertwining operators.
 * `ContinuousLinearMap.affineExp_add_smul`: the one-parameter group law of the flow.
@@ -169,15 +168,6 @@ theorem eq_affineExp_smul_of_hasDerivAt {T : Y →L[ℝ] Y} {b : Y} {y : ℝ →
     (fun _ ↦ ((LipschitzWith.const b).add T.lipschitzWith).lipschitzOnWith)
     (fun t ↦ ⟨hy t, Set.mem_univ _⟩)
     (fun t ↦ ⟨hasDerivAt_affineExp_smul T b (y 0) t, Set.mem_univ _⟩) (by simp)) t
-
-omit [CompleteSpace Y] in
-/-- An integral curve of a bounded linear vector field that vanishes at one time vanishes
-identically. -/
-theorem eq_zero_of_hasDerivAt {T : Y →L[ℝ] Y} {y : ℝ → Y} (hy : ∀ t, HasDerivAt y (T (y t)) t)
-    {t₀ : ℝ} (h₀ : y t₀ = 0) (t : ℝ) : y t = 0 :=
-  congrFun (ODE_solution_unique_univ (s := fun _ ↦ Set.univ) (t₀ := t₀) (v := fun _ ↦ T)
-    (g := fun _ ↦ 0) (fun _ ↦ T.lipschitzWith.lipschitzOnWith) (fun t ↦ ⟨hy t, Set.mem_univ _⟩)
-    (fun t ↦ ⟨by simpa using hasDerivAt_const t (0 : Y), Set.mem_univ _⟩) h₀) t
 
 /-- **The one-parameter group law.** Flowing along an affine vector field for time `s + t` is
 flowing for time `s` and then for time `t`. -/

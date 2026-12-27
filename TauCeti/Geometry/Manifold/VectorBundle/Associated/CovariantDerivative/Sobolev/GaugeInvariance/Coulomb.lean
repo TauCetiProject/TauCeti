@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.CoulombSlice
-import TauCeti.Analysis.Normed.Operator.AffineExponential
+import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Bracket
 
 /-!
@@ -108,9 +108,9 @@ private theorem comp_add_eq_zero_of_hasDerivAt (hK : ∀ α β y, p (K α y) β 
     {t₀ : ℝ} (h₀ : p (a t₀ - c t₀) ∘L (D + K (c t₀)) = 0) (t : ℝ) :
     p (a t - c t) ∘L (D + K (c t)) = 0 := by
   -- The functional `L = ⟨a - c, ∇_c ·⟩` solves the linear equation `L' = L ∘ S`.
-  refine ContinuousLinearMap.eq_zero_of_hasDerivAt
-    (T := (ContinuousLinearMap.compL ℝ X X ℝ).flip S)
-    (y := fun t ↦ p (a t - c t) ∘L (D + K (c t))) (fun t ↦ ?_) h₀ t
+  refine congrFun ((continuous_const (y := (ContinuousLinearMap.compL ℝ X X ℝ).flip
+    S)).eq_of_hasDerivAt_clm_apply (v := fun t ↦ p (a t - c t) ∘L (D + K (c t))) (w := fun _ ↦ 0)
+    (fun t ↦ ?_) (fun t ↦ by simpa using hasDerivAt_const t (0 : X →L[ℝ] ℝ)) h₀) t
   have h₁ : HasDerivAt (fun t ↦ p (a t - c t)) (p ((D + K (a t)) ξ - (D + K (c t)) ξ)) t :=
     p.hasFDerivAt.comp_hasDerivAt t ((ha t).sub (hc t))
   have h₂ : HasDerivAt (fun t ↦ D + K (c t)) (K ((D + K (c t)) ξ)) t :=

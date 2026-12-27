@@ -8,12 +8,13 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.CoulombGauge
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.GaugeExponential
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.InfinitesimalAction
-import TauCeti.Analysis.Normed.Operator.AffineExponential
+import TauCeti.Analysis.ODE.Caratheodory
 import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff.Section
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.DeformationComplex
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.AdjointSection
 import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Sobolev.SobolevCoefficient
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
+import TauCeti.Topology.DenseRange
 
 /-!
 # The curvature of a Sobolev connection under Sobolev gauge transformations
@@ -126,9 +127,9 @@ private theorem curvature_sub_eq_zero_of_hasDerivAt {a a' : ℝ → Y}
       -p (Ω + d (a t) + q (a t) (a t)) (R w))
     (hζ : ∀ w, p ζ (R w) = 0) {t₀ : ℝ} (h₀ : p (Ω + d (a t₀) + q (a t₀) (a t₀) - ζ) = 0) (t : ℝ) :
     p (Ω + d (a t) + q (a t) (a t) - ζ) = 0 := by
-  refine ContinuousLinearMap.eq_zero_of_hasDerivAt
-    (T := -(ContinuousLinearMap.compL ℝ W W ℝ).flip R)
-    (y := fun t ↦ p (Ω + d (a t) + q (a t) (a t) - ζ)) (fun t ↦ ?_) h₀ t
+  refine congrFun ((continuous_const (y := -(ContinuousLinearMap.compL ℝ W W ℝ).flip
+    R)).eq_of_hasDerivAt_clm_apply (v := fun t ↦ p (Ω + d (a t) + q (a t) (a t) - ζ))
+    (w := fun _ ↦ 0) (fun t ↦ ?_) (fun t ↦ by simpa using hasDerivAt_const t (0 : W →L[ℝ] ℝ)) h₀) t
   have hq : HasDerivAt (fun t ↦ q (a t) (a t)) (q (a' t) (a t) + q (a t) (a' t)) t :=
     (q.hasFDerivAt.comp_hasDerivAt t (ha t)).clm_apply (ha t)
   have hF := (((d.hasFDerivAt.comp_hasDerivAt t (ha t)).const_add Ω).add hq).sub_const ζ
@@ -144,12 +145,6 @@ private theorem apply_apply_eq_zero_of_denseRange {p₀ : W →L[ℝ] ℝ} {R : 
   hiX.induction_on (p := fun ξ ↦ p₀ (R ξ w) = 0) ξ (isClosed_eq (by fun_prop) (by fun_prop))
     fun φ ↦ hiW.induction_on (p := fun w ↦ p₀ (R (iX φ) w) = 0) w
       (isClosed_eq (by fun_prop) (by fun_prop)) (h φ)
-
-private theorem denseRange_comp_of_surjective {X : Type*} [TopologicalSpace X] {σ τ : Type*}
-    {i : σ → X} {j : τ → σ} (hi : DenseRange i) (hj : Function.Surjective j) :
-    DenseRange fun x ↦ i (j x) := by
-  rw [DenseRange, show Set.range (fun x ↦ i (j x)) = Set.range i from hj.range_comp i]
-  exact hi
 
 end Abstract
 
@@ -330,17 +325,6 @@ private theorem velocity_oneFormL (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
   · rw [smoothCovariantDerivative_adTensorialZeroFormsEquivSection hβ]
     rfl
 
-omit [IG.Boundaryless] in
-private theorem hasDerivAt_sobolevGaugeExp (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
-    (ξ : A.sobolevSpace (s + 1)) (a : B.sobolevSpace s) (τ : ℝ) :
-    haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-    HasDerivAt (fun τ : ℝ ↦ (covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) hs (τ • ξ) a)
-      (velocity hΘ A B hs ((covariantDerivative (F := AdjointModule IG G) Θ).sobolevGaugeExp A B
-        (oneFormAction I₀ IG P (AdjointModule IG G)) hs (τ • ξ) a) ξ) τ :=
-  haveI := contMDiffCovariantDerivative_covariantDerivative (F := AdjointModule IG G) hΘ ⊤
-  CovariantDerivative.hasDerivAt_sobolevGaugeExp_smul _ A B _ hs ξ a τ
-
 /-! ### The adjoint of the bracket -/
 
 section Pairing
@@ -416,10 +400,10 @@ private theorem pairing_curvature_velocity (hs : finrank ℝ (CoordinateSpace n)
       -C.sobolevMetricPairing C g h (twoFormL C t (adCurvature hβ hΘ) + curvLin hΘ B C ht a +
         curvQuad B C hs ht' a a) (bracketAdj A C g hs' ξ w) := by
   refine covariance_of_denseRange (continuous_velocity hΘ A B hs)
-    (denseRange_comp_of_surjective (A.denseRange_ofContMDiffSection (s + 1))
-      adTensorialZeroFormsEquivSection.surjective)
-    (denseRange_comp_of_surjective (B.denseRange_ofContMDiffSection s)
-      adTensorialOneFormsEquivSection.surjective) (C.denseRange_ofContMDiffSection (s + 1))
+    ((adTensorialZeroFormsEquivSection.surjective.denseRange_comp_iff _).2
+      (A.denseRange_ofContMDiffSection (s + 1)))
+    ((adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
+      (B.denseRange_ofContMDiffSection s)) (C.denseRange_ofContMDiffSection (s + 1))
     (fun η ξ ψ ↦ pairing_curvature_velocity_oneFormL hβ hΘ A B C g hs hs' ht ht' h η ξ ψ) a ξ w
 
 include hβ in
@@ -432,8 +416,8 @@ private theorem pairing_bracketAdj_eq_zero (hs' : finrank ℝ (CoordinateSpace n
     (w : C.sobolevSpace (s + 1)) :
     C.sobolevMetricPairing C g h (twoFormL C t ζ) (bracketAdj A C g hs' ξ w) = 0 := by
   refine apply_apply_eq_zero_of_denseRange
-    (denseRange_comp_of_surjective (A.denseRange_ofContMDiffSection (s + 1))
-      adTensorialZeroFormsEquivSection.surjective) (C.denseRange_ofContMDiffSection (s + 1))
+    ((adTensorialZeroFormsEquivSection.surjective.denseRange_comp_iff _).2
+      (A.denseRange_ofContMDiffSection (s + 1))) (C.denseRange_ofContMDiffSection (s + 1))
     (fun ξ ψ ↦ ?_) ξ w
   have := pairing_adBracket hβ A C g hs' h ζ ξ ψ
   rw [adBracket_eq_zero hβ hζ, LinearMap.map_zero] at this
@@ -478,7 +462,7 @@ private theorem sobolevCurvature_sobolevGaugeExp_smul (hs : finrank ℝ (Coordin
   have ht' : t ≤ s := by linarith
   have hs' : finrank ℝ (CoordinateSpace n) < 2 * (s + 1) := by linarith
   have key := pairing_flow hβ hΘ A B C g hs hs' ht ht' h hζ ξ
-    (hasDerivAt_sobolevGaugeExp hΘ A B hs ξ a) (τ₀ := τ₀)
+    (CovariantDerivative.hasDerivAt_sobolevGaugeExp_smul _ A B _ hs ξ a) (τ₀ := τ₀)
     (by rw [← sobolevCurvature_eq hβ hΘ, h₀, sub_self, map_zero]) τ
   rw [← sobolevCurvature_eq hβ hΘ] at key
   refine sub_eq_zero.1 (C.eq_zero_of_forall_sobolevMetricPairing_eq_zero C g h fun ψ ↦ ?_)
@@ -515,9 +499,8 @@ theorem sobolevCurvature_sub_ofContMDiffSection (hs : finrank ℝ (CoordinateSpa
         (a - B.ofContMDiffSection s (adTensorialOneFormsEquivSection η₀)) =
       sobolevCurvature hβ hΘ B C hs ht a := by
   have hd : DenseRange fun η : adTensorialForms G P I₀ IG 1 ↦ oneFormL B s η :=
-    denseRange_comp_of_surjective (i := B.ofContMDiffSection s)
-      (j := fun η : adTensorialForms G P I₀ IG 1 ↦ adTensorialOneFormsEquivSection η)
-      (B.denseRange_ofContMDiffSection s) adTensorialOneFormsEquivSection.surjective
+    (adTensorialOneFormsEquivSection.surjective.denseRange_comp_iff _).2
+      (B.denseRange_ofContMDiffSection s)
   refine hd.induction_on (p := fun a ↦ sobolevCurvature hβ
       (hΘ.add_isAdTensorialForm (mem_adTensorialForms.1 η₀.property)) B C hs ht
         (a - oneFormL B s η₀) = sobolevCurvature hβ hΘ B C hs ht a) a
