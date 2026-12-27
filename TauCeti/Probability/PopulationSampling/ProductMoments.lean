@@ -14,27 +14,22 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.NewtonMaclaurin
 # Product moments of sampling without replacement
 
 A sample without replacement is feasible when its index type `ι` embeds in the finite
-population index type `κ`. The exact formulas require feasibility. The cylinder inequality
+population index type `κ`. The product formula requires feasibility. The cylinder inequality
 also holds for infeasible samples, whose law is zero.
 
 * For a feasible sample from a real population `x`,
   `TauCeti.Probability.integral_prod_sampleWithoutReplacement` identifies the expected product
   over any set of `r` positions with the elementary symmetric mean `TauCeti.normalizedEsymm r x`.
   Population positions are distinguished even when their values coincide.
-* For a feasible sample in a real Banach space with measurable singletons, each draw has the
-  population mean and the expected sample sum is the sample size times that mean. For values
-  in `[0, 1]` this is the parameter used in the Poisson moment bounds.
 * `TauCeti.Probability.integral_prod_sampleWithoutReplacement_le` gives the Panconesi–Srinivasan
   cylinder condition for a nonnegative population. The expected product is at most the
   population mean to the power `r`. For values in `[0, 1]` this allows the use of the Chernoff
   bounds for negatively dependent variables.
 
 Realize a feasible sample with a uniform permutation
-(`TauCeti.Probability.map_readPopulation_comp_uniformOn_perm`). Each position maps to a uniform
-index (`TauCeti.Probability.map_smul_uniformOn_univ`), and the selected positions map to a
-uniform subset (`Finset.map_uniformOn_perm`). Its average product is bounded
-by Maclaurin's inequality
-(`Multiset.esymm_div_choose_le_sum_div_card_pow_of_nonneg`).
+(`TauCeti.Probability.map_readPopulation_comp_uniformOn_perm`). The selected positions map to
+a uniform subset (`Finset.map_uniformOn_perm`). Its average product is bounded by Maclaurin's
+inequality (`Multiset.esymm_div_choose_le_sum_div_card_pow_of_nonneg`).
 
 ## References
 
@@ -71,35 +66,6 @@ theorem integral_prod_sampleWithoutReplacement (x : κ → ℝ) (e : ι ↪ κ) 
     _ = _ := by
       rw [Set.powersetCard.coe_finset, integral_uniformOn_finset, card_powersetCard, card_univ]
       simp [normalizedEsymm_def, MvPolynomial.esymm, div_eq_inv_mul]
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-  [MeasurableSpace E] [MeasurableSingletonClass E]
-
-/-- If the sample index type `ι` embeds in the population index type `κ`, each draw without
-replacement has the population mean. -/
-theorem integral_eval_sampleWithoutReplacement (x : κ → E) (e : ι ↪ κ) (i : ι) :
-    (∫ y, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
-      (Fintype.card κ : ℝ)⁻¹ • ∑ k, x k := by
-  classical
-  have : Finite ι := Finite.of_injective e e.injective
-  let _ : MeasurableSpace (Equiv.Perm κ) := ⊤
-  have : MeasurableSingletonClass (Equiv.Perm κ) := ⟨fun _ ↦ trivial⟩
-  calc
-    _ = ∫ k, x k ∂uniformOn (Set.univ : Set κ) := by
-      rw [← map_readPopulation_comp_uniformOn_perm x e,
-        ← map_smul_uniformOn_univ (G := Equiv.Perm κ) (e i)]
-      simp only [← coe_univ, integral_map_uniformOn_finset, Equiv.Perm.smul_def]
-    _ = _ := integral_uniformOn_univ x
-
-/-- If the sample index type `ι` embeds in the population index type `κ`, the mean of the
-sample sum without replacement is the sample size times the population mean. This includes
-the empty sample and the empty population. -/
-theorem integral_sum_sampleWithoutReplacement [Fintype ι] (x : κ → E) (e : ι ↪ κ) :
-    (∫ y, ∑ i, y i ∂sampleWithoutReplacement (ι := ι) (Measure.dirac x)) =
-      ((Fintype.card ι : ℝ) / Fintype.card κ) • ∑ k, x k := by
-  rw [integral_finsetSum _ fun i _ ↦ by simp]
-  simp only [integral_eval_sampleWithoutReplacement x e, sum_const, card_univ, div_eq_mul_inv,
-    mul_smul, Nat.cast_smul_eq_nsmul]
 
 /-- **Panconesi–Srinivasan condition for sampling without replacement.** From a nonnegative
 population, the expected product over any set of draws is at most the corresponding power
