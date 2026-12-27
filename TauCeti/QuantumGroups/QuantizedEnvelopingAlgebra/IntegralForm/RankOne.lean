@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.DividedPowerIndependence
 
 /-!
@@ -86,13 +87,12 @@ theorem span_quantumDividedPower_e_of_subsingleton [Subsingleton ι]
     Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ =>
       (⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ : integralFormPositive D K)) =
         ⊤ := by
-  refine eq_top_iff.mpr fun x _ => ?_
-  have hx := mem_span_quantumDividedPower_e hv i x.property
-  have hmap := Submodule.map_span (integralFormPositive D K).val.toLinearMap (Set.range
-    fun n : ℕ => ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩)
-  rw [← Set.range_comp] at hmap
-  obtain ⟨y, hy, hyx⟩ := hmap.ge hx
-  exact Subtype.ext hyx ▸ hy
+  refine (Submodule.span_range_subtype_eq_top_iff
+    (Subalgebra.toSubmodule (integralFormPositive D K))
+    (quantumDividedPower_e_mem_integralFormPositive i)).mpr
+      (le_antisymm ?_ fun x hx => mem_span_quantumDividedPower_e hv i hx)
+  rw [Submodule.span_le, Set.range_subset_iff]
+  exact quantumDividedPower_e_mem_integralFormPositive i
 
 variable (D K) in
 /-- The basis `Eᵢ^(n)`, `n ≥ 0`, of `U_A⁺` over `A`, if `i` is the only simple root and `A` embeds
@@ -132,12 +132,12 @@ theorem span_quantumDividedPower_f_of_subsingleton [Subsingleton ι]
     Submodule.span ℤ[T;T⁻¹] (Set.range fun n : ℕ =>
       (⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ : integralFormNegative D K)) =
         ⊤ := by
-  have h := congrArg (Submodule.map (integralFormPositiveEquivNegative D K).toLinearMap)
-    (span_quantumDividedPower_e_of_subsingleton (D := D) hv i)
-  rw [Submodule.map_span, ← Set.range_comp, Submodule.map_top, LinearMap.range_eq_top.mpr
-    (integralFormPositiveEquivNegative D K).surjective] at h
-  simpa only [Function.comp_def, AlgEquiv.toLinearMap_apply,
-    integralFormPositiveEquivNegative_quantumDividedPower] using h
+  simpa only [← Set.range_comp, Function.comp_def, AlgEquiv.toLinearMap_apply,
+    integralFormPositiveEquivNegative_quantumDividedPower] using
+    Submodule.span_image_eq_top_of_surjective
+      (span_quantumDividedPower_e_of_subsingleton (D := D) hv i)
+      (f := (integralFormPositiveEquivNegative D K).toLinearMap)
+      (integralFormPositiveEquivNegative D K).surjective
 
 variable (D K) in
 /-- The basis `Fᵢ^(n)`, `n ≥ 0`, of `U_A⁻` over `A`, if `i` is the only simple root and `A` embeds

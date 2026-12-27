@@ -108,14 +108,6 @@ theorem presentedWeylToWeylLattice_surjective (hv : IsGenericQuantumParameter v)
 
 /-! ### Cases in which the map is an isomorphism -/
 
-/-- An element of `A` which is zero in `K` is zero in `U_A ⊆ U`, so it kills `W_K(λ)`. -/
-private theorem smul_eq_zero_of_algebraMap_eq_zero {a : ℤ[T;T⁻¹]}
-    (ha : algebraMap ℤ[T;T⁻¹] K a = 0) (w : PresentedWeylModule D K lam) : a • w = 0 := by
-  have h : algebraMap ℤ[T;T⁻¹] 𝒰 a = 0 := Subtype.ext <| by
-    rw [Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, ha, map_zero,
-      ZeroMemClass.coe_zero]
-  rw [← algebraMap_smul 𝒰 a w, h, zero_smul]
-
 /-- `W_K(λ) → V_A(λ)` is injective if it carries a spanning family over `A` to a family in `V(λ)`
 which is independent over `K`. For `A → K` injective this is
 `LinearMap.injective_of_linearIndependent`; in general the family is not independent over `A`. -/
@@ -134,7 +126,8 @@ private theorem presentedWeylToWeylLattice_injective_of_linearIndependent
       Submodule.coe_smul_of_tower, algebraMap_smul, ZeroMemClass.coe_zero] using
         congrArg Subtype.val hw
   exact Finset.sum_eq_zero fun j hj =>
-    smul_eq_zero_of_algebraMap_eq_zero (linearIndependent_iff'.mp h _ _ hc j hj) _
+    PresentedWeylModule.smul_eq_zero_of_algebraMap_eq_zero
+      (linearIndependent_iff'.mp h _ _ hc j hj) _
 
 /-- **`W_K(λ) ≃ V_A(λ)` if `⟨λ, hᵢ⟩ = 0` for every `i`** and the image of `v` in `K` is not a root
 of unity. -/
@@ -160,11 +153,11 @@ theorem presentedWeylToWeylLattice_bijective_of_subsingleton [Subsingleton ι]
   by_cases hlam : D.IsDominant lam
   · obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (D.isDominant_iff.mp hlam i)
     refine presentedWeylToWeylLattice_injective_of_linearIndependent hv
-      (span_fin_quantumDividedPower_f_smul_presentedWeylHighestVector i hn) ?_
+      (span_fin_quantumDividedPower_f_smul_presentedWeylHighestVector i hn.le) ?_
     simpa only [map_smul, presentedWeylToWeylLattice_presentedWeylHighestVector,
       Submodule.coe_smul, coe_weylLatticeHighestVector, Subalgebra.smul_def] using
         linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
-          hv hlam hn
+          hv hlam hn.ge
   · have := subsingleton_presentedWeylModule_of_not_isDominant (K := K) hlam
     exact Function.injective_of_subsingleton _
 
@@ -209,12 +202,8 @@ theorem presentedWeylToWeylModule_bijective
     (h : Function.Bijective (presentedWeylToWeylLattice (D := D) (lam := lam)
       (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])))) :
     Function.Bijective (presentedWeylToWeylModule D lam k) := by
-  have hinv : CentralBaseChange.map k (LinearEquiv.ofBijective _ h).symm.toLinearMap ∘ₗ
-      presentedWeylToWeylModule D lam k = LinearMap.id := by
-    rw [presentedWeylToWeylModule, ← CentralBaseChange.map_comp, ← CentralBaseChange.map_id]
-    exact congrArg (CentralBaseChange.map k) (LinearEquiv.ofBijective _ h).symm_comp
-  exact ⟨Function.LeftInverse.injective (LinearMap.congr_fun hinv),
-    presentedWeylToWeylModule_surjective k⟩
+  rw [presentedWeylToWeylModule, CentralBaseChange.coe_map, LinearMap.lTensor_def]
+  exact TensorProduct.map_bijective Function.bijective_id h
 
 end WeylModule
 

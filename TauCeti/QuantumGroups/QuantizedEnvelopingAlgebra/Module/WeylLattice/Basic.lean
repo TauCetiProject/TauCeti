@@ -818,17 +818,6 @@ theorem smul_eq_integralFormCounit_smul_of_mem_weylLattice_zero [FaithfulSMul �
 end Zero
 
 /-- For `λ` dominant with `⟨λ, hᵢ⟩ = n`, the divided powers `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, are linearly
-independent over `K`, when `v` is not a root of unity. -/
-theorem linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
-    (hv : IsGenericQuantumParameter v) (hlam : D.IsDominant lam) {i : ι} {n : ℕ}
-    (hn : D.coweight lam i = n) :
-    LinearIndependent K fun j : Fin (n + 1) =>
-      quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam := by
-  simp_rw [quantumDividedPower_def, smul_assoc]
-  exact (linearIndependent_f_pow_smul_highestVector hv hlam hn).units_smul
-    fun j => Units.mk0 _ (inv_ne_zero (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) j))
-
-/-- For `λ` dominant with `⟨λ, hᵢ⟩ = n`, the divided powers `Fᵢ^(j) v_λ`, `0 ≤ j ≤ n`, are linearly
 independent over `ℤ[v, v⁻¹]`, when `ℤ[v, v⁻¹] → K` is injective. -/
 theorem linearIndependent_quantumDividedPower_f_smul_highestVector [FaithfulSMul ℤ[T;T⁻¹] K]
     (hlam : D.IsDominant lam) {i : ι} {n : ℕ} (hn : D.coweight lam i = n) :
@@ -836,7 +825,7 @@ theorem linearIndependent_quantumDividedPower_f_smul_highestVector [FaithfulSMul
       quantumDividedPower (v ^ D.symmetrizer i) (f D v i) j • highestVector D v lam :=
   LinearIndependent.restrict_scalars' (K := K) _
     (linearIndependent_quantumDividedPower_f_smul_highestVector_of_isGenericQuantumParameter
-      (isGenericQuantumParameter_laurentParameter K) hlam hn)
+      (isGenericQuantumParameter_laurentParameter K) hlam hn.ge)
 
 section RankOne
 
