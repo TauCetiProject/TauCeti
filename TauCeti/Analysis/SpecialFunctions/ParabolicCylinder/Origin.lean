@@ -40,15 +40,19 @@ theorem isBigO_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul_sub_sum (a : �
       (hasSum_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul a x)).congr_fun fun n ↦ ?_)
   rw [Nat.mul_add, div_mul_eq_mul_div]
 
+end Real
+
+namespace TauCeti
+
 /-- At parameter zero the normalized even solution of `w'' = −x²w/4` satisfies
 `w₁(0, x) = 1 − x⁴/48 + O(x⁸)` as `x → 0`. -/
 theorem isBigO_re_parabolicCylinderEven_zero_left_sub :
     (fun x : ℝ ↦ (parabolicCylinderEven 0 (Complex.exp (π * I / 4) * x)).re -
       (1 - x ^ 4 / 48)) =O[𝓝 0] fun x ↦ x ^ 8 := by
-  refine (isBigO_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul_sub_sum 0 4).congr_left
+  refine (Real.isBigO_re_parabolicCylinderEven_exp_pi_mul_I_div_four_mul_sub_sum 0 4).congr_left
     fun x ↦ ?_
-  norm_num [Finset.sum_range_succ, parabolicCylinderWEvenCoeff_add_two 0 0,
-    parabolicCylinderWEvenCoeff_add_two 0 1, Nat.factorial]
+  norm_num [Finset.sum_range_succ, Real.parabolicCylinderWEvenCoeff_add_two 0 0,
+    Real.parabolicCylinderWEvenCoeff_add_two 0 1, Nat.factorial]
   ring
 
-end Real
+end TauCeti
