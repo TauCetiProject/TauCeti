@@ -27,7 +27,7 @@ The equal-sum quadruples `equalSumQuadruples k` index the outer pairs `(j₁, j�
 (`progressionPairProduct`) then differ by `κ d²`, where
 `κ = j₁ j₂ - i₁ i₂` (`quadrupleKappa`) is negative and less than `k²` in absolute value; each such
 quadruple gives a second Frey curve. At a prime `p` with `k ≤ 2 p` not dividing `d`, the
-exponent divides the valuation of the product of the two terms `p` indices apart
+exponent divides the valuation of the product of the two terms `tᵢ`, `t_{i+p}` with `i + p < k`
 (`dvd_padicValInt_progressionPairProduct_add_of_le_two_mul`).
 
 The predicates `PrimitiveSolution.H` and `PrimitiveSolution.HPlus` impose a
@@ -254,23 +254,22 @@ theorem dvd_padicValInt_progressionPairProduct (h : n.gcd d = 1)
     (dvd_padicValInt_progressionTerm h hprod hp hq hs)
 
 /-- **At a prime `p` with `k ≤ 2 p` not dividing the difference, the exponent of a progression
-power divides the valuation of the product of the terms `p` indices apart.** Both lie in the one
-residue class of indices whose terms `p` divides, which has no other member below `k`. -/
+power divides the valuation of the product of the terms `tᵢ`, `t_{i+p}` for `i + p < k`.** Both
+lie in the one residue class of indices whose terms `p` divides, which has no other member below
+`k`. -/
 theorem dvd_padicValInt_progressionPairProduct_add_of_le_two_mul
     (hprod : ∏ j ∈ Finset.range k, n.progressionTerm d j = y ^ ℓ) (hp : q.Prime)
     (hd : ¬ (q : ℤ) ∣ d) (hk : k ≤ 2 * q) (hik : i + q < k) :
     ℓ ∣ padicValInt q (progressionPairProduct n d i (i + q)) := by
   have hqZ := Nat.prime_iff_prime_int.mp hp
+  -- the indices whose terms `q` divides form one residue class modulo `q`
+  obtain ⟨v, -, hiff⟩ := Int.exists_dvd_progressionTerm_iff_modEq n hp.pos
+    (Nat.coprime_comm.mp (hp.coprime_iff_not_dvd.mpr fun h ↦ hd (Int.natCast_dvd.mpr h)))
   by_cases hqi : (q : ℤ) ∣ n.progressionTerm d i
   swap
-  · -- the terms `q` indices apart are congruent modulo `q`, so neither is divisible by `q`
-    have hqi' : ¬ (q : ℤ) ∣ n.progressionTerm d (i + q) := fun h ↦ hqi <| by
-      have : n.progressionTerm d i = n.progressionTerm d (i + q) - q * d := by
-        simp only [Int.progressionTerm_def]
-        push_cast
-        ring
-      rw [this]
-      exact dvd_sub h (dvd_mul_right _ _)
+  · -- `i + q ≡ i [MOD q]`, so `q` divides neither term
+    have hqi' : ¬ (q : ℤ) ∣ n.progressionTerm d (i + q) := fun h ↦
+      hqi ((hiff i).2 (Nat.add_modEq_right.symm.trans ((hiff _).1 h)))
     rw [progressionPairProduct_def, padicValInt.eq_zero_of_not_dvd (hqZ.not_dvd_mul hqi hqi')]
     exact dvd_zero _
   have hne : i ≠ i + q := by
@@ -281,21 +280,14 @@ theorem dvd_padicValInt_progressionPairProduct_add_of_le_two_mul
   · simp only [Finset.mem_insert, Finset.mem_singleton] at hr
     rw [Finset.mem_range]
     omega
-  -- an index whose term `q` divides is congruent to `i` modulo `q`
+  -- an index below `k ≤ 2 q` congruent to `i < q` modulo `q` is `i` or `i + q`
   rw [Finset.mem_range] at hr
-  have hdvd : (q : ℤ) ∣ ((r : ℤ) - i) * d := by
-    have : ((r : ℤ) - i) * d = n.progressionTerm d r - n.progressionTerm d i := by
-      simp only [Int.progressionTerm_def]
-      ring
-    rw [this]
-    exact dvd_sub hqr hqi
-  have hmod : i % q = r % q := Nat.modEq_iff_dvd.mpr ((hqZ.dvd_or_dvd hdvd).resolve_right hd)
-  rw [Nat.mod_eq_of_lt (by omega : i < q)] at hmod
+  have hri : r ≡ i [MOD q] := ((hiff r).1 hqr).trans ((hiff i).1 hqi).symm
   rw [Finset.mem_insert, Finset.mem_singleton]
   rcases lt_or_ge r q with hrq | hrq
-  · rw [Nat.mod_eq_of_lt hrq] at hmod
-    omega
-  · rw [Nat.mod_eq_sub_mod hrq, Nat.mod_eq_of_lt (by omega)] at hmod
+  · exact Or.inl (hri.eq_of_lt_of_lt hrq (by omega))
+  · rw [Nat.ModEq, Nat.mod_eq_sub_mod hrq] at hri
+    have := Nat.ModEq.eq_of_lt_of_lt hri (by omega) (by omega)
     omega
 
 /-- The signed product difference of an equal-sum quadruple is negative. -/

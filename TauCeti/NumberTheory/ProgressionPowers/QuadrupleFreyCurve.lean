@@ -60,12 +60,12 @@ since `tᵢ` and `t_{i+p}` are the only terms below `k` that `p` divides.
 * `hasMultiplicativeReduction_quadrupleFreyCurve_iff`: for a primitive progression, at an odd
   prime not dividing `κ`, multiplicative reduction exactly when the prime divides `A B`.
 * `hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve`,
-  `isMinimal_quadrupleFreyCurve`: the equation is minimal and semistable at every odd prime not
-  dividing `κ`.
+  `isMinimal_quadrupleFreyCurve`: for a primitive progression, the equation is minimal and
+  semistable at every odd prime not dividing `κ`.
 * `hasMultiplicativeReduction_quadrupleFreyCurve_of_dvd`,
   `dvd_padicValRat_quadrupleFreyCurve_Δ_of_dvd`: at a prime `p ≠ 2` dividing `tᵢ` but not `d`, the
-  quadruple `(i, i + 1, i + p - 1, i + p)` has multiplicative reduction, and when `k ≤ 2 p` the
-  exponent divides the valuation of its discriminant.
+  quadruple `(i, i + 1, i + p - 1, i + p)` has multiplicative reduction, and when `k ≤ 2 p` and
+  `i + p < k` the exponent divides the valuation of its discriminant.
 
 ## References
 
@@ -103,33 +103,57 @@ def quadrupleFreyCurve : WeierstrassCurve ℚ where
 
 @[simp] theorem quadrupleFreyCurve_a₆ : (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).a₆ = 0 := (rfl)
 
+/-- The integral equation `Y² = X (X² + 2 κ d X + κ A)` of the Frey curve of a quadruple. -/
+private def quadrupleFreyModel : WeierstrassCurve ℤ where
+  a₁ := 0
+  a₂ := 2 * quadrupleKappa j₁ i₁ i₂ j₂ * d
+  a₃ := 0
+  a₄ := quadrupleKappa j₁ i₁ i₂ j₂ * progressionPairProduct n d j₁ j₂
+  a₆ := 0
+
+private theorem quadrupleFreyCurve_eq_baseChange :
+    quadrupleFreyCurve n d j₁ i₁ i₂ j₂ = (quadrupleFreyModel n d j₁ i₁ i₂ j₂).baseChange ℚ := by
+  ext <;> simp [quadrupleFreyModel, baseChange]
+
 variable {n d j₁ i₁ i₂ j₂}
+
+/-- The discriminant of the integral model is `64 κ³ A² (κ d² - A)`. -/
+private theorem quadrupleFreyModel_Δ_eq :
+    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ = 64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 *
+      progressionPairProduct n d j₁ j₂ ^ 2 *
+        (quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 - progressionPairProduct n d j₁ j₂) := by
+  simp only [quadrupleFreyModel, Δ, b₂, b₄, b₆, b₈]
+  ring
+
+/-- For an equal-sum quadruple, the discriminant of the integral model is `-64 κ³ A² B`. -/
+private theorem quadrupleFreyModel_Δ (hs : i₁ + i₂ = j₁ + j₂) :
+    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ = -64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 *
+      progressionPairProduct n d j₁ j₂ ^ 2 * progressionPairProduct n d i₁ i₂ := by
+  rw [quadrupleFreyModel_Δ_eq, ← progressionPairProduct_sub_progressionPairProduct hs]
+  ring
+
+/-- The `c₄` of the integral model is `16 κ (4 κ d² - 3 A)`. -/
+private theorem quadrupleFreyModel_c₄ :
+    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).c₄ = 16 * quadrupleKappa j₁ i₁ i₂ j₂ *
+      (4 * quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 - 3 * progressionPairProduct n d j₁ j₂) := by
+  simp only [quadrupleFreyModel, c₄, b₂, b₄]
+  ring
 
 /-- **The discriminant of the Frey curve of an equal-sum quadruple is `-64 κ³ A² B`.** -/
 theorem quadrupleFreyCurve_Δ (hs : i₁ + i₂ = j₁ + j₂) :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).Δ =
       ((-64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 * progressionPairProduct n d j₁ j₂ ^ 2 *
           progressionPairProduct n d i₁ i₂ : ℤ) : ℚ) := by
-  have key := progressionPairProduct_sub_progressionPairProduct (n := n) (d := d) hs
-  rw [Δ, b₂, b₄, b₆, b₈]
-  simp only [quadrupleFreyCurve_a₁, quadrupleFreyCurve_a₂, quadrupleFreyCurve_a₃,
-    quadrupleFreyCurve_a₄, quadrupleFreyCurve_a₆]
-  push_cast
-  have key' := congrArg (Int.cast : ℤ → ℚ) key
-  push_cast at key'
-  linear_combination
-    (-64 * (quadrupleKappa j₁ i₁ i₂ j₂ : ℚ) ^ 3 * (progressionPairProduct n d j₁ j₂ : ℚ) ^ 2) * key'
+  rw [quadrupleFreyCurve_eq_baseChange, baseChange, map_Δ, quadrupleFreyModel_Δ hs]
+  exact eq_intCast _ _
 
 /-- The `c₄` of the Frey curve of a quadruple is `16 κ (4 κ d² - 3 A)`. -/
 theorem quadrupleFreyCurve_c₄ :
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).c₄ =
       ((16 * quadrupleKappa j₁ i₁ i₂ j₂ * (4 * quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 -
           3 * progressionPairProduct n d j₁ j₂) : ℤ) : ℚ) := by
-  rw [c₄, b₂, b₄]
-  simp only [quadrupleFreyCurve_a₁, quadrupleFreyCurve_a₂, quadrupleFreyCurve_a₃,
-    quadrupleFreyCurve_a₄]
-  push_cast
-  ring
+  rw [quadrupleFreyCurve_eq_baseChange, baseChange, map_c₄, quadrupleFreyModel_c₄]
+  exact eq_intCast _ _
 
 /-- **The Frey curve of an equal-sum quadruple with nonzero outer and inner products and `κ ≠ 0` is
 elliptic.** -/
@@ -198,42 +222,6 @@ theorem dvd_padicValRat_quadrupleFreyCurve_Δ (hgcd : n.gcd d = 1)
 section Reduction
 
 open IsDedekindDomain
-
-variable (n d j₁ i₁ i₂ j₂) in
-/-- The integral equation `Y² = X (X² + 2 κ d X + κ A)` of the Frey curve of a quadruple. -/
-private def quadrupleFreyModel : WeierstrassCurve ℤ where
-  a₁ := 0
-  a₂ := 2 * quadrupleKappa j₁ i₁ i₂ j₂ * d
-  a₃ := 0
-  a₄ := quadrupleKappa j₁ i₁ i₂ j₂ * progressionPairProduct n d j₁ j₂
-  a₆ := 0
-
-variable (n d j₁ i₁ i₂ j₂) in
-private theorem quadrupleFreyCurve_eq_baseChange :
-    quadrupleFreyCurve n d j₁ i₁ i₂ j₂ = (quadrupleFreyModel n d j₁ i₁ i₂ j₂).baseChange ℚ := by
-  ext <;> simp [quadrupleFreyModel, baseChange]
-
-/-- The discriminant of the integral model is `64 κ³ A² (κ d² - A)`. -/
-private theorem quadrupleFreyModel_Δ_eq :
-    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ = 64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 *
-      progressionPairProduct n d j₁ j₂ ^ 2 *
-        (quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 - progressionPairProduct n d j₁ j₂) := by
-  simp only [quadrupleFreyModel, Δ, b₂, b₄, b₆, b₈]
-  ring
-
-/-- For an equal-sum quadruple, the discriminant of the integral model is `-64 κ³ A² B`. -/
-private theorem quadrupleFreyModel_Δ (hs : i₁ + i₂ = j₁ + j₂) :
-    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ = -64 * quadrupleKappa j₁ i₁ i₂ j₂ ^ 3 *
-      progressionPairProduct n d j₁ j₂ ^ 2 * progressionPairProduct n d i₁ i₂ := by
-  rw [quadrupleFreyModel_Δ_eq, ← progressionPairProduct_sub_progressionPairProduct hs]
-  ring
-
-/-- The `c₄` of the integral model is `16 κ (4 κ d² - 3 A)`. -/
-private theorem quadrupleFreyModel_c₄ :
-    (quadrupleFreyModel n d j₁ i₁ i₂ j₂).c₄ = 16 * quadrupleKappa j₁ i₁ i₂ j₂ *
-      (4 * quadrupleKappa j₁ i₁ i₂ j₂ * d ^ 2 - 3 * progressionPairProduct n d j₁ j₂) := by
-  simp only [quadrupleFreyModel, c₄, b₂, b₄]
-  ring
 
 /-- A prime ideal of `ℤ` contains the discriminant of the integral model of the Frey curve of a
 quadruple exactly when it contains `2 κ A B`. -/
@@ -329,12 +317,9 @@ theorem hasGoodReduction_or_hasMultiplicativeReduction_quadrupleFreyCurve (hgcd 
     (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasGoodReduction (Localization.AtPrime v.asIdeal) ∨
       (quadrupleFreyCurve n d j₁ i₁ i₂ j₂).HasMultiplicativeReduction
         (Localization.AtPrime v.asIdeal) := by
-  rw [quadrupleFreyCurve_eq_baseChange, hasGoodReduction_baseChange_iff_Δ_notMem,
-    hasMultiplicativeReduction_baseChange_iff_Δ_mem_and_c₄_notMem]
-  by_cases hΔ : (quadrupleFreyModel n d j₁ i₁ i₂ j₂).Δ ∈ v.asIdeal
-  · exact Or.inr ⟨hΔ, (quadrupleFreyModel_Δ_notMem_or_c₄_notMem hgcd hv hκ).resolve_left
-      (not_not.mpr hΔ)⟩
-  · exact Or.inl hΔ
+  rw [quadrupleFreyCurve_eq_baseChange]
+  exact hasGoodReduction_or_hasMultiplicativeReduction_baseChange_of_Δ_notMem_or_c₄_notMem _
+    (quadrupleFreyModel_Δ_notMem_or_c₄_notMem hgcd hv hκ)
 
 /-- **The Frey curve of a quadruple of a primitive progression is minimal at every odd prime not
 dividing `κ`.** -/
@@ -410,9 +395,9 @@ theorem hasMultiplicativeReduction_quadrupleFreyCurve_of_dvd (hp2 : p ≠ 2)
     hpZ.not_dvd_mul (hpZ.not_dvd_mul (by simpa using h2 4) hκ) fun hsub ↦ hκd ?_⟩
   simpa using dvd_add hsub (dvd_mul_of_dvd_right hA 3)
 
-/-- **At a prime `p ≠ 2` with `k ≤ 2 p` dividing `tᵢ` but not `d`, the exponent of a progression
-power divides the valuation of the discriminant of the Frey curve of the quadruple
-`(i, i + 1, i + p - 1, i + p)`**, which is `2 v_p(A)`. -/
+/-- **At a prime `p ≠ 2` with `k ≤ 2 p` dividing `tᵢ` but not `d`, with `i + p < k`, the exponent
+of a progression power divides the valuation of the discriminant of the Frey curve of the
+quadruple `(i, i + 1, i + p - 1, i + p)`**, which is `2 v_p(A)`. -/
 theorem dvd_padicValRat_quadrupleFreyCurve_Δ_of_dvd
     (hprod : ∏ r ∈ Finset.range k, n.progressionTerm d r = y ^ ℓ) (hp : p.Prime) (hp2 : p ≠ 2)
     (hd : ¬ (p : ℤ) ∣ d) (hi : (p : ℤ) ∣ n.progressionTerm d i) (hk : k ≤ 2 * p)
