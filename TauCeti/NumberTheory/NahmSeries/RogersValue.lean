@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NahmSeries.Potential
 public import TauCeti.NumberTheory.NahmSeries.PositiveSolution
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Rogers value and the leading constant of a Nahm sum
@@ -46,6 +47,8 @@ For a vector `B` the growth of the Nahm sum at `q = exp (-ε)` is `K_{A,B} exp (
   Nahm potential in terms of `Λ`.
 * `TauCeti.nahmLeadingConstant_pos`, `TauCeti.nahmLeadingConstant_reindex`: `K_{A,B} > 0` for
   positive definite `A`, and `K_{A,B}` is invariant under permutations of the coordinates.
+* `TauCeti.nahmLeadingConstant_fromBlocks`: `K_{A,B}` is multiplicative for block sums of positive
+  semidefinite matrices.
 * `TauCeti.nahmRogersValue_one`, `TauCeti.nahmRogersValue_two`, `TauCeti.nahmRogersValue_half`: the
   values for the scalar matrices `1` and `2` and for the `1 × 1` matrix `1 / 2`.
 * `TauCeti.nahmLeadingConstant_one`, `TauCeti.nahmLeadingConstant_two`: the leading constants for
@@ -165,14 +168,45 @@ theorem nahmLeadingConstant_pos {A : Matrix ι ι ℝ} (hA : A.PosDef) (B : ι �
 @[simp]
 theorem nahmLeadingConstant_reindex (e : ι ≃ κ) (A : Matrix ι ι ℝ) (B : ι → ℝ) :
     nahmLeadingConstant (A.submatrix e.symm e.symm) (B ∘ e.symm) = nahmLeadingConstant A B := by
-  have hH : nahmHessian (A.submatrix e.symm e.symm) (nahmSolution A ∘ e.symm) =
-      (nahmHessian A (nahmSolution A)).submatrix e.symm e.symm := by
-    ext i j
-    simp [nahmHessian_def, diagonal_apply]
-  rw [nahmLeadingConstant_def, nahmLeadingConstant_def, nahmSolution_reindex, hH,
-    det_submatrix_equiv_self]
+  rw [nahmLeadingConstant_def, nahmLeadingConstant_def, nahmSolution_reindex,
+    nahmHessian_reindex, det_submatrix_equiv_self]
   exact congrArg _ (e.symm.prod_comp fun i ↦
     nahmSolution A i ^ B i * (1 - nahmSolution A i) ^ (-(1 / 2) : ℝ))
+
+/-- A positive semidefinite matrix whose Nahm equations do not have exactly one solution is
+singular, so its leading constant has the junk value `0`. -/
+theorem nahmLeadingConstant_of_not_existsUnique {A : Matrix ι ι ℝ} (hA : A.PosSemidef)
+    (h : ¬∃! x, NahmEq A x) (B : ι → ℝ) : nahmLeadingConstant A B = 0 := by
+  have hdet : A.det = 0 := by
+    by_contra h₀
+    exact h (existsUnique_nahmEq (hA.posDef_iff_det_ne_zero.2 h₀))
+  rw [nahmLeadingConstant_def, nahmSolution_of_not_existsUnique h]
+  simp [nahmHessian_def, hdet]
+
+/-- **The leading constant of a block sum** of positive semidefinite matrices is the product of the
+leading constants of the blocks. -/
+theorem nahmLeadingConstant_fromBlocks {A : Matrix ι ι ℝ} {A' : Matrix κ κ ℝ} (hA : A.PosSemidef)
+    (hA' : A'.PosSemidef) (B : ι → ℝ) (B' : κ → ℝ) :
+    nahmLeadingConstant (fromBlocks A 0 0 A') (Sum.elim B B') =
+      nahmLeadingConstant A B * nahmLeadingConstant A' B' := by
+  by_cases h : (∃! x, NahmEq A x) ∧ ∃! y, NahmEq A' y
+  · have hH := (posDef_nahmHessian_of_posSemidef hA
+      (nahmEq_iff.1 (nahmEq_nahmSolution_of_existsUnique h.1)).1).det_pos
+    have hH' := (posDef_nahmHessian_of_posSemidef hA'
+      (nahmEq_iff.1 (nahmEq_nahmSolution_of_existsUnique h.2)).1).det_pos
+    simp only [nahmLeadingConstant_def, nahmSolution_fromBlocks h.1 h.2, nahmHessian_fromBlocks,
+      det_fromBlocks_zero₂₁, Real.mul_rpow hH.le hH'.le, Fintype.prod_sum_type, Sum.elim_inl,
+      Sum.elim_inr]
+    ring
+  · -- Both sides are `0`: the block sum has no solution either.
+    have hs : ¬∃! z, NahmEq (fromBlocks A 0 0 A') z := fun ⟨z, hz, _⟩ ↦ by
+      obtain ⟨hl, hr⟩ := nahmEq_fromBlocks_iff.1 hz
+      exact h ⟨⟨_, hl, fun _ hy ↦ hy.unique hA hl⟩, ⟨_, hr, fun _ hy ↦ hy.unique hA' hr⟩⟩
+    rw [nahmLeadingConstant_of_not_existsUnique
+      (posSemidef_fromBlocks_zero₁₂_zero₂₁_iff.2 ⟨hA, hA'⟩) hs]
+    rcases not_and_or.1 h with h | h
+    · rw [nahmLeadingConstant_of_not_existsUnique hA h, zero_mul]
+    · rw [nahmLeadingConstant_of_not_existsUnique hA' h, mul_zero]
 
 /-- In rank zero the leading constant is `1`. -/
 @[simp]

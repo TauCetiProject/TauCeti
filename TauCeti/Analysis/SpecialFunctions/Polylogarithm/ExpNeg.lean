@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Calculus.Taylor.Integral
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.InvSubOne
 import TauCeti.Analysis.SpecialFunctions.Log.OneSubExpNeg
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.ClosedDisc
 import TauCeti.Analysis.SpecialFunctions.Polylogarithm.Continuity
@@ -194,9 +195,16 @@ theorem isBigO_dilogExpNeg_add_sub {s : ℝ} (hs : s ≠ 0) :
       exp (-s) / (1 - exp (-s)) * y ^ 2 / 2 + -exp (-s) / (1 - exp (-s)) ^ 2 * y ^ 3 / 6))
       =O[𝓝 0] fun y ↦ y ^ 4 := by
   have hd : iteratedDeriv 2 (fun t ↦ log (1 - exp (-t))) s = -exp (-s) / (1 - exp (-s)) ^ 2 := by
+    have h (t : ℝ) : exp (-t) / (1 - exp (-t)) = (exp t - 1)⁻¹ := by
+      rw [exp_sub_one_eq_one_sub_exp_neg_mul, mul_inv, ← exp_neg, div_eq_inv_mul]
     rw [iteratedDeriv_succ, iteratedDeriv_one]
-    refine ((hasDerivAt_exp_neg_div_one_sub_exp_neg hs).congr_of_eventuallyEq ?_).deriv
-    filter_upwards [isOpen_ne.mem_nhds hs] with t ht using (hasDerivAt_log_one_sub_exp_neg ht).deriv
+    refine (((hasDerivAt_inv_exp_sub_one hs).congr_of_eventuallyEq ?_).congr_deriv ?_).deriv
+    · filter_upwards [isOpen_ne.mem_nhds hs] with t ht
+      rw [(hasDerivAt_log_one_sub_exp_neg ht).deriv, h]
+    · have := one_sub_exp_neg_ne_zero hs
+      rw [← h]
+      field_simp
+      ring
   have hu : ∀ᶠ t in 𝓝 s, HasDerivAt dilogExpNeg (log (1 - exp (-t))) t := by
     filter_upwards [isOpen_ne.mem_nhds hs] with t ht using hasDerivAt_dilogExpNeg ht
   refine (((contDiffAt_log_one_sub_exp_neg (n := (3 : ℕ))

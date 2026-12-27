@@ -23,8 +23,6 @@ multiples of `ε` are the logarithms of the factors of a finite Euler product at
 ## Main results
 
 * `Real.hasDerivAt_log_one_sub_exp_neg`: `g'(t) = exp (-t) / (1 - exp (-t))` for `t ≠ 0`.
-* `Real.hasDerivAt_exp_neg_div_one_sub_exp_neg`: `g''(t) = -exp (-t) / (1 - exp (-t)) ^ 2` for
-  `t ≠ 0`.
 * `Real.contDiffAt_log_one_sub_exp_neg`: `g` is smooth at every `t ≠ 0`.
 * `Real.isBigO_log_one_sub_exp_neg_add_sub`: the first-order expansion of `g` at `s ≠ 0`.
 -/
@@ -40,14 +38,6 @@ namespace Real
 theorem hasDerivAt_log_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
     HasDerivAt (fun t ↦ log (1 - exp (-t))) (exp (-t) / (1 - exp (-t))) t := by
   simpa using ((hasDerivAt_neg t).exp.const_sub 1).log (one_sub_exp_neg_ne_zero ht)
-
-/-- For `t ≠ 0` the derivative of `t ↦ exp (-t) / (1 - exp (-t))` is
-`-exp (-t) / (1 - exp (-t)) ^ 2`. This is the second derivative of `t ↦ log |1 - exp (-t)|`. -/
-theorem hasDerivAt_exp_neg_div_one_sub_exp_neg {t : ℝ} (ht : t ≠ 0) :
-    HasDerivAt (fun t ↦ exp (-t) / (1 - exp (-t))) (-exp (-t) / (1 - exp (-t)) ^ 2) t := by
-  have hexp := (hasDerivAt_neg t).exp
-  refine (hexp.fun_div (hexp.const_sub 1) (one_sub_exp_neg_ne_zero ht)).congr_deriv ?_
-  ring
 
 /-- The function `t ↦ log |1 - exp (-t)|` is smooth at every `t ≠ 0`. -/
 theorem contDiffAt_log_one_sub_exp_neg {n : WithTop ℕ∞} {t : ℝ} (ht : t ≠ 0) :
