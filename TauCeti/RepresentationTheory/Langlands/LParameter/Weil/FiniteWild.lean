@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.FinitePresentation
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Inflation
 public import TauCeti.RepresentationTheory.Langlands.LParameter.Weil.Discretization
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 import TauCeti.GroupTheory.CrossedCocycle.FinitePresentation
 import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.FinitePresentation
 
@@ -52,7 +53,7 @@ points of an affine scheme of finite presentation over `R`.
 public section
 
 open CategoryTheory Topology ValuativeRel WithConv
-open TauCeti.CommHopfAlgCat (pointsAction mapValue_pointsAction)
+open TauCeti.CommHopfAlgCat (cocycleFunctor pointsAction mapValue_pointsAction)
 open TauCeti.ClassFieldTheory TauCeti.ClassFieldTheory.WeilDiscretization
 
 universe u v w
@@ -153,10 +154,10 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   have hρ (x : WeilDiscretization Δ) : ρ' x = ρ (η.comp (continuousToWeil Δ) x) := by simp [ρ']
   let E {A : Type u} [CommRing A] [Algebra R A] :=
     finiteWildEquiv (A := A) hf hp hη hφ hηφ hτ hΔ hP hρ
-  obtain ⟨B, ⟨e⟩, hB⟩ :=
-    crossedCocycleFunctor.exists_corepresentableBy_and_finitePresentation
-      (HopfAlgebra.pointsFunctor (R := R) (H := H)) (fun S ↦ pointsAction ρ' S)
-      (fun _ _ f θ x ↦ mapValue_pointsAction ρ' f.hom θ x) (HopfAlgebra.pointsCorepresentableBy H)
+  obtain ⟨B, ⟨e⟩, hB⟩ : ∃ B : CommAlgCat.{u} R,
+      Nonempty ((cocycleFunctor ρ').CorepresentableBy B) ∧ Algebra.FinitePresentation R B :=
+    crossedCocycleFunctor.exists_corepresentableBy_and_finitePresentation _ _ _
+      (HopfAlgebra.pointsCorepresentableBy H)
   -- The value of the functor of crossed cocycles at `A` is this type of crossed cocycles.
   let eA {A : Type u} [CommRing A] [Algebra R A] :
     (B ⟶ CommAlgCat.of R A) ≃ CrossedCocycle (pointsAction ρ' A) := e.homEquiv
@@ -164,14 +165,8 @@ theorem exists_finitePresentation_forall_existsUnique_map_eq
   -- The parameter of the universal cocycle `c` maps under `g` to the parameter that `g` classifies.
   have hmap {A : Type u} [CommRing A] [Algebra R A] (g : B →ₐ[R] A) :
       (E c).val.map g = (E (eA (CommAlgCat.ofHom g))).val := by
-    -- The functor of crossed cocycles maps by change of coefficients. The functor of points maps by
-    -- `AlgHom.mapValue g`, by definition.
-    have h : eA (CommAlgCat.ofHom g) =
-        c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
-      (e.homEquiv_eq (CommAlgCat.ofHom g)).trans <|
-        crossedCocycleFunctor_map_eq_map (HopfAlgebra.pointsFunctor (R := R) (H := H))
-          (fun S ↦ pointsAction ρ' S) (fun _ _ f θ x ↦ mapValue_pointsAction ρ' f.hom θ x)
-          (CommAlgCat.ofHom g) c
+    have h : eA (CommAlgCat.ofHom g) = c.map (AlgHom.mapValue g) (mapValue_pointsAction ρ' g) :=
+      e.homEquiv_eq_map_homEquiv_id (CommAlgCat.ofHom g)
     rw [h, coe_finiteWildEquiv_map]
   refine ⟨B, inferInstance, inferInstance, (E c).val, hB, (E c).property, fun A _ _ ψ hψ ↦ ?_⟩
   -- The parameter `ψ` is classified by the morphism that classifies its cocycle.
