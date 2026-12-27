@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CoordTensor.BlockFamily
 public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Basic
+import TauCeti.Data.Finset.Basic
 
 /-!
 # Matrices as tensors at two sites
@@ -17,12 +18,12 @@ Let `X` be a set of sites and `a ≠ b` two of them. An `m × n` matrix `M` is a
 `M` there.
 
 Multiplying `M` on the left by a matrix `A` and on the right by a matrix `B` is the restriction by
-`A` at `a` and the transpose of `B` at `b`
-(`TauCeti.CoordTensor.coeff_ofMatrix_mul_mul`). So `A * M * B` is a restriction of `M`, and for an
-absolute value `v` it is an integral restriction when the entries of `A` and `B` lie in
-`O_v = {x : v x ≤ 1}`. A rectangular diagonal matrix (`Matrix.IsRectDiag`) is the diagonal tensor
-(`TauCeti.CoordTensor.diagonal`) of its diagonal, in the format of the matrix
-(`TauCeti.CoordTensor.ofMatrix_eq_diagonal`).
+`A` at `a` and the transpose of `B` at `b`. So `A * M * B` is a restriction of `M`
+(`TauCeti.CoordTensor.restrictLE_ofMatrix_mul_mul`), and for an absolute value `v` it is an integral
+restriction when the entries of `A` and `B` lie in `O_v = {x : v x ≤ 1}`
+(`TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_mul_mul`). A rectangular diagonal matrix
+(`Matrix.IsRectDiag`) is the diagonal tensor (`TauCeti.CoordTensor.diagonal`) of its diagonal, in
+the format of the matrix (`TauCeti.CoordTensor.ofMatrix_eq_diagonal`).
 
 ## Main definitions
 
@@ -30,8 +31,6 @@ absolute value `v` it is an integral restriction when the entries of `A` and `B`
 
 ## Main results
 
-* `TauCeti.CoordTensor.coeff_ofMatrix_mul_mul`: the coordinates of `A * M * B` are the image of
-  those of `M` under the Kronecker product of `A` and the transpose of `B`.
 * `TauCeti.CoordTensor.restrictLE_ofMatrix_mul_mul`,
   `TauCeti.CoordTensor.isIntegralRestriction_ofMatrix_mul_mul`: `A * M * B` is a restriction of
   `M`, and an integral restriction when `A` and `B` have entries in `O_v`.
@@ -78,6 +77,7 @@ theorem dim_ofMatrix_right (M : Matrix (Fin m) (Fin n) K) :
 
 /-- The coordinate of `ofMatrix hab M` at an index tuple is the entry of `M` in the row given by
 the index at `a` and the column given by the index at `b`. -/
+@[simp]
 theorem coeff_ofMatrix (M : Matrix (Fin m) (Fin n) K) (x : ∀ s, Fin ((ofMatrix hab M).dim s)) :
     (ofMatrix hab M).coeff x =
       M (Fin.cast (dim_ofMatrix_left hab M) (x _)) (Fin.cast (dim_ofMatrix_right hab M) (x _)) :=
@@ -92,14 +92,6 @@ theorem lt_dim_ofMatrix_of_rectDiag_ne_zero [Zero K] {M : Matrix (Fin m) (Fin n)
   · exact i.isLt
   · exact not_le.1 fun h => hi (rectDiag_of_not_lt M h.not_gt)
 
-/-- Every site of `{a, b}` is `a` or `b`. -/
-private theorem eq_or_eq (s : ({a, b} : Finset X)) :
-    s = ⟨a, by simp⟩ ∨ s = ⟨b, by simp⟩ := by
-  obtain ⟨s, hs⟩ := s
-  rcases Finset.mem_insert.1 hs with rfl | hs
-  · exact Or.inl rfl
-  · exact Or.inr (Subtype.ext (Finset.mem_singleton.1 hs))
-
 /-- The index tuples of `ofMatrix hab M` are the pairs of a row and a column index. -/
 private def indexEquiv (M : Matrix (Fin m) (Fin n) K) :
     (∀ s, Fin ((ofMatrix hab M).dim s)) ≃ Fin m × Fin n where
@@ -108,7 +100,7 @@ private def indexEquiv (M : Matrix (Fin m) (Fin n) K) :
     else Fin.cast (by simp [dim_ofMatrix, h]) p.2
   left_inv x := by
     funext s
-    rcases eq_or_eq s with rfl | rfl
+    rcases Finset.eq_or_eq_of_mem_pair s with rfl | rfl
     · simp
     · simp [hab.symm]
   right_inv p := by
@@ -133,7 +125,8 @@ private theorem coeff_ofMatrix_mul_mul [CommSemiring K] {m' n' : ℕ}
   simp only [mulVec, dotProduct]
   rw [← (indexEquiv hab M).symm.sum_comp, Fintype.sum_prod_type]
   simp only [kroneckerPi_apply, Fintype.prod_eq_mul ⟨a, by simp⟩ ⟨b, by simp⟩
-    (Subtype.coe_ne_coe.1 hab) fun s hs => absurd (eq_or_eq s) (not_or.2 hs)]
+    (Subtype.coe_ne_coe.1 hab) fun s hs =>
+      absurd (Finset.eq_or_eq_of_mem_pair s) (not_or.2 hs)]
   simp only [coeff_ofMatrix, indexEquiv, factor, Matrix.mul_apply, Finset.sum_mul, ↓reduceDIte,
     Equiv.symm_mk, Equiv.coe_fn_mk, submatrix_apply, Fin.cast_cast, Fin.cast_eq_self, hab.symm,
     transpose_apply]
@@ -153,7 +146,7 @@ theorem ofMatrix_eq_diagonal [AddCommMonoid K] {D : Matrix (Fin m) (Fin n) K} (h
   -- the index tuple `x` is `(j, j)` exactly when the row and the column of `x` are `j`
   have hx (j : ℕ) : (∀ s, (x s : ℕ) = j) ↔ (r : ℕ) = j ∧ (c : ℕ) = j := by
     refine ⟨fun h => ⟨h _, h _⟩, fun h s => ?_⟩
-    rcases eq_or_eq s with rfl | rfl
+    rcases Finset.eq_or_eq_of_mem_pair s with rfl | rfl
     exacts [h.1, h.2]
   simp only [hx]
   by_cases hrc : (r : ℕ) = c

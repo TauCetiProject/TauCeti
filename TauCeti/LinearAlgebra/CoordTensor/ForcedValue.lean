@@ -166,9 +166,9 @@ theorem apply_ofMatrix_of_trivial (hF : IsLocalPrice AbsoluteValue.trivial W F)
   have hD0 : D.rectDiag ≠ 0 := fun h0 => hM (Matrix.rank_eq_zero_iff.1 (by
     rw [hrank, hD.rank_eq_card, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     exact fun i _ hi => hi (congrFun h0 i)))
-  rw [h, hF.toIsFlexiblePrice.apply_ofMatrix_mul_mul, ofMatrix_eq_diagonal hab hD,
-    hF.apply_diagonal_of_trivial (Finset.insert_nonempty _ _) _ hD0
-      fun _ hi => lt_dim_ofMatrix_of_rectDiag_ne_zero hab hi, ← h, hrank, hD.rank_eq_card]
+  rw [hrank, hD.rank_eq_card, h, hF.toIsFlexiblePrice.apply_ofMatrix_mul_mul,
+    ofMatrix_eq_diagonal hab hD, hF.apply_diagonal_of_trivial (Finset.insert_nonempty _ _) _ hD0
+      fun _ hi => lt_dim_ofMatrix_of_rectDiag_ne_zero hab hi]
 
 end IsLocalPrice
 

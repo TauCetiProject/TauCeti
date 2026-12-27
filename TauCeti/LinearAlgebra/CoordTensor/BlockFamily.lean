@@ -199,9 +199,10 @@ theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
 
 variable (d) in
 /-- The diagonal tensor of format `d` with diagonal `c : Fin q → K`: the sum of the terms
-`c j · ⊗_s e_j`, so its coordinate at the index tuple `(j, …, j)` is `c j`, and it vanishes off
-these tuples. The terms with `j ≥ d s` at some site `s` vanish. For `d = fun _ => q` this is the
-diagonal tensor `D(c)` with one index of dimension `q` at every site. -/
+`c j · ⊗_s e_j`. If there is at least one site, its coordinate at the index tuple `(j, …, j)` is
+`c j`, and it vanishes off these tuples; with no site it is the scalar `∑ j, c j`. The terms with
+`j ≥ d s` at some site `s` vanish. For `d = fun _ => q` this is the diagonal tensor `D(c)` with one
+index of dimension `q` at every site. -/
 def diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : CoordTensor K ι where
   dim := d
   coeff := ∑ j : Fin q, fun x => if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0
@@ -217,6 +218,7 @@ theorem dim_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) : (diagonal d c).d
   (rfl)
 
 /-- The coordinates of a diagonal tensor. -/
+@[simp]
 theorem coeff_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K)
     (x : ∀ s, Fin ((diagonal d c).dim s)) :
     (diagonal d c).coeff x = ∑ j : Fin q, if ∀ s, (x s : ℕ) = (j : ℕ) then c j else 0 := by
