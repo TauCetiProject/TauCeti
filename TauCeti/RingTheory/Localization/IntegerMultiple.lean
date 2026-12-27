@@ -116,11 +116,9 @@ lemma _root_.Matrix.map_one_add_mul_mul_eq {R K m n : Type*} [CommSemiring R] [S
     (C : Matrix m m R) :
     (1 + B * C * A).map (algebraMap R K) =
       h * (1 + (b * c) • C).map (algebraMap R K) * g := by
-  rw [Matrix.map_add _ (map_add _), Matrix.map_add _ (map_add _), Matrix.map_mul, Matrix.map_mul,
-    hA, hB, Matrix.map_one _ (map_zero _) (map_one _), Matrix.map_one _ (map_zero _) (map_one _),
-    Matrix.map_smul _ _ fun a ↦ by rw [smul_eq_mul, map_mul, Algebra.smul_def],
-    Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hg]
-  simp only [Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+  have hC : ((b * c) • C).map (algebraMap R K) = (b * c) • C.map (algebraMap R K) :=
+    Matrix.map_smul _ _ (by simp [Algebra.smul_def]) C
+  simp [Matrix.map_add, hC, Matrix.mul_add, Matrix.add_mul, hA, hB, hg, smul_smul]
 
 /-- **Clearing the denominators of a diagonal matrix.** Some element of `M` multiplies a diagonal
 matrix over the localization `S` into the image of a diagonal matrix over `A`, whose entries are
