@@ -17,6 +17,8 @@ For a locally finite measure `μ` on `ℝ` and a null-measurable set `s`, the in
 constant on `s` is interval integrable (`TauCeti.intervalIntegrable_indicator_const`, with the
 case `1_s` as `TauCeti.intervalIntegrable_indicator_one`), and for `a ≤ b` the integral of `1_s`
 over `a..b` is the measure of `s ∩ (a, b]` (`TauCeti.intervalIntegral.integral_indicator_one`).
+For a measurable `s ⊆ [0, 1)`, the integral over `0..1` of `1_s` read modulo `1` is the length of
+`s` (`TauCeti.intervalIntegral.integral_indicator_one_fract`).
 For Lebesgue measure, the integral of a constant restricted to `(-∞, c)` is the difference
 of the endpoints clipped at `c`, acting on that constant by scalar multiplication.
 Restricting the integrand to `Ici p` raises the lower limit to `max a p` when both lower bounds
@@ -74,6 +76,16 @@ theorem integral_indicator_one (hs : NullMeasurableSet s μ) {a b : ℝ} (hab : 
   have h : NullMeasurableSet s (μ.restrict (Ioc a b)) := hs.mono Measure.restrict_le_self
   simp [_root_.intervalIntegral.integral_of_le hab, integral_indicator₀ h,
     measureReal_restrict_apply₀ h]
+
+/-- For a measurable set `s ⊆ [0, 1)`, the integral over `0..1` of the indicator `1_s` read
+modulo `1` is the length of `s`. -/
+theorem integral_indicator_one_fract (hs : MeasurableSet s) (hs₁ : s ⊆ Ico 0 1) :
+    ∫ t in (0 : ℝ)..1, s.indicator (1 : ℝ → ℝ) (Int.fract t) = volume.real s := by
+  rw [_root_.intervalIntegral.integral_of_le zero_le_one,
+    ← setIntegral_congr_set Ico_ae_eq_Ioc,
+    setIntegral_congr_fun measurableSet_Ico (fun t ht ↦ by rw [Int.fract_eq_self.2 ht]),
+    MeasureTheory.integral_indicator_one hs, measureReal_restrict_apply hs,
+    inter_eq_left.2 hs₁]
 
 /-- An indicator of `Ici p` raises the lower limit of an interval integral to `max a p`
 when `a` and `p` are both at most `b` and either `p ≤ a` or `μ {p} = 0`. -/

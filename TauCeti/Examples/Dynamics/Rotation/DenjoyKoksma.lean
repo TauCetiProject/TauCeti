@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Discrepancy.DenjoyKoksma
 public import Mathlib.NumberTheory.Real.GoldenRatio
+import TauCeti.Analysis.Real.Sqrt.DecimalBounds
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import TauCeti.Topology.EMetricSpace.BoundedVariation
 
 /-!
@@ -86,24 +88,6 @@ private lemma toReal_le_two {f : ℝ → ℝ} (h : eVariationOn f (Icc 0 1) ≤ 
     (eVariationOn f (Icc 0 1)).toReal ≤ 2 := by
   simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top h
 
-/-- For a measurable set `s ⊆ [0, 1)`, the integral over a period of the indicator of `s` read
-modulo `1` is the length of `s`. -/
-private lemma integral_indicator_fract {s : Set ℝ} (hs : MeasurableSet s) (hs₁ : s ⊆ Ico 0 1) :
-    ∫ t in (0 : ℝ)..1, s.indicator (1 : ℝ → ℝ) (Int.fract t) = MeasureTheory.volume.real s := by
-  rw [intervalIntegral.integral_of_le zero_le_one,
-    ← MeasureTheory.setIntegral_congr_set MeasureTheory.Ico_ae_eq_Ioc,
-    MeasureTheory.setIntegral_congr_fun measurableSet_Ico
-      (fun t ht ↦ by rw [Int.fract_eq_self.2 ht]),
-    MeasureTheory.integral_indicator_one hs, MeasureTheory.measureReal_restrict_apply hs,
-    Set.inter_eq_left.2 hs₁]
-
-/-- If `y - n ∈ s ⊆ [0, 1)` for an integer `n`, then the indicator of `s` is `1` at the
-fractional part of `y`. -/
-private lemma indicator_fract_eq_one {s : Set ℝ} (hs : s ⊆ Ico 0 1) {y : ℝ} (n : ℤ)
-    (h : y - n ∈ s) : s.indicator (1 : ℝ → ℝ) (Int.fract y) = 1 := by
-  rw [← Int.fract_sub_intCast y n, Int.fract_eq_self.2 (hs h), Set.indicator_of_mem h,
-    Pi.one_apply]
-
 private lemma indicator_sub_indicator_le_one (s : Set ℝ) (x y : ℝ) :
     s.indicator (1 : ℝ → ℝ) x - s.indicator 1 y ≤ 1 := by
   have := Set.indicator_le_self' (s := s) (f := (1 : ℝ → ℝ)) (fun _ _ ↦ zero_le_one) x
@@ -111,17 +95,61 @@ private lemma indicator_sub_indicator_le_one (s : Set ℝ) (x y : ℝ) :
   simp only [Pi.one_apply] at *
   linarith
 
+/-- The indicator of an order-connected set `s` has variation at most `2` on `[0, 1]`, and so has
+the indicator of its complement: both are monotone on one side of a point `c ∈ s` and antitone on
+the other. -/
+private lemma eVariationOn_indicator_le_two {s : Set ℝ} (hs : s.OrdConnected) {c : ℝ}
+    (hc : c ∈ s) : eVariationOn (s.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 ∧
+      eVariationOn (sᶜ.indicator (1 : ℝ → ℝ)) (Icc 0 1) ≤ 2 := by
+  have h₀ (u : Set ℝ) (t : ℝ) : 0 ≤ u.indicator (1 : ℝ → ℝ) t :=
+    Set.indicator_nonneg (fun _ _ ↦ zero_le_one) t
+  have hl {a b : ℝ} (hb : b ≤ c) (hab : a ≤ b) (ha : a ∈ s) : b ∈ s := hs.out ha hc ⟨hab, hb⟩
+  have hr {a b : ℝ} (ha : c ≤ a) (hab : a ≤ b) (hb : b ∈ s) : a ∈ s := hs.out hc hb ⟨ha, hab⟩
+  constructor
+  · refine eVariationOn_Icc_zero_one_le_two (c := c)
+      (eVariationOn_le_one_of_monotoneOn (fun a _ b hb hab ↦ ?_)
+        (indicator_sub_indicator_le_one _ _ _))
+      (eVariationOn_le_one_of_antitoneOn (fun a ha b _ hab ↦ ?_)
+        (indicator_sub_indicator_le_one _ _ _))
+    · by_cases h : a ∈ s
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hl hb.2 hab h),
+          Pi.one_apply, Pi.one_apply]
+      · exact (Set.indicator_of_notMem h _).trans_le (h₀ s b)
+    · by_cases h : b ∈ s
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem (hr ha.1 hab h),
+          Pi.one_apply, Pi.one_apply]
+      · exact (Set.indicator_of_notMem h _).trans_le (h₀ s a)
+  · refine eVariationOn_Icc_zero_one_le_two (c := c)
+      (eVariationOn_le_one_of_antitoneOn (fun a _ b hb hab ↦ ?_)
+        (indicator_sub_indicator_le_one _ _ _))
+      (eVariationOn_le_one_of_monotoneOn (fun a ha b _ hab ↦ ?_)
+        (indicator_sub_indicator_le_one _ _ _))
+    · by_cases h : b ∈ sᶜ
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem fun ha ↦ h (hl hb.2 hab ha),
+          Pi.one_apply, Pi.one_apply]
+      · exact (Set.indicator_of_notMem h _).trans_le (h₀ sᶜ a)
+    · by_cases h : a ∈ sᶜ
+      · rw [Set.indicator_of_mem h, Set.indicator_of_mem fun hb ↦ h (hr ha.1 hab hb),
+          Pi.one_apply, Pi.one_apply]
+      · exact (Set.indicator_of_notMem h _).trans_le (h₀ sᶜ b)
+
 /-- A sum of nonnegative terms is at least the number of terms that are at least `1`. -/
 private lemma card_le_sum_of_one_le {f : ℕ → ℝ} {S T : Finset ℕ} (hST : S ⊆ T)
     (h₀ : ∀ j, 0 ≤ f j) (h₁ : ∀ j ∈ S, 1 ≤ f j) : (#S : ℝ) ≤ ∑ j ∈ T, f j := by
   calc (#S : ℝ) ≤ ∑ j ∈ S, f j := by simpa using S.card_nsmul_le_sum f 1 h₁
     _ ≤ ∑ j ∈ T, f j := sum_le_sum_of_subset_of_nonneg hST fun j _ _ ↦ h₀ j
 
-private lemma goldenRatio_mem_Ioo : φ ∈ Set.Ioo (1.61803398874 : ℝ) 1.61803398875 := by
-  have h₁ : (2.23606797748 : ℝ) < √5 := (Real.lt_sqrt (by norm_num)).2 (by norm_num)
-  have h₂ : √5 < (2.23606797750 : ℝ) := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
-  rw [goldenRatio]
-  constructor <;> linarith
+/-- If for each of the `m` indices `j ∈ S ⊆ [0, q)` some `x + j α - n` with `n : ℤ` lies in
+`s ⊆ [0, 1)`, then at least `m` of the points `x + j α`, `j < q`, lie in `s` modulo `1`. -/
+private lemma le_sum_indicator_fract {s : Set ℝ} (hs : s ⊆ Ico 0 1) {x α : ℝ} {q m : ℕ}
+    {S : Finset ℕ} (hS : S ⊆ range q) (hm : #S = m) (h : ∀ j ∈ S, ∃ n : ℤ, x + j * α - n ∈ s) :
+    (m : ℝ) ≤ ∑ j ∈ range q, s.indicator (1 : ℝ → ℝ) (Int.fract (x + j * α)) := by
+  rw [← hm]
+  refine card_le_sum_of_one_le hS (fun j ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _)
+    fun j hj ↦ ?_
+  obtain ⟨n, hn⟩ := h j hj
+  rw [← Int.fract_sub_intCast, Int.fract_eq_self.2 (hs hn), Set.indicator_of_mem hn,
+    Pi.one_apply]
 
 /-! ### The fraction must be in lowest terms -/
 
@@ -233,23 +261,12 @@ private lemma Icc_subset_Ico : Icc (0.554175 : ℝ) 0.631190 ⊆ Ico 0 1 :=
 private lemma eVariationOn_indicator_Icc_le :
     eVariationOn (fun t ↦ (Icc (0.554175 : ℝ) 0.631190).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
-  refine eVariationOn_Icc_zero_one_le_two (c := 0.631190)
-    (eVariationOn_le_one_of_monotoneOn ?_ (indicator_sub_indicator_le_one _ _ _))
-    (eVariationOn_le_one_of_antitoneOn ?_ (indicator_sub_indicator_le_one _ _ _))
-  · intro a ha b hb hab
-    simp only [Int.fract_eq_self.2 ⟨ha.1, ha.2.trans_lt (by norm_num)⟩,
-      Int.fract_eq_self.2 ⟨hb.1, hb.2.trans_lt (by norm_num)⟩, Set.indicator_apply,
-      Set.mem_Icc, Pi.one_apply]
-    split_ifs <;> grind
-  · intro a ha b hb hab
-    rcases hb.2.lt_or_eq with hb₁ | rfl
-    · simp only [Int.fract_eq_self.2 ⟨by linarith [ha.1], hab.trans_lt hb₁⟩,
-        Int.fract_eq_self.2 ⟨by linarith [hb.1], hb₁⟩, Set.indicator_apply, Set.mem_Icc,
-        Pi.one_apply]
-      split_ifs <;> grind
-    · dsimp only
-      rw [Int.fract_one, Set.indicator_of_notMem (by norm_num)]
-      exact Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
+  refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
+    (eVariationOn_indicator_le_two (s := Icc (0.554175 : ℝ) 0.631190) Set.ordConnected_Icc
+      (c := 0.6) (by norm_num)).1
+  rcases ht.2.lt_or_eq with h | rfl
+  · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
+  · rw [Int.fract_one, Set.indicator_of_notMem (by norm_num), Set.indicator_of_notMem (by norm_num)]
 
 /-- **The approximation hypothesis is needed.** The Denjoy–Koksma inequality fails for reduced
 fractions `p / q` far from `α`. For `α = φ`, `p / q = 161 / 100` and `f` the indicator of
@@ -263,38 +280,32 @@ theorem not_forall_abs_sum_sub_integral_le_of_isCoprime :
   intro h
   set f : ℝ → ℝ := fun t ↦ (Icc (0.554175 : ℝ) 0.631190).indicator (1 : ℝ → ℝ) (Int.fract t) with hf
   have hper : Function.Periodic f 1 := fun t ↦ by simp only [hf, Int.fract_add_one]
-  have hcop : IsCoprime (161 : ℤ) ((100 : ℕ) : ℤ) := by
-    rw [Int.isCoprime_iff_gcd_eq_one]; rfl
+  have hcop : IsCoprime (161 : ℤ) ((100 : ℕ) : ℤ) := Int.isCoprime_iff_gcd_eq_one.2 (by norm_num)
   have hDK := h φ 161 100 hcop f hper
     (boundedVariationOn_of_le_two eVariationOn_indicator_Icc_le) 0
   have hint : ∫ t in (0 : ℝ)..1, f t = 0.631190 - 0.554175 := by
-    rw [integral_indicator_fract measurableSet_Icc Icc_subset_Ico,
+    rw [intervalIntegral.integral_indicator_one_fract measurableSet_Icc Icc_subset_Ico,
       Real.volume_real_Icc_of_le (by norm_num)]
-  obtain ⟨hφ₁, hφ₂⟩ := goldenRatio_mem_Ioo
-  have hsum : (10 : ℝ) ≤ ∑ j ∈ range 100, f (0 + j * φ) := by
-    have key : ∀ (j : ℕ) (n : ℤ), (0.554175 : ℝ) ≤ j * φ - n → j * φ - n ≤ 0.631190 →
-        1 ≤ f (0 + j * φ) := fun j n h₁ h₂ ↦ by
-      rw [zero_add]; exact (indicator_fract_eq_one Icc_subset_Ico n ⟨h₁, h₂⟩).ge
-    refine le_trans (le_of_eq ?_) (card_le_sum_of_one_le
-      (S := {1, 9, 22, 35, 43, 56, 64, 77, 90, 98}) (by decide)
-      (fun j ↦ Set.indicator_nonneg (by simp) _) ?_)
-    · rfl
-    · intro j hj
+  have hφ₁ : (1.6180339887 : ℝ) < φ := by rw [goldenRatio]; linarith [sqrt_five_gt_d10]
+  have hφ₂ : φ < (1.61803398875 : ℝ) := by rw [goldenRatio]; linarith [sqrt_five_lt_d10]
+  have hsum : ((10 : ℕ) : ℝ) ≤ ∑ j ∈ range 100, f (0 + j * φ) :=
+    le_sum_indicator_fract (S := {1, 9, 22, 35, 43, 56, 64, 77, 90, 98}) Icc_subset_Ico
+      (by decide) (by decide) fun j hj ↦ by
       simp only [mem_insert, mem_singleton] at hj
       rcases hj with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-      · exact key 1 1 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 9 14 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 22 35 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 35 56 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 43 69 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 56 90 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 64 103 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 77 124 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 90 145 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 98 158 (by push_cast; linarith) (by push_cast; linarith)
+      · exact ⟨1, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨14, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨35, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨56, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨69, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨90, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨103, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨124, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨145, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨158, by push_cast; linarith, by push_cast; linarith⟩
   have := le_abs_self (∑ j ∈ range 100, f (0 + j * φ) - ((100 : ℕ) : ℝ) * ∫ t in (0 : ℝ)..1, f t)
   rw [hint] at this hDK
-  push_cast at this hDK
+  push_cast at this hDK hsum
   have hV : (eVariationOn f (Icc 0 1)).toReal ≤ 2 := toReal_le_two eVariationOn_indicator_Icc_le
   linarith
 
@@ -306,22 +317,20 @@ private lemma Ico_subset_Ico : Ico (0 : ℝ) (3 / 10) ⊆ Ico 0 1 :=
 private lemma eVariationOn_indicator_Ico_le :
     eVariationOn (fun t ↦ (Ico (0 : ℝ) (3 / 10)).indicator (1 : ℝ → ℝ) (Int.fract t))
       (Icc 0 1) ≤ 2 := by
-  refine eVariationOn_Icc_zero_one_le_two (c := 3 / 10)
-    (eVariationOn_le_one_of_antitoneOn ?_ (indicator_sub_indicator_le_one _ _ _))
-    (eVariationOn_le_one_of_monotoneOn ?_ (indicator_sub_indicator_le_one _ _ _))
-  · intro a ha b hb hab
-    simp only [Int.fract_eq_self.2 ⟨ha.1, ha.2.trans_lt (by norm_num)⟩,
-      Int.fract_eq_self.2 ⟨hb.1, hb.2.trans_lt (by norm_num)⟩, Set.indicator_apply,
-      Set.mem_Ico, Pi.one_apply]
-    split_ifs <;> grind
-  · intro a ha b hb hab
-    rcases hb.2.lt_or_eq with hb₁ | rfl
-    · simp only [Int.fract_eq_self.2 ⟨by linarith [ha.1], hab.trans_lt hb₁⟩,
-        Int.fract_eq_self.2 ⟨by linarith [hb.1], hb₁⟩, Set.indicator_apply, Set.mem_Ico,
-        Pi.one_apply]
-      split_ifs <;> grind
-    · simp [Set.indicator_apply, Int.fract_one]
-      split_ifs <;> grind
+  refine le_of_eq_of_le (eVariationOn.eq_of_eqOn fun t ht ↦ ?_)
+    (eVariationOn_indicator_le_two (s := Ico (3 / 10 : ℝ) 1) Set.ordConnected_Ico
+      (c := 1 / 2) (by norm_num)).2
+  rcases ht.2.lt_or_eq with h | rfl
+  · rw [Int.fract_eq_self.2 ⟨ht.1, h⟩]
+    by_cases h' : t < 3 / 10
+    · have h₁ : t ∈ Ico (0 : ℝ) (3 / 10) := ⟨ht.1, h'⟩
+      have h₂ : t ∈ (Ico (3 / 10 : ℝ) 1)ᶜ := fun h'' ↦ (not_lt.2 h''.1) h'
+      rw [Set.indicator_of_mem h₁, Set.indicator_of_mem h₂]
+    · have h₁ : t ∉ Ico (0 : ℝ) (3 / 10) := fun h'' ↦ h' h''.2
+      have h₂ : t ∉ (Ico (3 / 10 : ℝ) 1)ᶜ := Set.notMem_compl_iff.2 ⟨not_lt.1 h', h⟩
+      rw [Set.indicator_of_notMem h₁, Set.indicator_of_notMem h₂]
+  · rw [Int.fract_one, Set.indicator_of_mem (by norm_num), Set.indicator_of_mem (by norm_num),
+      Pi.one_apply, Pi.one_apply]
 
 /-- **Half the variation does not suffice.** The Denjoy–Koksma inequality fails with the variation
 replaced by half of it. For `α = φ`, its convergent `p / q = 21 / 13`, `f` the indicator of
@@ -336,35 +345,30 @@ theorem not_forall_abs_sum_sub_integral_le_half_eVariationOn :
   intro h
   set f : ℝ → ℝ := fun t ↦ (Ico (0 : ℝ) (3 / 10)).indicator (1 : ℝ → ℝ) (Int.fract t) with hf
   have hper : Function.Periodic f 1 := fun t ↦ by simp only [hf, Int.fract_add_one]
-  have hcop : IsCoprime (21 : ℤ) ((13 : ℕ) : ℤ) := by
-    rw [Int.isCoprime_iff_gcd_eq_one]; rfl
-  obtain ⟨hφ₁, hφ₂⟩ := goldenRatio_mem_Ioo
+  have hcop : IsCoprime (21 : ℤ) ((13 : ℕ) : ℤ) := Int.isCoprime_iff_gcd_eq_one.2 (by norm_num)
+  have hφ₁ : (1.6180339887 : ℝ) < φ := by rw [goldenRatio]; linarith [sqrt_five_gt_d10]
+  have hφ₂ : φ < (1.61803398875 : ℝ) := by rw [goldenRatio]; linarith [sqrt_five_lt_d10]
   have hα : |φ - (21 : ℤ) / (13 : ℕ)| ≤ 1 / ((13 : ℕ) : ℝ) ^ 2 := by
     rw [abs_le]; push_cast; constructor <;> linarith
   have hDK := h φ 21 13 hcop hα f hper
     (boundedVariationOn_of_le_two eVariationOn_indicator_Ico_le) (3 / 50)
   have hint : ∫ t in (0 : ℝ)..1, f t = 3 / 10 := by
-    rw [integral_indicator_fract measurableSet_Ico Ico_subset_Ico,
+    rw [intervalIntegral.integral_indicator_one_fract measurableSet_Ico Ico_subset_Ico,
       Real.volume_real_Ico_of_le (by norm_num), sub_zero]
-  have hsum : (5 : ℝ) ≤ ∑ j ∈ range 13, f (3 / 50 + j * φ) := by
-    have key : ∀ (j : ℕ) (n : ℤ), 0 ≤ 3 / 50 + j * φ - n → 3 / 50 + j * φ - n < 3 / 10 →
-        1 ≤ f (3 / 50 + j * φ) := fun j n h₁ h₂ ↦
-      (indicator_fract_eq_one Ico_subset_Ico n ⟨h₁, h₂⟩).ge
-    refine le_trans (le_of_eq ?_) (card_le_sum_of_one_le (S := {0, 2, 5, 8, 10}) (by decide)
-      (fun j ↦ Set.indicator_nonneg (by simp) _) ?_)
-    · rfl
-    · intro j hj
+  have hsum : ((5 : ℕ) : ℝ) ≤ ∑ j ∈ range 13, f (3 / 50 + j * φ) :=
+    le_sum_indicator_fract (S := {0, 2, 5, 8, 10}) Ico_subset_Ico (by decide) (by decide)
+      fun j hj ↦ by
       simp only [mem_insert, mem_singleton] at hj
       rcases hj with rfl | rfl | rfl | rfl | rfl
-      · exact key 0 0 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 2 3 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 5 8 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 8 13 (by push_cast; linarith) (by push_cast; linarith)
-      · exact key 10 16 (by push_cast; linarith) (by push_cast; linarith)
+      · exact ⟨0, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨3, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨8, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨13, by push_cast; linarith, by push_cast; linarith⟩
+      · exact ⟨16, by push_cast; linarith, by push_cast; linarith⟩
   have := le_abs_self
     (∑ j ∈ range 13, f (3 / 50 + j * φ) - ((13 : ℕ) : ℝ) * ∫ t in (0 : ℝ)..1, f t)
   rw [hint] at this hDK
-  push_cast at this hDK
+  push_cast at this hDK hsum
   have hV : (eVariationOn f (Icc 0 1)).toReal ≤ 2 := toReal_le_two eVariationOn_indicator_Ico_le
   linarith
 
