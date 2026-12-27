@@ -18,6 +18,10 @@ structure, and the inclusion of bifibrant objects into fibrant objects is a left
 derivability structure. The second statement is deduced from the first by opposite-category
 duality and transport along the resulting equivalences of full subcategories.
 
+The first statement rests on two instances of independent use: the bifibrant right resolutions of a
+cofibrant object form a connected category, and maps between cofibrant objects have bifibrant right
+resolutions.
+
 The proof of the first statement is adapted from the one for the inclusion of fibrant objects into
 all objects in `Mathlib/AlgebraicTopology/ModelCategory/DerivabilityStructureFibrant.lean`
 (Joël Riou), with bifibrant resolutions of cofibrant objects in place of fibrant resolutions.
@@ -54,7 +58,8 @@ private def cofibrantOpLocalizerMorphism :
     ext X Y f
     rfl)
 
-private lemma isConnected_rightResolution (X : CofibrantObject C) :
+/-- The right resolutions of a cofibrant object by bifibrant objects form a connected category. -/
+instance isConnected_rightResolution_ιCofibrantObjectLocalizerMorphism (X : CofibrantObject C) :
     IsConnected ((ιCofibrantObjectLocalizerMorphism C).RightResolution X) := by
   let R₀ : (ιCofibrantObjectLocalizerMorphism C).RightResolution X :=
     { X₁ := CofibrantObject.bifibrantResolutionObj X
@@ -78,7 +83,9 @@ private lemma isConnected_rightResolution (X : CofibrantObject C) :
   have : Nonempty ((ιCofibrantObjectLocalizerMorphism C).RightResolution X) := ⟨R₀⟩
   exact zigzag_isConnected (fun R₁ R₂ ↦ (hR₀ R₁).some.trans (hR₀ R₂).some.symm)
 
-private lemma hasRightResolutions_arrow :
+/-- Every map between cofibrant objects has a right resolution by a map between bifibrant
+objects. -/
+instance hasRightResolutions_arrow_ιCofibrantObjectLocalizerMorphism :
     (ιCofibrantObjectLocalizerMorphism C).arrow.HasRightResolutions :=
   fun f ↦ ⟨{
     X₁ := Arrow.mk (CofibrantObject.bifibrantResolutionMap f.hom)
@@ -91,10 +98,8 @@ private lemma hasRightResolutions_arrow :
 /-- The inclusion of bifibrant objects into cofibrant objects is a right derivability
 structure. -/
 instance isRightDerivabilityStructure_ιCofibrantObjectLocalizerMorphism :
-    (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure := by
-  let _ := isConnected_rightResolution (C := C)
-  let _ := hasRightResolutions_arrow (C := C)
-  exact LocalizerMorphism.IsRightDerivabilityStructure.mk' _
+    (ιCofibrantObjectLocalizerMorphism C).IsRightDerivabilityStructure :=
+  .mk' _
 
 /-- The inclusion of bifibrant objects into fibrant objects is a left derivability
 structure. -/
