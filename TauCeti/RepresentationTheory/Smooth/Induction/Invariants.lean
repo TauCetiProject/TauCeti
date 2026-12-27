@@ -54,6 +54,8 @@ invariants level by level is how exactness of induction is proved.
 * `Representation.isCompact_coindSupport_iff_finite`: for `K` compact open, a `K`-invariant
   coinduced function has compact support modulo `H` if and only if it is nonzero at only
   finitely many representatives.
+* `Representation.exists_finite_forall_apply_eq_of_mem_compactInduction`: up to the action of `H`,
+  a vector of `c-Ind_H^G σ` takes only finitely many values.
 
 ## References
 
@@ -303,6 +305,26 @@ theorem invariantsCompactInductionEquiv_symm_apply_rep (hKo : IsOpen (K : Set G)
     (q : DoubleCoset.Quotient (H : Set G) K) :
     ((σ.invariantsCompactInductionEquiv K hKo hKc hc).symm w).val.val.val (c q) = w q := by
   rw [← σ.coe_invariantsCompactInductionEquiv_apply hKo hKc hc, LinearEquiv.apply_symm_apply]
+
+/-- A vector of the compact induction takes, up to the action of `H`, only finitely many values:
+there is a finite set `s` of vectors such that every value of `f` is `σ h v` with `h : H` and
+`v ∈ s`. -/
+theorem exists_finite_forall_apply_eq_of_mem_compactInduction {f : σ.coindV H.subtype}
+    (hf : f ∈ σ.compactInduction) :
+    ∃ s : Set V, s.Finite ∧ ∀ x : G, ∃ h : H, ∃ v ∈ s, f.val x = σ h v := by
+  obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 hf
+  let K := (σ.coind H.subtype).stabilizer f
+  have hK : IsOpen (K : Set G) := mem_smoothVectors_iff.1 hs
+  have hinv : f ∈ invariants ((σ.coind H.subtype).comp K.subtype) := fun k ↦ k.property
+  refine ⟨insert 0 ((fun q ↦ f.val q.out) '' {q : DoubleCoset.Quotient (H : Set G) K |
+      f.val q.out ≠ 0}), ((σ.finite_of_isCompact_coindSupport (c := Quotient.out) hK
+    DoubleCoset.out_eq' hinv hc).image _).insert 0, fun x ↦ ?_⟩
+  obtain ⟨h, hg⟩ := exists_mk_mul_eq_of_doubleCosetMk_eq
+    (DoubleCoset.out_eq' (DoubleCoset.mk H K x))
+  refine ⟨h, _, ?_, σ.coindV_val_eq_of_mem_invariants hinv h _ hg⟩
+  by_cases h0 : f.val (DoubleCoset.mk H K x).out = 0
+  · exact .inl h0
+  · exact .inr ⟨_, h0, rfl⟩
 
 end CompactInduction
 
