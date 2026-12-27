@@ -39,8 +39,8 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 ## Main results
 
 * `TauCeti.Probability.tvDist_triangleCount_le`: the Poisson approximation;
-* `TauCeti.Probability.abs_binomialRandom_real_cliqueFree_three_sub_exp_le`: the probability that
-  `G(V, p)` has no triangle is within half the bound of `e^(-λ)`.
+* `TauCeti.Probability.abs_binomialRandom_real_setOf_cliqueFree_three_sub_exp_le`: the
+  probability that `G(V, p)` has no triangle is within half the bound of `e^(-λ)`.
 
 ## References
 
@@ -141,7 +141,7 @@ theorem tvDist_triangleCount_le {lam : ℝ≥0}
 
 /-- **The probability of no triangle.** With `λ = C(n, 3) p³`, the probability that `G(V, p)` on
 `n` vertices is triangle-free is within `(1 - e^(-λ)) (p³ + 3 (n - 3) p² (1 - p))` of `e^(-λ)`. -/
-theorem abs_binomialRandom_real_cliqueFree_three_sub_exp_le {lam : ℝ≥0}
+theorem abs_binomialRandom_real_setOf_cliqueFree_three_sub_exp_le {lam : ℝ≥0}
     (hlam : (lam : ℝ) = (Fintype.card V).choose 3 * (p : ℝ) ^ 3) :
     |G(V, p).real {G | G.CliqueFree 3} - Real.exp (-lam)| ≤
       (1 - Real.exp (-lam)) *
