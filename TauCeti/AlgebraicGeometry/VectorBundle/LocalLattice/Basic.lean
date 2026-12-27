@@ -165,6 +165,12 @@ theorem mem_range_sectionsToGenericFiber_iff (E : FiniteLocallyFreeSheaf X) (U :
     (fun V _ ↦ sectionsToGenericFiber E V) (fun x ↦ stalkToGenericFiber E x)
     (fun V _ ↦ sectionsToGenericFiber_injective E V) (stalkToGenericFiber_germ E) v
 
+/-- The generic fiber is torsion-free over the image of each stalk. -/
+instance isTorsionFree_genericFiber (E : FiniteLocallyFreeSheaf X) (x : X) :
+    Module.IsTorsionFree (X.stalkSubring x) ((genericFiber X).obj E).obj :=
+  Module.IsTorsionFree.trans_faithfulSMul (X.stalkSubring x) X.functionField
+    ((genericFiber X).obj E).obj
+
 /-- Every local lattice of a finite locally free sheaf is a full lattice in the generic fiber. -/
 instance isFullLattice_localLattice (E : FiniteLocallyFreeSheaf X) (x : X) :
     (localLattice E x).IsFullLattice X.functionField := by
@@ -383,10 +389,9 @@ theorem existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint
       ∀ p : CodimensionOnePoint X, ∀ v ∈ localLattice E (p : X),
         f.hom v ∈ localLattice F (p : X) := by
   rw [existsUnique_genericFiber_map_eq_iff_forall_point]
-  refine ⟨fun h p ↦ h p, fun h x v hv ↦ ?_⟩
-  rcases eq_or_lt_of_le (hX x) with h1 | h0
-  · exact h ⟨x, h1⟩ v hv
-  · rw [localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]; trivial
+  refine CodimensionOnePoint.forall_iff_of_coheight_le_one hX _ fun x hx v _ ↦ ?_
+  rw [localLattice_eq_top_of_coheight_eq_zero F hx]
+  exact Submodule.mem_top
 
 /-- A generic-fiber isomorphism extends uniquely to a bundle isomorphism iff it maps each local
 lattice onto the target local lattice. -/
@@ -417,13 +422,10 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint
         (localLattice E (p : X)).map (e.hom.hom.hom.restrictScalars (X.stalkSubring (p : X))) =
           localLattice F (p : X) := by
   rw [existsUnique_genericFiber_mapIso_eq_iff_forall_point]
-  refine ⟨fun h p ↦ h p, fun h x ↦ ?_⟩
-  rcases eq_or_lt_of_le (hX x) with h1 | h0
-  · exact h ⟨x, h1⟩
-  · rw [localLattice_eq_top_of_coheight_eq_zero E (Order.lt_one_iff.mp h0),
-      localLattice_eq_top_of_coheight_eq_zero F (Order.lt_one_iff.mp h0)]
-    rw [ModuleCat.fullSubcategory_map_submodule_eq_iff]
-    simp
+  refine CodimensionOnePoint.forall_iff_of_coheight_le_one hX _ fun x hx ↦ ?_
+  rw [localLattice_eq_top_of_coheight_eq_zero E hx, localLattice_eq_top_of_coheight_eq_zero F hx,
+    ModuleCat.fullSubcategory_map_submodule_eq_iff]
+  simp
 
 /-! ### Pullback of local lattices -/
 
@@ -644,6 +646,13 @@ instance isFullLattice_modifiedLattice (x : X) :
   rw [modifiedLattice_eq_modelLattice, mem_modelLattice_iff,
     ModuleCat.fullSubcategory_toLinearEquiv_symm,
     Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
+
+/-- The modified lattice is the inverse image of the target lattice. -/
+theorem modifiedLattice_eq_comap (x : X) :
+    modifiedLattice g x =
+      (F.localLattice x).comap (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  ext v
+  rw [mem_modifiedLattice_iff, Submodule.mem_comap, LinearMap.restrictScalars_apply]
 
 @[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
     modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by

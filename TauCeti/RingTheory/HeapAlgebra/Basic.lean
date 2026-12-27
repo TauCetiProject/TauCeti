@@ -354,6 +354,7 @@ theorem coe_toAlgHom (f : HeapAlgHom R A A') : ⇑f.toAlgHom = f :=
   (rfl)
 
 /-- A map of heap algebras respects the co-operations, on an element. -/
+@[simp]
 theorem map_coheap (f : HeapAlgHom R A A') (a : A) :
     map f.toAlgHom (map f.toAlgHom f.toAlgHom) (HeapAlgebra.coheap (R := R) a) =
       HeapAlgebra.coheap (R := R) (f a) :=
