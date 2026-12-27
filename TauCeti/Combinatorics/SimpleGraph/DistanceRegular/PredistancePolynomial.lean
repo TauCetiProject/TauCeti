@@ -10,6 +10,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Regular
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum.SpectralMeasure
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
+import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.DistinctEigenvalues
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.PerronFrobenius
 
 /-!
@@ -33,6 +34,9 @@ connected `k`-regular graph, `∑_(i ≤ D) p_i` equals `SimpleGraph.hoffmanPoly
 ## Main results
 
 * `SimpleGraph.predistancePolynomial_zero`: `p_0 = 1` on a nonempty graph.
+* `SimpleGraph.predistancePolynomial_eq_zero`: `p_i = 0` for `i > D`.
+* `SimpleGraph.aeval_predistancePolynomial_apply_eq_zero_of_lt_dist`: `p_i(A)` vanishes at the
+  pairs of vertices at distance more than `i`.
 * `SimpleGraph.predistancePolynomial_spec`: **the predistance polynomials** of a `k`-regular
   graph.
 * `SimpleGraph.sum_predistancePolynomial_eq_kernelPolynomial`: the partial sum of the first
@@ -117,6 +121,19 @@ theorem natDegree_predistancePolynomial_le (k : ℝ) (i : ℕ) :
     (G.predistancePolynomial k i).natDegree ≤ i := by
   rw [predistancePolynomial_def]
   exact (natDegree_C_mul_le _ _).trans (natDegree_monic G.adjSpectralMeasure i).le
+
+/-- `p_i = 0` for `i` at least the number of distinct eigenvalues, where `⟨r_i, r_i⟩ = 0`. -/
+theorem predistancePolynomial_eq_zero (k : ℝ) {i : ℕ} (hi : #G.adjSpectrum.toFinset ≤ i) :
+    G.predistancePolynomial k i = 0 := by
+  have h := (normSq_monic_eq_zero_iff G.integrable_pow_adjSpectralMeasure (n := i)).2
+    (by simpa using hi)
+  rw [predistancePolynomial_def, ← normSq_def, h, div_zero, C_0, zero_mul]
+
+/-- The entry of `p_i(A)` at a pair of vertices at distance more than `i` vanishes. -/
+theorem aeval_predistancePolynomial_apply_eq_zero_of_lt_dist (k : ℝ) {i : ℕ} {x y : V}
+    (h : i < G.dist x y) : aeval (G.adjMatrix ℝ) (G.predistancePolynomial k i) x y = 0 :=
+  G.aeval_adjMatrix_apply_eq_zero_of_natDegree_lt_dist
+    ((G.natDegree_predistancePolynomial_le k i).trans_lt h)
 
 private theorem pairing_monic_self_pos_adjSpectralMeasure {i : ℕ}
     (hi : i < #G.adjSpectrum.toFinset) :

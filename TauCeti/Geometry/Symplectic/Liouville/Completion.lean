@@ -61,6 +61,7 @@ point-set description of the end; the identification of the primitive on it with
   wherever it is defined.
 * `TauCeti.IsLiouvilleDomain.preimage_flowOf`: for a complete Liouville field, the images of a
   Liouville domain under the Liouville flow are Liouville domains.
+* `TauCeti.IsLiouvilleCompletion.finiteDimensional`: a nonempty completion is finite-dimensional.
 * `TauCeti.IsLiouvilleCompletion.existsUnique_flowOf_eq`: the cylindrical end of a completion,
   each point outside `W` lies on exactly one outgoing Liouville trajectory from `∂W`.
 * `TauCeti.IsLiouvilleCompletion.injOn_flowOf_prod_frontier`: the Liouville flow map
@@ -273,6 +274,14 @@ theorem exists_flowOf_mem (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.in
   obtain ⟨Z', hZ', -, hW⟩ := h.exists_isCompleteVectorField
   rw [h.isNondegenerate.interior_injective (hZ.trans hZ'.symm)]
   exact hW x
+
+/-- **A nonempty completion of a Liouville domain is finite-dimensional**, since the Liouville
+domain is nonempty too (`TauCeti.IsLiouvilleDomain.finiteDimensional`). -/
+theorem finiteDimensional [T2Space M] [I.Boundaryless] (h : IsLiouvilleCompletion ω α W) (x : M) :
+    FiniteDimensional ℝ E := by
+  obtain ⟨_, -, -, hW⟩ := h.exists_isCompleteVectorField
+  obtain ⟨t, ht⟩ := hW x
+  exact h.toIsLiouvilleDomain.finiteDimensional ⟨_, ht⟩
 
 variable [FiniteDimensional ℝ E] [T2Space M] [I.Boundaryless]
 

@@ -307,21 +307,21 @@ theorem tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq (he : Continuous 
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **Structures read along a loop.** Let `J_p(z, x)` be structures on the tangent spaces of `M`,
-over parameters `p ∈ C` and points `z ∈ D`, which are `C³` in the charts of `M` jointly in `(p, z)`
+over parameters `p ∈ C` and points `z ∈ D`, which are `Cⁿ` in the charts of `M` jointly in `(p, z)`
 on a set `W ⊇ C × D` and tamed by `ω` over `D`. If the structures `J_q(t)` are those of `J_{p₁}`,
-for a `p₁ ∈ C`, along a `C³` loop `c` of period one in `D`, then they are `C³` in the charts of `M`,
+for a `p₁ ∈ C`, along a `Cⁿ` loop `c` of period one in `D`, then they are `Cⁿ` in the charts of `M`,
 tamed by `ω`, and of period one. The end structures of the pair-of-pants and capping families are
 those along one circle of their end, as the chains of levels along the ends require. -/
-theorem contDiffOn_and_tames_and_periodic_of_comp (hω : ω.IsNondegenerate) {P : Type*}
-    [NormedAddCommGroup P] [NormedSpace ℝ P]
+theorem contDiffOn_and_tames_and_periodic_of_comp (hω : ω.IsNondegenerate) {n : WithTop ℕ∞}
+    {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
     {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hCW : C ×ˢ D ⊆ W)
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
+    (hJ : ∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α (uncurry J))
       (W ×ˢ (extChartAt I α).target))
     (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
-    {p₁ : P} (hp₁ : p₁ ∈ C) {c : ℝ → ℝ × ℝ} (hc : ContDiff ℝ 3 c) (hcD : ∀ t, c t ∈ D)
+    {p₁ : P} (hp₁ : p₁ ∈ C) {c : ℝ → ℝ × ℝ} (hc : ContDiff ℝ n c) (hcD : ∀ t, c t ∈ D)
     (hc₁ : Periodic c 1) (hJc : ∀ t x, J p₁ (c t) x = Jq t x) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
+    (∀ α, ContDiffOn ℝ n (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
       (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
   refine ⟨fun α ↦ ?_, fun t x ↦ hJc t x ▸ hJt p₁ hp₁ _ (hcD t) x,
     fun t ↦ funext fun x ↦ by rw [← hJc, ← hJc, hc₁]⟩

@@ -134,6 +134,18 @@ theorem riemannCurvatureNorm_shrinkingCylinderMetric (hn : 2 ≤ n) {t : ℝ} (h
     g.riemannCurvatureNorm_rescale_const (two_mul_sub_one_mul_one_sub_pos hn ht),
     ← hs, Real.sqrt_sq (g.riemannCurvatureNorm_nonneg p.1)]
 
+/-- At any two points, the full curvature norm at the earlier regular time is no larger. -/
+theorem riemannCurvatureNorm_shrinkingCylinderMetric_le_of_le (hn : 2 ≤ n)
+    {t T : ℝ} (ht : t ≤ T) (hT : T < 1) (p q : S × ℝ) :
+    (shrinkingCylinderMetric (E := E) hn t).riemannCurvatureNorm p ≤
+      (shrinkingCylinderMetric (E := E) hn T).riemannCurvatureNorm q := by
+  have hn' : 0 ≤ (n : ℝ) - 1 := sub_nonneg.mpr (by exact_mod_cast (show 1 ≤ n by omega))
+  rw [riemannCurvatureNorm_shrinkingCylinderMetric hn (ht.trans_lt hT),
+    riemannCurvatureNorm_shrinkingCylinderMetric hn hT]
+  apply mul_le_mul_of_nonneg_right _ (Real.sqrt_nonneg _)
+  exact inv_anti₀ (two_mul_sub_one_mul_one_sub_pos hn hT)
+    (mul_le_mul_of_nonneg_left (sub_le_sub_left ht 1) (mul_nonneg two_pos.le hn'))
+
 -- Use the displayed metric's smoothness instance, avoiding recursive product-instance search.
 attribute [-instance] Manifold.instIsContMDiffRiemannianBundleProd in
 /-- The Ricci tensor of the shrinking cylinder is `(n-1)g_round` on the sphere factor

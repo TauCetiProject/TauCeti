@@ -30,6 +30,10 @@ range of their sum: the range of `P + Q` is the sum of the ranges of `P` and `Q`
 are independent. This is how ranks of spectral projections add over disjoint parts of the
 spectrum. An idempotent corestricted to its range is the identity on that range.
 
+If the two composites of linear maps `x : M → N` and `y : N → M` are idempotent, then `x` and `y`
+restrict to mutually inverse isomorphisms between their ranges
+(`LinearMap.IsIdempotentElem.rangeEquivOfCompEq`).
+
 Idempotents intertwined by the maps of an exact sequence `N → M → P` cut out an exact sequence of
 ranges and an exact sequence of kernels: the range (respectively kernel) of the idempotent on `M`
 meets the kernel of `M → P` exactly in the image of the range (respectively kernel) of the
@@ -87,6 +91,8 @@ applied to endomorphism rings.
   `M ⧸ J • M`.
 * `LinearMap.IsIdempotentElem.bijOn_range_of_isNilpotent`: if `e` and `f` are idempotent with
   `f e f - f` and `e f e - e` nilpotent, `e` is a bijection from `range f` onto `range e`.
+* `LinearMap.IsIdempotentElem.rangeEquivOfCompEq`: if `y ∘ x` and `x ∘ y` are idempotent, `x`
+  restricts to an isomorphism between their ranges.
 * `LinearMap.IsIdempotentElem.rangeRestrict_coe`,
   `LinearMap.IsIdempotentElem.rangeRestrict_apply_self`: an idempotent corestricted to its range
   fixes its range and absorbs itself, `p.rangeRestrict (p y) = p.rangeRestrict y`.
@@ -202,6 +208,36 @@ theorem rangeRestrict_apply_self (hp : IsIdempotentElem p) (y : M) :
     p.rangeRestrict (p y) = p.rangeRestrict y := by
   ext
   rw [LinearMap.codRestrict_apply, LinearMap.codRestrict_apply, ← mul_apply_eq_comp, hp.eq]
+
+/-- **Ranges of the two composites of a pair of maps.** Let `x : M → N` and `y : N → M` be linear
+maps for which `y ∘ x = e` and `x ∘ y = f` are both idempotent. Then `x` restricts to an isomorphism
+from the range of `e` onto the range of `f`, whose inverse is the restriction of `y`. -/
+def rangeEquivOfCompEq {N : Type*} [AddCommMonoid N] [Module R N] {x : M →ₗ[R] N} {y : N →ₗ[R] M}
+    {e : Module.End R M} {f : Module.End R N} (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    (hyx : y ∘ₗ x = e) (hxy : x ∘ₗ y = f) : LinearMap.range e ≃ₗ[R] LinearMap.range f :=
+  .ofLinearMap
+    (x.restrict fun m hm ↦ by
+      obtain ⟨m, rfl⟩ := hm
+      exact ⟨x m, by simp [← hyx, ← hxy]⟩)
+    (y.restrict fun n hn ↦ by
+      obtain ⟨n, rfl⟩ := hn
+      exact ⟨y n, by simp [← hyx, ← hxy]⟩)
+    (LinearMap.ext fun n ↦ Subtype.ext <| by
+      simpa [← hxy] using (LinearMap.IsIdempotentElem.mem_range_iff hf).1 n.property)
+    (LinearMap.ext fun m ↦ Subtype.ext <| by
+      simpa [← hyx] using (LinearMap.IsIdempotentElem.mem_range_iff he).1 m.property)
+
+@[simp]
+theorem coe_rangeEquivOfCompEq_apply {N : Type*} [AddCommMonoid N] [Module R N] {x : M →ₗ[R] N}
+    {y : N →ₗ[R] M} {e : Module.End R M} {f : Module.End R N} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (hyx : y ∘ₗ x = e) (hxy : x ∘ₗ y = f) (m : LinearMap.range e) :
+    (rangeEquivOfCompEq he hf hyx hxy m : N) = x m := (rfl)
+
+@[simp]
+theorem rangeEquivOfCompEq_symm {N : Type*} [AddCommMonoid N] [Module R N] {x : M →ₗ[R] N}
+    {y : N →ₗ[R] M} {e : Module.End R M} {f : Module.End R N} (he : IsIdempotentElem e)
+    (hf : IsIdempotentElem f) (hyx : y ∘ₗ x = e) (hxy : x ∘ₗ y = f) :
+    (rangeEquivOfCompEq he hf hyx hxy).symm = rangeEquivOfCompEq hf he hxy hyx := (rfl)
 
 end LinearMap.IsIdempotentElem
 
