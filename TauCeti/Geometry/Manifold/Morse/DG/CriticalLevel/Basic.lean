@@ -63,7 +63,9 @@ local to a critical level: the free module over the loop chains on the critical 
 quasi-isomorphically, by their Latour cells, to the relative chains of the pulled-back path
 fibration across the level. It is a hypothesis of the theorems here, and does not depend on the
 levels used to isolate the critical one
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`).
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseCriticalLevelQuasiIso.isMorseSublevelQuasiIso`). It holds
+when the chains of the Latour cells represent their fundamental classes
+(`TauCeti.Geometry.Manifold.Morse.DG.CriticalLevel.Representing`).
 
 ## Main definitions
 
