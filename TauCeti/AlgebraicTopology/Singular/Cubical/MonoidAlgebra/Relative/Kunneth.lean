@@ -104,7 +104,7 @@ private theorem exists_isCubicalRepresentative_and_exists_differential_eq (n : �
       map_zero]
   obtain ⟨z, rfl⟩ := exists_iCycles_eq_of_cubicalChainDifferential_lof_eq_zero q hda
   refine ⟨_, _, cubicalChainPairing_id_lof G H rfl _,
-    isCubicalRepresentative_cubicalHomologyProdLeftEquiv _ hP hν rfl hc z, fun hx ↦ ?_⟩
+    isCubicalRepresentative_cubicalHomologyProdLeftEquiv hP hν rfl hc z, fun hx ↦ ?_⟩
   rw [LinearEquiv.map_eq_zero_iff, HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq
     _ (m := q + 1) (by simp)] at hx
   obtain ⟨a, ha⟩ := hx
@@ -136,7 +136,7 @@ private theorem exists_differential_eq_zero_and_isCubicalRepresentative (n : ℕ
   refine ⟨cubicalChainModuleLof F G R q (normalizedCubicalChainComplexXEquiv _ q
     (((normalizedCubicalChainComplex R).obj (TopCat.of F)).iCycles q z)), _,
     (cubicalChainModuleEquiv F G R).injective ?_, cubicalChainPairing_id_lof G H rfl _,
-    isCubicalRepresentative_cubicalHomologyProdLeftEquiv _ hP hν rfl hc z⟩
+    isCubicalRepresentative_cubicalHomologyProdLeftEquiv hP hν rfl hc z⟩
   rw [cubicalChainModuleEquiv_differential, cubicalChainModuleEquiv_lof, map_zero]
   exact cubicalChainDifferential_lof_iCycles _ _
 
