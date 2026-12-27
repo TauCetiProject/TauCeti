@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
-public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Exp.Unimodality
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Approximation.Poisson.SizeBias
@@ -61,7 +61,9 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 * `TauCeti.Probability.isBigO_tvDist_isolatedCount`: the rate `log n / n` at the threshold;
 * `TauCeti.Probability.tendsto_binomialRandom_real_setOf_isolatedCount_eq` and
   `TauCeti.Probability.tendsto_binomialRandom_real_setOf_forall_not_isIsolated`: the limit law at
-  the threshold, and the limit of the probability of no isolated vertex.
+  the threshold, and the limit of the probability of no isolated vertex;
+* `TauCeti.Probability.isBigO_binomialRandom_real_setOf_forall_not_isIsolated_sub`: the rate
+  `(log n)² / n` of this last limit when `n p = log n + c`.
 
 ## References
 
@@ -234,12 +236,6 @@ theorem tendsto_tvDist_isolatedCount {lam : ι → ℝ≥0}
 
 variable {c : ℝ}
 
-/-- At the threshold, `n p` tends to infinity. -/
-private theorem tendsto_card_mul_atTop (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
-    (h : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i - Real.log (Fintype.card (V i))) l
-      (𝓝 c)) : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l atTop := by
-  simpa using h.add_atTop (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hV))
-
 /-- **The rate of the Poisson approximation at the threshold for connectivity.** If `n → ∞` and
 `n p - log n` is bounded below, for instance because it converges, then the law of the number of
 isolated vertices of `G(V, p)` on `n` vertices is within `O(log n / n)` of the Poisson law with the
@@ -288,7 +284,9 @@ theorem tendsto_binomialRandom_real_setOf_isolatedCount_eq
       (𝓝 c)) (j : ℕ) :
     Tendsto (fun i ↦ G(V i, p i).real {G | G.isolatedCount = j}) l
       (𝓝 (Real.exp (-Real.exp (-c)) * Real.exp (-c) ^ j / j !)) := by
-  have hx := tendsto_card_mul_atTop hV h
+  have hx : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l atTop :=
+    Real.tendsto_atTop_of_isBoundedUnder_sub_log (tendsto_natCast_atTop_atTop.comp hV)
+      h.isBoundedUnder_ge
   let lam (i : ι) : ℝ≥0 :=
     ⟨Fintype.card (V i) * (1 - p i : ℝ) ^ (Fintype.card (V i) - 1),
       mul_nonneg (Nat.cast_nonneg _) (pow_nonneg (sub_nonneg.2 (unitInterval.le_one (p i))) _)⟩
@@ -321,26 +319,26 @@ theorem tendsto_binomialRandom_real_setOf_forall_not_isIsolated
       (𝓝 (Real.exp (-Real.exp (-c)))) := by
   simpa [isolatedCount_eq_zero_iff] using tendsto_binomialRandom_real_setOf_isolatedCount_eq hV h 0
 
-/-- At the time `(log n + c) / n`, the probability that the binomial random graph on `n` vertices
-has no isolated vertex differs from `exp(-e^(-c))` by `O((log n)² / n)`. -/
-theorem isBigO_binomialRandom_logTime_real_setOf_forall_not_isIsolated_sub (c : ℝ) :
-    (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 c n).real {G | ∀ v, ¬ G.IsIsolated v} -
-        Real.exp (-Real.exp (-c))) =O[atTop] fun n : ℕ ↦ Real.log n ^ 2 / n := by
-  have hlog : Tendsto (fun n : ℕ ↦ Real.log n) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+/-- **The rate for the probability of no isolated vertex at the threshold for connectivity.** If
+`n → ∞` and eventually `n p = log n + c`, then the probability that `G(V, p)` on `n` vertices has no
+isolated vertex differs from `exp(-e^(-c))` by `O((log n)² / n)`. -/
+theorem isBigO_binomialRandom_real_setOf_forall_not_isIsolated_sub
+    (hV : Tendsto (fun i ↦ Fintype.card (V i)) l atTop)
+    (h : ∀ᶠ i in l, (Fintype.card (V i) : ℝ) * p i = Real.log (Fintype.card (V i)) + c) :
+    (fun i ↦ G(V i, p i).real {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-Real.exp (-c))) =O[l]
+      fun i ↦ Real.log (Fintype.card (V i)) ^ 2 / Fintype.card (V i) := by
+  have hlog : Tendsto (fun i ↦ Real.log (Fintype.card (V i))) l atTop :=
+    Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hV)
   refine .of_bound (5 * Real.exp (-c) * 3 ^ 2) ?_
-  filter_upwards [eventually_ge_atTop 1, hlog.eventually_ge_atTop (max 1 |c|),
-    RandomGraph.eventually_natCast_mul_logTime one_pos c] with n hn hL h
-  have : NeZero n := ⟨Nat.one_le_iff_ne_zero.1 hn⟩
+  filter_upwards [hV.eventually_gt_atTop 0, hlog.eventually_ge_atTop (max 1 |c|), h]
+    with i hn hL hi
+  have : Nonempty (V i) := Fintype.card_pos_iff.1 hn
   have hL₁ := (le_max_left _ _).trans hL
   have hc := abs_le.1 ((le_max_right _ _).trans hL)
-  have hmain := abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_exp_neg_le
-    (V := Fin n) (RandomGraph.logTime 1 c n) (c := c) (by simpa using h)
-  rw [Fintype.card_fin] at hmain
   rw [Real.norm_eq_abs, Real.norm_of_nonneg (by positivity)]
   calc
-    _ ≤ _ := hmain
-    _ ≤ 5 * Real.exp (-c) * (3 * Real.log n) ^ 2 / n := by
+    _ ≤ _ := abs_binomialRandom_real_setOf_forall_not_isIsolated_sub_exp_neg_exp_neg_le (p i) hi
+    _ ≤ 5 * Real.exp (-c) * (3 * Real.log (Fintype.card (V i))) ^ 2 / Fintype.card (V i) := by
       gcongr <;> linarith
     _ = _ := by ring
 

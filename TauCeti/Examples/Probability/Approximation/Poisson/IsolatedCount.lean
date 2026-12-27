@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Approximation.Poisson.IsolatedCount
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LogTime
 
 /-!
 # Poisson approximation of the isolated-vertex count: one vertex, and the threshold
@@ -20,12 +21,13 @@ At the threshold for connectivity, the limits of
 `TauCeti.Probability.tendsto_binomialRandom_real_setOf_isolatedCount_eq` at the edge probabilities
 `log n / n` and `(log n + log 2) / n` check the sign of the constant `c`: at `c = 0` having no
 isolated vertex and having exactly one both have limiting probability `e^(-1)`, and at `c = log 2`
-having none has limiting probability `e^(-1/2)`, not `e^(-2)`.
+having none has limiting probability `e^(-1/2)`, not `e^(-2)`. At `(log n + c) / n` the error of the
+limiting probability of none is `O((log n)² / n)`.
 -/
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory unitInterval SimpleGraph TauCeti.Probability
+open Asymptotics Filter MeasureTheory ProbabilityTheory unitInterval SimpleGraph TauCeti.Probability
 open scoped Topology
 
 namespace TauCeti.Examples.PoissonIsolatedCount
@@ -44,32 +46,39 @@ theorem tvDist_isolatedCount_of_card_eq_one (hV : Fintype.card V = 1) :
     rw [Subsingleton.elim G ⊥, isolatedCount_bot, hV]
   simp [hcount, hV, poissonMeasure_real_singleton]
 
-/-- At the edge probability `(log n + c) / n`, the hypothesis `n p - log n → c` of the limit
-theorems holds. -/
-private theorem tendsto_card_mul_logTime_sub_log (c : ℝ) :
-    Tendsto (fun n : ℕ ↦ (Fintype.card (Fin n) : ℝ) * RandomGraph.logTime 1 c n -
-      Real.log (Fintype.card (Fin n))) atTop (𝓝 c) := by
-  refine tendsto_const_nhds.congr' ?_
-  filter_upwards [RandomGraph.eventually_natCast_mul_logTime one_pos c] with n hn
-  simp [hn]
-
 /-- At `c = 0`, no isolated vertex has limiting probability `e^(-1)`. -/
 example : Tendsto (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 0 n).real
     {G | ∀ v, ¬ G.IsIsolated v}) atTop (𝓝 (Real.exp (-1))) := by
   simpa using tendsto_binomialRandom_real_setOf_forall_not_isIsolated
-    (tendsto_id.congr (by simp)) (tendsto_card_mul_logTime_sub_log 0)
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 0 n) (c := 0)
+    (tendsto_id.congr (by simp))
+    (by simpa using RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log one_pos 0)
 
 /-- At `c = 0`, exactly one isolated vertex has limiting probability `e^(-1)`. -/
 example : Tendsto (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 0 n).real
     {G | G.isolatedCount = 1}) atTop (𝓝 (Real.exp (-1))) := by
   simpa using tendsto_binomialRandom_real_setOf_isolatedCount_eq
-    (tendsto_id.congr (by simp)) (tendsto_card_mul_logTime_sub_log 0) 1
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 0 n) (c := 0)
+    (tendsto_id.congr (by simp))
+    (by simpa using RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log one_pos 0) 1
 
 /-- At `c = log 2`, no isolated vertex has limiting probability `e^(-1/2)`. -/
 example : Tendsto (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 (Real.log 2) n).real
     {G | ∀ v, ¬ G.IsIsolated v}) atTop (𝓝 (Real.exp (-(1 / 2)))) := by
   have h := tendsto_binomialRandom_real_setOf_forall_not_isIsolated
-    (tendsto_id.congr (by simp)) (tendsto_card_mul_logTime_sub_log (Real.log 2))
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 (Real.log 2) n) (c := Real.log 2)
+    (tendsto_id.congr (by simp))
+    (by simpa using RandomGraph.tendsto_natCast_mul_logTime_sub_mul_log one_pos (Real.log 2))
   rwa [Real.exp_neg (Real.log 2), Real.exp_log two_pos, ← one_div] at h
+
+/-- At `p = (log n + c) / n`, the probability of no isolated vertex is within `O((log n)² / n)` of
+its limit. -/
+example (c : ℝ) : (fun n : ℕ ↦ G(Fin n, RandomGraph.logTime 1 c n).real
+    {G | ∀ v, ¬ G.IsIsolated v} - Real.exp (-Real.exp (-c))) =O[atTop]
+      fun n : ℕ ↦ Real.log n ^ 2 / n := by
+  simpa using isBigO_binomialRandom_real_setOf_forall_not_isIsolated_sub
+    (V := fun n ↦ Fin n) (p := fun n ↦ RandomGraph.logTime 1 c n)
+    (tendsto_id.congr (by simp))
+    (by simpa using RandomGraph.eventually_natCast_mul_logTime one_pos c)
 
 end TauCeti.Examples.PoissonIsolatedCount

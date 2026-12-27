@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.IsolatedCount
 import TauCeti.Analysis.SpecialFunctions.Exp.BinomialApproximation
+import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.ScaledExp
 
 /-!
@@ -52,8 +53,9 @@ theorem tendsto_integral_isolatedCount_nhds_exp_neg {c : ℝ}
     filter_upwards [hV.eventually_gt_atTop 0] with i hi
     have hi' : (0 : ℝ) < Fintype.card (V i) := Nat.cast_pos.2 hi
     rw [← mul_div_cancel₀ (exp (-(_ - _))) hi'.ne', ← exp_neg_log_add hi', add_sub_cancel]
-  have hx : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l atTop := by
-    simpa using h.add_atTop (tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop.comp hV))
+  have hx : Tendsto (fun i ↦ (Fintype.card (V i) : ℝ) * p i) l atTop :=
+    tendsto_atTop_of_isBoundedUnder_sub_log (tendsto_natCast_atTop_atTop.comp hV)
+      h.isBoundedUnder_ge
   refine (tendsto_iff_of_dist ?_).2 hlim
   refine squeeze_zero (fun _ ↦ dist_nonneg) (fun i ↦ ?_) (g := fun i ↦
     (2 * (Fintype.card (V i) * p i) + (Fintype.card (V i) * p i) ^ 2) *
