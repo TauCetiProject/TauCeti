@@ -34,10 +34,14 @@ Those fibres are fibres of a map out of `S`, so they lie in the universe of the 
 which also contains the base. The points of `S` over `b`, as points of the fibre `P b`, form the
 fibres `TauCeti.PrincipalBundle.ReductionFiber S b`, which lie in the universe of `P`, as a
 principal bundle with fibres in a prescribed universe (such as the principal bundle of a lift of an
-orthonormal frame bundle, `TauCeti.OrthonormalFrameLift`) must. Their total space is homeomorphic
-to `S` (`TauCeti.PrincipalBundle.reductionFiberHomeomorph`), and for a locally trivial reduction
-they form a principal `H`-bundle (`TauCeti.PrincipalBundle.reductionFiberBundle`,
-`TauCeti.PrincipalBundle.principalBundle_reductionFiber`).
+orthonormal frame bundle, `TauCeti.OrthonormalFrameLift`) must. Their total space is
+homeomorphic to `S` (`TauCeti.PrincipalBundle.reductionTotalSpaceHomeomorph`), and for a locally
+trivial reduction they form a principal `H`-bundle (`TauCeti.PrincipalBundle.reductionFiberBundle`,
+`TauCeti.PrincipalBundle.principalBundle_reductionFiber`). This parallels
+`TauCeti.OrthonormalFrameBundle.ReductionFiber` for sets of orthonormal frames, whose fibres are
+subtypes of `TauCeti.OrthonormalFrameBundle.Fiber` rather than of the fibres of a principal bundle,
+and whose action of `H` is an instance given by precomposition of frames rather than restricted
+from the action of `G`.
 
 ## Main definitions
 
@@ -142,20 +146,20 @@ theorem coe_reductionFiberMulAction_smul (hSH : ∀ p ∈ S, ∀ g ∈ H, op g �
 
 variable (H S) in
 /-- The total space of the fibres of the reduction is the set `S`. -/
-def reductionFiberEquiv : TotalSpace H (ReductionFiber S) ≃ S where
+def reductionTotalSpaceEquiv : TotalSpace H (ReductionFiber S) ≃ S where
   toFun p := ⟨⟨p.proj, p.snd.val⟩, p.snd.property⟩
   invFun p := ⟨(p : TotalSpace G P).proj, ⟨(p : TotalSpace G P).snd, p.property⟩⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
 @[simp]
-theorem coe_reductionFiberEquiv_apply (p : TotalSpace H (ReductionFiber S)) :
-    (reductionFiberEquiv H S p : TotalSpace G P) = ⟨p.proj, p.snd.val⟩ :=
+theorem coe_reductionTotalSpaceEquiv_apply (p : TotalSpace H (ReductionFiber S)) :
+    (reductionTotalSpaceEquiv H S p : TotalSpace G P) = ⟨p.proj, p.snd.val⟩ :=
   (rfl)
 
 @[simp]
-theorem reductionFiberEquiv_symm_apply (p : S) :
-    (reductionFiberEquiv H S).symm p =
+theorem reductionTotalSpaceEquiv_symm_apply (p : S) :
+    (reductionTotalSpaceEquiv H S).symm p =
       ⟨(p : TotalSpace G P).proj, ⟨(p : TotalSpace G P).snd, p.property⟩⟩ :=
   (rfl)
 
@@ -163,26 +167,34 @@ variable [TopologicalSpace (TotalSpace G P)]
 
 /-- The topology on the total space of the fibres of the reduction induced from the total space of
 `P`. -/
-instance instTopologicalSpaceReductionFiberTotalSpace :
+instance instTopologicalSpaceReductionTotalSpace :
     TopologicalSpace (TotalSpace H (ReductionFiber S)) :=
   .induced (fun p ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace G P)) inferInstance
 
 variable (H S) in
 /-- The total space of the fibres of the reduction is homeomorphic to `S`. -/
-def reductionFiberHomeomorph : TotalSpace H (ReductionFiber S) ≃ₜ S :=
-  (reductionFiberEquiv H S).toHomeomorphOfIsInducing <|
+def reductionTotalSpaceHomeomorph : TotalSpace H (ReductionFiber S) ≃ₜ S :=
+  (reductionTotalSpaceEquiv H S).toHomeomorphOfIsInducing <|
     Topology.IsInducing.subtypeVal.of_comp_iff.1 (Topology.IsInducing.induced _)
 
 @[simp]
-theorem coe_reductionFiberHomeomorph :
-    ⇑(reductionFiberHomeomorph H S) = reductionFiberEquiv H S :=
+theorem coe_reductionTotalSpaceHomeomorph :
+    ⇑(reductionTotalSpaceHomeomorph H S) = reductionTotalSpaceEquiv H S :=
   (rfl)
+
+variable (H S) in
+/-- **The total space of the fibres of the reduction carries the topology induced from `P`**, so
+continuity of a map into it can be tested on the underlying points of `P`. -/
+theorem isInducing_totalSpaceMk_reductionFiber_val :
+    Topology.IsInducing
+      fun p : TotalSpace H (ReductionFiber S) ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace G P) :=
+  Topology.IsInducing.induced _
 
 variable (H) in
 /-- **The inclusion of the fibres of the reduction into `P` is continuous** on total spaces. -/
 theorem continuous_totalSpaceMk_reductionFiber_val :
     Continuous fun p : TotalSpace H (ReductionFiber S) ↦ (⟨p.proj, p.snd.val⟩ : TotalSpace G P) :=
-  continuous_induced_dom
+  (isInducing_totalSpaceMk_reductionFiber_val H S).continuous
 
 variable [TopologicalSpace B] [TopologicalSpace G] [∀ b, TopologicalSpace (P b)] [FiberBundle G P]
 
@@ -190,7 +202,7 @@ variable (H S) in
 /-- Each fibre of the reduction is embedded in the total space, since each fibre of `P` is. -/
 theorem ReductionFiber.isInducing_totalSpaceMk (b : B) :
     Topology.IsInducing (TotalSpace.mk b : ReductionFiber S b → TotalSpace H (ReductionFiber S)) :=
-  (Topology.IsInducing.induced _).of_comp_iff.1
+  (isInducing_totalSpaceMk_reductionFiber_val H S).of_comp_iff.1
     ((FiberBundle.totalSpaceMk_isInducing G P b).comp Topology.IsEmbedding.subtypeVal.isInducing :
       Topology.IsInducing fun p : ReductionFiber S b ↦ (⟨b, p.val⟩ : TotalSpace G P))
 
@@ -202,7 +214,7 @@ variable (hS : IsLocallyTrivialReduction (TotalSpace.proj : TotalSpace G P → B
 the chosen trivializations as its atlas. -/
 @[instance_reducible]
 noncomputable def reductionFiberBundle : FiberBundle H (ReductionFiber S) :=
-  hS.atlas.fiberBundleOfHomeomorph (reductionFiberHomeomorph H S) (fun _ ↦ rfl)
+  hS.atlas.fiberBundleOfHomeomorph (reductionTotalSpaceHomeomorph H S) (fun _ ↦ rfl)
     (ReductionFiber.isInducing_totalSpaceMk H S)
 
 /-- **A locally trivial reduction of a principal bundle is a principal `H`-bundle** with fibres
@@ -215,7 +227,7 @@ theorem principalBundle_reductionFiber (hSH : ∀ p ∈ S, ∀ g ∈ H, op g •
   letI := reductionFiberMulAction hSH
   hS.atlas.principalBundle_of_homeomorph _ _ _
     (fun b q g ↦ Subtype.ext ((TotalSpace.smul_mk (op (g.unop : G)) b q.val).symm.trans
-      (coe_reductionMulAction_smul hSH g (reductionFiberHomeomorph H S ⟨b, q⟩)).symm))
+      (coe_reductionMulAction_smul hSH g (reductionTotalSpaceHomeomorph H S ⟨b, q⟩)).symm))
     fun t ht p hp g ↦ by
     rw [hS.atlas_charts] at ht
     obtain ⟨b, rfl⟩ := ht

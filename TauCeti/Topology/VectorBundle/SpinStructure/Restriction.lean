@@ -78,7 +78,7 @@ open Bundle CliffordAlgebra MulOpposite
 /-- The inverse `H ≅ Spinᶜ(n)` of the inclusion of `Spinᶜ(n)` onto the last-vector stabilizer
 `H ⊆ Spinᶜ(n + 1)`. -/
 local notation "σH" n =>
-  MulEquiv.toMonoidHom (ContinuousMulEquiv.toMulEquiv
+  MonoidHom.ofClass (MulEquivClass.toMulEquiv
     (ContinuousMulEquiv.symm (CliffordAlgebra.realCliffordSpinCContinuousMulEquivLastStabilizer n)))
 
 /-- The rotation homomorphism `Spinᶜ(n) → SO(n) → GL(ℝⁿ)`. -/
@@ -90,8 +90,10 @@ local notation "rotation" n =>
 
 namespace TauCeti.SpinCStructure
 
-variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+section Restrict
+
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type} [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
   {E' : X → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
   [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
@@ -132,10 +134,19 @@ bundle for the last-vector stabilizer `H ⊆ Spinᶜ(n + 1)`, together with the 
       PrincipalBundle.coe_reductionFiberMulAction_smul, unop_op, s.frameAt_smul,
       MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
       ← realCliffordSpinCInclusion_realCliffordSpinCContinuousMulEquivLastStabilizer_symm_apply n g]
-    simp only [Subgroup.coe_subtype, toSpecialOrthogonal_realCliffordSpinCInclusion_snoc]
-    rfl
+    simp only [Subgroup.coe_subtype, toSpecialOrthogonal_realCliffordSpinCInclusion_snoc,
+      MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
 
-variable [FiberBundle F E] [VectorBundle ℝ F E]
+/-- The frame of an adapted point `p` in `sectionPointsLift` is the restriction of the frame of `p`
+in `s`. -/
+@[simp]
+theorem toFrame_sectionPointsLift (s : SpinCStructure F' E' (n + 1))
+    (p : TotalSpace (realCliffordSpinCLastStabilizer n) (s.sectionPointsLift hσ hσ₁ hι).P) :
+    (s.sectionPointsLift hσ hσ₁ hι).toFrame p = OrthonormalFrameBundle.restrict ι
+      ⟨⟨p.proj, s.frameAt p.snd.val⟩, mk_frameAt_mem_sectionFrames p.snd.property⟩ :=
+  (rfl)
+
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- **The restriction of a `Spinᶜ` structure** on `E'` to a `Spinᶜ` structure on the bundle `E`
 identified by `ι` with the orthogonal complements of the unit section `σ`: the extension of the
@@ -149,6 +160,7 @@ over an adapted point `p` with frame `φ` is `v ↦ ι⁻¹ (φ (v, 0))`
 /-- **The frame of `[p, 1]` in the restriction.** For a point `p` of `s` over `x` adapted to `σ`,
 the frame of the point `[p, 1]` of the restricted structure sends `v ∈ ℝⁿ` to the vector of `E x`
 that `ι x` identifies with `φ (v, 0)`, where `φ` is the frame of `p`. -/
+@[simp]
 theorem coe_apply_frameAt_restrict_inl (s : SpinCStructure F' E' (n + 1)) {x : X} (p : s.P x)
     (hp : (⟨x, p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P) ∈ s.sectionPoints σ)
     (v : EuclideanSpace ℝ (Fin n)) :
@@ -161,9 +173,28 @@ theorem coe_apply_frameAt_restrict_inl (s : SpinCStructure F' E' (n + 1)) {x : X
   have h := ((s.restrict hσ hσ₁ hι).toFrame_mk _).symm.trans
     ((s.sectionPointsLift hσ hσ₁ hι).toFrame_extendSpinC_inl (σH n)
       (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous rfl x ⟨p, hp⟩)
+  rw [toFrame_sectionPointsLift] at h
   rw [OrthonormalFrameBundle.mk_eq_mk_iff.1 h]
   exact OrthonormalFrameBundle.coe_apply_frame_restrict_mk (F := F) ι _
     (mk_frameAt_mem_sectionFrames hp) v
+
+end Restrict
+
+/-! ### The first Chern class -/
+
+section FirstChernClass
+
+/- The first Chern class of a line bundle is defined for a base in the universe of the model fibre
+`ℂ`, so here the base is a type in the lowest universe. -/
+variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] {F' : Type*}
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] {E' : X → Type} [∀ x, NormedAddCommGroup (E' x)]
+  [∀ x, InnerProductSpace ℝ (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+  [VectorBundle ℝ F' E'] [ContinuousFiberNorm F' E'] {n : ℕ} [NeZero n] {σ : ∀ x, E' x}
+  (hσ : Continuous fun x ↦ (⟨x, σ x⟩ : TotalSpace F' E')) (hσ₁ : ∀ x, ‖σ x‖ = 1)
+  {ι : ∀ x, E x ≃ₗᵢ[ℝ] (ℝ ∙ σ x)ᗮ}
+  (hι : Topology.IsInducing fun v : TotalSpace F E ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F' E'))
 
 /-- **Restriction preserves the first Chern class**: the determinant line of the restriction of a
 `Spinᶜ` structure `s` to the orthogonal complements of a unit section is the restriction of the
@@ -183,11 +214,14 @@ theorem firstChernClass_restrict (s : SpinCStructure F' E' (n + 1)) :
   -- Both carry the determinant characters to the same character of `H`.
   have hdet : (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0) _).comp ρ =
       (spinCGroup.detContinuousMonoidHom (realCliffordForm (n + 1) 0) _).comp ι' := by
+    -- `ρ` and `ι'` are the structure literals above, whose underlying maps are these.
+    have hρ (h : realCliffordSpinCLastStabilizer n) :
+        ρ h = (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm h := rfl
+    have hι' (h : realCliffordSpinCLastStabilizer n) : ι' h = h := rfl
     refine ContinuousMonoidHom.ext fun h ↦ ?_
     simp only [ContinuousMonoidHom.comp_toFun, spinCGroup.detContinuousMonoidHom_apply]
-    rw [← det_realCliffordSpinCInclusion]
-    exact congrArg (spinCGroup.det (realCliffordForm (n + 1) 0) _)
-      (realCliffordSpinCInclusion_realCliffordSpinCContinuousMulEquivLastStabilizer_symm_apply n h)
+    rw [hρ, hι', ← det_realCliffordSpinCInclusion,
+      realCliffordSpinCInclusion_realCliffordSpinCContinuousMulEquivLastStabilizer_symm_apply]
   rw [firstChernClass_eq_characterFirstChernClass, firstChernClass_eq_characterFirstChernClass]
   -- `[p, 1] ↤ p ↦ p` compare the principal bundle `P ×_ρ Spinᶜ(n)` of the restriction, the adapted
   -- points `P` and the principal bundle of `s`, equivariantly along `ρ` and `ι'`.
@@ -201,14 +235,16 @@ theorem firstChernClass_restrict (s : SpinCStructure F' E' (n + 1)) :
         PrincipalBundle.coe_reductionFiberMulAction_smul smul_mem_sectionPoints (op g) _)
       (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _))
 
+end FirstChernClass
+
 end TauCeti.SpinCStructure
 
 namespace TauCeti.OrthonormalFrameLift
 
 open SpinCStructure
 
-variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
+variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type} [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
   {E' : X → Type} [∀ x, NormedAddCommGroup (E' x)] [∀ x, InnerProductSpace ℝ (E' x)]
   [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E'] [VectorBundle ℝ F' E']
@@ -222,17 +258,57 @@ points, `p ↦ φ p`. -/
 def Equiv.sectionPointsLift {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) :
     (s.sectionPointsLift hσ hσ₁ hι).Equiv (t.sectionPointsLift hσ hσ₁ hι) where
   toEquiv x := (φ.toEquiv x).subtypeEquiv fun p ↦ (φ.mk_mem_sectionPoints_iff p).symm
-  continuous_toFun := continuous_induced_rng.2 <| φ.continuous_toFun.comp
-    (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _)
-  continuous_invFun := continuous_induced_rng.2 <| φ.continuous_invFun.comp
-    (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _)
-  map_smul x p g := Subtype.ext (φ.map_smul x p.val g)
+  continuous_toFun :=
+    (PrincipalBundle.isInducing_totalSpaceMk_reductionFiber_val _ _).continuous_iff.2 <|
+      φ.continuous_toFun.comp (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _)
+  continuous_invFun :=
+    (PrincipalBundle.isInducing_totalSpaceMk_reductionFiber_val _ _).continuous_iff.2 <|
+      φ.continuous_invFun.comp (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _)
+  map_smul x p g :=
+    -- The action of `g ∈ H` on adapted points is by definition the action of `g` on `s.P x` and on
+    -- `t.P x` (`PrincipalBundle.coe_reductionFiberMulAction_smul`), which `φ` intertwines.
+    Subtype.ext (φ.map_smul x p.val g)
   toFrame_map x p :=
     -- Both are the restrictions of the same frame `s.frameAt p = t.frameAt (φ p)`.
     congrArg (OrthonormalFrameBundle.restrict ι)
       (Subtype.ext (congrArg (OrthonormalFrameBundle.mk x) (φ.frameAt_toEquiv p.val)))
 
-variable [FiberBundle F E] [VectorBundle ℝ F E]
+/-- The equivalence of adapted points induced by `φ` sends `p` to `φ p`. -/
+@[simp]
+theorem Equiv.coe_sectionPointsLift_toEquiv_apply {s t : SpinCStructure F' E' (n + 1)}
+    (φ : s.Equiv t) (x : X) (p : (s.sectionPointsLift hσ hσ₁ hι).P x) :
+    Subtype.val (p := fun q : t.P x ↦
+        (⟨x, q⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) t.P) ∈ t.sectionPoints σ)
+      ((φ.sectionPointsLift hσ hσ₁ hι).toEquiv x p) = φ.toEquiv x p.val :=
+  (rfl)
+
+@[simp]
+theorem Equiv.sectionPointsLift_refl (s : SpinCStructure F' E' (n + 1)) :
+    (Equiv.refl s).sectionPointsLift hσ hσ₁ hι = Equiv.refl (s.sectionPointsLift hσ hσ₁ hι) :=
+  Equiv.ext fun x p ↦ Subtype.ext <| by
+    rw [coe_sectionPointsLift_toEquiv_apply, refl_toEquiv, refl_toEquiv,
+      _root_.Equiv.refl_apply, _root_.Equiv.refl_apply]
+
+@[simp]
+theorem Equiv.sectionPointsLift_symm {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) :
+    φ.symm.sectionPointsLift hσ hσ₁ hι = (φ.sectionPointsLift hσ hσ₁ hι).symm :=
+  Equiv.ext fun x p ↦ Subtype.ext <| by
+    rw [coe_sectionPointsLift_toEquiv_apply, symm_toEquiv, symm_toEquiv]
+    refine (φ.toEquiv x).injective ?_
+    rw [_root_.Equiv.apply_symm_apply, ← coe_sectionPointsLift_toEquiv_apply hσ hσ₁ hι φ,
+      _root_.Equiv.apply_symm_apply]
+
+@[simp]
+theorem Equiv.sectionPointsLift_trans {s t u : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t)
+    (ψ : t.Equiv u) :
+    (φ.trans ψ).sectionPointsLift hσ hσ₁ hι =
+      (φ.sectionPointsLift hσ hσ₁ hι).trans (ψ.sectionPointsLift hσ hσ₁ hι) :=
+  Equiv.ext fun x p ↦ Subtype.ext <| by
+    rw [coe_sectionPointsLift_toEquiv_apply, trans_toEquiv, trans_toEquiv,
+      _root_.Equiv.trans_apply, _root_.Equiv.trans_apply, coe_sectionPointsLift_toEquiv_apply,
+      coe_sectionPointsLift_toEquiv_apply]
+
+variable [NormedAddCommGroup F] [NormedSpace ℝ F] [FiberBundle F E] [VectorBundle ℝ F E]
 
 /-- **The restriction of an equivalence of `Spinᶜ` structures**: an equivalence `s ≃ t` induces an
 equivalence of their restrictions to the orthogonal complements of `σ`, sending `[p, h]` to
@@ -242,5 +318,35 @@ def Equiv.restrict {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) :
   (φ.sectionPointsLift hσ hσ₁ hι).extend (σH n)
     (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous (ρ' := rotation n) rfl
     spinCGroup.norm_toLp_toSpecialOrthogonal_apply spinCGroup.continuous_toSpecialOrthogonal_apply
+
+/-- The restriction of an equivalence `φ` of `Spinᶜ` structures sends `[p, 1]` to `[φ p, 1]`. -/
+@[simp]
+theorem Equiv.restrict_toEquiv_inl {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) (x : X)
+    (p : (s.sectionPointsLift hσ hσ₁ hι).P x) :
+    (φ.restrict hσ hσ₁ hι).toEquiv x (PrincipalBundle.Extend.inl (σH n)
+        (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous p) =
+      PrincipalBundle.Extend.inl (σH n)
+        (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous
+        ((φ.sectionPointsLift hσ hσ₁ hι).toEquiv x p) :=
+  (φ.sectionPointsLift hσ hσ₁ hι).extend_toEquiv_inl _ _ _ _ _ x p
+
+@[simp]
+theorem Equiv.restrict_refl (s : SpinCStructure F' E' (n + 1)) :
+    (Equiv.refl s).restrict hσ hσ₁ hι = Equiv.refl (s.restrict hσ hσ₁ hι) :=
+  (congrArg (Equiv.extend _ _ _ _ _) (Equiv.sectionPointsLift_refl hσ hσ₁ hι s)).trans
+    (Equiv.extend_refl _ _ _ _ _ _)
+
+@[simp]
+theorem Equiv.restrict_symm {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) :
+    φ.symm.restrict hσ hσ₁ hι = (φ.restrict hσ hσ₁ hι).symm :=
+  (congrArg (Equiv.extend _ _ _ _ _) (φ.sectionPointsLift_symm hσ hσ₁ hι)).trans
+    (Equiv.extend_symm _ _ _ _ _ _)
+
+@[simp]
+theorem Equiv.restrict_trans {s t u : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t)
+    (ψ : t.Equiv u) :
+    (φ.trans ψ).restrict hσ hσ₁ hι = (φ.restrict hσ hσ₁ hι).trans (ψ.restrict hσ hσ₁ hι) :=
+  (congrArg (Equiv.extend _ _ _ _ _) (φ.sectionPointsLift_trans hσ hσ₁ hι ψ)).trans
+    (Equiv.extend_trans _ _ _ _ _ _ _)
 
 end TauCeti.OrthonormalFrameLift

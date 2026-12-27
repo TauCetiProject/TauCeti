@@ -38,9 +38,10 @@ corrects `p` to the adapted local section `p • g`; and the adapted points are 
 `x` (`TauCeti.PrincipalBundle.isLocallyTrivialReduction_of_forall_exists_section`).
 
 So the fibres of the adapted points form a principal bundle with that structure group
-(`TauCeti.SpinCStructure.principalBundle_sectionPoints`, by
-`TauCeti.IsLocallyTrivialReduction.principalBundle`). The frames of `W` they carry are not
-constructed here.
+(`TauCeti.PrincipalBundle.principalBundle_reductionFiber`). Together with the frames of `W` they
+carry, they are a lift of the orthonormal frame bundle of `W`
+(`TauCeti.SpinCStructure.sectionPointsLift`, in
+`TauCeti.Topology.VectorBundle.SpinStructure.Restriction`).
 
 ## Main definitions
 
@@ -53,8 +54,6 @@ constructed here.
   adapted exactly through the last-vector stabilizer.
 * `TauCeti.SpinCStructure.isLocallyTrivialReduction_sectionPoints`: for a continuous unit section
   the adapted points are locally trivial with fibre the stabilizer, equivariantly.
-* `TauCeti.SpinCStructure.principalBundle_sectionPoints`: the adapted points form a principal
-  bundle with structure group the stabilizer.
 
 ## References
 
@@ -233,24 +232,6 @@ theorem isLocallyTrivialReduction_sectionPoints
         s.sectionPoints σ := by
     rw [smul_mk_mem_sectionPoints_iff, hgu (u y) hy.2, frameAt_coords]
   exact ⟨V, hV, ⟨hx, hxU⟩, _, hτS, hτ⟩
-
-/-- **The adapted points form a principal `Spinᶜ(n)`-bundle.** For a continuous section of unit
-vectors, the fibres of the points of `s` adapted to `σ` form a principal bundle with structure group
-the last-vector stabilizer, the image of `Spinᶜ(n) ⊆ Spinᶜ(n + 1)`. -/
-theorem principalBundle_sectionPoints (hσ : Continuous fun y ↦ (⟨y, σ y⟩ : TotalSpace F E))
-    (hσ₁ : ∀ y, ‖σ y‖ = 1) :
-    letI := (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).fiberBundle
-    letI := reductionMulAction (smul_mem_sectionPoints (s := s) (σ := σ))
-    letI := MapFiber.mulAction
-      (proj := fun p : s.sectionPoints σ ↦
-        (p : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P).proj)
-      (M := (realCliffordSpinCLastStabilizer n)ᵐᵒᵖ)
-      (proj_reductionMulAction_smul (fun _ _ ↦ rfl) smul_mem_sectionPoints)
-    PrincipalBundle (realCliffordSpinCLastStabilizer n)
-      (MapFiber fun p : s.sectionPoints σ ↦
-        (p : TotalSpace (realCliffordSpinCGroupZero (n + 1)) s.P).proj) :=
-  (isLocallyTrivialReduction_sectionPoints (s := s) hσ hσ₁).principalBundle (fun _ _ ↦ rfl)
-    smul_mem_sectionPoints
 
 end Trivialization
 
