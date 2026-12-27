@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Submodule.Pointwise
 public import TauCeti.Algebra.Module.ZLattice.Determinant
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Trivial
 
 /-!
@@ -253,11 +254,10 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (L : Submo
 /-- The dual of the scaled lattice `c • L` is `c⁻¹ • L^∨`, for `c ≠ 0`. -/
 @[simp]
 theorem dual_smul {c : ℝ} (hc : c ≠ 0) : dual (c • L) = c⁻¹ • dual L := by
-  ext x
-  refine Iff.trans ?_ (Set.mem_smul_set_iff_inv_smul_mem₀ (inv_ne_zero hc) (dual L : Set E) x).symm
-  rw [inv_inv, SetLike.mem_coe]
-  simp only [mem_dual, mem_smul_pointwise_iff_exists, forall_exists_index, and_imp,
-    forall_apply_eq_imp_iff₂, real_inner_smul_left, real_inner_smul_right]
+  simpa [dual_def, Units.smul_def] using
+    LinearMap.BilinForm.dualSubmodule_units_smul (B := innerₗ E) (B' := innerₗ E)
+      (a := .mk0 c hc) (a' := .mk0 c hc)
+      (fun x y ↦ by simp [Units.smul_def]) L
 
 /-- The scaled lattice `c • L` is integral exactly when `c² ⟪x, y⟫ ∈ ℤ` for all `x, y ∈ L`. -/
 theorem isIntegral_smul_iff (c : ℝ) :

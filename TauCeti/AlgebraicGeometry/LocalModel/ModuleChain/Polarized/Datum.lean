@@ -153,24 +153,19 @@ theorem le_dual_dual (Λ : D.Lattice) : Λ ≤ D.dual (D.dual Λ) := by
   rw [← D.isAlt.neg_eq, neg_mem_iff]
   exact D.mem_dual.1 hw v hv
 
+/-- The dual of `b Λ` is `(b*)⁻¹ Λ*`. -/
+theorem dual_smul (b : D.normalizer) (Λ : D.Lattice) :
+    D.dual (b • Λ) = (star b)⁻¹ • D.dual Λ :=
+  ELDatum.Lattice.ext <|
+    LinearMap.BilinForm.dualSubmodule_units_smul (a' := star (b : Bˣ))
+      (fun v w ↦ by simp [Units.smul_def, D.form_smul_right]) Λ.toSubmodule
+
 /-- If multiplication by `b` maps `Λ` into `Λ'`, then multiplication by `b*` maps `Λ'*` into
 `Λ*`. -/
 theorem star_smul_dual_le {b : D.normalizer} {Λ Λ' : D.Lattice} (h : b • Λ ≤ Λ') :
     star b • D.dual Λ' ≤ D.dual Λ := by
-  rw [ELDatum.Lattice.smul_le_iff] at h ⊢
-  intro v hv
-  rw [mem_dual]
-  intro w hw
-  rw [coe_star_normalizer, Units.coe_star, ← D.form_smul_right]
-  exact D.mem_dual.1 hv _ (h w hw)
-
-/-- The dual of `b Λ` is `(b*)⁻¹ Λ*`. -/
-theorem dual_smul (b : D.normalizer) (Λ : D.Lattice) :
-    D.dual (b • Λ) = (star b)⁻¹ • D.dual Λ := by
-  refine le_antisymm ?_ ?_
-  · simpa using (ELDatum.Lattice.smul_le_smul_iff (star b)⁻¹).2
-      (D.star_smul_dual_le (le_refl (b • Λ)))
-  · simpa using D.star_smul_dual_le (inv_smul_smul b Λ).le
+  rw [← ELDatum.Lattice.smul_le_smul_iff (star b)⁻¹, inv_smul_smul, ← dual_smul]
+  exact D.dual_antitone h
 
 section Reflexive
 
@@ -232,12 +227,8 @@ def homothety (form : LinearMap.BilinForm K V) (hform : form.IsAlt) (hnd : form.
     obtain ⟨d, rfl⟩ := ELDatum.mem_lattices_homothety.1 hΛ'
     refine ELDatum.mem_lattices_homothety.2 ⟨d⁻¹ * c, ?_⟩
     rw [mul_smul, ← hΛ]
-    ext v
-    -- Here `Kˣ` acts on submodules through `K`, and in the lemma as a group acting on `V`. The two
-    -- actions agree by definition (`Units.smul_def`), but not syntactically.
-    refine Submodule.mem_pointwise_smul_iff_inv_smul_mem.trans ?_
-    simp [LinearMap.BilinForm.mem_dualSubmodule, Units.smul_def,
-      Submodule.mem_smul_pointwise_iff_exists]
+    exact (LinearMap.BilinForm.dualSubmodule_units_smul
+      (fun v w ↦ by simp [Units.smul_def]) Λ).symm
 
 variable {form : LinearMap.BilinForm K V} {hform : form.IsAlt} {hnd : form.Nondegenerate}
   {Λ : Submodule O V} [Λ.IsFullLattice K] {c : Kˣ} {hΛ : form.dualSubmodule Λ = c • Λ}

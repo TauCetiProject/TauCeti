@@ -15,6 +15,7 @@ public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.NumberTheory.NumberField.CMType.RealTensor
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 
 /-!
 # Polarized CM lattices
@@ -160,18 +161,10 @@ theorem traceRiemannForm_mul_inv_mul_star_inv (ξ : E) (u : Eˣ) (x y : E) :
 theorem dualSubmodule_traceRiemannForm_units_smul (ξ : E) (u : Eˣ) (I : Submodule ℤ E) :
     (traceRiemannForm (ξ * ↑u⁻¹ * star (↑u⁻¹ : E))).dualSubmodule (u • I) =
       u • (traceRiemannForm ξ).dualSubmodule I := by
-  ext x
-  rw [Submodule.mem_units_smul_iff_inv_mul_mem, LinearMap.BilinForm.mem_dualSubmodule,
-    LinearMap.BilinForm.mem_dualSubmodule]
-  constructor
-  · intro h y hy
-    have := h (u * y)
-      (Submodule.mem_units_smul_iff_inv_mul_mem.mpr (by simpa [← mul_assoc] using hy))
-    rwa [← traceRiemannForm_mul_inv_mul_star_inv ξ u, ← mul_assoc, Units.mul_inv, one_mul]
-  · intro h y hy
-    have := h _ (Submodule.mem_units_smul_iff_inv_mul_mem.mp hy)
-    rwa [← traceRiemannForm_mul_inv_mul_star_inv ξ u, ← mul_assoc, ← mul_assoc, Units.mul_inv,
-      one_mul, one_mul] at this
+  simpa using LinearMap.BilinForm.dualSubmodule_units_smul (a := u) (a' := u⁻¹)
+    (fun x y ↦ by
+      simpa [Units.smul_def, ← mul_assoc] using
+        traceRiemannForm_mul_inv_mul_star_inv ξ u (↑u⁻¹ * x) y) I
 
 /-- **The trace Riemann form of a unit is nondegenerate** on an algebra whose trace form is
 nondegenerate, such as an étale algebra over `ℚ`. -/

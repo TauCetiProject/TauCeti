@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.Module.Lattice
@@ -34,6 +35,8 @@ nondegenerate bilinear form over a fraction field.
   the ambient finite-dimensional space and lies in its own dual is finitely generated.
 
 * `LinearMap.BilinForm.dualSubmodule_anti`: dualizing reverses inclusions.
+* `LinearMap.BilinForm.dualSubmodule_units_smul`: the dual of `a L` is `a'⁻¹ L^∨` for units `a`
+  and `a'` adjoint to each other, for one form or two.
 * `LinearMap.BilinForm.dualSubmodule_neg`: the dual for `-B` is the dual for `B`.
 * `LinearMap.BilinForm.dualSubmodule_le_of_nsmul_mem`: if `L₀ ⊇ n⁻¹ L`, then the dual of `L₀` for
   `n • B` lies in the dual of `L` for `B`.
@@ -47,6 +50,7 @@ nondegenerate bilinear form over a fraction field.
 public section
 
 open Module Matrix
+open scoped Pointwise
 
 namespace LinearMap.BilinForm
 
@@ -61,6 +65,20 @@ variable [AddCommGroup V] [Module R V] [Module K V] [IsScalarTower R K V]
 theorem dualSubmodule_anti (B : LinearMap.BilinForm K V) :
     Antitone (B.dualSubmodule (R := R)) :=
   fun _ _ h _ hx y hy => hx y (h hy)
+
+/-- **Duals of scaled submodules.** Let `a` and `a'` be units of a monoid acting on `V` such that
+`B' v (a • w) = B (a' • v) w`. The dual of `a • N` for `B'` is `a'⁻¹` times the dual of `N` for `B`.
+For `B' = B` the units are adjoint to each other. -/
+theorem dualSubmodule_units_smul {A : Type*} [Monoid A] [DistribMulAction A V] [SMulCommClass A R V]
+    {B B' : LinearMap.BilinForm K V} {a a' : Aˣ} (h : ∀ v w, B' v (a • w) = B (a' • v) w)
+    (N : Submodule R V) : B'.dualSubmodule (a • N) = a'⁻¹ • B.dualSubmodule N := by
+  ext v
+  simp only [Units.smul_def, mem_dualSubmodule, Submodule.mem_smul_pointwise_iff_exists,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂] at h ⊢
+  simp only [h]
+  exact ⟨fun hv ↦ ⟨(a' : A) • v, hv, by simp [smul_smul]⟩, by
+    rintro ⟨w, hw, rfl⟩
+    simpa [smul_smul] using hw⟩
 
 /-- The dual of a submodule for `-B` is its dual for `B`, the submodule `1` of integral scalars
 being closed under negation. -/

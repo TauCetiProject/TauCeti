@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Dual.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import Mathlib.Algebra.Module.Submodule.Pointwise
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 
 /-!
 # Dual lattices under form scaling
@@ -69,16 +70,9 @@ pointwise scalar action.  The equality itself does not require nondegeneracy. -/
 theorem dualCarrier_smul {n : ℤ} (hn : n ≠ 0) (L : IntegralLattice V) :
     (n • L).dualCarrier =
       (Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn))⁻¹ • L.dualCarrier := by
-  let u : ℚˣ := Units.mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn)
-  -- Name the rational unit so the submodule action has a readable scalar.
-  change (n • L).dualCarrier = u⁻¹ • L.dualCarrier
-  ext x
-  rw [mem_dualCarrier_smul_iff]
-  -- Pointwise submodule membership reduces to Mathlib's set-action membership criterion.
-  change (n : ℚ) • x ∈ L.dualCarrier ↔ x ∈ u⁻¹ • (L.dualCarrier : Set V)
-  rw [Set.mem_smul_set_iff_inv_smul_mem]
-  simp only [inv_inv, u, Units.smul_def]
-  rfl
+  simpa [dualCarrier] using LinearMap.BilinForm.dualSubmodule_units_smul (B := L.form)
+    (B' := (n • L).form) (a := 1) (a' := .mk0 (n : ℚ) (Int.cast_ne_zero.mpr hn))
+    (fun x y ↦ by simp [Units.smul_def]) L.carrier
 
 /-- Multiplication by a nonzero integer identifies the dual carrier of the scaled form with the
 original dual carrier. -/
