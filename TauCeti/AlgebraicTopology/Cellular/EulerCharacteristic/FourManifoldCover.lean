@@ -179,7 +179,7 @@ variable {X Y E F : Type u} [TopologicalSpace X] [TopologicalSpace Y]
   {μX : ((TopCat.toSSet.obj (TopCat.of X)).homology (ModuleCat.of k k) 4 : ModuleCat k)}
   {μY : ((TopCat.toSSet.obj (TopCat.of Y)).homology (ModuleCat.of k k) 4 : ModuleCat k)}
 
-omit [ConnectedSpace Y] in
+omit [ConnectedSpace Y] [NormedAddCommGroup F] [NormedSpace ℝ F] [ChartedSpace F Y] in
 /-- **The middle Betti comparison for an actual finite cover of closed four-manifolds.**
 Euler multiplicativity and actual cap duality give this integral identity. Positivity is
 only needed for the subsequent transfer consequence, not for this identity. -/
@@ -187,7 +187,7 @@ theorem middleBetti_eq_of_isCoveringMap (hp : IsCoveringMap p)
     {d : ℕ}
     (hd : ∀ y, Nat.card ↥(p ⁻¹' {y}) = d)
     (hX : IsFundamentalClass μX) (hY : IsFundamentalClass μY)
-    (hE : finrank ℝ E = 4) (hF : finrank ℝ F = 4) :
+    (hE : finrank ℝ E = 4) :
     (bettiNumber k X 2 : ℤ) - 2 * bettiNumber k X 1 =
       d * ((bettiNumber k Y 2 : ℤ) - 2 * bettiNumber k Y 1) + 2 * ((d : ℤ) - 1) := by
   have : FiniteDimensional ℝ E := FiniteDimensional.of_finrank_pos (by omega)
@@ -211,10 +211,32 @@ theorem middleBetti_eq_of_isCoveringMap (hp : IsCoveringMap p)
     obtain ⟨x, hx⟩ := (Nat.card_pos_iff.mp (by rw [hd y]; exact hdpos)).1
     exact ⟨x, hx⟩
   have : ConnectedSpace Y := hsurj.connectedSpace hp.continuous
+  let c (y : Y) : OpenPartialHomeomorph Y E :=
+    (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hsurj y)).trans
+      (chartAt E (Function.surjInv hsurj y))
+  have hc (y : Y) : y ∈ (c y).source := by
+    have hy := Function.surjInv_eq hsurj y
+    change y ∈ (hp.isLocalHomeomorph.localInverseAt (Function.surjInv hsurj y)).source ∧
+      hp.isLocalHomeomorph.localInverseAt (Function.surjInv hsurj y) y ∈
+        (chartAt E (Function.surjInv hsurj y)).source
+    constructor
+    · simpa only [hy] using hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source
+        (x := Function.surjInv hsurj y)
+    · have hi : hp.isLocalHomeomorph.localInverseAt (Function.surjInv hsurj y) y =
+          Function.surjInv hsurj y := by
+        simpa only [hy] using hp.isLocalHomeomorph.localInverseAt_apply_self
+          (x := Function.surjInv hsurj y)
+      rw [hi]
+      exact mem_chart_source E _
+  let : ChartedSpace E Y :=
+    { atlas := Set.range c
+      chartAt := c
+      mem_chart_source := hc
+      chart_mem_atlas := fun y ↦ Set.mem_range_self y }
   have := hp.finiteCWType hfin
   have hχ := eulerChar_eq_mul_of_isCoveringMap hp hfin hd
   have hχX := hX.eulerChar_eq_two_sub_two_mul_bettiNumber_one_add_two hE
-  have hχY := hY.eulerChar_eq_two_sub_two_mul_bettiNumber_one_add_two hF
+  have hχY := hY.eulerChar_eq_two_sub_two_mul_bettiNumber_one_add_two (E := E) hE
   rw [hχX, hχY] at hχ
   nlinarith
 
