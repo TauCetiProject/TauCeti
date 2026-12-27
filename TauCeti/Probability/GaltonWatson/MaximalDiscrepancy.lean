@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.WalkRecords
 public import TauCeti.Probability.GaltonWatson.Kernel
 import TauCeti.Algebra.Order.Floor.GridComparison
 import TauCeti.Algebra.Order.Group.Finset
 import TauCeti.Probability.GaltonWatson.CriticalPGF
 import TauCeti.Probability.GaltonWatson.HeightMaximum
+import TauCeti.Probability.GaltonWatson.HeightProcess
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.ProductMeasure
@@ -29,8 +30,9 @@ The probability that `|H k - c (S k - I k)| > ε √n` for some `k ≤ A n` is, 
 small error, at most the sum of the probabilities that `|H k - c (S k - I k)| > (ε / 2) √n` over the
 vertices `k = ⌊t n⌋`, where `t` ranges over a finite set of times that does not depend on `n`. So if
 `(H - c (S - I)) / √n` tends to `0` in probability at each fixed time `t`, it does so uniformly on
-`[0, A]`. For `σ² > 0` and `c = 2 / σ²` the convergence at fixed times is proved in the first
-reference below; it is a hypothesis here.
+`[0, A]`. For `σ² > 0` and `c = 2 / σ²` the convergence at fixed times is
+`MeasureTheory.Measure.tendstoInMeasure_forestHeight_sub`, so the convergence is uniform on
+`[0, A]`.
 
 The statements hold for every measure `ν` on `ℕ`: unless `ν` is a probability measure, the product
 measure is `0` and there is nothing to prove.
@@ -52,6 +54,8 @@ In the namespace `MeasureTheory.Measure`:
   many fixed times.
 * `tendsto_infinitePi_exists_lt_abs_forestHeight_sub`: convergence at fixed times implies uniform
   convergence.
+* `tendsto_infinitePi_exists_lt_abs_forestHeight_sub_two_div_variance`: uniform convergence for
+  `σ² > 0` and `c = 2 / σ²`.
 
 ## References
 
@@ -150,10 +154,7 @@ private theorem setOf_exists_lt_abs_forestHeight_sub_subset {c A ε w : ℝ} {η
       fun m him hml ↦ by
         simpa only [Nat.add_sub_cancel' him] using (hS i (m - i) (hA i hi)
           (hl him ((Nat.cast_le.2 hml).trans h))).le
-    have hcast (k : ℕ) : (((range (k + 1)).inf' nonempty_range_add_one (forestWalk x) : ℤ) : ℝ) =
-        (range (k + 1)).inf' nonempty_range_add_one fun l ↦ (forestWalk x l : ℝ) :=
-      apply_inf'_eq_inf'_comp _ (Int.cast : ℤ → ℝ) fun _ _ ↦ Int.cast_min
-    simp only [hcast]
+    simp only [← forestWalkInf_def, intCast_forestWalkInf]
     rw [← mul_sub, abs_mul]
     refine (mul_le_mul_of_nonneg_left hR (abs_nonneg c)).trans ?_
     rw [nsmul_eq_mul, Nat.cast_ofNat, ← mul_assoc 2, ← mul_assoc]
@@ -283,5 +284,28 @@ theorem tendsto_infinitePi_exists_lt_abs_forestHeight_sub (hcrit : ν.offspringM
   rw [Set.mem_ofPred_eq, Pi.zero_apply, sub_zero, norm_div, Real.norm_eq_abs,
     Real.norm_of_nonneg hsqrt.le, le_div_iff₀ hsqrt]
   exact hx.le
+
+/-- **The height process of a critical forest is uniformly close to a multiple of the walk above its
+running minimum.** Let `x` be a sequence of independent offspring numbers of mean `1` and variance
+`σ² ∈ (0, ∞)`, let `S` be its walk, `I` the running minimum of `S` and `H` its height process. For
+all `A` and `ε > 0`, the probability that `|H k - (2 / σ²) (S k - I k)| > ε √n` for some `k ≤ A n`
+tends to `0`. The hypothesis `0 < Var` includes that the variance is finite, as the variance is `0`
+by convention otherwise. -/
+theorem tendsto_infinitePi_exists_lt_abs_forestHeight_sub_two_div_variance
+    (hcrit : ν.offspringMean = 1) (hvar : 0 < Var[fun k : ℕ ↦ (k : ℝ); ν]) (A : ℝ) {ε : ℝ}
+    (hε : 0 < ε) :
+    Tendsto (fun n : ℕ ↦ infinitePi (fun _ : ℕ ↦ ν) {x | ∃ k : ℕ, k ≤ A * n ∧ ε * √n <
+      |forestHeight x k - 2 / Var[fun k : ℕ ↦ (k : ℝ); ν] *
+        (forestWalk x k - forestWalkInf x k)|}) atTop (𝓝 0) := by
+  by_cases hprob : IsProbabilityMeasure ν
+  swap
+  · simp [TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure
+      (μ := fun _ : ℕ ↦ ν) fun h ↦ hprob (h 0)]
+  simp only [forestWalkInf_def]
+  refine tendsto_infinitePi_exists_lt_abs_forestHeight_sub hcrit
+    (memLp_two_of_variance_ne_zero .of_discrete hvar.ne') (fun t ↦ ?_) A hε
+  simp only [← forestWalkInf_def]
+  refine tendstoInMeasure_forestHeight_sub hcrit hvar (.of_bound t (.of_forall fun n ↦ ?_))
+  simpa using mod_cast Nat.floor_le (zero_le (a := t * n))
 
 end MeasureTheory.Measure
