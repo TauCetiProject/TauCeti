@@ -182,9 +182,12 @@ theorem bochnerUpperEndpoint.continuousLinearMap_ext_of_memLp [Fact (1 ≤ p)] {
   · let e : Lp X p μ →L[𝕜] bochnerUpperEndpoint 𝕜 X p μ :=
       (ContinuousLinearMap.id 𝕜 _).codRestrict _ fun f ↦
         mem_bochnerUpperEndpoint_iff.2 fun hp' ↦ absurd hp' hp
+    have he (f : Lp X p μ) : (e f : Lp X p μ) = f := ContinuousLinearMap.coe_codRestrict_apply ..
     have key : S.comp e = S'.comp e :=
-      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) hf
-    exact ContinuousLinearMap.ext fun f ↦ congr($key f)
+      Lp.continuousLinearMap_ext_of_memLp (absurd · hp) fun f hf ↦ h (e f) (by rwa [he])
+    ext f
+    have hef : e f = f := Subtype.ext (he f)
+    simpa only [ContinuousLinearMap.comp_apply, hef] using congr($key f)
 
 /-- An indicator class of a set of finite measure lies in the upper endpoint of the Bochner
 couple. -/
