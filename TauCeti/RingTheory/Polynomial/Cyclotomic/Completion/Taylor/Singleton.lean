@@ -42,8 +42,9 @@ unity in `B = ℚ(ζ_n)`, the expansion at `ζ` is an isomorphism `ℚ[q]^{n} �
 
 * `TauCeti.CycloCompletion.associated_X_taylorAt_fromPoly_cyclotomic_iff`: the Taylor expansion of
   `Φ_n` at `ζ` is `X` times a unit if and only if `Φ_n′(ζ)` is a unit.
-* `TauCeti.CycloCompletion.X_pow_dvd_taylorAt_iff`: `X ^ k` divides the Taylor expansion of an
-  element of `R[q]^S`, `n ∈ S`, if and only if `Φ_n ^ k` divides the element.
+* `TauCeti.CycloCompletion.X_pow_dvd_taylorAt_iff`: if `Φ_n` divides every polynomial vanishing at
+  `ζ` and `Φ_n′(ζ)` is a non-zero-divisor, `X ^ k` divides the Taylor expansion of an element of
+  `R[q]^S`, `n ∈ S`, if and only if `Φ_n ^ k` divides the element.
 * `TauCeti.CycloCompletion.taylorAt_singleton_injective`,
   `TauCeti.CycloCompletion.taylorAt_singleton_surjective`: the Taylor expansion of `R[q]^{n}` at
   `ζ` is injective under the hypotheses of `X_pow_dvd_taylorAt_iff`, and it is surjective if

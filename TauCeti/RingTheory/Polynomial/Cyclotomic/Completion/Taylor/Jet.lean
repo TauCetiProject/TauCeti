@@ -18,8 +18,9 @@ import TauCeti.RingTheory.Polynomial.Resultant.Basic
 
 Let `n ∈ S`, let `ζ` be a root of the cyclotomic polynomial `Φ_n` in an `R`-algebra `B`, and let
 `T x ∈ B⟦X⟧`, `X = q - ζ`, be the Taylor expansion at `ζ` of `x ∈ R[q]^S`. This file determines
-which leading terms the series `T x` have, and deduces that `T` misses even the series with the
-first-order jet `X` unless `Φ_n` is separable over `R`.
+which leading terms the series `T x` have if `Φ_n` divides every polynomial over `R` vanishing at
+`ζ`, and deduces that `T` then misses even the series with the first-order jet `X` unless `Φ_n` is
+separable over `R`.
 
 The expansion of `Φ_n ^ k * x` is divisible by `X ^ k`, with coefficient `Φ_n′(ζ) ^ k * x(ζ)` of
 `X ^ k`. Suppose that `Φ_n` divides every polynomial over `R` vanishing at `ζ`. Then an element with
@@ -27,12 +28,13 @@ value zero at `ζ` is a multiple of `Φ_n`, so the coefficient of `X` in its exp
 `Φ_n′(ζ)`. If moreover `Φ_n′(ζ)` is a non-zero-divisor, the coefficients of `X ^ k` in the
 expansions divisible by `X ^ k` are exactly the elements of `Φ_n′(ζ) ^ k R[ζ]`.
 
-In particular some expansion is `X` modulo `X ^ 2` exactly when `Φ_n′(ζ)` is invertible in `R[ζ]`,
-that is when `Φ_n` is separable over `R`. By `Polynomial.separable_cyclotomic_iff` this means that
-the primes dividing `n` are invertible in `R`, except that `2` need not be if `4 ∤ n`. So over `ℤ`,
-at every root of `Φ_n` in a ring of characteristic zero, the jet `X` is attained only for `n = 1`
-and `n = 2`, by `Φ_1 = q - 1` and `Φ_2 = q + 1`, and the Taylor expansion is not surjective for any
-`n ≥ 3`.
+If `Φ_n` divides every polynomial vanishing at `ζ`, then, whether or not `Φ_n′(ζ)` is a
+non-zero-divisor, some expansion is `X` modulo `X ^ 2` exactly when `Φ_n′(ζ)` is invertible in
+`R[ζ]`, that is when `Φ_n` is separable over `R`. By `Polynomial.separable_cyclotomic_iff` this
+means that the primes dividing `n` are invertible in `R`, except that `2` need not be if `4 ∤ n`. So
+over `ℤ`, at every root of `Φ_n` in a ring of characteristic zero, the jet `X` is attained only for
+`n = 1` and `n = 2`, by `Φ_1 = q - 1` and `Φ_2 = q + 1`, and the Taylor expansion is not surjective
+for any `n ≥ 3`.
 
 The hypothesis on the polynomials vanishing at `ζ` cannot be dropped: over `R = ℤ[i]` the polynomial
 `q - i` has the expansion `X` at the root `i` of `Φ_4`, which is not separable over `ℤ[i]`.
@@ -41,19 +43,23 @@ The hypothesis on the polynomials vanishing at `ζ` cannot be dropped: over `R =
 
 * `TauCeti.CycloCompletion.coeff_taylorAt_fromPoly_cyclotomic_pow_mul`: the coefficient of `X ^ k`
   in the expansion of `Φ_n ^ k * x` is `Φ_n′(ζ) ^ k * x(ζ)`.
-* `TauCeti.CycloCompletion.aeval_derivative_cyclotomic_dvd_coeff_one_taylorAt`: if `x(ζ) = 0`, then
-  `Φ_n′(ζ)` divides the coefficient of `X` in the expansion of `x`.
-* `TauCeti.CycloCompletion.exists_X_pow_dvd_and_coeff_taylorAt_eq_iff`: the leading coefficients in
-  degree `k` are the elements of `Φ_n′(ζ) ^ k R[ζ]`.
-* `TauCeti.CycloCompletion.exists_X_sq_dvd_taylorAt_sub_X_iff`: the jet `X` is attained if and only
-  if `Φ_n` is separable over `R`.
-* `TauCeti.CycloCompletion.taylorAt_singleton_surjective_iff`,
-  `TauCeti.CycloCompletion.taylorAt_singleton_root_bijective_iff`: the expansion of `R[q]^{n}` is
-  surjective if and only if `Φ_n` is separable and `ζ` generates `B`, and at the universal root of
-  `Φ_n` it is bijective if and only if `Φ_n` is separable.
+* `TauCeti.CycloCompletion.aeval_derivative_cyclotomic_dvd_coeff_one_taylorAt`: if `Φ_n` divides
+  every polynomial vanishing at `ζ` and `x(ζ) = 0`, then `Φ_n′(ζ)` divides the coefficient of `X` in
+  the expansion of `x`.
+* `TauCeti.CycloCompletion.exists_X_pow_dvd_and_coeff_taylorAt_eq_iff`: if `Φ_n` divides every
+  polynomial vanishing at `ζ` and `Φ_n′(ζ)` is a non-zero-divisor, the coefficients of `X ^ k` in
+  the expansions divisible by `X ^ k` are the elements of `Φ_n′(ζ) ^ k R[ζ]`.
+* `TauCeti.CycloCompletion.exists_X_sq_dvd_taylorAt_sub_X_iff`: if `Φ_n` divides every polynomial
+  vanishing at `ζ`, the jet `X` is attained if and only if `Φ_n` is separable over `R`.
+* `TauCeti.CycloCompletion.taylorAt_singleton_surjective_iff`: if `Φ_n` divides every polynomial
+  vanishing at `ζ`, the expansion of `R[q]^{n}` is surjective if and only if `Φ_n` is separable over
+  `R` and `ζ` generates `B`.
+* `TauCeti.CycloCompletion.taylorAt_singleton_root_bijective_iff`: at the universal root of `Φ_n`,
+  the expansion of `R[q]^{n}` is bijective if and only if `Φ_n` is separable over `R`.
 * `TauCeti.CycloCompletion.exists_X_sq_dvd_taylorAt_int_sub_X_iff`,
-  `TauCeti.CycloCompletion.taylorAt_int_not_surjective`: over `ℤ`, the jet `X` is attained if and
-  only if `n ≤ 2`, and the expansion is not surjective if `n ≥ 3`.
+  `TauCeti.CycloCompletion.taylorAt_int_not_surjective`: over `ℤ`, at a root in a ring of
+  characteristic zero, the jet `X` is attained if and only if `n ≤ 2`, and the expansion is not
+  surjective if `n ≥ 3`.
 
 ## References
 

@@ -13,12 +13,13 @@ import TauCeti.Data.Nat.Cast.Prime
 import TauCeti.RingTheory.Polynomial.Cyclotomic.CompNegX
 
 /-!
-# Cyclotomic polynomials over a ring in which `n` is invertible
+# Separability and roots of cyclotomic polynomials over a commutative ring
 
 Over a field, Mathlib characterises the roots of the cyclotomic polynomial `Φ_n` as the primitive
 `n`th roots of unity (`Polynomial.isRoot_cyclotomic_iff`). This file proves the analogue over an
 arbitrary commutative ring `R` in which `n` is invertible, where "primitive" has to be read
-pointwise on `Spec R`.
+pointwise on `Spec R`. It also determines, whether or not `n` is invertible in `R`, when `Φ_n` is
+separable over `R`.
 
 Write `X ^ n - 1 = Φ_n * Ψ_n` with `Ψ_n = ∏_{d ∣ n, d < n} Φ_d`
 (Mathlib's `Polynomial.eq_cyclotomic_iff`). When `n` is a unit, `X ^ n - 1` is separable,
