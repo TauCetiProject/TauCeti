@@ -85,7 +85,7 @@ theorem isobaricTwists_injective : Function.Injective (isobaricTwists (α := α)
   classical
   intro s t h
   ext ⟨a, n⟩
-  rw [← count_filterMap_snd_eq, ← count_filterMap_snd_eq]
+  rw [← count_filterMap_fst_eq_some_snd, ← count_filterMap_fst_eq_some_snd]
   congr 1
   apply eq_of_count_bind_twistString_eq
   intro k
@@ -99,7 +99,7 @@ theorem isobaricTwists_inj {s t : Multiset (α × ℕ)} :
 
 /-- Relabelling and negating the twists expands the blocks with the new labels. -/
 @[simp]
-theorem map_isobaricTwists {β : Type*} (d : α → β) (s : Multiset (α × ℕ)) :
+theorem map_prodMap_neg_isobaricTwists {β : Type*} (d : α → β) (s : Multiset (α × ℕ)) :
     (isobaricTwists s).map (Prod.map d Neg.neg) = isobaricTwists (s.map (Prod.map d id)) := by
   rw [isobaricTwists_def, isobaricTwists_def, map_bind, bind_map]
   apply Multiset.bind_congr
