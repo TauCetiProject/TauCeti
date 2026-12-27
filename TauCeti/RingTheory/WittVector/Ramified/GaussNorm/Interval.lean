@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import TauCeti.RingTheory.WittVector.Ramified.GaussNorm.Basic
 
 import Mathlib.Analysis.Convex.Segment
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # Gauss norms on ramified Witt vectors for a compact interval of exponents
@@ -41,6 +43,7 @@ power-multiplicative.
 
 * `TauCeti.RamifiedWittVector.gaussNorm_le_rpow_mul_rpow_of_add_eq_one`: log-convexity in the
   exponent.
+* `TauCeti.RamifiedWittVector.convexOn_gaussNorm`: convexity, and hence continuity, in the exponent.
 * `TauCeti.RamifiedWittVector.exists_add_eq_forall_gaussTerm_le`: every vector is the sum of one
   that is no larger at smaller exponents and one that is no larger at larger exponents.
 * `TauCeti.RamifiedWittVector.isGreatest_gaussSeminormIcc`: the seminorm for `[r, s]` is the
@@ -134,6 +137,36 @@ theorem gaussNorm_le_max_of_mem_Icc (hf : ∀ a, 0 ≤ f a) (hc : 0 ≤ c) (hr :
     (hρ : ρ ∈ Icc r s) (hxr : HasGaussNorm f c r x) (hxs : HasGaussNorm f c s x) :
     gaussNorm f c ρ x ≤ max (gaussNorm f c r x) (gaussNorm f c s x) :=
   gaussNorm_le (gaussTerm_le_max_of_mem_Icc hf hc hr hρ hxr hxs)
+
+/-- **The Gauss norm is convex in the exponent** `ρ > 0`, for a vector whose Gauss norms are all
+finite. The sign of `c` does not matter, because the terms with a negative power of `c` do not
+contribute to the supremum. In particular, the Gauss norm is continuous in the exponent
+(`ConvexOn.continuousOn`). -/
+theorem convexOn_gaussNorm (hf : ∀ a, 0 ≤ f a) (hx : ∀ ρ, 0 < ρ → HasGaussNorm f c ρ x) :
+    ConvexOn ℝ (Ioi 0) (gaussNorm f c · x) := by
+  refine ⟨convex_Ioi 0, fun r hr s hs a b ha hb hab ↦ gaussNorm_le fun n ↦ ?_⟩
+  have hG (ρ : ℝ) : 0 ≤ gaussNorm f c ρ x := gaussNorm_nonneg hf x
+  rcases lt_or_ge (c ^ n) 0 with hcn | hcn
+  · rw [gaussTerm_def]
+    exact (mul_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg (hf _) _) hcn.le).trans
+      (add_nonneg (smul_nonneg ha (hG r)) (smul_nonneg hb (hG s)))
+  have hterm : f (x.coeff n) ^ ((a • r + b • s) / (q : ℝ) ^ n) ≤
+      a * f (x.coeff n) ^ (r / (q : ℝ) ^ n) + b * f (x.coeff n) ^ (s / (q : ℝ) ^ n) := by
+    rcases (hf (x.coeff n)).eq_or_lt with h0 | h0
+    · rcases eq_or_ne ((q : ℝ) ^ n) 0 with hq | hq
+      · simp [hq, hab]
+      · rw [← h0, Real.zero_rpow (div_ne_zero (convex_Ioi (0 : ℝ) hr hs ha hb hab).ne' hq)]
+        positivity
+    · rw [add_div, smul_div_assoc, smul_div_assoc]
+      exact (convexOn_rpow_left h0).2 (mem_univ _) (mem_univ _) ha hb hab
+  calc gaussTerm f c (a • r + b • s) x n
+      ≤ a * gaussTerm f c r x n + b * gaussTerm f c s x n := by
+        simp only [gaussTerm_def]
+        exact (mul_le_mul_of_nonneg_right hterm hcn).trans_eq (by ring)
+    _ ≤ a • gaussNorm f c r x + b • gaussNorm f c s x := by
+        simp only [smul_eq_mul]
+        gcongr
+        exacts [(hx r hr).gaussTerm_le n, (hx s hs).gaussTerm_le n]
 
 end Convexity
 
