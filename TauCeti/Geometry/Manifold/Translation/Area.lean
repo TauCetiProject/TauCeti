@@ -8,6 +8,10 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Geometry.Manifold.SMulGroupoid.Measure
+public import TauCeti.Geometry.Manifold.Translation.Rotate
+-- The proof of `area_rotate` identifies the regular part of `T.rotate η` with that of `T`, by
+-- unfolding `rotate`.
+import all TauCeti.Geometry.Manifold.Translation.Rotate
 public import TauCeti.Geometry.Manifold.Translation.Surface
 public import TauCeti.MeasureTheory.Group.TypeTags
 import TauCeti.Analysis.Complex.Conformal.Area
@@ -44,6 +48,8 @@ condition that the set of cone points is null.
 * `TauCeti.TranslationSurface.measurePreserving_area`: homeomorphisms that respect the cone points
   and are translations in the translation charts preserve the flat area.
 * `TauCeti.TranslationSurface.area_ofMarkedPoints`: marked points do not change the flat area.
+* `TauCeti.TranslationSurface.area_rotate`: multiplying the charts by a unit complex number does not
+  change the flat area.
 
 ## References
 
@@ -311,6 +317,33 @@ theorem area_ofMarkedPoints [SecondCountableTopology X] [ChartedSpace ℂ X]
     exact hS.measure_zero _
   · exact atlas_ofMarkedPoints_subset_maximalAtlas S hS
       ((ofMarkedPoints S hS).mem_atlas_iff.2 (.inl ⟨_, chart_mem_atlas ℂ q, rfl⟩))
+
+/-- **Rotating a translation surface does not change the flat area.** -/
+@[simp]
+theorem area_rotate (η : Circle) : (T.rotate η).area = T.area := by
+  set R := (rotation η).toContinuousLinearEquiv.toHomeomorph
+  have hR : MeasurePreserving R := (rotation η).measurePreserving
+  -- The measure pulled back through a chart does not change if the chart is followed by `R`.
+  have hcomap (e : OpenPartialHomeomorph ↥T.conePointsᶜ ℂ) :
+      (e.trans R.toOpenPartialHomeomorph).comapMeasure volume = e.comapMeasure volume := by
+    ext s -
+    rw [OpenPartialHomeomorph.comapMeasure_apply, OpenPartialHomeomorph.comapMeasure_apply,
+      OpenPartialHomeomorph.coe_trans, image_comp, ← hR.measure_preimage_emb R.measurableEmbedding]
+    simp [preimage_image_eq _ R.injective]
+  have h (q : ↥T.conePointsᶜ) :
+      letI φ := (@chartAt ℂ _ _ _ (R.chartedSpaceComp ↥T.conePointsᶜ) q).liftOpenEmbedding
+        T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
+      (T.area.restrict φ.source).map φ = volume.restrict φ.target := by
+    rw [R.chartAt_chartedSpaceComp, ← OpenPartialHomeomorph.restrict_source_eq_comapMeasure_iff,
+      OpenPartialHomeomorph.comapMeasure_liftOpenEmbedding,
+      hcomap,
+      ← OpenPartialHomeomorph.comapMeasure_liftOpenEmbedding
+        T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal,
+      ← T.area_restrict_source ((translationGroupoid ℂ).chart_mem_maximalAtlas q)]
+    simp
+  -- By definition of `rotate`, the space `(T.rotate η).conePointsᶜ` is `T.conePointsᶜ`, with the
+  -- atlas `chartedSpaceComp` of `h`.
+  exact (eq_area (T := T.rotate η) (by simp) h).symm
 
 end TranslationSurface
 

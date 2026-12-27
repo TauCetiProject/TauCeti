@@ -65,7 +65,8 @@ private theorem notMem_singularLeaves_and_directionalFlow_eq {x : X}
   have hγ := (isCompleteVectorField_of_compactSpace hv).isMIntegralCurve_flowOf hv x
   let γ : ℝ → ↥(ofMarkedPoints S hS).conePointsᶜ := fun t ↦
     ⟨flowOf (parallelVectorField (θ : ℂ)) t x, by simpa using hx t⟩
-  have h := IsMIntegralCurve.directionalFlow_eq (T := ofMarkedPoints S hS) (θ := θ) (γ := γ)
+  have h := IsMIntegralCurve.notMem_singularLeaves_and_directionalFlow_eq
+    (T := ofMarkedPoints S hS) (θ := θ) (γ := γ)
     (isMIntegralCurve_iff_isMIntegralCurveOn.2
       (isMIntegralCurveOn_directionField_ofMarkedPoints_iff.2 (hγ.isMIntegralCurveOn univ)))
   have h0 : (γ 0 : X) = x := flowOf_zero _ x

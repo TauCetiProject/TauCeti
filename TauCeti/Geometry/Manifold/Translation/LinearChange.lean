@@ -98,8 +98,25 @@ theorem isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff {γ : ℝ �
 
 section Flow
 
-variable [HasGroupoid M (translationGroupoid E)] [T2Space M] [CompleteSpace E] [CompleteSpace E']
-  {w : E} {t : ℝ} {x : M}
+/-- If the integral curves of the field `v` are integral curves of the `C¹` field `v'`, for possibly
+different atlases of `M`, then the flow of `v'` extends the flow of `v`. -/
+private theorem mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn [T2Space M]
+    {F F' : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {_ : ChartedSpace F M} {_ : ChartedSpace F' M} [IsManifold 𝓘(ℝ, F') 1 M]
+    {v : (x : M) → TangentSpace 𝓘(ℝ, F) x} {v' : (x : M) → TangentSpace 𝓘(ℝ, F') x}
+    (hv' : ContMDiff 𝓘(ℝ, F') 𝓘(ℝ, F').tangent 1
+      (fun x ↦ (⟨x, v' x⟩ : TangentBundle 𝓘(ℝ, F') M)))
+    (h : ∀ (γ : ℝ → M) (s : Set ℝ), IsMIntegralCurveOn γ v s → IsMIntegralCurveOn γ v' s)
+    {t : ℝ} {x : M} (ht : (t, x) ∈ flowDomain v) :
+    (t, x) ∈ flowDomain v' ∧ flowOf v' t x = flowOf v t x := by
+  obtain ⟨γ, a, b, hγ, hx, h0, hab, heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.1 ht)
+  have hγ' := h γ _ hγ
+  refine ⟨mem_flowDomain.2 (hγ'.subset_maximalIntegralCurveInterval h0 hx hab), ?_⟩
+  rw [flowOf_apply, flowOf_apply, heq]
+  exact hγ'.eqOn_maximalIntegralCurve (fun _ _ ↦ hv' _) h0 hx hab
+
+variable [HasGroupoid M (translationGroupoid E)] [T2Space M] {w : E} {t : ℝ} {x : M}
 
 /-- The trajectory of `x` for the parallel vector field of `A w` and the atlas composed with `A` is
 defined at time `t` if and only if the trajectory for `w` is. -/
@@ -109,15 +126,12 @@ theorem mem_flowDomain_parallelVectorField_chartedSpaceComp_iff :
       (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x) := by
   let := A.toHomeomorph.chartedSpaceComp M
   have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
-  constructor <;> intro h
-  · exact ((isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).1
-      ((isMIntegralCurveOn_flowOf (contMDiff_parallelVectorField M (A w) 1) x).mono
-        (uIcc_subset_setOf_mem_flowDomain h))).mem_flowDomain_and_flowOf_eq
-          (contMDiff_parallelVectorField M w 1) (flowOf_zero _ x) |>.1
-  · exact ((isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2
-      ((isMIntegralCurveOn_flowOf (contMDiff_parallelVectorField M w 1) x).mono
-        (uIcc_subset_setOf_mem_flowDomain h))).mem_flowDomain_and_flowOf_eq
-          (contMDiff_parallelVectorField M (A w) 1) (flowOf_zero _ x) |>.1
+  exact ⟨fun h ↦ (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
+      (contMDiff_parallelVectorField M w 1)
+      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).1) h).1,
+    fun h ↦ (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
+      (contMDiff_parallelVectorField M (A w) 1)
+      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2) h).1⟩
 
 variable (w t x) in
 /-- The flow of the parallel vector field of `A w` for the atlas composed with `A` is the flow of
@@ -129,10 +143,9 @@ theorem flowOf_parallelVectorField_chartedSpaceComp :
   let := A.toHomeomorph.chartedSpaceComp M
   have := hasGroupoid_translationGroupoid_chartedSpaceComp M A
   by_cases h : (t, x) ∈ flowDomain (parallelVectorField w : (x : M) → TangentSpace 𝓘(ℝ, E) x)
-  · exact ((isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2
-      ((isMIntegralCurveOn_flowOf (contMDiff_parallelVectorField M w 1) x).mono
-        (uIcc_subset_setOf_mem_flowDomain h))).mem_flowDomain_and_flowOf_eq
-          (contMDiff_parallelVectorField M (A w) 1) (flowOf_zero _ x) |>.2
+  · exact (mem_flowDomain_and_flowOf_eq_of_forall_isMIntegralCurveOn
+      (contMDiff_parallelVectorField M (A w) 1)
+      (fun _ _ ↦ (isMIntegralCurveOn_parallelVectorField_chartedSpaceComp_iff A).2) h).2
   · rw [flowOf_of_notMem h,
       flowOf_of_notMem (mt (mem_flowDomain_parallelVectorField_chartedSpaceComp_iff A).1 h)]
 

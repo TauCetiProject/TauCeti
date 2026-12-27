@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Arithmetic
 public import TauCeti.Geometry.Manifold.Translation.DirectionalFlow.Leaves
 
 /-!
@@ -16,17 +15,13 @@ Let `X` be a translation surface and `θ` a direction, that is, a unit complex n
 speed: in translation charts it is `z ↦ z + t * θ`. The trajectories of these points are defined for
 all times. The points of the singular leaves, that is, the cone points and the points whose
 trajectory runs into a cone point in finite time, are fixed by convention
-(`TauCeti.TranslationSurface.directionalFlow_of_mem_singularLeaves`). With this convention `φ_θ` is
-an action of `ℝ` on `X`, and it is jointly measurable in time and position.
-
-A surface has one directional flow for each direction, so the action of `ℝ` is not an instance; it
-is the definition `TauCeti.TranslationSurface.directionalAddAction`.
+(`TauCeti.TranslationSurface.directionalFlow_of_mem_singularLeaves`). With this convention `φ_θ`
+satisfies the group law at every point of `X`, and it is jointly measurable in time and position.
 
 ## Main definitions
 
 * `TauCeti.TranslationSurface.directionalFlow`: the time-`t` map of the directional flow, a
   bijection of `X`.
-* `TauCeti.TranslationSurface.directionalAddAction`: the directional flow as an action of `ℝ`.
 
 ## Main results
 
@@ -36,13 +31,13 @@ is the definition `TauCeti.TranslationSurface.directionalAddAction`.
   flow is `z ↦ z + t * θ`.
 * `TauCeti.TranslationSurface.exists_eventually_apply_directionalFlow_eq_add`: at each time the
   flow is locally a translation.
-* `IsMIntegralCurve.directionalFlow_eq`: a straight line of direction `θ` that is defined for all
-  times is a trajectory of the directional flow.
+* `IsMIntegralCurve.notMem_singularLeaves_and_directionalFlow_eq`: a straight line of direction `θ`
+  that is defined for all times is a trajectory of the directional flow.
 * `TauCeti.TranslationSurface.directionalFlow_neg_direction`: the flow in the direction `-θ` is the
   flow in the direction `θ` run backwards.
 * `TauCeti.TranslationSurface.continuousOn_directionalFlow`: the flow is jointly continuous off the
   singular leaves.
-* `TauCeti.TranslationSurface.measurableVAdd₂_directionalAddAction`: the flow is jointly measurable.
+* `TauCeti.TranslationSurface.measurable_uncurry_directionalFlow`: the flow is jointly measurable.
 
 ## References
 
@@ -170,6 +165,7 @@ theorem range_directionalFlow {x : ↥T.conePointsᶜ} (hx : (x : X) ∉ T.singu
 variable (T θ) in
 /-- The directional flow in the direction `-θ` is the directional flow in the direction `θ` run
 backwards. -/
+@[simp]
 theorem directionalFlow_neg_direction (t : ℝ) :
     T.directionalFlow (-θ) t = T.directionalFlow θ (-t) := by
   have hS : T.singularLeaves (-θ) = T.singularLeaves θ := singularLeaves_neg
@@ -185,7 +181,8 @@ theorem directionalFlow_neg_direction (t : ℝ) :
 `γ` be an integral curve, defined for all times, of the unit vector field of direction `θ` on the
 complement of the cone points. Then its points lie on no singular leaf, and the directional flow
 moves `γ 0` to `γ t` in the time `t`. -/
-theorem _root_.IsMIntegralCurve.directionalFlow_eq {γ : ℝ → ↥T.conePointsᶜ}
+theorem _root_.IsMIntegralCurve.notMem_singularLeaves_and_directionalFlow_eq
+    {γ : ℝ → ↥T.conePointsᶜ}
     (hγ : IsMIntegralCurve γ (T.directionField θ)) :
     (γ 0 : X) ∉ T.singularLeaves θ ∧ ∀ t, T.directionalFlow θ t (γ 0) = γ t := by
   have h (t : ℝ) := (hγ.isMIntegralCurveOn (uIcc 0 t)).mem_flowDomain_and_flowOf_eq
@@ -262,25 +259,6 @@ theorem continuous_directionalFlow_apply (x : X) : Continuous fun t ↦ T.direct
 variable [MeasurableSpace X] [BorelSpace X]
 
 variable (T θ) in
-/-- The union of the singular leaves is a Borel set. -/
-theorem measurableSet_singularLeaves : MeasurableSet (T.singularLeaves θ) := by
-  have hv := T.contMDiff_directionField θ 1
-  -- Off the singular leaves, the trajectory is defined at all integer times.
-  have h : (T.singularLeaves θ)ᶜ =
-      Subtype.val '' ⋂ n : ℤ,
-        {x : ↥T.conePointsᶜ | ((n : ℝ), x) ∈ flowDomain (T.directionField θ)} := by
-    ext x
-    simp only [mem_compl_iff, notMem_singularLeaves_iff, mem_image, mem_iInter, mem_ofPred_eq,
-      Subtype.exists, exists_and_right, exists_eq_right]
-    refine exists_congr fun hx ↦ ⟨fun h n ↦ h n, fun h t ↦ ?_⟩
-    exact (ordConnected_setOf_mem_flowDomain (T.directionField θ) ⟨x, hx⟩).out (h ⌊t⌋) (h ⌈t⌉)
-      ⟨Int.floor_le t, Int.le_ceil t⟩
-  rw [← MeasurableSet.compl_iff, h]
-  exact (T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal.measurableEmbedding
-    |>.measurableSet_image).2 <| .iInter fun n ↦
-      (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).measurableSet
-
-variable (T θ) in
 /-- **The directional flow is jointly measurable** in time and position. -/
 theorem measurable_uncurry_directionalFlow :
     Measurable fun p : ℝ × X ↦ T.directionalFlow θ p.1 p.2 := by
@@ -298,37 +276,6 @@ variable (T θ) in
 @[fun_prop]
 theorem measurable_directionalFlow (t : ℝ) : Measurable (T.directionalFlow θ t) :=
   (T.measurable_uncurry_directionalFlow θ).comp measurable_prodMk_left
-
-/-! ### The action of `ℝ` -/
-
-section Action
-
-omit [MeasurableSpace X] [BorelSpace X]
-
-variable (T θ)
-
-/-- **The directional flow as an action of `ℝ`** on a translation surface: `t +ᵥ x` is the point
-`T.directionalFlow θ t x`. It depends on the direction `θ`, so it is not an instance. -/
-@[instance_reducible]
-def directionalAddAction : AddAction ℝ X where
-  vadd t x := T.directionalFlow θ t x
-  zero_vadd x := congrArg (· x) (T.directionalFlow_zero θ)
-  add_vadd s t x := congrArg (· x) (T.directionalFlow_add θ s t)
-
-/-- The action of `t` is the directional flow at time `t`. -/
-theorem directionalAddAction_vadd (t : ℝ) (x : X) :
-    letI := T.directionalAddAction θ
-    t +ᵥ x = T.directionalFlow θ t x := (rfl)
-
-end Action
-
-variable (T θ) in
-/-- The action of `ℝ` by the directional flow is jointly measurable. -/
-theorem measurableVAdd₂_directionalAddAction :
-    letI := T.directionalAddAction θ
-    MeasurableVAdd₂ ℝ X :=
-  letI := T.directionalAddAction θ
-  ⟨T.measurable_uncurry_directionalFlow θ⟩
 
 end TranslationSurface
 

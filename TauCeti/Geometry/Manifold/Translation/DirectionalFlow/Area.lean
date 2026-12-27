@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Ergodic.ConullFlow.Basic
 public import TauCeti.Geometry.Manifold.Translation.Area
 public import TauCeti.Geometry.Manifold.Translation.DirectionalFlow.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.MeasureTheory.Measure.Glue
+import TauCeti.MeasureTheory.Measure.Lebesgue.NullLine
 
 /-!
 # The directional flows preserve the flat area
@@ -19,14 +21,19 @@ so their union has area zero, and almost every point of `X` moves under the dire
 direction `θ`. At each time the flow is locally a translation in the translation charts, so it
 preserves the flat area.
 
+## Main definitions
+
+* `TauCeti.TranslationSurface.directionalConullFlow`: the directional flow as a flow defined almost
+  everywhere, which gives a measurable action of `ℝ` that preserves the flat area.
+
 ## Main results
 
 * `TauCeti.TranslationSurface.area_leaf`: leaves have area zero.
 * `TauCeti.TranslationSurface.area_singularLeaves`: the union of the singular leaves has area zero.
 * `TauCeti.TranslationSurface.measurePreserving_directionalFlow`: the directional flow preserves the
   flat area.
-* `TauCeti.TranslationSurface.vaddInvariantMeasure_directionalAddAction`: the same for the action
-  of `ℝ` given by the directional flow.
+* `TauCeti.TranslationSurface.timeMap_directionalConullFlow`: the time-`t` maps of the conull flow
+  are those of the directional flow.
 
 ## References
 
@@ -49,20 +56,6 @@ namespace TranslationSurface
 variable (T : TranslationSurface X) (θ : Circle)
 
 /-! ### Leaves are null -/
-
-/-- A real line in the complex plane has area zero. -/
-private theorem volume_range_add_mul (z w : ℂ) : volume (range fun r : ℝ ↦ z + r * w) = 0 := by
-  have hle : range (fun r : ℝ ↦ z + r * w) ⊆ (AffineSubspace.mk' z (ℝ ∙ w) : Set ℂ) := by
-    rintro _ ⟨r, rfl⟩
-    rw [SetLike.mem_coe, AffineSubspace.mem_mk', vsub_eq_sub, add_sub_cancel_left,
-      Submodule.mem_span_singleton]
-    exact ⟨r, Complex.real_smul⟩
-  refine measure_mono_null hle (Measure.addHaar_affineSubspace volume _ fun h ↦ ?_)
-  have h₁ := congrArg AffineSubspace.direction h
-  rw [AffineSubspace.direction_mk', AffineSubspace.direction_top] at h₁
-  have h₂ := finrank_span_le_card (R := ℝ) ({w} : Set ℂ)
-  rw [h₁, finrank_top, Complex.finrank_real_complex] at h₂
-  simp at h₂
 
 /-- **Leaves have area zero.** -/
 @[simp]
@@ -87,12 +80,11 @@ theorem area_leaf (x : ↥T.conePointsᶜ) : T.area (T.leaf θ x) = 0 := by
       rintro _ ⟨s, hs, rfl⟩
       exact ⟨_, (hball s hs).2, rfl⟩
     rw [T.area_apply_of_subset he hsource]
-    refine measure_mono_null ?_ (volume_range_add_mul (chartAt ℂ z z) (θ : ℂ))
+    refine measure_mono_null ?_ (volume.addHaar_range_add_smul
+      (Complex.finrank_real_complex ▸ one_lt_two) (chartAt ℂ z z) (θ : ℂ))
     rintro _ ⟨_, ⟨s, hs, rfl⟩, rfl⟩
     refine ⟨s - t, ?_⟩
     rw [OpenPartialHomeomorph.liftOpenEmbedding_apply]
-    beta_reduce
-    rw [← Complex.real_smul]
     exact ((hγ.mono fun s hs ↦ (hball s hs).1).apply_eq_add_of_mem_maximalAtlas
       (convex_ball t ε).isPreconnected he (fun s hs ↦ (hball s hs).2) (Metric.mem_ball_self hε)
       hs).symm
@@ -176,17 +168,36 @@ theorem measurePreserving_directionalFlow (t : ℝ) :
     MeasurePreserving (T.directionalFlow θ t) T.area T.area := by
   refine ⟨T.measurable_directionalFlow θ t, Measure.ext fun s hs ↦ ?_⟩
   rw [Measure.map_apply (T.measurable_directionalFlow θ t) hs,
-    ← T.area_image_directionalFlow θ (-t) hs, directionalFlow_neg, ← Equiv.image_symm_eq_preimage]
-  rfl
+    ← T.area_image_directionalFlow θ (-t) hs, directionalFlow_neg, Equiv.Perm.inv_def,
+    Equiv.image_symm_eq_preimage]
 
-/-- **The action of `ℝ` by the directional flow preserves the flat area.** -/
-theorem vaddInvariantMeasure_directionalAddAction :
-    letI := T.directionalAddAction θ
-    VAddInvariantMeasure ℝ X T.area :=
-  letI := T.directionalAddAction θ
-  ⟨fun t s hs ↦ by
-    simpa only [directionalAddAction_vadd] using
-      (T.measurePreserving_directionalFlow θ t).measure_preimage hs.nullMeasurableSet⟩
+/-- **The directional flow as a conull flow** for the flat area. It is defined on the complement of
+the singular leaves. The action of `ℝ` on the surface, its joint measurability and its invariant
+measure are given by `TauCeti.ConullFlow.toAddAction`,
+`TauCeti.ConullFlow.measurableVAdd₂_toAddAction` and
+`TauCeti.ConullFlow.vaddInvariantMeasure_toAddAction`. -/
+noncomputable def directionalConullFlow : ConullFlow T.area :=
+  .ofFamily (T.singularLeaves θ)ᶜ (T.measurableSet_singularLeaves θ).compl (by simp)
+    (fun t ↦ T.directionalFlow θ t) (T.measurable_uncurry_directionalFlow θ)
+    (T.measurePreserving_directionalFlow θ) (fun _ _ hx ↦ by simpa using hx) (fun _ _ ↦ by simp)
+    fun s t _ _ ↦ by rw [directionalFlow_add, Equiv.Perm.mul_apply]
+
+/-- The directional flow is defined off the singular leaves. -/
+@[simp]
+theorem carrier_directionalConullFlow :
+    (T.directionalConullFlow θ).carrier = (T.singularLeaves θ)ᶜ :=
+  ConullFlow.carrier_ofFamily ..
+
+/-- The time-`t` map of the directional flow as a conull flow is `T.directionalFlow θ t`, also at
+the points of the singular leaves, which both maps fix. -/
+@[simp]
+theorem timeMap_directionalConullFlow (t : ℝ) :
+    (T.directionalConullFlow θ).timeMap t = T.directionalFlow θ t := by
+  ext x
+  by_cases hx : x ∈ T.singularLeaves θ
+  · rw [ConullFlow.timeMap_of_notMem t (by simpa using hx),
+      directionalFlow_of_mem_singularLeaves hx]
+  · exact ConullFlow.timeMap_ofFamily _ _ _ _ _ _ _ _ _ t hx
 
 end TranslationSurface
 

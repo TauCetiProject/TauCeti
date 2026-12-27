@@ -8,15 +8,15 @@ module
 public import Mathlib.NumberTheory.Real.Irrational
 public import TauCeti.Examples.Geometry.Manifold.Translation.Surface
 public import TauCeti.Geometry.Manifold.Translation.DirectionalFlow.MarkedPoints
-import Mathlib.Topology.Instances.AddCircle.DenseSubgroup
+import TauCeti.Analysis.Complex.DenseLine
 
 /-!
 # Checks for directional flows
 
 On the flat torus `ℂ / L` of a lattice `L` the directional flow of direction `θ` moves the class of
-`z` to the class of `z + t * θ`. If `t * θ` lies in `L`, then the flow at time `t` is the identity,
-so all leaves of direction `θ` are closed. For a lattice that contains `1 + i`, such as `ℤ + iℤ`,
-this holds for `θ = exp (i * π / 4)` and `t = √2`.
+`z` to the class of `z + t * θ`. If `t * θ` lies in `L`, then the flow at time `t` is the identity;
+if moreover `t ≠ 0`, then all leaves of direction `θ` are closed. For a lattice that contains
+`1 + i`, such as `ℤ + iℤ`, this holds for `θ = exp (i * π / 4)` and `t = √2`.
 
 If `L` contains `ℤ + iℤ` and the slope of `θ` is irrational, then every leaf of direction `θ` is
 dense in the torus. An example is `θ = exp (i * arctan √2)`, of slope `√2`.
@@ -52,7 +52,7 @@ theorem directionalFlow_torus (θ : Circle) (t : ℝ) (z : ℂ) :
     flowOf_parallelVectorField_torus]
 
 /-- If `t * θ` lies in the lattice, then the directional flow of the torus at time `t` is the
-identity: all leaves of direction `θ` are closed. -/
+identity. -/
 theorem directionalFlow_torus_eq_one {θ : Circle} {t : ℝ} (h : t * (θ : ℂ) ∈ L) :
     (torus L).directionalFlow θ t = 1 := by
   refine Equiv.ext fun x ↦ ?_
@@ -72,53 +72,13 @@ theorem directionalFlow_torus_pi_div_four (h : 1 + Complex.I ∈ L) :
   push_cast
   linear_combination (1 + Complex.I) / 2 * h₂
 
-/-- If the slope of `θ` is irrational, then the translates of each line of direction `θ` by the
-points of `ℤ + iℤ` are dense in the plane. -/
-private theorem dense_setOf_add_mul_add_intCast {θ : Circle}
-    (hθ : Irrational ((θ : ℂ).im / (θ : ℂ).re)) (z : ℂ) :
-    Dense {w : ℂ | ∃ (t : ℝ) (m n : ℤ), w = z + t * θ + (m + n * Complex.I)} := fun w ↦ by
-  have hre : (θ : ℂ).re ≠ 0 := fun h ↦ hθ.ne_zero (by rw [h, div_zero])
-  -- The line meets the vertical line through `w` at the time `t₀`.
-  set t₀ : ℝ := (w - z).re / (θ : ℂ).re with ht₀
-  let g (u : ℝ) : ℂ := z + t₀ * θ + u * Complex.I
-  have hg : Continuous g := by fun_prop
-  have hw : g ((w - z).im - t₀ * (θ : ℂ).im) = w := by
-    apply Complex.ext
-    · simp [g, ht₀, hre]
-    · simp [g]
-  rw [← hw]
-  refine closure_mono ?_ (image_closure_subset_closure_image hg (mem_image_of_mem g
-    ((dense_addSubgroupClosure_pair_iff.2 ((div_one ((θ : ℂ).im / (θ : ℂ).re)).symm ▸ hθ)) _)))
-  rintro _ ⟨u, hu, rfl⟩
-  obtain ⟨n, m, rfl⟩ := AddSubgroup.mem_closure_pair.1 hu
-  refine ⟨t₀ + n / (θ : ℂ).re, -n, m, Complex.ext ?_ ?_⟩
-  · simp [g]
-    field_simp
-    ring
-  · simp [g]
-    ring
-
-omit [DiscreteTopology L] [IsZLattice ℝ L] in
-/-- If `L` contains `ℤ + iℤ` and the slope of `θ` is irrational, then the images in `ℂ / L` of the
-lines of direction `θ` are dense. -/
-private theorem dense_range_quotientMk_add_mul (h₁ : 1 ∈ L) (hI : Complex.I ∈ L) {θ : Circle}
-    (hθ : Irrational ((θ : ℂ).im / (θ : ℂ).re)) (z : ℂ) :
-    Dense (range fun t : ℝ ↦ (Quotient.mk _ (z + t * θ) : AddAction.orbitRel.Quotient L ℂ)) := by
-  refine (Quotient.mk_surjective.denseRange.dense_image continuous_quotient_mk'
-    (dense_setOf_add_mul_add_intCast hθ z)).mono ?_
-  rintro _ ⟨_, ⟨t, m, n, rfl⟩, rfl⟩
-  have hl : (m + n * Complex.I : ℂ) ∈ L := by
-    simpa using L.add_mem (L.smul_mem m h₁) (L.smul_mem n hI)
-  exact ⟨t, Quotient.sound (AddAction.orbitRel_apply.2
-    ⟨⟨-(m + n * Complex.I), L.neg_mem hl⟩, neg_add_cancel_comm_assoc _ _⟩)⟩
-
 /-- **Irrational directions on the flat torus.** If `L` contains `ℤ + iℤ` and the slope of `θ` is
 irrational, then every orbit of the directional flow of direction `θ` is dense. -/
 theorem dense_range_directionalFlow_torus (h₁ : 1 ∈ L) (hI : Complex.I ∈ L) {θ : Circle}
     (hθ : Irrational ((θ : ℂ).im / (θ : ℂ).re)) (x : AddAction.orbitRel.Quotient L ℂ) :
     Dense (range fun t ↦ (torus L).directionalFlow θ t x) := by
   induction x using Quotient.inductionOn with | _ z
-  simpa only [directionalFlow_torus] using dense_range_quotientMk_add_mul L h₁ hI hθ z
+  simpa only [directionalFlow_torus] using L.dense_range_quotientMk_add_mul h₁ hI hθ z
 
 /-- If `L` contains `ℤ + iℤ` and the slope of `θ` is irrational, then every leaf of direction `θ` of
 the torus is dense. -/

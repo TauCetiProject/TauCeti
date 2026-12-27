@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Circle
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import TauCeti.Geometry.Manifold.Translation.ParallelVectorField
 public import TauCeti.Geometry.Manifold.Translation.Surface
-import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
 # The leaves of a direction on a translation surface
@@ -43,6 +43,8 @@ it meets only countably many leaves in this way.
   finite time converges to a cone point.
 * `TauCeti.TranslationSurface.mem_singularLeaves_iff_exists_tendsto`: the singular leaves are the
   cone points and the leaves that run into a cone point in finite time.
+* `TauCeti.TranslationSurface.measurableSet_singularLeaves`: the union of the singular leaves is a
+  Borel set.
 * `TauCeti.TranslationSurface.exists_countable_singularLeaves_eq`: the singular leaves are the cone
   points and countably many leaves.
 
@@ -201,6 +203,26 @@ theorem singularLeaves_neg : T.singularLeaves (-θ) = T.singularLeaves θ := by
   simp only [directionField, Circle.coe_neg, mem_flowDomain_parallelVectorField_neg_iff]
   exact (Equiv.neg ℝ).exists_congr_left.trans (by simp)
 
+variable (T θ) in
+/-- The union of the singular leaves is a Borel set. -/
+theorem measurableSet_singularLeaves [MeasurableSpace X] [BorelSpace X] :
+    MeasurableSet (T.singularLeaves θ) := by
+  have hv := T.contMDiff_directionField θ 1
+  -- Off the singular leaves, the trajectory is defined at all integer times.
+  have h : (T.singularLeaves θ)ᶜ =
+      Subtype.val '' ⋂ n : ℤ,
+        {x : ↥T.conePointsᶜ | ((n : ℝ), x) ∈ flowDomain (T.directionField θ)} := by
+    ext x
+    simp only [mem_compl_iff, notMem_singularLeaves_iff, mem_image, mem_iInter, mem_ofPred_eq,
+      Subtype.exists, exists_and_right, exists_eq_right]
+    refine exists_congr fun hx ↦ ⟨fun h n ↦ h n, fun h t ↦ ?_⟩
+    exact (ordConnected_setOf_mem_flowDomain (T.directionField θ) ⟨x, hx⟩).out (h ⌊t⌋) (h ⌈t⌉)
+      ⟨Int.floor_le t, Int.le_ceil t⟩
+  rw [← MeasurableSet.compl_iff, h]
+  exact (T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal.measurableEmbedding
+    |>.measurableSet_image).2 <| .iInter fun n ↦
+      (isOpen_setOf_mem_flowDomain hv continuous_const continuous_id).measurableSet
+
 /-! ### Trajectories that end at a cone point -/
 
 /-- If the trajectory of `x` ends at time `b`, then `b` is positive and the trajectory is defined
@@ -310,7 +332,7 @@ theorem mem_singularLeaves_iff_exists_tendsto {x : ↥T.conePointsᶜ} :
 /-- **The end of a trajectory in a cone chart.** Let `φ` be a cone chart of multiplicity `k` at the
 cone point `p`. If the trajectory of `x` converges to `p` at time `b`, then `φ ^ k / k` equals
 `(t - b) * θ` along the trajectory, for the times `t` just before `b`. -/
-theorem eventually_isConeChart_pow_div_eq {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
+theorem eventually_pow_div_eq_of_isConeChart {k : ℕ} {p : X} {φ : OpenPartialHomeomorph X ℂ}
     (hφ : IsConeChart T.conePoints k p φ) {x : ↥T.conePointsᶜ} {b : ℝ}
     (hdom : ∀ᶠ t in 𝓝[<] b, (t, x) ∈ flowDomain (T.directionField θ))
     (hlim : Tendsto (fun t ↦ ((flowOf (T.directionField θ) t x : ↥T.conePointsᶜ) : X)) (𝓝[<] b)
@@ -352,8 +374,8 @@ private theorem eventually_mem_leaf_of_isConeChart {k : ℕ} {p : X} {φ : OpenP
     ∀ᶠ y : ↥T.conePointsᶜ in 𝓝 x, (∃ r : ℝ, φ y ^ k / k = r * θ) → (y : X) ∈ T.leaf θ x := by
   obtain ⟨c, hc⟩ := hφ.exists_eventuallyEq hx
   obtain ⟨r, hr⟩ := hr
-  filter_upwards [hc, eventually_exists_flowOf_parallelVectorField_eq (θ : ℂ) x]
-    with y hy hyx
+  filter_upwards [hc,
+    eventually_forall_mem_flowDomain_and_flowOf_parallelVectorField_eq (θ : ℂ) x] with y hy hyx
   rintro ⟨s, hs⟩
   have hcx : φ x ^ k / k = c + chartAt ℂ x x := hc.self_of_nhds
   have h := hyx (s - r) (by
@@ -394,7 +416,7 @@ theorem exists_countable_singularLeaves_eq :
     have hdom' : ∀ᶠ t in 𝓝[<] b, (t, x) ∈ flowDomain (T.directionField ψ) :=
       mem_of_superset (Ico_mem_nhdsLT hb₀) hdom
     obtain ⟨t, ⟨hts, ht⟩, htD⟩ :=
-      ((eventually_isConeChart_pow_div_eq (hφ ⟨p, hp⟩) hdom' hlim).and hdom').exists
+      ((eventually_pow_div_eq_of_isConeChart (hφ ⟨p, hp⟩) hdom' hlim).and hdom').exists
     have hleaf : T.leaf ψ = T.leaf θ := by
       obtain rfl | rfl := hψ
       · rfl
