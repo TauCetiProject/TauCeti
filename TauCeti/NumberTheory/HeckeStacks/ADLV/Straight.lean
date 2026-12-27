@@ -40,9 +40,9 @@ Newton point (`TauCeti.GeneralLinear.isStraight_diagonalExtendedAffineWeylGroupM
 the result follows from
 `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`.
 
-The results hold for the fraction field of the Witt vectors of an algebraically closed field, and
-for the completion `Breve E` of the maximal unramified extension of a nonarchimedean local field `E`
-of any characteristic.
+The statement about `I m I` and the nonemptiness criterion are also stated for the fraction field of
+the Witt vectors of an algebraically closed field, and for the completion `Breve E` of the maximal
+unramified extension of a nonarchimedean local field `E` of any characteristic.
 
 ## Main results
 
