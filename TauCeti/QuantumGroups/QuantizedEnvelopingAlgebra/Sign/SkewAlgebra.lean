@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.SkewMonoidAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Sign.Action
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.SignComparison
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Sign.Comparison
 
 /-!
 # Sign operators in the skew group algebra
