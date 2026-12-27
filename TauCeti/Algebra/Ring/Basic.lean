@@ -7,9 +7,10 @@ module
 
 public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Algebra.Ring.Defs
+import Mathlib.Algebra.Ring.Basic
 
 /-!
-# Elementary identities in semirings
+# Elementary identities in semirings and rings
 
 In a semiring, `4 ^ n = 2 ^ (2 * n)`.
 
@@ -19,6 +20,7 @@ product vanishes, and the sums force the other entries.
 
 ## Main results
 
+* `TauCeti.pow_succ_sub_pow_succ` expands a difference of powers in any ring.
 * `TauCeti.four_pow_eq_two_pow_two_mul`: `4 ^ n = 2 ^ (2 * n)`.
 * `TauCeti.eq_one_and_eq_zero_or_eq_zero_and_eq_one_of_mul_eq_zero`: the two solutions above.
 -/
@@ -26,6 +28,11 @@ product vanishes, and the sums force the other entries.
 public section
 
 namespace TauCeti
+
+/-- Expand a difference of powers recursively without assuming commutativity. -/
+theorem pow_succ_sub_pow_succ {R : Type*} [Ring R] (p q : R) (s : ℕ) :
+    p ^ (s + 1) - q ^ (s + 1) = p ^ s * (p - q) + (p ^ s - q ^ s) * q := by
+  rw [mul_sub, sub_mul, pow_succ, pow_succ q, sub_add_sub_cancel]
 
 /-- A power of `4` is the power of `2` with twice the exponent. -/
 theorem four_pow_eq_two_pow_two_mul {R : Type*} [Semiring R] (n : ℕ) :

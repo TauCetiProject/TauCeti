@@ -10,7 +10,10 @@ public import TauCeti.Algebra.Polynomial.Degree.PrimeQuotient
 import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
-# Right cancellation and compositional inverses
+# Degree bounds, right cancellation and compositional inverses
+
+Over any semiring, composition on the right by a nonconstant polynomial preserves strict
+degree bounds after scaling by the degree of that polynomial.
 
 Over a domain, the degree of a composition is the product of the degrees
 (`Polynomial.natDegree_comp`), so two polynomials with `p.comp q = X` both have degree one. Over
@@ -34,6 +37,8 @@ compositional inverse.
 
 ## Main results
 
+* `Polynomial.degree_comp_lt` gives `deg (p ∘ q) < k * deg q` when `deg p < k` and `q` is
+  nonconstant.
 * `Polynomial.natDegree_map_mk_eq_one_of_comp_eq_X`: over any commutative ring, `p.comp q = X`
   forces both `p` and `q` to have degree one modulo every prime ideal.
 * `Polynomial.isNilpotent_coeff_of_comp_eq_X`: over any commutative ring, the coefficients of

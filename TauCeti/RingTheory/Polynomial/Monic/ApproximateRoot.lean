@@ -6,7 +6,9 @@ Authors: Bastiaan Braams, Claude
 module
 
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
+import TauCeti.Algebra.Polynomial.Degree.Comp
 import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
+import TauCeti.Algebra.Polynomial.Degree.Operations
 
 /-!
 # Approximate roots of monic polynomials
@@ -20,6 +22,10 @@ polynomial `C` of degree `m` whose `r`-th power agrees with `A` in all degrees a
 
 * `Polynomial.IsMonicOfDegree.exists_degree_sub_pow_lt`: existence, for `r` invertible.
 * `Polynomial.IsMonicOfDegree.eq_of_degree_sub_pow_lt`: uniqueness, for `r` not a zero divisor.
+
+* `Polynomial.IsMonicOfDegree.exists_comp_isMonicOfDegree_degree_sub_pow_lt` shows that an
+  approximate root of a composite retains its right component when its degree is divisible by
+  the degree of that component.
 
 ## References
 
@@ -90,5 +96,27 @@ theorem IsMonicOfDegree.eq_of_degree_sub_pow_lt {A C D : R[X]} {r m : ℕ}
   apply hC.eq_of_degree_pow_sub_pow_lt hD hr
   rw [← sub_sub_sub_cancel_left _ _ A]
   exact (degree_sub_le _ _).trans_lt (max_lt hAD hAC)
+
+/-- If `Q = U ∘ G` is monic of degree `L * r`, `G` is monic of degree dividing `L` and `r` is
+invertible, then the approximate `r`-th root of `Q` has the form `C ∘ G`. -/
+theorem IsMonicOfDegree.exists_comp_isMonicOfDegree_degree_sub_pow_lt
+    {S : Type*} [CommRing S] {G U Q : S[X]} {n L r : ℕ}
+    (hG : G.IsMonicOfDegree n) (hnL : n ∣ L) (hU : Q = U.comp G)
+    (hQ : Q.IsMonicOfDegree (L * r)) (hr : IsUnit (r : S)) :
+    ∃ C : S[X], (C.comp G).IsMonicOfDegree L ∧ (Q - C.comp G ^ r).degree < ↑(L * (r - 1)) := by
+  obtain ⟨μ, rfl⟩ := hnL
+  by_cases hn : n = 0
+  · subst n
+    simp only [zero_mul, isMonicOfDegree_zero_iff] at hQ ⊢
+    exact ⟨1, by simp [hQ]⟩
+  have : Nontrivial S := by
+    by_contra! h
+    exact hn (hG.natDegree_eq.symm.trans (by rw [Subsingleton.elim G 0, natDegree_zero]))
+  have hUm : U.IsMonicOfDegree (r * μ) :=
+    .of_comp hn (by rw [← hU, show r * μ * n = n * μ * r by ring]; exact hQ) hG
+  obtain ⟨C, hC, hUC⟩ := hUm.exists_degree_sub_pow_lt hr
+  have hCG := degree_comp_lt hUC (hG.natDegree_eq.trans_ne hn)
+  rw [sub_comp, pow_comp, hG.natDegree_eq, ← hU, mul_right_comm, mul_comm μ n] at hCG
+  exact ⟨C, mul_comm μ n ▸ hC.comp hn hG, hCG⟩
 
 end Polynomial

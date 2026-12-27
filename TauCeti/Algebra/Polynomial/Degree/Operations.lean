@@ -12,10 +12,14 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Algebra.Polynomial.Degree.Domain
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Polynomial.Monic
+import TauCeti.Algebra.Ring.Basic
 import TauCeti.Algebra.Ring.IsFormallyReal
 
 /-!
 # Degrees of polynomial sums and products
+
+`Polynomial.natDegree_pow_sub_pow_le` bounds the degree of `p ^ r - q ^ r` in terms of the
+degrees of `p`, `q` and their difference.
 
 Mathlib's `Polynomial.degree_mul_le` bounds the degree of a product by the sum of the degrees.
 This file records the strict form with one factor of degree below a natural number `a` and the
@@ -60,6 +64,28 @@ the same degree `n` has degree `n` when the leading coefficients do not cancel.
 -/
 
 public section
+
+namespace Polynomial
+
+/-- If `p` and `q` have degree at most `m` and `deg (p - q) ≤ d`, then `p ^ r - q ^ r` has
+degree at most `m * (r - 1) + d`. -/
+theorem natDegree_pow_sub_pow_le {R : Type*} [Ring R] {p q : R[X]} {m d : ℕ}
+    (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ m) (hd : (p - q).natDegree ≤ d) (r : ℕ) :
+    (p ^ r - q ^ r).natDegree ≤ m * (r - 1) + d := by
+  rcases r with _ | s
+  · simp
+  rw [Nat.add_sub_cancel]
+  induction s with
+  | zero => simpa using hd
+  | succ s ih =>
+    rw [TauCeti.pow_succ_sub_pow_succ]
+    apply natDegree_add_le_of_degree_le
+    · rw [mul_comm m]
+      exact natDegree_mul_le_of_le (natDegree_pow_le_of_le _ hp) hd
+    · rw [mul_add, mul_one, add_right_comm]
+      exact natDegree_mul_le_of_le ih hq
+
+end Polynomial
 
 namespace TauCeti
 

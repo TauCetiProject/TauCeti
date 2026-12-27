@@ -7,8 +7,6 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.FieldTheory.Relrank
-import TauCeti.Algebra.Polynomial.Degree.Comp
-import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.FieldTheory.RatFunc.Polynomial.Luroth
 import TauCeti.RingTheory.Polynomial.Monic.ApproximateRoot
 
@@ -47,21 +45,6 @@ namespace TauCeti.RatFunc
 
 variable {F : Type*} [Field F]
 
-/-- One side of the construction: let `G'` be monic of degree `n ≠ 0` with `n ∣ L`, and let
-`Q = U ∘ G'` be monic of degree `L * r` with `r` not zero in `F`. Then the approximate `r`-th root
-of `Q` is `C ∘ G'` for a polynomial `C`, so it lies in `F(G')`. -/
-private theorem exists_comp_isMonicOfDegree_degree_sub_pow_lt {G' U Q : F[X]} {n L r : ℕ}
-    (hG : G'.IsMonicOfDegree n) (hn : n ≠ 0) (hnL : n ∣ L) (hU : Q = U.comp G')
-    (hQ : Q.IsMonicOfDegree (L * r)) (hr : (r : F) ≠ 0) :
-    ∃ C : F[X], (C.comp G').IsMonicOfDegree L ∧ (Q - C.comp G' ^ r).degree < ↑(L * (r - 1)) := by
-  obtain ⟨μ, rfl⟩ := hnL
-  have hUm : U.IsMonicOfDegree (r * μ) :=
-    .of_comp hn (by rw [← hU, show r * μ * n = n * μ * r by ring]; exact hQ) hG
-  obtain ⟨C, hC, hUC⟩ := hUm.exists_degree_sub_pow_lt hr.isUnit
-  have hCG := degree_comp_lt hUC (hG.natDegree_eq.trans_ne hn)
-  rw [sub_comp, pow_comp, hG.natDegree_eq, ← hU, mul_right_comm, mul_comm μ n] at hCG
-  exact ⟨C, mul_comm μ n ▸ hC.comp hn hG, hCG⟩
-
 /-- If `F(G) ∩ F(H)` contains a polynomial `A` whose degree is not zero in `F`, then it contains a
 polynomial of degree `lcm(deg G, deg H)`. -/
 private theorem exists_mem_inf_natDegree_eq_lcm {G H A : F[X]}
@@ -74,12 +57,10 @@ private theorem exists_mem_inf_natDegree_eq_lcm {G H A : F[X]}
   have hGA := natDegree_dvd_of_mem_adjoin hmem.1
   have hHA := natDegree_dvd_of_mem_adjoin hmem.2
   have hA0 : A.natDegree ≠ 0 := fun h ↦ hA (by rw [h, Nat.cast_zero])
-  have hn := ne_zero_of_dvd_ne_zero hA0 hGA
-  have hm := ne_zero_of_dvd_ne_zero hA0 hHA
   -- All three polynomials may be assumed monic.
-  obtain ⟨G', hG, hGG'⟩ := exists_isMonicOfDegree_adjoin_eq G
-  obtain ⟨H', hH, hHH'⟩ := exists_isMonicOfDegree_adjoin_eq H
-  obtain ⟨Q, hQ, hQA⟩ := exists_isMonicOfDegree_adjoin_eq A
+  obtain ⟨G', hG, hGG'⟩ := G.exists_isMonicOfDegree_adjoin_eq
+  obtain ⟨H', hH, hHH'⟩ := H.exists_isMonicOfDegree_adjoin_eq
+  obtain ⟨Q, hQ, hQA⟩ := A.exists_isMonicOfDegree_adjoin_eq
   rw [← adjoin_simple_le_iff, ← hQA, ← hGG', ← hHH', adjoin_simple_le_iff] at hmem
   rw [← hGG', ← hHH']
   obtain ⟨U, hU⟩ := (mem_adjoin_polynomial_iff G' Q).1 hmem.1
@@ -90,9 +71,11 @@ private theorem exists_mem_inf_natDegree_eq_lcm {G H A : F[X]}
   have hrF : (r : F) ≠ 0 := fun h ↦ hA (by rw [hr, Nat.cast_mul, h, mul_zero])
   -- Both `C ∘ G'` and `D ∘ H'` are the approximate `r`-th root of `Q = U ∘ G' = V ∘ H'`.
   obtain ⟨C, hCGm, hCG⟩ :=
-    exists_comp_isMonicOfDegree_degree_sub_pow_lt hG hn (Nat.dvd_lcm_left _ _) hU hQ hrF
+    hG.exists_comp_isMonicOfDegree_degree_sub_pow_lt
+      (Nat.dvd_lcm_left _ _) hU hQ hrF.isUnit
   obtain ⟨D, hDHm, hDH⟩ :=
-    exists_comp_isMonicOfDegree_degree_sub_pow_lt hH hm (Nat.dvd_lcm_right _ _) hV hQ hrF
+    hH.exists_comp_isMonicOfDegree_degree_sub_pow_lt
+      (Nat.dvd_lcm_right _ _) hV hQ hrF.isUnit
   have hCD := hCGm.eq_of_degree_sub_pow_lt hDHm (mem_nonZeroDivisors_of_ne_zero hrF) hCG hDH
   exact ⟨C.comp G', ⟨algebraMap_comp_mem_adjoin C G', hCD ▸ algebraMap_comp_mem_adjoin D H'⟩,
     hCGm.natDegree_eq⟩
@@ -150,8 +133,13 @@ theorem engstrom {G H : F[X]}
     (Nat.dvd_gcd (Dvd.intro_left _ hleft) (Dvd.intro_left _ hright)))
     (Nat.le_of_mul_le_mul_right ?_ hlcm)
   -- `[F(G, H) : F(G)] ≤ [F(H) : F(G) ∩ F(H)] = lcm(deg G, deg H) / deg H`
-  grw [Nat.gcd_mul_lcm, ← hinf, ← hleft, hle]
-  exact (mul_right_comm _ _ _).trans_le (mul_comm _ _).le
+  calc
+    _ = G.natDegree * H.natDegree := Nat.gcd_mul_lcm _ _
+    _ ≤ B.natDegree * (G.natDegree.lcm H.natDegree) := by
+      conv_lhs => rw [← hleft]
+      rw [← hinf]
+      grw [hle]
+      exact le_of_eq (by ring)
 
 /-- Under the hypothesis of Engstrom's theorem, the degree of `F(G)` over `F(G) ∩ F(H)` is the
 degree of `F(G, H)` over `F(H)`. -/
@@ -175,7 +163,11 @@ theorem relfinrank_inf_eq_relfinrank_adjoin_pair {G H : F[X]}
   -- Both sides are `lcm(deg G, deg H) / deg G = deg H / gcd(deg G, deg H)`.
   have hgcd := Nat.gcd_pos_of_pos_left H.natDegree hG
   refine Nat.eq_of_mul_eq_mul_right (Nat.mul_pos hG hgcd) ?_
-  rw [← mul_assoc, hinf, mul_comm, Nat.gcd_mul_lcm, mul_comm G.natDegree (Nat.gcd _ _),
-    ← mul_assoc, hsup, mul_comm]
+  calc
+    _ = G.natDegree.gcd H.natDegree * (G.natDegree.lcm H.natDegree) := by rw [← hinf]; ring
+    _ = G.natDegree * H.natDegree := Nat.gcd_mul_lcm _ _
+    _ = _ := by
+      conv_lhs => rw [← hsup]
+      ring
 
 end TauCeti.RatFunc

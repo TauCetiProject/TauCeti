@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Polynomial.Div
 
 import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.Polynomial.Degree.Comp
+import TauCeti.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.Ring.Basic
 
 /-!
 # Monic polynomials of given degree
@@ -19,9 +21,9 @@ monic polynomial of degree `n`. If `p ∘ q` is monic of degree `m * n` and `q` 
 `n ≠ 0`, then `p` is monic of degree `m`. Over a nontrivial ring, `X ^ n - a` is monic of degree
 `n` if `n ≠ 0`. Two monic polynomials of degree `n` differ by a polynomial of degree less than
 `n`, and so does the remainder of any polynomial on division by a monic polynomial of degree `n`.
-If `p` and `q` have degree at most `m` and `deg (p - q) ≤ d`, then `p ^ r - q ^ r` has degree at
-most `m * (r - 1) + d`. If both are monic of degree `m`, the coefficient there is `r` times
-the coefficient of `p - q` in degree `d`.
+For monic `p` and `q` of degree `m` with `deg (p - q) ≤ d`, the coefficient of `p ^ r - q ^ r`
+in degree `m * (r - 1) + d` is `r` times the coefficient of `p - q` in degree `d`.
+If `deg (p ^ r - q ^ r) < m * (r - 1)` and `r` is not a zero divisor, then `p = q`.
 Multiplying a monic polynomial by `(X - r) ^ n` raises its degree by `n`.
 -/
 
@@ -56,28 +58,6 @@ theorem IsMonicOfDegree.degree_sub_lt {R : Type*} [Ring R] {p q : R[X]} {n : ℕ
     (hp : p.IsMonicOfDegree n) (hq : q.IsMonicOfDegree n) : (p - q).degree < n :=
   (degree_lt_iff_coeff_zero _ _).mpr fun _ hm ↦ by rw [coeff_sub, hp.coeff_eq hq hm, sub_self]
 
-private theorem pow_succ_sub_pow_succ {R : Type*} [Ring R] (p q : R[X]) (s : ℕ) :
-    p ^ (s + 1) - q ^ (s + 1) = p ^ s * (p - q) + (p ^ s - q ^ s) * q := by
-  rw [mul_sub, sub_mul, pow_succ, pow_succ q, sub_add_sub_cancel]
-
-/-- If `p` and `q` have degree at most `m` and `deg (p - q) ≤ d`, then `p ^ r - q ^ r` has
-degree at most `m * (r - 1) + d`. -/
-theorem natDegree_pow_sub_pow_le {R : Type*} [Ring R] {p q : R[X]} {m d : ℕ}
-    (hp : p.natDegree ≤ m) (hq : q.natDegree ≤ m) (hd : (p - q).natDegree ≤ d) (r : ℕ) :
-    (p ^ r - q ^ r).natDegree ≤ m * (r - 1) + d := by
-  rcases r with _ | s
-  · simp
-  rw [Nat.add_sub_cancel]
-  induction s with
-  | zero => simpa using hd
-  | succ s ih =>
-    rw [pow_succ_sub_pow_succ]
-    apply natDegree_add_le_of_degree_le
-    · rw [mul_comm m]
-      exact natDegree_mul_le_of_le (natDegree_pow_le_of_le _ hp) hd
-    · rw [mul_add, mul_one, add_right_comm]
-      exact natDegree_mul_le_of_le ih hq
-
 /-- Let `p` and `q` be monic of degree `m` with `deg (p - q) ≤ d`. Then the coefficient of
 `p ^ r - q ^ r` in degree `m * (r - 1) + d` is `r` times the coefficient of `p - q` in degree
 `d`. -/
@@ -100,7 +80,7 @@ theorem IsMonicOfDegree.coeff_pow_sub_pow {R : Type*} [Ring R] {p q : R[X]} {m d
       rw [← hq.natDegree_eq]
       exact hq.monic.coeff_natDegree
     have he : m * (s + 1) + d = m * s + d + m := by ring
-    rw [pow_succ_sub_pow_succ, coeff_add, coeff_mul_add_eq_of_natDegree_le h1 hd, hc1, he,
+    rw [TauCeti.pow_succ_sub_pow_succ, coeff_add, coeff_mul_add_eq_of_natDegree_le h1 hd, hc1, he,
       coeff_mul_add_eq_of_natDegree_le hdeg hq.natDegree_eq.le, ih, hc2]
     rw [one_mul, mul_one, Nat.cast_add_one, add_one_mul (↑s + 1 : R), add_comm]
 
