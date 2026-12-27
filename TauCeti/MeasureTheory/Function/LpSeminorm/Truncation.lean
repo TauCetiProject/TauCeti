@@ -14,7 +14,9 @@ import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 # Truncated moments and norm cutoffs
 
 Truncating an almost everywhere measurable real variable at any real level gives a function
-in every `Lp` space of a finite measure (`AEMeasurable.memLp_truncate_comp`).
+in every `Lp` space of a finite measure (`AEMeasurable.memLp_truncate_comp`). For an arbitrary
+measure `ν` on `ℝ` with `∫ min (1, |x|) dν < ∞`, the truncation at level `1` is integrable
+(`TauCeti.integrable_truncate_one_of_lintegral_min_one_abs_lt_top`).
 
 For a real square-integrable function `X` and a level `ε`, the truncated square
 `X ^ 2 𝟙{ε ≤ |X|}` is integrable (`MeasureTheory.MemLp.integrable_indicator_sq`), and on a
@@ -57,6 +59,16 @@ namespace TauCeti
 theorem norm_indicator_setOf_norm_le_le {α E : Type*} [SeminormedAddGroup E] (f : α → E)
     {R : ℝ} (hR : 0 ≤ R) (a : α) : ‖{x | ‖f x‖ ≤ R}.indicator f a‖ ≤ R := by
   by_cases h : ‖f a‖ ≤ R <;> simp [indicator, h, hR]
+
+open MeasureTheory in
+/-- A measure which integrates `min 1 |x|` integrates the truncation `x 1_{|x| ≤ 1}`. -/
+theorem integrable_truncate_one_of_lintegral_min_one_abs_lt_top {ν : Measure ℝ}
+    (hν : ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂ν < ∞) : Integrable (Real.truncate 1) ν := by
+  refine ((lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
+    (ae_of_all _ fun x ↦ le_min zero_le_one (abs_nonneg x))).1 hν.ne).mono'
+    (Real.measurable_truncate 1).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+  rw [Real.norm_eq_abs]
+  exact le_min (Real.abs_truncate_le zero_le_one x) (Real.abs_truncate_le_abs 1 x)
 
 end TauCeti
 

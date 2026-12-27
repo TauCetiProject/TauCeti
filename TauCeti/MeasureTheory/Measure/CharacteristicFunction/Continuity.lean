@@ -87,17 +87,9 @@ theorem MeasureTheory.Measure.eNorm_one_sub_charFun_le (μ : Measure E) [IsProba
   rw [mul_min, mul_one]
   refine le_min ?_ ?_
   · -- `|1 - e^{iθ}| ≤ |θ|` and `|⟪x, t⟫| ≤ ‖x‖ ‖t‖`.
-    have h₁ : ‖1 - cexp (⟪x, t⟫ * I)‖ ≤ ‖t‖ * ‖x‖ := by
-      rw [norm_sub_rev, mul_comm _ I]
-      exact Real.norm_exp_I_mul_ofReal_sub_one_le.trans
-        ((abs_real_inner_le_norm x t).trans_eq (mul_comm _ _))
-    calc ‖1 - cexp (⟪x, t⟫ * I)‖ₑ ≤ ‖t‖ₑ * ‖x‖ₑ := by
-          simpa only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg t)] using
-            ENNReal.ofReal_le_ofReal h₁
-      _ ≤ (2 + ‖t‖ₑ) * ‖x‖ₑ := by gcongr; exact le_add_self
-  · refine le_add_right ?_
-    have h₂ : ‖1 - cexp (⟪x, t⟫ * I)‖ ≤ 2 := by
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_exp_ofReal_mul_I, norm_one]
-      norm_num
-    simpa [← ofReal_norm] using ENNReal.ofReal_le_ofReal h₂
+    calc ‖1 - cexp (⟪x, t⟫ * I)‖ₑ ≤ ‖x‖ₑ * ‖t‖ₑ := by
+          rw [eNorm_sub_rev, mul_comm _ I]
+          exact Real.eNorm_exp_I_mul_ofReal_sub_one_le.trans (eNorm_inner_le_eNorm x t)
+      _ ≤ (2 + ‖t‖ₑ) * ‖x‖ₑ := by rw [mul_comm]; gcongr; exact le_add_self
+  · refine le_add_right (eNorm_sub_le.trans_eq ?_)
+    rw [eNorm_exp_ofReal_mul_I, eNorm_one, one_add_one_eq_two]

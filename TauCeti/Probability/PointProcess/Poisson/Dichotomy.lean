@@ -74,8 +74,7 @@ private theorem IsPoissonRandomMeasure.ae_lintegral_lt_top_of_measurable
   have := h.isProbabilityMeasure
   have hg' : Measurable fun x => (g x : ℝ≥0∞) := hg.coe_nnreal_ennreal
   exact ae_lt_top_of_eventually_expNeg_le_lintegral
-    ((Measure.measurable_lintegral hg').comp h.measurable).aemeasurable
-    ((tendsto_lintegral_one_sub_expNeg_mul hg'.aemeasurable
+    ((hg'.aemeasurable.tendsto_lintegral_one_sub_expNeg_mul
       (ae_of_all _ fun x => ENNReal.coe_ne_top) hfin.ne).mono_left nhdsWithin_le_nhds)
     (Eventually.of_forall fun u => (h.lintegral_expNeg_mul_lintegral hg' u).ge)
 

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.Topology.Instances.ENNReal.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 /-!
 # Lebesgue integral bounds for negative exponentials
@@ -23,8 +24,8 @@ measure is bounded by `1`, with no measurability assumption on `f`.
 * `TauCeti.lintegral_coe_expNeg_le`: `∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ ≤ μ Set.univ`.
 * `TauCeti.lintegral_coe_expNeg_le_one`: `∫⁻ x, (ENNReal.expNeg (f x) : ℝ≥0∞) ∂μ ≤ 1` when `μ` is a
   zero or probability measure.
-* `TauCeti.tendsto_lintegral_one_sub_expNeg_mul`: `∫⁻ x, (1 - e^{-c f x}) ∂μ → 0` as `c → 0`, when
-  `f` is almost everywhere finite and `min (f x) 1` has a finite integral.
+* `AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul`: `∫⁻ x, (1 - e^{-c f x}) ∂μ → 0` as `c → 0`,
+  when `f` is almost everywhere finite and `min (f x) 1` has a finite integral.
 * `TauCeti.ae_lt_top_of_eventually_expNeg_le_lintegral`: a function `f` on a probability space is
   almost surely finite if `E e^{-c f} ≥ e^{-κ c}` for small `c > 0`, with `κ c → 0` as `c → 0`.
 -/
@@ -52,8 +53,8 @@ theorem lintegral_coe_expNeg_le_one [IsZeroOrProbabilityMeasure μ] (f : α → 
 
 /-- If `f` is almost everywhere finite and `∫⁻ min (f x) 1 ∂μ < ∞`, then
 `∫⁻ (1 - e^{-c f x}) ∂μ → 0` as `c → 0`. -/
-theorem tendsto_lintegral_one_sub_expNeg_mul {f : α → ℝ≥0∞} (hf : AEMeasurable f μ)
-    (hf_top : ∀ᵐ x ∂μ, f x ≠ ∞) (hfin : ∫⁻ x, min (f x) 1 ∂μ ≠ ∞) :
+theorem _root_.AEMeasurable.tendsto_lintegral_one_sub_expNeg_mul {f : α → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hf_top : ∀ᵐ x ∂μ, f x ≠ ∞) (hfin : ∫⁻ x, min (f x) 1 ∂μ ≠ ∞) :
     Tendsto (fun c : ℝ≥0∞ ↦ ∫⁻ x, 1 - (ENNReal.expNeg (c * f x) : ℝ≥0∞) ∂μ) (𝓝 0) (𝓝 0) := by
   have h : Tendsto (fun c : ℝ≥0∞ ↦ ∫⁻ x, 1 - (ENNReal.expNeg (c * f x) : ℝ≥0∞) ∂μ) (𝓝 0)
       (𝓝 (∫⁻ _, 0 ∂μ)) := by
@@ -71,22 +72,29 @@ theorem tendsto_lintegral_one_sub_expNeg_mul {f : α → ℝ≥0∞} (hf : AEMea
 
 /-- **Almost sure finiteness from the Laplace transform.** If `E e^{-c f} ≥ e^{-κ c}` for all small
 `c > 0`, with `κ c → 0` as `c → 0`, then `f` is almost surely finite: `e^{-c ∞} = 0`, so
-`E e^{-c f}` is at most the probability that `f` is finite. -/
+`E e^{-c f}` is at most the probability that `f` is finite. No measurability of `f` is needed. -/
 theorem ae_lt_top_of_eventually_expNeg_le_lintegral [IsProbabilityMeasure μ] {f : α → ℝ≥0∞}
-    (hf : AEMeasurable f μ) {κ : ℝ≥0∞ → ℝ≥0∞} (hκ : Tendsto κ (𝓝[>] 0) (𝓝 0))
+    {κ : ℝ≥0∞ → ℝ≥0∞} (hκ : Tendsto κ (𝓝[>] 0) (𝓝 0))
     (h : ∀ᶠ c in 𝓝[>] 0,
       (ENNReal.expNeg (κ c) : ℝ≥0∞) ≤ ∫⁻ x, (ENNReal.expNeg (c * f x) : ℝ≥0∞) ∂μ) :
     ∀ᵐ x ∂μ, f x < ∞ := by
   have hlim : Tendsto (fun c ↦ (ENNReal.expNeg (κ c) : ℝ≥0∞)) (𝓝[>] 0) (𝓝 1) := by
     simpa using ENNReal.tendsto_coe.2 ((ENNReal.continuous_expNeg.tendsto _).comp hκ)
-  have hone : 1 ≤ μ {x | f x < ∞} := by
+  have hone : 1 ≤ ∫⁻ x, {x | f x < ∞}.indicator 1 x ∂μ := by
     refine le_of_tendsto hlim ?_
     filter_upwards [h, self_mem_nhdsWithin] with c hc hc0
-    refine hc.trans ((lintegral_mono fun x ↦ ?_).trans (lintegral_indicator_one_le _))
+    refine hc.trans (lintegral_mono fun x ↦ ?_)
     by_cases hx : f x < ∞
     · simpa [hx] using ENNReal.expNeg_le_one _
     · simp [not_lt_top_iff.1 hx, ENNReal.mul_top (ne_of_gt hc0)]
-  exact (mem_ae_iff_prob_eq_one₀ (nullMeasurableSet_lt hf aemeasurable_const)).2
-    (prob_le_one.antisymm hone)
+  -- The indicator of `{f < ∞}` is at most `1`, with at least the same integral, so it is `1` a.e.
+  have hle : {x | f x < ∞}.indicator (1 : α → ℝ≥0∞) ≤ 1 :=
+    Set.indicator_le_self' fun _ _ ↦ zero_le
+  have hae := ae_eq_of_ae_le_of_lintegral_le (ae_of_all μ hle)
+    (ne_top_of_le_ne_top ENNReal.one_ne_top ((lintegral_mono hle).trans_eq (by simp)))
+    aemeasurable_one (by simpa using hone)
+  filter_upwards [hae] with x hx
+  by_contra hfx
+  simp [hfx] at hx
 
 end TauCeti

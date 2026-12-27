@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Exp.Negative
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 public import TauCeti.Probability.PointProcess.Poisson.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.PointProcess.Poisson.CharacteristicFunctional
 import TauCeti.Probability.PointProcess.Poisson.Construction
@@ -48,17 +49,6 @@ open Complex MeasureTheory ProbabilityTheory
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-/-- A measure which integrates `min 1 |x|` integrates the truncation `x 1_{|x| ≤ 1}`. -/
-theorem integrable_truncate_one_of_lintegral_min_one_abs_lt_top {ν : Measure ℝ}
-    (hν : ∫⁻ x, ENNReal.ofReal (min 1 |x|) ∂ν < ∞) : Integrable (Real.truncate 1) ν := by
-  refine ((lintegral_ofReal_ne_top_iff_integrable (by fun_prop)
-    (ae_of_all _ fun x ↦ le_min zero_le_one (abs_nonneg x))).1 hν.ne).mono'
-    (Real.measurable_truncate 1).aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
-  by_cases hx : |x| ≤ 1
-  · rw [Real.truncate_of_abs_le hx, Real.norm_eq_abs, min_eq_right hx]
-  · rw [Real.truncate_of_lt_abs (not_le.1 hx), norm_zero]
-    positivity
 
 variable {T : LevyTriplet}
 
