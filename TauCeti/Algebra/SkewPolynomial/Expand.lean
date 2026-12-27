@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.SkewPolynomial.TwistedEval
+import Mathlib.Algebra.Group.Nat.TypeTags
 
 /-!
 # Expansion of skew polynomials
@@ -68,7 +69,7 @@ theorem expand_apply (r : ℕ) (f : SkewPolynomial R) :
 @[simp]
 theorem expand_monomial (r n : ℕ) (a : R) : expand r (monomial n a) = monomial (n * r) a := by
   rw [expand_apply, monomial_def, SkewMonoidAlgebra.mapDomain_single, powMonoidHom_apply,
-    ← ofAdd_nsmul, smul_eq_mul, mul_comm, monomial_def]
+    ← Nat.ofAdd_mul, monomial_def]
 
 @[simp]
 theorem expand_C (r : ℕ) (a : R) : expand r (C a) = C a := by
@@ -101,10 +102,13 @@ theorem expand_expand (r s : ℕ) (f : SkewPolynomial R) :
 @[simp]
 theorem coeff_expand_mul (hr : 0 < r) (f : SkewPolynomial R) (n : ℕ) :
     (expand r f).coeff (n * r) = f.coeff n := by
-  have hinj : Function.Injective (powMonoidHom r : Multiplicative ℕ →* Multiplicative ℕ) :=
-    fun _ _ h ↦ toAdd.injective (Nat.eq_of_mul_eq_mul_left hr (congrArg toAdd h))
-  rw [mul_comm, coeff, coeff, expand_apply, SkewMonoidAlgebra.coeff_mapDomain_apply,
-    ← smul_eq_mul, ofAdd_nsmul, ← powMonoidHom_apply, Finsupp.mapDomain_apply_of_injective hinj]
+  have hinj : Function.Injective (powMonoidHom r : Multiplicative ℕ →* Multiplicative ℕ) := by
+    intro a b h
+    have h' : a.toAdd * r = b.toAdd * r := by
+      simpa only [powMonoidHom_apply, Nat.toAdd_pow] using congrArg toAdd h
+    exact toAdd.injective (Nat.eq_of_mul_eq_mul_right hr h')
+  rw [coeff, coeff, expand_apply, SkewMonoidAlgebra.coeff_mapDomain_apply, Nat.ofAdd_mul,
+    ← powMonoidHom_apply, Finsupp.mapDomain_apply_of_injective hinj]
 
 /-- The coefficient of `X ^ n` in an expansion by `r` vanishes when `r ∤ n`. -/
 theorem coeff_expand_of_not_dvd (f : SkewPolynomial R) {n : ℕ} (hn : ¬r ∣ n) :
@@ -112,7 +116,9 @@ theorem coeff_expand_of_not_dvd (f : SkewPolynomial R) {n : ℕ} (hn : ¬r ∣ n
   rw [coeff, expand_apply, SkewMonoidAlgebra.coeff_mapDomain_apply]
   refine Finsupp.mapDomain_of_notMem_range _ _ ?_
   rintro ⟨m, hm⟩
-  exact hn ⟨m.toAdd, (congrArg toAdd hm).symm⟩
+  have h : m.toAdd * r = n := by
+    simpa only [powMonoidHom_apply, Nat.toAdd_pow, toAdd_ofAdd] using congrArg toAdd hm
+  exact hn (h ▸ dvd_mul_left r m.toAdd)
 
 /-- Expansion by a positive integer is injective. -/
 theorem expand_injective (hr : 0 < r) :
