@@ -18,8 +18,8 @@ import TauCeti.CategoryTheory.Triangulated.Telescope
 /-!
 # Generators of an abelian category generate its derived category under coproducts
 
-Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
-resolutions, for instance a category of sheaves of modules on a site. Let `P` be a class of
+Let `A` be an abelian category with small coproducts and K-injective resolutions, for instance a
+category of sheaves of modules on a site. Let `P` be a class of
 objects such that every object of `A` is a quotient of a small coproduct of objects of `P`. Then the
 unbounded derived category of `A` is the smallest triangulated subcategory that is closed under
 small coproducts and contains the objects of `P` in degree zero. The objects of `P` need not be
@@ -112,11 +112,11 @@ private theorem exists_trW_localizingClosure_homologyFunctor_map_eq_zero
   exact ⟨Y', f, ObjectProperty.trW.mk' _ hT hE,
     fun n ↦ (HomologySequence.epi_homologyMap_mor₁_iff _ hT n).1 (he n)⟩
 
-/-- Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
-resolutions, and let `P` be a class of objects such that every object of `A` is a quotient of a
-small coproduct of objects of `P`. Then the localizing closure of the objects of `P` in degree zero
-is the whole unbounded derived category. -/
-theorem localizingClosure_map_singleFunctor_eq_top [CountableAB4 A]
+/-- Let `A` be an abelian category with small coproducts and K-injective resolutions, and let `P` be
+a class of objects such that every object of `A` is a quotient of a small coproduct of objects of
+`P`. Then the localizing closure of the objects of `P` in degree zero is the whole unbounded derived
+category. -/
+theorem localizingClosure_map_singleFunctor_eq_top
     (hP : ∀ X : A, ∃ (J : Type w) (G : J → A) (π : ∐ G ⟶ X), (∀ j, P (G j)) ∧ Epi π) :
     (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
   let L := (P.map (singleFunctor A 0)).localizingClosure
@@ -125,6 +125,8 @@ theorem localizingClosure_map_singleFunctor_eq_top [CountableAB4 A]
   let D : ℕ ⥤ DerivedCategory A := Functor.ofSequence (X := Nat.rec X fun _ ↦ N) fun n ↦ f _
   have : L.IsClosedUnderColimitsOfShape (Discrete ℕ) :=
     .of_equivalence (Discrete.equivalence Equiv.ulift.{w})
+  have : HasCoproductsOfShape ℕ A :=
+    hasColimitsOfShape_of_equivalence (Discrete.equivalence Equiv.ulift.{w})
   -- The telescope map of the sequence is the identity on homology.
   have hD (n : ℤ) : (homologyFunctor A n).map D.telescopeMap = 𝟙 _ := by
     refine (isColimitOfPreserves (homologyFunctor A n) (coproductIsCoproduct D.obj)).hom_ext
@@ -143,10 +145,10 @@ end TauCeti.DerivedCategory
 
 namespace CategoryTheory.ObjectProperty.IsSeparating
 
-/-- Let `A` be an abelian category with small coproducts, exact countable coproducts and K-injective
-resolutions, and let `P` be a small separating class of objects. Then the localizing closure of the
-objects of `P` in degree zero is the whole unbounded derived category. -/
-theorem localizingClosure_map_singleFunctor_eq_top [CountableAB4 A] [ObjectProperty.Small.{w} P]
+/-- Let `A` be an abelian category with small coproducts and K-injective resolutions, and let `P` be
+a small separating class of objects. Then the localizing closure of the objects of `P` in degree
+zero is the whole unbounded derived category. -/
+theorem localizingClosure_map_singleFunctor_eq_top [ObjectProperty.Small.{w} P]
     (hP : P.IsSeparating) : (P.map (singleFunctor A 0)).localizingClosure = ⊤ := by
   have : LocallySmall.{w} A := locallySmall_of_faithful (singleFunctor A 0)
   refine TauCeti.DerivedCategory.localizingClosure_map_singleFunctor_eq_top fun X ↦ ?_
