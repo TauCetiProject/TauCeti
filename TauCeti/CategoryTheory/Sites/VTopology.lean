@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.Over
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Sets.CompactOpenCovered
 public import TauCeti.Topology.Spectral.LocallySpectral
+import Mathlib.Data.Fintype.Order
 import TauCeti.Topology.Sets.CompactOpenCovered
 
 /-!
@@ -30,6 +31,9 @@ the category of perfectoid spaces, this is the v-topology of Scholze. For scheme
 
 * `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_iff`: the condition for an indexed family.
   `CategoryTheory.Functor.singleton_mem_vPrecoverage_iff` is the condition for a single map.
+* `CategoryTheory.Functor.exists_eq_univ_of_ofArrows_mem_vPrecoverage`: on a compact target,
+  if each image of a v-cover lies in a member of a nonempty directed family of subsets, one
+  member is the whole space.
 * `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isOpenMap`,
   `CategoryTheory.Functor.ofArrows_mem_vPrecoverage_of_isSpectralMap`: jointly surjective families
   of open maps from prespectral spaces, and finite jointly surjective families of spectral maps, are
@@ -50,7 +54,7 @@ If the pullbacks of v-covers along all morphisms exist and v-covers are stable u
 
 ## References
 
-* P. Scholze, *Étale cohomology of diamonds*, §8, Definition 8.1.
+* P. Scholze, *Étale cohomology of diamonds*, §8, Definition 8.1 and §10, Corollary 10.6.
 -/
 
 public section
@@ -139,6 +143,23 @@ theorem ofArrows_mem_vPrecoverage_iff_univ {ι : Type*} {Y : ι → C} {f : ∀ 
     Presieve.ofArrows Y f ∈ F.vPrecoverage X ↔
       IsCompactOpenCovered (X := fun i ↦ F.obj (Y i)) (fun i ↦ F.map (f i)) Set.univ := by
   rw [ofArrows_mem_vPrecoverage_iff, isCompactOpenCovered_univ_iff_forall hf]
+
+/-- Let `F.obj X` be compact and `f` a v-cover of `X`. If each image of `F.map (f i)` lies in
+some member of a nonempty directed family `U` of subsets of `F.obj X`, then one member is the
+whole space. -/
+theorem exists_eq_univ_of_ofArrows_mem_vPrecoverage {ι κ : Type*} [Nonempty κ]
+    {Y : ι → C} {f : ∀ i, Y i ⟶ X} [CompactSpace (F.obj X)]
+    (h : Presieve.ofArrows Y f ∈ F.vPrecoverage X) {U : κ → Set (F.obj X)}
+    (hU : Directed (· ⊆ ·) U) (hstage : ∀ i, ∃ j, Set.range (F.map (f i)) ⊆ U j) :
+    ∃ j, U j = Set.univ := by
+  obtain ⟨s, hs, V, -, heq⟩ := ofArrows_mem_vPrecoverage_iff.mp h ⊤ isCompact_univ
+  choose a ha using hstage
+  obtain ⟨j, hj⟩ := hU.finite_set_le (hs.image a)
+  refine ⟨j, Set.eq_univ_of_forall fun x ↦ ?_⟩
+  have hx : x ∈ ⋃ i, ⋃ hi : i ∈ s, F.map (f i) '' (V i hi : Set (F.obj (Y i))) :=
+    heq ▸ Set.mem_univ x
+  obtain ⟨i, hi, y, -, rfl⟩ := Set.mem_iUnion₂.mp hx
+  exact hj (a i) ⟨i, hi, rfl⟩ (ha i ⟨y, rfl⟩)
 
 /-- A jointly surjective family of open maps is a v-cover, if the sources have bases of quasicompact
 opens. -/
