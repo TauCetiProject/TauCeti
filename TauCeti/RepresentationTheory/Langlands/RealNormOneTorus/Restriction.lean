@@ -120,7 +120,7 @@ theorem exists_splitting_iff (χ : ℂˣ →* ℂˣ) :
     have hr : Function.RightInverse σ
         (toGroupExtension (galoisAction.comp toGalois.toMonoidHom)).rightHom := by
       intro w
-      change (σ w).right = w
+      rw [toGroupExtension_rightHom, rightHom_eq_right]
       obtain ⟨z, rfl⟩ | ⟨z, rfl⟩ := exists_includeComplex_or_j_mul w <;> simp [σ, f]
     refine ⟨⟨σ, hr⟩, fun z ↦ ?_⟩
     simp [σ, f]
