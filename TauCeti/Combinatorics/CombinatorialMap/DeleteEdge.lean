@@ -61,10 +61,13 @@ If `r` and `α r` lie in different faces:
 If `r` and `α r` lie in the same face:
 
 * `TauCeti.CombinatorialMap.faceOf_deleteEdge_ne`,
-  `TauCeti.CombinatorialMap.exists_faceOf_deleteEdge_eq`: the face is cut into the face of `σ r` and
-  the face of `σ (α r)`.
-* `TauCeti.CombinatorialMap.faceDegree_deleteEdge_add_faceDegree_deleteEdge_add_two`: the degrees of
-  these two faces add up to the degree of the face minus `2`.
+  `TauCeti.CombinatorialMap.exists_faceOf_deleteEdge_eq`: if neither dart is the only dart at its
+  vertex, then the face is cut into the face of `σ r` and the face of `σ (α r)`.
+* `TauCeti.CombinatorialMap.faceDegree_deleteEdge_add_faceDegree_deleteEdge_add_two`: in this case,
+  the degrees of these two faces add up to the degree of the face minus `2`.
+* `TauCeti.CombinatorialMap.faceDegree_deleteEdge_add_two_of_σ_eq`: if one of the two darts is the
+  only dart at its vertex, then the face of each remaining dart of the face has the degree of the
+  face minus `2`.
 * `TauCeti.CombinatorialMap.eulerChar_deleteEdge_add`: the Euler characteristic after the deletion.
 * `TauCeti.CombinatorialMap.IsPlanar.card_connectedComponent_deleteEdge_add`,
   `TauCeti.CombinatorialMap.IsPlanar.componentOf_deleteEdge_ne`: in a planar map the deletion leaves
@@ -256,7 +259,7 @@ private theorem not_sameCycle_openFacePerm (hr : M.faceOf r = M.faceOf (M.α r))
 private theorem faceOf_eq_iff_sameCycle_openFacePerm (hr : M.faceOf r = M.faceOf (M.α r)) {d : D} :
     M.faceOf d = M.faceOf r ↔
       (openFacePerm M r).SameCycle r d ∨ (openFacePerm M r).SameCycle (M.α r) d := by
-  have h := Perm.sameCycle_iff_sameCycle_swap_mul_or (x := d) (sameCycle_facePerm hr)
+  have h := (sameCycle_facePerm hr).sameCycle_iff_sameCycle_swap_mul_or (x := d)
   rw [Perm.sameCycle_apply_right, ← faceOf_eq_faceOf_iff, ← openFacePerm] at h
   rw [h, facePerm_self_eq_openFacePerm, facePerm_α_eq_openFacePerm, Perm.sameCycle_apply_right,
     Perm.sameCycle_apply_right, or_comm, Perm.sameCycle_comm, Perm.sameCycle_comm (x := d)]
@@ -785,10 +788,10 @@ theorem IsConnected.exists_vertexOf_eq_of_faceOf_ne (hM : M.IsConnected)
     rintro _ (rfl | rfl) _ (rfl | rfl) <;> simp [h₁, h₂]
   exact d.property (horb (MulAction.mem_orbit_iff.2 (MulAction.exists_smul_eq _ r d)))
 
-/-- After deleting an edge of a connected map, every component contains the dart `σ a` after one of
-the two darts `a` of this edge. -/
-theorem IsConnected.exists_componentOf_deleteEdge_eq (hM : M.IsConnected)
-    (d : ({r, M.α r}ᶜ : Set D)) :
+/-- Let `d` be a remaining dart in the component of `r`. After deleting the edge of `r`, the
+component of `d` contains the dart `σ a` after one of the two darts `a` of this edge. -/
+theorem exists_componentOf_deleteEdge_eq {d : ({r, M.α r}ᶜ : Set D)}
+    (hd : M.componentOf d = M.componentOf r) :
     ∃ a, (a = r ∨ a = M.α r) ∧ ∃ x : ({r, M.α r}ᶜ : Set D), (x : D) = M.σ a ∧
       (M.deleteEdge r).componentOf d = (M.deleteEdge r).componentOf x := by
   -- With `r` and `α r`, the darts of these components form a set preserved by `σ` and `α`.
@@ -812,15 +815,15 @@ theorem IsConnected.exists_componentOf_deleteEdge_eq (hM : M.IsConnected)
       have hα : (M.deleteEdge r).α ⟨z, hzr⟩ = ⟨M.α z, hz'⟩ :=
         Subtype.ext (coe_deleteEdge_α_apply _)
       simpa only [Perm.smul_def, ← hα, componentOf_α] using hz hzr
-  exact hT (M.componentOf_eq_componentOf_iff.1 (hM.componentOf_eq _ _)) d.property
+  exact hT (M.componentOf_eq_componentOf_iff.1 hd) d.property
 
 /-- **Deleting an edge between two different faces keeps a map connected**, if the map has another
 edge. -/
 theorem IsConnected.deleteEdge (hM : M.IsConnected) (hr : M.faceOf r ≠ M.faceOf (M.α r))
     [Nonempty ({r, M.α r}ᶜ : Set D)] : (M.deleteEdge r).IsConnected := by
   refine (isConnected_iff_componentOf_eq _).2 ⟨inferInstance, fun d d' ↦ ?_⟩
-  obtain ⟨a, ha, x, hx, hd⟩ := hM.exists_componentOf_deleteEdge_eq d
-  obtain ⟨a', ha', x', hx', hd'⟩ := hM.exists_componentOf_deleteEdge_eq d'
+  obtain ⟨a, ha, x, hx, hd⟩ := exists_componentOf_deleteEdge_eq (hM.componentOf_eq d r)
+  obtain ⟨a', ha', x', hx', hd'⟩ := exists_componentOf_deleteEdge_eq (hM.componentOf_eq d' r)
   -- The merged face contains the darts after `r` and after `α r`.
   have hface {a : D} (ha : a = r ∨ a = M.α r) :
       M.faceOf (M.σ a) = M.faceOf r ∨ M.faceOf (M.σ a) = M.faceOf (M.α r) := by
@@ -850,25 +853,25 @@ section Bridge
 
 variable [Finite D]
 
-/-- If `r` and `α r` lie in the same face of a connected map, then deleting their edge leaves at
-most two components, and one fewer for each of these two darts that is the only dart at its
-vertex. -/
+/-- Deleting the edge of `r` from a connected map leaves at most two components, and at most one
+fewer for each of the darts `r` and `α r` that is the only dart at its vertex. -/
 private theorem IsConnected.card_connectedComponent_deleteEdge_add_le [DecidableEq D]
-    (hM : M.IsConnected) (hr : M.faceOf r = M.faceOf (M.α r)) :
+    (hM : M.IsConnected) :
     Nat.card (M.deleteEdge r).ConnectedComponent +
       ((if M.σ r = r then 1 else 0) + if M.σ (M.α r) = M.α r then 1 else 0) ≤ 2 := by
   let s : Finset D := {r, M.α r}
-  let f (a : s.filter fun a ↦ M.σ a ≠ a) : (M.deleteEdge r).ConnectedComponent :=
-    (M.deleteEdge r).componentOf ⟨M.σ a, σ_mem_compl_pair_of_faceOf_eq hr
-      (by simpa [s] using (Finset.mem_filter.1 a.property).1) (Finset.mem_filter.1 a.property).2⟩
+  let f (a : s.filter fun a ↦ M.σ a ∉ s) : (M.deleteEdge r).ConnectedComponent :=
+    (M.deleteEdge r).componentOf ⟨M.σ a, by simpa [s] using (Finset.mem_filter.1 a.property).2⟩
   have hf : Surjective f := by
     intro c
     obtain ⟨d, rfl⟩ := (M.deleteEdge r).componentOf_surjective c
-    obtain ⟨a, ha, x, hx, h⟩ := hM.exists_componentOf_deleteEdge_eq d
-    refine ⟨⟨a, Finset.mem_filter.2 ⟨by simpa [s] using ha, fun hσ ↦ ?_⟩⟩, ?_⟩
-    · exact x.property (by simpa [hx, hσ] using ha)
-    · simp only [f, h, ← hx]
+    obtain ⟨a, ha, x, hx, h⟩ := exists_componentOf_deleteEdge_eq (hM.componentOf_eq d r)
+    have hxs : M.σ a ∉ s := by simpa [s, hx] using x.property
+    exact ⟨⟨a, Finset.mem_filter.2 ⟨by simpa [s] using ha, hxs⟩⟩, by simp only [f, h, ← hx]⟩
   have hle := Nat.card_le_card_of_surjective f hf
+  -- An end that is alone at its vertex is sent to itself, so it does not count.
+  have hsub : (s.filter fun a ↦ M.σ a ∉ s).card ≤ (s.filter fun a ↦ M.σ a ≠ a).card :=
+    Finset.card_le_card fun a ha ↦ by grind
   have hsum := s.card_filter_add_card_filter_not fun a ↦ M.σ a = a
   simp only [← ne_eq] at hsum
   rw [Finset.card_pair (M.α_free r).symm, Finset.card_filter (fun a ↦ M.σ a = a),
@@ -882,7 +885,7 @@ theorem IsPlanar.card_connectedComponent_deleteEdge_add [DecidableEq D] (hM : M.
     (hr : M.faceOf r = M.faceOf (M.α r)) :
     Nat.card (M.deleteEdge r).ConnectedComponent +
       ((if M.σ r = r then 1 else 0) + if M.σ (M.α r) = M.α r then 1 else 0) = 2 := by
-  have hle := hM.isConnected.card_connectedComponent_deleteEdge_add_le hr
+  have hle := hM.isConnected.card_connectedComponent_deleteEdge_add_le (r := r)
   have hχ := eulerChar_deleteEdge_add hr
   have hχ' := (M.deleteEdge r).eulerChar_le_two_mul_card_connectedComponent
   rw [hM.eulerChar_eq_two] at hχ
@@ -908,7 +911,7 @@ theorem IsPlanar.isPlanar_component_deleteEdge (hM : M.IsPlanar)
 theorem IsConnected.deleteEdge_of_σ_eq (hM : M.IsConnected) {a : D} (ha : a = r ∨ a = M.α r)
     (h : M.σ a = a) [Nonempty ({r, M.α r}ᶜ : Set D)] : (M.deleteEdge r).IsConnected := by
   classical
-  have hle := hM.card_connectedComponent_deleteEdge_add_le (faceOf_eq_of_σ_eq ha h)
+  have hle := hM.card_connectedComponent_deleteEdge_add_le (r := r)
   have : Nonempty (M.deleteEdge r).ConnectedComponent :=
     .map (M.deleteEdge r).componentOf inferInstance
   have hpos := Nat.card_pos (α := (M.deleteEdge r).ConnectedComponent)
@@ -928,14 +931,14 @@ section Separation
 
 variable {x y : ({r, M.α r}ᶜ : Set D)}
 
-/-- Let `σ r` and `σ (α r)` be remaining darts of a connected map. After deleting the edge of `r`,
-every component is that of `σ r` or that of `σ (α r)`. -/
-theorem IsConnected.eq_componentOf_or_eq_componentOf_deleteEdge (hM : M.IsConnected)
-    (hx : (x : D) = M.σ r) (hy : (y : D) = M.σ (M.α r))
-    (c : (M.deleteEdge r).ConnectedComponent) :
-    c = (M.deleteEdge r).componentOf x ∨ c = (M.deleteEdge r).componentOf y := by
-  obtain ⟨d, rfl⟩ := (M.deleteEdge r).componentOf_surjective c
-  obtain ⟨_, rfl | rfl, z, hz, hd⟩ := hM.exists_componentOf_deleteEdge_eq d
+/-- Let `σ r` and `σ (α r)` be remaining darts, and let `d` be a remaining dart in the component of
+`r`. After deleting the edge of `r`, the component of `d` is that of `σ r` or that of `σ (α r)`. -/
+theorem componentOf_deleteEdge_eq_or_eq {d : ({r, M.α r}ᶜ : Set D)}
+    (hd : M.componentOf d = M.componentOf r) (hx : (x : D) = M.σ r)
+    (hy : (y : D) = M.σ (M.α r)) :
+    (M.deleteEdge r).componentOf d = (M.deleteEdge r).componentOf x ∨
+      (M.deleteEdge r).componentOf d = (M.deleteEdge r).componentOf y := by
+  obtain ⟨_, rfl | rfl, z, hz, hd⟩ := exists_componentOf_deleteEdge_eq hd
   · exact .inl (hd.trans (congrArg _ (Subtype.ext (hz.trans hx.symm))))
   · exact .inr (hd.trans (congrArg _ (Subtype.ext (hz.trans hy.symm))))
 
@@ -952,8 +955,10 @@ theorem IsPlanar.componentOf_deleteEdge_ne (hM : M.IsPlanar) (hr : M.faceOf r = 
   have hc := hM.card_connectedComponent_deleteEdge_add hr
   simp only [hxr, hyr, ite_false, add_zero] at hc
   -- Otherwise there is only one component.
-  have hall (c : (M.deleteEdge r).ConnectedComponent) : c = (M.deleteEdge r).componentOf x :=
-    (hM.isConnected.eq_componentOf_or_eq_componentOf_deleteEdge hx hy c).elim id (·.trans h.symm)
+  have hall (c : (M.deleteEdge r).ConnectedComponent) : c = (M.deleteEdge r).componentOf x := by
+    obtain ⟨d, rfl⟩ := (M.deleteEdge r).componentOf_surjective c
+    exact (componentOf_deleteEdge_eq_or_eq (hM.isConnected.componentOf_eq d r) hx hy).elim id
+      (·.trans h.symm)
   have := Nat.card_eq_one_iff_unique.2
     ⟨⟨fun c c' ↦ (hall c).trans (hall c').symm⟩, ⟨(M.deleteEdge r).componentOf x⟩⟩
   omega
@@ -971,7 +976,8 @@ theorem IsPlanar.edgeCount_component_deleteEdge_add (hM : M.IsPlanar)
   have huniv : (Finset.univ : Finset (M.deleteEdge r).ConnectedComponent) =
       {(M.deleteEdge r).componentOf x, (M.deleteEdge r).componentOf y} := by
     refine (Finset.eq_univ_of_forall fun c ↦ ?_).symm
-    simpa using hM.isConnected.eq_componentOf_or_eq_componentOf_deleteEdge hx hy c
+    obtain ⟨d, rfl⟩ := (M.deleteEdge r).componentOf_surjective c
+    simpa using componentOf_deleteEdge_eq_or_eq (hM.isConnected.componentOf_eq d r) hx hy
   rw [← M.edgeCount_deleteEdge_add_one r, (M.deleteEdge r).edgeCount_eq_sum_component, huniv,
     Finset.sum_pair (hM.componentOf_deleteEdge_ne hr hx hy)]
 

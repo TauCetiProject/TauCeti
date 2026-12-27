@@ -8,7 +8,6 @@ module
 public import TauCeti.Combinatorics.CombinatorialMap.EulerCharacteristic
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.GroupTheory.GroupAction.Closure
-import TauCeti.GroupTheory.Perm.SigmaCongr
 
 /-!
 # The connected components of a combinatorial map
@@ -18,10 +17,11 @@ darts. Each component `c` is a map on its own: the rotation and the edge involut
 the darts of `c` to darts of `c`, and `M.component c` is their restriction. It is connected, and
 its vertices, edges and faces are those of `M` that lie in `c`, with the same degrees.
 
-For a map on finitely many darts, the numbers of vertices, edges and faces are the sums of those of
-the components, and so is the Euler characteristic. Since a connected map has Euler characteristic
-at most `2`, a map with `c` components has Euler characteristic `2 c` exactly when all its
-components are planar.
+If a map has finitely many vertices, then their number is the sum of those of the components, and
+likewise for the edges and for the faces. For a map on finitely many darts, the Euler
+characteristic is also the sum of those of the components. Since a connected map has Euler
+characteristic at most `2`, a map with `c` components has Euler characteristic `2 c` exactly when
+all its components are planar.
 
 ## Main definitions
 
@@ -151,10 +151,10 @@ theorem coe_component_facePerm_apply (d : {d // M.componentOf d = c}) :
   simp
 
 /-- The rotation of a component as a restricted permutation. -/
-private theorem σ_component : (M.component c).σ = M.σ.subtypePerm fun d ↦ by simp := (rfl)
+theorem σ_component : (M.component c).σ = M.σ.subtypePerm fun d ↦ by simp := (rfl)
 
 /-- The edge involution of a component as a restricted permutation. -/
-private theorem α_component : (M.component c).α = M.α.subtypePerm fun d ↦ by simp := (rfl)
+theorem α_component : (M.component c).α = M.α.subtypePerm fun d ↦ by simp := (rfl)
 
 /-- Two darts of a component start at the same vertex of the component iff they start at the same
 vertex of the map. -/
@@ -171,7 +171,7 @@ theorem edgeOf_component_eq_iff {d d' : {d // M.componentOf d = c}} :
   simp only [edgeOf_eq_edgeOf_iff, Subtype.ext_iff, coe_component_α_apply]
 
 /-- The face permutation of a component is the restriction of the face permutation. -/
-private theorem facePerm_component : (M.component c).facePerm =
+theorem facePerm_component : (M.component c).facePerm =
     M.facePerm.subtypePerm fun d ↦ by simp :=
   Equiv.ext fun d ↦ Subtype.ext (coe_component_facePerm_apply d)
 
@@ -201,6 +201,7 @@ theorem faceDegree_component (d : {d // M.componentOf d = c}) :
 variable (M c)
 
 /-- **A connected component is a connected map.** -/
+@[simp]
 theorem isConnected_component : (M.component c).IsConnected := by
   obtain ⟨d₀, rfl⟩ := M.componentOf_surjective c
   refine (isConnected_iff_forall_invariant _).2 ⟨⟨d₀, rfl⟩, fun p hσ hα ⟨d, hd⟩ ⟨d', hd'⟩ hp ↦ ?_⟩
@@ -227,22 +228,30 @@ end Component
 
 section Counts
 
-variable [Finite D] [Fintype M.ConnectedComponent]
+variable [Fintype M.ConnectedComponent]
 
-/-- The number of vertices of a map is the sum of those of its components. -/
-theorem vertexCount_eq_sum_component : M.vertexCount = ∑ c, (M.component c).vertexCount := by
+/-- If a map has finitely many vertices, then their number is the sum of the numbers of vertices of
+its components. -/
+theorem vertexCount_eq_sum_component [Finite M.Vertex] :
+    M.vertexCount = ∑ c, (M.component c).vertexCount := by
   simp only [vertexCount_def, σ_component]
   exact Perm.orbitCount_eq_sum_subtypePerm _ _ M.componentOf_σ
 
-/-- The number of edges of a map is the sum of those of its components. -/
-theorem edgeCount_eq_sum_component : M.edgeCount = ∑ c, (M.component c).edgeCount := by
+/-- If a map has finitely many edges, then their number is the sum of the numbers of edges of its
+components. -/
+theorem edgeCount_eq_sum_component [Finite M.Edge] :
+    M.edgeCount = ∑ c, (M.component c).edgeCount := by
   simp only [edgeCount_def, α_component]
   exact Perm.orbitCount_eq_sum_subtypePerm _ _ M.componentOf_α
 
-/-- The number of faces of a map is the sum of those of its components. -/
-theorem faceCount_eq_sum_component : M.faceCount = ∑ c, (M.component c).faceCount := by
+/-- If a map has finitely many faces, then their number is the sum of the numbers of faces of its
+components. -/
+theorem faceCount_eq_sum_component [Finite M.Face] :
+    M.faceCount = ∑ c, (M.component c).faceCount := by
   simp only [faceCount_def, facePerm_component]
   exact Perm.orbitCount_eq_sum_subtypePerm _ _ fun d ↦ by simp
+
+variable [Finite D]
 
 /-- **The Euler characteristic of a map is the sum of those of its components.** -/
 theorem eulerChar_eq_sum_component : M.eulerChar = ∑ c, (M.component c).eulerChar := by
@@ -261,7 +270,7 @@ theorem eulerChar_eq_two_mul_card_connectedComponent_iff :
   have h := Finset.sum_eq_sum_iff_of_le (s := Finset.univ) (g := fun _ ↦ (2 : ℤ))
     fun c _ ↦ (M.isConnected_component c).eulerChar_le_two
   rw [← M.eulerChar_eq_sum_component] at h
-  simpa [isPlanar_iff, isConnected_component, mul_comm] using h
+  simpa [isPlanar_iff, mul_comm] using h
 
 end Counts
 

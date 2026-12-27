@@ -12,9 +12,7 @@ public import TauCeti.GroupTheory.Perm.OrbitCount.Basic
 
 A permutation acting separately on the fibres of a dependent sum has the cycles of all
 its fibre permutations, including their fixed points. This gives the cycle partitions and
-cycle counts used when a finite cover is decomposed into its connected components. The number of
-cycles is also stated for a permutation that preserves the fibres of a function
-(`Equiv.Perm.orbitCount_eq_sum_subtypePerm`).
+cycle counts used when a finite cover is decomposed into its connected components.
 
 The partition calculation uses `Equiv.Perm.fullCycleType_eq_sum_subtypePerm`, the
 invariant-fibre decomposition theorem, and `Equiv.sigmaSubtype` to identify each fibre.
@@ -57,18 +55,5 @@ theorem orbitCount_sigmaCongrRight [∀ i, Finite (α i)] (σ : ∀ i, Perm (α 
   let _ (i : ι) : Fintype (α i) := Fintype.ofFinite (α i)
   simp only [orbitCount_eq_card_parts_partition, parts_partition_sigmaCongrRight,
     Multiset.card_sum]
-
-omit [DecidableEq ι] in
-/-- If `σ` preserves the fibres of `π : α → ι`, then the number of cycles of `σ` is the sum, over
-the fibres, of the numbers of cycles of the restrictions of `σ` to them. An empty fibre
-contributes `0`. -/
-theorem orbitCount_eq_sum_subtypePerm {α : Type*} [Finite α] (σ : Perm α) (π : α → ι)
-    (hπ : ∀ x, π (σ x) = π x) :
-    TauCeti.orbitCount σ =
-      ∑ i, TauCeti.orbitCount (σ.subtypePerm (p := fun x ↦ π x = i) fun x ↦ by rw [hπ]) := by
-  classical
-  let _ : Fintype α := Fintype.ofFinite α
-  simp only [orbitCount_eq_card_parts_partition, ← fullCycleType_def,
-    fullCycleType_eq_sum_subtypePerm σ π hπ, Multiset.card_sum]
 
 end Equiv.Perm

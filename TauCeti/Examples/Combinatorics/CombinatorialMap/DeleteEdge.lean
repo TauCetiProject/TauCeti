@@ -126,6 +126,12 @@ def threeEdgePath : CombinatorialMap (Fin 6) where
   α_involutive := by unfold Function.Involutive; decide
   α_free := by decide
 
+/-- The rotation of the path with three edges is `(1 2)(3 4)`. -/
+theorem threeEdgePath_σ : threeEdgePath.σ = swap 1 2 * swap 3 4 := (rfl)
+
+/-- The edge involution of the path with three edges is `(0 1)(2 3)(4 5)`. -/
+theorem threeEdgePath_α : threeEdgePath.α = swap 0 1 * swap 2 3 * swap 4 5 := (rfl)
+
 /-- The path with three edges is planar. -/
 theorem isPlanar_threeEdgePath : threeEdgePath.IsPlanar := by
   rw [isPlanar_iff_ofTwo]
@@ -145,23 +151,27 @@ theorem faceDegree_threeEdgePath (d : Fin 6) : threeEdgePath.faceDegree d = 6 :=
 
 -- The components of the darts `1` and `4` after deleting the middle edge are different planar maps
 -- with `3 - 1` edges in total, and the degrees of the faces of these darts add up to `6 - 2`.
-example (h₁ : 1 ∈ ({2, threeEdgePath.α 2}ᶜ : Set (Fin 6)))
-    (h₄ : 4 ∈ ({2, threeEdgePath.α 2}ᶜ : Set (Fin 6))) :
+example :
     let N := threeEdgePath.deleteEdge 2
-    N.componentOf ⟨1, h₁⟩ ≠ N.componentOf ⟨4, h₄⟩ ∧
-      (N.component (N.componentOf ⟨1, h₁⟩)).IsPlanar ∧
-      (N.component (N.componentOf ⟨4, h₄⟩)).IsPlanar ∧
-      (N.component (N.componentOf ⟨1, h₁⟩)).edgeCount +
-        (N.component (N.componentOf ⟨4, h₄⟩)).edgeCount = 2 ∧
-      (N.component (N.componentOf ⟨1, h₁⟩)).faceDegree ⟨⟨1, h₁⟩, rfl⟩ +
-        (N.component (N.componentOf ⟨4, h₄⟩)).faceDegree ⟨⟨4, h₄⟩, rfl⟩ = 4 := by
+    let x : ({2, threeEdgePath.α 2}ᶜ : Set (Fin 6)) :=
+      ⟨1, by simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]; decide⟩
+    let y : ({2, threeEdgePath.α 2}ᶜ : Set (Fin 6)) :=
+      ⟨4, by simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff]; decide⟩
+    N.componentOf x ≠ N.componentOf y ∧
+      (N.component (N.componentOf x)).IsPlanar ∧
+      (N.component (N.componentOf y)).IsPlanar ∧
+      (N.component (N.componentOf x)).edgeCount + (N.component (N.componentOf y)).edgeCount = 2 ∧
+      (N.component (N.componentOf x)).faceDegree ⟨x, rfl⟩ +
+        (N.component (N.componentOf y)).faceDegree ⟨y, rfl⟩ = 4 := by
+  intro N x y
   have hx : (1 : Fin 6) = threeEdgePath.σ 2 := by decide
   have hy : (4 : Fin 6) = threeEdgePath.σ (threeEdgePath.α 2) := by decide
   have hM := isPlanar_threeEdgePath
   have hr := faceOf_threeEdgePath_eq
-  have hE := hM.edgeCount_component_deleteEdge_add hr (x := ⟨1, h₁⟩) (y := ⟨4, h₄⟩) hx hy
-  have hF := faceDegree_deleteEdge_add_faceDegree_deleteEdge_add_two hr (x := ⟨1, h₁⟩)
-    (y := ⟨4, h₄⟩) hx hy
+  have hE : (N.component (N.componentOf x)).edgeCount + (N.component (N.componentOf y)).edgeCount +
+      1 = threeEdgePath.edgeCount := hM.edgeCount_component_deleteEdge_add hr hx hy
+  have hF : N.faceDegree x + N.faceDegree y + 2 = threeEdgePath.faceDegree 2 :=
+    faceDegree_deleteEdge_add_faceDegree_deleteEdge_add_two hr hx hy
   rw [edgeCount_fin (n := 3)] at hE
   rw [faceDegree_threeEdgePath] at hF
   refine ⟨hM.componentOf_deleteEdge_ne hr hx hy, hM.isPlanar_component_deleteEdge _,
@@ -196,14 +206,19 @@ example : ((ofFinFour (swap 1 2)).deleteEdge 0).IsPlanar ∧
 
 -- Both darts of the edge `{0, 1}` lie in the only face of the torus map. After deleting this edge,
 -- the darts `2 = σ 0` and `3 = σ 1` are the two darts of the other edge, in one component.
-example (h₂ : 2 ∈ ({0, torus.α 0}ᶜ : Set (Fin 4))) (h₃ : 3 ∈ ({0, torus.α 0}ᶜ : Set (Fin 4))) :
+example :
+    let x : ({0, torus.α 0}ᶜ : Set (Fin 4)) := ⟨2, by
+      simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, torus_α]; decide⟩
+    let y : ({0, torus.α 0}ᶜ : Set (Fin 4)) := ⟨3, by
+      simp only [Set.mem_compl_iff, Set.mem_insert_iff, Set.mem_singleton_iff, torus_α]; decide⟩
     torus.faceOf 0 = torus.faceOf (torus.α 0) ∧ 2 = torus.σ 0 ∧ 3 = torus.σ (torus.α 0) ∧
-      (torus.deleteEdge 0).componentOf ⟨2, h₂⟩ = (torus.deleteEdge 0).componentOf ⟨3, h₃⟩ := by
+      (torus.deleteEdge 0).componentOf x = (torus.deleteEdge 0).componentOf y := by
+  intro x y
   refine ⟨?_, by rw [torus_σ]; decide, by rw [torus_σ, torus_α]; decide, ?_⟩
   · rw [faceOf_eq_faceOf_iff, facePerm_def, torus_σ, torus_α]
     decide +kernel
   · have h : torus.α 3 = 2 := by rw [torus_α]; decide
-    have hα : (torus.deleteEdge 0).α ⟨3, h₃⟩ = ⟨2, h₂⟩ :=
+    have hα : (torus.deleteEdge 0).α y = x :=
       Subtype.ext ((coe_deleteEdge_α_apply _).trans h)
     rw [← hα, componentOf_α]
 
