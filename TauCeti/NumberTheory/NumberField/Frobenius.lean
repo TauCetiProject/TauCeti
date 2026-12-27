@@ -10,8 +10,11 @@ public import TauCeti.RingTheory.Frobenius
 public import TauCeti.NumberTheory.LegendreSymbol.Frobenius
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.IntegralSqrt
+import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.NumberTheory.NumberField.AlgEquiv
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Galois
 import TauCeti.RingTheory.Ideal.LiesOver
+import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 
 /-!
 # Frobenius elements of number fields and their action on square roots
@@ -25,7 +28,8 @@ This file specializes Mathlib's Frobenius API to number fields:
 
 * Frobenius elements exist at every nonzero prime in a Galois extension. The rational-prime
   form uses the base ring `ℤ`, with exponent `p`, whereas the relative form at `K = ℚ` uses
-  the carrier `𝓞 ℚ`.
+  the carrier `𝓞 ℚ`. In a possibly infinite Galois extension, relative Frobenius elements
+  also exist whenever the base residue ring is finite.
 * At an unramified prime, two Frobenius automorphisms coincide. This conditional uniqueness
   requires no Galois hypothesis on the extension.
 * An isomorphism of extensions transports the Frobenius condition to the matching ideal.
@@ -40,6 +44,8 @@ on every generator of a multiquadratic field.
 
 * `NumberField.exists_isArithFrobAt`: a relative Frobenius exists at every nonzero prime in
   a Galois extension of number fields.
+* `NumberField.exists_isArithFrobAt_of_finite_quotient`: a relative Frobenius exists for a
+  possibly infinite Galois extension when the base residue ring is finite.
 * `NumberField.exists_isArithFrobAt_int_of_liesOver`: a `ℤ`-carrier Frobenius exists at
   every prime above a rational prime.
 * `RingEquiv.isArithFrobAt_algAutCongr`: a commuting square of field isomorphisms transports
@@ -61,6 +67,21 @@ open Ideal
 open scoped NumberField
 
 namespace NumberField
+
+/-- **Relative Frobenius elements exist.** For a Galois extension `L/K` of fields and a
+prime `Q` of `𝓞 L`, if `𝓞 K ⧸ Q ∩ 𝓞 K` is finite, then some `σ ∈ Gal(L/K)` is an
+arithmetic Frobenius at `Q`. -/
+theorem exists_isArithFrobAt_of_finite_quotient (K : Type*) [Field K]
+    {L : Type*} [Field L] [Algebra K L] [IsGalois K L] (Q : Ideal (𝓞 L)) [Q.IsPrime]
+    [Finite (𝓞 K ⧸ Q.under (𝓞 K))] :
+    ∃ σ : Gal(L/K), IsArithFrobAt (𝓞 K) σ Q := by
+  let : TopologicalSpace (𝓞 L) := ⊥
+  have : DiscreteTopology (𝓞 L) := ⟨rfl⟩
+  have : ContinuousSMul Gal(L/K) (𝓞 L) :=
+    TauCeti.NumberField.RingOfIntegers.continuousSMul K L
+  have : Algebra.IsInvariant (𝓞 K) (𝓞 L) Gal(L/K) :=
+    TauCeti.NumberField.RingOfIntegers.isInvariant
+  exact IsArithFrobAt.exists_of_isInvariant_of_profinite (𝓞 K) Gal(L/K) Q
 
 variable {K : Type*} [Field K] [NumberField K] {p : ℕ} [Fact p.Prime]
 

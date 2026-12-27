@@ -22,6 +22,7 @@ import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
 import TauCeti.LinearAlgebra.Basis.Flag
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.Quotient.Subquotient
 import TauCeti.Order.Monotone.FiberCard
 
 /-!
@@ -93,11 +94,9 @@ theorem hodgeNumber_comap_linearEquiv {V' : Type*} [AddCommGroup V'] [Module K V
     hodgeNumber (fun i ↦ (Fil i).comap g.toLinearMap) = hodgeNumber Fil := by
   rw [hodgeNumber_def, hodgeNumber_def]
   refine finsum_congr fun i ↦ ?_
-  rw [(Submodule.Quotient.equiv _ ((Fil (i + 1)).comap (Fil i).subtype) (g.ofSubmodule' (Fil i))
-    ?_).finrank_eq]
-  ext x
-  rw [Submodule.mem_map_equiv]
-  simp
+  rw [(Submodule.Subquotient.congr g
+    (Submodule.map_comap_eq_of_surjective g.surjective (Fil i))
+    (Submodule.map_comap_eq_of_surjective g.surjective (Fil (i + 1)))).finrank_eq]
 
 section
 

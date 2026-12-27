@@ -67,13 +67,11 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 /-- The componentwise binary bicone in `F ⊡ G`. -/
 -- Its point must reduce in the types of the comparison and four biproduct arrow formulas.
 @[expose] noncomputable def binaryBicone : BinaryBicone x y :=
-  let isoF := F.mapBiprod x.fst y.fst
-  let isoG := (G.mapBiprod x.snd y.snd).symm
-  { pt := ⟨x.fst ⊞ y.fst, x.snd ⊞ y.snd, isoF ≪≫ biprod.mapIso x.iso y.iso ≪≫ isoG⟩
-    fst := ⟨biprod.fst, biprod.fst, by simp [isoF, isoG]⟩
-    snd := ⟨biprod.snd, biprod.snd, by simp [isoF, isoG]⟩
-    inl := ⟨biprod.inl, biprod.inl, by simp [isoF, isoG]⟩
-    inr := ⟨biprod.inr, biprod.inr, by simp [isoF, isoG]⟩
+  { pt := ⟨x.fst ⊞ y.fst, x.snd ⊞ y.snd, Functor.mapBiprodIso x.iso y.iso⟩
+    fst := ⟨biprod.fst, biprod.fst, (Functor.mapBiprodIso_hom_map_fst x.iso y.iso).symm⟩
+    snd := ⟨biprod.snd, biprod.snd, (Functor.mapBiprodIso_hom_map_snd x.iso y.iso).symm⟩
+    inl := ⟨biprod.inl, biprod.inl, Functor.map_inl_mapBiprodIso_hom x.iso y.iso⟩
+    inr := ⟨biprod.inr, biprod.inr, Functor.map_inr_mapBiprodIso_hom x.iso y.iso⟩
     inl_fst := hom_ext biprod.inl_fst biprod.inl_fst
     inl_snd := hom_ext biprod.inl_snd biprod.inl_snd
     inr_fst := hom_ext biprod.inr_fst biprod.inr_fst
@@ -87,7 +85,7 @@ variable (x y : F ⊡ G) [HasBinaryBiproduct x.fst y.fst] [HasBinaryBiproduct x.
 
 theorem binaryBicone_pt_iso :
     (binaryBicone x y).pt.iso =
-      F.mapBiprod x.fst y.fst ≪≫ biprod.mapIso x.iso y.iso ≪≫ (G.mapBiprod x.snd y.snd).symm :=
+      Functor.mapBiprodIso x.iso y.iso :=
   (rfl)
 
 @[simp] theorem binaryBicone_fst_fst :
@@ -117,22 +115,22 @@ theorem binaryBicone_pt_iso :
 @[reassoc (attr := simp)]
 theorem binaryBicone_pt_iso_hom_map_fst :
     (binaryBicone x y).pt.iso.hom ≫ G.map biprod.fst = F.map biprod.fst ≫ x.iso.hom :=
-  (binaryBicone x y).fst.w.symm
+  Functor.mapBiprodIso_hom_map_fst x.iso y.iso
 
 @[reassoc (attr := simp)]
 theorem binaryBicone_pt_iso_hom_map_snd :
     (binaryBicone x y).pt.iso.hom ≫ G.map biprod.snd = F.map biprod.snd ≫ y.iso.hom :=
-  (binaryBicone x y).snd.w.symm
+  Functor.mapBiprodIso_hom_map_snd x.iso y.iso
 
 @[reassoc, simp]
 theorem map_inl_binaryBicone_pt_iso_hom :
     F.map biprod.inl ≫ (binaryBicone x y).pt.iso.hom = x.iso.hom ≫ G.map biprod.inl :=
-  (binaryBicone x y).inl.w
+  Functor.map_inl_mapBiprodIso_hom x.iso y.iso
 
 @[reassoc, simp]
 theorem map_inr_binaryBicone_pt_iso_hom :
     F.map biprod.inr ≫ (binaryBicone x y).pt.iso.hom = y.iso.hom ≫ G.map biprod.inr :=
-  (binaryBicone x y).inr.w
+  Functor.map_inr_mapBiprodIso_hom x.iso y.iso
 
 private noncomputable def binaryBiconeIsLimit : IsLimit (binaryBicone x y).toCone :=
   BinaryFan.isLimitMk
@@ -220,33 +218,20 @@ transported along the projection and functor biproduct isomorphisms. -/
       (F.mapIso ((π₁ F G).mapBiprod x y) ≪≫ F.mapBiprod x.fst y.fst) ≪≫
         biprod.mapIso x.iso y.iso ≪≫
         (G.mapIso ((π₂ F G).mapBiprod x y) ≪≫ G.mapBiprod x.snd y.snd).symm := by
-  let eF : F.obj (x ⊞ y).fst ≅ F.obj x.fst ⊞ F.obj y.fst := (π₁ F G ⋙ F).mapBiprod x y
-  let eG : G.obj (x ⊞ y).snd ≅ G.obj x.snd ⊞ G.obj y.snd := (π₂ F G ⋙ G).mapBiprod x y
-  refine Eq.trans (b := eF ≪≫ biprod.mapIso x.iso y.iso ≪≫ eG.symm) ?_ ?_
-  swap
-  · exact congrArg₂ (fun a b ↦ a ≪≫ biprod.mapIso x.iso y.iso ≪≫ b.symm)
-      ((π₁ F G).mapBiprod_comp F x y)
-      ((π₂ F G).mapBiprod_comp G x y)
-  apply Iso.ext
-  apply (cancel_mono eG.hom).mp
-  -- Express the composite isomorphism as the three underlying comparison maps.
-  change _ ≫ eG.hom = (eF.hom ≫ (biprod.mapIso x.iso y.iso).hom ≫ eG.inv) ≫ eG.hom
-  rw [Category.assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  have hF₁ : eF.hom ≫ biprod.fst = F.map (biprod.fst : x ⊞ y ⟶ x).fst :=
-    biprod.lift_fst (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
-  have hF₂ : eF.hom ≫ biprod.snd = F.map (biprod.snd : x ⊞ y ⟶ y).fst :=
-    biprod.lift_snd (F.map (biprod.fst : x ⊞ y ⟶ x).fst) (F.map (biprod.snd : x ⊞ y ⟶ y).fst)
-  have hG₁ : eG.hom ≫ biprod.fst = G.map (biprod.fst : x ⊞ y ⟶ x).snd :=
-    biprod.lift_fst (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
-  have hG₂ : eG.hom ≫ biprod.snd = G.map (biprod.snd : x ⊞ y ⟶ y).snd :=
-    biprod.lift_snd (G.map (biprod.fst : x ⊞ y ⟶ x).snd) (G.map (biprod.snd : x ⊞ y ⟶ y).snd)
-  apply biprod.hom_ext
-  · rw [Category.assoc, hG₁, Category.assoc, biprod.mapIso_hom, biprod.map_fst,
-      ← Category.assoc, hF₁]
-    exact (biprod.fst : x ⊞ y ⟶ x).w.symm
-  · rw [Category.assoc, hG₂, Category.assoc, biprod.mapIso_hom, biprod.map_snd,
-      ← Category.assoc, hF₂]
-    exact (biprod.snd : x ⊞ y ⟶ y).w.symm
+  have he : (x ⊞ y).iso =
+      Functor.mapBiprodIso (F := π₁ F G ⋙ F) (G := π₂ F G ⋙ G) (X := x) (Y := y)
+        (X' := x) (Y' := y) x.iso y.iso := by
+    apply Iso.ext
+    refine Functor.map_biprod_hom_ext (F := π₂ F G ⋙ G) (X := x) (Y := y) ?_ ?_
+    -- The components x.iso and y.iso use F.obj and G.obj on the two projections,
+    -- which are the values of the composite functors by definition.
+    · erw [Functor.mapBiprodIso_hom_map_fst]
+      exact (biprod.fst : x ⊞ y ⟶ x).w.symm
+    · erw [Functor.mapBiprodIso_hom_map_snd]
+      exact (biprod.snd : x ⊞ y ⟶ y).w.symm
+  -- Unfold the composite functor values back to the component notation.
+  erw [he, Functor.mapBiprodIso_def, Functor.mapBiprod_comp, Functor.mapBiprod_comp]
+  rfl
 
 end BinaryBiproducts
 

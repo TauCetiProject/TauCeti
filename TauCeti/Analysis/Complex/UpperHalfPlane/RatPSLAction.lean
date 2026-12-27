@@ -37,6 +37,7 @@ needed by any consumer and is not claimed.)
 * `UpperHalfPlane.ratPosToPSL2R_smul`: `ratPosToPSL2R g` acts on `ℍ` as the real matrix does.
 * `TauCeti.eq_one_or_neg_one_of_mem_ratPosToPSL2R_ker_of_det_eq_one`: an element of
   `ker ratPosToPSL2R` with determinant one is `±1` — a containment, not an identification.
+* `TauCeti.ratPosToPSL2R_eq_sl2zToPSL2R`: on `SL(2, ℤ)` the map is `TauCeti.sl2zToPSL2R`.
 * `TauCeti.ratPosToPSL2R_ker_inf_le`: the consequence consumers apply —
   `ker ratPosToPSL2R ⊓ H ≤ Γ` whenever `H` lies in the determinant-one locus and `-1 ∈ Γ`, which
   holds of every `Γ₀(N)`.
@@ -88,6 +89,14 @@ theorem _root_.UpperHalfPlane.ratPosToPSL2R_smul (g : GL(2, ℚ)⁺) (τ : ℍ) 
   rw [MonoidHom.comp_apply, Matrix.GLPos.toPSL_smul]
   -- the last step is `coe_ratPosToRealPos` under the action, not a definitional unfolding
   exact congrArg (fun m : GL (Fin 2) ℝ ↦ m • τ) (coe_ratPosToRealPos g)
+
+/-- On matrices of `SL(2, ℤ)`, `ratPosToPSL2R` is the projection `sl2zToPSL2R`. -/
+theorem ratPosToPSL2R_eq_sl2zToPSL2R {g : GL(2, ℚ)⁺} {γ : SL(2, ℤ)}
+    (h : (g : GL (Fin 2) ℚ) = SpecialLinearGroup.mapGL ℚ γ) :
+    ratPosToPSL2R g = sl2zToPSL2R γ := by
+  refine eq_of_smul_eq_smul (α := ℍ) fun τ ↦ ?_
+  rw [ratPosToPSL2R_smul, sl2zToPSL2R_smul, h, ← MonoidHom.comp_apply,
+    SpecialLinearGroup.map_comp_mapGL_int, SpecialLinearGroup.mapGL_smul]
 
 /-- An element of `ker ratPosToPSL2R` has central real image.
 

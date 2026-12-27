@@ -143,6 +143,18 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback {Y 
   ⟨Scheme.Modules.isLocallyFree_pullback f M, Scheme.Modules.isFinitePresentation_pullback f M⟩
 
 variable {X} in
+/-- If `F` is finite locally free over an open `U`, then `g^* F` is finite locally free over
+`g⁻¹(U)`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_preimage
+    {X' : Scheme.{u}} (g : X' ⟶ X) (F : X.Modules) (U : X.Opens)
+    (hF : Scheme.Modules.isFiniteLocallyFree U ((Scheme.Modules.pullback U.ι).obj F)) :
+    Scheme.Modules.isFiniteLocallyFree (g ⁻¹ᵁ U)
+      ((Scheme.Modules.pullback (g ⁻¹ᵁ U).ι).obj ((Scheme.Modules.pullback g).obj F)) :=
+  (Scheme.Modules.isFiniteLocallyFree _).prop_of_iso
+    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨morphismRestrict_ι g U⟩).app F)
+    (Scheme.Modules.isFiniteLocallyFree_pullback (g ∣_ U) hF)
+
+variable {X} in
 /-- A pullback along a composite is finite locally free exactly when the iterated
 pullback is finite locally free. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.isFiniteLocallyFree_pullback_comp_iff
@@ -238,8 +250,27 @@ noncomputable def pullbackFreeIso {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [F
     (pullback f).obj (free Y J) ≅ free X J :=
   ObjectProperty.isoMk _
     (eqToIso (by rw [pullback_obj_obj, free_obj]; rfl) ≪≫
-      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J ≪≫
-      eqToIso (free_obj X J).symm)
+      SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J)
+
+variable {X} in
+/-- On underlying modules, `pullbackFreeIso f J` is Mathlib's identification of the pullback of a
+free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_hom_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).hom.hom =
+      eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) ≫
+        (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).hom :=
+  (rfl)
+
+variable {X} in
+/-- On underlying modules, the inverse of `pullbackFreeIso f J` is the inverse of Mathlib's
+identification of the pullback of a free sheaf. -/
+@[simp]
+lemma pullbackFreeIso_inv_hom {Y : Scheme.{u}} (f : X ⟶ Y) (J : Type u) [Finite J] :
+    (pullbackFreeIso f J).inv.hom =
+      (SheafOfModules.pullbackObjFreeIso f.toRingCatSheafHom J).inv ≫
+        eqToHom (by rw [pullback_obj_obj, free_obj]; rfl) :=
+  (rfl)
 
 variable {X} in
 /-- Pullback of finite locally free sheaves is the lift of module pullback to the full subcategories

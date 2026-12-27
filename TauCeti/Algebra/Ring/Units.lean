@@ -30,6 +30,7 @@ a unit, as used for the Eisenstein presentation of a totally ramified extension.
 
 ## Main results
 
+* `TauCeti.isUnit_of_mul_self_eq_neg_one`: a square root of `-1` is a unit.
 * `TauCeti.isUnit_one_sub_mul_comm`: `IsUnit (1 - a * b) ↔ IsUnit (1 - b * a)`.
 * `TauCeti.isUnit_one_add_mul_comm`: `IsUnit (1 + a * b) ↔ IsUnit (1 + b * a)`.
 * `TauCeti.isUnit_of_mul_eq_neg_mul`: in a commutative ring without zero divisors, `(u x) S =
@@ -54,6 +55,11 @@ theorem IsUnit.of_eq_one_or_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] 
   h.elim (· ▸ isUnit_one) (· ▸ isUnit_neg_one)
 
 namespace TauCeti
+
+/-- A square root of `-1` is a unit. -/
+lemma isUnit_of_mul_self_eq_neg_one {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
+    (hx : x * x = -1) : IsUnit x :=
+  isUnit_mul_self_iff.mp (hx.symm ▸ isUnit_neg_one)
 
 variable {R : Type*} [Ring R]
 

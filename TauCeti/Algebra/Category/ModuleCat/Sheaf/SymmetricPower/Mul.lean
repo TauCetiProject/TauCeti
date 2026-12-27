@@ -40,6 +40,9 @@ monoidal functor.
 * `SheafOfModules.symmetricPowerMul_assoc`, `symmetricPowerMul_comm`,
   `symmetricPowerMul_one_mul` and `symmetricPowerMul_mul_one`: the graded associativity,
   commutativity and unit laws;
+* `SheafOfModules.whiskerLeft_eqToHom_comp_symmetricPowerMul` and
+  `SheafOfModules.eqToHom_whiskerRight_comp_symmetricPowerMul`: changes of degree in either factor
+  commute with the multiplication;
 * `TauCeti.SheafOfModules.symmetricPowerLift_mul`: sheafifying sectionwise maps out of symmetric
   powers preserves compatibility with multiplications.
 -/
@@ -131,6 +134,32 @@ theorem symmetricPowerMul_assoc (M : SheafOfModules.{u} (ringCatSheaf R)) (i j k
   GradedObject.mul_assoc_of_laxMonoidal (Y := fun n ↦ (symmetricPower R n).obj M)
     (e := fun n ↦ symmetricPowerIso n M) _ _ (symmetricPowerMul_def M)
     (PresheafOfModulesOfCommRing.symmetricPowerMul_assoc M.val) i j k
+
+/-- A change of degree in the second factor commutes with the multiplication of symmetric powers:
+`Symⁱ M ⊗ Symᵃ M ⟶ Symⁱ M ⊗ Symᵇ M ⟶ Symⁱ⁺ᵇ M` is `Symⁱ M ⊗ Symᵃ M ⟶ Symⁱ⁺ᵃ M` followed by the
+identification of the degrees `i + a` and `i + b`. -/
+@[reassoc]
+theorem whiskerLeft_eqToHom_comp_symmetricPowerMul (M : SheafOfModules.{u} (ringCatSheaf R))
+    (i : ℕ) {a b : ℕ} (h : a = b) :
+    (symmetricPower R i).obj M ◁ eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) h) ≫
+        symmetricPowerMul M i b =
+      symmetricPowerMul M i a ≫
+        eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (congrArg (i + ·) h)) := by
+  subst h
+  simp
+
+/-- A change of degree in the first factor commutes with the multiplication of symmetric powers:
+`Symᵃ M ⊗ Symʲ M ⟶ Symᵇ M ⊗ Symʲ M ⟶ Symᵇ⁺ʲ M` is `Symᵃ M ⊗ Symʲ M ⟶ Symᵃ⁺ʲ M` followed by the
+identification of the degrees `a + j` and `b + j`. -/
+@[reassoc]
+theorem eqToHom_whiskerRight_comp_symmetricPowerMul (M : SheafOfModules.{u} (ringCatSheaf R))
+    (j : ℕ) {a b : ℕ} (h : a = b) :
+    eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) h) ▷ (symmetricPower R j).obj M ≫
+        symmetricPowerMul M b j =
+      symmetricPowerMul M a j ≫
+        eqToHom (congrArg (fun k ↦ (symmetricPower R k).obj M) (congrArg (· + j) h)) := by
+  subst h
+  simp
 
 /-- The multiplication of symmetric powers of a sheaf of modules is commutative, up to the
 identification of the degrees `i + j` and `j + i`. -/

@@ -40,8 +40,6 @@ choice changes the specialization map by conjugation.
 * `TauCeti.frobeniusWeilGroup.degree_toWeilGroup`: the specialization map preserves degrees.
 * `TauCeti.frobeniusWeilGroup.exists_toWeilGroup_eq_conj`: two lifts give specialization maps that
   differ by conjugation.
-* `TauCeti.frobeniusWeilGroup.toWeilGroup_bijective`: with one factor, the specialization map is an
-  isomorphism onto the Weil group.
 
 ## References
 
@@ -277,6 +275,13 @@ theorem degree_toWeilGroup (L : CoordinateLift k F κ Q Ω E) (σ : frobeniusWei
     weilGroup.degree k (F i) (E i) (toWeilGroup L σ i) = degree k F κ Q Ω σ i :=
   weilGroup.degree_eq_iff.2 (hasWeilDegree_toWeilGroup L σ i)
 
+/-- The kernel of the specialization map lies in the geometric Galois group. -/
+theorem ker_toWeilGroup_le_range_ofGeometric (L : CoordinateLift k F κ Q Ω E)
+    [∀ i, Infinite (algebraicClosure k (E i))] :
+    (toWeilGroup L).ker ≤ (ofGeometric k F κ Q Ω).range := fun σ hσ ↦ by
+  rw [range_ofGeometric, MonoidHom.mem_ker]
+  exact funext fun i ↦ by rw [← degree_toWeilGroup L, MonoidHom.mem_ker.1 hσ]; simp
+
 /-- **Dependence on the specialization**: two lifts of the coordinate embeddings give specialization
 maps that differ by conjugation by automorphisms of the `E i` over `F i`. -/
 theorem exists_toWeilGroup_eq_conj (L L' : CoordinateLift k F κ Q Ω E) :
@@ -290,59 +295,6 @@ theorem exists_toWeilGroup_eq_conj (L L' : CoordinateLift k F κ Q Ω E) :
     hδ]
 
 end Finite
-
-section OneFactor
-
-variable [IsAlgClosed κ] [∀ i, Algebra k (E i)] [∀ i, IsScalarTower k (F i) (E i)] [Unique ι]
-  [IsAlgClosed (E default)] [Algebra.IsAlgebraic k κ] [Algebra.IsAlgebraic Q Ω]
-
-private theorem exists_toWeilGroup_eq (L : CoordinateLift k F κ Q Ω E)
-    (τ : weilGroup k (F default) (E default)) :
-    ∃ σ : frobeniusWeilGroup k F κ Q Ω, toWeilGroup L σ default = τ := by
-  set φ := FiniteField.frobeniusAlgEquivFieldRange k κ Ω
-  obtain ⟨⟨τ, hτ⟩, n, hn⟩ := τ, mem_weilGroup_iff.1 τ.property
-  -- Transport `τ` to `Ω` along `L`, and correct it by the `n`-th power of the Frobenius.
-  let e : E default ≃+* Ω := .ofBijective (L.toRingHom default)
-    ⟨(L.toRingHom default).injective, L.toRingHom_surjective default⟩
-  let f : Ω ≃+* Ω :=
-    (e.symm.trans ((τ : E default ≃+* E default).trans e)).trans (φ ^ n.toAdd).toRingEquiv
-  have he (y : E default) : e y = L.toRingHom default y := RingEquiv.ofBijective_apply _ _ y
-  have hf (y : E default) : f (L.toRingHom default y) =
-      (φ ^ n.toAdd) (L.toRingHom default (τ y)) := by
-    simp [f, ← he]
-  let σ : Ω ≃ₐ[κ] Ω := .ofCommutes f fun c ↦ by
-    obtain ⟨y, hy⟩ := L.exists_toRingHom_eq_algebraMap default c
-    rw [← hy, hf, hasWeilDegree_def.1 hn, L.toRingHom_zpow]
-    simp [φ]
-  have hσf (y : E default) : σ (L.toRingHom default y) =
-      (φ ^ n.toAdd) (L.toRingHom default (τ y)) := by rw [← hf, AlgEquiv.ofCommutes_apply]
-  have hσ : HasPartialFrobeniusDegree k F Q σ fun _ ↦ n := hasPartialFrobeniusDegree_iff.2
-    fun i x ↦ by
-      obtain rfl := Unique.eq_default i
-      rw [← L.toRingHom_algebraMap, hσf, AlgEquiv.commutes]
-  refine ⟨⟨σ, hσ.mem_frobeniusWeilGroup⟩, Subtype.ext <| AlgEquiv.ext fun y ↦
-    (L.toRingHom default).injective ?_⟩
-  rw [toRingHom_toWeilGroup, degree_eq_iff.2 hσ, hσf]
-  simp [φ]
-
-/-- **The case of one factor**: if `E i` is algebraically closed, `κ` is an algebraic closure of `k`
-and `Ω` is algebraic over `Q`, then the specialization map is an isomorphism from the Frobenius–Weil
-group onto the Weil group. -/
-theorem toWeilGroup_bijective (L : CoordinateLift k F κ Q Ω E) :
-    Function.Bijective (toWeilGroup L) := by
-  refine ⟨fun σ τ h ↦ ?_, fun τ ↦ ?_⟩
-  · have := (algebraicClosure.isAlgClosure k (E default)).isAlgClosed
-    have hdeg : degree k F κ Q Ω σ default = degree k F κ Q Ω τ default := by
-      rw [← degree_toWeilGroup L, h, degree_toWeilGroup]
-    refine Subtype.ext <| AlgEquiv.ext fun y ↦ ?_
-    obtain ⟨y, rfl⟩ := L.toRingHom_surjective default y
-    refine (FiniteField.frobeniusAlgEquivFieldRange k κ Ω ^
-      (-(degree k F κ Q Ω σ default).toAdd)).injective ?_
-    rw [← toRingHom_toWeilGroup, h, toRingHom_toWeilGroup, hdeg]
-  · obtain ⟨σ, hσ⟩ := exists_toWeilGroup_eq L (τ default)
-    exact ⟨σ, funext fun i ↦ by obtain rfl := Unique.eq_default i; exact hσ⟩
-
-end OneFactor
 
 end frobeniusWeilGroup
 

@@ -44,6 +44,10 @@ matrices can be decided on the linear maps, for instance through Jordan-chain ba
 * `Matrix.GeneralLinearGroup.inv_mulVec_mulVec`, `Matrix.GeneralLinearGroup.mulVec_inv_mulVec`:
   `g⁻¹ (g v) = v` and `g (g⁻¹ v) = v`; `Matrix.GeneralLinearGroup.inv_mulVec_eq_of_mulVec_eq`:
   a vector fixed by `g` is fixed by `g⁻¹`.
+* `Matrix.GeneralLinearGroup.mul_mulVec_inv_mulVec`: `(A g) (g⁻¹ v) = A v` for a rectangular
+  matrix `A`.
+* `Matrix.GeneralLinearGroup.fun_mulVec_apply_eq_sum_inv_mulVec`: the same change of basis,
+  expanded along a row, for a family of vectors `v x`.
 * `Matrix.GeneralLinearGroup.inv_mulVec_mem_span_of_forall_sub_mem_span`: if `g` is unitriangular
   on the vectors `e_b`, `b < l`, indexed by a well-founded preorder, then `g⁻¹` maps their span into
   itself.
@@ -121,6 +125,24 @@ theorem inv_mulVec_mulVec [Semiring R] (g : GL n R) (v : n → R) :
 theorem mulVec_inv_mulVec [Semiring R] (g : GL n R) (v : n → R) :
     (g : Matrix n n R) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = v := by
   rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
+
+/-- **Change of basis in the source.** `(A g) (g⁻¹ v) = A v` for a rectangular matrix `A`,
+`g ∈ GL n R` and a vector `v`. -/
+theorem mul_mulVec_inv_mulVec {m : Type*} [Semiring R] (g : GL n R) (A : Matrix m n R)
+    (v : n → R) :
+    (A * (g : Matrix n n R)) *ᵥ ((g⁻¹ : GL n R) *ᵥ v) = A *ᵥ v := by
+  rw [← mulVec_mulVec, mulVec_inv_mulVec]
+
+/-- **Change of basis in the source, for a family of vectors.** Coordinate `i` of `A *ᵥ v x`, as a
+function of `x`, is the combination of the coordinate functions of `g⁻¹ *ᵥ v x` by row `i` of
+`A g`. -/
+theorem fun_mulVec_apply_eq_sum_inv_mulVec {α m : Type*} [Semiring R] (g : GL n R)
+    (A : Matrix m n R) (v : α → n → R) (i : m) :
+    (fun x ↦ (A *ᵥ v x) i) =
+      ∑ j, (A * (g : Matrix n n R)) i j • fun x ↦ ((g⁻¹ : GL n R) *ᵥ v x) j := by
+  funext x
+  rw [← mul_mulVec_inv_mulVec g A, mulVec_apply_eq_sum]
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
 
 /-- An invertible matrix acts on a nonzero eigenvector by a nonzero scalar. -/
 theorem ne_zero_of_mulVec_eq_smul [Semiring R] {g : GL n R} {v : n → R} {c : R} (hv : v ≠ 0)

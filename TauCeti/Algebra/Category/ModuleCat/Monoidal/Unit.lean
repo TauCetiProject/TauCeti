@@ -20,11 +20,15 @@ not see through the monoidal structure: the unit is a free, projective, finitely
 (`ModuleCat.isAddTorsionFree_tensorUnit`), of rank one when `R` satisfies the
 strong rank condition (`ModuleCat.finrank_tensorUnit`). Morphisms out of a module isomorphic to
 the unit are determined by their value on the element corresponding to `1`
-(`ModuleCat.hom_ext_of_iso_tensorUnit`).
+(`ModuleCat.hom_ext_of_iso_tensorUnit`). The left unitor of the unit is the multiplication of `R`
+(`ModuleCat.ofHom_mul'_eq_leftUnitor_hom`).
 
 Coefficients are often taken in the copy `ULift R` of `R`, for instance integral singular homology
 with coefficients `ULift ℤ`, and then cross products have coefficients `ULift R ⊗ ULift R`.
-`ModuleCat.uliftTensorSelfIso` identifies these with `ULift R` by multiplication.
+`ModuleCat.uliftTensorSelfIso` identifies these with `ULift R` by multiplication. This
+multiplication is associative (`ModuleCat.uliftTensorSelfIso_hom_assoc`) and its inverse, the
+diagonal `a ↦ 1 ⊗ a`, is coassociative (`ModuleCat.uliftTensorSelfIso_inv_coassoc`), as the
+associativity of products with these coefficients requires.
 -/
 
 public section
@@ -71,6 +75,14 @@ theorem hom_ext_of_iso_tensorUnit {X P : ModuleCat.{u} R} (ψ : X ≅ 𝟙_ (Mod
     {f g : X ⟶ P} (h : f.hom (ψ.inv.hom (1 : R)) = g.hom (ψ.inv.hom (1 : R))) : f = g :=
   (cancel_epi ψ.inv).1 (ModuleCat.hom_ext (LinearMap.ext_ring h))
 
+/-- The left unitor of the tensor unit `R` is the multiplication of `R`. -/
+theorem ofHom_mul'_eq_leftUnitor_hom :
+    ofHom (LinearMap.mul' R R) = (λ_ (𝟙_ (ModuleCat.{u} R))).hom :=
+  hom_ext <| TensorProduct.ext' fun a b ↦
+    -- the carrier of `𝟙_ (ModuleCat R)` is supplied by hand, as unification does not find it
+    LinearMap.mul'_apply.trans
+      (MonoidalCategory.leftUnitor_hom_apply (M := 𝟙_ (ModuleCat.{u} R)) a b).symm
+
 /-- The tensor square of the copy `ULift R` of the tensor unit is `ULift R` again, by
 `a ⊗ b ↦ a * b`. -/
 def uliftTensorSelfIso :
@@ -93,5 +105,28 @@ theorem uliftTensorSelfIso_inv_apply (a : ULift.{u} R) :
     (uliftTensorSelfIso R).inv a = ULift.up 1 ⊗ₜ a := by
   -- As in `uliftTensorSelfIso_hom_tmul`, the carrier of `𝟙_ (ModuleCat R)` is supplied by hand.
   simp [uliftTensorSelfIso, MonoidalCategory.leftUnitor_inv_apply (M := 𝟙_ (ModuleCat.{u} R))]
+
+/-- The multiplication `a ⊗ b ↦ a * b` of `ULift R` is associative. -/
+theorem uliftTensorSelfIso_hom_assoc :
+    (uliftTensorSelfIso R).hom ▷ _ ≫ (uliftTensorSelfIso R).hom =
+      (α_ _ _ _).hom ≫ _ ◁ (uliftTensorSelfIso R).hom ≫ (uliftTensorSelfIso R).hom := by
+  refine MonoidalCategory.tensor_ext₃' fun a b c ↦ ?_
+  simp only [ConcreteCategory.comp_apply]
+  -- `simp` does not unify the carriers of the tensor products with those in these lemmas.
+  rw [MonoidalCategory.whiskerRight_apply, MonoidalCategory.associator_hom_apply,
+    MonoidalCategory.whiskerLeft_apply]
+  simp only [uliftTensorSelfIso_hom_tmul R, mul_assoc]
+
+/-- The diagonal `a ↦ 1 ⊗ a` of `ULift R` is coassociative. -/
+theorem uliftTensorSelfIso_inv_coassoc :
+    (uliftTensorSelfIso R).inv ≫ (uliftTensorSelfIso R).inv ▷ _ ≫ (α_ _ _ _).hom =
+      (uliftTensorSelfIso R).inv ≫ _ ◁ (uliftTensorSelfIso R).inv := by
+  -- Both sides are inverse to the two sides of `uliftTensorSelfIso_hom_assoc`.
+  have h : whiskerRightIso (uliftTensorSelfIso R) _ ≪≫ uliftTensorSelfIso R =
+      α_ _ _ _ ≪≫ whiskerLeftIso _ (uliftTensorSelfIso R) ≪≫ uliftTensorSelfIso R :=
+    Iso.ext (uliftTensorSelfIso_hom_assoc R)
+  have h' := congrArg Iso.inv h
+  simp only [Iso.trans_inv, whiskerRightIso_inv, whiskerLeftIso_inv, Category.assoc] at h'
+  rw [reassoc_of% h', Iso.inv_hom_id, Category.comp_id]
 
 end ModuleCat

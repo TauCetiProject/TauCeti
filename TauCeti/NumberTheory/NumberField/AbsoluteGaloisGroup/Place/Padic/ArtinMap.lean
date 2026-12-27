@@ -403,6 +403,17 @@ theorem geometricArtinMapAt_eq_mk {x : (Kᵥ)ˣ} {τ : Field.absoluteGaloisGroup
   rw [geometricArtinMapAt_apply, ← hτ]
   exact ContinuousMulEquiv.topologicalAbelianizationCongr_mk _ τ
 
+/-- A representative of the transported local Artin symbol represents the original symbol
+before transport. -/
+theorem geometricArtinMapAt_eq_mk_iff {x : Kᵥˣ} {τ : Field.absoluteGaloisGroup Kᵥ} :
+    geometricArtinMapAt K e x =
+      (absoluteGaloisGroupEquivDecompositionSubgroup K e τ : TopologicalAbelianization _) ↔
+      (τ : Field.absoluteGaloisGroupAbelianization Kᵥ) =
+        ClassFieldTheory.geometricArtinMap Kᵥ x := by
+  rw [geometricArtinMapAt_apply, ← ContinuousMulEquiv.topologicalAbelianizationCongr_mk]
+  exact (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
+    |>.injective.eq_iff.trans eq_comm
+
 /-- The local Artin map at a place of `Ω` is continuous. -/
 theorem continuous_geometricArtinMapAt : Continuous (geometricArtinMapAt K e) :=
   (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr.continuous.comp

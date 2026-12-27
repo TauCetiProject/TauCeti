@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Degree.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.Basic
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Finiteness
+import TauCeti.AlgebraicGeometry.Curves.Morphism
+import TauCeti.AlgebraicGeometry.Curves.Normalization
 
 /-!
 # The projection formula for intersection numbers
@@ -27,10 +31,13 @@ by `g`, that is `ι' ≫ f = g ≫ ι`. Then for every line-bundle class `a` on 
 
 the intersection number of `a` with the cycle `f_* C' = n C`
 (`LineBundleClass.intersectionNumber_pullback_of_finrank_eq` and
-`LineBundleClass.intersectionNumber_pullback_of_isDominant`). Curves contracted by `f` are
-treated by `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`. For a finite modification
-`g`, such as the normalization of a singular curve, the factor is one: intersection numbers with
-`C` may be computed on `C'` (`LineBundleClass.intersectionNumber_comp_of_isModification`).
+`LineBundleClass.intersectionNumber_pullback_of_isDominant`). A dominant morphism of proper integral
+curves is finite of positive degree, so there the factor is a positive integer
+(`LineBundleClass.exists_intersectionNumber_pullback_eq_mul_of_isDominant`). Curves contracted by
+`f` are treated by `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`. For a finite
+modification `g`, such as the normalization of a singular curve, the factor is one: intersection
+numbers with `C` may be computed on `C'`
+(`LineBundleClass.intersectionNumber_comp_of_isModification`).
 
 ## Main results
 
@@ -40,11 +47,16 @@ treated by `LineBundleClass.intersectionNumber_eq_zero_of_eq_comp`. For a finite
 * `LineBundleClass.intersectionNumber_pullback_of_finrank_eq` and
   `LineBundleClass.intersectionNumber_pullback_of_isDominant`: the projection formula
   `(f^* a · C') = n · (a · C)`.
+* `LineBundleClass.exists_intersectionNumber_pullback_eq_mul_of_isDominant`: for a dominant morphism
+  of proper integral curves, the projection formula holds with a factor `n > 0`.
 
 ## References
 
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.2 (the projection formula on
   arithmetic surfaces).
+* The proof of `LineBundleClass.exists_intersectionNumber_pullback_eq_mul_of_isDominant` is adapted
+  from `exists_pos_eulerDegree_pullback` in QPainleve (Apache-2.0),
+  [Curves/Degree/Pullback](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Curves/Degree/Pullback.lean).
 -/
 
 public section
@@ -59,6 +71,8 @@ universe u
 noncomputable section
 
 namespace LineBundleClass
+
+section Finite
 
 variable (k : Type u) [Field k] {C C' : Scheme.{u}} [C.Over (Spec (.of k))]
   [C'.Over (Spec (.of k))] (g : C' ⟶ C) [g.IsOver (Spec (.of k))] [IsFinite g]
@@ -113,6 +127,28 @@ theorem intersectionNumber_pullback_of_isDominant [IsIntegral C'] [IsDominant g]
         intersectionNumber k ι a := by
   rw [intersectionNumber_pullback, w, intersectionNumber_def, intersectionNumber_def,
     ← pullback_comp, eulerDegree_pullback_of_isDominant k g]
+
+end Finite
+
+/-- **The projection formula for proper integral curves.** Let `g : C' ⟶ C` be a dominant morphism
+over `k` of proper integral curves, and let `ι : C ⟶ X`, `ι' : C' ⟶ X'` and `f : X' ⟶ X` satisfy
+`ι' ≫ f = g ≫ ι`. Then there is an integer `n > 0`, the degree `[K(C') : K(C)]`, with
+`(f^* a · C') = n · (a · C)` for every line-bundle class `a` on `X`. -/
+theorem exists_intersectionNumber_pullback_eq_mul_of_isDominant (k : Type u) [Field k]
+    {C C' X X' : Scheme.{u}} [C.Over (Spec (.of k))] [C'.Over (Spec (.of k))] [C.IsCurveOver k]
+    [C'.IsCurveOver k] (g : C' ⟶ C) [g.IsOver (Spec (.of k))] [IsDominant g] (ι : C ⟶ X)
+    (f : X' ⟶ X) {ι' : C' ⟶ X'} (w : ι' ≫ f = g ≫ ι) :
+    ∃ n : ℕ, 0 < n ∧ ∀ a : LineBundleClass X,
+      intersectionNumber k ι' (pullback f a) = n * intersectionNumber k ι a := by
+  have hdim := Scheme.IsCurveOver.topologicalKrullDim_eq_one (X := C) k
+  have : IsFinite g := g.isFinite_of_isDominant_of_isCurveOver (k := k)
+  have : RelativeDimensionLE 1 (C ↘ Spec (.of k)) :=
+    (relativeDimensionLE_iff_of_field _).mpr hdim.le
+  have hdeg : 0 < g.toRationalMap.topologicalDegree :=
+    (Scheme.RationalMap.topologicalDegree_pos_iff k g.toRationalMap).2
+      ((Scheme.IsCurveOver.topologicalKrullDim_eq_one k).trans hdim.symm)
+  rw [Scheme.Hom.topologicalDegree_toRationalMap] at hdeg
+  exact ⟨_, hdeg, intersectionNumber_pullback_of_isDominant k g ι f w⟩
 
 end LineBundleClass
 

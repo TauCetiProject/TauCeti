@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.WeilDeligne.Basic
+public import TauCeti.RepresentationTheory.WeilDeligne.Rescale
 public import TauCeti.RepresentationTheory.Exp.Monodromy
 import TauCeti.LinearAlgebra.End.Log
 import TauCeti.RepresentationTheory.Intertwining
@@ -30,7 +30,8 @@ enough that `τ` is nonzero on each open subgroup.
 
 Let `ℓ` be different from the residue characteristic, and let `τ` be the tame example above. By
 Grothendieck's `ℓ`-adic monodromy theorem, each finite-dimensional continuous `ℓ`-adic
-representation of `W` has exponential monodromy. This file does not use or prove that theorem.
+representation of `W` has exponential monodromy. This file does not use that theorem. The resulting
+equivalence is `TauCeti.LocalWeilDeligneParameter.ellAdicEquiv`.
 
 ## Main definitions
 
@@ -38,10 +39,14 @@ representation of `W` has exponential monodromy. This file does not use or prove
 * `TauCeti.WeilDeligneParameter.ofExpMonodromy`: the parameter of a representation.
 * `TauCeti.WeilDeligneParameter.expRepEquiv`: the resulting bijection.
 * `TauCeti.WeilDeligneParameter.homEquivIntertwiningMap`: the additive bijection on morphisms.
+* `TauCeti.WeilDeligneParameter.isoOfExpMonodromy`: cohomologous cocycles `τ` give isomorphic
+  parameters.
 
 ## Main results
 
 * `TauCeti.WeilDeligneParameter.intertwines_expRep_iff`: comparison of morphisms.
+* `TauCeti.WeilDeligneParameter.expRep_transport`: compatibility with linear equivalences.
+* `TauCeti.WeilDeligneParameter.expRep_rescale`: a multiple of `τ` rescales the monodromy.
 
 ## References
 
@@ -80,6 +85,19 @@ theorem hasExpMonodromy_expRep (D : WeilDeligneParameter E W V deg q) :
     (D.expRep hτ).HasExpMonodromy τ D.N :=
   ⟨D.isNilpotent_N, D.r.ker, D.isOpen_ker, fun w hw ↦ by
     rw [expRep_apply, MonoidHom.mem_ker.mp hw, mul_one]⟩
+
+/-- The representation of the transport of a parameter along `e` is the conjugate by `e`. -/
+theorem expRep_transport (D : WeilDeligneParameter E W V deg q) (e : V ≃ₗ[E] V') (w : W) :
+    (D.transport e).expRep hτ w = e.conjAlgEquiv E (D.expRep hτ w) := by
+  rw [expRep_apply, expRep_apply, transport_r, transport_N, map_mul,
+    IsNilpotent.map_exp (D.isNilpotent_N.smul _), map_smul]
+
+/-- Multiplying the cocycle `τ` by a scalar `a` is the same as rescaling the monodromy by `a`. -/
+theorem expRep_rescale (D : WeilDeligneParameter E W V deg q) {τ' : W → E}
+    (hτ' : ∀ w w', τ' (w * w') = τ' w + (q : E) ^ (deg w).toAdd * τ' w') {a : E}
+    (h : ∀ w, τ' w = a * τ w) : (D.rescale a).expRep hτ = D.expRep hτ' :=
+  MonoidHom.ext fun w ↦ by
+    rw [expRep_apply, expRep_apply, rescale_r, rescale_N, smul_smul, h, mul_comm]
 
 /-! ### The parameter of a representation -/
 
@@ -163,6 +181,57 @@ theorem expRepEquiv_symm_mk {ρ : Representation E W V} {N : Module.End E V}
     (expRepEquiv hτ hτ0).symm ⟨ρ, N, h⟩ = ofExpMonodromy hτ hτ0 h := by
   rw [Equiv.symm_apply_eq]
   exact Subtype.ext (expRep_ofExpMonodromy hτ hτ0 h).symm
+
+/-! ### Change of the cocycle by a coboundary -/
+
+section Coboundary
+
+variable {τ' : W → E} (hτ' : ∀ w w', τ' (w * w') = τ' w + (q : E) ^ (deg w).toAdd * τ' w')
+  (hτ0' : ∀ U : Subgroup W, IsOpen (U : Set W) → ∃ w ∈ U, deg w = 1 ∧ τ' w ≠ 0)
+
+/-- The operator `exp (-c • N)` intertwines the Weil actions of the parameters for `τ` and `τ'`. -/
+private theorem exp_mul_ofExpMonodromy_r {ρ : Representation E W V} {N : Module.End E V}
+    (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasExpMonodromy τ' N) {c : E}
+    (hc : ∀ w, τ' w = τ w + (1 - (q : E) ^ (deg w).toAdd) * c) (w : W) :
+    exp (-c • N) * (ofExpMonodromy hτ hτ0 h).r w =
+      (ofExpMonodromy hτ' hτ0' h').r w * exp (-c • N) := by
+  -- The Weil action scales `N` by `q ^ deg w`.
+  have h1 := (SemiconjBy.nilpotentExp_smul_right
+    (((ofExpMonodromy hτ hτ0 h).r_mul_N w).trans (smul_mul_assoc _ _ _).symm)
+    (ofExpMonodromy hτ hτ0 h).isNilpotent_N (-c)).eq
+  have h2 : (ofExpMonodromy hτ' hτ0' h').r w =
+      exp ((-((1 - (q : E) ^ (deg w).toAdd) * c)) • N) * (ofExpMonodromy hτ hτ0 h).r w := by
+    rw [ofExpMonodromy_r_apply, ofExpMonodromy_r_apply, ← mul_assoc,
+      ← h.isNilpotent.exp_add_smul, hc, neg_add_rev]
+  rw [ofExpMonodromy_N] at h1
+  rw [h2, mul_assoc, h1, ← mul_assoc, ← h.isNilpotent.exp_add_smul]
+  congr 3
+  ring
+
+/-- **Independence of the cocycle in its cohomology class.** Let
+`τ' w = τ w + (1 - q ^ deg w) * c`. The parameters that a representation `ρ` with monodromy `N` has
+for `τ` and for `τ'` are isomorphic, by the automorphism `exp (-c • N)`. -/
+noncomputable def isoOfExpMonodromy {ρ : Representation E W V} {N : Module.End E V}
+    (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasExpMonodromy τ' N) {c : E}
+    (hc : ∀ w, τ' w = τ w + (1 - (q : E) ^ (deg w).toAdd) * c) :
+    Iso (ofExpMonodromy hτ hτ0 h) (ofExpMonodromy hτ' hτ0' h') :=
+  Iso.ofBijective
+    { toLinearMap := exp (-c • N)
+      isIntertwining' := exp_mul_ofExpMonodromy_r hτ hτ0 hτ' hτ0' h h' hc
+      comp_N := by
+        rw [ofExpMonodromy_N, ofExpMonodromy_N]
+        exact Module.End.commute_exp_left_of_commute (g := N) (h.isNilpotent.smul _)
+          (h.isNilpotent.smul _) (by rw [LinearMap.comp_smul, LinearMap.smul_comp]) }
+    ((Module.End.isUnit_iff _).1 (h.isNilpotent.smul (-c)).isUnit_exp)
+
+@[simp]
+theorem isoOfExpMonodromy_apply {ρ : Representation E W V} {N : Module.End E V}
+    (h : ρ.HasExpMonodromy τ N) (h' : ρ.HasExpMonodromy τ' N) {c : E}
+    (hc : ∀ w, τ' w = τ w + (1 - (q : E) ^ (deg w).toAdd) * c) (v : V) :
+    isoOfExpMonodromy hτ hτ0 hτ' hτ0' h h' hc v = exp (-c • N) v := by
+  rw [isoOfExpMonodromy, Iso.coe_ofBijective, Hom.coe_mk, Representation.IntertwiningMap.coe_mk]
+
+end Coboundary
 
 omit [SeparatelyContinuousMul W]
 

@@ -42,7 +42,11 @@ of representatives when `f` is `H`-conjugation-invariant).
 
 ## Main results
 
-* `Representation.trace_wreathTensor`: trace formula for `Representation.wreathTensor`.
+* `Representation.trace_wreathTensor` and `Representation.character_wreathTensor`: trace and
+  character formulas for `Representation.wreathTensor`. In
+  `Representation.trace_wreathTensor_eq_prod_of_rep` and
+  `Representation.character_wreathTensor_eq_prod_of_rep` the cycle products are read at arbitrary
+  points of the cycles.
 * `Subgroup.tensorIndClassFun_one` and `Subgroup.tensorIndClassFun_mul`: multiplicativity of
   `Subgroup.tensorIndClassFun`.
 * `Subgroup.trace_tensorInducedRepresentation` and `Subgroup.character_tensorInducedRepresentation`:
@@ -81,6 +85,48 @@ theorem trace_wreathTensor {R D M : Type*} [CommSemiring R] [Group D]
   congr 1
   rw [TauCeti.WreathProduct.cycleProduct_eq_prod, map_list_prod, List.map_ofFn]
   rfl
+
+/-- The trace formula `Representation.trace_wreathTensor` with the cycle product of `a` along each
+cycle `q` of its top permutation read at any point `r q` of `q`. -/
+theorem trace_wreathTensor_eq_prod_of_rep {R D M : Type*} [CommSemiring R] [Group D]
+    [AddCommMonoid M] [Module R M] [Module.Free R M]
+    (ρ : Representation R D M) (ι : Type*) [Finite ι] (a : TauCeti.WreathProduct D ι)
+    [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι)]
+    {r : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι → ι}
+    (hr : ∀ q, Quotient.mk'' (r q) = q) :
+    LinearMap.trace R (⨂[R] _ : ι, M) (ρ.wreathTensor ι a) =
+      ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι,
+        LinearMap.trace R M (ρ (a.cycleProduct (r q))) := by
+  rw [trace_wreathTensor]
+  refine Finset.prod_congr rfl fun q _ ↦ ?_
+  obtain ⟨c, hc⟩ := isConj_iff.mp <| TauCeti.WreathProduct.isConj_cycleProduct_of_sameCycle <|
+    a.right.sameCycle_orbitRel_out_iff.mpr (hr q)
+  rw [← hc, trace_conj]
+
+/-- **Character of a wreath tensor product representation.** At `(a, σ)` in the permutation wreath
+product `(ι → D) ⋊ Perm ι`, the character of `ρ.wreathTensor ι` is the product over the cycles of
+`σ` of the character of `ρ` at the cycle product of `(a, σ)`. -/
+theorem character_wreathTensor {R D M : Type*} [CommRing R] [Group D]
+    [AddCommGroup M] [Module R M] [Module.Free R M]
+    (ρ : Representation R D M) (ι : Type*) [Finite ι] (a : TauCeti.WreathProduct D ι)
+    [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι)] :
+    (ρ.wreathTensor ι).character a =
+      ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι,
+        ρ.character (a.cycleProduct q.out) :=
+  trace_wreathTensor ρ ι a
+
+/-- The character formula `Representation.character_wreathTensor` with the cycle product of `a`
+along each cycle `q` of its top permutation read at any point `r q` of `q`. -/
+theorem character_wreathTensor_eq_prod_of_rep {R D M : Type*} [CommRing R] [Group D]
+    [AddCommGroup M] [Module R M] [Module.Free R M]
+    (ρ : Representation R D M) (ι : Type*) [Finite ι] (a : TauCeti.WreathProduct D ι)
+    [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι)]
+    {r : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι → ι}
+    (hr : ∀ q, Quotient.mk'' (r q) = q) :
+    (ρ.wreathTensor ι).character a =
+      ∏ q : MulAction.orbitRel.Quotient (Subgroup.zpowers a.right) ι,
+        ρ.character (a.cycleProduct (r q)) :=
+  trace_wreathTensor_eq_prod_of_rep ρ ι a hr
 
 end Representation
 
