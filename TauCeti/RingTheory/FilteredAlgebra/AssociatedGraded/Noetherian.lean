@@ -112,7 +112,7 @@ private theorem le_span_range (hF : IsCompleteFiltration F.ideal) {ι : Type*} [
   obtain ⟨c, -, rfl⟩ := (IsCompleteFiltration.pi fun i => hF.comp_sub_right (d i)).surjOn
     (G := fun n => J ⊓ F.ideal n) (fun y hy => hF.eq_zero_of_forall_mem y fun n => (hy n).2)
     (Fintype.linearCombination A g)
-    (fun n => Submodule.map_le_iff_le_comap.2 fun c hc => ⟨hJ c,
+    (fun n c hc => ⟨hJ c,
       Submodule.sum_mem _ fun i _ => F.antitone (by omega)
         (F.mul_mem (Submodule.mem_pi.1 hc i trivial) (hgd i))⟩)
     (fun n z hz => by
