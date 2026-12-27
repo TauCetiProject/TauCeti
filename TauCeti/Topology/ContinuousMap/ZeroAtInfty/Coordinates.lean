@@ -59,4 +59,10 @@ noncomputable def coordEquiv : M ≃ₗᵢ[R] C₀(I, E) :=
 theorem coordEquiv_apply (x : M) (i : I) : coordEquiv f hnorm hf hsurj x i = f i x :=
   congrFun (coe_mkOfDiscrete _ (hf x)) i
 
+/-- The inverse of the coordinate isometry sends a family to the point with those coordinates. -/
+@[simp]
+theorem coordEquiv_symm_apply (a : C₀(I, E)) (i : I) :
+    f i ((coordEquiv f hnorm hf hsurj).symm a) = a i := by
+  rw [← coordEquiv_apply f hnorm hf hsurj, LinearIsometryEquiv.apply_symm_apply]
+
 end ZeroAtInftyContinuousMap

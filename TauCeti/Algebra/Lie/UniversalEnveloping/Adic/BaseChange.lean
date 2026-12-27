@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Adic.Coefficients
 public import TauCeti.RingTheory.AdicCompletion.BaseChangeCoord
 
+import TauCeti.LinearAlgebra.FreeModule.LinearOrder
+
 /-!
 # PBW series in the completed enveloping algebra with `π` inverted
 
@@ -275,10 +277,8 @@ localization `K` of `R` at non-zero-divisors, `x ↦ 1 ⊗ x` from `Û(L)` to `K
 injective. -/
 theorem one_tmul_envelopingAdicCompletion_injective (hS : S ≤ nonZeroDivisors R) :
     Function.Injective fun x : I.envelopingAdicCompletion L => (1 : K) ⊗ₜ[R] x := by
-  let : LinearOrder (Module.Free.ChooseBasisIndex R L) :=
-    IsWellOrder.linearOrder WellOrderingRel
-  let : Module.Free R (UniversalEnvelopingAlgebra R L) :=
-    Module.Free.of_basis (Module.Free.chooseBasis R L).pbwBasis
+  obtain ⟨ι, _, ⟨b⟩⟩ := Module.Free.exists_linearOrder_basis R L
+  let : Module.Free R (UniversalEnvelopingAlgebra R L) := .of_basis b.pbwBasis
   let e := I.extendedIdealCompletionEquiv (A := UniversalEnvelopingAlgebra R L)
   intro x y h
   refine e.symm.injective (AdicCompletion.one_tmul_injective (K := K) I _ hS ?_)
@@ -290,15 +290,7 @@ omit [IsAdicComplete I R] [IsLocalization S K] in
 `U(L) → Û(L)` is injective. -/
 theorem lTensor_envelopingAdicToCompletionₐ_injective [IsHausdorff I R] [Module.Flat R K] :
     Function.Injective
-      (Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) := by
-  have h : ⇑(Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) =
-      (I.envelopingAdicToCompletionₐ L).toLinearMap.lTensor K := by
-    funext y
-    induction y using TensorProduct.inductionOn with
-    | tmul k u => simp
-    | add y z hy hz => simp only [map_add, hy, hz]
-  rw [h]
-  exact Module.Flat.lTensor_preserves_injective_linearMap _
-    (I.envelopingAdicToCompletionₐ_injective L)
+      (Algebra.TensorProduct.lTensor (S := K) K (I.envelopingAdicToCompletionₐ L)) :=
+  Module.Flat.lTensor_preserves_injective_linearMap _ (I.envelopingAdicToCompletionₐ_injective L)
 
 end Ideal
