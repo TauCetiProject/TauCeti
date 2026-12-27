@@ -205,7 +205,7 @@ private theorem mass_sub_le_two_mul (h' : IsLipschitzTruncation u σ f fs') {m�
   choose ρ₁ hρ₁ hf₁ using h.exists_lipschitzOnWith m₁ h₁
   choose ρ₂ hρ₂ hf₂ using h'.exists_lipschitzOnWith m₂ h₂
   refine (mass_lipschitzPushforward_sub_le_setLIntegral (B := {x : E | u x ≤ m})
-    (fun x _ ↦ hf₁ x) (fun x _ ↦ hf₂ x) (isClosed_le h.continuous continuous_const)
+    (fun x _ ↦ hf₁ x) (fun x _ ↦ hf₂ x) (isClosed_le h.continuous_u continuous_const)
       fun x hx ↦ ?_).trans ?_
   · have hx' : m ≤ u x := (not_le.1 hx.2).le
     rw [h.eqOn m₁ h₁ (h₁m.trans hx'), h'.eqOn m₂ h₂ (h₂m.trans hx')]
@@ -244,9 +244,9 @@ omit [FiniteDimensional ℝ E] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [
 private theorem tendsto_setLIntegral :
     Tendsto (fun m : ℝ ↦ ∫⁻ x in (↑) ⁻¹' {x : E | u x ≤ m}, σ x ^ k ∂massMeasure T)
       (𝓝[>] 0) (𝓝 0) :=
-  TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_zero
+  TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_of_ae_lt
     ⟨1, one_pos, ne_top_of_le_ne_top hσ (setLIntegral_le_lintegral _ _)⟩
-    (h.continuous.comp continuous_subtypeVal).measurable.aemeasurable h0
+    (h.continuous_u.comp continuous_subtypeVal).measurable.aemeasurable h0
 
 /-- There is a limit in mass, with a rate. -/
 private theorem exists_forall_mass_sub_le : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ,
@@ -328,7 +328,7 @@ theorem singularPushforward_eq {u' : E → ℝ} {σ' : E → ℝ≥0∞}
     (h0' : ∀ᵐ x : Ω ∂massMeasure T, 0 < u' x) (hσ' : ∫⁻ x, σ' x ^ k ∂massMeasure T ≠ ⊤) :
     (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       singularPushforward T fs' := by
-  have hu := h.continuous.min h'.continuous
+  have hu := h.continuous_u.min h'.continuous_u
   refine (h.mono hu (fun _ ↦ min_le_left _ _) le_sup_left).singularPushforward_eq_of_same_bounds
     ?_ ?_ (h'.mono hu (fun _ ↦ min_le_right _ _) le_sup_right)
   · filter_upwards [h0, h0'] with x hx hx' using lt_min hx hx'
@@ -352,7 +352,7 @@ theorem dsupport_singularPushforward_subset :
           ‖ω.toBoundedContinuousFunction‖ₑ := by
       choose ρ hρ hf using h.exists_lipschitzOnWith m hm
       refine (enorm_lipschitzPushforward_apply_le_setLIntegral (fun x _ ↦ hf x)
-        (isClosed_le h.continuous continuous_const) (B := {x : E | u x ≤ m})
+        (isClosed_le h.continuous_u continuous_const) (B := {x : E | u x ≤ m})
           fun x hx hxω ↦ ?_).trans ?_
       · have hx' : m < u x := not_le.1 hx.2
         rw [h.eqOn m hm hx'.le] at hxω

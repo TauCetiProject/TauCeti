@@ -200,7 +200,7 @@ theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
     IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a))
       (fun x ↦ gridLipschitzBound ε j (x - a))
       (fun x ↦ gridRetraction ε j (x - a) + a) fun m x ↦ gridRetractionTrunc ε j m (x - a) + a where
-  continuous := (continuous_gridDualDist ε j).comp (continuous_id.sub continuous_const)
+  continuous_u := (continuous_gridDualDist ε j).comp (continuous_id.sub continuous_const)
   eqOn m _ x hx := by
     dsimp only
     rw [gridRetractionTrunc_of_le hx]

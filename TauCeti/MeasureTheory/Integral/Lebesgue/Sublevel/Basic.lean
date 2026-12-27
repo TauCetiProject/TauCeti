@@ -20,7 +20,7 @@ tends to zero if `u > c` almost everywhere.
 ## Main statements
 
 * `TauCeti.tendsto_setLIntegral_sublevel_nhdsGT`: `∫⁻_{u ≤ m} h → ∫⁻_{u ≤ c} h` as `m ↓ c`.
-* `TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_zero`: the limit is zero if `c < u` almost
+* `TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_of_ae_lt`: the limit is zero if `c < u` almost
   everywhere.
 -/
 
@@ -56,7 +56,7 @@ theorem tendsto_setLIntegral_sublevel_nhdsGT (hh : ∃ m > c, ∫⁻ x in {x | u
 
 /-- The integrals of a function over the sublevel sets `{u ≤ m}` tend to zero as `m` decreases to
 `c`, if one of them is finite for some `m > c`, and `u > c` almost everywhere. -/
-theorem tendsto_setLIntegral_sublevel_nhdsGT_zero
+theorem tendsto_setLIntegral_sublevel_nhdsGT_of_ae_lt
     (hh : ∃ m > c, ∫⁻ x in {x | u x ≤ m}, h x ∂μ ≠ ⊤) (hu : AEMeasurable u μ)
     (hc : ∀ᵐ x ∂μ, c < u x) :
     Tendsto (fun m ↦ ∫⁻ x in {x | u x ≤ m}, h x ∂μ) (𝓝[>] c) (𝓝 0) := by
