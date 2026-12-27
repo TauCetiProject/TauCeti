@@ -310,7 +310,7 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
 the Serre coefficient ring exactly when the corresponding ordinary power does. -/
 theorem _root_.Submodule.quantumDividedPower_mem_iff
     {K A : Type*} [Field K] [Algebra SerreCoefficientRing K] [Semiring A]
-    [Algebra K A] [Algebra SerreCoefficientRing A] [IsScalarTower SerreCoefficientRing K A]
+    [Algebra K A] [Module SerreCoefficientRing A] [IsScalarTower SerreCoefficientRing K A]
     (S : Submodule SerreCoefficientRing A) {d : ℕ} (hd : 0 < d) (x : A) (n : ℕ) :
     quantumDividedPower (algebraMap SerreCoefficientRing K (parameter : SerreCoefficientRing) ^ d)
       x n ∈ S ↔ x ^ n ∈ S := by

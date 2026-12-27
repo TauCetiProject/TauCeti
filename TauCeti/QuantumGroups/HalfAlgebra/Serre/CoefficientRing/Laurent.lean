@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
-public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Basic
 public import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.Algebra.Algebra.Hom
 
@@ -58,9 +57,17 @@ theorem algebraMap_T_one : algebraMap 𝓐 𝓡 (T 1) = (parameter : 𝓡) := by
 variable (K : Type*) [Field K] [Algebra 𝓐 K]
 
 /-- In a compatible field the polynomial and Laurent constructions give the same parameter. -/
+@[simp]
 theorem algebraMap_parameter_eq_laurentParameter [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K] :
     algebraMap 𝓡 K (parameter : 𝓡) = laurentParameter K := by
   rw [laurentParameter_def, IsScalarTower.algebraMap_apply 𝓐 𝓡 K, algebraMap_T_one]
+
+/-- An action of the Serre coefficient ring extending the Laurent action forces the
+Laurent parameter to be generic. -/
+theorem isGenericQuantumParameter_laurentParameter_of_tower
+    [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K] :
+    IsGenericQuantumParameter (laurentParameter K) := by
+  simpa using isGenericQuantumParameter_apply_parameter (algebraMap 𝓡 K)
 
 /-- The action of the Serre coefficient ring on a field with generic Laurent parameter. -/
 abbrev laurentAlgebra (hq : IsGenericQuantumParameter (laurentParameter K)) : Algebra 𝓡 K :=

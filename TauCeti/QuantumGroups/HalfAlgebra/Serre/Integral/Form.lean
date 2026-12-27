@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 public import TauCeti.RingTheory.GradedAlgebra.Generators
 

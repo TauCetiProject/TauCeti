@@ -73,30 +73,18 @@ private theorem viaLocalization_one_tmul (x : integralForm D Qv) :
   rw [h, viaLocalization_specializedMap]
   simp
 
-private theorem viaLocalization_comp_genericSpecialization
+private theorem viaLocalization_leftInverse
     (hq : IsGenericQuantumParameter (laurentParameter K)) :
-    (viaLocalization D K).comp (genericSpecialization D K hq) = AlgHom.id K _ := by
+    Function.LeftInverse (viaLocalization D K) (genericSpecialization D K hq) := by
+  suffices (viaLocalization D K).comp (genericSpecialization D K hq) = AlgHom.id K _ from
+    fun x => DFunLike.congr_fun this x
   apply hom_ext
   · intro i
-    have h : integralFormToLocalizedForm D Qv
-        ⟨_, quantumDividedPower_e_mem_integralForm i 1⟩ =
-        ⟨_, e_mem_localizedForm D Qv i⟩ := by
-      apply Subtype.ext
-      simp [quantumDividedPower_one
-        (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv i).sub_inv_ne_zero]
-    simp [specializedDividedE_def, viaLocalization_one_tmul, h]
+    simp [specializedDividedE_def, viaLocalization_one_tmul]
   · intro i
-    have h : integralFormToLocalizedForm D Qv
-        ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩ =
-        ⟨_, f_mem_localizedForm D Qv i⟩ := by
-      apply Subtype.ext
-      simp [quantumDividedPower_one
-        (isGenericQuantumParameter_laurentParameter_pow_symmetrizer D Qv i).sub_inv_ne_zero]
-    simp [specializedDividedF_def, viaLocalization_one_tmul, h]
+    simp [specializedDividedF_def, viaLocalization_one_tmul]
   · intro y
-    have h : integralFormToLocalizedForm D Qv ⟨_, k_mem_integralForm y⟩ =
-        ⟨_, k_mem_localizedForm D Qv y⟩ := Subtype.ext (by simp)
-    simp [specializedK_def, viaLocalization_one_tmul, h]
+    simp [specializedK_def, viaLocalization_one_tmul]
 
 end Tower
 
@@ -108,8 +96,7 @@ theorem genericSpecialization_injective :
     Function.Injective (genericSpecialization D K hq) := by
   let := laurentAlgebra K hq
   have := isScalarTower_laurentAlgebra K hq
-  exact Function.LeftInverse.injective (g := viaLocalization D K) fun x =>
-    DFunLike.congr_fun (viaLocalization_comp_genericSpecialization D K hq) x
+  exact (viaLocalization_leftInverse D K hq).injective
 
 /-- The generator-preserving isomorphism between the presentation and the specialized
 integral form at a generic parameter in any field. -/
@@ -133,6 +120,12 @@ theorem genericSpecialization_genericSpecializationEquiv_symm (x : IntegralFormB
     genericSpecialization D K hq ((genericSpecializationEquiv D K hq).symm x) = x := by
   rw [← genericSpecializationEquiv_apply, AlgEquiv.apply_symm_apply]
 
+private theorem genericSpecializationEquiv_symm_eq_viaLocalization
+    [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K] :
+    ⇑(genericSpecializationEquiv D K hq).symm = ⇑(viaLocalization D K) :=
+  ((viaLocalization_leftInverse D K hq).eq_rightInverse
+    (genericSpecializationEquiv D K hq).rightInverse_symm).symm
+
 /-- The inverse comparison on the entire localized form agrees with specialization
 through the triangular decomposition. -/
 @[simp]
@@ -140,10 +133,7 @@ theorem genericSpecializationEquiv_symm_specializedMap [Algebra 𝓡 K] [IsScala
     (u : IntegralFormBaseChange D 𝓡) :
     (genericSpecializationEquiv D K hq).symm (specializedMap D 𝓡 K u) =
       φ (localizedFormSpecialize D Qv K (integralFormLocalizationEquiv D Qv u)) := by
-  rw [← viaLocalization_specializedMap]
-  obtain ⟨x, hx⟩ := genericSpecialization_surjective D K hq (specializedMap D 𝓡 K u)
-  rw [← hx, genericSpecializationEquiv_symm_genericSpecialization]
-  exact (DFunLike.congr_fun (viaLocalization_comp_genericSpecialization D K hq) x).symm
+  rw [genericSpecializationEquiv_symm_eq_viaLocalization, viaLocalization_specializedMap]
 
 /-- On pure tensors, the inverse specializes the integral factor through the localized form. -/
 @[simp]
@@ -151,9 +141,8 @@ theorem genericSpecializationEquiv_symm_tmul [Algebra 𝓡 K] [IsScalarTower �
     (a : K) (x : integralForm D Qv) :
     (genericSpecializationEquiv D K hq).symm (a ⊗ₜ x) =
       a • φ (localizedFormSpecialize D Qv K (integralFormToLocalizedForm D Qv x)) := by
-  have h := genericSpecializationEquiv_symm_specializedMap D K hq (1 ⊗ₜ x)
-  rw [specializedMap_tmul, map_one, integralFormLocalizationEquiv_tmul, one_smul] at h
-  rw [← h, ← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+  rw [genericSpecializationEquiv_symm_eq_viaLocalization, TensorProduct.tmul_eq_smul_one_tmul,
+    map_smul, viaLocalization_one_tmul]
 
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedK (y : Y) :
@@ -176,29 +165,40 @@ theorem genericSpecializationEquiv_symm_specializedDividedF (i : ι) (n : ℕ) :
   apply genericSpecialization_injective D K hq
   simp
 
+/-- The inverse carries each shifted toral binomial at a positive power of the parameter
+to the corresponding binomial in the presentation. -/
+@[simp]
+theorem genericSpecializationEquiv_symm_specializedToralBinomialPow
+    {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (n : ℕ) :
+    (genericSpecializationEquiv D K hq).symm (specializedToralBinomialPow D K d y c n) =
+      toralBinomial D (laurentParameter K) (laurentParameter K ^ d) (d • y) c n := by
+  apply genericSpecialization_injective D K hq
+  rw [genericSpecialization_genericSpecializationEquiv_symm, specializedToralBinomialPow_def,
+    genericSpecialization_toralBinomial_pow D K hq hd _ _
+      (toralBinomial_pow_mem_integralForm D (isGenericQuantumParameter_laurentParameter Qv) d y c),
+    toSpecialized_apply]
+
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
     (genericSpecializationEquiv D K hq).symm (specializedSimpleToralBinomial D K i n) =
       simpleToralBinomial D (laurentParameter K) i n := by
-  apply genericSpecialization_injective D K hq
-  simp
+  simpa only [specializedToralBinomialPow_symmetrizer_coroot, simpleToralBinomial_def,
+    D.simpleTorus_def] using genericSpecializationEquiv_symm_specializedToralBinomialPow
+      D K hq (D.symmetrizer_pos i) (D.coroot i) 0 n
 
 @[simp]
 theorem genericSpecializationEquiv_symm_specializedToralBinomial (y : Y) (c : ℤ) (n : ℕ) :
     (genericSpecializationEquiv D K hq).symm (specializedToralBinomial D K y c n) =
       toralBinomial D (laurentParameter K) (laurentParameter K) y c n := by
-  apply genericSpecialization_injective D K hq
-  simp
+  simpa only [specializedToralBinomialPow_one_left, pow_one, one_smul] using
+    genericSpecializationEquiv_symm_specializedToralBinomialPow D K hq one_pos y c n
 
 /-! ### The Hopf comparison -/
-
-section Hopf
-
-variable [IsIntegralFormTensorSeparated D K]
 
 /-- The generic specialization preserves the counit. -/
 @[simp]
 theorem counitAlgHom_comp_genericSpecialization :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     (Bialgebra.counitAlgHom K _).comp (genericSpecialization D K hq) =
       Bialgebra.counitAlgHom K _ := by
   apply hom_ext <;> intro <;> simp
@@ -206,6 +206,7 @@ theorem counitAlgHom_comp_genericSpecialization :
 /-- The generic specialization intertwines the coproducts. -/
 @[simp]
 theorem map_genericSpecialization_comp_comulAlgHom :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     (Algebra.TensorProduct.map (genericSpecialization D K hq)
       (genericSpecialization D K hq)).comp (comulAlgHom D (laurentParameter K)) =
         (Bialgebra.comulAlgHom K _).comp (genericSpecialization D K hq) := by
@@ -221,13 +222,16 @@ theorem map_genericSpecialization_comp_comulAlgHom :
 The specialized Hopf structure is available at every generic parameter by
 `IsIntegralFormTensorSeparated.of_isGenericQuantumParameter`. -/
 def genericSpecializationBialgEquiv :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     QuantizedEnvelopingAlgebra D (laurentParameter K) ≃ₐc[K] IntegralFormBaseChange D K :=
+  letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
   BialgEquiv.ofAlgEquiv (genericSpecializationEquiv D K hq)
     (counitAlgHom_comp_genericSpecialization D K hq)
     (by rw [bialgebra_comulAlgHom]; exact map_genericSpecialization_comp_comulAlgHom D K hq)
 
 @[simp]
 theorem genericSpecializationBialgEquiv_toAlgEquiv :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     (genericSpecializationBialgEquiv D K hq).toAlgEquiv = genericSpecializationEquiv D K hq :=
   (rfl)
 
@@ -238,6 +242,7 @@ theorem genericSpecializationBialgEquiv_apply
 
 @[simp]
 theorem genericSpecializationBialgEquiv_symm_apply (x : IntegralFormBaseChange D K) :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     (genericSpecializationBialgEquiv D K hq).symm x =
       (genericSpecializationEquiv D K hq).symm x := (rfl)
 
@@ -246,12 +251,12 @@ the antipode induced from the integral form. -/
 @[simp]
 theorem genericSpecialization_antipodeLinearEquiv
     (x : QuantizedEnvelopingAlgebra D (laurentParameter K)) :
+    letI := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
     genericSpecialization D K hq (antipodeLinearEquiv D (laurentParameter K) x) =
       HopfAlgebra.antipode K (genericSpecialization D K hq x) := by
+  have := IsIntegralFormTensorSeparated.of_isGenericQuantumParameter D K hq
   simpa only [hopfAlgebra_antipode, LinearEquiv.coe_toLinearMap,
     genericSpecializationBialgEquiv_apply]
     using BialgHomClass.map_antipode (genericSpecializationBialgEquiv D K hq) x
-
-end Hopf
 
 end TauCeti.QuantizedEnvelopingAlgebra

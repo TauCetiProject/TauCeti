@@ -79,6 +79,10 @@ variable [Algebra 𝓐 K] [Algebra 𝓡 K] [IsScalarTower 𝓐 𝓡 K]
 local notation "φ" => mapAlg (D := D) (K := K) (L := K) (q := laurentParameter K)
   (Eq.symm (algebraMap_parameter_eq_laurentParameter K))
 
+/-- The Serre and Laurent actions on the ambient algebra agree through the field. -/
+instance (q : K) : IsScalarTower 𝓐 𝓡 (QuantizedEnvelopingAlgebra D q) :=
+  IsScalarTower.to₁₂₄ 𝓐 𝓡 K _
+
 /-- Every element of the integral form belongs to the localized form under the
 identification of the two parameters. -/
 theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParameter K)}
@@ -90,8 +94,12 @@ theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParam
       ← algebraMap_parameter_eq_laurentParameter K]
     exact localizedFormTorus_le_localizedForm D K
       (toralBinomial_mem_localizedFormTorus D K hd y c m)
-  refine integralForm_induction (P := fun z => φ z ∈ localizedForm D K)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ hx
+  refine integralForm_le D K
+    (S := ((localizedForm D K).restrictScalars 𝓐).comap ((φ).restrictScalars 𝓐))
+    ((integralFormGenerators_subset_iff D K).mpr ?_) hx
+  simp only [SetLike.mem_coe, Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
+    AlgHom.restrictScalars_apply]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro i m
     rw [mapAlg_apply, mapRingHom_quantumDividedPower, Algebra.algebraMap_self_apply,
       mapRingHom_e, ← algebraMap_parameter_eq_laurentParameter K]
@@ -107,18 +115,8 @@ theorem mapAlg_mem_localizedForm {x : QuantizedEnvelopingAlgebra D (laurentParam
     rw [simpleToralBinomial_def]
     exact ht _ (D.symmetrizer_pos i) _ _ _
   · intro y c m; simpa only [pow_one] using ht 1 one_pos y c m
-  · intro a
-    rw [IsScalarTower.algebraMap_apply 𝓐 K, AlgHom.commutes,
-      IsScalarTower.algebraMap_apply 𝓐 𝓡 K, ← IsScalarTower.algebraMap_apply 𝓡 K]
-    exact Subalgebra.algebraMap_mem _ _
-  · intro _ _ ha hb; rw [map_add]; exact add_mem ha hb
-  · intro _ _ ha hb; rw [map_mul]; exact mul_mem ha hb
 
 /-! ### The inclusion and its scalar extension -/
-
-/-- The Serre and Laurent actions on the ambient algebra agree through the field. -/
-instance (q : K) : IsScalarTower 𝓐 𝓡 (QuantizedEnvelopingAlgebra D q) :=
-  IsScalarTower.to₁₂₄ 𝓐 𝓡 K _
 
 /-- The inclusion of Lusztig's integral form into the localized form, over the Laurent ring. -/
 def integralFormToLocalizedForm : integralForm D K →ₐ[𝓐] localizedForm D K :=
@@ -128,6 +126,27 @@ def integralFormToLocalizedForm : integralForm D K →ₐ[𝓐] localizedForm D 
 @[simp]
 theorem coe_integralFormToLocalizedForm (x : integralForm D K) :
     (integralFormToLocalizedForm D K x : QuantizedEnvelopingAlgebra D v) = φ x := (rfl)
+
+@[simp]
+theorem integralFormToLocalizedForm_quantumDividedPower_e_one (i : ι) :
+    integralFormToLocalizedForm D K ⟨_, quantumDividedPower_e_mem_integralForm i 1⟩ =
+      ⟨_, e_mem_localizedForm D K i⟩ := by
+  apply Subtype.ext
+  have hq := (isGenericQuantumParameter_laurentParameter_of_tower K).pow (D.symmetrizer_pos i)
+  simp [quantumDividedPower_one hq.sub_inv_ne_zero]
+
+@[simp]
+theorem integralFormToLocalizedForm_quantumDividedPower_f_one (i : ι) :
+    integralFormToLocalizedForm D K ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩ =
+      ⟨_, f_mem_localizedForm D K i⟩ := by
+  apply Subtype.ext
+  have hq := (isGenericQuantumParameter_laurentParameter_of_tower K).pow (D.symmetrizer_pos i)
+  simp [quantumDividedPower_one hq.sub_inv_ne_zero]
+
+@[simp]
+theorem integralFormToLocalizedForm_k (y : Y) :
+    integralFormToLocalizedForm D K ⟨_, k_mem_integralForm y⟩ =
+      ⟨_, k_mem_localizedForm D K y⟩ := Subtype.ext (by simp)
 
 theorem integralFormToLocalizedForm_injective :
     Function.Injective (integralFormToLocalizedForm D K) := by
@@ -141,21 +160,11 @@ theorem integralFormToLocalizedForm_injective :
 theorem generator_mem_range_integralFormToLocalizedForm (g : Generator ι Y) :
     (⟨generator D v g, generator_mem_localizedForm D K g⟩ : localizedForm D K) ∈
       (integralFormToLocalizedForm D K).range := by
-  have hv : IsGenericQuantumParameter (laurentParameter K) := by
-    rw [← algebraMap_parameter_eq_laurentParameter K]
-    exact isGenericQuantumParameter_apply_parameter _
-  have hg : generator D (laurentParameter K) g ∈ integralForm D K := by
-    cases g with
-    | e i =>
-      rw [generator_e]
-      exact e_mem_integralForm (hv.pow (D.symmetrizer_pos i)).sub_inv_ne_zero
-    | f i =>
-      rw [generator_f]
-      exact f_mem_integralForm (hv.pow (D.symmetrizer_pos i)).sub_inv_ne_zero
-    | k y =>
-      rw [generator_k]
-      exact k_mem_integralForm y
-  exact ⟨⟨_, hg⟩, Subtype.ext (by cases g <;> simp)⟩
+  rw [AlgHom.mem_range]
+  cases g with
+  | e i => exact ⟨⟨_, quantumDividedPower_e_mem_integralForm i 1⟩, by simp⟩
+  | f i => exact ⟨⟨_, quantumDividedPower_f_mem_integralForm i 1⟩, by simp⟩
+  | k y => exact ⟨⟨_, k_mem_integralForm y⟩, by simp⟩
 
 /-- The localized form is the scalar extension of the actual integral subalgebra. -/
 theorem isBaseChange_integralFormToLocalizedForm :
@@ -188,5 +197,23 @@ theorem integralFormLocalizationEquiv_tmul (r : 𝓡) (x : integralForm D K) :
 theorem integralFormLocalizationEquiv_symm_integralFormToLocalizedForm (x : integralForm D K) :
     (integralFormLocalizationEquiv D K).symm (integralFormToLocalizedForm D K x) = 1 ⊗ₜ x :=
   IsBaseChange.algEquiv_symm_apply _ _
+
+@[simp]
+theorem integralFormLocalizationEquiv_symm_e (i : ι) :
+    (integralFormLocalizationEquiv D K).symm ⟨_, e_mem_localizedForm D K i⟩ =
+      1 ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralForm i 1⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+@[simp]
+theorem integralFormLocalizationEquiv_symm_f (i : ι) :
+    (integralFormLocalizationEquiv D K).symm ⟨_, f_mem_localizedForm D K i⟩ =
+      1 ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralForm i 1⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
+
+@[simp]
+theorem integralFormLocalizationEquiv_symm_k (y : Y) :
+    (integralFormLocalizationEquiv D K).symm ⟨_, k_mem_localizedForm D K y⟩ =
+      1 ⊗ₜ ⟨_, k_mem_integralForm y⟩ :=
+  (AlgEquiv.symm_apply_eq _).2 (by simp)
 
 end TauCeti.QuantizedEnvelopingAlgebra

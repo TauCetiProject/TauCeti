@@ -221,7 +221,7 @@ private theorem algebraMap_smul_toralBinomial_succ {d : ℕ} (hd : 0 < d) (y : Y
 
 /-- The toral binomials in `q^d` formed in `U_q` map to the images of the toral binomials in `v^d`,
 as soon as the latter lie in `U_A`. -/
-private theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ)
+theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ)
     (h : ∀ n, toralBinomial D (laurentParameter Qv) (laurentParameter Qv ^ d) y c n ∈
       integralForm D Qv) (n : ℕ) :
     genericSpecialization D K hq

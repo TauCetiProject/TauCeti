@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.BaseChange
-public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
+public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing.Basic
 
 import Mathlib.Algebra.GroupWithZero.Units.Lemmas
 
