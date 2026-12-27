@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Flow
-public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
@@ -19,6 +19,8 @@ The group law `ϕ^(s+t) = ϕ^s ∘ ϕ^t` of a flow on a manifold differentiates 
 `Dϕ^(s+t)(x) = Dϕ^s(ϕ^t x) ∘ Dϕ^t(x)` (`Flow.mfderiv_add`, and `Flow.tangentMap_add` on the tangent
 bundle). So `Dϕ^(-t)(ϕ^t x)` is a left inverse of `Dϕ^t(x)` (`Flow.mfderiv_neg_comp`). These
 statements only assume that the two time maps are differentiable at the points concerned.
+Likewise `d(f ∘ ϕ^(s+t)) = d(f ∘ ϕ^s) ∘ Dϕ^t` for a vector-valued function `f`
+(`Flow.mvfderiv_comp_add`).
 
 For flows on a normed space the same statements for `fderiv` are `Flow.fderiv_add` and
 `Flow.fderiv_neg_comp`.
@@ -63,6 +65,25 @@ theorem tangentMap_add {v : TangentBundle I M}
   have h : ϕ (s + t) = ϕ s ∘ ϕ t := funext (ϕ.map_add s t)
   rw [h]
   exact tangentMap_comp_at v hs ht
+
+/-- The chain rule for the group law of a flow, for a function `f` along the flow:
+`d(f ∘ ϕ^(s+t))(x) = d(f ∘ ϕ^s)(ϕ^t x) ∘ Dϕ^t(x)`. -/
+theorem mvfderiv_comp_add {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : M → F}
+    {x : M} (hf : MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ f (ϕ s y)) (ϕ t x))
+    (ht : MDifferentiableAt I I (ϕ t) x) :
+    mvfderiv I (fun y ↦ f (ϕ (s + t) y)) x =
+      (mvfderiv I (fun y ↦ f (ϕ s y)) (ϕ t x)).comp (mfderiv I I (ϕ t) x) := by
+  simp only [ϕ.map_add]
+  exact mvfderiv_comp x hf ht
+
+/-- The chain rule for the group law of a flow, for a function `f` along the flow, at a tangent
+vector: `d(f ∘ ϕ^(s+t))(v) = d(f ∘ ϕ^s)(Dϕ^t v)`. -/
+theorem mvfderiv_comp_add_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : M → F}
+    {x : M} (hf : MDifferentiableAt I 𝓘(𝕜, F) (fun y ↦ f (ϕ s y)) (ϕ t x))
+    (ht : MDifferentiableAt I I (ϕ t) x) (v : TangentSpace I x) :
+    mvfderiv I (fun y ↦ f (ϕ (s + t) y)) x v =
+      mvfderiv I (fun y ↦ f (ϕ s y)) (ϕ t x) (mfderiv I I (ϕ t) x v) := by
+  rw [mvfderiv_comp_add hf ht, ContinuousLinearMap.comp_apply]
 
 end AddMonoid
 
