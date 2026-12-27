@@ -80,8 +80,9 @@ structure IsHermitianCoordinates (K : Type*) {F : Type*} [Field K] [Field F] [Al
 
 /-- **The Hermitian parameters form a finite set.** For `q > 1`, the pairs `(a, b)` of elements
 of a field with `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)` form a finite set: `a` is a root of
-`X ^ (q ^ 2) - X`, and for each `a` the element `b` is a root of `X ^ q + X - a ^ (q + 1)`. These
-pairs parametrize the translations `x ↦ x + a`, `y ↦ y + a ^ q x + b` of the Hermitian curve. -/
+`X ^ (q ^ 2) - X`, and for each `a` the element `b` is a root of `X ^ q + X - a ^ (q + 1)`. When
+`q` is a power of the characteristic of the field, these pairs parametrize the translations
+`x ↦ x + a`, `y ↦ y + a ^ q x + b` of the Hermitian curve. -/
 theorem finite_setOf_pow_eq_self_and_pow_add_self_eq_pow {q : ℕ} (hq : 1 < q) :
     {u : K × K | u.1 ^ (q ^ 2) = u.1 ∧ u.2 ^ q + u.2 = u.1 ^ (q + 1)}.Finite := by
   classical

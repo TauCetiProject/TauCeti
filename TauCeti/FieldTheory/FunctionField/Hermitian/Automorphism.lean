@@ -9,9 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Differential.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Hermitian.RiemannRoch
 import TauCeti.FieldTheory.FunctionField.Different.Derivative
 import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
@@ -182,11 +180,12 @@ theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord
   have ha : p = (X - C a) ^ 4 := eq_of_monic_of_dvd_of_natDegree_le ((monic_X_sub_C a).pow 4) hpm
     ((pow_dvd_pow_of_dvd (dvd_iff_isRoot.mpr ha) 4).trans hdvd)
     (by rw [hpd, natDegree_pow, natDegree_X_sub_C])
-  have h3' : (3 : K[X]) = 0 := by rw [← map_ofNat (algebraMap K K[X]) 3, hchar, map_zero]
+  have : CharP K 3 := (CharP.charP_iff_prime_eq_zero Nat.prime_three).mpr
+    (by rw [Nat.cast_ofNat, hchar])
   have key : C (β ^ 3 + a) * X ^ 3 + C (β + a ^ 3) * X + C (α ^ 3 + α - a ^ 4) = (0 : K[X]) := by
-    rw [hp_def] at ha
+    rw [hp_def, pow_succ (X - C a) 3, sub_pow_char] at ha
     simp only [map_add, map_sub, map_pow] at ha ⊢
-    linear_combination ha + (-C a * X ^ 3 + 2 * C a ^ 2 * X ^ 2 - C a ^ 3 * X) * h3'
+    linear_combination ha
   have e3 := congrArg (fun q : K[X] ↦ q.coeff 3) key
   have e1 := congrArg (fun q : K[X] ↦ q.coeff 1) key
   have e0 := congrArg (fun q : K[X] ↦ q.coeff 0) key
