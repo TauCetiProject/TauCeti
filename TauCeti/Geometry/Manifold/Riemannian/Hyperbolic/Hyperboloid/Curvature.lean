@@ -179,7 +179,7 @@ theorem leviCivita_hyperboloidGraphMetric
   rw [hcomm, fderiv_coeff_apply hW, fderiv_coeff_apply hW,
     fderiv_coeff_apply (differentiableAt_const z)] at h
   refine mul_left_cancel₀ two_ne_zero (h.trans ?_)
-  simp [lieBracket, coeff, inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
+  simp [lieBracket_eq, coeff, inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
     real_inner_comm]
   field_simp
   ring
@@ -202,6 +202,22 @@ theorem leviCivita_hyperboloidGraphMetric_id
   rw [leviCivita_hyperboloidGraphMetric hcov differentiableAt_fun_id, fderiv_fun_id,
     ContinuousLinearMap.id_apply, hyperboloidGraphMetric_inner_eq_coeff, coeff_self_right]
 
+/-- The covariant derivative of a function multiple `f P` of the position field `P(x) = x`. -/
+private theorem leviCivita_fun_smul_id
+    (hcov : (hyperboloidGraphMetric E k).toNondegenerateMetric.IsLeviCivitaConnection cov)
+    {f : E → ℝ} {x : E} (hf : DifferentiableAt ℝ f x) (v : E) :
+    cov (fun y ↦ (f y • y : E)) x v =
+      ((fderiv ℝ f x v - f x * (⟪x, v⟫_ℝ / (1 + ‖x‖ ^ 2))) • x + f x • v : E) := by
+  rw [leviCivita_hyperboloidGraphMetric hcov (hf.fun_smul differentiableAt_fun_id),
+    hyperboloidGraphMetric_inner_eq_coeff, coeff_smul_right, coeff_self_right,
+    fderiv_fun_smul hf differentiableAt_fun_id, fderiv_fun_id]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
+    ContinuousLinearMap.id_apply]
+  -- The equation is typed in the tangent space at `x`, which unfolds to `E`; `module` needs to see
+  -- the vector space operations of `E`, in which both sides are written.
+  change @Eq E _ _
+  module
+
 /-- The second covariant derivative `∇_a ∇_b w` of a constant field `w`, for constant fields `a` and
 `b`. The coefficient of `x` is symmetric in `a` and `b`. -/
 private theorem leviCivita_leviCivita_const
@@ -214,20 +230,13 @@ private theorem leviCivita_leviCivita_const
   have hb : (fun y ↦ cov (fun _ ↦ w) y b) = fun y ↦ (-coeff y b w • y : E) := funext fun y ↦ by
     rw [leviCivita_hyperboloidGraphMetric_const hcov, hyperboloidGraphMetric_inner_eq_coeff]
   have hd := (differentiableAt_coeff (differentiableAt_const (x := x) b) w).fun_neg
-  rw [hb, leviCivita_hyperboloidGraphMetric hcov (hd.fun_smul differentiableAt_fun_id),
-    hyperboloidGraphMetric_inner_eq_coeff, coeff_smul_right, coeff_self_right,
-    fderiv_fun_smul hd differentiableAt_fun_id, fderiv_fun_id, fderiv_fun_neg]
-  simp only [add_apply, smul_apply, neg_apply, ContinuousLinearMap.smulRight_apply,
-    ContinuousLinearMap.id_apply, fderiv_coeff_apply (differentiableAt_const b),
-    fderiv_const_apply, zero_apply]
+  rw [hb, leviCivita_fun_smul_id hcov hd, fderiv_fun_neg, neg_apply,
+    fderiv_coeff_apply (differentiableAt_const b), fderiv_const_apply, zero_apply, neg_smul,
+    ← sub_eq_add_neg]
+  congr 2
   simp only [coeff, inner_zero_left, inner_zero_right]
-  -- The equation is typed in the tangent space at `x`, which unfolds to `E`; `match_scalars` needs
-  -- to see the vector space operations of `E`, in which both sides are written.
-  change @Eq E _ _
-  match_scalars
-  · ring
-  · field_simp
-    ring
+  field_simp
+  ring
 
 /-- **The hyperboloid has constant curvature `-1`**: `R(u, v) w = -(h(v, w) u - h(u, w) v)` for the
 hyperbolic metric `h` on the graph. -/
@@ -301,23 +310,18 @@ theorem leviCivita_gradient_sqrt_one_add_norm_sq_hyperboloidGraphMetric
       fun y : E ↦ √(1 + ‖y‖ ^ 2)) x v = √(1 + ‖x‖ ^ 2) • v := by
   have hL : 0 < 1 + ‖x‖ ^ 2 := by positivity
   have hd := hasFDerivAt_sqrt_add_norm_sq (b := 1) (x := x) hL.ne'
+  have hc (v : E) : (√(1 + ‖x‖ ^ 2))⁻¹ * ⟪x, v⟫_ℝ -
+      √(1 + ‖x‖ ^ 2) * (⟪x, v⟫_ℝ / (1 + ‖x‖ ^ 2)) = 0 := by
+    field_simp
+    rw [Real.sq_sqrt hL.le]
+    ring
   -- `key` is the statement for a vector of `E`, which is the tangent space at `x` by definition, as
-  -- `leviCivita_hyperboloidGraphMetric` takes it.
+  -- `leviCivita_fun_smul_id` takes it.
   have key (v : E) : cov ((hyperboloidGraphMetric E k).toNondegenerateMetric.gradient
       fun y : E ↦ √(1 + ‖y‖ ^ 2)) x v = (√(1 + ‖x‖ ^ 2) • v : E) := by
     rw [funext (gradient_sqrt_one_add_norm_sq_hyperboloidGraphMetric (E := E) (k := k)),
-      leviCivita_hyperboloidGraphMetric hcov (hd.differentiableAt.fun_smul differentiableAt_fun_id),
-      hyperboloidGraphMetric_inner_eq_coeff, coeff_smul_right, coeff_self_right,
-      fderiv_fun_smul hd.differentiableAt differentiableAt_fun_id, fderiv_fun_id, hd.fderiv]
-    simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.id_apply, innerSL_apply_apply, smul_eq_mul]
-    -- As above, `match_scalars` needs to see the vector space operations of `E`.
-    change @Eq E _ _
-    match_scalars
-    · ring
-    · field_simp
-      rw [Real.sq_sqrt hL.le]
-      ring
+      leviCivita_fun_smul_id hcov hd.differentiableAt, hd.fderiv, smul_apply, innerSL_apply_apply,
+      smul_eq_mul, hc v, zero_smul, zero_add]
   exact key v
 
 end TauCeti.Manifold
