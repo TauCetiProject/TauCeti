@@ -18,6 +18,7 @@ import TauCeti.Algebra.Module.Filtration.Finrank
 import TauCeti.Algebra.BigOperators.Finset.LayerCake
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
+import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.Data.Fin.PrefixCount
 import TauCeti.Data.Fintype.Fin
 import TauCeti.LinearAlgebra.Basis.Flag
@@ -62,6 +63,10 @@ filtration, that is, if some complement of `U` is comparable with every `Filⁱ`
 * `TauCeti.HasFiltrationType.sum_sub_prefixSum_le_hodgeNumber_comap`,
   `TauCeti.HasFiltrationType.hodgeNumber_comap_eq`: the lower bound for the Hodge number of the
   induced filtration on a subspace, and its value in general position.
+* `TauCeti.hodgeNumber_le_sum`, `TauCeti.sum_le_hodgeNumber`: comparison of the Hodge number with a
+  sum of integers through the dimensions of the members.
+* `Module.Basis.sum_le_hodgeNumber`, `TauCeti.hodgeNumber_le_sum_of_injective`: the bounds given by
+  a basis whose vectors lie in prescribed members, and by coordinates vanishing on them.
 
 ## References
 
@@ -347,5 +352,81 @@ theorem exists_antitone_hasFiltrationType_iff [FiniteDimensional K V] {Fil : ℤ
     by simp, fun i ↦ ?_⟩
   simp_rw [hw]
   rw [Fin.card_filter_val_lt, min_eq_right (Fil i).finrank_le]
+
+section Bounds
+
+variable [FiniteDimensional K V] {Fil : ℤ → Submodule K V} {ι : Type*} [Fintype ι] {w : ι → ℤ}
+
+/-- Let `w` be a family of `dim V` integers. If, for every `i`, the dimension of `Filⁱ` is at most
+the number of members of `w` that are at least `i`, then the Hodge number is at most the sum
+of `w`. -/
+theorem hodgeNumber_le_sum (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
+    (hcard : finrank K V = Fintype.card ι) (h : ∀ i, finrank K (Fil i) ≤ #{j | i ≤ w j}) :
+    hodgeNumber Fil ≤ ∑ j, w j := by
+  have hbot : ⨅ i, Fil i = ⊥ := by
+    obtain ⟨b, hb⟩ := (Set.finite_range w).bddAbove
+    refine le_bot_iff.1 ((iInf_le Fil (b + 1)).trans (Submodule.finrank_eq_zero.1 ?_).le)
+    refine Nat.le_zero.1 ((h _).trans_eq (card_eq_zero.2 (filter_eq_empty_iff.2 fun j _ ↦ ?_)))
+    exact (Int.lt_add_one_of_le (hb ⟨j, rfl⟩)).not_ge
+  obtain ⟨w', -, hw'⟩ := exists_antitone_hasFiltrationType_iff.2 ⟨hFil, htop, hbot⟩
+  obtain ⟨τ, hτ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le w' w).2
+    fun i ↦ (hw'.finrank_eq i).ge.trans (h i)
+  have hτ' : Function.Bijective τ :=
+    (Fintype.bijective_iff_injective_and_card τ).2 ⟨hτ, by simp [hcard]⟩
+  rw [hw'.hodgeNumber_eq, ← hτ'.sum_comp w]
+  exact sum_le_sum fun j _ ↦ hle j
+
+/-- Let `w` be a family of `dim V` integers. If, for every `i`, the dimension of `Filⁱ` is at least
+the number of members of `w` that are at least `i`, then the Hodge number is at least the sum
+of `w`. -/
+theorem sum_le_hodgeNumber (hFil : Antitone Fil) (hbot : ⨅ i, Fil i = ⊥)
+    (hcard : finrank K V = Fintype.card ι) (h : ∀ i, #{j | i ≤ w j} ≤ finrank K (Fil i)) :
+    ∑ j, w j ≤ hodgeNumber Fil := by
+  have htop : ⨆ i, Fil i = ⊤ := by
+    obtain ⟨a, ha⟩ := (Set.finite_range w).bddBelow
+    have hle : finrank K V ≤ finrank K (Fil a) := (h a).trans' <| by
+      rw [hcard, filter_true_of_mem fun j _ ↦ ha ⟨j, rfl⟩, card_univ]
+    exact top_le_iff.1 ((Submodule.eq_top_of_finrank_eq ((Fil a).finrank_le.antisymm hle)).ge.trans
+      (le_iSup Fil a))
+  obtain ⟨w', -, hw'⟩ := exists_antitone_hasFiltrationType_iff.2 ⟨hFil, htop, hbot⟩
+  obtain ⟨τ, hτ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le w w').2
+    fun i ↦ (h i).trans (hw'.finrank_eq i).le
+  have hτ' : Function.Bijective τ :=
+    (Fintype.bijective_iff_injective_and_card τ).2 ⟨hτ, by simp [hcard]⟩
+  rw [hw'.hodgeNumber_eq, ← hτ'.sum_comp w']
+  exact sum_le_sum fun j _ ↦ hle j
+
+omit [FiniteDimensional K V] in
+/-- If the vectors of a basis `b` lie in the members `Fil (w j)` of a decreasing separated
+filtration, then the sum of the integers `w j` is at most the Hodge number. -/
+theorem _root_.Module.Basis.sum_le_hodgeNumber (b : Basis ι K V) (hFil : Antitone Fil)
+    (hbot : ⨅ i, Fil i = ⊥) (hb : ∀ j, b j ∈ Fil (w j)) : ∑ j, w j ≤ hodgeNumber Fil := by
+  classical
+  have := Module.Finite.of_basis b
+  refine TauCeti.sum_le_hodgeNumber hFil hbot (finrank_eq_card_basis b) fun i ↦ ?_
+  have hli : LinearIndependent K fun j : {j // i ≤ w j} ↦ (⟨b j, hFil j.property (hb j)⟩ : Fil i) :=
+    .of_comp (Fil i).subtype (b.linearIndependent.comp _ Subtype.val_injective)
+  simpa [Fintype.card_subtype] using hli.fintype_card_le_finrank
+
+omit [FiniteDimensional K V] in
+/-- If `dim V` coordinates on `V` are jointly injective and the coordinate `j` vanishes on `Filⁱ`
+for all `i > w j`, then the Hodge number is at most the sum of the integers `w j`. -/
+theorem hodgeNumber_le_sum_of_injective (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤)
+    (hcard : finrank K V = Fintype.card ι) {f : V →ₗ[K] ι → K} (hf : Function.Injective f)
+    (h : ∀ i, ∀ x ∈ Fil i, ∀ j, w j < i → f x j = 0) : hodgeNumber Fil ≤ ∑ j, w j := by
+  classical
+  have := Module.Finite.of_injective f hf
+  refine hodgeNumber_le_sum hFil htop hcard fun i ↦ ?_
+  -- The coordinates `j` with `i ≤ w j` are injective on `Fil i`.
+  have hinj : Function.Injective
+      ((LinearMap.funLeft K K (Subtype.val : {j // i ≤ w j} → ι)) ∘ₗ f ∘ₗ (Fil i).subtype) := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    refine fun x hx ↦ Subtype.ext (hf (funext fun j ↦ ?_))
+    rcases lt_or_ge (w j) i with hj | hj
+    · simpa using h i x x.property j hj
+    · simpa using congrFun hx ⟨j, hj⟩
+  simpa [Fintype.card_subtype] using LinearMap.finrank_le_finrank_of_injective hinj
+
+end Bounds
 
 end TauCeti

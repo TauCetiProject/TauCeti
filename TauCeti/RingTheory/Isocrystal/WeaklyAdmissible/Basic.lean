@@ -42,6 +42,7 @@ number `t_H(W)` is that of the filtration induced on `K ⊗ W`.
 * `LinearMap.newtonNumber_eq_neg_log`: the Newton number can be computed in every basis.
 * `LinearMap.newtonNumber_congr`: isomorphic semilinear maps have the same Newton number.
 * `LinearMap.HasNewtonSlopes.newtonNumber_eq_sum`: the Newton number is the sum of the slopes.
+* `LinearMap.HasNewtonSlopes.mul_newtonNumber_eq`: the Newton number when all slopes are equal.
 * `LinearMap.IsWeaklyAdmissible.comap_linearEquiv`: weak admissibility is preserved by isomorphisms
   of semilinear maps.
 
@@ -105,6 +106,21 @@ theorem HasNewtonSlopes.newtonNumber_eq_sum {π : L} (hvπ : v π = WithZero.exp
   refine mul_left_cancel₀ hr' ?_
   rw [Finset.mul_sum, ← Finset.sum_congr rfl fun i _ ↦ ha i]
   exact_mod_cast by linear_combination -hdet
+
+/-- If all Newton slopes of `Φ` are `k / r`, for `r ≠ 0`, then `r` times the Newton number is `k`
+times the dimension. -/
+theorem HasNewtonSlopes.mul_newtonNumber_eq {π : L} (hvπ : v π = WithZero.exp (-1)) {ι : Type*}
+    [Finite ι] {Φ : N →ₛₗ[σ] N} {k : ℤ} {r : ℕ} (hr : r ≠ 0)
+    (h : Φ.HasNewtonSlopes π fun _ : ι ↦ (k / r : ℚ)) :
+    r * Φ.newtonNumber v = finrank L N * k := by
+  have := Fintype.ofFinite ι
+  obtain ⟨e, -⟩ := hasNewtonSlopes_iff.1 h
+  have hN := h.newtonNumber_eq_sum hv hvπ
+  rw [Finset.sum_const, Finset.card_univ, ← finrank_eq_card_basis e, nsmul_eq_mul] at hN
+  have hN' : (r : ℚ) * Φ.newtonNumber v = finrank L N * k := by
+    rw [hN]
+    field_simp
+  exact_mod_cast hN'
 
 end NewtonNumber
 
