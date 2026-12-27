@@ -8,7 +8,7 @@ module
 public import TauCeti.Condensed.Light.Solid.Measures
 
 import TauCeti.Algebra.Category.ModuleCat.OfHom
-import TauCeti.CategoryTheory.Yoneda
+import TauCeti.CategoryTheory.ObjectProperty.Reflective
 import TauCeti.Condensed.Light.Basic
 import TauCeti.Condensed.Light.Cell
 import TauCeti.Condensed.Light.Solid.Discrete
@@ -299,15 +299,18 @@ private noncomputable def measuresToPi : lightMeasures R S ⟶
     ∏ᶜ fun _ : ℕ ↦ (LightCondMod.LocallyConstant.functor R).obj (ModuleCat.of R R) :=
   Pi.lift (cellCoeff R S)
 
-/-- The image of a point of `S` in its `k`th finite quotient. -/
-private noncomputable def pr (k : ℕ) (s : S) : S.fintypeDiagram.obj (op k) := S.proj k s
+/-- `LightProfinite.proj_approx`, for the projections to the finite types of
+`S.fintypeDiagram`. -/
+private lemma fintypeProj_approx {k n : ℕ} (h : k ≤ n) (s : S) :
+    S.fintypeProj k (S.approx n s) = S.fintypeProj k s :=
+  S.proj_approx h s
 
 /-- The value at level `k` of `δ_{approx m s} - δ_{approx (m - 1) s}`, and of `δ_{approx 0 s}`
 for `m = 0`. -/
 private noncomputable def diffVec (k : ℕ) : ℕ → S → (S.fintypeDiagram.obj (op k) →₀ R)
-  | 0, s => Finsupp.single (pr S k (S.approx 0 s)) 1
-  | n + 1, s => Finsupp.single (pr S k (S.approx (n + 1) s)) 1 -
-      Finsupp.single (pr S k (S.approx n s)) 1
+  | 0, s => Finsupp.single (S.fintypeProj k (S.approx 0 s)) 1
+  | n + 1, s => Finsupp.single (S.fintypeProj k (S.approx (n + 1) s)) 1 -
+      Finsupp.single (S.fintypeProj k (S.approx n s)) 1
 
 private lemma diffVec_eq_of_proj_eq {k m : ℕ} {s s' : S} (h : S.proj m s = S.proj m s') :
     diffVec R S k m s = diffVec R S k m s' := by
@@ -319,43 +322,24 @@ private lemma diffVec_eq_of_proj_eq {k m : ℕ} {s s' : S} (h : S.proj m s = S.p
 
 private lemma diffVec_eq_zero {k m : ℕ} (hkm : k < m) (s : S) : diffVec R S k m s = 0 := by
   obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
-  rw [diffVec, pr, pr, S.proj_approx (by omega), S.proj_approx (by omega), sub_self]
+  rw [diffVec, fintypeProj_approx S (by omega), fintypeProj_approx S (by omega), sub_self]
 
 private lemma sum_diffVec (k n : ℕ) (s : S) :
     ∑ m ∈ Finset.range (n + 1), diffVec R S k m s =
-      Finsupp.single (pr S k (S.approx n s)) 1 := by
+      Finsupp.single (S.fintypeProj k (S.approx n s)) 1 := by
   induction n with
   | zero => simp [diffVec]
   | succ n ih => rw [Finset.sum_range_succ, ih, diffVec, add_sub_cancel]
-
-/-- A chosen point of `S` over each point of its `m`th finite quotient. -/
-private noncomputable def lift (m : ℕ) (t : S.fintypeDiagram.obj (op m)) : S :=
-  Function.surjInv (S.proj_surjective m) t
-
-private lemma pr_lift (m : ℕ) (t : S.fintypeDiagram.obj (op m)) : pr S m (lift S m t) = t :=
-  Function.surjInv_eq (S.proj_surjective m) t
-
-private lemma map_pr {k m : ℕ} (h : m ≤ k) (s : S) :
-    S.fintypeDiagram.map (homOfLE h).op (pr S k s) = pr S m s :=
-  congrFun (S.proj_comp_transitionMapLE' h) s
-
-private lemma cell_eq_pair (m : ℕ) (s : S) :
-    cellIndex S m s = Nat.pair m (cellCode S m (pr S m s)) :=
-  cellIndex_def S m s
 
 /-- At level `k`, the Dirac measures of a family of points `f` of `S`. -/
 private lemma unit_π_app_map_diracSection (k : ℕ) {T : LightProfinite.{u}} (f : T ⟶ S) (x : T) :
     (ModuleCat.of R (S.fintypeDiagram.obj (op k) →₀ R)).lightLocallyConstantSectionsEquiv T
       ((lightMeasuresUnit R S ≫ limit.π (lightMeasuresDiagram R S) (op k)).hom.app (op T)
         (((free R).obj S.toCondensed).obj.map f.op (diracSection R S))) x =
-      Finsupp.single (pr S k (f x)) 1 := by
+      Finsupp.single (S.fintypeProj k (f x)) 1 := by
   rw [NatTrans.naturality_apply, ModuleCat.lightLocallyConstantSectionsEquiv_map_apply,
     diracSection, ← LightProfinite.freeModuleHomEquiv_postcomp, Category.id_comp,
-    LightProfinite.freeModuleHomEquiv_postcomp, lightMeasuresUnit_π_apply, pr]
-  -- Both sides are the same basis vector, typed once as a finitely supported function on the
-  -- points of `S.component k` and once on `S.fintypeDiagram.obj (op k)`; these agree by
-  -- definition, which `rw` cannot close.
-  rfl
+    LightProfinite.freeModuleHomEquiv_postcomp, lightMeasuresUnit_π_apply]
 
 /-- The coefficients at level `k` of the null sequence `nullSection` are the values of
 the corresponding section of locally constant functions. -/
@@ -415,13 +399,13 @@ private noncomputable def piToLevel (k : ℕ) :
       (lightMeasuresDiagram R S).obj (op k) :=
   ∑ m ∈ Finset.range (k + 1), ∑ t : S.fintypeDiagram.obj (op m),
     Pi.π _ (Nat.pair m (cellCode S m t)) ≫ (LightCondMod.LocallyConstant.functor R).map
-      (ModuleCat.ofHom (LinearMap.toSpanSingleton R _ (diffVec R S k m (lift S m t))))
+      (ModuleCat.ofHom (LinearMap.toSpanSingleton R _ (diffVec R S k m (S.projSection m t))))
 
 private lemma nullSeqHomEquivFinsupp_nullSeqToPi_comp_piToLevel (k : ℕ) :
     (ModuleCat.of R (S.fintypeDiagram.obj (op k) →₀ R)).nullSeqHomEquivFinsupp
       (nullSeqToPi R ≫ piToLevel R S k) =
       ∑ m ∈ Finset.range (k + 1), ∑ t : S.fintypeDiagram.obj (op m),
-        Finsupp.single (Nat.pair m (cellCode S m t)) (diffVec R S k m (lift S m t)) := by
+        Finsupp.single (Nat.pair m (cellCode S m t)) (diffVec R S k m (S.projSection m t)) := by
   simp only [piToLevel, Preadditive.comp_sum, map_sum, ← Category.assoc, nullSeqToPi_comp_π]
   refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun t _ ↦ ?_
   rw [ModuleCat.nullSeqHomEquivFinsupp_postcomp, AddEquiv.apply_symm_apply, Finsupp.mapRange_single,
@@ -437,22 +421,23 @@ private lemma nullSeqHomEquivFinsupp_nullSeqToPi_comp_piToLevel_apply (k j : ℕ
   simp only [sum_apply, Finsupp.single_apply]
   by_cases hj : ∃ m s, cellIndex S m s = j
   · obtain ⟨m, s, rfl⟩ := hj
-    rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_cell, cell_eq_pair,
+    rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_cell, cellIndex_def,
       sum_range_sum_ite_pair_cellCode]
     split_ifs with hm
-    · exact diffVec_eq_of_proj_eq R S (pr_lift S m (pr S m s))
+    · exact diffVec_eq_of_proj_eq R S (S.fintypeProj_projSection m (S.fintypeProj m s))
     · exact (diffVec_eq_zero R S (by omega) s).symm
   · rw [nullSeqHomEquivFinsupp_diracNullSeq_comp_of_not_exists_cellIndex_eq R S k hj]
     exact sum_range_sum_ite_pair_cellCode_eq_zero S k
-      (fun m t h ↦ hj ⟨m, lift S m t, by rw [cell_eq_pair, pr_lift, h]⟩) _
+      (fun m t h ↦ hj ⟨m, S.projSection m t, by rw [cellIndex_def, fintypeProj_projSection, h]⟩) _
 
 /-- The linear map of `R[S_k]` underlying the level `m` part of `measuresToPi ≫ piToLevel k`. -/
 private noncomputable def levelLinear (k m : ℕ) :
     (S.fintypeDiagram.obj (op k) →₀ R) →ₗ[R] (S.fintypeDiagram.obj (op k) →₀ R) :=
   ∑ t : S.fintypeDiagram.obj (op m),
-    LinearMap.toSpanSingleton R _ (diffVec R S k m (lift S m t)) ∘ₗ
+    LinearMap.toSpanSingleton R _ (diffVec R S k m (S.projSection m t)) ∘ₗ
       FunLike.evalLinearMap R (S.fintypeDiagram.obj (op m) →₀ R) t ∘ₗ
-        Finsupp.lmapDomain R R (fun u ↦ pr S m (lift S k u))
+        Finsupp.lmapDomain R R
+          (fun u : S.fintypeDiagram.obj (op k) ↦ S.fintypeProj m (S.projSection k u))
 
 private lemma sum_levelLinear (k : ℕ) :
     ∑ m ∈ Finset.range (k + 1), levelLinear R S k m = LinearMap.id := by
@@ -463,19 +448,19 @@ private lemma sum_levelLinear (k : ℕ) :
     FunLike.evalLinearMap_apply, LinearMap.toSpanSingleton_apply, Finsupp.single_apply, ite_smul,
     one_smul, zero_smul, Finset.sum_ite_eq', Finset.mem_univ, ite_true, LinearMap.id_apply]
   rw [Finset.sum_congr rfl fun m _ ↦
-      diffVec_eq_of_proj_eq R S (pr_lift S m (pr S m (lift S k u))),
-    sum_diffVec, pr, S.proj_approx le_rfl]
-  exact congrArg (Finsupp.single · 1) (pr_lift S k u)
+      diffVec_eq_of_proj_eq R S (S.fintypeProj_projSection m (S.fintypeProj m (S.projSection k u))),
+    sum_diffVec, fintypeProj_approx S le_rfl, fintypeProj_projSection]
 
 private lemma lightMeasuresDiagram_map_homOfLE {m k : ℕ} (h : m ≤ k) :
     (lightMeasuresDiagram R S).map (homOfLE h).op =
       (LightCondMod.LocallyConstant.functor R).map
-        (ModuleCat.ofHom (Finsupp.lmapDomain R R (fun u ↦ pr S m (lift S k u)))) := by
+        (ModuleCat.ofHom (Finsupp.lmapDomain R R
+          (fun u : S.fintypeDiagram.obj (op k) ↦ S.fintypeProj m (S.projSection k u)))) := by
   -- `lightMeasuresDiagram` is an `abbrev`: its map is `Finsupp.lmapDomain` of the transition map.
   refine congrArg (fun φ ↦ (LightCondMod.LocallyConstant.functor R).map
     (ModuleCat.ofHom (Finsupp.lmapDomain R R φ))) (funext fun u ↦ ?_)
-  conv_lhs => rw [← pr_lift S k u]
-  exact map_pr S h _
+  conv_lhs => rw [← S.fintypeProj_projSection k u]
+  exact fintypeDiagram_map_fintypeProj (homOfLE h).op _
 
 private lemma measuresToPi_comp_piToLevel (k : ℕ) :
     measuresToPi R S ≫ piToLevel R S k = limit.π (lightMeasuresDiagram R S) (op k) := by
@@ -532,9 +517,10 @@ private lemma locallyConstant_lightMeasuresUnit_cellCoeff (j : ℕ) (s : S) :
     rw [cellCoeff_pair, ← Category.assoc, freeModuleHomLocallyConstantEquiv_postcomp,
       Nat.unpair_pair, freeModuleHomLocallyConstantEquiv_apply,
       LightProfinite.freeModuleHomEquiv_postcomp, lightMeasuresUnit_π_apply]
-    simp only [ModuleCat.hom_ofHom, cellIndex_def, Nat.pair_eq_pair, true_and]
-    exact (Finsupp.single_apply ..).trans
-      (if_congr (eq_comm.trans (cellCode_injective S m).eq_iff.symm) rfl rfl)
+    simp only [ModuleCat.hom_ofHom, FunLike.evalLinearMap_apply, cellIndex_def, Nat.pair_eq_pair,
+      true_and]
+    rw [Finsupp.single_apply]
+    exact if_congr (eq_comm.trans (cellCode_injective S m).eq_iff.symm) rfl rfl
   · rw [cellCoeff_eq_zero R S fun m t hmt ↦ h ⟨m, t, hmt⟩, comp_zero, map_zero, zero_apply]
     exact (ite_eq_right fun hc ↦ h ⟨_, _, by rwa [cellIndex_def] at hc⟩).symm
 
@@ -645,6 +631,8 @@ private lemma free_map_comp_diracNullSeq {T : LightProfinite.{u}} (h : T ⟶ lif
       T.freeModuleHomEquiv.symm (((free R).obj S.toCondensed).obj.map h.op (nullSection R S)) := by
   rw [diracNullSeq, toReducedLightFree_comp_reducedLightFreeHomEquiv_symm, AddEquiv.eq_symm_apply,
     LightProfinite.freeModuleHomEquiv_comp]
+  -- The object `(Under.mk inftyPoint).right` is `liftedSequence` by definition, and it occurs in
+  -- the type of the section, so `Under.mk_right` cannot rewrite it; `exact` unfolds it.
   exact congrArg _ ((Under.mk inftyPoint.{u}).right.freeModuleHomEquiv.apply_symm_apply _)
 
 variable {M : LightCondMod.{u} R}
@@ -747,21 +735,15 @@ lemma lightSolidMeasuresCorepresentableBy_homEquiv_apply
 noncomputable def lightSolidificationFreeIso (hR : Function.Surjective (Int.cast : ℤ → R)) :
     (IsLightSolid (R := R)).ι.leftAdjoint.obj ((free R).obj S.toCondensed) ≅
       lightSolidMeasures R S :=
-  ((Adjunction.ofIsRightAdjoint _).corepresentableBy _).uniqueUpToIso
-    (lightSolidMeasuresCorepresentableBy S hR)
+  ObjectProperty.isoMk _ ((Adjunction.ofIsRightAdjoint _).isoOfIsLocal (lightMeasuresUnit R S)
+    (fun _ hM ↦ lightMeasuresUnit_comp_bijective S hR hM) (isLightSolid_lightMeasures R S))
 
 /-- The solidification unit of `R[S]`, followed by `lightSolidificationFreeIso`, is the Dirac
 measures map. -/
 @[reassoc (attr := simp)]
 lemma unit_comp_lightSolidificationFreeIso_hom (hR : Function.Surjective (Int.cast : ℤ → R)) :
     (Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).unit.app ((free R).obj S.toCondensed) ≫
-      (lightSolidificationFreeIso S hR).hom.hom = lightMeasuresUnit R S := by
-  -- `lightSolidificationFreeIso` is the adjoint transpose of the Dirac measures map.
-  refine ((Adjunction.ofIsRightAdjoint (IsLightSolid (R := R)).ι).homEquiv_unit _
-    (lightSolidMeasures R S) (lightSolidificationFreeIso S hR).hom).symm.trans ?_
-  rw [← Adjunction.corepresentableBy_homEquiv, lightSolidificationFreeIso,
-    Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom,
-    lightSolidMeasuresCorepresentableBy_homEquiv_apply]
-  simp
+      (lightSolidificationFreeIso S hR).hom.hom = lightMeasuresUnit R S :=
+  Adjunction.unit_app_comp_isoOfIsLocal_hom _ _ _ _
 
 end TauCeti

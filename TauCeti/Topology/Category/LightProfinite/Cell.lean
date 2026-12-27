@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Pairing
 public import TauCeti.Topology.Category.LightProfinite.Approximation
-
-import TauCeti.Topology.Category.LightProfinite.AsLimit
+public import TauCeti.Topology.Category.LightProfinite.AsLimit
 
 /-!
 # Indexing the cells of a light profinite set by the convergent sequence
@@ -47,9 +46,10 @@ lemma cellCode_injective (m : ℕ) : Function.Injective (S.cellCode m) :=
 
 /-- The index of the cell of `s` at level `m`: the fibre through `s` of the projection of `S` to
 its `m`th finite quotient. -/
-noncomputable def cellIndex (m : ℕ) (s : S) : ℕ := Nat.pair m (S.cellCode m (S.proj m s))
+noncomputable def cellIndex (m : ℕ) (s : S) : ℕ := Nat.pair m (S.cellCode m (S.fintypeProj m s))
 
-lemma cellIndex_def (m : ℕ) (s : S) : S.cellIndex m s = Nat.pair m (S.cellCode m (S.proj m s)) :=
+lemma cellIndex_def (m : ℕ) (s : S) :
+    S.cellIndex m s = Nat.pair m (S.cellCode m (S.fintypeProj m s)) :=
   (rfl)
 
 variable {S}
@@ -61,8 +61,8 @@ lemma unpair_cellIndex_fst (m : ℕ) (s : S) : (Nat.unpair (S.cellIndex m s)).1 
 @[simp]
 lemma cellIndex_eq_cellIndex_iff {m : ℕ} {s s' : S} :
     S.cellIndex m s = S.cellIndex m s' ↔ S.proj m s = S.proj m s' := by
-  refine ⟨fun h ↦ S.cellCode_injective m ?_, fun h ↦ by rw [cellIndex_def, cellIndex_def, h]⟩
-  simpa [cellIndex_def] using h
+  refine ⟨fun h ↦ S.cellCode_injective m (Nat.pair_eq_pair.mp h).2,
+    fun h ↦ congrArg (fun t ↦ Nat.pair m (S.cellCode m t)) h⟩
 
 /-- Cells with the same index are at the same level. -/
 lemma eq_of_cellIndex_eq_cellIndex {m m' : ℕ} {s s' : S}
@@ -105,7 +105,7 @@ private lemma continuous_levelCellFun : Continuous (levelCellFun (S := S)) := by
     | hpoint n =>
       simp only [Set.mem_preimage, levelCellFun_prodMk_sequencePoint, Set.mem_singleton_iff,
         sequencePoint_inj, Set.mem_inter_iff, fst_prodMk, Function.comp_apply, snd_prodMk,
-        Set.mem_ofPred_eq, cellIndex_def]
+        Set.mem_ofPred_eq, cellIndex_def, fintypeProj]
       constructor
       · rintro rfl
         rw [Nat.unpair_pair]

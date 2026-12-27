@@ -6,11 +6,9 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
-public import Mathlib.Topology.Category.LightProfinite.AsLimit
 public import TauCeti.Condensed.Light.Free
 public import TauCeti.Condensed.Light.LocallyConstant
-
-import TauCeti.Topology.Category.LightProfinite.AsLimit
+public import TauCeti.Topology.Category.LightProfinite.AsLimit
 
 /-!
 # Measures on a light profinite set
@@ -55,38 +53,28 @@ section Lifts
 
 variable {S : LightProfinite.{u}}
 
-/-- The projection of `S` to its `n`th finite quotient, as a map into the underlying finite
-type of `LightProfinite.fintypeDiagram`. -/
-private noncomputable def pr (n : ℕ) (x : S) : S.fintypeDiagram.obj (op n) := S.proj n x
-
-private lemma pr_surjective (n : ℕ) : Function.Surjective (pr (S := S) n) :=
-  S.proj_surjective n
-
-private lemma fintypeDiagram_map_pr {n m : ℕᵒᵖ} (f : n ⟶ m) (x : S) :
-    S.fintypeDiagram.map f (pr n.unop x) = pr m.unop x :=
-  congrFun (S.proj_comp_transitionMapLE' (leOfHom f.unop)) x
-
-private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m) (hxy : pr m x = pr m y) :
-    pr n x = pr n y :=
+private lemma pr_eq_of_le {x y : S} {n m : ℕ} (h : n ≤ m)
+    (hxy : S.fintypeProj m x = S.fintypeProj m y) : S.fintypeProj n x = S.fintypeProj n y :=
   LightProfinite.proj_eq_of_le h hxy
 
 /-- The finite quotients of `S` jointly separate its points. -/
-private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, pr n x = pr n y) : x = y :=
+private lemma eq_of_forall_pr_eq {x y : S} (h : ∀ n, S.fintypeProj n x = S.fintypeProj n y) :
+    x = y :=
   LightProfinite.eq_of_forall_proj_eq h
 
 /-- A set of points on which the projection to `S_n` is injective extends to one mapping
 bijectively onto `S_{n+1}`. -/
-private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.InjOn (pr n) s) :
-    ∃ s', s ⊆ s' ∧ Set.BijOn (pr (n + 1)) s' Set.univ :=
-  have hinj : Set.InjOn (pr (n + 1)) s := fun _ hx _ hy h ↦
+private lemma exists_bijOn_pr_succ {n : ℕ} {s : Set S} (hs : Set.InjOn (S.fintypeProj n) s) :
+    ∃ s', s ⊆ s' ∧ Set.BijOn (S.fintypeProj (n + 1)) s' Set.univ :=
+  have hinj : Set.InjOn (S.fintypeProj (n + 1)) s := fun _ hx _ hy h ↦
     hs hx hy (pr_eq_of_le n.le_succ h)
-  hinj.bijOn_image.exists_extend (Set.subset_univ _) (pr_surjective (n + 1)).range_eq.ge
+  hinj.bijOn_image.exists_extend (Set.subset_univ _) (S.fintypeProj_surjective (n + 1)).range_eq.ge
 
 variable (S) in
 /-- Nested sets of points of `S`, the `n`th mapping bijectively onto `S_n`. -/
-private noncomputable def bijOnSet : (n : ℕ) → {s : Set S // Set.BijOn (pr n) s Set.univ}
+private noncomputable def bijOnSet : (n : ℕ) → {s : Set S // Set.BijOn (S.fintypeProj n) s Set.univ}
   | 0 =>
-    have h := (Set.surjOn_univ.mpr (pr_surjective (S := S) 0)).exists_bijOn_subset
+    have h := (Set.surjOn_univ.mpr (S.fintypeProj_surjective 0)).exists_bijOn_subset
     ⟨h.choose, h.choose_spec.2⟩
   | n + 1 =>
     have h := exists_bijOn_pr_succ (bijOnSet n).property.injOn
@@ -97,7 +85,8 @@ variable (S) in
 private noncomputable def liftSet (n : ℕ) : Finset S :=
   ((bijOnSet S n).property.finite_iff_finite.mpr Set.finite_univ).toFinset
 
-private lemma bijOn_pr_liftSet (n : ℕ) : Set.BijOn (pr n) (liftSet S n : Set S) Set.univ := by
+private lemma bijOn_pr_liftSet (n : ℕ) :
+    Set.BijOn (S.fintypeProj n) (liftSet S n : Set S) Set.univ := by
   simpa only [liftSet, Set.Finite.coe_toFinset] using (bijOnSet S n).property
 
 private lemma liftSet_subset_succ (n : ℕ) : liftSet S n ⊆ liftSet S (n + 1) :=
@@ -109,10 +98,10 @@ private lemma liftSet_mono : Monotone (liftSet S) :=
   monotone_nat_of_le_succ liftSet_subset_succ
 
 private lemma exists_mem_liftSet_pr_eq (n : ℕ) (t : S.fintypeDiagram.obj (op n)) :
-    ∃ x ∈ liftSet S n, pr n x = t :=
+    ∃ x ∈ liftSet S n, S.fintypeProj n x = t :=
   (bijOn_pr_liftSet n).surjOn (Set.mem_univ t)
 
-private lemma injOn_pr_liftSet (n : ℕ) : Set.InjOn (pr n) (liftSet S n : Set S) :=
+private lemma injOn_pr_liftSet (n : ℕ) : Set.InjOn (S.fintypeProj n) (liftSet S n : Set S) :=
   (bijOn_pr_liftSet n).injOn
 
 /-- The first index at which a point enters the nested lift sets. -/
@@ -139,23 +128,23 @@ private lemma liftLevel_of_mem_sdiff {x : S} {n : ℕ}
 
 /-- The point of the previous lift set with the same image one level below. -/
 private noncomputable def liftParent (x : S) : S :=
-  (exists_mem_liftSet_pr_eq (liftLevel x - 1) (pr (liftLevel x - 1) x)).choose
+  (exists_mem_liftSet_pr_eq (liftLevel x - 1) (S.fintypeProj (liftLevel x - 1) x)).choose
 
 private lemma liftParent_mem (x : S) : liftParent x ∈ liftSet S (liftLevel x - 1) :=
   (exists_mem_liftSet_pr_eq _ _).choose_spec.1
 
 private lemma pr_liftParent (x : S) :
-    pr (liftLevel x - 1) (liftParent x) = pr (liftLevel x - 1) x :=
+    S.fintypeProj (liftLevel x - 1) (liftParent x) = S.fintypeProj (liftLevel x - 1) x :=
   (exists_mem_liftSet_pr_eq _ _).choose_spec.2
 
 /-- Transition maps carry the image of a finitely supported function on `S` at one level to its
 image at a lower level. -/
 private lemma mapDomain_map_mapDomain_pr {M : Type*} [AddCommMonoid M] {n m : ℕᵒᵖ} (f : n ⟶ m)
     (v : S →₀ M) :
-    Finsupp.mapDomain (S.fintypeDiagram.map f) (Finsupp.mapDomain (pr n.unop) v) =
-      Finsupp.mapDomain (pr m.unop) v := by
+    Finsupp.mapDomain (S.fintypeDiagram.map f) (Finsupp.mapDomain (S.fintypeProj n.unop) v) =
+      Finsupp.mapDomain (S.fintypeProj m.unop) v := by
   rw [← Finsupp.mapDomain_comp]
-  exact congrArg (Finsupp.mapDomain · v) (funext (fintypeDiagram_map_pr f))
+  exact congrArg (Finsupp.mapDomain · v) (funext (LightProfinite.fintypeDiagram_map_fintypeProj f))
 
 variable (R : Type*) [Ring R]
 
@@ -165,7 +154,7 @@ private noncomputable def liftVec (x : S) : S →₀ R :=
 
 /-- Below its level, the measure contributed by a point vanishes. -/
 private lemma mapDomain_pr_liftVec_of_lt {x : S} {n : ℕ} (hn : n < liftLevel x) :
-    Finsupp.mapDomain (pr n) (liftVec R x) = 0 := by
+    Finsupp.mapDomain (S.fintypeProj n) (liftVec R x) = 0 := by
   rw [liftVec, ite_eq_right (by omega), Finsupp.mapDomain_sub, Finsupp.mapDomain_single,
     Finsupp.mapDomain_single, pr_eq_of_le (by omega) (pr_liftParent x).symm, sub_self]
 
@@ -174,12 +163,12 @@ open Classical in
 coefficients at these points. -/
 private lemma mapDomain_pr_liftVec_apply {x y : S} {m : ℕ} (hx : x ∈ liftSet S m)
     (hy : y ∈ liftSet S m) (hxy : liftLevel x ≤ liftLevel y) :
-    Finsupp.mapDomain (pr (liftLevel y)) (liftVec R x) (pr (liftLevel y) y) =
+    Finsupp.mapDomain (S.fintypeProj (liftLevel y)) (liftVec R x) (S.fintypeProj (liftLevel y) y) =
       if x = y then 1 else 0 := by
   have hy' := mem_liftSet_liftLevel hy
   have hx' : x ∈ liftSet S (liftLevel y) := liftSet_mono hxy (mem_liftSet_liftLevel hx)
   have hinj := injOn_pr_liftSet (S := S) (liftLevel y)
-  have h₁ : (pr (liftLevel y) y = pr (liftLevel y) x) ↔ x = y :=
+  have h₁ : (S.fintypeProj (liftLevel y) y = S.fintypeProj (liftLevel y) x) ↔ x = y :=
     ⟨fun h ↦ hinj hx' hy' h.symm, fun h ↦ h ▸ rfl⟩
   rw [liftVec, Finsupp.mapDomain_sub, Finsupp.mapDomain_single, sub_apply,
     Finsupp.single_apply, if_congr h₁ rfl rfl]
@@ -187,20 +176,23 @@ private lemma mapDomain_pr_liftVec_apply {x y : S} {m : ℕ} (hx : x ∈ liftSet
   · simp [h₀]
   have hp : liftParent x ∈ liftSet S (liftLevel y) :=
     liftSet_mono (by omega) (liftParent_mem x)
-  have hpar : pr (liftLevel y) y ≠ pr (liftLevel y) (liftParent x) := fun h ↦ by
-    have := liftLevel_le (hinj hp hy' h.symm ▸ liftParent_mem x)
-    omega
+  have hpar : S.fintypeProj (liftLevel y) y ≠ S.fintypeProj (liftLevel y) (liftParent x) :=
+    fun h ↦ by
+      have := liftLevel_le (hinj hp hy' h.symm ▸ liftParent_mem x)
+      omega
   simp [h₀, hpar]
 
 open Classical in
 /-- The measures contributed by the points of `P_n` lying over a point `w ∈ P_n`, at their own
 levels, telescope to `δ_w`. -/
 private lemma sum_liftVec_filter (n : ℕ) {w : S} (hw : w ∈ liftSet S n) :
-    ∑ x ∈ (liftSet S n).filter (fun x ↦ pr (liftLevel x) x = pr (liftLevel x) w),
+    ∑ x ∈ (liftSet S n).filter
+        (fun x ↦ S.fintypeProj (liftLevel x) x = S.fintypeProj (liftLevel x) w),
       liftVec R x = Finsupp.single w 1 := by
   induction n generalizing w with
   | zero =>
-    have h : (liftSet S 0).filter (fun x ↦ pr (liftLevel x) x = pr (liftLevel x) w) = {w} := by
+    have h : (liftSet S 0).filter
+        (fun x ↦ S.fintypeProj (liftLevel x) x = S.fintypeProj (liftLevel x) w) = {w} := by
       ext x
       simp only [Finset.mem_filter, Finset.mem_singleton]
       refine ⟨fun ⟨hx, h⟩ ↦ ?_, by rintro rfl; exact ⟨hw, rfl⟩⟩
@@ -222,13 +214,15 @@ private lemma sum_liftVec_filter (n : ℕ) {w : S} (hw : w ∈ liftSet S n) :
       have hlw := liftLevel_of_mem_sdiff hw'
       have hp : liftParent w ∈ liftSet S n := by
         simpa [hlw] using liftParent_mem w
-      have hpw : pr n (liftParent w) = pr n w := by
+      have hpw : S.fintypeProj n (liftParent w) = S.fintypeProj n w := by
         have := pr_liftParent w
         rwa [hlw, Nat.add_sub_cancel] at this
       have hold : ∑ x ∈ liftSet S n,
-          (if pr (liftLevel x) x = pr (liftLevel x) w then liftVec R x else 0) =
-          ∑ x ∈ liftSet S n, (if pr (liftLevel x) x = pr (liftLevel x) (liftParent w)
-            then liftVec R x else 0) := by
+          (if S.fintypeProj (liftLevel x) x = S.fintypeProj (liftLevel x) w then liftVec R x
+            else 0) =
+          ∑ x ∈ liftSet S n,
+            (if S.fintypeProj (liftLevel x) x = S.fintypeProj (liftLevel x) (liftParent w)
+              then liftVec R x else 0) := by
         refine Finset.sum_congr rfl fun x hx ↦ ?_
         rw [pr_eq_of_le (liftLevel_le hx) hpw]
       rw [hold, ← Finset.sum_filter (s := liftSet S n), ih hp, Finset.sum_eq_single w]
@@ -271,9 +265,9 @@ attribute [local instance] FintypeCat.botTopology FintypeCat.discreteTopology in
 /-- The locally constant function `x ↦ δ_{x_n}` on `S`, valued in `R[S_n]`. -/
 private noncomputable def diracLevel (n : ℕ) :
     LocallyConstant S (S.fintypeDiagram.obj (op n) →₀ R) where
-  toFun x := Finsupp.single (pr n x) 1
+  toFun x := Finsupp.single (S.fintypeProj n x) 1
   isLocallyConstant :=
-    ((IsLocallyConstant.iff_continuous (pr (S := S) n)).mpr
+    ((IsLocallyConstant.iff_continuous (S.fintypeProj n)).mpr
       (S.proj n).hom.hom.continuous).comp fun t ↦ Finsupp.single t 1
 
 /-- The Dirac measures: the map `R[S] ⟶ lim_n R[S_n]` sending a point to its Dirac measure. -/
@@ -291,7 +285,7 @@ noncomputable def lightMeasuresUnit : (free R).obj S.toCondensed ⟶ lightMeasur
             apply ((ModuleCat.of R _).lightLocallyConstantSectionsEquiv S).injective
             ext x : 1
             rw [ModuleCat.lightLocallyConstantSectionsEquiv_map_app_apply]
-            simp [diracLevel, fintypeDiagram_map_pr f x] } }
+            simp [diracLevel, LightProfinite.fintypeDiagram_map_fintypeProj f x] } }
 
 /-- At level `n`, the Dirac measure of a point `x` of `S` is the basis vector of `R[S_n]` at
 the image of `x` in `S_n`. -/
@@ -300,11 +294,11 @@ lemma lightMeasuresUnit_π_apply (n : ℕ) (x : S) :
     (ModuleCat.of R _).lightLocallyConstantSectionsEquiv S
       ((limit.π (lightMeasuresDiagram R S) (op n)).hom.app (op S)
         (S.freeModuleHomEquiv (lightMeasuresUnit R S))) x =
-        Finsupp.single (S.proj n x) 1 := by
+        Finsupp.single (S.fintypeProj n x) 1 := by
   rw [← LightProfinite.freeModuleHomEquiv_postcomp, lightMeasuresUnit, limit.lift_π]
   dsimp only
   rw [AddEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
-  -- `diracLevel` is the basis vector at `pr n x`, and `pr n x` is `S.proj n x`.
+  -- `diracLevel` is the basis vector at `S.fintypeProj n x` by definition.
   rfl
 
 end Unit
@@ -329,12 +323,12 @@ private lemma infinite_pts [Infinite S] : Infinite (Pts S) := by
     (mem_liftSet_iff hx N).mpr (hN ⟨⟨x, Set.mem_iUnion.mpr ⟨n, hx⟩⟩, rfl⟩)
   refine (liftSet S N).finite_toSet.not_infinite (Set.infinite_univ_iff.mpr ‹_› |>.mono ?_)
   intro x _
-  obtain ⟨q, hq, hqx⟩ := exists_mem_liftSet_pr_eq N (pr N x)
+  obtain ⟨q, hq, hqx⟩ := exists_mem_liftSet_pr_eq N (S.fintypeProj N x)
   suffices x = q from this ▸ hq
   refine eq_of_forall_pr_eq fun n ↦ ?_
   rcases le_total n N with h | h
   · exact pr_eq_of_le h hqx.symm
-  · obtain ⟨q', hq', hq'x⟩ := exists_mem_liftSet_pr_eq n (pr n x)
+  · obtain ⟨q', hq', hq'x⟩ := exists_mem_liftSet_pr_eq n (S.fintypeProj n x)
     rw [← hq'x, injOn_pr_liftSet N (hsub hq') hq (pr_eq_of_le h hq'x |>.trans hqx.symm)]
 
 open Classical in
@@ -354,7 +348,7 @@ private lemma mem_liftSet_of_pts (x : Pts S) : x.val ∈ liftSet S (liftLevel x.
 private noncomputable def ofPiTerm (n : ℕ) (x : Pts S) :
     (∏ᶜ fun _ : Pts S ↦ (D).obj (ModuleCat.of R R)) ⟶ (lightMeasuresDiagram R S).obj (op n) :=
   Pi.π _ x ≫ (D).map (ModuleCat.ofHom (LinearMap.toSpanSingleton R _
-    (Finsupp.mapDomain (pr n) (liftVec R x.val))))
+    (Finsupp.mapDomain (S.fintypeProj n) (liftVec R x.val))))
 
 private lemma ofPiTerm_eq_zero {n : ℕ} {x : Pts S} (hx : n < liftLevel x.val) :
     ofPiTerm R S n x = 0 := by
@@ -398,7 +392,7 @@ private noncomputable def toPi : lightMeasures R S ⟶
     ∏ᶜ fun _ : Pts S ↦ (D).obj (ModuleCat.of R R) :=
   Pi.lift fun x ↦ limit.π (lightMeasuresDiagram R S) (op (liftLevel x.val)) ≫
     (D).map (ModuleCat.ofHom (FunLike.evalLinearMap R
-      (S.fintypeDiagram.obj (op (liftLevel x.val)) →₀ R) (pr (liftLevel x.val) x.val)))
+      (S.fintypeDiagram.obj (op (liftLevel x.val)) →₀ R) (S.fintypeProj (liftLevel x.val) x.val)))
 
 private lemma liftLevel_le_of_mem_ptsUpTo {n : ℕ} {x : Pts S} (hx : x ∈ ptsUpTo S n) :
     liftLevel x.val ≤ n :=
@@ -409,7 +403,7 @@ coefficient at the image of the point in its own level. -/
 private noncomputable def coeff (n : ℕ) (x : ptsUpTo S n) :
     (S.fintypeDiagram.obj (op n) →₀ R) →ₗ[R] R :=
   FunLike.evalLinearMap R (S.fintypeDiagram.obj (op (liftLevel x.val.val)) →₀ R)
-    (pr (liftLevel x.val.val) x.val.val) ∘ₗ
+    (S.fintypeProj (liftLevel x.val.val) x.val.val) ∘ₗ
     Finsupp.lmapDomain R R
       (S.fintypeDiagram.map (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op)
 
@@ -424,20 +418,23 @@ private lemma sum_attach_ptsUpTo {M : Type*} [AddCommMonoid M] (n : ℕ) (f : S 
 level at most `n`, weighted by its coefficients at these points. -/
 private lemma sum_toSpanSingleton_comp_coeff (n : ℕ) :
     ∑ x ∈ (ptsUpTo S n).attach, LinearMap.toSpanSingleton R _
-      (Finsupp.mapDomain (pr n) (liftVec R x.val.val)) ∘ₗ coeff R S n x = LinearMap.id := by
+      (Finsupp.mapDomain (S.fintypeProj n) (liftVec R x.val.val)) ∘ₗ coeff R S n x =
+        LinearMap.id := by
   classical
   refine Finsupp.lhom_ext fun u b ↦ ?_
   obtain ⟨w, hw, rfl⟩ := exists_mem_liftSet_pr_eq n u
-  have hcoeff (x : ptsUpTo S n) : coeff R S n x (Finsupp.single (pr n w) b) =
-      if pr (liftLevel x.val.val) x.val.val = pr (liftLevel x.val.val) w then b else 0 := by
+  have hcoeff (x : ptsUpTo S n) : coeff R S n x (Finsupp.single (S.fintypeProj n w) b) =
+      if S.fintypeProj (liftLevel x.val.val) x.val.val = S.fintypeProj (liftLevel x.val.val) w
+        then b else 0 := by
     simp only [coeff, LinearMap.coe_comp, Function.comp_apply, Finsupp.lmapDomain_apply,
       Finsupp.mapDomain_single, FunLike.evalLinearMap_apply, Finsupp.single_apply]
-    rw [fintypeDiagram_map_pr (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op w]
+    rw [LightProfinite.fintypeDiagram_map_fintypeProj
+      (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op w]
   simp only [LinearMap.sum_apply, LinearMap.coe_comp, Function.comp_apply,
     LinearMap.toSpanSingleton_apply, hcoeff, ite_smul, zero_smul, LinearMap.id_apply]
   have h := sum_liftVec_filter R n hw
   rw [Finset.sum_filter, ← sum_attach_ptsUpTo] at h
-  rw [← Finsupp.smul_single_one, ← Finsupp.mapDomain_single (f := pr n), ← h,
+  rw [← Finsupp.smul_single_one, ← Finsupp.mapDomain_single (f := S.fintypeProj n), ← h,
     Finsupp.mapDomain_finsetSum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   split_ifs <;> simp
@@ -451,15 +448,15 @@ private lemma toPi_ofPi : toPi R S ≫ ofPi R S = 𝟙 _ := by
   -- Each coefficient of a chosen point factors through the level-`n` projection.
   have hterm (x : ptsUpTo S n) : toPi R S ≫ ofPiTerm R S n x.val =
       limit.π (lightMeasuresDiagram R S) (op n) ≫ (D).map (ModuleCat.ofHom
-        (LinearMap.toSpanSingleton R _ (Finsupp.mapDomain (pr n) (liftVec R x.val.val)) ∘ₗ
-          coeff R S n x)) := by
+        (LinearMap.toSpanSingleton R _
+            (Finsupp.mapDomain (S.fintypeProj n) (liftVec R x.val.val)) ∘ₗ coeff R S n x)) := by
     rw [ofPiTerm, toPi, Pi.lift_comp_π_assoc, ← limit.w (lightMeasuresDiagram R S)
       (homOfLE (liftLevel_le_of_mem_ptsUpTo S x.property)).op, Category.assoc, Category.assoc]
     dsimp only [lightMeasuresDiagram]
     rw [← Functor.map_comp, ← Functor.map_comp, ← ModuleCat.ofHom_comp, ← ModuleCat.ofHom_comp,
       coeff, LinearMap.comp_assoc]
   have hsum : (∑ x ∈ (ptsUpTo S n).attach, ModuleCat.ofHom
-      (LinearMap.toSpanSingleton R _ (Finsupp.mapDomain (pr n) (liftVec R x.val.val)) ∘ₗ
+      (LinearMap.toSpanSingleton R _ (Finsupp.mapDomain (S.fintypeProj n) (liftVec R x.val.val)) ∘ₗ
         coeff R S n x)) = 𝟙 _ := by
     ext1
     rw [ModuleCat.hom_sum, ModuleCat.hom_id]
@@ -473,7 +470,7 @@ open Classical in
 chosen point `x` is `1` if `x = y` and `0` otherwise. -/
 private lemma ofPiTerm_comp_eval (x y : Pts S) :
     ofPiTerm R S (liftLevel y.val) x ≫ (D).map (ModuleCat.ofHom (FunLike.evalLinearMap R
-      (S.fintypeDiagram.obj (op (liftLevel y.val)) →₀ R) (pr (liftLevel y.val) y.val))) =
+      (S.fintypeDiagram.obj (op (liftLevel y.val)) →₀ R) (S.fintypeProj (liftLevel y.val) y.val))) =
       Pi.π _ x ≫ (D).map (ModuleCat.ofHom
         (LinearMap.toSpanSingleton R R (if x = y then 1 else 0))) := by
   rcases le_or_gt (liftLevel x.val) (liftLevel y.val) with hxy | hxy
