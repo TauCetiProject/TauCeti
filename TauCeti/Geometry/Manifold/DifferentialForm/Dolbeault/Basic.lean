@@ -453,9 +453,8 @@ theorem delBar_ofFunction_ofReal_val_apply (f : C^∞⟮I, M; ℝ⟯) (x : M) :
   have h : ⇑(ContMDiffMap.ofReal f) = Complex.ofRealCLM ∘ f :=
     funext (ContMDiffMap.ofReal_apply _)
   have hf := (f.contMDiff.mdifferentiable (by simp)).mdifferentiableAt (x := x)
-  rw [h]
-  exact congrArg₂ (fun a b : ℂ ↦ (2 : ℂ)⁻¹ * (a + Complex.I * b))
-    (Complex.ofRealCLM.mvfderiv_comp_apply hf w) (Complex.ofRealCLM.mvfderiv_comp_apply hf _)
+  rw [h, Complex.ofRealCLM.mvfderiv_comp_apply hf, Complex.ofRealCLM.mvfderiv_comp_apply hf,
+    Complex.ofRealCLM_apply, Complex.ofRealCLM_apply]
 
 /-- `∂bar f` vanishes at a point exactly when `∂bar` of the function `y ↦ f y` does. -/
 theorem delBar_apply_eq_zero_iff_dbarFunction_eq_zero (f : SmoothForm I M F 0) (x : M) :

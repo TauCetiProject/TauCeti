@@ -118,7 +118,7 @@ theorem sectionClassicalPrincipalSymbol_delBarSection_eq_zero_iff (x : M)
     have hw := J.complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply x ξ u
       (w ∘ Fin.cast (Nat.add_comm k 1))
     rw [h, FunLike.coe_zero, Pi.zero_apply, zero_eq_mul] at hw
-    exact hw.resolve_left Complex.I_ne_zero
+    simpa [Function.comp_def] using hw.resolve_left Complex.I_ne_zero
   · intro h
     ext w
     rw [complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply, h]

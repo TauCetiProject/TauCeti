@@ -239,7 +239,8 @@ theorem pairedWedge_eq_zero_iff_exists_of_ne_zero {a : E [⋀^Fin 1]→L[ℝ] K}
     ext w
     rw [pairedWedge_apply_of_right_eq_smul_cast _ _ (Nat.add_comm 1 l) 1
       (fun v ↦ by rw [one_smul, hχ v]) a w, one_smul]
-    exact (hassoc (w ∘ Fin.cast (by omega))).symm
+    have hl : 1 + 1 + l = 1 + (l + 1) := by omega
+    simpa [Function.comp_def] using (hassoc (w ∘ Fin.cast hl)).symm
 
 end Exact
 
