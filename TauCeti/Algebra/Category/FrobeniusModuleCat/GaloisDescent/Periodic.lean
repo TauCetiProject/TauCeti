@@ -11,7 +11,7 @@ public import TauCeti.GroupTheory.GroupAction.Period
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Exact
 import TauCeti.Algebra.Category.FrobeniusModuleCat.GaloisDescent.Equivalence
-import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Closure
 import TauCeti.RepresentationTheory.Cyclic.Operator
@@ -100,17 +100,14 @@ variable [IsGaloisGroup G K L]
 /-- The operator `c F ^ d` as a linear map over `K`. -/
 private noncomputable def periodicOperator (c : K) :
     Module.End K ((ModuleCat.restrictScalars (algebraMap K L)).obj M.carrier) :=
-  letI := Module.restrictScalars K L M.carrier
-  haveI := IsScalarTower.restrictScalars K L M.carrier
-  (periodicSemilinearMap hd M c).toLinearMapOfMapAlgebraMap (F := K) (smul_algebraMap g₀)
+  ModuleCat.restrictScalarsLinearMap (algebraMap K L) (algebraMap K L)
+    (periodicSemilinearMap hd M c) fun a ↦
+      (MulSemiringAction.toRingHom_apply G L g₀ _).trans (smul_algebraMap g₀ a)
 
 private theorem coe_periodicOperator (c : K) :
     (periodicOperator hd M c : M.carrier → M.carrier) = algebraMap K L c • M.frobenius^[d] :=
-  -- The restricted carrier is `M.carrier` by definition; the module structure over `K` is the same.
-  let := Module.restrictScalars K L M.carrier
-  have := IsScalarTower.restrictScalars K L M.carrier
-  (LinearMap.coe_toLinearMapOfMapAlgebraMap (F := K) (periodicSemilinearMap hd M c)
-    (smul_algebraMap g₀)).trans (coe_periodicSemilinearMap hd M c)
+  funext fun v ↦ (ModuleCat.restrictScalarsLinearMap_apply _ _ _ _ v).trans
+    (congrFun (coe_periodicSemilinearMap hd M c) v)
 
 end Operator
 
