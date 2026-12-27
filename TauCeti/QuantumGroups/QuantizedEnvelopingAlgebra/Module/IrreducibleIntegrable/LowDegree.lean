@@ -59,7 +59,7 @@ variable {lam mu : X} {γ : ι →₀ ℕ}
 and the dimension of the part of degree `γ` of the kernel `∑ⱼ f θⱼ^(⟨λ, hⱼ⟩ + 1)` add up to
 `dim f_γ`. -/
 theorem finrank_weightSpace_irreducibleIntegrable_add_kernel (hq : IsGenericQuantumParameter q)
-    (hlam : D.IsDominant lam) (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (hlam : D.IsDominant lam) (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (IrreducibleIntegrable D q lam) mu) +
       finrank K ↥(𝒢 γ ⊓ (integrableKernel D q lam).restrictScalars K) = finrank K (𝒢 γ) := by
   have hker : LinearMap.ker (negativeHalfSmul (highestVector D q lam)) =
@@ -73,7 +73,7 @@ theorem finrank_weightSpace_irreducibleIntegrable_add_kernel (hq : IsGenericQuan
 /-- **The stable range**: `dim V(λ)_(λ - γ) = dim f_γ` when `γⱼ ≤ ⟨λ, hⱼ⟩` for every `j`. -/
 theorem finrank_weightSpace_irreducibleIntegrable_of_le (hq : IsGenericQuantumParameter q)
     (hγ : ∀ j, (γ j : ℤ) ≤ D.coweight lam j)
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (IrreducibleIntegrable D q lam) mu) = finrank K (𝒢 γ) := by
   have hlam : D.IsDominant lam := D.isDominant_iff.mpr fun j => (Nat.cast_nonneg _).trans (hγ j)
   have hker : 𝒢 γ ⊓ (integrableKernel D q lam).restrictScalars K = ⊥ := by
@@ -88,7 +88,7 @@ theorem finrank_weightSpace_irreducibleIntegrable_of_le (hq : IsGenericQuantumPa
 theorem finrank_weightSpace_irreducibleIntegrable_add (hq : IsGenericQuantumParameter q)
     (hlam : D.IsDominant lam) {i : ι} (hγ : ∀ j ≠ i, (γ j : ℤ) ≤ D.coweight lam j) {δ : ι →₀ ℕ}
     (hδ : δ + Finsupp.single i ((D.coweight lam i).toNat + 1) = γ)
-    (h : mu + Finsupp.linearCombination ℕ D.root γ = lam) :
+    (h : mu + D.degreeWeight γ = lam) :
     finrank K (weightSpace D q (IrreducibleIntegrable D q lam) mu) + finrank K (𝒢 δ) =
       finrank K (𝒢 γ) := by
   let r : H →ₗ[K] H := LinearMap.mulRight K (θ i ^ ((D.coweight lam i).toNat + 1))

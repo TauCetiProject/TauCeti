@@ -47,6 +47,9 @@ This file defines the objects of the model and proves that its covariance is a c
   `TauCeti.SherringtonKirkpatrick.freeEnergy ξ κ N = (1/N) E log Z_N` on the sites `Fin N`. This
   is the expected log partition function when `log Z_N` is integrable (for a probability measure
   `κ` with a finite first moment); otherwise the Bochner integral is `0`.
+* `TauCeti.SherringtonKirkpatrick.replicaMean ξ κ f` is the average `ν(f) = E⟨f⟩` of a function
+  `f` of replicas indexed by any finite type, under the product of copies of the Gibbs law and
+  the disorder law, for a probability measure `κ`.
 
 ## Main results
 
@@ -250,6 +253,23 @@ instance isProbabilityMeasure_gibbsLaw (ω : Disorder ι) : IsProbabilityMeasure
 theorem gibbsLaw_real_singleton (ω : Disorder ι) (x : ι → Bool) :
     (gibbsLaw ω).real {x} = Real.exp (exponent ω x) / partitionFunction ω := by
   simp only [gibbsLaw_def, gibbs_real_singleton, partitionFunction_def, one_mul, neg_neg]
+
+section ReplicaMean
+
+variable {R F : Type*} [Fintype R] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The integral `ν(f)` of a function `f` of replicas indexed by `R`, with values in a normed
+space: the mean of `f` under the product of copies of the Gibbs law, integrated over the disorder.
+When `κ` is a probability measure, this is the average `ν(f) = E⟨f⟩`. It is `0` if the mean is not
+integrable over the disorder, or if the normed space is not complete. -/
+def replicaMean (ξ : Mixture) (κ : Measure ℝ) (f : (R → ι → Bool) → F) : F :=
+  ∫ ω, ∫ s, f s ∂Measure.pi (fun _ : R ↦ gibbsLaw ω) ∂disorderLaw ξ κ ι
+
+theorem replicaMean_def (ξ : Mixture) (κ : Measure ℝ) (f : (R → ι → Bool) → F) :
+    replicaMean ξ κ f = ∫ ω, ∫ s, f s ∂Measure.pi (fun _ : R ↦ gibbsLaw ω) ∂disorderLaw ξ κ ι :=
+  (rfl)
+
+end ReplicaMean
 
 /-- The free energy `F_N = (1/N) E log Z_N` of the model on `N` sites. It is the expected log
 partition function when `log Z_N` is integrable, for instance when `κ` is a probability measure

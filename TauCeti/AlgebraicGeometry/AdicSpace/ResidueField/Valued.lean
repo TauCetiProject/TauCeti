@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.Cont.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 public import Mathlib.Topology.Algebra.Valued.WithVal
-import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
 /-!
 # The valued residue field of a point and its completion
@@ -33,6 +33,10 @@ depend on the continuous-valuation API.
 * `TauCeti.ValuationSpectrum.valued_residueFieldCompletionMap` and
   `TauCeti.ValuationSpectrum.valued_comap_residueFieldCompletionMap`: the canonical map to the
   completed residue field still computes the original valuation, pointwise and as a valuation.
+* `TauCeti.ValuationSpectrum.exists_eq_algebraMap_div_algebraMap`: every element of `κ(v)` is a
+  fraction of images of elements of `A`.
+* `TauCeti.ValuationSpectrum.dense_setOf_mul_residueFieldCompletionMap_eq`: these fractions are
+  dense in the completed residue field.
 
 ## References
 
@@ -67,15 +71,23 @@ theorem exists_notMem_supp_algebraMap_mul_eq (v : Spv A)
     (k : WithVal (residueFieldValuation v)) :
     ∃ s ∉ v.supp, ∃ a : A, algebraMap A (WithVal (residueFieldValuation v)) s * k =
       algebraMap A (WithVal (residueFieldValuation v)) a := by
-  obtain ⟨s, hs, a, e⟩ :=
-    Ideal.ResidueField.exists_smul_eq_tmul_one (S := A) v.supp (1 ⊗ₜ[A] k.ofVal)
-  have h := congrArg (TensorProduct.lid A v.supp.ResidueField) e
-  rw [map_smul, TensorProduct.lid_tmul, TensorProduct.lid_tmul, one_smul, Algebra.smul_def,
-    Algebra.smul_def, mul_one] at h
+  obtain ⟨a, s, hs, h⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq v.supp k.ofVal
   refine ⟨s, hs, a, ?_⟩
   apply (WithVal.equiv (residueFieldValuation v)).injective
-  rw [map_mul]
+  rw [map_mul, mul_comm]
   simpa only [WithVal.equiv_apply, WithVal.algebraMap_right_apply] using h
+
+/-- Every element of the residue field `κ(v)`, with the topology of its valuation, is a fraction
+`a / s` of images of elements of `A`, with `s` nonzero in `κ(v)`. -/
+theorem exists_eq_algebraMap_div_algebraMap (v : Spv A)
+    (w : WithVal (residueFieldValuation v)) :
+    ∃ a s : A, algebraMap A (WithVal (residueFieldValuation v)) s ≠ 0 ∧
+      w = algebraMap A _ a / algebraMap A _ s := by
+  obtain ⟨s, hs, a, h⟩ := exists_notMem_supp_algebraMap_mul_eq v w
+  have hs' : algebraMap A (WithVal (residueFieldValuation v)) s ≠ 0 := by
+    rwa [← (Valued.v : Valuation (WithVal (residueFieldValuation v)) _).ne_zero_iff,
+      valued_algebraMap_residueFieldValuation, Ne, ← mem_supp_iff_valuation_eq_zero]
+  exact ⟨a, s, hs', by rw [← h, mul_div_cancel_left₀ _ hs']⟩
 
 /-- **A continuous point maps continuously to its residue field.** If `v : Spv A` is continuous
 then the canonical map `A → WithVal (residueFieldValuation v)` is continuous, `κ(v)` carrying

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.CompactOpen
+public import Mathlib.Topology.Connected.PathConnected
 public import Mathlib.Topology.MetricSpace.ProperSpace.Real
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 
@@ -64,6 +65,8 @@ parametrized by the unit interval: when `X` is a point, the Moore loops at it fo
 * `TauCeti.MoorePath.symm_symm`, `TauCeti.MoorePath.symm_trans`: reversal is an involution that
   reverses concatenations.
 * `TauCeti.MoorePath.continuous_iff`: the characterization of continuous families of Moore paths.
+* `TauCeti.MoorePath.joinedIn_source_apply`: the points of a Moore path in a set `F` are joined to
+  its source in `F`.
 * `Continuous.moorePath_trans`: concatenation is continuous.
 * `TauCeti.MoorePath.isClosed_pathsBetween`: the paths between closed subsets form a closed
   subspace.
@@ -190,6 +193,17 @@ theorem continuous_source : Continuous (source : MoorePath X → X) :=
 @[fun_prop]
 theorem continuous_target : Continuous (target : MoorePath X → X) :=
   continuous_eval.comp (continuous_id.prodMk continuous_length)
+
+/-! ### Points joined along a Moore path -/
+
+/-- If a Moore path stays in `F`, its points are joined to its source in `F`. -/
+theorem joinedIn_source_apply {F : Set X} (γ : MoorePath X) (h : ∀ t, γ t ∈ F) (t : ℝ≥0) :
+    JoinedIn F γ.source (γ t) := by
+  refine ⟨{ toFun := fun s ↦ γ (unitInterval.toNNReal s * t)
+            continuous_toFun := γ.continuous.comp
+              (unitInterval.toNNReal_continuous.mul continuous_const)
+            source' := by simp [source_def]
+            target' := by simp }, fun s ↦ h _⟩
 
 /-! ### Moore paths on `ℝ` -/
 

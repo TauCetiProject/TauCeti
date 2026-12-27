@@ -29,6 +29,8 @@ Complexes are graded cohomologically, by `ℤ`, so a chain complex `E` has `E_i`
 ## Main results
 
 * `strictComplexes_eq_inf`, `strictComplexes_iff`: characterizations.
+* `exists_finset_isZero_homology`: the homology of a strict complex vanishes outside a finite set of
+  degrees.
 * `strictComplexes_X₂_of_splitting`, and the instances for direct sums, shifts and mapping cones:
   the closure properties.
 * `strictComplexes_anti`, `strictComplexes_pow`, `strictComplexes_bot_iff`,
@@ -86,6 +88,13 @@ theorem strictComplexes_iff {E : CochainComplex X.Modules ℤ} :
         ∀ i, 𝒥.formallySupported (E.homology i) := by
   rw [strictComplexes_eq_inf, ← termsIn_iff (c := .up ℤ), ← homologyIn_iff (c := .up ℤ)]
   exact Iff.rfl
+
+/-- The homology of a strict complex vanishes outside a finite set of degrees. -/
+theorem exists_finset_isZero_homology {E : CochainComplex X.Modules ℤ}
+    (hE : 𝒥.strictComplexes E) : ∃ s : Finset ℤ, ∀ n ∉ s, IsZero (E.homology n) := by
+  obtain ⟨s, hs⟩ :=
+    (CochainComplex.bounded_iff_exists_finset_isZero_X _ E).mp (strictComplexes_iff.mp hE).1
+  exact ⟨s, fun n hn ↦ (E.sc n).isZero_homology_of_isZero_X₂ (hs n hn)⟩
 
 /-! ### Closure properties -/
 
