@@ -18,7 +18,7 @@ half-braiding `b`, the action functor `X ⊙ₗ -` commutes with the action of `
 half-braiding `(b.β c)⁻¹ : c ⊗ X ⟶ X ⊗ c`, and regroups again. Its naturality, associativity and
 unitality come
 from those of the half-braiding (`CategoryTheory.HalfBraiding.monoidal_inv`,
-`CategoryTheory.HalfBraiding.naturality_inv`, `CategoryTheory.HalfBraiding.β_tensorUnit_hom`),
+`CategoryTheory.HalfBraiding.naturality_inv`, `CategoryTheory.HalfBraiding.β_tensorUnit_inv`),
 so `X ⊙ₗ -` is left-linear (`CategoryTheory.HalfBraiding.actionLeftLeftLinear`). A morphism
 commuting with half-braidings acts by a left-linear transformation.
 
@@ -113,11 +113,8 @@ private theorem actionLineator_associativity (c c' : C) (m : M) :
 /-- The lineator at the tensor unit is compatible with the action unitors. -/
 private theorem actionLineator_unitality (m : M) :
     (λₗ (X ⊙ₗ m)).hom = actionLineator b (𝟙_ C) m ≫ X ⊴ₗ (λₗ m).hom := by
-  have h : (b.β (𝟙_ C)).inv = (λ_ X).hom ≫ (ρ_ X).inv := by
-    rw [← cancel_epi (b.β (𝟙_ C)).hom, Iso.hom_inv_id, b.β_tensorUnit_hom]
-    simp
   unfold actionLineator
-  simp [h, rightUnitor_inv_actionHom]
+  simp [rightUnitor_inv_actionHom]
 
 /-- The inverse lineator is a right inverse of the lineator. -/
 private theorem actionLineator_hom_inv (c : C) (m : M) :
