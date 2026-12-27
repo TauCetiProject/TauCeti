@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Hom.Strict
-public import TauCeti.CategoryTheory.AInfinity.Basic
 public import TauCeti.CategoryTheory.AInfinity.Stasheff
 public import TauCeti.CategoryTheory.AInfinity.Unit
 public import TauCeti.CategoryTheory.Graded.InducedQuiver

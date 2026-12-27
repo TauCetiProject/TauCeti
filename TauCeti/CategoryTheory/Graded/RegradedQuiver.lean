@@ -40,6 +40,7 @@ theorem homModule_eq (X Y : RegradedQuiver σ) :
     homModule (R := R) X Y = homModule (R := R) (C := C) X Y := rfl
 
 /-- Degree `p` on raw maps from `X` to `Y` corresponds to degree `p + σ Y - σ X`. -/
+@[simp]
 theorem grading_piece (X Y : RegradedQuiver σ) (p : ℤ) :
     (grading (R := R) X Y).piece p =
       (grading (R := R) (C := C) X Y).piece (p + (σ Y - σ X)) :=

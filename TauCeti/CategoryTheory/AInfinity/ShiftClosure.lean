@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.AInfinity.Induced
-public import TauCeti.CategoryTheory.Graded.RegradedQuiver
+public import TauCeti.CategoryTheory.Graded.ShiftClosure
 
 /-!
 # Formal shifts of an A-infinity category
@@ -53,6 +53,19 @@ private theorem targetSign_apply (n : ℕ) {X Y : C} {x : TotalHom R C}
   obtain ⟨f, rfl⟩ := hx
   rw [targetSign, homInclusion_eq_lof]
   rw [DirectSum.toModule_lof, LinearMap.smul_apply, homInclusion_eq_lof]
+
+private theorem homProjection_targetSign (n : ℕ) (X Y : C) (x : TotalHom R C) :
+    homProjection X Y (targetSign σ R n x) =
+      negOnePowCast R (n * σ Y) • homProjection X Y x := by
+  induction x using totalHom_induction with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy, smul_add]
+  | homInclusion U V f =>
+    rw [targetSign_apply σ n (LinearMap.mem_range_self (homInclusion U V) f), map_smul]
+    by_cases h : (U, V) = (X, Y)
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+      rfl
+    · simp only [homProjection_homInclusion_of_ne h, smul_zero]
 
 variable (𝒞 : AInfinityCategory R C)
 
@@ -145,8 +158,13 @@ private theorem eval_operation {k : ℕ} {a b : ℕ → C} {x : ℕ → TotalHom
     ((𝒞.isPathCompatible_m k).evalNat_mem_range_homInclusion_of_pos hk hx)
   simpa only [id_eq, evalNat_def, operation, LinearMap.compMultilinearMap_apply] using h
 
--- The degree change along the prefix telescopes from the outer to the inner target.
--- After the two operation signs are included, the discrepancy is twice their difference.
+-- For prefix degree d and target shifts u (outer) and v (inner), the two
+-- exponents differ by twice the difference of the shifts.
+private theorem even_stasheffExponent_sub (p s t d u v : ℤ) :
+    Even ((p + s * t + (2 - s) * d + ((p + 1 + t) * u + s * v)) -
+      ((p + s + t + 1) * u + (p + s * t + (2 - s) * (d + (u - v))))) :=
+  ⟨v - u, by ring⟩
+
 private theorem stasheffTerm_operation (X : ℕ → C) (d : ℕ → ℤ) (x : ℕ → TotalHom R C) {n p s : ℕ}
     (hx : ∀ i < n, x i ∈ LinearMap.range (homInclusion (R := R) (X (i + 1)) (X i)))
     (hps : p + s ≤ n) :
@@ -160,19 +178,31 @@ private theorem stasheffTerm_operation (X : ℕ → C) (d : ℕ → ℤ) (x : �
   have hi := (isPathCompatible_operation σ 𝒞 s).evalNat_mem_range_homInclusion_of_pos
     (z := fun j ↦ x (p + j)) (a := fun j ↦ X (p + j + 1)) (b := fun j ↦ X (p + j)) hs hb
   rw [show p + (s - 1) = p + s - 1 by omega, add_zero] at hi
-  have hsum : ∑ i ∈ Finset.range p, (σ (X i) - σ (X (i + 1))) = σ (X 0) - σ (X p) :=
-    Finset.sum_range_sub' (fun i ↦ σ (X i)) p
-  rw [stasheffTerm_def, stasheffTerm_def,
-    eval_operation σ 𝒞 (replaceBlock_mem_range_homInclusion
-      (a := fun i ↦ X (i + 1)) (b := X) hx hi hps), replaceBlock_zero,
-    eval_operation σ 𝒞 (a := fun j ↦ X (p + j + 1)) (b := fun j ↦ X (p + j)) hb,
-    add_zero, evalNat_replaceBlock_smul _ _ _ (by omega), Finset.sum_add_distrib, hsum,
-    smul_smul, smul_smul, smul_smul, ← negOnePowCast_add, ← negOnePowCast_add,
-    ← negOnePowCast_add]
+  have ho := eval_operation σ 𝒞 (replaceBlock_mem_range_homInclusion
+    (a := fun i ↦ X (i + 1)) (b := X) hx hi hps)
+  have hj := eval_operation σ 𝒞 (a := fun j ↦ X (p + j + 1)) (b := fun j ↦ X (p + j)) hb
+  rw [replaceBlock_zero] at ho
+  rw [add_zero] at hj
+  rw [stasheffTerm_def, stasheffTerm_def, ho, hj, evalNat_replaceBlock_smul _ _ _ (by omega)]
+  -- The change of degree on the prefix telescopes from the outer to the inner target.
+  rw [Finset.sum_add_distrib, Finset.sum_range_sub' (fun i ↦ σ (X i))]
+  simp only [smul_smul, ← negOnePowCast_add]
   congr 1
-  rw [Nat.cast_add, Nat.cast_add, Nat.cast_one, Nat.cast_sub (by omega : s ≤ n - p),
-    Nat.cast_sub (by omega : p ≤ n)]
-  exact negOnePowCast_eq_of_even_sub ⟨σ (X p) - σ (X 0), by ring⟩
+  apply negOnePowCast_eq_of_even_sub
+  rw [show (n : ℤ) = (p : ℤ) + s + ((n - p - s : ℕ) : ℤ) by omega]
+  simp only [Nat.cast_add, Nat.cast_one]
+  exact even_stasheffExponent_sub _ _ _ _ _ _
+
+private theorem stasheffSum_operation (X : ℕ → C) (d : ℕ → ℤ) (x : ℕ → TotalHom R C) {n : ℕ}
+    (hx : ∀ i < n, x i ∈ LinearMap.range (homInclusion (R := R) (X (i + 1)) (X i))) :
+    stasheffSum (operation σ 𝒞) d x n =
+      negOnePowCast R (((n : ℤ) + 1) * σ (X 0)) •
+        stasheffSum 𝒞.m (fun i ↦ d i + (σ (X i) - σ (X (i + 1)))) x n := by
+  simp only [stasheffSum_def, Finset.smul_sum]
+  refine Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦ ?_
+  rw [Finset.mem_range] at hp
+  rw [Finset.mem_Icc] at hs
+  exact stasheffTerm_operation σ 𝒞 X d x hx (by omega)
 
 private theorem stasheffSum_shiftedOperation (n : ℕ) (d : ℕ → ℤ)
     (x : ℕ → TotalHom R (RegradedQuiver σ))
@@ -194,15 +224,8 @@ private theorem stasheffSum_shiftedOperation (n : ℕ) (d : ℕ → ℤ)
       exact (mem_totalGrading_piece_iff σ (hy i hi)).1 (he i hi)
   apply E.injective
   rw [← LinearEquiv.coe_toLinearMap, map_stasheffSum _ e y E.toLinearMap (operation σ 𝒞)
-    (totalHomEquiv_shiftedOperation σ 𝒞), map_zero, LinearEquiv.coe_toLinearMap,
-    ← smul_zero (negOnePowCast R (((n : ℤ) + 1) * σ (X 0))), ← h,
-    stasheffSum_def, stasheffSum_def, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun p hp ↦ ?_
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun s hs ↦ ?_
-  rw [Finset.mem_range] at hp
-  rw [Finset.mem_Icc] at hs
-  exact stasheffTerm_operation σ 𝒞 X e (fun i ↦ E (y i)) hy' (by omega)
+    (totalHomEquiv_shiftedOperation σ 𝒞), map_zero, LinearEquiv.coe_toLinearMap]
+  rw [stasheffSum_operation σ 𝒞 X e _ hy', h, smul_zero]
 
 private noncomputable def algebra : AInfinityAlgebra R (TotalHom R (RegradedQuiver σ)) :=
   AInfinityAlgebra.ofStasheff (totalGrading R (RegradedQuiver σ)) (shiftedOperation σ 𝒞)
@@ -233,6 +256,16 @@ private theorem totalHomEquiv_regrade_m (n : ℕ) (x : Fin n → TotalHom R (Reg
     totalHomEquiv σ R ((𝒞.regrade σ).m n x) =
       targetSign σ R n (𝒞.m n fun i ↦ totalHomEquiv σ R (x i)) := by
   rw [regrade_m, totalHomEquiv_shiftedOperation, operation, LinearMap.compMultilinearMap_apply]
+
+/-- On each output summand, the regraded operation carries the sign of the target shift.
+The inputs can be arbitrary total morphisms. -/
+theorem homProjection_regrade_m (n : ℕ) (X Y : RegradedQuiver σ)
+    (x : Fin n → TotalHom R (RegradedQuiver σ)) :
+    homProjection X Y ((𝒞.regrade σ).m n x) =
+      negOnePowCast R (n * σ Y) •
+        homProjection (C := C) X Y (𝒞.m n fun i ↦ totalHomEquiv σ R (x i)) := by
+  rw [← homProjection_totalHomEquiv, totalHomEquiv_regrade_m]
+  exact homProjection_targetSign σ n X Y _
 
 /-- On a composable string only the shift of the final object enters the sign. -/
 theorem regrade_m_homInclusion {n : ℕ} (X : Fin (n + 1) → RegradedQuiver σ)
@@ -274,13 +307,8 @@ theorem homDifferential_regrade (X Y : RegradedQuiver σ) (f : homModule (R := R
     funext i
     fin_cases i
     simp
-  have hm := LinearMap.mem_range_self (homInclusion (R := R) (C := C) X Y)
-    (𝒞.homDifferential X Y f)
-  rw [homDifferential_apply, ← homProjection_totalHomEquiv, totalHomEquiv_regrade_m,
-    he, ← AInfinityAlgebra.differential_apply, ← 𝒞.homInclusion_homDifferential X Y f,
-    targetSign_apply σ 1 hm, Nat.cast_one, one_mul, map_smul]
-  exact congrArg (negOnePowCast R (σ Y) • ·)
-    (homProjection_homInclusion (C := C) X Y (𝒞.homDifferential X Y f))
+  rw [homDifferential_apply, homProjection_regrade_m, he, Nat.cast_one, one_mul]
+  exact congrArg (negOnePowCast R (σ Y) • ·) (𝒞.homDifferential_apply X Y f).symm
 
 /-- Raw maps compose without an additional sign. -/
 @[simp]
@@ -291,11 +319,8 @@ theorem comp_regrade (X Y Z : RegradedQuiver σ) (g : homModule (R := R) Y Z)
       ![homInclusion (R := R) (C := C) Y Z g, homInclusion (R := R) (C := C) X Y f] := by
     funext i
     fin_cases i <;> simp
-  have hm := LinearMap.mem_range_self (homInclusion (R := R) (C := C) X Z) (𝒞.comp X Y Z g f)
-  rw [comp_apply, ← homProjection_totalHomEquiv, totalHomEquiv_regrade_m, he,
-    ← 𝒞.homInclusion_comp X Y Z g f, targetSign_apply σ 2 hm,
-    Nat.cast_ofNat, negOnePowCast_two_mul, one_smul]
-  exact homProjection_homInclusion (C := C) X Z (𝒞.comp X Y Z g f)
+  rw [comp_apply, homProjection_regrade_m, he, Nat.cast_ofNat, negOnePowCast_two_mul, one_smul]
+  exact (𝒞.comp_apply X Y Z g f).symm
 
 /-- Regrading preserves a specified family of strict identities. -/
 theorem StrictUnit.regrade {𝒞 : AInfinityCategory R C}
@@ -320,96 +345,15 @@ theorem StrictlyUnital.regrade {𝒞 : AInfinityCategory R C} (h : 𝒞.Strictly
   obtain ⟨e, he⟩ := h
   exact ⟨_, he.regrade σ⟩
 
-end AInfinityCategory
-
-/-- Objects `X[r]` of the formal shift closure, with the shifted hom grading. -/
-abbrev AInfinityShiftClosure (C : Type u) :=
-  RegradedQuiver (fun X : InducedQuiver C (Prod.fst : C × ℤ → C) ↦ X.obj.2)
-
-/-- The formal shift of `X` by `r`. -/
-abbrev AInfinityShiftClosure.mk (X : C) (r : ℤ) : AInfinityShiftClosure C :=
-  (⟨(X, r)⟩ : InducedQuiver C (Prod.fst : C × ℤ → C))
-
-namespace AInfinityShiftClosure
-
--- Regrading changes only hom degrees. Read both coordinates directly from the
--- induced pair, before installing the public projection equations below.
-/-- Forget the formal shift. -/
-abbrev obj (Z : AInfinityShiftClosure C) : C :=
-  (InducedQuiver.obj (F := (Prod.fst : C × ℤ → C)) Z).1
-
-/-- The integer attached to a formal shift. -/
-abbrev shift (Z : AInfinityShiftClosure C) : ℤ :=
-  (InducedQuiver.obj (F := (Prod.fst : C × ℤ → C)) Z).2
-
--- The induced pair is the only object data carried by the regrading.
-private theorem pair_eq (Z : AInfinityShiftClosure C) :
-    InducedQuiver.obj (F := (Prod.fst : C × ℤ → C)) Z = (obj Z, shift Z) := rfl
-
-@[simp]
-theorem obj_mk (X : C) (r : ℤ) : obj (mk X r) = X := rfl
-
-@[simp]
-theorem shift_mk (X : C) (r : ℤ) : shift (mk X r) = r := rfl
-
-/-- Recover any formal shift from its two projections. -/
-@[simp]
-theorem mk_obj_shift (Z : AInfinityShiftClosure C) : mk (obj Z) (shift Z) = Z := by
-  -- Repacking the coordinates is the structure eta law on the induced pair.
-  exact congrArg (fun p ↦ (⟨p⟩ : InducedQuiver C (Prod.fst : C × ℤ → C))) (pair_eq Z).symm
-
-/-- Formal shifts agree precisely when both coordinates agree. -/
-@[ext]
-theorem ext {X Y : AInfinityShiftClosure C} (h : obj X = obj Y) (k : shift X = shift Y) :
-    X = Y := by
-  simpa only [mk_obj_shift] using congrArg₂ mk h k
-
-variable {R : Type w} [Ring R] [GradedLinearQuiver.{u, v, w} R C]
-
-/-- The grading on morphisms between formal shifts. -/
-theorem grading_piece (X Y : C) (r s p : ℤ) :
-    (grading (R := R) (mk X r) (mk Y s)).piece p =
-      (grading (R := R) X Y).piece (p + (s - r)) := by
-  -- On these pairs the induced grading is the one at the first coordinates.
-  exact RegradedQuiver.grading_piece (R := R) _ (mk X r) (mk Y s) p
-
-variable (R) in
-/-- Removing the formal shifts translates the degree by target shift minus source shift.
-The inverse treats an original morphism as a morphism between the given shifts. -/
-def grHomEquiv (X Y : AInfinityShiftClosure C) (p : ℤ) :
-    grHom R X Y p ≃ₗ[R] grHom R (obj X) (obj Y) (p + (shift Y - shift X)) :=
-  -- The induced grading is the grading on the first coordinates by definition.
-  RegradedQuiver.grHomEquiv (fun Z : InducedQuiver C (Prod.fst : C × ℤ → C) ↦ Z.obj.2)
-    R X Y p
-
--- Reduce the value before `obj_mk` and `shift_mk` simplify the dependent degree.
-@[simp↓]
-theorem val_grHomEquiv_apply (X Y : AInfinityShiftClosure C) (p : ℤ) (f : grHom R X Y p) :
-    (grHomEquiv R X Y p f).val = f.val := by
-  exact RegradedQuiver.val_grHomEquiv_apply (R := R) _ X Y p f
-
-@[simp↓]
-theorem val_grHomEquiv_symm_apply (X Y : AInfinityShiftClosure C) (p : ℤ)
-    (f : grHom R (obj X) (obj Y) (p + (shift Y - shift X))) :
-    ((grHomEquiv R X Y p).symm f).val = f.val := by
-  exact RegradedQuiver.val_grHomEquiv_symm_apply (R := R) _ X Y p f
-
-end AInfinityShiftClosure
-
-namespace AInfinityCategory
-
-variable {R : Type w} [CommRing R] [GradedLinearQuiver.{u, v, w} R C]
-  (𝒞 : AInfinityCategory R C)
-
 /-- Keller's shift closure `ℤ𝒞`, with one object for each pair `(X, r)`. -/
-noncomputable def shiftClosure : AInfinityCategory R (AInfinityShiftClosure C) :=
+noncomputable def shiftClosure : AInfinityCategory R (ShiftClosure C) :=
   (𝒞.induced (Prod.fst : C × ℤ → C)).regrade (fun X ↦ X.obj.2)
 
-open AInfinityShiftClosure (obj shift)
+open ShiftClosure (obj shift)
 
 /-- On a path of formal shifts the higher operation is the original operation between
 the underlying objects, multiplied by the arity-dependent target sign. -/
-theorem shiftClosure_m_homInclusion {n : ℕ} (X : Fin (n + 1) → AInfinityShiftClosure C)
+theorem shiftClosure_m_homInclusion {n : ℕ} (X : Fin (n + 1) → ShiftClosure C)
     (x : ∀ i : Fin n, homModule (R := R) (X i.rev.castSucc) (X i.rev.succ)) :
     𝒞.shiftClosure.m n (fun i ↦ homInclusion (X i.rev.castSucc) (X i.rev.succ) (x i)) =
       negOnePowCast R (n * shift (X (Fin.last n))) •
@@ -427,48 +371,42 @@ theorem shiftClosure_m_homInclusion {n : ℕ} (X : Fin (n + 1) → AInfinityShif
 
 /-- The homogeneous higher operations between arbitrary formal shifts. -/
 @[simp]
-theorem coe_pathOperation_shiftClosure_apply {n : ℕ} (X : Fin (n + 1) → AInfinityShiftClosure C)
+theorem coe_pathOperation_shiftClosure_apply {n : ℕ} (X : Fin (n + 1) → ShiftClosure C)
     (d : Fin n → ℤ) (x : ∀ i, grHom R (X i.rev.castSucc) (X i.rev.succ) (d i)) :
     (𝒞.shiftClosure.pathOperation X d x : homModule (R := R) (X 0) (X (Fin.last n))) =
       negOnePowCast R (n * shift (X (Fin.last n))) •
         (𝒞.pathOperation (fun i ↦ obj (X i))
           (fun i ↦ d i + (shift (X i.rev.succ) - shift (X i.rev.castSucc)))
-          (fun i ↦ AInfinityShiftClosure.grHomEquiv R _ _ _ (x i)) :
+          (fun i ↦ ShiftClosure.grHomEquiv R _ _ _ (x i)) :
           homModule (R := R) (obj (X 0)) (obj (X (Fin.last n)))) := by
   rw [coe_pathOperation_apply, shiftClosure_m_homInclusion, map_smul]
   have h := 𝒞.coe_pathOperation_apply (fun i ↦ obj (X i))
     (fun i ↦ d i + (shift (X i.rev.succ) - shift (X i.rev.castSucc)))
-    (fun i ↦ AInfinityShiftClosure.grHomEquiv R _ _ _ (x i))
-  simp only [AInfinityShiftClosure.val_grHomEquiv_apply] at h
+    (fun i ↦ ShiftClosure.grHomEquiv R _ _ _ (x i))
+  simp only [ShiftClosure.val_grHomEquiv_apply] at h
   rw [h]
   exact congrArg (negOnePowCast R (n * shift (X (Fin.last n))) • ·)
     (homProjection_homInclusion (R := R) (X 0) (X (Fin.last n)) _)
 
-/-- The differential from `X[r]` to `Y[s]` on raw maps. -/
+/-- On raw maps the differential carries the sign of the target's formal shift. -/
 @[simp]
-theorem homDifferential_shiftClosure (X Y : C) (r s : ℤ) (f : homModule (R := R) X Y) :
-    𝒞.shiftClosure.homDifferential (AInfinityShiftClosure.mk X r) (AInfinityShiftClosure.mk Y s) f =
-      negOnePowCast R s • 𝒞.homDifferential X Y f := by
+theorem homDifferential_shiftClosure (X Y : ShiftClosure C) (f : homModule (R := R) X Y) :
+    𝒞.shiftClosure.homDifferential X Y f =
+      negOnePowCast R (shift Y) • 𝒞.homDifferential (obj X) (obj Y) f := by
   let F : C × ℤ → C := Prod.fst
-  let U : InducedQuiver C F := ⟨(X, r)⟩
-  let V : InducedQuiver C F := ⟨(Y, s)⟩
-  simp only [shiftClosure, AInfinityShiftClosure.mk]
-  exact ((𝒞.induced F).homDifferential_regrade (fun Z ↦ Z.obj.2) U V f).trans
-    (congrArg (negOnePowCast R s • ·) (𝒞.homDifferential_induced F U V f))
+  unfold shiftClosure obj shift
+  exact ((𝒞.induced F).homDifferential_regrade (fun Z ↦ Z.obj.2) X Y f).trans
+    (congrArg (negOnePowCast R (shift Y) • ·) (𝒞.homDifferential_induced F X Y f))
 
 /-- Binary composition in the shift closure on raw maps. -/
 @[simp]
-theorem comp_shiftClosure (X Y Z : C) (r s t : ℤ) (g : homModule (R := R) Y Z)
+theorem comp_shiftClosure (X Y Z : ShiftClosure C) (g : homModule (R := R) Y Z)
     (f : homModule (R := R) X Y) :
-    𝒞.shiftClosure.comp (AInfinityShiftClosure.mk X r) (AInfinityShiftClosure.mk Y s)
-      (AInfinityShiftClosure.mk Z t) g f = 𝒞.comp X Y Z g f := by
+    𝒞.shiftClosure.comp X Y Z g f = 𝒞.comp (obj X) (obj Y) (obj Z) g f := by
   let F : C × ℤ → C := Prod.fst
-  let U : InducedQuiver C F := ⟨(X, r)⟩
-  let V : InducedQuiver C F := ⟨(Y, s)⟩
-  let W : InducedQuiver C F := ⟨(Z, t)⟩
-  simp only [shiftClosure, AInfinityShiftClosure.mk]
-  exact ((𝒞.induced F).comp_regrade (fun Z ↦ Z.obj.2) U V W g f).trans
-    (𝒞.comp_induced F U V W g f)
+  unfold shiftClosure obj
+  exact ((𝒞.induced F).comp_regrade (fun Z ↦ Z.obj.2) X Y Z g f).trans
+    (𝒞.comp_induced F X Y Z g f)
 
 /-- The identity on a formal shift is the given identity on its underlying object. -/
 theorem StrictUnit.shiftClosure {𝒞 : AInfinityCategory R C}
