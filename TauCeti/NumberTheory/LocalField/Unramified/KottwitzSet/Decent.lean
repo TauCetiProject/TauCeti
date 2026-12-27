@@ -72,8 +72,7 @@ theorem exists_isDecentPoint_mul_mul_mapValue_inv (hπ : Irreducible π)
       exact_mod_cast ((normalizedAbsoluteValue_lt_one_iff _).2
         (Valuation.integer.v_irreducible_lt_one hπ)).ne⟩
   have hcoe : ⇑(algebraMap (Unramified E) (Breve E)) = ((↑) : Unramified E → Breve E) := by
-    ext x
-    rw [Completion.algebraMap_def, Algebra.algebraMap_self, RingHom.id_apply]
+    rw [← coe_toAlgHom, IsScalarTower.coe_toAlgHom']
   refine b.exists_isDecentPoint_mul_mul_mapValue_inv (K := Unramified E)
     (v := valuation (Breve E)) (hϖ ▸ AlgHomClass.commutes _ _) frobenius_valuation_eq
     (hϖ ▸ hπ.valuation_algebraMap_breve_lt_one.ne) ?_ (fun x hx ↦ ?_) ?_ ?_

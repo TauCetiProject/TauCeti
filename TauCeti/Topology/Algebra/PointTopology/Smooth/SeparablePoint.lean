@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Smooth.Locus
 public import TauCeti.Topology.Algebra.PointTopology.Basic
-import Mathlib.RingTheory.Etale.Field
 import TauCeti.FieldTheory.Separable.AlgHom
+import TauCeti.RingTheory.Etale.Field
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Basic
 
 /-!
@@ -79,12 +79,12 @@ theorem exists_mem_forall_isSeparable_apply [Algebra.FinitePresentation k A]
     { (z : _ →+* K) with commutes' := fun p ↦ (hc p).symm }
   have hz' : ⇑z' = z := (AlgHom.coe_mk _ _).trans (AlgHom.coe_toRingHom z)
   let ψ := AlgHom.liftEquiv (MvPolynomial (Fin n) k) k (Localization.Away g) K z'
-  -- this fibre is étale over `k`, so its quotient by the kernel of the point is separable over `k`
-  have := RingHom.ker_isPrime (RingHomClass.toRingHom ψ)
+  -- this fibre is étale over `k`, so its elements are separable over `k`
+  have := Algebra.FormallyUnramified.isSeparable' k
+    (k ⊗[MvPolynomial (Fin n) k] Localization.Away g)
   have h := (Algebra.IsSeparable.isSeparable k
-    (Ideal.Quotient.mk (RingHom.ker (RingHomClass.toRingHom ψ))
-      (1 ⊗ₜ algebraMap A (Localization.Away g) a))).algHom (Ideal.kerLiftAlg ψ)
-  rw [Ideal.kerLiftAlg_mk, AlgHom.liftEquiv_tmul, one_smul, hz'] at h
+    (1 ⊗ₜ[MvPolynomial (Fin n) k] algebraMap A (Localization.Away g) a)).algHom ψ
+  rw [AlgHom.liftEquiv_tmul, one_smul, hz'] at h
   simpa only [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] using h
 
 variable (A) in
