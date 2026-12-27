@@ -111,19 +111,11 @@ by `t` belongs to `Lᵖ`, for `1 ≤ p ≤ ∞`, whenever the value at `t` does.
 theorem memLp_stoppedValue (hM : Martingale M ℱ μ) (hcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω))
     (hτ : IsStoppingTime ℱ τ) (hb : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p) (ht : MemLp (M t) p μ) :
     MemLp (stoppedValue M τ) p μ := by
-  obtain ⟨ρ, hρ, hfin, -, hle, hρt, hlim⟩ :=
-    hτ.exists_seq_antitone_finite_range_tendsto_of_le_const hb
-  have hsamp (n : ℕ) := hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range (hρ n) (hρt n)
-    (hfin n).countable
-  have hmeas (n : ℕ) : AEStronglyMeasurable (stoppedValue M (ρ n)) μ :=
-    (integrable_condExp.congr (hsamp n).symm).aestronglyMeasurable
-  have hae := TauCeti.ae_tendsto_stoppedValue_of_tendsto_of_le (μ := μ)
-    (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hb ω)) (.of_forall hlim)
-    (.of_forall fun ω ↦ .of_forall fun n ↦ hle n ω) hcont
   refine (memLp_iff_eLpNorm_of_pos (zero_lt_one.trans_le hp)).2
-    ((Lp.eLpNorm_le_of_ae_tendsto (.of_forall fun n ↦ ?_) hmeas
-      (aestronglyMeasurable_of_tendsto_ae atTop hmeas hae) hae).trans_lt ht.eLpNorm_lt_top)
-  exact (eLpNorm_congr_ae (hsamp n)).trans_le (eLpNorm_condExp_le_eLpNorm _ hp)
+    ((hM.stronglyAdapted.eLpNorm_stoppedValue_le_of_forall_finite_range hcont
+      (fun ρ hρ hfin hρt ↦ ?_) hτ hb).trans_lt ht.eLpNorm_lt_top)
+  exact (eLpNorm_congr_ae (hM.stoppedValue_ae_eq_condExp_of_le_const_of_countable_range hρ hρt
+    hfin.countable)).trans_le (eLpNorm_condExp_le_eLpNorm _ hp)
 
 /-- The value of a martingale with almost surely right-continuous paths at a bounded stopping time
 is integrable. -/

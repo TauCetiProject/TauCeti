@@ -15,8 +15,9 @@ import TauCeti.Probability.Process.Progressive
 /-!
 # Quasimartingales have locally integrable supremum
 
-On a filtration satisfying the usual conditions, a quasimartingale with càdlàg paths and values in
-a real normed space has locally integrable supremum.
+On a right-continuous filtration with complete trims of a finite measure, in particular under the
+usual conditions, a quasimartingale with càdlàg paths and values in a real normed space has locally
+integrable supremum.
 
 The values of a quasimartingale at bounded stopping times are integrable
 (`TauCeti.Probability.Martingale.Quasimartingale.StoppedValue`), so the criterion of
@@ -42,11 +43,11 @@ namespace TauCeti.IsQuasimartingale
 
 variable {ι Ω F : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P] [ℱ.IsComplete P]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
+  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P]
+  [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup F] [NormedSpace ℝ F] {X : ι → Ω → F}
 
-/-- On a filtration satisfying the usual conditions, a quasimartingale with càdlàg paths and values
-in a real normed space has locally integrable supremum. -/
+/-- On a right-continuous filtration with complete trims of a finite measure, a quasimartingale with
+càdlàg paths and values in a real normed space has locally integrable supremum. -/
 theorem hasLocallyIntegrableSup (hX : IsQuasimartingale ℱ X P) (hc : ∀ ω, IsCadlag (X · ω)) :
     HasLocallyIntegrableSup X ℱ P := by
   have hrc (ω : Ω) : IsRightContinuous (X · ω) := (hc ω).isRightContinuous

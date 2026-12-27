@@ -17,10 +17,11 @@ import TauCeti.Probability.Process.SupremumProcess
 /-!
 # A criterion for a locally integrable supremum
 
-On a filtration satisfying the usual conditions, a strongly progressive process `X` with almost
-surely càdlàg paths, whose values at bounded stopping times are integrable, has locally integrable
-supremum: the running suprema `⨆ s ≤ t, ‖X s‖ₑ` are integrable for each of the processes `X`
-stopped along a localizing sequence.
+On a right-continuous filtration with complete trims of a finite measure, a strongly progressive
+process `X` with almost surely càdlàg paths, whose values at bounded stopping times are integrable,
+has locally integrable supremum: the running suprema `⨆ s ≤ t, ‖X s‖ₑ` are integrable for each of
+the processes `X` stopped along a localizing sequence. The hypotheses on the filtration hold under
+the usual conditions.
 
 Let `ρ` be the infimum of the times at which `‖X‖` is at least `n`. Before `ρ` the norm is less than
 `n`, so up to time `t` the process stopped at `ρ` is bounded in norm by `n + ‖X_{ρ ∧ t}‖`. The paths
@@ -62,12 +63,12 @@ namespace MeasureTheory.IsStronglyProgressive
 
 variable {ι Ω E : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [PolishSpace ι] [MeasurableSpace ι] [BorelSpace ι] {mΩ : MeasurableSpace Ω}
-  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P] [ℱ.IsComplete P]
-  [NormedAddCommGroup E] {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} [ℱ.IsRightContinuous] {P : Measure Ω} [IsFiniteMeasure P]
+  [∀ t, (P.trim (ℱ.le t)).IsComplete] [NormedAddCommGroup E] {X : ι → Ω → E}
 
-/-- **Local integrability of the supremum.** On a filtration satisfying the usual conditions, a
-strongly progressive process with almost surely càdlàg paths, whose value at every stopping time
-bounded by a constant is integrable, has locally integrable supremum. -/
+/-- **Local integrability of the supremum.** On a right-continuous filtration with complete trims
+of a finite measure, a strongly progressive process with almost surely càdlàg paths, whose value at
+every stopping time bounded by a constant is integrable, has locally integrable supremum. -/
 theorem hasLocallyIntegrableSup_of_integrable_stoppedValue
     (hX : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω))
     (hint : ∀ (t : ι) τ, IsStoppingTime ℱ τ → (∀ ω, τ ω ≤ t) → Integrable (stoppedValue X τ) P) :
@@ -93,10 +94,10 @@ theorem hasLocallyIntegrableSup_of_integrable_stoppedValue
     exact ENNReal.add_lt_top.2 ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top P _),
       (hint t _ ((hρ.isStoppingTime n).min_const t) fun _ ↦ min_le_right _ _).hasFiniteIntegral⟩
 
-/-- On a filtration satisfying the usual conditions, let `X` be a strongly progressive process with
-almost surely càdlàg paths such that, for every `t`, the expectations `E‖X_ρ‖` are bounded uniformly
-over the stopping times `ρ ≤ t` with finitely many values. Then `X` has locally integrable
-supremum. -/
+/-- On a right-continuous filtration with complete trims of a finite measure, let `X` be a strongly
+progressive process with almost surely càdlàg paths such that, for every `t`, the expectations
+`E‖X_ρ‖` are bounded uniformly over the stopping times `ρ ≤ t` with finitely many values. Then `X`
+has locally integrable supremum. -/
 theorem hasLocallyIntegrableSup_of_forall_finite_range
     (hX : IsStronglyProgressive ℱ X) (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω))
     (hbdd : ∀ t : ι, ∃ C < ∞, ∀ ρ, IsStoppingTime ℱ ρ → (range ρ).Finite → (∀ ω, ρ ω ≤ t) →
@@ -104,8 +105,12 @@ theorem hasLocallyIntegrableSup_of_forall_finite_range
     HasLocallyIntegrableSup X ℱ P := by
   refine hX.hasLocallyIntegrableSup_of_integrable_stoppedValue hc fun t τ hτ hτt ↦ ?_
   obtain ⟨C, hC, hbound⟩ := hbdd t
-  exact ⟨((hX.stronglyMeasurable_stoppedValue hτ).mono hτ.measurableSpace_le).aestronglyMeasurable,
-    (hX.stronglyAdapted.lintegral_eNorm_stoppedValue_le_of_forall_finite_range
-      (hc.mono fun ω hω ↦ hω.isRightContinuous) hbound hτ hτt).trans_lt hC⟩
+  have hmeas {ρ : Ω → WithTop ι} (hρ : IsStoppingTime ℱ ρ) :
+      AEStronglyMeasurable (stoppedValue X ρ) P :=
+    ((hX.stronglyMeasurable_stoppedValue hρ).mono hρ.measurableSpace_le).aestronglyMeasurable
+  refine memLp_one_iff_integrable.1 <| (memLp_iff_eLpNorm_of_pos zero_lt_one).2 <|
+    (hX.stronglyAdapted.eLpNorm_stoppedValue_le_of_forall_finite_range
+      (hc.mono fun ω hω ↦ hω.isRightContinuous) (fun ρ hρ hfin hρt ↦ ?_) hτ hτt).trans_lt hC
+  exact (eLpNorm_one_eq_lintegral_eNorm (hmeas hρ)).trans_le (hbound ρ hρ hfin hρt)
 
 end MeasureTheory.IsStronglyProgressive
