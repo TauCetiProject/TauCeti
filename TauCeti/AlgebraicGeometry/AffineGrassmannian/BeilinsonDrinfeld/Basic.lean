@@ -127,6 +127,14 @@ lemma preimage_legsCompl [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ :
   rw [← funext hy, legsCompl_comp, ← Scheme.Hom.comp_preimage,
     pullbackFstBaseChangeIso_hom_comp_baseChangeMap]
 
+/-- The form of `preimage_legsCompl` for the inverse of the identification of the base change of
+`T ×_B X` along `φ` with `T' ×_B X`. -/
+lemma inv_preimage_preimage_legsCompl [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
+    {x : I → (T ⟶ Over.mk f)} {y : I → (T' ⟶ Over.mk f)} (hy : ∀ i, φ ≫ x i = y i) (j : Fin k) :
+    (pullbackFstBaseChangeIso f φ).inv ⁻¹ᵁ
+        pullback.snd φ.left (pullback.fst T.hom f) ⁻¹ᵁ legsCompl p x j = legsCompl p y j := by
+  rw [← funext hy, legsCompl_comp, ← Scheme.Hom.comp_preimage, pullbackFstBaseChangeIso_inv_snd]
+
 /-- Repeating legs does not change `legsCompl`, the complement of the scheme-theoretic images of
 their graphs. -/
 lemma legsCompl_comp_of_surjective {ζ : I → J} (hζ : ζ.Surjective) (q : J → Fin k)

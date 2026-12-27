@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.OpenHom
 
@@ -391,19 +390,20 @@ private def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 
   pullbackComp g f h h' ≪≫ pullbackCongr hfg _ ≪≫ pullbackId (fun j ↦ le_refl (U j)) ≪≫ restrictRefl
 
 /-- Pullback along an isomorphism `e : Y ≅ X` is an equivalence between the chains on `X` modified
-along `U_j` and the chains on `Y` modified along the preimages of the `U_j`. -/
-def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
+along `U_j` and the chains on `Y` modified along `W_j`, if `W_j` is the preimage of `U_j`. This is
+stated as the two inclusions along which chains are pulled back. -/
+def pullbackEquivOfIso (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j) (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
     ModificationChain n U ≌ ModificationChain n W :=
-  .mk (pullback e.hom fun j ↦ (h j).le)
-    (pullback e.inv fun j ↦ (Scheme.eq_inv_preimage_of_eq_hom_preimage e (h j)).le)
-    (pullbackCompIsoId e.inv_hom_id _ _).symm (pullbackCompIsoId e.hom_inv_id _ _)
+  .mk (pullback e.hom h) (pullback e.inv h')
+    (pullbackCompIsoId e.inv_hom_id h h').symm (pullbackCompIsoId e.hom_inv_id h' h)
 
-@[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
-    (pullbackEquivOfIso (n := n) e h).functor = pullback e.hom fun j ↦ (h j).le := (rfl)
+@[simp] lemma pullbackEquivOfIso_functor (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').functor = pullback e.hom h := (rfl)
 
-@[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j = e.hom ⁻¹ᵁ U j) :
-    (pullbackEquivOfIso (n := n) e h).inverse =
-      pullback e.inv fun j ↦ (Scheme.eq_inv_preimage_of_eq_hom_preimage e (h j)).le := (rfl)
+@[simp] lemma pullbackEquivOfIso_inverse (e : Y ≅ X) (h : ∀ j, W j ≤ e.hom ⁻¹ᵁ U j)
+    (h' : ∀ j, U j ≤ e.inv ⁻¹ᵁ W j) :
+    (pullbackEquivOfIso (n := n) e h h').inverse = pullback e.inv h' := (rfl)
 
 end Pullback
 

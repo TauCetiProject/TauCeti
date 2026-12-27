@@ -8,9 +8,7 @@ module
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import Mathlib.AlgebraicGeometry.Limits
-public import TauCeti.AlgebraicGeometry.Over.Opens
 public import TauCeti.CategoryTheory.Comma.Over
-public import TauCeti.CategoryTheory.Comma.Over.FiberProduct
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 import Mathlib.AlgebraicGeometry.PullbackCarrier
 import TauCeti.AlgebraicGeometry.Scheme.Opens
@@ -21,7 +19,7 @@ import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Map
 # Base change of a section of a scheme morphism
 
 A morphism `φ : T' ⟶ T` over `S` induces `φ × id_X : T' ×_S X ⟶ T ×_S X` (`baseChangeMap`).
-For an open subscheme `V` of `X`, the preimage of `V` in `T ×_S X` is `T ×_S V` (`preimageSndIso`).
+The base change of `T ×_S X` along `φ` is `T' ×_S X` (`pullbackFstBaseChangeIso`).
 A `T`-point `x : T ⟶ X` of `X` over `S` has a graph `T ⟶ T ×_S X`, a section of the
 projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change along morphisms
 `T' ⟶ T` over `S`, and form pullback squares with the induced morphisms
@@ -152,39 +150,6 @@ theorem baseChangeMap_eq_whiskerRight_left (R : Over S) (φ : T' ⟶ T) :
   (baseChangeMap_def R.hom φ).trans (Over.pullback_map_left_eq_whiskerRight_left R φ)
 
 end BaseChangeMap
-
-section Opens
-
-variable {B : Scheme.{u}} {X : Over B} (T : Over B)
-
-/-- For an open subscheme `V` of `X`, the preimage of `V` in `T ×_B X` is `T ×_B V`. -/
-def preimageSndIso (V : X.left.Opens) :
-    (pullback.snd T.hom X.hom ⁻¹ᵁ V).toScheme ≅ pullback T.hom (V.ι ≫ X.hom) :=
-  (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback _ _
-    (isPullback_mapSnd_snd V.ι X.hom rfl T.hom)
-
-/-- The identification of the preimage of `V` with `T ×_B V` is compatible with the morphisms to
-`T ×_B X`. -/
-@[reassoc (attr := simp)]
-lemma preimageSndIso_hom_comp_map (V : X.left.Opens) :
-    (preimageSndIso T V).hom ≫
-        pullback.map T.hom (V.ι ≫ X.hom) T.hom X.hom (𝟙 _) V.ι (𝟙 _) (by simp) (by simp) =
-      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
-  rw [← pullback.mapSnd_def T.hom X.hom (V.ι ≫ X.hom) V.ι rfl]
-  exact (isPullback_morphismRestrict (pullback.snd T.hom X.hom) V).flip.isoIsPullback_hom_fst _ _
-    (isPullback_mapSnd_snd V.ι X.hom rfl T.hom)
-
-/-- `preimageSndIso_hom_comp_map` in terms of `Over.fiberProduct`. This is not a `simp` lemma,
-because `simp` rewrites the second morphism to `pullback.map` first (`Over.fiberProduct_map_app`).
--/
-@[reassoc]
-lemma preimageSndIso_hom_comp (V : X.left.Opens) :
-    (preimageSndIso T V).hom ≫ ((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T =
-      (pullback.snd T.hom X.hom ⁻¹ᵁ V).ι := by
-  rw [Over.fiberProduct_map_app]
-  exact preimageSndIso_hom_comp_map T V
-
-end Opens
 
 /-- The **graph** `T ⟶ T ×_S X` of a `T`-point `x : T ⟶ X` of `X` over `S`: the section of the
 projection `T ×_S X ⟶ T` whose second component is `x`. -/
@@ -545,12 +510,6 @@ include hσ in
 /-- A section `σ` of `g` pulls `g⁻¹ U` back to `U`. -/
 theorem preimage_preimage_of_comp_eq_id (U : S.Opens) : σ ⁻¹ᵁ g ⁻¹ᵁ U = U := by
   rw [← Scheme.Hom.comp_preimage, hσ, Scheme.Hom.id_preimage]
-
-/-- If an open `V` of `Y` is the preimage of an open `U` of `X` under an isomorphism `Y ≅ X`, then
-`U` is the preimage of `V` under its inverse. -/
-lemma _root_.AlgebraicGeometry.Scheme.eq_inv_preimage_of_eq_hom_preimage {X Y : Scheme.{u}}
-    (e : Y ≅ X) {U : X.Opens} {V : Y.Opens} (h : V = e.hom ⁻¹ᵁ U) : U = e.inv ⁻¹ᵁ V := by
-  rw [h, preimage_preimage_of_comp_eq_id e.hom e.inv_hom_id]
 
 /-- Restriction of the structure presheaf along a section of a scheme morphism. -/
 noncomputable def _root_.AlgebraicGeometry.Scheme.Hom.sectionRestriction

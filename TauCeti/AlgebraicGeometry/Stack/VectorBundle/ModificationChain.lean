@@ -237,19 +237,19 @@ variable {n U T}
 
 /-- The bundles of the chain corresponding to a point of the stack. -/
 @[simp]
-lemma objEquiv_functor_obj_of_bundle (x : (modificationChainStack n U).obj (.mk (op T)))
+lemma objEquiv_functor_obj_bundle (x : (modificationChainStack n U).obj (.mk (op T)))
     (j : Fin (k + 1)) :
     ((modificationChainStack.objEquiv n U T).functor.obj x).of.bundle j = (pointBundle x j).of :=
   (rfl)
 
 /-- The modifications of the chain corresponding to a point of the stack. -/
-lemma objEquiv_functor_obj_of_modification_hom
+lemma objEquiv_functor_obj_modification_hom
     (x : (modificationChainStack n U).obj (.mk (op T))) (j : Fin k) :
     (((modificationChainStack.objEquiv n U T).functor.obj x).of.modification j).hom =
-      eqToHom (by rw [objEquiv_functor_obj_of_bundle]; rfl) ≫
+      eqToHom (by rw [objEquiv_functor_obj_bundle]; rfl) ≫
         (pointModification x j).iso.hom.hom ≫
-          eqToHom (by rw [objEquiv_functor_obj_of_bundle]; rfl) :=
-  -- By `objEquiv_functor_obj_of_bundle`, which holds by definition, both `eqToHom` are identities.
+          eqToHom (by rw [objEquiv_functor_obj_bundle]; rfl) :=
+  -- By `objEquiv_functor_obj_bundle`, which holds by definition, both `eqToHom` are identities.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable (n U T) in
@@ -265,24 +265,24 @@ def objEquivCompBundleIso (j : Fin (k + 1)) :
 lemma objEquivCompBundleIso_hom_app (j : Fin (k + 1))
     (x : (modificationChainStack n U).obj (.mk (op T))) :
     (objEquivCompBundleIso n U T j).hom.app x =
-      eqToHom (congrArg Core.mk (objEquiv_functor_obj_of_bundle x j)) := (rfl)
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_bundle x j)) := (rfl)
 
 @[simp]
 lemma objEquivCompBundleIso_inv_app (j : Fin (k + 1))
     (x : (modificationChainStack n U).obj (.mk (op T))) :
     (objEquivCompBundleIso n U T j).inv.app x =
-      eqToHom (congrArg Core.mk (objEquiv_functor_obj_of_bundle x j).symm) := (rfl)
+      eqToHom (congrArg Core.mk (objEquiv_functor_obj_bundle x j).symm) := (rfl)
 
 /-- The components of the morphism of chains corresponding to a morphism `f` of points of the stack
 are the morphisms of vector bundles corresponding to the images of `f` under `bundle n U j`. -/
 lemma objEquiv_functor_map_iso_hom_app {x y : (modificationChainStack n U).obj (.mk (op T))}
     (f : x ⟶ y) (j : Fin (k + 1)) :
     ((modificationChainStack.objEquiv n U T).functor.map f).iso.hom.app j =
-      eqToHom (by rw [objEquiv_functor_obj_of_bundle]) ≫
+      eqToHom (by rw [objEquiv_functor_obj_bundle]) ≫
         ((objEquiv n Y T).functor.map
           (((bundle n U j).app (.mk (op T))).toFunctor.map f)).iso.hom.hom ≫
-          eqToHom (by rw [objEquiv_functor_obj_of_bundle]) :=
-  -- As in `objEquiv_functor_obj_of_modification_hom`, both `eqToHom` are identities.
+          eqToHom (by rw [objEquiv_functor_obj_bundle]) :=
+  -- As in `objEquiv_functor_obj_modification_hom`, both `eqToHom` are identities.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end Fibre

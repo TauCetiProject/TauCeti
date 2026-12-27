@@ -107,7 +107,8 @@ def objEquiv (hy : ∀ i, t ≫ x i = y i) :
       Core (ModificationChain n (legsCompl p y)) :=
   (modificationChainStack.objEquiv n (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) _).trans
     (ModificationChain.pullbackEquivOfIso (pullbackFstBaseChangeIso f t)
-      (preimage_legsCompl p t hy)).symm.core
+      (fun j ↦ (preimage_legsCompl p t hy j).le)
+      fun j ↦ (inv_preimage_preimage_legsCompl p t hy j).ge).symm.core
 
 variable {p n}
 
@@ -117,12 +118,12 @@ lemma objEquiv_functor (hy : ∀ i, t ≫ x i = y i) :
     (objEquiv p n t hy).functor = (modificationChainStack.objEquiv n
         (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).functor ⋙
       (ModificationChain.pullback (pullbackFstBaseChangeIso f t).inv fun j ↦
-        (Scheme.eq_inv_preimage_of_eq_hom_preimage _ (preimage_legsCompl p t hy j)).le).core :=
+        (inv_preimage_preimage_legsCompl p t hy j).ge).core :=
   -- The functor of `e.trans e'.symm.core` is `e.functor ⋙ e'.inverse.core` by definition.
   congrArg (fun F ↦ (modificationChainStack.objEquiv n
       (Y := Over.mk (pullback.fst S.hom f)) (legsCompl p x) (Over.mk t.left)).functor ⋙
         Functor.core F)
-    (ModificationChain.pullbackEquivOfIso_inverse _ (preimage_legsCompl p t hy))
+    (ModificationChain.pullbackEquivOfIso_inverse _ (fun j ↦ (preimage_legsCompl p t hy j).le) _)
 
 end Fibre
 

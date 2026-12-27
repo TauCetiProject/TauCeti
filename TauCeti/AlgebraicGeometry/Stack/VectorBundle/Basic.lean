@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.FixedRank
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Pseudofunctor
-public import TauCeti.AlgebraicGeometry.Over.Opens
+public import TauCeti.AlgebraicGeometry.Over.Opens.Pullback
 public import TauCeti.CategoryTheory.Core
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
 import TauCeti.CategoryTheory.Sites.Descent.Core
@@ -312,7 +311,7 @@ noncomputable def restrictOpensObjEquivIso (V : X.left.Opens) :
     Functor.isoWhiskerRight (mappingRestrictObjEquivIso n (Scheme.overOpensι X V) T) _ ≪≫
     Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ ((Functor.coreComp _ _).symm ≪≫
       (FiniteLocallyFreeSheaf.FixedRank.pullbackComp _ _ ≪≫
-        eqToIso (congrArg _ (preimageSndIso_hom_comp T V))).core)
+        eqToIso (congrArg _ (preimageSndIso_hom_comp_fiberProduct_map_app T V))).core)
 
 /-- The comparison `restrictOpensObjEquivIso` is composed of the comparison for restriction along
 `V ⟶ X` and the composition comparison of pullbacks of vector bundles. -/
@@ -325,11 +324,12 @@ lemma restrictOpensObjEquivIso_hom_app_iso_hom (V : X.left.Opens)
           (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).hom.app
             ((objEquiv n X T).functor.obj E).of ≫
         eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
-          ((objEquiv n X T).functor.obj E).of) (preimageSndIso_hom_comp T V)) := by
+          ((objEquiv n X T).functor.obj E).of)
+            (preimageSndIso_hom_comp_fiberProduct_map_app T V)) := by
   -- The omitted factors are components of associators and of `Functor.coreComp`, which are
   -- identities by definition.
   have h := eqToHom_app (congrArg (FiniteLocallyFreeSheaf.FixedRank.pullback (r := n))
-    (preimageSndIso_hom_comp T V)) ((objEquiv n X T).functor.obj E).of
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V)) ((objEquiv n X T).functor.obj E).of
   change 𝟙 _ ≫ _ ≫ 𝟙 _ ≫ 𝟙 _ ≫ _ = _
   simp only [Category.id_comp]
   exact congrArg (_ ≫ _ ≫ ·) h
@@ -340,7 +340,8 @@ lemma restrictOpensObjEquivIso_inv_app_iso_hom (V : X.left.Opens)
     (E : (vectorBundleStack n X).obj (.mk (op T))) :
     ((restrictOpensObjEquivIso n T V).inv.app E).iso.hom =
       eqToHom (congrArg (fun q ↦ (FiniteLocallyFreeSheaf.FixedRank.pullback q).obj
-          ((objEquiv n X T).functor.obj E).of) (preimageSndIso_hom_comp T V).symm) ≫
+          ((objEquiv n X T).functor.obj E).of)
+            (preimageSndIso_hom_comp_fiberProduct_map_app T V).symm) ≫
         (FiniteLocallyFreeSheaf.FixedRank.pullbackComp (preimageSndIso T V).hom
           (((Over.fiberProduct B).map (Scheme.overOpensι X V)).app T)).inv.app
             ((objEquiv n X T).functor.obj E).of ≫
@@ -349,7 +350,7 @@ lemma restrictOpensObjEquivIso_inv_app_iso_hom (V : X.left.Opens)
   -- The omitted factors are components of associators and of `Functor.coreComp`, which are
   -- identities by definition.
   have h := eqToHom_app (congrArg (FiniteLocallyFreeSheaf.FixedRank.pullback (r := n))
-    (preimageSndIso_hom_comp T V).symm) ((objEquiv n X T).functor.obj E).of
+    (preimageSndIso_hom_comp_fiberProduct_map_app T V).symm) ((objEquiv n X T).functor.obj E).of
   rw [← h]
   change (((_ ≫ 𝟙 _) ≫ 𝟙 _) ≫ _) ≫ 𝟙 _ = _
   simp only [Category.comp_id]

@@ -203,7 +203,7 @@ lemma widePullbackOverLift_comp_widePullbackOverπ (x : ∀ j, T ⟶ Over.mk (f 
 
 /-- Every morphism over `X` into the wide pullback is the one given by its components. -/
 @[simp]
-lemma widePullbackOverLift_comp_self (a : T ⟶ Over.mk (WidePullback.base f)) :
+lemma widePullbackOverLift_eta (a : T ⟶ Over.mk (WidePullback.base f)) :
     widePullbackOverLift (fun j ↦ a ≫ widePullbackOverπ f j) = a :=
   widePullbackOver_hom_ext fun j ↦ widePullbackOverLift_comp_widePullbackOverπ _ j
 
@@ -217,7 +217,7 @@ noncomputable def widePullbackRepresentableBy :
   homEquiv {T} := {
     toFun a j := a ≫ widePullbackOverπ f j
     invFun x := widePullbackOverLift x
-    left_inv a := widePullbackOverLift_comp_self a
+    left_inv a := widePullbackOverLift_eta a
     right_inv x := funext (widePullbackOverLift_comp_widePullbackOverπ x) }
   homEquiv_comp a b := by
     have h (j : J) : (a ≫ b) ≫ widePullbackOverπ f j = a ≫ b ≫ widePullbackOverπ f j :=
