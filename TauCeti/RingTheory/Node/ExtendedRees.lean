@@ -205,7 +205,8 @@ theorem quotientCoordZeroEquivAssociatedGraded_mk_coord_one :
     quotientCoordZeroEquivAssociatedGraded ha (Ideal.Quotient.mk _ (coord a 1)) =
       AssociatedGraded.mk _ 1 ⟨a, by simp⟩ := by
   rw [quotientCoordZeroEquivAssociatedGraded_mk, toExtendedRees_coord_one]
-  exact extendedReesAlgebra.toAssociatedGraded_C_mul_T_natCast (n := 1) _ _
+  simpa using extendedReesAlgebra.toAssociatedGraded_C_mul_T_natCast (I := span {a}) (n := 1)
+    (r := a) (by simp)
 
 /-- The class of `a` in degree one of the associated graded ring corresponds to `β`. -/
 @[simp]

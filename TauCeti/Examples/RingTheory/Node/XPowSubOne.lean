@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.XPow.Regular
 public import TauCeti.RingTheory.Node.Coordinate.Quotient
 public import TauCeti.RingTheory.Node.ExtendedRees
 public import TauCeti.RingTheory.Node.PolynomialBase
@@ -19,7 +20,7 @@ degree one. In the library this is `TauCeti.NodeAlgebra A[X] (X ^ m - 1)`, with 
 coordinates `0` and `1`, and `q` the image of `X`.
 
 * The element `q ^ m - 1` is a nonzerodivisor for `m ≥ 1`, even if `A` has zero divisors
-  (`TauCeti.XPowSubOneExample.mem_nonZeroDivisors`). So the ring above is the extended Rees algebra,
+  (`Polynomial.X_pow_sub_one_mem_nonZeroDivisors`). So the ring above is the extended Rees algebra,
   and its quotient by `t` is the associated graded ring. For `m = 0` the comparison map is not
   injective.
 * The quotient by `β` is `(A[q] ⧸ (q ^ m - 1))[t]`, the Rees ring of the trivial filtration.
@@ -40,16 +41,7 @@ namespace TauCeti.XPowSubOneExample
 
 variable (A : Type*) [CommRing A]
 
-/-- For `m ≥ 1`, the polynomial `q ^ m - 1` is a nonzerodivisor over every commutative ring. -/
-theorem mem_nonZeroDivisors {m : ℕ} (hm : m ≠ 0) : (X ^ m - 1 : A[X]) ∈ nonZeroDivisors A[X] :=
-  (monic_X_pow_sub_C (1 : A) hm).mem_nonZeroDivisors
-
 /-! ### The presentation -/
-
-/-- The relation is `β t - (q ^ m - 1)`, in the variables `q, β, t`. -/
-theorem polynomialRelation_eq (m : ℕ) :
-    polynomialRelation (X ^ m - 1 : A[X]) = .X 1 * .X 2 - (.X 0 ^ m - 1) := by
-  simp [polynomialRelation_def]
 
 /-- A triple `(q, β, t)` satisfies the relation exactly when `β t = q ^ m - 1`, for every `m`. -/
 example (m : ℕ) (q β t : A) :
@@ -57,17 +49,17 @@ example (m : ℕ) (q β t : A) :
   simp [sub_eq_zero]
 
 example : MvPolynomial.eval ![2, 3, 1] (polynomialRelation (X ^ 2 - 1 : ℤ[X])) = 0 := by
-  simp [polynomialRelation_eq]
+  simp [polynomialRelation_X_pow_sub_one]
 
 example : MvPolynomial.eval ![2, 2, 1] (polynomialRelation (X ^ 2 - 1 : ℤ[X])) = -1 := by
-  simp [polynomialRelation_eq]
+  simp [polynomialRelation_X_pow_sub_one]
 
 example : MvPolynomial.eval ![2, 1, 1] (polynomialRelation (X ^ 1 - 1 : ℤ[X])) = 0 := by
-  rw [polynomialRelation_eq]
+  rw [polynomialRelation_X_pow_sub_one]
   simp
 
 example : MvPolynomial.eval ![2, 0, 0] (polynomialRelation (X ^ 0 - 1 : ℤ[X])) = 0 := by
-  rw [polynomialRelation_eq]
+  rw [polynomialRelation_X_pow_sub_one]
   simp
 
 /-! ### Comparison with the filtration -/
@@ -75,13 +67,13 @@ example : MvPolynomial.eval ![2, 0, 0] (polynomialRelation (X ^ 0 - 1 : ℤ[X]))
 /-- For `m ≥ 1` the ring is the extended Rees algebra of `(q ^ m - 1)`. -/
 noncomputable example {m : ℕ} (hm : m ≠ 0) :
     NodeAlgebra A[X] (X ^ m - 1) ≃ₐ[A[X]] (Ideal.span {(X ^ m - 1 : A[X])}).extendedReesAlgebra :=
-  extendedReesEquiv (mem_nonZeroDivisors A hm)
+  extendedReesEquiv (X_pow_sub_one_mem_nonZeroDivisors hm)
 
 /-- For `m ≥ 1` the quotient by `t` is the associated graded ring. -/
 noncomputable example {m : ℕ} (hm : m ≠ 0) :
     (NodeAlgebra A[X] (X ^ m - 1) ⧸ Ideal.span {coord (X ^ m - 1 : A[X]) 0}) ≃ₐ[A[X]]
       (Ideal.span {(X ^ m - 1 : A[X])}).AssociatedGraded :=
-  quotientCoordZeroEquivAssociatedGraded (mem_nonZeroDivisors A hm)
+  quotientCoordZeroEquivAssociatedGraded (X_pow_sub_one_mem_nonZeroDivisors hm)
 
 /-- The quotient by `β` is the polynomial ring `(A[q] ⧸ (q ^ m - 1))[t]`, for every `m`. -/
 noncomputable example (m : ℕ) :

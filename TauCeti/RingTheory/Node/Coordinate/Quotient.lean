@@ -82,20 +82,20 @@ def quotientCoordEquiv :
 /-- The coordinate which is not set to zero becomes the variable. -/
 @[simp]
 theorem quotientCoordEquiv_mk_coord_one_sub :
-    quotientCoordEquiv a i (Ideal.Quotient.mk _ (coord a (1 - i))) = X :=
-  (quotientEval_mk a i _).trans (evalCoordZero_coord_one_sub a i)
+    quotientCoordEquiv a i (Ideal.Quotient.mk _ (coord a (1 - i))) = X := by
+  rw [quotientCoordEquiv, AlgEquiv.ofAlgHom_apply, quotientEval_mk, evalCoordZero_coord_one_sub]
 
 /-- Modulo `x`, the coordinate `y` becomes the variable. -/
 @[simp]
 theorem quotientCoordEquiv_zero_mk_coord_one :
-    quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (coord a 1)) = X :=
-  quotientCoordEquiv_mk_coord_one_sub a 0
+    quotientCoordEquiv a 0 (Ideal.Quotient.mk _ (coord a 1)) = X := by
+  simpa using quotientCoordEquiv_mk_coord_one_sub a 0
 
 /-- Modulo `y`, the coordinate `x` becomes the variable. -/
 @[simp]
 theorem quotientCoordEquiv_one_mk_coord_zero :
-    quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (coord a 0)) = X :=
-  quotientCoordEquiv_mk_coord_one_sub a 1
+    quotientCoordEquiv a 1 (Ideal.Quotient.mk _ (coord a 0)) = X := by
+  simpa using quotientCoordEquiv_mk_coord_one_sub a 1
 
 @[simp]
 theorem quotientCoordEquiv_symm_X :
