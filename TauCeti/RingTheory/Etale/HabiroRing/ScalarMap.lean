@@ -282,30 +282,19 @@ theorem baseChange_tmul (a : R) (f : arithmeticHabiroRing A) :
     baseChange h A (a ⊗ₜ f) = scalarMap h a * map (algebraMap A R) f := by
   simp [baseChange]
 
-omit [Algebra.FormallyEtale ℤ R] in
-variable (R A) in
-/-- Every element of `R ⊗[ℤ] H_A` is a combination `∑ i, b i ⊗ₜ g i`, for a basis `b` of `R` over
-`A`. -/
-private theorem exists_eq_sum_tmul {ι : Type*} [Fintype ι] (b : Module.Basis ι A R)
-    (t : R ⊗[ℤ] arithmeticHabiroRing A) :
-    ∃ g : ι → arithmeticHabiroRing A, t = ∑ i, b i ⊗ₜ g i := by
-  -- The constant families make `H_A` an `A`-module, and scalars from `A` cross the tensor product.
-  let _ := constAlgebra A A
-  have := Algebra.IsEpi.tensorProduct_compatibleSMul ℤ A R (arithmeticHabiroRing A)
-  obtain ⟨t, rfl⟩ := mapOfCompatibleSMul_surjective ℤ A ℤ R _ t
-  obtain ⟨c, rfl⟩ := eq_repr_basis_left b t
-  exact ⟨c, by simp [Finsupp.sum_fintype]⟩
-
 variable (A) in
 /-- **Base change.** If `R` is a finite `A`-algebra, the homomorphism `R ⊗[ℤ] H_A →+* H_R` is
 bijective. -/
 theorem baseChange_bijective [Module.Finite A R] : Function.Bijective (baseChange h A) := by
   have := Algebra.IsEpi.free_of_finite_of_formallySmooth ℤ A R
   have key := bijective_sum_scalarMap_mul_map h (Module.Free.chooseBasis A R)
+  -- The constant families make `H_A` an `A`-module.
+  let _ := constAlgebra A A
   refine ⟨fun t t' htt' ↦ ?_, fun f ↦ ?_⟩
-  · obtain ⟨g, rfl⟩ := exists_eq_sum_tmul R A (Module.Free.chooseBasis A R) t
-    obtain ⟨g', rfl⟩ := exists_eq_sum_tmul R A (Module.Free.chooseBasis A R) t'
-    have : g = g' := key.injective (by simpa using htt')
+  · obtain ⟨g, rfl⟩ := Algebra.IsEpi.eq_repr_basis_left (Module.Free.chooseBasis A R) t
+    obtain ⟨g', rfl⟩ := Algebra.IsEpi.eq_repr_basis_left (Module.Free.chooseBasis A R) t'
+    have : g = g' := DFunLike.coe_injective <| key.injective <| by
+      simpa [Finsupp.sum_fintype] using htt'
     rw [this]
   · obtain ⟨g, rfl⟩ := key.surjective f
     exact ⟨∑ i, Module.Free.chooseBasis A R i ⊗ₜ g i, by simp⟩

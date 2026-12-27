@@ -124,6 +124,11 @@ theorem localizationRingAut_apply (g : G) (b : B) :
     localizationRingAut B hU g b = localizationRingEnd B hU g b :=
   (rfl)
 
+@[simp]
+theorem localizationRingAut_symm_apply (g : G) (b : B) :
+    (localizationRingAut B hU g).symm b = localizationRingEnd B hU g⁻¹ b := by
+  rw [← localizationRingAut_apply, map_inv, RingAut.inv_apply]
+
 /-- `localizationRingAut B hU g` extends the action of `g` on `A`. -/
 theorem localizationRingAut_algebraMap (g : G) (a : A) :
     localizationRingAut B hU g (algebraMap A B a) = algebraMap A B (g • a) := by

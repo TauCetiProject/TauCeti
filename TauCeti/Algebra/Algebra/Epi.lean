@@ -10,6 +10,7 @@ public import Mathlib.Data.Rat.Cast.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Epi algebras: localizations, the ring-hom criterion and bilinear maps
@@ -21,7 +22,9 @@ extends Mathlib's instance for fraction rings. On an epi algebra, every `R`-bili
 (`Algebra.IsEpi.linearMap_apply_apply_eq`). For a localization `A = S⁻¹R` this says that
 `Hom_R(S⁻¹R, Hom_R(S⁻¹R, M)) = Hom_R(S⁻¹R, M)`. In particular an `R`-linear map between `A`-modules
 is `A`-linear (`Algebra.IsEpi.linearMap_map_smul`). Hence over a field `k` an epi algebra is a
-quotient of `k`, so it is `k` or zero (`Algebra.IsEpi.surjective_algebraMap_of_field`).
+quotient of `k`, so it is `k` or zero (`Algebra.IsEpi.surjective_algebraMap_of_field`). Scalars from
+`A` also move across tensor products over `R` of `A`-modules
+(`Algebra.IsEpi.tensorProduct_compatibleSMul`).
 
 Epi algebras are the epimorphisms of commutative semirings: ring homomorphisms out of an epi
 algebra into a commutative semiring are determined by their restriction along the structure map
@@ -95,6 +98,17 @@ theorem tensorProduct_compatibleSMul (N P : Type*) [AddCommMonoid N] [AddCommMon
       (by simp)
     have h (b c : A) : Φ b c = (b • n) ⊗ₜ (c • p) := LinearMap.mk₂_apply ..
     simpa [h] using linearMap_apply_apply_eq Φ a 1
+
+/-- Let `A` be an epi `R`-algebra and `b` a basis of an `A`-module `N`. For every `A`-module `P`,
+each element of the tensor product `N ⊗[R] P` over `R` is a combination `∑ i, b i ⊗ₜ c i`. -/
+theorem eq_repr_basis_left {A N P ι : Type*} [CommSemiring A] [Algebra R A] [Algebra.IsEpi R A]
+    [AddCommMonoid N] [AddCommMonoid P] [Module R N] [Module R P] [Module A N] [Module A P]
+    [IsScalarTower R A N] [IsScalarTower R A P] (b : Module.Basis ι A N) (x : N ⊗[R] P) :
+    ∃ c : ι →₀ P, c.sum (fun i p ↦ b i ⊗ₜ p) = x := by
+  have := tensorProduct_compatibleSMul R A N P
+  obtain ⟨t, rfl⟩ := mapOfCompatibleSMul_surjective R A R N P x
+  obtain ⟨c, rfl⟩ := _root_.TensorProduct.eq_repr_basis_left b t
+  exact ⟨c, by simp [Finsupp.sum]⟩
 
 end Algebra.IsEpi
 

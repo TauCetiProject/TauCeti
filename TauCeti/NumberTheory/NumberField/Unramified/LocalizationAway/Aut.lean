@@ -57,6 +57,11 @@ theorem localizationAut_algebraMap (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
     localizationAut Δ R σ (algebraMap _ R x) = algebraMap _ R (σ • x) :=
   IsLocalization.localizationRingAut_algebraMap ..
 
+@[simp]
+theorem localizationAut_symm_algebraMap (σ : K ≃ₐ[ℚ] K) (x : 𝓞 K) :
+    (localizationAut Δ R σ).symm (algebraMap _ R x) = algebraMap _ R (σ⁻¹ • x) := by
+  simp [RingEquiv.symm_apply_eq]
+
 /-- The automorphisms of `K` fix the image in `R` of a ring that is epi over `ℤ`, for instance of
 `ℤ[1/Δ]`. -/
 @[simp]
@@ -64,6 +69,12 @@ theorem localizationAut_algebraMap_of_isEpi {A : Type*} [CommRing A] [Algebra A 
     [Algebra.IsEpi ℤ A] (σ : K ≃ₐ[ℚ] K) (a : A) :
     localizationAut Δ R σ (algebraMap A R a) = algebraMap A R a :=
   Algebra.IsEpi.ringHom_apply_algebraMap_eq (localizationAut Δ R σ : R →+* R) (RingHom.id R) a
+
+@[simp]
+theorem localizationAut_symm_algebraMap_of_isEpi {A : Type*} [CommRing A] [Algebra A R]
+    [Algebra.IsEpi ℤ A] (σ : K ≃ₐ[ℚ] K) (a : A) :
+    (localizationAut Δ R σ).symm (algebraMap A R a) = algebraMap A R a := by
+  simp [RingEquiv.symm_apply_eq]
 
 variable {Δ} in
 /-- **Global Frobenius lifts.** Let `discr K ∣ Δ`. If `σ` is a Frobenius at every prime of `K` above
