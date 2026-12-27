@@ -110,7 +110,7 @@ theorem ae_deriv_mul_deriv_eq_one_of_leftInvOn (hs : IsOpen s) (ht : IsOpen t)
   filter_upwards [hφ.ae_differentiableAt_of_mem hs,
     hψ.ae_comp_of_leftInvOn volume volume le_rfl hst hinv (hψ.ae_differentiableAt_of_mem ht)]
     with τ h₁ h₂ hτ
-  exact hinv.deriv_mul_deriv_eq_one (hs.mem_nhds hτ) (h₂ hτ) (h₁ hτ)
+  exact hinv.deriv_mul_deriv_eq_one (hs.uniqueDiffWithinAt hτ) hτ (h₂ hτ) (h₁ hτ)
 
 /-- **Nonzero velocity is preserved.** Let `φ` be locally Lipschitz on an open set `s`, with a
 locally Lipschitz left inverse on `t ⊇ φ '' s`. If `γ' u ≠ 0` for almost every `u ∈ t`, then

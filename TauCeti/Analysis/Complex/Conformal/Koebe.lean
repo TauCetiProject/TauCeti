@@ -253,7 +253,7 @@ theorem exists_isPointedDiscInjectionOn_one_lt_norm_deriv {U : Set ℂ} (hUo : I
   replace hGf : LeftInvOn (koebeMap b) f U := fun x hx => by simpa using hGf hx
   refine ⟨f, ⟨hfd, hfm, hGf.injOn, hf0⟩, ?_⟩
   -- The Koebe map contracts at the origin and inverts `f`, so `f` expands there.
-  have hmul := hGf.deriv_mul_deriv_eq_one (hUo.mem_nhds hU₀)
+  have hmul := hGf.deriv_mul_deriv_eq_one (hUo.uniqueDiffWithinAt hU₀) hU₀
     (by rw [hf0]; exact (hasDerivAt_koebeMap_zero hb.ne).differentiableAt)
     (hfd.differentiableAt (hUo.mem_nhds hU₀))
   have hlt : ‖deriv (koebeMap b) 0‖ < 1 := by

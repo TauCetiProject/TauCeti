@@ -165,7 +165,8 @@ private theorem exists_section_deriv (hp : IsHolomorphicCoverOn p U Ω) {z : ℂ
   have hpd : DifferentiableAt ℂ p z :=
     hp.differentiableOn.differentiableAt (hp.mem_nhds hz (mem_of_superset hb hΩ))
   refine ⟨g, hg, hgU, hgz, ?_⟩
-  simpa only [hgz] using hpg.deriv_mul_deriv_eq_one hb (by rwa [hgz]) (hg.differentiableAt hb)
+  simpa only [hgz] using hpg.deriv_mul_deriv_eq_one (uniqueDiffWithinAt_of_mem_nhds hb)
+    (mem_ball_self hr) (by rwa [hgz]) (hg.differentiableAt hb)
 
 /-- A holomorphic cover has nonvanishing derivative at every point over the interior of its
 target. -/
@@ -282,8 +283,8 @@ theorem of_tendstoLocallyUniformlyOn {F : ℂ → ℂ} {q : ℕ → ℂ → ℂ}
 
 end IsHolomorphicCoverOn
 
-/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value `-b ^ 2` by the unit
-disc minus its branch point `-b`. -/
+/-- The Koebe map is a holomorphic cover of the unit disc minus its branch value `-b ^ 2` by the
+unit disc minus its branch point `-b`. -/
 theorem isHolomorphicCoverOn_koebeMap {b : ℂ} (hb : ‖b‖ < 1) :
     IsHolomorphicCoverOn (koebeMap b) (ball 0 1 \ {-b}) (ball 0 1 \ {-b ^ 2}) where
   differentiableOn := (differentiableOn_koebeMap hb).mono sdiff_subset
