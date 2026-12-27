@@ -114,7 +114,7 @@ the weight normal form at a fixed point.
   target, and `D` is onto that annihilator and does not see the coordinates in `s`.
 * `TauCeti.fderiv_apply_eq_zero_of_mem_coordSubmodule`: the derivative of a map whose germ is
   invariant under a half-turn of each coordinate in `s` vanishes on the vectors supported in `s`.
-* `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eq`: the derivative at `0` of a map
+* `TauCeti.fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq`: the derivative at `0` of a map
   invariant under the rotations of the weights vanishes on the coordinates of nonzero weight.
 * `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
   along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
@@ -822,7 +822,7 @@ the rotations by the angles `βₖ(ξ)`, for weights `βₖ ∈ 𝔥*`, then its
 the vectors whose coordinates of weight zero vanish: some rotation acts by `-1` on any given
 coordinate of nonzero weight. This is the vanishing hypothesis of
 `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap` for maps invariant under the rotations. -/
-theorem fderiv_apply_eq_zero_of_comp_weightRotation_eq {W : Type*} [NormedAddCommGroup W]
+theorem fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq {W : Type*} [NormedAddCommGroup W]
     [NormedSpace ℝ W] {β : ι → StrongDual ℝ 𝔥}
     {g : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι → W}
     (h : ∀ ξ, g ∘ weightRotation (fun k ↦ β k ξ) =ᶠ[𝓝 0] g)

@@ -171,7 +171,7 @@ private theorem exists_isConvexChart_and_map_nhds_eq_of_slice [ContMDiffSMul IK 
     exists_fderiv_comp_slice_eq (hloc ⟨(1, 0), mem_univ _, h0⟩) hfK hD.differentiableAt hcrit hν
   have hvan (w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))
       (hw : ∀ k, β k = 0 → w.1 k = 0 ∧ w.2 k = 0) :=
-    fderiv_apply_eq_zero_of_comp_weightRotation_eq (g := f ∘ s)
+    fderiv_apply_eq_zero_of_comp_weightRotation_eventuallyEq (g := f ∘ s)
       (fun ξ ↦ by filter_upwards [B.isOpen.mem_nhds h0] with z hz using hinv z hz ξ) hw
   obtain ⟨U, hU, hUf⟩ := exists_isConvexChart_of_comp_eq_weightMomentMap (ψ := ψ) (x := ⟨0, h0⟩)
     (mem_univ _) rfl hi hfψ hD' hrange hvan
