@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.CategoryTheory.Conj
-public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
