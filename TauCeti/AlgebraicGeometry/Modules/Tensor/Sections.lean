@@ -85,7 +85,7 @@ of sections.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
   the product of `a eᵐ` and `b eⁿ` is `(a b) eⁿ⁺ᵐ`; products commute with restriction
   (`AlgebraicGeometry.Scheme.Modules.map_mulTensorPowSections`).
-* `AlgebraicGeometry.Scheme.Modules.tensorPowTransition_comp` and
+* `AlgebraicGeometry.Scheme.Modules.tensorPowTransition_tensorPowTransition` and
   `AlgebraicGeometry.Scheme.Modules.map_tensorPowTransition`: the transition maps compose, up to
   the transport along `(k + n) + m = k + (n + m)`, and commute with restriction.
 
@@ -849,7 +849,7 @@ theorem tensorPowTransition_zero_right {U : X.Opens} (e : Γ(L, U)) (m : ℕ)
 
 /-- The transition maps compose: tensoring with `eⁿ` and then with `eᵏ` is tensoring with `eᵏ⁺ⁿ`,
 up to the transport along `(k + n) + m = k + (n + m)`. -/
-theorem tensorPowTransition_comp {U : X.Opens} (e : Γ(L, U)) (m n k : ℕ)
+theorem tensorPowTransition_tensorPowTransition {U : X.Opens} (e : Γ(L, U)) (m n k : ℕ)
     (t : Γ(F ⊗ tensorPow L m, U)) :
     tensorPowTransition F e (n + m) k (tensorPowTransition F e m n t) =
       (eqToHom (congrArg (fun r ↦ F ⊗ tensorPow L r) (Nat.add_assoc k n m))).app U
