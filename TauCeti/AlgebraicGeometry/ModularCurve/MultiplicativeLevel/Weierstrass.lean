@@ -352,6 +352,30 @@ theorem map_ofSection (φ : A →+* B) :
   rw [map_def]
   exact pullback_ofSection ..
 
+/-- A change of variables acts on the marked curve given by a point by pulling back the point. -/
+theorem smul_ofSection (C : VariableChange A) :
+    C • ofSection hζ W P hP = ofSection hζ (C • W)
+      (EllipticCurveGeom.pointsPullback (f := 𝟙 _)
+        (g := (toEllipticCurveGeomVariableChangeIso rfl).hom) (.of_horiz_isIso ⟨by simp⟩)
+        (by simp) P) (hP.pointsPullback _ _) := by
+  rw [smul_def]
+  exact (pullback_ofSection ..).trans (ofSection_congr _ (muSectionPullback_id ζ) rfl)
+
+/-- **Changes of variables between marked curves given by affine coordinates.** If `C • W = W'` for
+`C = (u, r, s, t)`, then `C` carries `W`, marked by a point `[x : y : 1]` of exact order `N`, to
+`W'`, marked by `[x' : y' : 1]`, exactly when `x = u²x' + r` and `y = u³y' + u²sx' + t`. -/
+theorem smul_ofSection_affineSection_eq_iff {W W' : WeierstrassCurve A} [W.IsElliptic]
+    [W'.IsElliptic] {C : VariableChange A} (hC : C • W = W') {x y x' y' : A}
+    (h : W.toAffine.Equation x y) (h' : W'.toAffine.Equation x' y')
+    (hP : W.toEllipticCurveGeom.IsOfExactOrder (W.affineSection h) N)
+    (hP' : W'.toEllipticCurveGeom.IsOfExactOrder (W'.affineSection h') N) :
+    C • ofSection hζ W (W.affineSection h) hP = ofSection hζ W' (W'.affineSection h') hP' ↔
+      C.u ^ 2 * x' + C.r = x ∧ C.u ^ 3 * y' + C.u ^ 2 * C.s * x' + C.t = y := by
+  subst hC
+  rw [smul_ofSection, ofSection_inj, eq_comm, EllipticCurveGeom.eq_pointsPullback_iff,
+    affineSection_left_toEllipticCurveGeomVariableChangeIso_hom, Category.id_comp,
+    ← Over.OverMorphism.ext_iff, affineSection_inj]
+
 end OfSection
 
 /-! ### Marked curves over a field -/
@@ -376,12 +400,8 @@ noncomputable def ofPoint :
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp X.property).1
     have := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp (C • X).property).1
     -- by definition of `toFun`, the right side is the action of `C` on a value of `ofSection`
-    rw [smul_def]
-    refine Eq.trans ?_ (pullback_ofSection hζ X.val.curve _ _ (C • X.val.curve) (f := 𝟙 _)
-      (g := (toEllipticCurveGeomVariableChangeIso rfl).hom) (.of_horiz_isIso ⟨by simp⟩)
-      (by simp)).symm
-    refine ofSection_congr _ (muSectionPullback_id ζ).symm
-      ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr ?_)
+    refine Eq.trans ?_ (smul_ofSection hζ X.val.curve _ _ C).symm
+    refine ofSection_congr _ rfl ((EllipticCurveGeom.eq_pointsPullback_iff _ _).mpr ?_)
     rw [← cancel_mono X.val.curve.toEllipticCurveGeomIso.hom]
     simp [toEllipticCurveGeomPointsMulEquiv_symm_apply_left]
 

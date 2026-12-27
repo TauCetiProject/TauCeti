@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Multiset.Filter
+import Mathlib.Order.Interval.Set.Monotone
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Filtering a finite sum of multisets
@@ -40,9 +42,15 @@ Removing the copies of `a` from a multiset and adding them back recovers it
 (`Multiset.filter_ne_add_replicate_count`).
 
 In a linear order, the cardinality splits into the counts above, below, and at a given element
-(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`). A threshold for a function with values in a
-linear order splits a multiset into the elements above it and the others
-(`Multiset.exists_eq_add_forall_lt_and_forall_le`).
+(`Multiset.card_eq_countP_gt_add_countP_lt_add_count`). More generally, cutting at the points
+`t 0 < t 1 < ⋯ < t M`, the number of elements between `t 0` and `t M` is the sum of the numbers
+of elements in the open intervals `(t k, t (k + 1))` and of the multiplicities of the points
+`t k` (`Multiset.countP_Icc_eq_sum_countP_Ioo_add_sum_count`). This is how a count of roots on a
+closed interval is assembled from counts on the open intervals of a subdivision and the
+multiplicities at its points.
+
+A threshold for a function with values in a linear order splits a multiset into the elements
+above it and the others (`Multiset.exists_eq_add_forall_lt_and_forall_le`).
 -/
 
 public section
@@ -61,6 +69,36 @@ theorem card_eq_countP_gt_add_countP_lt_add_count {α : Type*} [LinearOrder α]
     · simp [h, h.not_gt, h.ne.symm, ih, add_comm, add_left_comm]
     · simp [h, ih, add_assoc, add_comm, add_left_comm]
     · simp [h, h.not_gt, h.ne, ih, add_assoc, add_comm, add_left_comm]
+
+/-- Cut at the points `t 0 < t 1 < ⋯ < t M` of a linear order, the elements of a multiset lying
+between `t 0` and `t M` are those in the open intervals `(t k, t (k + 1))` for `k < M`, together
+with those equal to some `t k` for `k ≤ M`, counted with multiplicity. -/
+theorem countP_Icc_eq_sum_countP_Ioo_add_sum_count {α : Type*} [LinearOrder α] (s : Multiset α)
+    {t : ℕ → α} {M : ℕ} (ht : ∀ k < M, t k < t (k + 1)) :
+    s.countP (fun x ↦ t 0 ≤ x ∧ x ≤ t M) =
+      ∑ k ∈ Finset.range M, s.countP (fun x ↦ t k < x ∧ x < t (k + 1)) +
+        ∑ k ∈ Finset.range (M + 1), s.count (t k) := by
+  induction M with
+  | zero =>
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [Finset.range_zero, Finset.sum_empty, zero_add, Finset.sum_range_one] at ih ⊢
+      simp only [countP_cons, count_cons, ih]
+      grind
+  | succ M ih =>
+    -- Cut `[t 0, t (M + 1)]` into `[t 0, t M]`, `(t M, t (M + 1))` and `{t (M + 1)}`.
+    have h0 : t 0 ≤ t M := (strictMonoOn_Iic_of_lt_succ fun k hk ↦ ht k (by omega)).monotoneOn
+      (Set.mem_Iic.2 M.zero_le) Set.self_mem_Iic M.zero_le
+    have h1 : t M < t (M + 1) := ht M (Nat.lt_succ_self M)
+    rw [Finset.sum_range_succ, Finset.sum_range_succ _ (M + 1), add_add_add_comm,
+      ← ih fun k hk ↦ ht k (by omega)]
+    clear ih
+    induction s using Multiset.induction_on with
+    | empty => simp
+    | cons a s ih =>
+      simp only [countP_cons, count_cons, ih]
+      grind
 
 /-- A threshold `t` splits a multiset `s` into elements with `t < f a` and elements with
 `f a ≤ t`. -/

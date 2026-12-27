@@ -40,6 +40,8 @@ factorization is surjective on points.
   scheme-theoretic image of `f` isomorphically onto the scheme-theoretic image of `f ≫ i`.
 * `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
   scheme-theoretically dominant morphism from an integral scheme is integral.
+* `AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced`: a scheme-theoretically
+  dominant morphism from a reduced scheme is dominant.
 * `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_toImage`: a morphism surjective on stalks, for
   instance a preimmersion, from an integral scheme induces isomorphisms of local rings onto its
   scheme-theoretic image.
@@ -229,6 +231,13 @@ instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage wh
       ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
       f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
       f.toImage_imageι]
+
+/-- A scheme-theoretically dominant morphism with reduced source is dominant. Mathlib has the
+statement for a quasi-compact morphism with arbitrary source, as an instance. -/
+theorem _root_.AlgebraicGeometry.IsSchemeTheoreticallyDominant.isDominant_of_isReduced
+    [IsReduced X] [IsSchemeTheoreticallyDominant f] : IsDominant f := by
+  rw [← f.toImage_imageι]
+  infer_instance
 
 /-- A morphism surjective on stalks (for instance a preimmersion) from an integral scheme induces
 isomorphisms of local rings onto its scheme-theoretic image. -/

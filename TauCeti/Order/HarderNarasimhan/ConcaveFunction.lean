@@ -17,7 +17,8 @@ import TauCeti.Data.Multiset.Filter
 /-!
 # The concave polygon of a finite list of ranks and slopes
 
-A finite multiset `M` of pairs `(r, μ)`, a rank `r ≥ 0` and a slope `μ` in an ordered field,
+A finite multiset `M` of pairs `(r, μ)`, a rank `r ≥ 0` and a slope `μ` in a linearly ordered
+commutative ring,
 determines a concave polygon: put the pieces in order of decreasing slope, start at `(0, 0)`, and
 follow for each piece the segment of horizontal length `r` and slope `μ`. When the pairs are the
 ranks and slopes of the graded pieces of a Harder–Narasimhan filtration, this is the
@@ -55,6 +56,8 @@ direct sum is the polygon of the sum of the multisets.
 * `TauCeti.RankDegree.degree_sub_le_hnPolygon`: for a series `p` with semistable steps and `c`
   between its ends, the point `(rank c - rank p.head, degree c - degree p.head)` lies on or below
   the polygon of the pieces of `p`.
+* `TauCeti.RankDegree.hnPolygon_rank_sub_of_slope_le`: at one vertex, it suffices to compare
+  the slopes before the vertex with those from the vertex onwards.
 * `TauCeti.RankDegree.hnPolygon_rank_sub_of_antitone_slope`: if the slopes of the steps of `p`
   decrease weakly, the polygon passes through these points for the terms `c` of `p`. For a
   Harder–Narasimhan series this is `TauCeti.RankDegree.IsHNSeries.hnPolygon_rank_sub`.
@@ -69,9 +72,9 @@ direct sum is the polygon of the sum of the multisets.
 
 public section
 
-variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-
 namespace Multiset
+
+variable {𝕜 : Type*} [CommRing 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 
 variable {M N A B : Multiset (𝕜 × 𝕜)}
 
@@ -241,32 +244,37 @@ theorem isLeast_hnPolygon {x : 𝕜} (hx : 0 ≤ x) (hxM : x ≤ (M.map Prod.fst
     exact (Finset.inf'_le _ (Finset.mem_insert_of_mem
       (Multiset.mem_toFinset.2 (Multiset.mem_map_of_mem _ hp)))).trans hpt
 
-/-- If `t * x + hnExcess (A + B) t` is least at `μ`, and the slopes of `A` are greater than `μ`,
-then `x` is at least the total rank of `A`. -/
+/-- If the minimum occurs at `μ`, all slopes of `A` exceed `μ` and all slopes of `B` are at most
+`μ`, then `x` is at least the total rank of `A`. -/
 private theorem sum_fst_le_of_forall_le {x μ : 𝕜} (hA : ∀ a ∈ A, μ < a.2) (hB : ∀ b ∈ B, b.2 ≤ μ)
     (h : ∀ t, μ * x + hnExcess (A + B) μ ≤ t * x + hnExcess (A + B) t) :
     (A.map Prod.fst).sum ≤ x := by
+  -- Over the integers there need not be a slope strictly between μ and the next slope.
   obtain ⟨s, hs, hsA⟩ : ∃ s, μ < s ∧ ∀ a ∈ A, s ≤ a.2 := by
-    rcases eq_or_ne A 0 with rfl | hA0
-    · exact ⟨μ + 1, lt_add_one μ, by simp⟩
-    · obtain ⟨a, ha, hmin⟩ := Multiset.exists_min_image Prod.snd hA0
-      exact ⟨a.2, hA a ha, hmin⟩
+    obtain ⟨q, hq, hmin⟩ := Multiset.exists_min_image Prod.snd
+      (s := (0, μ + 1) ::ₘ A) (by simp)
+    refine ⟨q.2, ?_, fun a ha ↦ hmin a (Multiset.mem_cons.2 (.inr ha))⟩
+    rcases Multiset.mem_cons.1 hq with rfl | ha
+    · exact lt_add_one μ
+    · exact hA q ha
   have h := h s
   rw [mul_add_hnExcess_add x (fun a ha ↦ (hA a ha).le) hB,
     mul_add_hnExcess_add x hsA fun b hb ↦ (hB b hb).trans hs.le] at h
   by_contra! hx
   linarith [mul_lt_mul_of_neg_right hs (sub_neg.2 hx)]
 
-/-- If `t * x + hnExcess (A + B) t` is least at `μ`, and the slopes of `B` are less than `μ`, then
-`x` is at most the total rank of `A`. -/
+/-- If the minimum occurs at `μ`, all slopes of `A` are at least `μ` and all slopes of `B` are
+less than `μ`, then `x` is at most the total rank of `A`. -/
 private theorem le_sum_fst_of_forall_le {x μ : 𝕜} (hA : ∀ a ∈ A, μ ≤ a.2) (hB : ∀ b ∈ B, b.2 < μ)
     (h : ∀ t, μ * x + hnExcess (A + B) μ ≤ t * x + hnExcess (A + B) t) :
     x ≤ (A.map Prod.fst).sum := by
   obtain ⟨s, hs, hsB⟩ : ∃ s, s < μ ∧ ∀ b ∈ B, b.2 ≤ s := by
-    rcases eq_or_ne B 0 with rfl | hB0
-    · exact ⟨μ - 1, sub_one_lt μ, by simp⟩
-    · obtain ⟨b, hb, hmax⟩ := Multiset.exists_max_image Prod.snd hB0
-      exact ⟨b.2, hB b hb, hmax⟩
+    obtain ⟨q, hq, hmax⟩ := Multiset.exists_max_image Prod.snd
+      (s := (0, μ - 1) ::ₘ B) (by simp)
+    refine ⟨q.2, ?_, fun b hb ↦ hmax b (Multiset.mem_cons.2 (.inr hb))⟩
+    rcases Multiset.mem_cons.1 hq with rfl | hb
+    · exact sub_one_lt μ
+    · exact hB q hb
   have h := h s
   rw [mul_add_hnExcess_add x hA fun b hb ↦ (hB b hb).le,
     mul_add_hnExcess_add x (fun a ha ↦ hs.le.trans (hA a ha)) hsB] at h
@@ -294,9 +302,12 @@ theorem exists_hnPolygon_eq_add_mul (hM : M ≠ 0) {x : 𝕜} (hx : 0 ≤ x)
   clear hval hmin₀ hM hxM
   -- `A`, `E` and `B` are the pieces of slope greater than, equal to and less than `μ`
   obtain ⟨A, N, rfl, hA, hN⟩ := exists_eq_add_forall_lt_and_forall_le M Prod.snd μ
-  obtain ⟨E, B, rfl, hE, hB⟩ : ∃ E B, N = E + B ∧ (∀ e ∈ E, μ ≤ e.2) ∧ ∀ b ∈ B, b.2 < μ :=
-    ⟨N.filter (μ ≤ ·.2), N.filter (¬μ ≤ ·.2), (Multiset.filter_add_not _ N).symm,
-      fun _ he ↦ (Multiset.mem_filter.1 he).2, fun _ hb ↦ not_le.1 (Multiset.mem_filter.1 hb).2⟩
+  obtain ⟨B, E, hsplit, hB, hE⟩ :=
+    exists_eq_add_forall_lt_and_forall_le N (fun p ↦ OrderDual.toDual p.2) (OrderDual.toDual μ)
+  rw [add_comm] at hsplit
+  subst N
+  have hB : ∀ b ∈ B, b.2 < μ := hB
+  have hE : ∀ e ∈ E, μ ≤ e.2 := hE
   have hE0 : E ≠ 0 := by
     rintro rfl
     rcases Multiset.mem_add.1 hp₀ with h | h
@@ -432,6 +443,7 @@ end Multiset
 
 namespace TauCeti.RankDegree
 
+variable {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
 variable {L : Type*} [Lattice L] {D : RankDegree L 𝕜} {p : LTSeries L} {c : L}
 
 /-- The pieces `(rank, slope)` of the steps of a series. -/
@@ -508,12 +520,11 @@ theorem degree_sub_le_hnPolygon
   rw [← hnExcess_seriesPieces] at h
   linarith
 
-/-- **The polygon passes through the terms of the series.** If the slopes of the steps of `p`
-decrease weakly, the polygon of the pieces of `p` passes through the points `(rank (p j),
-degree (p j))`, where rank and degree are measured from the start of `p`. -/
-theorem hnPolygon_rank_sub_of_antitone_slope
-    (hμ : Antitone fun i : Fin p.length ↦ D.slope (p i.castSucc) (p i.succ))
-    (j : Fin (p.length + 1)) :
+/-- The polygon passes through the vertex at `j` if each step before `j` has slope at least
+that of each step from `j` onwards. Rank and degree are measured from the start of `p`. -/
+theorem hnPolygon_rank_sub_of_slope_le (j : Fin (p.length + 1))
+    (hμ : ∀ i k : Fin p.length, i.castSucc < j → j ≤ k.castSucc →
+      D.slope (p k.castSucc) (p k.succ) ≤ D.slope (p i.castSucc) (p i.succ)) :
     (D.seriesPieces p).hnPolygon ((D.rank (p j) : 𝕜) - D.rank p.head) =
       D.degree (p j) - D.degree p.head := by
   let piece (i : Fin p.length) : 𝕜 × 𝕜 :=
@@ -540,7 +551,18 @@ theorem hnPolygon_rank_sub_of_antitone_slope
   obtain ⟨i, hi, rfl⟩ := Multiset.mem_map.1 ha
   obtain ⟨k, hk, rfl⟩ := Multiset.mem_map.1 hb
   rw [Finset.mem_val, Finset.mem_filter] at hi hk
-  exact hμ (Fin.castSucc_lt_castSucc_iff.1 (hi.2.trans_le (not_lt.1 hk.2))).le
+  exact hμ i k hi.2 (not_lt.1 hk.2)
+
+/-- **The polygon passes through the terms of the series.** If the slopes of the steps of `p`
+decrease weakly, the polygon of the pieces of `p` passes through the points `(rank (p j),
+degree (p j))`, where rank and degree are measured from the start of `p`. -/
+theorem hnPolygon_rank_sub_of_antitone_slope
+    (hμ : Antitone fun i : Fin p.length ↦ D.slope (p i.castSucc) (p i.succ))
+    (j : Fin (p.length + 1)) :
+    (D.seriesPieces p).hnPolygon ((D.rank (p j) : 𝕜) - D.rank p.head) =
+      D.degree (p j) - D.degree p.head := by
+  exact hnPolygon_rank_sub_of_slope_le j fun _ _ hi hk ↦
+    hμ (Fin.castSucc_lt_castSucc_iff.1 (hi.trans_le hk)).le
 
 /-- **The Harder–Narasimhan polygon passes through the terms of the series.** Rank and degree are
 measured from the start of `p`. -/

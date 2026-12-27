@@ -32,6 +32,8 @@ differ from those of `SO_l^J` (`TauCeti.AntidiagonalSpecialOrthogonal.shortRootM
 
 * `TauCeti.AntidiagonalSpecialOrthogonal.SplitFormRootIndex`: a long or a short root index.
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitFormRootMatrix`: the root matrix `x_α(a)`.
+* `TauCeti.AntidiagonalSpecialOrthogonal.isUpperTriangular_splitFormRootMatrix`: `x_α(a)` is upper
+  triangular when the row index of `α` is smaller than its column index.
 * `TauCeti.AntidiagonalSpecialOrthogonal.splitForm_splitFormRootMatrix_mulVec` and
   `TauCeti.AntidiagonalSpecialOrthogonal.det_splitFormRootMatrix`: `x_α(a)` lies in
   `ker(det) ⊆ O(q_l)`, which is `SO(q_l)` for odd `l`. For even `l ≥ 2`, where `SO(q_l)` is the
@@ -312,6 +314,24 @@ theorem splitFormRootMatrix_short (s : ShortRootIndex l) (a : A) :
   (rfl)
 
 variable (α : SplitFormRootIndex l)
+
+/-- **The root matrix of a positive root is upper triangular**: `x_α(a)` is upper triangular when
+the row index of `α` is smaller than its column index. -/
+theorem isUpperTriangular_splitFormRootMatrix (h : α.i < α.j) (a : A) :
+    (splitFormRootMatrix α a).IsUpperTriangular := by
+  cases α with
+  | long r =>
+    rw [splitFormRootMatrix_long]
+    exact isUpperTriangular_rootMatrix r
+      (by rwa [SplitFormRootIndex.i_long, SplitFormRootIndex.j_long] at h) a
+  | short s =>
+    rw [splitFormRootMatrix_short, splitFormShortRootMatrix_def]
+    rw [SplitFormRootIndex.i_short, SplitFormRootIndex.j_short] at h
+    have hm : s.m < s.i.rev := by
+      rw [← s.rev_m]
+      exact Fin.rev_lt_rev.mpr h
+    exact ((blockTriangular_one.add (blockTriangular_single h.le _)).sub
+      (blockTriangular_single hm.le _)).sub (blockTriangular_single (h.trans hm).le _)
 
 /-- `x_α(0) = 1`. -/
 @[simp]
