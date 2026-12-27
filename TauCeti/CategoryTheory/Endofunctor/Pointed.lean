@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Endofunctor.Algebra
+public import Mathlib.CategoryTheory.Functor.Category
 
 /-!
 # Algebras for pointed and coalgebras for copointed endofunctors
@@ -59,6 +59,11 @@ instance category : Category (PointedEndofunctor.Algebra R η) where
   id_comp u := Hom.ext (Category.id_comp u.f)
   comp_id u := Hom.ext (Category.comp_id u.f)
   assoc u v x := Hom.ext (Category.assoc u.f v.f x.f)
+
+/-- Two morphisms of algebras are equal if their underlying morphisms are equal. -/
+@[ext]
+lemma hom_ext {A B : PointedEndofunctor.Algebra R η} {f g : A ⟶ B} (h : f.f = g.f) : f = g :=
+  Hom.ext h
 
 @[simp]
 lemma id_f (A : PointedEndofunctor.Algebra R η) : (𝟙 A : A ⟶ A).f = 𝟙 A.obj :=
@@ -124,6 +129,11 @@ instance category : Category (CopointedEndofunctor.Coalgebra L ε) where
   id_comp u := Hom.ext (Category.id_comp u.f)
   comp_id u := Hom.ext (Category.comp_id u.f)
   assoc u v x := Hom.ext (Category.assoc u.f v.f x.f)
+
+/-- Two morphisms of coalgebras are equal if their underlying morphisms are equal. -/
+@[ext]
+lemma hom_ext {A B : CopointedEndofunctor.Coalgebra L ε} {f g : A ⟶ B} (h : f.f = g.f) : f = g :=
+  Hom.ext h
 
 @[simp]
 lemma id_f (A : CopointedEndofunctor.Coalgebra L ε) : (𝟙 A : A ⟶ A).f = 𝟙 A.obj :=
