@@ -262,16 +262,17 @@ theorem gaussVar_eq_zero_of_frequently (hX : IsLevyProcessInLaw X P)
     have hs0' : (0 : ℝ) < s := NNReal.coe_pos.2 hs0
     have : IsProbabilityMeasure (P.map (X s)) :=
       (Measure.isProbabilityMeasure_map_iff (hX.aemeasurable s)).2 ‹_›
-    have h := (P.map (X s)).eNorm_one_sub_charFun_le u
-    rw [hX.charFun_map hT, lintegral_map (by fun_prop) (hX.measurable s)] at h
-    replace h : ‖1 - Complex.exp (s * T.exponent u)‖ₑ ≤
+    have h := (P.map (X s)).eNorm_charFun_sub_charFun_le u 0
+    rw [charFun_zero, probReal_univ, Complex.ofReal_one, sub_zero, hX.charFun_map hT,
+      lintegral_map (by fun_prop) (hX.measurable s)] at h
+    replace h : ‖Complex.exp (s * T.exponent u) - 1‖ₑ ≤
         ENNReal.ofReal ((2 + |u|) * (K * s)) := by
       refine (h.trans (mul_le_mul_right hs _)).trans_eq ?_
       rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul K.coe_nonneg,
         ENNReal.ofReal_add zero_le_two (abs_nonneg u), ENNReal.ofReal_ofNat,
         ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_coe_nnreal, Real.eNorm_eq_ofReal_abs]
     rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-    rw [Function.comp_apply, norm_smul, norm_inv, Real.norm_of_nonneg hs0'.le, norm_sub_rev,
+    rw [Function.comp_apply, norm_smul, norm_inv, Real.norm_of_nonneg hs0'.le,
       inv_mul_le_iff₀ hs0', mul_comm (T.exponent u)]
     exact h.trans_eq (by ring)
   by_contra hσ
