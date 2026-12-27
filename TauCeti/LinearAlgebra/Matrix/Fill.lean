@@ -66,14 +66,11 @@ the filled graph.
   nonpositive off-diagonal entries, the Cholesky pattern below the diagonal is the filled graph.
 * `TauCeti.exists_posDefMatrix_cholesky_pattern`: **the filled graph is attained** by the
   Cholesky pattern of a positive-definite matrix with the given graph.
-* `TauCeti.cholesky_eq_reindex_iff`: relabelling the rows and columns of a positive definite
-  matrix by a permutation `σ` relabels its Cholesky factor exactly when `σ` keeps the order of
-  the indices of every nonzero entry of the factor below the diagonal.
 * `TauCeti.cholesky_eq_reindex_of_isTopological`: **equivalent reorderings, matrix form.** If `σ`
   numbers every vertex of the elimination tree of `matrixGraph A` before its parent, the
   Cholesky factor of the relabelled matrix is the relabelled Cholesky factor of `A`.
-* `TauCeti.card_cholesky_ne_zero_of_isTopological`: such a reordering keeps the number of
-  nonzero entries of the Cholesky factor.
+* `TauCeti.card_filter_cholesky_ne_zero_eq_of_isTopological`: such a reordering keeps the number
+  of nonzero entries of the Cholesky factor.
 
 For the Cholesky factor `L` of the precision matrix `Q` of a Gaussian vector, the zeros of `L`
 are conditional independences (`TauCeti.Probability.cholesky_eq_zero_iff_condIndepFun`); the
@@ -355,36 +352,6 @@ theorem exists_posDefMatrix_cholesky_pattern {n : ℕ} (G : SimpleGraph (Fin n))
   exact cholesky_ne_zero_iff_adj_filledGraph A
     (fun i j hij ↦ (hoff i j hij).trans_le (neg_nonpos.2 (G.adjMatrix_apply_nonneg i j))) hji
 
-/-- **Relabelling a Cholesky factorization.** Let `B` be the positive definite real matrix `A`
-with its rows and columns relabelled by a permutation `σ`, so that `B (σ i) (σ j) = A i j`. Then
-the Cholesky factor of `B` is the Cholesky factor of `A` relabelled by `σ` exactly when `σ` keeps
-the order of the indices of every nonzero entry below the diagonal of the Cholesky factor of
-`A`. -/
-theorem cholesky_eq_reindex_iff {n : ℕ} {A B : PosDefMatrix n} {σ : Equiv.Perm (Fin n)}
-    (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
-      Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ)) :
-    (cholesky B).val = Matrix.reindex σ σ (cholesky A).val ↔
-      ∀ i j, j < i → (cholesky A).val i j ≠ 0 → σ j < σ i := by
-  refine ⟨fun h i j hji hij ↦ ?_, fun hσ ↦ ?_⟩
-  · -- the entry `(σ i, σ j)` of the lower triangular factor of `B` is nonzero
-    refine (σ.injective.ne hji.ne').lt_of_le' (not_lt.1 fun hlt ↦ hij ?_)
-    simpa [h] using (cholesky B).property.1 hlt
-  · -- the relabelled factor is lower triangular with positive diagonal, and squares to `B`
-    have hlow : (Matrix.reindex σ σ (cholesky A).val).IsLowerTriangular := by
-      intro a b hab
-      replace hab : σ (σ.symm a) < σ (σ.symm b) := by simpa using hab
-      rw [Matrix.reindex_apply, Matrix.submatrix_apply]
-      rcases lt_trichotomy (σ.symm a) (σ.symm b) with hlt | heq | hgt
-      · exact (cholesky A).property.1 hlt
-      · exact absurd (heq ▸ hab) (lt_irrefl _)
-      · by_contra hne
-        exact (hσ _ _ hgt hne).asymm hab
-    let L : PosDiagLowerTriangular n :=
-      ⟨Matrix.reindex σ σ (cholesky A).val, hlow, fun a ↦ (cholesky A).property.2 (σ.symm a)⟩
-    refine congrArg Subtype.val (eq_cholesky_of_mul_transpose_self_eq B L ?_).symm
-    simp only [L, hB, Matrix.reindex_apply]
-    rw [Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, cholesky_mul_transpose]
-
 /-- **Equivalent reorderings, matrix form.** If a permutation `σ` numbers every vertex of the
 elimination tree of `matrixGraph A` before its parent, as a postordering of the tree does, then
 the Cholesky factor of the relabelled matrix `B`, with `B (σ i) (σ j) = A i j`, is the Cholesky
@@ -403,7 +370,7 @@ theorem cholesky_eq_reindex_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
 open Finset in
 /-- **Fill counts.** A reordering by a topological ordering `σ` of the elimination tree of
 `matrixGraph A` does not change the number of nonzero entries of the Cholesky factor. -/
-theorem card_cholesky_ne_zero_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
+theorem card_filter_cholesky_ne_zero_eq_of_isTopological {n : ℕ} {A B : PosDefMatrix n}
     {σ : Equiv.Perm (Fin n)}
     (hB : (B.val : Matrix (Fin n) (Fin n) ℝ) =
       Matrix.reindex σ σ (A.val : Matrix (Fin n) (Fin n) ℝ))
