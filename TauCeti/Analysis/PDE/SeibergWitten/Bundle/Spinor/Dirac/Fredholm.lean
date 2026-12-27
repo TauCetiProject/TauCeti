@@ -33,9 +33,11 @@ realizations `D_A : H^r(W^ε) → H^t(W^{ε'})`, `t + 1 ≤ r`
 * **The index.** For the Levi-Civita connection the operators `D_A^ε` and `D_A^{ε'}` are formal
   `L²` adjoints of each other for the real parts of the Hermitian metrics
   (`TauCeti.SpinCStructure.integral_re_inner_halfSpinorDiracOperator_left_eq_right`). So the
-  index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim ker D_A^ε - dim ker D_A^{ε'}`, for the
-  kernels on smooth sections; in particular it does not depend on `t`. For `ε = 1` this is
-  `dim ker D_A⁺ - dim ker D_A⁻`.
+  real index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`,
+  for the kernels on smooth sections; in particular it does not depend on `t`. For `ε = 1` this
+  is `dim_ℝ ker D_A⁺ - dim_ℝ ker D_A⁻`. The operators and their kernels are complex, so this real
+  index is twice the complex index `ind_ℂ D_A^ε` (compare
+  `ContinuousLinearMap.index_restrictScalars_real`); it is `2 ind_ℂ D_A⁺`, not `ind_ℂ D_A⁺`.
 
 ## Main results
 
@@ -48,7 +50,8 @@ realizations `D_A : H^r(W^ε) → H^t(W^{ε'})`, `t + 1 ≤ r`
 * `TauCeti.SpinCStructure.isCompactOperator_sobolevDiracL_sub`: `D_{A + iθ} - D_A` is compact.
 * `TauCeti.SpinCStructure.index_sobolevDiracL_add_mpullback_proj_mapCoeff`: the index does not
   depend on the connection `A`.
-* `TauCeti.SpinCStructure.index_sobolevDiracL`: its index is `dim ker D_A^ε - dim ker D_A^{ε'}`.
+* `TauCeti.SpinCStructure.index_sobolevDiracL`: its real index is
+  `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`.
 
 ## References
 
@@ -228,8 +231,9 @@ end Connection
 /-! ### The index -/
 
 /-- **The index of the Dirac operator on Sobolev spaces.** For the Levi-Civita connection, the
-index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim ker D_A^ε - dim ker D_A^{ε'}`, for the
-kernels on smooth sections. In particular it does not depend on `t`. -/
+real index of `D_A : H^(t + 1)(W^ε) → H^t(W^{ε'})` is `dim_ℝ ker D_A^ε - dim_ℝ ker D_A^{ε'}`, for
+the kernels on smooth sections. In particular it does not depend on `t`. Since `D_A` is complex
+linear, this real index is twice its complex index `ind_ℂ D_A^ε`. -/
 theorem index_sobolevDiracL (hA' : IsConnectionForm A') (ht : t + 1 = r) :
     (sobolevDiracL hs ht.le (leviCivitaConnection I₀ X) (isMetricCompatible_leviCivitaConnection I₀)
         hA' hε P₂ P₄).index =
