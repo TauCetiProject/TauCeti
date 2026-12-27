@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LaplaceTransform.Improper.Basic
+import Mathlib.Topology.Instances.EReal.Lemmas
 
 /-!
 # The abscissae of convergence of a Laplace integral
@@ -29,7 +30,7 @@ absolute convergence and `σ_a(f)`. On the line `Re s = σ_c(f)` both can occur.
 
 * `TauCeti.improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt`,
   `TauCeti.not_improperLaplaceConvergent_of_lt_laplaceAbscissaOfConv`: the half-plane of
-  convergence.
+  convergence, which is open (`TauCeti.isOpen_setOf_laplaceAbscissaOfConv_lt`).
 * `TauCeti.integrableOn_of_laplaceAbscissaOfAbsConv_lt`,
   `TauCeti.not_integrableOn_of_lt_laplaceAbscissaOfAbsConv`: the half-plane of absolute convergence.
 * `TauCeti.laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv`: `σ_c(f) ≤ σ_a(f)`.
@@ -93,6 +94,11 @@ theorem improperLaplaceConvergent_of_laplaceAbscissaOfConv_lt
     (h : laplaceAbscissaOfConv f < (s.re : EReal)) : ImproperLaplaceConvergent f s := by
   obtain ⟨x, hx, hxs⟩ := laplaceAbscissaOfConv_lt_iff.mp h
   exact hx.of_re_lt (by simpa using hxs)
+
+/-- The half-plane of convergence `Re s > σ_c(f)` is open. -/
+theorem isOpen_setOf_laplaceAbscissaOfConv_lt (f : ℝ → E) :
+    IsOpen {s : ℂ | laplaceAbscissaOfConv f < (s.re : EReal)} :=
+  isOpen_lt continuous_const (continuous_coe_real_ereal.comp continuous_re)
 
 /-- If the improper Laplace integral converges at `s`, then `σ_c(f) ≤ Re s`. -/
 theorem ImproperLaplaceConvergent.laplaceAbscissaOfConv_le (h : ImproperLaplaceConvergent f s) :

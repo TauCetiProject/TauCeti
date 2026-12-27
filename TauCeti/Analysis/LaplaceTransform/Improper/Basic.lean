@@ -49,6 +49,8 @@ convention, and they would converge.
 * `TauCeti.HasImproperLaplace.improperLaplace_eq`,
   `TauCeti.improperLaplace_of_not_improperLaplaceConvergent`: the value of `improperLaplace` where
   the integral converges, and `0` where it diverges.
+* `MeasureTheory.LocallyIntegrableOn.intervalIntegral_cexp_neg_mul_smul_eq_add`: the integration
+  by parts that writes the truncated integral at `s` through `φ`.
 * `MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive`: the representation of the
   improper transform at `s` through the absolutely convergent transform of `φ` at `s - s₀`, when
   `‖φ(t)‖ ≤ C e^{σt}` and `Re (s - s₀) > σ`.
@@ -282,6 +284,25 @@ theorem HasImproperLaplace.exists_norm_primitive_le (h : HasImproperLaplace f s�
   (h.locallyIntegrableOn.continuousOn_intervalIntegral_cexp_neg_mul_smul
     s₀).exists_forall_ge_norm_le_of_tendsto h.tendsto
 
+/-- **Integration by parts against the primitive.** If `f` is locally integrable on `[0, ∞)` and
+`φ(t) = ∫₀^t e^{-s₀u} f(u) du`, then for all `s, s₀ : ℂ` and `T ≥ 0`,
+`∫₀^T e^{-st} f(t) dt = e^{-(s-s₀)T} φ(T) + (s - s₀) ∫₀^T e^{-(s-s₀)t} φ(t) dt`. -/
+theorem _root_.MeasureTheory.LocallyIntegrableOn.intervalIntegral_cexp_neg_mul_smul_eq_add
+    (hf : LocallyIntegrableOn f (Ici 0)) (s s₀ : ℂ) {T : ℝ} (hT : 0 ≤ T) :
+    ∫ t in (0 : ℝ)..T, cexp (-s * t) • f t =
+      cexp (-(s - s₀) * T) • (∫ u in (0 : ℝ)..T, cexp (-s₀ * u) • f u) +
+        (s - s₀) • ∫ t in (0 : ℝ)..T,
+          cexp (-(s - s₀) * t) • ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u := by
+  set φ : ℝ → E := fun t ↦ ∫ u in (0 : ℝ)..t, cexp (-s₀ * u) • f u
+  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := φ) (s - s₀) hT
+    (hf.intervalIntegrable_cexp_neg_mul_smul s₀ hT) fun t _ ↦ by simp [φ]
+  have hφ0 : φ 0 = 0 := intervalIntegral.integral_same
+  rw [hφ0, sub_zero] at hparts
+  rw [← hparts]
+  refine intervalIntegral.integral_congr fun t _ ↦ ?_
+  have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
+  simp only [smul_smul, ← Complex.exp_add, hexp_add]
+
 /-- **The fundamental representation, under a growth bound.** If `f` is locally integrable on
 `[0, ∞)` and its primitive `φ(t) = ∫₀^t e^{-s₀u} f(u) du` satisfies `‖φ(t)‖ ≤ C e^{σt}` for
 `t ≥ 0`, then for `Re (s - s₀) > σ` the Laplace transform of `φ` converges absolutely at `s - s₀`,
@@ -309,14 +330,7 @@ theorem _root_.MeasureTheory.LocallyIntegrableOn.exists_hasLaplace_primitive
   rw [zero_add] at hlim
   refine hlim.congr' ?_
   filter_upwards [eventually_ge_atTop 0] with T hT
-  have hparts := intervalIntegral_cexp_neg_mul_smul_of_eq_add_intervalIntegral (f := φ) (s - s₀) hT
-    (hf.intervalIntegrable_cexp_neg_mul_smul s₀ hT) fun t _ ↦ by simp [φ]
-  have hφ0 : φ 0 = 0 := intervalIntegral.integral_same
-  rw [hφ0, sub_zero] at hparts
-  rw [← hparts]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have hexp_add : -(s - s₀) * t + -s₀ * t = -s * t := by ring
-  simp only [smul_smul, ← Complex.exp_add, hexp_add]
+  exact (hf.intervalIntegral_cexp_neg_mul_smul_eq_add s s₀ hT).symm
 
 /-- **The fundamental representation.** If the improper Laplace integral of `f` converges at `s₀`
 and `φ(t) = ∫₀^t e^{-s₀u} f(u) du`, then for `Re s > Re s₀` the Laplace transform of `φ` converges
