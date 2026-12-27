@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.GromovProduct
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.Path.Basic
-import TauCeti.Topology.UnitInterval.Basic
+public import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # Real trees, segments, most recent common ancestors and the four-point condition
@@ -24,6 +24,8 @@ four-point condition satisfied by real trees.
 * `TauCeti.IsRealTree T`: `T` is a real tree.
 * `TauCeti.treeSegment a b`: the points `x` with `d(a, x) + d(x, b) = d(a, b)`; in a real tree
   this is the segment `[[a, b]]`.
+* `Isometry.toPath`: an isometry from `[0, d(a, b)]` that joins `a` to `b`, as a path on `[0, 1]`
+  run at constant speed.
 * `TauCeti.RealTree.IsAncestor ρ a b`: `a ∈ [[ρ, b]]`, the ancestral relation of the tree rooted
   at `ρ`.
 * `TauCeti.FourPointCondition X`: `d(x, y) + d(z, w) ≤ max (d(x, z) + d(y, w)) (d(x, w) + d(y, z))`
@@ -191,6 +193,37 @@ theorem dist_le_of_mem_treeSegment {a b x : T} (hx : x ∈ treeSegment a b) :
     dist a x ≤ dist a b := by
   rw [mem_treeSegment] at hx
   linarith [dist_nonneg (x := x) (y := b)]
+
+/-- An isometry `f : [0, d(a, b)] → X` from `a` to `b` as a path run at constant speed:
+`t ↦ f (t * d(a, b))` on `[0, 1]`. -/
+noncomputable def _root_.Isometry.toPath {X : Type*} [PseudoMetricSpace X] {a b : X}
+    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) : Path a b where
+  toFun t := f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩
+  continuous_toFun := hf.continuous.comp (by fun_prop)
+  source' := by simpa using hf0
+  target' := by simpa using hf1
+
+/-- The path along an isometry `f` from `a` to `b` is at `f (t * d(a, b))` at time `t`. -/
+@[simp]
+theorem _root_.Isometry.toPath_apply {X : Type*} [PseudoMetricSpace X] {a b : X}
+    {f : Icc (0 : ℝ) (dist a b) → X} (hf : Isometry f)
+    (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) (t : unitInterval) :
+    hf.toPath hf0 hf1 t = f ⟨t * dist a b, unitInterval.coe_mul_mem_Icc t dist_nonneg⟩ :=
+  (rfl)
+
+/-- The path along an isometry from `a` to `b` is injective if and only if `a ≠ b`. For `a = b` it
+is constant. -/
+theorem _root_.Isometry.injective_toPath_iff {a b : T} {f : Icc (0 : ℝ) (dist a b) → T}
+    (hf : Isometry f) (hf0 : f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a)
+    (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
+    Function.Injective (hf.toPath hf0 hf1) ↔ a ≠ b := by
+  refine ⟨fun h hab => zero_ne_one (h (by rw [Path.source, Path.target, hab])),
+    fun hab s t h => Subtype.ext (mul_right_cancel₀ (dist_ne_zero.2 hab) ?_)⟩
+  rw [hf.toPath_apply, hf.toPath_apply] at h
+  exact congrArg Subtype.val (hf.injective h)
 
 /-- An isometry `f : [0, d(a, b)] → T` with `f 0 = a` sends `s` to a point at distance `s` from
 `a`. -/
@@ -507,51 +540,20 @@ theorem mem_treeSegment_of_dist_le {a x c w : T} (hc : c ∈ treeSegment a x)
 
 /-! ### Injective paths -/
 
-/-- The segment from `a` to `b` as a path, parametrized proportionally to arclength:
-`t ↦ γ(t d(a, b))`. -/
-private noncomputable def segPath (a b : T) : Path a b where
-  toFun t := hT.geod a b ((t : ℝ) * dist a b)
-  continuous_toFun := (hT.continuous_geod a b).comp (by fun_prop)
-  source' := by simp [hT.geod_zero]
-  target' := by simp [hT.geod_dist]
-
-private theorem segPath_apply (a b : T) (t : unitInterval) :
-    hT.segPath a b t = hT.geod a b ((t : ℝ) * dist a b) :=
-  rfl
-
-private theorem injective_segPath {a b : T} (hab : a ≠ b) :
-    Function.Injective (hT.segPath a b) := by
-  intro t t' h
-  have := hT.dist_geod (unitInterval.coe_mul_mem_Icc t (dist_nonneg (x := a) (y := b)))
-    (unitInterval.coe_mul_mem_Icc t' dist_nonneg)
-  rw [← segPath_apply, ← segPath_apply, h, dist_self] at this
-  exact Subtype.ext
-    (mul_right_cancel₀ (dist_pos.2 hab).ne' (sub_eq_zero.1 (abs_eq_zero.1 this.symm)))
-
-private theorem range_segPath (a b : T) : range (hT.segPath a b) = treeSegment a b := by
-  refine Subset.antisymm ?_ fun x hx => ?_
-  · rintro _ ⟨t, rfl⟩
-    exact hT.geod_mem_treeSegment (unitInterval.coe_mul_mem_Icc t dist_nonneg)
-  · rcases eq_or_ne a b with rfl | hab
-    · rw [treeSegment_self, mem_singleton_iff] at hx
-      exact ⟨0, by simp [hx]⟩
-    have hd : 0 < dist a b := dist_pos.2 hab
-    refine ⟨⟨dist a x / dist a b, div_nonneg dist_nonneg hd.le,
-      (div_le_one hd).2 (dist_le_of_mem_treeSegment hx)⟩, ?_⟩
-    rw [segPath_apply, div_mul_cancel₀ _ hd.ne', hT.geod_dist_of_mem hx]
-
-/-- In a real tree, two distinct points are joined by an injective path whose range is
-`treeSegment a b`. -/
-theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
-    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b :=
-  ⟨hT.segPath a b, hT.injective_segPath hab, hT.range_segPath a b⟩
-
 /-- In a real tree, every injective path from `a` to `b` has range `treeSegment a b`. -/
 theorem range_eq_treeSegment_of_injective {a b : T} (q : Path a b)
     (hq : Function.Injective q) : range q = treeSegment a b := by
   rw [hT.range_eq_of_injective a b q hq _ (hT.iso_spec a b).1 (hT.iso_spec a b).2.1
     (hT.iso_spec a b).2.2]
   exact hT.range_iso a b
+
+/-- In a real tree, two distinct points are joined by an injective path whose range is
+`treeSegment a b`. -/
+theorem exists_path_injective_range_eq {a b : T} (hab : a ≠ b) :
+    ∃ q : Path a b, Function.Injective q ∧ range q = treeSegment a b := by
+  obtain ⟨hf, hf0, hf1⟩ := hT.iso_spec a b
+  have hq := hf.injective_toPath_iff hf0 hf1 |>.2 hab
+  exact ⟨_, hq, hT.range_eq_treeSegment_of_injective _ hq⟩
 
 /-- **Two segments meeting at one point.** In a real tree, if `[[a, c]]` and `[[c, b]]` meet
 only at `c`, then their union is `[[a, b]]`, even if one of the segments is a singleton. -/
