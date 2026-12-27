@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.Modular
 public import Mathlib.NumberTheory.ModularForms.SlashInvariantForms
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.NumberTheory.ModularForms.Basic
 
 /-!
 # Forced zeros at the elliptic points `i` and `ρ`
