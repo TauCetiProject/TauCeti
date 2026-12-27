@@ -57,7 +57,7 @@ theorem existsUnique_interiorAngle_lShape : ∃! j : Fin lShapeSimplePolygon.num
   classical
   have hsum := sum_interiorAngle_ofSimplePolygon lShapeSimplePolygon
   set β := fun j : Fin lShapeSimplePolygon.numVertices =>
-    (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j) with hβ
+    (ofSimplePolygon lShapeSimplePolygon).interiorAngle (lShapeSimplePolygon.toPolygon j)
   have hval (j) : β j = π / 2 + if β j = 3 * π / 2 then π else 0 := by
     split_ifs with h
     · rw [h]

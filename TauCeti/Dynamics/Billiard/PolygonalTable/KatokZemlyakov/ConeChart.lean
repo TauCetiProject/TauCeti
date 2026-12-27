@@ -65,7 +65,7 @@ private theorem coe_wedgeLabel (h : T.IsVertexNhd v u α ρ) (j : ℤ) :
 private noncomputable def wedgePoint (h : T.IsVertexNhd v u α ρ) (j : ℤ) (r t : ℝ) :
     T.KatokZemlyakovSurface :=
   T.mirrorStructure.point (wedgeLabel h j)
-    (T.toCarrier (v + r * (u * Circle.exp (wedgeSign j * (t - j * α)) : Circle)))
+    (T.toCarrier (v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle)))
 
 /-- The point at distance `r` from the vertex reached after turning by the angle `t`. -/
 private noncomputable def turn (h : T.IsVertexNhd v u α ρ) (r t : ℝ) : T.KatokZemlyakovSurface :=
@@ -79,12 +79,12 @@ private theorem abs_sub_floor_le (hα : 0 < α) (t : ℝ) : |t - ⌊t / α + 1 /
   rw [abs_le]
   constructor <;> nlinarith
 
-private theorem abs_wedgeSign_mul (j : ℤ) (x : ℝ) : |(wedgeSign j : ℝ) * x| = |x| := by
-  rcases wedgeSign_eq_or j with h | h <;> simp [h]
+private theorem abs_negOnePow_mul (j : ℤ) (x : ℝ) : |((j.negOnePow : ℤ) : ℝ) * x| = |x| := by
+  rw [abs_mul, ← Int.cast_abs, Int.abs_negOnePow, Int.cast_one, one_mul]
 
-private theorem wedgeSign_mul_wedgeSign_mul (j : ℤ) (x : ℝ) :
-    (wedgeSign j : ℝ) * (wedgeSign j * x) = x := by
-  rw [← mul_assoc, ← Int.cast_mul, wedgeSign_mul_self, Int.cast_one, one_mul]
+private theorem negOnePow_mul_negOnePow_mul (j : ℤ) (x : ℝ) :
+    ((j.negOnePow : ℤ) : ℝ) * ((j.negOnePow : ℤ) * x) = x := by
+  rw [← mul_assoc, ← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one, one_mul]
 
 private theorem point_eq_point_of_mem_isotropy {k k' : T.reflectionGroup} {x : T.carrier}
     (h : T.IsVertexNhd v u α ρ) (hx : (x : ℂ) = v)
@@ -96,9 +96,9 @@ private theorem point_eq_point_of_mem_isotropy {k k' : T.reflectionGroup} {x : T
 
 private theorem coe_toCarrier_wedge (h : T.IsVertexNhd v u α ρ) {r t : ℝ} {j : ℤ}
     (hr : r ∈ Ico 0 ρ) (ht : |t - j * α| ≤ α / 2) :
-    (T.toCarrier (v + r * (u * Circle.exp (wedgeSign j * (t - j * α)) : Circle)) : ℂ) =
-      v + r * (u * Circle.exp (wedgeSign j * (t - j * α)) : Circle) :=
-  coe_toCarrier (h.add_mul_exp_mem_carrier hr (by rwa [abs_wedgeSign_mul]))
+    (T.toCarrier (v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle)) : ℂ) =
+      v + r * (u * Circle.exp ((j.negOnePow : ℤ) * (t - j * α)) : Circle) :=
+  coe_toCarrier (h.add_mul_exp_mem_carrier hr (by rwa [abs_negOnePow_mul]))
 
 /-- At an angle shared by two neighbouring copies the two points agree. -/
 private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexNhd v u α ρ) {r t : ℝ} {i j : ℤ}
@@ -123,16 +123,19 @@ private theorem wedgePoint_eq_wedgePoint (h : T.IsVertexNhd v u α ρ) {r t : �
       refine ⟨1, .inl rfl, by exact_mod_cast h₂, ?_⟩
       push_cast
       nlinarith
-  have hsj : wedgeSign j * δ = 1 ∨ wedgeSign j * δ = -1 := by
-    rcases wedgeSign_eq_or j with h | h <;> rcases hδ with rfl | rfl <;> rw [h] <;> decide
-  have hjj : j + wedgeSign j * (wedgeSign j * δ) = j + δ := by
-    rw [← mul_assoc, wedgeSign_mul_self, one_mul]
-  have hsign : wedgeSign (j + δ) = -wedgeSign j := by
-    rw [← wedgeSign_add_wedgeSign_mul hsj j, hjj]
-  have hangle : (wedgeSign (j + δ) : ℝ) * (t - (j + δ : ℤ) * α) = wedgeSign j * (t - j * α) := by
-    rw [hsign]
+  have hsj : (j.negOnePow : ℤ) * δ = 1 ∨ (j.negOnePow : ℤ) * δ = -1 := by
+    rcases Int.isUnit_iff.1 j.negOnePow.isUnit with h | h <;> rcases hδ with rfl | rfl <;>
+      rw [h] <;> decide
+  have hjj : j + (j.negOnePow : ℤ) * ((j.negOnePow : ℤ) * δ) = j + δ := by
+    rw [← mul_assoc, Int.units_coe_mul_self, one_mul]
+  have hsign : (j + δ).negOnePow = -j.negOnePow := by
+    rw [Int.negOnePow_add, Int.negOnePow_odd δ (by rcases hδ with rfl | rfl <;> decide),
+      mul_neg_one]
+  have hangle : (((j + δ).negOnePow : ℤ) : ℝ) * (t - (j + δ : ℤ) * α) =
+      (j.negOnePow : ℤ) * (t - j * α) := by
+    rw [hsign, Units.val_neg]
     push_cast
-    linear_combination (-2 * (wedgeSign j : ℝ)) * htj
+    linear_combination (-2 * ((j.negOnePow : ℤ) : ℝ)) * htj
   rw [wedgePoint, wedgePoint, hangle]
   have hx := coe_toCarrier_wedge h hr hj
   rcases hr.1.eq_or_lt with rfl | hr0
@@ -170,7 +173,7 @@ private theorem of_turn_eq_point (h : T.IsVertexNhd v u α ρ) {r t : ℝ} (hr :
       Function.comp_apply] at hfix
     have hfix' := (LinearIsometryEquiv.symm_apply_eq (wedgeLabel h j : ℂ ≃ₗᵢ[ℝ] ℂ)).1 hfix
     rw [hfix', coe_wedgeLabel, hcoe, add_sub_cancel_left, wedgeIsometry_apply,
-      wedgeSign_mul_wedgeSign_mul, add_sub_cancel]
+      negOnePow_mul_negOnePow_mul, add_sub_cancel]
 
 /-- Every point near `v` in a copy with label in the isotropy group of `v` is reached by turning. -/
 private theorem exists_turn_eq_point (h : T.IsVertexNhd v u α ρ) {k : T.reflectionGroup}
@@ -180,10 +183,10 @@ private theorem exists_turn_eq_point (h : T.IsVertexNhd v u α ρ) {k : T.reflec
   have hβ := (h.mem_carrier_iff x hx).1 x.property
   have hxv := eq_add_norm_mul_exp_arg v x u
   set β := (((x : ℂ) - v) / u).arg
-  have ht : j * α + wedgeSign j * β - j * α = wedgeSign j * β := by ring
-  refine ⟨j * α + wedgeSign j * β, ?_⟩
+  have ht : j * α + (j.negOnePow : ℤ) * β - j * α = (j.negOnePow : ℤ) * β := by ring
+  refine ⟨j * α + (j.negOnePow : ℤ) * β, ?_⟩
   rw [turn_eq_wedgePoint h (j := j) ⟨norm_nonneg _, by rwa [← mem_ball_iff_norm]⟩
-    (by rwa [ht, abs_wedgeSign_mul]), wedgePoint, ht, wedgeSign_mul_wedgeSign_mul, ← hxv,
+    (by rwa [ht, abs_negOnePow_mul]), wedgePoint, ht, negOnePow_mul_negOnePow_mul, ← hxv,
     toCarrier_coe, Subtype.ext ((coe_wedgeLabel h j).trans hj.symm)]
 
 /-- **Turning around the vertex has period `2π m`**, and otherwise different angles give different
@@ -212,52 +215,53 @@ private theorem turn_eq_turn_iff (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn :
     have hc := coe_toCarrier_wedge h hr ht
     have hc' := coe_toCarrier_wedge h hr' ht'
     -- the angles in the sector agree
-    have hβ : (wedgeSign i : ℝ) * (t - i * α) = wedgeSign i' * (t' - i' * α) := by
+    have hβ : ((i.negOnePow : ℤ) : ℝ) * (t - i * α) = (i'.negOnePow : ℤ) * (t' - i' * α) := by
       have h₁ := arg_add_mul_exp_sub_div v u hr0
-        (h.mem_Ioc_of_abs_le (β := wedgeSign i * (t - i * α)) (by rwa [abs_wedgeSign_mul]))
+        (h.mem_Ioc_of_abs_le (β := (i.negOnePow : ℤ) * (t - i * α)) (by rwa [abs_negOnePow_mul]))
       have h₂ := arg_add_mul_exp_sub_div v u hr0
-        (h.mem_Ioc_of_abs_le (β := wedgeSign i' * (t' - i' * α)) (by rwa [abs_wedgeSign_mul]))
+        (h.mem_Ioc_of_abs_le (β := (i'.negOnePow : ℤ) * (t' - i' * α)) (by rwa [abs_negOnePow_mul]))
       rw [← h₁, ← h₂, ← hc, ← hc', hx]
     -- the case of equal wedge isometries
     have key (hw : wedgeIsometry u α i = wedgeIsometry u α i') :
         ∃ l : ℤ, t' = t + l * (2 * π * m) := by
       obtain ⟨l, hl⟩ := (wedgeIsometry_eq_iff u hn hmn hα).1 hw.symm
       have hi' : i' = i + 2 * (n * l) := by linear_combination hl
-      have hs : wedgeSign i' = wedgeSign i := by
-        rw [hi', wedgeSign_add_of_even i (even_two_mul _)]
+      have hs : i'.negOnePow = i.negOnePow := by
+        rw [hi', Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
       rw [hs] at hβ
-      have hs0 : (wedgeSign i : ℝ) ≠ 0 := by
-        rcases wedgeSign_eq_or i with h | h <;> rw [h] <;> norm_num
+      have hs0 : ((i.negOnePow : ℤ) : ℝ) ≠ 0 := by
+        rcases Int.isUnit_iff.1 i.negOnePow.isUnit with h | h <;> rw [h] <;> norm_num
       have h₃ := mul_left_cancel₀ hs0 hβ
       refine ⟨l, ?_⟩
       rw [hi'] at h₃
       push_cast at h₃
       linear_combination -h₃ + 2 * l * hnα
     rcases lt_or_eq_of_le ht with hlt | hbd
-    · rw [h.isotropy_eq_bot ⟨hr0, hr.2⟩ (by rwa [abs_wedgeSign_mul]) hc, Subgroup.mem_bot,
+    · rw [h.isotropy_eq_bot ⟨hr0, hr.2⟩ (by rwa [abs_negOnePow_mul]) hc, Subgroup.mem_bot,
         inv_mul_eq_one] at hk
       exact key (by rw [← coe_wedgeLabel h, hk, coe_wedgeLabel])
     · obtain ⟨δ, hδ, htδ⟩ : ∃ δ : ℤ, (δ = 1 ∨ δ = -1) ∧ t - i * α = δ * (α / 2) := by
         rcases abs_eq h.half_mem_Ioo.1.le |>.1 hbd with h₂ | h₂
         · exact ⟨1, .inl rfl, by rw [h₂, Int.cast_one, one_mul]⟩
         · exact ⟨-1, .inr rfl, by rw [h₂, Int.cast_neg, Int.cast_one, neg_one_mul]⟩
-      have hsj : wedgeSign i * δ = 1 ∨ wedgeSign i * δ = -1 := by
-        rcases wedgeSign_eq_or i with h | h <;> rcases hδ with rfl | rfl <;> rw [h] <;> decide
+      have hsj : (i.negOnePow : ℤ) * δ = 1 ∨ (i.negOnePow : ℤ) * δ = -1 := by
+        rcases Int.isUnit_iff.1 i.negOnePow.isUnit with h | h <;> rcases hδ with rfl | rfl <;>
+          rw [h] <;> decide
       rw [htδ, ← mul_assoc, ← Int.cast_mul] at hc hk
       rcases (h.mem_isotropy_iff hsj ⟨hr0, hr.2⟩ hc).1 hk with h₁ | h₁
       · rw [inv_mul_eq_one] at h₁
         exact key (by rw [← coe_wedgeLabel h, h₁, coe_wedgeLabel])
       · rw [Subgroup.coe_mul, Subgroup.coe_inv, coe_wedgeLabel, coe_wedgeLabel,
           inv_mul_eq_iff_eq_mul, wedgeIsometry_mul_conjReflection u α hsj, ← mul_assoc,
-          wedgeSign_mul_self, one_mul] at h₁
+          Int.units_coe_mul_self, one_mul] at h₁
         obtain ⟨l, hl⟩ := (wedgeIsometry_eq_iff u hn hmn hα).1 h₁
         have hi' : i' = i + δ + 2 * (n * l) := by linear_combination hl
-        have hs : wedgeSign i' = -wedgeSign i := by
-          rw [hi', wedgeSign_add_of_even _ (even_two_mul _), ← wedgeSign_add_wedgeSign_mul hsj i,
-            ← mul_assoc, wedgeSign_mul_self, one_mul]
-        have hs0 : (wedgeSign i : ℝ) ≠ 0 := by
-          rcases wedgeSign_eq_or i with h | h <;> rw [h] <;> norm_num
-        rw [hs, Int.cast_neg, neg_mul, ← mul_neg] at hβ
+        have hs : i'.negOnePow = -i.negOnePow := by
+          rw [hi', Int.negOnePow_add, Int.negOnePow_two_mul, mul_one, Int.negOnePow_add,
+            Int.negOnePow_odd δ (by rcases hδ with rfl | rfl <;> decide), mul_neg_one]
+        have hs0 : ((i.negOnePow : ℤ) : ℝ) ≠ 0 := by
+          rcases Int.isUnit_iff.1 i.negOnePow.isUnit with h | h <;> rw [h] <;> norm_num
+        rw [hs, Units.val_neg, Int.cast_neg, neg_mul, ← mul_neg] at hβ
         have h₃ := mul_left_cancel₀ hs0 hβ
         refine ⟨l, ?_⟩
         rw [hi'] at h₃
@@ -265,7 +269,6 @@ private theorem turn_eq_turn_iff (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn :
         linear_combination h₃ - 2 * htδ + 2 * l * hnα
   · rintro ⟨rfl, rfl | ⟨l, rfl⟩⟩
     · have ht := abs_sub_floor_le h.mem_Ioo.1 t
-      have ht' := abs_sub_floor_le h.mem_Ioo.1 t'
       have hv := coe_toCarrier_wedge h hr ht
       rw [turn, turn, wedgePoint, wedgePoint]
       simp only [Complex.ofReal_zero, zero_mul, add_zero] at hv ⊢
@@ -277,7 +280,7 @@ private theorem turn_eq_turn_iff (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (hn :
         push_cast
         linear_combination (-2 * (l : ℝ)) * hnα
       rw [turn_eq_wedgePoint h (j := i + 2 * (n * l)) hr (by rwa [he]), wedgePoint, wedgePoint, he,
-        wedgeSign_add_of_even i (even_two_mul _)]
+        Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
       congr 1
       refine Subtype.ext ?_
       rw [coe_wedgeLabel, coe_wedgeLabel, wedgeIsometry_eq_iff u hn hmn hα]
@@ -298,7 +301,7 @@ private theorem continuousOn_turn (h : T.IsVertexNhd v u α ρ) (n : ℕ) {R : �
       refine (T.mirrorStructure.continuous_point _).comp_continuousOn
         (continuousOn_toCarrier.comp (Continuous.continuousOn (by fun_prop)) fun p hp => ?_)
       exact h.add_mul_exp_mem_carrier ⟨hp.1.1, hp.1.2.trans_lt hR⟩
-        (by rw [abs_wedgeSign_mul]; exact hp.2)
+        (by rw [abs_negOnePow_mul]; exact hp.2)
     exact h₁.congr fun p hp => turn_eq_wedgePoint h ⟨hp.1.1, hp.1.2.trans_lt hR⟩ hp.2
   refine ((locallyFinite_of_finite A).continuousOn_iUnion hA hcont).mono fun p hp => ?_
   have hp₂ := abs_sub_floor_le hα p.2
@@ -391,7 +394,7 @@ private theorem continuousOn_coneInv (h : T.IsVertexNhd v u α ρ) {m n : ℕ} (
       fun p hp => ⟨pow_div_mem_Icc hm hp.1, ?_⟩
     have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
     rw [hnα]
-    exact ⟨by nlinarith [hp.2.1], by nlinarith [hp.2.2]⟩
+    exact ⟨by nlinarith [hm0, hp.2.1], by nlinarith [hm0, hp.2.2]⟩
   refine continuousOn_iff_isClosed.2 fun C hC =>
     ⟨(fun p : ℝ × ℝ => (p.1 : ℂ) * Circle.exp p.2) ''
       (K ∩ (fun p : ℝ × ℝ => turn h (p.1 ^ m / m) (m * p.2)) ⁻¹' C), ?_, ?_⟩

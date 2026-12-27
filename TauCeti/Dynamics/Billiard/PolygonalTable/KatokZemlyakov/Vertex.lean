@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.KatokZemlyakov
+import TauCeti.Analysis.Complex.Angle
 import TauCeti.Dynamics.Billiard.PolygonalTable.Unfolding
 import TauCeti.Topology.Algebra.Module.AddSMul
 
@@ -59,39 +61,6 @@ namespace TauCeti.PolygonalTable
 
 /-! ### The wedge isometries -/
 
-/-- The sign `1` for even and `-1` for odd `j`. -/
-def wedgeSign (j : ℤ) : ℤ :=
-  if Even j then 1 else -1
-
-theorem wedgeSign_of_even {j : ℤ} (hj : Even j) : wedgeSign j = 1 := ite_eq_left hj
-
-theorem wedgeSign_of_not_even {j : ℤ} (hj : ¬ Even j) : wedgeSign j = -1 := ite_eq_right hj
-
-/-- The sign is `1` or `-1`. -/
-theorem wedgeSign_eq_or (j : ℤ) : wedgeSign j = 1 ∨ wedgeSign j = -1 := by
-  by_cases h : Even j
-  · exact .inl (wedgeSign_of_even h)
-  · exact .inr (wedgeSign_of_not_even h)
-
-/-- The square of the sign is `1`. -/
-@[simp]
-theorem wedgeSign_mul_self (j : ℤ) : wedgeSign j * wedgeSign j = 1 := by
-  rcases wedgeSign_eq_or j with h | h <;> rw [h] <;> rfl
-
-/-- The sign has period `2`. -/
-theorem wedgeSign_add_of_even {i : ℤ} (j : ℤ) (hi : Even i) :
-    wedgeSign (j + i) = wedgeSign j := by
-  simp only [wedgeSign, Int.even_add, hi, iff_true]
-
-/-- Neighbouring integers have opposite signs. -/
-theorem wedgeSign_add_wedgeSign_mul {ε : ℤ} (hε : ε = 1 ∨ ε = -1) (j : ℤ) :
-    wedgeSign (j + wedgeSign j * ε) = -wedgeSign j := by
-  have hodd : ¬ Even (wedgeSign j * ε) := by
-    rcases wedgeSign_eq_or j with h | h <;> rcases hε with rfl | rfl <;> rw [h] <;> decide
-  by_cases h : Even j
-  · rw [wedgeSign_of_not_even (by simp [Int.even_add, h, hodd]), wedgeSign_of_even h]
-  · rw [wedgeSign_of_even (by simp [Int.even_add, h, hodd]), wedgeSign_of_not_even h, neg_neg]
-
 /-- The **wedge isometry** `w_j` of the sector with bisector `u` and opening `α`: the rotation by
 `j α` for even `j` and `z ↦ u² e^{ijα} conj z` for odd `j`. The sectors `w_j S`, `j = 0, 1, 2, …`,
 are obtained from the sector `S` by successive reflection in the sides. -/
@@ -112,17 +81,20 @@ theorem wedgeIsometry_zero (u : Circle) (α : ℝ) : wedgeIsometry u α 0 = 1 :=
 angle `jα + β` for even and `jα - β` for odd `j`. -/
 theorem wedgeIsometry_apply (u : Circle) (α : ℝ) (j : ℤ) (r β : ℝ) :
     wedgeIsometry u α j (r * (u * Circle.exp β : Circle)) =
-      r * (u * Circle.exp (j * α + wedgeSign j * β) : Circle) := by
+      r * (u * Circle.exp (j * α + (j.negOnePow : ℤ) * β) : Circle) := by
   by_cases hj : Even j
-  · rw [wedgeIsometry_of_even u α hj, wedgeSign_of_even hj, rotation_apply, Int.cast_one, one_mul,
+  · rw [wedgeIsometry_of_even u α hj, Int.negOnePow_even j hj, rotation_apply,
+      Units.val_one, Int.cast_one, one_mul,
       Circle.exp_add]
     push_cast
     ring
-  · rw [wedgeIsometry_of_not_even u α hj, wedgeSign_of_not_even hj, Complex.conjReflection_apply,
+  · rw [wedgeIsometry_of_not_even u α hj,
+      Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj), Complex.conjReflection_apply,
       map_mul (starRingEnd ℂ), Complex.conj_ofReal, ← Circle.coe_inv_eq_conj, mul_left_comm,
       ← Circle.coe_mul]
     congr 2
-    rw [Circle.exp_add, Int.cast_neg, Int.cast_one, neg_one_mul, Circle.exp_neg, mul_inv, pow_two]
+    rw [Circle.exp_add, Units.val_neg, Units.val_one, Int.cast_neg, Int.cast_one, neg_one_mul,
+      Circle.exp_neg, mul_inv, pow_two]
     calc u * u * Circle.exp (j * α) * (u⁻¹ * (Circle.exp β)⁻¹)
         = (u * u⁻¹) * (u * (Circle.exp (j * α) * (Circle.exp β)⁻¹)) := by ac_rfl
       _ = _ := by rw [mul_inv_cancel, one_mul]
@@ -131,21 +103,20 @@ theorem wedgeIsometry_apply (u : Circle) (α : ℝ) (j : ℤ) (r β : ℝ) :
 to one of its two neighbours. -/
 theorem wedgeIsometry_mul_conjReflection (u : Circle) (α : ℝ) {ε : ℤ} (hε : ε = 1 ∨ ε = -1)
     (j : ℤ) : wedgeIsometry u α j * conjReflection (u ^ 2 * Circle.exp (ε * α)) =
-      wedgeIsometry u α (j + wedgeSign j * ε) := by
-  have hsign := wedgeSign_add_wedgeSign_mul hε j
+      wedgeIsometry u α (j + j.negOnePow * ε) := by
+  have hne : ¬ Even ((j.negOnePow : ℤ) * ε) := by
+    rcases Int.isUnit_iff.1 j.negOnePow.isUnit with h | h <;> rcases hε with rfl | rfl <;>
+      rw [h] <;> decide
   by_cases hj : Even j
-  · have hj' : ¬ Even (j + wedgeSign j * ε) := fun h => by
-      rw [wedgeSign_of_even h, wedgeSign_of_even hj] at hsign
-      exact absurd hsign (by decide)
-    rw [wedgeIsometry_of_even u α hj, wedgeIsometry_of_not_even u α hj', wedgeSign_of_even hj,
-      Complex.rotation_mul_conjReflection, one_mul, Int.cast_add, add_mul, Circle.exp_add]
+  · have hj' : ¬ Even (j + j.negOnePow * ε) := fun h => hne ((Int.even_add.1 h).1 hj)
+    rw [wedgeIsometry_of_even u α hj, wedgeIsometry_of_not_even u α hj',
+      Int.negOnePow_even j hj, Units.val_one, Complex.rotation_mul_conjReflection, one_mul,
+      Int.cast_add, add_mul, Circle.exp_add]
     congr 1
     ac_rfl
-  · have hj' : Even (j + wedgeSign j * ε) := by
-      by_contra h
-      rw [wedgeSign_of_not_even h, wedgeSign_of_not_even hj] at hsign
-      exact absurd hsign (by decide)
-    rw [wedgeIsometry_of_not_even u α hj, wedgeIsometry_of_even u α hj', wedgeSign_of_not_even hj,
+  · have hj' : Even (j + j.negOnePow * ε) := Int.even_add.2 (iff_of_false hj hne)
+    rw [wedgeIsometry_of_not_even u α hj, wedgeIsometry_of_even u α hj',
+      Int.negOnePow_odd j (Int.not_even_iff_odd.1 hj), Units.val_neg, Units.val_one,
       Complex.conjReflection_mul_conjReflection, neg_one_mul, Int.cast_add, Int.cast_neg, add_mul,
       neg_mul, Circle.exp_add, Circle.exp_neg]
     congr 1
@@ -206,11 +177,7 @@ theorem wedgeIsometry_eq_iff (u : Circle) {α : ℝ} {m n : ℕ} (hn : n ≠ 0) 
 with respect to the direction `u`. -/
 theorem eq_add_norm_mul_exp_arg (v z : ℂ) (u : Circle) :
     z = v + ‖z - v‖ * (u * Circle.exp ((z - v) / u).arg : Circle) := by
-  have h : (‖(z - v) / u‖ : ℂ) * Circle.exp ((z - v) / u).arg = (z - v) / u := by
-    rw [Circle.coe_exp]
-    exact Complex.norm_mul_exp_arg_mul_I _
-  rw [norm_div, Circle.norm_coe, div_one] at h
-  rw [Circle.coe_mul, mul_left_comm, h, mul_div_cancel₀ _ u.coe_ne_zero, add_sub_cancel]
+  rw [Circle.coe_mul, Circle.coe_exp, Complex.norm_mul_mul_exp_arg_div_mul_I, add_sub_cancel]
 
 /-- The angle of the point with polar coordinates `r > 0` and `β ∈ (-π, π]` is `β`. -/
 theorem arg_add_mul_exp_sub_div (v : ℂ) (u : Circle) {r β : ℝ} (hr : 0 < r)
@@ -479,18 +446,19 @@ theorem exists_mem_isotropy_eq_wedgeIsometry (h : T.IsVertexNhd v u α ρ) (j : 
       (hj : ∃ k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩,
         (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α j) :
       ∃ k ∈ T.mirrorStructure.isotropy ⟨v, h.mem_carrier⟩,
-        (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α (j + wedgeSign j * ε) := by
+        (k : ℂ ≃ₗᵢ[ℝ] ℂ) = wedgeIsometry u α (j + j.negOnePow * ε) := by
     obtain ⟨k, hk, he⟩ := hj
     obtain ⟨k', hk', he'⟩ := h.exists_mem_isotropy_eq_conjReflection hε
     exact ⟨k * k', mul_mem hk hk', by
       rw [Subgroup.coe_mul, he, he', wedgeIsometry_mul_conjReflection u α hε]⟩
   induction j with
   | zero => exact ⟨1, one_mem _, by rw [wedgeIsometry_zero, Subgroup.coe_one]⟩
-  | succ i ih => simpa using step (wedgeSign_eq_or i) ih
+  | succ i ih =>
+    have := step (Int.isUnit_iff.1 (i : ℤ).negOnePow.isUnit) ih
+    rwa [Int.units_coe_mul_self] at this
   | pred i ih =>
-    have := step (ε := -wedgeSign (-i)) (by
-      rcases wedgeSign_eq_or (-i) with h | h <;> rw [h] <;> decide) ih
-    simpa [mul_neg, ← sub_eq_add_neg] using this
+    have := step (Int.isUnit_iff.1 (-(-i : ℤ).negOnePow).isUnit) ih
+    rwa [Units.val_neg, mul_neg, Int.units_coe_mul_self, ← sub_eq_add_neg] at this
 
 /-- **The isotropy group of a vertex consists of the wedge isometries.** -/
 theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexNhd v u α ρ)
@@ -502,13 +470,13 @@ theorem mem_isotropy_iff_exists_wedgeIsometry (h : T.IsVertexNhd v u α ρ)
       fun t => mem_mirror_mirrorStructure] at hk
     induction hk using Subgroup.closure_induction_right with
     | one => exact ⟨0, by rw [wedgeIsometry_zero, Subgroup.coe_one]⟩
-    | mul_right k hk y hy ih =>
+    | mul_right k _ y hy ih =>
       obtain ⟨t, ht, rfl⟩ := hy
       obtain ⟨j, hj⟩ := ih
       obtain ⟨ε, hε, he⟩ := h.exists_sideReflection_eq ht
       exact ⟨_, by rw [Subgroup.coe_mul, hj, coe_reflection_mirrorStructure, he,
         wedgeIsometry_mul_conjReflection u α hε]⟩
-    | mul_inv_cancel k hk y hy ih =>
+    | mul_inv_cancel k _ y hy ih =>
       obtain ⟨t, ht, rfl⟩ := hy
       obtain ⟨j, hj⟩ := ih
       obtain ⟨ε, hε, he⟩ := h.exists_sideReflection_eq ht

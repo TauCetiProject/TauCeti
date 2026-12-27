@@ -267,7 +267,7 @@ theorem exists_isSideNhd_ball {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior 
     ∃ r > 0, IsSideNhd s (ball p r) := by
   have hps := T.sideInterior_subset_side s hp
   obtain ⟨r₁, hr₁, hf⟩ := T.exists_ball_inter_frontier_subset_side hp
-  obtain ⟨r₂, hr₂, ε, hε, hh⟩ := exists_halfDisc hp
+  obtain ⟨r₂, hr₂, ε, -, hh⟩ := exists_halfDisc hp
   have hv : T.vertexSetᶜ ∈ 𝓝 p := T.finite_vertexSet.isClosed.isOpen_compl.mem_nhds
     fun h => Set.disjoint_left.1 (T.disjoint_sideInterior_vertexSet s) hp h
   obtain ⟨r₃, hr₃, hv⟩ := Metric.mem_nhds_iff.1 hv
@@ -504,7 +504,7 @@ noncomputable def sideChart (g : T.reflectionGroup) (hW : IsSideNhd s W) :
     · refine .inr ⟨⟨_, h⟩, ?_, (sideInv_of_reflection_mem hW hw h).symm⟩
       rwa [sideLineReflection_sideLineReflection]
   left_inv' := by
-    rintro _ (⟨x, hx, rfl⟩ | ⟨x, hx, rfl⟩)
+    rintro _ (⟨x, -, rfl⟩ | ⟨x, hx, rfl⟩)
     · rw [sideFun_point, LinearIsometryEquiv.symm_apply_apply, sideInv_of_mem x.property]
     · have hx' : sideLineReflection s (sideLineReflection s x) ∈ T.carrier := by
         rw [sideLineReflection_sideLineReflection]

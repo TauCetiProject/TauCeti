@@ -38,7 +38,7 @@ namespace TauCeti.PolygonalTable
 /-- Adding a null set does not change the measure. -/
 private theorem measure_union_of_null {X : Type*} [MeasurableSpace X] {μ : Measure X} {A B : Set X}
     (hB : μ B = 0) : μ (A ∪ B) = μ A :=
-  le_antisymm ((measure_union_le A B).trans (by rw [hB, add_zero])) (measure_mono subset_union_left)
+  measure_congr (union_ae_eq_left_of_ae_eq_empty (ae_eq_empty.2 hB))
 
 /-- The area of a set in the plane does not change under the reflection group. -/
 private theorem volume_image_reflectionGroup {T : PolygonalTable} (g : T.reflectionGroup)
@@ -167,7 +167,7 @@ theorem area_translationSurface_univ :
             measure_mono (by rw [← closure_eq_interior_union_frontier]; exact subset_closure)
         _ = volume (interior T.carrier) := measure_union_of_null T.volume_frontier_carrier
     · ext z
-      exact ⟨fun ⟨x, hx, hxz⟩ => hxz ▸ hx, fun hz => ⟨⟨z, interior_subset hz⟩, hz, rfl⟩⟩
+      exact ⟨fun ⟨_, hx, hxz⟩ => hxz ▸ hx, fun hz => ⟨⟨z, interior_subset hz⟩, hz, rfl⟩⟩
   rw [hcover, measure_union_of_null T.area_translationSurface_setOf_mem_frontier,
     measure_iUnion hdisj fun g => (interiorChart g).open_source.measurableSet]
   simp only [hcopy, tsum_fintype, Finset.sum_const, nsmul_eq_mul, Finset.card_univ,
