@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Basic
+public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.CategoryTheory.Preadditive.Compact.Basic
 public import TauCeti.CategoryTheory.Triangulated.LocalizingClosure
 public import TauCeti.RepresentationTheory.Smooth.Grothendieck
+public import TauCeti.RepresentationTheory.Smooth.Invariants
 public import TauCeti.Topology.Algebra.Group.Profinite.UnitProOrder
+import Mathlib.CategoryTheory.Generator.Preadditive
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Compact
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 import TauCeti.RepresentationTheory.Smooth.Invariants.Coproducts
 import TauCeti.RepresentationTheory.Smooth.Projective
@@ -31,6 +34,9 @@ compact generators of the unbounded derived category of smooth representations.
 * `TauCeti.SmoothRep.isCompactForCoproducts_singleFunctor_ofMulAction_quotient`: if `U` is compact
   of invertible pro-order in `A`, then `A[G ⧸ U]`, placed in any degree, is compact in the derived
   category.
+* `TauCeti.SmoothRep.isZero_iff_forall_isZero_invariantsFunctor_obj_homologyFunctor_obj`: if each
+  open subgroup contains a member of `𝒦`, then an object of the derived category is zero exactly
+  when the `K`-invariants of all its cohomology objects vanish for all `K ∈ 𝒦`.
 * `TauCeti.SmoothRep.localizingClosure_ofMulAction_quotient_eq_top`: for `𝒦` as above, the
   representations `A[G ⧸ K]` generate the derived category as a localizing subcategory.
 * `TauCeti.SmoothRep.isCompactForCoproducts_iff_triangEnvelope_ofMulAction_quotient`: for `𝒦` as
@@ -94,6 +100,27 @@ theorem isCompactForCoproducts_singleFunctor_ofMulAction_quotient (U : OpenSubgr
     (isCompactForCoproducts_ofMulAction_quotient A U) n
 
 variable {A}
+
+/-- **Invariants detect zero objects.** Let `𝒦` be a class of open subgroups of `G` such that each
+open subgroup contains a member of `𝒦`. An object `E` of the unbounded derived category of smooth
+representations is zero if and only if the `K`-invariants of every cohomology object of `E` vanish
+for all `K ∈ 𝒦`. Compactness and invertible pro-order of the members of `𝒦` are not needed. -/
+theorem isZero_iff_forall_isZero_invariantsFunctor_obj_homologyFunctor_obj
+    (h𝒦 : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U)
+    (E : DerivedCategory (SmoothRep.{max u v} A G)) :
+    IsZero E ↔ ∀ K ∈ 𝒦, ∀ n : ℤ, IsZero ((invariantsFunctor A (K : Subgroup G)).obj
+      ((homologyFunctor (SmoothRep.{max u v} A G) n).obj E)) := by
+  refine ⟨fun hE K _ n ↦ Functor.map_isZero _ (Functor.map_isZero _ hE), fun hE ↦ ?_⟩
+  refine (isZero_iff_forall_isZero_homologyFunctor_obj E).2 fun n ↦ (IsZero.iff_id_eq_zero _).2 ?_
+  refine (Preadditive.isSeparating_iff _).1 (isSeparating_ofMulAction_quotient A h𝒦) _
+    fun X hX g ↦ ?_
+  obtain ⟨K⟩ := hX
+  -- A morphism `A[G ⧸ K] ⟶ Hⁿ(E)` is a `K`-invariant vector of `Hⁿ(E)`.
+  have := ModuleCat.subsingleton_of_isZero
+    ((hE K K.property n).of_iso ((linearCoyonedaObjIsoInvariantsFunctor A K.val).app _))
+  rw [Category.comp_id]
+  -- The carrier of the coyoneda module is by definition the type of these morphisms.
+  exact this.elim g 0
 
 /-- **Compact generation.** Let `𝒦` be a class of compact open subgroups of invertible pro-order in
 `A` such that each open subgroup of `G` contains a member of `𝒦`. The representations `A[G ⧸ K]` for
