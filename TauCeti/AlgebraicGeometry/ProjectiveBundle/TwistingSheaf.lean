@@ -214,11 +214,10 @@ theorem isRelativelyAmple_pullback_twistingSheaf {Y : Scheme.{u}} (g : Y ⟶ pro
     [IsAffineHom g] [QuasiCompact (g ≫ projection S E)] {n : ℤ} (hn : 0 < n) :
     (LineBundleClass.pullback g (LineBundleClass.mk (twistingSheaf S E n))).IsRelativelyAmple
       (g ≫ projection S E) :=
-  -- `Sym E` is generated in degree one, and the projection is that of its relative `Proj`.
+  -- The projection of `P(E)` is that of the relative `Proj` of `Sym E`.
   (@CommMon.isRelativelyAmple_pullback_relativeProjTwistingSheaf_iff_of_iSup_eq_top _ _ _
-    (fun U hU ↦ Proj.iSup_basicOpen_eq_top_of_adjoin_eq_top _ (CommMon.isGeneratedInDegreeOne_iff.mp
-      (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) U hU))
-    _ g ‹IsAffineHom g› _ hn).mpr ‹QuasiCompact (g ≫ projection S E)›
+    (iSup_basicOpen_symAlg_eq_top S E) _ g ‹IsAffineHom g› _ hn).mpr
+    ‹QuasiCompact (g ≫ projection S E)›
 
 /-- **The positive twists of a projective bundle quasi-compact over the base are relatively
 ample.** If the projection `P(E) ⟶ S` is quasi-compact, for instance if `E` is of finite type, and

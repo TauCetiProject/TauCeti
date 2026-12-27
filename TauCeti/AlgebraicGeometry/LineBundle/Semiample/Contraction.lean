@@ -168,6 +168,7 @@ theorem isRelativelyAmple_contractionClass [QuasiCompact (L.contractionToBase f 
     (L.contractionClass f hL).IsRelativelyAmple (L.contractionToBase f hL) := by
   rename_i h
   rw [contractionToBase_def] at h ⊢
+  rw [contractionClass_def]
   exact projectiveBundle.isRelativelyAmple_pullback_twistingSheaf S _ _ one_pos
 
 /-- The morphism `c : X ⟶ Q` is quasi-compact. -/
