@@ -57,6 +57,8 @@ curvature of the potential `a`.
 * `unitSectionConnectionForm_apply`: evaluation by the adjoint action and Maurer–Cartan form.
 * `isConnectionForm_unitSectionConnectionForm`: the construction gives a connection form.
 * `mpullback_unitSection_unitSectionConnectionForm`: the unit section recovers the potential.
+* `mpullback_unitSection_trivialConnectionForm`: the trivial connection has zero potential along the
+  unit section.
 * `IsConnectionForm.eq_unitSectionConnectionForm_mpullback_unitSection`: the potential determines
   the connection.
 * `mpullback_unitSection_gaugeCurvature_unitSectionConnectionForm`: the unit section pulls
@@ -77,7 +79,7 @@ open Bundle Manifold MulOpposite
 open TauCeti.ManifoldTotalSpace
   (contMDiff_trivialFiberCoord contMDiff_unitSection homeomorph_proj_trivialFiberCoord proj
     trivialFiberCoord
-    trivialFiberCoord_homeomorph unitSection)
+    trivialFiberCoord_homeomorph trivialFiberCoord_unitSection unitSection)
 open scoped ContDiff Manifold
 
 namespace TauCeti.PrincipalBundle
@@ -212,6 +214,18 @@ theorem mpullback_unitSection_unitSectionConnectionForm (a : SmoothForm IB B EG 
     SmoothForm.mpullback (unitSection B G) (contMDiff_unitSection (IB := IB) (IF := IG))
       (unitSectionConnectionForm IG G a) = a :=
   mpullback_sectionConnectionForm (contMDiff_unitSection (IB := IB) (IF := IG)) a
+
+/-- The potential of the trivial connection along the unit section vanishes. -/
+@[simp]
+theorem mpullback_unitSection_trivialConnectionForm :
+    SmoothForm.mpullback (unitSection B G) (contMDiff_unitSection (IB := IB) (IF := IG))
+      (trivialConnectionForm B G IB IG) = 0 := by
+  have hc : trivialFiberCoord B G ∘ unitSection B G = fun _ ↦ (1 : G) :=
+    funext trivialFiberCoord_unitSection
+  rw [trivialConnectionForm_def, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_congr _ contMDiff_const hc]
+  exact Subtype.ext (by
+    rw [SmoothForm.coe_mpullback, mpullback_const one_ne_zero, ZeroMemClass.coe_zero])
 
 /-- **Every connection form on `Bundle.Trivial B G` is determined by its local potential along the
 unit section**: `A = unitSectionConnectionForm IG G (s₁^* A)`. -/

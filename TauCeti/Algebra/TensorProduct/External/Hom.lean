@@ -41,7 +41,7 @@ local notation "ιA" => LinearMap.restrictScalarsₗ k A M P k
 local notation "ιB" => LinearMap.restrictScalarsₗ k B N Q k
 
 /-- Tensor products of module maps intertwine the external actions even for arbitrary sources. -/
-theorem homTensorHomMap_map_restrictScalars_apply_smul
+theorem _root_.TensorProduct.homTensorHomMap_map_restrictScalars_apply_smul
     (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (c : C) (x : M ⊗[k] N) :
     homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) (c • x) =
       c • homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := by
@@ -53,8 +53,9 @@ end Semiring
 
 /-- An intertwiner into a tensor product with a trivial second action is a finite
 sum of intertwiners tensored with vectors, for a finitely generated source. -/
-theorem exists_rTensor_apply_of_finite {k A M P Y : Type*} [Field k] [Ring A] [Algebra k A]
-    [AddCommGroup M] [Module k M] [Module A M] [IsScalarTower k A M]
+theorem _root_.LinearMap.exists_rTensor_apply_of_finite {k A M P Y : Type*}
+    [Field k] [Ring A] [Algebra k A]
+    [AddCommGroup M] [Module k M] [Module A M]
     [AddCommGroup P] [Module k P] [Module A P] [IsScalarTower k A P]
     [AddCommGroup Y] [Module k Y] [Module.Finite A M]
     (u : M →ₗ[k] P ⊗[k] Y)
@@ -127,11 +128,12 @@ private theorem ext_rTensor_apply {Y : Type*} [AddCommGroup Y] [Module k Y]
 variable [Module.Finite A M] [Module.Finite B N]
 
 omit [Module.Finite A M] in
-private theorem liftRight (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) (m : M) :
+private theorem _root_.LinearMap.liftExternalRight
+    (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) (m : M) :
     ∃ t : P ⊗[k] (N →ₗ[B] Q), ∀ n : N, (evB n).lTensor P t = u (m ⊗ₜ[k] n) := by
   let v := (TensorProduct.comm k P Q).toLinearMap ∘ₗ u.restrictScalars k ∘ₗ
     TensorProduct.mk k M N m
-  obtain ⟨t, ht⟩ := exists_rTensor_apply_of_finite (A := B) v (by
+  obtain ⟨t, ht⟩ := LinearMap.exists_rTensor_apply_of_finite (A := B) v (by
     intro b n
     have h := u.map_smul ((1 : A) ⊗ₜ[k] b) (m ⊗ₜ[k] n)
     rw [tmul_smul_tmul, one_smul] at h
@@ -143,10 +145,10 @@ private theorem liftRight (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) (m : M) :
   rw [LinearMap.lTensor_comm, ht]
   exact (TensorProduct.comm k P Q).symm_apply_apply _
 
-private theorem liftBoth (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) :
+private theorem _root_.LinearMap.liftExternalBoth (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) :
     ∃ t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q), ∀ (m : M) (n : N),
       (evB n).lTensor P ((evA m).rTensor _ t) = u (m ⊗ₜ[k] n) := by
-  choose v hv using liftRight u
+  choose v hv using u.liftExternalRight
   let w : M →ₗ[k] P ⊗[k] (N →ₗ[B] Q) :=
     { toFun := v
       map_add' := fun x y ↦ ext_lTensor_apply fun n ↦ by
@@ -154,7 +156,7 @@ private theorem liftBoth (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) :
       map_smul' := fun r x ↦ ext_lTensor_apply fun n ↦ by
         rw [RingHom.id_apply, map_smul, hv, hv, ← LinearMap.restrictScalars_apply k u,
           ← smul_tmul', map_smul, LinearMap.restrictScalars_apply] }
-  obtain ⟨t, ht⟩ := exists_rTensor_apply_of_finite (A := A) w (by
+  obtain ⟨t, ht⟩ := LinearMap.exists_rTensor_apply_of_finite (A := A) w (by
     intro a m
     apply ext_lTensor_apply
     intro n
@@ -167,7 +169,8 @@ private theorem liftBoth (u : M ⊗[k] N →ₗ[C] P ⊗[k] Q) :
   exact ⟨t, fun m n ↦ by rw [ht]; exact hv m n⟩
 
 omit [Module.Finite A M] [Module.Finite B N] in
-private theorem homTensorHomMap_apply_eq (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (m : M) (n : N) :
+private theorem _root_.TensorProduct.homTensorHomMap_apply_eq
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (m : M) (n : N) :
     homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) (m ⊗ₜ[k] n) =
       (evB n).lTensor P ((evA m).rTensor _ t) := by
   induction t using TensorProduct.inductionOn with
@@ -194,12 +197,14 @@ def homEquiv : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q) ≃ₗ[k] (M ⊗[k] N →�
       rw [← homTensorHomMap_apply_eq, ← homTensorHomMap_apply_eq]
       exact DFunLike.congr_fun h (m ⊗ₜ[k] n)
     · intro u
-      obtain ⟨t, ht⟩ := liftBoth u
+      obtain ⟨t, ht⟩ := u.liftExternalBoth
       refine ⟨t, LinearMap.restrictScalars_injective k (TensorProduct.ext' fun m n ↦ ?_)⟩
       exact (homTensorHomMap_apply_eq t m n).trans (ht m n)
 
+variable {k A B M N P Q} in
 /-- On arbitrary tensors the comparison is the usual tensor of maps after restricting scalars. -/
-theorem homEquiv_apply (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (x : M ⊗[k] N) :
+theorem _root_.TensorProduct.externalHomEquiv_apply
+    (t : (M →ₗ[A] P) ⊗[k] (N →ₗ[B] Q)) (x : M ⊗[k] N) :
     homEquiv k A B M N P Q t x =
       homTensorHomMap (.id k) M N P Q (TensorProduct.map ιA ιB t) x := (rfl)
 
@@ -222,8 +227,10 @@ def endAlgEquiv : (Module.End A M) ⊗[k] (Module.End B N) ≃ₐ[k] Module.End 
       exact TensorProduct.ext' fun m n ↦ by
         simp only [LinearMap.restrictScalars_apply, one_apply_eq_self, homEquiv_tmul_apply])
 
+variable {k A B M N} in
 /-- The algebra comparison specializes the Hom comparison. -/
-theorem endAlgEquiv_apply (t : Module.End A M ⊗[k] Module.End B N) :
+theorem _root_.TensorProduct.externalEndAlgEquiv_apply
+    (t : Module.End A M ⊗[k] Module.End B N) :
     endAlgEquiv k A B M N t = homEquiv k A B M N M N t := (rfl)
 
 /-- Evaluation of the endomorphism algebra comparison on pure tensors. -/

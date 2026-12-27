@@ -206,6 +206,34 @@ theorem range_elementaryComparison :
   obtain ⟨g, rfl⟩ := D.steinbergLiftElementary_surjective y
   exact ⟨g, (elementaryComparison_steinbergLift E h g).symm.trans hy⟩
 
+open Multiplicative in
+/-- Comparison intertwines elementary endomorphisms that act by the same map on roots
+and the same parameter functions on their root subgroups. -/
+theorem elementaryComparison_apply_of_rootSubgroupPoints
+    (π : Fin t.numRoots → Fin t.numRoots) (f : Fin t.numRoots → K → K)
+    {τ : D.elementarySubgroup K →* D.elementarySubgroup K}
+    {υ : E.elementarySubgroup K →* E.elementarySubgroup K}
+    (hτ : ∀ γ u, τ ⟨D.rootSubgroupPoints γ K (ofAdd u),
+        D.rootSubgroupPoints_mem_elementarySubgroup K γ _⟩ =
+      ⟨D.rootSubgroupPoints (π γ) K (ofAdd (f γ u)),
+        D.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩)
+    (hυ : ∀ γ u, υ ⟨E.rootSubgroupPoints γ K (ofAdd u),
+        E.rootSubgroupPoints_mem_elementarySubgroup K γ _⟩ =
+      ⟨E.rootSubgroupPoints (π γ) K (ofAdd (f γ u)),
+        E.rootSubgroupPoints_mem_elementarySubgroup K _ _⟩)
+    (g : D.elementarySubgroup K) :
+    elementaryComparison K E h (τ g) =
+      υ ⟨elementaryComparison K E h g, (range_elementaryComparison E h).le ⟨g, rfl⟩⟩ := by
+  let c : D.elementarySubgroup K →* E.elementarySubgroup K :=
+    (elementaryComparison K E h).codRestrict _ fun g => (range_elementaryComparison E h).le ⟨g, rfl⟩
+  have hc : (elementaryComparison K E h).comp τ =
+      (E.elementarySubgroup K).subtype.comp (υ.comp c) := by
+    refine D.elementarySubgroup_hom_ext K (fun i u => ?_) (fun i u => ?_) <;>
+    · rw [← ofAdd_toAdd u]
+      simp only [MonoidHom.comp_apply, hτ, hυ, elementaryComparison_rootSubgroupPoints,
+        c, MonoidHom.codRestrict_apply, Subgroup.coe_subtype]
+  exact DFunLike.congr_fun hc g
+
 /-- **The kernel of the comparison is central** in `E'_D(K)`. -/
 theorem ker_elementaryComparison_le_center :
     (elementaryComparison K E h).ker ≤ Subgroup.center (D.elementarySubgroup K) := by

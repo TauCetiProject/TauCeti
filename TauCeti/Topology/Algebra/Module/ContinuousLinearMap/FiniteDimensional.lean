@@ -37,6 +37,9 @@ Mathlib's `ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap` and
 * `LinearMap.toContinuousLinearMap_restrict_pow_apply`: over a complete field, the powers of the
   continuous linear map induced by the restriction of `T` to an invariant subspace act as the
   powers of `T`.
+* `ContinuousLinearMap.exists_rightInverse_mem_of_surjOn`: a continuous linear map that maps a
+  subspace onto a finite-dimensional target has a continuous right inverse with values in the
+  subspace.
 -/
 
 public section
@@ -94,6 +97,21 @@ theorem isUnit_smul_one_sub {T : V →L[𝕜] V} {c : 𝕜} (h : ∀ v, T v = c 
     ((LinearMap.isUnit_iff_ker_eq_bot _).2 (LinearMap.ker_eq_bot'.2 fun v hv ↦ h v ?_))
   have hv' : c • v - T v = 0 := by simpa using hv
   exact (sub_eq_zero.1 hv').symm
+
+/-- A continuous linear map that maps a subspace onto its finite-dimensional target has a continuous
+linear right inverse with values in the subspace. -/
+theorem exists_rightInverse_mem_of_surjOn {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [CompleteSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul 𝕜 E] [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+    [IsTopologicalAddGroup F] [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
+    {D : E →L[𝕜] F} {T : Submodule 𝕜 E} (hD : Set.SurjOn D T Set.univ) :
+    ∃ P : F →L[𝕜] E, Function.RightInverse P D ∧ ∀ w, P w ∈ T := by
+  have hsurj : Function.Surjective (D.comp T.subtypeL) := fun w ↦ by
+    obtain ⟨v, hv, rfl⟩ := hD (Set.mem_univ w)
+    exact ⟨⟨v, hv⟩, rfl⟩
+  obtain ⟨g, hg⟩ :=
+    (D.comp T.subtypeL).exists_rightInverse_of_surjective (LinearMap.range_eq_top.2 hsurj)
+  exact ⟨T.subtypeL.comp g, fun w ↦ congr($hg w), fun w ↦ (g w).property⟩
 
 end ContinuousLinearMap
 
