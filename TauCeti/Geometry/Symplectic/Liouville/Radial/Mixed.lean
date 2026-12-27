@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.ProductStop
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Mixed directions in a radial product stop
@@ -26,24 +26,6 @@ namespace TauCeti.Radial
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-private theorem recoverRadius {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : max a b = 1) :
-    Real.exp (min (Real.log a - Real.log b) 0) = a := by
-  rcases le_total a b with hab | hba
-  · rw [max_eq_right hab] at h
-    rw [min_eq_left (sub_nonpos.mpr (Real.log_le_log ha hab)), h, Real.log_one, sub_zero,
-      Real.exp_log ha]
-  rw [max_eq_left hba] at h
-  rw [min_eq_right (sub_nonneg.mpr (Real.log_le_log hb hba)), Real.exp_zero, h]
-
-private theorem scaledDirection {s : Set E} (x : ↥(Metric.sphere 0 1 ∩ s)) (r : ℝ) :
-    ‖Real.exp r • x.val‖ = Real.exp r ∧ Real.exp r • x.val ≠ 0 ∧
-      normalize (Real.exp r • x.val) = x.val := by
-  have hx : ‖x.val‖ = 1 := by simpa using x.property.1
-  have hn : ‖Real.exp r • x.val‖ = Real.exp r := by
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos r).le, hx, mul_one]
-  exact ⟨hn, norm_ne_zero_iff.mp (hn.trans_ne (Real.exp_pos r).ne'),
-    (normalize_smul_of_pos (Real.exp_pos r) _).trans (normalize_eq_self_of_norm_eq_one hx)⟩
-
 /-- The mixed stratum of the radial product stop is parametrized by the stopped unit
 directions and the logarithmic radius of the first factor relative to the second. -/
 noncomputable def mixedProductStopHomeomorph (s : Set E) (t : Set F) :
@@ -60,16 +42,19 @@ noncomputable def mixedProductStopHomeomorph (s : Set E) (t : Set F) :
         (mem_relativeSkeleton.mp hy).resolve_left hb⟩,
       Real.log ‖p.val.1‖ - Real.log ‖p.val.2‖)
   invFun q := ⟨(Real.exp (min q.2.2 0) • q.1.val, Real.exp (min (-q.2.2) 0) • q.2.1.val), by
-    obtain ⟨hx, ha, hnx⟩ := scaledDirection q.1 (min q.2.2 0)
-    obtain ⟨hy, hb, hny⟩ := scaledDirection q.2.1 (min (-q.2.2) 0)
+    obtain ⟨hx, ha, hnx⟩ :=
+      norm_and_normalize_smul_of_norm_eq_one (mem_sphere_zero_iff_norm.mp q.1.property.1)
+        (Real.exp_pos (min q.2.2 0))
+    obtain ⟨hy, hb, hny⟩ :=
+      norm_and_normalize_smul_of_norm_eq_one (mem_sphere_zero_iff_norm.mp q.2.1.property.1)
+        (Real.exp_pos (min (-q.2.2) 0))
     refine ⟨mem_productStop.mpr ⟨?_,
       mem_relativeSkeleton.mpr (Or.inr (hnx.symm ▸ q.1.property.2)),
       mem_relativeSkeleton.mpr (Or.inr (hny.symm ▸ q.2.1.property.2))⟩, ha, hb⟩
     rw [Prod.norm_def, hx, hy]
-    rcases le_total q.2.2 0 with h | h
-    · simp [min_eq_left h, min_eq_right (neg_nonneg.mpr h), Real.exp_le_one_iff.mpr h]
-    · simp [min_eq_right h, min_eq_left (neg_nonpos.mpr h),
-        Real.exp_le_one_iff.mpr (neg_nonpos.mpr h)]⟩
+    rw [← Real.exp_monotone.map_max]
+    exact congrArg Real.exp (congrArg OrderDual.ofDual
+      (posPart_inf_negPart_eq_zero (OrderDual.toDual q.2.2))) |>.trans Real.exp_zero⟩
   left_inv p := by
     have h := (mem_productStop.mp p.property.1).1
     rw [Prod.norm_def] at h
@@ -78,16 +63,22 @@ noncomputable def mixedProductStopHomeomorph (s : Set E) (t : Set F) :
     apply Subtype.ext
     apply Prod.ext
     · dsimp
-      rw [recoverRadius ha hb h, norm_smul_normalize]
+      rw [Real.exp_min_log_sub_log_zero_of_max_eq_one ha hb h,
+        norm_smul_normalize]
     · dsimp
-      rw [neg_sub, recoverRadius hb ha ((max_comm _ _).trans h), norm_smul_normalize]
+      rw [neg_sub, Real.exp_min_log_sub_log_zero_of_max_eq_one hb ha ((max_comm _ _).trans h),
+        norm_smul_normalize]
   right_inv q := by
-    obtain ⟨hx, _, hnx⟩ := scaledDirection q.1 (min q.2.2 0)
-    obtain ⟨hy, _, hny⟩ := scaledDirection q.2.1 (min (-q.2.2) 0)
+    obtain ⟨hx, _, hnx⟩ :=
+      norm_and_normalize_smul_of_norm_eq_one (mem_sphere_zero_iff_norm.mp q.1.property.1)
+        (Real.exp_pos (min q.2.2 0))
+    obtain ⟨hy, _, hny⟩ :=
+      norm_and_normalize_smul_of_norm_eq_one (mem_sphere_zero_iff_norm.mp q.2.1.property.1)
+        (Real.exp_pos (min (-q.2.2) 0))
     refine Prod.ext (Subtype.ext hnx) (Prod.ext (Subtype.ext hny) ?_)
     dsimp
     rw [hx, hy, Real.log_exp, Real.log_exp]
-    grind
+    exact posPart_sub_negPart (OrderDual.toDual q.2.2)
   continuous_toFun := by
     have hx := fun p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0} ↦
       norm_ne_zero_iff.mpr p.property.2.1
@@ -98,5 +89,43 @@ noncomputable def mixedProductStopHomeomorph (s : Set E) (t : Set F) :
   continuous_invFun := by
     dsimp
     fun_prop
+
+variable {s : Set E} {t : Set F}
+
+
+/-- The first stopped direction is the normalized first component. -/
+@[simp]
+theorem mixedProductStopHomeomorph_fst
+    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+    (mixedProductStopHomeomorph s t p).1.val =
+      normalize p.val.1 := by rfl
+
+/-- The second stopped direction is the normalized second component. -/
+@[simp]
+theorem mixedProductStopHomeomorph_snd_fst
+    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+    (mixedProductStopHomeomorph s t p).2.1.val =
+      normalize p.val.2 := by rfl
+
+/-- The real coordinate is the difference of the logarithmic radii. -/
+@[simp]
+theorem mixedProductStopHomeomorph_snd_snd
+    (p : {p : E × F // p ∈ productStop s t ∧ p.1 ≠ 0 ∧ p.2 ≠ 0}) :
+    (mixedProductStopHomeomorph s t p).2.2 =
+      Real.log ‖p.val.1‖ - Real.log ‖p.val.2‖ := by rfl
+
+/-- The inverse scales the first direction by the exponential of the truncated coordinate. -/
+@[simp]
+theorem mixedProductStopHomeomorph_symm_fst
+    (q : ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ) :
+    ((mixedProductStopHomeomorph s t).symm q).val.1 =
+      Real.exp (min q.2.2 0) • q.1.val := by rfl
+
+/-- The inverse scales the second direction using the negated coordinate. -/
+@[simp]
+theorem mixedProductStopHomeomorph_symm_snd
+    (q : ↥(Metric.sphere 0 1 ∩ s) × ↥(Metric.sphere 0 1 ∩ t) × ℝ) :
+    ((mixedProductStopHomeomorph s t).symm q).val.2 =
+      Real.exp (min (-q.2.2) 0) • q.2.1.val := by rfl
 
 end TauCeti.Radial

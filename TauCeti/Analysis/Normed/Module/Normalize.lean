@@ -51,6 +51,16 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- Scaling a unit vector by a positive radius gives a nonzero vector with that radius
+and the original direction. -/
+theorem _root_.NormedSpace.norm_and_normalize_smul_of_norm_eq_one {x : E} {r : ℝ}
+    (hx : ‖x‖ = 1) (hr : 0 < r) :
+    ‖r • x‖ = r ∧ r • x ≠ 0 ∧ normalize (r • x) = x := by
+  have hn : ‖r • x‖ = r := by
+    rw [norm_smul, Real.norm_of_nonneg hr.le, hx, mul_one]
+  exact ⟨hn, norm_ne_zero_iff.mp (hn.trans_ne hr.ne'),
+    (normalize_smul_of_pos hr _).trans (normalize_eq_self_of_norm_eq_one hx)⟩
+
 /-- If `f` tends to a nonzero vector `x`, then the normalization of `f` tends to the normalization
 of `x`. -/
 theorem _root_.Filter.Tendsto.normalize {α : Type*} {l : Filter α} {f : α → E} {x : E}

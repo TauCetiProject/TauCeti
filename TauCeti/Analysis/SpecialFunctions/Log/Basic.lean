@@ -52,6 +52,18 @@ public section
 
 namespace Real
 
+/-- When the larger of two positive radii is one, the first radius is recovered from
+the logarithm of their ratio by truncating at zero and exponentiating. -/
+theorem exp_min_log_sub_log_zero_of_max_eq_one
+    {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : max a b = 1) :
+    exp (min (log a - log b) 0) = a := by
+  rcases le_total a b with hab | hba
+  · rw [max_eq_right hab] at h
+    rw [min_eq_left (sub_nonpos.mpr (log_le_log ha hab)), h, log_one, sub_zero,
+      exp_log ha]
+  rw [max_eq_left hba] at h
+  rw [min_eq_right (sub_nonneg.mpr (log_le_log hb hba)), exp_zero, h]
+
 /-- For `0 < r < c` the logarithm `log (c / r)` is positive. -/
 theorem log_div_pos {c r : ℝ} (h0 : 0 < r) (hr : r < c) : 0 < log (c / r) :=
   log_pos ((one_lt_div h0).2 hr)
