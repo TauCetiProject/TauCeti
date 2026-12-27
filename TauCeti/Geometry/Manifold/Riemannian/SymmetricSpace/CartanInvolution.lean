@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.RealReductive.Quotient
-public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair.Curvature
+public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair.Geodesic
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Minimizing.Basic

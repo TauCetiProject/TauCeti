@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.CartanInvolution
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair
+public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair.Curvature
 
 /-!
 # The metric on `G ⧸ K` of a reductive Cartan datum
