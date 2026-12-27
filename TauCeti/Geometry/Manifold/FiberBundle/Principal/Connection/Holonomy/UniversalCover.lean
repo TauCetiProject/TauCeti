@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
+import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
@@ -44,6 +45,8 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
   along a differentiable curve the lift is the horizontal lift of the projected curve.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_eq_range_holonomy`: the
+  holonomies of `C²` loops form the range of the holonomy representation.
 
 ## References
 
@@ -216,6 +219,36 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
 
 end Smooth
+
+omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
+/-- **The holonomies of `C²` loops form the range of the holonomy representation.** To realize a
+representation value, project a smooth curve from the constant path to its deck translate. -/
+theorem holonomySet_eq_range_holonomy [PrincipalBundle G P] (hA : IsConnectionForm A)
+    (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
+    (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    holonomySet A x₀ = range (holonomy hp x₀ hx₀) := by
+  refine Subset.antisymm ?_ ?_
+  · intro _ hh
+    obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
+    exact ⟨_, holonomy_ofCurve hA hp hx₀ (hγ.mdifferentiable two_ne_zero)
+      (hs.trans hx₀) (hts.trans (hs.trans hx₀))⟩
+  rintro _ ⟨γ, rfl⟩
+  have := IB.locallyPathConnectedSpace_of_chartedSpace B
+  have := IB.semilocallySimplyConnectedSpace B
+  obtain ⟨C, hC, h₀, h₁⟩ := exists_contMDiff_curve (I := IB) (n := 2)
+    (basepointLift b : UniversalCover b) (γ⁻¹ • (basepointLift b : UniversalCover b))
+  have hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ C) :=
+    (UniversalCover.contMDiff_proj b).comp hC
+  have h₀' : (UniversalCover.proj ∘ C) 0 = b := by rw [comp_apply, h₀ 0 le_rfl, proj_basepointLift]
+  have h₁' : (UniversalCover.proj ∘ C) 1 = b := by
+    rw [comp_apply, h₁ 1 le_rfl, UniversalCover.proj_smul, proj_basepointLift]
+  refine mem_holonomySet.2 ⟨_, 0, 1, hc, h₀'.trans hx₀.symm, h₁'.trans h₀'.symm, ?_⟩
+  rw [PrincipalBundle.holonomy_eq_iff (h₁'.trans h₀'.symm)]
+  have he := congrFun (universalCoverLift_comp_eq_horizontalLift hp x₀ hx₀ hA
+    (hC.mdifferentiable two_ne_zero) 0) 1
+  rw [comp_apply, h₀ 0 le_rfl, h₁ 1 le_rfl, universalCoverLift_basepointLift,
+    universalCoverLift_smul_basepointLift, map_inv, inv_inv] at he
+  exact he.symm
 
 end WithHorizontalLeafTopology
 

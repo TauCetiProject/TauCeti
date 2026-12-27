@@ -494,7 +494,7 @@ a point over the base set of the chart at `j`, the map `e ↦ [e, 1]` is a fixed
 the horizontal preferred section of chart `j`, composed with `p`, since the deck transformation
 from the chosen point over `j` to `e` is locally constant
 (`IsQuotientCoveringMap.eventually_deckChange_apply_eq`). -/
-theorem continuous_flatBundleLift [IB.Boundaryless] :
+theorem continuous_flatBundleLift :
     Continuous fun e : E ↦
       (⟨ρ.flatBundleLift hp e⟩ : WithHorizontalLeafTopology (ρ.flatConnection hp IB IG)) := by
   refine continuous_iff_continuousAt.2 fun e ↦ ?_
@@ -540,7 +540,7 @@ is `ρ`. The map `e ↦ [e, 1]` is the horizontal lift of the universal cover ba
 to `[e₀, 1]` times the inverse of the holonomy of `γ`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul_basepointLift`), and
 `[γ • e₀, 1] = [e₀, 1] · ρ(γ)⁻¹`. -/
-theorem holonomy_flatConnection [IB.Boundaryless]
+theorem holonomy_flatConnection
     (hq : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj :
       WithHorizontalLeafTopology (ρ.flatConnection isQuotientCoveringMap IB IG) → X) Gᵐᵒᵖ) :
     WithHorizontalLeafTopology.holonomy hq

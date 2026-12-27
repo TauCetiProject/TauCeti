@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -76,8 +77,8 @@ representations give equal or conjugate `C²` holonomies.
 **Stabilizers.** The holonomies along `C²` loops and the holonomy representation have the same
 centralizer in `G`
 (`TauCeti.PrincipalBundle.IsConnectionForm.centralizer_holonomySet_eq_centralizer_range_holonomy`):
-an element commuting with the `C²` holonomies is the value at `x₀` of a gauge transformation fixing
-`A`, and the representation is gauge covariant. So evaluation at `x₀` identifies the stabilizer of
+the set of those holonomies is the range of the representation. Over a connected finite-dimensional
+base without boundary, evaluation at `x₀` therefore identifies the stabilizer of
 a flat connection in the gauge group with the centralizer of the image of its holonomy
 representation
 (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`), the
@@ -509,32 +510,18 @@ end Moduli
 
 namespace IsConnectionForm
 
-variable [CompleteSpace EG] [PreconnectedSpace B]
-  [FiniteDimensional ℝ EB] [IB.Boundaryless]
-  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
-/-- **The holonomies of `C²` loops and the holonomy representation have the same centralizer.**
-Over a connected finite-dimensional base without boundary, an element of `G` commutes with every
-holonomy of a flat connection form `A` along a `C²` loop based at `x₀` exactly when it commutes with
-every value of the holonomy representation `π₁(B, b) →* G` based at `x₀`. -/
+/-- The holonomies of `C²` loops and the holonomy representation have the same centralizer. -/
 theorem centralizer_holonomySet_eq_centralizer_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap
       (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ)
     {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     Subgroup.centralizer (holonomySet A x₀) =
       Subgroup.centralizer (range (WithHorizontalLeafTopology.holonomy hp x₀ hx₀)) := by
-  refine le_antisymm (fun g hg ↦ ?_) (Subgroup.centralizer_le
-    (WithHorizontalLeafTopology.holonomySet_subset_range_holonomy hA hp x₀ hx₀))
-  rw [← hA.range_evalGaugeStabilizer x₀] at hg
-  obtain ⟨u, rfl⟩ := hg
-  have hu : (u : gaugeGroup G P IB IG) • A = A :=
-    MulAction.mem_stabilizer_iff.1 ((stabilizer_eq_gaugeStabilizer A).ge u.property)
-  rw [Subgroup.mem_centralizer_iff]
-  rintro _ ⟨γ, rfl⟩
-  have h := WithHorizontalLeafTopology.holonomy_smul hp u (by rwa [hu]) hx₀ γ
-  rw [WithHorizontalLeafTopology.holonomy_congr hu _ hp] at h
-  rw [evalGaugeStabilizer_apply]
-  exact eq_mul_inv_iff_mul_eq.1 h
+  rw [WithHorizontalLeafTopology.holonomySet_eq_range_holonomy hA hp x₀ hx₀]
+
+variable [CompleteSpace EG] [PreconnectedSpace B] [FiniteDimensional ℝ EB] [IB.Boundaryless]
 
 /-- **The stabilizer of a flat connection is the centralizer of its holonomy representation.**
 Over a connected finite-dimensional base without boundary, the values at `x₀` of the gauge

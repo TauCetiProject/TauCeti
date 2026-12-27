@@ -43,8 +43,8 @@ Theorem 4.2:
 
 Outside those two results, the holonomy group is trivial when there is a global horizontal
 section (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomyGroup_eq_bot`), and the restricted
-holonomy group of a flat connection over a base without boundary is trivial
-(`IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_gaugeCurvature_eq_zero`, in the namespace
+holonomy group is trivial when the leaf projection is a quotient covering
+(`IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_isQuotientCoveringMap`, in the namespace
 `TauCeti.PrincipalBundle`); for flat connections see Kobayashi–Nomizu I, Ch. II, §9.
 
 Only the subgroups of `G` are constructed here: their immersed Lie subgroup structure is not.
@@ -417,27 +417,20 @@ theorem IsHorizontalSectionOn.holonomyGroup_eq_bot
   obtain ⟨γ, s, t, -, -, -, rfl⟩ := mem_holonomySet.1 hh
   exact mem_singleton_iff.2 (hσ.holonomy_eq_one hA isOpen_univ (fun _ _ ↦ mem_univ _))
 
-section Flat
-
-omit [CompleteSpace EG]
-
-variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  {β : EG →L[ℝ] EG →L[ℝ] EG}
-
-/-- **A flat connection has trivial restricted holonomy**: over a base without boundary, the
-holonomy of a flat connection along a null-homotopic `C²` loop is trivial. -/
-theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_gaugeCurvature_eq_zero
+omit [CompleteSpace EG] in
+/-- **Trivial restricted holonomy** when the leaf projection is a quotient covering.
+For a flat connection use
+`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.isQuotientCoveringMap_proj`. -/
+theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_isQuotientCoveringMap
     {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) (x₀ : ManifoldTotalSpace G P) :
+    (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj (A := A)) Gᵐᵒᵖ)
+    (x₀ : ManifoldTotalSpace G P) :
     restrictedHolonomyGroup A x₀ = ⊥ := by
   rw [restrictedHolonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := hh
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
   rw [mem_singleton_iff, ← WithHorizontalLeafTopology.holonomy_ofCurve hA hp rfl
     (hγ.mdifferentiable two_ne_zero) hs ht, hcl, map_one]
-
-end Flat
 
 end PrincipalBundle
 
