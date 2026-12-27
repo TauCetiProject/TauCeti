@@ -96,6 +96,13 @@ theorem g₄_def (f : BinaryQuartic R) :
         3 * f 3 ^ 2 - 8 * f 2 * f 4] :=
   (rfl)
 
+/-- The seminvariant `g₄(1, 0) = 3b² − 8ac`, the leading coefficient of the quartic
+covariant. -/
+@[simp]
+theorem eval_g₄_one_zero (f : BinaryQuartic R) :
+    eval (g₄ f) 1 0 = 3 * f 1 ^ 2 - 8 * f 0 * f 2 := by
+  simp [eval_def, g₄_def]
+
 /-- The quartic covariant commutes with base change of the coefficients. -/
 @[simp]
 theorem g₄_comp (φ : R →+* S) (f : BinaryQuartic R) : g₄ (φ ∘ f) = φ ∘ g₄ f := by
