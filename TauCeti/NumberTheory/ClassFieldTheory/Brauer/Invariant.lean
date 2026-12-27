@@ -76,6 +76,8 @@ restriction multiplies the invariant by `[L : K]` and is surjective. Corestricti
 * `TauCeti.ClassFieldTheory.invMap_brBaseChange`: the base-change square
   `inv_L (brBaseChange x) = [L : K] • inv_K x`, for every finite extension `L/K` of
   nonarchimedean local fields.
+* `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero`: a finite extension
+  `L/K`, separable or not, splits exactly the Brauer classes killed by `[L : K]`.
 * `TauCeti.ClassFieldTheory.brBaseChange_surjective`: base change of Brauer classes along a finite
   extension of `K` is surjective.
 * `TauCeti.ClassFieldTheory.invMap_brRes`: the restriction square
@@ -335,6 +337,14 @@ private theorem exists_addEquiv_brBaseChange :
   have := algebraicExtension_valuativeExtension K L
   exact ⟨invMap L, invMap_brBaseChange K L⟩
 
+/-- **A finite extension `L/K` splits a Brauer class of a nonarchimedean local field `K` exactly when
+`[L : K]` kills the class**, since base change multiplies the invariant by `[L : K]`. The extension
+need not be separable. -/
+theorem brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero (x : Br K) :
+    brBaseChange K L x = 0 ↔ Module.finrank K L • x = 0 := by
+  obtain ⟨e, he⟩ := exists_addEquiv_brBaseChange K L
+  rw [← e.map_eq_zero_iff, he, ← map_nsmul, (invMap K).map_eq_zero_iff]
+
 /-- **The degree-`n` piece of the Brauer group.** For a finite normal extension `L` of a
 nonarchimedean local field `K`, embedded in `Kˢ` by `σ`, the invariants of the classes split by `L`
 are exactly the elements of `ℚ/ℤ` killed by `[L : K]`. -/
@@ -342,18 +352,16 @@ theorem range_invMap_comp_relBrInfl [Normal K L] :
     Set.range (invMap K ∘ relBrInfl K L σ) =
       (AddSubgroup.torsionBy (AddCircle (1 : ℚ)) (Module.finrank K L) :
         Set (AddCircle (1 : ℚ))) := by
-  obtain ⟨e, he⟩ := exists_addEquiv_brBaseChange K L
   ext t
   simp only [Set.mem_range, Function.comp_apply, SetLike.mem_coe,
     AddSubgroup.torsionBy.nsmul_iff]
   constructor
   · rintro ⟨x, rfl⟩
     have hx := (mem_range_relBrInfl_iff_brBaseChange_eq_zero K L σ _).mp ⟨x, rfl⟩
-    rw [← he, hx, map_zero]
+    rw [← map_nsmul, (brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero K L _).1 hx, map_zero]
   · intro ht
     have hb : brBaseChange K L ((invMap K).symm t) = 0 := by
-      apply e.injective
-      rw [he, AddEquiv.apply_symm_apply, ht, map_zero]
+      rw [brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero, ← map_nsmul, ht, map_zero]
     obtain ⟨y, hy⟩ := (mem_range_relBrInfl_iff_brBaseChange_eq_zero K L σ _).mpr hb
     exact ⟨y, by rw [hy, AddEquiv.apply_symm_apply]⟩
 
@@ -374,14 +382,12 @@ theorem brRes_surjective : Function.Surjective (brRes K L σ) :=
   brBaseChange_eq_brRes K L σ ▸ brBaseChange_surjective K L
 
 /-- **A finite extension of degree divisible by `n` splits every `n`-torsion Brauer class** of a
-nonarchimedean local field, since base change multiplies the invariant by the degree. The
-extension need not be separable. -/
+nonarchimedean local field, since the degree kills the class. The extension need not be
+separable. -/
 theorem brBaseChange_eq_zero_of_dvd_finrank {n : ℕ}
     (hn : n ∣ Module.finrank K L) (x : Br K) (hx : n • x = 0) : brBaseChange K L x = 0 := by
-  obtain ⟨e, he⟩ := exists_addEquiv_brBaseChange K L
   obtain ⟨m, hm⟩ := hn
-  apply e.injective
-  rw [map_zero, he, hm, mul_nsmul, ← map_nsmul, hx, map_zero, nsmul_zero]
+  rw [brBaseChange_eq_zero_iff_finrank_nsmul_eq_zero, hm, mul_nsmul, hx, nsmul_zero]
 
 /-- **The corestriction square of the local invariant**: corestriction of Brauer classes along a
 finite extension `L/K` of nonarchimedean local fields embedded in `Kˢ` by `σ` preserves the
