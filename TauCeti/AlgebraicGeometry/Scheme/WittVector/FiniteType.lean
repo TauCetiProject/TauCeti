@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Frobenius.Finite
 public import TauCeti.AlgebraicGeometry.Scheme.WittVector.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.FiniteType
+import Mathlib.AlgebraicGeometry.Noetherian
 
 /-!
 # Finite type on affine opens for the Witt structure sheaf
@@ -39,13 +40,6 @@ variable {X Y : Scheme.{u}} (p : ℕ) [Fact p.Prime]
 section PerfectRing
 
 variable {R : Type u} [CommRing R] [CharP R p] [PerfectRing R p]
-
-private theorem exists_finite_powRingHom (π : X ⟶ Spec (.of R)) [LocallyOfFiniteType π]
-    {U : X.Opens} (hU : IsAffineOpen U) :
-    ∃ hp : (p : Γ(X, U)) = 0, (TauCeti.powRingHom Γ(X, U) p hp).Finite := by
-  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U le_top).hom
-  have hp : (p : Γ(X, U)) = 0 := by rw [← map_natCast φ, CharP.cast_eq_zero R p, map_zero]
-  exact ⟨hp, TauCeti.powRingHom_finite hp φ (π.finiteType_ΓSpecIso_inv_comp_appLE hU)⟩
 
 /-- Let `X` be locally of finite type over a perfect ring of characteristic `p`.
 For positive length, a morphism `f : X ⟶ Y` is locally of finite type if and only if
@@ -94,12 +88,9 @@ the rings of truncated Witt sections on affine opens of `X` are Noetherian. -/
 theorem isNoetherianRing_truncatedWittVectorSheaf_obj [IsNoetherianRing R]
     (π : X ⟶ Spec (.of R)) [LocallyOfFiniteType π] (n : ℕ) {U : X.Opens} (hU : IsAffineOpen U) :
     IsNoetherianRing ((X.truncatedWittVectorSheaf p n).obj.obj (op U)) := by
-  let φ := ((Scheme.ΓSpecIso (.of R)).inv ≫ π.appLE ⊤ U le_top).hom
-  have hφ : φ.FiniteType := π.finiteType_ΓSpecIso_inv_comp_appLE hU
   obtain ⟨hp, hF⟩ := exists_finite_powRingHom p π hU
-  let _ := φ.toAlgebra
-  have : Algebra.FiniteType R Γ(X, U) := hφ
-  have : IsNoetherianRing Γ(X, U) := Algebra.FiniteType.isNoetherianRing R _
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian π
+  have : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   rw [Scheme.truncatedWittVectorSheaf_obj_obj, CommRingCat.truncatedWittVector_obj]
   exact TruncatedWittVector.isNoetherianRing hp hF n
 

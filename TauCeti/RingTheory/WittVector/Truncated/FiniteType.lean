@@ -8,8 +8,7 @@ module
 public import TauCeti.Algebra.CharP.Frobenius.Finite
 public import TauCeti.RingTheory.WittVector.Truncated.Verschiebung
 
-import Mathlib.RingTheory.Finiteness.Ideal
-import Mathlib.RingTheory.Noetherian.OfPrime
+import TauCeti.RingTheory.Noetherian.Nilradical
 
 /-!
 # Finiteness for truncated Witt rings
@@ -192,11 +191,9 @@ theorem isNoetherianRing [IsNoetherianRing A] (hp : (p : A) = 0)
     have hnil : RingHom.ker (constantCoeff : W →+* A) ≤ nilradical W :=
       (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical _).mp
         (isHomeomorph_comap_constantCoeff hp).surjective.denseRange
-    apply IsNoetherianRing.of_prime
-    intro I hI
-    have hle := hnil.trans (nilradical_le_prime I)
-    exact Ideal.fg_of_fg_map_of_fg_inf_ker_of_surjective
-      (Ideal.fg_of_isNoetherianRing _) (by rw [inf_eq_right.mpr hle]; exact hker)
-      constantCoeff_surjective
+    have : IsNoetherianRing (W ⧸ RingHom.ker (constantCoeff : W →+* A)) :=
+      isNoetherianRing_of_ringEquiv A
+        (RingHom.quotientKerEquivOfSurjective constantCoeff_surjective).symm
+    exact Ideal.isNoetherianRing_of_fg_of_le_nilradical hker hnil
 
 end TruncatedWittVector
