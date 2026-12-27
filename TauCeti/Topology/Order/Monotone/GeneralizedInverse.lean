@@ -76,7 +76,7 @@ theorem Dense.tendsto_csInf_setOf_le {ι X Y : Type*} [ConditionallyCompleteLine
     exact (csInf_le hi hc.le).trans_lt hcb
 
 /-- If order isomorphisms converge pointwise to an order isomorphism, then so do their inverses. -/
-theorem OrderIso.tendsto_symm_apply {ι X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+theorem OrderIso.tendsto_symm_apply {ι X Y : Type*} [Preorder X] [TopologicalSpace X]
     [OrderTopology X] [LinearOrder Y] [TopologicalSpace Y] [OrderClosedTopology Y] {l : Filter ι}
     {e : ι → X ≃o Y} {e₀ : X ≃o Y} (he : ∀ t, Tendsto (fun i ↦ e i t) l (𝓝 (e₀ t))) (t : Y) :
     Tendsto (fun i ↦ (e i).symm t) l (𝓝 (e₀.symm t)) :=
