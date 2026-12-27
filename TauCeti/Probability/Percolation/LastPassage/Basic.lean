@@ -25,6 +25,9 @@ convention. For `x ≤ y` and continuous lines it is at least the increment of e
 across lines of constant slopes it is the largest slope times `y - x`. A path attains this
 value exactly when it spends no time on lines of smaller slope.
 
+Sorting two paths level by level preserves their combined weight. This yields a quadrangle
+inequality for the values and lets us choose ordered maximizers for ordered endpoints.
+
 ## References
 
 * D. Dauvergne, *The 27 geodesic networks in the directed landscape*, Invent. Math. 242
@@ -174,6 +177,71 @@ theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤
   obtain ⟨τ, hτ, hmax⟩ := (isCompact_jumpTimes n x y).exists_isMaxOn
     (jumpTimes_nonempty_iff.mpr hxy) (continuousOn_pathWeight hf)
   exact ⟨τ, hτ, hmax, value_eq_of_isMaxOn hτ hmax⟩
+
+/-- Taking the earlier of each pair of switching times gives a path between the earlier
+endpoints. -/
+theorem inf_mem_jumpTimes {u v : ℝ} {τ σ : Fin (n + 2) → ℝ}
+    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v) :
+    τ ⊓ σ ∈ jumpTimes n (x ⊓ u) (y ⊓ v) := by
+  obtain ⟨rfl, rfl, ht⟩ := mem_jumpTimes.mp hτ
+  obtain ⟨rfl, rfl, hs⟩ := mem_jumpTimes.mp hσ
+  exact ⟨rfl, rfl, ht.inf hs⟩
+
+/-- Taking the later of each pair of switching times gives a path between the later endpoints. -/
+theorem sup_mem_jumpTimes {u v : ℝ} {τ σ : Fin (n + 2) → ℝ}
+    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v) :
+    τ ⊔ σ ∈ jumpTimes n (x ⊔ u) (y ⊔ v) := by
+  obtain ⟨rfl, rfl, ht⟩ := mem_jumpTimes.mp hτ
+  obtain ⟨rfl, rfl, hs⟩ := mem_jumpTimes.mp hσ
+  exact ⟨rfl, rfl, ht.sup hs⟩
+
+/-- Sorting the two switching times at each level preserves total weight. At each end of
+each line the two evaluations are merely permuted, independently of the other end. -/
+theorem pathWeight_inf_add_pathWeight_sup (f : Fin (n + 1) → ℝ → ℝ)
+    (τ σ : Fin (n + 2) → ℝ) :
+    pathWeight f (τ ⊓ σ) + pathWeight f (τ ⊔ σ) = pathWeight f τ + pathWeight f σ := by
+  simp only [pathWeight, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have sort (j : Fin (n + 2)) :
+      f i ((τ ⊓ σ) j) + f i ((τ ⊔ σ) j) = f i (τ j) + f i (σ j) := by
+    rcases le_total (τ j) (σ j) with h | h
+    · simp only [Pi.inf_apply, Pi.sup_apply, inf_eq_left.mpr h, sup_eq_right.mpr h]
+    · simp only [Pi.inf_apply, Pi.sup_apply, inf_eq_right.mpr h, sup_eq_left.mpr h, add_comm]
+  rw [sub_add_sub_comm, sort, sort, sub_add_sub_comm]
+
+/-- The quadrangle inequality for last passage. Pairing the earlier start with the earlier
+finish can only increase the combined value. Only the two sorted problems need upper bounds. -/
+theorem value_add_value_le_inf_sup {u v : ℝ} {f : Fin (n + 1) → ℝ → ℝ}
+    (hxy : x ≤ y) (huv : u ≤ v)
+    (hi : BddAbove (pathWeight f '' jumpTimes n (x ⊓ u) (y ⊓ v)))
+    (hs : BddAbove (pathWeight f '' jumpTimes n (x ⊔ u) (y ⊔ v))) :
+    value f x y + value f u v ≤ value f (x ⊓ u) (y ⊓ v) + value f (x ⊔ u) (y ⊔ v) := by
+  refine le_sub_iff_add_le.mp (value_le hxy fun τ hτ ↦ ?_)
+  rw [le_sub_iff_add_le, add_comm]
+  refine le_sub_iff_add_le.mp (value_le huv fun σ hσ ↦ ?_)
+  rw [le_sub_iff_add_le, add_comm, ← pathWeight_inf_add_pathWeight_sup]
+  exact add_le_add (pathWeight_le_value (inf_mem_jumpTimes hτ hσ) hi)
+    (pathWeight_le_value (sup_mem_jumpTimes hτ hσ) hs)
+
+/-- For two starts and finishes in the same order, maximizing paths can be sorted without
+losing optimality. In particular, the maximizers for fixed endpoints form a sublattice. -/
+theorem isMaxOn_pathWeight_inf_sup {u v : ℝ} {f : Fin (n + 1) → ℝ → ℝ}
+    {τ σ : Fin (n + 2) → ℝ} (hxu : x ≤ u) (hyv : y ≤ v)
+    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v)
+    (ht : IsMaxOn (pathWeight f) (jumpTimes n x y) τ)
+    (hs : IsMaxOn (pathWeight f) (jumpTimes n u v) σ) :
+    IsMaxOn (pathWeight f) (jumpTimes n x y) (τ ⊓ σ) ∧
+      IsMaxOn (pathWeight f) (jumpTimes n u v) (τ ⊔ σ) := by
+  have hi := inf_mem_jumpTimes hτ hσ
+  have hj := sup_mem_jumpTimes hτ hσ
+  rw [inf_eq_left.mpr hxu, inf_eq_left.mpr hyv] at hi
+  rw [sup_eq_right.mpr hxu, sup_eq_right.mpr hyv] at hj
+  have he := pathWeight_inf_add_pathWeight_sup f τ σ
+  constructor
+  · intro ρ hρ
+    exact le_of_add_le_add_right ((add_le_add (ht hρ) (hs hj)).trans_eq he.symm)
+  · intro ρ hρ
+    exact le_of_add_le_add_left ((add_le_add (ht hi) (hs hρ)).trans_eq he.symm)
 
 /-- Adding an arbitrary constant to each line preserves every path weight. -/
 @[simp] theorem pathWeight_add_const (f : Fin (n + 1) → ℝ → ℝ) (c : Fin (n + 1) → ℝ)
