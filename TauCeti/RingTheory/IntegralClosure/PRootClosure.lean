@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import Mathlib.RingTheory.FractionalIdeal.Operations
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.AlmostIntegral
 public import TauCeti.RingTheory.Perfection
+public import TauCeti.Algebra.Group.Submonoid.Membership
 import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Localization.Tower
 
@@ -419,14 +420,11 @@ def rootSaturation (A : Subalgebra R S) (hp : 1 < p) (ht : ∀ k, t (k + 1) ^ p 
     Subalgebra R S where
   carrier := {s | ∀ k, algebraMap R S (t k) * s ∈ A}
   mul_mem' {a b} ha hb k := by
-    -- `t k = t (k + 1) ^ q * t (k + 1) * t (k + 1)` where `p = q + 2`
-    obtain ⟨q, rfl⟩ : ∃ q, p = q + 2 := ⟨p - 2, by omega⟩
-    have h : algebraMap R S (t k) * (a * b) = algebraMap R S (t (k + 1)) ^ q *
-        (algebraMap R S (t (k + 1)) * a) * (algebraMap R S (t (k + 1)) * b) := by
-      rw [← ht k, map_pow]
-      ring
-    rw [h]
-    exact mul_mem (mul_mem (pow_mem (algebraMap_mem A _) _) (ha _)) (hb _)
+    -- `t k = t (k + 1) ^ p` and `p ≥ 2`
+    rw [← ht k, map_pow]
+    refine TauCeti.pow_mul_mem_of_le (algebraMap_mem A _) (show 2 ≤ p from hp) ?_
+    rw [sq, mul_mul_mul_comm]
+    exact mul_mem (ha _) (hb _)
   add_mem' ha hb k := by
     rw [mul_add]
     exact add_mem (ha k) (hb k)
@@ -455,13 +453,10 @@ theorem mem_rootSaturation_of_forall_mul_mul_mem {A : Subalgebra R S} (hp : 1 < 
     (ht : ∀ k, t (k + 1) ^ p = t k) {s : S}
     (hs : ∀ k, algebraMap R S (t (k + 1)) * (algebraMap R S (t (k + 1)) * s) ∈ A) :
     s ∈ A.rootSaturation hp ht := by
-  obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' (show 2 ≤ p from hp)
   refine mem_rootSaturation.mpr fun k ↦ ?_
-  have h : algebraMap R S (t k) * s = algebraMap R S (t (k + 1)) ^ q *
-      (algebraMap R S (t (k + 1)) * (algebraMap R S (t (k + 1)) * s)) := by
-    rw [← ht k, map_pow]
-    ring
-  exact h ▸ mul_mem (pow_mem (algebraMap_mem A _) _) (hs k)
+  rw [← ht k, map_pow]
+  exact TauCeti.pow_mul_mem_of_le (algebraMap_mem A _) (show 2 ≤ p from hp)
+    (by simpa only [sq, mul_assoc] using hs k)
 
 /-- Root saturation is idempotent. -/
 @[simp]
@@ -522,9 +517,8 @@ theorem isPRootClosed_rootSaturation_bot [IsLocalization.Away (t 0) S] (hp : 1 <
         hu.mem_nonZeroDivisors)
       fun _ ↦ dvd_of_pow_dvd_pow_rootSaturation_bot
         (IsLocalization.injective S (Submonoid.powers_le.mpr h0)) hu hp ht hker
-  intro s hs
-  obtain ⟨b, rfl⟩ := Algebra.mem_bot.mp (hB (Algebra.mem_bot.mpr ⟨⟨s ^ p, hs⟩, rfl⟩))
-  exact b.property
+  simpa only [isPRootClosed_iff, Algebra.mem_bot, Subalgebra.setRange_algebraMap,
+    SetLike.mem_coe] using hB
 
 /-- The root saturation of a `p`-root closed subalgebra `A` is the complete integral closure of
 `A` away from `t 0`. -/

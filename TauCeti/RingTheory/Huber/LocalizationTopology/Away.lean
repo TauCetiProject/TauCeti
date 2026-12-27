@@ -70,7 +70,7 @@ own topology instance; `TauCeti.Huber.hasBasis_nhds_zero_awayTopology` supplies 
 * `TauCeti.Huber.isBounded_rootSaturation_of_hasBasis`: for compatible `p`-power roots `t n` of
   `π = t 0`, the root saturation of `A₀` in any `A₀`-algebra with this basis is bounded.
 * `TauCeti.Huber.isPowerBounded_iff_forall_mul_mem_range`: `x ∈ A₀[1/t 0]` is power-bounded iff
-  `t n * x ∈ A₀` for every `n`, whenever `t 0` is a nonzerodivisor and `t 0 ∣ z ^ p` forces
+  `t n * x ∈ A₀` for every `n`, whenever `p > 1`, `t 0` is a nonzerodivisor and `t 0 ∣ z ^ p` forces
   `t 1 ∣ t n * z` for every `n`.
 
 ## References
@@ -366,8 +366,8 @@ theorem isPowerBounded_iff_forall_mul_mem_range [IsLocalization.Away (t 0) A] (h
     (h.mem_of_mem (i := 0) trivial)
   have hpow (m : ℕ) : algebraMap A₀ A (t 0) ^ N * x ^ m ∈
       (⊥ : Subalgebra A₀ A).rootSaturation hp ht := by
-    obtain ⟨b, hb⟩ := coe_awayNhd_zero.subset (hN (Set.mul_mem_mul rfl ⟨m, rfl⟩))
-    exact hb ▸ Subalgebra.algebraMap_mem _ b
+    exact ((⊥ : Subalgebra A₀ A).rootSaturation hp ht).range_subset
+      (coe_awayNhd_zero.subset (hN (Set.mul_mem_mul rfl ⟨m, rfl⟩)))
   have hmem : x ∈ ((⊥ : Subalgebra A₀ A).rootSaturation hp ht).rootSaturation
       hp ht :=
     Subalgebra.mem_rootSaturation.mpr <| (Subalgebra.isPRootClosed_rootSaturation_bot

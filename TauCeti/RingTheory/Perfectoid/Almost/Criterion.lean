@@ -71,10 +71,12 @@ theorem isPerfectoidTateRing_of_almost_frobenius {p : ℕ} [hp : Fact p.Prime] {
   -- the subring `B.toSubring` is by definition the same ring as the subalgebra `B`
   exact IsPerfectoidTateRing.of_bijective_frobeniusModPow (A₀ := B.toSubring)
     (AddSubgroup.isOpen_mono (H₁ := (algebraMap A₀ A).range.toAddSubgroup)
-      (H₂ := B.toSubring.toAddSubgroup)
-      (fun _ ⟨a, ha⟩ ↦ Subalgebra.mem_toSubring.mpr (ha ▸ B.algebraMap_mem a))
+      (H₂ := B.toSubring.toAddSubgroup) B.range_subset
       (isOpen_range_algebraMap_of_hasBasis h))
     (isBounded_rootSaturation_of_hasBasis h hp.out.one_lt ht) hπ hπp
-    (bijective_frobeniusModPow_rootSaturation_bot ht h0 hker hsurj hπp)
+    (bijective_frobeniusModPow_rootSaturation_bot ht
+      (IsLocalization.injective A (Submonoid.powers_le.mpr h0))
+      (IsLocalization.Away.isUnit_of_dvd (t 0) (dvd_of_compatible_roots ht zero_le_one))
+      hker hsurj hπp)
 
 end TauCeti.Perfectoid
