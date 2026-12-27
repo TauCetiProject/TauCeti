@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.CombinatorialMap.Rooted
+public import TauCeti.Combinatorics.CombinatorialMap.Rooted.Basic
 import TauCeti.SetTheory.Cardinal.Finite
 import Mathlib.GroupTheory.Perm.Basic
 

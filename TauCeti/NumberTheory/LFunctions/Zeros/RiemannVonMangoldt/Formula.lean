@@ -114,14 +114,6 @@ private theorem im_riemannZetaArchLog_sub {T : ℝ} (hT : 0 < T) :
   norm_num
   ring
 
-private theorem riemannZetaSPath_mem_archLogDomain {T t : ℝ} (hT : 0 < T) (ht : t ∈ Icc 0 2) :
-    riemannZetaSPath T t ∈ archLogDomain := by
-  rcases le_total t 1 with h | h
-  · rw [riemannZetaSPath_of_le_one h]
-    refine ⟨by simp, mem_slitPlane_iff.mpr (Or.inl (by simp))⟩
-  · rw [riemannZetaSPath_of_one_le h]
-    refine ⟨by simp; linarith [ht.2], mem_slitPlane_iff.mpr (Or.inr (by simp [hT.ne']))⟩
-
 /-- **The exact formula `N(T) = ϑ(T)/π + 1 + S(T)`.** At every height `T > 0` at which `ζ` has
 no zero `σ + iT` with `1/2 ≤ σ < 1`, the number of zeros of the completed zeta function with
 `0 < Im ρ ≤ T`, counted with multiplicity, is `ϑ(T)/π + 1 + S(T)`, where `ϑ` is the
@@ -135,7 +127,8 @@ theorem zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZet
   have hac := (isPiecewiseC1On_riemannZetaSPath T).absolutelyContinuousOnInterval
   have hu : uIcc (0 : ℝ) 2 = Icc 0 2 := uIcc_of_le zero_le_two
   have hγU : ∀ t ∈ uIcc (0 : ℝ) 2, riemannZetaSPath T t ∈ archLogDomain := fun t ht ↦
-    riemannZetaSPath_mem_archLogDomain hT (hu ▸ ht)
+    ⟨lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1 / 2) (half_le_re_riemannZetaSPath (hu ▸ ht).2),
+      riemannZetaSPath_sub_one_mem_slitPlane hT.ne' t⟩
   have hne1 (t : ℝ) : riemannZetaSPath T t ≠ 1 := riemannZetaSPath_ne_one hT.ne' t
   have hζ (t : ℝ) (ht : t ∈ uIcc (0 : ℝ) 2) : riemannZeta (riemannZetaSPath T t) ≠ 0 :=
     riemannZeta_riemannZetaSPath_ne_zero havoid (hu ▸ ht).2
@@ -177,10 +170,8 @@ private theorem abs_zeroCountingFunction_sub_le_of_avoid {C T : ℝ}
   -- The Stirling expansion puts `ϑ(T)/π + 1` within `1/(πT) ≤ 1` of the main term plus `7/8`.
   have hθ : |riemannSiegelTheta T / π + 1 - T / (2 * π) * Real.log (T / (2 * π * Real.exp 1)) -
       7 / 8| ≤ 1 := by
-    rw [riemannSiegelTheta_div_pi_add_one_sub_sub_eq, abs_div, abs_of_pos Real.pi_pos,
-      div_le_one Real.pi_pos]
-    refine (abs_riemannSiegelTheta_sub_le hT0).trans ?_
-    rw [div_le_iff₀ hT0]
+    refine (abs_riemannSiegelTheta_div_pi_add_one_sub_sub_le hT0).trans ?_
+    rw [div_le_one (by positivity : 0 < π * T)]
     nlinarith [Real.two_le_pi]
   rw [zeroCountingFunction_eq_riemannSiegelTheta_div_pi_add_one_add_riemannZetaS hT0 havoid]
   have h := abs_add_three

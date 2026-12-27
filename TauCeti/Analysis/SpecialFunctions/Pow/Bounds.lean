@@ -181,6 +181,8 @@ a bound on a product of ordered successive minima bounds each minimum.
   `A ≤ x ^ a`.
 * `Real.exists_pos_forall_mul_rpow_le`: for `0 < α` and `0 < b`, some `ε₀ > 0` has
   `c ε ^ α ≤ b` for every `0 < ε ≤ ε₀`.
+* `Real.exists_forall_mul_le_mul_rpow`: for `α < 1` and `0 < ε`, some `δ > 0` has
+  `K ℓ ≤ ε ℓ ^ α` for every `0 ≤ ℓ ≤ δ`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
@@ -385,6 +387,20 @@ theorem exists_pos_forall_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb 
   obtain ⟨r, hr, -, hcr⟩ := exists_pos_le_one_mul_rpow_le (max c 0) hα hb
   exact ⟨r, hr, fun ε hε hεr ↦ (mul_le_mul (le_max_left c 0) (rpow_le_rpow hε.le hεr hα.le)
     (rpow_nonneg hε.le α) (le_max_right c 0)).trans hcr⟩
+
+/-- For `α < 1` and `ε > 0`, `K * ℓ ≤ ε * ℓ ^ α` for all small enough `ℓ ≥ 0`: then
+`K * ℓ ^ (1 - α) ≤ ε`. -/
+theorem exists_forall_mul_le_mul_rpow {α : ℝ} (hα : α < 1) (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > (0 : ℝ), ∀ ℓ, 0 ≤ ℓ → ℓ ≤ δ → K * ℓ ≤ ε * ℓ ^ α := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mul_rpow_le K (sub_pos.2 hα) hε
+  refine ⟨δ, hδ, fun ℓ hℓ0 hℓ ↦ ?_⟩
+  rcases hℓ0.eq_or_lt with rfl | hℓ0
+  · simpa using mul_nonneg hε.le (rpow_nonneg le_rfl α)
+  calc K * ℓ = K * ℓ ^ (1 - α) * ℓ ^ α := by
+        rw [mul_assoc, ← rpow_add hℓ0, sub_add_cancel, rpow_one]
+    _ ≤ ε * ℓ ^ α := by
+        gcongr
+        exact h ℓ hℓ0 hℓ
 
 /-- For `0 < α`, `0 < b` and `0 < ε₀`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b` for some
 scale `ε ∈ (0, ε₀]`. -/

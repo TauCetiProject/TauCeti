@@ -7,7 +7,9 @@ module
 
 public import TauCeti.NumberTheory.SatoTate.Coefficients
 public import TauCeti.NumberTheory.SatoTate.ComponentMeasure
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Compact.Invariants
+import TauCeti.Topology.Algebra.Group.ContinuousAut.ClosedSubgroup
 import TauCeti.Topology.Instances.Matrix.Compound
 import TauCeti.Topology.Instances.Matrix.KroneckerPi
 
@@ -51,9 +53,12 @@ the characteristic polynomials of its elements have integer coefficients.
 * `TauCeti.SatoTate.exists_int_integral_prod_coeff_componentMeasure_one`: every mixed moment on
   the identity component is an integer.
 * `TauCeti.SatoTate.isRational_of_preconnectedSpace`: connected closed subgroups are rational;
-  `TauCeti.SatoTate.isRational_uSpClosed_two`: so is `USp(2) = SU(2)`.
+  `TauCeti.SatoTate.isRational_uSpClosed`: so is `USp(g + g)`.
 * `TauCeti.SatoTate.isRational_iff_of_finite`: a finite subgroup is rational exactly when every
   coefficient of every element is an integer.
+* `TauCeti.SatoTate.isRational_conj_iff`: rationality is invariant under conjugation in `U(d)`,
+  and more generally under isomorphisms preserving characteristic polynomials
+  (`ContinuousMulEquiv.isRational_congr`).
 
 ## References
 
@@ -169,9 +174,9 @@ theorem isRational_of_preconnectedSpace (G : ClosedSubgroup (U d))
   rw [componentMeasure_eq_haarProb]
   exact exists_int_integral_prod_coeff G n
 
-/-- The connected group `USp(2) = SU(2)` is rational. -/
-theorem isRational_uSpClosed_two : IsRational (uSpClosed 2) :=
-  have := (numComponents_eq_one_iff (uSpClosed 2)).mp (numComponents_uSpClosed_two)
+/-- The connected group `USp(g + g)` is rational. -/
+theorem isRational_uSpClosed (g : ℕ) : IsRational (uSpClosed (g + g)) :=
+  have := (numComponents_eq_one_iff _).mp (numComponents_uSpClosed g)
   isRational_of_preconnectedSpace _
 
 /-- **Finite rational groups.** A finite subgroup of `U(d)` is rational exactly when the
@@ -194,6 +199,38 @@ theorem isRational_iff_of_finite (G : ClosedSubgroup (U d)) [Finite G.toSubgroup
     rw [componentMeasure_mk_eq_dirac, integral_dirac]
     push_cast
     simp only [hz]
+
+/-! ### Invariance under isomorphisms and conjugation -/
+
+/-- Rationality is carried along isomorphisms of topological groups preserving characteristic
+polynomials: such an isomorphism carries component measures to component measures and does not
+change the coefficients. -/
+theorem IsRational.map {G K : ClosedSubgroup (U d)} (e : G.toSubgroup ≃ₜ* K.toSubgroup)
+    (he : ∀ x, ((e x : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly =
+      ((x : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly)
+    (h : IsRational G) : IsRational K := fun C n ↦ by
+  obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective C
+  obtain ⟨z, hz⟩ := h (e.symm k) n
+  refine ⟨z, ?_⟩
+  rw [← e.apply_symm_apply k, e.integral_componentMeasure_mk]
+  simpa only [coeff_def, ← reverse_charpoly, he] using hz
+
+/-- Rationality is invariant under isomorphisms of topological groups preserving characteristic
+polynomials. -/
+theorem _root_.ContinuousMulEquiv.isRational_congr {G K : ClosedSubgroup (U d)}
+    (e : G.toSubgroup ≃ₜ* K.toSubgroup)
+    (he : ∀ x, ((e x : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly =
+      ((x : U d) : Matrix (Fin d) (Fin d) ℂ).charpoly) :
+    IsRational G ↔ IsRational K :=
+  ⟨IsRational.map e he,
+    IsRational.map e.symm fun y ↦ by rw [← he, ContinuousMulEquiv.apply_symm_apply]⟩
+
+/-- **Rationality is invariant under conjugation in `U(d)`**: if the members of `K` are the
+conjugates `g x g⁻¹` of the members `x` of `G`, then `K` is rational exactly when `G` is. -/
+theorem isRational_conj_iff {G K : ClosedSubgroup (U d)} (g : U d)
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) : IsRational K ↔ IsRational G :=
+  ((ContinuousAut.conjOfSubgroups g hK).isRational_congr fun x ↦ by
+    rw [ContinuousAut.coe_conjOfSubgroups_apply, UnitaryGroup.charpoly_mul_mul_inv]).symm
 
 end TauCeti.SatoTate
 

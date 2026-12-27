@@ -131,8 +131,9 @@ variable [DecidableEq q]
 theorem subBall_nonempty_iff :
     (subBall W).Nonempty ↔ ∃ z ∈ W, 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) := by
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨_, hw, re_indefiniteForm_sumElim_one_self_pos w⟩, fun ⟨z, hz, h⟩ ↦ ?_⟩
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq h
-  exact ⟨w, (W.smul_mem_iff h0).1 (by rwa [hw])⟩
+  exact ⟨ballOfPositive z h, (W.smul_mem_iff
+    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos h)).1
+      (by rwa [smul_sumElim_one_ballOfPositive])⟩
 
 /-- The sub-ball of `W` is empty exactly when the form is negative semidefinite on `W`. This
 includes the negative definite subspaces, and degenerate ones such as the span of `(1, w)` with
@@ -163,9 +164,10 @@ theorem subBall_subset_subBall_iff (hW : (subBall W).Nonempty) :
       (by simpa using re_indefiniteForm_sumElim_one_self_pos w₀)
   obtain ⟨t, ht, ht0⟩ :=
     ((hpos.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := {(0 : 𝕜)}ᶜ))).exists
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq ht
-  have hwW : w ∈ subBall W :=
-    (W.smul_mem_iff h0).1 (by rw [hw]; exact W.add_mem hw₀ (W.smul_mem t hz))
+  have hw := smul_sumElim_one_ballOfPositive _ ht
+  have hwW : ballOfPositive _ ht ∈ subBall W :=
+    (W.smul_mem_iff (apply_inl_ne_zero_of_re_indefiniteForm_self_pos ht)).1
+      (by rw [hw]; exact W.add_mem hw₀ (W.smul_mem t hz))
   have hsum : p + t • z ∈ W' := hw ▸ W'.smul_mem _ (h hwW)
   exact (W'.smul_mem_iff ht0).1 ((W'.add_mem_iff_right (h hw₀)).1 hsum)
 
@@ -504,7 +506,7 @@ private theorem exists_finset_card_eq [Finite q] {m : ℕ} (hm : finrank 𝕜 W 
 
 omit [DecidableEq q] in
 /-- A subspace whose sub-ball is nonempty has positive dimension. -/
-private theorem exists_finrank_eq_add_one (hW : (subBall W).Nonempty) :
+theorem exists_finrank_eq_add_one_of_subBall_nonempty (hW : (subBall W).Nonempty) :
     ∃ m, finrank 𝕜 W = m + 1 := by
   obtain ⟨w, hw⟩ := hW
   have : Nontrivial W := ⟨⟨_, hw⟩, 0, fun h ↦ Sum.elim_one_ne_zero _ (congrArg Subtype.val h)⟩
@@ -516,7 +518,7 @@ theorem exists_smul_submodule_eq (hW : (subBall W).Nonempty) (hW' : (subBall W')
     (h : finrank 𝕜 W = finrank 𝕜 W') :
     ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜,
       (g : GL (Fin 1 ⊕ q) 𝕜) • W = W' := by
-  obtain ⟨m, hm⟩ := exists_finrank_eq_add_one hW
+  obtain ⟨m, hm⟩ := exists_finrank_eq_add_one_of_subBall_nonempty hW
   obtain ⟨s, rfl⟩ := exists_finset_card_eq hm
   obtain ⟨g, hg⟩ := exists_smul_eq_inrCoordinateSubspace hW hm
   obtain ⟨g', hg'⟩ := exists_smul_eq_inrCoordinateSubspace hW' (h ▸ hm)
@@ -662,13 +664,24 @@ theorem isSubBall_card_iff : IsSubBall (Fintype.card q) S ↔ S = univ := by
   · rintro rfl
     exact ⟨⟨⟨0, mem_ball_self one_pos⟩, mem_univ _⟩, ⊤, (finrank_top _ _).trans hcard, subBall_top⟩
 
+/-- A sub-ball of dimension less than the dimension of the ball is the intersection of the ball with
+a proper affine subspace. -/
+theorem IsSubBall.exists_affineSubspace_ne_top (h : IsSubBall m S) (hm : m < Fintype.card q) :
+    ∃ A : AffineSubspace 𝕜 (EuclideanSpace 𝕜 q), A ≠ ⊤ ∧
+      (↑) ⁻¹' (A : Set (EuclideanSpace 𝕜 q)) = S := by
+  obtain ⟨-, A, hA, hS⟩ := isSubBall_iff_exists_affineSubspace.1 h
+  refine ⟨A, ?_, hS⟩
+  rintro rfl
+  rw [AffineSubspace.direction_top, finrank_top, finrank_euclideanSpace] at hA
+  exact hm.ne' hA
+
 /-- **A nonempty intersection of sub-balls is a sub-ball.** -/
 theorem IsSubBall.exists_le_isSubBall_inter {m' : ℕ} (h : IsSubBall m S) (h' : IsSubBall m' S')
     (hne : (S ∩ S').Nonempty) : ∃ k ≤ min m m', IsSubBall k (S ∩ S') := by
   obtain ⟨-, W, hW, rfl⟩ := isSubBall_iff.1 h
   obtain ⟨-, W', hW', rfl⟩ := isSubBall_iff.1 h'
   rw [← subBall_inf] at hne ⊢
-  obtain ⟨k, hk⟩ := exists_finrank_eq_add_one hne
+  obtain ⟨k, hk⟩ := exists_finrank_eq_add_one_of_subBall_nonempty hne
   have h₁ := Submodule.finrank_mono (inf_le_left : W ⊓ W' ≤ W)
   have h₂ := Submodule.finrank_mono (inf_le_right : W ⊓ W' ≤ W')
   exact ⟨k, by omega, isSubBall_iff.2 ⟨hne, W ⊓ W', hk, rfl⟩⟩

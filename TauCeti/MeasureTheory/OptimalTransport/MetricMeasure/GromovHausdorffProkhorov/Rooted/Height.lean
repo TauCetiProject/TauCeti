@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Space
+public import TauCeti.Topology.MetricSpace.GromovHausdorff.Diameter
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Continuity
+import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Rooted.Continuity
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -25,6 +28,10 @@ random rooted space is a random variable.
 
 * `TauCeti.RootedGHPSpace.height_toRootedGHPSpace`: the height of the class of `(X, x₀, μ)` is
   `⨆ x, dist x₀ x`, whatever the measure `μ`.
+* `TauCeti.RootedGHPSpace.height_le_diam`, `TauCeti.RootedGHPSpace.diam_le_two_mul_height`: the
+  diameter of a class is between its height and twice its height.
+* `TauCeti.RootedGHPSpace.measurable_diam_toGHSpace_forgetRoot`: the diameter is a Borel measurable
+  function of the rooted class.
 * `TauCeti.RootedGHPSpace.lipschitzWith_height`: the height is `1`-Lipschitz; hence it is continuous
   and Borel measurable.
 -/
@@ -33,7 +40,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory
+open GromovHausdorff MeasureTheory
 
 namespace TauCeti.RootedGHPSpace
 
@@ -64,6 +71,25 @@ theorem height_nonneg (p : RootedGHPSpace) : 0 ≤ p.height :=
 theorem dist_root_le_height (p : RootedGHPSpace) (x : p.Rep) : dist p.root x ≤ p.height :=
   le_ciSup (isCompact_range (continuous_const.dist continuous_id)).bddAbove x
 
+/-- The diameter of the Gromov–Hausdorff class of a rooted class `p` is the diameter of the space
+chosen in `p`. -/
+theorem diam_toGHSpace_forgetRoot (p : RootedGHPSpace) :
+    p.forgetRoot.toGHSpace.diam = Metric.diam (Set.univ : Set p.Rep) := by
+  rw [forgetRoot_def, ProbabilityMeasure.toGHSpace_toGHPSpace, GHSpace.diam_toGHSpace]
+
+/-- The height of a rooted class is at most its diameter. -/
+theorem height_le_diam (p : RootedGHPSpace) : p.height ≤ p.forgetRoot.toGHSpace.diam := by
+  rw [diam_toGHSpace_forgetRoot]
+  exact ciSup_le fun _ ↦ Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (Set.mem_univ _)
+    (Set.mem_univ _)
+
+/-- The diameter of a rooted class is at most twice its height. -/
+theorem diam_le_two_mul_height (p : RootedGHPSpace) :
+    p.forgetRoot.toGHSpace.diam ≤ 2 * p.height := by
+  rw [diam_toGHSpace_forgetRoot]
+  exact Metric.diam_le_of_subset_closedBall p.height_nonneg fun x _ ↦
+    Metric.mem_closedBall'.2 (p.dist_root_le_height x)
+
 /-- The height is the real number given by the largest extended distance to the root. -/
 theorem height_eq_toReal_iSup_edist (p : RootedGHPSpace) :
     p.height = (⨆ x : p.Rep, edist p.root x).toReal := by
@@ -93,5 +119,11 @@ compact metric probability space is a random variable. -/
 @[fun_prop]
 theorem measurable_height : Measurable height :=
   continuous_height.measurable
+
+/-- The diameter is a Borel measurable function of the rooted class. So the diameter of a random
+rooted compact metric probability space is a random variable. -/
+theorem measurable_diam_toGHSpace_forgetRoot :
+    Measurable fun p : RootedGHPSpace ↦ p.forgetRoot.toGHSpace.diam :=
+  Continuous.measurable (by fun_prop)
 
 end TauCeti.RootedGHPSpace

@@ -33,6 +33,8 @@ symmetry**. The type of darts can be infinite in this statement.
 
 * `TauCeti.CombinatorialMap.transport`: the map on `D'` obtained from a map on `D` through a
   bijection `D ≃ D'`.
+* `TauCeti.CombinatorialMap.transportEquiv`: transport along a bijection is an equivalence between
+  the maps on the two types of darts.
 * `TauCeti.CombinatorialMap.transportVertexEquiv`,
   `TauCeti.CombinatorialMap.transportEdgeEquiv`,
   `TauCeti.CombinatorialMap.transportFaceEquiv`: the bijections between the cells of `M` and those
@@ -54,6 +56,8 @@ symmetry**. The type of darts can be infinite in this statement.
   `TauCeti.CombinatorialMap.isPlanar_transport_iff`: transport preserves the global invariants.
 * `TauCeti.CombinatorialMap.dist_graph_transport`, `TauCeti.CombinatorialMap.dist_graph_smul`:
   transport and relabelling preserve the graph distance.
+* `TauCeti.CombinatorialMap.transport_smul`: the transport along `e` of `τ • M` is the transport of
+  `M`, relabelled by `e.permCongr τ`.
 * `TauCeti.CombinatorialMap.toPermutationTriple_smul`: relabelling a map relabels its triple.
 * `TauCeti.CombinatorialMap.permCongr_mem_automorphismGroup_iff`: the relabellings fixing a map
   are the automorphisms of its triple.
@@ -115,6 +119,23 @@ theorem transport_transport (f : D' ≃ D'') :
 @[simp]
 theorem transport_inj {M M' : CombinatorialMap D} : M.transport e = M'.transport e ↔ M = M' :=
   ⟨fun h ↦ by simpa using congrArg (·.transport e.symm) h, fun h ↦ h ▸ rfl⟩
+
+/-- Transport along a bijection `e : D ≃ D'` is an equivalence between the maps on `D` and the
+maps on `D'`. -/
+def transportEquiv : CombinatorialMap D ≃ CombinatorialMap D' where
+  toFun M := M.transport e
+  invFun M := M.transport e.symm
+  left_inv M := by simp
+  right_inv M := by simp
+
+/-- The equivalence `transportEquiv` sends a map to its transport along `e`. -/
+@[simp]
+theorem transportEquiv_apply : transportEquiv e M = M.transport e := (rfl)
+
+/-- The inverse of `transportEquiv` sends a map to its transport along `e.symm`. -/
+@[simp]
+theorem transportEquiv_symm_apply (M : CombinatorialMap D') :
+    (transportEquiv e).symm M = M.transport e.symm := (rfl)
 
 /-! ### The cells of the transported map -/
 
@@ -347,6 +368,11 @@ variable (τ : Perm D)
 on the invariants of `M.transport τ` apply to `τ • M`. -/
 @[simp]
 theorem smul_eq_transport : τ • M = M.transport τ := (rfl)
+
+/-- The transport along `e` of `τ • M` is the transport of `M`, relabelled by `e.permCongr τ`. -/
+theorem transport_smul :
+    (τ • M).transport e = e.permCongr τ • M.transport e := by
+  ext <;> simp
 
 /-- Transport along the identity permutation does nothing. -/
 @[simp]
