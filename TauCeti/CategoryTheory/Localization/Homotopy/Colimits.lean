@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.IsLimit
 public import TauCeti.CategoryTheory.Localization.HomEquiv
 public import TauCeti.CategoryTheory.Localization.LocalizerMorphism
 public import TauCeti.CategoryTheory.Yoneda
@@ -46,19 +45,6 @@ variable {C : Type uC} [Category.{vC} C] (W : MorphismProperty C)
 variable {D : Type uD} [Category.{vD} D] {DJ : Type uDJ} [Category.{vDJ} DJ]
 variable (L : C ⥤ D) [L.IsLocalization W]
 variable (LJ : (J ⥤ C) ⥤ DJ) [LJ.IsLocalization (W.functorCategory J)]
-
-variable (J) in
-/-- The constant-diagram functor, as a morphism of localizers from the morphisms in `W` to the
-objectwise morphisms in `W`. -/
-def constLocalizerMorphism : LocalizerMorphism W (W.functorCategory J) where
-  functor := Functor.const J
-  map _ _ _ hf := fun _ ↦ hf
-
-variable (J) in
-/-- The functor of `constLocalizerMorphism` is the constant-diagram functor. -/
-@[simp]
-lemma constLocalizerMorphism_functor : (constLocalizerMorphism J W).functor = Functor.const J :=
-  (rfl)
 
 /-- The constant-diagram functor between the localized categories. -/
 def homotopyConst : D ⥤ DJ :=
@@ -167,6 +153,13 @@ lemma IsHomotopyColimitCocone.desc_spec {F : J ⥤ C} {c : Cocone F}
     homotopyColimitMap W L LJ c (IsHomotopyColimitCocone.desc W L LJ h τ) = τ :=
   ((h Y).2 τ).choose_spec
 
+/-- The map induced by the image of `f` in the localized diagram category is `f`. -/
+@[simp]
+lemma IsHomotopyColimitCocone.desc_homotopyColimitMap {F : J ⥤ C} {c : Cocone F}
+    (h : IsHomotopyColimitCocone W L LJ c) {Y : D} (f : L.obj c.pt ⟶ Y) :
+    IsHomotopyColimitCocone.desc W L LJ h (homotopyColimitMap W L LJ c f) = f :=
+  (h Y).injective (desc_spec W L LJ h _)
+
 /-- The map induced by a diagram morphism using the homotopy-limit universal property. -/
 def IsHomotopyLimitCone.lift {F : J ⥤ C} {c : Cone F}
     (h : IsHomotopyLimitCone W L LJ c) {Y : D}
@@ -180,6 +173,13 @@ lemma IsHomotopyLimitCone.lift_spec {F : J ⥤ C} {c : Cone F}
     (τ : (homotopyConst W L LJ).obj Y ⟶ LJ.obj F) :
     homotopyLimitMap W L LJ c (IsHomotopyLimitCone.lift W L LJ h τ) = τ :=
   ((h Y).2 τ).choose_spec
+
+/-- The map induced by the image of `f` in the localized diagram category is `f`. -/
+@[simp]
+lemma IsHomotopyLimitCone.lift_homotopyLimitMap {F : J ⥤ C} {c : Cone F}
+    (h : IsHomotopyLimitCone W L LJ c) {Y : D} (f : Y ⟶ L.obj c.pt) :
+    IsHomotopyLimitCone.lift W L LJ h (homotopyLimitMap W L LJ c f) = f :=
+  (h Y).injective (lift_spec W L LJ h _)
 
 universe vD₁ uD₁ vD₂ uD₂ vDJ₁ uDJ₁ vDJ₂ uDJ₂
 
@@ -701,8 +701,9 @@ def representableBy (h : IsHomotopyLimitCone W L LJ c) :
 @[simp↓]
 lemma representableBy_homEquiv_apply (h : IsHomotopyLimitCone W L LJ c) {Y : D}
     (f : Y ⟶ L.obj c.pt) :
-    (representableBy W L LJ h).homEquiv f = homotopyLimitMap W L LJ c f :=
-  (rfl)
+    (representableBy W L LJ h).homEquiv f = homotopyLimitMap W L LJ c f := by
+  rw [representableBy, Functor.IsRepresentedBy.representableBy_homEquiv_apply, homotopyLimitMap_eq]
+  simp
 
 /-- The inverse of the bijection of the representation is the map induced by the universal
 property. -/

@@ -33,6 +33,8 @@ the induced functors agree up to the canonical equivalences between the localiza
 
 * `CategoryTheory.LocalizerMorphism.liftingCompLocalizedFunctor`: the composite of the induced
   functors lifts the composite of the functors of the morphisms of localizers.
+* `CategoryTheory.Localization.constLocalizerMorphism`: the constant-diagram functor, as a morphism
+  of localizers.
 * `CategoryTheory.LocalizerMorphism.localizedFunctorUniqIso`: the functors induced for two choices
   of localization functors agree up to the canonical equivalences.
 -/
@@ -138,3 +140,22 @@ lemma localizedFunctorUniqIso_inv_app (X : C₁) :
 end Uniq
 
 end CategoryTheory.LocalizerMorphism
+
+namespace CategoryTheory.Localization
+
+variable (J : Type*) [Category* J] {C : Type*} [Category* C] (W : MorphismProperty C)
+
+/-- The constant-diagram functor, as a morphism of localizers from the morphisms in `W` to the
+objectwise morphisms in `W`. The body is exposed so that the functor is the constant-diagram functor
+by definition, also in the types of statements on the induced functors. -/
+@[expose]
+def constLocalizerMorphism : LocalizerMorphism W (W.functorCategory J) where
+  functor := Functor.const J
+  map _ _ _ hf := fun _ ↦ hf
+
+/-- The functor of `constLocalizerMorphism` is the constant-diagram functor. -/
+@[simp]
+lemma constLocalizerMorphism_functor : (constLocalizerMorphism J W).functor = Functor.const J :=
+  (rfl)
+
+end CategoryTheory.Localization
