@@ -112,6 +112,12 @@ noncomputable def baseChange (τ : L →ₐ[k] M) :
       (AlgHom.mapValue τ).comp (equiv k A L).symm.toMonoidHom
   continuous_toFun := continuous_of_discreteTopology
 
+/-- Base change applies the value map followed by the equivalence on points. -/
+theorem baseChange_apply (τ : L →ₐ[k] M) (x : GaloisPoints k A L) :
+    baseChange K A τ x = equiv K (K ⊗[k] A) M
+      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue τ ((equiv k A L).symm x))) :=
+  (rfl)
+
 variable {A}
 
 /-- The base change of a point `x` sends `c ⊗ a` to `c • τ (x a)`. -/
@@ -119,9 +125,7 @@ variable {A}
 theorem equiv_symm_baseChange_tmul (τ : L →ₐ[k] M) (x : GaloisPoints k A L) (c : K) (a : A) :
     ((equiv K (K ⊗[k] A) M).symm (baseChange K A τ x)).ofConv (c ⊗ₜ a) =
       c • τ (((equiv k A L).symm x).ofConv a) := by
-  have h : baseChange K A τ x = equiv K (K ⊗[k] A) M
-      (AlgHom.baseChangePointsMulEquiv (AlgHom.mapValue τ ((equiv k A L).symm x))) := rfl
-  rw [h, MulEquiv.symm_apply_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
+  rw [baseChange_apply, MulEquiv.symm_apply_apply, AlgHom.baseChangePointsMulEquiv_apply_ofConv,
     AlgHom.liftEquiv_tmul, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
 
 /-- Two points of `G_K` are equal if they agree on the tensors `1 ⊗ a`. -/

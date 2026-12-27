@@ -39,8 +39,10 @@ theorem Cocycle.map_equiv_map_of_conj (h : ∀ (g : G') (a : A), φ (ψ g • a)
     (hψ : ∀ g, ψ' g = s⁻¹ * ψ g * s) (hφ : ∀ a, φ' a = φ (s • a)) (f : Cocycle G A) :
     f.map ψ φ h ≈ f.map ψ' φ' h' := by
   refine equiv_iff.2 ⟨φ (f s), fun g ↦ ?_⟩
-  simp only [map_apply, hψ, hφ, apply_mul, apply_inv, smul_mul', smul_smul, ← h, ← map_mul,
-    ← map_inv, mul_inv_cancel_left, mul_inv_cancel, one_smul]
+  have hα : ∀ (t : G) (a : A), MulDistribMulAction.toMulAut G A t a = t • a := fun _ _ ↦ rfl
+  let c := f.toCrossedCocycle hα
+  simpa only [map_apply, hψ, hφ, hα, c, coe_toCrossedCocycle, map_mul, map_inv, h] using
+    congrArg φ (c.action_apply_inv_mul_mul s (ψ g))
 
 /-- **Conjugation acts trivially on nonabelian `H¹`**: two compatible pairs that differ by an
 element `s` of the acting group induce the same map. -/

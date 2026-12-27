@@ -65,6 +65,11 @@ variable {k A} {B : Type*} [Semiring B] [_root_.HopfAlgebra k B]
 noncomputable def map (φ : A →ₐc[k] B) : GaloisH1 k B → GaloisH1 k A :=
   NonabelianH1.map (.id _) (GaloisPoints.map _ φ) fun σ x ↦ GaloisPoints.map_smul φ σ x
 
+/-- The induced map is the compatible-pair map with identity on the Galois group. -/
+theorem map_def (φ : A →ₐc[k] B) :
+    map φ = NonabelianH1.map (.id _) (GaloisPoints.map _ φ) fun σ x ↦ GaloisPoints.map_smul φ σ x :=
+  (rfl)
+
 /-- The map of a homomorphism of Hopf algebras on the class of a cocycle. -/
 @[simp]
 theorem map_mk (φ : A →ₐc[k] B)
@@ -81,7 +86,7 @@ theorem map_one (φ : A →ₐc[k] B) : map φ 1 = 1 :=
 /-- The identity homomorphism induces the identity on Galois cohomology. -/
 @[simp]
 theorem map_id : map (BialgHom.id k A) = id := by
-  unfold map
+  simp only [map_def]
   refine Eq.trans ?_ NonabelianH1.map_id
   exact NonabelianH1.map_eq_map_of_conj _ _ 1
     (fun g ↦ by simp) (fun x ↦ by simp [GaloisPoints.map_id])
@@ -90,7 +95,7 @@ theorem map_id : map (BialgHom.id k A) = id := by
 theorem map_comp {C : Type*} [Semiring C] [_root_.HopfAlgebra k C]
     (ψ : B →ₐc[k] C) (φ : A →ₐc[k] B) (c : GaloisH1 k C) :
     map (ψ.comp φ) c = map φ (map ψ c) := by
-  unfold map
+  simp only [map_def]
   rw [NonabelianH1.map_map (.id (AbsoluteGaloisGroup k)) (GaloisPoints.map _ ψ)
     (fun σ x ↦ GaloisPoints.map_smul ψ σ x) (.id (AbsoluteGaloisGroup k))
     (GaloisPoints.map _ φ) (fun σ x ↦ GaloisPoints.map_smul φ σ x)]
@@ -138,7 +143,7 @@ theorem map_baseChange (φ : A →ₐc[k] B) (c : GaloisH1 k B) :
     map (Bialgebra.TensorProduct.map (BialgHom.id K K) φ) (baseChange k B K c) =
       baseChange k A K (map φ c) := by
   let τ : SeparableClosure k →ₐ[k] SeparableClosure K := IsSepClosed.lift
-  unfold map
+  simp only [map_def]
   rw [baseChange_eq_map K τ, baseChange_eq_map K τ]
   rw [NonabelianH1.map_map (absoluteGaloisGroupMap τ) (GaloisPoints.baseChange K B τ)
     (fun g x ↦ GaloisPoints.baseChange_smul K

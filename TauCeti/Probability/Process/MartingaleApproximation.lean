@@ -21,21 +21,24 @@ import TauCeti.Topology.Instances.NNRat
 
 A real process `Y` has *martingale drift* `Z` if `Y t - ∫_0^t Z s ds` is a martingale
 (`TauCeti.HasMartingaleDrift`). A family of real processes `g i`, on probability spaces which may
-depend on `i`, is *martingale approximable* (`TauCeti.IsMartingaleApproximable`) if on every
-interval `[0, T]` it can be approximated, uniformly over rational times and in mean, by processes
-`Y i` with martingale drifts `Z i` such that the means of the `L^p` norms of the `Z i` on `[0, T]`
-are bounded in `i`, for some `p > 1`. This is the hypothesis of a tightness theorem of Ethier and
-Kurtz. The approximation and the bound are uniform in `i`; nothing is said about the paths of the
-`Y i` between rational times.
+depend on `i`, is *martingale approximable* along a filter `l` on the index set
+(`TauCeti.IsMartingaleApproximable`) if on every interval `[0, T]` it can be approximated, uniformly
+over rational times and in mean, by processes `Y i` with martingale drifts `Z i` such that the means
+of the `L^p` norms of the `Z i` on `[0, T]` are bounded, for some `p > 1`. The approximation and the
+bound are uniform over eventually every `i`; nothing is said about the paths of the `Y i` between
+rational times. This is the hypothesis of a tightness theorem of Ethier and Kurtz. Along `⊤` it is
+the form with suprema over the whole family, and along `atTop`, for a sequence, the form with upper
+limits (`TauCeti.isMartingaleApproximable_iff_limsup`).
 
-The main result, `TauCeti.IsMartingaleApproximable.exists_forall_measure_le_dist_le`, is that if the
-measures are finite, the `g i` are uniformly bounded, adapted and right-continuous, and both `g i`
-and `(g i) ^ 2` are martingale approximable, then the increments of `g i` over `[τ, τ + u]` are
-small in probability, uniformly in `i`, in the stopping times `τ ≤ N`, and in `u ≤ δ`, as `δ → 0`.
-This is the condition of Aldous's criterion for tightness. The hypothesis on the squares controls
-the martingale part and cannot be dropped: every martingale is martingale approximable
-(`TauCeti.IsMartingaleApproximable.of_martingale`), and a bounded right-continuous martingale which
-jumps at a fixed time violates the conclusion.
+The main result, `TauCeti.IsMartingaleApproximable.exists_eventually_measure_le_dist_le`, is that if
+the measures are finite, the `g i` are uniformly bounded, adapted and right-continuous, and both
+`g i` and `(g i) ^ 2` are martingale approximable along `l`, then the increments of `g i` over
+`[τ, τ + u]` are small in probability, uniformly over eventually every `i`, over the stopping times
+`τ ≤ N`, and over `u ≤ δ`, as `δ → 0`. This is the condition of Aldous's criterion for tightness.
+The hypothesis on the squares controls the martingale part and cannot be dropped: every martingale
+is martingale approximable (`TauCeti.IsMartingaleApproximable.of_martingale`), and the constant
+family of a bounded right-continuous martingale which jumps at a fixed time violates the conclusion
+along every nontrivial filter.
 
 Under probability measures, uniform limits of martingale approximable families are martingale
 approximable (`TauCeti.IsMartingaleApproximable.of_forall_exists_dist_le`).
@@ -55,7 +58,7 @@ at deterministic times.
 ## References
 
 * S. N. Ethier and T. G. Kurtz, *Markov Processes: Characterization and Convergence*, Wiley, 1986,
-  Chapter 3, Theorem 9.4.
+  Chapter 3, Theorem 9.4 and Remark 9.5(b).
 -/
 
 public section
@@ -207,63 +210,102 @@ private theorem HasMartingaleDrift.eNorm_integral_mul_sub_le [IsFiniteMeasure μ
 end Drift
 
 /-- A family of real processes `g i`, on spaces with filtrations `F i` and measures `μ i` which may
-depend on `i`, is martingale approximable if for all `T` and `ε > 0` there are processes `Y i` with
-martingale drifts `Z i`, an exponent `p ∈ (1, ∞]` and a constant `C < ∞` such that, for all `i`,
+depend on `i`, is martingale approximable along a filter `l` on the index set if for all `T` and
+`ε > 0` there are processes `Y i` and `Z i`, an exponent `p ∈ (1, ∞]` and a constant `C < ∞` such
+that, for eventually every `i` along `l`,
 
+* `Y i` has martingale drift `Z i`;
 * the mean of `sup |Y i q - g i q|` over the rational times `q ≤ T` is at most `ε`; and
 * the mean of the `L^p` norm of `Z i` on `[0, T]` is at most `C`.
 
-The processes, the exponent and the constant may depend on `T` and `ε`, but `p` and `C` do not
-depend on `i`. Ethier and Kurtz moreover take `Y i` and `Z i` progressive, with first moments
-bounded in time. -/
+The processes, the exponent, the constant and the exceptional indices may depend on `T` and `ε`, but
+`p` and `C` do not depend on `i`. For `l = ⊤` the bounds hold for all `i`. For a sequence and
+`l = atTop` they are bounds on upper limits (`TauCeti.isMartingaleApproximable_iff_limsup`). Along
+`l = ⊥` every family is martingale approximable. Ethier and Kurtz moreover take `Y i` and `Z i`
+progressive, with first moments bounded in time. -/
 def IsMartingaleApproximable {ι : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
-    (F : ∀ i, Filtration ℝ≥0 (m i)) (μ : ∀ i, Measure (Ω i)) (g : ∀ i, ℝ≥0 → Ω i → ℝ) : Prop :=
+    (F : ∀ i, Filtration ℝ≥0 (m i)) (μ : ∀ i, Measure (Ω i)) (g : ∀ i, ℝ≥0 → Ω i → ℝ)
+    (l : Filter ι) : Prop :=
   ∀ T : ℝ≥0, ∀ ε : ℝ≥0∞, 0 < ε → ∃ (Y Z : ∀ i, ℝ≥0 → Ω i → ℝ) (p C : ℝ≥0∞), 1 < p ∧ C ≠ ∞ ∧
-    ∀ i, HasMartingaleDrift (F i) (μ i) (Y i) (Z i) ∧
+    ∀ᶠ i in l, HasMartingaleDrift (F i) (μ i) (Y i) (Z i) ∧
       ∫⁻ ω, ⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y i q ω - g i q ω‖ₑ ∂μ i ≤ ε ∧
       ∫⁻ ω, eLpNorm (Z i · ω) p (nnvolume.restrict (Iic T)) ∂μ i ≤ C
 
 variable {ι : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
   {F : ∀ i, Filtration ℝ≥0 (m i)} {μ : ∀ i, Measure (Ω i)} {g : ∀ i, ℝ≥0 → Ω i → ℝ}
+  {l l' : Filter ι}
 
 /-- Characterization of martingale approximability by the approximating processes, their drifts, the
 exponent and the constant. -/
-theorem isMartingaleApproximable_iff : IsMartingaleApproximable F μ g ↔
+theorem isMartingaleApproximable_iff : IsMartingaleApproximable F μ g l ↔
     ∀ T : ℝ≥0, ∀ ε : ℝ≥0∞, 0 < ε → ∃ (Y Z : ∀ i, ℝ≥0 → Ω i → ℝ) (p C : ℝ≥0∞), 1 < p ∧ C ≠ ∞ ∧
-      ∀ i, HasMartingaleDrift (F i) (μ i) (Y i) (Z i) ∧
+      ∀ᶠ i in l, HasMartingaleDrift (F i) (μ i) (Y i) (Z i) ∧
         ∫⁻ ω, ⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y i q ω - g i q ω‖ₑ ∂μ i ≤ ε ∧
         ∫⁻ ω, eLpNorm (Z i · ω) p (nnvolume.restrict (Iic T)) ∂μ i ≤ C :=
   Iff.rfl
 
+/-- **Martingale approximability through upper limits** (the conditions of Ethier and Kurtz, Remark
+9.5(b)). A family is martingale approximable along `l` if and only if for all `T` and `ε > 0` there
+are processes `Y i`, eventually with martingale drifts `Z i`, and an exponent `p ∈ (1, ∞]` such that
+the upper limit along `l` of the mean of `sup |Y i q - g i q|` over the rational times `q ≤ T` is
+less than `ε`, and that of the mean of the `L^p` norm of `Z i` on `[0, T]` is finite. For `l = ⊤`
+the upper limits are suprema. -/
+theorem isMartingaleApproximable_iff_limsup : IsMartingaleApproximable F μ g l ↔
+    ∀ T : ℝ≥0, ∀ ε : ℝ≥0∞, 0 < ε → ∃ (Y Z : ∀ i, ℝ≥0 → Ω i → ℝ) (p : ℝ≥0∞), 1 < p ∧
+      (∀ᶠ i in l, HasMartingaleDrift (F i) (μ i) (Y i) (Z i)) ∧
+      limsup (fun i ↦ ∫⁻ ω, ⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y i q ω - g i q ω‖ₑ ∂μ i) l < ε ∧
+      limsup (fun i ↦ ∫⁻ ω, eLpNorm (Z i · ω) p (nnvolume.restrict (Iic T)) ∂μ i) l < ∞ := by
+  refine ⟨fun h T ε hε ↦ ?_, fun h T ε hε ↦ ?_⟩
+  · obtain ⟨ε', hε', hlt⟩ := exists_between hε
+    obtain ⟨Y, Z, p, C, hp, hC, hY⟩ := h T ε' hε'
+    exact ⟨Y, Z, p, hp, hY.mono fun i hi ↦ hi.1,
+      (limsup_le_of_le (h := hY.mono fun i hi ↦ hi.2.1)).trans_lt hlt,
+      (limsup_le_of_le (h := hY.mono fun i hi ↦ hi.2.2)).trans_lt hC.lt_top⟩
+  · obtain ⟨Y, Z, p, hp, hY, hYε, hZ⟩ := h T ε hε
+    obtain ⟨C, hZC, hC⟩ := exists_between hZ
+    refine ⟨Y, Z, p, C, hp, hC.ne, ?_⟩
+    filter_upwards [hY, eventually_lt_of_limsup_lt hYε, eventually_lt_of_limsup_lt hZC]
+      with i hi hiε hiC using ⟨hi, hiε.le, hiC.le⟩
+
 namespace IsMartingaleApproximable
 
-/-- Processes `g i` which have martingale drifts `Z i` themselves are martingale approximable if for
-every `T` the means of the `L^p` norms of the `Z i` on `[0, T]` are bounded in `i`, for some
-`p > 1`. -/
+/-- Martingale approximability along a filter passes to smaller filters. In particular it holds
+along every filter if it holds along `⊤`, that is, uniformly in the index. -/
+theorem mono (hg : IsMartingaleApproximable F μ g l) (h : l' ≤ l) :
+    IsMartingaleApproximable F μ g l' := fun T ε hε ↦
+  let ⟨Y, Z, p, C, hp, hC, hY⟩ := hg T ε hε
+  ⟨Y, Z, p, C, hp, hC, hY.filter_mono h⟩
+
+/-- Processes `g i` which eventually along `l` have martingale drifts `Z i` themselves are
+martingale approximable along `l` if for every `T` the means of the `L^p` norms of the `Z i` on
+`[0, T]` are eventually bounded along `l`, for some `p > 1`. -/
 theorem of_hasMartingaleDrift {Z : ∀ i, ℝ≥0 → Ω i → ℝ}
-    (hg : ∀ i, HasMartingaleDrift (F i) (μ i) (g i) (Z i))
+    (hg : ∀ᶠ i in l, HasMartingaleDrift (F i) (μ i) (g i) (Z i))
     (hZ : ∀ T : ℝ≥0, ∃ p C : ℝ≥0∞, 1 < p ∧ C ≠ ∞ ∧
-      ∀ i, ∫⁻ ω, eLpNorm (Z i · ω) p (nnvolume.restrict (Iic T)) ∂μ i ≤ C) :
-    IsMartingaleApproximable F μ g := fun T _ _ ↦
+      ∀ᶠ i in l, ∫⁻ ω, eLpNorm (Z i · ω) p (nnvolume.restrict (Iic T)) ∂μ i ≤ C) :
+    IsMartingaleApproximable F μ g l := fun T _ _ ↦
   let ⟨p, C, hp, hC, h⟩ := hZ T
-  ⟨g, Z, p, C, hp, hC, fun i ↦ ⟨hg i, by simp, h i⟩⟩
+  ⟨g, Z, p, C, hp, hC, (hg.and h).mono fun i hi ↦ ⟨hi.1, by simp, hi.2⟩⟩
 
-/-- Martingales are martingale approximable. In particular, so are constants, if the measures are
-finite. -/
-theorem of_martingale (hg : ∀ i, Martingale (g i) (F i) (μ i)) : IsMartingaleApproximable F μ g :=
-  of_hasMartingaleDrift (fun i ↦ (hg i).hasMartingaleDrift_zero) fun _ ↦
-    ⟨∞, 0, ENNReal.one_lt_top, ENNReal.zero_ne_top, fun i ↦ by simp⟩
+/-- Processes which eventually along `l` are martingales are martingale approximable along `l`. In
+particular, so are constants, if the measures are finite. -/
+theorem of_martingale (hg : ∀ᶠ i in l, Martingale (g i) (F i) (μ i)) :
+    IsMartingaleApproximable F μ g l :=
+  of_hasMartingaleDrift (hg.mono fun _ hi ↦ hi.hasMartingaleDrift_zero) fun _ ↦
+    ⟨∞, 0, ENNReal.one_lt_top, ENNReal.zero_ne_top, .of_forall fun i ↦ by simp⟩
 
-/-- Under probability measures, a limit of martingale approximable families which is uniform in the
-index, the time and the outcome is martingale approximable. -/
+/-- Under probability measures, `g` is martingale approximable along `l` if for every `ε > 0` there
+is a family which is martingale approximable along `l` and which, for eventually every index along
+`l`, is within `ε` of `g` at all times and outcomes. -/
 theorem of_forall_exists_dist_le [∀ i, IsProbabilityMeasure (μ i)]
-    (h : ∀ ε > 0, ∃ g', IsMartingaleApproximable F μ g' ∧ ∀ i t ω, dist (g i t ω) (g' i t ω) ≤ ε) :
-    IsMartingaleApproximable F μ g := by
+    (h : ∀ ε > 0, ∃ g', IsMartingaleApproximable F μ g' l ∧
+      ∀ᶠ i in l, ∀ t ω, dist (g i t ω) (g' i t ω) ≤ ε) :
+    IsMartingaleApproximable F μ g l := by
   intro T ε hε
   obtain ⟨r, hr, hrε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 (ENNReal.half_pos hε.ne')
   obtain ⟨g', hg', hgg'⟩ := h r (by exact_mod_cast hr)
   obtain ⟨Y, Z, p, C, hp, hC, hY⟩ := hg' T (ε / 2) (ENNReal.half_pos hε.ne')
-  refine ⟨Y, Z, p, C, hp, hC, fun i ↦ ⟨(hY i).1, ?_, (hY i).2.2⟩⟩
+  refine ⟨Y, Z, p, C, hp, hC, (hY.and hgg').mono fun i ⟨hYi, hi⟩ ↦ ⟨hYi.1, ?_, hYi.2.2⟩⟩
   calc ∫⁻ ω, ⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y i q ω - g i q ω‖ₑ ∂μ i
       ≤ ∫⁻ ω, (⨆ (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T), ‖Y i q ω - g' i q ω‖ₑ) + r ∂μ i := by
         refine lintegral_mono fun ω ↦ iSup₂_le fun q hq ↦ ?_
@@ -271,20 +313,21 @@ theorem of_forall_exists_dist_le [∀ i, IsProbabilityMeasure (μ i)]
         refine (eNorm_add_le _ _).trans (add_le_add ?_ ?_)
         · exact le_iSup₂ (f := fun (q : ℚ≥0) (_ : (q : ℝ≥0) ≤ T) ↦ ‖Y i q ω - g' i q ω‖ₑ) q hq
         · rw [← eDist_eq_eNorm_sub, edist_comm, edist_le_coe]
-          exact hgg' i q ω
+          exact hi q ω
     _ ≤ ε / 2 + ε / 2 := by
         rw [lintegral_add_right _ measurable_const]
-        simpa using add_le_add (hY i).2.1 hrε.le
+        simpa using add_le_add hYi.2.1 hrε.le
     _ = ε := ENNReal.add_halves ε
 
-/-- Along a martingale approximable family, the mean of a bounded adapted factor times the next
-increment is small, uniformly over the family, over the adapted factors bounded by `B`, over the
-stopping times `σ` with finitely many rational values, and over short rational increments `u`, as
-long as `σ + u ≤ T`. -/
-private theorem exists_forall_eNorm_integral_mul_sub_le [∀ i, IsFiniteMeasure (μ i)]
-    (hg : IsMartingaleApproximable F μ g) (hgm : ∀ i t, AEStronglyMeasurable (g i t) (μ i))
+/-- For a family martingale approximable along `l`, the mean of a bounded adapted factor times the
+next increment is small, uniformly over eventually every index along `l`, over the adapted factors
+bounded by `B`, over the stopping times `σ` with finitely many rational values, and over short
+rational increments `u`, as long as `σ + u ≤ T`. -/
+private theorem exists_eventually_eNorm_integral_mul_sub_le [∀ i, IsFiniteMeasure (μ i)]
+    (hg : IsMartingaleApproximable F μ g l) (hgm : ∀ i t, AEStronglyMeasurable (g i t) (μ i))
     (T B : ℝ≥0) {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i, ∀ h : ℝ≥0 → Ω i → ℝ, StronglyAdapted (F i) h → (∀ t ω, ‖h t ω‖ ≤ B) →
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in l,
+      ∀ h : ℝ≥0 → Ω i → ℝ, StronglyAdapted (F i) h → (∀ t ω, ‖h t ω‖ ≤ B) →
       ∀ σ : Ω i → ℚ≥0, IsStoppingTime (F i) (fun ω ↦ ((σ ω : ℝ≥0) : WithTop ℝ≥0)) →
         (range σ).Finite → ∀ u : ℚ≥0, (u : ℝ≥0) ≤ δ → (∀ ω, σ ω + u ≤ T) →
           ‖∫ ω, h (σ ω) ω * (g i (σ ω + u) ω - g i (σ ω) ω) ∂μ i‖ₑ ≤ η := by
@@ -297,8 +340,7 @@ private theorem exists_forall_eNorm_integral_mul_sub_le [∀ i, IsFiniteMeasure 
       (ENNReal.continuous_coe.tendsto' 0 0 ENNReal.coe_zero)).mono_left nhdsWithin_le_nhds
   obtain ⟨δ, hδ, hδ0⟩ := ((h₂.eventually_le_const (ENNReal.half_pos hη.ne')).and
     self_mem_nhdsWithin).exists
-  refine ⟨δ, hδ0, fun i h hh hB σ hσ hfin u hu hT ↦ ?_⟩
-  obtain ⟨hYi, hYε, hZC⟩ := hY i
+  refine ⟨δ, hδ0, hY.mono fun i ⟨hYi, hYε, hZC⟩ h hh hB σ hσ hfin u hu hT ↦ ?_⟩
   have hθ := ENNReal.one_sub_one_div_toReal_nonneg hp.le
   calc _ ≤ _ := hYi.eNorm_integral_mul_sub_le (hgm i) hh hB hσ hfin hT hp.le
     _ ≤ B * (2 * ε + C * (δ : ℝ≥0∞) ^ (1 - 1 / p.toReal)) := by gcongr
@@ -306,34 +348,34 @@ private theorem exists_forall_eNorm_integral_mul_sub_le [∀ i, IsFiniteMeasure 
     _ ≤ η / 2 + η / 2 := add_le_add hε.le hδ
     _ = η := ENNReal.add_halves η
 
-/-- If a uniformly bounded adapted family and the family of its squares are martingale approximable,
-then the mean squares of the increments are small, uniformly over the family, over the stopping
-times `σ` with finitely many rational values, and over short rational increments `u`, as long as
-`σ + u ≤ T`. -/
-private theorem exists_forall_lintegral_sq_le [∀ i, IsFiniteMeasure (μ i)]
-    (hg : IsMartingaleApproximable F μ g)
-    (hg2 : IsMartingaleApproximable F μ fun i t ω ↦ g i t ω ^ 2)
+/-- If a uniformly bounded adapted family and the family of its squares are martingale approximable
+along `l`, then the mean squares of the increments are small, uniformly over eventually every index
+along `l`, over the stopping times `σ` with finitely many rational values, and over short rational
+increments `u`, as long as `σ + u ≤ T`. -/
+private theorem exists_eventually_lintegral_sq_le [∀ i, IsFiniteMeasure (μ i)]
+    (hg : IsMartingaleApproximable F μ g l)
+    (hg2 : IsMartingaleApproximable F μ (fun i t ω ↦ g i t ω ^ 2) l)
     (hgF : ∀ i, StronglyAdapted (F i) (g i)) {K : ℝ≥0} (hK : ∀ i t ω, ‖g i t ω‖ ≤ K)
     (T : ℝ≥0) {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i,
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in l,
       ∀ σ : Ω i → ℚ≥0, IsStoppingTime (F i) (fun ω ↦ ((σ ω : ℝ≥0) : WithTop ℝ≥0)) →
         (range σ).Finite → ∀ u : ℚ≥0, (u : ℝ≥0) ≤ δ → (∀ ω, σ ω + u ≤ T) →
           ∫⁻ ω, ‖g i (σ ω + u) ω - g i (σ ω) ω‖ₑ ^ 2 ∂μ i ≤ η := by
   have hgm (i t) : Measurable (g i t) := (hgF i).stronglyMeasurable.measurable
-  obtain ⟨δ₁, hδ₁, h₁⟩ := hg.exists_forall_eNorm_integral_mul_sub_le
+  obtain ⟨δ₁, hδ₁, h₁⟩ := hg.exists_eventually_eNorm_integral_mul_sub_le
     (fun i t ↦ (hgm i t).aestronglyMeasurable) T (2 * K) (ENNReal.half_pos hη.ne')
-  obtain ⟨δ₂, hδ₂, h₂⟩ := hg2.exists_forall_eNorm_integral_mul_sub_le
+  obtain ⟨δ₂, hδ₂, h₂⟩ := hg2.exists_eventually_eNorm_integral_mul_sub_le
     (fun i t ↦ ((hgm i t).pow_const 2).aestronglyMeasurable) T 1 (ENNReal.half_pos hη.ne')
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun i σ hσ hfin u hu hT ↦ ?_⟩
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, (h₁.and h₂).mono fun i ⟨h₁, h₂⟩ σ hσ hfin u hu hT ↦ ?_⟩
   -- The increments `Δ` of `g` and `Δ₂` of its square, and the value `G` of `g` at time `σ`.
   set G : Ω i → ℝ := fun ω ↦ g i (σ ω) ω
   set Δ : Ω i → ℝ := fun ω ↦ g i (σ ω + u) ω - g i (σ ω) ω
   set Δ₂ : Ω i → ℝ := fun ω ↦ g i (σ ω + u) ω ^ 2 - g i (σ ω) ω ^ 2
   have h₁' : ‖∫ ω, -2 * G ω * Δ ω ∂μ i‖ₑ ≤ η / 2 :=
-    h₁ i (fun t ω ↦ -2 * g i t ω) (fun t ↦ (hgF i t).const_mul _)
+    h₁ (fun t ω ↦ -2 * g i t ω) (fun t ↦ (hgF i t).const_mul _)
       (fun t ω ↦ by simpa using hK i t ω) σ hσ hfin u (hu.trans (min_le_left _ _)) hT
   have h₂' : ‖∫ ω, Δ₂ ω ∂μ i‖ₑ ≤ η / 2 := by
-    simpa using h₂ i (fun _ _ ↦ 1) (fun _ ↦ stronglyMeasurable_const) (by simp) σ hσ hfin u
+    simpa using h₂ (fun _ _ ↦ 1) (fun _ ↦ stronglyMeasurable_const) (by simp) σ hσ hfin u
       (hu.trans (min_le_right _ _)) hT
   have hm (v : ℝ≥0) := measurable_apply_add (hgm i) hσ hfin v
   have hG : Measurable G := by simpa using hm 0
@@ -363,21 +405,23 @@ private theorem exists_forall_lintegral_sq_le [∀ i, IsFiniteMeasure (μ i)]
         (Real.ofReal_le_eNorm _).trans <| (eNorm_add_le _ _).trans (add_le_add h₂' h₁')
     _ = η := ENNReal.add_halves η
 
-/-- If the processes `g i` are uniformly bounded, adapted and right-continuous, and both `g i` and
-`(g i) ^ 2` are martingale approximable under finite measures, then the mean squares of the
-increments of `g i` over `[τ, τ + u]` are at most `η`, uniformly in `i`, in the stopping times
-`τ ≤ N`, and in `u ≤ δ`, for some `δ > 0`. -/
-theorem exists_forall_lintegral_eNorm_sub_sq_le [∀ i, IsFiniteMeasure (μ i)]
-    (hg : IsMartingaleApproximable F μ g)
-    (hg2 : IsMartingaleApproximable F μ fun i t ω ↦ g i t ω ^ 2)
+/-- Let the processes `g i` be uniformly bounded, adapted and right-continuous under finite
+measures, and let both `g i` and `(g i) ^ 2` be martingale approximable along `l`. Then for all `N`
+and `η > 0` there is a `δ > 0` such that, for eventually every `i` along `l`, all stopping times
+`τ ≤ N` and all `u ≤ δ`, the mean square of the increment of `g i` over `[τ, τ + u]` is at most `η`.
+-/
+theorem exists_eventually_lintegral_eNorm_sub_sq_le [∀ i, IsFiniteMeasure (μ i)]
+    (hg : IsMartingaleApproximable F μ g l)
+    (hg2 : IsMartingaleApproximable F μ (fun i t ω ↦ g i t ω ^ 2) l)
     (hgF : ∀ i, StronglyAdapted (F i) (g i)) (hc : ∀ i ω, IsRightContinuous (g i · ω))
     {K : ℝ≥0} (hK : ∀ i t ω, ‖g i t ω‖ ≤ K) (N : ℝ≥0) {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i, ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) →
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in l,
+      ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) →
       (∀ ω, τ ω ≤ N) → ∀ u ≤ δ,
         ∫⁻ ω, ‖g i (τ ω + u) ω - g i (τ ω) ω‖ₑ ^ 2 ∂μ i ≤ η := by
   have hgm (i t) : Measurable (g i t) := (hgF i).stronglyMeasurable.measurable
-  obtain ⟨δ, hδ, h⟩ := hg.exists_forall_lintegral_sq_le hg2 hgF hK (N + 1 + 1) hη
-  refine ⟨min δ 1 / 2, by positivity, fun i τ hτ hτN u hu ↦ ?_⟩
+  obtain ⟨δ, hδ, h⟩ := hg.exists_eventually_lintegral_sq_le hg2 hgF hK (N + 1 + 1) hη
+  refine ⟨min δ 1 / 2, by positivity, h.mono fun i h τ hτ hτN u hu ↦ ?_⟩
   -- Approximate `τ` and `u` from above by rational times.
   obtain ⟨σ, hσ, hτσ, hσ1, hfin, hσlim⟩ := hτ.exists_seq_nnrat_tendsto
   replace hfin := hfin ⟨N, forall_mem_range.2 hτN⟩
@@ -404,26 +448,27 @@ theorem exists_forall_lintegral_eNorm_sub_sq_le [∀ i, IsFiniteMeasure (μ i)]
         refine liminf_le_of_frequently_le' (Eventually.frequently ?_)
         filter_upwards [hvlim.eventually_le_const
           (hu.trans_lt (half_lt_self (lt_min hδ one_pos)))] with k hk
-        refine h i (σ k) (hσ k) (hfin k) (v k) (hk.trans (min_le_left _ _)) fun ω ↦ ?_
+        refine h (σ k) (hσ k) (hfin k) (v k) (hk.trans (min_le_left _ _)) fun ω ↦ ?_
         exact add_le_add ((hσ1 k ω).trans (by gcongr; exact hτN ω)) (hk.trans (min_le_right _ _))
 
-/-- **Uniformly small increments from martingale approximations.** If the processes `g i` are
-uniformly bounded, adapted and right-continuous, and both `g i` and `(g i) ^ 2` are martingale
-approximable under finite measures, then the increments of `g i` over `[τ, τ + u]` are at least `ε`
-with measure at most `η`, uniformly in `i`, in the stopping times `τ ≤ N`, and in `u ≤ δ`, for some
-`δ > 0`. -/
-theorem exists_forall_measure_le_dist_le [∀ i, IsFiniteMeasure (μ i)]
-    (hg : IsMartingaleApproximable F μ g)
-    (hg2 : IsMartingaleApproximable F μ fun i t ω ↦ g i t ω ^ 2)
+/-- **Uniformly small increments from martingale approximations.** Let the processes `g i` be
+uniformly bounded, adapted and right-continuous under finite measures, and let both `g i` and
+`(g i) ^ 2` be martingale approximable along `l`. Then for all `N` and `ε, η > 0` there is a `δ > 0`
+such that, for eventually every `i` along `l`, all stopping times `τ ≤ N` and all `u ≤ δ`, the
+increment of `g i` over `[τ, τ + u]` is at least `ε` with measure at most `η`. -/
+theorem exists_eventually_measure_le_dist_le [∀ i, IsFiniteMeasure (μ i)]
+    (hg : IsMartingaleApproximable F μ g l)
+    (hg2 : IsMartingaleApproximable F μ (fun i t ω ↦ g i t ω ^ 2) l)
     (hgF : ∀ i, StronglyAdapted (F i) (g i)) (hc : ∀ i ω, IsRightContinuous (g i · ω))
     {K : ℝ≥0} (hK : ∀ i t ω, ‖g i t ω‖ ≤ K)
     (N : ℝ≥0) {ε : ℝ} (hε : 0 < ε) {η : ℝ≥0∞} (hη : 0 < η) :
-    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i, ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) →
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ᶠ i in l,
+      ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) →
       (∀ ω, τ ω ≤ N) → ∀ u ≤ δ, μ i {ω | ε ≤ dist (g i (τ ω + u) ω) (g i (τ ω) ω)} ≤ η := by
   have hε2 : ENNReal.ofReal ε ^ 2 ≠ 0 := by simpa using hε
-  obtain ⟨δ, hδ, h⟩ := hg.exists_forall_lintegral_eNorm_sub_sq_le hg2 hgF hc hK N
+  obtain ⟨δ, hδ, h⟩ := hg.exists_eventually_lintegral_eNorm_sub_sq_le hg2 hgF hc hK N
     (η := η * ENNReal.ofReal ε ^ 2) (ENNReal.mul_pos hη.ne' hε2)
-  refine ⟨δ, hδ, fun i τ hτ hτN u hu ↦ ?_⟩
+  refine ⟨δ, hδ, h.mono fun i h τ hτ hτN u hu ↦ ?_⟩
   have hm (v : ℝ≥0) : AEMeasurable (fun ω ↦ g i (τ ω + v) ω) (μ i) := by
     simpa only [← WithTop.coe_add, stoppedValue_coe] using
       (hτ.add_const_of_nonneg (zero_le (a := v))).aemeasurable_stoppedValue (U := g i)
@@ -437,7 +482,7 @@ theorem exists_forall_measure_le_dist_le [∀ i, IsFiniteMeasure (μ i)]
     _ ≤ (η * ENNReal.ofReal ε ^ 2) / ENNReal.ofReal ε ^ 2 :=
         (meas_ge_le_lintegral_div (((hm u).sub hm₀).eNorm.pow_const 2) hε2 (by simp)).trans <| by
           gcongr
-          exact h i τ hτ hτN u hu
+          exact h τ hτ hτN u hu
     _ = η := ENNReal.mul_div_cancel_right hε2 (by simp)
 
 end IsMartingaleApproximable
