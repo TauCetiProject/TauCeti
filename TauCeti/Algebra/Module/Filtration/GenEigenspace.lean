@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
-import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -213,16 +212,22 @@ theorem aeval_prod_X_sub_C_apply_mem {m n : ℕ} (hmn : m ≤ n)
     simpa using hc n hmn n.lt_succ_self _ (ih fun i hi hin ↦ hc i hi (by omega))
 
 /-- If `f` acts on the graded pieces `F i / F (i + 1)`, `m ≤ i < n`, by scalars `c i` with
-`a - c i` a unit, and `F n = 0`, then `F m` contains no nonzero eigenvector of `f` for `a`. -/
-theorem disjoint_eigenspace_of_apply_sub_smul_mem {a : R} {m n : ℕ} (hmn : m ≤ n)
+`a - c i` a unit, and `F n = 0`, then `F m` contains no nonzero generalized eigenvector of `f` for
+`a`. -/
+theorem disjoint_maxGenEigenspace_of_apply_sub_smul_mem {a : R} {m n : ℕ} (hmn : m ≤ n)
     (hbot : F n = ⊥) (hc : ∀ i, m ≤ i → i < n → ∀ x ∈ F i, f x - c i • x ∈ F (i + 1))
-    (hu : ∀ i, m ≤ i → i < n → IsUnit (a - c i)) : Disjoint (f.eigenspace a) (F m) := by
+    (hu : ∀ i, m ≤ i → i < n → IsUnit (a - c i)) :
+    Disjoint (f.maxGenEigenspace a) (F m) := by
   refine Submodule.disjoint_def.2 fun x hx hxm ↦ ?_
+  obtain ⟨k, hk⟩ := (f.mem_maxGenEigenspace a x).1 hx
   have h := aeval_prod_X_sub_C_apply_mem hmn hc hxm
-  rw [hbot, Submodule.mem_bot, aeval_apply_of_mem_apply_eq_smul (mem_eigenspace_iff.1 hx),
-    eval_prod] at h
-  refine (IsUnit.smul_eq_zero (IsUnit.prod_iff.2 fun i hi ↦ ?_)).1 h
-  simpa using hu i (mem_Ico.1 hi).1 (mem_Ico.1 hi).2
+  rw [hbot, Submodule.mem_bot] at h
+  -- `x` is killed by `(f - a) ^ k` and by `∏ (f - c i)`, and these polynomials are coprime
+  have hcop : IsCoprime ((X - C a) ^ k) (∏ i ∈ Ico m n, (X - C (c i))) :=
+    (IsCoprime.prod_right fun i hi ↦ isCoprime_X_sub_C_of_isUnit_sub
+      (hu i (mem_Ico.1 hi).1 (mem_Ico.1 hi).2)).pow_left
+  exact Submodule.disjoint_def.1 (disjoint_ker_aeval_of_isCoprime f hcop) x
+    (by simpa [Algebra.algebraMap_eq_smul_one] using hk) h
 
 /-- **A filtration with distinct scalars on its graded pieces splits.** Let `F 0 = M` and
 `F N = 0`, and let `f` act on `F i / F (i + 1)` by scalars `c i`, `i < N`, whose differences are
@@ -256,8 +261,8 @@ theorem eigenspace_le_eigenspace_of_commute_of_apply_sub_smul_mem
     (fun j hj ↦ hu j (by omega) hj.ne) (f.eigenspace_le_maxGenEigenspace hx)
   -- `g x - d x` is an eigenvector of `f` for `c i` in `F (i + 1)`, hence zero
   exact mem_eigenspace_iff.2 <| sub_eq_zero.1 <| Submodule.disjoint_def.1
-    (disjoint_eigenspace_of_apply_sub_smul_mem hi hbot (fun j _ ↦ hc j)
-      fun j hij hj ↦ hu j hj (by omega)) _
+    ((disjoint_maxGenEigenspace_of_apply_sub_smul_mem hi hbot (fun j _ ↦ hc j)
+      fun j hij hj ↦ hu j hj (by omega)).mono_left f.eigenspace_le_maxGenEigenspace) _
     (sub_mem (mapsTo_genEigenspace_of_comm hfg _ _ hx) (Submodule.smul_mem _ _ hx)) (hd x hxF)
 
 end Distinct

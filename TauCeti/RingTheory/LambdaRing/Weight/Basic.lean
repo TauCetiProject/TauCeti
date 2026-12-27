@@ -135,23 +135,23 @@ theorem iSupIndep_adamsWeightSpace (ψ : ℕ → A →+ A) : iSupIndep (adamsWei
 
 section Functoriality
 
-variable {f : B →+ A} (hf : ∀ k ≠ 0, ∀ b, f (ψ' k b) = ψ k (f b))
-include hf
-
-private theorem baseChange_apply_comm (hk : k ≠ 0) (x : ℚ ⊗[ℤ] B) :
-    f.toIntLinearMap.baseChange ℚ ((ψ' k).toIntLinearMap.baseChange ℚ x) =
+private theorem baseChange_apply_comm {f : B →+ A} (hf : ∀ b, f (ψ' k b) = ψ k (f b))
+    (x : ℚ ⊗[ℤ] B) : f.toIntLinearMap.baseChange ℚ ((ψ' k).toIntLinearMap.baseChange ℚ x) =
       (ψ k).toIntLinearMap.baseChange ℚ (f.toIntLinearMap.baseChange ℚ x) := by
   rw [← LinearMap.comp_apply, ← LinearMap.comp_apply, ← LinearMap.baseChange_comp,
     ← LinearMap.baseChange_comp]
   congr 2
   ext b
-  exact hf k hk b
+  exact hf b
+
+variable {f : B →+ A} (hf : ∀ k ≠ 0, ∀ b, f (ψ' k b) = ψ k (f b))
+include hf
 
 /-- Homomorphisms that commute with the operators preserve weights. -/
 theorem adamsWeightSpace_le_comap (i : ℕ) : adamsWeightSpace ψ' i ≤
     (adamsWeightSpace ψ i).comap (f.toIntLinearMap.baseChange ℚ) := fun x hx ↦
   mem_adamsWeightSpace_iff.2 fun k hk ↦ by
-    rw [← baseChange_apply_comm hf hk, mem_adamsWeightSpace_iff.1 hx k hk, map_smul]
+    rw [← baseChange_apply_comm (hf k hk), mem_adamsWeightSpace_iff.1 hx k hk, map_smul]
 
 /-- The subspace of weight `i` of a subgroup stable under the operators, or of the source of any
 injective homomorphism that commutes with them, is the preimage of that of the ambient group. -/
@@ -162,7 +162,7 @@ theorem comap_adamsWeightSpace (hinj : Function.Injective f) (i : ℕ) :
       Module.Flat.lTensor_preserves_injective_linearMap (M := ℚ) f.toIntLinearMap hinj
   simp only [adamsWeightSpace_def, Submodule.comap_iInf]
   exact iInf_congr fun k ↦ iInf_congr fun hk ↦
-    (genEigenspace_eq_comap_of_intertwine hinj' (baseChange_apply_comm hf hk) _ 1).symm
+    (genEigenspace_eq_comap_of_intertwine hinj' (baseChange_apply_comm (hf k hk)) _ 1).symm
 
 end Functoriality
 
@@ -216,13 +216,13 @@ theorem adamsWeightProjector_apply_of_mem_of_ne (hk : k ≠ 0) (hj : j ∈ s) (h
   exact aeval_lagrangeBasis_apply_of_mem_eigenspace_of_ne (v := fun j ↦ (k : ℚ) ^ j) hj hij
     (adamsWeightSpace_le_eigenspace hk j hx)
 
-/-- Homomorphisms that commute with the operators commute with the Lagrange projectors. -/
+/-- Homomorphisms that commute with `ψᵏ` commute with the Lagrange projectors formed with `ψᵏ`. -/
 theorem baseChange_adamsWeightProjector_apply {f : B →+ A}
-    (hf : ∀ k ≠ 0, ∀ b, f (ψ' k b) = ψ k (f b)) (hk : k ≠ 0) (s : Finset ℕ) (i : ℕ)
-    (x : ℚ ⊗[ℤ] B) : f.toIntLinearMap.baseChange ℚ (adamsWeightProjector ψ' k s i x) =
+    (hf : ∀ b, f (ψ' k b) = ψ k (f b)) (s : Finset ℕ) (i : ℕ) (x : ℚ ⊗[ℤ] B) :
+    f.toIntLinearMap.baseChange ℚ (adamsWeightProjector ψ' k s i x) =
       adamsWeightProjector ψ k s i (f.toIntLinearMap.baseChange ℚ x) :=
   (LinearMap.congr_fun (aeval_comp_of_comp_eq (f := f.toIntLinearMap.baseChange ℚ)
-    (LinearMap.ext fun x ↦ (baseChange_apply_comm hf hk x).symm)
+    (LinearMap.ext fun x ↦ (baseChange_apply_comm hf x).symm)
     (Lagrange.basis s (fun j ↦ (k : ℚ) ^ j) i)) x).symm
 
 section Projector
@@ -334,7 +334,7 @@ private theorem baseChange_apply_sub_smul_mem (hk : k ≠ 0) (n : ℕ) (x : ℚ 
 
 private theorem commute_baseChange (hk : k ≠ 0) {l : ℕ} (hl : l ≠ 0) :
     Commute ((ψ k).toIntLinearMap.baseChange ℚ) ((ψ l).toIntLinearMap.baseChange ℚ) :=
-  LinearMap.ext fun x ↦ (baseChange_apply_comm (fun _ hl ↦ h.apply_comm hk hl) hl x)
+  LinearMap.ext fun x ↦ baseChange_apply_comm (h.apply_comm hk hl) x
 
 variable {b : ℕ} (hb : ∀ x ∈ F b, IsOfFinAddOrder x)
 include hb
