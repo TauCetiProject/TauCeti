@@ -252,8 +252,6 @@ theorem ord_coverReflectionTwistOriginPlace_symm_apply
   AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist _ _ _ e
     (isFunctionField_of_pow_eq_coverFunction hgen hy hS hR hnegR)
     (isIntegrallyClosedIn_of_pow_eq_coverFunction hgen hy hm hS hR hnegR)
-    (coverReflection_eq_kummerReflection hgen hy hS hR hnegR ▸
-      coverReflection_smul_coverOriginPlace hgen hy hS hR hnegR hm)
     ((eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl) hz
 
 /-- **The quotient maps between the reflection twists send `(O, 1)` to `(O, 1)`** (Le Hung, §3.2).
@@ -292,9 +290,11 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistQuot
     rw [hz, Algebra.TensorProduct.map_tmul, map_one, AlgHom.restrictScalars_apply,
       (eq_coverQuotient_iff hgen' hy' hy hS hR hnegR hdm _).2 (kummerQuotient_apply_gen ..)]
   rw [← restrict_coverOriginPlace_of_algebraMap_eq_coverQuotient hgen hy hS hR hnegR hm hgen' hy'
-      hdm hqL, ← Place.mem_integers_iff, ← Place.mem_integers_iff,
-    Place.mem_integers_restrict_iff, Place.mem_integers_restrict_iff, Place.mem_integers_iff,
-    Place.mem_integers_iff, hqL,
+      hdm hqL,
+    ← Valuation.HasExtension.val_map_le_one_iff (Place.valuation (Place.restrict F E' _))
+      (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).valuation,
+    ← Valuation.HasExtension.val_map_le_one_iff (Place.valuation (Place.restrict F L' _))
+      (coverOriginPlace hgen hy hS hR hnegR hm).valuation, hqL,
     ← (eq_coverReflectionTwistOriginPlace_iff hgen hy hS hR hnegR hξ hN htrace e hm _).1 rfl _ _
       hz', e.symm_apply_apply]
 
@@ -316,8 +316,8 @@ theorem ord_coverReflectionTwistOriginPlace_genericX :
       algebraMap W.FunctionField L (algebraMap F _ (t ^ 2 - 4) * W.genericX) ⊗ₜ[F] 1 := by
     rw [hB, coe_coverTwistBase_genericX, map_mul, ← IsScalarTower.algebraMap_apply,
       Algebra.TensorProduct.algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul]
-  have hx : genericX (W.quadraticTwistOf t 1) ≠ 0 := fun h ↦ by
-    simpa [h] using Place.ord_infinity_genericX_sub_algebraMap (W.quadraticTwistOf t 1).toAffine 0
+  have hx : genericX (W.quadraticTwistOf t 1) ≠ 0 := by
+    simpa using genericX_ne_algebraMap (W.quadraticTwistOf t 1).toAffine 0
   have hDx : algebraMap F W.FunctionField (t ^ 2 - 4) * W.genericX ≠ 0 := fun h ↦ hx <| by
     rwa [h, map_zero, TensorProduct.zero_tmul, ZeroMemClass.coe_eq_zero, map_eq_zero,
       map_eq_zero] at hz
@@ -344,8 +344,9 @@ theorem restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase
   -- Away from the origin the `x`-coordinate is regular, but it has a pole at `(O, 1)`.
   have hX := Place.valuation_algebraMap_le_one_of_ne_infinity h
     (CoordinateRing.mk _ (Polynomial.C Polynomial.X))
-  rw [← genericX_def, ← Place.mem_integers_iff, Place.mem_integers_restrict_iff,
-    Place.mem_integers_iff_ord_nonneg,
+  rw [← genericX_def, ← Valuation.HasExtension.val_map_le_one_iff _
+      (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm).valuation,
+    ← Place.mem_integers_iff, Place.mem_integers_iff_ord_nonneg,
     ord_coverReflectionTwistOriginPlace_genericX hgen hy hS hR hnegR hξ hN htrace e hm ht hB] at hX
   omega
 

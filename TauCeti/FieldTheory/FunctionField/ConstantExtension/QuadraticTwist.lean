@@ -13,6 +13,7 @@ import TauCeti.FieldTheory.FunctionField.ConstantExtension.GaloisDescent
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Genus.Basic
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Place
 import TauCeti.FieldTheory.FunctionField.ConstantExtension.Unramified
+import TauCeti.FieldTheory.FunctionField.Place.Approximation
 import TauCeti.FieldTheory.FunctionField.Place.ConstantField
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
@@ -150,43 +151,64 @@ private theorem valuation_map_restrict_le_one_iff (h : IsField (F ⊗[k] M))
     Place.mem_integers_restrict_iff, algebraMap_equivFixedField, e.apply_symm_apply,
     Place.mem_integers_iff]
 
-/-- Let `w` fix the place `P` of `F`. If a place `Q` of the twist is regular at the `w`-invariant
-functions `x ⊗ 1` exactly when `P` is regular at `x`, then `Q` lies below a place of `F ⊗[k] M`
-over `P`. -/
-private theorem exists_integers_comap_eq_and_map_restrict_eq [FiniteDimensional k M]
-    (hF : IsFunctionField k F) {P : Place k F} (hwP : w • P = P) (h : IsField (F ⊗[k] M))
+/-- If a place `Q` of the twist is regular at the `w`-invariant functions `x ⊗ 1` exactly when the
+place `P` of `F` is regular at `x`, then `Q` lies below a place of `F ⊗[k] M` over `P` or `w • P`.
+In the second case every `x` with `x ⊗ 1` in the twist is `w`-invariant. -/
+private theorem exists_map_restrict_eq_and_restrict_eq [FiniteDimensional k M]
+    (hF : IsFunctionField k F) {P : Place k F} (h : IsField (F ⊗[k] M))
     [Algebra.IsIntegral (letI := h.toField; fixedField (w.quadraticTwistAction hw δ).range)
       (F ⊗[k] M)] {Q : Place k E}
     (hQ : ∀ (z : w.quadraticTwist hw δ) (x : F), (z : F ⊗[k] M) = x ⊗ₜ[k] 1 →
       (Q.valuation (e.symm z) ≤ 1 ↔ P.valuation x ≤ 1)) :
     letI := h.toField
-    ∃ Q' : Place M (F ⊗[k] M), Q'.integers.comap (algebraMap F (F ⊗[k] M)) = P.integers ∧
-      (Q'.restrict k _).map (equivFixedField w hw δ e h).symm = Q := by
+    ∃ Q' : Place M (F ⊗[k] M), (Q'.restrict k _).map (equivFixedField w hw δ e h).symm = Q ∧
+      (Q'.restrict k F = P ∨ Q'.restrict k F = w • P ∧
+        ∀ x : F, x ⊗ₜ[k] (1 : M) ∈ w.quadraticTwist hw δ → w x = x) := by
+  classical
   let _ := h.toField
   have hA : IsFunctionField M (F ⊗[k] M) := hF.finite_extension.of_isAlgebraic
   obtain ⟨Q', hQ' : Q'.restrict k _ = _⟩ :=
     Place.restrict_surjective (k := k) hA (Q.map (equivFixedField w hw δ e h))
   have hres : (Q'.restrict k _).map (equivFixedField w hw δ e h).symm = Q := by
     rw [hQ', Place.map_symm_map]
-  refine ⟨Q', ?_, hres⟩
-  -- A `w`-invariant function regular at `P` is regular at `Q'`.
-  have hinv {x : F} (hx : w x = x) (hxP : P.valuation x ≤ 1) :
-      Q'.valuation (algebraMap F (F ⊗[k] M) x) ≤ 1 := by
-    have hz := (hQ ⟨_, w.tmul_one_mem_quadraticTwist hw δ hx⟩ x rfl).mpr hxP
-    rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
+  refine ⟨Q', hres, ?_⟩
+  -- A function `x ⊗ 1` of the twist is regular at `Q'` when `x` is regular at `P`.
+  have hinv {x : F} (hx : x ⊗ₜ[k] (1 : M) ∈ w.quadraticTwist hw δ) (hxP : P.valuation x ≤ 1) :
+      (Q'.restrict k F).valuation x ≤ 1 := by
+    have hz := (hQ ⟨_, hx⟩ x rfl).mpr hxP
+    rw [← Valuation.HasExtension.val_map_le_one_iff (Q'.restrict k F).valuation Q'.valuation,
+      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
     rwa [← hres, valuation_map_restrict_le_one_iff] at hz
+  by_cases hδ : ∀ g, δ g = 1
+  · -- If `δ` is trivial, the twist contains `x ⊗ 1` for every function `x`.
+    exact .inl <| .symm <| Place.eq_of_integers_le fun x hx ↦
+      (Place.mem_integers_iff _).2 <|
+        hinv (by simp [AlgEquiv.mem_quadraticTwist_iff, hδ]) (P.mem_integers_iff.1 hx)
+  obtain ⟨g, hg⟩ := not_forall.1 hδ
+  have hwx (x : F) (hx : x ⊗ₜ[k] (1 : M) ∈ w.quadraticTwist hw δ) : w x = x :=
+    Algebra.TensorProduct.includeLeft_injective (S := k) (B := M) (algebraMap k M).injective
+      (by simpa [hg] using (w.mem_quadraticTwist_iff hw δ).1 hx g)
+  refine or_iff_not_imp_left.2 fun h1 ↦ ⟨by_contra fun h2 ↦ ?_, hwx⟩
+  -- Otherwise some `x` is regular at `P` and `w • P`, but has a pole at the place below `Q'`.
+  obtain ⟨x, hx⟩ := Place.exists_forall_mem_ord_eq {Q'.restrict k F, P, w • P}
+    fun R ↦ if R = Q'.restrict k F then -1 else 0
+  have hxQ : (Q'.restrict k F).ord x = -1 := by
+    simpa using hx (Q'.restrict k F) (by simp)
+  have hxP : P.valuation x ≤ 1 := P.mem_integers_iff.1 <| P.mem_integers_iff_ord_nonneg.2
+    (by simp [hx P (by simp), Ne.symm h1])
   have hw' (x : F) : w (w x) = x := by rw [← AlgEquiv.mul_apply, hw, AlgEquiv.one_apply]
-  suffices hP : Q'.restrict k F = P by rw [Place.integers_comap_restrict k F, hP]
-  refine (Place.restrict_eq_iff_integers_le k F Q' P).mpr fun x hx ↦ ?_
-  rw [Place.mem_integers_iff] at hx ⊢
-  -- A function `x` regular at `P` is a root of `X ^ 2 - (x + w x) X + x (w x)`.
-  have hwx : P.valuation (w x) ≤ 1 := by
-    simpa only [hwP] using (Place.valuation_smul_apply w P x).trans_le hx
-  have hadd := hinv (x := x + w x) (by rw [map_add, hw', add_comm]) (P.valuation.map_add_le hx hwx)
-  have hmul := hinv (x := x * w x) (by rw [map_mul, hw', mul_comm])
-    (by simpa using mul_le_one hx hwx)
-  exact Q'.valuation.le_one_of_root_quadratic ((Q'.valuation.map_neg _).trans_le hadd) hmul
-    (by rw [map_add, map_mul]; ring)
+  have hwxP : P.valuation (w x) ≤ 1 := by
+    rw [← Place.valuation_smul_apply w P (w x), hw', ← Place.mem_integers_iff,
+      Place.mem_integers_iff_ord_nonneg, hx (w • P) (by simp), ite_eq_right (Ne.symm h2)]
+  -- But `x` is a root of `X ^ 2 - (x + w x) X + x (w x)`.
+  have hadd := hinv (w.tmul_one_mem_quadraticTwist hw δ (x := x + w x)
+    (by rw [map_add, hw', add_comm])) (P.valuation.map_add_le hxP hwxP)
+  have hmul := hinv (w.tmul_one_mem_quadraticTwist hw δ (x := x * w x)
+    (by rw [map_mul, hw', mul_comm])) (by simpa using mul_le_one hxP hwxP)
+  have := (Q'.restrict k F).valuation.le_one_of_root_quadratic
+    ((Valuation.map_neg _ _).trans_le hadd) hmul (t := x) (by ring)
+  rw [← Place.mem_integers_iff, Place.mem_integers_iff_ord_nonneg, hxQ] at this
+  omega
 
 include e in
 /-- **A twist by an involution fixing a rational place has a rational place.** Let `M / k` be a
@@ -235,17 +257,18 @@ theorem AlgEquiv.exists_degree_eq_one_of_algEquiv_quadraticTwist [IsGalois k M]
       rw [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply]
     rw [valuation_map_restrict_le_one_iff, hz, ← hx, ← Place.mem_integers_iff,
       ← ValuationSubring.mem_comap, hQ', Place.mem_integers_iff]
-  · obtain ⟨Q₁', hQ₁', rfl⟩ :=
-      exists_integers_comap_eq_and_map_restrict_eq w hw δ e hF hwP h hQ₁
+  · obtain ⟨Q₁', rfl, hP₁⟩ := exists_map_restrict_eq_and_restrict_eq w hw δ e hF h hQ₁
+    have hQ₁' : Q₁'.integers.comap (algebraMap F (F ⊗[k] M)) = P.integers := by
+      rw [Place.integers_comap_restrict k F, hP₁.elim id fun h ↦ h.1.trans hwP]
     rw [Place.eq_of_degree_eq_one_of_integers_comap_eq H hcomp hP hQ₁' hQ']
 
-/-- **Twisting preserves the orders of invariant functions.** Let `w` fix the place `P` of `F`, and
-let `Q` be a place of a model `E` of the quadratic twist lying over `P`: a `w`-invariant function
-`x` of `F`, viewed in the twist as `x ⊗ 1`, is regular at `Q` exactly when it is regular at `P`.
-Then `x` has the same order at `Q` as at `P`. -/
+/-- **Twisting preserves the orders of invariant functions.** Let `Q` be a place of a model `E` of
+the quadratic twist lying over the place `P` of `F`: a `w`-invariant function `x` of `F`, viewed in
+the twist as `x ⊗ 1`, is regular at `Q` exactly when it is regular at `P`. Then `x` has the same
+order at `Q` as at `P`. -/
 theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [FiniteDimensional k M]
-    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {P : Place k F} (hwP : w • P = P)
-    {Q : Place k E} (hQ : ∀ (z : w.quadraticTwist hw δ) (x : F), (z : F ⊗[k] M) = x ⊗ₜ[k] 1 →
+    (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {P : Place k F} {Q : Place k E}
+    (hQ : ∀ (z : w.quadraticTwist hw δ) (x : F), (z : F ⊗[k] M) = x ⊗ₜ[k] 1 →
       (Q.valuation (e.symm z) ≤ 1 ↔ P.valuation x ≤ 1))
     {z : w.quadraticTwist hw δ} {x : F} (hz : (z : F ⊗[k] M) = x ⊗ₜ[k] 1) :
     Q.ord (e.symm z) = P.ord x := by
@@ -255,14 +278,19 @@ theorem AlgEquiv.ord_symm_eq_ord_of_algEquiv_quadraticTwist [IsGalois k M] [Fini
     (w.quadraticTwistAction_algebraMap hw δ)
   have : Algebra.IsAlgebraic (fixedField (w.quadraticTwistAction hw δ).range) (F ⊗[k] M) :=
     isAlgebraic_of_constantCompositum_eq_top (k := k) hcomp
-  obtain ⟨Q', hQ', rfl⟩ := exists_integers_comap_eq_and_map_restrict_eq w hw δ e hF hwP h hQ
+  obtain ⟨Q', rfl, hP⟩ := exists_map_restrict_eq_and_restrict_eq w hw δ e hF h hQ
+  -- The place of `F` below `Q'` is `P`, or it is `w • P` and `w` fixes `x`.
+  have hPx : (Q'.restrict k F).ord x = P.ord x := by
+    rcases hP with hP | ⟨hP, hwx⟩
+    · rw [hP]
+    · rw [hP, ← Place.ord_smul_apply w P x, hwx x (hz ▸ z.property)]
   -- Both `F` and the twist have the constant field extension `F ⊗[k] M`, which is unramified.
-  have hP := (Place.ramificationIdx_pos_and_ord_algebraMap_eq_of_integers_comap_eq hQ').2 x
+  have hF' := Place.ord_algebraMap_restrict k F Q' x
   have hE := Place.ord_algebraMap_restrict k (fixedField (w.quadraticTwistAction hw δ).range) Q'
     (equivFixedField w hw δ e h (e.symm z))
   rw [Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k)
     (constantCompositum_eq_top_of_isFractionRing_tensorProduct (k := k)), Nat.cast_one, one_mul,
-    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply] at hP
+    Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply, hPx] at hF'
   rw [Place.ramificationIdx_eq_one_of_constantCompositum_eq_top (k := k) hcomp, Nat.cast_one,
-    one_mul, algebraMap_equivFixedField, e.apply_symm_apply, hz, hP] at hE
+    one_mul, algebraMap_equivFixedField, e.apply_symm_apply, hz, hF'] at hE
   rw [Place.ord_map, AlgEquiv.symm_symm, hE]

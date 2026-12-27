@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.RationalPoint
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Splitting.Basic
 public import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.FunctionField.Place.Extension.Decomposition
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Equivariance
 
@@ -87,22 +86,16 @@ places of `C_m^δ` over it. They are all rational over `F`, by
 theorem isSplitCompletely_infinity_of_algebraMap_eq_coverTwistBase :
     (Place.infinity (W.quadraticTwistOf t 1).toAffine).IsSplitCompletely (k' := F) (F' := E) := by
   have hm : (m : F) ≠ 0 := (hξ.neZero_natCast_of_dvd F (by omega) hmN).ne
-  obtain ⟨_, hdeg⟩ :=
-    isGalois_and_finrank_eq_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e ht
-      hB hmN
-  have : FiniteDimensional (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
-    .of_finrank_pos (hdeg ▸ NeZero.pos m)
-  have hQ := restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase hgen hy hS hR
-    hnegR hξ hN htrace e hm ht hB
-  rw [← hQ, Place.isSplitCompletely_iff_ramificationIdx_eq_one_and_relativeDegree_eq_one]
-  refine ⟨ramificationIdx_coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm ht
-    hB, ?_⟩
+  have := isGalois_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
+  have := finiteDimensional_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e ht hB
+    hmN
+  rw [← restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase hgen hy hS hR
+      hnegR hξ hN htrace e hm ht hB,
+    Place.isSplitCompletely_iff_ramificationIdx_eq_one_and_relativeDegree_eq_one]
   -- The point `(O, 1)` is rational, so it has relative degree one.
-  have h := Place.degree_eq_degree_restrict_mul_relativeDegree F
-    (W.quadraticTwistOf t 1).toAffine.FunctionField
-    (coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm)
-  rw [degree_coverReflectionTwistOriginPlace] at h
-  exact Nat.eq_one_of_mul_eq_one_left h.symm
+  exact ⟨ramificationIdx_coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm ht
+    hB, Place.relativeDegree_eq_one_of_degree_eq_one _ _
+      (degree_coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e hm)⟩
 
 /-- **The points of the reflection twist over the origin of the twisted curve** are the images of
 the point `(O, 1)` under the rotations, each for exactly one root of unity. An automorphism
@@ -116,24 +109,14 @@ theorem restrict_eq_infinity_iff_existsUnique_coverTwistRotationEquiv_smul_eq (P
           coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace e
             (hξ.neZero_natCast_of_dvd F (Nat.zero_lt_of_lt hN) hmN).ne = P := by
   have hm : (m : F) ≠ 0 := (hξ.neZero_natCast_of_dvd F (by omega) hmN).ne
-  obtain ⟨_, hdeg⟩ :=
-    isGalois_and_finrank_eq_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e ht
-      hB hmN
-  have : FiniteDimensional (W.quadraticTwistOf t 1).toAffine.FunctionField E :=
-    .of_finrank_pos (hdeg ▸ NeZero.pos m)
+  have := isGalois_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ hN htrace e ht hB hmN
   have hQ := restrict_coverReflectionTwistOriginPlace_of_algebraMap_eq_coverTwistBase hgen hy hS hR
     hnegR hξ hN htrace e hm ht hB
   have hsplit := isSplitCompletely_infinity_of_algebraMap_eq_coverTwistBase hgen hy hS hR hnegR hξ
     hN htrace e ht hB hmN
-  rw [← hQ, Place.isSplitCompletely_iff_stabilizer_eq_bot] at hsplit
-  rw [← hQ, eq_comm, Place.restrict_eq_iff_exists_smul_eq,
-    (coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB hmN).surjective.exists]
-  refine ⟨fun ⟨ζ, hζ⟩ ↦ ⟨ζ, hζ, fun η hη ↦ ?_⟩, fun h ↦ h.exists⟩
-  -- The stabilizer of `(O, 1)` is trivial, since the origin splits completely.
-  refine (inv_mul_eq_one.1 ((map_eq_one_iff _ (coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN
-    htrace e ht hB hmN).injective).1 ?_)).symm
-  rw [← Subgroup.mem_bot, ← hsplit, MulAction.mem_stabilizer_iff, map_mul, mul_smul, hη, ← hζ,
-    ← mul_smul, ← map_mul, inv_mul_cancel, map_one, one_smul]
+  rw [← hQ] at hsplit ⊢
+  exact hsplit.restrict_eq_iff_existsUnique_smul_eq.trans
+    (coverTwistRotationEquiv hgen hy hS hR hnegR hξ hN htrace e ht hB hmN).bijective.existsUnique_iff
 
 omit [Algebra.IsIntegral (W.quadraticTwistOf t 1).toAffine.FunctionField E] in
 /-- **The quotient maps on the fibres over the origin.** Let `d ∣ m`, and view a model `E` of the
@@ -174,18 +157,9 @@ theorem restrict_coverTwistRotationEquiv_smul_coverReflectionTwistOriginPlace
   refine Place.restrict_smul_of_algebraMap_eq (k := F) (K := F) (F := E') (E := E) _ _ _
     fun x ↦ e.injective ?_
   -- The quotient map intertwines the rotation by `ζ` with the rotation by `η`.
-  have h := DFunLike.congr_fun (kummerTwistRotation_comp_kummerTwistQuotient hy hgen
-    (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) W.negFunctionFieldEquiv
-    (W.negFunctionFieldEquiv_coverFunction n R) hy' hgen'
-    (finrank_eq_of_pow_eq_coverFunction hgen' hy' hS hR hnegR) hdm
-    W.negFunctionFieldEquiv_apply_apply (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom
-    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g hmN ζ)
-    (fun g ζ ↦ hξ.restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter hN htrace g
-      (hdm.trans hmN) ζ)
-    ζ η hη) (e' x)
   rw [AlgEquiv.restrictScalars_apply, AlgEquiv.restrictScalars_apply,
     coverTwistRotationEquiv_apply, coverTwistRotationEquiv_apply, e.apply_symm_apply,
-    hq, hq, e'.apply_symm_apply]
-  exact h
+    hq, hq, e'.apply_symm_apply,
+    coverTwistRotation_coverTwistQuotient hgen hy hS hR hnegR hξ hN htrace hgen' hy' hdm hmN ζ η hη]
 
 end WeierstrassCurve.Affine

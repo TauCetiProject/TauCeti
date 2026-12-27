@@ -295,9 +295,8 @@ private theorem gen_notMem_span_inv_gen (ha : a ≠ -1) (hm1 : m ≠ 1) :
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.1 h
   have hyK (x : K) : algebraMap K L x ≠ y := by
     rintro rfl
-    refine hm1 ?_
-    rw [← hm, ← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin_simple_eq_bot_iff.2
-      (IntermediateField.algebraMap_mem _ x), IntermediateField.finrank_bot]
+    exact hm1 (hm.symm.trans (IntermediateField.finrank_eq_one_of_adjoin_eq_top_of_mem_bot hgen
+      (IntermediateField.algebraMap_mem _ x)))
   have hy0 : y ≠ 0 := fun h ↦ hyK 0 (by rw [map_zero, h])
   have hy2 : y ^ 2 = algebraMap K L (algebraMap F K c) := by
     rw [← IsScalarTower.algebraMap_apply, sq]
@@ -307,9 +306,8 @@ private theorem gen_notMem_span_inv_gen (ha : a ≠ -1) (hm1 : m ≠ 1) :
   have hm2 : m = 2 := by
     have hdvd := minpoly.dvd K y (p := .X ^ 2 - .C (algebraMap F K c)) (by simp [hy2])
     have hle := Polynomial.natDegree_le_of_dvd hdvd (Polynomial.X_pow_sub_C_ne_zero two_pos _)
-    have hint : IsIntegral K y := .of_pow (NeZero.pos m) (hy ▸ isIntegral_algebraMap)
-    rw [Polynomial.natDegree_X_pow_sub_C, ← IntermediateField.adjoin.finrank hint, hgen,
-      IntermediateField.finrank_top', hm] at hle
+    rw [minpoly_eq_X_pow_sub_C_of_finrank_eq hy hgen hm, Polynomial.natDegree_X_pow_sub_C,
+      Polynomial.natDegree_X_pow_sub_C] at hle
     have := NeZero.ne m
     omega
   subst hm2
