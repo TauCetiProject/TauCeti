@@ -29,6 +29,7 @@ counted by a random measure evaluated at that set.
 * `TauCeti.compactsMeasurableSpace X`: the Borel σ-algebra of `TopologicalSpace.NonemptyCompacts X`,
   an abbreviation meant to be used as a local instance.
 * `TopologicalSpace.NonemptyCompacts.center c`: the centring map `K ↦ K - c K` of a centre map `c`.
+* `TauCeti.IsCentreFunction c`: `c` is a measurable, translation-covariant centre map.
 
 ## Main results
 
@@ -54,6 +55,11 @@ counted by a random measure evaluated at that set.
   fixed `x` is measurable.
 * `TopologicalSpace.NonemptyCompacts.center`, `TopologicalSpace.NonemptyCompacts.measurable_center`:
   the centring map `K ↦ K - c K` of a centre map `c`, measurable when `c` is.
+* `TopologicalSpace.NonemptyCompacts.shift_center`: translating the centring `K - c K` back by
+  `c K` recovers `K`.
+* `TauCeti.IsCentreFunction`: a centre function, a measurable centre map with
+  `c (K + x) = c K + x`; it does not see translations or previous centrings
+  (`TauCeti.IsCentreFunction.center_shift`, `TauCeti.IsCentreFunction.center_center`).
 * `MeasureTheory.Measure.map_center_map_prod`: for a measurable centre map `c` with
   `c (K + x) = c K + x`, the map `K ↦ (c K, K - c K)` carries the image of `μ ⊗ Q` under the shift
   map to the product of the left-invariant measure `μ` and the law of `K - c K` under `Q`.
@@ -171,9 +177,62 @@ theorem measurable_center [MeasurableSpace E] [OpensMeasurableSpace E]
     (hcm : Measurable c) : Measurable (center c) :=
   measurable_id.nonemptyCompacts_map (f := fun x y ↦ y - x) hcm (by fun_prop)
 
+/-- A nonempty compact set is the translate of its centring by its centre. -/
+@[simp]
+theorem shift_center {E : Type*} [AddGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    (c : NonemptyCompacts E → E) (K : NonemptyCompacts E) : shift (c K, center c K) = K := by
+  refine NonemptyCompacts.ext ?_
+  simp only [coe_shift, coe_center, image_image, sub_add_cancel, image_id']
+
 end Center
 
 end TopologicalSpace.NonemptyCompacts
+
+namespace TauCeti
+
+section CentreFunction
+
+variable {E : Type*} [AddGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [MeasurableSpace E] {c : NonemptyCompacts E → E}
+
+/-- A **centre function**: a measurable map `c` from nonempty compact sets to points which is
+covariant under translations, `c (K + x) = c K + x`. -/
+structure IsCentreFunction (c : NonemptyCompacts E → E) : Prop where
+  /-- The centre function is measurable. -/
+  measurable : Measurable c
+  /-- The centre of a translate is the translate of the centre. -/
+  apply_shift (x : E) (K : NonemptyCompacts E) : c (NonemptyCompacts.shift (x, K)) = c K + x
+
+/-- The centre of a set is the centre of its centring for another centre map `c'`, shifted by
+`c' K`. -/
+theorem IsCentreFunction.apply_eq_apply_center_add (hc : IsCentreFunction c)
+    (c' : NonemptyCompacts E → E) (K : NonemptyCompacts E) :
+    c K = c (NonemptyCompacts.center c' K) + c' K := by
+  conv_lhs => rw [← NonemptyCompacts.shift_center c' K, hc.apply_shift]
+
+/-- A centre function sends each centred set to the origin. -/
+theorem IsCentreFunction.apply_center (hc : IsCentreFunction c) (K : NonemptyCompacts E) :
+    c (NonemptyCompacts.center c K) = 0 := by
+  simpa using hc.apply_eq_apply_center_add c K
+
+/-- The centring of a translate is the centring of the set. -/
+@[simp]
+theorem IsCentreFunction.center_shift (hc : IsCentreFunction c) (x : E) (K : NonemptyCompacts E) :
+    NonemptyCompacts.center c (NonemptyCompacts.shift (x, K)) = NonemptyCompacts.center c K := by
+  refine NonemptyCompacts.ext ?_
+  simp only [NonemptyCompacts.coe_center, NonemptyCompacts.coe_shift, hc.apply_shift, image_image,
+    add_sub_add_right_eq_sub]
+
+/-- Centring for a centre function does not see a previous centring for another centre map. -/
+@[simp]
+theorem IsCentreFunction.center_center (hc : IsCentreFunction c) (c' : NonemptyCompacts E → E)
+    (K : NonemptyCompacts E) :
+    NonemptyCompacts.center c (NonemptyCompacts.center c' K) = NonemptyCompacts.center c K := by
+  conv_rhs => rw [← NonemptyCompacts.shift_center c' K, hc.center_shift]
+
+end CentreFunction
+
+end TauCeti
 
 namespace TauCeti
 
