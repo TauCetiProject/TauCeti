@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.CategoryTheory.PathCategory.Basic
 public import TauCeti.Combinatorics.Quiver.Symmetric
 public import TauCeti.KnotTheory.PDCode.Oriented.Mark
 public import TauCeti.KnotTheory.PDCode.Oriented.Reidemeister.Component
@@ -111,7 +112,7 @@ variable {n : ℕ} {D : OrientedPDCode n} (e : ReidemeisterMove ⟨n, D⟩ y)
 
 end
 
-private theorem componentOfMark_mapArcMark (e : ReidemeisterMove x y)
+@[simp] theorem componentOfMark_mapArcMark (e : ReidemeisterMove x y)
     (a : {a // x.2.orientation a = true}) :
     y.2.componentOfMark (e.mapArcMark a) = e.componentEquiv (x.2.componentOfOutgoing a) := by
   cases e with
@@ -123,7 +124,7 @@ private theorem componentOfMark_mapArcMark (e : ReidemeisterMove x y)
     simp [← inl_crossingComponentOfHalfEdge]
   | _ => simp [← inl_crossingComponentOfHalfEdge]
 
-private theorem componentOfMark_mapCircleMark (e : ReidemeisterMove x y)
+@[simp] theorem componentOfMark_mapCircleMark (e : ReidemeisterMove x y)
     (i : Fin x.2.crossinglessComponentCount) :
     y.2.componentOfMark (e.mapCircleMark i) = e.componentEquiv (.inr i) := by
   cases e with
@@ -236,11 +237,16 @@ end BasedStep
 
 namespace BasedReidemeisterPath
 
+open CategoryTheory (Paths)
+
+private def forgetPrefunctor :
+    BasedReidemeisterQuiver ⥤q Paths (Quiver.Symmetrify ReidemeisterQuiver) where
+  obj a := a.diagram
+  map e := BasedStep.forget e
+
 /-- Remove the marks and slides, retaining the exact unmarked word. -/
-def forget {a : BasedReidemeisterQuiver} :
-    ∀ {b}, BasedReidemeisterPath a b → ReidemeisterPath a.diagram b.diagram
-  | _, .nil => .nil
-  | _, .cons w e => (forget w).comp (BasedStep.forget e)
+def forget (w : BasedReidemeisterPath a b) : ReidemeisterPath a.diagram b.diagram :=
+  (Paths.lift forgetPrefunctor).map w
 
 /-- Forgetting the empty word gives the identity word. -/
 @[simp] theorem forget_nil (a : BasedReidemeisterQuiver) :
@@ -249,14 +255,14 @@ def forget {a : BasedReidemeisterQuiver} :
 @[simp] theorem forget_cons (w : BasedReidemeisterPath a b) (e : BasedStep b c) :
     forget (w.cons e) = (forget w).comp e.forget := (rfl)
 
+@[simp] theorem forget_toPath (e : BasedStep a b) :
+    forget (Quiver.Hom.toPath (V := BasedReidemeisterQuiver) e) = e.forget :=
+  Paths.lift_toPath forgetPrefunctor e
+
 /-- Forgetting marks respects concatenation. -/
 @[simp] theorem forget_comp (w : BasedReidemeisterPath a b) (v : BasedReidemeisterPath b c) :
-    forget (w.comp v) = (forget w).comp (forget v) := by
-  induction v with
-  | nil => rfl
-  | cons v e ih =>
-    rw [Quiver.Path.comp_cons, forget_cons, forget_cons, ih]
-    exact Quiver.Path.comp_assoc (V := Quiver.Symmetrify ReidemeisterQuiver) _ _ _
+    forget (w.comp v) = (forget w).comp (forget v) :=
+  (Paths.lift forgetPrefunctor).map_comp w v
 
 /-- Forgetting marks respects reversal. -/
 @[simp] theorem forget_reverse (w : BasedReidemeisterPath a b) :
@@ -264,9 +270,8 @@ def forget {a : BasedReidemeisterQuiver} :
   induction w with
   | nil => simp
   | cons w e ih =>
-    rw [Quiver.Path.reverse, forget_comp, ih, Quiver.Hom.toPath, forget_cons, forget_nil,
-      BasedStep.reverse_eq_symm, BasedStep.forget_symm, forget_cons]
-    erw [Quiver.Path.nil_comp, Quiver.Path.reverse_comp]
+    simpa [ih] using (Quiver.Path.reverse_comp (V := Quiver.Symmetrify ReidemeisterQuiver)
+      (forget w) (BasedStep.forget e)).symm
 
 /-- The selected component follows the component bijection of the entire word. -/
 @[simp] theorem componentEquiv_forget_apply (w : BasedReidemeisterPath a b) :
