@@ -10,7 +10,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Set
+import TauCeti.MeasureTheory.Integral.HolderEquality
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -89,15 +91,13 @@ theorem integral_sq_mul_sq_le_sqrt_mul_sqrt {α : Type*} [MeasurableSpace α] {�
   rw [← Real.sqrt_mul (integral_nonneg fun x ↦ by positivity)]
   exact (le_abs_self _).trans (Real.abs_le_sqrt h)
 
-/-- If `v` is almost everywhere strongly measurable and `w` is positive almost everywhere,
-integrability of `w * v²` and `w⁻¹` implies integrability of `v`. The square of the integral of `v`
-is at most the product of the integrals of `w * v²` and `w⁻¹`. -/
-theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted
-    {α : Type*} [MeasurableSpace α]
+private theorem weighted_factors {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {v w : α → ℝ} (hv : AEStronglyMeasurable v μ)
     (hpos : ∀ᵐ x ∂μ, 0 < w x) (hE : Integrable (fun x ↦ w x * v x ^ 2) μ)
     (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
-    Integrable v μ ∧ (∫ x, v x ∂μ) ^ 2 ≤ (∫ x, w x * v x ^ 2 ∂μ) * ∫ x, (w x)⁻¹ ∂μ := by
+    ∃ f g : α → ℝ, MemLp f 2 μ ∧ MemLp g 2 μ ∧ (fun x ↦ f x * g x) =ᵐ[μ] v ∧
+      (fun x ↦ f x ^ 2) =ᵐ[μ] (fun x ↦ w x * v x ^ 2) ∧
+      (fun x ↦ g x ^ 2) =ᵐ[μ] fun x ↦ (w x)⁻¹ := by
   let f (x : α) := Real.sqrt (w x) * v x
   let g (x : α) := (Real.sqrt (w x))⁻¹
   have hw : AEMeasurable w μ := aemeasurable_inv_iff.mp hinv.aemeasurable
@@ -116,9 +116,57 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_
     (hroot.aestronglyMeasurable.mul hv)).2 (hE.congr hf_sq.symm)
   have hg₂ : MemLp g 2 μ := (memLp_two_iff_integrable_sq hroot.inv.aestronglyMeasurable).2
     (hinv.congr hg_sq.symm)
+  exact ⟨f, g, hf₂, hg₂, hfg, hf_sq, hg_sq⟩
+
+/-- If `v` is almost everywhere strongly measurable and `w` is positive almost everywhere,
+integrability of `w * v²` and `w⁻¹` implies integrability of `v`. The square of the integral of `v`
+is at most the product of the integrals of `w * v²` and `w⁻¹`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_and_sq_integral_le_weighted
+    {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {v w : α → ℝ} (hv : AEStronglyMeasurable v μ)
+    (hpos : ∀ᵐ x ∂μ, 0 < w x) (hE : Integrable (fun x ↦ w x * v x ^ 2) μ)
+    (hinv : Integrable (fun x ↦ (w x)⁻¹) μ) :
+    Integrable v μ ∧ (∫ x, v x ∂μ) ^ 2 ≤ (∫ x, w x * v x ^ 2 ∂μ) * ∫ x, (w x)⁻¹ ∂μ := by
+  obtain ⟨f, g, hf₂, hg₂, hfg, hf_sq, hg_sq⟩ := weighted_factors hv hpos hE hinv
   refine ⟨(hf₂.integrable_mul hg₂).congr hfg, ?_⟩
   simpa only [integral_congr_ae hfg, integral_congr_ae hf_sq, integral_congr_ae hg_sq]
     using sq_integral_mul_le_integral_sq_mul_integral_sq hf₂ hg₂
+
+private theorem exists_mul_eq_const_of_weighted_eq {α : Type*} [MeasurableSpace α]
+    {μ : Measure α} {v w : α → ℝ} (hpos : ∀ᵐ x ∂μ, 0 < w x)
+    (hE : Integrable (fun x ↦ w x * v x ^ 2) μ) (hinv : Integrable (fun x ↦ (w x)⁻¹) μ)
+    (hne : (∫ x, v x ∂μ) ≠ 0)
+    (heq : (∫ x, v x ∂μ) ^ 2 = (∫ x, w x * v x ^ 2 ∂μ) * (∫ x, (w x)⁻¹ ∂μ)) :
+    ∃ k : ℝ, ∀ᵐ x ∂μ, w x * v x = k := by
+  have hv : AEStronglyMeasurable v μ := of_not_not fun h ↦ hne (integral_non_aestronglyMeasurable h)
+  obtain ⟨f, g, hf, hg, hfg, hf_sq, hg_sq⟩ := weighted_factors hv hpos hE hinv
+  have hn : ¬ (fun x ↦ f x * g x) =ᵐ[μ] 0 := fun h ↦
+    hne (by simpa using integral_congr_ae (hfg.symm.trans h))
+  have hf0 : ¬ f =ᵐ[μ] 0 := fun h ↦ hn (h.mono fun x hx ↦ by simp [hx])
+  have hg0 : ¬ g =ᵐ[μ] 0 := fun h ↦ hn (h.mono fun x hx ↦ by simp [hx])
+  -- Hölder gives proportional squares and a common sign for the product.
+  have h := eNorm_integral_mul_eq_iff Real.HolderConjugate.two_two (by simpa using hg :
+    MemLp g (.ofReal 2) μ) hf0 hg0
+  simp only [ENNReal.ofReal_ofNat, hf.eLpNorm_two_eq_ofReal_sqrt_integral,
+    hg.eLpNorm_two_eq_ofReal_sqrt_integral, Real.norm_eq_abs, Real.rpow_two, sq_abs,
+    integral_congr_ae hfg, integral_congr_ae hf_sq, integral_congr_ae hg_sq] at h
+  have hEpos : 0 ≤ ∫ x, w x * v x ^ 2 ∂μ :=
+    integral_nonneg_of_ae (hpos.mono fun _ hx ↦ mul_nonneg hx.le (sq_nonneg _))
+  obtain ⟨⟨c, -, hprop⟩, hs⟩ := h.mp (by
+    rw [← ofReal_norm, Real.norm_eq_abs, ← ENNReal.ofReal_mul (Real.sqrt_nonneg _),
+      ← Real.sqrt_mul hEpos, ← heq, Real.sqrt_sq_eq_abs])
+  have habs : ∀ᵐ x ∂μ, |w x * v x| = Real.sqrt c := by
+    filter_upwards [hpos, hf_sq, hg_sq, hprop] with x hx hfx hgx hcx
+    rw [← Real.sqrt_sq_eq_abs, mul_pow, sq (w x), mul_assoc, ← hfx, hcx, hgx,
+      mul_left_comm, mul_inv_cancel₀ hx.ne', mul_one]
+  rcases hs with hs | hs
+  · refine ⟨Real.sqrt c, ?_⟩
+    filter_upwards [hpos, hfg, hs, habs] with x hx he hsx ha
+    rwa [abs_of_nonneg (mul_nonneg hx.le (he ▸ hsx : 0 ≤ v x))] at ha
+  · refine ⟨-Real.sqrt c, ?_⟩
+    filter_upwards [hpos, hfg, hs, habs] with x hx he hsx ha
+    rw [abs_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hx.le (he ▸ hsx : v x ≤ 0))] at ha
+    exact neg_eq_iff_eq_neg.mp ha
 
 /-- Equality in weighted Cauchy–Schwarz holds exactly when the product of the weight
 and the integrand is almost everywhere constant, with value `(∫ v) / (∫ w⁻¹)`. If `v` is not
@@ -135,42 +183,29 @@ theorem _root_.MeasureTheory.sq_integral_eq_weighted_iff
       (by simpa using hpos)
     rw [Measure.restrict_univ] at h
     exact h.ne'
-  by_cases hv : AEStronglyMeasurable v μ
-  swap
-  · -- Then `∫ v = 0`, so each side would give `v = 0` almost everywhere.
-    have hv0 : ¬ ∀ᵐ x ∂μ, v x = 0 := fun h ↦ hv <|
-      (aestronglyMeasurable_const (b := (0 : ℝ))).congr (h.mono fun _ hx ↦ hx.symm)
-    rw [integral_non_aestronglyMeasurable hv, zero_pow two_ne_zero, zero_div]
-    refine iff_of_false (fun h ↦ hv0 ?_) fun h ↦ hv0 ?_
-    · have hE0 := (integral_eq_zero_iff_of_nonneg_ae
+  constructor
+  · intro heq
+    by_cases hne : (∫ x, v x ∂μ) = 0
+    · rw [hne, zero_pow two_ne_zero] at heq
+      have hE0 := (integral_eq_zero_iff_of_nonneg_ae
         (hpos.mono fun _ hx ↦ mul_nonneg hx.le (sq_nonneg _)) hE).1
-          ((mul_eq_zero.1 h.symm).resolve_right hL)
-      filter_upwards [hpos, hE0] with x hx hx0
-      exact pow_eq_zero_iff two_ne_zero |>.1 ((mul_eq_zero.1 hx0).resolve_left hx.ne')
-    · filter_upwards [hpos, h] with x hx hx0
-      exact (mul_eq_zero.1 hx0).resolve_left hx.ne'
-  have hi := (hv.integrable_and_sq_integral_le_weighted hpos hE hinv).1
-  let k := (∫ x, v x ∂μ) / ∫ x, (w x)⁻¹ ∂μ
-  have hexp : (fun x ↦ (w x * v x - k) ^ 2 / w x) =ᵐ[μ]
-      fun x ↦ w x * v x ^ 2 - 2 * k * v x + k ^ 2 * (w x)⁻¹ :=
-    hpos.mono fun x hx ↦ by
-      dsimp only
-      field_simp
-      ring
-  have hsub : Integrable (fun x ↦ w x * v x ^ 2 - 2 * k * v x) μ := hE.sub (hi.const_mul (2 * k))
-  have hint := (hsub.add (hinv.const_mul (k ^ 2))).congr hexp.symm
-  have hzero := integral_eq_zero_iff_of_nonneg_ae
-    (hpos.mono fun _ hx ↦ div_nonneg (sq_nonneg _) hx.le) hint
-  rw [integral_congr_ae hexp, integral_add hsub (hinv.const_mul _),
-    integral_sub hE (hi.const_mul _), integral_const_mul, integral_const_mul] at hzero
-  refine Iff.trans ?_ (hzero.trans ?_)
-  · unfold k
-    generalize (∫ x, (w x)⁻¹ ∂μ) = L at hL ⊢
-    field_simp
-    constructor <;> intro h <;> linarith
-  · apply Filter.eventually_congr
-    filter_upwards [hpos] with x hx
-    simp [div_eq_zero_iff, hx.ne', sub_eq_zero, k]
+          ((mul_eq_zero.1 heq.symm).resolve_right hL)
+      filter_upwards [hE0] with x hx
+      simp only [Pi.zero_apply, mul_eq_zero, pow_eq_zero_iff two_ne_zero] at hx
+      simpa [hne] using hx
+    obtain ⟨k, hk⟩ := exists_mul_eq_const_of_weighted_eq hpos hE hinv hne heq
+    have hv : v =ᵐ[μ] fun x ↦ k * (w x)⁻¹ := by
+      filter_upwards [hpos, hk] with x hx he
+      rw [← he, mul_right_comm, mul_inv_cancel₀ hx.ne', one_mul]
+    have hi := integral_congr_ae hv
+    rw [integral_const_mul] at hi
+    rwa [hi, mul_div_cancel_right₀ _ hL]
+  · intro h
+    have he : (fun x ↦ w x * v x ^ 2) =ᵐ[μ]
+        fun x ↦ ((∫ t, v t ∂μ) / ∫ t, (w t)⁻¹ ∂μ) * v x := by
+      filter_upwards [h] with x hx
+      rw [sq, ← mul_assoc, hx]
+    rw [integral_congr_ae he, integral_const_mul, mul_right_comm, div_mul_cancel₀ _ hL, sq]
 
 /-- Cauchy--Schwarz for a real-valued set integral over a set of finite measure, in squared form.
 Only `f²` needs to be integrable on `S`. -/
