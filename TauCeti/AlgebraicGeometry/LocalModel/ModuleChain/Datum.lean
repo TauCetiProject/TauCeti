@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.Algebra.Group.Units.Conjugation
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.IntegralOrder.Maximal
+public import TauCeti.RingTheory.PruferDomain.Basic
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
+import TauCeti.Algebra.Module.Lattice.Prufer
 import TauCeti.Algebra.Module.Submodule.Pointwise
 
 /-!
@@ -36,6 +38,11 @@ The definition makes sense for every field `K` over `O`, every ring `B` over `K`
   lattices by order automorphisms.
 * `TauCeti.ELDatum.homothety`: over a valuation ring `O`, the datum `B = K`, `O_B = O` with
   `𝓛 = {c Λ | c ∈ Kˣ}` for a lattice `Λ`.
+
+## Main results
+
+* `TauCeti.ELDatum.Lattice.mem_order_iff`: if `B` acts faithfully on `V` and `K` acts on `V` through
+  `B`, then `O_B` is the set of elements of `B` preserving any given lattice of the datum.
 
 ## References
 
@@ -123,6 +130,15 @@ instance : Nonempty D.Lattice :=
 instance (Λ : D.Lattice) : Λ.toSubmodule.IsFullLattice K :=
   D.isFullLattice _ Λ.toSubmodule_mem
 
+instance (Λ : D.Lattice) : Module.Finite O Λ.toSubmodule :=
+  Submodule.IsLattice.finite K Λ.toSubmodule
+
+/-- The lattices of an EL datum over a Prüfer domain `O` contained in `K`, for instance over a
+discrete valuation ring with fraction field `K`, are projective. -/
+instance [IsDomain O] [IsPruferDomain O] [FaithfulSMul O K] (Λ : D.Lattice) :
+    Module.Projective O Λ.toSubmodule :=
+  Submodule.IsLattice.projective K Λ.toSubmodule
+
 /-- The lattices of an EL datum are stable under the order `O_B`. -/
 theorem smul_mem (Λ : D.Lattice) {a : B} (ha : a ∈ D.order) {v : V} (hv : v ∈ Λ.toSubmodule) :
     a • v ∈ Λ.toSubmodule :=
@@ -156,6 +172,13 @@ theorem smul_le_iff {b : D.normalizer} {Λ Λ' : D.Lattice} :
   rw [← toSubmodule_le_toSubmodule, toSubmodule_smul, Units.smul_def, Submodule.pointwise_smul_def,
     Submodule.map_le_iff_le_comap, le_iff_mem_imp_mem]
   simp
+
+/-- If `B` acts faithfully on `V` and `K` acts on `V` through `B`, which is automatic if `K` is the
+fraction field of `O`, the maximal order `O_B` consists of the elements of `B` which preserve a
+given lattice of the datum. -/
+theorem mem_order_iff [IsScalarTower K B V] [FaithfulSMul B V]
+    (Λ : D.Lattice) {b : B} : b ∈ D.order ↔ ∀ v ∈ Λ.toSubmodule, b • v ∈ Λ.toSubmodule :=
+  D.isMaximalOrder.mem_iff_forall_smul_mem Λ.toSubmodule fun _ ha _ hv ↦ Λ.smul_mem ha hv
 
 end Lattice
 
