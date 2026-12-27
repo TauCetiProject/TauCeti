@@ -37,10 +37,10 @@ for `Re a > 1`,
 All four integrals converge absolutely, and they are stated with `TauCeti.HasLaplace`. The
 transforms of `𝐇₀` and `𝐋₀` follow from Poisson's integrals
 `𝐇₀(t) = (2/π) ∫₀¹ (1 − s²)^{−1/2} sin(ts) ds` and the same with `sinh` for `𝐋₀`, by Fubini's
-theorem, the elementary transforms of `sin(ts)` and `sinh(ts)`
-(`TauCeti.hasLaplace_sin_ofReal_mul`, `TauCeti.hasLaplace_sinh_ofReal_mul`), the substitution
+theorem, the exponential transform (`TauCeti.hasLaplace_cexp_mul`), the substitution
 `s = cos θ`, `u = sin θ`, and the elementary integrals of `1/(1 + a² − u²)` and `1/(a² − 1 + u²)`
-over `[0, 1]` (`Complex.integral_inv_sq_add_one_sub_sq`, `Complex.integral_inv_sq_sub_one_add_sq`).
+over the unit interval
+(`Complex.integral_inv_sq_add_one_sub_sq`, `Complex.integral_inv_sq_add_sq_of_re_pos`).
 The transforms of `𝐇₁` and `𝐋₁` follow from `𝐇₀′ = 2/π − 𝐇₁` and `𝐋₀′ = 2/π + 𝐋₁` by the rule
 for the transform of a derivative. In the last two formulas `arctan((a² − 1)^{−1/2})` replaces
 DLMF's `arcsin(1/a)`: Mathlib has the principal complex arctangent but no complex arcsine.
@@ -106,9 +106,8 @@ private theorem norm_sinh_ofReal_mul_le {x y : ℝ} (hx : 0 ≤ x) (hy : |y| ≤
   calc Real.sinh (x * |y|) ≤ Real.sinh x := Real.sinh_le_sinh.2 (mul_le_of_le_one_right hx hy)
     _ ≤ Real.exp x := by rw [Real.sinh_eq]; linarith [Real.exp_pos x, Real.exp_pos (-x)]
 
-/-- Poisson's prefactor at order one has norm at most a constant times `x ≥ 0`, and the
-Poisson integral at order one of a kernel bounded by `M` has norm at most a constant times
-`M x`. -/
+/-- For `x ≥ 0`, the Poisson integral at order one of a kernel bounded by `M` has norm at most
+a constant times `M x`. -/
 private theorem exists_norm_poisson_one_le :
     ∃ C : ℝ, ∀ {x M : ℝ} {k : ℝ → ℂ}, 0 ≤ x → (∀ t ∈ Icc (0 : ℝ) 1, ‖k t‖ ≤ M) →
       ‖2 * ((x : ℂ) / 2) ^ (1 : ℂ) * ((√π : ℂ) * Gamma (1 + 1 / 2))⁻¹ *
@@ -206,6 +205,64 @@ private theorem integral_poissonWeight_mul_comp (G : ℝ → ℂ) :
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp only [real_smul, cpow_zero, mul_one, ← Real.sin_sq]
 
+/-- For the order-zero kernels `k(t,s) = d sinh(bst)` with `db = 1`, subtract the two
+exponential transforms under the Poisson integral and substitute `s = cos θ`, `u = sin θ`.
+The ordinary and modified cases use `b = i` and `b = 1`, respectively. -/
+private theorem hasLaplace_poisson_zero {a b d : ℂ} (hb : |b.re| < a.re) (hd : d * b = 1)
+    {k : ℝ → ℝ → ℂ} (hk : Measurable (Function.uncurry k))
+    (hkb : ∀ t s : ℝ, 0 < t → s ∈ Ioc (0 : ℝ) 1 → ‖k t s‖ ≤ Real.exp (|b.re| * t))
+    (heq : ∀ t s : ℝ, k t s = d * sinh (b * s * t)) :
+    HasLaplace (fun t : ℝ => (2 : ℂ) / π *
+      ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) * k t s) a
+      (2 / π * ∫ u in (0 : ℝ)..1, (a ^ 2 - b ^ 2 + b ^ 2 * ((u ^ 2 : ℝ) : ℂ))⁻¹) := by
+  rw [← integral_poissonWeight_mul_comp (fun v => (a ^ 2 - b ^ 2 + b ^ 2 * (v : ℂ))⁻¹)]
+  convert (hasLaplace_integral_poissonWeight hb hk hkb).const_smul (2 / π : ℂ) using 1
+  rw [smul_eq_mul]
+  congr 1
+  refine intervalIntegral.integral_congr fun s hs => ?_
+  rw [uIcc_of_le zero_le_one] at hs
+  have hs' : |(b * s).re| < a.re := by
+    rw [mul_re, ofReal_im, mul_zero, sub_zero, ofReal_re, abs_mul, abs_of_nonneg hs.1]
+    exact (mul_le_of_le_one_right (abs_nonneg _) hs.2).trans_lt hb
+  have hp := (le_abs_self _).trans_lt hs'
+  have hm := (neg_le_abs _).trans_lt hs'
+  have hn : a - b * s ≠ 0 := sub_ne_zero.mpr fun h => hp.ne (congrArg re h.symm)
+  have hn' : a + b * s ≠ 0 := fun h => by
+    have h' := congrArg re h
+    rw [add_re, zero_re] at h'
+    linarith
+  have h := ((hasLaplace_cexp_mul hp).sub
+    (hasLaplace_cexp_mul (w := -(b * s)) (s := a) (by simpa using hm))).const_smul (d / 2)
+  have ht := h.congr_ae (g := fun t => k t s) (.of_forall fun t => by
+    simp only [heq, Pi.smul_apply, Pi.sub_apply, smul_eq_mul, sinh, neg_mul]
+    ring)
+  rw [ht.integral_eq, sub_neg_eq_add, smul_eq_mul, inv_sub_inv hn hn', ← mul_div_assoc]
+  push_cast
+  have hden : a ^ 2 - b ^ 2 + b ^ 2 * (1 - (s : ℂ) ^ 2) = (a - b * s) * (a + b * s) := by
+    ring
+  rw [hden, div_eq_mul_inv]
+  congr 2
+  linear_combination -(s : ℂ) * hd
+
+/-- Recover the order-one transform from the order-zero derivative identity, with
+`σ = -1` for `𝐇` and `σ = 1` for `𝐋`. -/
+private theorem hasLaplace_poisson_one {f₀ f₁ : ℝ → ℂ} {a A σ : ℂ} (ha : 0 < a.re)
+    (hσ : σ ^ 2 = 1) (hcont : ContinuousWithinAt f₀ (Ici 0) 0) (hzero : f₀ 0 = 0)
+    (hderiv : ∀ t ∈ Ioi (0 : ℝ), HasDerivAt f₀ (2 / π + σ * f₁ t) t)
+    (hf : HasLaplace f₀ a A)
+    (hint : Integrable (fun t : ℝ => exp (-a * t) • f₁ t) (volume.restrict (Ioi 0))) :
+    HasLaplace f₁ a (σ * (a * A - 2 / (π * a))) := by
+  have hc := hasLaplace_const (2 / π : ℂ) ha
+  have hd := hasLaplace_deriv (f' := fun t => 2 / π + σ * f₁ t) hcont hderiv hf
+    (by simpa only [Pi.add_def, smul_eq_mul, mul_add, mul_left_comm σ] using
+      hc.integrable.add (hint.const_mul σ))
+  convert (hd.sub hc).const_smul σ using 1
+  · funext t
+    simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, add_sub_cancel_left,
+      ← mul_assoc, ← sq, hσ, one_mul]
+  · simp only [smul_eq_mul, hzero, sub_zero, div_eq_mul_inv, mul_inv_rev]
+    ring
+
 /-! ### The Laplace transforms -/
 
 /-- **The Laplace transform of `𝐇₀`** (DLMF 11.7.13): for `Re a > 0`, with principal square
@@ -217,24 +274,15 @@ theorem hasLaplace_struveH_zero {a : ℂ} (ha : 0 < a.re) :
       (2 / (π * sqrt (1 + a ^ 2)) * log ((1 + sqrt (1 + a ^ 2)) / a)) := by
   have hk : Measurable (Function.uncurry fun t s : ℝ => sin ((t : ℂ) * s)) := by
     simp only [Function.uncurry_def]; fun_prop
-  have h := (hasLaplace_integral_poissonWeight (β := 0) (by simpa using ha) hk
-    fun t s _ _ => by rw [zero_mul, Real.exp_zero]; exact norm_sin_ofReal_mul_le t s).const_smul
-    (2 / π : ℂ)
-  have hv := integral_poissonWeight_mul_comp fun v => (a ^ 2 + 1 - (v : ℂ))⁻¹
-  rw [integral_inv_sq_add_one_sub_sq ha] at hv
-  have hin : ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-      ∫ t in Ioi (0 : ℝ), exp (-a * t) • sin ((t : ℂ) * s) =
-      ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-        (s * (a ^ 2 + 1 - ((1 - s ^ 2 : ℝ) : ℂ))⁻¹) :=
-    intervalIntegral.integral_congr fun s _ => by
-      rw [(hasLaplace_sin_ofReal_mul ha s).integral_eq, div_eq_mul_inv]
-      push_cast
-      ring_nf
-  rw [hin, hv] at h
-  convert h.congr_ae (g := fun t : ℝ => struveH 0 t) (.of_forall fun t => ?_) using 1
-  · rw [smul_eq_mul]
-    ring
-  · simp only [Pi.smul_apply, smul_eq_mul, struveH_zero_eq_integral]
+  have h := hasLaplace_poisson_zero (b := I) (d := -I) (a := a) (by simpa using ha)
+    (by simp) hk (fun t s _ _ => by simpa using norm_sin_ofReal_mul_le t s) (fun t s => by
+      rw [show I * s * t = (t : ℂ) * s * I by ring, sinh_mul_I]
+      linear_combination sin ((t : ℂ) * s) * I_sq)
+  simp only [I_sq, sub_neg_eq_add, neg_one_mul, ← sub_eq_add_neg,
+    integral_inv_sq_add_one_sub_sq ha] at h
+  simp only [struveH_zero_eq_integral]
+  convert h using 1
+  ring
 
 /-- **The Laplace transform of `𝐇₁`** (DLMF 11.7.14): for `Re a > 0`, with principal square
 root and logarithm,
@@ -254,7 +302,7 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
     rw [struveH_eq_integral (by norm_num), zero_mul, Real.exp_zero]
     exact hC ht.le fun s _ => norm_sin_ofReal_mul_le t s
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
-      HasDerivAt (fun t : ℝ => struveH 0 t) (2 / π - struveH 1 t) t := by
+      HasDerivAt (fun t : ℝ => struveH 0 t) (2 / π + -1 * struveH 1 t) t := by
     refine (hasDerivAt_struveH 0 (ofReal_mem_slitPlane.2 ht)).comp_ofReal.congr_deriv ?_
     simp only [zero_div, zero_mul, zero_sub, zero_add, cpow_zero]
     rw [Gamma_three_halves, ← mul_div_assoc, mul_self_ofReal_sqrt Real.pi_pos.le]
@@ -262,17 +310,10 @@ theorem hasLaplace_struveH_one {a : ℂ} (ha : 0 < a.re) :
   have hcont : ContinuousWithinAt (fun t : ℝ => struveH 0 t) (Ici 0) 0 := by
     simpa [Function.comp_def] using
       ((continuous_struveH_natCast_sub_one 1).comp continuous_ofReal).continuousWithinAt
-  have hd := hasLaplace_deriv hcont hderiv (hasLaplace_struveH_zero ha)
-    (by simpa only [Pi.sub_def, smul_sub] using
-      (hasLaplace_const (2 / π : ℂ) ha).integrable.sub hint)
-  have h := (hasLaplace_const (2 / π : ℂ) ha).sub hd
-  rw [ofReal_zero, struveH_zero_right (by norm_num)] at h
-  have ha0 : a ≠ 0 := fun h0 => by simp [h0] at ha
-  convert h using 1
-  · funext t
-    simp
-  · simp only [smul_eq_mul, sub_zero]
-    field_simp
+  convert hasLaplace_poisson_one (σ := -1) ha (by norm_num) hcont
+    (by rw [ofReal_zero, struveH_zero_right (by norm_num)]) hderiv
+    (hasLaplace_struveH_zero ha) hint using 1
+  ring
 
 /-- **The Laplace transform of `𝐋₀`** (DLMF 11.7.15): for `Re a > 1`, with principal square
 root and arctangent,
@@ -283,28 +324,18 @@ theorem hasLaplace_struveL_zero {a : ℂ} (ha : 1 < a.re) :
       (2 / (π * sqrt (a ^ 2 - 1)) * arctan (sqrt (a ^ 2 - 1))⁻¹) := by
   have hk : Measurable (Function.uncurry fun t s : ℝ => sinh ((t : ℂ) * s)) := by
     simp only [Function.uncurry_def]; fun_prop
-  have h := (hasLaplace_integral_poissonWeight (β := 1) ha hk
-    fun t s ht hs => by
-      rw [one_mul]
-      exact norm_sinh_ofReal_mul_le ht.le (abs_le.2 ⟨by linarith [hs.1], hs.2⟩)).const_smul
-    (2 / π : ℂ)
-  have hv := integral_poissonWeight_mul_comp fun v => (a ^ 2 - 1 + (v : ℂ))⁻¹
-  rw [integral_inv_sq_sub_one_add_sq ha] at hv
-  have hin : ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-      ∫ t in Ioi (0 : ℝ), exp (-a * t) • sinh ((t : ℂ) * s) =
-      ∫ s in (0 : ℝ)..1, (1 - (s : ℂ) ^ 2) ^ (-(1 / 2) : ℂ) *
-        (s * (a ^ 2 - 1 + ((1 - s ^ 2 : ℝ) : ℂ))⁻¹) :=
-    intervalIntegral.integral_congr fun s hs => by
-      rw [uIcc_of_le zero_le_one] at hs
-      have hsa : |s| < a.re := (abs_le.2 ⟨by linarith [hs.1], hs.2⟩).trans_lt ha
-      rw [(hasLaplace_sinh_ofReal_mul hsa).integral_eq, div_eq_mul_inv]
-      push_cast
-      ring_nf
-  rw [hin, hv] at h
-  convert h.congr_ae (g := fun t : ℝ => struveL 0 t) (.of_forall fun t => ?_) using 1
-  · rw [smul_eq_mul]
-    ring
-  · simp only [Pi.smul_apply, smul_eq_mul, struveL_zero_eq_integral]
+  have h := hasLaplace_poisson_zero (b := 1) (d := 1) (a := a) (by simpa using ha)
+    (by simp) hk (fun t s ht hs => by
+      simpa using norm_sinh_ofReal_mul_le (x := t) (y := s) ht.le
+        (abs_le.2 ⟨by linarith [hs.1], hs.2⟩)) (fun t s => by simp [mul_comm])
+  have hc := (sqrt_re_pos_iff _).2 (sq_sub_one_mem_slitPlane_of_one_lt_re ha)
+  have hv := integral_inv_sq_add_sq_of_re_pos hc 0 1
+  have hzero : arctan 0 = 0 := by simp [arctan]
+  simp only [sq_sqrt, ofReal_one, one_div, ofReal_zero, zero_div, hzero, sub_zero] at hv
+  simp only [one_pow, one_mul, ofReal_pow, hv] at h
+  simp only [struveL_zero_eq_integral]
+  convert h using 1
+  ring
 
 /-- **The Laplace transform of `𝐋₁`** (DLMF 11.7.16): for `Re a > 1`, with principal square
 root and arctangent,
@@ -325,7 +356,7 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
     rw [struveL_eq_integral (by norm_num), one_mul]
     exact hC ht.le fun s hs => norm_sinh_ofReal_mul_le ht.le (abs_le.2 ⟨by linarith [hs.1], hs.2⟩)
   have hderiv (t : ℝ) (ht : t ∈ Ioi (0 : ℝ)) :
-      HasDerivAt (fun t : ℝ => struveL 0 t) (struveL 1 t + 2 / π) t := by
+      HasDerivAt (fun t : ℝ => struveL 0 t) (2 / π + 1 * struveL 1 t) t := by
     refine (hasDerivAt_struveL 0 (ofReal_mem_slitPlane.2 ht)).comp_ofReal.congr_deriv ?_
     simp only [zero_div, zero_mul, zero_add, cpow_zero]
     rw [Gamma_three_halves, ← mul_div_assoc, mul_self_ofReal_sqrt Real.pi_pos.le]
@@ -333,16 +364,9 @@ theorem hasLaplace_struveL_one {a : ℂ} (ha : 1 < a.re) :
   have hcont : ContinuousWithinAt (fun t : ℝ => struveL 0 t) (Ici 0) 0 := by
     simpa [Function.comp_def] using
       ((continuous_struveL_natCast_sub_one 1).comp continuous_ofReal).continuousWithinAt
-  have hd := hasLaplace_deriv hcont hderiv (hasLaplace_struveL_zero ha)
-    (by simpa only [Pi.add_def, smul_add] using
-      hint.add (hasLaplace_const (2 / π : ℂ) ha').integrable)
-  have h := hd.sub (hasLaplace_const (2 / π : ℂ) ha')
-  rw [ofReal_zero, struveL_zero_right (by norm_num)] at h
-  have ha0 : a ≠ 0 := fun h0 => by simp [h0] at ha'
-  convert h using 1
-  · funext t
-    simp
-  · simp only [smul_eq_mul, sub_zero]
-    field_simp
+  convert hasLaplace_poisson_one (σ := 1) ha' (by norm_num) hcont
+    (by rw [ofReal_zero, struveL_zero_right (by norm_num)]) hderiv
+    (hasLaplace_struveL_zero ha) hint using 1
+  ring
 
 end Complex

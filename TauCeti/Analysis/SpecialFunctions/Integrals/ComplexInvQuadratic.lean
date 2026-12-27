@@ -12,18 +12,18 @@ import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
-import TauCeti.Analysis.Complex.SqrtDeriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Reciprocals of quadratics over `[0, 1]` at a complex parameter
+# Reciprocals of quadratics at a complex parameter
 
 With principal square roots, logarithms and arctangents,
 
 `∫₀¹ du/(a² + 1 − u²) = ln((1 + b)/a)/b`, `b = (1 + a²)^{1/2}`, for `Re a > 0`
 (`Complex.integral_inv_sq_add_one_sub_sq`), and
 
-`∫₀¹ du/(a² − 1 + u²) = arctan(c⁻¹)/c`, `c = (a² − 1)^{1/2}`, for `Re a > 1`
-(`Complex.integral_inv_sq_sub_one_add_sq`).
+`∫ₓʸ du/(c² + u²) = (arctan(y/c) − arctan(x/c))/c` for `Re c > 0`
+(`Complex.integral_inv_sq_add_sq_of_re_pos`).
 
 Both follow from the fundamental theorem of calculus, with the antiderivatives
 `ln((b + u)/(b² − u²)^{1/2})/b` and `−(i/2) ln((c + iu)/(c − iu))/c`; the half-plane hypotheses
@@ -75,7 +75,8 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
     have hpne : b + (u : ℂ) ≠ 0 := fun h => by simp [h] at hpre
     have hq : HasDerivAt (fun u : ℝ => a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ)) (-(2 * u : ℝ)) u := by
       simpa using ((hasDerivAt_pow 2 u).const_sub 1).ofReal_comp.const_add (a ^ 2)
-    have hr : HasDerivAt r (-(2 * u : ℝ) / (2 * r u)) u := hq.csqrt (hQ u hu)
+    have hr : HasDerivAt r (-(2 * u : ℝ) / (2 * r u)) u := by
+      simpa only [r, Complex.sqrt, one_div] using hq.cpow_half (hQ u hu)
     have hp : HasDerivAt (fun u : ℝ => b + (u : ℂ)) 1 u := by
       simpa using (hasDerivAt_id u).ofReal_comp.const_add b
     have hlog := ((hp.div hr (hrne u hu)).clog_real
@@ -93,25 +94,19 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable, hr0, hr1]
   simp [div_self hbne, add_comm]
 
-/-- `∫₀¹ du/(a² − 1 + u²) = arctan(c⁻¹)/c` with `c = (a² − 1)^{1/2}`, for `Re a > 1`. -/
-theorem integral_inv_sq_sub_one_add_sq {a : ℂ} (ha : 1 < a.re) :
-    ∫ u in (0 : ℝ)..1, (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹ =
-      arctan (sqrt (a ^ 2 - 1))⁻¹ / sqrt (a ^ 2 - 1) := by
-  set c := sqrt (a ^ 2 - 1)
-  have hc1 := sq_sub_one_mem_slitPlane_of_one_lt_re ha
-  have hcre : 0 < c.re := (sqrt_re_pos_iff _).2 hc1
+/-- The integral of `1/(c² + u²)` between real endpoints for `Re c > 0`. -/
+theorem integral_inv_sq_add_sq_of_re_pos {c : ℂ} (hcre : 0 < c.re) (x y : ℝ) :
+    ∫ u in x..y, (c ^ 2 + (u : ℂ) ^ 2)⁻¹ = (arctan (y / c) - arctan (x / c)) / c := by
   have hcne : c ≠ 0 := fun h => by simp [h] at hcre
-  have hc2 : c ^ 2 = a ^ 2 - 1 := sq_sqrt _
   have hNre (u : ℝ) : 0 < (c + u * I).re := by simpa using hcre
   have hDre (u : ℝ) : 0 < (c - u * I).re := by simpa using hcre
   have hNne (u : ℝ) : c + u * I ≠ 0 := fun h => by simpa [h] using hNre u
   have hDne (u : ℝ) : c - u * I ≠ 0 := fun h => by simpa [h] using hDre u
-  have hden (u : ℝ) : a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ) = (c + u * I) * (c - u * I) := by
-    push_cast
-    linear_combination -hc2 + (u : ℂ) ^ 2 * I_sq
-  have hderiv (u : ℝ) (_ : u ∈ uIcc (0 : ℝ) 1) :
+  have hden (u : ℝ) : c ^ 2 + (u : ℂ) ^ 2 = (c + u * I) * (c - u * I) := by
+    linear_combination (u : ℂ) ^ 2 * I_sq
+  have hderiv (u : ℝ) (_ : u ∈ uIcc x y) :
       HasDerivAt (fun u : ℝ => -I / 2 * log ((c + u * I) / (c - u * I)) / c)
-        (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹ u := by
+        (c ^ 2 + (u : ℂ) ^ 2)⁻¹ u := by
     have hN : HasDerivAt (fun u : ℝ => c + u * I) I u := by
       simpa using ((hasDerivAt_id u).ofReal_comp.mul_const I).const_add c
     have hD : HasDerivAt (fun u : ℝ => c - u * I) (-I) u := by
@@ -125,16 +120,14 @@ theorem integral_inv_sq_sub_one_add_sq {a : ℂ} (ha : 1 < a.re) :
     simp only [Pi.div_apply]
     field_simp
     linear_combination 2 * c * I_sq
-  have hcont : ContinuousOn (fun u : ℝ => (a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ))⁻¹) (uIcc 0 1) :=
-    (by fun_prop : Continuous fun u : ℝ => a ^ 2 - 1 + ((u ^ 2 : ℝ) : ℂ)).continuousOn.inv₀
+  have hcont : ContinuousOn (fun u : ℝ => (c ^ 2 + (u : ℂ) ^ 2)⁻¹) (uIcc x y) :=
+    (by fun_prop : Continuous fun u : ℝ => c ^ 2 + (u : ℂ) ^ 2).continuousOn.inv₀
       fun u _ => by rw [hden]; exact mul_ne_zero (hNne u) (hDne u)
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
-  -- `Complex.arctan` is defined by `arctan z = -I / 2 * log ((1 + z * I) / (1 - z * I))`; the
-  -- endpoint `u = 0` contributes `log 1 = 0`, and at `u = 1` the quotient of `c ± i` equals the
-  -- quotient of `1 ± c⁻¹ i`.
-  rw [arctan]
-  simp [hcne]
-  congr 1
-  field_simp
+  have hat (u : ℝ) : arctan (u / c) = -I / 2 * log ((c + u * I) / (c - u * I)) := by
+    rw [arctan]
+    congr 2
+    field_simp
+  rw [hat, hat, sub_div]
 
 end Complex
