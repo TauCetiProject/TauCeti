@@ -37,13 +37,13 @@ classes of countable models of `φ`, presented as a type in the universe of the 
 and no statement has to count a proper class of structures.
 
 In a language with countably many relation symbols of each arity there are at most continuum many
-countable models. A perfect set of pairwise non-isomorphic models, at the tier `ℕ` or at some
-finite tier, gives exactly continuum many
+countable models. A nonempty perfect set of pairwise non-isomorphic models, at the tier `ℕ` or at
+some finite tier, gives exactly continuum many
 (`TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`). On a finite carrier, for such a
 language and a sentence with countable branching, no back-and-forth stratification is needed: the
 model class is Borel and isomorphism already has closed, hence Borel, graph, so
 Silver's theorem relative to the model class gives countably many models up to isomorphism
-or a perfect set of pairwise non-isomorphic ones.
+or a nonempty perfect set of pairwise non-isomorphic ones.
 
 ## Main results
 
@@ -60,8 +60,8 @@ or a perfect set of pairwise non-isomorphic ones.
   models land on the tier `ℕ`, the models with `n` elements on the tier `Fin n`.
 * `TauCeti.countableModelCount_le_continuum`: in a language with countably many relation symbols of
   each arity, there are at most continuum many countable models.
-* `TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`: a perfect set of pairwise
-  non-isomorphic models gives continuum many, in such a language.
+* `TauCeti.HasPerfectlyManyCountableModels.countableModelCount_eq`: a nonempty perfect set of
+  pairwise non-isomorphic models gives continuum many, in such a language.
 * `TauCeti.RelationalConfiguration.countable_quotient_isoSetoidOn_or_hasPerfectAntichainOn` and
   `TauCeti.RelationalConfiguration.mk_quotient_isoSetoidOn_le_aleph0_or_eq_continuum`: on a finite
   carrier, in such a language and for `φ` with countable branching, the models of `φ` are countably
@@ -397,21 +397,21 @@ theorem hasPerfectlyManyCountableModels_iff {φ : L.SentenceInf ι} :
         ∃ n, (isoSetoid L (Fin n)).HasPerfectAntichainOn (modelsOf φ) :=
   Iff.rfl
 
-/-- A perfect set of pairwise non-isomorphic models on `ℕ` gives perfectly many countable
+/-- A nonempty perfect set of pairwise non-isomorphic models on `ℕ` gives perfectly many countable
 models. -/
 theorem HasPerfectlyManyCountableModels.of_nat {φ : L.SentenceInf ι}
     (h : (isoSetoid L ℕ).HasPerfectAntichainOn (modelsOf φ)) : HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inl h)
 
-/-- A perfect set of pairwise non-isomorphic models on some `Fin n` gives perfectly many countable
-models. -/
+/-- A nonempty perfect set of pairwise non-isomorphic models on some `Fin n` gives perfectly many
+countable models. -/
 theorem HasPerfectlyManyCountableModels.of_fin {φ : L.SentenceInf ι} {n : ℕ}
     (h : (isoSetoid L (Fin n)).HasPerfectAntichainOn (modelsOf φ)) :
     HasPerfectlyManyCountableModels φ :=
   hasPerfectlyManyCountableModels_iff.2 (.inr ⟨n, h⟩)
 
-/-- A perfect set of pairwise non-isomorphic models at any countable tier gives at least continuum
-many countable models, for every relational language. -/
+/-- A nonempty perfect set of pairwise non-isomorphic models at any countable tier gives at least
+continuum many countable models, for every relational language. -/
 theorem HasPerfectlyManyCountableModels.continuum_le_countableModelCount
     {φ : L.SentenceInf ι} (h : HasPerfectlyManyCountableModels φ) : 𝔠 ≤ countableModelCount φ := by
   rcases h with h | ⟨n, h⟩
