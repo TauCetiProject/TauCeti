@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Projection
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
+import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Hutchinson
 
 /-!
 # Symmetries of the Sierpiński gasket
@@ -41,16 +42,18 @@ theorem map_cellMap_of_corner {π : Fin 3 → Fin 3} (hσ : ∀ i, σ (corner i)
     σ (cellMap i x) = cellMap (π i) (σ x) := by
   rw [cellMap_apply, cellMap_apply, σ.map_midpoint, hσ]
 
+/-- `map_cellMap_of_corner` in the form used by the general lemmas on iterated function systems. -/
+private theorem semiconj_sierpinskiIFS_of_corner {π : Fin 3 → Fin 3}
+    (hσ : ∀ i, σ (corner i) = corner (π i)) (i : Fin 3) :
+    Function.Semiconj σ (sierpinskiIFS i) (sierpinskiIFS (π i)) := fun x ↦ by
+  simpa only [sierpinskiIFS_apply] using map_cellMap_of_corner hσ i x
+
 /-- An affine map sending each corner `pᵢ` to `p_(π i)` carries the map `F_w` of a word to that of
 the word `π w`. Here `π` need not be a permutation. -/
 theorem map_wordMap_of_corner {π : Fin 3 → Fin 3} (hσ : ∀ i, σ (corner i) = corner (π i))
     (w : List (Fin 3)) (x : Plane) :
-    σ (sierpinskiIFS.wordMap w x) = sierpinskiIFS.wordMap (w.map π) (σ x) := by
-  induction w with
-  | nil => simp [IFS.wordMap_nil]
-  | cons i w ih =>
-    simp only [List.map_cons, IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply,
-      map_cellMap_of_corner hσ, ih]
+    σ (sierpinskiIFS.wordMap w x) = sierpinskiIFS.wordMap (w.map π) (σ x) :=
+  sierpinskiIFS.semiconj_wordMap (semiconj_sierpinskiIFS_of_corner hσ) w x
 
 variable {π : Equiv.Perm (Fin 3)}
 
@@ -77,13 +80,9 @@ theorem image_vertexSet_of_corner (hσ : ∀ i, σ (corner i) = corner (π i)) :
 
 /-- An affine map permuting the corners maps the gasket onto itself. -/
 theorem image_eq_of_isAttractor_of_corner {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
-    (hσ : ∀ i, σ (corner i) = corner (π i)) : σ '' K = K := by
-  have hc : IsCompact (closure vertexSet) := by
-    rw [closure_vertexSet hK]
-    exact hK.isCompact
-  rw [← closure_vertexSet hK,
-    image_closure_of_isCompact hc σ.continuous_of_finiteDimensional.continuousOn,
-    image_vertexSet_of_corner hσ]
+    (hσ : ∀ i, σ (corner i) = corner (π i)) : σ '' K = K :=
+  (hK.image σ.continuous_of_finiteDimensional.continuousOn π.surjective
+    (semiconj_sierpinskiIFS_of_corner hσ)).unique hK
 
 /-- **The reflections of the gasket.** The reflection in the perpendicular bisector of the side
 joining two corners `pᵢ` and `pⱼ` exchanges them and fixes the third corner. For `i = j` the
