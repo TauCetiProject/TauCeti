@@ -82,25 +82,12 @@ theorem boltzmannWeight_eq_zero_iff {M : CombinatorialMap D} [Finite M.Face] :
   let : Fintype M.Face := Fintype.ofFinite M.Face
   rw [boltzmannWeight_def, finprod_eq_prod_of_fintype, Finset.prod_eq_zero_iff]
   simp only [Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨f, hf⟩
-    refine ⟨f.out, ?_⟩
-    by_cases he : Even (M.faceDegree f.out)
-    · exact Or.inr (by simpa [he] using hf)
-    · exact Or.inl he
-  · rintro ⟨d, hodd | hq0⟩
-    · refine ⟨M.faceOf d, ?_⟩
-      rw [faceDegree_out_faceOf]
-      simp [hodd]
-    · refine ⟨M.faceOf d, ?_⟩
-      rw [faceDegree_out_faceOf]
-      by_cases he : Even (M.faceDegree d)
-      · simp [he, hq0]
-      · simp [he]
+  rw [M.faceOf_surjective.exists]
+  simp only [faceDegree_out_faceOf, ite_eq_right_iff, imp_iff_not_or]
 
 /-- Two maps whose faces correspond through an equivalence with equal face degrees have the same
 Boltzmann weight. -/
-private theorem boltzmannWeight_congr_faces {M : CombinatorialMap D} {N : CombinatorialMap D'}
+theorem boltzmannWeight_congr_faces {M : CombinatorialMap D} {N : CombinatorialMap D'}
     (e : M.Face ≃ N.Face) (h : ∀ f : M.Face, N.faceDegree (e f).out = M.faceDegree f.out) :
     boltzmannWeight q N = boltzmannWeight q M := by
   rw [boltzmannWeight_def, ← finprod_comp_equiv e]

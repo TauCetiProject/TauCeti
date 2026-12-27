@@ -34,10 +34,7 @@ theorem boltzmannWeight_singleEdge (q : ℕ → ℝ≥0∞) :
   have hE := edgeCount_fin (n := 1) singleEdge
   have hF := mul_faceCount_eq_two_mul_edgeCount faceDegree_singleEdge
   have h1 : singleEdge.faceCount = 1 := by omega
-  have h2 : ∀ d, singleEdge.faceDegree d = 2 * 1 := by
-    intro d
-    rw [faceDegree_singleEdge]
-  rw [boltzmannWeight_eq_pow_faceCount (k := 1) h2, h1, pow_one]
+  rw [boltzmannWeight_eq_pow_faceCount (k := 1) faceDegree_singleEdge, h1, pow_one]
 
 /-- The loop has two faces of degree `1`, so its Boltzmann weight is `0`. -/
 theorem boltzmannWeight_loop (q : ℕ → ℝ≥0∞) :
