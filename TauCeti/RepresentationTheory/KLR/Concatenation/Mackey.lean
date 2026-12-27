@@ -115,13 +115,6 @@ theorem singletonShuffleColorIdempotent_castSucc {n : ℕ} (r : Fin n) (i : I) :
       blockMap P r 1 n (by omega) (e fun _ ↦ i) ⊗ₜ[k] 1 := by
   simp [singletonShuffleColorIdempotent]
 
-/-- The strand-colour selector in shuffle coefficients is idempotent. -/
-theorem isIdempotentElem_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : I) :
-    IsIdempotentElem (singletonShuffleColorIdempotent P r i) := by
-  refine Fin.lastCases ?_ (fun s ↦ ?_) r
-  · simp [IsIdempotentElem, Algebra.TensorProduct.tmul_mul_tmul, e_mul_e]
-  · simp [IsIdempotentElem, Algebra.TensorProduct.tmul_mul_tmul, ← map_mul, e_mul_e]
-
 /-- Concatenation sends the coefficient projector to the same strand-colour projector in
 the full algebra. -/
 @[simp]
@@ -132,6 +125,37 @@ theorem concat_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : 
   · simp [Fin.val_last]
   · simp only [singletonShuffleColorIdempotent_castSucc, concat_tmul, map_one, mul_one]
     simp only [blockMap_blockMap, zero_add, Fin.val_castSucc]
+
+/-- The coefficient projectors at a fixed strand are orthogonal idempotents. -/
+@[simp]
+theorem singletonShuffleColorIdempotent_mul_singletonShuffleColorIdempotent {n : ℕ}
+    (r : Fin (n + 1)) (i j : I) :
+    singletonShuffleColorIdempotent P r i * singletonShuffleColorIdempotent P r j =
+      if i = j then singletonShuffleColorIdempotent P r i else 0 := by
+  apply concat_injective P n 1
+  rw [map_mul, concat_singletonShuffleColorIdempotent, concat_singletonShuffleColorIdempotent,
+    ← map_mul, e_mul_e, apply_ite (concat P n 1)]
+  by_cases hij : i = j
+  · subst j
+    simp
+  · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
+    simp [hij, h]
+
+/-- The strand-colour selector in shuffle coefficients is idempotent. -/
+theorem isIdempotentElem_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) (i : I) :
+    IsIdempotentElem (singletonShuffleColorIdempotent P r i) :=
+  (singletonShuffleColorIdempotent_mul_singletonShuffleColorIdempotent r i i).trans
+    (ite_eq_left rfl)
+
+/-- At a fixed strand the coefficient projectors sum to the unit. -/
+theorem sum_singletonShuffleColorIdempotent {n : ℕ} (r : Fin (n + 1)) :
+    ∑ i, singletonShuffleColorIdempotent P r i = 1 := by
+  apply concat_injective P n 1
+  apply eq_of_forall_e_mul_eq
+  intro s
+  simp only [map_sum, map_one, concat_singletonShuffleColorIdempotent,
+    blockMap_e_const_eq_diagonal, Finset.mul_sum, e_mul_diagonal, ite_smul, one_smul,
+    zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true, mul_one]
 
 /-- The last coefficient projector concatenates to the last-colour idempotent. -/
 theorem concat_singletonShuffleColorIdempotent_last {n : ℕ} (i : I) :

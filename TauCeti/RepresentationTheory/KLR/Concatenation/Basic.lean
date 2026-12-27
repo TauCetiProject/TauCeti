@@ -488,6 +488,16 @@ def splitDiagonal (P : Parameters A k) {n m : ℕ} (f : (Fin (n + m) → I) → 
 theorem splitDiagonal_def {n m : ℕ} (f : (Fin (n + m) → I) → k) :
     splitDiagonal P f = ∑ i, f i • (e (i ∘ Fin.castAdd m) ⊗ₜ[k] e (i ∘ Fin.natAdd n)) := (rfl)
 
+/-- The split diagonal is additive in its weights. -/
+theorem splitDiagonal_add {n m : ℕ} (f g : (Fin (n + m) → I) → k) :
+    splitDiagonal P (f + g) = splitDiagonal P f + splitDiagonal P g := by
+  simp [splitDiagonal, add_smul, Finset.sum_add_distrib]
+
+/-- The split diagonal commutes with scalar multiplication of its weights. -/
+theorem splitDiagonal_smul {n m : ℕ} (c : k) (f : (Fin (n + m) → I) → k) :
+    splitDiagonal P (c • f) = c • splitDiagonal P f := by
+  simp [splitDiagonal, Finset.smul_sum, smul_smul]
+
 /-- Concatenation sends the split diagonal to the diagonal in the full algebra. -/
 @[simp]
 theorem concat_splitDiagonal {n m : ℕ} (f : (Fin (n + m) → I) → k) :
