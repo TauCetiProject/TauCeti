@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Group.Measure
 public import TauCeti.Probability.RandomSums.Norm
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.RandomSums.Norm.Index
 
 /-!
@@ -57,18 +58,9 @@ variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 @[simp]
 theorem lawNorm_units_smul [SigmaFinite ν] (ε : ι → ℤˣ) (x : ι → E) :
     lawNorm ν p (fun i ↦ ε i • x i) = lawNorm ν p x := by
-  have hmp : MeasurePreserving (fun (z : ι → 𝕜) i ↦ ε i • z i) (Measure.pi fun _ ↦ ν)
-      (Measure.pi fun _ ↦ ν) :=
-    measurePreserving_pi _ _ fun i ↦ by
-      rcases Int.units_eq_one_or (ε i) with h | h
-      · convert MeasurePreserving.id ν using 1
-        ext c
-        simp [h]
-      · convert Measure.measurePreserving_neg ν using 1
-        ext c
-        simp [h]
   have hcomp := eLpNorm_comp_measurePreserving (p := p)
-    (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable hmp
+    (by fun_prop : Continuous fun z : ι → 𝕜 ↦ ∑ i, z i • x i).aestronglyMeasurable
+    (measurePreserving_units_smul_pi (fun _ ↦ ν) ε)
   rw [lawNorm_def, lawNorm_def, ← hcomp]
   congr 1
   ext z
