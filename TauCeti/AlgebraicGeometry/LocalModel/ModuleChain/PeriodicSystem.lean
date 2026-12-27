@@ -139,6 +139,13 @@ theorem transition_transition {Λ Λ' Λ'' : D.Lattice} (h : Λ ≤ Λ') (h' : �
   rw [P.map_map 1 1 _ _ (by simpa using h.trans h')]
   simp only [mul_one]
 
+/-- The transition map between the modules of two lattices which contain each other, and so are
+equal, is bijective. -/
+theorem bijective_transition {Λ Λ' : D.Lattice} (h : Λ ≤ Λ') (h' : Λ' ≤ Λ) :
+    Function.Bijective (P.transition h) :=
+  Function.bijective_iff_has_inverse.2
+    ⟨P.transition h', fun m ↦ by simp, fun m ↦ by simp⟩
+
 /-- The periodicity isomorphism `θ_b : M_Λ ≃ M_{bΛ}` of a periodic system. It is `R`-linear, and
 semilinear over `O_B` for conjugation by `b` (`periodicity_action`). -/
 def periodicity (b : D.normalizer) (Λ : D.Lattice) : P.obj Λ ≃ₗ[R] P.obj (b • Λ) :=

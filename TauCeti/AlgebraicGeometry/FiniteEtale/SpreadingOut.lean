@@ -21,8 +21,10 @@ import TauCeti.RingTheory.Etale.Localization
 Let `W` be a retrocompact open of a scheme `X` and `x` a point of `X`. A finite étale cover of `W`
 and a finite étale cover of the local scheme `Spec 𝒪_{X,x}` that agree over
 `W ×_X Spec 𝒪_{X,x}` glue to a finite étale cover of an open neighbourhood of `x` containing `W`
-(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`; Stacks, Lemma
-32.20.3 (0BQ5), existence, for finite étale covers).
+(`TauCeti.FiniteEtaleScheme.exists_pullback_iso_of_isPullback_fromSpecStalk`). This is weaker than
+Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers: there the glued cover induces the given
+identification over the overlap, while the statement here says only that its two restrictions are
+isomorphic to the given covers.
 
 The proof presents `Spec 𝒪_{X,x}` as the cofiltered limit of the spectra of the principal
 localizations `Γ(A)[1/f]`, `f(x) ≠ 0`, of an affine open neighbourhood `A` of `x`
@@ -201,13 +203,13 @@ end Glue
 
 /-- **Spreading out a finite étale cover from the local scheme at a point.** Let `W` be a
 retrocompact open of a scheme `X`, `x` a point of `X`, and `T = W ×_X Spec 𝒪_{X,x}`. If a finite
-étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, they glue
-to a finite étale cover `V'` of an open `W' ⊇ W` containing `x`: the restriction of `V'` to `W`
-is `V`, and its pullback to `Spec 𝒪_{X,x}` is `Y`.
+étale cover `V` of `W` and a finite étale cover `Y` of `Spec 𝒪_{X,x}` agree over `T`, by an
+isomorphism `e`, then there is a finite étale cover `V'` of an open `W' ⊇ W` containing `x` whose
+restriction to `W` is isomorphic to `V` and whose pullback to `Spec 𝒪_{X,x}` is isomorphic to `Y`.
 
-This is the existence part of Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers; that the
-glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
-@[stacks 0BQ5 "Existence of the glued scheme, for finite étale covers."]
+The statement does not say that these two isomorphisms induce `e` over `T`. With that compatibility
+it would be the essential surjectivity in Stacks, Lemma 32.20.3 (0BQ5), for finite étale covers;
+that the glued scheme is again finite étale is the corresponding case of Lemma 32.20.4 (0EY3). -/
 theorem exists_pullback_iso_of_isPullback_fromSpecStalk {X : Scheme.{u}} {W : X.Opens}
     [QuasiCompact W.ι] {x : X} {T : Scheme.{u}} {a : T ⟶ W}
     {b : T ⟶ Spec (X.presheaf.stalk x)} (h : IsPullback a b W.ι (X.fromSpecStalk x))

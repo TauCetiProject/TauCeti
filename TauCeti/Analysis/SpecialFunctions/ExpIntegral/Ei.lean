@@ -37,7 +37,8 @@ through `Ei(x) = li(eˣ)`.
 * `TauCeti.Real.li_eq_expIntegralEi_log`, `TauCeti.Real.expIntegralEi_eq_li_exp`:
   `li(x) = Ei(ln x)` and `Ei(x) = li(eˣ)` for every real `x`.
 * `TauCeti.Real.expIntegralEi_eq_add_tsum`: the series `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)`
-  (DLMF 6.6.2).
+  for every real `x` (DLMF 6.6.1, stated there for `x > 0`; at `x = 0` both sides are the junk
+  value `γ`).
 * `TauCeti.Real.ofReal_expIntegralEi`, `TauCeti.Real.ofReal_expIntegralEi_neg`:
   `Ei(±x) = −Ein(∓x) + ln x + γ` (DLMF 6.2.7).
 * `TauCeti.Real.ofReal_expIntegralEi_neg_eq_neg_expIntegralE_one`:
@@ -126,8 +127,8 @@ theorem li_eq_expIntegralEi_log (x : ℝ) : li x = expIntegralEi (Real.log x) :=
 theorem expIntegralEi_eq_li_exp (x : ℝ) : expIntegralEi x = li (Real.exp x) := by
   rw [li_eq_expIntegralEi_log, Real.log_exp]
 
-/-- **DLMF 6.6.2**: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every real `x`, written with
-`n = k + 1`; at `x = 0` both sides take the junk value `γ`. -/
+/-- **DLMF 6.6.1**, stated there for `x > 0`: `Ei(x) = γ + ln |x| + ∑_{n ≥ 1} xⁿ/(n n!)` for every
+real `x`, written with `n = k + 1`; at `x = 0` both sides take the junk value `γ`. -/
 theorem expIntegralEi_eq_add_tsum (x : ℝ) :
     expIntegralEi x = Real.eulerMascheroniConstant + Real.log |x| +
       ∑' n : ℕ, x ^ (n + 1) / (((n : ℝ) + 1) * ((n + 1)! : ℝ)) := by

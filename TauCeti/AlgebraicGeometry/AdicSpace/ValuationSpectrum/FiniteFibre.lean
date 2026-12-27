@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.ResidueField.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.LocalRing.ResidueField.Instances
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.VerticalGeneralization
+import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.LinearIndependent
 
@@ -275,11 +276,10 @@ theorem eq_of_specializes_of_comap_eq [Algebra.IsIntegral A B] {w w' : Spv B} (h
   have hO : u'.valuation.valuationSubring = u.valuation.valuationSubring := by
     refine ValuationSubring.eq_of_le_of_comap_eq (K := p.ResidueField) (fun x hx ↦ ?_) ?_
     · -- write `x` as a fraction `b / s` of elements of `B`
-      obtain ⟨b, s, hs, rfl⟩ := IsFractionRing.div_surjective (A := B ⧸ w.supp) x
-      obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-      obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
-      have hs0 : algebraMap (B ⧸ w.supp) w.supp.ResidueField (Ideal.Quotient.mk _ s) ≠ 0 :=
-        IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hs
+      obtain ⟨b, s, hs, hxs⟩ := Ideal.ResidueField.exists_mul_algebraMap_eq w.supp x
+      have hs0 : algebraMap B w.supp.ResidueField s ≠ 0 :=
+        Ideal.algebraMap_residueField_eq_zero.not.mpr hs
+      obtain rfl := eq_div_of_mul_eq hs0 hxs
       rw [Valuation.mem_valuationSubring_iff, map_div₀,
         div_le_one₀ (pos_iff_ne_zero.mpr ((Valuation.ne_zero_iff _).mpr hs0))] at hx ⊢
       exact (valuation_map_le_iff hu _ _).mpr
