@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
+import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
 # The time derivative and the wave operator
@@ -27,6 +29,8 @@ and where a derivative does not exist, Mathlib's convention gives the value `0`.
 * `TauCeti.timeDeriv_def`, `TauCeti.waveOp_def`: the unfolding lemmas.
 * `TauCeti.timeDeriv_comp_const_add`, `TauCeti.waveOp_comp_const_add`: both operators commute
   with translation in time, `u ↦ (t ↦ u (a + t))`.
+* `TauCeti.waveOp_curry_eq_sub_sum`: for a `C²` function `φ` on `ℝ × E`, the wave operator is
+  `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` in any orthonormal basis `b` of `E`.
 -/
 
 public section
@@ -81,6 +85,28 @@ theorem waveOp_comp_const_add (u : ℝ → E → F) (a t : ℝ) (x : E) :
   have h : (deriv fun s ↦ u (a + s) x) = fun r ↦ deriv (fun s ↦ u s x) (a + r) :=
     funext (deriv_comp_const_add (fun s ↦ u s x) a)
   rw [waveOp_def, waveOp_def, h, deriv_comp_const_add]
+
+/-- For a `C²` function `φ` on `ℝ × E`, the wave operator of `φ`, read as a function of `t` and
+`x`, is `∂²φ((1, 0), (1, 0)) - ∑ᵢ ∂²φ((0, bᵢ), (0, bᵢ))` for any orthonormal basis `b` of `E`,
+with `∂²φ` the second Fréchet derivative. -/
+theorem waveOp_curry_eq_sub_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
+    {φ : ℝ × E → F} (hφ : ContDiff ℝ 2 φ) (p : ℝ × E) :
+    waveOp (Function.curry φ) p.1 p.2 = fderiv ℝ (fderiv ℝ φ) p (1, 0) (1, 0) -
+      ∑ i, fderiv ℝ (fderiv ℝ φ) p (0, b i) (0, b i) := by
+  obtain ⟨t, x⟩ := p
+  -- The time slice is `φ` along the line `γ s = (s, x)`, with `γ' = (1, 0)` and `γ'' = 0`.
+  have hγ : (deriv fun s : ℝ ↦ (s, x)) = fun _ ↦ ((1 : ℝ), (0 : E)) :=
+    funext fun s ↦ ((hasDerivAt_id' s).prodMk (hasDerivAt_const s x)).deriv
+  have htt : deriv (deriv fun s ↦ Function.curry φ s x) t =
+      fderiv ℝ (fderiv ℝ φ) (t, x) (1, 0) (1, 0) := by
+    have h := iteratedDeriv_two_comp (f := φ) (γ := fun s : ℝ ↦ (s, x)) (t := t) hφ.contDiffAt
+      (by fun_prop : ContDiff ℝ 2 fun s : ℝ ↦ (s, x)).contDiffAt
+    simp only [iteratedDeriv_eq_iterate, Function.iterate_succ, Function.iterate_zero,
+      Function.comp_apply, hγ, deriv_const', id, map_zero, add_zero] at h
+    exact h
+  have hx : Function.curry φ t = fun y ↦ φ (t, y) := funext (Function.curry_apply φ t)
+  rw [waveOp_def, htt, InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis _ b, hx]
+  simp [iteratedFDeriv_two_apply, fderiv_fderiv_slice_right_apply hφ.contDiffAt]
 
 end WaveOp
 
