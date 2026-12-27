@@ -40,6 +40,9 @@ definitions do not depend on the universe in which `P` and `Q` are taken.
 
 * `TauCeti.isElementaryTate_iff`, `TauCeti.IsElementaryTate.of_equiv`: recognizing elementary Tate
   modules, and taking them apart.
+* `TauCeti.isElementaryTate_of_discrete`, `TauCeti.isElementaryTate_discreteDual`,
+  `TauCeti.IsElementaryTate.prod`: discrete projective modules, their duals, and products of two
+  elementary Tate modules are elementary Tate modules.
 * `TauCeti.IsTate.exists_free_retract`: a Tate module is a retract of
   `(I →₀ R) × (J →₀ R)*`.
 * `TauCeti.IsTate.of_retract`: retracts of Tate modules are Tate modules. Products of two Tate
@@ -229,6 +232,12 @@ theorem IsElementaryTate.of_equiv {P Q : Type*} [AddCommGroup P] [Module R P]
     inferInstance, inferInstance, inferInstance,
     ⟨e.trans (eP.prodCongr (DiscreteDual.dualMapEquiv (Shrink.linearEquiv R Q)))⟩⟩
 
+/-- A topological module isomorphic to an elementary Tate module is an elementary Tate module. -/
+theorem IsElementaryTate.of_continuousLinearEquiv {N : Type*} [AddCommGroup N] [Module R N]
+    [TopologicalSpace N] (hN : IsElementaryTate R N) (e : M ≃L[R] N) : IsElementaryTate R M := by
+  obtain ⟨P, Q, _, _, _, _, _, _, _, _, ⟨e'⟩⟩ := isElementaryTate_iff.mp hN
+  exact .of_equiv (e.trans e')
+
 /-- A retract of `P × Q*`, for discrete projective modules `P` and `Q` in any universes, is a Tate
 module. -/
 theorem isTate_of_retract_prod {P Q : Type*} [AddCommGroup P] [Module R P]
@@ -276,6 +285,22 @@ theorem IsTate.of_equiv {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSp
 theorem isElementaryTate_discreteDual (R Q : Type*) [CommRing R] [AddCommGroup Q] [Module R Q]
     [Module.Projective R Q] : IsElementaryTate R (DiscreteDual R Q) :=
   .of_equiv (P := PUnit.{1}) (ContinuousLinearEquiv.uniqueProd R _ _).symm
+
+/-- A discrete projective module is an elementary Tate module. -/
+theorem isElementaryTate_of_discrete [DiscreteTopology M] [Module.Projective R M] :
+    IsElementaryTate R M :=
+  let _ : Unique (DiscreteDual R PUnit.{1}) := uniqueOfSubsingleton 0
+  .of_equiv (Q := PUnit.{1}) (ContinuousLinearEquiv.prodUnique R M _).symm
+
+/-- The product of two elementary Tate modules is an elementary Tate module, since
+`(P × Q*) × (P' × Q'*) ≃ (P × P') × (Q × Q')*`. -/
+theorem IsElementaryTate.prod {N : Type*} [AddCommGroup N] [Module R N] [TopologicalSpace N]
+    (hM : IsElementaryTate R M) (hN : IsElementaryTate R N) : IsElementaryTate R (M × N) := by
+  obtain ⟨P, Q, _, _, _, _, _, _, _, _, ⟨e⟩⟩ := isElementaryTate_iff.mp hM
+  obtain ⟨P', Q', _, _, _, _, _, _, _, _, ⟨e'⟩⟩ := isElementaryTate_iff.mp hN
+  exact .of_equiv ((e.prodCongr e').trans
+    ((ContinuousLinearEquiv.prodProdProdComm R P (DiscreteDual R Q) P' (DiscreteDual R Q')).trans
+      ((ContinuousLinearEquiv.refl R _).prodCongr (DiscreteDual.prodEquiv Q').symm)))
 
 instance (R Q : Type*) [CommRing R] [AddCommGroup Q] [Module R Q] [Module.Projective R Q] :
     IsTate R (DiscreteDual R Q) :=
@@ -386,15 +411,10 @@ variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Topological
 
 /-- The product of two Tate modules is a Tate module. -/
 instance [IsTate R M] [IsTate R N] : IsTate R (M × N) := by
-  obtain ⟨I, J, _, _, i, r, h⟩ := IsTate.exists_free_retract R M
-  obtain ⟨I', J', _, _, i', r', h'⟩ := IsTate.exists_free_retract R N
-  let e := (ContinuousLinearEquiv.prodProdProdComm R (I →₀ R) (DiscreteDual R (J →₀ R))
-    (I' →₀ R) (DiscreteDual R (J' →₀ R))).trans
-      ((ContinuousLinearEquiv.refl R _).prodCongr (DiscreteDual.prodEquiv (J' →₀ R)).symm)
-  refine isTate_of_retract_prod (P := (I →₀ R) × (I' →₀ R)) (Q := (J →₀ R) × (J' →₀ R))
-    (e.toContinuousLinearMap ∘L i.prodMap i')
-    (r.prodMap r' ∘L e.symm.toContinuousLinearMap) ?_
-  refine ContinuousLinearMap.ext fun m ↦ ?_
+  obtain ⟨E, _, _, _, i, r, hE, h⟩ := IsTate.exists_retract (R := R) (M := M)
+  obtain ⟨E', _, _, _, i', r', hE', h'⟩ := IsTate.exists_retract (R := R) (M := N)
+  have := (hE.prod hE').isTate
+  refine .of_retract (i.prodMap i') (r.prodMap r') (ContinuousLinearMap.ext fun m ↦ ?_)
   have h₁ := ContinuousLinearMap.leftInverse_of_comp h m.1
   have h₂ := ContinuousLinearMap.leftInverse_of_comp h' m.2
   simp [Prod.map, h₁, h₂]
@@ -429,9 +449,7 @@ theorem isTate_iff_projective [DiscreteTopology M] :
     simp only [LinearMap.comp_apply, LinearMap.prodMap_apply, ContinuousLinearMap.coe_coe,
       LinearMap.id_apply, ← hg, hr, Prod.mk.eta]
     exact ContinuousLinearMap.leftInverse_of_comp h m
-  · let _ : Unique (DiscreteDual R PUnit.{1}) := uniqueOfSubsingleton 0
-    exact IsElementaryTate.isTate
-      (.of_equiv (Q := PUnit.{1}) (ContinuousLinearEquiv.prodUnique R M _).symm)
+  · exact isElementaryTate_of_discrete.isTate
 
 /-- Every open submodule of a product of two Tate modules contains a product of lattices `L₁ × L₂`.
 In particular every lattice in the product is commensurable with a product of lattices, by

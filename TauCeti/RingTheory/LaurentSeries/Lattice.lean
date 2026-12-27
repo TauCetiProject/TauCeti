@@ -15,6 +15,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
 public import TauCeti.RingTheory.LaurentSeries.Convergence
 import Mathlib.Data.Fintype.Order
 import TauCeti.RingTheory.LaurentSeries.Multiplication
+import TauCeti.Topology.Algebra.Group.LocallyConstant
 
 /-!
 # The lattices `U_a` of Laurent series
@@ -952,15 +953,10 @@ variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
 constant, hence continuous for every topology on its target. -/
 theorem continuous_of_hahnModule_lattice_le_ker {M : Type*} [AddCommMonoid M] [Module R M]
     [TopologicalSpace M] {ℓ : HahnModule ℤ R V →ₗ[R] M} {a : ℤ}
-    (ha : lattice R V a ≤ LinearMap.ker ℓ) : Continuous ℓ := by
-  -- It suffices to treat the discrete topology on `M`, which is the finest one.
-  refine continuous_le_rng (t₂ := ⊥) bot_le ?_
-  let _ : TopologicalSpace M := ⊥
-  have : DiscreteTopology M := ⟨rfl⟩
-  apply continuous_of_continuousAt_zero ℓ
-  simp only [ContinuousAt, map_zero, nhds_discrete M, Filter.tendsto_pure]
-  exact (hasBasis_nhds_zero_lattice R V).eventually_iff.mpr
-    ⟨a, trivial, fun f hf ↦ LinearMap.mem_ker.mp (ha hf)⟩
+    (ha : lattice R V a ≤ LinearMap.ker ℓ) : Continuous ℓ :=
+  (ℓ.toAddMonoidHom.isLocallyConstant_of_isOpen_ker <|
+    AddSubgroup.isOpen_mono (H₁ := (lattice R V a).toAddSubgroup) ha
+      (isOpen_lattice R V a)).continuous
 
 /-- A linear map from `HahnModule ℤ R V` to a discrete module is continuous exactly when it
 vanishes on some lattice `U_a(V)`. -/
