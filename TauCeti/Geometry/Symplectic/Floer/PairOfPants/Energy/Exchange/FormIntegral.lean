@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Recentring
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange
+import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.Compactness.FormIntegral
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
@@ -29,7 +30,7 @@ constant `B` with `‖∫_{S_R} (u ∘ Φ_c)^* φ‖ ≤ B` for all `c ∈ C`, a
 equation of `K_c` of energy at most `E` and all truncations `S_R` of `S`.
 
 The map `u ∘ Φ_c` does not solve a Floer equation on `S`, since `Φ_c` is not holomorphic, so the
-bound for a single pair of pants
+bound for compact families of Floer data with fixed ends
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_norm_setIntegral_truncation_le_of_floer`) does
 not apply to it. Instead the two parts of a truncation are treated separately.
 
@@ -128,8 +129,7 @@ private theorem isComplexLinearMap_and_setLIntegral_le_comp_exchangeMap_comp_pos
       (fun w x hw ↦ exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁
         (by rwa [endSign_inf, neg_one_mul] at hw) x) (hH _) (hHd _)
       (isOpen_thricePuncturedSphereReal.preimage (continuous_add_const ((c, 0) : ℝ × ℝ)))
-      (hu.comp ((contDiff_id.add contDiff_const).contMDiff.mdifferentiable
-        one_ne_zero).mdifferentiableOn fun _ hz ↦ hz) ha (fun ζ hζ ↦ ?_) hJe'
+      (hu.comp_add_right (c, 0)) ha (fun ζ hζ ↦ ?_) hJe'
       (fun z hz ↦ by rw [hD]; exact hfl _ hz)
       fun ζ hζ ↦ (hΦ ζ hζ).fun_comp u
     exact positiveEndChart_inf_add_mem_thricePuncturedSphereReal
@@ -227,17 +227,12 @@ private theorem IsNondegenerate.exists_forall_norm_setIntegral_comp_exchangeMap_
     exact mdifferentiableAt_exchangeMap (habs c hc) hu
       (preimage_truncation_subset_thricePuncturedSphereReal R hy)
   -- The integral along `u ∘ Φ_c` over `S_R` is that along `u` over `Φ_c(S_R)`.
-  rw [← integral_image_eq_integral_of_eq_abs_det_smul hA.measurableSet
-    (injective_exchangeMap (habs c hc)).injOn (fun z _ ↦ hΦ.differentiable one_ne_zero z)
-    (g := fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-    fun z hz ↦ ?_]
-  · exact hB (hA.image hΦ.continuous).measurableSet hAD hud (fun z hz ↦ hfl z (hAS hz))
-      ((lintegral_mono_set hAS).trans hE)
-  · have h := mpullback_comp_apply_eq_det_smul φ (hΦ.differentiable one_ne_zero z).hasFDerivAt
-      (hud _ (mem_image_of_mem _ hz))
-    rw [abs_of_nonneg (det_fderiv_exchangeMap_nonneg (habs c hc) z)]
-    exact ((mpullback_apply_pair (u ∘ exchangeMap c) φ z _ _).symm.trans h).trans
-      (congrArg _ (mpullback_apply_pair u φ _ _ _))
+  rw [← integral_apply_mfderiv_image φ hA.measurableSet (injective_exchangeMap (habs c hc)).injOn
+    (fun z _ ↦ hΦ.differentiable one_ne_zero z)
+    (fun z _ ↦ det_fderiv_exchangeMap_nonneg (habs c hc) z)
+    fun z hz ↦ hud _ (mem_image_of_mem _ hz)]
+  exact hB (hA.image hΦ.continuous).measurableSet hAD hud (fun z hz ↦ hfl z (hAS hz))
+    ((lintegral_mono_set hAS).trans hE)
 
 /-- **Closed two-forms over the input-exchange family at bounded energy.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `H_q` be `C³` Hamiltonians of period one whose
