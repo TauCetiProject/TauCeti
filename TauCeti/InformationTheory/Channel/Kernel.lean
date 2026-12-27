@@ -11,15 +11,17 @@ public import TauCeti.Probability.Kernel.Matrix.Basic
 /-!
 # Channels and Markov kernels
 
-A channel from `A` to a finite alphabet `B` is the matrix of a Markov kernel, read off by
-`ProbabilityTheory.Kernel.toMatrix`.
+The singleton masses of a Markov kernel into a finite alphabet with measurable singletons, read
+off by `ProbabilityTheory.Kernel.toMatrix`, form a channel. On a discrete input space, every
+channel into such an alphabet arises in this way.
 
 ## Main statements
 
-* `ProbabilityTheory.Kernel.isChannel_toMatrix`: the real singleton masses of a Markov kernel form
-  a channel.
-* `TauCeti.isChannel_iff_exists_toMatrix`: on a discrete input space, a matrix is a channel
-  exactly when it is the matrix of a Markov kernel.
+* `ProbabilityTheory.Kernel.isChannel_toMatrix`: the real singleton masses of a Markov kernel into
+  a finite alphabet with measurable singletons form a channel.
+* `TauCeti.isChannel_iff_exists_toMatrix`: on a discrete input space, and with measurable
+  singletons in the output alphabet, a matrix is a channel exactly when it is the matrix of a
+  Markov kernel.
 
 ## References
 

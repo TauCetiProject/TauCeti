@@ -31,10 +31,10 @@ likely messages.
 * `TauCeti.ChannelCode.errorProb_nonneg`, `TauCeti.ChannelCode.errorProb_le_one`: each error
   probability lies in `[0, 1]`; the same for the average
   (`TauCeti.ChannelCode.avgErrorProb_nonneg`, `TauCeti.ChannelCode.avgErrorProb_le_one`).
-* `TauCeti.ChannelCode.avgErrorProb_le_of_forall_errorProb_le`: the average error probability is
-  at most every bound on the error probabilities, and
-  `TauCeti.ChannelCode.exists_avgErrorProb_le_errorProb`: it is at most the largest error
-  probability.
+* `TauCeti.ChannelCode.avgErrorProb_le_of_forall_errorProb_le`: for `M ≠ 0`, the average error
+  probability is at most every common bound on the error probabilities.
+* `TauCeti.ChannelCode.exists_avgErrorProb_le_errorProb`: for `M ≠ 0`, some message has error
+  probability at least the average error probability.
 * `TauCeti.ChannelCode.errorProb_eq_zero`: a code with one message has error probability `0`.
 
 ## References
@@ -116,8 +116,7 @@ theorem avgErrorProb_le_one {V : X → Y → ℝ} (hV : IsChannel V) (c : Channe
     avgErrorProb V c ≤ 1 :=
   expect_le_of_nonneg zero_le_one fun m _ => errorProb_le_one hV c m
 
-/-- For at least one message, the average error probability is at most the largest error
-probability. -/
+/-- When `M ≠ 0`, some message has error probability at least the average error probability. -/
 theorem exists_avgErrorProb_le_errorProb (V : X → Y → ℝ) (c : ChannelCode M X Y) (hM : M ≠ 0) :
     ∃ m, avgErrorProb V c ≤ errorProb V c m := by
   have : NeZero M := ⟨hM⟩
