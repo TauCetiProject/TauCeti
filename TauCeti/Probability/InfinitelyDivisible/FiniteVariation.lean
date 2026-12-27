@@ -74,22 +74,15 @@ theorem Probability.IsPoissonRandomMeasure.hasLevyTriplet_map_add_integral {Ω :
     · rw [lintegral_const_mul _ (by fun_prop)]
       exact ENNReal.mul_lt_top (by finiteness) hν
   have hfun := hN.integral_cexp_integral (f := fun x ↦ u * x) (by fun_prop) hfin
-  rw [charFun_apply_real, integral_map (hm.const_add _).aemeasurable (by fun_prop),
-    T.exponent_eq_of_integrable_truncate
-      (integrable_truncate_one_of_lintegral_min_one_abs_lt_top hν), hσ]
-  set d := T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure
-  have hsplit (ω : Ω) : cexp (u * ((d + ∫ x, x ∂N ω : ℝ) : ℂ) * I) =
-      cexp (d * u * I) * cexp (I * ((∫ x, u * x ∂N ω : ℝ) : ℂ)) := by
-    rw [← Complex.exp_add, integral_const_mul]
-    push_cast
-    ring_nf
-  simp_rw [hsplit]
-  rw [integral_const_mul, hfun, ← Complex.exp_add]
-  congr 1
-  simp only [NNReal.coe_zero, ofReal_zero, zero_mul, zero_div, sub_zero]
-  congr 2 with x
-  push_cast
-  ring_nf
+  have hmul (ω : Ω) : ∫ x, u * x ∂N ω = u * ∫ x, x ∂N ω := integral_const_mul u _
+  simp only [hmul, ofReal_mul, mul_comm I] at hfun
+  set d := T.drift - ∫ x, Real.truncate 1 x ∂T.levyMeasure with hd
+  have hmap : P.map (fun ω ↦ d + ∫ x, x ∂N ω) = (P.map fun ω ↦ ∫ x, x ∂N ω).map (d + ·) :=
+    (Measure.map_map (measurable_const_add d) hm).symm
+  rw [hmap, charFun_map_const_add, charFun_apply_real, integral_map hm.aemeasurable (by fun_prop),
+    hfun, ← Complex.exp_add, T.exponent_eq_of_integrable_truncate
+      (integrable_truncate_of_lintegral_min_abs_lt_top hν), hσ, ← hd]
+  simp [mul_comm, add_comm]
 
 /-- **The Laplace transform of the absolute value.** Let `μ` have the triplet `(b, 0, ν)` with
 `∫ min (1, |x|) dν < ∞`, and let `d = b - ∫ x 1_{|x| ≤ 1} dν`. Then
