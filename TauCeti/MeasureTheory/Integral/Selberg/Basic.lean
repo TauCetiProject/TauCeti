@@ -433,11 +433,16 @@ private theorem selberg_integrand_comp_affine (hab : a < b) (α β γ : ℝ) {y 
       Real.mul_rpow hr.le (hy i trivial).1.le,
       Real.mul_rpow hr.le (sub_nonneg.2 (hy i trivial).2.le), Real.rpow_add hr]
     ring
-  rw [Finset.prod_congr rfl fun i _ ↦ hfac i, abs_det_vandermonde_const_mul_add_rpow,
-    abs_of_pos hr, ENNReal.ofReal_prod_rpow_mul_mul _ hr.le, Finset.card_fin,
-    mul_left_comm (∏ i, _), ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), ← mul_assoc,
-    ← ENNReal.ofReal_rpow_add hr, selbergWeight]
-  congr 3
+  have hpow : (b - a) ^ (n * (α - 1 + (β - 1) + (n - 1) * γ)) =
+      (b - a) ^ ((α - 1 + (β - 1)) * n) * (b - a) ^ (2 * γ * (n * (n - 1) / 2)) := by
+    rw [← Real.rpow_add hr]
+    congr 1
+    ring
+  rw [hpow, ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), mul_assoc,
+    ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), selbergWeight]
+  simp only [hfac, ENNReal.ofReal_prod_rpow_mul_mul _ hr.le, Finset.card_fin,
+    abs_det_vandermonde_const_mul_add_rpow, abs_of_pos hr]
+  congr 2
   ring
 
 /-- **Selberg's integral** over an interval, in the form of an extended nonnegative integral. For
@@ -473,11 +478,13 @@ theorem lintegral_selberg_Ioo (hab : a < b) (hα : 0 < α) (hβ : 0 < β) (hγ :
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, setLIntegral_cube hα hβ hγ] at h
   have hn : ENNReal.ofReal ((b - a) ^ n) * ENNReal.ofReal ((b - a) ^ n)⁻¹ = 1 := by
     rw [← ENNReal.ofReal_mul (by positivity), mul_inv_cancel₀ (by positivity), ENNReal.ofReal_one]
-  rw [← one_mul (∫⁻ x in _, _), ← hn, mul_assoc, ← h, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-    ← Real.rpow_natCast, ← Real.rpow_add hr]
-  congr 3
-  ring
+  have hpow : (b - a) ^ (n * (α + β - 1 + (n - 1) * γ)) =
+      (b - a) ^ n * (b - a) ^ (n * (α - 1 + (β - 1) + (n - 1) * γ)) := by
+    rw [← Real.rpow_natCast, ← Real.rpow_add hr]
+    congr 1
+    ring
+  rw [hpow, mul_assoc, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul (by positivity), h,
+    ← mul_assoc, hn, one_mul]
 
 private theorem selberg_integrand_nonneg (α β γ : ℝ) {x : Fin n → ℝ}
     (hx : x ∈ Set.univ.pi fun _ : Fin n ↦ Ioo a b) :

@@ -12,6 +12,7 @@ import TauCeti.Algebra.BigOperators.Field
 import TauCeti.Analysis.Matrix.MeasurableSpace
 import TauCeti.Analysis.SpecialFunctions.Gamma.Quotient
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Lebesgue.ConvergenceFromBelow
 import TauCeti.MeasureTheory.Integral.Selberg.Basic
 
@@ -78,23 +79,36 @@ private theorem setLIntegral_laguerre_approx (hc : 0 < c) (hα : 0 < α) (hγ : 
   have h := lintegral_selberg_Ioo hr hα (β := N + 1) (by positivity) hγ n
   have hfac (t : ℝ) : t ^ (α - 1) * (1 - c * t / N) ^ N =
       (N / c) ^ (-N : ℝ) * ((t - 0) ^ (α - 1) * (N / c - t) ^ ((N : ℝ) + 1 - 1)) := by
-    rw [sub_zero, add_sub_cancel_right, Real.rpow_neg hr.le, Real.rpow_natCast, Real.rpow_natCast,
-      eq_inv_mul_iff_mul_eq₀ (by positivity),
-      show N / c - t = N / c * (1 - c * t / N) by field_simp, mul_pow]
+    have hsub : N / c - t = N / c * (1 - c * t / N) := by field_simp
+    simp only [sub_zero, add_sub_cancel_right, Real.rpow_neg hr.le, Real.rpow_natCast, hsub,
+      mul_pow]
+    field_simp
+  -- Collect the powers of `N / c`, and distribute the power of `N` over the factors.
+  have hpow : (N / c) ^ (-N * n : ℝ) *
+      (N / c - 0) ^ (n * (α + ((N : ℝ) + 1) - 1 + (n - 1) * γ)) =
+      c ^ (-(n * (α + (n - 1) * γ))) *
+        ∏ _j ∈ Finset.range n, (N : ℝ) ^ (α + (n - 1) * γ) := by
+    have hexp : -N * n + n * (α + ((N : ℝ) + 1) - 1 + (n - 1) * γ) = n * (α + (n - 1) * γ) := by
+      ring
+    have hprod : ∏ _j ∈ Finset.range n, (N : ℝ) ^ (α + (n - 1) * γ) =
+        (N : ℝ) ^ (n * (α + (n - 1) * γ)) := by
+      rw [Finset.prod_const, Finset.card_range, ← Real.rpow_mul_natCast hN'.le, mul_comm]
+    rw [sub_zero, ← Real.rpow_add hr, hexp, hprod, Real.div_rpow hN'.le hc.le, Real.rpow_neg hc.le]
+    ring
+  have hfactor (j : ℕ) : (N : ℝ) ^ (α + (n - 1) * γ) *
+      (Real.Gamma (α + j * γ) * Real.Gamma (N + 1 + j * γ) * Real.Gamma (1 + (j + 1) * γ) /
+        (Real.Gamma (α + (N + 1) + (n + j - 1) * γ) * Real.Gamma (1 + γ))) =
+      (N : ℝ) ^ (α + (n + j - 1) * γ - j * γ) *
+        (Real.Gamma (N + 1 + j * γ) / Real.Gamma (N + 1 + (α + (n + j - 1) * γ))) *
+          (Real.Gamma (α + j * γ) * Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ)) := by
+    have hexp : α + (n + j - 1) * γ - j * γ = α + (n - 1) * γ := by ring
+    have harg : (N : ℝ) + 1 + (α + (n + j - 1) * γ) = α + (N + 1) + (n + j - 1) * γ := by ring
+    rw [hexp, harg]
     ring
   simp only [hfac, ENNReal.ofReal_prod_rpow_mul_mul _ hr.le, Finset.card_fin]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
-    ← mul_assoc, sub_zero, ← Real.rpow_add hr, Real.div_rpow hN'.le hc.le,
-    show -(N : ℝ) * n + n * (α + (N + 1) - 1 + (n - 1) * γ) = (α + (n - 1) * γ) * n by ring,
-    Real.rpow_mul_natCast hN'.le, Real.rpow_neg hc.le, mul_comm (n : ℝ) (α + (n - 1) * γ),
-    div_eq_inv_mul, mul_assoc]
-  congr 2
-  rw [show ((N : ℝ) ^ (α + (n - 1) * γ)) ^ n =
-      ∏ _j ∈ Finset.range n, (N : ℝ) ^ (α + (n - 1) * γ) by simp, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [show α + (n + j - 1) * γ - j * γ = α + (n - 1) * γ by ring,
-    show (N : ℝ) + 1 + (α + (n + j - 1) * γ) = α + (N + 1) + (n + j - 1) * γ by ring]
-  field_simp
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity)]
+  simp only [← hfactor]
+  rw [Finset.prod_mul_distrib, ← mul_assoc, hpow, mul_assoc]
 
 private theorem measurable_laguerre_selberg_integrand (c α γ : ℝ) (n : ℕ) :
     Measurable fun x : Fin n → ℝ ↦
@@ -169,12 +183,15 @@ private theorem two_rpow_mul_rpow_eq_prod {M : ℝ} (hM : 0 < M) (K γ : ℝ) (n
       2 ^ (K + (n - 1) * γ) * M ^ (1 / 2 + (n - 1) * γ - γ * j) := by
     rw [mul_right_comm, ← Real.rpow_add two_pos]
     congr 2 <;> ring
-  simp only [hj]
-  rw [Finset.prod_mul_distrib, ← Real.rpow_sum_of_pos hM, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    Finset.sum_range_natCast, Finset.prod_const, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-    mul_comm (n : ℝ), Real.rpow_mul_natCast two_pos.le]
-  congr 2
-  ring
+  have htwo : ∏ _j ∈ Finset.range n, (2 : ℝ) ^ (K + (n - 1) * γ) =
+      2 ^ (n * (K + (n - 1) * γ)) := by
+    rw [Finset.prod_const, Finset.card_range, ← Real.rpow_mul_natCast two_pos.le, mul_comm]
+  have hexp : ∑ j ∈ Finset.range n, (1 / 2 + (n - 1) * γ - γ * j) =
+      n / 2 + γ * (n * (n - 1) / 2) := by
+    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_range_natCast,
+      Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+    ring
+  simp only [hj, Finset.prod_mul_distrib, htwo, ← Real.rpow_sum_of_pos hM, hexp]
 
 /-- Selberg's integral over `(-√(2 N / c), √(2 N / c))ⁿ` with weight
 `(1 - (c / 2) x ^ 2 / N) ^ N`. -/
@@ -198,28 +215,40 @@ private theorem setLIntegral_mehta_approx (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ
     have hsq : (t - -√R) * (√R - t) = R * (1 - c / 2 * t ^ 2 / N) := by
       rw [show (t - -√R) * (√R - t) = √R ^ 2 - t ^ 2 by ring, Real.sq_sqrt hR0.le, hR]
       field_simp
-    rw [add_sub_cancel_right, Real.rpow_neg hR0.le, Real.rpow_natCast, Real.rpow_natCast,
-      Real.rpow_natCast, ← mul_pow, hsq, mul_pow, inv_mul_cancel_left₀ (by positivity)]
-  -- Collect the powers of `2`, `N` and `2 / c`.
+    simp only [add_sub_cancel_right, Real.rpow_neg hR0.le, Real.rpow_natCast]
+    rw [← mul_pow, hsq, mul_pow, inv_mul_cancel_left₀ (by positivity)]
+  -- Collect the powers of `2`, `N` and `2 / c`, and distribute them over the factors.
   have hpow : R ^ (-N * n : ℝ) * (√R - -√R) ^ (n * ((N : ℝ) + 1 + (N + 1) - 1 + (n - 1) * γ)) =
-      (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) * (2 ^ (n * (2 * N + 1 + (n - 1) * γ)) *
-        (N : ℝ) ^ (n / 2 + γ * (n * (n - 1) / 2))) := by
-    rw [sub_neg_eq_add, ← two_mul, Real.mul_rpow two_pos.le hr.le, Real.sqrt_eq_rpow,
-      ← Real.rpow_mul hR0.le, mul_left_comm, ← Real.rpow_add hR0,
-      mul_left_comm ((2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) : ℝ),
-      ← Real.mul_rpow (by positivity) hN'.le]
-    congr 2
-    · ring
-    · rw [hR]
+      (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) * ∏ j ∈ Finset.range n,
+        2 ^ (2 * N + 1 + (n + j - 1) * γ) *
+          (N : ℝ) ^ (1 / 2 + (n + j - 1) * γ - 2 * (j * γ)) * 2 ^ (-(j * γ)) := by
+    have hlength : √R - -√R = 2 * √R := by ring
+    have hexp : (n : ℝ) * (N + 1 + (N + 1) - 1 + (n - 1) * γ) =
+        n * (2 * N + 1 + (n - 1) * γ) := by ring
+    have hsqrt : R ^ (-N * n : ℝ) * √R ^ (n * (2 * N + 1 + (n - 1) * γ)) =
+        R ^ (n / 2 + γ * (n * (n - 1) / 2)) := by
+      rw [← Real.rpow_div_two_eq_sqrt _ hR0.le, ← Real.rpow_add hR0]
+      congr 1
       ring
-    · ring
+    have hbase : R ^ (n / 2 + γ * (n * (n - 1) / 2)) =
+        (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) * (N : ℝ) ^ (n / 2 + γ * (n * (n - 1) / 2)) := by
+      rw [← Real.mul_rpow (by positivity) hN'.le, hR, mul_div_right_comm]
+    rw [← two_rpow_mul_rpow_eq_prod hN', hlength, hexp, Real.mul_rpow two_pos.le hr.le]
+    linear_combination 2 ^ (n * (2 * N + 1 + (n - 1) * γ)) * (hsqrt.trans hbase)
+  have hfactor (j : ℕ) : 2 ^ (2 * N + 1 + (n + j - 1) * γ) *
+      (N : ℝ) ^ (1 / 2 + (n + j - 1) * γ - 2 * (j * γ)) * 2 ^ (-(j * γ)) *
+        (Real.Gamma (N + 1 + j * γ) * Real.Gamma (N + 1 + j * γ) * Real.Gamma (1 + (j + 1) * γ) /
+          (Real.Gamma (N + 1 + (N + 1) + (n + j - 1) * γ) * Real.Gamma (1 + γ))) =
+      2 ^ (2 * N + 1 + (n + j - 1) * γ) * (N : ℝ) ^ (1 / 2 + (n + j - 1) * γ - 2 * (j * γ)) *
+        (Real.Gamma (N + 1 + j * γ) ^ 2 / Real.Gamma (2 * N + 2 + (n + j - 1) * γ)) *
+          (2 ^ (-(j * γ)) * (Real.Gamma (1 + (j + 1) * γ) / Real.Gamma (1 + γ))) := by
+    have harg : (N : ℝ) + 1 + (N + 1) + (n + j - 1) * γ = 2 * N + 2 + (n + j - 1) * γ := by ring
+    rw [harg]
+    ring
   simp only [hfac, ENNReal.ofReal_prod_rpow_mul_mul _ hR0.le, Finset.card_fin]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity),
-    ← mul_assoc, hpow, two_rpow_mul_rpow_eq_prod hN', mul_assoc, ← Finset.prod_mul_distrib]
-  congr 2
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [show (N : ℝ) + 1 + (N + 1) + (n + j - 1) * γ = 2 * N + 2 + (n + j - 1) * γ by ring]
-  ring
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, h, ← ENNReal.ofReal_mul (by positivity)]
+  simp only [← hfactor]
+  rw [Finset.prod_mul_distrib, ← mul_assoc, hpow, mul_assoc]
 
 /-- **The Mehta integral**, in the form of an extended nonnegative integral. For `0 < c` and
 `0 ≤ γ`, the integral over `ℝⁿ` of `exp (-(c / 2) ∑ xᵢ ^ 2) · |∏_{i < j} (xⱼ - xᵢ)| ^ (2 γ)` is
@@ -246,12 +275,20 @@ theorem lintegral_mehta (hc : 0 < c) (hγ : 0 ≤ γ) (n : ℕ) :
   have htwo : ∏ j ∈ Finset.range n, (2 : ℝ) ^ (-(j * γ)) = 2 ^ (-(γ * (n * (n - 1) / 2))) := by
     rw [← Real.rpow_sum_of_pos two_pos, Finset.sum_neg_distrib, ← Finset.sum_mul,
       Finset.sum_range_natCast, mul_comm]
-  rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, htwo, Finset.prod_const, Finset.card_range,
-    Real.sqrt_eq_rpow, ← Real.rpow_mul_natCast Real.pi_pos.le, Real.div_rpow two_pos.le hc.le,
-    Real.rpow_add two_pos, Real.rpow_neg hc.le, Real.rpow_neg two_pos.le,
-    Real.mul_rpow two_pos.le Real.pi_pos.le, one_div_mul_eq_div]
+  -- The powers of `2`, `c` and `π`.
+  have hpow : (2 / c) ^ (n / 2 + γ * (n * (n - 1) / 2)) *
+      (√Real.pi ^ n * 2 ^ (-(γ * (n * (n - 1) / 2)))) =
+      c ^ (-(n / 2 + γ * (n * (n - 1) / 2))) * (2 * Real.pi) ^ (n / 2 : ℝ) := by
+    have htwo' : (2 : ℝ) ^ (n / 2 + γ * (n * (n - 1) / 2)) * 2 ^ (-(γ * (n * (n - 1) / 2))) =
+        2 ^ (n / 2 : ℝ) := by
+      rw [← Real.rpow_add two_pos, add_neg_cancel_right]
+    rw [Real.pow_sqrt_eq_rpow Real.pi_pos.le, Real.div_rpow two_pos.le hc.le,
+      Real.mul_rpow two_pos.le Real.pi_pos.le, Real.rpow_neg hc.le, ← htwo']
+    ring
+  simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, htwo]
+  rw [← hpow]
   congr 1
-  field_simp
+  ring
 
 private theorem measurable_mehta_integrand (c γ : ℝ) (n : ℕ) :
     Measurable fun x : Fin n → ℝ ↦
