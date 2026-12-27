@@ -27,10 +27,10 @@ for a nonunital λ-algebra, such as the higher `K`-groups with their auxiliary p
 filtration induced on a subgroup stable under the Adams operations
 (`TauCeti.IsAdamsFiltration.comap`).
 
-Products add weights. In weight zero, a section `σ : H → R` of `ε` that commutes with the
-λ-operations identifies `H_ℚ` with the subspace of weight `0`. The weights of a nonunital λ-algebra
-`I` over `R` are those of its unitization `R ⊕ I`, a special λ-ring in which the products of
-elements of `R` and `I` can be formed.
+Products add weights, in a special λ-ring `R` as well as in a nonunital λ-algebra `I` over `R`, and
+so does the action of `R` on `I`. If some `Fᵇ` is torsion, a section `σ : H → R` of `ε` that
+commutes with the λ-operations identifies `H_ℚ` with the subspace of weight `0`. The subspace of
+weight `i` of `I_ℚ` is the preimage of that of the rationalized unitization `R ⊕ I`.
 
 ## Main results
 
@@ -39,14 +39,18 @@ elements of `R` and `I` can be formed.
   `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsFiltration_nonUnitalGammaFiltration`:
   γ-filtrations are Adams filtrations. The weight decomposition is then
   `TauCeti.IsAdamsFiltration.isInternal_adamsWeightSpace`.
-* `TauCeti.PreLambdaStructure.IsSpecial.gradedMonoid_adamsWeightSpace`: products add weights.
-* `TauCeti.PreLambdaStructure.comap_inr_adamsWeightSpace_unitization`: the weights of a nonunital
-  λ-algebra are those of its unitization.
+* `TauCeti.PreLambdaStructure.IsSpecial.gradedMonoid_adamsWeightSpace`,
+  `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.gradedMul_adamsWeightSpace` and
+  `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.smul_mem_adamsWeightSpace_add`: products add
+  weights.
+* `TauCeti.PreLambdaStructure.comap_inr_adamsWeightSpace_unitization`: the subspace of weight `i` of
+  a nonunital λ-algebra is the preimage of that of its unitization.
 * `TauCeti.PreLambdaHom.ker_baseChange_eq_iSup_adamsWeightSpace` and
-  `TauCeti.PreLambdaHom.range_baseChange_eq_adamsWeightSpace_zero`: the kernel of the augmentation
-  is the part of positive weight, and the image of a section is the part of weight zero.
-* `TauCeti.adamsWeightSpace_binomial` and `TauCeti.adamsWeightSpace_weightOne`: binomial rings have
-  weight `0`, and the weight-one structure on a square-zero algebra has weight `1`.
+  `TauCeti.PreLambdaHom.range_baseChange_eq_adamsWeightSpace_zero`: if `ψᵏ = 1` on `H` for `k ≥ 1`
+  and some `Fᵇ` is torsion, the rationalized kernel of the augmentation is the part of positive
+  weight, and the rationalized image of a section is the part of weight zero.
+* `TauCeti.adamsWeightSpace_binomial_zero` and `TauCeti.adamsWeightSpace_weightOne_one`: binomial
+  rings have weight `0`, and the weight-one structure on a square-zero algebra has weight `1`.
 
 ## References
 
@@ -102,7 +106,8 @@ theorem NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsFiltration_nonUnitalGam
   apply_sub_pow_smul_mem hk x hx :=
     h.adams_sub_pow_smul_mem_nonUnitalGammaFiltration (hK _ hk) hx
 
-/-- The weights of a nonunital λ-algebra `I` over `R` are those of its unitization `R ⊕ I`. -/
+/-- The subspace of weight `i` of a nonunital λ-algebra `I` over `R` is the preimage of that of the
+unitization `R ⊕ I`. -/
 theorem PreLambdaStructure.comap_inr_adamsWeightSpace_unitization (Λ : PreLambdaStructure R)
     (N : NonUnitalPreLambdaStructure I) (i : ℕ) :
     (adamsWeightSpace (Λ.unitization N).adams i).comap
@@ -118,20 +123,32 @@ end Filtration
 /-- **Products add weights** in the rationalization of a special λ-ring. -/
 theorem PreLambdaStructure.IsSpecial.gradedMonoid_adamsWeightSpace {R : Type*} [CommRing R]
     {Λ : PreLambdaStructure R} (hΛ : Λ.IsSpecial) :
-    SetLike.GradedMonoid (adamsWeightSpace Λ.adams) := by
-  -- `ψᵏ` is a ring homomorphism, and so is its rationalization
-  have hψ {k : ℕ} (hk : k ≠ 0) (x : ℚ ⊗[ℤ] R) : (Λ.adams k).toIntLinearMap.baseChange ℚ x =
-      Algebra.TensorProduct.map (AlgHom.id ℚ ℚ) (hΛ.adamsRingHom hk).toIntAlgHom x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul q r => simp [hΛ.coe_adamsRingHom hk]
-    | add x y hx hy => rw [map_add, map_add, hx, hy]
-  refine { one_mem := ?_, mul_mem := fun i j x y hx hy ↦ ?_ }
-  · exact tmul_mem_adamsWeightSpace 1 fun k hk ↦ by simp [hΛ.adams_apply_one hk]
-  · refine mem_adamsWeightSpace_iff.2 fun k hk ↦ ?_
-    have hx' := mem_adamsWeightSpace_iff.1 hx k hk
-    have hy' := mem_adamsWeightSpace_iff.1 hy k hk
-    rw [hψ hk] at hx' hy' ⊢
-    rw [map_mul, hx', hy', smul_mul_smul_comm, pow_add]
+    SetLike.GradedMonoid (adamsWeightSpace Λ.adams) where
+  one_mem := tmul_mem_adamsWeightSpace 1 fun k hk ↦ by simp [hΛ.adams_apply_one hk]
+  mul_mem _ _ _ _ hx hy := apply_mem_adamsWeightSpace_add (β := LinearMap.mul ℚ (ℚ ⊗[ℤ] R))
+    (μ := (· * ·)) (fun a b ↦ by simp) (fun k _ ↦ hΛ.adams_mul k) hx hy
+
+namespace NonUnitalPreLambdaStructure.IsSpecialOver
+
+variable {R I : Type*} [CommRing R] [NonUnitalCommRing I] [Module R I] [IsScalarTower R I I]
+  [SMulCommClass R I I] {Λ : PreLambdaStructure R} {N : NonUnitalPreLambdaStructure I}
+
+/-- **Products add weights** in the rationalization of a nonunital λ-algebra. -/
+theorem gradedMul_adamsWeightSpace (h : N.IsSpecialOver Λ) :
+    SetLike.GradedMul (adamsWeightSpace N.adams) where
+  mul_mem _ _ _ _ hx hy := apply_mem_adamsWeightSpace_add (β := LinearMap.mul ℚ (ℚ ⊗[ℤ] I))
+    (μ := (· * ·)) (fun a b ↦ by simp) (fun k _ ↦ h.adams_mul k) hx hy
+
+/-- **The action of the base adds weights**: for a nonunital λ-algebra `I` over `R`, the
+`ℚ`-bilinear extension `ℚ ⊗ R × ℚ ⊗ I → ℚ ⊗ I` of the scalar multiplication sends elements of
+weights `i` and `j` to an element of weight `i + j`. -/
+theorem smul_mem_adamsWeightSpace_add (h : N.IsSpecialOver Λ) {i j : ℕ} {x : ℚ ⊗[ℤ] R}
+    {y : ℚ ⊗[ℤ] I} (hx : x ∈ adamsWeightSpace Λ.adams i) (hy : y ∈ adamsWeightSpace N.adams j) :
+    (LinearMap.baseChangeHom ℤ ℚ I I ∘ₗ (Algebra.lsmul ℤ ℤ I).toLinearMap).liftBaseChange ℚ x y ∈
+      adamsWeightSpace N.adams (i + j) :=
+  apply_mem_adamsWeightSpace_add (μ := (· • ·)) (fun a x ↦ by simp) (fun k _ ↦ h.adams_smul k) hx hy
+
+end NonUnitalPreLambdaStructure.IsSpecialOver
 
 /-! ### The augmentation -/
 
@@ -143,7 +160,9 @@ variable {R H : Type*} [CommRing R] [CommRing H] {Λ : PreLambdaStructure R}
   (hb : ∀ x ∈ Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) b, IsOfFinAddOrder x)
 include hΛ hψ hb
 
-/-- The kernel of the augmentation is the part of positive weight. -/
+/-- If `ψᵏ` is the identity on `H` for `k ≥ 1` and some step `Fᵇ` of the γ-filtration of `ker ε` is
+torsion, the rationalized kernel of the augmentation `ε` is the sum of the subspaces of positive
+weight. -/
 theorem ker_baseChange_eq_iSup_adamsWeightSpace :
     LinearMap.ker ((ε : R →+* H).toAddMonoidHom.toIntLinearMap.baseChange ℚ) =
       ⨆ i ≥ 1, adamsWeightSpace Λ.adams i := by
@@ -155,8 +174,9 @@ theorem ker_baseChange_eq_iSup_adamsWeightSpace :
     ← (ε.isAdamsFiltration_gammaFiltration hΛ hψ).baseChange_eq_iSup_adamsWeightSpace hb 1,
     PreLambdaStructure.gammaFiltration_one ε.isLambdaIdeal_ker]
 
-/-- **The part of weight zero.** If the augmentation `ε` has a section `σ` that commutes with the
-λ-operations, the image of `σ` is the subspace of weight `0`. -/
+/-- **The part of weight zero.** Let `ψᵏ` be the identity on `H` for `k ≥ 1` and let some step `Fᵇ`
+of the γ-filtration of `ker ε` be torsion. If the augmentation `ε` has a section `σ` that commutes
+with the λ-operations, the rationalized image of `σ` is the subspace of weight `0`. -/
 theorem range_baseChange_eq_adamsWeightSpace_zero {σ : PreLambdaHom Λ' Λ}
     (hσ : Function.RightInverse σ ε) :
     LinearMap.range ((σ : H →+* R).toAddMonoidHom.toIntLinearMap.baseChange ℚ) =
@@ -189,13 +209,14 @@ end PreLambdaHom
 
 /-- The rationalization of a binomial ring has weight `0`. -/
 @[simp]
-theorem adamsWeightSpace_binomial (R : Type*) [CommRing R] [BinomialRing R] :
+theorem adamsWeightSpace_binomial_zero (R : Type*) [CommRing R] [BinomialRing R] :
     adamsWeightSpace (PreLambdaStructure.binomial R).adams 0 = ⊤ :=
   adamsWeightSpace_eq_top fun k hk a ↦ by simp [PreLambdaStructure.binomial_adams_apply hk]
 
 /-- The rationalization of a square-zero algebra with its weight-one structure has weight `1`. -/
 @[simp]
-theorem adamsWeightSpace_weightOne {I : Type*} [NonUnitalCommRing I] (h : ∀ x y : I, x * y = 0) :
+theorem adamsWeightSpace_weightOne_one {I : Type*} [NonUnitalCommRing I]
+    (h : ∀ x y : I, x * y = 0) :
     adamsWeightSpace (NonUnitalPreLambdaStructure.weightOne h).adams 1 = ⊤ :=
   adamsWeightSpace_eq_top fun k _ x ↦ by simp [NonUnitalPreLambdaStructure.weightOne_adams]
 

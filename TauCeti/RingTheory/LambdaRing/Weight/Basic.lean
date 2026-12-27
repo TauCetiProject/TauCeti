@@ -27,16 +27,19 @@ a λ-ring or of a nonunital λ-algebra. The *weight `i` subspace* of `A_ℚ = �
 elements on which every `ψᵏ` acts as multiplication by `kⁱ`.
 
 Suppose that the operators commute and that `A` has a decreasing filtration `F⁰ = A ⊇ F¹ ⊇ ⋯` such
-that `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹` as multiplication by `kⁿ` (`TauCeti.IsAdamsFiltration`), as the
-γ-filtration of a special λ-ring with an augmentation does. If some step `Fᵇ` is torsion, then
-`A_ℚ` is the direct sum of its weight subspaces, of which only those of weight less than `b` are
-nonzero, and `Fⁿ_ℚ` is the sum of those of weight at least `n`. For every `k ≥ 2`, the subspace of
-weight `i` is already the eigenspace of the single operator `ψᵏ` for `kⁱ`, so these eigenspaces do
-not depend on `k`.
+that `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹` as multiplication by `kⁿ` (`TauCeti.IsAdamsFiltration`). An example
+is the γ-filtration of a special λ-ring with an augmentation onto a λ-ring on which every `ψᵏ`,
+`k ≥ 1`, is the identity. If some step `Fᵇ` is torsion, then `A_ℚ` is the direct sum of its weight
+subspaces, of which only those of weight less than `b` are nonzero, and `Fⁿ_ℚ` is the sum of those
+of weight at least `n`. For every `k ≥ 2`, the subspace of weight `i` is then already the eigenspace
+of the single operator `ψᵏ` for `kⁱ`, so these eigenspaces do not depend on `k`.
 
-The projections onto the weight subspaces are the *Lagrange projectors*
-`πᵢ = ∏ (ψᵏ - kʲ) / (kⁱ - kʲ)`, where `j ≠ i` runs over a finite set of indices that contains the
-weights of `A`. They depend neither on `k ≥ 2` nor on that set.
+If `A_ℚ` is the sum of its weight subspaces, the projections onto them are the *Lagrange projectors*
+`πᵢ = ∏ (ψᵏ - kʲ) / (kⁱ - kʲ)`, where `k ≥ 2` and `j ≠ i` runs over a finite set of indices that
+contains the weights of `A`. They depend neither on `k` nor on that set.
+
+Weights add under every pairing that is compatible with the operators
+(`TauCeti.apply_mem_adamsWeightSpace_add`).
 
 Everything applies to a subgroup `J ⊆ A` stable under the operators, with the filtration `J ∩ Fⁿ`
 (`TauCeti.IsAdamsFiltration.comap`), of which only a step `J ∩ Fᵇ` has to be torsion.
@@ -49,11 +52,18 @@ Everything applies to a subgroup `J ⊆ A` stable under the operators, with the 
 
 ## Main results
 
+* `TauCeti.apply_mem_adamsWeightSpace_add`: pairings compatible with the operators add weights.
+
+For an Adams filtration of which some step is torsion:
+
 * `TauCeti.IsAdamsFiltration.eigenspace_eq_adamsWeightSpace`: for `k ≥ 2` the eigenspace of `ψᵏ`
   for `kⁱ` is the subspace of weight `i`.
 * `TauCeti.IsAdamsFiltration.isInternal_adamsWeightSpace`: the weight decomposition.
 * `TauCeti.IsAdamsFiltration.baseChange_eq_iSup_adamsWeightSpace`: `Fⁿ_ℚ` is the sum of the
   subspaces of weight at least `n`.
+
+If the weight subspaces span `ℚ ⊗ A`:
+
 * `TauCeti.isProj_adamsWeightProjector`,
   `TauCeti.completeOrthogonalIdempotents_adamsWeightProjector` and
   `TauCeti.adamsWeightProjector_eq`: the Lagrange projectors are the projections of the weight
@@ -138,8 +148,8 @@ theorem adamsWeightSpace_le_comap (i : ℕ) : adamsWeightSpace ψ' i ≤
   mem_adamsWeightSpace_iff.2 fun k hk ↦ by
     rw [← baseChange_apply_comm hf hk, mem_adamsWeightSpace_iff.1 hx k hk, map_smul]
 
-/-- The weights of a subgroup, or of the source of any injective homomorphism that commutes with
-the operators, are those of the ambient group. -/
+/-- The subspace of weight `i` of a subgroup stable under the operators, or of the source of any
+injective homomorphism that commutes with them, is the preimage of that of the ambient group. -/
 theorem comap_adamsWeightSpace (hinj : Function.Injective f) (i : ℕ) :
     (adamsWeightSpace ψ i).comap (f.toIntLinearMap.baseChange ℚ) = adamsWeightSpace ψ' i := by
   refine le_antisymm (fun x hx ↦ mem_adamsWeightSpace_iff.2 fun k hk ↦ ?_)
@@ -151,11 +161,32 @@ theorem comap_adamsWeightSpace (hinj : Function.Injective f) (i : ℕ) :
 
 end Functoriality
 
+/-- **Pairings add weights.** Let `μ : A × B → C` be a pairing with `ψᵏ (μ a b) = μ (ψᵏ a) (ψᵏ b)`
+for `k ≥ 1`, and let `β` be its `ℚ`-bilinear extension to the rationalizations. Then `β` sends
+elements of weights `i` and `j` to an element of weight `i + j`. For a ring, `β` can be the
+multiplication of `ℚ ⊗ A`; for a `ℤ`-bilinear `μ` in general, it can be
+`(LinearMap.baseChangeHom ℤ ℚ B C ∘ₗ μ).liftBaseChange ℚ`. -/
+theorem apply_mem_adamsWeightSpace_add {C : Type*} [AddCommGroup C] {φ : ℕ → C →+ C}
+    {μ : A → B → C} {β : ℚ ⊗[ℤ] A →ₗ[ℚ] ℚ ⊗[ℤ] B →ₗ[ℚ] ℚ ⊗[ℤ] C}
+    (hβ : ∀ a b, β (1 ⊗ₜ a) (1 ⊗ₜ b) = 1 ⊗ₜ μ a b)
+    (hμ : ∀ k ≠ 0, ∀ a b, φ k (μ a b) = μ (ψ k a) (ψ' k b)) {x : ℚ ⊗[ℤ] A} {y : ℚ ⊗[ℤ] B}
+    (hx : x ∈ adamsWeightSpace ψ i) (hy : y ∈ adamsWeightSpace ψ' j) :
+    β x y ∈ adamsWeightSpace φ (i + j) := by
+  refine mem_adamsWeightSpace_iff.2 fun k hk ↦ ?_
+  have h : β.compr₂ ((φ k).toIntLinearMap.baseChange ℚ) =
+      β.compl₁₂ ((ψ k).toIntLinearMap.baseChange ℚ) ((ψ' k).toIntLinearMap.baseChange ℚ) := by
+    ext a b
+    simp [hβ, hμ k hk]
+  have hxy := LinearMap.congr_fun₂ h x y
+  rwa [LinearMap.compr₂_apply, LinearMap.compl₁₂_apply, mem_adamsWeightSpace_iff.1 hx k hk,
+    mem_adamsWeightSpace_iff.1 hy k hk, LinearMap.map_smul₂, map_smul, smul_smul,
+    ← pow_add] at hxy
+
 /-! ### The Lagrange projectors -/
 
-/-- The **Lagrange projector** `∏ (ψᵏ - kʲ) / (kⁱ - kʲ)`, over the `j ∈ s` other than `i`. If `s`
-contains all the weights and `k ≥ 2`, it is the projection onto the subspace of weight `i`; see
-`TauCeti.isProj_adamsWeightProjector`. -/
+/-- The **Lagrange projector** `∏ (ψᵏ - kʲ) / (kⁱ - kʲ)`, over the `j ∈ s` other than `i`. If
+`ℚ ⊗ A` is the sum of its weight subspaces, `s` contains all the weights and `k ≥ 2`, it is the
+projection onto the subspace of weight `i`; see `TauCeti.isProj_adamsWeightProjector`. -/
 def adamsWeightProjector (ψ : ℕ → A →+ A) (k : ℕ) (s : Finset ℕ) (i : ℕ) :
     Module.End ℚ (ℚ ⊗[ℤ] A) :=
   aeval ((ψ k).toIntLinearMap.baseChange ℚ) (Lagrange.basis s (fun j ↦ (k : ℚ) ^ j) i)
@@ -253,7 +284,8 @@ end Projector
 
 /-- A decreasing filtration `F⁰ = A ⊇ F¹ ⊇ ⋯` of an abelian group with commuting operators `ψᵏ`,
 `k ≥ 1`, is an **Adams filtration** if `ψᵏ` acts on `Fⁿ / Fⁿ⁺¹` as multiplication by `kⁿ`. The main
-example is the γ-filtration of a special λ-ring with an augmentation. -/
+example is the γ-filtration of a special λ-ring with an augmentation onto a λ-ring on which every
+`ψᵏ`, `k ≥ 1`, is the identity, such as a binomial ring. -/
 structure IsAdamsFiltration (ψ : ℕ → A →+ A) (F : ℕ → AddSubgroup A) : Prop where
   /-- The filtration is decreasing. -/
   antitone : Antitone F
@@ -313,12 +345,6 @@ private theorem commute_baseChange (hk : k ≠ 0) {l : ℕ} (hl : l ≠ 0) :
 variable {b : ℕ} (hb : ∀ x ∈ F b, IsOfFinAddOrder x)
 include hb
 
-omit h in
-private theorem baseChange_eq_bot : (AddSubgroup.toIntSubmodule (F b)).baseChange ℚ = ⊥ :=
-  eq_bot_iff.2 <| Submodule.baseChange_le_iff_le_comap.2 fun x hx ↦ by
-    simpa using
-      one_tmul_eq_zero_iff_isOfFinAddOrder.2 (hb x ((AddSubgroup.mem_toIntSubmodule _ _).1 hx))
-
 /-- If a step of the filtration is torsion, then for every `k ≥ 2` the eigenspace of `ψᵏ` for `kⁱ`
 is the subspace of weight `i`. In particular it does not depend on `k`. -/
 theorem eigenspace_eq_adamsWeightSpace (hk : 2 ≤ k) (i : ℕ) :
@@ -331,7 +357,8 @@ theorem eigenspace_eq_adamsWeightSpace (hk : 2 ≤ k) (i : ℕ) :
   have hb' : ∀ x ∈ F (b + i + 1), IsOfFinAddOrder x := fun x hx ↦
     hb x (h.antitone (by omega) hx)
   exact eigenspace_le_eigenspace_of_commute_of_apply_sub_smul_mem (c := fun j ↦ (k : ℚ) ^ j)
-    h.baseChange_zero (by omega : i < b + i + 1) (baseChange_eq_bot hb')
+    h.baseChange_zero (by omega : i < b + i + 1)
+    (Submodule.baseChange_eq_bot_iff_isOfFinAddOrder.2 hb')
     (fun j _ ↦ h.baseChange_apply_sub_smul_mem hk0 j) (fun j _ hj ↦ hu hj.symm)
     (h.commute_baseChange hk0 hl) (h.baseChange_apply_sub_smul_mem hl i)
 
@@ -343,7 +370,7 @@ theorem adamsWeightSpace_eq_bot_of_le (hi : b ≤ i) : adamsWeightSpace ψ i = �
         h.baseChange_zero
         (fun j _ ↦ h.baseChange_apply_sub_smul_mem two_ne_zero j)
         fun j hj ↦ (sub_ne_zero.2 ((injective_natCast_pow le_rfl).ne (by omega))).isUnit
-  rwa [baseChange_eq_bot hb, le_bot_iff] at hle
+  rwa [Submodule.baseChange_eq_bot_iff_isOfFinAddOrder.2 hb, le_bot_iff] at hle
 
 /-- **The filtration is the filtration by weights.** If a step of an Adams filtration is torsion,
 then the rationalization of `Fⁿ` is the sum of the subspaces of weight at least `n`. -/
@@ -352,7 +379,8 @@ theorem baseChange_eq_iSup_adamsWeightSpace (n : ℕ) :
   -- enlarge `b` so that `n ≤ b`
   have hb' : ∀ x ∈ F (b + n), IsOfFinAddOrder x := fun x hx ↦ hb x (h.antitone (by omega) hx)
   have key := eq_iSup_eigenspace_of_apply_sub_smul_mem (c := fun j ↦ ((2 : ℕ) : ℚ) ^ j)
-    h.baseChange_zero (by omega : n ≤ b + n) (baseChange_eq_bot hb')
+    h.baseChange_zero (by omega : n ≤ b + n)
+    (Submodule.baseChange_eq_bot_iff_isOfFinAddOrder.2 hb')
     (fun j _ ↦ h.baseChange_apply_sub_smul_mem two_ne_zero j)
     fun i _ j _ hij ↦ (sub_ne_zero.2 ((injective_natCast_pow le_rfl).ne hij)).isUnit
   simp only [h.eigenspace_eq_adamsWeightSpace hb le_rfl] at key
