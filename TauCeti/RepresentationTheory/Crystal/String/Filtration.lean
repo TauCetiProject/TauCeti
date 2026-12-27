@@ -37,7 +37,8 @@ The statements for the raising operators are the same ones with `ε` and `φ` ex
 
 * `TauCeti.dividedPower_apply_sub_mem_span`: the formula for `F k (G b)` from the one for `F 1`.
 * `TauCeti.apply_sub_mem_span_stringLength_lt`: the other terms lie on longer strings.
-* `TauCeti.apply_mem_span_le_stringLength`: the filtration by string length is stable.
+* `TauCeti.apply_mem_span_le_stringLength`, `TauCeti.apply_mem_span_lt_stringLength`: the filtration
+  by string length is stable.
 
 ## References
 
@@ -190,5 +191,20 @@ theorem apply_mem_span_le_stringLength [Semiring A] [Module A V] {G : B → V}
       rw [Set.mem_ofPred_eq] at hb ⊢
       exact hb.trans
         (Option.le_of_iterate_eq_some (s := fun b => ε b + φ b) (fun _ _ => hl) hk)) hx
+
+/-- The filtration by string length, with a strict bound. Let `f` not lower the length `ε + φ`. If
+`F (G b)` is a multiple of `G (fᵏ b)` up to terms on longer strings, for every `b`, then the span of
+the `G b` on strings of length greater than `l` is stable under `F`. The family `G` need not be a
+basis. -/
+theorem apply_mem_span_lt_stringLength [Semiring A] [Module A V] {G : B → V}
+    {F : End A V} {a : B → A}
+    (hl : ∀ {b b'}, f b = some b' → ε b + φ b ≤ ε b' + φ b') {k : ℕ}
+    (h : ∀ b, F (G b) - a b • (Option.iterate f k b).elim 0 G ∈
+      span A (G '' {b' | ε b + φ b < ε b' + φ b'}))
+    {l : ℕ} {x : V} (hx : x ∈ span A (G '' {b | l < ε b + φ b})) :
+    F x ∈ span A (G '' {b | l < ε b + φ b}) := by
+  -- the strings of length greater than `l` are those of length at least `l + 1`
+  simp only [Nat.lt_iff_add_one_le (m := l)] at hx ⊢
+  exact apply_mem_span_le_stringLength hl h hx
 
 end TauCeti
