@@ -43,33 +43,6 @@ public section
 
 namespace TauCeti.Huber
 
-/-- A finite commutative algebra over a nonarchimedean ring, with its module topology, is a
-nonarchimedean ring. -/
-private theorem nonarchimedeanRing_of_isModuleTopology (R : Type*) [CommRing R]
-    [TopologicalSpace R] [NonarchimedeanRing R] (B : Type*) [CommRing B] [Algebra R B]
-    [Module.Finite R B] [TopologicalSpace B] [IsModuleTopology R B] : NonarchimedeanRing B := by
-  have : IsTopologicalRing B := IsModuleTopology.isTopologicalRing R B
-  have h := nonarchimedeanAddGroup_moduleTopology (A := R) (M := B)
-  rw [← eq_moduleTopology R B] at h
-  exact { is_nonarchimedean := h.is_nonarchimedean }
-
-/-- A root, in a finite commutative algebra over a nonarchimedean ring `R` with its module topology,
-of a monic polynomial over `R°` is power-bounded. -/
-private theorem isPowerBounded_of_eval₂_eq_zero {R : Type*} [CommRing R] [TopologicalSpace R]
-    [NonarchimedeanRing R] {B : Type*} [CommRing B] [Algebra R B] [Module.Finite R B]
-    [TopologicalSpace B] [IsModuleTopology R B] {P : (powerBoundedSubring R)[X]} (hP : P.Monic)
-    {b : B} (hb : P.eval₂ ((algebraMap R B).comp (powerBoundedSubring R).subtype) b = 0) :
-    IsPowerBounded b := by
-  have : NonarchimedeanRing B := nonarchimedeanRing_of_isModuleTopology R B
-  -- The structure map restricts to `R° → B°`, so `b` is integral over `B°`.
-  let φ : powerBoundedSubring R →+* powerBoundedSubring B :=
-    ((algebraMap R B).comp (powerBoundedSubring R).subtype).codRestrict _ fun a ↦
-      mem_powerBoundedSubring.mpr
-        (mem_powerBoundedSubring.mp a.property).algebraMap_of_isModuleTopology
-  have hφ : (algebraMap (powerBoundedSubring B) B).comp φ =
-      (algebraMap R B).comp (powerBoundedSubring R).subtype := RingHom.ext fun _ ↦ rfl
-  exact isPowerBounded_of_isIntegral ⟨P.map φ, hP.map φ, by rw [eval₂_map, hφ, hb]⟩
-
 /-- For a monic polynomial `P` over the power-bounded elements `R°` of a nonarchimedean ring `R`,
 the class of `X` is power-bounded in `R[X] ⧸ (P)` with the module topology. -/
 theorem isPowerBounded_adjoinRoot_root {R : Type*} [CommRing R] [TopologicalSpace R]
@@ -78,8 +51,9 @@ theorem isPowerBounded_adjoinRoot_root {R : Type*} [CommRing R] [TopologicalSpac
     [IsModuleTopology R (AdjoinRoot (P.map (powerBoundedSubring R).subtype))] :
     IsPowerBounded (AdjoinRoot.root (P.map (powerBoundedSubring R).subtype)) := by
   have := (hP.map (powerBoundedSubring R).subtype).finite_adjoinRoot
-  refine isPowerBounded_of_eval₂_eq_zero (R := R) hP ?_
-  rw [AdjoinRoot.algebraMap_eq, ← eval₂_map]
+  refine isPowerBounded_of_isIntegral_of_isModuleTopology (A := R) ⟨P, hP, ?_⟩
+  change P.eval₂ ((AdjoinRoot.of _).comp (powerBoundedSubring R).subtype) _ = 0
+  rw [← eval₂_map]
   exact AdjoinRoot.eval₂_root _
 
 variable {R : Type*} [CommRing R] [UniformSpace R] [IsUniformAddGroup R]
@@ -121,10 +95,8 @@ theorem exists_isRoot_powerBoundedSubring_of_mk_derivative_eq
         (derivative (P.map (powerBoundedSubring R).subtype)) =
       algebraMap R _ u * (1 - τ)) :
     ∃ r : powerBoundedSubring R, P.IsRoot r := by
-  cases subsingleton_or_nontrivial R
-  · exact ⟨0, Subtype.ext (Subsingleton.elim _ _)⟩
   obtain ⟨r, hr⟩ := exists_isRoot_of_mk_derivative_eq (hP.map _)
-    (by rwa [hP.natDegree_map]) u hτ h
+    (by rwa [natDegree_map_eq_of_injective (powerBoundedSubring R).subtype_injective]) u hτ h
   have hr' : IsPowerBounded r :=
     isPowerBounded_of_isIntegral ⟨P, hP, by rwa [IsRoot.def, eval_map] at hr⟩
   exact ⟨⟨r, mem_powerBoundedSubring.mpr hr'⟩,
