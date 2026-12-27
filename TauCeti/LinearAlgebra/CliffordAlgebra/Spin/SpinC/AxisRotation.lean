@@ -82,7 +82,7 @@ def axisSpinCircle : Circle →* spinGroup (realCliffordForm 3 0) :=
     (by rw [realCliffordForm_zero_single_one, realCliffordForm_zero_single_one, one_mul])
 
 /-- `axisSpinCircle` is the circle subgroup `CliffordAlgebra.spinCircle` of `(e₂, e₁)`. -/
-theorem axisSpinCircle_eq :
+theorem axisSpinCircle_eq_spinCircle :
     axisSpinCircle =
       spinCircle (realCliffordForm 3 0) (Pi.single 2 1) (Pi.single 1 1)
         (isOrtho_realCliffordForm_single (by decide) 1 1)
@@ -131,7 +131,7 @@ theorem axisSpinCLift_eq_mk {r : axisRotationGroup} {z : Circle}
     (hr : axisRotationAngle r = z ^ 2) :
     axisSpinCLift r =
       spinCGroup.mk _ (nondegenerate_realCliffordForm 3 0).ne_zero (axisSpinCircle z, z) := by
-  rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, hr, spinCCircle_sq, axisSpinCircle_eq]
+  rw [axisSpinCLift_eq_comp, MonoidHom.comp_apply, hr, spinCCircle_sq, axisSpinCircle_eq_spinCircle]
 
 /-- **The determinant character of `axisSpinCLift g` is the angle of `g`.** -/
 @[simp]

@@ -41,7 +41,7 @@ namespace TauCeti
 /-- The circle `TauCeti.axisSpinCircle : U(1) → Spin(3)` is continuous. -/
 @[fun_prop]
 theorem continuous_axisSpinCircle : Continuous axisSpinCircle := by
-  rw [axisSpinCircle_eq]
+  rw [axisSpinCircle_eq_spinCircle]
   exact continuous_spinCircle _ _ _
 
 /-- **The `Spinᶜ` lift of the rotations about the first axis is continuous.** -/
