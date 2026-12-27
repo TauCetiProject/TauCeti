@@ -323,9 +323,8 @@ is multiplication by `v ^ mᵢ`. -/
 theorem tubeDivisorCore_coordChange_none_some (i : ι) (x : S i) {v : ℂ} (hv : v ≠ 0) (w : ℂ) :
     (tubeDivisorCore h hd hZ m).coordChange none (some i) (τ i (x, v)) w = v ^ m i * w := by
   have hb : τ i (x, v) ∈ (⋃ j, range (f j))ᶜ :=
-    range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd i ⟨mem_range_self _, fun hf ↦ hv (by
-      rwa [← (h i).tubeCoord_eq_zero_iff (mem_range_self _),
-        tubeCoord_apply (h i).isOpenEmbedding.injective] at hf)⟩
+    range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd i
+      ⟨mem_range_self _, fun hf ↦ hv ((h i).apply_mem_range_iff.1 hf)⟩
   have hw := tubeDivisorCore_coordChange_sectionCoord h hd hZ m (j := none) (k := some i) hb
     (mem_range_self _)
   rw [tubeDivisorSectionCoord_none, tubeDivisorSectionCoord_some,
@@ -416,22 +415,23 @@ theorem dense_setOf_tubeDivisorSection_ne_zero :
     exact ((h i).isOpenEmbedding.continuous.comp (.prodMk_right x)).continuousAt.tendsto.mono_left
       nhdsWithin_le_nhds
   refine mem_closure_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun v hv ↦ ?_)
-  refine tubeDivisorSection_ne_zero h hd hZ m
+  exact tubeDivisorSection_ne_zero h hd hZ m
     (range_inter_compl_subset_compl_iUnion_of_isFramedTube h hd i
-      ⟨mem_range_self _, fun hf ↦ hv ?_⟩)
-  rwa [← (h i).tubeCoord_eq_zero_iff (mem_range_self _),
-    tubeCoord_apply (h i).isOpenEmbedding.injective] at hf
+      ⟨mem_range_self _, fun hf ↦ hv ((h i).apply_mem_range_iff.1 hf)⟩)
 
-/-- In the frame `σ` of `𝒪(Σ mᵢ Cᵢ)` with coordinate `1` in the chart of the tube `τ i`, the
-canonical section is `v ^ mᵢ • σ`, for the normal coordinate `v` of the tube. -/
+/-- Over the tube `τ i`, the line `𝒪(Σ mᵢ Cᵢ)` has a continuous frame `σ` with coordinate `1` in the
+chart of the tube, in which the canonical section is `v ^ mᵢ • σ`, for the normal coordinate `v` of
+the tube. -/
 theorem exists_frame_tubeDivisorSection_eq_smul (i : ι) :
     ∃ σ : ∀ b, (tubeDivisorCore h hd hZ m).Fiber b, ∀ b ∈ range (τ i),
-      ContinuousAt (fun b ↦ TotalSpace.mk' ℂ b (σ b)) b ∧ σ b ≠ 0 ∧
-        tubeDivisorSection h hd hZ m b = tubeCoord (τ i) b ^ m i • σ b := by
+      ((tubeDivisorCore h hd hZ m).localTriv (some i) (TotalSpace.mk' ℂ b (σ b))).2 = 1 ∧
+        ContinuousAt (fun b ↦ TotalSpace.mk' ℂ b (σ b)) b ∧ σ b ≠ 0 ∧
+          tubeDivisorSection h hd hZ m b = tubeCoord (τ i) b ^ m i • σ b := by
   set e := (tubeDivisorCore h hd hZ m).localTriv (some i)
   refine ⟨fun b ↦ e.symm b 1, fun b hbτ ↦ ?_⟩
   have hb : b ∈ e.baseSet := (tubeDivisorCore_localTriv_baseSet_some h hd hZ m i).symm ▸ hbτ
-  refine ⟨?_, (e.symm_apply_ne_zero_iff ℂ hb).2 one_ne_zero, ?_⟩
+  refine ⟨congrArg Prod.snd (e.apply_mk_symm hb 1), ?_,
+    (e.symm_apply_ne_zero_iff ℂ hb).2 one_ne_zero, ?_⟩
   · exact ContinuousAt.comp (f := fun b ↦ (b, (1 : ℂ))) (x := b) (e.continuousAt_mk_symm hb 1)
       (continuousAt_id.prodMk continuousAt_const)
   · rw [← e.symm_apply_smul hb, smul_eq_mul, mul_one, ← tubeDivisorSectionCoord_some (τ := τ) m i b,
@@ -928,15 +928,12 @@ private theorem exists_continuousLinearEquiv_tubeDivisorCore_of_frame
       ∀ᶠ b in 𝓝 b₀, Φ b (σ₁ b) = σ₂ b := by
     by_cases hb₀ : b₀ ∈ K
     · obtain ⟨i, hi⟩ := mem_iUnion.1 (hKU hb₀)
-      have hτi : b₀ ∈ (Z.localTriv (some i)).baseSet := hUτ i hi
-      refine ⟨fun b ↦ (Z.localTriv (some i)).symm b 1, σ i, ?_, hσ i b₀ hi,
-        ((Z.localTriv (some i)).symm_apply_ne_zero_iff ℂ hτi).2 one_ne_zero, ?_⟩
-      · exact ContinuousAt.comp (f := fun b ↦ (b, (1 : ℂ))) (x := b₀)
-          ((Z.localTriv (some i)).continuousAt_mk_symm hτi 1)
-          (continuousAt_id.prodMk continuousAt_const)
-      · filter_upwards [(hU i).mem_nhds hi] with b hb
-        have hbi : Z.indexAt b = some i := tubeDivisorCore_indexAt_of_mem h hd hZ m (hUτ i hb)
-        rw [hΦ, hbi, (Z.localTriv (some i)).apply_mk_symm (hUτ i hb), one_smul, hψU i b hb]
+      obtain ⟨σ₁, hσ₁⟩ := exists_frame_tubeDivisorSection_eq_smul h hd hZ m i
+      obtain ⟨-, hσ₁c, hσ₁₀, -⟩ := hσ₁ b₀ (hUτ i hi)
+      refine ⟨σ₁, σ i, hσ₁c, hσ i b₀ hi, hσ₁₀, ?_⟩
+      filter_upwards [(hU i).mem_nhds hi] with b hb
+      have hbi : Z.indexAt b = some i := tubeDivisorCore_indexAt_of_mem h hd hZ m (hUτ i hb)
+      rw [hΦ, hbi, (hσ₁ b (hUτ i hb)).1, one_smul, hψU i b hb]
     · refine ⟨tubeDivisorSection h hd hZ m, s,
         (continuous_tubeDivisorSection h hd hZ m).continuousAt, hs.continuousAt,
         tubeDivisorSection_ne_zero h hd hZ m fun hb ↦ hb₀ (hfK hb), ?_⟩

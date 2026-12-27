@@ -85,7 +85,7 @@ theorem sameDivisor_tubeDivisorSection {s : ∀ b, E b}
     refine ⟨σ₁, σ, fun b ↦ tubeCoord (τ i) b ^ m i, ?_⟩
     filter_upwards [hσ, (h i).isOpenEmbedding.isOpen_range.mem_nhds
       ((h i).range_subset_range (mem_range_self x))] with b hb hbτ
-    exact ⟨hσ₁ b hbτ, hb⟩
+    exact ⟨(hσ₁ b hbτ).2, hb⟩
   · -- Off the cores both sections are frames.
     refine ⟨tubeDivisorSection h hd hZ m, s, 1, ?_⟩
     filter_upwards [hZ.isOpen_compl.mem_nhds hb₀] with b hb
