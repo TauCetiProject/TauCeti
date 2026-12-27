@@ -27,8 +27,8 @@ the fractions `t/s` form a power-bounded set in `Aₛ`, since they lie in the bo
 
 ## Main results
 
-* `map_mul_mem_of_mem_span_locIdeal_pow`: the bound for an additive map on generators
-  extends to the ideal they span.
+* `map_mul_mem_of_mem_span`: the bound for an additive map on generators
+  extends to their span over the ring of definition.
 * `continuous_of_forall_exists_pow_mul_locSubring_mem`: the resulting continuity criterion
   for additive maps.
 
@@ -94,6 +94,31 @@ private theorem exists_pow_mul_algebraMap_mem {B : Type*} [Ring B] [TopologicalS
   exact hm ⟨(a₀ : A) * (b : A), P.ringOfDefinition.mul_mem ha₀ b.property⟩
     (Ideal.mul_mem_left _ ⟨a₀, ha₀⟩ hb)
 
+/-- A bound on products with coefficients in a power of the ideal of definition extends
+from generators to their span over the ring of definition. -/
+theorem map_mul_mem_of_mem_span {B : Type*} [AddGroup B] (P : PairOfDefinition A)
+    {S : Type*} [CommRing S] [Algebra A S] (f : S →+ B) (W : AddSubgroup B)
+    {X : Set S} {m : ℕ}
+    (h : ∀ x ∈ X, ∀ b ∈ P.idealOfDefinition ^ m, f (x * algebraMap A S (b : A)) ∈ W)
+    {x : S} (hx : x ∈ Submodule.span P.ringOfDefinition X) :
+    ∀ b ∈ P.idealOfDefinition ^ m, f (x * algebraMap A S (b : A)) ∈ W := by
+  induction hx using Submodule.span_induction with
+  | mem x hx => exact h x hx
+  | zero => simp
+  | add x y _ _ hx hy =>
+    intro b hb
+    rw [add_mul, map_add]
+    exact W.add_mem (hx b hb) (hy b hb)
+  | smul a x _ hx =>
+    intro b hb
+    have e : a • x * algebraMap A S (b : A) =
+        x * algebraMap A S ((a * b : P.ringOfDefinition) : A) := by
+      simp [Algebra.smul_def, IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
+        Algebra.algebraMap_ofSubsemiring_apply]
+      ring
+    rw [e]
+    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
+
 /-- The same statement with `A₀` replaced by all of `D = A₀[T/s]`, for an arbitrary numerator
 set `T` whose fractions `f (t/s)` generate a bounded submonoid `M` of `B`. Every element of `D` is
 an `A₀`-linear combination of products of fractions, so `x · b` with `b ∈ Iᵐ` is a sum of terms
@@ -123,27 +148,13 @@ private theorem exists_pow_mul_locSubring_mem_of_isBounded {B : Type*} [Ring B]
     rw [← Algebra.adjoin_eq_span]
     rwa [locSubring_eq_adjoin] at hx
   clear hx
-  induction hx' using Submodule.span_induction with
-  | mem μ hμmem =>
-    intro b hb
-    rw [mul_comm, map_mul]
-    have hb' := hm 1 (Subring.one_mem _) b hb
-    rw [one_mul] at hb'
-    exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
-  | zero => simp
-  | add x y _ _ hx hy =>
-    intro b hb
-    rw [add_mul, map_add]
-    exact G.add_mem (hx b hb) (hy b hb)
-  | smul a x _ hx =>
-    intro b hb
-    have e : a • x * algebraMap A S (b : A) =
-        x * algebraMap A S ((a * b : P.ringOfDefinition) : A) := by
-      simp [Algebra.smul_def, IsScalarTower.algebraMap_apply P.ringOfDefinition A S,
-        Algebra.algebraMap_ofSubsemiring_apply]
-      ring
-    rw [e]
-    exact hx (a * b) (Ideal.mul_mem_left _ a hb)
+  refine map_mul_mem_of_mem_span P f.toAddMonoidHom G.toAddSubgroup ?_ hx'
+  intro μ hμmem b hb
+  change f _ ∈ G
+  rw [mul_comm, map_mul]
+  have hb' := hm 1 (Subring.one_mem _) b hb
+  rw [one_mul] at hb'
+  exact hVM (Set.mul_mem_mul (hWV hb') (hμ hμmem))
 
 /-- The same statement for a finite numerator set `U`, asking only that each fraction be sent to a
 power-bounded element: the induction adjoins one `t/s` at a time and writes an element of the
@@ -191,7 +202,7 @@ private theorem exists_pow_mul_locSubring_mem {B : Type*} [Ring B] [TopologicalS
 /-- If `f` sends every `x · b` with `x ∈ D` and `b ∈ Iᵐ` into `W`, then it sends `r · d` into `W`
 for every `r ∈ D` and every `d` in the `D`-span of the image of `Iᵐ`. `W` is an arbitrary additive
 subgroup. -/
-theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
+private theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [AddGroup B]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (f : S →+ B) (W : AddSubgroup B) {m : ℕ}
@@ -219,7 +230,7 @@ theorem map_mul_mem_of_mem_span_locIdeal_pow {B : Type*} [Ring B]
 power of `I`, then `f` is continuous for the localisation topology: the basic neighbourhoods are
 spanned by such products. -/
 theorem continuous_of_forall_exists_pow_mul_locSubring_mem {B : Type*}
-    [Ring B] [TopologicalSpace B] [NonarchimedeanRing B] [IsTopologicalRing A]
+    [AddGroup B] [TopologicalSpace B] [NonarchimedeanAddGroup B] [IsTopologicalRing A]
     (P : PairOfDefinition A) (T : Set A) (s : A)
     (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away s S]
     (hden : HasDenominatorPower P T s S) (f : S →+ B)

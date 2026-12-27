@@ -76,7 +76,6 @@ private theorem continuous_localized_retraction (P : PairOfDefinition A)
     @Continuous S' S (locTopology P' _ _ S' hden') (locTopology P T s S hden) r := by
   let _ := locTopology P T s S hden
   have _ := nonarchimedeanRing_locTopology P T s S hden
-  let F := IsLocalization.Away.map S S' (algebraMap A B) s
   refine continuous_of_forall_exists_pow_mul_locSubring_mem P' _ _ S' hden' r fun W ↦ ?_
   obtain ⟨n, -, hn⟩ := (hasBasis_nhds_zero_locTopology P T s S hden).mem_iff.mp
     (W.isOpen.mem_nhds W.zero_mem)
@@ -84,30 +83,16 @@ private theorem continuous_localized_retraction (P : PairOfDefinition A)
     hσ.preimage_mem_nhds (by rw [map_zero]; exact P.hasBasis_nhds_zero.mem_of_mem trivial)
   obtain ⟨m, -, hm⟩ := P'.hasBasis_nhds_zero.mem_iff.mp hU
   let N := locIdealImage P T s S n
-  have key (i : P'.ringOfDefinition) (hi : i ∈ P'.idealOfDefinition ^ m) (z : S')
-      (hz : z ∈ Submodule.span P'.ringOfDefinition (F '' locSubring P T s S)) :
-      r (algebraMap B S' i * z) ∈ N := by
-    induction hz using Submodule.span_induction generalizing i with
-    | mem z hz =>
-      obtain ⟨a, ha, rfl⟩ := hz
-      rw [mul_comm, hrF, hrB]
-      obtain ⟨j, hj, hje⟩ := (P.mem_idealImage _).mp (hm ((P'.mem_idealImage _).mpr ⟨i, hi, rfl⟩))
-      rw [← hje]
-      rw [mul_comm]
-      exact locIdealImage_mul_locSubring_subset P T s S n
-        (Set.mul_mem_mul (algebraMap_mem_locIdealImage P T s S hj) ha)
-    | zero => simp
-    | add y z _ _ hy hz =>
-      rw [mul_add, map_add]
-      exact add_mem (hy i hi) (hz i hi)
-    | smul c z _ hz =>
-      rw [Algebra.smul_def, ← mul_assoc,
-        IsScalarTower.algebraMap_apply P'.ringOfDefinition B S',
-        ← map_mul]
-      exact hz (i * c) (Ideal.mul_mem_right _ _ hi)
-  refine ⟨m, fun x hx b hb ↦ hn ?_⟩
+  refine ⟨m, fun x hx b hb ↦ hn (map_mul_mem_of_mem_span P' r N ?_
+    (locSubring_subset_span_image P P' T s S S' hx) b hb)⟩
+  intro z hz i hi
+  obtain ⟨a, ha, rfl⟩ := hz
+  rw [hrF, hrB]
+  obtain ⟨j, hj, hje⟩ := (P.mem_idealImage _).mp (hm ((P'.mem_idealImage _).mpr ⟨i, hi, rfl⟩))
+  rw [← hje]
   rw [mul_comm]
-  exact key b hb x (locSubring_subset_span_image P P' T s S S' hx)
+  exact locIdealImage_mul_locSubring_subset P T s S n
+    (Set.mul_mem_mul (algebraMap_mem_locIdealImage P T s S hj) ha)
 
 /-- A continuous linear retraction `σ : B → A` induces a continuous retraction of the rational
 localization `A⟨T/s⟩ → B⟨φ(T)/φ(s)⟩`. -/
@@ -169,16 +154,8 @@ private theorem exists_retraction_completionLocMap (P : PairOfDefinition A)
     exact isClosed_eq ((AddMonoidHom.continuous_completion _ hrc).comp hG) continuous_id
   | ih x =>
     rw [completionLocMap_coe, AddMonoidHom.completion_coe]
-    have hmap : ∀ (h : Submonoid.powers s ≤
-        (Submonoid.powers (algebraMap A B s)).comap (algebraMap A B)),
-        IsLocalization.map S' (algebraMap A B) h x = F x := by
-      intro h
-      exact RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers s)
-        (RingHom.ext fun a ↦ (IsLocalization.map_eq h a).trans
-          (IsLocalization.Away.map_eq _ _ _ _ a).symm)) x
-    rw [hmap]
     have hr₁ : r 1 = 1 := by simpa [hσ₁] using hrB 1
-    exact congrArg _ (by simpa [hr₁] using hrF x 1)
+    exact congrArg _ (show r (F x) = x by simpa [hr₁] using hrF x 1)
 
 end
 
