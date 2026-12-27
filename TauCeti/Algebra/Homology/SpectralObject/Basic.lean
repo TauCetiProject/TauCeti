@@ -96,6 +96,15 @@ lemma mono_H_map_twoδ₂Toδ₁_of_mono (n : ℤ) {i₀ i₁ j k : ι} (f₀ : 
   rw [Functor.map_id, Category.id_comp, hδ, zero_comp] at hnat
   exact (X.exact₁ f g fg hfg (n - 1) n).mono_g hnat
 
+/-- Projecting the target of the connecting morphism along the last face map
+restricts the lower interval to its final segment. -/
+@[reassoc]
+lemma δ_comp_H_map_twoδ₁Toδ₀ {i j k l : ι} (f : i ⟶ j) (g : j ⟶ k) (h : k ⟶ l)
+    (fg : i ⟶ k) (hfg : f ≫ g = fg) (n m : ℤ) (hn : n + 1 = m) :
+    X.δ fg h n m hn ≫ (X.H m).map (twoδ₁Toδ₀ f g fg hfg) = X.δ g h n m hn := by
+  simpa only [Functor.map_id, Category.id_comp] using
+    (X.δ_naturality fg h g h (twoδ₁Toδ₀ f g fg hfg) (𝟙 _) n m rfl hn).symm
+
 section
 
 variable {ι' : Type*} [Preorder ι'] (X' : SpectralObject C ι')
@@ -124,6 +133,14 @@ lemma mono_H_map_twoδ₂Toδ₁'_of_mono (n : ℤ) {j₀ j₁ j k : ι'} (h₀�
     (hjk : j ≤ k) (h : Mono ((X'.H n).map (twoδ₂Toδ₁' j₀ j k (h₀₁.trans h₁j) hjk))) :
     Mono ((X'.H n).map (twoδ₂Toδ₁' j₁ j k h₁j hjk)) :=
   X'.mono_H_map_twoδ₂Toδ₁_of_mono n (homOfLE h₀₁) _ _ _ _ _ rfl rfl rfl h
+
+/-- Variant of `δ_comp_H_map_twoδ₁Toδ₀` for preorders. -/
+@[reassoc]
+lemma δ_comp_H_map_twoδ₁Toδ₀' {i j k l : ι'} (hij : i ≤ j) (hjk : j ≤ k) (hkl : k ≤ l) :
+    X'.δ (homOfLE (hij.trans hjk)) (homOfLE hkl) n₀ n₁ hn₁ ≫
+        (X'.H n₁).map (twoδ₁Toδ₀' i j k hij hjk) =
+      X'.δ (homOfLE hjk) (homOfLE hkl) n₀ n₁ hn₁ :=
+  X'.δ_comp_H_map_twoδ₁Toδ₀ (homOfLE hij) (homOfLE hjk) (homOfLE hkl) _ rfl n₀ n₁ hn₁
 
 end
 
