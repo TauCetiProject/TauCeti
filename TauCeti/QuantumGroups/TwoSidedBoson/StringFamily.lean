@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Decomposition
 public import TauCeti.QuantumGroups.TwoSidedBoson.Lattice
-import TauCeti.RingTheory.Ideal.Operations.LinearMap
+import TauCeti.RingTheory.Ideal.Operations.SMul
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.FiniteOrder
 
 /-!

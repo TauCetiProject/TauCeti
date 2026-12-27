@@ -156,6 +156,7 @@ private theorem IsAdLocallyNilpotentOnKer.isPrimitive_of_removeRight_eq_sum
       rw [(removalFactor_eq_zero_iff h0 hp).1 hs] at hm
       have h1 := h.adString_eq_zero hp hm
       rw [adString_succ, smul_eq_zero] at h1
+      rw [LinearMap.sub_apply, mul_apply_eq_comp]
       refine h1.resolve_left (inv_ne_zero (quantumInteger_ne_zero ?_ (by omega)))
       exact isGenericQuantumParameter_iff_ne_zero_and_not_isOfFinOrder.2 ⟨h0, hp⟩
     · rw [map_zero]

@@ -53,7 +53,8 @@ theorem lower_iterate_succ {A L S : M →ₗ[R] M} {χ s : R}
     L (A^[n + 1] x) =
       ((∑ k ∈ range (n + 1), χ ^ k) * (1 - s ^ 2 * χ ^ n)) • A^[n] x := by
   have hSn (n : ℕ) : S (A^[n] x) = (χ ^ n * s) • A^[n] x := by
-    have h : S * A = χ • (A * S) := LinearMap.ext hSA
+    have h : S * A = χ • (A * S) :=
+      LinearMap.ext fun y => by simpa only [mul_apply_eq_comp, LinearMap.smul_apply] using hSA y
     simpa [pow_apply_eq_iterate, hS, smul_smul] using
       LinearMap.congr_fun (mul_pow_of_mul_eq_smul_mul h n) x
   induction n with

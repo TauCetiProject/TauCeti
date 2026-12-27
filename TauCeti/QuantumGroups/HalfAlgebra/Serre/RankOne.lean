@@ -80,11 +80,18 @@ theorem halfSerreRemove_halfSerreAd_iterate_succ {i : I} {s : K} {x : HalfSerre 
     halfSerreRemove D q hfac i ((halfSerreAd D q i)^[n + 1] x) =
       ((∑ k ∈ range (n + 1), cartanBraiding D q i i ^ k) *
         (1 - s ^ 2 * cartanBraiding D q i i ^ n)) • (halfSerreAd D q i)^[n] x := by
-  exact lower_iterate_succ (A := (halfSerreAd D q i).toLinearMap)
+  have h := lower_iterate_succ (A := (halfSerreAd D q i).toLinearMap)
     (L := (halfSerreRemove D q hfac i).toLinearMap)
-    (S := (halfSerreScale D q (cartanBraiding D q i)).toLinearMap)
-    (halfSerreRemove_halfSerreAd hfac i) (halfSerreScale_halfSerreAd _ i)
-    (by simp [hL]) hσ n
+    (S := (halfSerreScale D q (cartanBraiding D q i)).toLinearMap) (χ := cartanBraiding D q i i)
+    (s := s) (x := x)
+    (fun y => by
+      simpa only [AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap] using
+        halfSerreRemove_halfSerreAd hfac i y)
+    (fun y => by
+      simpa only [AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap] using
+        halfSerreScale_halfSerreAd _ i y)
+    (by simp [hL]) (by simpa using hσ) n
+  simpa only [AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap] using h
 
 /-- **The rank-one bound.** Let `t = qᵢ` not be a root of unity, let `Lᵢ x = 0` and
 `σᵢ x = t^m x`, and let `r` be maximal with `eᵢ^r x ≠ 0`. Then `m = -r`; in particular `m ≤ 0`. -/

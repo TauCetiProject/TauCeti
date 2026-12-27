@@ -200,8 +200,8 @@ theorem scale_removeLeft (hp : p ≠ 0) {m : ℤ} {x : V} (hS : M.scale x = p ^ 
 variable {M} in
 /-- If `p ≠ 0` and `x` has weight `m`, then `R x` has weight `m + 2`. -/
 theorem scale_removeRight (hp : p ≠ 0) {m : ℤ} {x : V} (hS : M.scale x = p ^ m • x) :
-    M.scale (M.removeRight x) = p ^ (m + 2) • M.removeRight x :=
-  scale_removeLeft (M := M.flip) hp hS
+    M.scale (M.removeRight x) = p ^ (m + 2) • M.removeRight x := by
+  simpa using scale_removeLeft (M := M.flip) hp (by simpa using hS)
 
 /-! ### Divided powers -/
 

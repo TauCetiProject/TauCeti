@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.TwoSidedBoson.Transition
 import Mathlib.RingTheory.Nakayama
-import TauCeti.RingTheory.Ideal.Operations.LinearMap
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Ideal.Operations.SMul
 
 /-!
@@ -93,8 +93,7 @@ variable {A M} {m : ℕ} {c : V}
 `s ≤ m`. -/
 theorem stringLattice_le_iff {n : ℕ} {N : Submodule A V} :
     stringLattice A M m c n ≤ N ↔ ∀ s ≤ m, M.stringVec c n s ∈ N := by
-  rw [stringLattice_def, Submodule.span_le, Set.image_subset_iff]
-  simp only [Set.subset_def, Set.mem_Iic, Set.mem_preimage, SetLike.mem_coe]
+  simp only [stringLattice_def, Submodule.span_image_le_iff, Set.mem_Iic]
 
 /-- The vector `l^(n-s) κ_s`, `s ≤ m`, is in the lattice. -/
 theorem stringVec_mem_stringLattice {n s : ℕ} (hs : s ≤ m) :
@@ -166,7 +165,6 @@ theorem sub_mem_span_adString (hFE : M.IsStringOperators F E)
       exact zero_mem _
   simpa only [Submodule.mem_comap, LinearMap.restrictScalars_apply, LinearMap.sub_apply,
     one_apply_eq_self, mul_apply_eq_comp] using h hx
-
 
 /-- Let `I` be an ideal in the Jacobson radical of `A`. If `L c = 0` and `x` is congruent to `κ_n`
 modulo `I Λ_n`, then `(1 - F E) x` is a unit multiple of `κ_n`. -/
