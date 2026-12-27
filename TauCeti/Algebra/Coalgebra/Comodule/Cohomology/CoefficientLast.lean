@@ -1,0 +1,169 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Coalgebra.Comodule.Cohomology.LongExactSequence
+public import TauCeti.Algebra.Coalgebra.Comodule.Hochschild.CoefficientLast
+
+/-!
+# Naturality of Hochschild cochains with the coefficients last
+
+Moving the coefficient module past the bialgebra factors gives a natural isomorphism of Hochschild
+cochain complexes. In the new coordinates a coefficient morphism acts on the last tensor factor.
+For a short exact sequence of comodules over a flat bialgebra, the isomorphism identifies the
+connecting maps from the two cochain conventions, with their original signs.
+
+See J. C. Jantzen, *Representations of Algebraic Groups*, Part I, §§4.14–4.16 for the
+Hochschild complex in coefficient-last coordinates.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti.Comodule.Cohomology
+
+universe u v w
+
+variable {R : Type u} [CommRing R] {H : Type v} [Ring H] [Bialgebra R H]
+
+variable (R H) in
+/-- Hochschild complexes with coefficients last, with maps given by conjugating the ordinary
+cochain maps by the tensor permutation. -/
+-- Expose the object computation so that the degreewise API can state the map on actual tensors.
+@[expose, implicit_reducible]
+noncomputable def coefficientLastComplexFunctor :
+    ComoduleCat.{u, v, max v w} R H ⥤ CochainComplex (ModuleCat.{max v w} R) ℕ :=
+  (cochainComplexFunctor.{u, v, w} R H).copyObj
+    (fun M ↦ hochschildCoefficientLastComplex.{u, v, max v w} R H M)
+    (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M)
+
+/-- The value of the coefficient-last complex functor at a comodule. -/
+@[simp]
+theorem coefficientLastComplexFunctor_obj (M : ComoduleCat.{u, v, max v w} R H) :
+    (coefficientLastComplexFunctor.{u, v, w} R H).obj M =
+      hochschildCoefficientLastComplex.{u, v, max v w} R H M :=
+  (rfl)
+
+variable (R H) in
+/-- The tensor permutation is a natural isomorphism between the two Hochschild complex
+conventions. -/
+noncomputable def cochainComplexFunctorIsoCoefficientLast :
+    cochainComplexFunctor.{u, v, w} R H ≅ coefficientLastComplexFunctor.{u, v, w} R H :=
+  (cochainComplexFunctor.{u, v, w} R H).isoCopyObj
+    (fun M ↦ hochschildCoefficientLastComplex.{u, v, max v w} R H M)
+    (fun M ↦ hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M)
+
+/-- The component of the natural comparison is the tensor permutation on complexes. -/
+@[simp]
+theorem cochainComplexFunctorIsoCoefficientLast_app (M : ComoduleCat.{u, v, max v w} R H) :
+    (cochainComplexFunctorIsoCoefficientLast R H).app M =
+      hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M :=
+  (rfl)
+
+/-- The coefficient-last complex functor is additive in the coefficient morphism. -/
+instance : (coefficientLastComplexFunctor.{u, v, w} R H).Additive :=
+  Functor.additive_of_iso (cochainComplexFunctorIsoCoefficientLast R H)
+
+variable {M N : ComoduleCat.{u, v, max v w} R H}
+
+private theorem cochainsMap_coefficientLastEquiv_symm_tmul (f : M ⟶ N) (n : ℕ)
+    (t : hochschildCochains.{u, v, v} R H H n) (m : M) :
+    cochainsMap.{u, v, w} f (n + 1)
+        ((hochschildCoefficientLastEquiv.{u, v, max v w} R H M (n + 1)).symm (t ⊗ₜ[R] m)) =
+      (hochschildCoefficientLastEquiv.{u, v, max v w} R H N (n + 1)).symm (t ⊗ₜ[R] f m) := by
+  induction n with
+  | zero =>
+    rw [hochschildCoefficientLastEquiv_one_symm_tmul R H M,
+      hochschildCoefficientLastEquiv_one_symm_tmul R H N, cochainsMap_succ_tmul,
+      cochainsMap_zero_apply]
+    rfl
+  | succ n ih =>
+    refine TensorProduct.inductionOn t (fun a h ↦ ?_) (fun a b ha hb ↦ ?_)
+    · rw [hochschildCoefficientLastEquiv_succ_succ_symm_tmul R H M,
+        hochschildCoefficientLastEquiv_succ_succ_symm_tmul R H N, cochainsMap_succ_tmul, ih]
+    · simpa only [TensorProduct.add_tmul, map_add] using congrArg₂ (· + ·) ha hb
+
+private theorem hom_coefficientLastComplexFunctor_map_f (f : M ⟶ N) (n : ℕ) :
+    (((coefficientLastComplexFunctor.{u, v, w} R H).map f).f n).hom =
+      (hochschildCoefficientLastEquiv.{u, v, max v w} R H N n).toLinearMap ∘ₗ
+        cochainsMap f n ∘ₗ
+          (hochschildCoefficientLastEquiv.{u, v, max v w} R H M n).symm.toLinearMap := by
+  dsimp only [coefficientLastComplexFunctor, Functor.copyObj]
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp,
+    ModuleCat.hom_comp, hom_cochainComplexFunctor_map_f]
+  -- The complex terms reduce to the cochain modules in the source and target of the maps.
+  erw [hochschildComplexIsoCoefficientLast_inv_f, hochschildComplexIsoCoefficientLast_hom_f,
+    ModuleCat.hom_ofHom, ModuleCat.hom_ofHom, LinearMap.comp_assoc]
+
+/-- In degree zero the induced cochain map is the coefficient morphism. -/
+@[simp]
+theorem coefficientLastComplexFunctor_map_f_zero (f : M ⟶ N) :
+    ((coefficientLastComplexFunctor.{u, v, w} R H).map f).f 0 = ModuleCat.ofHom f.toLinearMap := by
+  apply ModuleCat.hom_ext
+  rw [hom_coefficientLastComplexFunctor_map_f]
+  erw [ModuleCat.hom_ofHom]
+  ext m
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [hochschildCoefficientLastEquiv_zero_symm_apply R H M, cochainsMap_zero_apply,
+    hochschildCoefficientLastEquiv_zero_apply R H N]
+  rfl
+
+/-- In positive degree the induced cochain map applies the coefficient morphism on the last
+factor and leaves the tensor power of the bialgebra fixed. -/
+@[simp]
+theorem coefficientLastComplexFunctor_map_f_succ (f : M ⟶ N) (n : ℕ) :
+    ((coefficientLastComplexFunctor.{u, v, w} R H).map f).f (n + 1) =
+      ModuleCat.ofHom (f.toLinearMap.lTensor (hochschildCochains.{u, v, v} R H H n)) := by
+  apply ModuleCat.hom_ext
+  rw [hom_coefficientLastComplexFunctor_map_f]
+  erw [ModuleCat.hom_ofHom]
+  apply TensorProduct.ext'
+  intro t m
+  erw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.coe_toLinearMap, cochainsMap_coefficientLastEquiv_symm_tmul,
+    LinearEquiv.apply_symm_apply, LinearMap.lTensor_tmul]
+  rfl
+
+variable (R H) in
+/-- The two cochain conventions give naturally isomorphic cohomology functors. -/
+noncomputable def cohomologyFunctorIsoCoefficientLast (n : ℕ) :
+    cohomologyFunctor.{u, v, w} R H n ≅
+      coefficientLastComplexFunctor.{u, v, w} R H ⋙ HomologicalComplex.homologyFunctor _ _ n :=
+  Functor.isoWhiskerRight (cochainComplexFunctorIsoCoefficientLast R H) _
+
+/-- On cohomology, the comparison is the map induced by the tensor permutation of cochains. -/
+@[simp]
+theorem cohomologyFunctorIsoCoefficientLast_hom_app (n : ℕ)
+    (M : ComoduleCat.{u, v, max v w} R H) :
+    (cohomologyFunctorIsoCoefficientLast R H n).hom.app M =
+      HomologicalComplex.homologyMap
+        (hochschildComplexIsoCoefficientLast.{u, v, max v w} R H M).hom n :=
+  (rfl)
+
+variable [Module.Flat R H] {X : ShortComplex (ComoduleCat.{u, v, max v w} R H)}
+
+/-- A short exact coefficient sequence gives a short exact sequence of coefficient-last
+Hochschild complexes. -/
+theorem map_coefficientLastComplexFunctor_shortExact (hX : X.ShortExact) :
+    (X.map (coefficientLastComplexFunctor.{u, v, w} R H)).ShortExact :=
+  ShortComplex.shortExact_of_iso (X.mapNatIso (cochainComplexFunctorIsoCoefficientLast R H))
+    (map_cochainComplexFunctor_shortExact hX)
+
+/-- The cohomology comparison identifies the connecting maps of the two cochain conventions
+for the same short exact sequence of coefficients. -/
+theorem δ_comp_cohomologyFunctorIsoCoefficientLast_hom (hX : X.ShortExact) (i j : ℕ)
+    (hij : i + 1 = j) :
+    δ hX i j hij ≫ (cohomologyFunctorIsoCoefficientLast R H j).hom.app X.X₁ =
+      (cohomologyFunctorIsoCoefficientLast R H i).hom.app X.X₃ ≫
+        (map_coefficientLastComplexFunctor_shortExact hX).δ i j hij :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    (X.mapNatTrans (cochainComplexFunctorIsoCoefficientLast R H).hom)
+    (map_cochainComplexFunctor_shortExact hX)
+    (map_coefficientLastComplexFunctor_shortExact hX) i j hij
+
+end TauCeti.Comodule.Cohomology
