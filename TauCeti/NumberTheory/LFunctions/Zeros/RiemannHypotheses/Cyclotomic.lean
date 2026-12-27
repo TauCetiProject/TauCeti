@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses
 import TauCeti.Data.Nat.Factorial.Basic
-import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.Completed
 import TauCeti.NumberTheory.LFunctions.DedekindZeta.ZeroFree
 
@@ -16,9 +15,9 @@ import TauCeti.NumberTheory.LFunctions.DedekindZeta.ZeroFree
 
 The characters at a fixed level account for exactly the factors of the Dedekind
 zeta function of the full cyclotomic field. To test Dirichlet GRH it suffices to
-test an unbounded selection of factorial levels. More generally any family of
-levels eventually divisible by each positive integer works. There is also a
-pointwise criterion in which the successful levels may depend on the point.
+test an unbounded selection of factorial levels. More generally, the levels need
+only be eventually nonzero and eventually divisible by each positive integer.
+There is also a pointwise criterion in which the successful levels may depend on the point.
 -/
 
 public section
@@ -58,8 +57,9 @@ theorem _root_.Nat.dedekindERH_iff_forall_dirichletGRH_of_isCyclotomicExtension
 
 variable {ι : Type*} {l : Filter ι} [l.NeBot] {u : ι → ℕ}
 
-/-- The set of successful levels can be chosen separately at every point to the
-right of the line. No simultaneous zero-free half-plane is required as input. -/
+/-- Assume the levels are eventually nonzero and eventually divisible by each positive
+integer. The successful levels can be chosen separately at every point to the right of
+the line. No simultaneous zero-free half-plane is required as input. -/
 theorem grh_iff_forall_frequently_meromorphicOrderAt_dedekindZetaC_nonpos
     (hne : ∀ᶠ i in l, u i ≠ 0) (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) :
     GRH ↔ ∀ s : ℂ, 1 / 2 < s.re → ∃ᶠ i in l,
@@ -75,7 +75,8 @@ theorem grh_iff_forall_frequently_meromorphicOrderAt_dedekindZetaC_nonpos
     exact not_lt.mp fun hχ ↦ h s hs ⟨m, hm, χ, hp, hχ⟩
 
 /-- It suffices that ERH holds frequently in a family of cyclotomic fields whose
-levels are eventually divisible by every positive integer. No nesting is needed. -/
+levels are eventually nonzero and eventually divisible by each positive integer.
+The levels need not be nonzero everywhere, and no nesting is needed. -/
 theorem grh_iff_frequently_dedekindERH_cyclotomicField
     (hne : ∀ᶠ i in l, u i ≠ 0) (hu : ∀ m : ℕ, 0 < m → ∀ᶠ i in l, m ∣ u i) :
     GRH ↔ ∃ᶠ i in l, DedekindERH (CyclotomicField (u i) ℚ) := by
