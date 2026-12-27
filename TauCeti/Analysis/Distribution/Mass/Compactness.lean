@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.Basic
-public import TauCeti.Analysis.Distribution.Support
+public import TauCeti.Analysis.Distribution.Mass.Normal
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Analysis.Normed.Operator.Extend
 import Mathlib.Analysis.Normed.Module.WeakDual
@@ -31,9 +30,10 @@ confinement is needed for test-evaluation compactness: mass may escape to infini
 limit. Neither sequential compactness nor preservation of integer multiplicities is asserted here.
 
 Along an ultrafilter, currents with a common mass bound converge
-(`Distribution.exists_tendsto_ultrafilter_of_mass_le`). Convergence in mass implies weak convergence
-(`Distribution.tendsto_apply_of_tendsto_mass_sub`), and `Distribution.dsupport_subset_of_tendsto`
-bounds the support of a weak limit.
+(`Distribution.exists_tendsto_ultrafilter_of_mass_le`). Hence decompositions `Pᵢ = Rᵢ + ∂Sᵢ` with
+bounded masses pass to a normal weak limit of the `Pᵢ`, with bounds for the masses and the supports
+(`Distribution.IsNormal.exists_eq_add_comp_extDerivCLM_of_tendsto`, and
+`Distribution.IsNormal.exists_eq_comp_extDerivCLM_of_tendsto` for decompositions `Pᵢ = ∂Sᵢ`).
 
 ## References
 
@@ -118,37 +118,6 @@ theorem exists_tendsto_ultrafilter_of_mass_le {ι : Type*} (l : Ultrafilter ι)
       (l.map fun i ↦ ⇑(S i)) (hS.mono fun i hi ↦ ⟨S i, hi, rfl⟩)
   exact ⟨S', tendsto_pi_nhds.1 hS'⟩
 
-/-- Convergence in mass implies weak convergence. -/
-theorem tendsto_apply_of_tendsto_mass_sub {ι : Type*} {l : Filter ι}
-    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
-    (h : Filter.Tendsto (fun i ↦ mass (S' - S i)) l (𝓝 0)) (φ : 𝓓^{n}(Ω, F)) :
-    Filter.Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ)) := by
-  rw [tendsto_iff_eNorm_sub_tendsto_zero]
-  have hlim := ENNReal.Tendsto.mul_const h
-    (Or.inr (eNorm_ne_top (x := φ.toBoundedContinuousFunction)))
-  rw [zero_mul] at hlim
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun i ↦ ?_
-  rw [eNorm_sub_rev, ← _root_.sub_apply]
-  exact enorm_apply_le_mass_mul (S' - S i) φ
-
-/-- **The support of a weak limit**: if `Sᵢ φ → S φ` for every test `φ`, and the supports of the
-`Sᵢ` eventually lie in every thickening of a compact set `K`, then the support of `S` lies in `K`.
--/
-theorem dsupport_subset_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
-    {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ} {S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
-    (h : ∀ φ, Filter.Tendsto (fun i ↦ S i φ) l (𝓝 (S' φ))) {K : Set E} (hK : IsCompact K)
-    (hS : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ K) : dsupport S' ⊆ K := by
-  have hvan : IsVanishingOn S' Kᶜ := by
-    intro φ hφ
-    obtain ⟨δ, hδ, hδφ⟩ := hK.exists_thickening_subset_open (isClosed_tsupport φ).isOpen_compl
-      fun y hy hyφ ↦ hφ hyφ hy
-    refine tendsto_nhds_unique (h φ) (tendsto_const_nhds.congr' ((hS δ hδ).mono fun i hi ↦ ?_))
-    exact (map_eq_zero_of_disjoint_dsupport (S i)
-      (disjoint_left.2 fun x hx hxS ↦ hδφ (hi hxS) hx)).symm
-  have h := (hvan.disjoint_dsupport hK.isClosed.isOpen_compl).subset_compl_left
-  rwa [compl_compl] at h
-
 /-- The evaluation functions of real continuous linear functionals with mass at most
 `C` and distributional support in a closed set `K` form a compact set in the product
 topology. The closed set `K` need not be compact. -/
@@ -232,5 +201,71 @@ theorem exists_mapClusterPt_of_mass_le_of_comp_extDerivCLM_eq_zero {k : ℕ} {ι
     (isCompact_image_coe_mass_le_comp_extDerivCLM_eq_zero k C).exists_mapClusterPt (f := f)
       (Filter.tendsto_principal.2 (hT.and hdT |>.mono fun i hi ↦ ⟨T i, hi, rfl⟩))
   exact ⟨T₀, hT₀, hdT₀, h⟩
+
+/-- A weak limit along an ultrafilter finer than `l`, for functionals whose masses have a finite
+upper limit along `l`, with the bounds for its mass and its support. -/
+private theorem exists_tendsto_ultrafilter_dsupport_subset {ι : Type*} {l : Filter ι}
+    (u : Ultrafilter ι) (hu : (u : Filter ι) ≤ l) {S : ι → 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
+    (hS : Filter.limsup (fun i ↦ mass (S i)) l ≠ ⊤) {Z : Set E} (hZ : IsClosed Z)
+    (hSZ : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ Z) :
+    ∃ S' : 𝓓^{n}(Ω, F) →L[ℝ] ℝ, (∀ φ, Filter.Tendsto (fun i ↦ S i φ) u (𝓝 (S' φ))) ∧
+      dsupport S' ⊆ Z ∧ mass S' ≤ Filter.limsup (fun i ↦ mass (S i)) l := by
+  obtain ⟨C, hC, hCtop⟩ := exists_between hS.lt_top
+  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le u hCtop.ne
+    (hu ((Filter.eventually_lt_of_limsup_lt hC).mono fun _ h ↦ h.le))
+  exact ⟨S', hS', dsupport_subset_of_tendsto hS' hZ fun δ hδ ↦ hu (hSZ δ hδ),
+    (mass_le_liminf (fs := fun i ↦ ⇑(S i)) hS').trans
+      (le_trans Filter.liminf_le_limsup (Filter.limsup_le_limsup_of_le hu))⟩
+
+/-- **Decompositions `P = R + ∂S` pass to weak limits**: let `Pᵢ → P'` on each test form, with `P'`
+normal, and let `Pᵢ = Rᵢ + ∂Sᵢ` eventually. If the masses of the `Rᵢ` and of the `Sᵢ` have finite
+upper limits, and their supports eventually lie in every thickening of a closed set `Z`, then
+`P' = R' + ∂S'` for normal currents `R'` and `S'` supported in `Z`, with masses at most these upper
+limits. -/
+theorem IsNormal.exists_eq_add_comp_extDerivCLM_of_tendsto {k : ℕ} {ι : Type*} {l : Filter ι}
+    [l.NeBot] {P : ι → 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {P' : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
+    (hP' : IsNormal P') (hP : ∀ ω, Filter.Tendsto (fun i ↦ P i ω) l (𝓝 (P' ω)))
+    {R : ι → 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {S : ι → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
+    (heq : ∀ᶠ i in l, P i = R i + S i ∘L TestFunction.extDerivCLM)
+    (hR : Filter.limsup (fun i ↦ mass (R i)) l ≠ ⊤)
+    (hS : Filter.limsup (fun i ↦ mass (S i)) l ≠ ⊤) {Z : Set E} (hZ : IsClosed Z)
+    (hRZ : ∀ δ > 0, ∀ᶠ i in l, dsupport (R i) ⊆ Metric.thickening δ Z)
+    (hSZ : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ Z) :
+    ∃ (R' : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (S' : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ),
+      IsNormal R' ∧ IsNormal S' ∧ dsupport R' ⊆ Z ∧ dsupport S' ⊆ Z ∧
+        P' = R' + S' ∘L TestFunction.extDerivCLM ∧
+        mass R' ≤ Filter.limsup (fun i ↦ mass (R i)) l ∧
+        mass S' ≤ Filter.limsup (fun i ↦ mass (S i)) l := by
+  have hu : (Ultrafilter.of l : Filter ι) ≤ l := Ultrafilter.of_le l
+  obtain ⟨R', hR', hR'Z, hmR⟩ := exists_tendsto_ultrafilter_dsupport_subset _ hu hR hZ hRZ
+  obtain ⟨S', hS', hS'Z, hmS⟩ := exists_tendsto_ultrafilter_dsupport_subset _ hu hS hZ hSZ
+  have heq' : P' = R' + S' ∘L TestFunction.extDerivCLM := by
+    ext ω
+    refine tendsto_nhds_unique ((hP ω).mono_left hu)
+      (((hR' ω).add (hS' (TestFunction.extDerivCLM ω))).congr'
+        ((heq.filter_mono hu).mono fun i hi ↦ ?_))
+    simp [hi]
+  obtain ⟨hRn, hSn⟩ := hP'.isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
+    (ne_top_of_le_ne_top hR hmR) (ne_top_of_le_ne_top hS hmS) heq'
+  exact ⟨R', S', hRn, hSn, hR'Z, hS'Z, heq', hmR, hmS⟩
+
+/-- **Fillings pass to weak limits**: let `Pᵢ → P'` on each test form, with `P'` normal, and let
+`Pᵢ = ∂Sᵢ` eventually. If the masses of the `Sᵢ` have a finite upper limit, and their supports
+eventually lie in every thickening of a closed set `Z`, then `P' = ∂S'` for a normal current `S'`
+supported in `Z`, with mass at most this upper limit. -/
+theorem IsNormal.exists_eq_comp_extDerivCLM_of_tendsto {k : ℕ} {ι : Type*} {l : Filter ι}
+    [l.NeBot] {P : ι → 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {P' : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
+    (hP' : IsNormal P') (hP : ∀ ω, Filter.Tendsto (fun i ↦ P i ω) l (𝓝 (P' ω)))
+    {S : ι → 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
+    (heq : ∀ᶠ i in l, P i = S i ∘L TestFunction.extDerivCLM)
+    (hS : Filter.limsup (fun i ↦ mass (S i)) l ≠ ⊤) {Z : Set E} (hZ : IsClosed Z)
+    (hSZ : ∀ δ > 0, ∀ᶠ i in l, dsupport (S i) ⊆ Metric.thickening δ Z) :
+    ∃ S' : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ, IsNormal S' ∧ dsupport S' ⊆ Z ∧
+      P' = S' ∘L TestFunction.extDerivCLM ∧ mass S' ≤ Filter.limsup (fun i ↦ mass (S i)) l := by
+  obtain ⟨R', S', -, hSn, -, hS'Z, heq', hmR, hmS⟩ :=
+    hP'.exists_eq_add_comp_extDerivCLM_of_tendsto hP (R := fun _ ↦ 0)
+      (heq.mono fun i hi ↦ by rw [hi, zero_add]) (by simp) hS hZ (by simp) hSZ
+  have hR' : R' = 0 := DFunLike.coe_injective ((mass_eq_zero_iff R').1 (by simpa using hmR))
+  exact ⟨S', hSn, hS'Z, by rw [heq', hR', zero_add], hmS⟩
 
 end Distribution

@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Convex.Segment.Union
+import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Distribution.Flat.Pushforward
 import TauCeti.Analysis.Distribution.Mass.Compactness
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
@@ -101,7 +102,7 @@ private theorem exists_lintegral_le_and_limsup_lintegral_le [MeasurableSpace E] 
   have hD (j : ℕ) (x : E) (hx : x ∈ K) : ‖gs j x - fs j x‖ₑ ≤ D := by
     have h : gs j x - fs j x = (gs j x - g x) - (fs j x - f x) + (g x - f x) := by abel
     have hb : ‖g x - f x‖ ≤ B := hB x hx
-    rw [← ofReal_norm, h]
+    rw [← ofReal_norm, h, ENNReal.ofNNReal_toNNReal]
     refine ENNReal.ofReal_le_ofReal ?_
     linarith [norm_add_le ((gs j x - g x) - (fs j x - f x)) (g x - f x),
       norm_sub_le (gs j x - g x) (fs j x - f x), hb, hfs1 j x hx, hgs1 j x hx]
@@ -182,42 +183,26 @@ theorem exists_lipschitzPushforward_sub_eq_add_comp_extDerivCLM [MeasurableSpace
     hgsg hfsM hgsM hfs1 hgs1 hfsρ hgsρ k
   obtain ⟨C', hC', hSC, hSlim⟩ := exists_lintegral_le_and_limsup_lintegral_le
     hT.mass_ne_top hKc subset_rfl hfc hgc hfs hgs hfsf hgsg hfsM hgsM hfs1 hgs1 hfsρ hgsρ (k + 1)
-  -- The homotopy currents of the approximations, and their limits along an ultrafilter.
+  -- The homotopy currents of the approximations.
   choose R S _ _ hRs hSs heq hR hS using fun j ↦
     ContinuousLinearMap.exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM_lintegral
       (Ω' := Ω') (hf := (hfs j).contDiffOn) (hg := (hgs j).contDiffOn) T hT hχ
-  let l : Ultrafilter ℕ := Ultrafilter.of atTop
-  have hl : (l : Filter ℕ) ≤ atTop := Ultrafilter.of_le _
-  replace hRC (j : ℕ) := (hR j).trans (hRC j)
-  replace hSC (j : ℕ) := (hS j).trans (hSC j)
-  obtain ⟨R', hR'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC (.of_forall hRC)
-  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC' (.of_forall hSC)
-  have hZ := hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc
-  have hmR : mass R' ≤ liminf (fun j ↦ mass (R j)) l := mass_le_liminf (fs := fun j ↦ ⇑(R j)) hR'
-  have hmS : mass S' ≤ liminf (fun j ↦ mass (S j)) l := mass_le_liminf (fs := fun j ↦ ⇑(S j)) hS'
-  have heq' : (lipschitzPushforward T g - lipschitzPushforward T f :
-      𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) = R' + S' ∘L extDerivCLM := by
-    ext ω
-    refine tendsto_nhds_unique (((tendsto_lipschitzPushforward hT hχ
-      (fun j ↦ (hgs j).contDiffOn) hgsg hgsM ω).sub (tendsto_lipschitzPushforward hT hχ
-        (fun j ↦ (hfs j).contDiffOn) hfsf hfsM ω)).mono_left hl)
-      (((hR' ω).add (hS' (extDerivCLM ω))).congr fun j ↦ ?_)
-    simpa using congr($(heq j) ω).symm
-  obtain ⟨hR'n, hS'n⟩ := (isNormal_lipschitzPushforward_sub (Ω' := Ω') hT hKc hKΩ
-    (fun x hx ↦ ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩)
-    fun x hx ↦ ⟨ρ x + 1, hg x hx _ (lt_add_one _)⟩).isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
-    (ne_top_of_le_ne_top hC (hmR.trans (liminf_le_of_frequently_le' (.of_forall hRC))))
-    (ne_top_of_le_ne_top hC' (hmS.trans (liminf_le_of_frequently_le' (.of_forall hSC)))) heq'
-  refine ⟨R', S', hR'n, hS'n, dsupport_subset_of_tendsto hR' hZ fun δ hδ ↦ ?_,
-    dsupport_subset_of_tendsto hS' hZ fun δ hδ ↦ ?_, heq', hmR.trans ?_, hmS.trans ?_⟩
-  · exact ((hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).filter_mono hl).mono
-      fun j hj ↦ (hRs j).trans hj
-  · exact ((hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).filter_mono hl).mono
-      fun j hj ↦ (hSs j).trans hj
-  · exact (liminf_le_liminf (.of_forall hR)).trans
-      (le_trans liminf_le_limsup ((limsup_le_limsup_of_le hl).trans hRlim))
-  · exact (liminf_le_liminf (.of_forall hS)).trans
-      (le_trans liminf_le_limsup ((limsup_le_limsup_of_le hl).trans hSlim))
+  have hZ {δ : ℝ} (hδ : 0 < δ) := hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ
+  obtain ⟨R', S', hR'n, hS'n, hR'Z, hS'Z, heq', hmR, hmS⟩ :=
+    (isNormal_lipschitzPushforward_sub (Ω' := Ω') hT hKc hKΩ
+      (fun x hx ↦ ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩)
+      fun x hx ↦ ⟨ρ x + 1, hg x hx _ (lt_add_one _)⟩).exists_eq_add_comp_extDerivCLM_of_tendsto
+      (fun ω ↦ (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hgs j).contDiffOn) hgsg hgsM ω).sub
+        (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hfs j).contDiffOn) hfsf hfsM ω))
+      (.of_forall heq)
+      (ne_top_of_le_ne_top hC (limsup_le_of_le (h := .of_forall fun j ↦ (hR j).trans (hRC j))))
+      (ne_top_of_le_ne_top hC' (limsup_le_of_le (h := .of_forall fun j ↦ (hS j).trans (hSC j))))
+      (hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc).isClosed
+      (fun δ hδ ↦ (hZ hδ).mono fun j hj ↦ (hRs j).trans hj)
+      fun δ hδ ↦ (hZ hδ).mono fun j hj ↦ (hSs j).trans hj
+  exact ⟨R', S', hR'n, hS'n, hR'Z, hS'Z, heq',
+    hmR.trans ((limsup_le_limsup (.of_forall hR)).trans hRlim),
+    hmS.trans ((limsup_le_limsup (.of_forall hS)).trans hSlim)⟩
 
 /-- **The homotopy decomposition of Lipschitz pushforwards of `0`-currents**: let `T` be a
 `0`-current, and let `f` and `g` be Lipschitz near every point of the support. Then `g_# T - f_# T =
@@ -254,28 +239,15 @@ theorem exists_lipschitzPushforward_sub_finZero_eq_comp_extDerivCLM [MeasurableS
   choose S _ hSs heq hS using fun j ↦
     ContinuousLinearMap.exists_comp_cutoffPullbackCLM_sub_finZero_eq_comp_extDerivCLM_lintegral
       (Ω' := Ω') (hf := (hfs j).contDiffOn) (hg := (hgs j).contDiffOn) T hT hχ
-  let l : Ultrafilter ℕ := Ultrafilter.of atTop
-  have hl : (l : Filter ℕ) ≤ atTop := Ultrafilter.of_le _
-  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hC
-    (Eventually.of_forall fun j ↦ (hS j).trans (hSC j))
-  have hmS : mass S' ≤ liminf (fun j ↦ mass (S j)) l := mass_le_liminf (fs := fun j ↦ ⇑(S j)) hS'
-  have heq' : (lipschitzPushforward T g - lipschitzPushforward T f :
-      𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ) = S' ∘L extDerivCLM := by
-    ext ω
-    refine tendsto_nhds_unique (((tendsto_lipschitzPushforward hT hχ
-      (fun j ↦ (hgs j).contDiffOn) hgsg hgsM ω).sub (tendsto_lipschitzPushforward hT hχ
-        (fun j ↦ (hfs j).contDiffOn) hfsf hfsM ω)).mono_left hl)
-      ((hS' (extDerivCLM ω)).congr fun j ↦ ?_)
-    simpa using congr($(heq j) ω).symm
-  refine ⟨S', isNormal_succ_iff.2 ⟨?_, ?_⟩, dsupport_subset_of_tendsto hS'
-    (hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc) fun δ hδ ↦ ?_, heq', hmS.trans ?_⟩
-  · exact ne_top_of_le_ne_top hC (hmS.trans (liminf_le_of_frequently_le'
-      (Frequently.of_forall fun j ↦ (hS j).trans (hSC j))))
-  · rw [← heq']
-    exact (isNormal_lipschitzPushforward_sub hT hKc hKΩ hf hg).mass_ne_top
-  · exact ((hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).filter_mono hl).mono
-      fun j hj ↦ (hSs j).trans hj
-  · exact (liminf_le_liminf (.of_forall hS)).trans
-      (le_trans liminf_le_limsup ((limsup_le_limsup_of_le hl).trans hSlim))
+  obtain ⟨S', hS'n, hS'Z, heq', hmS⟩ :=
+    (isNormal_lipschitzPushforward_sub (Ω' := Ω') hT hKc hKΩ hf
+      hg).exists_eq_comp_extDerivCLM_of_tendsto
+      (fun ω ↦ (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hgs j).contDiffOn) hgsg hgsM ω).sub
+        (tendsto_lipschitzPushforward hT hχ (fun j ↦ (hfs j).contDiffOn) hfsf hfsM ω))
+      (.of_forall heq)
+      (ne_top_of_le_ne_top hC (limsup_le_of_le (h := .of_forall fun j ↦ (hS j).trans (hSC j))))
+      (hKc.biUnion_segment_of_continuousOn (𝕜 := ℝ) hfc hgc).isClosed fun δ hδ ↦
+        (hfsf.eventually_biUnion_segment_subset_thickening hgsg hδ).mono fun j hj ↦ (hSs j).trans hj
+  exact ⟨S', hS'n, hS'Z, heq', hmS.trans ((limsup_le_limsup (.of_forall hS)).trans hSlim)⟩
 
 end Distribution

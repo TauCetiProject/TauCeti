@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
-import TauCeti.Analysis.Distribution.Flat.LipschitzHomotopy
+public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
+import TauCeti.Analysis.Distribution.Flat.Lipschitz.Homotopy
+import TauCeti.Analysis.Distribution.Flat.Lipschitz.Localization
 import TauCeti.Analysis.Distribution.Mass.Compactness
-import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.MeasureTheory.Integral.Lebesgue.Sublevel
 import TauCeti.Topology.MetricSpace.Lipschitz.Compact
 
 /-!
@@ -27,13 +28,11 @@ closed set `B` have pushforwards whose difference has mass at most the integral 
 of their Lipschitz constants over `B`
 (`Distribution.mass_lipschitzPushforward_sub_le_setLIntegral`). So the pushforwards `fₘ# T` form a
 Cauchy family for the mass as `m → 0`, and their limit is `Distribution.singularPushforward T fs`.
-It does not depend on the truncations (`Distribution.IsLipschitzTruncation.singularPushforward_eq`).
+Two families of truncations of `f` with the same `u` and `σ` have the same limit
+(`Distribution.IsLipschitzTruncation.singularPushforward_eq`).
 
 ## Main results
 
-* `Distribution.IsNormal.exists_eq_add_dsupport_subset`: a normal current with compact support is
-  the sum of a normal current supported off a closed set `B` and one whose mass measure is carried
-  by a small neighbourhood of `B`.
 * `Distribution.IsLipschitzTruncation.mass_singularPushforward_sub_le`: the rate of convergence in
   mass, `M(f_# T - fₘ# T) ≤ 2 ∫_{u ≤ m} σ ^ k d‖T‖`.
 * `Distribution.IsLipschitzTruncation.mass_singularPushforward_le`: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`.
@@ -43,6 +42,8 @@ It does not depend on the truncations (`Distribution.IsLipschitzTruncation.singu
   `∂ (f_# T) = f_# (∂ T)`.
 * `Distribution.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
   lies in the closure of the image of the part of the support of `T` off the bad set.
+* `Distribution.singularPushforward_zero`, `Distribution.singularPushforward_smul`,
+  `Distribution.IsLipschitzTruncation.singularPushforward_add`: linearity in the current.
 * `Distribution.IsLipschitzTruncation.exists_singularPushforward_sub_eq_add_comp_extDerivCLM`: the
   homotopy decomposition `f_# T - g_# T = R + ∂ S` for a Lipschitz map `g`, with mass bounds.
 
@@ -64,200 +65,8 @@ namespace Distribution
 
 variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {Ω' : Opens E'} {k : ℕ} {B : Set E}
-
-section Localization
-
-variable {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
-
-/-- **Cutting a normal current near a closed set**: let `T` be a normal current whose support is a
-compact subset of `Ω`, `B` a closed set and `h` a bounded function. Then `T = T₁ + T₂` with `T₁` and
-`T₂` normal, `T₂` supported in the support of `T` off `B`, and the integral of `h` against the mass
-measure of `T₁` at most its integral over `B` against the mass measure of `T`, up to a given error.
--/
-theorem IsNormal.exists_eq_add_dsupport_subset (hT : IsNormal T) (hKc : IsCompact (dsupport T))
-    (hKΩ : dsupport T ⊆ Ω) (hB : IsClosed B) {h : Ω → ℝ≥0∞} {C : ℝ≥0} (hC : ∀ x, h x ≤ C)
-    {δ : ℝ≥0∞} (hδ : δ ≠ 0) :
-    ∃ T₁ T₂ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, T = T₁ + T₂ ∧ IsNormal T₁ ∧ IsNormal T₂ ∧
-      dsupport T₁ ⊆ dsupport T ∧ dsupport T₂ ⊆ dsupport T \ B ∧
-      ∫⁻ x, h x ∂massMeasure T₁ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ := by
-  have hTf := hT.isLocallyNormal.hasLocallyFiniteMass
-  have hfin : IsFiniteMeasure (massMeasure T) :=
-    ⟨by rw [massMeasure_univ hTf]; exact hT.mass_ne_top.lt_top⟩
-  have hhfin : ∫⁻ x, h x ∂massMeasure T ≠ ⊤ :=
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top hT.mass_ne_top)
-      (lintegral_massMeasure_le_mul_mass hTf hC)
-  have hνfin : IsFiniteMeasure ((massMeasure T).withDensity h) := isFiniteMeasure_withDensity hhfin
-  -- An open neighbourhood `W` of `B` on which the integral of `h` is almost that over `B`.
-  obtain ⟨W₀, hBW, hW₀, hW⟩ := ((↑) ⁻¹' B : Set Ω).exists_isOpen_lt_add
-    (measure_ne_top ((massMeasure T).withDensity h) _) hδ
-  rw [withDensity_apply _ hW₀.measurableSet,
-    withDensity_apply _ (hB.preimage continuous_subtypeVal).measurableSet] at hW
-  obtain ⟨W, hWo, rfl⟩ := isOpen_induced_iff.1 hW₀
-  -- Cut off with a test function equal to one near `B` on the support, and supported in `W`.
-  obtain ⟨χ, hχ01, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (Ω := Ω) (n := ⊤)
-    (hKc.inter_right hB) (hWo.mem_nhdsSet.2 fun x hx ↦ hBW (a := ⟨x, hKΩ hx.1⟩) hx.2)
-    (inter_subset_left.trans hKΩ)
-  have hχd : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ 1 - χ x := contDiff_const.sub χ.contDiff
-  set T₁ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ := T ∘L TestFunction.smulLeftCLM _ _ _ ⇑χ
-  have hT₁ : IsNormal T₁ := hT.isLocallyNormal.isNormal_comp_smulLeftCLM χ
-  have hT₂ : T - T₁ = T ∘L TestFunction.smulLeftCLM _ _ _ (fun x ↦ 1 - χ x) := by
-    ext ω
-    rw [_root_.sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub]
-    congr 1
-    ext x : 1
-    rw [_root_.sub_apply, TestFunction.smulLeftCLM_apply_apply χ.contDiff,
-      TestFunction.smulLeftCLM_apply_apply hχd, sub_smul, one_smul]
-  refine ⟨T₁, T - T₁, (add_sub_cancel _ _).symm, hT₁, hT.sub hT₁,
-    (dsupport_comp_smulLeftCLM_subset T _).trans inter_subset_right, ?_, ?_⟩
-  · rw [hT₂]
-    intro x hx
-    obtain ⟨hx1, hxT⟩ := dsupport_comp_smulLeftCLM_subset T _ hx
-    refine ⟨hxT, fun hxB ↦ (notMem_tsupport_iff_eventuallyEq.2 ?_) hx1⟩
-    have hev : ∀ᶠ y in 𝓝 x, χ y = 1 := mem_nhdsSet_iff_forall.1 hχ1 x ⟨hxT, hxB⟩
-    exact hev.mono fun y hy ↦ by simp [hy]
-  · have hle : massMeasure T₁ ≤ (massMeasure T).restrict ((↑) ⁻¹' W) := by
-      refine massMeasure_le_of_enorm_apply_le _ fun φ ↦ ?_
-      rw [ContinuousLinearMap.comp_apply, ← lintegral_indicator hW₀.measurableSet]
-      refine (enorm_apply_le_lintegral_massMeasure hTf _).trans (lintegral_mono fun x ↦ ?_)
-      rw [TestFunction.smulLeftCLM_apply_apply χ.contDiff, eNorm_smul]
-      by_cases hx : (x : E) ∈ W
-      · rw [indicator_of_mem (show x ∈ ((↑) ⁻¹' W : Set Ω) from hx)]
-        refine mul_le_of_le_one_left' ?_
-        rw [← ofReal_norm, Real.norm_of_nonneg (hχ01 x).1]
-        exact ENNReal.ofReal_le_one.2 (hχ01 x).2
-      · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (hχW h)]
-    exact (lintegral_mono' hle le_rfl).trans hW.le
-
-variable [FiniteDimensional ℝ E'] [CompleteSpace F] {f g : E → E'} {ρ σ : E → ℝ≥0}
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] in
-/-- Local Lipschitz constants may be capped by a Lipschitz constant near the whole set. -/
-private theorem local_lipschitz_min {K U : Set E} {L : ℝ≥0} (hfU : LipschitzOnWith L f U)
-    (hU : U ∈ 𝓝ˢ K) (hf : ∀ x ∈ K, ∀ M : ℝ≥0, ρ x < M → ∃ V ∈ 𝓝 x, LipschitzOnWith M f V) :
-    ∀ x ∈ K, ∀ M : ℝ≥0, min (ρ x) L < M → ∃ V ∈ 𝓝 x, LipschitzOnWith M f V := fun x hx M hM ↦ by
-  rcases min_lt_iff.1 hM with h | h
-  · exact hf x hx M h
-  · exact ⟨U, mem_nhdsSet_iff_forall.1 hU x hx, hfU.weaken h.le⟩
-
-/-- **Two Lipschitz pushforwards along maps which agree off a closed set**: let `ρ` and `σ` be such
-that, for every `x` in the support of `T`, every `L > ρ x` is a Lipschitz constant of `f` near `x`
-and every `L > σ x` is one of `g`. If `f = g` on the support of `T` off the closed set `B`, then
-`M(f_# T - g_# T) ≤ ∫_B (ρ ^ k + σ ^ k) d‖T‖`. No measurability of `ρ` and `σ` is assumed. -/
-theorem mass_lipschitzPushforward_sub_le_setLIntegral
-    (hf : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V)
-    (hg : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, σ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L g V)
-    (hB : IsClosed B) (hfg : EqOn f g (dsupport T \ B)) :
-    mass (lipschitzPushforward T f - lipschitzPushforward T g :
-        𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
-      ∫⁻ x in (↑) ⁻¹' B, ((ρ x : ℝ≥0∞) ^ k + (σ x : ℝ≥0∞) ^ k) ∂massMeasure T := by
-  -- The pushforwards are zero unless `T` is normal with compact support in `Ω`.
-  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
-  swap
-  · simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
-  obtain ⟨hT, hKc, hKΩ⟩ := hTK
-  obtain ⟨M, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-    ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
-  obtain ⟨M', U', hU', hgU'⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-    ⟨σ x + 1, hg x hx _ (lt_add_one _)⟩
-  let h (x : Ω) : ℝ≥0∞ := (min (ρ x) M : ℝ≥0) ^ k + (min (σ x) M' : ℝ≥0) ^ k
-  have hh (x : Ω) : h x ≤ ((M ^ k + M' ^ k : ℝ≥0) : ℝ≥0∞) := by
-    push_cast
-    dsimp only [h]
-    gcongr <;> exact min_le_right _ _
-  refine ENNReal.le_of_forall_pos_le_add fun δ hδ _ ↦ ?_
-  obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ :=
-    hT.exists_eq_add_dsupport_subset hKc hKΩ hB hh (ENNReal.coe_ne_zero.2 hδ.ne')
-  have hs₂' := hs₂.trans sdiff_subset
-  have hc₁ := hKc.of_isClosed_subset isClosed_dsupport hs₁
-  have hc₂ := hKc.of_isClosed_subset isClosed_dsupport hs₂'
-  -- The two pushforwards of the part of `T` supported off `B` agree.
-  have hsub : (lipschitzPushforward T f - lipschitzPushforward T g :
-      𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
-        lipschitzPushforward T₁ f - lipschitzPushforward T₁ g := by
-    rw [hTT, lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hfU
-        (nhdsSet_mono hs₁ hU) (nhdsSet_mono hs₂' hU),
-      lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hgU'
-        (nhdsSet_mono hs₁ hU') (nhdsSet_mono hs₂' hU'),
-      lipschitzPushforward_congr fun x hx ↦ hfg (hs₂ hx)]
-    abel
-  rw [hsub]
-  calc mass (lipschitzPushforward T₁ f - lipschitzPushforward T₁ g :
-        𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
-      ≤ ∫⁻ x, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T₁ +
-          ∫⁻ x, (min (σ x) M' : ℝ≥0) ^ k ∂massMeasure T₁ :=
-        mass_sub_le.trans (add_le_add
-          (mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (ρ x) M)
-            fun x hx ↦ local_lipschitz_min hfU hU hf x (hs₁ hx))
-          (mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (σ x) M')
-            fun x hx ↦ local_lipschitz_min hgU' hU' hg x (hs₁ hx)))
-    _ ≤ ∫⁻ x, h x ∂massMeasure T₁ := le_lintegral_add _ _
-    _ ≤ ∫⁻ x in (↑) ⁻¹' B, h x ∂massMeasure T + δ := hle
-    _ ≤ _ := by
-        refine add_le_add_left (lintegral_mono fun x ↦ ?_) _
-        dsimp only [h]
-        gcongr
-        exacts [min_le_left _ _, min_le_left _ _]
-
-/-- **The localized mass bound for a Lipschitz pushforward**: let `ρ` be such that, for every `x` in
-the support of `T`, every `L > ρ x` is a Lipschitz constant of `f` near `x`. If `f` maps the support
-of `T` off the closed set `B` outside the support of the test form `ω`, then
-`|f_# T (ω)| ≤ (∫_B ρ ^ k d‖T‖) sup ‖ω‖`. -/
-theorem enorm_lipschitzPushforward_apply_le_setLIntegral
-    (hf : ∀ x ∈ dsupport T, ∀ L : ℝ≥0, ρ x < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f V)
-    (hB : IsClosed B) {ω : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F)}
-    (hω : ∀ x ∈ dsupport T \ B, f x ∉ tsupport ω) :
-    ‖lipschitzPushforward T f ω‖ₑ ≤
-      (∫⁻ x in (↑) ⁻¹' B, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T) *
-        ‖ω.toBoundedContinuousFunction‖ₑ := by
-  by_cases hTK : IsNormal T ∧ IsCompact (dsupport T) ∧ dsupport T ⊆ Ω
-  swap
-  · simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset hTK]
-  obtain ⟨hT, hKc, hKΩ⟩ := hTK
-  obtain ⟨M, U, hU, hfU⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith fun x hx ↦
-    ⟨ρ x + 1, hf x hx _ (lt_add_one _)⟩
-  -- It suffices to prove the bound with an error `δ` in the integral.
-  have hlim : Tendsto (fun δ : ℝ≥0 ↦ (∫⁻ x in (↑) ⁻¹' B, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T + δ) *
-      ‖ω.toBoundedContinuousFunction‖ₑ) (𝓝[>] 0)
-        (𝓝 ((∫⁻ x in (↑) ⁻¹' B, (ρ x : ℝ≥0∞) ^ k ∂massMeasure T) *
-          ‖ω.toBoundedContinuousFunction‖ₑ)) := by
-    refine ENNReal.Tendsto.mul_const ?_ (Or.inr eNorm_ne_top)
-    refine ((continuous_const.add ENNReal.continuous_coe).tendsto' 0 _ ?_).mono_left
-      nhdsWithin_le_nhds
-    simp
-  refine ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun δ (hδ : 0 < δ) ↦ ?_)
-  obtain ⟨T₁, T₂, hTT, hT₁, hT₂, hs₁, hs₂, hle⟩ :=
-    hT.exists_eq_add_dsupport_subset hKc hKΩ hB (h := fun x ↦ (min (ρ x) M : ℝ≥0) ^ k)
-      (C := M ^ k) (fun x ↦ by push_cast; gcongr; exact min_le_right _ _)
-      (ENNReal.coe_ne_zero.2 hδ.ne')
-  have hs₂' := hs₂.trans sdiff_subset
-  have hc₁ := hKc.of_isClosed_subset isClosed_dsupport hs₁
-  have hc₂ := hKc.of_isClosed_subset isClosed_dsupport hs₂'
-  -- The pushforward of the part of `T` supported off `B` vanishes on `ω`.
-  have h₂ : lipschitzPushforward T₂ f ω = 0 := by
-    refine map_eq_zero_of_disjoint_dsupport _ (disjoint_left.2 fun y hy hyT ↦ ?_)
-    obtain ⟨x, hx, rfl⟩ := dsupport_lipschitzPushforward_subset hT₂ hc₂ (hs₂'.trans hKΩ) hfU
-      (nhdsSet_mono hs₂' hU) hyT
-    exact hω x (hs₂ hx) hy
-  have hadd : lipschitzPushforward T f ω = lipschitzPushforward T₁ f ω := by
-    rw [hTT, lipschitzPushforward_add hT₁ hT₂ hc₁ hc₂ (hs₁.trans hKΩ) (hs₂'.trans hKΩ) hfU
-      (nhdsSet_mono hs₁ hU) (nhdsSet_mono hs₂' hU), _root_.add_apply, h₂, add_zero]
-  rw [hadd]
-  refine (enorm_apply_le_mass_mul _ ω).trans ?_
-  gcongr
-  calc mass (lipschitzPushforward T₁ f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
-      ≤ ∫⁻ x, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T₁ :=
-        mass_lipschitzPushforward_le_lintegral (ρ := fun x ↦ min (ρ x) M)
-          fun x hx ↦ local_lipschitz_min hfU hU hf x (hs₁ hx)
-    _ ≤ ∫⁻ x in (↑) ⁻¹' B, (min (ρ x) M : ℝ≥0) ^ k ∂massMeasure T + δ := hle
-    _ ≤ _ := by
-        gcongr
-        exact min_le_left _ _
-
-end Localization
-
-variable [CompleteSpace F]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {Ω' : Opens E'} {k : ℕ}
+  [CompleteSpace F]
 
 /-- `fs` is a family of **Lipschitz truncations** of a map `f`, which is singular where `u ≤ 0`:
 for every `m > 0` the map `fs m` agrees with `f` on `{m ≤ u}`, and near every `x` it has every
@@ -277,8 +86,9 @@ open scoped Classical in
 /-- The **pushforward along a singular map** given by Lipschitz truncations `fs m`, `m > 0`: the
 limit in mass of the Lipschitz pushforwards `fs m # T` as `m → 0`. It exists if
 `Distribution.IsLipschitzTruncation u σ f fs` holds, the mass measure of `T` does not charge
-`{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`, and then only depends on `f`
-(`Distribution.IsLipschitzTruncation.singularPushforward_eq`). If there is no limit, it is `0`. -/
+`{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`, and then it is the same for all families of truncations of `f`
+with these `u` and `σ` (`Distribution.IsLipschitzTruncation.singularPushforward_eq`). If there is no
+limit, it is `0`. -/
 def singularPushforward (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (fs : ℝ → E → E') :
     𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ :=
   if h : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ, Tendsto (fun m ↦ mass
@@ -324,24 +134,42 @@ theorem singularPushforward_eq_zero_or_tendsto_mass_sub
     exact .inr (by rwa [singularPushforward_eq_of_tendsto hP])
   · exact .inl (by rw [singularPushforward, dite_eq_right h])
 
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- The integral of an integrable function over `{u ≤ m}` tends to zero as `m → 0` if the measure
-does not charge `{u ≤ 0}`. -/
-private theorem tendsto_setLIntegral_le {μ : Measure Ω} {h : Ω → ℝ≥0∞} (hh : ∫⁻ x, h x ∂μ ≠ ⊤)
-    (hu : Continuous u) (h0 : ∀ᵐ x : Ω ∂μ, 0 < u x) :
-    Tendsto (fun m : ℝ ↦ ∫⁻ x in (↑) ⁻¹' {x : E | u x ≤ m}, h x ∂μ) (𝓝[>] 0) (𝓝 0) := by
-  have hν : IsFiniteMeasure (μ.withDensity h) := isFiniteMeasure_withDensity hh
-  have hmeas (m : ℝ) : MeasurableSet ((↑) ⁻¹' {x : E | u x ≤ m} : Set Ω) :=
-    ((isClosed_le hu continuous_const).preimage continuous_subtypeVal).measurableSet
-  have hzero : μ.withDensity h (⋂ m > (0 : ℝ), (↑) ⁻¹' {x : E | u x ≤ m}) = 0 := by
-    refine withDensity_absolutelyContinuous μ h (measure_mono_null (fun x hx ↦ ?_) (ae_iff.1 h0))
-    simp only [mem_iInter, mem_preimage, mem_ofPred_eq] at hx ⊢
-    exact not_lt.2 (le_of_forall_gt_imp_ge_of_dense hx)
-  rw [← hzero]
-  refine (tendsto_measure_biInter_gt (fun m _ ↦ (hmeas m).nullMeasurableSet)
-    (fun i j _ hij x (hx : u x ≤ i) ↦ hx.trans hij)
-    ⟨1, one_pos, measure_ne_top _ _⟩).congr fun m ↦ ?_
-  exact withDensity_apply _ (hmeas m)
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The singular pushforward of the zero current is zero. -/
+@[simp]
+theorem singularPushforward_zero :
+    (singularPushforward (0 : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) fs :
+      𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) = 0 :=
+  singularPushforward_eq_of_tendsto (by simp)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The singular pushforward commutes with scalar multiplication. -/
+theorem singularPushforward_smul (c : ℝ) :
+    (singularPushforward (c • T) fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+      c • singularPushforward T fs := by
+  have key (c : ℝ) {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ}
+      (hP : Tendsto (fun m ↦ mass (P - lipschitzPushforward T (fs m) :
+        𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (𝓝[>] 0) (𝓝 0)) :
+      singularPushforward (c • T) fs = c • P := by
+    refine singularPushforward_eq_of_tendsto ?_
+    have h := ENNReal.Tendsto.const_mul hP (Or.inr (eNorm_ne_top (x := c)))
+    rw [mul_zero] at h
+    refine h.congr fun m ↦ ?_
+    have heq : c • P - lipschitzPushforward (c • T) (fs m) =
+        c • (P - lipschitzPushforward T (fs m)) := by
+      ext ω
+      simp [lipschitzPushforward_smul, mul_sub]
+    rw [heq, FunLike.coe_smul, mass_smul]
+  obtain rfl | hc := eq_or_ne c 0
+  · simp
+  obtain hT | hT := singularPushforward_eq_zero_or_tendsto_mass_sub (Ω' := Ω') T fs
+  · obtain hcT | hcT := singularPushforward_eq_zero_or_tendsto_mass_sub (Ω' := Ω') (c • T) fs
+    · rw [hT, hcT, smul_zero]
+    · -- A limit for `c • T` gives one for `T`, which is zero.
+      have h := key c⁻¹ hcT
+      rw [inv_smul_smul₀ hc, hT] at h
+      rw [hT, smul_zero, ← smul_inv_smul₀ hc (singularPushforward (c • T) fs), ← h, smul_zero]
+  · exact key c hT
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The singular pushforward is zero unless `T` is normal and `dsupport T` is a compact subset of
@@ -411,6 +239,14 @@ theorem exists_mem_nhdsSet_lipschitzOnWith {m : ℝ} (hm : 0 < m) {K : Set E} (h
 variable (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ k ∂massMeasure T ≠ ⊤)
 include h0 hσ
 
+omit [FiniteDimensional ℝ E] [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] [CompleteSpace F] in
+/-- The integrals of `σ ^ k` over the sets `{u ≤ m}` tend to zero as `m → 0`. -/
+private theorem tendsto_setLIntegral :
+    Tendsto (fun m : ℝ ↦ ∫⁻ x in (↑) ⁻¹' {x : E | u x ≤ m}, σ x ^ k ∂massMeasure T)
+      (𝓝[>] 0) (𝓝 0) :=
+  TauCeti.tendsto_setLIntegral_sublevel_nhdsGT_zero hσ
+    (h.continuous.comp continuous_subtypeVal).measurable.aemeasurable h0
+
 /-- There is a limit in mass, with a rate. -/
 private theorem exists_forall_mass_sub_le : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ,
     (∀ m > 0, mass (P - lipschitzPushforward T (fs m) : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) ≤
@@ -435,7 +271,7 @@ private theorem exists_forall_mass_sub_le : ∃ P : 𝓓(Ω', E' [⋀^Fin k]→L
   refine ⟨P, hrate, ?_⟩
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
     (Eventually.of_forall fun _ ↦ zero_le) (eventually_nhdsWithin_of_forall hrate)
-  have hlim := ENNReal.Tendsto.const_mul (tendsto_setLIntegral_le hσ h.continuous h0)
+  have hlim := ENNReal.Tendsto.const_mul (h.tendsto_setLIntegral h0 hσ)
     (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
   rwa [mul_zero] at hlim
 
@@ -462,7 +298,8 @@ theorem tendsto_lipschitzPushforward_apply (ω : 𝓓(Ω', E' [⋀^Fin k]→L[�
       (𝓝 (singularPushforward T fs ω)) :=
   tendsto_apply_of_tendsto_mass_sub (h.tendsto_mass_singularPushforward_sub h0 hσ) ω
 
-/-- The pushforward does not depend on the truncations, only on the singular map. -/
+/-- Two families of truncations of `f` with the same `u` and `σ` give the same pushforward, if the
+mass measure of `T` does not charge `{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`. -/
 theorem singularPushforward_eq (h' : IsLipschitzTruncation u σ f fs') :
     (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       singularPushforward T fs' := by
@@ -471,7 +308,7 @@ theorem singularPushforward_eq (h' : IsLipschitzTruncation u σ f fs') :
       𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) +
         2 * ∫⁻ x in (↑) ⁻¹' {x : E | u x ≤ m}, σ x ^ k ∂massMeasure T) (𝓝[>] 0) (𝓝 0) := by
     have := (h'.tendsto_mass_singularPushforward_sub (Ω' := Ω') h0 hσ).add
-      (ENNReal.Tendsto.const_mul (tendsto_setLIntegral_le hσ h.continuous h0)
+      (ENNReal.Tendsto.const_mul (h.tendsto_setLIntegral h0 hσ)
         (Or.inr (ENNReal.ofNat_ne_top (n := 2))))
     rwa [mul_zero, add_zero] at this
   refine singularPushforward_eq_of_tendsto (tendsto_of_tendsto_of_tendsto_of_le_of_le'
@@ -502,13 +339,33 @@ theorem dsupport_singularPushforward_subset :
         exact hρ x
     refine tendsto_nhds_unique (h.tendsto_lipschitzPushforward_apply h0 hσ ω)
       (tendsto_zero_iff_eNorm_tendsto_zero.2 ?_)
-    have hlim := ENNReal.Tendsto.mul_const (tendsto_setLIntegral_le hσ h.continuous h0)
+    have hlim := ENNReal.Tendsto.mul_const (h.tendsto_setLIntegral h0 hσ)
       (Or.inr (eNorm_ne_top (x := ω.toBoundedContinuousFunction)))
     rw [zero_mul] at hlim
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
       (Eventually.of_forall fun _ ↦ zero_le) (eventually_nhdsWithin_of_forall hbound)
-  have h := (hvan.disjoint_dsupport isClosed_closure.isOpen_compl).subset_compl_left
-  rwa [compl_compl] at h
+  exact hvan.dsupport_subset isClosed_closure
+
+omit h0 hσ in
+/-- The singular pushforward is additive, for normal currents with compact supports in `Ω` whose
+mass measures do not charge `{u ≤ 0}` and have finite integrals of `σ ^ k`. -/
+theorem singularPushforward_add {S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
+    (hS : IsNormal S) (hTc : IsCompact (dsupport T)) (hSc : IsCompact (dsupport S))
+    (hTΩ : dsupport T ⊆ Ω) (hSΩ : dsupport S ⊆ Ω)
+    (hT0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hTσ : ∫⁻ x, σ x ^ k ∂massMeasure T ≠ ⊤)
+    (hS0 : ∀ᵐ x : Ω ∂massMeasure S, 0 < u x) (hSσ : ∫⁻ x, σ x ^ k ∂massMeasure S ≠ ⊤) :
+    (singularPushforward (T + S) fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
+      singularPushforward T fs + singularPushforward S fs := by
+  have hlim := (h.tendsto_mass_singularPushforward_sub (Ω' := Ω') hT0 hTσ).add
+    (h.tendsto_mass_singularPushforward_sub (Ω' := Ω') hS0 hSσ)
+  rw [add_zero] at hlim
+  refine singularPushforward_eq_of_tendsto (tendsto_of_tendsto_of_tendsto_of_le_of_le'
+    tendsto_const_nhds hlim (Eventually.of_forall fun _ ↦ zero_le)
+      (eventually_nhdsWithin_of_forall fun m hm ↦ ?_))
+  obtain ⟨L, U, hU, hL⟩ := h.exists_mem_nhdsSet_lipschitzOnWith hm (hTc.union hSc)
+  rw [lipschitzPushforward_add hT hS hTc hSc hTΩ hSΩ hL (nhdsSet_mono subset_union_left hU)
+    (nhdsSet_mono subset_union_right hU), add_sub_add_comm]
+  exact mass_add_le
 
 end IsLipschitzTruncation
 
@@ -521,7 +378,9 @@ variable {f f₀ : E → E'} {fs : ℝ → E → E'} {u : E → ℝ} {σ : E →
 
 namespace IsLipschitzTruncation
 
-/-- **The pushforward along a singular map commutes with the boundary**: `∂ (f_# T) = f_# (∂ T)`. -/
+/-- **The pushforward along a singular map commutes with the boundary**: `∂ (f_# T) = f_# (∂ T)` for
+a normal `(k + 1)`-current `T` with compact support in `Ω`, if the mass measures of `T` and `∂T` do
+not charge the singular set `{u ≤ 0}`, and `∫ σ ^ (k + 1) d‖T‖` and `∫ σ ^ k d‖∂T‖` are finite. -/
 theorem singularPushforward_comp_extDerivCLM (h : IsLipschitzTruncation u σ f fs)
     {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsNormal T)
     (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω)
@@ -621,18 +480,20 @@ private theorem exists_lipschitzPushforward_sub_eq_add (h : IsLipschitzTruncatio
     hS.trans (hbound hT subset_rfl)⟩
 
 /-- **The homotopy decomposition for the pushforward along a singular map**: let `T` be a
-`(k + 1)`-current, and let `f₀` be a map with local Lipschitz constants at most `σ` on the support,
-at distance at most `A` from all the truncations `fs m`. Then `f_# T - f₀_# T = R + ∂ S` for normal
-currents `R` and `S` with `M(R) ≤ A ∫ σ ^ k d‖∂ T‖` and `M(S) ≤ A ∫ σ ^ (k + 1) d‖T‖`, supported in
-any compact set which contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the
-support. The pushforwards are zero unless `T` is normal with compact support in `Ω`. -/
+`(k + 1)`-current whose mass measure does not charge the singular set, with
+`∫ σ ^ (k + 1) d‖T‖` and `∫ σ ^ k d‖∂T‖` finite, and let `f₀` be a map with local Lipschitz
+constants at most `σ` on the support, at distance at most `A` from all the truncations `fs m`. Then
+`f_# T - f₀_# T = R + ∂ S` for normal currents `R` and `S` with `M(R) ≤ A ∫ σ ^ k d‖∂ T‖` and
+`M(S) ≤ A ∫ σ ^ (k + 1) d‖T‖`, supported in any closed set which contains the segments from `f₀ x`
+to `fs m x` for all `m` and all `x` in the support. The pushforwards are zero unless `T` is normal
+with compact support in `Ω`. -/
 theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
     (h : IsLipschitzTruncation u σ f fs) {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ}
     (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T ≠ ⊤)
     (hσ' : ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) ≠ ⊤)
     (hf₀ : ∀ x ∈ dsupport T, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
       ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L f₀ V)
-    (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsCompact Z)
+    (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsClosed Z)
     (hfZ : ∀ m > 0, ∀ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x) ⊆ Z) :
     ∃ (R : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ)
       (S : 𝓓(Ω', E' [⋀^Fin (k + 2)]→L[ℝ] F) →L[ℝ] ℝ),
@@ -649,51 +510,35 @@ theorem exists_singularPushforward_sub_eq_add_comp_extDerivCLM
   obtain ⟨hT, hKc, hKΩ⟩ := hTK
   choose! R S hRs hSs heq hR hS using fun m (hm : 0 < m) ↦
     h.exists_lipschitzPushforward_sub_eq_add (Ω' := Ω') hT hf₀ hm (hA m hm) (hfZ m hm)
-  -- Pass to the limit along an ultrafilter.
-  let l : Ultrafilter ℝ := Ultrafilter.of (𝓝[>] 0)
-  have hl : (l : Filter ℝ) ≤ 𝓝[>] 0 := Ultrafilter.of_le _
-  have hpos : ∀ᶠ m in (l : Filter ℝ), 0 < m := hl self_mem_nhdsWithin
-  have hR0 := ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hσ'
-  have hS0 := ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hσ
-  obtain ⟨R', hR'⟩ := exists_tendsto_ultrafilter_of_mass_le l hR0 (hpos.mono hR)
-  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hS0 (hpos.mono hS)
-  have hmR : mass R' ≤ A * ∫⁻ x, σ x ^ k ∂massMeasure (T ∘L extDerivCLM) :=
-    (mass_le_liminf (fs := fun j ↦ ⇑(R j)) hR').trans
-      (liminf_le_of_frequently_le' (hpos.mono hR).frequently)
-  have hmS : mass S' ≤ A * ∫⁻ x, σ x ^ (k + 1) ∂massMeasure T :=
-    (mass_le_liminf (fs := fun j ↦ ⇑(S j)) hS').trans
-      (liminf_le_of_frequently_le' (hpos.mono hS).frequently)
-  have heq' : (singularPushforward T fs - lipschitzPushforward T f₀ :
-      𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ) = R' + S' ∘L extDerivCLM := by
-    ext ω
-    refine tendsto_nhds_unique (((h.tendsto_lipschitzPushforward_apply h0 hσ ω).mono_left
-      hl).sub_const (lipschitzPushforward T f₀ ω))
-        (((hR' ω).add (hS' (extDerivCLM ω))).congr' (hpos.mono fun m hm ↦ ?_))
-    simpa using congr($(heq m hm) ω).symm
+  have hpos : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < m := self_mem_nhdsWithin
+  have hRlim := limsup_le_of_le (h := hpos.mono hR)
+  have hSlim := limsup_le_of_le (h := hpos.mono hS)
   obtain ⟨L, U, hU, hL⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith (f := f₀) fun x hx ↦
     let ⟨r, _, hr⟩ := hf₀ x hx
     ⟨r + 1, hr _ (lt_add_one r)⟩
-  obtain ⟨hRn, hSn⟩ := ((h.isNormal_singularPushforward hσ').sub
-    (isNormal_lipschitzPushforward hT hKc hKΩ
-      hL hU)).isNormal_and_isNormal_of_eq_add_comp_extDerivCLM
-        (ne_top_of_le_ne_top hR0 hmR) (ne_top_of_le_ne_top hS0 hmS) heq'
-  exact ⟨R', S', hRn, hSn,
-    dsupport_subset_of_tendsto hR' hZ fun δ hδ ↦ hpos.mono fun m hm ↦
-      (hRs m hm).trans (Metric.self_subset_thickening hδ _),
-    dsupport_subset_of_tendsto hS' hZ fun δ hδ ↦ hpos.mono fun m hm ↦
-      (hSs m hm).trans (Metric.self_subset_thickening hδ _), heq', hmR, hmS⟩
+  obtain ⟨R', S', hRn, hSn, hR'Z, hS'Z, heq', hmR, hmS⟩ :=
+    ((h.isNormal_singularPushforward (Ω' := Ω') hσ').sub
+      (isNormal_lipschitzPushforward hT hKc hKΩ hL hU)).exists_eq_add_comp_extDerivCLM_of_tendsto
+        (P := fun m ↦ lipschitzPushforward T (fs m) - lipschitzPushforward T f₀)
+        (fun ω ↦ by simpa using (h.tendsto_lipschitzPushforward_apply h0 hσ ω).sub_const _)
+        (hpos.mono heq)
+        (ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hσ') hRlim)
+        (ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hσ) hSlim) hZ
+        (fun δ hδ ↦ hpos.mono fun m hm ↦ (hRs m hm).trans (Metric.self_subset_thickening hδ _))
+        fun δ hδ ↦ hpos.mono fun m hm ↦ (hSs m hm).trans (Metric.self_subset_thickening hδ _)
+  exact ⟨R', S', hRn, hSn, hR'Z, hS'Z, heq', hmR.trans hRlim, hmS.trans hSlim⟩
 
 /-- **The homotopy decomposition for the pushforward of a `0`-current along a singular map**: let
 `T` be a `0`-current whose mass measure does not charge the singular set, and let `f₀` be a map
 which is Lipschitz near every point of the support, at distance at most `A` from all the truncations
 `fs m`. Then `f_# T - f₀_# T = ∂ S` for a normal current `S` with `M(S) ≤ A M(T)`, supported in any
-compact set which contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the
+closed set which contains the segments from `f₀ x` to `fs m x` for all `m` and all `x` in the
 support. The pushforwards are zero unless `T` is normal with compact support in `Ω`. -/
 theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
     (h : IsLipschitzTruncation u σ f fs) {T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ}
     (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x)
     (hf₀ : ∀ x ∈ dsupport T, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 x, LipschitzOnWith L f₀ V)
-    (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsCompact Z)
+    (hA : ∀ m > 0, ∀ x ∈ dsupport T, ‖fs m x - f₀ x‖ₑ ≤ A) (hZ : IsClosed Z)
     (hfZ : ∀ m > 0, ∀ x ∈ dsupport T, segment ℝ (f₀ x) (fs m x) ⊆ Z) :
     ∃ S : 𝓓(Ω', E' [⋀^Fin 1]→L[ℝ] F) →L[ℝ] ℝ, IsNormal S ∧ dsupport S ⊆ Z ∧
       singularPushforward T fs - lipschitzPushforward T f₀ = S ∘L extDerivCLM ∧
@@ -720,28 +565,19 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
     refine lintegral_mono_ae ?_
     filter_upwards [ae_mem_dsupport_massMeasure hTf] with x hx using hA m hm x hx
   choose! S hSs heq hS using key
-  let l : Ultrafilter ℝ := Ultrafilter.of (𝓝[>] 0)
-  have hl : (l : Filter ℝ) ≤ 𝓝[>] 0 := Ultrafilter.of_le _
-  have hpos : ∀ᶠ m in (l : Filter ℝ), 0 < m := hl self_mem_nhdsWithin
-  have hS0 := ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hT.mass_ne_top
-  obtain ⟨S', hS'⟩ := exists_tendsto_ultrafilter_of_mass_le l hS0 (hpos.mono hS)
-  have hmS : mass S' ≤ A * mass T := (mass_le_liminf (fs := fun j ↦ ⇑(S j)) hS').trans
-    (liminf_le_of_frequently_le' (hpos.mono hS).frequently)
-  have heq' : (singularPushforward T fs - lipschitzPushforward T f₀ :
-      𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ) = S' ∘L extDerivCLM := by
-    ext ω
-    refine tendsto_nhds_unique (((h.tendsto_lipschitzPushforward_apply h0 hσ ω).mono_left
-      hl).sub_const (lipschitzPushforward T f₀ ω))
-        ((hS' (extDerivCLM ω)).congr' (hpos.mono fun m hm ↦ ?_))
-    simpa using congr($(heq m hm) ω).symm
+  have hpos : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < m := self_mem_nhdsWithin
+  have hSlim := limsup_le_of_le (h := hpos.mono hS)
   obtain ⟨L, U, hU, hL⟩ := hKc.exists_mem_nhdsSet_lipschitzOnWith hf₀
-  refine ⟨S', isNormal_succ_iff.2 ⟨ne_top_of_le_ne_top hS0 hmS, ?_⟩,
-    dsupport_subset_of_tendsto hS' hZ fun δ hδ ↦ hpos.mono fun m hm ↦
-      (hSs m hm).trans (Metric.self_subset_thickening hδ _), heq', hmS⟩
-  rw [← heq']
-  exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2
-    ⟨ne_top_of_le_ne_top hσ h.mass_singularPushforward_le,
-      (isNormal_lipschitzPushforward hT hKc hKΩ hL hU).mass_ne_top⟩) mass_sub_le
+  have hn : IsNormal (singularPushforward T fs : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] ℝ) :=
+    isNormal_finZero_iff.2 (ne_top_of_le_ne_top hσ h.mass_singularPushforward_le)
+  obtain ⟨S', hSn, hS'Z, heq', hmS⟩ :=
+    (hn.sub (isNormal_lipschitzPushforward hT hKc hKΩ hL hU)).exists_eq_comp_extDerivCLM_of_tendsto
+      (P := fun m ↦ lipschitzPushforward T (fs m) - lipschitzPushforward T f₀)
+      (fun ω ↦ by simpa using (h.tendsto_lipschitzPushforward_apply h0 hσ ω).sub_const _)
+      (hpos.mono heq)
+      (ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.coe_ne_top (r := A)) hT.mass_ne_top) hSlim)
+      hZ fun δ hδ ↦ hpos.mono fun m hm ↦ (hSs m hm).trans (Metric.self_subset_thickening hδ _)
+  exact ⟨S', hSn, hS'Z, heq', hmS.trans hSlim⟩
 
 end IsLipschitzTruncation
 

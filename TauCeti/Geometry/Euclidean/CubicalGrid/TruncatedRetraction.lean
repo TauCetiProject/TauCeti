@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.CubicalGrid.SkeletonRetraction
-import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 
 /-!
 # Lipschitz truncations of the retraction onto a grid skeleton
@@ -42,7 +41,7 @@ open scoped Topology NNReal ENNReal
 
 namespace TauCeti
 
-variable {ε m : ℝ} {n : ℕ} {j : Fin n} {x y : EuclideanSpace ℝ (Fin n)}
+variable {ε m : ℝ} {n : ℕ} {j : Fin n} {x : EuclideanSpace ℝ (Fin n)}
 
 /-- The radius `max (min m (ε / 2)) (gridDualDist ε j x)` with which the truncated retraction
 stretches the coordinates of `x`. -/
@@ -56,15 +55,8 @@ private theorem truncRadius_pos (hε : 0 < ε) (hm : 0 < m) : 0 < truncRadius ε
 private theorem truncRadius_le (hε : 0 < ε) : truncRadius ε j m x ≤ ε / 2 :=
   max_le (min_le_right _ _) (gridDualDist_le hε j x)
 
-private theorem abs_truncRadius_sub_le :
-    |truncRadius ε j m x - truncRadius ε j m y| ≤ dist x y := by
-  rw [truncRadius, truncRadius, max_comm, max_comm (min m _)]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  simpa [Real.dist_eq] using (lipschitzWith_gridDualDist ε j).dist_le_mul x y
-
-private theorem continuous_truncRadius : Continuous (truncRadius ε j m) := by
-  unfold truncRadius
-  fun_prop
+private theorem lipschitzWith_truncRadius : LipschitzWith 1 (truncRadius ε j m) :=
+  (lipschitzWith_gridDualDist ε j).const_max _
 
 /-- The **truncated retraction** onto the `j`-skeleton of the cubical grid of side `ε`: every
 coordinate of `x` is stretched within its cell with radius `max(m, ρ(x))`, where `ρ(x)` is the
@@ -88,38 +80,23 @@ theorem gridRetractionTrunc_of_le (h : m ≤ gridDualDist ε j x) :
   rw [gridRetractionTrunc_apply, gridRetraction_apply, max_eq_right (min_le_of_left_le h)]
 
 /-- The truncated retraction moves points by at most `√n ε / 2`. -/
-theorem norm_gridRetractionTrunc_sub_self_le (hε : 0 < ε) (hm : 0 < m) (j : Fin n)
+theorem norm_gridRetractionTrunc_sub_self_le (hε : 0 < ε) (m : ℝ) (j : Fin n)
     (x : EuclideanSpace ℝ (Fin n)) :
     ‖gridRetractionTrunc ε j m x - x‖ ≤ √n * (ε / 2) :=
-  (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ by
-    simpa [truncRadius] using abs_gridStretch_sub_self_le hε
-      (truncRadius_pos (x := x) (j := j) hε hm).le (x i)).trans_eq (by rw [Fintype.card_fin])
+  norm_toLp_gridStretch_sub_self_le hε ((gridDualDist_nonneg ε j x).trans (le_max_right _ _)) x
 
 /-- The Lipschitz estimate for the truncated retraction where the radius is at least `c`. -/
-private theorem lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) {c : ℝ}
-    (hc : 0 < c) : LipschitzOnWith (√n * (ε / c)).toNNReal (gridRetractionTrunc ε j m)
-      {x | c ≤ truncRadius ε j m x} := by
-  refine LipschitzOnWith.of_dist_le_mul fun x hx y _ ↦ ?_
-  rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, mul_assoc]
-  refine (PiLp.norm_le_sqrt_card_mul_of_forall_norm_le fun i ↦ ?_).trans_eq
-    (by rw [Fintype.card_fin])
-  rw [Real.norm_eq_abs, PiLp.sub_apply, gridRetractionTrunc_apply, gridRetractionTrunc_apply]
-  refine (abs_gridStretch_sub_le (truncRadius_pos hε hm) (truncRadius_pos hε hm)
-    (truncRadius_le hε) (truncRadius_le hε) (x i) (y i)).trans ?_
-  have h1 : |x i - y i| ≤ dist x y := (Real.dist_eq _ _).symm.trans_le (PiLp.dist_apply_le x y i)
-  calc ε / (2 * max (truncRadius ε j m x) (truncRadius ε j m y)) *
-        (|x i - y i| + |truncRadius ε j m x - truncRadius ε j m y|)
-      ≤ ε / (2 * c) * (dist x y + dist x y) := by
-        gcongr
-        · exact le_max_of_le_left hx
-        · exact abs_truncRadius_sub_le
-    _ = ε / c * dist x y := by field
+private theorem lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) {c : ℝ} (hc : 0 < c) :
+    LipschitzOnWith (√n * (ε / c)).toNNReal (gridRetractionTrunc ε j m)
+      {x | c ≤ truncRadius ε j m x} :=
+  lipschitzOnWith_toLp_gridStretch hc lipschitzWith_truncRadius.lipschitzOnWith
+    fun _ hx ↦ ⟨hx, truncRadius_le hε⟩
 
 /-- **The truncated retraction is Lipschitz**, with constant `√n ε / m` for `m ≤ ε / 2`. -/
 theorem lipschitzWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (j : Fin n) :
     LipschitzWith (√n * (ε / min m (ε / 2))).toNNReal (gridRetractionTrunc ε j m) := by
   rw [← lipschitzOnWith_univ]
-  exact (lipschitzOnWith_gridRetractionTrunc hε hm (lt_min hm (half_pos hε))).mono
+  exact (lipschitzOnWith_gridRetractionTrunc hε (lt_min hm (half_pos hε))).mono
     fun x _ ↦ le_max_left (min m (ε / 2)) (gridDualDist ε j x)
 
 /-- **The local Lipschitz constants of the truncated retraction**: near `x` it has every Lipschitz
@@ -132,8 +109,7 @@ theorem exists_lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (
       ∀ K : ℝ≥0, r < K → ∃ V ∈ 𝓝 x, LipschitzOnWith K (gridRetractionTrunc ε j m) V := by
   have hx : 0 < truncRadius ε j m x := truncRadius_pos hε hm
   refine ⟨(√n * (ε / truncRadius ε j m x)).toNNReal, ?_, fun K hK ↦ ?_⟩
-  · change ENNReal.ofReal _ ≤ _
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_div_of_pos hx]
+  · rw [ENNReal.ofNNReal_toNNReal, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_div_of_pos hx]
     gcongr
     exact le_max_right _ _
   -- The bound with constant `√n ε / c` holds where the radius is at least `c`; let `c` increase to
@@ -145,7 +121,7 @@ theorem exists_lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (
   obtain ⟨c, hcK, hcx, hc⟩ := ((hlim.eventually_lt_const hK).and
     ((eventually_mem_nhdsWithin (s := Iio _)).and
       (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hx)))).exists
-  exact ⟨_, continuous_truncRadius.continuousAt.eventually_const_le hcx,
-    (lipschitzOnWith_gridRetractionTrunc hε hm hc).weaken hcK.le⟩
+  exact ⟨_, lipschitzWith_truncRadius.continuous.continuousAt.eventually_const_le hcx,
+    (lipschitzOnWith_gridRetractionTrunc hε hc).weaken hcK.le⟩
 
 end TauCeti

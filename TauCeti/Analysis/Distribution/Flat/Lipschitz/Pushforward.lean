@@ -426,7 +426,8 @@ theorem lipschitzPushforward_congr {f' : E → E'} (h : EqOn f f' (dsupport T)) 
     exact (key h.symm hT hχ hg hgf hgL).symm
   rw [lipschitzPushforward, lipschitzPushforward, dite_eq_right hf, dite_eq_right hf']
 
-/-- The pushforward along the identity is the current itself. -/
+/-- The pushforward of a normal current with compact support in `Ω` along the identity is the
+current itself. -/
 theorem lipschitzPushforward_id (hT : IsNormal T) [FiniteDimensional ℝ E]
     (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) :
     lipschitzPushforward T id = T := by
@@ -725,22 +726,13 @@ theorem dsupport_lipschitzPushforward_subset (hT : IsNormal T) (hKc : IsCompact 
   obtain ⟨χ, hχ, g, hg, hgf, hgL⟩ := exists_cutoff_seq_contDiff hKc hKΩ hf hU
   have hfK : IsCompact (f '' dsupport T) :=
     hKc.image_of_continuousOn (hf.continuousOn.mono (subset_of_mem_nhdsSet hU))
-  -- A test form supported off the compact image is eventually supported off every `gⱼ (spt T)`.
-  have hvan : IsVanishingOn (lipschitzPushforward T f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)
-      (f '' dsupport T)ᶜ := by
-    intro ω hω
-    obtain ⟨δ, hδ, hδω⟩ := hfK.exists_thickening_subset_open (isClosed_tsupport ω).isOpen_compl
-      fun y hy hyω ↦ hω hyω hy
-    have hzero : ∀ᶠ j in atTop, T (cutoffPullbackCLM χ (g j) (hg j) ω) = 0 := by
-      filter_upwards [Metric.tendstoUniformlyOn_iff.1 hgf δ hδ] with j hj
-      refine map_eq_zero_of_disjoint_dsupport T (disjoint_left.2 fun x hx hxT ↦ ?_)
-      have hgx : g j x ∈ Metric.thickening δ (f '' dsupport T) :=
-        Metric.mem_thickening_iff.2 ⟨f x, mem_image_of_mem f hxT, by rw [dist_comm]; exact hj x hxT⟩
-      exact hδω hgx (tsupport_cutoffPullbackCLM_subset ω hx).2
-    exact tendsto_nhds_unique (tendsto_lipschitzPushforward hT hχ hg hgf hgL ω)
-      (tendsto_const_nhds.congr' (hzero.mono fun _ h ↦ h.symm))
-  have h := (hvan.disjoint_dsupport hfK.isClosed.isOpen_compl).subset_compl_left
-  rwa [compl_compl] at h
+  refine dsupport_subset_of_tendsto (S := fun j ↦ T ∘L cutoffPullbackCLM χ (g j) (hg j))
+    (tendsto_lipschitzPushforward hT hχ hg hgf hgL) hfK.isClosed fun δ hδ ↦
+      (Metric.tendstoUniformlyOn_iff.1 hgf δ hδ).mono fun j hj ↦
+        (dsupport_comp_cutoffPullbackCLM_subset T).trans ?_
+  rintro _ ⟨x, hx, rfl⟩
+  exact Metric.mem_thickening_iff.2
+    ⟨f x, mem_image_of_mem f hx.2, by rw [dist_comm]; exact hj x hx.2⟩
 
 /-- **The support of the pushforward along a map `C¹` near the support** lies in the image of the
 support: `spt (f_# T) ⊆ f (spt T)`, for `f` of class `C¹` on a neighbourhood of the compact support

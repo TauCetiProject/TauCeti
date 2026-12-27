@@ -37,6 +37,11 @@ boundary of `P` lies in the `k`-skeleton; the second step of the deformation the
 In degree zero there is no `R`, and the constants are `1`
 (`Distribution.IsNormal.exists_gridProjection_finZero`).
 
+For any other translation `a`, the results on singular pushforwards apply to the projection
+(`Distribution.gridProjection_def`) through
+`Distribution.isLipschitzTruncation_gridRetractionTrunc`, and
+`Distribution.dsupport_gridProjection_subset` gives its support.
+
 ## References
 
 * H. Federer, *Geometric Measure Theory*, 4.2.6–4.2.9 (the deformation theorem).
@@ -55,12 +60,20 @@ namespace Distribution
 variable {n k : ℕ} {ε : ℝ} {a : EuclideanSpace ℝ (Fin n)}
 
 /-- The bound `√n ε / ρ(x - a)` for the local Lipschitz constants of the retraction onto the
-skeleton of the grid translated by `a`. -/
-private def gridLipschitzBound (ε : ℝ) (j : Fin n) (a x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
+skeleton of the grid translated by `a`, where `ρ` is the sup-norm distance to the dual skeleton
+(`TauCeti.gridDualDist`). For `ε > 0` it is infinite on the translated dual skeleton. -/
+def gridLipschitzBound (ε : ℝ) (j : Fin n) (a x : EuclideanSpace ℝ (Fin n)) : ℝ≥0∞ :=
   ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j (x - a)))
 
-/-- Truncations of the translated retraction, for `Distribution.singularPushforward`. -/
-private theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
+theorem gridLipschitzBound_def (ε : ℝ) (j : Fin n) (a x : EuclideanSpace ℝ (Fin n)) :
+    gridLipschitzBound ε j a x =
+      ENNReal.ofReal √n * (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j (x - a))) := (rfl)
+
+/-- The maps `x ↦ gridRetractionTrunc ε j m (x - a) + a` are Lipschitz truncations of the retraction
+onto the skeleton of the grid translated by `a`, with the bound `Distribution.gridLipschitzBound`
+for the local Lipschitz constants. So the results on `Distribution.singularPushforward` apply to
+`Distribution.gridProjection`. -/
+theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
     (a : EuclideanSpace ℝ (Fin n)) :
     IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a)) (gridLipschitzBound ε j a)
       (fun x ↦ gridRetraction ε j (x - a) + a) fun m x ↦ gridRetractionTrunc ε j m (x - a) + a where
@@ -76,7 +89,8 @@ private theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fi
       fun x hx y hy ↦ ?_⟩
     simpa using hLV hx hy
 
-private theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n)
+/-- The bound for the local Lipschitz constants is at least one. -/
+theorem one_le_gridLipschitzBound (hε : 0 < ε) (j : Fin n)
     (a x : EuclideanSpace ℝ (Fin n)) : 1 ≤ gridLipschitzBound ε j a x := by
   have hn : (1 : ℝ) ≤ √n := Real.one_le_sqrt.2 (mod_cast j.pos)
   refine one_le_mul (ENNReal.one_le_ofReal.2 hn) ?_
@@ -98,6 +112,11 @@ def gridProjection (ε : ℝ) (j : Fin n) (a : ℝ^n)
     𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ :=
   singularPushforward T fun m x ↦ gridRetractionTrunc ε j m (x - a) + a
 
+theorem gridProjection_def (ε : ℝ) (j : Fin n) (a : ℝ^n)
+    (T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) :
+    gridProjection ε j a T =
+      singularPushforward T fun m x ↦ gridRetractionTrunc ε j m (x - a) + a := (rfl)
+
 /-- The constant `√n ^ k * (2 * TauCeti.gridAverageConst n k k)` in the mass bounds for the
 projection of a `k`-current in `ℝⁿ` onto the `k`-skeleton of a cubical grid. It does not depend on
 the side of the grid. -/
@@ -110,8 +129,11 @@ section Support
 
 variable {T : 𝓓((⊤ : Opens (ℝ^n)), (ℝ^n) [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {j : Fin n}
 
-/-- **The projection is supported in the skeleton** of the translated grid. -/
-private theorem dsupport_gridProjection_subset (hε : 0 < ε)
+/-- **The projection is supported in the skeleton** of the translated grid, if the mass measure of
+`T` does not charge the translated dual skeleton and the `k`-th power of the bound
+`Distribution.gridLipschitzBound` for the local Lipschitz constants of the retraction has finite
+integral. -/
+theorem dsupport_gridProjection_subset (hε : 0 < ε)
     (h0 : ∀ᵐ x : (⊤ : Opens (ℝ^n)) ∂massMeasure T, 0 < gridDualDist ε j (x - a))
     (hσ : ∫⁻ x, gridLipschitzBound ε j a x ^ k ∂massMeasure T ≠ ⊤) :
     dsupport (gridProjection ε j a T) ⊆ {y | y - a ∈ gridSkeleton ε j} := by
@@ -123,19 +145,19 @@ private theorem dsupport_gridProjection_subset (hε : 0 < ε)
 
 /-- The straight-line homotopy from the identity to the truncated retractions moves points by at
 most `√n ε / 2`. -/
-private theorem segment_subset_cthickening (hε : 0 < ε) {K : Set (ℝ^n)} {m : ℝ} (hm : 0 < m)
-    {x : ℝ^n} (hx : x ∈ K) :
+private theorem segment_subset_cthickening (hε : 0 < ε) {K : Set (ℝ^n)} (m : ℝ) {x : ℝ^n}
+    (hx : x ∈ K) :
     segment ℝ (id x) (gridRetractionTrunc ε j m (x - a) + a) ⊆
       Metric.cthickening (√n * (ε / 2)) K := by
   refine Subset.trans ((convex_closedBall x _).segment_subset
     (Metric.mem_closedBall_self (by positivity)) ?_) (Metric.closedBall_subset_cthickening hx _)
   rw [mem_closedBall_iff_norm, ← sub_sub_eq_add_sub]
-  exact norm_gridRetractionTrunc_sub_self_le hε hm j (x - a)
+  exact norm_gridRetractionTrunc_sub_self_le hε m j (x - a)
 
-private theorem enorm_sub_le (hε : 0 < ε) {m : ℝ} (hm : 0 < m) (x : ℝ^n) :
+private theorem enorm_sub_le (hε : 0 < ε) (m : ℝ) (x : ℝ^n) :
     ‖gridRetractionTrunc ε j m (x - a) + a - id x‖ₑ ≤ (√n * (ε / 2)).toNNReal := by
-  rw [id, ← sub_sub_eq_add_sub, ← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (norm_gridRetractionTrunc_sub_self_le hε hm j (x - a))
+  rw [id, ← sub_sub_eq_add_sub, ← ofReal_norm, ENNReal.ofNNReal_toNNReal]
+  exact ENNReal.ofReal_le_ofReal (norm_gridRetractionTrunc_sub_self_le hε m j (x - a))
 
 private theorem exists_lipschitzOnWith_id (hε : 0 < ε) (x : ℝ^n) :
     ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ gridLipschitzBound ε j a x ∧
@@ -239,9 +261,10 @@ theorem IsNormal.exists_gridProjection
   have h := isLipschitzTruncation_gridRetractionTrunc hε ⟨k + 1, hk⟩ a
   obtain ⟨R, S, hR, hS, hRs, hSs, heq, hRm, hSm⟩ :=
     h.exists_singularPushforward_sub_eq_add_comp_extDerivCLM (Ω' := ⊤) h0 hσfin hσfin'
-      (f₀ := id) (fun x _ ↦ exists_lipschitzOnWith_id hε x) (fun m hm x _ ↦ enorm_sub_le hε hm x)
-      hKc.cthickening fun m hm x hx ↦ segment_subset_cthickening hε hm hx
+      (f₀ := id) (fun x _ ↦ exists_lipschitzOnWith_id hε x) (fun m _ x _ ↦ enorm_sub_le hε m x)
+      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
   rw [lipschitzPushforward_id hT hKc hKΩ] at heq
+  rw [ENNReal.ofNNReal_toNNReal] at hRm hSm
   refine ⟨a, ha, h.isNormal_singularPushforward hσfin',
     dsupport_gridProjection_subset hε h0 hσfin, ?_,
     h.mass_singularPushforward_le.trans hσ,
@@ -280,9 +303,10 @@ theorem IsNormal.exists_gridProjection_finZero
   obtain ⟨S, hS, hSs, heq, hSm⟩ :=
     h.exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM (Ω' := ⊤) h0
       (f₀ := id) (fun x _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩)
-      (fun m hm x _ ↦ enorm_sub_le hε hm x)
-      hKc.cthickening fun m hm x hx ↦ segment_subset_cthickening hε hm hx
+      (fun m _ x _ ↦ enorm_sub_le hε m x)
+      Metric.isClosed_cthickening fun m _ x hx ↦ segment_subset_cthickening hε m hx
   rw [lipschitzPushforward_id hT hKc hKΩ] at heq
+  rw [ENNReal.ofNNReal_toNNReal] at hSm
   refine ⟨a, ha, dsupport_gridProjection_subset hε h0 hσfin, ?_,
     h.mass_singularPushforward_le.trans_eq hσ, S, hS, hSs, heq, hSm⟩
   rw [show gridProjection ε ⟨0, hn⟩ a T = S ∘L extDerivCLM + T from sub_eq_iff_eq_add.1 heq]

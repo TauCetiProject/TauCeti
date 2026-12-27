@@ -146,6 +146,34 @@ private theorem isCompact_dsupport_comp_cutoffHomotopyPullbackCLM_lineMap {j : �
   rintro _ ⟨⟨x, t⟩, ⟨⟨-, hx⟩, ht⟩, rfl⟩
   exact mem_biUnion (hSU hx) (segment_eq_image_lineMap ℝ (f x) (g x) ▸ mem_image_of_mem _ ht)
 
+/-- The homotopy formula for the straight-line homotopy from `f` to `g`, for a cutoff equal to one
+near the support. -/
+private theorem comp_cutoffPullbackCLM_sub_eq_lineMap
+    (T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] V) (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) :
+    T ∘L (cutoffPullbackCLM χ g hg : 𝓓(Ω', E' [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _) -
+        T ∘L cutoffPullbackCLM χ f hf =
+      (T ∘L extDerivCLM) ∘L cutoffHomotopyPullbackCLM χ (contDiffAt_lineMap hf hg) +
+        (T ∘L cutoffHomotopyPullbackCLM χ (contDiffAt_lineMap hf hg)) ∘L extDerivCLM := by
+  rw [comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM T hχ,
+    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
+      (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
+    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
+      (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
+  abel
+
+/-- The homotopy formula for the straight-line homotopy from `f` to `g` in degree zero, for a cutoff
+equal to one near the support. -/
+private theorem comp_cutoffPullbackCLM_sub_finZero_eq_lineMap
+    (T : 𝓓(Ω, E [⋀^Fin 0]→L[ℝ] F) →L[ℝ] V) (hχ : ∀ᶠ x in 𝓝ˢ (dsupport T), χ x = 1) :
+    T ∘L (cutoffPullbackCLM χ g hg : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _) -
+        T ∘L cutoffPullbackCLM χ f hf =
+      (T ∘L cutoffHomotopyPullbackCLM χ (contDiffAt_lineMap hf hg)) ∘L extDerivCLM := by
+  rw [comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM_finZero T hχ,
+    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
+      (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
+    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
+      (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
+
 /-- **The homotopy decomposition of pushforwards along nearby maps**: let `T` be a normal
 `(k + 1)`-current whose support lies in the interior of `{χ = 1}`. If `‖g - f‖ ≤ A` and
 `‖Df‖, ‖Dg‖ ≤ L` on the support of `χ`, then `g_# T - f_# T = R + ∂ S` for normal currents `R` and
@@ -177,14 +205,8 @@ theorem exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM
     hT.comp_extDerivCLM.comp_cutoffHomotopyPullbackCLM, hT.comp_cutoffHomotopyPullbackCLM, hRc,
     hSc, hRs, hSs, ?_, by rw [coe_comp]; exact mass_comp_cutoffHomotopyPullbackCLM_le _ hψ hA' hL',
     by rw [coe_comp]; exact mass_comp_cutoffHomotopyPullbackCLM_le _ hψ hA' hL'⟩
-  -- The homotopy formula for the straight-line homotopy from `f` to `g`.
   rw [comp_cutoffPullbackCLM_congr T hχψ, comp_cutoffPullbackCLM_congr T hχψ,
-    comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM T hψ1,
-    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
-    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
-  abel
+    comp_cutoffPullbackCLM_sub_eq_lineMap T hψ1]
 
 /-- **The homotopy decomposition of pushforwards of `0`-currents along nearby maps**: let `T` be a
 normal `0`-current whose support lies in the interior of `{χ = 1}`. If `‖g - f‖ ≤ A` on the support
@@ -214,11 +236,7 @@ theorem exists_comp_cutoffPullbackCLM_sub_finZero_eq_comp_extDerivCLM
   refine ⟨T ∘L cutoffHomotopyPullbackCLM ψ (contDiffAt_lineMap hf hg),
     hT.comp_cutoffHomotopyPullbackCLM, hSc, hSs, ?_, ?_⟩
   · rw [comp_cutoffPullbackCLM_congr T hχψ, comp_cutoffPullbackCLM_congr T hχψ,
-      comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM_finZero T hψ1,
-      cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
-      cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
+      comp_cutoffPullbackCLM_sub_finZero_eq_lineMap T hψ1]
   · have hS := mass_comp_cutoffHomotopyPullbackCLM_le (Ω' := Ω')
       (hH := contDiffAt_lineMap hf hg) T hψ hA' hL'
     rw [← ContinuousLinearMap.coe_comp] at hS
@@ -276,12 +294,7 @@ theorem exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM_lintegral [Mea
       fun x hx ↦ hχ1 x (hsub hx),
     mass_comp_cutoffHomotopyPullbackCLM_lineMap_le_lintegral (hf := hf) (hg := hg)
       hT.isLocallyNormal.hasLocallyFiniteMass hKΩ hχ1⟩
-  rw [comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM T hχ,
-    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
-    cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-      (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
-  abel
+  exact comp_cutoffPullbackCLM_sub_eq_lineMap T hχ
 
 /-- **The homotopy decomposition of pushforwards of `0`-currents, with an integral mass bound**:
 let `T` be a normal `0`-current whose support lies in the interior of `{χ = 1}`. Then
@@ -300,11 +313,7 @@ theorem exists_comp_cutoffPullbackCLM_sub_finZero_eq_comp_extDerivCLM_lintegral 
     hT.comp_cutoffHomotopyPullbackCLM,
     (isCompact_dsupport_comp_cutoffHomotopyPullbackCLM_lineMap (hf := hf) (hg := hg) χ T
       subset_rfl).2, ?_, ?_⟩
-  · rw [comp_cutoffHomotopyPullbackCLM_comp_extDerivCLM_finZero T hχ,
-      cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-        (t := 1) (hΦ := hg) fun x ↦ AffineMap.lineMap_apply_one _ _,
-      cutoffPullbackCLM_slice_eq (H := fun p : E × ℝ ↦ AffineMap.lineMap (f p.1) (g p.1) p.2)
-        (t := 0) (hΦ := hf) fun x ↦ AffineMap.lineMap_apply_zero _ _]
+  · exact comp_cutoffPullbackCLM_sub_finZero_eq_lineMap T hχ
   · simpa using mass_comp_cutoffHomotopyPullbackCLM_lineMap_le_lintegral (Ω' := Ω') (hf := hf)
       (hg := hg) hT.isLocallyNormal.hasLocallyFiniteMass hKΩ
       fun x hx ↦ by simp [hχ.self_of_nhdsSet x hx]
