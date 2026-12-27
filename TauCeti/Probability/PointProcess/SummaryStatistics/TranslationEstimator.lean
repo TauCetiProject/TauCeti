@@ -105,7 +105,7 @@ theorem translationEstimator_def (W : Set G) (μ : Measure G) (ρ : G → ℝ≥
 end Definitions
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-variable {G : Type*} [TopologicalSpace G] [T2Space G] [SigmaCompactSpace G] [MeasurableSpace G]
+variable {G : Type*} [TopologicalSpace G] [R1Space G] [SigmaCompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] [StandardBorelSpace G] [AddCommGroup G] [MeasurableAdd₂ G]
   [MeasurableNeg G]
 

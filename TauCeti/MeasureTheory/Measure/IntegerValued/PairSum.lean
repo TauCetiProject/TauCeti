@@ -19,7 +19,7 @@ before the second integration. For a sum of point masses `∑ᵢ δ_{xᵢ}` it i
 `f(xᵢ, xⱼ)` over the ordered pairs of distinct indices `i ≠ j`: a point of multiplicity `k`
 contributes `k (k - 1)` pairs with itself. Every σ-finite integer-valued measure on a standard Borel
 space is such a sum, so for these the pair sum is additive, countably additive and continuous along
-increasing sequences in `f`.
+monotone directed families in `f`.
 
 ## Main definitions
 
@@ -151,6 +151,8 @@ open TauCeti.MeasureTheory in
 theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X → X → ℝ≥0∞) :
     pairSum μ f = ∫⁻ p, f (p 0) (p 1) ∂μ.factorialMeasure 2 := by
   let t (x y : X) : Fin 2 → X := Fin.snoc (α := fun _ ↦ X) (fun _ : Fin 1 ↦ x) y
+  have ht0 (a b) : t a b 0 = a := Fin.snoc_apply_zero ..
+  have ht1 (a b) : t a b 1 = b := Fin.snoc_last ..
   have ht : Measurable (uncurry t) :=
     (measurable_finSnoc 1).comp ((Measurable.of_eval fun _ ↦ measurable_fst).prodMk measurable_snd)
   obtain ⟨ι, x, hx⟩ := exists_eq_sum_dirac' hμ
@@ -163,7 +165,7 @@ theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X 
     refine tsum_congr fun i ↦ ?_
     have he : MeasurableEmbedding (t (x i)) :=
       (show Measurable (t (x i)) from ht.comp measurable_prodMk_left).measurableEmbedding
-        fun a b h ↦ congrFun h 1
+        fun a b h ↦ by simpa only [ht1] using congrFun h 1
     exact he.lintegral_map g
   let d (a : X) := t a a
   have hd : Measurable d := ht.comp (measurable_id.prodMk measurable_id)
@@ -178,18 +180,19 @@ theorem pairSum_eq_lintegral_factorialMeasure (hμ : μ.IsIntegerValued) (f : X 
       lintegral_prod _ hm.aemeasurable, lintegral_map hm.lintegral_prod_right' hc]
   -- Cancel the diagonal locally, where its mass is finite.
   have : SigmaFinite (μ.map d) :=
-    (hd.measurableEmbedding fun a b h ↦ congrFun h 1).sigmaFinite_map
+    (hd.measurableEmbedding fun a b h ↦ by simpa only [d, ht1] using congrFun h 1).sigmaFinite_map
+  have hdiag : (fun z : Fin 1 → X ↦ Fin.snoc (α := fun _ ↦ X) z (z default)) ∘
+      (fun a _ ↦ a) = d := rfl
   have heq : μ.factorialMeasure 2 = ν := by
     rw [factorialMeasure_succ, he, Fintype.sum_unique, factorialMeasure_one,
-      map_map (measurable_finSnoc_apply_self _) hc]
+      map_map (measurable_finSnoc_apply_self _) hc, hdiag]
     refine Measure.ext_of_iUnion_eq_univ (iUnion_spanningSets (μ.map d)) fun n ↦ ?_
     have : IsFiniteMeasure ((μ.map d).restrict (spanningSets (μ.map d) n)) :=
       ⟨by rw [restrict_apply_univ]; exact measure_spanningSets_lt_top _ _⟩
-    change ((ν + μ.map d) - μ.map d).restrict _ = _
     rw [restrict_sub_eq_restrict_sub_restrict (measurableSet_spanningSets _ _),
       restrict_add, Measure.add_sub_cancel]
   rw [heq, hint]
-  rfl
+  simp only [ht0, ht1]
 
 /-- **Pair sums over rectangles**: for measurable `A`, `B` with `μ(A ∩ B)` finite, the number of
 ordered pairs of distinct occurrences in `A × B` is `μ(A) μ(B) - μ(A ∩ B)`. -/
@@ -229,9 +232,10 @@ theorem pairSum_tsum (hμ : μ.IsIntegerValued) {κ : Type*} (f : κ → X → X
   conv_lhs => enter [1, i]; rw [tsum_comm (α := ℝ≥0∞)]
   rw [tsum_comm (α := ℝ≥0∞)]
 
-/-- **Monotone convergence** for the pair sum of a σ-finite integer-valued measure: along an
-increasing sequence of functions, the pair sum of the supremum is the supremum of the pair sums. -/
-theorem pairSum_iSup (hμ : μ.IsIntegerValued) {f : ℕ → X → X → ℝ≥0∞} (hf : Monotone f) :
+/-- **Monotone convergence** for the pair sum of a σ-finite integer-valued measure: for a
+monotone directed family, the pair sum of the supremum is the supremum of the pair sums. -/
+theorem pairSum_iSup (hμ : μ.IsIntegerValued) {κ : Type*} [Preorder κ] [IsDirectedOrder κ]
+    {f : κ → X → X → ℝ≥0∞} (hf : Monotone f) :
     pairSum μ (fun x y ↦ ⨆ n, f n x y) = ⨆ n, pairSum μ (f n) := by
   classical
   obtain ⟨ι, x, hx⟩ := exists_eq_sum_dirac' hμ
