@@ -244,6 +244,11 @@ def toPiLp : SobolevCoordinateSpace μ Ω p X b k →ₗᵢ[𝕜]
   toLinearMap := toPiLpₗ 𝕜 b k
   norm_map' := norm_toPiLpAddHom b k
 
+/-- The coordinate isometry and the additive coordinate map have the same values. -/
+theorem toPiLp_eq_toPiLpAddHom (u : SobolevCoordinateSpace μ Ω p X b k) :
+    toPiLp 𝕜 b k u = toPiLpAddHom b k u :=
+  (rfl)
+
 /-- On the graph, `TauCeti.SobolevCoordinateSpace.toPiLp` is `graphToPiLp`. -/
 private theorem toPiLp_ofGraphₗ (u : (sobolevGraph μ Ω p X k).Carrier) :
     toPiLp 𝕜 b k (ofGraphₗ b k u) = graphToPiLp b k u :=
@@ -303,6 +308,17 @@ theorem ofGraph_smul (c : 𝕜) (u : (sobolevGraph μ Ω p X k).Carrier) :
     ofGraph b k (c • u) = c • ofGraph b k u :=
   toPiLpAddHom_injective b k <|
     (toPiLpAddHom_ofGraphAdd_smul b k c u).trans (toPiLpAddHom_smul b k c _).symm
+
+variable {𝕜} in
+/-- The inverse identity to the graph is linear over the scalar field `𝕜` of `X`, for the
+structure `TauCeti.sobolevGraphNormedSpace` on the graph. -/
+@[simp]
+theorem ofGraph_symm_smul (c : 𝕜) (u : SobolevCoordinateSpace μ Ω p X b k) :
+    haveI := Module.Finite.of_basis b
+    letI := sobolevGraphNormedSpace 𝕜 μ Ω p X k
+    (ofGraph b k).symm (c • u) = c • (ofGraph b k).symm u := by
+  apply (ofGraph b k).injective
+  simp only [ofGraph_smul, ContinuousLinearEquiv.apply_symm_apply]
 
 /-- The tuple `toPiLpAddHom b k (ofGraph b k u)` consists of the weak partial derivatives of `u`. -/
 @[simp]
