@@ -133,18 +133,6 @@ theorem subdivision_induction_on {motive : G.subdivision.compactEdges → Prop}
   · exact hs ⟨e, h⟩
   · exact ht e
 
-variable {G}
-
-/-- Only finitely many compact edges end at any given vertex. -/
-theorem LocallyFinite.tendstoCofinite_tgt (h : G.LocallyFinite) :
-    Filter.TendstoCofinite G.tgt := by
-  refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun v ↦
-    ((G.locallyFinite_iff.mp h v).preimage Subtype.val_injective.injOn).subset ?_
-  intro e he
-  exact Or.inr ((G.tgt?_of_mem e.property).trans (congrArg some he))
-
-variable (G)
-
 @[simp]
 theorem subdivision_src?_inl (e : G.Edge) :
     G.subdivision.src? (.inl e) = (G.src? e).map Sum.inl := by
@@ -180,6 +168,7 @@ theorem subdivision_tgt?_inr (e : G.compactEdges) :
 
 /-- Subdivision turns loops into pairs of non-loop edges. Thus local finiteness away from
 loops on the subdivision requires local finiteness including loops on the original graph. -/
+@[simp]
 theorem subdivision_locallyFiniteNonLoop_iff :
     G.subdivision.LocallyFiniteNonLoop ↔ G.LocallyFinite := by
   rw [locallyFiniteNonLoop_iff, locallyFinite_iff]
@@ -229,11 +218,29 @@ theorem subdivision_locallyFiniteNonLoop_iff :
         · exact absurd ((leg ⟨e, hc⟩ _).mp he) (by simp)
       · exact (Set.finite_singleton a).subset fun e he ↦ by simpa using (right e _).mp he
 
+/-- Subdivision preserves and reflects local finiteness, so it can be iterated. -/
+@[simp]
+theorem subdivision_locallyFinite_iff :
+    G.subdivision.LocallyFinite ↔ G.LocallyFinite := by
+  refine ⟨fun h ↦ G.subdivision_locallyFiniteNonLoop_iff.mp h.locallyFiniteNonLoop, fun h ↦ ?_⟩
+  have hf := G.subdivision.locallyFiniteNonLoop_iff.mp
+    (G.subdivision_locallyFiniteNonLoop_iff.mpr h)
+  refine G.subdivision.locallyFinite_iff.mpr fun v ↦ (hf v).subset fun a ha ↦ ⟨?_, ha⟩
+  rcases a with e | e
+  · by_cases he : e ∈ G.compactEdges
+    · simp [G.subdivision_tgt?_inl ⟨e, he⟩, G.src?_of_mem he]
+    · rw [G.subdivision_tgt?_inl_leg ⟨e, he⟩, subdivision_src?_inl,
+        G.src?_of_notMem he, G.tgt?_of_notMem he]
+      cases G.legEndpoint ⟨e, he⟩ <;> simp
+  · simp
+
 section Ordinary
 
 variable (R M : Type*) [Semiring R] [AddCommGroup M] [Module R M]
 
-private theorem mem_subdivision_H0_iff (x : G.subdivision.Vertex → M) :
+/-- A vertex cochain lies in `H0` exactly when its restriction lies in `H0` and each
+inserted vertex takes the common value of the original endpoints. -/
+theorem mem_subdivision_H0_iff (x : G.subdivision.Vertex → M) :
     x ∈ G.subdivision.H0 R M ↔
       (fun v ↦ x (.inl v)) ∈ G.H0 R M ∧ ∀ e, x (.inr e) = x (.inl (G.tgt e)) := by
   rw [mem_H0_iff, mem_H0_iff]
@@ -399,12 +406,7 @@ theorem subdivisionRestrictCompactlySupported_leg (c : G.subdivision.Edge →₀
 @[simp]
 theorem subdivisionRestrictCompactlySupported_sumElim (c : G.Edge →₀ M) :
     G.subdivisionRestrictCompactlySupported R M (Finsupp.sumElim c 0) = c := by
-  ext e
-  by_cases he : e ∈ G.compactEdges
-  · rw [G.subdivisionRestrictCompactlySupported_apply R M _ ⟨e, he⟩]
-    rw [Finsupp.sumElim_inl, Finsupp.sumElim_inr, zero_apply, sub_zero]
-  · rw [G.subdivisionRestrictCompactlySupported_leg R M _ ⟨e, he⟩]
-    rfl
+  simp [subdivisionRestrictCompactlySupported, Finsupp.lcomapDomain_apply]
 
 variable (h : G.LocallyFinite)
 
@@ -434,16 +436,11 @@ theorem subdivisionRestrictCompactlySupported_ext {c d : G.subdivision.Edge →�
     (hr : G.subdivisionRestrictCompactlySupported R M c =
       G.subdivisionRestrictCompactlySupported R M d)
     (ht : ∀ e, c (.inr e) = d (.inr e)) : c = d := by
-  ext (e | e)
-  · have he := DFunLike.congr_fun hr e
-    by_cases hc : e ∈ G.compactEdges
-    · rw [G.subdivisionRestrictCompactlySupported_apply R M c ⟨e, hc⟩,
-        G.subdivisionRestrictCompactlySupported_apply R M d ⟨e, hc⟩, ht, sub_left_inj] at he
-      exact he
-    · rw [G.subdivisionRestrictCompactlySupported_leg R M c ⟨e, hc⟩,
-        G.subdivisionRestrictCompactlySupported_leg R M d ⟨e, hc⟩] at he
-      exact he
-  · exact ht e
+  have ht' : c.comapDomain Sum.inr Sum.inr_injective.injOn =
+      d.comapDomain Sum.inr Sum.inr_injective.injOn := Finsupp.ext ht
+  simp only [subdivisionRestrictCompactlySupported, LinearMap.sub_apply, LinearMap.comp_apply,
+    Finsupp.lcomapDomain_apply, ht', sub_left_inj] at hr
+  exact Finsupp.sumFinsuppEquivProdFinsupp.injective (Prod.ext hr ht')
 
 /-- The value at an inserted vertex is prescribed by the potential at the old target
 and the jump on the target incidence. Local finiteness ensures finite support. -/
@@ -606,7 +603,9 @@ section Dual
 
 variable (R M : Type*) [Semiring R] [AddCommGroup M] [Module R M] (h : G.LocallyFinite)
 
-private theorem mem_subdivision_H1cDual_iff (ψ : G.subdivision.Edge → M) :
+/-- A flow on the subdivision is divergence-free exactly when its restriction to the
+left summand is divergence-free and the two incidences of each compact edge cancel. -/
+theorem mem_subdivision_H1cDual_iff (ψ : G.subdivision.Edge → M) :
     ψ ∈ G.subdivision.H1cDual R M (G.subdivision_locallyFiniteNonLoop_iff.mpr h) ↔
       ψ ∘ Sum.inl ∈ G.H1cDual R M h.locallyFiniteNonLoop ∧
         ∀ e : G.compactEdges, ψ (.inr e) = -ψ (.inl e.val) := by

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Set.Operations
+public import Mathlib.Order.Filter.TendstoCofinite
 public import TauCeti.Combinatorics.Graph.OfEndpoints
 import Mathlib.Data.Set.Finite.Lattice
 
@@ -135,6 +136,14 @@ theorem locallyFinite_iff :
 theorem LocallyFinite.locallyFiniteNonLoop {G : OrientedGraphWithLegs}
     (h : G.LocallyFinite) : G.LocallyFiniteNonLoop :=
   G.locallyFiniteNonLoop_iff.mpr fun v ↦ (h v).subset fun _ he ↦ he.2
+
+/-- Only finitely many compact edges end at any given vertex. -/
+theorem LocallyFinite.tendstoCofinite_tgt {G : OrientedGraphWithLegs} (h : G.LocallyFinite) :
+    Filter.TendstoCofinite G.tgt := by
+  refine (Filter.tendstoCofinite_iff_finite_preimage_singleton _).mpr fun v ↦
+    ((G.locallyFinite_iff.mp h v).preimage Subtype.val_injective.injOn).subset ?_
+  intro e he
+  exact Or.inr ((G.tgt?_of_mem e.property).trans (congrArg some he))
 
 /-- A graph with legs, finitely many vertices and finitely many non-loop edges at each vertex has
 finitely many legs: each leg is a non-loop edge at its marked endpoint. -/
