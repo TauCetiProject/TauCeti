@@ -19,9 +19,9 @@ levels recover `Xᵢ = Aᵢ₊₁ + π Aᵢ₋₁`. Consequently only the consti
 at scale `i` contributes to `Aᵢ / Xᵢ`, even though `Aᵢ` itself has full rank.
 
 The equivalence `IsJordanSplitting.constituentQuotientEquiv` allows computations in
-this quotient using any Jordan splitting. The proof of the filtration formula follows
-the component argument of `IsJordanSplitting.mem_biSup_sup_smul_top`, retaining the
-full divisibility of each component.
+this quotient using any Jordan splitting. The filtration formula uses
+`IsJordanSplitting.mem_iSup_smul_of_forall_dvd` to retain the full divisibility of
+each component.
 
 ## References
 
@@ -41,17 +41,6 @@ section Semiring
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   {B : BilinForm R M} {π : R} {N : ℕ → Submodule R M}
 
-/-- The same splitting works for the transposed form. -/
-theorem IsJordanSplitting.flip (h : B.IsJordanSplitting π N) :
-    B.flip.IsJordanSplitting π N := by
-  refine ⟨h.isInternal, fun i j hij x hx y hy ↦ h.apply_eq_zero j i hij.symm y hy x hx, ?_⟩
-  intro i
-  obtain ⟨C, hC, hperf⟩ := isModular_def.mp (h.isModular i)
-  refine isModular_def.mpr ⟨C.flip, ?_, hperf.flip⟩
-  ext x y
-  simpa only [LinearMap.smul_apply, flip_apply, restrict_apply, domRestrict_apply] using
-    LinearMap.congr_fun (LinearMap.congr_fun hC y) x
-
 /-- The scale-`j` constituent belongs to level `j`. -/
 theorem IsJordanSplitting.le_pairingFiltration (h : B.IsJordanSplitting π N) (j : ℕ) :
     N j ≤ B.pairingFiltration π j := by
@@ -70,21 +59,8 @@ missing power of `π`. The higher constituents enter without rescaling. -/
 theorem IsJordanSplitting.pairingFiltration_eq_iSup (h : B.IsJordanSplitting π N)
     (hπ : π ∈ nonZeroDivisors R) (i : ℤ) :
     B.pairingFiltration π i = ⨆ j, π ^ (i.toNat - j) • N j := by
-  classical
   refine le_antisymm ?_ (iSup_le fun j x hx ↦ ?_)
-  · intro x hx
-    obtain ⟨f, rfl⟩ := (Submodule.mem_iSup_iff_exists_dfinsupp' N x).mp
-      (h.isInternal.submodule_iSup_eq_top ▸ Submodule.mem_top)
-    refine Submodule.dfinsuppSum_mem _ _ _ fun j _ ↦ le_iSup (fun k ↦ π ^ (i.toNat - k) • N k) j ?_
-    by_cases hj : i.toNat ≤ j
-    · simp [Nat.sub_eq_zero_of_le hj]
-    obtain ⟨z, hz⟩ := (h.isModular j).exists_eq_smul_of_forall_dvd (pow_mem hπ j)
-      (pow_mem hπ (i.toNat - j)) (x := f j) fun y ↦ by
-        rw [← pow_add, Nat.add_sub_cancel' (by omega : j ≤ i.toNat), restrict_apply,
-          domRestrict_apply, ← h.apply_dfinsuppSum f j y]
-        exact (B.mem_pairingFiltration π i).mp hx y
-    rw [hz, Submodule.coe_smul]
-    exact Submodule.smul_mem_pointwise_smul _ _ _ z.property
+  · exact fun x hx ↦ h.mem_iSup_smul_of_forall_dvd hπ ((B.mem_pairingFiltration π i).mp hx)
   · obtain ⟨x, hx', rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists ..).mp hx
     refine (B.mem_pairingFiltration π i).mpr fun y ↦ ?_
     rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
@@ -108,11 +84,10 @@ theorem IsJordanSplitting.inf_filtrationRadical_eq_smul (h : B.IsJordanSplitting
   intro x hx
   obtain ⟨hxN, hxX⟩ := Submodule.mem_inf.mp hx
   have hd := ((B.mem_filtrationRadical π j).mp hxX).2
-  obtain ⟨z, hz⟩ := (h.isModular j).exists_eq_smul_of_forall_dvd
-    (pow_mem hπ j) hπ (x := ⟨x, hxN⟩) fun y ↦ by
-      simpa [pow_succ] using hd y (h.le_pairingFiltration j y.property)
-  exact (Submodule.mem_smul_pointwise_iff_exists ..).mpr
-    ⟨z, z.property, by simpa using congrArg Subtype.val hz.symm⟩
+  obtain ⟨z, hz⟩ := h.exists_eq_smul_of_forall_dvd hπ hxN (e := 1) fun y hy ↦ by
+    simpa using hd y (h.le_pairingFiltration j hy)
+  rw [hz, pow_one]
+  exact Submodule.smul_mem_pointwise_smul _ _ _ z.property
 
 /-- The adjacent levels, with the lower one multiplied by `π`, lie in the radical. -/
 private theorem IsJordanSplitting.sup_smul_le_filtrationRadical (h : B.IsJordanSplitting π N)

@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
-public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import Mathlib.LinearAlgebra.Dimension.Basic
 public import Mathlib.Algebra.Module.Submodule.Pointwise
-public import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Ideal.Operations
 
 /-!
@@ -22,9 +21,8 @@ All indices are integers. Nonpositive exponents in divisibility conditions impos
 restriction on an integral pairing.
 
 Isometries preserve these lattices. Both commute with free scalar extension, in
-particular with finite unramified extension of discrete valuation rings. The coordinate
-argument follows `LinearMap.BilinForm.ker_baseChange`, testing divisibility in place of
-vanishing.
+particular with finite unramified extension of discrete valuation rings. The proof uses
+`LinearMap.BilinForm.forall_dvd_baseChange_iff` to test divisibility in each coordinate.
 
 At `π = 2` these are the first two auxiliary lattices in the construction of the smooth
 integral orthogonal group of a dyadic lattice.
@@ -116,6 +114,19 @@ theorem pairingFiltration_add_one_le_filtrationRadical :
     ⟨B.pairingFiltration_antitone π (by omega : i ≤ i + 1) hx,
       fun y _ ↦ (B.mem_pairingFiltration π _).mp hx y⟩
 
+/-- At negative levels the extra divisibility condition is automatic. -/
+theorem filtrationRadical_eq_top_of_neg (hi : i < 0) : B.filtrationRadical π i = ⊤ := by
+  apply eq_top_iff.mpr
+  rw [← B.pairingFiltration_eq_top_of_nonpos π (i + 1) (by omega)]
+  exact B.pairingFiltration_add_one_le_filtrationRadical π i
+
+/-- At level zero the radical tests divisibility by `π` against the whole module. -/
+@[simp]
+theorem filtrationRadical_zero : B.filtrationRadical π 0 = B.pairingFiltration π 1 := by
+  ext x
+  rw [mem_filtrationRadical, pairingFiltration_zero, mem_pairingFiltration]
+  simp
+
 /-- The radical contains the submodule killed by passage to residue classes. -/
 theorem smul_pairingFiltration_le_filtrationRadical :
     π • B.pairingFiltration π i ≤ B.filtrationRadical π i :=
@@ -157,39 +168,8 @@ end Semiring
 
 section BaseChange
 
-open TensorProduct
-
 variable {R M A : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [CommSemiring A] [Algebra R A] (B : BilinForm R M)
-
-/-- Pairing into an extended principal ideal against an extended submodule can be tested
-coordinate by coordinate in a basis of the coefficient algebra. -/
-theorem forall_dvd_baseChange_iff {ι : Type*} [DecidableEq ι] (b : Module.Basis ι R A)
-    (P : Submodule R M) (r : R) (x : A ⊗[R] M) :
-    (∀ y ∈ P.baseChange A, algebraMap R A r ∣ B.baseChange A x y) ↔
-      ∀ j, ∀ y ∈ P, r ∣ B (equivFinsuppOfBasisLeft b x j) y := by
-  have hcoord (y : M) (j : ι) :
-      B (equivFinsuppOfBasisLeft b x j) y = b.repr (B.baseChange A x (1 ⊗ₜ[R] y)) j := by
-    induction x using TensorProduct.inductionOn with
-    | tmul a m => simp [mul_comm]
-    | add z w hz hw => simp [hz, hw]
-  constructor
-  · intro H j y hy
-    obtain ⟨c, hc⟩ := H _ (Submodule.tmul_mem_baseChange_of_mem 1 hy)
-    rw [hcoord, hc, ← Algebra.smul_def, map_smul, smul_apply, smul_eq_mul]
-    exact dvd_mul_right _ _
-  · intro H
-    have hle : P.baseChange A ≤
-        Submodule.comap (B.baseChange A x) (Ideal.span {algebraMap R A r}) := by
-      refine Submodule.baseChange_le_iff_le_comap.mpr fun y hy ↦ ?_
-      rw [Submodule.mem_comap, Submodule.restrictScalars_mem, Submodule.mem_comap,
-        Ideal.mem_span_singleton, TensorProduct.mk_apply]
-      rw [← b.linearCombination_repr (B.baseChange A x _), Finsupp.linearCombination_apply,
-        Finsupp.sum]
-      refine Finset.dvd_sum fun j _ ↦ ?_
-      rw [← hcoord, Algebra.smul_def]
-      exact dvd_mul_of_dvd_left (map_dvd (algebraMap R A) (H j y hy)) _
-    exact fun y hy ↦ Ideal.mem_span_singleton.mp (hle hy)
 
 variable (A) [Module.Free R A]
 
