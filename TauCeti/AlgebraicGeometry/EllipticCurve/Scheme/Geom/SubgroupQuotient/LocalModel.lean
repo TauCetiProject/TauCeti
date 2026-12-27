@@ -5,67 +5,62 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Cubic.Fiber
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.LocalModelReduction
-import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
+public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Presentation
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.SubgroupQuotient.Genus
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Translation
+import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 
 /-!
-# Weierstrass models for quotients from pole sections
+# Weierstrass models of subgroup quotients over Noetherian local rings
 
-Over a Noetherian local ring, `SubgroupQuotient.exists_iso_projModel_of_localRing` constructs
-a Weierstrass equation for a quotient of an elliptic curve by a subgroup scheme. Sections with
-poles of order at most three at the origin define a map to the cubic. The degree of the first
-coordinate identifies the two curves on the closed fibre. The local isomorphism criterion
-`WeierstrassCurve.isIso_of_reduction` lifts this identification to the whole base.
-
-## References
-
-* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, §§2.1–2.2.
-* J. H. Silverman, *The Arithmetic of Elliptic Curves*, Proposition III.3.1 and its proof.
+The field-valued fibres of the quotient have genus one. Apply the general construction
+from pole sections to the quotient with its distinguished section. The isomorphism in
+`SubgroupQuotient.exists_iso_projModel_of_isLocalRing` is unpointed. Translation gives the
+pointed atlas in `SubgroupQuotient.nonempty_pointedWeierstrassAtlas_of_localRing`, so the
+quotient can be used with `SubgroupQuotient.toEllipticCurveGeom` and its `j`-invariant.
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry TauCeti
+open CategoryTheory Limits AlgebraicGeometry
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient
 
-/-- Over a Noetherian local ring, the cubic from the pole sections is an
-elliptic equation for the quotient by a subgroup scheme. -/
-theorem exists_iso_projModel_of_localRing {R : Type u} [CommRing R]
-    [IsLocalRing R] [IsNoetherianRing R]
-    {E : EllipticCurveGeom (Spec (.of R))} {I : E.carrier.IdealSheafData}
-    (Q : E.SubgroupQuotient I) :
+variable {R : Type u} [CommRing R] [IsLocalRing R]
+  {E : EllipticCurveGeom (Spec (.of R))} {I : E.carrier.IdealSheafData}
+  (Q : E.SubgroupQuotient I) [IsNoetherianRing R]
+
+/-- Over a Noetherian local ring the quotient is isomorphic over `Spec R` to the projective
+model of an elliptic Weierstrass equation. This isomorphism need not carry the origin to
+infinity. Use `WeierstrassCurve.exists_pointed_iso_projModel_of_iso` to arrange this. -/
+theorem exists_iso_projModel_of_isLocalRing :
     ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : Q.carrier ≅ W.projModel),
       e.hom ≫ W.projModelOver = Q.structureMap := by
   let : Q.carrier.Over (Spec (.of R)) := ⟨Q.structureMap⟩
-  obtain ⟨z, x, y, c, _, _, hz, _, _, h, hgen, hF⟩ := Q.exists_generating_pole_equation
-  let L := Q.zeroDivisorLineBundle 1
-  let φ := baseRingToGlobalSections R Q.carrier
-  let W := weierstrassCurveOfPoleRelation c
-  let v := weierstrassPoleCoordinates (φ (c 5)) z x y
-  let F := W.projModelMapOfSections (L.objTensorPow 3) v φ h hgen
-  have hF' : F ≫ W.projModelOver = Q.structureMap := hF
-  let k := IsLocalRing.ResidueField R
-  let ρ := IsLocalRing.residue R
-  let t := Spec.map (CommRingCat.ofHom ρ)
-  let Y := pullback Q.structureMap t
-  let : Y.Over (Spec (.of k)) := ⟨pullback.snd _ _⟩
-  let g : Y ⟶ Q.carrier := pullback.fst _ _
-  have H : IsPullback g (Y ↘ Spec (.of k)) Q.structureMap t := .of_hasPullback _ _
-  let G := W.isPullback_projModelBaseChange ρ
-  have comm : (g ≫ F) ≫ W.projModelOver = (Y ↘ Spec (.of k)) ≫ t := by
-    rw [Category.assoc, hF', H.w]
-  let l := G.lift (g ≫ F) (Y ↘ Spec (.of k)) comm
-  have hl : l ≫ W.projModelBaseChange ρ = g ≫ F := G.lift_fst ..
-  have hlq : l ≫ (W.map ρ).projModelOver = Y ↘ Spec (.of k) := G.lift_snd ..
-  have : l.IsOver (Spec (.of k)) := ⟨hlq⟩
-  obtain ⟨hW, hIso⟩ := Q.isElliptic_and_isIso_closedFiber_poleMap H W φ (φ (c 5)) z x y hz
-    h hgen l hl
-  have := W.isIso_of_reduction H F hF' l hl hlq
-  exact ⟨W, (WeierstrassCurve.isElliptic_map_iff ρ).mp hW, asIso F, hF'⟩
+  have : IsProper (Q.carrier ↘ Spec (.of R)) := Q.isProper_structureMap
+  have : SmoothOfRelativeDimension 1 (Q.carrier ↘ Spec (.of R)) :=
+    Q.smoothOfRelativeDimension_structureMap
+  have : GeometricallyConnected (Q.carrier ↘ Spec (.of R)) :=
+    inferInstanceAs (GeometricallyConnected Q.structureMap)
+  apply exists_iso_projModel_of_isLocalRing_of_genus_eq_one (X := Q.carrier) Q.zero_structureMap
+  intro p
+  let K := (Spec (.of R)).residueField p
+  let := Q.structureMap.fiberOverSpecResidueField p
+  rw [fiberCohomologyFinrank_def]
+  refine (finrank_cohomology_congr K
+    (InvertibleSheaf.pullbackTrivialObjIso (Q.structureMap.fiberι p)) 1).trans ?_
+  exact Q.finrank_cohomology_one_trivial_eq_one_of_isPullback (k := K)
+    (Y := Q.structureMap.fiber p)
+    (IsPullback.of_hasPullback Q.structureMap ((Spec (.of R)).fromSpecResidueField p))
+
+/-- Over a Noetherian local ring the subgroup quotient has a pointed Weierstrass atlas
+with origin the image of the original zero section. -/
+theorem nonempty_pointedWeierstrassAtlas_of_localRing :
+    Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero) := by
+  obtain ⟨W, _, e, he⟩ := Q.exists_iso_projModel_of_isLocalRing
+  exact W.nonempty_pointedWeierstrassAtlas_of_iso Q.zero_structureMap e he
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom.SubgroupQuotient

@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback.Dual
+public import TauCeti.AlgebraicGeometry.LineBundle.Power
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.SchematicDensity
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
@@ -87,6 +88,13 @@ theorem mk_sectionDivisorLineBundle :
     LineBundleClass.mk (sectionDivisorLineBundle hs n) =
       (LineBundleClass.mk (sectionDivisorLineBundle hs 1)) ^ n := by
   rw [mk_sectionDivisorLineBundle_eq_inv_pow, mk_sectionDivisorLineBundle_eq_inv_pow, pow_one]
+
+/-- The line bundle `𝒪(n s)` is isomorphic to the nth tensor power of `𝒪(s)`. -/
+theorem nonempty_iso_sectionDivisorLineBundle_tensorPow :
+    Nonempty ((sectionDivisorLineBundle hs n).obj ≅
+      TauCeti.tensorPow (C := X.Modules) (sectionDivisorLineBundle hs 1).obj n) :=
+  LineBundleClass.mk_eq_mk_iff.mp ((mk_sectionDivisorLineBundle hs n).trans
+    (LineBundleClass.mk_objTensorPow (sectionDivisorLineBundle hs 1) n).symm)
 
 section BaseChange
 
@@ -208,5 +216,16 @@ theorem eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback (k : Type u)
     hD'.isEffectiveCartier.eulerDegree_inv_mk_toInvertibleSheaf k _ default,
     D.finrank_comap_of_isPullback π g _ t H]
   exact_mod_cast hrank
+
+/-- On every proper field-valued fibre, the nth tensor power of `𝒪(s)` has degree `n`. -/
+theorem eulerDegree_pullback_objTensorPow_sectionDivisorLineBundle_of_isPullback
+    (k : Type u) [Field k]
+    {Y : Scheme.{u}} [Y.Over (Spec (.of k))] [IsProper (Y ↘ Spec (.of k))]
+    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t) :
+    ((InvertibleSheaf.pullback g).obj
+      ((sectionDivisorLineBundle hs 1).objTensorPow n)).eulerDegree k = n := by
+  obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs n
+  have he := eulerDegree_pullback_sectionDivisorLineBundle_of_isPullback hs n k H
+  exact (InvertibleSheaf.eulerDegree_congr k ((Scheme.Modules.pullback g).mapIso e)).symm.trans he
 
 end TauCeti.AlgebraicGeometry
