@@ -21,14 +21,14 @@ of `u`: `df_x (grad (u ∘ f)) = grad u` at `f x`. Hence the Hessians agree, in 
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
-* `IsLocalIsometry.mfderiv_gradient` and `IsLocalIsometry.mfderiv_cov_gradient`: naturality of the
-  gradient and of its covariant derivative.
+* `IsLocalIsometry.mfderiv_gradient_comp` and `IsLocalIsometry.mfderiv_cov_gradient_comp`:
+  naturality of the gradient and of its covariant derivative.
 -/
 
 public section
 
 open Bundle Manifold VectorField
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 noncomputable section
 
@@ -47,7 +47,7 @@ variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
   {g' : ContMDiffNondegenerateMetric (I := J) (M := N)} {f : M → N} {u : N → ℝ}
 
 /-- The gradient is natural under local isometries: `df_x (grad (u ∘ f)) = grad u` at `f x`. -/
-theorem mfderiv_gradient (hf : g.IsLocalIsometry g' f) {x : M} (hu : MDiffAt u (f x)) :
+theorem mfderiv_gradient_comp (hf : g.IsLocalIsometry g' f) {x : M} (hu : MDiffAt u (f x)) :
     mfderiv I J f x (g.gradient (u ∘ f) x) = g'.gradient u (f x) := by
   rw [eq_gradient_iff]
   intro w
@@ -60,19 +60,27 @@ theorem mfderiv_gradient (hf : g.IsLocalIsometry g' f) {x : M} (hu : MDiffAt u (
 theorem gradient_comp (hf : g.IsLocalIsometry g' f) (hu : ∀ x, MDiffAt u (f x)) :
     g.gradient (u ∘ f) = mpullback I J f (g'.gradient u) :=
   funext fun x ↦ (hf.isInvertible_mfderiv x).injective <| by
-    rw [hf.mfderiv_gradient (hu x), hf.mfderiv_apply_mpullback]
+    rw [hf.mfderiv_gradient_comp (hu x), hf.mfderiv_apply_mpullback]
 
 /-- The covariant derivative of the gradient is natural under local isometries:
-`df_x (∇_v (grad (u ∘ f))) = ∇'_{df_x v} (grad u)`. -/
-theorem mfderiv_cov_gradient (hf : g.IsLocalIsometry g' f)
+`df_x (∇_v (grad (u ∘ f))) = ∇'_{df_x v} (grad u)`. Only the differentiability of `u` at the points
+`f y` for `y` near `x`, and that of `grad u` at `f x`, is needed. -/
+theorem mfderiv_cov_gradient_comp (hf : g.IsLocalIsometry g' f)
     {cov : CovariantDerivative I E (fun x : M ↦ TangentSpace I x)}
     {cov' : CovariantDerivative J F (fun y : N ↦ TangentSpace J y)}
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov')
-    (hu : ∀ x, MDiffAt u (f x)) {x : M} (hG : MDiffAt (T% (g'.gradient u)) (f x))
+    {x : M} (hu : ∀ᶠ y in 𝓝 x, MDiffAt u (f y)) (hG : MDiffAt (T% (g'.gradient u)) (f x))
     (v : TangentSpace I x) :
     mfderiv I J f x (cov (g.gradient (u ∘ f)) x v) =
       cov' (g'.gradient u) (f x) (mfderiv I J f x v) := by
-  rw [hf.gradient_comp hu, hf.mfderiv_apply_mpullback_of_isLeviCivitaConnection h h' hG]
+  have heq : g.gradient (u ∘ f) =ᶠ[𝓝 x] mpullback I J f (g'.gradient u) :=
+    hu.mono fun y hy ↦ (hf.isInvertible_mfderiv y).injective <| by
+      rw [hf.mfderiv_gradient_comp hy, hf.mfderiv_apply_mpullback]
+  have hpull := hf.mdifferentiableAt_mpullback hG
+  have hgrad : MDiffAt (T% (g.gradient (u ∘ f))) x :=
+    hpull.congr_of_eventuallyEq (heq.mono fun y hy ↦ by simp only [hy])
+  rw [cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hgrad hpull Filter.univ_mem heq,
+    hf.mfderiv_apply_mpullback_of_isLeviCivitaConnection h h' hG]
 
 end IsLocalIsometry
 

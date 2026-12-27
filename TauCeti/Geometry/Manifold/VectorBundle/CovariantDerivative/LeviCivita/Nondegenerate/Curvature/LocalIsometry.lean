@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Curvature.Einstein
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.LocalIsometry
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Regularity
 import TauCeti.LinearAlgebra.BilinearForm.Trace
 
@@ -69,12 +70,13 @@ variable {g : ContMDiffNondegenerateMetric (I := I) (M := M)}
 `Y`, `Z` on the target, `df_x (R(f^* X, f^* Y) (f^* Z)) = R'(X, Y) Z` at `f x`. -/
 theorem mfderiv_curvatureOperator_mpullback (hf : g.IsLocalIsometry g' f)
     (h : g.IsLeviCivitaConnection cov) (h' : g'.IsLeviCivitaConnection cov')
-    [ContMDiffCovariantDerivative cov' ∞]
     {X Y Z : Π y : N, TangentSpace J y} (hX : CMDiff ∞ (T% X)) (hY : CMDiff ∞ (T% Y))
     (hZ : CMDiff ∞ (T% Z)) (x : M) :
     mfderiv I J f x (cov.curvatureOperator
         (mpullback I J f X) (mpullback I J f Y) (mpullback I J f Z) x) =
       cov'.curvatureOperator X Y Z (f x) := by
+  have : ContMDiffCovariantDerivative cov' ∞ :=
+    h'.contMDiffCovariantDerivative le_rfl (by simp)
   have : IsManifold I (minSmoothness ℝ 2) M := .of_le (n := ∞) (by simp)
   have : IsManifold J (minSmoothness ℝ 2) N := .of_le (n := ∞) (by simp)
   have hd {W : Π y : N, TangentSpace J y} (hW : CMDiff ∞ (T% W)) (y : N) : MDiffAt (T% W) y :=
