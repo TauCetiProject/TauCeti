@@ -110,11 +110,11 @@ lemma latticeMap_hom_app_ofSection {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
 lemma mem_latticeMap_hom_app_carrier {U V : C} (L : Lattice i P U) {f : V ⟶ U}
     {p : P.sheaf.obj.obj (op V)} (hp : p ∈ L.carrier f) :
     u.hom.app (op V) p ∈ Lattice.carrier ((latticeMap κ u hu).hom.app (op U) L) f := by
-  -- The restriction maps of the sheaf of lattices are, by the exposed definition of
-  -- `latticePresheaf`, given by `Lattice.restrict`.
   have h : (latticeMap κ u hu).hom.app (op V) (L.restrict f) =
       Lattice.restrict ((latticeMap κ u hu).hom.app (op U) L) f :=
-    NatTrans.naturality_apply (latticeMap κ u hu).hom f.op L
+    (congrArg _ (latticeSheaf_obj_map_apply i P f.op L).symm).trans <|
+      (NatTrans.naturality_apply (latticeMap κ u hu).hom f.op L).trans
+        (latticeSheaf_obj_map_apply i' R f.op _)
   refine Lattice.ofSection_eq_restrict_iff.1 (Eq.trans ?_ h)
   rw [← Lattice.ofSection_eq_restrict_iff.2 hp, latticeMap_hom_app_ofSection]
 
@@ -130,12 +130,14 @@ lemma latticeMap_hom_app_eq_iff {U : C} (L : Lattice i P U) (L' : Lattice i' R U
       isLocallySurjective_toLatticeSheaf i P
     refine Presheaf.ext_of_isLocallySurjective J (toLatticeSheaf i P).hom (Z := latticeSheaf i' R) L
       fun V f p hp ↦ ?_
-    -- Here too, restriction of sections of the sheaf of lattices is `Lattice.restrict`.
-    replace hp : p ∈ L.carrier f :=
-      Lattice.ofSection_eq_restrict_iff.1 ((toLatticeSheaf_hom_app_apply i P p).symm.trans hp)
-    exact (Lattice.ofSection_eq_restrict_iff.2
-      (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans
-        (Lattice.ofSection_eq_restrict_iff.2 (h f hp))
+    replace hp : p ∈ L.carrier f := Lattice.ofSection_eq_restrict_iff.1 <|
+      (toLatticeSheaf_hom_app_apply i P p).symm.trans <|
+        hp.trans (latticeSheaf_obj_map_apply i P f.op L)
+    exact (latticeSheaf_obj_map_apply i' R f.op _).trans <|
+      (Lattice.ofSection_eq_restrict_iff.2
+        (mem_latticeMap_hom_app_carrier κ u hu L hp)).symm.trans <|
+        (Lattice.ofSection_eq_restrict_iff.2 (h f hp)).trans
+          (latticeSheaf_obj_map_apply i' R f.op L').symm
 
 /-- If `u` is locally surjective, then so is the induced morphism on sheaves of lattices. -/
 instance isLocallySurjective_latticeMap [IsLocallySurjective u] :

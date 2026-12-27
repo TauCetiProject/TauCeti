@@ -127,6 +127,14 @@ def yonedaSheaf {J : GrothendieckTopology C} (T : Type w') [TopologicalSpace T]
   obj := yonedaPresheaf F T
   property := hT
 
+/-- Restriction along `a` in `yonedaSheaf F T hT` is precomposition with `F a`. -/
+@[simp]
+theorem yonedaSheaf_obj_map_apply {J : GrothendieckTopology C} {T : Type w'} [TopologicalSpace T]
+    (hT : Presheaf.IsSheaf J (yonedaPresheaf F T)) {X Y : Cᵒᵖ} (a : X ⟶ Y)
+    (f : C(F.obj X.unop, T)) :
+    (yonedaSheaf F T hT).obj.map a f = f.comp (F.map a.unop).hom :=
+  (rfl)
+
 /-- **Continuous maps are equal if they are equal locally.** Let `X ↦ C(F X, T)` be a separated
 presheaf, for example a sheaf. Two continuous maps from `F V` to `T` are equal if their composites
 with `F f` are equal for all `f` in a covering sieve of `V`. -/

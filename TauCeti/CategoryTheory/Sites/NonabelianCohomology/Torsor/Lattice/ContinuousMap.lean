@@ -248,8 +248,8 @@ def trivialToYonedaSheaf :
     (trivial (yonedaGrpSheaf F G (hF G))).sheaf ⟶ yonedaSheaf F (G ⧸ H₀) (hF _) where
   hom :=
     { app _ := ↾fun g ↦ invCoset H₀ g
-      -- Restriction in `yonedaSheaf` is, by definition, composition of continuous maps.
-      naturality _ _ a := ConcreteCategory.hom_ext _ _ fun g ↦ invCoset_trivial_map hF H₀ a g }
+      naturality _ _ a := ConcreteCategory.hom_ext _ _ fun g ↦
+        (invCoset_trivial_map hF H₀ a g).trans (yonedaSheaf_obj_map_apply (hF _) a _).symm }
 
 /-- The morphism `trivialToYonedaSheaf hF H₀` is `ContinuousMap.invCoset H₀` on sections. -/
 @[simp]
@@ -335,11 +335,10 @@ lemma mem_carrier_iff_latticeSheafTrivialIsoYonedaSheaf_comp_eq (hH : IsOpen (H�
       ContinuousMap.comp ((latticeSheafTrivialIsoYonedaSheaf hF H₀ hH).hom.hom.app (op V) L)
         (F.map f).hom = invCoset H₀ g := by
   set e := latticeSheafTrivialIsoYonedaSheaf hF H₀ hH
-  -- Restriction is, by the exposed definitions, `Lattice.restrict` in the sheaf of lattices and
-  -- composition of continuous maps in `yonedaSheaf`.
   have hnat : e.hom.hom.app (op W) (L.restrict f) =
       ContinuousMap.comp (e.hom.hom.app (op V) L) (F.map f).hom :=
-    NatTrans.naturality_apply e.hom.hom f.op L
+    (congrArg _ (latticeSheaf_obj_map_apply _ _ f.op L).symm).trans
+      ((NatTrans.naturality_apply e.hom.hom f.op L).trans (yonedaSheaf_obj_map_apply _ f.op _))
   have hinj : Function.Injective (e.hom.hom.app (op W)) := injective_app_of_mono e.hom (op W)
   refine Lattice.ofSection_eq_restrict_iff.symm.trans <| hinj.eq_iff.symm.trans ?_
   rw [hnat]

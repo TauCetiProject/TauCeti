@@ -329,4 +329,10 @@ def latticeSheaf [Mono i] : Sheaf J (Type (max u v w)) where
     Lattice.existsUnique_restrict_eq hS fun _ _ f g hf ↦
       (Presieve.compatible_iff_sieveCompatible _).1 hx f g hf
 
+/-- Restriction of sections of the sheaf of lattices is `Lattice.restrict`. -/
+@[simp]
+lemma latticeSheaf_obj_map_apply [Mono i] {U V : Cᵒᵖ} (a : U ⟶ V) (L : Lattice i P U.unop) :
+    (latticeSheaf i P).obj.map a L = L.restrict a.unop :=
+  (rfl)
+
 end CategoryTheory.Sheaf.Torsor
