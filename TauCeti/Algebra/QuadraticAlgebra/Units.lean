@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Algebra.QuadraticAlgebra.Basic
 import Mathlib.Tactic.NormNum
 import TauCeti.Algebra.QuadraticAlgebra.Discriminant
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import TauCeti.RingTheory.RootsOfUnity.FourthAndSixth
 
@@ -33,11 +34,8 @@ namespace QuadraticAlgebra
 
 /-- In a quadratic algebra over an additive group with one where `2 ≠ 0`, `-1` differs from `1`. -/
 theorem neg_one_ne_one {R : Type*} [AddGroupWithOne R] [NeZero (2 : R)] {a b : R} :
-    (-1 : QuadraticAlgebra R a b) ≠ 1 := by
-  intro h
-  have hre : (-1 : R) = 1 := congrArg re h
-  exact (two_ne_zero : (2 : R) ≠ 0)
-    (by simpa only [one_add_one_eq_two] using neg_eq_iff_add_eq_zero.mp hre)
+    (-1 : QuadraticAlgebra R a b) ≠ 1 :=
+  fun h ↦ TauCeti.neg_one_ne_one_of_two_ne_zero (NeZero.ne (2 : R)) (congrArg re h)
 
 end QuadraticAlgebra
 
