@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.MeasureTheory.Integral.RieszThorin.Bochner
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.LinearAlgebra.Submodule.DirectedUnion
+import TauCeti.MeasureTheory.Function.Lp.VanishingOn
 
 /-!
 # The Riesz–Thorin operator for functions of σ-finite support
@@ -52,9 +54,10 @@ and the fibres `X` and `Y` need not be complete. For `p < ∞` the operator is d
 Let `t` be a set on which `μ` is σ-finite. Precomposing `T₀` and `T₁` with the multiplication by
 `𝟙_t` gives compatible operators on all of `L^{p₀}` and `L^{p₁}`, to which
 `ContinuousLinearMap.rieszThorin` applies. On a function `f = f₀ + f₁` that vanishes off `t` the
-resulting operator is `T₀ f₀ + T₁ f₁`, so its value at `f` does not depend on `t`. Every element of
-`E_p` vanishes off such a set, and two elements have a common one, which gives a linear map on
-`E_p` with the same bound.
+resulting operator is `T₀ f₀ + T₁ f₁`, so its value at `f` does not depend on `t`. The subspaces of
+the functions that vanish off such sets are directed, because the union of two such sets is another
+one, and every element of `E_p` lies in one of them. So the operators glue to a linear map on `E_p`
+(`Submodule.iSupLift`) with the same bound.
 
 ## References
 
@@ -134,58 +137,58 @@ private theorem exists_ae_eq_add_upperEndpoint (f : bochnerUpperEndpoint ℂ X p
     (mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hp)
   ⟨f₀, f₁, hf.symm⟩
 
-include h hθ hp hq in
-/-- The outputs `T₀ f₀ + T₁ f₁` of all decompositions `f = f₀ + f₁` are one class in `L^q`. -/
-private theorem exists_coeFn_ae_eq_add (f : bochnerUpperEndpoint ℂ X p μ) :
-    ∃ u : Lp Y q ν, ∀ (f₀ : bochnerUpperEndpoint ℂ X p₀ μ) (f₁ : bochnerUpperEndpoint ℂ X p₁ μ),
-      ⇑(f : Lp X p μ) =ᵐ[μ] ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ) →
-        ⇑u =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
-  obtain ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  exact ⟨_, fun _ _ hf ↦ coeFn_localized T₀ T₁ h hθ hp hq ht hft hf⟩
+/-- Two localized operators agree on every function that vanishes off both sets. -/
+private theorem localized_eq_localized {s t : Set α} (hs : MeasurableSet s)
+    [SigmaFinite (μ.restrict s)] (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)]
+    {f : Lp X p μ} (hfs : ∀ᵐ x ∂μ, x ∉ s → f x = 0) (hft : ∀ᵐ x ∂μ, x ∉ t → f x = 0) :
+    localized T₀ T₁ h hθ hp hq hs f = localized T₀ T₁ h hθ hp hq ht f := by
+  obtain ⟨f₀, f₁, hf⟩ := exists_ae_eq_add_upperEndpoint hθ hp
+    ⟨f, mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.2 ⟨s, hs, inferInstance, hfs⟩⟩
+  exact Lp.ext ((coeFn_localized T₀ T₁ h hθ hp hq hs hfs hf).trans
+    (coeFn_localized T₀ T₁ h hθ hp hq ht hft hf).symm)
 
-/-- The common value of `T₀ f₀ + T₁ f₁` over the decompositions `f = f₀ + f₁`. -/
-private noncomputable def upperFun (f : bochnerUpperEndpoint ℂ X p μ) : Lp Y q ν :=
-  (exists_coeFn_ae_eq_add T₀ T₁ h hθ hp hq f).choose
+/-- The linear map glued from the localized operators for all sets `t` on which `μ` is σ-finite,
+each restricted to the functions that vanish off `t`. -/
+private noncomputable def glued : bochnerUpperEndpoint ℂ X p μ →ₗ[ℂ] Lp Y q ν :=
+  Submodule.iSupLift
+    (fun t : {t : Set α // MeasurableSet t ∧ SigmaFinite (μ.restrict t)} ↦
+      Lp.vanishingOn ℂ X p μ (t : Set α)ᶜ)
+    (haveI : IsDirectedOrder {t : Set α // MeasurableSet t ∧ SigmaFinite (μ.restrict t)} :=
+        ⟨fun s t ↦
+          have := s.property.2
+          have := t.property.2
+          ⟨⟨s ∪ t, s.property.1.union t.property.1, inferInstance⟩, Set.subset_union_left,
+            Set.subset_union_right⟩⟩
+     Monotone.directed_le fun _ _ hst ↦ Lp.vanishingOn_anti (Set.compl_subset_compl.2 hst))
+    (fun t ↦
+      haveI := t.property.2
+      (localized T₀ T₁ h hθ hp hq t.property.1).toLinearMap.domRestrict _)
+    (fun s t hst ↦ by
+      have := s.property.2
+      have := t.property.2
+      ext1 f
+      rw [LinearMap.comp_apply, LinearMap.domRestrict_apply, LinearMap.domRestrict_apply,
+        Submodule.coe_inclusion, coe_coe, coe_coe]
+      exact localized_eq_localized T₀ T₁ h hθ hp hq s.property.1 t.property.1
+        (Lp.mem_vanishingOn_iff.1 f.property) (Lp.mem_vanishingOn_iff.1 (hst f.property)))
+    _ (fun _ hf ↦
+      let ⟨t, ht, hσ, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 hf
+      Submodule.mem_iSup_of_mem ⟨t, ht, hσ⟩ (Lp.mem_vanishingOn_iff.2 hft))
 
-private theorem upperFun_eq_localized {t : Set α} (ht : MeasurableSet t)
+private theorem glued_eq_localized {t : Set α} (ht : MeasurableSet t)
     [SigmaFinite (μ.restrict t)] (f : bochnerUpperEndpoint ℂ X p μ)
     (hf : ∀ᵐ x ∂μ, x ∉ t → (f : Lp X p μ) x = 0) :
-    upperFun T₀ T₁ h hθ hp hq f = localized T₀ T₁ h hθ hp hq ht f := by
-  obtain ⟨f₀, f₁, hf'⟩ := exists_ae_eq_add_upperEndpoint hθ hp f
-  exact Lp.ext (((exists_coeFn_ae_eq_add T₀ T₁ h hθ hp hq f).choose_spec f₀ f₁ hf').trans
-    (coeFn_localized T₀ T₁ h hθ hp hq ht hf hf').symm)
+    glued T₀ T₁ h hθ hp hq f = localized T₀ T₁ h hθ hp hq ht f := by
+  let i : {t : Set α // MeasurableSet t ∧ SigmaFinite (μ.restrict t)} := ⟨t, ht, inferInstance⟩
+  rw [glued, Submodule.iSupLift_of_mem (i := i) f (Lp.mem_vanishingOn_iff.2 hf),
+    LinearMap.domRestrict_apply, coe_coe]
 
-private theorem upperFun_add (f g : bochnerUpperEndpoint ℂ X p μ) :
-    upperFun T₀ T₁ h hθ hp hq (f + g) =
-      upperFun T₀ T₁ h hθ hp hq f + upperFun T₀ T₁ h hθ hp hq g := by
-  obtain ⟨s, hs, _, hfs⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  obtain ⟨t, ht, _, hgt⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 g.property
-  have hf : ∀ᵐ x ∂μ, x ∉ s ∪ t → (f : Lp X p μ) x = 0 :=
-    hfs.mono fun x hx hxu ↦ hx fun hxs ↦ hxu (.inl hxs)
-  have hg : ∀ᵐ x ∂μ, x ∉ s ∪ t → (g : Lp X p μ) x = 0 :=
-    hgt.mono fun x hx hxu ↦ hx fun hxt ↦ hxu (.inr hxt)
-  have hfg : ∀ᵐ x ∂μ, x ∉ s ∪ t → ((f + g : bochnerUpperEndpoint ℂ X p μ) : Lp X p μ) x = 0 := by
-    filter_upwards [hf, hg, Lp.coeFn_add (f : Lp X p μ) g] with x hfx hgx hx hxu
-    rw [Submodule.coe_add, hx, Pi.add_apply, hfx hxu, hgx hxu, add_zero]
-  rw [upperFun_eq_localized T₀ T₁ h hθ hp hq (hs.union ht) _ hfg,
-    upperFun_eq_localized T₀ T₁ h hθ hp hq (hs.union ht) _ hf,
-    upperFun_eq_localized T₀ T₁ h hθ hp hq (hs.union ht) _ hg, Submodule.coe_add, map_add]
-
-private theorem upperFun_smul (a : ℂ) (f : bochnerUpperEndpoint ℂ X p μ) :
-    upperFun T₀ T₁ h hθ hp hq (a • f) = a • upperFun T₀ T₁ h hθ hp hq f := by
-  obtain ⟨t, ht, _, hf⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  have haf : ∀ᵐ x ∂μ, x ∉ t → ((a • f : bochnerUpperEndpoint ℂ X p μ) : Lp X p μ) x = 0 := by
-    filter_upwards [hf, Lp.coeFn_smul a (f : Lp X p μ)] with x hfx hx hxt
-    rw [Submodule.coe_smul, hx, Pi.smul_apply, hfx hxt, smul_zero]
-  rw [upperFun_eq_localized T₀ T₁ h hθ hp hq ht _ haf,
-    upperFun_eq_localized T₀ T₁ h hθ hp hq ht _ hf, Submodule.coe_smul, map_smul]
-
-private theorem norm_upperFun_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
+private theorem norm_glued_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ M₀) (hM₁ : 0 ≤ M₁)
     (h₀ : ∀ f, ‖T₀ f‖ ≤ M₀ * ‖f‖) (h₁ : ∀ f, ‖T₁ f‖ ≤ M₁ * ‖f‖)
     (f : bochnerUpperEndpoint ℂ X p μ) :
-    ‖upperFun T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
+    ‖glued T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   obtain ⟨t, ht, _, hf⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
-  rw [upperFun_eq_localized T₀ T₁ h hθ hp hq ht _ hf, ← Submodule.norm_coe]
+  rw [glued_eq_localized T₀ T₁ h hθ hp hq ht _ hf, ← Submodule.norm_coe]
   exact norm_localized_le T₀ T₁ h hθ hp hq ht hM₀ hM₁ h₀ h₁ f
 
 /-- **The Riesz–Thorin operator for functions of σ-finite support.** Let
@@ -200,15 +203,12 @@ consists of the classes of σ-finite support in `L^∞(μ; X)` for `r = ∞`
 For operators defined on all of `L^{p₀}` and `L^{p₁}` see `ContinuousLinearMap.rieszThorin`. -/
 noncomputable def rieszThorinUpperEndpoint : bochnerUpperEndpoint ℂ X p μ →L[ℂ] Lp Y q ν :=
   LinearMap.mkContinuous
-    { toFun := upperFun T₀ T₁ h hθ hp hq
-      map_add' := upperFun_add T₀ T₁ h hθ hp hq
-      map_smul' := upperFun_smul T₀ T₁ h hθ hp hq }
-    (‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ)
-    (norm_upperFun_le T₀ T₁ h hθ hp hq (norm_nonneg T₀) (norm_nonneg T₁) T₀.le_opNorm T₁.le_opNorm)
+    (glued T₀ T₁ h hθ hp hq) (‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ)
+    (norm_glued_le T₀ T₁ h hθ hp hq (norm_nonneg T₀) (norm_nonneg T₁) T₀.le_opNorm T₁.le_opNorm)
 
 private theorem rieszThorinUpperEndpoint_apply (f : bochnerUpperEndpoint ℂ X p μ) :
-    rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq f = upperFun T₀ T₁ h hθ hp hq f :=
-  (rfl)
+    rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq f = glued T₀ T₁ h hθ hp hq f := by
+  rw [rieszThorinUpperEndpoint, LinearMap.mkContinuous_apply]
 
 /-- **The operator is the restriction of `T₀ + T₁`.** If `f` agrees almost everywhere with
 `f₀ + f₁`, then `T f = T₀ f₀ + T₁ f₁` almost everywhere. -/
@@ -216,8 +216,9 @@ theorem coeFn_rieszThorinUpperEndpoint_of_ae_eq_add {f : bochnerUpperEndpoint �
     {f₀ : bochnerUpperEndpoint ℂ X p₀ μ} {f₁ : bochnerUpperEndpoint ℂ X p₁ μ}
     (hf : ⇑(f : Lp X p μ) =ᵐ[μ] ⇑(f₀ : Lp X p₀ μ) + ⇑(f₁ : Lp X p₁ μ)) :
     ⇑(rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq f) =ᵐ[ν] ⇑(T₀ f₀) + ⇑(T₁ f₁) := by
-  rw [rieszThorinUpperEndpoint_apply]
-  exact (exists_coeFn_ae_eq_add T₀ T₁ h hθ hp hq f).choose_spec f₀ f₁ hf
+  obtain ⟨t, ht, _, hft⟩ := mem_bochnerUpperEndpoint_iff_exists_sigmaFinite.1 f.property
+  rw [rieszThorinUpperEndpoint_apply, glued_eq_localized T₀ T₁ h hθ hp hq ht f hft]
+  exact coeFn_localized T₀ T₁ h hθ hp hq ht hft hf
 
 /-- The interpolated operator agrees with `T₀` on common elements. -/
 theorem coeFn_rieszThorinUpperEndpoint_of_ae_eq_fst {f : bochnerUpperEndpoint ℂ X p μ}
@@ -251,7 +252,7 @@ theorem norm_rieszThorinUpperEndpoint_apply_le {M₀ M₁ : ℝ} (hM₀ : 0 ≤ 
     (f : bochnerUpperEndpoint ℂ X p μ) :
     ‖rieszThorinUpperEndpoint T₀ T₁ h hθ hp hq f‖ ≤ M₀ ^ (1 - θ) * M₁ ^ θ * ‖f‖ := by
   rw [rieszThorinUpperEndpoint_apply]
-  exact norm_upperFun_le T₀ T₁ h hθ hp hq hM₀ hM₁ h₀ h₁ f
+  exact norm_glued_le T₀ T₁ h hθ hp hq hM₀ hM₁ h₀ h₁ f
 
 /-- **The Riesz–Thorin theorem for functions of σ-finite support**, in terms of operator norms:
 `‖T‖ ≤ ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ`. -/
