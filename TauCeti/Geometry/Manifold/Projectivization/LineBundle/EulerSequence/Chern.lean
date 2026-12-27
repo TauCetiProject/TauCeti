@@ -145,8 +145,7 @@ private theorem subbundleFirstChernClass_eq_of_range {B F : Type} [TopologicalSp
     [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
     [ContinuousFiberNorm F E]
     {L : B → Type} [∀ x, AddCommGroup (L x)] [∀ x, Module ℂ (L x)]
-    [∀ x, TopologicalSpace (L x)] [∀ x, T2Space (L x)] [∀ x, IsTopologicalAddGroup (L x)]
-    [∀ x, ContinuousSMul ℂ (L x)] [∀ x, FiniteDimensional ℂ (L x)]
+    [∀ x, TopologicalSpace (L x)]
     [TopologicalSpace (TotalSpace ℂ L)] [FiberBundle ℂ L] [VectorBundle ℂ ℂ L]
     (φ : ∀ x, L x →L[ℂ] E x) (hφ : ∀ x, Injective (φ x))
     (hc : Continuous fun p : TotalSpace ℂ L ↦ TotalSpace.mk' F p.proj (φ p.proj p.snd))
@@ -158,6 +157,11 @@ private theorem subbundleFirstChernClass_eq_of_range {B F : Type} [TopologicalSp
   have := hW.vectorBundle
   have := continuousFiberNorm_subbundle F (Fin 1 → ℂ) W
   have : Fact (finrank ℂ (EuclideanSpace ℂ (Fin 1)) = finrank ℂ (Fin 1 → ℂ)) := ⟨by simp⟩
+  have (x : B) : T2Space (L x) :=
+    (VectorBundle.continuousLinearEquivAt ℂ ℂ L x).symm.toHomeomorph.t2Space
+  have (x : B) : IsTopologicalAddGroup (L x) := VectorBundle.isTopologicalAddGroup ℂ ℂ L x
+  have (x : B) : ContinuousSMul ℂ (L x) := VectorBundle.continuousSMul ℂ ℂ L x
+  have (x : B) : FiniteDimensional ℂ (L x) := VectorBundle.finiteDimensional ℂ ℂ L x
   let Φ (x : B) : L x ≃L[ℂ] W x :=
     (LinearEquiv.ofInjective (φ x).toLinearMap (hφ x)).toContinuousLinearEquiv
   have hΦ : Continuous (fun p : TotalSpace ℂ L ↦
@@ -512,10 +516,6 @@ public abbrev integralHyperplaneClass (n : ℕ) : evenH(TopCat.of (ℙ ℂ (Fin 
 
 private theorem eulerCoordinateFirstChern (i : Fin (n + 1)) :
     (eulerCoordinateFrames j hj hc i).totalChernClass (E := MiddleImage j) 1 = integralHyperplaneClass n := by
-  have (x : Base n) : T2Space (Line n x) := inferInstanceAs (T2Space ℂ)
-  have (x : Base n) : IsTopologicalAddGroup (Line n x) := inferInstanceAs (IsTopologicalAddGroup ℂ)
-  have (x : Base n) : ContinuousSMul ℂ (Line n x) := inferInstanceAs (ContinuousSMul ℂ ℂ)
-  have (x : Base n) : FiniteDimensional ℂ (Line n x) := inferInstanceAs (FiniteDimensional ℂ ℂ)
   let φ (x : Base n) : Line n x →L[ℂ] MiddleImage j x := eulerCoordinateInjection j hj i x
   have hφ (x : Base n) : Injective (φ x) := injective_eulerCoordinate j hj i x
   have hcφ : Continuous (fun p : TotalSpace ℂ (Line n) ↦
