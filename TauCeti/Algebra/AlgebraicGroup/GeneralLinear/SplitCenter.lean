@@ -12,9 +12,9 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Differential
 /-!
 # The split centre of the general linear group
 
-Over a field `k` and for `0 < n`, the largest central split torus of `GLₙ` is its centre, the group
-of scalar matrices: the closed subgroup cut out by the kernel of the coordinate map of
-`t ↦ t • 1`. This map is surjective, so the scalar matrices form a copy of `𝔾ₘ`.
+Over a field `k`, the largest central split torus of `GLₙ` is its centre, the group of scalar
+matrices: the closed subgroup cut out by the kernel of the coordinate map of `t ↦ t • 1`. For
+`0 < n` this map is surjective, so the scalar matrices form a copy of `𝔾ₘ`.
 
 ## Main declarations
 
@@ -57,21 +57,21 @@ theorem weightCocharacter_const_one_surjective {R : Type u} [CommRing R] {n : �
     rw [← LaurentPolynomial.smul_eq_C_mul]
     exact Subalgebra.smul_mem _ (hT m) a
 
-variable (k : Type u) [Field k] {n : ℕ}
+variable (k : Type u) [Field k] (n : ℕ)
 
-/-- **The split centre of `GLₙ` consists of the scalar matrices**, for `0 < n`. -/
-theorem ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal (hn : 0 < n) :
+/-- **The split centre of `GLₙ` consists of the scalar matrices.** For `n = 0` both are trivial. -/
+theorem ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal :
     HopfIdeal.ker (weightCocharacter (R := k) (N := n) fun _ ↦ 1) =
       FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal
         ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ := by
   let H : FiniteTypeCommHopfAlgCat k :=
     ⟨coordinateHopfAlgebra k n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩
-  have h : splitTorusCommHopfAlgProperty k
-      (FiniteTypeCommHopfAlgCat.quotient H (CommHopfAlgCat.centerDefiningIdeal H.obj)) :=
-    (splitTorusCommHopfAlgProperty k).prop_of_iso
-      ((finiteTypeCommHopfAlgProperty k).isoMk (centerCoordinateLaurentIso n hn).symm)
-      (splitTorusCommHopfAlgProperty_laurentPolynomial k)
-  exact (ker_weightCocharacter_const_one n k).trans
-    (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_eq_centerDefiningIdeal_iff.2 h).symm
+  have hker := ker_weightCocharacter_const_one n k
+  refine le_antisymm (hker.trans_le
+    (FiniteTypeCommHopfAlgCat.centerDefiningIdeal_le_splitCenterDefiningIdeal (H := H)))
+      (FiniteTypeCommHopfAlgCat.splitCenterDefiningIdeal_le (H := H) ?_)
+  exact HopfIdeal.isCentralSplitTorus_ker (splitTorusCommHopfAlgProperty_laurentPolynomial k)
+    (_root_.CommHopfAlgCat.ofHom (weightCocharacter (R := k) (N := n) fun _ ↦ 1))
+    ((CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono hker.ge)
 
 end TauCeti.GeneralLinear

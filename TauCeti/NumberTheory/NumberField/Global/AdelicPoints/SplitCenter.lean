@@ -232,7 +232,7 @@ theorem mem_splitComponent_generalLinear_iff {n : ℕ}
     subst hx
     exact iff_of_true (one_mem _) ⟨1, Subsingleton.elim _ _⟩
   rw [mem_splitComponent_iff_of_surjective _ (weightCocharacter_const_one_surjective hn)
-    (ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal K hn)]
+    (ker_weightCocharacter_const_one_eq_splitCenterDefiningIdeal K n)]
   have key (s : AdelicPoints (𝓞 K) K K[T;T⁻¹]) :
       pointsMulEquiv n (BialgHom.mapDomain (weightCocharacter (N := n) fun _ ↦ 1) s) =
         Matrix.GeneralLinearGroup.scalar (Fin n) (MultiplicativeGroup.pointsMulEquiv s) := by

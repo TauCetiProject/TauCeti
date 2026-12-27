@@ -13,9 +13,9 @@ public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 
+import Mathlib.Algebra.Category.Grp.Injective
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -57,8 +57,8 @@ left inverse of it is continuous.
 * `TauCeti.RealCharacterSpace.pairing`: the pairing with a character, as a linear functional.
 * `TauCeti.RealCharacterSpace.continuous_iff`: continuity into `a_G` is tested on each
   character, when the characters are finitely generated; `a_G` is then finite-dimensional.
-* `TauCeti.RealCharacterSpace.forall_apply_eq_zero_iff`: the elements of `a_G` separate characters,
-  when the characters form a free abelian group.
+* `TauCeti.RealCharacterSpace.forall_apply_eq_zero_iff`: every element of `a_G` vanishes on a
+  character exactly when the character has finite order.
 * `TauCeti.RealCharacterSpace.finrank_eq`: `a_G` has dimension the rank of `X*_k(G)`, when the
   characters form a free abelian group of finite rank.
 
@@ -328,13 +328,22 @@ section finrank
 
 variable {k H : Type*} [CommSemiring k] [CommSemiring H] [HopfAlgebra k H]
 
-/-- **The elements of `a_G` separate the characters of `G`**, when these form a free abelian
-group. -/
-theorem forall_apply_eq_zero_iff [Module.Free ℤ (Additive (GroupLike k H))] {χ : GroupLike k H} :
-    (∀ a : RealCharacterSpace k H, a χ = 0) ↔ χ = 1 := by
-  refine ⟨fun h ↦ ?_, fun h a ↦ h ▸ apply_one a⟩
-  refine ofMul_eq_zero.1 ((Module.forall_dual_apply_eq_zero_iff ℤ (Additive.ofMul χ)).1 fun f ↦ ?_)
-  simpa using h ((linearEquiv k H).symm ((Int.castAddHom ℝ).comp f.toAddMonoidHom))
+/-- **The elements of `a_G` separate the characters of `G` up to finite order.** -/
+theorem forall_apply_eq_zero_iff {χ : GroupLike k H} :
+    (∀ a : RealCharacterSpace k H, a χ = 0) ↔ IsOfFinOrder χ := by
+  refine ⟨fun h ↦ ?_, fun h a ↦ ?_⟩
+  · -- Otherwise `n ↦ χ ^ n` is injective, and `ℤ → ℝ` extends along it.
+    by_contra hχ
+    let z : ℤ →+ Additive (GroupLike k H) := zmultiplesHom _ (Additive.ofMul χ)
+    have hz : Function.Injective z :=
+      injective_zsmul_iff_not_isOfFinAddOrder.2 (isOfFinAddOrder_ofMul_iff.not.2 hχ)
+    obtain ⟨f, hf⟩ := (Module.Baer.of_isDivisibleBy ℝ).extension_property_addMonoidHom z hz
+      (Int.castAddHom ℝ)
+    simpa [z, ← linearEquiv_symm_apply f χ, h] using DFunLike.congr_fun hf 1
+  · obtain ⟨n, hn, hχ⟩ := isOfFinOrder_iff_pow_eq_one.1 h
+    have := a.apply_pow χ n
+    rw [hχ, apply_one, eq_comm, mul_eq_zero] at this
+    exact this.resolve_left (Nat.cast_ne_zero.2 hn.ne')
 
 variable [Module.Free ℤ (Additive (GroupLike k H))] [Module.Finite ℤ (Additive (GroupLike k H))]
 

@@ -167,11 +167,13 @@ theorem exists_mapGroupLike_eq_pow (hI : I.IsCentralSplitTorus) (ψ : GroupLike 
   BialgHom.exists_mapGroupLike_eq_pow (Bialgebra.Quotient.mkBialgHom_surjective I.toIdeal)
     (by rw [kerOfSurjective_mkBialgHom]; exact hI.isCentral) hI.span_groupLike_eq_top ψ
 
-/-- The characters of a central split torus form a free abelian group. -/
-theorem free_additive_groupLike (hI : I.IsCentralSplitTorus) :
-    Module.Free ℤ (Additive (GroupLike k (H ⧸ I.toIdeal))) :=
-  CommHopfAlgCat.free_additive_groupLike (_root_.CommHopfAlgCat.quotient H.obj I)
-    (hI.splitTorus.torus.geometricallyReduced k _) (hI.splitTorus.torus.geometricallyConnected k _)
+/-- The characters of a central split torus form a torsion-free group. -/
+theorem isMulTorsionFree_groupLike (hI : I.IsCentralSplitTorus) :
+    IsMulTorsionFree (GroupLike k (H ⧸ I.toIdeal)) := by
+  have : IsReduced (H ⧸ I.toIdeal) := (hI.splitTorus.torus.geometricallyReduced k _).isReduced
+  have : ConnectedSpace (PrimeSpectrum (H ⧸ I.toIdeal)) :=
+    (hI.splitTorus.torus.geometricallyConnected k _).connectedSpace
+  exact isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k _
 
 /-- **The restriction of characters to a central split torus has finite cokernel.** -/
 theorem finite_quotient_range_mapGroupLike (hI : I.IsCentralSplitTorus) :
@@ -200,11 +202,11 @@ private theorem eq_of_le_of_finrank_le (hI : I.IsCentralSplitTorus) (hJ : J.IsCe
   have hsurj : Function.Surjective (RealCharacterSpace.map φ) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
       (le_antisymm (LinearMap.finrank_le_finrank_of_injective hφ) hrank)).1 hφ
-  have := hJ.free_additive_groupLike
+  have := hJ.isMulTorsionFree_groupLike
   refine (_root_.CommHopfAlgCat.quotientMapOfLe_injective_iff H.obj hle).1 <|
     BialgHom.injective_of_mapGroupLike_injective φ hJ.span_groupLike_eq_top
       ((injective_iff_map_eq_one _).2 fun χ hχ ↦ ?_) linearIndep_groupLikeVal
-  refine RealCharacterSpace.forall_apply_eq_zero_iff.1 fun b ↦ ?_
+  refine (RealCharacterSpace.forall_apply_eq_zero_iff.1 fun b ↦ ?_).eq_one'
   obtain ⟨a, rfl⟩ := hsurj b
   rw [RealCharacterSpace.map_apply, hχ, RealCharacterSpace.apply_one]
 

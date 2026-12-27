@@ -80,13 +80,11 @@ theorem mapGroupLike_mkQuotient_splitCenterDefiningIdeal_injective
     rwa [BialgHom.val_mapGroupLike, BialgHom.val_mapGroupLike, GroupLike.val_one,
       ← _root_.CommHopfAlgCat.comp_apply]
   have hχfin := hG.mapGroupLike_mkQuotient_centerDefiningIdeal_injective.isOfFinOrder_iff.1 hfin
-  have : Module.Free ℤ (Additive (GroupLike k G.obj)) :=
-    CommHopfAlgCat.free_additive_groupLike_of_smooth G.obj
-      ((smoothCommHopfAlgProperty_iff _).2 hG.smooth) hG.geometricallyConnected
-  obtain ⟨n, hn, h⟩ := isOfFinOrder_iff_pow_eq_one.1 hχfin
-  have h' : (n : ℤ) • Additive.ofMul χ = 0 := by rw [natCast_zsmul, ← ofMul_pow, h, ofMul_one]
-  have hn' : (n : ℤ) ≠ 0 := by exact_mod_cast hn.ne'
-  exact ofMul_eq_zero.1 ((smul_eq_zero.1 h').resolve_left hn')
+  have : IsReduced G :=
+    isReduced_of_smoothCommHopfAlgProperty ((smoothCommHopfAlgProperty_iff G.obj).2 hG.smooth)
+  have : ConnectedSpace (PrimeSpectrum G) := hG.geometricallyConnected.connectedSpace
+  have := isMulTorsionFree_groupLike_of_isReduced_of_connectedSpace k G
+  exact hχfin.eq_one'
 
 /-- **The spaces `a_{A_G}` and `a_G` are isomorphic**: the inclusion of the split centre `A_G` in a
 connected reductive group `G` over a field of characteristic zero induces an isomorphism from the
