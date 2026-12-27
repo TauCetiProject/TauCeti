@@ -23,6 +23,10 @@ In particular, if `y` is within `δ ‖s‖` of `s`, then `⟪y, s⟫ ≥ (1 - �
 (Nocedal–Wright, (6.50)), and this bound is the estimate (6.56)–(6.58) in their proof that BFGS
 converges superlinearly.
 
+A different estimate controls the component of a perturbed vector in a direction
+orthogonal to the original vector. `TauCeti.norm_sub_rescaled_le` changes the reference
+norm in a relative bound, and `TauCeti.re_inner_le_of_relative` bounds that component.
+
 ## References
 
 * J. Nocedal and S. J. Wright, *Numerical Optimization*, 2nd ed., Springer, 2006, proof of
@@ -41,6 +45,50 @@ theorem norm_inner_le_mul_norm_sq_of_norm_le {𝕜 E : Type*} [RCLike 𝕜]
     (h : ‖a‖ ≤ c * ‖q‖) : ‖inner 𝕜 a q‖ ≤ c * ‖q‖ ^ 2 := by
   rw [sq, ← mul_assoc]
   exact (norm_inner_le_norm a q).trans (mul_le_mul_of_nonneg_right h (norm_nonneg q))
+
+section Relative
+
+open scoped InnerProductSpace
+open RCLike
+
+variable {𝕜 F : Type*} [RCLike 𝕜] [SeminormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+
+/-- If `d` is within `δ ‖a‖` of `a` and `δ ≤ 1`, then rescaling `a` by `1 - δ²` gives a
+comparison with the same relative error measured against `d`. -/
+theorem norm_sub_rescaled_le {a d : F} {δ : ℝ} (h₁ : δ ≤ 1)
+    (h : ‖d - a‖ ≤ δ * ‖a‖) :
+    ‖d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a‖ ≤ δ * ‖d‖ := by
+  by_cases ha : ‖a‖ = 0
+  · rw [ha, mul_zero] at h
+    have hd : ‖d‖ = 0 := by
+      refine le_antisymm ((norm_le_norm_add_norm_sub' d a).trans ?_) (norm_nonneg _)
+      rwa [ha, zero_add]
+    refine (norm_sub_le _ _).trans ?_
+    simp only [norm_smul, ha, hd, mul_zero, add_zero, le_refl]
+  have hδ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans h)
+    ((norm_nonneg a).lt_of_ne (Ne.symm ha))
+  have hc : 0 ≤ 1 - δ ^ 2 := by nlinarith
+  have hs := pow_le_pow_left₀ (norm_nonneg _) h 2
+  rw [norm_sub_sq (𝕜 := 𝕜)] at hs
+  apply (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp
+  rw [norm_sub_sq (𝕜 := 𝕜), inner_smul_right, RCLike.re_ofReal_mul, norm_smul,
+    RCLike.norm_ofReal, abs_of_nonneg hc]
+  linarith only [mul_le_mul_of_nonneg_left hs hc]
+
+/-- A relative perturbation of `a` has small real pairing with any vector orthogonal
+to `a`, measured using the norm of the perturbed vector `d`. -/
+theorem re_inner_le_of_relative {a d r : F} {δ : ℝ}
+    (h : ‖d - a‖ ≤ δ * ‖a‖) (hr : ⟪a, r⟫_𝕜 = 0) :
+    re ⟪d, r⟫_𝕜 ≤ ‖d‖ * (δ * ‖r‖) := by
+  rcases le_total δ 1 with h₁ | h₁
+  · have he := re_inner_le_norm (𝕜 := 𝕜) (d - ((1 - δ ^ 2 : ℝ) : 𝕜) • a) r
+    simp only [inner_sub_left, inner_smul_left, hr, mul_zero, sub_zero] at he
+    exact he.trans ((mul_le_mul_of_nonneg_right (norm_sub_rescaled_le h₁ h)
+      (norm_nonneg r)).trans_eq (by ring))
+  · exact (re_inner_le_norm (𝕜 := 𝕜) d r).trans (mul_le_mul_of_nonneg_left
+      (le_mul_of_one_le_left (norm_nonneg r) h₁) (norm_nonneg d))
+
+end Relative
 
 section Real
 
