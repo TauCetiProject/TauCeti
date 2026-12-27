@@ -10,8 +10,8 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.FlatLine.Frame
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Label
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
-import TauCeti.Algebra.Module.ZLattice.AddChar
 import TauCeti.Algebra.Module.ZLattice.Scaling
+import TauCeti.Analysis.Complex.Circle.Torsion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Frame.Neighborhood
 import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Frame.Unitary
@@ -37,10 +37,10 @@ section which is symplectic and pseudoholomorphic.
 * **Symplectic normal form**
   (`TauCeti.NormallyFramedTorus.exists_isSymplecticMapOn_couplingForm`). Let `L` be any full lattice
   whose covolume is the area of `C`. By Moser's theorem the area form of `C` is that of `ℂ / L`.
-  The unitary frame `(v, J v)` of the symplectic normal bundle of `C` and the unitary vertical frame
-  along the zero section of `FlatLine ψ` have the same pairings, so the symplectic neighbourhood
-  theorem gives a symplectomorphism from a neighbourhood of the zero section to a neighbourhood of
-  `C`. It matches the full ambient forms along `C`, and it exists for every `ψ`.
+  A symplectic normal frame `(v, J v)` of `C` and a symplectic normal frame of the zero section of
+  `FlatLine ψ`, both with pairing `1`, have the same matrix of pairings, so the symplectic
+  neighbourhood theorem gives a symplectomorphism from a neighbourhood of the zero section to a
+  neighbourhood of `C`. It matches the full ambient forms along `C`, and it exists for every `ψ`.
 * **Installation of the complex structure**
   (`TauCeti.NormallyFramedTorus.exists_compatible_isFlatTube`). The complex structure of the model
   is pushed forward to a smaller neighbourhood of `C` and extended by `J` to a `σ`-compatible almost
@@ -56,11 +56,14 @@ section which is symplectic and pseudoholomorphic.
 
 ## Main results
 
+* `TauCeti.IsFlatTube.restrOpen`: a flat tube restricts to every open neighbourhood of the zero
+  section.
 * `TauCeti.IsFlatTube.isPseudoholomorphic_comp_zeroSection`: the core of a flat tube is a
   pseudoholomorphic torus.
 * `TauCeti.IsFlatTube.range_eq_of_isPseudoholomorphic`: it is the only compact curve in the tube
   when the holonomy has infinite order.
-* `TauCeti.NormallyFramedTorus.exists_isNormalFrame`: the unitary normal frame of a framed torus.
+* `TauCeti.NormallyFramedTorus.exists_isNormalFamily`: the symplectic normal frame `(v, J v)` of a
+  framed torus.
 * `TauCeti.NormallyFramedTorus.exists_diffeomorph_mpullback_eq`: the comparison of its area form
   with that of a flat torus of the same area.
 * `TauCeti.NormallyFramedTorus.exists_isSymplecticMapOn_couplingForm`,
@@ -113,6 +116,19 @@ structure IsFlatTube (σ : SmoothTwoForm I' X) (J : SmoothAlmostComplexStructure
 namespace IsFlatTube
 
 variable {Φ : PartialDiffeomorph 𝓘(ℝ, ℂ × ℂ) I' (FlatLine ψ) X ∞}
+
+/-- **Restriction of a flat tube.** A flat tube restricted to an open neighbourhood of the zero
+section is a flat tube. -/
+theorem restrOpen (h : IsFlatTube σ J Φ) {s : Set (FlatLine ψ)} (hs : IsOpen s)
+    (hzs : range (zeroSection ψ) ⊆ s) : IsFlatTube σ J (Φ.restrOpen s hs) where
+  range_zeroSection_subset := by
+    rw [PartialDiffeomorph.restrOpen_source]
+    exact subset_inter h.range_zeroSection_subset hzs
+  isSymplecticMapOn := Φ.isSymplecticMapOn_restrOpen h.isSymplecticMapOn hs
+  isPseudoholomorphicAt p hp := by
+    rw [PartialDiffeomorph.restrOpen_source] at hp
+    rw [PartialDiffeomorph.coe_restrOpen]
+    exact h.isPseudoholomorphicAt p hp.1
 
 /-- The core of a flat tube is a pseudoholomorphic torus. -/
 theorem isPseudoholomorphic_comp_zeroSection (h : IsFlatTube σ J Φ) :
@@ -167,19 +183,20 @@ local instance : Fact (finrank ℝ ℂ = 2 * finrank ℂ ℂ) := ⟨by simp⟩
 
 variable [FiniteDimensional ℝ W] {hW : finrank ℝ W = 4} (T : NormallyFramedTorus J hW)
 
-/-- **The unitary normal frame of a framed torus.** A normally framed pseudoholomorphic
-torus has a smooth normal field `v` for which `(v, J v)` is a symplectic normal frame with
-`σ(v, J v) = 1`, for every compatible form `σ`. -/
-theorem exists_isNormalFrame (hσ : σ.Compatible J) :
+/-- **The symplectic normal frame of a framed torus.** For every form `σ` compatible with `J`, a
+normally framed pseudoholomorphic torus has a smooth normal field `v`, depending on `σ`, for which
+`(v, J v)` is a symplectic normal frame with `σ(v, J v) = 1`: a symplectic normal family of two
+vectors, the codimension. -/
+theorem exists_isNormalFamily (hσ : σ.Compatible J) :
     ∃ v : Π x, TangentSpace I' (T.toSmoothEmbedding x),
-      σ.IsNormalFrame 𝓘(ℝ, ℂ) T.toSmoothEmbedding !![0, 1; -1, 0]
+      σ.IsNormalFamily 𝓘(ℝ, ℂ) T.toSmoothEmbedding !![0, 1; -1, 0]
         ![v, fun x ↦ J (T.toSmoothEmbedding x) (v x)] := by
   let := T.toSmoothEmbedding.normalSpaceFiberBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
   let := T.toSmoothEmbedding.normalSpaceVectorBundle (n := ∞) (P := ℂ) (by simp) (by simp [hW])
   let JN := T.toSmoothEmbedding.normalComplexStructure (P := ℂ) (by simp) J (by simp [hW])
     fun x ↦ SmoothEmbedding.mapsTo_tangentRange_of_isPseudoholomorphicAt (by simp)
       (T.isPseudoholomorphic.isPseudoholomorphicAt x)
-  refine T.toSmoothEmbedding.exists_isNormalFrame_of_isPseudoholomorphic hσ T.isPseudoholomorphic
+  refine T.toSmoothEmbedding.exists_isNormalFamily_of_isPseudoholomorphic hσ T.isPseudoholomorphic
     (P := ℂ) (by simp [hW]) (fun x ↦ JN.fiberEquiv x (T.frame x))
     (fun x ↦ (JN.fiberEquiv x).map_ne_zero_iff.2 (T.frame_ne_zero x)) ?_
   refine ((JN.totalSpaceDiffeomorph ℂ (T.toSmoothEmbedding.contMDiff_normalComplexStructure
@@ -233,11 +250,11 @@ theorem exists_isSymplecticMapOn_couplingForm (hσ : σ.Compatible J) (hσc : σ
     rw [← SmoothForm.mpullback_mpullback f (zeroSection ψ) f.contMDiff
       (contMDiff_real_zeroSection ψ ∞), mpullback_zeroSection_couplingForm]
     exact hf
-  -- Match the unitary normal frame of the torus with the vertical frame of the zero section.
-  obtain ⟨v, hv⟩ := T.exists_isNormalFrame hσ
-  obtain ⟨e, he⟩ := exists_isNormalFrame_zeroSection ψ
+  -- Match the normal frame of the torus with the normal frame of the zero section.
+  obtain ⟨v, hv⟩ := T.exists_isNormalFamily hσ
+  obtain ⟨e, he⟩ := exists_isNormalFamily_zeroSection ψ
   have : SecondCountableTopology (FlatLine ψ) := ContinuousConstVAdd.secondCountableTopology
-  obtain ⟨U₀, U₁, φ, hφ, hpull⟩ := i.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFrame hσc
+  obtain ⟨U₀, U₁, φ, hφ, hpull⟩ := i.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily hσc
     (hσ.hasSymplecticTangentImages_of_isPseudoholomorphic i.contMDiff T.isPseudoholomorphic
       (i.isImmersion.mfderiv_injective (by simp)))
     isSymplectic_couplingForm.isClosed hg
@@ -262,8 +279,7 @@ theorem exists_isSymplecticMapOn_couplingForm (hσ : σ.Compatible J) (hσc : σ
 /-- **Installing the flat complex structure near a square-zero torus.** In the situation of
 `TauCeti.NormallyFramedTorus.exists_isSymplecticMapOn_couplingForm`, let `V` be an open
 neighbourhood of `T`. Then there is a `σ`-compatible almost complex structure `J'` on `X`, equal to
-`J` outside `V`, for which `T` is the core of a flat tube of holonomy `ψ` contained in `V`. In
-particular `J'` is integrable near `T`. -/
+`J` outside `V`, for which `T` is the core of a flat tube of holonomy `ψ` contained in `V`. -/
 theorem exists_compatible_isFlatTube (hσ : σ.Compatible J) (hσc : σ.IsClosed)
     (o : Manifold.Orientation 𝓘(ℝ, ℂ) (ℂ ⧸ T.lattice) (Fin 2))
     (hL : |integralTopForm o (SmoothForm.mpullback T.toSmoothEmbedding
@@ -334,7 +350,10 @@ theorem exists_compatible_isFlatTube_not_isOfFinOrder (hσ : σ.Compatible J) (h
   rw [SmoothTwoForm.volumeForm_one] at harea
   obtain ⟨L, _, _, hL⟩ := ZLattice.exists_covolume_eq (E := ℂ) (abs_pos.2 harea)
     (by simp [Complex.finrank_real_complex])
-  obtain ⟨ψ, hψ⟩ := AddChar.exists_not_isOfFinOrder_of_isZLattice L
+  have := ZLattice.module_free ℝ L
+  have : Nontrivial L := Module.nontrivial_of_finrank_pos (R := ℤ)
+    (by rw [ZLattice.rank ℝ L, Complex.finrank_real_complex]; norm_num)
+  obtain ⟨ψ, hψ⟩ := AddChar.exists_not_isOfFinOrder (A := L)
   obtain ⟨J', hJ', hJJ', f, Φ, hΦ, hΦV, hΦT⟩ :=
     T.exists_compatible_isFlatTube L ψ hσ hσc o hL.symm hV hTV
   refine ⟨J', hJ', hJJ', L, ‹_›, ‹_›, ψ, Φ, hψ, hΦ, hΦV, ?_⟩

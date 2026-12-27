@@ -30,6 +30,8 @@ compact irreducible holomorphic curve in the flat line.
 
 ## Main results
 
+* `TauCeti.FlatLine.mem_range_zeroSection_iff`, `TauCeti.FlatLine.mk_mem_range_zeroSection_iff`:
+  the points of the zero section, the classes of the pairs `(z, 0)`.
 * `TauCeti.FlatLine.contMDiff_zeroSection`, `TauCeti.FlatLine.isEmbedding_zeroSection`: it is a
   holomorphic map and a topological embedding.
 * `TauCeti.FlatLine.range_eq_range_zeroSection_of_mdifferentiable`: the image of every nonconstant
@@ -74,6 +76,25 @@ theorem proj_zeroSection (q : AddAction.orbitRel.Quotient L ℂ) : proj (zeroSec
 theorem zeroSection_injective : Injective (zeroSection ψ) :=
   LeftInverse.injective (proj_zeroSection ψ)
 
+/-- A point of the flat line lies on the zero section exactly when it is the value of the zero
+section at its projection. -/
+theorem mem_range_zeroSection_iff {x : FlatLine ψ} :
+    x ∈ range (zeroSection ψ) ↔ zeroSection ψ (proj x) = x := by
+  refine ⟨?_, fun h ↦ ⟨_, h⟩⟩
+  rintro ⟨q, rfl⟩
+  rw [proj_zeroSection]
+
+/-- The class of `(z, v)` lies on the zero section exactly when `v = 0`. This is not a `simp`
+lemma: `simp` first unfolds membership in a range by `Set.mem_range`. -/
+theorem mk_mem_range_zeroSection_iff (z v : ℂ) :
+    (Quotient.mk _ (z, v) : FlatLine ψ) ∈ range (zeroSection ψ) ↔ v = 0 := by
+  refine ⟨?_, fun h ↦ ⟨Quotient.mk _ z, by rw [h, zeroSection_mk]⟩⟩
+  rintro ⟨q, hq⟩
+  obtain ⟨z', rfl⟩ := Quotient.mk_surjective q
+  rw [zeroSection_mk] at hq
+  obtain ⟨ω, -, h⟩ := mk_eq_mk_iff.1 hq.symm
+  simpa using h
+
 variable [DiscreteTopology L]
 
 /-- The zero section is holomorphic. -/
@@ -103,16 +124,10 @@ theorem range_eq_range_zeroSection_of_mdifferentiable [IsZLattice ℝ L]
     obtain ⟨z, hz⟩ := exists_eq_mk_zero_of_mdifferentiable hu hne hψ x
     rw [hz, proj_mk, zeroSection_mk]
   refine Subset.antisymm (range_subset_iff.2 fun x ↦ ⟨_, (hzero x).symm⟩) ?_
-  -- The projection to the torus is not locally constant, since otherwise it is constant, and with
-  -- it `u`. So it is surjective.
-  have hproj : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun x ↦ proj (u x) :=
-    ((contMDiff_proj ⊤).mdifferentiable (by simp)).comp hu
-  have hsurj : Surjective fun x ↦ proj (u x) := by
-    refine RiemannSurface.surjective_of_forall_not_eventuallyConst hproj fun x hx ↦ ?_
-    have hconst (x') : proj (u x') = proj (u x) :=
-      RiemannSurface.apply_eq_of_eventuallyConst hproj hx x'
-    obtain ⟨x₁, x₂, h⟩ := hne
-    exact h (by rw [hzero x₁, hzero x₂, hconst x₁, hconst x₂])
+  -- The projection to the torus is constant near no point, so it is surjective.
+  have hsurj : Surjective fun x ↦ proj (u x) :=
+    RiemannSurface.surjective_of_forall_not_eventuallyConst (mdifferentiable_proj_comp hu)
+      (not_eventuallyConst_proj_comp hu hne)
   rintro _ ⟨q, rfl⟩
   obtain ⟨x, rfl⟩ := hsurj q
   exact ⟨x, hzero x⟩

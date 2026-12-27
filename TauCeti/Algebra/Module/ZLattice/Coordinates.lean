@@ -67,10 +67,6 @@ theorem map_equiv_ofZLatticeBasis {E' ι ι' : Type*} [NormedAddCommGroup E'] [N
     L.map (((b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') e).restrictScalars ℤ :
       E →ₗ[ℤ] E') = L' := by
   refine (congrArg _ (b.ofZLatticeBasis_span ℝ L).symm).trans ?_
-  rw [Submodule.map_span, ← range_comp]
-  refine Eq.trans (congrArg _ ?_) (b'.ofZLatticeBasis_span ℝ L')
-  rw [← e.surjective.range_comp]
-  exact congrArg range (funext fun i ↦
-    (b.ofZLatticeBasis ℝ L).equiv_apply i (b'.ofZLatticeBasis ℝ L') e)
+  rw [ZSpan.map, Basis.map_equiv, Basis.range_reindex, b'.ofZLatticeBasis_span ℝ L']
 
 end Submodule

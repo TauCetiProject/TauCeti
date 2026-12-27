@@ -7,12 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal
 public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.Symplectic.Normal.Frame.Basic
-public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
+public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
-# Unitary symplectic normal frames of pseudoholomorphic submanifolds
+# Unitary symplectic normal families of pseudoholomorphic submanifolds
 
 Let `σ` be a two-form on a manifold `N` with a compatible almost complex structure `J`, and let
 `f : M → N` be a pseudoholomorphic embedding. Its image is a symplectic submanifold
@@ -20,15 +20,13 @@ Let `σ` be a two-form on a manifold `N` with a compatible almost complex struct
 class `e` in the quotient normal space `T_(f x) N / T_x M` has a unique representative `r`
 orthogonal to the submanifold. When `e` is a nowhere vanishing smooth normal field, `σ(r, J r)` is
 positive, and `v = r / √σ(r, J r)` is a smooth normal field for which `(v, J v)` is a symplectic
-normal frame with `σ(v, J v) = 1`
-(`TauCeti.SmoothEmbedding.exists_isNormalFrame_of_isPseudoholomorphic`). When the submanifold has
+normal family with `σ(v, J v) = 1`
+(`TauCeti.SmoothEmbedding.exists_isNormalFamily_of_isPseudoholomorphic`). When the submanifold has
 codimension two this is a unitary frame of its normal line.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.Compatible.hasSymplecticTangentImages_of_isPseudoholomorphic`:
-  pseudoholomorphic immersions have symplectic image.
-* `TauCeti.SmoothEmbedding.exists_isNormalFrame_of_isPseudoholomorphic`: the unitary normal frame
+* `TauCeti.SmoothEmbedding.exists_isNormalFamily_of_isPseudoholomorphic`: the unitary normal family
   `(v, J v)` defined by a nowhere vanishing normal field.
 
 ## References
@@ -58,25 +56,17 @@ variable {E V H G M N : Type*}
   {σ : SmoothTwoForm I' N} {j : SmoothAlmostComplexStructure I M}
   {J : SmoothAlmostComplexStructure I' N}
 
-/-- **Pseudoholomorphic immersions are symplectic.** For a compatible pair `(σ, J)`, the images of
-the differential of a smooth pseudoholomorphic immersion are symplectic subspaces. -/
-theorem SmoothTwoForm.Compatible.hasSymplecticTangentImages_of_isPseudoholomorphic
-    (hσ : σ.Compatible J) {f : M → N} (hf : ContMDiff I I' ∞ f) (hJ : IsPseudoholomorphic j J f)
-    (hinj : ∀ x, Function.Injective (mfderiv I I' f x)) :
-    hσ.isNondegenerate.HasSymplecticTangentImages I f :=
-  ((SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_iff hf).1
-    (hσ.mpullback hf hJ hinj).isNondegenerate).1
-
 namespace SmoothEmbedding
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ V]
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
-/-- **Unitary symplectic normal frames.** Let `f` be a pseudoholomorphic embedding into a manifold
+/-- **Unitary symplectic normal families.** Let `f` be a pseudoholomorphic embedding into a manifold
 with a compatible pair `(σ, J)`, and let `e` be a nowhere vanishing smooth section of its normal
 bundle. Then there is a smooth vector field `v` along `f` for which `(v, J v)` is a symplectic
-normal frame of `f` with `σ(v, J v) = 1`. -/
-theorem exists_isNormalFrame_of_isPseudoholomorphic (f : SmoothEmbedding I I' ∞ M N)
+normal family of `f` with `σ(v, J v) = 1`. In codimension two it is a frame of the normal
+bundle. -/
+theorem exists_isNormalFamily_of_isPseudoholomorphic (f : SmoothEmbedding I I' ∞ M N)
     (hσ : σ.Compatible J) (hJ : IsPseudoholomorphic j J f)
     (hdim : finrank ℝ P = finrank ℝ V - finrank ℝ E)
     (e : Π x, f.isImmersion.NormalSpace x (by simp)) (he0 : ∀ x, e x ≠ 0)
@@ -85,7 +75,7 @@ theorem exists_isNormalFrame_of_isPseudoholomorphic (f : SmoothEmbedding I I' �
       ContMDiff I (I.prod 𝓘(ℝ, P)) ∞ fun x ↦
         (⟨x, e x⟩ : TotalSpace P fun x ↦ f.isImmersion.NormalSpace x (by simp))) :
     ∃ v : Π x, TangentSpace I' (f x),
-      σ.IsNormalFrame I f !![0, 1; -1, 0] ![v, fun x ↦ J (f x) (v x)] := by
+      σ.IsNormalFamily I f !![0, 1; -1, 0] ![v, fun x ↦ J (f x) (v x)] := by
   have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hi := hσ.hasSymplecticTangentImages_of_isPseudoholomorphic f.contMDiff hJ
     fun x ↦ f.isImmersion.mfderiv_injective hn x
@@ -119,7 +109,7 @@ theorem exists_isNormalFrame_of_isPseudoholomorphic (f : SmoothEmbedding I I' �
     rw [← h, J.apply_apply, SmoothBundleForm.eval₂_neg_right,
       ← (isPseudoholomorphic_iff.1 hJ x).mfderiv_apply_commute, horth, neg_zero]
   have hJc (x : M) : J (f x) ((√(s x))⁻¹ • r x) = (√(s x))⁻¹ • J (f x) (r x) := map_smul _ _ _
-  refine ⟨fun x ↦ (√(s x))⁻¹ • r x, SmoothTwoForm.isNormalFrame_pair_iff.2
+  refine ⟨fun x ↦ (√(s x))⁻¹ • r x, SmoothTwoForm.isNormalFamily_pair_iff.2
     ⟨hv, hJs hv, fun x u ↦ ?_, fun x u ↦ ?_, fun x ↦ ?_⟩⟩
   · rw [SmoothBundleForm.eval₂_smul_right, horth, smul_zero]
   · refine (congrArg (σ.eval₂ (f x) _) (hJc x)).trans ?_

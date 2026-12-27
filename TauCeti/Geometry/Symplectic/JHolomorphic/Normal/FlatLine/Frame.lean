@@ -21,20 +21,21 @@ Let `ψ` be a unitary character of a lattice `L ⊆ ℂ`. The coupling form of t
 standard form of `ℂ × ℂ`. This file describes it along the zero section:
 
 * its restriction to the zero section is the flat area form of `ℂ / L`;
-* the zero section has a unitary symplectic normal frame. A real-linear functional `ℓ` with
-  `ψ = exp (i ℓ)` on `L` gives a smooth unitary trivialization of the flat line, and the vertical
-  vectors with coordinates `1` and `i` in it are smooth, orthogonal to the zero section, and have
-  pairing `1`.
+* the zero section has a symplectic normal frame `(e 0, e 1)` with `σ(e 0, e 1) = 1`. For the
+  proof, a real-linear functional `ℓ` with `ψ = exp (i ℓ)` on `L` gives a smooth trivialization of
+  the flat line, and the vertical vectors with coordinates `1` and `i` in it are smooth, orthogonal
+  to the zero section, and have pairing `1`.
 
 These are the data which the symplectic neighbourhood theorem for framed submanifolds
-(`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFrame`) compares.
+(`TauCeti.SmoothEmbedding.exists_diffeomorph_opens_mfderiv_eq_of_isNormalFamily`) compares.
 
 ## Main results
 
 * `TauCeti.FlatLine.mfderiv_zeroSection_mk`: the differential of the zero section.
 * `TauCeti.FlatLine.mpullback_zeroSection_couplingForm`: the coupling form restricts to the area
   form of the torus.
-* `TauCeti.FlatLine.exists_isNormalFrame_zeroSection`: the unitary vertical frame.
+* `TauCeti.FlatLine.exists_isNormalFamily_zeroSection`: a symplectic normal frame `(e 0, e 1)` of
+  the zero section with `σ(e 0, e 1) = 1`.
 
 ## References
 
@@ -79,6 +80,11 @@ theorem mfderiv_zeroSection_mk (z : ℂ) (u : ℂ) :
     ((hasFDerivAt_id (𝕜 := ℝ) z).prodMk (hasFDerivAt_const (0 : ℂ) z)).hasMFDerivAt
   have h := hasMFDerivAt_unique h₁
     (h₂.congr_of_eventuallyEq (.of_forall fun z ↦ zeroSection_mk ψ z))
+  -- The tangent spaces of `ℂ`, `ℂ / L` and the flat line are definitionally the model spaces `ℂ`
+  -- and `ℂ × ℂ`, so `h` equates two maps `ℂ →L[ℝ] ℂ × ℂ`. At `u`, the composite differentials
+  -- reduce definitionally to the two sides of the goal: the differential of `ℂ → ℂ / L` is the
+  -- identity, and that of `z ↦ (z, 0)` is `u ↦ (u, 0)`. A rewrite with `h` would have to see
+  -- through these composites, so `h` is evaluated at `u` instead.
   exact congrArg (fun A : ℂ →L[ℝ] ℂ × ℂ ↦ A u) h
 
 /-- The coupling form at a point of the zero section, on the images of tangent vectors of the
@@ -145,6 +151,10 @@ private theorem verticalVector_mk (h : ∀ γ, ψ γ = Circle.exp (ℓ γ)) (w z
   have h₂ := h₀.comp (0 : ℂ) hmul.hasMFDerivAt
   have h := hasMFDerivAt_unique h₁
     (h₂.congr_of_eventuallyEq (.of_forall fun v ↦ trivialization_symm_mk h z v))
+  -- As in `mfderiv_zeroSection_mk`, the tangent spaces are definitionally the model spaces, so `h`
+  -- equates two maps `ℂ →L[ℝ] ℂ × ℂ`. At `w`, the left side unfolds definitionally to
+  -- `verticalVector h w [z]` (the differential of `v ↦ ([z], v)` is `w ↦ (0, w)`), and the right
+  -- side to the image of `(0, exp (i ℓ(z)) w)`; so `h` is evaluated at `w` rather than rewritten.
   exact congrArg (fun A : ℂ →L[ℝ] ℂ × ℂ ↦ A w) h
 
 private theorem contMDiff_verticalVector (h : ∀ γ, ψ γ = Circle.exp (ℓ γ)) (w : ℂ) :
@@ -161,22 +171,26 @@ private theorem contMDiff_verticalVector (h : ∀ γ, ψ γ = Circle.exp (ℓ γ
         (contMDiff_const (c := (⟨0, w⟩ : TangentBundle 𝓘(ℝ, ℂ) ℂ))))
   refine (((trivialization (n := ∞) ℓ h).symm.contMDiff.contMDiff_tangentMap (m := ∞)
     (by simp)).comp hpair).congr fun q ↦ ?_
+  -- The base points `zeroSection ψ q` and `trivialization.symm (q, 0)` are equal by
+  -- `trivialization_symm_zero`. The fibres over them are both definitionally the model space
+  -- `ℂ × ℂ`, and the tangent map at `(q, 0)` applied to `(0, w)` is `verticalVector h w q` by
+  -- definition, so the two vectors are related by `HEq.rfl`.
   exact Bundle.TotalSpace.ext (trivialization_symm_zero h q).symm HEq.rfl
 
-/-- **The unitary vertical frame along the zero section.** The zero section of the flat line of a
+/-- **A symplectic normal frame along the zero section.** The zero section of the flat line of a
 unitary character of a full lattice has a symplectic normal frame `(e 0, e 1)` for the coupling
-form, with `σ(e 0, e 1) = 1`: the vertical vectors with coordinates `1` and `i` in a smooth unitary
-trivialization of the flat line. -/
-theorem exists_isNormalFrame_zeroSection [IsZLattice ℝ L] (ψ : AddChar L Circle) :
+form: a symplectic normal family of two vectors, the codimension, with `σ(e 0, e 1) = 1`. -/
+theorem exists_isNormalFamily_zeroSection [IsZLattice ℝ L] (ψ : AddChar L Circle) :
     ∃ e : Fin 2 → ∀ q, TangentSpace 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ q),
-      (couplingForm ψ).IsNormalFrame 𝓘(ℝ, ℂ) (zeroSection ψ) !![0, 1; -1, 0] e := by
+      (couplingForm ψ).IsNormalFamily 𝓘(ℝ, ℂ) (zeroSection ψ) !![0, 1; -1, 0] e := by
+  -- The vertical vectors with coordinates `1` and `i` in the trivialization defined by `ℓ`.
   obtain ⟨ℓ, h⟩ := ψ.exists_continuousLinearMap_forall_apply_eq_circleExp
   have horth (w q u) : (couplingForm ψ).eval₂ (zeroSection ψ q)
       (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) (zeroSection ψ) q u) (verticalVector h w q) = 0 := by
     obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
     exact (congrArg₂ _ (mfderiv_zeroSection_mk ψ z u) (verticalVector_mk h w z)).trans
       ((eval₂_couplingForm_zeroSection_mk ψ z (u, 0) (0, _)).trans (by simp))
-  refine ⟨_, SmoothTwoForm.isNormalFrame_pair_iff.2 ⟨contMDiff_verticalVector h 1,
+  refine ⟨_, SmoothTwoForm.isNormalFamily_pair_iff.2 ⟨contMDiff_verticalVector h 1,
     contMDiff_verticalVector h I, horth 1, horth I, fun q ↦ ?_⟩⟩
   obtain ⟨z, rfl⟩ := Quotient.mk_surjective q
   refine (congrArg₂ _ (verticalVector_mk h 1 z) (verticalVector_mk h I z)).trans

@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Symplectic.Complex.Line
 public import TauCeti.Geometry.Symplectic.Manifold.Quotient.Lattice
-import TauCeti.Algebra.Module.ZLattice.Coordinates
+import TauCeti.Algebra.Module.ZLattice.BasisChange
 import TauCeti.Geometry.Manifold.Complex.Orientation
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.ChangeOfVariables
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Parametrization
@@ -26,10 +26,11 @@ torus: a nondegenerate two-form `σ` on a surface diffeomorphic to a torus is th
 area form of `ℂ / L'` by a diffeomorphism, for *every* full lattice `L'` whose covolume is the
 absolute value of the integral of `σ`.
 
-A linear map matching bases of the lattices is a diffeomorphism of the tori. It respects the areas
-up to sign, and the sign is corrected by the linear automorphism of `ℂ / L'` which exchanges two
-basis vectors of `L'`. Two area forms with the same integral on a closed connected surface are
-related by a diffeomorphism, by Moser's theorem
+A linear map matching bases of the lattices is a diffeomorphism of the tori
+(`Submodule.orbitRelQuotientDiffeomorphOfBasis`). It respects the areas up to sign, and the sign is
+corrected by the linear automorphism of `ℂ / L'` which exchanges two basis vectors of `L'`. Two area
+forms with the same integral on a closed connected surface are related by a diffeomorphism, by
+Moser's theorem
 (`TauCeti.SmoothTwoForm.exists_diffeomorph_mpullback_eq_of_integralTopForm_eq`).
 
 ## Main results
@@ -102,16 +103,6 @@ theorem abs_integralTopForm_orbitRelQuotientSymplecticForm
   · rw [key, abs_of_pos (ZLattice.covolume_pos L volume)]
   · rw [integralTopForm_neg, abs_neg, key, abs_of_pos (ZLattice.covolume_pos L volume)]
 
-variable (L' : Submodule ℤ ℂ) [DiscreteTopology L'] [IsZLattice ℝ L']
-
-/-- Bases of two lattices `L` and `L'` induce a linear automorphism of `ℂ` carrying `L` onto `L'`,
-and hence a diffeomorphism of the tori. -/
-private def basisDiffeomorph {ι : Type*} (b : Basis ι ℤ L) (b' : Basis ι ℤ L') :
-    AddAction.orbitRel.Quotient L ℂ ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ AddAction.orbitRel.Quotient L' ℂ :=
-  let A : ℂ ≃ₗ[ℝ] ℂ := (b.ofZLatticeBasis ℝ L).equiv (b'.ofZLatticeBasis ℝ L') (Equiv.refl ι)
-  L.orbitRelQuotientDiffeomorph L' (A.restrictScalars ℤ) (L.map_equiv_ofZLatticeBasis L' b b' _)
-    A.toContinuousLinearEquiv.contDiff A.symm.toContinuousLinearEquiv.contDiff
-
 /-- A flat torus has an area-reversing diffeomorphism, exchanging two basis vectors of the
 lattice. -/
 private theorem exists_diffeomorph_mpullback_eq_neg :
@@ -122,7 +113,7 @@ private theorem exists_diffeomorph_mpullback_eq_neg :
   let b : Basis (Fin 2) ℤ L := finBasisOfFinrankEq ℤ L
     ((ZLattice.rank ℝ L).trans Complex.finrank_real_complex)
   let c := b.reindex (Equiv.swap 0 1)
-  let R := basisDiffeomorph L L b c
+  let R := L.orbitRelQuotientDiffeomorphOfBasis L b c (Equiv.refl _) (n := ∞)
   let A : ℂ ≃ₗ[ℝ] ℂ := (b.ofZLatticeBasis ℝ L).equiv (c.ofZLatticeBasis ℝ L) (Equiv.refl _)
   -- The linear map exchanges two basis vectors, so it reverses the area form of `ℂ`.
   have hA (u v : ℂ) : stdComplexSymplecticForm (A u) (A v) = -stdComplexSymplecticForm u v := by
@@ -137,11 +128,8 @@ private theorem exists_diffeomorph_mpullback_eq_neg :
       fin_cases i <;> fin_cases j <;> simp [h₀, h₁, mul_comm]
     exact congr($h u v)
   have hR (z : ℂ) : R (_root_.Quotient.mk (AddAction.orbitRel L ℂ) z) =
-      _root_.Quotient.mk (AddAction.orbitRel L ℂ) (A z) := by
-    have h := L.coe_orbitRelQuotientDiffeomorph (n := ∞) L (A.restrictScalars ℤ)
-      (L.map_equiv_ofZLatticeBasis L b c _) A.toContinuousLinearEquiv.contDiff
-      A.symm.toContinuousLinearEquiv.contDiff
-    exact (congrFun h _).trans (L.orbitRelQuotientCongr_mk L _ _ z)
+      _root_.Quotient.mk (AddAction.orbitRel L ℂ) (A z) :=
+    L.orbitRelQuotientDiffeomorphOfBasis_mk L b c _ z
   refine ⟨R, SmoothForm.mpullback_addQuotientMk_injective (G := L) ?_⟩
   have hAs : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ A := A.toContinuousLinearEquiv.contDiff.contMDiff
   rw [map_neg, L.mpullback_mk_orbitRelQuotientSymplecticForm,
@@ -163,12 +151,12 @@ namespace TauCeti.SmoothTwoForm
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [I.Boundaryless] [T2Space M] [CompactSpace M] [PreconnectedSpace M]
+  [IsManifold I ∞ M] [I.Boundaryless]
   {σ : SmoothTwoForm I M} (L L' : Submodule ℤ ℂ) [DiscreteTopology L] [IsZLattice ℝ L]
   [DiscreteTopology L'] [IsZLattice ℝ L']
 
 /-- **A symplectic torus is symplectomorphic to every flat torus of the same area.** Let `σ` be a
-nondegenerate two-form on a compact connected surface `M` diffeomorphic to a torus. If the covolume
+nondegenerate two-form on a surface `M` diffeomorphic to a torus `ℂ / L`. If the covolume
 of the full lattice `L'` is the absolute value of the integral of `σ`, there is a diffeomorphism
 `f : M → ℂ / L'` which pulls the area form of `ℂ / L'` back to `σ`. -/
 theorem IsNondegenerate.exists_diffeomorph_mpullback_orbitRelQuotient_eq
@@ -178,13 +166,17 @@ theorem IsNondegenerate.exists_diffeomorph_mpullback_orbitRelQuotient_eq
     ∃ f : M ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ AddAction.orbitRel.Quotient L' ℂ,
       SmoothForm.mpullback f f.contMDiff
         (L'.orbitRelQuotientSymplecticForm stdComplexSymplecticForm) = σ := by
+  -- `M` is Hausdorff, compact and connected, as the torus is.
+  have : T2Space M := e.toHomeomorph.isEmbedding.t2Space
+  have : CompactSpace M := e.toHomeomorph.symm.compactSpace
+  have : PreconnectedSpace M := e.symm.surjective.denseRange.preconnectedSpace e.symm.continuous
   let τ : SmoothTwoForm 𝓘(ℝ, ℂ) (AddAction.orbitRel.Quotient L' ℂ) :=
     L'.orbitRelQuotientSymplecticForm stdComplexSymplecticForm
   have hτ : τ.IsNondegenerate := (L'.isSymplectic_orbitRelQuotientSymplecticForm _).isNondegenerate
   have hrank (K : Submodule ℤ ℂ) [DiscreteTopology K] [IsZLattice ℝ K] : finrank ℤ K = 2 :=
     (ZLattice.rank ℝ K).trans Complex.finrank_real_complex
-  let f := e.trans (L.basisDiffeomorph L' (finBasisOfFinrankEq ℤ L (hrank L))
-    (finBasisOfFinrankEq ℤ L' (hrank L')))
+  let f := e.trans (L.orbitRelQuotientDiffeomorphOfBasis L' (finBasisOfFinrankEq ℤ L (hrank L))
+    (finBasisOfFinrankEq ℤ L' (hrank L')) (Equiv.refl _))
   -- It is enough to find a diffeomorphism to `ℂ / L'` pulling the area form back to an area form
   -- with the same integral as `σ`.
   have key (g : M ≃ₘ⟮I, 𝓘(ℝ, ℂ)⟯ AddAction.orbitRel.Quotient L' ℂ)
@@ -214,10 +206,7 @@ theorem IsNondegenerate.exists_diffeomorph_mpullback_orbitRelQuotient_eq
   · -- Composing with an area-reversing diffeomorphism of the flat torus corrects the sign.
     obtain ⟨R, hR⟩ := L'.exists_diffeomorph_mpullback_eq_neg
     refine key (f.trans R) ?_
-    have hneg (α : SmoothTwoForm I M) :
-        integralTopForm o (-α).val = -integralTopForm o α.val :=
-      (congrArg (integralTopForm o) (neg_one_smul ℝ α.val).symm).trans
-        ((integralTopForm_smul o _ _).trans (neg_one_mul _))
-    rw [SmoothForm.mpullback_trans, hR, map_neg, hneg, h', neg_neg]
+    rw [SmoothForm.mpullback_trans, hR, ← SmoothForm.integralTopFormₗ_apply, map_neg, map_neg,
+      SmoothForm.integralTopFormₗ_apply, h', neg_neg]
 
 end TauCeti.SmoothTwoForm
