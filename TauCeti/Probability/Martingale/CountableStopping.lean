@@ -33,6 +33,9 @@ increment of the martingale from this time to a later bounded one
 The martingale indicator-stopping theorem gives the form appearing in `ProbabilityTheory.IsStable`
 and `ProbabilityTheory.Locally`, so countable-range stopping times can be used for localization:
 paths stopped at the bottom time contribute zero, rather than their possibly nonzero initial value.
+Under a finite measure it makes no difference for the martingale property whether a function is
+applied before or after this stopping, even if it does not vanish at zero
+(`MeasureTheory.martingale_stopIndicator_comp_iff`).
 Countable-range stopping also preserves native local martingales, without assuming path
 regularity. The proof commutes the two stops and their positive-time indicators, as in
 Mathlib's `ProbabilityTheory.IsStable.locally`, using stability only at the given
@@ -159,6 +162,27 @@ theorem Martingale.stopIndicator_of_countable_range [OrderBot ι]
   rw [stopIndicator_eq_indicator']
   refine (hX.stoppedProcess_of_countable_range hτ hc).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [Set.compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
+
+/-- Let `τ` be a random time, under a finite measure, such that the event `{τ = ⊥}` is known at
+time `⊥`, for example a stopping time. For a function `φ` which need not vanish at zero,
+`stopIndicator τ (φ ∘ X)` is a martingale if and only if `φ ∘ stopIndicator τ X` is one. The two
+processes differ by the constant `φ 0` on the event `{τ = ⊥}`. -/
+theorem martingale_stopIndicator_comp_iff {ι Ω E G : Type*} [LinearOrder ι] [OrderBot ι]
+    {m : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ] {ℱ : Filtration ι m}
+    {τ : Ω → WithTop ι} [Zero E] [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    {X : ι → Ω → E} (φ : E → G) (hτ : MeasurableSet[ℱ ⊥] {ω | τ ω ≤ (⊥ : ι)}) :
+    Martingale (stopIndicator τ fun t ω ↦ φ (X t ω)) ℱ μ ↔
+      Martingale (fun t ω ↦ φ (stopIndicator τ X t ω)) ℱ μ := by
+  have hc : Martingale (fun _ : ι ↦ {ω | τ ω ≤ (⊥ : ι)}.indicator fun _ ↦ φ 0) ℱ μ :=
+    (martingale_const ℱ μ (φ 0)).indicator fun t ↦ ℱ.mono bot_le _ hτ
+  have he : (fun t ω ↦ φ (stopIndicator τ X t ω)) = (stopIndicator τ fun t ω ↦ φ (X t ω)) +
+      fun _ : ι ↦ {ω | τ ω ≤ (⊥ : ι)}.indicator fun _ ↦ φ 0 := by
+    ext t ω
+    simp only [Pi.add_apply, stopIndicator_apply, indicator_apply, mem_ofPred_eq, WithTop.coe_bot,
+      ← not_lt]
+    split_ifs <;> simp_all
+  rw [he]
+  exact ⟨fun h ↦ h.add hc, fun h ↦ by simpa only [add_sub_cancel_right] using h.sub hc⟩
 
 end MeasureTheory
 
