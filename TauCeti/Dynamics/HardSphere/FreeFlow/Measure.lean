@@ -28,10 +28,10 @@ open FlatPositionSpace
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X]
 
-/-- The free motion of one particle preserves the product of the position volume and any σ-finite
+/-- The free motion of one particle preserves the product of the position volume and any s-finite
 velocity law. -/
 theorem measurePreserving_add_cover_smul (t : ℝ) (ν : Measure (EuclideanSpace ℝ (Fin d)))
-    [SigmaFinite ν] :
+    [SFinite ν] :
     MeasurePreserving (fun z : X × EuclideanSpace ℝ (Fin d) ↦ (z.1 + cover (t • z.2), z.2))
       ((volume : Measure X).prod ν) ((volume : Measure X).prod ν) := by
   let _ : SigmaFinite (volume : Measure X) := sigmaFinite_volume (d := d)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HardSphere.Alexander.ShortTime
 public import TauCeti.Dynamics.HardSphere.PairMap.Basic
 public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
+import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Dynamics.HardSphere.Scattering.Reflection
 import TauCeti.Dynamics.HardSphere.Trajectory.Uniqueness
 import TauCeti.Dynamics.HardSphere.TwoBody.Grazing
@@ -161,9 +162,16 @@ theorem mem_pairMapDomain_of_mem_shortTimeSet (hR : 0 ≤ R) (hδ : 0 ≤ δ)
     ((ENNReal.ofReal_le_ofReal (by linarith)).trans_lt hρ) (norm_snd_le hR hZ i)
     (norm_snd_le hR hZ j)
 
+/-- The short lift of the relative position of two particles of a configuration of `S_{δ,R}` is not
+shorter than `ε`, if their distance is below the injectivity radius. -/
+private theorem le_norm_shortLift (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) {i j : Fin N}
+    (hij : i ≠ j) (hlt : ‖(Z i).1 - (Z j).1‖ₑ < radius d X) :
+    ε ≤ ‖shortLift (d := d) ((Z i).1 - (Z j).1)‖ := by
+  rw [norm_shortLift hlt, ← dist_eq_norm]
+  exact mem_hardCoreSet_iff.1 (mem_shortTimeSet_iff.1 hZ).1 hij
+
 /-- By time `t` the step map moves every particle by at most `R t`. -/
-theorem dist_stepMap_fst_le (hε : 0 ≤ ε) (hR : 0 ≤ R) (hδ : 0 ≤ δ)
-    (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
+theorem dist_stepMap_fst_le (hε : 0 ≤ ε) (hR : 0 ≤ R)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) (ht : 0 ≤ t) (i : Fin N) :
     dist (stepMap d ε (ε + 2 * R * δ) t Z i).1 (Z i).1 ≤ R * t := by
   by_cases h : nearPartner (ε + 2 * R * δ) Z i = i
@@ -175,10 +183,13 @@ theorem dist_stepMap_fst_le (hε : 0 ≤ ε) (hR : 0 ≤ R) (hδ : 0 ≤ δ)
     add_sub_cancel_left]
   set j := nearPartner (ε + 2 * R * δ) Z i
   have hij : i ≠ j := Ne.symm h
-  have hle := dist_nearPartner_le h
-  have ha := le_norm_shortLift_of_mem_pairMapDomain hδ
-    (mem_pairMapDomain_of_mem_shortTimeSet hR hδ hρ hZ hij hle)
-  have h1 := norm_twoBodyMap_fst_sub_le (u := (Z i).2 - (Z j).2) hε ha ht
+  have h1 : ‖(twoBodyMap ε t (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2)).1 -
+      shortLift ((Z i).1 - (Z j).1)‖ ≤ t * ‖(Z i).2 - (Z j).2‖ := by
+    rcases lt_or_ge ‖(Z i).1 - (Z j).1‖ₑ (radius d X) with hlt | hge
+    · exact norm_twoBodyMap_fst_sub_le hε (le_norm_shortLift hZ hij hlt) ht
+    · -- The short lift is `0`, so the two particles move freely.
+      rw [shortLift_eq_zero_of_radius_le hge, twoBodyMap_of_inner_nonneg (inner_zero_left _).ge,
+        zero_add, sub_zero, norm_smul, Real.norm_of_nonneg ht]
   have h2 := norm_sq_add_norm_sq_le hZ hij
   have h3 := parallelogram_law_with_norm ℝ (Z i).2 (Z j).2
   have h4 : ‖(Z i).2 + (Z j).2‖ + ‖(Z i).2 - (Z j).2‖ ≤ 2 * R := by
@@ -197,14 +208,12 @@ theorem dist_stepMap_fst_le (hε : 0 ≤ ε) (hR : 0 ≤ R) (hδ : 0 ≤ δ)
 /-- **Only near pairs come into contact** by time `δ`: two particles at distance at most `ε` after
 the step map for a time `t ∈ [0, δ]` are at distance at most `ε + 2 R δ` at the start. -/
 theorem dist_le_of_dist_stepMap_le (hR : 0 ≤ R)
-    (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) (ht : t ∈ Icc 0 δ) {i j : Fin N}
     (h : dist (stepMap d ε (ε + 2 * R * δ) t Z i).1 (stepMap d ε (ε + 2 * R * δ) t Z j).1 ≤ ε) :
     dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ := by
   have hε : 0 ≤ ε := dist_nonneg.trans h
-  have hδ := ht.1.trans ht.2
-  have hi := dist_stepMap_fst_le hε hR hδ hρ hZ ht.1 i
-  have hj := dist_stepMap_fst_le hε hR hδ hρ hZ ht.1 j
+  have hi := dist_stepMap_fst_le hε hR hZ ht.1 i
+  have hj := dist_stepMap_fst_le hε hR hZ ht.1 j
   rw [dist_comm] at hi
   have h4 := dist_triangle4 (Z i).1 (stepMap d ε (ε + 2 * R * δ) t Z i).1
     (stepMap d ε (ε + 2 * R * δ) t Z j).1 (Z j).1
@@ -223,6 +232,16 @@ private theorem inner_shortLift_pos
   rw [normalVelocity_def, contactNormal_def, real_inner_smul_right, real_inner_comm] at this
   exact pos_of_mul_pos_right this (by positivity)
 
+/-- At the start, the motion of two particles has no collision. -/
+private theorem not_hasCollisionBy_zero (hε : 0 ≤ ε) (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N)
+    {i j : Fin N} (hij : i ≠ j) :
+    ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2) := by
+  rcases lt_or_ge ‖(Z i).1 - (Z j).1‖ₑ (radius d X) with hlt | hge
+  · rw [hasCollisionBy_zero_iff hε (le_norm_shortLift hZ hij hlt)]
+    exact fun hc ↦ (inner_shortLift_pos hZ hij hlt hc.1).not_gt hc.2
+  · rw [shortLift_eq_zero_of_radius_le hge]
+    exact fun hc ↦ ((hasCollisionBy_iff _ _ _ _).1 hc).1.ne (inner_zero_left _)
+
 section NearPair
 
 variable (hε : 0 ≤ ε) (hR : 0 ≤ R) (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
@@ -230,14 +249,6 @@ variable (hε : 0 ≤ ε) (hR : 0 ≤ R) (hρ : ENNReal.ofReal (ε + 4 * R * δ)
   (h : dist (Z i).1 (Z j).1 ≤ ε + 2 * R * δ)
 
 include hε hR hρ hZ hij h
-
-/-- At the start, the motion of a near pair has no collision. -/
-private theorem not_hasCollisionBy_zero_of_near (hδ : 0 ≤ δ) :
-    ¬ HasCollisionBy ε 0 (shortLift ((Z i).1 - (Z j).1)) ((Z i).2 - (Z j).2) := by
-  have hdom := mem_pairMapDomain_of_mem_shortTimeSet hR hδ hρ hZ hij h
-  rw [hasCollisionBy_zero_iff hε (le_norm_shortLift_of_mem_pairMapDomain hδ hdom)]
-  exact fun hc ↦ (inner_shortLift_pos hZ hij
-    (enorm_sub_lt_radius_of_mem_pairMapDomain hδ hdom) hc.1).not_gt hc.2
 
 omit hε in
 /-- **Contacts of a near pair** under the step map are outgoing, and those at a positive time are
@@ -271,14 +282,13 @@ private theorem relative_stepMap (ht : t ∈ Icc 0 δ) :
 end NearPair
 
 /-- **The step map for the time `0` is the identity** on `S_{δ,R}`. -/
-theorem stepMap_zero (hε : 0 ≤ ε) (hR : 0 ≤ R) (hδ : 0 ≤ δ)
-    (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
+theorem stepMap_zero (hε : 0 ≤ ε)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : stepMap d ε (ε + 2 * R * δ) 0 Z = Z := by
   funext i
   by_cases h : nearPartner (ε + 2 * R * δ) Z i = i
   · rw [stepMap_apply_of_nearPartner_eq_self h, Flow.map_zero_apply]
   · rw [stepMap_apply_of_nearPartner_ne_self h, pairMap_zero_of_not_hasCollisionBy
-      (not_hasCollisionBy_zero_of_near hε hR hρ hZ (Ne.symm h) (dist_nearPartner_le h) hδ)]
+      (not_hasCollisionBy_zero hε hZ (Ne.symm h))]
 
 /-- **Two particles come into contact at most once** by time `δ`. -/
 theorem subsingleton_contactTimes_stepMap (hR : 0 ≤ R)
@@ -291,13 +301,13 @@ theorem subsingleton_contactTimes_stepMap (hR : 0 ≤ R)
         dist (stepMap d ε (ε + 2 * R * δ) t Z i).1
           (stepMap d ε (ε + 2 * R * δ) t Z j).1 = ε}) (h0 : 0 < t) : s = t := by
     have hε : 0 ≤ ε := dist_nonneg.trans_eq ht.2
-    have hnear := dist_le_of_dist_stepMap_le hR hρ hZ ht.1 ht.2.le
+    have hnear := dist_le_of_dist_stepMap_le hR hZ ht.1 ht.2.le
     obtain ⟨hct, hτ⟩ := (contact_of_near hR hρ hZ hij hnear ht.1 ht.2).2 h0
     rcases hs.1.1.eq_or_lt with rfl | hs0
     · -- A contact at the start is outgoing, and is not followed by a collision.
       have := (contact_of_near hR hρ hZ hij hnear hs.1 hs.2).1
       rw [relativeMotion_def, twoBodyMap_of_not_hasCollisionBy
-        (not_hasCollisionBy_zero_of_near hε hR hρ hZ hij hnear hs.1.2), zero_smul, add_zero] at this
+        (not_hasCollisionBy_zero hε hZ hij), zero_smul, add_zero] at this
       exact absurd ((hasCollisionBy_iff _ _ _ _).1 hct).1 this.not_gt
     · exact ((contact_of_near hR hρ hZ hij hnear hs.1 hs.2).2 hs0).2.symm.trans hτ
   intro s hs t ht
@@ -360,7 +370,7 @@ private theorem eventually_stepMap_snd_eq_of_mem_contactPairs (hR : 0 ≤ R)
       (contactScatter d ε (stepMap d ε (ε + 2 * R * δ) t Z) i).2 := by
   obtain ⟨hij, hc⟩ := mk_mem_contactPairs.1 hj
   have hε : 0 ≤ ε := dist_nonneg.trans_eq hc
-  have hnear := dist_le_of_dist_stepMap_le hR hρ hZ ht hc.le
+  have hnear := dist_le_of_dist_stepMap_le hR hZ ht hc.le
   obtain ⟨hct, hτ⟩ := (contact_of_near hR hρ hZ hij hnear ht hc).2 h0
   obtain ⟨hfst, hsnd⟩ := relative_stepMap hε hR hρ hZ hij hnear ht
   obtain ⟨-, hD, -⟩ := (hasCollisionBy_iff _ _ _ _).1 hct
@@ -428,11 +438,10 @@ private theorem eventually_stepMap_snd_eq_contactScatter (hε : 0 ≤ ε) (hR : 
 
 /-- The contacts under the step map form a matching. -/
 private theorem isContactMatching_stepMap (hR : 0 ≤ R)
-    (hρ : ENNReal.ofReal (ε + 4 * R * δ) < radius d X)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) (ht : t ∈ Icc 0 δ) :
     IsContactMatching ε (stepMap d ε (ε + 2 * R * δ) t Z) :=
   isContactMatching_of_dist_le_of_mem_shortTimeSet hZ fun _ _ h ↦
-    dist_le_of_dist_stepMap_le hR hρ hZ ht (mk_mem_contactPairs.1 h).2.le
+    dist_le_of_dist_stepMap_le hR hZ ht (mk_mem_contactPairs.1 h).2.le
 
 /-- The velocities under the step map change only at the collision times of the near pairs. -/
 private theorem exists_stepMap_snd_eq (ε r δ : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
@@ -485,7 +494,7 @@ theorem isTrajectory_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
     { mem_hardCoreSet := fun t ht ↦ mem_hardCoreSet_iff.2 fun i j hij ↦ ?_
       fst_eq_add_cover_integral := hfst
       exists_snd_eq := hsnd
-      isContactMatching := fun t ht ↦ isContactMatching_stepMap hR hρ hZ ht
+      isContactMatching := fun t ht ↦ isContactMatching_stepMap hR hZ ht
       normalVelocity_pos := fun t ht i j h ↦ ?_
       continuousWithinAt_Ioi := fun t ht ↦ tendsto_pi_nhds.2 fun i ↦
         (((hcont i) t ht).mono inter_subset_left).tendsto.prodMk_nhds
@@ -493,14 +502,14 @@ theorem isTrajectory_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
             (eventually_stepMap_snd_eq ε _ t Z i)))
       tendsto_contactScatter := fun t ht ↦ tendsto_pi_nhds.2 fun i ↦ ?_ }
   · by_contra! hlt
-    have h := dist_le_of_dist_stepMap_le hR hρ hZ ht hlt.le
+    have h := dist_le_of_dist_stepMap_le hR hZ ht hlt.le
     obtain ⟨hi, hj⟩ := stepMap_apply_of_dist_le
       (pairwise_nearPairs_of_mem_shortTimeSet hZ) hij h ε t
     rw [hi, hj] at hlt
     exact hlt.not_ge (le_dist_pairMap hε ht.1 (pairMapDomain_anti ht.2
       (mem_pairMapDomain_of_mem_shortTimeSet hR (ht.1.trans ht.2) hρ hZ hij h)))
   · obtain ⟨hij, hc⟩ := mk_mem_contactPairs.1 h
-    have hnear := dist_le_of_dist_stepMap_le hR hρ hZ ht hc.le
+    have hnear := dist_le_of_dist_stepMap_le hR hZ ht hc.le
     obtain ⟨hx, hv⟩ := relative_stepMap hε hR hρ hZ hij hnear ht
     rw [normalVelocity_def, contactNormal_def, hx, hv, real_inner_smul_right, real_inner_comm]
     have hpos := (contact_of_near hR hρ hZ hij hnear ht hc).1
@@ -515,7 +524,7 @@ theorem isTrajectory_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
     refine Tendsto.prodMk_nhds (y := (contactScatter d ε (stepMap d ε (ε + 2 * R * δ) t Z) i).2)
       ?_ (tendsto_nhds_of_eventually_eq (nhdsWithin_mono t inter_subset_right
         (eventually_stepMap_snd_eq_contactScatter hε hR hρ hZ ht h0
-          (isContactMatching_stepMap hR hρ hZ ht) i)))
+          (isContactMatching_stepMap hR hZ ht) i)))
     rw [contactScatter_fst]
     exact (((hcont i) t ht).mono inter_subset_left).tendsto
 
@@ -528,26 +537,17 @@ theorem injOn_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
   have hδ := ht.1.trans ht.2
   have := (isTrajectory_stepMap hε hR hρ hZ).eqOn ordConnected_Icc
     (isTrajectory_stepMap hε hR hρ hZ') ht h ⟨le_rfl, hδ⟩
-  simpa only [stepMap_zero hε hR hδ hρ hZ, stepMap_zero hε hR hδ hρ hZ'] using this
+  simpa only [stepMap_zero hε hZ, stepMap_zero hε hZ'] using this
 
 /-- **The step map keeps the kinetic energy** if the near pairs form a matching, as they do in the
 configurations of `S_{δ,R}` (`pairwise_nearPairs_of_mem_shortTimeSet`). So the velocities stay in
 the ball of radius `R`. -/
 theorem sum_norm_sq_stepMap (hM : (nearPairs r Z).Pairwise fun p q ↦ ∀ i, i ∈ p → i ∉ q)
     (ε t : ℝ) : ∑ i, ‖(stepMap d ε r t Z i).2‖ ^ 2 = ∑ i, ‖(Z i).2‖ ^ 2 := by
-  -- Pair every particle with its near partner.
-  set e := nearPartner r Z
-  have he : Function.Involutive e := nearPartner_involutive hM
-  have hsum (f : Fin N → ℝ) : ∑ i, f (e i) = ∑ i, f i := Equiv.sum_comp he.toPerm f
-  have hpair (i : Fin N) : ‖(stepMap d ε r t Z i).2‖ ^ 2 +
-      ‖(stepMap d ε r t Z (e i)).2‖ ^ 2 = ‖(Z i).2‖ ^ 2 + ‖(Z (e i)).2‖ ^ 2 := by
-    by_cases h : e i = i
-    · rw [h, stepMap_apply_of_nearPartner_eq_self h, freeFlow_snd]
-    · obtain ⟨hi, hj⟩ := stepMap_apply_of_dist_le hM (Ne.symm h) (dist_nearPartner_le h) ε t
-      rw [hi, hj, norm_sq_pairMap_add]
-  have h := Finset.sum_congr rfl fun i (_ : i ∈ Finset.univ) ↦ hpair i
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
-    hsum fun i ↦ ‖(stepMap d ε r t Z i).2‖ ^ 2, hsum fun i ↦ ‖(Z i).2‖ ^ 2] at h
-  linarith
+  refine Finset.sum_eq_sum_of_involution Finset.univ (nearPartner r Z) (by simp)
+    (fun i _ ↦ nearPartner_involutive hM i) (fun i _ h ↦ ?_) fun i _ h ↦ ?_
+  · rw [stepMap_apply_of_nearPartner_eq_self h, freeFlow_snd]
+  · obtain ⟨hi, hj⟩ := stepMap_apply_of_dist_le hM (Ne.symm h) (dist_nearPartner_le h) ε t
+    rw [hi, hj, norm_sq_pairMap_add]
 
 end TauCeti.HardSphere

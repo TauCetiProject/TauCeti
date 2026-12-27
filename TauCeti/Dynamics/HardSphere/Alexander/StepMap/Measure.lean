@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HardSphere.Alexander.StepMap.Basic
 import TauCeti.Dynamics.Ergodic.MeasurePreserving.Image
 import TauCeti.Dynamics.HardSphere.FreeFlow.Measure
 import TauCeti.Dynamics.HardSphere.PairMap.Measure
+import TauCeti.MeasureTheory.MeasurableSpace.Eval
 
 /-!
 # The step map preserves volume
@@ -77,25 +78,6 @@ private theorem measurable_pairMap_apply (ε s : ℝ) (i j k : Fin N) :
     Measurable fun Z : Fin N → X × E[d] ↦ pairMap d ε s i j Z k :=
   (measurable_pi_apply k).comp (measurable_pairMap ε s i j)
 
-/-- The step map is Borel. -/
-@[fun_prop]
-theorem measurable_stepMap (ε r s : ℝ) : Measurable (stepMap (N := N) (X := X) d ε r s) := by
-  have := secondCountableTopology_of_cover (d := d) (X := X)
-  refine measurable_pi_iff.2 fun i ↦ ?_
-  -- Only the finitely many values of the near partner of `i` occur.
-  have h : Measurable fun p : (Fin N → X × E[d]) × Fin N ↦
-      if p.2 = i then freeFlow d X N s p.1 i else pairMap d ε s i p.2 p.1 i := by
-    refine measurable_from_prod_countable_left fun j ↦ ?_
-    by_cases hj : j = i
-    · simpa only [hj, ↓reduceIte] using measurable_freeFlow_apply s i
-    · simpa only [hj, ↓reduceIte] using measurable_pairMap_apply ε s i j i
-  convert h.comp (measurable_id.prodMk ((measurable_pi_apply i).comp (measurable_nearPartner r)))
-    using 1
-  funext Z
-  by_cases hi : nearPartner r Z i = i
-  · simp [stepMap_apply_of_nearPartner_eq_self hi, hi]
-  · simp [stepMap_apply_of_nearPartner_ne_self hi, hi]
-
 /-! ### The step map for a given matching -/
 
 section Block
@@ -130,6 +112,23 @@ private theorem measurable_blockStep (ε s : ℝ) (e : Fin N → Fin N) (P : Fin
   · simpa only [blockStep_of_mem hk hP] using
       measurable_pairMap_apply ε s k (e k) k
   · simpa only [blockStep_of_notMem hk hP] using measurable_pi_apply k
+
+/-- The step map is the motion for the matching given by the near partners. -/
+private theorem stepMap_eq_blockStep (ε r s : ℝ) (Z : Fin N → X × E[d]) :
+    stepMap d ε r s Z = blockStep d ε s (nearPartner r Z) Finset.univ Z := by
+  funext k
+  by_cases hk : nearPartner r Z k = k
+  · rw [stepMap_apply_of_nearPartner_eq_self hk, blockStep_of_fixed hk]
+  · rw [stepMap_apply_of_nearPartner_ne_self hk, blockStep_of_mem hk (.inl (Finset.mem_univ k))]
+
+/-- The step map is Borel. -/
+@[fun_prop]
+theorem measurable_stepMap (ε r s : ℝ) : Measurable (stepMap (N := N) (X := X) d ε r s) := by
+  have := secondCountableTopology_of_cover (d := d) (X := X)
+  rw [funext (stepMap_eq_blockStep ε r s)]
+  exact Measurable.eval_index
+    (g := fun (Z : Fin N → X × E[d]) (e : Fin N → Fin N) ↦ blockStep d ε s e Finset.univ Z)
+    (Measurable.of_eval fun e ↦ measurable_blockStep ε s e Finset.univ) (measurable_nearPartner r)
 
 /-- Adding a new pair to `P` composes the motion with the pair map of this pair. -/
 private theorem blockStep_insert (he : Involutive e) {i : Fin N} (hi : e i ≠ i)
@@ -279,8 +278,9 @@ theorem volume_image_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
   have hAB : A = ⋃ e, B e := by
     ext Z
     simp [B]
-  have hdisj : Pairwise (Disjoint on B) := fun e e' h ↦
-    disjoint_left.2 fun Z hZ hZ' ↦ h (hZ.2.symm.trans hZ'.2)
+  have hdisj : Pairwise (Disjoint on B) :=
+    pairwise_disjoint_mono (pairwise_disjoint_fiber (nearPartner (ε + 2 * R * δ)))
+      fun _ ↦ inter_subset_right
   have hpiece (e) : volume (stepMap d ε (ε + 2 * R * δ) t '' B e) = volume (B e) := by
     rcases (B e).eq_empty_or_nonempty with h | ⟨Z₀, hZ₀⟩
     · rw [h, image_empty]
@@ -288,10 +288,7 @@ theorem volume_image_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
       (pairwise_nearPairs_of_mem_shortTimeSet (hAS hZ₀.1))
     have hstep : EqOn (stepMap d ε (ε + 2 * R * δ) t) (blockStep d ε t e Finset.univ) (B e) := by
       rintro Z ⟨-, rfl⟩
-      funext k
-      by_cases hk : nearPartner (ε + 2 * R * δ) Z k = k
-      · rw [stepMap_apply_of_nearPartner_eq_self hk, blockStep_of_fixed hk]
-      · rw [stepMap_apply_of_nearPartner_ne_self hk, blockStep_of_mem hk (.inl (Finset.mem_univ k))]
+      exact stepMap_eq_blockStep _ _ _ Z
     rw [hstep.image_eq]
     refine volume_image_blockStep hε ht.1 he (hB e) ?_ ((hinj.mono (hBA e)).congr hstep) _
     rintro Z ⟨hZ, rfl⟩ i hi
@@ -300,8 +297,7 @@ theorem volume_image_stepMap (hε : 0 ≤ ε) (hR : 0 ≤ R)
   calc volume (stepMap d ε (ε + 2 * R * δ) t '' A)
       = volume (⋃ e, stepMap d ε (ε + 2 * R * δ) t '' B e) := by rw [← image_iUnion, ← hAB]
     _ = ∑' e, volume (stepMap d ε (ε + 2 * R * δ) t '' B e) :=
-        measure_iUnion (fun e e' h ↦ disjoint_image_image fun Z hZ Z' hZ' hZZ ↦
-          disjoint_left.1 (hdisj h) hZ (hinj (hBA e hZ) (hBA e' hZ') hZZ ▸ hZ'))
+        measure_iUnion (fun e e' h ↦ (hdisj h).image hinj (hBA e) (hBA e'))
           fun e ↦ (hB e).image_of_measurable_injOn (measurable_stepMap _ _ _) (hinj.mono (hBA e))
     _ = ∑' e, volume (B e) := by simp only [hpiece]
     _ = volume A := by rw [← measure_iUnion hdisj hB, ← hAB]
