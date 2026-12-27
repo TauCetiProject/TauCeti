@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Descent.Class
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
-import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.BigOperators.Finset.Powerset
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
-import TauCeti.Data.Nat.Interval
+import TauCeti.Combinatorics.Enumerative.Descent.Periodic.Inversions
 
 /-!
 # Periodic descent classes
@@ -32,19 +30,16 @@ counted by the secant numbers. Their exponential generating function is the reci
 
 ## Implementation notes
 
-The recurrence comes from inclusion and exclusion over the subsets of `{k, 2k, …}`. The
-permutations of `Fin (a + b)` with descents in `T ∪ {a}`, for `T ⊆ {0, …, a - 1}`, number
-`C(a + b, a) α_a(T)` (`TauCeti.alphaDescent_add_insert`). Sorting the subsets `U` of
-`{k, 2k, …, Nk}` by their largest element therefore turns the vanishing signed sum
-`∑_U (-1)^|U| α_(kN)(U)` into the recurrence, which is the coefficientwise form of the product
-formula.
+The recurrence is the case of length `kN` of
+`TauCeti.sum_neg_one_pow_div_mul_choose_mul_betaDescent`, which treats permutations of every length.
+It is the coefficientwise form of the product formula.
 
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §1.6.1, pp. 55–56,
   equation (1.59).
 * R. P. Stanley, *A survey of alternating permutations*, Contemporary Mathematics 531 (2010),
-  §1, equation (1.6) and the inclusion–exclusion argument after it.
+  §1, equation (1.6).
 -/
 
 public section
@@ -55,79 +50,36 @@ namespace TauCeti
 
 variable {k : ℕ}
 
-/-- The multiples of `k` in `{1, …, kn - 1}` are `k, 2k, …, (n - 1)k`. -/
-private theorem filter_dvd_Icc_eq_image (hk : k ≠ 0) (n : ℕ) :
-    {s ∈ Icc 1 (k * n - 1) | k ∣ s} = (Ico 1 n).image (k * ·) := by
-  rw [Nat.Icc_filter_dvd_eq_image]
-  rcases n with _ | n
-  · simp
-  have hpos := Nat.mul_pos (Nat.pos_of_ne_zero hk) (Nat.add_one_pos n)
-  rw [Ico_add_one_right_eq_Icc, Nat.div_eq_of_lt_le (k := n)
-    (by rw [mul_add_one, mul_comm]; omega) (by rw [mul_comm (n + 1)]; omega)]
-
-private theorem image_Ico_succ_succ (n : ℕ) :
-    (Ico 1 (n + 2)).image (k * ·) = insert (k * (n + 1)) ((Ico 1 (n + 1)).image (k * ·)) := by
-  rw [Nat.Ico_succ_right_eq_insert_Ico (by omega), image_insert]
-
-private theorem mul_notMem_image_Ico (hk : k ≠ 0) (n : ℕ) :
-    k * n ∉ (Ico 1 n).image (k * ·) := by
-  simp [mul_right_inj' hk]
-
 /-- **The recurrence for periodic descent classes**: for `k, N ≥ 1`,
 `∑_(n ≤ N) (-1)^n C(kN, kn) β_(kn)({k, 2k, …} ∩ {1, …, kn - 1}) = 0`. With the term `n = 0`, which
 is `1`, it determines all the numbers `β_(kn)({k, 2k, …} ∩ {1, …, kn - 1})`. -/
 theorem sum_neg_one_pow_mul_choose_mul_betaDescent {N : ℕ} (hk : k ≠ 0) (hN : N ≠ 0) :
     ∑ n ∈ range (N + 1), (-1 : ℤ) ^ n * (k * N).choose (k * n) *
       betaDescent (k * n) {s ∈ Icc 1 (k * n - 1) | k ∣ s} = 0 := by
-  simp only [filter_dvd_Icc_eq_image hk]
-  -- The signed sum of `α_(kN)(U)` over the subsets `U` of `{k, 2k, …, Nk}` vanishes, because
-  -- adding or removing `Nk`, which is never a descent, changes the sign and not `α_(kN)(U)`.
-  set f : Finset ℕ → ℤ := fun U ↦ (-1) ^ #U * alphaDescent (k * N) U with hf
-  have hzero : ∑ U ∈ ((Ico 1 (N + 1)).image (k * ·)).powerset, f U = 0 := by
-    obtain ⟨M, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hN
-    rw [image_Ico_succ_succ, sum_powerset_insert (mul_notMem_image_Ico hk _), ← sum_add_distrib]
-    refine sum_eq_zero fun U hU ↦ ?_
-    have hnot : k * (M + 1) ∉ U := fun h ↦ mul_notMem_image_Ico hk _ (mem_powerset.1 hU h)
-    simp only [hf, card_insert_of_notMem hnot, pow_succ,
-      alphaDescent_insert_of_notMem_Icc (show k * (M + 1) ∉ Icc 1 (k * (M + 1) - 1) by
-        simp only [mem_Icc]; omega)]
+  have hk' := Nat.pos_of_ne_zero hk
+  have hrange : {j ∈ range (k * N) | k * j < k * N} = range N := by
+    ext j
+    simp only [mem_filter, mem_range, Nat.mul_lt_mul_left hk', and_iff_right_iff_imp]
+    exact fun h ↦ h.trans_le (Nat.le_mul_of_pos_left N hk')
+  have h := sum_neg_one_pow_div_mul_choose_mul_betaDescent hk' (Nat.mul_pos hk' hN.pos)
+  rw [hrange, ← sum_range_reflect] at h
+  -- The term `n = 0` is `1`, and the term `n = m + 1` is minus the term `j = N - 1 - m` of `h`.
+  rw [sum_range_succ', add_eq_zero_iff_eq_neg]
+  trans -1
+  · refine Eq.trans ?_ (congrArg Neg.neg h)
+    rw [← sum_neg_distrib]
+    refine sum_congr rfl fun m hm ↦ ?_
+    have hmN : m + 1 ≤ N := mem_range.1 hm
+    have hsub : k * N - k * (N - 1 - m) = k * (m + 1) := by
+      rw [← Nat.mul_sub]
+      congr 1
+      omega
+    have hdiv : (k * (m + 1) - 1) / k = m := by
+      simpa using Nat.mul_sub_div 0 k (m + 1) (Nat.mul_pos hk' m.succ_pos)
+    rw [hsub, hdiv, ← Nat.choose_symm (Nat.mul_le_mul_left k hmN), ← Nat.mul_sub,
+      show N - (m + 1) = N - 1 - m by omega, pow_succ]
     ring
-  -- Sorting the subsets by their largest element `nk` gives the terms of the recurrence.
-  rw [sum_powerset_eq_add_sum_insert_max, sum_image fun _ _ _ _ h ↦ mul_right_injective₀ hk h]
-    at hzero
-  rw [sum_range_eq_add_Ico _ (Nat.succ_pos N), ← hzero]
-  congr 1
-  · simp [hf]
-  refine sum_congr rfl fun n hn ↦ ?_
-  obtain ⟨hn1, hnN⟩ := mem_Ico.1 hn
-  -- The multiples of `k` below `kn` among `k, 2k, …, Nk` are `k, 2k, …, (n - 1)k`.
-  have hlt : ((Ico 1 (N + 1)).image (k * ·)).filter (· < k * n) = (Ico 1 n).image (k * ·) := by
-    rw [filter_image]
-    congr 1
-    ext m
-    simp only [mem_filter, mem_Ico, Nat.mul_lt_mul_left (Nat.pos_of_ne_zero hk)]
-    omega
-  rw [hlt]
-  have hle : k * n ≤ k * N := Nat.mul_le_mul_left k (by omega)
-  rw [natCast_betaDescent_eq_sum_alphaDescent, mul_sum]
-  refine sum_congr rfl fun T hT ↦ ?_
-  have hTP := mem_powerset.1 hT
-  have hnot : k * n ∉ T := fun h ↦ mul_notMem_image_Ico hk n (hTP h)
-  have hTr : T ⊆ range (k * n) := fun t ht ↦ by
-    obtain ⟨m, hm, rfl⟩ := mem_image.1 (hTP ht)
-    exact mem_range.2 ((Nat.mul_lt_mul_left (Nat.pos_of_ne_zero hk)).2 (mem_Ico.1 hm).2)
-  have hcard := card_sdiff_add_card_eq_card hTP
-  rw [card_image_of_injective _ (mul_right_injective₀ hk), Nat.card_Ico] at hcard
-  have hα : alphaDescent (k * N) (insert (k * n) T) =
-      (k * N).choose (k * n) * alphaDescent (k * n) T := by
-    simpa [Nat.add_sub_cancel' hle] using alphaDescent_add_insert (b := k * N - k * n) hTr
-  have hpow : (-1 : ℤ) ^ n = (-1) ^ (#((Ico 1 n).image (k * ·) \ T) + #T + 1) :=
-    congrArg ((-1 : ℤ) ^ ·) (by omega)
-  have hsq : ((-1 : ℤ) ^ #((Ico 1 n).image (k * ·) \ T)) *
-      (-1) ^ #((Ico 1 n).image (k * ·) \ T) = 1 := by simp [← mul_pow]
-  simp only [hf, card_insert_of_notMem hnot, hα, hpow]
-  push_cast
-  linear_combination (-(-1 : ℤ) ^ #T * (k * N).choose (k * n) * alphaDescent (k * n) T) * hsq
+  · simp
 
 /-- The recurrence `TauCeti.sum_neg_one_pow_mul_choose_mul_betaDescent` multiplied by `(-1)^N`,
 in the form of a binomial convolution. -/
