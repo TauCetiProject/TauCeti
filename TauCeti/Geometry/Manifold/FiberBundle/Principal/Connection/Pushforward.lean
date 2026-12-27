@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pullback
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Basic
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.EquivariantMap
 import TauCeti.Topology.FiberBundle.Trivialization
 
 /-!
@@ -54,6 +56,8 @@ uniqueness of the glued form gives `A'' = A'`.
 
 ## Main results
 
+* `TauCeti.PrincipalBundle.IsConnectionForm.eq_of_mpullback_fiberwiseMap_eq`: a connection form on
+  `Q` is determined by its pullback along `f`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isConnectionForm_mpullback_eq_mapCoeff`:
   there is exactly one connection form `A'` on `Q` with `f^* A' = dφ ∘ A`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.pushforwardForm`,
@@ -249,6 +253,16 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
 
 namespace IsConnectionForm
 
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- **A connection form is determined by its pullback along a map of fibres.** -/
+theorem eq_of_mpullback_fiberwiseMap_eq {g : ∀ b, P b → Q b}
+    {η η' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
+    (hη : IsConnectionForm η) (hη' : IsConnectionForm η')
+    (hg : ContMDiff (IB.prod IG) (IB.prod IH) ∞ (fiberwiseMap (F := G) (F' := H) g))
+    (h : SmoothForm.mpullback _ hg η = SmoothForm.mpullback _ hg η') : η = η' := by
+  refine sub_eq_zero.1 ((hη.isAdTensorialForm_sub hη').eq_of_mpullback_fiberwiseMap_eq .zero hg ?_)
+  rw [map_sub, h, sub_self, map_zero]
+
 variable [FiniteDimensional ℝ EB] [T2Space B] [SigmaCompactSpace B]
 
 /-- **Pushing a connection form forward.** Let `f : P → Q` be a smooth map of fibres which is
@@ -315,6 +329,20 @@ theorem eq_pushforwardForm {A' : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q
     A' = PrincipalBundle.pushforwardForm IG IH f hf φ A :=
   (hA.existsUnique_isConnectionForm_mpullback_eq_mapCoeff hφ hfφ).unique ⟨hA', h⟩
     ⟨hA.pushforwardForm hφ hfφ, hA.mpullback_pushforwardForm hφ hfφ⟩
+
+/-- **Two connection forms have the same pushforward along `f` exactly when `dφ` does not see their
+difference**: `dφ ∘ A = dφ ∘ A'`. For the determinant of a unitary bundle, these are the connection
+forms with the same determinant connection. -/
+theorem pushforwardForm_eq_pushforwardForm_iff
+    {A' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA' : IsConnectionForm A') :
+    PrincipalBundle.pushforwardForm IG IH f hf φ A =
+        PrincipalBundle.pushforwardForm IG IH f hf φ A' ↔
+      SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A =
+        SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ hA'.eq_pushforwardForm hφ hfφ (hA.pushforwardForm hφ hfφ) ?_⟩
+  · rw [← hA.mpullback_pushforwardForm (hf := hf) hφ hfφ, h,
+      hA'.mpullback_pushforwardForm hφ hfφ]
+  · rw [hA.mpullback_pushforwardForm hφ hfφ, h]
 
 omit hφ hfφ in
 /-- **Pushing forward along the identity** returns the connection form. -/

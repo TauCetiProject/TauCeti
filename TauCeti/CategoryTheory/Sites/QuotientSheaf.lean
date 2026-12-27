@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.Canonical
 public import Mathlib.CategoryTheory.Sites.LeftExact
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.CategoryTheory.QuotientPresheaf
+public import TauCeti.CategoryTheory.Sites.KernelPair
 
 /-!
 # The quotient sheaf of a pre-relation on a site
@@ -84,11 +85,17 @@ noncomputable def quotientSheaf.π : J.uliftYoneda.{w}.obj U ⟶ quotientSheaf.{
   (sheafificationIso (J.uliftYoneda.{w}.obj U)).hom ≫
     (presheafToSheaf J (Type (max v w))).map (quotientPresheaf.uliftπ.{w} s t)
 
+/-- The representable quotient projection is the sheafified presheaf projection. -/
+theorem quotientSheaf.π_def : quotientSheaf.π.{w} J s t =
+    (sheafificationIso (J.uliftYoneda.{w}.obj U)).hom ≫
+      (presheafToSheaf J (Type (max v w))).map (quotientPresheaf.uliftπ.{w} s t) :=
+  (rfl)
+
 /-- On underlying presheaves, the projection onto the quotient sheaf is the projection onto the
 presheaf quotient followed by the unit of sheafification. -/
 theorem quotientSheaf.π_hom :
     (quotientSheaf.π.{w} J s t).hom = quotientPresheaf.uliftπ.{w} s t ≫ toSheafify J _ := by
-  rw [quotientSheaf.π, ObjectProperty.FullSubcategory.comp_hom, sheafificationIso_hom_hom,
+  rw [quotientSheaf.π_def, ObjectProperty.FullSubcategory.comp_hom, sheafificationIso_hom_hom,
     isoSheafify_hom]
   exact (toSheafify_naturality J (quotientPresheaf.uliftπ.{w} s t)).symm
 
@@ -197,14 +204,10 @@ Lemma 39.20.4 (045Y), and the injectivity of `R ⟶ U × U`). -/
 theorem quotientSheaf.kernelPair [HasSheafify J (Type (max v w))]
     (h : IsEquivalenceRelation t s) :
     IsKernelPair (quotientSheaf.π.{w} J s t) (J.uliftYoneda.{w}.map t)
-      (J.uliftYoneda.{w}.map s) :=
-  ((presheafToSheaf J (Type (max v w))).map_isPullback
-    (quotientPresheaf.isKernelPair_uliftπ.{w} h)).of_iso' (sheafificationIso _)
-    (sheafificationIso _)
-    (sheafificationIso _) (Iso.refl _)
-    ((sheafificationNatIso J (Type (max v w))).hom.naturality (J.uliftYoneda.{w}.map t)).symm
-    ((sheafificationNatIso J (Type (max v w))).hom.naturality (J.uliftYoneda.{w}.map s)).symm
-    (Category.comp_id (quotientSheaf.π J s t)).symm
-    (Category.comp_id (quotientSheaf.π J s t)).symm
+      (J.uliftYoneda.{w}.map s) := by
+  unfold quotientSheaf.π
+  -- Forgetting `J.uliftYoneda.map` gives `uliftYoneda.map`, the projections of `uliftπ`.
+  apply IsKernelPair.comp_sheafificationIso_hom
+  exact (quotientPresheaf.isKernelPair_uliftπ.{w} h).map (presheafToSheaf J _)
 
 end TauCeti.CategoryTheory

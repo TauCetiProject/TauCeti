@@ -67,7 +67,7 @@ equivalent to the normalized extension to `K`, and the ramification indices mult
 * J.-P. Serre, *Local Fields*, Chapter II, §2, Proposition 3.
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology*, 2nd ed., Appendix
   A.6, Proposition A.6.8.
-* The Stacks Project, Tag 09E4 and Remark 15.116.1 (Tag 09EM).
+* The Stacks Project, Tag 09E4 and Remark 15.117.1 (Tag 09EM).
 -/
 
 public section

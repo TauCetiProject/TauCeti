@@ -523,6 +523,7 @@ section StationaryCylinder
 
 variable [T2Space M] [BoundarylessManifold I M]
 
+omit [BoundarylessManifold I M] in
 /-- **The linearization at a stationary cylinder.** Let `G` be a time-dependent Hamiltonian whose
 vector field `X_{G_t}` is jointly `C¹`, with time-dependent flow `φ`, and let
 `u(s, t) = φ_{s₀, t}(x)` be the stationary cylinder over the trajectory of `x` from time `s₀`. For

@@ -9,9 +9,13 @@ public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
-public import TauCeti.Topology.ContinuousMap.Interpolate
+public import TauCeti.Topology.ContinuousMap.RunningInf
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Algebra.Order.Group.CompleteLattice
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
+import TauCeti.Order.Monotone.Unimodal
+import TauCeti.Topology.MetricSpace.Bounded
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
 import TauCeti.Topology.MetricSpace.Length.Dyadic
 import TauCeti.Topology.Order.IntermediateValue
@@ -47,11 +51,14 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.lift g f hf`: the descent to `T_g` of a function `f` on `I` with `f s = f t`
   whenever `d_g(s, t) = 0`; `lift_proj` computes it on `p_g` and `lift_unique` makes it unique.
 * `TauCeti.CodedTree.isometryEquiv g P hP hsurj`: the isometry of `T_g` onto a metric space `X`
-  given by a map `P` of `I` onto `X` with `d_g(s, t) = dist (P s) (P t)`.
+  given by a map `P` of `I` onto `X` with `d_g(s, t) = dist (P s) (P t)`. It sends the mass measure
+  to the image of Lebesgue measure under `P` (`measurePreserving_isometryEquiv`).
 
 ## Main statements
 
 * `TauCeti.le_codingMin_iff`: `c ≤ m_g(s, t)` exactly when `c ≤ g` between `s` and `t`.
+* `IsMinOn.codingMin_eq`: `m_g(s, t) = g r` when `g` is smallest between `s` and `t` at
+  the time `r`.
 * `TauCeti.codingMin_eq_min_of_mem_uIcc`: `m_g(s, u) = min (m_g(s, t), m_g(t, u))` for `t` between
   `s` and `u`.
 * `TauCeti.min_codingMin_add_codingMin_le`: the four-point inequality
@@ -61,6 +68,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.codingDist_nonneg`, `TauCeti.codingDist_triangle`: `d_g ≥ 0` and the triangle
   inequality for `d_g`.
 * `TauCeti.exists_codingDist_eq_half`: midpoints for `d_g`.
+* `MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn`: `d_g(s, t) = |g s - g t|` for `s` and `t` in
+  an interval on which `g` goes up and then down.
 * `TauCeti.codingDist_smul`: `d_{a g} = a d_g` for `a ≥ 0`.
 * `TauCeti.codingMin_interpolate`: the minima of a piecewise linear function between grid points.
 * `TauCeti.codingDist_interpolate_of_mem_Icc`: `d_g` on a grid interval of a piecewise linear
@@ -74,7 +83,10 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
-  `p_g(s)` is `g s - g 0`.
+  `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
+  (`TauCeti.CodedTree.iSup_dist_root`).
+* `TauCeti.CodedTree.diam_univ`: the diameter of `T_g` is the largest value of `d_g(s, t)`, and it
+  is attained at some `s ≤ t` (`TauCeti.CodedTree.exists_le_codingDist_eq_diam`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
@@ -138,6 +150,14 @@ theorem exists_mem_uIcc_eq_codingMin (g : C(I, ℝ)) (s t : I) :
 theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
   simp [codingMin_def]
 
+/-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
+theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
+    codingMin g 0 t = g.runningInf t := by
+  have h : uIcc 0 t = Iic t := by
+    ext r
+    simp
+  rw [codingMin_def, h, ContinuousMap.runningInf_apply]
+
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
 theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by
   rw [codingMin_def, codingMin_def, uIcc_comm]
@@ -157,6 +177,11 @@ theorem le_codingMin_iff (g : C(I, ℝ)) {s t : I} {c : ℝ} :
   refine ⟨fun h r hr ↦ h.trans (codingMin_le g hr), fun h ↦ ?_⟩
   obtain ⟨r, hr, hgr⟩ := exists_mem_uIcc_eq_codingMin g s t
   exact hgr ▸ h r hr
+
+/-- If `g` attains its minimum between `s` and `t` at `r`, then `m_g(s, t) = g r`. -/
+theorem _root_.IsMinOn.codingMin_eq {g : C(I, ℝ)} {s t r : I} (h : IsMinOn g (uIcc s t) r)
+    (hr : r ∈ uIcc s t) : codingMin g s t = g r :=
+  le_antisymm (codingMin_le g hr) ((le_codingMin_iff g).2 (isMinOn_iff.1 h))
 
 /-- The minimum over a larger interval is smaller. -/
 theorem codingMin_le_codingMin (g : C(I, ℝ)) {s t s' t' : I} (h : uIcc s t ⊆ uIcc s' t') :
@@ -184,7 +209,7 @@ theorem exists_mem_uIcc_apply_eq_and_codingMin_eq (g : C(I, ℝ)) {s r : I} {a :
   suffices ∃ u ∈ uIcc s r, g u = a ∧ ∀ v ∈ uIcc s u, a ≤ g v by
     obtain ⟨u, hu, hgu, hle⟩ := this
     exact ⟨u, hu, hgu,
-      le_antisymm (hgu ▸ codingMin_le g right_mem_uIcc) ((le_codingMin_iff g).2 hle)⟩
+      ((isMinOn_iff.2 fun v hv ↦ hgu.trans_le (hle v hv)).codingMin_eq right_mem_uIcc).trans hgu⟩
   rcases le_total s r with hsr | hrs
   · -- walking from `s` up to `r`, take the first time at which `g` reaches `a`
     obtain ⟨u, hu, hgu, hle⟩ := g.continuous.continuousOn.exists_first_eq_of_le_of_le hsr hs hr
@@ -349,6 +374,19 @@ theorem codingDist_eq_abs_sub_iff (g : C(I, ℝ)) {s t : I} :
   · rw [min_eq_right h, abs_of_nonneg (sub_nonneg.2 h)]
     constructor <;> intro <;> linarith
 
+/-- If `g` is monotone on `[a, m]` and antitone on `[m, b]`, then `d_g(s, t) = |g s - g t|` for all
+`s, t ∈ [a, b]`. -/
+theorem _root_.MonotoneOn.codingDist_eq_abs_sub_of_antitoneOn {g : C(I, ℝ)} {a m b s t : I}
+    (hmono : MonotoneOn g (Icc a m)) (hanti : AntitoneOn g (Icc m b)) (hs : s ∈ Icc a b)
+    (ht : t ∈ Icc a b) : codingDist g s t = |g s - g t| := by
+  refine (codingDist_eq_abs_sub_iff g).2 fun r hr ↦ ?_
+  rcases mem_uIcc.1 hr with h | h
+  · exact (hmono.mono (Icc_subset_Icc_left hs.1)).inf_le_of_antitoneOn
+      (hanti.mono (Icc_subset_Icc_right ht.2)) h
+  · rw [min_comm]
+    exact (hmono.mono (Icc_subset_Icc_left ht.1)).inf_le_of_antitoneOn
+      (hanti.mono (Icc_subset_Icc_right hs.2)) h
+
 open scoped Pointwise in
 /-- `m_{a g} = a m_g` for `a ≥ 0`. -/
 theorem codingMin_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
@@ -363,6 +401,11 @@ theorem codingDist_smul {a : ℝ} (ha : 0 ≤ a) (g : C(I, ℝ)) (s t : I) :
     codingDist (a • g) s t = a * codingDist g s t := by
   simp only [codingDist_def, codingMin_smul ha, smul_apply, smul_eq_mul]
   ring
+
+/-- The function `0` puts all times at distance `0`. -/
+@[simp]
+theorem codingDist_zero (s t : I) : codingDist 0 s t = 0 := by
+  simpa using codingDist_smul le_rfl (0 : C(I, ℝ)) s t
 
 /-! ### Piecewise linear coding functions -/
 
@@ -390,12 +433,11 @@ theorem codingMin_interpolate {n j k : ℕ} {f : ℕ → ℝ} {m : ℝ} (h : IsL
       have hr := natCast_mul_projIcc_div hin
       refine ⟨_, mem_uIcc_of_le ?_ ?_, hr⟩ <;>
         exact Subtype.coe_le_coe.1 (le_of_mul_le_mul_left (by linarith) hn')
-  refine le_antisymm ?_ ((le_codingMin_iff _).2 fun u hu ↦ ?_)
-  · rw [← interpolate_apply_of_mul_eq f hri]
-    exact codingMin_le _ hr
-  · rcases mem_uIcc.1 hu with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-      exact le_interpolate_apply hle' (by linarith [hmono h₁, hmono h₂])
-        (by linarith [hmono h₁, hmono h₂])
+  rw [← interpolate_apply_of_mul_eq f hri] at hle' ⊢
+  refine (isMinOn_iff.2 fun u hu ↦ ?_).codingMin_eq hr
+  rcases mem_uIcc.1 hu with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
+    exact le_interpolate_apply hle' (by linarith [hmono h₁, hmono h₂])
+      (by linarith [hmono h₁, hmono h₂])
 
 /-- For the linear interpolation of `f 0, …, f n`, the distance `d_g` between two times in the same
 grid interval `[k / n, (k + 1) / n]`: the interpolation has slope `n (f (k + 1) - f k)` there. -/
@@ -469,14 +511,20 @@ theorem dist_proj (g : C(I, ℝ)) (s t : I) : dist (proj g s) (proj g t) = codin
 excursion (`g ≥ 0` and `g 0 = 0`) this is `g s`. -/
 theorem dist_root_proj {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s : I) :
     dist (root g) (proj g s) = g s - g 0 := by
-  have hm : codingMin g 0 s = g 0 :=
-    le_antisymm (codingMin_le g left_mem_uIcc) ((le_codingMin_iff g).2 fun r _ ↦ h r)
-  rw [root_def, dist_proj, codingDist_def, hm]
+  rw [root_def, dist_proj, codingDist_def,
+    (isMinOn_iff.2 fun r _ ↦ h r).codingMin_eq left_mem_uIcc]
   ring
 
 /-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
 theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
   SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
+
+/-- When `g` is smallest at `0`, the largest distance of a point of `T_g` to the root is
+`max g - g 0`; for an excursion this is `max g`. -/
+theorem iSup_dist_root {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) :
+    ⨆ x, dist (root g) x = (⨆ s, g s) - g 0 := by
+  simp only [← (surjective_proj g).iSup_comp, dist_root_proj h]
+  exact (ciSup_sub (isCompact_range g.continuous).bddAbove _).symm
 
 /-- Two points of `[0, 1]` have the same image in `T_g` exactly when `d_g(s, t) = 0`. -/
 theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=
@@ -485,7 +533,7 @@ theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ cod
 /-- The tree coded by `0` is a point. -/
 instance : Subsingleton (CodedTree (0 : C(I, ℝ))) :=
   ⟨(surjective_proj 0).forall₂.2 fun s t ↦
-    (proj_eq_proj_iff 0 s t).2 (by simpa using codingDist_smul le_rfl (0 : C(I, ℝ)) s t)⟩
+    (proj_eq_proj_iff 0 s t).2 (codingDist_zero s t)⟩
 
 /-- The descent of a function `f` on `[0, 1]` to `T_g`, when `f s = f t` whenever
 `d_g(s, t) = 0`. -/
@@ -558,6 +606,35 @@ theorem continuous_proj (g : C(I, ℝ)) : Continuous (proj g) := by
 instance (g : C(I, ℝ)) : CompactSpace (CodedTree g) :=
   Function.Surjective.compactSpace (continuous_proj g) (surjective_proj g)
 
+/-- No value of `d_g` exceeds the diameter of `T_g`. -/
+theorem codingDist_le_diam (g : C(I, ℝ)) (s t : I) :
+    codingDist g s t ≤ Metric.diam (univ : Set (CodedTree g)) := by
+  rw [← dist_proj]
+  exact Metric.dist_le_diam_of_mem (Bornology.IsBounded.all _) (mem_univ _) (mem_univ _)
+
+/-- The diameter of `T_g` is the value of `d_g` at some pair of times `s ≤ t`. -/
+theorem exists_le_codingDist_eq_diam (g : C(I, ℝ)) :
+    ∃ s t, s ≤ t ∧ codingDist g s t = Metric.diam (univ : Set (CodedTree g)) := by
+  obtain ⟨x, -, y, -, h⟩ :=
+    (isCompact_univ (X := CodedTree g)).exists_mem_diam_eq_dist univ_nonempty
+  obtain ⟨s, rfl⟩ := surjective_proj g x
+  obtain ⟨t, rfl⟩ := surjective_proj g y
+  rw [dist_proj] at h
+  rcases le_total s t with hst | hts
+  · exact ⟨s, t, hst, h.symm⟩
+  · exact ⟨t, s, hts, by rw [codingDist_comm, h]⟩
+
+/-- **The diameter of a coded tree** is the largest value of
+`d_g(s, t) = g s + g t - 2 m_g(s, t)`. The maximum is attained, at times `s ≤ t`
+(`TauCeti.CodedTree.exists_le_codingDist_eq_diam`). -/
+theorem diam_univ (g : C(I, ℝ)) :
+    Metric.diam (univ : Set (CodedTree g)) = ⨆ p : I × I, codingDist g p.1 p.2 := by
+  obtain ⟨s, t, -, h⟩ := exists_le_codingDist_eq_diam g
+  have hg : IsGreatest (range fun p : I × I ↦ codingDist g p.1 p.2)
+      (Metric.diam (univ : Set (CodedTree g))) :=
+    ⟨⟨(s, t), h⟩, forall_mem_range.2 fun p ↦ codingDist_le_diam g p.1 p.2⟩
+  exact hg.isLUB.iSup_eq.symm
+
 /-- `T_g` is a geodesic space: any two of its points are joined by a geodesic segment. -/
 instance instIsGeodesicSpace (g : C(I, ℝ)) : IsGeodesicSpace (CodedTree g) :=
   IsGeodesicSpace.of_exists_midpoint fun x y ↦ by
@@ -581,6 +658,27 @@ def mass (g : C(I, ℝ)) : ProbabilityMeasure (CodedTree g) :=
 theorem coe_mass (g : C(I, ℝ)) :
     (mass g : Measure (CodedTree g)) = (volume : Measure I).map (proj g) :=
   (rfl)
+
+/-- The projection `p_g` sends Lebesgue measure on `[0, 1]` to the mass measure. -/
+theorem measurePreserving_proj (g : C(I, ℝ)) :
+    MeasurePreserving (proj g) volume (mass g : Measure (CodedTree g)) :=
+  ⟨(continuous_proj g).measurable, (coe_mass g).symm⟩
+
+/-- **Recognizing a measured coded tree.** If `P` maps `[0, 1]` onto `X` with
+`d_g(s, t) = dist (P s) (P t)` and sends Lebesgue measure to `μ`, the isometry `isometryEquiv g P`
+of `T_g` onto `X` sends the mass measure to `μ`. -/
+theorem measurePreserving_isometryEquiv (g : C(I, ℝ)) {X : Type*} [MetricSpace X]
+    [MeasurableSpace X] {μ : Measure X} {P : I → X}
+    (hP : ∀ s t, codingDist g s t = dist (P s) (P t)) (hsurj : Function.Surjective P)
+    (hμ : MeasurePreserving P volume μ) :
+    MeasurePreserving (isometryEquiv g P hP hsurj) (mass g : Measure (CodedTree g)) μ := by
+  have hcomp : isometryEquiv g P hP hsurj ∘ proj g = P :=
+    funext (isometryEquiv_proj g P hP hsurj)
+  have hp := (measurePreserving_proj g).measurable
+  rw [← hcomp] at hμ
+  rw [coe_mass]
+  exact .map_of_comp hμ
+    ((hp.measurable_comp_iff_of_surjective (surjective_proj g)).1 hμ.measurable) hp
 
 /-- The mass measure charges every nonempty open set of `T_g`, so its support is all of `T_g`
 (`MeasureTheory.Measure.support_eq_univ`). -/

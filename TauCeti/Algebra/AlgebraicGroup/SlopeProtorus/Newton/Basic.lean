@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Semilinear
 public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Basic
+public import TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Weight
+public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.RingTheory.Isocrystal.SlopeSpace.Basic
 import Mathlib.RingTheory.GradedAlgebra.Basic
@@ -61,14 +63,24 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 * `TauCeti.SlopeProtorus.slopeSpace_le_weightSpace_newtonHom`,
   `TauCeti.SlopeProtorus.weightSpace_newtonHom`: vectors of slope `q` in `L ⊗[E] V` have weight `q`
   for `ν_b`, and conversely.
+* `TauCeti.SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom`: the weights of a
+  basis of weight vectors for `ν_b` are the Newton slopes.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
+* `TauCeti.SlopeProtorus.newtonHom_mapValue_rTensor`: `ν_b` is natural in the field `L`. In
+  particular `ν_{σ(b)} = σ(ν_b)`.
+* `TauCeti.SlopeProtorus.exists_monoidAlgebraBaseChange_eq_newtonHom_iff`: if `E` is the fixed field
+  of `σ`, then `ν_b` is defined over `E` exactly when `ν_{σ(b)} = ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mul_mul_mapValue_inv`: `ν_{g b σ(g)⁻¹} = g ν_b g⁻¹`.
+* `TauCeti.SlopeProtorus.newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv`:
+  `ν_{σ(b)} = b⁻¹ ν_b b`.
 * `TauCeti.SlopeProtorus.newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq`:
   an element `g` with `g b σ(g)⁻¹ = b` centralizes `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_one_tmul_of_isGroupLikeElem`: if a character `χ` of `G` satisfies
   `σ(u) χ(b) u⁻¹ = π ^ m` for some `u ≠ 0`, then `χ ∘ ν_b` is the character of slope `m`.
+* `TauCeti.SlopeProtorus.cocharacterWeightSpace_eq_iSup_slopeSpace`: the weight spaces of a
+  cocharacter `r ν_b` in terms of slope spaces.
 
 ## References
 
@@ -241,6 +253,30 @@ theorem weightSpace_newtonHom (q : ℚ) :
   simpa only [hV, top_inf_eq, Function.comp_apply] using
     hind.iSup_inf_eq_of_le (slopeSpace_le_weightSpace_newtonHom V hπ hσπ h) q
 
+/-- **Newton slopes from the Newton morphism.** If `L ⊗[E] V` has a finite basis of vectors of
+weights `s i` for `ν_b`, then the `s i` are the Newton slopes of the semilinear endomorphism
+`b ∘ (σ ⊗ id)` of `L ⊗[E] V`. -/
+theorem hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom {V ι : Type*} [AddCommGroup V]
+    [Module E V] [Comodule E H V] [Finite ι] (e : Module.Basis ι L (L ⊗[E] V)) {s : ι → ℚ}
+    (he : ∀ i, e i ∈
+      DiagonalizableGroup.weightSpace (L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom (ofAdd (s i))) :
+    (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes π s := by
+  have := Module.Finite.of_basis e
+  obtain ⟨t, ht⟩ := LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top
+    (Φ := Comodule.semilinearEndOfPoint V σ b) hσπ <|
+      Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular hσπ h.submodule_iSup_eq_top
+  obtain ⟨e', r, a, hr, ha, he'⟩ := LinearMap.hasNewtonSlopes_iff.1 ht
+  have hmem (j) := slopeSpace_le_weightSpace_newtonHom V hπ hσπ h (t j)
+    (LinearMap.mem_slopeSpace_of_iterate_eq hr (ha j) (he' j))
+  -- The weights of two bases of weight vectors agree up to a permutation.
+  simp only [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he hmem
+  let : Comodule L (MonoidAlgebra L (Multiplicative ℚ)) (L ⊗[E] V) :=
+    Comodule.Corestrict (M := L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom
+  obtain ⟨ε, hε⟩ := e.exists_equiv_comoduleWeight_eq he e' hmem 1 fun _ ↦ by
+    rw [Equiv.Perm.one_apply]
+  simp only [Equiv.Perm.one_apply] at hε
+  exact (funext fun i ↦ ofAdd.injective (hε i) : t ∘ ε = s) ▸ ht.comp_equiv ε
+
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_L` such that
 the functions of slope `q` have weight `q` for `ν`. Only the regular representation is needed. -/
 theorem eq_newtonHom {ν : L ⊗[E] H →ₐc[L] CoordinateRing L}
@@ -248,11 +284,11 @@ theorem eq_newtonHom {ν : L ⊗[E] H →ₐc[L] CoordinateRing L}
       DiagonalizableGroup.weightSpace (L ⊗[E] H) ν.toCoalgHom (ofAdd q)) :
     ν = newtonHom hπ hσπ h := by
   refine Submodule.hom_ext_of_iSup_eq_top h.submodule_iSup_eq_top fun q x hx ↦ ?_
-  have hx' := DiagonalizableGroup.map_matrixCoefficient_of_mem_weightSpace ν.toCoalgHom (hν q hx)
-    Coalgebra.counit
-  rw [Comodule.baseChange_self, Comodule.matrixCoefficient_counit_self, BialgHom.toCoalgHom_apply]
-    at hx'
-  rw [hx', newtonHom_apply_of_mem hπ hσπ h hx]
+  have hx' := hν q hx
+  rw [Comodule.baseChange_self] at hx'
+  rw [← BialgHom.toCoalgHom_apply,
+    DiagonalizableGroup.map_eq_counit_smul_single_of_mem_weightSpace _ hx',
+    newtonHom_apply_of_mem hπ hσπ h hx]
   simp
 
 /-- **Functoriality of the Newton morphism**: for a morphism `f` of coordinate rings, that is, a
@@ -279,6 +315,59 @@ theorem newtonHom_mapDomain_apply {H' : Type*} [Semiring H'] [Bialgebra E H'] (f
   have hf : f.toLinearMap = (f : H' →ₗ[E] H) := LinearMap.ext (BialgHom.toCoalgHom_apply f)
   rw [← newtonHom_comp_map hπ hσπ h f h', BialgHom.comp_apply, BialgHom.coe_tensorProduct_map_id,
     hf]
+
+/-- **Naturality of the Newton morphism in the field**: if `τ : L → L'` intertwines `σ` and `σ'`,
+then the Newton morphism of the image `τ(b)` of `b` in `G(L')`, with respect to `π' = τ(π)`, is
+obtained from `ν_b` by applying `τ` to the coefficients. For `τ = σ` this says that
+`ν_{σ(b)} = σ(ν_b)`. -/
+theorem newtonHom_mapValue_rTensor {L' : Type*} [Field L'] [Algebra E L'] {σ' : L' →ₐ[E] L'}
+    {π' : L'} (τ : L →ₐ[E] L') (hτ : σ'.comp τ = τ.comp σ) (hτπ : τ π = π') (hπ' : π' ≠ 0)
+    (hσ'π' : σ' π' = π')
+    (h' : DirectSum.IsInternal
+      ((Comodule.semilinearEndOfPoint H σ' (AlgHom.mapValue τ b)).slopeSpace π'))
+    (x : L ⊗[E] H) :
+    newtonHom hπ' hσ'π' h' (τ.toLinearMap.rTensor H x) =
+      MonoidAlgebra.mapRingHom _ (τ : L →+* L') (newtonHom hπ hσπ h x) := by
+  let f := (LinearMap.id : H →ₗ[E] H).baseChangeₛₗ (τ := (τ : L →+* L')) τ.commutes
+  have hf (y : L ⊗[E] H) : f y = τ.toLinearMap.rTensor H y :=
+    congrFun (LinearMap.coe_baseChangeₛₗ_id τ) y
+  have hx : x ∈ ⨆ q, (Comodule.semilinearEndOfPoint H σ b).slopeSpace π q :=
+    h.submodule_iSup_eq_top ▸ Submodule.mem_top
+  induction hx using Submodule.iSup_induction' with
+  | zero => simp only [map_zero]
+  | add x y _ _ hx hy => simp only [map_add, hx, hy]
+  | mem q x hx =>
+    -- `τ ⊗ id` maps functions of slope `q` for `b` to functions of slope `q` for `τ(b)`.
+    have hx' := LinearMap.map_mem_slopeSpaceₛₗ f
+      (Ψ := Comodule.semilinearEndOfPoint H σ' (AlgHom.mapValue τ b))
+      (fun y ↦ by rw [hf, hf, Comodule.rTensor_semilinearEndOfPoint τ hτ]) hx
+    rw [hf, RingHom.coe_coe, hτπ] at hx'
+    refine (newtonHom_apply_of_mem hπ' hσ'π' h' hx').trans ?_
+    rw [newtonHom_apply_of_mem hπ hσπ h hx, MonoidAlgebra.mapRingHom_single,
+      LinearMap.counit_rTensor, AlgHom.toLinearMap_apply, RingHom.coe_coe]
+
+/-- **Descent of the Newton morphism**: if every element of `L` fixed by `σ` lies in `E`, then `ν_b`
+is the base change of a homomorphism `ν : D → G` over `E` exactly when `ν_{σ(b)} = ν_b`. Such a `ν`
+is unique by `BialgHom.monoidAlgebraBaseChange_injective`. -/
+theorem exists_monoidAlgebraBaseChange_eq_newtonHom_iff
+    (hσ : ∀ a, σ a = a → a ∈ Set.range (algebraMap E L))
+    (h' : DirectSum.IsInternal
+      ((Comodule.semilinearEndOfPoint H σ (AlgHom.mapValue σ b)).slopeSpace π)) :
+    (∃ ν : H →ₐc[E] CoordinateRing E, ν.monoidAlgebraBaseChange L = newtonHom hπ hσπ h) ↔
+      newtonHom hπ hσπ h' = newtonHom hπ hσπ h := by
+  have key (x : H) := newtonHom_mapValue_rTensor hπ hσπ h σ rfl hσπ hπ hσπ h' (1 ⊗ₜ x)
+  simp only [LinearMap.rTensor_tmul, AlgHom.toLinearMap_apply, map_one] at key
+  constructor
+  · rintro ⟨ν, hν⟩
+    refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext (Subsingleton.elim _ _) ?_)
+    ext x q
+    have hx := congr(($(key x)).coeff q)
+    rw [← hν] at hx ⊢
+    simpa [Algebra.ofId_apply] using hx
+  · intro heq
+    rw [BialgHom.exists_monoidAlgebraBaseChange_eq_iff (algebraMap E L).injective]
+    refine fun x q ↦ hσ _ ?_
+    rw [← RingHom.coe_coe σ, ← MonoidAlgebra.coeff_mapRingHom, ← key, heq]
 
 /-- The Newton morphism of the unit point is the trivial homomorphism. -/
 @[simp]
@@ -307,6 +396,16 @@ theorem newtonHom_one_tmul_of_isGroupLikeElem {x : H} (hx : IsGroupLikeElem E x)
     refine (Submodule.smul_mem_iff _ hu).1 (LinearMap.mem_slopeSpace_intCast_of_apply_eq ?_)
     simp [Comodule.endOfPoint_tmul, hx.comul_eq_tmul_self, hm, TensorProduct.smul_tmul']
   simp [newtonHom_apply_of_mem hπ hσπ h hmem, hx.counit_eq_one]
+
+variable (V) in
+/-- If `l = r ν_b`, the vectors of weight `m` for `l` are the sums of vectors of slopes `q` with
+`q r = m`. -/
+theorem cocharacterWeightSpace_eq_iSup_slopeSpace {r : ℚ} {l : L ⊗[E] H →ₐc[L] LaurentPolynomial L}
+    (hl : (character L 1).comp l = (scale L r).comp (newtonHom hπ hσπ h)) (m : ℤ) :
+    l.cocharacterWeightSpace (L ⊗[E] V) m =
+      ⨆ (q : ℚ) (_ : q * r = m), (Comodule.semilinearEndOfPoint V σ b).slopeSpace π q := by
+  rw [cocharacterWeightSpace_eq_iSup_weightSpace _ hl]
+  simp only [weightSpace_newtonHom]
 
 end Bialgebra
 
@@ -380,6 +479,20 @@ theorem newtonHom_comp_pointConjugationBialgEquiv_of_mul_mul_mapValue_inv_eq
   have h' := h
   rw [← hg] at h'
   rw [← newtonHom_mul_mul_mapValue_inv hπ hσπ h g h', newtonHom_congr hπ hσπ h hg]
+
+/-- **The Newton morphism of the Frobenius twist**: `ν_{σ(b)} = b⁻¹ ν_b b`, since `σ(b)` is the
+`σ`-conjugate of `b` by `b⁻¹`. -/
+theorem newtonHom_mapValue_eq_comp_pointConjugationBialgEquiv_inv
+    (h' : DirectSum.IsInternal
+      ((Comodule.semilinearEndOfPoint H σ (AlgHom.mapValue σ b)).slopeSpace π)) :
+    newtonHom hπ hσπ h' = (newtonHom hπ hσπ h).comp
+      (HopfAlgebra.pointConjugationBialgEquiv
+        (AlgHom.baseChangePointsMulEquiv (K := L) b⁻¹)).toBialgHom := by
+  have hb : AlgHom.mapValue σ b = b⁻¹ * b * (AlgHom.mapValue σ b⁻¹)⁻¹ := by
+    rw [inv_mul_cancel, one_mul, map_inv, inv_inv]
+  have h'' := h'
+  rw [hb] at h''
+  rw [← newtonHom_mul_mul_mapValue_inv hπ hσπ h b⁻¹ h'', newtonHom_congr hπ hσπ h'' hb]
 
 end HopfAlgebra
 

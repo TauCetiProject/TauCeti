@@ -168,7 +168,7 @@ theorem indep_stoppedValue_of_countable_range [IsZeroOrProbabilityMeasure P]
     (hlaw : ∀ s, HasLaw (U s) ν P)
     (hind : ∀ s, Indep (.comap (U s) inferInstance) (ℱ s) P) :
     Indep (.comap (stoppedValue U τ) inferInstance) hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_of_countable_range hc hlaw hind hA
 
 /-- At a countable-range stopping time `τ`, if every deterministic shifted increment path
@@ -220,7 +220,7 @@ theorem indep_stoppedValue_add_const_sub_stoppedValue_of_countable_range
       (.comap (fun ω (t : ι) ↦ stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω)
         inferInstance)
       hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_add_const_sub_stoppedValue_of_countable_range hc hlaw hind hA
 
 end CountableRange
@@ -283,7 +283,7 @@ theorem indep_stoppedValue [IsZeroOrProbabilityMeasure P] (hτ : IsStoppingTime 
     (hlaw : ∀ s, HasLaw (U s) ν P)
     (hind : ∀ s, Indep (.comap (U s) inferInstance) (ℱ s) P) :
     Indep (.comap (stoppedValue U τ) inferInstance) hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue hrc hlaw hind hA
 
 /-- At an arbitrary stopping time `τ` on a filtration indexed by `ℝ≥0`, for an almost-surely
@@ -363,7 +363,7 @@ theorem indep_stoppedValue_add_const_sub_stoppedValue
       (.comap (fun ω (t : ℝ≥0) ↦ stoppedValue X (fun ω' ↦ τ ω' + t) ω - stoppedValue X τ ω)
         inferInstance)
       hτ.measurableSpace P :=
-  indep_comap_of_forall_hasLaw_restrict_inter hτ.measurableSpace_le hfin fun _ hA ↦
+  indep_comap_of_forall_hasLaw_restrict_inter hfin fun _ hA ↦
     hτ.hasLaw_restrict_stoppedValue_add_const_sub_stoppedValue hrc hlaw hind hA
 
 end NNReal

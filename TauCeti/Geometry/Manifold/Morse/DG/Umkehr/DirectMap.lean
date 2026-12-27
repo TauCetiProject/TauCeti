@@ -222,21 +222,12 @@ theorem dgMorseComplexUmkehrHom_comp_dgMorseComplexPullbackIso_hom
         hn).continuationHom 𝓕.isDGRightModule := by
   refine HomologicalComplex.hom_ext _ _ fun k ↦ ModuleCat.hom_ext (LinearMap.ext fun a ↦ ?_)
   refine (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule k).injective (Subtype.ext ?_)
-  simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  refine ((hX₀.neg hf₀).twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f hf₀.neg _ _ g hg
-    _ _ 𝓕 k _).trans ?_
-  -- The component of the identification of the shift by `0` is `XIsoOfEq` only after unfolding
-  -- `CochainComplex.shiftFunctorObjXIso`, so the two rewrites are up to that unfolding.
-  erw [CochainComplex.shiftFunctorZero'_hom_app_f,
-    twistedCochainComplexXEquiv_XIsoOfEq_hom_apply]
-  -- In equal dimensions the signs of the two Poincaré dualities cancel.
-  have hsign : ((Module.finrank ℝ E' : ℤ) * k).negOnePow *
-      ((Module.finrank ℝ E : ℤ) *
-        (k + ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E))).negOnePow = 1 := by
-    rw [hn, sub_self, add_zero]
-    exact Int.units_mul_self _
+  refine Eq.trans
+    (twistedCochainComplexXEquiv_comp_shiftFunctorZero'_hom_app_comp_dgMorseComplexPullbackIso_hom_f
+      (hX₀.neg hf₀) hf₀.neg _ _ g hg _ _ 𝓕 _ _ k a) ?_
   rw [twistedCochainComplexXEquiv_dgMorseComplexUmkehrHom_f_apply]
-  simp only [hsign, one_smul]
+  -- In equal dimensions the signs of the two Poincaré dualities cancel.
+  simp only [hn, sub_self, add_zero, Int.units_mul_self, one_smul]
   funext x
   refine Eq.trans ?_ (congrFun (ContinuationCocycle.continuationHom_f_apply _
     𝓕.isDGRightModule k a) x).symm

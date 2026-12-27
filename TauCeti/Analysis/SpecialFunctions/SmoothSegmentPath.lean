@@ -38,7 +38,10 @@ with prescribed limits at `±∞`.
   the loop `x'`, which is `Cⁿ` when the loops are (`TauCeti.contDiff_loopInterpolation`), of the
   same period as the loops (`TauCeti.periodic_loopInterpolation`), equal to `x` for `s ≤ 0` and to
   `x'` for `s ≥ 1` (`TauCeti.loopInterpolation_of_nonpos` and
-  `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`.
+  `TauCeti.loopInterpolation_of_one_le`), hence near `s < 0` and near `s > 1`. Its loops converge
+  to `x` as `s → -∞` and to `x'` as `s → +∞`, uniformly on every set of times
+  (`TauCeti.tendstoUniformlyOn_loopInterpolation_atBot` and
+  `TauCeti.tendstoUniformlyOn_loopInterpolation_atTop`).
 * `HasDerivAt.loopInterpolation`: the derivative along a differentiable interpolation time.
 * `TauCeti.add_sum_smoothTransition_smul_sub_of_mem_Icc`: for points `a 0, …, a (L + 1)` of a
   module over a real algebra `R`, the path `x ↦ a 0 + ∑_{i ≤ L} ψ(x - i) (a (i + 1) - a i)` is the
@@ -168,6 +171,22 @@ theorem loopInterpolation_of_nonpos (x x' : ℝ → E) {s : ℝ} (hs : s ≤ 0) 
 theorem loopInterpolation_of_one_le (x x' : ℝ → E) {s : ℝ} (hs : 1 ≤ s) (t : ℝ) :
     loopInterpolation x x' (s, t) = x' t :=
   smoothSegmentPath_of_one_le _ _ hs
+
+/-- The interpolating cylinder from `x` to `x'` is `x(t)` for `s ≤ 0`, so its loops converge to
+`x` as `s → -∞`, uniformly on every set of times. -/
+theorem tendstoUniformlyOn_loopInterpolation_atBot (x x' : ℝ → E) (A : Set ℝ) :
+    TendstoUniformlyOn (Function.curry (loopInterpolation x x')) x atBot A := by
+  refine TendstoUniformlyOn.const_left.congr ?_
+  filter_upwards [eventually_le_atBot 0] with s hs t _
+  exact (loopInterpolation_of_nonpos x x' hs t).symm
+
+/-- The interpolating cylinder from `x` to `x'` is `x'(t)` for `s ≥ 1`, so its loops converge to
+`x'` as `s → +∞`, uniformly on every set of times. -/
+theorem tendstoUniformlyOn_loopInterpolation_atTop (x x' : ℝ → E) (A : Set ℝ) :
+    TendstoUniformlyOn (Function.curry (loopInterpolation x x')) x' atTop A := by
+  refine TendstoUniformlyOn.const_left.congr ?_
+  filter_upwards [eventually_ge_atTop 1] with s hs t _
+  exact (loopInterpolation_of_one_le x x' hs t).symm
 
 /-- Near every point with `s < 0`, the interpolating cylinder from `x` to `x'` is the cylinder
 `(s, t) ↦ x(t)`. -/

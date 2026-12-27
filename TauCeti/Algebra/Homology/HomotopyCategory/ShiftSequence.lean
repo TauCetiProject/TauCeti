@@ -22,9 +22,9 @@ that shifting preserves and reflects equality of induced maps on homology.
 A morphism `f : K ⟶ L⟦n⟧` induces, for `n + a = a'`, the map
 `(homologyFunctor C _ 0).shiftMap f a a' : K.homology a ⟶ L.homology a'` through Mathlib's shift
 sequence of the homology functor. This file unfolds that map into `HomologicalComplex.homologyMap`,
-compares Mathlib's two identifications of the shift by `n = 0` with the identity, and records how
-the map induced in homology by a morphism `U : A ⟶ B⟦s⟧` with `s = 0` behaves under conjugation by
-isomorphisms `A ≅ A'` and `B ≅ B'`.
+shows that it depends on `f` only up to chain homotopy, compares Mathlib's two identifications of
+the shift by `n = 0` with the identity, and records how the map induced in homology by a morphism
+`U : A ⟶ B⟦s⟧` with `s = 0` behaves under conjugation by isomorphisms `A ≅ A'` and `B ≅ B'`.
 
 ## Main results
 
@@ -39,6 +39,12 @@ isomorphisms `A ≅ A'` and `B ≅ B'`.
   the shifts in degree `i` iff they induce equal maps on homology in degree `n + i`.
 * `CochainComplex.homologyFunctor_shift_map`, `CochainComplex.homologyFunctor_shiftMap_eq`: the
   shift sequence of the homology functor in terms of `HomologicalComplex.homologyMap`.
+* `CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm`: a commutative square with two
+  morphisms of degree `n` gives a commutative square in homology.
+* `Homotopy.homologyFunctor_shiftMap_eq`: homotopic morphisms of degree `n` induce the same map in
+  homology.
+* `CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_homotopy`: a square with two
+  morphisms of degree `n` which commutes up to homotopy gives a commutative square in homology.
 * `CochainComplex.shiftFunctorZero'_eq_shiftFunctorZero'`: the degreewise identification of the
   shift by `0` with the identity is the one of a general shift.
 * `CochainComplex.homologyMap_conj_eq_of_shiftFunctorZero'`,
@@ -173,6 +179,38 @@ theorem homologyFunctor_shiftMap_eq {K L : CochainComplex C ℤ} {n : ℤ} (f : 
       homologyMap f a ≫
         ((homologyFunctor C (ComplexShape.up ℤ) 0).shiftIso n a a' ha').hom.app L :=
   rfl
+
+/-- **Morphisms of degree `n` which commute with cochain maps do so in homology**: a square
+`α ≫ g = f ≫ β⟦n⟧'` formed by `f : K ⟶ L⟦n⟧` and `g : K' ⟶ L'⟦n⟧` gives a commutative square formed
+by the maps `K.homology a ⟶ L.homology a'` and `K'.homology a ⟶ L'.homology a'` which `f` and `g`
+induce. -/
+@[reassoc]
+theorem homologyMap_comp_homologyFunctor_shiftMap_of_comm {K K' L L' : CochainComplex C ℤ} {n : ℤ}
+    {α : K ⟶ K'} {β : L ⟶ L'} {f : K ⟶ L⟦n⟧} {g : K' ⟶ L'⟦n⟧} (h : α ≫ g = f ≫ β⟦n⟧')
+    (a a' : ℤ) (ha' : n + a = a') :
+    homologyMap α a ≫ (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap g a a' ha' =
+      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' := by
+  rw [← homologyFunctor_shift_map, ← homologyFunctor_shift_map, ← Functor.shiftMap_comp', h,
+    Functor.shiftMap_comp]
+
+/-- Homotopic morphisms `K ⟶ L⟦n⟧` induce the same map `K.homology a ⟶ L.homology a'`. -/
+theorem _root_.Homotopy.homologyFunctor_shiftMap_eq {K L : CochainComplex C ℤ} {n : ℤ}
+    {f g : K ⟶ L⟦n⟧} (h : Homotopy f g) (a a' : ℤ) (ha' : n + a = a') :
+    (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' =
+      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap g a a' ha' := by
+  rw [CochainComplex.homologyFunctor_shiftMap_eq, CochainComplex.homologyFunctor_shiftMap_eq,
+    h.homologyMap_eq]
+
+/-- **Morphisms of degree `n` which commute with cochain maps up to homotopy do so in homology**:
+the form of `CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm` for a square formed
+by `f : K ⟶ L⟦n⟧` and `g : K' ⟶ L'⟦n⟧` which commutes up to homotopy. -/
+theorem homologyMap_comp_homologyFunctor_shiftMap_of_homotopy {K K' L L' : CochainComplex C ℤ}
+    {n : ℤ} {α : K ⟶ K'} {β : L ⟶ L'} {f : K ⟶ L⟦n⟧} {g : K' ⟶ L'⟦n⟧}
+    (h : Homotopy (α ≫ g) (f ≫ β⟦n⟧')) (a a' : ℤ) (ha' : n + a = a') :
+    homologyMap α a ≫ (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap g a a' ha' =
+      (homologyFunctor C (ComplexShape.up ℤ) 0).shiftMap f a a' ha' ≫ homologyMap β a' := by
+  rw [← homologyFunctor_shift_map, ← homologyFunctor_shift_map, ← Functor.shiftMap_comp',
+    h.homologyFunctor_shiftMap_eq, Functor.shiftMap_comp]
 
 variable {A A' B B' : CochainComplex C ℤ} (e₁ : A ≅ A') (e₀ : B ≅ B') {s : ℤ} (hs : s = 0)
   (U : A ⟶ B⟦s⟧)

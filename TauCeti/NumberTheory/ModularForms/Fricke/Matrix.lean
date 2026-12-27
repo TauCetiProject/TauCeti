@@ -23,7 +23,8 @@ through `NeZero.charZero`; the instance runs only in that direction.
 
 This file is only the matrix. `TauCeti/NumberTheory/ModularForms/Fricke/Operator.lean` builds
 the Fricke *slash operator* on `M_k(Γ₁(N))` on top of it: the raw `f ↦ f ∣[k] W`, carrying no
-normalizing scalar and so not an involution. The normalization
+normalizing scalar. Its square is the scalar `(-1) ^ k * N ^ (k - 2)`, so it is in general not an
+involution, although it is one in weight `2`. The normalization
 `𝒲_N = (√N) ^ (2 - k) • (· ∣[k] W)` rescales that map to an involution in even weight.
 
 ## Main definitions
