@@ -76,12 +76,12 @@ theorem IsBasicInvariants.symmetricAlgebraInvariants_eq_iff_isUnit_jacobiMatrixA
     (AlgHom.range_eq_top _).2 hf.bijective_aeval.surjective,
     (AlgHom.range_eq_top _).2 hg.bijective_aeval.surjective, Algebra.map_top, Subalgebra.range_val]
 
-variable {R G M ι : Type*} [CommRing R] [IsDomain R] [Group G] [Finite G]
-  [AddCommGroup M] [Module R M] [Module.Free R M] [Fintype ι] [DecidableEq ι]
+variable {R G M ι : Type*} [CommRing R] [Group G] [Finite G] [AddCommMonoid M] [Module R M]
+  [IsDomain (SymmetricAlgebra R M)] [Fintype ι] [DecidableEq ι]
 
-/-- For a faithful action of a finite group, a subgroup with basic invariants `g` equals
-the whole group if and only if the expressions for the basic invariants `f` of the group
-in terms of `g` have invertible linear part. -/
+/-- For a faithful action of a finite group with `Sym M` a domain, a subgroup with basic
+invariants `g` equals the whole group if and only if the expressions for the basic invariants
+`f` of the group in terms of `g` have invertible linear part. -/
 theorem eq_top_iff_isUnit_jacobiMatrixAt_zero (ρ : Representation R G M)
     (hρ : Function.Injective ρ) {H : Subgroup G}
     {f : ι → ρ.symmetricAlgebraInvariants} {d : ι → ℕ} (hf : ρ.IsBasicInvariants f d)
