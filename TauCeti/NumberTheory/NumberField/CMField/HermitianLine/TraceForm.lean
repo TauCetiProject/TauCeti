@@ -9,9 +9,9 @@ public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.HermitianLine.Basic
 public import TauCeti.NumberTheory.NumberField.CMType.LatticeComplexStructure
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.NumberTheory.NumberField.CMField.HermitianLine.SkewCMLine
-import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.CMType.PolarizedLattice
 
 /-!
@@ -71,12 +71,6 @@ namespace TauCeti.NumberField.IsCMField
 open _root_.NumberField.IsCMField
 
 variable {K : Type u} [Field K] [NumberField K] [IsCMField K]
-
-/-- The trace on the inverse different of a CM field is invariant under complex conjugation. -/
-@[simp]
-theorem traceInverseDifferent_conjInverseDifferent (x : inverseDifferent K) :
-    traceInverseDifferent K (conjInverseDifferent K x) = traceInverseDifferent K x :=
-  Int.cast_injective (α := ℚ) (by simp)
 
 namespace SkewHermitianCMLine
 
@@ -169,11 +163,29 @@ noncomputable def pairingOfTraceForm (E : LinearMap.BilinForm ℤ V)
         LinearMap.neg_apply, LinearMap.flip_apply]
       rw [mul_comm, mul_smul, hE (star a), star_star])
 
+/-- The pairing with trace form `E` is `b · y = T⁻¹ (-E · y)`, where `T` is composition with the
+trace on the inverse different. -/
+theorem pairingOfTraceForm_apply (E : LinearMap.BilinForm ℤ V)
+    (hE : ∀ (a : 𝓞 K) x y, E (a • x) y = E x (star a • y)) (x y : V) :
+    pairingOfTraceForm E hE x y =
+      ((traceInverseDifferent K).homTransferEquiv
+        (bijective_smulPairing_traceInverseDifferent K)).symm (-LinearMap.flip E y) x :=
+  (rfl)
+
 /-- The defining property of the pairing with a given trace form. -/
+@[simp]
 theorem traceInverseDifferent_smul_pairingOfTraceForm (E : LinearMap.BilinForm ℤ V)
     (hE : ∀ (a : 𝓞 K) x y, E (a • x) y = E x (star a • y)) (a : 𝓞 K) (x y : V) :
-    traceInverseDifferent K (a • pairingOfTraceForm E hE x y) = -E (a • x) y :=
-  LinearMap.apply_smul_homTransferEquiv_symm_apply ..
+    traceInverseDifferent K (a • pairingOfTraceForm E hE x y) = -E (a • x) y := by
+  rw [pairingOfTraceForm_apply, LinearMap.apply_smul_homTransferEquiv_symm_apply,
+    LinearMap.neg_apply, LinearMap.flip_apply]
+
+/-- The trace of the pairing with trace form `E` is `-E`. -/
+@[simp]
+theorem traceInverseDifferent_pairingOfTraceForm (E : LinearMap.BilinForm ℤ V)
+    (hE : ∀ (a : 𝓞 K) x y, E (a • x) y = E x (star a • y)) (x y : V) :
+    traceInverseDifferent K (pairingOfTraceForm E hE x y) = -E x y := by
+  simpa using traceInverseDifferent_smul_pairingOfTraceForm E hE 1 x y
 
 private theorem pairingOfTraceForm_swap (E : LinearMap.BilinForm ℤ V)
     (hE : ∀ (a : 𝓞 K) x y, E (a • x) y = E x (star a • y)) (hA : E.IsAlt) (x y : V) :
@@ -192,12 +204,15 @@ private theorem bijective_pairingOfTraceForm (E : LinearMap.BilinForm ℤ V) [E.
   rw [← LinearMap.bijective_flip_iff_of_apply_swap
     (LinearEquiv.ofInvolutive (-conjInverseDifferent K) fun x ↦ by ext; simp)
     (pairingOfTraceForm_swap E hE hA)]
-  -- By definition, the flip of the pairing is `y ↦ T⁻¹ (-E · y)`, where `T` is composition with the
-  -- trace on the inverse different.
+  -- The flip of the pairing is `y ↦ T⁻¹ (-E · y)`, where `T` is composition with the trace on the
+  -- inverse different.
   have h : ((pairingOfTraceForm E hE).flip : V → V →ₗ[𝓞 K] inverseDifferent K) =
       ((traceInverseDifferent K).homTransferEquiv
         (bijective_smulPairing_traceInverseDifferent K)).symm ∘ (LinearEquiv.neg ℤ) ∘
-          LinearMap.flip E := rfl
+          LinearMap.flip E :=
+    funext fun y ↦ LinearMap.ext fun x ↦ by
+      rw [LinearMap.flip_apply, pairingOfTraceForm_apply, Function.comp_apply, Function.comp_apply,
+        LinearEquiv.neg_apply]
   rw [h]
   exact (LinearEquiv.bijective _).comp
     ((LinearEquiv.neg ℤ).bijective.comp (LinearMap.IsPerfPair.bijective_right E))
@@ -220,8 +235,7 @@ theorem traceForm_ofTraceForm [Module.Invertible (𝓞 K) V] (E : LinearMap.Bili
     [E.IsPerfPair] (hA : E.IsAlt) (hE : ∀ (a : 𝓞 K) x y, E (a • x) y = E x (star a • y)) :
     (ofTraceForm E hA hE).traceForm = E := by
   refine LinearMap.ext₂ fun x y ↦ ?_
-  rw [traceForm_apply, neg_eq_iff_eq_neg]
-  simpa only [one_smul] using traceInverseDifferent_smul_pairingOfTraceForm E hE 1 x y
+  rw [traceForm_apply, traceInverseDifferent_pairingOfTraceForm, neg_neg]
 
 end OfTraceForm
 
@@ -239,8 +253,9 @@ theorem complexStructure_def :
 
 /-- The complex structure of a skew-hermitian line commutes with the action of `𝓞 K`. -/
 theorem commute_complexStructure (a : 𝓞 K) :
-    Commute X.complexStructure.toLinearMap (baseChangeToModuleEnd ℤ ℝ (𝓞 K) X a) :=
-  X.cmType.commute_latticeComplexStructure_baseChangeToModuleEnd (𝓞 K) X a
+    Commute X.complexStructure.toLinearMap (baseChangeToModuleEnd ℤ ℝ (𝓞 K) X a) := by
+  rw [complexStructure_def]
+  exact X.cmType.commute_latticeComplexStructure_baseChangeToModuleEnd (𝓞 K) X a
 
 /-- **The trace form of a skew-hermitian line is a Riemann form** for the complex structure of its
 CM type. -/
@@ -260,6 +275,7 @@ theorem isRiemannForm_traceForm : X.complexStructure.IsRiemannForm X.traceForm :
     have h := (isComplexLinearMap_iff_apply _ _ _).1
       (X.cmType.isComplexLinearMap_latticeComplexStructure φ) u
     rw [CMType.latticeComplexStructure_toLinearMap (O := 𝓞 K) (M := K)] at h
+    rw [complexStructure_def]
     exact (congrArg ε h).trans
       (X.cmType.equivOfCompatibleSMul_latticeScalarHom (O := 𝓞 K) Complex.I _)
   have hE (u v) :
@@ -288,7 +304,9 @@ only one which commutes with the action of `𝓞 K` and for which the trace form
 theorem eq_complexStructure {J : AlmostComplexStructure (Hodge.Realification X)}
     (hJ : ∀ a : 𝓞 K, Commute J.toLinearMap (baseChangeToModuleEnd ℤ ℝ (𝓞 K) X a))
     (h : J.IsRiemannForm X.traceForm) : J = X.complexStructure :=
-  h.eq_of_commute X.isRiemannForm_traceForm (X.cmType.commute_latticeComplexStructure hJ)
+  h.eq_of_commute X.isRiemannForm_traceForm <| by
+    rw [complexStructure_def]
+    exact X.cmType.commute_latticeComplexStructure hJ
 
 end RiemannForm
 

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TensorProduct.Action
 public import TauCeti.Geometry.Hodge.Realification
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.NumberTheory.NumberField.CMType.RealTensor
+public import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
@@ -64,13 +65,13 @@ variable {E : Type*} [CommRing E] [Algebra ℚ E] [Module.Finite ℚ E] [IsReduc
 `ℂ^Φ` equal to `z`. -/
 noncomputable def latticeScalarHom (Φ : CMType E) : ℂ →ₐ[ℝ] Module.End ℝ (Hodge.Realification M) :=
   (baseChangeLsmul ℤ ℝ O M).comp
-    ((baseChangeEquivOfIsPushout ℤ ℚ ℝ E).symm.toAlgHom.comp Φ.complexScalarHom)
+    ((Algebra.IsPushout.baseChangeEquiv ℤ ℚ ℝ E).symm.toAlgHom.comp Φ.complexScalarHom)
 
 /-- The defining formula of the action of `ℂ`. -/
 theorem latticeScalarHom_apply (Φ : CMType E) (z : ℂ) :
     Φ.latticeScalarHom O M z =
       baseChangeLsmul ℤ ℝ O M
-        ((baseChangeEquivOfIsPushout ℤ ℚ ℝ E).symm (Φ.complexScalarHom z)) :=
+        ((Algebra.IsPushout.baseChangeEquiv ℤ ℚ ℝ E).symm (Φ.complexScalarHom z)) :=
   (rfl)
 
 /-- The complex structure on the realification `ℝ ⊗[ℤ] M` of an `O`-module `M` defined by a CM type
@@ -113,7 +114,8 @@ theorem isComplexLinearMap_latticeComplexStructure (Φ : CMType E) {N : Type*} [
       ((f.restrictScalars ℤ).baseChange ℝ) := by
   rw [isComplexLinearMap_iff_apply]
   intro v
-  rw [latticeComplexStructure_toLinearMap, latticeComplexStructure_toLinearMap]
+  rw [latticeComplexStructure_toLinearMap, latticeComplexStructure_toLinearMap,
+    latticeScalarHom_apply, latticeScalarHom_apply]
   exact baseChange_baseChangeLsmul f _ v
 
 /-- A real endomorphism of `ℝ ⊗[ℤ] M` which commutes with the action of `O` commutes with the
@@ -122,7 +124,7 @@ theorem commute_latticeComplexStructure (Φ : CMType E)
     {T : Module.End ℝ (Hodge.Realification M)}
     (hT : ∀ a : O, Commute T (baseChangeToModuleEnd ℤ ℝ O M a)) :
     Commute T (Φ.latticeComplexStructure O M).toLinearMap := by
-  rw [latticeComplexStructure_toLinearMap]
+  rw [latticeComplexStructure_toLinearMap, latticeScalarHom_apply]
   exact commute_baseChangeLsmul hT _
 
 /-- On the realification `ℝ ⊗[ℤ] E = ℝ ⊗[ℚ] E` of `E` itself, the action of `ℂ` defined by a CM type
@@ -132,13 +134,14 @@ theorem equivOfCompatibleSMul_latticeScalarHom (Φ : CMType E) (z : ℂ) (u : �
       Φ.complexScalarHom z * TensorProduct.equivOfCompatibleSMul ℚ ℤ ℝ ℝ E u := by
   have key (w : ℝ ⊗[ℤ] O) : TensorProduct.equivOfCompatibleSMul ℚ ℤ ℝ ℝ E
       (baseChangeLsmul ℤ ℝ O E w u) =
-        baseChangeEquivOfIsPushout ℤ ℚ ℝ E w * TensorProduct.equivOfCompatibleSMul ℚ ℤ ℝ ℝ E u := by
+        Algebra.IsPushout.baseChangeEquiv ℤ ℚ ℝ E w *
+          TensorProduct.equivOfCompatibleSMul ℚ ℤ ℝ ℝ E u := by
     induction w with
     | add w w' hw hw' => simp only [map_add, LinearMap.add_apply, hw, hw', add_mul]
     | tmul r a =>
       induction u with
       | add u u' hu hu' => simp only [map_add, hu, hu', mul_add]
       | tmul t x => simp [Algebra.smul_def]
-  simpa [latticeScalarHom_apply] using key ((baseChangeEquivOfIsPushout ℤ ℚ ℝ E).symm _)
+  simpa [latticeScalarHom_apply] using key ((Algebra.IsPushout.baseChangeEquiv ℤ ℚ ℝ E).symm _)
 
 end TauCeti.CMType

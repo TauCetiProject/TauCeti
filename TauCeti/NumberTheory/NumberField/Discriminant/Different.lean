@@ -94,8 +94,10 @@ noncomputable def traceInverseDifferent : inverseDifferent K →ₗ[ℤ] ℤ :=
 variable {K} in
 @[simp]
 theorem coe_traceInverseDifferent (x : inverseDifferent K) :
-    (traceInverseDifferent K x : ℚ) = Algebra.trace ℚ K x :=
-  algebraMap_traceDualTrace ℤ ℚ _
+    (traceInverseDifferent K x : ℚ) = Algebra.trace ℚ K x := by
+  rw [← eq_intCast (algebraMap ℤ ℚ), traceInverseDifferent, LinearMap.comp_apply,
+    algebraMap_traceDualTrace, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+    LinearEquiv.coe_ofEq_apply]
 
 /-- The pairing `x ↦ (a ↦ Tr(a x))` identifies the inverse different of a number field with the
 `ℤ`-linear forms on the ring of integers. -/

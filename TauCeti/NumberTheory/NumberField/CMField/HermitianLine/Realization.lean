@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Morphism
 public import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.PrincipallyPolarized
 public import TauCeti.NumberTheory.NumberField.CMField.HermitianLine.TraceForm
+import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 /-!
 # Skew-hermitian lines and principally polarized lattices with complex multiplication
@@ -86,16 +88,28 @@ structure Hom (V W : PrincipallyPolarizedCMLattice K) where
 
 attribute [simp] Hom.form_map
 
+omit [NumberField K] [IsCMField K] in
+private theorem restrictScalars_refl_toLinearMap (V : Type*) [AddCommGroup V] [Module (𝓞 K) V] :
+    ((LinearEquiv.refl (𝓞 K) V).restrictScalars ℤ).toLinearMap = LinearMap.id := by
+  rw [LinearEquiv.restrictScalars_toLinearMap, LinearEquiv.refl_toLinearMap,
+    LinearMap.restrictScalars_id]
+
 /-- Principally polarized CM lattices and their isomorphisms form a groupoid. -/
 @[simps! comp_toLinearEquiv id_toLinearEquiv]
 instance : Groupoid (PrincipallyPolarizedCMLattice K) where
   Hom := Hom
-  id V := ⟨.refl _ V, fun _ _ ↦ rfl, (𝟙 V.toPrincipallyPolarizedLattice :).isComplexLinearMap⟩
-  comp {U V W} f g := ⟨f.toLinearEquiv.trans g.toLinearEquiv, fun x y ↦ by simp, by
-    have h := g.isComplexLinearMap.comp f.isComplexLinearMap
-    rwa [← LinearMap.baseChange_comp] at h⟩
-  inv f := ⟨f.toLinearEquiv.symm, fun x y ↦ by simp [← f.form_map],
-    f.isComplexLinearMap.baseChange_symm⟩
+  id V := ⟨.refl _ V, fun _ _ ↦ rfl, by
+    rw [restrictScalars_refl_toLinearMap]
+    exact AlmostComplexStructure.isComplexLinearMap_baseChange_id _⟩
+  comp f g := ⟨f.toLinearEquiv.trans g.toLinearEquiv, fun x y ↦ by simp, by
+    have h := AlmostComplexStructure.isComplexLinearMap_baseChange_comp g.isComplexLinearMap
+      f.isComplexLinearMap
+    rwa [LinearEquiv.restrictScalars_toLinearMap, LinearEquiv.restrictScalars_toLinearMap,
+      ← LinearMap.restrictScalars_comp, ← LinearEquiv.coe_trans,
+      ← LinearEquiv.restrictScalars_toLinearMap] at h⟩
+  inv f := ⟨f.toLinearEquiv.symm, fun x y ↦ by simp [← f.form_map], by
+    rw [← LinearEquiv.symm_restrictScalars]
+    exact AlmostComplexStructure.isComplexLinearMap_baseChange_symm f.isComplexLinearMap⟩
 
 /-- An isomorphism is determined by its underlying linear equivalence. -/
 @[ext]
@@ -103,12 +117,19 @@ theorem hom_ext {V W : PrincipallyPolarizedCMLattice K} {f g : V ⟶ W}
     (h : f.toLinearEquiv = g.toLinearEquiv) : f = g :=
   Hom.ext h
 
+/-- The inverse direction of an isomorphism is given by the inverse linear equivalence. -/
+@[simp]
+theorem iso_inv_toLinearEquiv {V W : PrincipallyPolarizedCMLattice K} (e : V ≅ W) :
+    e.inv.toLinearEquiv = e.hom.toLinearEquiv.symm := by
+  ext y
+  rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.trans_apply, ← comp_toLinearEquiv,
+    e.inv_hom_id, id_toLinearEquiv, LinearEquiv.refl_apply]
+
 /-- The inverse of an isomorphism is given by the inverse linear equivalence. -/
 @[simp]
 theorem inv_toLinearEquiv {V W : PrincipallyPolarizedCMLattice K} (f : V ⟶ W) :
     (inv f).toLinearEquiv = f.toLinearEquiv.symm := by
-  rw [← Groupoid.inv_eq_inv]
-  rfl
+  rw [← asIso_inv, iso_inv_toLinearEquiv, asIso_hom]
 
 /-- The isomorphism of principally polarized CM lattices given by an `𝓞 K`-linear isometry whose
 real extension is complex linear. -/
@@ -195,13 +216,11 @@ instance : (realization K).EssSurj where
     have hE : X.traceForm = V.form := traceForm_ofTraceForm ..
     have hJ : V.complexStructure = X.complexStructure :=
       X.eq_complexStructure V.commute_complexStructure (hE ▸ V.isRiemannForm)
-    refine ⟨X, ⟨PrincipallyPolarizedCMLattice.isoMk (.refl _ V) (fun x y ↦ ?_) ?_⟩⟩
-    · exact congr($hE x y).symm
-    · have hid (v) :
-          ((LinearEquiv.refl (𝓞 K) V).restrictScalars ℤ).toLinearMap.baseChange ℝ v = v :=
-        LinearMap.congr_fun LinearMap.baseChange_id v
-      exact (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦
-        (hid _).trans (congr($hJ v).symm.trans (congrArg V.complexStructure (hid v).symm))
+    have hid : IsComplexLinearMap X.complexStructure V.complexStructure
+        (((LinearEquiv.refl (𝓞 K) V).restrictScalars ℤ).toLinearMap.baseChange ℝ) := by
+      rw [PrincipallyPolarizedCMLattice.restrictScalars_refl_toLinearMap, ← hJ]
+      exact AlmostComplexStructure.isComplexLinearMap_baseChange_id _
+    exact ⟨X, ⟨PrincipallyPolarizedCMLattice.isoMk (.refl _ V) (fun x y ↦ congr($hE x y).symm) hid⟩⟩
 
 /-- **Skew-hermitian lines are principally polarized CM lattices.** The realization functor is an
 equivalence between the groupoid of skew-hermitian lines over a CM field `K`, with values in the

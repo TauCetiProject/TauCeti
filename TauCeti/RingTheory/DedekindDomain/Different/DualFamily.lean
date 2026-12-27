@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.LinearAlgebra.Dual.Transfer
 public import TauCeti.RingTheory.Localization.Finiteness
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Trace-dual families of a projective extension
@@ -157,31 +158,22 @@ section TraceFunctional
 
 variable (A K : Type*) {L B : Type*} [CommRing A] [Field K] [CommRing B] [Field L]
   [Algebra A K] [Algebra B L] [Algebra A B] [Algebra K L] [Algebra A L]
-  [IsScalarTower A K L] [IsScalarTower A B L]
-
-private theorem trace_mem_range_of_mem_traceDual {y : L}
-    (hy : y ∈ Submodule.traceDual A K (1 : Submodule B L)) :
-    Algebra.trace K L y ∈ LinearMap.range (Algebra.linearMap A K) := by
-  simpa [Algebra.traceForm_apply] using
-    Submodule.mem_traceDual.mp hy 1 (Submodule.mem_one.mpr ⟨1, map_one _⟩)
-
-variable [IsFractionRing A K]
+  [IsScalarTower A K L] [IsScalarTower A B L] [IsFractionRing A K]
 
 /-- The trace `L → K` restricted to the trace dual of `B`, on which it takes values in `A`. -/
 noncomputable def traceDualTrace : Submodule.traceDual A K (1 : Submodule B L) →ₗ[A] A :=
   (LinearEquiv.ofInjective (Algebra.linearMap A K)
-      (IsFractionRing.injective A K)).symm.toLinearMap ∘ₗ
+      (by simpa [Algebra.coe_linearMap] using IsFractionRing.injective A K)).symm.toLinearMap ∘ₗ
     (((Algebra.trace K L).restrictScalars A) ∘ₗ
       ((Submodule.traceDual A K (1 : Submodule B L)).subtype.restrictScalars A)).codRestrict _
-      fun y ↦ trace_mem_range_of_mem_traceDual A K y.property
+      fun y ↦ by simpa using Submodule.trace_mem_range_of_mem_traceDual_one y.property
 
 @[simp]
 theorem algebraMap_traceDualTrace (y : Submodule.traceDual A K (1 : Submodule B L)) :
-    algebraMap A K (traceDualTrace A K y) = Algebra.trace K L y :=
-  congrArg Subtype.val
-    ((LinearEquiv.ofInjective (Algebra.linearMap A K)
-      (IsFractionRing.injective A K)).apply_symm_apply
-        ⟨Algebra.trace K L y, trace_mem_range_of_mem_traceDual A K y.property⟩)
+    algebraMap A K (traceDualTrace A K y) = Algebra.trace K L y := by
+  rw [← Algebra.linearMap_apply, traceDualTrace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.ofInjective_symm_apply]
+  simp
 
 variable [FiniteDimensional K L] [Algebra.IsSeparable K L] [IsIntegralClosure B A L]
 

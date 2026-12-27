@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.RingTheory.PicardGroup
+import TauCeti.LinearAlgebra.SesquilinearForm.Basic
 import TauCeti.RingTheory.PicardGroup.Contraction
 import TauCeti.RingTheory.PicardGroup.PerfectPairing
 
@@ -57,21 +58,6 @@ universe v u w
 namespace TauCeti
 
 variable {R : Type u} [CommRing R] [StarRing R] {ω : Type w} [AddCommGroup ω] [Module R ω]
-
-/-- Let `ι` be a star-semilinear automorphism of `ω` and `b` a pairing with values in `ω`, linear in
-the first argument and star-semilinear in the second, such that `b y x = ι (b x y)`. Every linear
-map to `ω` is `b · y` for a unique `y` if and only if every star-semilinear map to `ω` is `b x` for
-a unique `x`. -/
-theorem _root_.LinearMap.bijective_flip_iff_of_apply_swap {M : Type*} [AddCommGroup M] [Module R M]
-    (ι : ω ≃ₗ⋆[R] ω) {b : M →ₗ[R] M →ₗ⋆[R] ω} (hb : ∀ x y, b y x = ι (b x y)) :
-    Function.Bijective b.flip ↔ Function.Bijective b := by
-  let e : (M →ₗ⋆[R] ω) ≃ (M →ₗ[R] ω) :=
-    { toFun f := ι.toLinearMap.comp f
-      invFun f := ι.symm.toLinearMap.comp f
-      left_inv f := LinearMap.ext fun x ↦ ι.symm_apply_apply (f x)
-      right_inv f := LinearMap.ext fun x ↦ ι.apply_symm_apply (f x) }
-  have h : (b.flip : M → M →ₗ[R] ω) = e ∘ b := funext fun x ↦ LinearMap.ext fun y ↦ hb x y
-  rw [h, e.bijective.of_comp_iff']
 
 /-- A *hermitian line* with values in the coefficient line `(ω, ι)`, where `ι : ω → ω` is
 star-semilinear: an invertible `R`-module `L` with a perfect pairing `b : L → L → ω`, linear in the

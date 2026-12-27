@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
+public import TauCeti.Geometry.Hodge.WeightOne.Lattice.Morphism
 public import TauCeti.Geometry.Hodge.WeightOne.RiemannForm.Basic
 
 /-!
@@ -40,17 +41,6 @@ open scoped TensorProduct
 universe u
 
 namespace TauCeti
-
-/-- If the real extension of an isomorphism of integral modules is complex linear, so is the real
-extension of its inverse. -/
-theorem IsComplexLinearMap.baseChange_symm {V W : Type*} [AddCommGroup V] [AddCommGroup W]
-    {J : AlmostComplexStructure (Hodge.Realification V)}
-    {J' : AlmostComplexStructure (Hodge.Realification W)} {e : V ≃ₗ[ℤ] W}
-    (h : IsComplexLinearMap J J' (e.toLinearMap.baseChange ℝ)) :
-    IsComplexLinearMap J' J (e.symm.toLinearMap.baseChange ℝ) := by
-  refine .of_comp_of_surjective ?_ h (e.baseChange ℤ ℝ V W).surjective
-  rw [← LinearMap.baseChange_comp, LinearEquiv.symm_comp, LinearMap.baseChange_id]
-  exact isComplexLinearMap_id J
 
 /-- A *principally polarized lattice*: a finite free `ℤ`-module with a complex structure on its
 realification and a perfect Riemann form. -/
@@ -95,10 +85,11 @@ instance : Groupoid PrincipallyPolarizedLattice.{u} where
   Hom := Hom
   id V := ⟨.refl ℤ V, fun _ _ ↦ rfl, by simp⟩
   comp f g := ⟨f.toLinearEquiv.trans g.toLinearEquiv, fun x y ↦ by simp, by
-    rw [LinearEquiv.coe_trans, LinearMap.baseChange_comp]
-    exact g.isComplexLinearMap.comp f.isComplexLinearMap⟩
+    rw [LinearEquiv.coe_trans]
+    exact AlmostComplexStructure.isComplexLinearMap_baseChange_comp g.isComplexLinearMap
+      f.isComplexLinearMap⟩
   inv f := ⟨f.toLinearEquiv.symm, fun x y ↦ by simp [← f.form_map],
-    f.isComplexLinearMap.baseChange_symm⟩
+    AlmostComplexStructure.isComplexLinearMap_baseChange_symm f.isComplexLinearMap⟩
 
 /-- An isomorphism is determined by its underlying linear equivalence. -/
 @[ext]
@@ -106,12 +97,19 @@ theorem hom_ext {V W : PrincipallyPolarizedLattice.{u}} {f g : V ⟶ W}
     (h : f.toLinearEquiv = g.toLinearEquiv) : f = g :=
   Hom.ext h
 
+/-- The inverse direction of an isomorphism is given by the inverse linear equivalence. -/
+@[simp]
+theorem iso_inv_toLinearEquiv {V W : PrincipallyPolarizedLattice.{u}} (e : V ≅ W) :
+    e.inv.toLinearEquiv = e.hom.toLinearEquiv.symm := by
+  ext y
+  rw [LinearEquiv.eq_symm_apply, ← LinearEquiv.trans_apply, ← comp_toLinearEquiv,
+    e.inv_hom_id, id_toLinearEquiv, LinearEquiv.refl_apply]
+
 /-- The inverse of an isomorphism is given by the inverse linear equivalence. -/
 @[simp]
 theorem inv_toLinearEquiv {V W : PrincipallyPolarizedLattice.{u}} (f : V ⟶ W) :
     (inv f).toLinearEquiv = f.toLinearEquiv.symm := by
-  rw [← Groupoid.inv_eq_inv]
-  rfl
+  rw [← asIso_inv, iso_inv_toLinearEquiv, asIso_hom]
 
 /-- The isomorphism of principally polarized lattices given by an isometry whose real extension is
 complex linear. -/
