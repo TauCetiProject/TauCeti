@@ -160,8 +160,8 @@ variable {K : Type*} {V : Type v} [DivisionRing K] [AddCommGroup V] [Module K V]
 variable (K V) in
 /-- The reduced homology of the nerve of the poset of layers of `V` vanishes outside degree
 `finrank K V - 1`; the degrees of the augmented chain complex are larger by one. If `V` is
-infinite-dimensional, then `finrank K V = 0` and the reduced homology vanishes in all degrees `≥ 0`;
-it also vanishes in degree `-1` because there are layers. -/
+infinite-dimensional, then `finrank K V = 0` and the theorem gives the vanishing in all degrees
+`≥ 0`; the case `k = 0` excluded by `hk` is then `SSet.augmentedChainComplex_exactAt_zero`. -/
 theorem exactAt_augmentedChainComplex_nerve {k : ℕ} (hk : k ≠ finrank K V) :
     ((nerve (LayerPoset K V)).augmentedChainComplex R).ExactAt k := by
   obtain h | h := subsingleton_or_nontrivial V
@@ -197,6 +197,13 @@ def homologyIsoSteinbergModule {n : ℕ} (h : finrank K V = n + 1) :
   ProperInterval.augmentedHomologyIso (Submodule K V) R n ≪≫
     (steinbergModule.homologyIso R (by lia)).symm
 
+/-- The identification with the Steinberg module is the suspension isomorphism, followed by the
+description of the Steinberg module as the reduced homology of the Tits building. -/
+lemma homologyIsoSteinbergModule_def [Nontrivial V] {n : ℕ} (h : finrank K V = n + 1) :
+    homologyIsoSteinbergModule R h =
+      ProperInterval.augmentedHomologyIso (Submodule K V) R n ≪≫
+        (steinbergModule.homologyIso R (by lia)).symm := (rfl)
+
 /-- The identification of the homology of the poset of layers with the Steinberg module is
 compatible with semilinear equivalences. In particular it is equivariant for the action of the
 linear automorphisms of `V`. -/
@@ -213,7 +220,7 @@ lemma homologyMap_map_homologyIsoSteinbergModule_hom {L : Type*} {W : Type v} [D
   have : Nontrivial V := e.toEquiv.nontrivial
   have hn : finrank L W - 1 = n := by lia
   rw [← cancel_mono (steinbergModule.homologyIso R hn).hom]
-  simp only [homologyIsoSteinbergModule, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+  simp only [homologyIsoSteinbergModule_def, Iso.trans_hom, Iso.symm_hom, Category.assoc,
     Iso.inv_hom_id, Category.comp_id, steinbergModule.congr_hom_homologyIso_hom,
     Iso.inv_hom_id_assoc, titsBuilding.congr_hom]
   exact ProperInterval.homologyMap_augmentedHomologyIso_hom (Submodule.orderIsoMapComap e) R n

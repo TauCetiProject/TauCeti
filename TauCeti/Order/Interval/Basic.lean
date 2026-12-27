@@ -20,6 +20,7 @@ comparisons are decidable, membership is decidable as well.
 
 * `NonemptyInterval.decidableMem`: membership is decidable when the endpoint comparisons are.
 * `NonemptyInterval.sndHom`: the greatest element of an interval, as a monotone map.
+* `NonemptyInterval.fst_top`, `NonemptyInterval.snd_top`: the endpoints of the greatest interval.
 * `NonemptyInterval.ne_top_iff`: an interval of a bounded order is not `[⊥, ⊤]` exactly when one of
   its endpoints is not the corresponding bound.
 * `OrderIso.nonemptyInterval`: an order isomorphism induces one of the posets of intervals.
@@ -40,12 +41,17 @@ def sndHom (α : Type*) [Preorder α] : NonemptyInterval α →o α where
   toFun I := I.snd
   monotone' _ _ h := h.2
 
+@[simp]
+lemma fst_top {α : Type*} [Preorder α] [BoundedOrder α] : (⊤ : NonemptyInterval α).fst = ⊥ := rfl
+
+@[simp]
+lemma snd_top {α : Type*} [Preorder α] [BoundedOrder α] : (⊤ : NonemptyInterval α).snd = ⊤ := rfl
+
 /-- An interval of a bounded order is not `[⊥, ⊤]` exactly when its least element is not `⊥` or its
 greatest element is not `⊤`. -/
 lemma ne_top_iff {α : Type*} [Preorder α] [BoundedOrder α] {I : NonemptyInterval α} :
     I ≠ ⊤ ↔ I.fst ≠ ⊥ ∨ I.snd ≠ ⊤ := by
-  rw [← not_and_or, not_iff_not, NonemptyInterval.ext_iff, Prod.ext_iff]
-  rfl
+  simp [NonemptyInterval.ext_iff, Prod.ext_iff, imp_iff_not_or]
 
 end NonemptyInterval
 

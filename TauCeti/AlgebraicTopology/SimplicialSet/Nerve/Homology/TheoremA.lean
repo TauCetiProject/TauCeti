@@ -261,10 +261,15 @@ theorem quasiIso_chainComplexMap_nerveMap [AB4OfSize.{max u v} A]
     refine (quasiIso_asHomologicalComplexMap_iff _).2 fun d ↦ ⟨fun n ↦ ?_⟩
     rw [quasiIsoAt_iff_isIso_homologyMap]
     -- Both nerves have the homology of a point; `F ⋙ 𝟭 D` is `F` by definition.
-    refine @IsIso.of_isIso_fac_right _ _ _ _ _ _ _ _ ?_ ?_
-      (SSet.homologyMap_comp_homologyMap_terminal (nerveMap (CostructuredArrow.pre F (𝟭 D) d)) R n)
-    · exact CostructuredArrow.mkIdTerminal.isIso_homologyMap_terminal_nerve R n
-    · exact h d n
+    have : IsIso (SSet.homologyMap (terminal.from (nerve (CostructuredArrow (F ⋙ 𝟭 D) d))) R n) :=
+      h d n
+    have : IsIso (SSet.homologyMap (terminal.from (nerve (CostructuredArrow (𝟭 D) d))) R n) :=
+      CostructuredArrow.mkIdTerminal.isIso_homologyMap_terminal_nerve R n
+    have : IsIso (SSet.homologyMap (nerveMap (CostructuredArrow.pre F (𝟭 D) d)) R n) :=
+      IsIso.of_isIso_fac_right (SSet.homologyMap_comp_homologyMap_terminal _ R n)
+    -- The value of `costructuredArrowChainsMap F R` at `d` is by definition the map of chain
+    -- complexes given by `CostructuredArrow.pre F (𝟭 D) d`.
+    exact this
   have := quasiIso_map_colim (asHomologicalComplexMap (costructuredArrowChainsMap F R))
     (isZero_categoryHomology_costructuredArrowChains F R)
     (isZero_categoryHomology_costructuredArrowChains (𝟭 D) R)

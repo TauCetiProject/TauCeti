@@ -146,20 +146,25 @@ lemma frontCostructuredArrow_comp_map {i j : Fin (n + 1)} (h : i ≤ j) :
       congr(whiskerLeft $(s.frontCostructuredArrow_comp_toOver p j) _)).symm
     exact frontOver_comp_map (s ⋙ p) h
 
+/-- Forgetting the structure maps of the front face of full dimension gives back the string. -/
+-- High priority, as `frontCostructuredArrow_comp_proj` also applies, and leaves a reindexing of `s`.
+@[simp high]
+lemma frontCostructuredArrow_last_comp_proj :
+    s.frontCostructuredArrow p (Fin.last n) ⋙ CostructuredArrow.proj p _ = s :=
+  (frontCostructuredArrow_comp_proj s p _).trans (map_subinterval_self (X := nerve E) s)
+
 /-- A string of costructured arrows is the front face of full dimension of its underlying string of
 `E`, composed with the structure map of its last object. -/
 lemma frontCostructuredArrow_last_comp_map {b : B}
     (s : ComposableArrows (CostructuredArrow p b) n) :
     frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last n) ⋙
       CostructuredArrow.map (s.obj (Fin.last n)).hom = s := by
-  have h : frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last n) ⋙
-      CostructuredArrow.proj p _ = s ⋙ CostructuredArrow.proj p b :=
-    (frontCostructuredArrow_comp_proj _ p _).trans (map_subinterval_self (X := nerve E) _)
-  refine CostructuredArrow.functor_ext (p := p) h fun j ↦ ?_
-  -- The two objects are values of `s` at vertices which are equal by definition.
-  have hj : p.map (eqToHom congr(($h).obj j)) = 𝟙 (p.obj (s.obj j).left) := p.map_id _
-  exact congr($hj ≫ (s.obj j).hom).trans ((Category.id_comp _).trans
-    (CostructuredArrow.w (s.map (homOfLE (Fin.le_last j)))).symm)
+  refine CostructuredArrow.functor_ext_of_comp_toOver ?_ ?_
+  · rw [Functor.assoc, CostructuredArrow.map_comp_proj]
+    exact frontCostructuredArrow_last_comp_proj _ p
+  · rw [Functor.assoc, CostructuredArrow.map_comp_toOver, ← Functor.assoc,
+      frontCostructuredArrow_comp_toOver]
+    exact frontOver_last_comp_map (s ⋙ CostructuredArrow.toOver p b)
 
 /-- The front face at `j` of the reindexing of a string along `f` is the reindexing of the front
 face at `f j` along the restriction of `f` to front faces. -/
@@ -241,8 +246,7 @@ noncomputable def isColimitNerveCostructuredArrowCocone :
         refine Eq.trans h.symm ?_
         exact congrArg (t.ι.app b) (ComposableArrows.frontCostructuredArrow_last_comp_map p s)
       uniq t m h := ConcreteCategory.hom_ext _ _ fun s ↦
-        (congrArg m ((ComposableArrows.frontCostructuredArrow_comp_proj s p (Fin.last _)).trans
-          (map_subinterval_self (nerve E) s))).symm.trans
+        (congrArg m (ComposableArrows.frontCostructuredArrow_last_comp_proj s p)).symm.trans
             (ConcreteCategory.congr_hom (h (p.obj (s.obj (Fin.last _)))) _) }
 
 /-- The map from the nerve of the fibre of `p` over `b` to the nerve of `CostructuredArrow p b` that

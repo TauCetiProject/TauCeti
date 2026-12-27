@@ -11,6 +11,7 @@ public import TauCeti.Order.Interval.Proper
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.MayerVietoris
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.QuasiIso
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
+import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Reduced
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.TheoremA
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Preorder
 
@@ -68,6 +69,8 @@ private lemma isIso_homologyMap_terminal_nerve_costructuredArrow_sndHom [Preaddi
     [CategoryWithHomology A] (t : T) (n : ℕ) :
     IsIso (SSet.homologyMap (terminal.from (nerve
       (CostructuredArrow (NonemptyInterval.sndHom T).monotone.functor t))) R n) := by
+  -- The comma category is thin, but it is not the category of a preorder, so
+  -- `nerve.isIso_homologyMap_terminal_of_forall_le` does not apply.
   let F := (NonemptyInterval.sndHom T).monotone.functor
   let extend (X : CostructuredArrow F t) : CostructuredArrow F t :=
     CostructuredArrow.mk (S := F) (Y := (⟨(X.left.fst, t), X.left.fst_le_snd.trans X.hom.le⟩ :
@@ -111,13 +114,8 @@ private lemma exactAt_augmentedChainComplex_nerve_lowerPart (n : ℕ) :
   let c : ProperInterval.lowerPart α :=
     ⟨⟨.pure ⊤, NonemptyInterval.ne_top_iff.2 (.inl top_ne_bot)⟩,
       ProperInterval.mem_lowerPart.2 top_ne_bot⟩
-  have h₁ : 𝟭 _ ⟶ g.monotone.functor := { app I := homOfLE ⟨le_rfl, le_top⟩ }
-  have h₂ : (Functor.const _).obj c ⟶ g.monotone.functor := { app I := homOfLE ⟨le_top, le_rfl⟩ }
-  obtain _ | n := n
-  · have : (nerve (ProperInterval.lowerPart α)).Nonempty := ⟨nerveEquiv.symm c⟩
-    exact SSet.augmentedChainComplex_exactAt_zero _ R
-  · have := ((Zigzag.of_hom h₁).trans (Zigzag.of_inv h₂)).isIso_homologyMap_terminal_nerve R n
-    exact (SSet.augmentedChainComplex_exactAt_succ_iff _ R n).2 inferInstance
+  exact nerve.exactAt_augmentedChainComplex_of_forall_le g c (fun _ ↦ ⟨le_rfl, le_top⟩)
+    (fun _ ↦ ⟨le_top, le_rfl⟩) R n
 
 /-- The proper intervals `[a, b]` with `b ≠ ⊤` contract to `[⊥, ⊥]`, through
 `[a, b] ≤ [⊥, b] ≥ [⊥, ⊥]`. So the reduced homology of their nerve vanishes. -/
@@ -132,27 +130,14 @@ private lemma exactAt_augmentedChainComplex_nerve_upperPart (n : ℕ) :
   let c : ProperInterval.upperPart α :=
     ⟨⟨.pure ⊥, NonemptyInterval.ne_top_iff.2 (.inr bot_ne_top)⟩,
       ProperInterval.mem_upperPart.2 bot_ne_top⟩
-  have h₁ : 𝟭 _ ⟶ g.monotone.functor := { app I := homOfLE ⟨bot_le, le_rfl⟩ }
-  have h₂ : (Functor.const _).obj c ⟶ g.monotone.functor := { app I := homOfLE ⟨le_rfl, bot_le⟩ }
-  obtain _ | n := n
-  · have : (nerve (ProperInterval.upperPart α)).Nonempty := ⟨nerveEquiv.symm c⟩
-    exact SSet.augmentedChainComplex_exactAt_zero _ R
-  · have := ((Zigzag.of_hom h₁).trans (Zigzag.of_inv h₂)).isIso_homologyMap_terminal_nerve R n
-    exact (SSet.augmentedChainComplex_exactAt_succ_iff _ R n).2 inferInstance
+  exact nerve.exactAt_augmentedChainComplex_of_forall_le g c (fun _ ↦ ⟨bot_le, le_rfl⟩)
+    (fun _ ↦ ⟨le_rfl, bot_le⟩) R n
 
 end Pieces
 
 section Square
 
 variable (α : Type u) [PartialOrder α] [BoundedOrder α]
-
-/-- A square of nerves of monotone maps commutes when it commutes on elements. -/
-private lemma nerveMap_comp_eq_of_forall {P Q Q' S : Type u} [PartialOrder P] [PartialOrder Q]
-    [PartialOrder Q'] [PartialOrder S] {f : P → Q} {g : Q → S} {f' : P → Q'} {g' : Q' → S}
-    (hf : Monotone f) (hg : Monotone g) (hf' : Monotone f') (hg' : Monotone g')
-    (h : ∀ x, g (f x) = g' (f' x)) :
-    nerveMap hf.functor ≫ nerveMap hg.functor = nerveMap hf'.functor ≫ nerveMap hg'.functor :=
-  nerve.hom_ext_of_preorder fun x ↦ h (nerveEquiv x)
 
 /-- The intervals of the proper part, as intervals with `a ≠ ⊥`. -/
 private def toLowerPart : NonemptyInterval (ProperPart α) ↪o ProperInterval.lowerPart α :=
@@ -165,10 +150,10 @@ private def toUpperPart : NonemptyInterval (ProperPart α) ↪o ProperInterval.u
     (Subtype.orderEmbedding fun _ h ↦ h.2)
 
 private lemma coe_toLowerPart (I : NonemptyInterval (ProperPart α)) :
-    (toLowerPart α I).val = ((ProperInterval.infEquiv α).symm I).val := rfl
+    (toLowerPart α I).val = ((ProperInterval.infEquiv α).symm I).val := by simp [toLowerPart]
 
 private lemma coe_toUpperPart (I : NonemptyInterval (ProperPart α)) :
-    (toUpperPart α I).val = ((ProperInterval.infEquiv α).symm I).val := rfl
+    (toUpperPart α I).val = ((ProperInterval.infEquiv α).symm I).val := by simp [toUpperPart]
 
 /-- The inclusion of the intervals with `a ≠ ⊥`. -/
 private abbrev lowerPartEmbedding : ProperInterval.lowerPart α ↪o ProperInterval α :=
@@ -184,14 +169,14 @@ private lemma isPushout_nerve_properInterval :
       (nerveMap (toUpperPart α).monotone.functor)
       (nerveMap (lowerPartEmbedding α).monotone.functor)
       (nerveMap (upperPartEmbedding α).monotone.functor) := by
-  have hl : Set.range (lowerPartEmbedding α) = ProperInterval.lowerPart α := Subtype.range_coe
-  have hu : Set.range (upperPartEmbedding α) = ProperInterval.upperPart α := Subtype.range_coe
+  have hl : Set.range (lowerPartEmbedding α) = ProperInterval.lowerPart α := by ext; simp
+  have hu : Set.range (upperPartEmbedding α) = ProperInterval.upperPart α := by ext; simp
   refine nerve.isPushout_nerveMap_of_isLowerSet (g := (toUpperPart α).toOrderHom)
-    (fun _ ↦ rfl) ?_ ?_ ?_ fun x y h ↦ ?_
+    (fun I ↦ by simp [coe_toLowerPart, coe_toUpperPart]) ?_ ?_ ?_ fun x y h ↦ ?_
   · exact hl ▸ (ProperInterval.lowerPart α).lower
   · exact hu ▸ (ProperInterval.upperPart α).lower
   · rw [hl, hu, ← LowerSet.coe_sup, ProperInterval.lowerPart_sup_upperPart, LowerSet.coe_top]
-  · have h' : x.val = y.val := h
+  · have h' : x.val = y.val := by simpa using h
     let z : ↥(ProperInterval.lowerPart α ⊓ ProperInterval.upperPart α) :=
       ⟨x.val, LowerSet.mem_inf_iff.2 ⟨x.property, h' ▸ y.property⟩⟩
     have hz := congrArg Subtype.val ((ProperInterval.infEquiv α).symm_apply_apply z)
@@ -250,19 +235,19 @@ lemma homologyMap_augmentedHomologyIso_hom (e : α ≃o β) (R : A) (n : ℕ) :
     (φ₁ := nerveMap e.properPart.nonemptyInterval.monotone.functor)
     (φ₂ := nerveMap e₂.monotone.functor) (φ₃ := nerveMap e₃.monotone.functor)
     (φ₄ := nerveMap e.properInterval.monotone.functor)
-    (nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ Subtype.ext (Subtype.ext
+    (nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ Subtype.ext (Subtype.ext
       (NonemptyInterval.ext (Prod.ext (by simp [e₂, coe_toLowerPart])
         (by simp [e₂, coe_toLowerPart])))))
-    (nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ Subtype.ext (Subtype.ext
+    (nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ Subtype.ext (Subtype.ext
       (NonemptyInterval.ext (Prod.ext (by simp [e₃, coe_toUpperPart])
         (by simp [e₃, coe_toUpperPart])))))
-    (nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp [e₂])
-    (nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp [e₃]) (n + 1) n rfl
+    (nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp [e₂])
+    (nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp [e₃]) (n + 1) n rfl
   have hsnd : nerveMap e.properPart.nonemptyInterval.monotone.functor ≫
       nerveMap (NonemptyInterval.sndHom (ProperPart β)).monotone.functor =
         nerveMap (NonemptyInterval.sndHom (ProperPart α)).monotone.functor ≫
           nerveMap e.properPart.monotone.functor :=
-    nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp
+    nerve.nerveMap_comp_eq_of_forall _ _ _ _ fun I ↦ by simp
   simp only [augmentedHomologyIso, Iso.trans_hom, asIso_hom, Category.assoc]
   rw [← reassoc_of% hδ, ← HomologicalComplex.homologyMap_comp,
     ← HomologicalComplex.homologyMap_comp, ← Functor.map_comp, ← Functor.map_comp, hsnd]

@@ -36,6 +36,8 @@ any universes (`CategoryTheory.nerve.toStdSimplex`).
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.nerveMap_comp_eq_of_forall`: a square of nerves of monotone maps commutes
+  when it commutes on elements.
 * `CategoryTheory.nerve.range_nerveMap_subtype`: the diagram in `nerve P` given by the inclusion of
   a subset `s` of `P` has the elements of `s` as vertices.
 * `CategoryTheory.nerve.small_sigma`: the simplices of the nerve of a small preorder form a small
@@ -103,6 +105,13 @@ lemma hom_ext_of_preorder {f f' : X ⟶ nerve P}
   have hf' := congrArg nerveEquiv (f'.naturality_apply (SimplexCategory.const ⦋0⦌ n.unop i).op s)
   exact hf.symm.trans ((h _).trans hf')
 
+/-- A square of nerves of monotone maps commutes when it commutes on elements. -/
+lemma nerveMap_comp_eq_of_forall {Q Q' S : Type u} [Preorder Q] [Preorder Q'] [Preorder S]
+    {f : P → Q} {g : Q → S} {f' : P → Q'} {g' : Q' → S} (hf : Monotone f) (hg : Monotone g)
+    (hf' : Monotone f') (hg' : Monotone g') (h : ∀ x, g (f x) = g' (f' x)) :
+    nerveMap hf.functor ≫ nerveMap hg.functor = nerveMap hf'.functor ≫ nerveMap hg'.functor :=
+  hom_ext_of_preorder fun x ↦ h (nerveEquiv x)
+
 /-- A functor between preorders that is injective on objects induces a monomorphism of nerves. -/
 lemma mono_nerveMap_of_injective {Q : Type u} [Preorder Q] {F : P ⥤ Q}
     (hF : Function.Injective F.obj) : Mono (nerveMap F) := by
@@ -155,7 +164,7 @@ lemma isPushout_nerveMap_of_isLowerSet {Q₁ Q₂ S : Type u} [Preorder Q₁] [P
       (nerveMap a.monotone.functor) (nerveMap b.monotone.functor) := by
   have w : nerveMap f.monotone.functor ≫ nerveMap a.monotone.functor =
       nerveMap g.monotone.functor ≫ nerveMap b.monotone.functor :=
-    hom_ext_of_preorder fun x ↦ comm (nerveEquiv x)
+    nerveMap_comp_eq_of_forall _ _ _ _ comm
   refine .of_forall_isPushout_app fun ⟨n⟩ ↦ ?_
   induction n using SimplexCategory.rec with | _ n
   refine Types.isPushout_of_isPullback_of_mono' ((Types.isPullback_iff _ _ _ _).2

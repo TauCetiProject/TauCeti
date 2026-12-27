@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.MayerVietoris
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
-import Mathlib.CategoryTheory.Limits.Connected
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced.Colimit
 
 /-!
 # The Mayer–Vietoris sequence in reduced homology
@@ -32,8 +31,6 @@ The unreduced sequence is in `TauCeti.AlgebraicTopology.SimplicialSet.Homology.M
 
 ## Main declarations
 
-* `SSet.preservesColimitsOfShape_augmentedChainComplexFunctor`: the augmented chain complex functor
-  preserves connected colimits.
 * `SSet.shortExact_augmentedMayerVietorisShortComplex`: the short exact sequence.
 * `SSet.augmentedMayerVietorisδ`: its connecting morphism, natural in maps of pushout squares by
   `SSet.augmentedMayerVietorisδ_naturality`.
@@ -50,64 +47,14 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Simplicial
+open CategoryTheory Limits
 
-universe w v u v' u'
+universe w v u
 
 namespace SSet
 
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C]
-
-section Preadditive
-
-variable [Preadditive C] (R : C)
-
-/-- The degree `0` part of the augmented chain complex is constant. -/
-private def augmentedChainComplexEvalZeroIso :
-    (Functor.const SSet.{w}).obj R ≅
-      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ 0 :=
-  NatIso.ofComponents (fun X ↦ (X.augmentedChainComplexXZeroIso R).symm) fun f ↦ by simp
-
-/-- The degree `n + 1` part of the augmented chain complex is that of `n`-chains. -/
-private def augmentedChainComplexEvalSuccIso (n : ℕ) :
-    (chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n ≅
-      (augmentedChainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ (n + 1) :=
-  NatIso.ofComponents (fun X : SSet.{w} ↦ (X.augmentedChainComplexXSuccIso R n).symm)
-    fun {X Y : SSet.{w}} f ↦ chainComplex_hom_ext (X := X) fun x ↦ by simp
-
-/-- The augmented chain complex functor preserves connected colimits. It does not preserve
-coproducts, since the augmented chain complex of every simplicial set is `R` in degree `0`. -/
-instance preservesColimitsOfShape_augmentedChainComplexFunctor {J : Type u'} [Category.{v'} J]
-    [IsConnected J] [HasColimitsOfShape J (Type w)] :
-    PreservesColimitsOfShape J ((augmentedChainComplexFunctor.{w} C).obj R) :=
-  HomologicalComplex.preservesColimitsOfShape_of_eval _ fun
-    | 0 =>
-      have : PreservesColimitsOfShape J ((Functor.const SSet.{w}).obj R) :=
-        ⟨fun {_} ↦ ⟨fun {_} _ ↦ ⟨isColimitConstCocone J R⟩⟩⟩
-      preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalZeroIso R)
-    | n + 1 =>
-      -- Degree `n` of the chain complex is by definition evaluation at `⦋n⦌` followed by
-      -- `sigmaConst.obj R`.
-      have : PreservesColimitsOfShape J
-          ((chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n) :=
-        inferInstanceAs (PreservesColimitsOfShape J
-          ((evaluation SimplexCategoryᵒᵖ (Type w)).obj (Opposite.op ⦋n⦌) ⋙ sigmaConst.obj R))
-      preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalSuccIso R n)
-
-end Preadditive
-
-section Abelian
-
-variable [Abelian C] (R : C)
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
   {X₁ X₂ X₃ X₄ : SSet.{w}} {t : X₁ ⟶ X₂} {l : X₁ ⟶ X₃} {r : X₂ ⟶ X₄} {b : X₃ ⟶ X₄}
-
-/-- The map of augmented chain complexes induced by a monomorphism is a monomorphism. -/
-instance mono_augmentedChainComplexMap [Mono t] : Mono (augmentedChainComplexMap t R) := by
-  have key {F G : SSet.{w} ⥤ C} (e : F ≅ G) : Mono (F.map t) → Mono (G.map t) :=
-    ((MorphismProperty.monomorphisms C).arrow_mk_iso_iff (Arrow.isoOfNatIso e (Arrow.mk t))).1
-  exact HomologicalComplex.mono_of_mono_f _ fun
-    | 0 => key (augmentedChainComplexEvalZeroIso R) (inferInstanceAs (Mono (𝟙 R)))
-    | n + 1 => key (augmentedChainComplexEvalSuccIso R n) (mono_chainComplexMap_f t R n)
 
 /-- **The reduced Mayer–Vietoris short exact sequence.** For a pushout square of simplicial sets
 whose top map is a monomorphism, the short complex
@@ -165,7 +112,5 @@ lemma augmentedMayerVietorisδ_naturality (sq : IsPushout t l r b) [Mono t]
   exact HomologicalComplex.HomologySequence.δ_naturality φ
     (shortExact_augmentedMayerVietorisShortComplex R sq)
     (shortExact_augmentedMayerVietorisShortComplex R sq') n m h
-
-end Abelian
 
 end SSet
