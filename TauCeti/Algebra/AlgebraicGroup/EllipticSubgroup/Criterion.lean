@@ -113,7 +113,8 @@ private theorem adjointRepresentation_eq_self_of_forall_levi_eq_top {D : HopfIde
     rw [LieHom.coe_toLinearMap, derivationCompLieHom_apply]
     exact (FiniteTypeCommHopfAlgCat.forall_adjointRepresentation_eq_iff_mem_center
       hD.geometricallyConnected).mp fun g ↦
-        adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi (fun i ↦ hl' _ ▸ mem_top _) e
+        adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi
+          (fun i ↦ hl' _ ▸ mem_top _) e
   have hxT : D.quotientLieEquiv.symm ⟨x, hx⟩ ∈ T.definingIdeal.lieSubalgebra (B := k) :=
     hT ▸ LieSubalgebra.mem_top _
   rw [T.lieSubalgebra_definingIdeal] at hxT
