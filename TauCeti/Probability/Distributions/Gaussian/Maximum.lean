@@ -109,9 +109,9 @@ private theorem mul_sqrt_log_le_mul_measureReal_Ioi {m : ℝ} (hm : 0 < m)
   set s := √(Real.log m) with hs_def
   have hs2 : Real.exp (s ^ 2) = m := by
     rw [hs_def, Real.sq_sqrt (Real.sqrt_pos.1 (by linarith)).le, Real.exp_log hm]
-  have hπ : √(2 * π) ≤ 251 / 100 := by
-    rw [Real.sqrt_le_left (by norm_num)]
-    nlinarith [Real.pi_lt_d2]
+  have hπ : √(2 * π) ≤ 251 / 100 :=
+    ((lt_inv_comm₀ (by norm_num) (by positivity)).1 Real.inv_sqrt_two_mul_pi_gt_d8).le.trans
+      (by norm_num)
   -- The density at `s` satisfies `m φ(s) = exp (s² / 2) / √(2π) ≥ e s² / (2 √(2π))`.
   have hdensity : 27 / 50 * s ^ 2 ≤ m * gaussianPDFReal 0 1 s := by
     have hcancel : m * gaussianPDFReal 0 1 s = Real.exp (s ^ 2 / 2) / √(2 * π) := by
@@ -272,12 +272,9 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
   have hint : Integrable (fun x : ℝ ↦ x) (gaussianReal 0 1) := IsGaussian.integrable_id
   -- The mean negative part is half the mean modulus `√(2 / π)`.
   have hneg : ∫ x, x⁻ ∂gaussianReal 0 1 ≤ 2 / 5 := by
-    have h (x : ℝ) : x⁻ = (|x| - x) / 2 := by
-      linarith [posPart_sub_negPart x, posPart_add_negPart x]
-    have habs := integral_abs_gaussianReal 1
-    simp only [NNReal.coe_one, mul_one] at habs
-    simp only [h]
-    rw [integral_div, integral_sub hint.abs hint, habs, integral_id_gaussianReal]
+    have h := integral_abs_eq_two_mul_integral_negPart_add_integral hint
+    simp only [integral_abs_gaussianReal, integral_id_gaussianReal, NNReal.coe_one, mul_one,
+      add_zero] at h
     linarith [Real.sqrt_two_div_pi_lt_d6]
   have hexp : Real.exp (-(3 / 5)) ≤ 9 / 16 := by
     rw [Real.exp_neg, inv_le_comm₀ (Real.exp_pos _) (by norm_num)]
@@ -288,6 +285,9 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
       (Real.sqrt_nonneg _) htail
   rw [← map_pi_eq_stdGaussian, integral_map (by fun_prop)
     (Continuous.aestronglyMeasurable (by fun_prop))]
+  -- The coordinates `(WithLp.toLp 2 y) i` in the goal and `id (y i)` in `h` both become `y i`.
+  simp only
+  simp only [id_eq] at h
   refine le_trans ?_ h
   nlinarith [mul_le_mul_of_nonneg_left hexp (by linarith : 0 ≤ s)]
 
