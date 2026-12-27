@@ -37,7 +37,10 @@ time and every `ξ`, without any measurability:
 * the total variation of a path is at most `‖ξ‖` (`MeasureTheory.eVariationOn_singleJump_le`);
 * stopping at `τ` keeps the jump exactly on the event `{S ≤ τ}`
   (`MeasureTheory.stoppedProcess_singleJump`), and stopping at `τ` while killing the process where
-  `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`).
+  `τ = ⊥` keeps it exactly on `{⊥ < τ, S ≤ τ}` (`MeasureTheory.stopIndicator_singleJump`);
+* a product `B (L, ξ 1_{[[S, ∞[[})` with another process `L` is the sum of `B (L_S, ξ) 1_{[[S, ∞[[}`
+  and of the product with the increments `L - L^S` after `S`, and the value `L_S` can be split at an
+  arbitrary `η` (`MeasureTheory.bilin_singleJump_sub_singleJump`).
 
 If `S` is a deterministic time `s`, the path is the indicator function `ξ 1_{[s, ∞)}`
 (`MeasureTheory.singleJump_coe_apply`).
@@ -216,6 +219,24 @@ theorem stopIndicator_singleJump [OrderBot ι] (S τ : Ω → WithTop ι) (ξ : 
     indicator_indicator]
   rfl
 
+/-- The product of a process `L` with a single-jump process, for a bilinear map `B`: up to the
+product at time `S`, it is the product with the increment `L - L^S`. The value `L_S` is split at an
+arbitrary `η`, for example the left value `L_{S-}`; then the subtracted term is the product of the
+jump of `L` at `S` with `ξ`. -/
+theorem bilin_singleJump_sub_singleJump {R E F G : Type*} [CommSemiring R] [AddCommGroup E]
+    [Module R E] [AddCommMonoid F] [Module R F] [AddCommGroup G] [Module R G] [Nonempty ι]
+    (B : E →ₗ[R] F →ₗ[R] G) (L : ι → Ω → E) (S : Ω → WithTop ι) (ξ : Ω → F) (η : Ω → E) (t : ι)
+    (ω : Ω) :
+    B (L t ω) (singleJump S ξ t ω) -
+        singleJump S (fun ω ↦ B (stoppedValue L S ω - η ω) (ξ ω)) t ω =
+      B (L t ω - stoppedProcess L S t ω) (singleJump S ξ t ω) +
+        singleJump S (fun ω ↦ B (η ω) (ξ ω)) t ω := by
+  rcases le_or_gt (S ω) t with h | h
+  · simp only [singleJump_of_le h, stoppedProcess_eq_of_ge h, stoppedValue, map_sub,
+      LinearMap.sub_apply]
+    abel
+  · simp [h]
+
 end Stopping
 
 section Paths
@@ -371,16 +392,15 @@ theorem stronglyAdapted_singleJump {mΩ : MeasurableSpace Ω} [LinearOrder ι] [
 /-- The value at time `t` of a single-jump process at a stopping time `S`, whose size is known at
 time `S`, is already known at time `min S t`. -/
 theorem IsStoppingTime.stronglyMeasurable_singleJump_min_const {mΩ : MeasurableSpace Ω}
-    [LinearOrder ι] [TopologicalSpace E] [TopologicalSpace.PseudoMetrizableSpace E] [Zero E]
-    {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S)
-    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
+    [LinearOrder ι] [TopologicalSpace E] [Zero E] {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι}
+    {ξ : Ω → E} (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (t : ι) :
     StronglyMeasurable[(hS.min_const t).measurableSpace] (singleJump S ξ t) := by
-  borelize E
-  have h1 : StronglyMeasurable[hS.measurableSpace] (singleJump S ξ t) :=
-    singleJump_eq_indicator S ξ t ▸ hξ.indicator (hS.measurableSet_le' t)
-  have h2 : StronglyMeasurable[𝓕 t] (singleJump S ξ t) := stronglyAdapted_singleJump hS hξ t
-  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun A hA ↦ ?_, h1.isSeparable_range⟩
-  rw [hS.measurableSpace_min_const]
-  exact MeasurableSpace.measurableSet_inf.2 ⟨h1.measurable hA, h2.measurable hA⟩
+  have hSt : MeasurableSet[hS.measurableSpace] {ω | S ω ≤ t} := hS.measurableSet_le' t
+  rw [singleJump_eq_indicator]
+  refine (hξ.indicator hSt).stronglyMeasurable_of_measurableSpace_le_on hSt (fun A hA ↦ ?_)
+    fun ω hω ↦ indicator_of_notMem hω ξ
+  refine (hS.measurableSet_min_const_iff _).2 ⟨hA, ?_⟩
+  have h := ((hS.measurableSet _).1 hA).2 t
+  rwa [inter_right_comm, inter_self] at h
 
 end MeasureTheory

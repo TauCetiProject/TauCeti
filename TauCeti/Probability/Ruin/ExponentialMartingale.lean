@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Basic
-public import TauCeti.Probability.Martingale.Product
+public import TauCeti.Probability.Martingale.Product.Basic
 
 /-!
 # The exponential martingale of a random walk

@@ -33,6 +33,8 @@ integration-by-parts arguments:
   compose to an `L^∞` field.
 * `MeasureTheory.MemLp.integrable_bilinear_apply`: more generally, an essentially bounded field of
   continuous bilinear maps applied to an `L^p` function and an `L^q` function is integrable.
+* `MeasureTheory.MemLp.integrable_indicator_bilin`: a continuous bilinear map applied to two
+  functions which are in `L^p` and in `L^q` on a set `A` is integrable on `A`.
 * `MeasureTheory.MemLp.integrable_inner_of_holderConjugate`: Hölder's inequality makes the
   pointwise inner product `⟪h, g⟫` of `h ∈ L^q` and `g ∈ L^{q'}` integrable.
 * `MeasureTheory.MemLp.integrable_inner_apply_mul_inner_apply`: a product `⟪a, A v⟫ ⟪b, B w⟫` of
@@ -181,6 +183,15 @@ theorem integrable_bilinear_apply (hB : MemLp B ⊤ μ) (hf : MemLp f p μ) (hg 
       (p := ⊤) (q := p) (f := B) (g := f) p hB hf
   -- The partial application `x ↦ B x (f x)` is an `L^p` field of linear maps `F →L[𝕜] G`.
   exact hBf.integrable_apply hg
+
+/-- Hölder's inequality on a set `A`, for a continuous bilinear map `B`: if `f 1_A` is in `L^p` and
+`g 1_A` is in `L^q` for Hölder conjugate exponents, then `B (f, g) 1_A` is integrable. The set `A`
+is arbitrary, and nothing is asked of `f` and `g` outside `A`. -/
+theorem integrable_indicator_bilin (B : E →L[𝕜] F →L[𝕜] G) {A : Set α}
+    (hf : MemLp (A.indicator f) p μ) (hg : MemLp (A.indicator g) q μ) :
+    Integrable (A.indicator fun x ↦ B (f x) (g x)) μ := by
+  refine (memLp_one_iff_integrable.1 (B.memLp_of_bilin 1 hf hg)).congr (.of_forall fun x ↦ ?_)
+  by_cases h : x ∈ A <;> simp [h]
 
 end Bilinear
 

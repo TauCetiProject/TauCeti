@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Predictable.StrictPast
 public import TauCeti.Probability.Process.SingleJump.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
 
 /-!
 # When a process with a single jump is a martingale
@@ -45,6 +46,11 @@ and given which `ξ 1_{S < ∞}` is centered
 predecessor of `r` matters when there is one
 (`MeasureTheory.martingale_singleJump_const_iff_of_covBy`): in discrete time, a jump at time `n + 1`
 must be centered given `𝓕_n`.
+
+Multiplying a centered jump `ξ` by a random variable `η` known strictly before `S`, through a
+continuous bilinear map `B`, gives a jump `B (η, ξ)` which is again centered given the strict past.
+If `B (η, ξ) 1_{S < ∞}` is integrable, the process `B (η, ξ) 1_{[[S, ∞[[}` is therefore a martingale
+(`MeasureTheory.martingale_singleJump_bilin`).
 
 ## References
 
@@ -187,6 +193,37 @@ theorem IsStoppingTime.ae_eq_zero_of_eq_bot_of_condExp_eq_zero [OrderBot ι] [Co
   filter_upwards [h, hcond] with ω h1 h2 hω
   have hω' : S ω ≤ (⊥ : ι) := hω.le
   rwa [singleJump_of_le hω', indicator_of_mem (show ω ∈ {ω | S ω ≤ (⊥ : ι)} from hω'), h2] at h1
+
+/-- **Transform of a centered jump.** Let `S` be a stopping time and `ξ` a random variable known at
+time `S`, with `ξ 1_{S < ∞}` integrable and centered given the strict past of `S`. If `η 1_{S < ∞}`
+is known strictly before `S`, then `B (η, ξ) 1_{[[S, ∞[[}` is a martingale, provided its terminal
+value is integrable. For example `η` can be the value at `S` of a predictable process
+(`MeasureTheory.IsStronglyPredictable.stronglyMeasurable_indicator_stoppedValue_left`). -/
+theorem martingale_singleJump_bilin [OrderBot ι] [SigmaFiniteFiltration μ 𝓕] [CompleteSpace E]
+    {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    [CompleteSpace G] {η : Ω → F} (B : F →L[ℝ] E →L[ℝ] G)
+    (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
+    (hη : StronglyMeasurable[𝓕.leftMeasurableSpace S] ({ω | S ω < ⊤}.indicator η))
+    (hξint : Integrable ({ω | S ω < ⊤}.indicator ξ) μ)
+    (hint : Integrable ({ω | S ω < ⊤}.indicator fun ω ↦ B (η ω) (ξ ω)) μ)
+    (hcond : μ[{ω | S ω < ⊤}.indicator ξ | 𝓕.leftMeasurableSpace S] =ᵐ[μ] 0) :
+    Martingale (singleJump S fun ω ↦ B (η ω) (ξ ω)) 𝓕 μ := by
+  have he : (singleJump S fun ω ↦ B (η ω) (ξ ω) : ι → Ω → G) =
+      singleJump S fun ω ↦ B ({ω | S ω < ⊤}.indicator η ω) (ξ ω) :=
+    singleJump_congr fun ω hω ↦ by
+      rw [indicator_of_mem (show ω ∈ {ω | S ω < ⊤} from lt_top_iff_ne_top.2 hω)]
+  have hc := TauCeti.MeasureTheory.condExp_indicator_bilin_eq_zero_of_condExp_eq_zero B
+    hη.aestronglyMeasurable hint hξint hcond
+  have hi : ({ω | S ω < ⊤}.indicator fun ω ↦ B ({ω | S ω < ⊤}.indicator η ω) (ξ ω)) =
+      {ω | S ω < ⊤}.indicator fun ω ↦ B (η ω) (ξ ω) :=
+    indicator_congr fun ω hω ↦ by rw [indicator_of_mem hω]
+  have := sigmaFiniteTrim_mono (μ := μ) hS.leftMeasurableSpace_le_ambient
+    (𝓕.bot_le_leftMeasurableSpace S)
+  rw [he]
+  exact martingale_singleJump_of_condExp_eq_zero hS.leftMeasurableSpace_le_ambient hS
+    (B.continuous₂.comp_stronglyMeasurable ((hη.mono hS.leftMeasurableSpace_le).prodMk hξ))
+    (hi ▸ hint) (fun s A hA ↦ Filtration.measurableSet_leftMeasurableSpace_inter_const_lt hA)
+    (hi ▸ hc)
 
 section Deterministic
 

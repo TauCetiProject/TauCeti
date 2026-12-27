@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.LeftLimProcess
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.MaximalInequality.Lp
-import TauCeti.Probability.Process.Predictable.StoppedLeftLim
 import TauCeti.Probability.Process.Progressive
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
-import TauCeti.Topology.Order.Cadlag
 
 /-!
 # Square-integrable martingales
@@ -259,8 +258,9 @@ theorem ae_iSup_eNorm_lt_top (hX : IsSquareIntegrable X ℱ μ) :
 
 /-- A random variable bounded by the supremum over all times of the norm of a square-integrable
 martingale is in `L²`. -/
-theorem memLp_two_of_eNorm_le {G : Type*} [NormedAddCommGroup G] (hX : IsSquareIntegrable X ℱ μ)
-    {f : Ω → G} (hf : AEStronglyMeasurable f μ) (h : ∀ᵐ ω ∂μ, ‖f ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ) :
+theorem memLp_two_of_eNorm_le {G : Type*} [TopologicalSpace G] [ENorm G]
+    (hX : IsSquareIntegrable X ℱ μ) {f : Ω → G} (hf : AEStronglyMeasurable f μ)
+    (h : ∀ᵐ ω ∂μ, ‖f ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ) :
     MemLp f 2 μ := by
   refine hf.memLp_two_iff_lintegral_enorm_sq_lt_top.2
     ((lintegral_mono_ae ?_).trans_lt hX.lintegral_iSup_eNorm_sq_lt_top)
@@ -280,19 +280,19 @@ theorem memLp_two_indicator_stoppedValue [Nonempty ι] {S : Ω → WithTop ι}
   exact le_iSup (fun t ↦ ‖X t ω‖ₑ) _
 
 /-- The left value of a square-integrable martingale at a stopping time `S`, on `{S < ∞}`, is in
-`L²`. Here `X'` is the process of the left values of `X`, equal to `X` at the initial time. The time
-`S` need not be announced, and may be unbounded. -/
-theorem memLp_two_indicator_stoppedValue_leftLimProcess [OrderBot ι] {X' : ι → Ω → E}
-    {S : Ω → WithTop ι} (hX : IsSquareIntegrable X ℱ μ) (hbot : X' ⊥ = X ⊥)
-    (hX' : ∀ ω s, Tendsto (fun x : Iio s ↦ X x ω) atTop (𝓝 (X' s ω))) (hS : IsStoppingTime ℱ S) :
-    MemLp ({ω | S ω < ⊤}.indicator (stoppedValue X' S)) 2 μ := by
-  have hle (ω : Ω) (s : ι) : ‖X' s ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ := by
-    rcases eq_bot_or_bot_lt s with rfl | hs
-    · exact congrFun hbot ω ▸ le_iSup (fun t ↦ ‖X t ω‖ₑ) ⊥
-    · have : Nonempty (Iio s) := ⟨⟨⊥, hs⟩⟩
-      exact le_of_tendsto (hX' ω s).eNorm (.of_forall fun x ↦ le_iSup (fun t ↦ ‖X t ω‖ₑ) x)
+`L²`. The time `S` need not be announced, and may be unbounded. -/
+theorem memLp_two_indicator_stoppedValue_leftLimProcess [OrderBot ι] {S : Ω → WithTop ι}
+    (hX : IsSquareIntegrable X ℱ μ) (hS : IsStoppingTime ℱ S) :
+    MemLp ({ω | S ω < ⊤}.indicator (stoppedValue (leftLimProcess X) S)) 2 μ := by
+  have hlim (ω : Ω) := (hX.isCadlag ω).tendsto_nhdsLT
+  have hle (ω : Ω) (s : ι) : ‖leftLimProcess X s ω‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ := by
+    by_cases hs : IsMin s
+    · exact leftLimProcess_of_isMin hs X ▸ le_iSup (fun t ↦ ‖X t ω‖ₑ) s
+    · exact leftLimProcess_mem_of_isClosed (A := {x | ‖x‖ₑ ≤ ⨆ t, ‖X t ω‖ₑ})
+        (isClosed_le continuous_eNorm continuous_const) hs (hlim ω s)
+        fun t _ ↦ le_iSup (fun t ↦ ‖X t ω‖ₑ) t
   have hmeas := hX.martingale.stronglyAdapted
-    |>.stronglyMeasurable_indicator_stoppedValue_leftLimProcess hbot hX' S
+    |>.stronglyMeasurable_indicator_stoppedValue_leftLimProcess hlim S
   exact hX.memLp_two_of_eNorm_le (hmeas.mono hS.leftMeasurableSpace_le_ambient).aestronglyMeasurable
     (.of_forall fun ω ↦ (eNorm_indicator_le_eNorm_self _ _).trans (hle ω _))
 

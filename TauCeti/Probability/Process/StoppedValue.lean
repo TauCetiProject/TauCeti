@@ -68,9 +68,8 @@ stopping time is strongly measurable for the σ-algebra of that stopping time
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`), and the process stopped at
 `τ` is known at time `t` from the σ-algebra of `min τ t`
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedProcess_min_const`). Two processes
-which are
-almost everywhere equal at each time have almost everywhere equal values at a random time with
-countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
+which are almost everywhere equal at each time have almost everywhere equal values at a random time
+with countable range (`MeasureTheory.stoppedValue_ae_eq_of_countable_range`).
 
 For a random time with countable time set and measurable level sets, the integral of a stopped
 value over the part of a measurable set `A` where the time is finite is the sum of the integrals

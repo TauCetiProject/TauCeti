@@ -13,7 +13,7 @@ import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.Martingale.Convergence
-import TauCeti.Probability.Martingale.Product
+import TauCeti.Probability.Martingale.Product.Basic
 import TauCeti.Probability.Process.Filtration.Draw
 
 /-!

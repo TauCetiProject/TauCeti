@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Process.Indistinguishable
-public import Mathlib.Probability.Process.Predictable
 public import Mathlib.Topology.Order.Cadlag
+public import TauCeti.Probability.Process.Predictable.StrictPast
 import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Probability.Process.Predictable.Basic
 import TauCeti.Topology.Order.LeftRightLim
@@ -29,7 +29,8 @@ to `t` in the set of times strictly before `t`, whether `t` has a predecessor or
 
 The left-limit process of a strongly adapted process whose paths have left limits is predictable,
 for every second-countable time index. In particular this holds for càdlàg processes, and for every
-adapted process in discrete time.
+adapted process in discrete time. Its value at a random time `τ`, on `{τ < ∞}`, is then known
+strictly before `τ`.
 
 ## Main definitions
 
@@ -46,6 +47,9 @@ adapted process in discrete time.
   `t`.
 * `MeasureTheory.StronglyAdapted.isStronglyPredictable_leftLimProcess`: the left-limit process of a
   strongly adapted process whose paths have left limits is predictable.
+* `MeasureTheory.StronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess`: the
+  value of the left-limit process at a random time `τ`, on `{τ < ∞}`, is strongly measurable for
+  the strict past of `τ`.
 
 ## References
 
@@ -296,6 +300,18 @@ theorem StronglyAdapted.isStronglyPredictable_leftLimProcess_of_isCadlag
     (hX : StronglyAdapted 𝓕 X) (hc : ∀ ω, IsCadlag (X · ω)) :
     IsStronglyPredictable 𝓕 (leftLimProcess X) :=
   hX.isStronglyPredictable_leftLimProcess fun ω ↦ (hc ω).tendsto_nhdsLT
+
+/-- The left value `X_{τ-}` of a strongly adapted process `X` whose paths have left limits, at a
+random time `τ` and on `{τ < ∞}`, is strongly measurable for the strict past of `τ`. The time `τ`
+need not be a stopping time. -/
+theorem StronglyAdapted.stronglyMeasurable_indicator_stoppedValue_leftLimProcess [Zero E]
+    (hX : StronglyAdapted 𝓕 X) (hlim : ∀ ω t, ∃ l, Tendsto (X · ω) (𝓝[<] t) (𝓝 l))
+    (τ : Ω → WithTop ι) :
+    StronglyMeasurable[𝓕.leftMeasurableSpace τ]
+      ({ω | τ ω < ⊤}.indicator (stoppedValue (leftLimProcess X) τ)) := by
+  simp only [lt_top_iff_ne_top]
+  exact (hX.isStronglyPredictable_leftLimProcess hlim)
+    |>.stronglyMeasurable_indicator_stoppedValue_left τ
 
 end Predictable
 
