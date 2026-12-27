@@ -212,13 +212,7 @@ theorem reflectionOfRoot_eq_reflectionOfRoot_iff {β β' : I →₀ ℝ} (hβ : 
       have : (2 : ℝ) • β = (2 * c) • β' := by linear_combination (norm := module) hself
       rw [mul_smul] at this
       exact smul_right_injective _ two_ne_zero this
-    -- both roots have norm one, so `c ^ 2 = 1`
-    have hnorm : c * c = 1 := by
-      have h₁ := cs.geometricForm_self_of_mem_geometricRoots hβ
-      rw [hc] at h₁
-      simpa only [map_smul, LinearMap.smul_apply, smul_eq_mul,
-        cs.geometricForm_self_of_mem_geometricRoots hβ', mul_one] using h₁
-    rcases mul_self_eq_one_iff.mp hnorm with hc₁ | hc₁
+    rcases cs.eq_one_or_eq_neg_one_of_smul_mem_geometricRoots hβ' (hc ▸ hβ) with hc₁ | hc₁
     · exact Or.inl (by rw [hc, hc₁, one_smul])
     · exact Or.inr (by rw [hc, hc₁, neg_one_smul])
   · rintro (rfl | rfl)
@@ -252,6 +246,22 @@ noncomputable def simplePositiveRoot (i : I) : cs.posGeometricRoots :=
 theorem coe_simplePositiveRoot (i : I) :
     (cs.simplePositiveRoot i).val = Finsupp.single i 1 :=
   (rfl)
+
+/-- A combination of positive roots with a nonnegative first coefficient and a positive
+second coefficient differs from a simple root whenever the second root does. -/
+theorem ne_simplePositiveRoot_of_nonneg_pos_combination (i : I)
+    {α β γ : cs.posGeometricRoots} {a b : ℝ} (ha : 0 ≤ a) (hb : 0 < b)
+    (hγ : γ.val = a • α.val + b • β.val) (hβ : β ≠ cs.simplePositiveRoot i) :
+    γ ≠ cs.simplePositiveRoot i := by
+  obtain ⟨hroot, hpos⟩ := cs.mem_posGeometricRoots.mp β.property
+  obtain ⟨j, hji, hj⟩ := cs.exists_ne_pos_of_mem_geometricRoots hroot hpos
+    (fun heq ↦ hβ (Subtype.ext (heq.trans (cs.coe_simplePositiveRoot i).symm)))
+  have hαj := (cs.mem_posGeometricRoots.mp α.property).2.le j
+  have hγj : 0 < γ.val j := by
+    simpa only [hγ, add_apply, smul_apply, smul_eq_mul] using
+      add_pos_of_nonneg_of_pos (mul_nonneg ha hαj) (mul_pos hb hj)
+  intro heq
+  simp [heq, Finsupp.single_eq_of_ne hji] at hγj
 
 /-- **The positive roots correspond bijectively to the reflections** of the Coxeter system,
 the positive root `β` going to its reflection `t_β`. -/
@@ -347,6 +357,14 @@ theorem simpleConjRootEquiv_apply_apply (i : I) (β : cs.posGeometricRoots) :
 theorem simpleConjRootEquiv_symm (i : I) :
     (cs.simpleConjRootEquiv i).symm = cs.simpleConjRootEquiv i :=
   Function.Involutive.symm_eq_self_of_involutive _ (simpleConjRootEquiv_apply_apply i)
+
+/-- The positive-root permutation maps a root to the simple root exactly when it already is
+that simple root. -/
+@[simp]
+theorem simpleConjRootEquiv_eq_simplePositiveRoot_iff (i : I) {β : cs.posGeometricRoots} :
+    cs.simpleConjRootEquiv i β = cs.simplePositiveRoot i ↔ β = cs.simplePositiveRoot i := by
+  rw [← (cs.simpleConjRootEquiv i).eq_symm_apply, simpleConjRootEquiv_symm,
+    simpleConjRootEquiv_simplePositiveRoot]
 
 /-- The permutation on positive roots corresponds to conjugation on reflections. -/
 @[simp]

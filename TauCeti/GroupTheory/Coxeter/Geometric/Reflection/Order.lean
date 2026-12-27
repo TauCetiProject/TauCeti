@@ -64,6 +64,7 @@ private noncomputable def rootHeight : (I →₀ ℝ) →ₗ[ℝ] ℝ :=
 
 private theorem rootHeight_pos (α : cs.posGeometricRoots) : 0 < rootHeight α.val := by
   rw [rootHeight, Finsupp.linearCombination_one_apply]
+  change 0 < α.val.sum (fun _ a ↦ a)
   have hpos := (cs.mem_posGeometricRoots.mp α.property).2
   exact Finsupp.sum_pos (fun i hi ↦ lt_of_le_of_ne (hpos.le i)
     (Finsupp.mem_support_iff.mp hi).symm) hpos.ne'
@@ -76,16 +77,12 @@ private theorem normalizeRoot_injective : Function.Injective (normalizeRoot (cs 
   have hp := (rootHeight_pos α).ne'
   have hα : α.val = (rootHeight α.val * (rootHeight β.val)⁻¹) • β.val := by
     simpa [normalizeRoot, smul_smul, hp] using congrArg (rootHeight α.val • ·) h
-  have hb : M.geometricForm β.val β = 1 :=
-    cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp β.property).1
-  have ha : M.geometricForm α.val α = 1 :=
-    cs.geometricForm_self_of_mem_geometricRoots (cs.mem_posGeometricRoots.mp α.property).1
-  rw [hα] at ha
-  have hs : (rootHeight α.val * (rootHeight β.val)⁻¹) ^ 2 = 1 := by
-    simpa [map_smul, LinearMap.smul_apply, smul_eq_mul, hb, pow_two] using ha
   have hc : 0 < rootHeight α.val * (rootHeight β.val)⁻¹ :=
     mul_pos (rootHeight_pos α) (inv_pos.mpr (rootHeight_pos β))
-  have heq : rootHeight α.val * (rootHeight β.val)⁻¹ = 1 := by nlinarith
+  have heq := (cs.eq_one_or_eq_neg_one_of_smul_mem_geometricRoots
+    (cs.mem_posGeometricRoots.mp β.property).1
+    (hα ▸ (cs.mem_posGeometricRoots.mp α.property).1)).resolve_right
+      (ne_of_gt (neg_one_lt_zero.trans hc))
   exact Subtype.ext (by simpa [heq] using hα)
 
 private theorem normalizeRoot_eq_convexCombination {α β γ : cs.posGeometricRoots} {a b : ℝ}
@@ -135,25 +132,18 @@ theorem exists_isReflectionOrder (cs : CoxeterSystem M W) :
   let : LinearOrder I := linearOrderOfSTO WellOrderingRel
   exact ⟨lexRootOrder, isReflectionOrder_lexRootOrder⟩
 
-private theorem exists_apply_pos_of_ne_simplePositiveRoot (i : I) {β : cs.posGeometricRoots}
-    (hβ : β ≠ cs.simplePositiveRoot i) : ∃ j ≠ i, 0 < β.val j := by
-  obtain ⟨hroot, hpos⟩ := cs.mem_posGeometricRoots.mp β.property
-  by_contra! h
-  have hzero (j : I) (hj : j ≠ i) : β.val j = 0 := le_antisymm (h j hj) (hpos.le j)
-  rcases cs.eq_single_or_eq_neg_single_of_mem_geometricRoots hroot hzero with heq | heq
-  · exact hβ (Subtype.ext (by simpa using heq))
-  · exact (Finsupp.single_nonneg.mpr zero_le_one).not_gt (neg_pos.mp (heq ▸ hpos))
-
 private theorem apply_lt_rootHeight (i : I) (β : cs.posGeometricRoots)
     (hβ : β ≠ cs.simplePositiveRoot i) : β.val i < rootHeight β.val := by
   classical
-  have hnonneg (j : I) : 0 ≤ β.val j := (cs.mem_posGeometricRoots.mp β.property).2.le j
-  obtain ⟨j, hji, hjpos⟩ := exists_apply_pos_of_ne_simplePositiveRoot i hβ
+  obtain ⟨hroot, hpos⟩ := cs.mem_posGeometricRoots.mp β.property
+  obtain ⟨j, hji, hjpos⟩ := cs.exists_ne_pos_of_mem_geometricRoots hroot hpos
+    (fun heq ↦ hβ (Subtype.ext (by simpa using heq)))
   have hmem := Finsupp.mem_support_iff.mpr hjpos.ne'
-  rw [rootHeight, Finsupp.linearCombination_one_apply,
-    Finsupp.sum_of_support_subset _ (Finset.subset_insert i β.val.support) _ (fun _ _ ↦ rfl)]
+  rw [rootHeight, Finsupp.linearCombination_one_apply]
+  change β.val i < β.val.sum (fun _ a ↦ a)
+  rw [Finsupp.sum_of_support_subset _ (Finset.subset_insert i β.val.support) _ (fun _ _ ↦ rfl)]
   exact Finset.single_lt_sum hji (Finset.mem_insert_self _ _)
-    (Finset.mem_insert_of_mem hmem) hjpos (fun k _ _ ↦ hnonneg k)
+    (Finset.mem_insert_of_mem hmem) hjpos (fun k _ _ ↦ hpos.le k)
 
 private theorem normalizeRoot_apply_lt_one {i : I} (β : cs.posGeometricRoots)
     (hβ : β ≠ cs.simplePositiveRoot i) : normalizeRoot β i < 1 := by
@@ -215,28 +205,13 @@ private theorem conjRootOrder_lt_iff (o : LinearOrder cs.posGeometricRoots) (i :
     simp [conjRootKey, @lt_irrefl _ o.toPreorder]
   all_goals simp [conjRootKey, hα, hβ, Bool.lt_iff]
 
-private theorem ne_simplePositiveRoot_of_pos_combination (i : I)
-    {α β γ : cs.posGeometricRoots} {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (hγ : γ.val = a • α.val + b • β.val) (hβ : β ≠ cs.simplePositiveRoot i) :
-    γ ≠ cs.simplePositiveRoot i := by
-  obtain ⟨j, hji, hj⟩ := exists_apply_pos_of_ne_simplePositiveRoot i hβ
-  have hαj := (cs.mem_posGeometricRoots.mp α.property).2.le j
-  have hγj : 0 < γ.val j := by
-    simpa only [hγ, add_apply, smul_apply, smul_eq_mul] using
-      add_pos_of_nonneg_of_pos (mul_nonneg ha.le hαj) (mul_pos hb hj)
-  intro heq
-  simp [heq, Finsupp.single_eq_of_ne hji] at hγj
-
 private theorem simpleConjRootEquiv_lt_simplePositiveRoot_of_ne
     {o : LinearOrder cs.posGeometricRoots} {i : I}
     (hmax : ∀ β, o.le β (cs.simplePositiveRoot i)) {β : cs.posGeometricRoots}
     (hβ : β ≠ cs.simplePositiveRoot i) :
     o.lt (cs.simpleConjRootEquiv i β) (cs.simplePositiveRoot i) := by
-  apply @lt_of_le_of_ne _ o.toPartialOrder _ _ (hmax _)
-  intro heq
-  apply hβ
-  exact (cs.simpleConjRootEquiv i).injective
-    (heq.trans (cs.simpleConjRootEquiv_simplePositiveRoot i).symm)
+  exact @lt_of_le_of_ne _ o.toPartialOrder _ _ (hmax _)
+    (fun heq ↦ hβ ((simpleConjRootEquiv_eq_simplePositiveRoot_iff i).mp heq))
 
 private theorem isReflectionOrder_conjRootOrder
     {o : LinearOrder cs.posGeometricRoots} (ho : cs.IsReflectionOrder o) {i : I}
@@ -245,7 +220,7 @@ private theorem isReflectionOrder_conjRootOrder
   intro α β γ a b hαβ ha hb hγ
   rw [conjRootOrder_lt_iff] at hαβ
   have hβ := hαβ.elim And.right (fun h ↦ h.2.1)
-  have hγne := ne_simplePositiveRoot_of_pos_combination i ha hb hγ hβ
+  have hγne := cs.ne_simplePositiveRoot_of_nonneg_pos_combination i ha.le hb hγ hβ
   have hmap := congrArg (M.geometricReflection i) hγ
   rw [map_add, map_smul, map_smul, ← coe_simpleConjRootEquiv_of_ne i hγne,
     ← coe_simpleConjRootEquiv_of_ne i hβ] at hmap
