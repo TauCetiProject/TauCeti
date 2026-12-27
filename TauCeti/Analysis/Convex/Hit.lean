@@ -47,8 +47,8 @@ theorem IsClosed.exists_isCompact_convex_of_not_convex {E : Type*} [SeminormedAd
   push Not at hn
   obtain ⟨x, hx, y, hy, a, b, ha, hb, hab, hz⟩ := hn
   let v := y - x
-  have hxy : b • v + x = a • x + b • y := by
-    rw [eq_sub_of_add_eq hab, ← AffineMap.lineMap_apply_module, AffineMap.lineMap_apply_module']
+  have hxy : b • v + x = a • x + b • y :=
+    (Convex.combo_eq_smul_sub_add (x := x) (y := y) hab).symm
   obtain ⟨r, hr, hmiss⟩ := nhds_basis_closedBall.mem_iff.mp (hF.isOpen_compl.mem_nhds hz)
   -- Thicken both parts of the segment by the same ball. Their overlap is exactly
   -- the ball of radius r about the missing point.
