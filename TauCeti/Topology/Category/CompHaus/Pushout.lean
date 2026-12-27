@@ -201,8 +201,8 @@ variable (f : C(X, T)) (g : C(Y, T)) (h : ∀ s, f (i s) = g (j s))
   (hT : ∀ t, (∃ x, f x = t) ∨ ∃ y, g y = t)
 
 include hf hg hfg hT in
-/-- The map glued from two injective maps is bijective if their images cover the target and meet only
-in the images of the points of `S`. -/
+/-- The map glued from two injective maps is bijective if their images cover the target and meet
+only in the images of the points of `S`. -/
 private theorem bijective_continuousMapPushoutDesc :
     Function.Bijective (continuousMapPushoutDesc i j f g h) := by
   have hc (s : S) : pushout.inl i j (i s) = pushout.inr i j (j s) :=
