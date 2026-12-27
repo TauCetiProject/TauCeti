@@ -30,7 +30,7 @@ file proves what they share.
 * `TauCeti.IsWickMildSolution P W b κ K β u₀ u`: the random field `u` is a Wick-ordered mild
   solution.
 * `TauCeti.IsWickIntegrand P W κ K`: the properties of the integrand `K` that make solutions
-  linear in their free part and independent of the choice of a version.
+  additive in their free part and independent of the choice of a version.
 
 ## Main results
 
@@ -80,10 +80,11 @@ structure IsWickMildSolution (P : Measure Ω) (W : Lp ℝ 2 μ → Ω → ℝ)
     IsSkorokhodIntegralFun P W b (fun y ω ↦ K (u · ω) z y) S ∧
       ∀ᵐ ω ∂P, u z ω = u₀ z + β * S ω
 
-/-- The structural properties of an integrand `K` on which the general theory of
-`TauCeti.IsWickMildSolution` rests: `K` turns jointly measurable functionals of the noise `W` into
-such functionals, does not see changes of a function on null sets, is homogeneous, and is additive
-on integrable random fields. -/
+/-- The structural properties of an integrand `K` on which the superposition of solutions
+(`TauCeti.IsWickMildSolution.add`) and their independence of a version
+(`TauCeti.IsWickMildSolution.congr_ae`) rest: `K` turns jointly measurable functionals of the noise
+`W` into such functionals, does not see changes of a function on null sets, and is additive on
+integrable random fields. -/
 structure IsWickIntegrand (P : Measure Ω) (W : Lp ℝ 2 μ → Ω → ℝ) (κ : Measure Z)
     (K : (Z → ℝ) → Z → R → ℝ) : Prop where
   /-- The integrand of a jointly measurable field is jointly measurable. -/
@@ -93,8 +94,6 @@ structure IsWickIntegrand (P : Measure Ω) (W : Lp ℝ 2 μ → Ω → ℝ) (κ 
         fun q : R × Ω ↦ K (u · q.2) z q.1
   /-- Almost every integrand depends only on the almost everywhere class of the function. -/
   congr_ae : ∀ᵐ z ∂κ, ∀ ⦃f g : Z → ℝ⦄, f =ᵐ[κ] g → K f z =ᵐ[μ] K g z
-  /-- The integrand is homogeneous. -/
-  const_mul (c : ℝ) (f : Z → ℝ) (z : Z) (y : R) : K (fun z' ↦ c * f z') z y = c * K f z y
   /-- The integrand is additive on integrable random fields. -/
   add ⦃u v : Z → Ω → ℝ⦄ :
     Measurable[Prod.instMeasurableSpace (m₂ := isonormalSigma W)] (Function.uncurry u) →

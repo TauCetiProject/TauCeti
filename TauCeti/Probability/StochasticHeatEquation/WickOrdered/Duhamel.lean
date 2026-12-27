@@ -64,7 +64,6 @@ theorem isWickIntegrand_duhamelIntegrand [Sub X] [MeasurableSub₂ X]
     exact (measurable_duhamelIntegrand hp hu).comp measurable_prodMk_left
   congr_ae := (Measure.ae_prod_restrict_iff measurableSet_Ioc).2 <|
     .of_forall fun _ hz _ _ h ↦ duhamelIntegrand_congr_ae h hz.2
-  const_mul := duhamelIntegrand_const_mul p
   add u v _ _ _ _ := .of_forall fun z ↦ .of_forall fun ω ↦ .of_forall fun q ↦
     duhamelIntegrand_add p (u · ω) (v · ω) z q
 
@@ -85,7 +84,6 @@ theorem isWickIntegrand_duhamelIntegral [SFinite P]
       (by fun_prop)).stronglyMeasurable.integral_prod_right'.measurable
   congr_ae := (Measure.ae_prod_restrict_iff measurableSet_Ioc).2 <|
     .of_forall fun _ hz _ _ h ↦ duhamelIntegral_congr_ae h hz.2
-  const_mul := duhamelIntegral_const_mul p
   add u v _ _ hu hv := by
     filter_upwards [ae_integrable_duhamelIntegrand hp hC hu,
       ae_integrable_duhamelIntegrand hp hC hv] with z hzu hzv
