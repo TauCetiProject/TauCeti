@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Scheme
+public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.CategoryTheory.Comma.Over.Basic
 
 /-!
@@ -36,6 +36,11 @@ variable {k R : Type u} [CommRing k] [CommRing R] [Algebra k R]
 being a morphism over `Spec k`. -/
 abbrev Points :=
   {x : Spec (.of R) ⟶ X // x ≫ f = Spec.algebraMap k R}
+
+/-- An `R`-point of a scheme `X` over `Spec k` is a morphism over `Spec k`. -/
+instance isOver_val [X.Over (Spec (.of k))] (x : Points (R := R) (X ↘ Spec (.of k))) :
+    x.val.IsOver (Spec (.of k)) :=
+  ⟨x.property⟩
 
 variable (R) in
 /-- The `R`-points of a scheme `X` over `Spec k` are the morphisms from `Spec R` to `X` in the

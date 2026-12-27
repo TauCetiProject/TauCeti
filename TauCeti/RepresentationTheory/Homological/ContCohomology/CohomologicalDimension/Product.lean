@@ -17,10 +17,10 @@ import TauCeti.Topology.Algebra.ContinuousMulEquiv
 /-!
 # Cohomological dimension of a product of profinite groups
 
-`TauCeti.cohomologicalDimensionAt_le_add_prod` bounds the dimension of a product by the sum of
-the dimensions of the factors. This is the product step in the rank bound of Scholze,
-*Étale cohomology of diamonds*, Proposition 21.16, p. 127. The theorem concerns arbitrary
-profinite factors and leaves the identification of the tame inertia characters to the application.
+For profinite groups `G` and `H` and any `p : ℕ`, `TauCeti.cohomologicalDimensionAt_prod_le`
+bounds the cohomological dimension at `p` of `G × H` by the sum of those of `G` and `H`.
+This is the product step in the rank bound of Scholze, *Étale cohomology of diamonds*,
+Proposition 21.16, p. 127.
 -/
 
 public section
@@ -33,9 +33,9 @@ variable {G H : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G] [Group H] [TopologicalSpace H]
   [IsTopologicalGroup H] [CompactSpace H] [TotallyDisconnectedSpace H]
 
-/-- The kernel of the first projection is the second factor and the quotient is the first.
-Thus `cd_p (G × H) ≤ cd_p G + cd_p H`. -/
-theorem cohomologicalDimensionAt_le_add_prod (p : ℕ) :
+/-- For profinite groups `G` and `H` and any `p : ℕ`, the inequality
+`cd_p (G × H) ≤ cd_p G + cd_p H` holds in `ℕ∞`. -/
+theorem cohomologicalDimensionAt_prod_le (p : ℕ) :
     cohomologicalDimensionAt.{u} p (G × H) ≤
       cohomologicalDimensionAt.{u} p G + cohomologicalDimensionAt.{u} p H := by
   let f := ContinuousMonoidHom.fst G H

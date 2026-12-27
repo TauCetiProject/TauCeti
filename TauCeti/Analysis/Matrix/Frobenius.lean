@@ -102,7 +102,10 @@ and the inner product together.
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
   norm, over any seminormed ring; `Matrix.norm_trace_mul_le_sqrt_mul_sqrt` is the same inequality
-  with the norms written as square sums, for use together with another norm on matrices.
+  with the norms written as square sums, for use together with another norm on matrices;
+  `Matrix.norm_trace_list_prod_le_prod_frobenius_norm` — the same bound for a product of at least
+  two square matrices; `Matrix.UnitaryGroup.norm_trace_mul_conj_le_frobenius_norm_mul` — the bound
+  `‖tr (A * (U * B * Uᴴ))‖ ≤ ‖A‖ * ‖B‖` for a unitary matrix `U`.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
   monotonicity and entrywise masking contraction of the Frobenius norm.
   (The star-projection and entrywise-masking Frobenius bounds are adapted from
@@ -1038,6 +1041,27 @@ theorem norm_trace_mul_le_sqrt_mul_sqrt {R : Type*} [NonUnitalSeminormedRing R]
     ‖(A * B).trace‖ ≤ √(∑ i, ∑ j, ‖A i j‖ ^ 2) * √(∑ i, ∑ j, ‖B i j‖ ^ 2) := by
   simpa only [← frobenius_norm_sq_eq_sum_norm_sq, Real.sqrt_sq (norm_nonneg _)] using
     norm_trace_mul_le_frobenius_norm_mul A B
+
+/-- The trace of the product of a matrix `A` and a unitary conjugate of a matrix `B` is bounded by
+the product of the Frobenius norms of `A` and `B`. -/
+theorem UnitaryGroup.norm_trace_mul_conj_le_frobenius_norm_mul [DecidableEq n]
+    (U : Matrix.unitaryGroup n 𝕜) (A B : Matrix n n 𝕜) :
+    ‖(A * ((U : Matrix n n 𝕜) * B * (U : Matrix n n 𝕜)ᴴ)).trace‖ ≤ ‖A‖ * ‖B‖ :=
+  (norm_trace_mul_le_frobenius_norm_mul _ _).trans_eq (by rw [UnitaryGroup.frobenius_norm_conj])
+
+/-- The trace of a product of at least two square matrices is bounded by the product of the
+Frobenius norms of the factors, over any seminormed ring. For a single matrix this fails: the real
+`n × n` identity matrix has trace `n` and Frobenius norm `√n`. -/
+theorem norm_trace_list_prod_le_prod_frobenius_norm {R : Type*} [SeminormedRing R] [DecidableEq n]
+    {l : List (Matrix n n R)} (hl : 2 ≤ l.length) : ‖l.prod.trace‖ ≤ (l.map norm).prod := by
+  let : SeminormedRing (Matrix n n R) :=
+    { frobeniusSeminormedAddCommGroup, Matrix.instRing with norm_mul_le := frobenius_norm_mul_le }
+  match l with
+  | [] | [_] => simp at hl
+  | A :: B :: l =>
+    rw [List.prod_cons, List.map_cons, List.prod_cons (a := ‖A‖)]
+    exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans
+      (mul_le_mul_of_nonneg_left (List.norm_prod_le' (List.cons_ne_nil B l)) (norm_nonneg A))
 
 end Matrix
 
