@@ -65,6 +65,7 @@ namespace IsWeilNumber
 variable {K : Type u} [Field K] [NumberField K] {p a : ℕ} [Fact p.Prime] {π : 𝓞 K}
   {Ω : Type*} [NormedField Ω] [NormedAlgebra ℚ_[p] Ω] [IsAlgClosed Ω]
 
+omit [Fact p.Prime] in
 /-- The local invariant of a Weil `p ^ a`-number in an extension `L` of `K` is an integer if `a`
 divides the local degrees `[L_w : K_v]` at the places over `p`. -/
 private theorem exists_natCast_eq_tateInvariant_algebraMap {L : Type*} [Field L] [NumberField L]
@@ -83,9 +84,7 @@ private theorem exists_natCast_eq_tateInvariant_algebraMap {L : Type*} [Field L]
   -- The place `v` of `K` under `w` lies over `p`.
   have hpv : (p : 𝓞 K) ∈ w.asIdeal.under (𝓞 K) := by
     rwa [Ideal.mem_comap, map_natCast]
-  let v : HeightOneSpectrum (𝓞 K) :=
-    ⟨w.asIdeal.under (𝓞 K), inferInstance,
-      fun h ↦ (Fact.out : p.Prime).ne_zero (by simpa [h] using hpv)⟩
+  let v := w.under (𝓞 K)
   have : Finite (𝓞 L ⧸ w.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient w.ne_bot
   obtain ⟨k, hk⟩ := hdvd v hpv w
   rw [HeightOneSpectrum.finrank_adicCompletion] at hk
