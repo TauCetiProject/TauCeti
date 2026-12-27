@@ -53,6 +53,8 @@ of the normalized Haar measure of `G`, pulled back to `G⁰`.
 * `TauCeti.SatoTate.measurableSet_identityComponent`: `G⁰` is a measurable subset of `G`.
 * `TauCeti.SatoTate.haarProb_identityComponent`: the normalized Haar measure of `G⁰` is
   `c` times the pullback of the normalized Haar measure of `G`.
+* `TauCeti.SatoTate.mem_ambientConnectedComponentOfOne_conj_iff`: the identity component of a
+  conjugate `g G g⁻¹` is the conjugate of `G⁰`.
 
 ## References
 
@@ -137,6 +139,22 @@ theorem haarProb_identityComponent :
     Subgroup.range_subtype, smul_smul, ← numComponents_eq_index,
     ENNReal.mul_inv_cancel (by simp) (ENNReal.natCast_ne_top _),
     one_smul]
+
+variable {G} in
+/-- **Identity components of conjugate subgroups.** If the members of `K` are the conjugates
+`g x g⁻¹` of the members `x` of `G`, then the members of the identity component of `K` are the
+conjugates of the members of `G⁰`. -/
+theorem mem_ambientConnectedComponentOfOne_conj_iff {K : ClosedSubgroup (U d)} {g : U d}
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) {x : U d} :
+    x ∈ K.toSubgroup.ambientConnectedComponentOfOne ↔
+      g⁻¹ * x * g ∈ G.toSubgroup.ambientConnectedComponentOfOne := by
+  simp only [Subgroup.mem_ambientConnectedComponentOfOne,
+    ← (conjEquiv g hK).map_connectedComponentOfOne, Subgroup.mem_map]
+  constructor
+  · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
+    exact ⟨y, hy, by simp [mul_assoc]⟩
+  · rintro ⟨y, hy, hyx⟩
+    exact ⟨_, ⟨y, hy, rfl⟩, by simp [hyx, mul_assoc]⟩
 
 end TauCeti.SatoTate
 

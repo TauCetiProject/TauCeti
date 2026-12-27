@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Basic
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.RepresentationTheory.SU2.Basic
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
+public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RankOne
 import TauCeti.LinearAlgebra.Matrix.OfReal
@@ -69,6 +70,8 @@ weight `w` is alternating in odd weight and symmetric in even weight.
 ## Main definitions
 
 * `TauCeti.SatoTate.U`: the unitary group `U(d)`.
+* `TauCeti.SatoTate.conjEquiv`: conjugation by `g ∈ U(d)` as an isomorphism of topological groups
+  between a subgroup of `U(d)` and its conjugate.
 * `TauCeti.SatoTate.symplecticForm`: the symplectic form `Ω_d`.
 * `TauCeti.SatoTate.USp`: the unitary symplectic group `USp(d)`, a subgroup of `U(d)`, and
   `TauCeti.SatoTate.uSpClosed`, the same group as a closed subgroup.
@@ -116,6 +119,30 @@ are the candidate Sato–Tate groups of degree `d`. -/
 abbrev U (d : ℕ) : Type := Matrix.unitaryGroup (Fin d) ℂ
 
 variable {d : ℕ}
+
+/-! ### Conjugate subgroups -/
+
+/-- Conjugation by `g ∈ U(d)` as an isomorphism of topological groups `G ≃ₜ* K` between subgroups
+of `U(d)`, where the members of `K` are the conjugates `g x g⁻¹` of the members `x` of `G`: the
+restriction of the inner automorphism `TauCeti.ContinuousAut.conj g`. It preserves characteristic
+polynomials. -/
+noncomputable def conjEquiv {G K : Subgroup (U d)} (g : U d)
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) : G ≃ₜ* K :=
+  (ContinuousAut.conj g).ofSubgroups G K <| Subgroup.ext fun x ↦
+    Subgroup.mem_map_equiv.trans <| (ContinuousAut.conj_symm_apply g x ▸ hK x).symm
+
+/-- `TauCeti.SatoTate.conjEquiv g hK` acts by `x ↦ g x g⁻¹`. -/
+@[simp]
+theorem coe_conjEquiv_apply {G K : Subgroup (U d)} (g : U d) (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G)
+    (x : G) : (conjEquiv g hK x : U d) = g * x * g⁻¹ := by
+  rw [conjEquiv, ContinuousMulEquiv.coe_ofSubgroups_apply, ContinuousAut.conj_apply]
+
+/-- The inverse of `TauCeti.SatoTate.conjEquiv g hK` acts by `y ↦ g⁻¹ y g`. -/
+@[simp]
+theorem coe_conjEquiv_symm_apply {G K : Subgroup (U d)} (g : U d)
+    (hK : ∀ x, x ∈ K ↔ g⁻¹ * x * g ∈ G) (y : K) :
+    ((conjEquiv g hK).symm y : U d) = g⁻¹ * y * g := by
+  rw [conjEquiv, ContinuousMulEquiv.coe_ofSubgroups_symm_apply, ContinuousAut.conj_symm_apply]
 
 /-! ### The symplectic form -/
 
