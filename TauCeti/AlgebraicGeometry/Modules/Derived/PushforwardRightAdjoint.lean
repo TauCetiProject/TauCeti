@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Bounded
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Coproduct
 import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Amplitude
 import Mathlib.CategoryTheory.Adjunction.Unique
+import TauCeti.CategoryTheory.Triangulated.TStructure.TExact
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Compact
 import TauCeti.AlgebraicGeometry.Modules.Perfect.Generator
 import TauCeti.CategoryTheory.Triangulated.Compact.BrownRepresentability
@@ -164,23 +165,16 @@ theorem exists_pushforwardRightAdjoint_isGE [CompactSpace Y] :
       (f.pushforwardRightAdjoint.obj K).obj.IsGE (c - N) := by
   obtain ⟨N, hN⟩ := f.exists_totalDirectImage_isLE
   refine ⟨N, fun K c hK ↦ ?_⟩
-  -- Maps into `a_f K` from objects with cohomology in degrees `< c - N` vanish: by adjunction they
-  -- are maps from objects with cohomology in degrees `< c` into `K`.
+  have hK' : (DQCoh.tStructure Y).IsGE K c :=
+    (ObjectProperty.tStructure_isGE_iff _ _ _ _).2 hK
   refine (ObjectProperty.tStructure_isGE_iff _ _ _ _).1
-    (((DQCoh.tStructure X).isGE_iff_orthogonal (c - N - 1) (c - N) (by lia) _).2 ?_)
-  intro L a hL
-  rw [ObjectProperty.tStructure_isLE_iff] at hL
-  have : ((DQCoh Y).tStructure TStructure.t).IsLE (f.totalDirectImageDQCoh.obj L) (c - 1) := by
-    rw [ObjectProperty.tStructure_isLE_iff]
-    have := hN L.property (c - N - 1) hL
-    exact TStructure.t.isLE_of_le (f.totalDirectImage.obj L.obj) (c - N - 1 + N) _ (by lia)
-  have : ((DQCoh Y).tStructure TStructure.t).IsGE K c := by
-    rwa [ObjectProperty.tStructure_isGE_iff]
-  apply (f.pushforwardRightAdjointAdjunction.homEquiv L K).symm.injective
-  rw [pushforwardRightAdjointAdjunction_homEquiv_symm_apply,
-    pushforwardRightAdjointAdjunction_homEquiv_symm_apply, Functor.map_zero, zero_comp]
-  exact ((DQCoh Y).tStructure TStructure.t).zero (X := f.totalDirectImageDQCoh.obj L) (Y := K) _
-    (c - 1) c (by lia)
+    ((f.pushforwardRightAdjointAdjunction.forall_isLE_obj_iff_forall_isGE_obj
+      (DQCoh.tStructure X) (DQCoh.tStructure Y)
+      (a := c - N - 1) (b := c - 1) (by lia) (by lia)).1 ?_ K hK')
+  intro L hL
+  rw [ObjectProperty.tStructure_isLE_iff] at hL ⊢
+  have := hN L.property (c - N - 1) hL
+  exact TStructure.t.isLE_of_le (f.totalDirectImage.obj L.obj) (c - N - 1 + N) _ (by lia)
 
 /-- If the target is also quasi-compact, the right adjoint of total direct image sends complexes
 with quasi-coherent cohomology bounded below to complexes with quasi-coherent cohomology bounded

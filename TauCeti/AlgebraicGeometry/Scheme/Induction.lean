@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.Order.SupClosed
 
 /-!
@@ -19,6 +20,10 @@ Only the open under consideration needs to be quasi-separated; the ambient schem
 This form of induction applies to cohomological properties propagated by a Mayer–Vietoris
 sequence. Intersections of affine opens need not be affine, so the proof first handles
 quasi-compact subopens of a single affine open.
+
+`exists_forall_openImmersion_of_isCompact_isQuasiSeparated` carries an index uniformly over
+all presentations of an open as an open subscheme. Its union step is stated on a two-open
+cover of the presenting scheme, so applications need not transport the cover themselves.
 
 ## References
 
@@ -77,5 +82,38 @@ theorem induction_on_isCompact_isQuasiSeparated {X : Scheme.{u}} {P : X.Opens �
         ?_)
   exact hVW _ _ Set.subset_union_left V.isOpen hV
     Set.subset_union_right W.val.isOpen W.property.isCompact
+
+/-- Mayer–Vietoris induction for an indexed property of open immersions into a scheme.
+The index is uniform over all presentations of the chosen open as an open subscheme.
+The union step combines the indices for two opens and their intersection. -/
+theorem exists_forall_openImmersion_of_isCompact_isQuasiSeparated
+    {X : Scheme.{u}} {α : Type*} (U : X.Opens)
+    (P : α → ∀ {T : Scheme.{u}}, (T ⟶ X) → Prop) (combine : α → α → α → α)
+    (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
+    (h_aff : ∀ V, IsAffineOpen V → ∃ a, ∀ {T : Scheme.{u}} (j : T ⟶ X)
+      [IsOpenImmersion j], j.opensRange = V → P a j)
+    (h_sup : ∀ {T : Scheme.{u}} (j : T ⟶ X) [IsOpenImmersion j]
+      (A B : T.Opens), A ⊔ B = ⊤ → ∀ a b c,
+      P a (A.ι ≫ j) → P b (B.ι ≫ j) → P c ((A ⊓ B).ι ≫ j) → P (combine a b c) j) :
+    ∃ a, ∀ {T : Scheme.{u}} (j : T ⟶ X) [IsOpenImmersion j],
+      j.opensRange = U → P a j := by
+  refine Scheme.Opens.induction_on_isCompact_isQuasiSeparated
+    (P := fun V ↦ ∃ a, ∀ {T : Scheme.{u}} (j : T ⟶ X) [IsOpenImmersion j],
+      j.opensRange = V → P a j) U hU hU' h_aff ?_
+  rintro V W - - - ⟨a, ha⟩ ⟨b, hb⟩ ⟨c, hc⟩
+  refine ⟨combine a b c, fun j _ hj ↦ ?_⟩
+  let A := j ⁻¹ᵁ V
+  let B := j ⁻¹ᵁ W
+  have hAB : A ⊔ B = ⊤ := by
+    rw [← j.preimage_sup]
+    exact j.preimage_eq_top_of_opensRange_le hj.le
+  have range_preimage (Z : X.Opens) (hZ : Z ≤ V ⊔ W) :
+      ((j ⁻¹ᵁ Z).ι ≫ j).opensRange = Z :=
+    j.opensRange_preimage_ι_comp_of_le (hZ.trans hj.ge)
+  have e : j ⁻¹ᵁ (V ⊓ W) = A ⊓ B := j.preimage_inf
+  exact h_sup j A B hAB a b c
+    (ha (A.ι ≫ j) (range_preimage V le_sup_left))
+    (hb (B.ι ≫ j) (range_preimage W le_sup_right))
+    (hc ((A ⊓ B).ι ≫ j) (e ▸ range_preimage (V ⊓ W) (inf_le_left.trans le_sup_left)))
 
 end AlgebraicGeometry.Scheme.Opens
