@@ -471,8 +471,8 @@ theorem frobeniusAlgHom_eq_inv_and_sq_ne_four_of_notMem_range_algebraMap
         (b := -t) (c := 1) hns (by simpa [sub_eq_add_neg] using hμ),
       _root_.map_neg, neg_neg, (sq_sub_mul_add_one_eq_zero_iff.mp hμ).2, add_sub_cancel_left]
   refine ⟨hf, fun h ↦ ?_⟩
-  have he := sq_sub_four_eq_sub_inv_sq hμ
-  rw [← _root_.map_pow, h, map_ofNat, sub_self, eq_comm, sq_eq_zero_iff, sub_eq_zero] at he
+  have he : μ = μ⁻¹ :=
+    (sq_eq_four_iff_eq_inv hμ).1 (by rw [← _root_.map_pow, h, map_ofNat])
   exact hns ((pow_card_eq_self_iff_mem_range_algebraMap μ).mp (hf.trans he.symm))
 
 end FiniteField
