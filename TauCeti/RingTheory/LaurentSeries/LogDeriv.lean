@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Derivative
+import TauCeti.RingTheory.LaurentSeries.SimplePole
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Primitive
 
@@ -102,8 +103,7 @@ the coefficients of `u⁻¹ u'` below `X⁻¹` vanish. -/
 theorem coeff_logDeriv_of_lt_neg_one [IsDomain R] (u : R⸨X⸩ˣ) {n : ℤ} (hn : n < -1) :
     ((laurentSeriesDerivation R).logDeriv (.ofMul u)).coeff n = 0 := by
   obtain ⟨v, hv⟩ := exists_logDeriv_eq_single_add u
-  rw [hv, coeff_add, coeff_single_of_ne (by omega), _root_.PowerSeries.coeff_coe]
-  simp [show n < 0 by omega]
+  exact (exists_eq_single_add_ofPowerSeries_iff.1 ⟨_, hv⟩).1 n hn
 
 /-- **The residue of `du / u` is the order of `u`**: over an integral domain, the coefficient of
 `X⁻¹` in the logarithmic derivative of a unit is its order. -/
@@ -127,14 +127,7 @@ theorem _root_.LaurentSeries.coeff_neg_one_derivative_mul_inv {K : Type*} [Field
 theorem exists_logDeriv_eq [Algebra ℚ R] {f : R⸨X⸩} (hf : ∀ n < -1, f.coeff n = 0) {m : ℤ}
     (hm : f.coeff (-1) = m) : ∃ u : R⸨X⸩ˣ, (laurentSeriesDerivation R).logDeriv (.ofMul u) = f := by
   -- Split `f` as `m X⁻¹ + g` with `g` a power series.
-  set g : R⟦X⟧ := PowerSeries.mk fun k ↦ f.coeff k
-  have hfg : f = single (-1) (m : R) + ofPowerSeries ℤ R g := by
-    ext n
-    rw [coeff_add, _root_.PowerSeries.coeff_coe, coeff_single]
-    rcases lt_trichotomy n (-1) with hn | rfl | hn
-    · simp [hn.ne, show n < 0 by omega, hf n hn]
-    · simp [hm]
-    · simp [hn.ne', show ¬n < 0 by omega, g, Int.natAbs_of_nonneg (show 0 ≤ n by omega)]
+  obtain ⟨g, hfg⟩ := exists_eq_single_add_ofPowerSeries_iff.2 ⟨hf, hm⟩
   -- The unit power series `v = exp (∫ g dX)` has `v⁻¹ v' = g`.
   set w : R⟦X⟧ := (exp R).subst (primitive g)
   have hw : constantCoeff w = 1 := constantCoeff_subst_exp (constantCoeff_primitive g)

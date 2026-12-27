@@ -83,7 +83,10 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `2 < p < ∞` (`TauCeti.ConformalSobolev.continuousValue_toW1p`), and it is the continuous
   representative of the value of every element: the first component of its `Lᵖ` jet agrees with
   it almost everywhere (`TauCeti.ConformalSobolev.fst_ae_eq_continuousValue`). So convergence in
-  `W^{1,p}` implies uniform convergence of the continuous representatives. The construction
+  `W^{1,p}` implies uniform convergence of the continuous representatives. If the value of an
+  element agrees almost everywhere with a map continuous on `U`, for instance when the element is
+  the class of the orthonormal jet of that map, the representative is that map at every point of
+  `U` (`TauCeti.ConformalSobolev.eqOn_continuousValue_of_ae_eq`). The construction
   follows that of the cylinder, `TauCeti.CylinderSobolev.continuousValue` and
   `TauCeti.CylinderSobolev.fst_ae_eq_continuousValue`, and the passage to the continuous
   representative is `TauCeti.ae_comp_eq_of_denseRange`. The norm of the embedding is bounded by
@@ -855,6 +858,22 @@ theorem fst_ae_eq_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     (continuousValue p hρ).continuous.eval_const continuous_fst (fun ξ ↦ ?_) x
   filter_upwards [coeFn_jetLp p hρ.isWeight ξ] with z hz
   simp only [coe_toW1p, hz, orthonormalJet_apply, coe_continuousValue_toW1p hρ hp hpt]
+
+/-- **The continuous representative of a map in `W^{1,p}_0`.** For a weight of bounded geometry
+and `2 < p < ∞`, if the value of an element `x` of `W^{1,p}_0(U, V)`, the first component of its
+`Lᵖ` jet, agrees almost everywhere with a map `ξ` continuous on `U`, then the Sobolev embedding
+sends `x` to a function that agrees with `ξ` at every point of `U`. This applies to the class of
+the orthonormal jet of `ξ`, whose first component is `ξ`
+(`TauCeti.ConformalSobolev.orthonormalJet_apply`). -/
+theorem eqOn_continuousValue_of_ae_eq (hρ : HasBoundedGeometry U ρ) (hp : 2 < p)
+    (hpt : p ≠ ∞) {ξ : ℝ × ℝ → V} (hξ : ContinuousOn ξ U) {x : W1p V U ρ p}
+    (hx : ∀ᵐ z ∂areaMeasure U ρ, ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).1 = ξ z) :
+    EqOn (continuousValue p hρ x) ξ U := by
+  refine Measure.eqOn_open_of_ae_eq (μ := volume)
+    (hρ.isWeight.volume_restrict_absolutelyContinuous.ae_le ?_) hρ.isWeight.isOpen
+    (continuousValue p hρ x).continuous.continuousOn hξ
+  filter_upwards [fst_ae_eq_continuousValue hρ hp hpt x, hx] with z h₁ h₂
+  rw [← h₁, h₂]
 
 end Embedding
 

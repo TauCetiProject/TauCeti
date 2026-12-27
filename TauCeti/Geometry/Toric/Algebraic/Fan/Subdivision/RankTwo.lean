@@ -109,12 +109,11 @@ theorem Fan.hull_pair_add_mem_starSubdivisionAlong_cones
     (isPrimitiveGenerator_iff.2
       ⟨(apply_mem_iff_toricRayEquivOfLinearIndependent _ _ hcone ρ (e ρ)).2 rfl,
         b.isPrimitive (e ρ)⟩).eq_primitiveGenerator Φ.lattice (Φ.isToricCone hτ) |>.symm
-  have hsum : ∑ ρ ∈ ToricRay.faceFinset (PointedCone.IsFaceOf.refl τ) (Φ.isToricCone hτ).fg,
-      primitiveGenerator Φ.lattice (Φ.isToricCone hτ) ρ = b 0 + b 1 := by
-    rw [← Fin.sum_univ_two]
-    exact Finset.sum_equiv e (fun ρ ↦ by
-      simp only [ToricRay.mem_faceFinset, Finset.mem_univ, iff_true]
-      exact fun _ hx ↦ ρ.val.isFaceOf.le hx) (fun ρ _ ↦ hgen ρ)
+  have hsum : barycenter Φ.lattice (Φ.isToricCone hτ) = b 0 + b 1 := by
+    have := ToricRay.finite_of_fg (Φ.isToricCone hτ).fg
+    let _ := Fintype.ofFinite (ToricRay τ)
+    rw [barycenter_eq_sum, ← Fin.sum_univ_two]
+    exact Fintype.sum_equiv e _ _ hgen
   have hmem (j : Fin 2) :
       PointedCone.hull ℝ {i (b j), i (b 0 + b 1)} ∈ (Φ.starSubdivisionAlong hΦ hτ).cones := by
     have hcone_j : starSubdivisionCone Φ.lattice
@@ -122,7 +121,9 @@ theorem Fan.hull_pair_add_mem_starSubdivisionAlong_cones
         (Φ.isToricCone hτ) {some (e.symm j), none} =
         PointedCone.hull ℝ {i (b j), i (b 0 + b 1)} := by
       rw [starSubdivisionCone_def, Set.image_pair, starSubdivisionGenerator_some,
-        starSubdivisionGenerator_none, hsum, hgen, Equiv.apply_symm_apply, Set.image_pair]
+        starSubdivisionGenerator_none,
+        ← barycenter_of_isFaceOf Φ.lattice (Φ.isToricCone hτ) (PointedCone.IsFaceOf.refl τ), hsum,
+        hgen, Equiv.apply_symm_apply, Set.image_pair]
     rw [← hcone_j, Fan.mem_starSubdivisionAlong_cones]
     refine Or.inr ⟨τ, hτ, le_rfl, (Fan.mem_starSubdivision_cones _ _ _).2
       ⟨{some (e.symm j), none}, ⟨e.symm (1 - j), (ToricRay.mem_faceFinset _ _).2 (fun _ hx ↦

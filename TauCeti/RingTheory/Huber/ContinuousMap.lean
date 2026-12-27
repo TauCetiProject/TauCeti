@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Huber.Pair.Uniform
+public import TauCeti.RingTheory.Huber.Pair
+public import TauCeti.RingTheory.Huber.Uniform
 public import TauCeti.Topology.ContinuousMap.Algebra
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
@@ -20,6 +21,8 @@ applies to the powers of the profinite group of a completed torsor tower.
 * `IsBounded.continuousMap` and `IsUniform.continuousMap` do not require compactness.
 * `IsTateRing.continuousMap` uses compactness to get an open bounded subring. It does not
   require uniformity.
+* `IsPowerBounded.continuousMap_apply` evaluates a power-bounded map on any source.
+* `isPowerBounded_continuousMap_iff` gives the converse for compact sources and Huber rings.
 * `Pair.mem_continuousMap_plus` tests membership in the plus ring pointwise.
 
 ## References
@@ -50,18 +53,23 @@ theorem IsBounded.continuousMap {M : Type*} [MonoidWithZero M] [TopologicalSpace
   rintro _ ⟨g, hg, f, hf, rfl⟩
   exact hsub fun x hx ↦ hmul (Set.mul_mem_mul (hg hx) (hf x))
 
-/-- The continuous maps into a uniform topological semiring form a uniform semiring.
-Here uniform means the power-bounded elements form a bounded set. The source is arbitrary. -/
-instance IsUniform.continuousMap {R : Type*} [Semiring R] [TopologicalSpace R]
-    [IsTopologicalSemiring R] [IsUniform R] : IsUniform C(X, R) := by
-  refine ⟨(IsUniform.isBounded_setOf_isPowerBounded (A := R)).continuousMap.subset ?_⟩
-  intro f hf x
+/-- Evaluation preserves power-boundedness on any topological space. -/
+theorem IsPowerBounded.continuousMap_apply {R : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] {f : C(X, R)} (hf : IsPowerBounded f) (x : X) :
+    IsPowerBounded (f x) := by
   -- Evaluation has a continuous section by constants.
   refine IsPowerBounded.map (ContinuousMap.continuous_evalRingHom x).continuousAt ?_ hf
   intro V hV
   have hc : Continuous (ContinuousMap.constRingHom X R) := ContinuousMap.continuous_constRingHom
   refine mem_of_superset (hc.continuousAt.preimage_mem_nhds (by simpa using hV)) ?_
   exact fun a ha ↦ ⟨ContinuousMap.constRingHom X R a, ha, by simp⟩
+
+/-- The continuous maps into a uniform topological semiring form a uniform semiring.
+Here uniform means the power-bounded elements form a bounded set. The source is arbitrary. -/
+instance IsUniform.continuousMap {R : Type*} [Semiring R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] [IsUniform R] : IsUniform C(X, R) := by
+  refine ⟨(IsUniform.isBounded_setOf_isPowerBounded (A := R)).continuousMap.subset ?_⟩
+  exact fun _ hf x ↦ IsPowerBounded.continuousMap_apply hf x
 
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
@@ -73,13 +81,17 @@ instance IsTateRing.continuousMap [CompactSpace X] [T2Space X] [IsTateRing A] :
     (IsPseudoUniformizer.map (ContinuousMap.continuous_constRingHom (X := X)) ha)
   exact hb.continuousMap.subset fun _ hf ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hf
 
-/-- A continuous function from a compact space to a Tate ring is power-bounded if each
-of its values is power-bounded. -/
-theorem isPowerBounded_continuousMap [CompactSpace X] [IsTateRing A]
-    {f : C(X, A)} (hf : ∀ x, IsPowerBounded (f x)) : IsPowerBounded f := by
-  obtain ⟨⟨S, ho, hb⟩, -⟩ := isTateRing_iff_exists_isOpen_isBounded.mp ‹IsTateRing A›
+/-- A continuous map from a compact space into a Huber ring is power-bounded if and only
+if each value is power-bounded. -/
+@[simp]
+theorem isPowerBounded_continuousMap_iff [CompactSpace X] [IsHuberRing A]
+    {f : C(X, A)} : IsPowerBounded f ↔ ∀ x, IsPowerBounded (f x) := by
+  refine ⟨fun hf ↦ hf.continuousMap_apply, fun hf ↦ ?_⟩
+  obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
+  let S := P.ringOfDefinition
   let U (x : X) := {y : X | f y - f x ∈ S}
-  have hU (x : X) : IsOpen (U x) := ho.preimage (f.continuous.sub continuous_const)
+  have hU (x : X) : IsOpen (U x) :=
+    P.isOpen_ringOfDefinition.preimage (f.continuous.sub continuous_const)
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hU fun x _ ↦
     Set.mem_iUnion.mpr ⟨x, by simp [U]⟩
   let T := Subring.closure (f '' (t : Set X))
@@ -88,7 +100,7 @@ theorem isPowerBounded_continuousMap [CompactSpace X] [IsTateRing A]
       rintro _ ⟨x, _, rfl⟩
       exact hf x)
   let R := S ⊔ T
-  have hR : IsBounded (R : Set A) := isBounded_sup S T hb hT
+  have hR : IsBounded (R : Set A) := isBounded_sup S T P.isBounded_ringOfDefinition hT
   let D : Subring C(X, A) := ⨅ x, R.comap (FunLike.evalRingHom C(X, A) x)
   have hD : IsBounded (D : Set C(X, A)) :=
     hR.continuousMap.subset fun _ hg ↦ ContinuousMap.mem_iInf_comap_evalRingHom.mp hg
@@ -111,9 +123,10 @@ def Pair.continuousMap [IsTateRing A] (P : Pair A) (X : Type*)
     · have := P.isRingOfIntegralElements.isIntegrallyClosedIn
       exact fun f hf ↦ Subring.mem_iInf.mpr fun x ↦
         Subring.integralClosure_subring_le_iff.mpr (iInf_le _ x) hf
-    · exact fun f hf ↦ mem_powerBoundedSubring.mpr (isPowerBounded_continuousMap fun x ↦
-        mem_powerBoundedSubring.mp (P.isRingOfIntegralElements.le_powerBoundedSubring
-          (ContinuousMap.mem_iInf_comap_evalRingHom.mp hf x)))
+    · exact fun f hf ↦ mem_powerBoundedSubring.mpr
+        (isPowerBounded_continuousMap_iff.mpr fun x ↦
+          mem_powerBoundedSubring.mp (P.isRingOfIntegralElements.le_powerBoundedSubring
+            (ContinuousMap.mem_iInf_comap_evalRingHom.mp hf x)))
 
 /-- Membership in the ring of integral elements is pointwise. -/
 @[simp]
