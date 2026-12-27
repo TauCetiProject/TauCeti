@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.CategoryTheory.Action.Basic
+import TauCeti.GroupTheory.GroupAction.Hom
 
 /-!
 # Smooth `G`-sets
@@ -20,6 +21,7 @@ orbit of a smooth `G`-set is finite.
 
 * `Action.isSmooth G`: the `G`-sets whose stabilizers are open.
 * `Action.SmoothSet G`: the category of smooth `G`-sets.
+* `Action.isSmooth G` is closed under isomorphisms.
 * `Action.isSmooth.finite_orbit`: for compact `G`, orbits in a smooth `G`-set are finite.
 -/
 
@@ -47,6 +49,14 @@ variable {G}
 theorem isSmooth_iff (X : Action (Type u) G) :
     isSmooth G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   Iff.rfl
+
+/-- A `G`-set isomorphic to a smooth `G`-set is smooth. -/
+instance : (isSmooth G).IsClosedUnderIsomorphisms where
+  of_iso {X Y} e hX := (isSmooth_iff Y).2 fun y ↦ by
+    have hinj : Function.Injective e.inv.toMulActionHom := fun a b h ↦
+      ((Action.forget (Type u) G).mapIso e).symm.toEquiv.injective (by simpa using h)
+    rw [← TauCeti.MulAction.stabilizer_eq_of_injective _ hinj fun g ↦ map_smul _ g y]
+    exact (isSmooth_iff X).1 hX _
 
 /-- For compact `G`, orbits in a smooth `G`-set are finite. -/
 theorem isSmooth.finite_orbit [SeparatelyContinuousMul G] [CompactSpace G]

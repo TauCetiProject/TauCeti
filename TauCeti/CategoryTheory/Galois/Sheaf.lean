@@ -9,8 +9,9 @@ public import Mathlib.CategoryTheory.Functor.TypeValuedFlat
 public import Mathlib.CategoryTheory.Sites.JointlySurjective
 public import Mathlib.CategoryTheory.Sites.Point.Category
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
-public import TauCeti.CategoryTheory.Action.Smooth
+public import TauCeti.CategoryTheory.Action.Smooth.Basic
 public import TauCeti.CategoryTheory.Galois.ContAction
+import TauCeti.CategoryTheory.Sites.JointlySurjective
 
 /-!
 # Sheaves on finite continuous `G`-sets
@@ -40,7 +41,7 @@ continuous `G`-set because `G` is compact and stabilizers are open.
 * `ContAction.homPresheaf G`: the presheaf of `G`-maps into a `G`-set.
 * `ContAction.sheafEquiv G`: for compact `G`, sheaves of sets on finite continuous `G`-sets are
   equivalent to smooth `G`-sets (`Action.SmoothSet G`, from
-  `TauCeti.CategoryTheory.Action.Smooth`).
+  `TauCeti.CategoryTheory.Action.Smooth.Basic`).
 * `ContAction.fromSheafFullyFaithful G`: for compact `G`, taking stalks is fully faithful on
   sheaves of sets.
 
@@ -74,34 +75,26 @@ noncomputable abbrev jointlySurjectiveTopology :
 
 variable {G}
 
+private instance isStableUnderBaseChange_comap_fiberFunctor :
+    (Types.jointlySurjectivePrecoverage.comap (fiberFunctor G)).IsStableUnderBaseChange :=
+  isStableUnderBaseChange_comap_jointlySurjectivePrecoverage _ fun _ _ _ ↦
+    (isIso_iff_bijective _).1 inferInstance |>.2
+
 /-- A sieve covers for the jointly surjective topology exactly when its maps are jointly
 surjective on underlying sets. -/
 theorem mem_jointlySurjectiveTopology_iff {S : ContAction FintypeCat.{u} G} {R : Sieve S} :
     R ∈ jointlySurjectiveTopology G S ↔
       ∀ s : (fiberFunctor G).obj S, ∃ (T : ContAction FintypeCat.{u} G) (f : T ⟶ S),
-        R f ∧ s ∈ Set.range ((fiberFunctor G).map f) := by
-  have : (Types.jointlySurjectivePrecoverage.comap (fiberFunctor G)).IsStableUnderBaseChange :=
-    isStableUnderBaseChange_comap_jointlySurjectivePrecoverage _ fun f g _ ↦
-      (isIso_iff_bijective _).1 inferInstance |>.2
-  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
-  refine ⟨fun ⟨R', hR', hle⟩ s ↦ ?_, fun h ↦ ⟨R.arrows, ?_, le_rfl⟩⟩
-  · obtain ⟨T, f, hf, hs⟩ :=
-      (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).1 hR' s
-    exact ⟨T, f, hle _ _ hf, hs⟩
-  · exact (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).2 h
+        R f ∧ s ∈ Set.range ((fiberFunctor G).map f) :=
+  Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff
 
 /-- A family of maps generates a covering sieve for the jointly surjective topology exactly when
 it is jointly surjective on underlying sets. -/
 theorem ofArrows_mem_jointlySurjectiveTopology_iff {S : ContAction FintypeCat.{u} G} {ι : Type*}
     {T : ι → ContAction FintypeCat.{u} G} {f : ∀ i, T i ⟶ S} :
     Sieve.ofArrows T f ∈ jointlySurjectiveTopology G S ↔
-      ∀ s : (fiberFunctor G).obj S, ∃ i, s ∈ Set.range ((fiberFunctor G).map (f i)) := by
-  rw [mem_jointlySurjectiveTopology_iff]
-  refine ⟨fun h s ↦ ?_, fun h s ↦ ?_⟩
-  · obtain ⟨_, _, ⟨_, g, _, ⟨i⟩, rfl⟩, t, rfl⟩ := h s
-    exact ⟨i, (fiberFunctor G).map g t, rfl⟩
-  · obtain ⟨i, t, rfl⟩ := h s
-    exact ⟨_, f i, Sieve.ofArrows_mk _ _ i, t, rfl⟩
+      ∀ s : (fiberFunctor G).obj S, ∃ i, s ∈ Set.range ((fiberFunctor G).map (f i)) :=
+  Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff
 
 variable (G)
 

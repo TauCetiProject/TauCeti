@@ -6,15 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.JointlySurjective
+public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
 
 /-!
-# Joint surjectivity under isomorphic functors to types
+# Joint surjectivity under functors to types
 
 Mathlib's `Types.jointlySurjectivePrecoverage.comap F` declares a family of maps covering when
 it is jointly surjective after applying a functor `F : C ⥤ Type u`
 (`Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff`). This file shows that joint
 surjectivity of a family under `F` depends on `F` only up to natural isomorphism
-(`CategoryTheory.Iso.forall_exists_mem_range_map_iff`).
+(`CategoryTheory.Iso.forall_exists_mem_range_map_iff`). When this precoverage is stable under base
+change, it also describes the covering sieves of the topology that it generates: they are the
+jointly surjective ones
+(`CategoryTheory.Types.mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`), and a family
+generates a covering sieve exactly when it is jointly surjective
+(`CategoryTheory.Types.ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff`).
 -/
 
 public section
@@ -38,3 +44,36 @@ theorem forall_exists_mem_range_map_iff {C : Type*} [Category* C] {F F' : C ⥤ 
   rw [← NatTrans.naturality_apply, ht, Iso.inv_hom_id_app_apply]
 
 end CategoryTheory.Iso
+
+namespace CategoryTheory.Types
+
+open Limits
+
+variable {C : Type*} [Category* C] [HasPullbacks C] {F : C ⥤ Type u}
+  [(jointlySurjectivePrecoverage.comap F).IsStableUnderBaseChange] {X : C}
+
+/-- A sieve covers for the topology of jointly surjective families under `F` exactly when the
+images of its maps under `F` exhaust the target. -/
+theorem mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {S : Sieve X} :
+    S ∈ (jointlySurjectivePrecoverage.comap F).toGrothendieck X ↔
+      ∀ x : F.obj X, ∃ (Y : C) (f : Y ⟶ X), S f ∧ x ∈ Set.range (F.map f) := by
+  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
+  refine ⟨fun ⟨R, hR, hle⟩ x ↦ ?_, fun h ↦
+    ⟨S.arrows, (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).2 h, le_rfl⟩⟩
+  obtain ⟨Y, f, hf, hx⟩ := (Presieve.mem_comap_jointlySurjectivePrecoverage_iff _).1 hR x
+  exact ⟨Y, f, hle _ _ hf, hx⟩
+
+/-- A family of maps generates a covering sieve for the topology of jointly surjective families
+under `F` exactly when it is jointly surjective under `F`. -/
+theorem ofArrows_mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff {ι : Type*}
+    {Y : ι → C} {f : ∀ i, Y i ⟶ X} :
+    Sieve.ofArrows Y f ∈ (jointlySurjectivePrecoverage.comap F).toGrothendieck X ↔
+      ∀ x : F.obj X, ∃ i, x ∈ Set.range (F.map (f i)) := by
+  rw [mem_toGrothendieck_comap_jointlySurjectivePrecoverage_iff]
+  refine forall_congr' fun x ↦ ⟨?_, ?_⟩
+  · rintro ⟨_, _, ⟨_, g, _, ⟨i⟩, rfl⟩, t, rfl⟩
+    exact ⟨i, F.map g t, by simp⟩
+  · rintro ⟨i, hx⟩
+    exact ⟨Y i, f i, Sieve.ofArrows_mk _ _ i, hx⟩
+
+end CategoryTheory.Types
