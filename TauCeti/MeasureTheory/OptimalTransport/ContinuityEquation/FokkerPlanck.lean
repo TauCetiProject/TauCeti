@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.DiffusionTerm
 public import TauCeti.MeasureTheory.OptimalTransport.ContinuityEquation.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Topology.Algebra.Support
@@ -30,10 +29,14 @@ Both equations are understood in the sense of distributions on `(a, b) × E`.
 ## Main results
 
 * `TauCeti.isContinuityEquation_of_fokkerPlanck`: a curve of densities that solves the
-  Fokker–Planck equation solves the continuity equation with every field of the above flux.
+  Fokker–Planck equation solves the continuity equation with every field of the above flux. The
+  data are measurable, `p t • A t` is `C¹` for almost every `t`, and `p`, `p f` and
+  `rowDivergence (p A)` are integrable.
 * `TauCeti.smul_eq_smul_sub_rowDivergence_smul`: the probability-flow field has this flux, also at
-  the zeros of the density.
-* `TauCeti.isContinuityEquation_probabilityFlow`: the first result for the probability-flow field.
+  the zeros of the density, at every point where `p` and `A` are differentiable and near which
+  `p ≥ 0`.
+* `TauCeti.isContinuityEquation_probabilityFlow`: the first result for the probability-flow field,
+  for `p t` and `A t` of class `C¹` for almost every `t`.
 
 ## References
 
@@ -78,44 +81,20 @@ theorem smul_eq_smul_sub_rowDivergence_smul {p : E → ℝ} {A : E → E →L[�
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-/-- At one time, the drift part of the integrands is integrable: `(1, f)` is integrable against the
-finite measure with density `p`. -/
-private theorem integrable_fderiv_apply_mul {p : E → ℝ} {f : E → E} {φ : ℝ × E → ℝ} (t : ℝ)
-    (hp0 : ∀ᵐ x, 0 ≤ p x) (hpm : Measurable p) (hfm : Measurable f)
-    (hmass : ∫⁻ x, ENNReal.ofReal (p x) < ∞) (hf : ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (p x) < ∞)
-    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hφc : HasCompactSupport φ) :
-    Integrable fun x ↦ fderiv ℝ φ (t, x) (1, f x) * p x := by
-  have : IsFiniteMeasure (volume.withDensity fun x ↦ ENNReal.ofReal (p x)) :=
-    isFiniteMeasure_withDensity hmass.ne
-  have hfi : Integrable f (volume.withDensity fun x ↦ ENNReal.ofReal (p x)) := by
-    refine ⟨hfm.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_iff_eNorm, lintegral_withDensity_eq_lintegral_mul _ hpm.ennreal_ofReal
-      hfm.eNorm]
-    simpa only [Pi.mul_apply, mul_comm] using hf
-  have h := integrable_fderiv_apply (hφ.of_le (by simp)) hφc
-    (G := fun x ↦ (t, x)) measurable_prodMk_left.aestronglyMeasurable
-    ((integrable_const (1 : ℝ)).prodMk hfi)
-  rw [integrable_withDensity_iff_integrable_smul' hpm.ennreal_ofReal
-    (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h
-  refine h.congr ?_
-  filter_upwards [hp0] with x hx
-  rw [ENNReal.toReal_ofReal hx, smul_eq_mul, mul_comm]
-
 /-- The case of one time of `isContinuityEquation_of_fokkerPlanck`: at that time the integrands of
-the continuity equation and of the Fokker–Planck equation have the same integral over space. -/
+the continuity equation and of the Fokker–Planck equation have the same integral over space. If the
+drift term is not integrable, both integrals are `0`. -/
 private theorem integral_fderiv_withDensity_eq {p : E → ℝ} {f w : E → E} {A : E → E →L[ℝ] E}
-    {φ : ℝ × E → ℝ} {t : ℝ} (hp0 : ∀ᵐ x, 0 ≤ p x) (hpm : Measurable p) (hfm : Measurable f)
-    (hpA : ContDiff ℝ 1 fun y ↦ p y • A y) (hmass : ∫⁻ x, ENNReal.ofReal (p x) < ∞)
-    (hf : ∫⁻ x, ‖f x‖ₑ * ENNReal.ofReal (p x) < ∞)
+    {φ : ℝ × E → ℝ} {t : ℝ} (hp0 : ∀ᵐ x, 0 ≤ p x) (hpm : Measurable p)
+    (hpA : ContDiff ℝ 1 fun y ↦ p y • A y)
     (hw : ∀ᵐ x, p x • w x = p x • f x - (1 / 2 : ℝ) • rowDivergence (fun y ↦ p y • A y) x)
-    (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hφc : HasCompactSupport φ) :
+    (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ) :
     ∫ x, fderiv ℝ φ (t, x) (1, w x) ∂volume.withDensity (fun x ↦ ENNReal.ofReal (p x)) =
       ∫ x, (fderiv ℝ φ (t, x) (1, f x) +
         1 / 2 * diffusionTerm (A x) (fun y ↦ φ (t, y)) x) * p x := by
   set ψ : E → ℝ := fun y ↦ φ (t, y)
-  have hψ : ContDiff ℝ 2 ψ := (hφ.of_le (by simp)).comp (contDiff_const.prodMk contDiff_id)
+  have hψ : ContDiff ℝ 2 ψ := hφ.comp (contDiff_const.prodMk contDiff_id)
   have hψc : HasCompactSupport ψ := hφc.comp_prodMk_right t
-  have h₁ := integrable_fderiv_apply_mul t hp0 hpm hfm hmass hf hφ hφc
   have h₂ : Integrable fun x ↦ fderiv ℝ ψ x (rowDivergence (fun y ↦ p y • A y) x) :=
     integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.apply ℝ ℝ) hψc
       (continuous_rowDivergence hpA) (hψ.continuous_fderiv two_ne_zero)
@@ -138,14 +117,18 @@ private theorem integral_fderiv_withDensity_eq {p : E → ℝ} {f w : E → E} {
           ext1 <;> simp [hx]
         have h := congrArg (fderiv ℝ φ (t, x)) hsplit
         rw [map_smul, map_sub, map_smul, map_smul,
-          DifferentiableAt.fderiv_apply_zero_mk (hφ.differentiable (by simp) _)] at h
+          DifferentiableAt.fderiv_apply_zero_mk (hφ.differentiable two_ne_zero _)] at h
         simpa only [smul_eq_mul, mul_comm (p x)] using h
     _ = ∫ x, (fderiv ℝ φ (t, x) (1, f x) * p x + 1 / 2 * diffusionTerm (p x • A x) ψ x) := by
-        rw [integral_sub h₁ (h₂.const_mul _), integral_add h₁ (h₃.const_mul _),
-          integral_const_mul, integral_const_mul,
-          integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence (fun _ _ ↦ hpA.contDiffAt) hψ
-            hψc]
-        ring
+        by_cases h₁ : Integrable fun x ↦ fderiv ℝ φ (t, x) (1, f x) * p x
+        · rw [integral_sub h₁ (h₂.const_mul _), integral_add h₁ (h₃.const_mul _),
+            integral_const_mul, integral_const_mul,
+            integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence
+              (fun _ _ ↦ hpA.contDiffAt) hψ hψc]
+          ring
+        · rw [integral_undef fun h ↦ h₁ ?_, integral_undef fun h ↦ h₁ ?_]
+          · exact (h.sub (h₃.const_mul (1 / 2))).congr (.of_forall fun x ↦ by simp)
+          · exact (h.add (h₂.const_mul (1 / 2))).congr (.of_forall fun x ↦ by simp)
     _ = _ := by
         refine integral_congr_ae (.of_forall fun x ↦ ?_)
         simp only [diffusionTerm_smul]
@@ -175,8 +158,6 @@ theorem isContinuityEquation_of_fokkerPlanck (hp0 : ∀ᵐ t, t ∈ Ioo a b → 
   have hpm' (t : ℝ) : Measurable (p t) := hpm.comp measurable_prodMk_left
   have hfm' (t : ℝ) : Measurable (f t) := hfm.comp measurable_prodMk_left
   have hwm' (t : ℝ) : Measurable (w t) := hwm.comp measurable_prodMk_left
-  have hmassm : Measurable fun t ↦ ∫⁻ x, ENNReal.ofReal (p t x) :=
-    hpm.ennreal_ofReal.lintegral_prod_right'
   have hfmassm : Measurable fun t ↦ ∫⁻ x, ‖f t x‖ₑ * ENNReal.ofReal (p t x) :=
     (hfm.eNorm.mul hpm.ennreal_ofReal).lintegral_prod_right'
   refine ⟨measurable_withDensity hpm.ennreal_ofReal, hwm, by simpa using hmass, ?_,
@@ -207,11 +188,8 @@ theorem isContinuityEquation_of_fokkerPlanck (hp0 : ∀ᵐ t, t ∈ Ioo a b → 
           exact ENNReal.add_lt_top.2 ⟨hf, hdiv⟩
   · rw [← hFP φ hφ hφc hφs]
     refine setIntegral_congr_ae measurableSet_Ioo ?_
-    filter_upwards [hw, hp0, hpA, (ae_restrict_iff' measurableSet_Ioo).1 (ae_lt_top hmassm
-      hmass.ne),
-      (ae_restrict_iff' measurableSet_Ioo).1 (ae_lt_top hfmassm hf.ne)] with t h₁ h₀ h₂ h₃ h₄ ht
-    exact integral_fderiv_withDensity_eq (h₀ ht) (hpm' t) (hfm' t) (h₂ ht) (h₃ ht) (h₄ ht)
-      (h₁ ht) hφ hφc
+    filter_upwards [hw, hp0, hpA] with t h₁ h₀ h₂ ht
+    exact integral_fderiv_withDensity_eq (h₀ ht) (hpm' t) (h₂ ht) (h₁ ht) (hφ.of_le (by simp)) hφc
 
 /-- **The continuity equation for the probability-flow field.** Let the measurable nonnegative
 densities `p t` and the measurable drift `f` solve the Fokker–Planck equation with diffusion matrix

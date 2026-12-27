@@ -104,10 +104,9 @@ example (x : Plane) : Δ (fun x : Plane ↦ x 0 * x 1) x = 0 := by
 
 /-- For a density `p` and the isotropic diffusion matrix `g ^ 2 • id` the row divergence of `p A` is
 `g ^ 2 ∇p`. -/
-example {p : Plane → ℝ} (hp : Differentiable ℝ p) (g : ℝ) (x : Plane) :
+example (p : Plane → ℝ) (g : ℝ) (x : Plane) :
     rowDivergence (fun y ↦ p y • g ^ 2 • ContinuousLinearMap.id ℝ Plane) x = g ^ 2 • ∇ p x := by
-  rw [rowDivergence_smul (hp x) (differentiableAt_const _), rowDivergence_const]
-  simp
+  simp only [smul_comm (p _) (g ^ 2), rowDivergence_const_smul, rowDivergence_smul_id]
 
 /-- The covariance of the Gaussian solutions: the two forms of `Σ'` agree for every matrix `A`. -/
 example {n : Type*} [Fintype n] [DecidableEq n] (A C : Matrix n n ℝ) (hC : C.IsSymm)

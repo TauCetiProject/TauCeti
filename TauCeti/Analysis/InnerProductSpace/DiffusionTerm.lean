@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import TauCeti.Analysis.InnerProductSpace.Trace.FDeriv
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
+import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 
 /-!
@@ -23,8 +24,9 @@ generator of a diffusion `dX = f dt + G dB` with `A = G Gᵀ` has the second-ord
 `(1 / 2) * diffusionTerm A ψ`.
 
 Up to a gradient this expression is adjoint to the row divergence `TauCeti.rowDivergence` of an
-operator field, defined in `TauCeti/Analysis/InnerProductSpace/Trace/FDeriv.lean`: for `ψ` with
-compact support, `∫ ∑ⱼ D²ψ(x)(M(x) eⱼ, eⱼ) dx = -∫ Dψ(x)(rowDivergence M x) dx`.
+operator field, defined in `TauCeti/Analysis/InnerProductSpace/Trace/FDeriv.lean`: for a `C²`
+function `ψ` with compact support and an operator field `M` that is `C¹` at every point of
+`tsupport ψ`, `∫ ∑ⱼ D²ψ(x)(M(x) eⱼ, eⱼ) dx = -∫ Dψ(x)(rowDivergence M x) dx`.
 
 ## Main definitions
 
@@ -34,7 +36,8 @@ compact support, `∫ ∑ⱼ D²ψ(x)(M(x) eⱼ, eⱼ) dx = -∫ Dψ(x)(rowDiver
 
 * `TauCeti.diffusionTerm_eq_sum`: the formula in an arbitrary orthonormal basis.
 * `TauCeti.diffusionTerm_smul_id`: for `A = c • id` it is `c Δψ`.
-* `TauCeti.integrable_diffusionTerm`: integrability for `ψ` with compact support.
+* `TauCeti.integrable_diffusionTerm`: integrability of `x ↦ diffusionTerm (M x) ψ x` for a `C²`
+  function `ψ` with compact support and `M` continuous on `tsupport ψ`.
 * `TauCeti.integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence`: the integration by parts.
 -/
 
@@ -81,20 +84,16 @@ theorem diffusionTerm_smul (c : ℝ) (A : E →L[ℝ] E) (ψ : E → ℝ) (x : E
 theorem diffusionTerm_fun_add_right (A : E →L[ℝ] E) {ψ φ : E → ℝ} {x : E}
     (hψ : ContDiffAt ℝ 2 ψ x) (hφ : ContDiffAt ℝ 2 φ x) :
     diffusionTerm A (fun y ↦ ψ y + φ y) x = diffusionTerm A ψ x + diffusionTerm A φ x := by
-  have h : fderiv ℝ (fun y ↦ ψ y + φ y) =ᶠ[𝓝 x] fun y ↦ fderiv ℝ ψ y + fderiv ℝ φ y := by
-    filter_upwards [hψ.eventually (by simp), hφ.eventually (by simp)] with y hψy hφy
-    exact fderiv_fun_add (hψy.differentiableAt two_ne_zero) (hφy.differentiableAt two_ne_zero)
-  have hd {χ : E → ℝ} (hχ : ContDiffAt ℝ 2 χ x) : DifferentiableAt ℝ (fderiv ℝ χ) x :=
-    (hχ.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
-  simp only [diffusionTerm_def, h.fderiv_eq, fderiv_fun_add (hd hψ) (hd hφ),
-    ContinuousLinearMap.add_comp, map_add]
+  have h : fderiv ℝ (fderiv ℝ fun y ↦ ψ y + φ y) x =
+      fderiv ℝ (fderiv ℝ ψ) x + fderiv ℝ (fderiv ℝ φ) x := fderiv_fderiv_add hψ hφ
+  simp only [diffusionTerm_def, h, ContinuousLinearMap.add_comp, map_add]
 
 /-- `diffusionTerm` commutes with a constant factor of the function, for every function. -/
 theorem diffusionTerm_const_smul_right (A : E →L[ℝ] E) (c : ℝ) (ψ : E → ℝ) (x : E) :
     diffusionTerm A (fun y ↦ c • ψ y) x = c * diffusionTerm A ψ x := by
-  have h : fderiv ℝ (fun y ↦ c • ψ y) = c • fderiv ℝ ψ := fderiv_const_smul_field c
-  rw [diffusionTerm_def, h, fderiv_const_smul_field, Pi.smul_apply, ContinuousLinearMap.smul_comp,
-    map_smul, smul_eq_mul, diffusionTerm_def]
+  have h : fderiv ℝ (fderiv ℝ fun y ↦ c • ψ y) x = c • fderiv ℝ (fderiv ℝ ψ) x :=
+    fderiv_fderiv_const_smul c ψ x
+  rw [diffusionTerm_def, h, ContinuousLinearMap.smul_comp, map_smul, smul_eq_mul, diffusionTerm_def]
 
 /-- For the identity matrix `diffusionTerm` is the Laplacian `Δψ`. -/
 @[simp] theorem diffusionTerm_id (ψ : E → ℝ) (x : E) :
@@ -124,8 +123,7 @@ theorem integrable_diffusionTerm [IsFiniteMeasureOnCompacts μ] (hM : Continuous
     exact (traceL.continuous.comp_continuousOn (hc.continuousOn.clm_comp hM)).integrableOn_compact
       hψc.isCompact
   · refine Function.support_subset_iff'.2 fun x hx ↦ ?_
-    simp [diffusionTerm_def,
-      fderiv_of_notMem_tsupport ℝ fun h ↦ hx (tsupport_fderiv_subset ℝ h)]
+    simp [diffusionTerm_def, fderiv_fderiv_of_notMem_tsupport hx]
 
 variable [μ.IsAddHaarMeasure]
 
@@ -141,12 +139,10 @@ private theorem integral_diffusionTerm_eq_of_contDiff (hM : ContDiff ℝ 1 M)
   have hsymm (x v w : E) : fderiv ℝ (fderiv ℝ ψ) x v w = fderiv ℝ (fderiv ℝ ψ) x w v :=
     (hψ.contDiffAt.isSymmSndFDerivAt (by simp)).eq v w
   have hzero (x : E) (hx : x ∉ tsupport ψ) : fderiv ℝ ψ x = 0 := fderiv_of_notMem_tsupport ℝ hx
-  have hzero' (x : E) (hx : x ∉ tsupport ψ) : fderiv ℝ (fderiv ℝ ψ) x = 0 :=
-    fderiv_of_notMem_tsupport ℝ fun h ↦ hx (tsupport_fderiv_subset ℝ h)
   have hint₁ (j) : Integrable (fun x ↦ fderiv ℝ (fderiv ℝ ψ) x (e j) (M x (e j))) μ :=
     integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.apply ℝ ℝ) hψc
       (hMe j).continuous ((hdψ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
-      fun x hx ↦ by simp [hzero' x hx]
+      fun x hx ↦ by simp [fderiv_fderiv_of_notMem_tsupport hx]
   have hint₂ (j) :
       Integrable (fun x ↦ fderiv ℝ ψ x (fderiv ℝ (fun y ↦ M y (e j)) x (e j))) μ :=
     integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.apply ℝ ℝ) hψc
@@ -173,8 +169,7 @@ theorem integral_diffusionTerm_eq_neg_integral_fderiv_rowDivergence
   have h₁ (x : E) : diffusionTerm (F x) ψ x = diffusionTerm (M x) ψ x := by
     by_cases hx : x ∈ tsupport ψ
     · rw [(hFM x hx).eq_of_nhds]
-    · simp [diffusionTerm_def,
-        fderiv_of_notMem_tsupport ℝ fun h ↦ hx (tsupport_fderiv_subset ℝ h)]
+    · simp [diffusionTerm_def, fderiv_fderiv_of_notMem_tsupport hx]
   have h₂ (x : E) : fderiv ℝ ψ x (rowDivergence F x) = fderiv ℝ ψ x (rowDivergence M x) := by
     by_cases hx : x ∈ tsupport ψ
     · rw [rowDivergence_def, rowDivergence_def, (hFM x hx).fderiv_eq]
