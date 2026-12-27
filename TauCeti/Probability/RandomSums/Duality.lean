@@ -8,8 +8,10 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
 # Pairing finite random sums
@@ -18,7 +20,9 @@ Biorthogonal scalar coordinates recover the diagonal pairing of vector and dual-
 tuples. Hölder's inequality bounds this pairing by the two conjugate random moments,
 including the exponents one and infinity. For independent centered coefficients with
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
-law is the conjugate pushforward of the primal law.
+law is the conjugate pushforward of the primal law. In an inner product space the
+conjugate-linear Riesz embedding into the dual exchanges the two laws
+(`MeasureTheory.Measure.lawNorm_toDualMap`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -118,6 +122,19 @@ theorem lawNorm_map_star (x : ι → E) :
     (fun _ : ι ↦ (continuous_star.measurable : Measurable (star : 𝕜 → 𝕜)).aemeasurable)]
   simpa only [Function.comp_def, RCLike.star_def] using
     eLpNorm_map_measure hsum.aestronglyMeasurable hm.aemeasurable
+
+variable (ν) in
+/-- The conjugate-linear Riesz embedding of an inner product space into its dual turns a random
+sum with coefficient law `ν` into a random sum with the conjugate law, at every moment. -/
+@[simp]
+theorem lawNorm_toDualMap {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    (x : ι → H) :
+    lawNorm ν s (fun i ↦ InnerProductSpace.toDualMap 𝕜 H (x i)) = lawNorm (ν.map star) s x := by
+  have hsum (z : ι → 𝕜) : ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i) =
+      InnerProductSpace.toDualMap 𝕜 H (∑ i, conj (z i) • x i) := by
+    simp [LinearIsometry.map_smulₛₗ]
+  rw [lawNorm_map_star ν, lawNorm_def]
+  simp only [hsum, LinearIsometry.eLpNorm_comp]
 
 /-- Centered independent coefficients of second absolute moment one give a dual pairing
 bound with conjugate moments. Conjugation of the coefficient law is required on the dual

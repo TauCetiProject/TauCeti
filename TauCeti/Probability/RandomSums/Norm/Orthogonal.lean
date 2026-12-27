@@ -9,8 +9,10 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
+import TauCeti.MeasureTheory.Integral.Bochner.Star
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -26,7 +28,9 @@ gives the underlying integral identity. A repeated vector spans a single line, s
 same identity holds for repeated vectors in every normed space
 (`MeasureTheory.Measure.lawNorm_two_const`). For a law with second absolute moment one the random
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
-(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
+(`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`). Since the Euclidean norm does not see the
+phases of the coefficients, a centred law with finite second moment and its conjugate pushforward
+give the same random norm at moment two (`MeasureTheory.Measure.lawNorm_map_star_two`).
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
 `L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
 times the scalar law’s `L²` norm (the square root of its second moment).
@@ -92,6 +96,16 @@ theorem lawNorm_two_eq (hν : MemLp id 2 ν) (h0 : ∫ z, z ∂ν = 0) (x : ι �
     hν.eLpNorm_two_eq_ofReal_sqrt_integral, integral_norm_sum_smul_sq hν h0, PiLp.norm_eq_of_L2,
     Real.sqrt_mul (integral_nonneg fun _ ↦ sq_nonneg _), ENNReal.ofReal_mul (Real.sqrt_nonneg _)]
   simp only [id_eq]
+
+/-- At moment two, a random sum in an inner product space has the same random norm for a
+centred coefficient law with finite second moment and for its conjugate pushforward. -/
+theorem lawNorm_map_star_two (h2 : MemLp id 2 ν) (hmean : ∫ z, z ∂ν = 0) (x : ι → H) :
+    lawNorm (ν.map star) 2 x = lawNorm ν 2 x := by
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  rw [lawNorm_two_eq (memLp_id_map_star h2) (by rw [integral_map_star, hmean, map_zero]),
+    lawNorm_two_eq h2 hmean, eLpNorm_map_measure aestronglyMeasurable_id hstar.aemeasurable,
+    Function.id_comp,
+    eLpNorm_congr_norm_ae hstar.aestronglyMeasurable aestronglyMeasurable_id (.of_forall norm_star)]
 
 /-- A repeated vector in any normed space has random norm at moment two equal to the `L²` norm
 `eLpNorm id 2 ν` of the law times the Euclidean norm of the repeated tuple. -/
