@@ -16,8 +16,8 @@ import Mathlib.Probability.Moments.Basic
 import TauCeti.MeasureTheory.Function.Lp.Product
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.Probability.Distributions.Gaussian.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.Tilted
-import TauCeti.Probability.Moments.Basic
 
 /-!
 # The exponential martingale of a Brownian motion
@@ -181,12 +181,8 @@ theorem integrable_exp_mul_eval (hB : IsPreBrownianReal B P) (θ : ℝ) (t : ℝ
 /-- `exp (θ B_t)` has finite moments of every finite order. -/
 theorem memLp_exp_mul_eval (hB : IsPreBrownianReal B P) (θ : ℝ) (t : ℝ≥0) {p : ℝ≥0∞}
     (hp : p ≠ ∞) : MemLp (fun ω ↦ exp (θ * B t ω)) p P := by
-  have := hB.isGaussianProcess.isProbabilityMeasure
-  have hq : 0 < p.toReal + 1 := by positivity
-  have h : MemLp (fun ω ↦ exp (θ * B t ω)) (ENNReal.ofReal (p.toReal + 1)) P :=
-    (TauCeti.memLp_exp_iff_integrable_exp_mul hq).2 (by
-      simpa only [mul_assoc] using hB.integrable_exp_mul_eval ((p.toReal + 1) * θ) t)
-  exact h.mono_exponent ((ENNReal.le_ofReal_iff_toReal_le hp hq.le).2 (by linarith))
+  simpa using memLp_exp_sum_mul_gaussianReal {t} (by simp) (fun s _ ↦ hB.hasLaw_eval s)
+    (fun _ ↦ θ) hp
 
 /-- The exponential moments of Brownian motion: `E[exp (θ B_t)] = exp (θ² t / 2)`. -/
 theorem integral_exp_mul_eval (hB : IsPreBrownianReal B P) (θ : ℝ) (t : ℝ≥0) :

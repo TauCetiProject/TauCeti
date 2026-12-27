@@ -161,10 +161,9 @@ theorem isSquareIntegrable_zero : IsSquareIntegrable N 0 :=
 
 /-- At positive level every constant is square-integrable: `Γ₀(N) \ ℍ` has finite area. -/
 theorem isSquareIntegrable_const [NeZero N] (c : ℂ) : IsSquareIntegrable N fun _ ↦ c := by
-  refine ⟨_, isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo,
-    integrableOn_const ?_⟩
-  rw [volume_dirichletDomain_gamma0PSL twoI_mem_fdo]
-  exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top
+  have hF := isFundamentalDomain_dirichletDomain_gamma0PSL twoI_mem_fdo (N := N)
+  have hΓ : (gamma0PSL N).IsCofinite := gamma0PSL_def N ▸ isCofinite_Gamma0 N
+  exact ⟨_, hF, integrableOn_const (hΓ.volume_ne_top hF)⟩
 
 theorem IsSquareIntegrable.const_smul (hf : IsSquareIntegrable N f) (c : ℂ) :
     IsSquareIntegrable N (c • f) := by

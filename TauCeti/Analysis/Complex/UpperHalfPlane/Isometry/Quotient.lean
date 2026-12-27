@@ -22,8 +22,10 @@ import TauCeti.Topology.Covering.Quotient.Lift
 Every isometry between the metric orbit spaces of discrete torsion-free subgroups
 of `PGL(2, ℝ)` lifts to a projective real isometry of the upper half-plane. The lift
 conjugates the source subgroup onto the target, and any other lift differs by left
-multiplication by an element of the target subgroup. Orientation-reversing classes
-are included, and no compactness or smoothness hypothesis is required.
+multiplication by an element of the target subgroup. A lift can be chosen to carry
+a specified point to any representative of the image of its orbit.
+Orientation-reversing classes are included, and no compactness or smoothness hypothesis
+is required.
 
 Discrete projective subgroups act properly discontinuously because their positive
 determinant part has index at most two and pulls back to a discrete subgroup of
@@ -38,6 +40,12 @@ The covering and deck comparison follows the Apache 2.0 formalization
 revision `87c21bb4fc1850e4008020b21dc35b8d2e913655`; the adapted steps are credited in
 `TauCeti.Topology.Algebra.ConstMulAction.TorsionFree` and
 `TauCeti.Topology.Covering.Quotient.Lift`.
+
+The deck adjustment follows
+`HyperbolicSurfaceModel.exists_originalAnticonformal_isometricLift_fixed` in
+shuxuezhuyi's lean-low-dimensional-topology.
+[Source](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Surfaces/Hyperbolic/OriginalAnticonformalFixedPointLift.lean#L28)
+[Apache License 2.0](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LICENSE)
 -/
 
 public section
@@ -134,3 +142,19 @@ theorem IsometryEquiv.exists_pgl_lift {Γ Δ : Subgroup PGL(2, ℝ)}
       intro z
       rw [mul_smul, hb, ← h, smul_inv_smul]
     exact ⟨⟨_, hd⟩, (inv_mul_cancel_right b a).symm⟩
+
+/-- If a hyperbolic quotient isometry sends the orbit of `x` to the orbit of `y`,
+it has a projective lift sending `x` to `y`. -/
+theorem IsometryEquiv.exists_pgl_lift_smul_eq {Γ Δ : Subgroup PGL(2, ℝ)}
+    [DiscreteTopology Γ] [DiscreteTopology Δ] [IsMulTorsionFree Γ] [IsMulTorsionFree Δ]
+    (e : MulAction.orbitRel.Quotient Γ ℍ ≃ᵢ MulAction.orbitRel.Quotient Δ ℍ)
+    {x y : ℍ} (hxy : e ⟦x⟧ = ⟦y⟧) :
+    ∃ b : PGL(2, ℝ), (∀ z : ℍ, ⟦b • z⟧ = e ⟦z⟧) ∧ b • x = y := by
+  have := ProperlyDiscontinuousSMul.isCancelSMul_of_isMulTorsionFree (G := Δ) (X := ℍ)
+  have hq := isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Δ) (E := ℍ)
+  obtain ⟨a, ha, _, _⟩ := e.exists_pgl_lift
+  obtain ⟨d, hd⟩ := hq.apply_eq_iff_mem_orbit.mp ((ha x).trans hxy).symm
+  refine ⟨(d : PGL(2, ℝ)) * a, ?_, ?_⟩
+  · intro z
+    rw [mul_smul, ← Subgroup.smul_def, hq.map_smul d, ha]
+  · simpa only [mul_smul, Subgroup.smul_def] using hd
