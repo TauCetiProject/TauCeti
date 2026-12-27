@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Basis.RangeSpan
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.RingTheory.Flat.IsBaseChange
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The decent fibre of a semilinear map
@@ -41,7 +40,7 @@ and `b` decent of period `r`, a basis of `V ⊗ ℚ_{p^r}` of eigenvectors of th
 is such a basis, and the result identifies the decent fibre with `V ⊗ ℚ_{p^r}`.
 
 For a pair of Frobenius-equivariant maps, `LinearMap.exact_decentFiberMap_iff` uses
-naturality of scalar extension and faithfully flat descent to test exactness on the fibres.
+faithfully flat descent to test exactness on the fibres.
 
 ## Main definitions
 
@@ -189,15 +188,6 @@ theorem mapsTo_decentFiber (hσπ : σ π = π)
     obtain ⟨k', hk'⟩ := hσK k
     rw [← algebraMap_smul L k y, map_smulₛₗ, ← hk', algebraMap_smul]
     exact Submodule.smul_mem _ k' hy
-
-/-- The scalar extension maps of decent fibres are natural in Frobenius-equivariant maps,
-even at periods for which they are not isomorphisms. -/
-theorem comp_liftBaseChange_decentFiber_subtype (f : N →ₗ[L] N')
-    (hf : ∀ x, f (Φ x) = Φ' (f x)) :
-    f.comp ((Φ.decentFiber K π r).subtype.liftBaseChange L) =
-      ((Φ'.decentFiber K π r).subtype.liftBaseChange L).comp
-        ((decentFiberMap K π r f hf).baseChange L) :=
-  (liftBaseChange_comp_baseChange L (by ext; simp)).symm
 
 /-- **Exactness of the decent fibre.** Over a faithfully flat coefficient extension,
 if scalar extension recovers the three spaces, a pair of Frobenius-equivariant maps is
