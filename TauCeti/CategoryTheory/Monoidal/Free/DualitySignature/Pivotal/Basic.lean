@@ -183,22 +183,52 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] [RigidCategory D]
   [PivotalCategory D] (fo : S.Obj → D)
   (fc : ∀ g : S.Coupon, RigidObject.eval fo (S.src g) ⟶ RigidObject.eval fo (S.tgt g))
 
-private noncomputable def interpretCoupon : (g : S.withPivotalCoupons.Coupon) →
+/-- The canonical interpretation of the enlarged signature: original coupons are sent to `fc`,
+and the adjoined coupons to the components of the target's pivotal isomorphism and its inverse. -/
+noncomputable def interpretCoupon : (g : S.withPivotalCoupons.Coupon) →
     RigidObject.eval fo (S.withPivotalCoupons.src g) ⟶
       RigidObject.eval fo (S.withPivotalCoupons.tgt g)
   | .inl g => fc g
   | .inr (.inl X) => (pivotalIsoApp (RigidObject.eval fo X)).hom
   | .inr (.inr X) => (pivotalIsoApp (RigidObject.eval fo X)).inv
 
+/-- An original coupon is interpreted by its assigned morphism. -/
+@[simp]
+theorem interpretCoupon_inl (g : S.Coupon) : interpretCoupon fo fc (.inl g) = fc g :=
+  (rfl)
+
+/-- A forward pivotal coupon is interpreted by the target's pivotal isomorphism. -/
+@[simp]
+theorem interpretCoupon_inr_inl (X : RigidObject S.Obj) :
+    interpretCoupon fo fc (.inr (.inl X)) = (pivotalIsoApp (RigidObject.eval fo X)).hom :=
+  (rfl)
+
+/-- An inverse pivotal coupon is interpreted by the inverse of the target's pivotal
+isomorphism. -/
+@[simp]
+theorem interpretCoupon_inr_inr (X : RigidObject S.Obj) :
+    interpretCoupon fo fc (.inr (.inr X)) = (pivotalIsoApp (RigidObject.eval fo X)).inv :=
+  (rfl)
+
 private noncomputable abbrev rigidLift : S.withPivotalCoupons.FreeRigid ⥤ D :=
   FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)
 
-private theorem rigidLift_map_homCoupon (X : S.withPivotalCoupons.FreeRigid) :
-    (rigidLift fo fc).map (homCoupon X) = (pivotalIsoApp ((rigidLift fo fc).obj X)).hom :=
+/-- The canonical free rigid interpretation sends a forward pivotal coupon to the target's pivotal
+isomorphism. -/
+@[simp]
+theorem freeRigid_lift_map_homCoupon (X : S.withPivotalCoupons.FreeRigid) :
+    (FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)).map (homCoupon X) =
+      (pivotalIsoApp
+        ((FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)).obj X)).hom :=
   FreeRigid.lift_map_coupon ..
 
-private theorem rigidLift_map_invCoupon (X : S.withPivotalCoupons.FreeRigid) :
-    (rigidLift fo fc).map (invCoupon X) = (pivotalIsoApp ((rigidLift fo fc).obj X)).inv :=
+/-- The canonical free rigid interpretation sends an inverse pivotal coupon to the inverse of the
+target's pivotal isomorphism. -/
+@[simp]
+theorem freeRigid_lift_map_invCoupon (X : S.withPivotalCoupons.FreeRigid) :
+    (FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)).map (invCoupon X) =
+      (pivotalIsoApp
+        ((FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)).obj X)).inv :=
   FreeRigid.lift_map_coupon ..
 
 private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRigid) :
@@ -222,14 +252,14 @@ private theorem rigidLift_map_tensor_relation (X Y : S.withPivotalCoupons.FreeRi
       ((congrArg₂ (· ≫ ·) (MonoidalCategory.id_tensorHom_id _ _)
         (congrArg (_ ≫ ·) ((doubleRightDualFunctor D).map_id _))).trans
         ((Category.id_comp _).trans (Category.comp_id _))))
-  refine (rigidLift_map_homCoupon fo fc _).trans
+  refine (freeRigid_lift_map_homCoupon fo fc _).trans
     ((pivotalIsoApp_tensor_hom _ _).trans ?_)
   refine Eq.trans ?_ (F.map_comp (homCoupon X ⊗ₘ homCoupon Y)
     (μ (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid) X Y)).symm
   have hTensor := FreeRigid.lift_map_tensorHom (S := S.withPivotalCoupons) fo
     (interpretCoupon fo fc) (homCoupon X) (homCoupon Y)
-  have hCoupons := congrArg₂ (· ⊗ₘ ·) (rigidLift_map_homCoupon fo fc X)
-    (rigidLift_map_homCoupon fo fc Y)
+  have hCoupons := congrArg₂ (· ⊗ₘ ·) (freeRigid_lift_map_homCoupon fo fc X)
+    (freeRigid_lift_map_homCoupon fo fc Y)
   exact congrArg₂ (· ≫ ·) (hTensor.trans hCoupons).symm hm.symm
 
 private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
@@ -238,12 +268,12 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
   cases h with
   | hom_inv X =>
     have h := congrArg₂ (· ≫ ·)
-      (rigidLift_map_homCoupon fo fc X) (rigidLift_map_invCoupon fo fc X)
+      (freeRigid_lift_map_homCoupon fo fc X) (freeRigid_lift_map_invCoupon fo fc X)
     exact ((rigidLift fo fc).map_comp _ _).trans
       (h.trans ((pivotalIsoApp _).hom_inv_id.trans ((rigidLift fo fc).map_id _).symm))
   | inv_hom X =>
     have h := congrArg₂ (· ≫ ·)
-      (rigidLift_map_invCoupon fo fc X) (rigidLift_map_homCoupon fo fc X)
+      (freeRigid_lift_map_invCoupon fo fc X) (freeRigid_lift_map_homCoupon fo fc X)
     have hid := (rigidLift fo fc).map_id ((Xᘁ : S.withPivotalCoupons.FreeRigid)ᘁ)
     exact ((rigidLift fo fc).map_comp _ _).trans
       (h.trans ((pivotalIsoApp _).inv_hom_id.trans hid.symm))
@@ -254,7 +284,7 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     have hm : F.map (fᘁᘁ) = (F.map f)ᘁᘁ :=
       (Category.comp_id _).symm.trans (hn.trans (Category.id_comp _))
     refine (F.map_comp _ _).trans (Eq.trans ?_ (F.map_comp _ _).symm)
-    rw [rigidLift_map_homCoupon, rigidLift_map_homCoupon]
+    rw [freeRigid_lift_map_homCoupon, freeRigid_lift_map_homCoupon]
     exact (pivotalIsoApp_hom_naturality (F.map f)).trans
       (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·) hm.symm)
   | unit =>
@@ -265,7 +295,7 @@ private theorem rigidLift_map_relations {X Y : S.withPivotalCoupons.FreeRigid}
     change 𝟙 (𝟙_ D) ≫ F.map (ε (doubleRightDualFunctor S.withPivotalCoupons.FreeRigid)) ≫
       𝟙 _ = ε (doubleRightDualFunctor D) ≫
       (doubleRightDualFunctor D).map (𝟙 (𝟙_ D)) at hu
-    refine (rigidLift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans ?_)
+    refine (freeRigid_lift_map_homCoupon fo fc _).trans (pivotalIsoApp_unit_hom.trans ?_)
     exact (Category.comp_id _).symm.trans
       ((congrArg (_ ≫ ·) ((doubleRightDualFunctor D).map_id _).symm).trans
         (hu.symm.trans ((Category.id_comp _).trans (Category.comp_id _))))
@@ -358,19 +388,30 @@ theorem lift_mapLeftDualIso (X : S.FreePivotal) :
   unfold lift
   exact PresentedRigid.lift_mapLeftDualIso ..
 
+/-- On the class of a morphism of the enlarged free rigid category, the extension is the free rigid
+interpretation with coupon images `interpretCoupon fo fc`, up to the transports of `lift_obj`. -/
+@[simp]
+theorem lift_map {X Y : S.withPivotalCoupons.FreeRigid} (f : X ⟶ Y) :
+    (lift fo fc).map (quotientFunctor.map f) =
+      eqToHom ((lift_obj fo fc X).trans
+        (FreeRigid.lift_obj (S := S.withPivotalCoupons) fo (interpretCoupon fo fc) X).symm) ≫
+        (FreeRigid.lift (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)).map f ≫
+          eqToHom ((FreeRigid.lift_obj (S := S.withPivotalCoupons) fo
+            (interpretCoupon fo fc) Y).trans (lift_obj fo fc Y).symm) :=
+  (PresentedRigid.lift_map (R := Relations (S := S)) fo (interpretCoupon fo fc)
+    (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) f).trans
+    ((Category.id_comp _).symm.trans (congrArg (𝟙 _ ≫ ·) (Category.comp_id _).symm))
+
 /-- The extension takes the original coupon to its assigned morphism. -/
 @[simp]
 theorem lift_map_coupon (g : S.Coupon) :
     (lift fo fc).map (coupon g) =
       eqToHom (lift_obj fo fc ⟨S.src g⟩) ≫ fc g ≫
-        eqToHom (lift_obj fo fc ⟨S.tgt g⟩).symm := by
-  have h := PresentedRigid.lift_map (R := Relations (S := S)) fo (interpretCoupon fo fc)
-    (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h)
-    (FreeRigid.coupon (S := S.withPivotalCoupons) (Sum.inl g))
-  have hc := FreeRigid.lift_map_coupon (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)
-    (Sum.inl g)
-  exact (h.trans hc).trans
-    ((Category.id_comp _).symm.trans (congrArg (𝟙 _ ≫ ·) (Category.comp_id _).symm))
+        eqToHom (lift_obj fo fc ⟨S.tgt g⟩).symm :=
+  (lift_map fo fc (FreeRigid.coupon (S := S.withPivotalCoupons) (Sum.inl g))).trans
+    (congrArg (fun k ↦ eqToHom _ ≫ k ≫ eqToHom _)
+      (FreeRigid.lift_map_coupon (S := S.withPivotalCoupons) fo (interpretCoupon fo fc)
+        (Sum.inl g)))
 
 /-- The extension sends the adjoined pivotal isomorphism to the target's pivotal isomorphism
 along the bidual comparison. -/
@@ -389,7 +430,7 @@ instance : (lift fo fc).IsPivotal := by
   rw [← quotientFunctor_map_homCoupon]
   have hm := PresentedRigid.lift_map (R := Relations (S := S)) fo (interpretCoupon fo fc)
     (fun _ _ _ _ h ↦ rigidLift_map_relations fo fc h) (homCoupon X)
-  exact (congrArg₂ (· ≫ ·) (hm.trans (rigidLift_map_homCoupon fo fc X)) hc).trans
+  exact (congrArg₂ (· ≫ ·) (hm.trans (freeRigid_lift_map_homCoupon fo fc X)) hc).trans
     (Category.comp_id _)
 
 end Lift
