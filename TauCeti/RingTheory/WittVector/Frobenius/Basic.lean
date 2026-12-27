@@ -35,7 +35,8 @@ all fixed by the `p`-power map, and it is injective exactly when `R` is reduced.
 merely has surjective Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the
 kernel of the zeroth Witt coordinate is `p 𝕎 R`. When `R` is perfect, `φ⁻¹` sends `[r]` to
 `[r ^ (1 / p)]`, so it carries `(p, [ϖ])` into its radical and is continuous for the
-`(p, [ϖ])`-adic topology too. For a perfect ring of integers `𝒪_F` this gives the continuity of
+`I`-adic topology whenever `p ∈ I` (and in particular the `(p, [ϖ])`-adic topology). For a
+perfect ring of integers `𝒪_F` this gives the continuity of
 Frobenius and its inverse on `A_inf = W(𝒪_F)`, which lets
 Frobenius act on its adic spectrum. Also for perfect `R`, the Verschiebung is `V = p φ⁻¹`; with
 the Frobenius lift property, this is what makes `𝕎 R`, with the ideal `V (𝕎 R) = p 𝕎 R` and the
@@ -458,18 +459,13 @@ variable {p : ℕ} [hp : Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
   [TopologicalSpace (WittVector p R)] {ϖ : R}
 
 omit [CharP R p] in
-/-- The Witt-vector Frobenius is continuous for the `(p, [ϖ])`-adic topology: it fixes `p` and
-sends `[ϖ]` to `[ϖ] ^ p`, so it carries the ideal `(p, [ϖ])` into itself. -/
-theorem continuous_frobenius
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) :
+/-- The Witt-vector Frobenius is continuous for the `I`-adic topology whenever `p ∈ I`: for every
+`x ∈ I`, `φ x ∈ (p, x) ⊆ I`, so `φ` carries `I` into itself. -/
+theorem continuous_frobenius {I : Ideal (WittVector p R)} (hI : IsAdic I)
+    (hpI : (p : WittVector p R) ∈ I) :
     Continuous (frobenius : WittVector p R →+* WittVector p R) := by
-  refine IsAdic.continuous_of_map_le_radical hI hI (Submodule.fg_span (by simp)) (le_trans ?_
-    Ideal.le_radical)
-  rw [Ideal.map_le_iff_le_comap, Ideal.span_le, Set.insert_subset_iff,
-    Set.singleton_subset_iff]
-  refine ⟨?_, ?_⟩
-  · simpa using Ideal.subset_span (by simp)
-  · simpa using Ideal.pow_mem_of_mem _ (Ideal.subset_span (by simp)) p hp.out.pos
+  refine IsAdic.continuous_of_map_le hI hI (Ideal.map_le_iff_le_comap.mpr fun x hx ↦ ?_)
+  exact Ideal.span_le.mpr (Set.pair_subset hpI hx) (frobenius_mem_span_natCast_self x)
 
 /-- For a perfect ring of characteristic `p`, the inverse of the Witt-vector Frobenius is
 continuous for the `(p, [ϖ])`-adic topology: it fixes `p` and sends `[ϖ]` to a `p`-th root

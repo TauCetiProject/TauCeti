@@ -181,14 +181,14 @@ theorem exists_pow_vlt_of_mem_spaY
       (IsAdic.isTopologicallyNilpotent_of_mem hI (Ideal.subset_span (by simp)))
       fun h ↦ hϖ (Ideal.IsPrime.mem_of_pow_mem inferInstance a h)⟩
 
-/-- **Frobenius preserves `𝒴`**: pulling a point of `𝒴` back along the Witt-vector Frobenius gives
-a point of `𝒴`, for the `(p, [ϖ])`-adic topology. -/
+/-- **Frobenius preserves `𝒴`**: pulling a point of `𝒴` back along a continuous Witt-vector
+Frobenius gives a point of `𝒴`. -/
 theorem comap_frobenius_mem_spaY
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+    (hφ : Continuous (frobenius : WittVector p R →+* WittVector p R))
     {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) : comap frobenius v ∈ spaY p ϖ := by
   rw [mem_spaY_iff] at hv ⊢
-  exact ⟨comap_mem_spa (TauCeti.WittVector.continuous_frobenius hI)
-    (fun _ _ ↦ Subring.mem_top _) hv.1, (notMem_supp_comap_frobenius_iff v).mpr hv.2⟩
+  exact ⟨comap_mem_spa hφ (fun _ _ ↦ Subring.mem_top _) hv.1,
+    (notMem_supp_comap_frobenius_iff v).mpr hv.2⟩
 
 section CharP
 
@@ -200,7 +200,8 @@ along the Witt-vector Frobenius does, so the group `φ^ℤ` acts on `𝒴`. -/
 theorem comap_frobenius_mem_spaY_iff [PerfectRing R p]
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     (v : Spv (WittVector p R)) : comap frobenius v ∈ spaY p ϖ ↔ v ∈ spaY p ϖ := by
-  refine ⟨fun h ↦ ?_, comap_frobenius_mem_spaY hI⟩
+  refine ⟨fun h ↦ ?_, comap_frobenius_mem_spaY
+    (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp)))⟩
   -- `v` is the pullback of `comap φ v` along the continuous inverse `φ⁻¹`
   have hcomp : (frobenius : WittVector p R →+* WittVector p R).comp
       ((frobeniusEquiv p R).symm : WittVector p R →+* WittVector p R) = RingHom.id _ :=

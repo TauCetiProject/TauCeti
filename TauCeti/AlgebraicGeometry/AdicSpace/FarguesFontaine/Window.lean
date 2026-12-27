@@ -500,22 +500,22 @@ private theorem zpow_add_one_div (n : ℤ) : (p : ℚ≥0) ^ (n + 1) / p = (p : 
 /-- **Frobenius shifts the `U` windows**: pulling a point of `U_n` back along Frobenius gives a
 point of `U_(n+1)`. -/
 theorem comap_frobenius_mem_windowU
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+    (hφ : Continuous (frobenius : WittVector p R →+* WittVector p R))
     {v : Spv (WittVector p R)} {n : ℤ} (hv : v ∈ windowU p ϖ n) :
     comap frobenius v ∈ windowU p ϖ (n + 1) := by
   obtain ⟨hY, hl, hu⟩ := hv
-  refine ⟨comap_frobenius_mem_spaY hI hY, ?_, ?_⟩
+  refine ⟨comap_frobenius_mem_spaY hφ hY, ?_, ?_⟩
   · rwa [isRadiusLowerBound_comap_frobenius_iff, zpow_add_one_div]
   · rwa [isRadiusUpperBound_comap_frobenius_iff, mul_div_assoc, zpow_add_one_div]
 
 /-- **Frobenius shifts the `V` windows**: pulling a point of `V_n` back along Frobenius gives a
 point of `V_(n+1)`. -/
 theorem comap_frobenius_mem_windowV
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
+    (hφ : Continuous (frobenius : WittVector p R →+* WittVector p R))
     {v : Spv (WittVector p R)} {n : ℤ} (hv : v ∈ windowV p ϖ n) :
     comap frobenius v ∈ windowV p ϖ (n + 1) := by
   obtain ⟨hY, hl, hu⟩ := hv
-  refine ⟨comap_frobenius_mem_spaY hI hY, ?_, ?_⟩
+  refine ⟨comap_frobenius_mem_spaY hφ hY, ?_, ?_⟩
   · rwa [isRadiusLowerBound_comap_frobenius_iff, mul_div_assoc, zpow_add_one_div]
   · rwa [isRadiusUpperBound_comap_frobenius_iff, zpow_add_one_div]
 
@@ -541,39 +541,41 @@ theorem comap_frobenius_mem_windowV_iff [CharP R p] [PerfectRing R p]
 
 /-- Iterating Frobenius `k` times carries `U_n` into `U_(n+k)`. -/
 theorem mapsTo_iterate_comap_frobenius_windowU
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) (k : ℕ) :
+    (hφ : Continuous (frobenius : WittVector p R →+* WittVector p R)) (n : ℤ) (k : ℕ) :
     Set.MapsTo (comap frobenius)^[k] (windowU p ϖ n) (windowU p ϖ (n + k)) := by
   induction k with
   | zero => simpa using Set.mapsTo_id _
   | succ k ih =>
     intro v hv
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
-    exact comap_frobenius_mem_windowU hI (ih hv)
+    exact comap_frobenius_mem_windowU hφ (ih hv)
 
 /-- Iterating Frobenius `k` times carries `V_n` into `V_(n+k)`. -/
 theorem mapsTo_iterate_comap_frobenius_windowV
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) (k : ℕ) :
+    (hφ : Continuous (frobenius : WittVector p R →+* WittVector p R)) (n : ℤ) (k : ℕ) :
     Set.MapsTo (comap frobenius)^[k] (windowV p ϖ n) (windowV p ϖ (n + k)) := by
   induction k with
   | zero => simpa using Set.mapsTo_id _
   | succ k ih =>
     intro v hv
     rw [Function.iterate_succ_apply', Nat.cast_succ, ← add_assoc]
-    exact comap_frobenius_mem_windowV hI (ih hv)
+    exact comap_frobenius_mem_windowV hφ (ih hv)
 
 /-- **The `U` windows are wandering**: a nontrivial Frobenius iterate moves `U_n` off itself. -/
 theorem disjoint_image_iterate_comap_frobenius_windowU
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) {k : ℕ}
     (hk : k ≠ 0) : Disjoint ((comap frobenius)^[k] '' windowU p ϖ n) (windowU p ϖ n) :=
   (disjoint_windowU hI (by omega)).mono_left
-    (mapsTo_iterate_comap_frobenius_windowU hI n k).image_subset
+    (mapsTo_iterate_comap_frobenius_windowU
+      (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp))) n k).image_subset
 
 /-- **The `V` windows are wandering**: a nontrivial Frobenius iterate moves `V_n` off itself. -/
 theorem disjoint_image_iterate_comap_frobenius_windowV
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ})) (n : ℤ) {k : ℕ}
     (hk : k ≠ 0) : Disjoint ((comap frobenius)^[k] '' windowV p ϖ n) (windowV p ϖ n) :=
   (disjoint_windowV hI (by omega)).mono_left
-    (mapsTo_iterate_comap_frobenius_windowV hI n k).image_subset
+    (mapsTo_iterate_comap_frobenius_windowV
+      (TauCeti.WittVector.continuous_frobenius hI (Ideal.subset_span (by simp))) n k).image_subset
 
 /-- **Frobenius acts freely on `𝒴`**: no nontrivial Frobenius iterate fixes a point of `𝒴`. -/
 theorem iterate_comap_frobenius_ne
