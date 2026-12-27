@@ -12,6 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.Weyl
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
 import TauCeti.LinearAlgebra.RootSystem.EquivComp
+import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
@@ -46,8 +47,6 @@ with the simple roots relative to `B`, and the Weyl group with the action of the
 For a pinned group take the torus and Borel of the pinning. -/
 structure RootModel (T : SplitMaximalTorus R H r) (B : HopfIdeal R H)
     {P : RootDatum ι X Y} (b : P.Base) where
-  /-- The root datum is reduced. -/
-  isReduced : P.IsReduced
   /-- The entire weight lattice in coordinates on the torus. -/
   characterEquiv : X ≃ₗ[ℤ] (ULift.{u} (Fin r) →₀ ℤ)
   /-- The roots give exactly the nontrivial adjoint weights. -/
@@ -122,6 +121,12 @@ theorem finite_index : Finite ι := by
     (π := T.coordinateMap.hom) (by
       simp only [RootPairing.mapDual_root_apply]
       exact M.range_root_eq.le)
+
+include M in
+/-- The base and finiteness of the roots imply that the root datum is reduced. -/
+theorem isReduced : P.IsReduced := by
+  have := M.finite_index
+  exact b.isReduced
 
 include M in
 /-- The rank of the character lattice is the rank of the torus, even for an empty root set. -/

@@ -730,17 +730,6 @@ theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
   rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
     Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
 
-/-- For `a ≤ b ≤ c` in a locally finite linear order, the product over `Ioc a b` times the product
-over `Ioc b c` is the product over `Ioc a c`. This is `Finset.prod_Ioc_consecutive` with any such
-order, for instance `ℤ`, in place of `ℕ`. -/
-@[to_additive /-- For `a ≤ b ≤ c` in a locally finite linear order, the sum over `Ioc a b` plus the
-sum over `Ioc b c` is the sum over `Ioc a c`. This is `Finset.sum_Ioc_consecutive` with any such
-order, for instance `ℤ`, in place of `ℕ`. -/]
-theorem prod_Ioc_consecutive' {ι M : Type*} [LinearOrder ι] [LocallyFiniteOrder ι] [CommMonoid M]
-    (f : ι → M) {a b c : ι} (hab : a ≤ b) (hbc : b ≤ c) :
-    (∏ i ∈ Ioc a b, f i) * ∏ i ∈ Ioc b c, f i = ∏ i ∈ Ioc a c, f i := by
-  rw [← Ioc_union_Ioc_eq_Ioc hab hbc, prod_union (Ioc_disjoint_Ioc_of_le le_rfl)]
-
 /-- Splitting off the bottom factor of a product over `Icc a (b + 1)` in `ℕ` and shifting the
 rest: `∏_{a ≤ k ≤ b + 1} f k = f a * ∏_{a ≤ k ≤ b} f (k + 1)`. -/
 @[to_additive /-- Splitting off the bottom term of a sum over `Icc a (b + 1)` in `ℕ` and shifting
