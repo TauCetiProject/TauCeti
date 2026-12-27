@@ -134,7 +134,7 @@ theorem measurableSet_fell_setOf_inter_nonempty [LocallyCompactSpace X]
     refine ⟨fun ⟨x, hxF, hxU⟩ ↦ ?_, fun ⟨K, ⟨_, hKU⟩, hFK⟩ ↦
       hFK.mono (inter_subset_inter_right _ hKU)⟩
     obtain ⟨K, hK, hxK, hKU⟩ := hbetween {x} U isCompact_singleton hU (singleton_subset_iff.2 hxU)
-    exact ⟨K, ⟨hK, hKU⟩, x, hxF, hxK rfl⟩
+    exact ⟨K, ⟨hK, hKU⟩, x, hxF, interior_subset (hxK rfl)⟩
   rw [this]
   exact .biUnion (h𝒦c.mono fun K hK ↦ hK.1) fun K hK ↦
     (measurableSet_fell_setOf_disjoint (h𝒦 K hK.1)).compl
