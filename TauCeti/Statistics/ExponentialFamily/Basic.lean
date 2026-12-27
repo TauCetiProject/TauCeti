@@ -451,14 +451,10 @@ theorem IsMinimalExponentialFamily.pi {ι : Type*} [Fintype ι] {X : ι → Type
   obtain ⟨z, hz⟩ := (Measure.ae_ae_of_ae_prod hprod).exists
   refine h u hu (c - ∑ j : {i // i ≠ i₀}, ⟪u, T j (z j)⟫) ?_
   filter_upwards [hz] with y hy
-  rw [inner_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ i₀)] at hy
-  have hself : e.symm (y, z) i₀ = y := by simp [e]
-  have hrest : ∑ i ∈ Finset.univ.erase i₀, ⟪u, T i (e.symm (y, z) i)⟫ =
-      ∑ j : {i // i ≠ i₀}, ⟪u, T j (z j)⟫ := by
-    refine (Finset.sum_subtype (Finset.univ.erase i₀) (fun _ ↦ by simp) _).trans
-      (Finset.sum_congr rfl fun j _ ↦ ?_)
-    simp [e, MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j.val j.property]
-  rw [hself, hrest] at hy
+  rw [inner_sum, Fintype.sum_eq_add_sum_subtype_ne _ i₀] at hy
+  simp only [e, MeasurableEquiv.piSplitAt_symm_apply_self] at hy
+  rw [Finset.sum_congr rfl fun j _ ↦ by
+    rw [MeasurableEquiv.piSplitAt_symm_apply_ne _ _ j.val j.property]] at hy
   linarith
 
 /-- For a nonempty i.i.d. sample with σ-finite reference measure `ν` and summed statistic

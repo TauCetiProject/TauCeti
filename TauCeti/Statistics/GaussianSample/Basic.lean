@@ -11,6 +11,7 @@ public import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 public import TauCeti.Probability.Distributions.Gaussian.Isotropic
 public import TauCeti.Probability.Distributions.StudentT.ChiSquared
 
+import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Moments
@@ -136,17 +137,15 @@ theorem integral_sum_prodMk_sum_sq_pi_gaussianReal (m : ℝ) (v : ℝ≥0) :
   have h2 : Integrable (fun y : ℝ ↦ y ^ 2) (gaussianReal m v) :=
     (memLp_id_gaussianReal 2).integrable_sq
   have hT : Integrable (fun y : ℝ ↦ WithLp.toLp 2 (y, y ^ 2)) (gaussianReal m v) :=
-    (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integrable_comp
-      (h1.prodMk h2)
+    Integrable.of_fst_of_snd_prodLp ⟨h1, h2⟩
   have hsingle : ∫ y : ℝ, WithLp.toLp 2 (y, y ^ 2) ∂gaussianReal m v =
       WithLp.toLp 2 (m, v + m ^ 2) := by
-    have hcomm :=
-      (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ ℝ).symm.toContinuousLinearMap.integral_comp_comm
-        (h1.prodMk h2)
-    rw [ContinuousLinearEquiv.coe_coe] at hcomm
-    simp only [WithLp.prodContinuousLinearEquiv_symm_apply] at hcomm
-    rw [hcomm, integral_pair h1 h2, integral_id_gaussianReal,
-      Probability.integral_sq_gaussianReal]
+    apply WithLp.ofLp_injective
+    ext
+    · rw [WithLp.ofLp_fst, fst_integral_withLp hT]
+      exact integral_id_gaussianReal
+    · rw [WithLp.ofLp_snd, snd_integral_withLp hT]
+      exact Probability.integral_sq_gaussianReal m v
   simp_rw [prod_mk_sum, WithLp.toLp_sum]
   rw [integral_sum_pi (μ := fun _ : ι ↦ gaussianReal m v) (fun _ ↦ hT)]
   simp only [hsingle, Finset.sum_const, Finset.card_univ]
