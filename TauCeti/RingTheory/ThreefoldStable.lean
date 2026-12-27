@@ -25,7 +25,8 @@ three elements, the pairs `(-cᵢ, 1)`, with the `cᵢ` lifting all elements of 
 every `t`; so every residue field of a threefold stable ring has at least four elements. Over a
 field each unimodular pair excludes at most one value of `t`, so a field with at least four
 elements is threefold stable. For a semilocal ring the Chinese remainder theorem glues the
-choices made in the finitely many residue fields.
+choices made in the finitely many residue fields. The same argument determines the elements of a
+semilocal ring that are differences of two units.
 
 ## Main definitions
 
@@ -37,6 +38,11 @@ choices made in the finitely many residue fields.
 * `RingEquiv.isThreefoldStable_iff`: threefold stability is invariant under ring equivalences.
 * `TauCeti.IsThreefoldStable.four_le_card_quotient`: every residue field of a threefold stable
   commutative ring has at least four elements.
+* `TauCeti.exists_forall_isUnit_add_mul_iff`: over a semilocal commutative ring, a family
+  `aᵢ + bᵢ t` consists of units for some `t` if and only if this can be achieved modulo each
+  maximal ideal separately.
+* `TauCeti.exists_isUnit_and_isUnit_add_iff`: an element of a semilocal commutative ring is a
+  difference of two units if and only if it vanishes in every residue field with two elements.
 * `TauCeti.isThreefoldStable_iff_forall_four_le_card`: a semilocal commutative ring is threefold
   stable if and only if each of its residue fields has at least four elements.
 * `TauCeti.isThreefoldStable_iff_four_le_card_residueField`: the same for a local ring.
@@ -153,22 +159,16 @@ theorem isThreefoldStable_of_four_le_card {K : Type*} [Field K] (hK : 4 ≤ ENat
   rw [ENat.card_eq_coe_fintype_card (α := Fin 3), Fintype.card_fin] at this
   exact absurd (hK.trans this) (by decide)
 
-/-- A semilocal commutative ring all of whose residue fields have at least four elements is
-threefold stable: choose `t` in each residue field and glue by the Chinese remainder theorem. -/
-theorem isThreefoldStable_of_forall_four_le_card [Finite (MaximalSpectrum A)]
-    (h : ∀ m : Ideal A, m.IsMaximal → 4 ≤ ENat.card (A ⧸ m)) : IsThreefoldStable A := by
-  refine isThreefoldStable_iff.mpr fun a b hab ↦ ?_
-  -- in every residue field there is a residue class of `s` with all `a i + b i * s` nonzero
-  have key (m : MaximalSpectrum A) : ∃ s : A, ∀ i, a i + b i * s ∉ m.asIdeal := by
-    let := Ideal.Quotient.field m.asIdeal
-    obtain ⟨s, hs⟩ := (isThreefoldStable_of_four_le_card (h m.asIdeal m.isMaximal)).exists_isUnit
-      (a := fun i ↦ Ideal.Quotient.mk m.asIdeal (a i))
-      (b := fun i ↦ Ideal.Quotient.mk m.asIdeal (b i)) fun i ↦ (hab i).map _
-    obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
-    refine ⟨s, fun i hi ↦ not_isUnit_zero (M₀ := A ⧸ m.asIdeal) ?_⟩
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_add, map_mul] at hi
-    exact hi ▸ hs i
-  choose s hs using key
+/-- **Simultaneous units over a semilocal ring.** In a commutative ring with finitely many maximal
+ideals, elements `a i + b i * t` with a common `t` can all be made units as soon as, for each
+maximal ideal separately, some `s` keeps them all outside that ideal: the choices are glued by the
+Chinese remainder theorem. -/
+theorem exists_forall_isUnit_add_mul_iff [Finite (MaximalSpectrum A)] {ι : Type*} {a b : ι → A} :
+    (∃ t : A, ∀ i, IsUnit (a i + b i * t)) ↔
+      ∀ m : Ideal A, m.IsMaximal → ∃ s : A, ∀ i, a i + b i * s ∉ m := by
+  refine ⟨fun ⟨t, ht⟩ m hm ↦ ⟨t, fun i hi ↦ hm.ne_top (m.eq_top_of_isUnit_mem hi (ht i))⟩,
+    fun h ↦ ?_⟩
+  choose s hs using fun m : MaximalSpectrum A ↦ h m.asIdeal m.isMaximal
   obtain ⟨t, ht⟩ := Ideal.exists_forall_sub_mem_ideal (I := fun m : MaximalSpectrum A ↦ m.asIdeal)
     (fun _ _ hne ↦ MaximalSpectrum.isCoprime_of_ne hne) s
   refine ⟨t, fun i ↦ by_contra fun hu ↦ ?_⟩
@@ -177,6 +177,44 @@ theorem isThreefoldStable_of_forall_four_le_card [Finite (MaximalSpectrum A)]
   have heq : a i + b i * s ⟨m, hm⟩ = a i + b i * t - b i * (t - s ⟨m, hm⟩) := by ring
   rw [heq]
   exact m.sub_mem hmem (m.mul_mem_left _ (ht ⟨m, hm⟩))
+
+/-- **Differences of units in a semilocal ring.** An element `c` of a commutative ring with finitely
+many maximal ideals is the difference of two units, `u + c` and `u`, if and only if it lies in every
+maximal ideal whose residue field has two elements. -/
+theorem exists_isUnit_and_isUnit_add_iff [Finite (MaximalSpectrum A)] {c : A} :
+    (∃ u : A, IsUnit u ∧ IsUnit (u + c)) ↔
+      ∀ m : Ideal A, m.IsMaximal → Nat.card (A ⧸ m) = 2 → c ∈ m := by
+  have key := exists_forall_isUnit_add_mul_iff (a := ![0, c]) (b := 1)
+  simp only [Fin.forall_fin_two, Matrix.cons_val_zero, Matrix.cons_val_one, Pi.one_apply, one_mul,
+    zero_add, add_comm c] at key
+  refine key.trans (forall₂_congr fun m hm ↦ ?_)
+  -- in the field `A ⧸ m`, some `u ≠ 0` has `u + c ≠ 0`, unless `-c` is the only nonzero element
+  simp only [← Ideal.Quotient.eq_zero_iff_mem, map_add]
+  rw [← (Ideal.Quotient.mk_surjective (I := m)).exists
+    (p := fun x ↦ x ≠ 0 ∧ x + Ideal.Quotient.mk m c ≠ 0), Nat.card_eq_two_iff' 0]
+  have : Nontrivial (A ⧸ m) := Ideal.Quotient.nontrivial_iff.mpr hm.ne_top
+  generalize Ideal.Quotient.mk m c = d
+  refine ⟨fun ⟨x, hx, hxd⟩ ⟨y, _, hy⟩ ↦ ?_, fun h ↦ ?_⟩
+  · simpa using (hy _ hxd).trans (hy x hx).symm
+  · by_contra! hd
+    obtain ⟨y, hy⟩ := exists_ne (0 : A ⧸ m)
+    have hd₀ : d ≠ 0 := fun h₀ ↦ hy (by simpa [h₀] using hd y hy)
+    exact hd₀ (h ⟨-d, neg_ne_zero.mpr hd₀, fun x hx ↦ eq_neg_of_add_eq_zero_left (hd x hx)⟩)
+
+/-- A semilocal commutative ring all of whose residue fields have at least four elements is
+threefold stable: choose `t` in each residue field and glue by the Chinese remainder theorem. -/
+theorem isThreefoldStable_of_forall_four_le_card [Finite (MaximalSpectrum A)]
+    (h : ∀ m : Ideal A, m.IsMaximal → 4 ≤ ENat.card (A ⧸ m)) : IsThreefoldStable A := by
+  refine isThreefoldStable_iff.mpr fun a b hab ↦ exists_forall_isUnit_add_mul_iff.mpr fun m hm ↦ ?_
+  -- in every residue field there is a residue class of `s` with all `a i + b i * s` nonzero
+  let := Ideal.Quotient.field m
+  obtain ⟨s, hs⟩ := (isThreefoldStable_of_four_le_card (h m hm)).exists_isUnit
+    (a := fun i ↦ Ideal.Quotient.mk m (a i))
+    (b := fun i ↦ Ideal.Quotient.mk m (b i)) fun i ↦ (hab i).map _
+  obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective s
+  refine ⟨s, fun i hi ↦ not_isUnit_zero (M₀ := A ⧸ m) ?_⟩
+  rw [← Ideal.Quotient.eq_zero_iff_mem, map_add, map_mul] at hi
+  exact hi ▸ hs i
 
 /-- **Threefold stability of a semilocal ring.** A commutative ring with finitely many maximal
 ideals is threefold stable if and only if each of its residue fields has at least four

@@ -45,6 +45,8 @@ determines the central element `⟨r, s⟩`.
 * `TauCeti.dennisSteinSymbol_inv`: D1.
 * `TauCeti.dennisSteinSymbol_mul_dennisSteinSymbol`: D2.
 * `TauCeti.dennisSteinSymbol_mul_right`: D3.
+* `TauCeti.dennisSteinSymbol_mul_dennisSteinSymbol_left`, `TauCeti.dennisSteinSymbol_mul_left`: the
+  forms of D2 and D3 in the first entry.
 * `TauCeti.dennisSteinSymbol_units_mul_mul_steinbergSymbol`: the rescaling formula.
 * `TauCeti.dennisSteinSymbol_eq_steinbergSymbol_right`: `⟨r, s⟩ = {1 - r s, s}` for a unit `s`.
 * `TauCeti.dennisSteinSymbol_one_left`, `TauCeti.dennisSteinSymbol_one_right`: `⟨1, s⟩ = 1` and
@@ -427,6 +429,37 @@ theorem dennisSteinSymbol_mul_right {r s t : R} (hr : Commute r (s * t)) (ht : C
     (.neg_left (.one_left _)) (.neg_left (.one_left _))
   simp only [inv_neg, inv_one, Units.val_neg, Units.val_one, neg_mul, one_mul, hv₂] at hneg
   rw [key', ← hneg, mul_assoc, steinbergSymbol_self]
+
+/-! ### The relations in the first entry -/
+
+/-- The Dennis–Stein relation D2 in the first entry: `⟨r, t⟩ ⟨s, t⟩ = ⟨r + s - r s t, t⟩` when `t`
+commutes with `r` and `s`, and `1 - r t` and `1 - s t` are units. -/
+theorem dennisSteinSymbol_mul_dennisSteinSymbol_left {r s t : R} (hrt : Commute r t)
+    (hst : Commute s t) (hr : IsUnit (1 - r * t)) (hs : IsUnit (1 - s * t)) :
+    dennisSteinSymbol r t hrt hr * dennisSteinSymbol s t hst hs =
+      dennisSteinSymbol (r + s - r * s * t)
+        t ((hrt.add_left hst).sub_left ((hrt.mul_left hst).mul_left (.refl t)))
+        (by
+          have h : 1 - (r + s - r * s * t) * t = (1 - r * t) * (1 - s * t) := by
+            rw [mul_assoc r s t, hst.eq]
+            noncomm_ring [hst.eq]
+          exact h ▸ hr.mul hs) := by
+  rw [← inv_inj, mul_inv]
+  simp only [dennisSteinSymbol_inv]
+  rw [dennisSteinSymbol_mul_dennisSteinSymbol]
+  congr 2
+  rw [mul_assoc r, hst.eq, ← mul_assoc, hrt.eq]
+
+/-- The Dennis–Stein relation D3 in the first entry: `⟨r s, t⟩ = ⟨s, t r⟩ ⟨r, s t⟩` when `1 - r s t`
+is a unit. It is enough that the three symbols are defined, that is `r s t = s t r = t r s`. -/
+theorem dennisSteinSymbol_mul_left {r s t : R} (hr : Commute r (s * t)) (ht : Commute (r * s) t)
+    (hu : IsUnit (1 - r * s * t)) :
+    dennisSteinSymbol (r * s) t ht hu =
+      dennisSteinSymbol s (t * r)
+          (by rw [commute_iff_eq, ← mul_assoc, ← hr.eq, ← mul_assoc, ht.eq, mul_assoc])
+          (by rwa [← mul_assoc, ← hr.eq, ← mul_assoc]) *
+        dennisSteinSymbol r (s * t) hr (by rwa [← mul_assoc]) := by
+  rw [dennisSteinSymbol_mul_right hr ht, mul_left_comm, dennisSteinSymbol_mul_swap, mul_one]
 
 /-! ### Symbols with an entry `1` -/
 

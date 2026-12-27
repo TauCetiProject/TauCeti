@@ -47,6 +47,8 @@ matrices commute. For a field, Matsumoto's theorem presents `K₂` by these symb
   symbols lie in the diagonal subgroup of `St(R)`.
 * `TauCeti.AlgebraicK2.map_symbolSubgroup_le`: ring homomorphisms map symbol subgroups into
   symbol subgroups.
+* `TauCeti.AlgebraicK2.map_symbolSubgroup_of_surjective_units_map`: a ring homomorphism to which
+  units lift maps the symbol subgroup onto the symbol subgroup.
 
 ## References
 
@@ -241,6 +243,16 @@ theorem map_symbolSubgroup_le {S : Type*} [Ring S] (f : R →+* S) :
   intro u v h
   rw [Subgroup.mem_comap, map_steinbergSymbol]
   exact steinbergSymbol_mem_symbolSubgroup _
+
+/-- If the units of `R` commute and every unit of `S` lifts to a unit of `R` along `f`, then
+`K₂(R) →* K₂(S)` maps the symbol subgroup of `K₂(R)` onto that of `K₂(S)`. -/
+theorem map_symbolSubgroup_of_surjective_units_map {S : Type*} [Ring S] [IsMulCommutative Rˣ]
+    {f : R →+* S} (hf : Function.Surjective (Units.map (f : R →* S))) :
+    (symbolSubgroup R).map (AlgebraicK2.map f) = symbolSubgroup S := by
+  refine le_antisymm (map_symbolSubgroup_le f) (symbolSubgroup_le_iff.2 fun u v _ ↦ ?_)
+  obtain ⟨u, rfl⟩ := hf u
+  obtain ⟨v, rfl⟩ := hf v
+  exact ⟨_, steinbergSymbol_mem_symbolSubgroup (mul_comm' u v), map_steinbergSymbol f _⟩
 
 end AlgebraicK2
 

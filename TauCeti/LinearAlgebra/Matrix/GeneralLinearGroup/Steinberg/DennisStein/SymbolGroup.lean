@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisSt
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Matsumoto.Isomorphism
 public import TauCeti.RingTheory.DennisStein.SymbolGroup
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Semilocal
+
 /-!
 # The Dennis–Stein presentation of `K₂` of a field
 
