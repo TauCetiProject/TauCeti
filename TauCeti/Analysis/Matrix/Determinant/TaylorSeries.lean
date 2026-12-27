@@ -26,8 +26,7 @@ of the matrix of Taylor series at the same point. -/
 theorem taylorSeries_det {𝕜 R n : Type*} [NontriviallyNormedField 𝕜]
     [NormedCommRing R] [NormedAlgebra 𝕜 R] [Fintype n] [DecidableEq n]
     {F : 𝕜 → Matrix n n R} {a : 𝕜} (hF : ∀ i j, AnalyticAt 𝕜 (fun z ↦ F z i j) a) :
-    taylorSeries (fun z ↦ (F z).det) a =
-      (Matrix.of fun i j ↦ taylorSeries (fun z ↦ F z i j) a).det := by
+    taylorSeries (fun z ↦ (F z).det) a = (taylorMatrix F a).det := by
   let p := fun (σ : Equiv.Perm n) (i : n) (z : 𝕜) ↦ F z (σ i) i
   let s := fun σ : Equiv.Perm n ↦ ((Equiv.Perm.sign σ : ℤ) : R)
   have hp (σ : Equiv.Perm n) : AnalyticAt 𝕜 (∏ i, p σ i) a :=

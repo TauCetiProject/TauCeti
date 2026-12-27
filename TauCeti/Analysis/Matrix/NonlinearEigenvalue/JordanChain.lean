@@ -23,11 +23,13 @@ These partial multiplicities control the principal part of the inverse at an eig
 
 * `TauCeti.isJordanChain_congr` and `TauCeti.IsJordanChain.truncate` allow replacing the
   unused tail and shortening a chain, with analogous results for left chains.
-* `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities.
+* `TauCeti.isCompleteJordanSystem_congr` allows replacing all unused tails.
+* `TauCeti.IsCompleteJordanSystem.antitone` orders the partial multiplicities, which are
+  intrinsic by `TauCeti.IsCompleteJordanSystem.length_unique`.
 * `TauCeti.isLeftJordanChain_iff` reduces left chains to right chains of the transpose.
 * `TauCeti.isLeftJordanChain_one_iff` characterizes length-one chains by the left kernel.
 * `TauCeti.IsJordanChain.le_analyticOrderAt_det` bounds a chain's length by the order
-  of the determinant, using the adjugate over the ring of Taylor series.
+  of the determinant, with the same bound for left chains by transposition.
 * `TauCeti.exists_isCompleteJordanSystem` gives a complete system whenever the determinant
   has finite order, including the empty system at regular points.
 
@@ -134,13 +136,13 @@ section Order
 matrix-vector product by `X ^ k` in every coordinate. -/
 theorem isJordanChain_iff_dvd_mulVec :
     IsJordanChain F a k v ↔ 0 < k ∧ v 0 ≠ 0 ∧
-      ∀ r, X ^ k ∣ ((Matrix.of fun r c ↦ taylorSeries (fun z ↦ F z r c) a) *ᵥ
+      ∀ r, X ^ k ∣ (taylorMatrix F a *ᵥ
         (fun c ↦ PowerSeries.mk fun i ↦ v i c)) r := by
   have he (r : m) (i : ℕ) :
-      coeff i (((Matrix.of fun r c ↦ taylorSeries (fun z ↦ F z r c) a) *ᵥ
+      coeff i ((taylorMatrix F a *ᵥ
         (fun c ↦ PowerSeries.mk fun j ↦ v j c)) r) =
         (∑ j ∈ Finset.range (i + 1), taylorCoeff F a j *ᵥ v (i - j)) r := by
-    simp only [mulVec, dotProduct, of_apply, map_sum, coeff_mul, Finset.sum_apply]
+    simp only [mulVec, dotProduct, taylorMatrix_apply, map_sum, coeff_mul, Finset.sum_apply]
     rw [Finset.sum_comm (s := Finset.range (i + 1))]
     refine Finset.sum_congr rfl fun c _ ↦ ?_
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
@@ -157,7 +159,7 @@ variable [DecidableEq n] {A : 𝕜 → Matrix n n 𝕜}
 theorem IsJordanChain.le_analyticOrderAt_det (h : IsJordanChain A a k v)
     (hA : ∀ r c, AnalyticAt 𝕜 (fun z ↦ A z r c) a) :
     k ≤ analyticOrderAt (fun z ↦ (A z).det) a := by
-  let M := Matrix.of fun r c ↦ taylorSeries (fun z ↦ A z r c) a
+  let M := taylorMatrix A a
   let u := fun c ↦ PowerSeries.mk fun i ↦ v i c
   obtain ⟨r, hr⟩ := Function.ne_iff.mp h.head_ne_zero
   have hu : IsUnit (u r) := by
@@ -170,6 +172,13 @@ theorem IsJordanChain.le_analyticOrderAt_det (h : IsJordanChain A a k v)
     hu.dvd_mul_right] at hdet
   rw [← (AnalyticAt.matrix_det hA).X_pow_dvd_taylorSeries_iff, taylorSeries_det hA]
   exact hdet
+
+/-- A left Jordan chain also has length bounded by the order of the determinant. -/
+theorem IsLeftJordanChain.le_analyticOrderAt_det [StarAddMonoid 𝕜]
+    (h : IsLeftJordanChain A a k v) (hA : ∀ r c, AnalyticAt 𝕜 (fun z ↦ A z r c) a) :
+    k ≤ analyticOrderAt (fun z ↦ (A z).det) a := by
+  simpa only [det_transpose] using
+    (isLeftJordanChain_iff.mp h).le_analyticOrderAt_det (fun r c ↦ hA c r)
 
 end Order
 
@@ -186,6 +195,18 @@ structure IsCompleteJordanSystem (F : 𝕜 → Matrix m n 𝕜) (a : 𝕜) (d : 
   maximal : ∀ j k (v : ℕ → n → 𝕜), IsJordanChain F a k v →
     v 0 ∉ span 𝕜 (Set.range fun i : {i : Fin d // i < j} ↦ u i 0) → k ≤ l j
 
+/-- Replacing the unused tails preserves a complete system. -/
+theorem isCompleteJordanSystem_congr {d : ℕ} {l : Fin d → ℕ} {u w : Fin d → ℕ → n → 𝕜}
+    (he : ∀ j, ∀ i < l j, u j i = w j i) :
+    IsCompleteJordanSystem F a d l u ↔ IsCompleteJordanSystem F a d l w := by
+  have transfer {x y : Fin d → ℕ → n → 𝕜} (e : ∀ j, ∀ i < l j, x j i = y j i)
+      (h : IsCompleteJordanSystem F a d l x) : IsCompleteJordanSystem F a d l y := by
+    have heads (j) : y j 0 = x j 0 := (e j 0 (h.chain j).pos).symm
+    exact ⟨fun j ↦ (isJordanChain_congr (e j)).mp (h.chain j),
+      by simpa only [heads] using h.linearIndependent,
+      by simpa only [heads] using h.span_eq, by simpa only [heads] using h.maximal⟩
+  exact ⟨transfer he, transfer fun j i hi ↦ (he j i hi).symm⟩
+
 /-- The partial multiplicities are nonincreasing. -/
 theorem IsCompleteJordanSystem.antitone {d : ℕ} {l : Fin d → ℕ}
     {u : Fin d → ℕ → n → 𝕜} (h : IsCompleteJordanSystem F a d l u) : Antitone l := by
@@ -193,6 +214,36 @@ theorem IsCompleteJordanSystem.antitone {d : ℕ} {l : Fin d → ℕ}
   refine h.maximal i _ _ (h.chain j) fun hj ↦ h.linearIndependent.notMem_span j (span_mono ?_ hj)
   rintro _ ⟨t, rfl⟩
   exact ⟨t.val, (t.property.trans_le hij).ne, rfl⟩
+
+/-- The partial multiplicities are independent of the choice of complete system. -/
+theorem IsCompleteJordanSystem.length_unique {d : ℕ} {l l' : Fin d → ℕ}
+    {u w : Fin d → ℕ → n → 𝕜} (h : IsCompleteJordanSystem F a d l u)
+    (h' : IsCompleteJordanSystem F a d l' w) : l = l' := by
+  funext j
+  have bound {b c : Fin d → ℕ} {x y : Fin d → ℕ → n → 𝕜}
+      (hx : IsCompleteJordanSystem F a d b x) (hy : IsCompleteJordanSystem F a d c y) :
+      b j ≤ c j := by
+    by_contra! hlt
+    -- All the first j + 1 heads would lie in the span of just j heads.
+    have hs : span 𝕜 (Set.range fun i : {i : Fin d // i ≤ j} ↦ x i 0) ≤
+        span 𝕜 (Set.range fun i : {i : Fin d // i < j} ↦ y i 0) := by
+      apply span_le.mpr
+      rintro _ ⟨i, rfl⟩
+      by_contra hn
+      exact (hlt.trans_le (hx.antitone i.property)).not_ge (hy.maximal j _ _ (hx.chain i) hn)
+    have hd := Submodule.finrank_mono hs
+    have ix : LinearIndependent 𝕜 (fun i : {i : Fin d // i ≤ j} ↦ x i 0) :=
+      hx.linearIndependent.comp _ Subtype.val_injective
+    have iy : LinearIndependent 𝕜 (fun i : {i : Fin d // i < j} ↦ y i 0) :=
+      hy.linearIndependent.comp _ Subtype.val_injective
+    rw [finrank_span_eq_card ix, finrank_span_eq_card iy] at hd
+    let f : {i : Fin d // i < j} → {i : Fin d // i ≤ j} := fun i ↦ ⟨i, i.property.le⟩
+    refine (Fintype.card_lt_of_injective_not_surjective f
+      (fun _ _ he ↦ Subtype.ext (Subtype.mk.inj he)) ?_).not_ge hd
+    intro hf
+    obtain ⟨i, hi⟩ := hf ⟨j, le_rfl⟩
+    exact i.property.ne (congrArg Subtype.val hi)
+  exact le_antisymm (bound h h') (bound h' h)
 
 /-- The number of chains in a complete system is the geometric multiplicity. -/
 theorem IsCompleteJordanSystem.finrank_ker {d : ℕ} {l : Fin d → ℕ}

@@ -47,7 +47,7 @@ germs of analytic and meromorphic functions are compared with the functions them
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
 * `TauCeti.taylorCoeff`: the matrix of entrywise Taylor coefficients at an arbitrary point.
-* `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at zero.
+* `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at any point.
 * `AnalyticAt.X_pow_dvd_taylorSeries_iff`: divisibility by a power of `X` detects analytic order.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
@@ -611,46 +611,46 @@ open Matrix PowerSeries
 
 variable {ι κ B : Type*} [NormedRing B] [NormedAlgebra 𝕜 B]
 
-/-- The matrix of entrywise Taylor series at the origin. -/
-def taylorMatrix (A : 𝕜 → Matrix ι κ B) : Matrix ι κ B⟦X⟧ :=
-  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0
+/-- The matrix of entrywise Taylor series at `a`. -/
+def taylorMatrix (A : 𝕜 → Matrix ι κ B) (a : 𝕜) : Matrix ι κ B⟦X⟧ :=
+  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) a
 
 /-- The Taylor matrix is obtained by taking a Taylor series in each entry. -/
-theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) :
-    taylorMatrix A = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0 := (rfl)
+theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) (a : 𝕜) :
+    taylorMatrix A a = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) a := (rfl)
 
 /-- The entries of the Taylor matrix are scalar-variable Taylor series. -/
 @[simp]
-theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (i : ι) (j : κ) :
-    taylorMatrix A i j = taylorSeries (fun z ↦ A z i j) 0 := by
+theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (a : 𝕜) (i : ι) (j : κ) :
+    taylorMatrix A a i j = taylorSeries (fun z ↦ A z i j) a := by
   rw [taylorMatrix_def, of_apply]
 
-/-- The leading term of the Taylor matrix is the value at the origin. -/
+/-- The leading term of the Taylor matrix is the value at `a`. -/
 @[simp]
-theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) :
-    (taylorMatrix A).map constantCoeff = A 0 := by
+theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) (a : 𝕜) :
+    (taylorMatrix A a).map constantCoeff = A a := by
   ext i j
   simp
 
 /-- The Taylor matrix of a constant matrix is constant. -/
 @[simp]
-theorem taylorMatrix_const (A : Matrix ι κ B) :
-    taylorMatrix (fun _ : 𝕜 ↦ A) = A.map C := by
+theorem taylorMatrix_const (A : Matrix ι κ B) (a : 𝕜) :
+    taylorMatrix (fun _ : 𝕜 ↦ A) a = A.map C := by
   ext i j
   simp
 
 /-- The order-`j` Taylor coefficient of each entry at `a`. -/
 def taylorCoeff (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) : Matrix ι κ B :=
-  Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a)
+  (taylorMatrix F a).map (coeff j)
 
 /-- The coefficient matrix is formed by taking the same coefficient in each entry. -/
 theorem taylorCoeff_def (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) :
-    taylorCoeff F a j = Matrix.of fun r c ↦ coeff j (taylorSeries (fun z ↦ F z r c) a) := (rfl)
+    taylorCoeff F a j = (taylorMatrix F a).map (coeff j) := (rfl)
 
 @[simp]
 theorem taylorCoeff_apply (F : 𝕜 → Matrix ι κ B) (a : 𝕜) (j : ℕ) (r : ι) (c : κ) :
     taylorCoeff F a j r c = coeff j (taylorSeries (fun z ↦ F z r c) a) := by
-  rw [taylorCoeff_def, of_apply]
+  rw [taylorCoeff_def, Matrix.map_apply, taylorMatrix_apply]
 
 /-- For an analytic entry in characteristic zero the coefficient is its normalized derivative. -/
 theorem taylorCoeff_apply_eq_iteratedDeriv_div {L : Type*} [NormedField L]
