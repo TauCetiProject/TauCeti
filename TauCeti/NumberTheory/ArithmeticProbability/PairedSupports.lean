@@ -237,20 +237,16 @@ private theorem sum_multinomial_mul_prod_le_of_support_eq {P S : Finset ℕ} {s 
   · exact mul_nonneg (Nat.cast_nonneg _) <| prod_nonneg fun p _ ↦
       inv_mul_one_sub_inv_pow_add_one_sub_inv_mul_neg_inv_pow_nonneg p (α p)
 
-/-- For a nonzero term of the unit-weight model moment of positive order `k`, the
-multiplicities are unpaired (some entry is neither `0` nor `2`) exactly when the support
-has at most `(k - 1) / 2` elements. -/
-theorem unpaired_iff_card_filter_ne_zero_le_of_multinomial_mul_prod_ne_zero
-    {P : Finset ℕ} {k : ℕ} (hk : k ≠ 0) {α : ℕ → ℕ} (hα : α ∈ P.piAntidiag k)
-    (hne : (Nat.multinomial P α : ℝ) * ∏ p ∈ P,
-      ((p : ℝ)⁻¹ * (1 - (p : ℝ)⁻¹) ^ α p + (1 - (p : ℝ)⁻¹) * (-(p : ℝ)⁻¹) ^ α p) ≠ 0) :
+/-- A multiplicity vector of positive total `k` with no entry equal to `1` is unpaired
+(some entry is neither `0` nor `2`) exactly when its support has at most `(k - 1) / 2` elements. -/
+theorem unpaired_iff_card_filter_ne_zero_le_of_ne_one
+    {ι : Type*} [DecidableEq ι] {P : Finset ι} {k : ℕ} (hk : k ≠ 0)
+    {α : ι → ℕ} (hα : α ∈ P.piAntidiag k) (h1 : ∀ p ∈ P, α p ≠ 1) :
     (¬ ∀ p ∈ P, α p = 0 ∨ α p = 2) ↔ #{p ∈ P | α p ≠ 0} ≤ (k - 1) / 2 := by
   let S := {p ∈ P | α p ≠ 0}
-  have htwo (p : ℕ) (hp : p ∈ S) : 2 ≤ α p := by
+  have htwo (p : ι) (hp : p ∈ S) : 2 ≤ α p := by
     obtain ⟨hpP, hp0⟩ := mem_filter.1 hp
-    have h1 : α p ≠ 1 := by
-      intro h
-      exact hne (mul_eq_zero_of_right _ (prod_eq_zero hpP (by rw [h]; ring)))
+    have := h1 p hpP
     omega
   have hsum : ∑ p ∈ S, α p = k := (sum_filter_ne_zero P).trans (mem_piAntidiag.1 hα).1
   have hle := sum_le_sum htwo
