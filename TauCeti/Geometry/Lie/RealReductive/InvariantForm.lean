@@ -115,8 +115,9 @@ theorem ext {D D' : ReductiveCartanDatum I G}
   rfl
 
 /-- **The Killing form as a compatible form**: a Cartan involution datum of a Lie group with
-semisimple Lie algebra, together with the Killing form, is a reductive Cartan datum. -/
-def ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
+semisimple Lie algebra, together with the Killing form, is a reductive Cartan datum. It is an
+abbreviation so that the spaces attached to it, such as `G ⧸ K`, are those of `D`. -/
+abbrev ofKillingForm [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
     (D : CartanInvolution I G) : ReductiveCartanDatum I G where
   toCartanInvolution := D
   form := killingForm ℝ (LeftInvariantDerivation I G)

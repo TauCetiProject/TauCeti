@@ -82,13 +82,24 @@ theorem trace_adAdCartanP_add_trace_adAdCartanP (h2 : IsUnit (2 : K)) (hθ : Fun
     rintro (_ | _) w hw
     · exact hpk x _ (hkp y w hw)
     · exact hkp x _ (hpk y w hw)
-  -- The trace of `ad x ∘ ad y` over `𝔨` is that of `ad y ∘ ad x` over `𝔭`.
-  have hcomm : LinearMap.trace K θ.toLieHom.fixedSubalgebra.toSubmodule
+  -- Over `N true = 𝔭` the restriction of `ad x ∘ ad y` is `adAdCartanP x y` by definition.
+  have htrue : LinearMap.trace K (N true)
+      ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps true)) =
+      LinearMap.trace K θ.cartanP (θ.adAdCartanP x y) :=
+    congrArg (LinearMap.trace K θ.cartanP) (LinearMap.ext fun _ ↦ Subtype.ext rfl)
+  -- Over `N false = 𝔨` it is the composite of `ad y : 𝔨 → 𝔭` and `ad x : 𝔭 → 𝔨`, whose composite
+  -- in the other order is `adAdCartanP y x`.
+  have hfalse : LinearMap.trace K (N false)
       ((LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps false)) =
-      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) :=
-    LinearMap.trace_comp_comm' ((LieAlgebra.ad K L y).restrict (hkp y))
-      ((LieAlgebra.ad K L x).restrict (hpk x))
-  rw [killingForm_apply_apply, LinearMap.trace_eq_sum_trace_restrict hN hmaps, Fintype.sum_bool]
-  exact congrArg _ hcomm.symm
+      LinearMap.trace K θ.cartanP (θ.adAdCartanP y x) := by
+    have hk : (LieAlgebra.ad K L x ∘ₗ LieAlgebra.ad K L y).restrict (hmaps false) =
+        (LieAlgebra.ad K L x).restrict (hpk x) ∘ₗ (LieAlgebra.ad K L y).restrict (hkp y) :=
+      LinearMap.ext fun _ ↦ Subtype.ext rfl
+    have hp : (LieAlgebra.ad K L y).restrict (hkp y) ∘ₗ (LieAlgebra.ad K L x).restrict (hpk x) =
+        θ.adAdCartanP y x :=
+      LinearMap.ext fun _ ↦ Subtype.ext rfl
+    exact (congrArg _ hk).trans ((LinearMap.trace_comp_comm' _ _).trans (congrArg _ hp))
+  rw [killingForm_apply_apply, LinearMap.trace_eq_sum_trace_restrict hN hmaps, Fintype.sum_bool,
+    htrue, hfalse]
 
 end LieEquiv

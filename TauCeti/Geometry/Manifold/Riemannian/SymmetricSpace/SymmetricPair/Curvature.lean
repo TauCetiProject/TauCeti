@@ -210,9 +210,13 @@ theorem inner_curvatureTensor_tangentEquiv (hinv : β.lieInvariant (LeftInvarian
   have := topologicalGroup_of_lieGroup I ∞ (G := G)
   have : IsClosed (K : Set G) := h.isClosed
   intro _ _ hm hβ
-  rw [h.curvatureTensor_tangentEquiv X Y Y hm, inner_neg_left, hβ, Subtype.coe_mk,
-    ← lie_skew _ (Y : LeftInvariantDerivation I G), map_neg, LinearMap.neg_apply, hinv, neg_neg,
-    ← lie_skew (Y : LeftInvariantDerivation I G), map_neg, neg_neg]
+  -- Move `ad Y` to the other side of `β`.
+  have hXY (A B : LeftInvariantDerivation I G) : β ⁅⁅A, B⁆, B⁆ A = -β ⁅A, B⁆ ⁅A, B⁆ :=
+    calc β ⁅⁅A, B⁆, B⁆ A = -β ⁅B, ⁅A, B⁆⁆ A := by
+          rw [← lie_skew, map_neg, LinearMap.neg_apply]
+      _ = β ⁅A, B⁆ ⁅B, A⁆ := by rw [hinv, neg_neg]
+      _ = -β ⁅A, B⁆ ⁅A, B⁆ := by rw [← lie_skew B A, map_neg]
+  rw [h.curvatureTensor_tangentEquiv X Y Y hm, inner_neg_left, hβ, hXY, neg_neg]
 
 /-- **The sectional curvature of an orthonormal pair**: if the metric at the base point is on `𝔭` a
 form `β` invariant under `ad`, then `X, Y ∈ 𝔭` orthonormal span a plane of sectional curvature

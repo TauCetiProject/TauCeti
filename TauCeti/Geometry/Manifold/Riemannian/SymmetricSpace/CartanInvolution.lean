@@ -76,14 +76,6 @@ variable [RiemannianBundle (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K
 
 include hm
 
-/-- **The Riemannian exponential at the base point is the Lie exponential of `𝔭`**, for every
-`G`-invariant metric on `G ⧸ K`. -/
-theorem riemannianExp_tangentEquiv (Y : D.differential.cartanP) :
-    riemannianExp 𝓘K[I, D] (G ⧸ D.fixedSubgroup) ((1 : G) : G ⧸ D.fixedSubgroup)
-        (D.isSymmetricPair.tangentEquiv Y) =
-      ((lieExp (Y : LeftInvariantDerivation I G) : G) : G ⧸ D.fixedSubgroup) :=
-  D.isSymmetricPair.riemannianExp_tangentEquiv Y hm
-
 /-- **The exponential map of `G ⧸ K` at every point is bijective**, for every `G`-invariant
 metric. -/
 theorem bijective_riemannianExp (x : G ⧸ D.fixedSubgroup) :
@@ -96,7 +88,7 @@ theorem bijective_riemannianExp (x : G ⧸ D.fixedSubgroup) :
     refine (D.isSymmetricPair.tangentEquiv.bijective.of_comp_iff _).1 ?_
     convert D.expDiffeomorph.bijective using 1
     funext Y
-    rw [comp_apply, D.riemannianExp_tangentEquiv hm]
+    rw [comp_apply, D.isSymmetricPair.riemannianExp_tangentEquiv _ hm]
     exact (D.expDiffeomorph_apply Y).symm
   -- Translation by `g` carries the exponential at the base point to that at `x`.
   obtain ⟨g, rfl, hg, -⟩ :=
@@ -120,19 +112,16 @@ theorem riemannianEDist_mk_one_mk_lieExp (Y : D.differential.cartanP) :
   have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘K[I, D]) (n := ∞)
     (F := Subgroup.QuotientModelSpace I D.fixedSubgroup)
     (V := fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D] x)
-  -- The Riemannian distance is finite, so it makes `G ⧸ K` a metric space, which is complete.
-  let _ : EMetricSpace (G ⧸ D.fixedSubgroup) :=
-    EMetricSpace.ofRiemannianMetric 𝓘K[I, D] (G ⧸ D.fixedSubgroup)
-  have : IsRiemannianManifold 𝓘K[I, D] (G ⧸ D.fixedSubgroup) := ⟨fun _ _ ↦ rfl⟩
+  -- With the Riemannian distance, `G ⧸ K` is a complete metric space.
+  let _ : MetricSpace (G ⧸ D.fixedSubgroup) :=
+    MetricSpace.ofRiemannianMetric 𝓘K[I, D] (G ⧸ D.fixedSubgroup)
   have : CompleteSpace (G ⧸ D.fixedSubgroup) :=
     Subgroup.completeSpace_ofRiemannianMetric_of_inner_mfderiv_smul
       D.isSymmetricPair.isClosed hm
-  let _ : MetricSpace (G ⧸ D.fixedSubgroup) := EMetricSpace.toMetricSpace fun x y ↦
-    (IsRiemannianManifold.out (I := 𝓘K[I, D]) x y).symm ▸ riemannianEDist_ne_top 𝓘K[I, D] x y
   obtain ⟨w, hw, hwd⟩ := exists_riemannianExp_eq_and_norm_eq_dist (I := 𝓘K[I, D])
     (expDomain_eq_univ_of_completeSpace ((1 : G) : G ⧸ D.fixedSubgroup))
     ((lieExp (Y : LeftInvariantDerivation I G) : G) : G ⧸ D.fixedSubgroup)
-  rw [← D.riemannianExp_tangentEquiv hm] at hw
+  rw [← D.isSymmetricPair.riemannianExp_tangentEquiv Y hm] at hw
   rw [← (D.bijective_riemannianExp hm _).injective hw, ← ofReal_norm, hwd, ← edist_dist,
     IsRiemannianManifold.out (I := 𝓘K[I, D])]
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.RealReductive.InvariantForm
 public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.CartanInvolution
-public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.Killing
+public import TauCeti.Geometry.Manifold.Riemannian.SymmetricSpace.SymmetricPair
 
 /-!
 # The metric on `G ⧸ K` of a reductive Cartan datum
@@ -35,8 +35,10 @@ group `G`. If the Lie algebra is semisimple, the Killing form is compatible
 
 * `TauCeti.Lie.ReductiveCartanDatum.eq_invariantMetric`: the metric is determined by its value on
   `𝔭` and its invariance.
-* `TauCeti.Lie.ReductiveCartanDatum.invariantMetric_eq_killingMetric`: for the Killing form it is
-  the Killing metric.
+* `TauCeti.Lie.ReductiveCartanDatum.inner_mfderiv_smul_invariantMetric` and
+  `TauCeti.Lie.ReductiveCartanDatum.inner_tangentEquiv_invariantMetric`: the invariance and the
+  value on `𝔭` for the inner products of the Riemannian bundle given by the metric, as assumed in
+  the results about invariant metrics on the space of a symmetric pair.
 * `TauCeti.Lie.ReductiveCartanDatum.isRiemannianSymmetricSpace_invariantMetric` and
   `TauCeti.Lie.ReductiveCartanDatum.completeSpace_invariantMetric`: `G ⧸ K` is a complete Riemannian
   symmetric space.
@@ -126,14 +128,6 @@ theorem eq_invariantMetric
     m = D.invariantMetric :=
   D.isSymmetricPair.eq_invariantMetric _ _ _ m hm hmB
 
-/-- If the form of the datum is the Killing form, then its metric is the Killing metric. -/
-theorem invariantMetric_eq_killingMetric
-    [LieAlgebra.IsSemisimple ℝ (LeftInvariantDerivation I G)]
-    (hB : D.form = killingForm ℝ (LeftInvariantDerivation I G)) :
-    D.invariantMetric = D.toCartanInvolution.killingMetric :=
-  D.toCartanInvolution.eq_killingMetric _ D.invariantMetric_inner_mfderiv_smul fun X Y ↦ by
-    rw [invariantMetric_inner_tangentEquiv, hB]
-
 /-- **`G ⧸ K` with the metric of a reductive Cartan datum is a Riemannian symmetric space.** -/
 theorem isRiemannianSymmetricSpace_invariantMetric :
     letI : RiemannianBundle
@@ -168,8 +162,10 @@ theorem completeSpace_invariantMetric :
     CompleteSpace (G ⧸ D.fixedSubgroup) :=
   D.isSymmetricPair.completeSpace_invariantMetric
 
-/-- `G` acts by isometries for the inner products of the installed metric. -/
-private theorem inner_mfderiv_smul (g : G) (x : G ⧸ D.fixedSubgroup)
+/-- `G` acts by isometries for the inner products of the Riemannian bundle given by the metric of a
+reductive Cartan datum. This is the invariance assumed in the results on geodesics, curvature and
+distance for the space of a symmetric pair. -/
+theorem inner_mfderiv_smul_invariantMetric (g : G) (x : G ⧸ D.fixedSubgroup)
     (v w : TangentSpace 𝓘K[I, D.toCartanInvolution] x) :
     letI : RiemannianBundle
         (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D.toCartanInvolution] x) :=
@@ -181,8 +177,9 @@ private theorem inner_mfderiv_smul (g : G) (x : G ⧸ D.fixedSubgroup)
     ((D.invariantMetric_inner_mfderiv_smul g x v w).trans
       (D.invariantMetric.inner_riemannianBundle _ _ _).symm)
 
-/-- At the base point the inner product of the installed metric is the form of the datum. -/
-private theorem inner_tangentEquiv (X Y : D.differential.cartanP) :
+/-- At the base point the inner product of the Riemannian bundle given by the metric of a reductive
+Cartan datum is the form of the datum on `𝔭`. -/
+theorem inner_tangentEquiv_invariantMetric (X Y : D.differential.cartanP) :
     letI : RiemannianBundle
         (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D.toCartanInvolution] x) :=
       ⟨D.invariantMetric.toRiemannianMetric⟩
@@ -218,7 +215,7 @@ theorem sectionalCurvature_invariantMetric_of_orthonormal {X Y : D.differential.
     Bundle.instIsContMDiffRiemannianBundle D.invariantMetric
   have := D.isSymmetricPair.t2Space_quotient
   exact D.isSymmetricPair.sectionalCurvature_tangentEquiv_of_orthonormal D.lieInvariant_form X Y
-    D.inner_mfderiv_smul D.inner_tangentEquiv
+    D.inner_mfderiv_smul_invariantMetric D.inner_tangentEquiv_invariantMetric
 
 /-- **The metric of a reductive Cartan datum has nonpositive sectional curvature.** -/
 theorem sectionalCurvature_invariantMetric_nonpos :
@@ -242,7 +239,7 @@ theorem sectionalCurvature_invariantMetric_nonpos :
     Bundle.instIsContMDiffRiemannianBundle D.invariantMetric
   have := D.isSymmetricPair.t2Space_quotient
   refine D.isSymmetricPair.sectionalCurvature_nonpos D.lieInvariant_form (fun A hA ↦ ?_)
-    D.inner_mfderiv_smul D.inner_tangentEquiv
+    D.inner_mfderiv_smul_invariantMetric D.inner_tangentEquiv_invariantMetric
   obtain rfl | hA0 := eq_or_ne A 0
   · simp
   · exact (D.form_apply_self_neg_of_mem_fixedSubalgebra hA hA0).le
@@ -274,7 +271,7 @@ theorem sectionalCurvature_invariantMetric_eq_zero_iff (X Y : D.differential.car
   exact D.isSymmetricPair.sectionalCurvature_tangentEquiv_eq_zero_iff
     D.lieInvariant_form
     (fun _ hA hA0 ↦ D.form_apply_self_neg_of_mem_fixedSubalgebra hA hA0)
-    X Y D.inner_mfderiv_smul D.inner_tangentEquiv
+    X Y D.inner_mfderiv_smul_invariantMetric D.inner_tangentEquiv_invariantMetric
 
 /-- **The distance on `G ⧸ K` for the metric of a reductive Cartan datum**: if
 `g⁻¹ * g' = exp Y * k` with `Y ∈ 𝔭` and `k ∈ K`, then the distance between the cosets of `g` and
@@ -295,8 +292,8 @@ theorem riemannianEDist_invariantMetric_mk_mk {g g' k : G} (hk : k ∈ D.fixedSu
       (fun x : G ⧸ D.fixedSubgroup ↦ TangentSpace 𝓘K[I, D.toCartanInvolution] x) :=
     Bundle.instIsContMDiffRiemannianBundle D.invariantMetric
   have := D.isSymmetricPair.t2Space_quotient
-  rw [D.riemannianEDist_mk_mk D.inner_mfderiv_smul hk hY, ← ofReal_norm,
+  rw [D.riemannianEDist_mk_mk D.inner_mfderiv_smul_invariantMetric hk hY, ← ofReal_norm,
     norm_eq_sqrt_real_inner]
-  exact congrArg (fun r ↦ ENNReal.ofReal √r) (D.inner_tangentEquiv Y Y)
+  exact congrArg (fun r ↦ ENNReal.ofReal √r) (D.inner_tangentEquiv_invariantMetric Y Y)
 
 end TauCeti.Lie.ReductiveCartanDatum
