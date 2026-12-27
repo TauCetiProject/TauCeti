@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 -- Private: `CliffordAlgebra.involute_eq_self_iff` and `CliffordAlgebra.involute_eq_neg_iff`
 -- are used only inside a proof.
+import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 
 /-!
@@ -45,6 +46,8 @@ involution, `changeForm` commutes with the grade involution for every bilinear f
 
 * `CliffordAlgebra.contractLeft_map`: contraction is natural under quadratic isometries.
 
+* `CliffordAlgebra.contractLeft_firstEdge_commutator`: the two-step commutator of signed
+  contractions is the alternating boundary of a double contraction.
 * `CliffordAlgebra.contractLeft_mem_evenOdd`: **contraction shifts the parity**.
 * `CliffordAlgebra.involute_contractLeft`: `involute (d ⌋ x) = -(d ⌋ involute x)`.
 * `CliffordAlgebra.contractLeft_mul`: the graded Leibniz rule
@@ -118,6 +121,23 @@ theorem involute_contractLeft (d : Module.Dual R M) (x : CliffordAlgebra Q) :
     have hrhs : involute (ι Q a * x) = -(ι Q a * involute x) := by
       rw [map_mul, involute_ι, neg_mul]
     rw [hlhs, hrhs, map_neg, neg_neg, contractLeft_ι_mul]
+
+/-- On a triple intersection let a,b be the changes of one lift on consecutive
+edges, and c,d those of a second lift. The commutator along the two edges is
+the Čech boundary of the negative double contraction homotopy. The two inputs
+are the forms at the last two vertices, after restriction to the intersection. -/
+theorem contractLeft_firstEdge_commutator (a b c d : Module.Dual R M)
+    (x y : CliffordAlgebra Q) :
+    let σ := involute (Q := Q)
+    let T := fun e z ↦ contractLeft (Q := Q) e (σ z)
+    let H := fun e f z ↦ -contractLeft (Q := Q) f (T e z)
+    T a (T d y) - T c (T b y) =
+      σ (H b d y - H (a + b) (c + d) y + H a c x) + H a c (σ (y - x)) := by
+  intro σ T H
+  simp only [H, T, σ, map_neg, map_sub, map_add, involute_contractLeft, involute_involute,
+    LinearMap.add_apply, neg_neg]
+  rw [contractLeft_comm a d]
+  abel
 
 /-- **Contraction shifts the parity.** Contracting against a linear functional lowers the degree
 of a multivector by one, so it carries the `i`-th half of the `ℤ/2`-grading into the other one. -/
