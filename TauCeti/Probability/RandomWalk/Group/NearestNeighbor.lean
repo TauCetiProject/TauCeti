@@ -61,10 +61,8 @@ private theorem returnProb_single_add_single_inv [DecidableEq G] (g : G) (a : �
   have hmn : m ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hm)
   have h1 : 1 = g ^ m * g⁻¹ ^ (n - m) ↔ g ^ m = g ^ (n - m) := by
     rw [eq_comm, inv_pow, mul_inv_eq_one]
-  rw [single_pow, single_pow, single_mul_single, pow_mul_pow_sub a hmn, ← nsmul_eq_mul',
-    coeff_smul_apply, coeff_single, Finsupp.single_apply]
-  simp only [h1, nsmul_eq_mul]
-  split_ifs <;> ring
+  simp only [coeff_mul_natCast, single_pow, single_mul_single, pow_mul_pow_sub a hmn, coeff_single,
+    Finsupp.single_apply, h1, ite_zero_mul]
 
 /-- **Return probabilities at even times.** If `g` has infinite order, the walk with weight `a` at
 each of `g` and `g⁻¹` has `p_{2n} = C(2n, n) a^{2n}`. -/
