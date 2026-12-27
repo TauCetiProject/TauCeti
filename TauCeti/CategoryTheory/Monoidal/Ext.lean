@@ -13,13 +13,16 @@ public import Mathlib.CategoryTheory.Monoidal.Category
 A monoidal structure on a category is determined by its data, that is by the tensor product, the
 unit object, the associator and the unitors, since the other fields are propositions.
 
-This is a separate file, and not part of `TauCeti.CategoryTheory.Monoidal.Category`, because several
-thousand modules depend on that one.
+This compares two monoidal structures on the same category by their data only. An example is the
+structure obtained by twisting the associator of a monoidal category and then undoing the twist: its
+tensor product, unit object and unitors are the original ones, so it is the original structure as
+soon as the associators agree.
 
 ## Main declarations
 
 * `CategoryTheory.MonoidalCategory.toMonoidalCategoryStruct_injective`: monoidal structures with the
   same data are equal.
+* `CategoryTheory.MonoidalCategory.toMonoidalCategoryStruct_inj`: the same as an equivalence.
 -/
 
 public section

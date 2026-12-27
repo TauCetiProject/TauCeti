@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import TauCeti.CategoryTheory.Linear.OddPart
 public import TauCeti.CategoryTheory.Monoidal.DoubleTwist
 public import TauCeti.CategoryTheory.Monoidal.Linear

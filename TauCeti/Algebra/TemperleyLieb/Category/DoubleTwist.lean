@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TemperleyLieb.Category.ParityTwist
-public import TauCeti.CategoryTheory.Monoidal.DoubleTwist
 
 /-!
 # Twisting the Temperley–Lieb category twice by the parity

@@ -113,6 +113,39 @@ identify its values with the objects of `C`. -/
 @[expose, simps! functor inverse]
 def doubleTwistEquivalence : C ≌ w'.Twisted := w.equivalence.trans w'.equivalence
 
+/-- The unit of `doubleTwistEquivalence` is the identity on each object. -/
+@[simp]
+theorem doubleTwistEquivalence_unitIso_hom_app (X : C) :
+    (w.doubleTwistEquivalence w').unitIso.hom.app X = 𝟙 X := by
+  have h (e : C ≌ w.Twisted) (f : w.Twisted ≌ w'.Twisted) : (e.trans f).unitIso.hom.app X =
+      e.unitIso.hom.app X ≫ e.inverse.map (f.unitIso.hom.app (e.functor.obj X)) := by simp
+  -- The functors, the unit and the counit of `equivalence` are identities, by definition.
+  exact (h w.equivalence w'.equivalence).trans (Category.id_comp (𝟙 X))
+
+/-- The inverse of the unit of `doubleTwistEquivalence` is the identity on each object. -/
+@[simp]
+theorem doubleTwistEquivalence_unitIso_inv_app (X : C) :
+    (w.doubleTwistEquivalence w').unitIso.inv.app X = 𝟙 X := by
+  have h (e : C ≌ w.Twisted) (f : w.Twisted ≌ w'.Twisted) : (e.trans f).unitIso.inv.app X =
+      e.inverse.map (f.unitIso.inv.app (e.functor.obj X)) ≫ e.unitIso.inv.app X := by simp
+  exact (h w.equivalence w'.equivalence).trans (Category.id_comp (𝟙 X))
+
+/-- The counit of `doubleTwistEquivalence` is the identity on each object. -/
+@[simp]
+theorem doubleTwistEquivalence_counitIso_hom_app (X : w'.Twisted) :
+    (w.doubleTwistEquivalence w').counitIso.hom.app X = 𝟙 X := by
+  have h (e : C ≌ w.Twisted) (f : w.Twisted ≌ w'.Twisted) : (e.trans f).counitIso.hom.app X =
+      f.functor.map (e.counitIso.hom.app (f.inverse.obj X)) ≫ f.counitIso.hom.app X := by simp
+  exact (h w.equivalence w'.equivalence).trans (Category.id_comp (𝟙 X))
+
+/-- The inverse of the counit of `doubleTwistEquivalence` is the identity on each object. -/
+@[simp]
+theorem doubleTwistEquivalence_counitIso_inv_app (X : w'.Twisted) :
+    (w.doubleTwistEquivalence w').counitIso.inv.app X = 𝟙 X := by
+  have h (e : C ≌ w.Twisted) (f : w.Twisted ≌ w'.Twisted) : (e.trans f).counitIso.inv.app X =
+      f.counitIso.inv.app X ≫ f.functor.map (e.counitIso.inv.app (f.inverse.obj X)) := by simp
+  exact (h w.equivalence w'.equivalence).trans (Category.id_comp (𝟙 X))
+
 private theorem double_associativity (X Y Z : C) :
     𝟙 (X ⊗ Y) ▷ Z ≫ 𝟙 ((X ⊗ Y) ⊗ Z) ≫ (α_ X Y Z).hom =
       (((α_ X Y Z).hom ≫ (w.app X Y Z).hom) ≫ (w.app X Y Z).inv) ≫
