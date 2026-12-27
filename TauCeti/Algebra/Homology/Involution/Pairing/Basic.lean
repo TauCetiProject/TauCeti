@@ -448,7 +448,7 @@ theorem pairingTranspose_comp_pairingTranspose :
     fun p q h x y ↦ ?_)
   simp [mul_comm q p, Units.smul_def, smul_smul]
 
-/-- For a pairing `b` of `K` with itself, the pairing `b + T b` is fixed by the transposition `T`. -/
+/-- For a pairing `b` of `K` with itself, `b + T b` is fixed by the transposition `T`. -/
 theorem pairingTranspose_f_add_pairingTranspose_f {n : ℤ} (b : (J.pairingComplex K K).X n) :
     ((J.pairingTranspose K K).f n).hom (b + ((J.pairingTranspose K K).f n).hom b) =
       b + ((J.pairingTranspose K K).f n).hom b := by
