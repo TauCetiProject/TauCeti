@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Weinstein.Basic
-import TauCeti.Geometry.Manifold.IntegralCurve.Interval
-import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Symplectic.Liouville.VectorField.MorseIndex
 import TauCeti.Geometry.Symplectic.Manifold.Flat
 
@@ -31,7 +31,8 @@ both directions of time
 handle (`TauCeti.IsWeinstein.isWeinsteinHandleAt`).
 
 As for `TauCeti.IsWeinstein`, the Riemannian metric is a `Bundle.RiemannianBundle` instance and is
-not assumed continuous. For a continuous metric the inequality also makes the zero hyperbolic.
+not assumed continuous. For a continuous metric on a finite-dimensional manifold without boundary,
+the inequality also makes the zero hyperbolic.
 
 ## Main definitions
 
@@ -41,6 +42,8 @@ not assumed continuous. For a continuous metric the inequality also makes the ze
 
 * `TauCeti.IsWeinstein.isWeinsteinHandleAt`: the zeros of the Liouville field of a Weinstein
   manifold are Weinstein handles.
+* `TauCeti.IsWeinsteinHandleAt.eq_zero`: the center of a Weinstein handle is a zero of the
+  Liouville field.
 * `TauCeti.IsWeinsteinHandleAt.two_mul_le_finrank`: on a Hausdorff manifold without boundary, the
   index is at most half the dimension.
 * `TauCeti.IsWeinsteinHandleAt.exists_mem_nhds_forall_isMIntegralCurve_eq`: in a small
@@ -66,10 +69,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
 /-- The exact symplectic form `σ = dα` with Liouville field `Z` is a **Weinstein `k`-handle** near
-`p`, for the Riemannian metric of the `Bundle.RiemannianBundle` instance: `p` is a zero of `Z`, and
-some function `φ`, smooth at `p` and with a nondegenerate critical point of index `k` there,
-satisfies `dφ(Z) ≥ δ (|Z|² + |dφ|²)` near `p` for some `δ > 0`, with `|dφ|` the dual norm. The
-metric is not assumed continuous. -/
+`p`, for the Riemannian metric of the `Bundle.RiemannianBundle` instance: some function `φ`, smooth
+at `p` and with a nondegenerate critical point of index `k` there, satisfies
+`dφ(Z) ≥ δ (|Z|² + |dφ|²)` near `p` for some `δ > 0`, with `|dφ|` the dual norm. So `p` is a zero of
+`Z` (`TauCeti.IsWeinsteinHandleAt.eq_zero`). The metric is not assumed continuous. -/
 structure IsWeinsteinHandleAt (σ : SmoothTwoForm I M) (α : SmoothForm I M ℝ 1)
     (Z : (x : M) → TangentSpace I x) (p : M) (k : ℕ) : Prop where
   /-- The two-form is nondegenerate. -/
@@ -78,8 +81,6 @@ structure IsWeinsteinHandleAt (σ : SmoothTwoForm I M) (α : SmoothForm I M ℝ 
   mextDeriv_eq : mextDeriv α.val = σ.val
   /-- The field `Z` is the Liouville field of `α`. -/
   interior_eq : RoughForm.interior Z σ.val = α.val
-  /-- The point `p` is a zero of the Liouville field. -/
-  eq_zero : Z p = 0
   /-- The Liouville field is gradient-like near `p` for a function with a nondegenerate critical
   point of index `k` at `p`. -/
   exists_gradientLike : ∃ φ : M → ℝ, ContMDiffAt I 𝓘(ℝ) ∞ φ p ∧
@@ -96,11 +97,21 @@ theorem IsWeinstein.isWeinsteinHandleAt (h : IsWeinstein σ α Z φ) (hp : Z p =
     IsWeinsteinHandleAt σ α Z p (manifoldMorseIndex I φ p) := by
   obtain ⟨W, hW⟩ := h.exists_isLiouvilleCompletion
   obtain ⟨δ, hδ, hle⟩ := h.gradientLike
-  exact ⟨hW.isNondegenerate, hW.mextDeriv_eq, h.interior_eq, hp, φ, h.isMorse.contMDiff p,
+  exact ⟨hW.isNondegenerate, hW.mextDeriv_eq, h.interior_eq, φ, h.isMorse.contMDiff p,
     h.isMorse.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints (h.eq_zero_iff.1 hp), rfl,
     δ, hδ, .of_forall hle⟩
 
 namespace IsWeinsteinHandleAt
+
+/-- The center of a Weinstein handle is a zero of the Liouville field: there `dφ = 0`, so the
+gradient-like inequality gives `|Z| = 0`. -/
+theorem eq_zero (h : IsWeinsteinHandleAt σ α Z p k) : Z p = 0 := by
+  obtain ⟨φ, -, hφp, -, δ, hδ, hle⟩ := h.exists_gradientLike
+  by_contra hZ
+  have := norm_pos_iff.2 hZ
+  have h0 := hle.self_of_nhds
+  rw [mem_criticalPoints.1 hφp.mem_criticalPoints, zero_apply] at h0
+  exact h0.not_gt (by positivity)
 
 /-- The Liouville field of a Weinstein handle is smooth. -/
 theorem contMDiff [FiniteDimensional ℝ E] (h : IsWeinsteinHandleAt σ α Z p k) :
@@ -135,26 +146,11 @@ theorem exists_mem_nhds_forall_isMIntegralCurve_eq (h : IsWeinsteinHandleAt σ �
     ∃ U ∈ 𝓝 p, ∀ γ : ℝ → M, IsMIntegralCurve γ Z → (∀ t, γ t ∈ U) →
       Tendsto γ atTop (𝓝 p) → Tendsto γ atBot (𝓝 p) → ∀ t, γ t = p := by
   obtain ⟨φ, hφ, -, -, δ, hδ, hle⟩ := h.exists_gradientLike
-  have hφd : ∀ᶠ x in 𝓝 p, MDifferentiableAt I 𝓘(ℝ) φ x :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 (hφ.of_le (by simp))).mono
-      fun x hx ↦ hx.mdifferentiableAt one_ne_zero
-  refine ⟨_, hφd.and hle, fun γ hγ hγU htop hbot t ↦ ?_⟩
-  -- `φ` is monotone along `γ` and has the same limit at both ends, so it is constant along `γ`.
-  have hd (s : ℝ) : HasDerivAt (φ ∘ γ) (mvfderiv I φ (γ s) (Z (γ s))) s :=
-    Manifold.hasDerivAt_comp_curve (hγU s).1 (hγ s)
-  have hmono : Monotone (φ ∘ γ) :=
-    monotone_of_hasDerivAt_nonneg hd fun s ↦ le_trans (by positivity) (hγU s).2
-  have hlim := hφ.continuousAt.tendsto
-  have hconst : φ ∘ γ = fun _ ↦ φ p := funext fun s ↦
-    (hmono.ge_of_tendsto (hlim.comp htop) s).antisymm (hmono.le_of_tendsto (hlim.comp hbot) s)
-  -- So `dφ(Z) = 0` along `γ`, hence `Z = 0`, and `γ` is constant.
-  have hZ (s : ℝ) : Z (γ s) = 0 := by
-    have h0 := (hγU s).2
-    rw [(hd s).unique (hconst ▸ hasDerivAt_const s (φ p))] at h0
-    have h1 := nonpos_of_mul_nonpos_right h0 hδ
-    exact norm_eq_zero.1 (sq_nonpos_iff _ |>.1 (by linarith [sq_nonneg ‖mvfderiv I φ (γ s)‖]))
-  have := I.t1Space M
-  exact tendsto_const_nhds_iff.1 (htop.congr fun s ↦ hγ.apply_eq_of_forall_eq_zero hZ t s)
+  refine ⟨_, (hφ.eventually_mdifferentiableAt (by simp)).and hle, fun γ hγ hγU htop hbot t ↦ ?_⟩
+  refine hγ.apply_eq_of_tendsto_atTop_of_tendsto_atBot (fun s ↦ (hγU s).1) (fun s hs ↦ ?_)
+    hφ.continuousAt htop hbot t
+  have := norm_pos_iff.2 hs
+  exact lt_of_lt_of_le (by positivity) (hγU s).2
 
 end IsWeinsteinHandleAt
 

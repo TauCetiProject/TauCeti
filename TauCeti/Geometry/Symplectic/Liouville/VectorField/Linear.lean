@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Linear
-public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Linear.Primitive
 public import TauCeti.Geometry.Symplectic.Liouville.VectorField.Basic
 import TauCeti.Analysis.Normed.Module.WeakSpace.FiniteDimensional
@@ -68,12 +67,6 @@ namespace SymplecticForm
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {A : V →L[ℝ] V}
-
-/-- The one-form `αₓ(v) = ω (A x) v` vanishes on every isotropic subspace invariant under `A`. -/
-theorem IsIsotropic.linearPrimitive_apply_eq_zero {L : Submodule ℝ V} (hL : ω.IsIsotropic L)
-    (hAL : ∀ x ∈ L, A x ∈ L) {x v : V} (hx : x ∈ L) (hv : v ∈ L) :
-    (ω.linearPrimitive A).val x ![v] = 0 :=
-  (ω.linearPrimitive_apply A x v).trans (isIsotropic_iff.1 hL _ (hAL x hx) v hv)
 
 /-- **A linear field is a Liouville vector field of the constant form `ω` exactly when it is a
 linear Liouville field.** -/

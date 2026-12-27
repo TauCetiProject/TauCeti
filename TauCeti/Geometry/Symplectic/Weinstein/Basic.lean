@@ -41,8 +41,8 @@ nonempty (`IsProperMap.finiteDimensional_of_manifold`).
 The metric is a Mathlib `Bundle.RiemannianBundle` instance, a family of inner products on the
 tangent spaces with no continuity condition, and nothing here needs it to be continuous. Some such
 family satisfies the inequality as soon as `Z` and `dφ` have the same zeros and `dφ(Z) > 0`
-elsewhere. For a continuous metric the inequality says more: it makes the zeros of `Z`
-hyperbolic.
+elsewhere. For a continuous metric on a manifold without boundary the inequality says more: it
+makes the zeros of `Z` hyperbolic.
 
 ## Main definitions
 
@@ -240,14 +240,12 @@ Liouville field converges to the same point `q` forward and backward in time, th
 theorem eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
     (htop : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 q))
     (hbot : Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 q)) : x = q := by
-  have hφ := h.isProperMap.continuous.tendsto q
-  have hx : Z x = 0 := by
-    by_contra hx
-    have hmono := h.strictMono_apply_flowOf hx
-    exact (hmono zero_lt_one).not_ge ((hmono.monotone.ge_of_tendsto (hφ.comp htop) 1).trans
-      (hmono.monotone.le_of_tendsto (hφ.comp hbot) 0))
-  simpa only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) x).flowOf_eq_self_of_eq_zero hx,
-    tendsto_const_nhds_iff] using htop
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
+  rw [hψ] at htop hbot
+  simpa only [Flow.map_zero_apply] using
+    (hcurve x).apply_eq_of_tendsto_atTop_of_tendsto_atBot
+      (fun _ ↦ h.isMorse.contMDiff.mdifferentiable (by simp) _) (fun _ ↦ h.mvfderiv_apply_pos)
+      h.isProperMap.continuous.continuousAt htop hbot 0
 
 /-- **The stable and the unstable set of a zero meet only at the zero.** On a Weinstein manifold,
 the only point whose trajectory converges to the zero `p` of the Liouville field both forward and

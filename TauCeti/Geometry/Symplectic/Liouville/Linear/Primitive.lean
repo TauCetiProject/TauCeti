@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
+public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Liouville.Linear.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 
@@ -30,6 +31,8 @@ is a linear Liouville field, `ω (A v) w + ω v (A w) = ω v w`
 
 * `TauCeti.SymplecticForm.constSmooth_interior_continuousLinearMap`: it is the contraction of the
   constant form `ω` with the field `x ↦ A x`.
+* `TauCeti.SymplecticForm.IsIsotropic.linearPrimitive_apply_eq_zero`: it vanishes on every
+  isotropic subspace invariant under `A`.
 * `TauCeti.SymplecticForm.mextDeriv_linearPrimitive_apply`: its exterior derivative.
 * `TauCeti.SymplecticForm.mextDeriv_linearPrimitive_eq_iff`: it is a primitive of `ω` exactly when
   `A` is a linear Liouville field.
@@ -74,6 +77,13 @@ theorem linearPrimitive_apply (A : V →L[ℝ] V) (x : V) (v : TangentSpace 𝓘
   -- in `V` while `v` lives in `TangentSpace 𝓘(ℝ, V) x`.
   rfl
 
+variable {ω} in
+/-- The one-form `αₓ(v) = ω (A x) v` vanishes on every isotropic subspace invariant under `A`. -/
+theorem IsIsotropic.linearPrimitive_apply_eq_zero {A : V →L[ℝ] V} {L : Submodule ℝ V}
+    (hL : ω.IsIsotropic L) (hAL : ∀ x ∈ L, A x ∈ L) {x v : V} (hx : x ∈ L) (hv : v ∈ L) :
+    (ω.linearPrimitive A).val x ![v] = 0 :=
+  (ω.linearPrimitive_apply A x v).trans (isIsotropic_iff.1 hL _ (hAL x hx) v hv)
+
 /-- The one-form of the linear field `x ↦ A x` is its contraction with the constant form `ω`. -/
 theorem constSmooth_interior_continuousLinearMap (A : V →L[ℝ] V) :
     RoughForm.interior (I := 𝓘(ℝ, V)) (fun x : V ↦ A x) ω.constSmooth.val =
@@ -90,7 +100,7 @@ theorem constSmooth_interior_continuousLinearMap (A : V →L[ℝ] V) :
 theorem mextDeriv_linearPrimitive_apply (A : V →L[ℝ] V) (x : V)
     (v w : TangentSpace 𝓘(ℝ, V) x) :
     mextDeriv (ω.linearPrimitive A).val x ![v, w] = ω (A v) w + ω v (A w) := by
-  rw [mextDeriv_eq_extDeriv]
+  rw [mextDeriv_eq_extDeriv, linearPrimitive_toRoughForm]
   refine (ContinuousLinearMap.extDeriv_liouvilleFormCLM_apply _ x ![v, w]).trans ?_
   have h := ω.neg_eq (A w) v
   simp only [smul_apply, ContinuousLinearMap.comp_apply,

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.Morse.SpectralSplitting
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.ODE.ExponentialDichotomy.StableSubspace
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -58,7 +59,7 @@ theorem isWeinsteinHandleAt (h : ω.IsLinearLiouvilleField A) (hA : A.HasLyapuno
   have hSinv : S.IsInvertible := (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq
     rfl).2 (ContinuousLinearMap.hasLyapunovForm_of_isSymmetric hS hα hgap).injective
   refine ⟨ω.isNondegenerate_constSmooth, h.mextDeriv_linearPrimitive,
-    ω.constSmooth_interior_continuousLinearMap A, map_zero A, fun x ↦ ⟪S x, x⟫_ℝ / 2,
+    ω.constSmooth_interior_continuousLinearMap A, fun x ↦ ⟪S x, x⟫_ℝ / 2,
     ((S.contDiff.inner ℝ contDiff_id).div_const 2).contMDiff.contMDiffAt,
     isManifoldNondegenerateCriticalPoint_modelSpace_iff.2
       (hS.isNondegenerateCriticalPoint_inner_apply_self_div_two hSinv), ?_,
@@ -74,10 +75,9 @@ theorem isWeinsteinHandleAt (h : ω.IsLinearLiouvilleField A) (hA : A.HasLyapuno
     rw [norm_tangentSpace_vectorSpace, NormedSpace.fromTangentSpace_apply]
     exact A.le_opNorm x
   have hφ : ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x‖ ≤ ‖S‖ * ‖x‖ := by
-    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-    rw [hd, norm_tangentSpace_vectorSpace]
-    exact (norm_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_right (S.le_opNorm x) (norm_nonneg _))
+    rw [← Manifold.norm_mgradient_eq_norm_mvfderiv,
+      Manifold.norm_mgradient_eq_norm_gradient_of_eq rfl, hS.gradient_inner_apply_self_div_two]
+    exact S.le_opNorm x
   calc c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) *
         (‖Z‖ ^ 2 + ‖mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ⟪S y, y⟫_ℝ / 2) x‖ ^ 2)
       ≤ c / (‖A‖ ^ 2 + ‖S‖ ^ 2 + 1) * ((‖A‖ * ‖x‖) ^ 2 + (‖S‖ * ‖x‖) ^ 2) := by gcongr

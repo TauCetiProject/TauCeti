@@ -133,7 +133,9 @@ section Complete
 variable [CompleteSpace V] [CompleteSpace U]
 
 /-- **The flow of the standard Weinstein handle** is
-`(x, y, u) ↦ (e ^ (-a t) x, e ^ ((1 + a) t) y, e ^ (t / 2) u)`. -/
+`(x, y, u) ↦ (e ^ (-a t) x, e ^ ((1 + a) t) y, e ^ (t / 2) u)`. This is a `simp↓` lemma, so that it
+applies before `TauCeti.weinsteinHandleField_apply` rewrites the field. -/
+@[simp↓ high]
 theorem flowOf_weinsteinHandleField (a t : ℝ) (v : WeinsteinHandleModel V U) :
     flowOf (I := 𝓘(ℝ, WeinsteinHandleModel V U)) (fun w ↦ weinsteinHandleField V U a w) t v =
       WithLp.toLp 2 (WithLp.toLp 2 (Real.exp (-a * t) • v.fst.fst,
@@ -173,12 +175,17 @@ private theorem mem_unstable_iff {v : WeinsteinHandleModel V U} :
     neg_pos, or_iff_right_of_imp (fun _ ↦ by norm_num : v.snd = 0 → (0 : ℝ) < 2⁻¹),
     and_iff_left (by norm_num)]
 
-/-- **The core of the standard Weinstein handle** is the subspace `{y = 0, u = 0}`. -/
+/-- **The core of the standard Weinstein handle** is the subspace `{y = 0, u = 0}`. The
+priority makes `simp` use this before unfolding membership by
+`ContinuousLinearMap.mem_stableSubspace`. -/
+@[simp high]
 theorem mem_stableSubspace_weinsteinHandleField (ha : 0 < a) {v : WeinsteinHandleModel V U} :
     v ∈ (weinsteinHandleField V U a).stableSubspace ↔ v.fst.snd = 0 ∧ v.snd = 0 := by
   simp [mem_stable_iff, ha, (by linarith : ¬1 + a < 0), -ContinuousLinearMap.mem_stableSubspace]
 
-/-- **The cocore of the standard Weinstein handle** is the subspace `{x = 0}`. -/
+/-- **The cocore of the standard Weinstein handle** is the subspace `{x = 0}`. The priority makes
+`simp` use this before unfolding membership by `ContinuousLinearMap.mem_unstableSubspace`. -/
+@[simp high]
 theorem mem_unstableSubspace_weinsteinHandleField (ha : 0 ≤ a) {v : WeinsteinHandleModel V U} :
     v ∈ (weinsteinHandleField V U a).unstableSubspace ↔ v.fst.fst = 0 := by
   simp [mem_unstable_iff, ha.not_gt, (by linarith : 0 < 1 + a),
@@ -231,6 +238,7 @@ theorem tendsto_flowOf_weinsteinHandleField_atBot_iff (ha : 0 ≤ a)
 /-! ### Dimensions -/
 
 /-- The core of the standard Weinstein handle has dimension `dim V`. -/
+@[simp]
 theorem finrank_stableSubspace_weinsteinHandleField (ha : 0 < a) :
     finrank ℝ (weinsteinHandleField V U a).stableSubspace = finrank ℝ V := by
   let ι : V →L[ℝ] WeinsteinHandleModel V U :=
@@ -255,6 +263,7 @@ theorem finrank_weinsteinHandleModel [FiniteDimensional ℝ U] :
   simp only [WeinsteinHandleModel, WithLp.finrank_prod, two_mul]
 
 /-- The cocore of the standard Weinstein handle has dimension `dim V + dim U`. -/
+@[simp]
 theorem finrank_unstableSubspace_weinsteinHandleField [FiniteDimensional ℝ U] (ha : 0 ≤ a) :
     finrank ℝ (weinsteinHandleField V U a).unstableSubspace = finrank ℝ V + finrank ℝ U := by
   let π : WeinsteinHandleModel V U →L[ℝ] V :=
