@@ -45,7 +45,7 @@ after restriction to a flat, surjective base change locally of finite presentati
 
 public section
 
-universe u
+universe u v
 
 open CategoryTheory
 
@@ -64,6 +64,17 @@ instance small_fppfPrecoverage : Precoverage.Small.{u} fppfPrecoverage.{u} :=
 as `precoverage _`. -/
 instance jointlySurjective_fppfPrecoverage : JointlySurjective fppfPrecoverage.{u} :=
   inferInstanceAs (JointlySurjective (precoverage _))
+
+/-- A subset of a scheme is open exactly when its preimage on each member of an fppf
+cover is open. -/
+theorem Cover.isOpen_iff_of_fppf {S : Scheme.{u}} (𝒰 : Cover.{v} fppfPrecoverage S)
+    {U : Set S} : IsOpen U ↔ ∀ i, IsOpen (𝒰.f i ⁻¹' U) := by
+  refine ⟨fun h i ↦ h.preimage (𝒰.f i).continuous, fun hU ↦ ?_⟩
+  refine isOpen_iff_forall_mem_open.mpr fun s hs ↦ ?_
+  obtain ⟨i, t, rfl⟩ := Cover.exists_eq
+    (K := precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) 𝒰 s
+  obtain ⟨hf, hp⟩ := Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 i
+  exact ⟨_, Set.image_preimage_subset (𝒰.f i) U, (𝒰.f i).isOpenMap _ (hU i), t, hs, rfl⟩
 
 section Singleton
 

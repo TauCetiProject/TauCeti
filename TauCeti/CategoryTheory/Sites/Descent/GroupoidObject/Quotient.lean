@@ -209,8 +209,9 @@ variable (G H) in
 /-- **The universal property of the quotient stack**: for a stack `H`, the category of strong
 transformations `[X/R] ⟶ H` is equivalent to the category of cocones under the groupoid object `G`
 with values in `H`, that is, strong transformations `h : X ⟶ H` with an invertible modification
-`h ∘ s ≅ h ∘ t` compatible with the composition of arrows (Stacks, Lemma 78.23.2 (044U)). -/
-@[stacks 044U]
+`h ∘ s ≅ h ∘ t` compatible with the composition of arrows. The existence of the factorisation of a
+cocone through `[X/R]` is Stacks, Lemma 78.23.2 (044U). -/
+@[stacks 044U "existence part"]
 def coconeEquivalence : (quotient J G ⟶ H) ≌ Cocone.{max (w + 1) u v} G H :=
   (stackificationUniversal.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G) H).trans
     (Cocone.ofStrongTransFunctor G H).asEquivalence
