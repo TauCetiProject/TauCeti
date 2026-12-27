@@ -24,13 +24,13 @@ open CategoryTheory Limits
 
 universe w v u
 
-namespace TauCeti.AbelianK0
+open TauCeti TauCeti.AbelianK0
 
 /-- If the values of an additive invariant along a strictly increasing chain form a finite set,
 there is a quotient of the ambient object by one term of the chain with a strictly increasing
 chain of subobjects of invariant zero. -/
-theorem exists_strictMono_subobject_map_eq_zero {C : Type u} [Category.{v} C] [Abelian C]
-    [EssentiallySmall.{w} C] {G : Type*} [AddGroup G] (φ : AbelianK0 C →+ G)
+theorem AddMonoidHom.exists_strictMono_subobject_map_eq_zero {C : Type u} [Category.{v} C]
+    [Abelian C] [EssentiallySmall.{w} C] {G : Type*} [AddGroup G] (φ : AbelianK0 C →+ G)
     {X : C} {f : ℕ → Subobject X} (hf : StrictMono f)
     (hφ : (Set.range fun n ↦ φ (of (f n : C))).Finite) :
     ∃ k : ℕ, ∃ g : ℕ → Subobject (cokernel (f k).arrow),
@@ -57,5 +57,3 @@ theorem exists_strictMono_subobject_map_eq_zero {C : Type u} [Category.{v} C] [A
     SubquotientPresentation.ofMono_Z, SubquotientPresentation.ofMono_B, Subobject.mk_arrow,
     P.preimage_image (hle n) (htop n), P.preimage_bot, hB, map_sub, sub_eq_zero]
   exact (ha n).trans (ha 0).symm
-
-end TauCeti.AbelianK0
