@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.SubMulAction.OfStabilizer
 public import TauCeti.GroupTheory.GroupAction.Loxodromic
 public import TauCeti.Topology.Algebra.GroupAction.Cocompact.Basic
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.GroupAction.Convergence.Collapsing
@@ -227,9 +228,7 @@ theorem isBoundedParabolicPoint_smul_iff_of_continuous {g : G} {p : Y}
     (hg : Continuous (fun y : Y ↦ g • y)) (hi : Continuous (fun y : Y ↦ g⁻¹ • y)) :
     IsBoundedParabolicPoint G (g • p) ↔ IsBoundedParabolicPoint G p := by
   let e : Y ≃ₜ Y := ⟨MulAction.toPerm g, hg, hi⟩
-  exact isBoundedParabolicPoint_congr (MulAut.conj g) e fun k y ↦ by
-    change g • (k • y) = (g * k * g⁻¹) • (g • y)
-    simp [mul_smul]
+  exact isBoundedParabolicPoint_congr (MulAut.conj g) e (smul_smul_eq_mul_mul_inv_smul_smul g)
 
 /-- The set of bounded parabolic points of an action by homeomorphisms is invariant. -/
 @[simp]
