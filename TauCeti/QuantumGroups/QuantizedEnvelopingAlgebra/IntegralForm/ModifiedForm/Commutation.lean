@@ -30,11 +30,11 @@ The coefficients are the images in `R` of the signed Gaussian binomials in `vᵢ
 * `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul_specializedDividedE_smul_idem`,
   `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.idem_mul_specializedDividedF_smul_idem`: the
   left weights of `Eᵢ^(n) 1_λ` and `Fᵢ^(n) 1_λ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.dividedE_idem_mul_dividedF_idem_of_ne`: the
-  relation for `i ≠ j`.
-* `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.dividedE_idem_mul_dividedF_idem`,
-  `TauCeti.QuantizedEnvelopingAlgebra.ModifiedForm.dividedF_idem_mul_dividedE_idem`: the two
-  commutation formulas for `i = j`.
+* `ModifiedForm.specializedDividedE_smul_idem_mul_specializedDividedF_smul_idem_of_ne` (in the
+  namespace `TauCeti.QuantizedEnvelopingAlgebra`): the relation for `i ≠ j`.
+* `ModifiedForm.specializedDividedE_smul_idem_mul_specializedDividedF_smul_idem`,
+  `ModifiedForm.specializedDividedF_smul_idem_mul_specializedDividedE_smul_idem` (same namespace):
+  the two commutation formulas for `i = j`.
 
 ## References
 
@@ -78,8 +78,8 @@ theorem idem_mul_specializedDividedF_smul_idem (i : ι) (n : ℕ) (μ : X) :
 /-- For `i ≠ j`, `Eᵢ^(a) 1_μ Fⱼ^(b) = Fⱼ^(b) 1_(μ+aαᵢ+bαⱼ) Eᵢ^(a)`, as an equality of elements of
 `U_R 1_(μ+bαⱼ)`. Since `μ` is arbitrary, this is also the relation for the products
 `Fⱼ^(b) 1_μ Eᵢ^(a)`. -/
-theorem dividedE_idem_mul_dividedF_idem_of_ne {i j : ι} (hij : i ≠ j) (a b : ℕ)
-    (μ : X) :
+theorem specializedDividedE_smul_idem_mul_specializedDividedF_smul_idem_of_ne {i j : ι}
+    (hij : i ≠ j) (a b : ℕ) (μ : X) :
     (specializedDividedE D R i a • idem D R μ) *
         (specializedDividedF D R j b • idem D R (μ + b • D.root j)) =
       (specializedDividedF D R j b • idem D R (μ + a • D.root i + b • D.root j)) *
@@ -94,7 +94,7 @@ theorem dividedE_idem_mul_dividedF_idem_of_ne {i j : ι} (hij : i ≠ j) (a b : 
 /-- **Commutation of divided powers in the modified form.**
 `Eᵢ^(a) 1_μ Fᵢ^(b) = ∑_{t ≤ min a b} [⟨μ, hᵢ⟩ + a + b choose t] Fᵢ^(b-t) 1_(μ+(a+b-t)αᵢ) Eᵢ^(a-t)`,
 with Gaussian binomials in `vᵢ`, as an equality of elements of `U_R 1_(μ+bαᵢ)`. -/
-theorem dividedE_idem_mul_dividedF_idem (i : ι) (a b : ℕ) (μ : X) :
+theorem specializedDividedE_smul_idem_mul_specializedDividedF_smul_idem (i : ι) (a b : ℕ) (μ : X) :
     (specializedDividedE D R i a • idem D R μ) *
         (specializedDividedF D R i b • idem D R (μ + b • D.root i)) =
       ∑ t ∈ range (min a b + 1), algebraMap ℤ[T;T⁻¹] R
@@ -120,7 +120,7 @@ theorem dividedE_idem_mul_dividedF_idem (i : ι) (a b : ℕ) (μ : X) :
 /-- **Commutation of divided powers in the modified form**, in the other order.
 `Fᵢ^(a) 1_μ Eᵢ^(b) = ∑_{t ≤ min a b} [-⟨μ, hᵢ⟩ + a + b choose t] Eᵢ^(b-t) 1_(μ-(a+b-t)αᵢ) Fᵢ^(a-t)`,
 with Gaussian binomials in `vᵢ`, as an equality of elements of `U_R 1_(μ-bαᵢ)`. -/
-theorem dividedF_idem_mul_dividedE_idem (i : ι) (a b : ℕ) (μ : X) :
+theorem specializedDividedF_smul_idem_mul_specializedDividedE_smul_idem (i : ι) (a b : ℕ) (μ : X) :
     (specializedDividedF D R i a • idem D R μ) *
         (specializedDividedE D R i b • idem D R (μ - b • D.root i)) =
       ∑ t ∈ range (min a b + 1), algebraMap ℤ[T;T⁻¹] R
