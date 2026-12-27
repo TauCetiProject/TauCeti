@@ -139,6 +139,12 @@ theorem map_abWord {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (
     (S : Finset ℕ) : φ (abWord a b n S) = abWord (φ a) (φ b) n S := by
   simp only [abWord_def, map_list_prod, List.map_map, Function.comp_def, apply_ite φ]
 
+/-- For `n ≥ 1`, the last letter of the word of length `n` of `S` is `b` if `n ∈ S` and `a`
+otherwise, and the letters before it form the word of length `n - 1` of `S`. -/
+theorem abWord_succ (a b : M) {n : ℕ} (hn : 0 < n) (S : Finset ℕ) :
+    abWord a b (n + 1) S = abWord a b n S * if n ∈ S then b else a := by
+  simp [abWord_def, List.Ico.succ_top hn]
+
 /-- If `m ∈ (0, n)` is larger than every element of `S`, then the word of `insert m S` is the word
 of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
 theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
