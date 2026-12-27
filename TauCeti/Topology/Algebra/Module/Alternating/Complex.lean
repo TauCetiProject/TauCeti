@@ -86,7 +86,8 @@ noncomputable def complexificationEquiv :
   LinearEquiv.ofBijective
     ((Complex.ofRealCLM.compContinuousAlternatingMapSemilinear (σ := RingHom.id ℝ)
       fun c x ↦ map_smul Complex.ofRealCLM c x).liftBaseChange ℂ) <| by
-  constructor
+  -- Recording the type as `Function.Bijective` lets `LinearEquiv.ofBijective_apply` rewrite below.
+  refine show Function.Bijective _ from ⟨?_, ?_⟩
   · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
     intro u hu
     obtain ⟨a, b, rfl⟩ := TauCeti.exists_one_tmul_add_I_tmul u
@@ -102,9 +103,9 @@ noncomputable def complexificationEquiv :
 
 /-- The complexification equivalence sends `z ⊗ c` to `z c`. -/
 theorem complexificationEquiv_tmul (z : ℂ) (c : M [⋀^ι]→L[ℝ] ℝ) :
-    complexificationEquiv (z ⊗ₜ[ℝ] c) = z • Complex.ofRealCLM.compContinuousAlternatingMap c :=
-  (LinearMap.liftBaseChange_tmul _ _ _ _ : complexificationEquiv (z ⊗ₜ[ℝ] c) = z • _).trans <| by
-    rw [ContinuousLinearMap.compContinuousAlternatingMapSemilinear_apply]
+    complexificationEquiv (z ⊗ₜ[ℝ] c) = z • Complex.ofRealCLM.compContinuousAlternatingMap c := by
+  rw [complexificationEquiv, LinearEquiv.ofBijective_apply, LinearMap.liftBaseChange_tmul,
+    ContinuousLinearMap.compContinuousAlternatingMapSemilinear_apply]
 
 /-- The complexification equivalence sends `z ⊗ c` to `z c`, evaluated on a tuple of vectors. -/
 @[simp]

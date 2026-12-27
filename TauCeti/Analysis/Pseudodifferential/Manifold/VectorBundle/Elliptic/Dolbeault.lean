@@ -96,8 +96,8 @@ theorem complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_appl
   have h := sectionClassicalPrincipalSymbol_mvfderiv_of_mem_differentialOperators
     (J.delBarSection_mem_differentialOperators_one k) f hξ s
   simp only [Nat.cast_one, pow_one, Nat.factorial_one, div_one] at h
-  rw [ContMDiffSection.evalLinearMap_apply, h, LinearEquiv.map_smul, _root_.smul_apply, smul_eq_mul,
-    complexificationEquiv_smulCommutator_delBarSection_apply, delBar_ofFunction_ofReal_val_apply]
+  simp [h, -smulCommutator_apply_apply, complexificationEquiv_smulCommutator_delBarSection_apply,
+    delBar_ofFunction_ofReal_val_apply]
 
 /-- The principal symbol `i ξ^{0,1} ∧ ·` of `∂bar` at a covector `ξ ∈ T_x*M` kills `u` exactly when
 `ξ^{0,1} ∧ u = 0`, where `u ∈ ℂ ⊗ Λᵏ T_x*M` is read as a complex-valued form. -/
@@ -146,10 +146,8 @@ theorem exact_sectionClassicalPrincipalSymbol_delBarSection (x : M)
       (M := TangentSpace I₀ x)).symm χ, ?_⟩
     apply (ContinuousAlternatingMap.complexificationEquiv (M := TangentSpace I₀ x)).injective
     ext w
-    rw [map_smul, LinearEquiv.map_smul, _root_.smul_apply,
-      complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply,
-      LinearEquiv.apply_symm_apply, hχ, smul_eq_mul, ← mul_assoc, neg_mul, Complex.I_mul_I]
-    simp [ha]
+    simp [complexificationEquiv_sectionClassicalPrincipalSymbol_delBarSection_apply, hχ, ha,
+      ← mul_assoc, -ContinuousAlternatingMap.complexificationEquiv_symm_apply]
   · rintro ⟨t, rfl⟩
     refine ⟨Complex.I • ContinuousAlternatingMap.complexificationEquiv
       (M := TangentSpace I₀ x) t, fun w ↦ ?_⟩

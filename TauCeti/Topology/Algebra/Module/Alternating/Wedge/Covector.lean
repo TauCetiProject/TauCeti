@@ -40,9 +40,8 @@ hyperplane `ker α`.
 In every degree, wedging with a nonzero covector is exact. The homotopy formula
 `ι_r (a ∧ ψ) + a ∧ ι_r ψ = a(r) ψ`
 (`ContinuousAlternatingMap.curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological`)
-shows that if `a ∧ ψ = 0` and `a(r) = 1`, then `ψ = a ∧ ι_r ψ`
-(`ContinuousAlternatingMap.pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero`); on `0`-forms
-the wedge with a nonzero covector is injective
+shows that if `a ∧ ψ = 0` and `a(r) ≠ 0`, then `ψ = a ∧ a(r)⁻¹ ι_r ψ`; on `0`-forms the wedge with a
+nonzero covector is injective
 (`ContinuousAlternatingMap.pairedWedge_zeroForm_eq_zero_iff_of_ne_zero`). Conversely
 `a ∧ (a ∧ χ) = 0`, so the forms killed by a nonzero covector are exactly its multiples
 (`ContinuousAlternatingMap.pairedWedge_eq_zero_iff_exists_of_ne_zero`). These statements hold for
@@ -190,22 +189,6 @@ theorem curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological
     (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ r w
   rw [h, pairedWedge_apply_zero_left, curryLeftTopological_apply_apply, Matrix.zero_empty]
   simp [Function.comp_def]
-
-/-- **The wedge with a covector is exact.** If the wedge `a ∧ ψ` of a covector `a` with an
-`(l + 1)`-form `ψ`, both with values in a real normed algebra, vanishes and `a(r) = 1`, then
-`ψ = a ∧ ι_r ψ` is a wedge with `a`, where the degree `1 + l` of the wedge is identified with
-`l + 1`. -/
-theorem pairedWedge_curryLeftTopological_of_pairedWedge_eq_zero
-    {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    {a : E [⋀^Fin 1]→L[ℝ] A} {ψ : E [⋀^Fin (l + 1)]→L[ℝ] A}
-    (h : pairedWedge (ContinuousLinearMap.mul ℝ A) (ContinuousLinearMap.mul ℝ A).continuous₂ a ψ =
-      0) {r : E} (hr : a ![r] = 1) (w : Fin (1 + l) → E) :
-    pairedWedge (ContinuousLinearMap.mul ℝ A) (ContinuousLinearMap.mul ℝ A).continuous₂ a
-        (curryLeftTopological ψ r) w =
-      ψ (w ∘ Fin.cast (Nat.add_comm l 1)) := by
-  have hc := curryLeftTopological_pairedWedge_add_pairedWedge_curryLeftTopological a ψ r w
-  rwa [h, curryLeftTopological_apply_apply, FunLike.coe_zero, Pi.zero_apply, zero_add, hr,
-      one_mul] at hc
 
 variable {K : Type*} [NormedField K] [NormedAlgebra ℝ K]
 
