@@ -39,7 +39,9 @@ rank.
 * `TauCeti.LayerPoset.exactAt_augmentedChainComplex_nerve`: the reduced homology of the nerve of
   the poset of layers vanishes outside degree `finrank K V - 1`.
 * `TauCeti.LayerPoset.homologyIsoSteinbergModule`: in that degree it is the Steinberg module, and
-  `TauCeti.LayerPoset.homologyMap_map_homologyIsoSteinbergModule_hom` is its equivariance.
+  `TauCeti.LayerPoset.homologyMap_map_homologyIsoSteinbergModule_hom` is its equivariance;
+  `TauCeti.LayerPoset.homologyIsoSteinbergModule_hom_coefficientMap` is its naturality in the
+  coefficients.
 
 The cover of the layers by those with `W₀ ≠ 0` and those with `W₁ ≠ V` is
 `TauCeti.ProperInterval.lowerPart_sup_upperPart`.
@@ -127,19 +129,25 @@ lemma le_iff_eq_of_finrank_eq_one (h : finrank K V = 1) {I J : LayerPoset K V} :
 corresponds to `true`. -/
 def equivBoolOfFinrankEqOne (h : finrank K V = 1) : LayerPoset K V ≃ Bool :=
   have := isSimpleModule_iff_finrank_eq_one.2 h
-  ProperInterval.boolEquiv _
+  ProperInterval.equivBool _
 
 @[simp]
 lemma equivBoolOfFinrankEqOne_symm_apply_false (h : finrank K V = 1) :
     ((equivBoolOfFinrankEqOne h).symm false).val = .pure ⊥ :=
   have := isSimpleModule_iff_finrank_eq_one.2 h
-  ProperInterval.boolEquiv_symm_apply_false
+  ProperInterval.equivBool_symm_apply_false
 
 @[simp]
 lemma equivBoolOfFinrankEqOne_symm_apply_true (h : finrank K V = 1) :
     ((equivBoolOfFinrankEqOne h).symm true).val = .pure ⊤ :=
   have := isSimpleModule_iff_finrank_eq_one.2 h
-  ProperInterval.boolEquiv_symm_apply_true
+  ProperInterval.equivBool_symm_apply_true
+
+@[simp]
+lemma equivBoolOfFinrankEqOne_apply_eq_true_iff (h : finrank K V = 1) {I : LayerPoset K V} :
+    equivBoolOfFinrankEqOne h I = true ↔ I.val.fst = ⊤ :=
+  have := isSimpleModule_iff_finrank_eq_one.2 h
+  ProperInterval.equivBool_apply_eq_true_iff
 
 /-- The identification of the layers of a line with two points is compatible with semilinear
 equivalences. In particular the automorphisms of a line fix both of its layers. -/
@@ -150,7 +158,7 @@ lemma equivBoolOfFinrankEqOne_map_apply (e : V ≃ₛₗ[σ] W) (h : finrank L W
       equivBoolOfFinrankEqOne (e.finrank_eqₛₗ.trans h) I :=
   have := isSimpleModule_iff_finrank_eq_one.2 h
   have := isSimpleModule_iff_finrank_eq_one.2 (e.finrank_eqₛₗ.trans h)
-  (Submodule.orderIsoMapComap e).boolEquiv_properInterval_apply I
+  (Submodule.orderIsoMapComap e).equivBool_properInterval_apply I
 
 end Map
 
@@ -222,8 +230,24 @@ lemma homologyMap_map_homologyIsoSteinbergModule_hom {L : Type*} {W : Type v} [D
   rw [← cancel_mono (steinbergModule.homologyIso R hn).hom]
   simp only [homologyIsoSteinbergModule_def, Iso.trans_hom, Iso.symm_hom, Category.assoc,
     Iso.inv_hom_id, Category.comp_id, steinbergModule.congr_hom_homologyIso_hom,
-    Iso.inv_hom_id_assoc, titsBuilding.congr_hom]
+    Iso.inv_hom_id_assoc, titsBuilding.congr_hom, map]
   exact ProperInterval.homologyMap_augmentedHomologyIso_hom (Submodule.orderIsoMapComap e) R n
+
+/-- The identification of the homology of the poset of layers with the Steinberg module is natural
+in the coefficients. -/
+@[reassoc]
+lemma homologyIsoSteinbergModule_hom_coefficientMap {R R' : A} (φ : R ⟶ R') {n : ℕ}
+    (h : finrank K V = n + 1) :
+    (homologyIsoSteinbergModule R h).hom ≫ steinbergModule.coefficientMap K V φ =
+      HomologicalComplex.homologyMap (((SSet.augmentedChainComplexFunctor A).map φ).app
+        (nerve (LayerPoset K V))) (n + 1) ≫ (homologyIsoSteinbergModule R' h).hom := by
+  have : Nontrivial V := nontrivial_of_finrank_pos (R := K) (by lia)
+  have hn : finrank K V - 1 = n := by lia
+  rw [← cancel_mono (steinbergModule.homologyIso R' hn).hom]
+  simp only [homologyIsoSteinbergModule_def, Iso.trans_hom, Iso.symm_hom, Category.assoc,
+    Iso.inv_hom_id, Category.comp_id, steinbergModule.coefficientMap_homologyIso_hom,
+    Iso.inv_hom_id_assoc]
+  exact ProperInterval.augmentedHomologyIso_hom_coefficient_naturality (Submodule K V) φ n
 
 end LayerPoset
 

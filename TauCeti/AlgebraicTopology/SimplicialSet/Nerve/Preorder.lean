@@ -110,6 +110,7 @@ lemma nerveMap_comp_eq_of_forall {Q Q' S : Type u} [Preorder Q] [Preorder Q'] [P
     {f : P → Q} {g : Q → S} {f' : P → Q'} {g' : Q' → S} (hf : Monotone f) (hg : Monotone g)
     (hf' : Monotone f') (hg' : Monotone g') (h : ∀ x, g (f x) = g' (f' x)) :
     nerveMap hf.functor ≫ nerveMap hg.functor = nerveMap hf'.functor ≫ nerveMap hg'.functor :=
+  -- By definition `nerveMap` composes a chain with the functor, so it acts on elements by the map.
   hom_ext_of_preorder fun x ↦ h (nerveEquiv x)
 
 /-- A functor between preorders that is injective on objects induces a monomorphism of nerves. -/
@@ -170,7 +171,8 @@ lemma isPushout_nerveMap_of_isLowerSet {Q₁ Q₂ S : Type u} [Preorder Q₁] [P
   refine Types.isPushout_of_isPullback_of_mono' ((Types.isPullback_iff _ _ _ _).2
     ⟨NatTrans.congr_app w _, fun s t h ↦ ?_, fun s t h ↦ ?_⟩) ?_ fun s t _ _ h ↦ ?_
   · exact injective_of_mono _ h.1
-  · have hst (i : Fin (n + 1)) : a (s.obj i) = b (t.obj i) := congr(($h).obj i)
+  · have hst (i : Fin (n + 1)) : a (s.obj i) = b (t.obj i) := by
+      simpa only [nerveMap_app_obj, Monotone.functor_obj] using congr(($h).obj i)
     choose z hz hz' using fun i ↦ hS _ _ (hst i)
     have hz₀ : Monotone z := fun i j hij ↦ by
       rw [← f.le_iff_le, hz, hz]

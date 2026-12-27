@@ -34,7 +34,7 @@ For the lattice of subspaces of a vector space `V` the proper intervals are the 
 * `TauCeti.ProperInterval.lowerPart_sup_upperPart`: they cover the proper intervals.
 * `TauCeti.ProperInterval.infEquiv`: their intersection is the poset of intervals of the proper
   part of `α`.
-* `TauCeti.ProperInterval.boolEquiv`: a simple order has exactly two proper intervals.
+* `TauCeti.ProperInterval.equivBool`: a simple order has exactly two proper intervals.
 
 ## References
 
@@ -152,7 +152,7 @@ variable (α) in
 open scoped Classical in
 /-- A simple order has exactly two proper intervals: `[⊥, ⊥]`, which corresponds to `false`, and
 `[⊤, ⊤]`, which corresponds to `true`. -/
-noncomputable def boolEquiv : ProperInterval α ≃ Bool where
+noncomputable def equivBool : ProperInterval α ≃ Bool where
   toFun I := IsSimpleOrder.equivBool I.val.fst
   invFun b := ⟨.pure (IsSimpleOrder.equivBool.symm b),
     NonemptyInterval.ne_top_iff.2 (by cases b <;> simp)⟩
@@ -162,14 +162,14 @@ noncomputable def boolEquiv : ProperInterval α ≃ Bool where
   right_inv b := IsSimpleOrder.equivBool.apply_symm_apply b
 
 @[simp]
-lemma boolEquiv_symm_apply_false : ((boolEquiv α).symm false).val = .pure ⊥ := (rfl)
+lemma equivBool_symm_apply_false : ((equivBool α).symm false).val = .pure ⊥ := (rfl)
 
 @[simp]
-lemma boolEquiv_symm_apply_true : ((boolEquiv α).symm true).val = .pure ⊤ := (rfl)
+lemma equivBool_symm_apply_true : ((equivBool α).symm true).val = .pure ⊤ := (rfl)
 
 @[simp]
-lemma boolEquiv_apply_eq_true_iff : boolEquiv α I = true ↔ I.val.fst = ⊤ := by
-  simp [boolEquiv]
+lemma equivBool_apply_eq_true_iff : equivBool α I = true ↔ I.val.fst = ⊤ := by
+  simp [equivBool]
 
 end IsSimpleOrder
 
@@ -209,9 +209,9 @@ lemma properInterval_trans (e : α ≃o β) (e' : β ≃o γ) :
 /-- Isomorphisms of simple orders preserve the identification of the proper intervals with two
 points. In particular, automorphisms of a simple order fix both of its proper intervals. -/
 @[simp]
-lemma boolEquiv_properInterval_apply [IsSimpleOrder α] [IsSimpleOrder β] (e : α ≃o β)
+lemma equivBool_properInterval_apply [IsSimpleOrder α] [IsSimpleOrder β] (e : α ≃o β)
     (I : ProperInterval α) :
-    ProperInterval.boolEquiv β (e.properInterval I) = ProperInterval.boolEquiv α I := by
+    ProperInterval.equivBool β (e.properInterval I) = ProperInterval.equivBool α I := by
   rw [Bool.eq_iff_iff]
   simp
 

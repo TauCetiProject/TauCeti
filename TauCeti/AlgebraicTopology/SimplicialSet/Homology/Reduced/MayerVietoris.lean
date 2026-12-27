@@ -33,7 +33,8 @@ The unreduced sequence is in `TauCeti.AlgebraicTopology.SimplicialSet.Homology.M
 
 * `SSet.shortExact_augmentedMayerVietorisShortComplex`: the short exact sequence.
 * `SSet.augmentedMayerVietorisδ`: its connecting morphism, natural in maps of pushout squares by
-  `SSet.augmentedMayerVietorisδ_naturality`.
+  `SSet.augmentedMayerVietorisδ_naturality` and in the coefficients by
+  `SSet.augmentedMayerVietorisδ_coefficient_naturality`.
 * `SSet.isIso_augmentedMayerVietorisδ`: it is an isomorphism when `X₂` and `X₃` are acyclic in the
   two degrees concerned.
 
@@ -60,11 +61,8 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
 whose top map is a monomorphism, the short complex
 `C(X₁) ⟶ C(X₂) ⊞ C(X₃) ⟶ C(X₄)` of augmented chain complexes is short exact. -/
 lemma shortExact_augmentedMayerVietorisShortComplex (sq : IsPushout t l r b) [Mono t] :
-    (sq.map ((augmentedChainComplexFunctor C).obj R)).shortComplex.ShortExact where
-  exact := (sq.map ((augmentedChainComplexFunctor C).obj R)).exact_shortComplex
-  mono_f := mono_of_mono_fac
-    (biprod.lift_fst (augmentedChainComplexMap t R) (-augmentedChainComplexMap l R))
-  epi_g := (sq.map ((augmentedChainComplexFunctor C).obj R)).epi_shortComplex_g
+    (sq.map ((augmentedChainComplexFunctor C).obj R)).shortComplex.ShortExact :=
+  (sq.map ((augmentedChainComplexFunctor C).obj R)).shortExact_shortComplex
 
 /-- The connecting morphism of the reduced Mayer–Vietoris sequence, from the homology of the
 augmented chain complex of `X₄` in degree `n` to that of `X₁` in degree `m`, where `m + 1 = n`. -/
@@ -99,18 +97,23 @@ lemma augmentedMayerVietorisδ_naturality (sq : IsPushout t l r b) [Mono t]
     augmentedMayerVietorisδ R sq n m h ≫
         HomologicalComplex.homologyMap (augmentedChainComplexMap φ₁ R) m =
       HomologicalComplex.homologyMap (augmentedChainComplexMap φ₄ R) n ≫
-        augmentedMayerVietorisδ R sq' n m h := by
-  let F := (augmentedChainComplexFunctor C).obj R
-  let φ : (sq.map F).shortComplex ⟶ (sq'.map F).shortComplex :=
-    { τ₁ := F.map φ₁
-      τ₂ := biprod.map (F.map φ₂) (F.map φ₃)
-      τ₃ := F.map φ₄
-      comm₁₂ := by
-        apply biprod.hom_ext <;> simp [← Functor.map_comp, ht, hl]
-      comm₂₃ := by
-        apply biprod.hom_ext' <;> simp [← Functor.map_comp, hr, hb] }
-  exact HomologicalComplex.HomologySequence.δ_naturality φ
-    (shortExact_augmentedMayerVietorisShortComplex R sq)
-    (shortExact_augmentedMayerVietorisShortComplex R sq') n m h
+        augmentedMayerVietorisδ R sq' n m h :=
+  HomologicalComplex.HomologySequence.δ_naturality
+    ((sq.map ((augmentedChainComplexFunctor C).obj R)).shortComplexMap
+      (sq'.map ((augmentedChainComplexFunctor C).obj R)).toCommSq ((CommSq.mk ht).map _).w
+        ((CommSq.mk hl).map _).w ((CommSq.mk hr).map _).w ((CommSq.mk hb).map _).w) _ _ n m h
+
+/-- The reduced Mayer–Vietoris connecting morphism is natural in the coefficients. -/
+@[reassoc]
+lemma augmentedMayerVietorisδ_coefficient_naturality {R R' : C} (φ : R ⟶ R')
+    (sq : IsPushout t l r b) [Mono t] (n m : ℕ) (h : m + 1 = n := by lia) :
+    augmentedMayerVietorisδ R sq n m h ≫
+        HomologicalComplex.homologyMap (((augmentedChainComplexFunctor C).map φ).app X₁) m =
+      HomologicalComplex.homologyMap (((augmentedChainComplexFunctor C).map φ).app X₄) n ≫
+        augmentedMayerVietorisδ R' sq n m h :=
+  let α := (augmentedChainComplexFunctor C).map φ
+  HomologicalComplex.HomologySequence.δ_naturality
+    ((sq.map _).shortComplexMap (sq.map _).toCommSq (α.naturality t) (α.naturality l)
+      (α.naturality r) (α.naturality b)) _ _ n m h
 
 end SSet

@@ -240,14 +240,26 @@ noncomputable def isColimitNerveCostructuredArrowCocone :
     IsColimit p.nerveCostructuredArrowCocone :=
   evaluationJointlyReflectsColimits _ fun n ↦
     { desc t := ↾fun s ↦ t.ι.app _ (ComposableArrows.frontCostructuredArrow s p (Fin.last _))
-      fac t b := ConcreteCategory.hom_ext _ _ fun s ↦ by
-        have h := ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom)
-          (ComposableArrows.frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last _))
-        refine Eq.trans h.symm ?_
-        exact congrArg (t.ι.app b) (ComposableArrows.frontCostructuredArrow_last_comp_map p s)
-      uniq t m h := ConcreteCategory.hom_ext _ _ fun s ↦
-        (congrArg m (ComposableArrows.frontCostructuredArrow_last_comp_proj s p)).symm.trans
-            (ConcreteCategory.congr_hom (h (p.obj (s.obj (Fin.last _)))) _) }
+      -- In `fac` and `uniq`, the type of `h` spells out how the diagram and the cocone act on
+      -- strings: by definition, by composition with `CostructuredArrow.map` and `.proj`.
+      fac t b := by
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows (CostructuredArrow p b) _) ↦ ?_
+        have h : t.ι.app b (ComposableArrows.frontCostructuredArrow
+              (s ⋙ CostructuredArrow.proj p b) p (Fin.last _) ⋙
+                CostructuredArrow.map (s.obj (Fin.last _)).hom) =
+            t.ι.app _ (ComposableArrows.frontCostructuredArrow
+              (s ⋙ CostructuredArrow.proj p b) p (Fin.last _)) :=
+          ConcreteCategory.congr_hom (t.w (s.obj (Fin.last _)).hom) _
+        rw [ComposableArrows.frontCostructuredArrow_last_comp_map] at h
+        exact h.symm
+      uniq t m hm := by
+        refine ConcreteCategory.hom_ext _ _ fun (s : ComposableArrows E _) ↦ ?_
+        have h : m (ComposableArrows.frontCostructuredArrow s p (Fin.last _) ⋙
+              CostructuredArrow.proj p _) =
+            t.ι.app _ (ComposableArrows.frontCostructuredArrow s p (Fin.last _)) :=
+          ConcreteCategory.congr_hom (hm (p.obj (s.obj (Fin.last _)))) _
+        rw [ComposableArrows.frontCostructuredArrow_last_comp_proj] at h
+        exact h }
 
 /-- The map from the nerve of the fibre of `p` over `b` to the nerve of `CostructuredArrow p b` that
 the functor `x ↦ (x, 𝟙)` induces. The two categories may have objects in different universes, so it

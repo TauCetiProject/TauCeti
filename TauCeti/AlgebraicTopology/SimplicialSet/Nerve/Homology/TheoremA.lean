@@ -14,7 +14,6 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Coproduct
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.CostructuredArrow
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.DerivedColimit
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Homology.Homotopy
-import TauCeti.CategoryTheory.Comma.StructuredArrow.Pullback
 
 /-!
 # Quillen's Theorem A in homology
@@ -112,6 +111,8 @@ private lemma ιCostructuredArrowChains_map {q : ℕ} {d d' : D} (f : d ⟶ d')
     ιCostructuredArrowChains s ≫
       (costructuredArrowChainsX F R q).map f =
         ιCostructuredArrowChains (s ⋙ CostructuredArrow.map f) :=
+  -- By definition `costructuredArrowChainsX F R q` sends `f` to the map of `q`-chains given by
+  -- `nerveMap (CostructuredArrow.map f)`, which composes strings with `CostructuredArrow.map f`.
   SSet.ι_chainComplexMap_f _ _ (nerveMap (CostructuredArrow.map f)) R s
 
 variable {F R} in
@@ -158,6 +159,7 @@ private def costructuredArrowChainsRetraction (q : ℕ) :
         refine evaluationLeftAdjoint_hom_ext fun g ↦ ?_
         rw [ιEvaluationLeftAdjoint_map_assoc, ιEvaluationLeftAdjoint_desc,
           ιEvaluationLeftAdjoint_desc_assoc, ιCostructuredArrowChains_map]
+        -- `CostructuredArrow.functor F` sends `g` to `CostructuredArrow.map g` by definition.
         exact congrArg _ (congrArg (_ ⋙ ·)
           congr(($((CostructuredArrow.functor F).map_comp g f)).toFunctor)) }
 
@@ -210,6 +212,9 @@ private def colimCostructuredArrowChains :
     refine (colimit.ι_desc_assoc (costructuredArrowChainsCocone F R p) d _).trans ?_
     refine Eq.trans ?_ (colimit.ι_map_assoc _ _ _).symm
     refine Eq.trans ?_ (congrArg _ (colimit.ι_desc (costructuredArrowChainsCocone F R q) d).symm)
+    -- By `asHomologicalComplex_d_app` the differential at `d` is that of the chain complex of
+    -- `nerve (CostructuredArrow F d)`, and the leg of the cocone at `d` is the chain map given by
+    -- `F.nerveCostructuredArrowProj d`, by definition.
     exact (SSet.chainComplexMap (F.nerveCostructuredArrowProj d) R).comm p q
 
 @[reassoc]
@@ -242,6 +247,8 @@ private lemma map_comp_colimCostructuredArrowChains :
   refine (colimit.ι_map_assoc _ _ _).trans ?_
   refine (congrArg _ (ι_colimCostructuredArrowChains (𝟭 D) R q d)).trans ?_
   refine Eq.trans ?_ (ι_colimCostructuredArrowChains_assoc F R q d _).symm
+  -- By `asHomologicalComplexMap_f_app` the first map at `d` is the chain map given by
+  -- `CostructuredArrow.pre F (𝟭 D) d`, by definition of `costructuredArrowChainsMap`.
   exact (SSet.chainComplexMap_f_comp _ _ R q).trans
     (congr((SSet.chainComplexMap
       $((𝟭 D).nerveMap_pre_comp_nerveCostructuredArrowProj F d) R).f q).trans

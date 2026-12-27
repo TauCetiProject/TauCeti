@@ -60,14 +60,7 @@ instance preservesColimitsOfShape_augmentedChainComplexFunctor {J : Type u'} [Ca
       have : PreservesColimitsOfShape J ((Functor.const SSet.{w}).obj R) :=
         ⟨fun {_} ↦ ⟨fun {_} _ ↦ ⟨isColimitConstCocone J R⟩⟩⟩
       preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalZeroIso R)
-    | n + 1 =>
-      -- Degree `n` of the chain complex is by definition evaluation at `⦋n⦌` followed by
-      -- `sigmaConst.obj R`.
-      have : PreservesColimitsOfShape J
-          ((chainComplexFunctor.{w} C).obj R ⋙ HomologicalComplex.eval C _ n) :=
-        inferInstanceAs (PreservesColimitsOfShape J
-          ((evaluation SimplexCategoryᵒᵖ (Type w)).obj (Opposite.op ⦋n⦌) ⋙ sigmaConst.obj R))
-      preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalSuccIso R n)
+    | n + 1 => preservesColimitsOfShape_of_natIso (augmentedChainComplexEvalSuccIso R n)
 
 /-- The map of augmented chain complexes induced by a monomorphism is a monomorphism. -/
 instance mono_augmentedChainComplexMap {X Y : SSet.{w}} (f : X ⟶ Y) [Mono f] :

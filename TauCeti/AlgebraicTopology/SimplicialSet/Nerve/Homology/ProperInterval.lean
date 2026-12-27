@@ -38,6 +38,8 @@ part of `α`.
 * `TauCeti.ProperInterval.augmentedHomologyIso`: the suspension isomorphism.
 * `TauCeti.ProperInterval.homologyMap_augmentedHomologyIso_hom`: it is natural for isomorphisms of
   bounded orders.
+* `TauCeti.ProperInterval.augmentedHomologyIso_hom_coefficient_naturality`: it is natural in the
+  coefficients.
 
 ## References
 
@@ -216,8 +218,23 @@ def augmentedHomologyIso (n : ℕ) :
 
 end Iso
 
-variable {α β : Type u} [PartialOrder α] [BoundedOrder α] [Nontrivial α] [PartialOrder β]
-  [BoundedOrder β] [Nontrivial β]
+variable {α : Type u} [PartialOrder α] [BoundedOrder α] [Nontrivial α]
+
+variable (α) in
+/-- The suspension isomorphism is natural in the coefficients. -/
+@[reassoc]
+lemma augmentedHomologyIso_hom_coefficient_naturality {R R' : A} (φ : R ⟶ R') (n : ℕ) :
+    (augmentedHomologyIso α R n).hom ≫ HomologicalComplex.homologyMap
+        (((SSet.augmentedChainComplexFunctor A).map φ).app (nerve (ProperPart α))) n =
+      HomologicalComplex.homologyMap
+        (((SSet.augmentedChainComplexFunctor A).map φ).app (nerve (ProperInterval α))) (n + 1) ≫
+          (augmentedHomologyIso α R' n).hom := by
+  simp only [augmentedHomologyIso, Iso.trans_hom, asIso_hom, Category.assoc]
+  rw [← SSet.augmentedMayerVietorisδ_coefficient_naturality_assoc φ _ (n + 1) n rfl,
+    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+    NatTrans.naturality]
+
+variable {β : Type u} [PartialOrder β] [BoundedOrder β] [Nontrivial β]
 
 /-- The suspension isomorphism is natural for isomorphisms of bounded orders. -/
 @[reassoc]
