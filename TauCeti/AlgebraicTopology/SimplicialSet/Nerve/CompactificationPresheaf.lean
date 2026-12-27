@@ -27,15 +27,6 @@ namespace CategoryTheory
 
 variable {m n : ℕ}
 
-/-- Apply a monotone map to both endpoints of an interval. -/
-def UpperTriangularGrid.reindex (α : Fin (m + 1) →o Fin (n + 1)) :
-    {p : Fin (m + 1) × Fin (m + 1) // p.1 ≤ p.2} ⥤
-      {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} :=
-  (show Monotone (fun p : {p : Fin (m + 1) × Fin (m + 1) // p.1 ≤ p.2} ↦
-    (⟨(α p.val.1, α p.val.2), α.monotone p.property⟩ :
-      {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2})) from
-    fun _ _ h ↦ ⟨α.monotone h.1, α.monotone h.2⟩).functor
-
 namespace MorphismProperty.IntervalCompactification
 
 variable {C : Type u} [Category.{v} C] (E₂ E₁ : MorphismProperty C)

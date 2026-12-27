@@ -23,13 +23,6 @@ universe u v
 
 namespace CategoryTheory
 
-/-- The diagonal inclusion of a finite chain into the poset of its intervals. -/
-def UpperTriangularGrid.diagonal (n : ℕ) :
-    Fin (n + 1) ⥤ {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} :=
-  (show Monotone (fun i : Fin (n + 1) ↦
-    (⟨(i, i), le_rfl⟩ : {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2})) from
-    fun _ _ h ↦ ⟨h, h⟩).functor
-
 namespace MorphismProperty.triangularCompactification
 
 open CompactificationRow UpperTriangularGrid

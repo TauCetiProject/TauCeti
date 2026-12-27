@@ -229,6 +229,22 @@ lemma toFunctor_map_vert_mem (h : ∀ i j hij hj, E (G.vert i j hij hj))
   rw [G.horizMap_self, Category.id_comp]
   exact G.vertMap_mem h _ _ _ _ _ _
 
+/-- The diagonal inclusion of a finite chain into the poset of its intervals. -/
+def diagonal (n : ℕ) :
+    Fin (n + 1) ⥤ {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} :=
+  (show Monotone (fun i : Fin (n + 1) ↦
+    (⟨(i, i), le_rfl⟩ : {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2})) from
+    fun _ _ h ↦ ⟨h, h⟩).functor
+
+/-- Apply a monotone map to both endpoints of an interval. -/
+def reindex {m n : ℕ} (α : Fin (m + 1) →o Fin (n + 1)) :
+    {p : Fin (m + 1) × Fin (m + 1) // p.1 ≤ p.2} ⥤
+      {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2} :=
+  (show Monotone (fun p : {p : Fin (m + 1) × Fin (m + 1) // p.1 ≤ p.2} ↦
+    (⟨(α p.val.1, α p.val.2), α.monotone p.property⟩ :
+      {p : Fin (n + 1) × Fin (n + 1) // p.1 ≤ p.2})) from
+    fun _ _ h ↦ ⟨α.monotone h.1, α.monotone h.2⟩).functor
+
 end UpperTriangularGrid
 
 end CategoryTheory
