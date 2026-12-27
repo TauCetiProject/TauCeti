@@ -98,10 +98,11 @@ variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- The dagger Frobenius object with the unit multiplied by `c` and the multiplication by `c⁻¹`.
 
-Its unit and multiplication are computed by `CategoryTheory.MonObj.rescale_one` and
-`CategoryTheory.MonObj.rescale_mul`. It is exposed because the types of morphisms into and out of it
-mention its underlying object. -/
-@[expose, implicit_reducible, simps X]
+The `simp` lemma `rescale_monObj` identifies its monoid structure with
+`CategoryTheory.MonObj.rescale`, whose unit and multiplication are given by
+`CategoryTheory.MonObj.rescale_one` and `CategoryTheory.MonObj.rescale_mul`. It is exposed because
+the types of morphisms into and out of it mention its underlying object. -/
+@[expose, implicit_reducible, simps X monObj]
 def rescale (Q : DaggerFrobenius C) (c : Rˣ) : DaggerFrobenius C where
   X := Q.X
   monObj := Q.monObj.rescale c
@@ -211,6 +212,9 @@ def rescaleEquivalence (A B : ObjectProperty (DaggerFrobenius C)) (c : DaggerFro
   functor_unitIso_comp Q := ObjectProperty.hom_ext _ <| hom_ext <| (Category.comp_id _).trans <| by
     refine (rescaleFunctor_map_hom c (Q.obj.rescaleRescaleIso
       (mul_inv_eq_one.2 (hc Q.obj (c Q.obj)).symm)).inv).trans ?_
+    -- Both sides are endomorphisms of the underlying object of the image of `Q` under `functor`,
+    -- which is `Q.obj.X` because rescaling does not change underlying objects. Stating the goal on
+    -- `Q.obj.X` lets `simp` cancel the scalars.
     change _ = 𝟙 Q.obj.X
     simp [hc]
 

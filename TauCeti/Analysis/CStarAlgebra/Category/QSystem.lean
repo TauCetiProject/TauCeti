@@ -194,11 +194,6 @@ theorem intrinsicDimension_le_norm_one_sq [IsQSystem Q] :
 
 /-! ### Standard dagger Frobenius objects -/
 
-/-- The intrinsic dimension of a nonzero dagger Frobenius object is positive. -/
-theorem intrinsicDimension_pos [DaggerFrobeniusObj Q] (hQ : ¬IsZero Q) : 0 < intrinsicDimension Q :=
-  have : HasRightDual Q := @HasRightDual.mk _ _ _ Q Q (DaggerFrobeniusObj.exactPairing Q)
-  zero_lt_one.trans_le (one_le_intrinsicDimension hQ)
-
 variable {Q}
 
 omit [MonoidalPreadditive C] [MonoidalLinear ℂ C] in

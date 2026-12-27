@@ -37,15 +37,18 @@ The rescalings do not change the underlying object of `Q`, so they preserve the 
 * `TauCeti.DaggerFrobenius.IsStandardQSystem.of_surjective`,
   `TauCeti.DaggerFrobenius.IsUnitIsometricQSystem.of_surjective`: a nonzero connected Q-system, and
   a connected dagger Frobenius object with isometric unit, have these properties.
-* `TauCeti.CStarCategory.sqrtDimensionUnit`: the invertible scalar `√d`.
+* `TauCeti.CStarCategory.sqrtIntrinsicDimensionUnit`: the invertible scalar `√d`, for an object of
+  positive intrinsic dimension `d`, with its value
+  (`TauCeti.CStarCategory.val_sqrtIntrinsicDimensionUnit`) and its square
+  (`TauCeti.CStarCategory.sqrtIntrinsicDimensionUnit_mul_self`). It is `1` if `d` is not positive.
 * `TauCeti.DaggerFrobenius.IsUnitIsometricQSystem.rescale`,
   `TauCeti.DaggerFrobenius.IsStandardQSystem.rescale_inv`: the conversions on objects, for a nonzero
   tensor unit, respectively a tensor unit with scalar endomorphisms.
 * `TauCeti.DaggerFrobenius.normalizationEquivalence`: the equivalence of the two categories, for a
   nonzero tensor unit with scalar endomorphisms.
-* `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtDimensionUnit_map_hom`,
-  `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtDimensionUnit_inv_map_hom`: the scalars on morphisms
-  between nonzero objects.
+* `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtIntrinsicDimensionUnit_map_hom`,
+  `TauCeti.DaggerFrobenius.rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom`: the effect on
+  morphisms.
 
 ## References
 
@@ -74,14 +77,51 @@ omit [Preadditive C] [Linear ℂ C] [DaggerCategory C] [DaggerPreadditive C] [Da
 
 open scoped Classical in
 /-- The square root of the intrinsic dimension of `X`, as an invertible complex number. It is `1` by
-convention when the intrinsic dimension is not positive. -/
-noncomputable def sqrtDimensionUnit (X : C) : ℂˣ :=
+convention when the intrinsic dimension is not positive, for example when `X` is a zero object. -/
+noncomputable def sqrtIntrinsicDimensionUnit (X : C) : ℂˣ :=
   if h : 0 < intrinsicDimension X then Complex.ofRealSqrtUnit h else 1
 
-/-- If the intrinsic dimension is positive, `sqrtDimensionUnit` is its square root. -/
-theorem sqrtDimensionUnit_of_pos {X : C} (h : 0 < intrinsicDimension X) :
-    sqrtDimensionUnit X = Complex.ofRealSqrtUnit h :=
+variable {X : C}
+
+/-- If the intrinsic dimension is positive, `sqrtIntrinsicDimensionUnit` is its square root. -/
+theorem sqrtIntrinsicDimensionUnit_of_pos (h : 0 < intrinsicDimension X) :
+    sqrtIntrinsicDimensionUnit X = Complex.ofRealSqrtUnit h :=
   dite_eq_left h
+
+/-- If the intrinsic dimension is not positive, `sqrtIntrinsicDimensionUnit` is `1`. -/
+theorem sqrtIntrinsicDimensionUnit_of_not_pos (h : ¬0 < intrinsicDimension X) :
+    sqrtIntrinsicDimensionUnit X = 1 :=
+  dite_eq_right h
+
+/-- The complex number underlying `sqrtIntrinsicDimensionUnit X` is `√d` when the intrinsic
+dimension `d` of `X` is positive. For `d = 0` it is `1` and not `√0`. -/
+@[simp]
+theorem val_sqrtIntrinsicDimensionUnit (h : 0 < intrinsicDimension X) :
+    (sqrtIntrinsicDimensionUnit X : ℂ) = √(intrinsicDimension X) := by
+  rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.val_ofRealSqrtUnit]
+
+/-- The square of `sqrtIntrinsicDimensionUnit X` is the intrinsic dimension of `X` when this is
+positive. -/
+theorem sqrtIntrinsicDimensionUnit_mul_self (h : 0 < intrinsicDimension X) :
+    (sqrtIntrinsicDimensionUnit X : ℂ) * sqrtIntrinsicDimensionUnit X = intrinsicDimension X := by
+  rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.ofRealSqrtUnit_mul_self]
+
+/-- The scalar `sqrtIntrinsicDimensionUnit X` is self-adjoint. -/
+@[simp]
+theorem star_sqrtIntrinsicDimensionUnit :
+    star (sqrtIntrinsicDimensionUnit X) = sqrtIntrinsicDimensionUnit X := by
+  by_cases h : 0 < intrinsicDimension X
+  · rw [sqrtIntrinsicDimensionUnit_of_pos h, Complex.star_ofRealSqrtUnit]
+  · rw [sqrtIntrinsicDimensionUnit_of_not_pos h, star_one]
+
+/-- For objects `X` and `Y` of positive intrinsic dimension, the quotient of the scalars
+`sqrtIntrinsicDimensionUnit` is the square root of the quotient of the dimensions. -/
+theorem val_sqrtIntrinsicDimensionUnit_mul_val_inv {Y : C} (hX : 0 < intrinsicDimension X)
+    (hY : 0 < intrinsicDimension Y) :
+    (sqrtIntrinsicDimensionUnit Y : ℂ) * ↑(sqrtIntrinsicDimensionUnit X)⁻¹ =
+      √(intrinsicDimension Y / intrinsicDimension X) := by
+  rw [Real.sqrt_div hY.le]
+  simp [hX, hY, div_eq_mul_inv]
 
 end CStarCategory
 
@@ -123,6 +163,12 @@ theorem IsUnitIsometricQSystem.not_isZero {Q : DaggerFrobenius C} (h : IsUnitIso
 
 variable [MonoidalPreadditive C] [MonoidalLinear ℂ C]
 
+/-- A nonzero dagger Frobenius object has positive intrinsic dimension, since it is its own dual. -/
+theorem intrinsicDimension_X_pos {Q : DaggerFrobenius C} (hQ : ¬IsZero Q.X) :
+    0 < intrinsicDimension Q.X :=
+  have : HasRightDual Q.X := @HasRightDual.mk _ _ _ Q.X Q.X (DaggerFrobeniusObj.exactPairing Q.X)
+  intrinsicDimension_pos hQ
+
 /-- A nonzero connected Q-system is a standard Q-system. -/
 theorem IsStandardQSystem.of_surjective {Q : DaggerFrobenius C} [hs : IsQSystem Q.X]
     (hQ₀ : ¬IsZero Q.X) (hQ : Function.Surjective fun c : ℂ => c • η[Q.X]) :
@@ -143,10 +189,10 @@ theorem IsUnitIsometricQSystem.of_surjective {Q : DaggerFrobenius C}
 /-- If the tensor unit is nonzero, rescaling by `√d` takes the unit-isometric to the separable
 normalization. -/
 theorem IsUnitIsometricQSystem.rescale {Q : DaggerFrobenius C} (h : IsUnitIsometricQSystem Q)
-    (hC₀ : ¬IsZero (𝟙_ C)) : IsStandardQSystem (Q.rescale (sqrtDimensionUnit Q.X)) where
+    (hC₀ : ¬IsZero (𝟙_ C)) : IsStandardQSystem (Q.rescale (sqrtIntrinsicDimensionUnit Q.X)) where
   not_isZero := h.not_isZero hC₀
   isQSystem := by
-    rw [sqrtDimensionUnit_of_pos (intrinsicDimension_pos Q.X (h.not_isZero hC₀))]
+    rw [sqrtIntrinsicDimensionUnit_of_pos (intrinsicDimension_X_pos (h.not_isZero hC₀))]
     exact DaggerFrobeniusObj.isQSystem_rescale_sqrt Q.X _ h.dagger_mul_comp_mul
   isStandard := (DaggerFrobeniusObj.isStandard_exactPairing_rescale_iff Q.X _).2 h.isStandard
 
@@ -154,39 +200,45 @@ theorem IsUnitIsometricQSystem.rescale {Q : DaggerFrobenius C} (h : IsUnitIsomet
 to the unit-isometric normalization. -/
 theorem IsStandardQSystem.rescale_inv {Q : DaggerFrobenius C} (h : IsStandardQSystem Q)
     (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C)))) :
-    IsUnitIsometricQSystem (Q.rescale (sqrtDimensionUnit Q.X)⁻¹) where
+    IsUnitIsometricQSystem (Q.rescale (sqrtIntrinsicDimensionUnit Q.X)⁻¹) where
   one_comp_dagger_one := by
     have := h.isQSystem
-    rw [sqrtDimensionUnit_of_pos (intrinsicDimension_pos Q.X h.not_isZero)]
+    rw [sqrtIntrinsicDimensionUnit_of_pos (intrinsicDimension_X_pos h.not_isZero)]
     exact rescale_sqrt_inv_one_comp_dagger_eq_id Q.X _
       (one_comp_dagger_one_eq_intrinsicDimension_smul_id_of_isStandard hC h.isStandard)
   dagger_mul_comp_mul := by
     have := h.isQSystem
-    rw [sqrtDimensionUnit_of_pos (intrinsicDimension_pos Q.X h.not_isZero)]
+    rw [sqrtIntrinsicDimensionUnit_of_pos (intrinsicDimension_X_pos h.not_isZero)]
     exact IsQSystem.dagger_rescale_sqrt_inv_mul_comp_rescale_sqrt_inv_mul Q.X _
   isStandard := (DaggerFrobeniusObj.isStandard_exactPairing_rescale_iff Q.X _).2 h.isStandard
 
-/-- Rescaling by `√d` multiplies a morphism `f : P ⟶ Q` between nonzero dagger Frobenius objects by
-the square root of `d Q / d P`. -/
-theorem rescaleFunctor_sqrtDimensionUnit_map_hom {P Q : DaggerFrobenius C} (hP : ¬IsZero P.X)
-    (hQ : ¬IsZero Q.X) (f : P ⟶ Q) :
-    ((rescaleFunctor fun Q : DaggerFrobenius C => sqrtDimensionUnit Q.X).map f).hom =
-      (√(intrinsicDimension Q.X / intrinsicDimension P.X) : ℂ) • f.hom := by
-  rw [rescaleFunctor_map_hom, sqrtDimensionUnit_of_pos (intrinsicDimension_pos P.X hP),
-    sqrtDimensionUnit_of_pos (intrinsicDimension_pos Q.X hQ), Units.val_inv_eq_inv_val,
-    Complex.val_ofRealSqrtUnit, Complex.val_ofRealSqrtUnit,
-    Real.sqrt_div (intrinsicDimension_pos Q.X hQ).le, Complex.ofReal_div, div_eq_mul_inv]
+/-- Two scalars that agree when the source and target of a morphism have positive intrinsic
+dimension have the same effect on it, since otherwise the morphism is zero. -/
+private theorem smul_hom_congr {P Q : DaggerFrobenius C} (f : P ⟶ Q) {a b : ℂ}
+    (h : 0 < intrinsicDimension P.X → 0 < intrinsicDimension Q.X → a = b) :
+    a • f.hom = b • f.hom := by
+  by_cases hP : IsZero P.X
+  · exact hP.eq_of_src _ _
+  by_cases hQ : IsZero Q.X
+  · exact hQ.eq_of_tgt _ _
+  rw [h (intrinsicDimension_X_pos hP) (intrinsicDimension_X_pos hQ)]
 
-/-- Rescaling by `(√d)⁻¹` multiplies a morphism `f : P ⟶ Q` between nonzero dagger Frobenius objects
-by the square root of `d P / d Q`. -/
-theorem rescaleFunctor_sqrtDimensionUnit_inv_map_hom {P Q : DaggerFrobenius C}
-    (hP : ¬IsZero P.X) (hQ : ¬IsZero Q.X) (f : P ⟶ Q) :
-    ((rescaleFunctor fun Q : DaggerFrobenius C => (sqrtDimensionUnit Q.X)⁻¹).map f).hom =
-      (√(intrinsicDimension P.X / intrinsicDimension Q.X) : ℂ) • f.hom := by
-  rw [rescaleFunctor_map_hom, sqrtDimensionUnit_of_pos (intrinsicDimension_pos P.X hP),
-    sqrtDimensionUnit_of_pos (intrinsicDimension_pos Q.X hQ), inv_inv, Units.val_inv_eq_inv_val,
-    Complex.val_ofRealSqrtUnit, Complex.val_ofRealSqrtUnit,
-    Real.sqrt_div (intrinsicDimension_pos P.X hP).le, Complex.ofReal_div, div_eq_inv_mul]
+/-- Rescaling by `√d` multiplies a morphism `f : P ⟶ Q` by the square root of `d Q / d P`. If `P` or
+`Q` is zero, then `f` is zero and both sides vanish. -/
+theorem rescaleFunctor_sqrtIntrinsicDimensionUnit_map_hom {P Q : DaggerFrobenius C} (f : P ⟶ Q) :
+    ((rescaleFunctor fun Q : DaggerFrobenius C => sqrtIntrinsicDimensionUnit Q.X).map f).hom =
+      (√(intrinsicDimension Q.X / intrinsicDimension P.X) : ℂ) • f.hom :=
+  (rescaleFunctor_map_hom _ f).trans <|
+    smul_hom_congr f val_sqrtIntrinsicDimensionUnit_mul_val_inv
+
+/-- Rescaling by `(√d)⁻¹` multiplies a morphism `f : P ⟶ Q` by the square root of `d P / d Q`. If
+`P` or `Q` is zero, then `f` is zero and both sides vanish. -/
+theorem rescaleFunctor_sqrtIntrinsicDimensionUnit_inv_map_hom {P Q : DaggerFrobenius C}
+    (f : P ⟶ Q) :
+    ((rescaleFunctor fun Q : DaggerFrobenius C => (sqrtIntrinsicDimensionUnit Q.X)⁻¹).map f).hom =
+      (√(intrinsicDimension P.X / intrinsicDimension Q.X) : ℂ) • f.hom :=
+  (rescaleFunctor_map_hom _ f).trans <| smul_hom_congr f fun hP hQ => by
+    rw [inv_inv, mul_comm, val_sqrtIntrinsicDimensionUnit_mul_val_inv hQ hP]
 
 variable (C) in
 /-- **The two normalizations of standard Q-systems are equivalent.** If the tensor unit is nonzero
@@ -196,13 +248,14 @@ noncomputable def normalizationEquivalence (hC : Function.Surjective (algebraMap
     (hC₀ : ¬IsZero (𝟙_ C)) :
     ObjectProperty.FullSubcategory (IsUnitIsometricQSystem (C := C)) ≌
       ObjectProperty.FullSubcategory (IsStandardQSystem (C := C)) :=
-  rescaleEquivalence _ _ (fun Q => sqrtDimensionUnit Q.X) (fun _ _ => rfl)
+  rescaleEquivalence _ _ (fun Q => sqrtIntrinsicDimensionUnit Q.X) (fun _ _ => rfl)
     (fun _ h => h.rescale hC₀) fun _ h => h.rescale_inv hC
 
 /-- The functor of `normalizationEquivalence` is rescaling by `√d`. -/
 theorem normalizationEquivalence_functor (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hC₀ : ¬IsZero (𝟙_ C)) : (normalizationEquivalence C hC hC₀).functor =
-      ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => sqrtDimensionUnit Q.X)
+      ObjectProperty.lift _
+        (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => sqrtIntrinsicDimensionUnit Q.X)
         fun Q => Q.property.rescale hC₀ :=
   rescaleEquivalence_functor ..
 
@@ -210,7 +263,7 @@ theorem normalizationEquivalence_functor (hC : Function.Surjective (algebraMap �
 theorem normalizationEquivalence_inverse (hC : Function.Surjective (algebraMap ℂ (End (𝟙_ C))))
     (hC₀ : ¬IsZero (𝟙_ C)) : (normalizationEquivalence C hC hC₀).inverse =
       ObjectProperty.lift _
-        (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => (sqrtDimensionUnit Q.X)⁻¹)
+        (ObjectProperty.ι _ ⋙ rescaleFunctor fun Q => (sqrtIntrinsicDimensionUnit Q.X)⁻¹)
         fun Q => Q.property.rescale_inv hC :=
   rescaleEquivalence_inverse ..
 
