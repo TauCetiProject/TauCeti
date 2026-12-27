@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Ideal.Over
 public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.GroupTheory.FixedSubgroup
 import Mathlib.GroupTheory.FixedPointFree
-import TauCeti.GroupTheory.FixedSubgroup.Orbit
+import TauCeti.GroupTheory.FixedSubgroup.Orbit.Basic
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic

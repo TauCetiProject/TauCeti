@@ -166,7 +166,7 @@ theorem exists_linearMap_flowOf_add_symm_eq_symm_add [IsManifold I 1 M]
 
 variable [BoundarylessManifold I M] [IsManifold I ∞ M]
 
-omit [FiniteDimensional ℝ E] in
+omit [FiniteDimensional ℝ E] [BoundarylessManifold I M] in
 /-- **The flow box away from the rest of the trajectory.** In a chart `φ` in which the trajectory
 of `p` runs along the axis segment `[0, σ] • u` up to time `σ`, let `p` not return to itself in
 `(0, T₀)`, with `σ ≤ T₀`. Then some open set `V` contains the open segment `(0, σ) • u`, and no
@@ -402,8 +402,8 @@ theorem _root_.ContMDiff.exists_eventually_surjective_mfderiv_flowOf_add
   refine ⟨W, hW, hK, ?_⟩
   have hc : ContinuousAt (fun z : ℝ × M ↦ ((0 : E), z)) (T₀, p) :=
     continuousAt_const.prodMk continuousAt_id
-  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param hP' hs)).mono
-    fun _ h ↦ h.2
+  exact (hc.eventually (hVs.eventually_surjective_mfderiv_flowOf_param
+    BoundarylessManifold.isInteriorPoint hP' hs)).mono fun _ h ↦ h.2
 
 /-- **Surjectivity on a compact family of trajectories.** Suppose a C¹ field is smooth near
 the initial points of the trajectories in `S`. Each trajectory must exist through its prescribed

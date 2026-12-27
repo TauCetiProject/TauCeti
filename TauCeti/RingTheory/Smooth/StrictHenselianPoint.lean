@@ -16,6 +16,7 @@ import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.Torsion.Localization
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.RingTheory.Henselian.SmoothSection
+import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Smooth.SeparablePoint
 import TauCeti.RingTheory.TensorProduct.Quotient
 
@@ -108,6 +109,17 @@ section DiscreteValuationRing
 variable {O A : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [CommRing A] [Algebra O A] [Algebra.Smooth O A]
 
+private theorem uniformizer_dvd_of_forall_algHom (S : Type*) [CommRing S]
+    [IsStrictlyHenselianLocalRing S] [Algebra O S] [IsLocalHom (algebraMap O S)]
+    {ϖ : O} (hϖ : Irreducible ϖ) {a : A}
+    (h : ∀ x : A →ₐ[O] S, algebraMap O S ϖ ∣ x a) : algebraMap O A ϖ ∣ a := by
+  have ha : a ∈ (maximalIdeal O).map (algebraMap O A) := by
+    refine (mem_map_maximalIdeal_iff_forall_algHom S).mpr fun x ↦ ?_
+    have hS : algebraMap O S ϖ ∈ maximalIdeal S :=
+      map_nonunit (algebraMap O S) ϖ ((mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)
+    exact Ideal.mem_of_dvd _ (h x) hS
+  rwa [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at ha
+
 /-- **Divisibility on a smooth algebra is tested at strictly henselian points.** Let `A` be a smooth
 algebra over a discrete valuation ring `O`, and `S` a torsion-free strictly henselian local
 `O`-algebra with `O → S` local. A nonzero `r : O` divides `a : A` exactly when it divides the value
@@ -125,12 +137,8 @@ theorem algebraMap_dvd_iff_forall_algHom (S : Type*) [CommRing S] [IsStrictlyHen
   | zero => simp
   | succ n ih =>
     -- The values of `a` lie in `𝔪_S`, so `a = ϖ b`; cancel `ϖ` in the values of `a`.
-    have ha : a ∈ (maximalIdeal O).map (algebraMap O A) := by
-      refine (mem_map_maximalIdeal_iff_forall_algHom S).mpr fun x ↦ ?_
-      have hS : algebraMap O S ϖ ∈ maximalIdeal S :=
-        map_nonunit (algebraMap O S) ϖ ((mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)
-      exact Ideal.mem_of_dvd _ ((dvd_pow_self _ n.succ_ne_zero).trans (h x)) hS
-    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at ha
+    have ha := uniformizer_dvd_of_forall_algHom S hϖ (fun x ↦
+      (dvd_pow_self _ n.succ_ne_zero).trans (h x))
     obtain ⟨b, rfl⟩ := ha
     rw [pow_succ']
     refine mul_dvd_mul_left _ (ih fun x ↦ ?_)
@@ -154,30 +162,22 @@ A map `f : A → C` to a torsion-free `O`-algebra is surjective if every element
 theorem surjective_of_forall_exists_comp_eq
     (hC : ∀ c : C, ∃ r : O, r ≠ 0 ∧ r • c ∈ f.range)
     (h : ∀ x : A →ₐ[O] S, ∃ y : C →ₐ[O] S, y.comp f = x) : Function.Surjective f := by
-  intro c
-  obtain ⟨r, hr, hrc⟩ := hC c
-  obtain ⟨a, ha⟩ := f.mem_range.mp hrc
   obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr hϖ
-  -- Absorb the unit into `a`, then cancel one uniformizer at a time in `C`.
-  replace ha : f ((↑u⁻¹ : O) • a) = ϖ ^ n • c := by
-    rw [map_smul, ha, smul_smul, Units.inv_mul_cancel_left]
-  clear hr hrc
-  generalize (↑u⁻¹ : O) • a = a at ha
-  induction n generalizing a with
-  | zero => exact ⟨a, by simpa using ha⟩
-  | succ n ih =>
-    have hm : a ∈ (maximalIdeal O).map (algebraMap O A) := by
-      refine (mem_map_maximalIdeal_iff_forall_algHom S).mpr fun x ↦ ?_
+  refine TauCeti.surjective_of_injective_quotSMulTop_map (f := f.toLinearMap)
+    (IsRegular.of_ne_zero hϖ.ne_zero).isSMulRegular (fun c ↦ ?_)
+    (QuotSMulTop.map_injective_iff_comap_smul_top_le.mpr ?_)
+  · obtain ⟨r, hr, hrc⟩ := hC c
+    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hr hϖ
+    rw [mul_smul] at hrc
+    exact ⟨n, (Submodule.smul_mem_iff_of_isUnit _ u.isUnit).mp hrc⟩
+  · intro a ha
+    obtain ⟨c, _, hc⟩ := (Submodule.mem_smul_pointwise_iff_exists (f a) ϖ ⊤).mp ha
+    obtain ⟨b, hb⟩ := uniformizer_dvd_of_forall_algHom S hϖ (a := a) fun x ↦ by
       obtain ⟨y, rfl⟩ := h x
-      rw [AlgHom.comp_apply, ha, map_smul, Algebra.smul_def, map_pow]
-      have hS : algebraMap O S ϖ ∈ maximalIdeal S :=
-        map_nonunit (algebraMap O S) ϖ ((mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)
-      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ hS _ n.succ_pos)
-    rw [hϖ.maximalIdeal_eq, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton] at hm
-    obtain ⟨b, rfl⟩ := hm
-    refine ih b (smul_right_injective C hϖ.ne_zero ?_)
-    simpa [Algebra.smul_def, pow_succ', mul_assoc] using ha
+      rw [AlgHom.comp_apply, ← hc, map_smul, Algebra.smul_def]
+      exact dvd_mul_right _ _
+    exact (Submodule.mem_smul_pointwise_iff_exists a ϖ ⊤).mpr
+      ⟨b, Submodule.mem_top, by rw [Algebra.smul_def, hb]⟩
 
 /-- **Integral recovery from strictly henselian points.** Let `A` be a smooth algebra over a
 discrete valuation ring `O` with fraction field `K`, and `S` a strictly henselian local `O`-algebra
