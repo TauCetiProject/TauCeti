@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Compact
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -251,11 +250,9 @@ theorem of_pullback_snd_of_isFpqcCover {G' : SchemePresheaf.{u}} {b : G' ⟶ G}
   obtain ⟨V, _, _, _⟩ := IsFpqcCover.exists_opens_quasiCompact (hb.rep.snd t)
   have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (V.ι ≫ hb.rep.snd t)
   -- The base change of `f` to `V` is also a base change of that to `G'`.
-  have sq := IsPullback.of_hasPullback (pullback.snd f t) (yoneda.map (V.ι ≫ hb.rep.snd t))
-  have := h.compactSpace_of_isPullback ⟨V, 𝟙 _, .of_isIso _⟩
-    (sq.lift_of_comp_eq (.of_hasPullback f t) (.of_hasPullback f b)
-      (u := yoneda.map V.ι ≫ hb.rep.fst t) (by simp [hb.rep.w t]))
-  exact (SurjectiveOnPoints.isStableUnderBaseChange.of_isPullback sq.flip
+  have := (MorphismProperty.pullback_snd_pullback_snd f t (yoneda.map (V.ι ≫ hb.rep.snd t)) b
+    (yoneda.map V.ι ≫ hb.rep.fst t) (by simp [hb.rep.w t]) h).compactSpace ⟨V, 𝟙 _, .of_isIso _⟩
+  exact (MorphismProperty.pullback_fst (pullback.snd f t) (yoneda.map (V.ι ≫ hb.rep.snd t))
     (SurjectiveOnPoints.yoneda_map_iff.2 ‹_›)).compactSpace
 
 /-- **Locality on the target.** Let `b : G' ⟶ G` be representable by fpqc covers, for instance by

@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 import TauCeti.AlgebraicGeometry.Cover.Open
-import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Lift
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
@@ -243,9 +242,8 @@ theorem of_pullback_snd_of_isFpqcCover {G' : SchemePresheaf.{u}} {b : G' ⟶ G}
   rw [← (pointSet.isQuotientMap_map_yoneda_map (IsFpqcCover.isQuotientMap s)).isClosed_preimage,
     pointSet.preimage_map_image_map (.of_hasPullback (pullback.snd f t) (yoneda.map s))]
   -- The base change of `f` to `T'` is also a base change of that to `G'`.
-  exact h _ _ _ (IsPullback.lift_of_comp_eq (.of_hasPullback _ (yoneda.map s))
-    (.of_hasPullback f t) (.of_hasPullback f b) (hb.rep.w t)).flip _
-    (hW.preimage (pointSet.continuous_map _))
+  exact (MorphismProperty.pullback_snd_pullback_snd f t (yoneda.map s) b (hb.rep.fst t)
+    (hb.rep.w t).symm h).closedOnPoints _ (hW.preimage (pointSet.continuous_map _))
 
 /-- **Locality on the target.** Let `b : G' ⟶ G` be representable by fpqc covers, for instance by
 fppf covers (`presheaf_isFpqcCover_of_fppf`). Then `f : F ⟶ G` is universally closed exactly when

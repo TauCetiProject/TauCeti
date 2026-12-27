@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Surjective
-import TauCeti.AlgebraicGeometry.Cover.Etale
+import Mathlib.AlgebraicGeometry.Morphisms.Descent
 
 /-!
 # Algebraic spaces with quasi-compact space of points
@@ -40,8 +40,17 @@ variable {F : SchemePresheaf.{u}}
 theorem EtaleAtlas.exists_isAffine [CompactSpace (pointSet F)] {U : Scheme.{u}}
     {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) :
     ∃ (V : Scheme.{u}) (v : V ⟶ U), IsAffine V ∧ EtaleAtlas (yoneda.map v ≫ a) := by
-  obtain ⟨V, v, hV, hv, hs⟩ := U.exists_isAffine_etale_surjective_comp
-    ha.isOpenQuotientMap.isOpenMap ha.ofHom_surjective
+  -- A quasi-compact open `W` of `U` already surjects onto `|F|`.
+  obtain ⟨W : U.Opens, hW, hWF⟩ :=
+    ha.isOpenQuotientMap.isOpenMap.exists_opens_image_eq_of_prespectralSpace
+      ha.isOpenQuotientMap.continuous (by simp [ha.ofHom_surjective.range_eq]) isOpen_univ
+      isCompact_univ
+  have : CompactSpace W.toScheme := isCompact_iff_compactSpace.1 hW
+  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  have : ContainsIdentities @Etale.{u} := IsMultiplicative.toContainsIdentities
+  obtain ⟨V, q, hq, hqe, hV⟩ := W.toScheme.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
+  let v : V ⟶ U := q ≫ W.ι
+  have hv : Etale v := inferInstance
   have : IsStableUnderComposition @Etale.{u} := IsMultiplicative.toIsStableUnderComposition
   have he : MorphismProperty.presheaf @Etale (yoneda.map v ≫ a) :=
     (relative_isStableUnderComposition (F := yoneda) (P := @Etale.{u})).comp_mem _ _
@@ -49,8 +58,10 @@ theorem EtaleAtlas.exists_isAffine [CompactSpace (pointSet F)] {U : Scheme.{u}}
   refine ⟨V, v, hV, he, (pointSet.map_surjective_iff he.rep).1 ?_⟩
   refine SurjectiveOnPoints.iff_surjective_map.1 <|
     SurjectiveOnPoints.iff_surjective_ofHom.2 fun p ↦ ?_
-  obtain ⟨x, rfl⟩ := hs p
-  exact ⟨x, pointSet.ofHom_yoneda_map_comp v a x⟩
+  obtain ⟨y, hy, rfl⟩ := hWF.ge (Set.mem_univ p)
+  obtain ⟨x, hx⟩ := hq.surj ⟨y, hy⟩
+  refine ⟨x, (pointSet.ofHom_yoneda_map_comp v a x).trans (congrArg _ ?_)⟩
+  rw [Scheme.Hom.comp_apply, hx, Scheme.Opens.ι_apply]
 
 /-- For a presheaf `F` with an étale atlas, for instance an algebraic space, the space of points
 `|F|` is quasi-compact if and only if `F` has an étale atlas by an affine scheme. -/
