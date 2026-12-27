@@ -188,13 +188,15 @@ theorem _root_.Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective
 /-- A direct summand of the reduction of a finite projective module over an adically complete
 commutative ring lifts to a finite projective direct summand `X`. The lift map is surjective with
 kernel `I • X`, and is compatible with the inclusions of the two summands. -/
-theorem _root_.Ideal.exists_projective_lift_of_finite_projective {Y : Type*} [AddCommGroup Y] [Module S Y]
+theorem _root_.Ideal.exists_projective_lift_of_finite_projective {Y : Type*}
+    [AddCommGroup Y] [Module S Y]
     (i : Y →ₗ[S] M ⧸ I • (⊤ : Submodule S M))
     (q : (M ⧸ I • (⊤ : Submodule S M)) →ₗ[S] Y) (hqi : q ∘ₗ i = LinearMap.id) :
     ∃ X : Submodule S M, IsComplemented X ∧ Module.Finite S X ∧
       Module.Projective S X ∧ ∃ f : X →ₗ[S] Y, Function.Surjective f ∧ LinearMap.ker f = I • ⊤ ∧
         ∀ x, i (f x) = Submodule.Quotient.mk (x : M) := by
-  obtain ⟨e, he, hee⟩ := Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective I (e := i ∘ₗ q)
+  obtain ⟨e, he, hee⟩ :=
+    Ideal.exists_isIdempotentElem_endMapQ_eq_of_finite_projective I (e := i ∘ₗ q)
     (LinearMap.isIdempotentElem_comp_of_comp_eq_id hqi)
   obtain ⟨g, hg⟩ := exists_quotient_range_linearEquiv I he i q hqi hee
   exact ⟨LinearMap.range e, ⟨_, LinearMap.IsIdempotentElem.isCompl he⟩, inferInstance,
