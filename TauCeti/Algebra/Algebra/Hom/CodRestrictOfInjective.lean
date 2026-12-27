@@ -23,6 +23,10 @@ the range of `f`.
 * `AlgHom.codRestrictOfInjective_comp_apply` and `AlgHom.codRestrictOfInjective_comp`: composing
   the factorization with `i` recovers `f`.
 * `AlgHom.eq_codRestrictOfInjective`: the factorization is unique.
+* `AlgHom.exists_subalgebra_apply_eq`: for any `f : A → C`, a homomorphism `e : B → D` can be
+  evaluated on the subalgebra of the elements of `A` whose image in `C` comes from `B`. An example
+  is the specialization at `t = 0` of the elements whose image in the field of rational functions
+  `k(t)` is a polynomial.
 -/
 
 public section
@@ -59,5 +63,17 @@ theorem eq_codRestrictOfInjective {f : A →ₐ[R] C} {i : B →ₐ[R] C} (hi : 
     (hf : ∀ a, f a ∈ i.range) {g : A →ₐ[R] B} (hg : i.comp g = f) :
     g = f.codRestrictOfInjective i hi hf :=
   (AlgHom.cancel_left hi).mp (hg.trans (f.codRestrictOfInjective_comp i hi hf).symm)
+
+/-- Let `f : A → C` and `e : B → D` be algebra homomorphisms, and let `i : B → C` be an injective
+one. The elements of `A` whose image in `C` comes from `B` form a subalgebra `S`, and there is an
+algebra homomorphism `S → D` whose value at `x` is `e b` if `f x = i b`. -/
+theorem exists_subalgebra_apply_eq {D : Type*} [Semiring D] [Algebra R D] (f : A →ₐ[R] C)
+    {i : B →ₐ[R] C} (hi : Function.Injective i) (e : B →ₐ[R] D) :
+    ∃ (S : Subalgebra R A) (g : S →ₐ[R] D), (∀ x, x ∈ S ↔ f x ∈ i.range) ∧
+      ∀ x b, f x = i b → ∃ hx : x ∈ S, g ⟨x, hx⟩ = e b :=
+  ⟨i.range.comap f,
+    e.comp ((f.comp (i.range.comap f).val).codRestrictOfInjective i hi Subtype.property),
+    fun _ ↦ Subalgebra.mem_comap .., fun _ b hxb ↦ ⟨⟨b, hxb.symm⟩,
+      congrArg e (hi ((codRestrictOfInjective_comp_apply _ i hi Subtype.property _).trans hxb))⟩⟩
 
 end AlgHom

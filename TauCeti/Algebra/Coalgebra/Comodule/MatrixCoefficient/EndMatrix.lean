@@ -1,0 +1,99 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
+public import TauCeti.Algebra.Coalgebra.Comodule.End
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
+import TauCeti.Algebra.Algebra.Hom
+import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Intertwiner
+
+/-!
+# The endomorphism algebra of a comodule as an algebra of matrices
+
+Let `R` be a commutative semiring, `M` a right comodule over an `R`-algebra `C` with a coalgebra
+structure, and `b` a finite basis of `M`. The matrix of an endomorphism of `M` in the basis `b` is
+an algebra homomorphism `Module.Basis.endToMatrix` from the algebra `TauCeti.Comodule.Hom R C M M`
+to the matrices over `R`. It is injective, and its image consists of the matrices over `R` whose
+entrywise images under `algebraMap R C` commute with the coefficient matrix of `b`
+(`Module.Basis.range_endToMatrix`).
+
+For an object `M` of the category of finitely generated comodules,
+`TauCeti.FGComoduleCat.endAlgEquiv` identifies `CategoryTheory.End M` with
+`TauCeti.Comodule.Hom R C M M`.
+
+## Main definitions
+
+* `Module.Basis.endToMatrix`: the matrices of the endomorphisms of a comodule.
+
+## Main results
+
+* `Module.Basis.endToMatrix_injective`: an endomorphism is determined by its matrix.
+* `Module.Basis.mem_range_endToMatrix_iff` and
+  `Module.Basis.range_endToMatrix`: the image consists of the matrices over `R` whose
+  entrywise images under `algebraMap R C` commute with the coefficient matrix.
+
+## References
+
+* M. E. Sweedler, *Hopf Algebras*, Chapter 2, for comodules and their matrix coefficients.
+-/
+
+public section
+
+open TauCeti
+
+namespace Module.Basis
+
+variable {R C M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+  [DecidableEq ι]
+
+section Coalgebra
+
+variable [AddCommMonoid C] [Module R C] [Coalgebra R C] [Comodule R C M]
+
+/-- The matrix of an endomorphism of a comodule in a finite basis, as an algebra homomorphism. -/
+noncomputable def endToMatrix (b : Basis ι R M) : Comodule.Hom R C M M →ₐ[R] Matrix ι ι R :=
+  (LinearMap.toMatrixAlgEquiv b).toAlgHom.comp Comodule.Hom.toEndAlgHom
+
+/-- The matrix attached to an endomorphism is the matrix of the underlying linear map. -/
+@[simp]
+theorem endToMatrix_apply (b : Basis ι R M) (f : Comodule.Hom R C M M) :
+    endToMatrix b f = LinearMap.toMatrix b b f.toLinearMap :=
+  congrArg (LinearMap.toMatrixAlgEquiv b) (Comodule.Hom.toEndAlgHom_apply f)
+
+/-- An endomorphism of a comodule is determined by its matrix. -/
+theorem endToMatrix_injective (b : Basis ι R M) :
+    Function.Injective (endToMatrix (C := C) b) :=
+  (LinearMap.toMatrixAlgEquiv b).injective.comp Comodule.Hom.toEndAlgHom_injective
+
+end Coalgebra
+
+variable [Semiring C] [Algebra R C] [Coalgebra R C] [Comodule R C M]
+
+/-- A matrix over `R` is the matrix of an endomorphism of a comodule exactly when its entrywise
+image under `algebraMap R C` commutes with the coefficient matrix. -/
+theorem mem_range_endToMatrix_iff (b : Basis ι R M) {X : Matrix ι ι R} :
+    X ∈ (endToMatrix (C := C) b).range ↔
+      Commute (Comodule.coefficientMatrix (C := C) b) (X.map (algebraMap R C)) := by
+  rw [AlgHom.mem_range, commute_iff_eq]
+  refine ⟨?_, fun h ↦ ⟨Comodule.Hom.ofMatrix b b X h, ?_⟩⟩
+  · rintro ⟨f, rfl⟩
+    rw [endToMatrix_apply]
+    exact f.coefficientMatrix_mul_toMatrix b b
+  · rw [endToMatrix_apply, Comodule.Hom.toLinearMap_ofMatrix, LinearMap.toMatrix_toLin]
+
+/-- The matrices of the endomorphisms of a comodule are the matrices over `R` whose entrywise images
+under `algebraMap R C` commute with the coefficient matrix. -/
+theorem range_endToMatrix (b : Basis ι R M) :
+    (endToMatrix (C := C) b).range =
+      (Subalgebra.centralizer R {Comodule.coefficientMatrix (C := C) b}).comap
+        (Algebra.ofId R C).mapMatrix := by
+  ext X
+  rw [mem_range_endToMatrix_iff, Subalgebra.mem_comap, Subalgebra.mem_centralizer_singleton_iff,
+    AlgHom.mapMatrix_apply, Algebra.coe_ofId]
+
+end Module.Basis

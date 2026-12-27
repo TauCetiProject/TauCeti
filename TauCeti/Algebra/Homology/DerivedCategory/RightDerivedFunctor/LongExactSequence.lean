@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
 public import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # The long exact sequence of right derived functors
@@ -24,10 +26,12 @@ shows that they make
 a long exact sequence (`CategoryTheory.Functor.rightDerived_exact₁`,
 `CategoryTheory.Functor.rightDerived_exact₂` and `CategoryTheory.Functor.rightDerived_exact₃`),
 natural in morphisms of short exact sequences
-(`CategoryTheory.Functor.rightDerivedδ_naturality`). At its left end, `R⁰F` preserves
+(`CategoryTheory.Functor.rightDerivedδ_naturality`). If `RⁿF(X₂)` and `Rⁿ⁺¹F(X₂)` vanish, the
+connecting morphism is an isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)`
+(`CategoryTheory.Functor.rightDerivedδIso`). At its left end, `R⁰F` preserves
 monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
 does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
-(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`). As a consequence of
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`). As a consequence of
 the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
 short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
 
@@ -43,6 +47,17 @@ image triangle
 connecting morphisms are defined with Mathlib's standard construction of derived categories
 (`HasDerivedCategory.standard`); apart from that comparison lemma, the statements involve no
 derived category.
+
+The criteria for the connecting morphism to be a monomorphism, an epimorphism or an isomorphism
+(`CategoryTheory.Functor.mono_rightDerivedδ`, `CategoryTheory.Functor.epi_rightDerivedδ`,
+`CategoryTheory.Functor.isIso_rightDerivedδ` and `CategoryTheory.Functor.rightDerivedδIso`) are
+modelled on Mathlib's API for the homology sequence of a short exact sequence of complexes:
+`CategoryTheory.ShortComplex.ShortExact.mono_δ`, `CategoryTheory.ShortComplex.ShortExact.epi_δ`,
+`CategoryTheory.ShortComplex.ShortExact.isIso_δ` and
+`CategoryTheory.ShortComplex.ShortExact.δIso`. The two lemmas cancelling the connecting morphism
+against the inverse of that isomorphism (`CategoryTheory.Functor.rightDerivedδIso_hom_inv_id` and
+`CategoryTheory.Functor.rightDerivedδIso_inv_hom_id`) follow Mathlib's
+`HomologicalComplex.iCyclesIso_hom_inv_id` and `HomologicalComplex.iCyclesIso_inv_hom_id`.
 
 ## References
 
@@ -165,6 +180,62 @@ lemma rightDerived_exact₁ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
     ((Plus.homologyFunctor D 0).homologySequence_exact₁ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n₀ n₁ (by lia))
 
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is a monomorphism when `RⁿF(X₂)` vanishes. -/
+lemma mono_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂)) : Mono (F.rightDerivedδ hS n₀ n₁ h) :=
+  (F.rightDerived_exact₃ hS n₀ n₁ h).mono_g (h₀.eq_of_src _ _)
+
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is an epimorphism when `Rⁿ⁺¹F(X₂)` vanishes. -/
+lemma epi_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) : Epi (F.rightDerivedδ hS n₀ n₁ h) :=
+  (F.rightDerived_exact₁ hS n₀ n₁ h).epi_f (h₁.eq_of_tgt _ _)
+
+/-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` is an isomorphism when `RⁿF(X₂)` and
+`Rⁿ⁺¹F(X₂)` vanish. -/
+lemma isIso_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    IsIso (F.rightDerivedδ hS n₀ n₁ h) :=
+  have := F.mono_rightDerivedδ hS n₀ n₁ h h₀
+  have := F.epi_rightDerivedδ hS n₀ n₁ h h₁
+  isIso_of_mono_of_epi _
+
+/-- The isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)` given by the connecting morphism of a short exact
+sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `RⁿF(X₂) = 0` and `Rⁿ⁺¹F(X₂) = 0`. For `X₂` injective and
+`n ≥ 1`, `CategoryTheory.Functor.rightDerivedObjX₁IsoOfShortExact` is an isomorphism between the
+same objects in the other direction, defined without the connecting morphism. -/
+def rightDerivedδIso (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerived n₀).obj S.X₃ ≅ (F.rightDerived n₁).obj S.X₁ :=
+  have := F.isIso_rightDerivedδ hS n₀ n₁ h h₀ h₁
+  asIso (F.rightDerivedδ hS n₀ n₁ h)
+
+/-- The forward map of `CategoryTheory.Functor.rightDerivedδIso` is the connecting morphism. -/
+@[simp]
+lemma rightDerivedδIso_hom (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).hom = F.rightDerivedδ hS n₀ n₁ h := (rfl)
+
+/-- The connecting morphism followed by the inverse of `CategoryTheory.Functor.rightDerivedδIso` is
+the identity. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedδIso_hom_inv_id (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    F.rightDerivedδ hS n₀ n₁ h ≫ (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv = 𝟙 _ :=
+  (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).hom_inv_id
+
+/-- The inverse of `CategoryTheory.Functor.rightDerivedδIso` followed by the connecting morphism is
+the identity. -/
+@[reassoc (attr := simp)]
+lemma rightDerivedδIso_inv_hom_id (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁)
+    (h₀ : Limits.IsZero ((F.rightDerived n₀).obj S.X₂))
+    (h₁ : Limits.IsZero ((F.rightDerived n₁).obj S.X₂)) :
+    (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv ≫ F.rightDerivedδ hS n₀ n₁ h = 𝟙 _ :=
+  (F.rightDerivedδIso hS n₀ n₁ h h₀ h₁).inv_hom_id
+
 /-- The connecting morphisms of the long exact sequence of right derived functors are natural in
 morphisms of short exact sequences. -/
 @[reassoc]
@@ -219,17 +290,14 @@ include hS in
 /-- The map `R⁰F(X₁) ⟶ R⁰F(X₂)` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is a
 monomorphism: the long exact sequence starts with `0 ⟶ R⁰F(X₁)`. -/
 private lemma mono_rightDerived_zero_map_f : Mono ((F.rightDerived 0).map S.f) := by
-  -- In the long exact cohomology sequence of the image triangle, the term `H⁻¹(RF⁺(X₃[0]))`
-  -- before `H⁰(RF⁺(X₁[0]))` vanishes.
-  have hmono := ((Plus.homologyFunctor D 0).homologySequence_exact₁ _
-    (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) (-1) 0 (by lia)).mono_g
-    ((DerivedCategory.isZero_of_isGE
-      (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj S.X₃))) 0 (-1)
-      (by lia)).eq_of_src _ _)
-  -- The second map of that sequence is `H⁰(RF⁺(S.f))`, which is `R⁰F(S.f)` up to isomorphism.
-  -- It is restated here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
-  -- definitionally the shift-by-`0` form of `Plus.homologyFunctor D 0` appearing in
-  -- `homologySequence_exact₁`, as for `plusHomologyδ`.
+  -- The third vertex `RF⁺(X₃[0])` of the image triangle has no cohomology in negative degrees.
+  have hmono := Triangle.mono_homologyFunctor_map_mor₁_of_isGE _
+    (Plus.ι.map_distinguished _ (F.mapTriangle_obj_plusSingleTriangle_distinguished hS))
+    ((Plus.isGE_ι_obj_iff _ 0).2 <|
+      F.isGE_rightDerivedFunctorPlus_obj ((Plus.singleFunctor C 0).obj S.X₃) 0) le_rfl
+  -- So `H⁰(RF⁺(S.f))` is a monomorphism, and it is `R⁰F(S.f)` up to isomorphism. It is restated
+  -- here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
+  -- `Plus.ι ⋙ homologyFunctor D 0` by definition.
   have : Mono ((Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
       Plus.homologyFunctor D (0 : ℕ)).map S.f) := hmono
   rw [← Iso.inv_hom_id_app_assoc (F.rightDerivedFunctorPlusHomologyIso 0) S.X₁

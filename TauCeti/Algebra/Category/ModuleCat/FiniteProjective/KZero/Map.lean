@@ -23,9 +23,8 @@ extension of scalars `Sᵐᵒᵖ ⊗_{Rᵐᵒᵖ} P` along `fᵐᵒᵖ : Rᵐᵒ
 preserves finitely generated projective modules without any flatness hypothesis, and it is
 additive, so it descends to split Grothendieck groups. The construction is covariantly functorial:
 `K₀(id) = id` and `K₀(g ∘ f) = K₀(g) ∘ K₀(f)`. The composition law comes from the natural
-isomorphism `RingHom.finiteProjectiveModulesExtendScalarsCompIso` comparing the two ways of
-extending around a commuting square of ring homomorphisms; this isomorphism also glues the two
-extensions of a module over a fibre product of rings in Milnor's patching construction.
+isomorphism `RingHom.finiteProjectiveModulesExtendScalarsOfCompIso` between extension of scalars
+along a composite and repeated extension.
 
 On generators, `K₀(f)` sends the free module of rank one `[R]` to `[S]`, and in the idempotent
 description of `K₀` (`TauCeti.IdempotentMonoid.kZeroEquiv`) it applies `f` to the entries: the
@@ -42,6 +41,8 @@ class `[eRⁿ]` of the image of an idempotent matrix `e` goes to the class `[f(e
 * `TauCeti.KZero.map_id`, `TauCeti.KZero.map_comp`: functoriality.
 * `TauCeti.KZero.map_of_finiteProjectiveModulesRegular`: `[R] ↦ [S]`.
 * `TauCeti.KZero.map_kZeroEquiv_of_mk`: `[eRⁿ] ↦ [f(e)Sⁿ]` for an idempotent matrix `e`.
+* `TauCeti.KZero.map_toKZero`: `K₀(f)` is induced by the map `V(f) : V(R) → V(S)` of idempotent
+  monoids.
 
 ## References
 
@@ -102,15 +103,10 @@ theorem map_id : map (RingHom.id R) = AddMonoidHom.id (KZero R) :=
 
 /-- Extension of scalars along a composite `g ∘ f` induces the composite of the maps induced by
 `f` and by `g`. -/
-theorem map_comp (f : R →+* S) (g : S →+* T) : map (g.comp f) = (map g).comp (map f) := by
-  -- Extending along `fᵐᵒᵖ` and then `gᵐᵒᵖ` agrees with extending along `(g ∘ f)ᵐᵒᵖ` and then
-  -- along the identity, around the commuting square of opposite ring homomorphisms.
-  have h : (map g).comp (map f) = (map (RingHom.id T)).comp (map (g.comp f)) :=
-    (SplitK0.map_comp.{u, u, u} _ _).symm.trans <|
-      (SplitK0.map_congr.{u, u} fun P ↦ ⟨(RingHom.finiteProjectiveModulesExtendScalarsCompIso
-        (RingHom.op f) (RingHom.op g) (RingHom.op (g.comp f)) (RingHom.op (RingHom.id T))
-        (RingHom.ext fun _ ↦ rfl)).app P⟩).trans (SplitK0.map_comp.{u, u, u} _ _)
-  rw [h, map_id, AddMonoidHom.id_comp]
+theorem map_comp (f : R →+* S) (g : S →+* T) : map (g.comp f) = (map g).comp (map f) :=
+  (SplitK0.map_congr.{u, u} fun P ↦ ⟨(RingHom.finiteProjectiveModulesExtendScalarsOfCompIso
+    (RingHom.op f) (RingHom.op g) _ (RingHom.ext fun _ ↦ rfl)).app P⟩).trans
+      (SplitK0.map_comp.{u, u, u} _ _)
 
 /-- Applying the maps induced by `f` and then by `g` is applying the map induced by `g ∘ f`. -/
 @[simp]
@@ -152,7 +148,7 @@ private theorem map_kZeroEquiv_of_mk_fin {n : ℕ} (f : R →+* S) {e : Matrix (
       (LinearEquiv.ofEq _ _ (by rw [hmap])))
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
--- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_apply_of`.
+-- `AddLocalization.addMonoidOf ⊤ x`, as for `Algebra.GrothendieckAddGroup.lift_of`.
 /-- **`K₀(f)` on idempotent matrices.** For an idempotent matrix `e` over `R`, `K₀(f)` sends the
 class `[eRⁿ]` of the image of `e` acting on column vectors to the class `[f(e)Sⁿ]` of the image of
 the matrix `f(e)`; in terms of the idempotent monoid, it applies `f` to the entries of `e`. -/
@@ -168,6 +164,14 @@ theorem map_kZeroEquiv_of_mk {ι : Type*} [Fintype ι] (f : R →+* S) {e : Matr
   rw [IdempotentMonoid.mk_eq_mk h, IdempotentMonoid.mk_eq_mk hf,
     map_kZeroEquiv_of_mk_fin f h.isIdempotentElem_right]
   simp only [submatrix_map]
+
+/-- **`K₀(f)` on the idempotent monoid**: it is induced by applying `f` to the entries of
+idempotent matrices. -/
+@[simp]
+theorem map_toKZero (f : R →+* S) (x : IdempotentMonoid R) :
+    map f (IdempotentMonoid.toKZero R x) =
+      IdempotentMonoid.toKZero S (IdempotentMonoid.map f.toNonUnitalRingHom x) := by
+  rw [map_eq_splitK0Map, IdempotentMonoid.map_toKZero]
 
 end KZero
 

@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.SpecialLinear.Diagonal
 public import TauCeti.Algebra.Lie.Sl2.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The diagonal Cartan subalgebra and the positive base of `sl₂`
@@ -233,8 +234,7 @@ instance slTwoDiagonalCartan_isCartan [NeZero (2 : K)] :
     have h10' : x.val 1 0 = 0 :=
       (mul_eq_zero.mp (by linear_combination -h10 : (2 : K) * x.val 1 0 = 0)).resolve_left
         two_ne_zero
-    refine mem_slTwoDiagonalCartan_iff_isDiag.mpr fun i j hij ↦ ?_
-    fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | assumption
+    exact mem_slTwoDiagonalCartan_iff_isDiag.mpr (Matrix.isDiag_fin_two_iff.mpr ⟨h01', h10'⟩)
 
 variable (K) in
 /-- **The diagonal Cartan of `sl₂` is split over every field**: `e`, `f` and `h` are simultaneous

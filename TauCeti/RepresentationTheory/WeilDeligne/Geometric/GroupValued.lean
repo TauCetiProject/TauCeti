@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.MixedPoint
 public import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
+import TauCeti.Algebra.Group.Hom.Defs
 
 /-!
 # Geometric parameters with values in an affine group
@@ -69,8 +70,8 @@ by a Frobenius lift.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 -/
 
 public section
@@ -195,14 +196,6 @@ variable {W N : Type*} [Group W] {k : Type u} {H : Type v} {K : Type w} [Field k
   [_root_.HopfAlgebra k H] [Field K] [Algebra k K] [Algebra ℚ K] {q : ℝ}
   {φ : W →* WithConv (H →ₐ[k] K)}
 
-omit [Algebra ℚ K] in
-private theorem finite_image_pointsRepresentation_comp [MulOneClass N] {d : W →* N}
-    (hd : (φ '' (d.ker : Set W)).Finite) (M : Type*) [AddCommGroup M] [Module k M]
-    [Comodule k H M] :
-    ((Comodule.pointsRepresentation (A := K) M).comp φ '' (d.ker : Set W)).Finite := by
-  rw [MonoidHom.coe_comp, Set.image_comp]
-  exact hd.image _
-
 /-- **Independence of the Frobenius lift.** If the kernel of a homomorphism `d` has finite image
 under `φ`, then for two elements `w`, `w'` with `d w = d w'`, such as two Frobenius lifts for `d`
 the degree, `φ(w)` is mixed exactly when `φ(w')` is. -/
@@ -212,7 +205,7 @@ theorem isMixedPoint_apply_iff_of_finite_image_ker [MulOneClass N] {d : W →* N
   simp only [isMixedPoint_def, ← Comodule.pointsRepresentation_apply]
   exact forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦
     Representation.isMixed_apply_iff_of_finite_image_ker
-      (finite_image_pointsRepresentation_comp hd M) h
+      (MonoidHom.finite_image_comp hd (Comodule.pointsRepresentation M)) h
 
 /-- If the kernel of a homomorphism `d` has finite image under `φ`, then the weights of `φ(w)` on a
 finite-dimensional representation `M` depend only on `d w`. For `d` the degree, the weights of a
@@ -223,7 +216,7 @@ theorem weightMultiset_endOfPoint_apply_eq_of_finite_image_ker [MulOneClass N] {
     weightMultiset q (Comodule.endOfPoint M (φ w).ofConv) =
       weightMultiset q (Comodule.endOfPoint M (φ w').ofConv) := by
   simpa using Representation.weightMultiset_apply_eq_of_finite_image_ker
-    (finite_image_pointsRepresentation_comp hd M) h
+    (MonoidHom.finite_image_comp hd (Comodule.pointsRepresentation M)) h
 
 variable [Group N] {d : W →* N} {Φ : W}
 
@@ -236,7 +229,8 @@ theorem isGeometricHom_iff_isMixedPoint_apply (hd : (φ '' (d.ker : Set W)).Fini
   simp only [isGeometricHom_iff_forall_comodule, isMixedPoint_def,
     ← Comodule.pointsRepresentation_apply]
   exact forall_congr' fun M ↦ forall₄_congr fun _ _ _ _ ↦
-    Representation.isGeometric_iff_isMixed_apply (finite_image_pointsRepresentation_comp hd M) hΦ
+    Representation.isGeometric_iff_isMixed_apply
+      (MonoidHom.finite_image_comp hd (Comodule.pointsRepresentation M)) hΦ
 
 end Degree
 

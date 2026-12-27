@@ -42,8 +42,9 @@ approximation of an arbitrary weight vector by such vectors gives the bound `2 h
 * `Matrix.linearDiscrepancy_le_iff`: for finitely many rows and columns, the linear discrepancy
   is at most `c ≥ 0` exactly when every weight vector can be rounded with every row error within
   `[-c, c]`.
-* `Matrix.exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two`: every real vector has
-  an integer approximation with row errors at most half the linear discrepancy.
+* `Matrix.exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two`: for finitely many rows
+  and columns, every real vector has an integer approximation with row errors at most half the
+  linear discrepancy.
 * `Matrix.discrepancy_le_linearDiscrepancy`: for finitely many columns, the discrepancy is at
   most the linear discrepancy.
 
@@ -347,8 +348,8 @@ theorem linearDiscrepancy_le_iff [Finite ι] [Fintype V] (A : Matrix ι V ℝ) {
   ⟨fun h w ↦ (A.exists_forall_abs_sum_mul_sub_le_linearDiscrepancy w).imp
     fun _ hx i ↦ (hx i).trans h, A.linearDiscrepancy_le_of_forall hc⟩
 
-/-- Every real vector can be rounded to an integer vector with every row error at most half
-the linear discrepancy. -/
+/-- For a matrix with finitely many rows and columns, every real vector can be rounded to an integer
+vector with every row error at most half the linear discrepancy. -/
 theorem exists_int_forall_abs_sum_mul_sub_le_linearDiscrepancy_div_two [Finite ι] [Fintype V]
     (A : Matrix ι V ℝ) (w : V → ℝ) :
     ∃ z : V → ℤ, ∀ i, |∑ j, A i j * (w j - z j)| ≤ A.linearDiscrepancy / 2 := by

@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Coincidence
 /-!
 # Chords of a time-dependent vector field between two maps
 
-Let `X` be a jointly `C¹` time-dependent vector field on a boundaryless manifold `M`, with
+Let `X` be a jointly `C¹` time-dependent vector field on a Hausdorff manifold `M`, with
 time-dependent flow `φ_{s,t} = TauCeti.timeDependentFlowOf X s t`. A **chord** of `X` from a set
 `A₀` to a set `A₁` is a solution `γ` of `γ' t = X t (γ t)`, defined for all time, which starts in
 `A₀` at time `0` and lies in `A₁` at time `1` (`TauCeti.chords`). For a time-dependent Hamiltonian
@@ -27,6 +27,7 @@ A solution is determined by its value at time `0`, so when the suspension of `X`
 chords from `A₀` to `A₁` correspond to the points `x ∈ A₀` with `φ_{0,1} x ∈ A₁`
 (`TauCeti.chordsEquiv`), that is, to the points of `φ_{0,1}(A₀) ∩ A₁`.
 
+For the differential results assume that `M` is boundaryless and modelled on a complete space.
 Let `A₀` and `A₁` be the images of maps `i₀ : N₀ → M` and `i₁ : N₁ → M`, such as Lagrangian
 immersions. A pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁`, which gives the chord through `i₀ y₀`,
 is **nondegenerate** (`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries
@@ -115,7 +116,7 @@ theorem mem_chords {A₀ A₁ : Set M} {γ : ℝ → M} :
 
 section Complete
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
   (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
@@ -127,11 +128,13 @@ point to its trajectory under the flow from time `0`. -/
 def chordsEquiv (A₀ A₁ : Set M) :
     chords X A₀ A₁ ≃ {x | x ∈ A₀ ∧ timeDependentFlowOf X 0 1 x ∈ A₁} where
   toFun γ := ⟨γ.val 0, γ.property.2.1,
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX γ.property.1 0 1).symm ▸ γ.property.2.2⟩
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+      (fun _ ↦ hX.contMDiffAt) γ.property.1 0 1).symm ▸ γ.property.2.2⟩
   invFun x := ⟨fun t ↦ timeDependentFlowOf X 0 t x, fun t ↦ hasMFDerivAt_timeDependentFlowOf hX
       (mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _)),
     by simpa only [timeDependentFlowOf_self] using x.property.1, x.property.2⟩
-  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
+  left_inv γ := Subtype.ext <| funext <| timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt)
     γ.property.1 0
   right_inv x := Subtype.ext (timeDependentFlowOf_self X 0 x)
 
@@ -237,7 +240,7 @@ theorem isNondegenerateChord_iff_linearizedFlowAlong {γ : ℝ → M}
   have hdom : ((0, 1), i₀ y₀) ∈ timeDependentFlowDomain X :=
     h₀ ▸ mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 1
   have hy : timeDependentFlowOf X 0 1 (i₀ y₀) = i₁ y₁ :=
-    h₀ ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ 0 1).trans h₁
+    h₀ ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 1).trans h₁
   -- The linearized flow along `γ` at time `1` is the differential of the time-one map at
   -- `γ 0 = i₀ y₀`. The tangent spaces at `γ 0`, `i₀ y₀`, `γ 1` and `φ_{0,1}(i₀ y₀)` are all `E`
   -- by definition, so this statement, the `rw [h₀]` below and `hlin` typecheck although their

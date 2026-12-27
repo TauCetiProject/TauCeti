@@ -220,4 +220,77 @@ theorem isDominant_specMap_tripleBigCellCoordinateMap [Algebra.Smooth k H]
 
 end Field
 
+section Ring
+
+variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+variable (l : H →ₐc[R] LaurentPolynomial R)
+
+local notation "Q₁" => Bialgebra.Quotient.mkBialgHom
+  l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal
+local notation "Q₂" => Bialgebra.Quotient.mkBialgHom (HopfIdeal.toIdeal (leviDefiningHopfIdeal l))
+local notation "Q₃" => Bialgebra.Quotient.mkBialgHom l.unipotentDefiningHopfIdeal.toIdeal
+
+/-- Evaluation of an exterior product on big-cell multiplication is ordered convolution. -/
+theorem mulTensor_tripleBigCellCoordinateMap (μ₁ : ConvolutionDual R
+    (H ⧸ l.oppositeCocharacter.unipotentDefiningHopfIdeal.toIdeal))
+    (μ₂ : ConvolutionDual R (H ⧸ (leviDefiningHopfIdeal l).toIdeal))
+    (μ₃ : ConvolutionDual R (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)) (a : H) :
+    (mulTensor (mulTensor μ₁ μ₂) μ₃).ofConv (l.tripleBigCellCoordinateMap a) =
+      ((toConv (μ₁.ofConv ∘ₗ (Q₁).toLinearMap) *
+        toConv (μ₂.ofConv ∘ₗ (Q₂).toLinearMap)) *
+        toConv (μ₃.ofConv ∘ₗ (Q₃).toLinearMap)).ofConv a := by
+  have he := LinearMap.mulTensor_comp_map_comp_comul
+    (TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
+      (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul)
+    (Ideal.Quotient.mkₐ R _).toLinearMap (mulTensor μ₁ μ₂) μ₃
+  have hi := LinearMap.mulTensor_comp_map_comp_comul
+    (Ideal.Quotient.mkₐ R _).toLinearMap (Ideal.Quotient.mkₐ R _).toLinearMap μ₁ μ₂
+  rw [← AlgHom.toLinearMap_apply, tripleBigCellCoordinateMap_toLinearMap]
+  rw [← LinearMap.comp_apply, he, hi]
+  rw [toConv_ofConv]
+  have hq (I : Ideal H) [(I.restrictScalars R).IsCoideal] :
+      (Bialgebra.Quotient.mkBialgHom I).toLinearMap = (Ideal.Quotient.mkₐ R I).toLinearMap :=
+    (BialgHom.toAlgHom_toLinearMap _).symm.trans
+      (congrArg AlgHom.toLinearMap (Bialgebra.Quotient.mkBialgHom_toAlgHom I))
+  rw [hq, hq, hq]
+
+/-- The identity of the product maps to the identity of the group under big-cell multiplication. -/
+@[simp]
+theorem counitAlgHom_comp_tripleBigCellCoordinateMap :
+    (Bialgebra.counitAlgHom R l.TripleBigCellRing).comp l.tripleBigCellCoordinateMap =
+      Bialgebra.counitAlgHom R H := by
+  ext a
+  have he := l.mulTensor_tripleBigCellCoordinateMap 1 1 1 a
+  have h (C : Type u) [CommRing C] [Bialgebra R C] (q : H →ₐc[R] C) :
+      toConv ((1 : ConvolutionDual R C).ofConv ∘ₗ q.toLinearMap) =
+        (1 : ConvolutionDual R H) :=
+    map_one (q.toCoalgHom.convPrecomp (A := R))
+  rw [h, h, h] at he
+  simpa only [mulTensor_one_one, one_mul, LinearMap.ofConv_one_eq_counit,
+    AlgHom.comp_apply, Bialgebra.counitAlgHom_apply] using he
+
+end Ring
+
+section Field
+
+variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H] [Algebra.Smooth k H]
+variable (l : H →ₐc[k] LaurentPolynomial k)
+
+/-- The coordinate map of the dynamic big cell is étale over a field. -/
+theorem etale_tripleBigCellCoordinateMap :
+    @RingHom.Etale H l.TripleBigCellRing _ _ l.tripleBigCellCoordinateMap.toRingHom := by
+  have := l.isOpenImmersion_specMap_tripleBigCellCoordinateMap
+  have h : Etale (Spec.map (CommRingCat.ofHom (S := l.TripleBigCellRing)
+      l.tripleBigCellCoordinateMap.toRingHom)) :=
+    inferInstance
+  simpa only [CommRingCat.hom_ofHom] using (HasRingHomProperty.Spec_iff (P := @Etale)).mp h
+
+/-- The coordinate map of the dynamic big cell is formally étale over a field. -/
+theorem formallyEtale_tripleBigCellCoordinateMap :
+    @Algebra.FormallyEtale H l.TripleBigCellRing _ _
+      l.tripleBigCellCoordinateMap.toRingHom.toAlgebra :=
+  @Algebra.Etale.formallyEtale _ _ _ _ _ l.etale_tripleBigCellCoordinateMap
+
+end Field
+
 end BialgHom

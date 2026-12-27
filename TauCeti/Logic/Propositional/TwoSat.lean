@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Logic.Relation
-public import TauCeti.Logic.Propositional.Clause
+public import TauCeti.Logic.Propositional.MinimalImplicate
 
 import Mathlib.Order.Zorn
 
@@ -24,6 +24,11 @@ the chains decide satisfiability: such a set, finite or infinite, is satisfiable
 does not contain the empty clause and no literal is joined to its negation by chains in both
 directions. They also decide which clauses of width at most two a satisfiable set of width at
 most two entails.
+
+The model sets of these formulas also have an intrinsic description. They are closed
+under `Function.majority`, which takes the value shared by at least two of three assignments
+at each variable. Over finitely many variables every relation closed under majority
+is **bijunctive**, meaning it has a CNF with at most two literals per clause.
 
 ## Main definitions
 
@@ -47,6 +52,10 @@ most two entails.
 * `TauCeti.Propositional.Satisfiable.entails_pair_iff`,
   `TauCeti.Propositional.Satisfiable.entails_singleton_iff`: the clauses `{¬a, b}` and `{l}`
   entailed by a satisfiable clause set of width at most two.
+* `TauCeti.Propositional.Models.majority` gives closure for arbitrary clause sets of width
+  at most two.
+* `TauCeti.Propositional.exists_cnf_card_le_two_of_majority_mem` gives the converse over a
+  finite type of variables.
 
 ## Implementation notes
 
@@ -55,10 +64,26 @@ closed under chains and contains no literal together with its negation. Maximali
 contain a literal of every variable, and the assignment that makes the literals of `M` true is
 then a model.
 
+For the converse about majority we give a direct argument using minimal implicates.
+This proves the width bound even over infinitely many variables. Three distinct
+literals of a minimal implicate would give three assignments each satisfying just
+its own literal. Their majority would falsify the entire clause.
+
+The width bound is sharp. On three variables the assignments `100`, `010` and `001`
+all satisfy the clause of three positive literals. Their majority `000` falsifies it,
+so even this single clause cannot be expressed by a CNF of width at most two.
+
 ## References
 
 * B. Aspvall, M. F. Plass and R. E. Tarjan, *A linear-time algorithm for testing the truth of
   certain quantified Boolean formulas*, Inform. Process. Lett. **8** (1979), 121–123.
+* H. Chen, *A rendezvous of logic, complexity, and algebra*, arXiv:cs/0611018v1 (2006),
+  §1, footnote 2, for preservation of binary clauses. We also allow unit and empty clauses.
+* T. J. Schaefer, *The complexity of satisfiability problems*, STOC (1978), 216–226,
+  for the classification of Boolean constraint problems.
+* P. Gopalan, P. G. Kolaitis, E. Maneva and C. H. Papadimitriou, *The Connectivity of
+  Boolean Satisfiability: Dichotomies and Structural Properties*,
+  for the characterization of bijunctive relations by majority.
 -/
 
 public section
@@ -315,5 +340,61 @@ theorem Satisfiable.entails_singleton_iff (h : Satisfiable S) (hS : ∀ C ∈ S,
     (l : Literal V) :
     Entails S {l} ↔ ReflTransGen (Implies S) l.negate l := by
   simpa [Finset.pair_eq_singleton] using h.entails_pair_iff hS l.negate l
+
+end TauCeti.Propositional
+
+/-! ## Closure under majority -/
+
+open Function (majority majority_apply_eq_iff)
+
+namespace TauCeti.Propositional
+
+variable {V : Type*} {σ τ ρ : V → Bool} {C : Clause V} {S : Set (Clause V)}
+
+/-- Satisfaction of a clause of width at most two is preserved by majority. -/
+theorem Satisfies.majority (hσ : Satisfies σ C) (hτ : Satisfies τ C) (hρ : Satisfies ρ C)
+    (hC : C.card ≤ 2) : Satisfies (majority σ τ ρ) C := by
+  obtain ⟨a, ha, hσa⟩ := satisfies_iff.mp hσ
+  obtain ⟨b, hb, hτb⟩ := satisfies_iff.mp hτ
+  obtain ⟨c, hc, hρc⟩ := satisfies_iff.mp hρ
+  -- If the majority falsifies the clause, the three witnesses must be distinct.
+  simp only [satisfies_iff, majority_apply_eq_iff]
+  by_contra! h
+  apply hC.not_gt
+  refine Finset.two_lt_card_iff.mpr ⟨a, b, c, ha, hb, hc, ?_⟩
+  grind
+
+/-- The majority of three models of a clause set of width at most two is again a model.
+Neither the clause set nor the type of variables needs to be finite. -/
+theorem Models.majority (hσ : Models σ S) (hτ : Models τ S) (hρ : Models ρ S)
+    (hS : ∀ C ∈ S, C.card ≤ 2) : Models (majority σ τ ρ) S := by
+  refine models_iff.mpr fun C hC ↦ ?_
+  exact (hσ.satisfies hC).majority (hτ.satisfies hC) (hρ.satisfies hC) (hS C hC)
+
+/-- Every minimal implicate of a majority-closed relation has at most two literals,
+even over an infinite type of variables. -/
+theorem Clause.IsMinimalImplicate.card_le_two_of_majority_mem {M : Set (V → Bool)}
+    (h : C.IsMinimalImplicate M)
+    (hM : ∀ σ ∈ M, ∀ τ ∈ M, ∀ ρ ∈ M, majority σ τ ρ ∈ M) :
+    C.card ≤ 2 := by
+  by_contra! hlarge
+  obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := Finset.two_lt_card_iff.mp hlarge
+  obtain ⟨σ, hσ, hσa⟩ := h.exists_mem_forall_eq ha
+  obtain ⟨τ, hτ, hτb⟩ := h.exists_mem_forall_eq hb
+  obtain ⟨ρ, hρ, hρc⟩ := h.exists_mem_forall_eq hc
+  obtain ⟨l, hl, ht⟩ := satisfies_iff.mp (h.satisfies (hM σ hσ τ hτ ρ hρ))
+  -- A true literal of the majority would have to be two distinct witnesses.
+  rcases majority_apply_eq_iff.mp ht with ⟨hs, ht⟩ | ⟨hs, hr⟩ | ⟨ht, hr⟩
+  · exact hab ((hσa l hl hs).symm.trans (hτb l hl ht))
+  · exact hac ((hσa l hl hs).symm.trans (hρc l hl hr))
+  · exact hbc ((hτb l hl ht).symm.trans (hρc l hl hr))
+
+/-- Every majority-closed set of assignments on finitely many variables is bijunctive.
+It is exactly the model set of a CNF with at most two literals per clause. -/
+theorem exists_cnf_card_le_two_of_majority_mem [Finite V] (M : Set (V → Bool))
+    (hM : ∀ σ ∈ M, ∀ τ ∈ M, ∀ ρ ∈ M, majority σ τ ρ ∈ M) :
+    ∃ F : CNF V, (∀ C ∈ F, C.card ≤ 2) ∧ ∀ τ, Models τ (F : Set (Clause V)) ↔ τ ∈ M := by
+  obtain ⟨F, hF, hmodels⟩ := exists_cnf_isMinimalImplicate M
+  exact ⟨F, fun C hC ↦ (hF C hC).card_le_two_of_majority_mem hM, hmodels⟩
 
 end TauCeti.Propositional

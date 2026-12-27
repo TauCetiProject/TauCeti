@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Homology.Single.Coproduct
 public import TauCeti.Algebra.Homology.HomologicalComplex.ZeroDifferential
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
 public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
+public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 import Mathlib.Algebra.Homology.HomotopyCategory.DegreewiseSplit
 import Mathlib.Algebra.Homology.BifunctorShift
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
@@ -51,7 +53,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
 
 ## Main definitions and results
 
-* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms.
+* `CochainComplex.kFlat`: the object property of K-flat complexes, closed under isomorphisms
+  and shifts.
 * `CategoryTheory.Limits.IsZero.isKFlat`: every zero complex is K-flat.
 * `CochainComplex.isKFlat_of_homotopyEquiv`, `CochainComplex.isKFlat_shift_iff`: invariance
   under homotopy equivalence and shifts.
@@ -70,7 +73,8 @@ cochain complexes need no further K-flat resolutions of the intermediate product
   K-flat.
 * `CochainComplex.isKFlat_tensorUnit'`: the monoidal unit `𝟙_ (CochainComplex C ℤ)` is K-flat.
 * `CochainComplex.isKFlat_tensorObj`, `CochainComplex.isKFlat_tensor`: closure under totalized
-  tensor products.
+  tensor products. Hence K-flat complexes form a monoidal full subcategory
+  (`CochainComplex.isMonoidal_kFlat`).
 
 The tensor factor containing the K-flat complex is placed on the left. In a symmetric
 monoidal category this is the usual K-flat condition, with the two factors interchanged
@@ -157,6 +161,13 @@ lemma isKFlat_shift_iff (K : CochainComplex C ℤ) (n : ℤ) : (K⟦n⟧).IsKFla
   ⟨fun _ ↦ isKFlat_of_iso (K := (K⟦n⟧)⟦-n⟧)
     ((shiftFunctorCompIsoId _ n (-n) (add_neg_cancel n)).app K),
     fun _ ↦ inferInstance⟩
+
+variable (C) in
+instance : (CochainComplex.kFlat C).IsStableUnderShift ℤ where
+  isStableUnderShiftBy n := ⟨fun K hK ↦ by
+    rw [kFlat_iff] at hK
+    rw [ObjectProperty.prop_shift_iff, kFlat_iff]
+    infer_instance⟩
 
 end CochainComplex
 
@@ -394,5 +405,20 @@ instance isKFlat_tensor {C : Type*} [Category* C] [Abelian C] [MonoidalCategory 
     [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z]
     (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat] : (P ⊗ Q).IsKFlat :=
   inferInstanceAs (IsKFlat (HomologicalComplex.tensorObj P Q))
+
+attribute [local instance] GradedObject.hasTensor₄ObjExt_of_hasGoodTensorTensor₂₃ in
+/-- K-flat complexes contain the monoidal unit and are closed under tensor products, so they form a
+monoidal full subcategory of the cochain complexes. -/
+instance isMonoidal_kFlat {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
+    [MonoidalPreadditive C]
+    [∀ (X Y : GradedObject ℤ C), GradedObject.HasTensor X Y]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X Y Z]
+    [∀ (X Y Z : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X Y Z] :
+    (CochainComplex.kFlat C).IsMonoidal where
+  prop_unit := (kFlat_iff _).2 inferInstance
+  prop_tensor K L hK hL :=
+    have := (kFlat_iff K).1 hK
+    have := (kFlat_iff L).1 hL
+    (kFlat_iff _).2 inferInstance
 
 end CochainComplex

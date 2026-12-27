@@ -91,6 +91,8 @@ cover gives the right translation identity for every Haar measure on this group.
   `MeasureTheory.Measure.modularCharacter_eq_one_iff_isMulRightInvariant` for σ-compact groups.
 * `MeasureTheory.Measure.map_right_mul_eq_modularCharacter_smul_of_regular`:
   `map (· * g) μ = c(g) • μ` for a regular Haar measure `μ`.
+* `MeasureTheory.Measure.modularCharacter_eq_one_iff_isMulRightInvariant_of_regular`: the modular
+  character is trivial if and only if a given regular Haar measure is right invariant.
 * `MeasureTheory.Measure.inv_eq_withDensity_modularCharacter_of_regular`:
   `μ.inv = μ.withDensity c` for a regular Haar measure `μ`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_mul_right_of_regular`,
@@ -514,6 +516,19 @@ theorem measure_preimage_mul_right_eq_modularCharacter_mul_of_regular (g : G) (s
   rw [MeasurableEquiv.coe_mulRight, map_right_mul_eq_modularCharacter_smul_of_regular,
     _root_.smul_apply, nnreal_smul_coe_apply] at h
   exact h.symm
+
+/-- A regular left Haar measure on a locally compact group with trivial modular character is also
+right invariant. -/
+theorem isMulRightInvariant_of_modularCharacter_eq_one_of_regular
+    (h : ∀ g : G, modularCharacter g = 1) : μ.IsMulRightInvariant :=
+  ⟨fun g ↦ by rw [map_right_mul_eq_modularCharacter_smul_of_regular, h g, one_smul]⟩
+
+/-- A locally compact group has trivial modular character if and only if a given regular left Haar
+measure on it is right invariant. -/
+theorem modularCharacter_eq_one_iff_isMulRightInvariant_of_regular :
+    (modularCharacter : G →* ℝ≥0) = 1 ↔ μ.IsMulRightInvariant :=
+  ⟨fun h ↦ isMulRightInvariant_of_modularCharacter_eq_one_of_regular μ (DFunLike.congr_fun h),
+    fun _ ↦ modularCharacter_eq_one_of_isMulRightInvariant μ⟩
 
 /-- Right translation preserves null sets of a regular Haar measure. -/
 theorem measure_mul_right_null_of_regular (g : G) {s : Set G} :
