@@ -66,8 +66,9 @@ private theorem exists_mem_intLieAlgebra_smul_apply_symplecticTransvection (hω 
   have h : ((expAd N had.exists_pow_apply_eq_zero X : skewAdjointLieSubalgebra ω) : End K V) =
       IsNilpotent.exp (N : End K V) * X * IsNilpotent.exp (-(N : End K V)) := by
     rw [← expAd_apply_eq_exp_mul_exp_neg (K := K) hnil]
-    exact (skewAdjointLieSubalgebra ω).incl.map_expAd had.exists_pow_apply_eq_zero
-      hadV.exists_pow_apply_eq_zero X
+    simpa only [LieSubalgebra.coe_incl] using
+      (skewAdjointLieSubalgebra ω).incl.map_expAd had.exists_pow_apply_eq_zero
+        hadV.exists_pow_apply_eq_zero X
   rw [ofLinearEquiv_smul, LieEquiv.coe_toLinearEquiv, h, hT, hT, ← mul_apply_eq_comp,
     mul_assoc, IsNilpotent.exp_neg_mul_exp_self hnil, mul_one, mul_apply_eq_comp]
 

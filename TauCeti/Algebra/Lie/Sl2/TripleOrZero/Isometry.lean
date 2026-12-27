@@ -59,11 +59,11 @@ theorem finrank_weightFiltration_eq_iff_exists_isometry (hB : B.Nondegenerate) {
       ∃ g ∈ B.isometryGroup, g.conj (h : End K V) = h' ∧ g.conj (e : End K V) = e' ∧
         g.conj (f : End K V) = f' := by
   have hconj (g : V ≃ₗ[K] V) (X Y : skewAdjointLieSubalgebra B) :
-      g.conj (X : End K V) = Y ↔ ∀ v, g ⁅X, v⁆ = ⁅Y, g v⁆ := by
-    simp only [LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
+      g.conj (X : End K V) = Y ↔ ∀ v, g ((X : End K V) v) = (Y : End K V) (g v) := by
     refine ⟨fun hXY v ↦ by simp [← hXY, LinearEquiv.conj_apply], fun hXY ↦ LinearMap.ext fun v ↦ ?_⟩
     simpa [LinearEquiv.conj_apply] using hXY (g.symm v)
-  simp only [hconj, t.finrank_weightFiltration_eq_iff_exists_intertwiner t']
+  simp only [hconj, t.finrank_weightFiltration_eq_iff_exists_intertwiner t',
+    LieSubalgebra.coe_bracket_of_module, Module.End.lie_apply]
   refine ⟨fun ⟨u, hu⟩ ↦ ?_, fun ⟨g, _, hgh, hge, hgf⟩ ↦ ⟨g, fun v ↦ ⟨hgh v, hge v, hgf v⟩⟩⟩
   -- The three operators are skew-adjoint, so the intertwiner respects their adjoints.
   have hskew (X : skewAdjointLieSubalgebra B) :

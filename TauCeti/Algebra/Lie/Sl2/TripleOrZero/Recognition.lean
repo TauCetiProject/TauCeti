@@ -145,7 +145,8 @@ theorem exists_innerAut_of_finrank_weightFiltration_sp {l : Type*} [Fintype l] [
         (congrLinearEquiv E.toLinearEquiv).symm φ • X = Y := by
       apply E.toLinearEquiv.injective
       rw [← congrLinearEquiv_smul_apply, MulEquiv.apply_symm_apply]
-      exact hXY
+      simpa only [LieEquiv.coe_toLinearEquiv] using hXY
+    simp only [LieEquiv.coe_toLieHom] at hh he hf
     exact ⟨key hh, key he, key hf⟩
 
 end TauCeti

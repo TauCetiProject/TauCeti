@@ -83,9 +83,9 @@ theorem exists_aeval_pow_eq (ha : IsIntegral K a) (hu : IsUnit a) (hn : (n : K) 
   obtain ⟨r, ⟨-, hr⟩, -⟩ := existsUnique_nilpotent_sub_and_aeval_eq_zero (R := S) (S := S)
     (P := X ^ n - C b) (x := aeval b p) (by simpa using hnil)
     (by simpa [derivative_X_pow] using hnS.mul (hunit.pow (n - 1)))
-  obtain ⟨q, hq⟩ := (Algebra.adjoin_singleton_eq_range_aeval K a).le r.property
+  obtain ⟨q, hq⟩ := Algebra.adjoin_eq_exists_aeval K a r
   refine ⟨q, ?_⟩
-  rw [show aeval a q = (r : A) from hq]
+  rw [hq]
   simpa [b, sub_eq_zero] using congrArg Subtype.val hr
 
 end IsIntegral
