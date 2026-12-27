@@ -15,11 +15,11 @@ import Mathlib.Topology.Separation.Regular
 /-!
 # Approximating a light profinite set through its finite quotients
 
-A light profinite set `S` is the limit of its finite quotients `S.component n`, with projections
-`S.proj n`. The fibres of these projections through a point form a basis of its neighbourhoods
-(`LightProfinite.hasBasis_nhds_proj`).
+A light profinite set `S` is the limit of its finite quotients `S_n = S.component n`, with
+projections `S.proj n`. The fibres of these projections through a point form a basis of its
+neighbourhoods (`LightProfinite.hasBasis_nhds_proj`).
 
-Choosing a point of `S` over each point of `S.component n` (`LightProfinite.projSection`) gives a
+Choosing a point of `S` over each point of `S_n` (`LightProfinite.projSection`) gives a
 locally constant map `S.approx n : S ⟶ S` with finite image that does not change the `m`th
 projection for `m ≤ n` (`LightProfinite.proj_approx`). These maps converge to the identity:
 together with the identity at the limit point they form a single continuous family
@@ -60,23 +60,26 @@ theorem hasBasis_nhds_proj (s : S) :
   · exact ((isOpen_discrete _).preimage (S.proj n).hom.hom.continuous).mem_nhds rfl
 
 /-- A chosen point of `S` over each point of its `n`th finite quotient: a section of the
-projection `S.proj n` (`LightProfinite.fintypeProj_projSection`). -/
-noncomputable def projSection (n : ℕ) : C((S.component n).toTop, S.toTop) :=
-  ⟨Function.surjInv (S.proj_surjective n),
-    continuous_of_discreteTopology (X := (S.component n).toTop)⟩
+projection `S.fintypeProj n` (`LightProfinite.fintypeProj_projSection`). -/
+noncomputable def projSection (n : ℕ) : S.fintypeDiagram.obj (Opposite.op n) → S :=
+  Function.surjInv (S.fintypeProj_surjective n)
 
 /-- The chosen point `S.projSection n t` lies over `t`. -/
+@[simp]
 lemma fintypeProj_projSection (n : ℕ) (t : S.fintypeDiagram.obj (Opposite.op n)) :
     S.fintypeProj n (S.projSection n t) = t :=
-  fintypeProj_eq_iff.mpr (Function.surjInv_eq (S.proj_surjective n) t)
+  Function.surjInv_eq (S.fintypeProj_surjective n) t
 
 /-- The `n`th approximation of the identity of a light profinite set: it sends a point to a chosen
 point of `S` in the same fibre of the projection to the `n`th finite quotient. -/
 noncomputable def approx (n : ℕ) : S ⟶ S :=
-  S.proj n ≫ (ConcreteCategory.ofHom (S.projSection n) : S.component n ⟶ S)
+  S.proj n ≫ (ConcreteCategory.ofHom
+    ⟨S.projSection n, continuous_of_discreteTopology (X := (S.component n).toTop)⟩ :
+      S.component n ⟶ S)
 
 private lemma approx_apply (n : ℕ) (s : S) :
-    S.approx n s = Function.surjInv (S.proj_surjective n) (S.proj n s) := (rfl)
+    S.approx n s = S.projSection n (S.fintypeProj n s) :=
+  congrArg (S.projSection n) (fintypeProj_eq_iff.mpr rfl).symm
 
 /-- The `n`th approximation factors through the projection to the `n`th finite quotient. -/
 lemma exists_approx_eq_proj_comp (n : ℕ) : ∃ g : S.component n ⟶ S, S.approx n = S.proj n ≫ g :=
@@ -85,12 +88,12 @@ lemma exists_approx_eq_proj_comp (n : ℕ) : ∃ g : S.component n ⟶ S, S.appr
 /-- The `n`th approximation is constant on the fibres of the `n`th projection. -/
 lemma approx_eq_of_proj_eq {n : ℕ} {s s' : S} (h : S.proj n s = S.proj n s') :
     S.approx n s = S.approx n s' := by
-  rw [approx_apply, approx_apply, h]
+  rw [approx_apply, approx_apply, fintypeProj_eq_fintypeProj_iff.mpr h]
 
 /-- The `n`th approximation preserves the `m`th projection for every `m ≤ n`. -/
-lemma proj_approx {m n : ℕ} (h : m ≤ n) (s : S) : S.proj m (S.approx n s) = S.proj m s := by
-  rw [← S.proj_comp_transitionMapLE' h, Function.comp_apply, Function.comp_apply, approx_apply,
-    Function.surjInv_eq (S.proj_surjective n)]
+lemma proj_approx {m n : ℕ} (h : m ≤ n) (s : S) : S.proj m (S.approx n s) = S.proj m s :=
+  proj_eq_of_le h (fintypeProj_eq_fintypeProj_iff.mp (by
+    rw [approx_apply, fintypeProj_projSection]))
 
 /-- `LightProfinite.proj_approx`, for the projections to the finite types of
 `S.fintypeDiagram`. -/

@@ -238,9 +238,11 @@ section CollapseToInfty
 
 variable {X : Set liftedSequence.{u}} {c : liftedSequence.{u}}
 
+@[simp]
 lemma collapseToInfty_apply_of_mem (hc : c ∈ X) : collapseToInfty X c = sequenceInfty :=
   ite_eq_left hc
 
+@[simp]
 lemma collapseToInfty_apply_of_notMem (hc : c ∉ X) : collapseToInfty X c = c :=
   ite_eq_right hc
 
