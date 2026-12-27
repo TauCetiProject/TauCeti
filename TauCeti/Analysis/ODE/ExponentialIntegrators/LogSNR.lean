@@ -117,6 +117,20 @@ theorem lsnrSignal_mul_exp_neg (t : ℝ) : lsnrSignal t * exp (-t) = lsnrNoise t
 theorem lsnrSignal_div_lsnrNoise (t : ℝ) : lsnrSignal t / lsnrNoise t = exp t := by
   rw [← lsnrSignal_mul_exp_neg, div_mul_cancel_left₀ (lsnrSignal_pos t).ne', exp_neg, inv_inv]
 
+/-- The log ratio of positive variance-preserving levels recovers the signal level. -/
+theorem lsnrSignal_log_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : a ^ 2 + b ^ 2 = 1) :
+    lsnrSignal (log (a / b)) = a := by
+  have he : 1 + b ^ 2 / a ^ 2 = (a ^ 2)⁻¹ := by
+    field_simp
+    exact h
+  rw [lsnrSignal_eq_inv_sqrt, exp_neg, two_mul, exp_add, exp_log (div_pos ha hb),
+    ← sq, div_pow, inv_div, he, sqrt_inv, sqrt_sq ha.le, inv_inv]
+
+/-- The same log ratio recovers the noise level. -/
+theorem lsnrNoise_log_div {a b : ℝ} (ha : 0 < a) (hb : 0 < b) (h : a ^ 2 + b ^ 2 = 1) :
+    lsnrNoise (log (a / b)) = b := by
+  rw [lsnrNoise_def, ← log_inv, inv_div, lsnrSignal_log_div hb ha ((add_comm _ _).trans h)]
+
 theorem continuous_lsnrSignal : Continuous lsnrSignal :=
   (continuous_sigmoid.comp (continuous_const.mul continuous_id)).sqrt
 

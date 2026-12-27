@@ -10,10 +10,8 @@ public import TauCeti.Probability.ScoreBasedDiffusion.TwoTimeLaw
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Calculus.FDeriv.Smul
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
@@ -790,40 +788,6 @@ theorem hasDerivAt_integral_bind_gaussianKernel
   refine (h.congr_of_eventuallyEq (.of_forall fun u ↦ (heq u f hf.continuous).symm)).congr_deriv ?_
   rw [← heq r _ (continuous_reverseGenerator (c r) (s r) _ _ hf)]
 
-/-- For the smoothed density `p`, the divergence of `p (-a x + G ∇ log p)` is
-`-a (d p + ⟪x, ∇p⟫) + G Δp`. The coefficients may have either sign, so the formula applies
-both to reverse diffusion and to the probability-flow ODE. At zero noise this identity
-uses the constant value of the totalized density. -/
-theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ₀] {c s : ℝ} (a G : ℝ) (y : EuclideanSpace ℝ ι) :
-    LinearMap.trace ℝ (EuclideanSpace ℝ ι)
-        (fderiv ℝ (fun z ↦ smoothedDensity μ₀ c s z •
-          ((-a) • z + G • noisyScore μ₀ c s z)) y).toLinearMap =
-      (-a) * (Fintype.card ι * smoothedDensity μ₀ c s y +
-        ⟪y, ∇ (smoothedDensity μ₀ c s) y⟫_ℝ) +
-        G * Δ (smoothedDensity μ₀ c s) y := by
-  set p := smoothedDensity μ₀ c s
-  have hp : ContDiff ℝ ∞ p := by
-    by_cases hs : s = 0
-    · simp only [p, hs, funext (smoothedDensity_zero_noise μ₀ c)]
-      exact contDiff_const
-    exact contDiff_smoothedDensity hs
-  have hfl : (fun z ↦ p z • ((-a) • z + G • noisyScore μ₀ c s z)) =
-      fun z ↦ (-a) • (p z • z) + G • ∇ p z := by
-    funext z
-    rw [smul_add, smul_comm (p z) (-a), smul_comm (p z) G]
-    by_cases hs : s = 0
-    · simp [p, hs]
-    rw [smoothedDensity_smul_noisyScore hs]
-  have hd := hp.differentiable (by simp) y
-  have hg := (hp.gradient_right (m := 1) (by simp)).differentiable one_ne_zero y
-  have hid : DifferentiableAt ℝ (fun z : EuclideanSpace ℝ ι ↦ z) y := differentiableAt_id
-  rw [hfl, fderiv_fun_add ((hd.fun_smul hid).fun_const_smul (-a)) (hg.fun_const_smul G),
-    fderiv_fun_const_smul (hd.fun_smul hid), fderiv_fun_const_smul hg]
-  simp only [toLinearMap_add, toLinearMap_smul, map_add, map_smul, smul_eq_mul,
-    trace_fderiv_smul hd hid, ← laplacian_eq_trace_fderiv_gradient]
-  simp [fderiv_fun_id, LinearMap.trace_id, finrank_euclideanSpace, mul_comm (p y)]
-
 /-- **Classical reverse-time Fokker–Planck equation in divergence form.** When `c` and `s` have
 derivatives `c'` and `s'` at `r := T - u` and `c r ≠ 0` and `s r ≠ 0`, the time-reversed density
 `t ↦ smoothedDensity μ₀ (c (T - t)) (s (T - t)) y` satisfies at `u` the divergence-form PDE
@@ -846,7 +810,7 @@ theorem hasDerivAt_smoothedDensity_path_reverse
     ((hasDerivAt_id u).const_sub T).congr_deriv (by ring)
   have hcomp := (hasDerivAt_smoothedDensity_path (μ₀ := μ₀) hc hs hcr hsr y).comp u hrev
   refine hcomp.congr_deriv ?_
-  rw [trace_fderiv_reverseFlux]
+  rw [trace_fderiv_smoothedDensity_smul_add_noisyScore]
   ring
 
 end TauCeti.Probability

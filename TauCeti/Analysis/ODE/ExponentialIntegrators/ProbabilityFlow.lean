@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.ExponentialIntegrators.LogSNR
-public import TauCeti.Probability.ScoreBasedDiffusion.TimeReversal
+public import TauCeti.Probability.ScoreBasedDiffusion.ExactVelocity
+public import TauCeti.Probability.ScoreBasedDiffusion.FokkerPlanck
 
 /-!
 # Probability flow in log signal-to-noise time
@@ -19,8 +20,10 @@ equation is negative, equal to `-σ²`.
 
 `hasDerivAt_smoothedDensity_lsnr` proves the pointwise continuity equation
 `∂ₜp = -div(p v)` with the velocity `v(t, x) = σ² x - σ ε(t, x)` used by DDIM.
-This identifies the probability-flow equation directly from
-`TauCeti.Probability.hasDerivAt_smoothedDensity_path`, without moment conditions on the data.
+It specializes `TauCeti.Probability.hasDerivAt_smoothedDensity_path_neg_trace` without
+moment conditions on the data. For a nonzero finite data measure,
+`exactVelocity_lsnrSignal_lsnrNoise` identifies this field with `TauCeti.Probability.exactVelocity`
+in denoiser form.
 
 ## References
 
@@ -47,23 +50,13 @@ variable {β : ℝ → ℝ} {r : ℝ}
 /-- At a time of positive accumulated noise, the log signal-to-noise parametrization
 recovers the signal level of the variance-preserving path. -/
 theorem lsnrSignal_log_vpSignal_div_vpNoise (h : 0 < ∫ u in (0 : ℝ)..r, β u) :
-    lsnrSignal (log (vpSignal β r / vpNoise β r)) = vpSignal β r := by
-  have hc := vpSignal_pos β r
-  have hs := vpNoise_pos h
-  rw [lsnrSignal_eq_inv_sqrt, exp_neg, two_mul, exp_add, exp_log (div_pos hc hs),
-    ← sq]
-  rw [div_pow, inv_div, vpNoise_sq h.le]
-  have he : 1 + (1 - vpSignal β r ^ 2) / vpSignal β r ^ 2 = (vpSignal β r ^ 2)⁻¹ := by
-    field_simp
-    ring
-  rw [he, sqrt_inv, sqrt_sq hc.le, inv_inv]
+    lsnrSignal (log (vpSignal β r / vpNoise β r)) = vpSignal β r :=
+  lsnrSignal_log_div (vpSignal_pos β r) (vpNoise_pos h) (by rw [vpNoise_sq h.le, add_sub_cancel])
 
 /-- The same log signal-to-noise time recovers the noise level. -/
 theorem lsnrNoise_log_vpSignal_div_vpNoise (h : 0 < ∫ u in (0 : ℝ)..r, β u) :
-    lsnrNoise (log (vpSignal β r / vpNoise β r)) = vpNoise β r := by
-  rw [← lsnrSignal_mul_exp_neg, lsnrSignal_log_vpSignal_div_vpNoise h,
-    exp_neg, exp_log (div_pos (vpSignal_pos β r) (vpNoise_pos h)), inv_div,
-    mul_div_cancel₀ _ (vpSignal_pos β r).ne']
+    lsnrNoise (log (vpSignal β r / vpNoise β r)) = vpNoise β r :=
+  lsnrNoise_log_div (vpSignal_pos β r) (vpNoise_pos h) (by rw [vpNoise_sq h.le, add_sub_cancel])
 
 /-! ### Drift, diffusion and the probability-flow field -/
 
@@ -73,7 +66,7 @@ theorem deriv_lsnrSignal_div_lsnrSignal (t : ℝ) :
   rw [(hasDerivAt_lsnrSignal t).deriv, mul_div_cancel_right₀ _ (lsnrSignal_pos t).ne']
 
 /-- The signed diffusion coefficient `G = 2 (σ σ′ - σ² α′ / α)` is `-2 σ²`. -/
-theorem lsnr_diffusionCoeff_eq (t : ℝ) :
+theorem two_mul_lsnrNoise_mul_deriv_sub_eq (t : ℝ) :
     2 * (lsnrNoise t * deriv lsnrNoise t -
       lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t) = -2 * lsnrNoise t ^ 2 := by
   rw [mul_div_assoc, deriv_lsnrSignal_div_lsnrSignal, (hasDerivAt_lsnrNoise t).deriv]
@@ -102,17 +95,31 @@ theorem lsnrNoisePrediction_zero (t : ℝ) :
   simp [lsnrNoisePrediction_def]
 
 /-- The probability-flow field `a x - (G/2) ∇ log p` in noise-prediction form. -/
-theorem lsnr_probabilityFlow_eq (μ₀ : Measure (EuclideanSpace ℝ ι)) (t : ℝ)
+theorem smul_sub_smul_noisyScore_eq_smul_sub_smul_lsnrNoisePrediction
+    (μ₀ : Measure (EuclideanSpace ℝ ι)) (t : ℝ)
     (x : EuclideanSpace ℝ ι) :
     (deriv lsnrSignal t / lsnrSignal t) • x -
-      ((2 * (lsnrNoise t * deriv lsnrNoise t -
-        lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t)) / 2) •
+      (lsnrNoise t * deriv lsnrNoise t -
+        lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t) •
           noisyScore μ₀ (lsnrSignal t) (lsnrNoise t) x =
       lsnrNoise t ^ 2 • x - lsnrNoise t • lsnrNoisePrediction μ₀ t x := by
-  rw [deriv_lsnrSignal_div_lsnrSignal, lsnr_diffusionCoeff_eq, lsnrNoisePrediction_apply,
-    smul_smul]
+  rw [deriv_lsnrSignal_div_lsnrSignal, lsnrNoisePrediction_apply, smul_smul]
   congr 2
-  ring
+  linear_combination two_mul_lsnrNoise_mul_deriv_sub_eq t / 2
+
+/-- For nonzero finite data the exact velocity in denoiser form agrees with the DDIM
+velocity in noise-prediction form. -/
+theorem exactVelocity_lsnrSignal_lsnrNoise {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ₀] [NeZero μ₀] (t : ℝ) (x : EuclideanSpace ℝ ι) :
+    exactVelocity μ₀ lsnrSignal lsnrNoise t x =
+      lsnrNoise t ^ 2 • x - lsnrNoise t • lsnrNoisePrediction μ₀ t x := by
+  have hs := (lsnrNoise_pos t).ne'
+  rw [exactVelocity_def, (hasDerivAt_lsnrSignal t).deriv, (hasDerivAt_lsnrNoise t).deriv,
+    mul_div_assoc, neg_div, mul_div_cancel_right₀ _ hs]
+  rw [lsnrNoisePrediction_apply, noisyScore_eq_denoiser hs, neg_smul (lsnrNoise t), smul_neg,
+    smul_smul, ← sq, smul_inv_smul₀ (pow_ne_zero 2 hs)]
+  rw [eq_sub_of_add_eq (lsnrSignal_sq_add_lsnrNoise_sq t)]
+  module
 
 /-- **The probability-flow equation in log signal-to-noise time.** For any finite data
 measure the smoothed density satisfies the classical continuity equation with velocity
@@ -126,14 +133,8 @@ theorem hasDerivAt_smoothedDensity_lsnr {μ₀ : Measure (EuclideanSpace ℝ ι)
           (lsnrNoise t ^ 2 • x - lsnrNoise t • lsnrNoisePrediction μ₀ t x)) y).toLinearMap) t := by
   have hα := (hasDerivAt_lsnrSignal t).differentiableAt.hasDerivAt
   have hσ := (hasDerivAt_lsnrNoise t).differentiableAt.hasDerivAt
-  refine (hasDerivAt_smoothedDensity_path hα hσ (lsnrSignal_pos t).ne'
-    (lsnrNoise_pos t).ne' y).congr_deriv ?_
-  have hflux := trace_fderiv_reverseFlux (μ₀ := μ₀) (c := lsnrSignal t)
-    (s := lsnrNoise t) (-(deriv lsnrSignal t / lsnrSignal t))
-    (-(2 * (lsnrNoise t * deriv lsnrNoise t -
-      lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t) / 2)) y
-  simp only [neg_neg, neg_smul, ← sub_eq_add_neg, lsnr_probabilityFlow_eq] at hflux
-  rw [hflux]
-  ring
+  simpa only [smul_sub_smul_noisyScore_eq_smul_sub_smul_lsnrNoisePrediction] using
+    hasDerivAt_smoothedDensity_path_neg_trace (μ₀ := μ₀) hα hσ
+      (lsnrSignal_pos t).ne' (lsnrNoise_pos t).ne' y
 
 end TauCeti.ExponentialIntegrators

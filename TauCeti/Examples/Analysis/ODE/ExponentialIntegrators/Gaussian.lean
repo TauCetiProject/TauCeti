@@ -73,8 +73,8 @@ theorem lsnrNoisePrediction_multivariateGaussian_smul_one (hw : 0 ≤ w) (t : �
 
 /-- **Exact Gaussian trajectory.** From `x₀` at time `t₀` the path
 `x(t) = √V(t) / √V(t₀) • x₀` solves the noise-prediction ODE at every time. -/
-theorem hasDerivAt_lsnrGaussianTrajectory (hw : 0 ≤ w) (t₀ : ℝ) (x₀ : EuclideanSpace ℝ ι)
-    (t : ℝ) :
+theorem hasDerivAt_sqrt_lsnrGaussianVariance_div_smul (hw : 0 ≤ w) (t₀ : ℝ)
+    (x₀ : EuclideanSpace ℝ ι) (t : ℝ) :
     let x := fun r ↦ (√(lsnrGaussianVariance w r) / √(lsnrGaussianVariance w t₀)) • x₀
     HasDerivAt x (lsnrNoise t ^ 2 • x t - lsnrNoise t •
       lsnrNoisePrediction (multivariateGaussian 0 (w • 1)) t (x t)) t := by
@@ -91,8 +91,8 @@ theorem hasDerivAt_lsnrGaussianTrajectory (hw : 0 ≤ w) (t₀ : ℝ) (x₀ : Eu
 
 /-- For data variance below one and a nonzero state, the true velocity has negative
 radial component and the field with the opposite noise sign has positive radial component. -/
-theorem lsnrGaussian_inner_neg_and_pos (hw : 0 ≤ w) (hw₁ : w < 1) (t : ℝ)
-    {x : EuclideanSpace ℝ ι} (hx : x ≠ 0) :
+theorem inner_sub_smul_lsnrNoisePrediction_neg_and_inner_add_pos (hw : 0 ≤ w)
+    (hw₁ : w < 1) (t : ℝ) {x : EuclideanSpace ℝ ι} (hx : x ≠ 0) :
     let ε := lsnrNoisePrediction (multivariateGaussian 0 (w • 1)) t x
     ⟪x, lsnrNoise t ^ 2 • x - lsnrNoise t • ε⟫ < 0 ∧
       0 < ⟪x, lsnrNoise t ^ 2 • x + lsnrNoise t • ε⟫ := by
@@ -111,7 +111,7 @@ theorem lsnrGaussian_inner_neg_and_pos (hw : 0 ≤ w) (hw₁ : w < 1) (t : ℝ)
 
 /-- For variance `0.04`, the scaling factor of the exact flow from `-3` to `2`
 lies strictly between `0.23958` and `0.23959`. -/
-theorem lsnrGaussian_stdDev_div_mem_Ioo :
+theorem sqrt_lsnrGaussianVariance_div_mem_Ioo :
     √(lsnrGaussianVariance 0.04 2) / √(lsnrGaussianVariance 0.04 (-3)) ∈
       Set.Ioo 0.23958 0.23959 := by
   have h₂ : lsnrGaussianVariance 0.04 2 = 0.04 + 0.96 / (1 + exp 1 ^ 4) := by
