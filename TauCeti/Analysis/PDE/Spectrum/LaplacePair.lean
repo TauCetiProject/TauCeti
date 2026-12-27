@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Variational.CourantFischer
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Analysis.PDE.Spectrum.MinMax
-import TauCeti.Analysis.PDE.DirichletProblem.Poincare
-import TauCeti.Analysis.Sobolev.Poincare.W1p0
+import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 import TauCeti.Analysis.Sobolev.RellichKondrachov
+import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 
 /-!
 # The compact form pair of the Dirichlet Laplacian
@@ -29,8 +29,8 @@ it need not carry the boundedness of `Ω` that its construction uses.
 * `TauCeti.PDE.IsDirichletLaplacePair`: `P` is the pair of the value map and the Dirichlet integral.
 * `TauCeti.PDE.existsUnique_isDirichletLaplacePair`: on a bounded open set there is exactly one such
   pair.
-* `TauCeti.PDE.IsDirichletLaplacePair.exists_pos_mul_norm_sq_le_energy`: its form is coercive on a
-  bounded open set of positive dimension, by the Poincaré inequality.
+* `TauCeti.PDE.IsDirichletLaplacePair.exists_pos_mul_norm_sq_le_energy`: its form is coercive in
+  positive dimension, a Poincaré inequality.
 * `TauCeti.PDE.IsDirichletLaplacePair.rayleighMinMax_top_eq_dirichletEigenvalue`: its min–max values
   are the Dirichlet eigenvalues of `-Δ` on `Ω`.
 
@@ -110,56 +110,50 @@ theorem mem_formEigenspace_iff (hP : IsDirichletLaplacePair P) {lam : ℝ} {u : 
   simp only [CompactFormPair.mem_formEigenspace, hP.form_apply, hP.inclusion_apply,
     RCLike.ofReal_real_eq_id, id]
 
+/-- **Coercivity of the Dirichlet integral** on `H¹₀(Ω)`, in positive dimension: `α ‖u‖² ≤ a(u, u)`
+for some `α > 0`, with the norm of `H¹(Ω)`. This is a Poincaré inequality for every open set `Ω`
+that has a Dirichlet Laplace pair, that is, with compact value map; `Ω` need not be bounded. -/
+theorem exists_pos_mul_norm_sq_le_energy [Nontrivial E] (hP : IsDirichletLaplacePair P) :
+    ∃ α > 0, ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u := by
+  let D : W1p0 mu Omega 2 →L[ℝ] Lp E 2 (mu.restrict (Omega : Set E)) :=
+    W1p.gradient.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL
+  have hD (u : W1p0 mu Omega 2) : D u = W1p.gradient (u : W1p mu Omega 2) := rfl
+  -- The gradient is injective on `H¹₀(Ω)` and bounds the norm up to the compact value map.
+  obtain ⟨c, hc, h⟩ := D.exists_pos_mul_norm_le_of_compact_estimate (C := 1) P.isCompactOperator
+    (fun u ↦ by
+      rw [hD, hP.inclusion_apply, one_mul, add_comm]
+      exact W1p.norm_le_norm_value_add_norm_gradient (u : W1p mu Omega 2))
+    (M := ⊤) isClosed_univ
+    (disjoint_top.2 (LinearMap.ker_eq_bot'.2 fun u hu ↦
+      W1p0.eq_zero_of_gradient_eq_zero (by norm_num) hu))
+  refine ⟨c ^ 2, by positivity, fun u ↦ ?_⟩
+  rw [hP.energy_eq, ← mul_pow]
+  exact pow_le_pow_left₀ (by positivity) (h u Submodule.mem_top) 2
+
 end IsDirichletLaplacePair
 
 end General
 
 namespace IsDirichletLaplacePair
 
-variable {d : ℕ} [NeZero d] {Omega : Opens (EuclideanSpace ℝ (Fin d))}
-  {P : CompactFormPair ℝ (W1p0 volume Omega 2)
-    (Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d)))))}
+variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+  {Omega : Opens (EuclideanSpace ℝ ι)}
+  {P : CompactFormPair ℝ (W1p0 mu Omega 2)
+    (Lp ℝ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))))}
 
-/-- **Coercivity of the Dirichlet integral** on `H¹₀(Ω)`, for a bounded open set `Ω` of positive
-dimension: `α ‖u‖² ≤ a(u, u)` for some `α > 0`, with the norm of `H¹(Ω)`. -/
-theorem exists_pos_mul_norm_sq_le_energy (hP : IsDirichletLaplacePair P)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ (Fin d)))) :
-    ∃ α > 0, ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u := by
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne d)
-  obtain ⟨R, -, hball⟩ := hOmega.subset_ball_lt 0 0
-  refine ⟨((2 * R) ^ 2 + 1)⁻¹, by positivity, fun u ↦ ?_⟩
-  rw [hP.energy_eq]
-  simpa using W1p.mul_norm_sq_le_of_gradient_sub_value_bound (A := 1) (B := 0) (by norm_num)
-    (by simp) (W1p.norm_value_le_mul_norm_gradient_of_subset_ball hball u.property)
-
-/-- **The min–max values of the pair are the Dirichlet eigenvalues** of `-Δ` on a bounded open
-set of positive dimension, counted with multiplicity. On the empty set both are `0` by convention,
-since `H¹₀` has no subspace of positive dimension. -/
-theorem rayleighMinMax_top_eq_dirichletEigenvalue (hP : IsDirichletLaplacePair P)
-    (hOmega : IsBounded (Omega : Set (EuclideanSpace ℝ (Fin d)))) (k : ℕ) :
-    P.rayleighMinMax ⊤ k = dirichletEigenvalue volume Omega (fun _ ↦ 1) 0 0 k := by
-  rcases (Omega : Set (EuclideanSpace ℝ (Fin d))).eq_empty_or_nonempty with hempty | hne
-  · -- On the empty set `L²(Ω)`, hence `H¹₀(Ω)`, is trivial.
-    have : Subsingleton (Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin d))))) :=
-      ⟨fun f g ↦ Lp.ext (by simp [hempty, Filter.EventuallyEq])⟩
-    have : Subsingleton (W1p0 volume Omega 2) := P.injective.subsingleton
-    rw [CompactFormPair.rayleighMinMax_eq_zero fun W _ ↦ by
-      simp [Module.finrank_zero_of_subsingleton], dirichletEigenvalue_def]
-    refine (Eq.trans (congrArg sInf (Set.eq_empty_iff_forall_notMem.2 ?_)) Real.sInf_empty).symm
-    rintro C ⟨W, hW, -⟩
-    rw [Module.finrank_zero_of_subsingleton] at hW
-    omega
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne d)
-  obtain ⟨hcoeff, hcoer⟩ := exists_isCoercive_laplacian_of_isBounded hOmega
-  have hsymm (u v : W1p0 volume Omega 2) :=
-    energyFormH1_one_zero_zero_comm (u : W1p volume Omega 2) (v : W1p volume Omega 2)
-  obtain ⟨b, u, hb, heq⟩ :=
-    exists_hilbertBasis_dirichletEigenvalue hcoeff hcoer hOmega hsymm hne
-  refine (CompactFormPair.eigenvalue_eq_rayleighMinMax b
-    (fun j ↦ (hP.inclusion_apply _).trans (hb j))
-    (monotone_dirichletEigenvalue hcoeff hcoer hOmega hsymm hne) (fun j ↦ ?_) k).symm
-  refine hP.mem_formEigenspace_iff.2 fun v ↦ ?_
-  rw [← energyFormH1_one_zero_zero_eq_inner, heq]
+/-- **The min–max values of the pair are the Dirichlet eigenvalues** of `-Δ` on `Ω`, counted with
+multiplicity. For an index `k` with `k ≥ dim H¹₀(Ω)` both are `0` by convention. -/
+theorem rayleighMinMax_top_eq_dirichletEigenvalue [DecidableEq ι] (hP : IsDirichletLaplacePair P)
+    (k : ℕ) : P.rayleighMinMax ⊤ k = dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k := by
+  have henergy (v : W1p0 mu Omega 2) :
+      energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (v : W1p mu Omega 2) = P.energy v := by
+    rw [energyFormH1_one_zero_zero_eq_inner, hP.energy_eq, real_inner_self_eq_norm_sq]
+  have hfin (W : Submodule ℝ (W1p0 mu Omega 2)) :
+      Module.finrank ℝ (W.map (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).toLinearMap) =
+        Module.finrank ℝ W :=
+    (Submodule.equivMapOfInjective _ W1p0.valueL_injective W).finrank_eq.symm
+  simp only [P.rayleighMinMax_eq_sInf, dirichletEigenvalue_def, hfin, henergy,
+    ← hP.inclusion_apply, le_top, true_and]
 
 end IsDirichletLaplacePair
 

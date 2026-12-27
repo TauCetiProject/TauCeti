@@ -20,16 +20,17 @@ import TauCeti.NumericalAnalysis.FiniteElement.Lagrange.Gap
 # Lagrange finite element approximation of the Dirichlet eigenvalues
 
 Let `T n` be shape-regular simplicial meshes of a fixed open set `Ω ⊆ ℝᵈ`, `d ≥ 1`, with connected
-stars and mesh sizes `h` tending to zero. The Rayleigh–Ritz method in the conforming Lagrange spaces
+stars and mesh sizes `h`. The Rayleigh–Ritz method in the conforming Lagrange spaces
 of degree `k`, with zero boundary values, approximates the eigenvalues of the Dirichlet Laplacian on
 `Ω`, listed with multiplicity as the min–max values `λ_l = P.rayleighMinMax ⊤ l` of the pair `P` of
 the value map `H¹₀(Ω) → L²(Ω)` and the Dirichlet integral. This file proves the rates of convergence
 when the eigenfunctions of one eigenvalue lie in `H^{s+1}(Ω)`, `s ≤ k`:
 
-* the discrete eigenvalue satisfies `λ_{l,h} ≤ λ_l + C h^{2s}`, twice the order of the best
-  approximation of the eigenfunctions in the energy norm;
+* if `h → 0`, the discrete eigenvalue satisfies `λ_{l,h} ≤ λ_l + C h^{2s}` for all fine meshes,
+  twice the order of the best approximation of the eigenfunctions in the energy norm;
 * every eigenfunction `u` is approximated by a combination `v` of the discrete eigenfunctions at the
   positions of its eigenvalue with `‖∇(u - v)‖ ≤ C h^s ‖u‖`, in the norms of `L²(Ω)`.
+  Here the mesh sizes need not tend to zero.
 
 Only the eigenfunctions of the eigenvalue under consideration need to be regular, not those of the
 lower eigenvalues. The regularity is a hypothesis, since it depends on the boundary of `Ω`: at a
@@ -70,23 +71,23 @@ open PDE
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace
 
-variable {d : ℕ} {Ω : Opens (EuclideanSpace ℝ (Fin d))}
-  {P : CompactFormPair ℝ (W1p0 volume Ω 2)
-    (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))}
-
 /-- A solution map `S` of the Dirichlet Laplace pair on a trial space `L` sends `f ∈ L²(Ω)` to the
 Galerkin solution in `L` of `-Δu = f` with zero boundary values. -/
-theorem PDE.IsDirichletLaplacePair.isGalerkinSolution (hP : IsDirichletLaplacePair P)
-    {L : Submodule ℝ (W1p0 volume Ω 2)}
-    {S : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
-    (hS : P.IsSolutionMap L S)
-    (f : Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d))))) :
+theorem PDE.IsDirichletLaplacePair.isGalerkinSolution {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {μ : Measure (EuclideanSpace ℝ ι)} [μ.IsAddHaarMeasure] {Ω : Opens (EuclideanSpace ℝ ι)}
+    {P : CompactFormPair ℝ (W1p0 μ Ω 2) (Lp ℝ 2 (μ.restrict (Ω : Set (EuclideanSpace ℝ ι))))}
+    (hP : IsDirichletLaplacePair P) {L : Submodule ℝ (W1p0 μ Ω 2)}
+    {S : Lp ℝ 2 (μ.restrict (Ω : Set (EuclideanSpace ℝ ι))) →L[ℝ] W1p0 μ Ω 2}
+    (hS : P.IsSolutionMap L S) (f : Lp ℝ 2 (μ.restrict (Ω : Set (EuclideanSpace ℝ ι)))) :
     IsGalerkinSolution (fun _ ↦ 1) 0 0 f L (S f) :=
   isGalerkinSolution_iff.2 ⟨hS.apply_mem f, fun v hv ↦ by
     rw [energyFormH1_one_zero_zero_eq_inner, ← hP.form_apply, hS.form_apply f hv,
       hP.inclusion_apply, dirichletForcing_apply]⟩
 
-variable [NeZero d] {T : ℕ → SimplicialMesh d} {σ : ℝ} {k s : ℕ}
+variable {d : ℕ} [NeZero d] {Ω : Opens (EuclideanSpace ℝ (Fin d))}
+  {P : CompactFormPair ℝ (W1p0 volume Ω 2)
+    (Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))))}
+  {T : ℕ → SimplicialMesh d} {σ : ℝ} {k s : ℕ}
 
 /-- **Norm convergence of the discrete solution operators.** On shape-regular meshes of `Ω` with
 mesh sizes tending to zero, the solution operators `L²(Ω) → L²(Ω)` of Poisson's equation in the
@@ -100,9 +101,7 @@ theorem PDE.IsDirichletLaplacePair.tendsto_norm_solutionOperator_sub
     {S : ℕ → Lp ℝ 2 (volume.restrict (Ω : Set (EuclideanSpace ℝ (Fin d)))) →L[ℝ] W1p0 volume Ω 2}
     (hS : ∀ n, P.IsSolutionMap ((T n).lagrangeSubmoduleW1p0 k Ω 2) (S n)) :
     Tendsto (fun n ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S n‖) atTop (𝓝 0) := by
-  have hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
-    hT 0 ▸ (T 0).isCompact_domain.isBounded.subset (T 0).domainOpens_subset_domain
-  obtain ⟨α, hα, hcoer⟩ := hP.exists_pos_mul_norm_sq_le_energy hb
+  obtain ⟨α, hα, hcoer⟩ := hP.exists_pos_mul_norm_sq_le_energy
   refine P.tendsto_norm_of_tendsto_apply (fun u ↦ le_trans (by positivity) (hcoer u)) _ hS₀ hS
     fun f ↦ (P.inclusion.continuous.tendsto _).comp (tendsto_iff_norm_sub_tendsto_zero.2 ?_)
   -- The gradients of the errors tend to zero, and they bound the errors by coercivity.
@@ -126,9 +125,7 @@ private theorem exists_solutionMap_lagrange (hP : IsDirichletLaplacePair P) (hk 
     ∃ α > 0, (∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) ∧ ∃ S₀, P.IsSolutionMap ⊤ S₀ ∧
       ∃ S : ℕ → _, (∀ n, P.IsSolutionMap ((T n).lagrangeSubmoduleW1p0 k Ω 2) (S n)) ∧
         Tendsto (fun n ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S n‖) atTop (𝓝 0) := by
-  have hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d))) :=
-    hT 0 ▸ (T 0).isCompact_domain.isBounded.subset (T 0).domainOpens_subset_domain
-  obtain ⟨α, hα, hcoer⟩ := hP.exists_pos_mul_norm_sq_le_energy hb
+  obtain ⟨α, hα, hcoer⟩ := hP.exists_pos_mul_norm_sq_le_energy
   obtain ⟨S₀, hS₀, -⟩ :=
     P.existsUnique_isSolutionMap hα (L := ⊤) (fun u _ ↦ hcoer u) isClosed_univ
   choose S hS _ using fun n ↦ P.existsUnique_isSolutionMap hα
@@ -172,16 +169,10 @@ theorem exists_dirichletEigenvalue_rate (hsk : s ≤ k) (hP : IsDirichletLaplace
   gcongr
   exact le_abs_self C
 
-/-- **Eigenfunction rate in `H¹` for Lagrange elements.** Let `T n` be shape-regular meshes of `Ω`
-with connected stars and mesh sizes tending to zero, and let `w n j`, `j < dim V_n`, be discrete
-eigenfunctions for the Ritz values of the Lagrange space `V_n` of degree `k` with zero boundary
-values, orthonormal in `L²(Ω)`. If every eigenfunction of the Dirichlet Laplacian on `Ω` for the
-eigenvalue `lam` lies in `H^{s+1}(Ω)`, and `s ≤ k`, then for all large `n` every such eigenfunction
-`u` satisfies `‖∇(u - v)‖ ≤ C h^s ‖u‖` for some combination `v` of the `w n j` at the positions `j`
-of `lam` in the list of eigenvalues. If `lam` is the `l`-th eigenvalue and has multiplicity `m`,
-starting at the position `l`, these are `w n l, …, w n (l + m - 1)`. -/
-theorem exists_dirichletEigenfunction_H1_rate (hsk : s ≤ k) (hP : IsDirichletLaplacePair P)
-    (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
+/-- The rate of `TauCeti.exists_dirichletEigenfunction_H1_rate` for all large `n`, along meshes
+whose sizes tend to zero. -/
+private theorem exists_eventually_dirichletEigenfunction_H1_rate (hsk : s ≤ k)
+    (hP : IsDirichletLaplacePair P) (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
     (hstar : ∀ n, (T n).HasConnectedStars)
     (hh : Tendsto (fun n ↦ (T n).meshSize) atTop (𝓝 0)) {lam : ℝ}
     (hreg : ∀ u ∈ P.formEigenspace lam, ∃ w : Wkp volume Ω 2 (s + 1),
@@ -230,5 +221,70 @@ theorem exists_dirichletEigenfunction_H1_rate (hsk : s ≤ k) (hP : IsDirichletL
         · exact le_abs_self C
         · exact hKu' u hu
     _ = _ := by ring
+
+/-- **Eigenfunction rate in `H¹` for Lagrange elements.** Let `T n` be shape-regular meshes of `Ω`
+with connected stars, and let `w n j`, `j < dim V_n`, be discrete eigenfunctions for the Ritz values
+of the Lagrange space `V_n` of degree `k` with zero boundary values, orthonormal in `L²(Ω)`. If
+every eigenfunction of the Dirichlet Laplacian on `Ω` for the eigenvalue `lam` lies in `H^{s+1}(Ω)`,
+and `s ≤ k`, then there is one constant `C` such that for every `n` every such eigenfunction `u`
+satisfies `‖∇(u - v)‖ ≤ C h^s ‖u‖` for some combination `v` of the `w n j` at the positions `j` of
+`lam` in the list of eigenvalues. If `lam` is the `l`-th eigenvalue and has multiplicity `m`,
+starting at the position `l`, these are `w n l, …, w n (l + m - 1)`. The mesh sizes need not tend to
+zero: on meshes whose size is bounded below, `v = 0` satisfies the bound. -/
+theorem exists_dirichletEigenfunction_H1_rate (hsk : s ≤ k) (hP : IsDirichletLaplacePair P)
+    (hT : ∀ n, (T n).domainOpens = Ω) (hσ : IsShapeRegular T σ)
+    (hstar : ∀ n, (T n).HasConnectedStars) {lam : ℝ}
+    (hreg : ∀ u ∈ P.formEigenspace lam, ∃ w : Wkp volume Ω 2 (s + 1),
+      Wkp.firstOrder s w = (u : W1p volume Ω 2))
+    {w : ℕ → ℕ → W1p0 volume Ω 2}
+    (hwL : ∀ n, ∀ j < finrank ℝ ((T n).lagrangeSubmoduleW1p0 k Ω 2),
+      w n j ∈ (T n).lagrangeSubmoduleW1p0 k Ω 2)
+    (hw : ∀ n, Orthonormal ℝ fun j : Fin (finrank ℝ ((T n).lagrangeSubmoduleW1p0 k Ω 2)) ↦
+      W1p.value (w n j : W1p volume Ω 2))
+    (heq : ∀ n, ∀ j < finrank ℝ ((T n).lagrangeSubmoduleW1p0 k Ω 2),
+      ∀ v ∈ (T n).lagrangeSubmoduleW1p0 k Ω 2,
+        ⟪W1p.gradient (w n j : W1p volume Ω 2), W1p.gradient (v : W1p volume Ω 2)⟫_ℝ =
+          P.rayleighMinMax ((T n).lagrangeSubmoduleW1p0 k Ω 2) j *
+            ⟪W1p.value (w n j : W1p volume Ω 2), W1p.value (v : W1p volume Ω 2)⟫_ℝ) :
+    ∃ C : ℝ, ∀ n, ∀ u ∈ P.formEigenspace lam,
+      ∃ v ∈ span ℝ (w n '' {j | j < finrank ℝ ((T n).lagrangeSubmoduleW1p0 k Ω 2) ∧
+          P.rayleighMinMax ⊤ j = lam}),
+        ‖W1p.gradient ((u : W1p volume Ω 2) - (v : W1p volume Ω 2))‖ ≤
+          C * (T n).meshSize ^ s * ‖W1p.value (u : W1p volume Ω 2)‖ := by
+  obtain ⟨K, -, hKu⟩ := P.exists_norm_le_mul_norm_inclusion_of_mem_formEigenspace lam
+  -- Otherwise choose for each `j` a mesh `T (m j)` where the constant `max j (K (j + 1)^s)` fails.
+  by_contra! hcon
+  choose m u hu hfail using fun j : ℕ ↦ hcon (max j (K * (j + 1) ^ s))
+  -- Its size is less than `1 / (j + 1)`, because otherwise `v = 0` satisfies the bound.
+  have hsize (j : ℕ) : (T (m j)).meshSize < 1 / (j + 1) := by
+    by_contra! hj
+    refine (hfail j 0 (zero_mem _)).not_ge ?_
+    have h₁ : 1 ≤ (j + 1 : ℝ) ^ s * (T (m j)).meshSize ^ s := by
+      rw [← mul_pow]
+      exact one_le_pow₀ ((div_le_iff₀' (by positivity)).1 hj)
+    have hK := hP.inclusion_apply (u j) ▸ hKu lam le_rfl (u j) (hu j)
+    calc ‖W1p.gradient ((u j : W1p volume Ω 2) - ((0 : W1p0 volume Ω 2) : W1p volume Ω 2))‖
+        ≤ K * ‖W1p.value (u j : W1p volume Ω 2)‖ := by
+          simpa using (W1p.norm_gradient_le _).trans hK
+      _ ≤ K * ‖W1p.value (u j : W1p volume Ω 2)‖ * ((j + 1 : ℝ) ^ s * (T (m j)).meshSize ^ s) :=
+          le_mul_of_one_le_right ((norm_nonneg _).trans hK) h₁
+      _ = K * (j + 1) ^ s * (T (m j)).meshSize ^ s * ‖W1p.value (u j : W1p volume Ω 2)‖ := by ring
+      _ ≤ _ := by
+          have := (T (m j)).meshSize_nonneg
+          gcongr
+          exact le_max_right _ _
+  -- So these mesh sizes tend to zero, and the rate holds along them with a fixed constant.
+  obtain ⟨C, hC⟩ := exists_eventually_dirichletEigenfunction_H1_rate (T := fun j ↦ T (m j)) hsk
+    hP (fun j ↦ hT (m j)) (isShapeRegular_iff.2 fun j ↦ isShapeRegular_iff.1 hσ (m j))
+    (fun j ↦ hstar (m j))
+    (squeeze_zero (fun j ↦ (T (m j)).meshSize_nonneg) (fun j ↦ (hsize j).le)
+      tendsto_one_div_add_atTop_nhds_zero_nat) hreg (w := fun j ↦ w (m j)) (fun j ↦ hwL (m j))
+    (fun j ↦ hw (m j)) fun j ↦ heq (m j)
+  obtain ⟨j, hj, hCj⟩ := (hC.and (eventually_ge_atTop ⌈C⌉₊)).exists
+  obtain ⟨v, hv, huv⟩ := hj (u j) (hu j)
+  refine (hfail j v hv).not_ge (huv.trans ?_)
+  have := (T (m j)).meshSize_nonneg
+  gcongr
+  exact (Nat.ceil_le.1 hCj).trans (le_max_left _ _)
 
 end TauCeti
