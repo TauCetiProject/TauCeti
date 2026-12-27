@@ -94,6 +94,7 @@ theorem structureAction_unit (h : H) :
       LaxMonoidal.ε (forget H C) := by
   have e : (structureAction H C (𝟙_ _) h).asHom = 𝟙 (𝟙_ C) := by
     rw [structureAction_asHom, tensorUnit_iso, TrivialAction.actionTensorUnitIso_hom]
+  rw [forget_ε]
   exact (Category.id_comp _).trans e
 
 /-- The tensor comparison of the forgetful functor intertwines the structure actions. -/
@@ -107,6 +108,7 @@ theorem structureAction_tensor (h : H) (X Y : EquivariantObject H C) :
     simp only [structureAction_asHom, tensorObj_iso, Iso.trans_hom,
       TrivialAction.actionTensorObjIso_hom, MonoidalCategory.tensorIso_hom]
     exact Category.id_comp _
+  rw [forget_μ]
   exact (Category.comp_id _).trans (e.symm.trans (Category.id_comp _).symm)
 
 /-- The functor `toAction` is monoidal, with identities as comparisons. -/
@@ -235,9 +237,14 @@ noncomputable instance : (ofAction C G).Monoidal :=
 
 @[simp]
 theorem ofAction_ε_hom : (LaxMonoidal.ε (ofAction C G)).hom = 𝟙 (𝟙_ C) := by
-  have h : (LaxMonoidal.ε (ofAction C G)).hom ≫ 𝟙 (𝟙_ C) =
-      (OplaxMonoidal.η (toAction G C)).hom :=
-    congrArg Action.Hom.hom (equivAction C G).functor_map_ε_inverse_comp_counitIso_hom_app
+  have h := congrArg Action.Hom.hom
+    (equivAction C G).functor_map_ε_inverse_comp_counitIso_hom_app
+  simp only [Action.comp_hom, Action.equivAction_counitIso_hom_app_hom] at h
+  -- The comparison instances depend on the functors, so simp cannot rewrite their projections.
+  -- Unfold only the functor and inverse of the equivalence to toAction and ofAction.
+  have h : ((toAction G C).map (LaxMonoidal.ε (ofAction C G))).hom ≫ 𝟙 (𝟙_ C) =
+      (OplaxMonoidal.η (toAction G C)).hom := h
+  simp only [toAction_map_hom] at h
   exact (Category.comp_id _).symm.trans (h.trans (toAction_η_hom G C))
 
 @[simp]
@@ -252,12 +259,15 @@ variable {C G}
 @[simp]
 theorem _root_.Action.ofAction_μ_hom (V W : Action C G) :
     (LaxMonoidal.μ (ofAction C G) V W).hom = 𝟙 (V.V ⊗ W.V) := by
-  have h : (LaxMonoidal.μ (ofAction C G) V W).hom ≫ 𝟙 (V.V ⊗ W.V) =
+  have h := congrArg Action.Hom.hom
+    ((equivAction C G).functor_map_μ_inverse_comp_counitIso_hom_app_tensor V W)
+  simp only [Action.comp_hom, Action.tensorHom_hom, Action.equivAction_counitIso_hom_app_hom] at h
+  -- The comparison instances depend on the functors, so simp cannot rewrite their projections.
+  -- Unfold only the functor and inverse of the equivalence to toAction and ofAction.
+  have h : ((toAction G C).map (LaxMonoidal.μ (ofAction C G) V W)).hom ≫ 𝟙 (V.V ⊗ W.V) =
       (OplaxMonoidal.δ (toAction G C) ((ofAction C G).obj V) ((ofAction C G).obj W)).hom ≫
-        (𝟙 V.V ⊗ₘ 𝟙 W.V) :=
-    congrArg Action.Hom.hom
-      ((equivAction C G).functor_map_μ_inverse_comp_counitIso_hom_app_tensor V W)
-  simp only [toAction_δ_hom] at h
+        (𝟙 V.V ⊗ₘ 𝟙 W.V) := h
+  simp only [toAction_map_hom, toAction_δ_hom] at h
   exact (Category.comp_id _).symm.trans
     (h.trans ((Category.id_comp _).trans (id_tensorHom_id V.V W.V)))
 
