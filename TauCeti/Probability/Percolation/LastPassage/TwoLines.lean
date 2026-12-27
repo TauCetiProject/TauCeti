@@ -14,7 +14,8 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 A path can spend the entire interval on either chosen line. For two independent Brownian
 lines on `[0, t]`, their increments are centered Gaussians of variance `t`, so the mean
-passage value is at least `√(t / π)` whenever the value is integrable.
+passage value is at least `√(t / π)` when the path weights are almost surely bounded above
+and the passage value is integrable.
 -/
 
 public section
@@ -24,8 +25,9 @@ open scoped Real NNReal
 
 namespace TauCeti.LastPassage
 
-/-- Two independent centered Gaussian increments of variance `t` give a lower bound
-`√(t / π)` on the mean passage value. Other lines need no distributional assumptions. -/
+/-- Suppose the path weights are almost surely bounded above and the passage value is
+integrable. If two lines have independent centered Gaussian increments of variance `t` on
+`[x, y]` with `x ≤ y`, the mean passage value is at least `√(t / π)`. -/
 theorem sqrt_div_pi_le_integral_value {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {n : ℕ} {f : Ω → Fin (n + 1) → ℝ → ℝ} {x y : ℝ} {t : ℝ≥0}
     {i j : Fin (n + 1)} (hxy : x ≤ y)

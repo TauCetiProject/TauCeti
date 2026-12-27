@@ -24,6 +24,9 @@ continuity bounds and quadratic-variation estimates for Brownian increments, the
 `E|X - m| = √(2v/π)`, `Lᵖ` norms of Gaussian variables, and comparisons with the moments of other
 laws.
 
+For two independent centered Gaussian variables of variances `v` and `w`, the expected maximum
+is `√(2 * (v + w) / π) / 2`, half the mean absolute difference.
+
 The absolute centered moment is obtained by folding. For positive variance `v`, after centering,
 `|X - m|` has the half-normal law `chiMeasure 1 √v`, whose moments are known; for `v = 0` the
 folded law is the point mass at `0`. The even centered moments follow from this formula, and the
@@ -308,9 +311,8 @@ theorem centralMoment_two_mul_add_one_gaussianReal
 
 end ProbabilityTheory.HasGaussianLaw
 
-/-- The expected maximum of two independent centered Gaussian variables, including
-the degenerate case. The absolute difference has the folded law with variance parameter
-`v + w`, and its mean is twice the expected maximum. -/
+/-- Two independent centered Gaussian variables of variances `v` and `w` have expected
+maximum `√(2 * (v + w) / π) / 2`, even if either variance vanishes. -/
 theorem ProbabilityTheory.IndepFun.integral_max_gaussianReal
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ} {v w : ℝ≥0}
     (hi : IndepFun X Y P) (hX : HasLaw X (gaussianReal 0 v) P)
