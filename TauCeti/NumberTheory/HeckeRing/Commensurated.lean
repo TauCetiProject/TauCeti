@@ -15,15 +15,17 @@ import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 # Subgroups commensurated by the whole group
 
 A subgroup `U` of a group `G` commensurated by every element of `G` is the same as a Hecke triple
-`IsHeckeTriple (⊤ : Submonoid G) U U`. The basic source of such subgroups is a compact open
-subgroup of a topological group (`IsHeckeTriple.top_of_isCompact_of_isOpen`). For such `U` the
-point stabilizers of `G ⧸ U` have finite orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`),
-so the Hecke algebra of level `U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
+`IsHeckeTriple (⊤ : Submonoid G) U U`. The basic sources of such subgroups are the compact
+open subgroups of a topological group (`IsHeckeTriple.top_of_isCompact_of_isOpen`) and the normal
+subgroups (`IsHeckeTriple.top_of_normal`). For such `U` the point stabilizers of `G ⧸ U` have finite
+orbits (`TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`), so the Hecke algebra of level
+`U` (`TauCeti.HeckeAlgebraLevel`) is an algebra.
 
 ## Main results
 
 * `IsHeckeTriple.top_of_isCompact_of_isOpen`: a compact open subgroup of a topological group is
   commensurated by the whole group.
+* `IsHeckeTriple.top_of_normal`: a normal subgroup is commensurated by the whole group.
 * `IsHeckeTriple.finite_decompQuotient_top`: for `U` commensurated by `G`, the decomposition
   quotient `DecompQuotient U U g` is finite at every `g : G`.
 * `TauCeti.FiniteStabilizerOrbits.of_isHeckeTriple`: for `U` commensurated by `G`, the point
@@ -42,6 +44,13 @@ theorem IsHeckeTriple.top_of_isCompact_of_isOpen {G : Type*} [Group G] [Topologi
   .of_diagonal le_top (by
     rw [Subgroup.Commensurable.commensurator_eq_top_of_isCompact_of_isOpen hc ho,
       Subgroup.top_toSubmonoid])
+
+/-- **A normal subgroup and the whole group form a Hecke pair.** -/
+instance IsHeckeTriple.top_of_normal {G : Type*} [Group G] {N : Subgroup G} [N.Normal] :
+    IsHeckeTriple (⊤ : Submonoid G) N N :=
+  .of_diagonal le_top fun g _ ↦ by
+    rw [Subgroup.mem_toSubmonoid, Subgroup.Commensurable.commensurator_mem_iff,
+      Subgroup.Normal.conj_smul_eq_self]
 
 /-- For `U` commensurated by `G`, the decomposition quotient `DecompQuotient U U g` is finite at
 every `g : G`. This restates the `IsHeckeTriple` instance, which is stated at `(x : G)` for

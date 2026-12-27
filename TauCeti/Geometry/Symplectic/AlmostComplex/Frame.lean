@@ -9,7 +9,9 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 public import TauCeti.Analysis.InnerProductSpace.Positive.MetricChange.Smooth
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
 public import TauCeti.Geometry.Symplectic.Transport
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Commute
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 import TauCeti.Geometry.Symplectic.PolarCompatible
@@ -36,6 +38,8 @@ root
   (`TauCeti.SymplecticForm.Compatible.apply_unitaryFrame`);
 * it is a linear symplectomorphism of `(V, ω)`
   (`TauCeti.SymplecticForm.Compatible.apply_unitaryFrame_unitaryFrame`);
+* it commutes with every operator that commutes with `J₀` and `J`
+  (`TauCeti.SymplecticForm.Invariant.unitaryFrame_apply_of_commute`);
 * it is the identity for `J = J₀` (`TauCeti.SymplecticForm.unitaryFrame_self`).
 
 So `Ψ_J` is a symplectic isomorphism carrying `J₀` to `J`
@@ -205,6 +209,19 @@ theorem Compatible.apply_unitaryFrame (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
         CFC.sqrt (ω.associatedBilinForm J).toContinuousBilinearMap♯ := by
     simp [hΨ, mul_assoc, hAA]
   exact congr($(hL.trans hR.symm) v)
+
+/-- If the inner product of `V` is the metric `ω(·, J₀ ·)` and `ω` is `J`-invariant, the unitary
+frame of `J` commutes with every operator that commutes with `J₀` and `J`. -/
+theorem Invariant.unitaryFrame_apply_of_commute (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫)
+    (hJ : ω.Invariant J) {A : V →L[ℝ] V} (h₀ : ∀ x, A (J₀ x) = J₀ (A x))
+    (h : ∀ x, A (J x) = J (A x)) (v : V) :
+    ω.unitaryFrame J (A v) = A (ω.unitaryFrame J v) := by
+  have hP : Commute (ω.associatedBilinForm J).toContinuousBilinearMap♯ A := by
+    rw [continuousLinearMapOfBilin_associatedBilinForm hg hJ]
+    refine (Commute.mul_left ?_ ?_).neg_left <;>
+      exact ContinuousLinearMap.ext fun x ↦ by simp [h₀, h]
+  rw [unitaryFrame_def, ContinuousLinearMap.metricChangeTransport_def]
+  exact (hP.rpow_left _).apply_apply v
 
 /-- **The unitary frame is symplectic**: `ω(Ψ_J u, Ψ_J v) = ω(u, v)`, when the inner product of `V`
 is the metric `ω(·, J₀ ·)`. -/

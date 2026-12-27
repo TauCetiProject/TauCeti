@@ -93,16 +93,14 @@ theorem invariants_subrepresentation_atSplitPlace_le
     {K_off K : Subgroup (finiteAdelicUnitaryGroup E (Fin n))}
     (hKoff_s : ∀ v ∈ s, ∀ k ∈ K_off, ρ k v = v)
     (hKU : K ≤ U.comap (proj E (Fin n) w))
-    (hKoff : K ≤ K_off.comap
-      (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w))) :
+    (hKoff : K ≤ K_off.comap (cutComplPair E (Fin n) w)) :
     S.toSubmodule ⊓ invariants ((ρ.atSplitPlace w hw).comp U.subtype) ≤
       invariants (ρ.comp K.subtype) := by
   intro y hy
   obtain ⟨hy_S, hy_U⟩ := Submodule.mem_inf.mp hy
   rw [mem_invariants] at hy_U ⊢
   intro k
-  have hk_y :
-      ρ (cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w) k) y = y :=
+  have hk_y : ρ (cutComplPair E (Fin n) w k) y = y :=
     apply_eq_self_of_mem_subrepresentation_atSplitPlace hw
       (cut_mem_supportedOn (preimage_conjPlace_compl_pair w) k) hs
       (fun v hv ↦ hKoff_s v hv _ (hKoff k.property)) hy_S
@@ -119,7 +117,6 @@ theorem isAdmissible_of_fg_atSplitPlace [IsNoetherianRing A] [IsAdmissible ρ]
     {S : Subrepresentation (ρ.atSplitPlace w hw)} (hS : S.asSubmodule.FG) :
     IsAdmissible S.toRepresentation := by
   obtain ⟨s, hs⟩ := hS
-  let cutOff := cut E (Fin n) ({w, w.conjPlace} : Set _)ᶜ (preimage_conjPlace_compl_pair w)
   let stab (v : (ρ.atSplitPlace w hw).asModule) :
       OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)) :=
     ⟨ρ.stabilizer (v : W), (IsAdmissible.toIsSmooth (ρ := ρ)).isOpen_stabilizer _⟩
@@ -129,12 +126,12 @@ theorem isAdmissible_of_fg_atSplitPlace [IsNoetherianRing A] [IsAdmissible ρ]
   refine ⟨fun U hU ↦ ?_⟩
   let K : OpenSubgroup (finiteAdelicUnitaryGroup E (Fin n)) :=
     U.comap (proj E (Fin n) w) (continuous_proj w) ⊓
-      K_off.comap cutOff (continuous_cut _ (preimage_conjPlace_compl_pair w)) ⊓
-      K₀.comap cutOff (continuous_cut _ (preimage_conjPlace_compl_pair w))
+      K_off.comap (cutComplPair E (Fin n) w) (continuous_cut _ (preimage_conjPlace_compl_pair w)) ⊓
+      K₀.comap (cutComplPair E (Fin n) w) (continuous_cut _ (preimage_conjPlace_compl_pair w))
   have hK_compact : IsCompact (K : Set (finiteAdelicUnitaryGroup E (Fin n))) :=
     ((hU.image (continuous_ofSplitPlace hw)).mul
       (isCompact_integralAdelicUnitaryGroup E (Fin n))).of_isClosed_subset K.isClosed fun k hk ↦
-      ⟨_, ⟨proj E (Fin n) w k, hk.left.left, rfl⟩, cutOff k, hk.right,
+      ⟨_, ⟨proj E (Fin n) w k, hk.left.left, rfl⟩, cutComplPair E (Fin n) w k, hk.right,
         ofSplitPlace_proj_mul_cut_compl hw k⟩
   have hK_fin := IsAdmissible.finite_invariants (ρ := ρ) K hK_compact
   have hle : S.toSubmodule ⊓ invariants ((ρ.atSplitPlace w hw).comp (U : Subgroup _).subtype) ≤

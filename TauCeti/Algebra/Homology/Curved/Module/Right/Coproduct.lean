@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.Curved.Module.Right.Homotopy
 public import TauCeti.Algebra.Module.GradedModule.DirectSum
 public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
 
+import TauCeti.Algebra.Category.GradedModuleCat.Coproducts.Basic
+
 /-!
 # Coproducts of curved differential graded right modules
 
@@ -47,7 +49,7 @@ coacyclic objects of the second kind are closed.
 * `TauCeti.CurvedDGRightModuleCat.homotopyDirectSumCofanIsColimit`: the direct sum is a coproduct
   in the curved homotopy category.
 * The `HasCoproducts` instances on the closed and homotopy categories, and the preservation of
-  all coproducts indexed by `Type u` by the quotient functor.
+  all coproducts indexed by `Type u` by the graded forgetful functor and by the quotient functor.
 
 ## References
 
@@ -282,6 +284,31 @@ noncomputable instance
 instance : HasCoproducts.{u}
     (ForgetEnrichment (CochainComplex (ModuleCat R) ℤ) (CurvedDGRightModuleCat.{u, u, u} h)) :=
   ⟨fun _ ↦ ⟨fun _ ↦ hasColimit_of_iso Discrete.natIsoFunctor⟩⟩
+
+/-- The graded forgetful functor preserves the direct-sum coproducts. -/
+instance : PreservesColimit
+    (Discrete.functor fun j ↦ ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) (M j))
+    (forgetDifferential (h := h)) := by
+  classical
+  refine preservesColimit_of_preserves_colimit_cocone (closedDirectSumCofanIsColimit M)
+    ((isColimitMapCoconeCofanMkEquiv _ _ _).symm <| IsColimit.ofIsoColimit
+      (GradedModuleCat.coproductCofanIsColimit fun j ↦ toGradedModuleCat (M j))
+      (Cofan.ext (GradedModuleCat.isoMk (LinearEquiv.refl Aᵐᵒᵖ (⨁ j, M j)) fun p x ↦ ?_)
+        fun j ↦ GradedModuleCat.hom_ext ?_))
+  · -- `isoMk` states the condition on the points of the two cofans; name their gradings.
+    change x ∈ (GradedModuleCat.coproductCofan fun j ↦ toGradedModuleCat (M j)).pt.grading.piece p ↔
+      x ∈ (toGradedModuleCat (directSum M)).grading.piece p
+    rw [GradedModuleCat.mem_coproductCofan_pt_piece_iff]
+    simpa only [toGradedModuleCat_piece] using (mem_directSum_grading_iff M p x).symm
+  · rw [GradedModuleCat.hom_comp, GradedModuleCat.isoMk_hom_hom,
+      GradedModuleCat.hom_coproductCofan_inj, LinearEquiv.refl_toLinearMap, LinearMap.id_comp]
+    exact ((forgetDifferential_map_hom _).trans (closedHom_closedDirectSumι M j)).symm
+
+/-- The graded forgetful functor preserves all coproducts indexed by `J`. -/
+instance : PreservesColimitsOfShape (Discrete J) (forgetDifferential (h := h)) :=
+  ⟨fun {F} ↦ preservesColimit_of_iso_diagram (K₁ := Discrete.functor fun j ↦
+    ForgetEnrichment.of _ (ForgetEnrichment.to (CochainComplex (ModuleCat R) ℤ) (F.obj ⟨j⟩)))
+    _ (Discrete.natIsoFunctor (F := F)).symm⟩
 
 variable {M} in
 /-- The closed morphism between direct sums applying a family of closed morphisms summand by

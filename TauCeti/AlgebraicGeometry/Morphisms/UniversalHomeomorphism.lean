@@ -308,6 +308,20 @@ instance IsUniversalHomeomorphism.of_isIso (f : X ⟶ Y) [IsIso f] :
   (isUniversalHomeomorphism_iff_universallyClosed_universallyInjective_surjective f).mpr
     ⟨inferInstance, inferInstance, inferInstance⟩
 
+/-- A universal homeomorphism `f : X ⟶ Y` onto an affine scheme with `p = 0` on `Y` is `p`-radical
+on global sections. Such an `f` is affine, so `X` is affine and `f` is `Spec` of `f.appTop` up to
+`X ≅ Spec Γ(X)` and `Y ≅ Spec Γ(Y)`; this is
+`TauCeti.AlgebraicGeometry.IsUniversalHomeomorphism.isPRadical` for that ring map. -/
+theorem IsUniversalHomeomorphism.isPRadical_appTop (p : ℕ) [Fact p.Prime] [IsAffine Y]
+    (f : X ⟶ Y) [IsUniversalHomeomorphism f] (hY : (p : Γ(Y, ⊤)) = 0) :
+    IsPRadical f.appTop.hom p := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  have : IsUniversalHomeomorphism (Spec.map f.appTop) := by
+    rw [← MorphismProperty.cancel_left_of_respectsIso @IsUniversalHomeomorphism X.isoSpec.hom,
+      Scheme.isoSpec_hom_naturality]
+    infer_instance
+  exact IsUniversalHomeomorphism.isPRadical p f.appTop hY
+
 /-- The homeomorphism of underlying spaces induced by a universal homeomorphism of schemes. -/
 noncomputable def IsUniversalHomeomorphism.homeomorph
     (f : X ⟶ Y) [IsUniversalHomeomorphism f] : X ≃ₜ Y :=

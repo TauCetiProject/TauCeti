@@ -26,15 +26,11 @@ sides, so equivariance can be checked on generators of the acting algebra.
 
 For a native homomorphism `f`, rational intertwining is the classical condition with a common
 denominator: some nonzero integer `n` makes `n • α` and `n • β` integral endomorphisms `a` and
-`b`, and `a ≫ f = f ≫ b`. The condition does not depend on the denominator up to torsion: for
-every other choice of `n`, `a` and `b`, the integral homomorphisms `a ≫ f` and `f ≫ b` agree
-after raising to a nonzero integer power, so their quotient is torsion in the pointwise
-homomorphism group. That group is torsion-free in every characteristic (Milne, Lemma 12.2),
-but what is proved here is only that it has no torsion of order nonzero in `K`
-(`AbelianVariety.Hom.zpow_left_injective`). In characteristic zero this gives `a ≫ f = f ≫ b`
-for every choice. In characteristic `p` the nonzero exponent given by
-`CoefficientHom.Intertwines.exists_zpow_comp_eq` may be divisible by `p`, so this file
-concludes `a ≫ f = f ≫ b` only after raising to such a power.
+`b`, and `a ≫ f = f ≫ b`. The condition does not depend on the denominator: for every other
+choice of `n`, `a` and `b`, the integral homomorphisms `a ≫ f` and `f ≫ b` have the same rational
+homomorphism, and integral homomorphisms embed into rational ones because the pointwise
+homomorphism group is torsion-free in every characteristic (`AbelianVariety.Hom.hasUniqueRoots`),
+so `a ≫ f = f ≫ b` for every choice.
 The excluded denominator `n = 0` would make every homomorphism equivariant.
 
 ## Main declarations
@@ -43,8 +39,7 @@ The excluded denominator `n = 0` would make every homomorphism equivariant.
 * `CoefficientHom.IsEquivariant f ιA ιB`: `f` intertwines the two actions `ιA` and `ιB`.
 * `CoefficientHom.intertwines_ofHom_iff`: rational intertwining of a native homomorphism is
   integral intertwining with a common nonzero denominator.
-* `CoefficientHom.Intertwines.exists_zpow_comp_eq`: independence of the chosen denominator, up
-  to torsion; `CoefficientHom.Intertwines.comp_eq` removes the torsion in characteristic zero.
+* `CoefficientHom.Intertwines.comp_eq`: independence of the chosen denominator.
 * `CoefficientHom.IsEquivariant.comp` and `CoefficientHom.IsEquivariant.inverse`: equivariance
   is preserved by composition and by inverses of rational isomorphisms.
 * `CoefficientHom.isEquivariant_of_adjoin_eq_top`: equivariance on generators suffices.
@@ -176,20 +171,10 @@ lemma Intertwines.ofHom_comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
   rw [← comp_ofHom, ← comp_ofHom, ← intCast_smul_endEquiv_symm_eq_ofHom ha,
     ← intCast_smul_endEquiv_symm_eq_ofHom hb, map_smul, map_smul, LinearMap.smul_apply, h]
 
-/-- Independence of the chosen denominator, up to torsion: if a native homomorphism `f`
-rationally intertwines `α` and `β`, then for every integer `n` with `n • α` and `n • β` the
-images of integral endomorphisms `a` and `b`, the homomorphisms `a ≫ f` and `f ≫ b` agree after
-raising to some nonzero integer power. -/
-lemma Intertwines.exists_zpow_comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
-    (h : Intertwines (ofHom ℚ f) α β) {n : ℤ} {a : A ⟶ A} {b : B ⟶ B}
-    (ha : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α) (hb : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom b = n • β) :
-    ∃ m : ℤ, m ≠ 0 ∧ (a ≫ f) ^ m = (f ≫ b) ^ m :=
-  ofHom_eq_ofHom_iff.mp (h.ofHom_comp_eq ha hb)
-
-/-- In characteristic zero, if a native homomorphism `f` rationally intertwines `α` and `β`, then
-for every integer `n` with `n • α` and `n • β` the images of integral endomorphisms `a` and `b`,
-the integral homomorphisms satisfy `a ≫ f = f ≫ b`. -/
-lemma Intertwines.comp_eq [CharZero K] {f : A ⟶ B} {α : End0 A} {β : End0 B}
+/-- If a native homomorphism `f` rationally intertwines `α` and `β`, then for every integer `n`
+with `n • α` and `n • β` the images of integral endomorphisms `a` and `b`, the integral
+homomorphisms satisfy `a ≫ f = f ≫ b`. -/
+lemma Intertwines.comp_eq {f : A ⟶ B} {α : End0 A} {β : End0 B}
     (h : Intertwines (ofHom ℚ f) α β) {n : ℤ} {a : A ⟶ A} {b : B ⟶ B}
     (ha : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom a = n • α) (hb : (1 : ℚ) ⊗ₜ[ℤ] End.ofHom b = n • β) :
     a ≫ f = f ≫ b :=
@@ -209,10 +194,7 @@ theorem intertwines_ofHom_iff {f : A ⟶ B} {α : End0 A} {β : End0 B} :
     have ha₀ := one_tmul_ofHom_zpow (one_tmul_ofHom_eq_zsmul_iff.mpr ha) n₂
     have hb₀ := one_tmul_ofHom_zpow (one_tmul_ofHom_eq_zsmul_iff.mpr hb) n₁
     rw [mul_comm] at hb₀
-    obtain ⟨m, hm, hab⟩ := h.exists_zpow_comp_eq ha₀ hb₀
-    refine ⟨m * (n₂ * n₁), mul_ne_zero hm (mul_ne_zero hn₂ hn₁), (a ^ n₂) ^ m, (b ^ n₁) ^ m,
-      one_tmul_ofHom_zpow ha₀ m, one_tmul_ofHom_zpow hb₀ m, ?_⟩
-    rw [Hom.zpow_comp, Hom.comp_zpow, hab]
+    exact ⟨_, mul_ne_zero hn₂ hn₁, a ^ n₂, b ^ n₁, ha₀, hb₀, h.comp_eq ha₀ hb₀⟩
   · rintro ⟨n, hn, a, b, ha, hb, hab⟩
     rw [intertwines_iff]
     refine (smul_right_injective _ (Int.cast_ne_zero.mpr hn : (n : ℚ) ≠ 0)).eq_iff.mp ?_

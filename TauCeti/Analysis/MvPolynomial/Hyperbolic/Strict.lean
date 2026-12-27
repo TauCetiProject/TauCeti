@@ -10,7 +10,7 @@ import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Analysis.MvPolynomial.L1Norm
 import TauCeti.Analysis.Polynomial.RealRoots.OffAxis
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 
 /-!
 # Strictly hyperbolic polynomials

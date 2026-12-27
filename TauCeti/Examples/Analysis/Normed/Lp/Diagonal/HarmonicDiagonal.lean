@@ -17,6 +17,8 @@ import TauCeti.Analysis.Normed.Lp.Diagonal.Positive
 The space `ℓ² = ℓ²(ℕ, 𝕜)` over an `RCLike` field `𝕜`, its coordinate vectors `eₙ = lp.single 2 n 1`
 and the diagonal map `j = diag(1/(n + 1))`, `(j u)ₙ = uₙ / (n + 1)`.
 
+* `TauCeti.Examples.HarmonicDiagonal.j_def`: `j` is `lp.diagonalCLM` of
+  `lp.ofAntitone 𝕜 antitone_one_div_add_one`.
 * `TauCeti.Examples.HarmonicDiagonal.j_apply`, `TauCeti.Examples.HarmonicDiagonal.j_single`: how
   `j` acts on coordinates and on multiples of `eₙ`.
 * `TauCeti.Examples.HarmonicDiagonal.sub_j_apply`: the coordinates `n uₙ / (n + 1)` of `u - j u`.
@@ -54,6 +56,11 @@ theorem norm_e (n : ℕ) : ‖e 𝕜 n‖ = 1 := by simp [e, lp.norm_single]
 variable (𝕜) in
 /-- The compact diagonal map `j = diag(1/(n + 1))` of `ℓ²`. -/
 def j : L2 𝕜 →L[𝕜] L2 𝕜 := lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_one_div_add_one)
+
+variable (𝕜) in
+/-- `j` is the diagonal map of the antitone sequence `1/(n + 1)`. -/
+theorem j_def : j 𝕜 = lp.diagonalCLM (lp.ofAntitone 𝕜 antitone_one_div_add_one) := by
+  rw [j]
 
 /-- `j` divides the `n`-th coordinate by `n + 1`. -/
 @[simp]

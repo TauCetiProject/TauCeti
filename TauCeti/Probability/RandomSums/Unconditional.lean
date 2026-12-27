@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Independence.Centered
+public import TauCeti.Probability.RandomSums.Coordinates
 import TauCeti.Analysis.Normed.Group.InfiniteSum
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 
@@ -52,18 +52,10 @@ theorem hasSum_compLp_toSpanSingleton_iff
   have := hi.isProbabilityMeasure
   let f (i : ℕ) := (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)
   have hrep (s : Finset ℕ) :
-      ⇑(∑ i ∈ s, f i) =ᵐ[μ] fun ω ↦ ∑ i ∈ s, a i ω • x i := by
-    refine (Lp.coeFn_finsetSum s f).trans ?_
-    simpa only [Finset.sum_fn, ContinuousLinearMap.toSpanSingleton_apply] using
-      (eventuallyEq_sum (s := s) fun i _ ↦
-        (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).coeFn_compLp (a i))
-  have hmono : Monotone fun s : Finset ℕ ↦ ‖∑ i ∈ s, f i‖ := by
-    intro s t hst
-    simp only [Lp.norm_def, eLpNorm_congr_ae (hrep s), eLpNorm_congr_ae (hrep t)]
-    apply ENNReal.toReal_mono
-    · exact (eLpNorm_congr_ae (hrep t) ▸ Lp.eLpNorm_ne_top (∑ i ∈ t, f i))
-    · exact (hi.restrict t).eLpNorm_finsetSum_smul_le_eLpNorm_finsetSum_smul_of_integral_eq_zero
-        (fun i _ ↦ (Lp.memLp (a i)).integrable Fact.out) x (fun i _ _ ↦ hmean i) hst Fact.out
+      ⇑(∑ i ∈ s, f i) =ᵐ[μ] fun ω ↦ ∑ i ∈ s, a i ω • x i :=
+    Lp.coeFn_sum_toSpanSingleton_compLp s a x
+  have hmono : Monotone fun s : Finset ℕ ↦ ‖∑ i ∈ s, f i‖ :=
+    hi.monotone_norm_sum_compLp_toSpanSingleton hmean x
   have hbound (s : Finset ℕ) (M N : ℕ) (_ : M ≤ N) (hs : s ⊆ Finset.Ico M N) :
       ‖∑ i ∈ s, f i‖ ≤ (1 : ℝ) * ‖∑ i ∈ Finset.Ico M N, f i‖ := by
     simpa only [one_mul] using hmono hs

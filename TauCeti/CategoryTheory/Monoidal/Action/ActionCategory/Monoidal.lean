@@ -29,8 +29,7 @@ which Quillen's group completion compares `S` with `S⁻¹S`.
   `S × S ⥤ S⁻¹S`, which is therefore a strict monoidal functor.
 * If `S` is symmetric, so is `S⁻¹S`, with the image of the componentwise symmetry of `S × S`
   (`TauCeti.prodSymmetric`); the inclusion `S × S ⥤ S⁻¹S` is then a braided functor.
-  Its naturality uses that `tensorμ` commutes with the braiding, which needs the symmetry
-  (`TauCeti.tensorμ_comp_braiding`).
+  Its naturality uses the symmetric interchange identity `TauCeti.tensorμ_comp_braiding`.
 
 ## Main definitions
 

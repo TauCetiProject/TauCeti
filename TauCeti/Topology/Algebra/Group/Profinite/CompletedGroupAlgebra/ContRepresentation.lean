@@ -47,7 +47,8 @@ consequences, each proved by comparing two continuous `R`-linear functions of `x
   `ContRepresentation.continuousSMul_completedGroupAlgebraModule`: group elements act through `π`,
   the structure extends the `R`-module structure, and it is topological.
 * `ContRepresentation.map_smul_eq_lift_proj`: the action read through an intertwining map to a
-  representation trivial on an open normal subgroup.
+  representation trivial on an open normal subgroup, and
+  `ContRepresentation.map_smul_eq_sum_proj`: the same as a finite sum over the quotient.
 * `ContRepresentation.map_smul_completedGroupAlgebraModule`: intertwining maps are
   `R[[Γ]]`-linear.
 * `ContRepresentation.smul_mem_completedGroupAlgebraModule`: closed `Γ`-stable submodules are
@@ -183,6 +184,24 @@ theorem map_smul_eq_lift_proj (f : M →L[R] N) (τ : Representation R Γ N)
         completedGroupAlgebraModule_of_smul, hf]
       simp [ℓ, proj_of]
   exact LinearMap.congr_fun this x
+
+/-- **The completed action at a finite level, as a finite sum.** Let `f : M → N` be a continuous
+linear map to a Hausdorff module that intertwines `π` with a representation `σ` of a finite
+quotient `Γ ⧸ U` by an open normal subgroup. Then `f (x • m)` is the sum over `Γ ⧸ U` of the
+coefficients of the image of `x` in `R[Γ ⧸ U]` times the conjugates `σ g (f m)`. -/
+theorem map_smul_eq_sum_proj (f : M →L[R] N) (U : OpenNormalSubgroup Γ)
+    [Fintype (Γ ⧸ U.toSubgroup)] (σ : Representation R (Γ ⧸ U.toSubgroup) N)
+    (hf : ∀ γ m, f (π γ m) = σ γ (f m)) (x : completedGroupAlgebra R Γ) (m : M) :
+    letI := π.completedGroupAlgebraModule hπ hM
+    f (x • m) = ∑ g : Γ ⧸ U.toSubgroup, (proj R Γ U x).coeff g • σ g (f m) := by
+  -- `σ` is induced by its pullback to `Γ`, which is trivial on `U`.
+  have hU : U.toSubgroup ≤ (σ.comp (QuotientGroup.mk' U.toSubgroup)).ker := fun γ hγ ↦ by
+    simp [(QuotientGroup.eq_one_iff γ).2 hγ]
+  rw [π.map_smul_eq_lift_proj hπ hM f _ hf U hU, MonoidAlgebra.lift_apply_eq_sum,
+    LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun g _ ↦ ?_
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [QuotientGroup.lift_mk, MonoidHom.comp_apply, QuotientGroup.mk'_apply, LinearMap.smul_apply]
 
 end Level
 

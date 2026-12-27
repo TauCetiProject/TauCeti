@@ -49,7 +49,7 @@ zero ideal, which has no prime factors, is the trivial character.
 * `Ideal.powerResidueSymbolIdeal_pow_eq_one`: on units the symbol is an `n`-th root of unity.
 * `Ideal.powerResidueSymbolIdeal_eq_zero_or_pow_eq_one`: every value of the symbol is either `0` or
   an `n`-th root of unity.
-* `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n`, raising the
+* `Ideal.powerResidueSymbolIdeal_pow_div`: when `d ∣ n` and `N 𝔞` is prime to `n / d`, raising the
   character to `n / d` gives the `d`-th power residue character.
 * `Ideal.powerResidueSymbolIdeal_neg`: `(-x / 𝔞)_n = (x / 𝔞)_n` for odd `n`.
 * `Ideal.powerResidueSymbolIdeal_span_singleton_neg`: `(b / -a)_n = (b / a)_n` at principal
@@ -254,10 +254,10 @@ theorem powerResidueSymbolIdeal_pow_right_pow_eq_one {k m : ℕ} (h : n ∣ k * 
   obtain ⟨l, hl⟩ := h
   rw [hl, pow_mul, powerResidueSymbolIdeal_pow_eq_one hu', one_pow]
 
-/-- **Compatibility with divisors of `n` at composite moduli.** At an ideal of norm prime to `n`,
+/-- **Compatibility with divisors of `n` at composite moduli.** For norm prime to `n / d`,
 the `n / d`-th power of the `n`-th power residue character is the `d`-th power residue character.
 No squarefreeness is required. -/
-theorem powerResidueSymbolIdeal_pow_div (h𝔞 : (absNorm 𝔞).Coprime n) {d : ℕ} [NeZero d]
+theorem powerResidueSymbolIdeal_pow_div {d : ℕ} [NeZero d] (h𝔞 : (absNorm 𝔞).Coprime (n / d))
     [HasEnoughRootsOfUnity (𝓞 K) d] (hd : d ∣ n) :
     powerResidueSymbolIdeal 𝔞 n ^ (n / d) = powerResidueSymbolIdeal 𝔞 d := by
   refine MulChar.ext fun u ↦ ?_

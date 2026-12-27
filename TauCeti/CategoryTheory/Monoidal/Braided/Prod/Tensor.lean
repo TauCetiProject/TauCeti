@@ -14,14 +14,13 @@ public import TauCeti.CategoryTheory.Monoidal.Braided.TensorMu
 Let `C` be a braided monoidal category and let `F : C₁ ⥤ C` and `G : C₂ ⥤ C` be lax braided
 functors. The functor `(X₁, X₂) ↦ F.obj X₁ ⊗ G.obj X₂` from `C₁ × C₂` is
 `F.prod G ⋙ tensor C`, which is lax monoidal by Mathlib (`tensor C` is monoidal through the
-interchange `tensorμ`). It need not be braided for the componentwise braiding of `C₁ × C₂`
-(`TauCeti.prodBraided`): tensoring is braided only when `C` is symmetric
-(`TauCeti.tensorμ_comp_braiding`). This file shows that it is braided as soon as every
-`G.obj X₂` centralizes every `F.obj X₁` in the sense of `TauCeti.braidedCentralizer`, that is,
-the double braiding of `F.obj X₁` and `G.obj X₂` is the identity.
+interchange `tensorμ`). For the componentwise braiding `TauCeti.prodBraided` on `C₁ × C₂`,
+the composite is lax braided whenever every `G.obj X₂` centralizes every `F.obj X₁` in the
+sense of `TauCeti.braidedCentralizer`. It is braided under the same centralizing hypothesis
+when `F` and `G` are braided.
 
-The general identity `TauCeti.tensorμ_comp_tensorHom_braiding` gives the needed interaction
-between the interchange and the braidings when the two outer factors centralize each other.
+The identity `TauCeti.tensorμ_comp_tensorHom_braiding` gives the needed compatibility between
+the interchange and the braidings. In a symmetric target the centralizing condition is automatic.
 
 ## Main declarations
 
