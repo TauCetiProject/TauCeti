@@ -568,7 +568,7 @@ theorem characterCanonicalEquiv_eq_localCanonicalFrame [FiniteDimensional ℂ E]
 include hq in
 omit [IsManifold 𝓘(ℂ, E) 1 X] in
 /-- The canonical chart coefficient of a local transported nowhere-zero frame does not vanish. -/
-theorem localCanonicalFrame_coordinate_ne_zero [FiniteDimensional ℂ E]
+theorem localCanonicalFrame_coordinate_ne_zero
     (η : ∀ x, CanonicalBundle 𝓘(ℂ, E) X x) (hη₀ : ∀ x, η x ≠ 0)
     (e : X) (y₀ : Y) {y : Y}
     (hy : y ∈ (hp.isLocalHomeomorph.localInverseAt e).source)
