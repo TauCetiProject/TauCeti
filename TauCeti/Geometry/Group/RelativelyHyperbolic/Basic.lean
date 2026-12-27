@@ -23,7 +23,7 @@ is a peripheral family of `G` if its members are pairwise non-conjugate and `G` 
 relative to the set of all their conjugates.
 
 This is Bowditch's Definition 2 without its clause (4), which requires the members of `ℋ` to be
-finitely generated.
+finitely generated. That clause is the separate predicate `TauCeti.HasFinitelyGeneratedMembers ℋ`.
 
 ## Main definitions
 
@@ -185,7 +185,8 @@ theorem _root_.TauCeti.IsRelativelyHyperbolicGraphAction.isHyperbolicRelativeTo 
   have := h.small
   refine ⟨Shrink.{u} V, inferInstance, K.map (equivShrink V).toEmbedding,
     h.map (.refl G) (.map (equivShrink V) K) (equivShrink_smul · ·), ?_⟩
-  simpa using infiniteStabilizers_eq_image_map (.refl G) (equivShrink V) (equivShrink_smul · ·)
+  simpa using
+    (MulEquiv.refl G).infiniteStabilizers_eq_image_map (equivShrink V) (equivShrink_smul · ·)
 
 namespace IsHyperbolicRelativeTo
 
@@ -220,7 +221,7 @@ theorem map (h : IsHyperbolicRelativeTo G ℋ) (φ : G ≃* H) :
   let _ : MulAction H V := .compHom V φ.symm.toMonoidHom
   have he (g : G) (v : V) : Equiv.refl V (g • v) = φ g • Equiv.refl V v := by
     simp [compHom_smul_def]
-  rw [← infiniteStabilizers_eq_image_map φ (.refl V) he]
+  rw [← φ.infiniteStabilizers_eq_image_map (.refl V) he]
   exact (hK.map φ .refl he).isHyperbolicRelativeTo
 
 end IsHyperbolicRelativeTo
@@ -253,24 +254,24 @@ theorem isHyperbolicRelativeToFamily_congr (h : ∀ i, ∃ g : G, MulAut.conj g 
 
 /-- Hyperbolicity relative to a family does not depend on how the family is indexed. -/
 @[simp]
-theorem isHyperbolicRelativeToFamily_comp_equiv (e : κ ≃ ι) :
+theorem _root_.Equiv.isHyperbolicRelativeToFamily_comp_iff (e : κ ≃ ι) :
     IsHyperbolicRelativeToFamily (P ∘ e) ↔ IsHyperbolicRelativeToFamily P := by
   rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
-    familyConjugates_comp e.surjective, pairwiseNotConj_comp_equiv]
+    e.surjective.familyConjugates_comp, e.pairwiseNotConj_comp_iff]
 
 /-- Hyperbolicity relative to the empty family is hyperbolicity relative to the empty set. -/
 @[simp]
 theorem isHyperbolicRelativeToFamily_iff_of_isEmpty [IsEmpty ι] :
     IsHyperbolicRelativeToFamily P ↔ IsHyperbolicRelativeTo G ∅ :=
   ⟨fun h ↦ by simpa using h.isHyperbolicRelativeTo,
-    fun h ↦ ⟨pairwiseNotConj_of_isEmpty P, by simpa⟩⟩
+    fun h ↦ ⟨pairwiseNotConj_of_subsingleton P, by simpa⟩⟩
 
 /-- Hyperbolicity relative to a family is invariant under group isomorphisms. -/
 theorem _root_.MulEquiv.isHyperbolicRelativeToFamily_map_iff (φ : G ≃* H) :
     IsHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
       IsHyperbolicRelativeToFamily P := by
   rw [isHyperbolicRelativeToFamily_iff, isHyperbolicRelativeToFamily_iff,
-    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
+    φ.pairwiseNotConj_map_iff, ← φ.toMonoidHom.image_map_familyConjugates φ.surjective,
     φ.isHyperbolicRelativeTo_image_map_iff]
 
 namespace IsHyperbolicRelativeToFamily
@@ -322,11 +323,10 @@ theorem IsHyperbolic.isHyperbolicRelativeTo_empty [h : IsHyperbolic G] :
     obtain ⟨-, hab | hab⟩ := (SimpleGraph.mulCayley_adj ..).1 he
     · exact ⟨a⁻¹, _, hab, by simp⟩
     · exact ⟨b⁻¹, _, hab, by simp [Sym2.eq_swap]⟩
-  · -- An element is determined by the image of one vertex.
-    induction e with | _ a b =>
-    refine (toFinite {1, b * a⁻¹}).subset fun g hg ↦ ?_
-    simp only [mem_ofPred_eq, Sym2.map_mk, smul_eq_mul, Sym2.eq_iff, mul_eq_right] at hg
-    exact hg.imp And.left fun hg ↦ eq_mul_inv_of_mul_eq hg.1
+  · -- An element that fixes an edge stabilizes the finite set of its ends.
+    have hfin : (e : Set G).Finite := by induction e with | _ a b => simp
+    refine (stabilizer_finite ⟨_, e.out_fst_mem⟩ hfin).subset fun g hg ↦ ?_
+    exact mem_stabilizer_iff.2 ((Sym2.coe_map ..).symm.trans (congrArg _ hg))
 
 /-- **An infinite group is hyperbolic relative to itself**, and a finite one is not. -/
 @[simp]

@@ -5,33 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Graph.Serre.Cycle.Forest
 public import TauCeti.Geometry.Group.RelativelyHyperbolic.Basic
 public import Mathlib.GroupTheory.Coprod.Basic
 public import Mathlib.GroupTheory.CoprodI
-public import TauCeti.GroupTheory.GTree.Basic
 import TauCeti.Algebra.Group.Subgroup.Ker
-import TauCeti.Combinatorics.Graph.Serre.Cycle.SpanningTree
+import TauCeti.Geometry.Group.RelativelyHyperbolic.GTree
 import TauCeti.GroupTheory.Coprod.Basic
 import TauCeti.GroupTheory.Coprod.Factors
 import TauCeti.GroupTheory.GraphOfGroups.BassSerre.FreeProduct
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
-# Free products are hyperbolic relative to their factors
+# Free products of finitely many groups are hyperbolic relative to their infinite factors
 
-A group that acts on a tree without inversions, with finitely many orbits of edges and finite edge
-stabilizers, is hyperbolic relative to the set of infinite vertex stabilizers. For the Bass–Serre
-tree of a free product `(∗ᵢ Mᵢ) ∗ F(X)` of finitely many groups `Mᵢ` and a free group of finite
-rank, this shows that the free product is hyperbolic relative to the family of the infinite groups
-among the `Mᵢ`. The free group `F(X)` is not a member of this family. A free product `M ∗ N` of two
-infinite groups is hyperbolic relative to `(M, N)`; for example, `ℤ² ∗ ℤ` is hyperbolic relative to
-`(ℤ², ℤ)`.
+A free product `(∗ᵢ Mᵢ) ∗ F(X)` of finitely many groups `Mᵢ` and a free group of finite rank acts on
+its Bass–Serre tree with finitely many orbits of edges and trivial edge stabilizers. So it is
+hyperbolic relative to the family of the infinite groups among the `Mᵢ`. The free group `F(X)`
+is not a member of this family. A free product `M ∗ N` of two infinite groups is hyperbolic relative
+to `(M, N)`; for example, `ℤ² ∗ ℤ` is hyperbolic relative to `(ℤ², ℤ)`.
 
 ## Main results
 
-* `TauCeti.GTree.isRelativelyHyperbolicGraphAction`: the action on the simple graph of a tree
-  satisfies the conditions in the definition of relative hyperbolicity.
 * `Group.isHyperbolicRelativeToFamily_coprod_coprodI_freeGroup`: the free product
   `(∗ᵢ Mᵢ) ∗ F(X)`, for finite index types, is hyperbolic relative to the infinite groups among the
   `Mᵢ`.
@@ -52,52 +46,11 @@ open Function Monoid MulAction Set TauCeti
 
 universe u v w
 
-namespace TauCeti
-
-variable {G : Type w} [Group G]
-
-/-- Let `G` act on a tree without inversions, with finitely many orbits of darts and finite
-stabilizers of darts. Then the action on the simple graph of the tree satisfies the conditions in
-the definition of relative hyperbolicity. -/
-theorem GTree.isRelativelyHyperbolicGraphAction (T : GTree.{u, v} G) [Finite T.quotient.E]
-    (hT : ∀ e : T.E, Finite (stabilizer G e)) :
-    IsRelativelyHyperbolicGraphAction G (T.supportGraph univ) := by
-  have htree : (T.supportGraph univ).IsTree := by
-    simpa using T.isTree.spanningTree.isTree_supportGraph
-  have hedge : (T.supportGraph univ).edgeSet = range fun e ↦ s(T.src e, T.tgt e) := by
-    rw [T.supportGraph_edgeSet_of_src_ne_tgt _ fun e _ ↦ T.isAcyclic.src_ne_tgt e, image_univ]
-  have hsmul (g : G) (e : T.E) :
-      s(T.src e, T.tgt e).map (g • ·) = s(T.src (g • e), T.tgt (g • e)) := by simp
-  refine ⟨fun g v w hvw ↦ ?_, htree.connected, htree.isAcyclic.isFine,
-    ⟨0, htree.isAcyclic.isRipsHyperbolicWith_zero⟩, ?_, ?_⟩
-  · rw [← SimpleGraph.mem_edgeSet, hedge] at hvw ⊢
-    obtain ⟨e, he⟩ := hvw
-    exact ⟨g • e, (hsmul g e).symm.trans (congrArg (Sym2.map (g • ·)) he)⟩
-  · -- Lifts of the darts of the quotient graph represent all edges.
-    have hsurj := T.quotientMap_mapE_surjective
-    refine ⟨range fun y ↦ s(T.src (surjInv hsurj y), T.tgt (surjInv hsurj y)),
-      finite_range _, ?_⟩
-    rw [hedge]
-    rintro _ ⟨e, rfl⟩
-    obtain ⟨g, hg⟩ := GTree.quotientMap_mapE_eq_iff.1 (surjInv_eq hsurj (T.quotientMap.mapE e)).symm
-    exact ⟨g, _, by rw [hsmul, hg]⟩
-  · -- The group acts without inversions, so an element that fixes an edge fixes its darts.
-    rw [hedge]
-    rintro _ ⟨e, rfl⟩
-    refine (toFinite (stabilizer G e : Set G)).subset fun g hg ↦ ?_
-    rw [mem_ofPred_eq, hsmul, Sym2.eq_iff] at hg
-    obtain ⟨hs, ht⟩ | ⟨hs, ht⟩ := hg
-    · exact T.isAcyclic.eq_of_src_eq_of_tgt_eq hs ht
-    · exact absurd (T.isAcyclic.eq_of_src_eq_of_tgt_eq (hs.trans (T.src_rev e).symm)
-        (ht.trans (T.tgt_rev e).symm)) (T.smul_ne_rev g e)
-
-end TauCeti
-
 namespace Group
 
-/-- **Free products are hyperbolic relative to their factors.** Let `Mᵢ` be a finite family of
-groups and `X` a finite type. The free product `(∗ᵢ Mᵢ) ∗ F(X)` is hyperbolic relative to the family
-of those factors `Mᵢ` that are infinite. -/
+/-- **Free products of finitely many groups are hyperbolic relative to their infinite factors.**
+Let `Mᵢ` be a finite family of groups and `X` a finite type. The free product `(∗ᵢ Mᵢ) ∗ F(X)` is
+hyperbolic relative to the family of those factors `Mᵢ` that are infinite. -/
 theorem isHyperbolicRelativeToFamily_coprod_coprodI_freeGroup {ι : Type u} [Finite ι]
     (M : ι → Type w) [∀ i, Group (M i)] (X : Type v) [Finite X] :
     IsHyperbolicRelativeToFamily fun i : {i // Infinite (M i)} ↦
@@ -164,8 +117,8 @@ theorem isHyperbolicRelativeToFamily_coprod (M : Type u) (N : Type v) [Group M] 
     | true => inferInstanceAs (Infinite (ULift N))
   have h := (isHyperbolicRelativeToFamily_coprodI (Coprod.Factors M N)).map
     Coprod.equivCoprodI.symm
-  rw [← isHyperbolicRelativeToFamily_comp_equiv
-    (finTwoEquiv.trans (Equiv.subtypeUnivEquiv hinf).symm)] at h
+  rw [← (finTwoEquiv.trans
+    (Equiv.subtypeUnivEquiv hinf).symm).isHyperbolicRelativeToFamily_comp_iff] at h
   -- The isomorphism with the free product of the family matches the factors.
   have hfalse : (CoprodI.of (M := Coprod.Factors M N) (i := false)).range.map
       Coprod.equivCoprodI.symm.toMonoidHom = (Coprod.inl : M →* Coprod M N).range :=

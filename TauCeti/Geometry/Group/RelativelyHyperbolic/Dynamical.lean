@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Group.Subgroup.Conjugates.Family
 public import TauCeti.Topology.Algebra.GroupAction.Convergence.GeometricallyFinite
 import Mathlib.Algebra.Group.Shrink
 import Mathlib.Topology.Instances.Shrink
-import Mathlib.Topology.Metrizable.Basic
 import TauCeti.Topology.Bases
 
 /-!
@@ -18,7 +17,8 @@ import TauCeti.Topology.Bases
 A group is hyperbolic relative to a set `ℋ` of subgroups in the dynamical sense if it has a
 geometrically finite convergence action on a compact metrizable space with at least three points
 whose set of peripheral subgroups is `ℋ`. This is the definition of Blayac and Viaggi, after Yaman,
-without the condition that the members of `ℋ` are finitely generated.
+without the condition that the members of `ℋ` are finitely generated. That condition is the separate
+predicate `TauCeti.HasFinitelyGeneratedMembers ℋ`.
 
 The definition by actions on fine hyperbolic graphs is in
 `TauCeti.Geometry.Group.RelativelyHyperbolic.Basic`. The two definitions differ in elementary cases.
@@ -38,6 +38,8 @@ the sense of graphs is a theorem of Yaman, which is not formalized here.
 
 * `TauCeti.IsGeometricallyFiniteAction.isDynamicallyHyperbolicRelativeTo`: the space in the
   definition may be taken in any universe.
+* `TauCeti.hasFinitelyGeneratedMembers_peripheralSubgroups_iff`: the peripheral subgroups of an
+  action are finitely generated if and only if the action has finitely generated peripherals.
 * `Group.IsDynamicallyHyperbolicRelativeTo.infinite`,
   `Group.IsDynamicallyHyperbolicRelativeTo.top_notMem`: the group is infinite and does not belong to
   the set `ℋ`.
@@ -95,6 +97,13 @@ theorem _root_.TauCeti.IsGeometricallyFiniteAction.isDynamicallyHyperbolicRelati
   ext P
   simpa using map_mem_peripheralSubgroups_iff (P := P) (.refl G) (Shrink.homeomorph Y)
     (equivShrink_smul · ·)
+
+/-- An action has finitely generated peripherals if and only if its set of peripheral subgroups has
+finitely generated members. -/
+theorem _root_.TauCeti.hasFinitelyGeneratedMembers_peripheralSubgroups_iff {Y : Type*}
+    [TopologicalSpace Y] [MulAction G Y] :
+    HasFinitelyGeneratedMembers (peripheralSubgroups G Y) ↔ HasFinitelyGeneratedPeripherals G Y :=
+  hasFinitelyGeneratedMembers_iff.trans hasFinitelyGeneratedPeripherals_def.symm
 
 namespace IsDynamicallyHyperbolicRelativeTo
 
@@ -171,11 +180,11 @@ theorem isDynamicallyHyperbolicRelativeToFamily_congr
 /-- Hyperbolicity relative to a family in the dynamical sense does not depend on how the family is
 indexed. -/
 @[simp]
-theorem isDynamicallyHyperbolicRelativeToFamily_comp_equiv {κ : Type*} (e : κ ≃ ι) :
+theorem _root_.Equiv.isDynamicallyHyperbolicRelativeToFamily_comp_iff {κ : Type*} (e : κ ≃ ι) :
     IsDynamicallyHyperbolicRelativeToFamily (P ∘ e) ↔
       IsDynamicallyHyperbolicRelativeToFamily P := by
   rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
-    familyConjugates_comp e.surjective, pairwiseNotConj_comp_equiv]
+    e.surjective.familyConjugates_comp, e.pairwiseNotConj_comp_iff]
 
 /-- In the dynamical sense, hyperbolicity relative to the empty family is hyperbolicity relative to
 the empty set. -/
@@ -195,7 +204,7 @@ theorem _root_.MulEquiv.isDynamicallyHyperbolicRelativeToFamily_map_iff (φ : G 
     IsDynamicallyHyperbolicRelativeToFamily (fun i ↦ (P i).map φ.toMonoidHom) ↔
       IsDynamicallyHyperbolicRelativeToFamily P := by
   rw [isDynamicallyHyperbolicRelativeToFamily_iff, isDynamicallyHyperbolicRelativeToFamily_iff,
-    pairwiseNotConj_map_iff, ← image_map_familyConjugates,
+    φ.pairwiseNotConj_map_iff, ← φ.toMonoidHom.image_map_familyConjugates φ.surjective,
     φ.isDynamicallyHyperbolicRelativeTo_image_map_iff]
 
 /-- Hyperbolicity relative to a family in the dynamical sense is transported along group

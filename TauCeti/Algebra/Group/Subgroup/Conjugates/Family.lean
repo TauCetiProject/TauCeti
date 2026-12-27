@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 
@@ -19,13 +20,19 @@ different classes, that is, if they are pairwise non-conjugate.
 
 * `TauCeti.familyConjugates P`: the conjugates of the members of the family `P`.
 * `TauCeti.PairwiseNotConj P`: no member of the family `P` is a conjugate of another one.
+* `TauCeti.HasFinitelyGeneratedMembers ℋ`: all members of the set `ℋ` of subgroups are finitely
+  generated.
 
 ## Main results
 
 * `TauCeti.familyConjugates_congr`, `TauCeti.pairwiseNotConj_congr`: neither notion changes when
   the members of a family are replaced by conjugates.
-* `TauCeti.image_map_familyConjugates`, `TauCeti.pairwiseNotConj_map_iff`: both notions are
-  compatible with group isomorphisms.
+* `MonoidHom.image_map_familyConjugates`: a surjective homomorphism maps the conjugates of a family
+  to the conjugates of the image family.
+* `MulEquiv.pairwiseNotConj_map_iff`: an isomorphism preserves and reflects that a family is
+  pairwise non-conjugate.
+* `TauCeti.hasFinitelyGeneratedMembers_familyConjugates_iff`: the conjugates of a family are
+  finitely generated if and only if its members are.
 -/
 
 public section
@@ -68,7 +75,8 @@ theorem familyConjugates_of_isEmpty [IsEmpty ι] (P : ι → Subgroup G) : famil
   iUnion_of_empty _
 
 /-- Reindexing a family along a surjection does not change its set of conjugates. -/
-theorem familyConjugates_comp {f : κ → ι} (hf : Surjective f) (P : ι → Subgroup G) :
+theorem _root_.Function.Surjective.familyConjugates_comp {f : κ → ι} (hf : Surjective f)
+    (P : ι → Subgroup G) :
     familyConjugates (P ∘ f) = familyConjugates P :=
   hf.iUnion_comp fun i ↦ orbit (ConjAct G) (P i)
 
@@ -79,13 +87,14 @@ theorem familyConjugates_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q 
     obtain ⟨g, hg⟩ := h i
     rw [← hg, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul, orbit_smul]
 
-/-- An isomorphism maps the conjugates of a family to the conjugates of the image family. -/
-theorem image_map_familyConjugates (φ : G ≃* H) (P : ι → Subgroup G) :
-    Subgroup.map φ.toMonoidHom '' familyConjugates P =
-      familyConjugates fun i ↦ (P i).map φ.toMonoidHom := by
+/-- A surjective homomorphism maps the conjugates of a family to the conjugates of the image
+family. -/
+theorem _root_.MonoidHom.image_map_familyConjugates (φ : G →* H) (hφ : Surjective φ)
+    (P : ι → Subgroup G) :
+    Subgroup.map φ '' familyConjugates P = familyConjugates fun i ↦ (P i).map φ := by
   ext R
-  simp only [mem_image, mem_familyConjugates_iff, φ.surjective.exists, ← map_conj_eq_conj_smul,
-    ← MulEquiv.toMonoidHom_eq_coe, ← φ.coe_toMonoidHom, ← Subgroup.map_map_conj]
+  simp only [mem_image, mem_familyConjugates_iff, hφ.exists, ← map_conj_eq_conj_smul,
+    ← MulEquiv.toMonoidHom_eq_coe, ← Subgroup.map_map_conj]
   exact ⟨fun ⟨_, ⟨i, g, rfl⟩, hR⟩ ↦ ⟨i, g, hR⟩, fun ⟨i, g, hR⟩ ↦ ⟨_, ⟨i, g, rfl⟩, hR⟩⟩
 
 /-- A family of subgroups is pairwise non-conjugate if members with different indices lie in
@@ -114,22 +123,56 @@ theorem pairwiseNotConj_congr (h : ∀ i, ∃ g : G, MulAut.conj g • P i = Q i
 
 /-- Being pairwise non-conjugate does not depend on how the family is indexed. -/
 @[simp]
-theorem pairwiseNotConj_comp_equiv (e : κ ≃ ι) : PairwiseNotConj (P ∘ e) ↔ PairwiseNotConj P :=
+theorem _root_.Equiv.pairwiseNotConj_comp_iff (e : κ ≃ ι) :
+    PairwiseNotConj (P ∘ e) ↔ PairwiseNotConj P :=
   e.injective_comp fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
 
 /-- The members of a pairwise non-conjugate family are distinct. -/
 theorem PairwiseNotConj.injective (h : PairwiseNotConj P) : Injective P :=
   Injective.of_comp (f := Quotient.mk'') h
 
-/-- The empty family is pairwise non-conjugate. -/
+/-- A family with at most one member is pairwise non-conjugate. -/
 @[simp]
-theorem pairwiseNotConj_of_isEmpty [IsEmpty ι] (P : ι → Subgroup G) : PairwiseNotConj P :=
+theorem pairwiseNotConj_of_subsingleton [Subsingleton ι] (P : ι → Subgroup G) : PairwiseNotConj P :=
   injective_of_subsingleton _
 
 /-- An isomorphism preserves and reflects that a family is pairwise non-conjugate. -/
-theorem pairwiseNotConj_map_iff (φ : G ≃* H) :
+theorem _root_.MulEquiv.pairwiseNotConj_map_iff (φ : G ≃* H) :
     PairwiseNotConj (fun i ↦ (P i).map φ.toMonoidHom) ↔ PairwiseNotConj P := by
   simpa [comp_def, PairwiseNotConj] using φ.orbitRelQuotientSubgroupEquiv.comp_injective
     fun i ↦ (Quotient.mk'' (P i) : orbitRel.Quotient (ConjAct G) (Subgroup G))
+
+/-- All members of a set of subgroups are finitely generated. For the peripheral subgroups of a
+relatively hyperbolic group this is a condition of its own. -/
+def HasFinitelyGeneratedMembers (ℋ : Set (Subgroup G)) : Prop :=
+  ∀ Q ∈ ℋ, IsMulFG Q
+
+/-- The defining characterization of a set of finitely generated subgroups. -/
+theorem hasFinitelyGeneratedMembers_iff {ℋ : Set (Subgroup G)} :
+    HasFinitelyGeneratedMembers ℋ ↔ ∀ Q ∈ ℋ, IsMulFG Q := Iff.rfl
+
+/-- The empty set of subgroups has finitely generated members. -/
+@[simp]
+theorem hasFinitelyGeneratedMembers_empty :
+    HasFinitelyGeneratedMembers (∅ : Set (Subgroup G)) :=
+  fun _ ↦ False.elim
+
+/-- The conjugates of the members of a family are finitely generated if and only if the members
+are. -/
+@[simp]
+theorem hasFinitelyGeneratedMembers_familyConjugates_iff :
+    HasFinitelyGeneratedMembers (familyConjugates P) ↔ ∀ i, IsMulFG (P i) := by
+  refine ⟨fun h i ↦ h _ (apply_mem_familyConjugates P i), fun h Q hQ ↦ ?_⟩
+  obtain ⟨i, g, rfl⟩ := mem_familyConjugates_iff.1 hQ
+  exact (isMulFG_congr (Subgroup.equivSMul (MulAut.conj g) (P i))).1 (h i)
+
+/-- An isomorphism preserves and reflects that the members of a set of subgroups are finitely
+generated. -/
+@[simp]
+theorem _root_.MulEquiv.hasFinitelyGeneratedMembers_image_map_iff (φ : G ≃* H)
+    {ℋ : Set (Subgroup G)} :
+    HasFinitelyGeneratedMembers (Subgroup.map φ.toMonoidHom '' ℋ) ↔
+      HasFinitelyGeneratedMembers ℋ :=
+  forall_mem_image.trans <| forall₂_congr fun Q _ ↦ (isMulFG_congr (φ.subgroupMap Q)).symm
 
 end TauCeti

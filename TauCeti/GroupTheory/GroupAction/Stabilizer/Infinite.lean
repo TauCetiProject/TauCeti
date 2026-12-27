@@ -21,7 +21,7 @@ conjugation.
 
 ## Main results
 
-* `TauCeti.infiniteStabilizers_eq_image_map`: an equivariant bijection identifies the sets of
+* `MulEquiv.infiniteStabilizers_eq_image_map`: an equivariant bijection identifies the sets of
   infinite stabilizers.
 * `TauCeti.conj_smul_mem_infiniteStabilizers_iff`: the set is closed under conjugation.
 -/
@@ -59,7 +59,7 @@ theorem infiniteStabilizers_eq_empty_iff :
 
 /-- A bijection that is equivariant along an isomorphism of the acting groups identifies the
 infinite stabilizers. -/
-theorem infiniteStabilizers_eq_image_map (φ : G ≃* H) (e : X ≃ Y)
+theorem _root_.MulEquiv.infiniteStabilizers_eq_image_map (φ : G ≃* H) (e : X ≃ Y)
     (he : ∀ (g : G) (x : X), e (g • x) = φ g • e x) :
     infiniteStabilizers H Y = Subgroup.map φ.toMonoidHom '' infiniteStabilizers G X := by
   have hstab (x : X) : stabilizer H (e x) = (stabilizer G x).map φ.toMonoidHom :=
@@ -79,7 +79,7 @@ theorem infiniteStabilizers_eq_image_map (φ : G ≃* H) (e : X ≃ Y)
 @[simp]
 theorem conj_smul_mem_infiniteStabilizers_iff (g : G) {P : Subgroup G} :
     MulAut.conj g • P ∈ infiniteStabilizers G X ↔ P ∈ infiniteStabilizers G X := by
-  nth_rw 1 [infiniteStabilizers_eq_image_map (MulAut.conj g) (MulAction.toPerm (β := X) g)
+  nth_rw 1 [(MulAut.conj g).infiniteStabilizers_eq_image_map (MulAction.toPerm (β := X) g)
     fun k x ↦ by simp [mul_smul], ← map_conj_eq_conj_smul]
   exact (Subgroup.map_injective (MulAut.conj g).injective).mem_set_image
 
