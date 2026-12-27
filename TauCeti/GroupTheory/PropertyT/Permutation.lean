@@ -45,19 +45,7 @@ universe u v
 
 open ContRepresentation Finset
 
-variable {X : Type u} [Fintype X]
-
-/-- Among the constants, the mean of a real function `f` on a finite set is closest to `f` in the
-`ℓ²` distance, also among complex constants. -/
-private theorem sum_sq_sub_mean_le_sum_norm_sq (f : X → ℝ) (c : ℂ) :
-    ∑ x, (f x - (∑ y, f y) / Fintype.card X) ^ 2 ≤ ∑ x, ‖(f x : ℂ) - c‖ ^ 2 := by
-  refine (card_univ (α := X) ▸ sum_sq_sub_mean_le univ f c.re).trans
-    (sum_le_sum fun x _ ↦ ?_)
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im]
-  nlinarith [sq_nonneg c.im]
-
-variable {Γ : Type v} [Group Γ]
+variable {X : Type u} [Fintype X] {Γ : Type v} [Group Γ]
 
 /-- **The Poincaré inequality of a Kazhdan pair.** Let `(S, δ)` with `δ ≥ 0` be a Kazhdan pair
 for a normal subgroup `Λ` of `Γ`, for representations in the universe of `X`, and let `Γ` act on
@@ -102,6 +90,6 @@ theorem IsKazhdanPair.sq_mul_sum_sq_sub_mean_le {Λ : Subgroup Γ} [Λ.Normal] {
       _ = D := Real.sq_sqrt hD.le
   rw [EuclideanSpace.norm_sq_eq] at hlt'
   simp only [PiLp.sub_apply, hconst, ξ] at hlt'
-  exact (sum_sq_sub_mean_le_sum_norm_sq f (η x₀)).not_gt hlt'
+  exact (card_univ (α := X) ▸ sum_sq_sub_mean_le_sum_norm_sq univ f (η x₀)).not_gt hlt'
 
 end Subgroup

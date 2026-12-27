@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Analysis.Complex.Norm
 import Mathlib.Algebra.BigOperators.Option
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
@@ -18,7 +19,8 @@ import TauCeti.Algebra.BigOperators.Field
 
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
-and on a nonempty set only the mean does. Each squared deviation is bounded by the total
+also among complex constants (`Finset.sum_sq_sub_mean_le_sum_norm_sq`), and on a nonempty set only
+the mean does. Each squared deviation is bounded by the total
 `∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`). Completing the square with arbitrary
 weights (`Finset.sum_mul_sub_sq_eq_of_sum_ne_zero`) and the sign of the remaining term
 (`Finset.sum_mul_sq_sub_sq_sum_mul_div_nonneg`) are specialized to points `t i` of weight one and
@@ -101,6 +103,15 @@ theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : �
           s.card * (c - (∑ j ∈ s, t j) / s.card) ^ 2 :=
       le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _))
     _ = ∑ i ∈ s, (t i - c) ^ 2 := (sum_sq_sub_mean s t c).symm
+
+/-- The mean of a real family also minimizes the sum of squared distances to complex constants,
+even for an empty set. -/
+theorem sum_sq_sub_mean_le_sum_norm_sq {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : ℂ) :
+    (∑ i ∈ s, (t i - (∑ j ∈ s, t j) / s.card) ^ 2) ≤ ∑ i ∈ s, ‖(t i : ℂ) - c‖ ^ 2 := by
+  refine (sum_sq_sub_mean_le s t c.re).trans (sum_le_sum fun i _ ↦ ?_)
+  rw [Complex.sq_norm, Complex.normSq_apply]
+  simp only [Complex.sub_re, Complex.ofReal_re, Complex.sub_im, Complex.ofReal_im]
+  nlinarith [sq_nonneg c.im]
 
 /-- One squared deviation from the mean is at most the total squared deviation of a finite
 family over a linearly ordered field. -/
