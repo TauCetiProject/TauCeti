@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Determinant
 import TauCeti.Topology.Algebra.Module.Matrix
-import TauCeti.Topology.Instances.Matrix.Block
+import TauCeti.Topology.Instances.Matrix.Block.Basic
 
 /-!
 # Determinant coefficients and the Pfaffian as invariant polynomials
@@ -103,6 +103,8 @@ private def detMultilinear (ρ : G →* Matrix n n K) (c : K) (k : ℕ) : E [×k
       refine (continuous_finsetSum _ fun f _ ↦ Continuous.matrix_det ?_).const_smul _
       exact continuous_matrix fun i j ↦ Continuous.matrix_elem
         ((c • (mvfderiv I ρ 1 : E →L[𝕜] Matrix n n K)).continuous.comp (continuous_apply i)) _ _
+    -- The scalar multiple, the restriction of scalars and the composition in `toMultilinearMap`
+    -- unfold by definition to the scalar multiple of the polarization at the matrices `c dρ(v i)`.
     exact h.congr fun v ↦
       congrArg ((k.factorial : 𝕜)⁻¹ • ·) (Matrix.detOneAddXSmulPolarization_apply _).symm
 
@@ -273,6 +275,8 @@ private def pfaffianMultilinear (ρ : G →* Matrix α α K) (c : K) (h : Fintyp
       refine (continuous_finsetSum _ fun σ _ ↦ continuous_const.mul
         (continuous_finsetProd _ fun j _ ↦ Continuous.matrix_elem ?_ _ _)).const_smul _
       exact (c • (mvfderiv I ρ 1 : E →L[𝕜] Matrix α α K)).continuous.comp (continuous_apply j)
+    -- The scalar multiple, the restriction of scalars and the composition in `toMultilinearMap`
+    -- unfold by definition to the function in `hc`.
     exact hc
 
 omit [LieGroup I 1 G] [CharZero 𝕜] in

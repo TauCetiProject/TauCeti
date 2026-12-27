@@ -10,7 +10,8 @@ public import TauCeti.Geometry.Lie.Adjoint.InvariantPolynomial.Matrix
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
 import TauCeti.Geometry.Lie.Tangent.Unitary
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
-import TauCeti.Topology.Instances.Matrix.Block
+import TauCeti.Topology.Instances.Matrix.Block.Basic
+import TauCeti.Topology.Instances.Matrix.Trace
 
 /-!
 # The Chern, Chern character, Pontryagin and Euler polynomials
@@ -111,10 +112,12 @@ theorem chernInvariantPolynomial_eq_zero (ρ : G →* Matrix n n ℂ) {k : ℕ} 
 
 /-- The trace of complex matrices times a scalar `c`, as a continuous real-linear map. -/
 private def scaledTrace (c : ℂ) : Matrix n n ℂ →L[ℝ] ℂ :=
-  LinearMap.toContinuousLinearMap (c • Matrix.traceLinearMap n ℝ ℂ)
+  c • Matrix.traceCLM n ℝ ℂ
 
+omit [DecidableEq n] in
 private theorem scaledTrace_apply (c : ℂ) (A : Matrix n n ℂ) :
-    scaledTrace c A = c * A.trace := (rfl)
+    scaledTrace c A = c * A.trace :=
+  congrArg (c * ·) (Matrix.traceCLM_apply ℝ A)
 
 /-- The **Chern character polynomial** `ch_k` of a complex representation `ρ`: the invariant
 polynomial `X ↦ tr (((i / 2π) dρ(X)) ^ k) / k!` of degree `k`. -/

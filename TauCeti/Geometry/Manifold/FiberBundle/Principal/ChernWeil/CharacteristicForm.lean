@@ -441,11 +441,14 @@ theorem eulerForm_eq_wedge {α₁ α₂ : Type*} [Fintype α₁] [LinearOrder α
     (hρ₂S : ∀ g, ρ₂ g ∈ Matrix.specialOrthogonalGroup α₂ ℝ)
     (hφρ : ∀ g, ρ (φ g) = (Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2)).submatrix ofLex ofLex)
     (h : Fintype.card (α₁ ⊕ₗ α₂) = 2 * k) (h₁ : Fintype.card α₁ = 2 * k₁)
-    (h₂ : Fintype.card α₂ = 2 * k₂) (hk : k₁ + k₂ = k) :
+    (h₂ : Fintype.card α₂ = 2 * k₂) :
     hC.eulerForm hβK ρ hρS h =
       LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B ℝ d)
-        ((Nat.mul_add 2 _ _).symm.trans (congrArg (2 * ·) hk))
+        (by rw [← h₁, ← h₂, ← h, Fintype.card_lex, Fintype.card_sum])
         (SmoothForm.wedge (hA.eulerForm hβ ρ₁ hρ₁S h₁) (hA'.eulerForm hβ' ρ₂ hρ₂S h₂)) := by
+  have hk : k₁ + k₂ = k := by
+    rw [Fintype.card_lex, Fintype.card_sum] at h
+    omega
   rw [SmoothForm.wedge_def]
   refine (hA.chernWeilForm_eq_sum_wedgeWith hA' hC hΦC (ContinuousLinearMap.mul ℝ ℝ) _
     (univ : Finset Unit) (fun _ ↦ hk) (fun _ ↦ Lie.eulerInvariantPolynomial ρ₁ hρ₁S h₁)
