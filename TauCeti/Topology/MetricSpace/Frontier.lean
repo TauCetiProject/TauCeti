@@ -14,11 +14,12 @@ import TauCeti.Topology.Frontier
 If the open balls about a point `x ∈ closure s` are preconnected, the distance from `x` to
 `frontier s` equals its distance to `sᶜ`. For the extended distance this holds in every
 pseudo-extended-metric space (`Metric.infEDist_frontier_eq_infEDist_compl`), and for the real
-distance in every pseudometric space (`Metric.infDist_frontier_eq_infDist_compl`). One inequality
-needs no assumption on balls, because `frontier s ⊆ closure sᶜ`. For the other, a preconnected ball
-about `x` that contains a point of `sᶜ` also meets `s`, hence meets `frontier s`. In a proper
-pseudometric space, if `sᶜ` is nonempty, some `y ∈ frontier s` therefore satisfies
-`dist x y = infDist x sᶜ` (`Metric.exists_mem_frontier_dist_eq_infDist_compl`).
+distance in every pseudometric space (`Metric.infDist_frontier_eq_infDist_compl`). The inequality
+`infEDist x sᶜ ≤ infEDist x (frontier s)` follows from `frontier s ⊆ closure sᶜ` without any
+assumption on the balls. For the reverse inequality, a preconnected ball about `x` that contains
+a point of `sᶜ` also meets `s`, hence meets `frontier s`. In a proper pseudometric space, if
+`sᶜ` is nonempty, some `y ∈ frontier s` therefore satisfies `dist x y = infDist x sᶜ`
+(`Metric.exists_mem_frontier_dist_eq_infDist_compl`).
 
 The assumption on balls holds in real normed spaces (`Metric.isPreconnected_eball`) and, more
 generally, in length spaces (`TauCeti.IsLengthSpace.isPreconnected_eball`), such as Riemannian
