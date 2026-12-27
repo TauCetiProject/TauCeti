@@ -12,7 +12,7 @@ import TauCeti.RingTheory.PowerSeries.CoeffProd
 import TauCeti.Combinatorics.Tree.Plane.Enumeration
 import TauCeti.Data.List.Finite
 import Mathlib.Data.Fintype.Fin
-import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Combinatorics.Enumerative.StarsAndBars
 
 /-!
 # Counting plane trees by vertices and leaves
@@ -22,6 +22,8 @@ its outdegree lies in `S`, zero otherwise. The coefficient of `Xⁿ` in `sTreeSe
 records the distribution of the number of leaves among plane `S`-trees of size `n`.
 
 * `coeff_coeff_sTreeSeries` extracts the count for a given pair of sizes.
+* `map_sTreeSeries` changes the coefficient semiring and `sTreeSeries_insert_zero` removes
+  a redundant zero from the allowed degrees.
 * `sTreeSeries_eq` and `eq_sTreeSeries` characterize the series by the root decomposition
   `u = X (t + P(u))`, where `P` is `degreeSeries` for the positive elements of `S`.
 * `mul_card_sTrees` counts these trees by words with a prescribed number of zeros.
@@ -63,6 +65,18 @@ theorem coeff_sTreeSeries (n : ℕ) :
       hm (mem_Icc_of_sTrees_nonempty h).2
     simp [Polynomial.coeff_X_pow, Finset.mem_range, hm, he]
 
+variable {R} in
+/-- Changing the coefficient semiring preserves the tree series. -/
+@[simp] theorem map_sTreeSeries {R' : Type*} [Semiring R'] (g : R →+* R') (S : Set ℕ) :
+    PowerSeries.map (Polynomial.mapRingHom g) (sTreeSeries R S) = sTreeSeries R' S := by
+  ext n m
+  simp [Polynomial.coeff_map]
+
+/-- Leaves are always allowed, so inserting zero does not change the series. -/
+@[simp↓] theorem sTreeSeries_insert_zero : sTreeSeries R (insert 0 S) = sTreeSeries R S := by
+  ext n m
+  simp
+
 @[simp] theorem constantCoeff_sTreeSeries : constantCoeff (sTreeSeries R S) = 0 := by
   rw [← coeff_zero_eq_constantCoeff_apply]
   ext m
@@ -74,7 +88,7 @@ theorem coeff_sTreeSeries (n : ℕ) :
 
 -- Each admissible word contributes one monomial, with exponent the number of zeros.
 open scoped Classical in
-private theorem prod_map_leafWeight (w : List ℕ) :
+private theorem prod_map_coeff_C_X_add_degreeSeries (w : List ℕ) :
     (w.map fun d ↦ coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod =
       if ∀ d ∈ w, d = 0 ∨ d ∈ S then Polynomial.X ^ w.count 0 else 0 := by
   induction w with
@@ -87,8 +101,8 @@ private theorem prod_map_leafWeight (w : List ℕ) :
     · by_cases hs : d ∈ S <;> simp [hd, hs, coeff_C]
 
 -- The same coefficient extraction applies to the degrees of trees and to unrestricted words.
-private theorem coeff_leafWeight_sum {α : Type*} (A : Set α) (hA : A.Finite)
-    (w : α → List ℕ) (m : ℕ) :
+private theorem coeff_finsum_mem_prod_map_C_X_add_degreeSeries {α : Type*}
+    (A : Set α) (hA : A.Finite) (w : α → List ℕ) (m : ℕ) :
     (∑ᶠ a ∈ A, ((w a).map fun d ↦
       coeff d (C Polynomial.X + degreeSeries R[X] (S \ {0}))).prod).coeff m =
       (Nat.card {a // a ∈ A ∧ (∀ d ∈ w a, d = 0 ∨ d ∈ S) ∧ (w a).count 0 = m} : R) := by
@@ -100,7 +114,7 @@ private theorem coeff_leafWeight_sum {α : Type*} (A : Set α) (hA : A.Finite)
   rw [← Set.coe_ofPred, Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfin, hf,
     ← Finset.sum_boole]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
-  rw [prod_map_leafWeight]
+  rw [prod_map_coeff_C_X_add_degreeSeries]
   split
   · rename_i ha
     simp only [Polynomial.coeff_X_pow, @eq_comm ℕ m, and_iff_right ha]
@@ -113,19 +127,20 @@ section Equation
 
 variable (A : Type*) [CommRing A] (S : Set ℕ)
 
-/-- Marking leaves by `t` replaces the constant term of the degree series by `t`. -/
+/-- The generating series of plane `S`-trees is the Lagrange solution for the weight
+`φ(X) = t + ∑_{j ∈ S, j ≥ 1} Xʲ`. -/
 theorem sTreeSeries_eq_lagrangeSolution :
     sTreeSeries A S = lagrangeSolution (C Polynomial.X + degreeSeries A[X] (S \ {0})) := by
   ext n m
   have hfin : {t : PlaneTree Unit | t.size = n}.Finite :=
     Set.finite_coe_iff.mp (finite_size_eq n)
   rw [coeff_coeff_sTreeSeries, coeff_lagrangeSolution_eq_finsum,
-    coeff_leafWeight_sum A S _ hfin degrees]
+    coeff_finsum_mem_prod_map_C_X_add_degreeSeries A S _ hfin degrees]
   exact congrArg Nat.cast (Nat.card_congr (Equiv.subtypeEquivRight fun t ↦ by
     simp only [mem_sTrees_iff, isSTree_iff, leafCount_def, Set.mem_ofPred_eq, and_left_comm]))
 
-/-- An `S`-tree is a leaf or an ordered list of subtrees of positive length in `S`
-attached to a new root. -/
+/-- The generating series `u` of plane `S`-trees satisfies `u = X (t + P(u))`,
+where `P(X) = ∑_{j ∈ S, j ≥ 1} Xʲ`. -/
 theorem sTreeSeries_eq :
     sTreeSeries A S = X * (C Polynomial.X +
       (degreeSeries A[X] (S \ {0})).subst (sTreeSeries A S)) := by
@@ -150,26 +165,26 @@ variable (R : Type*) [Semiring R] (S : Set ℕ)
 
 /-- The coefficient of `tᵐ Xᵏ` in the `n`-th power of the root weight counts words
 of length `n` and sum `k` with exactly `m` zeros and all nonzero letters in `S`. -/
-theorem coeff_coeff_pow_leafWeight (n k m : ℕ) :
+theorem coeff_coeff_pow_C_X_add_degreeSeries (n k m : ℕ) :
     (coeff k ((C Polynomial.X + degreeSeries R[X] (S \ {0})) ^ n)).coeff m =
       (Nat.card {w : Fin n → ℕ // (∀ i, w i = 0 ∨ w i ∈ S) ∧
         (Finset.univ.filter fun i ↦ w i = 0).card = m ∧ ∑ i, w i = k} : R) := by
   have hfin : {w : List ℕ | w.length = n ∧ w.sum = k}.Finite :=
     (finite_setOf_length_eq_and_sum_le n k).subset fun _ hw ↦ ⟨hw.1, hw.2.le⟩
-  rw [coeff_pow_eq_finsum_prod_map, coeff_leafWeight_sum R S _ hfin (fun w ↦ w)]
-  rw [← Set.coe_ofPred, ← Set.coe_ofPred]
-  refine congrArg Nat.cast (Nat.card_congr (Set.BijOn.equiv List.ofFn ?_).symm)
-  refine ⟨?_, List.ofFn_injective.injOn, ?_⟩
-  · rintro w ⟨hw, hm, hk⟩
-    exact ⟨⟨List.length_ofFn, List.sum_ofFn.trans hk⟩, fun d hd ↦ by
-      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hd
-      exact hw i, (List.count_ofFn w 0).trans hm⟩
-  · rintro w ⟨⟨rfl, hk⟩, hw, hm⟩
-    refine ⟨w.get, ⟨fun i ↦ hw _ (List.get_mem w i), ?_, ?_⟩, List.ofFn_get w⟩
-    · rw [← List.count_ofFn, List.ofFn_get]
-      exact hm
-    · rw [← List.sum_ofFn, List.ofFn_get]
-      exact hk
+  rw [coeff_pow_eq_finsum_prod_map,
+    coeff_finsum_mem_prod_map_C_X_add_degreeSeries R S _ hfin (fun w ↦ w)]
+  let words := Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun w : List ℕ ↦ w.length = n ∧ w.sum = k)
+    (fun w ↦ (∀ d ∈ w, d = 0 ∨ d ∈ S) ∧ w.count 0 = m)
+  let funcs := Equiv.subtypeSubtypeEquivSubtypeInter
+    (fun f : Fin n → ℕ ↦ ∑ i, f i = k)
+    (fun f ↦ (∀ i, f i = 0 ∨ f i ∈ S) ∧ (Finset.univ.filter fun i ↦ f i = 0).card = m)
+  refine congrArg Nat.cast (Nat.card_congr (words.symm.trans
+    ((Equiv.subtypeEquiv (List.lengthSumEquivFinSum n k).symm ?_).symm.trans
+      (funcs.trans (Equiv.subtypeEquivRight fun f ↦ ?_)))))
+  · intro f
+    simp only [List.lengthSumEquivFinSum_symm_apply, List.forall_mem_ofFn_iff, List.count_ofFn]
+  · simp only [and_assoc, and_comm]
 
 /-- The number of plane `S`-trees with `n` vertices and `m` leaves, multiplied by `n`,
 is the number of degree words of length `n` with sum plus one equal to `n`,
@@ -187,15 +202,16 @@ theorem mul_card_sTrees (n m : ℕ) :
     rw [pow_one, Nat.cast_one, one_mul, ← sTreeSeries_eq_lagrangeSolution] at h
     have hc := congrArg (fun p : ℤ[X] ↦ p.coeff m) h
     simp only [Polynomial.coeff_natCast_mul, coeff_coeff_sTreeSeries, Nat.succ_sub_one,
-      coeff_coeff_pow_leafWeight] at hc
+      coeff_coeff_pow_C_X_add_degreeSeries] at hc
     simp only [Nat.succ.injEq]
     exact_mod_cast hc
 
-/-- Lagrange inversion counting both vertices and leaves, valid in every semiring. -/
+/-- For `n ≥ 1`, the coefficient of `tᵐ Xⁿ⁻¹` in `(t + ∑_{j ∈ S, j ≥ 1} Xʲ)ⁿ` is `n` times
+the number of plane `S`-trees with `n` vertices and `m` leaves, over any semiring. -/
 theorem natCast_mul_card_sTrees {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     (n : R) * Nat.card (sTrees S n m) =
       (coeff (n - 1) ((C Polynomial.X + degreeSeries R[X] (S \ {0})) ^ n)).coeff m := by
-  rw [coeff_coeff_pow_leafWeight, ← Nat.cast_mul, mul_card_sTrees]
+  rw [coeff_coeff_pow_C_X_add_degreeSeries, ← Nat.cast_mul, mul_card_sTrees]
   simp only [eq_tsub_iff_add_eq_of_le hn]
 
 end TauCeti.PlaneTree
