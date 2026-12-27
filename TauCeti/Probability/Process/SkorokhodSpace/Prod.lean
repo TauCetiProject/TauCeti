@@ -23,10 +23,11 @@ aligned with those of a limit by different time changes, whereas the path itself
 The pair `prodMk x y` is a J1-continuous function of `x` and `y` at `(x, y)` exactly when `x` and
 `y` have no common jump time, that is, are never discontinuous at the same time
 (`TauCeti.Cadlag.continuousAt_prodMk_iff`). The same criterion holds for the pointwise sum of two
-paths, for instance real ones (`TauCeti.Cadlag.continuousAt_ofFun_add_iff`). So addition of real
-càdlàg paths is not continuous: if `x i → x` and `y i → y`, but the paths `x i` and `y i` jump at
-slightly different times near a common jump time of `x` and `y`, the sums make two jumps there,
-where the sum of the limits makes at most one.
+paths in an extended metric space with a continuous cancellative addition, for instance real paths
+(`TauCeti.Cadlag.continuousAt_ofFun_add_iff`). So addition of real càdlàg paths is not continuous:
+if `x i → x` and `y i → y`, but the paths `x i` and `y i` jump at slightly different times near a
+common jump time of `x` and `y`, the sums make two jumps there, where the sum of the limits makes at
+most one.
 
 ## Main declarations
 

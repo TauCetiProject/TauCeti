@@ -25,7 +25,8 @@ times are equal (`Dense.cadlag_eq`).
 
 `TauCeti.Cadlag.ofFun` turns an arbitrary function into a path, returning the function itself when
 it is càdlàg and the constant path at its initial value otherwise. It returns the pointwise products
-and sums of paths unchanged (`TauCeti.Cadlag.coe_ofFun_mul`, `TauCeti.Cadlag.coe_ofFun_add`).
+and sums of paths unchanged when multiplication or addition, respectively, is continuous
+(`TauCeti.Cadlag.coe_ofFun_mul`, `TauCeti.Cadlag.coe_ofFun_add`).
 
 `TauCeti.Cadlag.prodMk x y` is the path `t ↦ (x t, y t)` in the product of the state spaces.
 
@@ -168,8 +169,10 @@ theorem ofFun_of_not_isCadlag (hf : ¬IsCadlag f) : ofFun f = const (f 0) := by
   · rw [coe_ofFun hf]
   · rw [ofFun_of_not_isCadlag hf, const_apply]
 
-/-- The underlying function of the pointwise product of two paths. -/
-@[to_additive (attr := simp) /-- The underlying function of the pointwise sum of two paths. -/]
+/-- The underlying function of the pointwise product of two paths, for a continuous
+multiplication. -/
+@[to_additive (attr := simp) /-- The underlying function of the pointwise sum of two paths, for a
+continuous addition. -/]
 theorem coe_ofFun_mul {M : Type*} [TopologicalSpace M] [Mul M] [ContinuousMul M] (x y : Cadlag M) :
     ⇑(ofFun (⇑x * ⇑y)) = ⇑x * ⇑y :=
   coe_ofFun (x.isCadlag.mul y.isCadlag)
