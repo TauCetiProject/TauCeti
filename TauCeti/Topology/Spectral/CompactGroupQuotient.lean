@@ -25,7 +25,7 @@ of `G` need not be continuous.
 
 The main point is that the action stays jointly continuous for the constructible topology of `X`,
 because for every compact open `U ⊆ X` the set `g⁻¹ • U` is locally constant in `g`
-(`TauCeti.MulAction.isLocallyConstant_preimage_smul_of_compactSpace`).
+(`IsOpen.isLocallyConstant_preimage_smul_of_compactSpace`).
 
 When `X` is spectral, the constructible topology is compact and Hausdorff, so the orbit relation is
 pro-constructible. The locally spectral case follows, since every compact open set lies in a
@@ -98,7 +98,7 @@ theorem continuous_smul_withConstructibleTopology [ContinuousInv G] :
     Continuous fun p : G × WithConstructibleTopology X ↦
       (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
   continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    MulAction.isLocallyConstant_preimage_smul
+    IsOpen.isLocallyConstant_preimage_smul
 
 variable [CompactSpace G]
 
@@ -109,7 +109,7 @@ theorem continuous_smul_withConstructibleTopology_of_compactSpace :
     Continuous fun p : G × WithConstructibleTopology X ↦
       (WithTopology.toTopology _ (p.1 • p.2.ofTopology) : WithConstructibleTopology X) :=
   continuous_smul_withConstructibleTopology_of_isLocallyConstant fun _ ↦
-    MulAction.isLocallyConstant_preimage_smul_of_compactSpace
+    IsOpen.isLocallyConstant_preimage_smul_of_compactSpace
 
 section SpectralSpace
 
