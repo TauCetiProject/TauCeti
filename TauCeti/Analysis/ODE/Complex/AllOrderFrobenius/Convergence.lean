@@ -360,7 +360,7 @@ theorem frobeniusEquationCoeff_normalized_eq_zero_of_isNonresonantIndicialExpone
 uniquely the Frobenius recurrence. No convergence or analytic coefficient functions are required. -/
 theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
     {s : ℕ} {u : Fin s → ℕ → ℂ} {α : ℂ} {c : ℕ → ℂ}
-    (hα : IsNonresonantIndicialExponent s u α) (hc₀ : c 0 = 1)
+    (hshift : ∀ n : ℕ, 0 < n → eulerIndicial s u (α + n) ≠ 0) (hc₀ : c 0 = 1)
     (hc : ∀ n, frobeniusEquationCoeff s u α c n = 0) :
     c = normalizedFrobeniusCoeff s u α := by
   funext n
@@ -369,7 +369,7 @@ theorem eq_normalizedFrobeniusCoeff_of_frobeniusEquationCoeff_eq_zero
       cases n with
       | zero => simpa only [normalizedFrobeniusCoeff_zero] using hc₀
       | succ n =>
-          have hI := hα.shift_ne_zero (Nat.succ_pos n)
+          have hI := hshift (n + 1) (Nat.succ_pos n)
           have heq := hc (n + 1)
           rw [frobeniusEquationCoeff_apply] at heq
           have hsum : (∑ k : Fin (n + 1), ∑ j : Fin s,
