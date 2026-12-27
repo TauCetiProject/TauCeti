@@ -88,10 +88,7 @@ instance [LieRinehartRing A L] : LieRinehartRing A ρ.SemiDirectSum where
   leibniz_mul_right' _ _ _ := by simp
   leibniz_smul_right' z w a := by
     ext
-    · simp only [LieAlgebra.SemiDirectSum.lie_eq_mk, LieAlgebra.SemiDirectSum.add_eq_mk, smul_left,
-        smul_right, lie_apply, AbelianLieAlgebra.lie_eq_zero, toLieDerivation_apply, zero_add,
-        AbelianLieAlgebra.equiv_smul, toLieHom_apply_smul, toLieHom_smul, LinearMap.smul_apply,
-        map_add, AbelianLieAlgebra.equiv_symm_smul, LinearEquiv.symm_apply_apply, smul_sub]
+    · simp [smul_sub]
       abel
     · simp
 

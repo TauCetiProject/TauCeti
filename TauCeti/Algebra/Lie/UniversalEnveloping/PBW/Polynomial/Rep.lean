@@ -64,20 +64,10 @@ namespace Module.Basis
 
 variable {R : Type u} {L : Type v} {ι : Type w} [CommRing R] [LieRing L]
 
-/-- The zero action of a Lie ring on `R`. With it a Lie algebra over `R` is a Lie–Rinehart algebra
-over `R` with zero anchor. -/
-private abbrev trivialLieRingModule : LieRingModule L R where
-  bracket _ _ := 0
-  add_lie _ _ _ := (add_zero 0).symm
-  lie_add _ _ _ := (add_zero 0).symm
-  leibniz_lie _ _ _ := (add_zero 0).symm
-
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-attribute [local instance] trivialLieRingModule
-
-private instance : LieModule.IsTrivial L R where
-  trivial _ _ := rfl
+-- With the zero action on `R`, a Lie algebra over `R` is a Lie–Rinehart algebra over `R`.
+attribute [local instance] LieRingModule.trivial
 
 variable [LieAlgebra R L] [LinearOrder ι] (b : Basis ι R L)
 

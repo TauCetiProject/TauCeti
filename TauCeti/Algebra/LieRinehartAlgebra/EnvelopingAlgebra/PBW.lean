@@ -23,9 +23,9 @@ that the canonical map of `A`-algebras
 from the symmetric algebra to the associated graded algebra of the enveloping algebra is an
 isomorphism. For `A = R` with zero anchor, `V(A, L)` is the universal enveloping algebra of a Lie
 algebra (`TauCeti.LieRinehartAlgebra.EnvelopingAlgebra.universalEnvelopingAlgebraEquiv`); the
-theorem applies to it through the instance `LieModule.IsTrivial.lieRinehartAlgebra` of
-`TauCeti.Algebra.LieRinehartAlgebra.Trivial`. It applies to `L = Derivation R A A` when that module
-is projective over `A`.
+theorem applies to it through the zero action `LieRingModule.trivial` and the instance
+`LieModule.IsTrivial.lieRinehartAlgebra` of `TauCeti.Algebra.LieRinehartAlgebra.Trivial`. It applies
+to `L = Derivation R A A` when that module is projective over `A`.
 
 ## The argument
 
@@ -181,25 +181,20 @@ private theorem pbwAssociatedGradedMap_injective_of_basis :
     simp only [hv', ← map_sum, sum_homogeneousComponent]
     simpa [hP] using hs
   -- Symbols of distinct degrees are independent.
-  have hsymbol (n : ℕ) (hn : n ∈ Finset.range (P.totalDegree + 1)) : symbol R A L n (v n) = 0 := by
-    have hind := (laurentCoeffSubalgebra.iSupIndep_gradedPiece (one_mem_filtration_one R A L)).comp
-      (Nat.cast_injective (R := ℤ))
-    refine (AssociatedGraded.equivRees R A L).injective ?_
-    rw [map_zero]
-    exact (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1 hind _
-      (fun n ↦ AssociatedGraded.equivRees R A L (symbol R A L n (v n)))
-      (fun n _ ↦ (laurentCoeffSubalgebra.mem_gradedPiece_iff _).2 ⟨v n, by simp⟩)
-      (by rw [← map_sum, hsum, map_zero]) n hn
+  have hsymbol : ∀ n ∈ Finset.range (P.totalDegree + 1), symbol R A L n (v n) = 0 :=
+    (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).1
+      ((isInternal_gradedPiece R A L).submodule_iSupIndep.comp (Nat.cast_injective (R := ℤ))) _ _
+      (fun n _ ↦ symbol_mem_gradedPiece n (v n)) hsum
   have hzero (n : ℕ) (hn : n ∈ Finset.range (P.totalDegree + 1)) :
       homogeneousComponent n P = 0 := by
     have h := eval_mem b ((symbol_eq_zero_iff _).1 (hsymbol n hn))
-    rw [hv, mem_totalDegreeLE] at h
-    refine MvPolynomial.ext _ _ fun σ ↦ ?_
-    by_contra hσ
-    have h1 := h σ (mem_support_iff.2 hσ)
-    have h2 : σ.degree = n :=
-      not_imp_comm.1 (homogeneousComponent_isHomogeneous n P).coeff_eq_zero hσ
-    omega
+    rw [hv] at h
+    obtain _ | n := n
+    · rwa [totalDegreeLE_eq_bot (by simp), Submodule.mem_bot] at h
+    · rw [Nat.cast_succ, add_sub_cancel_right, mem_totalDegreeLE_natCast] at h
+      by_contra h0
+      have := (homogeneousComponent_isHomogeneous (n + 1) P).totalDegree h0
+      omega
   have : P = 0 := by rw [← sum_homogeneousComponent P, Finset.sum_eq_zero hzero]
   simpa [hP] using this
 
@@ -234,7 +229,7 @@ theorem pbwAssociatedGradedMap_injective : Function.Injective (pbwAssociatedGrad
       RingHom.id_apply]
   have hnat : AssociatedGraded.map ρ.inr ∘ pbwAssociatedGradedMap R A L =
       pbwAssociatedGradedMap R A ρ.SemiDirectSum ∘ SymmetricAlgebra.mapₛₗ ρ.inr.toLinearMap' :=
-    funext (map_pbwAssociatedGradedMap ρ.inr)
+    funext (AssociatedGraded.map_pbwAssociatedGradedMap ρ.inr)
   exact .of_comp (f := AssociatedGraded.map ρ.inr) (hnat ▸ hfree.comp hretract.injective)
 
 /-- **The Poincaré--Birkhoff--Witt theorem of Rinehart.** For a Lie–Rinehart algebra `(A, L)` whose
