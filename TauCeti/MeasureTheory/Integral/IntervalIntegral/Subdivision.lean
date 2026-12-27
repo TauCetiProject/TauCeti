@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # Integrated inequalities from inequalities on subintervals
@@ -20,8 +21,6 @@ over fine subdivisions of `[a, b]`.
   `f a ≤ f b + ∫_a^b A w`. The coefficient `A t` is the value of `A` at the right end. On a
   subinterval `[s, t]` the error is at most `(A t - A s) ∫_s^t |w|`, and the sum of these errors
   over a subdivision tends to `0` with the mesh.
-* `MonotoneOn.intervalIntegrable_mul`: the product of a monotone function and an interval integrable
-  function is interval integrable.
 -/
 
 public section
@@ -46,19 +45,6 @@ private theorem le_of_forall_sub_le {g : ℝ → ℝ} {a b d : ℝ} (hab : a ≤
   obtain ⟨n, hn⟩ := exists_nat_ge ((b - a) / d)
   have hn' : b ≤ a + n * d := by linarith [(div_le_iff₀ hd).1 hn]
   simpa [min_eq_left hab, min_eq_right hn'] using hmono n.zero_le
-
-/-- The product of a function monotone on `[a, b]` and an interval integrable function is interval
-integrable. -/
-theorem _root_.MonotoneOn.intervalIntegrable_mul {A w : ℝ → ℝ} {a b : ℝ} {μ : Measure ℝ}
-    (hA : MonotoneOn A (uIcc a b)) (hw : IntervalIntegrable w μ a b) :
-    IntervalIntegrable (fun u ↦ A u * w u) μ a b := by
-  rw [intervalIntegrable_iff] at hw ⊢
-  refine hw.bdd_mul (c := max |A (min a b)| |A (max a b)|)
-    (aemeasurable_restrict_of_monotoneOn measurableSet_uIoc
-      (hA.mono uIoc_subset_uIcc)).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_uIoc] with u hu
-  have hu' := uIoc_subset_uIcc hu
-  exact abs_le_max_abs_abs (hA ⟨le_rfl, min_le_max⟩ hu' hu'.1) (hA hu' ⟨min_le_max, le_rfl⟩ hu'.2)
 
 /-- If `A` is monotone on `[s, t]`, then `A t ∫_s^t w` exceeds `∫_s^t A w` by at most
 `(A t - A s) ∫_s^t |w|`. -/

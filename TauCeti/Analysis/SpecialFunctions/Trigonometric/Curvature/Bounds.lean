@@ -134,7 +134,8 @@ linear-profile expression exactly when curvature or radius vanishes. -/
     · exact (curvatureCotangent_lt_inv_sub_mul_div_three hklt hrpos).ne heq
   · rintro (rfl | rfl) <;> simp
 
-/-- For nonnegative curvature the product of the radius and the model cotangent is at most one. -/
+/-- For nonnegative curvature `κ` and `0 ≤ r`, with `r < π / √κ` when `κ > 0`, the product of the
+radius `r` and the model cotangent is at most one. -/
 theorem mul_curvatureCotangent_le_one {κ r : ℝ} (hκ : 0 ≤ κ) (hr : 0 ≤ r)
     (hmodel : 0 < κ → r < π / √κ) : r * curvatureCotangent κ r ≤ 1 := by
   rcases hr.eq_or_lt with rfl | hr

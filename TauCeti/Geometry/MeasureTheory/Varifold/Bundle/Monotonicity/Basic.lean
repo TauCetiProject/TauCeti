@@ -12,10 +12,12 @@ public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.FirstVariation.Mass
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Analysis.ODE.Gronwall.Integrable
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Distance.Extended
 import TauCeti.Geometry.MeasureTheory.Varifold.Bundle.Monotonicity.Divergence
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Subdivision
 
 /-!
@@ -56,7 +58,7 @@ Grönwall's inequality.
 ## Main results
 
 * `TauCeti.grassmannBundle.monotonicity_inequality`: the integral inequality, in `[0, ∞]`, and
-  `TauCeti.grassmannBundle.inv_pow_mul_weight_real_ball_le`, the same between real numbers.
+  `TauCeti.grassmannBundle.inv_pow_mul_weight_real_eball_le`, the same between real numbers.
 * `TauCeti.grassmannBundle.monotoneOn_exp_mul_densityRatio`: the monotonicity of
   `e^{(Λ + k √κ) ρ} ‖V‖(B_ρ(x)) / (ω_k ρᵏ)`.
 * `TauCeti.grassmannBundle.IsStationary.monotoneOn_exp_mul_densityRatio` and
@@ -82,26 +84,6 @@ open scoped ContDiff ENNReal InnerProductSpace NNReal Real Topology
 namespace TauCeti.grassmannBundle
 
 /-! ### The radial profile -/
-
-/-- `k ∫_c^d t⁻ᵏ⁻¹ dt = c⁻ᵏ - d⁻ᵏ`. -/
-private theorem mul_integral_inv_pow_succ (k : ℕ) {c d : ℝ} (hc : 0 < c) (hcd : c ≤ d) :
-    k * ∫ t in c..d, (t ^ (k + 1))⁻¹ = (c ^ k)⁻¹ - (d ^ k)⁻¹ := by
-  have hpos {t : ℝ} (ht : t ∈ uIcc c d) : 0 < t :=
-    hc.trans_le (by rw [uIcc_of_le hcd] at ht; exact ht.1)
-  have hderiv (t : ℝ) (ht : t ∈ uIcc c d) :
-      HasDerivAt (fun t : ℝ ↦ -(t ^ k)⁻¹) (k * (t ^ (k + 1))⁻¹) t := by
-    have ht0 := (hpos ht).ne'
-    convert ((hasDerivAt_pow k t).inv (pow_ne_zero k ht0)).neg using 1
-    rcases k with _ | k
-    · simp
-    · simp only [Nat.add_sub_cancel]
-      field_simp
-      ring
-  have hcont : ContinuousOn (fun t : ℝ ↦ k * (t ^ (k + 1))⁻¹) (uIcc c d) :=
-    continuousOn_const.mul ((continuousOn_pow _).inv₀ fun t ht ↦ pow_ne_zero _ (hpos ht).ne')
-  rw [← intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hcont.intervalIntegrable]
-  ring
 
 /-- A continuous approximation `g` of `t⁻ᵏ⁻¹ 1_{[a, b]}`, equal to `t⁻ᵏ⁻¹` on a slightly smaller
 interval `[a₁, b₁]` and zero outside `[a, c]`, where `c < b`. -/
@@ -213,7 +195,7 @@ private theorem profile_mul_le (ha : 0 < a) (hac : a ≤ c) (hcb : c ≤ b) (hg 
 private theorem sub_le_mul_profile (hs : 0 < s) (hrs : r ≤ s) (hsb : s ≤ b) (hbc : b ≤ c)
     (hg : Continuous g) (hg0 : ∀ t, 0 ≤ g t) (hg1 : ∀ t ∈ Icc s b, g t = (t ^ (k + 1))⁻¹) :
     (s ^ k)⁻¹ - (b ^ k)⁻¹ ≤ k * profile g c r := by
-  rw [← mul_integral_inv_pow_succ k hs hsb]
+  rw [← mul_integral_inv_pow_succ k (by rw [uIcc_of_le hsb]; exact fun h ↦ hs.not_ge h.1)]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg k)
   calc ∫ t in s..b, (t ^ (k + 1))⁻¹ = ∫ t in s..b, g t :=
         intervalIntegral.integral_congr fun t ht ↦
@@ -379,8 +361,9 @@ private theorem mul_deriv_le_mvfderiv_profile (hψ : ContDiff ℝ 1 ψ) (hψ' : 
     rw [h0, map_zero, map_zero, edist_self, ENNReal.toReal_zero, zero_mul]
   have hd := (h.contMDiffAt_toReal_edist hU hq hne).mdifferentiableAt (by simp)
   have h2 : mgradient I (fun y ↦ (edist x y).toReal ^ 2) q =
-      deriv (fun t : ℝ ↦ t ^ 2) (edist x q).toReal • mgradient I (fun y ↦ (edist x y).toReal) q :=
-    mgradient_comp_deriv (differentiableAt_pow 2) hd
+      (2 * (edist x q).toReal) • mgradient I (fun y ↦ (edist x y).toReal) q :=
+    mgradient_comp_hasDerivAt (g := fun t : ℝ ↦ t ^ 2)
+      (by simpa using hasDerivAt_pow 2 (edist x q).toReal) hd
   have h1 : mgradient I (fun y ↦ ψ (edist x y).toReal / 2) q =
       (deriv ψ (edist x q).toReal / 2) • mgradient I (fun y ↦ (edist x y).toReal) q :=
     mgradient_comp_hasDerivAt (g := fun t ↦ ψ t / 2)
@@ -398,7 +381,7 @@ private theorem mul_deriv_le_mvfderiv_profile (hψ : ContDiff ℝ 1 ψ) (hψ' : 
   calc (edist x q).toReal * deriv ψ (edist x q).toReal
       ≤ (edist x q).toReal * deriv ψ (edist x q).toReal * ⟪u, P u⟫_ℝ := by
         simpa using mul_le_mul_of_nonpos_left hPu hle
-    _ = _ := by simp; ring
+    _ = deriv ψ (edist x q).toReal / 2 * (2 * (edist x q).toReal * ⟪u, P u⟫_ℝ) := by ring
 
 variable (hK : ∀ q ∈ eball x (.ofReal ρ₀), q ≠ x → ∀ a : TangentSpace I q,
     LinearIndependent ℝ ![a, mgradient I (fun y ↦ (edist x y).toReal) q] →
@@ -472,7 +455,7 @@ variable [MeasurableSpace M] [BorelSpace M]
   {V : Measure (grassmannBundle E (TangentSpace I : M → Type _) k)}
 
 /-- The inequality on one interval, up to `η ‖V‖(B_b)`. -/
-private theorem inv_pow_mul_weight_real_ball_le_add_mul_add [IsFiniteMeasureOnCompacts V] {η : ℝ}
+private theorem inv_pow_mul_weight_real_eball_le_add_mul_add [IsFiniteMeasureOnCompacts V] {η : ℝ}
     (hη : 0 < η) (ha : 0 < a) (hab : a < b) (hb : b ≤ ρ₀) (hm : weight V (eball x (.ofReal b)) ≠ ⊤)
     (hδ : firstVariationMass I V (eball x (.ofReal b)) ≠ ⊤) :
     (a ^ k)⁻¹ * (weight V).real (eball x (.ofReal a)) ≤
@@ -516,7 +499,7 @@ private theorem inv_pow_mul_weight_real_ball_le_add_mul_add [IsFiniteMeasureOnCo
 
 /-- **The inequality on one interval.** For `0 < a < b ≤ ρ₀`,
 `a⁻ᵏ ‖V‖(B_a) ≤ b⁻ᵏ ‖V‖(B_b) + (‖δV‖(B_b) + k √κ ‖V‖(B_b)) ∫_a^b t⁻ᵏ dt`. -/
-private theorem inv_pow_mul_weight_real_ball_le_add_mul (ha : 0 < a) (hab : a < b) (hb : b ≤ ρ₀)
+private theorem inv_pow_mul_weight_real_eball_le_add_mul (ha : 0 < a) (hab : a < b) (hb : b ≤ ρ₀)
     (hm : weight V (eball x (.ofReal b)) ≠ ⊤)
     (hδ : firstVariationMass I V (eball x (.ofReal b)) ≠ ⊤) :
     (a ^ k)⁻¹ * (weight V).real (eball x (.ofReal a)) ≤
@@ -546,7 +529,7 @@ private theorem inv_pow_mul_weight_real_ball_le_add_mul (ha : 0 < a) (hab : a < 
         C * (firstVariationMass I V' (eball x (.ofReal b))).toReal)) :=
     (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
   refine (ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun η hη ↦
-    inv_pow_mul_weight_real_ball_le_add_mul_add h hU hK hκρ hη ha hab hb hm hδ)).trans_eq ?_
+    inv_pow_mul_weight_real_eball_le_add_mul_add h hU hK hκρ hη ha hab hb hm hδ)).trans_eq ?_
   ring
 
 /-! ### The monotonicity formula -/
@@ -557,7 +540,7 @@ private theorem inv_pow_mul_weight_real_ball_le_add_mul (ha : 0 < a) (hab : a < 
 first variation, then
 
 `σ⁻ᵏ ‖V‖(B_σ(x)) ≤ ρ⁻ᵏ ‖V‖(B_ρ(x)) + ∫_σ^ρ t⁻ᵏ (‖δV‖(B_t(x)) + k √κ ‖V‖(B_t(x))) dt`. -/
-theorem inv_pow_mul_weight_real_ball_le {σ ρ : ℝ} (hσρ : σ ≤ ρ) (hρ : ρ ≤ ρ₀)
+theorem inv_pow_mul_weight_real_eball_le {σ ρ : ℝ} (hσρ : σ ≤ ρ) (hρ : ρ ≤ ρ₀)
     (hm : weight V (eball x (.ofReal ρ)) ≠ ⊤)
     (hδ : firstVariationMass I V (eball x (.ofReal ρ)) ≠ ⊤) :
     (σ ^ k)⁻¹ * (weight V).real (eball x (.ofReal σ)) ≤
@@ -591,7 +574,7 @@ theorem inv_pow_mul_weight_real_ball_le {σ ρ : ℝ} (hσρ : σ ≤ ρ) (hρ :
       k * √κ * (weight V).real (eball x (.ofReal t))) hσρ (fun s _ t ht hst ↦ ?_)
     (ContinuousOn.intervalIntegrable_of_Icc hσρ
       ((continuousOn_pow k).inv₀ fun t ht ↦ pow_ne_zero k (hσ.trans_le ht.1).ne'))
-    fun s hs t ht hst ↦ inv_pow_mul_weight_real_ball_le_add_mul h hU hK hκρ (hσ.trans_le hs.1) hst
+    fun s hs t ht hst ↦ inv_pow_mul_weight_real_eball_le_add_mul h hU hK hκρ (hσ.trans_le hs.1) hst
       (ht.2.trans hρ) (hw ht.2) (hδ' ht.2)
   have h1 := ENNReal.toReal_mono (hδ' ht.2)
     (firstVariationMass_mono (I := I) (V := V)
@@ -690,7 +673,7 @@ theorem monotonicity_inequality {σ ρ : ℝ} (hσρ : σ ≤ ρ) (hρ : ρ ≤ 
       ENNReal.ofReal (s ^ k)⁻¹ * weight V (eball x (.ofReal ρ)) + J := by
     have hs0 := hσ.trans hs.1
     rw [← ofReal_measureReal (hw hσρ.le), ← ENNReal.ofReal_mul (by positivity)]
-    refine (ENNReal.ofReal_le_ofReal (inv_pow_mul_weight_real_ball_le h hU hK hκρ (V := V) hs.1.le
+    refine (ENNReal.ofReal_le_ofReal (inv_pow_mul_weight_real_eball_le h hU hK hκρ (V := V) hs.1.le
       (hs.2.le.trans hρ) (hw hs.2.le) (hfin s hs))).trans (ENNReal.ofReal_add_le.trans ?_)
     rw [ENNReal.ofReal_mul (by positivity), ofReal_measureReal (hw hs.2.le)]
     gcongr
@@ -710,7 +693,7 @@ section Exponential
 variable {Λ : ℝ≥0}
 
 /-- The monotonicity of the exponentially weighted mass ratio, between real numbers. -/
-private theorem exp_mul_inv_pow_mul_weight_real_ball_le (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ ρ₀)
+private theorem exp_mul_inv_pow_mul_weight_real_eball_le (ha : 0 < a) (hab : a ≤ b) (hb : b ≤ ρ₀)
     (hm : weight V (eball x (.ofReal b)) ≠ ⊤)
     (hδ : ∀ t ∈ Icc a b, firstVariationMass I V (eball x (.ofReal t)) ≤
       Λ * weight V (eball x (.ofReal t))) :
@@ -740,7 +723,7 @@ private theorem exp_mul_inv_pow_mul_weight_real_ball_le (ha : 0 < a) (hab : a �
   have hwmono' : MonotoneOn (fun t ↦ k * √κ * (weight V).real (eball x (.ofReal t))) (Icc a b) :=
     fun s hs t ht hst ↦ mul_le_mul_of_nonneg_left (hwmono hs ht hst) (by positivity)
   have hstep (s : ℝ) (hs : s ∈ Icc a b) : f s ≤ f b + ∫ t in s..b, L * f t := by
-    refine (inv_pow_mul_weight_real_ball_le h hU hK hκρ hs.2 hb hm hδb).trans
+    refine (inv_pow_mul_weight_real_eball_le h hU hK hκρ hs.2 hb hm hδb).trans
       (add_le_add_right (intervalIntegral.integral_mono_on hs.2
         (hint (hδmono.add hwmono') hs) ((hint hwmono hs).const_mul L)
           fun t ht ↦ ?_) _)
@@ -795,7 +778,7 @@ theorem monotoneOn_exp_mul_densityRatio
   rw [heq ha.1 (ne_top_of_le_ne_top hm (measure_mono
     (eball_subset_eball (ENNReal.ofReal_le_ofReal hab)))), heq hb.1 hm]
   exact ENNReal.div_le_div_right (ENNReal.ofReal_le_ofReal
-    (exp_mul_inv_pow_mul_weight_real_ball_le h hU hK hκρ ha.1 hab hb.2.le hm fun t ht ↦
+    (exp_mul_inv_pow_mul_weight_real_eball_le h hU hK hκρ ha.1 hab hb.2.le hm fun t ht ↦
       hδ t ⟨ha.1.trans_le ht.1, ht.2.trans_lt hb.2⟩)) _
 
 /-- **Monotonicity for stationary varifolds.** Under the hypotheses of

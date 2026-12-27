@@ -26,7 +26,9 @@ extended distance. Anchors at finite distance define the same component.
 
 The component is open, and `TauCeti.eballTopOpens x` is the same component as an element of
 `TopologicalSpace.Opens`, the form used for open submanifolds. The canonical instances above are
-also registered on this open-set view.
+also registered on this open-set view. `TauCeti.dist_eballTopOpens` and
+`TauCeti.mem_ball_eballTopOpens` express its distance and its balls by the ambient extended
+distance.
 -/
 
 public section
@@ -94,6 +96,18 @@ with the charts of open submanifolds. -/
 noncomputable instance (priority := low) instMetricSpaceEBallTopOpens [EMetricSpace X] (x : X) :
     MetricSpace (eballTopOpens x) :=
   instMetricSpaceEBallTop x
+
+/-- The distance between two points of the finite-distance component is the real value of their
+extended distance in the ambient space. -/
+theorem dist_eballTopOpens [EMetricSpace X] {x : X} (y z : eballTopOpens x) :
+    dist y z = (edist (y : X) (z : X)).toReal := by
+  rw [dist_edist, Subtype.edist_eq]
+
+/-- A ball of the finite-distance component consists of the points of the component in the ambient
+ball with the same centre and radius. -/
+theorem mem_ball_eballTopOpens [EMetricSpace X] {x : X} {y z : eballTopOpens x} {r : ℝ} :
+    y ∈ Metric.ball z r ↔ (y : X) ∈ Metric.eball (z : X) (ENNReal.ofReal r) := by
+  rw [← Metric.eball_ofReal, Metric.mem_eball, Metric.mem_eball, Subtype.edist_eq]
 
 /-- The open-set view of a finite-distance component of a complete space is complete. -/
 instance instCompleteSpaceEBallTopOpens [PseudoEMetricSpace X] [CompleteSpace X] (x : X) :
