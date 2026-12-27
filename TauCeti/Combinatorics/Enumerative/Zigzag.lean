@@ -21,7 +21,8 @@ The Euler zigzag numbers `E₀, E₁, E₂, … = 1, 1, 1, 2, 5, 16, 61, 272, 13
 are defined by `E₀ = E₁ = 1` and the odd-index recursion
 `E_{n+1} = ∑_{1 ≤ j ≤ n, j odd} (n choose j) E_j E_{n-j}` for `n ≥ 1`. The even-index terms
 `E_{2n}` are the secant numbers and the odd-index terms `E_{2n+1}` the tangent numbers. By André's
-theorem, which is not formalised in this file, `Eₙ` counts the alternating permutations of `n`
+theorem, `TauCeti.card_filter_isAlternating_eq_zigzag` in
+`TauCeti.Combinatorics.Enumerative.Descent.Andre`, `Eₙ` counts the alternating permutations of `n`
 letters.
 
 The classical signed Euler numbers `𝐄ₙ` of DLMF §24.2(ii), with
@@ -50,6 +51,8 @@ Over a commutative `ℚ`-algebra `A`, the exponential generating function `y = �
 * `TauCeti.egf_zigzag_mul_cos`: `y cos X = 1 + sin X`.
 * `TauCeti.two_mul_derivative_egf_zigzag`: `2y′ = y² + 1`.
 * `TauCeti.two_mul_zigzag_succ`: `2E_{n+1} = ∑_{k=0}^n (n choose k) E_k E_{n-k}` for `n ≥ 1`.
+* `TauCeti.zigzag_eq_sum_even`: `E_n = ∑_{k < n, k even} (-1)^⌊(n-1-k)/2⌋ (n choose k) E_k` for
+  `n ≥ 1`.
 * `TauCeti.egf_eulerNumber_mul_exp_add_rescale_neg_one_exp`,
   `TauCeti.egf_eulerNumber_mul_rescale_two_exp_add_one`:
   `∑ 𝐄ₙ Xⁿ/n! = 2/(eˣ + e⁻ˣ) = 2eˣ/(e^{2X} + 1)`.
@@ -303,6 +306,38 @@ theorem two_mul_zigzag_succ {n : ℕ} (hn : n ≠ 0) :
     factorial_mul_coeff_egf, coeff_one, hn, ↓reduceIte, add_zero, Pi.add_apply,
     hurwitzMul_def, nsmul_eq_mul] at h
   exact_mod_cast (two_mul _).trans (h.trans (sum_congr rfl fun _ _ => (mul_assoc _ _ _).symm))
+
+/-- **The zigzag numbers from those of even index**: for `n ≠ 0`,
+`E_n = ∑_{k < n, k even} (-1)^⌊(n-1-k)/2⌋ (n choose k) E_k`. In terms of
+exponential generating functions, `sec X + tan X = 1 + sec X (1 - cos X + sin X)`. -/
+theorem zigzag_eq_sum_even {n : ℕ} (hn : n ≠ 0) :
+    (zigzag n : ℤ) =
+      ∑ k ∈ range n with Even k, (-1 : ℤ) ^ ((n - 1 - k) / 2) * n.choose k * zigzag k := by
+  have hsub : 1 - cos ℚ + sin ℚ = egf fun m => if m = 0 then 0 else (-1) ^ ((m - 1) / 2) := by
+    ext m
+    rw [cos_eq_egf, sin_eq_egf, map_add, map_sub, coeff_egf, coeff_egf, coeff_egf, coeff_one]
+    rcases Nat.even_or_odd' m with ⟨j, rfl | rfl⟩
+    · cases j with
+      | zero => simp
+      | succ j => simp [show (2 * (j + 1) - 1) / 2 = j by omega, pow_succ]
+    · simp [show (2 * j + 1) / 2 = j by omega]
+  have h : egf (fun n => (zigzag n : ℚ)) = 1 +
+      egf (fun n => if Even n then (zigzag n : ℚ) else 0) *
+        egf fun m => if m = 0 then 0 else (-1) ^ ((m - 1) / 2) := by
+    rw [← hsub, ← egf_even_zigzag_add_egf_odd_zigzag]
+    linear_combination (1 - egf fun n => if Odd n then (zigzag n : ℚ) else 0) *
+      egf_even_zigzag_mul_cos (A := ℚ) +
+      (egf fun n => if Even n then (zigzag n : ℚ) else 0) * egf_odd_zigzag_mul_cos (A := ℚ)
+  have h' := congrArg (fun f => (n.factorial : ℚ) * coeff n f) h
+  simp only [egf_mul_egf, map_add, factorial_mul_coeff_egf, coeff_one, hn, ↓reduceIte,
+    mul_zero, zero_add, hurwitzMul_def, sum_range_succ, Nat.sub_self, smul_zero, add_zero] at h'
+  rw [← Int.cast_inj (α := ℚ), Int.cast_natCast, h', sum_filter, Int.cast_sum]
+  refine sum_congr rfl fun k hk => ?_
+  rw [ite_eq_right (Nat.sub_ne_zero_of_lt (mem_range.1 hk)), Nat.sub_right_comm, nsmul_eq_mul]
+  split_ifs
+  · push_cast
+    ring
+  · simp
 
 /-! ### The signed Euler numbers -/
 
