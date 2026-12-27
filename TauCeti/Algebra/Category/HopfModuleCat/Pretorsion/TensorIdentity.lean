@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.HopfModuleCat.Monoidal
 public import TauCeti.Algebra.Category.HopfModuleCat.Pretorsion.Basic
 public import TauCeti.Algebra.Category.HopfModuleCat.RestrictScalars.FullSubcategory
 public import TauCeti.CategoryTheory.Abelian.RightDerived.TensorIdentity

@@ -10,7 +10,6 @@ public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
 public import TauCeti.Algebra.Category.HopfModuleCat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 
 /-!
 # The monoidal category of all bialgebra modules
