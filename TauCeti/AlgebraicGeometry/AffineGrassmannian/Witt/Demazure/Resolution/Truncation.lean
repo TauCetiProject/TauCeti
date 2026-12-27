@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.Truncation
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Perfect.Fibration
+public import TauCeti.RingTheory.Grassmannian.RestrictScalars
 public import TauCeti.RingTheory.Grassmannian.WittVector
+import TauCeti.RingTheory.WittVector.Quotient
 
 /-!
 # Truncating the Demazure resolution
@@ -37,6 +39,10 @@ Grassmannians.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionFiber μ m y`: the Grassmannian functor of the
   lattice of `y`.
 * `TauCeti.AffineGrassmannian.wittDemazureResolutionFiberMap hμ y`: its map to `D_μ`.
+* `TauCeti.AffineGrassmannian.perfectGrassmannian S r M`: the Grassmannian functor of an `S`-module.
+* `TauCeti.AffineGrassmannian.wittDemazureResolutionFiberIso`: the Grassmannian functor of the
+  lattice `Λ` of `y` as that of an `S`-module `M ≅ Λ ⧸ p Λ`.
+* `TauCeti.AffineGrassmannian.wittDemazureResolutionReductionFiberMap`: its map to `D_μ`.
 
 ## Main results
 
@@ -44,6 +50,9 @@ Grassmannians.
   point of the Grassmannian.
 * `TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionFiberMap`: the Grassmannian functor of
   the lattice of `y` is the fibre of the truncation over `y`.
+* `TauCeti.AffineGrassmannian.isFiber_wittDemazureResolutionReductionFiberMap`: so is the
+  Grassmannian functor of `M ≅ Λ ⧸ p Λ`, with chains described by
+  `TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`.
 
 ## References
 
@@ -241,6 +250,86 @@ theorem isFiber_wittDemazureResolutionFiberMap :
       exact (fiberEquiv hμ y T g).property
     · obtain ⟨g, hg⟩ := (fiberEquiv hμ y T).surjective ⟨x, hx⟩
       exact ⟨g, (wittDemazureResolutionFiberMap_app_apply hμ y T g).trans (congrArg Subtype.val hg)⟩
+
+/-! ### The fibre in terms of the reduction of the lattice
+
+The fibre over `y` depends only on the `S`-module `Λ ⧸ p Λ`. If a surjection `ψ : Λ → M` onto an
+`S`-module, semilinear over `W(S) → S`, has kernel `p Λ`, then `M` can be used instead. -/
+
+section Reduction
+
+variable {r : ℕ} (hr : #{j | m < μ j} = r) {M : Type u} [AddCommGroup M] [Module S.obj M]
+  {ψ : y.lattice.toSubmodule →ₛₗ[(WittVector.constantCoeff : WittVector p S.obj →+* S.obj)] M}
+  (hψ : Function.Surjective ψ)
+  (hker : LinearMap.ker ψ = Ideal.span {(p : WittVector p S.obj)} • ⊤)
+
+variable (S r M) in
+/-- The Grassmannian functor of an `S`-module `M`: a perfect `S`-algebra `T` goes to the quotients
+of `T ⊗ M` which are finite projective of rank `r` over `T`. -/
+noncomputable abbrev perfectGrassmannian : PerfectFpAlgCat.{u} p S.obj ⥤ Type u :=
+  (CommAlgCat.isPerfectFpAlgebra.{u} (R := S.obj) p).ι ⋙
+    Grassmannian.functor (R := S.obj) (M := M) r
+
+/-- The Grassmannian functor of the lattice `Λ` of `y` is the Grassmannian functor of the `S`-module
+`M ≅ Λ ⧸ p Λ`. -/
+noncomputable def wittDemazureResolutionFiberIso :
+    wittDemazureResolutionFiber μ m y ≅ perfectGrassmannian S r M :=
+  hr ▸ Functor.isoWhiskerLeft _ (Grassmannian.restrictScalarsFunctorIso
+    (WittVector.constantCoeff_surjective p) hψ (hker.trans (congrArg (· • ⊤)
+      (WittVector.ker_constantCoeff_of_natCast_eq_zero S.property.natCast_eq_zero).symm)) _)
+
+/-- A point `g` of the Grassmannian of `T ⊗ M` corresponds to the preimage of its kernel under
+`T ⊗ Λ → T ⊗ M`. -/
+theorem mem_wittDemazureResolutionFiberIso_inv_iff {T : PerfectFpAlgCat.{u} p S.obj}
+    {g : (perfectGrassmannian S r M).obj T}
+    {z : (CommAlgCat.restrictScalars (WittVector.constantCoeff : 𝕎 S.obj →+* S.obj)).obj T.obj
+      ⊗[𝕎 S.obj] y.lattice.toSubmodule} :
+    z ∈ ((wittDemazureResolutionFiberIso y hr hψ hker).inv.app T g).toSubmodule ↔
+      Grassmannian.restrictScalarsTensorMap ψ T.obj z ∈ g.toSubmodule := by
+  subst hr
+  have h : (wittDemazureResolutionFiberIso y rfl hψ hker).hom.app T
+      ((wittDemazureResolutionFiberIso y rfl hψ hker).inv.app T g) = g := by simp
+  conv_rhs => rw [← h]
+  exact Grassmannian.restrictScalarsTensorMap_mem_iff.symm
+
+/-- **The fibre of the truncation in terms of `M ≅ Λ ⧸ p Λ`, mapped to `D_μ`.** Over a perfect
+`S`-algebra `T`, a quotient of `T ⊗ M` which is finite projective of rank `r = #{j | m < μ j}` goes
+to the base change to `T` of the chain of `y`, extended by the kernel of the composite of
+`W(T) ⊗ Λ → T ⊗ M` with the map to this quotient
+(`TauCeti.AffineGrassmannian.mem_step_wittDemazureResolutionReductionFiberMap_iff`). -/
+noncomputable def wittDemazureResolutionReductionFiberMap :
+    perfectGrassmannian S r M ⟶
+      perfectRestrictScalars (algebraMap k S.obj) ⋙
+        perfectAlgebraWittDemazureResolution p n μ k :=
+  (wittDemazureResolutionFiberIso y hr hψ hker).inv ≫ wittDemazureResolutionFiberMap hμ y
+
+/-- After the index `m`, the chain attached to a point `g` of the Grassmannian of `T ⊗ M` consists
+of the image in `W(T)[1/p]ⁿ` of the preimage of the kernel of `g` under `W(T) ⊗ Λ → T ⊗ M`. -/
+theorem mem_step_wittDemazureResolutionReductionFiberMap_iff {T : PerfectFpAlgCat.{u} p S.obj}
+    {g : (perfectGrassmannian S r M).obj T} {i : ℕ} (hi : m < i)
+    {v : Fin n → Localization.Away (p : 𝕎 T.obj)} :
+    v ∈ DemazureSublattice.step (I := Ideal.span {(p : 𝕎 T.obj)}) (μ := μ)
+        (Λ₀ := standard (𝕎 T.obj) (Localization.Away (p : 𝕎 T.obj)) (Fin n))
+        ((wittDemazureResolutionReductionFiberMap hμ y hr hψ hker).app T g) i ↔
+      ∃ z : (wittVector p S.obj).obj T.obj ⊗[𝕎 S.obj] y.lattice.toSubmodule,
+        Grassmannian.restrictScalarsTensorMap ψ T.obj
+          (((wittVectorConstantCoeff p S.obj).app T.obj).hom.toLinearMap.rTensor _ z) ∈
+            g.toSubmodule ∧
+          (y.lattice.awayNatCastBaseChangeEquiv (B' := 𝕎 T.obj)
+            (WittVector.map (algebraMap S.obj T.obj)) z : Fin n → _) = v := by
+  rw [wittDemazureResolutionReductionFiberMap, NatTrans.comp_app, ConcreteCategory.comp_apply]
+  exact (mem_step_wittDemazureResolutionFiberMap_iff hμ y hi).trans <| exists_congr fun z ↦
+    and_congr_left fun _ ↦ mem_wittDemazureResolutionFiberIso_inv_iff y hr hψ hker
+
+/-- **The fibres of the truncation through the reduction of the lattice.** The Grassmannian functor
+of `M ≅ Λ ⧸ p Λ` is the fibre of the truncation over `y`. -/
+theorem isFiber_wittDemazureResolutionReductionFiberMap :
+    FunctorOfPoints.Perfect.IsFiber (perfectAlgebraWittDemazureResolutionTruncation p n μ m k) y
+      (wittDemazureResolutionReductionFiberMap hμ y hr hψ hker) :=
+  (isFiber_wittDemazureResolutionFiberMap hμ y).iso_comp
+    (wittDemazureResolutionFiberIso y hr hψ hker).symm
+
+end Reduction
 
 end Fiber
 
