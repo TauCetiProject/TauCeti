@@ -54,19 +54,6 @@ variable [IsManifold I ∞ M] [T2Space M] {x y : M} {Ω₁ Ω₂ : Opens E}
 
 local notation "A" => (E [⋀^Fin k]→L[ℝ] ℝ)
 
-/-- The extension of a test supported in `Ω₁` vanishes off the subset of the manifold corresponding
-to `Ω₁`. -/
-theorem TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem
-    (h₁ : Ω₁ ≤ extChartTargetOpens I x) (φ : 𝓓(Ω₁, A)) {p : M}
-    (hp : p ∉ (extChartAt I x).symm '' Ω₁) :
-    formEquiv (I := I) (M := M) (chartExtendCLM x (TestFunction.monoCLM ℝ φ)) p = 0 := by
-  by_cases hpx : p ∈ (extChartAt I x).source
-  · have h0 : φ (extChartAt I x p) = 0 := image_eq_zero_of_notMem_tsupport fun hx ↦
-      hp ⟨_, φ.tsupport_subset hx, (extChartAt I x).left_inv hpx⟩
-    rw [formEquiv_chartExtendCLM_apply_of_mem x _ hpx, TestFunction.coe_monoCLM_of_le le_rfl h₁, h0]
-    exact map_zero (ContinuousAlternatingMap.compContinuousLinearMapCLM _)
-  · exact formEquiv_chartExtendCLM_apply_of_notMem x _ hpx
-
 namespace Current
 
 /-- **Change of charts for currents.** Let the open sets `Ω₁` and `Ω₂` of the model space correspond
@@ -100,8 +87,8 @@ theorem toChart_comp_monoCLM_eq_comp_pullbackCLM (T : Current I M k)
       (extChartAt I x).right_inv hzt, TestFunction.coe_monoCLM_of_le le_rfl h₁,
       TestFunction.coe_monoCLM_of_le le_rfl h₂, TestFunction.pullbackCLM_apply_of_mem _ hz]
     rfl
-  · rw [TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem h₁ _ hp,
-      TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem h₂ _ (h ▸ hp)]
+  · rw [TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem x h₁ _ hp,
+      TestForm.formEquiv_chartExtendCLM_monoCLM_apply_of_notMem y h₂ _ (h ▸ hp)]
 
 /-- If a current vanishes on the subset of the manifold corresponding to `Ω₁` in the chart at `x`,
 its expression in this chart vanishes on `Ω₁`. -/

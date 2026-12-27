@@ -237,6 +237,19 @@ theorem formEquiv_chartExtendCLM_apply_of_notMem (φ : 𝓓(extChartTargetOpens 
   rw [formEquiv_chartExtendCLM, chartExtendFormCLM_apply,
     Trivialization.chartTestCLM_apply_of_notMem _ _ _ _ _ hy]
 
+/-- The extension of a test supported in `Ω` vanishes off the subset of the manifold corresponding
+to `Ω`. -/
+theorem formEquiv_chartExtendCLM_monoCLM_apply_of_notMem
+    {Ω : Opens E} (hΩ : Ω ≤ extChartTargetOpens I x) (φ : 𝓓(Ω, A)) {p : M}
+    (hp : p ∉ (extChartAt I x).symm '' Ω) :
+    formEquiv (I := I) (M := M) (chartExtendCLM x (TestFunction.monoCLM ℝ φ)) p = 0 := by
+  by_cases hpx : p ∈ (extChartAt I x).source
+  · have h0 : φ (extChartAt I x p) = 0 := image_eq_zero_of_notMem_tsupport fun hx ↦
+      hp ⟨_, φ.tsupport_subset hx, (extChartAt I x).left_inv hpx⟩
+    rw [formEquiv_chartExtendCLM_apply_of_mem x _ hpx, TestFunction.coe_monoCLM_of_le le_rfl hΩ, h0]
+    exact map_zero (ContinuousAlternatingMap.compContinuousLinearMapCLM _)
+  · exact formEquiv_chartExtendCLM_apply_of_notMem x _ hpx
+
 /-- Closed support of a chart test extends exactly through the inverse chart. -/
 theorem tsupport_chartExtendCLM (φ : 𝓓(extChartTargetOpens I x, A)) :
     closure {y | chartExtendCLM x φ y ≠ 0} = (extChartAt I x).symm '' tsupport φ := by
@@ -310,9 +323,30 @@ theorem toChart_neg (T : Current I M k) : toChart x (-T) = -toChart x T := by
   ext φ
   simp
 
+/-- The expression of a difference of currents in a chart is the difference of their
+expressions. -/
+@[simp]
+theorem toChart_sub (T S : Current I M k) : toChart x (T - S) = toChart x T - toChart x S := by
+  ext φ
+  simp
+
 /-- The expression of a real multiple of a current in a chart is the multiple of its expression. -/
 @[simp]
 theorem toChart_smul (c : ℝ) (T : Current I M k) : toChart x (c • T) = c • toChart x T := by
+  ext φ
+  simp
+
+/-- The expression of an integer multiple of a current in a chart is the multiple of its
+expression. -/
+@[simp]
+theorem toChart_zsmul (n : ℤ) (T : Current I M k) : toChart x (n • T) = n • toChart x T := by
+  ext φ
+  simp
+
+/-- The expression of a finite sum of currents in a chart is the sum of their expressions. -/
+@[simp]
+theorem toChart_sum {ι : Type*} (s : Finset ι) (T : ι → Current I M k) :
+    toChart x (∑ i ∈ s, T i) = ∑ i ∈ s, toChart x (T i) := by
   ext φ
   simp
 
