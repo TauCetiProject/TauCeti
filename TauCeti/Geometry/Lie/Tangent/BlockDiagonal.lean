@@ -59,7 +59,6 @@ theorem mvfderiv_groupLieAlgebraMap_prod (φ : G₁ × G₂ →* G)
     rw [h, j.mvfderiv_comp_apply (hr₁.prodMk_space hr₂), hr₁.mvfderiv_prodMk_apply hr₂,
       TauCeti.mvfderiv_comp_fst_apply, TauCeti.mvfderiv_comp_snd_apply, Prod.fst_one, Prod.snd_one]
   -- The Lie algebra of `G₁ × G₂` is the tangent space at `1`, which is `E₁ × E₂` by definition.
-  exact ((congrArg (mvfderiv I ρ 1) (φ.groupLieAlgebraMap_apply (I₁.prod I₂) X)).trans
-    (mvfderiv_comp_apply_of_eq 1 hρ hφ (map_one φ) X).symm).trans (hd X)
+  exact (mvfderiv_comp_one_apply hρ hφ X).symm.trans (hd X)
 
 end MonoidHom

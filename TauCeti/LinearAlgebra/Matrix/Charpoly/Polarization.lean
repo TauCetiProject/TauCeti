@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 import TauCeti.Data.Fintype.Card.Embedding
+import TauCeti.LinearAlgebra.Matrix.Minor
 
 /-!
 # The polarizations of the coefficients of `det (1 + X A)`
@@ -77,16 +78,6 @@ private theorem sum_det_submatrix_eq_sum_embedding (A : Matrix n n R) (k : ℕ) 
   obtain ⟨i, j, hij, hne⟩ := Function.not_injective_iff.1 hf'
   exact det_zero_of_row_eq hne (funext fun l ↦ by simp [hij])
 
-omit [Fintype n] in
-/-- The principal minor on the indices listed by an injective tuple depends only on their set. -/
-private theorem det_submatrix_embedding (A : Matrix n n R) {k : ℕ} (e : Fin k ↪ n) :
-    det (A.submatrix e e) =
-      det (A.submatrix (Subtype.val : univ.map e → n) (Subtype.val : univ.map e → n)) := by
-  let σ : Fin k ≃ univ.map e :=
-    (Equiv.ofInjective e e.injective).trans (Equiv.subtypeEquivRight fun x ↦ by simp)
-  have hσ : Subtype.val ∘ σ = e := funext fun i ↦ by simp [σ]
-  rw [← det_submatrix_equiv_self σ, submatrix_submatrix, hσ]
-
 /-- The value of `Matrix.detOneAddXSmulPolarization` at `(A, …, A)` is `k!` times the coefficient of
 `X ^ k` in `det (1 + X A)`: each principal minor of size `k` is counted once for each order of its
 indices. -/
@@ -97,6 +88,7 @@ theorem detOneAddXSmulPolarization_apply_const (A : Matrix n n R) (k : ℕ) :
     ← TauCeti.sum_embedding_map_univ_eq_factorial_nsmul_sum_powersetCard fun T : Finset n ↦
       det (A.submatrix (Subtype.val : T → n) (Subtype.val : T → n))]
   exact (sum_det_submatrix_eq_sum_embedding A k).trans
-    (sum_congr rfl fun e _ ↦ det_submatrix_embedding A e)
+    (sum_congr rfl fun e _ ↦
+      det_submatrix_eq_of_range_eq (s := (univ.map e : Finset n)) e.injective (by simp) A)
 
 end Matrix

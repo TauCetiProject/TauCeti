@@ -39,6 +39,10 @@ complexification (`TauCeti.Lie.invariantPolynomialMapCoeff_ofReal_pontryaginInva
 and the square of the Euler polynomial of a representation of size `2 k` is `p_k`
 (`TauCeti.Lie.eulerInvariantPolynomial_apply_const_sq`).
 
+**Pullback.** Each of the polynomials of `ρ` pulls back along a homomorphism `φ : G' → G` to the
+polynomial of `ρ ∘ φ`, for instance
+`TauCeti.Lie.invariantPolynomialComap_chernInvariantPolynomial`.
+
 **Direct sums.** For a block-diagonal representation the Chern polynomials satisfy
 `c_k(X ⊕ Y) = ∑_{i + j = k} c_i(X) c_j(Y)`, the Chern character polynomials are additive and the
 Euler polynomials are multiplicative. If one of the summands is a representation by orthogonal
@@ -125,6 +129,31 @@ theorem chernCharacterInvariantPolynomial_apply_const (ρ : G →* Matrix n n �
       (((Complex.I / (2 * π)) • mvfderiv I ρ 1 X) ^ k).trace / k.factorial := by
   rw [chernCharacterInvariantPolynomial, traceInvariantPolynomial_apply_const, scaledTrace_apply,
     smul_pow, Matrix.trace_smul, smul_eq_mul, mul_div_right_comm]
+
+/-- The polarization of the Chern character polynomial `ch_k`: its value at `(X₁, …, X_k)` is
+`(i / 2π) ^ k / k!` times the average of `tr (dρ X_{σ 1} * ⋯ * dρ X_{σ k})` over the
+permutations `σ`. -/
+theorem chernCharacterInvariantPolynomial_apply (ρ : G →* Matrix n n ℂ) (k : ℕ) (v : Fin k → E) :
+    (chernCharacterInvariantPolynomial (I := I) ρ k).val v =
+      (Complex.I / (2 * π)) ^ k / k.factorial * ((k.factorial : ℝ)⁻¹ • ∑ σ : Equiv.Perm (Fin k),
+        (List.ofFn fun i ↦ mvfderiv I ρ 1 (v (σ i))).prod.trace) := by
+  rw [chernCharacterInvariantPolynomial, traceInvariantPolynomial_apply]
+  simp only [scaledTrace_apply, ← mul_sum, mul_smul_comm]
+
+/-- The Chern character polynomial `ch₀` is the size of the representation. -/
+@[simp]
+theorem chernCharacterInvariantPolynomial_zero_apply (ρ : G →* Matrix n n ℂ) (v : Fin 0 → E) :
+    (chernCharacterInvariantPolynomial (I := I) ρ 0).val v = Fintype.card n := by
+  rw [Subsingleton.elim v fun _ ↦ 0, chernCharacterInvariantPolynomial_apply_const, pow_zero,
+    Matrix.trace_one, Nat.factorial_zero, Nat.cast_one, div_one]
+
+/-- The Chern character polynomial `ch₁` is `(i / 2π) tr dρ(X)`, the Chern polynomial `c₁`. -/
+theorem chernCharacterInvariantPolynomial_one_apply (ρ : G →* Matrix n n ℂ) (v : Fin 1 → E) :
+    (chernCharacterInvariantPolynomial (I := I) ρ 1).val v =
+      Complex.I / (2 * π) * (mvfderiv I ρ 1 (v 0)).trace := by
+  have hv : v = fun _ ↦ v 0 := funext fun i ↦ congrArg v (Subsingleton.elim i 0)
+  rw [hv, chernCharacterInvariantPolynomial_apply_const, pow_one, Matrix.trace_smul, smul_eq_mul,
+    Nat.factorial_one, Nat.cast_one, div_one]
 
 /-- The **Pontryagin polynomial** `p_k` of a real representation `ρ`: the invariant polynomial of
 degree `2 k` whose value at `X` is the coefficient of `T ^ (2 k)` in `det (1 + T dρ(X) / 2π)`. -/
@@ -222,6 +251,11 @@ theorem realChernInvariantPolynomial_apply (ρ : G →* Matrix n n ℂ) (k : ℕ
       ((chernInvariantPolynomial (I := I) ρ k).val v).re :=
   invariantPolynomialMapCoeff_apply _ _ _
 
+/-- The real Chern polynomials vanish in degrees above the size of the representation. -/
+theorem realChernInvariantPolynomial_eq_zero (ρ : G →* Matrix n n ℂ) {k : ℕ}
+    (hk : Fintype.card n < k) : realChernInvariantPolynomial (I := I) ρ k = 0 := by
+  rw [realChernInvariantPolynomial, chernInvariantPolynomial_eq_zero ρ hk, map_zero]
+
 /-- The real part of the Chern character polynomial `ch_k` of a complex representation, a
 real-valued invariant polynomial. For a representation by unitary matrices it is `ch_k` itself
 (`TauCeti.Lie.invariantPolynomialMapCoeff_ofReal_realChernCharacterInvariantPolynomial`). -/
@@ -298,6 +332,67 @@ theorem invariantPolynomialMapCoeff_ofReal_pontryaginInvariantPolynomial {ρ : G
   rw [chernInvariantPolynomial, hc, Submodule.coe_smul, smul_apply,
     detInvariantPolynomial_mul_apply_const, pow_mul, Complex.I_sq, Complex.real_smul, ← mul_assoc,
     hsign, one_mul]
+
+/-! ### Pullback along homomorphisms -/
+
+section Comap
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {G' : Type*} [TopologicalSpace G'] [ChartedSpace H' G'] [Group G'] [LieGroup I' 1 G']
+  {φ : G' →* G}
+
+/-- The Chern polynomials of `ρ` pull back along `φ : G' → G` to those of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_chernInvariantPolynomial (hφ : MDifferentiableAt I' I φ 1)
+    {ρ : G →* Matrix n n ℂ} (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℂ) ρ 1) (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (chernInvariantPolynomial (I := I) ρ k) =
+      chernInvariantPolynomial (I := I') (ρ.comp φ) k :=
+  invariantPolynomialComap_detInvariantPolynomial hφ hρ _ k
+
+/-- The Chern character polynomials of `ρ` pull back along `φ : G' → G` to those of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_chernCharacterInvariantPolynomial
+    (hφ : MDifferentiableAt I' I φ 1) {ρ : G →* Matrix n n ℂ}
+    (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℂ) ρ 1) (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (chernCharacterInvariantPolynomial (I := I) ρ k) =
+      chernCharacterInvariantPolynomial (I := I') (ρ.comp φ) k :=
+  invariantPolynomialComap_traceInvariantPolynomial hφ hρ _ _ k
+
+/-- The real Chern polynomials of `ρ` pull back along `φ : G' → G` to those of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_realChernInvariantPolynomial (hφ : MDifferentiableAt I' I φ 1)
+    {ρ : G →* Matrix n n ℂ} (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℂ) ρ 1) (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (realChernInvariantPolynomial (I := I) ρ k) =
+      realChernInvariantPolynomial (I := I') (ρ.comp φ) k := by
+  rw [realChernInvariantPolynomial, invariantPolynomialComap_invariantPolynomialMapCoeff,
+    invariantPolynomialComap_chernInvariantPolynomial hφ hρ, realChernInvariantPolynomial]
+
+/-- The real Chern character polynomials of `ρ` pull back along `φ : G' → G` to those of
+`ρ ∘ φ`. -/
+theorem invariantPolynomialComap_realChernCharacterInvariantPolynomial
+    (hφ : MDifferentiableAt I' I φ 1) {ρ : G →* Matrix n n ℂ}
+    (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℂ) ρ 1) (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (realChernCharacterInvariantPolynomial (I := I) ρ k) =
+      realChernCharacterInvariantPolynomial (I := I') (ρ.comp φ) k := by
+  rw [realChernCharacterInvariantPolynomial, invariantPolynomialComap_invariantPolynomialMapCoeff,
+    invariantPolynomialComap_chernCharacterInvariantPolynomial hφ hρ,
+    realChernCharacterInvariantPolynomial]
+
+/-- The Pontryagin polynomials of `ρ` pull back along `φ : G' → G` to those of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_pontryaginInvariantPolynomial (hφ : MDifferentiableAt I' I φ 1)
+    {ρ : G →* Matrix n n ℝ} (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix n n ℝ) ρ 1) (k : ℕ) :
+    invariantPolynomialComap (I' := I') φ (pontryaginInvariantPolynomial (I := I) ρ k) =
+      pontryaginInvariantPolynomial (I := I') (ρ.comp φ) k :=
+  invariantPolynomialComap_detInvariantPolynomial hφ hρ _ (2 * k)
+
+/-- The Euler polynomial of `ρ` pulls back along `φ : G' → G` to that of `ρ ∘ φ`. -/
+theorem invariantPolynomialComap_eulerInvariantPolynomial {α : Type*} [Fintype α] [LinearOrder α]
+    {k : ℕ} (hφ : MDifferentiableAt I' I φ 1) {ρ : G →* Matrix α α ℝ}
+    (hρd : MDifferentiableAt I 𝓘(ℝ, Matrix α α ℝ) ρ 1)
+    (hρ : ∀ g, ρ g ∈ Matrix.specialOrthogonalGroup α ℝ) (h : Fintype.card α = 2 * k) :
+    invariantPolynomialComap (I' := I') φ (eulerInvariantPolynomial (I := I) ρ hρ h) =
+      eulerInvariantPolynomial (I := I') (ρ.comp φ) (fun g ↦ hρ (φ g)) h :=
+  invariantPolynomialComap_pfaffianInvariantPolynomial hφ hρd _ h
+
+end Comap
 
 /-! ### Direct sums -/
 

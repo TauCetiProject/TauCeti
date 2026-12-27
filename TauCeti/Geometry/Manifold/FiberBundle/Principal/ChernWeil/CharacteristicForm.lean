@@ -141,10 +141,44 @@ theorem chernForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ
     (hA.chernForm hβ ρ 0).val = RoughForm.ofFunction IB fun _ ↦ 1 := by
   rw [chernWeilForm_zero_val, Lie.chernInvariantPolynomial_zero_apply]
 
+/-- The real Chern form `c₀` is the constant function `1`. -/
+theorem realChernForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) :
+    (hA.realChernForm hβ ρ 0).val = RoughForm.ofFunction IB fun _ ↦ 1 := by
+  rw [chernWeilForm_zero_val, Lie.realChernInvariantPolynomial_apply,
+    Lie.chernInvariantPolynomial_zero_apply, Complex.one_re]
+
+/-- The Chern character form `ch₀` is the constant function with value the size of the
+representation. -/
+theorem chernCharacterForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) :
+    (hA.chernCharacterForm hβ ρ 0).val =
+      RoughForm.ofFunction IB fun _ ↦ (Fintype.card n : ℂ) := by
+  rw [chernWeilForm_zero_val, Lie.chernCharacterInvariantPolynomial_zero_apply]
+
+/-- The real Chern character form `ch₀` is the constant function with value the size of the
+representation. -/
+theorem realChernCharacterForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ) :
+    (hA.realChernCharacterForm hβ ρ 0).val =
+      RoughForm.ofFunction IB fun _ ↦ (Fintype.card n : ℝ) := by
+  rw [chernWeilForm_zero_val, Lie.realChernCharacterInvariantPolynomial_apply,
+    Lie.chernCharacterInvariantPolynomial_zero_apply, Complex.natCast_re]
+
+/-- The Pontryagin form `p₀` is the constant function `1`. -/
+theorem pontryaginForm_zero_val (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℝ) :
+    (hA.pontryaginForm hβ ρ 0).val = RoughForm.ofFunction IB fun _ ↦ 1 :=
+  -- The degree `2 * 0` of the Pontryagin polynomial reduces to `0`.
+  (hA.chernWeilForm_zero_val (Lie.pontryaginInvariantPolynomial ρ 0)).trans
+    (congrArg (fun c : ℝ ↦ RoughForm.ofFunction IB fun _ ↦ c)
+      (Lie.pontryaginInvariantPolynomial_zero_apply ρ 0))
+
 /-- The Chern forms vanish in degrees above the size of the representation. -/
 theorem chernForm_eq_zero (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ)
     (hk : Fintype.card n < k) : hA.chernForm hβ ρ k = 0 := by
   rw [chernForm, Lie.chernInvariantPolynomial_eq_zero ρ hk, map_zero]
+
+/-- The real Chern forms vanish in degrees above the size of the representation. -/
+theorem realChernForm_eq_zero (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℂ)
+    (hk : Fintype.card n < k) : hA.realChernForm hβ ρ k = 0 := by
+  rw [realChernForm, Lie.realChernInvariantPolynomial_eq_zero ρ hk, map_zero]
 
 /-- The Pontryagin form `p_k` vanishes when `2 k` exceeds the size of the representation. -/
 theorem pontryaginForm_eq_zero (hA : IsConnectionForm A) (ρ : G →* Matrix n n ℝ)

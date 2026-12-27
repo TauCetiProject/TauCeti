@@ -88,7 +88,7 @@ The determinant `det (1 + X A)` is `Matrix.charpolyRev (-A)`
 symmetric function of degree `k` of the eigenvalues, without a sign. The last part of this file
 reads off the properties of these coefficients from those of `Matrix.charpolyRev`:
 
-* `Matrix.coeff_zero_det_one_add_X_smul`, `Matrix.coeff_card_det_one_add_X_smul`,
+* `Matrix.coeff_det_one_add_X_smul_zero`, `Matrix.coeff_det_one_add_X_smul_card`,
   `Matrix.coeff_det_one_add_X_smul_eq_zero`: the values in degree `0` and in the top degree, and
   vanishing above the size. The coefficient in degree `1` is the trace, by Mathlib's
   `Matrix.coeff_det_one_add_X_smul_one`.
@@ -485,12 +485,13 @@ theorem det_one_add_X_smul_eq_charpolyRev_neg (A : Matrix ι ι R) :
   rw [charpolyRev, Matrix.map_neg _ (map_neg C), smul_neg, sub_neg_eq_add]
 
 /-- The constant coefficient of `det (1 + X A)` is `1`. -/
-theorem coeff_zero_det_one_add_X_smul (A : Matrix ι ι R) :
+@[simp]
+theorem coeff_det_one_add_X_smul_zero (A : Matrix ι ι R) :
     (det (1 + (X : R[X]) • A.map C)).coeff 0 = 1 := by
   rw [det_one_add_X_smul_eq_charpolyRev_neg, coeff_charpolyRev_zero]
 
 /-- The coefficient of `det (1 + X A)` in degree the size of `A` is the determinant of `A`. -/
-theorem coeff_card_det_one_add_X_smul (A : Matrix ι ι R) :
+theorem coeff_det_one_add_X_smul_card (A : Matrix ι ι R) :
     (det (1 + (X : R[X]) • A.map C)).coeff (Fintype.card ι) = A.det := by
   rw [det_one_add_X_smul_eq_charpolyRev_neg, coeff_charpolyRev_card, det_neg, ← mul_assoc,
     ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]

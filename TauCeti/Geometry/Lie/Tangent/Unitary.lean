@@ -76,8 +76,9 @@ theorem conjTranspose_mvfderiv_one {E : Type*} [NormedAddCommGroup E] [NormedSpa
     (ρ : G →* Matrix n n K) (hρ : ∀ g, ρ g ∈ Matrix.unitaryGroup n K)
     (X : GroupLieAlgebra I G) :
     (mvfderiv I ρ 1 X)ᴴ = -mvfderiv I ρ 1 X := by
+  have : ContinuousStar (Matrix n n K) := Matrix.linftyOpContinuousStar n K
   let L : Matrix n n K →L[ℝ] Matrix n n K :=
-    ⟨(Matrix.conjTransposeLinearEquiv n n ℝ K).toLinearMap, continuous_id.matrix_conjTranspose⟩
+    (starL' ℝ : Matrix n n K ≃L[ℝ] Matrix n n K).toContinuousLinearMap
   refine ρ.map_mvfderiv_one_eq_neg L (fun g ↦ ?_) X
   exact left_inv_eq_right_inv (Matrix.mem_unitaryGroup_iff'.1 (hρ g))
     (map_mul_eq_one ρ (mul_inv_cancel g))
