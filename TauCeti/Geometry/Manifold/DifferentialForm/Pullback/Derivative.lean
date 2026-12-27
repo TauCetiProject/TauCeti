@@ -619,16 +619,6 @@ variable (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
 include hX
 
 omit [I.Boundaryless] in
-/-- A jointly `C²` time-dependent field has a time-dependent flow `(u, y) ↦ φ_{s,u} y` which is
-`C²` at every point `(t, x)` at which it is defined. -/
-private theorem contMDiffAt_timeDependentFlowOf_uncurry [BoundarylessManifold I M]
-    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
-    ContMDiffAt (𝓘(ℝ, ℝ).prod I) I 2 (fun q : ℝ × M ↦ timeDependentFlowOf X s q.1 q.2) (t, x) :=
-  ((contMDiffOn_timeDependentFlowOf (n := 2) (by norm_num) hX).contMDiffAt
-    ((isOpen_timeDependentFlowDomain (hX.of_le one_le_two)).mem_nhds h)).comp (t, x)
-    ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
-
-omit [I.Boundaryless] in
 /-- **The pullback of the Lie derivative along a time-dependent flow.** Let `X` be a jointly `C²`
 time-dependent vector field with time-dependent flow `φ`, defined at `x` from time `s` to time `t`,
 and let `β` be a form of positive degree, `C¹` at `φ_{s,t} x`. The Lie derivative term
@@ -656,8 +646,7 @@ theorem mpullback_timeDependentFlowOf_mlieDerivForm_eq_contractionAlongMap_apply
   have hXt : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, X t y⟩ : TangentBundle I M)) :=
     hX₁.comp (contMDiff_const.prodMk contMDiff_id)
   rw [mpullback_mlieDerivForm_eq_mextDeriv_add_apply (f := timeDependentFlowOf X s t)
-      ((contMDiffAt_timeDependentFlowOf_uncurry hX h).comp x
-        (contMDiff_const.prodMk contMDiff_id).contMDiffAt) (hXt _) hβ,
+      (contMDiffAt_timeDependentFlowOf (n := 2) (by norm_num) hX h) (hXt _) hβ,
     mextDeriv_congr_of_eventuallyEq
       (eventually_contractionAlongMap_curveVelocity_timeDependentFlowOf hX₁ h β),
     contractionAlongMap_curveVelocity_timeDependentFlowOf_apply hX₁ h]
@@ -695,7 +684,7 @@ theorem hasDerivAt_mpullback_timeDependentFlowOf_mpullback_prodMk_interior
       (eventually_contractionAlongMap_curveVelocity_timeDependentFlowOf hX₁ h _),
     ← contractionAlongMap_curveVelocity_timeDependentFlowOf_apply hX₁ h]
   exact hasDerivAt_mpullback_family_mpullback_prodMk (p := fun u ↦ timeDependentFlowOf X s u)
-    (contMDiffAt_timeDependentFlowOf_uncurry hX h) hα
+    (contMDiffAt_uncurry_timeDependentFlowOf (n := 2) (by norm_num) hX h) hα
 
 end Flow
 
