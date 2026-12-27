@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 import Mathlib.LinearAlgebra.FixedSubmodule
+import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
 import TauCeti.RingTheory.Idempotents.Combination
@@ -70,13 +71,6 @@ theorem mem_componentFixedPoints {e : X → S} {x : X} {m : M} :
     m ∈ componentFixedPoints R G M e x ↔ e x • m = m ∧ ∀ g ∈ stabilizer G x, g • m = m := Iff.rfl
 
 end ComponentFixedPoints
-
-/-- Let `g • e x = e (g • x)`. If `e x` fixes `m`, then `e (g • x)` fixes the translate `g • m`. For
-idempotents this says that `g` maps the component `e x • M` to the component `e (g • x) • M`. -/
-theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G M] [SMul S M]
-    [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x)) {x : X} {m : M}
-    (hm : e x • m = m) (g : G) : e (g • x) • g • m = g • m := by
-  rw [← hG, ← smul_distrib_smul, hm]
 
 variable {R G S M X : Type*} [Semiring R] [Group G] [MulAction G X] [Semiring S] [AddCommMonoid M]
   [Module R M] [Module S M] [DistribMulAction G M] [SMulCommClass G R M] [SMulCommClass S R M]
