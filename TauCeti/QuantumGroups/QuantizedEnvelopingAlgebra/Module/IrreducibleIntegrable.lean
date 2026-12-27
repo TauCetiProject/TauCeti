@@ -56,6 +56,8 @@ particular `u_λ ≠ 0`.
   spanned by the `F`-words on `u_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_irreducibleIntegrable`: `V(λ)` is a
   type-1 weight module.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_irreducibleIntegrable`: the positive
+  half acts locally finitely on `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot`:
   for generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_self`: for generic `q`,
@@ -292,6 +294,12 @@ theorem isTypeOneWeightModule_irreducibleIntegrable :
   isTypeOneWeightModule_of_span_singleton_eq_top highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector
 
+/-- The positive half acts locally finitely on `V(λ)`. -/
+theorem isPositiveLocallyFinite_irreducibleIntegrable :
+    IsPositiveLocallyFinite D q (IrreducibleIntegrable D q lam) :=
+  isPositiveLocallyFinite_of_span_singleton_eq_top highestVector_mem_weightSpace
+    e_smul_highestVector span_highestVector
+
 /-- For generic `q`, the weights of `V(λ)` lie in `λ - Q⁺`: if `V(λ)_μ ≠ 0` then `λ - μ` is a sum
 of simple roots. -/
 theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
@@ -300,9 +308,8 @@ theorem sub_mem_closure_of_weightSpace_irreducibleIntegrable_ne_bot
     lam - μ ∈ AddSubmonoid.closure (Set.range D.root) := by
   obtain ⟨γ, hγ⟩ := exists_add_eq_of_weightSpace_ne_bot hq highestVector_mem_weightSpace
     e_smul_highestVector span_highestVector h
-  rw [← hγ, add_sub_cancel_left, Finsupp.linearCombination_apply, Finsupp.sum]
-  exact sum_mem fun i _ =>
-    nsmul_mem (AddSubmonoid.subset_closure (Set.mem_range_self i)) (γ i)
+  rw [← hγ, add_sub_cancel_left]
+  exact D.degreeWeight_mem_closure γ
 
 /-- For generic `q`, the highest weight space is the line through the highest vector:
 `V(λ)_λ = K u_λ`. -/
