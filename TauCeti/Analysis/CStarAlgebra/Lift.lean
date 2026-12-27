@@ -31,6 +31,8 @@ with its norm:
   contractions through a surjective `φ`.
 * `TwoSidedIdeal.Quotient.exists_norm_mk_eq`: every class in a C⋆-quotient `A ⧸ I` has a
   representative whose norm is the quotient norm `inf_{y ∈ I} ‖a + y‖`.
+* `TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le`: the norm cutoff behind these
+  lifts, `‖c - c * g(c⋆c)‖ ≤ r` for a continuous `g` vanishing on `(-∞, r ^ 2]`.
 
 ## Implementation notes
 
@@ -116,6 +118,24 @@ private theorem norm_one_sub_cutoff_mul_le {r t : ℝ} (hr : 0 < r) (ht : 0 ≤ 
   rw [h, Real.norm_of_nonneg (by positivity)]
   exact mul_le_of_le_one_right hr.le (div_le_one_of_le₀ (le_max_right r t) hm.le)
 
+/-- For `s ≥ 0` and `r > 0`, the compression of `s` by `1 - u` with `u = cfcₙ (cutoff r) s`,
+computed in the unitization, has norm at most `r`. -/
+private theorem norm_compress_cfcₙ_cutoff_le [PartialOrder A] [StarOrderedRing A] {s : A}
+    (hs : 0 ≤ s) {r : ℝ} (hr : 0 < r) :
+    ‖s - cfcₙ (cutoff r) s * s - s * cfcₙ (cutoff r) s +
+      cfcₙ (cutoff r) s * s * cfcₙ (cutoff r) s‖ ≤ r := by
+  have hc : ContinuousOn (cutoff r) (quasispectrum ℝ s) := (continuous_cutoff hr).continuousOn
+  have h0 : cutoff r 0 = 0 := cutoff_of_le hr hr.le
+  have key : cfcₙ (fun t ↦ t - cutoff r t * t - t * cutoff r t + cutoff r t * t * cutoff r t) s =
+      s - cfcₙ (cutoff r) s * s - s * cfcₙ (cutoff r) s +
+        cfcₙ (cutoff r) s * s * cfcₙ (cutoff r) s := by
+    rw [cfcₙ_add _ _ s, cfcₙ_sub _ _ s, cfcₙ_sub _ _ s, TauCeti.cfcₙ_mul_id_mul (cutoff r) s,
+      cfcₙ_mul _ _ s, cfcₙ_mul _ _ s, cfcₙ_id' ℝ s]
+  rw [← key]
+  refine norm_cfcₙ_le fun t ht ↦ ?_
+  convert norm_one_sub_cutoff_mul_le hr (quasispectrum_nonneg_of_nonneg s hs t ht) using 2
+  ring
+
 /-- If `s ≥ 0` and `‖φ s‖ ≤ r` with `r > 0`, there is a self-adjoint `u` in the kernel of `φ` such
 that `(1 - u) s (1 - u)`, computed in the unitization, has norm at most `r`. -/
 theorem exists_apply_eq_zero_norm_compress_le [PartialOrder A] [StarOrderedRing A] (φ : F) {s : A}
@@ -128,15 +148,7 @@ theorem exists_apply_eq_zero_norm_compress_le [PartialOrder A] [StarOrderedRing 
   · rw [NonUnitalStarAlgHomClass.map_cfcₙ (S := ℂ) φ (cutoff r) s hc h0 (map_continuous φ) hsa
       (hsa.map φ), cfcₙ_congr (g := 0) fun t ht ↦ cutoff_of_le hr ?_, cfcₙ_zero]
     exact (Real.le_norm_self t).trans <| (quasispectrum.norm_le_norm_of_mem ht).trans h
-  · have key : cfcₙ (fun t ↦ t - cutoff r t * t - t * cutoff r t + cutoff r t * t * cutoff r t) s =
-        s - cfcₙ (cutoff r) s * s - s * cfcₙ (cutoff r) s +
-          cfcₙ (cutoff r) s * s * cfcₙ (cutoff r) s := by
-      rw [cfcₙ_add _ _ s, cfcₙ_sub _ _ s, cfcₙ_sub _ _ s, TauCeti.cfcₙ_mul_id_mul (cutoff r) s,
-        cfcₙ_mul _ _ s, cfcₙ_mul _ _ s, cfcₙ_id' ℝ s]
-    rw [← key]
-    refine norm_cfcₙ_le fun t ht ↦ ?_
-    convert norm_one_sub_cutoff_mul_le hr (quasispectrum_nonneg_of_nonneg s hs t ht) using 2
-    ring
+  · exact norm_compress_cfcₙ_cutoff_le hs hr
 
 /-- Every element of the range of a `⋆`-homomorphism of C⋆-algebras has a preimage of the same
 norm. For a quotient map this says that the quotient norm is attained. -/
@@ -155,6 +167,24 @@ theorem exists_apply_eq_norm_eq (φ : F) {b : B} (hbφ : b ∈ Set.range φ) :
   refine ⟨c - c * u, hφa, le_antisymm ?_ (norm_le_of_apply_eq φ hφa)⟩
   rw [← sq_le_sq₀ (norm_nonneg _) hr.le, sq, ← CStarRing.norm_star_mul_self]
   convert hu1 using 2
+  simp only [star_sub, star_mul, hu.star_eq]
+  noncomm_ring
+
+/-- **Norm cutoff.** For an element `c` of a C⋆-algebra and `r > 0`, there is a continuous
+function `g` vanishing on `(-∞, r ^ 2]` such that `c - c * g(c⋆c)` has norm at most `r`. Since
+`g` vanishes on the part of the spectrum of `c⋆c` below `r ^ 2`, the element `c - c * g(c⋆c)`
+still acts as `c` wherever `c⋆c` is at most `r ^ 2`, for instance on the image of `c` under a
+`⋆`-homomorphism of norm at most `r`. -/
+theorem _root_.TauCeti.exists_continuous_norm_sub_mul_cfcₙ_star_mul_self_le (c : A) {r : ℝ}
+    (hr : 0 < r) : ∃ g : ℝ → ℝ, Continuous g ∧ (∀ t ≤ r ^ 2, g t = 0) ∧
+      ‖c - c * cfcₙ g (star c * c)‖ ≤ r := by
+  let _ := CStarAlgebra.spectralOrder A
+  have _ := CStarAlgebra.spectralOrderedRing A
+  have hr2 : 0 < r ^ 2 := pow_pos hr 2
+  refine ⟨cutoff (r ^ 2), continuous_cutoff hr2, fun t ht ↦ cutoff_of_le hr2 ht, ?_⟩
+  have hu : IsSelfAdjoint (cfcₙ (cutoff (r ^ 2)) (star c * c)) := cfcₙ_predicate _ _
+  rw [← sq_le_sq₀ (norm_nonneg _) hr.le, sq, ← CStarRing.norm_star_mul_self]
+  convert norm_compress_cfcₙ_cutoff_le (star_mul_self_nonneg c) hr2 using 2
   simp only [star_sub, star_mul, hu.star_eq]
   noncomm_ring
 
