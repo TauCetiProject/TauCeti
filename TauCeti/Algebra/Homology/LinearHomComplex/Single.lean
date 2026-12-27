@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Linear.Yoneda
+public import TauCeti.Algebra.Homology.LinearHomComplex.Basic
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.Embedding.RestrictionHomology
 public import Mathlib.Algebra.Homology.HomotopyCategory.HomComplexSingle
@@ -42,6 +44,9 @@ without any sign (`CochainComplex.homologyπ_linearHomComplexSingleKronecker`).
 
 ## Main definitions and results
 
+* `CochainComplex.linearHomComplexSingleSourceIso`: for an object `P` placed in degree zero in the
+  source, the natural isomorphism `Hom^•(P[0], -) ≅ Hom(P, -)`, applied degreewise.
+
 * `CochainComplex.linearHomComplexSingleIso`: the isomorphism `Hom(K, Y[0]) ≅ Hom(K⁻, Y)`.
   The cycles and homology of `K⁻` are compared with those of `K` by
   `CochainComplex.restrictionDownIntUpIntCyclesIso` and
@@ -76,7 +81,7 @@ open CategoryTheory Limits HomologicalComplex Abelian
 
 namespace CochainComplex
 
-open HomComplex
+open HomComplex Opposite
 
 variable {C : Type*} [Category* C]
 
@@ -440,5 +445,59 @@ theorem exact_linearHomComplexSingleExtToHomology_linearHomComplexSingleKronecke
   exact TauCeti.ChainComplex.exact_extToHomology_kronecker (sub_add_cancel i 1)
 
 end Ext
+
+section SingleSource
+
+variable (k : Type*) [Ring k] {C : Type*} [Category* C] [Preadditive C] [Linear k C]
+  [HasZeroObject C]
+
+/-- **The Hom complex out of an object placed in degree zero is computed degreewise.** The
+`k`-linear Hom complex from `P[0]` to `K` is isomorphic, naturally in `K`, to the complex obtained
+by applying `Hom(P, -)` to `K`. No sign occurs. -/
+noncomputable def linearHomComplexSingleSourceIso (P : C) :
+    (TauCeti.linearHomComplexFunctor k).obj (op ((singleFunctor C 0).obj P)) ≅
+      ((linearCoyoneda k C).obj (op P)).mapHomologicalComplex (ComplexShape.up ℤ) :=
+  NatIso.ofComponents
+    (fun K ↦ HomologicalComplex.Hom.isoOfComponents
+      (fun n ↦ (Cochain.fromSingleLinearEquiv (R := k) (zero_add n)).toModuleIso) (by
+        rintro n _ rfl
+        ext (α : Cochain ((singleFunctor C 0).obj P) K n)
+        obtain ⟨f, rfl⟩ := (Cochain.fromSingleEquiv (zero_add n)).symm.surjective α
+        -- the components of both complexes are these morphisms only by definition
+        change Cochain.fromSingleEquiv (zero_add n) (Cochain.fromSingleMk f (zero_add n)) ≫
+            K.d n (n + 1) =
+          Cochain.fromSingleEquiv (zero_add (n + 1))
+            (δ n (n + 1) (Cochain.fromSingleMk f (zero_add n)))
+        rw [Cochain.δ_fromSingleMk f (zero_add n) (n + 1) (n + 1) (zero_add _),
+          Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]))
+    fun {K L} φ ↦ by
+      ext n (α : Cochain ((singleFunctor C 0).obj P) K n)
+      -- on the left, `linearHomComplexFunctor` acts on morphisms by postcomposition, by definition
+      change Cochain.fromSingleEquiv (zero_add n)
+          ((TauCeti.linearHomComplexPostcomp k _ φ).f n α) =
+        Cochain.fromSingleEquiv (zero_add n) α ≫ φ.f n
+      obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective α n (zero_add n)
+      rw [TauCeti.linearHomComplexPostcomp_f_apply, ← Cochain.fromSingleMk_postcomp,
+        Cochain.fromSingleEquiv_fromSingleMk, Cochain.fromSingleEquiv_fromSingleMk]
+
+variable {k}
+
+/-- In degree `n`, `linearHomComplexSingleSourceIso` sends a cochain to the morphism
+`P ⟶ K.X n` that it consists of. -/
+lemma linearHomComplexSingleSourceIso_hom_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
+    (α : Cochain ((singleFunctor C 0).obj P) K n) :
+    ((linearHomComplexSingleSourceIso k P).hom.app K).f n α =
+      Cochain.fromSingleEquiv (zero_add n) α :=
+  (rfl)
+
+/-- The inverse of `linearHomComplexSingleSourceIso` sends a morphism `f : P ⟶ K.X n` to the
+cochain of degree `n` that it defines. -/
+lemma linearHomComplexSingleSourceIso_inv_app_f_apply (P : C) (K : CochainComplex C ℤ) (n : ℤ)
+    (f : P ⟶ K.X n) :
+    ((linearHomComplexSingleSourceIso k P).inv.app K).f n f =
+      Cochain.fromSingleMk f (zero_add n) :=
+  (rfl)
+
+end SingleSource
 
 end CochainComplex
