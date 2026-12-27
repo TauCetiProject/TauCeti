@@ -11,6 +11,7 @@ import TauCeti.AlgebraicGeometry.Curves.Genus.Birational
 import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Equivariance
 import TauCeti.AlgebraicGeometry.Geometrically.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
+import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
 
 /-!
@@ -43,6 +44,7 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
   its rational point `(O, 1)`, as a closed point and as a section of `C_m ⟶ Spec F`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurve`: the reflection twist `C_m^δ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveFunctionFieldEquiv`: its function field.
+* `WeierstrassCurve.Affine.coverReflectionTwistCurveReflection`: its reflection.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveBaseChangeIso`: the isomorphism `φ`.
 * `WeierstrassCurve.Affine.coverReflectionTwistCurveOrigin`: the rational point `(O, 1)` of
   `C_m^δ`.
@@ -62,8 +64,10 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
   function fields.
 * `WeierstrassCurve.Affine.existsUnique_coverReflectionTwistCurve_point`: the rational point of the
   reflection twist.
-* `WeierstrassCurve.Affine.coverReflectionTwistCurveOrigin_quadraticTwistInvolution`: the involution
-  of the reflection twist fixes this point.
+* `WeierstrassCurve.Affine.coverReflectionTwistCurveOrigin_coverReflectionTwistCurveReflection`: the
+  reflection of `C_m^δ` fixes this point.
+* `WeierstrassCurve.Affine.toPlace_coverReflectionTwistCurveOrigin`: the place of this point is
+  `WeierstrassCurve.Affine.coverReflectionTwistOriginPlace`.
 
 ## References
 
@@ -301,16 +305,23 @@ theorem coe_coverReflectionTwistCurveFunctionFieldEquiv_apply
 
 variable [IsGalois F M]
 
-/-- The involution of the curve `C_m^δ` pulls functions back by the involution of the reflection
+/-- **The reflection of `C_m^δ`**: the involution of the twist induced by the reflection of
+`C_m`. -/
+noncomputable abbrev coverReflectionTwistCurveReflection :
+    coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace ⟶
+      coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace :=
+  RegularProperCurveCat.quadraticTwistInvolution ..
+
+/-- The reflection of the curve `C_m^δ` pulls functions back by the involution of the reflection
 twist of `L`. -/
 @[simp]
-theorem coverReflectionTwistCurveFunctionFieldEquiv_functionFieldMap_quadraticTwistInvolution
+theorem
+    coverReflectionTwistCurveFunctionFieldEquiv_functionFieldMap_coverReflectionTwistCurveReflection
     (a : (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.functionField) :
     haveI : NeZero m := .of_neZero_natCast F
     coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace
-        ((RegularProperCurveCat.quadraticTwistInvolution (coverCurveReflection hgen hy hS hR hnegR)
-          (coverCurveReflection_comp_self hgen hy hS hR hnegR)
-          (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom).hom.functionFieldMap a) =
+        ((coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN
+          htrace).hom.functionFieldMap a) =
       AlgEquiv.quadraticTwistInvolution _ _ _
         (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace a) := by
   rw [coverReflectionTwistCurveFunctionFieldEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
@@ -411,15 +422,52 @@ theorem baseChangePoint_coverReflectionTwistCurveOrigin :
         (coverCurveOrigin_over hgen hy hS hR hnegR) :=
   baseChangePoint_quadraticTwistPoint ..
 
-/-- **The involution of the reflection twist fixes the point `(O, 1)`.** -/
+/-- **The reflection of `C_m^δ` fixes its point `(O, 1)`.** -/
 @[reassoc (attr := simp)]
-theorem coverReflectionTwistCurveOrigin_quadraticTwistInvolution :
+theorem coverReflectionTwistCurveOrigin_coverReflectionTwistCurveReflection :
     coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace ≫
-        (RegularProperCurveCat.quadraticTwistInvolution (coverCurveReflection hgen hy hS hR hnegR)
-          (coverCurveReflection_comp_self hgen hy hS hR hnegR)
-          (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom).hom =
+        (coverReflectionTwistCurveReflection hgen hy hS hR hnegR hξ hN htrace).hom =
       coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace :=
   quadraticTwistPoint_quadraticTwistInvolution _ _ _ _ _ _ (by simp)
+
+/-- The local ring of the reflection twist at the point `(O, 1)` is a discrete valuation ring. -/
+instance (p : Spec (.of F)) : IsDiscreteValuationRing
+    ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.presheaf.stalk
+      (coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace p)) :=
+  Subsingleton.elim (IsLocalRing.closedPoint F) p ▸
+    isDiscreteValuationRing_stalk_of_isClosed_of_smoothOfRelativeDimension
+      ((coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme ↘ Spec (.of F))
+        (isClosed_singleton_of_section
+          (coverReflectionTwistCurveOrigin_over hgen hy hS hR hnegR hξ hN htrace))
+
+/-- **The place of the point `(O, 1)`** of the curve `C_m^δ` is `coverReflectionTwistOriginPlace`. -/
+@[simp]
+theorem toPlace_coverReflectionTwistCurveOrigin (p : Spec (.of F)) :
+    haveI : NeZero m := .of_neZero_natCast F
+    (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.toPlace (k := F)
+        (coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace p) =
+      coverReflectionTwistOriginPlace hgen hy hS hR hnegR hξ hN htrace
+        (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace)
+        (NeZero.ne _) := by
+  have : NeZero m := .of_neZero_natCast F
+  rw [eq_coverReflectionTwistOriginPlace_iff]
+  intro z x hz
+  obtain ⟨a, rfl⟩ :=
+    (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace).surjective z
+  obtain ⟨b, rfl⟩ := (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR).surjective x
+  have hab : (RegularProperCurveCat.quadraticTwistFunctionFieldEquiv _ _ _ a :
+      (coverCurve hgen hy hS hR hnegR).toScheme.functionField ⊗[F] M) = b ⊗ₜ 1 := by
+    refine (Algebra.TensorProduct.congr (coverCurveFunctionFieldEquiv hgen hy hS hR hnegR)
+      (1 : M ≃ₐ[F] M)).injective ?_
+    rw [coe_coverReflectionTwistCurveFunctionFieldEquiv_apply] at hz
+    simpa [Algebra.TensorProduct.congr_apply, AlgEquiv.aut_one] using hz
+  have key := mem_stalkSubring_quadraticTwist_iff _ _ _
+    (baseChangePoint_coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace) hab p
+  rw [coverCurveOrigin_apply, ← Scheme.toPlace_integers_toSubring_eq_stalkSubring (k := F),
+    ← Scheme.toPlace_integers_toSubring_eq_stalkSubring (k := F), ValuationSubring.mem_toSubring,
+    ValuationSubring.mem_toSubring, Place.mem_integers_iff] at key
+  rw [AlgEquiv.symm_apply_apply, key, ← map_toPlace_coverCurveOriginPoint hgen hy hS hR hnegR,
+    ← Place.mem_integers_iff, Place.mem_integers_map_iff, AlgEquiv.symm_apply_apply]
 
 end Twist
 

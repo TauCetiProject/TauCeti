@@ -21,7 +21,7 @@ and `IsScalarTower (X.stalkSubring x) X.functionField V` instances on every `k(X
 `stalkSubring` inherits the fraction-field and discrete-valuation-ring instances for
 `stalkSubringOver` from `TauCeti.AlgebraicGeometry.Scheme.Stalk.FunctionField`. This file also
 shows that regular functions on an open `U` lie in `X.stalkSubring x` for every `x ∈ U`, and
-describes transport along isomorphisms.
+describes pullback along dominant morphisms and transport along isomorphisms.
 
 Membership in the stalk subring and in spans over it defines open loci.
 -/
@@ -110,6 +110,29 @@ theorem Hom.functionFieldMap_mem_stalkSubring {Y : Scheme.{u}} [IrreducibleSpace
   obtain ⟨b, hb⟩ := (mem_stalkSubring_iff _ _).mp hf
   apply (mem_stalkSubring_iff _ _).mpr
   exact ⟨g.stalkMap x b, by rw [← hb, ← g.functionFieldMap_algebraMap_stalk x b]⟩
+
+/-- **Regularity of a rational function can be checked after pullback** along a dominant morphism
+`g : X ⟶ Y` of integral schemes, at a point `x` for which the local ring of `Y` at `g x` is a
+valuation ring. -/
+theorem Hom.functionFieldMap_mem_stalkSubring_iff {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+    (g : X ⟶ Y) [IsDominant g] (x : X) [ValuationRing (Y.presheaf.stalk (g x))]
+    {f : Y.functionField} :
+    g.functionFieldMap f ∈ X.stalkSubring x ↔ f ∈ Y.stalkSubring (g x) := by
+  refine ⟨fun h ↦ ?_, g.functionFieldMap_mem_stalkSubring x⟩
+  obtain ⟨a, ha⟩ := (mem_stalkSubring_iff _ _).1 h
+  rcases ValuationRing.isInteger_or_isInteger (Y.presheaf.stalk (g x)) f with hf | ⟨b, hb⟩
+  · exact (mem_stalkSubring_iff _ _).2 hf
+  rcases eq_or_ne f 0 with rfl | hf₀
+  · exact zero_mem _
+  -- The inverse `b` of `f` is regular at `g x`, and its pullback is a unit at `x`.
+  have hab : g.stalkMap x b * a = 1 :=
+    FaithfulSMul.algebraMap_injective (X.presheaf.stalk x) X.functionField <| by
+      rw [map_mul, map_one, ha, ← g.functionFieldMap_algebraMap_stalk x b, hb, ← map_mul,
+        inv_mul_cancel₀ hf₀, map_one]
+  obtain ⟨c, hc⟩ := (isUnit_of_map_unit (g.stalkMap x).hom b (.of_mul_eq_one a hab)).exists_left_inv
+  refine (mem_stalkSubring_iff _ _).2 ⟨c, ?_⟩
+  rw [eq_comm, ← mul_one f, ← map_one (algebraMap (Y.presheaf.stalk (g x)) _), ← hc, map_mul, hb,
+    mul_comm (algebraMap _ _ c), mul_inv_cancel_left₀ hf₀]
 
 /-- A scheme isomorphism `e : X ≅ Y` induces `Y.stalkSubring (e.hom x) ≃+* X.stalkSubring x` by
 restricting `e.hom.functionFieldMap`. -/
