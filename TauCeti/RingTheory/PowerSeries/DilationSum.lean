@@ -114,9 +114,10 @@ both sides are `0`. -/
 theorem coeff_dilationSum_eq_sum_expand {R : Type*} [CommRing R] (w : ℕ → R) (f : R⟦X⟧)
     (n : ℕ) : coeff n (dilationSum w f) =
       ∑ k ∈ range n, w (k + 1) * coeff n (expand (k + 1) k.succ_ne_zero f) := by
-  simp only [coeff_expand, mul_ite, mul_zero]
-  rw [coeff_dilationSum, Nat.divisors, sum_filter, range_eq_Ico,
-    sum_Ico_add' (fun k => if k ∣ n then w k * coeff (n / k) f else 0), zero_add]
+  by_cases hn : n = 0
+  · simp [hn]
+  rw [coeff_dilationSum, ← Nat.filter_dvd_eq_divisors hn, sum_filter, sum_range_succ']
+  simp only [coeff_expand, mul_ite, mul_zero, zero_dvd_iff, hn, ite_false, add_zero]
 
 section Rat
 
