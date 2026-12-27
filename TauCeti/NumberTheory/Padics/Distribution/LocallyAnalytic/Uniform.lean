@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.ClassC
-public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Topology
+import Mathlib.Algebra.GroupWithZero.Action.Regular
 
 /-!
 # Uniform convergence and locally analytic convergence on `ℤ_p`
 
-For nontrivial coefficients with multiplicative scalar norm, the continuous map
+For nontrivial coefficients on which multiplication by `p` is injective, the continuous map
 `TauCeti.LocallyAnalytic.eval` has dense range and the inductive limit topology is strictly
-finer than the topology induced by the uniform norm. For a nonzero vector `e`, consider
+finer than the topology induced by the uniform norm. For a nonzero vector `e`, Mahler terms
+with coefficient `p^n • e` tend uniformly to zero, but their degrees can be chosen so that
+their `C¹` norms tend to infinity. When the scalar norm is multiplicative, take
 
 `fₙ(x) = binom(x, p^(2n)) • (p^n • e)`.
 
-Its uniform norm tends to zero. Its `C¹` norm is `p^(n+1) ‖e‖`, so it escapes every bounded
+Its `C¹` norm is `p^(n+1) ‖e‖`, so it escapes every bounded
 set in each fixed analytic stage. Continuity of the inclusion into `C^r` for every `r ≥ 0`
 gives the obstruction to convergence directly, without any regularity theorem for inductive
 limits. For coefficients in a normed space over `ℚ_p`, the scalar norm hypothesis follows
@@ -54,12 +56,16 @@ theorem tendsto_eval_mahlerTerm_pow_smul (e : E) (k : ℕ → ℕ) :
 variable (S : Type*) [SeminormedRing S] [Module S E] [IsBoundedSMul S E] [SMulCommClass ℤ_[p] S E]
 
 variable [IsBoundedSMul ℤ_[p] E] in
-/-- The inclusion of locally analytic functions into `C^r` is continuous for every `r ≥ 0`. -/
-@[fun_prop]
-theorem continuous_toClassC (r : ℝ≥0) :
-    Continuous (toClassC (p := p) (E := E) S r) :=
-  (continuous_iff S _).2 fun h ↦ by
-    simpa only [toClassC_ofStage] using (AnalyticStage.toClassC S r).continuous
+private theorem not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm {a : ℕ → E} {k : ℕ → ℕ}
+    (h : Tendsto (fun n ↦ ClassC.weight p 1 (k n) * ‖a n‖) atTop atTop)
+    (f : LocallyAnalytic p S E) :
+    ¬ Tendsto (fun n ↦ mahlerTerm p S (a n) (k n)) atTop (𝓝 f) := by
+  intro hf
+  apply not_tendsto_nhds_of_tendsto_atTop h ‖toClassC S 1 f‖
+  simpa only [Function.comp_apply, toClassC_mahlerTerm, ClassC.norm_mahlerTerm] using
+    (((continuous_toClassC S 1).tendsto f).comp hf).norm
+
+section
 
 variable [NormSMulClass ℤ_[p] E]
 
@@ -101,22 +107,33 @@ theorem eventually_mahlerTerm_pow_smul_notMem_image_ofStage {e : E} (he : e ≠ 
 
 /-- Although uniformly null, the scaled Mahler terms have no locally analytic limit. -/
 theorem not_tendsto_mahlerTerm_pow_smul {e : E} (he : e ≠ 0) (f : LocallyAnalytic p S E) :
-    ¬ Tendsto (fun n : ℕ ↦ mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n))) atTop (𝓝 f) :=
-  fun hf ↦ not_tendsto_nhds_of_tendsto_atTop
-    (tendsto_norm_toClassC_one_mahlerTerm_pow_smul (p := p) S he) _
-    (((continuous_toClassC S 1).tendsto f).comp hf).norm
+    ¬ Tendsto (fun n : ℕ ↦ mahlerTerm p S ((p : ℤ_[p]) ^ n • e) (p ^ (2 * n))) atTop (𝓝 f) := by
+  refine not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm S ?_ f
+  simpa only [toClassC_mahlerTerm, ClassC.norm_mahlerTerm] using
+    tendsto_norm_toClassC_one_mahlerTerm_pow_smul (p := p) S he
+
+end
 
 variable (p E) in
-/-- The inductive limit topology on locally analytic functions is strictly finer than the
-topology induced by the uniform norm. -/
-theorem instTopologicalSpace_lt_induced_eval [Nontrivial E] :
+/-- For nontrivial coefficients on which multiplication by `p` is injective, the inductive
+limit topology on locally analytic functions is strictly finer than the topology induced by
+the uniform norm. -/
+theorem instTopologicalSpace_lt_induced_eval [IsBoundedSMul ℤ_[p] E] [Nontrivial E]
+    (hpE : IsSMulRegular E (p : ℤ_[p])) :
     instTopologicalSpace (p := p) (E := E) S <
       TopologicalSpace.induced (eval (p := p) (E := E) S) inferInstance := by
   refine lt_of_le_of_ne (continuous_iff_le_induced.mp (continuous_eval S)) fun h ↦ ?_
   obtain ⟨e, he⟩ := exists_ne (0 : E)
   have hi : IsInducing (eval (p := p) (E := E) S) := ⟨h⟩
-  apply not_tendsto_mahlerTerm_pow_smul (p := p) S he 0
+  choose k hk using fun n : ℕ ↦ exists_nat_gt ((n : ℝ) / ‖(p : ℤ_[p]) ^ n • e‖)
+  have hdiv : Tendsto (fun n ↦ ClassC.weight p 1 (k n) * ‖(p : ℤ_[p]) ^ n • e‖) atTop atTop := by
+    refine tendsto_atTop_mono (fun n ↦ ?_) tendsto_natCast_atTop_atTop
+    have hpos := norm_pos_iff.mpr (fun h ↦ he ((hpE.pow n).right_eq_zero_of_smul h))
+    refine ((div_lt_iff₀ hpos).mp ((hk n).trans ?_)).le
+    rw [ClassC.weight_def, NNReal.coe_one, one_mul, Real.rpow_natCast]
+    exact_mod_cast Nat.lt_base_pow_length_digits (m := k n) hp.out.one_lt
+  apply not_tendsto_mahlerTerm_of_tendsto_weight_mul_norm S hdiv 0
   rw [hi.tendsto_nhds_iff, map_zero]
-  exact tendsto_eval_mahlerTerm_pow_smul S e (fun n ↦ p ^ (2 * n))
+  exact tendsto_eval_mahlerTerm_pow_smul S e k
 
 end TauCeti.LocallyAnalytic

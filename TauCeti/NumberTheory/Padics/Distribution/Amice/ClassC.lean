@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Transform
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
+public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Topology
 public import TauCeti.NumberTheory.Padics.MahlerBasis.ClassC
 
 /-!
@@ -174,6 +175,13 @@ stage inclusion `TauCeti.AnalyticStage.toClassC`. -/
 theorem toClassC_ofStage {h : ℕ} (c : AnalyticStage p h E) :
     toClassC S r (ofStage S h c) = AnalyticStage.toClassC S r c :=
   ClassC.toContinuousMap_injective (eval_ofStage S h c)
+
+/-- The inclusion of locally analytic functions into `C^r` is continuous for every `r ≥ 0`. -/
+@[fun_prop]
+theorem continuous_toClassC :
+    Continuous (toClassC (p := p) (E := E) S r) :=
+  (continuous_iff S _).2 fun h ↦ by
+    simpa only [toClassC_ofStage] using (AnalyticStage.toClassC S r).continuous
 
 /-- The inclusion of the locally analytic functions into `C^r` sends the locally analytic Mahler
 term `x ↦ (x choose n) • e` to the Mahler term of class `C^r`. -/
