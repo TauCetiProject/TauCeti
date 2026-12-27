@@ -170,7 +170,7 @@ theorem exists_lipschitzRepresentativeL_of_restrictL_comp_eq_id
         (value_ae_eq_of_restrictL_comp_eq_id le_top hX u),
       ae_lipschitzRepresentativeL_eq htop (X u)] with x hx₁ hx₂ hx
     rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      HolderSpace.compLipschitzL_apply, ← hx₁ hx]
+      HolderSpace.compLipschitzL_apply, inclusion_mk, ← hx₁ hx]
     exact hx₂ (Opens.mem_top x)
 
 end Extension

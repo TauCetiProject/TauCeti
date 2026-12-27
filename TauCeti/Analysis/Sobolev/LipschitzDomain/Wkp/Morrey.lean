@@ -79,21 +79,6 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [mu.IsAddHaarMeasure] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {p : ℝ≥0∞}
   [Fact (1 ≤ p)]
 
-/-- A target exponent `q = ∞` can be replaced by a finite one: if `β < 1`, some finite `q ≥ p` has
-`β < 1 - n/q`. -/
-private theorem exists_ne_top_le_and_lt_one_sub_div (n : ℕ) {p : ℝ≥0∞} (hp : p ≠ ∞) {β : ℝ≥0∞}
-    (hβ : β < 1) : ∃ q ≠ ∞, p ≤ q ∧ β < 1 - n / q := by
-  have h0 : 1 - β ≠ 0 := (tsub_pos_of_lt hβ).ne'
-  have hmax : max p (n / (1 - β)) < ∞ :=
-    max_lt hp.lt_top (ENNReal.div_lt_top (ENNReal.natCast_ne_top n) h0)
-  obtain ⟨q, hq, hq_top⟩ := exists_between hmax
-  have hnq : (n : ℝ≥0∞) / q < 1 - β :=
-    ENNReal.div_lt_of_lt_mul ((ENNReal.div_lt_iff (.inl h0)
-      (.inl (ENNReal.sub_ne_top ENNReal.one_ne_top))).1 ((le_max_right _ _).trans_lt hq)
-        |>.trans_eq (mul_comm _ _))
-  exact ⟨q, hq_top.ne, (le_max_left _ _).trans hq.le,
-    lt_tsub_iff_right.2 (by rw [add_comm]; exact lt_tsub_iff_right.1 hnq)⟩
-
 /-- **Higher-order Morrey embedding on bounded Lipschitz domains.** Let `Ω` be a bounded Lipschitz
 domain in a nontrivial finite-dimensional real inner product space `F` of dimension `n`, with an
 additive Haar measure `μ`. If `1 ≤ p`, and `1/p - k/n ≤ 1/q ≤ 1/p` with `n < q < ∞`, then every
@@ -149,7 +134,8 @@ theorem Wkp.exists_isCompactOperator_morrey_of_isLipschitzDomain (k : ℕ) {q : 
   obtain ⟨r, hr, hr₁, hr₂, hβr⟩ : ∃ r ≠ ∞, p⁻¹ ≤ r⁻¹ + k * (finrank ℝ F : ℝ≥0∞)⁻¹ ∧ r⁻¹ ≤ p⁻¹ ∧
       (β : ℝ≥0∞) < 1 - finrank ℝ F / r := by
     rcases eq_or_ne q ∞ with rfl | hq
-    · obtain ⟨r, hr, hpr, hβr⟩ := exists_ne_top_le_and_lt_one_sub_div (finrank ℝ F) hp hβ1
+    · obtain ⟨r, hr, hpr, hβr⟩ :=
+        ENNReal.exists_ne_top_le_and_lt_one_sub_div (finrank ℝ F) hp hβ1
       exact ⟨r, hr, hq₁.trans (by gcongr; simp), ENNReal.inv_le_inv.2 hpr, hβr⟩
     · exact ⟨q, hq, hq₁, hq₂, hβ⟩
   have : Fact (1 ≤ r) := ⟨ENNReal.inv_le_one.1 (hr₂.trans (ENNReal.inv_le_one.2 Fact.out))⟩
