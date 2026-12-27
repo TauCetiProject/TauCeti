@@ -32,7 +32,9 @@ composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_
 along the identity is naturally isomorphic to the identity (`pullbackIdIso`,
 `pullbackFunctorIdIso`), and trivial atlases pull back to trivial atlases (`pullback_trivial`).
 Pullback along the inclusion of a subset is restriction (`restrictFunctor`), which is fully faithful
-for the whole space (`fullyFaithfulRestrictFunctorUniv`). Restriction is compatible with pullback
+for the whole space (`fullyFaithfulRestrictFunctorUniv`). The two ways of pulling back along a
+commutative square are naturally isomorphic, by the identity on every fibre
+(`pullbackFunctorCompIsoOfCommSq`). In particular, restriction is compatible with pullback
 along maps of pairs (`restrictFunctorCompPullbackIso`), and along a map with a left inverse, such as
 the inclusion of a retract, every atlas is a pullback up to isomorphism
 (`essSurj_pullbackFunctor_of_leftInverse`).
@@ -269,6 +271,99 @@ def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (F
 @[simp] theorem pullbackFunctorIdIso_inv_app :
     (pullbackFunctorIdIso 𝕜 Y).inv.app A = (pullbackIdIso A).inv := (rfl)
 
+section CommSq
+
+variable {S : Type*} {T : Type*} [TopologicalSpace S] [TopologicalSpace T] {m : C(S, X)}
+  {g : C(S, Y)} {i : C(X, T)} {j : C(Y, T)}
+
+variable (𝕜) in
+/-- The two ways of pulling bundles back along a commutative square are naturally isomorphic, by the
+identity on every fibre. -/
+def pullbackFunctorCompIsoOfCommSq (h : i.comp m = j.comp g) :
+    pullbackFunctor 𝕜 i ⋙ pullbackFunctor 𝕜 m ≅ pullbackFunctor 𝕜 j ⋙ pullbackFunctor 𝕜 g :=
+  eqToIso <| (pullbackFunctor_comp m i).trans <|
+    (congrArg (pullbackFunctor 𝕜) h).trans (pullbackFunctor_comp g j).symm
+
+/-- The components of `pullbackFunctorCompIsoOfCommSq` are the identifications of pullbacks along
+equal maps. -/
+-- This is not a `simp` lemma, so that `simp` can use the fibrewise rules below.
+theorem pullbackFunctorCompIsoOfCommSq_hom_app (h : i.comp m = j.comp g)
+    (D : FiniteRankAtlas 𝕜 T) :
+    (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app D = eqToHom ((pullback_comp m i D).trans <|
+      (congrArg D.pullback h).trans (pullback_comp g j D).symm) := by
+  unfold pullbackFunctorCompIsoOfCommSq
+  rw [eqToIso.hom]
+  exact eqToHom_app _ D
+
+/-- The components of the inverse of `pullbackFunctorCompIsoOfCommSq` are the identifications of
+pullbacks along equal maps. -/
+theorem pullbackFunctorCompIsoOfCommSq_inv_app (h : i.comp m = j.comp g)
+    (D : FiniteRankAtlas 𝕜 T) :
+    (pullbackFunctorCompIsoOfCommSq 𝕜 h).inv.app D = eqToHom ((pullback_comp g j D).trans <|
+      (congrArg D.pullback h.symm).trans (pullback_comp m i D).symm) := by
+  unfold pullbackFunctorCompIsoOfCommSq
+  rw [eqToIso.inv]
+  exact eqToHom_app _ D
+
+/-- A vector of the pullback of a bundle along the first way round a commutative square is the same
+vector of the bundle as its image under `pullbackFunctorCompIsoOfCommSq`. -/
+-- The two pullbacks are written in their `simp` normal form, so that `simp` can use the lemma.
+@[simp] theorem mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app (h : i.comp m = j.comp g)
+    (D : FiniteRankAtlas 𝕜 T) (s : S) (v : D.Fiber (i (m s))) :
+    (⟨j (g s), Hom.fiberMap (A := (pullbackFunctor 𝕜 m).obj ((pullbackFunctor 𝕜 i).obj D))
+      (D := (pullbackFunctor 𝕜 g).obj ((pullbackFunctor 𝕜 j).obj D))
+      ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app D) s v⟩ : TotalSpace Unit D.Fiber) =
+        ⟨i (m s), v⟩ := by
+  have key {f f' : C(S, T)} (hf : f = f') (v : D.Fiber (f s)) :
+      (⟨f' s, (eqToHom (congrArg D.pullback hf)).fiberMap s v⟩ : TotalSpace Unit D.Fiber) =
+        ⟨f s, v⟩ := by
+    subst hf
+    rw [eqToHom_refl, fiberMap_id]
+    exact congrArg (TotalSpace.mk (f s)) (LinearMap.id_apply v)
+  rw [pullbackFunctorCompIsoOfCommSq_hom_app]
+  exact key h v
+
+/-- A vector of the pullback of a bundle along the second way round a commutative square is the same
+vector of the bundle as its image under the inverse of `pullbackFunctorCompIsoOfCommSq`. -/
+@[simp] theorem mk_fiberMap_pullbackFunctorCompIsoOfCommSq_inv_app (h : i.comp m = j.comp g)
+    (D : FiniteRankAtlas 𝕜 T) (s : S) (v : D.Fiber (j (g s))) :
+    (⟨i (m s), Hom.fiberMap (A := (pullbackFunctor 𝕜 g).obj ((pullbackFunctor 𝕜 j).obj D))
+      (D := (pullbackFunctor 𝕜 m).obj ((pullbackFunctor 𝕜 i).obj D))
+      ((pullbackFunctorCompIsoOfCommSq 𝕜 h).inv.app D) s v⟩ : TotalSpace Unit D.Fiber) =
+        ⟨j (g s), v⟩ :=
+  (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h D s _).symm.trans <|
+    congrArg (TotalSpace.mk (F := Unit) (E := D.Fiber) (j (g s)))
+      (((pullbackFunctorCompIsoOfCommSq 𝕜 h).app D).finiteRankAtlas_fiberMap_inv_hom_id_apply s v)
+
+/-- Let `G` be a bundle over the corner of a commutative square, and let `α` and `β` be bundle maps
+from `E` and `F` to its pullbacks to the two sides. Then `α` and `β` are compatible with a bundle
+map `φ` between the pullbacks of `E` and `F` exactly when `α` sends each vector of `E` to the same
+vector of `G` as `β` sends its image under `φ`. -/
+theorem pullbackMap_comp_hom_app_eq_iff (h : i.comp m = j.comp g) {E : FiniteRankAtlas 𝕜 X}
+    {F : FiniteRankAtlas 𝕜 Y} {G : FiniteRankAtlas 𝕜 T} {φ : E.pullback m ⟶ F.pullback g}
+    {α : E ⟶ G.pullback i} {β : F ⟶ G.pullback j} :
+    pullbackMap m α ≫ (pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G = φ ≫ pullbackMap g β ↔
+      ∀ (s : S) (v : E.Fiber (m s)), (⟨i (m s), α.fiberMap (m s) v⟩ : TotalSpace Unit G.Fiber) =
+        ⟨j (g s), β.fiberMap (g s) (φ.fiberMap s v)⟩ := by
+  -- The objects in the equation are values of composite functors, which agree with iterated
+  -- pullbacks only by definition, so `fiberMap_comp` is applied by unification, not by `rw`.
+  have hl (s : S) (v : E.Fiber (m s)) :=
+    (LinearMap.congr_fun (fiberMap_comp (pullbackMap m α)
+      ((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G) s) v).trans <|
+        congrArg (((pullbackFunctorCompIsoOfCommSq 𝕜 h).hom.app G).fiberMap s) <|
+          LinearMap.congr_fun (fiberMap_pullbackMap m α s) v
+  have hr (s : S) (v : E.Fiber (m s)) :=
+    (LinearMap.congr_fun (fiberMap_comp φ (pullbackMap g β) s) v).trans <|
+      LinearMap.congr_fun (fiberMap_pullbackMap g β s) (φ.fiberMap s v)
+  have hG (s : S) (v : E.Fiber (m s)) :=
+    mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app h G s (α.fiberMap (m s) v)
+  refine ⟨fun H s v ↦ (hG s v).symm.trans <| congrArg (TotalSpace.mk (j (g s))) <|
+    (hl s v).symm.trans <| (LinearMap.congr_fun (congrArg (Hom.fiberMap · s) H) v).trans (hr s v),
+    fun H ↦ hom_ext fun s ↦ LinearMap.ext fun v ↦ (hl s v).trans <| Eq.trans ?_ (hr s v).symm⟩
+  exact (TotalSpace.mk_inj (E := G.Fiber)).1 ((hG s v).trans (H s v))
+
+end CommSq
+
 section Section
 
 variable {i : C(X, Y)} {r : C(Y, X)}
@@ -317,21 +412,19 @@ pulling back along `f` and restricting to `S`: both are pullback along `S → Y`
 def restrictFunctorCompPullbackIso (f : C(X, Y)) {S : Set X} {T : Set Y} (hf : Set.MapsTo f S T) :
     restrictFunctor 𝕜 Y T ⋙ pullbackFunctor 𝕜 ⟨hf.restrict f S T, f.continuous.restrict hf⟩ ≅
       pullbackFunctor 𝕜 f ⋙ restrictFunctor 𝕜 X S :=
-  NatIso.ofComponents (fun A ↦ Iso.refl (A.pullback (f.comp (.subtypeVal S)))) fun g ↦
-    -- The two objects are literally equal (`pullback_comp`), so the identity laws are applied by
-    -- unification.
-    (Category.comp_id _).trans <| (pullbackMap_pullbackMap _ _ g).trans <|
-      (pullbackMap_pullbackMap (.subtypeVal S) f g).symm.trans (Category.id_comp _).symm
+  pullbackFunctorCompIsoOfCommSq 𝕜 rfl
 
 @[simp] theorem restrictFunctorCompPullbackIso_hom_app (f : C(X, Y)) {S : Set X} {T : Set Y}
     (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
     (restrictFunctorCompPullbackIso 𝕜 f hf).hom.app A =
-      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) :=
+  (pullbackFunctorCompIsoOfCommSq_hom_app rfl A).trans (eqToHom_refl _ _)
 
 @[simp] theorem restrictFunctorCompPullbackIso_inv_app (f : C(X, Y)) {S : Set X} {T : Set Y}
     (hf : Set.MapsTo f S T) (A : FiniteRankAtlas 𝕜 Y) :
     (restrictFunctorCompPullbackIso 𝕜 f hf).inv.app A =
-      𝟙 (A.pullback (f.comp (.subtypeVal S))) := (rfl)
+      𝟙 (A.pullback (f.comp (.subtypeVal S))) :=
+  (pullbackFunctorCompIsoOfCommSq_inv_app rfl A).trans (eqToHom_refl _ _)
 
 variable (𝕜 X) in
 /-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the
