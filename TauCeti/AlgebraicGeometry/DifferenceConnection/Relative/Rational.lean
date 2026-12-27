@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.Basic
-public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative
+public import TauCeti.AlgebraicGeometry.DifferenceConnection.Relative.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Open
 import TauCeti.CategoryTheory.Functor.Basic
 
@@ -51,6 +51,20 @@ def rationalIso (E : RelativeDifferenceConnection σ I) :
   (c.app E.sheaf).symm ≪≫ (genericFiberOnOpen I.support.compl).mapIso E.iso ≪≫
     c.app ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf)
 
+theorem rationalIso_hom (E : RelativeDifferenceConnection σ I) :
+    E.rationalIso.hom =
+      (genericFiberOnOpenIso I.support.compl).inv.app E.sheaf ≫
+        (genericFiberOnOpen I.support.compl).map E.iso.hom ≫
+        (genericFiberOnOpenIso I.support.compl).hom.app
+          ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf) := (rfl)
+
+theorem rationalIso_inv (E : RelativeDifferenceConnection σ I) :
+    E.rationalIso.inv =
+      ((genericFiberOnOpenIso I.support.compl).inv.app
+        ((FiniteLocallyFreeSheaf.pullback σ).obj E.sheaf) ≫
+        (genericFiberOnOpen I.support.compl).map E.iso.inv) ≫
+        (genericFiberOnOpenIso I.support.compl).hom.app E.sheaf := (rfl)
+
 /-- A regular bundle map is horizontal on the complement of the divisor exactly when it
 is horizontal at the generic point. -/
 theorem rationalIso_comm_iff (E F : RelativeDifferenceConnection σ I)
@@ -63,6 +77,8 @@ theorem rationalIso_comm_iff (E F : RelativeDifferenceConnection σ I)
   let c := genericFiberOnOpenIso I.support.compl
   rw [eq_comm, ← (genericFiberOnOpen I.support.compl).map_injective.eq_iff,
     Functor.map_comp, Functor.map_comp]
+  rw [rationalIso_hom, rationalIso_hom]
+  -- The whiskered comparison evaluates at the pullback of each bundle.
   exact NatIso.naturality_conj_iff c.symm
     (Functor.isoWhiskerLeft (FiniteLocallyFreeSheaf.pullback σ) c)
     ((genericFiberOnOpen _).map E.iso.hom) ((genericFiberOnOpen _).map F.iso.hom) f
@@ -75,8 +91,8 @@ generic fiber, independently of the allowed poles. -/
       ((FiniteLocallyFreeSheaf.pullback (Scheme.Opens.ι I.support.compl)).mapIso g)).rationalIso =
       (genericFiber X).mapIso g := by
   apply Iso.ext
-  unfold rationalIso
-  rw [mk_iso]
+  rw [rationalIso_hom, mk_iso, Functor.mapIso_hom]
+  -- The comparison for the inverse natural isomorphism exchanges its components.
   exact NatIso.naturality_2 (genericFiberOnOpenIso I.support.compl).symm g.hom
 
 /-- Enlarging the allowed poles leaves the rational isomorphism unchanged. -/
@@ -84,9 +100,8 @@ generic fiber, independently of the allowed poles. -/
     (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ I) :
     ((enlarge σ h).obj E).rationalIso = E.rationalIso := by
   apply Iso.ext
-  dsimp only [rationalIso, Iso.trans_hom, Iso.symm_hom, Iso.app_hom, Iso.app_inv,
-    Functor.mapIso_hom]
-  rw [enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom]
+  rw [rationalIso_hom, rationalIso_hom, enlarge_obj_iso, enlargeIso_hom_eq_restrictOpenHom]
+  -- Enlargement retains the same underlying bundle.
   exact genericFiberOnOpen_restrictOpenHom h E.iso.hom
 
 end Endomorphism
@@ -124,6 +139,43 @@ instance : (toRational σ I).Full where
       rw [toRational_obj_connectionIso, toRational_obj_connectionIso] at h
       exact h
     · exact (RationalDifferenceConnection.forgetBundle σ).map_injective rfl
+
+/-- Passing to the generic point commutes with enlarging the allowed poles. -/
+def enlargeToRationalIso {J : X.IdealSheafData} [Nonempty J.support.compl]
+    (h : J.support.compl ≤ I.support.compl) :
+    enlarge σ.hom h ⋙ toRational σ J ≅ toRational σ I :=
+  NatIso.ofComponents (fun E ↦ RationalDifferenceConnection.isoMk (Iso.refl E.sheaf) (by
+    simp only [Functor.comp_obj, toRational_obj_connectionIso,
+      rationalIso_enlarge, Iso.refl_hom]
+    -- Both rational objects have E.sheaf as their bundle.
+    change (genericFiber X).map (𝟙 E.sheaf) ≫ E.rationalIso.hom =
+      E.rationalIso.hom ≫ (genericFiber X).map
+        ((FiniteLocallyFreeSheaf.pullback σ.hom).map (𝟙 E.sheaf))
+    simp)) (by
+    intro E F f
+    apply (RationalDifferenceConnection.forgetBundle σ).map_injective
+    rw [Functor.map_comp, Functor.map_comp, RationalDifferenceConnection.forgetBundle_map,
+      RationalDifferenceConnection.forgetBundle_map, RationalDifferenceConnection.forgetBundle_map,
+      RationalDifferenceConnection.forgetBundle_map]
+    -- Both components are identity maps on the underlying bundles.
+    erw [RationalDifferenceConnection.isoMk_hom_hom_hom,
+      RationalDifferenceConnection.isoMk_hom_hom_hom, Iso.refl_hom, Iso.refl_hom,
+      Category.id_comp, Category.comp_id]
+    rfl)
+
+@[simp] theorem enlargeToRationalIso_hom_app {J : X.IdealSheafData} [Nonempty J.support.compl]
+    (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
+    ((enlargeToRationalIso σ I h).hom.app E).hom.hom = 𝟙 E.sheaf := by
+  simp only [enlargeToRationalIso, NatIso.ofComponents_hom_app]
+  erw [RationalDifferenceConnection.isoMk_hom_hom_hom]
+  rfl
+
+@[simp] theorem enlargeToRationalIso_inv_app {J : X.IdealSheafData} [Nonempty J.support.compl]
+    (h : J.support.compl ≤ I.support.compl) (E : RelativeDifferenceConnection σ.hom I) :
+    ((enlargeToRationalIso σ I h).inv.app E).hom.hom = 𝟙 E.sheaf := by
+  simp only [enlargeToRationalIso, NatIso.ofComponents_inv_app]
+  erw [RationalDifferenceConnection.isoMk_inv_hom_hom]
+  rfl
 
 end RelativeDifferenceConnection
 

@@ -346,6 +346,16 @@ instance isDominant_fromSpecStalk_genericPoint :
   ⟨(dense_iff_closure_eq.mpr (genericPoint_closure _)).mono
     (Set.singleton_subset_iff.mpr ⟨IsLocalRing.closedPoint _, Scheme.fromSpecStalk_closedPoint⟩)⟩
 
+/-- The generic stalk of an irreducible scheme also gives a dominant morphism to
+any open containing the generic point. -/
+instance Scheme.Opens.isDominant_fromSpecStalkOfMem_genericPoint (U : X.Opens)
+    (hU : genericPoint X ∈ U) :
+    IsDominant (U.fromSpecStalkOfMem (genericPoint X) hU) := by
+  have : IsDominant (U.fromSpecStalkOfMem (genericPoint X) hU ≫ U.ι) := by
+    rw [Scheme.Opens.fromSpecStalkOfMem_ι]
+    infer_instance
+  exact IsDominant.of_comp_of_isOpenImmersion _ U.ι
+
 /-- The canonical morphism `Spec κ(η) ⟶ X` from the residue field at the generic point of an
 irreducible scheme is dominant: its image is the generic point, which is dense. -/
 instance isDominant_fromSpecResidueField_genericPoint :

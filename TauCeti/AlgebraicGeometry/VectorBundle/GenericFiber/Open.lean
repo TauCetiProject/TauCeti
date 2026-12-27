@@ -42,11 +42,14 @@ def genericFiberOnOpen :
   pullback (U.fromSpecStalkOfMem (genericPoint X) (Scheme.genericPoint_mem U)) ⋙
     (finiteProjectiveEquiv X.functionField).inverse
 
+theorem genericFiberOnOpen_def :
+    genericFiberOnOpen U =
+      pullback (U.fromSpecStalkOfMem (genericPoint X) (Scheme.genericPoint_mem U)) ⋙
+        (finiteProjectiveEquiv X.functionField).inverse := (rfl)
+
 instance : (genericFiberOnOpen U).Faithful := by
   let j := U.fromSpecStalkOfMem (genericPoint X) (Scheme.genericPoint_mem U)
   have hj : j ≫ U.ι = X.fromSpecStalk (genericPoint X) := U.fromSpecStalkOfMem_ι _ _
-  have : IsDominant (j ≫ U.ι) := by rw [hj]; infer_instance
-  have : IsDominant j := IsDominant.of_comp_of_isOpenImmersion _ U.ι
   have := IsSchemeTheoreticallyDominant.of_isDominant j
   have : QuasiCompact (j ≫ U.ι) := by rw [hj]; infer_instance
   have : QuasiCompact j := QuasiCompact.of_comp _ U.ι
@@ -59,6 +62,28 @@ def genericFiberOnOpenIso :
   (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight
     (pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι _ (Scheme.genericPoint_mem U)))
     (finiteProjectiveEquiv X.functionField).inverse ≪≫ eqToIso (genericFiber_def X).symm
+
+theorem genericFiberOnOpenIso_hom_app (E : FiniteLocallyFreeSheaf X) :
+    (genericFiberOnOpenIso U).hom.app E =
+      eqToHom (congrArg (fun G ↦ Functor.obj G ((pullback U.ι).obj E))
+        (genericFiberOnOpen_def U)) ≫
+      (finiteProjectiveEquiv X.functionField).inverse.map
+        ((pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι _ (Scheme.genericPoint_mem U))).hom.app E) ≫
+      eqToHom (congrArg (fun G ↦ Functor.obj G E) (genericFiber_def X).symm) := by
+  simp only [genericFiberOnOpenIso, genericFiberOnOpen, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app, Functor.isoWhiskerRight_hom, Functor.whiskerRight_app,
+    Functor.associator_inv_app, Category.id_comp, eqToIso.hom, eqToHom_app]
+  -- The left transport along genericFiberOnOpen_def is the identity.
+  exact (Category.id_comp _).symm
+
+theorem genericFiberOnOpenIso_inv_app (E : FiniteLocallyFreeSheaf X) :
+    (genericFiberOnOpenIso U).inv.app E =
+      eqToHom (congrArg (fun G ↦ Functor.obj G E) (genericFiber_def X)) ≫
+      (finiteProjectiveEquiv X.functionField).inverse.map
+        ((pullbackCompIsoOfEq (U.fromSpecStalkOfMem_ι _ (Scheme.genericPoint_mem U))).inv.app E) ≫
+      eqToHom (congrArg (fun G ↦ Functor.obj G ((pullback U.ι).obj E))
+        (genericFiberOnOpen_def U).symm) := by
+  simp [genericFiberOnOpenIso, genericFiberOnOpen, eqToHom_app]
 
 section Restriction
 

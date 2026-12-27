@@ -108,11 +108,6 @@ theorem exists_isDominant_section_genericPoint [IrreducibleSpace Y] [IsModificat
   have hs : s ≫ f = Y.fromSpecStalk (genericPoint Y) := by
     simp [s, ← morphismRestrict_ι]
   have : IsDominant (f ⁻¹ᵁ U).ι := Opens.isDominant_ι hpre
-  have : IsDominant (U.fromSpecStalkOfMem (genericPoint Y) hη ≫ U.ι) := by
-    rw [Opens.fromSpecStalkOfMem_ι]
-    infer_instance
-  have : IsDominant (U.fromSpecStalkOfMem (genericPoint Y) hη) :=
-    IsDominant.of_comp_of_isOpenImmersion _ U.ι
   exact ⟨s, hs, inferInstanceAs (IsDominant (_ ≫ inv (f ∣_ U) ≫ (f ⁻¹ᵁ U).ι))⟩
 
 /-- **A modification is an isomorphism at valuation rings.** A modification with reduced source and
