@@ -141,6 +141,17 @@ theorem factor_eq (h : g.IsConformalChange g' Ω) (h' : g.IsConformalChange g' �
   have hsq := mul_right_cancel₀ hv.ne ((h.apply_eq x v v).symm.trans (h'.apply_eq x v v))
   exact (pow_left_inj₀ (h.pos x).le (h'.pos x).le two_ne_zero).mp hsq
 
+/-- If a map `f` pulls the metrics `q` and `Θ² q` back to `g` and `g'`, then `g'` is the conformal
+change of `g` with factor `Θ ∘ f`. -/
+theorem pullback {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {H' : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold J ∞ N] {m m' : ℕ∞ω} {q : LorentzianMetric J N m}
+    {q' : LorentzianMetric J N m'} {Θ : N → ℝ} (h : q.IsConformalChange q' Θ) {f : M → N}
+    (hfg : ∀ x v w, q (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g x v w)
+    (hfg' : ∀ x v w, q' (f x) (mfderiv I J f x v) (mfderiv I J f x w) = g' x v w) :
+    g.IsConformalChange g' fun x ↦ Θ (f x) :=
+  ⟨fun x ↦ h.pos (f x), fun x v w ↦ by rw [← hfg', h.apply_eq, hfg]⟩
+
 /-- The restriction of a conformal change to an open submanifold. -/
 theorem restrict (h : g.IsConformalChange g' Ω) (U : Opens M) :
     (g.restrictOpenTangentSpace U).IsConformalChange (g'.restrictOpenTangentSpace U)
@@ -303,7 +314,8 @@ variable [CompleteSpace E]
 
 /-- The transport of time orientations commutes with pullback: if `f` pulls the conformally related
 metrics `q` and `q'` back to the conformally related metrics `g` and `g'`, then the pullback of the
-transport is the transport of the pullback. -/
+transport is the transport of the pullback. The second relation follows from the first, by
+`TauCeti.Manifold.LorentzianMetric.IsConformalChange.pullback`. -/
 theorem pullback_conformal (τ : q.TimeOrientation) (h : q.IsConformalChange q' Θ)
     (h' : g.IsConformalChange g' Ω) (hf : ContMDiff I J 1 f)
     (hdf : ∀ x, (mfderiv I J f x).IsInvertible)
