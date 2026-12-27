@@ -135,7 +135,8 @@ theorem orbitSheafMk_eq_orbitSheafMk_iff [J.WEqualsLocallyBijective (Type w)] {U
     (x y : X.sheaf.obj.obj U) :
     orbitSheafMk i x = orbitSheafMk i y ↔
       ∃ S ∈ J U.unop, ∀ ⦃V : C⦄ (f : V ⟶ U.unop), S f →
-        ∃ k : K.obj.obj (op V), X.sheaf.obj.map f.op y = i.hom.app _ k • X.sheaf.obj.map f.op x := by
+        ∃ k : K.obj.obj (op V),
+          X.sheaf.obj.map f.op y = i.hom.app _ k • X.sheaf.obj.map f.op x := by
   refine ⟨fun h ↦ ?_, fun ⟨S, hS, hS'⟩ ↦ ?_⟩
   · refine ⟨_, Presheaf.equalizerSieve_mem J (toSheafify J (X.orbitPresheaf i))
       (X := U) (_root_.Quotient.mk _ x) (_root_.Quotient.mk _ y) h, fun V f hf ↦ ?_⟩
@@ -154,15 +155,13 @@ orbit sheaf `K\X` over `U`. -/
 def orbitSheafOfOrbit (U : Cᵒᵖ) :
     MulAction.orbitRel.Quotient (i.hom.app U).hom.range (X.sheaf.obj.obj U) →
       (X.orbitSheaf i).obj.obj U :=
-  TauCeti.MulAction.orbitRelQuotientLift (orbitSheafMk i) (by
-    rintro ⟨_, k, rfl⟩ x
-    exact orbitSheafMk_smul k x)
+  (toSheafify J (X.orbitPresheaf i)).app U
 
 /-- The canonical map sends the orbit of a section to its class in the orbit sheaf. -/
 @[simp]
 theorem orbitSheafOfOrbit_mk {U : Cᵒᵖ} (x : X.sheaf.obj.obj U) :
     X.orbitSheafOfOrbit i U (_root_.Quotient.mk _ x) = orbitSheafMk i x :=
-  TauCeti.MulAction.orbitRelQuotientLift_mk _
+  (rfl)
 
 /-- Two maps out of the orbit sheaf are equal if they agree on the classes of sections. -/
 theorem orbitSheaf_hom_ext {Y : Sheaf J (Type w)} {f f' : X.orbitSheaf i ⟶ Y}

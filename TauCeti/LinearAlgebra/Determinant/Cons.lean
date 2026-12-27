@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 import Mathlib.LinearAlgebra.Alternating.Uncurry.Fin
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 
 /-!
 # Determinants of families with a distinguished first vector
@@ -40,8 +42,9 @@ complex, as in the cancellation of a pair of generators joined by an invertible 
 differential.
 
 A first vector also splits off the determinant `det (f j (v i))` of linear functionals `f j`
-evaluated at vectors `v i`, with no basis: putting a vector `x` killed by every `f j` in front
-of `v`, and any functional `φ` in front of `f`, multiplies the determinant by `φ x`
+evaluated at vectors `v i`, with no basis: putting a vector `x` in front of `v` and a functional `φ`
+in front of `f` gives `φ x` times the determinant, minus the sum of `φ (v i)` times the determinant
+in which `x` replaces `v i` (`TauCeti.det_cons_cons`). If every `f j` kills `x`, the sum vanishes
 (`TauCeti.det_cons_of_apply_eq_zero`).
 -/
 
@@ -195,16 +198,41 @@ namespace TauCeti
 
 variable {R F : Type*} [CommRing R] [AddCommGroup F] [Module R F]
 
+/-- **Expansion of a bordered determinant.** The determinant `det (f j (v i))` bordered by a row `x`
+and a column `φ` is `φ x` times the original determinant, minus the sum over `i` of `φ (v i)` times
+the determinant in which `x` replaces `v i`. -/
+theorem det_cons_cons {p : ℕ} (φ : Module.Dual R F) (f : Fin p → Module.Dual R F)
+    (x : F) (v : Fin p → F) :
+    (Matrix.of fun i j ↦ (Fin.cons φ f : Fin (p + 1) → Module.Dual R F) j
+      ((Fin.cons x v : Fin (p + 1) → F) i)).det =
+      φ x * (Matrix.of fun i j ↦ f j (v i)).det -
+        ∑ i, (Matrix.of fun l j ↦ f j (Function.update v i x l)).det * φ (v i) := by
+  let M : Matrix F (Module.Dual R F) R := Matrix.of fun y g ↦ g y
+  -- Rotate the border to the end, where it is a bordered determinant with an adjugate.
+  have h := Matrix.det_submatrix_snoc_snoc M v f x φ
+  have hrot : M.submatrix (Fin.snoc v x : Fin (p + 1) → F)
+      (Fin.snoc f φ : Fin (p + 1) → Module.Dual R F) =
+      (M.submatrix (Fin.cons x v : Fin (p + 1) → F)
+        (Fin.cons φ f : Fin (p + 1) → Module.Dual R F)).submatrix (finRotate _) (finRotate _) := by
+    rw [Fin.snoc_eq_cons_rotate, Fin.snoc_eq_cons_rotate]
+    rfl
+  rw [hrot, Matrix.det_submatrix_equiv_self, Finset.sum_comm] at h
+  refine h.trans (congrArg _ (Finset.sum_congr rfl fun i _ ↦ ?_))
+  have hrow : (Matrix.of fun l j ↦ f j (Function.update v i x l)) =
+      (M.submatrix v f).updateRow i fun j ↦ f j x := by
+    ext l j
+    rcases eq_or_ne l i with rfl | hl <;> simp [M, *]
+  rw [hrow, Matrix.det_updateRow_eq_dotProduct_adjugate, dotProduct, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun j _ ↦ by simp [M]; ring
+
 /-- A determinant `det (f j (v i))` bordered by a row `x` and a column `φ` with `f j x = 0` for
 all `j` is `φ x` times the original determinant. -/
 theorem det_cons_of_apply_eq_zero {p : ℕ} (φ : Module.Dual R F) (f : Fin p → Module.Dual R F)
     (x : F) (v : Fin p → F) (hx : ∀ j, f j x = 0) :
     (Matrix.of fun i j ↦ (Fin.cons φ f : Fin (p + 1) → Module.Dual R F) j
       ((Fin.cons x v : Fin (p + 1) → F) i)).det = φ x * (Matrix.of fun i j ↦ f j (v i)).det := by
-  rw [Matrix.det_succ_row_zero, Fin.sum_univ_succ]
-  simp only [Matrix.of_apply, Fin.cons_zero, Fin.cons_succ, hx, mul_zero, zero_mul,
-    Finset.sum_const_zero, add_zero, Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero]
-  refine congrArg (φ x * Matrix.det ·) (Matrix.ext fun i j ↦ ?_)
-  simp only [Matrix.submatrix_apply, Matrix.of_apply, Fin.cons_succ]
+  rw [det_cons_cons, sub_eq_self]
+  refine Finset.sum_eq_zero fun i _ ↦ ?_
+  rw [Matrix.det_eq_zero_of_row_eq_zero i fun j ↦ by simp [hx], zero_mul]
 
 end TauCeti
