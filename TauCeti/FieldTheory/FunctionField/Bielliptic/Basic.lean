@@ -8,10 +8,11 @@ module
 public import TauCeti.FieldTheory.FunctionField.Consequences.Castelnuovo
 public import TauCeti.FieldTheory.FunctionField.Gonality.Basic
 public import TauCeti.FieldTheory.Galois.FixedField
+public import TauCeti.RingTheory.TensorProduct.Reduced
 import TauCeti.FieldTheory.FunctionField.Automorphism.FixedField
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Equiv
+import TauCeti.FieldTheory.FunctionField.SeparablyGenerated
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
-import TauCeti.FieldTheory.IntermediateField.Map
 
 /-!
 # Bielliptic function fields
@@ -35,7 +36,8 @@ def IsBielliptic (k F : Type*) [Field k] [Field F] [Algebra k F] : Prop :=
   ∃ H : Subgroup (F ≃ₐ[k] F), Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1
 
 /-- Two distinct index-two subfields give the double-cover case of Castelnuovo–Severi. -/
-theorem genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two [PerfectField k]
+theorem genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two
+    [Algebra.IsGeometricallyReduced k F]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {E₁ E₂ : IntermediateField k F}
     (h₁ : Module.finrank E₁ F = 2) (h₂ : Module.finrank E₂ F = 2) (hne : E₁ ≠ E₂) :
     genus k F ≤ 2 * genus k E₁ + 2 * genus k E₂ + 1 := by
@@ -45,11 +47,12 @@ theorem genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two [Perf
     (h₂.trans h₁.symm)).symm
   have htop := IntermediateField.adjoin_range_algebraMap_eq_top_of_finrank_prime
     (h₁ ▸ Nat.prime_two) hnot
-  simpa [h₁, h₂] using genus_le_finrank_mul_genus_add_finrank_mul_genus_add_of_perfectField
-    hF hex htop
+  obtain ⟨x, hx, hsep⟩ := hF.exists_transcendental_and_isSeparable_adjoin_of_isGeometricallyReduced
+  simpa [h₁, h₂] using genus_le_finrank_mul_genus_add_finrank_mul_genus_add hF hex hx htop
 
 /-- Index-two quotients of genera zero and one force the genus to be at most three. -/
-theorem genus_le_three_of_finrank_eq_two_of_genus_eq_zero_of_genus_eq_one [PerfectField k]
+theorem genus_le_three_of_finrank_eq_two_of_genus_eq_zero_of_genus_eq_one
+    [Algebra.IsGeometricallyReduced k F]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) {E₀ E₁ : IntermediateField k F}
     (h₀ : Module.finrank E₀ F = 2) (h₁ : Module.finrank E₁ F = 2)
     (hg₀ : genus k E₀ = 0) (hg₁ : genus k E₁ = 1) : genus k F ≤ 3 := by
@@ -61,7 +64,8 @@ theorem genus_le_three_of_finrank_eq_two_of_genus_eq_zero_of_genus_eq_one [Perfe
     genus_le_two_mul_genus_add_two_mul_genus_add_one_of_finrank_eq_two hF hex h₀ h₁ hne
 
 /-- Two distinct bielliptic involutions force the genus to be at most five. -/
-theorem genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
+theorem genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one
+    [Algebra.IsGeometricallyReduced k F]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     {H₁ H₂ : Subgroup (F ≃ₐ[k] F)} (h₁ : Nat.card H₁ = 2) (h₂ : Nat.card H₂ = 2)
     (hg₁ : genus k (IntermediateField.fixedField H₁) = 1)
@@ -78,9 +82,9 @@ theorem genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one [PerfectFi
       ((Subgroup.finrank_fixedField_eq_card H₁).trans h₁)
       ((Subgroup.finrank_fixedField_eq_card H₂).trans h₂) hE
 
-/-- Over a perfect exact constant field, a function field of genus at least six has at most one
-bielliptic involution, represented here by its order-two subgroup. -/
-theorem eq_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
+/-- A geometrically reduced function field of genus at least six with exact constants has at
+most one bielliptic involution, represented here by its order-two subgroup. -/
+theorem eq_of_card_eq_two_of_genus_fixedField_eq_one [Algebra.IsGeometricallyReduced k F]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 6 ≤ genus k F)
     {H₁ H₂ : Subgroup (F ≃ₐ[k] F)} (h₁ : Nat.card H₁ = 2) (h₂ : Nat.card H₂ = 2)
     (hg₁ : genus k (IntermediateField.fixedField H₁) = 1)
@@ -89,9 +93,9 @@ theorem eq_of_card_eq_two_of_genus_fixedField_eq_one [PerfectField k]
   have := genus_le_five_of_ne_of_card_eq_two_of_genus_fixedField_eq_one hF hex h₁ h₂ hg₁ hg₂ hne
   omega
 
-/-- A bielliptic function field of genus at least six over a perfect exact constant field has a
-unique order-two subgroup with genus-one fixed field. -/
-theorem IsBielliptic.existsUnique [PerfectField k]
+/-- A geometrically reduced bielliptic function field of genus at least six with exact constants
+has a unique order-two subgroup with genus-one fixed field. -/
+theorem IsBielliptic.existsUnique [Algebra.IsGeometricallyReduced k F]
     (h : IsBielliptic k F) (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F)
     (hg : 6 ≤ genus k F) :
     ∃! H : Subgroup (F ≃ₐ[k] F), Nat.card H = 2 ∧ genus k (IntermediateField.fixedField H) = 1 := by
@@ -101,16 +105,14 @@ theorem IsBielliptic.existsUnique [PerfectField k]
 
 /-- In genus at least six every `k`-automorphism preserves the bielliptic subgroup under
 conjugation. Conjugation preserves both its order and the genus of its fixed field. -/
-theorem biellipticSubgroup_normal [PerfectField k]
+theorem biellipticSubgroup_normal [Algebra.IsGeometricallyReduced k F]
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 6 ≤ genus k F)
     {H : Subgroup (F ≃ₐ[k] F)} (hcard : Nat.card H = 2)
     (hgenus : genus k (IntermediateField.fixedField H) = 1) : H.Normal := by
   refine Subgroup.normal_iff_map_conj_eq.mpr fun σ ↦ ?_
   apply eq_of_card_eq_two_of_genus_fixedField_eq_one hF hex hg _ hcard _ hgenus
   · exact (Subgroup.card_map_of_injective (MulAut.conj σ).injective).trans hcard
-  · rw [Subgroup.fixedField_map_conj, ← hgenus]
-    let e := (IntermediateField.fixedField H).equivMap σ.toAlgHom
-    exact genus_eq_of_ringEquiv (RingEquiv.refl k) e.toRingEquiv e.commutes
+  · rw [Subgroup.fixedField_map_conj, IntermediateField.genus_map, hgenus]
 
 /-- Over algebraically closed constants, a bielliptic function field has gonality at most four:
 its genus-one quotient has gonality two, and the quotient has degree two. -/
@@ -124,22 +126,18 @@ theorem IsBielliptic.gonality_le_four [IsAlgClosed k] (h : IsBielliptic k F)
     have hP : Divisor.degree (Finsupp.single P (1 : ℤ)) = 1 := by
       simpa using P.degree_eq_one_of_isAlgClosed_of_isFunctionField hE
     simpa [hgenus] using gonality_le_genus_add_one hE isIntegrallyClosedIn_of_isAlgClosed hP
-  obtain ⟨x, hx, hrank⟩ := exists_finrank_adjoin_eq_gonality hE
-  let E := IntermediateField.fixedField H
-  have hx' : Transcendental k (algebraMap E F x) :=
-    (transcendental_algebraMap_iff (algebraMap E F).injective).mpr hx
   calc
-    gonality k F ≤ Module.finrank k⟮algebraMap E F x⟯ F := gonality_le_finrank_adjoin hx'
-    _ = gonality k E * 2 := by
-      rw [IntermediateField.finrank_adjoin_simple_algebraMap, hrank,
-        Subgroup.finrank_fixedField_eq_card H, hcard]
-    _ ≤ 4 := Nat.mul_le_mul_right 2 hgon
+    gonality k F ≤ Module.finrank (IntermediateField.fixedField H) F *
+        gonality k (IntermediateField.fixedField H) := gonality_le_finrank_mul_gonality hE
+    _ ≤ 4 := by
+      rw [Subgroup.finrank_fixedField_eq_card H, hcard]
+      exact Nat.mul_le_mul_left 2 hgon
 
-/-- In genus at least five a bielliptic function field over perfect exact constants admits no
-pencil of degree at most three. A pencil contained in the genus-one quotient would have ambient
+/-- In genus at least five a geometrically reduced bielliptic function field with exact constants
+admits no pencil of degree at most three. A pencil in the genus-one quotient would have ambient
 degree two and make the quotient rational; an independent pencil gives genus at most four by
 Castelnuovo–Severi. -/
-theorem IsBielliptic.four_le_gonality [PerfectField k] (h : IsBielliptic k F)
+theorem IsBielliptic.four_le_gonality [Algebra.IsGeometricallyReduced k F] (h : IsBielliptic k F)
     (hF : IsFunctionField k F) (hex : IsIntegrallyClosedIn k F) (hg : 5 ≤ genus k F) :
     4 ≤ gonality k F := by
   obtain ⟨H, hcard, hgenus⟩ := h
@@ -160,7 +158,8 @@ theorem IsBielliptic.four_le_gonality [PerfectField k] (h : IsBielliptic k F)
     exact zero_ne_one hgenus
   have htop := IntermediateField.adjoin_range_algebraMap_eq_top_of_finrank_prime
     (hE ▸ Nat.prime_two) hnot
-  have hbound := genus_le_finrank_mul_genus_add_finrank_mul_genus_add_of_perfectField hF hex htop
+  obtain ⟨y, hy, hsep⟩ := hF.exists_transcendental_and_isSeparable_adjoin_of_isGeometricallyReduced
+  have hbound := genus_le_finrank_mul_genus_add_finrank_mul_genus_add hF hex hy htop
   rw [hE, hdeg, hgenus, genus_adjoin_simple_eq_zero] at hbound
   omega
 

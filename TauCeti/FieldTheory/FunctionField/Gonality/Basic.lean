@@ -45,6 +45,8 @@ of genus two has gonality exactly two. Gonality one characterizes rational funct
   `TauCeti.gonality_pos`: every transcendental element bounds the gonality, and for a function
   field some transcendental element attains it, which is then positive.
 * `TauCeti.gonality_pos_iff`: the gonality is positive exactly for function fields.
+* `TauCeti.gonality_le_finrank_mul_gonality`: extending a function field multiplies its gonality
+  by at most the extension degree.
 * `TauCeti.exists_finrank_adjoin_eq_gonality_of_transcendental`,
   `TauCeti.gonality_eq_zero_of_isAlgebraic`: the infimum is attained as soon as some element is
   transcendental, and is the junk value `0` for an algebraic extension.
@@ -108,6 +110,21 @@ theorem exists_finrank_adjoin_eq_gonality (hF : IsFunctionField k F) :
     ∃ x : F, Transcendental k x ∧ Module.finrank k⟮x⟯ F = gonality k F := by
   obtain ⟨x, hx⟩ := hF.exists_transcendental
   exact exists_finrank_adjoin_eq_gonality_of_transcendental hx
+
+/-- **An extension multiplies the gonality by at most its degree**: if `F / k` is an
+algebraic function field and `F' / F` is an extension, then
+`gonality k F' ≤ [F' : F] · gonality k F`. A rational subfield `k(x) ⊆ F` attaining the gonality
+of `F` has index `[F' : F] · [F : k(x)]` in `F'`. For an infinite extension both sides are the
+junk value zero. -/
+theorem gonality_le_finrank_mul_gonality {F' : Type*} [Field F'] [Algebra k F'] [Algebra F F']
+    [IsScalarTower k F F'] (hF : IsFunctionField k F) :
+    gonality k F' ≤ Module.finrank F F' * gonality k F := by
+  obtain ⟨x, hx, hrank⟩ := exists_finrank_adjoin_eq_gonality hF
+  have hx' : Transcendental k (algebraMap F F' x) :=
+    (transcendental_algebraMap_iff (algebraMap F F').injective).mpr hx
+  calc gonality k F' ≤ Module.finrank k⟮algebraMap F F' x⟯ F' := gonality_le_finrank_adjoin hx'
+    _ = Module.finrank F F' * gonality k F := by
+      rw [IntermediateField.finrank_adjoin_simple_algebraMap, hrank, mul_comm]
 
 /-- An algebraic extension has no transcendental element, so its gonality is the junk value `0`
 of an infimum over the empty set. -/

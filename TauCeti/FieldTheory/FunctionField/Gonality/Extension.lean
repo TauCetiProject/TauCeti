@@ -14,15 +14,11 @@ import TauCeti.RingTheory.Algebraic.Basic
 # Gonality along finite extensions
 
 Let `F ⊆ F'` be a finite extension of algebraic function fields over the same field `k`, that is,
-a finite map of curves `X' → X`. This file proves
+a finite map of curves `X' → X`. The upper bound `gonality k F' ≤ [F' : F] · gonality k F`
+is `TauCeti.gonality_le_finrank_mul_gonality` in `Gonality.Basic`.
 
-`gonality k F ≤ gonality k F' ≤ [F' : F] · gonality k F`.
-
-The upper bound composes a pencil: if `[F : k(x)]` is the gonality of `F`, then
-`[F' : k(x)] = [F' : F] · [F : k(x)]`.
-
-The lower bound is Poonen's Proposition A.1(vii): a curve dominating another has at least its
-gonality. If `z ∈ F'` attains the gonality of `F'`, some coefficient `s` of the characteristic
+This file proves the lower bound, Poonen's Proposition A.1(vii): a curve dominating another has
+at least its gonality. If `z ∈ F'` attains the gonality of `F'`, some coefficient `s` of the characteristic
 polynomial of `z` over `F` is transcendental over `k`, since otherwise `z` would be algebraic over
 `k`. The poles of `s` are bounded by the norm `N((z)_∞)` of the pole divisor of `z`
 (`TauCeti.Divisor.coeff_charpoly_mem_riemannRochSpace_norm`), so
@@ -33,7 +29,6 @@ Neither bound needs separability of `F' / F` or exactness of the constant fields
 ## Main results
 
 * `TauCeti.gonality_le_gonality_of_finiteDimensional`: `gonality k F ≤ gonality k F'`.
-* `TauCeti.gonality_le_finrank_mul_gonality`: `gonality k F' ≤ [F' : F] · gonality k F`.
 
 ## References
 
@@ -49,20 +44,6 @@ namespace TauCeti
 
 variable {k F F' : Type*} [Field k] [Field F] [Field F'] [Algebra k F] [Algebra k F']
   [Algebra F F'] [IsScalarTower k F F']
-
-/-- **An extension multiplies the gonality by at most its degree**: if `F / k` is an
-algebraic function field and `F' / F` is an extension, then
-`gonality k F' ≤ [F' : F] · gonality k F`. A rational subfield `k(x) ⊆ F` attaining the gonality
-of `F` has index `[F' : F] · [F : k(x)]` in `F'`. For an infinite extension both sides are the
-junk value zero. -/
-theorem gonality_le_finrank_mul_gonality (hF : IsFunctionField k F) :
-    gonality k F' ≤ Module.finrank F F' * gonality k F := by
-  obtain ⟨x, hx, hrank⟩ := exists_finrank_adjoin_eq_gonality hF
-  have hx' : Transcendental k (algebraMap F F' x) :=
-    (transcendental_algebraMap_iff (algebraMap F F').injective).mpr hx
-  calc gonality k F' ≤ Module.finrank k⟮algebraMap F F' x⟯ F' := gonality_le_finrank_adjoin hx'
-    _ = Module.finrank F F' * gonality k F := by
-      rw [IntermediateField.finrank_adjoin_simple_algebraMap, hrank, mul_comm]
 
 variable [FiniteDimensional F F']
 
