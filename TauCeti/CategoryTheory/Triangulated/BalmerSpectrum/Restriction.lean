@@ -42,30 +42,38 @@ theorem range_comap_supportedOn_compl_iff :
     rw [range_comap_of_isLocalization (supportedOn Uᶜ) L]
     ext P
     simp only [mem_ofPred_eq, mem_compl_iff, mem_classSupp_iff_not_le, not_not]
-  rw [h, compl_eq_comm, eq_comm]
-  refine ⟨fun e ↦ ⟨_, e⟩, ?_⟩
-  rintro ⟨J, hJ⟩
-  rw [← hJ, gc_classSupp_supportedOn.l_u_l_eq_l]
+  rw [h, compl_eq_comm, ← gc_classSupp_supportedOn.exists_eq_l]
+  exact exists_congr fun _ ↦ eq_comm
 
 /-- The spectrum of the quotient by objects supported outside `U`, identified with `U`.
+This restricts the codomain of `TauCeti.Spc.homeomorphOfIsLocalization`.
 For a quasi-compact open in a braided category one can take the class of all objects
 supported on the complement. -/
 noncomputable def homeomorphOfSupportedOnCompl
     (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) : Spc D ≃ₜ U :=
-  have := Localization.essSurj L (supportedOn Uᶜ).trW
-  (isEmbedding_comap L).toHomeomorph.trans
-    (Homeomorph.setCongr ((range_comap_supportedOn_compl_iff U L).2 hU))
+  (homeomorphOfIsLocalization (supportedOn Uᶜ) L).trans
+    (Homeomorph.setCongr ((range_comap_of_isLocalization (supportedOn Uᶜ) L).symm.trans
+      ((range_comap_supportedOn_compl_iff U L).2 hU)))
 
 @[simp]
 lemma coe_homeomorphOfSupportedOnCompl_apply
     (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (P : Spc D) :
-    (homeomorphOfSupportedOnCompl U L hU P : Spc C) = comap L P := (rfl)
+    (homeomorphOfSupportedOnCompl U L hU P : Spc C) = comap L P :=
+  coe_homeomorphOfIsLocalization_apply (supportedOn Uᶜ) L P
+
+/-- The prime over a point of `U` contains a localized object exactly when the
+original prime contains the object. -/
+@[simp]
+lemma homeomorphOfSupportedOnCompl_symm_apply_asIdeal_obj
+    (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (P : U) (X : C) :
+    ((homeomorphOfSupportedOnCompl U L hU).symm P).asIdeal (L.obj X) ↔ P.val.asIdeal X := by
+  obtain ⟨Q, rfl⟩ := (homeomorphOfSupportedOnCompl U L hU).surjective P
+  simp
 
 /-- The support of a localized object is the restriction of its original support to `U`. -/
 theorem image_comap_supp_of_supportedOn_compl
     (hU : ∃ J : ObjectProperty C, classSupp J = Uᶜ) (X : C) :
     comap L '' supp (L.obj X) = supp X ∩ U := by
-  rw [← preimage_comap_supp, image_preimage_eq_inter_range,
-    (range_comap_supportedOn_compl_iff U L).2 hU]
+  rw [image_comap_supp, (range_comap_supportedOn_compl_iff U L).2 hU]
 
 end TauCeti.Spc
