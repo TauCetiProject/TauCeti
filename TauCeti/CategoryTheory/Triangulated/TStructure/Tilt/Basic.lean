@@ -89,6 +89,7 @@ private lemma exists_triangle_of_torsionPair (h : TorsionPair T F) (A : C) :
   let B := (t.truncLE 0).obj A
   obtain ⟨T₀, F₀, i, p, w, hS, hT₀, hF₀⟩ :=
     h.exists_shortExact ⟨(t.truncGE 0).obj B, (t.mem_heart_iff _).2 ⟨inferInstance, inferInstance⟩⟩
+  -- For the heart structure `hasHeartFullSubcategory`, `ιHeart` is `heart.ι` by definition.
   let := t.hasHeartFullSubcategory
   obtain ⟨δ, hδ⟩ := t.exists_distTriang_of_shortExact hS
   let e (Z : t.heart.FullSubcategory) : t.homologyZero.obj Z.obj ≅ Z :=
@@ -235,22 +236,22 @@ theorem tilt_eq_shift_one {t s : TStructure C} {T F : ObjectProperty s.heart.Ful
     exact ((s.tilt_isGE_iff h X 0).2 ⟨‹_›, (s.homologyZero.prop_shift_zero_obj_iff F X).2
       (hF _ (s.isGE_homologyZero_obj hge' X).ge)⟩).ge
 
-/-- An object `X` of the heart of the tilt is isomorphic to an object of the torsion-free class `F`
-if and only if it is `≤ 0` for `t`. -/
-lemma map_heart_ι_torsionFree_iff_isLE_of_heart_tilt {X : C} (hX : (t.tilt h).heart X) :
+/-- An object `X` which is `≥ 0` for the tilt, for instance one of its heart, is isomorphic to an
+object of the torsion-free class `F` if and only if it is `≤ 0` for `t`. -/
+lemma map_heart_ι_torsionFree_iff_isLE_of_isGE_tilt (X : C) [(t.tilt h).IsGE X 0] :
     F.map t.heart.ι X ↔ t.IsLE X 0 := by
   have := h.isTorsionFreeClass
-  obtain ⟨hX₀, hX₁⟩ := (t.tilt_isGE_iff h X 0).1 ((mem_heart_iff _ X).1 hX).2
+  obtain ⟨hX₀, hX₁⟩ := (t.tilt_isGE_iff h X 0).1 inferInstance
   rw [map_heart_ι_iff, mem_heart_iff]
   exact ⟨fun H ↦ H.1.1, fun H ↦ ⟨⟨H, hX₀⟩, (t.homologyZero.prop_shift_zero_obj_iff F X).1 hX₁⟩⟩
 
-/-- An object `X` of the heart of the tilt is isomorphic to an object of `T[-1]`, for the torsion
-class `T`, if and only if it is `≥ 1` for `t`. -/
-lemma shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt {X : C} (hX : (t.tilt h).heart X) :
+/-- An object `X` which is `≤ 0` for the tilt, for instance one of its heart, is isomorphic to an
+object of `T[-1]`, for the torsion class `T`, if and only if it is `≥ 1` for `t`. -/
+lemma shift_map_heart_ι_torsion_iff_isGE_of_isLE_tilt (X : C) [(t.tilt h).IsLE X 0] :
     (T.map t.heart.ι).shift (1 : ℤ) X ↔ t.IsGE X 1 := by
   have := h.isTorsionClass
   obtain ⟨hX₀, hX₁⟩ : t.IsLE X 1 ∧ T ((t.homologyZero.shift (1 : ℤ)).obj X) := by
-    simpa using ((mem_heart_iff _ X).1 hX).1
+    simpa using (inferInstance : (t.tilt h).IsLE X 0)
   rw [ObjectProperty.prop_shift_iff, map_heart_ι_iff, mem_heart_iff, t.isLE_shift_iff X 1 1 0,
     t.isGE_shift_iff X 1 1 0]
   exact ⟨fun H ↦ H.1.2, fun H ↦ ⟨⟨hX₀, H⟩,
@@ -266,10 +267,10 @@ theorem torsionPair_tilt :
   convert torsionPair_inverseImage_ιHeart (H := (t.tilt h).heart.FullSubcategory)
     (t.le_le_tilt_le h 0) (by simpa only [zero_add] using t.ge_le_tilt_ge h 0) using 1
   · ext X
-    exact (t.map_heart_ι_torsionFree_iff_isLE_of_heart_tilt h X.property).trans
+    exact (t.map_heart_ι_torsionFree_iff_isLE_of_isGE_tilt h X.obj).trans
       (t.le_iff_isLE _ _).symm
   · ext X
-    exact (t.shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt h X.property).trans
+    exact (t.shift_map_heart_ι_torsion_iff_isGE_of_isLE_tilt h X.obj).trans
       (t.ge_iff_isGE _ _).symm
 
 /-- Tilting the tilt of `t` along the torsion pair `(F, T[-1])` of its heart gives `t` shifted by
@@ -277,10 +278,8 @@ one. -/
 @[simp]
 theorem tilt_tilt : (t.tilt h).tilt (t.torsionPair_tilt h) = t.shift 1 :=
   tilt_eq_shift_one _ (t.le_le_tilt_le h 0) (by simpa only [zero_add] using t.ge_le_tilt_ge h 0)
-    (fun X hX ↦ (t.map_heart_ι_torsionFree_iff_isLE_of_heart_tilt h
-      (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩)
-    fun X hX ↦ (t.shift_map_heart_ι_torsion_iff_isGE_of_heart_tilt h
-      (ObjectProperty.prop_ι_obj _ X)).2 ⟨hX⟩
+    (fun X hX ↦ (t.map_heart_ι_torsionFree_iff_isLE_of_isGE_tilt h X.obj).2 ⟨hX⟩)
+    fun X hX ↦ (t.shift_map_heart_ι_torsion_iff_isGE_of_isLE_tilt h X.obj).2 ⟨hX⟩
 
 /-- If the torsion-free class is zero, then the tilt of `t` is `t` shifted by one. -/
 theorem tilt_eq_shift_one_of_torsionFree_le_isZero (hF : F ≤ IsZero) : t.tilt h = t.shift 1 :=
