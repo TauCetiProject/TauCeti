@@ -155,7 +155,7 @@ variable (E) in
 theorem intersectionMap_id : intersectionMap h (𝟙 E) = 𝟙 _ :=
   (E.bicartesianSq_intersection h).toIsPullback.hom_ext (by simp) (by simp)
 
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem intersectionMap_comp (φ : E ⟶ E') (ψ : E' ⟶ E'') :
     intersectionMap h (φ ≫ ψ) = intersectionMap h φ ≫ intersectionMap h ψ :=
   (E''.bicartesianSq_intersection h).toIsPullback.hom_ext (by simp) (by simp)
@@ -272,7 +272,7 @@ variable (E) in
 theorem amalgamMap_id : amalgamMap hp h (𝟙 E) = 𝟙 _ :=
   (E.bicartesianSq_amalgam hp h).toIsPushout.hom_ext (by simp) (by simp)
 
-@[reassoc (attr := simp)]
+@[reassoc, simp]
 theorem amalgamMap_comp (φ : E ⟶ E') (ψ : E' ⟶ E'') :
     amalgamMap hp h (φ ≫ ψ) = amalgamMap hp h φ ≫ amalgamMap hp h ψ :=
   (E.bicartesianSq_amalgam hp h).toIsPushout.hom_ext (by simp) (by simp)
