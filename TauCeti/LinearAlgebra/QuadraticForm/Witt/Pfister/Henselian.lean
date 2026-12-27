@@ -67,14 +67,17 @@ namespace TauCeti
 
 variable {R : Type*} [CommRing R] {m : ℕ}
 
-/-- If `1 - 4 a₀` is a unit, the reduction of the quadratic Pfister form is nonsingular. -/
-private theorem nondegenerate_polarBilin_quadraticPfister_residue [IsLocalRing R]
+/-- If `1 - 4 a₀` is a unit, the reduction of the quadratic Pfister form is nonsingular, so its
+quadratic radical is trivial. -/
+private theorem radical_quadraticPfister_residue_eq_bot [IsLocalRing R]
     (ε : Fin m → Rˣ) {a₀ : R} (ha₀ : IsUnit (1 - 4 * a₀)) :
     (quadraticPfister (fun i ↦ Units.map (residue R : R →* ResidueField R) (ε i))
-      (residue R a₀)).polarBilin.Nondegenerate := by
-  rw [nondegenerate_polarBilin_quadraticPfister_iff]
+      (residue R a₀)).radical = ⊥ := by
   have h := (residue_ne_zero_iff_isUnit _).mpr ha₀
-  rwa [map_sub, map_one, map_mul, map_ofNat] at h
+  rw [map_sub, map_one, map_mul, map_ofNat] at h
+  exact eq_bot_mono radical_le_ker_polarBilin
+    (LinearMap.BilinForm.Nondegenerate.ker_eq_bot
+      ((nondegenerate_polarBilin_quadraticPfister_iff _ _).mpr h))
 
 /-- **Lifting a residual zero of a quadratic Pfister form.** Let `R` be a henselian local ring, `S`
 a nontrivial `R`-algebra, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R` with `1 - 4 a₀` a unit. If the
@@ -95,7 +98,7 @@ theorem not_anisotropic_quadraticPfister_of_not_anisotropic_residue [HenselianLo
   rw [← extendScalars_quadraticPfister]
   refine QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField _ ?_ h
   rw [hκ]
-  exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
+  exact radical_quadraticPfister_residue_eq_bot ε ha₀
 
 /-- **Unit reduction** (Dittmann--Pop, proof of Proposition 3.2, assertion (∗)). Let `R` be a
 henselian valuation ring, of arbitrary rank, with fraction field `K`. For units `ε₁, …, εₘ` of `R`
@@ -117,7 +120,7 @@ theorem anisotropic_quadraticPfister_iff_residue [IsDomain R] [ValuationRing R]
   rw [← extendScalars_quadraticPfister, ← hκ]
   refine QuadraticForm.anisotropic_extendScalars_iff_residueField _ ?_
   rw [hκ]
-  exact nondegenerate_polarBilin_quadraticPfister_residue ε ha₀
+  exact radical_quadraticPfister_residue_eq_bot ε ha₀
 
 /-- **The principal-unit criterion** (Dittmann--Pop, Proposition 3.2(1)). Let `R` be a henselian
 local ring, `S` a nontrivial `R`-algebra, `ε₁, …, εₘ` units of `R` and `a₀ ∈ R`. If some slot `εᵢ`

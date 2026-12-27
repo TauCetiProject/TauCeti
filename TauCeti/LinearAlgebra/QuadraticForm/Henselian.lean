@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.LinearAlgebra.QuadraticForm.ExtendScalars
-import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 import TauCeti.RingTheory.Valuation.FinsetDvd
 
 /-!
@@ -24,16 +23,19 @@ identically lifts to a zero of `Q`. Lift `ξ` to `x`, so that `Q x` lies in the 
 choose `y` with `b_Q(x, y)` a unit. The polynomial
 `Q (x + s y) = Q(y) s² + b_Q(x, y) s + Q(x)` has the simple residual root `s = 0`, and Hensel's
 lemma for arbitrary, not necessarily monic, polynomials lifts it to a root `s` in the maximal
-ideal. Hence, if the reduction is nonsingular (its polar form is nondegenerate), isotropy of the
-reduction implies isotropy of `Q` over every nontrivial `R`-algebra. No assumption is made on `2`:
-in residue characteristic two the polar form of a nonsingular reduction is alternating and the
-argument is unchanged.
+ideal. Such a `y` exists for every nonzero zero `ξ` exactly when the quadratic radical of the
+reduction is trivial; this holds in particular when the reduction is nonsingular, that is its
+polar form is nondegenerate. Hence, if the reduction has trivial radical, isotropy of the
+reduction implies isotropy of `Q` over every nontrivial `R`-algebra. No assumption is made on `2`,
+and odd-dimensional reductions in residue characteristic two, whose polar form is always
+degenerate, are included.
 
 Conversely, over the fraction field `K` of a valuation ring, a nonzero zero of `Q` is rescaled by
 its coordinate of greatest value to an integral zero with a coordinate equal to `1`, whose
 reduction is a nonzero zero of the reduction of `Q`. This direction needs neither henselianity nor
-nonsingularity. Together: over the fraction field of a henselian valuation ring, of arbitrary
-rank, a form with nonsingular reduction is anisotropic exactly when its reduction is.
+any condition on the radical. Together: over the fraction field of a henselian valuation ring, of
+arbitrary rank, a form whose reduction has trivial radical is anisotropic exactly when its
+reduction is.
 
 ## Main results
 
@@ -43,14 +45,14 @@ rank, a form with nonsingular reduction is anisotropic exactly when its reductio
 * `QuadraticForm.exists_residue_comp_eq_and_apply_eq_zero`: a zero of the reduction at which the
   polar form does not vanish identically lifts to a zero of `Q`.
 * `QuadraticForm.not_anisotropic_extendScalars_of_not_anisotropic_residueField`: an isotropic
-  nonsingular reduction makes `Q` isotropic over every nontrivial `R`-algebra.
+  reduction with trivial radical makes `Q` isotropic over every nontrivial `R`-algebra.
 * `QuadraticForm.exists_eq_one_and_apply_eq_zero_of_extendScalars`: over a valuation ring, a nonzero
   zero over the fraction field rescales to an integral zero with a coordinate equal to `1`.
 * `QuadraticForm.not_anisotropic_extendScalars_residueField_of_not_anisotropic`: over a valuation
   ring, isotropy over the fraction field implies isotropy of the reduction.
 * `QuadraticForm.anisotropic_extendScalars_iff_residueField`: over the fraction field of a
-  henselian valuation ring, a form with nonsingular reduction is anisotropic exactly when its
-  reduction is.
+  henselian valuation ring, a form whose reduction has trivial radical is anisotropic exactly when
+  its reduction is.
 
 ## References
 
@@ -111,17 +113,21 @@ theorem exists_residue_comp_eq_and_apply_eq_zero [HenselianLocalRing R]
   refine ⟨x' + s • y', funext fun i ↦ ?_, hzero⟩
   simp [(residue_eq_zero_iff s).mpr hs]
 
-/-- **An isotropic nonsingular reduction makes the form isotropic.** Over a henselian local ring
-`R`, if the reduction of `Q` to the residue field is nonsingular, that is its polar form is
-nondegenerate, and isotropic, then `Q` is isotropic over every nontrivial `R`-algebra `L`. -/
+/-- **An isotropic reduction with trivial radical makes the form isotropic.** Over a henselian
+local ring `R`, if the reduction of `Q` to the residue field is isotropic and its quadratic radical
+`QuadraticMap.radical` is trivial, then `Q` is isotropic over every nontrivial `R`-algebra `L`.
+The radical is trivial in particular when the polar form of the reduction is nondegenerate. -/
 theorem not_anisotropic_extendScalars_of_not_anisotropic_residueField [HenselianLocalRing R]
     {L : Type*} [CommRing L] [Nontrivial L] [Algebra R L] (Q : QuadraticForm R (ι → R))
-    (hQ : (extendScalars (ResidueField R) Q).polarBilin.Nondegenerate)
+    (hQ : (extendScalars (ResidueField R) Q).radical = ⊥)
     (h : ¬(extendScalars (ResidueField R) Q).Anisotropic) :
     ¬(extendScalars L Q).Anisotropic := by
   obtain ⟨x, hx0, hx⟩ := (not_anisotropic_iff_exists _).mp h
-  obtain ⟨y, hxy⟩ := hQ.1.exists_apply_ne_zero hx0
-  rw [polarBilin_apply_apply] at hxy
+  -- A zero orthogonal to every vector lies in the radical, so it is `0`.
+  obtain ⟨y, hxy⟩ : ∃ y, polar (extendScalars (ResidueField R) Q) x y ≠ 0 := by
+    by_contra! hpolar
+    refine hx0 ((Submodule.mem_bot (ResidueField R)).mp (hQ ▸ ⟨hx, ?_⟩))
+    exact LinearMap.ext hpolar
   obtain ⟨z, rfl, hz⟩ := exists_residue_comp_eq_and_apply_eq_zero Q hx hxy
   obtain ⟨i, hi⟩ := Function.ne_iff.mp hx0
   have hzi : IsUnit (z i) := (residue_ne_zero_iff_isUnit _).mp hi
@@ -160,13 +166,12 @@ theorem not_anisotropic_extendScalars_residueField_of_not_anisotropic [IsDomain 
 
 /-- **Isotropy over a henselian valued field is decided by the reduction.** Let `R` be a henselian
 valuation ring, of arbitrary rank, with fraction field `K`, and let `Q` be a quadratic form over
-`R` whose reduction to the residue field is nonsingular. Then `Q` is anisotropic over `K` exactly
-when its reduction is anisotropic. This holds in every characteristic, including residue
-characteristic two. -/
+`R` whose reduction to the residue field has trivial quadratic radical, for instance a nonsingular
+reduction. Then `Q` is anisotropic over `K` exactly when its reduction is anisotropic. This holds
+in every characteristic, including residue characteristic two. -/
 theorem anisotropic_extendScalars_iff_residueField [IsDomain R] [ValuationRing R]
     [HenselianLocalRing R] {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (Q : QuadraticForm R (ι → R))
-    (hQ : (extendScalars (ResidueField R) Q).polarBilin.Nondegenerate) :
+    (Q : QuadraticForm R (ι → R)) (hQ : (extendScalars (ResidueField R) Q).radical = ⊥) :
     (extendScalars K Q).Anisotropic ↔ (extendScalars (ResidueField R) Q).Anisotropic :=
   ⟨fun h ↦ by_contra fun h' ↦
       not_anisotropic_extendScalars_of_not_anisotropic_residueField Q hQ h' h,
