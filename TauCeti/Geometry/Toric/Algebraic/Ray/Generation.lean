@@ -31,6 +31,8 @@ integral basis, hence linearly independent, so a regular cone is simplicial.
   face not contained in a cone has a ray not contained in it.
 * `TauCeti.Toric.ToricRay.faceFinset_nonempty`: a nonzero salient finitely generated face contains
   a ray.
+* `TauCeti.Toric.ToricRay.hull_range_eq`: a salient finitely generated cone is the cone hull of
+  any choice of a nonzero vector on each of its rays.
 * `TauCeti.Toric.IsToricCone.hull_primitiveGenerator`: a toric cone is the cone hull of its
   primitive ray generators.
 * `TauCeti.Toric.IsToricCone.le_of_isFaceOf_of_sum_primitiveGenerator_mem`: a face of a toric
@@ -104,16 +106,24 @@ theorem ToricRay.faceFinset_nonempty {τ : PointedCone ℝ V} (hστ : σ.IsFace
   obtain ⟨ρ⟩ := ToricRay.nonempty_of_ne_bot hσ hsal hσ0
   exact ⟨ToricRay.faceEmbedding hστ ρ, ToricRay.faceEmbedding_mem_faceFinset _ _ ρ⟩
 
+/-- A salient finitely generated pointed cone is the cone hull of any family choosing a nonzero
+vector on each of its rays. -/
+theorem ToricRay.hull_range_eq (hσ : σ.FG) (hsal : (σ : ConvexCone ℝ V).Salient)
+    {v : ToricRay σ → V} (hv : ∀ ρ, v ρ ∈ ρ) (hv0 : ∀ ρ, v ρ ≠ 0) :
+    PointedCone.hull ℝ (Set.range v) = σ := by
+  refine le_antisymm (Submodule.span_le.2 ?_) ?_
+  · rintro _ ⟨ρ, rfl⟩
+    exact ρ.val.isFaceOf.le (hv ρ)
+  · refine (ToricRay.iSup_toPointedCone hσ hsal).ge.trans (iSup_le fun ρ ↦ ?_)
+    rw [ρ.eq_hull_singleton (hsal.anti ρ.val.isFaceOf.le) (hv ρ) (hv0 ρ)]
+    exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨ρ, rfl⟩)
+
 /-- A toric cone in an integral lattice is the cone hull of its primitive ray generators. -/
 theorem IsToricCone.hull_primitiveGenerator (hi : IsIntegralLattice i) (hσ : IsToricCone i σ) :
     PointedCone.hull ℝ (i '' Set.range (primitiveGenerator hi hσ)) = σ := by
-  refine le_antisymm (Submodule.span_le.2 ?_) ?_
-  · rintro _ ⟨_, ⟨ρ, rfl⟩, rfl⟩
-    exact ρ.val.isFaceOf.le (primitiveGenerator_mem hi hσ ρ)
-  · refine (ToricRay.iSup_toPointedCone hσ.fg hσ.salient).ge.trans (iSup_le fun ρ ↦ ?_)
-    rw [ρ.eq_hull_singleton (hσ.salient.anti ρ.val.isFaceOf.le) (primitiveGenerator_mem hi hσ ρ)
-      (by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ))]
-    exact Submodule.span_mono (Set.singleton_subset_iff.2 ⟨_, ⟨ρ, rfl⟩, rfl⟩)
+  rw [← Set.range_comp]
+  exact ToricRay.hull_range_eq hσ.fg hσ.salient (primitiveGenerator_mem hi hσ)
+    fun ρ ↦ by simpa using hi.injective.ne (primitiveGenerator_ne_zero hi hσ ρ)
 
 /-- A face of a toric cone `σ` containing the sum of the primitive generators of all rays of `σ`
 contains `σ`: by the face property it contains every primitive generator, and these span `σ`. -/
