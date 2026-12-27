@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Mass.Basic
-public import TauCeti.Geometry.Manifold.Current.ChartPullback
+public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Measure
 
 /-!
@@ -129,10 +129,10 @@ private theorem norm_apply_le_of_norm_symmL_le (p : M)
   let q := (extChartAt I p).symm z
   let D : E →L[ℝ] TangentSpace I q :=
     (trivializationAt E (TangentSpace I : M → Type _) p).symmL ℝ q
-  have hC0 : 0 ≤ C := (ContinuousLinearMap.opNorm_nonneg _).trans hC
   -- The value of `φ` is the value of the test form composed with the inverse trivialization.
-  have hval (v : Fin k → E) : φ z v = TestForm.formEquiv (TestForm.chartExtendCLM p φ) q
-      fun i ↦ D (v i) := by
+  have hval : φ z = (TestForm.formEquiv (TestForm.chartExtendCLM p φ) q).compContinuousLinearMap
+      D := by
+    ext v
     rw [TestForm.formEquiv_chartExtendCLM_apply_of_mem p φ hq]
     have hz' : extChartAt I p q = z := (extChartAt I p).right_inv hz
     refine (congrArg (fun w ↦ φ w v) hz').symm.trans (congrArg (φ (extChartAt I p q))
@@ -140,13 +140,10 @@ private theorem norm_apply_le_of_norm_symmL_le (p : M)
     rw [← TangentBundle.continuousLinearMapAt_trivializationAt hqc]
     exact (Trivialization.continuousLinearMapAt_symmL _
       (by rwa [TangentBundle.trivializationAt_baseSet]) (v i)).symm
-  refine ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
-  rw [hval]
-  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ((mul_le_mul_of_nonneg_left
-    (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ D.le_of_opNorm_le hC (v i))
-      (norm_nonneg _)).trans_eq ?_)
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    mul_left_comm, ← mul_assoc]
+  rw [hval, mul_comm]
+  refine (ContinuousAlternatingMap.norm_compContinuousLinearMap_le _ D).trans ?_
+  rw [Fintype.card_fin]
+  gcongr
 
 /-- If the expression of a current in every preferred chart has locally finite mass for the norm of
 the model space, the current has locally finite mass for any continuous Riemannian metric. -/

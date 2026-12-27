@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
-public import TauCeti.Geometry.Manifold.Current.ChartPullback
+public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Euclidean
 public import TauCeti.Geometry.Manifold.Current.Mass
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Local
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Pushforward
-import TauCeti.Geometry.Manifold.Current.ChartChange
+import TauCeti.Geometry.Manifold.Current.Chart.Change
 import TauCeti.Geometry.Manifold.Current.Mass.Chart
 
 /-!
@@ -191,6 +191,7 @@ section Group
 variable {T S : Current I M k}
 
 /-- The zero current is integer-rectifiable. -/
+@[simp]
 theorem isIntegerRectifiable_zero : IsIntegerRectifiable (0 : Current I M k) := fun x ↦ by
   have h : Current.toChart x (0 : Current I M k) = 0 := by
     ext φ

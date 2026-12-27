@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
-import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Distribution.Gluing
 import TauCeti.MeasureTheory.Function.Gluing
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integer rectifiability is a local property
@@ -27,8 +27,6 @@ data given there, which gives local integrability and the approximate tangent pl
 
 ## Main results
 
-* `Distribution.ae_frameDensity_eq_of_frameCurrent_eq`: a frame current determines its field of
-  `k`-vectors almost everywhere.
 * `Distribution.IsIntegerRectifiable.of_iSup_eq`: a current is integer-rectifiable if its
   restrictions to the members of a countable open cover are.
 * `Distribution.IsIntegerRectifiable.of_forall_exists_comp_monoCLM`,
@@ -53,83 +51,6 @@ open TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] {Ω : Opens V} {n : ℕ∞} {k : ℕ}
-
-/-- **The data of a frame current are determined by the current.** If the frame currents of two
-locally integrable multiplicities with measurable orthonormal frames agree on `Ω`, the fields of
-`k`-vectors `θ τ₁ ∧ ⋯ ∧ τₖ` agree almost everywhere on `Ω`. -/
-theorem ae_frameDensity_eq_of_frameCurrent_eq {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
-    (hθ : LocallyIntegrableOn θ Ω μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (hθ' : LocallyIntegrableOn θ' Ω μHE[k])
-    (hτ' : Measurable τ') (hτo' : ∀ x, θ' x ≠ 0 → Orthonormal ℝ (τ' x))
-    (h : (frameCurrent θ τ : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) = frameCurrent θ' τ') :
-    ∀ᵐ x ∂μHE[k], x ∈ Ω → frameDensity θ τ x = frameDensity θ' τ' x := by
-  have hd := locallyIntegrableOn_frameDensity hθ hτ hτo
-  have hd' := locallyIntegrableOn_frameDensity hθ' hτ' hτo'
-  have hz := Ω.isOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero (hd.sub hd')
-    fun g hg hgc hgΩ ↦ ?_
-  · exact hz.mono fun x hx hxΩ ↦ sub_eq_zero.1 (hx hxΩ)
-  have hint {f : V → ⋀[ℝ]^k V} (hf : LocallyIntegrableOn f Ω μHE[k]) :
-      Integrable (fun x ↦ g x • f x) μHE[k] :=
-    (integrableOn_iff_integrable_of_support_subset
-      ((Function.support_smul_subset_left g f).trans (subset_tsupport g))).1
-      ((hf.integrableOn_compact_subset hgΩ hgc).continuousOn_smul hg.continuous.continuousOn hgc)
-  -- A `k`-vector vanishes when all forms do on it, so test with `g ω₀` for constant forms `ω₀`.
-  refine (formDualEquiv ℝ V k).injective ((ContinuousLinearMap.ext fun ω₀ ↦ ?_).trans
-    (map_zero _).symm)
-  let ω : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) :=
-    ⟨fun x ↦ g x • ω₀, (hg.smul contDiff_const).of_le (by exact_mod_cast le_top), hgc.smul_right,
-      (tsupport_smul_subset_left _ _).trans hgΩ⟩
-  have hω (x : V) : ω x = g x • ω₀ := rfl
-  have hval {ϑ : V → ℝ} {σ : V → Fin k → V} (hϑ : LocallyIntegrableOn ϑ Ω μHE[k])
-      (hσ : Measurable σ) (hσo : ∀ x, ϑ x ≠ 0 → Orthonormal ℝ (σ x)) :
-      formVectorPairing ω₀ (∫ x, g x • frameDensity ϑ σ x ∂μHE[k]) = frameCurrent ϑ σ ω := by
-    rw [frameCurrent_apply hϑ hσ hσo, ← ContinuousLinearMap.integral_comp_comm _
-      (hint (locallyIntegrableOn_frameDensity hϑ hσ hσo))]
-    refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-    simp only [map_smul, formVectorPairing_frameDensity, hω, smul_eq_mul]
-    rw [_root_.smul_apply, smul_eq_mul]
-    ring
-  rw [← formVectorPairing_apply, zero_apply]
-  simp only [Pi.sub_apply, smul_sub]
-  rw [integral_sub (hint hd) (hint hd'), map_sub, hval hθ hτ hτo, hval hθ' hτ' hτo', h, sub_self]
-
-/-- If two frame currents represent a current on the open sets `W` and `W'`, their fields of
-`k`-vectors agree almost everywhere on the overlap. -/
-private theorem ae_frameDensity_eq_of_comp_monoCLM_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ}
-    {W W' : Opens V} (hW : W ≤ Ω) (hW' : W' ≤ Ω) {θ θ' : V → ℝ} {τ τ' : V → Fin k → V}
-    (hθ : LocallyIntegrableOn θ W μHE[k]) (hτ : Measurable τ)
-    (hτo : ∀ x, θ x ≠ 0 → Orthonormal ℝ (τ x)) (hθ' : LocallyIntegrableOn θ' W' μHE[k])
-    (hτ' : Measurable τ') (hτo' : ∀ x, θ' x ≠ 0 → Orthonormal ℝ (τ' x))
-    (hT : T ∘L (monoCLM ℝ : 𝓓^{n}(W, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ τ)
-    (hT' : T ∘L (monoCLM ℝ : 𝓓^{n}(W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = frameCurrent θ' τ') :
-    ∀ᵐ x ∂μHE[k], x ∈ W → x ∈ W' → frameDensity θ τ x = frameDensity θ' τ' x := by
-  have hle {U : Opens V} (hU : U ≤ Ω) (hWU : W ⊓ W' ≤ U) :
-      (T ∘L (monoCLM ℝ : 𝓓^{n}(U, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ∘L
-        (monoCLM ℝ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _) = T ∘L monoCLM ℝ := by
-    ext φ
-    simp only [ContinuousLinearMap.comp_apply]
-    congr 1
-    ext x : 1
-    simp [monoCLM_apply, hWU, hU, hWU.trans hU]
-  have h : (frameCurrent θ τ : 𝓓^{n}(W ⊓ W', V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ) =
-      frameCurrent θ' τ' := by
-    rw [← frameCurrent_comp_monoCLM inf_le_left hθ hτ hτo,
-      ← frameCurrent_comp_monoCLM inf_le_right hθ' hτ' hτo', ← hT, ← hT', hle hW inf_le_left,
-      hle hW' inf_le_right]
-  exact (ae_frameDensity_eq_of_frameCurrent_eq (hθ.mono_set inter_subset_left) hτ hτo
-    (hθ'.mono_set inter_subset_right) hτ' hτo' h).mono fun x hx hxW hxW' ↦ hx ⟨hxW, hxW'⟩
-
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-/-- Local integrability on an open set passes to a measurable function of the same norm. -/
-private theorem locallyIntegrableOn_of_ae_norm_eq {μ : Measure V} {W : Opens V} {θ ϑ : V → ℝ}
-    (hθ : LocallyIntegrableOn θ W μ) (hϑ : Measurable ϑ)
-    (h : ∀ᵐ x ∂μ, x ∈ W → ‖ϑ x‖ = ‖θ x‖) : LocallyIntegrableOn ϑ W μ := fun x hx ↦ by
-  obtain ⟨t, ht, hint⟩ := hθ x hx
-  refine ⟨t ∩ W, inter_mem ht self_mem_nhdsWithin,
-    Integrable.mono (hint.mono_set inter_subset_left) hϑ.aestronglyMeasurable ?_⟩
-  filter_upwards [ae_restrict_of_ae h, ae_restrict_of_ae_restrict_of_subset inter_subset_right
-    (ae_restrict_mem W.isOpen.measurableSet)] with y hy hyW
-  exact (hy hyW).le
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 /-- Multiplicities and frames given on the members of a countable open cover of `Ω` are glued along
@@ -179,7 +100,9 @@ theorem IsIntegerRectifiable.of_iSup_eq {T : 𝓓^{n}(Ω, V [⋀^Fin k]→L[ℝ]
       rw [← norm_frameDensity (θ := fun x ↦ (ϑ x : ℝ)) (hσo' x), hx hxi,
         norm_frameDensity (θ := fun x ↦ (θ i x : ℝ)) (hτo' i x)]
   have hϑi (i : ι) : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) (W i) μHE[k] :=
-    locallyIntegrableOn_of_ae_norm_eq (hθi i) (measurable_from_top.comp hϑm) (hnorm i)
+    (hθi i).mono_ae_restrict (measurable_from_top.comp hϑm).aestronglyMeasurable
+      ((ae_restrict_iff' (W i).isOpen.measurableSet).2
+        ((hnorm i).mono fun _ hx hxi ↦ (hx hxi).le))
   have hϑi' : LocallyIntegrableOn (fun x ↦ (ϑ x : ℝ)) Ω μHE[k] := fun x hx ↦ by
     obtain ⟨i, hi, -⟩ := hϑσ x hx
     obtain ⟨t, ht, hint⟩ := hϑi i x hi

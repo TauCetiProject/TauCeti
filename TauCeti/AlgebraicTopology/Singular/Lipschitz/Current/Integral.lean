@@ -29,8 +29,6 @@ integer-rectifiable, and since `∂[α] = [∂α]` it is a compactly supported i
 
 ## Main results
 
-* `TauCeti.TopCat.toChart_simplexChartCurrent`: the expression in the chart of the current of a
-  simplex contained in this chart.
 * `TauCeti.TopCat.isIntegerRectifiable_lipschitzSimplexCurrent`,
   `TauCeti.TopCat.isIntegerRectifiable_lipschitzSingularChainCurrent`: the currents of Lipschitz
   simplices and of integral Lipschitz chains are integer-rectifiable.
@@ -48,32 +46,6 @@ open Bundle CategoryTheory Distribution Manifold MeasureTheory Set
 open scoped Bundle ContDiff Distributions Manifold NNReal Simplicial Topology
 
 namespace TauCeti.TopCat
-
-section Chart
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ}
-
-/-- In the chart at `x`, the current of a Lipschitz simplex contained in the source of this chart is
-the pushforward of the current of the standard simplex along the expression of the simplex. -/
-theorem toChart_simplexChartCurrent {σ : (lipschitzSingularSubcomplex M).obj (.op ⦋n⦌)} {x : M}
-    (hx : range (simplexOnFull σ) ⊆ (extChartAt I x).source) {K : ℝ≥0}
-    (hK : LipschitzOnWith K (simplexInChart (I := I) σ x) (fullSimplex n)) :
-    Current.toChart x (simplexChartCurrent (I := I) σ x hx) =
-      lipschitzPushforward (simplexCurrent n ⊤) (simplexInChart (I := I) σ x) := by
-  ext φ
-  let c := (nonempty_simplexChartCutoff (I := I) hx).some
-  rw [Current.toChart_apply, simplexChartCurrent_eq_with hx hK c,
-    simplexChartCurrentWith_apply c hK,
-    lipschitzPushforward_simplexCurrent_apply_of_lipschitzOnWith hK]
-  refine setIntegral_congr_fun (isCompact_fullSimplex n).measurableSet fun t ht ↦ ?_
-  -- The cutoff is one on the image of the simplex.
-  rw [TestForm.chartPullbackCLM_chartExtendCLM_apply_of_mem _ _ _ _ _ _
-      (simplexInChart_mem_target_of_mem hx ht), extChartAt_symm_simplexInChart_of_mem hx ht,
-    c.eq_one.self_of_nhdsSet _ (mem_range_self _), one_smul]
-
-end Chart
 
 section Integral
 

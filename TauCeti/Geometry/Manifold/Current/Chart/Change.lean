@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.TestFunction.Pullback
-public import TauCeti.Geometry.Manifold.Current.ChartPullback
+public import TauCeti.Geometry.Manifold.Current.Chart.Pullback
 public import TauCeti.Geometry.Manifold.Current.Euclidean
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
@@ -28,9 +28,6 @@ to under `TauCeti.Current.euclideanEquiv`
 
 ## Main results
 
-* `TauCeti.contDiffOn_extChartAt_comp_symm`,
-  `TauCeti.isCompact_inter_preimage_extChartAt_comp_symm`: the transition map is smooth and
-  proper between corresponding open sets.
 * `TauCeti.Current.toChart_comp_monoCLM_eq_comp_pullbackCLM`: the change of charts for currents.
 * `TauCeti.Current.toChart_comp_monoCLM_eq_zero`: the expression of `T` in a chart vanishes on
   every open set corresponding to a set on which `T` vanishes.
@@ -52,67 +49,6 @@ namespace TauCeti
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] {k : ℕ}
-
-section Transition
-
-variable {x y : M} {Ω₁ Ω₂ : Opens E}
-
-omit [FiniteDimensional ℝ E] in
-/-- If `Ω₁` and `Ω₂` correspond to the same subset of the manifold in the charts at `x` and `y`,
-then `Ω₁` lies in the domain of the transition map. -/
-theorem subset_extChartAt_symm_trans_source (h₁ : Ω₁ ≤ extChartTargetOpens I x)
-    (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
-    (Ω₁ : Set E) ⊆ ((extChartAt I x).symm ≫ extChartAt I y).source := fun z hz ↦ by
-  obtain ⟨w, hw, hwz⟩ := h.subset (mem_image_of_mem _ hz)
-  rw [PartialEquiv.trans_source, PartialEquiv.symm_source]
-  exact ⟨mem_extChartTargetOpens.1 (h₁ hz),
-    mem_preimage.2 (hwz ▸ (extChartAt I y).map_target (mem_extChartTargetOpens.1 (h₂ hw)))⟩
-
-omit [FiniteDimensional ℝ E] in
-/-- The transition map between two preferred charts is smooth on every open set in its domain. -/
-theorem contDiffOn_extChartAt_comp_symm [IsManifold I ∞ M]
-    (h₁ : Ω₁ ≤ extChartTargetOpens I x) (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) :
-    ContDiffOn ℝ (⊤ : ℕ∞) (extChartAt I y ∘ (extChartAt I x).symm) Ω₁ :=
-  (contDiffOn_ext_coord_change y x).mono (subset_extChartAt_symm_trans_source h₁ h₂ h)
-
-omit [FiniteDimensional ℝ E] in
-/-- The transition map is proper between open sets corresponding to the same subset of the
-manifold. -/
-theorem isCompact_inter_preimage_extChartAt_comp_symm
-    (h₁ : Ω₁ ≤ extChartTargetOpens I x) (h₂ : Ω₂ ≤ extChartTargetOpens I y)
-    (h : (extChartAt I x).symm '' Ω₁ = (extChartAt I y).symm '' Ω₂) {K : Set E} (hK : IsCompact K)
-    (hKΩ : K ⊆ Ω₂) :
-    IsCompact ((Ω₁ : Set E) ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K) := by
-  -- It is the image of `K` under the inverse transition map.
-  have hsub := subset_extChartAt_symm_trans_source h₂ h₁ h.symm
-  replace h₁ (z : E) (hz : z ∈ Ω₁) : z ∈ (extChartAt I x).target :=
-    mem_extChartTargetOpens.1 (h₁ hz)
-  replace h₂ (z : E) (hz : z ∈ Ω₂) : z ∈ (extChartAt I y).target :=
-    mem_extChartTargetOpens.1 (h₂ hz)
-  suffices heq : (Ω₁ : Set E) ∩ (extChartAt I y ∘ (extChartAt I x).symm) ⁻¹' K =
-      (extChartAt I x ∘ (extChartAt I y).symm) '' K by
-    rw [heq]
-    refine hK.image_of_continuousOn ((continuousOn_extChartAt x).comp
-      ((continuousOn_extChartAt_symm y).mono fun z hz ↦ h₂ z (hKΩ hz)) fun z hz ↦ ?_)
-    have := hsub (hKΩ hz)
-    rw [PartialEquiv.trans_source] at this
-    exact this.2
-  ext z
-  constructor
-  · rintro ⟨hz, hzK⟩
-    obtain ⟨w, hw, hwz⟩ := h.subset (mem_image_of_mem _ hz)
-    refine ⟨_, hzK, ?_⟩
-    simp only [Function.comp_apply]
-    rw [← hwz, (extChartAt I y).right_inv (h₂ w hw), hwz, (extChartAt I x).right_inv (h₁ z hz)]
-  · rintro ⟨w, hw, rfl⟩
-    obtain ⟨z, hz, hzw⟩ := h.superset (mem_image_of_mem _ (hKΩ hw))
-    simp only [Function.comp_apply, ← hzw, (extChartAt I x).right_inv (h₁ z hz)]
-    refine ⟨hz, ?_⟩
-    rwa [mem_preimage, Function.comp_apply, hzw, (extChartAt I y).right_inv (h₂ w (hKΩ hw))]
-
-end Transition
 
 variable [IsManifold I ∞ M] [T2Space M] {x y : M} {Ω₁ Ω₂ : Opens E}
 
@@ -181,11 +117,6 @@ theorem toChart_comp_monoCLM_eq_zero {T : Current I M k} (h₁ : Ω₁ ≤ extCh
 section Euclidean
 
 variable (Ω : Opens E)
-
-omit [FiniteDimensional ℝ E] in
-/-- On an open subset of the model space the target of every preferred chart is the open subset. -/
-theorem extChartTargetOpens_opens_model_space (x : Ω) : extChartTargetOpens 𝓘(ℝ, E) x = Ω :=
-  Opens.ext ((coe_extChartTargetOpens x).trans (Opens.extChartAt_opens_target Ω x))
 
 /-- On a nonempty open subset `Ω` of the model space, the expression of a current in any preferred
 chart is the Euclidean current on `Ω` it corresponds to. -/

@@ -10,8 +10,8 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 import TauCeti.Analysis.Distribution.Rectifiable.Integer.Series
 import TauCeti.Analysis.Distribution.Rectifiable.LipschitzPatch
 import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
-import TauCeti.Geometry.MeasureTheory.Rectifiable.Bilipschitz
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
+import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 
 /-!
 # Integer rectifiability of parametrized currents
@@ -50,49 +50,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   [MeasurableSpace V] [BorelSpace V] {Ω : Opens V} {k : ℕ}
 
 local notation "D" => EuclideanSpace ℝ (Fin k)
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- A map with nonzero Jacobian at a point is differentiable there, since otherwise its derivative
-is zero by convention. -/
-private theorem differentiableAt_of_normDet_fderiv_ne_zero {g : D → V} {u : D}
-    (h : (fderiv ℝ g u).normDet ≠ 0) : DifferentiableAt ℝ g u := by
-  by_contra hd
-  have hinj := ((fderiv ℝ g u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp h
-  rw [fderiv_zero_of_not_differentiableAt hd] at hinj
-  have : Subsingleton D := ⟨fun x y ↦ hinj (by simp)⟩
-  exact hd (differentiable_of_subsingleton u)
-
-/-- The points of `B` at which `g` is differentiable with nonzero Jacobian are cut into countably
-many disjoint measurable pieces on which `g` is bi-Lipschitz and the multiplicity `m` constant. -/
-private theorem exists_partition_bilipschitz {B : Set D} (hB : MeasurableSet B) {m : D → ℤ}
-    (hm : Measurable m) (g : D → V) :
-    ∃ P : ℕ × ℤ → Set D, (∀ j, MeasurableSet (P j)) ∧ Pairwise (Disjoint on P) ∧
-      (⋃ j, P j) = B ∩ {u | DifferentiableAt ℝ g u ∧ (fderiv ℝ g u).normDet ≠ 0} ∧
-      (∀ j, ∀ u ∈ P j, m u = j.2) ∧
-      ∀ j, ∃ K L : ℝ≥0, LipschitzOnWith K g (P j) ∧ AntilipschitzWith L ((P j).domRestrict g) := by
-  obtain ⟨C, K, L, hC, h⟩ := exists_bilipschitz_cover_of_injective_fderiv (f := g)
-    (f' := fderiv ℝ g) (hB.inter (measurableSet_setOf_differentiableAt_normDet_ne_zero g))
-    (fun u hu ↦ hu.2.1.hasFDerivAt.hasFDerivWithinAt)
-    fun u hu ↦ ((fderiv ℝ g u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hu.2.2
-  let A (l : ℕ) : Set D := C (Nat.pairEquiv.symm l)
-  have hA (l : ℕ) : MeasurableSet (disjointed A l) :=
-    MeasurableSet.disjointed (fun l ↦ (h _).1) l
-  refine ⟨fun j ↦ disjointed A j.1 ∩ m ⁻¹' {j.2},
-    fun j ↦ (hA j.1).inter (hm (measurableSet_singleton _)), ?_, ?_, fun j u hu ↦ hu.2,
-    fun j ↦ ⟨K (Nat.pairEquiv.symm j.1), L (Nat.pairEquiv.symm j.1), ?_, ?_⟩⟩
-  · rintro ⟨a, c⟩ ⟨a', c'⟩ hne
-    refine Set.disjoint_left.2 fun u hu hu' ↦ hne ?_
-    have hc : c = c' := hu.2.symm.trans hu'.2
-    by_contra hne'
-    exact Set.disjoint_left.1 (disjoint_disjointed A fun ha ↦ hne' (Prod.ext ha hc)) hu.1 hu'.1
-  · rw [← hC, ← Nat.pairEquiv.symm.surjective.iUnion_comp C]
-    refine Eq.trans ?_ (iUnion_disjointed (f := A))
-    ext u
-    simp
-  · exact (h _).2.1.mono (inter_subset_left.trans (disjointed_subset A j.1))
-  · have hsub : disjointed A j.1 ∩ m ⁻¹' {j.2} ⊆ A j.1 :=
-      inter_subset_left.trans (disjointed_subset A j.1)
-    exact fun u v ↦ (h _).2.2.1 ⟨u, hsub u.property⟩ ⟨v, hsub v.property⟩
 
 omit [MeasurableSpace V] [BorelSpace V] in
 /-- The integrand of a parametrized patch is bounded by the Jacobian mass density. -/
@@ -150,7 +107,8 @@ private theorem hasSum_setIntegral_of_iUnion_eq {B : Set D} (hB : MeasurableSet 
   have hzero (u : D) (hu : u ∈ B \ ⋃ j, P j) : I u = 0 := by
     have h0 : (fderiv ℝ g u).normDet = 0 := by
       by_contra h0
-      exact hu.2 (hPU ▸ ⟨hu.1, differentiableAt_of_normDet_fderiv_ne_zero h0, h0⟩)
+      exact hu.2 (hPU ▸ ⟨hu.1, differentiableAt_of_fderiv_injective
+        (((fderiv ℝ g u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp h0), h0⟩)
     simpa [I, h0] using enorm_mul_apply_fderiv_le ω g (m u) u
   have hcont : ContinuousOn g (⋃ j, P j) := fun u hu ↦
     ((hPU ▸ hu : u ∈ B ∩ _).2.1).continuousAt.continuousWithinAt
@@ -184,13 +142,18 @@ theorem IsIntegerRectifiable.of_hasSum_integral {T : 𝓓(Ω, V [⋀^Fin k]→L[
       ∫ u in B i, (m i u : ℝ) * ω (g i u) (fderiv ℝ (g i) u ∘
         EuclideanSpace.basisFun (Fin k) ℝ)) (T ω)) :
     IsIntegerRectifiable T := by
-  choose P hPm hPd hPU hPc hPL using fun i ↦ exists_partition_bilipschitz (hB i) (hm i) (g i)
+  -- Cut the points of `B i` with nonzero Jacobian into bi-Lipschitz pieces of constant `m i`.
+  have hinj' (i : ι) (u : D) (hu : (fderiv ℝ (g i) u).normDet ≠ 0) :
+      Injective (fderiv ℝ (g i) u) :=
+    ((fderiv ℝ (g i) u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hu
+  choose P K L hPm hPd hPU hPc hPL using fun i ↦
+    exists_partition_lipschitz_antilipschitz_eq_of_hasFDerivWithinAt
+      ((hB i).inter (measurableSet_setOf_differentiableAt_normDet_ne_zero (g i)))
+      (fun u hu ↦ hu.2.1.hasFDerivAt.hasFDerivWithinAt) (fun u hu ↦ hinj' i u hu.2.2) (hm i)
   have hinj (i : ι) (j : ℕ × ℤ) (u : D) (hu : u ∈ P i j) : Injective (fderiv ℝ (g i) u) :=
-    ((fderiv ℝ (g i) u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp
-      ((hPU i ▸ subset_iUnion (P i) j) hu).2.2
-  choose K L hK hL using hPL
+    hinj' i u ((hPU i ▸ subset_iUnion (P i) j) hu).2.2
   choose S hS hSM hSω using fun i j ↦
-    exists_isIntegerRectifiable_mass_le (Ω := Ω) (hPm i j) (hK i j) (hL i j) (hinj i j)
+    exists_isIntegerRectifiable_mass_le (Ω := Ω) (hPm i j) (hPL i j).1 (hPL i j).2 (hinj i j)
   let w (i : ι) (u : D) : ℝ≥0∞ := ENNReal.ofReal (fderiv ℝ (g i) u).normDet * ‖(m i u : ℝ)‖ₑ
   let F (q : ι × ℕ × ℤ) : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ := q.2.2 • S q.1 q.2
   -- The masses of the pieces are summable.
