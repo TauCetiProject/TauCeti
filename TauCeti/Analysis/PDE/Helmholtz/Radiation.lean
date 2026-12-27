@@ -172,11 +172,7 @@ theorem IsHelmholtzOn.im_integral_conj_mul_radialDeriv_eq
     (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 r)).im =
       (∫ x, conj (u x) * fderiv ℝ u x (‖x‖⁻¹ • x) ∂boundaryMeasure (ball 0 s)).im := by
   -- `conj u` is a solution too, since the wave number is real.
-  have hc : IsHelmholtzOn k (Complex.conjCLE ∘ u) {x | R₀ < ‖x‖} :=
-    ⟨Complex.conjCLE.contDiff.comp_contDiffOn hu.contDiffOn, fun x hx ↦ by
-      rw [InnerProductSpace.laplacian_CLE_comp_left]
-      simp [hu.laplacian x hx]⟩
-  have he := hc.integral_mul_radialDeriv_sub_mul_radialDeriv_eq hu hr hs
+  have he := hu.conj.integral_mul_radialDeriv_sub_mul_radialDeriv_eq hu hr hs
   rw [hu.integral_conj_mul_radialDeriv_sub_eq hr, hu.integral_conj_mul_radialDeriv_sub_eq hs,
     mul_left_inj' Complex.I_ne_zero, Complex.ofReal_inj] at he
   linarith

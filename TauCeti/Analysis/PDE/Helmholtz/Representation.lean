@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Helmholtz.Kernel
 public import TauCeti.Analysis.PDE.Helmholtz.Radiation
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.Helmholtz.Distribution
 import TauCeti.Analysis.PDE.Helmholtz.Infinity
@@ -40,8 +40,9 @@ Neither is proved here.
 
 Fix `R₀ < r < |x|` with `r > 0`. A smooth cut-off `χ` that is `0` near `|y| ≤ max R₀ 0` and for
 large `|y|`, and `1` on a neighbourhood of `r ≤ |y| ≤ |x| + 1`, makes `φ = χu` a compactly
-supported `C²` function with `φ(x) = u(x)`. Since `Φ_k(· − x)` is a fundamental solution of
-`−(Δ + k²)` (`TauCeti.integral_helmholtzKernel_sub_mul_helmholtz`),
+supported `C²` function with `φ(x) = u(x)`
+(`ContDiffOn.exists_contDiff_eventuallyEq_on_isCompact`). Since `Φ_k(· − x)` is a fundamental
+solution of `−(Δ + k²)` (`TauCeti.integral_helmholtzKernel_sub_mul_helmholtz`),
 `−u(x) = ∫ Φ_k(y − x) (Δφ + k²φ)(y) dy`. The integrand vanishes off the two shells where `χ` is not
 locally constant. On each of them Green's second identity
 (`TauCeti.setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz`) leaves only the flux
@@ -138,46 +139,6 @@ private theorem neg_eq_kernelFlux_add (hd : 2 ≤ finrank ℝ V) (hk : 0 < k) {x
     setIntegral_ball_sdiff_closedBall_helmholtzKernel_sub_mul_helmholtz hk
       (hρ.trans (hρr.trans (hrx.trans hxs).le)) hsS hxo fun y _ ↦ hφ.contDiffAt]
 
-omit [MeasurableSpace V] [BorelSpace V] in
-/-- Cutting off a solution outside a ball: for `R₀ < a < b` and `c < e` there is a compactly
-supported `C²` function equal to `u` near `b < |y| < c` and to `0` near `|y| < a` and `|y| > e`,
-namely `u` times a smooth Urysohn function (`exists_contDiff_zero_iff_one_iff_of_isClosed`). -/
-private theorem IsHelmholtzOn.exists_cutoff (hu : IsHelmholtzOn k u {y | R₀ < ‖y‖})
-    {a b c e : ℝ} (hR₀a : R₀ < a) (hab : a < b) (hce : c < e) :
-    ∃ φ : V → ℂ, ContDiff ℝ 2 φ ∧ HasCompactSupport φ ∧ (∀ y : V, ‖y‖ < a → φ =ᶠ[𝓝 y] 0) ∧
-      (∀ y : V, b < ‖y‖ → ‖y‖ < c → φ =ᶠ[𝓝 y] u) ∧ ∀ y : V, e < ‖y‖ → φ =ᶠ[𝓝 y] 0 := by
-  -- A smooth Urysohn function, `0` on `|y| ≤ a` and on `|y| ≥ e` and `1` on `b ≤ |y| ≤ c`.
-  obtain ⟨χ, hχ, -, hχ0, hχ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := ⊤)
-    (s := closedBall (0 : V) a ∪ {y | e ≤ ‖y‖}) (t := {y : V | b ≤ ‖y‖ ∧ ‖y‖ ≤ c})
-    (isClosed_closedBall.union (isClosed_le continuous_const continuous_norm))
-    ((isClosed_le continuous_const continuous_norm).inter
-      (isClosed_le continuous_norm continuous_const))
-    (Set.disjoint_left.2 fun y hy ht ↦ by
-      rcases hy with hy | (hy : e ≤ ‖y‖)
-      · linarith [mem_closedBall_zero_iff.1 hy, ht.1]
-      · linarith [ht.2])
-  have hχa (z : V) (hz : ‖z‖ ≤ a) : χ z = 0 := (hχ0 z).1 (Or.inl (mem_closedBall_zero_iff.2 hz))
-  have hχbc (z : V) (hz₁ : b ≤ ‖z‖) (hz₂ : ‖z‖ ≤ c) : χ z = 1 := (hχ1 z).1 ⟨hz₁, hz₂⟩
-  have hχe (z : V) (hz : e ≤ ‖z‖) : χ z = 0 := (hχ0 z).1 (Or.inr hz)
-  set φ : V → ℂ := fun y ↦ (χ y : ℂ) * u y
-  have h0 (y : V) (hy : ‖y‖ < a) : φ =ᶠ[𝓝 y] 0 := by
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hy)] with z hz
-    simp [φ, hχa z (mem_ball_zero_iff.1 hz).le]
-  have h1 (y : V) (hy₁ : b < ‖y‖) (hy₂ : ‖y‖ < c) : φ =ᶠ[𝓝 y] u := by
-    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy₁,
-      (isOpen_lt continuous_norm continuous_const).mem_nhds hy₂] with z hz₁ hz₂
-    simp [φ, hχbc z (le_of_lt hz₁) (le_of_lt hz₂)]
-  have h2 (y : V) (hy : e < ‖y‖) : φ =ᶠ[𝓝 y] 0 := by
-    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hy] with z hz
-    simp [φ, hχe z (le_of_lt hz)]
-  have hU : IsOpen {y : V | R₀ < ‖y‖} := isOpen_lt continuous_const continuous_norm
-  refine ⟨φ, contDiff_iff_contDiffAt.2 fun y ↦ ?_, HasCompactSupport.intro
-    (isCompact_closedBall 0 e) fun y hy ↦ (h2 y (by simpa using hy)).self_of_nhds, h0, h1, h2⟩
-  rcases lt_or_ge ‖y‖ a with hy | hy
-  · exact contDiffAt_const.congr_of_eventuallyEq (h0 y hy)
-  · exact (Complex.ofRealCLM.contDiff.comp (hχ.of_le (by simp))).contDiffAt.mul
-      (hu.contDiffAt hU (hR₀a.trans_le hy))
-
 /-- **Green's formula inside a sphere.** Let `k > 0` and let `u` be a radiating solution of the
 Helmholtz equation on `|y| > R₀`. For `R₀ < r` and `|x| < r`,
 `∫_{|y| = r} (−u(y) DΦ_k(x − y) n(y) − ∂_r u(y) Φ_k(x − y)) ds(y) = 0`, with `n(y) = y/|y|`: the
@@ -206,38 +167,39 @@ private theorem neg_eq_kernelFlux (hd : 2 ≤ finrank ℝ V) (hk : 0 < k)
     {x : V} (hx : r < ‖x‖) : -u x = kernelFlux k x u r := by
   set ρ := max R₀ 0
   have hρr : ρ < r := max_lt hr hr₀
-  have hρa : ρ < ρ + (r - ρ) / 3 := by linarith
-  have hbr : ρ + 2 * (r - ρ) / 3 < r := by linarith
-  obtain ⟨φ, hφ, hc, h0, h1, h2⟩ := hu.exists_cutoff (c := ‖x‖ + 2) (e := ‖x‖ + 3)
-    ((le_max_left R₀ 0).trans_lt hρa) (by linarith : ρ + (r - ρ) / 3 < ρ + 2 * (r - ρ) / 3)
-    (by linarith)
-  -- `Δφ + k²φ` vanishes off the shells `ρ < |y| < r` and `|x| + 1 < |y| < |x| + 4`.
+  -- `φ` is `C²` with support in `ρ < |y| < |x| + 2`, and `φ = u` near `r ≤ |y| ≤ |x| + 1`.
+  obtain ⟨φ, hφ, hc, hsupp, -, h1⟩ := (hu.contDiffOn.mono (s := {y | R₀ < ‖y‖})
+      (t := ball 0 (‖x‖ + 2) \ closedBall 0 ρ) fun y hy ↦ (le_max_left R₀ 0).trans_lt
+        (not_le.1 (mt mem_closedBall_zero_iff.2 hy.2))).exists_contDiff_eventuallyEq_on_isCompact
+    (n := 2) ((isCompact_closedBall 0 (‖x‖ + 1)).diff (isOpen_ball (x := 0) (ε := r)))
+    (isOpen_ball.sdiff isClosed_closedBall)
+    (sdiff_subset_sdiff (closedBall_subset_ball (by linarith)) (closedBall_subset_ball hρr))
+  have h0 (y : V) (hy : y ∉ ball (0 : V) (‖x‖ + 2) \ closedBall 0 ρ) : φ =ᶠ[𝓝 y] 0 :=
+    notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hy (hsupp h)
+  -- `Δφ + k²φ` vanishes off the shells `ρ < |y| < r` and `|x| + 1 < |y| < |x| + 2`.
   have hz (y : V) (hy : y ∉ (ball 0 r \ closedBall 0 ρ) ∪
-      (ball 0 (‖x‖ + 4) \ closedBall 0 (‖x‖ + 1))) : Δ φ y + (k : ℂ) ^ 2 * φ y = 0 := by
-    simp only [mem_union, Set.mem_sdiff, mem_ball_zero_iff, mem_closedBall_zero_iff, not_or,
-      not_and, not_le, not_lt] at hy
-    have hzero (h : φ =ᶠ[𝓝 y] 0) : Δ φ y + (k : ℂ) ^ 2 * φ y = 0 := by
+      (ball 0 (‖x‖ + 2) \ closedBall 0 (‖x‖ + 1))) : Δ φ y + (k : ℂ) ^ 2 * φ y = 0 := by
+    by_cases hK : y ∈ closedBall (0 : V) (‖x‖ + 1) \ ball 0 r
+    · have he := h1 y hK
+      rw [(InnerProductSpace.laplacian_congr_nhds he).self_of_nhds, he.self_of_nhds,
+        hu.laplacian y (hr.trans_le (not_lt.1 (mt mem_ball_zero_iff.2 hK.2)))]
+      ring
+    · have h := h0 y (by grind)
       rw [(InnerProductSpace.laplacian_congr_nhds h).self_of_nhds, h.self_of_nhds]
       simp
-    rcases lt_or_ge ‖y‖ r with h | h
-    · exact hzero (h0 y ((hy.1 h).trans_lt hρa))
-    rcases lt_or_ge ‖y‖ (‖x‖ + 4) with h' | h'
-    · have he := h1 y (hbr.trans_le h) (by linarith [hy.2 h'])
-      rw [(InnerProductSpace.laplacian_congr_nhds he).self_of_nhds, he.self_of_nhds,
-        hu.laplacian y ((le_max_left R₀ 0).trans_lt (hρr.trans_le h))]
-      ring
-    · exact hzero (h2 y (by linarith))
   have hcore := neg_eq_kernelFlux_add hd hk hφ hc (le_max_right R₀ 0) hρr.le hx
     (lt_add_one ‖x‖) (by linarith) hz
   -- Read off the fluxes: `φ = u` near the spheres of radii `r` and `|x| + 1`, and `φ = 0` near
-  -- those of radii `ρ` and `|x| + 4`.
-  have hsph {s : ℝ} {y : V} (hy : y ∈ sphere (0 : V) s) : ‖y‖ = s := mem_sphere_zero_iff_norm.1 hy
-  rw [(h1 x (by linarith) (by linarith)).self_of_nhds,
-    kernelFlux_congr fun y hy ↦ h1 y (by rw [hsph hy]; exact hbr) (by rw [hsph hy]; linarith),
-    kernelFlux_congr (s := ρ) fun y hy ↦ h0 y (by rw [hsph hy]; exact hρa),
-    kernelFlux_congr (s := ‖x‖ + 4) fun y hy ↦ h2 y (by rw [hsph hy]; linarith),
-    kernelFlux_congr (s := ‖x‖ + 1) fun y hy ↦ h1 y (by rw [hsph hy]; linarith)
-      (by rw [hsph hy]; linarith), kernelFlux_zero, kernelFlux_zero] at hcore
+  -- those of radii `ρ` and `|x| + 2`.
+  rw [(h1 x (by simp [hx.le])).self_of_nhds,
+    kernelFlux_congr fun y hy ↦ h1 y (by
+      simp [mem_sphere_zero_iff_norm.1 hy, (hx.trans (lt_add_one _)).le]),
+    kernelFlux_congr (s := ρ) fun y hy ↦ h0 y fun h ↦ h.2 (sphere_subset_closedBall hy),
+    kernelFlux_congr (s := ‖x‖ + 2) fun y hy ↦ h0 y fun h ↦
+      (mem_ball.1 h.1).ne (mem_sphere.1 hy),
+    kernelFlux_congr (s := ‖x‖ + 1) fun y hy ↦ h1 y (by
+      simp [mem_sphere_zero_iff_norm.1 hy, (hx.trans (lt_add_one _)).le]),
+    kernelFlux_zero, kernelFlux_zero] at hcore
   -- The flux through `|y| = |x| + 1` vanishes, since `u` and `Φ_k(· − x)` both radiate.
   rw [kernelFlux_eq_neg_integral (by positivity : 0 < ‖x‖ + 1),
     hu.integral_sphere_helmholtzKernel_eq_zero hk hrad (by linarith) (lt_add_one ‖x‖)] at hcore

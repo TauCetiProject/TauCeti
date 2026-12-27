@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.PDE.Helmholtz.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Hankel
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -208,10 +208,9 @@ is even. This holds for every real `k`, also at the pole. -/
 theorem fderiv_helmholtzKernel_sub_apply (k : ℝ) (x y v : V) :
     fderiv ℝ (fun z ↦ helmholtzKernel V k (z - x)) y v =
       -fderiv ℝ (helmholtzKernel V k) (x - y) v := by
-  have h := fderiv_comp_neg (𝕜 := ℝ) (helmholtzKernel V k) (x - y)
-  simp only [helmholtzKernel_neg, neg_sub] at h
-  rw [fderiv_comp_sub, h]
-  simp
+  have h : (fun z ↦ helmholtzKernel V k (z - x)) = fun z ↦ helmholtzKernel V k (x - z) :=
+    funext fun z ↦ by rw [← neg_sub x z, helmholtzKernel_neg]
+  simp [h, fderiv_comp_const_sub]
 
 variable [FiniteDimensional ℝ V]
 
