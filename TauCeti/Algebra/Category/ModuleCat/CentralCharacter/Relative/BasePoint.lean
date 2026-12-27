@@ -308,8 +308,8 @@ action of `H R` on `C_R(p)` prescribed by the family of relative character fiber
 `TauCeti.relativeDiscreteCentralCharacterModulesEquivalence` to the twisting action on the discrete
 `Λ`-modules with central character `χ₀ p`. -/
 -- The body is exposed because the lemmas on the naturality isomorphisms and on the transport
--- functors of `basePoint` are only type-correct once the component unfolds to the equivalence of the
--- fibers.
+-- functors of `basePoint` are only type-correct once the component unfolds to the equivalence of
+-- the fibers.
 @[expose] noncomputable def prescribedActionCharacterFamilyBasePoint (p : Γ.obj R) :
     letI := b.discreteCentralCharacterMonoidalLeftAction.{u} (χ₀ p) hb fun h ↦
       Subalgebra.comp_centerCongr_symm_of_one_tmul
