@@ -7,6 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Along
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent.Split
+import TauCeti.RepresentationTheory.Intertwining.Semilinear
 
 /-!
 # Extension of scalars of a representation along a ring homomorphism
@@ -17,10 +19,9 @@ representation `ρ.baseChangeAlong φ` of `G` on `B ⊗[A, φ] V` is `Representa
 endomorphisms of `A`. For the Frobenius of a field `k` of characteristic `p` it is the
 Frobenius twist `ρ^(p)`, with character `g ↦ χ(g) ^ p`.
 
-An additive map which is semilinear along `φ` and commutes with `G` commutes with the action of the
-group algebras along `A[G] → B[G]`. Applied to the primitive central idempotent `e_ρ` of a
-representation `ρ` over a field, this says that such a map `f` satisfies `f ∘ e_ρ = e_ρ' ∘ f`, where
-`ρ'` is the extension of scalars of `ρ` along `φ`.
+Applied to the primitive central idempotent `e_ρ` of a representation `ρ` over a field, an
+equivariant `φ`-semilinear map `f` satisfies `f ∘ e_ρ = e_ρ' ∘ f`, where `ρ'` is the extension of
+scalars of `ρ` along `φ`.
 
 ## Main definitions
 
@@ -29,8 +30,6 @@ representation `ρ` over a field, this says that such a map `f` satisfies `f ∘
 ## Main results
 
 * `Representation.character_baseChangeAlong`: its character is `φ ∘ χ`.
-* `Representation.map_asAlgebraHom_apply`: equivariant semilinear maps are compatible with the
-  action of the group algebras.
 * `Representation.mapRingHom_primitiveCentralIdempotent_eq_baseChangeAlong`: `φ` maps the primitive
   central idempotent of `ρ` to that of `ρ.baseChangeAlong φ`.
 * `Representation.map_asAlgebraHom_primitiveCentralIdempotent`: `f ∘ e_ρ = e_ρ' ∘ f`.
@@ -49,38 +48,25 @@ namespace Representation
 
 section Semiring
 
-variable {A B G V W : Type*} [CommSemiring A] [CommSemiring B] [Monoid G] [AddCommMonoid V]
-  [Module A V] [AddCommMonoid W] [Module B W] (φ : A →+* B)
+variable {A B G V : Type*} [CommSemiring A] [CommSemiring B] [Monoid G] [AddCommMonoid V]
+  [Module A V] (φ : A →+* B)
 
 /-- The **extension of scalars** of a representation `ρ` along a ring homomorphism `φ : A →+* B`:
 the representation on `B ⊗[A, φ] V` with `g` acting by `b ⊗ v ↦ b ⊗ ρ g v`. -/
-def baseChangeAlong (ρ : Representation A G V) : Representation B G (TensorAlong φ V) where
-  toFun g := TensorAlong.map φ (ρ g)
-  map_one' := by rw [map_one]; exact TensorAlong.map_id
-  map_mul' g h := by rw [map_mul]; exact TensorAlong.map_comp (ρ h) (ρ g)
+def baseChangeAlong (ρ : Representation A G V) : Representation B G (TensorAlong φ V) :=
+  letI := φ.toAlgebra
+  ρ.baseChange B
 
 /-- Each group element acts on the extension of scalars by the extension of its action. -/
 theorem baseChangeAlong_apply (ρ : Representation A G V) (g : G) :
-    ρ.baseChangeAlong φ g = TensorAlong.map φ (ρ g) :=
-  (rfl)
+    ρ.baseChangeAlong φ g = TensorAlong.map φ (ρ g) := by
+  let := φ.toAlgebra
+  rw [baseChangeAlong, Representation.baseChange_apply, TensorAlong.map_def]
 
 @[simp]
 theorem baseChangeAlong_apply_tmul (ρ : Representation A G V) (g : G) (b : B) (v : V) :
     ρ.baseChangeAlong φ g (TensorAlong.tmul b v) = TensorAlong.tmul b (ρ g v) := by
   rw [baseChangeAlong_apply, TensorAlong.map_tmul]
-
-variable {φ}
-
-/-- **Equivariant semilinear maps are compatible with the monoid algebras.** If `f` is semilinear
-along `φ` and commutes with `G`, then `f (a • v) = φ(a) • f v` for `a` in the monoid algebra of `G`,
-where `φ` acts on coefficients. -/
-theorem map_asAlgebraHom_apply {σ : Representation A G V} {τ : Representation B G W}
-    (f : V →ₛₗ[φ] W) (hf : ∀ g v, f (σ g v) = τ g (f v)) (a : MonoidAlgebra A G) (v : V) :
-    f (σ.asAlgebraHom a v) = τ.asAlgebraHom (MonoidAlgebra.mapRingHom G φ a) (f v) := by
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | single g r => simp [asAlgebraHom_single, hf]
 
 end Semiring
 
@@ -91,11 +77,7 @@ theorem character_baseChangeAlong {k K G V : Type*} [Field k] [Field K] [Monoid 
     [AddCommGroup V] [Module k V] (φ : k →+* K) (ρ : Representation k G V) (g : G) :
     (ρ.baseChangeAlong φ).character g = φ (ρ.character g) := by
   let := φ.toAlgebra
-  have h := ρ.character_baseChange (L := K) g
-  rw [character, baseChange_apply] at h
-  rw [character, baseChangeAlong_apply, TensorAlong.map_def]
-  -- `TensorAlong φ V` is by definition `K ⊗[k] V` for the algebra structure `φ.toAlgebra`.
-  exact h
+  exact ρ.character_baseChange (L := K) g
 
 section Field
 
@@ -107,8 +89,8 @@ extension of scalars of `ρ` along `φ`. -/
 theorem mapRingHom_primitiveCentralIdempotent_eq_baseChangeAlong :
     MonoidAlgebra.mapRingHom G φ (primitiveCentralIdempotent ρ) =
       primitiveCentralIdempotent (ρ.baseChangeAlong φ) := by
-  ext g
-  simp
+  let := φ.toAlgebra
+  exact mapRingHom_primitiveCentralIdempotent ρ K
 
 variable {φ}
 
@@ -120,7 +102,8 @@ theorem map_asAlgebraHom_primitiveCentralIdempotent {M N : Type*} [AddCommMonoid
     (f : M →ₛₗ[φ] N) (hf : ∀ g m, f (σ g m) = τ g (f m)) (m : M) :
     f (σ.asAlgebraHom (primitiveCentralIdempotent ρ) m) =
       τ.asAlgebraHom (primitiveCentralIdempotent (ρ.baseChangeAlong φ)) (f m) := by
-  rw [map_asAlgebraHom_apply f hf, mapRingHom_primitiveCentralIdempotent_eq_baseChangeAlong]
+  rw [f.map_asAlgebraHom_apply_of_intertwines hf,
+    mapRingHom_primitiveCentralIdempotent_eq_baseChangeAlong]
 
 end Field
 
