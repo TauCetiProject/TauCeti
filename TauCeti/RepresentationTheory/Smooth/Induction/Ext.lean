@@ -69,7 +69,7 @@ theorem subsingleton_ext_indFunctor [SeparatelyContinuousMul G] (H : Subgroup G)
     (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj X) Y n
   exact (resIndAdjunction.{u, v, w'} A H).extEquiv.symm.toEquiv.subsingleton
 
-variable [IsTopologicalGroup G] [HasExt.{w} (SmoothRep.{max u v} A G)]
+variable [SeparatelyContinuousMul G] [HasExt.{w} (SmoothRep.{max u v} A G)]
 
 /-- A representation that is smoothly induced from the trivial subgroup is acyclic for the trivial
 representation on `A`. The copy `ULift A` of `A` places the trivial representation in the universe
@@ -81,12 +81,15 @@ theorem subsingleton_ext_trivial_indFunctor_bot
   have : Projective ((resFunctor.{max u v} A
       (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
         (of (trivial A G (ULift.{v} A)))) :=
+    -- Restriction keeps the module, and the trivial action composed with the inclusion
+    -- is trivial by definition.
     projective_trivial (A := A) (G := (⊥ : Subgroup G)) hasUnitProOrder_of_subsingleton
   exact subsingleton_ext_indFunctor.{w, u, u, v} (⊥ : Subgroup G) _ Y n
 
 /-- For a compact group `G` and a smooth discrete representation `X`, the smooth representation
 `C(G, X)` is acyclic for the trivial representation on `A`. -/
-theorem subsingleton_ext_trivial_coind₁ [TopologicalSpace A] [DiscreteTopology A] [CompactSpace G]
+theorem subsingleton_ext_trivial_coind₁ [IsTopologicalGroup G] [TopologicalSpace A]
+    [DiscreteTopology A] [CompactSpace G]
     (X : SmoothDiscreteTopRep.{u, v, max u v} A G) (n : ℕ) :
     Subsingleton (Ext.{w} (of (trivial A G (ULift.{v} A)))
       ((equivSmoothDiscreteTopRep A G).inverse.obj ⟨X.obj.coind₁, X.property.coind₁⟩) (n + 1)) := by

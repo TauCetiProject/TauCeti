@@ -224,6 +224,7 @@ theorem extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀ {V W : Smooth
           (extOfMulActionQuotientEquivContinuousCohomology U V n x) := by
   let := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
+  rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
   exact (congrArg (extTrivialEquivContinuousCohomology _ n)
     (extOfMulActionQuotientEquiv_comp_mk₀ U V n f x)).trans
       (extTrivialEquivContinuousCohomology_comp_mk₀ n _ _)
@@ -241,6 +242,7 @@ theorem coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀
       f.hom.hom (MonoidAlgebra.single ((1 : G) : G ⧸ (U : Subgroup G)) 1) := by
   let := HasExt.standard (SmoothRep.{max u v} A (U : Subgroup G))
   have : CompactSpace (U : Subgroup G) := ‹CompactSpace U›
+  rw [extOfMulActionQuotientEquivContinuousCohomology_apply]
   refine (congrArg (fun y ↦ ((ContinuousCohomology.zeroIso _).hom
     (extTrivialEquivContinuousCohomology _ 0 y)).val)
       (extOfMulActionQuotientEquiv_mk₀ U V f)).trans ?_

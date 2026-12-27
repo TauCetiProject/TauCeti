@@ -158,6 +158,8 @@ theorem coind₁IsoIndFunctorBot_inv_apply (X : SmoothDiscreteTopRep.{u, v, max 
         ((equivSmoothDiscreteTopRep A G).inverse.obj X))).obj) (x : G) :
     DFunLike.coe (F := C(G, X.obj.V)) ((coind₁IsoIndFunctorBot.{u, v, w} X).inv.hom.hom f) x =
       X.obj.ρ x (f.val.val x⁻¹) :=
+  -- The inverse of mkIso uses indBotToCoind₁, which applies coindEquivCoind₁ to the
+  -- function of f. Its underlying linear equivalence is coindLEquivCoind₁.
   ContRepresentation.coindLEquivCoind₁_apply_apply X.obj.ρ (continuous_ρ X) _ x
 
 /-- The isomorphism `coind₁IsoIndFunctorBot` is natural in the smooth discrete representation. -/
