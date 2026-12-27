@@ -63,6 +63,8 @@ field; see `TauCeti.Algebra.AlgebraicGroup.SlopeProtorus.Newton.Existence`.
 * `TauCeti.SlopeProtorus.slopeSpace_le_weightSpace_newtonHom`,
   `TauCeti.SlopeProtorus.weightSpace_newtonHom`: vectors of slope `q` in `L ⊗[E] V` have weight `q`
   for `ν_b`, and conversely.
+* `TauCeti.SlopeProtorus.hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom`: the weights of a
+  basis of weight vectors for `ν_b` are the Newton slopes.
 * `TauCeti.SlopeProtorus.eq_newtonHom`: this determines `ν_b`.
 * `TauCeti.SlopeProtorus.newtonHom_mapDomain_apply`, `TauCeti.SlopeProtorus.newtonHom_comp_map`:
   `ν_b` is functorial in the group.
@@ -268,6 +270,30 @@ theorem mul_mapValue_newtonHom_apply {B : Type*} [CommSemiring B] [Algebra L B]
   rw [Comodule.baseChange_self, Comodule.instSelf_coact, hν, ← LinearMap.lTensor_def] at hw
   rw [AlgHom.mapValue_apply, ofConv_toConv, ← toConv_ofConv γ, AlgHom.convMul_toConv_comp_apply, hw,
     Algebra.TensorProduct.lift_tmul, ofConv_toConv]
+
+/-- **Newton slopes from the Newton morphism.** If `L ⊗[E] V` has a finite basis of vectors of
+weights `s i` for `ν_b`, then the `s i` are the Newton slopes of the semilinear endomorphism
+`b ∘ (σ ⊗ id)` of `L ⊗[E] V`. -/
+theorem hasNewtonSlopes_of_forall_mem_weightSpace_newtonHom {V ι : Type*} [AddCommGroup V]
+    [Module E V] [Comodule E H V] [Finite ι] (e : Module.Basis ι L (L ⊗[E] V)) {s : ι → ℚ}
+    (he : ∀ i, e i ∈
+      DiagonalizableGroup.weightSpace (L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom (ofAdd (s i))) :
+    (Comodule.semilinearEndOfPoint V σ b).HasNewtonSlopes π s := by
+  have := Module.Finite.of_basis e
+  obtain ⟨t, ht⟩ := LinearMap.exists_hasNewtonSlopes_of_iSup_slopeSpace_eq_top
+    (Φ := Comodule.semilinearEndOfPoint V σ b) hσπ <|
+      Comodule.iSup_slopeSpace_semilinearEndOfPoint_eq_top_of_regular hσπ h.submodule_iSup_eq_top
+  obtain ⟨e', r, a, hr, ha, he'⟩ := LinearMap.hasNewtonSlopes_iff.1 ht
+  have hmem (j) := slopeSpace_le_weightSpace_newtonHom V hπ hσπ h (t j)
+    (LinearMap.mem_slopeSpace_of_iterate_eq hr (ha j) (he' j))
+  -- The weights of two bases of weight vectors agree up to a permutation.
+  simp only [DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace] at he hmem
+  let : Comodule L (MonoidAlgebra L (Multiplicative ℚ)) (L ⊗[E] V) :=
+    Comodule.Corestrict (M := L ⊗[E] V) (newtonHom hπ hσπ h).toCoalgHom
+  obtain ⟨ε, hε⟩ := e.exists_equiv_comoduleWeight_eq he e' hmem 1 fun _ ↦ by
+    rw [Equiv.Perm.one_apply]
+  simp only [Equiv.Perm.one_apply] at hε
+  exact (funext fun i ↦ ofAdd.injective (hε i) : t ∘ ε = s) ▸ ht.comp_equiv ε
 
 /-- **Uniqueness of the Newton morphism**: `ν_b` is the only homomorphism `ν : D → G_L` such that
 the functions of slope `q` have weight `q` for `ν`. Only the regular representation is needed. -/
