@@ -65,6 +65,20 @@ noncomputable section
 open AddMonoidAlgebra PowerSeries
 open scoped TauCeti.TropicalVertex
 
+namespace TauCeti.PositiveDegrees
+
+/-- A monomial whose exponent is a nonzero allowed degree has image in the first ideal of the
+completion of the coefficient filtration. -/
+theorem toCompletion_single_mem_completionIdeal_one {R Γ : Type*} [CommRing R] [AddCommMonoid Γ]
+    (d : PositiveDegrees Γ) (Q : AddSubmonoid Γ) {n : Q} (hn : n.val ∈ d.monoid)
+    (hn0 : n.val ≠ 0) :
+    (d.coefficientFiltration Q R).toCompletion (single n 1) ∈
+      (d.coefficientFiltration Q R).completionIdeal 1 :=
+  ((d.coefficientFiltration Q R).toCompletion_mem_completionIdeal_iff 1 _).mpr
+    (d.single_mem_coefficientFiltration_ideal_one Q hn hn0 1)
+
+end TauCeti.PositiveDegrees
+
 namespace TauCeti.TropicalVertex
 
 variable {R Γ Λ : Type*} [AddCommMonoid Γ] [AddCommMonoid Λ]
@@ -185,11 +199,11 @@ theorem completedAction_rayElement_toCompletion {L : R⟦X⟧} (hL : constantCoe
         ((d.coefficientFiltration Q R).toCompletion a) =
       (d.coefficientFiltration Q R).toCompletion a *
         (d.coefficientFiltration Q R).evalCompletion
-          (d.single_mem_coefficientFiltration_ideal_one Q (n := ⟨n, hQ hn⟩) hn hn0 1)
+          (d.toCompletion_single_mem_completionIdeal_one Q (n := ⟨n, hQ hn⟩) hn hn0)
           ((exp R).subst (c (ρ p) • L)) := by
   let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   set F := d.coefficientFiltration Q R
-  have hx := d.single_mem_coefficientFiltration_ideal_one Q (n := ⟨n, hQ hn⟩) hn hn0 (1 : R)
+  have hx := d.toCompletion_single_mem_completionIdeal_one (R := R) Q (n := ⟨n, hQ hn⟩) hn hn0
   have hcL : constantCoeff (c (ρ p) • L) = 0 := by simp [hL]
   refine F.completion_ext fun k ↦ ?_
   rw [projection_completedAction, projection_rayElement, LieIdeal.mkQ_apply,
@@ -199,7 +213,7 @@ theorem completedAction_rayElement_toCompletion {L : R⟦X⟧} (hL : constantCoe
   -- Reduce the coercion of the anonymous subtype element produced by `projection_completedExp`.
   dsimp only
   rw [map_smul, ← AlgFiltration.projectionₐ_apply (R := R), map_smul,
-    AlgFiltration.projectionₐ_apply, AlgFiltration.projection_evalCompletion]
+    AlgFiltration.projectionₐ_apply, AlgFiltration.projection_evalCompletion_toCompletion]
   -- The order-`k` action of the truncated field is a nilpotent derivation `δ` of the quotient.
   set D := F.quotientLieAction d (grading (R := R) d ρ) k (rayField d ρ hn hn0 c hc k L)
   set Y := Polynomial.aeval (AddMonoidAlgebra.single (⟨n, hQ hn⟩ : Q) (1 : R)) (trunc (k + 1) L)
@@ -214,7 +228,7 @@ theorem completedAction_rayElement_toCompletion {L : R⟦X⟧} (hL : constantCoe
   have hY : δ (Ideal.Quotient.mk _ Y) = 0 := by
     rw [hmk, action_rayField_apply_aeval, map_zero]
   have hYn : IsNilpotent (Ideal.Quotient.mk (F.ideal (k + 1)) Y) := by
-    rw [← AlgFiltration.projection_evalCompletion F hx]
+    rw [← AlgFiltration.projection_evalCompletion_toCompletion F hx]
     exact F.isNilpotent_projection (F.evalCompletion_mem_completionIdeal_one hx hL) k
   have ha' : δ (Ideal.Quotient.mk _ a) =
       (c (ρ p) • Ideal.Quotient.mk _ Y) * Ideal.Quotient.mk (F.ideal (k + 1)) a := by
@@ -235,7 +249,7 @@ theorem completedAction_rayElement_logOf_toCompletion {f : R⟦X⟧} (hf : const
         ((d.coefficientFiltration Q R).toCompletion a) =
       (d.coefficientFiltration Q R).toCompletion a *
         (d.coefficientFiltration Q R).evalCompletion
-          (d.single_mem_coefficientFiltration_ideal_one Q (n := ⟨n, hQ hn⟩) hn hn0 1)
+          (d.toCompletion_single_mem_completionIdeal_one Q (n := ⟨n, hQ hn⟩) hn hn0)
           (powOf f (c (ρ p))) := by
   rw [powOf_def]
   exact completedAction_rayElement_toCompletion d ρ hn hn0 c hc Q hQ (constantCoeff_logOf hf) ha
@@ -252,7 +266,7 @@ theorem completedAction_rayElement_logOf_toCompletion_zpow (m : Λ →+ ℤ) (hm
         ((d.coefficientFiltration Q R).toCompletion a) =
       (d.coefficientFiltration Q R).toCompletion a *
         (d.coefficientFiltration Q R).evalCompletion
-          (d.single_mem_coefficientFiltration_ideal_one Q (n := ⟨n, hQ hn⟩) hn hn0 1)
+          (d.toCompletion_single_mem_completionIdeal_one Q (n := ⟨n, hQ hn⟩) hn hn0)
           ((u ^ m (ρ p) : R⟦X⟧ˣ) : R⟦X⟧) := by
   rw [completedAction_rayElement_logOf_toCompletion d ρ hn hn0 _ _ Q hQ hu ha,
     AddMonoidHom.comp_apply, Int.coe_castAddHom, powOf_intCast hu]
