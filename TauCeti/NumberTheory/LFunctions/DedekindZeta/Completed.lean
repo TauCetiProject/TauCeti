@@ -14,6 +14,7 @@ import Mathlib.Analysis.Meromorphic.RCLike
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Contour.Residue.SimplePole
 import TauCeti.Analysis.Meromorphic.Conj
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
@@ -672,6 +673,25 @@ theorem dedekindZetaC_eventuallyEq_invDedekindZetaCompletionFactor_mul (s : ℂ)
   rw [dedekindZetaC_eq_toMeromorphicNFOn]
   exact (meromorphic_invDedekindZetaCompletionFactor_mul K).meromorphicOn
     |>.toMeromorphicNFOn_eq_self_on_nhdsNE (mem_univ s)
+
+/-- Away from the simple pole, positive order is exactly vanishing of the continued function.
+The pole must be excluded from the value test. -/
+@[simp]
+theorem meromorphicOrderAt_dedekindZetaC_pos_iff {s : ℂ} :
+    0 < meromorphicOrderAt (dedekindZetaC K) s ↔ dedekindZetaC K s = 0 ∧ s ≠ 1 := by
+  by_cases hs : s = 1
+  · simp [hs, meromorphicOrderAt_dedekindZetaC_one]
+  rw [(analyticAt_dedekindZetaC K hs).meromorphicOrderAt_pos_iff_eq_zero, and_iff_left hs]
+
+/-- The conductor and gamma factors do not change the order in the open right half-plane.
+This includes the pole at one. -/
+theorem meromorphicOrderAt_dedekindZetaC_eq_completed {s : ℂ} (hs : 0 < s.re) :
+    meromorphicOrderAt (dedekindZetaC K) s = meromorphicOrderAt (completedDedekindZeta K) s := by
+  have h := analyticAt_invDedekindZetaCompletionFactor K s
+  have h0 := left_ne_zero_of_mul_eq_one (invDedekindZetaCompletionFactor_mul_eq_one K hs)
+  rw [meromorphicOrderAt_congr
+    (dedekindZetaC_eventuallyEq_invDedekindZetaCompletionFactor_mul K s)]
+  exact meromorphicOrderAt_mul_of_ne_zero h h0
 
 end Continued
 
