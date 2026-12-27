@@ -32,7 +32,10 @@ of the law of a determinant is how a determinant over `R` becomes a determinant 
   `f.toFun S` of `f`.
 * `PolynomialLaw.baseChange_comp`, `LinearMap.toPolynomialLaw_baseChange`: scalar extension
   commutes with composition, and the scalar extension of the law of a linear map `u` is the law
-  of `u.baseChange S`.
+  of `u.baseChange S`; `PolynomialLaw.baseChange_id` is the identity case.
+* `PolynomialLaw.baseChange_zero`, `PolynomialLaw.baseChange_add`,
+  `PolynomialLaw.baseChange_smul`: scalar extension is compatible with the `R`-module structure
+  on polynomial laws, `r` acting through `algebraMap R S r`.
 * `PolynomialLaw.baseChange_baseChange`: scalar extension in two steps `R → S → T` is scalar
   extension to `T`, under `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`.
 * `PolynomialLaw.IsHomogeneousOfDegree.baseChange`, `PolynomialLaw.IsMultiplicative.baseChange`:
@@ -135,6 +138,34 @@ theorem baseChange_comp {P : Type*} [AddCommMonoid P] [Module R P] (g : N →ₚ
   rw [comp_toFun', Function.comp_apply, toFun'_baseChange, toFun'_baseChange, toFun'_baseChange,
     toFun_comp_apply, LinearEquiv.apply_symm_apply]
 
+/-- The scalar extension of the zero polynomial law is zero. -/
+@[simp]
+theorem baseChange_zero : (0 : M →ₚₗ[R] N).baseChange S = 0 := by
+  ext T _ _ x
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  rw [toFun'_baseChange, toFun_zero, Pi.zero_apply, map_zero, zero_def, Pi.zero_apply]
+
+/-- Scalar extension of polynomial laws is additive. -/
+@[simp]
+theorem baseChange_add (f g : M →ₚₗ[R] N) :
+    (f + g).baseChange S = f.baseChange S + g.baseChange S := by
+  ext T _ _ x
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  rw [toFun'_baseChange, toFun_add_apply, map_add, add_def_apply, toFun'_baseChange,
+    toFun'_baseChange]
+
+/-- The scalar extension of `r • f` is `algebraMap R S r • f.baseChange S`. -/
+@[simp]
+theorem baseChange_smul (r : R) (f : M →ₚₗ[R] N) :
+    (r • f).baseChange S = algebraMap R S r • f.baseChange S := by
+  ext T _ _ x
+  let : Algebra R T := Algebra.compHom T (algebraMap R S)
+  have : IsScalarTower R S T := IsScalarTower.of_algebraMap_eq' rfl
+  rw [toFun'_baseChange, toFun_smul, Pi.smul_apply, smul_def_apply, toFun'_baseChange,
+    algebraMap_smul, ← algebraMap_smul T r, map_smul, algebraMap_smul]
+
 /-- The scalar extension of the polynomial law of a linear map `u` is the polynomial law of the
 scalar extension `u.baseChange S` of `u`. -/
 @[simp]
@@ -151,6 +182,12 @@ theorem _root_.LinearMap.toPolynomialLaw_baseChange (u : M →ₗ[R] N) :
     induction y using TensorProduct.inductionOn with
     | add y z hy hz => simp only [tmul_add, map_add, hy, hz]
     | tmul s m => simp
+
+/-- The scalar extension of the identity polynomial law is the identity. -/
+@[simp]
+theorem baseChange_id : (PolynomialLaw.id : M →ₚₗ[R] M).baseChange S = PolynomialLaw.id := by
+  rw [← LinearMap.toPolynomialLaw_id, LinearMap.toPolynomialLaw_baseChange, LinearMap.baseChange_id,
+    LinearMap.toPolynomialLaw_id]
 
 /-- Scalar extension in two steps `R → S → T` is scalar extension to `T`, read through the
 cancellation isomorphisms `T ⊗[S] (S ⊗[R] -) ≃ T ⊗[R] -`. -/
