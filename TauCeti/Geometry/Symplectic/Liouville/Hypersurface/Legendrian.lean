@@ -9,10 +9,9 @@ public import TauCeti.Geometry.Contact.Legendrian.Normal
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Domain
 public import TauCeti.Geometry.Symplectic.Liouville.Hypersurface.Basic
 import TauCeti.Geometry.Contact.Legendrian.Neighborhood
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
-import TauCeti.Geometry.Manifold.SmoothEmbedding.Graph
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.SmoothEmbedding.PartialDiffeomorph
-import TauCeti.Geometry.Manifold.VectorField.Immersion
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Slice
 import TauCeti.Geometry.Symplectic.Liouville.Hypersurface.Contactization
 
 /-!
@@ -32,9 +31,6 @@ forward trajectory stays in a compact subset of `U`.
 
 ## Main results
 
-* `TauCeti.CotangentBundle.liouvilleSkeleton_of_interior_eq_neg_liouvilleForm`: the skeleton of the
-  Liouville field of `-λ` on a neighbourhood `U` of the zero section of a cotangent bundle is the
-  zero section.
 * `TauCeti.SmoothEmbedding.exists_mpullback_eq_neg_liouvilleForm`: a neighbourhood of the zero
   section of `T^* Λ` embeds in `M`, taking `Λ` to a Legendrian and `-λ` to the restriction of `α`,
   and Liouville domains to Liouville hypersurfaces.
@@ -59,39 +55,6 @@ namespace TauCeti
 variable {E H Λ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   [TopologicalSpace Λ] [ChartedSpace H Λ] [IsManifold I ∞ Λ]
-
-/-- **The skeleton of a neighbourhood of the zero section.** Let `U` be an open subset of the
-cotangent bundle `T^* Λ` and `Z` the Liouville field on `U` of the restriction of `-λ`, that is
-`ι_Z ω = -λ`. The skeleton of `Z` consists of the zero covectors in `U`. -/
-theorem CotangentBundle.liouvilleSkeleton_of_interior_eq_neg_liouvilleForm [CompleteSpace E]
-    [T2Space Λ] {U : Opens (CotangentBundle I Λ)}
-    {Z : (x : U) → TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) x}
-    (hZ : RoughForm.interior Z
-      (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal (symplecticForm I Λ)).val =
-        (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal
-          (-liouvilleForm I Λ)).val) :
-    liouvilleSkeleton Z = {x : U | x.val.snd = 0} := by
-  have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞
-      (Subtype.val : U → CotangentBundle I Λ) := isLocalDiffeomorph_subtype_val
-  have hnd := (isSymplectic_symplecticForm (I := I) (M := Λ)).isNondegenerate
-  -- The inclusion of `U` carries `Z` to the radial field `p ∂_p`.
-  have hrel (x : U) : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-      (Subtype.val : U → CotangentBundle I Λ) x (Z x) = vectorBundleEulerField I x.val :=
-    hloc.mfderiv_apply_eq_of_interior_eq hnd rfl (SmoothForm.coe_mpullback _ _ _).symm hZ
-      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg x
-  have hZs : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).tangent 1 (T% Z) :=
-    fun x ↦ hloc.contMDiff.contMDiffAt.vectorField_of_mfderiv (by simp)
-      (.of_isInvertible (hloc.isInvertible_mfderiv (by simp) x)) <| by
-        simp only [hrel]
-        exact (contMDiff_vectorBundleEulerField.comp contMDiff_subtypeVal) x
-  refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
-  · have h := (hloc.mdifferentiable (by simp)).mapsTo_liouvilleSkeleton hZs
-      contMDiff_vectorBundleEulerField hrel hx
-    rwa [liouvilleSkeleton_vectorBundleEulerField] at h
-  · refine (hZs x).mem_liouvilleSkeleton_of_eq_zero
-      ((hloc.isInvertible_mfderiv (by simp) x).injective ?_)
-    rw [hrel, map_zero, show x.val = ⟨x.val.proj, 0⟩ from TotalSpace.ext rfl (heq_of_eq hx),
-      vectorBundleEulerField_zero]
 
 namespace SmoothEmbedding
 
@@ -120,14 +83,15 @@ theorem exists_mpullback_eq_neg_liouvilleForm [FiniteDimensional ℝ E] [Nonempt
   -- The slice `z = 0` of the one-jet space, and the part `U` of it in the source of `φ`.
   have hs : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) ∞
       (fun z : CotangentBundle I Λ ↦ (z, (0 : ℝ))) := contMDiff_id.prodMk contMDiff_const
-  let s := ofIsSmoothEmbedding _ (contMDiff_const (I := I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-    (M := CotangentBundle I Λ) (I' := 𝓘(ℝ)) (n := ∞) (c := (0 : ℝ))).isSmoothEmbedding_graph
-  have hsv (z) : s z = (z, 0) := ofIsSmoothEmbedding_apply _ _ z
+  let s := prodMkLeft (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) (B := CotangentBundle I Λ) (0 : ℝ)
+  have hsv (z) : s z = (z, 0) := prodMkLeft_apply _ z
   let U : Opens (CotangentBundle I Λ) :=
     ⟨s ⁻¹' φ.source, φ.open_source.preimage s.contMDiff.continuous⟩
+  -- `U` is by definition the preimage of the source of `φ`.
+  have hmemU (z) : z ∈ U ↔ s z ∈ φ.source := Iff.rfl
   have hU (x : U) : s.restrictOpens U x ∈ φ.source := by
     rw [restrictOpens_apply]
-    exact x.property
+    exact (hmemU _).1 x.property
   let j := ofIsSmoothEmbedding _
     (φ.isSmoothEmbedding_comp (s.restrictOpens U).isSmoothEmbedding (by simp) hU)
   have hj (x : U) : j x = φ (s.restrictOpens U x) := ofIsSmoothEmbedding_apply _ _ x
@@ -136,11 +100,11 @@ theorem exists_mpullback_eq_neg_liouvilleForm [FiniteDimensional ℝ E] [Nonempt
     rw [hsv]
     exact Prod.ext (TotalSpace.ext rfl (heq_of_eq hz)) rfl
   have hU0 (z : CotangentBundle I Λ) (hz : z.snd = 0) : z ∈ U :=
-    show s z ∈ φ.source from h0 z hz ▸ hφ0 z.proj
+    (hmemU z).2 (h0 z hz ▸ hφ0 z.proj)
   refine ⟨U, j, hU0, fun x hx ↦ by rw [hj, restrictOpens_apply, h0 _ hx, hφι], ?_,
     fun W hWU hW ↦ ?_⟩
-  · rw [SmoothForm.mpullback_eq_mpullback_of_partialDiffeomorph (by simp) φ hφα
-      (s.restrictOpens U).contMDiff j.contMDiff hU hj,
+  · rw [SmoothForm.mpullback_eq_mpullback_of_comp_eq (s.restrictOpens U).contMDiff j.contMDiff
+        (fun x ↦ φ.mdifferentiableAt (by simp) (hU x)) (funext hj) fun x ↦ hφα _ (hU x),
       SmoothForm.mpullback_congr (s.restrictOpens U).contMDiff (hs.comp contMDiff_subtypeVal)
         (funext fun x ↦ (s.restrictOpens_apply U x).trans (hsv x)),
       ← SmoothForm.mpullback_mpullback _ _ contMDiff_subtypeVal hs,
@@ -176,7 +140,9 @@ theorem exists_isLiouvilleHypersurface_codiscBundle [Nonempty Λ] [CompactSpace 
   have : T2Space Λ := ι.isEmbedding.t2Space
   have : FiniteDimensional ℝ E := .of_locallyCompact_manifold I (M := Λ)
   obtain ⟨U, j, hU0, hjι, hjα, hjW⟩ := ι.exists_mpullback_eq_neg_liouvilleForm hι
-  obtain ⟨ε, hε, hεU⟩ := CotangentBundle.exists_pos_setOf_norm_snd_le_subset U.isOpen hU0
+  obtain ⟨ε, hε, hεU⟩ := CotangentBundle.exists_pos_forall_norm_snd_le_mem isCompact_univ U.isOpen
+    fun z _ ↦ hU0 z
+  replace hεU : {z : CotangentBundle I Λ | ‖z.snd‖ ≤ ε} ⊆ U := fun z ↦ hεU z (mem_univ _)
   refine ⟨U, j, ε, hε, hεU, hjι, hjα, fun c hc hcε ↦
     hjW {z | ‖z.snd‖ ≤ c} (Subset.trans (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hcε) hεU)
       (CotangentBundle.isLiouvilleDomain_setOf_norm_snd_le hc), fun Z hZ ↦ ?_⟩

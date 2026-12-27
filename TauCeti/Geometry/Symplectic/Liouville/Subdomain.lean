@@ -11,7 +11,7 @@ import TauCeti.Geometry.Symplectic.Liouville.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Geometry.Manifold.VectorField.Immersion
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 
 /-!
@@ -114,28 +114,24 @@ theorem IsLiouvilleDomain.sub_mextDerivₗ [FiniteDimensional ℝ E] (hW : IsLio
 diffeomorphism, such as the inclusion of an open subset, whose image contains the Liouville domain
 `W'` for `ω'` with primitive `α'`. Then `φ⁻¹(W')` is a Liouville domain for `φ^* ω'`, with primitive
 `φ^* α'`. -/
-theorem IsLiouvilleDomain.mpullback [CompleteSpace E] (hW' : IsLiouvilleDomain ω' α' W')
+theorem IsLiouvilleDomain.mpullback (hW' : IsLiouvilleDomain ω' α' W')
     (hφ : IsLocalDiffeomorph I I' (⊤ : ℕ∞) φ) (hinj : Injective φ) (hr : W' ⊆ range φ) :
     IsLiouvilleDomain (SmoothForm.mpullback φ hφ.contMDiff ω')
       (SmoothForm.mpullback φ hφ.contMDiff α') (φ ⁻¹' W') := by
   obtain ⟨Z', hZ's, hZ'α, f, c, hf, rfl, hout⟩ := hW'.exists_liouville_outward
-  -- The Liouville field `Z'` is `φ`-related to a unique smooth vector field `Z` on `M`.
-  have hinv (x : M) := hφ.isInvertible_mfderiv (by simp) x
-  obtain ⟨Z, ⟨hZs, hZ⟩, -⟩ := hφ.contMDiff.existsUnique_vectorField_mfderiv_eq (m := (⊤ : ℕ∞))
-    (by simp) (fun x ↦ .of_isInvertible (hinv x)) hZ's fun x ↦ (hinv x).surjective _
+  -- The Liouville field of `φ^* α'` is the pullback of the Liouville field `Z'` of `α'`.
+  have hZ (x : M) : mfderiv I I' φ x (VectorField.mpullback I I' φ Z' x) = Z' (φ x) :=
+    (hφ x).mfderiv_mpullback_apply (by simp) Z'
   refine ⟨hW'.isNondegenerate.isNondegenerate_mpullback_of_isLocalDiffeomorph hφ, ?_,
     (hφ.isLocalHomeomorph.isOpenEmbedding_of_injective hinj).isInducing.isCompact_preimage'
-      hW'.isCompact hr, ?_, Z, hZs, ?_, f ∘ φ, c, hf.comp hφ.contMDiff.continuous, rfl,
+      hW'.isCompact hr, ?_, _, hφ.contMDiff_mpullback_vectorField (by simp) hZ's, ?_, f ∘ φ, c,
+    hf.comp hφ.contMDiff.continuous, rfl,
     fun x hx ↦ ⟨(hout (φ x) hx).1.comp x hφ.contMDiff.contMDiffAt, ?_⟩⟩
   · rw [← mextDerivₗ_apply, SmoothForm.mextDerivₗ_mpullback, SmoothForm.coe_mpullback,
       SmoothForm.coe_mpullback, mextDerivₗ_apply, hW'.mextDeriv_eq]
   · rw [← hφ.preimage_interior (by simp)]
     exact preimage_mono hW'.subset_interior
-  · funext x
-    refine ContinuousAlternatingMap.ext fun v ↦ ?_
-    rw [show v = ![v 0] from List.ofFn_inj.1 rfl, RoughForm.interior_apply,
-      SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, mpullback_apply_pair, mpullback_apply_one,
-      hZ, ← hZ'α, RoughForm.interior_apply]
+  · rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback, ← mpullback_interior φ _ Z' _ hZ, hZ'α]
   · -- `d(f ∘ φ)(Z) = df(Z') > 0`.
     rw [mvfderiv_comp_apply x ((hout (φ x) hx).1.mdifferentiableAt (by simp))
       (hφ.contMDiff.mdifferentiable (by simp) x), hZ]

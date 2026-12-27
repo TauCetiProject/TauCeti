@@ -12,6 +12,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Affine
+import TauCeti.Topology.VectorBundle.Radius
 
 /-!
 # The unit codisc and cosphere bundles of a Riemannian manifold
@@ -86,8 +87,10 @@ Humilière and Oancea (their Proposition 5.9) applies, including domains missing
   `{‖p - σ‖ ≤ c}`.
 * `TauCeti.CotangentBundle.image_range_centeredOpenCodiscMap`: the image of its restriction to the
   interior is `{‖p - σ‖ < c}`.
-* `TauCeti.CotangentBundle.exists_pos_setOf_norm_snd_le_subset`: over a compact manifold, every
-  neighbourhood of the zero section contains a codisc bundle of positive radius.
+* `TauCeti.CotangentBundle.exists_eventually_norm_continuousLinearMapAt_le`: the bundle coordinates
+  of a covector are locally bounded by its norm.
+* `TauCeti.CotangentBundle.exists_pos_forall_norm_snd_le_mem`: over a compact set, every
+  neighbourhood of the zero section contains the covectors of norm at most some `ε > 0`.
 * `TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`: it misses the zero section when
   `c < ‖σ‖`.
 * `TauCeti.CotangentBundle.instIsManifoldCosphereBundle`: `S*M` is a smooth manifold.
@@ -331,6 +334,48 @@ theorem snd_centeredCodiscMap_ne_zero (hσc' : ∀ x, c < ‖σ x‖) (z : codis
 
 end Centered
 
+section ZeroSection
+
+variable [IsManifold I 1 M] [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
+
+/-- **Bundle coordinates of covectors are locally bounded.** In the trivialization of `T*M` at `x`,
+a covector is composed with the inverse of the tangent trivialization, which is bounded near `x` for
+the Riemannian norm. -/
+theorem exists_eventually_norm_continuousLinearMapAt_le (x : M) :
+    ∃ C, ∀ᶠ y in 𝓝 x, ∀ p : TangentSpace I y →L[ℝ] ℝ,
+      ‖(trivializationAt (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
+        x).continuousLinearMapAt ℝ y p‖ ≤ C * ‖p‖ := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  set e := trivializationAt E (TangentSpace I) x
+  obtain ⟨C, -, hC⟩ := eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x
+  refine ⟨C, ?_⟩
+  filter_upwards [hC, e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)]
+    with y hy hyb p
+  rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (by simpa [e] using hyb),
+    mul_comm]
+  simp only [hom_trivializationAt, Trivialization.continuousLinearMap_apply,
+    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
+    ContinuousLinearMap.id_comp]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (mul_le_mul_of_nonneg_left hy.le (norm_nonneg _))
+
+/-- **Small codisc bundles lie in a neighbourhood of the zero section.** Over a compact subset `K`
+of a Riemannian manifold, an open set of covectors containing the zero covectors contains all
+covectors of norm at most `ε`, for some `ε > 0`. -/
+theorem exists_pos_forall_norm_snd_le_mem {K : Set M} (hK : IsCompact K)
+    {U : Set (CotangentBundle I M)} (hU : IsOpen U)
+    (h0 : ∀ z : CotangentBundle I M, z.proj ∈ K → z.snd = 0 → z ∈ U) :
+    ∃ ε > 0, ∀ z : CotangentBundle I M, z.proj ∈ K → ‖z.snd‖ ≤ ε → z ∈ U := by
+  obtain ⟨ε, hε, h⟩ : ∃ r > 0, ∀ b ∈ K, ∀ v : TangentSpace I b →L[ℝ] ℝ, ‖v‖ ≤ r →
+      (⟨b, v⟩ : CotangentBundle I M) ∈ U := by
+    refine hK.exists_pos_forall_norm_le_subset_bundle_of_eventually_le (F := E →L[ℝ] ℝ)
+      (V := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (fun x _ ↦ ?_) hU fun x hx ↦ h0 _ hx rfl
+    exact exists_eventually_norm_continuousLinearMapAt_le x
+  exact ⟨ε, hε, fun z hz ↦ h z.proj hz z.snd⟩
+
+end ZeroSection
+
 variable [FiniteDimensional ℝ E]
 
 section Topology
@@ -378,25 +423,10 @@ theorem isClosed_cosphereBundle : IsClosed (cosphereBundle I M) :=
 lying over a compact subset of a Riemannian manifold form a compact subset of `T*M`. -/
 theorem isCompact_codiscBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
     IsCompact (codiscBundle I M ∩ π (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) ⁻¹' K) := by
-  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0) (F := E)
-    (V := fun x : M ↦ TangentSpace I x)
   convert hK.norm_le_bundle_of_continuous (F := E →L[ℝ] ℝ)
     (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) continuous_norm_snd (fun x ↦ ?_) 1 using 1
   · ext; simp [and_comm]
-  -- In bundle coordinates, a covector is composed with the inverse tangent trivialization, which
-  -- is locally bounded.
-  set e := trivializationAt E (TangentSpace I) x
-  obtain ⟨C, -, hC⟩ := eventually_norm_symmL_trivializationAt_lt E (fun x : M ↦ TangentSpace I x) x
-  refine ⟨C, ?_⟩
-  filter_upwards [hC, e.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' x)]
-    with y hy hyb p
-  rw [Trivialization.continuousLinearMapAt_apply_of_mem (R := ℝ) _ (by simpa [e] using hyb),
-    mul_comm]
-  simp only [hom_trivializationAt, Trivialization.continuousLinearMap_apply,
-    Trivial.fiberBundle_trivializationAt', Trivial.continuousLinearMapAt_trivialization,
-    ContinuousLinearMap.id_comp]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (mul_le_mul_of_nonneg_left hy.le (norm_nonneg _))
+  · exact exists_eventually_norm_continuousLinearMapAt_le x
 
 /-- The unit cosphere bundle over a compact subset of a Riemannian manifold is compact. -/
 theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact K) :
@@ -409,19 +439,6 @@ theorem isCompact_cosphereBundle_inter_preimage_proj {K : Set M} (hK : IsCompact
 /-- **The unit codisc bundle of a compact Riemannian manifold is compact.** -/
 theorem isCompact_codiscBundle [CompactSpace M] : IsCompact (codiscBundle I M) := by
   simpa using isCompact_codiscBundle_inter_preimage_proj (I := I) (isCompact_univ (X := M))
-
-/-- An open neighbourhood of the zero section in the cotangent bundle of a compact Riemannian
-manifold contains a codisc bundle of positive radius. -/
-theorem exists_pos_setOf_norm_snd_le_subset [CompactSpace M] {U : Set (CotangentBundle I M)}
-    (hU : IsOpen U) (h0 : ∀ z : CotangentBundle I M, z.snd = 0 → z ∈ U) :
-    ∃ ε > 0, {z : CotangentBundle I M | ‖z.snd‖ ≤ ε} ⊆ U := by
-  -- The norm is bounded below by some `δ > 0` on the compact set of covectors of `D*M` outside `U`.
-  obtain ⟨δ, hδ, hle⟩ := (isCompact_codiscBundle.inter_right hU.isClosed_compl).exists_forall_le'
-    (f := fun z : CotangentBundle I M ↦ ‖z.snd‖) continuous_norm_snd.continuousOn (a := 0)
-    fun z hz ↦ (norm_pos_iff (E := TangentSpace I z.proj →L[ℝ] ℝ)).2 fun h ↦ hz.2 (h0 z h)
-  refine ⟨min 1 (δ / 2), by positivity, fun z hz ↦ by_contra fun hzU ↦ ?_⟩
-  obtain ⟨hz1, hzδ⟩ := le_min_iff.1 (mem_ofPred_eq ▸ hz)
-  linarith [hle z ⟨mem_codiscBundle.2 hz1, hzU⟩]
 
 /-- **The unit codisc bundle is compact exactly when the manifold is.** It contains the zero
 section, which projects onto `M`, so `M` is compact when `D*M` is. -/

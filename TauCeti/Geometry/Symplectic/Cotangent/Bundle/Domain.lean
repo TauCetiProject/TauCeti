@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorField.LocalDiffeomorph
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -41,7 +42,9 @@ covector into `D*M`. So `T*M` is the completion of `D*M`
 the cylindrical end is the norm of the covector
 (`TauCeti.CotangentBundle.liouvilleRadialCoordinate_codiscBundle`). The skeleton of the radial
 field, the set of covectors whose forward trajectory stays in a compact set, is the zero section
-(`TauCeti.liouvilleSkeleton_vectorBundleEulerField`), whatever `M`.
+(`TauCeti.liouvilleSkeleton_vectorBundleEulerField`), whatever `M`. The same holds on an open subset
+`U` of `T*M`: the skeleton of the Liouville field of `-λ` on `U` consists of the zero covectors in
+`U` (`TauCeti.CotangentBundle.liouvilleSkeleton_of_interior_eq_neg_liouvilleForm`).
 
 Nearby choices of primitive, base or subset do not give Liouville domains:
 
@@ -74,6 +77,8 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
   completion is the norm of covectors outside `D*M`.
 * `TauCeti.CotangentBundle.not_isLiouvilleCompletion`: the cotangent bundle of a noncompact
   manifold is not a completion for the primitive `-λ`.
+* `TauCeti.CotangentBundle.liouvilleSkeleton_of_interior_eq_neg_liouvilleForm`: the skeleton of the
+  Liouville field of `-λ` on an open subset of `T*M` is the set of its zero covectors.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_liouvilleForm`: `λ` is the primitive of no
   Liouville domain for `ω`.
 * `TauCeti.CotangentBundle.not_isLiouvilleDomain_codiscBundle`: the codisc bundle of a noncompact
@@ -94,7 +99,7 @@ Nearby choices of primitive, base or subset do not give Liouville domains:
 
 public section
 
-open Bundle
+open Bundle Set TopologicalSpace
 open scoped Manifold Topology
 
 namespace TauCeti
@@ -244,6 +249,39 @@ theorem not_isLiouvilleCompletion [T2Space M] [NoncompactSpace M] (W : Set (Cota
   exact noncompact_univ M this
 
 end Codisc
+
+/-! ### The skeleton near the zero section -/
+
+/-- **The skeleton of a neighbourhood of the zero section.** Let `U` be an open subset of the
+cotangent bundle `T^* M` and `Z` the Liouville field on `U` of the restriction of `-λ`, that is
+`ι_Z ω = -λ`. The skeleton of `Z` consists of the zero covectors in `U`. -/
+theorem liouvilleSkeleton_of_interior_eq_neg_liouvilleForm [CompleteSpace E]
+    [I.Boundaryless] [T2Space M] {U : Opens (CotangentBundle I M)}
+    {Z : (x : U) → TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) x}
+    (hZ : RoughForm.interior Z
+      (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal (symplecticForm I M)).val =
+        (SmoothForm.mpullback (Subtype.val : U → _) contMDiff_subtypeVal
+          (-liouvilleForm I M)).val) :
+    liouvilleSkeleton Z = {x : U | x.val.snd = 0} := by
+  have hloc : IsLocalDiffeomorph (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (⊤ : ℕ∞)
+      (Subtype.val : U → CotangentBundle I M) := isLocalDiffeomorph_subtype_val
+  have hnd := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
+  -- The inclusion of `U` carries `Z` to the radial field `p ∂_p`.
+  have hrel (x : U) : mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
+      (Subtype.val : U → CotangentBundle I M) x (Z x) = vectorBundleEulerField I x.val :=
+    hloc.mfderiv_apply_eq_of_interior_eq hnd rfl (SmoothForm.coe_mpullback _ _ _).symm hZ
+      symplecticForm_interior_vectorBundleEulerField_eq_coe_neg x
+  have hZs : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).tangent 1 (T% Z) :=
+    fun x ↦ ((hloc x).contMDiffAt_iff_of_related (by simp) (.of_forall hrel)).1
+      (contMDiff_vectorBundleEulerField x.val)
+  refine Subset.antisymm (fun x hx ↦ ?_) fun x hx ↦ ?_
+  · have h := (hloc.mdifferentiable (by simp)).mapsTo_liouvilleSkeleton hZs
+      contMDiff_vectorBundleEulerField hrel hx
+    rwa [liouvilleSkeleton_vectorBundleEulerField] at h
+  · refine (hZs x).mem_liouvilleSkeleton_of_eq_zero
+      ((hloc.isInvertible_mfderiv (by simp) x).injective ?_)
+    rw [hrel, map_zero, show x.val = ⟨x.val.proj, 0⟩ from TotalSpace.ext rfl (heq_of_eq hx),
+      vectorBundleEulerField_zero]
 
 /-! ### Sets that are not Liouville domains -/
 

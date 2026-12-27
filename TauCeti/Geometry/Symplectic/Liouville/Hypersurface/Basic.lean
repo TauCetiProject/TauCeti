@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Contact.Reeb
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Liouville.Domain
 import TauCeti.Geometry.Contact.Pullback
-import TauCeti.Geometry.Manifold.DifferentialForm.Opens.PartialDiffeomorph
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Symplectic.Liouville.Subdomain
 
 /-!
@@ -167,8 +167,8 @@ theorem smul (h : IsLiouvilleHypersurface D α j W) {c : ℝ} (hc : c ≠ 0) :
 
 /-- Shrinking the manifold `F` in which a Liouville hypersurface is given to an open neighbourhood
 `U` of `W`. -/
-theorem restrictOpens [CompleteSpace E'] (h : IsLiouvilleHypersurface D α j W) {U : Opens F}
-    (hU : W ⊆ U) : IsLiouvilleHypersurface D α (j.restrictOpens U) (Subtype.val ⁻¹' W) where
+theorem restrictOpens (h : IsLiouvilleHypersurface D α j W) {U : Opens F} (hU : W ⊆ U) :
+    IsLiouvilleHypersurface D α (j.restrictOpens U) (Subtype.val ⁻¹' W) where
   finrank_add_one := h.finrank_add_one
   eventually_isContactFormAt := h.eventually_isContactFormAt.filter_mono <| nhdsSet_mono <| by
     rintro _ ⟨x, hx, rfl⟩
@@ -207,8 +207,8 @@ theorem IsLiouvilleHypersurface.of_partialDiffeomorph {E₁ H₁ Y' : Type*} [No
     IsLiouvilleHypersurface α'.kerDistribution α' j' W := by
   have hφ (y) (hy : y ∈ φ.source) := φ.isLocalDiffeomorphAt I I' ∞ hy
   -- The two embeddings pull the two one-forms back to the same form on `F`.
-  have hpull := SmoothForm.mpullback_eq_mpullback_of_partialDiffeomorph (by simp) φ hα j.contMDiff
-    j'.contMDiff hj hj'
+  have hpull := SmoothForm.mpullback_eq_mpullback_of_comp_eq j.contMDiff j'.contMDiff
+    (fun x ↦ φ.mdifferentiableAt (by simp) (hj x)) (funext hj') fun x ↦ hα _ (hj x)
   refine ⟨?_, ?_, by rw [hpull]; exact h.isLiouvilleDomain⟩
   · obtain ⟨x⟩ := ‹Nonempty F›
     exact h.finrank_add_one.trans
@@ -220,12 +220,9 @@ theorem IsLiouvilleHypersurface.of_partialDiffeomorph {E₁ H₁ Y' : Type*} [No
     filter_upwards [φ.open_source.mem_nhds (hj x), eventually_nhdsSet_iff_forall.1
       h.eventually_isContactFormAt _ (mem_image_of_mem j hx)] with y hy hcy
     refine ⟨?_, rfl⟩
-    have hev : ∀ᶠ z in 𝓝 y, mpullback I I' φ α'.val z = α.val z :=
-      eventually_of_mem (φ.open_source.mem_nhds hy) hα
-    rw [φ.toFun'_toOpenPartialHomeomorph, ← isContactFormAt_mpullback_iff
-      ((hφ y hy).contMDiffAt.of_le (by simp)) (α'.contMDiff.of_le (by simp) _)
-      ((hφ y hy).isInvertible_mfderiv (by simp)).bijective]
-    refine (isContactFormAt_congr (hα y hy) fun v _ w _ ↦ ?_).2 hcy.1
-    rw [mextDeriv_congr_of_eventuallyEq hev]
+    rw [φ.toFun'_toOpenPartialHomeomorph]
+    exact (SmoothForm.isContactFormAt_iff_of_mpullback_eventuallyEq
+      ((hφ y hy).contMDiffAt.of_le (by simp)) ((hφ y hy).isInvertible_mfderiv (by simp)).bijective
+      (eventually_of_mem (φ.open_source.mem_nhds hy) hα)).1 hcy.1
 
 end TauCeti

@@ -20,10 +20,6 @@ form back to another on its source restricts to a diffeomorphism of open subsets
 restricted forms back to each other
 (`TauCeti.SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff`), the form in which local
 normal-form theorems for differential forms state their conclusion.
-
-Likewise, if a partial diffeomorphism pulls `τ` back to `σ` on its source, then a smooth map `f`
-into its source pulls `σ` back to the pullback of `τ` along the composition
-(`TauCeti.SmoothForm.mpullback_eq_mpullback_of_partialDiffeomorph`).
 -/
 
 public section
@@ -63,22 +59,5 @@ theorem SmoothForm.mpullback_toDiffeomorphSourceTarget_eq_iff
   · simp only [SmoothForm.coe_mpullback, mpullback_toDiffeomorphSourceTarget_apply Φ,
       mpullback_subtype_val_apply]
     exact h x x.property
-
-/-- Let a partial diffeomorphism `Φ` pull `τ` back to `σ` on its source, and let `f` be a smooth map
-into the source of `Φ`. Then the composition `g` of `f` with `Φ` pulls `τ` back to the pullback of
-`σ` along `f`. -/
-theorem SmoothForm.mpullback_eq_mpullback_of_partialDiffeomorph {EP HP P : Type*}
-    [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP] {J : ModelWithCorners ℝ EP HP}
-    [TopologicalSpace P] [ChartedSpace HP P] [IsManifold J ∞ P] {n : ℕ∞ω} (hn : n ≠ 0)
-    (Φ : PartialDiffeomorph I I' M M' n) {σ : SmoothForm I M F k} {τ : SmoothForm I' M' F k}
-    (hΦ : ∀ x ∈ Φ.source, TauCeti.mpullback I I' Φ τ.val x = σ.val x) {f : P → M} {g : P → M'}
-    (hf : ContMDiff J I ∞ f) (hg : ContMDiff J I' ∞ g) (hfΦ : ∀ x, f x ∈ Φ.source)
-    (hgf : ∀ x, g x = Φ (f x)) :
-    SmoothForm.mpullback g hg τ = SmoothForm.mpullback f hf σ := by
-  obtain rfl : g = Φ ∘ f := funext hgf
-  refine Subtype.ext (funext fun x ↦ ?_)
-  rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback,
-    mpullback_comp_at (hf.mdifferentiable (by simp) x) (Φ.mdifferentiableAt hn (hfΦ x))]
-  exact mpullback_apply_congr (hΦ _ (hfΦ x))
 
 end TauCeti
