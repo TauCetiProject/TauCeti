@@ -459,9 +459,11 @@ the composite of the gluing isomorphisms of the two squares, read through the ca
 `B'' ⊗_{B'} (B' ⊗_B -) ≃ B'' ⊗_B -` and `A'' ⊗_{A'} (A' ⊗_A -) ≃ A'' ⊗_A -` of base change. -/
 theorem BalancedExtension.commSqEquiv_paste {f : A →+* B} {g : A →+* A'} {h : B →+* B'}
     {f' : A' →+* B'} {g' : A' →+* A''} {h' : B' →+* B''} {f'' : A'' →+* B''}
-    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g')
-    (hpaste : (h'.comp h).comp f = f''.comp (g'.comp g)) :
-    map f'' (cancelBaseChange g g').symm.toLinearMap ∘ₗ (commSqEquiv hpaste X).toLinearMap =
+    (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g') :
+    map f'' (cancelBaseChange g g').symm.toLinearMap ∘ₗ
+        (commSqEquiv (p₁ := f) (π₁ := h'.comp h) (p₂ := g'.comp g) (π₂ := f'')
+          (by rw [RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq', RingHom.comp_assoc])
+          X).toLinearMap =
       ((commSqEquiv hsq' (BalancedExtension g X)).toLinearMap ∘ₗ
           map h' (commSqEquiv hsq X).toLinearMap) ∘ₗ
         (cancelBaseChange h h' (P := BalancedExtension f X)).symm.toLinearMap :=

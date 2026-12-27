@@ -182,7 +182,7 @@ theorem map_id :
   -- The components of the unitors are identities.
   simp only [Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app,
     Functor.leftUnitor_inv_app, Functor.id_obj, Functor.comp_obj, Category.comp_id]
-  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso _ _ _ _ _
+  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso _ _ _ _
 
 /-- **Functoriality of the maps of relative groups.** The square `(h' ∘ h) ∘ f = f'' ∘ (g' ∘ g)`
 pasted from `h ∘ f = f' ∘ g` and `h' ∘ f' = f'' ∘ g'` induces the composite of their maps. -/
@@ -205,7 +205,7 @@ theorem map_comp {R'' S'' : Type u} [Ring R''] [Ring S''] {f'' : R'' →+* S''} 
     Functor.associator_inv_app, Functor.isoWhiskerLeft_hom, Functor.isoWhiskerRight_hom,
     Functor.whiskerLeft_app, Functor.whiskerRight_app, Functor.comp_obj, Category.id_comp,
     Category.comp_id]
-  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_paste _ _ _ _ _ _
+  exact RingHom.finiteProjectiveModulesExtendScalarsCompIso_paste _ _ _ _ _
 
 end Map
 

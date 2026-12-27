@@ -163,9 +163,9 @@ sides `i` and `j` are identities, up to the equalities `hi` and `hj`, the isomor
 identity. On underlying modules this is `TauCeti.BalancedExtension.map_lid_comp_commSqEquiv`. -/
 theorem finiteProjectiveModulesExtendScalarsCompIso_hom_app_comp_map_idIso
     {A B : Type u} [Ring A] [Ring B] (f : A →+* B) {i : A →+* A} (hi : i = RingHom.id A)
-    {j : B →+* B} (hj : j = RingHom.id B) (h : j.comp f = f.comp i)
-    (P : (finiteProjectiveModules A).FullSubcategory) :
-    (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ h).hom.app P ≫
+    {j : B →+* B} (hj : j = RingHom.id B) (P : (finiteProjectiveModules A).FullSubcategory) :
+    (finiteProjectiveModulesExtendScalarsCompIso f j i f
+          (by rw [hi, hj, RingHom.id_comp, RingHom.comp_id])).hom.app P ≫
         f.finiteProjectiveModulesExtendScalars.map
           ((finiteProjectiveModulesExtendScalarsIdIso i hi).hom.app P) =
       (finiteProjectiveModulesExtendScalarsIdIso j hj).hom.app
@@ -188,9 +188,10 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_paste
     {f : A →+* B} {g : A →+* A'} {h : B →+* B'} {f' : A' →+* B'} {g' : A' →+* A''}
     {h' : B' →+* B''} {f'' : A'' →+* B''} {l : A →+* A''} {m : B →+* B''}
     (hsq : h.comp f = f'.comp g) (hsq' : h'.comp f' = f''.comp g') (hl : g'.comp g = l)
-    (hm : h'.comp h = m) (hlm : m.comp f = f''.comp l)
-    (P : (finiteProjectiveModules A).FullSubcategory) :
-    (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ hlm).hom.app P ≫
+    (hm : h'.comp h = m) (P : (finiteProjectiveModules A).FullSubcategory) :
+    (finiteProjectiveModulesExtendScalarsCompIso f m l f''
+          (by rw [← hl, ← hm, RingHom.comp_assoc, hsq, ← RingHom.comp_assoc, hsq',
+            RingHom.comp_assoc])).hom.app P ≫
         f''.finiteProjectiveModulesExtendScalars.map
           ((finiteProjectiveModulesExtendScalarsOfCompIso g g' l hl).hom.app P) =
       (finiteProjectiveModulesExtendScalarsOfCompIso h h' m hm).hom.app
@@ -205,7 +206,7 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_paste
     finiteProjectiveModulesExtendScalars_map_hom_hom,
     finiteProjectiveModulesExtendScalarsOfCompIso_hom_app_hom_hom, congrRingHom_refl,
     LinearEquiv.trans_refl, finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv]
-  exact commSqEquiv_paste P.obj hsq hsq' hlm
+  exact commSqEquiv_paste P.obj hsq hsq'
 
 end Square
 
