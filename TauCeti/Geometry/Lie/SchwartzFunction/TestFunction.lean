@@ -129,8 +129,7 @@ theorem ofTestFunction_injective : Injective (ofTestFunction I H) := fun a b h �
   LieTestFunction.ext fun g ↦ by simpa using congrArg (fun f : LieSchwartzFunction I H ↦ f g) h
 
 /-- The inclusion of the test functions commutes with left differentiation. -/
-theorem leftDeriv_ofTestFunction [CompleteSpace E] (X : GroupLieAlgebra I G)
-    (a : LieTestFunction I G) :
+theorem leftDeriv_ofTestFunction (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
     leftDeriv X (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.leftDeriv X a) := by
   rw [← DFunLike.coe_fn_eq, coe_leftDeriv, funext (ofTestFunction_apply a),
     funext (ofTestFunction_apply _), LieTestFunction.coe_leftDeriv]
@@ -159,12 +158,12 @@ theorem conj_ofTestFunction (a : LieTestFunction I G) :
   ext fun g ↦ by simp
 
 /-- The inclusion of the test functions commutes with inversion. -/
-theorem inversion_ofTestFunction [CompleteSpace E] (a : LieTestFunction I G) :
+theorem inversion_ofTestFunction (a : LieTestFunction I G) :
     inversion (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.inversion a) :=
   ext fun g ↦ by simp
 
 /-- The inclusion of the test functions commutes with the involution. -/
-theorem involution_ofTestFunction [CompleteSpace E] (a : LieTestFunction I G) :
+theorem involution_ofTestFunction (a : LieTestFunction I G) :
     involution (ofTestFunction I H a) = ofTestFunction I H (LieTestFunction.involution a) :=
   ext fun g ↦ by simp
 
