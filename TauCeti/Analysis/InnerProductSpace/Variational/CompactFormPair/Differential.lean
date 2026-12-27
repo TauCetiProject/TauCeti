@@ -98,7 +98,8 @@ theorem exists_mul_norm_sq_le_graphNorm_sq
     · exact P.inclusion.le_opNorm u
     · exact D.le_opNorm u
 
-/-- The ambient differential is closed when the form domain is complete. -/
+/-- The ambient differential is closed when the form domain is complete
+and `P.energy u ≤ ‖D u‖ ^ 2` for every `u`. -/
 theorem isClosed_differentialOperator [CompleteSpace V]
     (hD : ∀ u, P.energy u ≤ ‖D u‖ ^ 2) : (P.differentialOperator D).IsClosed := by
   obtain ⟨c, hc, h⟩ := exists_mul_norm_sq_le_graphNorm_sq hD
