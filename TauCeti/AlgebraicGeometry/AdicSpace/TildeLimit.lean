@@ -29,6 +29,8 @@ functions coming from affinoid opens of the `Xᵢ` are dense.
 ## Main results
 
 * `TauCeti.AdicSpace.IsTildeLimit.affinoid`: the criterion for an affinoid vertex.
+* `TauCeti.AdicSpace.IsTildeLimit.of_whisker`: a tilde-limit can be detected on a subsystem
+  with a morphism to each index.
 * `TauCeti.AdicSpace.IsTildeLimit.of_iso`: invariance under isomorphisms of cones.
 * `TauCeti.AdicSpace.isTildeLimit_of_isIso_π`: a cone over a connected diagram whose projections
   are isomorphisms is a tilde-limit; this contains the constant diagrams.
@@ -154,6 +156,38 @@ theorem IsTildeLimit.affinoid {c : Cone F} (hc : IsHomeomorph (pointMap c))
   isHomeomorph_pointMap := hc
   exists_dense_stageSections x :=
     ⟨A, hA x, hd.mono (Set.iUnion_subset fun i ↦ range_subset_stageSections (hφ i))⟩
+
+/-- Restricting the index category of a cone can only remove stage sections. -/
+theorem stageSections_whisker_subset {J : Type*} [Category* J] (c : Cone F) (G : J ⥤ I)
+    (d : CompleteAffinoidOpen c.pt.obj) : stageSections (c.whisker G) d ⊆ stageSections c d := by
+  rintro a ⟨j, e, φ, h, ha⟩
+  exact ⟨G.obj j, e, φ, h, ha⟩
+
+/-- A cone is a tilde-limit if its restriction is one and each index receives a morphism
+from an index in the subsystem. In particular this applies to any initial functor. The
+restriction on compatible families need only be injective: the restricted point map already
+supplies all the points of the subsystem. -/
+theorem IsTildeLimit.of_whisker {J : Type*} [Category* J] {c : Cone F} {G : J ⥤ I}
+    (hc : IsTildeLimit (c.whisker G)) (hG : ∀ i, ∃ j, Nonempty (G.obj j ⟶ i)) :
+    IsTildeLimit c where
+  isHomeomorph_pointMap := by
+    let r : compatiblePoints F → compatiblePoints (G ⋙ F) :=
+      fun x ↦ ⟨fun j ↦ x.val (G.obj j), fun f ↦ x.property (G.map f)⟩
+    have hr : Continuous r := continuous_induced_rng.2 <|
+      continuous_pi fun j ↦
+        (continuous_apply (A := fun i ↦ (F.obj i).obj) (G.obj j)).comp continuous_subtypeVal
+    have hinj : Function.Injective r := by
+      intro x y he
+      refine Subtype.ext (funext fun i ↦ ?_)
+      obtain ⟨j, ⟨f⟩⟩ := hG i
+      have hj : x.val (G.obj j) = y.val (G.obj j) := congrFun (Subtype.ext_iff.mp he) j
+      rw [← x.property f, ← y.property f, hj]
+    have h : IsHomeomorph (r ∘ pointMap c) := hc.isHomeomorph_pointMap
+    exact isHomeomorph_iff_isEmbedding_surjective.mpr
+      ⟨.of_comp (pointMap c).continuous hr h.isEmbedding, h.surjective.of_comp_left hinj⟩
+  exists_dense_stageSections x := by
+    obtain ⟨d, hx, hd⟩ := hc.exists_dense_stageSections x
+    exact ⟨d, hx, hd.mono (stageSections_whisker_subset c G d)⟩
 
 namespace IsTildeLimit
 
