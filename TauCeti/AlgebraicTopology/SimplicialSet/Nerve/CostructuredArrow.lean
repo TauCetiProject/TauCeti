@@ -156,6 +156,8 @@ lemma frontCostructuredArrow_last_comp_proj :
 
 /-- A string of costructured arrows is the front face of full dimension of its underlying string of
 `E`, composed with the structure map of its last object. -/
+-- Tried before subterms, for the same reason as `frontOver_last_comp_map`.
+@[simp↓]
 lemma frontCostructuredArrow_last_comp_map {b : B}
     (s : ComposableArrows (CostructuredArrow p b) n) :
     frontCostructuredArrow (s ⋙ CostructuredArrow.proj p b) p (Fin.last n) ⋙

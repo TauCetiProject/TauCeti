@@ -46,9 +46,13 @@ private lemma isIso_homologyMap_augmentedChainComplexMap_one [IsIso (SSet.homolo
     (Y.augmentedHomologyιZeroIsKernel R) φ
   have he : HomologicalComplex.homologyMap (augmentedChainComplexMap f R) 1 = e.hom := by
     rw [← cancel_mono (Y.augmentedHomologyι R 0), augmentedHomologyι_naturality]
-    simpa [e, φ] using (KernelFork.mapOfIsLimit_ι
-      (KernelFork.ofι _ (X.augmentedHomologyι_zero_homology₀ε R))
-      (Y.augmentedHomologyιZeroIsKernel R) φ.hom).symm
+    -- The inclusions of the two kernel forks are by definition `augmentedHomologyι` in degree `0`,
+    -- and the left component of `φ.hom` is by definition the map on `H₀`.
+    have hι : e.hom ≫ Y.augmentedHomologyι R 0 =
+        X.augmentedHomologyι R 0 ≫ SSet.homologyMap f R 0 := by
+      rw [KernelFork.mapIsoOfIsLimit_hom]
+      exact KernelFork.mapOfIsLimit_ι _ (Y.augmentedHomologyιZeroIsKernel R) φ.hom
+    exact hι.symm
   exact he ▸ e.isIso_hom
 
 /-- Reduced homology in degree `-1` is `R` for the empty simplicial set and zero otherwise. If `X`
