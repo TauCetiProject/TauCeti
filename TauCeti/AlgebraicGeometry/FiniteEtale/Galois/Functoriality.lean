@@ -430,11 +430,19 @@ theorem mapAutFiberSection_trans (h : s ≫ f = 𝟙 S) {y₁ : Spec (.of Ω'') 
   have hβ : mapFiberIso f hf₁ hf (mapFiberIso s hs₁ hs β) = β := by
     rw [mapFiberIso_mapFiberIso rfl hs₁ hs hf₁ hf (by rw [h, Category.comp_id])
       (by rw [h, Category.comp_id]), mapFiberIso_of_eq_id h]
+  -- In `S`, going back along the image of the path `s(β)γ` and then along `β` is going back
+  -- along the image of `γ`.
+  have hpath : (mapFiberIso f hf₁ hx (mapFiberIso s hs₁ hs β ≪≫ γ)).symm ≪≫ β =
+      (mapFiberIso f hf hx γ).symm := by
+    rw [mapFiberIso_trans f hf₁ hf hx, hβ]
+    simp
+  -- So the same holds for moving a loop at `y` back along these paths.
+  have hsource (σ : Aut (fiber y)) :
+      β.conjAut ((mapFiberIso f hf₁ hx (mapFiberIso s hs₁ hs β ≪≫ γ)).symm.conjAut σ) =
+        (mapFiberIso f hf hx γ).symm.conjAut σ := by
+    rw [← Iso.trans_conjAut, hpath]
   ext σ : 2
-  rw [mapAutFiberSection_apply, mapAutFiberSection_apply, mapFiberIso_trans f hf₁ hf hx, hβ,
-    Iso.trans_conjAut, ← mapAutFiber_conjAut s hs₁ hs, ← Iso.trans_conjAut]
-  congr 3
-  rw [Iso.trans_symm, Iso.trans_assoc, Iso.symm_self_id, Iso.trans_refl]
+  simp only [mapAutFiberSection_apply, Iso.trans_conjAut, ← mapAutFiber_conjAut s hs₁ hs, hsource]
 
 end Section
 
