@@ -18,6 +18,7 @@ import TauCeti.FieldTheory.IntermediateField.Adjoin.Finrank
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.Minpoly.Lifts
+import TauCeti.RingTheory.Adjoin.Polynomial.Transcendental
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Adjoin
 
 /-!
@@ -344,14 +345,11 @@ theorem _root_.IntermediateField.linearDisjoint_adjoin_simple_of_transcendental 
   set A := (IsScalarTower.toAlgHom k k' E).fieldRange
   set S : Subalgebra k E := Algebra.adjoin k {y}
   have hy : Transcendental k y := fun ha ↦ hy' (ha.tower_top k')
-  let eS : Polynomial k ≃ₐ[k] S :=
-    (AlgEquiv.ofInjective (Polynomial.aeval y) (transcendental_iff_injective.mp hy)).trans
-      (Subalgebra.equivOfEq _ _ (Algebra.adjoin_singleton_eq_range_aeval k y).symm)
-  let bS : Module.Basis ℕ k S := (Polynomial.basisMonomials k).map eS.toLinearEquiv
+  let bS : Module.Basis ℕ k S := hy.basisAdjoin
   have hbS : LinearIndependent A (S.val ∘ bS) := by
     convert (IsScalarTower.toAlgHom k k' E).linearIndependent_fieldRange
       (fun _ ↦ rfl) hy'.linearIndependent_pow using 1
-    ext n; simp [bS, eS]
+    ext n; exact hy.coe_basisAdjoin n
   have hAS : A.toSubalgebra.LinearDisjoint S := Subalgebra.LinearDisjoint.of_basis_right _ _ bS hbS
   let a := Module.Basis.ofVectorSpace k A
   exact IntermediateField.LinearDisjoint.of_basis_left a
