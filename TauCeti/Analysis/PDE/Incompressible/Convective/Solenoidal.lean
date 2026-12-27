@@ -86,15 +86,6 @@ theorem convectiveFormL_apply_apply_eq_gelfandDual {g : Lp E 2 (volume : Measure
     L2.inner_def]
   exact integral_congr_ae (hg.mono fun x hx ↦ by simp only [hx])
 
-/-- `B(u, v)` has norm at most that of the functional `b(u, v, ·)` on `H¹(E, E)`. -/
-private theorem norm_convectiveFormL_apply_apply_le_norm :
-    ‖convectiveFormL hd u v‖ ≤
-      ‖TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u) (subtypeₗᵢ E 2 volume v)‖ :=
-  opNorm_le_bound _ (opNorm_nonneg _) fun w ↦ by
-    rw [convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap, ← (subtypeₗᵢ E 2 volume).norm_map w]
-    exact le_opNorm _ _
-
 /-- **The convective term in the dual of `H¹_σ`**: `‖B(u, v)‖ ≤ ‖u‖₄ ‖v‖₄`. -/
 theorem norm_convectiveFormL_apply_apply_le :
     ‖convectiveFormL hd u v‖ ≤

@@ -327,6 +327,15 @@ theorem convectiveFormL_apply_apply_apply :
   simp only [weakFDerivL_apply, coe_toLpL_apply, WeakDerivStep.coeFn_topBaseL,
     WeakDerivStep.coeFn_topWeakFDerivL, ContinuousLinearMap.id_apply]
 
+/-- Restricting a functional to `H¹_σ(E)` does not increase its norm: `B(u, v)` has norm at most
+that of the functional `b(u, v, ·)` on `H¹(E, E)`. -/
+theorem norm_convectiveFormL_apply_apply_le_norm :
+    ‖convectiveFormL hd u v‖ ≤
+      ‖TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u) (subtypeₗᵢ E 2 volume v)‖ := by
+  rw [convectiveFormL_apply_apply]
+  exact (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (opNorm_nonneg _)
+    (subtypeₗᵢ E 2 volume).norm_toContinuousLinearMap_le)
+
 /-- **Antisymmetry of the convective term**: `B(u, v) w = -B(u, w) v`. -/
 theorem convectiveFormL_apply_apply_eq_neg :
     convectiveFormL hd u v w = -convectiveFormL hd u w v :=
@@ -380,14 +389,8 @@ theorem norm_convectiveFormL_apply_self_le :
   have h := norm_convectiveForm_self_le_of_isSolenoidalOn hd
     (mem_solenoidalW1pSubmodule_iff_isSolenoidalOn.1 u.subtypeₗᵢ_mem)
   rw [← Submodule.norm_coe, coe_toLpL_apply, WeakDerivStep.norm_topBaseL, weakFDerivL_apply,
-    WeakDerivStep.norm_topWeakFDerivL, convectiveFormL_apply_apply]
-  -- Restricting a functional to `H¹_σ(E)` does not increase its norm.
-  have h₂ : ‖(TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u)
-      (subtypeₗᵢ E 2 volume u)).comp (subtypeₗᵢ E 2 volume).toContinuousLinearMap‖ ≤
-      ‖TauCeti.convectiveForm E hd (subtypeₗᵢ E 2 volume u) (subtypeₗᵢ E 2 volume u)‖ :=
-    (opNorm_comp_le _ _).trans (mul_le_of_le_one_right (opNorm_nonneg _)
-      (subtypeₗᵢ E 2 volume).norm_toContinuousLinearMap_le)
-  exact h₂.trans h
+    WeakDerivStep.norm_topWeakFDerivL]
+  exact (norm_convectiveFormL_apply_apply_le_norm hd u u).trans h
 
 variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
   {u v : α → SolenoidalW1p E 2 (volume : Measure E)}
@@ -395,12 +398,16 @@ variable {α : Type*} [MeasurableSpace α] {ν : Measure α}
 /-- **The convective term of a field in the energy class** in dimension `d ∈ {2, 3, 4}`: if `u(t)`
 and `v(t)` are families in `H¹_σ(E)` that lie in `L^∞(L²)`, with gradients in `L²(L²)`, then
 `B(u, v)` lies in `L^{4/d}((H¹_σ)*)`. The exponent is `2` for `d = 2` and `4 / 3` for `d = 3`. -/
-theorem memLp_convectiveFormL_comp (hu : AEStronglyMeasurable u ν) (hv : AEStronglyMeasurable v ν)
+theorem memLp_convectiveFormL_comp
     (hu2 : MemLp (fun t ↦ (toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E))) ∞ ν)
     (hU : MemLp (fun t ↦ weakFDerivL E 2 volume (u t)) 2 ν)
     (hv2 : MemLp (fun t ↦ (toLpL E 2 volume (v t) : Lp E 2 (volume : Measure E))) ∞ ν)
     (hV : MemLp (fun t ↦ weakFDerivL E 2 volume (v t)) 2 ν) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (v t)) (4 / finrank ℝ E) ν := by
+  have hu := (aestronglyMeasurable_toLpL_comp_iff (p := 2) ENNReal.ofNat_ne_top).1
+    hu2.aestronglyMeasurable
+  have hv := (aestronglyMeasurable_toLpL_comp_iff (p := 2) ENNReal.ofNat_ne_top).1
+    hv2.aestronglyMeasurable
   have hι := (subtypeₗᵢ E 2 (volume : Measure E)).continuous
   -- Instance search for the normed structure of this dual space times out, so it is given here.
   let _ : NormedAddCommGroup (StrongDual ℝ (WeakDerivStep volume ⊤ 2

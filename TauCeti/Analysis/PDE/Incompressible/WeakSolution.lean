@@ -647,9 +647,8 @@ theorem memLp_convectiveFormL (hd : finrank ℝ E ∈ Icc 2 4)
     (h : IsNavierStokesWeakSolution ν f u₀ a b u) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) (4 / finrank ℝ E)
       (volume.restrict (Ioo a b)) :=
-  have hu := h.memLp.aestronglyMeasurable
   have hU := (weakFDerivL E 2 volume).comp_memLp' h.memLp
-  memLp_convectiveFormL_comp hd hu hu h.memLp_top hU h.memLp_top hU
+  memLp_convectiveFormL_comp hd h.memLp_top hU h.memLp_top hU
 
 /-- **Weak solutions lie in `L^{8/d}(a, b; L⁴)`.** In dimension `d ∈ {2, 3, 4}`, Ladyzhenskaya's
 inequality puts a weak solution in `L^{8/d}(a, b; L⁴)`, that is in `L⁴(a, b; L⁴)` for `d = 2` and
@@ -1190,7 +1189,7 @@ theorem memLp_convectiveFormL_two_of_memLp (hd : finrank ℝ E ∈ Icc 2 4)
     (huv : ∀ᵐ t ∂volume.restrict (Ioo a b),
       ⇑(toLpL E 2 volume (u t) : Lp E 2 (volume : Measure E)) =ᵐ[volume] v t) :
     MemLp (fun t ↦ convectiveFormL hd (u t) (u t)) 2 (volume.restrict (Ioo a b)) :=
-  memLp_convectiveFormL_comp_of_memLp hd hr hqr h.memLp.aestronglyMeasurable h.memLp_top
+  memLp_convectiveFormL_comp_of_memLp hd hr hqr h.memLp_top
     ((weakFDerivL E 2 volume).comp_memLp' h.memLp) hv huv
 
 /-- **Weak solutions in the Prodi–Serrin class are continuous in time.** In dimension
