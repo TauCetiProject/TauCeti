@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ThetaLift.Seesaw.Neighbor.Lattice
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ScaledRows
-import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.RingTheory.Ideal.Quotient.Star
@@ -247,8 +246,9 @@ theorem exists_finset_awayNeighborLattice_cosetReps {e e'' : ι}
       t.card ∣ Nat.card (ι × X' → integralAdeles (𝓞 E) E ⧸ Ideal.span {β}) ∧
         ∀ x : awayNeighborLattice X' e e'' P η π κ,
           ∃! y, y ∈ t ∧ x.val - y.val ∈ piIntegralAdeles (𝓞 E) E (ι × X') := by
-  obtain ⟨t, ht_card, ht⟩ := AddSubgroup.exists_finset_sub_mem_of_finite
-    (piIntegralAdeles (𝓞 E) E (ι × X')) (awayNeighborLattice X' e e'' P η π κ)
-  exact ⟨t, ht_card ▸ natCard_awayNeighborQuotient_dvd X' η π β hβκ, ht⟩
+  rw [awayNeighborLattice_eq_awayRowLattice, ← Ideal.natCard_fun_quotient_span_star (ι × X') β]
+  exact exists_finset_awayRowLattice_representatives
+    (P ∪ HeightOneSpectrum.conjPlace ⁻¹' P) κ (star β)
+    fun i v hv ↦ by simpa only [coe_star_integralAdeles] using hβκ i v hv
 
 end TauCeti.ThetaLift

@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Denominator
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 public import Mathlib.Data.Matrix.Mul
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+import TauCeti.GroupTheory.Coset.SubgroupOf
 
 /-!
 # Away-from-level classes of row-scaled adelic lattices
@@ -130,46 +130,30 @@ theorem natCard_awayRowLattice_quotient_dvd
     Nat.card (awayRowLattice S κ c ⧸
       (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) ∣
       Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) := by
-  rcases finite_or_infinite R with hR | hR
-  · -- A finite domain is a field, so it has no height one primes and `𝔸ᶠ[R, K]` is trivial.
-    have : IsEmpty (HeightOneSpectrum R) := ⟨fun v ↦ Ring.not_isField_iff_exists_prime.2
-      ⟨_, v.ne_bot, v.isPrime⟩ (Finite.isField_of_domain R)⟩
-    have : Subsingleton 𝔸ᶠ[R, K] := ⟨fun _ _ ↦ FiniteAdeleRing.ext K fun v ↦ isEmptyElim v⟩
-    have : Subsingleton (awayRowLattice S κ c ⧸
-        (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
-      Quotient.instSubsingletonQuotient (QuotientAddGroup.leftRel _)
-    rw [Nat.card_unique]
-    exact one_dvd _
-  · by_cases hcard : (Ideal.span {β}).cardQuot = 0
-    · rcases isEmpty_or_nonempty (r × c) with hE | hNE
-      · have : Subsingleton (awayRowLattice S κ c ⧸
-            (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
-          Quotient.instSubsingletonQuotient (QuotientAddGroup.leftRel _)
-        rw [Nat.card_unique]
-        exact one_dvd _
-      · have hInf : Infinite (integralAdeles R K ⧸ Ideal.span {β}) := by
-          rw [Submodule.cardQuot_apply] at hcard
-          exact (Nat.card_eq_zero.mp hcard).resolve_left (not_isEmpty_of_nonempty _)
-        rw [Nat.card_eq_zero_of_infinite (α := r × c → _)]
-        exact dvd_zero _
-    · have hβ_reg : IsLeftRegular (β : 𝔸ᶠ[R, K]) :=
-        (isUnit_coe_of_cardQuot_span_singleton_ne_zero hcard).isRegular.left
-      have hdvd := relIndex_piIntegralAdeles_dvd_card (awayRowLattice S κ c) β hβ_reg
-        fun x hx ij ↦ mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
-      rwa [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
+  have hdvd := relIndex_piIntegralAdeles_dvd_card (awayRowLattice S κ c) β
+    fun x hx ij ↦ mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
+  rwa [AddSubgroup.relIndex, AddSubgroup.index_eq_card] at hdvd
 
 /-- Choose one away-lattice representative of each class modulo integral matrices. Their
 number divides the number of matrices over `Ô/(β)` if `β` clears each row factor off `S`. -/
 theorem exists_finset_awayRowLattice_representatives
     [Ring.HasFiniteQuotients R] [Finite r] [Finite c]
     (S : Set (HeightOneSpectrum R)) (κ : r → 𝔸ᶠ[R, K]) (β : integralAdeles R K)
-    (hβ : IsUnit (β : 𝔸ᶠ[R, K]))
     (hκ : ∀ i v, v ∉ S → ((β : 𝔸ᶠ[R, K]) * κ i) v ∈ v.adicCompletionIntegers K) :
     ∃ t : Finset (awayRowLattice S κ c),
       t.card ∣ Nat.card (r × c → integralAdeles R K ⧸ Ideal.span {β}) ∧
         ∀ x : awayRowLattice S κ c, ∃! y, y ∈ t ∧
-          x.val - y.val ∈ piIntegralAdeles R K (r × c) :=
-  exists_finset_sub_mem_piIntegralAdeles _ β hβ fun _ hx ij ↦
-    mul_mem_integralAdeles_of_mem_awayRowLattice hx ij (hκ ij.1)
+          x.val - y.val ∈ piIntegralAdeles R K (r × c) := by
+  classical
+  have := Fintype.ofFinite (r × c)
+  have : Finite (awayRowLattice S κ c ⧸
+      (piIntegralAdeles R K (r × c)).addSubgroupOf (awayRowLattice S κ c)) :=
+    finite_quotient_piIntegralAdeles_of_le_map_mulVec
+      (Matrix.diagonal fun ij : r × c ↦ indicatorOne Sᶜ * κ ij.1) fun x hx ↦ by
+        obtain ⟨z, hz, rfl⟩ := hx
+        exact ⟨z, hz, by ext ij; simp [Matrix.mulVec_diagonal]⟩
+  obtain ⟨t, ht_card, ht⟩ := AddSubgroup.exists_finset_sub_mem_of_finite
+    (piIntegralAdeles R K (r × c)) (awayRowLattice S κ c)
+  exact ⟨t, ht_card ▸ natCard_awayRowLattice_quotient_dvd S κ c β hκ, ht⟩
 
 end IsDedekindDomain.FiniteAdeleRing
