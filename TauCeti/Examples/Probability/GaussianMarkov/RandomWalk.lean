@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GaussianMarkov.RandomWalk
+import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
 # The first-order random walk: checks
@@ -78,17 +79,18 @@ theorem rw1Precision_four : (rw1Precision 4 1).rank = 4 ∧ pseudoDet (rw1Precis
 theorem rw1_eigenvalue_four :
     (fun k : Fin 5 ↦ (1 : ℝ) * (2 - 2 * cos (π * (k : ℕ) / ((4 : ℕ) + 1)))) =
       ![0, (3 - √5) / 2, (5 - √5) / 2, (3 + √5) / 2, (5 + √5) / 2] := by
-  have h5 : √5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
   have h1 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
   have h2 : cos (π * 2 / 5) = (√5 - 1) / 4 := by
-    rw [mul_div_right_comm, mul_comm, cos_two_mul, h1]
-    linear_combination h5 / 8
+    have h := two_mul_cos_two_pi_div_five_eq_neg_goldenConj
+    rw [mul_comm 2 π, goldenConj] at h
+    linarith
   have h3 : cos (π * 3 / 5) = -((√5 - 1) / 4) := by
     rw [← h2, ← cos_pi_sub]
     ring_nf
   have h4 : cos (π * 4 / 5) = -((1 + √5) / 4) := by
-    rw [← h1, ← cos_pi_sub]
-    ring_nf
+    have h := two_mul_cos_four_pi_div_five_eq_neg_goldenRatio
+    rw [mul_comm 4 π, goldenRatio] at h
+    linarith
   funext k
   fin_cases k <;> norm_num [h1, h2, h3, h4] <;> ring
 

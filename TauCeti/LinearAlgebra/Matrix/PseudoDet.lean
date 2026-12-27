@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.Analysis.Matrix.PosDef
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Generalized determinants
@@ -103,10 +104,9 @@ eigenvalues of `A B` and `B A` agree. -/
 theorem pseudoDet_mul_comm {κ : Type*} [Fintype κ] [DecidableEq κ] (A : Matrix ι κ R)
     (B : Matrix κ ι R) : pseudoDet (A * B) = pseudoDet (B * A) := by
   nontriviality R
-  have h := congrArg Polynomial.reverse (charpoly_mul_comm' A B)
-  rw [reverse_X_pow_mul, reverse_X_pow_mul] at h
   rw [pseudoDet_def, pseudoDet_def, ← charpoly_natDegree_eq_dim (A * B),
     ← charpoly_natDegree_eq_dim (B * A), ← reverse_natDegree, ← reverse_natDegree,
-    ← reverse_leadingCoeff, ← reverse_leadingCoeff, h]
+    ← reverse_leadingCoeff, ← reverse_leadingCoeff, reverse_charpoly, reverse_charpoly,
+    charpolyRev_mul_comm]
 
 end Matrix

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 
 /-!
 # The numbers `2 - 2 cos (π j / n)`
@@ -19,23 +20,13 @@ public section
 
 namespace Real
 
-/-- The numbers `2 - 2 cos (π j / n)` are strictly increasing in `j ≤ n`, since
-`cos` is strictly antitone on `[0, π]`. -/
+/-- The numbers `2 - 2 cos (π j / n)` are strictly increasing in `j ≤ n`, since the
+Chebyshev nodes `cos (j π / n)` are strictly decreasing. -/
 theorem strictMonoOn_two_sub_two_mul_cos (n : ℕ) :
     StrictMonoOn (fun j : ℕ ↦ 2 - 2 * cos (π * j / n)) (Set.Iic n) := by
-  intro a ha b hb hab
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_lt_of_lt hab).trans_le hb
-  have hI : ∀ k : ℕ, k ≤ n → π * k / n ∈ Set.Icc 0 π := by
-    intro k hk
-    refine ⟨by positivity, ?_⟩
-    rw [div_le_iff₀ hn0]
-    have hk' : (k : ℝ) ≤ n := by exact_mod_cast hk
-    exact (mul_le_mul_iff_right₀ pi_pos).2 hk'
-  have hangle : π * a / n < π * b / n := by
-    rw [div_lt_div_iff_of_pos_right hn0]
-    have hab' : (a : ℝ) < b := by exact_mod_cast hab
-    exact (mul_lt_mul_iff_right₀ pi_pos).2 hab'
-  have hcos := Real.strictAntiOn_cos (hI a ha) (hI b hb) hangle
+  intro a _ b hb hab
+  have h := Polynomial.Chebyshev.node_lt (Set.mem_Iic.1 hb) hab
+  simp only [Polynomial.Chebyshev.node, mul_comm _ π] at h
   linarith
 
 end Real
