@@ -120,6 +120,7 @@ theorem LieAlgebra.ExtendScalars.map_mem_baseChange {R A B L L' : Type*} [CommRi
     (Submodule.map_mem_baseChange p g.toLinearMap (f : L →ₗ[R] L') hx)
 
 /-- The extensions of homomorphisms along maps of coefficient algebras compose. -/
+@[simp]
 theorem LieAlgebra.ExtendScalars.map_map {R A B C L L' L'' : Type*} [CommRing R] [CommRing A]
     [Algebra R A] [CommRing B] [Algebra R B] [CommRing C] [Algebra R C] [LieRing L] [LieAlgebra R L]
     [LieRing L'] [LieAlgebra R L'] [LieRing L''] [LieAlgebra R L''] (g' : B →ₐ[R] C)
