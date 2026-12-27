@@ -9,6 +9,7 @@ public import TauCeti.Topology.MetricSpace.Coarse.Lipschitz
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Normed.Group.Uniform
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
 # Quasi-isometries
@@ -425,9 +426,10 @@ theorem quasiIsometricEmbeddingWith_floor :
     QuasiIsometricEmbeddingWith 1 1 (Int.floor : ℝ → ℤ) := by
   refine coarseLipschitzWith_floor.quasiIsometricEmbeddingWith fun x y ↦ ?_
   rw [Real.dist_eq, Int.dist_eq, one_mul]
-  refine abs_le.mpr ⟨?_, ?_⟩ <;>
-    linarith [le_abs_self ((⌊x⌋ : ℝ) - ⌊y⌋), neg_abs_le ((⌊x⌋ : ℝ) - ⌊y⌋),
-      Int.floor_le x, Int.lt_floor_add_one x, Int.floor_le y, Int.lt_floor_add_one y]
+  rw [← Int.cast_sub, ← sub_le_iff_le_add']
+  refine (abs_sub_abs_le_abs_sub _ _).trans ?_
+  rw [abs_sub_comm]
+  exact (Int.abs_floor_sub_floor_sub_lt y x).le
 
 /-- Sampling a quasi-geodesic at the integer times in its domain preserves both constants. -/
 theorem QuasiIsometricEmbeddingWith.intCast {s : Set ℝ} {γ : s → X}
