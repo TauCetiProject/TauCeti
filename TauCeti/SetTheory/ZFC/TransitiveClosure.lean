@@ -206,9 +206,7 @@ theorem image_rank_transitiveClosure (x : ZFSet.{u}) :
   · rintro _ ⟨y, hy, rfl⟩
     exact rank_lt_of_mem_transitiveClosure hy
   induction x using inductionOn generalizing o with | _ x ih
-  obtain ⟨y, hy, hoy⟩ : ∃ y ∈ x, o ≤ rank y := by
-    by_contra! h
-    exact (rank_le_iff.2 h).not_gt ho
+  obtain ⟨y, hy, hoy⟩ := lt_rank_iff.1 ho
   rcases hoy.eq_or_lt with rfl | hlt
   · exact ⟨y, subset_transitiveClosure x hy, rfl⟩
   · obtain ⟨z, hz, rfl⟩ := ih y hy _ hlt

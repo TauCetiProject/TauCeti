@@ -47,6 +47,6 @@ theorem card_iUnion_lt_of_isRegular {ι : Type v} [Small.{u} ι] {f : ι → ZFS
 /-- A set has fewer than `ℵ₀` members exactly when it is finite. -/
 theorem card_lt_aleph0_iff_finite {x : ZFSet.{u}} : card x < ℵ₀ ↔ (x : Set ZFSet.{u}).Finite := by
   rw [← lift_lt.{u, u + 1}, lift_aleph0, ← cardinalMk_coe_sort, ← SetLike.coe_sort_coe,
-    mk_lt_aleph0_iff, Set.finite_coe_iff]
+    mk_set_lt_aleph0_iff]
 
 end ZFSet
