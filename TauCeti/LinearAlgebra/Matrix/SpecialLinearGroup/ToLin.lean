@@ -65,6 +65,12 @@ noncomputable def scaleSnd (d : Rˣ) : (Fin 2 → R) ≃ₗ[R] (Fin 2 → R) :=
   LinearMap.GeneralLinearGroup.generalLinearEquiv R _
     (GeneralLinearGroup.toLin (GeneralLinearGroup.diagonal ![1, d]))
 
+/-- `scaleSnd d` is the linear automorphism of the diagonal matrix `diag(1, d)`. -/
+theorem scaleSnd_def (d : Rˣ) :
+    scaleSnd d = LinearMap.GeneralLinearGroup.generalLinearEquiv R _
+      (GeneralLinearGroup.toLin (GeneralLinearGroup.diagonal ![1, d])) :=
+  (rfl)
+
 @[simp]
 theorem scaleSnd_apply (d : Rˣ) (x : Fin 2 → R) : scaleSnd d x = ![x 0, d * x 1] := by
   rw [scaleSnd, LinearMap.GeneralLinearGroup.coeFn_generalLinearEquiv,

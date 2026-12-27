@@ -95,6 +95,8 @@ proof is independent of the source's.
   quotient rings is `Matrix.SpecialLinearGroup.mapEquiv` of Mathlib's `Ideal.quotientEquiv`.
 * `Matrix.SpecialLinearGroup.map_injective` and `Matrix.SpecialLinearGroup.mem_range_map_iff`:
   along an injective ring hom, base change is injective and its range is described entrywise.
+  `Matrix.SpecialLinearGroup.comap_toGL_range_map`: this range is the intersection of `SL(n, S)`
+  with the image of `GL(n, R)`.
 * `Matrix.SpecialLinearGroup.map_neg`, `Matrix.SpecialLinearGroup.map_neg_one`, and
   `Matrix.SpecialLinearGroup.map_zpowers_neg_one`: for `n` of even cardinality,
   `map f (-g) = -map f g`, `map f (-1) = -1`, and
@@ -282,6 +284,20 @@ theorem mem_range_map_iff {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [F
       apply hf
       rw [RingHom.map_det, RingHom.mapMatrix_apply, hmap, g.property, map_one]
     exact ⟨⟨Matrix.of A, hdet⟩, Subtype.ext hmap⟩
+
+/-- Along an injective ring hom `f : R →+* S`, the image of `GL(n, R)` in `GL(n, S)` meets
+`SL(n, S)` in the image of `SL(n, R)`. -/
+theorem comap_toGL_range_map {R S : Type*} [CommRing R] [CommRing S] {n : Type*} [Fintype n]
+    [DecidableEq n] {f : R →+* S} (hf : Function.Injective f) :
+    (GeneralLinearGroup.map (n := n) f).range.comap toGL = (map (n := n) f).range := by
+  ext g
+  rw [Subgroup.mem_comap]
+  constructor
+  · rintro ⟨A, hA⟩
+    refine (mem_range_map_iff hf g).2 fun i j => ⟨A i j, ?_⟩
+    simpa using congrArg (fun M : GL n S => M i j) hA
+  · rintro ⟨A, rfl⟩
+    exact ⟨toGL A, (toGL_map f A).symm⟩
 
 /-- Right multiplication of row vectors by `g ∈ SL(n, R)` is inverted by `g⁻¹`. -/
 theorem vecMul_eq_iff_eq_vecMul_inv {R : Type*} [CommRing R] {n : Type*} [Fintype n]

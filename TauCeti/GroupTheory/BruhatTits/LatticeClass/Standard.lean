@@ -13,7 +13,6 @@ public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ToLin
 import TauCeti.GroupTheory.BruhatTits.LatticeClass.Degree
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 
 /-!
 # The standard vertex of the tree of `SL₂` and its neighbours
@@ -117,15 +116,8 @@ theorem toLin'_smul_stdLattice_eq_iff {ι : Type*} [Fintype ι] [DecidableEq ι]
     SpecialLinearGroup.toLin' g • stdLattice O K ι = stdLattice O K ι ↔
       g ∈ (SpecialLinearGroup.map (n := ι) (algebraMap O K)).range := by
   rw [← SpecialLinearGroup.generalLinearEquiv_toLin_toGL,
-    generalLinearEquiv_smul_stdLattice_eq_iff]
-  constructor
-  · -- The entries of `g` are those of a matrix over `O`.
-    rintro ⟨A, hA⟩
-    refine (SpecialLinearGroup.mem_range_map_iff (IsFractionRing.injective O K) g).2 fun i j =>
-      ⟨A i j, ?_⟩
-    simpa using congrArg (fun M : GL ι K => M i j) hA
-  · rintro ⟨A, rfl⟩
-    exact ⟨SpecialLinearGroup.toGL A, (SpecialLinearGroup.toGL_map _ _).symm⟩
+    generalLinearEquiv_smul_stdLattice_eq_iff, ← Subgroup.mem_comap,
+    SpecialLinearGroup.comap_toGL_range_map (IsFractionRing.injective O K)]
 
 variable [IsDomain O] [IsDiscreteValuationRing O]
 
@@ -317,10 +309,8 @@ theorem exists_det_eq_one_smul_eq_of_adj {x y z : LatticeClass O K (Fin 2 → K)
   obtain ⟨g, -, hg⟩ := exists_mem_smul_eq_of_adj_stdLattice hS hy hz
   refine ⟨h * SpecialLinearGroup.toLin' (SpecialLinearGroup.map (algebraMap O K) g) * h⁻¹,
     ?_, ?_, ?_⟩
-  · have hdet := LinearMap.det_conj (SpecialLinearGroup.toLin'
-      (SpecialLinearGroup.map (algebraMap O K) g) : (Fin 2 → K) →ₗ[K] (Fin 2 → K)) h
-    rw [SpecialLinearGroup.toLin'_to_linearMap, det_mulVecLin, SpecialLinearGroup.det_coe] at hdet
-    exact hdet
+  · rw [← LinearEquiv.coe_det, map_mul, map_mul, map_inv, mul_inv_cancel_comm, LinearEquiv.coe_det,
+      SpecialLinearGroup.toLin'_to_linearMap, det_mulVecLin, SpecialLinearGroup.det_coe]
   · rw [mul_smul, mul_smul, inv_smul_smul, toLin'_smul_mk_stdLattice_eq_iff.2 ⟨g, rfl⟩]
   · rw [mul_smul, mul_smul, hg, smul_inv_smul]
 
