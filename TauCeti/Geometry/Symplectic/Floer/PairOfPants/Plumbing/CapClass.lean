@@ -182,11 +182,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
   {L : ℝ} {u : ℝ × ℝ → M} {V₁ V₂ V₃ V Vn : Type*}
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
-  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
-  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃] [FiniteDimensional ℝ V₃]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] [FiniteDimensional ℝ Vn]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
+  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn]
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in

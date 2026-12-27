@@ -61,8 +61,8 @@ variable {E H V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Top
   {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀]
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+  [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
   {σ : RoughForm I M ℝ 2} {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0}
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}

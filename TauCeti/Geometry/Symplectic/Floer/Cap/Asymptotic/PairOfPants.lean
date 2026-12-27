@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.LoopLimit
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder.Reflection
 import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
@@ -28,20 +28,21 @@ cap for a closed `C¹` two-form `φ`.
 
 Write `v (s, t) = u (φ_∞ (-s, t))` for the output end of `u` read with the height `s ≥ 0` growing
 towards the puncture `∞`, where `φ_∞ = TauCeti.Floer.endChart .inf`, and suppose that the loops of
-`v` converge in `C¹`, read through a chart `Φ`, to a smooth loop, as for a Floer solution at a
-nondegenerate orbit (the hypotheses of
-`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`). For raw caps `D₀`,
-`D₁` of the input loops at height `0`, the integrals of `φ` over `v` on `[0, S] × [0, 1]` converge
-as `S → ∞`, and
+`v` converge in `C¹` to a smooth loop (`TauCeti.Floer.HasLoopLimit`), as for a Floer solution at a
+nondegenerate orbit. For raw caps `D₀`, `D₁` of the input loops at height `0`, the integrals of `φ`
+over `v` on `[0, S] × [0, 1]` converge as `S → ∞`, and
 
 `area D₀ + area D₁ + ∫_{S₀} u^* φ - area (transportAlong F (D₀ ⊔ D₁))
   = lim ∫_{[0, S] × [0, 1]} v^* φ`,
 
-where `S₀ = TauCeti.ThricePuncturedSphere.truncation 0` is the core of `S`, `F` is the free
-homotopy of the core and the output end, and `D₀ ⊔ D₁` is the side-by-side gluing
+where `S₀ = TauCeti.ThricePuncturedSphere.truncation 0` is the core of `S`, `F` is the free homotopy
+of the core and the output end, and `D₀ ⊔ D₁` is the side-by-side gluing
 `TauCeti.Floer.RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁`
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`). If `v^* φ` is
-integrable over the half-cylinder, the limit is its integral there
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLimit`). The
+limit laws of this file are stated in this form and, with the suffix `_of_hasLoopLimit` dropped, for
+ends whose convergence is given through a chart `Φ` of `M`, which have loops converging in `C¹` by
+`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`. If `v^* φ` is integrable over the half-cylinder,
+the limit is its integral there
 (`TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsOutputHomotopy`), and the same holds for cap
 classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsOutputHomotopy`). So the
 glued cap has the area of the two input caps plus the integral of `u^* φ` over the core, minus the
@@ -49,33 +50,33 @@ integral of `v^* φ` over the half-cylinder `[0, ∞) × [0, 1]`.
 
 **The proof.** The cylinder traced by `F` is the output sweep
 (`TauCeti.Floer.pairOfPantsOutputSweep`): it runs through the core chart, the output cylinder and
-the output end in turn. It is continuous but not smooth where these pieces meet.
-Reparametrizing its height by a function which pauses at each junction, where the cylinder is
-constant in the height, makes it smooth; the reparametrization
-deforms the cylinder continuously with fixed asymptotic loops, so the lifted cap does not change
+the output end in turn. It is continuous but not smooth where these pieces meet. Reparametrizing its
+height by a function which pauses at each junction, where the cylinder is constant in the height,
+makes it smooth; the reparametrization deforms the cylinder continuously with fixed asymptotic
+loops, so the lifted cap does not change
 (`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). The law for convergent ends
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`) applies to the
-smooth cylinder. Its integral splits into that over the core chart, which is minus the integral
-of `u^* φ` over `S₀` (`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsCoreChart`), that over the
-output cylinder, which vanishes since the output cylinder runs in a circle
-(`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsOutputCylinder`), and that over the output
-end, which is that over `v` after a translation of the height. The area of the side-by-side
-gluing is the sum of the areas (`TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`).
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_of_hasLoopLimit`) applies to the smooth cylinder.
+Its integral splits into that over the core chart, which is minus the integral of `u^* φ` over `S₀`
+(`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsCoreChart`), that over the output cylinder, which
+vanishes since the output cylinder runs in a circle
+(`TauCeti.Floer.rectangleIntegral_comp_pairOfPantsOutputCylinder`), and that over the output end,
+which is that over `v` after a translation of the height. The area of the side-by-side gluing is the
+sum of the areas (`TauCeti.Floer.RawCap.area_pantsGlue_inv_collaredTransHom`).
 
-**The input ends.** Along an input end `q`, the half-cylinder of `u` at the heights `s ≥ 0`
-runs the other way, from the asymptotic loop `γ_q` to the loop of `u` at height `0`
-(`TauCeti.Floer.pairOfPantsInputHomotopy`). If the loops of `w (s, t) = u (φ_q (s, t))` converge
-in `C¹` through a chart, the integrals of `w^* φ` over `[0, S] × [0, 1]` converge as `S → ∞` to the
-change of area of a cap of `γ_q` lifted along the end
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy`); if moreover `w^* φ`
-is integrable over `[0, ∞) × [0, 1]`, lifting a cap of `γ_q` along the end adds the integral of
-`w^* φ` there to its area
+**The input ends.** Along an input end `q`, the half-cylinder of `u` at the heights `s ≥ 0` runs the
+other way, from the asymptotic loop `γ_q` to the loop of `u` at height `0`
+(`TauCeti.Floer.pairOfPantsInputHomotopy`). If the loops of `w (s, t) = u (φ_q (s, t))` converge in
+`C¹`, the integrals of `w^* φ` over `[0, S] × [0, 1]` converge as `S → ∞` to the change of area of a
+cap of `γ_q` lifted along the end
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit`); if
+moreover `w^* φ` is integrable over `[0, ∞) × [0, 1]`, lifting a cap of `γ_q` along the end adds the
+integral of `w^* φ` there to its area
 (`TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsInputHomotopy`,
-`TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsInputHomotopy`). This is the law
-for convergent ends applied to the reversed homotopy, which runs from the loop at height `0` to
-`γ_q`, with `w` read through the clamped end chart `TauCeti.Floer.endClampChart`, a smooth map of
-the whole plane that agrees with `w` at the heights `s ≥ 0`; lifting back along the reversed
-homotopy undoes the lift (`TauCeti.Floer.RawCap.transportAlong_symm_transportAlong`).
+`TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsInputHomotopy`). This is the law for
+convergent ends applied to the reversed homotopy, which runs from the loop at height `0` to `γ_q`,
+with `w` read through the clamped end chart `TauCeti.Floer.endClampChart`, a smooth map of the whole
+plane that agrees with `w` at the heights `s ≥ 0`; lifting back along the reversed homotopy undoes
+the lift (`TauCeti.Floer.RawCap.transportAlong_symm_transportAlong`).
 
 **The glued cap.** Gluing cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` along the seamed pair of
 pants of `u` is lifting them along the input ends, gluing them side by side and lifting the result
@@ -96,7 +97,7 @@ annuli of heights between `0` and `R`, each read in its end chart, the output on
 reversed. So the limits along the three ends give the area of `u` as an improper integral: the
 integrals of `u^* φ` over `S_R` converge as `R → ∞` to the area of the glued cap class minus the
 areas of `κ₀` and `κ₁`
-(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`),
+(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit`),
 with no integrability of `u^* φ` assumed. When `u^* φ` is integrable over `S`, the glued cap class
 therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
 (`TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom_eq_add_setIntegral`, in
@@ -106,7 +107,8 @@ therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
 
 * `TauCeti.Floer.exists_isSmoothBasedCap_pairOfPantsInputLoop`: the loop of a smooth pair of pants
   at height `0` of an input end has a smooth cap when the asymptotic loop is contractible.
-* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`: the integrals over
+* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLimit`,
+  `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy`: the integrals over
   the output end converge to the change of area of the glued cap.
 * `TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsOutputHomotopy`,
   `TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsOutputHomotopy`: for an
@@ -114,11 +116,13 @@ therefore has area `area κ₀ + area κ₁ + ∫_S u^* φ`
 * `TauCeti.Floer.RawCap.area_transportAlong_pairOfPantsInputHomotopy`,
   `TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsInputHomotopy`: for an
   integrable pullback over an input end, the area of a raw cap or cap class lifted along it.
-* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy`: the integrals over
-  an input end converge to the change of area of a cap lifted along it.
+* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit`,
+  `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy`: the integrals over an
+  input end converge to the change of area of a cap lifted along it.
 * `TauCeti.Floer.SphericalCapClass.area_pantsGlue_pairOfPantsHom`: the area of the cap class
   glued along the seamed pair of pants of `u`.
-* `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`:
+* `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`,
+  `TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit`:
   the integrals of `u^* φ` over the truncations of `S` converge to the area of the glued cap class
   minus the areas of the input cap classes.
 
@@ -376,6 +380,22 @@ private theorem contMDiff_comp_endClampChart_comp_neg {n : ℕ∞}
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ endClampChart .inf ∘ Prod.map Neg.neg id) :=
   (contMDiff_comp_endClampChart hu .inf).comp (contDiff_neg.prodMap contDiff_id).contMDiff
 
+/-- The input end `q` of a `C¹` map of the pair of pants is `C¹` at the heights `s > 0`. -/
+private theorem contMDiffOn_comp_endChart_pos
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {q : Puncture}
+    (hq : q ≠ .inf) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ endChart q) {z | 0 < z.1} :=
+  hu.comp (contDiff_endChart q 1).contMDiff.contMDiffOn fun z hz ↦
+    endChart_mem_thricePuncturedSphereReal_of_nonneg hq (le_of_lt hz) z.2
+
+/-- The output end of a `C¹` map of the pair of pants, read with the height `s` growing towards the
+puncture, is `C¹` at the heights `s > 0`. -/
+private theorem contMDiffOn_comp_endChart_inf_neg
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) {z | 0 < z.1} :=
+  hu.comp ((contDiff_endChart .inf 1).comp
+    (contDiff_neg.prodMap contDiff_id)).contMDiff.contMDiffOn fun z hz ↦
+      endChart_mem_thricePuncturedSphereReal (by simpa using le_of_lt hz)
+
 /-- For `s ≥ 0`, the clamped end chart of the output end at the height `-s` is its end chart. -/
 private theorem endClampChart_inf_mk_neg {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
     endClampChart .inf (-z.1, z.2) = endChart .inf (-z.1, z.2) :=
@@ -543,8 +563,58 @@ variable {E H M V W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topolog
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
   [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
-  [FiniteDimensional ℝ V] {φ : RoughForm I M W 2} {u : ℝ × ℝ → M}
+  {φ : RoughForm I M W 2} {u : ℝ × ℝ → M}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {ξ : ℝ → V} {y : M} {γ : Path y y}
+
+/-- **The area of a cap lifted along the core and the output end of a pair of pants.** Let `u` be
+a smooth map of the pair of pants into a compact manifold whose loops along the output end
+converge to `γ`, and let the loops of the output end `v (s, t) = u (φ_∞ (-s, t))` converge in `C¹`
+to a smooth loop as `s → ∞` (`TauCeti.Floer.HasLoopLimit`). Let `φ` be a closed `C¹` two-form. For
+raw caps `D₀`, `D₁` of the loops of `u` along the input circles at height `0`, glue them side by
+side and lift the result along the core and the output end of `u`. Then the integrals of `φ` over
+`v` on `[0, S] × [0, 1]` converge as `S → ∞`, to the areas of `D₀` and `D₁` plus the integral of
+`u^* φ` over the core `S₀ = TauCeti.ThricePuncturedSphere.truncation 0`, minus the area of the
+lifted cap. -/
+theorem RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLimit
+    (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ∞ u thricePuncturedSphereReal)
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {g : ℝ → M} (hg : HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2))) g)
+    (h₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop hu.continuousOn (q := .zero)
+      (by decide)).collaredTrans (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide))) v)
+    (h₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .zero) (by decide)) v)
+    (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
+    (h : ∃ v, IsSmoothBasedCap I γ v)
+    (D₀ : RawCap (pairOfPantsInputLoop hu.continuousOn (q := .zero) (by decide)))
+    (D₁ : RawCap (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide))) :
+    Tendsto (fun S ↦ rectangleIntegral φ (fun z ↦ u (endChart .inf (-z.1, z.2))) (0, 0) (S, 1))
+      atTop (𝓝 (RawCap.area φ h₀ D₀ + RawCap.area φ h₁ D₁ +
+        (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
+          φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) -
+        RawCap.area φ h (RawCap.transportAlong (pairOfPantsOutputHomotopy hu.continuousOn hγ)
+          (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)))) := by
+  have hφ₀ : IsSmoothForm I 0 φ := hφ.of_le (by norm_num)
+  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
+  obtain ⟨G, hG, e⟩ := exists_transportAlong_pairOfPantsOutputHomotopy_eq hu.continuousOn hγ
+    (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)
+  -- Far out the smoothed sweep is the output end translated by `7/2` in the height.
+  have hgW : HasLoopLimit I (sweepMap u) g :=
+    (hg.comp_add_left (-(7 / 2))).congr (a := 9 / 2) fun s t hs ↦ by
+      rw [sweepMap_of_ge_nine_halves hs.le, ← sub_eq_add_neg]
+  have hlim := RawCap.tendsto_rectangleIntegral_of_hasLoopLimit hφ hdφ
+    (contMDiff_sweepMap (n := ⊤) hu) (fun z ↦ sweepMap_apply_add_one z) hgW G
+    (fun r t hr ↦ by rw [hG r t hr, sweepMap_max_zero]) h₀₁ h
+    (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)
+  rw [← e, RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₀₁ h₀ h₁] at hlim
+  have hshift := (hlim.comp (tendsto_atTop_add_const_right atTop (7 / 2) tendsto_id)).sub_const
+    (rectangleIntegral φ (u ∘ pairOfPantsCoreChart) (0, 0) (1, 1))
+  rw [rectangleIntegral_comp_pairOfPantsCoreChart hφ₀ hu₁] at hshift
+  convert hshift.congr' ?_ using 2
+  · abel
+  · filter_upwards [eventually_ge_atTop 1] with S hS
+    rw [Function.comp_apply, id, rectangleIntegral_sweepMap hφ₀ hu₁ (by linarith),
+      rectangleIntegral_comp_pairOfPantsCoreChart hφ₀ hu₁, add_sub_cancel_right]
+    abel
 
 /-- **The area of a cap lifted along the core and the output end of a pair of pants.** Let `u` be
 a smooth map of the pair of pants into a compact manifold whose loops along the output end
@@ -575,46 +645,10 @@ theorem RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy (hφ : IsSmoo
         (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) -
         RawCap.area φ h (RawCap.transportAlong (pairOfPantsOutputHomotopy hu.continuousOn hγ)
-          (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)))) := by
-  have hφ₀ : IsSmoothForm I 0 φ := hφ.of_le (by norm_num)
-  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
-  obtain ⟨G, hG, e⟩ := exists_transportAlong_pairOfPantsOutputHomotopy_eq hu.continuousOn hγ
-    (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)
-  -- Far out the smoothed sweep is the output end translated by `7/2` in the height.
-  have hsrcW : ∀ᶠ s in atTop, ∀ t, sweepMap u (s, t) ∈ Φ.source := by
-    obtain ⟨s₀, hs₀⟩ := eventually_atTop.1 hsrc
-    filter_upwards [eventually_ge_atTop (max (9 / 2) (s₀ + 7 / 2))] with s hs t
-    rw [sweepMap_of_ge_nine_halves (le_of_max_le_left hs)]
-    exact hs₀ _ (by linarith [le_of_max_le_right hs]) t
-  have hconvW : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (sweepMap u (s, t)) - ξ t‖ +
-      ‖fderiv ℝ (Φ ∘ sweepMap u) (s, t) -
-        (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-    intro ε hε
-    set g : ℝ × ℝ → V := fun z ↦ Φ (u (endChart .inf (-z.1, z.2))) with hg
-    obtain ⟨s₀, hs₀⟩ := eventually_atTop.1 (hconv ε hε)
-    filter_upwards [eventually_gt_atTop (max (9 / 2) (s₀ + 7 / 2))] with s hs t
-    have hs₁ : 9 / 2 < s := (le_max_left _ _).trans_lt hs
-    have heq : (Φ ∘ sweepMap u) =ᶠ[𝓝 (s, t)] fun z ↦ g (z + (-(7 / 2), 0)) := by
-      filter_upwards [continuous_fst.continuousAt.eventually (lt_mem_nhds hs₁)] with z hz
-      simp only [comp_apply, sweepMap_of_ge_nine_halves hz.le, hg, Prod.fst_add, Prod.snd_add,
-        add_zero, ← sub_eq_add_neg]
-    rw [heq.fderiv_eq, fderiv_comp_add_right, sweepMap_of_ge_nine_halves hs₁.le]
-    simpa [← sub_eq_add_neg] using
-      hs₀ (s - 7 / 2) (by linarith [le_max_right (9 / 2) (s₀ + 7 / 2)]) t
-  have hlim := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ
-    (contMDiff_sweepMap (n := ⊤) hu) (fun z ↦ sweepMap_apply_add_one z) hξ hξp hξΦ hsrcW hconvW G
-    (fun r t hr ↦ by rw [hG r t hr, sweepMap_max_zero]) h₀₁ h
-    (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)
-  rw [← e, RawCap.area_pantsGlue_inv_collaredTransHom hφ hdφ h₀₁ h₀ h₁] at hlim
-  have hshift := (hlim.comp (tendsto_atTop_add_const_right atTop (7 / 2) tendsto_id)).sub_const
-    (rectangleIntegral φ (u ∘ pairOfPantsCoreChart) (0, 0) (1, 1))
-  rw [rectangleIntegral_comp_pairOfPantsCoreChart hφ₀ hu₁] at hshift
-  convert hshift.congr' ?_ using 2
-  · abel
-  · filter_upwards [eventually_ge_atTop 1] with S hS
-    rw [Function.comp_apply, id, rectangleIntegral_sweepMap hφ₀ hu₁ (by linarith),
-      rectangleIntegral_comp_pairOfPantsCoreChart hφ₀ hu₁, add_sub_cancel_right]
-    abel
+          (RawCap.pantsGlue (inv (Path.collaredTransHom _ _)) D₀ D₁)))) :=
+  RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLimit hφ hdφ hu hγ
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg (hu.of_le (by simp))) hξ hξp hξΦ
+      hsrc hconv) h₀₁ h₀ h₁ h D₀ D₁
 
 /-- **The area of a cap lifted along the core and the output end of a pair of pants**, for an
 integrable pullback. Under the hypotheses of
@@ -666,6 +700,42 @@ theorem RawCap.area_transportAlong_pairOfPantsOutputHomotopy (hφ : IsSmoothForm
 
 /-- **The area of a cap lifted along an input end of a pair of pants.** Let `u` be a smooth map
 of the pair of pants into a compact manifold whose loops along the input end `q` converge to `γ`,
+and converge in `C¹` to a smooth loop (`TauCeti.Floer.HasLoopLimit`), and let `φ` be a closed `C¹`
+two-form. For a raw cap `D` of `γ`, the integrals of `φ` over the end `(s, t) ↦ u (φ_q (s, t))` on
+`[0, S] × [0, 1]` converge as `S → ∞`, to the area of the cap lifted along the input end of `u` to
+a cap of the loop of `u` at height `0`, minus the area of `D`. -/
+theorem RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit
+    (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ∞ u thricePuncturedSphereReal)
+    {q : Puncture} (hq : q ≠ .inf)
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart q) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {g : ℝ → M} (hg : HasLoopLimit I (u ∘ endChart q) g)
+    (h : ∃ v, IsSmoothBasedCap I γ v)
+    (h' : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn hq) v) (D : RawCap γ) :
+    Tendsto (fun S ↦ rectangleIntegral φ (u ∘ endChart q) (0, 0) (S, 1)) atTop
+      (𝓝 (RawCap.area φ h' (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ)
+        D) - RawCap.area φ h D)) := by
+  -- Read the end through the clamped end chart, a smooth map of the plane which agrees with the
+  -- end at the heights `s ≥ 0`, and lift caps back along the reversed input homotopy, from the loop
+  -- at height `0` to `γ`, where the law for convergent ends applies.
+  have hgv : HasLoopLimit I (u ∘ endClampChart q) g := hg.congr (a := 0) fun s t hs ↦ by
+    rw [Function.comp_apply, Function.comp_apply,
+      endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs.le]
+  have e := RawCap.tendsto_rectangleIntegral_of_hasLoopLimit hφ hdφ
+    (contMDiff_comp_endClampChart hu q)
+    (fun z ↦ by rw [Function.comp_apply, Function.comp_apply, endClampChart_add_one]) hgv
+    (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm
+    (pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo hu.continuousOn hq hγ) h' h
+    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ) D)
+  rw [RawCap.transportAlong_symm_transportAlong] at e
+  refine e.congr' ?_
+  filter_upwards [eventually_ge_atTop 0] with S hS
+  refine rectangleIntegral_congr fun z hz ↦ ?_
+  rw [uIcc_of_le hS] at hz
+  rw [Function.comp_apply, Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq hz.1.1]
+
+/-- **The area of a cap lifted along an input end of a pair of pants.** Let `u` be a smooth map
+of the pair of pants into a compact manifold whose loops along the input end `q` converge to `γ`,
 and converge in `C¹`, read through a chart `Φ`, to the loop `ξ` as `s → ∞`, and let `φ` be a
 closed `C¹` two-form. For a raw cap `D` of `γ`, the integrals of `φ` over the end
 `(s, t) ↦ u (φ_q (s, t))` on `[0, S] × [0, 1]` converge as `S → ∞`, to the area of the cap lifted
@@ -683,37 +753,10 @@ theorem RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy (hφ : IsSmoot
     (h' : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn hq) v) (D : RawCap γ) :
     Tendsto (fun S ↦ rectangleIntegral φ (u ∘ endChart q) (0, 0) (S, 1)) atTop
       (𝓝 (RawCap.area φ h' (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ)
-        D) - RawCap.area φ h D)) := by
-  -- Read the end through the clamped end chart, a smooth map of the plane which agrees with the
-  -- end at the heights `s ≥ 0`, and lift caps back along the reversed input homotopy, from the loop
-  -- at height `0` to `γ`, where the law for convergent ends applies.
-  set v : ℝ × ℝ → M := u ∘ endClampChart q with hv
-  have hvp (z : ℝ × ℝ) : v (z.1, z.2 + 1) = v z := by
-    rw [hv, Function.comp_apply, Function.comp_apply, endClampChart_add_one]
-  have hvsrc : ∀ᶠ s in atTop, ∀ t, v (s, t) ∈ Φ.source := by
-    filter_upwards [hsrc, eventually_ge_atTop 0] with s hs hs₀ t
-    rw [hv, Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs₀]
-    exact hs t
-  have hvconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (v (s, t)) - ξ t‖ +
-      ‖fderiv ℝ (Φ ∘ v) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε := by
-    intro ε hε
-    filter_upwards [hconv ε hε, eventually_gt_atTop 0] with s hs hs₀ t
-    have heq : Φ ∘ v =ᶠ[𝓝 (s, t)] Φ ∘ u ∘ endChart q :=
-      (endClampChart_eventuallyEq_of_ne_inf hq hs₀).fun_comp (Φ ∘ u)
-    rw [heq.fderiv_eq, hv, Function.comp_apply,
-      endClampChart_of_ne_inf_of_nonneg hq (z := (s, t)) hs₀.le]
-    exact hs t
-  have e := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ
-    (contMDiff_comp_endClampChart hu q) hvp hξ hξp hξΦ hvsrc hvconv
-    (pairOfPantsInputHomotopy hu.continuousOn hq hγ).symm
-    (pairOfPantsInputHomotopy_symm_apply_of_mem_Ioo hu.continuousOn hq hγ) h' h
-    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn hq hγ) D)
-  rw [RawCap.transportAlong_symm_transportAlong] at e
-  refine e.congr' ?_
-  filter_upwards [eventually_ge_atTop 0] with S hS
-  refine rectangleIntegral_congr fun z hz ↦ ?_
-  rw [uIcc_of_le hS] at hz
-  rw [Function.comp_apply, Function.comp_apply, endClampChart_of_ne_inf_of_nonneg hq hz.1.1]
+        D) - RawCap.area φ h D)) :=
+  RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit hφ hdφ hu hq hγ
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_pos (hu.of_le (by simp)) hq) hξ hξp hξΦ hsrc
+      hconv) h h' D
 
 /-- **The area of a cap lifted along an input end of a pair of pants**, for an integrable
 pullback. Under the hypotheses of
@@ -769,7 +812,7 @@ variable {E H V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E] [I.Boundaryless]
   {M : Type} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
   {σ : RoughForm I M ℝ 2} {hσ : IsSmoothForm I 1 σ} {hdσ : mextDeriv σ = 0}
   {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℝ}
@@ -864,7 +907,7 @@ the end charts `φ_q`, the output end with the height `s ≥ 0` growing towards 
 four integrals are those of `u^* σ` over the two input ends, the core and the output end, the last
 with the orientation of its reading reversed. -/
 theorem area_pantsGlue_pairOfPantsHom {V₀ V₁ : Type*} [NormedAddCommGroup V₀] [NormedSpace ℝ V₀]
-    [FiniteDimensional ℝ V₀] [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+    [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
     {y₀ y₁ : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
@@ -938,14 +981,79 @@ theorem area_pantsGlue_pairOfPantsHom {V₀ V₁ : Type*} [NormedAddCommGroup V�
 
 /-- **The area of a pair of pants is the change of area of its glued caps.** Let `u` be a smooth
 map of the pair of pants `S = ℂ ∖ {0, 1}` into a compact manifold whose loops along the input ends
+`0` and `1` converge to `γ₀` and `γ₁` and along the output end to `γ`, each in `C¹` to a smooth
+loop (`TauCeti.Floer.HasLoopLimit`), and let `σ` be a closed `C¹` two-form. Glue cap classes `κ₀`
+of `γ₀` and `κ₁` of `γ₁` along the seamed pair of pants of `u` (`TauCeti.Floer.pairOfPantsHom`)
+into a cap class of `γ`. Then the integrals of `u^* σ` over the truncations `S_R` converge as
+`R → ∞`, to the area of the glued cap class minus the areas of `κ₀` and `κ₁`. No integrability of
+`u^* σ` over `S` is assumed, and the limit loops need not lie in charts. -/
+theorem tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
+    {y₀ y₁ : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
+    (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : unitInterval, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : unitInterval, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    {g₀ g₁ g : ℝ → M} (hg₀ : HasLoopLimit I (u ∘ endChart .zero) g₀)
+    (hg₁ : HasLoopLimit I (u ∘ endChart .one) g₁)
+    (hg : HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2))) g)
+    (hω₀ : ∀ a, ω (hurewiczIntHom M y₀ 1 a) = sphereIntegralHom y₀ hσ hdσ a)
+    (hω₁ : ∀ a, ω (hurewiczIntHom M y₁ 1 a) = sphereIntegralHom y₁ hσ hdσ a)
+    (hωy : ∀ a, ω (hurewiczIntHom M y 1 a) = sphereIntegralHom y hσ hdσ a)
+    (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
+    (h₀₁ : ∃ v, IsSmoothBasedCap I ((pairOfPantsInputLoop hu.continuousOn (q := .zero)
+      (by decide)).collaredTrans (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide))) v)
+    (h₀ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .zero) (by decide)) v)
+    (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
+    (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    Tendsto (fun R : ℝ ↦ ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
+        σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) atTop
+      (𝓝 (area hσ hdσ hωy h (pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
+          (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
+          (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)) -
+        area hσ hdσ hω₀ hc₀ κ₀ - area hσ hdσ hω₁ hc₁ κ₁)) := by
+  have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
+  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
+  -- Gluing along the seamed pair of pants is lifting along the input ends, gluing side by side and
+  -- lifting along the core and the output end.
+  rw [pantsGlue_pairOfPantsHom, Groupoid.inv_eq_inv]
+  induction κ₀ using induction_on with | h D₀ =>
+  induction κ₁ using induction_on with | h D₁ =>
+  rw [transportAlong_mk, transportAlong_mk, pantsGlue_mk, transportAlong_mk, area_mk, area_mk,
+    area_mk]
+  -- The integrals over the three ends converge to the changes of area of the lifted caps.
+  have hin₀ := RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit hσ hdσ hu
+    (q := .zero) (by decide) hγ₀ hg₀ hc₀ h₀ D₀
+  have hin₁ := RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy_of_hasLoopLimit hσ hdσ hu
+    (q := .one) (by decide) hγ₁ hg₁ hc₁ h₁ D₁
+  have hout := RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy_of_hasLoopLimit hσ hdσ hu
+    hγ hg h₀₁ h₀ h₁ h
+    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn (by decide) hγ₀) D₀)
+    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn (by decide) hγ₁) D₁)
+  have hlim := ((hin₀.add hin₁).sub hout).const_add
+    (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
+      σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+  convert hlim.congr' ?_ using 2
+  · abel
+  -- The truncation `S_R` is its core and its three end annuli, each read in its end chart.
+  · filter_upwards [eventually_ge_atTop 0] with R hR
+    rw [setIntegral_preimage_truncation_eq_neg_rectangleIntegral_add_sum hσ₀ hu₁ hR,
+      rectangleIntegral_comp_pairOfPantsCoreChart hσ₀ hu₁, neg_neg]
+    simp only [Puncture.sum_univ, Puncture.endSign_zero, Puncture.endSign_one,
+      Puncture.endSign_inf, one_mul, neg_one_mul, one_smul, neg_smul]
+    rw [rectangleIntegral_comp_endChart_inf_eq hu₁ hR]
+    abel
+
+/-- **The area of a pair of pants is the change of area of its glued caps.** Let `u` be a smooth
+map of the pair of pants `S = ℂ ∖ {0, 1}` into a compact manifold whose loops along the input ends
 `0` and `1` converge to `γ₀` and `γ₁` and along the output end to `γ`, each in `C¹` through a
 chart, and let `σ` be a closed `C¹` two-form. Glue cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` along
 the seamed pair of pants of `u` (`TauCeti.Floer.pairOfPantsHom`) into a cap class of `γ`. Then the
 integrals of `u^* σ` over the truncations `S_R` converge as `R → ∞`, to the area of the glued cap
 class minus the areas of `κ₀` and `κ₁`. No integrability of `u^* σ` over `S` is assumed. -/
 theorem tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom {V₀ V₁ : Type*}
-    [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [FiniteDimensional ℝ V₀] [NormedAddCommGroup V₁]
-    [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
+    [NormedAddCommGroup V₀] [NormedSpace ℝ V₀] [NormedAddCommGroup V₁]
+    [NormedSpace ℝ V₁]
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
     {y₀ y₁ : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
     (hγ₀ : ∀ t : unitInterval, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
@@ -985,37 +1093,14 @@ theorem tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom {V₀ V₁ 
       (𝓝 (area hσ hdσ hωy h (pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)) -
-        area hσ hdσ hω₀ hc₀ κ₀ - area hσ hdσ hω₁ hc₁ κ₁)) := by
-  have hσ₀ : IsSmoothForm I 0 σ := hσ.of_le (by norm_num)
-  have hu₁ : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal := hu.of_le (by simp)
-  -- Gluing along the seamed pair of pants is lifting along the input ends, gluing side by side and
-  -- lifting along the core and the output end.
-  rw [pantsGlue_pairOfPantsHom, Groupoid.inv_eq_inv]
-  induction κ₀ using induction_on with | h D₀ =>
-  induction κ₁ using induction_on with | h D₁ =>
-  rw [transportAlong_mk, transportAlong_mk, pantsGlue_mk, transportAlong_mk, area_mk, area_mk,
-    area_mk]
-  -- The integrals over the three ends converge to the changes of area of the lifted caps.
-  have hin₀ := RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy hσ hdσ hu (q := .zero)
-    (by decide) hγ₀ hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ hc₀ h₀ D₀
-  have hin₁ := RawCap.tendsto_rectangleIntegral_pairOfPantsInputHomotopy hσ hdσ hu (q := .one)
-    (by decide) hγ₁ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hc₁ h₁ D₁
-  have hout := RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy hσ hdσ hu hγ hξ hξp hξΦ
-    hsrc hconv h₀₁ h₀ h₁ h
-    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn (by decide) hγ₀) D₀)
-    (RawCap.transportAlong (pairOfPantsInputHomotopy hu.continuousOn (by decide) hγ₁) D₁)
-  have hlim := ((hin₀.add hin₁).sub hout).const_add
-    (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation 0,
-      σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
-  convert hlim.congr' ?_ using 2
-  · abel
-  -- The truncation `S_R` is its core and its three end annuli, each read in its end chart.
-  · filter_upwards [eventually_ge_atTop 0] with R hR
-    rw [setIntegral_preimage_truncation_eq_neg_rectangleIntegral_add_sum hσ₀ hu₁ hR,
-      rectangleIntegral_comp_pairOfPantsCoreChart hσ₀ hu₁, neg_neg]
-    simp only [Puncture.sum_univ, Puncture.endSign_zero, Puncture.endSign_one,
-      Puncture.endSign_inf, one_mul, neg_one_mul, one_smul, neg_smul]
-    rw [rectangleIntegral_comp_endChart_inf_eq hu₁ hR]
-    abel
+        area hσ hdσ hω₀ hc₀ κ₀ - area hσ hdσ hω₁ hc₁ κ₁)) :=
+  have hu₁ := hu.of_le (m := 1) (by simp)
+  tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit hu hγ₀ hγ₁ hγ
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_pos hu₁ (by decide)) hξ₀ hξp₀ hξΦ₀ hsrc₀
+      hconv₀)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_pos hu₁ (by decide)) hξ₁ hξp₁ hξΦ₁ hsrc₁
+      hconv₁)
+    (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg hu₁) hξ hξp hξΦ hsrc hconv) hω₀ hω₁
+    hωy hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁
 
 end TauCeti.Floer.SphericalCapClass

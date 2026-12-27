@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Reparametrization
+import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 
 /-!
@@ -241,44 +242,43 @@ end NeckArea
 
 section Away
 
-variable {M : Type*} {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
+variable {M : Type*} {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M} {z : ℝ × ℝ}
 
-/-- Near the core `S₀` of the receiving pair of pants the receiving half is `u`. -/
-private theorem eqOn_plumbedReceivingMap (hq : q ≠ inf) (hL : 4 < L) :
-    ∃ O : Set (ℝ × ℝ), IsOpen O ∧ Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ⊆ O ∧
-      EqOn (plumbedReceivingMap q L u) u O := by
-  refine ⟨{z | q.endRadius (L / 2 - 1) < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖},
-    isOpen_lt continuous_const (by fun_prop), fun z hz ↦ ?_,
-    fun z hz ↦ plumbedReceivingMap_eq_of_le (le_of_lt hz)⟩
-  obtain ⟨h₀, h₁, hR⟩ := mem_truncation.1 hz
-  have hc := ne_endCenter ⟨h₀, h₁⟩ q
-  have hre := hR q
-  rw [endSign_eq_one hq, one_mul] at hre
-  rw [mem_ofPred_eq, ← q.cylindricalEndLift_endCoord hc, norm_cylindricalEndLift_sub_endCenter]
-  exact (q.endRadius_lt_endRadius_iff).2 (by linarith)
+/-- **Off the end `q` of the receiving pair of pants the receiving half is `u`**, also near every
+point there. -/
+theorem plumbedReceivingMap_eventuallyEq (hq : q ≠ inf) (hL : 2 < L)
+    (hz : z ∈ thricePuncturedSphereReal) (h : (positiveEndCoord q z).1 ≤ 0) :
+    plumbedReceivingMap q L u =ᶠ[𝓝 z] u := by
+  have hc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q
+  rw [fst_positiveEndCoord, endSign_eq_one hq, one_mul] at h
+  have hO : q.endRadius (L / 2 - 1) < ‖Complex.equivRealProdCLM.symm z - q.endCenter‖ := by
+    rw [← q.cylindricalEndLift_endCoord hc, norm_cylindricalEndLift_sub_endCenter]
+    exact (q.endRadius_lt_endRadius_iff).2 (by linarith)
+  filter_upwards [(isOpen_lt continuous_const (by fun_prop :
+    Continuous fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm z - q.endCenter‖)).mem_nhds hO]
+    with y hy using plumbedReceivingMap_eq_of_le (le_of_lt hy)
 
-/-- Near the core `S₀` of the inserted pair of pants the inserted half is `u ∘ ψ`. -/
-private theorem eqOn_plumbedInsertedMap (hq : q ≠ inf) (hL : 4 < L) :
-    ∃ O : Set (ℝ × ℝ), IsOpen O ∧ Complex.equivRealProdCLM.symm ⁻¹' truncation 0 ⊆ O ∧
-      EqOn (plumbedInsertedMap q L u) (u ∘ realChart (q.plumbingMap L)) O := by
-  refine ⟨{z | ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ <
-      q.endRadius (L / 2 + 1)},
-    isOpen_lt ((continuous_norm.comp ((q.contDiff_plumbingMap L (n := 0)).continuous.comp
-      Complex.equivRealProdCLM.symm.continuous |>.sub continuous_const))) continuous_const,
-    fun z hz ↦ ?_, fun z hz ↦ plumbedInsertedMap_eq_of_le (le_of_lt hz)⟩
-  obtain ⟨h₀, h₁, hR⟩ := mem_truncation.1 hz
-  have hc := ne_endCenter ⟨h₀, h₁⟩ inf
-  have hre := hR inf
-  rw [endSign_inf, neg_one_mul] at hre
-  -- The core lies in the disc `‖w‖ ≤ 2`, which the plumbing map carries well inside the middle
+/-- **Off the output end of the inserted pair of pants the inserted half is `u ∘ ψ`**, also near
+every point there. -/
+theorem plumbedInsertedMap_eventuallyEq (hq : q ≠ inf) (hL : 2 < L)
+    (hz : z ∈ thricePuncturedSphereReal) (h : (positiveEndCoord inf z).1 ≤ 0) :
+    plumbedInsertedMap q L u =ᶠ[𝓝 z] u ∘ realChart (q.plumbingMap L) := by
+  have hc := ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul] at h
+  -- These points lie in the disc `‖w‖ ≤ 2`, which the plumbing map carries well inside the middle
   -- circle of the neck.
   have hw : ‖Complex.equivRealProdCLM.symm z‖ ≤ 2 := by
-    have := (inf.endRadius_le_endRadius_iff (x := (inf.endCoord _).re) (y := 0)).2
-      (by linarith)
+    have := (inf.endRadius_le_endRadius_iff (x := (inf.endCoord _).re) (y := 0)).2 (by linarith)
     rw [← inf.cylindricalEndLift_endCoord hc, ← sub_zero (inf.cylindricalEndLift _),
       ← endCenter_inf, norm_cylindricalEndLift_sub_endCenter]
     simpa [endRadius_def] using this
-  exact norm_plumbingMap_sub_endCenter_lt hq (by linarith) hw
+  have hcont : Continuous fun z : ℝ × ℝ ↦
+      ‖q.plumbingMap L (Complex.equivRealProdCLM.symm z) - q.endCenter‖ :=
+    continuous_norm.comp (((q.contDiff_plumbingMap L (n := 0)).continuous.comp
+      Complex.equivRealProdCLM.symm.continuous).sub continuous_const)
+  filter_upwards [(isOpen_lt hcont continuous_const).mem_nhds
+    (norm_plumbingMap_sub_endCenter_lt hq hL hw)] with y hy
+    using plumbedInsertedMap_eq_of_le (le_of_lt hy)
 
 end Away
 
@@ -291,19 +291,24 @@ variable {E H M V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [NormedAddCommGroup V] [NormedSpace ℝ V] {q : Puncture} {L : ℝ} {u : ℝ × ℝ → M}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ((⊤ : ℕ∞) : WithTop ℕ∞)}
 
+/-- The loop of a smooth map of the plumbed sphere along the middle circle of its neck is
+smooth. -/
+theorem contMDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
+      {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
+        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}) :
+    ContMDiff 𝓘(ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ u (endChart q (L / 2, t)) :=
+  hu.comp_contMDiff ((contDiff_endChart q _).comp (contDiff_const.prodMk contDiff_id)).contMDiff
+    fun t ↦ endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ t
+
 /-- The neck loop of a smooth map, read through a chart containing it, is smooth. -/
 private theorem contDiff_neckLoop (hq : q ≠ inf) (hL : 0 < L)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1})
     (hneck : ∀ t, u (endChart q (L / 2, t)) ∈ Φ.source) :
-    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ Φ (u (endChart q (L / 2, t))) := by
-  have h₁ : ContMDiff 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞)
-      fun t : ℝ ↦ endChart q (L / 2, t) :=
-    ((contDiff_endChart q _).comp (contDiff_const.prodMk contDiff_id)).contMDiff
-  have h₂ := hu.comp_contMDiff h₁ fun t ↦
-    endChart_mem_plumbedSphere hq hL ⟨by linarith, by linarith⟩ t
-  exact contMDiff_iff_contDiff.1 (Φ.contMDiffOn.comp_contMDiff h₂ hneck)
+    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) fun t ↦ Φ (u (endChart q (L / 2, t))) :=
+  contMDiff_iff_contDiff.1 (Φ.contMDiffOn.comp_contMDiff (contMDiff_neckLoop hq hL hu) hneck)
 
 end Neck
 
@@ -387,12 +392,12 @@ private theorem plumbedReceivingMap_neck_output_core (hσ : IsSmoothForm I 0 σ)
   obtain ⟨hsrc', hconv'⟩ := ConvergentEnd.source_and_conv_of_eqOn hEq hsrc hconv
   have hE := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq.eventuallyEq_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz.1)
-  obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedReceivingMap (u := u) hq hL
   exact ⟨⟨hξn, fun t ↦ by simp [endChart_add_one], hsrcn, hconvn,
     integrableOn_and_setIntegral_comp_endChart_plumbedReceivingMap (hu.of_le (by simp)) hσ hq
       (by linarith)⟩, ⟨hsrc', hconv', hE.1.2 hint, hE.2⟩,
     setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
-      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz))⟩
+      fun z hz ↦ plumbedReceivingMap_eventuallyEq hq (by linarith)
+        (mem_preimage_truncation_iff.1 hz).1 ((mem_preimage_truncation_iff.1 hz).2 q)⟩
 
 end ReceivingHalf
 
@@ -412,11 +417,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
   {L : ℝ} {u : ℝ × ℝ → M} {V₁ V₂ V₃ V Vn : Type*}
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
-  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
-  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃] [FiniteDimensional ℝ V₃]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] [FiniteDimensional ℝ Vn]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
+  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn]
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
 /-- **The area of the cap class of the neck loop glued along the inserted half.** Gluing cap classes
@@ -512,7 +517,6 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
     hEq₀.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
   have hE₁ := integrableOn_Ici_prod_Icc_iff_and_setIntegral_eq_of_eventuallyEq σ fun z hz ↦
     hEq₁.eventuallyEq_of_mem (hpos.mem_nhds hz.1)
-  obtain ⟨O, hO, hSO, hEO⟩ := eqOn_plumbedInsertedMap (u := u) hq hL
   have hA := area_pantsGlue_pairOfPantsHom hI
     (fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₁ t))
     (fun t ↦ tendsto_plumbedInsertedMap_endChart hq (by linarith) (by decide) (hγ₂ t))
@@ -525,7 +529,8 @@ private theorem area_pantsGlue_plumbedInsertedHom {q : Puncture} (hq : q ≠ inf
   simp only [Function.comp_apply] at hE₀ hE₁
   rw [hE₀.2, hE₁.2, hneckArea,
     setIntegral_apply_mfderiv_congr σ (measurableSet_preimage_truncation 0)
-      fun z hz ↦ hEO.eventuallyEq_of_mem (hO.mem_nhds (hSO hz))]
+      fun z hz ↦ plumbedInsertedMap_eventuallyEq hq (by linarith)
+        (mem_preimage_truncation_iff.1 hz).1 ((mem_preimage_truncation_iff.1 hz).2 inf)]
   simp only [Function.comp_apply]
   ring
 

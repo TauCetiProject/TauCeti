@@ -167,7 +167,7 @@ private theorem integrableOn_and_setIntegral_eq_comp_endChart_inf_of_eventuallyE
 sphere `Σ_L`, the integral of `u^* φ` over the points of the truncation `S_{L/2}` of the receiving
 pair of pants beyond the height `0` on the end `q` is the integral of `φ` over `u` read in the end
 chart of `q` on the half `[0, L/2] × [0, 1]` of the neck. -/
-private theorem setIntegral_annulus_eq_rectangleIntegral [IsManifold I 1 M]
+theorem setIntegral_receivingNeck_eq_rectangleIntegral [IsManifold I 1 M]
     (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
@@ -198,7 +198,7 @@ sphere `Σ_L`, the integral of `(u ∘ ψ)^* φ` over the points of the truncati
 inserted pair of pants beyond the height `0` on its end at `∞` is the integral of `φ` over `u`
 read in the end chart of `q` on the other half `[L/2, L] × [0, 1]` of the neck: the plumbing map
 carries the height `s` of the end at `∞` to the height `s + L` of the end `q`. -/
-private theorem setIntegral_annulus_inf_eq_rectangleIntegral [IsManifold I 1 M]
+theorem setIntegral_insertedNeck_eq_rectangleIntegral [IsManifold I 1 M]
     (hφ : IsSmoothForm I 0 φ) (hq : q ≠ inf) (hL : 4 < L) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧
@@ -304,7 +304,7 @@ private theorem integrableOn_ends_and_setIntegral_receivingPart_eq [IsManifold I
     (hinner hq.symm) (hA.mono_set (hsub hq.symm))
   refine ⟨⟨hIr, hIi⟩, ?_⟩
   rw [setIntegral_inter_fst_positiveEndCoord_le hrq hq.symm hr hL2 hA, hEr, hEi,
-    setIntegral_annulus_eq_rectangleIntegral hφ hq hL hu, sub_eq_add_neg]
+    setIntegral_receivingNeck_eq_rectangleIntegral hφ hq hL hu, sub_eq_add_neg]
 
 /-- **The inserted part of the plumbed sphere.** For a map `u` which is `C¹` on the plumbed
 sphere `Σ_L`, with `(u ∘ ψ)^* φ` integrable over the part of the inserted pair of pants `S'` inside
@@ -365,7 +365,7 @@ private theorem integrableOn_ends_and_setIntegral_insertedPart_eq [IsManifold I 
   refine ⟨⟨hI₀, hI₁⟩, ?_⟩
   rw [setIntegral_inter_fst_positiveEndCoord_le (p := inf) (by decide : zero ≠ inf)
       (by decide : one ≠ inf) (by decide) hL2 hA, hE₀, hE₁,
-    setIntegral_annulus_inf_eq_rectangleIntegral hφ hq hL hu]
+    setIntegral_insertedNeck_eq_rectangleIntegral hφ hq hL hu]
 
 end Pieces
 
@@ -465,11 +465,11 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of M) →+ ℤ}
   {L : ℝ} {u : ℝ × ℝ → M} {V₁ V₂ V₃ V Vn : Type*}
-  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
-  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]
-  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃] [FiniteDimensional ℝ V₃]
-  [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn] [FiniteDimensional ℝ Vn]
+  [NormedAddCommGroup V₁] [NormedSpace ℝ V₁]
+  [NormedAddCommGroup V₂] [NormedSpace ℝ V₂]
+  [NormedAddCommGroup V₃] [NormedSpace ℝ V₃]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup Vn] [NormedSpace ℝ Vn]
   {y₁ y₂ y₃ y : M} {γ₁ : Path y₁ y₁} {γ₂ : Path y₂ y₂} {γ₃ : Path y₃ y₃} {γ : Path y y}
 
 /-- **The area of the cap class glued along the seamed four-holed sphere of a map of the sphere
