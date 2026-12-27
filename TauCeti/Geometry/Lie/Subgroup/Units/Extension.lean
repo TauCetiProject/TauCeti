@@ -8,10 +8,10 @@ module
 public import Mathlib.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
-import TauCeti.Geometry.Lie.AutomaticSmoothness
 import TauCeti.Geometry.Lie.Subgroup.Units.Inclusion
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # Smooth functions on a linear group as restrictions of smooth functions
@@ -73,18 +73,13 @@ theorem exists_contDiffOn_extension_iff_contMDiff (G : Subgroup Rˣ) (I : ModelW
   have hid := @contMDiff_of_continuous_monoidHom _ _ _ _ _ _ G _ d.chartedSpace _ _ _ _ _ _ I G _
     ‹_› _ d.finiteDimensional _ d.lieGroup _ _ _ _ (MonoidHom.id G) continuous_id
   let _ : ChartedSpace _ G := d.chartedSpace
-  have : LocallyCompactSpace Rˣ := Units.isOpenEmbedding_val.locallyCompactSpace
-  have : SecondCountableTopology Rˣ :=
-    Units.isOpenEmbedding_val.isEmbedding.secondCountableTopology
   have hsub := d.isSmoothEmbedding_subtypeVal.of_le (show (k : ℕ∞ω) ≤ ∞ by exact_mod_cast le_top)
   obtain ⟨F₁, hF₁, hF₁f⟩ := hsub.exists_contMDiff_extension_of_isClosed_range
     (by simpa using hG) (hf.comp (hid.of_le (by exact_mod_cast le_top)))
   refine ⟨F₁ ∘ (Units.isOpenEmbedding_val.toOpenPartialHomeomorph Units.val).symm,
     (hF₁.comp_contMDiffOn (contMDiffOn_isOpenEmbedding_symm Units.isOpenEmbedding_val)).contDiffOn,
     fun g ↦ ?_⟩
-  change F₁ ((Units.isOpenEmbedding_val.toOpenPartialHomeomorph Units.val).symm
-    (Units.isOpenEmbedding_val.toOpenPartialHomeomorph Units.val g.val)) = f g
-  rw [(Units.isOpenEmbedding_val.toOpenPartialHomeomorph Units.val).left_inv (mem_univ g.val)]
+  rw [Function.comp_apply, Units.isOpenEmbedding_val.toOpenPartialHomeomorph_left_inv]
   exact congrFun hF₁f g
 
 /-- **Smooth functions on a linear group.** Let `G` be a subgroup of `Rˣ`, for a finite-dimensional
@@ -108,9 +103,8 @@ theorem exists_contDiff_extension_iff_contMDiff (G : Subgroup Rˣ) (I : ModelWit
   by_cases hg : g ∈ tsupport f
   · exact (heq _ ⟨g, hg, rfl⟩).eq_of_nhds.trans (hF₀f g)
   · have h0 : f g = 0 := image_eq_zero_of_notMem_tsupport hg
-    have hF0 : F ((g : Rˣ) : R) = 0 := by
-      by_contra hne
-      exact hsupp hne (by rw [hF₀f g, h0])
+    have hF0 : F ((g : Rˣ) : R) = 0 :=
+      Function.support_subset_iff'.1 hsupp _ (Function.notMem_support.2 ((hF₀f g).trans h0))
     exact hF0.trans h0.symm
 
 end Subgroup

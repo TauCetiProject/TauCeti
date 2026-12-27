@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.Units.LieMap
-import TauCeti.Geometry.Lie.AutomaticSmoothness
 
 /-!
 # The Lie algebra of a linear Lie group in algebra coordinates

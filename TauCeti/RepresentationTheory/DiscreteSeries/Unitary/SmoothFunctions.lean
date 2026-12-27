@@ -27,7 +27,7 @@ closed-subgroup theorem provides one, `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsC
 
 ## Main results
 
-* `TauCeti.mem_smoothUnitaryFunctions_iff_contMDiff`: for invertible `J`, a function on `U(J)` lies
+* `IsUnit.mem_smoothUnitaryFunctions_iff_contMDiff`: for invertible `J`, a function on `U(J)` lies
   in `Matrix.smoothUnitaryFunctions J V` if and only if it is smooth on the Lie group `U(J)`.
 * `TauCeti.exists_bumps_coe_eq_iff`: a complex function on `U(J)` is a bump function,
   an element of `TauCeti.bumps J`, if and only if it is smooth on the Lie group `U(J)` and has
@@ -49,7 +49,8 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
 
 /-- For a function on `U(J)` with support closed among the matrices, membership in
 `Matrix.smoothUnitaryFunctions J V` is smoothness on the Lie group `U(J)`. -/
-private theorem mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed {f : unitaryGroupOf J → V}
+private theorem _root_.IsClosed.mem_smoothUnitaryFunctions_iff_contMDiff
+    {f : unitaryGroupOf J → V}
     (hf : IsClosed ((fun g : unitaryGroupOf J ↦ g.val.val) '' tsupport f)) :
     f ∈ smoothUnitaryFunctions J V ↔ ContMDiff I 𝓘(ℝ, V) ∞ f := by
   have : FiniteDimensional ℝ E := FiniteDimensional.of_locallyCompact_manifold (unitaryGroupOf J) I
@@ -69,18 +70,20 @@ smooth function on matrices if and only if it is smooth on the Lie group `U(J)`,
 structure on `U(J)` with its subspace topology. For `J = 0` the group is `GL n ℂ`, and a smooth
 function on it need not extend to all matrices; see `TauCeti.exists_bumps_coe_eq_iff` for the
 functions with compact support, where `J` is arbitrary. -/
-theorem mem_smoothUnitaryFunctions_iff_contMDiff (hJ : IsUnit J) {f : unitaryGroupOf J → V} :
+theorem _root_.IsUnit.mem_smoothUnitaryFunctions_iff_contMDiff (hJ : IsUnit J)
+    {f : unitaryGroupOf J → V} :
     f ∈ smoothUnitaryFunctions J V ↔ ContMDiff I 𝓘(ℝ, V) ∞ f :=
-  mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed
-    ((unitaryGroupOf.isClosedEmbedding_val hJ).isClosedMap _ (isClosed_tsupport f))
+  ((unitaryGroupOf.isClosedEmbedding_val hJ).isClosedMap _
+    (isClosed_tsupport f)).mem_smoothUnitaryFunctions_iff_contMDiff
 
 /-- **Bump functions on `U(J)`.** For every complex matrix `J`, a complex function on `U(J)` is an
 element of `TauCeti.bumps J` if and only if it is smooth on the Lie group `U(J)` and has compact
 support, for every Lie group structure on `U(J)` with its subspace topology. -/
 theorem exists_bumps_coe_eq_iff {f : unitaryGroupOf J → ℂ} :
     (∃ β : bumps J, β.val.val = f) ↔ ContMDiff I 𝓘(ℝ, ℂ) ∞ f ∧ HasCompactSupport f := by
-  have h (hc : HasCompactSupport f) := mem_smoothUnitaryFunctions_iff_contMDiff_of_isClosed (I := I)
+  have h (hc : HasCompactSupport f) :=
     (hc.isCompact.image unitaryGroupOf.continuous_val).isClosed
+      |>.mem_smoothUnitaryFunctions_iff_contMDiff (I := I)
   constructor
   · rintro ⟨β, rfl⟩
     have hc := mem_bumps_iff.1 β.property
