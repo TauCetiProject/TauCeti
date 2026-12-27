@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.Defs
+public import TauCeti.Data.Nat.Bit.Field
 public import TauCeti.Data.Nat.SumRange
 
 /-!
@@ -22,9 +23,9 @@ identity `C * B' = 1` between packed matrices (`TauCeti.PackedMatrix`), checked 
 `TauCeti.PackedMatrix.isUnit_toMatrix_of_mul_eq_one`; a wrong output makes that check fail.
 
 Each row of the matrix `B` extended by the identity matrix is stored in one natural number, with
-every entry in a field of `b` bits (`TauCeti.InverseCertificate.field`), so that adding a multiple
-of one row to another is one multiplication and one addition of natural numbers, which the kernel
-performs on binary representations. These additions are not reduced modulo `p`: an entry grows by
+every entry in a field of `b` bits read by `Nat.readField`, so that adding a multiple of one row
+to another is one multiplication and one addition of natural numbers, which the kernel performs on
+binary representations. These additions are not reduced modulo `p`: an entry grows by
 less than `p ^ 2` in each step, and the fields are wide enough for all the steps
 (`TauCeti.InverseCertificate.compute`). Only the pivot row of a step is reduced, entry by entry.
 The rows of the inverse are returned as the numbers whose digits in base `p` are their entries, so
@@ -44,18 +45,12 @@ namespace TauCeti
 
 namespace InverseCertificate
 
-/-- Field `c` of `b` bits of the natural number `x`: the entry in column `c` of a row stored with
-`b` bits for each entry. -/
-@[expose]
-def field (b x c : ℕ) : ℕ :=
-  Nat.mod (Nat.shiftRight x (Nat.mul b c)) (Nat.pow 2 b)
-
 /-- The row of length `len`, stored with `b` bits for each entry, whose entries are those of `row`
 multiplied by `s` and reduced modulo `p`. -/
 @[expose]
 def scaleRow (p b s row len : ℕ) : ℕ :=
   Nat.sumRange (fun k ↦
-    Nat.mul (Nat.mod (Nat.mul s (field b row k)) p) (Nat.pow 2 (Nat.mul b k))) len
+    Nat.mul (Nat.mod (Nat.mul s (Nat.readField b row k)) p) (Nat.pow 2 (Nat.mul b k))) len
 
 /-- One step of row reduction modulo the prime `p` at the column `c`, on rows of length `len`
 stored with `b` bits for each entry. The state consists of the rows without a pivot yet and of the
@@ -64,11 +59,12 @@ is scaled to have entry `1` there and reduced modulo `p`, and a multiple of it i
 other row to make its entry in column `c` divisible by `p`. -/
 @[expose]
 def reduceStep (p b len c : ℕ) (st : List ℕ × List (ℕ × ℕ)) : List ℕ × List (ℕ × ℕ) :=
-  match st.1.span (fun row ↦ Nat.beq (Nat.mod (field b row c) p) 0) with
+  match st.1.span (fun row ↦ Nat.beq (Nat.mod (Nat.readField b row c) p) 0) with
   | (_, []) => st
   | (pre, piv :: post) =>
-    let piv := scaleRow p b (Nat.mod (Nat.pow (field b piv c) (p - 2)) p) piv len
-    let clear := fun row : ℕ ↦ Nat.add row (Nat.mul (Nat.sub p (Nat.mod (field b row c) p)) piv)
+    let piv := scaleRow p b (Nat.mod (Nat.pow (Nat.readField b piv c) (p - 2)) p) piv len
+    let clear := fun row : ℕ ↦
+      Nat.add row (Nat.mul (Nat.sub p (Nat.mod (Nat.readField b row c) p)) piv)
     ((pre ++ post).map clear, st.2.map (fun x ↦ (x.1, clear x.2)) ++ [(c, piv)])
 
 /-- Row reduction modulo `p` of the `t × w` matrix `B`, extended by the identity matrix of size
@@ -87,7 +83,8 @@ def compute (p t w : ℕ) (B : ℕ → ℕ → ℕ) : List ℕ × List ℕ :=
       (Nat.pow 2 (Nat.mul b (Nat.add w i)))
   let st := (List.range w).foldl (fun st c ↦ reduceStep p b (w + t) c st) (rows, [])
   (st.2.map Prod.fst, st.2.map fun x ↦
-    Nat.sumRange (fun k ↦ Nat.mul (Nat.mod (field b x.2 (Nat.add w k)) p) (Nat.pow p k)) t)
+    Nat.sumRange (fun k ↦
+      Nat.mul (Nat.mod (Nat.readField b x.2 (Nat.add w k)) p) (Nat.pow p k)) t)
 
 /-- The inverse matrix modulo `p` of a certificate, as a function of two natural indices: the
 entry `(i, k)` is digit `k` in base `p` of row `i`. -/
