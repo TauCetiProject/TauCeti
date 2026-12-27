@@ -21,8 +21,9 @@ on `L₁ × L₂ × L₃` is the *inertia form* of the triple, and its signature
 the *inertia index* `τ(L₁, L₂, L₃)` of Kashiwara and Schapira, also called the Maslov index of a
 triple of Lagrangians. In microlocal sheaf theory it fixes the degree shift of a microstalk: for a
 sheaf whose microsupport is a smooth Lagrangian `Λ` near `p`, the microstalk at `p` computed with a
-test function `φ` is shifted by `½(τ(λ₀, T_pΛ, T_pΛ_φ) + n - dim(λ₀ ∩ T_pΛ))`, where `λ₀` is the
-tangent space of the cotangent fibre and `Λ_φ` the graph of `dφ`.
+test function `φ` such that the graph `Λ_φ` of `dφ` meets `Λ` transversely at `p` is shifted by
+`½(τ(λ₀, T_pΛ, T_pΛ_φ) + n - dim(λ₀ ∩ T_pΛ))`, where `λ₀` is the tangent space of the cotangent
+fibre.
 
 The cyclic order of the three terms of `q` is part of the definition: with `σ(x₁, x₃)` in place of
 `σ(x₃, x₁)` the index changes. The computed value
