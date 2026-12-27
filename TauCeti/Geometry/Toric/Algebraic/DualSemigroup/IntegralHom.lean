@@ -337,6 +337,7 @@ def faceSupport (θ : (ι →₀ ℕ) →+ dualSemigroup hi σ) (F : σ.Face) : 
   {j | ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
     0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ)}
 
+@[simp]
 theorem mem_faceSupport {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} {F : σ.Face} {j : ι} :
     j ∈ faceSupport hσ θ F ↔ ∃ ρ : ToricRay σ, i (primitiveGenerator hi hσ ρ) ∈ F ∧
       0 < (θ (single j 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) :=
