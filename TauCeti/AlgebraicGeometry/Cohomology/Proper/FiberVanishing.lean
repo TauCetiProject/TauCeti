@@ -20,7 +20,6 @@ arbitrary affine base change. The flatness condition is on the stalks of the she
 the base ring. The scheme itself need not be flat over the base.
 
 This specializes the fibre-vanishing theorems using finiteness of proper cohomology.
-The argument is factored out of `Curves.Cohomology.HighDegree.Family`.
 -/
 
 public section
@@ -35,7 +34,7 @@ namespace AlgebraicGeometry.Scheme.Modules
 /-- Let `M` be a finitely presented sheaf with stalks flat over the Noetherian ring `R`,
 on a proper scheme over `Spec R`. If `H¹` vanishes on all closed fibres, then `H¹` vanishes
 on the total space, and `H⁰` is finite projective and commutes with every affine base change. -/
-theorem subsingleton_cohomology_one_and_finite_and_projective_cohomology_zero_of_isProper
+theorem finite_and_projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
     {R : Type u} [CommRing R] [IsNoetherianRing R]
     {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
     (M : X.Modules) [M.IsFinitePresentation] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Cubic.Basic
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.GenericCoordinate
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections.FunctionField
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Charts
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BirationalGenusOne
 import TauCeti.AlgebraicGeometry.LineBundle.RatioDegree
 import TauCeti.AlgebraicGeometry.Curves.Finite

@@ -115,7 +115,7 @@ private theorem cohomology_of_highDegree_closedFibers
   have : IsProper (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
   have : Flat (C ↘ Spec (.of k)) := inferInstance
   have : Flat (X ↘ Spec (.of R)) := MorphismProperty.of_isPullback hX inferInstance
-  exact subsingleton_cohomology_one_and_finite_and_projective_cohomology_zero_of_isProper
+  exact finite_and_projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
     L.obj (fun x ↦ L.obj.flat_stalk_over_base R x) (subsingleton_cohomology_one_closedFiber hX L hL)
 
 namespace InvertibleSheaf

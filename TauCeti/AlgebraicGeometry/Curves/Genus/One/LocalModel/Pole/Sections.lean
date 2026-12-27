@@ -28,26 +28,12 @@ universe u
 
 namespace TauCeti.AlgebraicGeometry
 
-private theorem finrank_pullback_poleSections {S X : Scheme.{u}} {π : X ⟶ S}
-    [IsSeparated π] [SmoothOfRelativeDimension 1 π] {s : S ⟶ X} (hs : s ≫ π = 𝟙 _)
-    {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
-    [IsProper (Y ↘ Spec (.of k))] [ConnectedSpace Y]
-    {g : Y ⟶ X} {t : Spec (.of k) ⟶ S} (H : IsPullback g (Y ↘ Spec (.of k)) π t)
-    (hg : Module.finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1)
-    (n : ℕ) (hn : 0 < n) :
-    Module.finrank k (Cohomology ((Scheme.Modules.pullback g).obj
-      (tensorPow (sectionDivisorLineBundle hs 1).obj n)) 0) = n := by
-  obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs n
-  exact (cohomologyBaseLinearEquivOfIso k
-    ((Scheme.Modules.pullback g).mapIso e) 0).finrank_eq.symm.trans
-    (subsingleton_and_finrank_cohomology_pullback_sectionDivisorLineBundle_of_genus_eq_one
-      hs n hn k hg H).2
-
 variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-  (hg : ∀ p, fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
+  (hg : fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1
+    (IsLocalRing.closedPoint R) = 1)
 
 include hg
 
@@ -55,7 +41,7 @@ include hg
 chosen so that their six pole monomials reduce to a basis and the square of `y` has a
 unique expansion in them over the base ring. The zero locus of `z` on the closed fibre is
 exactly its marked point, where `x,y` are nonvanishing. -/
-theorem exists_weierstrass_pole_sections
+theorem exists_weierstrassPole_sections
     {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.ResidueField R)))] {g : Y ⟶ X}
     (H : IsPullback g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)))) :
@@ -82,28 +68,35 @@ theorem exists_weierstrass_pole_sections
   obtain ⟨z', hz', -, hD'⟩ :=
     exists_ne_zero_and_zeroIdealSheaf_pullback_sectionDivisorLineBundle_eq_comap_ker
       hs H
+  have hclosed (q : PrimeSpectrum R) (hq : q.asIdeal.IsMaximal) :
+      fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 q = 1 := by
+    have he : q = IsLocalRing.closedPoint R := PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal hq)
+    rwa [he]
   obtain ⟨z, hz⟩ :=
-    surjective_pullbackSections_sectionDivisorLineBundle hs hg 1 (by decide)
+    surjective_pullbackSections_sectionDivisorLineBundle_of_genus_eq_one hs hclosed 1 (by decide)
       (IsLocalRing.residue_surjective : Function.Surjective (algebraMap R k)) H z'
   have hD : g ⁻¹ᵁ L.obj.nonvanishingLocus z = g ⁻¹ᵁ s.ker.support.compl :=
     (g.nonvanishingLocus_pullbackSections z).symm.trans ((congrArg _ hz).trans hD')
   have hgpz : g p' ∉ L.obj.nonvanishingLocus z := by
     intro h
-    have h' : p' ∈ g ⁻¹ᵁ L.obj.nonvanishingLocus z := h
-    rw [hD] at h'
-    exact h' (hp.symm ▸ s.range_subset_ker_support ⟨_, rfl⟩)
+    rw [← Scheme.Hom.mem_preimage, hD] at h
+    exact h (hp.symm ▸ s.range_subset_ker_support ⟨_, rfl⟩)
   have hgen (n : ℕ) (hn : 2 ≤ n) : (L.objTensorPow n).IsGloballyGenerated := by
     obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs n
     exact (InvertibleSheaf.isGloballyGenerated_iff_of_iso e).mp
-      (isGloballyGenerated_sectionDivisorLineBundle hs hg n hn)
+      (isGloballyGenerated_sectionDivisorLineBundle_of_genus_eq_one hs hclosed n hn)
   obtain ⟨x, hx⟩ := (InvertibleSheaf.isGloballyGenerated_iff.mp (hgen 2 (by decide))) p
   obtain ⟨y, hy⟩ := (InvertibleSheaf.isGloballyGenerated_iff.mp (hgen 3 (by decide))) p
   let v (i : Fin 6) := g.cohomologyPullback M 0
     ((cohomologyZeroEquiv M).symm (weierstrassPoleMonomials z x y i))
   have hlin : LinearIndependent k v := linearIndependent_pullback_weierstrassPoleMonomials
     (k := k) g L p' z x y (hz.trans_ne hz') hgpz (hp.symm ▸ hx) (hp.symm ▸ hy)
-  have hdim := finrank_pullback_poleSections hs H
-    ((H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default).trans (hg _)) 6 (by decide)
+  have hgenus : finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1 := by
+    have he : Spec.map (CommRingCat.ofHom (IsLocalRing.residue R)) default =
+        IsLocalRing.closedPoint R := IsLocalRing.PrimeSpectrum.comap_residue R _
+    rw [H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default, he, hg]
+  have hdim := finrank_cohomology_pullback_objTensorPow_sectionDivisorLineBundle_of_genus_eq_one
+    hs 6 (by decide) k hgenus H
   have hcard : Fintype.card (Fin 6) =
       Module.finrank k (Cohomology ((Scheme.Modules.pullback g).obj M) 0) :=
     (Fintype.card_fin 6).trans hdim.symm

@@ -49,14 +49,15 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-  (hg : ∀ p, fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
+  (hg : fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1
+    (IsLocalRing.closedPoint R) = 1)
 
 include hg
 
 /-- Over a Noetherian local ring, a genus-one family with section `s` admits
 a weight-six relation with unit leading coefficient. The three associated
 weight-three coordinates generate the line bundle `𝒪(3 s)` on the entire family. -/
-theorem exists_generating_pole_equation :
+theorem exists_generating_weierstrassPoleRelation :
     let L := sectionDivisorLineBundle hs 1
     ∃ (z : Γ(L.obj, ⊤)) (x : Γ(tensorPow L.obj 2, ⊤)) (y : Γ(tensorPow L.obj 3, ⊤))
       (c : Fin 6 → R), IsUnit (c 5) ∧
@@ -84,7 +85,7 @@ theorem exists_generating_pole_equation :
   have hp : (X ↘ Spec (.of R)) p = IsLocalRing.closedPoint R :=
     section_apply hs _
   obtain ⟨z, x, y, hD, hx, hy, _, c, hc, _⟩ :=
-    exists_weierstrass_pole_sections hs hg H
+    exists_weierstrassPole_sections hs hg H
   have hz := mem_iff_ne_section_on_closedFiber hs H (L.obj.nonvanishingLocus z) hD
   let φ := baseRingToGlobalSections R X
   have hpu := mem_basicOpen_of_weierstrassPoleRelation L p z x y (φ ∘ c) hc

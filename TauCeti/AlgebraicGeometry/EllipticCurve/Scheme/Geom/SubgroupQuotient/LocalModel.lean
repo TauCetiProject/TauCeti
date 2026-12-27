@@ -16,7 +16,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 The field-valued fibres of the quotient have genus one. Apply the general construction
 from pole sections to the quotient with its distinguished section. The isomorphism in
 `SubgroupQuotient.exists_iso_projModel_of_isLocalRing` is unpointed. Translation gives the
-pointed atlas in `SubgroupQuotient.nonempty_pointedWeierstrassAtlas_of_localRing`, so the
+pointed atlas in `SubgroupQuotient.nonempty_pointedWeierstrassAtlas_of_isLocalRing`, so the
 quotient can be used with `SubgroupQuotient.toEllipticCurveGeom` and its `j`-invariant.
 -/
 
@@ -46,10 +46,11 @@ theorem exists_iso_projModel_of_isLocalRing :
   have : GeometricallyConnected (Q.carrier ↘ Spec (.of R)) :=
     inferInstanceAs (GeometricallyConnected Q.structureMap)
   apply exists_iso_projModel_of_isLocalRing_of_genus_eq_one (X := Q.carrier) Q.zero_structureMap
-  intro p
+  let p : Spec (.of R) := IsLocalRing.closedPoint R
   let K := (Spec (.of R)).residueField p
   let := Q.structureMap.fiberOverSpecResidueField p
-  rw [fiberCohomologyFinrank_def]
+  refine (fiberCohomologyFinrank_def (InvertibleSheaf.trivial Q.carrier).obj
+    Q.structureMap 1 p).trans ?_
   refine (finrank_cohomology_congr K
     (InvertibleSheaf.pullbackTrivialObjIso (Q.structureMap.fiberι p)) 1).trans ?_
   exact Q.finrank_cohomology_one_trivial_eq_one_of_isPullback (k := K)
@@ -58,7 +59,7 @@ theorem exists_iso_projModel_of_isLocalRing :
 
 /-- Over a Noetherian local ring the subgroup quotient has a pointed Weierstrass atlas
 with origin the image of the original zero section. -/
-theorem nonempty_pointedWeierstrassAtlas_of_localRing :
+theorem nonempty_pointedWeierstrassAtlas_of_isLocalRing :
     Nonempty (PointedWeierstrassAtlas Q.structureMap Q.zero) := by
   obtain ⟨W, _, e, he⟩ := Q.exists_iso_projModel_of_isLocalRing
   exact W.nonempty_pointedWeierstrassAtlas_of_iso Q.zero_structureMap e he

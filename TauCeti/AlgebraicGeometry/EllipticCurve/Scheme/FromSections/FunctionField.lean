@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation.Charts
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FromSections.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.FunctionField
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.PoleRelation
-public import TauCeti.AlgebraicGeometry.Curves.Genus.One.LocalModel.Pole.Basic
+public import TauCeti.AlgebraicGeometry.Curves.Genus.One.SectionPowers
 
 /-!
 # Lifting weighted equations from the closed fibre of a genus-one family
@@ -29,7 +29,8 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-  (hg : ∀ p, fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
+  (hg : fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1
+    (IsLocalRing.closedPoint R) = 1)
 
 include hg
 
@@ -52,8 +53,11 @@ theorem existsUnique_weierstrassPoleRelation
   intro M v b hb
   let y' := (cohomologyZeroEquiv M).symm (mulTensorPowSections y y)
   obtain ⟨_, _, _, _, hbc⟩ :=
-    finite_and_projective_and_subsingleton_cohomology_sectionDivisorLineBundle
-      hs hg 6 (by decide)
+    finite_and_projective_and_subsingleton_cohomology_sectionDivisorLineBundle_of_genus_eq_one
+      hs (fun p hp ↦ by
+        have he : p = IsLocalRing.closedPoint R :=
+          PrimeSpectrum.ext (IsLocalRing.eq_maximalIdeal hp)
+        rwa [he]) 6 (by decide)
   obtain ⟨e⟩ := nonempty_iso_sectionDivisorLineBundle_tensorPow hs 6
   let f := cohomologyBaseLinearEquivOfIso R e 0
   have : Module.Finite R (Cohomology (X := X) M 0) := Module.Finite.equiv f

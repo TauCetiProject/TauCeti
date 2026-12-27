@@ -12,9 +12,10 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 /-!
 # Weierstrass models of genus-one families over Noetherian local rings
 
-For a smooth proper curve with geometrically connected genus-one fibres and a section,
-`exists_iso_projModel_of_isLocalRing_of_genus_eq_one` gives an isomorphism over the base
-to an elliptic Weierstrass model. It imposes no condition on the image of the section.
+For a smooth proper curve with geometrically connected fibres, genus one on the closed
+fibre and a section, `exists_iso_projModel_of_isLocalRing_of_genus_eq_one` gives an
+isomorphism over the base to an elliptic Weierstrass model. It imposes no condition on the
+image of the section.
 Sections with poles of order at most three define the cubic map.
 The degree of its first coordinate identifies the curves on the closed fibre. The local
 isomorphism criterion `WeierstrassCurve.isIso_of_reduction` lifts this to the entire base.
@@ -38,18 +39,19 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
   {X : Scheme.{u}} [X.Over (Spec (.of R))] [IsProper (X ↘ Spec (.of R))]
   [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))] [GeometricallyConnected (X ↘ Spec (.of R))]
   {s : Spec (.of R) ⟶ X} (hs : s ≫ (X ↘ Spec (.of R)) = 𝟙 _)
-  (hg : ∀ p, fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1 p = 1)
+  (hg : fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj (X ↘ Spec (.of R)) 1
+    (IsLocalRing.closedPoint R) = 1)
 
 include hs hg
 
 /-- A smooth proper curve over a Noetherian local ring with geometrically connected
-genus-one fibres and a section is isomorphic over the base
+fibres, genus one on the closed fibre and a section is isomorphic over the base
 to the projective model of an elliptic Weierstrass equation. The isomorphism is unpointed. -/
 theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
     ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : X ≅ W.projModel),
       e.hom ≫ W.projModelOver = X ↘ Spec (.of R) := by
   obtain ⟨z, x, y, c, _, _, hz, _, _, h, hgen, hF⟩ :=
-    exists_generating_pole_equation hs hg
+    exists_generating_weierstrassPoleRelation hs hg
   let L := sectionDivisorLineBundle hs 1
   let φ := baseRingToGlobalSections R X
   let W := weierstrassCurveOfPoleRelation c
@@ -73,7 +75,9 @@ theorem exists_iso_projModel_of_isLocalRing_of_genus_eq_one :
   have hl : l ≫ W.projModelBaseChange ρ = g ≫ F := G.lift_fst ..
   have hlq : l ≫ (W.map ρ).projModelOver = Y ↘ Spec (.of k) := G.lift_snd ..
   have : l.IsOver (Spec (.of k)) := ⟨hlq⟩
-  have hgenus := (H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default).trans (hg _)
+  have hgenus : Module.finrank k (Cohomology (InvertibleSheaf.trivial Y).obj 1) = 1 := by
+    have he : t default = IsLocalRing.closedPoint R := IsLocalRing.PrimeSpectrum.comap_residue R _
+    rw [H.finrank_cohomology_trivial_eq_fiberCohomologyFinrank 1 default, he, hg]
   obtain ⟨hW, hIso⟩ :=
     isElliptic_and_isIso_closedFiber_projModelMapOfSections hs H hgenus W φ
       (φ (c 5)) z x y hz h hgen l hl
