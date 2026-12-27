@@ -25,7 +25,8 @@ elementary subgroup onto the elementary subgroup. When the elementary subgroup i
 it is the derived subgroup of the extended group (`commutator_extendedElementarySubgroup`, and
 `commutator_extendedElementarySubgroup_self` among the subgroups of the points), because the
 quotient by it is a quotient of the commutative torus. Homomorphisms out of the elementary
-subgroup are determined by their values on the positive and negative simple root subgroups, and
+subgroup are determined by their values on the positive and negative simple root subgroups, take
+values in any subgroup containing those values (`range_le_of_rootSubgroupPoints_mem`), and
 those matching the simple roots of a second datum take values in its elementary subgroup. Every
 torus point whose parameter extends to the full weight lattice is elementary, in particular every
 simple coroot value. If the units are divisible, or if the weights of the datum span the full
@@ -146,6 +147,21 @@ theorem eq_top_of_rootSubgroupPoints_mem {S : Subgroup (D.elementarySubgroup A)}
   refine eq_top_iff.mpr fun x _ => ?_
   obtain ⟨y, hy, hyx⟩ := hle x.property
   rwa [← Subtype.ext hyx]
+
+variable {A} in
+/-- A homomorphism out of the elementary subgroup takes values in a subgroup as soon as the images
+of the positive and negative simple root elements lie in it. -/
+theorem range_le_of_rootSubgroupPoints_mem {G : Type*} [Group G] {f : D.elementarySubgroup A →* G}
+    {S : Subgroup G}
+    (hpos : ∀ i u, f ⟨D.rootSubgroupPoints (t.simpleIndex ht i) A u,
+      D.rootSubgroupPoints_mem_elementarySubgroup A _ u⟩ ∈ S)
+    (hneg : ∀ i u, f ⟨D.rootSubgroupPoints ((t.simplyConnectedRootDatum ht).reflectionPerm
+      (t.simpleIndex ht i) (t.simpleIndex ht i)) A u,
+        D.rootSubgroupPoints_mem_elementarySubgroup A _ u⟩ ∈ S) :
+    f.range ≤ S := by
+  have hS : S.comap f = ⊤ := D.eq_top_of_rootSubgroupPoints_mem A hpos hneg
+  rintro _ ⟨x, rfl⟩
+  exact (hS ▸ Subgroup.mem_top x : x ∈ S.comap f)
 
 /-! ### Subgroups normalized by the elementary subgroup -/
 
