@@ -16,7 +16,6 @@ import TauCeti.FieldTheory.KrullTopology
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
-import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Exponents of the Kummer pairing
@@ -89,9 +88,10 @@ private theorem exists_kummerExponent (hζ : IsPrimitiveRoot ζ n)
       σ x = algebraMap L E ((hζ.rootHom k).toMul : Lˣ) * x := by
   have : HasEnoughRootsOfUnity L n := ⟨⟨ζ, coe_units_iff.2 hζ⟩, inferInstance⟩
   obtain ⟨y, hy⟩ := hE a a.isUnit
-  have hσ : σ y ^ n = y ^ n := by
-    rw [← map_pow, hy, IsScalarTower.algebraMap_apply F L E, σ.commutes]
-  obtain ⟨z, hz⟩ := exists_eq_algebraMap_mul_of_pow_eq (K := L) hσ
+  have hy' : y ^ n = algebraMap L E (algebraMap F L a) :=
+    hy.trans (IsScalarTower.algebraMap_apply F L E _)
+  obtain ⟨z, hz⟩ := σ.exists_apply_eq_algebraMap_mul_of_pow_eq hy'
+  have hσ : σ y ^ n = y ^ n := by rw [← map_pow, hy', σ.commutes]
   have hzn : z ^ n = 1 := Units.ext <| (algebraMap L E).injective <| by
     rwa [hz, mul_pow, mul_eq_right₀ (pow_ne_zero _ (ne_zero_of_pow_eq_algebraMap hy)), ← map_pow,
       ← map_one (algebraMap L E)] at hσ

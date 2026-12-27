@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.KrullTopology
+public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Algebra.Group.PowerClassGroup.Basic
@@ -44,6 +45,9 @@ symmetric (`TauCeti.IsConnectingCocycle.apply_comm`).
 
 ## Main results
 
+* `TauCeti.IsConnectingCocycle.pow_eq_one`, `TauCeti.IsConnectingCocycle.mul_eq_mul`,
+  `TauCeti.IsConnectingCocycle.isMulCocycle₂`: a function arising from a power class is a
+  `2`-cocycle with values in the `n`-th roots of unity.
 * `TauCeti.IsConnectingCocycle.mul`, `TauCeti.IsConnectingCocycle.inv`: products and inverses.
 * `TauCeti.IsConnectingCocycle.one_of_mem_range`: the cocycle `1` arises from the class of an
   element of `Lˣ`.
@@ -53,6 +57,8 @@ symmetric (`TauCeti.IsConnectingCocycle.apply_comm`).
   roots of unity of `L`.
 * `TauCeti.IsConnectingCocycle.exists_eq_mul_coboundary`: two cocycles arising from the same power
   class differ by such a change.
+* `TauCeti.powerClassMap_mem_range_of_mem_range`: power classes coming from `L` still do after
+  extending the field.
 * `TauCeti.isConnectingCocycle_one_iff`: the cocycle `1` arises from `x` exactly when `x` is the
   class of an element of `Lˣ`.
 * `TauCeti.IsConnectingCocycle.apply_comm`: if the Galois group is commutative, the cocycles arising
@@ -90,9 +96,55 @@ theorem isConnectingCocycle_iff {x : powerClassQuotient Eˣ n} {c : Gal(E/L) →
         ∀ σ τ, v σ * σ • v τ = v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) :=
   Iff.rfl
 
+/-- For a tower `L → K → E`, a power class of `K` coming from `L` maps to a power class of `E`
+coming from `L`. -/
+theorem powerClassMap_mem_range_of_mem_range {L K E : Type*} [CommSemiring L] [CommSemiring K]
+    [CommSemiring E] [Algebra L K] [Algebra K E] [Algebra L E] [IsScalarTower L K E]
+    {x : powerClassQuotient Kˣ n}
+    (hx : x ∈ (powerClassMap n (Units.map (algebraMap L K : L →* K))).range) :
+    powerClassMap n (Units.map (algebraMap K E : K →* E)) x ∈
+      (powerClassMap n (Units.map (algebraMap L E : L →* E))).range := by
+  obtain ⟨y, rfl⟩ := hx
+  refine ⟨y, ?_⟩
+  rw [← MonoidHom.comp_apply, ← powerClassMap_comp, ← Units.map_comp,
+    IsScalarTower.algebraMap_eq L K E]
+  -- The monoid homomorphism underlying a composite of ring homomorphisms is the composite.
+  rfl
+
 namespace IsConnectingCocycle
 
 variable {x y : powerClassQuotient Eˣ n} {c d : Gal(E/L) → Gal(E/L) → Lˣ}
+
+/-- A function arising from a power class has values in the `n`-th roots of unity. -/
+theorem pow_eq_one (hx : IsConnectingCocycle n x c) (σ τ : Gal(E/L)) : c σ τ ^ n = 1 := by
+  obtain ⟨u, v, -, -, hu, hc⟩ := hx
+  -- Compute `(σ * τ) u` in two ways.
+  have h : v (σ * τ) ^ n = (v σ * σ • v τ) ^ n := by
+    refine mul_left_cancel (a := u) ?_
+    rw [← hu, mul_smul, hu τ, smul_mul', smul_pow', hu σ, mul_pow, mul_assoc]
+  rw [hc, mul_pow, left_eq_mul, ← map_pow] at h
+  exact Units.map_injective (algebraMap L E).injective (h.trans (map_one _).symm)
+
+/-- A function arising from a power class satisfies the `2`-cocycle identity for the trivial action
+on `Lˣ`. -/
+theorem mul_eq_mul (hx : IsConnectingCocycle n x c) (σ τ ρ : Gal(E/L)) :
+    c (σ * τ) ρ * c σ τ = c τ ρ * c σ (τ * ρ) := by
+  obtain ⟨u, v, -, -, -, hc⟩ := hx
+  -- Expand `v σ * σ (v τ) * (σ * τ) (v ρ)` in two ways.
+  have h₁ : v σ * σ • v τ * (σ * τ) • v ρ =
+      v (σ * τ * ρ) * Units.map (algebraMap L E : L →* E) (c (σ * τ) ρ * c σ τ) := by
+    rw [hc, mul_right_comm, hc, mul_assoc, map_mul]
+  have h₂ : v σ * σ • v τ * (σ * τ) • v ρ =
+      v (σ * τ * ρ) * Units.map (algebraMap L E : L →* E) (c τ ρ * c σ (τ * ρ)) := by
+    rw [mul_smul, mul_assoc, ← smul_mul', hc τ, smul_mul', AlgEquiv.smul_units_map_algebraMap,
+      ← mul_assoc, hc, mul_assoc, ← map_mul, mul_assoc σ, mul_comm (c τ ρ)]
+  exact Units.map_injective (algebraMap L E).injective (mul_left_cancel (h₁.symm.trans h₂))
+
+/-- A function arising from a power class, as a function to `Eˣ`, is a `2`-cocycle of `Gal(E/L)`. -/
+theorem isMulCocycle₂ (hx : IsConnectingCocycle n x c) :
+    IsMulCocycle₂ fun p : Gal(E/L) × Gal(E/L) ↦
+      Units.map (algebraMap L E : L →* E) (c p.1 p.2) := fun σ τ ρ ↦ by
+  rw [AlgEquiv.smul_units_map_algebraMap, ← map_mul, ← map_mul, hx.mul_eq_mul]
 
 /-- Cocycles arising from two power classes multiply to one arising from the product. -/
 theorem mul (hx : IsConnectingCocycle n x c) (hy : IsConnectingCocycle n y d) :
@@ -168,16 +220,18 @@ private theorem exists_eq_mul_coboundary_aux [NeZero n] [HasEnoughRootsOfUnity L
     have key : v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) * (σ * τ) • h =
         Units.map (algebraMap L E : L →* E) (w σ * w τ) *
           (h * (v' (σ * τ) * Units.map (algebraMap L E : L →* E) (d σ τ))) := by
-      rw [← hc, ← hd, mul_smul, mul_assoc, ← smul_mul', hw, smul_mul',
-        AlgEquiv.smul_units_map_algebraMap, smul_mul', mul_left_comm, ← mul_assoc (v σ), hw,
-        map_mul]
-      ac_rfl
+      have h' : v σ * σ • (v τ * τ • h) = v (σ * τ) * Units.map (algebraMap L E : L →* E) (c σ τ) *
+          (σ * τ) • h := by rw [smul_mul', ← mul_assoc, hc, mul_smul]
+      rw [← h', hw, smul_mul', smul_mul', AlgEquiv.smul_units_map_algebraMap, ← hd, map_mul]
+      calc v σ * (Units.map (algebraMap L E : L →* E) (w τ) * (σ • h * σ • v' τ))
+          = v σ * σ • h * (Units.map (algebraMap L E : L →* E) (w τ) * σ • v' τ) := by ac_rfl
+        _ = _ := by rw [hw]; ac_rfl
     rw [mul_right_comm, hw] at key
     rw [map_mul, map_div]
     refine mul_left_cancel (a := Units.map (algebraMap L E : L →* E) (w (σ * τ)) *
       (h * v' (σ * τ))) (key.trans ?_)
-    rw [mul_comm (Units.map _ (d σ τ)), mul_mul_mul_comm, mul_div_cancel, ← mul_assoc h, mul_comm,
-      mul_right_comm]
+    rw [← mul_div_assoc, ← mul_div_assoc, eq_div_iff_mul_eq']
+    simp only [mul_comm, mul_left_comm, mul_assoc]
 
 /-- **Uniqueness of the connecting cocycle up to coboundaries.** If `L` contains the `n`-th roots of
 unity, two cocycles arising from the same power class differ by the coboundary of a locally constant

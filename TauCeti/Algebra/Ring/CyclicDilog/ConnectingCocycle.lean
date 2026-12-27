@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.Ring.CyclicDilog.KummerValue
 public import TauCeti.FieldTheory.Kummer.PowerClassDescent
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
+import Mathlib.Data.Nat.Periodic
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.Ring.QPochhammer.CyclicHypergeom
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.Kummer.Exponent
 import TauCeti.RingTheory.RootsOfUnity.Basic
-import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -63,49 +64,28 @@ section Period
 variable {E : Type*} [Field E] {n : ℕ} {ζ x w : E}
 
 /-- The quotient `∏ k < m, (1 - ζ ^ k * x) / w ^ m` by which `D_ζ(ζ ^ m * x)` differs from `D_ζ(x)`,
-up to an `n`-th power. -/
+up to an `n`-th power. The numerator is the finite q-Pochhammer product `(x; ζ)_m`. -/
 private noncomputable def kummerPeriod (ζ x w : E) (m : ℕ) : E :=
-  (∏ k ∈ range m, (1 - ζ ^ k * x)) / w ^ m
+  qPochhammer x ζ m / w ^ m
 
 /-- The product over `k < a + b` splits at `a`. -/
 private theorem kummerPeriod_add (a b : ℕ) :
     kummerPeriod ζ x w (a + b) = kummerPeriod ζ x w a * kummerPeriod ζ (ζ ^ a * x) w b := by
-  rw [kummerPeriod, kummerPeriod, kummerPeriod, prod_range_add, pow_add, mul_div_mul_comm]
-  congr 2
-  exact prod_congr rfl fun k _ ↦ by ring
+  rw [kummerPeriod, kummerPeriod, kummerPeriod, qPochhammer_add, pow_add, mul_div_mul_comm,
+    mul_comm x]
 
 /-- A full period of the product is `1 - x ^ n = w ^ n`, so `kummerPeriod` has period `n`. -/
-private theorem kummerPeriod_add_self (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1 - x ^ n)
-    (hw0 : w ≠ 0) (m : ℕ) : kummerPeriod ζ x w (m + n) = kummerPeriod ζ x w m := by
+private theorem periodic_kummerPeriod (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1 - x ^ n)
+    (hw0 : w ≠ 0) : Function.Periodic (kummerPeriod ζ x w) n := fun m ↦ by
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [add_zero]
-  rw [kummerPeriod_add, kummerPeriod.eq_1 _ (_ * _), hζ.prod_one_sub_pow_mul hn,
+  rw [kummerPeriod_add, kummerPeriod.eq_1 _ (_ * _), hζ.qPochhammer_eq_one_sub_pow hn,
     pow_mul_pow_eq_pow_of_pow_eq_one hζ.pow_eq_one, ← hw, div_self (pow_ne_zero _ hw0), mul_one]
-
-private theorem kummerPeriod_mod (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1 - x ^ n)
-    (hw0 : w ≠ 0) (m : ℕ) : kummerPeriod ζ x w m = kummerPeriod ζ x w (m % n) := by
-  conv_lhs => rw [← Nat.mod_add_div m n]
-  induction m / n with
-  | zero => rw [mul_zero, add_zero]
-  | succ q ih => rw [mul_add_one, ← add_assoc, kummerPeriod_add_self hζ hw hw0, ih]
-
-/-- An `n`-th root of `1 - x ^ n` is nonzero when `x ^ n ≠ 1`. -/
-private theorem ne_zero_of_pow_eq_one_sub [NeZero n] (hX : x ^ n ≠ 1) (hw : w ^ n = 1 - x ^ n) :
-    w ≠ 0 := by
-  rintro rfl
-  rw [zero_pow (NeZero.ne n), eq_comm, sub_eq_zero] at hw
-  exact hX hw.symm
-
-private theorem kummerPeriod_ne_zero (hζ : ζ ^ n = 1) (hX : x ^ n ≠ 1) (hw0 : w ≠ 0) (m : ℕ) :
-    kummerPeriod ζ x w m ≠ 0 :=
-  div_ne_zero (prod_ne_zero_iff.2 fun k _ ↦ sub_ne_zero.2 fun h ↦ hX <| by
-    rw [← pow_mul_pow_eq_pow_of_pow_eq_one hζ k x, ← h, one_pow]) (pow_ne_zero _ hw0)
 
 /-- Ring homomorphisms commute with `kummerPeriod`. -/
 private theorem map_kummerPeriod {E' G : Type*} [Field E'] [FunLike G E E'] [RingHomClass G E E']
-    (f : G) (m : ℕ) :
-    f (kummerPeriod ζ x w m) = kummerPeriod (f ζ) (f x) (f w) m := by
-  simp [kummerPeriod, map_prod]
+    (f : G) (m : ℕ) : f (kummerPeriod ζ x w m) = kummerPeriod (f ζ) (f x) (f w) m := by
+  simp [kummerPeriod, map_qPochhammer]
 
 private theorem kummerPeriod_mul_right (c : E) (m : ℕ) :
     kummerPeriod ζ x (c * w) m = kummerPeriod ζ x w m / c ^ m := by
@@ -121,8 +101,9 @@ private theorem kummerPeriod_val_mul [NeZero n] (hζ : IsPrimitiveRoot ζ n)
     rw [← pow_mul, ← pow_add, hζ.pow_eq_one_iff_dvd, ← ZMod.natCast_eq_zero_iff]
     simp
   have h0 : (ζ ^ m.val) ^ l.val ≠ 0 := pow_ne_zero _ (pow_ne_zero _ (hζ.ne_zero (NeZero.ne n)))
-  rw [kummerPeriod_mul_right, ← mul_div_assoc, ← kummerPeriod_add, kummerPeriod_mod hζ hw hw0,
-    ← ZMod.val_add, div_eq_iff h0, mul_assoc, h, mul_one]
+  rw [kummerPeriod_mul_right, ← mul_div_assoc, ← kummerPeriod_add,
+    ← (periodic_kummerPeriod hζ hw hw0).map_mod_nat, ← ZMod.val_add, div_eq_iff h0,
+    mul_assoc, h, mul_one]
 
 /-- Quasi-periodicity of the cyclic dilogarithm in terms of `kummerPeriod`. -/
 private theorem cyclicDilog_pow_mul (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1 - x ^ n)
@@ -131,7 +112,8 @@ private theorem cyclicDilog_pow_mul (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1
   rcases n.eq_zero_or_pos with rfl | hn
   · simp [cyclicDilog_eq_prod]
   have hq := cyclicDilog_quasiPeriodicity hζ hn m x
-  rw [kummerPeriod, div_pow, ← mul_div_assoc, eq_div_iff (pow_ne_zero _ (pow_ne_zero _ hw0)),
+  simp only [kummerPeriod, qPochhammer_def, mul_comm x]
+  rw [div_pow, ← mul_div_assoc, eq_div_iff (pow_ne_zero _ (pow_ne_zero _ hw0)),
     ← pow_mul, mul_comm m n, pow_mul, hw, mul_comm]
   exact hq
 
@@ -150,14 +132,17 @@ theorem isConnectingCocycle_kummerValue (hζ : IsPrimitiveRoot ζ n) {x w : E} (
     IsConnectingCocycle n (kummerValue n (algebraMap L E ζ) x)
       fun σ τ ↦ (hζ.rootHom (-(t σ * s τ))).toMul := by
   have hζE : IsPrimitiveRoot (algebraMap L E ζ) n := hζ.algebraMap_units
-  have hw0 : w ≠ 0 := ne_zero_of_pow_eq_one_sub hX hw
+  have hw0 : w ≠ 0 :=
+    ne_zero_of_one_sub_pow_mul_pow_eq (y := 0) hX (by simpa [NeZero.ne n] using hw)
   have hs' := hζ.apply_mul_eq_add_of_forall_apply_eq hx0 hsx
   simp only [hζ.coe_toMul_rootHom, map_pow] at hsx htw
   have hD1 := cyclicDilog_one_ne_zero hζE
   have hDx := cyclicDilog_ne_zero hζE.pow_eq_one hX
+  have hk (k : ZMod n) : kummerPeriod (algebraMap L E ζ) x w k.val ≠ 0 :=
+    div_ne_zero (qPochhammer_ne_zero_of_pow_ne_one hζE.pow_eq_one hX _) (pow_ne_zero _ hw0)
   refine isConnectingCocycle_iff.2 ⟨Units.mk0 _ (div_ne_zero hDx hD1),
-    fun σ ↦ Units.mk0 _ (kummerPeriod_ne_zero hζE.pow_eq_one hX hw0 (s σ).val),
-    hs.comp fun k : ZMod n ↦ Units.mk0 _ (kummerPeriod_ne_zero hζE.pow_eq_one hX hw0 k.val),
+    fun σ ↦ Units.mk0 _ (hk (s σ)),
+    hs.comp fun k : ZMod n ↦ Units.mk0 _ (hk k),
     (kummerValue_eq_powerClassHom_mk0 hDx hD1).symm, fun σ ↦ Units.ext ?_,
     fun σ τ ↦ Units.ext ?_⟩
   · simp [map_cyclicDilog, hsx, cyclicDilog_pow_mul hζE hw hw0, div_mul_eq_mul_div]
@@ -175,7 +160,8 @@ theorem isConnectingCocycle_kummerValue_of_odd (hn : Odd n) (hζ : IsPrimitiveRo
     (htw : ∀ σ, σ w = algebraMap L E ((hζ.rootHom (t σ)).toMul : Lˣ) * w) :
     IsConnectingCocycle n (kummerValue n (algebraMap L E ζ) x)
       fun σ τ ↦ (hζ.rootHom (2⁻¹ * (s σ * t τ - s τ * t σ))).toMul := by
-  have hw0 : w ≠ 0 := ne_zero_of_pow_eq_one_sub hX hw
+  have hw0 : w ≠ 0 :=
+    ne_zero_of_one_sub_pow_mul_pow_eq (y := 0) hX (by simpa [NeZero.ne n] using hw)
   have hs' := hζ.apply_mul_eq_add_of_forall_apply_eq hx0 hsx
   have ht' := hζ.apply_mul_eq_add_of_forall_apply_eq hw0 htw
   have h2 : (2 : ZMod n) * 2⁻¹ = 1 := ZMod.mul_inv_of_unit _ (ZMod.isUnit_two_iff.2 hn)
