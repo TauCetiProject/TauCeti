@@ -181,9 +181,8 @@ theorem isThin_obj_iff :
       (hff.map_injective ((h U.unop _ _).elim
         ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ)
         ((Stackification.Obj.toObjFunctor.{w} J _ U.unop).map φ')))
-  · have (V : C) : ((unit J G).app (.mk (op V))).toFunctor.Full :=
-      (Stackification.Obj.fullyFaithfulToObjFunctor.{w} J
-        (toPseudofunctor.{max (w + 1) u v} G) V).full
+  · have := full_toStackification_app.{w, w, w} J (toPseudofunctor.{max (w + 1) u v} G)
+    have : (unit J G).IsLocallyFull J := StrongTrans.isLocallyFull_of_full J _
     exact StrongTrans.isThin_obj_of_isLocallyEssSurj J (unit J G)
       (fun V x y ↦ ⟨fun φ ψ ↦ GroupoidObject.Fiber.hom_ext
         (h _ _ _ (φ.s_arr.trans ψ.s_arr.symm) (φ.t_arr.trans ψ.t_arr.symm))⟩) U
