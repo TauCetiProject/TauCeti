@@ -157,7 +157,7 @@ private lemma torsion_of_linearEquiv {N N' : Type*} [AddCommGroup N] [Module A N
       r ^ m • x ∈ I • (⊤ : Submodule A N) → r ^ k • x ∈ I • (⊤ : Submodule A N)) :
     Function.Injective (I.subtype.lTensor N') ∧ ∀ m, ∀ x : N',
       r ^ m • x ∈ I • (⊤ : Submodule A N') → r ^ k • x ∈ I • (⊤ : Submodule A N') :=
-  ⟨(LinearMap.lTensor_injective_iff_of_linearEquiv f).1 h.1,
+  ⟨f.lTensor_injective_iff.1 h.1,
     fun m ↦ f.forall_smul_mem_smul_top_imp_iff.1 (h.2 m)⟩
 
 /-! ### Objects of the derived category -/

@@ -33,7 +33,7 @@ elements of `Hom(M, P) ⊗ Q`, such as the values of a connection on a module of
 pointwise in `m`.
 
 Whether `M ⊗ f` is injective, for a linear map `f`, depends on `M` only up to linear equivalence
-(`LinearMap.lTensor_injective_iff_of_linearEquiv`).
+(`LinearEquiv.lTensor_injective_iff`).
 -/
 
 public section
@@ -128,7 +128,7 @@ end TensorProduct
 
 /-- For linearly equivalent modules `M` and `M'`, the map `M ⊗ f` is injective if and only if
 `M' ⊗ f` is. -/
-theorem LinearMap.lTensor_injective_iff_of_linearEquiv {R M M' N P : Type*} [CommSemiring R]
+theorem LinearEquiv.lTensor_injective_iff {R M M' N P : Type*} [CommSemiring R]
     [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid N] [Module R N]
     [AddCommMonoid P] [Module R P] (e : M ≃ₗ[R] M') {f : N →ₗ[R] P} :
     Function.Injective (f.lTensor M) ↔ Function.Injective (f.lTensor M') := by
