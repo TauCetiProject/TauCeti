@@ -80,8 +80,10 @@ theorem fourPointCondition_iff_rank_le_one : FourPointCondition E ↔ Module.ran
   · rintro ⟨e, he⟩
     choose r hr using he
     refine fourPointCondition_real.of_isometry (f := fun v ↦ r v * ‖e‖) (.of_dist_eq fun v w ↦ ?_)
-    rw [Real.dist_eq, ← sub_mul, abs_mul, abs_norm, ← Real.norm_eq_abs, ← norm_smul, sub_smul,
-      hr, hr, dist_eq_norm]
+    calc dist (r v * ‖e‖) (r w * ‖e‖) = ‖r v - r w‖ * ‖e‖ := by
+          rw [dist_mul_right₀, norm_norm, dist_eq_norm]
+      _ = ‖r v • e - r w • e‖ := by rw [← sub_smul, norm_smul]
+      _ = dist v w := by rw [hr, hr, dist_eq_norm]
 
 /-- **A real normed space is a real tree if and only if its dimension is at most `1`.** -/
 theorem isRealTree_iff_rank_le_one : IsRealTree E ↔ Module.rank ℝ E ≤ 1 :=

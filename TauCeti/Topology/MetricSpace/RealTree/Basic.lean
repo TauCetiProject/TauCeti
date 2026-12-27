@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.GromovProduct
 public import TauCeti.Topology.MetricSpace.Length
 import Mathlib.Topology.Separation.Connected
+import TauCeti.GroupTheory.LambdaTree.MetricSpace
 import TauCeti.Topology.Path.Basic
 import TauCeti.Topology.UnitInterval.Basic
 
@@ -224,15 +225,9 @@ theorem _root_.Set.InjOn.existsUnique_isometry_of_treeSegment [IsGeodesicSpace T
     ∃! f : Icc (0 : ℝ) (dist a b) → T, Isometry f ∧ f ⟨0, left_mem_Icc.2 dist_nonneg⟩ = a ∧
       f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b := by
   obtain ⟨γ, hγ⟩ := IsGeodesicSpace.exists_isGeodesicSegment a b
-  have hf : Isometry fun s : Icc (0 : ℝ) (dist a b) => γ (s / dist a b) :=
-    Isometry.of_dist_eq fun s t => by
-      rw [hγ.dist_apply_div s.property t.property, Subtype.dist_eq, Real.dist_eq]
-  have hf0 : γ ((0 : ℝ) / dist a b) = a := by rw [zero_div, hγ.source]
-  have hf1 : γ (dist a b / dist a b) = b := by
-    rcases eq_or_ne a b with rfl | hab
-    · rw [dist_self, div_zero, hγ.source]
-    · rw [div_self (dist_ne_zero.2 hab), hγ.target]
-  refine ⟨_, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
+  obtain ⟨g, hf, hf0, hf1, -⟩ := LambdaMetric.isSegment_ofDist_iff.1
+    (LambdaMetric.isSegment_ofDist_iff_exists_isGeodesicSegment.2 ⟨γ, hγ, rfl⟩)
+  refine ⟨g, ⟨hf, hf0, hf1⟩, fun f ⟨hf', hf0', hf1'⟩ => funext fun s => ?_⟩
   exact h (hf'.range_subset_treeSegment hf0' hf1' (mem_range_self s))
     (hf.range_subset_treeSegment hf0 hf1 (mem_range_self s))
     ((hf'.dist_apply_of_apply_zero hf0' s).trans (hf.dist_apply_of_apply_zero hf0 s).symm)
