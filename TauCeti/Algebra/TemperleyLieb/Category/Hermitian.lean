@@ -32,10 +32,10 @@ variable [StarRing R] [hδ : Fact (IsSelfAdjoint δ)] (k : Fin (n + 1))
 
 /-- At a self-adjoint loop value every half-diagram Gram entry is self-adjoint. -/
 theorem isSelfAdjoint_gramMatrix_cellularBasis (s t : HalfDiagram n k) :
-    IsSelfAdjoint ((cellularBasis R δ n).gramMatrix k s t) := by
-  have h := gramMatrix_cellularBasis_map (starRingEnd R) (δ := δ) (δ' := δ) hδ.out.star_eq k
-  simpa only [Matrix.map_apply, starRingEnd_apply, isSelfAdjoint_iff] using
-    congrArg (fun G ↦ G s t) h
+    IsSelfAdjoint ((cellularBasis R δ n).gramMatrix k s t) :=
+  (cellularBasis R δ n).isSelfAdjoint_gramMatrix k
+    (mapRingHom (starRingEnd R) hδ.out.star_eq n) (mapRingHom_smul _ _)
+    (mapRingHom_cellularBasis_basis _ _) s t
 
 /-- The sesquilinear form on half-diagrams is Hermitian at a self-adjoint loop value. -/
 theorem isSymm_cellSesqForm_cellularBasis :
@@ -49,10 +49,10 @@ on diagrams. -/
 theorem coordConj_smul_cellularBasis (a : TLAlg R δ n) (x : (cellularBasis R δ n).CellModule k) :
     ((cellularBasis R δ n).cellBasis k).coordConj (a • x) =
       conjEquivOfStarEq hδ.out.star_eq n a • ((cellularBasis R δ n).cellBasis k).coordConj x := by
-  apply ((cellularBasis R δ n).cellModuleEquiv k).injective
-  simp only [CellularBasis.cellModuleEquiv_coordConj, CellularBasis.cellModuleEquiv_smul,
-    conjEquivOfStarEq_apply, cellRep_mapRingHom]
-  exact funext ((starRingEnd R).map_mulVec _ _)
+  rw [conjEquivOfStarEq_apply]
+  exact (cellularBasis R δ n).coordConj_smul k
+    (mapRingHom (starRingEnd R) hδ.out.star_eq n) (mapRingHom_smul _ _)
+    (mapRingHom_cellularBasis_basis _ _) a x
 
 /-- **Adjoint invariance of the Hermitian cell form.** Moving an algebra element to the
 second argument both reflects the diagram and conjugates its coefficients. -/
@@ -60,8 +60,8 @@ theorem cellSesqForm_cellularBasis_smul (a : TLAlg R δ n)
     (x y : (cellularBasis R δ n).CellModule k) :
     (cellularBasis R δ n).cellSesqForm k (a • x) y =
       (cellularBasis R δ n).cellSesqForm k x (adjoint a • y) := by
-  rw [CellularBasis.cellSesqForm_apply, coordConj_smul_cellularBasis, CellularBasis.cellForm_smul,
-    cellularBasis_antiInvolution_apply, MulOpposite.unop_op, adjoint_eq_star_conjEquivOfStarEq,
-    CellularBasis.cellSesqForm_apply]
+  rw [CellularBasis.cellSesqForm_smul _ _ (mapRingHom (starRingEnd R) hδ.out.star_eq n)
+    (mapRingHom_smul _ _) (mapRingHom_cellularBasis_basis _ _), cellularBasis_antiInvolution_apply,
+    MulOpposite.unop_op, adjoint_eq_star_conjEquivOfStarEq, conjEquivOfStarEq_apply]
 
 end TauCeti.TLAlg

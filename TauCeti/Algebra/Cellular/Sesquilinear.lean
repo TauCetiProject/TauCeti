@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.CellModule
+public import TauCeti.Algebra.Cellular.Semilinear
 public import TauCeti.LinearAlgebra.Basis.Semilinear
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 
@@ -15,8 +16,9 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 Over a commutative star ring, conjugating the coordinates of the first argument in the
 standard cell basis turns the bilinear cell form into a sesquilinear form. Its Gram matrix
 is unchanged. In particular the cell radical still detects degeneracy, whereas Hermitian
-symmetry requires the Gram entries to be self-adjoint. This occurs for instance for the
-half-diagram basis of a Temperley–Lieb algebra with real loop value.
+symmetry requires the Gram entries to be self-adjoint. A conjugate-linear ring endomorphism
+fixing the cellular basis ensures this symmetry and combines with the cellular
+anti-involution to give the adjoint of the action.
 -/
 
 public section
@@ -66,6 +68,37 @@ theorem isSymm_cellSesqForm_iff :
   simp only [cellSesqForm_cellBasis, IsSelfAdjoint]
   exact forall_congr' fun s ↦ forall_congr' fun t ↦ by rw [(c.isSymm_gramMatrix μ).apply s t]
 
+section Conjugation
+
+variable (κ : A →+* A) (hs : ∀ (r : R) a, κ (r • a) = star r • κ a)
+  (hb : ∀ i, κ (c.basis i) = c.basis i)
+
+include hs hb
+
+/-- A conjugate-linear ring endomorphism fixing the cellular basis forces every Gram
+entry to be self-adjoint. -/
+theorem isSelfAdjoint_gramMatrix (s t : M μ) : IsSelfAdjoint (c.gramMatrix μ s t) := by
+  have h := c.gramMatrix_eq_map c (starRingEnd R) κ hs hb μ
+  simpa only [Matrix.map_apply, starRingEnd_apply, isSelfAdjoint_iff] using
+    congrArg (fun G ↦ G s t) h.symm
+
+/-- Coordinate conjugation intertwines the cell action with the conjugate action
+when `κ` fixes the cellular basis. -/
+theorem coordConj_smul (a : A) (x : c.CellModule μ) :
+    (c.cellBasis μ).coordConj (a • x) = κ a • (c.cellBasis μ).coordConj x := by
+  apply (c.cellModuleEquiv μ).injective
+  simp only [cellModuleEquiv_coordConj, cellModuleEquiv_smul,
+    c.cellRep_mapRingHom c (starRingEnd R) κ hs hb]
+  exact funext ((starRingEnd R).map_mulVec _ _)
+
+/-- The adjoint for the sesquilinear cell form acts by applying the cellular
+anti-involution after coefficient conjugation. -/
+theorem cellSesqForm_smul (a : A) (x y : c.CellModule μ) :
+    c.cellSesqForm μ (a • x) y = c.cellSesqForm μ x ((c.antiInvolution (κ a)).unop • y) := by
+  rw [cellSesqForm_apply, c.coordConj_smul μ κ hs hb, cellForm_smul, cellSesqForm_apply]
+
+end Conjugation
+
 /-- The right radical of the sesquilinear form is the usual cell radical. -/
 theorem mem_cellRadical_iff_cellSesqForm (y : c.CellModule μ) :
     y ∈ c.cellRadical μ ↔ ∀ x, c.cellSesqForm μ x y = 0 := by
@@ -73,8 +106,8 @@ theorem mem_cellRadical_iff_cellSesqForm (y : c.CellModule μ) :
   simp_rw [cellSesqForm_apply, (c.isSymm_cellForm μ).eq y]
   exact (c.cellBasis μ).coordConj.surjective.forall
 
-/-- Conjugating the first variable preserves nondegeneracy, even for a Gram matrix
-whose entries are not self-adjoint. -/
+/-- The sesquilinear cell form is nondegenerate exactly when the cell radical is zero,
+even when the Gram entries are not self-adjoint. -/
 theorem nondegenerate_cellSesqForm_iff_cellRadical_eq_bot :
     (c.cellSesqForm μ).Nondegenerate ↔ c.cellRadical μ = ⊥ := by
   rw [← c.nondegenerate_cellForm_iff_cellRadical_eq_bot μ]

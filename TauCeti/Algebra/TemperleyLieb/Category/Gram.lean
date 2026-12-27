@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.BaseChange
 public import TauCeti.Algebra.TemperleyLieb.Category.Cellular
 public import Mathlib.Algebra.Polynomial.Eval.Defs
-import TauCeti.LinearAlgebra.Basis.Semilinear
+public import TauCeti.Algebra.Cellular.Semilinear
 
 /-!
 # Specialization of the Temperley–Lieb cell matrices
@@ -30,31 +30,27 @@ open Polynomial
 
 variable {R S : Type*} [CommRing R] [CommRing S] {δ : R} {δ' : S} {n : ℕ}
 
+/-- Changing coefficients preserves the cellular basis indexed by pairs of half-diagrams. -/
+@[simp]
+theorem mapRingHom_cellularBasis_basis (φ : R →+* S) (h : φ δ = δ')
+    (i : Σ k : Fin (n + 1), HalfDiagram n k × HalfDiagram n k) :
+    mapRingHom φ h n ((cellularBasis R δ n).basis i) = (cellularBasis S δ' n).basis i := by
+  obtain ⟨k, s, t⟩ := i
+  rw [cellularBasis_basis, cellularBasis_basis, mapRingHom_of_diagBasis]
+
 /-- Coefficient change on a diagram algebra acts entrywise on each cell representation. -/
 @[simp]
 theorem cellRep_mapRingHom (φ : R →+* S) (h : φ δ = δ') (k : Fin (n + 1)) (a : TLAlg R δ n) :
     (cellularBasis S δ' n).cellRep k (mapRingHom φ h n a) =
-      ((cellularBasis R δ n).cellRep k a).map φ := by
-  let F : TLAlg R δ n →ₛₗ[φ] TLAlg S δ' n :=
-    { (mapRingHom φ h n).toAddMonoidHom with
-      map_smul' := mapRingHom_smul φ h }
-  have hF (x) : F x = mapRingHom φ h n x := (rfl)
-  have hb : ∀ i, F ((cellularBasis R δ n).basis i) =
-      (1 : S) • (cellularBasis S δ' n).basis i := by
-    rintro ⟨l, s, t⟩
-    rw [hF, one_smul, cellularBasis_basis, cellularBasis_basis, mapRingHom_of_diagBasis]
-  ext u s
-  rw [Matrix.map_apply, CellularBasis.cellRep_apply, CellularBasis.cellRep_apply]
-  have hr := LinearMap.repr_apply_of_forall_apply_eq_smul hb
-    (a * (cellularBasis R δ n).basis ⟨k, s, s⟩) ⟨k, u, s⟩
-  rw [hF, map_mul, ← hF ((cellularBasis R δ n).basis _), hb, one_smul, mul_one] at hr
-  exact hr
+      ((cellularBasis R δ n).cellRep k a).map φ :=
+  (cellularBasis R δ n).cellRep_mapRingHom (cellularBasis S δ' n) φ (mapRingHom φ h n)
+    (mapRingHom_smul φ h) (mapRingHom_cellularBasis_basis φ h) k a
 
 /-- Coefficient change acts entrywise on the Gram matrix of half-diagrams. -/
 theorem gramMatrix_cellularBasis_map (φ : R →+* S) (h : φ δ = δ') (k : Fin (n + 1)) :
-    ((cellularBasis R δ n).gramMatrix k).map φ = (cellularBasis S δ' n).gramMatrix k := by
-  ext
-  simp [gramMatrix_cellularBasis, apply_ite φ, h]
+    ((cellularBasis R δ n).gramMatrix k).map φ = (cellularBasis S δ' n).gramMatrix k :=
+  ((cellularBasis R δ n).gramMatrix_eq_map (cellularBasis S δ' n) φ (mapRingHom φ h n)
+    (mapRingHom_smul φ h) (mapRingHom_cellularBasis_basis φ h) k).symm
 
 /-- The integral Gram determinant polynomial of the cell with `k` through strands. -/
 noncomputable def gramPoly (n : ℕ) (k : Fin (n + 1)) : ℤ[X] :=
@@ -83,6 +79,13 @@ theorem gramMatrix_cellularBasis_last (δ : R) (s t : HalfDiagram n n) :
     gramMatrix_cellularBasis]
   simp only [Fin.val_last, TLDiagram.mk_glue_id_comp_mk_id_glue_zero, HalfDiagram.through_glue,
     ↓reduceIte, pow_zero]
+
+-- Keep this as a rewrite rule for concrete strand counts. For variable n, simp already
+-- combines Matrix.det_unique with gramMatrix_cellularBasis_last.
+/-- The Gram determinant of the all-through cell is one at every loop value. -/
+theorem det_gramMatrix_cellularBasis_last (δ : R) :
+    ((cellularBasis R δ n).gramMatrix (Fin.last n)).det = 1 := by
+  simp
 
 /-- A cell of the wrong parity has empty basis and determinant one. -/
 theorem det_gramMatrix_cellularBasis_of_odd (δ : R) {k : Fin (n + 1)} (h : Odd (n + k.val)) :
