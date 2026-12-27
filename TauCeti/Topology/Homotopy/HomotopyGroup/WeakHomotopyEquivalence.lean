@@ -65,6 +65,7 @@ equivalence, is `ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv` in
   `ContinuousMap.IsWeakHomotopyEquivalence.precomp_iff`,
   `ContinuousMap.IsWeakHomotopyEquivalence.comp_comp_iff`: invariance under homotopy, composition,
   and left, right, and two-sided cancellation (two out of three).
+* `ContinuousMap.IsWeakHomotopyEquivalence.of_comp_of_comp`: two out of six.
 * `ContinuousMap.IsWeakHomotopyEquivalence.of_retract`: a retract of a weak homotopy equivalence is
   a weak homotopy equivalence.
 * `ContinuousMap.isWeakHomotopyEquivalence_of_subsingleton_homotopyGroup`,
@@ -320,6 +321,22 @@ theorem comp_comp_iff {W : Type*} [TopologicalSpace W] {h : C(W, X)}
     (hh : h.IsWeakHomotopyEquivalence) (hg : g.IsWeakHomotopyEquivalence) :
     (g.comp (f.comp h)).IsWeakHomotopyEquivalence ↔ f.IsWeakHomotopyEquivalence :=
   hg.postcomp_iff.trans hh.precomp_iff
+
+/-- **Two out of six.** If `g ∘ f` and `h ∘ g` are weak homotopy equivalences, then so is the common
+factor `g`. Hence so are `f`, `h` and `h ∘ g ∘ f`, by two out of three. -/
+theorem of_comp_of_comp {W : Type*} [TopologicalSpace W] {h : C(Z, W)}
+    (hgf : (g.comp f).IsWeakHomotopyEquivalence) (hhg : (h.comp g).IsWeakHomotopyEquivalence) :
+    g.IsWeakHomotopyEquivalence where
+  exists_joined z := by
+    obtain ⟨x, hx⟩ := hgf.exists_joined z
+    exact ⟨f x, hx⟩
+  bijective n y := by
+    -- As `h ∘ g` is injective on path components, `y` is joined to a point `f x`.
+    obtain ⟨x, hx⟩ := hgf.exists_joined (g y)
+    obtain ⟨γ⟩ : Joined (f x) y := hhg.joined_iff.1 (hx.map h.continuous)
+    refine (g.bijective_map_iff_of_path γ).1 ⟨?_, ?_⟩
+    · exact .of_comp (HomotopyGroup.map_comp_map h rfl g rfl ▸ (hhg.bijective n (f x)).injective)
+    · exact .of_comp (HomotopyGroup.map_comp_map g rfl f rfl ▸ (hgf.bijective n x).surjective)
 
 /-- **Retracts.** A retract of a weak homotopy equivalence is a weak homotopy equivalence: if
 `f : X → Y` is a retract of `g : X' → Y'`, through `i : X → X'` and `j : Y → Y'` with retractions

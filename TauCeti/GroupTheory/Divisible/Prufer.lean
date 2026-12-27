@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.Algebra.Group.Primary.Basic
 
 /-!
 # Prüfer groups in the rational circle
@@ -28,6 +29,13 @@ At `p = 0`, the map is zero.
   circle is divisible.
 * `ZMod.toRatCirclePrimaryComponent_injective`, `ZMod.toRatCirclePrimaryComponent_range`:
   for nonzero `p`, the cyclic map is injective with image the `p`-torsion.
+* `TauCeti.ratCirclePrimaryComponent.bijective_nsmul_iff`: multiplication by `n` is
+  bijective exactly when `p` and `n` are coprime.
+
+For primes `p` and `n`, tensoring the two-term free resolution of `ℤ/n` with the Prüfer
+`p`-group gives this multiplication map as differential. Divisibility makes it surjective,
+so the complex is acyclic exactly when the primes differ. At equal primes the kernel
+is the image of the cyclic embedding above.
 -/
 
 public section
@@ -90,3 +98,33 @@ theorem toRatCirclePrimaryComponent_range (p : ℕ) [NeZero p] :
     exact ⟨a, Subtype.ext ha⟩
 
 end ZMod
+
+namespace TauCeti.ratCirclePrimaryComponent
+
+/-- Multiplication by `n` on the `p`-primary component of the rational circle is injective
+exactly when `p` and `n` are coprime. A common prime divisor `q` gives the kernel element
+represented by `1 / q`. -/
+theorem injective_nsmul_iff (p n : ℕ) :
+    Function.Injective (fun x : ratCirclePrimaryComponent p ↦ n • x) ↔ p.Coprime n := by
+  refine ⟨fun h ↦ ?_, fun h ↦
+    ((AddCommGroup.primaryComponent.isAddPGroup _ p).nsmulEquiv h).injective⟩
+  by_contra hpn
+  obtain ⟨q, hq, hp, hn⟩ := Nat.Prime.not_coprime_iff_dvd.mp hpn
+  let a : AddCircle (1 : ℚ) := ↑((1 : ℚ) / q)
+  have ha : addOrderOf a = q := AddCircle.addOrderOf_period_div hq.pos
+  let x : ratCirclePrimaryComponent p := ⟨a, 1, by
+    rwa [pow_one, ← addOrderOf_dvd_iff_nsmul_eq_zero, ha]⟩
+  have hx : addOrderOf x = q :=
+    (AddSubgroup.addOrderOf_mk (H := ratCirclePrimaryComponent p) a x.property).trans ha
+  have hn' : n • x = 0 := by rwa [← addOrderOf_dvd_iff_nsmul_eq_zero, hx]
+  have hz : x = 0 := h (hn'.trans (nsmul_zero n).symm)
+  exact hq.ne_one (by simpa [hz] using hx.symm)
+
+/-- The multiplication differential on the `p`-primary component of the rational circle
+is an isomorphism exactly for multipliers coprime to `p`. -/
+theorem bijective_nsmul_iff (p n : ℕ) :
+    Function.Bijective (fun x : ratCirclePrimaryComponent p ↦ n • x) ↔ p.Coprime n :=
+  ⟨fun h ↦ (injective_nsmul_iff p n).mp h.1, fun h ↦
+    ((AddCommGroup.primaryComponent.isAddPGroup _ p).nsmulEquiv h).bijective⟩
+
+end TauCeti.ratCirclePrimaryComponent

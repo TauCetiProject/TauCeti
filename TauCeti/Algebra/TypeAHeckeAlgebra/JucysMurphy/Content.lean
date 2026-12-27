@@ -345,6 +345,15 @@ theorem additiveContent_sq_ne_zero [LinearOrder R] [IsStrictOrderedRing R]
     ∀ d : ℕ, 0 < d → d ≤ m → additiveContent (q ^ 2) d ≠ 0 :=
   fun _ hd _ => additiveContent_natCast_ne_zero_of_pos (sq_pos_of_pos hq) hd
 
+/-- At the image of a positive real parameter in a field, the additive contents in the
+seminormal splitting criterion are nonzero. -/
+theorem additiveContent_sq_ne_zero_of_pos_real [Algebra ℝ R] {q : Rˣ} {r : ℝˣ}
+    (hq : 0 < (r : ℝ)) (h : algebraMap ℝ R r = q) {n : ℕ} :
+    ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : R) ^ 2) d ≠ 0 := by
+  intro d hd hdn
+  simpa only [map_additiveContent, map_pow, h] using
+    (map_ne_zero (algebraMap ℝ R)).mpr (additiveContent_sq_ne_zero hq d hd hdn)
+
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]
 theorem continuousOn_additiveContent_pos (c : ℤ) :

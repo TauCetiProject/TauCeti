@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
 public import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.AlgebraicGeometry.PullbackCarrier
 import Mathlib.RingTheory.PolynomialAlgebra
 import Mathlib.RingTheory.TensorProduct.Pi
 
@@ -33,8 +34,8 @@ change `X ×_k Spec K`, over `Spec K`.
 Extension of coefficients `R[X] → S[X]` along an `R`-algebra `S` is a pushout of commutative
 rings, so `Spec S[X]` is the base change `Spec R[X] ×_{Spec R} Spec S` of the affine line.
 
-A split scheme `Spec (ι → L)` stays split after base change to a commutative `L`-algebra `F`,
-with model `Spec (ι → F)` and compatibility with both pullback projections.
+A split scheme `Spec (ι → L)`, with `ι` finite, stays split after base change to a commutative
+`L`-algebra `F`, with model `Spec (ι → F)` and compatibility with both pullback projections.
 
 ## Main declarations
 
@@ -58,7 +59,8 @@ with model `Spec (ι → F)` and compatibility with both pullback projections.
   `Spec S` whose algebra of functions is `S ⊗[R] A` is the base change of `Spec A`.
 * `TauCeti.AlgebraicGeometry.tensorProductChart`: affine charts `Spec A ⟶ X` and `Spec B ⟶ Y`
   over an affine chart `Spec C ⟶ Z` give an affine chart `Spec (A ⊗[C] B)` of a fibre product of
-  `X ⟶ Z ⟵ Y`.
+  `X ⟶ Z ⟵ Y`, whose image is the intersection of the preimages of the two charts
+  (`TauCeti.AlgebraicGeometry.range_tensorProductChart`).
 -/
 
 public section
@@ -223,8 +225,8 @@ theorem exists_isPullback_of_algEquiv_tensorProduct {R S A : Type u} [CommRing R
     ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hi]⟩ ((Over.forget _).mapIso i) rfl hi⟩
 
 /-- **A split scheme stays split after base change.** If `s : S ⟶ Spec L` is identified with
-`Spec (ι → L) ⟶ Spec L`, then every base change `s' : S' ⟶ Spec F` of `s` along
-`Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
+`Spec (ι → L) ⟶ Spec L` for a finite type `ι`, then every base change `s' : S' ⟶ Spec F` of `s`
+along `Spec F ⟶ Spec L` is identified with `Spec (ι → F) ⟶ Spec F`, compatibly with the projection
 to `S`. -/
 theorem _root_.CategoryTheory.IsPullback.exists_split {L F : Type (max u v)}
     [CommRing L] [CommRing F] [Algebra L F] {ι : Type v} [Finite ι]
@@ -290,6 +292,21 @@ theorem tensorProductChart_fst : tensorProductChart hP hA hB ≫ p₁ =
 theorem tensorProductChart_snd : tensorProductChart hP hA hB ≫ p₂ = Spec.map (CommRingCat.ofHom
     (Algebra.TensorProduct.includeRight (R := C) (A := A) (B := B)).toRingHom) ≫ iB := by
   simp [tensorProductChart]
+
+/-- The image of the tensor-product chart consists of the points whose projections lie in the
+images of the charts of `X` and of `Y`. -/
+theorem range_tensorProductChart [Mono iC] :
+    Set.range (tensorProductChart hP hA hB) = p₁ ⁻¹' Set.range iA ∩ p₂ ⁻¹' Set.range iB := by
+  have h : Set.range (tensorProductChart hP hA hB) =
+      hP.isoPullback.hom ⁻¹' Set.range (pullback.map _ _ _ _ iA iB iC hA hB) := by
+    rw [tensorProductChart, Scheme.Hom.comp_base, TopCat.coe_comp,
+      (pullbackSpecIso C A B).inv.surjective.range_comp, Scheme.Hom.comp_base, TopCat.coe_comp,
+      Set.range_comp]
+    exact hP.isoPullback.symm.schemeIsoToHomeo.image_eq_preimage_symm _
+  rw [h, Scheme.Pullback.range_map]
+  ext x
+  simp only [Set.mem_preimage, Set.mem_inter_iff, ← Scheme.Hom.comp_apply,
+    hP.isoPullback_hom_fst, hP.isoPullback_hom_snd]
 
 end TensorProductChart
 

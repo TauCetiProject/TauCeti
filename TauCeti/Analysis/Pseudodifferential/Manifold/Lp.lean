@@ -159,7 +159,7 @@ private theorem exists_eLpNorm_le_of_dim_eq_zero [IsManifold 𝓘(ℝ, Coordinat
     congrFun (ContMDiffMap.coeFn_mk _ contMDiff_of_discreteTopology) z
   have hu (u : C^∞⟮𝓘(ℝ, CoordinateSpace 0), M; 𝓘(ℝ, ℂ), ℂ⟯) : u = ∑ y, u y • δ y := by
     ext z
-    simp [hδ, ContMDiffMap.complex_smul_apply]
+    simp [hδ]
   -- The value at a point is controlled by the `Lᵖ` norm: `‖u y‖ μ{y}^(1/p) ≤ ‖u‖_p`.
   have hμy (y : M) : μ {y} ^ r ≠ 0 :=
     (ENNReal.rpow_pos ((isOpen_discrete {y}).measure_pos μ (singleton_nonempty y))
