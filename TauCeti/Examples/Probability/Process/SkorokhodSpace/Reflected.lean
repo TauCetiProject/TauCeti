@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Continuous
 public import TauCeti.Probability.Process.SkorokhodSpace.Reflected
+import TauCeti.Examples.Probability.Process.SkorokhodSpace.Extrema
 
 /-!
-# Examples: first passage below and reflection of the path `t ↦ -t`
+# Examples: first passage below, reflection and running infimum of explicit paths
 
 For the descending path `t ↦ -t` of the half-line:
 
@@ -17,11 +18,16 @@ For the descending path `t ↦ -t` of the half-line:
   particular it is `0` for `a = -1`, since the path starts at `0 < 1`, and for `a = 0`, since
   `-t < 0` at every `t > 0`;
 * its reflection at its running infimum is the zero path.
+
+A negative jump can make the running infimum jump, and a positive jump does not:
+
+* the path `-1_{[1, ∞)}` is its own running infimum, which is discontinuous at time `1`;
+* the path `1_{[1, ∞)}` is discontinuous at time `1`, and its running infimum is continuous.
 -/
 
 public section
 
-open TauCeti.Cadlag
+open TauCeti.Cadlag TauCeti.Examples.SkorokhodFiniteDimensional
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Examples.CadlagReflected
@@ -62,5 +68,16 @@ theorem firstPassageBelow_descendingPath (a : ℝ) :
   · rw [max_eq_left ha, ← ENNReal.ofNNReal_toNNReal]
     refine firstPassageBelow_eq_coe_of_forall_apply_lt_iff fun s ↦ ?_
     rw [descendingPath_apply, neg_lt_neg_iff, Real.toNNReal_lt_iff_lt_coe ha]
+
+/-- The path `-1_{[1, ∞)}` jumps down at time `1`, and its running infimum, which is the path
+itself, is discontinuous there. -/
+example : runningInf (negPath (unitStep 1)) = negPath (unitStep 1) ∧
+    ¬ContinuousAt (runningInf (negPath (unitStep 1))) 1 := by
+  simpa [CadlagExtrema.runningSup_unitStep] using not_continuousAt_unitStep one_pos
+
+/-- The path `1_{[1, ∞)}` jumps up at time `1`, and its running infimum is continuous. -/
+example : ¬ContinuousAt (unitStep 1) 1 ∧ Continuous (runningInf (unitStep 1)) :=
+  ⟨not_continuousAt_unitStep one_pos, continuous_runningInf_of_forall_leftLim_le fun _ ↦
+    ((runningSup_eq_self_iff _).1 (CadlagExtrema.runningSup_unitStep 1)).leftLim_le le_rfl⟩
 
 end TauCeti.Examples.CadlagReflected
