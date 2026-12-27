@@ -118,8 +118,8 @@ theorem existsUnique_mem_primesOver_map_eq_self_iff_fixedSubgroup_eq_bot {τ : K
 is Galois, its image is the decomposition group of the contraction, by
 `Ideal.map_stabilizer_restrictNormalHom`. -/
 theorem _root_.Ideal.restrictNormalHom_comp_subtype_stabilizer_injective {F K L : Type*} [Field F]
-    [Field K] [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L] [IsScalarTower F K L]
-    [Normal F K] [IsGalois K L] (P : Ideal (𝓞 L)) [P.IsPrime]
+    [Field K] [Field L] [NumberField L] [Algebra F K] [Algebra K L] [Algebra F L]
+    [IsScalarTower F K L] [Normal F K] [IsGalois K L] (P : Ideal (𝓞 L)) [P.IsPrime]
     (hsplit : ((P.under (𝓞 K)).primesOver (𝓞 L)).ncard = Module.finrank K L) :
     Function.Injective ((AlgEquiv.restrictNormalHom K : Gal(L/F) →* Gal(K/F)).comp
       (stabilizer Gal(L/F) P).subtype) := by
