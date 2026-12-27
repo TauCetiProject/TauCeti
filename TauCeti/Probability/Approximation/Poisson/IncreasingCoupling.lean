@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
 public import TauCeti.Probability.Approximation.Poisson.ChenStein
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 
 /-!
 # Poisson approximation by increasing couplings
@@ -31,6 +32,8 @@ Total variation is Mathlib's `MeasureTheory.tvDist`, which on probability measur
 
 ## Main statements
 
+* `TauCeti.Probability.variance_occurrences_sub_intensity_add_eq`: `Var W - λ + 2 ∑ pᵢ²` as a sum
+  of covariances of pairs of indicators plus `∑ pᵢ²`.
 * `TauCeti.Probability.abs_integral_stein_le_of_increasingCoupling`: for every `f : ℕ → ℝ` with
   Lipschitz constant `D`, the mean of the Poisson Stein operator `λ f(W + 1) - W f(W)` is at most
   `D (Var W - λ + 2 ∑ pᵢ²)` in absolute value.
@@ -85,6 +88,23 @@ private theorem occurrences_add_one_le_add_toNat {x y : ι → Bool} {i : ι} (h
     simpa using hcard
   · rw [Finset.insert_eq_of_mem (by simp [hx])] at hcard
     simpa using hcard
+
+/-- The variance factor `Var W - λ + 2 ∑ pᵢ²` of the Poisson approximation bound under increasing
+couplings (`TauCeti.Probability.tvDist_le_of_increasingCoupling`), in terms of the pairs of
+indicators: it is the sum of the covariances `P(xᵢ = xⱼ = true) - pᵢ pⱼ` over the ordered pairs of
+distinct indices, plus `∑ pᵢ²`. -/
+theorem variance_occurrences_sub_intensity_add_eq (ξ : Measure (ι → Bool))
+    [IsProbabilityMeasure ξ] :
+    variance (fun x ↦ (occurrences x : ℝ)) ξ - intensity ξ +
+        2 * ∑ i, ξ.real {x | x i = true} ^ 2 =
+      ∑ q ∈ Finset.univ.offDiag, (ξ.real {x | x q.1 = true ∧ x q.2 = true} -
+        ξ.real {x | x q.1 = true} * ξ.real {x | x q.2 = true}) +
+      ∑ i, ξ.real {x | x i = true} ^ 2 := by
+  have hsq := Finset.sq_sum_eq_sum_sq_add_sum_offDiag Finset.univ fun i ↦ ξ.real {x | x i = true}
+  rw [← coe_intensity] at hsq
+  have h := intensity_sub_variance_occurrences ξ
+  rw [Finset.sum_sub_distrib]
+  linarith
 
 /-- The Chen-Stein bound for one index `i` under an increasing coupling, for a function `f` with
 Lipschitz constant `D`. -/
