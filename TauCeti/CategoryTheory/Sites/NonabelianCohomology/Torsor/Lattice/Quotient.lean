@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.CategoryTheory.Sites.KernelPair
+import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Basic
 
 /-!
@@ -53,7 +54,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 
 /-- The projection from a torsor `P` to its sheaf of `K`-lattices, sending a section `p` to the
 lattice `K · p`. It is the quotient map `P ⟶ P / K`. -/
-@[expose]
 def toLatticeSheaf : P.sheaf ⟶ latticeSheaf i P where
   hom :=
     { app _ := ↾Lattice.ofSection i
@@ -135,8 +135,7 @@ lemma latticeDesc_hom_app_ofSection (u : P.sheaf ⟶ Y)
     (hu : ∀ (U : Cᵒᵖ) (k : K.obj.obj U) (p : P.sheaf.obj.obj U),
       u.hom.app U (i.hom.app U k • p) = u.hom.app U p) {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (latticeDesc u hu).hom.app U (Lattice.ofSection i p) = u.hom.app U p := by
-  rw [← toLatticeSheaf_hom_app_apply, ← NatTrans.comp_app_apply,
-    ← ObjectProperty.FullSubcategory.comp_hom, toLatticeSheaf_latticeDesc]
+  rw [← toLatticeSheaf_hom_app_apply, ← comp_hom_app_apply, toLatticeSheaf_latticeDesc]
 
 /-- **Recognition of the sheaf of lattices.** Let `u : P ⟶ Y` be a locally surjective morphism to a
 sheaf of sets, such that two sections of `P` have the same image if and only if they differ by a

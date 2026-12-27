@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.CosetSheaf.Basic
+import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.LocallyBijective
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Quotient
 
@@ -130,8 +131,8 @@ lemma latticeSheafTrivialIsoCosetSheaf_inv_hom_app_π_app {U : Cᵒᵖ} (g : G.o
         Lattice.ofSection (P := trivial G) i (g⁻¹ : G.obj.obj U) := by
   have h (x : (trivial G).sheaf.obj.obj U) : (latticeSheafTrivialIsoCosetSheaf i).inv.hom.app U
       ((trivialToCosetSheaf i).hom.app U x) = Lattice.ofSection i x := by
-    rw [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom,
-      trivialToCosetSheaf_latticeSheafTrivialIsoCosetSheaf_inv, toLatticeSheaf_hom_app_apply]
+    rw [← comp_hom_app_apply, trivialToCosetSheaf_latticeSheafTrivialIsoCosetSheaf_inv,
+      toLatticeSheaf_hom_app_apply]
   have hg := trivialToCosetSheaf_hom_app (i := i) g⁻¹
   rw [inv_inv] at hg
   exact (congrArg _ hg.symm).trans (h _)

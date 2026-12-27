@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Subobject.MonoOver
+import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Automorphisms
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Lattice.Quotient
@@ -80,8 +81,7 @@ variable (κ : K ⟶ K') (u : P.sheaf ⟶ R.sheaf)
 sheaves `u : P ⟶ R` from a `G`-torsor to a `G'`-torsor which is equivariant along `κ : K ⟶ K'`. -/
 def latticeMap : latticeSheaf i P ⟶ latticeSheaf i' R :=
   latticeDesc (u ≫ toLatticeSheaf i' R) fun U k p ↦ by
-    rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app_apply, NatTrans.comp_app_apply,
-      eq_comm, toLatticeSheaf_hom_app_eq_iff]
+    rw [comp_hom_app_apply, comp_hom_app_apply, eq_comm, toLatticeSheaf_hom_app_eq_iff]
     exact ⟨κ.hom.app U k, (hu U k p).symm⟩
 
 /-- The projections to the sheaves of lattices intertwine `u` and `latticeMap κ u hu`. -/
@@ -96,8 +96,7 @@ lemma toLatticeSheaf_latticeMap :
 lemma latticeMap_hom_app_ofSection {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (latticeMap κ u hu).hom.app U (Lattice.ofSection i p) =
       Lattice.ofSection i' (u.hom.app U p) := by
-  rw [latticeMap, latticeDesc_hom_app_ofSection, ObjectProperty.FullSubcategory.comp_hom,
-    NatTrans.comp_app_apply, toLatticeSheaf_hom_app_apply]
+  rw [latticeMap, latticeDesc_hom_app_ofSection, comp_hom_app_apply, toLatticeSheaf_hom_app_apply]
 
 /-- The image of a lattice `L` under `latticeMap κ u` contains the images of the sections of `L`. -/
 lemma mem_latticeMap_hom_app_carrier {U V : C} (L : Lattice i P U) {f : V ⟶ U}
@@ -168,11 +167,11 @@ def latticeMapIso (κ : K ≅ K') (u : P.sheaf ≅ R.sheaf)
   hom := latticeMap κ.hom u.hom hu
   inv := latticeMap κ.inv u.inv fun U k p ↦ by
     have hκ : κ.hom.hom.app U (κ.inv.hom.app U k) = k := by
-      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
+      simp [← comp_hom_app_apply]
     have hu₁ (q) : u.inv.hom.app U (u.hom.hom.app U q) = q := by
-      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
+      simp [← comp_hom_app_apply]
     have hu₂ : u.hom.hom.app U (u.inv.hom.app U p) = p := by
-      simp [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom]
+      simp [← comp_hom_app_apply]
     rw [← hu₁ (_ • _), hu, hκ, hu₂]
   hom_inv_id := latticeSheaf_hom_ext.{w} (by simp)
   inv_hom_id := latticeSheaf_hom_ext.{w} (by simp)
@@ -254,9 +253,8 @@ lemma latticeTranslationIso_inv_hom_app_ofSection {i₁ : K' ⟶ G} [Mono i₁]
     {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (latticeTranslationIso.{w} P s κ hκ).inv.hom.app U (Lattice.ofSection i₁ p) =
       Lattice.ofSection i (GrpCat.sectionsπMonoidHom G.obj U s⁻¹ • p) := by
-  rw [← toLatticeSheaf_hom_app_apply, ← NatTrans.comp_app_apply,
-    ← ObjectProperty.FullSubcategory.comp_hom, toLatticeSheaf_latticeTranslationIso_inv,
-    ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app_apply, sheafTranslationHom_hom_app,
+  rw [← toLatticeSheaf_hom_app_apply, ← comp_hom_app_apply,
+    toLatticeSheaf_latticeTranslationIso_inv, comp_hom_app_apply, sheafTranslationHom_hom_app,
     toLatticeSheaf_hom_app_apply]
 
 section Extension
@@ -268,8 +266,7 @@ groups which restricts to `κ : K ⟶ K'`. Then `p ↦ [p, 1]` induces a morphis
 def latticeSheafToMap (φ : G ⟶ G') (κ : K ⟶ K') (hκ : κ ≫ i' = i ≫ φ) :
     latticeSheaf i P ⟶ latticeSheaf i' (P.map φ) :=
   latticeMap κ (P.toMap φ) fun U k p ↦ by
-    rw [P.toMap_smul, ← NatTrans.comp_app_apply, ← NatTrans.comp_app_apply,
-      ← ObjectProperty.FullSubcategory.comp_hom, ← ObjectProperty.FullSubcategory.comp_hom, hκ]
+    rw [P.toMap_smul, ← comp_hom_app_apply, ← comp_hom_app_apply, hκ]
 
 /-- The projections to the sheaves of lattices intertwine `P.toMap φ` and extension of the structure
 group. -/
@@ -333,7 +330,7 @@ lemma id_hom_app_monoOver_smul {K K' : MonoOver G} (κ : K ⟶ K') (U : Cᵒᵖ)
     (𝟙 P.sheaf : P.sheaf ⟶ P.sheaf).hom.app U (K.arrow.hom.app U k • p) =
       K'.arrow.hom.app U (κ.hom.left.hom.app U k) •
         (𝟙 P.sheaf : P.sheaf ⟶ P.sheaf).hom.app U p := by
-  rw [← NatTrans.comp_app_apply, ← ObjectProperty.FullSubcategory.comp_hom, MonoOver.w]
+  rw [← comp_hom_app_apply, MonoOver.w]
   simp
 
 variable (P) in

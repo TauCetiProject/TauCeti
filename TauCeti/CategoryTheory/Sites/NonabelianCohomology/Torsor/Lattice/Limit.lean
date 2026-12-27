@@ -166,15 +166,16 @@ def isLimitLevelTowerCone {ι : Type*} [Category* ι] {G : Sheaf J GrpCat.{max u
     IsLimit ((levelTowerCone.{w} P).whisker F) :=
   isLimitOfReflects (sheafToPresheaf J _) <| evaluationJointlyReflectsLimits _ fun U ↦
     ((Types.isLimit_iff _).2 fun s hs ↦ by
-      -- By the exposed definitions of `levelTower`, `levelTowerCone` and `toLatticeSheaf`, a family
-      -- of sections of the tower over `U` is a family `L` of lattices, and the legs of the cone are
-      -- the maps `Lattice.ofSection`.
+      -- By the exposed definitions of `levelTower` and `latticeSheaf`, a family of sections of the
+      -- tower over `U` is a family `L` of lattices, and by that of `levelTowerCone`, the legs of the
+      -- cone are the projections `toLatticeSheaf`.
       let L (j : ι) : Lattice (F.obj j).arrow P U.unop := s j
       have hL ⦃j j' : ι⦄ (a : j ⟶ j') : ((levelTower.{w} P).map (F.map a)).hom.app U (L j) = L j' :=
         hs a
-      suffices ∃! p : P.sheaf.obj.obj U, ∀ j, Lattice.ofSection (F.obj j).arrow p = L j from this
-      simp_rw [Lattice.ofSection_eq_iff]
-      exact h U.unop L fun j j' ⟨a⟩ ↦
+      have hleg (p : P.sheaf.obj.obj U) (j : ι) :
+          (toLatticeSheaf (F.obj j).arrow P).hom.app U p = L j ↔ p ∈ (L j).carrier (𝟙 _) :=
+        (toLatticeSheaf_hom_app_apply _ _ p).congr_left.trans Lattice.ofSection_eq_iff
+      exact (existsUnique_congr fun p ↦ forall_congr' (hleg p)).2 <| h U.unop L fun j j' ⟨a⟩ ↦
         (levelTower_map_hom_app_eq_iff (F.map a) (L j) (L j')).1 (hL a)).some
 
 end CategoryTheory.Sheaf.Torsor
