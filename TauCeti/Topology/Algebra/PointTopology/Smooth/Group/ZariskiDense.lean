@@ -13,9 +13,10 @@ public import TauCeti.Topology.Algebra.PointTopology.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Derived.Geometric
+import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.NumberTheory.LocalField.NormedField
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
-import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.Algebra.PointTopology.Group
 import TauCeti.Topology.Algebra.PointTopology.Smooth.ZariskiDense
 
@@ -25,7 +26,8 @@ import TauCeti.Topology.Algebra.PointTopology.Smooth.ZariskiDense
 Let `G` be a smooth connected affine group over a complete nontrivially normed field `K`, such as
 `ℝ`, `ℂ` or `ℚ_[p]`. An open subgroup `U` of `G(K)` is Zariski dense in `G`: the smallest closed
 subgroup of `G` whose points contain `U` is `G` itself
-(`TauCeti.HopfIdeal.vanishingIdeal_eq_bot_of_isOpen`).
+(`TauCeti.HopfIdeal.vanishingIdeal_eq_bot_of_isOpen`). After extending scalars, evaluation at
+these same points still detects zero in the coordinate ring and equality of algebra maps into it.
 
 It follows that containment of a smooth connected closed subgroup can be tested on points. Let `N`
 be such a subgroup of an affine group `G`, which need not be smooth or connected, and let `S` be a
@@ -102,10 +104,8 @@ theorem vanishingIdeal_eq_bot_of_isOpen {H : Type v} [CommRing H] [HopfAlgebra K
     [Algebra.Smooth K H] [ConnectedSpace (PrimeSpectrum H)]
     {U : Subgroup (WithConv (H →ₐ[K] K))} (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) :
     vanishingIdeal U = ⊥ := by
-  have : IrreducibleSpace (PrimeSpectrum H) :=
-    (geometricallyConnectedCommHopfAlgProperty.of_connectedSpace K (.of K H)).irreducibleSpace K _
   have : IsReduced H := isReduced_of_smooth K H
-  have : IsDomain H := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
+  have : IsDomain H := CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace K (.of K H)
   refine eq_bot_iff.2 fun f hf ↦ mem_bot.2 ?_
   refine eq_zero_of_eventually_apply_eq_zero (x := (1 : WithConv (H →ₐ[K] K)).ofConv) ?_
   rw [← (isHomeomorph_ofConv (k := K) (A := H) (R := K)).isOpenEmbedding.map_nhds_eq,
@@ -222,3 +222,51 @@ theorem identityComponent_le_derivedDefiningIdeal_of_isOpen_subgroupOf_of_isNona
 end LocalField
 
 end TauCeti.HopfIdeal
+
+namespace TauCeti.PointTopology
+
+open TauCeti.HopfIdeal
+
+open scoped TensorProduct
+
+variable {K : Type u} [NontriviallyNormedField K] [CompleteSpace K]
+  {H : Type v} [CommRing H] [HopfAlgebra K H] [Algebra.Smooth K H]
+  [ConnectedSpace (PrimeSpectrum H)] {U : Subgroup (WithConv (H →ₐ[K] K))}
+  {L : Type*} [CommSemiring L] [Algebra K L]
+
+/-- After extending scalars to `L`, a regular function is still determined by its
+values at the points of an open subgroup of the original group of rational points. -/
+theorem eq_zero_of_forall_eval_eq_zero_of_isOpen
+    (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) (x : L ⊗[K] H)
+    (h : ∀ g ∈ U, AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv x = 0) :
+    x = 0 := by
+  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
+    (fun g : U ↦ g.val.ofConv.toLinearMap) ?_ x ?_
+  · intro a ha
+    rw [← mem_bot (R := K), ← vanishingIdeal_eq_bot_of_isOpen hU, mem_vanishingIdeal]
+    exact ha
+  · intro g
+    rw [LinearMap.tensorComponent_eq_liftBaseChange]
+    have e := h g g.property
+    rw [← AlgHom.coe_toLinearMap, AlgHom.liftEquiv_toLinearMap, AlgHom.mapValue_apply,
+      WithConv.ofConv_toConv, AlgHom.comp_toLinearMap, Algebra.ofId_toLinearMap] at e
+    exact e
+
+/-- Two algebra maps to the base-changed coordinate ring agree if they agree after
+evaluation at each point of an open subgroup over the ground field. -/
+theorem algHom_ext_of_isOpen {A : Type*} [Semiring A] [Algebra L A]
+    (hU : IsOpen (U : Set (WithConv (H →ₐ[K] K)))) {φ ψ : A →ₐ[L] L ⊗[K] H}
+    (h : ∀ g ∈ U,
+      (AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv).comp φ =
+      (AlgHom.liftEquiv K L H L (AlgHom.mapValue (Algebra.ofId K L) g).ofConv).comp ψ) :
+    φ = ψ := by
+  let : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
+  ext a
+  apply sub_eq_zero.mp
+  apply eq_zero_of_forall_eval_eq_zero_of_isOpen hU
+  intro g hg
+  rw [map_sub]
+  exact sub_eq_zero.mpr (DFunLike.congr_fun (h g hg) a)
+
+end TauCeti.PointTopology

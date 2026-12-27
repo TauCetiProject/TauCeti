@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Coordinate
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.WeilRestriction.Connected
-import TauCeti.Algebra.TensorProduct.BaseChange
-import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.WeilRestriction.Smooth
 import TauCeti.Topology.Algebra.PointTopology.Smooth.Group.ZariskiDense
 
@@ -35,27 +33,17 @@ open scoped TensorProduct
 
 namespace TauCeti.DeligneTorus
 
+private instance : ConnectedSpace (PrimeSpectrum S) :=
+  (Algebra.WeilRestriction.geometricallyConnectedCommHopfAlgProperty_multiplicativeGroup
+    (k := ℝ) (B := ℂ)).connectedSpace
+
 /-- The real points are Zariski dense in the complexification of the Deligne torus.
 A regular function vanishing on all of them is zero. -/
 theorem eq_zero_of_forall_realPoint_eq_zero (x : ℂ ⊗[ℝ] S)
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
       AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv x = 0) :
-    x = 0 := by
-  have : ConnectedSpace (PrimeSpectrum S) :=
-    (Algebra.WeilRestriction.geometricallyConnectedCommHopfAlgProperty_multiplicativeGroup
-      (k := ℝ) (B := ℂ)).connectedSpace
-  have hd := HopfIdeal.vanishingIdeal_eq_bot_of_isOpen (K := ℝ) (H := S) (U := ⊤) isOpen_univ
-  refine tensor_eq_zero_of_forall_tensorComponent_eq_zero
-    (fun f : WithConv (S →ₐ[ℝ] ℝ) ↦ f.ofConv.toLinearMap) ?_ x ?_
-  · intro s hs
-    rw [← HopfIdeal.mem_bot (R := ℝ), ← hd, HopfIdeal.mem_vanishingIdeal]
-    exact fun f ↦ hs f.val
-  · intro f
-    rw [LinearMap.tensorComponent_eq_liftBaseChange]
-    have e := h f
-    rw [← AlgHom.coe_toLinearMap, AlgHom.liftEquiv_toLinearMap, AlgHom.mapValue_apply,
-      WithConv.ofConv_toConv] at e
-    exact e
+    x = 0 :=
+  eq_zero_of_forall_eval_eq_zero_of_isOpen (U := ⊤) isOpen_univ x fun g _ ↦ h g
 
 /-- Two `ℂ`-algebra maps to the complexified coordinate ring of the Deligne torus are equal
 if their specializations at every real point agree. For commutative `A` this determines an
@@ -65,13 +53,8 @@ theorem algHom_ext_realPoint {A : Type*} [Semiring A] [Algebra ℂ A]
     (h : ∀ f : WithConv (S →ₐ[ℝ] ℝ),
       (AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv).comp φ =
       (AlgHom.liftEquiv ℝ ℂ S ℂ (AlgHom.mapValue (Algebra.ofId ℝ ℂ) f).ofConv).comp ψ) :
-    φ = ψ := by
-  ext a
-  apply sub_eq_zero.mp
-  apply eq_zero_of_forall_realPoint_eq_zero
-  intro f
-  rw [map_sub]
-  exact sub_eq_zero.mpr (DFunLike.congr_fun (h f) a)
+    φ = ψ :=
+  algHom_ext_of_isOpen (U := ⊤) isOpen_univ fun g _ ↦ h g
 
 local notation "B" => LaurentPolynomial ℂ ⊗[ℂ] LaurentPolynomial ℂ
 
