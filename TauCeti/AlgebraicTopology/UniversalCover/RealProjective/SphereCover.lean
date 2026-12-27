@@ -42,6 +42,8 @@ vectors on the other coordinate lines and negates those on its own.
   `TauCeti.RealProjectiveSpace.single_add_single_fiberNeg_eq_zero_iff`: a chain on that fibre is
   a combination of a unit vector and its antipode, with unique coefficients.
 * `TauCeti.RealProjectiveSpace.monodromy_fiberNeg`: its monodromy commutes with the antipode.
+* `TauCeti.RealProjectiveSpace.monodromyRepresentation_inv_permutationLocalSystem`: a loop acts on
+  the chains on a fibre as its inverse does.
 * `TauCeti.RealProjectiveSpace.sphereReflection_eq_self_of_ne`,
   `TauCeti.RealProjectiveSpace.sphereReflection_eq_neg`: the sphere reflection on the unit vectors
   spanning a coordinate line.
@@ -176,6 +178,34 @@ theorem monodromy_fiberNeg {x y : ℙ ℝ (Fin (n + 1) → ℝ)} (γ : Path.Homo
       fiberNeg ((isCoveringMap_sphereProjectivizationCover n).monodromy γ e) := by
   rw [fiberNeg_eq_neg_one_smul, fiberNeg_eq_neg_one_smul]
   exact (isQuotientCoveringMap_sphereProjectivizationCover n).monodromy_smul γ (-1) e
+
+/-- **Loops act on the fibres of the double cover by involutions.** In the permutation local system
+of `Sⁿ → ℙ(ℝⁿ⁺¹)`, a loop fixes or swaps the two unit vectors of a line, so it acts on their chains
+as its inverse does. -/
+theorem monodromyRepresentation_inv_permutationLocalSystem {R : Type*} [CommRing R]
+    (y₀ : TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ)))
+    (g : FundamentalGroup (TopCat.of (ℙ ℝ (Fin (n + 1) → ℝ))) y₀) :
+    LocalCoefficientSystem.monodromyRepresentation
+        ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R) y₀ g⁻¹ =
+      LocalCoefficientSystem.monodromyRepresentation
+        ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem R) y₀ g := by
+  set P := (isCoveringMap_sphereProjectivizationCover n).monodromyPerm y₀
+  have hinv (e : sphereProjectivizationCover n ⁻¹' {(y₀ : ℙ ℝ (Fin (n + 1) → ℝ))}) :
+      P g⁻¹ e = P g e := by
+    have hneg : P g (fiberNeg e) = fiberNeg (P g e) := by
+      rw [IsCoveringMap.coe_monodromyPerm, monodromy_fiberNeg]
+    rw [map_inv, Equiv.Perm.inv_eq_iff_eq]
+    rcases eq_or_eq_fiberNeg e (P g e) with h | h
+    · rw [h, h]
+    · rw [h, hneg, h, fiberNeg_fiberNeg]
+  refine LinearMap.ext fun v ↦ ?_
+  rw [LocalCoefficientSystem.monodromyRepresentation_apply,
+    LocalCoefficientSystem.monodromyRepresentation_apply]
+  refine ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem_map_apply R _
+    v).trans (Eq.trans ?_
+      ((isCoveringMap_sphereProjectivizationCover n).permutationLocalSystem_map_apply R _ v).symm)
+  -- `P g` is the monodromy of `g` (`IsCoveringMap.coe_monodromyPerm`).
+  exact congrArg (fun φ ↦ Finsupp.lmapDomain R R φ v) (funext hinv)
 
 /-- Negating the `b`-th coordinate of a unit vector, the lift to the sphere of the reflection
 `[v] ↦ σ_b [v]` of the projectivization. -/

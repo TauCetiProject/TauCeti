@@ -169,16 +169,14 @@ theorem transport_classicalAction_barraudCorneaCocycle_m (x y : criticalPoints �
             Path.Homotopic.Quotient y₀ (z : M)) b =
         η.app (FundamentalGroupoid.mk (z : M)) (LocalCoefficientSystem.transport L
           ((Path.Homotopic.Quotient.refl y₀).cast rfl (hθ z)) b) := by
-    have hcast {x' : TopCat.of M} (p : Path.Homotopic.Quotient x' (z : TopCat.of M))
-        (hx' : x' = y₀) :
-        LocalCoefficientSystem.transport L (p.cast hx'.symm rfl) b =
-          LocalCoefficientSystem.transport L p (LocalCoefficientSystem.transport L
-            ((Path.Homotopic.Quotient.refl y₀).cast rfl hx') b) := by
-      subst hx'
-      rw [Path.Homotopic.Quotient.cast_rfl_rfl, Path.Homotopic.Quotient.cast_rfl_rfl]
-      exact congrArg (LocalCoefficientSystem.transport L p)
-        (LinearEquiv.congr_fun (LocalCoefficientSystem.transport_refl L _) b).symm
-    refine (hcast _ (hθ z)).trans ?_
+    -- The end point is not moved, so the last factor of `transport_cast` is the identity.
+    have hcast := LocalCoefficientSystem.transport_cast L
+      (Path.Homotopic.Quotient.mk (H.evalAt (z : M)) : Path.Homotopic.Quotient (θ z) (z : M))
+      (hθ z).symm rfl
+    rw [Path.Homotopic.Quotient.cast_rfl_rfl, LocalCoefficientSystem.transport_refl,
+      LinearEquiv.refl_symm] at hcast
+    refine (LinearEquiv.congr_fun hcast b).trans ?_
+    rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, LinearEquiv.refl_apply]
     simp only [η, NatTrans.comp_app, LocalCoefficientSystem.pullbackHomotopyIso_hom_app_app,
       LocalCoefficientSystem.pullbackIdIso_hom_app_app]
     -- The identity component is on a fibre of `id^* L`, which is that of `L` only up to unfolding

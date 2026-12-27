@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Reversal
 public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.RealProjectivePlane
 public import TauCeti.Geometry.Manifold.Morse.DG.LocalSystem
 public import TauCeti.Geometry.Manifold.Morse.DG.TopColumn.Classical
@@ -23,7 +24,10 @@ whether `[S²]` lives over the fundamental class of the base in the sense of Bar
 Humilière and Oancea.
 
 The function on `ℝℙ²` is the moment function `[v] ↦ (∑ i, w i * v i ^ 2) / ∑ i, v i ^ 2` with three
-distinct weights, and the cocycle is evaluated through a map `θ` homotopic to the identity.
+distinct weights, and the cocycle is evaluated through a map `θ` homotopic to the identity. The
+chain system is assumed to give each trajectory between consecutive indices its sign, and the
+pseudo-gradient to commute with the reflection negating the saddle coordinate (untwisted case) or
+with the reflection at the minimum or at the saddle (twisted case).
 
 * **Twisted by the orientation system.** The base `ℝℙ²` is not orientable, and its fundamental class
   has coefficients in its orientation local system `o`. For the opposite function, on the backward
@@ -39,9 +43,9 @@ Over a nontrivial ring neither component is zero.
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_linearEquiv_dgMorseMaxComponent_orientation_projectiveMomentFunction_real`: with
-  coefficients in `C₀(F) ⊗ o`, the top homology is `R`, and the component at the maximum of the
-  class of `r` is `r [e] + r [t e]`.
+* `exists_linearEquiv_dgMorseMaxComponent_orientation_tensor_neg_projectiveMomentFunction_real`:
+  for the opposite function, twisted by `o`, with coefficients in `C₀(F) ⊗ o`, the top homology is
+  `R`, and the component at the maximum of the class of `r` is `r [e] + r [t e]`.
 * `exists_linearEquiv_dgMorseMaxComponent_permutationLocalSystem_projectiveMomentFunction_real`:
   with coefficients in `C₀(F)`, the top homology is `R`, and the component at the maximum of the
   class of `r` is `r [e] - r [t e]`.
@@ -83,34 +87,18 @@ section Fibre
 
 variable {R : Type} [CommRing R]
 
-/-- Transport in the permutation local system moves the coefficient at `e` to the end point of the
-lift from `e`. -/
-private theorem permutationLocalSystemObjEquiv_transport_monodromy {x y : ℝℙ²}
-    (γ : Path.Homotopic.Quotient x y) (e : sphereProjectivizationCover 2 ⁻¹' {x})
+/-- A relation between the coefficients of a chain at the two unit vectors `e`, `t e` of a line
+holds after transport along a path, at the lifts of `e` and `t e`, exactly when it holds before. -/
+private theorem permutationLocalSystemObjEquiv_transport_fiberNeg_iff (Q : R → R → Prop)
+    {x y : ℝℙ²} (γ : Path.Homotopic.Quotient x y) (e : sphereProjectivizationCover 2 ⁻¹' {x})
     (v : (𝓟 R).obj (FundamentalGroupoid.mk x)) :
-    𝓣 R _ (LocalCoefficientSystem.transport (X := TopCat.of ℝℙ²) (𝓟 R) γ v)
-        ((isCoveringMap_sphereProjectivizationCover 2).monodromy γ e) = 𝓣 R _ v e := by
-  rw [LocalCoefficientSystem.transport_apply, IsCoveringMap.permutationLocalSystemObjEquiv_apply,
-    IsCoveringMap.permutationLocalSystemObjEquiv_apply]
-  exact Finsupp.mapDomain_apply_of_injective
-    ((isCoveringMap_sphereProjectivizationCover 2).monodromy_bijective γ).injective _ _
-
-/-- A loop acts on the two unit vectors of a line by the identity or the antipode, so as its
-inverse does. -/
-private theorem monodromyRepresentation_inv_permutationLocalSystem (y₀ : TopCat.of ℝℙ²)
-    (g : FundamentalGroup (TopCat.of ℝℙ²) y₀) :
-    LocalCoefficientSystem.monodromyRepresentation (𝓟 R) y₀ g⁻¹ =
-      LocalCoefficientSystem.monodromyRepresentation (𝓟 R) y₀ g := by
-  set P := (isCoveringMap_sphereProjectivizationCover 2).monodromyPerm y₀
-  have hinv (e : sphereProjectivizationCover 2 ⁻¹' {(y₀ : ℝℙ²)}) : P g⁻¹ e = P g e := by
-    have hneg : P g (fiberNeg e) = fiberNeg (P g e) := monodromy_fiberNeg _ e
-    rw [map_inv, Equiv.Perm.inv_eq_iff_eq]
-    rcases eq_or_eq_fiberNeg e (P g e) with h | h
-    · rw [h, h]
-    · rw [h, hneg, h, fiberNeg_fiberNeg]
-  refine LinearMap.ext fun v ↦ ?_
-  -- The monodromy is defined by pushing chains forward along the action on the unit vectors.
-  exact congrArg (fun p ↦ Finsupp.mapDomain (M := R) p v) (funext hinv)
+    Q (𝓣 R _ (LocalCoefficientSystem.transport (X := TopCat.of ℝℙ²) (𝓟 R) γ v)
+        (fiberNeg ((isCoveringMap_sphereProjectivizationCover 2).monodromy γ e)))
+      (𝓣 R _ (LocalCoefficientSystem.transport (X := TopCat.of ℝℙ²) (𝓟 R) γ v)
+        ((isCoveringMap_sphereProjectivizationCover 2).monodromy γ e)) ↔
+      Q (𝓣 R _ v (fiberNeg e)) (𝓣 R _ v e) := by
+  rw [← monodromy_fiberNeg, IsCoveringMap.permutationLocalSystemObjEquiv_transport_monodromy,
+    IsCoveringMap.permutationLocalSystemObjEquiv_transport_monodromy]
 
 /-- A submodule of the fibre of the permutation local system made of the chains whose coefficients
 at the two unit vectors `e`, `t e` are `r` and `s r` is parametrised by `r`. -/
@@ -136,6 +124,24 @@ private theorem exists_linearEquiv_submodule_permutationLocalSystem {x : ℝℙ�
     rw [← (h a).1 ha, ← eq_single_add_single_fiberNeg]
 
 end Fibre
+
+/-- A property of the critical points of the moment function holds at all of them exactly when `Q`
+holds, if it is equivalent to `Q` at the saddle and holds at the other critical points. -/
+private theorem forall_iff_of_manifoldMorseIndex_eq_one {w : Fin 3 → ℝ}
+    (hf : IsMorse 𝓘₂ (projectiveMomentFunction ℝ w))
+    {P : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w) → Prop} {Q : Prop}
+    (h₁ : ∀ y : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w),
+      manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1 → (P y ↔ Q))
+    (h₀ : ∀ y : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w),
+      manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y ≠ 1 → P y) :
+    (∀ y, P y) ↔ Q := by
+  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
+  · obtain ⟨⟨y, hy⟩, -⟩ := exists_forall_eq_projectiveMomentFunction_real
+      (isMorse_projectiveMomentFunction_iff.1 hf) (k := 1) (by norm_num)
+    exact (h₁ y hy).1 (h y)
+  · by_cases hy : manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1
+    · exact (h₁ y hy).2 h
+    · exact h₀ y hy
 
 variable {w : Fin 3 → ℝ} {X : (x : ℝℙ²) → TangentSpace 𝓘₂ x}
   (hX : IsAdaptedPseudoGradient (projectiveMomentFunction ℝ w) X)
@@ -207,23 +213,11 @@ private theorem forall_classicalAction_barraudCorneaCocycle_m_eq_zero_iff
       𝓣 R _ a (fiberNeg e) = -𝓣 R _ a e := by
   obtain ⟨γ, hγ⟩ := exists_classicalAction_barraudCorneaCocycle_m_eq_zero_iff hX hf hdense hc 𝔬 hθ S
     hS H xmax
-  have key (y : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w))
-      (hy : manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1) :
-      classicalAction (𝓟 R) (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m xmax y)) a = 0 ↔
-        𝓣 R _ a (fiberNeg e) = -𝓣 R _ a e := by
-    rw [hγ,
-      twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real hX hX₁ hf 𝔬 R hmax
-        hy ((isCoveringMap_sphereProjectivizationCover 2).monodromy γ e), ← monodromy_fiberNeg]
-    exact Eq.congr (permutationLocalSystemObjEquiv_transport_monodromy γ (fiberNeg e) a)
-      (congrArg Neg.neg (permutationLocalSystemObjEquiv_transport_monodromy γ e a))
-  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
-  · obtain ⟨⟨y, hy⟩, -⟩ := exists_forall_eq_projectiveMomentFunction_real
-      (isMorse_projectiveMomentFunction_iff.1 hf) (k := 1) (by norm_num)
-    exact (key y hy).1 (h y)
-  · by_cases hy : manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1
-    · exact (key y hy).2 h
-    · rw [hγ, twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega),
-        LinearMap.zero_apply]
+  refine forall_iff_of_manifoldMorseIndex_eq_one hf (fun y hy ↦ ?_) fun y hy ↦ ?_
+  · exact (hγ y a).trans
+      ((twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real hX hX₁ hf 𝔬 R
+        hmax hy _ _).trans (permutationLocalSystemObjEquiv_transport_fiberNeg_iff (· = -·) γ e a))
+  · rw [hγ, twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega), LinearMap.zero_apply]
 
 include hS H hX₀₁ in
 /-- Into the minimum, the reversed entries of the cocycle kill the multiples of `[e] + [t e]`. -/
@@ -239,27 +233,15 @@ private theorem forall_classicalAction_unop_loopChainReversal_barraudCorneaCocyc
   -- The two unit vectors of a line are permuted by involutions, so the reversal does not matter.
   simp only [classicalAction_unop_loopChainReversal (𝓟 R)
     (monodromyRepresentation_inv_permutationLocalSystem y₀)]
-  have key (y : criticalPoints 𝓘₂ (projectiveMomentFunction ℝ w))
-      (hy : manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1) :
-      classicalAction (𝓟 R) (op ((hX.barraudCorneaCocycle hf hdense hθ hc S).m y xmin)) a = 0 ↔
-        𝓣 R _ a (fiberNeg e) = 𝓣 R _ a e := by
-    obtain ⟨γ, hγ⟩ := exists_classicalAction_barraudCorneaCocycle_m_eq_zero_iff hX hf hdense hc 𝔬 hθ
-      S hS H y
-    rw [hγ, twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real hX hX₀₁ hf
-      𝔬 R hy hmin ((isCoveringMap_sphereProjectivizationCover 2).monodromy γ e),
-      ← monodromy_fiberNeg]
-    exact Eq.congr (permutationLocalSystemObjEquiv_transport_monodromy γ (fiberNeg e) a)
-      (permutationLocalSystemObjEquiv_transport_monodromy γ e a)
-  refine ⟨fun h ↦ ?_, fun h y ↦ ?_⟩
-  · obtain ⟨⟨y, hy⟩, -⟩ := exists_forall_eq_projectiveMomentFunction_real
-      (isMorse_projectiveMomentFunction_iff.1 hf) (k := 1) (by norm_num)
-    exact (key y hy).1 (h y)
-  · by_cases hy : manifoldMorseIndex 𝓘₂ (projectiveMomentFunction ℝ w) y = 1
-    · exact (key y hy).2 h
-    · obtain ⟨γ, hγ⟩ := exists_classicalAction_barraudCorneaCocycle_m_eq_zero_iff hX hf hdense hc 𝔬
-        hθ S hS H y
-      rw [hγ, twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega),
-        LinearMap.zero_apply]
+  refine forall_iff_of_manifoldMorseIndex_eq_one hf (fun y hy ↦ ?_) fun y hy ↦ ?_
+  · obtain ⟨γ, hγ⟩ := exists_classicalAction_barraudCorneaCocycle_m_eq_zero_iff hX hf hdense hc 𝔬
+      hθ S hS H y
+    exact (hγ xmin a).trans
+      ((twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real hX hX₀₁ hf 𝔬 R
+        hy hmin _ _).trans (permutationLocalSystemObjEquiv_transport_fiberNeg_iff (· = ·) γ e a))
+  · obtain ⟨γ, hγ⟩ := exists_classicalAction_barraudCorneaCocycle_m_eq_zero_iff hX hf hdense hc 𝔬
+      hθ S hS H y
+    rw [hγ, twistedMorseBoundaryMap_of_not_morseIndex_eq_add_one (by omega), LinearMap.zero_apply]
 
 include hS H hX₁ in
 /-- **The fundamental class of `S²` over `ℝℙ²`, untwisted.** Let `X` commute with the reflection
@@ -308,7 +290,7 @@ as coefficients `C₀(F) ⊗ o`, for `C₀(F)` the permutation local system of t
 `S² → ℝℙ²` read at `y₀`, and let `e` be a point of the fibre `F` over `y₀`. Then the DG Morse
 homology of degree `-2` is `R`, and the component at the maximum of the class of `r` is
 `r [e] + r [t e]`, for `t` the antipode. So the fundamental class `[S²]` has component `(1, 1)`. -/
-theorem exists_linearEquiv_dgMorseMaxComponent_orientation_projectiveMomentFunction_real
+theorem exists_linearEquiv_dgMorseMaxComponent_orientation_tensor_neg_projectiveMomentFunction_real
     [Fintype (criticalPoints 𝓘₂ (-projectiveMomentFunction ℝ w))]
     {zmax : criticalPoints 𝓘₂ (-projectiveMomentFunction ℝ w)}
     (hzmax : manifoldMorseIndex 𝓘₂ (-projectiveMomentFunction ℝ w) zmax =

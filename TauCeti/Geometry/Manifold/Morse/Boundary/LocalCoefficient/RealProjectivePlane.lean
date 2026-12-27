@@ -100,13 +100,14 @@ All in the namespace `TauCeti.IsAdaptedPseudoGradient`.
   `exists_twistedMorseBoundaryMap_single_of_eq_one_projectiveMomentFunction_real`:
   the Morse boundary of `ℝℙ²` with coefficients in its double cover is `±(1 + t)` from the
   maximum and `±(1 - t)` from the saddle.
+* `twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real`,
+  `twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real`: the kernels of
+  these two components, `±(1 + t)` from the maximum and `±(1 - t)` from the saddle, are the
+  multiples of `[e] - [t e]` and of `[e] + [t e]`.
 * `exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_one_projectiveMomentFunction_real`,
   `exists_eval_twistedMorseBoundaryMap_neg_dual_of_eq_two_projectiveMomentFunction_real`:
   twisted by the orientation system, the Morse boundary of `-f` with coefficients in the dual of
   the double cover is `±(1 - t)` from its maximum and `±(1 + t)` from its saddle.
-* `twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real`,
-  `twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real`: the kernels of
-  these two components are the multiples of `[e] - [t e]` and of `[e] + [t e]`.
 * `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjectivizationCover`,
   `isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover`,
   `nonempty_linearEquiv_homology_zero_twistedMorseComplex_sphereProjectivizationCover`: the Morse
@@ -809,10 +810,10 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
   obtain ⟨p, hp', hpu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -2) le_rfl (by norm_num)
   obtain ⟨q, hq', hqu⟩ := exists_morseIndex_eq_neg_and_forall_eq hw (n := -1) (by norm_num)
     (by norm_num)
-  obtain ⟨μ, s, hs, hA⟩ :=
-    exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hX₁ hf 𝔬 R (p := p) (q := q) (by omega)
-      (by omega)
   obtain ⟨e⟩ := nonempty_fiber (p : ℙ ℝ (Fin 3 → ℝ))
+  -- The kernel of the differential out of the maximum.
+  have hker := twistedMorseBoundaryMap_eq_zero_iff_of_eq_two_projectiveMomentFunction_real hX hX₁
+    hf 𝔬 R (p := p) (q := q) (by omega) (by omega) e
   -- No critical point has index `3`, so the incoming differential vanishes.
   have hd : (h.twistedMorseComplex hf 𝔬 L).d (-3) (-2) = 0 :=
     (h.isZero_twistedMorseComplex_X_of_lt_neg_finrank hf (by simp)).eq_of_src _ _
@@ -826,15 +827,11 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
       Subtype.ext ((T _).map_eq_zero_iff.1 ?_)
     simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
       FunLike.evalLinearMap_apply] at hv₀
-    have hv' := (hA e v).symm.trans ((T _).map_eq_zero_iff.2 (LinearMap.mem_ker.1 hv))
-    rw [(Int.isUnit_iff.2 hs).smul_eq_zero, hv₀, zero_add,
-      single_add_single_fiberNeg_eq_zero_iff] at hv'
-    rw [eq_single_add_single_fiberNeg e (T _ v), hv₀, hv'.1, Finsupp.single_zero,
-      Finsupp.single_zero, add_zero]
+    rw [eq_single_add_single_fiberNeg e (T _ v), (hker v).1 (LinearMap.mem_ker.1 hv), hv₀,
+      neg_zero, Finsupp.single_zero, Finsupp.single_zero, add_zero]
   · refine ⟨⟨(T _).symm (Finsupp.single e r + Finsupp.single (fiberNeg e) (-r)),
-      LinearMap.mem_ker.2 ((T _).map_eq_zero_iff.1 ?_)⟩, ?_⟩
-    · rw [hA e, LinearEquiv.apply_symm_apply]
-      simp [fiberNeg_ne e, ne_fiberNeg e]
+      LinearMap.mem_ker.2 ((hker _).2 ?_)⟩, ?_⟩
+    · simp [T, fiberNeg_ne e, ne_fiberNeg e]
     · simp [ne_fiberNeg e]
 
 include hX₁ in
@@ -861,7 +858,7 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
   obtain ⟨μ, s, hs, hA⟩ :=
     exists_twistedMorseBoundaryMap_eq_add_of_eq_two hX hX₁ hf 𝔬 R (p := p) (q := q) (by omega)
       (by omega)
-  obtain ⟨ν, s', hs', hB⟩ :=
+  obtain ⟨ν, s', -, hB⟩ :=
     exists_twistedMorseBoundaryMap_eq_sub_of_eq_one hX (Or.inr hX₁) hf 𝔬 R (p := q) (q := r)
       (by omega)
       (by omega)
@@ -876,10 +873,9 @@ theorem isZero_homology_neg_one_twistedMorseComplex_sphereProjectivizationCover 
   · refine (T _).map_eq_zero_iff.1 ?_
     rw [hB (μ e), ← hx, hA e x]
     simp [fiberNeg_ne (μ e), ne_fiberNeg (μ e)]
-  · have h₀ := (hB (μ e) v).symm.trans ((T _).map_eq_zero_iff.2 (LinearMap.mem_ker.1 hv))
-    rw [(Int.isUnit_iff.2 hs').smul_eq_zero, sub_eq_add_neg, ← Finsupp.single_neg,
-      single_add_single_fiberNeg_eq_zero_iff] at h₀
-    have hvu : T _ v (fiberNeg (μ e)) = T _ v (μ e) := (sub_eq_zero.1 h₀.1).symm
+  · have hvu : T _ v (fiberNeg (μ e)) = T _ v (μ e) :=
+      (twistedMorseBoundaryMap_eq_zero_iff_of_eq_one_projectiveMomentFunction_real hX (Or.inr hX₁)
+        hf 𝔬 R (p := q) (q := r) (by omega) (by omega) (μ e) v).1 (LinearMap.mem_ker.1 hv)
     refine ⟨(T _).symm (Finsupp.single e ((s : R) * T _ v (μ e))), (T _).injective ?_⟩
     rw [hA e, LinearEquiv.apply_symm_apply]
     refine Eq.trans ?_ (eq_single_add_single_fiberNeg (μ e) (T _ v)).symm

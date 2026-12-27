@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DG.Module.Right.Cohomology
+public import TauCeti.Algebra.Homology.DG.Module.Right.Homology
 
 /-!
 # The cohomology of a DG right module with zero differential
 
 If the differential of a DG right module `M` vanishes, every element of `M` is a cycle and the only
 boundary is zero, so `M` is its own cohomology
-(`TauCeti.IsDGRightModule.cohomologyEquivOfEqZero`). This applies to modules concentrated in one
+(`TauCeti.IsDGRightModule.cohomologyEquivOfEqZero`). It is the composite of the identification
+`TauCeti.IsDGRightModule.cohomologyEquivHomology` of the cohomology with the homology of `dM` and
+of `LinearMap.homologyEquivOfEqZero`. This applies to modules concentrated in one
 degree, such as the DG local system of a classical local system.
 
 ## Main definitions
@@ -36,17 +38,14 @@ variable {R A M : Type*} [CommRing R] [Ring A] [Algebra R A] {𝒜 : ℤ → Sub
 /-- **A DG right module with zero differential is its own cohomology**: the linear equivalence
 sending an element, which is a cycle, to its class. -/
 def cohomologyEquivOfEqZero : M ≃ₗ[R] hM.Cohomology :=
-  have hz (a : M) : a ∈ hM.cycles := hM.mem_cycles.2 (by rw [hd, LinearMap.zero_apply])
-  let q : M →ₗ[R] hM.Cohomology :=
-    { toFun a := Submodule.Quotient.mk (⟨a, hz a⟩ : hM.cycles)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  LinearEquiv.ofBijective q <| by
-    refine ⟨(injective_iff_map_eq_zero q).2 fun a ha ↦ ?_, fun x ↦ ?_⟩
-    · obtain ⟨b, hb⟩ := hM.mem_boundaries.1 (hM.quotientMk_eq_zero_iff.1 ha)
-      exact hb.symm.trans (LinearMap.congr_fun hd b)
-    · obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact ⟨z, rfl⟩
+  (hM.cohomologyEquivHomology ≪≫ₗ dM.homologyEquivOfEqZero hM.comp_self_eq_zero hd).symm
+
+/-- The class of a cycle corresponds to the cycle. -/
+@[simp]
+theorem cohomologyEquivOfEqZero_symm_mk (z : hM.cycles) :
+    (hM.cohomologyEquivOfEqZero hd).symm (Submodule.Quotient.mk z) = z := by
+  rw [cohomologyEquivOfEqZero, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    cohomologyEquivHomology_mk, LinearMap.homologyEquivOfEqZero_mk]
 
 /-- The equivalence of a DG right module with zero differential with its cohomology sends an
 element to its class. -/
@@ -54,13 +53,7 @@ theorem cohomologyEquivOfEqZero_apply (a : M) :
     hM.cohomologyEquivOfEqZero hd a =
       Submodule.Quotient.mk (⟨a, hM.mem_cycles.2 (by rw [hd, LinearMap.zero_apply])⟩ :
         hM.cycles) :=
-  (rfl)
-
-/-- The class of a cycle corresponds to the cycle. -/
-@[simp]
-theorem cohomologyEquivOfEqZero_symm_mk (z : hM.cycles) :
-    (hM.cohomologyEquivOfEqZero hd).symm (Submodule.Quotient.mk z) = z :=
-  (LinearEquiv.symm_apply_eq _).2 (hM.cohomologyEquivOfEqZero_apply hd z).symm
+  (LinearEquiv.eq_symm_apply _).1 (hM.cohomologyEquivOfEqZero_symm_mk hd ⟨a, _⟩).symm
 
 end IsDGRightModule
 
