@@ -30,10 +30,12 @@ combination.
 stabilizer as `G* = U × μ_N` (`Ideal.waldschmidtStabilizerDirections`,
 `Ideal.waldschmidtTorusStabilizer`). The cosets `x · γ(s) · G*`, `s ∈ A`, are counted by the
 classes `(π_U(s · y), (α^s)^N)`; let `c` be their number. The Hilbert–Samuel polynomial of the
-intersection of their ideals has degree `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, and
-`e!` times its leading coefficient is `c 𝓗(G*; T)` (`TauCeti.waldschmidtMultidegree`), with
+intersection of their ideals, when `A.Nonempty` and both entries of `T` are positive, has
+degree `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, and `e!` times its leading coefficient
+is `c 𝓗(G*; T)` (`Submodule.waldschmidtMultidegree`), with
 `𝓗(U × 𝔾ₘ; T) = (dim U + 1) T₀^(dim U) T₁` and `𝓗(U × μ_N; T) = T₀^(dim U) N` for `N ≥ 1`;
-geometrically, this is the dimension and normalized multidegree of the union of the cosets. If the
+geometrically, this is the dimension and normalized multidegree of the union of the cosets. The
+coefficient formula at degree `e` also covers the empty family, with both sides zero. If the
 Hilbert–Samuel polynomial `f` of `I(r A, r S₀)` along the ray `t • T` has degree at most `e`, then
 `binom(S₀ + ℓ, ℓ) · c · 𝓗(G*; T) ≤ e! f_e`,
 where `ℓ = 1` if the invariant direction `(e₀, 1)` is transverse to `p` (some `Q ∈ p` has
@@ -43,7 +45,7 @@ where `ℓ = 1` if the invariant direction `(e₀, 1)` is transverse to `p` (som
 by `e! / (dim U)!`. This combines the Hilbert-function inequality of
 `TauCeti.exists_mul_multiWeightHilbertFunction_iInf_waldschmidtCosetIdeal_le_differentialTranslateIdeal`
 with the Hilbert–Samuel polynomial of a finite union of cosets, counted without repetitions
-(`TauCeti.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`).
+(`Submodule.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`).
 
 **The upper bound (Philippon).** Translations and the invariant derivation do not raise the
 bidegree (`TauCeti.waldschmidtGroupTranslate_mem_multiWeightFiltration`,
@@ -64,19 +66,11 @@ here. Under the hypotheses of Waldschmidt's rank argument, the file
 `TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Obstruction` shows that no proper
 connected subgroup of `W × 𝔾ₘ` satisfies this inequality.
 
-## Main definitions
-
-* `TauCeti.waldschmidtMultidegree`: the normalized multidegree `𝓗(U × μ_N; T)`.
-
 ## Main results
 
-* `TauCeti.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the Hilbert–Samuel
-  polynomial of a finite intersection of coset ideals, with repetitions.
 * `TauCeti.add_one_mul_ncard_mul_pow_mul_le_factorial_mul_coeff_multiWeightHilbertPolynomial`,
   `TauCeti.ncard_mul_pow_mul_le_factorial_mul_coeff_multiWeightHilbertPolynomial`: Wüstholz's lower
   bound at the stabilizer of `p`.
-* `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the normalized
-  leading coefficient `𝓗(G; T)` of the Hilbert–Samuel polynomial of the zero ideal.
 * Philippon's upper bound for the differential-translation ideals:
   `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le`.
 * `TauCeti.add_one_mul_ncard_mul_waldschmidtMultidegree_le`,
@@ -94,132 +88,14 @@ connected subgroup of `W × 𝔾ₘ` satisfies this inequality.
 public section
 
 open MvPolynomial Module Set
+open Submodule
 open scoped Pointwise
 
-namespace TauCeti
+namespace Submodule
 
-variable {n : ℕ}
+open TauCeti
 
-section Filtration
-
-variable {K : Type*} [CommRing K]
-
-/-- Translation by a point `(u, a)` of the additive group times the torus does not raise the
-bidegree. -/
-theorem waldschmidtGroupTranslate_mem_multiWeightFiltration (u : Fin (n + 1) → K) (a : K)
-    {T : Fin 2 → ℕ} {F : MvPolynomial (Option (Fin (n + 1))) K}
-    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T) :
-    waldschmidtGroupTranslate u a F ∈
-      MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
-  rw [aeval_unique (waldschmidtGroupTranslate u a)]
-  refine MvPolynomial.aeval_mem_multiWeightFiltration (fun i ↦ ?_) hF
-  cases i with
-  | none =>
-    rw [Function.comp_apply, waldschmidtGroupTranslate_X_none, ← smul_eq_C_mul]
-    exact Submodule.smul_mem _ a (MvPolynomial.X_mem_multiWeightFiltration none)
-  | some j =>
-    rw [Function.comp_apply, waldschmidtGroupTranslate_X_some]
-    exact add_mem (MvPolynomial.X_mem_multiWeightFiltration (some j))
-      (MvPolynomial.C_mem_multiWeightFiltration _ _)
-
-/-- The invariant derivation `D = ∂/∂z₀ + Y ∂/∂Y` does not raise the bidegree. -/
-theorem waldschmidtDerivation_mem_multiWeightFiltration {T : Fin 2 → ℕ}
-    {F : MvPolynomial (Option (Fin (n + 1))) K}
-    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T) :
-    waldschmidtDerivation F ∈
-      MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
-  rw [waldschmidtDerivation_apply]
-  exact add_mem (MvPolynomial.pderiv_mem_multiWeightFiltration _ hF)
-    (MvPolynomial.X_mul_pderiv_mem_multiWeightFiltration _ hF)
-
-/-- If `F` has bidegree at most `T`, the differential-translation ideal `I(A, N)` is generated by a
-space of polynomials of bidegree at most `T`. -/
-theorem exists_le_multiWeightFiltration_waldschmidtDifferentialTranslateIdeal_eq_span
-    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ}
-    {F : MvPolynomial (Option (Fin (n + 1))) K}
-    (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T)
-    (A : Set (Fin (n + 1) → ℤ)) (N : ℕ) :
-    ∃ V : Submodule K (MvPolynomial (Option (Fin (n + 1))) K),
-      V ≤ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T ∧
-        waldschmidtDifferentialTranslateIdeal α b F A N = Ideal.span (V : Set _) := by
-  set gens := {Q | ∃ s ∈ A, ∃ k ≤ N, Q = waldschmidtTranslate α b s (waldschmidtDerivation^[k] F)}
-  refine ⟨Submodule.span K gens, Submodule.span_le.mpr ?_, ?_⟩
-  · rintro _ ⟨s, -, k, -, rfl⟩
-    have hk : waldschmidtDerivation^[k] F ∈
-        MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T := by
-      induction k with
-      | zero => exact hF
-      | succ k ih =>
-        rw [Function.iterate_succ_apply']
-        exact waldschmidtDerivation_mem_multiWeightFiltration ih
-    rw [waldschmidtTranslate_eq_waldschmidtGroupTranslate]
-    exact waldschmidtGroupTranslate_mem_multiWeightFiltration _ _ hk
-  · rw [Ideal.span, Submodule.span_span_of_tower]
-    refine le_antisymm ((waldschmidtDifferentialTranslateIdeal_le_iff α b F A N _).mpr
-      fun s hs k hk ↦ Submodule.subset_span ⟨s, hs, k, hk, rfl⟩) (Submodule.span_le.mpr ?_)
-    rintro _ ⟨s, hs, k, hk, rfl⟩
-    exact waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs hk
-
-end Filtration
-
-section Coset
-
-variable {K : Type*} [Field K]
-
-/-- **The Hilbert–Samuel polynomial of a finite union of cosets.** For a finite family of coset
-ideals `J(u i, a i)` of `U × μ_N`, not necessarily distinct, and a bidegree `T` with positive
-entries, the coefficient of `t^e` in the Hilbert–Samuel polynomial of their intersection along
-`t • T`, where `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, is `c T₀^(dim U) T₁ / (dim U)!`
-if `N = 0` and `c T₀^(dim U) N / (dim U)!` otherwise, where `c` is the number of distinct coset
-ideals in the family. -/
-theorem coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal {ι : Type*} [Finite ι]
-    (U : Submodule K (Fin (n + 1) → K)) (N : ℕ) (u : ι → Fin (n + 1) → K) (a : ι → K)
-    {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0) :
-    (MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
-        (⨅ i, U.waldschmidtCosetIdeal N (u i) (a i)) T).coeff
-        (finrank K U + if N = 0 then 1 else 0) =
-      (range fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)).ncard * T 0 ^ finrank K U *
-        (if N = 0 then T 1 else N) / (finrank K U).factorial := by
-  classical
-  set J := fun i ↦ U.waldschmidtCosetIdeal N (u i) (a i)
-  rcases isEmpty_or_nonempty ι with hι | hι
-  · simp [J, range_eq_empty]
-  -- index the intersection by the distinct ideals of the family
-  set S := range J
-  have : Fintype S := (finite_range J).fintype
-  have : Nonempty S := (range_nonempty J).to_subtype
-  choose rep hrep using fun y : S ↦ y.property
-  have hinf : ⨅ i, J i = ⨅ y : S, U.waldschmidtCosetIdeal N ((u ∘ rep) y) ((a ∘ rep) y) := by
-    -- by definition of `J`, the ideal indexed by `y` on the right is `J (rep y)`
-    change ⨅ i, J i = ⨅ y : S, J (rep y)
-    simp_rw [hrep]
-    rw [← sInf_range, sInf_eq_iInf']
-  have hJ : Pairwise fun y y' : S ↦ U.waldschmidtCosetIdeal N ((u ∘ rep) y) ((a ∘ rep) y) ≠
-      U.waldschmidtCosetIdeal N ((u ∘ rep) y') ((a ∘ rep) y') := fun y y' hyy' h ↦ hyy' <|
-    Subtype.ext ((hrep y).symm.trans (h.trans (hrep y')))
-  rw [hinf, ← natDegree_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal (u := u ∘ rep)
-    (a := a ∘ rep) hT, Polynomial.coeff_natDegree]
-  rw [leadingCoeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal (u := u ∘ rep)
-    (a := a ∘ rep) hJ hT, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
-
-/-- The normalized multidegree `𝓗(U × μ_N; T)` of the algebraic subgroup `U × μ_N` of the
-additive group times the torus for the bidegree `T`: `(dim U + 1) T₀^(dim U) T₁` if `N = 0`, when
-the subgroup is `U × 𝔾ₘ`, and `T₀^(dim U) N` otherwise. For `U = Kⁿ⁺¹` and `N = 0` this is
-`𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. -/
-noncomputable def waldschmidtMultidegree (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
-    (T : Fin 2 → ℕ) : ℕ :=
-  if N = 0 then (finrank K U + 1) * T 0 ^ finrank K U * T 1 else T 0 ^ finrank K U * N
-
-/-- The normalized multidegree of `U × 𝔾ₘ` is `(dim U + 1) T₀^(dim U) T₁`. -/
-@[simp]
-theorem waldschmidtMultidegree_zero (U : Submodule K (Fin (n + 1) → K)) (T : Fin 2 → ℕ) :
-    waldschmidtMultidegree U 0 T = (finrank K U + 1) * T 0 ^ finrank K U * T 1 :=
-  ite_eq_left rfl
-
-/-- The normalized multidegree of `U × μ_N`, `N ≥ 1`, is `T₀^(dim U) N`. -/
-theorem waldschmidtMultidegree_of_ne_zero (U : Submodule K (Fin (n + 1) → K)) {N : ℕ}
-    (hN : N ≠ 0) (T : Fin 2 → ℕ) : waldschmidtMultidegree U N T = T 0 ^ finrank K U * N :=
-  ite_eq_right hN
+variable {n : ℕ} {K : Type*} [Field K]
 
 /-- `e!` times the coefficient of `t^e` in the Hilbert–Samuel polynomial of a finite union of `c`
 cosets of `U × μ_N` is `c 𝓗(U × μ_N; T)`, where `e = dim U + 1` if `N = 0` and `e = dim U`
@@ -238,42 +114,39 @@ private theorem factorial_mul_div_eq_ncard_mul_waldschmidtMultidegree
     push_cast
     field_simp
 
-/-- The Hilbert–Samuel polynomial of the zero ideal of `K[z₀, …, zₙ, Y]` along `t • T` has
-normalized leading coefficient `𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. -/
-theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot {T : Fin 2 → ℕ}
-    (hT : ∀ k, T k ≠ 0) :
-    ((n + 2).factorial : ℚ) * (MvPolynomial.multiWeightHilbertPolynomial
-        (waldschmidtWeight (Fin (n + 1))) (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K))
-        T).coeff (n + 2) = (n + 2) * T 0 ^ (n + 1) * T 1 := by
-  have hbot : (⊥ : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) =
-      ⨅ _ : Unit, (⊤ : Submodule K (Fin (n + 1) → K)).waldschmidtCosetIdeal 0 0 1 := by
-    rw [ciInf_const, eq_comm, eq_bot_iff, Submodule.waldschmidtCosetIdeal_le_iff]
-    refine ⟨fun L hL ↦ ?_, by simp⟩
-    rw [Submodule.dualAnnihilator_top, Submodule.mem_bot] at hL
-    subst hL
-    simp [AffineMap.toMvPolynomial_eq_sum]
-  have h := coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
-    (⊤ : Submodule K (Fin (n + 1) → K)) 0 (fun _ : Unit ↦ 0) (fun _ ↦ 1) hT
-  have h' := factorial_mul_div_eq_ncard_mul_waldschmidtMultidegree
-    (⊤ : Submodule K (Fin (n + 1) → K)) 0 T 1
-  simp only [finrank_top, Module.finrank_fin_fun, ↓reduceIte, range_const, ncard_singleton,
-    Nat.cast_one] at h h'
-  rw [hbot, h, h', waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
-  push_cast
-  ring
+/-- Compare the normalized multidegree with a bound on the Hilbert–Samuel coefficient. -/
+private theorem mul_waldschmidtMultidegree_le (U : Submodule K (Fin (n + 1) → K))
+    (N : ℕ) (T : Fin 2 → ℕ) (c B : ℕ) (f : Polynomial ℚ)
+    (hlow : (c * T 0 ^ finrank K U * (if N = 0 then T 1 else N) : ℚ) ≤
+      (finrank K U).factorial * f.coeff (finrank K U + if N = 0 then 1 else 0))
+    (hup : ((finrank K U + if N = 0 then 1 else 0).factorial : ℚ) *
+      f.coeff (finrank K U + if N = 0 then 1 else 0) ≤ B) :
+    c * U.waldschmidtMultidegree N T ≤ B := by
+  have h₀ : (c * T 0 ^ finrank K U * (if N = 0 then T 1 else N) : ℚ) /
+      (finrank K U).factorial ≤ f.coeff (finrank K U + if N = 0 then 1 else 0) := by
+    rw [div_le_iff₀ (by positivity)]
+    exact hlow.trans_eq (mul_comm _ _)
+  have h₁ := mul_le_mul_of_nonneg_left h₀
+    (Nat.cast_nonneg (α := ℚ) (finrank K U + if N = 0 then 1 else 0).factorial)
+  rw [factorial_mul_div_eq_ncard_mul_waldschmidtMultidegree] at h₁
+  exact_mod_cast h₁.trans hup
 
-end Coset
+end Submodule
+
+namespace TauCeti
+
+variable {n : ℕ}
 
 section Philippon
 
 variable {K : Type*} [Field K] [Infinite K]
 
 /-- **Philippon's upper bound for the differential-translation ideals** (W00, Theorem 8.4). If `F`
-has bidegree at most `T`, where `T` has positive entries, and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then the
-Hilbert–Samuel polynomial `f` of `I(A, N)` along the ray `t • T` has degree at most `r` and
-satisfies `r! f_r ≤ 𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. -/
+has bidegree at most `T` and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then the Hilbert–Samuel polynomial `f`
+of `I(A, N)` along the ray `t • T` has degree at most `r` and satisfies
+`r! f_r ≤ 𝓗(G; T) = (n + 2) T₀^(n+1) T₁`. -/
 theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le
-    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0)
+    (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ}
     {F : MvPolynomial (Option (Fin (n + 1))) K}
     (hF : F ∈ MvPolynomial.multiWeightFiltration K (waldschmidtWeight (Fin (n + 1))) T)
     (A : Set (Fin (n + 1) → ℤ)) (N : ℕ) {r : ℕ}
@@ -296,7 +169,7 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferential
     waldschmidtWeight_le_one exists_forall_ne_waldschmidtWeight_eq_zero
     exists_waldschmidtWeight_ne_zero V hV' hr
   rwa [Nat.card_eq_fintype_card, Fintype.card_option, Fintype.card_fin, Nat.cast_one, one_pow,
-    one_mul, factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot hT] at h
+    one_mul, factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot] at h
 
 end Philippon
 
@@ -316,9 +189,9 @@ private theorem ncard_range_waldschmidtCosetIdeal (α : Fin (n + 1) → Kˣ) (b 
   have h := encard_image_eq_encard_image_of_eq_iff (I := A)
     (f := fun s ↦ U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s) (↑(∏ j, α j ^ s j) * a))
     (g := fun s ↦ (U.mkQ (waldschmidtPoint b s), (∏ j, α j ^ s j) ^ N)) fun s _ t _ ↦ by
-      rw [Submodule.waldschmidtCosetIdeal_eq_iff, add_sub_add_left_eq_sub, mul_pow, mul_pow,
-        mul_left_inj' (pow_ne_zero N ha), Prod.ext_iff, Submodule.mkQ_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.eq, Units.ext_iff, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
+      rw [Submodule.waldschmidtCosetIdeal_eq_iff, Prod.ext_iff]
+      simp only [add_sub_add_left_eq_sub, mul_pow, mul_left_inj' (pow_ne_zero N ha),
+        Submodule.mkQ_apply, Submodule.Quotient.eq, Units.ext_iff, Units.val_pow_eq_pow_val]
   rw [ncard_def, ncard_def, ← h, image_eq_range]
 
 variable (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) (F : MvPolynomial (Option (Fin (n + 1))) K)
@@ -429,24 +302,12 @@ theorem add_one_mul_ncard_mul_waldschmidtMultidegree_le
       (n + 2) * T 0 ^ (n + 1) * T 1 := by
   obtain ⟨hdeg, hup⟩ :=
     factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le α b
-      hT hF (r • A) (r * S₀) hdim
+      hF (r • A) (r * S₀) hdim
   have hlow := add_one_mul_ncard_mul_pow_mul_le_factorial_mul_coeff_multiWeightHilbertPolynomial
     α b F r S₀ p hA hx ha hD hnext hT hdeg
-  set U := p.waldschmidtStabilizerDirections
-  set N := Nat.card p.waldschmidtTorusStabilizer
-  set c := (S₀ + 1) * ((fun s ↦ (U.mkQ (waldschmidtPoint b s), (∏ j, α j ^ s j) ^ N)) '' A).ncard
-  set f := MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
-    (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)) T
-  set e := finrank K U + if N = 0 then 1 else 0
-  have hf : (0 : ℚ) < (finrank K U).factorial := by positivity
-  have h₀ : (c * T 0 ^ finrank K U * (if N = 0 then T 1 else N) : ℚ) / (finrank K U).factorial ≤
-      f.coeff e := by
-    rw [div_le_iff₀ hf]
-    push_cast [c] at hlow ⊢
-    linear_combination hlow
-  have h₁ := mul_le_mul_of_nonneg_left h₀ (Nat.cast_nonneg (α := ℚ) e.factorial)
-  rw [factorial_mul_div_eq_ncard_mul_waldschmidtMultidegree] at h₁
-  exact_mod_cast h₁.trans hup
+  apply mul_waldschmidtMultidegree_le _ _ _ _ _ _ ?_ (by exact_mod_cast hup)
+  push_cast at hlow ⊢
+  linear_combination hlow
 
 /-- **Philippon's inequality for the stabilizer, general case** (W00, Theorem 8.1, for the
 subgroup `G* = U × μ_N` with `ℓ = 0`). Let `F` have bidegree at most `T`, where `T` has positive
@@ -470,22 +331,10 @@ theorem ncard_mul_waldschmidtMultidegree_le
       (n + 2) * T 0 ^ (n + 1) * T 1 := by
   obtain ⟨hdeg, hup⟩ :=
     factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le α b
-      hT hF (r • A) (r * S₀) hdim
+      hF (r • A) (r * S₀) hdim
   have hlow := ncard_mul_pow_mul_le_factorial_mul_coeff_multiWeightHilbertPolynomial
     α b F r S₀ p hA hx ha hnext hT hdeg
-  set U := p.waldschmidtStabilizerDirections
-  set N := Nat.card p.waldschmidtTorusStabilizer
-  set c := ((fun s ↦ (U.mkQ (waldschmidtPoint b s), (∏ j, α j ^ s j) ^ N)) '' A).ncard
-  set f := MvPolynomial.multiWeightHilbertPolynomial (waldschmidtWeight (Fin (n + 1)))
-    (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)) T
-  set e := finrank K U + if N = 0 then 1 else 0
-  have h₀ : (c * T 0 ^ finrank K U * (if N = 0 then T 1 else N) : ℚ) / (finrank K U).factorial ≤
-      f.coeff e := by
-    rw [div_le_iff₀ (by positivity)]
-    linear_combination hlow
-  have h₁ := mul_le_mul_of_nonneg_left h₀ (Nat.cast_nonneg (α := ℚ) e.factorial)
-  rw [factorial_mul_div_eq_ncard_mul_waldschmidtMultidegree] at h₁
-  exact_mod_cast h₁.trans hup
+  exact mul_waldschmidtMultidegree_le _ _ _ _ _ _ hlow (by exact_mod_cast hup)
 
 end Stabilizer
 

@@ -165,12 +165,9 @@ theorem X_mul_pderiv_mem_multiWeightFiltration (i : σ) {D : κ → ℕ} {p : Mv
   classical
   rw [p.as_sum, map_sum, Finset.mul_sum]
   refine Submodule.sum_mem _ fun v hv ↦ ?_
-  rw [pderiv_monomial, X, monomial_mul_monomial, monomial_mem_multiWeightFiltration_iff]
-  rcases eq_or_ne (v i) 0 with h | h
-  · exact Or.inr (by simp [h])
-  · refine Or.inl fun k ↦ ?_
-    rw [add_tsub_cancel_of_le (Finsupp.single_le_iff.mpr (Nat.one_le_iff_ne_zero.mpr h))]
-    exact mem_multiWeightFiltration_iff.mp hp v hv k
+  rw [_root_.MvPolynomial.X_mul_pderiv_monomial]
+  exact nsmul_mem (monomial_mem_multiWeightFiltration_iff.mpr
+    (Or.inl (mem_multiWeightFiltration_iff.mp hp v hv))) _
 
 /-- If every variable has a positive weight for some `k`, the polynomials of multidegree at most
 `D` in finitely many variables form a finite module: only finitely many monomials have
