@@ -8,7 +8,11 @@ module
 public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.ODE.Adaptive.Reliability
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
+import TauCeti.Analysis.ODE.Regularity
+import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Asymptotic exactness of embedded error indicators
@@ -29,7 +33,7 @@ exact wherever `v ≠ 0` (`TauCeti.heunEulerPair_asymptotically_exact`).
 The conclusion concerns the limit of small steps and the lower output. A single step gives no such
 guarantee: for `y' = t (1 - t)`, `y 0 = 0` and the step size `1` the indicator is `0`, and the error
 is `1 / 6`. Where `v = 0`, the quotient need not tend to `1`: for the same equation at `t = 1 / 2`
-it is `3 / 2` for every step size. Both are proved in
+it is `3 / 2` for every nonzero step size. Both are proved in
 `TauCeti.Examples.Analysis.ODE.Adaptive.AsymptoticExactness`.
 
 ## References
@@ -76,31 +80,6 @@ section HeunEuler
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E → E} {y : ℝ → E}
   {t b : ℝ} {v : E}
 
-private theorem tendsto_const_add_nhdsGT_zero (htb : t < b) :
-    Tendsto (fun h ↦ t + h) (𝓝[>] 0) (𝓝[Icc t b] t) := by
-  refine tendsto_nhdsWithin_iff.2
-    ⟨(Continuous.tendsto' (by fun_prop) 0 t (add_zero t)).mono_left nhdsWithin_le_nhds, ?_⟩
-  filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 htb)] with h hh
-  exact ⟨by linarith [hh.1], by linarith [hh.2]⟩
-
-/-- The first order expansion of the derivative of a solution. -/
-private theorem isLittleO_field (htb : t < b)
-    (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t) :
-    (fun h ↦ f (t + h) (y (t + h)) - f t (y t) - h • v) =o[𝓝[>] 0] fun h : ℝ ↦ h := by
-  simpa [Function.comp_def] using
-    (hasDerivWithinAt_iff_isLittleO.1 hv).comp_tendsto (tendsto_const_add_nhdsGT_zero htb)
-
-/-- The second order Taylor expansion of a solution whose derivative is differentiable at `t`. -/
-private theorem isLittleO_solution (htb : t < b) (hy : IsIntegralCurveOn y f (Icc t b))
-    (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t) :
-    (fun h ↦ y (t + h) - (y t + h • f t (y t)) - (h ^ 2 / 2) • v)
-      =o[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
-  refine (((convex_Icc t b).isLittleO_sub_taylor_two (left_mem_Icc.2 htb.le) hy hv).comp_tendsto
-    (tendsto_const_add_nhdsGT_zero htb)).congr (fun h ↦ ?_) fun h ↦ ?_
-  · simp only [Function.comp_apply, add_sub_cancel_left]
-    module
-  · simp
-
 /-- **The leading error of Euler's step.** Let `y` solve `y' = f(t, y)` on `[t, b]`, and let `y'`
 have the derivative `v` at `t` within `[t, b]`. Then the local error of the lower output of the
 Heun–Euler pair, divided by the square of the step size, tends to `v / 2`. -/
@@ -109,7 +88,8 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_lowOutput (htb : t < b)
     (hv : HasDerivWithinAt (fun r ↦ f r (y r)) v (Icc t b) t) :
     Tendsto (fun h : ℝ ↦ (h ^ 2)⁻¹ • (y (t + h) - heunEulerPair.lowOutput f t (y t) h)) (𝓝[>] 0)
       (𝓝 ((2 : ℝ)⁻¹ • v)) := by
-  have h := (isLittleO_solution htb hy hv).tendsto_inv_smul_nhds_zero.add_const ((2 : ℝ)⁻¹ • v)
+  have h := (hy.isLittleO_const_add_sub_taylor_two htb hv).tendsto_inv_smul_nhds_zero.add_const
+    ((2 : ℝ)⁻¹ • v)
   rw [zero_add] at h
   refine h.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with h (hh : 0 < h)
@@ -126,35 +106,30 @@ theorem tendsto_inv_sq_smul_sub_heunEulerPair_highOutput {L : ℝ≥0} {s : Set 
     (hs : s ∈ 𝓝 (y t)) (hf : ∀ᶠ r in 𝓝[>] t, LipschitzOnWith L (f r) s) :
     Tendsto (fun h : ℝ ↦ (h ^ 2)⁻¹ • (y (t + h) - heunEulerPair.highOutput f t (y t) h)) (𝓝[>] 0)
       (𝓝 0) := by
-  have hsol := isLittleO_solution htb hy hv
+  have hsol := hy.isLittleO_const_add_sub_taylor_two htb hv
   have hid : Tendsto (fun h : ℝ ↦ h) (𝓝[>] 0) (𝓝 0) := nhdsWithin_le_nhds
   -- Euler's predictor differs from the solution by `O(h ^ 2)`, so the field there by `O(h ^ 2)`.
   have hpred : (fun h ↦ y (t + h) - (y t + h • f t (y t))) =O[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
     have hv2 : (fun h : ℝ ↦ (h ^ 2 / 2) • v) =O[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 :=
-      IsBigO.of_bound (‖v‖ / 2) (.of_forall fun h ↦ by
-        rw [norm_smul, norm_div, Real.norm_two]
-        exact le_of_eq (by ring))
+      (isBigO_smul_const_self (fun h : ℝ ↦ h ^ 2) ((2 : ℝ)⁻¹ • v) (norm_smul_le · _)).congr_left
+        fun h ↦ by rw [smul_smul, div_eq_mul_inv]
     simpa using hsol.isBigO.add hv2
   have hfield : (fun h ↦ f (t + h) (y (t + h)) - f (t + h) (y t + h • f t (y t)))
       =O[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
     refine IsBigO.trans (IsBigO.of_bound L ?_) hpred
-    have hshift : Tendsto (fun h ↦ t + h) (𝓝[>] 0) (𝓝[>] t) :=
-      tendsto_nhdsWithin_iff.2 ⟨(Continuous.tendsto' (by fun_prop) 0 t (add_zero t)).mono_left
-        nhdsWithin_le_nhds, eventually_nhdsWithin_of_forall fun h (hh : 0 < h) ↦
-          lt_add_of_pos_right t hh⟩
     have hsol' : Tendsto (fun h ↦ y (t + h)) (𝓝[>] 0) (𝓝 (y t)) :=
       (hy t (left_mem_Icc.2 htb.le)).continuousWithinAt.tendsto.comp
-        (tendsto_const_add_nhdsGT_zero htb)
+        (tendsto_const_add_nhdsGT_nhdsWithin_Icc htb)
     have hpred' : Tendsto (fun h : ℝ ↦ y t + h • f t (y t)) (𝓝[>] 0) (𝓝 (y t)) :=
       (Continuous.tendsto' (by fun_prop) 0 (y t) (by simp)).mono_left nhdsWithin_le_nhds
-    filter_upwards [hshift.eventually hf, hsol'.eventually_mem hs, hpred'.eventually_mem hs]
-      with h hL h₁ h₂
+    filter_upwards [(tendsto_const_add_nhdsGT_zero t).eventually hf, hsol'.eventually_mem hs,
+      hpred'.eventually_mem hs] with h hL h₁ h₂
     exact hL.norm_sub_le h₁ h₂
   have hhalf : (fun h : ℝ ↦ h / 2) =O[𝓝[>] 0] fun h : ℝ ↦ h := by
     simpa only [div_eq_inv_mul] using isBigO_const_mul_self (2 : ℝ)⁻¹ (fun h : ℝ ↦ h) (𝓝[>] 0)
   have h₁ : (fun h ↦ (h / 2) • (f (t + h) (y (t + h)) - f t (y t) - h • v))
       =o[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
-    simpa only [smul_eq_mul, ← sq] using hhalf.smul_isLittleO (isLittleO_field htb hv)
+    simpa only [smul_eq_mul, ← sq] using hhalf.smul_isLittleO (hv.isLittleO_const_add_sub htb)
   have h₂ : (fun h ↦ (h / 2) • (f (t + h) (y (t + h)) - f (t + h) (y t + h • f t (y t))))
       =o[𝓝[>] 0] fun h : ℝ ↦ h ^ 2 := by
     have := ((isLittleO_one_iff ℝ).2 hid)

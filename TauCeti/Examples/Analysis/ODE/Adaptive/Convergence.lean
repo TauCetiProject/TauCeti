@@ -134,7 +134,8 @@ theorem norm_sub_controlledRun_value (tol : ℝ) {n : ℕ} (hn : n ≠ 0) :
   norm_num
 
 /-- The solution of `y' = t (1 - t)`, `y 0 = 0`, whose value at `1` is `1 / 2 - 1 / 3`. -/
-example (t : ℝ) : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 - t ^ 3 / 3) (t * (1 - t)) t := by
+theorem isIntegralCurve_mul_one_sub :
+    IsIntegralCurve (fun t : ℝ ↦ t ^ 2 / 2 - t ^ 3 / 3) fun t _ ↦ t * (1 - t) := fun t ↦ by
   convert ((hasDerivAt_pow 2 t).div_const 2).sub ((hasDerivAt_pow 3 t).div_const 3) using 1
   norm_num
   ring

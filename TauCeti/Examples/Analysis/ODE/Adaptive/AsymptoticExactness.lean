@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Adaptive.AsymptoticExactness
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.Calculus.Deriv.Pow
+import TauCeti.Examples.Analysis.ODE.Adaptive.Convergence
 
 /-!
 # Examples: when the embedded error indicator fails
@@ -24,8 +22,6 @@ The equation is `y' = t (1 - t)`, with the solution `y = t² / 2 - t³ / 3` that
 
 public section
 
-open Set
-
 namespace TauCeti.Examples.AsymptoticExactness
 
 /-- The field `t (1 - t)`, which does not depend on the state. -/
@@ -34,14 +30,20 @@ def field (t _u : ℝ) : ℝ := t * (1 - t)
 /-- The solution of `y' = t (1 - t)` with `y 0 = 0`. -/
 noncomputable def solution (t : ℝ) : ℝ := t ^ 2 / 2 - t ^ 3 / 3
 
+/-- The value of the field. -/
+theorem field_def (t u : ℝ) : field t u = t * (1 - t) := (rfl)
+
+/-- The value of the solution. -/
+theorem solution_def (t : ℝ) : solution t = t ^ 2 / 2 - t ^ 3 / 3 := (rfl)
+
+/-- The solution starts at `0`. -/
+@[simp]
+theorem solution_zero : solution 0 = 0 := by simp [solution_def]
+
 /-- `TauCeti.Examples.AsymptoticExactness.solution` solves `y' = t (1 - t)`. -/
-theorem isIntegralCurveOn_solution (s : Set ℝ) : IsIntegralCurveOn solution field s := fun t _ ↦ by
-  have h : HasDerivAt solution (2 * t ^ 1 / 2 - 3 * t ^ 2 / 3) t :=
-    HasDerivAt.sub (HasDerivAt.div_const (by simpa using hasDerivAt_pow 2 t) 2)
-      (HasDerivAt.div_const (by simpa using hasDerivAt_pow 3 t) 3)
-  refine (h.congr_deriv ?_).hasDerivWithinAt
-  simp only [field]
-  ring
+theorem isIntegralCurveOn_solution (s : Set ℝ) : IsIntegralCurveOn solution field s := by
+  unfold solution field
+  exact AdaptiveConvergence.isIntegralCurve_mul_one_sub.isIntegralCurveOn s
 
 /-- **An indicator of `0` with a wrong result.** One Heun–Euler step of size `1` from `t = 0` has
 the outputs `0` and `0` and the indicator `0`, while the exact value is `1 / 6`. -/
