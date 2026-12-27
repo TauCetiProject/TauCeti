@@ -78,12 +78,9 @@ theorem two_mul_log_div_sqrt_le_avezEntropy_freeWalkStep :
 /-- **The simple random walk on a free group of rank at least two has positive Avez entropy.** -/
 theorem avezEntropy_freeWalkStep_pos [Nontrivial α] : 0 < (freeWalkStep α).avezEntropy := by
   refine lt_of_lt_of_le ?_ two_mul_log_div_sqrt_le_avezEntropy_freeWalkStep
-  -- `√(2k - 1) < k` for `k ≥ 2`, as `k² - (2k - 1) = (k - 1)² > 0`
   have hk : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.one_lt_card
-  have hlog : 0 < Real.log (Fintype.card α / √(2 * Fintype.card α - 1)) := by
-    refine Real.log_pos ((one_lt_div (Real.sqrt_pos.2 (by linarith))).2 ?_)
-    rw [Real.sqrt_lt' (by linarith)]
-    nlinarith
+  have hlog : 0 < Real.log (Fintype.card α / √(2 * Fintype.card α - 1)) :=
+    Real.log_pos ((one_lt_div (Real.sqrt_pos.2 (by linarith))).2 sqrt_two_mul_card_sub_one_lt_card)
   exact ENNReal.ofReal_pos.2 (by positivity)
 
 end TauCeti
