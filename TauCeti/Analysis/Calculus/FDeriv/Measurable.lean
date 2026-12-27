@@ -115,14 +115,13 @@ open Filter Set in
 open scoped Topology in
 /-- A derivative in the parameter at `x` is almost everywhere strongly measurable on
 `(x, ∞)` if, for parameters `s ≠ x` arbitrarily close to `x`, the slice `f s` is almost
-everywhere strongly measurable on `(s, ∞)`. Nothing is assumed on the other slices.
-The proof extends each slice by zero. For fixed `v > x` this leaves a whole neighbourhood of `x`
-unchanged. -/
+everywhere strongly measurable on `(s, ∞)`. Nothing is assumed on the other slices. -/
 theorem aestronglyMeasurable_of_hasDerivAt_Ioi {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {μ : Measure ℝ} {x : ℝ} {f : ℝ → ℝ → E} {g : ℝ → E}
     (hm : ∃ᶠ s in 𝓝[≠] x, AEStronglyMeasurable (f s) (μ.restrict (Ioi s)))
     (hd : ∀ᵐ v ∂μ.restrict (Ioi x), HasDerivAt (fun y ↦ f y v) (g v) x) :
     AEStronglyMeasurable g (μ.restrict (Ioi x)) := by
+  -- Extend each slice by zero. For fixed `v > x` this changes no slice with parameter near `x`.
   let G := fun s ↦ (Ioi s).indicator (f s)
   have hG : ∃ᶠ s in 𝓝[≠] x, AEStronglyMeasurable (G s) (μ.restrict (Ioi x)) := hm.mono fun s hs ↦
     ((aestronglyMeasurable_indicator_iff measurableSet_Ioi).2 hs).restrict
