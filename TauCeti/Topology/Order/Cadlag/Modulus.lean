@@ -72,7 +72,9 @@ the Skorokhod space of càdlàg paths.
   is followed by a long gap or preceded by a long interval on which the function hardly moves.
 * `TauCeti.isCadlag_of_forall_cadlagModulus_zero_eq_zero` and
   `TauCeti.isCadlag_iff_forall_tendsto_cadlagModulus`: conversely, when `E` is complete, a function
-  whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg.
+  whose modulus tends to `0` (or merely vanishes at `δ = 0`) for every `T > 0` is càdlàg. Together
+  with `IsCadlag.cadlagModulus_zero_eq_zero` this gives
+  `TauCeti.isCadlag_iff_forall_cadlagModulus_zero_eq_zero`.
 
 ## References
 
@@ -543,6 +545,12 @@ theorem isCadlag_iff_forall_tendsto_cadlagModulus [CompleteSpace E] :
     fun h ↦ isCadlag_of_forall_cadlagModulus_zero_eq_zero fun T hT ↦ ?_⟩
   exact nonpos_iff_eq_zero.1 <| ge_of_tendsto (h T hT) <|
     Eventually.of_forall fun δ ↦ monotone_cadlagModulus f T zero_le
+
+/-- **Càdlàg functions are characterised by their modulus at the gap `0`.** For complete `E`, a
+function `f : ℝ≥0 → E` is càdlàg iff `w'(f, 0, T) = 0` for every `T > 0`. -/
+theorem isCadlag_iff_forall_cadlagModulus_zero_eq_zero [CompleteSpace E] :
+    IsCadlag f ↔ ∀ T, 0 < T → cadlagModulus f 0 T = 0 :=
+  ⟨fun hf _ hT ↦ hf.cadlagModulus_zero_eq_zero hT, isCadlag_of_forall_cadlagModulus_zero_eq_zero⟩
 
 end PseudoEMetric
 

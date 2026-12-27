@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Topology.Order.Cadlag.Modulus
 import Mathlib.Order.Interval.Set.Union
+import TauCeti.Examples.Probability.Process.SkorokhodSpace.Compact
 import TauCeti.Probability.Process.SkorokhodSpace.Convergence
 import TauCeti.Topology.Order.Cadlag
 
@@ -65,24 +66,14 @@ private theorem cadlagModulus_le_one {f : ℝ≥0 → ℝ} (hf : ∀ t, f t ∈ 
 /-! ### The unit step -/
 
 /-- **The modulus of the unit step.** For the horizon `2`, the modulus of `1_{[1, ∞)}` is `0` at
-gaps `δ < 1`, where the partition `0, 1, 3` separates the two values, and `1` at gaps `δ ≥ 1`, where
-the interval of a partition that starts at `0` reaches the jump. -/
+gaps `δ < 1`, where a partition with a cut at `1` separates the two values, and `1` at gaps `δ ≥ 1`,
+where the interval of a partition that starts at `0` reaches the jump. -/
 theorem cadlagModulus_unitStep (δ : ℝ≥0) :
     cadlagModulus (finStepPath ![1] ![(0 : ℝ), 1]) δ 2 = if δ < 1 then 0 else 1 := by
   rw [coe_finStepPath_one]
   split_ifs with hδ
-  · refine nonpos_iff_eq_zero.1 ((cadlagModulus_le (n := 2)
-      (p := fun k ↦ if k = 0 then 0 else if k = 1 then 1 else 3) (by simp) (fun i hi ↦ ?_)
-      (by norm_num) (by norm_num)).trans
-      (iSup₂_le fun i hi ↦ ediam_image_le_iff.2 fun s hs r hr ↦ ?_))
-    · interval_cases i
-      · simpa using hδ
-      · calc (1 : ℝ≥0) + δ < 1 + 1 := by gcongr
-          _ ≤ 3 := by norm_num
-    · interval_cases i
-      · simp_all
-      · norm_num at hs hr
-        simp [not_lt.2 hs.1, not_lt.2 hr.1]
+  · exact nonpos_iff_eq_zero.1 (SkorokhodCompact.cadlagModulus_le_of_forall_edist_le hδ two_pos
+      (fun s hs r hr ↦ by simp [hs, hr]) fun s hs r hr ↦ by simp [not_lt.2 hs, not_lt.2 hr])
   · refine le_antisymm (cadlagModulus_le_one (fun t ↦ ?_) two_pos)
       (le_cadlagModulus_of_le_edist (a := 0) (b := 1) two_pos zero_le
         (by simpa using not_lt.1 hδ) (fun s hs ↦ (not_lt_zero hs).elim) (by simp [edist_dist]))
@@ -137,8 +128,7 @@ theorem cadlagModulus_spike {h : ℝ≥0} (h0 : 0 < h) (h1 : h < 1) (δ : ℝ≥
 
 /-- **A spike of any length at gaps `δ ≥ 1`.** For every `h > 0`, the modulus of the spike
 `1_{[1, 1 + h)}` for the horizon `2` is `1` at gaps `δ ≥ 1`: the interval of a partition that starts
-at `0` reaches time `1`. For `h ≥ 1` this is the whole range of gaps `δ ≥ 1` at which the modulus is
-positive. -/
+at `0` reaches time `1`. -/
 theorem cadlagModulus_spike_of_one_le {h δ : ℝ≥0} (h0 : 0 < h) (hδ : 1 ≤ δ) :
     cadlagModulus (finStepPath ![1, 1 + h] ![(0 : ℝ), 1, 0]) δ 2 = 1 := by
   rw [coe_finStepPath_two le_self_add]
@@ -164,13 +154,14 @@ noncomputable def billingsleyModulus {E : Type*} [PseudoEMetricSpace E] (f : ℝ
     (_ : ∀ i < n - 1, p i + δ < p (i + 1)) (_ : p n = T),
     ⨆ i < n, ediam (f '' Ico (p i) (p (i + 1)))
 
-/-- With unit upward jumps at `1` and `3/2`, the partition `0, 1, 3/2` separates the values, since
-its last gap `1/2` is free. So Billingsley's modulus for the gap `3/4` and the horizon `3/2` is
-`0`. -/
-theorem billingsleyModulus_twoJumps :
-    billingsleyModulus (finStepPath ![1, 3 / 2] ![(0 : ℝ), 1, 2]) (3 / 4) (3 / 2) = 0 := by
-  rw [coe_finStepPath_two (show (1 : ℝ≥0) < 3 / 2 by norm_num).le]
-  refine nonpos_iff_eq_zero.1 <| iInf_le_of_le 2 <|
+/-- If `f` moves by at most `c` on `[0, 1)` and on `[1, 3/2)`, then the partition `0, 1, 3/2`, whose
+last gap `1/2` is free, bounds Billingsley's modulus for the gap `3/4` and the horizon `3/2` by
+`c`. -/
+private theorem billingsleyModulus_le_of_forall_edist_le {E : Type*} [PseudoEMetricSpace E]
+    {f : ℝ≥0 → E} {c : ℝ≥0∞} (h₀ : ∀ s < 1, ∀ r < 1, edist (f s) (f r) ≤ c)
+    (h₁ : ∀ s ∈ Ico 1 (3 / 2), ∀ r ∈ Ico 1 (3 / 2), edist (f s) (f r) ≤ c) :
+    billingsleyModulus f (3 / 4) (3 / 2) ≤ c := by
+  refine iInf_le_of_le 2 <|
     iInf_le_of_le (fun k ↦ if k = 0 then 0 else if k = 1 then 1 else 3 / 2) <|
     iInf_le_of_le (by simp) <| iInf_le_of_le (fun i hi ↦ ?_) <| iInf_le_of_le (fun i hi ↦ ?_) <|
     iInf_le_of_le (by simp) <| iSup₂_le fun i hi ↦ ediam_image_le_iff.2 fun s hs r hr ↦ ?_
@@ -178,30 +169,31 @@ theorem billingsleyModulus_twoJumps :
   · obtain rfl : i = 0 := by omega
     norm_num
   · interval_cases i
-    · simp_all
-    · norm_num at hs hr
-      simp [not_lt.2 hs.1, not_lt.2 hr.1, hs.2, hr.2]
+    · exact h₀ s (by simpa using hs.2) r (by simpa using hr.2)
+    · exact h₁ s (by simpa using hs) r (by simpa using hr)
+
+/-- With unit upward jumps at `1` and `3/2`, the partition `0, 1, 3/2` separates the values, since
+its last gap `1/2` is free. So Billingsley's modulus for the gap `3/4` and the horizon `3/2` is
+`0`. -/
+theorem billingsleyModulus_twoJumps :
+    billingsleyModulus (finStepPath ![1, 3 / 2] ![(0 : ℝ), 1, 2]) (3 / 4) (3 / 2) = 0 := by
+  rw [coe_finStepPath_two (show (1 : ℝ≥0) < 3 / 2 by norm_num).le]
+  exact nonpos_iff_eq_zero.1 (billingsleyModulus_le_of_forall_edist_le
+    (fun s hs r hr ↦ by simp [hs, hr]) fun s hs r hr ↦ by
+      simp [not_lt.2 hs.1, not_lt.2 hr.1, hs.2, hr.2])
 
 /-- With unit upward jumps at `1` and at `s ∈ (1, 3/2)`, Billingsley's modulus for the gap `3/4` and
-the horizon `3/2` is `1`. The cell of a partition that contains `1` must start at `1` and end by
-`s`; it is not the last cell, since `s < 3/2`, so it is longer than `3/4`, which is impossible. -/
+the horizon `3/2` is `1`: no admissible partition separates the two jumps, since the cell between
+them is not the last one and so must be longer than `3/4`. -/
 theorem billingsleyModulus_twoJumps_of_mem_Ioo {s : ℝ≥0} (hs : s ∈ Ioo 1 (3 / 2)) :
     billingsleyModulus (finStepPath ![1, s] ![(0 : ℝ), 1, 2]) (3 / 4) (3 / 2) = 1 := by
   rw [coe_finStepPath_two hs.1.le]
   set x : ℝ≥0 → ℝ := fun t ↦ if t < 1 then 0 else if t < s then 1 else 2
   refine le_antisymm ?_ ?_
-  · refine iInf_le_of_le 2 <|
-      iInf_le_of_le (fun k ↦ if k = 0 then 0 else if k = 1 then 1 else 3 / 2) <|
-      iInf_le_of_le (by simp) <| iInf_le_of_le (fun i hi ↦ ?_) <| iInf_le_of_le (fun i hi ↦ ?_) <|
-      iInf_le_of_le (by simp) <| iSup₂_le fun i hi ↦ ediam_image_le_iff.2 fun t ht r hr ↦ ?_
-    · interval_cases i <;> norm_num
-    · obtain rfl : i = 0 := by omega
-      norm_num
-    · interval_cases i
-      · simp_all [x]
-      · norm_num at ht hr
-        simp only [x, not_lt.2 ht.1, not_lt.2 hr.1, ite_false]
-        split_ifs <;> norm_num [edist_dist, Real.dist_eq]
+  · refine billingsleyModulus_le_of_forall_edist_le (fun t ht r hr ↦ by simp [x, ht, hr])
+      fun t ht r hr ↦ ?_
+    simp only [x, not_lt.2 ht.1, not_lt.2 hr.1, ite_false]
+    split_ifs <;> norm_num [edist_dist, Real.dist_eq]
   · simp only [billingsleyModulus, le_iInf_iff]
     intro n p hp0 _ hgap hpn
     by_contra hlt
