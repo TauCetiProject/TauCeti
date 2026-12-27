@@ -206,7 +206,8 @@ theorem cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom (hq : q ≠ 1)
   suffices hle : ∀ j : ℤ, ψ.cocharacter.cocharacterWeightSpace M (-j) ≤ iotaWeightPart ι q j
       (Comodule.basePointsRepresentation (H := H) M (ψ.langlandsHom χ Φ)) from
     congr_fun (((iSupIndep_iotaWeightPart.comp Int.cast_injective).le_iff_eq_of_iSup_eq_top
-      (ψ.isMonodromyGrading_differential_nilpotent M).isInternal.submodule_iSup_eq_top).1 hle) j
+      (ψ.isMonodromyGrading_comoduleDifferential_nilpotent M).isInternal.submodule_iSup_eq_top).1
+        hle) j
   intro j
   -- On the space of weight `-j`, the operator `φ(Φ)` is `χ(Φ) ^ (-j) • ψ(Φ)`.
   refine le_iotaWeightPart
@@ -234,7 +235,7 @@ theorem isMonodromyGrading_ofArthurHom (hq : q ≠ 1) (hΦ : deg Φ = Multiplica
   have := ι.charZero
   simp only [← cocharacterWeightSpace_eq_iotaWeightPart_ofArthurHom M hq hΦ h, algebraicComp_N,
     ofArthurHom_N]
-  exact ψ.isMonodromyGrading_differential_nilpotent M
+  exact ψ.isMonodromyGrading_comoduleDifferential_nilpotent M
 
 omit [IsAlgClosed E] in
 /-- Finiteness of the inertia image passes from `ρ ∘ φ` to `ρ ∘ ψ`, because `χ ^ 2 = 1` on
@@ -268,7 +269,7 @@ theorem isIotaBounded_of_isMonodromyGrading_ofArthurHom
     Representation.IsIotaBounded ι
       ((Comodule.basePointsRepresentation (H := H) M).comp ψ.weil) := by
   have := ι.charZero
-  have hgr := ψ.isMonodromyGrading_differential_nilpotent M
+  have hgr := ψ.isMonodromyGrading_comoduleDifferential_nilpotent M
   have hss := (hs.isSemisimple (w := Φ) (by simp [hΦ])).iSup_eigenspace_eq_top
   rw [algebraicComp_N, ofArthurHom_N, algebraicComp_r, ofArthurHom_φ] at h
   rw [algebraicComp_r, ofArthurHom_φ] at hss

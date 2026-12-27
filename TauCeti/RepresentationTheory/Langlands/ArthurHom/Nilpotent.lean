@@ -62,8 +62,8 @@ comes from an Arthur homomorphism that restricts to `φ`.
   and nilpotent element `e`.
 * `TauCeti.Langlands.ArthurHom.cocharacterWeightSpace_cocharacter_eq_eigenspace`: the weight spaces
   of the cocharacter of `ψ` are the eigenspaces of the neutral element.
-* `TauCeti.Langlands.ArthurHom.isMonodromyGrading_differential_nilpotent`: the weight spaces of the
-  cocharacter of `ψ` are a monodromy grading of its nilpotent element.
+* `TauCeti.Langlands.ArthurHom.isMonodromyGrading_comoduleDifferential_nilpotent`: the weight spaces
+  of the cocharacter of `ψ` are a monodromy grading of its nilpotent element.
 
 ## References
 
@@ -384,8 +384,8 @@ theorem ext_neutral_nilpotent {ψ ψ' : ArthurHom W H} (hw : ψ.weil = ψ'.weil)
 
 /-- The weight spaces of the cocharacter of `ψ`, in the opposite order, are a monodromy grading,
 centred at `0`, of the nilpotent element of `ψ`. -/
-theorem isMonodromyGrading_differential_nilpotent (ψ : ArthurHom W H) (M : Type*) [AddCommGroup M]
-    [Module k M] [Comodule k H M] [FiniteDimensional k M] :
+theorem isMonodromyGrading_comoduleDifferential_nilpotent (ψ : ArthurHom W H) (M : Type*)
+    [AddCommGroup M] [Module k M] [Comodule k H M] [FiniteDimensional k M] :
     (Comodule.differential (R := k) (H := H) (M := M) ψ.nilpotent).IsMonodromyGrading 0
       fun j ↦ ψ.cocharacter.cocharacterWeightSpace M (-j) := by
   have h := (ψ.isSl2TripleOrZero.symm.map
