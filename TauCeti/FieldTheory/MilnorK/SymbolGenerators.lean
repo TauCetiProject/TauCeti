@@ -226,18 +226,17 @@ theorem degree_succ_eq_span_symbol_cons_of_splits (pb : PowerBasis F E)
 
 /-- **Uniqueness from symbols with one entry outside the base.** Let `E` have a power basis over `F`
 such that every polynomial over `F` of degree less than its dimension splits. Then two `ℤ`-linear
-maps out of `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y}` with `y ∈ Eˣ` and every `aᵢ`
-the image of a unit of `F` are equal. -/
+maps out of `K_{n+1}ᴹ(E)` that agree on the symbols `{a₁, …, aₙ, y} = res {a₁, …, aₙ} · {y}` with
+`y ∈ Eˣ` and every `aᵢ ∈ Fˣ`, where `res` is the map from `K_nᴹ(F)`, are equal. -/
 theorem degree_linearMap_ext_of_splits (pb : PowerBasis F E)
     (hpb : ∀ f : F[X], f.natDegree < pb.dim → f.Splits) {M : Type*} [AddCommGroup M] {n : ℕ}
     {f g : degree E (n + 1) →ₗ[ℤ] M}
-    (hfg : ∀ (a : Fin n → Fˣ) (y : Eˣ),
-      f ⟨symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
-          Fin (n + 1) → Eˣ)), symbol_ofFn_mem_degree _⟩ =
-        g ⟨symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
-          Fin (n + 1) → Eˣ)), symbol_ofFn_mem_degree _⟩) :
+    (hfg : ∀ (a : Fin n → Fˣ) (y : Eˣ) (x : degree E (n + 1)),
+      (x : MilnorK E) = map (algebraMap F E) (symbol (List.ofFn a)) * ofUnit y → f x = g x) :
     f = g :=
-  LinearMap.ext fun x ↦ degree_linearMap_apply_eq_of_mem_span_symbol_cons hfg
+  LinearMap.ext fun x ↦ degree_linearMap_apply_eq_of_mem_span_symbol_cons
+    (fun a y ↦ hfg a y _ <| (symbol_ofFn_snoc _ y).trans <| by
+      rw [map_symbol, List.map_ofFn, Function.comp_def])
     ((degree_succ_eq_span_symbol_cons_of_splits pb hpb n).le x.property)
 
 /-- **Symbols with one entry outside the base after splitting finitely many polynomials.** Let `E`

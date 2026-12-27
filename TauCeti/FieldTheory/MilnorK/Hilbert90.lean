@@ -192,9 +192,8 @@ private theorem ofUnit_mem_subOneRange [IsGalois F E] {σ : E ≃ₐ[F] E}
   obtain ⟨y, rfl⟩ := (exists_smul_div_eq_iff_norm_eq_one hσ (x := u)).2
     (by rw [← Algebra.coe_normUnits, hu, Units.val_one])
   exact mem_subOneRange.2 ⟨ofUnit y, ofUnit_mem_degree_one y, by
-    -- What remains is that the two coercions of `σ` to a monoid homomorphism agree.
-    rw [map_ofUnit, ofUnit_div, AlgEquiv.smul_units_def]
-    rfl⟩
+    rw [map_ofUnit, ofUnit_div, show Units.map ((σ : E →+* E) : E →* E) y = σ • y from
+      Units.ext (by simp [AlgEquiv.smul_units_def])]⟩
 
 /-- `{u} · {N(w)}` and `{N(u)} · {w}` agree modulo the image of `σ - 1`. -/
 private theorem ofUnit_mul_ofUnit_norm_sub_mem [IsGalois F E] {σ : E ≃ₐ[F] E}
@@ -464,16 +463,15 @@ theorem exact_degreeMap_sub_towerTransfer [IsGalois F E] {σ : E ≃ₐ[F] E}
       obtain ⟨φ, hφ⟩ := exists_inverse_norm hσ hp hF hN n
       have key : φ ∘ₗ towerTransfer h (n + 1) =
           (subOneRange σ (n + 1)).mkQ ∘ₗ (degree E (n + 1)).subtype := by
-        refine degree_linearMap_ext_of_splits pb hpb fun a y ↦ ?_
+        refine degree_linearMap_ext_of_splits pb hpb fun a y x hx ↦ ?_
         -- Up to the same sign on both sides, the entry `y` can be moved to the front.
         have hmem := map_mem_degree (algebraMap F E) (symbol_ofFn_mem_degree a)
         let z : degree E (n + 1) := ⟨ofUnit y * map (algebraMap F E) (symbol (List.ofFn a)),
           Nat.add_comm 1 n ▸ SetLike.mul_mem_graded (ofUnit_mem_degree_one y) hmem⟩
-        rw [show (⟨_, symbol_ofFn_mem_degree _⟩ : degree E (n + 1)) = (-1 : ℤ) ^ n • z from
-          Subtype.ext <| (symbol_ofFn_snoc _ y).trans <| by
-            rw [← Function.comp_def, ← List.map_ofFn, ← map_symbol,
-              mul_comm_of_mem_degree hmem (ofUnit_mem_degree_one y)]
-            simp [z, zsmul_eq_mul], map_zsmul, map_zsmul]
+        obtain rfl : x = (-1 : ℤ) ^ n • z := Subtype.ext (by
+          rw [hx, mul_comm_of_mem_degree hmem (ofUnit_mem_degree_one y)]
+          simp [z, zsmul_eq_mul])
+        rw [map_zsmul, map_zsmul]
         exact congrArg _ (hφ y a _ (coe_towerTransfer_ofUnit_mul_map_algebraMap h y
           ⟨_, symbol_ofFn_mem_degree a⟩ z rfl))
       have hmem : (x : MilnorK E) ∈ subOneRange σ (n + 1) :=

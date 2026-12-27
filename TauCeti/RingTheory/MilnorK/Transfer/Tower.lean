@@ -514,18 +514,14 @@ theorem towerTransfer_degreeMap_algEquiv_of_splits (pb : PowerBasis F E)
     simp [σ.toLinearEquiv.finrank_eq]
   | succ n =>
     refine LinearMap.congr_fun (f := towerTransfer h' (n + 1) ∘ₗ degreeMap (σ : E →+* E') (n + 1))
-      (degree_linearMap_ext_of_splits pb hpb fun a y ↦ Subtype.ext ?_) x
-    have hz : symbol (List.ofFn (Fin.snoc (fun i ↦ Units.map (algebraMap F E : F →* E) (a i)) y :
-        Fin (n + 1) → Eˣ)) = map (algebraMap F E) (symbol (List.ofFn a)) * ofUnit y := by
-      rw [symbol_ofFn_snoc, map_symbol, List.map_ofFn, Function.comp_def]
+      (degree_linearMap_ext_of_splits pb hpb fun a y z hz ↦ Subtype.ext ?_) x
     have hN : Algebra.normUnits F (Units.map ((σ : E →+* E') : E →* E') y) =
         Algebra.normUnits F y := by
       ext
       simp [Algebra.norm_eq_of_algEquiv]
     refine (coe_towerTransfer_map_algebraMap_mul_ofUnit h' ⟨_, symbol_ofFn_mem_degree a⟩ _ _
       ?_).trans (hN ▸ (coe_towerTransfer_map_algebraMap_mul_ofUnit h _ y _ hz).symm)
-    rw [coe_degreeMap]
-    exact (congrArg _ hz).trans (by rw [map_mul, map_ofUnit, map_map_algebraMap])
+    rw [coe_degreeMap, hz, map_mul, map_ofUnit, map_map_algebraMap]
 
 /-! ### Checks -/
 

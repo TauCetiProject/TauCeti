@@ -189,8 +189,7 @@ theorem AlgEquiv.mem_range_algebraMap_of_fixedField_pow {F L : Type*} [Field F] 
     (Subtype.ext ((hτσ _).trans hx))
   exact ⟨a, congrArg Subtype.val ha⟩
 
-/-- A finite extension with an automorphism of order at least the degree `[L : F]` is Galois. The
-order is then equal to the degree. -/
+/-- A finite extension with an automorphism of order at least the degree `[L : F]` is Galois. -/
 theorem IsGalois.of_finrank_le_orderOf {F L : Type*} [Field F] [Field L] [Algebra F L]
     [FiniteDimensional F L] {σ : Gal(L/F)} (hσ : finrank F L ≤ orderOf σ) : IsGalois F L :=
   .of_card_aut_eq_finrank F L <| (Nat.card_eq_fintype_card.trans_le AlgEquiv.card_le).antisymm
