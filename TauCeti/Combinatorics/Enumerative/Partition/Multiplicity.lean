@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Data.Finsupp.Multiset
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
+import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
-# Partitions of all numbers as multiplicity vectors
+# Partitions as multiplicity vectors
 
 A partition is determined by its parts, and its parts are positive, so a partition of some number
 is the same as a finitely supported function `ℕ →₀ ℕ` recording, at `r`, how many parts equal
@@ -19,12 +20,19 @@ standing for an object of degree `r + 1`, corresponds to the partition with `s r
 `r + 1` (`TauCeti.prod_sigmaPartitionEquivFinsupp`). This is how a free commutative algebra on
 generators of degrees `1, 2, 3, …` gets a basis indexed by partitions.
 
+For a fixed `n`, the parts of a partition of `n` are at most `n`, so its multiplicity vector lives
+on `Fin n`, and the vectors `d : Fin n → ℕ` that occur are those with `∑ j, (j + 1) * d j = n`
+(`TauCeti.partitionEquivMultiplicity`). This is the form used to count objects of a fixed total
+size.
+
 ## Main definitions
 
 * `TauCeti.sigmaPartitionEquivFinsupp`: the equivalence `(Σ n, n.Partition) ≃ (ℕ →₀ ℕ)` sending a
   partition to the multiplicities of its parts, shifted down by one.
 * `TauCeti.boundedSigmaPartitionEquivFinsupp` restricts this correspondence to partitions with
   parts at most `d` and multiplicity vectors on `Fin d`.
+* `TauCeti.partitionEquivMultiplicity`: the partitions of a fixed `n` correspond to the
+  multiplicity vectors `d : Fin n → ℕ` with `∑ j, (j + 1) * d j = n`.
 
 ## Main results
 
@@ -32,6 +40,8 @@ generators of degrees `1, 2, 3, …` gets a basis indexed by partitions.
   two directions of the equivalence.
 * `TauCeti.prod_sigmaPartitionEquivFinsupp`: the monomial with exponents the multiplicity vector of
   `μ`, in values `g (r + 1)`, is the product of the values of `g` at the parts of `μ`.
+* `TauCeti.card_parts_partitionEquivMultiplicity_symm`: the number of parts of a partition is the
+  sum of its multiplicities.
 -/
 
 public section
@@ -160,6 +170,60 @@ theorem prod_boundedSigmaPartitionEquivFinsupp {M : Type*} [CommMonoid M] (g : �
       (μ.val.2.parts.map g).prod := by
   rw [← prod_sigmaPartitionEquivFinsupp g μ.val, ← embDomain_boundedSigmaPartitionEquivFinsupp,
     Finsupp.prod_embDomain]
+  simp
+
+/-! ### Partitions of a fixed number -/
+
+/-- **The partitions of `n` as multiplicity vectors**: a partition `μ` of `n` corresponds to the
+vector `d` on `Fin n` whose value at `j` is the number of parts of `μ` equal to `j + 1`. These are
+the vectors with `∑ j, (j + 1) * d j = n`. -/
+def partitionEquivMultiplicity (n : ℕ) :
+    n.Partition ≃ {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n} where
+  toFun μ := ⟨fun j ↦ μ.parts.count (j.val + 1), by
+    rw [Fin.sum_univ_eq_sum_range fun j ↦ (j + 1) * μ.parts.count (j + 1), Finset.range_eq_Ico,
+      Finset.sum_Ico_add' (fun j ↦ j * μ.parts.count j), zero_add,
+      Finset.Ico_add_one_right_eq_Icc, μ.sum_mul_count_parts]⟩
+  invFun d :=
+    { parts := ∑ j, Multiset.replicate (d.val j) (j.val + 1)
+      parts_pos := by
+        intro i hi
+        obtain ⟨j, -, hj⟩ := Multiset.mem_sum.1 hi
+        exact (Multiset.eq_of_mem_replicate hj).symm ▸ j.val.succ_pos
+      parts_sum := by
+        rw [Multiset.sum_sum]
+        simpa [mul_comm] using d.property }
+  left_inv μ := by
+    refine Nat.Partition.ext (Nat.Partition.parts_eq_iff_count_succ.2 fun k ↦ ?_)
+    rw [Multiset.count_sum']
+    simp only [Multiset.count_replicate, Nat.add_right_cancel_iff]
+    by_cases hk : k < n
+    · rw [Finset.sum_eq_single_of_mem ⟨k, hk⟩ (Finset.mem_univ _) fun j _ hj ↦
+        ite_eq_right fun h ↦ hj (Fin.ext h), ite_eq_left rfl]
+    · rw [Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun h : j.val = k ↦ hk (h ▸ j.isLt), eq_comm,
+        Multiset.count_eq_zero]
+      exact fun h ↦ hk (μ.le_of_mem_parts h)
+  right_inv d := Subtype.ext <| funext fun j ↦ by
+    simp [Multiset.count_sum', Multiset.count_replicate, Fin.val_inj]
+
+/-- The multiplicity vector of a partition `μ` takes at `j` the number of parts equal to `j + 1`. -/
+@[simp]
+theorem partitionEquivMultiplicity_apply {n : ℕ} (μ : n.Partition) (j : Fin n) :
+    (partitionEquivMultiplicity n μ).val j = μ.parts.count (j.val + 1) :=
+  (rfl)
+
+/-- The partition with multiplicity vector `d` has `d j` parts equal to `j + 1` for each `j`. -/
+@[simp]
+theorem parts_partitionEquivMultiplicity_symm {n : ℕ}
+    (d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n}) :
+    ((partitionEquivMultiplicity n).symm d).parts =
+      ∑ j, Multiset.replicate (d.val j) (j.val + 1) :=
+  (rfl)
+
+/-- The number of parts of the partition with multiplicity vector `d` is the sum of the
+multiplicities. -/
+theorem card_parts_partitionEquivMultiplicity_symm {n : ℕ}
+    (d : {d : Fin n → ℕ // ∑ j, (j.val + 1) * d j = n}) :
+    ((partitionEquivMultiplicity n).symm d).parts.card = ∑ j, d.val j := by
   simp
 
 end TauCeti

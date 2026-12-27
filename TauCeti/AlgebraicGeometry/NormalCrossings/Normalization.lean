@@ -58,7 +58,8 @@ theorem IsTransverse.isIso_normalizationDesc_branchToDivisor {C : X.SNCData} (hC
   have : IsDominant C.nonCrossingToBranches := by
     rw [isDominant_iff, DenseRange, ← Scheme.Hom.coe_opensRange, C.opensRange_nonCrossingToBranches]
     exact hC.dense_preimage_branchToDivisor_nonCrossingOpen
-  exact C.nonCrossingToBranches.isIso_normalizationDesc_of_isOpenImmersion C.branchToDivisor
+  exact C.nonCrossingToBranches.isIso_normalizationDesc_of_isOpenImmersion
+    (fun t _ ↦ isNormalScheme_iff_forall_stalk.mp inferInstance t) C.branchToDivisor
     C.nonCrossingOpen.ι C.nonCrossingToBranches_branchToDivisor.symm
 
 end AlgebraicGeometry.Scheme.SNCData
