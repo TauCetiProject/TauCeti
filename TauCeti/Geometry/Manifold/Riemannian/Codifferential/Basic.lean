@@ -68,7 +68,7 @@ formal adjointness, positivity, and the characterization of harmonic forms are i
   `d*σ = -div σ♯`.
 * `TauCeti.SmoothForm.laplacian_add_smul`: the Laplacian of `(D + t D', δ + t δ')` is a quadratic
   polynomial in `t`.
-* `TauCeti.SmoothForm.map_laplacian`: a family of semilinear maps to forms of complementary
+* `TauCeti.SmoothForm.map_laplacian`: a family of additive maps to forms of complementary
   degree, such as the Hodge star, intertwines two Laplacians when it intertwines their halves
   `δD` and `Dδ`, and `TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`: `⋆Δ = Δ⋆`.
 * `TauCeti.SmoothForm.hodgeLaplacian_eq_ofFunction_neg_laplaceBeltrami`: on functions,
@@ -259,8 +259,9 @@ only `δD` is present, and in the top degree `k = m` only `Dδ` is present; on a
 manifold it is zero. The Hodge Laplacian (`TauCeti.SmoothForm.hodgeLaplacian`) is the real case
 `D = d`, `δ = d*`, and the Dolbeault Laplacian
 (`TauCeti.SmoothAlmostComplexStructure.delBarLaplacian`) is the complex case `D = ∂bar`,
-`δ = ∂bar*`. When `δ` is the formal adjoint of `D`, this Laplacian is formally self-adjoint and
-nonnegative (`TauCeti.SmoothForm.integralTopForm_inner_laplacian_eq_inner_laplacian`,
+`δ = ∂bar*`. For real-valued forms, when `δ` is the formal adjoint of `D`, this Laplacian is
+formally self-adjoint and nonnegative
+(`TauCeti.SmoothForm.integralTopForm_inner_laplacian_eq_inner_laplacian`,
 `TauCeti.SmoothForm.integralTopForm_inner_laplacian_self_nonneg`). -/
 def laplacian : ∀ {k l : ℕ}, k + l = m → SmoothForm I M F k →ₗ[S] SmoothForm I M F k
   | 0, 0, _ => 0
@@ -373,7 +374,7 @@ theorem tsupport_laplacian_subset
       (union_subset ((hδ _ _).trans (hD α)) ((hD _).trans (hδ hkl α)))
 
 /-- **A map to forms of complementary degree intertwines two Laplacians** `δD + Dδ` and
-`δ'D' + D'δ'` as soon as it intertwines their two halves: if a family `T` of `σ`-semilinear maps
+`δ'D' + D'δ'` as soon as it intertwines their two halves: if a family `T` of additive maps
 from `k`-forms to `l`-forms, `k + l = m`, satisfies `TδDα = D'δ'Tα` and `TDδβ = δ'D'Tβ` in all
 degrees, then `TΔα = Δ'Tα`. The Hodge star with `D = D' = d`, `δ = δ' = d*` is such a family
 (`TauCeti.SmoothForm.hodgeStar_hodgeLaplacian`), and so are the complex-linear and the conjugate
@@ -381,8 +382,7 @@ Hodge stars for the Dolbeault Laplacians
 (`TauCeti.SmoothAlmostComplexStructure.complexHodgeStar_delBarLaplacian`). -/
 theorem map_laplacian {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] {S' : Type*}
     [Semiring S'] [Module S' F'] [ContinuousConstSMul S' F'] [SMulCommClass ℝ S' F']
-    {σ : S →+* S'}
-    (T : ∀ {k l : ℕ}, k + l = m → SmoothForm I M F k →ₛₗ[σ] SmoothForm I M F' l)
+    (T : ∀ {k l : ℕ}, k + l = m → SmoothForm I M F k →+ SmoothForm I M F' l)
     (D' : ∀ k, SmoothForm I M F' k →ₗ[S'] SmoothForm I M F' (k + 1))
     (δ' : ∀ {k l : ℕ}, k + 1 + l = m → SmoothForm I M F' (k + 1) →ₗ[S'] SmoothForm I M F' k)
     (hup : ∀ {k l : ℕ} (hkl : k + 1 + l = m) (hkl' : k + (l + 1) = m) (hlk : l + 1 + k = m)
@@ -539,12 +539,12 @@ theorem hodgeStar_hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k
     (hlk : l + k = m) (α : SmoothForm I M ℝ k) :
     hodgeStar o hkl (hodgeLaplacian o hkl α) = hodgeLaplacian o hlk (hodgeStar o hkl α) := by
   -- `⋆d*d = dd*⋆` and `⋆dd* = d*d⋆`, by the sign identities for `⋆d` and `⋆d*`.
-  refine map_laplacian (fun hkl ↦ hodgeStar o hkl) _ _ (fun hkl hkl' hlk α ↦ ?_)
+  refine map_laplacian (fun hkl ↦ (hodgeStar o hkl).toAddMonoidHom) _ _ (fun hkl hkl' hlk α ↦ ?_)
     (fun hkl hlk α ↦ ?_) hkl hlk α
-  · rw [hodgeStar_codifferential o hkl hkl', hodgeStar_mextDeriv o hkl' hlk hkl, map_smul,
-      neg_one_pow_smul_neg_one_pow_smul]
-  · rw [hodgeStar_mextDeriv o (by omega) hlk hkl, hodgeStar_codifferential o hkl (by omega),
-      map_smul, neg_one_pow_smul_neg_one_pow_smul]
+  · rw [LinearMap.toAddMonoidHom_coe, hodgeStar_codifferential o hkl hkl',
+      hodgeStar_mextDeriv o hkl' hlk hkl, map_smul, neg_one_pow_smul_neg_one_pow_smul]
+  · rw [LinearMap.toAddMonoidHom_coe, hodgeStar_mextDeriv o (by omega) hlk hkl,
+      hodgeStar_codifferential o hkl (by omega), map_smul, neg_one_pow_smul_neg_one_pow_smul]
 
 /-! ### Functions -/
 

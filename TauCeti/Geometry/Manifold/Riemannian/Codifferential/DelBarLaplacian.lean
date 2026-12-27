@@ -222,12 +222,12 @@ theorem complexHodgeStar_delBarLaplacian (o : Manifold.Orientation I M (Fin m)) 
     (hlk : l + k = m) (α : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (J.delBarLaplacian o hkl α) =
       J.delLaplacian o hlk (complexHodgeStar o hkl α) := by
-  refine map_laplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
+  refine map_laplacian (fun hkl ↦ (complexHodgeStar o hkl).toAddMonoidHom) _ _
     (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk β ↦ ?_) hkl hlk α
-  · rw [J.complexHodgeStar_delBarCodifferential o hkl hkl',
+  · rw [LinearMap.toAddMonoidHom_coe, J.complexHodgeStar_delBarCodifferential o hkl hkl',
       J.complexHodgeStar_delBar o hkl' hlk hkl, LinearMap.map_smul_of_tower,
       neg_one_pow_smul_neg_one_pow_smul]
-  · rw [J.complexHodgeStar_delBar o (by omega) hlk hkl,
+  · rw [LinearMap.toAddMonoidHom_coe, J.complexHodgeStar_delBar o (by omega) hlk hkl,
       J.complexHodgeStar_delBarCodifferential o hkl (by omega), LinearMap.map_smul_of_tower,
       neg_one_pow_smul_neg_one_pow_smul]
 
@@ -237,11 +237,12 @@ theorem complexHodgeStar_delLaplacian (o : Manifold.Orientation I M (Fin m)) (hk
     (hlk : l + k = m) (α : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (J.delLaplacian o hkl α) =
       J.delBarLaplacian o hlk (complexHodgeStar o hkl α) := by
-  refine map_laplacian (fun hkl ↦ complexHodgeStar o hkl) _ _
+  refine map_laplacian (fun hkl ↦ (complexHodgeStar o hkl).toAddMonoidHom) _ _
     (fun hkl hkl' hlk α ↦ ?_) (fun hkl hlk β ↦ ?_) hkl hlk α
-  · rw [J.complexHodgeStar_delCodifferential o hkl hkl', J.complexHodgeStar_del o hkl' hlk hkl,
-      LinearMap.map_smul_of_tower, neg_one_pow_smul_neg_one_pow_smul]
-  · rw [J.complexHodgeStar_del o (by omega) hlk hkl,
+  · rw [LinearMap.toAddMonoidHom_coe, J.complexHodgeStar_delCodifferential o hkl hkl',
+      J.complexHodgeStar_del o hkl' hlk hkl, LinearMap.map_smul_of_tower,
+      neg_one_pow_smul_neg_one_pow_smul]
+  · rw [LinearMap.toAddMonoidHom_coe, J.complexHodgeStar_del o (by omega) hlk hkl,
       J.complexHodgeStar_delCodifferential o hkl (by omega), LinearMap.map_smul_of_tower,
       neg_one_pow_smul_neg_one_pow_smul]
 
