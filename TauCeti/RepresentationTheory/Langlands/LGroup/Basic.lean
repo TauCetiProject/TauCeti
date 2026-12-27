@@ -240,11 +240,20 @@ open scoped TensorProduct
 /-- **The representation of an L-group attached to an algebraic representation.** Let a finite group
 `Q` act on `G = Spec H`. An algebraic representation `V` of the affine group `G ⋊ Q` gives a
 representation of the group `G(K) ⋊ Q` on `K ⊗ V`. -/
-abbrev representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u) [CommRing K]
+def representation {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u) [CommRing K]
     [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
     [Comodule k (action ρ).coordinateHopfAlgebra V] :
     Representation K (LGroup ρ K) (K ⊗[k] V) :=
   (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K)
+
+/-- The definition of `representation`: it is the composite of the representation of the points of
+`G ⋊ Q` in `K` with the homomorphism from `G(K) ⋊ Q` to these points. -/
+theorem representation_def {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut H) (K : Type u)
+    [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
+    [Comodule k (action ρ).coordinateHopfAlgebra V] :
+    representation ρ K V =
+      (pointsRepresentation (A := K) V : Representation K _ _).comp (semidirectPoint ρ K) :=
+  (rfl)
 
 /-- An element of `G(K) ⋊ Q` acts through the corresponding point of `G ⋊ Q`. -/
 @[simp]
@@ -252,7 +261,7 @@ theorem representation_apply {Q : Type u} [Group Q] [Finite Q] (ρ : Q →* Aut 
     [CommRing K] [Algebra k K] (V : Type*) [AddCommMonoid V] [Module k V]
     [Comodule k (action ρ).coordinateHopfAlgebra V] (x : LGroup ρ K) :
     representation ρ K V x = pointsRepresentation V (semidirectPoint ρ K x) :=
-  MonoidHom.comp_apply ..
+  (rfl)
 
 end Representation
 

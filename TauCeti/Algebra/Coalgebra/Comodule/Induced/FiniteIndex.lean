@@ -156,9 +156,9 @@ end Transversal
 
 section Corestrict
 
-variable {R C D E M ι : Type*} [CommRing R] [CommSemiring C] [HopfAlgebra R C] [CommSemiring D]
-variable [Bialgebra R D] [CommSemiring E] [Bialgebra R E] [AddCommMonoid M] [Module R M]
-variable [Comodule R D M] [Module.Flat R C] {f : C →ₐc[R] D}
+variable {R C D E M ι : Type*} [CommRing R] [Semiring C] [Bialgebra R C] [Module.Flat R C]
+variable [Semiring D] [Bialgebra R D] [CommSemiring E] [Bialgebra R E] [AddCommMonoid M]
+variable [Module R M] [Comodule R D M] {f : C →ₐc[R] D}
 
 variable [Fintype ι] [DecidableEq ι] {s : ι → WithConv (C →ₐ[R] R)}
 
@@ -192,7 +192,9 @@ theorem inducedPiHom_apply (g : C →ₐc[R] E) (θ : ι → D →ₐc[R] E)
 
 /-- The restriction of the induced module is the direct sum of the restrictions of `M` along the
 homomorphisms `θ i`. -/
-theorem inducedPiHom_bijective (hs : f.IsRightTransversal s) (g : C →ₐc[R] E)
+theorem inducedPiHom_bijective {C D : Type*} [CommSemiring C] [HopfAlgebra R C] [Module.Flat R C]
+    [CommSemiring D] [Bialgebra R D] [Comodule R D M] {f : C →ₐc[R] D}
+    {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRightTransversal s) (g : C →ₐc[R] E)
     (θ : ι → D →ₐc[R] E)
     (h : ∀ i, AlgHom.mapValue (Algebra.ofId R E) (s i) * g.mapDomain (toConv (AlgHom.id R E)) =
       f.mapDomain (toConv (θ i : D →ₐ[R] E)) * AlgHom.mapValue (Algebra.ofId R E) (s i)) :
@@ -267,6 +269,7 @@ variable [Module.Flat R C] [CommRing A] [Algebra R A] [ConnectedSpace (PrimeSpec
 variable {f : C →ₐc[R] D} {s : ι → WithConv (C →ₐ[R] R)} (hs : f.IsRightTransversal s)
 variable {W W' : Type*} [Group W] [Group W'] {φ : W →* WithConv (C →ₐ[R] A)}
 variable {φ' : W' →* WithConv (D →ₐ[R] A)} {ψ : W' →* W} (hcomm : f.mapDomain.comp φ' = φ.comp ψ)
+variable {τ : Representation A W' (A ⊗[R] M)} (hτ : ∀ w, τ w = pointsRepresentation M (φ' w))
 variable (hφ : ∀ g, ∃ h w, f.mapDomain h * φ w = g)
 variable (hψ : ∀ w h, φ w = f.mapDomain h → ∃ w', ψ w' = w ∧ φ' w' = h)
 
@@ -275,18 +278,17 @@ right transversal of `H` in `G`, and let the spectrum of `A` be connected. Let `
 `φ' : W' → H(A)` be homomorphisms that agree along `ψ : W' → W`, let `G(A) = H(A) φ(W)`, and let
 `W'` map onto the fibre product of `W` and `H(A)` over `G(A)`. Then the composite with `φ` of the
 representation induced from `M` is the coinduction along `ψ` (`Representation.coind`) of the
-composite of `M` with `φ'`. -/
+representation `τ` of `W'` on `A ⊗ M` that acts through `φ'`. -/
 noncomputable def inducedPointsCompEquiv :
     Representation.Equiv
       ((pointsRepresentation (A := A) (induced f.toCoalgHom M) : Representation A _ _).comp φ)
-      (Representation.coind ψ ((pointsRepresentation (A := A) M : Representation A _ _).comp φ')) :=
-  ((inducedPointsEquiv M A hs).res φ).trans
-    (Representation.coindPrecompEquiv hcomm (fun _ ↦ rfl) hφ hψ)
+      (Representation.coind ψ τ) :=
+  ((inducedPointsEquiv M A hs).res φ).trans (Representation.coindPrecompEquiv hcomm hτ hφ hψ)
 
 /-- `inducedPointsCompEquiv` composes a function on `G(A)` with `φ`. -/
 @[simp]
 theorem inducedPointsCompEquiv_apply (x : A ⊗[R] induced f.toCoalgHom M) (w : W) :
-    (inducedPointsCompEquiv hs hcomm hφ hψ x).val w = (inducedPointsHom M A f x).val (φ w) := by
+    (inducedPointsCompEquiv hs hcomm hτ hφ hψ x).val w = (inducedPointsHom M A f x).val (φ w) := by
   rw [inducedPointsCompEquiv, Representation.Equiv.trans_apply,
     Representation.coindPrecompEquiv_apply, Representation.Equiv.res_apply,
     inducedPointsEquiv_apply]
@@ -295,11 +297,10 @@ theorem inducedPointsCompEquiv_apply (x : A ⊗[R] induced f.toCoalgHom M) (w : 
 value `F w` at `φ w`. -/
 @[simp]
 theorem inducedPointsHom_inducedPointsCompEquiv_symm_apply
-    (F : Representation.coindV ψ
-      ((pointsRepresentation (A := A) M : Representation A _ _).comp φ')) (w : W) :
-    (inducedPointsHom M A f ((inducedPointsCompEquiv hs hcomm hφ hψ).symm F)).val (φ w) =
+    (F : Representation.coindV ψ τ) (w : W) :
+    (inducedPointsHom M A f ((inducedPointsCompEquiv hs hcomm hτ hφ hψ).symm F)).val (φ w) =
       F.val w := by
-  rw [← inducedPointsCompEquiv_apply hs hcomm hφ hψ, Representation.Equiv.apply_symm_apply]
+  rw [← inducedPointsCompEquiv_apply hs hcomm hτ hφ hψ, Representation.Equiv.apply_symm_apply]
 
 end CoindComp
 

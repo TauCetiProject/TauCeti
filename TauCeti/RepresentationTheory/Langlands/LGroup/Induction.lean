@@ -87,14 +87,13 @@ def inducedCompEquiv [ConnectedSpace (PrimeSpectrum K)] (hj : Function.Injective
     Representation.Equiv
       ((representation ρ K (induced (restrictActing ρ j).hom.toCoalgHom M)).comp φ)
       (Representation.coind ψ ((representation (ρ.comp j) K M).comp φ')) :=
-  -- By the definition of `representation`, the two sides are composites with the points `φ` and
-  -- `φ'` of `G ⋊ Γ` and `G ⋊ Δ`; composition of homomorphisms is associative by definition.
   haveI := nontrivial_of_connectedSpace_primeSpectrum (R := K)
-  inducedPointsCompEquiv (φ := (semidirectPoint ρ K).comp φ)
-    (φ' := (semidirectPoint (ρ.comp j) K).comp φ')
-    (isRightTransversal_restrictActing_of_isComplement ρ hj
-      (j.range.exists_isComplement_right 1).choose_spec.1)
-    h.mapDomain_comp h.exists_mapDomain_mul_eq (h.exists_eq_of_eq_mapDomain hj)
+  (Representation.Equiv.ofEq (by rw [representation_def, MonoidHom.comp_assoc])).trans <|
+    inducedPointsCompEquiv (φ' := (semidirectPoint (ρ.comp j) K).comp φ')
+      (isRightTransversal_restrictActing_of_isComplement ρ hj
+        (j.range.exists_isComplement_right 1).choose_spec.1)
+      h.mapDomain_comp (fun w ↦ representation_apply (ρ.comp j) M (φ' w))
+      h.exists_mapDomain_mul_eq (h.exists_eq_of_eq_mapDomain hj)
 
 -- The next two lemmas are not `@[simp]`: `simp` rewrites the carrier of `coordinateHopfAlgebra` in
 -- the types of their left-hand sides.
@@ -105,7 +104,8 @@ theorem inducedCompEquiv_apply [ConnectedSpace (PrimeSpectrum K)] (hj : Function
     (x : K ⊗[k] induced (restrictActing ρ j).hom.toCoalgHom M) (w : W) :
     (inducedCompEquiv ρ M hj h x).val w =
       (inducedPointsHom M K (restrictActing ρ j).hom x).val (semidirectPoint ρ K (φ w)) := by
-  rw [inducedCompEquiv, inducedPointsCompEquiv_apply, MonoidHom.comp_apply]
+  rw [inducedCompEquiv, Representation.Equiv.trans_apply, inducedPointsCompEquiv_apply,
+    Representation.Equiv.ofEq_apply, MonoidHom.comp_apply]
 
 /-- The inverse of `inducedCompEquiv` sends `F` to an element whose function on the points of
 `G ⋊ Γ` has the value `F w` at `φ w`. -/

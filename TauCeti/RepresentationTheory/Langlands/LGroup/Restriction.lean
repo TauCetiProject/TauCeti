@@ -41,8 +41,9 @@ of the affine groups `G ⋊ Δ` and `G ⋊ Γ`.
   as families of points of `G ⋊ Γ`.
 * `TauCeti.Langlands.LGroup.IsRestriction.exists_mapDomain_mul_eq` and
   `TauCeti.Langlands.LGroup.IsRestriction.exists_eq_of_eq_mapDomain`: if the spectrum of `K` is
-  connected, then every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`,
-  and `W'` maps onto the fibre product of `W` and the points of `G ⋊ Δ`.
+  connected, then every point of `G ⋊ Γ` is the product of a point of `G ⋊ Δ` and a value of `φ`;
+  if `j` is injective and `K` is nontrivial, then `W'` maps onto the fibre product of `W` and the
+  points of `G ⋊ Δ`.
 
 ## References
 

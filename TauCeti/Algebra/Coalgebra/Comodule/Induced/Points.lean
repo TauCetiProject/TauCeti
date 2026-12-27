@@ -360,7 +360,14 @@ theorem lTensor_restrictMulRight_of_mem_induced (f : C →ₐc[R] D)
     pointCochain_ofId_comp, endOfPoint_one_tmul, pointCochain_apply]
   simp
 
-variable {E : Type*} [CommSemiring E] [Bialgebra R E] {f : C →ₐc[R] D}
+end Coset
+
+/-! ### Evaluation at a point as a morphism -/
+
+section Eval
+
+variable [Semiring C] [Bialgebra R C] [Module.Flat R C] [Semiring D] [Bialgebra R D]
+variable [Comodule R D M] {E : Type*} [CommSemiring E] [Bialgebra R E] {f : C →ₐc[R] D}
 
 /-- Let `s a = b s` for points `a` of `G` and `b` of `H`. Then the value at `s` of the translate by
 `a` of an induced function `F` is `b • F(s)`. -/
@@ -434,6 +441,6 @@ theorem inducedEvalAt_apply (s : WithConv (C →ₐ[R] R)) (g : C →ₐc[R] E) 
     inducedEvalAt M s g θ h F = TensorProduct.lid R M (pointCochain M s.ofConv F) :=
   (rfl)
 
-end Coset
+end Eval
 
 end TauCeti.Comodule
