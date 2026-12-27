@@ -19,6 +19,9 @@ the corresponding powers on the open cells. This lets us replace the cell diamet
 summed interpolation estimate by the mesh size without losing a factor depending on the
 number of cells.
 
+`TauCeti.SimplicialMesh.norm_le_mul_of_norm_le_mul_of_sum_rpow_le` passes from bounds on the single
+cells, with a summable right-hand side, to a bound on the whole domain.
+
 `TauCeti.SimplicialMesh.norm_le_mul_meshSize_pow_of_sum_le` converts a summed local bound
 into a global `Lᵖ` estimate. For the Scott–Zhang gradient estimate, apply it to
 `W1p.gradient e` and use `W1p.gradient_restrictL_ae` to identify the cellwise gradients.
@@ -51,6 +54,36 @@ theorem norm_rpow_eq_sum_of_ae_eq {F : Type*} [NormedAddCommGroup F] (hp₀ : p 
   refine congrArg Measure.sum (funext fun i ↦ ?_)
   rw [(M.cell i).convex_closedInterior.restrict_eq_restrict_interior volume,
     ← (M.cell i).coe_cellOpen]
+
+/-- If the norm of an `Lᵖ` function over each open cell `K` is at most `C b_K`, and the `ℓᵖ` norm of
+the family `b` is at most `B`, then its norm over the mesh domain is at most `C B`. -/
+theorem norm_le_mul_of_norm_le_mul_of_sum_rpow_le {F : Type*} [NormedAddCommGroup F]
+    (hp₀ : p ≠ 0) (hp : p ≠ ∞) {C B : ℝ} (hC : 0 ≤ C) (hB : 0 ≤ B) {b : Fin M.numCells → ℝ}
+    (f : Lp F p (volume.restrict M.domainOpens))
+    (g : ∀ i : Fin M.numCells, Lp F p (volume.restrict ((M.cell i).cellOpen : Set _)))
+    (hg : ∀ i, g i =ᵐ[volume.restrict ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin d)))] f)
+    (hgb : ∀ i, ‖g i‖ ≤ C * b i) (hbB : ∑ i, b i ^ p.toReal ≤ B ^ p.toReal) :
+    ‖f‖ ≤ C * B := by
+  have hpos := ENNReal.toReal_pos hp₀ hp
+  -- `norm_nonneg` is not available for `p < 1`, where `Lᵖ` is not a normed group.
+  have hn {μ : Measure (EuclideanSpace ℝ (Fin d))} (h : Lp F p μ) : 0 ≤ ‖h‖ :=
+    ENNReal.toReal_nonneg
+  rw [← Real.rpow_le_rpow_iff (hn f) (mul_nonneg hC hB) hpos,
+    M.norm_rpow_eq_sum_of_ae_eq hp₀ hp f g hg]
+  obtain rfl | hC₀ := hC.eq_or_lt
+  · have h (i : Fin M.numCells) : ‖g i‖ = 0 :=
+      le_antisymm ((hgb i).trans_eq (zero_mul _)) (hn _)
+    simp [h, Real.zero_rpow hpos.ne']
+  have hb (i : Fin M.numCells) : 0 ≤ b i :=
+    nonneg_of_mul_nonneg_right ((hn _).trans (hgb i)) hC₀
+  calc ∑ i, ‖g i‖ ^ p.toReal ≤ ∑ i, (C * b i) ^ p.toReal :=
+        Finset.sum_le_sum fun i _ ↦ Real.rpow_le_rpow (hn _) (hgb i) hpos.le
+    _ = C ^ p.toReal * ∑ i, b i ^ p.toReal := by
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ Real.mul_rpow hC (hb i)
+    _ ≤ (C * B) ^ p.toReal := by
+        rw [Real.mul_rpow hC hB]
+        gcongr
 
 variable [Fact (1 ≤ p)]
 

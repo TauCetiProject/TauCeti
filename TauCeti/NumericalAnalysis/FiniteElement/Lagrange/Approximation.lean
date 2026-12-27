@@ -257,7 +257,7 @@ theorem exists_lagrangeSubmoduleW1p0_norm_gradient_sub_le {p : ℝ≥0∞} [Fact
       refine ⟨C ^ p.toReal⁻¹, Real.rpow_nonneg hC _, fun {Ω} M hΩ hσ hM s hs w u hw ↦
         ?_⟩
       subst Ω
-      obtain ⟨I, hmem, _, hzero, herr⟩ := hI M hσ hM
+      obtain ⟨I, hmem, -, hzero, herr, -⟩ := hI M hσ hM
       refine ⟨⟨I (u : W1p volume M.domainOpens p), hzero _ u.property⟩,
         M.mem_lagrangeSubmoduleW1p0_iff.mpr (hmem _), ?_⟩
       let e := Wkp.firstOrder s w - I (Wkp.firstOrder s w)

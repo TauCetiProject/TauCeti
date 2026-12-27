@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.Normed.Module.Dual.Helly
 
 /-!
 # Existence of Fortin operators
@@ -33,9 +35,18 @@ Then `P w` is the preimage of `a(·, w)` under this isomorphism. Every element `
 complement is the Riesz representative of `a(v₀, ·)` on `Y` for some `v₀ ∈ X`, which gives
 `α ‖P w‖ ≤ ‖A‖ ‖w‖`.
 
+In applications the inf-sup condition is often available first for a weaker quantity `N v` in place
+of `‖v‖`, such as a mesh-weighted seminorm of the gradient of a pressure, in the form
+`β N v ≤ ‖(A v).comp Y.subtypeL‖`. If the residual `a(·, w)` of a test function `w` is bounded by
+`c N`, a duality argument gives `y ∈ Y` with `a(v, y) = a(v, w)` for all `v` and `‖y‖ ≤ c / β`.
+Applied to the error `w = u - I u` of a quasi-interpolation operator, it corrects `I u` to a Fortin
+operator `I u + y`.
+
 ## Main results
 
 * `ContinuousLinearMap.exists_fortin_of_infSup`: the converse of Fortin's criterion.
+* `LinearMap.exists_mem_norm_le_and_forall_apply_eq`: the correction of a test function whose
+  residual is bounded by the quantity controlled by an inf-sup condition.
 
 The completeness of `Y` cannot be dropped: if `H = ℓ²`, `Y` is the dense subspace of finitely
 supported sequences, `h ∈ ℓ² \ Y` and `a(v, w) = v ⟪h, w⟫` on `V = X = ℝ`, the discrete inf-sup
@@ -47,6 +58,8 @@ condition holds with `α = ‖h‖ = ‖A‖`, but a Fortin operator with `‖P 
 
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
   PDEs*, Springer, 2021, Lemma 26.9 (ii).
+* R. Verfürth, *Error estimates for a mixed finite element approximation of the Stokes equations*,
+  RAIRO Anal. Numér. 18 (1984), 175–182 (correction by a mesh-weighted inf-sup condition).
 -/
 
 public section
@@ -175,3 +188,38 @@ theorem exists_fortin_of_infSup (A : V →L[𝕜] StrongDual 𝕜 H) (X : Submod
     exact hstab' w
 
 end ContinuousLinearMap
+
+namespace LinearMap
+
+variable {𝕜 V H : Type*} [RCLike 𝕜] [AddCommMonoid V] [Module 𝕜 V] [SeminormedAddCommGroup H]
+  [NormedSpace 𝕜 H]
+
+/-- **Correction by a weighted inf-sup condition.** Let `a(v, w) = A v w` be linear in `v` and
+bounded in `w ∈ H`, let `Y ≤ H` be a reflexive subspace and let `N` be a real function of `v` with
+`β N(v) ≤ ‖a(v, ·)|_Y‖` for all `v`, where `β > 0`. If `w ∈ H` satisfies `‖a(v, w)‖ ≤ c N(v)` for
+all `v`, there is `y ∈ Y` with `‖y‖ ≤ c / β` and `a(v, y) = a(v, w)` for all `v`. -/
+theorem exists_mem_norm_le_and_forall_apply_eq (A : V →ₗ[𝕜] StrongDual 𝕜 H) {Y : Submodule 𝕜 H}
+    (hY : Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 Y)) {N : V → ℝ} {β c : ℝ}
+    (hβ : 0 < β) (hc : 0 ≤ c) (hstab : ∀ v, β * N v ≤ ‖(A v).comp Y.subtypeL‖) {w : H}
+    (hw : ∀ v, ‖A v w‖ ≤ c * N v) :
+    ∃ y ∈ Y, ‖y‖ ≤ c / β ∧ ∀ v, A v y = A v w := by
+  suffices h : ∀ a : V →₀ 𝕜, ‖Finsupp.linearCombination 𝕜 (fun v : V ↦ A v w) a‖ ≤
+      c / β * ‖Finsupp.linearCombination 𝕜 (fun v : V ↦ (A v).comp Y.subtypeL) a‖ by
+    obtain ⟨y, hy, hyw⟩ :=
+      (TauCeti.exists_norm_le_and_forall_apply_eq_iff hY _ _ (div_nonneg hc hβ.le)).2 h
+    exact ⟨y, y.property, hy, hyw⟩
+  intro a
+  -- A linear combination of the conditions is the condition for the linear combination `v`.
+  let v : V := a.sum fun x c ↦ c • x
+  have h₁ : Finsupp.linearCombination 𝕜 (fun v : V ↦ A v w) a = A v w := by
+    simp [v, Finsupp.linearCombination_apply, Finsupp.sum]
+  have h₂ : Finsupp.linearCombination 𝕜 (fun v : V ↦ (A v).comp Y.subtypeL) a =
+      (A v).comp Y.subtypeL := by
+    ext z
+    simp [v, Finsupp.linearCombination_apply, Finsupp.sum]
+  rw [h₁, h₂, div_mul_eq_mul_div, le_div_iff₀ hβ]
+  calc ‖A v w‖ * β ≤ c * N v * β := by gcongr; exact hw v
+    _ = c * (β * N v) := by ring
+    _ ≤ c * ‖(A v).comp Y.subtypeL‖ := by gcongr; exact hstab v
+
+end LinearMap
