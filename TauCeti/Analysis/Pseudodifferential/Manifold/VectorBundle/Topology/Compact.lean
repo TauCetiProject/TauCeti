@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FilteredAlgebra
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Topology
 import TauCeti.Analysis.LocallyConvex.Barrelled
@@ -62,6 +63,9 @@ All declarations are in the namespace `TauCeti.sectionClassicalPseudodifferentia
   `continuous_of_continuous_sectionChartSobolevExtension`: automatic continuity of linear maps from
   Fréchet spaces, tested on smooth sections in one Sobolev space, or in one Sobolev operator norm.
 * `continuous_comp`: composition is jointly continuous.
+* `instContinuousMul` and `continuous_pow_of_continuous`: multiplication of operators of order `0`
+  is jointly continuous, and the powers `P ^ k`, of order `k m`, of a continuous family are
+  continuous.
 
 ## References
 
@@ -386,5 +390,30 @@ theorem continuous_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
           (F := F) m' ↦
         sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem P.property hφ hχφ
           (sub_self m).ge (Q.val u)
+
+/-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
+local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
+  (W := V) (F := E)
+
+/-- Composition of classical pseudodifferential operators of order `0` is jointly continuous. -/
+instance instContinuousMul : ContinuousMul (Ψ 0) where
+  continuous_mul := (continuous_mk_congr (add_zero 0) continuous_comp).congr fun _ ↦
+    Subtype.ext (coe_mul_eq_comp _ _)
+
+/-- The powers `P x ^ k`, `k : ℕ`, of a continuous family of classical pseudodifferential operators
+of order `m` form a continuous family of operators of order `k m`, on a compact manifold. -/
+theorem continuous_pow_of_continuous {X : Type*} [TopologicalSpace X]
+    {P : X → Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : ∀ x, P x ∈ Ψ m) (hc : Continuous fun x ↦ (⟨P x, hP x⟩ : Ψ m)) (k : ℕ) :
+    Continuous fun x ↦ (⟨P x ^ k, pow_mem_sectionClassicalPseudodifferentialOperators (hP x) k⟩ :
+      Ψ (k * m)) := by
+  induction k with
+  | zero =>
+    simp only [pow_zero]
+    exact continuous_of_const fun _ _ ↦ rfl
+  | succ k ih =>
+    simp only [pow_succ, Module.End.mul_eq_comp]
+    exact continuous_mk_congr (m := k * m + m) (by push_cast; ring)
+      (continuous_comp.comp (ih.prodMk hc))
 
 end TauCeti.sectionClassicalPseudodifferentialOperators

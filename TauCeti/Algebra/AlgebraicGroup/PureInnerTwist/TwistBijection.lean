@@ -17,8 +17,9 @@ a pure inner twist of `G` split by `L`. The isomorphism `ψ` identifies `G'(L)` 
 
 `H¹(Gal(L/k), G'(L)) ≃ H¹(Gal(L/k), G(L))`, `[d] ↦ [σ ↦ ψ⁻¹(d(σ)) z(σ)]`.
 
-It carries the base point to the class `[z]`, so it is not a map of pointed sets unless the pure
-inner twist is trivial. It is compatible with isomorphisms of pure inner twists. In particular the
+The bijection preserves the base point exactly when `[z] = 1`. If the fixed field of `Gal(L/k)`
+is `k`, this condition is equivalent to triviality of the pure inner twist. The bijection is
+compatible with isomorphisms of pure inner twists. In particular the
 cardinality of `H¹` is the same for all pure inner twists of `G`.
 
 ## Main definitions
