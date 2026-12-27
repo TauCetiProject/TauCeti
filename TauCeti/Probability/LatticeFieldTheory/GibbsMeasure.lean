@@ -355,20 +355,12 @@ theorem IsAdmissible.partitionFunction_ne_top (hρ : IsAdmissible ρ) (J : Sym2 
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
     (partitionFunction_le_ofReal hK (hρ.integrable_exp_mul_sq _))
 
-/-- The partition function of an admissible single-site measure is positive as a real number exactly
-when the product measure is nonzero. -/
-theorem IsAdmissible.toReal_partitionFunction_pos_iff (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) :
+/-- For a stable triple, the partition function is positive as a real number exactly when the
+product measure is nonzero. -/
+theorem toReal_partitionFunction_pos_iff (hZ : partitionFunction J ρ ≠ ∞) :
     0 < (partitionFunction J ρ).toReal ↔ Measure.pi (fun _ : V ↦ ρ) ≠ 0 := by
-  rw [ENNReal.toReal_pos_iff, and_iff_left (hρ.partitionFunction_ne_top J).lt_top,
-    pos_iff_ne_zero, ne_eq, partitionFunction_eq_zero_iff]
-
-/-- The partition function of an admissible nonzero single-site measure is positive as a real
-number. -/
-theorem IsAdmissible.toReal_partitionFunction_pos (hρ : IsAdmissible ρ) [NeZero ρ]
-    (J : Sym2 V → ℝ) : 0 < (partitionFunction J ρ).toReal := by
-  have := hρ.isFiniteMeasure
-  exact (hρ.toReal_partitionFunction_pos_iff J).2
-    (mt partitionFunction_eq_zero_iff.2 (partitionFunction_pos (J := J)).ne')
+  rw [ENNReal.toReal_pos_iff, and_iff_left hZ.lt_top, pos_iff_ne_zero, ne_eq,
+    partitionFunction_eq_zero_iff]
 
 /-- Without coupling, the partition function is the total mass of the product measure. -/
 @[simp]

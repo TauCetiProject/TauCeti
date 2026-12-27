@@ -31,8 +31,9 @@ transform under the symmetries of the coupling and under the spin flip.
   (`IsAdmissible.integrable_mvPolynomial_eval_gibbsMeasure`) in the spins are integrable, and
   every spin has moments of all orders (`IsAdmissible.memLp_eval_gibbsMeasure`). The monomial and
   polynomial integrability results rest on the domination of a monomial by `exp (∑_x φ_x²)`,
-  `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`; against `ρ^{⊗V}` itself, every
-  `φ_A exp (-H)` is integrable (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
+  `Finset.norm_prod_pow_le_prod_factorial_mul_exp_sum_sq`. Against `ρ^{⊗V}` itself, `exp (-H) F` is
+  integrable for every such dominated `F` (`IsAdmissible.integrable_exp_neg_hamiltonian_smul`), in
+  particular for every monomial (`IsAdmissible.integrable_prod_pow_mul_exp_neg_hamiltonian`).
 * `TauCeti.LatticeFieldTheory.norm_le_abs_mul_exp_of_le_mul_one_add_pow`: an observable of
   polynomial growth, `‖F φ‖ ≤ C (1 + ∑_x φ_x²)^k`, satisfies such a domination.
 * `TauCeti.LatticeFieldTheory.measurePreserving_comp_perm_gibbsMeasure`: a permutation `g` of the
@@ -99,6 +100,21 @@ theorem integrable_gibbsMeasure_of_ae_norm_le (hρ : IsAdmissible ρ) {J : Sym2 
     Integrable F (gibbsMeasure J ρ) :=
   ((hρ.integrable_exp_mul_sum_sq_gibbsMeasure J c).const_mul C).mono' hF hFC
 
+/-- For an admissible single-site measure, `exp (-H) F` is integrable against the product measure
+`ρ^{⊗V}`, for every a.e.-strongly measurable function `F` of the configuration dominated a.e. by
+`C * exp (c * ∑ x, φ x ^ 2)`. -/
+theorem integrable_exp_neg_hamiltonian_smul [NormedSpace ℝ E] (hρ : IsAdmissible ρ)
+    {F : (V → ℝ) → E} (hF : AEStronglyMeasurable F (Measure.pi fun _ ↦ ρ)) {C c : ℝ}
+    (hFC : ∀ᵐ φ ∂Measure.pi fun _ ↦ ρ, ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2))
+    (J : Sym2 V → ℝ) :
+    Integrable (fun φ ↦ Real.exp (-hamiltonian J φ) • F φ) (Measure.pi fun _ ↦ ρ) := by
+  have hac := tilted_absolutelyContinuous (Measure.pi fun _ : V ↦ ρ) fun φ ↦ -hamiltonian J φ
+  have h := hρ.integrable_gibbsMeasure_of_ae_norm_le (J := J)
+    (by rw [gibbsMeasure_def]; exact hF.mono_ac hac) C c
+    (by rw [gibbsMeasure_def]; exact hac.ae_le hFC)
+  rwa [gibbsMeasure_def, integrable_tilted_iff
+    (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))] at h
+
 /-- For an admissible single-site measure, every Gibbs measure integrates
 `exp (∑_x h_x φ_x + c ∑_x φ_x²)`, for every field `h` and every real `c`. -/
 theorem integrable_exp_quadratic_gibbsMeasure (hρ : IsAdmissible ρ) (J : Sym2 V → ℝ) (h : V → ℝ)
@@ -147,10 +163,11 @@ theorem integrable_prod_pow_mul_exp_neg_hamiltonian (hρ : IsAdmissible ρ) (J :
     (A : V → ℕ) :
     Integrable (fun φ : V → ℝ ↦ (∏ x, φ x ^ A x) * Real.exp (-hamiltonian J φ))
       (Measure.pi fun _ ↦ ρ) := by
-  have h := hρ.integrable_prod_pow_gibbsMeasure J A
-  rw [gibbsMeasure_def, integrable_tilted_iff
-    (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))] at h
-  simpa only [smul_eq_mul, mul_comm (Real.exp _)] using h
+  simpa only [smul_eq_mul, mul_comm (Real.exp _)] using
+    hρ.integrable_exp_neg_hamiltonian_smul (C := ∏ x, (A x).factorial * Real.exp 1) (c := 1)
+      (by fun_prop : Continuous fun φ : V → ℝ ↦ ∏ x, φ x ^ A x).aestronglyMeasurable
+      (ae_of_all _ fun φ ↦ by
+        simpa only [one_mul] using norm_prod_pow_le_prod_factorial_mul_exp_sum_sq univ φ A) J
 
 /-- For an admissible single-site measure, every polynomial in the spins is integrable under every
 Gibbs measure. -/

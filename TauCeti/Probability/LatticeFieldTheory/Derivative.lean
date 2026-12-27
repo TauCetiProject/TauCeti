@@ -98,19 +98,6 @@ private theorem exp_neg_hamiltonian_le {J₀ J : Sym2 V → ℝ} (hJ : J ∈ Met
 
 namespace IsAdmissible
 
-/-- `exp (-H_J) F` is integrable for the product measure. -/
-private theorem integrable_exp_neg_hamiltonian_smul (hρ : IsAdmissible ρ) {F : (V → ℝ) → E}
-    (hF : AEStronglyMeasurable F (Measure.pi fun _ ↦ ρ)) {C c : ℝ}
-    (hFC : ∀ᵐ φ ∂Measure.pi fun _ ↦ ρ, ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2))
-    (J : Sym2 V → ℝ) :
-    Integrable (fun φ ↦ Real.exp (-hamiltonian J φ) • F φ) (Measure.pi fun _ ↦ ρ) := by
-  have hac := tilted_absolutelyContinuous (Measure.pi fun _ : V ↦ ρ) fun φ ↦ -hamiltonian J φ
-  have h := hρ.integrable_gibbsMeasure_of_ae_norm_le (J := J)
-    (by rw [gibbsMeasure_def]; exact hF.mono_ac hac) C c
-    (by rw [gibbsMeasure_def]; exact hac.ae_le hFC)
-  rwa [gibbsMeasure_def, integrable_tilted_iff
-    (partitionFunction_ne_top_iff.mp (hρ.partitionFunction_ne_top J))] at h
-
 /-- Multiplying by a Hamiltonian preserves the growth hypothesis. -/
 private theorem norm_neg_hamiltonian_smul_le {F : (V → ℝ) → E} {C c : ℝ} (K : Sym2 V → ℝ)
     {φ : V → ℝ} (h : ‖F φ‖ ≤ C * Real.exp (c * ∑ x, φ x ^ 2)) :
@@ -229,7 +216,7 @@ theorem contDiff_integral_gibbsMeasure (hρ : IsAdmissible ρ) {F : (V → ℝ) 
     exact contDiff_const
   simp_rw [integral_gibbsMeasure_eq_inv_smul]
   exact (hρ.contDiff_toReal_partitionFunction.inv fun J ↦
-    ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne').smul
+    ((toReal_partitionFunction_pos_iff (hρ.partitionFunction_ne_top J)).2 h₀).ne').smul
     (contDiff_infty.2 fun n ↦ hρ.contDiff_integral_exp_smul n hF hFC)
 
 /-- The derivative of the unnormalized expectation in the direction of a coupling `K`, as an
@@ -245,7 +232,7 @@ private theorem fderiv_integral_exp_smul_apply (hρ : IsAdmissible ρ)
   · simp [h₀, gibbsMeasure_of_pi_eq_zero h₀]
   obtain ⟨hint, hderiv⟩ := hρ.hasFDerivAt_integral_exp_smul hF hFC J
   rw [hderiv.fderiv, ContinuousLinearMap.integral_apply hint, integral_gibbsMeasure_eq_inv_smul,
-    smul_inv_smul₀ ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne']
+    smul_inv_smul₀ ((toReal_partitionFunction_pos_iff (hρ.partitionFunction_ne_top J)).2 h₀).ne']
   simp [negHamiltonianCLM_apply]
 
 /-- The derivative of the partition function in the direction of a coupling `K` is
@@ -269,7 +256,7 @@ theorem fderiv_integral_gibbsMeasure_apply (hρ : IsAdmissible ρ) {F : (V → �
         (∫ φ, -hamiltonian K φ ∂gibbsMeasure J ρ) • ∫ φ, F φ ∂gibbsMeasure J ρ := by
   rcases eq_or_ne (Measure.pi fun _ : V ↦ ρ) 0 with h₀ | h₀
   · simp [gibbsMeasure_of_pi_eq_zero h₀]
-  have hZ := ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne'
+  have hZ := ((toReal_partitionFunction_pos_iff (hρ.partitionFunction_ne_top J)).2 h₀).ne'
   -- Differentiate `Z_J ⟨F⟩_J = N_F(J)`.
   have hG : DifferentiableAt ℝ (fun J : Sym2 V → ℝ ↦ ∫ φ, F φ ∂gibbsMeasure J ρ) J :=
     (hρ.contDiff_integral_gibbsMeasure hF hFC).differentiable (by simp) J
@@ -280,7 +267,7 @@ theorem fderiv_integral_gibbsMeasure_apply (hρ : IsAdmissible ρ) {F : (V → �
       fun J ↦ ∫ φ, Real.exp (-hamiltonian J φ) • F φ ∂Measure.pi fun _ ↦ ρ := by
     funext J
     rw [integral_gibbsMeasure_eq_inv_smul,
-      smul_inv_smul₀ ((hρ.toReal_partitionFunction_pos_iff J).2 h₀).ne']
+      smul_inv_smul₀ ((toReal_partitionFunction_pos_iff (hρ.partitionFunction_ne_top J)).2 h₀).ne']
   have h := congrArg (fun L ↦ L K) (hZd.hasFDerivAt.fun_smul hG.hasFDerivAt).fderiv
   rw [hprod, hρ.fderiv_integral_exp_smul_apply hF hFC] at h
   simp only [_root_.add_apply, _root_.smul_apply,
