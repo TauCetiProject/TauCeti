@@ -27,7 +27,10 @@ unfolding. This file records them:
 * `Subgroup.groupEquivQuotientProdSubgroup_symm_apply`: the pair `(q, x)` goes to `q.out * x`;
 * `Subgroup.groupEquivQuotientProdSubgroup_apply`: an element `g` goes to its coset `⟦g⟧` and the
   element `⟦g⟧.out⁻¹ * g` of `s`, with the projections `groupEquivQuotientProdSubgroup_apply_fst`
-  and `groupEquivQuotientProdSubgroup_apply_snd_coe`.
+  and `groupEquivQuotientProdSubgroup_apply_snd_coe`;
+* `Subgroup.groupEquivQuotientProdSubgroup_mul_coe` and
+  `Subgroup.groupEquivQuotientProdSubgroup_symm_mul`: right multiplication by an element of `s`
+  fixes the coset and multiplies the subgroup component.
 
 For an injective homomorphism `p : M →* N`, `MonoidHom.quotientRangeProdEquiv` inverts this
 decomposition for `p.range`, followed by inversion: the pair of a left coset `q` and `m : M` is the
@@ -60,7 +63,8 @@ isomorphism of groups, and under translation:
   `F (a * q.out)` over `q ∈ G ⧸ H` equals that of `F q.out`.
   `QuotientGroup.sum_ite_out_inv_mul_mem` writes a function vanishing off finitely many cosets as
   the sum of its restrictions to them.
-* `QuotientGroup.mul_mk_eq_mk_out_mul`: in a quotient group, `q * a` is the class of `q.out * a`.
+* `QuotientGroup.mul_mk_eq_mk_out_mul`: in a quotient group, `q * a` is the class of `q.out * a`,
+  and `QuotientGroup.mk_coe_eq_one`: the class of an element of the subgroup is trivial.
 * `Subgroup.out_mul_mul_out_inv_mem_iff`: conjugating `g` by the chosen representative of a right
   coset `q` lands in `H` iff right multiplication by `g` fixes `q`.
 * `QuotientGroup.mk_out_smul` and `QuotientGroup.mk_mul_out_smul`: the representative of a
@@ -157,6 +161,13 @@ theorem mul_mk_eq_mk_out_mul {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (
     (a : G) : q * (a : G ⧸ H) = ((q.out * a : G) : G ⧸ H) := by
   rw [mk_mul, out_eq']
 
+-- Not `@[simp]`: `simp` proves it with `QuotientGroup.eq_one_iff`.
+/-- The coset of an element of a normal subgroup is trivial. -/
+@[to_additive /-- The coset of an element of a normal additive subgroup is trivial. -/]
+theorem mk_coe_eq_one {G : Type*} [Group G] {H : Subgroup G} [H.Normal] (h : H) :
+    ((h : G) : G ⧸ H) = 1 :=
+  (eq_one_iff (h : G)).2 h.property
+
 end QuotientGroup
 
 namespace Subgroup
@@ -211,6 +222,25 @@ theorem groupEquivQuotientProdSubgroup_apply_fst (g : α) :
 theorem groupEquivQuotientProdSubgroup_apply_snd_coe (g : α) :
     ((groupEquivQuotientProdSubgroup (s := s) g).2 : α) = (g : α ⧸ s).out⁻¹ * g := by
   rw [groupEquivQuotientProdSubgroup_apply]
+
+/-- The element of the pair `(q, x * k)` is the element of the pair `(q, x)` times `k`. -/
+@[to_additive /-- The element of the pair `(q, x + k)` is the element of `(q, x)` plus `k`. -/]
+theorem groupEquivQuotientProdSubgroup_symm_mul (q : α ⧸ s) (x k : s) :
+    groupEquivQuotientProdSubgroup.symm (q, x * k) =
+      groupEquivQuotientProdSubgroup.symm (q, x) * k := by
+  rw [groupEquivQuotientProdSubgroup_symm_apply, groupEquivQuotientProdSubgroup_symm_apply,
+    coe_mul, mul_assoc]
+
+/-- Right multiplication by an element `k` of the subgroup fixes the coset component and
+multiplies the subgroup component by `k` on the right. -/
+@[to_additive /-- Right addition of an element `k` of the subgroup fixes the coset
+component and adds `k` to the subgroup component on the right. -/]
+theorem groupEquivQuotientProdSubgroup_mul_coe (g : α) (k : s) :
+    groupEquivQuotientProdSubgroup (g * k) =
+      ((groupEquivQuotientProdSubgroup (s := s) g).1,
+        (groupEquivQuotientProdSubgroup (s := s) g).2 * k) := by
+  rw [← Equiv.eq_symm_apply, groupEquivQuotientProdSubgroup_symm_mul, Prod.mk.eta,
+    Equiv.symm_apply_apply]
 
 /-- **Inverses of coset representatives are a transversal of the image.** For an injective
 `p : M →* N`, every element of `N` is uniquely `p m * q.out⁻¹`, for `q` a left coset of `p.range`

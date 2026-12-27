@@ -36,8 +36,8 @@ private theorem quot_eq_of_link (h : SymmGen MatchingStep p q) :
   Or.elim h (fun e => Quot.sound e) (fun e => (Quot.sound e).symm)
 
 theorem MatchingStep.swap_pair (h : MatchingStep p q) : MatchingStep p.swap q.swap := by
-  obtain ⟨i, j, e, h₁, h₂⟩ := h
-  exact ⟨i, j, e, h₂, h₁⟩
+  obtain ⟨i, j, e, h₁, h₂⟩ := matchingStep_iff.mp h
+  exact matchingStep_iff.mpr ⟨i, j, e, h₂, h₁⟩
 
 private theorem swap_link (h : SymmGen MatchingStep p q) : SymmGen MatchingStep p.swap q.swap :=
   Or.imp MatchingStep.swap_pair MatchingStep.swap_pair h
@@ -59,15 +59,18 @@ private def Forward (p q : Position w × Position w') : Prop :=
   SymmGen MatchingStep p q ∧ q.1.left.length = p.1.left.length + 1
 
 private theorem orient (h : SymmGen MatchingStep p q) : Forward p q ∨ Forward q p := by
+  have step_lengths {i j : Q} {e : i ⟶ j} {x y : Position w} (he : Step e x y) :
+      y.left.length = x.left.length + 1 ∨ x.left.length = y.left.length + 1 := by
+    rcases step_iff.mp he with he | he
+    · exact Or.inl (he.left_length_eq.trans
+        (congrArg (x.left.length + ·) (Path.length_toPath e.toPos)))
+    · exact Or.inr (he.left_length_eq.trans
+        (congrArg (y.left.length + ·) (Path.length_toPath e.toNeg)))
   have h' : q.1.left.length = p.1.left.length + 1 ∨
       p.1.left.length = q.1.left.length + 1 := by
-    rcases h with ⟨i, j, e, he, -⟩ | ⟨i, j, e, he, -⟩
-    · rcases he with he | he
-      · exact Or.inl (by simpa only [Path.length_toPath] using he.left_length_eq)
-      · exact Or.inr (by simpa only [Path.length_toPath] using he.left_length_eq)
-    · rcases he with he | he
-      · exact Or.inr (by simpa only [Path.length_toPath] using he.left_length_eq)
-      · exact Or.inl (by simpa only [Path.length_toPath] using he.left_length_eq)
+    rcases h with h | h <;> obtain ⟨_, _, _, he, -⟩ := matchingStep_iff.mp h
+    · exact step_lengths he
+    · exact or_comm.mp (step_lengths he)
   exact Or.imp (fun e => ⟨h, e⟩) (fun e => ⟨SymmGen.symm h, e⟩) h'
 
 private theorem forward_le (h : ReflTransGen Forward p q) :

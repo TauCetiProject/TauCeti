@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
-public import TauCeti.FieldTheory.ConstructibleField
+public import TauCeti.FieldTheory.ConstructibleField.Basic
 import TauCeti.Analysis.Complex.Basic
 
 /-!

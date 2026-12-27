@@ -43,17 +43,18 @@ theorem through_iff {p : Position w × Position w''} :
 
 private theorem through_step {p q : Position w × Position w''} (h : MatchingStep p q) :
     Through C D p ↔ Through C D q := by
-  obtain ⟨i, j, e, hx, hz⟩ := h
+  rw [through_iff, through_iff]
+  obtain ⟨i, j, e, hx, hz⟩ := matchingStep_iff.mp h
   constructor
   · rintro ⟨y, hy, ht⟩
-    obtain ⟨t, he⟩ := (D.property (y, p.2) ht).2.2 hz
-    have hc : MatchingStep (p.1, y) (q.1, t) := ⟨i, j, e, hx, he⟩
-    have hd : MatchingStep (y, p.2) (t, q.2) := ⟨i, j, e, he, hz⟩
+    obtain ⟨t, he⟩ := ((isAdmissible_iff.mp D.property) (y, p.2) ht).2.2 hz
+    have hc : MatchingStep (p.1, y) (q.1, t) := matchingStep_iff.mpr ⟨i, j, e, hx, he⟩
+    have hd : MatchingStep (y, p.2) (t, q.2) := matchingStep_iff.mpr ⟨i, j, e, he, hz⟩
     exact ⟨t, (Quot.sound hc).symm.trans hy, (Quot.sound hd).symm.trans ht⟩
   · rintro ⟨t, ht, hu⟩
-    obtain ⟨y, he⟩ := (C.property (q.1, t) ht).2.1 hx
-    have hc : MatchingStep (p.1, y) (q.1, t) := ⟨i, j, e, hx, he⟩
-    have hd : MatchingStep (y, p.2) (t, q.2) := ⟨i, j, e, he, hz⟩
+    obtain ⟨y, he⟩ := ((isAdmissible_iff.mp C.property) (q.1, t) ht).2.1 hx
+    have hc : MatchingStep (p.1, y) (q.1, t) := matchingStep_iff.mpr ⟨i, j, e, hx, he⟩
+    have hd : MatchingStep (y, p.2) (t, q.2) := matchingStep_iff.mpr ⟨i, j, e, he, hz⟩
     exact ⟨y, (Quot.sound hc).trans ht, (Quot.sound hd).trans hu⟩
 
 /-- Existence of a middle witness is constant on outer components. -/
@@ -66,10 +67,11 @@ theorem through_congr {p q : Position w × Position w''}
 /-- The lifted incoming and outgoing arrows pass through both overlaps. -/
 theorem through_admissible {p : Position w × Position w''} (h : Through C D p) :
     IsAdmissible (Quot.mk MatchingStep p) := by
+  apply isAdmissible_iff.mpr
   intro q hq
   obtain ⟨y, hy, ht⟩ := (through_congr C D hq).mpr h
-  obtain ⟨hv, hi, ho⟩ := C.property (q.1, y) hy
-  obtain ⟨hv', hi', ho'⟩ := D.property (y, q.2) ht
+  obtain ⟨hv, hi, ho⟩ := (isAdmissible_iff.mp C.property) (q.1, y) hy
+  obtain ⟨hv', hi', ho'⟩ := (isAdmissible_iff.mp D.property) (y, q.2) ht
   refine ⟨hv.trans hv', ?_, ?_⟩
   · intro i j e x hx
     obtain ⟨t, he⟩ := hi hx
@@ -101,6 +103,7 @@ theorem exists_diagonal (hw : IsString I w) :
     have hxy := he.trans (diagonal_eq x₀ x)
     exact (congrArg Prod.snd (unique_over hw hxy rfl)).symm
   have ha : IsAdmissible T := by
+    apply isAdmissible_iff.mpr
     rintro ⟨x, y⟩ h
     obtain rfl := (diag x y).mp h
     refine ⟨rfl, ?_, ?_⟩ <;> intro i j e t he <;> exact ⟨t, he⟩

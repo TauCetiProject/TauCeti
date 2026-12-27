@@ -58,7 +58,7 @@ theorem graphMap_apply_of_notMem (C : Position.AdmissibleComponent w w')
   classical
   apply (B').ext_elem_iff.mpr
   intro y
-  rw [repr_graphMapBasis, if_neg (fun g => h ⟨y, g⟩), map_zero, Finsupp.zero_apply]
+  rw [repr_graphMapBasis, ite_eq_right (fun g => h ⟨y, g⟩), map_zero, zero_apply]
 
 /-- The entry of a composite is the indicator of matching through a common middle cut. -/
 theorem repr_graphMap_comp (C : Position.AdmissibleComponent w w')
@@ -87,7 +87,7 @@ theorem repr_graphMap_comp (C : Position.AdmissibleComponent w w')
       rintro ⟨y, hy, -⟩
       exact hx ⟨y, hy⟩
     rw [graphMap_apply_of_notMem hm hle hw hw' C x hx, map_zero, map_zero,
-      Finsupp.zero_apply, if_neg hn]
+      zero_apply, ite_eq_right hn]
 
 /-- Structure constants in the graph map bases, evaluated at any representative
 of the output component. This includes multiplication in the endomorphism algebra. -/
@@ -143,8 +143,8 @@ theorem graphMap_comp_of_disjoint (C : Position.AdmissibleComponent w w')
       Quot.mk Position.MatchingStep (y, z) = D.val := by
     rintro ⟨y, hy, hz⟩
     exact h ⟨x, y, z, hy, hz⟩
-  rw [repr_graphMap_comp, if_neg hn,
-    LinearMap.zero_apply, map_zero, Finsupp.zero_apply]
+  rw [repr_graphMap_comp, ite_eq_right hn,
+    LinearMap.zero_apply, map_zero, zero_apply]
 
 /-- The diagonal overlap acts as the identity. -/
 theorem graphMap_id_of_support (C : Position.AdmissibleComponent w w)

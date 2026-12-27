@@ -47,7 +47,7 @@ private theorem opposite_segments {s t s' t' : Symmetrify Q}
 
 private theorem step_label_eq {i j : Q} {e f : i ⟶ j} {x y : Position w}
     (h : Step e x y) (g : Step f x y) : e = f := by
-  rcases h with h | h <;> rcases g with g | g
+  rcases step_iff.mp h with h | h <;> rcases step_iff.mp g with g | g
   · exact Sum.inl.inj (letter_eq h g)
   · exact (opposite_segments h g).elim
   · exact (opposite_segments h g).elim
@@ -57,7 +57,7 @@ private theorem step_asymm {i j m n : Q} {e : i ⟶ j} {f : m ⟶ n} {x y : Posi
     (h : Step e x y) (g : Step f y x) : False := by
   obtain rfl : i = n := h.source.symm.trans g.target
   obtain rfl : j = m := h.target.symm.trans g.source
-  rcases h with h | h <;> rcases g with g | g
+  rcases step_iff.mp h with h | h <;> rcases step_iff.mp g with g | g
   · exact opposite_segments h g
   · cases letter_eq h g
   · cases letter_eq h g
@@ -69,26 +69,28 @@ theorem linked_join {x x' : Position w} {y y' : Position w'} {a₁ b₁ : Symmet
     (h : SymmGen MatchingStep (x, y) (x', y'))
     (g : SymmGen MatchingStep (y, z) (y', z')) :
     SymmGen MatchingStep (x, z) (x', z') := by
-  rcases h with ⟨i, j, e, hx, hy⟩ | ⟨i, j, e, hx, hy⟩ <;>
-    rcases g with ⟨m, n, f, ht, hz⟩ | ⟨m, n, f, ht, hz⟩
+  rcases h with h | h <;> rcases g with g | g <;>
+    obtain ⟨i, j, e, hx, hy⟩ := matchingStep_iff.mp h <;>
+    obtain ⟨m, n, f, ht, hz⟩ := matchingStep_iff.mp g
   · obtain rfl : i = m := hy.source.symm.trans ht.source
     obtain rfl : j = n := hy.target.symm.trans ht.target
     obtain rfl := step_label_eq hy ht
-    exact Or.inl ⟨_, _, _, hx, hz⟩
+    exact Or.inl (matchingStep_iff.mpr ⟨_, _, _, hx, hz⟩)
   · exact (step_asymm hy ht).elim
   · exact (step_asymm hy ht).elim
   · obtain rfl : i = m := hy.source.symm.trans ht.source
     obtain rfl : j = n := hy.target.symm.trans ht.target
     obtain rfl := step_label_eq hy ht
-    exact Or.inr ⟨_, _, _, hx, hz⟩
+    exact Or.inr (matchingStep_iff.mpr ⟨_, _, _, hx, hz⟩)
 
 /-- A fixed first edge lifts at most once from a given position of a string. -/
 theorem linked_unique {k : Type t} [Semiring k] [Finite Q] {I : Ideal (pathAlgebra k Q)}
     (hw' : IsString I w') {x x' : Position w} {y y' z : Position w'}
     (h : SymmGen MatchingStep (x, y) (x', y'))
     (g : SymmGen MatchingStep (x, y) (x', z)) : y' = z := by
-  rcases h with ⟨i, j, e, hx, hy⟩ | ⟨i, j, e, hx, hy⟩ <;>
-    rcases g with ⟨m, n, f, ht, hz⟩ | ⟨m, n, f, ht, hz⟩
+  rcases h with h | h <;> rcases g with g | g <;>
+    obtain ⟨i, j, e, hx, hy⟩ := matchingStep_iff.mp h <;>
+    obtain ⟨m, n, f, ht, hz⟩ := matchingStep_iff.mp g
   · obtain rfl : i = m := hx.source.symm.trans ht.source
     obtain rfl : j = n := hx.target.symm.trans ht.target
     obtain rfl := step_label_eq hx ht
@@ -122,11 +124,11 @@ private theorem diagonal_start {i : Symmetrify Q} (l : Path a i) (r : Path i b)
       have he := Step.positive (e := e) l r h
       apply Eq.symm
       apply Quot.sound
-      exact ⟨_, _, _, he, he⟩
+      exact matchingStep_iff.mpr ⟨_, _, _, he, he⟩
     | inr e =>
       have he := Step.negative (e := e) l r h
       apply Quot.sound
-      exact ⟨_, _, _, he, he⟩
+      exact matchingStep_iff.mpr ⟨_, _, _, he, he⟩
 
 /-- All diagonal pairs belong to a single component, including on an empty word. -/
 theorem diagonal_eq (x y : Position w) :
