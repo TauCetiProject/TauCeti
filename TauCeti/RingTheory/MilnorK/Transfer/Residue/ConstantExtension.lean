@@ -54,58 +54,6 @@ universe u
 
 namespace TauCeti.MilnorK
 
-/-! ### The residue field at infinity -/
-
-section Infinity
-
-variable {F E : Type u} [Field F] [Field E]
-
-variable (F) in
-/-- The identification of `F` with the residue field at infinity of `F(t)`, in the form on which the
-residues of the valuation of `P_∞` take values. -/
-private noncomputable def constEquivInfty :
-    F ≃+* IsLocalRing.ResidueField (infty F).valuation.valuationSubring :=
-  (inftyResidueFieldEquiv F).toRingEquiv.trans (infty F).residueFieldEquivValuationSubring
-
-/-- A constant is sent to the residue of the constant function. -/
-private theorem constEquivInfty_apply (c : F) :
-    constEquivInfty F c = IsLocalRing.residue _ ⟨algebraMap F (RatFunc F) c,
-      integers_def (infty F) ▸ (infty F).algebraMap_mem_integers c⟩ := by
-  rw [constEquivInfty, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
-    inftyResidueFieldEquiv_apply, algebraMap_residueField,
-    residueFieldEquivValuationSubring_residue]
-  rfl -- the algebra map from `F` to the valuation ring is `algebraMap F (RatFunc F)` by definition
-
-/-- The identifications of the residue fields at infinity with the constants are compatible with
-`F → E`. -/
-private theorem constEquivInfty_algebraMap [Algebra F E] [Algebra (RatFunc F) (RatFunc E)]
-    [IsScalarTower F (RatFunc F) (RatFunc E)] [(infty F).valuation.HasExtension (infty E).valuation]
-    (c : F) :
-    constEquivInfty E (algebraMap F E c) = algebraMap _ _ (constEquivInfty F c) := by
-  rw [constEquivInfty_apply, constEquivInfty_apply, IsLocalRing.ResidueField.algebraMap_residue]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq]
-  exact (IsScalarTower.algebraMap_apply F E (RatFunc E) c).symm.trans
-    (IsScalarTower.algebraMap_apply F (RatFunc F) (RatFunc E) c)
-
-/-- The residue of the valuation at infinity is the image of `∂_∞`. -/
-private theorem degreeMap_constEquivInfty_degreeRatFuncInftyResidue (t : (RatFunc F)ˣ)
-    (ht : (infty F).valuation.ord (t : RatFunc F) = 1) {n : ℕ} (x : degree (RatFunc F) (n + 1)) :
-    degreeMap (constEquivInfty F).toRingHom n (degreeRatFuncInftyResidue F n x) =
-      (infty F).valuation.degreeMilnorResidue t ht n x := by
-  have he : (constEquivInfty F).toRingHom =
-      ((infty F).residueFieldEquivValuationSubring : (infty F).ResidueField →+* _).comp
-        (algebraMap F (infty F).ResidueField) := by
-    ext c
-    simp [constEquivInfty]
-  refine Subtype.ext ?_
-  rw [coe_degreeMap, he, coe_degreeRatFuncInftyResidue_apply, map_ratFuncInftyResidue t ht,
-    Valuation.coe_degreeMilnorResidue_apply]
-
-end Infinity
-
-/-! ### The residue formulas -/
-
 variable {F E : Type u} [Field F] [Field E] [Algebra F E] [Normal F E]
   [Algebra (RatFunc F) (RatFunc E)] [IsScalarTower F (RatFunc F) (RatFunc E)]
   [FiniteDimensional (RatFunc F) (RatFunc E)]
@@ -159,34 +107,36 @@ theorem degreeRatFuncInftyResidue_towerTransfer [FiniteDimensional F E] {l₀ : 
       (integralClosure (infty F).valuation.valuationSubring (RatFunc E)) :=
     integers_def (infty F) ▸
       moduleFinite_integralClosure_of_isFunctionField (RatFunc E) (infty F) (.ratFunc F)
+  have hc := inftyResidueFieldEquivValuationSubring_algebraMap (k := F) (k' := E)
   -- Regard the residue fields at infinity as extensions of `F` and `E`.
-  let := (constEquivInfty F).toRingHom.toAlgebra
-  let := (constEquivInfty E).toRingHom.toAlgebra
-  let := ((constEquivInfty E).toRingHom.comp (algebraMap F E)).toAlgebra
+  let := (RingHomClass.toRingHom (inftyResidueFieldEquivValuationSubring F)).toAlgebra
+  let := (RingHomClass.toRingHom (inftyResidueFieldEquivValuationSubring E)).toAlgebra
+  let := ((RingHomClass.toRingHom (inftyResidueFieldEquivValuationSubring E)).comp
+    (algebraMap F E)).toAlgebra
   have : IsScalarTower F E (IsLocalRing.ResidueField (infty E).valuation.valuationSubring) :=
     .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower F (IsLocalRing.ResidueField (infty F).valuation.valuationSubring)
       (IsLocalRing.ResidueField (infty E).valuation.valuationSubring) :=
-    .of_algebraMap_eq constEquivInfty_algebraMap
+    .of_algebraMap_eq hc
   have h' : IntermediateField.adjoin (IsLocalRing.ResidueField (infty F).valuation.valuationSubring)
       {b | b ∈ l₀.map (algebraMap E
         (IsLocalRing.ResidueField (infty E).valuation.valuationSubring))} = ⊤ := by
     simpa [Set.image, RingHom.algebraMap_toAlgebra] using
-      IntermediateField.adjoin_image_eq_top_of_ringEquiv (constEquivInfty F).toRingHom
-        (constEquivInfty E) constEquivInfty_algebraMap h₀
-  have hd := Algebra.finrank_eq_of_equiv_equiv (constEquivInfty F) (constEquivInfty E)
-    (RingHom.ext fun c ↦ (constEquivInfty_algebraMap (E := E) c).symm)
+      IntermediateField.adjoin_image_eq_top_of_ringEquiv
+        (RingHomClass.toRingHom (inftyResidueFieldEquivValuationSubring F))
+        (inftyResidueFieldEquivValuationSubring E) hc h₀
+  have hd := Algebra.finrank_eq_of_equiv_equiv (inftyResidueFieldEquivValuationSubring F)
+    (inftyResidueFieldEquivValuationSubring E) (RingHom.ext fun c ↦ (hc c).symm)
   have ht (K : Type u) [Field K] : (infty K).valuation.ord
       (((Units.mk0 RatFunc.X RatFunc.X_ne_zero)⁻¹ : (RatFunc K)ˣ) : RatFunc K) = 1 := by
     simp [ord_valuation]
-  refine degreeMap_injective_of_comp_eq_id (f := (constEquivInfty F).toRingHom)
-    (g := (constEquivInfty F).symm.toRingHom) (RingHom.ext (constEquivInfty F).symm_apply_apply)
-    n ?_
-  rw [degreeMap_constEquivInfty_degreeRatFuncInftyResidue _ (ht F),
+  refine degreeMap_injective_of_comp_eq_id
+    (RingEquiv.symm_comp (inftyResidueFieldEquivValuationSubring F)) n ?_
+  rw [degreeMap_degreeRatFuncInftyResidue _ (ht F),
     Valuation.degreeMilnorResidue_towerTransfer_eq_sum_of_finrank_prime (infty F).valuation
       (fun _ : Unit ↦ (infty E).valuation) (existsUnique_integers_infty_eq hX) _ (ht F)
       (fun _ ↦ _) (fun _ ↦ ht E) h (fun _ ↦ h') (by rwa [finrank_ratFunc_eq_finrank hX]) x,
-    Fintype.sum_unique, ← degreeMap_constEquivInfty_degreeRatFuncInftyResidue _ (ht E)]
+    Fintype.sum_unique, ← degreeMap_degreeRatFuncInftyResidue _ (ht E)]
   exact (degreeMap_algebraMap_towerTransfer_of_finrank_eq h₀ h' hd.symm _).symm
 
 end TauCeti.MilnorK

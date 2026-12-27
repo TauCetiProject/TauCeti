@@ -329,7 +329,8 @@ theorem relativeDegree_adicOfIrreducible_X_sub_C_algebraMap
 omit [Algebra.IsIntegral (RatFunc k) (RatFunc k')] in
 /-- **The degree of a constant extension of `k(X)`**: `[k'(X) : k(X)] = [k' : k]` for every
 extension `k' / k`, with `finrank = 0` if it is infinite, and any `k(X)`-algebra structure on
-`k'(X)` sending `X` to `X`. -/
+`k'(X)` sending `X` to `X`. For the structure `RatFunc.liftAlgebra` and an algebraic `k' / k` this
+is Mathlib's `RatFunc.finrank_ratFunc_ratFunc`. -/
 theorem _root_.TauCeti.finrank_ratFunc_eq_finrank
     (hX : algebraMap (RatFunc k) (RatFunc k') RatFunc.X = RatFunc.X) :
     Module.finrank (RatFunc k) (RatFunc k') = Module.finrank k k' := by

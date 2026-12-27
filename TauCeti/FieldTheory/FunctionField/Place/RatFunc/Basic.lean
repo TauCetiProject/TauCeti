@@ -30,7 +30,9 @@ becomes the bijection `TauCeti.Place.ratFuncEquiv`.
 ## Main definitions
 
 * `TauCeti.Place.infty`: the place at infinity of `k(x)`.
-* `TauCeti.Place.inftyResidueFieldEquiv`: the identification of its residue field with `k`.
+* `TauCeti.Place.inftyResidueFieldEquiv`: the identification of its residue field with `k`, and
+  `TauCeti.Place.inftyResidueFieldEquivValuationSubring`: the same for the residue field of its
+  valuation.
 * `TauCeti.Place.adicOfIrreducible`: the finite place of an irreducible polynomial `q`, with
   `TauCeti.Place.adicOfIrreducibleResidueFieldEquiv` identifying its residue field with `k[X]/(q)`.
 * `TauCeti.Place.ratFuncEquiv` and `TauCeti.Place.ratFuncEquivMonicIrreducible`: the classification
@@ -291,6 +293,45 @@ def inftyResidueFieldEquiv : k ≃ₐ[k] (infty k).ResidueField :=
 theorem inftyResidueFieldEquiv_apply (c : k) :
     inftyResidueFieldEquiv k c = algebraMap k (infty k).ResidueField c :=
   residueFieldEquivOfDegreeEqOne_apply _ _ _
+
+/-- The canonical isomorphism from `k` to the residue field of the valuation at infinity: the
+equivalence `TauCeti.Place.inftyResidueFieldEquiv`, in the form on which constructions attached to a
+valuation, such as the residues of Milnor K-theory, take values. -/
+noncomputable def inftyResidueFieldEquivValuationSubring :
+    k ≃+* IsLocalRing.ResidueField (infty k).valuation.valuationSubring :=
+  (inftyResidueFieldEquiv k).toRingEquiv.trans (infty k).residueFieldEquivValuationSubring
+
+/-- A constant is sent to the residue of the constant function. -/
+@[simp]
+theorem inftyResidueFieldEquivValuationSubring_apply (c : k) :
+    inftyResidueFieldEquivValuationSubring k c = IsLocalRing.residue _ ⟨algebraMap k (RatFunc k) c,
+      integers_def (infty k) ▸ (infty k).algebraMap_mem_integers c⟩ := by
+  rw [inftyResidueFieldEquivValuationSubring, RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv,
+    inftyResidueFieldEquiv_apply, algebraMap_residueField,
+    residueFieldEquivValuationSubring_residue]
+  rfl -- the algebra map from `k` to the valuation ring is `algebraMap k (RatFunc k)` by definition
+
+/-- The inverse isomorphism, through the residue field of the place at infinity. -/
+theorem inftyResidueFieldEquivValuationSubring_symm_apply
+    (x : IsLocalRing.ResidueField (infty k).valuation.valuationSubring) :
+    (inftyResidueFieldEquivValuationSubring k).symm x =
+      (inftyResidueFieldEquiv k).symm ((infty k).residueFieldEquivValuationSubring.symm x) :=
+  (rfl)
+
+/-- The isomorphisms of `k` and `k'` with the residue fields at infinity of `k(x)` and `k'(x)` are
+compatible with `k → k'`, for every `k(x)`-algebra structure on `k'(x)` along which the valuations
+at infinity extend each other. -/
+theorem inftyResidueFieldEquivValuationSubring_algebraMap {k' : Type*} [Field k'] [Algebra k k']
+    [Algebra (RatFunc k) (RatFunc k')] [IsScalarTower k (RatFunc k) (RatFunc k')]
+    [(infty k).valuation.HasExtension (infty k').valuation] (c : k) :
+    inftyResidueFieldEquivValuationSubring k' (algebraMap k k' c) =
+      algebraMap _ _ (inftyResidueFieldEquivValuationSubring k c) := by
+  rw [inftyResidueFieldEquivValuationSubring_apply, inftyResidueFieldEquivValuationSubring_apply,
+    IsLocalRing.ResidueField.algebraMap_residue]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Valuation.HasExtension.coe_algebraMap_valuationSubring_eq]
+  exact (IsScalarTower.algebraMap_apply k k' (RatFunc k') c).symm.trans
+    (IsScalarTower.algebraMap_apply k (RatFunc k) (RatFunc k') c)
 
 instance finiteDimensional_residueField_infty : Module.Finite k (infty k).ResidueField :=
   Module.Finite.equiv (inftyResidueFieldEquiv k).toLinearEquiv
