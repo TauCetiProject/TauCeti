@@ -13,6 +13,7 @@ import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.LinearAlgebra.Quotient.Bilinear
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -590,24 +591,15 @@ theorem iterate_halfRemove_mul_of_left_eq_zero {i : I} {x : Half χ hχ}
     (hx : halfRemove χ hχ i x = 0) (m : ℕ) (y : Half χ hχ) :
     (halfRemove χ hχ i)^[m] (x * y) =
       halfScale χ hχ (χ i ^ m) x * (halfRemove χ hχ i)^[m] y := by
-  induction m generalizing x y with
-  | zero => simp
-  | succ m ih =>
-    have hs : halfRemove χ hχ i (halfScale χ hχ (χ i) x) = 0 := by
-      rw [halfRemove_halfScale, hx, map_zero, smul_zero]
-    rw [Function.iterate_succ_apply, SigmaDerivation.leibniz, hx, zero_mul, add_zero, ih hs,
-      Function.iterate_succ_apply, ← AlgHom.comp_apply, halfScale_comp_halfScale, pow_succ]
-
-variable {χ hχ} in
-/-- If `Lᵢ y = 0`, then `Lᵢᵐ (x y) = (Lᵢᵐ x) y`. -/
-theorem iterate_halfRemove_mul_of_right_eq_zero {i : I} {y : Half χ hχ}
-    (hy : halfRemove χ hχ i y = 0) (m : ℕ) (x : Half χ hχ) :
-    (halfRemove χ hχ i)^[m] (x * y) = (halfRemove χ hχ i)^[m] x * y := by
-  induction m generalizing x with
-  | zero => rfl
-  | succ m ih =>
-    rw [Function.iterate_succ_apply, SigmaDerivation.leibniz, hy, mul_zero, zero_add, ih,
-      Function.iterate_succ_apply]
+  have hs (k : ℕ) : (halfScale χ hχ (χ i))^[k] x = halfScale χ hχ (χ i ^ k) x := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Function.iterate_succ_apply', ih, ← AlgHom.comp_apply, halfScale_comp_halfScale,
+        pow_succ']
+  rw [← hs]
+  exact SigmaDerivation.iterate_mul_of_left_eq_zero _
+    (fun k => by rw [hs, halfRemove_halfScale, hx, map_zero, smul_zero]) m y
 
 variable {χ hχ} in
 /-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/

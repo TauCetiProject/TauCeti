@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.QuantumGroups.HalfAlgebra.DividedPower
 import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Strings
@@ -47,9 +48,9 @@ These two operations generate left multiplication by every string, hence by all 
 
 ## References
 
-* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993, for
-  the form and the braid operators. The proof here is a direct computation with the skew
-  derivatives.
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  §1.2 for the form, Chapter 37 for the braid operators, and Proposition 38.2.1 for the invariance
+  proved here. The proof here is a direct computation with the skew derivatives.
 -/
 
 public section
@@ -310,7 +311,7 @@ private theorem transport_remove_of_ne {j : ι} (hij : i ≠ j) (h : 𝓡[hgen, 
       mem_halfRemoveKer.1 (halfScale_mem_halfRemoveKer _ (mem_halfRemoveKer.2 (remove_eq_zero hx)))
     rw [SigmaDerivation.leibniz, SigmaDerivation.leibniz, iterate_map_add,
       iterate_halfRemove_mul_of_left_eq_zero hs,
-      iterate_halfRemove_mul_of_right_eq_zero (remove_eq_zero hy),
+      SigmaDerivation.iterate_mul_of_right_eq_zero _ (remove_eq_zero hy),
       smul_add, ← mul_smul_comm, ← smul_mul_assoc]
     exact transport_add (transport_mul (transport_scale hij hx) hy') (transport_mul hx' hy)
 

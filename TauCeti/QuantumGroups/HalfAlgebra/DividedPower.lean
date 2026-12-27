@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.Algebra.OreExtension.Nilpotent
 import TauCeti.Algebra.Star.Free
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.QuantumGroups.QuantumInteger.FreeAlgebra
@@ -135,17 +136,9 @@ theorem iterate_halfRemove_quantumDividedPower_self {i : I} {t : K} (ht : χ i i
 /-- `Lᵢᵐ θᵢ^(n) = 0` for `n < m`. -/
 theorem iterate_halfRemove_quantumDividedPower_of_lt (i : I) (t : K) {n m : ℕ} (hn : n < m) :
     (halfRemove χ hχ i)^[m] (quantumDividedPower t (halfGenerator χ hχ i) n) = 0 := by
-  rw [quantumDividedPower_def, iterate_map_smul]
-  suffices h : (halfRemove χ hχ i)^[m] (halfGenerator χ hχ i ^ n) = 0 by rw [h, smul_zero]
-  induction n generalizing m with
-  | zero =>
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
-    rw [pow_zero, Function.iterate_succ_apply, SigmaDerivation.map_one, iterate_map_zero]
-  | succ n ih =>
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_zero_of_lt hn)
-    rw [Function.iterate_succ_apply, ← halfMk_ι, ← map_pow, halfRemove_halfMk,
-      freeRemove_ι_pow_succ, map_smul, map_pow, halfMk_ι, iterate_map_smul,
-      ih (Nat.lt_of_succ_lt_succ hn), smul_zero]
+  rw [quantumDividedPower_def, iterate_map_smul,
+    SigmaDerivation.iterate_pow_eq_zero_of_lt _ (halfScale_generator χ hχ _ i) (d := 1) (by simp)
+      hn, smul_zero]
 
 /-- `Lᵢ θⱼ^(n) = 0` for `i ≠ j`. -/
 @[simp]
