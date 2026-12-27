@@ -7,18 +7,20 @@ module
 
 public import TauCeti.ModelTheory.BackAndForth.Equivalence
 public import Mathlib.Data.Set.Card
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
-# Finite back-and-forth levels in unary languages
+# Back-and-forth levels in unary languages
 
 The unary profile of a point is the set of unary relation symbols it satisfies. In a relational
 language of arity at most one, a move either repeats an entry of the current tuple or uses up
 one new point of a specified profile. Thus two tuples agree at level `k` exactly when they have
 the same atomic type and, for each profile, the numbers of unused points agree up to `k`
-(`TauCeti.bfEquiv_unary_natCast_iff`). The atomic type accounts for nullary symbols as well.
+(`TauCeti.bfEquiv_natCast_iff_of_unary`). The atomic type accounts for nullary symbols as well.
 
-This extends the calculation in `TauCeti.ModelTheory.BackAndForth.PureSet` to many colours.
+The proof generalizes the original pure-set calculation in
+`TauCeti.ModelTheory.BackAndForth.PureSet`, which now follows by taking the unique profile.
+If the unused counts agree without truncation, the same argument works at every ordinal
+(`TauCeti.SameAtomicType.bfEquiv_of_encard_unaryProfile_eq`).
 There is no bound on the number of predicates. Even with infinitely many, a single move tests
 the entire profile of the chosen point.
 -/
@@ -132,10 +134,29 @@ private theorem exists_snoc_of_min_encard_profile_eq (hab : SameAtomicType (L :=
     sdiff_insert_of_notMem (hp ▸ he : L.unaryProfile y ≠ p)]
   exact lower p
 
+/-- In a unary language, tuples of the same atomic type are equivalent at every level if
+each profile has the same number of unused realizations in both structures, counting all
+infinite supplies as `⊤`. -/
+theorem SameAtomicType.bfEquiv_of_encard_unaryProfile_eq (hab : SameAtomicType (L := L) a b)
+    (h : ∀ p : Set (L.Relations 1),
+      ({z | L.unaryProfile z = p} \ range a).encard =
+        ({z | L.unaryProfile z = p} \ range b).encard) (α : Ordinal.{o}) :
+    BFEquiv (L := L) α n a b := by
+  induction α using Ordinal.limitRecOn generalizing n with
+  | zero => exact BFEquiv.zero.mpr hab
+  | add_one α ih =>
+    refine (BFEquiv.add_one α a b).mpr ⟨ih hab h, fun x => ?_, fun y => ?_⟩
+    · obtain ⟨y, hs, hm⟩ := exists_snoc_of_min_encard_profile_eq hab (k := ⊤) (by simpa) x
+      exact ⟨y, ih hs (by simpa using hm)⟩
+    · obtain ⟨x, hs, hm⟩ := exists_snoc_of_min_encard_profile_eq hab.symm (k := ⊤)
+        (by simpa using fun p => (h p).symm) y
+      exact ⟨x, ih hs.symm (fun p => by simpa using (hm p).symm)⟩
+  | limit α hα ih => exact (BFEquiv.limit hα a b).mpr fun β hβ => ih β hβ hab h
+
 /-- **Finite back-and-forth equivalence in unary languages.** For each exact unary profile,
 count the elements outside the tuple realizing that profile, stopping at `k`. Agreement of all
 these counts and of the atomic types is equivalent to agreement at level `k`. -/
-theorem bfEquiv_unary_natCast_iff (k : ℕ) (a : Fin n → M) (b : Fin n → N) :
+theorem bfEquiv_natCast_iff_of_unary (k : ℕ) (a : Fin n → M) (b : Fin n → N) :
     BFEquiv (L := L) (k : Ordinal.{o}) n a b ↔
       SameAtomicType (L := L) a b ∧ ∀ p : Set (L.Relations 1),
         min ({z | L.unaryProfile z = p} \ range a).encard k =

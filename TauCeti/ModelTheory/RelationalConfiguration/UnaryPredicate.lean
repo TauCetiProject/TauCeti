@@ -276,7 +276,7 @@ theorem bfEquivSetoid_natCast_iff_of_unary [∀ n, IsEmpty (L.Relations (n + 2))
       ∀ p : Set (L.Relations 1),
         min {x | ∀ R, x ∈ codeSet R c ↔ R ∈ p}.encard k =
           min {x | ∀ R, x ∈ codeSet R d ↔ R ∈ p}.encard k := by
-  rw [bfEquivSetoid_apply, @bfEquiv_unary_natCast_iff L _ V V c.toStructure d.toStructure]
+  rw [bfEquivSetoid_apply, @bfEquiv_natCast_iff_of_unary L _ V V c.toStructure d.toStructure]
   refine and_congr ?_ ?_
   · rw [@sameAtomicType_iff L 0 V V c.toStructure d.toStructure]
     constructor
