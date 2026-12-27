@@ -153,7 +153,7 @@ theorem finite_range_pantsGlue_of_floer (hω : ω.IsNondegenerate)
       ((mem_closedForms I _).mp φ.property) hK hJ hJt hKH hH hHs hJe hiso E₀
   refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu hγ₀ hγ₁ hγ
     (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h C
-    (fun φ i ↦ hC φ ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+    (fun φ i ↦ .of_forall (hC φ ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
   -- The ends converge with their derivatives through charts, so their loops converge in `C¹`.
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q
     simp only [Puncture.endSign_eq_one hq, one_mul, Prod.mk.eta] at hs hv

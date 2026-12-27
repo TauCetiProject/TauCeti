@@ -24,7 +24,7 @@ from them by a change of the domain.
 
 The integrals of `u_i^* φ` over the truncations converge to the difference of the `φ`-areas of the
 glued cap and of the caps of the inputs
-(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit`).
+(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`).
 Hence the glued caps have bounded areas for all closed two-forms, and only finitely many cap classes
 have such areas (`TauCeti.Floer.SphericalCapClass.finite_setOf_mk_of_forall_abs_area_le`). The
 periods of the homomorphism defining the cap classes may be dense in `ℝ`.
@@ -56,10 +56,10 @@ variable {E HM : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimens
   [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M] [T2Space M]
   {u : ℝ × ℝ → M} {y₀ y₁ y : M} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y}
 
-/-- **Bounded integrals bound the area of a glued cap.** If the integrals of `u^* φ` over the
-truncations of a pair of pants `u`, whose loops converge in `C¹` along its ends, are at most `C`,
-then the area of the glued cap `D₀ ⊔_u D₁` for the closed two-form `φ` is at most `C` plus the
-`φ`-areas of the two caps, in absolute value. -/
+/-- **Bounded integrals bound the area of a glued cap.** If the integrals of `u^* φ` over
+arbitrarily large truncations of a pair of pants `u`, whose loops converge in `C¹` along its ends,
+are at most `C`, then the area of the glued cap `D₀ ⊔_u D₁` for the closed two-form `φ` is at
+most `C` plus the `φ`-areas of the two caps, in absolute value. -/
 private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
     (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) u thricePuncturedSphereReal)
@@ -71,7 +71,7 @@ private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
     (hg : HasLoopLimit I (fun z ↦ u (endChart .inf (-z.1, z.2))) g)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (D₀ : RawCap γ₀) (D₁ : RawCap γ₁) {C : ℝ}
-    (hC : ∀ R, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
+    (hC : ∃ᶠ R in atTop, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
       φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]‖ ≤ C) :
     |RawCap.area φ h (RawCap.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
         (RawCap.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) D₀)
@@ -83,13 +83,13 @@ private theorem abs_area_pantsGlue_le {φ : RoughForm I M ℝ 2}
   have h₁ := exists_isSmoothBasedCap_pairOfPantsInputLoop hu (q := .one) (by decide) hγ₁
     (exists_isSmoothBasedCap_iff.1 hc₁).1
   -- The truncated integrals converge to the area of the glued cap minus those of `D₀` and `D₁`.
-  have hlim := tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit
+  have hlim := tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom
     (hσ := hφ) (hdσ := hdφ) (c := 0) hu hγ₀ hγ₁ hγ hg₀ hg₁ hg (hP y₀) (hP y₁) (hP y) hc₀ hc₁
     (IsSmoothBasedCap.exists_collaredTrans h₀ h₁) h₀ h₁ h (.mk P 0 D₀) (.mk P 0 D₁)
   rw [transport_mk, transport_mk,
     pantsGlue_mk, area_mk, area_mk,
     area_mk] at hlim
-  have hle := le_of_tendsto hlim.norm (Eventually.of_forall hC)
+  have hle := le_of_tendsto_of_frequently hlim.norm hC
   rw [Real.norm_eq_abs, abs_le] at hle
   rw [abs_le]
   constructor <;>
@@ -114,10 +114,10 @@ variable {E HM : Type} {ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- **Pairs of pants with bounded integrals of all closed two-forms represent finitely many cap
 classes.** Let `u_i` be maps of the pair of pants `S` into a closed manifold `M`, smooth on `S`,
 whose ends converge to contractible loops `γ₀`, `γ₁` and `γ`, with loops converging in `C¹` to
-smooth loops (`TauCeti.Floer.HasLoopLimit`). Suppose
-that for every closed two-form `φ` on `M` the integrals of `u_i^* φ` over the truncations of `S` are
-at most `C φ` in absolute value, for all `i`. Then for all cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁`
-only finitely many cap classes of `γ` are of the form `κ₀ ⊔_{u_i} κ₁`.
+smooth loops (`TauCeti.Floer.HasLoopLimit`). Suppose that for every closed two-form `φ` on `M` and
+every `i` the integrals of `u_i^* φ` over arbitrarily large truncations of `S` are at most `C φ` in
+absolute value. Then for all cap classes `κ₀` of `γ₀` and `κ₁` of `γ₁` only finitely many cap
+classes of `γ` are of the form `κ₀ ⊔_{u_i} κ₁`.
 
 The homomorphisms `a` and `c` on `H₂(M; ℤ)` that define the cap classes are arbitrary; in
 particular the periods of `a` may be dense. No equation for `u_i` is assumed. -/
@@ -132,8 +132,8 @@ theorem finite_range_pantsGlue_of_forall_norm_setIntegral_le
     (hout : ∀ i, ∃ g, HasLoopLimit I (fun z ↦ u i (endChart .inf (-z.1, z.2))) g)
     (hc₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (hc₁ : ∃ v, IsSmoothBasedCap I γ₁ v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (C : closedForms I M 2 → ℝ)
-    (hC : ∀ (φ : closedForms I M 2) i R, ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-      (φ.val : RoughForm I M ℝ 2) (u i z)
+    (hC : ∀ (φ : closedForms I M 2) i, ∃ᶠ R in atTop,
+      ‖∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, (φ.val : RoughForm I M ℝ 2) (u i z)
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I (u i) z (0, 1)]‖ ≤ C φ)
     (κ₀ : SphericalCapClass a c γ₀) (κ₁ : SphericalCapClass a c γ₁) :
     (range fun i ↦ pantsGlue (pairOfPantsHom (hu i).continuousOn (hγ₀ i) (hγ₁ i) (hγ i))

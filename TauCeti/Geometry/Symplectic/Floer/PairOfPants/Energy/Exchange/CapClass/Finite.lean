@@ -169,7 +169,7 @@ theorem finite_range_pantsGlue_comp_exchangeMap_of_floer (hω : ω.IsNondegenera
   have hu' (i : ι) := contMDiffOn_comp_exchangeMap (habs i) (hu i)
   refine SphericalCapClass.finite_range_pantsGlue_of_forall_norm_setIntegral_le hu' _ _ _
     (fun i q hq ↦ ?_) (fun i ↦ ?_) hc₀ hc₁ h B
-    (fun φ i ↦ hB φ (c i) (hc i) ((hu i).of_le (by simp)) (hfloer i) (hE i)) κ₀ κ₁
+    (fun φ i ↦ .of_forall (hB φ (c i) (hc i) ((hu i).of_le (by simp)) (hfloer i) (hE i))) κ₀ κ₁
   -- The recentred solutions converge in `C¹` along the ends of `S`.
   · obtain ⟨Φ, ξ, hξ, hp, ht, hs, hv⟩ := hend i q hq
     exact ⟨_, .of_partialDiffeomorph (contMDiffOn_comp_endChart_pos ((hu' i).of_le (by simp)) hq)

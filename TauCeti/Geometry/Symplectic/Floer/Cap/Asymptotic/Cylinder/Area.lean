@@ -108,15 +108,17 @@ private theorem tendsto_rectangleIntegral_area_transportAlong_transportAlong_sub
       fun t ↦ u (0, t), hu.comp (contDiff_const.prodMk contDiff_id).contMDiff,
       fun t ↦ hup (0, t), fun t ↦ (hγ t).symm⟩
   -- The upper half: lifting back along the reverse of `F₁` returns `D`.
-  have h₁ := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hσ hdσ hu hup hξ₁ hξp₁
-    hξΦ₁ hsrc₁ hconv₁ F₁.symm hF₁ hc hc₁ (RawCap.transportAlong F₁ D)
+  have h₁ := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hσ hdσ hu hup
+    (.of_partialDiffeomorph (a := 0) (hu.of_le (by simp)).contMDiffOn hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁)
+    F₁.symm hF₁ hc hc₁ (RawCap.transportAlong F₁ D)
   rw [RawCap.transportAlong_symm_transportAlong] at h₁
   -- The lower half, traced by the reflected cylinder.
   have hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ((⊤ : ℕ∞) : WithTop ℕ∞) (u ∘ Prod.map Neg.neg id) :=
     hu.comp (contDiff_neg.prodMap contDiff_id).contMDiff
   have h₀ := RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hσ hdσ hv
-    (fun z ↦ hup (-z.1, z.2)) hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀ F₀ hF₀ hc hc₀
-    (RawCap.transportAlong F₁ D)
+    (fun z ↦ hup (-z.1, z.2))
+    (.of_partialDiffeomorph (a := 0) (hv.of_le (by simp)).contMDiffOn hξ₀ hξp₀ hξΦ₀ hsrc₀ hconv₀)
+    F₀ hF₀ hc hc₀ (RawCap.transportAlong F₁ D)
   -- Reflecting the lower half reverses its rectangles, and the two halves add up.
   have h := h₁.sub h₀
   rw [sub_sub_sub_cancel_left] at h

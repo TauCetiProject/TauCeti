@@ -41,7 +41,7 @@ truncations agree, and it suffices to treat a map `v` of the plumbed sphere. Cut
 middle circle of the neck into its two halves, each constant in the height beyond the middle circle.
 These are maps of pairs of pants, one of whose ends is eventually constant and hence has loops
 converging in `C¹` to the loop of `v` along the middle circle. The area law of a pair of pants
-(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit`)
+(`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`)
 applies to both halves, the cap glued along the inserted half is the cap of an input of the
 receiving half, and the areas of the halves over truncations add up to that of `v`
 (`TauCeti.Floer.setIntegral_puncturedSphereTruncation_plumbed_eq_add`).
@@ -163,7 +163,7 @@ private theorem exists_cap_and_tendsto_setIntegral_area_plumbedInsertedHom (hL :
   have hIc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hI (q := one) (by decide) hδ₂
     (exists_isSmoothBasedCap_iff.1 hc₂).1
   rw [plumbedInsertedHom_def]
-  exact tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit hI
+  exact tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hI
     hδ₁ hδ₂ (tendsto_plumbedInsertedMap_endChart_inf hu.continuousOn hq (by linarith)) hI₁ hI₂ hIn
     (hω _) (hω _) (hω _) hc₁ hc₂ (IsSmoothBasedCap.exists_collaredTrans hIc₁ hIc₂) hIc₁ hIc₂ hcn
     q₁ q₂
@@ -227,7 +227,7 @@ private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < 
     (exists_isSmoothBasedCap_iff.1 hcn).1
   have hRc₂ := exists_isSmoothBasedCap_pairOfPantsInputLoop hR (q := one) (by decide) hε₃
     (exists_isSmoothBasedCap_iff.1 hc₃).1
-  have key₂ := tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom_of_hasLoopLimit hR
+  have key₂ := tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hR
     hεn hε₃ (fun t ↦ tendsto_plumbedReceivingMap_endChart_inf (hγ t)) hRn hR₃ hRi (hω _) (hω _)
     (hω _) hcn hc₃ (IsSmoothBasedCap.exists_collaredTrans hRc₁ hRc₂) hRc₁ hRc₂ h
     (pantsGlue (plumbedInsertedHom hu.continuousOn hq hL hγ₁ hγ₂)
@@ -235,9 +235,9 @@ private theorem tendsto_setIntegral_area_glue₃_plumbedSphereHomLeft (hL : 4 < 
       (transport (plumbedInsertedSeam hu.continuousOn hq hL (by decide) hγ₂) q₂)) q₃
   rw [glue₃_plumbedSphereHomLeft, plumbedReceivingHomLeft_def]
   convert (key₂.add key₁).congr' ?_ using 2
-  · -- The area of the cap of the middle circle of the neck cancels. The glued cap of `key₂` is
-    -- that of the goal up to unfolding the seams, so atoms are compared with `ring!`.
-    ring!
+  · -- The area of the cap of the middle circle of the neck cancels.
+    unfold plumbedNeckSeam plumbedReceivingSeam
+    ring
   · filter_upwards [eventually_ge_atTop (L / 2)] with R hR
     exact (setIntegral_puncturedSphereTruncation_plumbed_eq_add (hσ.of_le (by norm_num)) hq hL
       (hu.of_le (by simp)) hR (by decide) (by decide)).symm

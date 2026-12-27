@@ -104,10 +104,11 @@ variable {E H V V₀ V₁ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [T
   {Φ₁ : PartialDiffeomorph I 𝓘(ℝ, V₁) M V₁ ((⊤ : ℕ∞) : WithTop ℕ∞)} {ξ₁ : ℝ → V₁}
   {y y₀ y₁ : M} {γ : Path y y} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
 
-/-- **The area of the cap class glued along a pair of pants, through the area of `u`.** Under the
-hypotheses of
-`TauCeti.Floer.SphericalCapClass.tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom`, if
-the pullback `u^* σ` is integrable over the pair of pants `S`, then gluing cap classes `κ₀` of
+/-- **The area of the cap class glued along a pair of pants, through the area of `u`.** Let `u` be
+a smooth map of the pair of pants `S = ℂ ∖ {0, 1}` into a compact manifold whose loops along the
+input ends `0` and `1` converge to `γ₀` and `γ₁` and along the output end to `γ`, each in `C¹`
+through a chart, and let `σ` be a closed `C¹` two-form. If the pullback `u^* σ` is integrable over
+`S`, then gluing cap classes `κ₀` of
 `γ₀` and `κ₁` of `γ₁` along the seamed pair of pants of `u` gives a cap class of `γ` whose area is
 `area κ₀ + area κ₁ + ∫_S u^* σ`: the integrals of `u^* σ` over the truncations of `S` converge both
 to the integral over `S` and to the area of the glued cap class minus those of `κ₀` and `κ₁`. -/
@@ -153,9 +154,13 @@ theorem area_pantsGlue_pairOfPantsHom_eq_add_setIntegral
         ∫ z in thricePuncturedSphereReal,
           σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have e := tendsto_nhds_unique (tendsto_setIntegral_truncation hA)
-    (tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hu hγ₀ hγ₁ hγ hξ₀ hξp₀ hξΦ₀
-      hsrc₀ hconv₀ hξ₁ hξp₁ hξΦ₁ hsrc₁ hconv₁ hξ hξp hξΦ hsrc hconv hω₀ hω₁ hωy hc₀ hc₁ h₀₁ h₀ h₁ h
-      κ₀ κ₁)
+    (tendsto_setIntegral_truncation_area_pantsGlue_pairOfPantsHom hu hγ₀ hγ₁ hγ
+      (.of_partialDiffeomorph (contMDiffOn_comp_endChart_pos (hu.of_le (by simp)) (by decide)) hξ₀
+        hξp₀ hξΦ₀ hsrc₀ hconv₀)
+      (.of_partialDiffeomorph (contMDiffOn_comp_endChart_pos (hu.of_le (by simp)) (by decide)) hξ₁
+        hξp₁ hξΦ₁ hsrc₁ hconv₁)
+      (.of_partialDiffeomorph (contMDiffOn_comp_endChart_inf_neg (hu.of_le (by simp))) hξ hξp hξΦ
+        hsrc hconv) hω₀ hω₁ hωy hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁)
   rw [e]
   abel
 

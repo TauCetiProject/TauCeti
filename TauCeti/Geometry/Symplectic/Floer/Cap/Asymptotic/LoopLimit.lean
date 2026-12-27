@@ -27,7 +27,7 @@ beyond some height (`TauCeti.Floer.HasLoopLimit.of_forall_lt`), whatever the loo
 second kind arise by cutting a map of a surface along a circle.
 
 It suffices for the area law of caps
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`):
+(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`):
 for a closed two-form `φ`, the integrals of `v^* φ` over `[0, T] × [0, 1]` converge, as `T → ∞`,
 to the change of area of a cap of the loop at height `0` lifted along the end to a cap of the limit
 loop. This is the law
@@ -44,7 +44,7 @@ ends at `-∞`, applied to the end with its height reversed.
   chart implies `C¹` convergence of the loops.
 * `TauCeti.Floer.HasLoopLimit.of_forall_lt`: the loops of an end constant at large heights
   converge.
-* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`:
+* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`:
   the area law of caps along an end whose loops converge in `C¹`.
 
 ## References
@@ -100,7 +100,7 @@ theorem congr {a : ℝ} (h : HasLoopLimit I v g) (hw : ∀ s t, a < s → w (s, 
     rw [e, ← hw p.1 p.2 hp]
 
 /-- `C¹` convergence of the loops of an end does not change when the height is translated. -/
-theorem comp_add_left (h : HasLoopLimit I v g) (b : ℝ) :
+theorem comp_add_right (h : HasLoopLimit I v g) (b : ℝ) :
     HasLoopLimit I (fun z ↦ v (z.1 + b, z.2)) g where
   contMDiff := h.contMDiff
   periodic := h.periodic
@@ -243,7 +243,7 @@ the height grows, to a smooth loop. Let `G` be the free homotopy of loops traced
 height `0` on, from a loop `γ₀` to the limit `γ₁`. For a raw cap `D` of `γ₀`, the integrals of `φ`
 over `u` on `[0, T] × [0, 1]` converge as `T → ∞`, to the area of `D` minus that of `D` lifted
 along `G`. The limit loop need not lie in a chart, and `u^* φ` need not be integrable. -/
-theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit {F : Type*}
+theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ E] [I.Boundaryless]
     [IsManifold I ∞ M] [CompactSpace M] [T2Space M] {φ : RoughForm I M F 2}
     (hφ : IsSmoothForm I 1 φ) (hdφ : mextDeriv φ = 0)

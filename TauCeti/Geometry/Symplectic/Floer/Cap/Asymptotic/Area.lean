@@ -34,9 +34,10 @@ does not.
 
 **The results.** For a closed `C¹` two-form `φ`, if `γ₀` and `γ₁` have smooth based caps, then for
 every raw cap `D` of `γ₀` the integrals of `φ` over `u` on `[0, T] × [0, 1]` converge as `T → ∞`,
-to the area of `D` minus the area of the lifted cap
-(`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`). If `u^* φ` is
-integrable over the half-cylinder `[0, ∞) × [0, 1]`,
+to the area of `D` minus the area of the lifted cap: such an end has loops converging in `C¹` in
+the tangent bundle of `M` (`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), so this is a case of
+`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`, which refers to no
+chart. If `u^* φ` is integrable over the half-cylinder `[0, ∞) × [0, 1]`,
 
 `area (transportAlong F D) = area D - ∫_{[0, ∞) × [0, 1]} u^* φ`
 
@@ -45,15 +46,8 @@ classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral
 rectangles `[0, T] × [0, 1]` exhaust the half-cylinder
 (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
-Such an end has loops converging in `C¹` in the tangent bundle of `M`
-(`TauCeti.Floer.HasLoopLimit.of_partialDiffeomorph`), so the convergence is a case of
-`TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit`,
-which refers to no chart.
-
 ## Main results
 
-* `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`: the integrals of
-  `φ` over `u` up to the height `T` converge to the change of area of a raw cap lifted along `u`.
 * `TauCeti.Floer.RawCap.area_transportAlong_eq_sub_setIntegral`,
   `TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`: for an integrable
   pullback, lifting a raw cap or a cap class along `u` subtracts the integral of `φ` over the
@@ -149,36 +143,15 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [Compac
   {φ : RoughForm I M W 2} {u : ℝ × ℝ → M}
   {Φ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞} {ξ : ℝ → V} {x y : M} {γ₀ : Ω M x} {γ₁ : Ω M y}
 
-/-- **The area of a cap lifted along a convergent end.** Let `u` be a smooth map of the plane of
-period one in its second coordinate, into a compact manifold, whose loops converge in `C¹` as
-`s → ∞`, read through a chart `Φ` with values in a normed space `V`, to the loop `ξ` of `V`:
-beyond some height `u` lies in the source of `Φ`, and `Φ ∘ u` converges to the stationary
-cylinder `(s, t) ↦ ξ t` with its first derivative, uniformly in `t`. Let `F` be the free homotopy
-of loops traced by `u` along `[0, ∞)`, from its loop `γ₀` at height `0` to its asymptotic loop
-`γ₁ = Φ⁻¹ ∘ ξ`, and let `φ` be a closed `C¹` two-form. If both loops have smooth based caps, then
-for every raw cap `D` of `γ₀` the integral of `φ` over `u` on `[0, T] × [0, 1]` converges as
-`T → ∞`, to the area of `D` minus that of the cap lifted along `F`. -/
-theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong (hφ : IsSmoothForm I 1 φ)
-    (hdφ : mextDeriv φ = 0) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
-    (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) (hξ : ContDiff ℝ ∞ ξ) (hξp : Periodic ξ 1)
-    (hξΦ : ∀ t, ξ t ∈ Φ.target) (hsrc : ∀ᶠ s in atTop, ∀ t, u (s, t) ∈ Φ.source)
-    (hconv : ∀ ε > 0, ∀ᶠ s in atTop, ∀ t, ‖Φ (u (s, t)) - ξ t‖ +
-      ‖fderiv ℝ (Φ ∘ u) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (deriv ξ t)‖ ≤ ε)
-    (F : ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
-    (hF : ∀ r t : unitInterval, (r : ℝ) ∈ Ioo 0 1 →
-      F (r, t) = u (max (Real.log (r / (1 - r))) 0, t))
-    (h₀ : ∃ v, IsSmoothBasedCap I γ₀ v) (h₁ : ∃ v, IsSmoothBasedCap I γ₁ v) (D : RawCap γ₀) :
-    Tendsto (fun T ↦ rectangleIntegral φ u (0, 0) (T, 1)) atTop
-      (𝓝 (RawCap.area φ h₀ D - RawCap.area φ h₁ (RawCap.transportAlong F D))) :=
-  RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong_of_hasLoopLimit hφ hdφ hu hup
-    (.of_partialDiffeomorph (a := 0) (hu.of_le (by simp)).contMDiffOn hξ hξp hξΦ hsrc hconv)
-    F hF h₀ h₁ D
-
-/-- **The area of a cap lifted along a convergent end**, for an integrable pullback. Under the
-hypotheses of `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`, if
-`u^* φ` is integrable over the half-cylinder `[0, ∞) × [0, 1]`, lifting a raw cap of the loop of
-`u` at height `0` along `u` to its asymptotic loop subtracts the integral of `φ` over the
-half-cylinder from its area. -/
+/-- **The area of a cap lifted along a convergent end**, for an integrable pullback. Let `u` be a
+smooth map of the plane of period one in its second coordinate, into a compact manifold, whose
+loops converge in `C¹` as `s → ∞`, read through a chart `Φ` with values in a normed space `V`, to
+the loop `ξ` of `V`: beyond some height `u` lies in the source of `Φ`, and `Φ ∘ u` converges to the
+stationary cylinder `(s, t) ↦ ξ t` with its first derivative, uniformly in `t`. Let `F` be the free
+homotopy of loops traced by `u` along `[0, ∞)`, from its loop `γ₀` at height `0` to its asymptotic
+loop `γ₁ = Φ⁻¹ ∘ ξ`, and let `φ` be a closed `C¹` two-form, with `u^* φ` integrable over the
+half-cylinder `[0, ∞) × [0, 1]`. If both loops have smooth based caps, lifting a raw cap of `γ₀`
+along `F` subtracts the integral of `φ` over the half-cylinder from its area. -/
 theorem RawCap.area_transportAlong_eq_sub_setIntegral (hφ : IsSmoothForm I 1 φ)
     (hdφ : mextDeriv φ = 0) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ u)
     (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) (hξ : ContDiff ℝ ∞ ξ) (hξp : Periodic ξ 1)
@@ -196,8 +169,9 @@ theorem RawCap.area_transportAlong_eq_sub_setIntegral (hφ : IsSmoothForm I 1 φ
         mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   have h := tendsto_nhds_unique ((tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod tendsto_id
     measurableSet_Icc hint).congr' ?_)
-    (RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hu hup hξ hξp hξΦ hsrc
-      hconv F hF h₀ h₁ D)
+    (RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong hφ hdφ hu hup
+      (.of_partialDiffeomorph (a := 0) (hu.of_le (by simp)).contMDiffOn hξ hξp hξΦ hsrc hconv) F hF
+      h₀ h₁ D)
   · rw [h, sub_sub_cancel]
   · filter_upwards [eventually_ge_atTop 0] with T hT
     rw [id, Icc_prod_Icc]
