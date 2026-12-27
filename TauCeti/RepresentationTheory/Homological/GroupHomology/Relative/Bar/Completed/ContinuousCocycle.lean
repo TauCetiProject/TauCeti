@@ -42,6 +42,10 @@ of `Γ` on `M` need not be assumed continuous.
 * `TauCeti.RelativeBarH1.exists_openNormalSubgroup_comp_mk_eq_zero`: a linear map `φ` out of
   `H₁(Γ, H; M)` for which `φ ([g] ⊗ m)` vanishes for `g` near `1` kills the classes `[u] ⊗ m` for
   `u` in some open normal subgroup.
+* `TauCeti.CompletedRelativeBarH1.exists_continuousLinearMap_apply_of_eq`: a linear map `φ` from
+  `H₁(Γ, H; M)` to an `I`-adically complete module extends to a continuous linear map out of the
+  completed homology if, modulo each `Iⁿ`, it kills the classes `[u] ⊗ m` for `u` in some open
+  normal subgroup. No compactness is needed here.
 * `TauCeti.CompletedRelativeBarH1.exists_continuousLinearMap_apply_of_eq_of_continuousAt`:
   a linear map `φ` out of `H₁(Γ, H; M)` for which `g ↦ φ ([g] ⊗ m)` is continuous at `1` for every
   `m` extends to a continuous linear map out of the completed homology, if `T` is `I`-adically
@@ -156,16 +160,17 @@ private lemma liftMod_eq {n : ℕ} {U : OpenNormalSubgroup Γ}
   rw [liftMod, LinearMap.comp_apply, ← h, proj_of, liftLevel_toLevel, LinearMap.comp_apply,
     Submodule.mkQ_apply]
 
-variable [IsAdicComplete I T] [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Module.Finite R M.V]
+variable [IsAdicComplete I T]
 
-/-- **Extension to the completed homology**: let `Γ` be a compact group, `M` finitely generated and
-`T` an `I`-adically complete module with its `I`-adic topology. A linear map `φ` out of
-`H₁(Γ, H; M)` for which `g ↦ φ ([g] ⊗ m)` is continuous at `1` for every `m` extends to a continuous
-linear map out of the completed relative homology. The extension is unique
+/-- **Extension to the completed homology**: let `T` be an `I`-adically complete module with its
+`I`-adic topology, and `φ` a linear map from `H₁(Γ, H; M)` to `T`. Suppose that for every `n` there
+is an open normal subgroup `U` with `φ ([u] ⊗ m) ∈ Iⁿ T` for all `u ∈ U` and all `m`. Then `φ`
+extends to a continuous linear map out of the completed relative homology. The extension is unique
 (`continuousLinearMap_ext`). -/
-theorem exists_continuousLinearMap_apply_of_eq_of_continuousAt
+theorem exists_continuousLinearMap_apply_of_eq
     (hT : ‹TopologicalSpace T› = I.adicModuleTopology T)
-    (hφ : ∀ m, ContinuousAt (fun g ↦ φ (RelativeBarH1.mk H M g m)) 1) :
+    (hφ : ∀ n : ℕ, ∃ U : OpenNormalSubgroup Γ, ∀ u ∈ U.toSubgroup, ∀ m,
+      φ (RelativeBarH1.mk H M u m) ∈ (I ^ n • ⊤ : Submodule R T)) :
     ∃ f : CompletedRelativeBarH1 I H M →L[R] T, ∀ x, f (of I H M x) = φ x := by
   have hbasis : (𝓝 (0 : T)).HasBasis (fun _ : ℕ ↦ True)
       fun n ↦ (I ^ n • (⊤ : Submodule R T) : Submodule R T) := by
@@ -177,12 +182,9 @@ theorem exists_continuousLinearMap_apply_of_eq_of_continuousAt
     infer_instance
   -- Modulo `Iⁿ T`, the map `φ` factors through a level.
   have h (n : ℕ) : ∃ U : OpenNormalSubgroup Γ, ∀ u ∈ U.toSubgroup,
-      ((I ^ n • (⊤ : Submodule R T)).mkQ ∘ₗ φ) ∘ₗ RelativeBarH1.mk H M u = 0 := by
-    refine exists_openNormalSubgroup_comp_mk_eq_zero _ fun m ↦ ?_
-    have hm := hφ m
-    rw [ContinuousAt, mk_one, LinearMap.zero_apply, map_zero] at hm
-    filter_upwards [hm (hbasis.mem_of_mem (i := n) trivial)] with g hg
-    rwa [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+      ((I ^ n • (⊤ : Submodule R T)).mkQ ∘ₗ φ) ∘ₗ RelativeBarH1.mk H M u = 0 :=
+    (hφ n).imp fun U hU u hu ↦ LinearMap.ext fun m ↦
+      (Submodule.Quotient.mk_eq_zero _).2 (hU u hu m)
   choose U hU using h
   have hcompat {m n : ℕ} (hmn : m ≤ n) :
       Submodule.factorPow I T hmn ∘ₗ liftMod I φ n (U n) (hU n) = liftMod I φ m (U m) (hU m) := by
@@ -206,6 +208,28 @@ theorem exists_continuousLinearMap_apply_of_eq_of_continuousAt
       Submodule.Quotient.mk_zero]
   refine ⟨⟨F, this⟩, fun x ↦ IsHausdorff.eq_iff_smodEq (I := I) |>.2 fun n ↦ ?_⟩
   exact (hF n _).trans (liftMod_eq φ (hU n) rfl)
+
+variable [SeparatelyContinuousMul Γ] [CompactSpace Γ] [Module.Finite R M.V]
+
+/-- **Extension to the completed homology, for a compact group**: let `Γ` be a compact group, `M`
+finitely generated and `T` an `I`-adically complete module with its `I`-adic topology. A linear map
+`φ` out of `H₁(Γ, H; M)` for which `g ↦ φ ([g] ⊗ m)` is continuous at `1` for every `m` extends to a
+continuous linear map out of the completed relative homology. -/
+theorem exists_continuousLinearMap_apply_of_eq_of_continuousAt
+    (hT : ‹TopologicalSpace T› = I.adicModuleTopology T)
+    (hφ : ∀ m, ContinuousAt (fun g ↦ φ (RelativeBarH1.mk H M g m)) 1) :
+    ∃ f : CompletedRelativeBarH1 I H M →L[R] T, ∀ x, f (of I H M x) = φ x := by
+  refine exists_continuousLinearMap_apply_of_eq φ hT fun n ↦ ?_
+  have hn : ((I ^ n • ⊤ : Submodule R T) : Set T) ∈ 𝓝 0 := by
+    rw [hT]
+    exact I.hasBasis_nhds_zero_adicModule.mem_of_mem (i := n) trivial
+  obtain ⟨U, hU⟩ := exists_openNormalSubgroup_comp_mk_eq_zero
+    ((I ^ n • (⊤ : Submodule R T)).mkQ ∘ₗ φ) fun m ↦ by
+      have hm := hφ m
+      rw [ContinuousAt, mk_one, LinearMap.zero_apply, map_zero] at hm
+      filter_upwards [hm hn] with g hg
+      rwa [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  exact ⟨U, fun u hu m ↦ (Submodule.Quotient.mk_eq_zero _).1 (LinearMap.congr_fun (hU u hu) m)⟩
 
 variable (H M T) [TopologicalSpace M.V] [ContinuousAdd T] [ContinuousConstSMul R T]
 

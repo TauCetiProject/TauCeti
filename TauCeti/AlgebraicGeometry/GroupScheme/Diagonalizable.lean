@@ -144,15 +144,11 @@ instance isAffineHom_diagonalizable : IsAffineHom (diagonalizable S M).X.hom :=
 /-- A diagonalizable group scheme with finite character group is finite over its base. -/
 instance isFinite_diagonalizable (A : Type u) [AddCommGroup A] [Finite A] :
     IsFinite (diagonalizable S A).X.hom :=
-  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @IsFinite) S <| by
-    rw [DiagonalizableGroup.groupScheme_def, ← moduleFinite_iff_isFinite_hopfSpec]
-    infer_instance
+  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @IsFinite) S inferInstance
 
 /-- `D_S(M)` is flat over `S`, since `ℤ[M]` is a free `ℤ`-module. -/
 instance flat_diagonalizable : Flat (diagonalizable S M).X.hom :=
-  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @Flat) S <| by
-    rw [DiagonalizableGroup.groupScheme_def, ← moduleFlat_iff_flat_hopfSpec]
-    infer_instance
+  ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @Flat) S inferInstance
 
 /-- `D_S(M)` is locally of finite presentation over `S`, since `ℤ[M]` is a finitely generated
 algebra over the Noetherian ring `ℤ`. -/
