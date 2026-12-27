@@ -457,14 +457,8 @@ theorem Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt (f : K) (g : L)
   have hsec := (TauCeti.contMDiffAt_hom_bundle_iff ϕ x₀).2 fun v ↦
     (Bundle.Pullback.contMDiffAt_iff g hg).2 ⟨contMDiffAt_proj _, hA v⟩
   rw [contMDiffAt_hom_bundle] at hsec
-  refine hsec.2.congr_of_eventuallyEq ?_
-  filter_upwards [(map_continuous f).continuousAt.preimage_mem_nhds
-      ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt F V (f x₀))),
-    (map_continuous g).continuousAt.preimage_mem_nhds
-      ((trivializationAt G W (g x₀)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt G W (g x₀)))] with y hyV hyW
-  exact (ContinuousLinearMap.inCoordinates_pullback_of_mem f g x₀ y (A y) hyV hyW).symm
+  exact hsec.2.congr_of_eventuallyEq <| .of_forall fun y ↦
+    (ContinuousLinearMap.inCoordinates_pullback f g x₀ y x₀ y (A y)).symm
 
 end HomAlongMaps
 

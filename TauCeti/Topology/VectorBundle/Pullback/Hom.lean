@@ -46,15 +46,8 @@ coordinates at the image points. -/
 theorem eventually_inCoordinates_pullback_eq (f : K) (x₀ : X) :
     ∀ᶠ y in 𝓝 x₀, ∀ ℓ : V (f y) →L[𝕜] W (f y),
       ContinuousLinearMap.inCoordinates F ((f : X → B) *ᵖ V) G ((f : X → B) *ᵖ W) x₀ y x₀ y ℓ =
-        ContinuousLinearMap.inCoordinates F V G W (f x₀) (f y) (f x₀) (f y) ℓ := by
-  have hf : ContinuousAt f x₀ := (map_continuous f).continuousAt
-  filter_upwards [hf.preimage_mem_nhds
-      ((trivializationAt F V (f x₀)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt F V (f x₀))),
-    hf.preimage_mem_nhds
-      ((trivializationAt G W (f x₀)).open_baseSet.mem_nhds
-        (FiberBundle.mem_baseSet_trivializationAt G W (f x₀)))] with y hyV hyW ℓ
-  exact ContinuousLinearMap.inCoordinates_pullback_of_mem f f x₀ y ℓ hyV hyW
+        ContinuousLinearMap.inCoordinates F V G W (f x₀) (f y) (f x₀) (f y) ℓ :=
+  .of_forall fun y ℓ ↦ ContinuousLinearMap.inCoordinates_pullback f f x₀ y x₀ y ℓ
 
 /-- A section of the hom bundle between two pullbacks along `f` is continuous at a point exactly
 when its field of maps along `f` is continuous there in the original hom bundle. -/

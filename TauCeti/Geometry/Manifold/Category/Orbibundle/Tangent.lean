@@ -56,7 +56,7 @@ groupoids whose map of total arrows is differentiable at `a : x ⟶ y`, the deri
 object map intertwines the two tangent actions, `act (K.map a) ∘ dK_x = dK_y ∘ act a`
 (`TauCeti.Orbibundle.tangent_act_map_comp_mfderiv`): both sides composed with the derivative of
 the source at `a` are the derivative of the target of `C` along the map of total arrows, by the
-chain rule for `K.obj ∘ s = s ∘ K` and `K.obj ∘ t = t ∘ K`. For a `C^1` functor, the derivative
+chain rule for `K.obj ∘ s = s ∘ K` and `K.obj ∘ t = t ∘ K`. For a `C^∞` functor, the derivative
 of its object map is thus an equivariant map from the tangent orbibundle of `D` to the pullback of
 the tangent orbibundle of `C` (`TauCeti.Orbibundle.pullback`). Differentiability on total arrows
 cannot be dropped: on the action groupoid of `ℤ/2` acting on `ℝ` by `x ↦ -x`, the functor that is
@@ -330,7 +330,7 @@ functor between étale Lie groupoids whose map of total arrows is differentiable
 the action of `K.map a` on tangent vectors of `C`: `act (K.map a) ∘ dK_x = dK_y ∘ act a`. No
 differentiability of `K.obj` is assumed: as source and target are local diffeomorphisms, `K.obj`
 is differentiable at `x` and `y` because the map of total arrows is differentiable at `a`. For a
-`C^1` functor this holds for every arrow, so the derivative of the object map is an equivariant map
+`C^∞` functor this holds for every arrow, so the derivative of the object map is an equivariant map
 from the tangent orbibundle of `D` to the pullback of the tangent orbibundle of `C`. -/
 theorem tangent_act_map_comp_mfderiv {K : D ⥤ C} {x y : D} (a : x ⟶ y)
     (hKa : MDifferentiableAt J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :
