@@ -120,7 +120,7 @@ variable {H : Type*} {EH : Type*} [NormedAddCommGroup EH] [NormedSpace ℝ EH]
 namespace IsFlatCompanion
 
 variable [PrincipalBundle G P] [PrincipalBundle H Q] [FiniteDimensional ℝ EH]
-  [IH.Boundaryless] [IB.Boundaryless]
+  [IB.Boundaryless]
 
 /-! #### The horizontal lift of the universal cover -/
 
@@ -144,12 +144,14 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
   have hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 (UniversalCover.proj ∘ c.extend) :=
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
   have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
-    h.isConnectionForm' h.flat hp _ hx₀ (hc.mdifferentiable (by simp)) 0
+    hp _ hx₀ h.isConnectionForm' (hc.mdifferentiable (by simp)) 0
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
   rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ]
   have h₂ := congrFun h₁ 1
   rw [comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
   exact h₂.symm
+
+variable [IH.Boundaryless]
 
 /-- The horizontal primitives of two closed forms on `Q` whose pullbacks to `P` are related by a
 coefficient map are related by the same coefficient map. -/
@@ -158,25 +160,25 @@ private theorem horizontalPrimitive_eq (h : IsFlatCompanion β β' A A' f φ N r
     (hη : SmoothForm.mpullback _ h.contMDiff η'.val.val =
       SmoothForm.mapCoeff T (SmoothForm.mpullback _ h.contMDiff η.val.val))
     (e : UniversalCover b₀) :
-    (IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' h.flat hp _ hx₀ η').val e 0 =
-      T ((IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' h.flat hp _ hx₀
+    (IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' hp _ hx₀ η').val e 0 =
+      T ((IsConnectionForm.horizontalPrimitive h.lie' h.isConnectionForm' hp _ hx₀
         η).val e 0) := by
-  have hs := contMDiff_universalCoverLift h.isConnectionForm' h.flat hp _ hx₀
+  have hs := contMDiff_universalCoverLift hp _ hx₀
   -- The values of the two forms at points of the image of `P` are related by `T`.
   have key (y : ManifoldTotalSpace H Q) (hy : ∃ p : ManifoldTotalSpace G P, fiberwiseMap f p = y)
       (v : Fin 1 → TangentSpace (IB.prod IH) y) : η'.val.val.val y v = T (η.val.val.val y v) := by
     obtain ⟨p, rfl⟩ := hy
     exact (mem_adTensorialForms.1 η.val.property).apply_fiberwiseMap_eq
       (mem_adTensorialForms.1 η'.val.property) h.contMDiff hη p v
-  refine (IsConnectionForm.horizontalPrimitive_apply_eq_sub h.lie' h.isConnectionForm' h.flat hp _
+  refine (IsConnectionForm.horizontalPrimitive_apply_eq_sub h.lie' h.isConnectionForm' hp _
     hx₀ (f := SmoothForm.mapCoeff T (IsConnectionForm.horizontalPrimitive h.lie'
-      h.isConnectionForm' h.flat hp _ hx₀ η)) ?_ e).trans ?_
+      h.isConnectionForm' hp _ hx₀ η)) ?_ e).trans ?_
   · rw [SmoothForm.mextDerivₗ_mapCoeff, IsConnectionForm.mextDerivₗ_horizontalPrimitive]
     refine SmoothBundleForm.ext fun e v ↦ ?_
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, SmoothForm.mpullback_apply _ hs,
       SmoothForm.mpullback_apply _ hs]
     exact (key _ (h.exists_fiberwiseMap_eq hp hx₀ e) _).symm
-  · have h₀ := IsConnectionForm.horizontalPrimitive_basepointLift h.lie' h.isConnectionForm' h.flat
+  · have h₀ := IsConnectionForm.horizontalPrimitive_basepointLift h.lie' h.isConnectionForm'
       hp _ hx₀ η
     rw [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, RoughForm.mapCoeff_apply, h₀,
       map_zero T, sub_zero]
@@ -201,8 +203,8 @@ private theorem periodCocycle_extendKer (h : IsFlatCompanion β β' A A' f φ N 
     {b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)}
     (hb : b.val = restrictAdTensorialForms 1 h.contMDiff h.map_op_smul h.retract_ad η.val)
     (γ : FundamentalGroup B b₀) :
-    IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀ (h.extendKer b) γ =
-      N (r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀ η γ)) := by
+    IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp _ hx₀ (h.extendKer b) γ =
+      N (r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp _ hx₀ η γ)) := by
   rw [IsConnectionForm.periodCocycle_apply, IsConnectionForm.periodCocycle_apply]
   refine h.horizontalPrimitive_eq hp hx₀ (T := N ∘L r) ?_ _
   refine (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val).trans ?_
@@ -250,10 +252,10 @@ the flat companion. -/
 private def period (h : IsFlatCompanion β β' A A' f φ N r) :
     LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm) →ₗ[ℝ]
       groupCohomology.cocycles₁ (Rep.of σ) where
-  toFun b := ⟨fun γ ↦ r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp _ hx₀
+  toFun b := ⟨fun γ ↦ r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp _ hx₀
       (h.extendKer b) γ), (groupCohomology.mem_cocycles₁_iff _).2 fun γ δ ↦
     (congrArg r ((groupCohomology.mem_cocycles₁_iff _).1 (IsConnectionForm.periodCocycle h.lie'
-      h.isConnectionForm' h.flat hp _ hx₀ (h.extendKer b)).property γ δ)).trans
+      h.isConnectionForm' hp _ hx₀ (h.extendKer b)).property γ δ)).trans
         ((map_add r _ _).trans (congrArg (· + _) (h.retract_adHolonomyRep_ρ hp hx₀ hσ γ _)))⟩
   map_add' b b' := groupCohomology.cocycles₁_ext fun γ ↦ by
     rw [map_add, map_add]
@@ -270,7 +272,7 @@ private def period (h : IsFlatCompanion β β' A A' f φ N r) :
 private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm))
     (γ : FundamentalGroup B b₀) :
-    h.period hp hx₀ hσ b γ = r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' h.flat hp
+    h.period hp hx₀ hσ b γ = r (IsConnectionForm.periodCocycle h.lie' h.isConnectionForm' hp
       _ hx₀ (h.extendKer b) γ) :=
   rfl
 
@@ -305,7 +307,8 @@ private theorem period_adCovariantDeriv (h : IsFlatCompanion β β' A A' f φ N 
       hξ.symm).trans (IsConnectionForm.adCovariantDeriv_extendAdTensorialForms h.lie h.lie'
         h.isConnectionForm h.isConnectionForm' h.contMDiff_hom h.map_op_smul h.mpullback_eq
         h.map_ad ξ).symm)
-  rw [period_apply, hb, IsConnectionForm.coe_periodCocycle_adCovariantDeriv,
+  rw [period_apply, hb,
+    IsConnectionForm.coe_periodCocycle_adCovariantDeriv h.lie' h.isConnectionForm' h.flat,
     evalAdTensorialForms_extendAdTensorialForms]
   refine (congrArg r (groupCohomology.d₀₁_hom_apply (adHolonomyRep hp _ hx₀) _ γ)).trans
     (((map_sub r _ _).trans ?_).trans (groupCohomology.d₀₁_hom_apply (Rep.of σ) _ γ).symm)

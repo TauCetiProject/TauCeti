@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Homotopy.Lifting
 public import TauCeti.AlgebraicTopology.FundamentalGroup.OfCurve
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Flat
+import Mathlib.Analysis.Convex.Contractible
 
 /-!
 # The holonomy representation of a flat connection
@@ -41,8 +42,9 @@ and horizontal
 (`WithHorizontalLeafTopology.continuousOn_mk_of_mfderiv_mem_horizontalDistribution`, in the
 namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over an open set of a
 base without boundary (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
-Hence the lift of a continuous path given by covering space theory, which is parallel transport
-along continuous paths, is the horizontal lift whenever the path is `C²`
+Conversely, if the leaf projection is continuous, a continuous lift is locally a horizontal
+section composed with the base map. Thus covering space theory gives the horizontal lift of
+any differentiable path
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
@@ -59,15 +61,15 @@ It is Mathlib's
 `IsQuotientCoveringMap.fundamentalGroupToMulOpposite` of this covering, read in `G`. Changing the
 point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`), and on a loop given by a
-`C²` path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
+differentiable path it agrees with `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
 (`WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
-`TauCeti.PrincipalBundle`). So the holonomy of a `C²` loop is the value of the holonomy
+`TauCeti.PrincipalBundle`). So the holonomy of a differentiable loop is the value of the holonomy
 representation of every connection at one class, that of its affine reparametrization over
 `[0, 1]` (`TauCeti.FundamentalGroup.ofCurve`,
 `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`), and every
 holonomy of a `C²` loop is a value of the holonomy representation
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). The
-range inclusion holds even without completeness, since the fallback has trivial holonomy.
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`). These
+comparisons hold without completeness of the model of the structure group.
 
 ## Main definitions
 
@@ -82,16 +84,18 @@ range inclusion holds even without completeness, since the fallback has trivial 
   connection, the projection from the total space with the leaf topology is a covering map with
   deck group `Gᵐᵒᵖ`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`:
-  lifting a `C²` path through the covering is horizontal lift.
+  lifting a differentiable path through the covering is horizontal lift.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_op_smul`: the holonomy
   representation changes by conjugation with the point of the fibre.
 * `WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy`, in the namespace
-  `TauCeti.PrincipalBundle`: on a `C²` loop, the holonomy representation is the holonomy of the
-  horizontal lift.
-* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a `C²`
-  loop is the value of every holonomy representation at its loop class.
+  `TauCeti.PrincipalBundle`: on a differentiable loop, the holonomy representation is the holonomy
+  of the horizontal lift.
+* `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy_ofCurve`: the holonomy of a
+  differentiable loop is the value of every holonomy representation at its loop class.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomySet_subset_range_holonomy`: every
   holonomy of a `C²` loop is a value of the holonomy representation.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
+  differentiable loops have the same holonomy for a flat connection.
 
 ## References
 
@@ -166,6 +170,68 @@ theorem isOpen_image_mk {s : B → ManifoldTotalSpace G P} {U : Set B}
     (hs : IsHorizontalSectionOn A s U) (hU : IsOpen U) :
     IsOpen ((fun b ↦ (⟨s b⟩ : WithHorizontalLeafTopology A)) '' U) :=
   GenerateOpen.basic _ ⟨s, U, hU, hs, rfl⟩
+
+/-- If the leaf projection is continuous, every point lies in a horizontal section image.
+Otherwise every point would specialize to it, contradicting the T₁ property of the base unless
+the base is a singleton. -/
+private theorem exists_section_of_continuous_proj
+    (hp : Continuous (proj : WithHorizontalLeafTopology A → B)) (x : WithHorizontalLeafTopology A) :
+    ∃ (ξ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A ξ U ∧
+      x ∈ (fun b ↦ (⟨ξ b⟩ : WithHorizontalLeafTopology A)) '' U := by
+  cases subsingleton_or_nontrivial B
+  · refine ⟨fun _ ↦ x.toTotalSpace, univ, isOpen_univ,
+      ⟨contMDiffOn_const, fun _ _ ↦ Subsingleton.elim _ _, ?_⟩, proj x, mem_univ _, rfl⟩
+    intro b _ v
+    rw [mfderiv_const]
+    exact Submodule.zero_mem _
+  have := IB.t1Space B
+  obtain ⟨b, hb⟩ := exists_ne (proj x)
+  obtain ⟨y, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b
+  by_contra hn
+  have hy : (⟨y⟩ : WithHorizontalLeafTopology A) ⤳ x := by
+    rw [Specializes, ← Filter.tendsto_id']
+    refine tendsto_nhds_generateFrom_iff.2 ?_
+    rintro _ ⟨ξ, U, hU, hξ, rfl⟩ hx
+    exact (hn ⟨ξ, U, hU, hξ, hx⟩).elim
+  exact hb (specializes_iff_eq.1 (hy.map hp))
+
+/-- A continuous lift for the leaf topology is locally a horizontal section composed with the
+underlying map, provided the leaf projection is continuous. -/
+theorem exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+    (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
+    {X : Type*} [TopologicalSpace X] {f : X → ManifoldTotalSpace G P} {c : X → B}
+    (hf : Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A))
+    (hfc : ∀ x, ManifoldTotalSpace.proj G P (f x) = c x) (x : X) :
+    ∃ (ξ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ c x ∈ U ∧
+      IsHorizontalSectionOn A ξ U ∧ f =ᶠ[𝓝 x] ξ ∘ c := by
+  obtain ⟨ξ, U, hU, hξ, hx⟩ := exists_section_of_continuous_proj hp ⟨f x⟩
+  have key {y : X} {b : B} (hb : b ∈ U) (he : (⟨ξ b⟩ : WithHorizontalLeafTopology A) = ⟨f y⟩) :
+      b = c y ∧ f y = ξ (c y) := by
+    have he' : ξ b = f y := congrArg toTotalSpace he
+    have hbc := (hξ.proj_apply b hb).symm.trans ((congrArg _ he').trans (hfc y))
+    exact ⟨hbc, by rw [← he', ← hbc]⟩
+  obtain ⟨b, hb, he⟩ := id hx
+  refine ⟨ξ, U, hU, (key hb he).1 ▸ hb, hξ, ?_⟩
+  filter_upwards [hf.continuousAt.preimage_mem_nhds ((isOpen_image_mk hξ hU).mem_nhds hx)]
+    with y ⟨b', hb', he'⟩
+  exact (key hb' he').2
+
+/-- A continuous lift of a differentiable map through the leaf projection is horizontal. -/
+theorem isHorizontalMap_of_continuous_mk
+    (hp : Continuous (proj : WithHorizontalLeafTopology A → B))
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
+    {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+    {f : M → ManifoldTotalSpace G P} {c : M → B}
+    (hf : Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A))
+    (hfc : ∀ x, ManifoldTotalSpace.proj G P (f x) = c x) (hc : MDifferentiable IM IB c) :
+    IsHorizontalMap IM (horizontalDistribution A) f := by
+  refine isHorizontalMap_iff.2 fun x v ↦ ?_
+  obtain ⟨ξ, U, hU, hx, hξ, h⟩ :=
+    exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk hp hf hfc x
+  refine mem_horizontalDistribution.2 ((mpullback_apply_one (F := EG) _ A.val x v).symm.trans ?_)
+  rw [h.mpullback_eq, mpullback_apply_one, mfderiv_comp_apply x (hξ.mdifferentiableAt hU hx) (hc x)]
+  exact mem_horizontalDistribution.1 (hξ.mfderiv_mem _ hx _)
 
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
@@ -380,16 +446,35 @@ end Flat
 
 section Transport
 
-variable [PrincipalBundle G P] [CompleteSpace EG]
+variable [PrincipalBundle G P]
 
-/-- **Lifting a `C²` path through the leaf covering is horizontal lift.** If the projection to the
-base from the total space with the leaf topology is a covering map, the lift of a path `γ`
-agreeing on `[0, 1]` with a `C²` curve `c` of the base, starting at a point `x₀` over `c 0`, is the
-horizontal lift of `c` through `x₀`. So the lift of continuous paths through this covering extends
-parallel transport from `C²` paths to continuous ones. -/
+/-- A differentiable curve lifts through the leaf covering on all of ℝ. Its lift is horizontal,
+so the chosen horizontal lift projects to the curve without a completeness assumption. -/
+private theorem proj_horizontalLift_of_isCoveringMap (hA : IsConnectionForm A)
+    (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {c : ℝ → B}
+    (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s : ℝ} {x₀ : ManifoldTotalSpace G P}
+    (hx₀ : ManifoldTotalSpace.proj G P x₀ = c s) (t : ℝ) :
+    ManifoldTotalSpace.proj G P (horizontalLift A c s x₀ t) = c t := by
+  obtain ⟨F, hFs, hFc⟩ :=
+    (hp.existsUnique_continuousMap_lifts ⟨c, hc.continuous⟩ s ⟨x₀⟩ hx₀).exists
+  let f := toTotalSpace ∘ F
+  have hf : Continuous fun u ↦ (⟨f u⟩ : WithHorizontalLeafTopology A) := F.continuous
+  have hfc : ∀ u, ManifoldTotalSpace.proj G P (f u) = c u := congrFun hFc
+  have hd : MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) f := fun u ↦ by
+    obtain ⟨ξ, U, hU, hu, hξ, h⟩ :=
+      exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk hp.continuous hf hfc u
+    exact ((hξ.mdifferentiableAt hU hu).comp u (hc u)).congr_of_eventuallyEq h
+  have he := hA.eq_horizontalLift hd
+    (isHorizontalMap_of_continuous_mk hp.continuous hf hfc hc) hfc s
+  rw [show f s = x₀ from congrArg toTotalSpace hFs] at he
+  rw [← he, hfc]
+
+/-- **Path lifting through the leaf covering agrees with horizontal lift.** If `γ` agrees on
+`[0, 1]` with a differentiable curve `c`, its lift from `x₀` over `c 0` is the restriction of the
+horizontal lift of `c` through `x₀`. -/
 theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
     (hp : IsCoveringMap (proj : WithHorizontalLeafTopology A → B)) {γ : C(I, B)} {c : ℝ → B}
-    (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
+    (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
     (hx₀ : γ 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A)) (t : I) :
     hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
   have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by simpa [hγc] using hx₀.symm
@@ -398,7 +483,7 @@ theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
     (continuous_mk_of_isHorizontalMap hA (mdifferentiable_horizontalLift A c 0 x₀)
       (isHorizontalMap_horizontalLift A c 0 x₀)).comp continuous_subtypeVal
   have h := (hp.eq_liftPath_iff hx₀ (Γ := fun t : I ↦ ⟨horizontalLift A c 0 x₀ t⟩)).2
-    ⟨hcont, funext fun t ↦ by simp [hA.proj_horizontalLift hc hx₀c, hγc],
+    ⟨hcont, funext fun t ↦ by simp [proj_horizontalLift_of_isCoveringMap hA hp hc hx₀c, hγc],
       by simp⟩
   exact (congrFun h t).symm
 
@@ -488,20 +573,19 @@ theorem holonomy_op_smul
 
 end Holonomy
 
-/-! ### Comparison with the holonomy of `C²` loops -/
+/-! ### Comparison with the holonomy of differentiable loops -/
 
 section Comparison
 
-variable [PrincipalBundle G P] [CompleteSpace EG]
+variable [PrincipalBundle G P]
 
-/-- **On `C²` loops the holonomy representation is the holonomy of horizontal lifts.** If a loop
-`γ` at `b` agrees on `[0, 1]` with a `C²` curve `c`, the holonomy representation takes the class of
-`γ` to the holonomy `TauCeti.PrincipalBundle.holonomy A c 0 1 x₀` of `c` from time `0` to time
-`1`. -/
+/-- **On differentiable loops the holonomy representation agrees with horizontal transport.**
+If `γ` agrees on `[0, 1]` with a differentiable curve `c`, the representation sends the class of
+`γ` to the holonomy of `c` from time `0` to time `1`. -/
 theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : Path b b}
-    {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) :
+    {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) (hγc : ∀ t : I, γ t = c t) :
     holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
       PrincipalBundle.holonomy A c 0 1 x₀ := by
   have hγ₀ : γ.toContinuousMap 0 = proj (⟨x₀⟩ : WithHorizontalLeafTopology A) :=
@@ -513,7 +597,6 @@ theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
     horizontalLift_eq_op_holonomy_smul (h₁.symm.trans h₀)]
 
-omit [CompleteSpace EG] in
 /-- **Covering holonomy from an explicit lift.** If the horizontal lift projects to the loop,
 its restriction to the interval computes the holonomy representation. -/
 theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
@@ -534,38 +617,51 @@ theorem holonomy_ofCurve_of_proj_horizontalLift (hA : IsConnectionForm A)
   · exact funext hproj
   · simp [Γ, horizontalLift_eq_op_holonomy_smul (ht.trans hs.symm)]
 
-/-- **The holonomy representation at the loop class of a `C²` curve.** Let `γ` be a `C²` curve with
+/-- **The holonomy representation at the loop class of a differentiable curve.** Suppose
 `γ s = b` and `γ t = b`. The holonomy representation of a connection form `A`, based at a point
 `x₀` over `b`, sends the class of the affine reparametrization of `γ` over `[0, 1]` to the holonomy
 `TauCeti.PrincipalBundle.holonomy A γ s t x₀` of `γ` from time `s` to time `t`. -/
 theorem holonomy_ofCurve (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : ℝ → B}
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
+    (hγ : MDifferentiable 𝓘(ℝ, ℝ) IB γ) {s t : ℝ} (hs : γ s = b) (ht : γ t = b) :
     holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hγ.continuous hs ht) =
       PrincipalBundle.holonomy A γ s t x₀ :=
   holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous hs ht
-    (fun _ ↦ hA.proj_horizontalLift hγ (hx₀.trans hs.symm) _)
+    (fun _ ↦ proj_horizontalLift_of_isCoveringMap hA hp.isCoveringMap hγ (hx₀.trans hs.symm) _)
 
-omit [CompleteSpace EG] in
 /-- **Every holonomy of a `C²` loop is a value of the holonomy representation.** Every element
 of the holonomy set `holonomySet A x₀` of `C²` loops based at `x₀` lies in the range of the
-holonomy representation `holonomy hp x₀ hx₀` of the fundamental group. When the lift defaults
-to the constant curve, the identity class supplies the corresponding holonomy. -/
+holonomy representation `holonomy hp x₀ hx₀` of the fundamental group. -/
 theorem holonomySet_subset_range_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b : B}
     (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomySet A x₀ ⊆ range (holonomy hp x₀ hx₀) := by
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, hts, rfl⟩ := mem_holonomySet.1 hh
-  rcases proj_horizontalLift_or_eq_const A γ s x₀ with h | h
-  · exact ⟨_, holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hγ.continuous (hs.trans hx₀)
-      (hts.trans (hs.trans hx₀)) (fun _ ↦ h _)⟩
-  · refine ⟨1, ?_⟩
-    rw [map_one, eq_comm, PrincipalBundle.holonomy_eq_iff hts, h, op_one, one_smul]
+  exact ⟨_, holonomy_ofCurve hA hp hx₀ (hγ.mdifferentiable two_ne_zero)
+    (hs.trans hx₀) (hts.trans (hs.trans hx₀))⟩
 
 end Comparison
 
 end WithHorizontalLeafTopology
+
+/-- **The holonomy of a flat connection is a homotopy invariant of differentiable loops.**
+If two loops at `b` agree on `[0, 1]` with differentiable curves `c` and `c'` and are homotopic
+relative to their endpoints, the curves have the same holonomy from time `0` to time `1`,
+based at every point over `b`. -/
+theorem IsConnectionForm.holonomy_eq_holonomy_of_homotopic
+    [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+    [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+    {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
+    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+    (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
+    holonomy A c 0 1 x₀ = holonomy A c' 0 1 x₀ := by
+  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
+  rw [← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
+    ← WithHorizontalLeafTopology.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',
+    Path.Homotopic.Quotient.eq.2 h]
 
 end TauCeti.PrincipalBundle

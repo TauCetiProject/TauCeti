@@ -432,10 +432,9 @@ theorem IsConnectionForm.restrictedHolonomyGroup_eq_bot_of_gaugeCurvature_eq_zer
   rw [restrictedHolonomyGroup_def, Subgroup.closure_eq_bot_iff]
   intro _ hh
   obtain ⟨γ, s, t, hγ, hs, ht, hcl, rfl⟩ := hh
-  have : CompleteSpace EG := FiniteDimensional.completeSpace ℝ EG
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  rw [mem_singleton_iff, ← WithHorizontalLeafTopology.holonomy_ofCurve hA hp rfl hγ hs ht, hcl,
-    map_one]
+  rw [mem_singleton_iff, ← WithHorizontalLeafTopology.holonomy_ofCurve hA hp rfl
+    (hγ.mdifferentiable two_ne_zero) hs ht, hcl, map_one]
 
 end Flat
 

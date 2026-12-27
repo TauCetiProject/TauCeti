@@ -19,7 +19,8 @@ topology of `A` covers `B`, and the universal cover `X` of `B` is simply connect
 projection `X → B` lifts uniquely to a map `s : X → P` which is continuous for the leaf topology
 and sends the constant path `e₀` to `x₀`. This file constructs this **horizontal lift**
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift`) and proves that it is
-smooth, horizontal, and equivariant for the holonomy representation:
+smooth, horizontal, and equivariant for the holonomy representation. Only the covering is
+needed for smoothness and horizontality. The equivariance law for a connection form is
 
 `s (γ • e) = s e · ρ(γ)⁻¹`.
 
@@ -38,16 +39,11 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
   lift of the deck translate `γ • e₀` is `x₀ · ρ(γ)⁻¹`.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_smul`: equivariance under
   the fundamental group.
-* `WithHorizontalLeafTopology.exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift`, in the
-  namespace `TauCeti.PrincipalBundle`: near every point, the lift is a horizontal local section
-  composed with the covering projection.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.contMDiff_universalCoverLift`: smoothness.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.mfderiv_universalCoverLift_mem`:
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
   along a differentiable curve the lift is the horizontal lift of the projected curve.
-* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
-  differentiable loops have the same holonomy for a flat connection.
 
 ## References
 
@@ -77,7 +73,7 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+  {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
 namespace WithHorizontalLeafTopology
 
@@ -185,61 +181,31 @@ end Lift
 
 section Smooth
 
-variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
-  [IB.Boundaryless] [IG.Boundaryless]
-  (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
-  (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
+variable (hp : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A → B) Gᵐᵒᵖ) {b₀ : B}
   (x₀ : ManifoldTotalSpace G P) (hx₀ : ManifoldTotalSpace.proj G P x₀ = b₀)
 
-include hA hF in
-/-- **The horizontal lift is locally a horizontal section.** Near every point `e` of the universal
-cover, the horizontal lift is `σ ∘ π` for a horizontal local section `σ` of `P` over a
-neighbourhood of `π e`, where `π` is the covering projection. -/
-theorem exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift (e : UniversalCover b₀) :
-    ∃ (σ : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ e.proj ∈ U ∧
-      IsHorizontalSectionOn A σ U ∧
-      universalCoverLift hp x₀ hx₀ =ᶠ[𝓝 e] fun e' ↦ σ e'.proj := by
-  obtain ⟨σ, U, hU, hσ, hx⟩ :=
-    exists_isHorizontalSectionOn_mem_image_mk hA hF ⟨universalCoverLift hp x₀ hx₀ e⟩
-  -- A point `σ c` of the lift lies over `c`.
-  have key {e' : UniversalCover b₀} {c : B} (hc : c ∈ U)
-      (h : (⟨σ c⟩ : WithHorizontalLeafTopology A) = ⟨universalCoverLift hp x₀ hx₀ e'⟩) :
-      c = e'.proj ∧ universalCoverLift hp x₀ hx₀ e' = σ e'.proj := by
-    have hs : σ c = universalCoverLift hp x₀ hx₀ e' := congrArg toTotalSpace h
-    have hc' : c = e'.proj := by
-      rw [← proj_universalCoverLift hp x₀ hx₀ e', ← hs, hσ.proj_apply c hc]
-    exact ⟨hc', by rw [← hs, ← hc']⟩
-  obtain ⟨c, hc, h⟩ := id hx
-  refine ⟨σ, U, hU, (key hc h).1 ▸ hc, hσ, ?_⟩
-  filter_upwards [(continuous_mk_universalCoverLift hp x₀ hx₀).continuousAt.preimage_mem_nhds
-    ((isOpen_image_mk hσ hU).mem_nhds hx)] with e' ⟨c', hc', h'⟩
-  exact (key hc' h').2
-
-include hA hF in
-/-- **The horizontal lift is smooth.** -/
+/-- **The horizontal lift is smooth.** Locally it is a horizontal section composed with the
+covering projection. -/
 theorem contMDiff_universalCoverLift :
     ContMDiff IB (IB.prod IG) ∞ (universalCoverLift hp x₀ hx₀) := fun e ↦ by
-  obtain ⟨σ, U, hU, heU, hσ, h⟩ :=
-    exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift hA hF hp x₀ hx₀ e
-  exact ((hσ.contMDiffOn.contMDiffAt (hU.mem_nhds heU)).comp e
+  obtain ⟨ξ, U, hU, heU, hξ, h⟩ := exists_isHorizontalSectionOn_eventuallyEq_of_continuous_mk
+    hp.isCoveringMap.continuous (continuous_mk_universalCoverLift hp x₀ hx₀)
+    (proj_universalCoverLift hp x₀ hx₀) e
+  exact ((hξ.contMDiffOn.contMDiffAt (hU.mem_nhds heU)).comp e
     (UniversalCover.contMDiff_proj b₀).contMDiffAt).congr_of_eventuallyEq h
 
-include hA hF in
 /-- **The horizontal lift is horizontal**: its differential takes values in the horizontal
 distribution of `A`. -/
 theorem mfderiv_universalCoverLift_mem (e : UniversalCover b₀) (v : TangentSpace IB e) :
     mfderiv IB (IB.prod IG) (universalCoverLift hp x₀ hx₀) e v ∈
-      horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) := by
-  obtain ⟨σ, U, hU, heU, hσ, h⟩ :=
-    exists_isHorizontalSectionOn_eventuallyEq_universalCoverLift hA hF hp x₀ hx₀ e
-  -- Read the claim as the vanishing of `(s^* A)_e v`, which only depends on `s` near `e`.
-  refine mem_horizontalDistribution.2 ((mpullback_apply_one (F := EG) _ A.val e v).symm.trans
-    ?_)
-  rw [h.mpullback_eq, mpullback_apply_one, ← comp_def σ, mfderiv_comp_apply e
-    (hσ.mdifferentiableAt hU heU) (UniversalCover.mdifferentiable_proj b₀ e)]
-  exact mem_horizontalDistribution.1 (hσ.mfderiv_mem _ heU _)
+      horizontalDistribution A (universalCoverLift hp x₀ hx₀ e) :=
+  (isHorizontalMap_of_continuous_mk hp.isCoveringMap.continuous
+    (continuous_mk_universalCoverLift hp x₀ hx₀) (proj_universalCoverLift hp x₀ hx₀)
+    (UniversalCover.mdifferentiable_proj b₀)).mfderiv_mem e v
 
-include hA hF in
+variable [PrincipalBundle G P] (hA : IsConnectionForm A)
+
+include hA in
 /-- **The horizontal lift along a curve**: the image of a differentiable curve `C` in the universal
 cover under the horizontal lift is the horizontal lift of the curve `π ∘ C` in the base, where `π`
 is the covering projection. -/
@@ -247,60 +213,13 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
     (hC : MDifferentiable 𝓘(ℝ, ℝ) IB C) (s : ℝ) :
     universalCoverLift hp x₀ hx₀ ∘ C =
       horizontalLift A (UniversalCover.proj ∘ C) s (universalCoverLift hp x₀ hx₀ (C s)) := by
-  have hsd := (contMDiff_universalCoverLift hA hF hp x₀ hx₀).mdifferentiable (by simp)
+  have hsd := (contMDiff_universalCoverLift hp x₀ hx₀).mdifferentiable (by simp)
   exact hA.eq_horizontalLift
-    (hsd.comp hC) ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hA hF hp x₀ hx₀)).comp
+    (hsd.comp hC) ((isHorizontalMap_iff.2 (mfderiv_universalCoverLift_mem hp x₀ hx₀)).comp
       hC fun _ ↦ hsd _) (fun t ↦ proj_universalCoverLift hp x₀ hx₀ _) s
-
-omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
-include hA hF in
-/-- **Holonomy of a flat connection along a differentiable loop.** The endpoint of the loop's
-lift to the universal cover determines both the covering holonomy and the horizontal transport.
-No continuity of the velocity is needed. -/
-theorem holonomy_ofCurve_of_gaugeCurvature_eq_zero {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
-    {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
-    holonomy hp x₀ hx₀ (FundamentalGroup.ofCurve hc.continuous hs ht) =
-      PrincipalBundle.holonomy A c s t x₀ := by
-  have := IB.locallyPathConnectedSpace_of_chartedSpace B
-  have := IB.semilocallySimplyConnectedSpace B
-  obtain ⟨C, hC, rfl, hCs, hCt⟩ := UniversalCover.exists_contMDiff_lift_ofCurve (I := IB)
-    (contMDiff_zero_iff.2 hc.continuous) hs ht
-  have hd : MDifferentiable 𝓘(ℝ, ℝ) IB C :=
-    UniversalCover.mdifferentiable_iff.2 ⟨hC.continuous, hc⟩
-  have hlift := universalCoverLift_comp_eq_horizontalLift hA hF hp x₀ hx₀ hd s
-  rw [hCs, universalCoverLift_basepointLift] at hlift
-  symm
-  apply holonomy_eq_of_horizontalLift_eq
-  rw [← hlift, comp_apply, hCt, universalCoverLift_smul_basepointLift, map_inv, inv_inv]
 
 end Smooth
 
 end WithHorizontalLeafTopology
-
-open scoped unitInterval in
-/-- **The holonomy of a flat connection is a homotopy invariant of differentiable loops.**
-If two loops at `b` agree on `[0, 1]` with differentiable curves `c` and `c'` and are homotopic
-relative to their endpoints, the curves have the same holonomy from time `0` to time `1`,
-based at every point over `b`. -/
-theorem IsConnectionForm.holonomy_eq_holonomy_of_homotopic [PrincipalBundle G P]
-    [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-    (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b : B}
-    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
-    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
-    (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
-    holonomy A c 0 1 x₀ = holonomy A c' 0 1 x₀ := by
-  have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA hF
-  have compare {δ : Path b b} {η : ℝ → B} (hη : MDifferentiable 𝓘(ℝ, ℝ) IB η)
-      (hδ : ∀ t : I, δ t = η t) :
-      holonomy A η 0 1 x₀ = WithHorizontalLeafTopology.holonomy hp x₀ hx₀
-        (FundamentalGroup.fromPath (.mk δ)) := by
-    have h₀ : η 0 = b := by simpa using (hδ 0).symm
-    have h₁ : η 1 = b := by simpa using (hδ 1).symm
-    rw [← WithHorizontalLeafTopology.holonomy_ofCurve_of_gaugeCurvature_eq_zero hA hF hp x₀ hx₀
-      hη h₀ h₁, FundamentalGroup.ofCurve_eq_fromPath]
-    congr 3
-    ext τ
-    simp [Path.ofLine, hδ]
-  rw [compare hc hγc, compare hc' hγc', Path.Homotopic.Quotient.eq.2 h]
 
 end TauCeti.PrincipalBundle

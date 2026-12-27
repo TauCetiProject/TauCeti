@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer.Holonomy
 public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.Topology.Homotopy.Monodromy.Functoriality
-import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.UniversalCover
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Holonomy
 
 /-!
@@ -440,8 +439,7 @@ theorem flatHolonomy_ofCurve (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅
   have hA := (mem_flatConnectionForms_iff hβ).1 A.property
   have hp := WithHorizontalLeafTopology.isQuotientCoveringMap_proj hA.1 hA.2
   rw [flatHolonomy_eq_holonomy hβ hx₀ A hp]
-  exact WithHorizontalLeafTopology.holonomy_ofCurve_of_gaugeCurvature_eq_zero
-    hA.1 hA.2 hp x₀ hx₀ hγ hs ht
+  exact WithHorizontalLeafTopology.holonomy_ofCurve hA.1 hp hx₀ hγ hs ht
 
 variable [PreconnectedSpace B]
 

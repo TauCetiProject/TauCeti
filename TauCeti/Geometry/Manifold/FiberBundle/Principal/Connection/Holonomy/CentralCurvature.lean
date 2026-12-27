@@ -340,7 +340,8 @@ theorem adHolonomyRepresentation_eq_comp_holonomy
     adHolonomyRepresentation hβ hA hF x₀ hx₀ =
       (Lie.adjointRepresentation ℝ IG G).comp (WithHorizontalLeafTopology.holonomy hp x₀ hx₀) := by
   exact (eq_adHolonomyRepresentation hβ hA hF x₀ hx₀ fun c hc h₀ h₁ ↦ congrArg _
-    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ hc h₀ h₁)).symm
+    (WithHorizontalLeafTopology.holonomy_ofCurve hA hp hx₀ (hc.mdifferentiable two_ne_zero)
+      h₀ h₁)).symm
 
 /-- The invariants of the adjoint holonomy representation are the holonomy invariants of `A`, so by
 `TauCeti.PrincipalBundle.IsConnectionForm.finrank_ker_adCovariantDeriv_eq` they form a space of the

@@ -119,7 +119,8 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
   have hs' := hs.trans hy₀
   rw [← flatHolonomy_ofCurve hβ hy₀ A (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'), hA,
     ← WithHorizontalLeafTopology.holonomy_ofCurve
-      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀ hγ hs' (hts.trans hs'),
+      (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀
+      (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'),
     ρ.holonomy_flatConnection hq]
 
 /-- **Bundles carrying a flat connection of holonomy `ρ` are the flat bundle of `ρ`, framed

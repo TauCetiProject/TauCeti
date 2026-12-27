@@ -81,19 +81,17 @@ theorem exists_flatHolonomy_eq (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = �
   have : ContinuousMul G := continuousMul_of_contMDiffMul IG ∞
   have hcov := UniversalCover.isQuotientCoveringMap (x₀ := b₀)
   set A' := ρ.flatConnection hcov IB IG
-  have hA' : IsConnectionForm A' := ρ.isConnectionForm_flatConnection hcov
-  have hF' : gaugeCurvature β A' = 0 := ρ.gaugeCurvature_flatConnection hcov hβ
   have hq := ρ.isQuotientCoveringMap_flatConnection hcov (IB := IB) (IG := IG) hβ
   have hlift := eq_universalCoverLift hq _
     ((ρ.proj_flatBundleLift hcov _).trans (proj_basepointLift b₀))
     (ρ.continuous_flatBundleLift hcov IB IG) (ρ.proj_flatBundleLift hcov) rfl
   have ht : ContMDiff IB (IB.prod IG) ∞ (ρ.flatBundleLift hcov) := by
     rw [hlift]
-    exact contMDiff_universalCoverLift hA' hF' hq _ _
+    exact contMDiff_universalCoverLift hq _ _
   have hth (e v) : mfderiv IB (IB.prod IG) (ρ.flatBundleLift hcov) e v ∈
       horizontalDistribution A' (ρ.flatBundleLift hcov e) := by
     rw [hlift]
-    exact mfderiv_universalCoverLift_mem hA' hF' hq _ _ e v
+    exact mfderiv_universalCoverLift_mem hq _ _ e v
   obtain ⟨Ψ, hΨ, hΨg, hΨp, hΨs⟩ := exists_equivariant_map_of_smul_eq hcov
     (UniversalCover.isLocalDiffeomorph_proj b₀) hs ht hsp (ρ.proj_flatBundleLift hcov) hsρ
     (ρ.flatBundleLift_smul hcov)

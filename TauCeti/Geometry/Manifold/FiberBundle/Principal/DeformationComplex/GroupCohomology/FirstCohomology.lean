@@ -101,7 +101,7 @@ an isomorphism `H¹_A(B; ad P) ≃ H¹(π₁(B, b₀); 𝔤_(Ad ρ))`. -/
 def adCohomologyOneEquivH1 :
     adCohomologyOne hβ hA ≃ₗ[ℝ] groupCohomology.H1 (adHolonomyRep hp x₀ hx₀) :=
   (Submodule.quotEquivOfEq _ (LinearMap.ker ((groupCohomology.H1π (adHolonomyRep hp x₀ hx₀)).hom ∘ₗ
-      periodCocycle hβ hA hF hp x₀ hx₀)) (by
+      periodCocycle hβ hA hp x₀ hx₀)) (by
     ext b
     refine Iff.trans ?_ ((coe_periodCocycle_mem_coboundaries₁_iff hβ hA hF hp x₀ hx₀ b).symm.trans
       (groupCohomology.H1π_eq_zero_iff _).symm)
@@ -114,7 +114,7 @@ def adCohomologyOneEquivH1 :
 @[simp]
 theorem adCohomologyOneEquivH1_mk (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     adCohomologyOneEquivH1 hβ hA hF hp x₀ hx₀ (adCohomologyOne.mk hβ hA b) =
-      groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hF hp x₀ hx₀ b) := by
+      groupCohomology.H1π (adHolonomyRep hp x₀ hx₀) (periodCocycle hβ hA hp x₀ hx₀ b) := by
   rw [adCohomologyOneEquivH1, LinearEquiv.trans_apply, adCohomologyOne.mk_apply,
     Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk, LinearMap.comp_apply]
 
