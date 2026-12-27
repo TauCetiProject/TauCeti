@@ -27,13 +27,11 @@ algebra. The basis can be drawn from any set `S` such that every term of the fil
 by the vectors of `S` it contains, and its weights can be taken monotone
 (`TauCeti.exists_basis_weight_of_antitone_of_span_inter`); for instance, over `ℚ`, from the
 integer vectors of bounded height when every term is spanned by such vectors. The underlying
-statement needs no finiteness: a descending chain `F 0 ≥ F 1 ≥ ⋯ ≥ F N = 0` whose terms are
-spanned by vectors of `S` has a linearly independent set `B ⊆ S` with every `F k` spanned by
-`B ∩ F k` (`TauCeti.exists_linearIndepOn_span_inter_eq_of_antitone`): starting from the
-smallest term, a basis of `F (k + 1)` drawn from `S` is extended to one of `F k` by vectors of
-`S ∩ F k`. Repeated terms and the zero space are allowed. Read backwards, this gives a finite
-increasing flag `0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each `F l` is spanned by the
-basis vectors of level at most `l`
+selection of a linearly independent set needs no finiteness
+(`TauCeti.exists_linearIndepOn_span_inter_eq_of_antitone`). Repeated terms and the zero space are
+allowed. Read backwards, the adapted basis gives a finite increasing flag
+`0 = F 0 ≤ ⋯ ≤ F N = V` a basis with levels in which each `F l` is spanned by the basis vectors of
+level at most `l`
 (`TauCeti.exists_basis_level_of_monotone`).
 
 An increasing exhaustive filtration indexed by `ℕ` of an arbitrary vector space, whose terms may be
@@ -59,27 +57,6 @@ open Module
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V]
-
-omit [FiniteDimensional K V] in
-/-- **Adapted independent sets drawn from a spanning set.** Let `F` be a descending chain of
-submodules with `F N = ⊥`, and let `S` be a set such that every `F k` is spanned by the vectors of
-`S` it contains. Then `S` contains a linearly independent set `B` such that every `F k` is spanned
-by the vectors of `B` it contains. No finiteness of `V` is needed. -/
-theorem exists_linearIndepOn_span_inter_eq_of_antitone (F : ℕ → Submodule K V) (hF : Antitone F)
-    (N : ℕ) (hN : F N = ⊥) (S : Set V) (hS : ∀ k, Submodule.span K (S ∩ F k) = F k) :
-    ∃ B ⊆ S, LinearIndepOn K id B ∧ ∀ k, Submodule.span K (B ∩ F k) = F k := by
-  -- Select along the increasing chain of index sets `S ∩ F N ⊆ ⋯ ⊆ S ∩ F 0`.
-  obtain ⟨B, hBt, hB, -, hBF⟩ := exists_linearIndepOn_inter_span_eq (K := K) id
-    (fun i : Fin (N + 1) ↦ S ∩ F (N - i))
-    (fun _ _ h ↦ Set.inter_subset_inter_right S (hF (Nat.sub_le_sub_left h N)))
-    (S ∩ F 0) (fun _ ↦ Set.inter_subset_inter_right S (hF (Nat.zero_le _)))
-  refine ⟨B, fun x hx ↦ (hBt hx).1, hB, fun k ↦
-    le_antisymm (Submodule.span_le.mpr Set.inter_subset_right) ?_⟩
-  rcases le_or_gt k N with hk | hk
-  · have hBk := hBF ⟨N - k, by omega⟩
-    simp only [Set.image_id, Nat.sub_sub_self hk, hS] at hBk
-    exact hBk.ge.trans (Submodule.span_mono (Set.inter_subset_inter_right B Set.inter_subset_right))
-  · simp [le_bot_iff.mp (hN ▸ hF hk.le)]
 
 /-- **Adapted bases drawn from a spanning set.** Let `F` be a finite descending filtration of a
 finite-dimensional vector space, with `F 0 = ⊤` and `F N = ⊥`, and let `S` be a set such that
