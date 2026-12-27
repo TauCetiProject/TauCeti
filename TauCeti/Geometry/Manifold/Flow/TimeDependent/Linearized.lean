@@ -119,7 +119,8 @@ theorem continuous_linearizedFlowAlong :
   refine h.congr (Filter.Eventually.of_forall fun p ↦ ?_)
   dsimp only
   -- The flow carries `γ 0` to `γ t`, so the two tangent vectors have the same base point.
-  rw [linearizedFlowAlong_apply, timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ 0 p.1]
+  rw [linearizedFlowAlong_apply, timeDependentFlowOf_eq_of_forall_hasMFDerivAt
+    (fun _ ↦ hX.contMDiffAt) hγ 0 p.1]
 
 /-- **Nondegeneracy of a returning solution through its linearized flow.** A solution `γ` that
 returns to its starting point at time `T` (for instance a `T`-periodic solution) is nondegenerate,
@@ -129,7 +130,7 @@ theorem isNondegenerateFixedPt_iff_linearizedFlowAlong {T : ℝ} (hγT : γ T = 
     IsNondegenerateFixedPt I (timeDependentFlowOf X 0 T) (γ 0) ↔
       ∀ v : TangentSpace I (γ 0), linearizedFlowAlong hX hγ T v = v → v = 0 := by
   have hfix : Function.IsFixedPt (timeDependentFlowOf X 0 T) (γ 0) :=
-    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ 0 T).trans hγT
+    (timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ 0 T).trans hγT
   simp only [isNondegenerateFixedPt_iff, hfix, mdifferentiableAt_timeDependentFlowOf hX
     (mem_timeDependentFlowDomain_of_forall_hasMFDerivAt hγ 0 T), linearizedFlowAlong_apply,
     true_and]
@@ -156,7 +157,7 @@ theorem linearizedFlowAlong_comp_const_sub_apply
   have hdom (s t : ℝ) (y : M) : ((s, t), y) ∈ timeDependentFlowDomain X :=
     mem_timeDependentFlowDomain.2 (hcomplete.mem_flowDomain _ _)
   have hpt : γ (θ - 0) = timeDependentFlowOf X 0 θ (γ 0) := by
-    rw [sub_zero, timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ]
+    rw [sub_zero, timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt) hγ]
   have hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ (θ - t) := by
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hcomplete hX hX' hX'X, sub_zero]
   -- Unfold the three linearized flows to differentials of time maps (`linearizedFlowAlong_apply`,

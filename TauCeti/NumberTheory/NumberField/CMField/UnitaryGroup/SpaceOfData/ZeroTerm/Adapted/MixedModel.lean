@@ -47,6 +47,8 @@ a real part, read in the mixed model, and a finite part.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_realIntegrated`,
   `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_dataWeilRep_realIntegrated`: the slices and the
   zero point of `v ⊗ f` in the real mixed model.
+* `TauCeti.IsotropicSplitting.IsAdapted.apply_zero_realIntegrated`: the zero point at the adapted
+  point `1`, `T_0(v ⊗ f) = v[0] ⊗ T_0(pr_∞ f)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.projReal_apply_dataWeilRep_projReal`: the slices of a real
   projection at points with zero real part are fixed by the real projection.
 * `TauCeti.IsotropicSplitting.IsAdapted.realSliceZeroTerm_eq_trans_slice`: a real slice followed by
@@ -414,6 +416,17 @@ theorem IsAdapted.apply_zero_dataWeilRep_realIntegrated (hT : D.IsMixedLaw W T)
   simpa only [map_zero, Prod.fst_zero, Prod.snd_zero, Prod.mk_zero_zero] using
     hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 0 v f
 
+/-- **The zero point in the real mixed model of `1`.** Let `T` have the mixed law of `D`,
+`T_0 ≠ 0`, and let `1` be adapted to `t`. Then `T_0(v ⊗ f) = v[0] ⊗ T_0(pr_∞ f)`, where `v[0]` is
+the value at `0` of `v` in the real mixed model of `1`. -/
+theorem IsAdapted.apply_zero_realIntegrated (hT : D.IsMixedLaw W T) (hg : D.IsAdapted 1 t)
+    (hT0 : T 0 ≠ 0) (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s))
+    (f : W.spaceOfData s) :
+    T 0 (W.realIntegrated s v f) =
+      W.realIntegrated s₀ ((hg.mixedModel W h₄ h₇ hT hT0).slice 0 v) (T 0 (W.projReal s f)) := by
+  simpa only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] using
+    hg.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 v f
+
 omit [DecidableEq (InfinitePlace E)] in
 /-- **The finite slices of a real projection are real projections.** Let `T` have the mixed law of
 `D`, `T_0 ≠ 0`, and let `g` be adapted to `t`. For `z ∈ 𝔸_f^p`, the vector
@@ -484,11 +497,11 @@ theorem IsAdapted.apply_zero_apply_realIntegrated (hT : D.IsMixedLaw W T) (hg : 
         (T₂ 0 (T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.projReal s f))) := by
   have h₁ := hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0 x v f
   have hp := hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0 x.2 f
-  have h₂ := hg₂.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₂ hT₂0
+  have h₂ := hg₂.apply_zero_realIntegrated W h₄ h₇ hT₂ hT₂0
     ((hg.mixedModel W h₄ h₇ hT hT0).slice (W.realCoord.symm x.1) v)
-    (T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.dataWeilRep s h₄ h₇ 1 (W.projReal s f)))
+    (T ((adelicInvStar t).adelicMulVec (0, x.2)) (W.projReal s f))
   -- `ω(1)` is the identity
-  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h₁ hp h₂
+  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h₁ hp
   rw [h₁, h₂, hp, realSliceZeroTerm_def, ContinuousLinearMap.comp_apply]
 
 /-- **The real zero term depends only on the value at `0`**: let `g` be adapted to splittings `D`
@@ -520,13 +533,13 @@ theorem IsAdapted.mixedModel_slice_zero_eq_comp {r : Type*} [Fintype r] [Decidab
       (hg₂.mixedModel W h₄ h₇ hT₂ hT₂0).slice 0 ∘L (hg.mixedModel W h₄ h₇ hT hT0).slice 0 := by
   ext1 v
   refine hg₃.eq_of_realIntegrated_apply_zero_dataWeilRep_projReal W h₄ h₇ hT₃ hT₃0 ?_
-  -- `T_0(ω(g) pr_∞ e)` is a real projection, and `ω(1)` is the identity on `𝒮(V₀)`.
+  -- `T_0(ω(g) pr_∞ e)` is a real projection.
   have h_proj := hg.projReal_apply_dataWeilRep_projReal W h₄ h₇ hT hT0 0 (W.dataVacuum s)
-  have h₂ := hg₂.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₂ hT₂0
+  have h₂ := hg₂.apply_zero_realIntegrated W h₄ h₇ hT₂ hT₂0
     ((hg.mixedModel W h₄ h₇ hT hT0).slice 0 v)
     (T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s (W.dataVacuum s))))
   rw [Prod.mk_zero_zero, map_zero] at h_proj
-  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply, h_proj] at h₂
+  rw [h_proj] at h₂
   rw [← hg₃.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT₃ hT₃0, h,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     hg.apply_zero_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h₂]

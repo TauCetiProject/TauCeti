@@ -51,6 +51,8 @@ The same grouping applies to the complex embeddings of a single number field: an
   `NumberField.InfinitePlace.placesAbove L S` of `L` above a finite set `S` of places of `K`.
 * `NumberField.InfinitePlace.prod_comp_mk`: `∏_φ g(w_φ) = ∏_w g(w) ^ m_w` over the complex
   embeddings `φ` of a number field.
+* `NumberField.InfinitePlace.prod_mult_pow_mult`: `∏_w m_w ^ m_w = 4 ^ r₂` for a number field with
+  `r₂` complex places.
 
 ## References
 
@@ -218,5 +220,16 @@ theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   rw [Finset.prod_congr rfl fun φ hφ ↦ congrArg g (Finset.mem_filter.1 hφ).2, Finset.prod_const,
     card_filter_mk_eq]
+
+variable (K) in
+/-- The multiplicities of the infinite places satisfy `∏_w m_w ^ m_w = 4 ^ r₂`: a real place
+contributes `1 ^ 1` and a complex place `2 ^ 2`. -/
+theorem prod_mult_pow_mult (R : Type*) [CommSemiring R] :
+    ∏ w : InfinitePlace K, (w.mult : R) ^ w.mult = 4 ^ nrComplexPlaces K := by
+  classical
+  rw [prod_eq_prod_mul_prod]
+  simp only [mult_isReal, mult_isComplex, Nat.cast_one, one_pow, Finset.prod_const_one, one_mul,
+    Finset.prod_const, Finset.card_univ, nrComplexPlaces]
+  norm_num
 
 end NumberField.InfinitePlace

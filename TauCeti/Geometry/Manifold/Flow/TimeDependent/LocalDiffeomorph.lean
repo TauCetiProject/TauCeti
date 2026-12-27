@@ -181,7 +181,8 @@ theorem mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero
     x ∈ (Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t)).target := by
   have hsymm : (timeDependentFlowPartialDiffeomorph hn hX s t).symm x = x :=
     (timeDependentFlowPartialDiffeomorph_symm_apply hn hX s t x).trans
-      (timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by exact_mod_cast hn)) hx t s)
+      (timeDependentFlowOf_eq_self_of_forall_eq_zero
+        (fun _ ↦ (hX.of_le (by exact_mod_cast hn)).contMDiffAt) hx t s)
   rw [PartialDiffeomorph.trans_target]
   exact ⟨mem_timeDependentFlowDomain_of_forall_eq_zero hx t s, by
     rw [Set.mem_preimage, hsymm]; exact ht⟩
@@ -194,7 +195,8 @@ theorem trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zer
     Γ.trans (timeDependentFlowPartialDiffeomorph hn hX s t) x = x := by
   rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hfix,
     timeDependentFlowPartialDiffeomorph_apply]
-  exact timeDependentFlowOf_eq_self_of_forall_eq_zero (hX.of_le (by exact_mod_cast hn)) hx s t
+  exact timeDependentFlowOf_eq_self_of_forall_eq_zero
+    (fun _ ↦ (hX.of_le (by exact_mod_cast hn)).contMDiffAt) hx s t
 
 include hn hX in
 /-- **The chain rule at a fixed rest point.** At a point `x` of the source of a partial
