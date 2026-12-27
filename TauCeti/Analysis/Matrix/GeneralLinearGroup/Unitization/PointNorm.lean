@@ -7,25 +7,17 @@ module
 
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.StableComponent.Countable
 public import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Basic
-import TauCeti.Analysis.Matrix.GeneralLinearGroup.Unitization.Orthogonal
 
 /-!
-# Orthogonal sums and point-norm limits of star homomorphisms on `K₁`
+# Point-norm limits of star homomorphisms on `K₁`
 
-For star homomorphisms of C⋆-algebras `φ, ψ : A → B` with `φ(a) ψ(b) = 0` for all `a, b`, if a
-star homomorphism `χ` satisfies `χ a = φ a + ψ a`, then `χ_* = φ_* · ψ_*` on `K₁`
-(`TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`): on an invertible matrix `1 + N` over `A⁺`
-with scalar part `1`, `(1 + φ(N)) (1 + ψ(N)) = 1 + φ(N) + ψ(N) = 1 + χ(N)`.
-
-`K₁` is continuous for the point-norm topology on star homomorphisms: if `φₛ → ψ` pointwise along
-a filter, then for each class `x` of `K₁(A)`, eventually `(φₛ)_* x = ψ_* x`
+`K₁` is continuous for the point-norm topology on star homomorphisms of C⋆-algebras: if
+`φₛ → ψ` pointwise along a filter, then for each class `x` of `K₁(A)`, eventually `(φₛ)_* x = ψ_* x`
 (`TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`), since the class map from the
 general linear group over `B⁺` is locally constant.
 
 ## Main statements
 
-* `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`: additivity of `K₁` on orthogonal sums of
-  star homomorphisms.
 * `TauCeti.UnitizationKOne.eventually_map_apply_eq_of_tendsto`: point-norm limits of star
   homomorphisms eventually induce the same map on each class of `K₁`.
 
@@ -46,12 +38,6 @@ namespace TauCeti
 namespace UnitizationKOne
 
 variable {A B : Type*} [NonUnitalCStarAlgebra A] [NonUnitalCStarAlgebra B]
-
-/-- **`K₁` is additive on orthogonal sums.** If `φ(a) ψ(b) = 0` for all `a, b` and
-`χ(a) = φ(a) + ψ(a)`, then `χ_* = φ_* · ψ_*` on `K₁`. -/
-theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
-    (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ * map ψ :=
-  MonoidHom.ext (map_apply_eq_mul_of_mul_eq_zero hχ hφψ)
 
 /-- **Point-norm continuity of `K₁`.** If star homomorphisms `φ s` converge pointwise to `ψ`
 along a filter, then for every class `x` of `K₁(A)`, eventually `(φ s)_* x = ψ_* x`. -/
