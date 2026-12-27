@@ -195,8 +195,9 @@ theorem principalCharacterRadius_le_iff_of_generators
   rw [Subtype.forall] at h
   exact h
 
-/-- Strict bounds can be tested on topological generators, including the endpoint
-where the requested bound is one. -/
+/-- For `0 < B ≤ 1`, the principal character radius of `κ` is less than `B` if and only if
+`‖κ (u i) - 1‖ < B` for every member of a topologically generating family of principal units
+at the prescribed depth. -/
 theorem principalCharacterRadius_lt_iff_of_generators
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     {κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ} {B : ℝ} (hB : 0 < B) (hB' : B ≤ 1) :

@@ -241,7 +241,7 @@ omit hp in
 /-- A compact family of continuous characters admits a common Amice bound if the distances
 from one on finitely many topological generators vary continuously and are less than one. -/
 theorem exists_forall_norm_sub_one_lt_amiceRadius_of_generators
-    {G R ι X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    {G R ι X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
     [SeminormedRing R] [IsUltrametricDist R] [Finite ι] [TopologicalSpace X] [CompactSpace X]
     {u : ι → G} (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     (χ : X → G →* R) (hχ : ∀ x, Continuous (χ x))
@@ -249,7 +249,7 @@ theorem exists_forall_norm_sub_one_lt_amiceRadius_of_generators
     (hlt : ∀ i x, ‖χ x (u i) - 1‖ < 1) :
     ∃ h, ∀ x g, ‖χ x g - 1‖ < amiceRadius p h := by
   obtain ⟨B, _, hB, hbound⟩ :=
-    MonoidHom.exists_forall_norm_sub_one_le_of_generators hu χ hχ hc hlt
+    exists_forall_norm_sub_one_le_of_generators hu χ hχ hc hlt
   obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hB
   exact ⟨h, fun x g ↦ (hbound x g).trans_lt hh⟩
 

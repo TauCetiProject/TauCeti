@@ -29,8 +29,8 @@ the units, so its values also have norm `1`.
 
 For ultrametric seminorms, `MonoidHom.forall_norm_sub_one_le_iff_of_generators` and
 `MonoidHom.forall_norm_sub_one_lt_iff_of_generators` test bounds on the distance from one
-on any topologically generating family of a compact group.
-`MonoidHom.exists_forall_norm_sub_one_le_of_generators` gives a uniform bound below one
+on topological generators. Only the closed bound requires a compact group.
+`TauCeti.exists_forall_norm_sub_one_le_of_generators` gives a uniform bound below one
 for compact families from strict bounds on finitely many generators.
 -/
 
@@ -66,16 +66,19 @@ theorem norm_apply_eq_one_of_compactSpace_of_group {G : Type*} [Group G] [Topolo
 
 end ContinuousMonoidHom
 
-namespace MonoidHom
+section Generators
 
-variable {G R ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+variable {G R ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SeminormedRing R] {u : ι → G}
 
 variable [IsUltrametricDist R] {B : ℝ}
 
-/-- A closed bound in the unit interval holds throughout a compact group if and only if
-it holds on topological generators. -/
-theorem forall_norm_sub_one_le_iff_of_generators (χ : G →* R) (hχ : Continuous χ)
+namespace MonoidHom
+
+/-- For `0 ≤ B ≤ 1`, a continuous homomorphism from a compact group satisfies
+`‖χ g - 1‖ ≤ B` for every `g` if and only if it does so on topological generators. -/
+theorem forall_norm_sub_one_le_iff_of_generators [CompactSpace G]
+    (χ : G →* R) (hχ : Continuous χ)
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     (hB : 0 ≤ B) (hB' : B ≤ 1) :
     (∀ g, ‖χ g - 1‖ ≤ B) ↔ ∀ i, ‖χ (u i) - 1‖ ≤ B := by
@@ -86,20 +89,40 @@ theorem forall_norm_sub_one_le_iff_of_generators (χ : G →* R) (hχ : Continuo
   exact χ.forall_mem_iff_of_generators hχ hu S
     (isClosed_le (continuous_id.sub continuous_const).norm continuous_const)
 
-/-- The strict test also works for infinite generating families since ultrametric open
-balls are closed. -/
+/-- For `0 < B ≤ 1`, a continuous homomorphism from a topological group to an ultrametric
+seminormed ring satisfies `‖χ g - 1‖ < B` for every `g` if and only if it does so on a
+topologically generating family, possibly infinite. -/
 theorem forall_norm_sub_one_lt_iff_of_generators (χ : G →* R) (hχ : Continuous χ)
     (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
     (hB : 0 < B) (hB' : B ≤ 1) :
     (∀ g, ‖χ g - 1‖ < B) ↔ ∀ i, ‖χ (u i) - 1‖ < B := by
-  let S : Submonoid R :=
-    { carrier := {a | ‖a - 1‖ < B}
+  refine ⟨fun h i ↦ h _, fun h g ↦ ?_⟩
+  have hinv (x : G) (hx : ‖χ x - 1‖ < B) : ‖χ x⁻¹ - 1‖ < B := by
+    have he := TauCeti.norm_one_add_mul_of_norm_lt_one (hx.trans_le hB') (χ x⁻¹ - 1)
+    rw [add_comm, sub_add_cancel, mul_sub, ← map_mul, mul_inv_cancel, map_one, mul_one,
+      norm_sub_rev] at he
+    exact he ▸ hx
+  let S : Subgroup G :=
+    { carrier := {x | ‖χ x - 1‖ < B}
       one_mem' := by simpa using hB
-      mul_mem' := fun ha hb ↦ TauCeti.norm_mul_sub_one_lt hB' ha hb }
-  apply χ.forall_mem_iff_of_generators hχ hu S
-  change IsClosed {a : R | ‖a - 1‖ < B}
-  simp only [← dist_eq_norm]
-  exact IsUltrametricDist.isClosed_ball 1 B
+      mul_mem' := fun {x y} hx hy ↦ by
+        simpa only [Set.mem_ofPred_eq, map_mul] using
+          TauCeti.norm_mul_sub_one_lt hB' (a := χ x) (b := χ y) hx hy
+      inv_mem' := fun {x} ↦ hinv x }
+  have hc : IsClosed (S : Set G) := by
+    simp only [S, Subgroup.coe_set_mk, Submonoid.coe_set_mk, Subsemigroup.coe_set_mk,
+      ← dist_eq_norm]
+    exact (IsUltrametricDist.isClosed_ball 1 B).preimage hχ
+  have hle : Subgroup.closure (Set.range u) ≤ S := by
+    rw [Subgroup.closure_le]
+    exact Set.forall_mem_range.mpr h
+  have htop := Subgroup.topologicalClosure_minimal _ hle hc
+  rw [hu] at htop
+  exact htop (Subgroup.mem_top g)
+
+end MonoidHom
+
+namespace TauCeti
 
 /-- For a compact family of characters, continuous distances strictly below one on
 finitely many topological generators give a uniform bound below one on the whole group. -/
@@ -119,8 +142,13 @@ theorem exists_forall_norm_sub_one_le_of_generators [Finite ι]
     · exact zero_lt_one
     obtain ⟨i, x, rfl⟩ := Set.mem_iUnion.mp hB
     exact hlt i x
-  refine ⟨B, hmax h0, hltB, fun x ↦ ?_⟩
-  apply ((χ x).forall_norm_sub_one_le_iff_of_generators (hχ x) hu (hmax h0) hltB.le).mpr
-  exact fun i ↦ hmax (Set.mem_insert_of_mem _ (Set.mem_iUnion.mpr ⟨i, x, rfl⟩))
+  obtain ⟨C, hBC, hC⟩ := exists_between hltB
+  have hpos : 0 < C := lt_of_le_of_lt (hmax h0) hBC
+  refine ⟨C, hpos.le, hC, fun x g ↦ le_of_lt ?_⟩
+  apply ((χ x).forall_norm_sub_one_lt_iff_of_generators (hχ x) hu hpos hC.le).mpr _ g
+  intro i
+  exact lt_of_le_of_lt (hmax (Set.mem_insert_of_mem _ (Set.mem_iUnion.mpr ⟨i, x, rfl⟩))) hBC
 
-end MonoidHom
+end TauCeti
+
+end Generators
