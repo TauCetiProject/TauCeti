@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.ExteriorPower.MapCoefficients
-public import TauCeti.RingTheory.KoszulComplex.Basis.Differential
+public import TauCeti.RingTheory.KoszulComplex.Basis
 
 /-!
 # Additive maps on the coefficients of a Koszul complex

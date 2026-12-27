@@ -59,6 +59,10 @@ def form (i : ι) : E →L[ℝ] ℝ :=
 @[simp] theorem form_apply (i : ι) (x : E) : form Y ι i x = x.2 i :=
   (rfl)
 
+/-- The common zeros of the coordinate family are the points of the zero section. -/
+theorem forall_form_eq_zero_iff (x : E) : (∀ i, form Y ι i x = 0) ↔ x.2 = 0 := by
+  exact ⟨fun h ↦ funext fun i ↦ h i, fun h i ↦ congrFun h i⟩
+
 theorem form_axis (i : ι) : form Y ι i (axis Y ι i) = 1 := by
   classical
   simp
@@ -114,7 +118,7 @@ theorem range_eq_ker :
     rw [evaluate_apply, ContMDiffMap.coe_zero, Pi.zero_apply]
     exact hf (y, 0) (fun _ ↦ by simp)
   · intro hf x hx
-    have he : x.2 = 0 := funext fun i ↦ (form_apply Y ι i x).symm.trans (hx i)
+    have he := (forall_form_eq_zero_iff Y ι x).mp hx
     have hy := congrArg (fun g : B ↦ g x.1) hf
     rw [evaluate_apply, ContMDiffMap.coe_zero, Pi.zero_apply, ← he] at hy
     exact hy

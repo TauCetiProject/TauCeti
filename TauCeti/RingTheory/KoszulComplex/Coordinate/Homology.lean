@@ -10,11 +10,12 @@ public import TauCeti.RingTheory.KoszulComplex.Coordinate.Sequence
 /-!
 # Exactness for coordinates with division
 
-Each positive-degree element has a finite expansion. A list meeting every product
-in this expansion eliminates that element, even for an infinite basis.
-With divisibility of coefficient differences, its kernel
-in degree zero is the equation ideal.
-These statements allow both repeated coordinates and an empty family.
+Coordinate division gives positive-degree exactness for any basis. Each element
+has a finite expansion, and a list meeting every product in it eliminates that
+element. For a list containing every index the kernel of the composite
+substitution is the equation ideal when coefficient differences are divisible
+by the corresponding equations. The list may repeat indices, and the family
+may be empty.
 -/
 
 public section

@@ -55,7 +55,7 @@ theorem equationsOn_apply (w : ι → B) :
   classical
   rw [equationsOn, Pi.basisFun_apply, Fintype.linearCombination_apply_single, one_smul]
 
-theorem restrictTo_equations (w : ι → A) :
+theorem restrictAlgHom_equations (w : ι → A) :
     res (equations L w) = equationsOn L U (fun i ↦ res (w i)) := by
   rw [equationsOn_apply, equations_apply, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ map_mul _ _ _
@@ -89,13 +89,13 @@ theorem equationsOn_correction :
     (by simp), RingHom.mem_ker] at h
   unfold correction
   dsimp only
-  rw [← restrictTo_equations, ← zeroEquiv_koszulDifferential_zero,
+  rw [← restrictAlgHom_equations, ← zeroEquiv_koszulDifferential_zero,
     koszulDifferential_homotopyList_zero, map_sub, zeroEquiv_projectList]
   simp only [LinearEquiv.apply_symm_apply, h, sub_zero, map_sub, map_one]
 
 private theorem extend_equation_mul (i : ι) (f : B) :
     extρ (equationsOn L U (c i) * f) = equations L (b i) * extρ f := by
-  rw [equationsOn_basis, equations_basis, ContMDiffMap.cutoffExtendAddHom_restrict_mul]
+  rw [equationsOn_basis, equations_basis, ContMDiffMap.cutoffExtendAddHom_restrictAlgHom_mul]
 
 private theorem restrict_mul (i : ι) (a : A) :
     G (equations L (b i) * a) = equationsOn L U (c i) * G a := by
@@ -128,7 +128,7 @@ theorem homotopy_smul (n : ℕ) (l : List ι) {a : A} (ha : ∀ i ∈ l, (D i).s
     ρ.homotopy v hv hoff n l (res a • x) =
       res a • ρ.homotopy v hv hoff n l x :=
   transferHomotopy_smul c D extρ G _ n l
-    (ContMDiffMap.cutoffExtendAddHom_restrict_mul ρ.val ρ.tsupport_subset a)
+    (ContMDiffMap.cutoffExtendAddHom_restrictAlgHom_mul ρ.val ρ.tsupport_subset a)
     (fun r ↦ map_mul res a r) ha x
 
 /-- In degree zero the remainder is the restricted sequence of substitutions

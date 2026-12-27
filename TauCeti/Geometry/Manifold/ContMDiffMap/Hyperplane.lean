@@ -42,14 +42,14 @@ def coordinate : A :=
 def retract : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, E), E⟯ :=
   (ContinuousLinearMap.id ℝ E - L.smulRight v : E →L[ℝ] E)
 
-theorem retract_apply (x : E) : retract L v x = x - L x • v :=
+@[simp] theorem retract_apply (x : E) : retract L v x = x - L x • v :=
   (rfl)
 
 /-- Restrict a coefficient to the hyperplane and pull back by the projection. -/
 def restrict : A →ₐ[ℝ] A :=
   ContMDiffMap.compRightAlgHom ℝ ℝ (retract L v)
 
-theorem restrict_apply (f : A) (x : E) : restrict L v f x = f (x - L x • v) := by
+@[simp] theorem restrict_apply (f : A) (x : E) : restrict L v f x = f (x - L x • v) := by
   rw [restrict, ContMDiffMap.compRightAlgHom_apply]
   rfl
 
@@ -67,7 +67,7 @@ theorem dividedDifference_apply (f : A) (x : E) :
 
 theorem dividedDifference_apply_of_zero (f : A) {x : E} (hx : L x = 0) :
     dividedDifference L v f x = fderiv ℝ f x v := by
-  simp [dividedDifference_apply, retract_apply, hx]
+  simp [dividedDifference_apply, hx]
 
 /-- Hadamard division is an identity of smooth functions on the whole space. -/
 theorem sub_restrict (f : A) :
@@ -78,16 +78,12 @@ theorem sub_restrict (f : A) :
     ContDiff.sub_eq_hadamardFactor_apply f
     (f.contMDiff.contDiff.of_le (by simp)), retract_apply, sub_sub_cancel, map_smul, smul_eq_mul]
 
-/-- A linear coordinate admitting a transverse vector with value one is a regular
-element of the smooth function ring. -/
-theorem isRegular_coordinate (hv : L v = 1) : IsRegular (coordinate L) := by
+/-- A nonzero continuous linear functional is a regular element of the smooth function ring. -/
+theorem isRegular_coordinate (hL : L ≠ 0) : IsRegular (coordinate L) := by
   rw [Commute.isRegular_iff (fun b ↦ mul_comm _ b)]
   intro f g h
-  have hn : L ≠ 0 := by
-    intro he
-    simp [he] at hv
   have hd := ContinuousLinearMap.dense_setOf_forall_apply_ne_zero
-    (F := fun _ : Unit ↦ ℝ) (f := fun _ ↦ L) (fun _ ↦ hn)
+    (F := fun _ : Unit ↦ ℝ) (f := fun _ ↦ L) (fun _ ↦ hL)
   apply ContMDiffMap.ext
   refine congrFun (Continuous.ext_on hd f.contMDiff.continuous g.contMDiff.continuous ?_)
   intro x hx

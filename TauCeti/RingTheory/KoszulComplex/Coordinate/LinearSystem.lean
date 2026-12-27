@@ -61,12 +61,17 @@ def division (i : ι) : CoordinateDivision (Pi.basisFun A ι) (equations L) i wh
   subst_self := by
     rw [equations_basis]
     ext x
-    simp [AlgHom.toRingHom_eq_coe, restrict_apply, hv]
+    simp [AlgHom.toRingHom_eq_coe, hv]
   subst_of_ne j h := by
     rw [equations_basis]
     ext x
-    simp [AlgHom.toRingHom_eq_coe, restrict_apply, hoff i j h]
-  isRegular := by rw [equations_basis]; exact isRegular_coordinate _ _ (hv i)
+    simp [AlgHom.toRingHom_eq_coe, hoff i j h]
+  isRegular := by
+    rw [equations_basis]
+    apply isRegular_coordinate
+    intro he
+    have hi := hv i
+    simp [he] at hi
   dvd_sub f := by
     rw [equations_basis]
     exact ⟨_, sub_restrict (L i) (v i) f⟩

@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.KoszulComplex.Coordinate.Product
 
 For an open subset of a coordinate product containing the zero section,
 the remainder of the degree-zero homotopy is pullback of evaluation at zero.
-The homotopy is linear over smooth parameter functions and in finite dimensions
+The homotopy is linear over smooth parameter functions and, given a cutoff,
 the stationary quotient is their algebra. A product neighbourhood needs only a cutoff
 in the finite-dimensional equation variables, even for an infinite-dimensional parameter.
 -/
@@ -49,21 +49,21 @@ def evaluateOn : A →ₐ[ℝ] B :=
   rw [evaluateOn, ContMDiffMap.compRightAlgHom_apply]
   rfl
 
-@[simp] theorem evaluateOn_restrictTo_extend (g : B) :
+@[simp] theorem evaluateOn_restrict_extend (g : B) :
     evaluateOn Y ι U hU ((extend Y ι g).restrict U) = g := by
   ext y
   simp
 
 /-- Every smooth parameter function is the zero-section value of a smooth function on U. -/
 theorem evaluateOn_surjective : Function.Surjective (evaluateOn Y ι U hU) :=
-  fun g ↦ ⟨_, evaluateOn_restrictTo_extend Y ι U hU g⟩
+  fun g ↦ ⟨_, evaluateOn_restrict_extend Y ι U hU g⟩
 
 variable (ρ : Cutoff (form Y ι) U)
 
 local notation "extρ" => ContMDiffMap.cutoffExtendAddHom ρ.val ρ.tsupport_subset
 
 /-- Cutoff extension preserves evaluation on the zero section. -/
-theorem evaluate_cutoffExtend (f : A) :
+theorem evaluate_cutoffExtendAddHom (f : A) :
     evaluate Y ι (extρ f) = evaluateOn Y ι U hU f := by
   ext y
   rw [evaluate_apply, evaluateOn_apply]
@@ -82,20 +82,21 @@ theorem homotopy_smul (n : ℕ) (l : List ι) (g : B) (x : ⋀[A]^n (ι → A)) 
     H n l (res (extend Y ι g) • x) = res (extend Y ι g) • H n l x :=
   ρ.homotopy_smul _ _ _ n l (fun i _ ↦ subst_extend Y ι i g) x
 
-/-- The degree-zero remainder is independent of the cutoff and the substitution order. -/
+/-- For a list containing every index, the differential of the homotopy in degree
+zero is the input minus the restriction of the constant extension of its zero-section
+value. Hence the remainder is independent of the cutoff and the substitution order. -/
 theorem koszulDifferential_homotopy_zero (l : List ι) (hl : ∀ i, i ∈ l) (x : ⋀[A]^0 (ι → A)) :
     exteriorPower.zeroEquiv A (ι → A)
       (koszulDifferential (equationsOn (form Y ι) U) 0 (H 0 l x)) =
     exteriorPower.zeroEquiv A (ι → A) x -
       res (extend Y ι (evaluateOn Y ι U hU (exteriorPower.zeroEquiv A (ι → A) x))) := by
   rw [Cutoff.koszulDifferential_homotopy_zero, restrictList_eq Y ι l hl,
-    evaluate_cutoffExtend Y ι U hU]
+    evaluate_cutoffExtendAddHom Y ι U hU]
 
 end Contraction
 
 /-- A neighbourhood containing a fixed open tube about the zero section admits a
-cutoff depending only on the equation variables. The parameter space need not be
-finite-dimensional and the tube need not be star-shaped. -/
+cutoff for any normed parameter space. The tube need not be star-shaped. -/
 theorem nonempty_cutoff_of_tube (W : TopologicalSpace.Opens (ι → ℝ)) (hW : (0 : ι → ℝ) ∈ W)
     (h : ∀ y : Y, ∀ t ∈ W, (y, t) ∈ U) : Nonempty (Cutoff (form Y ι) U) := by
   let L : ι → (ι → ℝ) →L[ℝ] ℝ := fun i ↦ ContinuousLinearMap.proj i
@@ -110,8 +111,8 @@ theorem nonempty_cutoff_of_tube (W : TopologicalSpace.Opens (ι → ℝ)) (hW : 
     exact fun x hx ↦ h x.1 x.2 (σ.tsupport_subset (hs hx))
   · exact fun x hx ↦ σ.eq_one x.2 fun i ↦ (form_apply Y ι i x).symm.trans (hx i)
 
-/-- In finite dimensions positive-degree exactness holds on every open set. -/
-theorem exactAt_succ_on [FiniteDimensional ℝ Y] (n : ℕ) :
+/-- Positive-degree exactness on a Lindelöf open subset of a product with smooth bumps. -/
+theorem exactAt_succ_on [HasContDiffBump (Y × (ι → ℝ))] [LindelofSpace U] (n : ℕ) :
     (koszulComplex (equationsOn (form Y ι) U)).ExactAt (n + 1) :=
   Smooth.exactAt_succ_on _ U _ (form_axis Y ι) (form_axis_of_ne Y ι) n
 
@@ -119,35 +120,9 @@ include ρ in
 /-- With a cutoff the kernel of zero-section evaluation is the coordinate ideal. -/
 theorem range_eq_ker_on_of_cutoff :
     LinearMap.range (equationsOn (form Y ι) U) = RingHom.ker (evaluateOn Y ι U hU).toRingHom := by
-  classical
   ext f
-  rw [RingHom.mem_ker]
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
-  constructor
-  · rintro ⟨w, rfl⟩
-    rw [equationsOn_apply, map_sum]
-    apply Finset.sum_eq_zero
-    intro i _
-    ext y
-    simp
-  · intro hf
-    let _ : LinearOrder ι := linearOrderOfSTO WellOrderingRel
-    let x := (exteriorPower.zeroEquiv A (ι → A)).symm f
-    let l := (Finset.univ : Finset ι).toList
-    refine ⟨exteriorPower.oneEquiv A (ι → A)
-      (ρ.homotopy (axis Y ι) (form_axis Y ι) (form_axis_of_ne Y ι) 0 l x), ?_⟩
-    rw [← zeroEquiv_koszulDifferential_zero,
-      koszulDifferential_homotopy_zero Y ι U hU ρ l (by simp [l])]
-    simp [x, hf]
-
-variable [FiniteDimensional ℝ Y]
-
-/-- On a neighbourhood in finite dimensions the coordinate ideal is precisely
-the kernel of evaluation on the zero section. -/
-theorem range_eq_ker_on :
-    LinearMap.range (equationsOn (form Y ι) U) = RingHom.ker (evaluateOn Y ι U hU).toRingHom := by
-  ext f
-  rw [mem_range_equationsOn_iff _ U _ (form_axis Y ι) (form_axis_of_ne Y ι), RingHom.mem_ker,
+  rw [mem_range_equationsOn_iff_of_cutoff _ U _ (form_axis Y ι) (form_axis_of_ne Y ι) ρ,
+    RingHom.mem_ker,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
   constructor
   · intro hf
@@ -155,25 +130,39 @@ theorem range_eq_ker_on :
     rw [evaluateOn_apply, ContMDiffMap.coe_zero, Pi.zero_apply]
     exact hf ⟨(y, 0), hU y⟩ fun _ ↦ by simp
   · intro hf x hx
-    have he : x.val.2 = 0 := funext fun i ↦ (form_apply Y ι i x).symm.trans (hx i)
+    have he := (forall_form_eq_zero_iff Y ι x).mp hx
     have hzero : (⟨(x.val.1, 0), hU _⟩ : U) = x := Subtype.ext (Prod.ext rfl he.symm)
     have hy := congrArg (fun g : B ↦ g x.val.1) hf
     simpa only [evaluateOn_apply, hzero, ContMDiffMap.coe_zero, Pi.zero_apply] using hy
 
-/-- The stationary algebra on the neighbourhood is the parameter algebra. -/
+/-- With smooth bumps and a countable subcover, the coordinate ideal on a neighbourhood
+of the zero section is the kernel of evaluation on that section. -/
+theorem range_eq_ker_on [HasContDiffBump E] [LindelofSpace E] :
+    LinearMap.range (equationsOn (form Y ι) U) = RingHom.ker (evaluateOn Y ι U hU).toRingHom := by
+  obtain ⟨σ⟩ := nonempty_cutoff (form Y ι) U (by
+    intro x hx
+    have he := (forall_form_eq_zero_iff Y ι x).mp hx
+    change (x.1, x.2) ∈ U
+    rw [he]
+    exact hU x.1)
+  exact range_eq_ker_on_of_cutoff Y ι U hU σ
+
+variable (hρ : Nonempty (Cutoff (form Y ι) U))
+
+/-- With a cutoff, the stationary algebra on the neighbourhood is the parameter algebra. -/
 def quotientEquivOn : (A ⧸ LinearMap.range (equationsOn (form Y ι) U)) ≃ₐ[ℝ] B :=
-  (Ideal.quotientEquivAlgOfEq ℝ (range_eq_ker_on Y ι U hU)).trans
+  (Ideal.quotientEquivAlgOfEq ℝ (range_eq_ker_on_of_cutoff Y ι U hU hρ.some)).trans
     (Ideal.quotientKerAlgEquivOfSurjective (evaluateOn_surjective Y ι U hU))
 
 @[simp] theorem quotientEquivOn_mk (f : A) :
-    quotientEquivOn Y ι U hU (Ideal.Quotient.mk _ f) = evaluateOn Y ι U hU f := by
+    quotientEquivOn Y ι U hU hρ (Ideal.Quotient.mk _ f) = evaluateOn Y ι U hU f := by
   rw [quotientEquivOn]
   exact Ideal.quotientKerAlgEquivOfSurjective_mk (evaluateOn_surjective Y ι U hU) f
 
 @[simp] theorem quotientEquivOn_symm_apply (g : B) :
-    (quotientEquivOn Y ι U hU).symm g = Ideal.Quotient.mk _ (res (extend Y ι g)) := by
-  apply (quotientEquivOn Y ι U hU).injective
+    (quotientEquivOn Y ι U hU hρ).symm g = Ideal.Quotient.mk _ (res (extend Y ι g)) := by
+  apply (quotientEquivOn Y ι U hU hρ).injective
   rw [AlgEquiv.apply_symm_apply, quotientEquivOn_mk, ContMDiffMap.restrictAlgHom_apply,
-    evaluateOn_restrictTo_extend]
+    evaluateOn_restrict_extend]
 
 end TauCeti.koszulComplex.Smooth.Product

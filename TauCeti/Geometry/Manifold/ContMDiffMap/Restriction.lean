@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Restriction
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
@@ -80,7 +81,7 @@ def cutoffExtendAddHom : B →+ A where
   cutoffExtend_apply_of_notMem _ _ _ hx
 
 /-- Multiplication by an ambient function passes through cutoff extension. -/
-theorem cutoffExtendAddHom_restrict_mul (a : A) (f : B) :
+theorem cutoffExtendAddHom_restrictAlgHom_mul (a : A) (f : B) :
     cutoffExtendAddHom σ hσ (restrictAlgHom U a * f) = a * cutoffExtendAddHom σ hσ f := by
   ext x
   by_cases hx : x ∈ U
@@ -93,5 +94,15 @@ theorem restrictAlgHom_cutoffExtendAddHom (f : B) :
     restrictAlgHom U (cutoffExtendAddHom σ hσ f) = restrictAlgHom U σ * f := by
   ext x
   simp
+
+open Filter Topology in
+/-- A smooth multiplier on a normed space equal to one near a point, with topological
+support in a prescribed neighbourhood. -/
+theorem exists_eq_one_near_tsupport_subset {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [HasContDiffBump F] {x : F} {s : Set F} (hs : s ∈ 𝓝 x) :
+    ∃ σ : C^∞⟮𝓘(ℝ, F), F; ℝ⟯, (∀ᶠ y in 𝓝 x, σ y = 1) ∧ tsupport (⇑σ) ⊆ s := by
+  obtain ⟨r, hr, hsub⟩ := Metric.nhds_basis_closedBall.mem_iff.mp hs
+  let b : ContDiffBump x := ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
+  exact ⟨⟨b, b.contDiff.contMDiff⟩, b.eventuallyEq_one, b.tsupport_eq.subset.trans hsub⟩
 
 end ContMDiffMap

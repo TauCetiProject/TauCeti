@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
+import TauCeti.Geometry.Manifold.ContMDiffMap.Restriction
 import TauCeti.Geometry.Manifold.Sheaf.Smooth.Restrict
 
 /-!
@@ -55,14 +56,6 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {HM : Type*} [TopologicalSpace HM] (IM : ModelWithCorners 𝕜 EM HM)
   {M : Type u} [TopologicalSpace M] [ChartedSpace HM M]
 
-/-- The inclusion of an open subset `W` of `M`, as a smooth map `C^∞⟮IM, W; IM, M⟯`. -/
-private def subtypeValMap (W : Opens M) : C^∞⟮IM, W; IM, M⟯ :=
-  ⟨Subtype.val, contMDiff_subtypeVal⟩
-
-private theorem subtypeValMap_apply (W : Opens M) (x : W) :
-    subtypeValMap IM W x = x.val :=
-  rfl
-
 variable (V : Type u) [NormedAddCommGroup V] [NormedSpace 𝕜 V]
 
 /-- Pointwise multiplication on sections over `W` as an additive homomorphism from smooth scalar
@@ -83,14 +76,14 @@ private theorem smulAppHom_apply (W : Opens (TopCat.of M)) (c : C^∞⟮IM, W; �
 
 private theorem smulAppHom_map_apply (g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯)
     {U₁ U₂ : (Opens (TopCat.of M))ᵒᵖ} (h : U₁ ⟶ U₂) (f : C^∞⟮IM, U₁.unop; 𝓘(𝕜, V), V⟯) :
-    smulAppHom IM V U₂.unop (ContMDiffMap.compRightAlgHom 𝕜 𝕜 (subtypeValMap IM U₂.unop) g)
+    smulAppHom IM V U₂.unop (ContMDiffMap.restrictAlgHom U₂.unop g)
         ((smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V).obj.map h f) =
       (smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V).obj.map h
-        (smulAppHom IM V U₁.unop (ContMDiffMap.compRightAlgHom 𝕜 𝕜 (subtypeValMap IM U₁.unop) g)
+        (smulAppHom IM V U₁.unop (ContMDiffMap.restrictAlgHom U₁.unop g)
           f) := by
   rw [map_apply, smulAppHom_apply, smulAppHom_apply, map_apply]
   refine ContMDiffMap.ext fun x ↦ ?_
-  simp [subtypeValMap_apply]
+  simp
 
 private theorem smulAppHom_one (W : Opens (TopCat.of M)) :
     smulAppHom IM V W 1 = 𝟙 ((smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V).obj.obj (op W)) :=
@@ -106,7 +99,7 @@ def smulEnd (g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯) :
     smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V ⟶ smoothSheafAddCommGroup IM 𝓘(𝕜, V) M V :=
   ObjectProperty.homMk
     { app U := smulAppHom IM V U.unop
-        (ContMDiffMap.compRightAlgHom 𝕜 𝕜 (subtypeValMap IM U.unop) g)
+        (ContMDiffMap.restrictAlgHom U.unop g)
       naturality {U₁ U₂} h := ConcreteCategory.hom_ext _ _ fun f ↦ by
         rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
         exact smulAppHom_map_apply IM V g h f }
@@ -114,7 +107,7 @@ def smulEnd (g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯) :
 private theorem smulEnd_hom_app (g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯) (W : Opens (TopCat.of M)) :
     (smulEnd IM V g).hom.app (op W) =
       smulAppHom IM V W
-        (ContMDiffMap.compRightAlgHom 𝕜 𝕜 (subtypeValMap IM W) g) :=
+        (ContMDiffMap.restrictAlgHom W g) :=
   rfl
 
 /-- Evaluating `smulEnd IM V g` at a section over `W` multiplies pointwise by `g`. -/
@@ -125,7 +118,7 @@ theorem smulEnd_hom_app_apply (g : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯) (W : Open
         (no_index ((smulEnd IM V g).hom.app (op W) f)) x =
       g x.val • f x := by
   rw [smulEnd_hom_app, smulAppHom_apply]
-  simp [subtypeValMap_apply]
+  simp
 
 /-- Two global smooth scalar functions that agree on an open set `W` induce the same action on
 sections over `W`. -/
@@ -135,7 +128,7 @@ theorem smulEnd_hom_app_eq_of_eqOn {g₁ g₂ : C^∞⟮IM, M; 𝓘(𝕜), 𝕜�
   rw [smulEnd_hom_app, smulEnd_hom_app]
   congr 1
   ext x
-  simpa [subtypeValMap_apply] using h x.property
+  simpa using h x.property
 
 /-- Pointwise multiplication by `g₁ + g₂` is the sum of the corresponding sheaf endomorphisms. -/
 theorem smulEnd_add (g₁ g₂ : C^∞⟮IM, M; 𝓘(𝕜), 𝕜⟯) :

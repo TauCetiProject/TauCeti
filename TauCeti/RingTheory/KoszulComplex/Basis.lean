@@ -23,6 +23,8 @@ degree lies in `I • ⋀ M` exactly when all its contractions `ιᵢ(z)` do.
 
 ## Main results
 
+* `Module.Basis.koszulDifferential_basis_eq_sum`: on an exterior basis vector only its
+  finitely many indices contribute, even for an infinite basis.
 * `Module.Basis.koszulDifferential_eq_sum`: the Koszul differential of `φ` is `∑ᵢ φ(bᵢ) ιᵢ`.
 * `Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_mem` and
   `Module.Basis.koszulDifferential_coord_exteriorPower_basis_of_notMem`: contraction by a
@@ -64,6 +66,28 @@ theorem koszulDifferential_eq_sum [Fintype ι] (b : Module.Basis ι R M) (φ : M
 section Basis
 
 variable [LinearOrder ι] (b : Module.Basis ι R M) {n : ℕ}
+
+/-- Only the indices in the exterior product contribute to its differential,
+even if the ambient basis has infinitely many indices. -/
+theorem koszulDifferential_basis_eq_sum (φ : Module.Dual R M) (s : Set.powersetCard ι (n + 1)) :
+    koszulDifferential φ n (b.exteriorPower (n + 1) s) =
+      ∑ i ∈ s.val, φ (b i) • koszulDifferential (b.coord i) n (b.exteriorPower (n + 1) s) := by
+  let g := ∑ i ∈ s.val, φ (b i) • b.coord i
+  have h (i : ι) (hi : i ∈ s.val) : g (b i) = φ (b i) := by
+    simp [g, LinearMap.sum_apply, Module.Basis.coord_apply, Finsupp.single_apply, hi]
+  have hd : koszulDifferential φ n (b.exteriorPower (n + 1) s) =
+      koszulDifferential g n (b.exteriorPower (n + 1) s) := by
+    rw [exteriorPower.basis_apply, exteriorPower.ιMulti_family, koszulDifferential_ιMulti,
+      koszulDifferential_ιMulti]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    have hj := (Set.powersetCard.mem_range_ofFinEmbEquiv_symm_iff_mem s
+      (Set.powersetCard.ofFinEmbEquiv.symm s j)).mp ⟨j, rfl⟩
+    rw [Function.comp_apply, h _ hj]
+  rw [hd, ← koszulDifferentialₗ_apply]
+  unfold g
+  rw [map_sum, LinearMap.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ by rw [map_smul, LinearMap.smul_apply,
+    koszulDifferentialₗ_apply]
 
 /-- Contraction by the coordinate `bᵢ*` erases `i` from an exterior-basis vector whose index set
 contains it, with the shuffle sign that moves `i` to the front. -/

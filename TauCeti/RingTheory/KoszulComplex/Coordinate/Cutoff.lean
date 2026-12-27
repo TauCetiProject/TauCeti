@@ -6,21 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Restriction
+public import Mathlib.Topology.Compactness.Lindelof
+import TauCeti.Geometry.Manifold.Algebra.LocalSolution
 
 /-!
-# Cutoff extension for a neighbourhood of a linear subspace
+# Cutoffs equal to one on the common kernel
 
-A smooth cutoff supported inside the domain and equal to one on the common
-kernel gives an additive extension map. It commutes with multiplication by
-restrictions of ambient functions, in particular by the equations.
-The extension uses `ContMDiffMap.cutoffExtend` and the choice of cutoff uses
-`IsClosed.exists_contMDiff_tsupport_subset_eq_one_iff`.
+A `Cutoff` is a smooth ambient function equal to one on the common kernel and
+supported inside the open domain. On a Lindelöf normed space with smooth bumps,
+such a function exists whenever the domain contains the whole kernel. For extension
+by a chosen cutoff see `ContMDiffMap.cutoffExtendAddHom`.
 -/
 
 public section
 
 noncomputable section
 
+open Filter Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.koszulComplex.Smooth
@@ -39,14 +41,29 @@ structure Cutoff where
   /-- The cutoff equals one on the common kernel of the equations. -/
   eq_one : ∀ x, (∀ i, L i x = 0) → val x = 1
 
-/-- Finite-dimensional neighbourhoods of the full zero set admit cutoffs. -/
-theorem nonempty_cutoff [FiniteDimensional ℝ E] (hU : ∀ x, (∀ i, L i x = 0) → x ∈ U) :
+variable [HasContDiffBump E]
+
+/-- Cover the common kernel by bumps supported in the domain and its complement
+by bumps vanishing on the kernel. The resulting cutoff works in any dimension. -/
+theorem nonempty_cutoff [LindelofSpace E] (hU : ∀ x, (∀ i, L i x = 0) → x ∈ U) :
     Nonempty (Cutoff L U) := by
-  have hc : IsClosed {x | ∀ i, L i x = 0} := by
+  let K : Set E := {x | ∀ i, L i x = 0}
+  have hc : IsClosed K := by
+    unfold K
     rw [Set.ofPred_forall]
     exact isClosed_iInter fun i ↦ isClosed_eq (L i).continuous continuous_const
-  obtain ⟨ρ, hs, _, ht, he⟩ :=
-    hc.exists_contMDiff_tsupport_subset_eq_one_iff (I := 𝓘(ℝ, E)) U.isOpen (fun x hx ↦ hU x hx)
-  exact ⟨⟨⟨ρ, hs⟩, ht, fun x hx ↦ (he x).mp hx⟩⟩
+  have hloc (x : E) : ∃ σ w : A, (∀ᶠ y in 𝓝 x, σ y = 1) ∧
+      tsupport (⇑w) ⊆ U ∧ ∀ y ∈ K, w y = σ y := by
+    by_cases hx : x ∈ K
+    · obtain ⟨σ, hσ, ht⟩ :=
+        ContMDiffMap.exists_eq_one_near_tsupport_subset (U.isOpen.mem_nhds (hU x hx))
+      exact ⟨σ, σ, hσ, ht, fun _ _ ↦ rfl⟩
+    · obtain ⟨σ, hσ, ht⟩ :=
+        ContMDiffMap.exists_eq_one_near_tsupport_subset (hc.isOpen_compl.mem_nhds hx)
+      refine ⟨σ, 0, hσ, by simp, fun y hy ↦ ?_⟩
+      rw [ContMDiffMap.coe_zero, Pi.zero_apply]
+      exact (image_eq_zero_of_notMem_tsupport (f := ⇑σ) fun h ↦ ht h hy).symm
+  obtain ⟨ρ, ht, he⟩ := ContMDiffMap.exists_tsupport_subset_eq_one_of_locally hloc
+  exact ⟨⟨ρ, ht, he⟩⟩
 
 end TauCeti.koszulComplex.Smooth
