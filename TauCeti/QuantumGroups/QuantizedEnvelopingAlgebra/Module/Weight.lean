@@ -97,6 +97,8 @@ these classes are closed under quotients and direct sums, and under submodules.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.exists_forall_list_prod_smul_eq_zero`:
   if long words in a family of elements of `U` kill every weight vector of a type-1 weight module,
   they kill every vector of it.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_mem_iSup_weightSpace`: a `U`-linear
+  map sends a type-1 weight module into the span of the weight spaces.
 * `LinearMap.comap_weightSpace_of_injective`: the preimage of a weight space under an injective
   `U`-linear map is the weight space.
 * `TauCeti.QuantizedEnvelopingAlgebra.map_weightSpace_of_surjective`: a surjective `U`-linear map
@@ -665,6 +667,17 @@ theorem map_mem_weightSpace (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) {la
     (hm : m ∈ weightSpace D q M lam) : g m ∈ weightSpace D q N lam := fun y => by
   rw [← map_smul, hm y, g.map_smul_of_tower]
 
+/-- A `U`-linear map sends a type-1 weight module into the span of the weight spaces. -/
+theorem IsTypeOneWeightModule.map_mem_iSup_weightSpace (hN : IsTypeOneWeightModule D q N)
+    (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M) (x : N) :
+    g x ∈ ⨆ lam, weightSpace D q M lam := by
+  have hx : x ∈ ⨆ lam, weightSpace D q N lam :=
+    isTypeOneWeightModule_iff.mp hN ▸ Submodule.mem_top
+  induction hx using Submodule.iSup_induction' with
+  | mem lam x hx => exact Submodule.mem_iSup_of_mem lam (map_mem_weightSpace g hx)
+  | zero => simp
+  | add x x' _ _ h h' => simpa using add_mem h h'
+
 /-- An injective `U`-linear map `g` identifies weight spaces: `g⁻¹(M_λ) = N_λ`. -/
 theorem _root_.LinearMap.comap_weightSpace_of_injective (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M)
     (hg : Function.Injective g) (lam : X) :
@@ -773,12 +786,7 @@ theorem IsTypeOneWeightModule.of_iSup_range (hg : ⨆ a, LinearMap.range (g a) =
     (hP : ∀ a, IsTypeOneWeightModule D q (P a)) : IsTypeOneWeightModule D q M := by
   refine Submodule.eq_top_iff'.mpr fun m => ?_
   induction m using iSup_range_induction g hg with
-  | image a x =>
-    induction x using iSup_range_induction (fun lam => (weightSpace D q (P a) lam).subtype)
-      (by simpa only [Submodule.range_subtype] using isTypeOneWeightModule_iff.mp (hP a)) with
-    | image lam x => exact Submodule.mem_iSup_of_mem lam (map_mem_weightSpace (g a) x.property)
-    | zero => rw [map_zero]; exact zero_mem _
-    | add x y hx hy => rw [map_add]; exact add_mem hx hy
+  | image a x => exact (hP a).map_mem_iSup_weightSpace (g a) x
   | zero => exact zero_mem _
   | add x y hx hy => exact add_mem hx hy
 
@@ -855,23 +863,13 @@ theorem IsTypeOneWeightModule.directSum
   open scoped Classical in
   .of_iSup_range _ (DFinsupp.iSup_range_lsingle (R := QuantizedEnvelopingAlgebra D q)) h
 
-/-- A `U`-linear map sends a type-1 weight module into the span of the weight spaces. -/
-private theorem map_mem_iSup_weightSpace (hN : IsTypeOneWeightModule D q N)
-    (g : N →ₗ[QuantizedEnvelopingAlgebra D q] M) (x : N) :
-    g x ∈ ⨆ lam, weightSpace D q M lam := by
-  have hx : x ∈ ⨆ lam, weightSpace D q N lam := isTypeOneWeightModule_iff.mp hN ▸ trivial
-  induction hx using Submodule.iSup_induction' with
-  | mem lam x hx => exact Submodule.mem_iSup_of_mem lam (map_mem_weightSpace g hx)
-  | zero => simp
-  | add x x' _ _ h h' => simpa using add_mem h h'
-
 /-- The product of two type-1 weight modules is a type-1 weight module. -/
 theorem IsTypeOneWeightModule.prod (hM : IsTypeOneWeightModule D q M)
     (hN : IsTypeOneWeightModule D q N) : IsTypeOneWeightModule D q (M × N) := by
   rw [isTypeOneWeightModule_iff, eq_top_iff]
   rintro ⟨m, n⟩ -
-  simpa using add_mem (map_mem_iSup_weightSpace hM (LinearMap.inl _ M N) m)
-    (map_mem_iSup_weightSpace hN (LinearMap.inr _ M N) n)
+  simpa using add_mem (hM.map_mem_iSup_weightSpace (LinearMap.inl _ M N) m)
+    (hN.map_mem_iSup_weightSpace (LinearMap.inr _ M N) n)
 
 /-- A direct sum of modules integrable along `S` is integrable along `S`. -/
 theorem IsIntegrableAlong.directSum {S : Set ι} (h : ∀ a, IsIntegrableAlong D q (P a) S) :

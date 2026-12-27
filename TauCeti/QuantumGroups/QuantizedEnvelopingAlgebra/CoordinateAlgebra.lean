@@ -141,7 +141,7 @@ theorem mem_coordinateAlgebra_iff {c : ConvolutionDual K U} :
   refine ⟨fun hc => ?_, fun ⟨V, hV, φ, m, h⟩ =>
     h ▸ matrixCoefficient_mem_coordinateAlgebra D q hV φ m⟩
   have : Nonempty 𝒯 := ⟨(exists_trivial_injective D q).choose⟩
-  have hc' : c ∈ Subalgebra.toSubmodule (coordinateAlgebra D q) := hc
+  have hc' := (Subalgebra.mem_toSubmodule _).mpr hc
   rw [toSubmodule_coordinateAlgebra] at hc'
   obtain ⟨V, φ, m, h⟩ := exists_matrixCoefficient_eq_of_mem_iSup U (exists_prod_injective D q) hc'
   exact ⟨V.obj, V.property, φ, m, h⟩

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.FiniteHopfModuleCat.Biproducts
 public import TauCeti.Algebra.Category.FiniteHopfModuleCat.RightRigid
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Dual
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.TensorProduct
+import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # The category of finite-dimensional type-1 weight modules
@@ -21,7 +23,8 @@ for the trivial module, and is preserved by the coproduct tensor product and by 
 So the full subcategory of finite-dimensional type-1 weight modules is a monoidal category, by
 `CategoryTheory.ObjectProperty.fullMonoidalSubcategory`, and a right rigid one, by
 `CategoryTheory.ObjectProperty.fullRightRigidSubcategory`, with the tensor products, unit and duals
-of finite-dimensional `U`-modules.
+of finite-dimensional `U`-modules. The zero module and finite products of type-1 weight modules
+are type-1 weight modules, so the full subcategory also has a zero object and finite products.
 
 ## Main definitions
 
@@ -31,6 +34,9 @@ of finite-dimensional `U`-modules.
 ## Main results
 
 * The instances of `CategoryTheory.ObjectProperty.IsClosedUnderIsomorphisms`,
+  `CategoryTheory.ObjectProperty.ContainsZero`,
+  `CategoryTheory.ObjectProperty.IsClosedUnderBinaryProducts`,
+  `CategoryTheory.ObjectProperty.IsClosedUnderFiniteProducts`,
   `CategoryTheory.ObjectProperty.IsMonoidal` and
   `CategoryTheory.ObjectProperty.IsClosedUnderRightDuals` for this property.
 
@@ -42,7 +48,7 @@ of finite-dimensional `U`-modules.
 
 public section
 
-open CategoryTheory
+open CategoryTheory CategoryTheory.Limits
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -58,6 +64,24 @@ abbrev _root_.TauCeti.FiniteHopfModuleCat.isTypeOneWeightModule :
 /-- Being a type-1 weight module is invariant under isomorphisms. -/
 instance : (FiniteHopfModuleCat.isTypeOneWeightModule D q).IsClosedUnderIsomorphisms where
   of_iso e h := (isTypeOneWeightModule_congr (FiniteHopfModuleCat.isoToLinearEquiv e)).mp h
+
+/-- The zero module is a type-1 weight module. -/
+instance : (FiniteHopfModuleCat.isTypeOneWeightModule D q).ContainsZero where
+  exists_zero := ⟨FiniteHopfModuleCat.of PUnit, FiniteHopfModuleCat.isZero_of_subsingleton _,
+    isTypeOneWeightModule_iff.mpr (Subsingleton.elim _ _)⟩
+
+/-- The product of two type-1 weight modules is a type-1 weight module. -/
+instance : (FiniteHopfModuleCat.isTypeOneWeightModule D q).IsClosedUnderBinaryProducts :=
+  ObjectProperty.isClosedUnderBinaryProducts_of_prop_biprod _ fun M N hM hN =>
+    (isTypeOneWeightModule_congr
+      (FiniteHopfModuleCat.isoToLinearEquiv (FiniteHopfModuleCat.biprodIsoProd M N))).mpr
+      (IsTypeOneWeightModule.prod hM hN)
+
+/-- Finite products of type-1 weight modules are type-1 weight modules. -/
+instance : (FiniteHopfModuleCat.isTypeOneWeightModule D q).IsClosedUnderFiniteProducts :=
+  have : HasFiniteProducts (FiniteHopfModuleCat K (QuantizedEnvelopingAlgebra D q)) :=
+    hasFiniteProducts_of_has_binary_and_terminal
+  ObjectProperty.IsClosedUnderFiniteProducts.mk'
 
 /-- The trivial module is a type-1 weight module, and so is the tensor product of two of them. So
 the finite-dimensional type-1 weight modules form a monoidal category, with the tensor product of

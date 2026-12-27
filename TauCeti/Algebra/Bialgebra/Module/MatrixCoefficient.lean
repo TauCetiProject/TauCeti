@@ -43,14 +43,16 @@ identities used for that purpose.
 
 The span `TauCeti.ConvolutionDual.matrixCoefficientSubmodule R A M` of all matrix coefficients of
 `M` depends only on `M` up to isomorphism. A quotient of `M`, and over a field a submodule of `M`,
-has no matrix coefficients beyond those of `M`. The span for a product of modules is the sum of the
-spans of the factors, the span for `M` lies in the sum of the spans for any family of submodules
-spanning `M`, and, for a bialgebra, the product of the spans for two modules lies in the
-span for their coproduct tensor product, while the trivial module contributes the scalars. These are
-the closure properties making the span of the matrix coefficients of a family of modules closed
-under finite products and tensor products, and containing the trivial module, a subalgebra of the
-convolution dual, such as the algebra of representative functions of a quantized enveloping algebra
-spanned by the coefficients of its finite-dimensional type 1 modules.
+has no matrix coefficients beyond those of `M`: over a field, `c_{φ,m} = c_{ψ,g m}` for an
+embedding `g` and an extension `ψ` of `φ`
+(`TauCeti.ConvolutionDual.exists_matrixCoefficient_eq_of_injective`). The span for a product of
+modules is the sum of the spans of the factors, the span for `M` lies in the sum of the spans for
+any family of submodules spanning `M`, and, for a bialgebra, the product of the spans for two
+modules lies in the span for their coproduct tensor product, while the trivial module contributes
+the scalars. These are the closure properties making the span of the matrix coefficients of a
+family of modules closed under finite products and tensor products, and containing the trivial
+module, a subalgebra of the convolution dual, such as the algebra of representative functions of a
+quantized enveloping algebra spanned by the coefficients of its finite-dimensional type 1 modules.
 
 Over a field, if the product of any two members of a nonempty family of modules embeds into a
 member, every element of the span of the matrix coefficients of the family is a single matrix
@@ -292,12 +294,7 @@ theorem matrixCoefficientSubmodule_prod :
       (matrixCoefficientSubmodule_le_of_surjective A (LinearMap.fst A M N) Prod.fst_surjective)
       (matrixCoefficientSubmodule_le_of_surjective A (LinearMap.snd A M N) Prod.snd_surjective))
   obtain ⟨m, n⟩ := p
-  have h : matrixCoefficient A φ (m, n) =
-      matrixCoefficient A (φ ∘ₗ LinearMap.inl R M N) m +
-        matrixCoefficient A (φ ∘ₗ LinearMap.inr R M N) n :=
-    WithConv.ofConv_injective <| LinearMap.ext fun a => by
-      simp [← map_add]
-  rw [h]
+  rw [← LinearMap.coprod_comp_inl_inr φ, matrixCoefficient_coprod]
   exact Submodule.add_mem_sup (matrixCoefficient_mem_submodule A _ _)
     (matrixCoefficient_mem_submodule A _ _)
 
@@ -338,17 +335,23 @@ variable {K : Type*} (A : Type*) {M N : Type*} [Field K] [Semiring A] [Algebra K
   [AddCommGroup M] [Module K M] [Module A M] [IsScalarTower K A M]
   [AddCommGroup N] [Module K N] [Module A N] [IsScalarTower K A N]
 
+/-- Over a field, every matrix coefficient `c_{φ,m}` of `M` is a matrix coefficient `c_{ψ,g m}` of
+any module `N` into which `M` embeds by `g`: the functional `φ` extends along `g`. -/
+theorem exists_matrixCoefficient_eq_of_injective (g : M →ₗ[A] N) (hg : Function.Injective g)
+    (φ : Module.Dual K M) (m : M) :
+    ∃ ψ : Module.Dual K N, matrixCoefficient A ψ (g m) = matrixCoefficient A φ m := by
+  obtain ⟨r, hr⟩ := (g.restrictScalars K).exists_leftInverse_of_injective
+    (LinearMap.ker_eq_bot.mpr hg)
+  refine ⟨φ ∘ₗ r, ?_⟩
+  rw [← matrixCoefficient_comp, LinearMap.comp_assoc, hr, LinearMap.comp_id]
+
 /-- Over a field, a submodule of `N`, or any module embedding into `N`, has no new matrix
 coefficients: every functional extends along an injective linear map. -/
 theorem matrixCoefficientSubmodule_le_of_injective (g : M →ₗ[A] N) (hg : Function.Injective g) :
-    matrixCoefficientSubmodule K A M ≤ matrixCoefficientSubmodule K A N := by
-  obtain ⟨r, hr⟩ := (g.restrictScalars K).exists_leftInverse_of_injective
-    (LinearMap.ker_eq_bot.mpr hg)
-  refine matrixCoefficientSubmodule_le A fun φ m => ?_
-  have h : φ = (φ ∘ₗ r) ∘ₗ g.restrictScalars K := by
-    rw [LinearMap.comp_assoc, hr, LinearMap.comp_id]
-  rw [h, matrixCoefficient_comp]
-  exact matrixCoefficient_mem_submodule A _ _
+    matrixCoefficientSubmodule K A M ≤ matrixCoefficientSubmodule K A N :=
+  matrixCoefficientSubmodule_le A fun φ m =>
+    have ⟨ψ, h⟩ := exists_matrixCoefficient_eq_of_injective A g hg φ m
+    h ▸ matrixCoefficient_mem_submodule A ψ (g m)
 
 /-- If the product of any two members of a nonempty family `M` of modules embeds into a member,
 every element of the span of the matrix coefficients of the family is a single matrix coefficient
@@ -365,11 +368,8 @@ theorem exists_matrixCoefficient_eq_of_mem_iSup {ι : Type*} [Nonempty ι] {M : 
       add_mem' := by
         rintro _ _ ⟨i, φ, m, rfl⟩ ⟨j, ψ, n, rfl⟩
         obtain ⟨k, f, hf⟩ := hprod i j
-        obtain ⟨r, hr⟩ := (f.restrictScalars K).exists_leftInverse_of_injective
-          (LinearMap.ker_eq_bot.mpr hf)
-        refine ⟨k, φ.coprod ψ ∘ₗ r, f (m, n), ?_⟩
-        rw [← matrixCoefficient_comp, LinearMap.comp_assoc, hr, LinearMap.comp_id,
-          matrixCoefficient_coprod]
+        obtain ⟨χ, h⟩ := exists_matrixCoefficient_eq_of_injective A f hf (φ.coprod ψ) (m, n)
+        exact ⟨k, χ, f (m, n), h.trans (matrixCoefficient_coprod A φ ψ m n)⟩
       zero_mem' := ⟨Classical.arbitrary ι, 0, 0, matrixCoefficient_zero_left A 0⟩
       smul_mem' := by
         rintro a _ ⟨i, φ, m, rfl⟩
