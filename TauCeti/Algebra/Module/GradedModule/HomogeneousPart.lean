@@ -29,6 +29,13 @@ Likewise, a map of degree `r` with values in the range of an injective degree-ze
 through it by a map of degree `r`: injectivity forces the ungraded factorization to be
 homogeneous.
 
+Homogeneous parts are not multiplicative in general. They are when the degrees are partially
+ordered, with addition reflecting the order, and for every `p` the map `f` sends the piece of degree
+`p` into the sum of the pieces of degree at least `p + r`, and `g` sends it into the sum of the
+pieces of degree at least `p + s`: then the degree-`(s + r)` part of `f ∘ g` is the composite of the
+degree-`r` part of `f` and the degree-`s` part of `g`
+(`InternalGrading.homogeneousPart_comp_of_not_le`).
+
 ## References
 
 * C. Năstăsescu and F. Van Oystaeyen, *Methods of Graded Rings*, Section 2.3, for graded
@@ -179,6 +186,39 @@ theorem homogeneousPart_comp (f : N →ₗ[k] P) (r : ι) {g : M →ₗ[k] N} {s
     G.homogeneousPart I (f.comp g) (s + r) = (H.homogeneousPart I f r).comp g := by
   refine G.linearMap_ext fun p x hx ↦ ?_
   exact homogeneousPartAddHom_comp_apply_of_mem G H I f.toAddMonoidHom r hg hx
+
+/-- Lowest homogeneous parts are multiplicative. Let the degrees be partially ordered, with addition
+reflecting the order. Suppose that for every `p` the map `f` sends the piece of degree `p` into the
+sum of the pieces of degree at least `p + r`, and `g` sends it into the sum of the pieces of degree
+at least `p + s`. Then the degree-`(s + r)` part of the composite is the composite of the two parts.
+-/
+theorem homogeneousPart_comp_of_not_le [PartialOrder ι] [AddRightReflectLE ι] {f : N →ₗ[k] P}
+    {g : M →ₗ[k] N} {r s : ι}
+    (hf : ∀ ⦃p q : ι⦄, ¬ p + r ≤ q → ∀ y ∈ H.piece p,
+      (DirectSum.decompose I.piece (f y) q : P) = 0)
+    (hg : ∀ ⦃p q : ι⦄, ¬ p + s ≤ q → ∀ x ∈ G.piece p,
+      (DirectSum.decompose H.piece (g x) q : N) = 0) :
+    G.homogeneousPart I (f.comp g) (s + r) =
+      (H.homogeneousPart I f r).comp (G.homogeneousPart H g s) := by
+  classical
+  refine G.linearMap_ext fun p x hx ↦ ?_
+  have hsum : (DirectSum.decompose I.piece (f (g x)) (p + (s + r)) : P) =
+      ∑ q ∈ (DirectSum.decompose H.piece (g x)).support,
+        (DirectSum.decompose I.piece (f (DirectSum.decompose H.piece (g x) q))
+          (p + s + r) : P) := by
+    conv_lhs => rw [← DirectSum.sum_support_decompose H.piece (g x)]
+    rw [map_sum, DirectSum.coe_decompose_sum, add_assoc]
+  rw [G.homogeneousPart_apply_of_mem I _ _ hx, LinearMap.comp_apply, hsum, LinearMap.comp_apply,
+    G.homogeneousPart_apply_of_mem H g s hx,
+    H.homogeneousPart_apply_of_mem I f r (DirectSum.decompose H.piece (g x) (p + s)).property]
+  refine Finset.sum_eq_single (p + s) (fun q _ hq ↦ ?_) fun hp ↦ ?_
+  · by_cases h : p + s ≤ q
+    · exact hf (fun h' ↦ hq (le_antisymm (le_of_add_le_add_right h') h)) _
+        (DirectSum.decompose H.piece (g x) q).property
+    · rw [hg h x hx, map_zero, DirectSum.decompose_zero, DirectSum.zero_apply,
+        ZeroMemClass.coe_zero]
+  · rw [DFinsupp.notMem_support_iff.mp hp, ZeroMemClass.coe_zero, map_zero,
+      DirectSum.decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero]
 
 end Composition
 
