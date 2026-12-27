@@ -111,12 +111,18 @@ section QuotSMulTop
 variable {c} {J : Type*} [Category* J] (a : ℕ)
 
 /-- Reduction modulo `a` commutes with colimits of complexes of abelian groups: it sends a colimit
-cocone to a colimit cocone. A cocone on the reduced diagram gives, by precomposing with the
-projections, a cocone on the original diagram; the induced map out of the colimit kills `a`, so it
-factors through the reduction of the colimit. -/
+cocone to a colimit cocone. -/
 noncomputable def isColimitMapCoconeQuotSMulTopFunctor
     {G : J ⥤ HomologicalComplex AddCommGrpCat.{w} c} {s : Cocone G} (hs : IsColimit s) :
     IsColimit ((quotSMulTopFunctor c a).mapCocone s) :=
+  -- A cocone `t` on the reduced diagram gives, by precomposing with the projections, a cocone
+  -- `t' t` on the original diagram; the induced map out of the colimit kills `a`, so it factors
+  -- through the reduction of the colimit.
+  -- The legs of `t` have source `(G ⋙ quotSMulTopFunctor c a).obj j`, which is `(G.obj j) / a` only
+  -- by unfolding `quotSMulTopFunctor`; as this is not reducible, `rw` and `simp` cannot apply the
+  -- `quotSMulTop` lemmas to composites with these legs. The equations are therefore chained in
+  -- term mode, where `(G ⋙ quotSMulTopFunctor c a).map f` is `quotSMulTopMap a (G.map f)` and the
+  -- constant functor sends `f` to the identity by definition.
   let t' (t : Cocone (G ⋙ quotSMulTopFunctor c a)) : Cocone G :=
     { pt := t.pt
       ι := { app j := (G.obj j).toQuotSMulTop a ≫ t.ι.app j

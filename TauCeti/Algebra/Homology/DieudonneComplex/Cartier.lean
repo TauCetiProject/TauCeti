@@ -178,6 +178,9 @@ private lemma quasiIso_quotSMulTopMap_decalageSequence_map
     [QuasiIso (quotSMulTopMap p (M.toDecalage hM).hom)] (k : ℕ) :
     QuasiIso (quotSMulTopMap p ((M.decalageSequence hM).map (homOfLE (Nat.le_succ k))).hom) := by
   rw [decalageSequence_map_succ]
+  -- The goals below match the hypotheses by the defining equations `iteratedDecalage_zero` and
+  -- `iteratedDecalage_succ`, which `rw` cannot apply because the regularity proof in each goal
+  -- depends on the iterated décalage.
   induction k with
   | zero => assumption
   | succ k ih => exact quasiIso_quotSMulTopMap_toDecalage_decalage _ ih
@@ -190,12 +193,18 @@ theorem quasiIso_quotSMulTopMap_toSaturation_of_toDecalage
   -- `M ⟶ Sat(M)` is the leg at `0` of the colimit of the iterated décalages, and reduction modulo
   -- `p` commutes with this colimit.
   let G := M.decalageSequence hM ⋙ forget p
-  have hι : QuasiIso (quotSMulTopMap p (colimit.ι G 0)) :=
-    quasiIso_ι_of_isColimit_of_quasiIso_map_succ
-      (isColimitMapCoconeQuotSMulTopFunctor p (colimit.isColimit G))
-      fun k _ ↦ quasiIso_quotSMulTopMap_decalageSequence_map hM k
-  have : IsIso (quotSMulTopMap p (M.saturationForgetIsoColimit hM).hom) :=
-    inferInstanceAs (IsIso ((quotSMulTopFunctor _ p).map (M.saturationForgetIsoColimit hM).hom))
+  -- The reduced diagram and cocone are unfolded to `quotSMulTopMap` by the `simps` lemmas with
+  -- `dsimp`: `simp` cannot rewrite them, as the homology instances in `QuasiIso` depend on them.
+  have hι := quasiIso_ι_of_isColimit_of_quasiIso_map_succ (m := 0)
+    (isColimitMapCoconeQuotSMulTopFunctor p (colimit.isColimit G)) fun k _ ↦ by
+      dsimp only [G, Functor.comp_obj, Functor.comp_map, quotSMulTopFunctor_obj,
+        quotSMulTopFunctor_map, forget_obj, forget_map]
+      exact quasiIso_quotSMulTopMap_decalageSequence_map hM k
+  dsimp only [Functor.mapCocone_pt, Functor.mapCocone_ι_app, quotSMulTopFunctor_obj,
+    quotSMulTopFunctor_map, colimit.cocone_x, colimit.cocone_ι] at hι
+  have : IsIso (quotSMulTopMap p (M.saturationForgetIsoColimit hM).hom) := by
+    rw [← quotSMulTopFunctor_map]
+    exact Functor.map_isIso _ _
   rw [← quasiIso_iff_comp_right _ (quotSMulTopMap p (M.saturationForgetIsoColimit hM).hom),
     ← quotSMulTopMap_comp, toSaturation_hom_comp_saturationForgetIsoColimit_hom]
   exact hι
