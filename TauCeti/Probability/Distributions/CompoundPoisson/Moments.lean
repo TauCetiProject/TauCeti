@@ -15,7 +15,9 @@ import TauCeti.Probability.HasLaw
 # Absolute moments, means and covariances of compound Poisson laws
 
 The integral of the identity against the compound Poisson law of rate `r` and jump law `μ` is
-`r • ∫ x, x ∂μ`; this is the mean when the jump mean exists.
+`r • ∫ x, x ∂μ`. This identity holds unconditionally; it is the usual statement that the mean is
+the rate times the jump mean when `E` is complete and the identity is integrable against `μ`. In an
+incomplete space the Bochner integral is `0` by convention.
 Its covariance is `r` times the jump's uncentered second moment: the randomness of the
 number of jumps contributes the product of the jump means in addition to the jump covariance.
 In particular, its scalar variance is `r * ∫ x, x ^ 2 ∂μ`.
@@ -111,9 +113,10 @@ theorem integrable_id_compoundPoissonMeasure (hμ : Integrable id μ) (r : ℝ�
   exact memLp_id_compoundPoissonMeasure (by simp)
     (memLp_one_iff_integrable.2 hμ) r
 
-/-- The compound Poisson mean is the rate times the jump mean, including at rate zero. No
-integrability of the jump law is assumed: if it is not integrable, both sides are `0` by the
-convention for non-integrable functions. -/
+/-- The integral of the identity against a compound Poisson law is the rate times its integral
+against the jump law, including at rate zero. When `E` is complete and the jump law has a first
+moment, this says that the compound Poisson mean is the rate times the jump mean. Neither is
+assumed: without them both sides are `0` by the conventions for the Bochner integral. -/
 @[simp]
 theorem integral_id_compoundPoissonMeasure [NormedSpace ℝ E] (r : ℝ≥0) :
     ∫ x, x ∂compoundPoissonMeasure r μ = (r : ℝ) • ∫ x, x ∂μ := by
@@ -147,9 +150,10 @@ variable [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → E} {r : ℝ≥0}
 
 /-- The integral of a compound Poisson random variable is the rate times the integral of the
-identity against the jump law. When the jump mean exists, this says that the mean of the variable is
-the rate times the jump mean. No integrability is assumed: the Bochner integral of a non-integrable
-function is `0`. -/
+identity against the jump law. When `E` is complete and the identity is integrable against the jump
+law, this says that the mean of the variable is the rate times the jump mean. Neither is assumed:
+the Bochner integral of a non-integrable function, and every Bochner integral into an incomplete
+space, is `0`. -/
 theorem _root_.ProbabilityTheory.HasLaw.integral_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
