@@ -163,7 +163,7 @@ private theorem contMDiffAt_transitionPair (τa τb : Triv) [MemTrivializationAt
   have hx : τa.symmL ℝ a₀.proj (OrthonormalFrameBundle.coord τa a₀ v₀) ∈
       expDomain I M a₀.proj := by
     simpa only [OrthonormalFrameBundle.symmL_coord τa a₀ hτa] using hdom
-  exact contMDiffAt_fst.snd.fst.prodMk ((contMDiffAt_exp_in_trivialization τa hτa hx).comp q₀
+  exact contMDiffAt_fst.snd.fst.prodMk ((contMDiffAt_riemannianExp_symmL τa hτa hx).comp q₀
     (hq.prodMk (hA.clm_apply (contMDiffAt_snd (I := C)))))
 
 /-- The coordinate representative of the transition is jointly smooth in the parameters and the

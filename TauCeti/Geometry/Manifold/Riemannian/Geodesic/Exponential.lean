@@ -394,7 +394,7 @@ theorem contMDiffOn_riemannianExp_tangentBundle [T2Space M] :
 
 /-- The exponential map read in a tangent trivialization is jointly smooth in the base point
 and the fibre coordinates at vectors in its domain. -/
-theorem contMDiffAt_exp_in_trivialization [T2Space M]
+theorem contMDiffAt_riemannianExp_symmL [T2Space M]
     (τ : Trivialization E (TotalSpace.proj : TangentBundle I M → M)) [MemTrivializationAtlas τ]
     {q : M} {v : E} (hq : q ∈ τ.baseSet) (hv : τ.symmL ℝ q v ∈ expDomain I M q) :
     ContMDiffAt (I.prod 𝓘(ℝ, E)) I ∞
