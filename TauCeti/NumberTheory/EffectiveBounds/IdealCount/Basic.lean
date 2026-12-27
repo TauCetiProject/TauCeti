@@ -414,47 +414,9 @@ private abbrev idealsWithAbsNormNatLe (F : Type*) [Field F] [NumberField F] (N :
     Set (Ideal (𝓞 F)) :=
   {I : Ideal (𝓞 F) | I ≠ ⊥ ∧ Ideal.absNorm I ≤ N}
 
-/-- The set of nonzero integral ideals of `𝓞 F` with real norm at most `X`. -/
-private abbrev idealsWithAbsNormRealLe (F : Type*) [Field F] [NumberField F] (X : ℝ) :
-    Set (Ideal (𝓞 F)) :=
-  {I : Ideal (𝓞 F) | I ≠ ⊥ ∧ (Ideal.absNorm I : ℝ) ≤ X}
-
 private theorem idealsWithAbsNormNatLe_finite (F : Type*) [Field F] [NumberField F] (N : ℕ) :
     (idealsWithAbsNormNatLe F N).Finite :=
   (Ring.HasFiniteQuotients.finite_absNorm_le N).subset fun _ hI => hI.2
-
-private theorem idealsWithAbsNormNatLe_eq_real (F : Type*) [Field F] [NumberField F] (N : ℕ) :
-    idealsWithAbsNormNatLe F N = idealsWithAbsNormRealLe F (N : ℝ) := by
-  ext I
-  exact and_congr_right fun _ => by exact_mod_cast (Iff.rfl : Ideal.absNorm I ≤ N ↔ _)
-
-private theorem idealsWithAbsNormNatLe_zero (F : Type*) [Field F] [NumberField F] :
-    idealsWithAbsNormNatLe F 0 = ∅ := by
-  ext I
-  simp only [idealsWithAbsNormNatLe, Set.mem_ofPred_eq, Set.mem_empty_iff_false,
-    iff_false, not_and]
-  intro hI0 hI
-  exact hI0 (Ideal.absNorm_eq_zero_iff.mp (Nat.eq_zero_of_le_zero hI))
-
-private theorem ncard_idealsWithAbsNormNatLe_real_le (F : Type*) [Field F] [NumberField F]
-    {N : ℕ} (hN : (1 : ℝ) ≤ N) :
-    ((idealsWithAbsNormNatLe F N).ncard : ℝ) ≤ (N : ℝ) ^ 2 * 2 ^ finrank ℚ F := by
-  rw [idealsWithAbsNormNatLe_eq_real F N]
-  simpa [idealsWithAbsNormRealLe] using (card_ideal_absNorm_le F (X := (N : ℝ)) hN).2
-
-/-- **Natural-number ideal count.** The number of nonzero integral ideals of `𝓞 F` with norm at
-most `N` is at most `N² * 2^[F:ℚ]`. -/
-theorem ncard_ideal_absNorm_le_nat (F : Type*) [Field F] [NumberField F] (N : ℕ) :
-    {I : Ideal (𝓞 F) | I ≠ ⊥ ∧ Ideal.absNorm I ≤ N}.ncard ≤
-      N ^ 2 * 2 ^ finrank ℚ F := by
-  suffices (idealsWithAbsNormNatLe F N).ncard ≤ N ^ 2 * 2 ^ finrank ℚ F by
-    simpa [idealsWithAbsNormNatLe] using this
-  rcases N with _ | N
-  · rw [idealsWithAbsNormNatLe_zero F]
-    simp
-  have hreal : (1 : ℝ) ≤ ((N + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos N
-  have hcount' := ncard_idealsWithAbsNormNatLe_real_le F (N := N + 1) hreal
-  exact_mod_cast hcount'
 
 /-- If `[F : ℚ] ≤ n`, then the number of nonzero integral ideals of norm at most `X` is at most
 `X² * 2^n`. This is the degree-monotone form of `NumberField.card_ideal_absNorm_le`, for every real
@@ -476,6 +438,15 @@ theorem ncard_ideal_absNorm_le_of_finrank_le (F : Type*) [Field F] [NumberField 
       have hpow : (2 : ℝ) ^ finrank ℚ F ≤ 2 ^ n := by
         exact_mod_cast Nat.pow_le_pow_right (by norm_num : 1 ≤ 2) hn
       exact mul_le_mul_of_nonneg_left hpow (sq_nonneg X)
+
+/-- **Natural-number ideal count.** The number of nonzero integral ideals of `𝓞 F` with norm at
+most `N` is at most `N² * 2^[F:ℚ]`. -/
+theorem ncard_ideal_absNorm_le_nat (F : Type*) [Field F] [NumberField F] (N : ℕ) :
+    {I : Ideal (𝓞 F) | I ≠ ⊥ ∧ Ideal.absNorm I ≤ N}.ncard ≤
+      N ^ 2 * 2 ^ finrank ℚ F := by
+  have h := ncard_ideal_absNorm_le_of_finrank_le F (X := (N : ℝ)) (le_refl (finrank ℚ F))
+  simp only [Nat.cast_le] at h
+  exact_mod_cast h
 
 /-- Monotone natural-number ideal count: if all ideals under consideration have norm at most
 `N`, and `N ≤ B`, and `[F : ℚ] ≤ n`, then there are at most `B² * 2^n` of them. -/
