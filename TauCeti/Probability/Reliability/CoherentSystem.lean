@@ -24,6 +24,9 @@ upwards when `W` is an upper set, and coherent when it is closed upwards and eve
 relevant. When component `i` works with probability `p i`, independently of the others, the
 system works with probability `reliability W p`.
 
+This module also develops the combinatorial dual `dual W` (sets whose complement fails in `W`)
+and the standard parallel and series systems (`parallelSystem ι` and `{Finset.univ}`).
+
 ## Main definitions
 
 * `TauCeti.Reliability.IsCoherent`: the family of working sets is an upper set and every
@@ -32,14 +35,17 @@ system works with probability `reliability W p`.
   set fails and the full set works.
 * `TauCeti.Reliability.reliability`: the reliability function
   `∑ s ∈ W, (∏ i ∈ s, p i) * ∏ i ∈ sᶜ, (1 - p i)`, for every `p : ι → ℝ`.
+* `TauCeti.Reliability.dual`: the dual system `Finset.univ.filter fun s ↦ sᶜ ∉ W`.
+* `TauCeti.Reliability.parallelSystem`: the parallel system of nonempty component subsets.
 
 ## Main statements
 
 * `TauCeti.Reliability.IsCoherent.exists_notMem_insert_mem`,
   `TauCeti.Reliability.IsMonotoneSystem.isUpperSet`,
   `TauCeti.Reliability.IsMonotoneSystem.empty_notMem`,
-  `TauCeti.Reliability.IsMonotoneSystem.univ_mem`: the parts of the definitions of a coherent
-  system and of a monotone system.
+  `TauCeti.Reliability.IsMonotoneSystem.univ_mem`,
+  `TauCeti.Reliability.IsMonotoneSystem.nonempty`: the parts and nonemptiness of a coherent or
+  monotone system.
 * `TauCeti.Reliability.reliability_eq_mul_update_one_add_mul_update_zero`: the pivotal
   decomposition `h p = p i * h (update p i 1) + (1 - p i) * h (update p i 0)`, for every real `p`.
 * `TauCeti.Reliability.reliability_nonneg`, `TauCeti.Reliability.reliability_le_one`: the
@@ -54,12 +60,19 @@ system works with probability `reliability W p`.
 * `TauCeti.Reliability.reliability_update_zero_lt_one`: for a coherent system and `p j ∈ (0, 1)`
   for every `j ≠ i`, the value with coordinate `i` set to `0` is strictly smaller than the value
   with coordinate `i` set to `1`.
+* `TauCeti.Reliability.dual_dual`, `TauCeti.Reliability.isUpperSet_dual`,
+  `TauCeti.Reliability.isMonotoneSystem_dual`, `TauCeti.Reliability.isCoherent_dual`,
+  `TauCeti.Reliability.reliability_dual`: duality is an involution preserving upward closure,
+  monotonicity, and coherence, with `reliability (dual W) p = 1 - reliability W (1 - p)`.
+* `TauCeti.Reliability.reliability_singleton_univ`,
+  `TauCeti.Reliability.reliability_parallelSystem`: closed-form reliabilities `∏ i, p i` and
+  `1 - ∏ i, (1 - p i)` for the series and parallel systems.
 
 ## References
 
 * P. Y. Mteza, *Bounds for the reliability of binary coherent systems*, MSc dissertation,
   University of the Witwatersrand, 2013, http://hdl.handle.net/10539/13430:
-  Section 2.3 Lemma 1, Section 2.10.2 Corollary 2.
+  Sections 2.2–2.3 (duality, parallel and series systems, Lemma 1), Section 2.10.2 Corollary 2.
 * J. Brown, L. Mol, *The shape of node reliability*, arXiv:1703.10573v1, Section 1, p. 2.
 -/
 
@@ -117,6 +130,12 @@ theorem IsMonotoneSystem.empty_notMem [Fintype ι] {W : Finset (Finset ι)}
 theorem IsMonotoneSystem.univ_mem [Fintype ι] {W : Finset (Finset ι)}
     (hW : IsMonotoneSystem W) : Finset.univ ∈ W :=
   hW.2.2
+
+/-- Every monotone system lives on a nonempty type of components. -/
+theorem IsMonotoneSystem.nonempty [Fintype ι] {W : Finset (Finset ι)}
+    (hW : IsMonotoneSystem W) : Nonempty ι :=
+  Finset.univ_nonempty_iff.mp
+    (Finset.ne_empty_iff_nonempty.mp fun h ↦ hW.empty_notMem (h ▸ hW.univ_mem))
 
 /-- A coherent system on a nonempty type of components is a monotone system. -/
 theorem IsCoherent.isMonotoneSystem [Fintype ι] [DecidableEq ι] [Nonempty ι]
@@ -326,5 +345,178 @@ theorem reliability_update_zero_lt_one {W : Finset (Finset ι)} (hW : IsCoherent
     reliability W (update p i 0) < reliability W (update p i 1) := by
   obtain ⟨u, -, huW, hiuW⟩ := hW.exists_notMem_insert_mem i
   exact reliability_update_zero_lt_one_of_isUpperSet hW.isUpperSet huW hiuW hp
+
+/-! ### Dual system -/
+
+/-- The dual system of `W`: `s` belongs to `dual W` exactly when the system fails once all
+components in `s` fail and all other components work. -/
+def dual (W : Finset (Finset ι)) : Finset (Finset ι) :=
+  Finset.univ.filter fun s ↦ sᶜ ∉ W
+
+/-- Unfolding lemma for `dual`. -/
+theorem dual_def (W : Finset (Finset ι)) :
+    dual W = Finset.univ.filter fun s ↦ sᶜ ∉ W :=
+  (rfl)
+
+/-- A set belongs to `dual W` exactly when its complement does not belong to `W`. -/
+@[simp]
+theorem mem_dual {W : Finset (Finset ι)} {s : Finset ι} : s ∈ dual W ↔ sᶜ ∉ W := by
+  simp [dual]
+
+/-- Taking the dual twice recovers the original system. -/
+@[simp]
+theorem dual_dual (W : Finset (Finset ι)) : dual (dual W) = W := by
+  ext s
+  simp
+
+/-- The dual of the empty system is the family of all sets. -/
+@[simp]
+theorem dual_empty : dual (∅ : Finset (Finset ι)) = Finset.univ := by
+  ext s
+  simp
+
+/-- The dual of the family of all sets is the empty system. -/
+@[simp]
+theorem dual_univ : dual (Finset.univ : Finset (Finset ι)) = ∅ := by
+  ext s
+  simp
+
+/-- The dual of a system closed upwards is closed upwards. -/
+theorem isUpperSet_dual {W : Finset (Finset ι)} (hW : IsUpperSet (W : Set (Finset ι))) :
+    IsUpperSet (dual W : Set (Finset ι)) := by
+  intro s t hst hs
+  rw [mem_coe, mem_dual] at hs ⊢
+  intro htc
+  exact hs (mem_coe.mp (hW (compl_le_compl hst) (mem_coe.mpr htc)))
+
+/-- A system is closed upwards exactly when its dual is. -/
+@[simp]
+theorem isUpperSet_dual_iff {W : Finset (Finset ι)} :
+    IsUpperSet (dual W : Set (Finset ι)) ↔ IsUpperSet (W : Set (Finset ι)) :=
+  ⟨fun h ↦ by simpa only [dual_dual] using isUpperSet_dual h, isUpperSet_dual⟩
+
+/-- The dual of a monotone system is a monotone system. -/
+theorem isMonotoneSystem_dual {W : Finset (Finset ι)} (hW : IsMonotoneSystem W) :
+    IsMonotoneSystem (dual W) := by
+  rw [isMonotoneSystem_iff]
+  exact ⟨isUpperSet_dual hW.isUpperSet, by simp [hW.univ_mem], by simp [hW.empty_notMem]⟩
+
+/-- A system is monotone exactly when its dual is. -/
+@[simp]
+theorem isMonotoneSystem_dual_iff {W : Finset (Finset ι)} :
+    IsMonotoneSystem (dual W) ↔ IsMonotoneSystem W :=
+  ⟨fun h ↦ by simpa only [dual_dual] using isMonotoneSystem_dual h, isMonotoneSystem_dual⟩
+
+/-- The dual of a coherent system is coherent. -/
+theorem isCoherent_dual {W : Finset (Finset ι)} (hW : IsCoherent W) :
+    IsCoherent (dual W) := by
+  rw [isCoherent_iff]
+  refine ⟨isUpperSet_dual hW.isUpperSet, fun i ↦ ?_⟩
+  obtain ⟨s, his, hsW, hisW⟩ := hW.exists_notMem_insert_mem i
+  refine ⟨(insert i s)ᶜ, by simp, by simpa using hisW, ?_⟩
+  rwa [mem_dual, Finset.insert_compl_insert his, compl_compl]
+
+/-- A system is coherent exactly when its dual is. -/
+@[simp]
+theorem isCoherent_dual_iff {W : Finset (Finset ι)} :
+    IsCoherent (dual W) ↔ IsCoherent W :=
+  ⟨fun h ↦ by simpa only [dual_dual] using isCoherent_dual h, isCoherent_dual⟩
+
+/-- The reliability of the complementary family `Wᶜ` is `1 - reliability W p`. -/
+@[simp]
+theorem reliability_compl (W : Finset (Finset ι)) (p : ι → ℝ) :
+    reliability Wᶜ p = 1 - reliability W p :=
+  eq_sub_of_add_eq' <| by
+    rw [reliability_def, reliability_def, Finset.sum_add_sum_compl, ← reliability_def,
+      reliability_univ]
+
+/-- Duality for the reliability function: `reliability (dual W) p = 1 - reliability W (1 - p)`,
+for every family `W` and every real vector `p`. -/
+theorem reliability_dual (W : Finset (Finset ι)) (p : ι → ℝ) :
+    reliability (dual W) p = 1 - reliability W fun i ↦ 1 - p i := by
+  rw [← reliability_compl W (fun i ↦ 1 - p i), reliability_def, reliability_def]
+  refine Finset.sum_nbij' (fun s ↦ sᶜ) (fun s ↦ sᶜ) (fun s hs ↦ by simpa using hs)
+    (fun s hs ↦ by simpa using hs) (fun s _ ↦ compl_compl s) (fun s _ ↦ compl_compl s)
+    fun s _ ↦ ?_
+  rw [compl_compl, mul_comm]
+  simp [sub_sub_cancel]
+
+/-! ### Parallel and series systems -/
+
+/-- The parallel system on `ι`: it works when at least one component works. -/
+def parallelSystem (ι : Type*) [Fintype ι] : Finset (Finset ι) :=
+  Finset.univ.filter fun s ↦ s.Nonempty
+
+/-- Unfolding lemma for `parallelSystem`. -/
+theorem parallelSystem_def (ι : Type*) [Fintype ι] :
+    parallelSystem ι = Finset.univ.filter fun s ↦ s.Nonempty :=
+  (rfl)
+
+omit [DecidableEq ι] in
+/-- A set belongs to `parallelSystem ι` exactly when it is nonempty. -/
+@[simp]
+theorem mem_parallelSystem {s : Finset ι} : s ∈ parallelSystem ι ↔ s.Nonempty := by
+  simp [parallelSystem]
+
+omit [DecidableEq ι] in
+/-- The parallel system is closed upwards. -/
+theorem isUpperSet_parallelSystem : IsUpperSet (parallelSystem ι : Set (Finset ι)) := by
+  intro s t hst hs
+  exact mem_coe.mpr (mem_parallelSystem.mpr ((mem_parallelSystem.mp (mem_coe.mp hs)).mono hst))
+
+omit [DecidableEq ι] in
+/-- On a nonempty type of components, the parallel system is a monotone system. -/
+theorem isMonotoneSystem_parallelSystem [Nonempty ι] : IsMonotoneSystem (parallelSystem ι) := by
+  rw [isMonotoneSystem_iff]
+  exact ⟨isUpperSet_parallelSystem, by simp, by simp⟩
+
+/-- The parallel system is coherent. -/
+theorem isCoherent_parallelSystem : IsCoherent (parallelSystem ι) := by
+  rw [isCoherent_iff]
+  exact ⟨isUpperSet_parallelSystem, fun i ↦ ⟨∅, Finset.notMem_empty i, by simp, by simp⟩⟩
+
+/-- The dual of the parallel system is the series system `{Finset.univ}`. -/
+@[simp]
+theorem dual_parallelSystem : dual (parallelSystem ι) = {Finset.univ} := by
+  ext s
+  simp [← Finset.ne_empty_iff_nonempty, compl_eq_empty_iff]
+
+/-- The dual of the series system `{Finset.univ}` is the parallel system. -/
+@[simp]
+theorem dual_singleton_univ : dual ({Finset.univ} : Finset (Finset ι)) = parallelSystem ι := by
+  rw [← dual_parallelSystem, dual_dual]
+
+omit [DecidableEq ι] in
+/-- The series system `{Finset.univ}` is closed upwards. -/
+theorem isUpperSet_singleton_univ :
+    IsUpperSet (({Finset.univ} : Finset (Finset ι)) : Set (Finset ι)) := by
+  intro s t hst hs
+  have hsu : s = Finset.univ := Finset.mem_singleton.mp (mem_coe.mp hs)
+  exact mem_coe.mpr (Finset.mem_singleton.mpr (Finset.univ_subset_iff.mp (hsu ▸ hst)))
+
+/-- The series system `{Finset.univ}` is coherent. -/
+theorem isCoherent_singleton_univ : IsCoherent ({Finset.univ} : Finset (Finset ι)) :=
+  dual_parallelSystem (ι := ι) ▸ isCoherent_dual isCoherent_parallelSystem
+
+omit [DecidableEq ι] in
+/-- On a nonempty type of components, the series system `{Finset.univ}` is a monotone system. -/
+theorem isMonotoneSystem_singleton_univ [Nonempty ι] :
+    IsMonotoneSystem ({Finset.univ} : Finset (Finset ι)) := by
+  rw [isMonotoneSystem_iff]
+  exact ⟨isUpperSet_singleton_univ, by simp [Finset.univ_nonempty.ne_empty.symm],
+    Finset.mem_singleton_self _⟩
+
+/-- The reliability of the series system `{Finset.univ}` is the product of the component
+reliabilities. -/
+@[simp]
+theorem reliability_singleton_univ (p : ι → ℝ) :
+    reliability ({Finset.univ} : Finset (Finset ι)) p = ∏ i, p i := by
+  simp [reliability_def]
+
+/-- The reliability of the parallel system is `1 - ∏ i, (1 - p i)`. -/
+@[simp]
+theorem reliability_parallelSystem (p : ι → ℝ) :
+    reliability (parallelSystem ι) p = 1 - ∏ i, (1 - p i) := by
+  rw [← dual_singleton_univ, reliability_dual, reliability_singleton_univ]
 
 end TauCeti.Reliability
