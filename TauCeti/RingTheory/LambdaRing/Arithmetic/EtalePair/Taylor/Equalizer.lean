@@ -18,14 +18,14 @@ families form an `A`-algebra, the *Taylor equalizer* `TauCeti.EtaleLambdaPair.ta
 
 `Eq (∏_n T_n ⇉ ∏_{p, m} T_{p,m})`.
 
-It is the description by Taylor expansions of the relative Habiro ring of `(A, R)`. The latter is
-constructed from étale lifts of relative `q`-Witt rings, and the comparison of the two is not
-contained in this file.
+Wagner (§2.11 and Lemma 2.12) identifies this equalizer with the relative Habiro ring of `(A, R)`,
+which is constructed from étale lifts of relative `q`-Witt rings. Neither that ring nor the
+comparison is formalized here or elsewhere in Tau Ceti.
 
 The equalizer is a functor of the pair, and every element of the completion `A[q]^ℕ` of `A[q]` at
 all cyclotomic polynomials has a glued family of Taylor expansions
-(`TauCeti.EtaleLambdaPair.taylorEqualizer.ofCycloCompletion`). So the equalizer is an algebra over
-`A[q]`. It is not an algebra over `R` in general.
+(`TauCeti.EtaleLambdaPair.taylorEqualizer.ofCycloCompletion`). This is a homomorphism of
+`A`-algebras `A[q]^ℕ → taylorEqualizer P`.
 
 ## Main definitions
 

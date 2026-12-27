@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.TwistFrobenius
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Reexpansion
 
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 
 /-!
@@ -40,8 +41,9 @@ Both are homomorphisms of `A`-algebras which send `q` to `q`. So the condition t
 pair of expansions is `A[q]`-linear. It is not `R`-linear in general, as the Frobenius can move `R`.
 
 The roots `ζ_n` are the classes of `X`, and `ζ_m` is regarded as an element of `(R^(m))^_p[ζ_n]`
-through `TauCeti.cyclotomicTransition`, which belongs to a compatible system of primitive roots of
-unity.
+through `TauCeti.cyclotomicTransition`. This map sends `ζ_m` to the power `ζ_n ^ e` whose exponent
+`e = TauCeti.cyclotomicTransitionExponent m n` is that of a compatible system of primitive roots of
+unity, and in general it is not `ζ_n ^ p`.
 
 ## Main definitions
 
@@ -197,11 +199,6 @@ section Map
 
 variable {Q Q' : EtaleLambdaPair.{u, u}}
 
-/-- The change of coefficients along the identity is the identity. -/
-private theorem adjoinRoot_map_id {R : Type*} [CommRing R] (f : R[X]) (hf : f ∣ f.map (.id R)) :
-    AdjoinRoot.map (RingHom.id R) f f hf = RingHom.id _ :=
-  AdjoinRoot.ringHom_ext (RingHom.ext fun b ↦ by simp) (by simp)
-
 /-- The ring homomorphism `T_n(R/A) → T_n(R'/A')` induced by a morphism of pairs. It applies the
 map of twists to the coefficients, and fixes `ζ_n` and `q - ζ_n`. -/
 def taylorFactorMap (φ : P ⟶ Q) (n : ℕ+) : P.TaylorFactor n →+* Q.TaylorFactor n :=
@@ -246,8 +243,9 @@ theorem taylorFactorMap_algebraMap (φ : P ⟶ Q) (n : ℕ+) (a : P.base) :
 @[simp]
 theorem taylorFactorMap_id (n : ℕ+) :
     taylorFactorMap (𝟙 P) n = RingHom.id (P.TaylorFactor n) := by
-  ext
-  simp [taylorFactorMap_apply, adjoinRoot_map_id]
+  ext f k
+  obtain ⟨x, hx⟩ := AdjoinRoot.mk_surjective (PowerSeries.coeff k f)
+  simp [taylorFactorMap_apply, ← hx]
 
 theorem taylorFactorMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (n : ℕ+) :
     taylorFactorMap (φ ≫ ψ) n = (taylorFactorMap ψ n).comp (taylorFactorMap φ n) := by
@@ -277,8 +275,9 @@ theorem taylorOverlapMap_algebraMap (φ : P ⟶ Q) (p : ℕ) (m n : ℕ+) (a : P
 @[simp]
 theorem taylorOverlapMap_id (p : ℕ) (m n : ℕ+) :
     taylorOverlapMap (𝟙 P) p m n = RingHom.id (P.TaylorOverlap p m n) := by
-  ext
-  simp [taylorOverlapMap_apply, adjoinRoot_map_id]
+  ext f k
+  obtain ⟨x, hx⟩ := AdjoinRoot.mk_surjective (PowerSeries.coeff k f)
+  simp [taylorOverlapMap_apply, ← hx]
 
 theorem taylorOverlapMap_comp (φ : P ⟶ Q) (ψ : Q ⟶ Q') (p : ℕ) (m n : ℕ+) :
     taylorOverlapMap (φ ≫ ψ) p m n =
