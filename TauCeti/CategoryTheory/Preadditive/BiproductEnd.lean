@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import Mathlib.CategoryTheory.Preadditive.HomOrthogonal
+public import Mathlib.Data.Matrix.Basis
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
@@ -270,6 +271,36 @@ lemma Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom (hb : b.IsBilimit)
     (A : Matrix J J (End M)) :
     (hb.endRingEquivMatrix.symm A).asHom = ∑ i, ∑ j, b.π j ≫ (A i j).asHom ≫ b.ι i :=
   (rfl)
+
+/-- The component at `i` of the endomorphism with matrix `A` is the sum over `j` of the projections
+to the `j`-th copy followed by the entries `A i j`. -/
+@[reassoc]
+lemma Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom_π (hb : b.IsBilimit)
+    (A : Matrix J J (End M)) (i : J) :
+    (hb.endRingEquivMatrix.symm A).asHom ≫ b.π i = ∑ j, b.π j ≫ (A i j).asHom := by
+  classical simp [sum_comp, b.ι_π, comp_ite]
+
+/-- The restriction to the `j`-th copy of the endomorphism with matrix `A` is the sum over `i` of
+the entries `A i j` followed by the inclusions of the `i`-th copy. -/
+@[reassoc]
+lemma Bicone.IsBilimit.ι_endRingEquivMatrix_symm_apply_asHom (hb : b.IsBilimit)
+    (A : Matrix J J (End M)) (j : J) :
+    b.ι j ≫ (hb.endRingEquivMatrix.symm A).asHom = ∑ i, (A i j).asHom ≫ b.ι i := by
+  classical simp [comp_sum, b.ι_π_assoc, ite_comp]
+
+/-- The endomorphism whose matrix has the single entry `f` in row `i` and column `j` is the
+projection to the `j`-th copy, followed by `f` and the inclusion of the `i`-th copy. -/
+lemma Bicone.IsBilimit.endRingEquivMatrix_symm_single_asHom [DecidableEq J] (hb : b.IsBilimit)
+    (i j : J) (f : End M) :
+    (hb.endRingEquivMatrix.symm (.single i j f)).asHom = b.π j ≫ f.asHom ≫ b.ι i := by
+  rw [endRingEquivMatrix_symm_apply_asHom, Finset.sum_eq_single i, Finset.sum_eq_single j,
+    Matrix.single_apply_same]
+  · intro l _ hl
+    simp [Matrix.single_apply_of_col_ne i i hl.symm]
+  · simp
+  · intro k _ hk
+    simp [Matrix.single_apply_of_row_ne hk.symm]
+  · simp
 
 /-- In an `R`-linear category, the endomorphism algebra of a finite biproduct of copies of `M` is
 the matrix algebra over `End M`. -/
