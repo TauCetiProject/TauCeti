@@ -114,7 +114,7 @@ theorem exponentLift_add {r s t : ℂ}
   rw [Int.cast_add, ← exponent_sub_eq_exponentLift hrs, ← exponent_sub_eq_exponentLift hst]
   ring
 
-/-- A family of logarithmic blocks; nilpotence is a property, not a chosen bound. -/
+/-- A family of logarithmic blocks with nilpotent parts and complex exponents. -/
 @[ext]
 structure NilpotentBlockDecomposition (J : Type*) (ι : J → Type*)
     [∀ j, Fintype (ι j)] [∀ j, DecidableEq (ι j)] where
@@ -322,7 +322,7 @@ theorem transportBlockCoefficients_coeff {J L : Type*} [Fintype J]
     (transportBlockCoefficients P m a l).coeff n =
       ∑ j, blockCoefficientContribution (P l j) (a j) (m l j) n := by
   simp [transportBlockCoefficients, blockCoefficientContribution,
-    HahnSeries.coeff_single_mul, HahnSeries.map]
+    HahnSeries.coeff_single_mul, HahnSeries.map_coeff]
 
 /-- Coefficient transport using canonical integer lifts.  Its interpretation as an actual
 transported expansion is certified by the monodromy-compatibility hypotheses of the theorems
@@ -421,7 +421,7 @@ theorem transportBlockCoefficients_comp {J L U : Type*} [Fintype J] [Fintype L]
   apply HahnSeries.ext
   funext n
   funext x
-  simpa [HahnSeries.coeff_single_mul, HahnSeries.map, blockCoefficientContribution_def,
+  simpa [HahnSeries.coeff_single_mul, HahnSeries.map_coeff, blockCoefficientContribution_def,
     Finset.sum_apply] using congrFun (transportBlockCoefficients_comp_coeff P m R k a u n) x
 
 /-- An empty source produces the zero Laurent series. -/

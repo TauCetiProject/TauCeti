@@ -21,8 +21,8 @@ open scoped BigOperators Matrix
 open Matrix
 namespace TauCeti.NilpotentIntertwinerTransport
 
-/-- The transported Laurent series, after the target gauge, sums to the actual
-coordinate of `P F`. -/
+/-- The target-gauged transported Laurent series sums to the finite sum of the source-gauged
+vectors after applying the block maps `P l j`. -/
 theorem hasSum_blockGauge_mulVec_exponentLiftTransportBlockCoefficients
     {J L : Type*} [Fintype J]
     {ι : J → Type*} {κ : L → Type*}
