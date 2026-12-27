@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
 # The Dickman function
@@ -147,11 +148,9 @@ theorem dickman_eq_one_sub_integral {u : ℝ} (hu : 0 ≤ u) :
     dickman u = 1 - ∫ t in (1 : ℝ)..u, dickman (t - 1) / t := by
   rcases le_total 1 u with h | h
   · simpa [max_eq_left h] using dickman_eq_one_sub_integral_max hu
-  · have h0 : ∫ t in (1 : ℝ)..u, dickman (t - 1) / t = 0 := by
-      rw [integral_symm, integral_of_le h, integral_Ioc_eq_integral_Ioo,
-        setIntegral_eq_zero_of_forall_eq_zero fun t ht ↦ by
-          rw [dickman_of_neg (by linarith [ht.2]), zero_div], neg_zero]
-    rw [h0, sub_zero, dickman_of_le_one hu h]
+  · rw [TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt
+          (fun t ht ↦ by rw [dickman_of_neg (by linarith), zero_div]) h,
+        sub_zero, dickman_of_le_one hu h]
 
 /-! ### Continuity and the delay differential equation -/
 
@@ -384,21 +383,10 @@ theorem existsUnique_dickman :
 /-! ### The integral identity -/
 
 /-- The Dickman function is integrable on every bounded interval. -/
-theorem intervalIntegrable_dickman (a b : ℝ) : IntervalIntegrable dickman volume a b := by
-  have hG : Continuous fun u : ℝ ↦ dickman (max u 0) :=
-    continuousOn_dickman.comp_continuous (by fun_prop) fun u ↦ le_max_right u 0
-  have h : dickman = (Ici (0 : ℝ)).indicator fun u ↦ dickman (max u 0) := by
-    funext u
-    by_cases hu : 0 ≤ u
-    · rw [indicator_of_mem (mem_Ici.2 hu), max_eq_left hu]
-    · rw [indicator_of_notMem (by simpa using hu), dickman_of_neg (not_le.1 hu)]
-  rw [h, intervalIntegrable_iff]
-  exact (intervalIntegrable_iff.1 (hG.intervalIntegrable a b)).indicator measurableSet_Ici
-
-private theorem integral_dickman_of_le_zero {a b : ℝ} (hab : a ≤ b) (hb : b ≤ 0) :
-    ∫ v in a..b, dickman v = 0 := by
-  rw [integral_of_le hab, integral_Ioc_eq_integral_Ioo]
-  exact setIntegral_eq_zero_of_forall_eq_zero fun v hv ↦ dickman_of_neg (hv.2.trans_le hb)
+theorem intervalIntegrable_dickman (a b : ℝ) : IntervalIntegrable dickman volume a b :=
+  (continuousOn_dickman.locallyIntegrableOn
+    measurableSet_Ici).intervalIntegrable_of_ae_notMem_eq_zero isClosed_Ici
+    (.of_forall fun _ hu ↦ dickman_of_neg (not_le.1 hu)) a b
 
 private theorem integral_dickman_of_le_one {u : ℝ} (h₀ : 0 ≤ u) (h₁ : u ≤ 1) :
     ∫ v in (0 : ℝ)..u, dickman v = u := by
@@ -413,14 +401,17 @@ function vanishes on the negative reals. For `u ≥ 1` it is the fundamental the
 `t ↦ t ρ(t)` on `[1, u]`, whose derivative is `ρ(t) - ρ(t - 1)`. -/
 theorem mul_dickman_eq_integral (u : ℝ) : u * dickman u = ∫ v in (u - 1)..u, dickman v := by
   rcases le_total u 0 with hu0 | hu0
-  · rw [integral_dickman_of_le_zero (by linarith) hu0]
+  · rw [TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt_of_le
+        (fun _ ↦ dickman_of_neg) (by linarith) hu0]
     rcases hu0.eq_or_lt with rfl | h
     · rw [zero_mul]
     · rw [dickman_of_neg h, mul_zero]
   rcases le_total u 1 with hu | hu
   · rw [← integral_add_adjacent_intervals (intervalIntegrable_dickman (u - 1) 0)
-      (intervalIntegrable_dickman 0 u), integral_dickman_of_le_zero (by linarith) le_rfl, zero_add,
-      integral_dickman_of_le_one hu0 hu, dickman_of_le_one hu0 hu, mul_one]
+      (intervalIntegrable_dickman 0 u),
+      TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt_of_le
+        (fun _ ↦ dickman_of_neg) (by linarith) le_rfl,
+      zero_add, integral_dickman_of_le_one hu0 hu, dickman_of_le_one hu0 hu, mul_one]
   have hcont : ContinuousOn (fun t : ℝ ↦ t * dickman t) (Icc 1 u) :=
     (continuousOn_id.mul continuousOn_dickman).mono
       (Icc_subset_Ici_self.trans (Ici_subset_Ici.2 zero_le_one))

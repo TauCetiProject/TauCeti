@@ -82,8 +82,9 @@ not belong to any particular application.
   on singletons, the integral over `a..b` is the integral over `Ioo a b`.
 * `TauCeti.intervalIntegral.integral_eq_integral_of_support_subset_Icc`: for a measure vanishing
   on singletons, the integral of a function supported in `Icc a b` is its integral over `a..b`.
-* `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
-  on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
+* `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt_of_le` and
+  `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for endpoints at most `a` and a
+  measure vanishing on singletons, the integral of a function vanishing on `(-∞, a)` is zero.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
   function leaves a function of integral zero over `a..b`.
 * `TauCeti.setLIntegral_Ioo_ofReal_eq_ofReal_intervalIntegral`: for `F` interval integrable and
@@ -133,6 +134,9 @@ not belong to any particular application.
   interval.
 * `MeasureTheory.LocallyIntegrableOn.intervalIntegrable`: if `f` is locally integrable on a set
   `s` containing `[[x, y]]`, then `f` is interval integrable between `x` and `y`.
+* `MeasureTheory.LocallyIntegrableOn.intervalIntegrable_of_ae_notMem_eq_zero`: if `f` is locally
+  integrable on a closed set `s` and vanishes almost everywhere outside `s`, then `f` is interval
+  integrable between any two points.
 * `LipschitzOnWith.integral_norm_sub_sq_le`: if `N` is `K`-Lipschitz on a set containing the
   values of `y` and `z` on `[a, b]`, then `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`.
 * `TauCeti.intervalIntegral.tendstoUniformlyOn_riemannSum` and
@@ -705,16 +709,22 @@ theorem eq_zero_of_tendsto_average_const {c : ℝ}
   filter_upwards [eventually_gt_atTop 0] with T hT
   rw [_root_.intervalIntegral.integral_const, sub_zero, smul_eq_mul, inv_mul_cancel_left₀ hT.ne']
 
+/-- For `b ≤ a`, `c ≤ a`, and a measure vanishing on singletons, the integral over `b..c` of a
+function vanishing on `(-∞, a)` is zero. -/
+theorem integral_eq_zero_of_forall_lt_of_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} [NullSingletonClass μ] {F : ℝ → E} {a b c : ℝ} (hF : ∀ t < a, F t = 0)
+    (hb : b ≤ a) (hc : c ≤ a) :
+    ∫ t in b..c, F t ∂μ = 0 :=
+  (_root_.intervalIntegral.integral_congr_uIoo (g := fun _ ↦ (0 : E)) fun t ht ↦
+    hF t (ht.2.trans_le (max_le hb hc))).trans _root_.intervalIntegral.integral_zero
+
 /-- For `b ≤ a` and a measure vanishing on singletons, the integral over `a..b` of a function
 vanishing on `(-∞, a)` is zero. -/
 theorem integral_eq_zero_of_forall_lt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure ℝ} [NullSingletonClass μ] {F : ℝ → E} {a b : ℝ} (hF : ∀ t < a, F t = 0)
     (hb : b ≤ a) :
-    ∫ t in a..b, F t ∂μ = 0 := by
-  refine _root_.intervalIntegral.integral_zero_ae ?_
-  filter_upwards [Measure.ae_ne μ a] with t hta ht
-  rw [uIoc_of_ge hb] at ht
-  exact hF t (lt_of_le_of_ne ht.2 hta)
+    ∫ t in a..b, F t ∂μ = 0 :=
+  integral_eq_zero_of_forall_lt_of_le hF le_rfl hb
 
 /-- For a measure vanishing on singletons, integrating from `a` on the right half-line
 agrees with the interval integral to any `T ≥ a` beyond which the integrand vanishes. -/
@@ -1055,6 +1065,20 @@ theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable {E : Type*}
     (hf : LocallyIntegrableOn f s μ) (hxy : uIcc x y ⊆ s) :
     IntervalIntegrable f μ x y :=
   (hf.integrableOn_compact_subset hxy isCompact_uIcc).intervalIntegrable
+
+/-- If `f` is locally integrable on a closed set `s` and vanishes almost everywhere outside `s`,
+then `f` is interval integrable between any two points. -/
+theorem MeasureTheory.LocallyIntegrableOn.intervalIntegrable_of_ae_notMem_eq_zero {E : Type*}
+    [TopologicalSpace E] [ENormedAddMonoid E] [TopologicalSpace.PseudoMetrizableSpace E] {f : ℝ → E}
+    {μ : Measure ℝ} {s : Set ℝ} (hf : LocallyIntegrableOn f s μ) (hs : IsClosed s)
+    (h₀ : ∀ᵐ x ∂μ, x ∉ s → f x = 0) (a b : ℝ) : IntervalIntegrable f μ a b := by
+  have hint (x y : ℝ) : IntegrableOn f (Ioc x y) μ :=
+    ((hf.integrableOn_compact_subset inter_subset_right (isCompact_Icc.inter_right hs)).mono_set
+      (inter_subset_inter_left s Ioc_subset_Icc_self)).of_ae_sdiff_eq_zero
+      measurableSet_Ioc.nullMeasurableSet <| by
+        filter_upwards [h₀] with t ht hts
+        exact ht fun hmem ↦ hts.2 ⟨hts.1, hmem⟩
+  exact ⟨hint a b, hint b a⟩
 
 /-- If `N` is `K`-Lipschitz on a set that contains the values of `y` and `z` on `[a, b]`, then
 `∫ₐᵇ ‖N (y s) - N (z s)‖² ≤ K² ∫ₐᵇ ‖y s - z s‖²`. -/
