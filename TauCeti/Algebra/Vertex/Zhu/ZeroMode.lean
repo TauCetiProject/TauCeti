@@ -64,7 +64,7 @@ private theorem zeroMode_zhuStar_apply_of_mem {w : M} (hw : w ∈ B.omegaSpace 0
     B.zeroMode (A.zhuStar u v) w = B.zeroMode u (B.zeroMode v w) := by
   have hkill (d : ℤ) (u : V) (hu : u ∈ A.grading d) (p : ℕ) :
       ((B.field u)[[d + p]]) w = 0 := by
-    simpa using hw d u hu p
+    simpa using (B.mem_omegaSpace.mp hw) d u hu p
   obtain ⟨P, hP⟩ := (A.field u).exists_forall_ncoeff_apply_eq_zero v
   -- the module Jacobi identity at `(m, n, r) = (d, -1, e - 1)`
   have h := B.jacobi u v w d (-1) (e - 1)
