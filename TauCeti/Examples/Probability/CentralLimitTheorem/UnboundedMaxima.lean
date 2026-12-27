@@ -5,13 +5,13 @@ Authors: Claude Code
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.CentralLimitTheorem.McLeish
 import Mathlib.Probability.CentralLimitTheorem
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Rare spikes: the `L²` bound on the row maxima in McLeish's theorem is needed
@@ -275,15 +275,14 @@ private lemma le_measure_spikeSet (hind : iIndepFun U μ)
     rw [measureReal_def, measure_preimage_Iio (hlaw j), ENNReal.toReal_ofReal hp.1]
   -- By independence, no spike occurs with probability `(1 - p) ^ n`.
   have hcompl : μ.real (spikeSet U n)ᶜ = (1 - p) ^ n := by
-    have h := (hind.precomp (g := fun j ↦ n + j + 1) fun a b hab ↦ by simpa using hab
-      ).measure_inter_preimage_eq_mul (range n) (sets := fun _ ↦ (Set.Iio p)ᶜ)
-        fun _ _ ↦ measurableSet_Iio.compl
-    have hset : (spikeSet U n)ᶜ = ⋂ j ∈ range n, U (n + j + 1) ⁻¹' (Set.Iio p)ᶜ := by
-      simp only [spikeSet, Set.compl_iUnion, Set.preimage_compl, p]
-    rw [hset, measureReal_def]
-    refine (congrArg ENNReal.toReal h).trans ?_
-    rw [ENNReal.toReal_prod, prod_congr rfl fun j _ ↦ ?_, prod_const, card_range]
-    rw [← measureReal_def, Set.preimage_compl, probReal_compl_eq_one_sub₀ (hnull _), hreal]
+    have h := ((hind.precomp (g := fun j : Fin n ↦ n + j + 1) fun a b hab ↦ by
+      simpa [Fin.ext_iff] using hab).iIndepSet_preimage fun _ ↦ measurableSet_Iio (a := p)
+      ).measureReal_iInter_compl_eq_prod fun j ↦ hnull (n + j)
+    have hset : (spikeSet U n)ᶜ = ⋂ j : Fin n, (U (n + j + 1) ⁻¹' Set.Iio p)ᶜ := by
+      ext ω
+      simp [spikeSet, p, Fin.forall_iff]
+    rw [hset]
+    exact h.trans (by simp [hreal])
   refine ENNReal.ofReal_le_of_le_toReal ?_
   have h2 : μ.real (spikeSet U n) = 1 - (1 - p) ^ n := by
     rw [← hcompl, probReal_compl_eq_one_sub₀ (nullMeasurableSet_spikeSet hlaw n)]
@@ -488,15 +487,11 @@ theorem exists_isMartingaleDiffArray_not_tendstoInDistribution :
         {Z : Ω' → ℝ}, HasLaw Z (gaussianReal 0 v) μ' →
         ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range (2 * n), X n j ω) atTop Z
           (fun _ ↦ μ) μ' := by
-  set μ : Measure (ℕ → I) := Measure.infinitePi fun _ ↦ volume
-  set U : ℕ → (ℕ → I) → ℝ := fun j ω ↦ ω j
-  have hUm (j : ℕ) : StronglyMeasurable (U j) :=
-    (measurable_subtypeVal.comp (measurable_pi_apply j)).stronglyMeasurable
-  have hind : iIndepFun U μ := iIndepFun_infinitePi fun _ ↦ measurable_subtypeVal
-  have hlaw (j : ℕ) : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ :=
-    (unitInterval.measurePreserving_subtypeVal.comp
-      (measurePreserving_eval_infinitePi _ (j + 1))).hasLaw
-  exact ⟨ℕ → I, inferInstance, μ, inferInstance, Filtration.natural U hUm, spikeArray U,
+  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  obtain ⟨Ω, _, μ, U, hU, hUlaw, hind, _⟩ := exists_iid ℕ (volume.restrict (Set.Icc (0 : ℝ) 1))
+  have hUm (j : ℕ) : StronglyMeasurable (U j) := (hU j).stronglyMeasurable
+  have hlaw (j : ℕ) := hUlaw (j + 1)
+  exact ⟨Ω, inferInstance, μ, inferInstance, Filtration.natural U hUm, spikeArray U,
     isMartingaleDiffArray_spikeArray hUm hind hlaw,
     fun _ _ ↦ memLp_spikeArray (hlaw _).aemeasurable 2,
     tendstoInMeasure_sup_nnNorm_spikeArray hlaw, tendstoInMeasure_sum_sq_spikeArray hlaw,

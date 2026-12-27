@@ -5,18 +5,16 @@ Authors: Claude Code
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Distributions.Bernoulli
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.CentralLimitTheorem.ConditionalVariance
-import Mathlib.Probability.BorelCantelli
-import Mathlib.Probability.ConditionalExpectation
-import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.Probability.HasLawExists
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Approximation.Poisson.LeCam
 import TauCeti.Probability.Distributions.Bernoulli.Uniform
+import TauCeti.Probability.Process.Filtration.Natural
 
 /-!
 # Bernoulli rows: the conditional Lindeberg condition is needed
@@ -229,11 +227,8 @@ conditional expectation given that σ-algebra is its mean. -/
 private lemma condExp_comp_bernoulliArray (φ : ℝ → ℝ) (n j : ℕ) :
     μ[fun ω ↦ φ (bernoulliArray U n j ω) | Filtration.natural U hUm j] =ᵐ[μ]
       fun _ ↦ ∫ ω, φ (bernoulliArray U n j ω) ∂μ := by
-  have := hind.isProbabilityMeasure
   rw [bernoulliArray_eq_comp]
-  exact condExp_indep_eq (hUm (j + 1)).measurable.comap_le (Filtration.le _ j)
-    ((stronglyMeasurable_comp_bern φ _).comp_measurable (comap_measurable (U (j + 1))))
-    (hind.indep_comap_natural_of_lt hUm j.lt_succ_self)
+  exact hind.condExp_comp_natural_ae_eq_of_lt hUm j.lt_succ_self (stronglyMeasurable_comp_bern φ _)
 
 include hUm hind hlaw
 
@@ -431,15 +426,11 @@ theorem exists_isMartingaleDiffArray_not_tendstoInDistribution :
       ∀ (v : ℝ≥0) {Ω' : Type} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
         {Z : Ω' → ℝ}, HasLaw Z (gaussianReal 0 v) μ' →
         ¬ TendstoInDistribution (fun n ω ↦ ∑ j ∈ range n, X n j ω) atTop Z (fun _ ↦ μ) μ' := by
-  set μ : Measure (ℕ → I) := Measure.infinitePi fun _ ↦ volume
-  set U : ℕ → (ℕ → I) → ℝ := fun j ω ↦ ω j
-  have hUm (j : ℕ) : StronglyMeasurable (U j) :=
-    (measurable_subtypeVal.comp (measurable_pi_apply j)).stronglyMeasurable
-  have hind : iIndepFun U μ := iIndepFun_infinitePi fun _ ↦ measurable_subtypeVal
-  have hlaw (j : ℕ) : HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ :=
-    (unitInterval.measurePreserving_subtypeVal.comp
-      (measurePreserving_eval_infinitePi _ (j + 1))).hasLaw
-  refine ⟨ℕ → I, inferInstance, μ, inferInstance, Filtration.natural U hUm, bernoulliArray U,
+  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  obtain ⟨Ω, _, μ, U, hU, hUlaw, hind, _⟩ := exists_iid ℕ (volume.restrict (Set.Icc (0 : ℝ) 1))
+  have hUm (j : ℕ) : StronglyMeasurable (U j) := (hU j).stronglyMeasurable
+  have hlaw (j : ℕ) := hUlaw (j + 1)
+  refine ⟨Ω, inferInstance, μ, inferInstance, Filtration.natural U hUm, bernoulliArray U,
     isMartingaleDiffArray_bernoulliArray hUm hind hlaw,
     fun _ _ ↦ memLp_bernoulliArray (hUm _).measurable.aemeasurable 2,
     tendstoInMeasure_sum_condExp_sq_bernoulliArray hUm hind hlaw, fun hL ↦ ?_,
