@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Redei.Ramification
-import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 
 /-!
 # Minimally ramified conic fields
