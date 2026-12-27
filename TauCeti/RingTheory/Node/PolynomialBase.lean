@@ -75,16 +75,20 @@ theorem aeval_polynomialRelation_eq_zero_iff {B : Type*} [CommRing B] [Algebra A
 def ofMvPolynomial : MvPolynomial (Fin 3) A →ₐ[A] NodeAlgebra A[X] p :=
   MvPolynomial.aeval ![algebraMap A[X] _ .X, coord p 1, coord p 0]
 
+theorem ofMvPolynomial_def :
+    ofMvPolynomial p = MvPolynomial.aeval ![algebraMap A[X] _ .X, coord p 1, coord p 0] :=
+  (rfl)
+
 @[simp]
 theorem ofMvPolynomial_X (i : Fin 3) :
-    ofMvPolynomial p (.X i) = ![algebraMap A[X] (NodeAlgebra A[X] p) .X, coord p 1, coord p 0] i :=
-  MvPolynomial.aeval_X _ _
+    ofMvPolynomial p (.X i) = ![algebraMap A[X] (NodeAlgebra A[X] p) .X, coord p 1, coord p 0] i := by
+  rw [ofMvPolynomial_def, MvPolynomial.aeval_X]
 
 /-- The generators of `NodeAlgebra A[X] p` satisfy the relation `β t = p(q)`. -/
 @[simp]
 theorem ofMvPolynomial_polynomialRelation :
     ofMvPolynomial p (polynomialRelation p) = 0 := by
-  rw [ofMvPolynomial, aeval_polynomialRelation_eq_zero_iff]
+  rw [ofMvPolynomial_def, aeval_polynomialRelation_eq_zero_iff]
   simp [mul_comm (coord p 1), Polynomial.aeval_algebraMap_apply]
 
 private theorem quotient_mk_X_mul_X :
@@ -180,7 +184,7 @@ theorem map_weightedHomogeneousSubmodule_ofMvPolynomial (n : ℤ) :
     exacts [algebraMap_mem_weightSubmodule_zero p _, coord_one_mem_weightSubmodule p,
       coord_zero_mem_weightSubmodule p]
   have hsurj := ofMvPolynomial_surjective p
-  rw [ofMvPolynomial] at hsurj ⊢
+  rw [ofMvPolynomial_def] at hsurj ⊢
   exact map_aeval_weightedHomogeneousSubmodule
     (fun n ↦ (weightSubmodule p n).restrictScalars A) hg hsurj n
 
