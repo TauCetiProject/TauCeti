@@ -21,6 +21,7 @@ the algebraic projection identities needed for sharp frequency decompositions wi
 a uniform bound on the family or any particular geometry of its frequency sets.
 For almost disjoint bands covering compact sets away from zero up to null sets with finitely
 many members, finite sums of ranges are dense at finite exponents above one.
+Bounds for the individual indicator multipliers therefore give a dense projection family.
 
 ## References
 
@@ -31,7 +32,7 @@ many members, finite sums of ranges are dense at finite exponents above one.
 public noncomputable section
 
 open MeasureTheory
-open scoped ENNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
@@ -116,5 +117,49 @@ theorem ProjectionFamily.dense_finiteSumsOfRanges_of_fourier_indicator
   exact ((integrable a).hasSum_fourierInv_indicator (S := fun i : s ↦ S i)
     (fun i ↦ hm i) (fun _ _ h ↦ hd (Subtype.val_injective.ne h)) hcov x).unique
       (hasSum_fintype _)
+
+open Set Function in
+/-- Indicator multipliers of almost disjoint frequency sets give a projection family
+with the prescribed component bounds. Finite covers of compact sets away from zero
+up to null sets ensure density of the finite sums of ranges. -/
+theorem exists_projectionFamily_of_fourierMultiplierBound_indicator [Nontrivial V]
+    {C : ι → ℝ≥0} (hp : 1 < p) (ht : p ≠ ∞)
+    {S : ι → Set V} (hm : ∀ i, NullMeasurableSet (S i) volume)
+    (hd : Pairwise (AEDisjoint volume on S))
+    (hc : ∀ K : Set V, IsCompact K → 0 ∉ K →
+      ∃ s : Finset ι, ∀ᵐ ξ, ξ ∈ K → ξ ∈ ⋃ i ∈ s, S i)
+    (hb : ∀ i, FourierMultiplierBound p
+      ((S i).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X)) (C i)) :
+    ∃ D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V)),
+      (∀ i, ‖D.component i‖ ≤ C i) ∧ Dense D.finiteSumsOfRanges ∧
+      ∀ i (a : V → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
+        (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
+  classical
+  have he (i) := exists_fourierMultiplier_extension ht
+    (fun _ ha _ ↦ (hb i).isFourierSymbol.integrable_apply ha)
+    (fun _ ha hap ↦ ((hb i).memLp_and_eLpNorm_le ha hap).2)
+  choose P hPnorm hP _ using he
+  have ho : OrthogonalIdempotents P := by
+    refine orthogonalIdempotents_of_fourier ht (fun i ↦ (hb i).isFourierSymbol) ?_ P hP
+    intro i j
+    by_cases hij : i = j
+    · subst j
+      filter_upwards with ξ
+      by_cases hx : ξ ∈ S i <;> simp [hx]
+    filter_upwards [measure_eq_zero_iff_ae_notMem.mp (hd hij).eq] with ξ hξ
+    by_cases hx : ξ ∈ S i
+    · have hy : ξ ∉ S j := fun hy ↦ hξ ⟨hx, hy⟩
+      simp [hij, hy]
+    · simp [hij, hx]
+  let D : ProjectionFamily ι ℂ (Lp X p (volume : Measure V)) := ⟨P, ho⟩
+  have hD (i) (a : V → X) (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume) :
+      (D.component i (hap.toLp (𝓕⁻ a)) : V → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
+    have heq : (fun ξ ↦ (S i).indicator (fun _ ↦ ContinuousLinearMap.id ℂ X) ξ (a ξ)) =
+        (S i).indicator a := by
+      funext ξ
+      by_cases hx : ξ ∈ S i <;> simp [hx]
+    rw [← heq]
+    exact hP i a ha hap
+  exact ⟨D, hPnorm, D.dense_finiteSumsOfRanges_of_fourier_indicator hp ht hm hd hc hD, hD⟩
 
 end TauCeti

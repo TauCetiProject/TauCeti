@@ -45,35 +45,14 @@ theorem FourierMultiplierBound.exists_intervalProjectionFamily
       (∀ i, ‖D.component i‖ ≤ C) ∧ Dense D.finiteSumsOfRanges ∧
       ∀ i (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume),
         (D.component i (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
-  classical
   choose l u hu using hi
-  have hb (i) := h.intervalProjection_of_hilbert hp.le (l i) (u i)
-  have he (i) := exists_fourierMultiplier_extension ht
-    (fun _ ha _ ↦ (hb i).isFourierSymbol.integrable_apply ha)
-    (fun _ ha hap ↦ ((hb i).memLp_and_eLpNorm_le ha hap).2)
-  choose P hPnorm hP _ using he
-  have ho : OrthogonalIdempotents P := by
-    refine orthogonalIdempotents_of_fourier ht (fun i ↦ (hb i).isFourierSymbol) ?_ P hP
-    intro i j
-    filter_upwards with ξ
-    by_cases hij : i = j
-    · subst j
-      simp only [intervalProjectionSymbol_apply, ite_true]
-      split <;> simp
-    have hdis := hd hij
-    rw [Function.onFun, hu, hu] at hdis
-    by_cases hx : ξ ∈ Ioo (l i) (u i)
-    · have hy := disjoint_left.mp hdis hx
-      simp only [mem_Ioo] at hy
-      simp [hij, hy]
-    · simp [intervalProjectionSymbol_apply, hij, ← mem_Ioo, hx]
-  let D : ProjectionFamily ι ℂ (Lp X p (volume : Measure ℝ)) := ⟨P, ho⟩
-  have hD (i) (a : ℝ → X) (ha : Integrable a) (hap : MemLp (𝓕⁻ a) p volume) :
-      (D.component i (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a) := by
-    rw [hu, ← intervalProjectionSymbol_apply_eq_indicator]
-    exact hP i a ha hap
-  exact ⟨D, hPnorm, D.dense_finiteSumsOfRanges_of_fourier_indicator hp ht
-    (fun i ↦ by rw [hu]; exact measurableSet_Ioo.nullMeasurableSet)
-    (hd.mono fun _ _ hij ↦ hij.aedisjoint) hc hD, hD⟩
+  refine exists_projectionFamily_of_fourierMultiplierBound_indicator
+    (C := fun _ ↦ C) hp ht ?_ hd.aedisjoint hc ?_
+  · intro i
+    rw [hu]
+    exact measurableSet_Ioo.nullMeasurableSet
+  · intro i
+    rw [hu, ← comp_intervalProjectionSymbol_eq_indicator]
+    simpa only [ContinuousLinearMap.id_comp] using h.intervalProjection_of_hilbert hp.le (l i) (u i)
 
 end TauCeti

@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Module.ProjectionFamily.LpSeries
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Fubini
+public import TauCeti.MeasureTheory.Function.Lp.Unconditional.Product
 import TauCeti.Algebra.BigOperators.Pi
-import TauCeti.MeasureTheory.Function.Lp.Unconditional.Product
 
 /-!
 # Projection series randomized by independent phases
@@ -118,26 +118,6 @@ theorem unconditional_and_exists_hasSum_of_steinhausMoment_bounds [CompleteSpace
 variable {α X : Type*} [MeasurableSpace α] {μ : Measure α}
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-/-- The phase-weighted projection series converges over finite subsets in the
-joint Lᵖ norm and its limit controls the input norm in both directions. -/
-def HasPhaseSeriesBounds {q : ℝ≥0∞} [Fact (1 ≤ q)] (D : ProjectionFamily ι ℂ (Lp X q μ))
-    (ν : Measure Ω) (r : ι → Ω → Circle) (A B : ℝ≥0) : Prop :=
-  ∀ f, ∃ g : Lp X q (ν.prod μ),
-    Tendsto (fun s : Finset ι ↦ eLpNorm (fun z : Ω × α ↦
-      (∑ i ∈ s, (r i z.1 : ℂ) • D.component i f z.2) - g z)
-      q (ν.prod μ)) atTop (𝓝 0) ∧
-    ‖g‖ ≤ A * ‖f‖ ∧ ‖f‖ ≤ B * ‖g‖
-
-/-- Characterization of the phase series bounds by convergence and the two norm inequalities. -/
-theorem hasPhaseSeriesBounds_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] (D : ProjectionFamily ι ℂ (Lp X q μ))
-    {ν : Measure Ω} {r : ι → Ω → Circle} {A B : ℝ≥0} :
-    D.HasPhaseSeriesBounds ν r A B ↔
-      ∀ f, ∃ g : Lp X q (ν.prod μ),
-        Tendsto (fun s : Finset ι ↦ eLpNorm (fun z : Ω × α ↦
-          (∑ i ∈ s, (r i z.1 : ℂ) • D.component i f z.2) - g z)
-          q (ν.prod μ)) atTop (𝓝 0) ∧
-        ‖g‖ ≤ A * ‖f‖ ∧ ‖f‖ ≤ B * ‖g‖ := Iff.rfl
-
 /-- Finite Steinhaus analysis and synthesis bounds imply unconditional reconstruction
 and the two-sided product-space estimate for every realization of independent phases. -/
 theorem unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds
@@ -148,13 +128,13 @@ theorem unconditional_and_hasPhaseSeriesBounds_of_steinhausMoment_bounds
       steinhausMoment p (fun i ↦ D.component (b i) f) ≤ A * ‖f‖ ∧
       ‖∑ i, D.component (b i) f‖ ≤ B * steinhausMoment p (fun i ↦ D.component (b i) f))
     {r : ι → Ω → Circle} (hr : IndependentPhases ν r) :
-    D.Unconditional ∧ D.HasPhaseSeriesBounds ν r A B := by
+    D.Unconditional ∧ HasPhaseSeriesBounds D.component ν (fun i ω ↦ (r i ω : ℂ)) A B := by
   have hm (i) := hr.memLp_comp i (f := fun z ↦ (z : ℂ)) (by fun_prop) (.ofReal p)
   let a (i : ι) : Lp ℂ (.ofReal p) ν := (hm i).toLp _
   have hae (i) : ⇑(a i) =ᵐ[ν] fun ω ↦ (r i ω : ℂ) := (hm i).coeFn_toLp
   have H := D.unconditional_and_exists_hasSum_of_steinhausMoment_bounds
     (p := p) (A := A) (B := B) (a := a) hd h hr hae
-  refine ⟨H.1, D.hasPhaseSeriesBounds_iff.mpr fun f ↦ ?_⟩
+  refine ⟨H.1, (hasPhaseSeriesBounds_iff D.component).mpr fun f ↦ ?_⟩
   obtain ⟨G, hG, hU, hL⟩ := H.2 f
   have ht := HasSum.tendsto_eLpNorm_sum_smul_sub_curryEquiv_symm
     (𝕜 := ℂ) (a := a) (f := fun i ↦ D.component i f) (g := G)

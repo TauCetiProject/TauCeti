@@ -14,12 +14,42 @@ import TauCeti.MeasureTheory.Function.Lp.Basic
 A series of elementary tensors converging in iterated Bochner Lᵖ also converges in
 the product Lᵖ norm. The formula uses prescribed representatives of the scalar
 coefficients so that random series can be evaluated with their original variables.
+For a family of operators, `HasPhaseSeriesBounds` records this convergence for each
+input together with upper and lower bounds on the norm of the limit.
 -/
 
 public noncomputable section
 
 open MeasureTheory Filter TauCeti
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
+
+namespace TauCeti
+
+variable {ι Ω α 𝕜 X : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+  [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {μ : Measure α} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- The series of operator outputs weighted by scalar phases converges over finite subsets
+in the joint Lᵖ norm and its limit controls the input norm in both directions. -/
+def HasPhaseSeriesBounds (T : ι → Lp X q μ →L[𝕜] Lp X q μ)
+    (ν : Measure Ω) (r : ι → Ω → 𝕜) (A B : ℝ≥0) : Prop :=
+  ∀ f, ∃ g : Lp X q (ν.prod μ),
+    Tendsto (fun s : Finset ι ↦ eLpNorm (fun z : Ω × α ↦
+      (∑ i ∈ s, r i z.1 • T i f z.2) - g z)
+      q (ν.prod μ)) atTop (𝓝 0) ∧
+    ‖g‖ ≤ A * ‖f‖ ∧ ‖f‖ ≤ B * ‖g‖
+
+/-- Characterization of the phase series bounds by convergence and the two norm inequalities. -/
+theorem hasPhaseSeriesBounds_iff (T : ι → Lp X q μ →L[𝕜] Lp X q μ)
+    {ν : Measure Ω} {r : ι → Ω → 𝕜} {A B : ℝ≥0} :
+    HasPhaseSeriesBounds T ν r A B ↔
+      ∀ f, ∃ g : Lp X q (ν.prod μ),
+        Tendsto (fun s : Finset ι ↦ eLpNorm (fun z : Ω × α ↦
+          (∑ i ∈ s, r i z.1 • T i f z.2) - g z)
+          q (ν.prod μ)) atTop (𝓝 0) ∧
+        ‖g‖ ≤ A * ‖f‖ ∧ ‖f‖ ≤ B * ‖g‖ := Iff.rfl
+
+end TauCeti
 
 namespace HasSum
 

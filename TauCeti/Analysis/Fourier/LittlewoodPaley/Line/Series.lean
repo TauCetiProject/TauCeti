@@ -149,7 +149,7 @@ theorem exists_unconditional_and_hasPhaseSeriesBounds_lineBand
       ∃ D : ProjectionFamily ι ℂ (Lp X (.ofReal p) (volume : Measure ℝ)),
         (∀ i (a : ℝ → X) (_ha : Integrable a) (hap : MemLp (𝓕⁻ a) (.ofReal p) volume),
           (D.component i (hap.toLp (𝓕⁻ a)) : ℝ → X) =ᵐ[volume] 𝓕⁻ ((S i).indicator a)) ∧
-        D.Unconditional ∧ D.HasPhaseSeriesBounds ν (fun i ω ↦ (ω i).toCircle) A A
+        D.Unconditional ∧ HasPhaseSeriesBounds D.component ν (fun i ω ↦ ((ω i).toCircle : ℂ)) A A
     estimate _ dyadicLineBand (18 * K) ∧ estimate _ inhomogeneousLineBand (19 * K) := by
   have hp1 := ENNReal.one_le_ofReal.mpr hp.le
   have hB := UMD.cubeBound_beta_toNNReal ((UMD.beta_complex_ne_top_iff_real hp1).mpr hX)
