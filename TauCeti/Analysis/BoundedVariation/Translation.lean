@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Translation
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
-import TauCeti.Analysis.Distribution.AELeOfIntegral
+import TauCeti.Analysis.Distribution.AELeOfIntegral.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.NormDuality
 import TauCeti.MeasureTheory.Function.LocallyIntegrable

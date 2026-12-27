@@ -124,6 +124,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `negativeCoord_toChart_flow_neg_ne_zero`: that direction is nonzero away from the critical point.
 * `flow_log_eq_of_exp_smul_negativeCoord_eq`: two points of the unstable manifold whose directions
   are positive multiples of each other lie on the same orbit.
+* `zero_mem_linearForwardTimes_of_norm_coord_lt`: on a cube depending only on the chart, the points
+  of the stable manifold have the time `0` of linear forward flow.
+* `toChart_symm_negativeExtend_mem_unstableSet`,
+  `unstableFrame_toChart_symm_negativeExtend_eq_mfderiv`: a point of the unstable axis whose linear
+  backward orbit stays in the chart lies on the unstable manifold, and the unstable frame there is
+  the derivative of the parametrization of the axis.
 * `eventually_mem_unstableSet_and_unstableFrame_eq`: on the unstable axis of a Morse chart, the
   unstable frame of the coordinates is the velocity.
 * `eventually_mem_unstableSet_and_unstableFrame_eq_and_neg`: the same at `c` and at `-c`.
@@ -402,24 +408,23 @@ theorem negativeCoord_toChart_flow_eq_zero_of_mem_stableSet {y : M}
 
 /-! ### The normal coordinates of the stable manifold -/
 
-/-- Near the centre of the Morse chart, the points of `W^s(x)` already lie in the part of the chart
-where the forward flow stays linear: there is an open neighbourhood `S` of `x` such that `0` is a
-time of linear forward flow of every point of `S` on `W^s(x)`. -/
-theorem exists_isOpen_forall_zero_mem_linearForwardTimes :
-    ∃ S : Set M, IsOpen S ∧ x ∈ S ∧
-      ∀ z ∈ S, z ∈ hX.flow.stableSet x → 0 ∈ hX.linearForwardTimes φ z := by
-  obtain ⟨ε, hε, hloc⟩ := hX.exists_forall_mem_stableSet_iff φ hφ
-  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
-  refine ⟨φ.toChart.source ∩ (fun z ↦ ‖φ.coord (φ.toChart z)‖) ⁻¹' Iio (min ε r),
-    (φ.continuous_coord.norm.comp_continuousOn φ.toChart.continuousOn).isOpen_inter_preimage
-      φ.toChart.open_source isOpen_Iio, ⟨φ.mem_source, by simp [hε, hr]⟩, fun z hz hzs ↦ ?_⟩
-  have hzc : ‖φ.coord (φ.toChart z)‖ < min ε r := hz.2
+/-- **Points of `W^s(x)` near the centre have the time `0` of linear forward flow.** If the open
+coordinate cube of radius `r` lies in the chart, every point of `W^s(x)` whose coordinates are small
+compared with `r` already lies in the part of the chart where the forward flow stays linear. -/
+theorem zero_mem_linearForwardTimes_of_norm_coord_lt {r : ℝ}
+    (hrT : ∀ z, ‖z‖ < r → φ.coord.symm z ∈ φ.toChart.target) {z : M}
+    (hz : z ∈ φ.toChart.source)
+    (hzr : ‖φ.coord (φ.toChart z)‖ < r / (4 * (Module.finrank ℝ E + 1)))
+    (hzs : z ∈ hX.flow.stableSet x) : 0 ∈ hX.linearForwardTimes φ z := by
+  have hr : 0 < r := (div_pos_iff_of_pos_right (by positivity)).1 ((norm_nonneg _).trans_lt hzr)
+  have hzc : ‖φ.coord (φ.toChart z)‖ < r := hzr.trans_le (div_le_self hr.le (by
+    linarith [(Nat.cast_nonneg (Module.finrank ℝ E) : (0 : ℝ) ≤ _)]))
   -- The coordinates of negative weight vanish on the local stable set, so the linear forward
   -- orbit is the contraction `e^{-t} c`.
-  have hu := (hloc z hz.1 (hzc.trans_le (min_le_left _ _))).1 hzs
+  have hu := (hX.mem_stableSet_iff_of_norm_coord_lt φ hφ hrT hz hzr).1 hzs
   rw [mem_linearForwardTimes, Flow.map_zero_apply]
   set c := φ.coord (φ.toChart z)
-  refine ⟨hz.1, fun t ht ↦ hrT _ ?_⟩
+  refine ⟨hz, fun t ht ↦ hrT _ ?_⟩
   have hlin : φ.linearFlow t c = Real.exp (-t) • c := by
     funext i
     rcases φ.weight_eq_neg_one_or_eq_one i with hi | hi
@@ -429,7 +434,21 @@ theorem exists_isOpen_forall_zero_mem_linearForwardTimes :
   rw [hlin, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
   calc Real.exp (-t) * ‖c‖ ≤ ‖c‖ :=
         mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 (neg_nonpos.2 ht))
-    _ < r := hzc.trans_le (min_le_right _ _)
+    _ < r := hzc
+
+/-- Near the centre of the Morse chart, the points of `W^s(x)` already lie in the part of the chart
+where the forward flow stays linear: there is an open neighbourhood `S` of `x` such that `0` is a
+time of linear forward flow of every point of `S` on `W^s(x)`. -/
+theorem exists_isOpen_forall_zero_mem_linearForwardTimes :
+    ∃ S : Set M, IsOpen S ∧ x ∈ S ∧
+      ∀ z ∈ S, z ∈ hX.flow.stableSet x → 0 ∈ hX.linearForwardTimes φ z := by
+  obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
+  have hε : (0 : ℝ) < r / (4 * (Module.finrank ℝ E + 1)) := by positivity
+  exact ⟨φ.toChart.source ∩
+      (fun z ↦ ‖φ.coord (φ.toChart z)‖) ⁻¹' Iio (r / (4 * (Module.finrank ℝ E + 1))),
+    (φ.continuous_coord.norm.comp_continuousOn φ.toChart.continuousOn).isOpen_inter_preimage
+      φ.toChart.open_source isOpen_Iio, ⟨φ.mem_source, by simpa using hε⟩,
+    fun z hz hzs ↦ zero_mem_linearForwardTimes_of_norm_coord_lt hφ hrT hz.1 hz.2 hzs⟩
 
 /-- Near `x`, the orbit of a point of `W^s(x)` eventually enters the part of the Morse chart where
 the flow stays linear: all large times are times of linear forward flow. -/
@@ -979,6 +998,20 @@ theorem stableNormal_unstableFrame_self (c : {i // φ.weight i < 0} → ℝ) :
   rw [neg_zero, Flow.map_zero, comp_id, Real.exp_zero, one_smul] at h ⊢
   rw [h, φ.negativeCoord_negativeExtend]
 
+omit hφ in
+/-- A point of the unstable axis whose linear backward orbit stays in the chart has the time `0`
+of linear backward flow. -/
+theorem zero_mem_linearBackwardTimes_toChart_symm_negativeExtend
+    {c : {i // φ.weight i < 0} → ℝ}
+    (hmem : ∀ t ≤ 0, φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈
+      φ.toChart.target) :
+    (0 : ℝ) ∈ hX.linearBackwardTimes φ (φ.toChart.symm (φ.negativeExtend c)) := by
+  have htarget : φ.negativeExtend c ∈ φ.toChart.target := by
+    simpa using hmem 0 le_rfl
+  refine (hX.mem_linearBackwardTimes φ).2 ⟨by simpa using φ.toChart.map_target htarget,
+    fun t ht ↦ ?_⟩
+  simpa [φ.toChart.right_inv htarget] using hmem t ht
+
 /-- A point of the unstable axis whose linear backward orbit stays in the chart lies on the
 unstable manifold: for `t ≤ 0` its flow is the linear flow, which tends to the centre. -/
 theorem toChart_symm_negativeExtend_mem_unstableSet {c : {i // φ.weight i < 0} → ℝ}
@@ -1013,10 +1046,8 @@ private theorem unstableFrame_toChart_symm_negativeExtend {c : {i // φ.weight i
   have hy : y ∈ φ.toChart.source := φ.toChart.map_target htarget
   have hcoord : φ.coord (φ.toChart y) = φ.coord (φ.negativeExtend c) := by
     rw [φ.toChart.right_inv htarget]
-  have hT : (0 : ℝ) ∈ hX.linearBackwardTimes φ y := by
-    refine (hX.mem_linearBackwardTimes φ).2 ⟨by simpa using hy, fun t ht ↦ ?_⟩
-    simpa [hcoord] using hmem t ht
-  have hF := mfderiv_unstableFrame hφ hT c
+  have hF := mfderiv_unstableFrame hφ
+    (zero_mem_linearBackwardTimes_toChart_symm_negativeExtend (hX := hX) hmem) c
   have hcomp : (φ.toChart ∘ hX.flow (-0) : M → E) = φ.toChart := by
     funext w
     simp
@@ -1032,6 +1063,28 @@ private theorem unstableFrame_toChart_symm_negativeExtend {c : {i // φ.weight i
     (IsManifold.maximalAtlas_subset_of_le (by simp) φ.mem_maximalAtlas) hy
   exact hinv.injective (hF.trans hV.symm)
 
+/-- **The unstable frame on the unstable axis.** At a point of the unstable axis whose linear
+backward orbit stays in the chart, the unstable frame is the derivative of the parametrization
+`c ↦ φ⁻¹ (φ.negativeExtend c)` of the axis: read in the chart at the time `0`, both send `d` to
+`φ.negativeExtend d`. -/
+theorem unstableFrame_toChart_symm_negativeExtend_eq_mfderiv {c : {i // φ.weight i < 0} → ℝ}
+    (hmem : ∀ t ≤ 0, φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈
+      φ.toChart.target) :
+    hX.unstableFrame φ (φ.toChart.symm (φ.negativeExtend c)) =
+      mfderiv 𝓘(ℝ, {i // φ.weight i < 0} → ℝ) 𝓘(ℝ, E)
+        (fun c ↦ φ.toChart.symm (φ.negativeExtend c)) c := by
+  have htarget : φ.negativeExtend c ∈ φ.toChart.target := by
+    simpa using hmem 0 le_rfl
+  have hinv := isInvertible_mfderiv_chart
+    (IsManifold.maximalAtlas_subset_of_le (by simp) φ.mem_maximalAtlas)
+    (φ.toChart.map_target htarget)
+  ext d : 1
+  refine hinv.injective ?_
+  have hF := mfderiv_unstableFrame hφ
+    (zero_mem_linearBackwardTimes_toChart_symm_negativeExtend (hX := hX) hmem) d
+  rw [neg_zero, Flow.map_zero, comp_id, Real.exp_zero, one_smul] at hF
+  exact hF.trans (φ.mfderiv_toChart_mfderiv_toChart_symm_negativeExtend htarget d).symm
+
 /-- **The unstable axis of a Morse chart.** Let `X` be linear in the Morse chart `φ` at `x`. For
 every small `c` in the space of coordinates of negative weight, the point `y` of the chart whose
 coordinates are `c` in the directions of negative weight and `0` elsewhere lies on the unstable
@@ -1042,19 +1095,12 @@ theorem eventually_mem_unstableSet_and_unstableFrame_eq :
         hX.unstableFrame φ (φ.toChart.symm (φ.negativeExtend c)) c =
           X (φ.toChart.symm (φ.negativeExtend c)) := by
   obtain ⟨r, hr, hrT⟩ := φ.exists_pos_forall_norm_lt_mem_target
-  have hcont : Continuous fun c : {i // φ.weight i < 0} → ℝ ↦ φ.coord (φ.negativeExtend c) :=
-    (φ.coord.toLinearMap.comp φ.negativeExtend).continuous_of_finiteDimensional
-  have h0 : Tendsto (fun c : {i // φ.weight i < 0} → ℝ ↦ ‖φ.coord (φ.negativeExtend c)‖) (𝓝 0)
-      (𝓝 0) := by
-    simpa using (hcont.tendsto 0).norm
-  filter_upwards [h0.eventually (gt_mem_nhds hr)] with c hc
+  filter_upwards [Metric.ball_mem_nhds 0 hr] with c hc
   -- Along the negative directions the linear flow is the scaling by `e^{t}`, which keeps the
   -- point in the chart for `t ≤ 0`.
   have hmem (t : ℝ) (ht : t ≤ 0) :
-      φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈ φ.toChart.target := by
-    refine hrT _ ?_
-    rw [φ.linearFlow_coord_negativeExtend, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 ht)).trans_lt hc
+      φ.coord.symm (φ.linearFlow t (φ.coord (φ.negativeExtend c))) ∈ φ.toChart.target :=
+    φ.coord_symm_linearFlow_coord_negativeExtend_mem_target hrT (by simpa using hc) ht
   exact ⟨by simpa using hmem 0 le_rfl, toChart_symm_negativeExtend_mem_unstableSet hφ hmem,
     unstableFrame_toChart_symm_negativeExtend hφ hmem⟩
 

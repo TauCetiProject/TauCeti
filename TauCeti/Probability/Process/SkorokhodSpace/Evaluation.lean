@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Process.SkorokhodSpace.StepPath
 public import TauCeti.Probability.Process.SkorokhodSpace.Topology
 
 import Mathlib.Topology.UniformSpace.UniformApproximation
@@ -31,7 +32,9 @@ takes a value in the closure of the values that these paths take on `[0, T]`.
 
 A family of paths can have a cluster point without converging. If its values converge at the times
 of a set `S`, then every cluster point is the right limit along `S` of the limiting values. So, if
-`E` is separated, the limiting values at the times of a dense set determine the cluster point.
+`E` is separated, the limiting values at the times of a dense set determine the cluster point. For
+instance, paths that jump once, from `a` to `b`, at positive times tending to `0` do not converge,
+unless `a` and `b` are inseparable.
 
 ## Main declarations
 
@@ -51,6 +54,8 @@ of a set `S`, then every cluster point is the right limit along `S` of the limit
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
+* `Filter.Tendsto.inseparable_of_tendsto_finStepPath`: a jump from `a` to `b` cannot move to time
+  `0` in the limit, unless `a` and `b` are inseparable.
 
 ## References
 
@@ -276,5 +281,24 @@ theorem _root_.MapClusterPt.tendsto_cadlag_nhdsWithin (hx : MapClusterPt x l Z) 
       (.of_forall fun _ ↦ zero_le) ?_)
   filter_upwards [self_mem_nhdsWithin] with s hs
   exact (edist_triangle _ (x s) _).trans (by gcongr; exact hx.edist_cadlag_apply_le (hf s hs.1))
+
+/-- If paths that jump once from `a` to `b`, at positive times tending to `0`, converge along a
+nontrivial filter, then `a` and `b` are inseparable. -/
+theorem _root_.Filter.Tendsto.inseparable_of_tendsto_finStepPath [l.NeBot] {a b : E}
+    {u : ι → ℝ≥0} (hu : Tendsto u l (𝓝[>] 0)) {y : Cadlag E}
+    (h : Tendsto (fun i ↦ finStepPath ![u i] ![a, b]) l (𝓝 y)) : Inseparable a b := by
+  obtain ⟨hu0, hupos⟩ := tendsto_nhdsWithin_iff.1 hu
+  -- The value of the limit at time `0` is inseparable from `a`, and its right limit there from `b`.
+  have ha : Inseparable a (y 0) := by
+    refine tendsto_nhds_unique_inseparable (tendsto_const_nhds.congr' ?_)
+      ((continuous_eval_zero.tendsto y).comp h)
+    filter_upwards [hupos] with i hi
+    simp only [comp_apply, coe_finStepPath_one, mem_Ioi.1 hi, ite_true]
+  have hb := h.mapClusterPt.tendsto_cadlag_nhdsWithin (S := Ioi 0) (f := fun _ ↦ b)
+    (fun s hs ↦ tendsto_const_nhds.congr' <| by
+      filter_upwards [hu0.eventually_lt_const (mem_Ioi.1 hs)] with i hi
+      simp only [coe_finStepPath_one, hi.not_gt, ite_false]) 0
+  rw [inter_self] at hb
+  exact ha.trans (tendsto_nhds_unique_inseparable hb tendsto_const_nhds)
 
 end TauCeti.Cadlag
