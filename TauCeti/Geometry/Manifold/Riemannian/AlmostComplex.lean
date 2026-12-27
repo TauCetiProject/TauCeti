@@ -53,10 +53,11 @@ smooth differential forms:
   `-J.toEndomorphism.realAlternatingDerivation`.
 * `TauCeti.SmoothAlmostComplexStructure.inner_almostComplexStructureAt_almostComplexStructureAt`:
   fibrewise orthogonality of `J.almostComplexStructureAt x` for an orthogonal `J`.
-* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame` and
-  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply`: fibrewise
-  unitary frames and orthogonality for metric- and orientation-compatible smooth almost complex
-  structures on four-manifolds.
+* `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.exists_frame`,
+  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.inner_apply_apply` and
+  `TauCeti.SmoothAlmostComplexStructure.IsCompatibleOrientation.norm_apply`: fibrewise unitary
+  frames, orthogonality and norm preservation for metric- and orientation-compatible smooth almost
+  complex structures on four-manifolds.
 
 ## References
 
@@ -345,6 +346,13 @@ theorem IsCompatibleOrientation.inner_apply_apply {J : SmoothAlmostComplexStruct
   obtain ⟨e, _, h₀, h₂⟩ := hJo.exists_frame x
   simpa only [almostComplexStructureAt_apply] using
     AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂ u w
+
+/-- A metric- and orientation-compatible smooth almost complex structure preserves norms. -/
+theorem IsCompatibleOrientation.norm_apply {J : SmoothAlmostComplexStructure I M}
+    {o : Manifold.Orientation I M (Fin 4)} (hJo : J.IsCompatibleOrientation o)
+    (x : M) (v : TangentSpace I x) :
+    ‖J x v‖ = ‖v‖ := by
+  simpa using (J.tangentLinearIsometryEquiv hJo.inner_apply_apply x).norm_map v
 
 end FourManifolds
 

@@ -54,6 +54,15 @@ namespace ContinuousAlternatingMap
 variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   {φ ψ : W [⋀^Fin 2]→L[ℝ] ℝ} {K : W →L[ℝ] W}
 
+/-- Every two-form is the pairing `ψ(u, w) = ⟪K u, w⟫` with an endomorphism `K`: the contraction
+with the two-vector of `ψ`. -/
+private theorem exists_apply_eq_inner (ψ : W [⋀^Fin 2]→L[ℝ] ℝ) :
+    ∃ K : W →L[ℝ] W, ∀ u w, ψ ![u, w] = ⟪K u, w⟫ :=
+  ⟨LinearMap.toContinuousLinearMap (twoVectorContraction ((alternatingFormEquiv W 2).symm ψ)),
+    fun u w ↦ by
+      rw [LinearMap.coe_toContinuousLinearMap', inner_twoVectorContraction_apply,
+        inner_alternatingFormEquiv_symm_ιMulti]⟩
+
 /-- In dimension four the metric dual `K` of a self-dual or anti-self-dual two-form `ψ` is a
 multiple of an isometry, `⟪K u, K v⟫ = (|ψ|² / 2) ⟪u, v⟫`. -/
 theorem inner_apply_apply_of_formHodgeStar_eq_or_eq_neg [Fact (finrank ℝ W = 4)]
@@ -80,11 +89,7 @@ theorem abs_apply_vecCons_le_of_formHodgeStar_eq_or_eq_neg [Fact (finrank ℝ W 
     (o : Orientation ℝ W (Fin 4)) (hkl : 2 + 2 = finrank ℝ W)
     (hψ : o.formHodgeStar hkl ψ = ψ ∨ o.formHodgeStar hkl ψ = -ψ) (u w : W) :
     |ψ ![u, w]| ≤ √(alternatingFormInner W 2 ψ ψ) / √2 * ‖u‖ * ‖w‖ := by
-  let K : W →L[ℝ] W := LinearMap.toContinuousLinearMap
-    (twoVectorContraction ((alternatingFormEquiv W 2).symm ψ))
-  have hK (u w : W) : ψ ![u, w] = ⟪K u, w⟫ := by
-    rw [LinearMap.coe_toContinuousLinearMap', inner_twoVectorContraction_apply,
-      inner_alternatingFormEquiv_symm_ιMulti]
+  obtain ⟨K, hK⟩ := exists_apply_eq_inner ψ
   have hKu : ‖K u‖ = √(alternatingFormInner W 2 ψ ψ) / √2 * ‖u‖ := by
     rw [← Real.sqrt_div' _ zero_le_two, ← Real.sqrt_sq (norm_nonneg u),
       ← Real.sqrt_mul' _ (sq_nonneg _), ← real_inner_self_eq_norm_sq u,
@@ -109,11 +114,7 @@ theorem abs_alternatingFormInner_le_hilbertSchmidtInner_mul_sqrt [Fact (finrank 
     |alternatingFormInner W 2 φ ψ| ≤
       A.hilbertSchmidtInner A * √(alternatingFormInner W 2 ψ ψ) / (2 * √2) := by
   let b := stdOrthonormalBasis ℝ W
-  let K : W →L[ℝ] W := LinearMap.toContinuousLinearMap
-    (twoVectorContraction ((alternatingFormEquiv W 2).symm ψ))
-  have hK (u w : W) : ψ ![u, w] = ⟪K u, w⟫ := by
-    rw [LinearMap.coe_toContinuousLinearMap', inner_twoVectorContraction_apply,
-      inner_alternatingFormEquiv_symm_ιMulti]
+  obtain ⟨K, hK⟩ := exists_apply_eq_inner ψ
   set e := A.hilbertSchmidtInner A
   have he : 0 ≤ e := A.hilbertSchmidtInner_self_nonneg
   -- Contracting the second index turns the pairing into `∑ᵢ ⟪J A eᵢ, A K eᵢ⟫`.
