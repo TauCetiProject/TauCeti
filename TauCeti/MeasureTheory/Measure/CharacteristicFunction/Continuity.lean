@@ -10,11 +10,16 @@ import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Topology.Circle.Metric
 
 /-!
-# A tail bound for the modulus of continuity of a characteristic function
+# Bounds for the modulus of continuity of a characteristic function
 
 `MeasureTheory.Measure.norm_charFun_sub_charFun_le` bounds the difference at two frequencies
 by their distance and the mass outside a ball. It is used both for locally uniform convergence
 under weak convergence and for concentration of arrays of laws.
+
+`MeasureTheory.Measure.eNorm_one_sub_charFun_le` bounds the distance from `1` of the characteristic
+function of a probability measure `μ` at the frequency `t` by `(2 + ‖t‖) ∫ min (‖x‖, 1) dμ`. For
+laws `μ` concentrating at the origin, such as the laws of the increments of a process over short
+times, it is of the order of the truncated first moment.
 
 ## References
 
@@ -68,3 +73,31 @@ theorem MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : 
   rw [integral_add' (integrable_const _) ((integrable_const _).indicator hA), integral_const,
     integral_indicator_const _ hA, smul_eq_mul, smul_eq_mul]
   ring
+
+/-- **Truncated first moment.** For a probability measure `μ` and a frequency `t`,
+`‖1 - charFun μ t‖ ≤ (2 + ‖t‖) ∫ min (‖x‖, 1) dμ`, since
+`|1 - e^{i⟪x, t⟫}| ≤ min (2, ‖x‖ ‖t‖)`. -/
+theorem MeasureTheory.Measure.eNorm_one_sub_charFun_le (μ : Measure E) [IsProbabilityMeasure μ]
+    (t : E) : ‖1 - charFun μ t‖ₑ ≤ (2 + ‖t‖ₑ) * ∫⁻ x, min ‖x‖ₑ 1 ∂μ := by
+  have h : 1 - charFun μ t = ∫ x, (1 - cexp (⟪x, t⟫ * I)) ∂μ := by
+    rw [integral_sub (integrable_const _) (integrable_exp_inner_mul_I t), ← charFun_apply]
+    simp
+  rw [h, ← lintegral_const_mul _ (by fun_prop)]
+  refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun x ↦ ?_)
+  rw [mul_min, mul_one]
+  refine le_min ?_ ?_
+  · -- `|1 - e^{iθ}| ≤ |θ|` and `|⟪x, t⟫| ≤ ‖x‖ ‖t‖`.
+    have h₁ : ‖1 - cexp (⟪x, t⟫ * I)‖ ≤ ‖t‖ * ‖x‖ := by
+      rw [norm_sub_rev, mul_comm _ I]
+      exact Real.norm_exp_I_mul_ofReal_sub_one_le.trans
+        ((abs_real_inner_le_norm x t).trans_eq (mul_comm _ _))
+    calc ‖1 - cexp (⟪x, t⟫ * I)‖ₑ ≤ ‖t‖ₑ * ‖x‖ₑ := by
+          simpa only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg t)] using
+            ENNReal.ofReal_le_ofReal h₁
+      _ ≤ (2 + ‖t‖ₑ) * ‖x‖ₑ := by gcongr; exact le_add_self
+  · refine le_add_right ?_
+    have h₂ : ‖1 - cexp (⟪x, t⟫ * I)‖ ≤ 2 := by
+      refine (norm_sub_le _ _).trans ?_
+      rw [norm_exp_ofReal_mul_I, norm_one]
+      norm_num
+    simpa [← ofReal_norm] using ENNReal.ofReal_le_ofReal h₂
