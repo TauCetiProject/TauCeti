@@ -317,7 +317,6 @@ theorem tendsto_mul_sq_mul_four_mul_crrRiskNeutralProb_mul_one_sub (hT : 0 ≤ T
   refine h.congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  rw [mul_pow, Real.sq_sqrt (div_pos hT hN').le]
-  field_simp
+  rw [Real.mul_sq_mul_sqrt_div (div_pos hT hN').le hN'.ne']
 
 end TauCeti.Finance

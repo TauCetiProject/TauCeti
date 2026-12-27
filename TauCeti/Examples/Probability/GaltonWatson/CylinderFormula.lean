@@ -15,6 +15,7 @@ import TauCeti.Analysis.SpecificLimits.CentralBinomial
 import TauCeti.Combinatorics.Enumerative.Catalan.Basic
 import TauCeti.Combinatorics.Enumerative.StarsAndBars
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: truncations of size-conditioned trees
@@ -148,7 +149,7 @@ example :
       Finset.tsum_subtype _ fun x : Fin 2 → ℕ ↦ ∏ i, binary {x i},
       show Finset.Nat.antidiagonalTuple 2 2 = {![0, 2], ![1, 1], ![2, 0]} by decide]
     calc
-      _ = (2 : ℝ≥0∞)⁻¹ * 2⁻¹ + 2⁻¹ * 2⁻¹ := by simp
+      _ = (2 : ℝ≥0∞)⁻¹ * 2⁻¹ + 2⁻¹ * 2⁻¹ := by simp [unitInterval.toNNReal_half]
       _ = 2⁻¹ := by rw [← mul_add, ENNReal.inv_two_add_inv_two, mul_one]
   have h₃ : Measure.infinitePi (fun _ : ℕ ↦ binary) {x | ∑ i ∈ Finset.range 3, x i + 1 = 3} =
       (3 : ℕ) * (2⁻¹ * 2⁻¹ * 2⁻¹) := by
@@ -169,9 +170,7 @@ end Binary
 
 /-- For the offspring law `δ₁` every size-conditioned law is zero: a finite plane tree has a leaf,
 which has weight `0`. -/
-example (n : ℕ) : (Measure.dirac 1 : Measure ℕ).sizeConditionedLaw n = 0 := by
-  rw [Measure.sizeConditionedLaw_def, simplyGeneratedLaw_eq_zero_iff]
-  left
-  exact partitionFunction_eq_zero_of_apply_zero_eq_zero (by simp) n
+example (n : ℕ) : (Measure.dirac 1 : Measure ℕ).sizeConditionedLaw n = 0 :=
+  Measure.sizeConditionedLaw_eq_zero_of_apply_singleton_zero_eq_zero (by simp) n
 
 end TauCeti.Examples.CylinderFormula

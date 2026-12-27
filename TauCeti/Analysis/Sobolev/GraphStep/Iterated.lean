@@ -15,6 +15,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Coordinates
 import TauCeti.Analysis.Sobolev.WeakDeriv.Iterated.Local
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multilinear
 
@@ -234,15 +235,8 @@ theorem memWkp_one_iff_exists_hasWeakFDerivOn
     let b := Module.finBasis ℝ E
     choose g hgLp hg using fun i =>
       hu.exists_hasWeakIteratedLineDerivOn (n := 1) le_rfl (fun _ => b i)
-    let c : Fin (Module.finrank ℝ E) → E →L[ℝ] ℝ :=
-      fun i => (b.coord i).toContinuousLinearMap
-    let D : E → E →L[ℝ] X := fun x => ∑ i, (c i).smulRight (g i x)
-    refine ⟨hu.memLp, D, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
-      (fun i => ?_), ?_⟩
-    · exact (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)
-    · exact memLp_finsetSum (f := fun i x => (c i).smulRight (g i x)) Finset.univ fun i _ =>
-        (hgLp i).continuousLinearMap_comp (𝕜 := ℝ) (F := E →L[ℝ] X)
-          (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E X (c i))
+    exact ⟨hu.memLp, _, b.hasWeakFDerivOn_sum_smulRight hzero.locallyIntegrableOn
+      (fun i => (hasWeakIteratedLineDerivOn_one_iff _).1 (hg i)), b.memLp_sum_smulRight hgLp⟩
   · rintro ⟨hu, D, hD, hDLp⟩
     exact hD.memWkp_one hu hDLp
 
@@ -874,6 +868,11 @@ theorem norm_sobolevGraphIteratedLineDerivL_apply_le (h : n ≤ k) (v : Fin n �
         gcongr
         exact (norm_sobolevGraph_highest_apply_le _).trans
           (norm_sobolevGraphToOrderL_apply_le h u)
+
+/-- The `Lᵖ` norm of the underlying function is at most the Sobolev graph norm. -/
+theorem norm_sobolevGraph_value_apply_le (u : (sobolevGraph μ Ω p X k).Carrier) :
+    ‖(sobolevGraph μ Ω p X k).value u‖ ≤ ‖u‖ := by
+  simpa using norm_sobolevGraphIteratedLineDerivL_apply_le (Nat.zero_le k) Fin.elim0 u
 
 /-- The highest field of the graph of order `n` is controlled by the weak iterated line derivatives
 of order `n` along all words in a basis `b`. -/

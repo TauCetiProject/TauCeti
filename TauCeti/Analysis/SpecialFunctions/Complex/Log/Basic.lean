@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Mathlib.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -25,13 +26,20 @@ Where `log` is continuous within a set, it maps punctured neighbourhoods to punc
 neighbourhoods. This supports identity theorems after lifting an accumulating set to logarithmic
 coordinates, including one-sided approaches to the branch cut.
 
+As `z → ∞`, the real part of `log z` tends to `+∞`, and `log` carries sectors to horizontal strips.
+So a limit in the logarithmic coordinate `ζ = log z` pulls back to one in `z`. Conversely, `exp`
+carries horizontal strips to sectors as `Re ζ → +∞`, so a limit in `z` pulls back to one in `ζ`.
+
 ## Main results
 
+* `Complex.continuousAt_log_iff`: the principal logarithm is continuous exactly on the slit plane.
 * `Complex.log_div_eq_sub_log_iff`: `log (x / y) = log x - log y` exactly when
   `arg x - arg y ∈ (-π, π]`.
 * `Complex.log_div_of_re_pos`: if `0 < x.re` and `0 < y.re`, then `log (x / y) = log x - log y`.
 * `Complex.log_sq`: `log (z ^ 2) = 2 * log z` for `-π/2 < arg z ≤ π/2`.
 * `Complex.log_div_ofReal`: `log (x / r) = log x - Real.log r` for `x ≠ 0` and `r > 0`.
+* `Complex.log_ofReal_mul_exp_mul_I`: `log (r e^{iθ}) = Real.log r + θ i` for `r > 0` and
+  `-π < θ ≤ π`.
 * `Complex.log_neg_eq_log_sub_pi_mul_I_iff`: `log (-z) = log z - π I` exactly when `z` lies in
   the open upper half-plane or on the negative real axis.
 * `Real.re_log_one_sub_exp_ofReal_mul_I` gives the real part of the logarithm of a chord from
@@ -44,14 +52,39 @@ coordinates, including one-sided approaches to the branch cut.
   eventually `Complex.log (p₀ * (1 + u x)) = Complex.log p₀ + Complex.log (1 + u x)`.
 * `Complex.tendsto_log_nhdsWithin_inter_compl`: continuity within a set gives convergence of
   `log` from punctured neighbourhoods to punctured neighbourhoods.
+* `Complex.tendsto_log_cobounded`: `Re (log z) → +∞` as `z → ∞`.
+* `Complex.tendsto_log_cobounded_sector`: as `z → ∞` in the sector `|arg z + θ| ≤ β`, `log z` stays
+  in the strip `|Im ζ + θ| ≤ β` and `Re (log z) → +∞`.
+* `Complex.tendsto_exp_add_mul_I_cobounded_sector`: as `Re ζ → +∞` in the strip
+  `|Im ζ + θ| ≤ β`, `exp (ζ + iθ)` tends to infinity in the sector `|arg z| ≤ β`.
 -/
 
 public section
 
-open Filter Topology
+open Bornology Filter Topology
 open scoped Real
 
 namespace Complex
+
+/-- The principal logarithm is continuous exactly off the nonpositive real axis. -/
+theorem continuousAt_log_iff {z : ℂ} : ContinuousAt log z ↔ z ∈ slitPlane := by
+  refine ⟨fun h ↦ mem_slitPlane_iff_arg.mpr ⟨?_, ?_⟩, continuousAt_clog⟩
+  · intro hπ
+    obtain ⟨hre, him⟩ := arg_eq_pi_iff.mp hπ
+    have : NeBot (𝓝[{w : ℂ | w.im < 0}] z) := by
+      rw [← mem_closure_iff_nhdsWithin_neBot, closure_setOfPred_im_lt]
+      exact him.le
+    have ha : ContinuousAt arg z :=
+      (continuous_im.continuousAt.comp h).congr (Eventually.of_forall log_im)
+    have he := tendsto_nhds_unique ha.continuousWithinAt.tendsto
+      (tendsto_arg_nhdsWithin_im_neg_of_re_neg_of_im_zero hre him)
+    linarith [Real.pi_pos]
+  · rintro rfl
+    have hr : ContinuousAt Real.log 0 :=
+      (continuous_re.continuousAt.comp
+        (h.comp_of_eq continuous_ofReal.continuousAt ofReal_zero)).congr
+          (Eventually.of_forall log_ofReal_re)
+    exact Real.continuousAt_log_iff.mp hr rfl
 
 /-- The principal logarithm of a quotient is the difference of the principal logarithms exactly
 when the difference of the arguments lies in `(-π, π]`. -/
@@ -81,6 +114,11 @@ theorem log_neg_eq_log_sub_pi_mul_I_iff {z : ℂ} :
 theorem log_ofReal_mul_neg_I {r : ℝ} (hr : 0 < r) :
     log ((r : ℂ) * (-I)) = Real.log r - π / 2 * I := by
   rw [log_ofReal_mul hr (neg_ne_zero.mpr I_ne_zero), log_neg_I, neg_mul, sub_eq_add_neg]
+
+/-- The point `r e^{iθ}` with `r > 0` and `-π < θ ≤ π` has principal logarithm `log r + θ i`. -/
+theorem log_ofReal_mul_exp_mul_I {r θ : ℝ} (hr : 0 < r) (hθ : θ ∈ Set.Ioc (-π) π) :
+    log (r * exp (θ * I)) = Real.log r + θ * I := by
+  rw [log_ofReal_mul hr (exp_ne_zero _), log_exp (by simpa using hθ.1) (by simpa using hθ.2)]
 
 /-- The principal logarithm of a square is twice the principal logarithm for `-π/2 < arg z ≤ π/2`,
 the arguments for which `2 arg z` stays in `(-π, π]`. At `z = 0` both sides are `0`. -/
@@ -151,6 +189,33 @@ theorem tendsto_log_nhdsWithin_inter_compl {z₀ : ℂ} {S : Set ℂ}
     · exact eventually_nhdsWithin_of_eventually_nhds (eventually_ne_nhds hw.symm)
   filter_upwards [hne 0, hne (exp (log z₀))] with z hz0 hz
   exact mem_compl_singleton_iff.2 fun hlog => hz (by rw [← hlog, exp_log hz0])
+
+/-- The real part of `log z` tends to `+∞` as `z → ∞`. -/
+theorem tendsto_log_cobounded : Tendsto log (cobounded ℂ) (comap re atTop) := by
+  rw [← comap_exp_cobounded, tendsto_comap_iff]
+  exact tendsto_id.congr' ((eventually_ne_cobounded 0).mono fun z hz => (exp_log hz).symm)
+
+/-- The logarithm carries the sector `|arg z + θ| ≤ β` at infinity to the strip
+`|Im ζ + θ| ≤ β` as `Re ζ → ∞`. -/
+theorem tendsto_log_cobounded_sector (θ β : ℝ) :
+    Tendsto log (cobounded ℂ ⊓ 𝓟 {z | |arg z + θ| ≤ β})
+      (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β}) := by
+  refine tendsto_log_cobounded.inf (tendsto_principal_principal.2 fun z hz => ?_)
+  rwa [Set.mem_ofPred_eq, log_im]
+
+/-- The map `ζ ↦ exp (ζ + iθ)` carries the strip `|Im ζ + θ| ≤ β` as `Re ζ → ∞` to the sector
+`|arg z| ≤ β` at infinity. For `β ≥ π` the sector is the whole plane. -/
+theorem tendsto_exp_add_mul_I_cobounded_sector (θ β : ℝ) :
+    Tendsto (fun ζ : ℂ => exp (ζ + θ * I)) (comap re atTop ⊓ 𝓟 {ζ | |ζ.im + θ| ≤ β})
+      (cobounded ℂ ⊓ 𝓟 {z | |arg z| ≤ β}) := by
+  refine Tendsto.inf (tendsto_exp_comap_re_atTop.comp (tendsto_comap_iff.2 ?_))
+    (tendsto_principal_principal.2 fun ζ (hζ : |ζ.im + θ| ≤ β) => ?_)
+  · simpa [Function.comp_def] using tendsto_comap (f := re) (x := atTop)
+  · rcases lt_or_ge β π with hβ | hβ
+    · have him : (ζ + θ * I).im = ζ.im + θ := by simp
+      have := abs_le.1 hζ
+      rwa [Set.mem_ofPred_eq, ← log_im, log_exp (by linarith) (by linarith), him]
+    · exact (abs_arg_le_pi _).trans hβ
 
 end Complex
 

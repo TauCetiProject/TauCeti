@@ -66,6 +66,8 @@ Hecke eigenforms on unitary groups are read at split places.
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_integralAdelicUnitaryGroup_iff`:
   `ι_w(g) ∈ K₀` exactly when `g ∈ GL_n(𝒪_w)`.
+* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_scalar_mem_integralAdelicUnitaryGroup`:
+  `ι_w(u) ∈ K₀` for a unit scalar `u`.
 * `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_self`,
   `TauCeti.integralAdelicUnitaryGroup.integralProj_ofSplitPlace_of_ne`: the integral embedding
   recovers its input at `w` and has component `1` away from `w` and `conj w`.
@@ -289,6 +291,17 @@ theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicComple
     (by rw [Set.iUnion_const]; exact ofSplitPlace_mem_supportedOn hw g), forall_const,
     proj_ofSplitPlace_self]
 
+/-- A unit scalar at a split place `w` gives a point of `K₀`. -/
+theorem ofSplitPlace_scalar_mem_integralAdelicUnitaryGroup {u : (w.adicCompletion E)ˣ}
+    (hu : Valued.v (u : w.adicCompletion E) = 1) :
+    ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι u) ∈ integralAdelicUnitaryGroup E ι := by
+  have hu' : IsUnit (⟨u, (mem_adicCompletionIntegers _ _ _).2 hu.le⟩ :
+      w.adicCompletionIntegers E) :=
+    adicCompletionIntegers.isUnit_iff_valued_eq_one.2 hu
+  exact (ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2
+    ⟨GeneralLinearGroup.scalar ι hu'.unit,
+      (GeneralLinearGroup.map_scalar _ _).trans (congrArg _ (Units.ext rfl))⟩
+
 /-- The conjugate-place embedding recovers `ι_w(g)` from its component at `conj w`. -/
 theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
     ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)
@@ -343,9 +356,7 @@ theorem cut_pair_eq_ofSplitPlace {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPl
 component `ofSplitPlace E ι w hw (proj E ι w g)` and its cut off `{w, w.conjPlace}`. -/
 theorem ofSplitPlace_proj_mul_cut_compl {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
     (g : finiteAdelicUnitaryGroup E ι) :
-    ofSplitPlace E ι w hw (proj E ι w g) *
-        cut E ι ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E)))ᶜ
-          (preimage_conjPlace_compl_pair w) g = g := by
+    ofSplitPlace E ι w hw (proj E ι w g) * cutComplPair E ι w g = g := by
   rw [← cut_pair_eq_ofSplitPlace hw g]
   exact cut_mul_cut_compl (preimage_conjPlace_pair w) g
 

@@ -10,9 +10,8 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.Algebra.Group.PowerClassGroup.QuotSMulTop
 public import TauCeti.NumberTheory.NumberField.Units.PowerClassAction
 import TauCeti.Algebra.Group.Coprime
-import TauCeti.Algebra.Module.ZMod.TensorProduct
 import TauCeti.NumberTheory.NumberField.CMField.Basic
-import TauCeti.NumberTheory.NumberField.Units.Torsion
+import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
@@ -386,13 +385,8 @@ theorem finrank_ker_id_add_unitPowerClassAction_complexConj_of_exists_isPrimitiv
   have hμt : μ ∈ torsion K := by rw [← hμ]; exact Subgroup.mem_zpowers μ
   set v₀ : k₀ ⊗[ℤ] QuotSMulTop (p : ℤ) (Additive (𝓞 K)ˣ) :=
     (1 : k₀) ⊗ₜ[ℤ] Submodule.Quotient.mk (Additive.ofMul μ) with hv₀
-  -- `v₀ ≠ 0`: otherwise `μ`, and with it all of `torsion K`, would consist of `p`-th powers.
-  have hv₀ne : v₀ ≠ 0 := TauCeti.one_tmul_ne_zero_of_nsmul_eq_zero
-    (fun y ↦ by
-      rw [← natCast_zsmul]
-      exact Module.mem_annihilator.1 (QuotSMulTop.mem_annihilator (Additive (𝓞 K)ˣ) (p : ℤ)) y)
-    fun h0 ↦ (torsion_le_range_powMonoidHom_iff hp).1
-      (hμ ▸ Subgroup.zpowers_le.2 ((TauCeti.quotSMulTop_mk_eq_zero_iff p μ).1 h0)) hroot
+  obtain ⟨ζ, hζ⟩ := hroot
+  have hv₀ne : v₀ ≠ 0 := one_tmul_mk_ne_zero_of_zpowers_eq_torsion hζ hμ
   have hker_eq : LinearMap.ker
       (LinearMap.id + unitPowerClassAction k₀ K p (complexConj K).toRingEquiv) =
       Submodule.span k₀ {v₀} := by

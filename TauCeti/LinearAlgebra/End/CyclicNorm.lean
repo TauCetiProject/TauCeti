@@ -43,6 +43,14 @@ theorem one_sub_apply_sum_pow_apply (n : ℕ) (x : M) :
   simpa only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.sub_apply, one_apply_eq_self] using
     LinearMap.congr_fun (mul_neg_geom_sum f n) x
 
+/-- The difference `1 - f` maps the sum of the partial norms `x + f x + ⋯ + f ^ (i - 1) x` for
+`i < n` to `n • x - (x + f x + ⋯ + f ^ (n - 1) x)`. -/
+theorem one_sub_apply_sum_sum_pow_apply (n : ℕ) (x : M) :
+    (1 - f) (∑ i ∈ Finset.range n, ∑ j ∈ Finset.range i, (f ^ j) x) =
+      n • x - ∑ i ∈ Finset.range n, (f ^ i) x := by
+  simp only [map_sum (1 - f) (fun i ↦ ∑ j ∈ Finset.range i, (f ^ j) x), one_sub_apply_sum_pow_apply,
+    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range]
+
 /-- If `f ^ n = 1`, then the cyclic norm vanishes on the image of `1 - f`. -/
 theorem sum_pow_apply_one_sub_apply_of_pow_eq_one (hf : f ^ n = 1) (x : M) :
     ∑ i ∈ Finset.range n, (f ^ i) ((1 - f) x) = 0 := by

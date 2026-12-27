@@ -15,7 +15,10 @@ along `g` is a monomorphism (for instance an isomorphism), then the part of `Y �
 lies in the diagonal of `f`: the base change of `Y ×_X Y ⟶ X` along `g` factors through
 `pullback.diagonal f` (`CategoryTheory.Limits.pullback.fst_eq_comp_diagonal_of_mono_snd`).
 
-`CategoryTheory.Limits.isPullback_diagonal_baseChange` identifies the base change of a diagonal.
+`CategoryTheory.IsPullback.diagonal` identifies the base change of a diagonal along an arbitrary
+cartesian square, and `CategoryTheory.IsPullback.diagonal_lift` exhibits `U ×_X V ⟶ U ×_Y V` as a
+base change of the diagonal of `X ⟶ Y`.
+`CategoryTheory.Limits.isPullback_diagonal_baseChange` is the first for the chosen fibre products.
 It yields `Scheme.Pullback.mem_range_diagonal_baseChange_iff` for distinct fibre powers.
 
 A fibre product `X₁ ×_Y X₂` of `f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` is the base change of the absolute
@@ -26,9 +29,15 @@ statement applies to the image of a product under a functor preserving it.
 
 public section
 
-namespace CategoryTheory.Limits
+namespace CategoryTheory
 
-variable {C : Type*} [Category* C] {X Y Z : C}
+open Limits
+
+variable {C : Type*} [Category* C]
+
+namespace Limits
+
+variable {X Y Z : C}
 
 /-- If the base change of `f` along `g` is a monomorphism, then the base change of
 `Y ×_X Y ⟶ X` along `g` factors through the diagonal of `f`. -/
@@ -50,37 +59,56 @@ theorem pullback.fst_eq_comp_diagonal_of_mono_snd (f : Y ⟶ X) (g : Z ⟶ X) [H
     simpa using congrArg (· ≫ pullback.fst f g) hl
   apply pullback.hom_ext <;> simp [key]
 
+end Limits
+
+variable {R S U V E X Y Z : C}
+
+/-- If `E ⟶ Z` is the base change of `f : X ⟶ Y` along `g : Z ⟶ Y`, then its diagonal is the base
+change of the diagonal of `f` along `E ×_Z E ⟶ X ×_Y X`. -/
+theorem IsPullback.diagonal {fst : E ⟶ X} {snd : E ⟶ Z} {f : X ⟶ Y} {g : Z ⟶ Y}
+    [HasPullback f f] [HasPullback snd snd] (sq : IsPullback fst snd f g) :
+    IsPullback fst (pullback.diagonal snd) (pullback.diagonal f)
+      (pullback.map snd snd f f fst fst g sq.w.symm sq.w.symm) := by
+  refine ⟨⟨by ext <;> simp⟩, ⟨PullbackCone.IsLimit.mk _ (fun c ↦ c.snd ≫ pullback.fst _ _)
+    (fun c ↦ ?_) (fun c ↦ ?_) (fun c m _ hm ↦ by simp [← hm])⟩⟩
+  · simpa using (c.condition =≫ pullback.fst f f).symm
+  · have h₁ := c.condition =≫ pullback.fst f f
+    have h₂ := c.condition =≫ pullback.snd f f
+    simp only [Category.assoc, pullback.diagonal_fst, pullback.diagonal_snd, Category.comp_id,
+      pullback.map, pullback.lift_fst, pullback.lift_snd] at h₁ h₂
+    have h : c.snd ≫ pullback.fst snd snd = c.snd ≫ pullback.snd snd snd :=
+      sq.hom_ext (by simp [← h₁, ← h₂]) (by simp [pullback.condition])
+    ext <;> simp [h]
+
+/-- For `a : U ⟶ X`, `b : V ⟶ X` and `f : X ⟶ Y`, the morphism `k : U ×_X V ⟶ U ×_Y V` is the base
+change of the diagonal of `f` along `U ×_Y V ⟶ X ×_Y X`. This is
+`CategoryTheory.Limits.pullback_map_diagonal_isPullback` for arbitrary fibre products `R` and `S` in
+place of the chosen ones. -/
+theorem IsPullback.diagonal_lift {a : U ⟶ X} {b : V ⟶ X} {f : X ⟶ Y} [HasPullback f f]
+    {p : R ⟶ U} {q : R ⟶ V} {p' : S ⟶ U} {q' : S ⟶ V} {k : R ⟶ S} (h : IsPullback p q a b)
+    (h' : IsPullback p' q' (a ≫ f) (b ≫ f)) (hp : k ≫ p' = p) (hq : k ≫ q' = q) :
+    IsPullback (p ≫ a) k (pullback.diagonal f)
+      (pullback.lift (p' ≫ a) (q' ≫ b) (by simpa using h'.w)) := by
+  have key (c : PullbackCone (pullback.diagonal f)
+      (pullback.lift (p' ≫ a) (q' ≫ b) (by simpa using h'.w))) :
+      c.fst = c.snd ≫ p' ≫ a ∧ c.fst = c.snd ≫ q' ≫ b :=
+    ⟨by simpa using c.condition =≫ pullback.fst f f,
+      by simpa using c.condition =≫ pullback.snd f f⟩
+  refine ⟨⟨by ext <;> simp [reassoc_of% hp, reassoc_of% hq, h.w]⟩,
+    ⟨PullbackCone.IsLimit.mk _ (fun c ↦ h.lift (c.snd ≫ p') (c.snd ≫ q') ?_)
+    (fun c ↦ ?_) (fun c ↦ ?_) (fun c m _ hm ↦ ?_)⟩⟩
+  · simpa using (key c).1.symm.trans (key c).2
+  · simpa using (key c).1.symm
+  · apply h'.hom_ext <;> simp [hp, hq]
+  · apply h.hom_ext <;> simp [← hm, hp, hq]
+
 /-- The diagonal of a pullback is the pullback of the diagonal. -/
-theorem isPullback_diagonal_baseChange {C : Type*} [Category* C]
+theorem Limits.isPullback_diagonal_baseChange {C : Type*} [Category* C]
     [HasPullbacks C] {Y X X' : C} (f : Y ⟶ X) (g : X' ⟶ X) :
     IsPullback (pullback.diagonal (pullback.snd f g)) (pullback.fst f g)
       (pullback.map (pullback.snd f g) (pullback.snd f g) f f (pullback.fst f g) (pullback.fst f g)
-        g pullback.condition.symm pullback.condition.symm) (pullback.diagonal f) := by
-  refine IsPullback.of_isLimit' ⟨by apply pullback.hom_ext <;> simp⟩ ?_
-  refine PullbackCone.IsLimit.mk _ (fun s ↦ s.fst ≫ pullback.fst _ _) ?_ ?_ ?_
-  · intro s; apply pullback.hom_ext
-    · simp
-    · simp only [Category.assoc, pullback.diagonal_snd, Category.comp_id]
-      apply pullback.hom_ext
-      · have h1 := congrArg (· ≫ pullback.fst f f) s.condition
-        have h2 := congrArg (· ≫ pullback.snd f f) s.condition
-        simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd,
-          pullback.diagonal_fst, pullback.diagonal_snd, Category.comp_id] at h1 h2
-        simpa only [Category.assoc] using h1.trans h2.symm
-      · simpa only [Category.assoc] using congrArg (s.fst ≫ ·)
-          (pullback.condition (f := pullback.snd f g) (g := pullback.snd f g))
-  · intro s; simpa only [Category.assoc, pullback.lift_fst, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst f f) s.condition
-  · intro s m hm _; simpa only [Category.assoc, pullback.diagonal_fst, Category.comp_id]
-      using congrArg (· ≫ pullback.fst _ _) hm
-
-end CategoryTheory.Limits
-
-namespace CategoryTheory
-
-open Limits
-
-variable {C : Type*} [Category* C]
+        g pullback.condition.symm pullback.condition.symm) (pullback.diagonal f) :=
+  (IsPullback.of_hasPullback f g).diagonal.flip
 
 /-- **A fibre product is a base change of the diagonal.** Let `R` be a fibre product of
 `f : X₁ ⟶ Y` and `g : X₂ ⟶ Y` with projections `p₁` and `p₂`, and let `P` be a product `X₁ × X₂`

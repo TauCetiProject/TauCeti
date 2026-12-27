@@ -18,7 +18,10 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.Tactic.Ring
+import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.RingTheory.Localization.Away.Units
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Integer and natural-number units in localizations at submonoids of `ℤ`
@@ -34,7 +37,8 @@ image of `A` with the localization of `A` at the nonzero integers.
 
 For a natural number `Δ`, the localization away from `Δ` is `ℤ[1/Δ]`, in which `Δ` is a unit. For
 `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are the prime factors of `Δ`. For a nonzero integer `Δ`,
-the ring `ℤ[1/Δ]` has characteristic zero.
+the ring `ℤ[1/Δ]` has characteristic zero. More generally every nontrivial localization of `ℤ` has
+characteristic zero, and its units satisfy Fermat's little theorem modulo every prime number.
 
 ## Main results
 
@@ -55,6 +59,10 @@ the ring `ℤ[1/Δ]` has characteristic zero.
 * `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
   the prime factors of `Δ`.
 * `TauCeti.charZero_localizationAway`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
+* `TauCeti.charZero_of_isLocalization_int`: a nontrivial localization of `ℤ` has characteristic
+  zero.
+* `TauCeti.natCast_dvd_units_pow_sub_one_of_isLocalization_int`: Fermat's little theorem for the
+  units of a localization of `ℤ`.
 -/
 
 public section
@@ -171,5 +179,42 @@ theorem charZero_localizationAway {Δ : ℤ} (hΔ : Δ ≠ 0) (S : Type*) [CommR
     [Algebra ℤ S] [IsLocalization.Away Δ S] : CharZero S :=
   charZero_of_injective_algebraMap
     (IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ))
+
+section IsLocalization
+
+variable (A : Type*) [CommRing A] (M : Submonoid ℤ) [IsLocalization M A]
+include M
+
+/-- A nontrivial localization of `ℤ` has characteristic zero. -/
+theorem charZero_of_isLocalization_int [Nontrivial A] : CharZero A :=
+  charZero_of_injective_algebraMap (_root_.IsLocalization.injective A
+    (IsLocalization.le_nonZeroDivisors_of_nontrivial M A))
+
+variable {A}
+
+/-- **Fermat's little theorem in a localization of `ℤ`**: `u ^ (q - 1) ≡ 1` modulo a prime `q`, for
+every unit `u`. -/
+theorem natCast_dvd_units_pow_sub_one_of_isLocalization_int {q : ℕ} (hq : q.Prime)
+    (u : Aˣ) : (q : A) ∣ (u : A) ^ (q - 1) - 1 := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  have := charZero_of_isLocalization_int A M
+  set I : Ideal A := Ideal.span {(q : A)} with hI
+  have hI₀ : I ≠ ⊥ := by simpa [hI, Ideal.span_singleton_eq_bot] using hq.ne_zero
+  rw [← Ideal.mem_span_singleton, ← hI, ← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_pow, map_one,
+    sub_eq_zero]
+  have hqI : (q : A ⧸ I) = 0 := by
+    simpa [hI] using Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self (q : A))
+  obtain ⟨w, hw⟩ := Ring.HasFiniteQuotients.surjective_algebraMap_quotient_of_isLocalization A M hI₀
+    (Ideal.Quotient.mk I u)
+  -- the class of `u` is that of an integer `w`, and `w ^ q ≡ w` modulo `q`
+  obtain ⟨c, hc⟩ := Int.prime_dvd_pow_self_sub hq w
+  have hpow : Ideal.Quotient.mk I u ^ q = Ideal.Quotient.mk I u := by
+    rw [← hw, ← map_pow, ← sub_eq_zero, ← map_sub, hc]
+    simp [hqI]
+  refine (u.isUnit.map (Ideal.Quotient.mk I)).mul_right_cancel ?_
+  rw [← pow_succ, Nat.sub_add_cancel hq.one_le, hpow, one_mul]
+
+end IsLocalization
 
 end TauCeti

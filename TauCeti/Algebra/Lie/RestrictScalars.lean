@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Module.LinearMap.Rat
 public import Mathlib.Algebra.Lie.Quotient
 public import Mathlib.Algebra.Module.Submodule.RestrictScalars
+public import TauCeti.Algebra.Lie.Hom
 
 /-!
 # Restriction of scalars for Lie ideals and quotients
@@ -19,8 +20,10 @@ Lie algebra structure. Lie subalgebras inherit this structure, and Lie
 submodules restrict scalars on the same carrier. In particular, an ideal of
 an `S`-Lie algebra remains an ideal for a compatible `R`-Lie algebra structure.
 The quotient by the restricted ideal is canonically isomorphic to the scalar
-restriction of the original quotient. Lie homomorphisms also restrict scalars,
-and the quotient comparison commutes with the canonical quotient maps.
+restriction of the original quotient. Lie homomorphisms and equivalences also restrict
+scalars, and the quotient comparison commutes with the canonical quotient maps.
+`LieEquiv.restrictScalarsHom` is the restriction of scalars of Lie automorphisms, as a group
+homomorphism.
 `RestrictScalars.lieHom` transports a Lie homomorphism to the `RestrictScalars` types
 with their Lie algebra structures from `Mathlib.Algebra.Lie.BaseChange`.
 The restricted carrier inherits Lie ring nilpotence, and `RestrictScalars.ratLieEquiv`
@@ -166,6 +169,77 @@ theorem restrictScalars_comp (g : L' →ₗ⁅S⁆ L'') (f : L →ₗ⁅S⁆ L')
   rfl
 
 end LieHom
+
+namespace LieEquiv
+
+variable {R S L L' L'' : Type*} [CommRing R] [CommRing S]
+  [LieRing L] [LieAlgebra S L] [LieAlgebra R L] [SMul R S] [IsScalarTower R S L]
+  [LieRing L'] [LieAlgebra S L'] [LieAlgebra R L'] [IsScalarTower R S L']
+  [LieRing L''] [LieAlgebra S L''] [LieAlgebra R L''] [IsScalarTower R S L'']
+
+/-- Restrict the scalars of a Lie equivalence along compatible scalar actions. -/
+def restrictScalars (e : L ≃ₗ⁅S⁆ L') (R : Type*) [CommRing R]
+    [LieAlgebra R L] [LieAlgebra R L'] [SMul R S]
+    [IsScalarTower R S L] [IsScalarTower R S L'] : L ≃ₗ⁅R⁆ L' where
+  toLieHom := e.toLieHom.restrictScalars R
+  invFun := e.symm
+  left_inv := e.symm_apply_apply
+  right_inv := e.apply_symm_apply
+
+/-- Scalar restriction leaves the values of a Lie equivalence unchanged. -/
+@[simp]
+theorem restrictScalars_apply (e : L ≃ₗ⁅S⁆ L') (x : L) :
+    e.restrictScalars R x = e x := (rfl)
+
+/-- The underlying homomorphism of a restricted Lie equivalence is the restricted homomorphism. -/
+@[simp]
+theorem toLieHom_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).toLieHom = e.toLieHom.restrictScalars R := (rfl)
+
+/-- The underlying linear equivalence is Mathlib's restriction of scalars. -/
+@[simp]
+theorem toLinearEquiv_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).toLinearEquiv = e.toLinearEquiv.restrictScalars R := (rfl)
+
+/-- Scalar restriction commutes with inverting a Lie equivalence. -/
+@[simp]
+theorem symm_restrictScalars (e : L ≃ₗ⁅S⁆ L') :
+    (e.restrictScalars R).symm = e.symm.restrictScalars R := (rfl)
+
+/-- Restricting scalars to the original ring fixes a Lie equivalence. -/
+@[simp]
+theorem restrictScalars_self (e : L ≃ₗ⁅S⁆ L') : e.restrictScalars S = e := by
+  ext x
+  rw [restrictScalars_apply]
+
+/-- Scalar restriction preserves the identity equivalence. -/
+@[simp]
+theorem restrictScalars_refl :
+    (refl : L ≃ₗ⁅S⁆ L).restrictScalars R = refl := by
+  ext x
+  rw [restrictScalars_apply, refl_apply, refl_apply]
+
+/-- Scalar restriction preserves composition of Lie equivalences. -/
+@[simp]
+theorem restrictScalars_trans (e : L ≃ₗ⁅S⁆ L') (e' : L' ≃ₗ⁅S⁆ L'') :
+    (e.trans e').restrictScalars R = (e.restrictScalars R).trans (e'.restrictScalars R) := by
+  ext x
+  simp only [restrictScalars_apply, trans_apply]
+
+variable (R S L) in
+/-- Restriction of scalars of Lie automorphisms along compatible scalar actions, as a group
+homomorphism. -/
+def restrictScalarsHom : (L ≃ₗ⁅S⁆ L) →* (L ≃ₗ⁅R⁆ L) where
+  toFun e := e.restrictScalars R
+  map_one' := by rw [one_eq_refl, restrictScalars_refl, one_eq_refl]
+  map_mul' e e' := by rw [mul_eq_trans, restrictScalars_trans, mul_eq_trans]
+
+/-- The restriction of scalars of a Lie automorphism is that of the underlying equivalence. -/
+@[simp]
+theorem restrictScalarsHom_apply (e : L ≃ₗ⁅S⁆ L) :
+    restrictScalarsHom R S L e = e.restrictScalars R := (rfl)
+
+end LieEquiv
 
 namespace RestrictScalars
 

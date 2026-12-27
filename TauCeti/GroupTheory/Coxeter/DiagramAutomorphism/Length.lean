@@ -51,16 +51,14 @@ diagram automorphism `e` exactly when `i` is a right descent of `w`. -/
 @[simp]
 theorem isRightDescent_diagramAut_iff :
     cs.IsRightDescent (cs.diagramAut e he w) (e i) ↔ cs.IsRightDescent w i := by
-  rw [IsRightDescent, IsRightDescent, ← cs.diagramAut_simple e he, ← map_mul, length_diagramAut,
-    length_diagramAut]
+  rw [diagramAut_apply, isRightDescent_parabolicHom_iff]
 
 /-- The index `e i` is a left descent of the image of `w` under the automorphism induced by a
 diagram automorphism `e` exactly when `i` is a left descent of `w`. -/
 @[simp]
 theorem isLeftDescent_diagramAut_iff :
     cs.IsLeftDescent (cs.diagramAut e he w) (e i) ↔ cs.IsLeftDescent w i := by
-  rw [IsLeftDescent, IsLeftDescent, ← cs.diagramAut_simple e he, ← map_mul, length_diagramAut,
-    length_diagramAut]
+  rw [diagramAut_apply, isLeftDescent_parabolicHom_iff]
 
 /-- **The automorphism induced by a diagram automorphism `e` carries the standard parabolic
 subgroup of `J` onto the standard parabolic subgroup of `e '' J`.** -/

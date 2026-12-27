@@ -305,6 +305,15 @@ theorem HasTangentialFDerivAt.tangentialFDeriv_eq (h : HasTangentialFDerivAt k E
   have hex : ∃ L', HasTangentialFDerivAt k E g L' x := ⟨L, h⟩
   simp only [tangentialFDeriv, hex, ↓reduceDIte]; exact hex.choose_spec.unique h
 
+/-- On vectors of a unique approximate tangent plane, the tangential derivative of a map that is
+differentiable within `E` is its derivative. -/
+theorem _root_.HasFDerivWithinAt.tangentialFDeriv_apply_of_mem (hg : HasFDerivWithinAt g L E x)
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k E x P) {v : V}
+    (hv : v ∈ approximateTangentPlane k E x) : tangentialFDeriv k E g x v = L v := by
+  rw [(HasTangentialFDerivAt.of_hasFDerivWithinAt hu hg).tangentialFDeriv_eq,
+    ContinuousLinearMap.comp_apply, approximateTangentProjection_eq,
+    Submodule.starProjection_eq_self_iff.2 hv]
+
 /-- Specification of `tangentialFDeriv k E g x` when `g` is tangentially differentiable at `x`. -/
 theorem hasTangentialFDerivAt_tangentialFDeriv
     (h : ∃ L : V →L[ℝ] W, HasTangentialFDerivAt k E g L x) :

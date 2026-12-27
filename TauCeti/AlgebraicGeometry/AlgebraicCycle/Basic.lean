@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AlgebraicCycle.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
+public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -43,6 +44,8 @@ This file records basic support and coefficient lemmas for Mathlib's pushforward
   `AlgebraicCycle.support_map_height_of_isClosedImmersion`,
   `AlgebraicCycle.map_height_comp_of_isClosedImmersion`, the last for a closed immersion followed
   by any quasi-compact morphism).
+* `AlgebraicCycle.map_height_single_genericPoint_vanishingIdeal_closure_singleton`: the point cycle
+  `r [v]` is the pushforward of `r` times the fundamental cycle of the reduced closure of `v`.
 -/
 
 public section
@@ -266,7 +269,32 @@ lemma map_height_injective_of_isClosedImmersion :
   ext y
   rw [← map_height_apply_of_isClosedImmersion i c y, h, map_height_apply_of_isClosedImmersion]
 
+/-- Along a closed immersion, the pushforward with height weights of the point cycle `r [y]` is
+`r [i y]`. -/
+@[simp]
+lemma map_height_single_of_isClosedImmersion [DecidableEq W] [DecidableEq X] (y : W) (r : R) :
+    map i height height (Function.locallyFinsuppWithin.single y r) =
+      Function.locallyFinsuppWithin.single (i y) r := by
+  ext x
+  by_cases hx : x ∈ Set.range i
+  · obtain ⟨z, rfl⟩ := hx
+    simp [map_height_apply_of_isClosedImmersion, Function.locallyFinsuppWithin.single_apply,
+      i.isClosedEmbedding.injective.eq_iff]
+  · rw [map_apply_eq_zero_of_notMem_range i _ _ _ hx, Function.locallyFinsuppWithin.single_apply,
+      ite_eq_right fun h ↦ hx ⟨y, h.symm⟩]
+
 end
+
+open Scheme.IdealSheafData in
+/-- The point cycle `r [v]` is the pushforward of the point cycle of the generic point of the
+reduced closure of `v`. -/
+lemma map_height_single_genericPoint_vanishingIdeal_closure_singleton [DecidableEq X] (v : X)
+    [DecidableEq (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subscheme] (r : R) :
+    map (vanishingIdeal ⟨closure {v}, isClosed_closure⟩).subschemeι height height
+        (Function.locallyFinsuppWithin.single (genericPoint _) r) =
+      Function.locallyFinsuppWithin.single v r := by
+  rw [map_height_single_of_isClosedImmersion,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton]
 
 /-- The pushforward with height weights along a closed immersion followed by a quasi-compact
 morphism is the composite of the pushforwards: the closed immersion preserves heights and has

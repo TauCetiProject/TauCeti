@@ -271,6 +271,8 @@ end TauCeti
 
 * `IsMulTorsion.exists_prime_orderOf_mem`: a nontrivial subgroup of a torsion group contains an
   element of prime order.
+* `IsMulTorsion.subsingleton_of_forall_primaryComponent_eq_bot`: a torsion commutative group with
+  trivial `p`-primary component for every prime `p` is trivial.
 * `MonoidHom.injective_domRestrict_of_isMulTorsion`: a homomorphism with torsion-free kernel is
   injective on every torsion subgroup, in particular on every finite subgroup.
 -/
@@ -282,12 +284,29 @@ variable {G : Type*} [Group G]
 /-- **Elements of prime order in a nontrivial subgroup.** A nontrivial subgroup of a torsion group
 contains an element of prime order: if `g ≠ 1` has order `n` and the prime `p` divides `n`, then
 `g ^ (n / p)` has order `p`. For a finite group this is a weak form of Cauchy's theorem. -/
+@[to_additive /-- **Elements of prime order in a nontrivial additive subgroup.** A nontrivial
+additive subgroup of a torsion additive group contains an element of prime order. -/]
 theorem IsMulTorsion.exists_prime_orderOf_mem (hG : IsMulTorsion G) {H : Subgroup G}
     (hH : H ≠ ⊥) : ∃ g ∈ H, (orderOf g).Prime := by
   obtain ⟨g, hgH, hg⟩ := H.bot_or_exists_ne_one.resolve_left hH
   obtain ⟨p, hp, hpg⟩ := Nat.exists_prime_and_dvd (orderOf_eq_one_iff.not.mpr hg)
   refine ⟨g ^ (orderOf g / p), H.pow_mem hgH _, ?_⟩
   rwa [orderOf_pow_orderOf_div (hG g).orderOf_pos.ne' hpg]
+
+/-- **Primary components detect a torsion group.** A torsion commutative group is trivial if its
+`p`-primary component is trivial for every prime `p`. -/
+@[to_additive /-- **Primary components detect a torsion group.** A torsion additive commutative
+group is trivial if its `p`-primary component is trivial for every prime `p`. -/]
+theorem IsMulTorsion.subsingleton_of_forall_primaryComponent_eq_bot {A : Type*} [CommGroup A]
+    (hA : IsMulTorsion A) (h : ∀ p : ℕ, p.Prime → CommGroup.primaryComponent A p = ⊥) :
+    Subsingleton A := by
+  by_contra hne
+  have := not_subsingleton_iff_nontrivial.1 hne
+  obtain ⟨g, -, hg⟩ := hA.exists_prime_orderOf_mem (H := ⊤) top_ne_bot
+  have hmem : g ∈ CommGroup.primaryComponent A (orderOf g) :=
+    CommGroup.mem_primaryComponent.2 ⟨1, by rw [pow_one, pow_orderOf_eq_one]⟩
+  rw [h _ hg, Subgroup.mem_bot] at hmem
+  exact hg.ne_one (orderOf_eq_one_iff.2 hmem)
 
 /-- **Injectivity on torsion subgroups.** A group homomorphism whose kernel is torsion-free is
 injective on every torsion subgroup: two elements with the same image differ by an element of the

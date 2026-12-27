@@ -8,12 +8,15 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Sinc
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import Mathlib.Analysis.Convolution
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Hat
+import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.Analysis.SpecialFunctions.Integrals.SincSq
 import TauCeti.Analysis.SpecialFunctions.Integrals.Trigonometric.Fejer
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The normalised squared-sinc kernel
@@ -48,8 +51,11 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `squaredSinc_nonneg`, `squaredSinc_le`, `abs_squaredSinc_le`, `continuous_squaredSinc`,
   `integrable_squaredSinc`: positivity, the bounds `K_λ ≤ λ / π` and `|K_λ| ≤ |λ| / π`,
   continuity and integrability.
+* `integrable_squaredSinc_sub_prod`: joint integrability of the translates `K_λ(w - v)` in
+  `(v, w)`, for Lebesgue measure in `v` and a finite measure in `w`.
 * `squaredSinc_neg_left`, `squaredSinc_abs_left`, `squaredSinc_neg_right`: oddness in the
   bandwidth, the absolute-bandwidth formula `K_{|λ|} = |K_λ|`, and evenness in the kernel argument.
+* `squaredSinc_mul_left`: the dilation law `K_{aλ}(v) = a K_λ(a v)`.
 * `squaredSinc_intCast_mul_pi_div`, `squaredSinc_pi_div`: `K_λ` vanishes at the nonzero multiples
   of `π / λ`.
 * `squaredSinc_eq_one_sub_cos_div`, `squaredSinc_le_one_div`: the form
@@ -64,6 +70,8 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `integral_squaredSinc_tail_le`: the mass of `{v | a ≤ |v|}` is at most `2 / (π λ a)`.
 * `one_sub_le_intervalIntegral_squaredSinc`: the mass of `[-h, h]` is at least
   `1 - 2 / (π λ h)`.
+* `tendsto_integral_squaredSinc_smul`: the kernel is an approximate identity: its averages of an
+  essentially bounded function continuous at the origin tend to the value there as `λ → ∞`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -120,6 +128,12 @@ theorem squaredSinc_neg_left (ell v : ℝ) : squaredSinc (-ell) v = -squaredSinc
 @[simp]
 theorem squaredSinc_neg_right (ell v : ℝ) : squaredSinc ell (-v) = squaredSinc ell v := by
   simp [squaredSinc_def]
+
+/-- **The dilation law of the kernel**, `K_{aλ}(v) = a K_λ(a v)`. -/
+theorem squaredSinc_mul_left (a ell v : ℝ) :
+    squaredSinc (a * ell) v = a * squaredSinc ell (a * v) := by
+  rw [squaredSinc_def, squaredSinc_def, show a * ell * v = ell * (a * v) by ring]
+  ring
 
 /-- The kernel is nonnegative for a nonnegative bandwidth. -/
 theorem squaredSinc_nonneg (hell : 0 ≤ ell) (v : ℝ) : 0 ≤ squaredSinc ell v := by
@@ -189,6 +203,15 @@ theorem integrable_squaredSinc (ell : ℝ) : Integrable (squaredSinc ell) := by
     exact integrable_zero _ _ _
   rw [funext (squaredSinc_def ell)]
   exact (integrable_sinc_sq.comp_mul_left' hell).const_mul _
+
+/-- The translates `v ↦ K_λ(w - v)` of the kernel are jointly integrable in `(v, w)` when `w` is
+integrated against a finite measure. -/
+theorem integrable_squaredSinc_sub_prod (ν : Measure ℝ) [IsFiniteMeasure ν] (ell : ℝ) :
+    Integrable (fun p : ℝ × ℝ ↦ squaredSinc ell (p.2 - p.1)) (volume.prod ν) := by
+  have h := (integrable_const (μ := ν) (1 : ℝ)).convolution_integrand (ContinuousLinearMap.mul ℝ ℝ)
+    (integrable_squaredSinc ell)
+  refine h.congr (ae_of_all _ fun p ↦ ?_)
+  simp [← squaredSinc_neg_right ell (p.2 - p.1)]
 
 /-- **The kernel has total mass one.** -/
 theorem squaredSinc_mass (hell : 0 < ell) : ∫ v, squaredSinc ell v = 1 := by
@@ -282,6 +305,20 @@ theorem one_sub_le_intervalIntegral_squaredSinc (hell : 0 < ell) (hh : 0 < h) :
     1 - 2 / (π * ell * h) ≤ ∫ v in -h..h, squaredSinc ell v := by
   have := integral_squaredSinc_tail_add_intervalIntegral hell hh
   linarith [integral_squaredSinc_tail_le hell.le hh]
+
+/-- **The kernel is an approximate identity.** For an essentially bounded function `f` continuous at
+the origin, the averages `∫ v, K_λ(v) f(v) dv` tend to `f 0` as `λ → ∞`. This is
+`TauCeti.tendsto_integral_comp_inv_smul_smul` for the dilations `K_λ(v) = λ K_1(λ v)` of `K_1`. -/
+theorem tendsto_integral_squaredSinc_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] {f : ℝ → F} {M : ℝ} (hf : AEStronglyMeasurable f) (hM : ∀ᵐ v, ‖f v‖ ≤ M)
+    (h0 : ContinuousAt f 0) :
+    Tendsto (fun ell ↦ ∫ v, squaredSinc ell v • f v) atTop (𝓝 (f 0)) := by
+  have hscale (ell v : ℝ) : squaredSinc ell v = ell * squaredSinc 1 (ell * v) := by
+    rw [← squaredSinc_mul_left, mul_one]
+  simpa only [Function.comp_def, Module.finrank_self, pow_one, inv_inv, smul_eq_mul, ← hscale,
+    squaredSinc_mass one_pos, one_smul] using
+    (tendsto_integral_comp_inv_smul_smul (integrable_squaredSinc 1) hf hM h0).comp
+      tendsto_inv_atTop_nhdsGT_zero
 
 /-! ### The triangle formula -/
 
@@ -391,13 +428,9 @@ inversion recovers it from the kernel. -/
 theorem integral_exp_mul_I_mul_squaredSinc (hell : 0 < ell) (t : ℝ) :
     ∫ v : ℝ, Complex.exp (t * v * Complex.I) * (squaredSinc ell v : ℂ) =
       ((max 0 (1 - |t| / (2 * ell)) : ℝ) : ℂ) := by
-  set f : ℝ → ℂ := fun y ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ) with hf
+  set f : ℝ → ℂ := fun y ↦ ((max 0 (1 - |y| / (2 * ell)) : ℝ) : ℂ)
   have hfc : Continuous f := by fun_prop
-  have hfi : Integrable f := hfc.integrable_of_hasCompactSupport
-    (HasCompactSupport.intro (isCompact_Icc (a := -(2 * ell)) (b := 2 * ell)) fun y hy ↦ by
-      simp only [hf]
-      rw [max_zero_one_sub_abs_div_eq_zero_of_le (by positivity)
-        (not_le.1 fun h ↦ hy (abs_le.1 h)).le, Complex.ofReal_zero])
+  have hfi : Integrable f := (integrable_max_zero_one_sub_abs_div (by positivity)).ofReal
   have hFf : 𝓕 f = fun ξ ↦ ((2 * π * squaredSinc ell (2 * π * ξ) : ℝ) : ℂ) :=
     funext (fourier_triangle hell.le)
   have hFi : Integrable (𝓕 f) := by
