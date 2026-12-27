@@ -29,7 +29,7 @@ maximum likelihood estimator of the covariance of a Gaussian sample.
   `Matrix.PosDef.log_re_det_eq_re_trace_sub_card_iff`:
   `log det A ≤ tr A - n`, with equality exactly at `A = 1`.
 * `Matrix.PosDef.log_re_det_inv_sqrt_mul_mul_inv_sqrt`: the congruence of `S` by the inverse square
-  root of `C` has log-determinant `log det S - log det C`.
+  root of `C` has log-determinant `log det S - log det C`, for every `S` with `re (det S) ≠ 0`.
 * `Matrix.PosDef.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv`,
   `Matrix.PosDef.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff`:
   `log det S + n ≤ log det C + tr (S * C⁻¹)`, with equality exactly at `C = S`.
@@ -83,16 +83,16 @@ theorem PosDef.log_re_det_eq_re_trace_sub_card_iff {A : Matrix ι ι 𝕜} (hA :
       ((Finset.sum_eq_sum_iff_of_le hle).1 he i (Finset.mem_univ _))
   simpa using hA.isHermitian.eq_smul_one_of_eigenvalues_eq hone
 
-/-- For real or complex positive definite matrices `S` and `C`, the log-determinant of the
-congruence of `S` by the inverse square root of `C` is `log det S - log det C`. -/
-theorem PosDef.log_re_det_inv_sqrt_mul_mul_inv_sqrt {S C : Matrix ι ι 𝕜}
-    (hS : S.PosDef) (hC : C.PosDef) :
+/-- For a real or complex positive definite matrix `C` and a matrix `S` whose determinant has a
+nonzero real part, the log-determinant of the congruence of `S` by the inverse square root of `C`
+is `log det S - log det C`. -/
+theorem PosDef.log_re_det_inv_sqrt_mul_mul_inv_sqrt {S C : Matrix ι ι 𝕜} (hC : C.PosDef)
+    (hS : RCLike.re S.det ≠ 0) :
     Real.log (RCLike.re ((CFC.sqrt C)⁻¹ * S * (CFC.sqrt C)⁻¹).det) =
       Real.log (RCLike.re S.det) - Real.log (RCLike.re C.det) := by
-  rw [hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, ← hS.isHermitian.ofReal_re_det,
-    ← hC.isHermitian.ofReal_re_det, ← RCLike.ofReal_div]
-  simp only [RCLike.ofReal_re]
-  exact Real.log_div (RCLike.pos_iff.1 hS.det_pos).1.ne' (RCLike.pos_iff.1 hC.det_pos).1.ne'
+  rw [hC.posSemidef.det_inv_sqrt_mul_mul_inv_sqrt, ← hC.isHermitian.ofReal_re_det,
+    RCLike.div_re_ofReal, RCLike.ofReal_re]
+  exact Real.log_div hS (RCLike.pos_iff.1 hC.det_pos).1.ne'
 
 /-- For real or complex positive definite matrices `S` and `C` of size `n`,
 `log det S + n ≤ log det C + tr (S * C⁻¹)`: the right-hand side, as a function of `C`, is
@@ -103,7 +103,7 @@ theorem PosDef.log_re_det_add_card_le_log_re_det_add_re_trace_mul_inv {S C : Mat
       Real.log (RCLike.re C.det) + RCLike.re (S * C⁻¹).trace := by
   have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_re_det_le_re_trace_sub_card
   rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
-    hS.log_re_det_inv_sqrt_mul_mul_inv_sqrt hC] at h
+    hC.log_re_det_inv_sqrt_mul_mul_inv_sqrt (RCLike.pos_iff.1 hS.det_pos).1.ne'] at h
   linarith
 
 /-- For real or complex positive definite matrices `S` and `C` of size `n`, equality holds in
@@ -114,7 +114,8 @@ theorem PosDef.log_re_det_add_card_eq_log_re_det_add_re_trace_mul_inv_iff {S C :
       Real.log (RCLike.re C.det) + RCLike.re (S * C⁻¹).trace ↔ C = S := by
   have h := (hC.posDef_inv_sqrt_mul_mul_inv_sqrt hS).log_re_det_eq_re_trace_sub_card_iff
   rw [hC.posSemidef.trace_inv_sqrt_mul_mul_inv_sqrt,
-    hS.log_re_det_inv_sqrt_mul_mul_inv_sqrt hC, hC.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff] at h
+    hC.log_re_det_inv_sqrt_mul_mul_inv_sqrt (RCLike.pos_iff.1 hS.det_pos).1.ne',
+    hC.inv_sqrt_mul_mul_inv_sqrt_eq_one_iff] at h
   rw [← h]
   constructor <;> intro h' <;> linarith
 
