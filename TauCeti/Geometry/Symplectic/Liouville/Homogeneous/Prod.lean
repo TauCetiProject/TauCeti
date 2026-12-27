@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous.Basic
+import Mathlib.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
@@ -17,13 +17,15 @@ For a noncompact second factor, every vertical fibre escapes any given compact s
 of the product. Thus the homogeneity equation for a function pulled back from the first
 factor must hold everywhere on that factor. This explains the global homogeneity condition
 in the straightening step for products of Liouville sectors (Ganatra, Pardon and Shende,
-*Covariantly functorial wrapped Floer theory on Liouville sectors*, Lemma 2.21).
+*Sectorial descent for wrapped Fukaya categories*, Lemma 12.12 and Remark 12.13). By contrast,
+in *Covariantly functorial wrapped Floer theory on Liouville sectors*, the proof of Lemma 2.21
+modifies the defining function on the product.
 -/
 
 public section
 
 open Set Filter
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -32,18 +34,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
 
-/-- A compactly supported function is homogeneous at infinity of every degree. -/
-theorem IsHomogeneousAtInfinity.of_hasCompactSupport {F : M → ℝ} (hF : HasCompactSupport F)
-    (Z : (x : M) → TangentSpace I x) (α : ℝ) : IsHomogeneousAtInfinity Z α F := by
-  refine isHomogeneousAtInfinity_iff_exists_isCompact.mpr ⟨_, hF.isCompact, ?_⟩
-  intro x hx
-  have h := notMem_tsupport_iff_eventuallyEq.mp hx
-  rw [h.mvfderiv_eq, h.eq_of_nhds]
-  simp
-
 variable [NoncompactSpace N] (Y : (y : N) → TangentSpace J y)
 
-/-- On a product with a noncompact factor, homogeneity at infinity of a pullback along
+/-- On a product with a noncompact second factor, homogeneity at infinity of a pullback along
 the first projection detects global homogeneity on the first factor. -/
 theorem isHomogeneousAtInfinity_comp_fst_iff {Z : (x : M) → TangentSpace I x}
     {α : ℝ} {F : M → ℝ} :
@@ -62,17 +55,22 @@ theorem isHomogeneousAtInfinity_comp_fst_iff {Z : (x : M) → TangentSpace I x}
     rw [mvfderiv_comp_fst_apply, Manifold.prodVectorField_fst]
     exact h p.1
 
-/-- A smooth bump with a plateau of height one satisfies the homogeneity equation at infinity
-but its pullback fails it at every point above the centre, for any nonzero degree. -/
-theorem exists_contDiff_isHomogeneousAtInfinity_not_comp_fst [FiniteDimensional ℝ E]
-    (Z : (x : E) → TangentSpace 𝓘(ℝ, E) x) {α : ℝ} (hα : α ≠ 0) :
-    ∃ F : E → ℝ, ContDiff ℝ ∞ F ∧ HasCompactSupport F ∧ IsHomogeneousAtInfinity Z α F ∧
+/-- For each nonzero degree there is a smooth compactly supported function equal to one
+near a prescribed point and homogeneous at infinity whose pullback along the first projection
+fails to be homogeneous at infinity. -/
+theorem exists_contMDiff_isHomogeneousAtInfinity_not_comp_fst [FiniteDimensional ℝ E]
+    [T2Space M] [IsManifold I ∞ M] (x : M) (Z : (z : M) → TangentSpace I z)
+    {α : ℝ} (hα : α ≠ 0) :
+    ∃ F : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ F ∧ HasCompactSupport F ∧ F =ᶠ[𝓝 x] 1 ∧
+      IsHomogeneousAtInfinity Z α F ∧
       ¬ IsHomogeneousAtInfinity (Manifold.prodVectorField Z Y) α (F ∘ Prod.fst) := by
-  let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  refine ⟨b, b.contDiff, b.hasCompactSupport, .of_hasCompactSupport b.hasCompactSupport Z α, ?_⟩
+  obtain ⟨b⟩ := (inferInstance : Nonempty (SmoothBumpFunction I x))
+  refine ⟨b, b.contMDiff, b.hasCompactSupport, b.eventuallyEq_one,
+    b.hasCompactSupport.isHomogeneousAtInfinity Z α, ?_⟩
   intro h
-  have heq := (isHomogeneousAtInfinity_comp_fst_iff Y).mp h 0
+  have heq := (isHomogeneousAtInfinity_comp_fst_iff Y).mp h x
   rw [b.eventuallyEq_one.mvfderiv_eq, b.eventuallyEq_one.eq_of_nhds] at heq
-  simp [Ne.symm hα] at heq
+  change mvfderiv I (fun _ : M ↦ (1 : ℝ)) x (Z x) = α * 1 at heq
+  simp [mvfderiv_const, Ne.symm hα] at heq
 
 end TauCeti
