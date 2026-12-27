@@ -96,39 +96,30 @@ theorem exists_div_eq_of_apply_ne_infty
   let ι : C → MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient :=
     fun c ↦ (c : E)
   let x : ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient := ofQuotient (Quotient.mk _ τ)
-  have hx : x ∈ Set.range ofQuotient := Set.mem_range_self _
   have hC (c : C) (τ' : ℍ) : ι c (ofQuotient (Quotient.mk _ τ')) ≠ ∞ :=
     apply_ne_infty_of_isIntegral c.property τ'
-  -- Evaluation at `τ` on `C`, a ring homomorphism since `C` has no poles on `ℍ`.
-  let ev : C →+* ℂ := (evalFiniteOn hx).toRingHom.comp
-    ((E.val.toRingHom.comp C.val.toRingHom).codRestrict (holomorphicSubalgebra _).toSubring
-      fun c ↦ mem_holomorphicSubalgebra_range_ofQuotient_iff.mpr (hC c))
-  have hev (c : C) : ι c x = ev c :=
-    (coe_evalFiniteOn hx ⟨_, mem_holomorphicSubalgebra_range_ofQuotient_iff.mpr (hC c)⟩).symm
   -- `E` is a function field over `k`, so `C` is a Dedekind domain with fraction field `E`.
   have hE : IsFunctionField k E :=
     .of_finiteDimensional_adjoin (transcendental_modularFunctionJ N k)
   have := isDedekindDomain_integralClosure_adjoin hE (modularFunctionJ N k)
   have := isFractionRing_integralClosure_adjoin hE (transcendental_modularFunctionJ N k)
-  have := RingHom.ker_isPrime ev
-  -- `C_𝔭` is a valuation ring at `𝔭 = ker ev` (a field if `𝔭 = 0`, a DVR otherwise). The tower
-  -- `C → C → E` is given explicitly: instance search for it times out looking for `SMul E C`.
-  have : IsScalarTower C C E := .left C
-  have := IsIntegralClosure.preValuationRing_atPrime C E E (B := C) (RingHom.ker ev)
-  -- The functions of `E` finite at `τ` form a valuation subring of `E` centred at `ker ev`.
+  -- The functions of `E` finite at `τ` form a valuation subring of `E` containing `C`, centred at
+  -- its centre ideal `𝔭`, the functions of `C` vanishing at `τ`.
   let v := (order x).toValuation.comap E.val.toRingHom
-  have hA : v.valuationSubring.IsCenteredAt (RingHom.ker ev) :=
-    ⟨fun c ↦ mem_integer_toValuation_order_iff.mpr (hC c τ), fun c ↦ by
-      rw [ValuationSubring.mem_nonunits_iff,
-        ← v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one, RingHom.mem_ker,
-        ← OnePoint.coe_injective.eq_iff, ← hev, ← order_pos_iff]
-      simp [v, ι, ← ofAdd_zero, ← toDual_zero]⟩
+  have hA := v.valuationSubring.isCenteredAt_centerIdeal (B := C) fun c ↦
+    (ValuationSubring.valuation_le_one_iff _ _).mpr (mem_integer_toValuation_order_iff.mpr (hC c τ))
+  have := hA.isPrime
+  -- `C_𝔭` is a valuation ring (a field if `𝔭 = 0`, a DVR otherwise). The tower `C → C → E` is
+  -- given explicitly: instance search for it times out looking for `SMul E C`.
+  have : IsScalarTower C C E := .left C
+  have := IsIntegralClosure.preValuationRing_atPrime C E E (B := C)
+    (v.valuationSubring.valuation.centerIdeal C _)
   obtain ⟨a, s, hs, h⟩ := hA.exists_eq_mul_inv (x := ⟨F, mem_coeffIntermediateField.mpr hF⟩)
     (mem_integer_toValuation_order_iff.mpr hτ)
-  rw [RingHom.mem_ker] at hs
+  -- `s ∉ 𝔭`, so `s` does not vanish at `τ`.
   have hs' : ι s x ≠ ((0 : ℂ) : OnePoint ℂ) := by
-    rw [hev]
-    exact_mod_cast hs
+    refine fun h0 ↦ hs (hA.apply_algebraMap_lt_one_iff.mp ?_)
+    simpa [v, ι, ← ofAdd_zero, ← toDual_zero] using order_pos_iff.mpr h0
   refine ⟨ι a, ι s, mem_coeffIntermediateField.mp (a : E).property,
     mem_coeffIntermediateField.mp (s : E).property, hC a, hC s, hs', ?_⟩
   rw [div_eq_mul_inv]
