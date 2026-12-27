@@ -34,7 +34,7 @@ theorem neg_laurentParameter_pow_zpow_smul_mem_iff {K : Type*} [Field K] [Algebr
     [AddCommMonoid M] [Module K M] [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] K M]
     [SMulMemClass σ ℤ[T;T⁻¹] M] (d : ℕ) (n : ℤ) :
     (-laurentParameter K ^ d) ^ n • x ∈ S ↔ x ∈ S := by
-  have h := algebraMap_units_zpow_smul_mem_iff (K := K) (S := S) (x := x)
+  have h := Units.algebraMap_zpow_smul_mem_iff (K := K) (S := S) (x := x)
     (-(isUnit_T (R := ℤ) d).unit) n
   rwa [Units.val_neg, IsUnit.unit_spec, map_neg, algebraMap_T_eq_laurentParameter_zpow,
     zpow_natCast] at h

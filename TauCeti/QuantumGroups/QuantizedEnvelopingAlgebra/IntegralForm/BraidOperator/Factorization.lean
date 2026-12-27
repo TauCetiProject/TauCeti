@@ -111,7 +111,7 @@ private theorem coe_braidPieceSum {i : ι} {β : ι →₀ ℤ}
       Decidable (x ≠ 0)]
     (c : ⨁ n : ℕ, integralFormPositiveBraidPiece hgen i (β - n • Finsupp.single i 1)) :
     (braidPieceSum hgen i β c : U) = ∑ n ∈ DFinsupp.support c, (c n : U) * E^(i, n) := by
-  rw [DirectSum.linearMap_apply_eq_sum_support, AddSubmonoidClass.coe_finsetSum]
+  rw [LinearMap.directSum_apply_eq_sum_support, AddSubmonoidClass.coe_finsetSum]
   exact sum_congr rfl fun n _ => coe_braidPieceSum_lof hgen i β n (c n)
 
 private theorem braidPieceSum_injective (i : ι) (β : ι →₀ ℤ) :
@@ -201,7 +201,7 @@ inverse maps `(sₙ)` to `∑ Eᵢ^(n) sₙ`. -/
 def integralFormPositivePieceEquivLeft (i : ι) (β : ι →₀ ℤ) :
     integralFormPositivePiece D K β ≃ₗ[ℤ[T;T⁻¹]]
       ⨁ n : ℕ, integralFormPositiveBraidSymmPiece hgen i (β - n • Finsupp.single i 1) :=
-  DirectSum.congrSubmodules (reverseA D K)
+  LinearEquiv.directSumCongrSubmodules (reverseA D K)
     (Submodule.map_equiv_eq_iff.2 fun x =>
       ⟨fun h => reverse_reverse D v x ▸ reverse_mem_integralFormPositivePiece h,
         reverse_mem_integralFormPositivePiece⟩)
@@ -215,7 +215,7 @@ theorem coe_integralFormPositivePieceEquivLeft_symm_lof (i : ι) (β : ι →₀
     ((integralFormPositivePieceEquivLeft hgen i β).symm (lof ℤ[T;T⁻¹] ℕ _ n s) : U) =
       E^(i, n) * s := by
   rw [integralFormPositivePieceEquivLeft]
-  refine (DirectSum.coe_congrSubmodules_symm_lof (reverseA D K)
+  refine (LinearEquiv.coe_directSumCongrSubmodules_symm_lof (reverseA D K)
     (S' := fun n => integralFormPositiveBraidSymmPiece hgen i (β - n • Finsupp.single i 1))
     _ _ _ n s).trans <|
     (congrArg (reverseA D K)
@@ -229,7 +229,7 @@ theorem coe_integralFormPositivePieceEquivLeft_symm_apply {i : ι} {β : ι →�
     (c : ⨁ n : ℕ, integralFormPositiveBraidSymmPiece hgen i (β - n • Finsupp.single i 1)) :
     ((integralFormPositivePieceEquivLeft hgen i β).symm c : U) =
       ∑ n ∈ DFinsupp.support c, E^(i, n) * (c n : U) := by
-  refine (DirectSum.linearMap_apply_eq_sum_support ((Submodule.subtype _).comp
+  refine (LinearMap.directSum_apply_eq_sum_support ((Submodule.subtype _).comp
     (integralFormPositivePieceEquivLeft hgen i β).symm.toLinearMap) c).trans <|
     sum_congr rfl fun n _ => coe_integralFormPositivePieceEquivLeft_symm_lof hgen i β n (c n)
 
@@ -242,7 +242,7 @@ inverse maps `(sₙ)` to `∑ sₙ Fᵢ^(n)`. -/
 def integralFormNegativePieceEquiv (i : ι) (β : ι →₀ ℤ) :
     integralFormNegativePiece D K β ≃ₗ[ℤ[T;T⁻¹]]
       ⨁ n : ℕ, integralFormNegativeBraidPiece hgen i (β + n • Finsupp.single i 1) :=
-  DirectSum.congrSubmodules (chevalleyA D K)
+  LinearEquiv.directSumCongrSubmodules (chevalleyA D K)
     (Submodule.map_equiv_eq_iff.2 fun _ => chevalleyInvolution_mem_integralFormNegativePiece_iff)
     (fun _ => Submodule.map_equiv_eq_iff.2 fun _ =>
       (chevalleyInvolution_mem_integralFormNegativeBraidPiece_iff hgen).trans <| by rw [neg_add'])
@@ -253,7 +253,7 @@ theorem coe_integralFormNegativePieceEquiv_symm_lof (i : ι) (β : ι →₀ ℤ
     (s : integralFormNegativeBraidPiece hgen i (β + n • Finsupp.single i 1)) :
     ((integralFormNegativePieceEquiv hgen i β).symm (lof ℤ[T;T⁻¹] ℕ _ n s) : U) = s * F^(i, n) := by
   rw [integralFormNegativePieceEquiv]
-  refine (DirectSum.coe_congrSubmodules_symm_lof (chevalleyA D K)
+  refine (LinearEquiv.coe_directSumCongrSubmodules_symm_lof (chevalleyA D K)
     (S' := fun n => integralFormNegativeBraidPiece hgen i (β + n • Finsupp.single i 1))
     _ _ _ n s).trans <|
     (congrArg (chevalleyA D K)
@@ -267,7 +267,7 @@ theorem coe_integralFormNegativePieceEquiv_symm_apply {i : ι} {β : ι →₀ �
     (c : ⨁ n : ℕ, integralFormNegativeBraidPiece hgen i (β + n • Finsupp.single i 1)) :
     ((integralFormNegativePieceEquiv hgen i β).symm c : U) =
       ∑ n ∈ DFinsupp.support c, (c n : U) * F^(i, n) := by
-  refine (DirectSum.linearMap_apply_eq_sum_support ((Submodule.subtype _).comp
+  refine (LinearMap.directSum_apply_eq_sum_support ((Submodule.subtype _).comp
     (integralFormNegativePieceEquiv hgen i β).symm.toLinearMap) c).trans <|
     sum_congr rfl fun n _ => coe_integralFormNegativePieceEquiv_symm_lof hgen i β n (c n)
 
@@ -277,7 +277,7 @@ inverse maps `(sₙ)` to `∑ Fᵢ^(n) sₙ`. -/
 def integralFormNegativePieceEquivLeft (i : ι) (β : ι →₀ ℤ) :
     integralFormNegativePiece D K β ≃ₗ[ℤ[T;T⁻¹]]
       ⨁ n : ℕ, integralFormNegativeBraidSymmPiece hgen i (β + n • Finsupp.single i 1) :=
-  DirectSum.congrSubmodules (chevalleyA D K)
+  LinearEquiv.directSumCongrSubmodules (chevalleyA D K)
     (Submodule.map_equiv_eq_iff.2 fun _ => chevalleyInvolution_mem_integralFormNegativePiece_iff)
     (fun _ => Submodule.map_equiv_eq_iff.2 fun _ =>
       (chevalleyInvolution_mem_integralFormNegativeBraidSymmPiece_iff hgen).trans <| by
@@ -290,7 +290,7 @@ theorem coe_integralFormNegativePieceEquivLeft_symm_lof (i : ι) (β : ι →₀
     ((integralFormNegativePieceEquivLeft hgen i β).symm (lof ℤ[T;T⁻¹] ℕ _ n s) : U) =
       F^(i, n) * s := by
   rw [integralFormNegativePieceEquivLeft]
-  refine (DirectSum.coe_congrSubmodules_symm_lof (chevalleyA D K)
+  refine (LinearEquiv.coe_directSumCongrSubmodules_symm_lof (chevalleyA D K)
     (S' := fun n => integralFormNegativeBraidSymmPiece hgen i (β + n • Finsupp.single i 1))
     _ _ _ n s).trans <|
     (congrArg (chevalleyA D K)
@@ -304,7 +304,7 @@ theorem coe_integralFormNegativePieceEquivLeft_symm_apply {i : ι} {β : ι →�
     (c : ⨁ n : ℕ, integralFormNegativeBraidSymmPiece hgen i (β + n • Finsupp.single i 1)) :
     ((integralFormNegativePieceEquivLeft hgen i β).symm c : U) =
       ∑ n ∈ DFinsupp.support c, F^(i, n) * (c n : U) := by
-  refine (DirectSum.linearMap_apply_eq_sum_support ((Submodule.subtype _).comp
+  refine (LinearMap.directSum_apply_eq_sum_support ((Submodule.subtype _).comp
     (integralFormNegativePieceEquivLeft hgen i β).symm.toLinearMap) c).trans <|
     sum_congr rfl fun n _ => coe_integralFormNegativePieceEquivLeft_symm_lof hgen i β n (c n)
 

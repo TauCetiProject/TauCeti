@@ -17,17 +17,17 @@ power of the image in `K` of a unit of `A` does not change membership in an `A`-
 
 ## Main results
 
-* `TauCeti.algebraMap_units_zpow_smul_mem_iff`: `cⁿ x` is in the submodule exactly when `x` is, for
-  `n : ℤ` and `c` the image of a unit.
+* `Units.algebraMap_zpow_smul_mem_iff`: `cⁿ x` is in the submodule exactly when `x` is, for `n : ℤ`
+  and `c` the image of a unit.
 -/
 
 public section
 
-namespace TauCeti
+namespace Units
 
 /-- If `u` is a unit of `A` with image `c` in a division ring `K`, then an `A`-submodule of a
 `K`-vector space contains `c^n x` exactly when it contains `x`. -/
-theorem algebraMap_units_zpow_smul_mem_iff {A K M σ : Type*} [CommSemiring A] [DivisionRing K]
+theorem algebraMap_zpow_smul_mem_iff {A K M σ : Type*} [CommSemiring A] [DivisionRing K]
     [Algebra A K] [AddCommMonoid M] [Module K M] [Module A M] [IsScalarTower A K M] [SetLike σ M]
     [SMulMemClass σ A M] {S : σ} {x : M} (u : Aˣ) (n : ℤ) :
     algebraMap A K u ^ n • x ∈ S ↔ x ∈ S := by
@@ -38,4 +38,4 @@ theorem algebraMap_units_zpow_smul_mem_iff {A K M σ : Type*} [CommSemiring A] [
   have hu : algebraMap A K u ≠ 0 := (u.isUnit.map (algebraMap A K)).ne_zero
   simpa only [smul_smul, ← zpow_add₀ hu, neg_add_cancel, zpow_zero, one_smul] using h (-n) hx
 
-end TauCeti
+end Units

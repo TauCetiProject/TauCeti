@@ -28,8 +28,8 @@ equivalence of the ambient modules.
 * `TauCeti.DirectSum.smul_piSubmodule`: `I • piSubmodule N` is the direct sum of the `I • N i`.
 * `TauCeti.DirectSum.span_piSubmodule`: its `S`-span is the direct sum of the `S`-spans of the
   `N i`.
-* `TauCeti.DirectSum.congrSubmodules`: if a linear equivalence of `V` with `V'` carries `N` to `N'`
-  and `S i` to `S' i`, an isomorphism `N ≃ ⨁ i, S i` gives an isomorphism `N' ≃ ⨁ i, S' i`.
+* `LinearEquiv.directSumCongrSubmodules`: if a linear equivalence of `V` with `V'` carries `N` to
+  `N'` and `S i` to `S' i`, an isomorphism `N ≃ ⨁ i, S i` gives an isomorphism `N' ≃ ⨁ i, S' i`.
 -/
 
 public section
@@ -102,44 +102,45 @@ theorem span_piSubmodule (N : ∀ i, Submodule R (M i)) :
   rw [lof_eq_lof S R]
   exact Submodule.subset_span (lof_mem_piSubmodule_iff.mpr hv)
 
-section Congr
+end DirectSum
 
-variable {V V' : Type*} [AddCommMonoid V] [Module R V] [AddCommMonoid V'] [Module R V']
-  (φ : V ≃ₗ[R] V') {N : Submodule R V} {N' : Submodule R V'} {S : ι → Submodule R V}
-  {S' : ι → Submodule R V'}
+end TauCeti
+
+namespace LinearEquiv
+
+variable {R ι V V' : Type*} [Semiring R] [AddCommMonoid V] [Module R V] [AddCommMonoid V']
+  [Module R V'] (φ : V ≃ₗ[R] V') {N : Submodule R V} {N' : Submodule R V'}
+  {S : ι → Submodule R V} {S' : ι → Submodule R V'}
 
 /-- If `φ` carries `N` to `N'` and `S i` to `S' i` for every `i`, an isomorphism `N ≃ ⨁ i, S i`
 gives an isomorphism `N' ≃ ⨁ i, S' i`. -/
-def congrSubmodules (hN : N.map (φ : V →ₗ[R] V') = N')
+def directSumCongrSubmodules (hN : N.map (φ : V →ₗ[R] V') = N')
     (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) : N' ≃ₗ[R] ⨁ i, S' i :=
   (φ.ofSubmodules N N' hN).symm.trans <| e.trans <|
-    _root_.DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)
+    DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)
 
 /-- The components of the transported isomorphism are the images under `φ` of those of `e`. -/
 @[simp]
-theorem coe_congrSubmodules_apply (hN : N.map (φ : V →ₗ[R] V') = N')
+theorem coe_directSumCongrSubmodules_apply (hN : N.map (φ : V →ₗ[R] V') = N')
     (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) (x : N') (i : ι) :
-    (congrSubmodules φ hN hS e x i : V') = φ (e ((φ.ofSubmodules N N' hN).symm x) i) := by
-  rw [congrSubmodules, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    _root_.DirectSum.coe_congrLinearEquiv, _root_.DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap,
+    (directSumCongrSubmodules φ hN hS e x i : V') = φ (e ((φ.ofSubmodules N N' hN).symm x) i) := by
+  rw [directSumCongrSubmodules, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    DirectSum.coe_congrLinearEquiv, DirectSum.lmap_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.ofSubmodules_apply]
 
 /-- The inverse of the transported isomorphism on the summand `S' i`. -/
 @[simp]
-theorem coe_congrSubmodules_symm_lof [DecidableEq ι] (hN : N.map (φ : V →ₗ[R] V') = N')
+theorem coe_directSumCongrSubmodules_symm_lof [DecidableEq ι] (hN : N.map (φ : V →ₗ[R] V') = N')
     (hS : ∀ i, (S i).map (φ : V →ₗ[R] V') = S' i) (e : N ≃ₗ[R] ⨁ i, S i) (i : ι) (s : S' i) :
-    ((congrSubmodules φ hN hS e).symm (DirectSum.lof R ι (fun i ↦ S' i) i s) : V') =
+    ((directSumCongrSubmodules φ hN hS e).symm (DirectSum.lof R ι (fun i ↦ S' i) i s) : V') =
       φ (e.symm (DirectSum.lof R ι (fun i ↦ S i) i ((φ.ofSubmodules _ _ (hS i)).symm s))) := by
-  have h : (_root_.DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)).symm
+  have h : (DirectSum.congrLinearEquiv fun i ↦ φ.ofSubmodules (S i) (S' i) (hS i)).symm
       (DirectSum.lof R ι (fun i ↦ S' i) i s) =
         DirectSum.lof R ι (fun i ↦ S i) i ((φ.ofSubmodules _ _ (hS i)).symm s) := by
-    rw [LinearEquiv.symm_apply_eq, _root_.DirectSum.coe_congrLinearEquiv, _root_.DirectSum.lmap_lof,
+    rw [LinearEquiv.symm_apply_eq, DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof,
       LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-  rw [congrSubmodules, LinearEquiv.trans_symm, LinearEquiv.trans_symm, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, h, LinearEquiv.symm_symm, LinearEquiv.ofSubmodules_apply]
+  rw [directSumCongrSubmodules, LinearEquiv.trans_symm, LinearEquiv.trans_symm,
+    LinearEquiv.trans_apply, LinearEquiv.trans_apply, h, LinearEquiv.symm_symm,
+    LinearEquiv.ofSubmodules_apply]
 
-end Congr
-
-end DirectSum
-
-end TauCeti
+end LinearEquiv
