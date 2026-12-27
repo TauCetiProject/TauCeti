@@ -124,8 +124,8 @@ def galoisConj (σ : Field.absoluteGaloisGroupAbelianization E) (a : D.FiniteAde
     AnalyticPoints D K :=
   P.torusMap K a (torusGaloisAction (P.isOpen_torusLevel hK a) σ (.mk _ default 1))
 
-/-- **Conjugation through the reciprocity homomorphism.** If `g ∈ T(𝔸_f)` represents the image of `σ`
-under `G_E^ab → T(𝔸_f) / closure(T(ℚ))`, then `σ[h, a]_K = [h, i(g) a]_K`. -/
+/-- **Conjugation through the reciprocity homomorphism.** If `g ∈ T(𝔸_f)` represents the image of
+`σ` under `G_E^ab → T(𝔸_f) / closure(T(ℚ))`, then `σ[h, a]_K = [h, i(g) a]_K`. -/
 theorem galoisConj_eq_mk {σ : Field.absoluteGaloisGroupAbelianization E}
     {g : P.datum.FiniteAdelicPoints} (hg : torusReciprocity P.torus P.lift σ = (g : _ ⧸ _))
     (a : D.FiniteAdelicPoints) :

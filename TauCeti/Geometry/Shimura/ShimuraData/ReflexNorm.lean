@@ -13,7 +13,6 @@ public import TauCeti.Geometry.Shimura.ShimuraData.Level
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.SpecialPair
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.WeilRestriction
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The reflex norm of a special torus
@@ -147,15 +146,14 @@ def rationalReflexNorm : (E)ˣ →* WithConv (T.obj.obj →ₐ[ℚ] ℚ) :=
 with values in the finite adelic points of the Shimura datum `(T, h)`. These are formed with `ℤ`,
 whereas `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom` has values in the points formed with
 the ring of integers `𝓞 ℚ`; the two are identified by
-`TauCeti.AdelicPoints.finiteAdelicPointsEquiv`. -/
+`TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv`. -/
 -- The coordinate algebra of the group of `ofTorus T h` is `T.obj.obj` by definition (`ofTorus_G`).
 -- A cast along that equation would only obstruct computations, so the two are identified by
 -- unfolding, here and in the lemmas below.
 def finiteIdelicReflexNorm :
     (FiniteAdeleRing (𝓞 E) E)ˣ →ₜ* (PureDatum.ofTorus T h).FiniteAdelicPoints :=
-  (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).symm.toContinuousMonoidHom.comp
-    (finiteIdelePointsHom (reflexNorm T h))
+  (AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ T.obj.obj
+    (𝓞 ℚ)).symm.toContinuousMonoidHom.comp (finiteIdelePointsHom (reflexNorm T h))
 
 variable {T h}
 
@@ -167,13 +165,14 @@ theorem rationalReflexNorm_apply (b : (E)ˣ) :
   unitsPointsHom_apply ..
 
 /-- On finite ideles, the reflex norm evaluates `reflexNorm` at the finite adelic point of
-`Res_{E/ℚ} 𝔾ₘ` corresponding to `a`, after the change of the ring of integers `ℤ → 𝓞 ℚ`. -/
-theorem finiteAdelicPointsEquiv_finiteIdelicReflexNorm (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
-    AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-      Rat.algebraMap_int_ringOfIntegers_bijective.surjective (finiteIdelicReflexNorm T h a) =
-      BialgHom.mapDomain (reflexNorm T h)
-        ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm a) :=
-  (ContinuousMulEquiv.apply_symm_apply _ _).trans (finiteIdelePointsHom_apply ..)
+`Res_{E/ℚ} 𝔾ₘ` corresponding to `a`, followed by the change of the ring of integers from `𝓞 ℚ` to
+`ℤ`. -/
+theorem finiteIdelicReflexNorm_apply (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
+    finiteIdelicReflexNorm T h a =
+      (AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)).symm
+        (BialgHom.mapDomain (reflexNorm T h)
+          ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm a)) :=
+  congrArg _ (finiteIdelePointsHom_apply ..)
 
 /-- **The reflex norm of a principal finite idele is rational.** For `b ∈ Eˣ`, the reflex norm of
 the principal finite idele of `b` is the diagonal image of the rational point `r_h(b) ∈ T(ℚ)`. -/
@@ -182,24 +181,24 @@ theorem finiteIdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
     finiteIdelicReflexNorm T h (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
       AdelicPoints.finiteDiagonal ℤ ℚ (PureDatum.ofTorus T h).G.obj.obj
         (rationalReflexNorm T h b) := by
-  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
-  rw [finiteAdelicPointsEquiv_finiteIdelicReflexNorm, ← finiteIdelePointsHom_apply,
+  rw [finiteIdelicReflexNorm_apply, ← finiteIdelePointsHom_apply,
     finiteIdelePointsHom_unitEmbedding]
   -- By `ofTorus_G`, the diagonal of the group of the datum is the diagonal of `T`.
-  exact (AdelicPoints.finiteAdelicPointsEquiv_finiteDiagonal _ _).symm
+  exact (ContinuousMulEquiv.symm_apply_eq _).2
+    (AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal _).symm
 
 /-- If the cocharacter `μ_h` is trivial, so is the reflex norm on finite ideles. -/
 theorem finiteIdelicReflexNorm_eq_one
     (hμ : μ = (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
     finiteIdelicReflexNorm T h = 1 := by
   ext1 s
-  apply (AdelicPoints.finiteAdelicPointsEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
-    Rat.algebraMap_int_ringOfIntegers_bijective.surjective).injective
-  rw [finiteAdelicPointsEquiv_finiteIdelicReflexNorm, reflexNorm_eq_convOne T h hμ]
-  refine .trans ?_ (map_one _).symm
-  ext c
-  simp
+  have h₁ : BialgHom.mapDomain (reflexNorm T h)
+      ((multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv ℚ E).symm s) = 1 := by
+    rw [reflexNorm_eq_convOne T h hμ]
+    ext c
+    simp
+  rw [finiteIdelicReflexNorm_apply, h₁]
+  exact map_one (AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ _ (𝓞 ℚ)).symm
 
 /-- **The reflex norm of a special pair** `(T, h)` of a pure Shimura datum. -/
 abbrev PureDatum.SpecialPair.reflexNorm {D : PureDatum} (P : D.SpecialPair) :

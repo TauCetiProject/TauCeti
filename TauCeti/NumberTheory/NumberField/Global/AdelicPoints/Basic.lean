@@ -91,9 +91,10 @@ its infinite coordinate is the identity point, not zero.
 * `TauCeti.AdelicPoints.exists_finiteEmbed_eq_iff`, `TauCeti.AdelicPoints.mrange_finiteEmbed`,
   `TauCeti.AdelicPoints.isEmbedding_finiteEmbed`: `finiteEmbed` is a topological embedding onto
   the adelic points with trivial infinite component.
-* `TauCeti.AdelicPoints.finiteAdelicPointsEquiv`: the finite adelic points of `G` do not change when
-  `R` is replaced by an isomorphic ring, for example `ℤ` by `𝓞 ℚ`. The isomorphism preserves the
-  rational diagonal by `TauCeti.AdelicPoints.finiteAdelicPointsEquiv_finiteDiagonal`.
+* `TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv`: the finite adelic points
+  of `G` do not change when `R` is replaced by an integral extension with the same fraction field,
+  for example `ℤ` by `𝓞 ℚ`. The isomorphism preserves the rational diagonal by
+  `TauCeti.AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal`.
 
 ## References
 
@@ -608,37 +609,46 @@ theorem isEmbedding_finiteEmbed : Topology.IsEmbedding (finiteEmbed R K H) :=
   Function.LeftInverse.isEmbedding finiteProjection_finiteEmbed continuous_finiteProjection
     continuous_finiteEmbed
 
-section IntegersEquiv
+section ChangeOfIntegers
 
-variable (R K H) (B : Type*) [CommRing B] [IsDedekindDomain B] [Algebra R B] [Algebra B K]
-  [IsFractionRing B K] [IsScalarTower R B K]
+variable (R K H) (B : Type*) [CommRing B] [IsDedekindDomain B] [Algebra R B]
+  [Algebra.IsIntegral R B] [Algebra B K] [IsFractionRing B K] [IsScalarTower R B K]
 
-/-- **Change of the ring of integers.** If `R → B` is a surjective map of Dedekind domains with the
-same fraction field `K`, for example `ℤ → 𝓞 ℚ`, then the finite adelic points formed with `R` and
-with `B` are isomorphic. -/
-noncomputable def finiteAdelicPointsEquiv (h : Function.Surjective (algebraMap R B)) :
+/-- **Change of the ring of integers.** If `B / R` is an integral extension of Dedekind domains with
+the same fraction field `K`, for example `𝓞 ℚ / ℤ`, then the finite adelic points formed with `R`
+and with `B` are isomorphic. -/
+noncomputable def finiteAdelicPointsExtensionContinuousMulEquiv :
     FiniteAdelicPoints R K H ≃ₜ* FiniteAdelicPoints B K H :=
-  (finiteAdeleExtensionEquiv R K B h).mapValueContinuousMulEquiv
+  (finiteAdeleExtensionEquiv R K B).mapValueContinuousMulEquiv
 
 variable {R K H B}
 
 /-- On coordinates, the change of the ring of integers is the extension of finite adeles. -/
 @[simp]
-theorem finiteAdelicPointsEquiv_apply_apply [Algebra.IsIntegral R B]
-    (h : Function.Surjective (algebraMap R B)) (x : FiniteAdelicPoints R K H) (c : H) :
-    (finiteAdelicPointsEquiv R K H B h x).ofConv c = finiteAdeleExtension R K B K (x.ofConv c) := by
-  simp [finiteAdelicPointsEquiv]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_apply_apply (x : FiniteAdelicPoints R K H)
+    (c : H) :
+    (finiteAdelicPointsExtensionContinuousMulEquiv R K H B x).ofConv c =
+      finiteAdeleExtension R K B K (x.ofConv c) := by
+  simp [finiteAdelicPointsExtensionContinuousMulEquiv]
+
+/-- On coordinates, the inverse of the change of the ring of integers is the inverse of the
+extension of finite adeles. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_apply_apply
+    (x : FiniteAdelicPoints B K H) (c : H) :
+    ((finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm x).ofConv c =
+      (finiteAdeleExtensionEquiv R K B).symm (x.ofConv c) := by
+  simp [finiteAdelicPointsExtensionContinuousMulEquiv]
 
 /-- Changing the ring of integers preserves the rational diagonal. -/
 @[simp]
-theorem finiteAdelicPointsEquiv_finiteDiagonal (h : Function.Surjective (algebraMap R B))
-    (g : WithConv (H →ₐ[K] K)) :
-    finiteAdelicPointsEquiv R K H B h (finiteDiagonal R K H g) = finiteDiagonal B K H g := by
-  have : Algebra.IsIntegral R B := .of_surjective (Algebra.ofId R B) h
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (g : WithConv (H →ₐ[K] K)) :
+    finiteAdelicPointsExtensionContinuousMulEquiv R K H B (finiteDiagonal R K H g) =
+      finiteDiagonal B K H g := by
   ext c
   simp [finiteDiagonal_def]
 
-end IntegersEquiv
+end ChangeOfIntegers
 
 end AdelicPoints
 
