@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Topology.Sets.FellTopology
 
 import TauCeti.Topology.Compactness.LocallyCompact
@@ -41,6 +42,9 @@ instance, to be used as a local instance.
   map into the closed sets is a random closed set exactly when the events of hitting open sets are
   measurable; the sufficiency needs second countability only
   (`TauCeti.measurable_fell_of_inter_nonempty`).
+* `TauCeti.measurable_fell_biSup`: in such a space, the supremum of a lower semicontinuous
+  function over a closed set, such as a support function or the largest norm, is a measurable
+  function of the set.
 * `MeasureTheory.Measure.ext_of_fell_disjoint`: a finite measure on the Fell σ-algebra is
   determined by its values on the sets of closed sets that miss a compact set.
 * `TauCeti.exists_compacts_mem_iff_bot_mem`: membership in a Fell-measurable set is decided by
@@ -214,6 +218,22 @@ theorem measurable_fell_iff_inter_nonempty [LocallyCompactSpace X] [SecondCounta
       ∀ U, IsOpen U → MeasurableSet {ω | ((Z ω : Set X) ∩ U).Nonempty} :=
   ⟨fun hZ _ hU ↦ hZ (measurableSet_fell_setOf_inter_nonempty hU),
     measurable_fell_of_inter_nonempty⟩
+
+/-- **Suprema over closed sets.** In a locally compact, second-countable space, the supremum of a
+lower semicontinuous function `g` over a closed set is a measurable function of the set for the
+Fell σ-algebra: it exceeds `a` exactly when the set hits the open set `{x | a < g x}`. -/
+theorem measurable_fell_biSup [LocallyCompactSpace X] [SecondCountableTopology X] {α : Type*}
+    [CompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α]
+    [MeasurableSpace α] [BorelSpace α] {g : X → α} (hg : LowerSemicontinuous g) :
+    @Measurable _ _ (fellMeasurableSpace X) _ fun F : Closeds X ↦ ⨆ x ∈ (F : Set X), g x := by
+  let := fellMeasurableSpace X
+  refine measurable_of_Ioi fun a ↦ ?_
+  have : (fun F : Closeds X ↦ ⨆ x ∈ (F : Set X), g x) ⁻¹' Ioi a =
+      {F : Closeds X | ((F : Set X) ∩ g ⁻¹' Ioi a).Nonempty} := by
+    ext F
+    simp only [mem_preimage, mem_Ioi, lt_biSup_iff, mem_ofPred_eq, Set.Nonempty, mem_inter_iff]
+  rw [this]
+  exact measurableSet_fell_setOf_inter_nonempty (hg.isOpen_preimage a)
 
 /-- For every Fell-measurable set `A` of closed sets there are countably many compact sets such that
 a closed set missing all of them lies in `A` exactly when the empty closed set does. -/
