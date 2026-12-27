@@ -170,6 +170,7 @@ section CommRing
 variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S] [Module.Finite R S]
   [Module.Projective R S]
 
+-- Not a `simp` lemma: `finiteProjectiveModulesRestrictScalars_map_hom` rewrites the left side first.
 /-- **The determinant of a restriction of scalars.** For an endomorphism `a` of a finitely generated
 projective right `S`-module, the determinant of `a` over `R` is the norm from `S` to `R` of its
 determinant over `S`. -/
