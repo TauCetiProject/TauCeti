@@ -50,6 +50,8 @@ in a product of powers of two distinct generators.
 
 * `FreeGroup.mem_startsWith_iff_exists_toWord_eq_cons`: membership in `startsWith w` means the
   reduced word is `w :: l` for some `l`.
+* `FreeGroup.mem_startsWith_iff_norm_inv_mul_lt`: `g` starts with `w` exactly when `w⁻¹ * g` is
+  shorter than `g`.
 * `FreeGroup.iUnion_startsWith`: the sets `startsWith w` cover exactly the nontrivial elements.
 * `FreeGroup.card_filter_head?_toWord_eq`: exactly one letter has its inverse at the start of a
   nontrivial element, and none for `1`.
@@ -119,6 +121,21 @@ theorem of_mem_startsWith (a : α) : of a ∈ startsWith (a, true) := by
 theorem inv_of_mem_startsWith (a : α) : (of a)⁻¹ ∈ startsWith (a, false) := by
   rw [of, inv_mk_singleton]
   exact mk_cons_mem_startsWith .singleton
+
+/-- An element starts with the letter `w` exactly when multiplying it on the left by `w⁻¹` shortens
+its reduced word. -/
+theorem mem_startsWith_iff_norm_inv_mul_lt {w : α × Bool} {g : FreeGroup α} :
+    g ∈ startsWith w ↔ norm ((mk [w])⁻¹ * g) < norm g := by
+  rw [inv_mk_singleton, norm_mk_singleton_mul, mem_startsWith_iff_head?_eq]
+  simp only [Bool.not_not]
+  split_ifs with h
+  · have : 0 < norm g := by
+      rw [norm, List.length_pos_iff]
+      rintro h0
+      simp [h0] at h
+    simp only [h, true_iff]
+    omega
+  · simp [h]
 
 end Prefix
 

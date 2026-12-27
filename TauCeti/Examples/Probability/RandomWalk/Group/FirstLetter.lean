@@ -14,14 +14,15 @@ import TauCeti.Probability.Process.Tail.ShiftInvariant
 
 For the simple random walk on the free group on two generators `a` and `b`, started at `1`, the
 event that the reduced word of the walk begins with `a` at all large times is a tail event of
-probability `1/4`. So the tail σ-algebra of this walk is not trivial. By contrast the tail σ-algebra
-of a walk with zero Avez entropy, such as the simple random walk on `ℤ` started at a point, is
+probability `1/4`. So the tail σ-algebra of this walk is not trivial. By contrast, for the simple
+random walk on `ℤ` started at a fixed point, whose Avez entropy is zero, the tail σ-algebra is
 trivial.
 
 ## References
 
 * R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
-  Theorem 14.7, p. 474 (the tail σ-algebra is trivial exactly when the entropy vanishes).
+  Theorem 14.7, p. 474 (for a walk on a countable group started at a fixed point, with a step law of
+  finite entropy, the tail σ-algebra is trivial exactly when the Avez entropy vanishes).
 -/
 
 public section
@@ -40,7 +41,7 @@ theorem measurableSet_pathTail_and_markovChainLaw_eq_inv_four {α : Type*} [Fint
         {ω | ∀ᶠ n in atTop, ω n ∈ startsWith (a, true)} = 4⁻¹ := by
   have : Nontrivial α := Fintype.one_lt_card_iff_nontrivial.1 (by omega)
   refine ⟨invariants_shift_le_pathTail _
-    (measurableSet_invariants_shift_setOf_eventually_mem .of_discrete), ?_⟩
+    MeasurableSet.of_discrete.measurableSet_invariants_shift_setOf_eventually_mem, ?_⟩
   rw [markovChainLaw_freeWalkStep_setOf_eventually_mem_startsWith, hα]
   norm_num
 

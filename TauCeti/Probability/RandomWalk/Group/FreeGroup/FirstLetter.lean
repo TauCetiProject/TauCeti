@@ -22,27 +22,28 @@ Let `α` be a finite type with `k = |α| ≥ 2` elements. The simple random walk
 step law `TauCeti.freeWalkStep α`, visits `1` only finitely often, since its return probabilities
 are summable. A step between two nontrivial elements does not change the first letter of the reduced
 word, so almost surely the first letter of `Xₙ` is eventually constant. Automorphisms of the free
-group that permute the `2k` letters preserve the step law, so for the walk started at `1` the
+group that permute the `2k` letters preserve the step law
+(`MulAut.measurePreserving_freeWalkStep`), so for the walk started at `1` the
 limiting first letter is uniformly distributed: each letter has probability `1 / (2k)`.
 
 The event that the first letter is eventually a given letter does not change when the path is
 shifted, so it is a tail event
-(`TauCeti.Probability.measurableSet_invariants_shift_setOf_eventually_mem`,
+(`MeasurableSet.measurableSet_invariants_shift_setOf_eventually_mem`,
 `TauCeti.Probability.invariants_shift_le_pathTail`). Its probability `1 / (2k)` lies strictly
-between `0` and `1`: this is an explicit tail event showing that the tail σ-algebra of the walk is
-not trivial, as it must be for a walk of positive Avez entropy.
+between `0` and `1`: this is an explicit tail event showing that the tail σ-algebra of the walk
+started at `1` is not trivial. For a walk on a countable group started at a fixed point, with a step
+law of finite entropy as here, the tail σ-algebra is trivial exactly when the Avez entropy is zero
+(`MeasureTheory.Measure.forall_pathTail_markovChainLaw_eq_zero_or_one_iff_avezEntropy_eq_zero`).
 
 In rank one the first letter does not converge: the walk is the simple random walk on `ℤ`, which
 changes sign infinitely often.
 
 ## Main results
 
-* `TauCeti.isTransient_multiplicativeWalk_freeWalkStep`: for `k ≥ 2` every state of the walk is
+* `FreeGroup.isTransient_multiplicativeWalk_freeWalkStep`: for `k ≥ 2` every state of the walk is
   transient.
-* `TauCeti.ae_existsUnique_eventually_mem_startsWith`: for `k ≥ 2`, from any initial law, almost
-  surely the first letter of the walk is eventually constant.
-* `TauCeti.measurePreserving_freeWalkStep`: an automorphism of the free group that preserves the
-  word length preserves the step law.
+* `MeasureTheory.Measure.ae_existsUnique_eventually_mem_startsWith`: for `k ≥ 2`, from any initial
+  law, almost surely the first letter of the walk is eventually constant.
 * `TauCeti.markovChainLaw_freeWalkStep_setOf_eventually_mem_startsWith`: for `k ≥ 2` and the walk
   started at `1`, the first letter is eventually `w` with probability `1 / (2k)`.
 
@@ -63,31 +64,21 @@ variable {α : Type*} [Fintype α] [MeasurableSpace (FreeGroup α)]
   [MeasurableSingletonClass (FreeGroup α)]
 
 /-- **Every state of the simple random walk on a free group of rank at least two is transient.** -/
-theorem isTransient_multiplicativeWalk_freeWalkStep [Nontrivial α] (x : FreeGroup α) :
+theorem _root_.FreeGroup.isTransient_multiplicativeWalk_freeWalkStep [Nontrivial α]
+    (x : FreeGroup α) :
     (multiplicativeWalk (freeWalkStep α)).IsTransient x := by
   rw [Kernel.isTransient_iff, Kernel.isRecurrent_iff_tsum_eq_top]
   have h := (summable_measureReal_mconvolutionPower_freeWalkStep_singleton_one
     (α := α)).tsum_ofReal_ne_top
   simpa [multiplicativeWalk_pow_apply_singleton] using h
 
-/-- An automorphism of the free group that preserves the word length preserves the step law of the
-simple random walk. -/
-theorem measurePreserving_freeWalkStep [DecidableEq α] (e : MulAut (FreeGroup α))
-    (he : ∀ g, (e g).norm = g.norm) :
-    MeasurePreserving e (freeWalkStep α) (freeWalkStep α) := by
-  refine ⟨.of_discrete, ext_of_singleton fun g ↦ ?_⟩
-  have hpre : e ⁻¹' {g} = {e.symm g} := by
-    ext x
-    simp [MulEquiv.eq_symm_apply]
-  rw [map_apply .of_discrete (measurableSet_singleton g), hpre, freeWalkStep_singleton,
-    freeWalkStep_singleton, ← he, MulEquiv.apply_symm_apply]
-
 variable [Nontrivial α] [DecidableEq α]
 
 /-- **The first letter of the simple random walk converges.** On a free group of rank at least two,
 from any initial law, almost surely there is exactly one letter with which the reduced word of the
 walk begins at all large times. -/
-theorem ae_existsUnique_eventually_mem_startsWith (ν : Measure (FreeGroup α)) :
+theorem _root_.MeasureTheory.Measure.ae_existsUnique_eventually_mem_startsWith
+    (ν : Measure (FreeGroup α)) :
     ∀ᵐ ω ∂markovChainLaw ν (multiplicativeWalk (freeWalkStep α)),
       ∃! w : α × Bool, ∀ᶠ n in atTop, ω n ∈ startsWith w := by
   have hstep : ∀ᵐ g ∂freeWalkStep α, ∃ x : α × Bool, g = mk [x] := by
@@ -124,14 +115,17 @@ private theorem markovChainLaw_freeWalkStep_setOf_eventually_mem_startsWith_eq (
         {ω | ∀ᶠ n in atTop, ω n ∈ startsWith w'} := by
   obtain ⟨e, he, hew⟩ := exists_mulAut_apply_mk_singleton_eq w w'
   have hmeas := MeasurableSpace.invariants_le _ _
-    (measurableSet_invariants_shift_setOf_eventually_mem (s := startsWith w') .of_discrete)
+    (MeasurableSet.of_discrete (s := startsWith w')
+      |>.measurableSet_invariants_shift_setOf_eventually_mem)
   have hmap := markovChainLaw_multiplicativeWalk_map_mulHom (dirac 1)
-    (measurePreserving_freeWalkStep e he)
+    (e.measurePreserving_freeWalkStep he)
   rw [map_dirac' .of_discrete, _root_.map_one] at hmap
   have hem : Measurable fun (ω : ℕ → FreeGroup α) n ↦ e (ω n) :=
     measurable_pi_iff.2 fun n ↦ Measurable.of_discrete.comp (measurable_pi_apply n)
+  have hiff (g : FreeGroup α) : e g ∈ startsWith w' ↔ g ∈ startsWith w :=
+    e.toMonoidHom.apply_mem_startsWith_iff he hew
   conv_rhs => rw [← hmap, map_apply hem hmeas]
-  simp only [Set.preimage_ofPred_eq, mulEquiv_apply_mem_startsWith_iff e he hew]
+  simp only [Set.preimage_ofPred_eq, hiff]
 
 /-- **The limiting first letter is uniform.** For the simple random walk on a free group of rank
 `k = |α| ≥ 2` started at `1`, and any of the `2k` letters `w`, the reduced word of the walk begins
@@ -142,7 +136,7 @@ theorem markovChainLaw_freeWalkStep_setOf_eventually_mem_startsWith (w : α × B
   set P := markovChainLaw (dirac 1) (multiplicativeWalk (freeWalkStep α))
   let A (w : α × Bool) : Set (ℕ → FreeGroup α) := {ω | ∀ᶠ n in atTop, ω n ∈ startsWith w}
   have hA (w : α × Bool) : MeasurableSet (A w) := MeasurableSpace.invariants_le _ _
-    (measurableSet_invariants_shift_setOf_eventually_mem .of_discrete)
+    (MeasurableSet.of_discrete.measurableSet_invariants_shift_setOf_eventually_mem)
   have hdisj : Pairwise (Function.onFun Disjoint A) := fun v v' hv ↦
     Set.disjoint_left.2 fun ω h h' ↦
       have ⟨_, hn, hn'⟩ := (Eventually.and h h').exists

@@ -524,28 +524,27 @@ theorem ae_inv_mul_markovChainLaw_multiplicativeWalk {G : Type*} [MeasurableSpac
     [MeasurableMul₂ G] [MeasurableInv G] (ν : Measure G) {μ : Measure G}
     [IsProbabilityMeasure μ] {p : G → Prop} (hp : ∀ᵐ g ∂μ, p g) :
     ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, p ((ω n)⁻¹ * ω (n + 1)) := by
-  -- Enlarge the exceptional set of increments to a measurable null set `t`.
-  obtain ⟨t, hpt, ht, ht0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
-  have hset : MeasurableSet {z : G × G | z.1⁻¹ * z.2 ∈ tᶜ} :=
-    (by fun_prop : Measurable fun z : G × G => z.1⁻¹ * z.2) ht.compl
+  -- Shrink the set of good increments to a measurable set `s` of full measure.
+  obtain ⟨s, hsμ, hs, hsp⟩ := hp.exists_measurable_mem
+  have hset : MeasurableSet {z : G × G | z.1⁻¹ * z.2 ∈ s} :=
+    (by fun_prop : Measurable fun z : G × G => z.1⁻¹ * z.2) hs
   have hpair (n : ℕ) : Measurable fun ω : ℕ → G => (ω n, ω (n + 1)) := by fun_prop
-  have hall : MeasurableSet {ω : ℕ → G | ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ tᶜ} := by
+  have hall : MeasurableSet {ω : ℕ → G | ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ s} := by
     rw [Set.ofPred_forall]
     exact .iInter fun n => hpair n hset
-  suffices h : ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ tᶜ from
-    h.mono fun ω hω n => not_not.1 fun hn => hω n (hpt hn)
+  suffices h : ∀ᵐ ω ∂markovChainLaw ν μ.multiplicativeWalk, ∀ n, (ω n)⁻¹ * ω (n + 1) ∈ s from
+    h.mono fun ω hω n => hsp _ (hω n)
   -- It is enough to start the walk at a point; there the one-step transition law decides.
   rw [markovChainLaw_eq_comp]
   refine ae_comp_of_ae_ae hall (ae_of_all _ fun x => ?_)
   rw [Kernel.markovChainKernel_apply]
   refine ae_all_iff.2 fun n => ae_of_ae_map (hpair n).aemeasurable
-    (p := fun z : G × G => z.1⁻¹ * z.2 ∈ tᶜ) ?_
+    (p := fun z : G × G => z.1⁻¹ * z.2 ∈ s) ?_
   rw [TauCeti.Probability.markovChainLaw_map_pair_succ]
   refine (ae_compProd_iff hset).2 (ae_of_all _ fun a => ?_)
   rw [multiplicativeWalk_apply]
-  refine (ae_map_iff (measurable_const_mul a).aemeasurable
-    (measurable_const_mul a⁻¹ ht.compl)).2 ?_
-  simpa using measure_eq_zero_iff_ae_notMem.1 ht0
+  refine (ae_map_iff (measurable_const_mul a).aemeasurable (measurable_const_mul a⁻¹ hs)).2 ?_
+  simpa using hsμ
 
 /-- Started at `a`, the additive walk is at time `n` distributed as the `n`-th convolution power of
 the increment law, translated by `a`. This is the additive form of

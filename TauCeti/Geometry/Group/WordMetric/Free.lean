@@ -29,6 +29,12 @@ For a finite free basis of `k` elements, counting reduced words gives the growth
 ## Main results
 
 * `Group.Generators.wordLength_lift_of_lift_injective`: word length for a free basis.
+* `Group.Generators.wordLength_ofFreeGroupHom_id`: word length for the free generators of a free
+  group.
+* `MonoidHom.freeGroupNorm_apply_le_mul`: a homomorphism of free groups that sends free generators
+  to elements of length at most `M` multiplies the word length by at most `M`.
+* `MulEquiv.freeGroupNorm_apply`: an isomorphism of free groups that, with its inverse, sends free
+  generators to elements of length at most one preserves the word length.
 * `Group.Generators.growth_of_lift_injective` and
   `Group.Generators.growthExponent_of_lift_injective`: growth function and growth exponent for a
   finite free basis.
@@ -55,6 +61,33 @@ theorem Group.Generators.wordLength_lift_of_lift_injective {G ι : Type*} [Group
   · obtain ⟨l, hl, he⟩ := P.exists_isGeodesic (P.lift w)
     rw [← he, hl.eq, ← hP he]
     exact FreeGroup.norm_mk_le
+
+/-- For the free generators of a free group, the word length is the length of the reduced word. -/
+theorem Group.Generators.wordLength_ofFreeGroupHom_id {ι : Type*} [DecidableEq ι]
+    (g : FreeGroup ι) :
+    (ofFreeGroupHom (.id (FreeGroup ι)) Function.surjective_id).wordLength g = g.norm := by
+  have h := ofFreeGroupHom_lift (.id (FreeGroup ι)) Function.surjective_id
+  have hinj : Function.Injective
+      (ofFreeGroupHom (.id (FreeGroup ι)) Function.surjective_id).lift := by
+    rw [h]
+    exact Function.injective_id
+  simpa [h] using wordLength_lift_of_lift_injective _ hinj g
+
+/-- If a homomorphism of free groups sends each free generator to an element of word length at most
+`M`, then it multiplies the word length by at most `M`. -/
+theorem MonoidHom.freeGroupNorm_apply_le_mul {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (f : FreeGroup α →* FreeGroup β) {M : ℕ} (hf : ∀ a, (f (.of a)).norm ≤ M) (g : FreeGroup α) :
+    (f g).norm ≤ M * g.norm := by
+  simp only [← Group.Generators.wordLength_ofFreeGroupHom_id] at hf ⊢
+  exact Group.Generators.wordLength_map_le_mul _ _ f (by simpa using hf) g
+
+/-- An isomorphism of free groups that, together with its inverse, sends free generators to elements
+of word length at most one preserves the word length. -/
+theorem MulEquiv.freeGroupNorm_apply {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (e : FreeGroup α ≃* FreeGroup β) (he : ∀ a, (e (.of a)).norm ≤ 1)
+    (he' : ∀ b, (e.symm (.of b)).norm ≤ 1) (g : FreeGroup α) : (e g).norm = g.norm := by
+  refine le_antisymm (by simpa using e.toMonoidHom.freeGroupNorm_apply_le_mul he g) ?_
+  simpa using e.symm.toMonoidHom.freeGroupNorm_apply_le_mul he' (e g)
 
 /-- **Growth of a free group.** If the finite family `P` of `k` elements is a free basis of the
 group, that is if `P.lift` is injective, then the ball of radius `n` has

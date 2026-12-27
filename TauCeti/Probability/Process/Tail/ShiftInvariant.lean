@@ -62,8 +62,8 @@ it the law restricted to an invariant event is preserved as well.
   reindexing, if it preserves a law, preserves the law restricted to an invariant event;
 * `measurable_invariants_shift_limsup` — the upper limit of a measurable function along the path,
   valued in a conditionally complete linear order, is invariants-measurable;
-* `measurableSet_invariants_shift_setOf_eventually_mem` — the event that a path is eventually in a
-  given measurable set is shift-invariant.
+* `MeasurableSet.measurableSet_invariants_shift_setOf_eventually_mem` — the event that a path is
+  eventually in a given measurable set is shift-invariant.
 -/
 
 public section
@@ -281,7 +281,8 @@ theorem measurable_invariants_shift_limsup {β : Type*} [ConditionallyCompleteLi
 /-- **Eventual membership is shift-invariant.** For a measurable set `s`, the event that a path is
 eventually in `s` belongs to the shift-invariant σ-algebra, and so it is a tail event
 (`TauCeti.Probability.invariants_shift_le_pathTail`). -/
-theorem measurableSet_invariants_shift_setOf_eventually_mem {s : Set α} (hs : MeasurableSet s) :
+theorem _root_.MeasurableSet.measurableSet_invariants_shift_setOf_eventually_mem {s : Set α}
+    (hs : MeasurableSet s) :
     MeasurableSet[MeasurableSpace.invariants (shift α)]
       {x : ℕ → α | ∀ᶠ n in Filter.atTop, x n ∈ s} := by
   refine MeasurableSpace.measurableSet_invariants.2 ⟨?_, ?_⟩
