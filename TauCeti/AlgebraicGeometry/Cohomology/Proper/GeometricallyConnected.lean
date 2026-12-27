@@ -26,6 +26,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 import TauCeti.AlgebraicGeometry.Modules.BaseStalk
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # The locus of geometrically connected fibres is open
@@ -48,7 +49,10 @@ connected over an open neighbourhood of `s`
 Without assuming the fibres geometrically reduced, the points of `S` whose fibre is smooth and
 geometrically connected still form an open set, since the smooth fibres of a proper flat morphism
 lie over an open set; see
-`Scheme.Hom.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField`.
+`Scheme.Hom.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField`. So over an
+irreducible Noetherian base of dimension at most one, if the generic fibre is smooth and
+geometrically connected, then so are all but finitely many fibres
+(`Scheme.Hom.finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField`).
 
 ## References
 
@@ -160,6 +164,19 @@ theorem isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField
   · exact fun h ↦ ⟨⟨s, (hV s).1 h.1⟩, (key _).2 h.2, rfl⟩
   · rintro ⟨t, ht, rfl⟩
     exact ⟨(hV _).2 t.property, (key t).1 ht⟩
+
+/-- **All but finitely many fibres are smooth and geometrically connected.** Let `f : X ⟶ S` be a
+proper flat morphism to an irreducible Noetherian scheme of dimension at most one. If the generic
+fibre is smooth and geometrically connected, then so are all but finitely many fibres. -/
+theorem finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField
+    [IsNoetherian S] [IrreducibleSpace S] [IsProper f] [Flat f] (hS : topologicalKrullDim S ≤ 1)
+    (hsmooth : Smooth (f.fiberToSpecResidueField (genericPoint S)))
+    (hconn : GeometricallyConnected (f.fiberToSpecResidueField (genericPoint S))) :
+    {s : S | ¬ (Smooth (f.fiberToSpecResidueField s) ∧
+      GeometricallyConnected (f.fiberToSpecResidueField s))}.Finite :=
+  Scheme.finite_of_isClosed_of_genericPoint_notMem hS
+    f.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField.isClosed_compl
+    fun h ↦ h ⟨hsmooth, hconn⟩
 
 end Scheme.Hom
 

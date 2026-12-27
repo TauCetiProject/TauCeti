@@ -25,6 +25,7 @@ namespace AlgebraicGeometry.Scheme
 
 /-- At a point whose local ring is a discrete valuation ring, the order for the normalized valuation
 of the local ring is the scheme-theoretic order of vanishing. -/
+@[simp]
 theorem ord_valuation_maximalIdeal_stalk {X : Scheme.{u}} [IsIntegral X] [IsLocallyNoetherian X]
     (x : X) [IsDiscreteValuationRing (X.presheaf.stalk x)] (f : X.functionField) :
     ((IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x)).valuation X.functionField).ord f =

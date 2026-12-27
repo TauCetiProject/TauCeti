@@ -97,7 +97,7 @@ theorem tameHom_toK2_eq_zero_of_forall_ord_eq_zero [IsNoetherianRing O]
   rw [tameHom_apply, degreeMap_toK2_single]
   refine Scheme.tameHom_toK2_eq_zero_of_forall_ord_eq_zero fun fg' hfg' ↦ ?_
   obtain rfl := Finset.mem_singleton.1 (Finsupp.support_single_subset hfg')
-  exact h fg hfg
+  simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe] using h fg hfg
 
 /-- **Horizontal tame symbols.** At a codimension-one point of the marked generic fibre, the tame
 symbol of the model vanishes on a class exactly when the tame symbol of `C` does. -/
@@ -155,11 +155,8 @@ theorem mem_tameKernel_iff_mem_tameKernel_genericFibre_and_forall_tameHom_eq_zer
         (M.toBase y).asIdeal = p.asIdeal → M.tameHom y c = 0 := by
   refine ⟨fun hc ↦ ⟨Scheme.mem_tameKernel_iff.2 fun x ↦ ?_, fun _ y _ ↦
     M.mem_tameKernel_iff.1 hc y⟩, fun ⟨hc, hv⟩ ↦ M.mem_tameKernel_iff.2 fun y ↦ ?_⟩
-  · have : IsDiscreteValuationRing (M.X.presheaf.stalk (M.genericFibreInclusion (x : C))) :=
-      IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-        (asIso (M.genericFibreInclusion.stalkMap (x : C))).commRingCatIsoToRingEquiv.symm
-    let y : CodimensionOnePoint M.X :=
-      ⟨M.genericFibreInclusion (x : C), Scheme.coheight_eq_one_of_isDiscreteValuationRing⟩
+  · let y : CodimensionOnePoint M.X :=
+      ⟨M.genericFibreInclusion (x : C), (M.coheight_genericFibreInclusion _).trans x.property⟩
     exact (M.tameHom_eq_zero_iff_of_genericFibreInclusion_eq (y := y) rfl c).1
       (M.mem_tameKernel_iff.1 hc y)
   · obtain ⟨x, hx⟩ | ⟨p, hp⟩ := M.exists_genericFibreInclusion_eq_or_exists_asIdeal_eq y

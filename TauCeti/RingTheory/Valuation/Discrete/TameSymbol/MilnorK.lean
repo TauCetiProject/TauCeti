@@ -84,7 +84,10 @@ theorem tameHom_degreeTwoEquiv_symm_symbol_of_algebraMap_eq {f g : Kˣ} {a : Rˣ
     ext
     simp only [Units.coe_mapEquiv, Units.coe_map, MonoidHom.coe_ofClass, Valuation.tameSymbol_def,
       ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, ← ha]
-    exact IsLocalRing.ResidueField.map_residue _ _
+    -- The isomorphism of residue fields appears as an isomorphism of monoids, which by definition
+    -- has the same values.
+    exact (IsLocalRing.ResidueField.mapEquiv_apply _ _).trans
+      (IsLocalRing.ResidueField.map_residue _ _)
   simp [tameHom, hres]
 
 /-- The tame unit of two elements of `Kˣ` is the image of a unit of `R`. -/

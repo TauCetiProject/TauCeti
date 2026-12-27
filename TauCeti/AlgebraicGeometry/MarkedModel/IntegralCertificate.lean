@@ -237,11 +237,12 @@ noncomputable def ofUnits (c d : Oˣ) (n : ℤ) (S : Finset (HeightOneSpectrum O
     Finset.mem_singleton.1 (Finsupp.support_single_subset h)
   ofForallOrdEqZero (fun P fg hfg ↦ by
       obtain rfl := hsupp hfg
-      exact ⟨P.ord_algebraMap (algebraMap O F c), P.ord_algebraMap (algebraMap O F d)⟩)
+      simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply, Place.ord_algebraMap,
+        and_self])
     (fun y fg hfg ↦ by
       obtain rfl := hsupp hfg
-      exact ⟨M.ord_functionFieldEquiv_algebraMap_units y c,
-        M.ord_functionFieldEquiv_algebraMap_units y d⟩) S hS
+      simp only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply,
+        RegularProperModel.ord_functionFieldEquiv_algebraMap_units, and_self]) S hS
 
 /-- The certificate `ofUnits` has empty horizontal support. -/
 @[simp]

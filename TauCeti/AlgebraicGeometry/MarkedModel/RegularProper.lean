@@ -409,6 +409,15 @@ theorem isRegularLocalRing_stalk (M : RegularProperModel O F C toField) (x : C) 
     IsRegularLocalRing (C.presheaf.stalk x) :=
   .of_ringEquiv (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
 
+/-- A point of the marked generic fibre has the same codimension in the total space. -/
+@[simp]
+theorem coheight_genericFibreInclusion (M : RegularProperModel O F C toField) (x : C) :
+    Order.coheight (M.genericFibreInclusion x) = Order.coheight x :=
+  WithBot.coe_injective <| by
+    rw [← ringKrullDim_stalk_eq_coheight, ← ringKrullDim_stalk_eq_coheight]
+    exact ringKrullDim_eq_of_ringEquiv
+      (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
+
 /-- A point of a regular proper model lies on the marked generic fibre exactly when it lies over the
 zero ideal of the base. -/
 theorem mem_range_genericFibreInclusion_iff (M : RegularProperModel O F C toField) {y : M.X} :
@@ -445,36 +454,26 @@ theorem finite_setOf_not_smooth_and_irreducibleSpace_fiber [IsDedekindDomain O] 
     {p : HeightOneSpectrum O |
       ¬ (Smooth (M.toBase.fiberToSpecResidueField ⟨p.asIdeal, p.isPrime⟩) ∧
         IrreducibleSpace (M.toBase.fiber ⟨p.asIdeal, p.isPrime⟩))}.Finite := by
-  let U : (Spec (.of O)).Opens :=
-    ⟨_, M.toBase.isOpen_setOf_smooth_and_geometricallyConnected_fiberToSpecResidueField⟩
-  have hUmem (s : Spec (.of O)) : s ∈ U ↔ Smooth (M.toBase.fiberToSpecResidueField s) ∧
-      GeometricallyConnected (M.toBase.fiberToSpecResidueField s) := by
-    rw [TopologicalSpace.Opens.mem_mk, Set.mem_ofPred_eq]
-  -- The generic fibre is smooth and geometrically connected, so `U` contains the generic point.
-  have hU : genericPoint (Spec (.of O)) ∈ U := by
-    rw [hUmem]
-    constructor
-    · refine M.toBase.smooth_fiberToSpecResidueField_of_smooth_pullback_fromSpecStalk ?_
-      rw [← M.isPullback_genericFibreInclusion_fromSpecStalk.isoPullback_inv_snd]
-      infer_instance
-    · have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
-        ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
-      rw [← (Spec.map (CommRingCat.ofHom (algebraMap O F))).genericPoint_eq_of_isDominant]
-      exact (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected
-        M.isPullback_genericFibreInclusion _).1 inferInstance
-  -- So the complement of `U` is finite, as the base has dimension at most one.
+  have hsmooth : Smooth (M.toBase.fiberToSpecResidueField (genericPoint (Spec (.of O)))) := by
+    refine M.toBase.smooth_fiberToSpecResidueField_of_smooth_pullback_fromSpecStalk ?_
+    rw [← M.isPullback_genericFibreInclusion_fromSpecStalk.isoPullback_inv_snd]
+    infer_instance
+  have hconn :
+      GeometricallyConnected (M.toBase.fiberToSpecResidueField (genericPoint (Spec (.of O)))) := by
+    have : IsDominant (Spec.map (CommRingCat.ofHom (algebraMap O F))) :=
+      ⟨RingHom.denseRange_comap_of_injective _ (IsFractionRing.injective O F)⟩
+    rw [← (Spec.map (CommRingCat.ofHom (algebraMap O F))).genericPoint_eq_of_isDominant]
+    exact (fiberToSpecResidueField_iff_of_isPullback @GeometricallyConnected
+      M.isPullback_genericFibreInclusion _).1 inferInstance
   have hdim : topologicalKrullDim (Spec (.of O)) ≤ 1 :=
     (topologicalKrullDim_Spec _).trans_le (Ring.krullDimLE_iff.1 inferInstance)
-  have hfin := Scheme.finite_of_isClosed_of_genericPoint_notMem hdim U.isOpen.isClosed_compl
-    fun h ↦ h hU
   let x (p : HeightOneSpectrum O) : Spec (.of O) := ⟨p.asIdeal, p.isPrime⟩
   have hx : Function.Injective x := fun p q h ↦
     HeightOneSpectrum.ext (congrArg PrimeSpectrum.asIdeal h)
-  refine (hfin.preimage hx.injOn).subset fun p hp ↦ ?_
-  rw [Set.mem_preimage, Set.mem_compl_iff, SetLike.mem_coe, hUmem]
-  rintro ⟨hsmooth, _⟩
-  exact hp ⟨hsmooth, GeometricallyIrreducible.irreducibleSpace_of_subsingleton
-    (M.toBase.fiberToSpecResidueField (x p))⟩
+  refine ((M.toBase.finite_setOf_not_smooth_and_geometricallyConnected_fiberToSpecResidueField hdim
+    hsmooth hconn).preimage hx.injOn).subset fun p hp ⟨hsm, _⟩ ↦ hp ⟨hsm, ?_⟩
+  exact GeometricallyIrreducible.irreducibleSpace_of_subsingleton
+    (M.toBase.fiberToSpecResidueField (x p))
 
 omit [IsFractionRing O F] in
 /-- **The vertical codimension-one points are the generic points of the components of the closed
@@ -493,11 +492,23 @@ theorem coheight_eq_one_iff_isFiberGenericPoint [IsDedekindDomain O]
   exact M.toBase.coheight_eq_coheight_apply_iff_isFiberGenericPoint
     (Flat.generalizingMap M.toBase)
 
+/-- **Codimension-one points of a model.** A codimension-one point of a regular proper model is
+either a codimension-one point of the marked generic fibre, or lies over a nonzero prime ideal of
+the base, that is, over a maximal ideal if the base is a Dedekind domain. -/
+theorem exists_genericFibreInclusion_eq_or_exists_asIdeal_eq (M : RegularProperModel O F C toField)
+    (y : CodimensionOnePoint M.X) :
+    (∃ x : CodimensionOnePoint C, M.genericFibreInclusion (x : C) = y) ∨
+      ∃ p : HeightOneSpectrum O, (M.toBase y).asIdeal = p.asIdeal := by
+  by_cases hy : (M.toBase y).asIdeal = ⊥
+  · obtain ⟨x, hx⟩ := M.mem_range_genericFibreInclusion_iff.2 hy
+    exact .inl ⟨⟨x, by rw [← M.coheight_genericFibreInclusion, hx, y.property]⟩, hx⟩
+  · exact .inr ⟨⟨_, (M.toBase y).isPrime, hy⟩, rfl⟩
+
 section Integral
 
 variable [IsIntegral C] (M : RegularProperModel O F C toField)
 
-/-! ### The function field and the codimension-one points of a model -/
+/-! ### The function field of a model -/
 
 /-- The function field of the total space of a regular proper model of an integral scheme `C` is
 the function field of `C`, by restriction to the marked generic fibre. This is the isomorphism from
@@ -552,6 +563,7 @@ theorem finite_setOf_exists_ord_ne_zero [IsNoetherianRing O] (f : C.functionFiel
   exact ⟨y, by simpa [SchemeWeilDivisor.orderAt_apply] using hy, hp⟩
 
 /-- **Units of the base have order zero on a model**, at every point of the total space. -/
+@[simp]
 theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Spec (.of F))]
     {M : RegularProperModel O F C (C ↘ Spec (.of F))} (y : M.X) (c : Oˣ) :
     M.X.ord (M.functionFieldEquiv (algebraMap F C.functionField (algebraMap O F c))) y = 0 := by
@@ -562,31 +574,6 @@ theorem ord_functionFieldEquiv_algebraMap_units [IsNoetherianRing O] [C.Over (Sp
     Scheme.algebraMap_functionField_eq_baseRingToFunctionField,
     Scheme.baseRingToFunctionField_apply]
   exact Scheme.ord_of_isUnit (c.isUnit.map _) trivial
-
-variable {M} in
-/-- The local ring of `C` at a point which has codimension one in the model is a discrete valuation
-ring. -/
-theorem isDiscreteValuationRing_stalk_of_genericFibreInclusion_eq {x : C}
-    {y : CodimensionOnePoint M.X} (h : M.genericFibreInclusion x = y) :
-    IsDiscreteValuationRing (C.presheaf.stalk x) := by
-  obtain ⟨y, hy⟩ := y
-  obtain rfl : _ = y := h
-  have : IsDiscreteValuationRing (M.X.presheaf.stalk (M.genericFibreInclusion x)) :=
-    CodimensionOnePoint.isDiscreteValuationRing_stalk ⟨_, hy⟩
-  exact IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing
-    (asIso (M.genericFibreInclusion.stalkMap x)).commRingCatIsoToRingEquiv
-
-/-- **Codimension-one points of a model.** A codimension-one point of a regular proper model is
-either a codimension-one point of the marked generic fibre, or lies over a nonzero prime ideal of
-the base, that is, over a maximal ideal if the base is a Dedekind domain. -/
-theorem exists_genericFibreInclusion_eq_or_exists_asIdeal_eq (y : CodimensionOnePoint M.X) :
-    (∃ x : CodimensionOnePoint C, M.genericFibreInclusion (x : C) = y) ∨
-      ∃ p : HeightOneSpectrum O, (M.toBase y).asIdeal = p.asIdeal := by
-  by_cases hy : (M.toBase y).asIdeal = ⊥
-  · obtain ⟨x, hx⟩ := M.mem_range_genericFibreInclusion_iff.2 hy
-    have := isDiscreteValuationRing_stalk_of_genericFibreInclusion_eq hx
-    exact .inl ⟨⟨x, Scheme.coheight_eq_one_of_isDiscreteValuationRing⟩, hx⟩
-  · exact .inr ⟨⟨_, (M.toBase y).isPrime, hy⟩, rfl⟩
 
 end Integral
 
