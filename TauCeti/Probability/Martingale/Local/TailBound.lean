@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
+import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.JumpSum
@@ -15,9 +16,6 @@ import TauCeti.Probability.Process.HittingTime.LevelCrossing
 import TauCeti.Probability.Process.JumpSum
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.LocalProperty.Path
-import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StopIndicator
-import TauCeti.Probability.Process.Stopping
 
 /-!
 # Tail bounds for processes compensated by a local martingale
@@ -134,7 +132,7 @@ private theorem exists_compensated_bound {L C : ι → Ω → ℝ}
     have hρT : (T : WithTop ι) < ρ ω := not_le.1 hρT
     refine hlt.not_ge (ENNReal.ofReal_le_ofReal ?_)
     have hσT : (T : WithTop ι) < σ ω := not_le.1 hσT
-    simp only [N, stoppedProcess_stopIndicator_apply_of_le (bot_le.trans_lt hσT) hσT.le hρT.le]
+    simp only [N, stoppedProcess_eq_of_le hρT.le, stopIndicator_apply_of_lt hσT]
     linarith [hle T le_rfl hρT.le]
 
 /-- If `‖W‖ ^ 2 ≤ g` up to `ρ`, for a local martingale `W` vanishing at `⊥`, then outside `{ρ ≤ T}`
@@ -173,11 +171,7 @@ private theorem exists_tsum_jump_bound (𝕜 : Type*) [RCLike 𝕜] {H : Type*} 
   · rw [ofReal_integral_eq_lintegral_ofReal hg hg0]
     refine lintegral_mono_ae ?_
     filter_upwards [hle, hW0, hg0] with ω hle hW0 hg0
-    have hbot : N ⊥ ω = 0 := by
-      rcases stoppedProcess_stopIndicator_apply_eq_zero_or_exists σ ρ W ⊥ ω with
-        h | ⟨t, ht, -, -, h⟩
-      · exact h
-      · rw [hNdef, h, le_bot_iff.1 ht, hW0]
+    have hbot : N ⊥ ω = 0 := by simp [hNdef, Set.indicator_apply_eq_zero, hW0]
     rw [hbot, sub_zero, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _)]
     refine ENNReal.ofReal_le_ofReal ?_
     rcases stoppedProcess_stopIndicator_apply_eq_zero_or_exists σ ρ W T ω with
@@ -189,10 +183,10 @@ private theorem exists_tsum_jump_bound (𝕜 : Type*) [RCLike 𝕜] {H : Type*} 
     by_contra hσT
     obtain ⟨hρT, hlt⟩ := hω
     have hσT : (T : WithTop ι) < σ ω := not_le.1 hσT
-    have heq (s : ι) (hs : s ≤ T) : N s ω = W s ω :=
+    have heq (s : ι) (hs : s ≤ T) : N s ω = W s ω := by
       have hs' : (s : WithTop ι) ≤ T := WithTop.coe_le_coe.2 hs
-      stoppedProcess_stopIndicator_apply_of_le (bot_le.trans_lt hσT) (hs'.trans hσT.le)
-        (hs'.trans (not_le.1 hρT).le)
+      rw [hNdef, stoppedProcess_eq_of_le (hs'.trans (not_le.1 hρT).le),
+        stopIndicator_apply_of_lt (hs'.trans_lt hσT)]
     refine hlt.not_ge ((tsum_congr fun s ↦ ?_).trans_le hSh)
     have : Nonempty (Iio (s : ι)) := ⟨⟨⊥, s.property.1⟩⟩
     have hlim : N' s ω = W' s ω := tendsto_nhds_unique (hN'.1 s)
@@ -229,23 +223,6 @@ namespace MeasureTheory.StronglyAdapted
 variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
   [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ} [𝓕.IsRightContinuous]
 
-/-- The integral of `x + y 1_R` is at most `x P(Ω) + y p` when `P(R) ≤ p`. -/
-private theorem ofReal_integral_const_add_indicator_le [IsFiniteMeasure P] {R : Set Ω}
-    (hR : MeasurableSet R) {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) {p : ℝ≥0∞} (hp : P R ≤ p) :
-    ENNReal.ofReal (∫ ω, x + R.indicator (fun _ ↦ y) ω ∂P) ≤
-      ENNReal.ofReal x * P univ + ENNReal.ofReal y * p := by
-  calc ENNReal.ofReal (∫ ω, x + R.indicator (fun _ ↦ y) ω ∂P)
-    _ = ∫⁻ ω, ENNReal.ofReal (x + R.indicator (fun _ ↦ y) ω) ∂P :=
-        ofReal_integral_eq_lintegral_ofReal
-          ((integrable_const x).add ((integrable_const y).indicator hR))
-          (.of_forall fun ω ↦ add_nonneg hx (indicator_nonneg (fun _ _ ↦ hy) ω))
-    _ = ∫⁻ ω, ENNReal.ofReal x + R.indicator (fun _ ↦ ENNReal.ofReal y) ω ∂P := by
-        refine lintegral_congr fun ω ↦ ?_
-        by_cases hω : ω ∈ R <;> simp [hω, ENNReal.ofReal_add hx hy]
-    _ = ENNReal.ofReal x * P univ + ENNReal.ofReal y * P R := by
-        rw [lintegral_add_left measurable_const, lintegral_const, lintegral_indicator_const hR]
-    _ ≤ _ := by gcongr
-
 variable [IsFiniteMeasure P] {a c : ℝ} {T : ι}
 
 /-- **Tail bound in terms of a compensated process with bounded jumps.** Let `U` be a real adapted
@@ -264,11 +241,6 @@ theorem measure_le_add_div_of_locally_martingale_sub {U U' C : ι → Ω → ℝ
     P {ω | b ≤ C T ω} ≤ P {ω | ∃ t ≤ T, a ≤ |U t ω|} +
       (ENNReal.ofReal a * P univ + ENNReal.ofReal c * P {ω | ∃ t ≤ T, a ≤ |U t ω|}) /
         ENNReal.ofReal b := by
-  -- If `a < 0`, then `p` is the total mass.
-  rcases lt_or_ge a 0 with ha | ha
-  · have hreach : {ω | ∃ t ≤ T, a ≤ |U t ω|} = univ :=
-      eq_univ_of_forall fun ω ↦ ⟨⊥, bot_le, ha.le.trans (abs_nonneg _)⟩
-    exact le_add_right (measure_mono (hreach ▸ subset_univ _))
   obtain ⟨ρ, hρ, hreach, hlt, hle⟩ := hU.exists_isStoppingTime_norm_le_add hUc hbot hU' hjump
   have hR : MeasurableSet {ω | ρ ω ≤ T} := 𝓕.le T _ (hρ T)
   have hp : P {ω | ρ ω ≤ T} ≤ P {ω | ∃ t ≤ T, a ≤ |U t ω|} := measure_mono hreach
@@ -284,51 +256,13 @@ theorem measure_le_add_div_of_locally_martingale_sub {U U' C : ι → Ω → ℝ
     · simpa [h] using (hle t htT ht).trans (add_le_add_right (le_max_left c 0) a)
     · simpa [h] using hlt ω t ((WithTop.coe_le_coe.2 htT).trans_lt (not_le.1 h))
   · gcongr
-    simpa using ofReal_integral_const_add_indicator_le hR ha (le_max_right c 0) hp
+    refine (TauCeti.ofReal_integral_const_add_indicator_le P _ a (max c 0)).trans ?_
+    simp only [ENNReal.ofReal_max, ENNReal.ofReal_zero, zero_le, sup_of_le_left]
+    gcongr
 
 section SquaredNorm
 
 variable {E : Type*} [SeminormedAddGroup E] {W W' : ι → Ω → E}
-
-/-- An adapted process `W` vanishing at `⊥` with jumps of norm at most `c` has `‖W‖ ^ 2` bounded, up
-to a stopping time which only occurs by time `T` if `‖W‖` reaches `a`, by a random variable of
-integral at most `a ^ 2 P(Ω) + (a + c) ^ 2 p`. -/
-private theorem exists_isStoppingTime_sq_norm_le (hW : StronglyAdapted 𝓕 W)
-    (hWc : ∀ ω, IsRightContinuous (W · ω)) (hW0 : ∀ᵐ ω ∂P, W ⊥ ω = 0)
-    (hW' : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, Tendsto (fun x : Iio s ↦ W x ω) atTop (𝓝 (W' s ω)))
-    (hjump : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, ‖W s ω - W' s ω‖ ≤ c) :
-    ∃ (ρ : Ω → WithTop ι) (g : Ω → ℝ), IsStoppingTime 𝓕 ρ ∧ Integrable g P ∧
-      P {ω | ρ ω ≤ T} ≤ P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} ∧
-      ENNReal.ofReal (∫ ω, g ω ∂P) ≤ ENNReal.ofReal (a ^ 2) * P univ +
-        ENNReal.ofReal ((a + c) ^ 2) * P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} ∧
-      ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ι) ≤ ρ ω → ‖W t ω‖ ^ 2 ≤ g ω := by
-  -- If `a < 0`, take `ρ = ⊥`: the norm reaches `a` at time `⊥`, where `W` vanishes.
-  rcases lt_or_ge a 0 with ha | ha
-  · refine ⟨fun _ ↦ ⊥, 0, isStoppingTime_const 𝓕 ⊥, integrable_zero _ _ _,
-      measure_mono fun ω _ ↦ ⟨⊥, bot_le, ha.le.trans (norm_nonneg _)⟩, by simp, ?_⟩
-    filter_upwards [hW0] with ω hW0 t _ ht
-    obtain rfl : t = ⊥ := le_bot_iff.1 (WithTop.coe_le_coe.1 ht)
-    simp [hW0]
-  -- If `c < 0`, there is almost surely no time in `(⊥, T]`, and `ρ = ⊤` is suitable.
-  rcases lt_or_ge c 0 with hc | hc
-  · refine ⟨fun _ ↦ ⊤, 0, isStoppingTime_top 𝓕, integrable_zero _ _ _, by simp, by simp, ?_⟩
-    filter_upwards [hW0, hjump] with ω hW0 hjump t htT _
-    rcases eq_bot_or_bot_lt t with rfl | hpos
-    · simp [hW0]
-    · exact absurd ((norm_nonneg _).trans (hjump t ⟨hpos, htT⟩)) hc.not_ge
-  obtain ⟨ρ, hρ, hreach, hlt, hle⟩ := hW.exists_isStoppingTime_norm_le_add hWc
-    (hW0.mono fun ω h ↦ by simpa [h] using add_nonneg ha hc) hW' hjump
-  have hR : MeasurableSet {ω | ρ ω ≤ T} := 𝓕.le T _ (hρ T)
-  have hp : P {ω | ρ ω ≤ T} ≤ P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} := measure_mono hreach
-  refine ⟨ρ, fun ω ↦ a ^ 2 + {ω | ρ ω ≤ T}.indicator (fun _ ↦ (a + c) ^ 2) ω, hρ,
-    (integrable_const _).add ((integrable_const _).indicator hR), hp,
-    ofReal_integral_const_add_indicator_le hR (sq_nonneg _) (sq_nonneg _) hp, ?_⟩
-  filter_upwards [hle] with ω hle t htT ht
-  by_cases h : ρ ω ≤ T
-  · have := pow_le_pow_left₀ (norm_nonneg _) (hle t htT ht) 2
-    simpa [h] using this.trans (le_add_of_nonneg_left (sq_nonneg a))
-  · have := hlt ω t ((WithTop.coe_le_coe.2 htT).trans_lt (not_le.1 h))
-    simpa [h] using pow_le_pow_left₀ (norm_nonneg _) this 2
 
 /-- **Tail bound for the compensator of a squared norm.** Let `W` be an adapted process with values
 in a seminormed group, with right-continuous paths vanishing at `⊥` whose jumps in `(⊥, T]` have

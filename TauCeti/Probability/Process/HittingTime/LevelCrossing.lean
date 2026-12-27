@@ -8,8 +8,10 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Process.HittingTime.Progressive
+import TauCeti.MeasureTheory.Integral.Bochner.ExceptionalSet
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.Progressive
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Localization of càdlàg processes at level crossings
@@ -44,6 +46,9 @@ for every right-continuous filtration, which need not be complete.
   stopped when its norm reaches a level.
 * `MeasureTheory.StronglyAdapted.exists_isStoppingTime_norm_le_add`: the first passage above a level
   of an adapted right-continuous process with bounded jumps.
+* `MeasureTheory.StronglyAdapted.exists_isStoppingTime_sq_norm_le`: an integrable bound on the
+  squared norm of such a process, vanishing at `⊥`, up to a stopping time, in terms of the
+  probability of reaching the level.
 
 ## References
 
@@ -123,6 +128,51 @@ theorem StronglyAdapted.exists_isStoppingTime_norm_le_add [SecondCountableTopolo
     have hleft : ‖V' t ω‖ ≤ a := le_of_tendsto' (hV' t ⟨hpos, htT⟩).norm fun x ↦
       hlt ω x ((WithTop.coe_lt_coe.2 x.property).trans_le ht)
     exact (norm_le_norm_add_norm_sub' _ _).trans (add_le_add hleft (hjump t ⟨hpos, htT⟩))
+
+/-- **An integrable bound on the squared norm of a process with bounded jumps.**
+Let `W` be an adapted process with right-continuous paths vanishing at `⊥`, for a right-continuous
+filtration, whose jumps in `(⊥, T]` have norm at most `c`, and let `p` be the probability that `‖W‖`
+reaches `a` by time `T`. Then there are a stopping time `ρ`, which occurs by time `T` with
+probability at most `p`, and an integrable random variable `g` of integral at most
+`a ^ 2 P(Ω) + (a + c) ^ 2 p`, such that almost surely `‖W‖ ^ 2 ≤ g` up to `ρ` and up to time `T`.
+The reals `a` and `c` may be negative. -/
+theorem StronglyAdapted.exists_isStoppingTime_sq_norm_le [SecondCountableTopology ι]
+    [IsFiniteMeasure P] [SeminormedAddGroup E] {W W' : ι → Ω → E} (hW : StronglyAdapted ℱ W)
+    (hWc : ∀ ω, IsRightContinuous (W · ω)) {a c : ℝ} {T : ι} (hW0 : ∀ᵐ ω ∂P, W ⊥ ω = 0)
+    (hW' : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, Tendsto (fun x : Iio s ↦ W x ω) atTop (𝓝 (W' s ω)))
+    (hjump : ∀ᵐ ω ∂P, ∀ s ∈ Ioc ⊥ T, ‖W s ω - W' s ω‖ ≤ c) :
+    ∃ (ρ : Ω → WithTop ι) (g : Ω → ℝ), IsStoppingTime ℱ ρ ∧ Integrable g P ∧
+      P {ω | ρ ω ≤ T} ≤ P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} ∧
+      ENNReal.ofReal (∫ ω, g ω ∂P) ≤ ENNReal.ofReal (a ^ 2) * P univ +
+        ENNReal.ofReal ((a + c) ^ 2) * P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} ∧
+      ∀ᵐ ω ∂P, ∀ t ≤ T, (t : WithTop ι) ≤ ρ ω → ‖W t ω‖ ^ 2 ≤ g ω := by
+  -- If `a < 0`, take `ρ = ⊥`: the norm reaches `a` at time `⊥`, where `W` vanishes.
+  rcases lt_or_ge a 0 with ha | ha
+  · refine ⟨fun _ ↦ ⊥, 0, isStoppingTime_const ℱ ⊥, integrable_zero _ _ _,
+      measure_mono fun ω _ ↦ ⟨⊥, bot_le, ha.le.trans (norm_nonneg _)⟩, by simp, ?_⟩
+    filter_upwards [hW0] with ω hW0 t _ ht
+    obtain rfl : t = ⊥ := le_bot_iff.1 (WithTop.coe_le_coe.1 ht)
+    simp [hW0]
+  -- If `c < 0`, there is almost surely no time in `(⊥, T]`, and `ρ = ⊤` is suitable.
+  rcases lt_or_ge c 0 with hc | hc
+  · refine ⟨fun _ ↦ ⊤, 0, isStoppingTime_top ℱ, integrable_zero _ _ _, by simp, by simp, ?_⟩
+    filter_upwards [hW0, hjump] with ω hW0 hjump t htT _
+    rcases eq_bot_or_bot_lt t with rfl | hpos
+    · simp [hW0]
+    · exact absurd ((norm_nonneg _).trans (hjump t ⟨hpos, htT⟩)) hc.not_ge
+  obtain ⟨ρ, hρ, hreach, hlt, hle⟩ := hW.exists_isStoppingTime_norm_le_add hWc
+    (hW0.mono fun ω h ↦ by simpa [h] using add_nonneg ha hc) hW' hjump
+  have hR : MeasurableSet {ω | ρ ω ≤ T} := ℱ.le T _ (hρ T)
+  have hp : P {ω | ρ ω ≤ T} ≤ P {ω | ∃ t ≤ T, a ≤ ‖W t ω‖} := measure_mono hreach
+  refine ⟨ρ, fun ω ↦ a ^ 2 + {ω | ρ ω ≤ T}.indicator (fun _ ↦ (a + c) ^ 2) ω, hρ,
+    (integrable_const _).add ((integrable_const _).indicator hR), hp,
+    (TauCeti.ofReal_integral_const_add_indicator_le P _ _ _).trans (by gcongr), ?_⟩
+  filter_upwards [hle] with ω hle t htT ht
+  by_cases h : ρ ω ≤ T
+  · have := pow_le_pow_left₀ (norm_nonneg _) (hle t htT ht) 2
+    simpa [h] using this.trans (le_add_of_nonneg_left (sq_nonneg a))
+  · have := hlt ω t ((WithTop.coe_le_coe.2 htT).trans_lt (not_le.1 h))
+    simpa [h] using pow_le_pow_left₀ (norm_nonneg _) this 2
 
 variable [MeasurableSpace ι] [SFinite P] [∀ t, (P.trim (ℱ.le t)).IsComplete] {c : ℕ → ℝ}
 

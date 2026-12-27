@@ -150,17 +150,6 @@ theorem stopIndicator_apply_eq_of_le {s : ι} (hs : τ ω ≤ s) (hst : s ≤ t)
 theorem stopIndicator_apply_of_eq_bot (h : τ ω = ⊥) : stopIndicator τ X t ω = 0 := by
   simp [stopIndicator_apply, h]
 
-/-- The value of `stopIndicator τ X` at time `t` is `0` or a value of the path of `X` at a time
-which is at most `t` and at most `τ`. -/
-theorem stopIndicator_apply_eq_zero_or_exists (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
-    stopIndicator τ X t ω = 0 ∨
-      ∃ s ≤ t, (s : WithTop ι) ≤ τ ω ∧ stopIndicator τ X t ω = X s ω := by
-  rw [stopIndicator_apply]
-  split_ifs with h
-  · exact .inr ⟨_, WithTop.untopA_le (min_le_left _ _),
-      (WithTop.coe_untopA_min _ _).trans_le (min_le_right _ _), rfl⟩
-  · exact .inl rfl
-
 /-- The value at time `t` of `stopIndicator τ X` stopped at `σ` is `0` or a value of the path of `X`
 at a time which is at most `t`, at most `σ` and at most `τ`. -/
 theorem stoppedProcess_stopIndicator_apply_eq_zero_or_exists (τ σ : Ω → WithTop ι)
@@ -176,11 +165,12 @@ theorem stoppedProcess_stopIndicator_apply_eq_zero_or_exists (τ σ : Ω → Wit
       hle.trans inf_le_right, rfl⟩
   · exact .inl rfl
 
-/-- Up to and including both times `σ` and `τ`, if `τ` is not `⊥`, the process `stopIndicator τ X`
-stopped at `σ` is `X`. -/
-theorem stoppedProcess_stopIndicator_apply_of_le (hτ : ⊥ < τ ω) (h : t ≤ τ ω) (h' : t ≤ σ ω) :
-    stoppedProcess (stopIndicator τ X) σ t ω = X t ω := by
-  rw [stoppedProcess_eq_of_le h', stopIndicator_apply_of_le hτ h]
+/-- The value of `stopIndicator τ X` at time `t` is `0` or a value of the path of `X` at a time
+which is at most `t` and at most `τ`. -/
+theorem stopIndicator_apply_eq_zero_or_exists (τ : Ω → WithTop ι) (X : ι → Ω → E) (t : ι) (ω : Ω) :
+    stopIndicator τ X t ω = 0 ∨
+      ∃ s ≤ t, (s : WithTop ι) ≤ τ ω ∧ stopIndicator τ X t ω = X s ω := by
+  simpa using stoppedProcess_stopIndicator_apply_eq_zero_or_exists τ (fun _ ↦ ⊤) X t ω
 
 /-- A path of `stopIndicator τ X` is the zero path (where `τ = ⊥`), the path of `X` (where
 `τ = ⊤`), or the path of `X` stopped at the time `τ ω`. -/
