@@ -13,6 +13,7 @@ import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.LpSpace.Conjugation
 import TauCeti.Analysis.Fourier.LpSpace.RefinementEquation
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrals.FourierCharacter.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.FundamentalDomain
@@ -92,12 +93,9 @@ private theorem intervalIntegral_prod (hm : IsQuadratureMirrorFilter m) (n : ℤ
   have hcont := hm.continuous
   induction J with
   | zero =>
-    have h := congrFun (AddCircle.fourierCoeff_fourier (T := 1) n) 0
-    rw [AddCircle.fourierCoeff_eq_intervalIntegral _ _ 0, Pi.single_apply] at h
-    simp only [zero_add, div_one, one_smul, neg_zero, AddCircle.fourier_coe_apply,
-      Int.cast_zero, mul_zero, zero_mul, zero_div, Complex.exp_zero] at h
-    simp only [Finset.range_zero, Finset.prod_empty, one_mul, pow_zero, eq_comm (a := n), ← h,
-      fourierChar_apply]
+    have h := integral_add_one_cexp_two_pi_mul_I_mul_intCast_mul n 0
+    rw [zero_add] at h
+    simp only [Finset.range_zero, Finset.prod_empty, one_mul, pow_zero, ← h, fourierChar_apply]
     refine intervalIntegral.integral_congr fun η _ ↦ ?_
     congr 1
     push_cast
@@ -162,7 +160,8 @@ private theorem aestronglyMeasurable_truncation (hm : IsQuadratureMirrorFilter m
   simpa [div_eq_inv_mul] using Measure.quasiMeasurePreserving_smul (volume : Measure ℝ)
     (inv_ne_zero (pow_ne_zero J (two_ne_zero' ℝ)))
 
-/-- On a neighbourhood of `0`, the truncated products converge to the infinite product. -/
+/-- If `K` is a neighbourhood of `0`, the truncated products converge pointwise on `ℝ` to the
+infinite product. -/
 private theorem tendsto_truncation (hm : IsQuadratureMirrorFilter m) {K : Set ℝ} (hK : K ∈ 𝓝 0)
     (ξ : ℝ) : Tendsto (fun J ↦ truncation m K J ξ) atTop (𝓝 (refinementProduct m ξ)) := by
   have hlim : Tendsto (fun J : ℕ ↦ ξ / 2 ^ J) atTop (𝓝 0) :=
@@ -268,9 +267,9 @@ theorem integral_fourierChar_mul_norm_refinementProduct_sq (hm : IsQuadratureMir
       ((hm.tendsto_truncation hK0 ξ).norm.pow 2)).const_mul _
   · simp only [hm.integral_truncation hKd, tendsto_const_nhds]
 
-/-- **Cohen's criterion.** Let `φ ∈ L²(ℝ)` have the Fourier transform `∏_{k ≥ 1} m(ξ / 2ᵏ)`. If the
-product does not vanish on some compact fundamental domain of `ℤ`, the integer translates of `φ`
-are orthonormal. -/
+/-- **Cohen's criterion.** Let `m` be a quadrature mirror filter, and let `φ ∈ L²(ℝ)` have the
+Fourier transform `∏_{k ≥ 1} m(ξ / 2ᵏ)`. If the product does not vanish on some compact fundamental
+domain of `ℤ`, the integer translates of `φ` are orthonormal. -/
 theorem orthonormal_translateLp (hm : IsQuadratureMirrorFilter m) {K : Set ℝ} (hK : IsCompact K)
     (hKd : IsAddFundamentalDomain (AddSubgroup.zmultiples (1 : ℝ)) K)
     (hne : ∀ ξ ∈ K, refinementProduct m ξ ≠ 0) {φ : Lp ℂ 2 (volume : Measure ℝ)}
@@ -280,8 +279,8 @@ theorem orthonormal_translateLp (hm : IsQuadratureMirrorFilter m) {K : Set ℝ} 
   rw [← hm.integral_fourierChar_mul_norm_refinementProduct_sq hK hKd hne n]
   exact integral_congr_ae (hφ.mono fun ξ hξ ↦ by simp only [hξ])
 
-/-- If `m(-ξ)` is the conjugate of `m(ξ)`, the infinite product of the filter `m` is the Fourier
-transform of a real function in `L²(ℝ)`. -/
+/-- If `m` is a quadrature mirror filter and `m(-ξ)` is the conjugate of `m(ξ)`, the infinite
+product of `m` is the Fourier transform of a real function in `L²(ℝ)`. -/
 theorem exists_fourier_ofRealLI_ae_eq (hm : IsQuadratureMirrorFilter m)
     (hconj : ∀ ξ, m (-ξ) = conj (m ξ)) :
     ∃ φ : Lp ℝ 2 (volume : Measure ℝ),
@@ -306,9 +305,9 @@ theorem exists_fourier_ofRealLI_ae_eq (hm : IsQuadratureMirrorFilter m)
     Lp.ofRealLI_reCLM_of_mem_selfAdjoint ⟨ψ, hstar⟩
   rwa [hre, hψ]
 
-/-- **Cohen's criterion for real functions.** Let `φ ∈ L²(ℝ)` be real, with the Fourier transform
-`∏_{k ≥ 1} m(ξ / 2ᵏ)`. If the product does not vanish on some compact fundamental domain of `ℤ`,
-the integer translates of `φ` are orthonormal. -/
+/-- **Cohen's criterion for real functions.** Let `m` be a quadrature mirror filter, and let
+`φ ∈ L²(ℝ)` be real, with the Fourier transform `∏_{k ≥ 1} m(ξ / 2ᵏ)`. If the product does not
+vanish on some compact fundamental domain of `ℤ`, the integer translates of `φ` are orthonormal. -/
 theorem orthonormal_translateLp_real (hm : IsQuadratureMirrorFilter m) {K : Set ℝ}
     (hK : IsCompact K) (hKd : IsAddFundamentalDomain (AddSubgroup.zmultiples (1 : ℝ)) K)
     (hne : ∀ ξ ∈ K, refinementProduct m ξ ≠ 0) {φ : Lp ℝ 2 (volume : Measure ℝ)}

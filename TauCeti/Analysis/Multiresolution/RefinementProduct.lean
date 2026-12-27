@@ -35,6 +35,8 @@ integer.
 
 * `TauCeti.multipliable_refinementProduct`: convergence of the product.
 * `TauCeti.refinementProduct_two_mul`: the equation `θ(2ξ) = m(ξ) θ(ξ)`.
+* `TauCeti.eq_refinementProduct_smul`: up to a constant, the product is the only solution of this
+  equation that is continuous at `0`.
 * `TauCeti.continuous_refinementProduct`: the product is continuous.
 * `TauCeti.refinementProduct_ne_zero_iff`: the product vanishes only where one of its factors does.
 * `TauCeti.isQuadratureMirrorFilter_sum`: the symbol of a finite mask with sum `2` is a quadrature
@@ -123,7 +125,8 @@ theorem multipliable_refinementProduct (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fu
 theorem refinementProduct_zero (h : m 0 = 1) : refinementProduct m 0 = 1 := by
   simp [refinementProduct_def, h]
 
-/-- The refinement equation on the Fourier side: `θ(2ξ) = m(ξ) θ(ξ)`. -/
+/-- The refinement equation on the Fourier side: if `m(ξ) = 1 + O(ξ)` at `0`, the infinite product
+`θ` of `m` satisfies `θ(2ξ) = m(ξ) θ(ξ)`. -/
 theorem refinementProduct_two_mul (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) (ξ : ℝ) :
     refinementProduct m (2 * ξ) = m ξ * refinementProduct m ξ := by
   have h (k : ℕ) : 2 * ξ / 2 ^ (k + 1) = ξ / 2 ^ k := by rw [pow_succ']; field_simp
@@ -131,16 +134,36 @@ theorem refinementProduct_two_mul (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ 
   rw [tprod_eq_zero_mul' (multipliable_refinementProduct hm ξ)]
   simp
 
-/-- The product splits into its first `J` factors and the product at `ξ / 2ᴶ`. -/
-theorem prod_mul_refinementProduct_div (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) (J : ℕ) (ξ : ℝ) :
-    (∏ k ∈ Finset.range J, m (ξ / 2 ^ (k + 1))) * refinementProduct m (ξ / 2 ^ J) =
-      refinementProduct m ξ := by
+/-- Iteration of the equation `θ(2ξ) = m(ξ) θ(ξ)`. -/
+private theorem eq_prod_smul_div {E : Type*} [MulAction ℂ E] {θ : ℝ → E}
+    (h : ∀ ξ, θ (2 * ξ) = m ξ • θ ξ) (J : ℕ) (ξ : ℝ) :
+    θ ξ = (∏ k ∈ Finset.range J, m (ξ / 2 ^ (k + 1))) • θ (ξ / 2 ^ J) := by
   induction J with
   | zero => simp
   | succ J ih =>
-    rw [Finset.prod_range_succ, mul_assoc, ← refinementProduct_two_mul hm, ← ih, pow_succ]
+    rw [Finset.prod_range_succ, mul_smul, ← h, ih, pow_succ]
     congr 2
     field_simp
+
+/-- If `m(ξ) = 1 + O(ξ)` at `0`, the infinite product of `m` splits into its first `J` factors and
+the product at `ξ / 2ᴶ`. -/
+theorem prod_mul_refinementProduct_div (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) (J : ℕ) (ξ : ℝ) :
+    (∏ k ∈ Finset.range J, m (ξ / 2 ^ (k + 1))) * refinementProduct m (ξ / 2 ^ J) =
+      refinementProduct m ξ :=
+  (eq_prod_smul_div (refinementProduct_two_mul hm) J ξ).symm
+
+/-- **Uniqueness of the infinite product.** If `m(ξ) = 1 + O(ξ)` at `0`, a function `θ` that is
+continuous at `0` and satisfies `θ(2ξ) = m(ξ) θ(ξ)` is the infinite product of `m` times `θ(0)`. -/
+theorem eq_refinementProduct_smul {E : Type*} [TopologicalSpace E] [T2Space E] [MulAction ℂ E]
+    [ContinuousSMul ℂ E] (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) {θ : ℝ → E}
+    (hθ : ContinuousAt θ 0) (h : ∀ ξ, θ (2 * ξ) = m ξ • θ ξ) (ξ : ℝ) :
+    θ ξ = refinementProduct m ξ • θ 0 := by
+  have hlim : Tendsto (fun J : ℕ ↦ ξ / 2 ^ J) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+  have hprod := (multipliable_refinementProduct hm ξ).hasProd.tendsto_prod_nat.smul
+    (hθ.tendsto.comp hlim)
+  rw [← refinementProduct_def] at hprod
+  exact tendsto_nhds_unique (tendsto_const_nhds.congr fun J ↦ eq_prod_smul_div h J ξ) hprod
 
 /-- The infinite product is continuous if `m` is continuous and `m(ξ) = 1 + O(ξ)` at `0`. -/
 theorem continuous_refinementProduct (hc : Continuous m)
@@ -169,7 +192,8 @@ theorem refinementProduct_ne_zero_iff (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun
   · simpa [refinementProduct_def] using
       tprod_one_add_ne_zero_of_summable (by simpa using h) (summable_norm_sub_one hm ξ)
 
-/-- If `m` has no zero in `[-r, r]`, its infinite product has no zero in `[-2r, 2r]`. -/
+/-- If `m(ξ) = 1 + O(ξ)` at `0` and `m` has no zero in `[-r, r]`, its infinite product has no zero
+in `[-2r, 2r]`. -/
 theorem refinementProduct_ne_zero_of_abs_le
     (hm : (fun ξ ↦ m ξ - 1) =O[𝓝 0] fun ξ ↦ ξ) {r : ℝ} (h : ∀ ξ, |ξ| ≤ r → m ξ ≠ 0) {ξ : ℝ}
     (hξ : |ξ| ≤ 2 * r) : refinementProduct m ξ ≠ 0 := by

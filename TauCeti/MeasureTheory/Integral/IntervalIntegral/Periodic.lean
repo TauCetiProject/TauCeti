@@ -490,13 +490,15 @@ theorem intervalIntegral_comp_neg (hper : Periodic f T) :
   rw [intervalIntegral.integral_comp_neg, neg_zero]
   simpa using hper.intervalIntegral_add_eq (-T) 0
 
-/-- If `f` has period `T` and the weight `w` satisfies `w x + w (x + T / 2) = 1`, then `w` can be
-averaged out of the integral of `w x • f (2 * x)` over `[0, T]`: the two halves of the interval
-carry the same values of `f (2 * x)`, with weights that add up to `1`. -/
+/-- If `f` has period `T`, the weight `w` satisfies `w x + w (x + T / 2) = 1`, and
+`w x • f (2 * x)` is interval integrable on `[0, T]`, then the integral of `w x • f (2 * x)` over
+`[0, T]` is half the integral of `f` over `[0, T]`. -/
 theorem intervalIntegral_smul_comp_two_mul {R : Type*} [Semiring R] [Module R E] {w : ℝ → R}
     (hper : Periodic f T) (hw : ∀ x, w x + w (x + T / 2) = 1)
     (hint : IntervalIntegrable (fun x ↦ w x • f (2 * x)) volume 0 T) :
     ∫ x in (0 : ℝ)..T, w x • f (2 * x) = (2 : ℝ)⁻¹ • ∫ x in (0 : ℝ)..T, f x := by
+  -- The two halves of the interval carry the same values of `f (2 * x)`, with weights that add up
+  -- to `1`.
   have hmem : T / 2 ∈ uIcc 0 T := by
     rcases le_total 0 T with h | h
     · exact mem_uIcc.2 (.inl ⟨by linarith, by linarith⟩)
