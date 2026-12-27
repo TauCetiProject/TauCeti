@@ -38,8 +38,8 @@ that theorem is not proved here.
 
 The main step, which holds over any commutative ring, is the **strictness** of the `D_i` for the
 Newton filtration: under the same regularity hypothesis, `F_a ∩ ∑ᵢ D_i(A) = ∑ᵢ D_i(F_{a-1})`
-(`TauCeti.LaurentRing.exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem` gives the
-nontrivial inclusion).
+(`LaurentRing.exists_forall_mem_newtonFiltration_sub_one_of_isWeaklyRegular_of_sum_twistedEuler_mem`
+gives the nontrivial inclusion).
 
 ## Proof
 
@@ -47,10 +47,11 @@ The heart of the argument is strictness: if `y ∈ F_a` is of the form `∑ᵢ D
 `x_i ∈ A`, then it is of that form with `x_i ∈ F_{a-1}`. Suppose `x_i ∈ F_b` with `b > a - 1`.
 The degree-`b + 1` symbol of `y` vanishes, so the symbols `s_i ∈ gr_b` of the `x_i` satisfy
 `∑ᵢ G_i s_i = 0`. As the `G_i` are weakly regular, the first Koszul homology of `gr` vanishes
-(`TauCeti.exists_eq_sum_sub_mul_of_sum_mul_eq_zero`): `s_j = ∑ᵢ (c_{ij} - c_{ji}) G_i` with
-`c_{ij} ∈ gr_{b-1}`. Lifting the `c_{ij}` to `w_{ij} ∈ F_{b-1}` and replacing `x_j` by
-`x_j - ∑ᵢ D_i (w_{ij} - w_{ji})` does not change `∑ᵢ D_i x_i`, because the `D_i` commute, and
-lowers every `x_j` into `F_{<b}`. Since each `F_b` is finite dimensional, this descent terminates.
+(`TauCeti.exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero`):
+`s_j = ∑ᵢ (c_{ij} - c_{ji}) G_i` with `c_{ij} ∈ gr_{b-1}`. Lifting the `c_{ij}` to
+`w_{ij} ∈ F_{b-1}` and replacing `x_j` by `x_j - ∑ᵢ D_i (w_{ij} - w_{ji})` does not change
+`∑ᵢ D_i x_i`, because the `D_i` commute, and lowers every `x_j` into `F_{<b}`. Since each `F_b` is
+finite dimensional, this descent terminates.
 
 Now choose monomials `x^m`, `m ∈ B`, whose classes form a basis of `gr / (G_1, …, G_n)`, and let
 `V` be their span in the Laurent ring. Every element of `F_b` is congruent modulo `V + ∑ᵢ D_i(A)`
@@ -240,7 +241,7 @@ private theorem exists_forall_mem_newtonFiltrationLT [Fintype K] {n : ℕ} (e : 
     rw [map_sum, map_sum] at h0
     rw [← h0]
     exact Finset.sum_congr rfl fun i _ ↦ by rw [proj_toGr_twistedEuler i (hx i), mul_comm]
-  obtain ⟨c, hc⟩ := exists_eq_sum_sub_mul_of_sum_mul_eq_zero e hreg hs
+  obtain ⟨c, hc⟩ := exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero e hreg hs
   -- it is the boundary of the homogeneous elements `c'_{ij}` of degree `b - 1`
   obtain ⟨c', hc'def⟩ : ∃ c' : K → K → NewtonGraded φ,
       c' = fun i j ↦ GradedAlgebra.proj (newtonGradedPiece φ) (b - 1) (c i j) := ⟨_, rfl⟩
@@ -273,8 +274,8 @@ leading forms of the Euler derivatives `θ_i φ`, enumerated by `e`, form a weak
 on the associated graded ring. If `∑ᵢ D_i x_i ∈ F_a` with every `x_i` in the cone algebra
 `⋃_b F_b`, where `D_i = θ_i + θ_i(φ)`, then the same sum is `∑ᵢ D_i x'_i` with every
 `x'_i ∈ F_{a-1}`. -/
-theorem exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem [Fintype K] {n : ℕ}
-    (e : Fin n ≃ K)
+theorem exists_forall_mem_newtonFiltration_sub_one_of_isWeaklyRegular_of_sum_twistedEuler_mem
+    [Fintype K] {n : ℕ} (e : Fin n ≃ K)
     (hreg : RingTheory.Sequence.IsWeaklyRegular (NewtonGraded φ)
       (List.ofFn fun j ↦ newtonEulerForm φ (e j)))
     {a : ℝ} {x : K → LaurentRing R K} (hx : ∀ i, x i ∈ ⨆ b, newtonFiltration φ b)
@@ -400,7 +401,8 @@ private theorem eq_zero_of_mem_map_of_mem_iSup {W : Submodule k (NewtonGraded φ
   obtain ⟨w, hw, rfl⟩ := hvW
   obtain ⟨x, hxA, hxsum⟩ := Submodule.mem_iSup_map_iff_exists_sum.1 hvS
   obtain ⟨x', hx', hsum'⟩ :=
-    exists_forall_mem_newtonFiltration_sub_one_of_sum_twistedEuler_mem e hreg hxA (hxsum ▸ hv)
+    exists_forall_mem_newtonFiltration_sub_one_of_isWeaklyRegular_of_sum_twistedEuler_mem e hreg hxA
+      (hxsum ▸ hv)
   -- the symbol of `v` lies in the ideal of the leading forms, and in `W`
   have hI : GradedAlgebra.proj (newtonGradedPiece φ) b (toGr φ (ofGr φ w)) ∈
       Ideal.span (Set.range (newtonEulerForm φ)) := by

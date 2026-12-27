@@ -46,7 +46,8 @@ span of finitely many basis vectors, so exactness reduces to the finite case.
   finite list along which the values are weakly regular.
 * `TauCeti.koszulRelations_eq_ker_of_isWeaklyRegular`: in degree one, the relations among the
   terms of a weakly regular sequence are the Koszul relations `xᵢ eⱼ - xⱼ eᵢ`;
-  `TauCeti.exists_eq_sum_sub_mul_of_sum_mul_eq_zero` writes this out in coordinates.
+  `TauCeti.exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero` writes this out in
+  coordinates.
 
 ## References
 
@@ -253,9 +254,9 @@ theorem koszulRelations_eq_ker_of_isWeaklyRegular {n : ℕ} (x : Fin n → R)
 finite type `ι` which, enumerated by `e`, is a weakly regular sequence. If `∑ᵢ yᵢ xᵢ = 0`, then
 there are `cᵢⱼ` with `yⱼ = ∑ᵢ (cᵢⱼ - cⱼᵢ) xᵢ` for every `j`: `y` is the combination
 `∑ᵢⱼ cᵢⱼ (xᵢ eⱼ - xⱼ eᵢ)` of Koszul relations. -/
-theorem exists_eq_sum_sub_mul_of_sum_mul_eq_zero {ι : Type*} [Fintype ι] {n : ℕ} (e : Fin n ≃ ι)
-    {x : ι → R} (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn (x ∘ e))) {y : ι → R}
-    (hy : ∑ i, y i * x i = 0) :
+theorem exists_eq_sum_sub_mul_of_isWeaklyRegular_of_sum_mul_eq_zero {ι : Type*} [Fintype ι] {n : ℕ}
+    (e : Fin n ≃ ι) {x : ι → R} (hx : RingTheory.Sequence.IsWeaklyRegular R (List.ofFn (x ∘ e)))
+    {y : ι → R} (hy : ∑ i, y i * x i = 0) :
     ∃ c : ι → ι → R, ∀ j, y j = ∑ i, (c i j - c j i) * x i := by
   classical
   have hmem : y ∘ e ∈ koszulRelations (Fintype.linearCombination R (x ∘ e)) := by
