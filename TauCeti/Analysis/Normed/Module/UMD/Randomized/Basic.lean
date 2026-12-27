@@ -115,6 +115,15 @@ theorem RandomBound.one_le [Nontrivial E] {upper : Bool} {p K : ℝ≥0∞}
     exact (ENNReal.mul_le_mul_iff_left (by simpa using hx) ENNReal.coe_ne_top).mp
       (by simpa using htest : (1 : ℝ≥0∞) * ‖x‖₊ ≤ K * ‖x‖₊)
 
+/-- A function of nonzero Lᵖ seminorm witnesses that the space is nontrivial, so either
+randomized bound has a nonzero constant at a nonzero exponent. -/
+theorem RandomBound.ne_zero_of_eLpNorm_ne_zero {upper : Bool} {p K : ℝ≥0∞}
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {g : Ω → E}
+    (h : RandomBound E upper p K) (hp : p ≠ 0) (hg : eLpNorm g p μ ≠ 0) : K ≠ 0 := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · simp [Subsingleton.elim g 0] at hg
+  exact (zero_lt_one.trans_le (h.one_le hp)).ne'
+
 /-- Either randomized bound pulls back along a continuous linear embedding with loss
 at most the operator norm times a Lipschitz constant of the inverse on the range. -/
 theorem RandomBound.of_antilipschitz {G : Type*} [NormedAddCommGroup G]

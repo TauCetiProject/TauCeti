@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.Probability.RandomSums.Norm
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Moment multipliers for random sums
@@ -86,17 +86,8 @@ theorem MomentBound.of_separationQuotient {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace 𝕜 E] {q p : ℝ≥0∞} {K : ℝ≥0}
     (h : MomentBound ν (SeparationQuotient E) q p K) : MomentBound ν E q p K := by
   refine momentBound_iff.2 fun n x ↦ ?_
-  have heq (r : ℝ≥0∞) : eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • x i) r (Measure.pi fun _ ↦ ν) =
-      eLpNorm (fun z : Fin n → 𝕜 ↦ ∑ i, z i • SeparationQuotient.mk (x i)) r
-        (Measure.pi fun _ ↦ ν) := by
-    refine eLpNorm_congr_eNorm_ae ?_ ?_ (ae_of_all _ fun z ↦ ?_)
-    · exact Continuous.aestronglyMeasurable (by fun_prop)
-    · exact Continuous.aestronglyMeasurable (by fun_prop)
-    have hz : SeparationQuotient.mk (∑ i, z i • x i) = ∑ i, z i • SeparationQuotient.mk (x i) :=
-      (map_sum (SeparationQuotient.mkCLM 𝕜 E) (fun i ↦ z i • x i) Finset.univ).trans (by simp)
-    rw [← hz, ← ofReal_norm, ← ofReal_norm, SeparationQuotient.norm_mk]
-  rw [heq, heq]
-  exact momentBound_iff.1 h n _
+  simpa only [← Measure.lawNorm_def, Measure.lawNorm_comp_separationQuotient] using
+    momentBound_iff.1 h n (fun i ↦ SeparationQuotient.mk (x i))
 
 /-- A moment multiplier applies to families indexed by any finite type. -/
 theorem MomentBound.eLpNorm_sum_smul_le [SigmaFinite ν] {E : Type*} [SeminormedAddCommGroup E]

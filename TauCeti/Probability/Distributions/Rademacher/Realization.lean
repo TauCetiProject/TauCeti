@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Moment
 public import TauCeti.Probability.Distributions.Rademacher.Int
 public import TauCeti.Analysis.Normed.Module.RademacherSum.Basic
 public import TauCeti.Probability.RandomSums.Realization
+import TauCeti.Probability.RandomSums.Norm.Map
 
 /-!
 # Realizations of Rademacher moments
@@ -56,6 +57,15 @@ theorem eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure
     ← Finset.uniformOn_coe_finset_eq_uniformOfFinset, Finset.coe_univ,
     eLpNorm_map_measure hsum.aestronglyMeasurable Measurable.of_discrete.aemeasurable]
   simp only [Function.comp_def, Int.cast_smul_eq_zsmul, Units.smul_def]
+
+/-- The uniform sign-cube seminorm can be computed in the separation quotient, where
+random norm estimates for normed spaces apply even when the original space is seminormed. -/
+theorem eLpNorm_sum_units_smul_eq_lawNorm_quotient
+    {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    (p : ℝ≥0∞) (x : ι → E) :
+    eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ) =
+      rademacherMeasure.lawNorm p (fun i ↦ SeparationQuotient.mk (x i)) := by
+  rw [Measure.lawNorm_comp_separationQuotient, eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure]
 
 /-- The extended seminorm on the product of real Rademacher laws is the finite-average
 Rademacher moment at every positive finite exponent, including those below one. -/

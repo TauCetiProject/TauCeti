@@ -60,7 +60,8 @@ private theorem RandomBound.predictable_contraction {𝕜 : Type*} [RCLike 𝕜]
       C * (K * rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ) := by
   have hp0 := (zero_lt_one.trans_le hp).ne'
   by_cases htop : eLpNorm (f n) p μ = ∞
-  · obtain ⟨hc, hR⟩ := h.ne_zero_and_rademacherELpNorm_jumpDiff_eq_top hp0 htop
+  · have hc := h.ne_zero_of_eLpNorm_ne_zero hp0 (htop.trans_ne ENNReal.top_ne_zero)
+    have hR := rademacherELpNorm_jumpDiff_eq_top hp0 htop
     rw [hR, ENNReal.mul_top hK0, ENNReal.mul_top hc]
     exact le_top
   have hfn : MemLp (f n) p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr htop)

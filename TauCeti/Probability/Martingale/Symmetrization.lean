@@ -9,6 +9,7 @@ public import TauCeti.Probability.Martingale.Difference.Basic
 public import TauCeti.MeasureTheory.Function.LpSeminorm.Rademacher
 public import Mathlib.Probability.Martingale.Basic
 import TauCeti.Probability.Independence.CondExp
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Independence.Basic
@@ -97,6 +98,18 @@ theorem signSymmetrized_succ_sub [AddCommGroup E] [Module ℝ E]
     signSymmetrized f (n + 1) z - signSymmetrized f n z =
       (if z.2 then (1 : ℝ) else -1) • jumpDiff f n z.1 := by
   cases n <;> simp [smul_sub]
+
+/-- If the terminal seminorm is infinite, the randomized seminorm of all jumps is infinite
+as well, since the all-positive sign vector recovers the terminal value. -/
+theorem rademacherELpNorm_jumpDiff_eq_top [SeminormedAddCommGroup E] [MeasurableSpace Ω]
+    {μ : Measure Ω} {p : ℝ≥0∞} {f : ℕ → Ω → E} {n : ℕ}
+    (hp : p ≠ 0) (ht : eLpNorm (f n) p μ = ∞) :
+    rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ = ∞ := by
+  by_contra h
+  rw [rademacherELpNorm_def] at h
+  have h1 := ae_iff_of_countable.mp (ae_lt_top_of_eLpNorm_ne_top hp h)
+    (1 : Fin (n + 1) → ℤˣ) (Probability.uniformOn_univ_singleton_ne_zero _)
+  simp only [Pi.one_apply, one_smul, sum_jumpDiff, ht, lt_self_iff_false] at h1
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace Ω] {μ : Measure Ω} {p : ℝ≥0∞}
 

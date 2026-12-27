@@ -70,11 +70,9 @@ theorem RandomBound.mul_betaRandom_sup_le_of_martingale {Ω : Type*} {m : Measur
   classical
   have hp0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   rcases eq_or_ne (eLpNorm (f n) p μ) ∞ with ht | ht
-  · rcases subsingleton_or_nontrivial E with hE | hE
-    · simp [Subsingleton.elim (f n) 0] at ht
-    · have hA := (zero_lt_one.trans_le (h.one_le hp0)).ne'
-      rw [ht, ENNReal.mul_top (pow_ne_zero _ hA)]
-      exact le_top
+  · have hA := h.ne_zero_of_eLpNorm_ne_zero hp0 (ht.trans_ne ENNReal.top_ne_zero)
+    rw [ht, ENNReal.mul_top (pow_ne_zero _ hA)]
+    exact le_top
   have hfn := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr ht)
   let d (i : Fin n) := f (i + 1) - f i
   have hd (i : ι) : MemLp ((d ∘ e) i) p μ :=

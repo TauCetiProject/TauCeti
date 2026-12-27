@@ -69,3 +69,16 @@ theorem lawNorm_comp (f : E →ₗᵢ[𝕜] F) (x : ι → E) :
   · simp only [← map_smul, ← _root_.map_sum, f.eNorm_map]
 
 end LinearIsometry
+
+/-- Passing to the separation quotient preserves the random norm for every coefficient law
+and every extended exponent. -/
+@[simp]
+theorem MeasureTheory.Measure.lawNorm_comp_separationQuotient
+    {𝕜 E ι : Type*} [NormedField 𝕜] [MeasurableSpace 𝕜] [OpensMeasurableSpace 𝕜]
+    [SecondCountableTopology 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+    {ν : Measure 𝕜} {s : ℝ≥0∞} (x : ι → E) :
+    ν.lawNorm s (fun i ↦ SeparationQuotient.mk (x i)) = ν.lawNorm s x := by
+  let q : E →ₗᵢ[𝕜] SeparationQuotient E :=
+    ⟨SeparationQuotient.mkCLM 𝕜 E, fun y ↦ by simp [SeparationQuotient.norm_mk]⟩
+  simpa only [q, LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe,
+    SeparationQuotient.mkCLM_apply] using q.lawNorm_comp (ν := ν) (s := s) x

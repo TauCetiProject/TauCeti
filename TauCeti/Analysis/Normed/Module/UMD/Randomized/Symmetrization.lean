@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.OnCover
 public import TauCeti.Probability.Martingale.Difference.Symmetrization
-import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 
 /-!
 # Randomized martingale bounds including the initial value
@@ -41,20 +40,6 @@ variable {E Ω : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpac
   {m : MeasurableSpace Ω} {μ : Measure Ω}
   {F : Filtration ℕ m} {f : ℕ → Ω → E} {p : ℝ≥0∞} {C : ℝ≥0} {upper : Bool}
 
-/-- If the terminal norm is infinite, the all-positive sign choice forces the randomized
-jump norm to be infinite too, and any admissible one-sided constant is nonzero. -/
-theorem RandomBound.ne_zero_and_rademacherELpNorm_jumpDiff_eq_top
-    {n : ℕ} (hC : RandomBound E upper p C) (hp : p ≠ 0) (ht : eLpNorm (f n) p μ = ∞) :
-    (C : ℝ≥0∞) ≠ 0 ∧ rademacherELpNorm (fun i : Fin (n + 1) ↦ jumpDiff f i) p μ = ∞ := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · simp [Subsingleton.elim (f n) 0] at ht
-  refine ⟨(zero_lt_one.trans_le (hC.one_le hp)).ne', ?_⟩
-  by_contra h
-  rw [rademacherELpNorm_def] at h
-  have h1 := ae_iff_of_countable.mp (ae_lt_top_of_eLpNorm_ne_top hp h)
-    (1 : Fin (n + 1) → ℤˣ) (Probability.uniformOn_univ_singleton_ne_zero _)
-  simp only [Pi.one_apply, one_smul, sum_jumpDiff, ht, lt_self_iff_false] at h1
-
 variable [SigmaFinite (μ.trim (F.le 0))]
 
 /-- On a σ-finite filtration either one-sided bound applies with the initial value
@@ -68,7 +53,8 @@ theorem RandomBound.with_initial_value_of_martingaleOnCover (h : RandomBound E u
     (if upper then R else D) ≤ C * (if upper then D else R) := by
   have hp0 := (zero_lt_one.trans_le hp).ne'
   by_cases ht : eLpNorm (f n) p μ = ∞
-  · obtain ⟨hc, hR⟩ := h.ne_zero_and_rademacherELpNorm_jumpDiff_eq_top hp0 ht
+  · have hc := h.ne_zero_of_eLpNorm_ne_zero hp0 (ht.trans_ne ENNReal.top_ne_zero)
+    have hR := rademacherELpNorm_jumpDiff_eq_top hp0 ht
     simp only [hR, ht, ite_self, ENNReal.mul_top hc, le_refl]
   have hfn : MemLp (f n) p μ := (memLp_iff_eLpNorm_of_ne_zero hp0).mpr (lt_top_iff_ne_top.mpr ht)
   obtain ⟨G, -, hd⟩ := hf.exists_lpDifferences_signSymmetrized hp hfn

@@ -38,16 +38,6 @@ open Probability
 variable {ι Ω E : Type*} [Fintype ι] [MeasurableSpace Ω] {μ : Measure Ω}
   {p : ℝ≥0∞}
 
-private theorem eLpNorm_sum_units_smul_eq_lawNorm_quotient
-    [SeminormedAddCommGroup E] [NormedSpace ℝ E] (x : ι → E) :
-    eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ) =
-      rademacherMeasure.lawNorm p (fun i ↦ SeparationQuotient.mkCLM ℝ E (x i)) := by
-  rw [← eLpNorm_sum_units_smul_eq_lawNorm_rademacherMeasure]
-  apply eLpNorm_congr_eNorm_ae .of_discrete .of_discrete
-  exact .of_forall fun ε ↦ by
-    simp only [← ofReal_norm, Units.smul_def, ← map_zsmul, ← map_sum]
-    simp only [SeparationQuotient.mkCLM_apply, SeparationQuotient.norm_mk]
-
 private theorem rademacherELpNorm_smul_le_of_lawNorm_le
     {𝕜 : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace ℝ E]
     {d : ι → Ω → E} {a : ι → Ω → 𝕜} {K : ℝ≥0∞}
@@ -68,6 +58,7 @@ private theorem rademacherELpNorm_smul_le_of_lawNorm_le
   filter_upwards [ae_all_iff.mpr hb] with ω hω
   rw [eNorm_eq_self, eNorm_eq_self, eLpNorm_sum_units_smul_eq_lawNorm_quotient,
     eLpNorm_sum_units_smul_eq_lawNorm_quotient]
+  simp only [SeparationQuotient.mk_smul]
   exact h (fun i ↦ SeparationQuotient.mk (d i ω)) (fun i ↦ a i ω) hω
 
 /-- Almost everywhere bounded real contractions decrease the randomized Lᵖ seminorm.
