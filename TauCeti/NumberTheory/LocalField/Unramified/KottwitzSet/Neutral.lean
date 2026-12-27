@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.GaloisCohomology
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Norm
 
 /-!
 # The zero fibre of the Newton map for an unramified torus
@@ -39,7 +38,26 @@ namespace TauCeti.MaxUnramifiedCompletion
 variable {E : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {H : Type*} [CommRing H] [HopfAlgebra E H]
   (hsplit : SplitsOver E (Breve E) H) [Group.FG (CharacterGroup E (Breve E) H)]
-  [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
+
+/-- Evaluation of a continuous unramified cocycle gives a class of Newton point zero. -/
+@[simp]
+theorem torusNewtonPoint_nonabelianH1ToKottwitzSet
+    (c : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
+    torusNewtonPoint hsplit (nonabelianH1ToKottwitzSet E H c) = 0 := by
+  have := hsplit.finiteType
+  have hx : nonabelianH1ToKottwitzSet E H c ∈ Set.range (nonabelianH1ToKottwitzSet E H) :=
+    ⟨c, rfl⟩
+  obtain ⟨n, hn, b, hb, he⟩ :=
+    (mem_range_nonabelianH1ToKottwitzSet_iff (E := E) (H := H)).mp hx
+  rw [← he, torusNewtonPoint_mk, cocharacterAverage_eq_zero_iff_isOfFinAddOrder,
+    isOfFinAddOrder_iff_nsmul_eq_zero]
+  refine ⟨n, Nat.pos_of_ne_zero hn, ?_⟩
+  have h := MonoidHom.TwistedConjClasses.toCoinvariants_mk_twistedNorm
+    (toAdd_cocharacterOfPoint_mapValue hsplit normalizedValuation_comp_frobenius) n b
+  simpa only [hb, MonoidHom.TwistedConjClasses.toCoinvariants_mk, map_one, toAdd_one,
+    map_zero] using h.symm
+
+variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
 /-- **The zero Newton fibre of an unramified torus.** A class comes from a continuous cocycle
 of the maximal unramified extension precisely when its Newton point is zero. -/
@@ -47,14 +65,11 @@ theorem mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero
     {x : KottwitzSet E H} :
     x ∈ Set.range (nonabelianH1ToKottwitzSet E H) ↔ torusNewtonPoint hsplit x = 0 := by
   have := hsplit.finiteType
-  rw [mem_range_nonabelianH1ToKottwitzSet_iff (E := E) (H := H)]
   constructor
-  · rintro ⟨n, hn, b, hb, rfl⟩
-    rw [torusNewtonPoint_eq_zero_iff_isOfFinAddOrder, isOfFinAddOrder_iff_nsmul_eq_zero]
-    refine ⟨n, Nat.pos_of_ne_zero hn, ?_⟩
-    rw [← torusKottwitzEquiv_mk_twistedNorm, hb, torusKottwitzEquiv_mk, map_one,
-      toAdd_one, map_zero]
-  · obtain ⟨c, rfl⟩ := (torusKottwitzEquiv hsplit).symm.surjective x
+  · rintro ⟨c, rfl⟩
+    exact torusNewtonPoint_nonabelianH1ToKottwitzSet hsplit c
+  · rw [mem_range_nonabelianH1ToKottwitzSet_iff (E := E) (H := H)]
+    obtain ⟨c, rfl⟩ := (torusKottwitzEquiv hsplit).symm.surjective x
     obtain ⟨l, rfl⟩ := Coinvariants.mk_surjective _ c
     obtain ⟨π, hπ⟩ := exists_isUniformizer E
     obtain ⟨n, hn, hl⟩ := mem_periodicPts_cocharacterAut (frobenius E) l
@@ -68,13 +83,6 @@ theorem mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero
       apply Units.ext
       exact (frobenius E).commutes π
     rw [twistedNorm_pointOfCocharacter hsplit hu, hs, ofAdd_zero, map_one]
-
-/-- Evaluation of a continuous unramified cocycle gives a class of Newton point zero. -/
-@[simp]
-theorem torusNewtonPoint_nonabelianH1ToKottwitzSet
-    (c : NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) :
-    torusNewtonPoint hsplit (nonabelianH1ToKottwitzSet E H c) = 0 :=
-  (mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero hsplit).mp ⟨c, rfl⟩
 
 include hsplit in
 /-- For inversion on the characters, as for an unramified quadratic norm-one torus,
@@ -92,30 +100,29 @@ followed by the Kottwitz invariant identifies unramified Galois cohomology with 
 subgroup of the integral cocharacter coinvariants. -/
 noncomputable def nonabelianH1EquivTorsionCoinvariants :
     Additive (NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E))) ≃+
-      AddCommGroup.torsion (cocharacterAut H (frobenius E)).zpowersRepresentation.Coinvariants where
-  toEquiv := Equiv.ofBijective (fun c ↦
-    ⟨torusKottwitzEquiv hsplit (nonabelianH1ToKottwitzSet E H c.toMul),
-      (AddCommGroup.mem_torsion _).mpr
-        ((torusNewtonPoint_eq_zero_iff_isOfFinAddOrder hsplit _).mp
-          (torusNewtonPoint_nonabelianH1ToKottwitzSet hsplit _))⟩) (by
-      have := hsplit.finiteType
-      constructor
-      · intro c d h
-        exact Additive.toMul.injective (nonabelianH1ToKottwitzSet_injective E H
-          ((torusKottwitzEquiv hsplit).injective (congrArg Subtype.val h)))
-      · rintro ⟨a, ha⟩
-        have hx : (torusKottwitzEquiv hsplit).symm a ∈
-            Set.range (nonabelianH1ToKottwitzSet E H) := by
-          rw [mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero hsplit,
-            torusNewtonPoint_eq_zero_iff_isOfFinAddOrder, Equiv.apply_symm_apply]
-          exact (AddCommGroup.mem_torsion _).mp ha
-        obtain ⟨c, hc⟩ := hx
-        exact ⟨.ofMul c, Subtype.ext ((torusKottwitzEquiv hsplit).eq_symm_apply.mp hc)⟩)
-  map_add' c d := by
-    apply Subtype.ext
-    dsimp only [Equiv.ofBijective, AddSubgroup.coe_add]
-    simp only [toMul_add, ← nonabelianH1ToKottwitzSetHom_apply,
-      map_mul, torusKottwitzEquiv_mul]
+      AddCommGroup.torsion (cocharacterAut H (frobenius E)).zpowersRepresentation.Coinvariants := by
+  let f := MonoidHom.toAdditiveLeft ((torusKottwitzMulEquiv hsplit).toMonoidHom.comp
+    (nonabelianH1ToKottwitzSetHom E H))
+  have hf (c) : f c = torusKottwitzEquiv hsplit (nonabelianH1ToKottwitzSet E H c.toMul) := by
+    simp [f]
+  have hmem (c) : f c ∈ AddCommGroup.torsion _ := by
+    rw [hf, AddCommGroup.mem_torsion, ← torusNewtonPoint_eq_zero_iff_isOfFinAddOrder]
+    exact torusNewtonPoint_nonabelianH1ToKottwitzSet hsplit _
+  refine AddEquiv.ofBijective (f.codRestrict _ hmem) ⟨?_, ?_⟩
+  · have := hsplit.finiteType
+    rw [AddMonoidHom.injective_codRestrict]
+    intro c d h
+    rw [hf, hf] at h
+    exact Additive.toMul.injective (nonabelianH1ToKottwitzSet_injective E H
+      ((torusKottwitzEquiv hsplit).injective h))
+  · rintro ⟨a, ha⟩
+    have hx : (torusKottwitzEquiv hsplit).symm a ∈ Set.range (nonabelianH1ToKottwitzSet E H) := by
+      rw [mem_range_nonabelianH1ToKottwitzSet_iff_torusNewtonPoint_eq_zero hsplit,
+        torusNewtonPoint_eq_zero_iff_isOfFinAddOrder, Equiv.apply_symm_apply]
+      exact (AddCommGroup.mem_torsion _).mp ha
+    obtain ⟨c, hc⟩ := hx
+    refine ⟨.ofMul c, Subtype.ext ?_⟩
+    exact (hf (.ofMul c)).trans ((torusKottwitzEquiv hsplit).eq_symm_apply.mp hc)
 
 /-- The integral comparison takes the class of a cocycle to the Kottwitz invariant of
 its value on arithmetic Frobenius. -/
@@ -123,8 +130,8 @@ its value on arithmetic Frobenius. -/
 theorem coe_nonabelianH1EquivTorsionCoinvariants
     (c : Additive (NonabelianH1 Gal(Unramified E/E) (GaloisPoints E H (Unramified E)))) :
     (nonabelianH1EquivTorsionCoinvariants hsplit c).val =
-      torusKottwitzEquiv hsplit (nonabelianH1ToKottwitzSet E H c.toMul) :=
-  (rfl)
+      torusKottwitzEquiv hsplit (nonabelianH1ToKottwitzSet E H c.toMul) := by
+  simp [nonabelianH1EquivTorsionCoinvariants, AddEquiv.ofBijective]
 
 /-- The inverse comparison realizes a torsion class by the corresponding class in `B(T)`. -/
 @[simp]

@@ -142,6 +142,22 @@ theorem mapValue_pointOfCocharacter (σ : L ≃ₐ[k] L) (u : Lˣ) (l : Cocharac
   rw [splitPointsMulEquiv_mapValue_algEquiv, splitPointsMulEquiv_pointOfCocharacter,
     splitPointsMulEquiv_pointOfCocharacter, MonoidHom.conjComp_ofIntDual, cocharacterAut_def]
 
+/-- The twisted norm of a cocharacter evaluated at a fixed unit is the orbit sum evaluated
+at that unit. The formula holds for arbitrary lengths, including zero. -/
+theorem twistedNorm_pointOfCocharacter {u : Lˣ}
+    (hu : Units.map (σ : L →* L) u = u) (n : ℕ) (l : CocharacterGroup k L H) :
+    (AlgHom.mapValue (σ : L →ₐ[k] L)).twistedNorm n (pointOfCocharacter hsplit u (.ofAdd l)) =
+      pointOfCocharacter hsplit u
+        (.ofAdd (∑ i ∈ Finset.range n, (cocharacterAut H σ)^[i] l)) := by
+  have h : Semiconj (fun m ↦ pointOfCocharacter hsplit u (.ofAdd m)) (cocharacterAut H σ)
+      (AlgHom.mapValue (σ : L →ₐ[k] L)) := fun m ↦ by
+    rw [mapValue_pointOfCocharacter, hu]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [MonoidHom.twistedNorm_succ', ih, ← (h.iterate_right n).eq, Finset.sum_range_succ,
+      ofAdd_add, map_mul]
+
 section Map
 
 variable {H' : Type*} [CommRing H'] [HopfAlgebra k H'] [Module.IsTorsionFree L (L ⊗[k] H')]
@@ -235,17 +251,16 @@ variable [Coalgebra.IsCocomm k H]
 theorem twistedConjClassesEquivCoinvariants_mul (x y : (σ : L →ₐ[k] L).TwistedConjClasses H) :
     twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang (x * y) =
       twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x +
-        twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang y := by
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  obtain ⟨c, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ y
-  rw [← MonoidHom.TwistedConjClasses.mk_mul]
-  simp only [twistedConjClassesEquivCoinvariants_mk, map_mul, toAdd_mul, map_add]
+        twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang y :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_mul
+    (toAdd_cocharacterOfPoint_mapValue hsplit ho) x y
 
 /-- The trivial class maps to zero in the coinvariants. -/
 @[simp]
 theorem twistedConjClassesEquivCoinvariants_one :
-    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang 1 = 0 := by
-  simpa using (twistedConjClassesEquivCoinvariants_mul hsplit ho hsurj hlang 1 1).symm
+    twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang 1 = 0 :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_one
+    (toAdd_cocharacterOfPoint_mapValue hsplit ho)
 
 /-- The classification of twisted conjugacy classes by coinvariants as a group isomorphism. -/
 noncomputable def twistedConjClassesMulEquivCoinvariants :

@@ -182,7 +182,6 @@ theorem intDualAverage_eq_zero_iff_isOfFinAddOrder
     (hp : ∀ m, m ∈ periodicPts s.intDualAddEquiv) (l : Module.Dual ℤ (Additive X)) :
     s.intDualAverage l = 0 ↔
       IsOfFinAddOrder (Coinvariants.mk s.intDualAddEquiv.zpowersRepresentation l) := by
-  have := HasUniqueDiv.of_isTorsionFree ℤ (Module.Dual ℤ (Additive X))
   rw [AddEquiv.isOfFinAddOrder_mk_zpowersRepresentation_iff _ hp]
   constructor
   · intro h

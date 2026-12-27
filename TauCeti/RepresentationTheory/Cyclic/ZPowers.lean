@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.GroupTheory.TwistedConjClasses
 public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Cyclic.IntSign
+import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Basic
 import TauCeti.LinearAlgebra.End.CyclicNorm
 
@@ -146,9 +148,9 @@ theorem coinvariantsKer_zpowersRepresentation :
   rw [coinvariantsKer_eq_range_of_forall_mem_zpowers _ _ Int.mem_zpowers_ofAdd_one,
     LinearMap.ext (g := (τ.toIntLinearEquiv : A →ₗ[ℤ] A)) τ.zpowersRepresentation_ofAdd_one_apply]
 
-/-- For a pointwise periodic automorphism of a torsion-free group, a coinvariant class
+/-- For a pointwise periodic automorphism, a coinvariant class
 is torsion exactly when the sum over some positive period of its representative vanishes. -/
-theorem isOfFinAddOrder_mk_zpowersRepresentation_iff [IsAddTorsionFree A]
+theorem isOfFinAddOrder_mk_zpowersRepresentation_iff
     (hp : ∀ a, a ∈ Function.periodicPts τ) (a : A) :
     IsOfFinAddOrder (Coinvariants.mk τ.zpowersRepresentation a) ↔
       ∃ n ≠ 0, Function.IsPeriodicPt τ n a ∧ ∑ i ∈ Finset.range n, τ^[i] a = 0 := by
@@ -165,28 +167,16 @@ theorem isOfFinAddOrder_mk_zpowersRepresentation_iff [IsAddTorsionFree A]
     obtain ⟨b, hb⟩ := h
     obtain ⟨r, hr, ha⟩ := hp a
     obtain ⟨s, hs, hb'⟩ := hp b
-    -- On the points fixed by this common iterate the cyclic norm criterion applies.
-    let n := r * s
-    have hn : n ≠ 0 := mul_ne_zero hr.ne' hs.ne'
-    let P := LinearMap.ker (f ^ n - 1)
-    have mem (x : A) : x ∈ P ↔ Function.IsPeriodicPt τ n x := by
-      rw [LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, FunLike.coe_pow_eq_iterate]
-      rfl
-    have hP : ∀ x ∈ P, f x ∈ P := fun x hx ↦ (mem _).mpr ((mem x).mp hx).apply
-    have hf : (f.restrict hP) ^ n = 1 := by
-      rw [Module.End.pow_restrict]
-      exact LinearMap.ext fun x ↦ Subtype.ext (sub_eq_zero.mp (LinearMap.mem_ker.mp x.property))
-    have : IsAddTorsionFree P := P.subtype_injective.isAddTorsionFree P.subtype.toAddMonoidHom
-    let x : P := ⟨a, (mem a).mpr (ha.mul_const s)⟩
-    have hsum := (Module.End.sum_pow_apply_eq_zero_iff_isOfFinAddOrder_mk _ hn hf x).mpr
-      (isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨k, hk, by
-        rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
-        exact ⟨⟨b, (mem b).mpr (hb'.const_mul r)⟩, Subtype.ext hb⟩⟩)
-    refine ⟨n, hn, ha.mul_const s, ?_⟩
-    have hcomm : Function.Semiconj P.subtype (f.restrict hP) τ := fun _ ↦ rfl
-    have hx : P.subtype x = a := rfl
-    simpa only [map_sum, FunLike.coe_pow_eq_iterate, (hcomm.iterate_right _).eq, hx, map_zero]
-      using congrArg P.subtype hsum
+    -- Repeat a common period k times to absorb the torsion multiplier.
+    have ha' := ha.mul_const s
+    have hper : Function.Periodic (fun i ↦ τ^[i] a) (r * s) := fun i ↦ by
+      simp only [Function.iterate_add_apply, ha'.eq]
+    -- Write the value of 1 - f as a difference so it rewrites the telescoping sum.
+    change b - τ b = k • a at hb
+    have hsum := TauCeti.sum_range_iterate_sub_eq_zero_of_iterate_eq τ (hb'.const_mul r).eq
+    simp only [hb, iterate_map_nsmul, ← Finset.smul_sum] at hsum
+    refine ⟨r * s * k, mul_ne_zero (mul_ne_zero hr.ne' hs.ne') hk.ne', ha'.mul_const k, ?_⟩
+    simpa only [zero_add, hsum] using Finset.sum_range_mul_eq_nsmul_of_periodic hper 0 k
   · rintro ⟨n, hn, _, h⟩
     refine ⟨n, Nat.pos_of_ne_zero hn, ?_⟩
     rw [← f.mk_range_one_sub_sum_pow_apply]
@@ -394,6 +384,28 @@ theorem toCoinvariants_mk (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) (b 
     toCoinvariants κ hκ (mk σ b) = Coinvariants.mk τ.zpowersRepresentation (κ b).toAdd :=
   (lift_mk _ _ b).trans (MonoidHom.toAdd_toCoinvariants_apply κ τ b)
 
+section CommGroup
+
+variable {G : Type*} [CommGroup G] {σ : G →* G} {κ : G →* Multiplicative A}
+
+/-- The invariant takes products of twisted conjugacy classes to sums of coinvariants. -/
+@[simp]
+theorem toCoinvariants_mul (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
+    (x y : σ.TwistedConjClasses) :
+    toCoinvariants κ hκ (x * y) = toCoinvariants κ hκ x + toCoinvariants κ hκ y := by
+  obtain ⟨b, rfl⟩ := mk_surjective _ x
+  obtain ⟨c, rfl⟩ := mk_surjective _ y
+  rw [← mk_mul]
+  simp only [toCoinvariants_mk, map_mul, toAdd_mul, map_add]
+
+/-- The invariant of the trivial class is zero. -/
+@[simp]
+theorem toCoinvariants_one (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd) :
+    toCoinvariants κ hκ 1 = 0 := by
+  rw [← mk_one, toCoinvariants_mk, map_one, toAdd_one, map_zero]
+
+end CommGroup
+
 /-- The invariant of a twisted norm of length `n` is `n` times the original invariant. -/
 theorem toCoinvariants_mk_twistedNorm (hκ : ∀ g, (κ (σ g)).toAdd = τ (κ g).toAdd)
     (n : ℕ) (b : G) :
@@ -498,18 +510,14 @@ theorem twistedConjClassesEquivCoinvariants_symm_mk (a : A) :
 theorem twistedConjClassesEquivCoinvariants_mul
     (c d : (τ.toMultiplicative : Multiplicative A →* Multiplicative A).TwistedConjClasses) :
     τ.twistedConjClassesEquivCoinvariants (c * d) =
-      τ.twistedConjClassesEquivCoinvariants c + τ.twistedConjClassesEquivCoinvariants d := by
-  obtain ⟨a, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ c
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ d
-  rw [← MonoidHom.TwistedConjClasses.mk_mul]
-  simp only [twistedConjClassesEquivCoinvariants_mk, toAdd_mul, map_add]
+      τ.twistedConjClassesEquivCoinvariants c + τ.twistedConjClassesEquivCoinvariants d :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_mul τ.toAdd_id_toMultiplicative c d
 
 /-- The trivial class goes to `0`. -/
 @[simp]
 theorem twistedConjClassesEquivCoinvariants_one :
-    τ.twistedConjClassesEquivCoinvariants 1 = 0 := by
-  rw [← MonoidHom.TwistedConjClasses.mk_one, twistedConjClassesEquivCoinvariants_mk, toAdd_one,
-    map_zero]
+    τ.twistedConjClassesEquivCoinvariants 1 = 0 :=
+  MonoidHom.TwistedConjClasses.toCoinvariants_one τ.toAdd_id_toMultiplicative
 
 /-- `AddEquiv.twistedConjClassesEquivCoinvariants` as an isomorphism of groups. -/
 noncomputable def twistedConjClassesMulEquivCoinvariants :
