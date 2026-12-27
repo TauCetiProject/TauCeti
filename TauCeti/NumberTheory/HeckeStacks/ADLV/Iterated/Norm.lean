@@ -198,7 +198,8 @@ variable {b : Fin (m + 1) → GL (Fin n) (Localization.Away (p : WittVector p k)
   {μ : Fin (m + 1) → Fin n → ℤ}
   (Λ : (FunctorToTypes.pi fun _ : Fin (m + 1) ↦ perfectAlgebraWittLatticeFunctor p n k).obj S)
 
-private theorem wittNormChainHom_app_apply (i : Fin (m + 2)) :
+/-- The entry of index `i` of the norm chain is `N_i σ ^ i(Λ_i)`, where `Λ_{m+1}` means `Λ₀`. -/
+theorem wittNormChainHom_app_apply (i : Fin (m + 2)) :
     (wittNormChainHom r b).app S Λ i = wittFrobeniusTwist (r * i)
       (wittMapGL S.obj (wittPartialNorm r b i))
         (Λ ((Fin.snoc id 0 : Fin (m + 2) → Fin (m + 1)) i)) := by
