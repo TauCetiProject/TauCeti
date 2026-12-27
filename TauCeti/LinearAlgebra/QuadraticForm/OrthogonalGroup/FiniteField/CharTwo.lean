@@ -15,7 +15,6 @@ import TauCeti.LinearAlgebra.QuadraticForm.Arf.ZeroCount
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
-import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
 
 /-!
@@ -56,27 +55,6 @@ public section
 open Module QuadraticMap Submodule
 
 namespace TauCeti.QuadraticMap
-
-section CharTwo
-
-variable {K V : Type*} [Field K] [Finite K] [Algebra (ZMod 2) K] [AddCommGroup V] [Module K V]
-  [FiniteDimensional K V] {Q : QuadraticForm K V} (hQ : Q.polarBilin.Nondegenerate)
-  {e f : V} (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1)
-include hQ he hf hef
-
-/-- In characteristic two, the polar orthogonal complement of a hyperbolic pair has the Arf
-invariant of the whole space. -/
-private theorem traceArf_restrict_orthogonal :
-    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f}))).traceArf =
-      Q.traceArf := by
-  rw [(QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal
-      he hf hef).traceArf_eq,
-    traceArf_prod nondegenerate_polarBilin_binaryQuadraticForm_zero
-      (QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair he hf hef hQ),
-    traceArf_binaryQuadraticForm]
-  simp
-
-end CharTwo
 
 section AnisotropicPlane
 
@@ -322,7 +300,7 @@ theorem natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two (hQ : Q.polarBilin
     rw [h, hZ,
       ih (QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair he hf hef hQ)
         (by omega),
-      traceArf_restrict_orthogonal hQ he hf hef, Finset.prod_range_succ]
+      QuadraticForm.traceArf_restrict_orthogonal_span_pair he hf hef, Finset.prod_range_succ]
     rcases neg_one_pow_eq_or ℤ Q.traceArf.val with hε | hε <;> rw [hε] <;> ring
 
 end Order

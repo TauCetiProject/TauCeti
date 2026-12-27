@@ -10,7 +10,6 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.GroupTheory.Index
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Restrict
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.QuadraticForm.Radical
@@ -38,14 +37,10 @@ These hold in every characteristic. The resulting closed formula in characterist
 
 ## Main results
 
-* `QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair`: the polar orthogonal
-  complement of a hyperbolic pair is nondegenerate when `V` is.
 * `TauCeti.QuadraticMap.natCard_stabilizer_hyperbolicPair`: the stabilizer of a hyperbolic pair is
   the orthogonal group of its polar orthogonal complement.
 * `TauCeti.QuadraticMap.exists_orthogonalGroup_smul_eq_of_hyperbolicPair`: `O(Q)` acts
   transitively on hyperbolic pairs.
-* `TauCeti.QuadraticMap.exists_orthogonalGroup_smul_eq_of_anisotropic`: on an anisotropic space,
-  `O(Q)` acts transitively on each level set of `Q`.
 * `TauCeti.QuadraticMap.natCard_hyperbolicPair`: the number of hyperbolic pairs.
 * `TauCeti.QuadraticMap.natCard_orthogonalGroup_eq_mul`: over any finite field,
   `#O(Q) = (Z - 1) q ^ (dim V - 2) #O(Q|W)`.
@@ -125,17 +120,6 @@ private theorem splitIsometry_apply_f :
 private theorem splitIsometry_apply_zero (w : LinearMap.BilinForm.orthogonal Q.polarBilin
     (span K {e, f})) : splitIsometry he hf hef (0, w) = w := by
   simp [splitIsometry_apply]
-
-/-- Over any field, the polar orthogonal complement of a hyperbolic pair `e, f` is a quadratic space
-with nondegenerate polar form when `V` is. Unlike
-`QuadraticMap.Nondegenerate.nondegenerate_restrict_orthogonal_span_pair`, this is about the polar
-form, which is the relevant nondegeneracy in characteristic two. -/
-theorem _root_.QuadraticForm.nondegenerate_polarBilin_restrict_orthogonal_span_pair
-    (hQ : Q.polarBilin.Nondegenerate) :
-    (Q.restrict
-      (LinearMap.BilinForm.orthogonal Q.polarBilin (span K {e, f}))).polarBilin.Nondegenerate :=
-  (nondegenerate_polarBilin_prod_iff.mp
-    ((splitIsometry he hf hef).nondegenerate_polarBilin_iff.mpr hQ)).2
 
 /-- The vectors `f'` completing `e` to a hyperbolic pair are in bijection with the polar orthogonal
 complement `W` of a fixed hyperbolic pair `e, f`, through `w ↦ -Q w • e + f + w`. -/
@@ -330,24 +314,5 @@ theorem natCard_orthogonalGroup_eq_mul (hQ : Q.polarBilin.Nondegenerate) {e f : 
     ← Nat.card_coe_set_eq, Set.coe_ofPred, natCard_hyperbolicPair hQ, mul_comm]
 
 end Count
-
-section Anisotropic
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticForm K V}
-
-/-- **Transitivity on level sets of an anisotropic form**: over any field, the reflection in
-`v - v'` carries `v` to `v'` whenever `Q v = Q v'`, so the orthogonal group of an anisotropic form
-acts transitively on each level set of `Q`. -/
-theorem exists_orthogonalGroup_smul_eq_of_anisotropic (hQ : Q.Anisotropic) {v v' : V}
-    (h : Q v = Q v') : ∃ g : orthogonalGroup Q, g • v = v' := by
-  by_cases hvv : v = v'
-  · exact ⟨1, by rw [one_smul, hvv]⟩
-  have hne : Q (v - v') ≠ 0 := fun h0 ↦ hvv (sub_eq_zero.mp (hQ _ h0))
-  let _ := invertibleOfNonzero hne
-  exact ⟨reflectionOrthogonal Q (v - v'), by
-    rw [Subgroup.smul_def, LinearEquiv.smul_def, coe_reflectionOrthogonal,
-      reflection_sub_apply_eq_of_map_eq Q v v' h]⟩
-
-end Anisotropic
 
 end TauCeti.QuadraticMap

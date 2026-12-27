@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
+public import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Similitude
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Trace
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
@@ -42,6 +43,9 @@ non-split one (Arf invariant one). The odd characteristic counterparts are
 * `QuadraticMap.projSimilitudeGroup`: the stabilizer in `PGL(n, R)` of a quadric.
 * `QuadraticMap.projSimilitudeGroup_def`: it is the projective image of the similitude group.
 * `QuadraticMap.mk_mem_projSimilitudeGroup_iff`: membership of the class of an invertible matrix.
+* `QuadraticMap.projSimilitudeGroup_comp_mulVecLin`: a change of coordinates conjugates it.
+* `QuadraticMap.projSimilitudeGroup_eq_projSimilitudeGroup_toMatrix'`: when `2` is invertible, it
+  is the Gram-matrix stabilizer `Matrix.projSimilitudeGroup` of `QuadraticForm.toMatrix' Q`.
 * `QuadraticMap.projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear`: when every
   unit is a square, the projective similitude group is the projective orthogonal group.
 * `QuadraticMap.natCard_projSimilitudeGroup_of_charTwo`: over a finite field of characteristic
@@ -58,7 +62,7 @@ non-split one (Arf invariant one). The odd characteristic counterparts are
 
 public section
 
-open scoped MatrixGroups
+open scoped MatrixGroups Pointwise
 
 open Matrix Module
 
@@ -126,12 +130,47 @@ theorem mem_projSimilitudeGroup_iff {x : PGL(n, R)} :
   obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
   exact ⟨g, rfl, mk_mem_projSimilitudeGroup_iff.mp h⟩
 
-/-- An orthogonal transformation acts through its coordinate matrix. This is not a simp lemma:
-`coe_orthogonalToGeneralLinear` already rewrites its left-hand side. -/
-theorem orthogonalToGeneralLinear_mulVec (g : orthogonalGroup Q) (v : n → R) :
-    ((orthogonalToGeneralLinear Q g : GL n R) : Matrix n n R) *ᵥ v =
-      (g : (n → R) ≃ₗ[R] (n → R)) v := by
-  rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
+/-- **A change of coordinates conjugates the projective similitude group.** For an invertible `P`,
+the stabilizer of `Q ∘ P` is the conjugate of the stabilizer of `Q` by the class of `P⁻¹`, since
+`P` carries the quadric `Q ∘ P = 0` to `Q = 0`. -/
+theorem projSimilitudeGroup_comp_mulVecLin (P : GL n R) :
+    (Q.comp (P : Matrix n n R).mulVecLin).projSimilitudeGroup =
+      MulAut.conj (ProjGenLinGroup.mk P⁻¹) • Q.projSimilitudeGroup := by
+  ext x
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, MulAut.smul_def, ← map_inv, inv_inv,
+    MulAut.conj_apply, ← map_mul, mk_mem_projSimilitudeGroup_iff, comp_apply, mulVecLin_apply,
+    Units.val_mul, ← mulVec_mulVec]
+  have hP (v : n → R) : (P : Matrix n n R) *ᵥ ((P⁻¹ : GL n R) : Matrix n n R) *ᵥ v = v := by
+    rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
+  refine exists_congr fun c ↦ ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
+  · simpa only [hP] using h (((P⁻¹ : GL n R) : Matrix n n R) *ᵥ v)
+  · simpa only [mulVec_mulVec, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_mulVec]
+      using h ((P : Matrix n n R) *ᵥ v)
+
+/-- The order of the projective similitude group is invariant under a change of coordinates. -/
+theorem natCard_projSimilitudeGroup_comp_mulVecLin (P : GL n R) :
+    Nat.card (Q.comp (P : Matrix n n R).mulVecLin).projSimilitudeGroup =
+      Nat.card Q.projSimilitudeGroup := by
+  rw [projSimilitudeGroup_comp_mulVecLin]
+  exact Nat.card_congr (Subgroup.equivSMul _ _).toEquiv.symm
+
+/-- **Comparison with the Gram-matrix stabilizer.** When `2` is invertible, a quadratic form is
+determined by its Gram matrix `QuadraticForm.toMatrix'`, and its projective similitude group is
+the stabilizer `Matrix.projSimilitudeGroup` of that matrix. -/
+theorem projSimilitudeGroup_eq_projSimilitudeGroup_toMatrix' [Invertible (2 : R)]
+    (Q : QuadraticForm R (n → R)) :
+    Q.projSimilitudeGroup = Matrix.projSimilitudeGroup Q.toMatrix' := by
+  have hinj : Function.Injective (QuadraticForm.toMatrix' : QuadraticForm R (n → R) → _) :=
+    (LinearMap.toMatrix₂' R).injective.comp (QuadraticMap.associated_rightInverse R).injective
+  ext x
+  obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
+  rw [mk_mem_projSimilitudeGroup_iff, Matrix.mk_mem_projSimilitudeGroup_iff]
+  refine exists_congr fun c ↦ ?_
+  have hcomp := QuadraticForm.toMatrix'_comp Q (g : Matrix n n R).mulVecLin
+  rw [Matrix.toMatrix'_mulVecLin] at hcomp
+  rw [← hcomp, ← QuadraticForm.toMatrix'_smul, hinj.eq_iff, QuadraticMap.ext_iff]
+  simp
 
 /-- **When every unit is a square, the projective similitude group is the projective orthogonal
 group**: a similitude with multiplier `u²` becomes orthogonal after rescaling by `u⁻¹`. -/

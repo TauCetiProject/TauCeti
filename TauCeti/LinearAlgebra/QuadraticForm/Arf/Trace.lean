@@ -15,6 +15,7 @@ import TauCeti.Algebra.CharP.Two
 import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
+import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
@@ -65,6 +66,8 @@ Over `k = ZMod 2` the trace is the identity, and this development specializes to
   `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`,
   `TauCeti.traceArf_pi_binaryQuadraticForm_zero`: isometry invariance, additivity on
   orthogonal sums, the value on binary forms, and the value `0` on sums of hyperbolic planes.
+* `QuadraticForm.traceArf_restrict_orthogonal_span_pair`: the polar orthogonal complement of a
+  hyperbolic pair has the Arf invariant of the whole space.
 
 ## References
 
@@ -455,6 +458,36 @@ theorem traceArf_binaryQuadraticForm [Finite k] (a b : k) :
   let _ : Fintype k := Fintype.ofFinite k
   exact (binaryQuadraticForm k a b).traceArf_eq_of_traceGaussSum_eq
     (nondegenerate_polarBilin_binaryQuadraticForm a b) (m := 1) (by simp) (by simp)
+
+/-- **Cancelling a hyperbolic plane from the Arf invariant.** Over a field of characteristic two,
+the polar orthogonal complement of a hyperbolic pair `e, f` (isotropic vectors with
+`polar Q e f = 1`) has the absolute-trace Arf invariant of the whole space: `Q` is the orthogonal
+sum of that complement and the hyperbolic plane, whose invariant is `0`. When `V` is
+infinite-dimensional or has degenerate polar form, so does the complement, and over an infinite
+field the absolute trace vanishes; in both cases both invariants are `0`. -/
+theorem _root_.QuadraticForm.traceArf_restrict_orthogonal_span_pair {V : Type*}
+    [AddCommGroup V] [Module k V] {Q : QuadraticForm k V} {e f : V} (he : Q e = 0) (hf : Q f = 0)
+    (hef : QuadraticMap.polar Q e f = 1) :
+    (Q.restrict (LinearMap.BilinForm.orthogonal Q.polarBilin
+      (Submodule.span k {e, f}))).traceArf = Q.traceArf := by
+  by_cases hk : Finite k
+  swap
+  · have h0 : Algebra.trace (ZMod 2) k = 0 :=
+      Algebra.trace_eq_zero_of_not_finite fun _ ↦ hk (Module.finite_of_finite (ZMod 2))
+    simp [QuadraticMap.traceArf, h0]
+  rw [(QuadraticForm.equivalent_binaryQuadraticForm_zero_prod_restrict_orthogonal
+    he hf hef).traceArf_eq]
+  set W := LinearMap.BilinForm.orthogonal Q.polarBilin (Submodule.span k {e, f})
+  by_cases h : FiniteDimensional k W ∧ (Q.restrict W).polarBilin.Nondegenerate
+  · obtain ⟨_, hW⟩ := h
+    rw [QuadraticMap.traceArf_prod nondegenerate_polarBilin_binaryQuadraticForm_zero hW,
+      traceArf_binaryQuadraticForm, mul_zero, map_zero, zero_add]
+  · have hprod : ¬(FiniteDimensional k ((Fin 2 → k) × W) ∧
+        ((binaryQuadraticForm k 0 0).prod (Q.restrict W)).polarBilin.Nondegenerate) := by
+      rintro ⟨_, hnd⟩
+      exact h ⟨Module.Finite.of_surjective (LinearMap.snd k (Fin 2 → k) W) Prod.snd_surjective,
+        (QuadraticMap.nondegenerate_polarBilin_prod_iff.mp hnd).2⟩
+    simp only [QuadraticMap.traceArf, h, hprod, ↓reduceDIte]
 
 /-- Over a field `k` of characteristic two, an orthogonal sum of hyperbolic planes
 `binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. For an infinite `k` the
