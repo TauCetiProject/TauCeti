@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Analysis.Normed.Operator.NormedAddGroupHom
 public import TauCeti.Analysis.Variational.QuadraticEnergy
+import TauCeti.Analysis.InnerProductSpace.Positive.Compact
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import TauCeti.Order.Northcott.Enumeration
@@ -450,33 +451,15 @@ private theorem exists_ne_zero_forall_apply_eq_inv_norm_smul_inner_of_completeSp
     (hJne : J ≠ 0) :
     ∃ u : V, u ≠ 0 ∧
       ∀ v : V, B u v = ‖hB.formSolutionOperator J‖⁻¹ * ⟪J u, J v⟫_ℝ := by
-  obtain ⟨w, hw⟩ : ∃ w : V, J w ≠ 0 := by
-    simpa only [zero_apply] using DFunLike.ne_iff.mp hJne
-  have _ : Nontrivial H := nontrivial_of_ne (J w) 0 hw
   set S := hB.formSolutionOperator J with hS
-  have hSne : S ≠ 0 := by
-    rw [hS]
-    exact hB.formSolutionOperator_ne_zero hJne
-  have hnorm_pos : 0 < ‖S‖ := norm_pos_iff.mpr hSne
-  have hcompact : IsCompactOperator S := hB.isCompactOperator_formSolutionOperator hJ
-  have hsym : LinearMap.IsSymmetric (S : H →ₗ[ℝ] H) :=
-    hB.isSymmetric_formSolutionOperator J hsymm
-  have hnorm_or_neg : ‖S‖ ∈ spectrum ℝ S ∨ -‖S‖ ∈ spectrum ℝ S := by
-    simp_rw [spectrum, Set.mem_compl_iff]
-    by_contra! h
-    obtain ⟨d, hd, hle⟩ := S.abs_rayleighQuotient_le_of_norm_mem_resolventSet h.1 h.2
-    have hsup := ciSup_le hle
-    have heq := ContinuousLinearMap.norm_eq_iSup_rayleighQuotient S hsym
-    linarith
-  have hnorm_mem : ‖S‖ ∈ spectrum ℝ S := hnorm_or_neg.resolve_right fun hneg => by
-    have hneg_eigen : HasEigenvalue (S : H →ₗ[ℝ] H) (-‖S‖) :=
-      (hcompact.hasEigenvalue_iff_mem_spectrum (neg_ne_zero.mpr hnorm_pos.ne')).mpr hneg
-    have hnonneg : 0 ≤ -‖S‖ := eigenvalue_nonneg_of_nonneg hneg_eigen fun f => by
-      simpa [hS] using hB.inner_formSolutionOperator_self_nonneg J f
-    linarith
+  have hSne : S ≠ 0 := hB.formSolutionOperator_ne_zero hJne
+  have hpos : S.IsPositive := S.isPositive_iff.2
+    ⟨hB.isSymmetric_formSolutionOperator J hsymm, fun f ↦ by
+      rw [real_inner_comm]
+      exact hB.inner_formSolutionOperator_self_nonneg J f⟩
   have hnorm_eigen : HasEigenvalue (S : H →ₗ[ℝ] H) ‖S‖ :=
-    (hcompact.hasEigenvalue_iff_mem_spectrum hnorm_pos.ne').mpr hnorm_mem
-  refine (hB.hasEigenvalue_formSolutionOperator_iff J (inv_ne_zero hnorm_pos.ne')).mp ?_
+    hpos.hasEigenvalue_norm_of_isCompactOperator (hB.isCompactOperator_formSolutionOperator hJ) hSne
+  refine (hB.hasEigenvalue_formSolutionOperator_iff J (inv_ne_zero (norm_ne_zero_iff.2 hSne))).mp ?_
   simpa only [hS, inv_inv] using hnorm_eigen
 
 /-- **The reciprocal of the norm of the solution operator is a variational eigenvalue.**

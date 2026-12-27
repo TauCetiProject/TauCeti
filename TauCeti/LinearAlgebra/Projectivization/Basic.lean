@@ -56,12 +56,13 @@ the projectivization of the range (`Projectivization.range_map`), and two inject
 semilinear maps induce maps with the same image exactly when they have the same range
 (`Projectivization.range_map_eq_range_map_iff`). The line of a nonzero vector lies in a submodule
 exactly when the vector does (`Projectivization.submodule_mk_le_iff`). A semilinear equivalence
-induces a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and a vector lies on
-the line of a point exactly when it is zero or spans that point
-(`Projectivization.mem_submodule_iff`). Rescaling an injective semilinear map by a nonzero scalar
-does not change the map it induces on projective spaces (`Projectivization.map_smul_eq_map`), and a
-point lies in the projectivization of a submodule exactly when its representative lies in the
-submodule (`Submodule.mem_projectivization_iff_rep_mem`).
+induces a bijection of projective spaces (`LinearEquiv.mapProjectivization`), and so does a
+bijective semilinear map (`Projectivization.map_bijective`). A vector lies on the line of a point
+exactly when it is zero or spans that point (`Projectivization.mem_submodule_iff`). Rescaling an
+injective semilinear map by a nonzero scalar does not change the map it induces on projective spaces
+(`Projectivization.map_smul_eq_map`), and a point lies in the projectivization of a submodule
+exactly when its representative lies in the submodule
+(`Submodule.mem_projectivization_iff_rep_mem`).
 Over a field, `Projectivization.mk_eq_mk_iff_forall_mul_eq` characterizes equality of projective
 points by vanishing of all their `2 × 2` homogeneous minors; on the projective line this is the
 vanishing of a single determinant (`Projectivization.mk_eq_mk_iff_det_eq_zero`). In column
@@ -480,6 +481,13 @@ theorem submodule_mapProjectivization (f : V ≃ₛₗ[σ] W) (x : Projectivizat
 end LinearEquiv
 
 namespace Projectivization
+
+/-- A bijective semilinear map induces a bijection of projective spaces. -/
+theorem map_bijective {K L V W : Type*} [DivisionRing K] [DivisionRing L] [AddCommGroup V]
+    [Module K V] [AddCommGroup W] [Module L W] {σ : K →+* L} {σ' : L →+* K} [RingHomInvPair σ σ']
+    [RingHomInvPair σ' σ] {f : V →ₛₗ[σ] W} (hf : Function.Bijective f) :
+    Function.Bijective (map f hf.injective) :=
+  (LinearEquiv.ofBijective f hf).mapProjectivization.bijective
 
 variable {K V : Type*} [DivisionRing K] [AddCommGroup V] [Module K V]
 

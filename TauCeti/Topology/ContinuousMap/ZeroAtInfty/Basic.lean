@@ -44,7 +44,11 @@ equivalences:
   homeomorphism `α ≃ₜ β` induces a linear isometry equivalence `C₀(α, E) ≃ₗᵢ[R] C₀(β, E)` and a
   norm-preserving star-algebra equivalence `C₀(α, δ) ≃⋆ₐ[R] C₀(β, δ)`;
 * `ContinuousMap.isometry_liftZeroAtInfty` and `ContinuousMap.liftZeroAtInftyStarAlgEquiv`: on a
-  compact space `α`, lifting `C(α, A)` to `C₀(α, A)` is an isometric star-algebra equivalence.
+  compact space `α`, lifting `C(α, A)` to `C₀(α, A)` is an isometric star-algebra equivalence;
+* `ZeroAtInftyContinuousMap.exists_isCompact_mem_nhds_of_apply_ne_zero`: a function vanishing at
+  infinity, with values in a Hausdorff space, is nonzero only at points that have a compact
+  neighbourhood. If all compact sets have empty interior, such a function is zero
+  (`ZeroAtInftyContinuousMap.eq_zero_of_forall_interior_eq_empty`).
 
 With `α` discrete these are the basic structures of the model space `C₀(I, R)` of
 nonarchimedean functional analysis over normed rings; its coordinate structure is developed in
@@ -53,11 +57,29 @@ nonarchimedean functional analysis over normed rings; its coordinate structure i
 
 public section
 
-open scoped ZeroAtInfty BoundedContinuousFunction
+open Filter
+open scoped ZeroAtInfty BoundedContinuousFunction Topology
 
 namespace ZeroAtInftyContinuousMap
 
 variable {α β : Type*} [TopologicalSpace α]
+
+/-- A point at which a function vanishing at infinity, with values in a Hausdorff space, is nonzero
+has a compact neighbourhood. -/
+theorem exists_isCompact_mem_nhds_of_apply_ne_zero [TopologicalSpace β] [T2Space β] [Zero β]
+    {f : C₀(α, β)} {x : α} (hx : f x ≠ 0) : ∃ K, IsCompact K ∧ K ∈ 𝓝 x := by
+  obtain ⟨K, hKx, hK⟩ := (disjoint_cocompact_right _).1 <|
+    ((map_continuous f).tendsto x).disjoint (disjoint_nhds_nhds.2 hx) (zero_at_infty f)
+  exact ⟨K, hK, hKx⟩
+
+/-- If every compact set of `α` has empty interior, as in the rational numbers, then the only
+continuous function on `α` that vanishes at infinity, with values in a Hausdorff space, is zero. -/
+theorem eq_zero_of_forall_interior_eq_empty [TopologicalSpace β] [T2Space β] [Zero β]
+    (f : C₀(α, β)) (h : ∀ K : Set α, IsCompact K → interior K = ∅) : f = 0 := by
+  ext x
+  by_contra hx
+  obtain ⟨K, hK, hxK⟩ := exists_isCompact_mem_nhds_of_apply_ne_zero hx
+  simpa [h K hK] using mem_interior_iff_mem_nhds.2 hxK
 
 section PseudoMetric
 

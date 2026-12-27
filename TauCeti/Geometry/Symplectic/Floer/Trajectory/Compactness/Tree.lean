@@ -163,7 +163,9 @@ theorem exists_strictMono_forall_isBubbleTree_comp_of_eventually_contMDiffOn
     ((ω.integrableOn_floerEnergyDensity_prod_Ico_neg_one_one_of_periodic hKsper hKtper hvper
       hint_v).mono_set fun y hy ↦ ⟨mem_univ _, Ioo_subset_Ico_self hy.1.2.2⟩)
     (fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp (tendsto_add_atTop_nat N)) hm₀
-  exact ⟨fun n ↦ χ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N, htree⟩
+    (θ := fun _ ↦ 1) fun _ _ ↦ one_pos
+  exact ⟨fun n ↦ χ n + N, fun _ _ h ↦ Nat.add_lt_add_right (hχ h) N,
+    fun z hz ↦ (htree z hz).imp fun _ ⟨hJz, η, hη, _, hT⟩ ↦ ⟨hJz, η, hη, hT⟩⟩
 
 /-- **A bubble tree at every bubbling point, for solutions on half-cylinders exhausting the
 cylinder.** Under the hypotheses of

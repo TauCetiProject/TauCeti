@@ -28,7 +28,9 @@ Likewise, for opens `V ≤ U`, restricting functions from `U` makes `Γ(M, V)` a
 For a scheme over a commutative ring, this action is compatible with that of the base ring
 (`AlgebraicGeometry.Scheme.Modules.isScalarTower_sections`). Along a morphism over the base,
 `pushforwardSectionsBaseLinearEquiv` identifies sections of a pushforward with those on the
-preimage as modules over the base ring.
+preimage as modules over the base ring. For global sections, where the base ring acts through
+`Scheme.Modules.baseRingToGlobalSections`, this is
+`Scheme.Modules.pushforwardGlobalSectionsBaseLinearEquiv`.
 
 The sections of a sheaf of modules on a scheme over `R` are thus `R`-modules, and the restriction
 maps are `R`-linear: this is the presheaf of `R`-modules
@@ -528,6 +530,30 @@ lemma pushforwardSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (U : Y.Opens
       s := by
   rfl
 
+/-- The global sections of a pushforward are the global sections of the module, as modules over the
+base ring. The base ring acts on both through `Scheme.Modules.baseRingToGlobalSections`. -/
+def pushforwardGlobalSectionsBaseLinearEquiv (M : X.Modules) :
+    Γ((pushforward f).obj M, ⊤) ≃ₗ[R] Γ(M, ⊤) :=
+  globalSectionsLinearEquivSectionsBaseTop R ((pushforward f).obj M) ≪≫ₗ
+    pushforwardSectionsBaseLinearEquiv R f M ⊤ ≪≫ₗ
+      (globalSectionsLinearEquivSectionsBaseTop R M).symm
+
+/-- The identification of the global sections of a pushforward is the identity on sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_apply (M : X.Modules)
+    (s : Γ((pushforward f).obj M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      (pushforwardGlobalSectionsBaseLinearEquiv R f M s) = s := by
+  rfl
+
+/-- The inverse identification of the global sections of a pushforward is the identity on
+sections. -/
+@[simp]
+lemma pushforwardGlobalSectionsBaseLinearEquiv_symm_apply (M : X.Modules) (s : Γ(M, ⊤)) :
+    dsimp% only [pushforward_obj_obj, Scheme.Hom.preimage_top]
+      ((pushforwardGlobalSectionsBaseLinearEquiv R f M).symm s) = s := by
+  rfl
+
 end
 
 section GlobalSectionsBase
@@ -542,6 +568,40 @@ noncomputable abbrev globalSectionsBaseFunctor : X.Modules ⥤ ModuleCat.{u} R :
 
 instance : (globalSectionsBaseFunctor R X).Additive where
   map_add := rfl
+
+variable {R X} in
+/-- **Global sections of a pushforward**: for a morphism `f : X ⟶ Y` over `R`, the global
+sections of `f_* M` are those of `M`, as `R`-modules, naturally in `M`. It is the identity on
+sections (`pushforwardSectionsBaseLinearEquiv` over the whole space). -/
+noncomputable def pushforwardCompGlobalSectionsBaseIso {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] :
+    pushforward f ⋙ globalSectionsBaseFunctor R Y ≅ globalSectionsBaseFunctor R X :=
+  NatIso.ofComponents (fun M ↦ (pushforwardSectionsBaseLinearEquiv R f M ⊤).toModuleIso)
+    fun _ ↦ rfl
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The identification `Γ_R(Y, f_* M) ≅ Γ_R(X, M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_hom_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R Y).obj ((pushforward f).obj M)) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).hom.app M).hom s) = s :=
+  (rfl)
+
+variable {R X} in
+-- Normalize the section types before registering the simp rule, so that its left-hand side is in
+-- simp normal form.
+/-- The inverse identification `Γ_R(X, M) ≅ Γ_R(Y, f_* M)` is the identity on sections. -/
+@[simp]
+lemma pushforwardCompGlobalSectionsBaseIso_inv_app_apply {Y : Scheme.{u}}
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (M : X.Modules)
+    (s : (globalSectionsBaseFunctor R X).obj M) :
+    dsimp% only [Functor.comp_obj, evaluation_obj_obj]
+      (((pushforwardCompGlobalSectionsBaseIso f).inv.app M).hom s) = s :=
+  (rfl)
 
 end GlobalSectionsBase
 

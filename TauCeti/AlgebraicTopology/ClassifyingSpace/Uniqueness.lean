@@ -15,6 +15,8 @@ import TauCeti.AlgebraicTopology.EilenbergMacLane.Homotopic
 import TauCeti.AlgebraicTopology.EilenbergMacLane.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.FundamentalGroup.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
+import TauCeti.Topology.Homotopy.Extension.Basepoint
+import TauCeti.Topology.Homotopy.Extension.CWComplex
 
 /-!
 # Uniqueness of `K(G, 1)` spaces of CW type
@@ -43,7 +45,10 @@ and Milnor's classifying space (`TauCeti.IsAspherical.exists_basedHomotopyEquiv_
 A choice of it is fixed as `TauCeti.IsAspherical.classifyingSpaceHomotopyEquiv`; its forward map is
 the unique pointed map inducing the given identification of the fundamental group, up to homotopy
 relative to the base point (`TauCeti.IsAspherical.homotopicRel_classifyingSpaceHomotopyEquiv`), so
-invariants transported along it depend only on that identification. In particular, for a pointed
+invariants transported along it depend only on that identification. A map that is not pointed but
+induces the identification after a change of base point along a path is still homotopic to it
+(`TauCeti.IsAspherical.homotopic_classifyingSpaceHomotopyEquiv`), since the homotopy extension
+property of the base point moves the map along the path. In particular, for a pointed
 map `f : X → Y` of aspherical Hausdorff CW complexes compatible with a homomorphism `φ` of their
 identified fundamental groups, the two composites `X → classifyingSpace H` through `f` and through
 `MonoidHom.classifyingSpaceMap φ` are homotopic relative to the base point
@@ -92,7 +97,9 @@ for abelian `G`, which need not have CW type.
   an aspherical Hausdorff CW complex with `classifyingSpace G`.
 * `TauCeti.IsAspherical.classifyingSpaceHomotopyEquiv`: a fixed choice of that equivalence, whose
   forward map is unique up to pointed homotopy
-  (`TauCeti.IsAspherical.homotopicRel_classifyingSpaceHomotopyEquiv`).
+  (`TauCeti.IsAspherical.homotopicRel_classifyingSpaceHomotopyEquiv`), and up to free homotopy
+  among the maps inducing the identification after a change of base point
+  (`TauCeti.IsAspherical.homotopic_classifyingSpaceHomotopyEquiv`).
 
 ## References
 
@@ -359,6 +366,22 @@ theorem homotopicRel_classifyingSpaceHomotopyEquiv {c : C(X, classifyingSpace G)
   homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq
     (hX.classifyingSpaceHomotopyEquiv_toFun_basepoint Ψ) hc fun a ↦ by
       rw [classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv, hcΨ]
+
+/-- **A map inducing `Ψ` after a change of base point is homotopic to the comparison.** Let
+`c : X → classifyingSpace G` be a map, not necessarily pointed, and `γ` a path from `c x` to the
+base point of the classifying space such that `c` followed by the change of base point along `γ`
+induces `Ψ` on fundamental groups. Then `c` is homotopic to the forward map of
+`TauCeti.IsAspherical.classifyingSpaceHomotopyEquiv`. -/
+theorem homotopic_classifyingSpaceHomotopyEquiv {c : C(X, classifyingSpace G)}
+    (γ : Path (c x) (classifyingSpaceBasepoint G))
+    (hcΨ : ∀ a, classifyingSpaceFundamentalGroupMulEquiv G
+      (fundamentalGroupMulEquivOfPath γ (map c x a)) = Ψ a) :
+    (hX.classifyingSpaceHomotopyEquiv Ψ).toFun.Homotopic c := by
+  -- Move `c` along `γ` to a pointed map `c'` inducing `Ψ`, which is unique up to pointed homotopy.
+  obtain ⟨c', hc', F, -, hc'Ψ⟩ := (hasHomotopyExtensionProperty_singleton_of_cwComplex
+    x).exists_mapOfEq_eq_fundamentalGroupMulEquivOfPath_map isClosed_singleton c γ
+  exact (hX.homotopicRel_classifyingSpaceHomotopyEquiv Ψ hc' fun a ↦ by
+    rw [hc'Ψ, hcΨ]).homotopic.trans ⟨F.symm⟩
 
 /-- **The comparisons with the classifying spaces are natural up to pointed homotopy.** Let `X` and
 `Y` be aspherical Hausdorff CW complexes with fundamental groups identified with `G` and `H` by `Ψ`

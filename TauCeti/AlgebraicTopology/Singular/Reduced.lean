@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Reduced
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.AlgebraicTopology.Singular.Basic
@@ -31,7 +32,9 @@ coefficient object; the splitting commutes with maps preserving that point.
 Coefficients lie in a preadditive category with coproducts, homology and kernels. The splitting
 isomorphism additionally uses binary biproducts. No connectedness assumption is needed for the
 splitting; for a path-connected space the reduced homology object in degree zero vanishes, and for
-the empty space reduced homology vanishes in every degree.
+the empty space reduced homology vanishes in every degree. Reduced singular homology is the homology
+of the augmented chain complex of the singular simplicial set, with the grading shifted by one
+(`TauCeti.reducedSingularHomologyFunctorIso`).
 
 In degree zero, a chosen point identifies reduced homology with the coproduct of copies of the
 coefficient object indexed by the path components other than that of the point
@@ -398,6 +401,75 @@ def reducedSingularHomologySuccIso (n : ℕ) :
 lemma reducedSingularHomologySuccIso_hom (n : ℕ) :
     (reducedSingularHomologySuccIso R n).hom = reducedSingularHomologyι R (n + 1) := (rfl)
 
+/-- The comparison `TauCeti.reducedSingularHomologyFunctorIso` at a space, by cases on the
+degree. -/
+private def reducedSingularHomologyFunctorObjIso (X : TopCat.{w}) : (n : ℕ) →
+    ((reducedSingularHomologyFunctor R n).obj X ≅
+      ((TopCat.toSSet.obj X).augmentedChainComplex R).homology (n + 1))
+  | 0 => eqToIso (reducedSingularHomologyFunctor_zero_obj R X) ≪≫
+      -- `X.singularHomology₀ε R` is `(TopCat.toSSet.obj X).homology₀ε R` by definition
+      IsLimit.conePointUniqueUpToIso (kernelIsKernel ((TopCat.toSSet.obj X).homology₀ε R))
+        ((TopCat.toSSet.obj X).augmentedHomologyιZeroIsKernel R)
+  | n + 1 => (reducedSingularHomologySuccIso R n).app X ≪≫
+      (asIso ((TopCat.toSSet.obj X).augmentedHomologyι R (n + 1))).symm
+
+private lemma reducedSingularHomologyFunctorObjIso_hom_ι (X : TopCat.{w}) (n : ℕ) :
+    (reducedSingularHomologyFunctorObjIso R X n).hom ≫
+        (TopCat.toSSet.obj X).augmentedHomologyι R n =
+      (reducedSingularHomologyι R n).app X := by
+  -- The composites are associated by terms, because the singular homology of `X` is the homology of
+  -- `TopCat.toSSet.obj X` only by definition
+  -- (`TauCeti.singularHomologyFunctor_obj_obj_eq_toSSet_homology`).
+  cases n with
+  | zero =>
+    rw [reducedSingularHomologyι_zero_app]
+    exact (Category.assoc _ _ _).trans (congrArg _ (IsLimit.conePointUniqueUpToIso_hom_comp _
+      ((TopCat.toSSet.obj X).augmentedHomologyιZeroIsKernel R) WalkingParallelPair.zero))
+  | succ n =>
+    rw [← reducedSingularHomologySuccIso_hom]
+    exact (Category.assoc _ _ _).trans ((congrArg _
+      (asIso ((TopCat.toSSet.obj X).augmentedHomologyι R (n + 1))).inv_hom_id).trans
+      (Category.comp_id _))
+
+/-- Reduced singular homology in degree `n` is the reduced homology of the singular simplicial set:
+the homology in degree `n + 1` of its augmented chain complex, naturally in the space. The two
+inclusions into singular homology correspond
+(`TauCeti.reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι`). -/
+def reducedSingularHomologyFunctorIso (n : ℕ) :
+    reducedSingularHomologyFunctor R n ≅
+      TopCat.toSSet ⋙ (SSet.augmentedChainComplexFunctor C).obj R ⋙
+        HomologicalComplex.homologyFunctor C _ (n + 1) :=
+  NatIso.ofComponents (fun X ↦ reducedSingularHomologyFunctorObjIso R X n) fun {X Y} f ↦ by
+    -- the maps induced by `f` on singular homology and on the homology of the singular simplicial
+    -- set are equal by definition (`TauCeti.singularHomologyFunctor_obj_map`)
+    have hf : (reducedSingularHomologyFunctor R n).map f ≫ (reducedSingularHomologyι R n).app Y =
+        (reducedSingularHomologyι R n).app X ≫ SSet.homologyMap (TopCat.toSSet.map f) R n :=
+      (reducedSingularHomologyι R n).naturality f
+    rw [← cancel_mono ((TopCat.toSSet.obj Y).augmentedHomologyι R n), Category.assoc,
+      Category.assoc, reducedSingularHomologyFunctorObjIso_hom_ι]
+    refine hf.trans ?_
+    rw [← reducedSingularHomologyFunctorObjIso_hom_ι]
+    exact (Category.assoc _ _ _).trans
+      (congrArg _ (SSet.augmentedHomologyι_naturality (TopCat.toSSet.map f) R n).symm)
+
+@[reassoc (attr := simp)]
+lemma reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι (n : ℕ) (X : TopCat.{w}) :
+    (reducedSingularHomologyFunctorIso R n).hom.app X ≫
+        (TopCat.toSSet.obj X).augmentedHomologyι R n =
+      (reducedSingularHomologyι R n).app X :=
+  reducedSingularHomologyFunctorObjIso_hom_ι R X n
+
+@[reassoc (attr := simp)]
+lemma reducedSingularHomologyFunctorIso_inv_app_reducedSingularHomologyι (n : ℕ)
+    (X : TopCat.{w}) :
+    (reducedSingularHomologyFunctorIso R n).inv.app X ≫ (reducedSingularHomologyι R n).app X =
+      (TopCat.toSSet.obj X).augmentedHomologyι R n :=
+  -- A term, because the targets of the two sides, the singular homology of `X` and the homology of
+  -- `TopCat.toSSet.obj X`, are equal only by definition
+  -- (`TauCeti.singularHomologyFunctor_obj_obj_eq_toSSet_homology`).
+  (Iso.inv_comp_eq ((reducedSingularHomologyFunctorIso R n).app X)).2
+    (reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι R n X).symm
+
 /-- A continuous map induces a monomorphism on singular homology when the reduced homology of
 its source vanishes in that degree. -/
 lemma _root_.TopCat.Hom.mono_singularHomologyMap_of_isZero {X Y : TopCat.{w}} (f : X ⟶ Y)
@@ -742,6 +814,26 @@ lemma reducedSingularHomologyCoefficientMap_comp {R'' : C} (φ : R ⟶ R') (φ' 
   ext X : 2
   rw [← cancel_mono ((reducedSingularHomologyι R'' n).app X)]
   simp
+
+/-- The identification of reduced singular homology with the reduced homology of the singular
+simplicial set is natural in the coefficients. -/
+@[reassoc]
+lemma reducedSingularHomologyFunctorIso_hom_app_coefficient_naturality (φ : R ⟶ R') (n : ℕ)
+    (X : TopCat.{w}) :
+    (reducedSingularHomologyCoefficientMap φ n).app X ≫
+        (reducedSingularHomologyFunctorIso R' n).hom.app X =
+      (reducedSingularHomologyFunctorIso R n).hom.app X ≫ HomologicalComplex.homologyMap
+        (((SSet.augmentedChainComplexFunctor C).map φ).app (TopCat.toSSet.obj X)) (n + 1) := by
+  rw [← cancel_mono ((TopCat.toSSet.obj X).augmentedHomologyι R' n), Category.assoc,
+    Category.assoc, reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι,
+    SSet.augmentedHomologyι_coefficient_naturality,
+    reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι_assoc]
+  -- The rest is a term, because the singular homology of `X` is the homology of
+  -- `TopCat.toSSet.obj X` only by definition
+  -- (`TauCeti.singularHomologyFunctor_obj_obj_eq_toSSet_homology`), so that `rw` does not see that
+  -- the two composites match.
+  exact (reducedSingularHomologyCoefficientMap_app_comp_ι φ n X).trans
+    (congrArg _ (singularHomologyFunctor_map_app φ n X))
 
 end CoefficientMap
 

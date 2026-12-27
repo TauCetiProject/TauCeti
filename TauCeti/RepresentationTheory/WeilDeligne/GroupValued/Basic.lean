@@ -61,6 +61,8 @@ linear parameter with a basis gives a parameter with values in `G`, is treated i
 
 ## Main results
 
+* `TauCeti.GroupWeilDeligneParameter.finite_image_algebraicComp_r_ker`: composition preserves
+  finiteness of the inertia image.
 * `TauCeti.GroupWeilDeligneParameter.algebraicComp_prod`, `.algebraicComp_tensor`,
   `.algebraicComp_dual`: composites with direct sums, tensor products and duals of representations.
 * `TauCeti.GroupWeilDeligneParameter.algebraicCompConjIso`: conjugate parameters have isomorphic
@@ -139,6 +141,17 @@ theorem algebraicComp_r (w : W) : (D.algebraicComp M).r w = basePointsRepresenta
 @[simp]
 theorem algebraicComp_N : (D.algebraicComp M).N = differential (R := E) (H := H) (M := M) D.N :=
   (rfl)
+
+/-- The representation `ρ ∘ φ` depends only on `φ`. -/
+theorem algebraicComp_r_congr {D D' : GroupWeilDeligneParameter E W H deg q} (hφ : D'.φ = D.φ) :
+    (D'.algebraicComp M).r = (D.algebraicComp M).r :=
+  MonoidHom.ext fun w ↦ by rw [algebraicComp_r, algebraicComp_r, hφ]
+
+/-- The composite of a parameter with finite inertia image has finite inertia image. -/
+theorem finite_image_algebraicComp_r_ker {D : GroupWeilDeligneParameter E W H deg q}
+    (hI : (D.φ '' (deg.ker : Set W)).Finite) :
+    ((D.algebraicComp M).r '' (deg.ker : Set W)).Finite := by
+  simpa only [Set.image_image, ← algebraicComp_r] using hI.image (basePointsRepresentation M)
 
 variable {M} {M' M'' : Type*} [AddCommGroup M'] [Module E M'] [Comodule E H M']
   [FiniteDimensional E M'] [AddCommGroup M''] [Module E M''] [Comodule E H M'']
@@ -318,10 +331,8 @@ def algebraicCompConjIso (g : WithConv (H →ₐ[E] E)) (M : Type*) [AddCommGrou
         rw [algebraicComp_r, algebraicComp_r, conj_φ, ← Module.End.mul_eq_comp,
           ← Module.End.mul_eq_comp, ← map_mul, ← map_mul, inv_mul_cancel_right]
       comp_N := by
-        rw [algebraicComp_N, algebraicComp_N, conj_N,
-          ← basePointsRepresentation_mul_differential_mul, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (_ : Module.End E M), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
+        rw [algebraicComp_N, algebraicComp_N, conj_N, ← Module.End.mul_eq_comp,
+          ← Module.End.mul_eq_comp, basePointsRepresentation_mul_differential] }
     ((Module.End.isUnit_iff _).1 ((Group.isUnit g).map (basePointsRepresentation M)))
 
 @[simp]

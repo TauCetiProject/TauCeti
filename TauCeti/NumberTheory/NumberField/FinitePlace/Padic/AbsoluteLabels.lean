@@ -36,7 +36,9 @@ noncomputable section
 open NumberField IsDedekindDomain
 open scoped NumberField AdicCompletionExtension
 
-namespace TauCeti.NumberField
+open TauCeti.NumberField
+
+namespace RingEquiv
 
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver
 
@@ -121,15 +123,15 @@ def adicCompletionAbsoluteLabelEquiv
     ι (adicCompletionAbsoluteLabelEquiv ι j hj ⟨v, τ, e⟩ x) = j v τ (e x) :=
   (exists_adicCompletionAbsoluteLabelEquiv (E := E) ι j hj).choose_spec v τ e x
 
-/-- Precomposing the local map `e` by a `K`-algebra automorphism of `E`
-precomposes the global label by that same automorphism. -/
+/-- Precomposing the local map `e` by a `K`-algebra map into `E` precomposes the
+global label by the same map. -/
 theorem adicCompletionAbsoluteLabelEquiv_comp (v : 𝒱) (τ : Hom v) (e : Emb v)
-    (γ : E ≃ₐ[K] E) :
-    adicCompletionAbsoluteLabelEquiv ι j hj ⟨v, τ, e.comp γ.toAlgHom⟩ =
+    {E' : Type*} [Semiring E'] [Algebra K E'] (γ : E' →ₐ[K] E) :
+    adicCompletionAbsoluteLabelEquiv ι j hj ⟨v, τ, e.comp γ⟩ =
       (adicCompletionAbsoluteLabelEquiv ι j hj ⟨v, τ, e⟩).comp γ.toRingHom := by
   refine RingHom.ext fun x ↦ ι.injective ?_
   simp only [RingHom.comp_apply, adicCompletionAbsoluteLabelEquiv_apply, AlgHom.comp_apply,
-    AlgEquiv.toAlgHom_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv]
+    AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
 /-- Characterization of the inverse by the compatibility condition on the two maps. -/
 theorem adicCompletionAbsoluteLabelEquiv_symm_apply_eq_iff (σ : E →+* C)
@@ -181,4 +183,4 @@ variable (j : ∀ v : {w : HeightOneSpectrum (𝓞 K) // w.asIdeal.LiesOver
   simp only [z, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
     RingEquiv.coe_toRingHom, adicCompletionAbsoluteLabelEquiv_symm_apply_algebraMap]
 
-end TauCeti.NumberField
+end RingEquiv
