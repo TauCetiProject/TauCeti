@@ -42,8 +42,10 @@ oriented endpoints are counted
   there when `ε s = 1` and a local maximum when `ε s = -1`
   (`TauCeti.exists_orientingCoordinate_of_tendsto_atBot`): the orientation points into the space
   at `q` in the first case and out of it in the second.
-* **Counting.** In a compact space assembled this way, the endpoints where the orientation points
-  out are as many as those where it points in
+* **Counting.** In a compact space assembled this way, with half-open charts at the endpoints
+  (`TauCeti.HasHalfOpenCharts`) and coordinates there (`TauCeti.IsCoordinateNear`), the endpoints
+  where the orientation points out are as many as those where it points in: their signs
+  (`TauCeti.IsEndpointSign`) sum to zero
   (`TauCeti.finsum_mem_eq_zero_of_forall_exists_coordinate`).
 
 ## Main results
@@ -117,6 +119,29 @@ abbrev IsPullbackCoordinates {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (
     (g : Z → Z → ℝ) (Uref : Y → Set Y) : Prop :=
   ∀ z ∈ π ⁻¹' S, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ π ⁻¹' S ∧
     ContinuousOn (fun w ↦ g (π z) (π w)) (Uref z) ∧ InjOn (fun w ↦ g (π z) (π w)) (Uref z)
+
+/-- A coordinate `ψ` of a space `Y` near a point `x`, read against functions `G` on a space `Z`
+through a map `π : Y → Z`: `ψ` is continuous and injective on an open neighbourhood `V` of `x`,
+whose other points `z` are sent into a set `S`, and near each of them `ψ` orders `Y` as
+`w ↦ G (π z) (π w)` does. These are the coordinates at the points outside `π ⁻¹' S` in
+`TauCeti.exists_isOrientingCoordinates_of_forall_notMem`, for coordinates of the points of
+`π ⁻¹' S` as in `TauCeti.IsPullbackCoordinates`. -/
+abbrev IsCoordinateNear {Y Z : Type*} [TopologicalSpace Y] (π : Y → Z) (S : Set Z)
+    (G : Z → Z → ℝ) (x : Y) (V : Set Y) (ψ : Y → ℝ) : Prop :=
+  IsOpen V ∧ x ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
+    ∀ z ∈ V, z ≠ x → π z ∈ S ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ G (π z) (π z) < G (π z) (π w))
+
+/-- The sign `σ` of an endpoint `x` of a space, read off a coordinate `ψ` at `x`: it is `1` with a
+local maximum of `ψ` at `x`, where the orientation points out of the space, and `-1` with a local
+minimum, where it points into the space. -/
+abbrev IsEndpointSign {Y : Type*} [TopologicalSpace Y] (x : Y) (ψ : Y → ℝ) (σ : ℤ) : Prop :=
+  σ = 1 ∧ IsLocalMax ψ x ∨ σ = -1 ∧ IsLocalMin ψ x
+
+/-- Every point `x` of a set `B` of a space `Y` has a half-open chart: a neighbourhood `N` of `x`
+homeomorphic to a half-open interval `[0, δ)` by a homeomorphism sending `0` to `x`. -/
+abbrev HasHalfOpenCharts {Y : Type*} [TopologicalSpace Y] (B : Set Y) : Prop :=
+  ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (δ : ℝ) (hδ : 0 < δ) (e : Ico (0 : ℝ) δ ≃ₜ N),
+    (e ⟨0, left_mem_Ico.2 hδ⟩ : Y) = x
 
 /-- **Pulling orienting coordinates back along a map injective on an open set.** Let `S` be a set
 of a space `Z` oriented by coordinates `g x` (functions on `Z`, continuous at the points of their
@@ -436,36 +461,35 @@ be a compact Hausdorff space with a set `B` of endpoints, described by local mod
 half-open interval at each point of `B`, and an open subset of a one-dimensional real normed space
 at each other point. Let `ref z` be coordinates near the points `z ∉ B`, any two of which order `Y`
 alike near each common point. If each `x ∈ B` has a coordinate `ψ` near it, ordering `Y` like
-`ref z` near every other point `z`, and `σ x` is `1` with a local maximum of `ψ` at `x`, or `-1`
-with a local minimum, then the signs `σ x` of the points `x ∈ B` sum to `0`. The sign is `1` where
-the orientation points out of `Y` and `-1` where it points into `Y`. -/
+`ref z` near every other point `z` (`TauCeti.IsCoordinateNear`), and `σ x` is `1` with a local
+maximum of `ψ` at `x`, or `-1` with a local minimum (`TauCeti.IsEndpointSign`), then the signs
+`σ x` of the points `x ∈ B` sum to `0`. The sign is `1` where the orientation points out of `Y` and
+`-1` where it points into `Y`. -/
 theorem finsum_mem_eq_zero_of_forall_exists_coordinate {Y : Type*} [TopologicalSpace Y]
     [CompactSpace Y] [T2Space Y] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {B : Set Y}
     (hF : Module.finrank ℝ F = 1)
-    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
-      (e ⟨0, left_mem_Ico.2 hε⟩ : Y) = x)
-    (hY : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N))
+    (hB : HasHalfOpenCharts B) (hY : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N))
     {ref : Y → Y → ℝ} {Uref : Y → Set Y}
     (hUref : ∀ z ∉ B, IsOpen (Uref z) ∧ z ∈ Uref z ∧ Uref z ⊆ Bᶜ ∧ ContinuousOn (ref z) (Uref z) ∧
       InjOn (ref z) (Uref z))
     (hcoh : ∀ x ∉ B, ∀ z ∈ Uref x, ∀ᶠ w in 𝓝 z, (ref x z < ref x w ↔ ref z z < ref z w))
     {σ : Y → ℤ}
-    (hσ : ∀ x ∈ B, ∃ (V : Set Y) (ψ : Y → ℝ), IsOpen V ∧ x ∈ V ∧ ContinuousOn ψ V ∧ InjOn ψ V ∧
-      (∀ z ∈ V, z ≠ x → z ∉ B ∧ ∀ᶠ w in 𝓝 z, (ψ z < ψ w ↔ ref z z < ref z w)) ∧
-        (σ x = 1 ∧ IsLocalMax ψ x ∨ σ x = -1 ∧ IsLocalMin ψ x)) :
+    (hσ : ∀ x ∈ B, ∃ (V : Set Y) (ψ : Y → ℝ), IsCoordinateNear id Bᶜ ref x V ψ ∧
+      IsEndpointSign x ψ (σ x)) :
     ∑ᶠ x ∈ B, σ x = 0 := by
   -- The points of `B` are isolated in it, and it is closed, so they are finitely many.
   have hBfin : B.Finite := by
     have hBo : IsOpen Bᶜ := isOpen_iff_mem_nhds.2 fun z hz ↦
       Filter.mem_of_superset ((hUref z hz).1.mem_nhds (hUref z hz).2.1) (hUref z hz).2.2.1
     refine (isOpen_compl_iff.1 hBo).isCompact.finite (isDiscrete_iff_nhdsNE.2 fun x hx ↦ ?_)
-    obtain ⟨V, ψ, hV, hxV, -, -, hVB, -⟩ := hσ x hx
+    obtain ⟨V, ψ, ⟨hV, hxV, -, -, hVB⟩, -⟩ := hσ x hx
     refine (Filter.disjoint_principal_right.2
       (mem_nhdsWithin.2 ⟨V, hV, hxV, fun z hz ↦ ?_⟩)).eq_bot
     exact (hVB z hz.1 hz.2).1
   obtain ⟨U, φ, hφ, hQ⟩ := exists_isOrientingCoordinates_of_forall_notMem (P' := Bᶜ) hUref hcoh
-    (fun x ψ ↦ σ x = 1 ∧ IsLocalMax ψ x ∨ σ x = -1 ∧ IsLocalMin ψ x)
-    fun x hx ↦ hσ x (not_not.1 hx)
+    (fun x ψ ↦ IsEndpointSign x ψ (σ x)) fun x hx ↦
+      have ⟨V, ψ, ⟨hV, hxV, hψc, hψi, hψ⟩, hs⟩ := hσ x (not_not.1 hx)
+      ⟨V, ψ, hV, hxV, hψc, hψi, hψ, hs⟩
   have hQ' (x : Y) (hx : x ∈ B) := hQ x (not_not.2 hx)
   -- The points of sign `1` are those where the coordinate has a local maximum.
   have hdir (x : Y) (hx : x ∈ B) :=
