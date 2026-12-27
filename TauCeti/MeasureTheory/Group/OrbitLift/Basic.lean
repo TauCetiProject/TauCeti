@@ -242,8 +242,7 @@ theorem map_smul_of_map_mul_left {g : G} {c : ℝ≥0∞}
   congr 1
   simpa using a.measure_preimage_transversal 1 hW
 
-/-- For a probability measure the scale factor must be one, so the translation preserves the
-measure. -/
+/-- For a probability measure, a left translation scaling the lift preserves the measure. -/
 theorem measurePreserving_of_map_mul_left [IsProbabilityMeasure μ] {g : G} {c : ℝ≥0∞}
     (hg : a.measure.map (g * ·) = c • a.measure) :
     MeasurePreserving (g • ·) μ μ := by
