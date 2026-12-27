@@ -137,7 +137,7 @@ theorem scalar_weightTwelve_kernel_zero_finrank : Module.finrank ℂ
   simpa using scalarDiscriminantKernelLine.finrank_eq.symm
 
 /-- The full weight-twelve weak-form quotient by its principal kernel is the principal-part space. -/
-def scalar_weightTwelve_principalQuotient :
+def scalarWeightTwelvePrincipalQuotient :
     ((actualPrincipalFamily 12 (1 : Representation 1)).weakSpace ⧸
       (actualPrincipalFamily 12 (1 : Representation 1)).Kernel (scalarExponent 0)) ≃ₗ[ℂ]
         PrincipalParts 1 :=
