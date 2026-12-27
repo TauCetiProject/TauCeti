@@ -32,7 +32,7 @@ open MeasureTheory Filter Set
 open scoped ENNReal Topology
 
 variable {α β : Type*} [MeasurableSpace α] {μ : Measure α} [LinearOrder β] [DenselyOrdered β]
-  [TopologicalSpace β] [OrderTopology β] [SecondCountableTopology β] [MeasurableSpace β]
+  [TopologicalSpace β] [OrderTopology β] [FirstCountableTopology β] [MeasurableSpace β]
   [OpensMeasurableSpace β] {h : α → ℝ≥0∞} {u : α → β} {c : β}
 
 /-- The integrals of a function over the sublevel sets `{u ≤ m}` tend to its integral over `{u ≤ c}`
@@ -42,7 +42,7 @@ theorem tendsto_setLIntegral_sublevel_nhdsGT (hh : ∃ m > c, ∫⁻ x in {x | u
     Tendsto (fun m ↦ ∫⁻ x in {x | u x ≤ m}, h x ∂μ) (𝓝[>] c)
       (𝓝 (∫⁻ x in {x | u x ≤ c}, h x ∂μ)) := by
   have hmeas (m : β) : NullMeasurableSet {x | u x ≤ m} μ :=
-    nullMeasurableSet_le hu aemeasurable_const
+    hu.nullMeasurable measurableSet_Iic
   have hInter : (⋂ m > c, {x | u x ≤ m}) = {x | u x ≤ c} := by
     ext x
     simp only [mem_iInter, mem_ofPred_eq]

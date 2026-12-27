@@ -46,6 +46,7 @@ charge the translated dual skeleton and the integrals of the powers of `√n ε 
 * `Distribution.mass_gridProjection_le`, `Distribution.mass_gridProjection_comp_extDerivCLM_le`: its
   mass and the mass of its boundary;
 * `Distribution.gridProjection_comp_extDerivCLM`: it commutes with the boundary;
+* `Distribution.gridProjection_eq_self`: it fixes the currents supported in the skeleton;
 * `Distribution.gridProjection_zero`, `Distribution.gridProjection_smul`,
   `Distribution.gridProjection_add`: linearity in the current;
 * `Distribution.IsNormal.exists_gridProjection_sub_eq_add_comp_extDerivCLM`,
@@ -54,7 +55,7 @@ charge the translated dual skeleton and the integrals of the powers of `√n ε 
 
 `Distribution.exists_gridTranslations_lintegral_gridLipschitzBound_pow_le` finds translations with
 these properties. All other results on singular pushforwards apply through
-`Distribution.gridProjection_def` and `Distribution.isLipschitzTruncation_gridRetractionTrunc`.
+`Distribution.gridProjection_def` and `TauCeti.isLipschitzTruncation_gridRetractionTrunc`.
 
 ## References
 
@@ -72,27 +73,6 @@ open scoped Distributions Topology NNReal ENNReal
 namespace Distribution
 
 variable {n k : ℕ} {ε : ℝ} {a : EuclideanSpace ℝ (Fin n)}
-
-/-- The maps `x ↦ gridRetractionTrunc ε j m (x - a) + a` are Lipschitz truncations of the retraction
-onto the skeleton of the grid translated by `a`, with the translate of the bound
-`TauCeti.gridLipschitzBound` for the local Lipschitz constants. So the results on
-`Distribution.singularPushforward` apply to `Distribution.gridProjection`. -/
-theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
-    (a : EuclideanSpace ℝ (Fin n)) :
-    IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a))
-      (fun x ↦ gridLipschitzBound ε j (x - a))
-      (fun x ↦ gridRetraction ε j (x - a) + a) fun m x ↦ gridRetractionTrunc ε j m (x - a) + a where
-  continuous := (continuous_gridDualDist ε j).comp (continuous_id.sub continuous_const)
-  eqOn m _ x hx := by
-    dsimp only
-    rw [gridRetractionTrunc_of_le hx]
-  exists_lipschitzOnWith m hm x := by
-    obtain ⟨r, hr, h⟩ := exists_lipschitzOnWith_gridRetractionTrunc hε hm j (x - a)
-    refine ⟨r, hr, fun L hL ↦ ?_⟩
-    obtain ⟨V, hV, hLV⟩ := h L hL
-    refine ⟨(· - a) ⁻¹' V, (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds hV,
-      fun x hx y hy ↦ ?_⟩
-    simpa using hLV hx hy
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
@@ -132,9 +112,21 @@ theorem gridProjection_zero :
   rw [gridProjection_def, singularPushforward_zero]
 
 /-- The projection commutes with scalar multiplication. -/
+@[simp]
 theorem gridProjection_smul (c : ℝ) :
     gridProjection ε j a (c • T) = c • gridProjection ε j a T := by
   simp only [gridProjection_def, singularPushforward_smul]
+
+/-- **The projection fixes the currents supported in the skeleton**: a normal current with compact
+support in the `j`-skeleton of the translated grid is its own projection. -/
+theorem gridProjection_eq_self (hε : 0 < ε) (hT : IsNormal T) (hKc : IsCompact (dsupport T))
+    (hsupp : dsupport T ⊆ {y | y - a ∈ gridSkeleton ε j}) : gridProjection ε j a T = T := by
+  have h (m : ℝ) : lipschitzPushforward T (fun x ↦ gridRetractionTrunc ε j m (x - a) + a) = T := by
+    rw [lipschitzPushforward_congr (f' := id) fun x hx ↦ by
+      simp [gridRetractionTrunc_of_mem_gridSkeleton hε m (hsupp hx)]]
+    exact lipschitzPushforward_id hT hKc (subset_univ _)
+  rw [gridProjection_def]
+  exact singularPushforward_eq_of_tendsto (by simp [h])
 
 /-- The projection is additive, for normal currents with compact supports whose mass measures do not
 charge the translated dual skeleton and have finite integrals of the `k`-th power of

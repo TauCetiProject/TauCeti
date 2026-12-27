@@ -371,16 +371,12 @@ theorem IsNormal.exists_eq_add_dsupport_subset (hT : IsNormal T) (hKc : IsCompac
   obtain ⟨χ, hχ01, hχ1, hχW⟩ := exists_cutoff_tsupport_subset (Ω := Ω) (n := ⊤)
     (hKc.inter_right hB) (hWo.mem_nhdsSet.2 fun x hx ↦ hBW (a := ⟨x, hKΩ hx.1⟩) hx.2)
     (inter_subset_left.trans hKΩ)
-  have hχd : ContDiff ℝ (⊤ : ℕ∞) fun x ↦ 1 - χ x := contDiff_const.sub χ.contDiff
   set T₁ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ := T ∘L TestFunction.smulLeftCLM _ _ _ ⇑χ
   have hT₁ : IsNormal T₁ := hT.isLocallyNormal.isNormal_comp_smulLeftCLM χ
   have hT₂ : T - T₁ = T ∘L TestFunction.smulLeftCLM _ _ _ (fun x ↦ 1 - χ x) := by
-    ext ω
-    rw [_root_.sub_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, ← map_sub]
-    congr 1
-    ext x : 1
-    rw [_root_.sub_apply, TestFunction.smulLeftCLM_apply_apply χ.contDiff,
-      TestFunction.smulLeftCLM_apply_apply hχd, sub_smul, one_smul]
+    rw [← Pi.sub_def, TestFunction.smulLeftCLM_sub contDiff_const χ.contDiff,
+      TestFunction.smulLeftCLM_const, one_smul, ContinuousLinearMap.comp_sub,
+      ContinuousLinearMap.comp_id]
   refine ⟨T₁, T - T₁, (add_sub_cancel _ _).symm, hT₁, hT.sub hT₁,
     (dsupport_comp_smulLeftCLM_subset T _).trans inter_subset_right, ?_, ?_⟩
   · rw [hT₂]

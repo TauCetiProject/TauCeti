@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Euclidean.CubicalGrid.SkeletonRetraction
+public import TauCeti.Topology.MetricSpace.Lipschitz.Truncation
 
 /-!
 # Lipschitz truncations of the retraction onto a grid skeleton
@@ -17,15 +18,18 @@ skeleton, where `ρ = 0`, and has no Lipschitz constant near it. Stretching with
 `max(m, ρ(x))` instead, for `m > 0`, gives a map `TauCeti.gridRetractionTrunc ε j m` which
 
 * agrees with the retraction where `ρ ≥ m` (`TauCeti.gridRetractionTrunc_of_le`);
+* fixes the `j`-skeleton (`TauCeti.gridRetractionTrunc_of_mem_gridSkeleton`);
 * is Lipschitz on all of `ℝⁿ` (`TauCeti.lipschitzWith_gridRetractionTrunc`);
 * near `x` has every Lipschitz constant above `√n ε / ρ(x)`
   (`TauCeti.gridLipschitzBound ε j x`), whatever `m` is
   (`TauCeti.exists_lipschitzOnWith_gridRetractionTrunc`);
 * moves points by at most `√n ε / 2` (`TauCeti.norm_gridRetractionTrunc_sub_self_le`).
 
-So a current can be pushed forward along the truncations, and the pushforwards converge as `m → 0`
-when the current does not charge the dual skeleton and the `k`-th power of `ε / ρ` is integrable for
-its mass measure.
+So the truncations, translated by any vector, are Lipschitz truncations of the translated retraction
+in the sense of `TauCeti.IsLipschitzTruncation`
+(`TauCeti.isLipschitzTruncation_gridRetractionTrunc`). A current can be pushed forward along the
+truncations, and the pushforwards converge as `m → 0` when the current does not charge the dual
+skeleton and the `k`-th power of `ε / ρ` is integrable for its mass measure.
 
 Radii above `ε / 2` are replaced by `ε / 2`, for which the stretch is the identity.
 
@@ -90,6 +94,13 @@ theorem gridRetractionTrunc_of_le (h : m ≤ gridDualDist ε j x) :
     gridRetractionTrunc ε j m x = gridRetraction ε j x := by
   ext i
   rw [gridRetractionTrunc_apply, gridRetraction_apply, max_eq_right (min_le_of_left_le h)]
+
+/-- The truncated retraction fixes the points of the `j`-skeleton. -/
+theorem gridRetractionTrunc_of_mem_gridSkeleton (hε : 0 < ε) (m : ℝ) (hx : x ∈ gridSkeleton ε j) :
+    gridRetractionTrunc ε j m x = x := by
+  ext i
+  rw [gridRetractionTrunc_apply, (gridDualDist_eq_half_iff hε).2 hx,
+    max_eq_right (min_le_right _ _), gridStretch_half hε]
 
 /-- The truncated retraction moves points by at most `√n ε / 2`. -/
 theorem norm_gridRetractionTrunc_sub_self_le (hε : 0 < ε) (m : ℝ) (j : Fin n)
@@ -160,5 +171,25 @@ theorem exists_lipschitzOnWith_gridRetractionTrunc (hε : 0 < ε) (hm : 0 < m) (
       (mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hx)))).exists
   exact ⟨_, lipschitzWith_truncRadius.continuous.continuousAt.eventually_const_le hcx,
     (lipschitzOnWith_gridRetractionTrunc hε hc).weaken hcK.le⟩
+
+/-- The maps `x ↦ gridRetractionTrunc ε j m (x - a) + a` are Lipschitz truncations of the retraction
+onto the skeleton of the grid translated by `a`, with the translate of the bound
+`TauCeti.gridLipschitzBound` for the local Lipschitz constants. -/
+theorem isLipschitzTruncation_gridRetractionTrunc (hε : 0 < ε) (j : Fin n)
+    (a : EuclideanSpace ℝ (Fin n)) :
+    IsLipschitzTruncation (fun x ↦ gridDualDist ε j (x - a))
+      (fun x ↦ gridLipschitzBound ε j (x - a))
+      (fun x ↦ gridRetraction ε j (x - a) + a) fun m x ↦ gridRetractionTrunc ε j m (x - a) + a where
+  continuous := (continuous_gridDualDist ε j).comp (continuous_id.sub continuous_const)
+  eqOn m _ x hx := by
+    dsimp only
+    rw [gridRetractionTrunc_of_le hx]
+  exists_lipschitzOnWith m hm x := by
+    obtain ⟨r, hr, h⟩ := exists_lipschitzOnWith_gridRetractionTrunc hε hm j (x - a)
+    refine ⟨r, hr, fun L hL ↦ ?_⟩
+    obtain ⟨V, hV, hLV⟩ := h L hL
+    refine ⟨(· - a) ⁻¹' V, (continuous_id.sub continuous_const).continuousAt.preimage_mem_nhds hV,
+      fun x hx y hy ↦ ?_⟩
+    simpa using hLV hx hy
 
 end TauCeti

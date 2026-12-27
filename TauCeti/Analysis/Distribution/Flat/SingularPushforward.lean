@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Distribution.Flat.Lipschitz.Pushforward
+public import TauCeti.Topology.MetricSpace.Lipschitz.Truncation
 import TauCeti.Analysis.Distribution.Flat.Lipschitz.Homotopy
 import TauCeti.Analysis.Distribution.Flat.Lipschitz.Localization
 import TauCeti.Analysis.Distribution.Mass.Compactness
@@ -21,7 +22,7 @@ The retraction of `ℝⁿ` onto the skeleton of a grid in the deformation theore
 is of this kind. If `T` does not charge the bad set and `∫ σ ^ k d‖T‖ < ∞`, then `f_# T` still
 makes sense as a current of finite mass.
 
-We construct it from Lipschitz truncations of `f` (`Distribution.IsLipschitzTruncation`): maps `fₘ`,
+We construct it from Lipschitz truncations of `f` (`TauCeti.IsLipschitzTruncation`): maps `fₘ`,
 `m > 0`, which agree with `f` on `{m ≤ u}` and whose local Lipschitz constants are at most `σ`,
 uniformly in `m`. The key point is that two Lipschitz maps which agree on the support of `T` off a
 closed set `B` have pushforwards whose difference has mass at most the integral of the `k`-th powers
@@ -29,24 +30,24 @@ of their Lipschitz constants over `B`
 (`Distribution.mass_lipschitzPushforward_sub_le_setLIntegral`). So the pushforwards `fₘ# T` form a
 Cauchy family for the mass as `m → 0`, and their limit is `Distribution.singularPushforward T fs`.
 Two families of truncations of `f` with the same `u` and `σ` have the same limit
-(`Distribution.IsLipschitzTruncation.singularPushforward_eq`).
+(`TauCeti.IsLipschitzTruncation.singularPushforward_eq`).
 
 ## Main results
 
-* `Distribution.IsLipschitzTruncation.mass_singularPushforward_sub_le`: the rate of convergence in
+* `TauCeti.IsLipschitzTruncation.mass_singularPushforward_sub_le`: the rate of convergence in
   mass, `M(f_# T - fₘ# T) ≤ 2 ∫_{u ≤ m} σ ^ k d‖T‖`.
-* `Distribution.IsLipschitzTruncation.mass_singularPushforward_le`: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`.
-* `Distribution.IsLipschitzTruncation.mass_singularPushforward_comp_extDerivCLM_le`:
+* `TauCeti.IsLipschitzTruncation.mass_singularPushforward_le`: `M(f_# T) ≤ ∫ σ ^ k d‖T‖`.
+* `TauCeti.IsLipschitzTruncation.mass_singularPushforward_comp_extDerivCLM_le`:
   `M(∂ (f_# T)) ≤ ∫ σ ^ (k - 1) d‖∂T‖`.
-* `Distribution.IsLipschitzTruncation.singularPushforward_comp_extDerivCLM`:
+* `TauCeti.IsLipschitzTruncation.singularPushforward_comp_extDerivCLM`:
   `∂ (f_# T) = f_# (∂ T)`.
-* `Distribution.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
+* `TauCeti.IsLipschitzTruncation.dsupport_singularPushforward_subset`: the support of `f_# T`
   lies in the closure of the image of the part of the support of `T` off the bad set.
 * `Distribution.singularPushforward_const`: for a constant family of truncations it is the Lipschitz
   pushforward.
 * `Distribution.singularPushforward_zero`, `Distribution.singularPushforward_smul`,
-  `Distribution.IsLipschitzTruncation.singularPushforward_add`: linearity in the current.
-* `Distribution.IsLipschitzTruncation.exists_singularPushforward_sub_eq_add_comp_extDerivCLM`: the
+  `TauCeti.IsLipschitzTruncation.singularPushforward_add`: linearity in the current.
+* `TauCeti.IsLipschitzTruncation.exists_singularPushforward_sub_eq_add_comp_extDerivCLM`: the
   homotopy decomposition `f_# T - g_# T = R + ∂ S` for a Lipschitz map `g`, with mass bounds.
 
 ## References
@@ -70,26 +71,12 @@ variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {Ω' : Opens E'} {k : ℕ}
   [CompleteSpace F]
 
-/-- `fs` is a family of **Lipschitz truncations** of a map `f`, which is singular where `u ≤ 0`:
-for every `m > 0` the map `fs m` agrees with `f` on `{m ≤ u}`, and near every `x` it has every
-Lipschitz constant above some `r ≤ σ x`. The bound `σ` does not depend on `m`; it may be infinite.
--/
-structure IsLipschitzTruncation (u : E → ℝ) (σ : E → ℝ≥0∞) (f : E → E') (fs : ℝ → E → E') :
-    Prop where
-  /-- The function measuring the distance to the singular set is continuous. -/
-  continuous : Continuous u
-  /-- The truncation at `m` agrees with the map where `m ≤ u`. -/
-  eqOn : ∀ m > 0, EqOn (fs m) f {x | m ≤ u x}
-  /-- The local Lipschitz constants are bounded by `σ`, uniformly in `m`. -/
-  exists_lipschitzOnWith : ∀ m > 0, ∀ x, ∃ r : ℝ≥0, (r : ℝ≥0∞) ≤ σ x ∧
-    ∀ L : ℝ≥0, r < L → ∃ V ∈ 𝓝 x, LipschitzOnWith L (fs m) V
-
 open scoped Classical in
 /-- The **pushforward along a singular map** given by Lipschitz truncations `fs m`, `m > 0`: the
 limit in mass of the Lipschitz pushforwards `fs m # T` as `m → 0`. It exists if
-`Distribution.IsLipschitzTruncation u σ f fs` holds, the mass measure of `T` does not charge
+`TauCeti.IsLipschitzTruncation u σ f fs` holds, the mass measure of `T` does not charge
 `{u ≤ 0}` and `∫ σ ^ k d‖T‖ < ∞`, and then it is the same for all families of truncations of `f`
-with these `u` and `σ` (`Distribution.IsLipschitzTruncation.singularPushforward_eq`). If there is no
+with these `u` and `σ` (`TauCeti.IsLipschitzTruncation.singularPushforward_eq`). If there is no
 limit, it is `0`. -/
 def singularPushforward (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (fs : ℝ → E → E') :
     𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ :=
@@ -99,8 +86,7 @@ def singularPushforward (T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) (
 
 section Limit
 
-variable {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {f : E → E'} {fs fs' : ℝ → E → E'} {u : E → ℝ}
-  {σ : E → ℝ≥0∞}
+variable {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {fs : ℝ → E → E'}
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The singular pushforward is the only limit in mass of the pushforwards along the truncations. -/
@@ -113,14 +99,9 @@ theorem singularPushforward_eq_of_tendsto {P : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ]
   rw [singularPushforward, dite_eq_left h]
   have hQ := Classical.choose_spec h
   set Q := Classical.choose h
-  have h0 : mass (Q - P) = 0 := by
-    refine le_antisymm (ge_of_tendsto (by simpa using hQ.add hP) (Eventually.of_forall fun m ↦ ?_))
-      zero_le
-    have heq : Q - P = (Q - lipschitzPushforward T (fs m)) - (P - lipschitzPushforward T (fs m)) :=
-      by abel
-    rw [heq]
-    exact mass_sub_le
-  exact sub_eq_zero.1 (DFunLike.coe_injective ((mass_eq_zero_iff _).1 h0))
+  ext ω
+  exact tendsto_nhds_unique (tendsto_apply_of_tendsto_mass_sub hQ ω)
+    (tendsto_apply_of_tendsto_mass_sub hP ω)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The singular pushforward is zero, or the limit in mass of the pushforwards along the
@@ -155,6 +136,7 @@ theorem singularPushforward_zero :
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- The singular pushforward commutes with scalar multiplication. -/
+@[simp]
 theorem singularPushforward_smul (c : ℝ) :
     (singularPushforward (c • T) fs : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       c • singularPushforward T fs := by
@@ -169,7 +151,7 @@ theorem singularPushforward_smul (c : ℝ) :
     have heq : c • P - lipschitzPushforward (c • T) (fs m) =
         c • (P - lipschitzPushforward T (fs m)) := by
       ext ω
-      simp [lipschitzPushforward_smul, mul_sub]
+      simp [mul_sub]
     rw [heq, FunLike.coe_smul, mass_smul]
   obtain rfl | hc := eq_or_ne c 0
   · simp
@@ -191,9 +173,22 @@ theorem singularPushforward_of_not_isNormal_and_isCompact_and_subset
   singularPushforward_eq_of_tendsto
     (by simp [lipschitzPushforward_of_not_isNormal_and_isCompact_and_subset h])
 
-variable [FiniteDimensional ℝ E']
+end Limit
 
-namespace IsLipschitzTruncation
+end Distribution
+
+namespace TauCeti.IsLipschitzTruncation
+
+open Distribution
+
+variable {E E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [FiniteDimensional ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F] {Ω : Opens E} {Ω' : Opens E'}
+  {k : ℕ} [CompleteSpace F] {f : E → E'} {fs : ℝ → E → E'} {u : E → ℝ} {σ : E → ℝ≥0∞}
+
+section Limit
+
+variable {T : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ} {fs' : ℝ → E → E'}
 
 variable (h : IsLipschitzTruncation u σ f fs)
 include h
@@ -237,15 +232,6 @@ theorem mass_singularPushforward_le :
       𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ)) (tendsto_apply_of_tendsto_mass_sub hlim)).trans
         (liminf_le_of_frequently_le' (eventually_nhdsWithin_of_forall fun _ hm ↦
           h.mass_lipschitzPushforward_le hm).frequently)
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-  [NormedSpace ℝ E'] [FiniteDimensional ℝ E'] in
-/-- The truncations are Lipschitz near a compact set. -/
-theorem exists_mem_nhdsSet_lipschitzOnWith {m : ℝ} (hm : 0 < m) {K : Set E} (hK : IsCompact K) :
-    ∃ L : ℝ≥0, ∃ U ∈ 𝓝ˢ K, LipschitzOnWith L (fs m) U :=
-  hK.exists_mem_nhdsSet_lipschitzOnWith fun x _ ↦
-    let ⟨r, _, hr⟩ := h.exists_lipschitzOnWith m hm x
-    ⟨r + 1, hr _ (lt_add_one r)⟩
 
 variable (h0 : ∀ᵐ x : Ω ∂massMeasure T, 0 < u x) (hσ : ∫⁻ x, σ x ^ k ∂massMeasure T ≠ ⊤)
 include h0 hσ
@@ -379,16 +365,11 @@ theorem singularPushforward_add {S : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] F) →L[ℝ
     (nhdsSet_mono subset_union_right hU), add_sub_add_comm]
   exact mass_add_le
 
-end IsLipschitzTruncation
-
 end Limit
 
 section Homotopy
 
-variable {f f₀ : E → E'} {fs : ℝ → E → E'} {u : E → ℝ} {σ : E → ℝ≥0∞} [FiniteDimensional ℝ E']
-  {A : ℝ≥0} {Z : Set E'}
-
-namespace IsLipschitzTruncation
+variable {f₀ : E → E'} {A : ℝ≥0} {Z : Set E'}
 
 /-- **The pushforward along a singular map commutes with the boundary**: `∂ (f_# T) = f_# (∂ T)` for
 a normal `(k + 1)`-current `T` with compact support in `Ω`, if the mass measures of `T` and `∂T` do
@@ -591,8 +572,6 @@ theorem exists_singularPushforward_sub_finZero_eq_comp_extDerivCLM
       hZ fun δ hδ ↦ hpos.mono fun m hm ↦ (hSs m hm).trans (Metric.self_subset_thickening hδ _)
   exact ⟨S', hSn, hS'Z, heq', hmS.trans hSlim⟩
 
-end IsLipschitzTruncation
-
 end Homotopy
 
-end Distribution
+end TauCeti.IsLipschitzTruncation

@@ -428,6 +428,7 @@ theorem lipschitzPushforward_congr {f' : E → E'} (h : EqOn f f' (dsupport T)) 
 
 /-- The pushforward of a normal current with compact support in `Ω` along the identity is the
 current itself. -/
+@[simp]
 theorem lipschitzPushforward_id (hT : IsNormal T) [FiniteDimensional ℝ E]
     (hKc : IsCompact (dsupport T)) (hKΩ : dsupport T ⊆ Ω) :
     lipschitzPushforward T id = T := by
@@ -528,6 +529,7 @@ theorem lipschitzPushforward_zero :
   · rw [lipschitzPushforward, dite_eq_right h]
 
 /-- The pushforward commutes with scalar multiplication. -/
+@[simp]
 theorem lipschitzPushforward_smul (c : ℝ) :
     (lipschitzPushforward (c • T) f : 𝓓(Ω', E' [⋀^Fin k]→L[ℝ] F) →L[ℝ] ℝ) =
       c • lipschitzPushforward T f := by
