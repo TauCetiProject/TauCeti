@@ -409,7 +409,8 @@ theorem detInvariantPolynomial_apply_groupLieAlgebraMap {m : Type*} [Fintype m] 
   refine (detInvariantPolynomial_apply_const ρ c k _).trans ?_
   rw [φ.mvfderiv_groupLieAlgebraMap_prod hφ hρ hρ₁ hρ₂ j
     (fun g ↦ (hφρ g).trans (hj (ρ₁ g.1, ρ₂ g.2)).symm) X, hj]
-  simp only [detInvariantPolynomial_apply_const, ← Matrix.coeff_det_one_add_X_smul_fromBlocks]
+  simp only [detInvariantPolynomial_apply_const,
+    ← Matrix.coeff_det_one_add_X_smul_fromBlocks_zero₂₁ _ 0]
   rw [Matrix.fromBlocks_smul, smul_zero, smul_zero]
 
 /-- **The product formula for the Pfaffian polynomials.** If `ρ(φ(g, h)) = ρ₁(g) ⊕ ρ₂(h)` for a

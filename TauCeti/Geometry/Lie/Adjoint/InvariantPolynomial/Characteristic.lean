@@ -448,16 +448,17 @@ theorem chernCharacterInvariantPolynomial_apply_groupLieAlgebraMap
       rw [scaledTrace_apply, scaledTrace_apply, scaledTrace_apply, ← mul_add, hj,
         Matrix.trace_fromBlocks]) k X
 
-/-- The real Chern polynomials of a direct sum of unitary representations satisfy the same formula
-as the complex ones. -/
+/-- **The real Chern polynomials of a direct sum**: if `ρ(φ(g, h)) = ρ₁(g) ⊕ ρ₂(h)` and `ρ₁` is a
+representation by unitary matrices, then the real parts satisfy the same formula as the complex
+polynomials. The polynomials of `ρ₁` are real-valued, so the real part of each product is the
+product of the real parts; nothing is assumed on `ρ₂`. -/
 theorem realChernInvariantPolynomial_apply_groupLieAlgebraMap
     (hφ : MDifferentiableAt (I₁.prod I₂) I φ 1)
     (hρ : MDifferentiableAt I 𝓘(ℝ, Matrix (n ⊕ m) (n ⊕ m) ℂ) ρ 1)
     (hρ₁ : MDifferentiableAt I₁ 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
     (hρ₂ : MDifferentiableAt I₂ 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
-    (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (hρ₂U : ∀ g, ρ₂ g ∈ Matrix.unitaryGroup m ℂ)
-    (k : ℕ) (X : E₁ × E₂) :
+    (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (k : ℕ) (X : E₁ × E₂) :
     (realChernInvariantPolynomial (I := I) ρ k).val
         (fun _ ↦ φ.groupLieAlgebraMap (I₁.prod I₂) I X) =
       ∑ p ∈ antidiagonal k, (realChernInvariantPolynomial (I := I₁) ρ₁ p.1).val (fun _ ↦ X.1) *
@@ -466,13 +467,9 @@ theorem realChernInvariantPolynomial_apply_groupLieAlgebraMap
       ((realChernInvariantPolynomial (I := I₁) ρ₁ i).val fun _ ↦ X.1 : ℝ) := by
     rw [← invariantPolynomialMapCoeff_ofReal_realChernInvariantPolynomial hρ₁U]
     exact invariantPolynomialMapCoeff_apply _ _ _
-  have h₂ (i : ℕ) : (chernInvariantPolynomial (I := I₂) ρ₂ i).val (fun _ ↦ X.2) =
-      ((realChernInvariantPolynomial (I := I₂) ρ₂ i).val fun _ ↦ X.2 : ℝ) := by
-    rw [← invariantPolynomialMapCoeff_ofReal_realChernInvariantPolynomial hρ₂U]
-    exact invariantPolynomialMapCoeff_apply _ _ _
   refine ((realChernInvariantPolynomial_apply ρ k _).trans (congrArg Complex.re
     (chernInvariantPolynomial_apply_groupLieAlgebraMap hφ hρ hρ₁ hρ₂ hφρ k X))).trans ?_
-  simp only [h₁, h₂, ← Complex.ofReal_mul, ← Complex.ofReal_sum, Complex.ofReal_re]
+  simp only [h₁, Complex.re_sum, Complex.re_ofReal_mul, realChernInvariantPolynomial_apply ρ₂]
 
 /-- The real Chern character polynomials of a direct sum are additive. -/
 theorem realChernCharacterInvariantPolynomial_apply_groupLieAlgebraMap

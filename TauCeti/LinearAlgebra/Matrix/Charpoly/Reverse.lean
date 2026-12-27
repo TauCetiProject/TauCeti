@@ -95,7 +95,8 @@ reads off the properties of these coefficients from those of `Matrix.charpolyRev
 * `Matrix.coeff_det_one_add_X_smul_smul`, `Matrix.coeff_det_one_add_X_smul_map`,
   `Matrix.det_one_add_X_smul_units_conj`, `Matrix.det_one_add_X_smul_transpose`: the behaviour under
   scaling, ring homomorphisms, conjugation and transposition.
-* `Matrix.coeff_det_one_add_X_smul_fromBlocks`: the product formula for block-diagonal matrices.
+* `Matrix.coeff_det_one_add_X_smul_fromBlocks_zero₂₁`: the product formula for block
+  upper-triangular matrices.
 * `Matrix.two_mul_coeff_det_one_add_X_smul_eq_zero_of_odd`: twice the coefficients in odd degrees
   vanish for a skew-symmetric matrix.
 * `Matrix.IsHermitian.star_coeff_det_one_add_X_smul`: the coefficients of a Hermitian matrix are
@@ -527,15 +528,16 @@ theorem coeff_det_one_add_X_smul_map (f : R →+* S) (A : Matrix ι ι R) (k : �
   rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
     ← Matrix.map_neg _ (map_neg f), charpolyRev_map, coeff_map]
 
-/-- **The product formula**: for a block-diagonal matrix, the coefficient of `X ^ k` in
-`det (1 + X (A ⊕ D))` is the sum over `i + j = k` of the products of the coefficients of `X ^ i` in
-`det (1 + X A)` and of `X ^ j` in `det (1 + X D)`. -/
-theorem coeff_det_one_add_X_smul_fromBlocks (A : Matrix ι ι R) (D : Matrix κ κ R) (k : ℕ) :
-    (det (1 + (X : R[X]) • (fromBlocks A 0 0 D).map C)).coeff k =
+/-- **The product formula**: for a block upper-triangular matrix `M` with diagonal blocks `A` and
+`D`, the coefficient of `X ^ k` in `det (1 + X M)` is the sum over `i + j = k` of the products of
+the coefficients of `X ^ i` in `det (1 + X A)` and of `X ^ j` in `det (1 + X D)`. -/
+theorem coeff_det_one_add_X_smul_fromBlocks_zero₂₁ (A : Matrix ι ι R) (B : Matrix ι κ R)
+    (D : Matrix κ κ R) (k : ℕ) :
+    (det (1 + (X : R[X]) • (fromBlocks A B 0 D).map C)).coeff k =
       ∑ p ∈ Finset.antidiagonal k, (det (1 + (X : R[X]) • A.map C)).coeff p.1 *
         (det (1 + (X : R[X]) • D.map C)).coeff p.2 := by
   rw [det_one_add_X_smul_eq_charpolyRev_neg, det_one_add_X_smul_eq_charpolyRev_neg,
-    det_one_add_X_smul_eq_charpolyRev_neg, fromBlocks_neg, neg_zero, neg_zero,
+    det_one_add_X_smul_eq_charpolyRev_neg, fromBlocks_neg, neg_zero,
     charpolyRev_fromBlocks_zero₂₁, coeff_mul]
 
 /-- For a skew-symmetric matrix, twice the coefficient of `det (1 + X A)` in an odd degree is

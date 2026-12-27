@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Permutation
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 
 /-!
 # The Pfaffian as the diagonal of a multilinear map
@@ -74,10 +75,8 @@ theorem pfaffianPolarization_apply_const (h : Fintype.card α = 2 * k) {A : Matr
     (hA : Aᵀ = -A) :
     pfaffianPolarization R h (fun _ ↦ A) = 2 ^ k * k ! * A.pfaffian := by
   let e : Fin (2 * k) ≃o α := Fintype.orderIsoFinOfCardEq α h
-  have he : (A.submatrix e e)ᵀ = -A.submatrix e e := by
-    ext i j
-    simpa using congrFun₂ hA (e i) (e j)
   rw [pfaffianPolarization_apply, ← pfaffian_submatrix_orderIso A e]
-  exact sum_sign_mul_prod_eq_two_pow_mul_factorial_mul_pfaffian he
+  exact sum_sign_mul_prod_eq_two_pow_mul_factorial_mul_pfaffian
+    (transpose_submatrix_of_transpose_eq_neg hA e)
 
 end Matrix

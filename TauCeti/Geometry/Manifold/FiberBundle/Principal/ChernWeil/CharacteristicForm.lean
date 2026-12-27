@@ -328,9 +328,9 @@ theorem chernForm_eq_sum_wedgeWith (hA : IsConnectionForm A) (hA' : IsConnection
             (Lie.chernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
               (Lie.chernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
 
-/-- **The Whitney formula for the real Chern forms** of unitary representations:
-`c_k(C) = ∑_{i + j = k} c_i(A) ∧ c_j(A')`, under the hypotheses of
-`TauCeti.PrincipalBundle.IsConnectionForm.chernForm_eq_sum_wedgeWith`. -/
+/-- **The Whitney formula for the real Chern forms**: `c_k(C) = ∑_{i + j = k} c_i(A) ∧ c_j(A')`,
+under the hypotheses of `TauCeti.PrincipalBundle.IsConnectionForm.chernForm_eq_sum_wedgeWith`, when
+`ρ₁` is a representation by unitary matrices. Nothing is assumed on `ρ₂`. -/
 theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hC : IsConnectionForm C)
     (hΦC : SmoothForm.mpullback _ hΦ C = SmoothForm.mapCoeff (F := EG × EH) (G := EK)
@@ -339,8 +339,7 @@ theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnection
     (hρ₁ : MDifferentiableAt IG 𝓘(ℝ, Matrix n n ℂ) ρ₁ 1)
     (hρ₂ : MDifferentiableAt IH 𝓘(ℝ, Matrix m m ℂ) ρ₂ 1)
     (hφρ : ∀ g, ρ (φ g) = Matrix.fromBlocks (ρ₁ g.1) 0 0 (ρ₂ g.2))
-    (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (hρ₂U : ∀ g, ρ₂ g ∈ Matrix.unitaryGroup m ℂ)
-    (k : ℕ) :
+    (hρ₁U : ∀ g, ρ₁ g ∈ Matrix.unitaryGroup n ℂ) (k : ℕ) :
     hC.realChernForm hβK ρ k = ∑ p : antidiagonal k,
       LinearEquiv.cast (R := ℝ) (M := fun d : ℕ ↦ SmoothForm IB B ℝ d)
         ((Nat.mul_add 2 _ _).symm.trans (congrArg (2 * ·) (mem_antidiagonal.1 p.property)))
@@ -351,7 +350,7 @@ theorem realChernForm_eq_sum_wedge (hA : IsConnectionForm A) (hA' : IsConnection
     (fun p ↦ Lie.realChernInvariantPolynomial ρ₁ p.val.1)
     (fun p ↦ Lie.realChernInvariantPolynomial ρ₂ p.val.2) fun X ↦
       (Lie.realChernInvariantPolynomial_apply_groupLieAlgebraMap
-        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁U hρ₂U k X).trans
+        (φ.mdifferentiableAt (by simp) 1) hρ hρ₁ hρ₂ hφρ hρ₁U k X).trans
           (sum_coe_sort (antidiagonal k) fun p ↦
             (Lie.realChernInvariantPolynomial (I := IG) ρ₁ p.1).val (fun _ ↦ X.1) *
               (Lie.realChernInvariantPolynomial (I := IH) ρ₂ p.2).val fun _ ↦ X.2).symm
