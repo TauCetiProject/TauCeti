@@ -562,10 +562,9 @@ lemma chainFiltrationMap_app_comp_filtrationFunctorObjIsoOfEqMk_hom (q : ℤ) :
           (chainFiltrationι F X q) (chainFiltration_def F X q)).hom ≫
         extendMap (F.map (TopPair.Hom.snd (TopPair.ofSubsetMap g (hg q))) ≫ α.app _)
           ComplexShape.embeddingDownNat := by
-  refine (cancel_mono (chainFiltrationι G X' q)).1 ?_
-  simp only [Category.assoc, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp,
-    ← chainFiltrationι_comp_extendMap, CochainComplex.filtrationFunctorObjIsoOfEqMk_hom_comp_assoc]
-  exact (chainFiltrationMap_app_comp α hX hX' g hg q).trans (Category.assoc _ _ _)
+  rw [chainFiltrationMap_def]
+  apply CochainComplex.filtrationFunctorMap_app_comp_objIsoOfEqMk_hom
+  rw [← chainFiltrationι_comp_extendMap]
 
 /-- If `α` is a quasi-isomorphism on every subset `X q`, for instance on every space, then on every
 stage of the filtrations of a filtered space the morphism of filtrations induced by `α` is a

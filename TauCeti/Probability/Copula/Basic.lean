@@ -36,6 +36,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `MeasureTheory.Measure.frechetLower_le_measureReal_Iic` and their conjunction
   `MeasureTheory.Measure.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
+* `TauCeti.IsCopula.frechetLower_le_measureReal_Iic`: the lower bound `W(u) ≤ C(u)` for a copula
+  `C`, at every `u` with all coordinates at most `1`;
 * `TauCeti.IsCopula.map_comp` and `MeasureTheory.Measure.measureReal_map_comp_equiv_Iic`:
   reindexing the coordinates keeps a copula a copula, and along a bijection it reindexes the
   joint distribution function;
@@ -108,6 +110,13 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
     (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
+
+/-- Almost every point for a copula has all its coordinates strictly between `0` and `1`. -/
+theorem IsCopula.ae_mem_Ioo [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+    ∀ᵐ u ∂C, ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
+  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
+  rw [hC.map_eval i, ← restrict_Ioo_eq_restrict_Icc]
+  exact ae_restrict_mem measurableSet_Ioo
 
 /-- Reindexing the coordinates of a copula along any map `f : ι → ι'` gives a copula: the `i`-th
 margin of the image law is the `f i`-th margin of `C`. -/
@@ -192,6 +201,14 @@ theorem frechetLower_nonneg [Fintype ι] (u : ι → ℝ) : 0 ≤ frechetLower u
   rw [frechetLower_def]
   exact le_max_right _ _
 
+/-- The lower Fréchet-Hoeffding bound is monotone in the coordinatewise order. -/
+@[gcongr]
+theorem frechetLower_mono [Fintype ι] {u v : ι → ℝ} (h : u ≤ v) :
+    frechetLower u ≤ frechetLower v := by
+  rw [frechetLower_def, frechetLower_def]
+  gcongr with i
+  exact h i
+
 /-- In two coordinates, `W(u) = max (u 0 + u 1 - 1) 0`. -/
 @[simp]
 theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u 1 - 1) 0 := by
@@ -245,6 +262,16 @@ theorem _root_.MeasureTheory.Measure.frechetLower_le_measureReal_Iic (ν : Measu
   simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
   simpa using ν.sum_measureReal_sub_le_measureReal_iInter fun i ↦
     (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
+
+/-- **The lower Fréchet-Hoeffding bound for a copula.** The distribution function of a copula is at
+least `W` at every point `u` with all coordinates at most `1`, in particular on the cube. -/
+theorem IsCopula.frechetLower_le_measureReal_Iic {C : Measure (ι → ℝ)} (hC : IsCopula C)
+    {u : ι → ℝ} (hu : u ≤ 1) : frechetLower u ≤ C.real (Iic u) := by
+  have := hC.isProbabilityMeasure
+  refine (frechetLower_mono fun i ↦ ?_).trans (C.frechetLower_le_measureReal_Iic u)
+  rcases le_total 0 (u i) with h | h
+  · exact (hC.cdf_map_eval i ⟨h, hu i⟩).ge
+  · exact h.trans (cdf_nonneg _ _)
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/

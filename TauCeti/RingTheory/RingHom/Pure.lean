@@ -49,6 +49,8 @@ injectivity survive base change; it is the condition in the direct summand theor
 * `Module.Flat.of_isPure_algebraMap_of_flat`, `RingHom.Flat.of_comp_of_isPure`: if `R → T` is
   flat and factors through `R → S` with `S → T` pure, then `R → S` is flat. This is the ring
   form of `LinearMap.IsPure.flat_of_flat`.
+* `RingHom.FaithfullyFlat.of_comp_of_isPure`: if `g ∘ f` is faithfully flat and `g` is pure, then
+  `f` is faithfully flat.
 
 ## References
 
@@ -299,3 +301,10 @@ theorem RingHom.Flat.of_comp_of_isPure {R S T : Type*} [CommRing R] [CommRing S]
   rw [← algebraMap_toAlgebra (g.comp f), flat_algebraMap_iff] at hgf
   rw [← algebraMap_toAlgebra f, flat_algebraMap_iff]
   exact Module.Flat.of_isPure_algebraMap_of_flat R S T hg
+
+/-- **Faithful flatness descends along pure maps.** If `g ∘ f` is faithfully flat and `g` is pure,
+for instance faithfully flat, then `f` is faithfully flat. -/
+theorem RingHom.FaithfullyFlat.of_comp_of_isPure {R S T : Type*} [CommRing R] [CommRing S]
+    [CommRing T] {f : R →+* S} {g : S →+* T} (hgf : (g.comp f).FaithfullyFlat) (hg : g.IsPure) :
+    f.FaithfullyFlat :=
+  faithfullyFlat_iff_flat_and_isPure.2 ⟨hgf.flat.of_comp_of_isPure hg, hgf.isPure.of_comp⟩

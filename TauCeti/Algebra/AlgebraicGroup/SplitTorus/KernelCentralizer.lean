@@ -245,9 +245,12 @@ private noncomputable def kerCharacterZeroLift (r : ℕ) :
 @[simp]
 theorem centralizerKerHopfIdeal_zero (T : SplitMaximalTorus R H r) :
     T.centralizerKerHopfIdeal 0 = BialgHom.centralizerHopfIdeal T.coordinateMap.hom := by
+  have hf : (kerCharacterZeroLift r).comp (QuotientGroup.mk' _) = MonoidHom.id _ :=
+    QuotientGroup.lift_comp_mk' _ _ _
   rw [centralizerKerHopfIdeal_def, kerCoordinateMap]
-  exact BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse T.coordinateMap.hom
-    (QuotientGroup.mk' _) (kerCharacterZeroLift r) (QuotientGroup.lift_comp_mk' _ _ _)
+  exact BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective T.coordinateMap.hom
+    (QuotientGroup.mk' _) (Function.LeftInverse.injective (g := kerCharacterZeroLift r) fun χ ↦ by
+      rw [← MonoidHom.comp_apply, hf, MonoidHom.id_apply])
 
 /-- The torus of the kernel of the zero character is the whole torus, so `Z_G(T_0) = Z_G(T)`. -/
 @[simp]
@@ -270,8 +273,9 @@ theorem centralizerKerTorusHopfIdeal_zero (T : SplitMaximalTorus R H r) :
   have hgf : g.comp (kerTorusCharacterMap 0) = MonoidHom.id _ := by
     rw [kerTorusCharacterMap, ← MonoidHom.comp_assoc, hg, hf]
   rw [centralizerKerTorusHopfIdeal_def, kerTorusCoordinateMap]
-  exact BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_leftInverse T.coordinateMap.hom
-    (kerTorusCharacterMap 0) g hgf
+  exact BialgHom.centralizerHopfIdeal_mapDomainBialgHom_comp_eq_of_injective T.coordinateMap.hom
+    (kerTorusCharacterMap 0) (Function.LeftInverse.injective (g := g) fun χ ↦ by
+      rw [← MonoidHom.comp_apply, hgf, MonoidHom.id_apply])
 
 /-- The kernel of `-α` is the kernel of `α`, so `Z_G(ker (-α)) = Z_G(ker α)`. -/
 @[simp]

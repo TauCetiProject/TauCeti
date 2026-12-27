@@ -25,6 +25,9 @@ formed.
 ## Main statements
 
 * `DependsOn.isQuasilocalFun`: a function of the spins in a finite set of sites is quasilocal.
+* `TauCeti.isQuasilocalFun_finsetSum`, `TauCeti.IsQuasilocalFun.const_mul`: the quasilocal
+  functions are closed under finite sums and constant multiples, and under uniform limits
+  (`TauCeti.IsQuasilocalFun.of_forall_exists_abs_sub_le`).
 * `TauCeti.IsQuasilocalFun.exists_abs_sub_updateFinset_le`: a quasilocal function is uniformly
   approximated by freezing all spins outside a finite set.
 * `TauCeti.IsQuasilocalFun.continuous`: over a discrete spin space a quasilocal function is
@@ -82,6 +85,58 @@ theorem _root_.DependsOn.isQuasilocalFun {f : (I → S) → ℝ} {s : Set I} (hs
   ⟨hs.toFinset, fun ω η h ↦ by
     rw [hf fun i hi ↦ h i (hs.mem_toFinset.2 hi), sub_self, abs_zero]
     exact hε.le⟩
+
+/-- A constant function is quasilocal. -/
+theorem isQuasilocalFun_const (c : ℝ) : IsQuasilocalFun fun _ : I → S ↦ c := fun ε hε ↦
+  ⟨∅, fun _ _ _ ↦ by simpa using hε.le⟩
+
+/-- The sum of two quasilocal functions is quasilocal. -/
+theorem IsQuasilocalFun.add {f g : (I → S) → ℝ} (hf : IsQuasilocalFun f)
+    (hg : IsQuasilocalFun g) : IsQuasilocalFun fun ω ↦ f ω + g ω := by
+  intro ε hε
+  obtain ⟨Δ, hΔ⟩ := hf (ε / 2) (half_pos hε)
+  obtain ⟨Δ', hΔ'⟩ := hg (ε / 2) (half_pos hε)
+  classical
+  refine ⟨Δ ∪ Δ', fun ω η h ↦ ?_⟩
+  have h₁ := hΔ ω η fun i hi ↦ h i (Finset.mem_union_left _ hi)
+  have h₂ := hΔ' ω η fun i hi ↦ h i (Finset.mem_union_right _ hi)
+  rw [add_sub_add_comm]
+  exact (abs_add_le _ _).trans (by linarith)
+
+/-- A constant multiple of a quasilocal function is quasilocal. -/
+theorem IsQuasilocalFun.const_mul {f : (I → S) → ℝ} (hf : IsQuasilocalFun f) (c : ℝ) :
+    IsQuasilocalFun fun ω ↦ c * f ω := by
+  intro ε hε
+  obtain ⟨Δ, hΔ⟩ := hf (ε / (|c| + 1)) (by positivity)
+  refine ⟨Δ, fun ω η h ↦ ?_⟩
+  rw [← mul_sub, abs_mul]
+  calc |c| * |f ω - f η| ≤ (|c| + 1) * (ε / (|c| + 1)) :=
+        mul_le_mul (by linarith) (hΔ ω η h) (abs_nonneg _) (by positivity)
+    _ = ε := mul_div_cancel₀ _ (by positivity)
+
+/-- A finite sum of quasilocal functions is quasilocal. -/
+theorem isQuasilocalFun_finsetSum {ι : Type*} (s : Finset ι) {f : ι → (I → S) → ℝ}
+    (hf : ∀ i ∈ s, IsQuasilocalFun (f i)) : IsQuasilocalFun fun ω ↦ ∑ i ∈ s, f i ω := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using isQuasilocalFun_const 0
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    exact (hf a (Finset.mem_insert_self a s)).add
+      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
+
+/-- A uniform limit of quasilocal functions is quasilocal: `f` is quasilocal as soon as it is
+uniformly within every `ε > 0` of some quasilocal function. -/
+theorem IsQuasilocalFun.of_forall_exists_abs_sub_le {f : (I → S) → ℝ}
+    (h : ∀ ε > 0, ∃ g, IsQuasilocalFun g ∧ ∀ ω, |f ω - g ω| ≤ ε) : IsQuasilocalFun f := by
+  intro ε hε
+  obtain ⟨g, hg, hfg⟩ := h (ε / 3) (by positivity)
+  obtain ⟨Δ, hΔ⟩ := hg (ε / 3) (by positivity)
+  refine ⟨Δ, fun ω η hωη ↦ ?_⟩
+  have h₁ := abs_le.1 (hfg ω)
+  have h₂ := abs_le.1 (hfg η)
+  have h₃ := abs_le.1 (hΔ ω η hωη)
+  exact abs_le.2 ⟨by linarith, by linarith⟩
 
 /-- Over a discrete spin space, a quasilocal function is continuous for the product topology: it
 moves by at most `ε` on the open set of configurations agreeing with a given one on a large enough

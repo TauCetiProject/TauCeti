@@ -90,6 +90,7 @@ theorem finrank_add_finrank_invariants_eq [CompleteSpace EG] [BoundarylessManifo
           (WithHorizontalLeafTopology.holonomy hp x₀ hx₀))) =
       Module.finrank ℝ (adCohomologyOne hβ hA) + Module.finrank ℝ EG := by
   rw [← hA.finrank_ker_adCovariantDeriv_eq_finrank_invariants hβ hF hp x₀ hx₀]
-  exact finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
+  exact finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀
+    (gaugeCurvature_bracket_eq_zero_of_gaugeCurvature_eq_zero hF)
 
 end TauCeti.PrincipalBundle.adFramedDeformationSpace

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RepresentationTheory.Rep.Res
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # The left-coefficient bar presentation of relative `H₁(G, H; M)`
@@ -152,6 +153,25 @@ lemma induction_on {p : RelativeBarH1 H M → Prop} (x : RelativeBarH1 H M) (zer
     | add c c' hc hc' => exact add _ _ hc hc'
     | single g m => exact mk g m
 
+/-- A linear map out of `H₁(G, H; M)` kills `J H₁(G, H; M)` as soon as it kills the classes
+`[g] ⊗ m` with `m ∈ J M`. -/
+lemma smul_top_le_ker {N : Type*} [AddCommMonoid N] [Module k N]
+    (φ : RelativeBarH1 H M →ₗ[k] N) {J : Ideal k}
+    (h : ∀ g, ∀ m ∈ J • (⊤ : Submodule k M.V), φ (mk H M g m) = 0) :
+    J • ⊤ ≤ φ.ker := by
+  refine Submodule.smul_le.2 fun r hr x _ ↦ ?_
+  rw [LinearMap.mem_ker]
+  induction x using RelativeBarH1.induction_on with
+  | zero => simp
+  | add x y hx hy => rw [smul_add, map_add, hx Submodule.mem_top, hy Submodule.mem_top, add_zero]
+  | mk g m => rw [← map_smul, h g _ (Submodule.smul_mem_smul hr Submodule.mem_top)]
+
+/-- If an ideal `J` kills `M`, then it kills `H₁(G, H; M)`. -/
+lemma smul_top_eq_bot {J : Ideal k} (hJ : J • (⊤ : Submodule k M.V) = ⊥) :
+    J • (⊤ : Submodule k (RelativeBarH1 H M)) = ⊥ := by
+  simpa using smul_top_le_ker (LinearMap.id : RelativeBarH1 H M →ₗ[k] _)
+    fun g m hm ↦ by simp [(Submodule.eq_bot_iff _).1 hJ m hm]
+
 variable {T : Type*} [AddCommGroup T] [Module k T]
 
 /-- **The universal property of `H₁(G, H; M)`**: a family of `k`-linear maps `α g : M → T`
@@ -217,6 +237,16 @@ instance : Subsingleton (RelativeBarH1 (⊤ : Subgroup G) M) := by
   have h : (LinearMap.id : RelativeBarH1 (⊤ : Subgroup G) M →ₗ[k] _) = 0 :=
     hom_ext fun g ↦ by simp [mk_eq_zero_of_mem (Subgroup.mem_top g)]
   exact ⟨fun x y ↦ (LinearMap.congr_fun h x).trans (LinearMap.congr_fun h y).symm⟩
+
+/-- For finite `G` and `M` the relative homology `H₁(G, H; M)` is finite. -/
+instance [Finite G] [Finite M.V] : Finite (RelativeBarH1 H M) :=
+  have : Finite (G →₀ M.V) := .of_injective _ DFunLike.coe_injective
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
+
+/-- For finite `G` and finitely generated `M` the relative homology `H₁(G, H; M)` is finitely
+generated. -/
+instance [Finite G] [Module.Finite k M.V] : Module.Finite k (RelativeBarH1 H M) :=
+  .of_surjective _ (relativeBarRelations H M).mkQ_surjective
 
 /-! ### Functoriality -/
 
