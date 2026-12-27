@@ -253,11 +253,12 @@ variable {σ} {I J K L : X.IdealSheafData}
 composition comparisons identify the source and target with their direct enlargements. -/
 def enlargeHom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
     (enlarge σ (k.trans i)).obj E ⟶ (enlarge σ (k.trans j)).obj F :=
-  (enlargeComp σ i k).inv.app E ≫ (enlarge σ k).map f ≫ (enlargeComp σ j k).hom.app F
+  Iso.homCongr ((enlargeComp σ i k).app E) ((enlargeComp σ j k).app F) ((enlarge σ k).map f)
 
 @[simp] lemma enlargeHom_hom_hom (f : (enlarge σ i).obj E ⟶ (enlarge σ j).obj F) :
     (enlargeHom i j k E F f).hom.hom = f.hom.hom := by
-  simp only [enlargeHom, ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
+  simp only [enlargeHom, Iso.homCongr_apply, Iso.app_inv, Iso.app_hom,
+    ObjectProperty.FullSubcategory.comp_hom, Inserter.comp_hom,
     enlargeComp_inv_app_hom_hom, enlargeComp_hom_app_hom_hom, enlarge_map_hom]
   -- Enlargement retains the same sheaves, so both transports are identities.
   exact (Category.id_comp _).trans (Category.comp_id _)
