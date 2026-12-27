@@ -77,9 +77,12 @@ the `ad`-nilpotent elements of `𝔤` form the larger set `Z(𝔤) × 𝒩(⁅�
 central element and a point of the cone
 (`TauCeti.isNilpotent_ad_iff_exists_mem_center_add_nilpotentConeIdeal_le_ker_lift_eval`).
 
-The cone is not reduced in general, so the statement about `k`-points does not by itself say
-anything about points with values in a nonreduced ring. For a connected affine group of finite
-type over an algebraically closed field of characteristic zero, the trace-power polynomials
+For a connected group whose Lie algebra has nondegenerate Killing form, over an algebraically
+closed field of characteristic zero, the ideal of the cone is prime, so the cone is reduced
+(`TauCeti.isPrime_nilpotentConeIdeal`, after Kostant). Without these hypotheses reducedness is not
+established here, and the statement about `k`-points does not by itself say anything about points
+with values in a nonreduced ring. For a connected affine group of finite type over an
+algebraically closed field of characteristic zero, the trace-power polynomials
 `x ↦ tr (ρ_M(x) ^ m)` of positive degree of a `d`-dimensional module `M` over `𝔤` lie in the ideal
 of the cone. Over the coordinate ring of the cone, which is a `ℚ`-algebra, Newton's identities
 then make the characteristic polynomial of the matrix `A` of the universal element acting on `M`

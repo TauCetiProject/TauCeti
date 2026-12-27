@@ -9,9 +9,9 @@ public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.AffineRestriction
-import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Regular
+import TauCeti.RingTheory.Derivation.Ideal
 import TauCeti.RingTheory.Ideal.Cotangent.LinearIndependent
 import TauCeti.RingTheory.RegularLocalRing.Quotient
 
@@ -35,9 +35,10 @@ the slice of the defining equations of a subscheme are coordinates on the slice,
 smooth at the base point of the slice. For the Kostant slice of a regular nilpotent element this
 gives smoothness of the nilpotent cone there.
 
-The differentials are read off from the first-order points `p ↦ p (e + ε v)` of `S(M*)` with
-values in the dual numbers `K[ε] = TrivSqZeroExt K K`, for `v ∈ V`: such a point sends `𝔮²` to
-zero and `gᵢ` to `ε · b.coord i v`.
+The differentials are read off from the directional derivatives `SymmetricAlgebra.pderiv` at `e`
+along `v ∈ V`: such a derivative sends `𝔮²` into `𝔮`, and, as differentiation along `V` commutes
+with restriction to `e + V` (`SymmetricAlgebra.pderiv_restrictAffine`), it takes the value
+`b.coord i v` on `gᵢ` at `e`.
 -/
 
 public section
@@ -52,42 +53,6 @@ section CommRing
 
 variable {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M] {e : M} {V : Submodule K M}
   {κ : Type*} {b : Basis κ K V} {g : κ → _root_.SymmetricAlgebra K (Dual K M)}
-
-/-- The point `p ↦ p (e + ε v)` of `S(M*)` with values in the dual numbers, for `v ∈ V`: the
-restriction to `e + V` followed by the first-order point `ε v` of `V`. -/
-private noncomputable def firstOrderPoint (e : M) (V : Submodule K M) (v : V) :
-    _root_.SymmetricAlgebra K (Dual K M) →ₐ[K] TrivSqZeroExt K K :=
-  (lift ((TrivSqZeroExt.inrHom K K) ∘ₗ Dual.eval K V v)).comp (restrictAffine e V)
-
-/-- The constant term of `p (e + ε v)` is `p e`. -/
-private theorem fst_firstOrderPoint (v : V) (p : _root_.SymmetricAlgebra K (Dual K M)) :
-    (firstOrderPoint e V v p).fst = lift (Dual.eval K M e) p := by
-  have h : (TrivSqZeroExt.fstHom K K K).comp (lift ((TrivSqZeroExt.inrHom K K) ∘ₗ
-      Dual.eval K V v)) = algebraMapInv :=
-    algHom_ext <| LinearMap.ext fun φ ↦ by simp [algebraMapInv_ι]
-  rw [firstOrderPoint, AlgHom.comp_apply, ← TrivSqZeroExt.fstHom_apply K, ← AlgHom.comp_apply, h,
-    algebraMapInv_restrictAffine]
-
-/-- A first-order point at `e` kills the square of the ideal of `e`. -/
-private theorem firstOrderPoint_eq_zero_of_mem_sq (v : V)
-    {p : _root_.SymmetricAlgebra K (Dual K M)}
-    (hp : p ∈ RingHom.ker (lift (Dual.eval K M e) : _ →+* K) ^ 2) :
-    firstOrderPoint e V v p = 0 := by
-  rw [pow_two] at hp
-  refine (Ideal.mul_le.2 fun r hr s hs ↦ ?_ :
-    _ ≤ RingHom.ker (firstOrderPoint e V v).toRingHom) hp
-  have hr' : (firstOrderPoint e V v r).fst = 0 := by rwa [fst_firstOrderPoint]
-  have hs' : (firstOrderPoint e V v s).fst = 0 := by rwa [fst_firstOrderPoint]
-  rw [RingHom.mem_ker, map_mul]
-  ext <;> simp [hr', hs']
-
-/-- If the restriction of `g` to `e + V` is the linear form `ψ`, then `g (e + ε v) = ε ψ v`. -/
-private theorem firstOrderPoint_of_restrictAffine_eq_ι (v : V)
-    {p : _root_.SymmetricAlgebra K (Dual K M)} {ψ : Dual K V}
-    (hp : restrictAffine e V p = ι K (Dual K V) ψ) :
-    firstOrderPoint e V v p = TrivSqZeroExt.inr (ψ v) := by
-  rw [firstOrderPoint, AlgHom.comp_apply, hp, lift_ι_apply]
-  simp
 
 /-- Polynomial functions restricting to linear forms on `e + V` vanish at `e`. -/
 theorem lift_eval_eq_zero_of_restrictAffine_eq_ι {p : _root_.SymmetricAlgebra K (Dual K M)}
@@ -109,12 +74,14 @@ theorem linearIndependent_toCotangent_of_restrictAffine_eq_ι
   classical
   refine linearIndependent_iff_linearIndepOn_finset.mpr fun s ↦
     (Ideal.linearIndependent_toCotangent_iff _ _).mpr fun r hr j ↦ ?_
-  -- Evaluate the relation at the first-order point `e + ε b j`: its `ε`-coefficient is `r j (e)`.
-  have h := congrArg TrivSqZeroExt.snd (firstOrderPoint_eq_zero_of_mem_sq (b j) hr)
-  simp only [map_sum, map_mul, firstOrderPoint_of_restrictAffine_eq_ι (b j) (hg _),
-    TrivSqZeroExt.snd_sum, TrivSqZeroExt.snd_mul, TrivSqZeroExt.fst_inr, TrivSqZeroExt.snd_inr,
-    MulOpposite.op_zero, zero_smul, add_zero, smul_eq_mul, Basis.coord_apply, Basis.repr_self,
-    fst_firstOrderPoint, TrivSqZeroExt.snd_zero] at h
+  -- Differentiate the relation along `b j` and evaluate at `e`: the result is `r j (e)`.
+  set D := pderiv (Dual.eval K M (b j : M))
+  have hD (i : κ) : lift (Dual.eval K M e) (D (g i)) = b.coord i (b j) := by
+    rw [← algebraMapInv_restrictAffine e V, ← pderiv_restrictAffine, hg i, pderiv_ι,
+      algebraMap_leftInverse, Dual.eval_apply]
+  have h : lift (Dual.eval K M e) (D (∑ i, r i * g i)) = 0 := D.apply_mem_of_mem_sq hr
+  simp only [map_sum, Derivation.leibniz, smul_eq_mul, map_add, map_mul, hD,
+    lift_eval_eq_zero_of_restrictAffine_eq_ι (hg _), zero_mul, add_zero] at h
   rw [Finset.sum_eq_single j (fun i _ hij ↦ by simp [hij]) (by simp)] at h
   simpa using h
 
