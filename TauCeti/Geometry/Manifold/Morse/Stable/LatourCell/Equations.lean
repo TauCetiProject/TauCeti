@@ -393,8 +393,7 @@ variable (T) in
 /-- The exit point depends on the end in a way of class `C¹`. -/
 private theorem contMDiffAt_exit :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 T.exit T.y :=
-  (D.φ (Fin.last n).succ).coord.toLinearMap.toContinuousLinearMap.contMDiff.contMDiffAt.comp T.y
-    (hX.contMDiffAt_one_toChart_comp_flow T.isNear.exit_mem)
+  hX.contMDiffAt_coord_toChart_flow T.isNear.exit_mem
 
 variable (T) in
 private theorem contMDiffAt_exitNeg :
@@ -414,19 +413,13 @@ private theorem contMDiffAt_ofExit :
 
 variable (T) in
 private theorem tendsto_ofExit : Tendsto T.ofExit (𝓝 (T.exit T.y)) (𝓝 T.y) := by
-  have hs : Continuous (D.φ (Fin.last n).succ).coord.symm :=
-    LinearMap.continuous_of_finiteDimensional (D.φ (Fin.last n).succ).coord.symm.toLinearMap
   have hsymm : (D.φ (Fin.last n).succ).toChart.symm
       ((D.φ (Fin.last n).succ).coord.symm (T.exit T.y)) = hX.flow (-T.b) T.y :=
     (D.φ _).toChart_symm_coord_symm_coord T.isNear.exit_mem
-  have ht : (D.φ (Fin.last n).succ).coord.symm (T.exit T.y) ∈
-      (D.φ (Fin.last n).succ).toChart.target := D.mem_target _ _ T.norm_b_lt
-  have h := (hX.flow.continuous (continuous_const (y := T.b)) continuous_id).continuousAt.comp
-    (((D.φ _).toChart.continuousAt_symm ht).comp hs.continuousAt)
   have hy : T.ofExit (T.exit T.y) = T.y := by
     rw [ofExit, hsymm, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply]
-  have h' : Tendsto T.ofExit (𝓝 (T.exit T.y)) (𝓝 (T.ofExit (T.exit T.y))) := h.tendsto
-  rwa [hy] at h'
+  have h := T.contMDiffAt_ofExit.continuousAt.tendsto
+  rwa [hy] at h
 
 variable (T) in
 private theorem eventually_exit_ofExit : ∀ᶠ e in 𝓝 (T.exit T.y), T.exit (T.ofExit e) = e := by

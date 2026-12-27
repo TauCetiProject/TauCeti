@@ -181,9 +181,7 @@ private theorem exists_homeomorph_cornerBall_breaks [Countable ι]
   replace hm : m₀ + m₁ = m + finrank ℝ E' := by
     rwa [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin] at hm
   obtain ⟨O, δ, χ, hO, hwO, hδ, hχ⟩ := (hχ₀.comp hφ').exists_homeomorph_cornerBall_fiberProduct
-    (fun _ ↦ mem_morseContinuationSpace) hχ₁
-    (φ.continuous.comp (continuous_fst.comp continuous_subtypeVal))
-    (continuous_fst.comp continuous_subtypeVal) htrans (F := EuclideanSpace ℝ (Fin m))
+    (fun _ ↦ mem_morseContinuationSpace) hχ₁ htrans (F := EuclideanSpace ℝ (Fin m))
     (by rw [finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin,
       hm])
   refine ⟨m, O, δ, χ, ?_, hO, hwO, hδ, fun w' ↦ ?_⟩

@@ -355,14 +355,6 @@ section Chart
 
 variable {x : M} (φ : MorseChart E f x) {T : ℝ}
 
-/-- The coordinates in a Morse chart of the point at a fixed time on an orbit are `C¹`. The maps
-`TauCeti.MorseBoxChain.entry` and `TauCeti.MorseBoxChain.exit` are of this form. -/
-private theorem contMDiffAt_coord_toChart_flow {y : M} (hy : hX.flow T y ∈ φ.toChart.source) :
-    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1
-      (fun y ↦ φ.coord (φ.toChart (hX.flow T y))) y :=
-  (φ.coord.toLinearMap.toContinuousLinearMap.contMDiff.contMDiffAt).comp _
-    (hX.contMDiffAt_one_toChart_comp_flow hy)
-
 /-- The derivative of the coordinates in a Morse chart of the point at a fixed time on an orbit. -/
 private theorem mvfderiv_coord_toChart_flow_apply {y : M} (hy : hX.flow T y ∈ φ.toChart.source)
     (v : TangentSpace 𝓘(ℝ, E) y) :
@@ -391,11 +383,11 @@ end Chart
 /-- The entry point of a piece depends on the point of the piece in a way of class `C¹`. -/
 theorem contMDiffAt_entry (i : Fin (n + 1)) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 (D.entry i) (D.m i) :=
-  contMDiffAt_coord_toChart_flow _ (D.flow_a_mem_source i)
+  hX.contMDiffAt_coord_toChart_flow (D.flow_a_mem_source i)
 
 private theorem contMDiffAt_exit (i : Fin (n + 1)) :
     ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, Fin (finrank ℝ E) → ℝ) 1 (D.exit i) (D.m i) :=
-  contMDiffAt_coord_toChart_flow _ (D.flow_neg_b_mem_source i)
+  hX.contMDiffAt_coord_toChart_flow (D.flow_neg_b_mem_source i)
 
 private theorem mvfderiv_entry_apply (i : Fin (n + 1)) (v : TangentSpace 𝓘(ℝ, E) (D.m i)) :
     mvfderiv 𝓘(ℝ, E) (D.entry i) (D.m i) v = (D.φ i.succ).coord

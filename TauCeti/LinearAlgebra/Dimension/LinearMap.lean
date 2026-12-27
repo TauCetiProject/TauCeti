@@ -13,6 +13,7 @@ import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.LinearAlgebra.Basis.Basic
+import TauCeti.LinearAlgebra.Prod
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -125,7 +126,6 @@ theorem finrank_le_add_of_range_sup_range_eq_top {R M₀ M₁ N : Type*} [Semiri
     [Module R N] {f₀ : M₀ →ₗ[R] N} {f₁ : M₁ →ₗ[R] N} (h : range f₀ ⊔ range f₁ = ⊤) :
     Module.finrank R N ≤ Module.finrank R M₀ + Module.finrank R M₁ := by
   rw [← Module.finrank_prod]
-  exact finrank_le_finrank_of_surjective (f := f₀.coprod f₁)
-    (range_eq_top.1 ((range_coprod f₀ f₁).trans h))
+  exact finrank_le_finrank_of_surjective ((surjective_coprod_iff f₀ f₁).2 h)
 
 end LinearMap

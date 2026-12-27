@@ -82,9 +82,9 @@ with the emptiness of the faces at the break points outside its index bounds: `h
 those faces, while `TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior` counts the
 faces at every critical point. Its associativity hypotheses and `hκB`, `hκ'B` already hold for the
 composition maps. The remaining hypotheses, that emptiness, the charts and collars of the
-boundaries and the local generators, need `φ` to be smooth with its restriction to each unstable
-manifold of `X₀` transverse to the stable manifolds of `X₁`, and are not proved here. The
-configurations broken exactly once are described as a disjoint union of products in
+boundaries and the local generators, need `φ` to be a Morse–Smale map, of class `C¹` for the
+charts, the collars and the local generators, and are not proved here. The configurations broken
+exactly once are described as a disjoint union of products in
 `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`, and the whole boundaries are charted,
 with their collars, in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
