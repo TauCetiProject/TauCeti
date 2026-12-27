@@ -16,6 +16,7 @@ public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.ENNReal
+import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Measure.Portmanteau
 import all Mathlib.Dynamics.Ergodic.EmpiricalMeasure
@@ -219,20 +220,34 @@ theorem empiricalFiniteMeasure_prod_empiricalFiniteMeasure {β : Type*} [Measura
   simp only [Set.indicator_prod_one, ← Finset.mul_sum, ← Finset.sum_mul]
   ring
 
-/-- Integrating against an empirical finite measure is averaging over the family. -/
-theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {x : κ → α} {f : α → E} (hf : StronglyMeasurable f) :
+/-- Integrating against an empirical finite measure is averaging over the family, for a function
+that is almost everywhere strongly measurable for the Dirac measure at each member. For a function
+that is almost everywhere strongly measurable for a measure `μ`, almost every point of `μ` satisfies
+this (`MeasureTheory.AEStronglyMeasurable.ae_dirac`). -/
+theorem integral_empiricalFiniteMeasure_of_aestronglyMeasurable [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} {f : α → E}
+    (hf : ∀ i, AEStronglyMeasurable f (Measure.dirac (x i))) :
     ∫ y, f y ∂(empiricalFiniteMeasure x : Measure α) =
       ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
+  have h (i : κ) : ∫ y, f y ∂Measure.dirac (x i) = f (x i) := by
+    rw [integral_congr_ae (hf i).ae_eq_const_dirac]
+    simp
   rw [empiricalFiniteMeasure_toMeasure, integral_finsetSum_measure]
-  · simp_rw [integral_smul_measure, integral_dirac' f _ hf]
+  · simp_rw [integral_smul_measure, h]
     rw [← Finset.smul_sum]
     congr 1
     rw [ENNReal.toReal_inv]
     norm_cast
   · intro i _
     have : Nonempty κ := ⟨i⟩
-    exact (integrable_dirac' hf (by simp)).smul_measure (by simp)
+    exact ((integrable_const (f (x i))).congr (hf i).ae_eq_const_dirac.symm).smul_measure (by simp)
+
+/-- Integrating against an empirical finite measure is averaging over the family. -/
+theorem integral_empiricalFiniteMeasure [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {x : κ → α} {f : α → E} (hf : StronglyMeasurable f) :
+    ∫ y, f y ∂(empiricalFiniteMeasure x : Measure α) =
+      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) :=
+  integral_empiricalFiniteMeasure_of_aestronglyMeasurable fun _ ↦ hf.aestronglyMeasurable
 
 /-- When singletons are measurable, every function is integrable against an empirical finite
 measure, since that measure is a finite sum of Dirac masses. -/
@@ -248,16 +263,8 @@ is averaging over the family; no measurability of the integrand is needed. -/
 theorem integral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableSingletonClass α]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {x : κ → α} (f : α → E) :
     ∫ y, f y ∂(empiricalFiniteMeasure x : Measure α) =
-      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) := by
-  rw [empiricalFiniteMeasure_toMeasure, integral_finsetSum_measure]
-  · simp_rw [integral_smul_measure, integral_dirac]
-    rw [← Finset.smul_sum]
-    congr 1
-    rw [ENNReal.toReal_inv]
-    norm_cast
-  · exact integrable_finsetSum_measure.1 (by
-      simpa only [empiricalFiniteMeasure_toMeasure] using
-        integrable_empiricalFiniteMeasure (x := x) f)
+      ((Fintype.card κ : ℕ) : ℝ)⁻¹ • ∑ i, f (x i) :=
+  integral_empiricalFiniteMeasure_of_aestronglyMeasurable fun _ ↦ aestronglyMeasurable_dirac
 
 /-- The Lebesgue integral against an empirical finite measure is the average over the family. -/
 theorem lintegral_empiricalFiniteMeasure {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
