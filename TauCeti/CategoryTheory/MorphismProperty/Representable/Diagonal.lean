@@ -118,16 +118,16 @@ theorem relative_diagonal_of_descendsAlong [P.RespectsIso] [P.DescendsAlong Q]
   exact ⟨a', p, hp, (P.cancel_left_of_respectsIso e.hom _).1 (he ▸ hs)⟩
 
 /-- Let `P` descend along `Q`, let the diagonal of `f : X ⟶ Y` be relatively representable, and let
-`b : F.obj V ⟶ Y` satisfy `Q.relative F`. Then `f` satisfies `(P.relative F).diagonal` exactly when
-its base change along `b` does. -/
+`b : Y' ⟶ Y` satisfy `Q.relative F`. Then `f` satisfies `(P.relative F).diagonal` exactly when its
+base change along `b` does. -/
 theorem relative_diagonal_iff_pullback_snd [P.RespectsIso] [P.DescendsAlong Q]
-    (hf : F.relativelyRepresentable (pullback.diagonal f)) {V : C} {b : F.obj V ⟶ Y}
+    (hf : F.relativelyRepresentable (pullback.diagonal f)) {Y' : D} {b : Y' ⟶ Y}
     (hb : Q.relative F b) :
     (P.relative F).diagonal f ↔ (P.relative F).diagonal (pullback.snd f b) := by
   have := relative_isStableUnderBaseChange (F := F) P
   refine ⟨fun h ↦ pullback_snd f b h, fun h ↦ relative_diagonal_of_descendsAlong (Q := Q) hf
     fun a g ↦ ⟨_, hb.rep.snd g, hb.property_snd g, ?_⟩⟩
-  -- The base change of `f` along `F.obj (V ×_Y a) ⟶ V ⟶ Y` is a base change of that along `b`.
+  -- The base change of `f` along `F.obj (Y' ×_Y a) ⟶ Y' ⟶ Y` is a base change of that along `b`.
   refine of_isPullback (IsPullback.of_right (h₁₁ := pullback.lift (pullback.fst _ _)
     (pullback.snd _ _ ≫ hb.rep.fst g) (by rw [pullback.condition, Category.assoc, hb.rep.w g]))
     ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback f b)) h

@@ -128,6 +128,17 @@ theorem EtaleAtlas.pullback_lift {U V W : Scheme.{u}} {a : yoneda.obj U ⟶ F}
   rw [hc]
   exact ⟨key _ ha.etale hb.etale, key _ ha.surjective hb.surjective⟩
 
+/-- A fibre product `F ×_H G` of presheaves with étale atlases has an étale atlas if `H` has
+representable diagonal. -/
+theorem RepresentableDiagonal.exists_etaleAtlas_pullback (hH : RepresentableDiagonal H)
+    (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), EtaleAtlas a)
+    (hG : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ G), EtaleAtlas b) (f : F ⟶ H) (g : G ⟶ H) :
+    ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ Limits.pullback f g), EtaleAtlas c := by
+  obtain ⟨U, a, ha⟩ := hF
+  obtain ⟨V, b, hb⟩ := hG
+  obtain ⟨W, q, p, h⟩ := hH.relativelyRepresentable (a ≫ f) (b ≫ g)
+  exact ⟨W, _, ha.pullback_lift hb h⟩
+
 /-- **Fibre products of algebraic spaces are algebraic spaces** (Stacks, Lemma 65.7.3 (02X2)): for
 morphisms `f : F ⟶ H` and `g : G ⟶ H` from algebraic spaces to an fppf sheaf `H` with
 representable diagonal, for instance an algebraic space, the fibre product `F ×_H G` in
@@ -139,11 +150,8 @@ theorem isAlgebraicSpace_pullback (hF : IsAlgebraicSpace F) (hG : IsAlgebraicSpa
   isSheaf := ObjectProperty.prop_limit (Presheaf.IsSheaf Scheme.fppfTopology (A := Type u))
     (cospan f g) (by rintro (_ | _ | _); exacts [hH, hF.isSheaf, hG.isSheaf])
   representableDiagonal := hF.representableDiagonal.pullback hG.representableDiagonal f g
-  exists_etaleAtlas := by
-    obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
-    obtain ⟨V, b, hb⟩ := hG.exists_etaleAtlas
-    obtain ⟨W, q, p, h⟩ := hH'.relativelyRepresentable (a ≫ f) (b ≫ g)
-    exact ⟨W, _, ha.pullback_lift hb h⟩
+  exists_etaleAtlas :=
+    hH'.exists_etaleAtlas_pullback hF.exists_etaleAtlas hG.exists_etaleAtlas f g
 
 /-- Algebraic spaces are closed under fibre products of presheaves on schemes. Through Mathlib's
 instances for full subcategories, `Spaces.AlgSpace` has pullbacks, created by the inclusion

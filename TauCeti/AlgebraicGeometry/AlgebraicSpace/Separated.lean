@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Pullback
+public import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 public import TauCeti.CategoryTheory.MorphismProperty.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.AlgebraicGeometry.Descent.Etale
+import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
+import TauCeti.AlgebraicGeometry.Descent.QuasiCompact
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FiberProduct
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.QuasiCompact
@@ -38,7 +41,8 @@ These properties can be read on charts of `F`, without the diagonal.
 * For an étale atlas `h_U ⟶ F`, the morphism `f` is separated, quasi-separated or locally separated
   exactly when `U ×_F U ⟶ U ×_G U` is a closed immersion, quasi-compact or an immersion.
 
-All three properties can also be tested after base change to an étale atlas of `G`.
+All three properties can also be tested after base change to an étale atlas of `G`, and the first
+two after base change along any morphism `G' ⟶ G` representable by fpqc covers.
 
 As for `Spaces.EtaleLocal`, the predicates are defined for all morphisms of presheaves on schemes,
 and the results ask only for the parts of being an algebraic space that they use. The general
@@ -59,6 +63,8 @@ statements, for the diagonal being representable by morphisms with a property `P
   charts.
 * The theorems `iff_of_etaleAtlas` and `iff_pullback_snd_of_etaleAtlas` in the three namespaces: the
   criteria on an étale atlas of the source and of the target.
+* The theorems `iff_pullback_snd_of_isFpqcCover` in the namespaces of the first two: fpqc locality
+  on the target.
 * `TauCeti.AlgebraicGeometry.Spaces.IsSeparatedSpace.isClosedImmersion_of_isPullback`,
   `TauCeti.AlgebraicGeometry.Spaces.IsQuasiSeparatedSpace.quasiCompact_of_isPullback` and
   `TauCeti.AlgebraicGeometry.Spaces.LocallySeparatedSpace.isImmersion_of_isPullback`: the
@@ -307,6 +313,16 @@ theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶
   have := IsClosedImmersion.descendsAlong_surjective_inf_etale.{u}
   hb.presheaf_diagonal_iff_pullback_snd (P := @IsClosedImmersion) hF
 
+/-- **Fpqc locality on the target.** Let `F` have representable diagonal, for instance an algebraic
+space, and let `b : G' ⟶ G` be representable by fpqc covers. Then `f : F ⟶ G` is separated exactly
+when its base change along `b` is. -/
+theorem iff_pullback_snd_of_isFpqcCover (hF : RepresentableDiagonal F) {f : F ⟶ G}
+    {G' : SchemePresheaf.{u}} {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b) :
+    IsSeparatedSpace f ↔ IsSeparatedSpace (pullback.snd f b) :=
+  have : RespectsIso @IsClosedImmersion.{u} := IsStableUnderBaseChange.respectsIso
+  have : DescendsAlong @IsClosedImmersion.{u} @IsFpqcCover := IsFpqcCover.descendsAlong _
+  relative_diagonal_iff_pullback_snd (hF.pullback_diagonal f) hb
+
 /-- The case of an affine base of `iff_affine_charts`. -/
 private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}
     [IsAffine S] {f : F ⟶ yoneda.obj S} :
@@ -451,6 +467,16 @@ theorem iff_pullback_snd_of_etaleAtlas (hF : RepresentableDiagonal F) {f : F ⟶
     IsQuasiSeparatedSpace f ↔ IsQuasiSeparatedSpace (pullback.snd f b) :=
   have := QuasiCompact.descendsAlong_surjective_inf_etale.{u}
   hb.presheaf_diagonal_iff_pullback_snd (P := @QuasiCompact) hF
+
+/-- **Fpqc locality on the target.** Let `F` have representable diagonal, for instance an algebraic
+space, and let `b : G' ⟶ G` be representable by fpqc covers. Then `f : F ⟶ G` is quasi-separated
+exactly when its base change along `b` is. -/
+theorem iff_pullback_snd_of_isFpqcCover (hF : RepresentableDiagonal F) {f : F ⟶ G}
+    {G' : SchemePresheaf.{u}} {b : G' ⟶ G} (hb : MorphismProperty.presheaf @IsFpqcCover b) :
+    IsQuasiSeparatedSpace f ↔ IsQuasiSeparatedSpace (pullback.snd f b) :=
+  have : RespectsIso @QuasiCompact.{u} := IsStableUnderBaseChange.respectsIso
+  have : DescendsAlong @QuasiCompact.{u} @IsFpqcCover := IsFpqcCover.descendsAlong _
+  relative_diagonal_iff_pullback_snd (hF.pullback_diagonal f) hb
 
 /-- The case of an affine base of `iff_affine_charts`. -/
 private theorem iff_affine_charts_of_isAffine (hF : RepresentableDiagonal F) {S : Scheme.{u}}

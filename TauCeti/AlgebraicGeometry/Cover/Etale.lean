@@ -13,7 +13,9 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 # Finite families of étale morphisms covering subsets
 
 Extract a finite subcover of a compact set and extend refinements over a closed
-subset to a surjective étale morphism by adjoining the open complement.
+subset to a surjective étale morphism by adjoining the open complement. If a scheme has an open
+surjective map to a quasi-compact space, then finitely many of its affine opens suffice to cover
+that space (`AlgebraicGeometry.Scheme.exists_isAffine_etale_surjective_comp`).
 -/
 
 public section
@@ -79,3 +81,27 @@ theorem exists_finite_etale_family_of_isCompact (Z : Set X)
     by simpa only [Set.iUnion_subtype] using hs, fun i ↦ hf i.val⟩
 
 end Set
+
+namespace AlgebraicGeometry.Scheme
+
+open Topology
+
+/-- Let `f : U → B` be an open surjective map from a scheme to a quasi-compact topological space.
+Then there is an étale morphism `v : V ⟶ U` from an affine scheme for which `f ∘ v` is still
+surjective: take for `V` a disjoint union of finitely many affine opens of `U`. -/
+theorem exists_isAffine_etale_surjective_comp (U : Scheme.{u}) {B : Type*} [TopologicalSpace B]
+    [CompactSpace B] {f : U → B} (hf : IsOpenMap f) (hs : Function.Surjective f) :
+    ∃ (V : Scheme.{u}) (v : V ⟶ U), IsAffine V ∧ Etale v ∧ Function.Surjective (f ∘ v) := by
+  let 𝒰 := U.affineCover
+  obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun i ↦ f '' Set.range (𝒰.f i))
+    (fun i ↦ hf _ (𝒰.f i).isOpenEmbedding.isOpen_range) fun b _ ↦ by
+      obtain ⟨x, rfl⟩ := hs b
+      exact Set.mem_iUnion.2 ⟨𝒰.idx x, x, 𝒰.covers x, rfl⟩
+  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  refine ⟨∐ fun i : t ↦ 𝒰.X i, Sigma.desc fun i ↦ 𝒰.f i, inferInstance,
+    IsZariskiLocalAtSource.sigmaDesc fun i ↦ (inferInstance : Etale (𝒰.f i)), fun b ↦ ?_⟩
+  obtain ⟨i, hi, _, ⟨x, rfl⟩, rfl⟩ := Set.mem_iUnion₂.1 (ht (Set.mem_univ b))
+  refine ⟨Sigma.ι (fun i : t ↦ 𝒰.X i) ⟨i, hi⟩ x, ?_⟩
+  rw [Function.comp_apply, ← Scheme.Hom.comp_apply, Sigma.ι_comp_desc]
+
+end AlgebraicGeometry.Scheme
