@@ -25,8 +25,12 @@ of bilinear maps has a smooth alternatization. As in Mathlib's `alternatizeUncur
   bilinear maps, as a continuous linear map into the continuous alternating two-forms.
 * `TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM_apply`: it evaluates to
   `B (v 0) (v 1) - B (v 1) (v 0)`.
+* `TauCeti.ContinuousAlternatingMap.inv_two_smul_alternatizeBilinCLM_apply_of_skew`: for a skew `B`,
+  half the alternatization evaluates to `B (v 0) (v 1)`.
 * `TauCeti.ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le`: the alternatization of `B`
   has norm at most `2 ‖B‖`.
+* `TauCeti.ContinuousAlternatingMap.norm_inv_two_smul_alternatizeBilinCLM_apply_le`: half the
+  alternatization of `B` has norm at most `‖B‖`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two`: the pullback of a
   two-form along a continuous linear map, evaluated on `(u, w)`, is the form evaluated on
   `(L u, L w)`.
@@ -63,6 +67,13 @@ lemma alternatizeBilinCLM_apply (B : E →L[𝕜] E →L[𝕜] F) (v : Fin 2 →
   simp [alternatizeBilinCLM, ContinuousAlternatingMap.alternatizeUncurryFin_apply,
     Fin.sum_univ_two, Fin.removeNth_apply, sub_eq_add_neg]
 
+/-- Half the alternatization of a skew bilinear map `B` is `B`, read as an alternating map. -/
+lemma inv_two_smul_alternatizeBilinCLM_apply_of_skew [NeZero (2 : 𝕜)] {B : E →L[𝕜] E →L[𝕜] F}
+    (hB : ∀ v w, B w v = -B v w) (v : Fin 2 → E) :
+    ((2⁻¹ : 𝕜) • alternatizeBilinCLM 𝕜 E F B) v = B (v 0) (v 1) := by
+  rw [_root_.smul_apply, alternatizeBilinCLM_apply, hB (v 0) (v 1), sub_neg_eq_add, ← two_smul 𝕜,
+    inv_smul_smul₀ two_ne_zero]
+
 /-- Alternating the one-form induced by a bilinear map is its bilinear alternatization. -/
 lemma alternatizeUncurryFin_ofSubsingletonLIE_comp (B : E →L[𝕜] E →L[𝕜] F) :
     ContinuousAlternatingMap.alternatizeUncurryFin
@@ -77,6 +88,14 @@ lemma norm_alternatizeBilinCLM_apply_le (B : E →L[𝕜] E →L[𝕜] F) :
   rw [← alternatizeUncurryFin_ofSubsingletonLIE_comp]
   refine (ContinuousAlternatingMap.norm_alternatizeUncurryFin_le _).trans_eq ?_
   norm_num
+
+/-- Half the alternatization of a continuous bilinear map `B` has norm at most `‖B‖`. -/
+lemma norm_inv_two_smul_alternatizeBilinCLM_apply_le [NormedAlgebra ℝ 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] F) : ‖(2⁻¹ : 𝕜) • alternatizeBilinCLM 𝕜 E F B‖ ≤ ‖B‖ := by
+  have h2 : ‖(2 : 𝕜)‖ = 2 := by
+    rw [← map_ofNat (algebraMap ℝ 𝕜) 2, norm_algebraMap', Real.norm_ofNat]
+  rw [norm_smul, norm_inv, h2]
+  linarith [norm_alternatizeBilinCLM_apply_le B]
 
 end ContinuousAlternatingMap
 

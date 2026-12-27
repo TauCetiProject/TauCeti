@@ -415,9 +415,10 @@ private theorem blockAct_eq_zero {k : ℕ} (h : Mm.act k = 0) (n : ℕ) :
 
 /-- The operation `m_{n+1}` of `M ⊠ P`: the sum, over the cuts of `a₁, …, aₙ` into `k`
 consecutive, possibly empty, blocks, of the operation `m_{k+1}` of the matrix module of `M` on `ψ`
-and the coefficient matrices `δ` of the blocks (`TauCeti.TypeDAStructure.typeABoxAct_apply`). The
-sum is finite when the operations of `M` vanish from some arity on; otherwise this `finsum` is `0`
-by convention. -/
+and the coefficient matrices `δ` of the blocks. It is a `finsum` over `k`. When the operations of
+`M` vanish from some arity on, only finitely many terms are nonzero, and the operation is the finite
+sum of `TauCeti.TypeDAStructure.typeABoxAct_apply`. In general the `finsum` is `0` by convention
+when infinitely many of its terms, as multilinear maps in `a₁, …, aₙ`, are nonzero. -/
 noncomputable def typeABoxAct (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => A) ((Y → M) →ₗ[R] Y → M) :=
   ∑ᶠ k, P.blockAct Mm k n
@@ -437,9 +438,9 @@ private theorem matrix_matrix_act_eq_zero {K : ℕ} (hK : ∀ k, K ≤ k → Mm.
     rw [UngradedAInfinityRightModule.matrix_act]
     exact Mm.matrixAct_eq_zero_of_act_eq_zero Y (hK k hk))
 
-/-- **The operations of `M ⊠ P` as a twisted differential.** The operation `m_{n+1}(ψ, a)` is the
-component at `n` of the differential of the matrix module over `0, …, n`, twisted by the block
-matrix of `a`, applied to `ψ` placed at `0`. -/
+/-- **The operations of `M ⊠ P` as a twisted differential.** If the operations of `M` vanish from
+some arity on, the operation `m_{n+1}(ψ, a)` is the component at `n` of the differential of the
+matrix module over `0, …, n`, twisted by the block matrix of `a`, applied to `ψ` placed at `0`. -/
 theorem typeABoxAct_apply_eq_twistedDifferential {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
     (n : ℕ) (a : Fin n → A) (ψ : Y → M) :
     P.typeABoxAct Mm n a ψ = ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential
@@ -526,10 +527,11 @@ private theorem twistedDifferential_blockMatrix_eq_sum {K : ℕ} (hK : ∀ k, K 
   ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential_eq_sum
     fun k hk => by rw [matrix_matrix_act_eq_zero (Y := Y) Mm hK n hk, zero_apply]
 
-/-- **The operations of `M ⊠ P` on the first inputs.** Along the block matrix of `a₁, …, aₙ`, the
-component at `j` of the twisted differential, on a row vector `ψ` at `0`, is the operation
-`m_{j+1}(ψ, a₁, …, aⱼ)` of `M ⊠ P`: the paths from `0` to `j` only cut the first `j` inputs.
-For `j = n` this is `TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`. -/
+/-- **The operations of `M ⊠ P` on the first inputs**, when the operations of `M` vanish from some
+arity on. Along the block matrix of `a₁, …, aₙ`, the component at `j` of the twisted differential,
+on a row vector `ψ` at `0`, is the operation `m_{j+1}(ψ, a₁, …, aⱼ)` of `M ⊠ P`: the paths from `0`
+to `j` only cut the first `j` inputs. For `j = n` this is
+`TauCeti.TypeDAStructure.typeABoxAct_apply_eq_twistedDifferential`. -/
 theorem twistedDifferential_blockMatrix_single_zero_apply {K : ℕ}
     (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (ψ : Y → M) (j : Fin (n + 1)) :
     ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single 0 ψ) j =
@@ -539,10 +541,10 @@ theorem twistedDifferential_blockMatrix_single_zero_apply {K : ℕ}
     blockAct_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_castLE Mm a j]
 
-/-- **The operations of `M ⊠ P` on the last inputs.** Along the block matrix of `a₁, …, aₙ`, the
-component at `n` of the twisted differential, on a row vector `ψ` at `j`, is the operation
-`m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of `M ⊠ P`: the paths from `j` to `n` only cut the last `n - j`
-inputs. -/
+/-- **The operations of `M ⊠ P` on the last inputs**, when the operations of `M` vanish from some
+arity on. Along the block matrix of `a₁, …, aₙ`, the component at `n` of the twisted differential,
+on a row vector `ψ` at `j`, is the operation `m_{n-j+1}(ψ, aⱼ₊₁, …, aₙ)` of `M ⊠ P`: the paths from
+`j` to `n` only cut the last `n - j` inputs. -/
 theorem twistedDifferential_blockMatrix_single_apply_last {K : ℕ}
     (hK : ∀ k, K ≤ k → Mm.act k = 0) {n : ℕ} (a : Fin n → A) (j : Fin (n + 1)) (ψ : Y → M) :
     ((Mm.matrix Y).matrix (Fin (n + 1))).twistedDifferential (P.blockMatrix a) (Pi.single j ψ)
@@ -553,7 +555,8 @@ theorem twistedDifferential_blockMatrix_single_apply_last {K : ℕ}
     blockAct_apply, UngradedAInfinityRightModule.matrix_act,
     P.matrixAct_blockMatrix_single_apply_last Mm a j]
 
-/-- **The composite terms of the `A∞` relations of `M ⊠ P`** are the component at `n` of the
+/-- If the operations of `M` vanish from some arity on, **the composite terms of the `A∞` relations
+of `M ⊠ P`** are the component at `n` of the
 square of the twisted differential along the block matrix: composing `m_{i+1}` on `a₁, …, aᵢ`
 with `m_{n-i+1}` on `aᵢ₊₁, …, aₙ` is passing through `i` along the paths from `0` to `n`. -/
 private theorem ungradedStasheffComp_typeABoxAct {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
@@ -941,7 +944,8 @@ private theorem sum_matrixAct_update_mulMatrix {m k : ℕ} (a : Fin (m + 1) → 
         P.sum_act_update_mulEntry Mm a i hp hy.1 hy.2]
     · rw [ite_eq_right hy, ite_eq_right fun h => hy ⟨hc0.mp h.1, hcl.mp h.2⟩]
 
-/-- **The curvature insertions are the differential and product terms.** Inserting the
+/-- **The curvature insertions are the differential and product terms.** If the operations of `M`
+vanish from some arity on, inserting the
 differential and product terms of the blocks once into the operations along the block matrix
 gives the differential and product terms of the `A∞` relations of `M ⊠ P`. -/
 private theorem sum_matrixAct_update_curvature {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0)
@@ -1143,10 +1147,10 @@ theorem apply_blockMatrix_eq_zero_of_not_monotone_comp {X : Type*} [AddCommGroup
   obtain ⟨t, ht⟩ := hw
   exact g.map_coord_zero t (blockMatrix_eq_zero_of_level_lt ℓ hD a _ _ ht)
 
-/-- **`M ⊠ D` does not lower a level that `D` does not lower.** If the coefficients of `D` never
-lower a level `ℓ`, the component at `v` of an operation of `M ⊠ D` on a row vector `φ` vanishes when
-`φ` is supported on generators of level higher than that of `v`: a path of generators from the
-support of `φ` to `v` lowers the level. -/
+/-- **`M ⊠ D` does not lower a level that `D` does not lower.** Let the operations of `M` vanish
+from some arity on. If the coefficients of `D` never lower a level `ℓ`, the component at `v` of an
+operation of `M ⊠ D` on a row vector `φ` vanishes when `φ` is supported on generators of level
+higher than that of `v`: a path of generators from the support of `φ` to `v` lowers the level. -/
 theorem typeABoxAct_apply_eq_zero_of_lt {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) (n : ℕ)
     (a : Fin n → A) (φ : V → M) (v : V) (hφ : ∀ v₀, φ v₀ ≠ 0 → ℓ v < ℓ v₀) :
     D.typeABoxAct Mm n a φ v = 0 := by
@@ -1166,7 +1170,8 @@ theorem typeABoxAct_apply_eq_zero_of_lt {K : ℕ} (hK : ∀ k, K ≤ k → Mm.ac
     exact not_le.2 (hφ _ h0) this
   · rfl
 
-/-- **`M ⊠ D` on an interval of levels.** Let the coefficients of `D` never lower a level `ℓ`, let
+/-- **`M ⊠ D` on an interval of levels.** Let the operations of `M` vanish from some arity on, let
+the coefficients of `D` never lower a level `ℓ`, let
 `e : W → V` be injective, with the coefficients of a type `DA` bimodule `D'` on `W` those of `D`
 between the images of `e`, and let `φ` be a row vector and `u` a generator of `D'` such that every
 generator of `D` whose level lies between that of a generator in the support of `φ` and that of
@@ -1270,8 +1275,9 @@ theorem isStrictlyUnital_typeABoxModule [CharP R 2] (hMm : Mm.IsStrictlyUnital �
     omega
   · rfl
 
-/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When `M` is strictly unital for the units `ιB` and
-`P` is strictly unital for the idempotents `ιA`, the operation `m₂` of `M ⊠ P` with input `ιA s`
+/-- **The operation `m₂(·, ιA s)` of `M ⊠ P`.** When the operations of `M` vanish from some arity
+on, `M` is strictly unital for the units `ιB` and `P` is strictly unital for the idempotents `ιA`,
+the operation `m₂` of `M ⊠ P` with input `ιA s`
 keeps the components `ψ y` at the generators `y` with right idempotent `s`, multiplied by the left
 idempotent `ιB (idem y)` of `y`, and kills the others: only the cut of `ιA s` into a single block
 contributes, through `δ¹₂(y, ιA s) = ιB (idem y) ⊗ y`. -/

@@ -71,12 +71,6 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {B : ℝ≥0 → Ω 
 private def timeIndicator (T t : ℝ≥0) : Lp ℝ 2 (TauCeti.Probability.timeMeasure T) :=
   indicatorConstLp 2 (measurableSet_Iic (a := t)) (measure_ne_top _ _) 1
 
-private theorem inner_timeIndicator (T s t : ℝ≥0) :
-    ⟪timeIndicator T s, timeIndicator T t⟫_ℝ = (min (min s t) T : ℝ≥0) := by
-  simp only [timeIndicator, L2.inner_indicatorConstLp_one_indicatorConstLp_one,
-    Iic_inter_Iic, measureReal_def, TauCeti.Probability.timeMeasure_Iic, ENNReal.coe_toReal,
-    RCLike.ofReal_real_eq_id, id_eq]
-
 private def timeStep (T : ℝ≥0) :
     (ℝ≥0 →₀ ℝ) →ₗ[ℝ] Lp ℝ 2 (TauCeti.Probability.timeMeasure T) :=
   Finsupp.linearCombination ℝ (timeIndicator T)
@@ -97,7 +91,9 @@ private theorem norm_brownianStep (hB : IsPreBrownianReal B P) (T : ℝ≥0) (v 
   have hinner (s t : ℝ≥0) :
       ⟪hB.toL2 (min s T), hB.toL2 (min t T)⟫_ℝ =
         ⟪timeIndicator T s, timeIndicator T t⟫_ℝ := by
-    rw [hB.inner_toL2, inner_timeIndicator]
+    rw [hB.inner_toL2, timeIndicator, timeIndicator,
+      TauCeti.Probability.inner_indicatorConstLp_Iic_indicatorConstLp_Iic_timeMeasure,
+      RCLike.ofReal_real_eq_id, id_eq]
     congr 1
     exact min_min_min_comm s T t T |>.trans (by simp [min_assoc])
   exact v.norm_linearCombination_eq_of_inner_eq hinner

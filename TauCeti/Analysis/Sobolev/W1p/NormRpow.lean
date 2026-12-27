@@ -132,7 +132,7 @@ theorem exists_w1p_value_ae_eq_norm_rpow_iff_memLp (hpstar : pstar ≠ ∞)
       MemLp (fun x : E => ‖x‖ ^ s) pstar (μ.restrict Ω) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   have := nontrivial_of_inv_add_inv_eq_inv (E := E) hp0 hexp
-  have hp := ne_top_of_inv_add_inv_eq_inv hexp
+  have hp := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   rw [hb.memLp_norm_rpow_restrict_iff hΩ hpstar]
   rcases eq_or_ne s 0 with rfl | hs0
   · -- The constant `‖x‖ ^ 0 = 1` lies in both spaces.
@@ -158,7 +158,7 @@ theorem exists_w1p_not_memLp_value
   have hpstar := hq.ne_top
   set n : ℝ := (Module.finrank ℝ E : ℝ)
   have hn : 0 < n := by simp [n, Module.finrank_pos]
-  have hp := ne_top_of_inv_add_inv_eq_inv hexp
+  have hp := ENNReal.ne_top_of_inv_add_inv_eq_inv (ENNReal.natCast_ne_top _) hexp
   -- A finite exponent `r` with `p⋆ < r ≤ q`.
   set r : ℝ≥0∞ := min q (pstar + 1)
   have hrq : r ≤ q := min_le_left _ _
