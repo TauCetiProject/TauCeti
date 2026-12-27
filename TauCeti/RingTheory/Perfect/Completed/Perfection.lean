@@ -45,7 +45,7 @@ theorem perfectRing_span_singleton {R : Type*} [CommRing R] (p : ℕ) [ExpChar R
   · exact ⟨Function.bijective_of_subsingleton _⟩
   have : Fact p.Prime := ⟨hp⟩
   have := TauCeti.charP_of_ringHom_of_prime f p
-  have hc : IsAdicComplete (span {f t}) D := isAdicComplete_span_singleton_algebraMap t
+  have hc : IsAdicComplete (span {f t}) D := isAdicComplete_span_algebraMap t
   let g := f.comp (frobeniusEquiv R p).symm.toRingHom
   have hg (x : R) : g x ^ p = f x := by
     simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
@@ -92,7 +92,7 @@ theorem exists_completed_perfection (p : ℕ) [hp : Fact p.Prime] {B : Type u} [
       ColimitPerfection.natCast_eq_zero
     exact AdicCompletion.perfectRing_span_singleton p (j t)
   · simpa only [RingHom.comp_apply] using
-      AdicCompletion.isAdicComplete_span_singleton_algebraMap (j t)
+      AdicCompletion.isAdicComplete_span_algebraMap (j t)
   · intro T _ _ f hf
     let φ := ColimitPerfection.lift hB f
     have hφ : (span {j t}).map φ ≤ span {f t} := by simp [map_span, j, φ]

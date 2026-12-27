@@ -65,6 +65,6 @@ theorem exists_perfectRing_isAdicComplete_faithfullyFlat_quotientMap {R : Type*}
   have := charP_of_ringHom_of_prime f p
   refine ⟨D, inferInstance, q.comp j, charP_of_ringHom_of_prime (q.comp f) p, ?_, ?_, hD⟩
   · exact AdicCompletion.perfectRing_span_singleton p (f t)
-  · exact AdicCompletion.isAdicComplete_span_singleton_algebraMap (f t)
+  · exact AdicCompletion.isAdicComplete_span_algebraMap (f t)
 
 end TauCeti
