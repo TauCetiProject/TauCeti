@@ -5,15 +5,25 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
+import TauCeti.RingTheory.AdicCompletion.CofinalLimit
+import TauCeti.RingTheory.AdicCompletion.Extended
+import TauCeti.RingTheory.AdicCompletion.Map
 import TauCeti.RingTheory.Henselization.Neighbourhood
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
-# Completions are unchanged by base change to the completion of the base
+# Adic completions and tensor products
+
+This file compares completions with tensor products in two ways: completions are unchanged by base
+change to the completion of the base, and the completion of a finite algebra is its base change to
+the completion of the base.
+
+## Base change to the completion of the base
 
 Let `R → R'` be a ring map and `J` an ideal of `R` such that `R ⧸ J ^ n → R' ⧸ J ^ n R'` is
 bijective for every `n`; the main example is the `J`-adic completion `R' = R̂` of `R` for a
@@ -46,6 +56,15 @@ possibly non-excellent, discrete valuation ring, such as the normality needed in
 resolution of two-dimensional schemes by normalized blowups, are deduced from the base change to
 the completion.
 
+## Finite algebras
+
+Let `A` be a finite algebra over a Noetherian ring `R`, let `I` be an ideal of `R`, and let `J` be
+an ideal of `A` which defines the `I`-adic topology of `A`: it contains `I A`, and some power of `J`
+is contained in `I A`. Then the completion of `A` along `J` is `A ⊗[R] R̂`, as an `A`-algebra
+(`AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian`). For `J = I A`, this is Mathlib's
+comparison `AdicCompletion.ofTensorProduct` for the finite `R`-module `A`. The other case of
+interest is that `A` and `R` are local, and `I` and `J` are their maximal ideals.
+
 ## Main results
 
 * `AdicCompletion.equivTensorProduct`: `AdicCompletion 𝔪 A ≃ₐ[A] AdicCompletion 𝔪' (A ⊗[R] R')`.
@@ -53,6 +72,10 @@ the completion.
   `R' = R̂`; the general case is `Ideal.IsMaximal.map_tensorProduct`.
 * `AdicCompletion.equivTensorProductOfAtPrime`: the completions of the local rings `A_𝔪` and
   `(A ⊗[R] R')_{𝔪'}` at their maximal ideals are isomorphic.
+* `AdicCompletion.ofTensorProduct_bijective_of_finite`: `R̂ ⊗[R] M → M̂` is bijective for a finite
+  module `M` over a Noetherian ring `R`, with `R` and `M` in arbitrary universes.
+* `AdicCompletion.ofTensorProductₐEquivOfFiniteNoetherian`: `A ⊗[R] R̂ ≃ₐ[A] Â` for a finite algebra
+  `A` over a Noetherian ring `R`.
 
 ## References
 
@@ -186,5 +209,117 @@ theorem equivTensorProductOfAtPrime_of_algebraMap (a : A) :
       of (IsLocalRing.maximalIdeal Bₘ) Bₘ (algebraMap (A ⊗[R] R') Bₘ (a ⊗ₜ 1)) := by
   rw [← equivMaximalIdealOfAtPrime_of 𝔪 Aₘ, equivTensorProductOfAtPrime_equivMaximalIdealOfAtPrime,
     equivTensorProduct_of, equivMaximalIdealOfAtPrime_of]
+
+end AdicCompletion
+
+namespace AdicCompletion
+
+section Finite
+
+variable (I : Ideal R)
+
+/-- For a finite module `M` over a Noetherian ring `R`, the canonical map
+`AdicCompletion I R ⊗[R] M → AdicCompletion I M` is bijective. This is Mathlib's
+`AdicCompletion.ofTensorProduct_bijective_of_finite_of_isNoetherian` without the assumption that `R`
+and `M` are in the same universe. -/
+theorem ofTensorProduct_bijective_of_finite [IsNoetherianRing R] (M : Type*) [AddCommGroup M]
+    [Module R M] [Module.Finite R M] :
+    Function.Bijective (ofTensorProduct I M) := by
+  -- `M` is isomorphic to a quotient of some `Rⁿ`, which is in the universe of `R`.
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' R M
+  let e := f.quotKerEquivOfSurjective hf
+  have h := ofTensorProduct_naturality I e.toLinearMap
+  have hl : Function.Bijective (map I e.toLinearMap ∘ₗ ofTensorProduct I _) :=
+    (congr I e).bijective.comp (ofTensorProduct_bijective_of_finite_of_isNoetherian I _)
+  rw [h, LinearMap.coe_comp] at hl
+  exact (Function.Bijective.of_comp_iff _ (e.baseChange R (AdicCompletion I R) _ _).bijective).mp hl
+
+variable (J : Ideal A)
+
+/-- The canonical map `A ⊗[R] R̂ → Â`, where `R̂` is the completion of `R` along `I` and `Â` is the
+completion of the `R`-algebra `A` along an ideal `J` which contains the image of `I`. -/
+noncomputable def ofTensorProductₐ (h : I ≤ J.comap (Algebra.ofId R A)) :
+    A ⊗[R] AdicCompletion I R →ₐ[A] AdicCompletion J A :=
+  Algebra.TensorProduct.lift (Algebra.ofId A _) (mapₐ (Algebra.ofId R A) h) fun _ _ ↦ .all _ _
+
+/-- The value of `ofTensorProductₐ` on a pure tensor. -/
+@[simp]
+theorem ofTensorProductₐ_tmul (h : I ≤ J.comap (Algebra.ofId R A)) (a : A)
+    (x : AdicCompletion I R) :
+    ofTensorProductₐ I J h (a ⊗ₜ x) = a • mapₐ (Algebra.ofId R A) h x := by
+  rw [ofTensorProductₐ, Algebra.TensorProduct.lift_tmul, Algebra.ofId_apply, Algebra.smul_def]
+
+/-- The case `J = I A` of `ofTensorProductₐ_bijective`. -/
+private theorem ofTensorProductₐ_map_bijective [IsNoetherianRing R] [Module.Finite R A]
+    (h : I ≤ (I.map (algebraMap R A)).comap (Algebra.ofId R A)) :
+    Function.Bijective (ofTensorProductₐ I (I.map (algebraMap R A)) h) := by
+  have key : ⇑(ofTensorProductₐ I (I.map (algebraMap R A)) h) =
+      mapAlgebraMapLinearEquiv I A A ∘ ofTensorProduct I A ∘ TensorProduct.comm R A _ := by
+    funext z
+    induction z with
+    | add z w hz hw => simp only [map_add, hz, hw, Function.comp_apply]
+    | tmul a x =>
+      have hx : map I (Algebra.linearMap R A) x = x • of I A 1 := by
+        have := map_smul (map I (Algebra.linearMap R A)) x (1 : AdicCompletion I R)
+        rwa [smul_eq_mul, mul_one, show (1 : AdicCompletion I R) = of I R 1 from rfl, map_of,
+          Algebra.linearMap_apply, map_one] at this
+      have ha : map I ((LinearMap.lsmul A A a).restrictScalars R) (x • of I A 1) =
+          x • of I A a := by
+        rw [map_smul, map_of]
+        simp
+      simp only [Function.comp_apply, TensorProduct.comm_tmul, ofTensorProduct_tmul,
+        ofTensorProductₐ_tmul]
+      rw [← ha, ← hx, mapAlgebraMapLinearEquiv_map_restrictScalars,
+        mapAlgebraMapLinearEquiv_map_algebraLinearMap, map_lsmul_apply]
+  rw [key]
+  exact (mapAlgebraMapLinearEquiv I A A).bijective.comp
+    ((ofTensorProduct_bijective_of_finite I A).comp (TensorProduct.comm R A _).bijective)
+
+/-- **Completion of a finite algebra.** Let `A` be a finite algebra over a Noetherian ring `R`, let
+`I` be an ideal of `R`, and let `J` be an ideal of `A` which defines the `I`-adic topology, that is,
+`I A ≤ J` and `J ^ k ≤ I A` for some `k`. Then `A ⊗[R] R̂ → Â` is bijective. -/
+theorem ofTensorProductₐ_bijective [IsNoetherianRing R] [Module.Finite R A]
+    (h : I ≤ J.comap (Algebra.ofId R A)) (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) :
+    Function.Bijective (ofTensorProductₐ I J h) := by
+  have hIJ : ∃ k : ℕ, I.map (algebraMap R A) ^ k ≤ J :=
+    ⟨1, by simpa using Ideal.map_le_iff_le_comap.mpr h⟩
+  have h' : I ≤ (I.map (algebraMap R A)).comap (Algebra.ofId R A) := Ideal.le_comap_map
+  have key : ofTensorProductₐ I J h =
+      (equivOfPowLe hIJ hJ).toAlgHom.comp (ofTensorProductₐ I _ h') :=
+    Algebra.TensorProduct.ext (Subsingleton.elim _ _) <| AlgHom.ext fun x ↦ by
+      have hle : I.map (algebraMap R A) ≤ J.comap (AlgHom.id R A) := Ideal.map_le_iff_le_comap.mpr h
+      have hid := DFunLike.congr_fun (ofPowLe_eq_mapₐ_id hIJ hle)
+        (mapₐ (Algebra.ofId R A) h' x)
+      rw [mapₐ_mapₐ _ hle] at hid
+      simpa using hid.symm
+  rw [key]
+  exact (equivOfPowLe hIJ hJ).bijective.comp (ofTensorProductₐ_map_bijective I _)
+
+/-- **Completion of a finite algebra.** Let `A` be a finite algebra over a Noetherian ring `R`, let
+`I` be an ideal of `R`, and let `J` be an ideal of `A` with `I A ≤ J` and `J ^ k ≤ I A` for some
+`k`. Then the canonical map `ofTensorProductₐ I J h` is an isomorphism of `A ⊗[R] R̂` with the
+completion of `A` along `J`. -/
+noncomputable def ofTensorProductₐEquivOfFiniteNoetherian [IsNoetherianRing R] [Module.Finite R A]
+    (h : I ≤ J.comap (Algebra.ofId R A)) (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) :
+    A ⊗[R] AdicCompletion I R ≃ₐ[A] AdicCompletion J A :=
+  .ofBijective _ (ofTensorProductₐ_bijective I J h hJ)
+
+/-- `ofTensorProductₐEquivOfFiniteNoetherian` is the canonical map `ofTensorProductₐ`. -/
+@[simp]
+theorem ofTensorProductₐEquivOfFiniteNoetherian_apply [IsNoetherianRing R] [Module.Finite R A]
+    (h : I ≤ J.comap (Algebra.ofId R A)) (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A))
+    (z : A ⊗[R] AdicCompletion I R) :
+    ofTensorProductₐEquivOfFiniteNoetherian I J h hJ z = ofTensorProductₐ I J h z :=
+  (rfl)
+
+/-- The inverse of `ofTensorProductₐEquivOfFiniteNoetherian` maps the image of `a : A` to
+`a ⊗ₜ 1`. -/
+@[simp]
+theorem ofTensorProductₐEquivOfFiniteNoetherian_symm_of [IsNoetherianRing R] [Module.Finite R A]
+    (h : I ≤ J.comap (Algebra.ofId R A)) (hJ : ∃ k : ℕ, J ^ k ≤ I.map (algebraMap R A)) (a : A) :
+    (ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm (of J A a) = a ⊗ₜ 1 :=
+  (ofTensorProductₐEquivOfFiniteNoetherian I J h hJ).symm.commutes a
+
+end Finite
 
 end AdicCompletion

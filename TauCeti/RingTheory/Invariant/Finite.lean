@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.Invariant.Defs
 public import Mathlib.RingTheory.Noetherian.Defs
+public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integer
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.RingTheory.Invariant.Basic
 import TauCeti.RingTheory.Localization.FiniteDimensional
 
 /-!
@@ -25,9 +27,27 @@ finite Galois extension. It has a basis `b i` in `A`, and the traces `Tr (a * b 
 the trace form come from `R`. Multiplication by a common denominator of the dual basis therefore
 embeds `A` in a finitely generated `R`-module.
 
+If the order of `G` is invertible in a Noetherian ring `A`, or more generally if some `y : A` has
+`∑ g, g • y = 1`, then `A` need not be a domain, and one need not know that the ring of invariants
+`R` is Noetherian. For an `R`-submodule `N` of `A`, let `L N` be the `A`-submodule of `G → A`
+spanned by the functions `g ↦ g⁻¹ • n` with `n ∈ N`. The map `f ↦ ∑ g, g • (y * f g)` recovers `N`
+from `L N`, so an ascending chain of submodules `N` is stationary because the chain of the `L N` is.
+
 ## Main results
 
-* `TauCeti.Algebra.IsInvariant.moduleFinite`: `A` is a finite `R`-module.
+* `TauCeti.Algebra.IsInvariant.moduleFinite`: `A` is a finite `R`-module, for a domain `A` and a
+  Noetherian ring `R`.
+* `TauCeti.Algebra.IsInvariant.isNoetherian_of_sum_smul_eq_one` and
+  `TauCeti.Algebra.IsInvariant.isNoetherian_of_isUnit_card`: `A` is a Noetherian `R`-module, for a
+  Noetherian ring `A` with an element of trace `1`, or in which the order of `G` is invertible.
+* `TauCeti.Algebra.IsInvariant.isNoetherianRing_of_isUnit_card`: in the last case, the ring of
+  invariants is Noetherian.
+
+## References
+
+* S. Montgomery, *Fixed rings of finite automorphism groups of associative rings*, Lecture Notes in
+  Mathematics 818, 1980, for finiteness over fixed rings by means of the skew group ring of `G`
+  over `A`. The module `G → A` above plays the role of the skew group ring.
 -/
 
 public section
@@ -93,5 +113,68 @@ theorem moduleFinite (R A G : Type*) [CommRing R] [IsNoetherianRing R]
   · refine (LinearMap.injective_codRestrict_iff _).2 fun x y h ↦
       mul_left_cancel₀ (nonZeroDivisors.ne_zero s.property) ?_
     simpa only [LinearMap.mulLeft_apply] using h
+
+/-- **Finiteness over the invariants of a tame action.** Let a finite group `G` act on a Noetherian
+ring `A`, and let `A` be an algebra over a ring `R` whose image contains every invariant of `G`. If
+some element of `A` has trace `1`, then `A` is a Noetherian `R`-module; in particular it is finite
+over `R`. -/
+theorem isNoetherian_of_sum_smul_eq_one (R A G : Type*) [CommRing R] [CommRing A]
+    [IsNoetherianRing A] [Algebra R A] [Group G] [Fintype G] [MulSemiringAction G A]
+    [Algebra.IsInvariant R A G] {y : A} (hy : ∑ g : G, g • y = 1) : IsNoetherian R A := by
+  -- `L N` is the `A`-span of the functions `g ↦ g⁻¹ • n` on `G`, for `n ∈ N`.
+  let L (N : Submodule R A) : Submodule A (G → A) :=
+    Submodule.span A ((fun n g ↦ g⁻¹ • n) '' (N : Set A))
+  -- The twisted trace `T` maps `g ↦ g⁻¹ • m` to `m`, and it maps `L N` into `N`.
+  let T (f : G → A) : A := ∑ g : G, g • (y * f g)
+  have hT (m : A) : T (fun g ↦ g⁻¹ • m) = m := by
+    simp [T, smul_mul', ← Finset.sum_mul, hy]
+  have hL (N : Submodule R A) (f) (hf : f ∈ L N) : ∀ a : A, T (a • f) ∈ N := by
+    induction hf using Submodule.span_induction with
+    | zero => simp [T]
+    | add f f' _ _ hf hf' =>
+      intro a
+      simpa [T, mul_add, Finset.sum_add_distrib] using add_mem (hf a) (hf' a)
+    | smul b f _ hf => exact fun a ↦ smul_smul a b f ▸ hf (a * b)
+    | mem f hf =>
+      obtain ⟨n, hn, rfl⟩ := hf
+      intro a
+      obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) (G := G)
+        _ (_root_.TauCeti.smul_sum_smul (G := G) · (y * a))
+      have : T (a • fun g ↦ g⁻¹ • n) = r • n := by
+        rw [Algebra.smul_def r, hr, Finset.sum_mul]
+        simp [T, smul_mul', mul_assoc]
+      exact this ▸ N.smul_mem r hn
+  have hle {N N' : Submodule R A} (h : L N ≤ L N') : N ≤ N' := fun m hm ↦ by
+    simpa [hT] using hL N' _ (h (Submodule.subset_span ⟨m, hm, rfl⟩)) 1
+  have hmono : StrictMono L := Monotone.strictMono_of_injective
+    (fun N N' h ↦ Submodule.span_mono (Set.image_mono h))
+    fun N N' h ↦ le_antisymm (hle h.le) (hle h.ge)
+  exact isNoetherian_iff.mpr hmono.wellFoundedGT
+
+/-- Let a finite group `G` act on a Noetherian ring `A` in which the order of `G` is invertible, and
+let `A` be an algebra over a ring `R` whose image contains every invariant of `G`. Then `A` is a
+Noetherian `R`-module. Finiteness of `G` is not a separate hypothesis: if `G` is infinite, then
+`Nat.card G = 0` is a unit only in the zero ring. -/
+theorem isNoetherian_of_isUnit_card (R A G : Type*) [CommRing R] [CommRing A] [IsNoetherianRing A]
+    [Algebra R A] [Group G] [MulSemiringAction G A] [Algebra.IsInvariant R A G]
+    (hG : IsUnit (Nat.card G : A)) : IsNoetherian R A := by
+  cases finite_or_infinite G
+  swap
+  · have : Subsingleton A := subsingleton_of_zero_eq_one (by simpa using hG)
+    infer_instance
+  cases nonempty_fintype G
+  obtain ⟨y, hy⟩ := MulSemiringAction.exists_sum_smul_eq_one_of_isUnit_card
+    (A := FixedPoints.subring A G) (B := A) (G := G)
+    (isUnit_coe_fixedPoints_subring_iff.mp (by simpa using hG))
+  exact isNoetherian_of_sum_smul_eq_one R A G hy
+
+/-- Let a finite group `G` act on a Noetherian ring `A` in which the order of `G` is invertible.
+Then the ring of invariants is Noetherian, and so is every subring `R` of `A` which contains it. -/
+theorem isNoetherianRing_of_isUnit_card (R A G : Type*) [CommRing R] [CommRing A]
+    [IsNoetherianRing A] [Algebra R A] [FaithfulSMul R A] [Group G]
+    [MulSemiringAction G A] [Algebra.IsInvariant R A G] (hG : IsUnit (Nat.card G : A)) :
+    IsNoetherianRing R :=
+  have := isNoetherian_of_isUnit_card R A G hG
+  isNoetherian_of_injective (Algebra.linearMap R A) (FaithfulSMul.algebraMap_injective R A)
 
 end TauCeti.Algebra.IsInvariant
