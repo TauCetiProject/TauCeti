@@ -50,6 +50,12 @@ theorem coe_map (f : R →+* S) (h : I ≤ J.comap f) (g : I.extendedReesAlgebra
     (map f h g : S[T;T⁻¹]) = AddMonoidAlgebra.mapRingHom ℤ f (g : R[T;T⁻¹]) :=
   (rfl)
 
+/-- Equal ring homomorphisms induce equal comparison maps. -/
+theorem map_congr {f g : R →+* S} (hfg : f = g) (h : I ≤ J.comap f) :
+    map f h = map g (hfg ▸ h) := by
+  subst hfg
+  rfl
+
 /-- The comparison for the identity ring homomorphism is the identity. -/
 @[simp]
 theorem map_id (h : I ≤ I.comap (RingHom.id R)) :
