@@ -94,8 +94,9 @@ import TauCeti.Data.Set.PowersetCard
   inserted also does so when `a` is flipped in this way.
 * `Finset.eq_or_eq_of_mem_pair`: every element of the pair `{a, b}`, as a subtype, is `a` or
   `b`.
-* `Finset.map_swap_pair`, `Finset.map_swap_pair_right` and `Finset.map_swap_eq_self_iff`
-  describe how a transposition moves a finset around, and
+* `Finset.map_swap_pair`, `Finset.map_swap_pair_right`, `Finset.map_swap_eq_self_iff` and
+  `Finset.comp_finsetCongr_swap_eq_self_iff` describe how a transposition moves a finset around
+  and acts on functions of finsets, and
   `Finset.mem_map_swap_symmDiff_pair_iff`, `Finset.involutive_map_swap_symmDiff_pair` and
   `Finset.map_swap_symmDiff_pair_eq_self_iff` do the same for a transposition composed with the
   toggle of the two transposed points.
@@ -425,6 +426,37 @@ theorem map_swap_eq_self_iff {α : Type*} [DecidableEq α] (a b : α) (s : Finse
       · rw [Equiv.swap_apply_right]
         exact h
       · rw [Equiv.swap_apply_of_ne_of_ne hx hx']
+
+/-- A function on finsets is invariant under relabelling by a transposition `Equiv.swap a b` if
+and only if inserting `a` or `b` into any finset avoiding both yields the same value. -/
+theorem comp_finsetCongr_swap_eq_self_iff {α : Type*} {β : Sort*} [DecidableEq α]
+    (f : Finset α → β) (a b : α) :
+    f ∘ (Equiv.swap a b).finsetCongr = f ↔
+      ∀ s : Finset α, a ∉ s → b ∉ s → f (insert a s) = f (insert b s) := by
+  have hmap {x y : α} {s : Finset α} (hx : x ∉ s) (hy : y ∉ s) :
+      (insert x s).map (Equiv.swap x y).toEmbedding = insert y s := by
+    rw [map_insert, Equiv.coe_toEmbedding, Equiv.swap_apply_left,
+      (map_swap_eq_self_iff x y s).mpr (by simp [hx, hy])]
+  refine ⟨fun h s ha hb ↦ ?_, fun h ↦ funext fun T ↦ ?_⟩
+  · have hs := congrFun h (insert a s)
+    simp only [Function.comp_apply, Equiv.finsetCongr_apply, hmap ha hb] at hs
+    exact hs.symm
+  · simp only [Function.comp_apply, Equiv.finsetCongr_apply]
+    have hmixed {x y : α}
+        (hxy : ∀ s : Finset α, x ∉ s → y ∉ s → f (insert x s) = f (insert y s))
+        (hx : x ∈ T) (hy : y ∉ T) : f (T.map (Equiv.swap x y).toEmbedding) = f T := by
+      have hx' : x ∉ T.erase x := notMem_erase x T
+      have hy' : y ∉ T.erase x := fun h' ↦ hy (mem_of_mem_erase h')
+      conv_lhs => rw [← insert_erase hx]
+      rw [hmap hx' hy']
+      conv_rhs => rw [← insert_erase hx]
+      exact (hxy (T.erase x) hx' hy').symm
+    by_cases hmem : a ∈ T ↔ b ∈ T
+    · rw [(map_swap_eq_self_iff a b T).mpr hmem]
+    · by_cases ha : a ∈ T
+      · exact hmixed h ha fun hb ↦ hmem ⟨fun _ ↦ hb, fun _ ↦ ha⟩
+      · rw [Equiv.swap_comm]
+        exact hmixed (fun s hb' ha' ↦ (h s ha' hb').symm) (by tauto) ha
 
 /-- A pair whose first coordinate is neither transposed point lies in a finset of pairs with
 the first coordinates transposed exactly when it lies in the finset. -/
