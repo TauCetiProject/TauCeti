@@ -32,7 +32,10 @@ standard law `levyMeasure 0 1`.
 * `isProbabilityMeasure_levyMeasure` and `ae_lt_levyMeasure` give normalization and the
   almost-sure carrier `(m, ∞)`;
 * `levyMeasure_eq_withDensity`, `hasPDF_of_hasLaw_levyMeasure` and `rnDeriv_levyMeasure` identify
-  the density, and `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it;
+  the density, `lintegral_levyPDF_eq_one` and `integral_levyPDFReal_eq_one` normalize it, and
+  `continuous_levyPDFReal` says that it is continuous on `ℝ`;
+* `levyPDFReal_le_mode` and `iSup_levyPDFReal` say that the density is largest at `m + c / 3`,
+  and `levyPDFReal_add_div_three` gives its value there;
 * `map_affine_levyMeasure` and `hasLaw_affine_levyMeasure` give positive affine transport, and
   `levyMeasure_eq_map_affine_levyMeasure_zero_one` writes every law as an image of the standard one;
 * `measurable_levyMeasure` proves joint measurability in the parameters.
@@ -161,6 +164,36 @@ theorem levyPDFReal_nonneg (m c x : ℝ) : 0 ≤ levyPDFReal m c x := by
   rw [levyPDFReal_eq_inverseGammaPDFReal]
   exact inverseGammaPDFReal_nonneg _ _ _
 
+/-- The Lévy density with location `m` and scale `c` is largest at its mode `m + c / 3`. For a
+nonpositive scale the density vanishes. -/
+theorem levyPDFReal_le_mode (m c x : ℝ) : levyPDFReal m c x ≤ levyPDFReal m c (m + c / 3) := by
+  have h := inverseGammaPDFReal_le_mode (1 / 2) (c / 2) (x - m)
+  have hmode : c / 2 / (1 / 2 + 1) = m + c / 3 - m := by ring
+  rwa [hmode, ← levyPDFReal_eq_inverseGammaPDFReal, ← levyPDFReal_eq_inverseGammaPDFReal] at h
+
+/-- The supremum of the Lévy density with location `m` and scale `c` is its value at `m + c / 3`.
+For `c ≤ 0` both sides are `0`. -/
+theorem iSup_levyPDFReal (m c : ℝ) : ⨆ x, levyPDFReal m c x = levyPDFReal m c (m + c / 3) := by
+  have h : IsGreatest (range (levyPDFReal m c)) (levyPDFReal m c (m + c / 3)) :=
+    ⟨mem_range_self _, forall_mem_range.2 (levyPDFReal_le_mode m c)⟩
+  exact h.isLUB.iSup_eq
+
+/-- The value of the Lévy density with location `m` and scale `c ≥ 0` at its mode `m + c / 3`. For
+`c = 0` both sides are `0`. -/
+theorem levyPDFReal_add_div_three (m : ℝ) (hc : 0 ≤ c) :
+    levyPDFReal m c (m + c / 3) = √(27 / (2 * π)) * exp (-(3 / 2)) / c := by
+  rcases hc.eq_or_lt with rfl | hc
+  · simp
+  have hsqrt : √(c / (2 * π)) = √(27 / (2 * π)) * √(c / 3) / 3 := by
+    have hsq : c / (2 * π) = 27 / (2 * π) * (c / 3) / 3 ^ 2 := by ring
+    rw [hsq, sqrt_div (by positivity), sqrt_mul (by positivity), sqrt_sq zero_le_three]
+  have hpow : √(c / 3) * (c / 3) ^ (-(3 / 2 : ℝ)) = 3 / c := by
+    rw [sqrt_eq_rpow, ← rpow_add (by positivity), ← inv_div c, ← rpow_neg_one]
+    norm_num
+  have hexp : -c / (2 * (c / 3)) = -(3 / 2) := by field_simp
+  rw [levyPDFReal_of_lt (by linarith [div_pos hc three_pos]), add_sub_cancel_left, hexp, hsqrt]
+  linear_combination √(27 / (2 * π)) * exp (-(3 / 2)) / 3 * hpow
+
 /-- Converting the Lévy density back to `ℝ` recovers its real-valued version. -/
 @[simp]
 theorem toReal_levyPDF (m c x : ℝ) : (levyPDF m c x).toReal = levyPDFReal m c x := by
@@ -183,6 +216,12 @@ theorem levyPDF_of_le (hx : x ≤ m) (c : ℝ) : levyPDF m c x = 0 := by
 @[simp]
 theorem levyPDF_of_nonpos (hc : c ≤ 0) (m x : ℝ) : levyPDF m c x = 0 := by
   rw [levyPDF_eq_ofReal, levyPDFReal_of_nonpos hc, ENNReal.ofReal_zero]
+
+/-- The real Lévy density is continuous in the sample point, for all parameters. -/
+@[fun_prop]
+theorem continuous_levyPDFReal (m c : ℝ) : Continuous (levyPDFReal m c) := by
+  simp_rw [funext (levyPDFReal_eq_inverseGammaPDFReal m c)]
+  fun_prop
 
 /-- The real Lévy density is measurable in the sample point. -/
 @[fun_prop]

@@ -161,7 +161,12 @@ theorem leftTrace_leftPartialTrace {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
   (leftTrace_tensorObj h).symm
 
 /-- **Iterated left partial trace**: tracing out a tensor product `X₁ ⊗ X₂` is the same as
-tracing out `X₁` first and then `X₂`. -/
+tracing out `X₁` first and then `X₂`.
+
+For a right-nested tensor power, import `TauCeti.CategoryTheory.Monoidal.TensorPow.Basic` and use
+`leftPartialTrace (X := tensorPow X n)`. At zero, `leftPartialTrace_unit` removes the unit.
+At a successor, apply this theorem with `X₁ := X` and `X₂ := tensorPow X n` to trace out the
+first copy of `X`, leaving the trace over the remaining power. -/
 theorem leftPartialTrace_tensorObj {X₁ X₂ Y Z : C} (h : (X₁ ⊗ X₂) ⊗ Y ⟶ (X₁ ⊗ X₂) ⊗ Z) :
     leftPartialTrace h =
       leftPartialTrace (X := X₂)
@@ -207,6 +212,21 @@ theorem rightTrace_tensorObj {X Y : C} (h : X ⊗ Y ⟶ X ⊗ Y) :
     @ExactPairing.tensor_evaluation C _ _ _ _ _ _ (pivotalExactPairing Y)
       (pivotalExactPairing X)]
   monoidal
+
+/-- **Closing `X` on the left and `Y` on the right can be done in either order.** On the left,
+`h` is first closed over `Y`, as in `rightTrace_tensorObj`, and then over `X`; on the right, it is
+first closed over `X`. -/
+theorem leftTrace_rightPartialTrace_eq_rightTrace_leftPartialTrace {X Y : C}
+    (h : X ⊗ Y ⟶ X ⊗ Y) :
+    leftTrace ((ρ_ X).inv ≫ X ◁ η_ Y Yᘁ ≫ (α_ X Y Yᘁ).inv ≫
+      h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom ≫ X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y) ≫
+        (ρ_ X).hom) = rightTrace (leftPartialTrace h) := by
+  have e := leftTrace_conj (ρ_ X) (X ◁ η_ Y Yᘁ ≫ ((α_ X Y Yᘁ).inv ≫ h ▷ Yᘁ ≫ (α_ X Y Yᘁ).hom) ≫
+    X ◁ @evaluation C _ _ Yᘁ Y (pivotalExactPairing Y))
+  simp only [Category.assoc] at e ⊢
+  rw [e, leftTrace_tensorObj, leftTrace_unit, leftPartialTrace_whiskerLeft_comp,
+    rightTrace_def, ← leftPartialTrace_whiskerRight, ← leftPartialTrace_comp_whiskerLeft]
+  simp only [Category.assoc]
 
 /-- **Tracing out a left whiskering factor.** The left trace of `(W ◁ f) ≫ g` is the left trace of
 `f` followed by the left partial trace of `g` over `W`. -/

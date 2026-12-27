@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
+import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 
 /-!
 # Convolution acts additively on cotangent spaces
@@ -13,6 +14,11 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 For counit-preserving algebra maps from a bialgebra to a commutative bialgebra, convolution
 becomes addition after applying the cotangent displacement. In particular, the multiplication-by-`n`
 map of an affine monoid induces multiplication by `n` on its cotangent space at the identity.
+
+Applied to the two inclusions of a commutative bialgebra into its tensor square, whose
+convolution is the comultiplication, this gives the first-order displacement of the
+comultiplication, which is symmetric: to first order the multiplication of an affine monoid is
+addition, and in particular commutative.
 
 The displacement formulas need no cocommutativity. For bundled bialgebra maps, the source is
 cocommutative so that their convolution is again a bialgebra map.
@@ -72,6 +78,32 @@ theorem cotangentMap_convPow (f : WithConv (A →ₐ[R] B))
   | succ n ih => rw [pow_succ, cotangentMap_convMul (f ^ n) f (hpow n) hf, ih, succ_nsmul]
 
 end Displacement
+
+section Comul
+
+/-- The first-order displacement of the comultiplication of `b` from the identity of the product
+is the sum of the displacements of `b ⊗ 1` and `1 ⊗ b`: to first order, the multiplication of an
+affine monoid is addition. -/
+theorem cotangentMap_comul (b : B) :
+    cotangentMap R (B ⊗[R] B) (comul (R := R) b) =
+      cotangentMap R (B ⊗[R] B) (b ⊗ₜ[R] 1) + cotangentMap R (B ⊗[R] B) (1 ⊗ₜ[R] b) := by
+  simpa [AlgHom.convMul_apply] using
+    cotangentMap_convMul (toConv (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B))
+      (toConv (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B)) (by simp) (by simp) b
+
+/-- The comultiplication of `b` and its opposite have the same first-order displacement from the
+identity of the product: to first order, the multiplication of an affine monoid is
+commutative. -/
+theorem cotangentMap_comm_comul (b : B) :
+    cotangentMap R (B ⊗[R] B) (TensorProduct.comm R B B (comul (R := R) b)) =
+      cotangentMap R (B ⊗[R] B) (comul (R := R) b) := by
+  have h := cotangentMap_convMul
+    (toConv (Algebra.TensorProduct.includeRight : B →ₐ[R] B ⊗[R] B))
+    (toConv (Algebra.TensorProduct.includeLeft : B →ₐ[R] B ⊗[R] B)) (by simp) (by simp) b
+  rw [HopfAlgebra.convMul_includeRight_includeLeft] at h
+  simpa [← Algebra.TensorProduct.comm_toLinearEquiv, cotangentMap_comul, add_comm] using h
+
+end Comul
 
 section Map
 

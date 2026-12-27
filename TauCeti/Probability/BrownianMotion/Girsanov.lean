@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.BrownianMotion.Tilted
 public import TauCeti.Probability.BrownianMotion.WienerMeasure
-import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Independence.WithDensity
 
 /-!
 # Girsanov's theorem for a constant drift
@@ -64,36 +64,13 @@ theorem tilted_mul_eval_inter_preimage_of_horizon_le (hW : IsFilteredPreBrownian
     P.tilted (fun ω ↦ θ * W T ω) (A ∩ (W t - W s) ⁻¹' B) =
       P.tilted (fun ω ↦ θ * W T ω) A * gaussianReal 0 (t - s) B := by
   have hD : Measurable (W t - W s) := hW.adapted.measurable.sub hW.adapted.measurable
-  have hA' : MeasurableSet A := ℱ.le s A hA
-  have hlaw : HasLaw (W t - W s) (gaussianReal 0 (t - s)) P := hW.hasLaw_sub_of_le hst
-  let f : Ω → ℝ≥0∞ := A.indicator fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)
-  let g : Ω → ℝ≥0∞ := ((W t - W s) ⁻¹' B).indicator 1
-  have hf : Measurable[ℱ s] f :=
+  -- The density is `ℱ s`-measurable, hence independent of the increment.
+  have hf : Measurable[ℱ s] fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω) :=
     ((hW.adapted.stronglyAdapted_exponentialMartingale θ T).measurable.mono (ℱ.mono hTs)
-      le_rfl).ennreal_ofReal.indicator hA
-  have hg : Measurable[.comap (W t - W s) inferInstance] g :=
-    Measurable.indicator (f := 1) measurable_const ⟨B, hB, rfl⟩
-  have hfg : (A ∩ (W t - W s) ⁻¹' B).indicator
-      (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) = fun ω ↦ f ω * g ω := by
-    ext ω
-    by_cases ha : ω ∈ A <;> by_cases hb : ω ∈ (W t - W s) ⁻¹' B <;> simp [f, g, ha, hb]
-  have hAB : MeasurableSet (A ∩ (W t - W s) ⁻¹' B) := hA'.inter (hB.preimage hD)
-  rw [hW.tilted_mul_eval_eq_withDensity]
-  calc P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω))
-        (A ∩ (W t - W s) ⁻¹' B)
-      = ∫⁻ ω, f ω * g ω ∂P := by
-        rw [withDensity_apply _ hAB, ← lintegral_indicator hAB, hfg]
-    -- `f` is `ℱ s`-measurable and `g` is a function of the increment, independent of `ℱ s`
-    _ = (∫⁻ ω, f ω ∂P) * ∫⁻ ω, g ω ∂P :=
-        lintegral_mul_eq_lintegral_mul_lintegral_of_independent_measurableSpace (ℱ.le s)
-          hD.comap_le (hW.indep_sub hst).symm hf hg
-    _ = P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) A *
-          P ((W t - W s) ⁻¹' B) := by
-        rw [withDensity_apply _ hA', lintegral_indicator hA',
-          lintegral_indicator_one (hB.preimage hD)]
-    _ = P.withDensity (fun ω ↦ ENNReal.ofReal (exponentialMartingale θ W T ω)) A *
-          gaussianReal 0 (t - s) B := by
-        rw [← hlaw.map_eq, Measure.map_apply hD hB]
+      le_rfl).ennreal_ofReal
+  rw [hW.tilted_mul_eval_eq_withDensity, inter_comm,
+    (hW.indep_sub hst).withDensity_inter hD.comap_le (ℱ.le s) hf ⟨B, hB, rfl⟩ hA,
+    ← Measure.map_apply hD hB, (hW.hasLaw_sub_of_le hst).map_eq, mul_comm]
 
 /-- An increment of `W` starting at or after the tilting horizon keeps its centered Gaussian law
 under the tilted measure. -/

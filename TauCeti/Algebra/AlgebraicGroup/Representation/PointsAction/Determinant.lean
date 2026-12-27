@@ -11,12 +11,13 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Character
 public import TauCeti.RepresentationTheory.Charpoly
 
 /-!
-# The determinant character of a finite free comodule
+# The determinant of the representation on points
 
-Evaluate the determinant at the universal point of an affine group. This gives an
-algebraic character independent of any choice of basis. At an algebra-valued point
-its value is the determinant of the action on the scalar extension. At a base-valued
-point one can instead take the determinant on the original module.
+For a finite free comodule the determinant of the action on points is the value of an
+algebraic character. We identify `Representation.detChar` for `pointsRepresentation` and
+`basePointsRepresentation` with the `characterValue` of `TauCeti.Comodule.determinantGroupLike`
+from `TauCeti.Algebra.Coalgebra.Comodule.Character`. This lets us apply results on algebraic
+characters, including continuity over topological rings, to determinants.
 -/
 
 public noncomputable section

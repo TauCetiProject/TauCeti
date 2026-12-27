@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Evaluation
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import Mathlib.LinearAlgebra.Trace
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import TauCeti.LinearAlgebra.Charpoly.Dual
 
@@ -41,8 +42,9 @@ multiple of its group-like element as character. The characteristic polynomial i
 the rank, multiplicative on products, functorial and isomorphism invariant, and determines the
 character.
 
-Over a Hopf algebra, the trace and the characteristic polynomial of a point action are unchanged
-by conjugating the point (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
+Over a Hopf algebra, conjugating the point conjugates its action
+(`TauCeti.Comodule.endOfPoint_mul_mul_inv`), so the trace and the characteristic polynomial of a
+point action are unchanged (`TauCeti.Comodule.trace_endOfPoint_mul_mul_inv`,
 `TauCeti.Comodule.charpoly_endOfPoint_mul_mul_inv`). This is what makes the character and the
 coefficients of the characteristic polynomial regular class functions, in
 `TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Character`.
@@ -192,13 +194,7 @@ theorem trace_endOfPoint_mul_mul_inv {A : Type*} [CommSemiring A] [Algebra k A]
 theorem charpoly_endOfPoint_mul_mul_inv [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g x : WithConv (H →ₐ[k] A)) :
     (endOfPoint M (g * x * g⁻¹).ofConv).charpoly = (endOfPoint M x.ofConv).charpoly := by
-  have h : endOfPoint M (g * x * g⁻¹).ofConv = (pointsAction M g).conj (endOfPoint M x.ofConv) := by
-    rw [LinearEquiv.conj_apply, endOfPoint_convMul, endOfPoint_convMul, pointsAction_toLinearMap,
-      ← pointsAction_toLinearMap M g⁻¹, map_inv]
-    -- The inverse in the automorphism group `(A ⊗[k] M) ≃ₗ[A] (A ⊗[k] M)` is `symm` by
-    -- definition; Mathlib states this only for the underlying function (`LinearEquiv.coe_inv`).
-    rfl
-  rw [h, LinearEquiv.charpoly_conj]
+  rw [endOfPoint_mul_mul_inv, LinearEquiv.charpoly_conj]
 
 attribute [local instance] Comodule.dual in
 /-- A point acts on the dual of a finite free comodule with the characteristic polynomial of the
@@ -206,13 +202,8 @@ inverse point on the comodule. -/
 theorem charpoly_endOfPoint_dual [Module.Free k M] [Module.Finite k M]
     {A : Type*} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     (endOfPoint (Module.Dual k M) g.ofConv).charpoly = (endOfPoint M (g⁻¹).ofConv).charpoly := by
-  let e := TauCeti.Module.Dual.baseChangeEvaluationEquiv (R := k) (A := A) (M := M)
-  have h : (endOfPoint M (g⁻¹).ofConv).dualMap =
-      e.conj (endOfPoint (Module.Dual k M) g.ofConv) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.eq_comp_toLinearMap_symm]
-    refine LinearMap.ext fun ξ ↦ LinearMap.ext fun z ↦ ?_
-    simp [e]
-  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), h, LinearEquiv.charpoly_conj]
+  rw [← LinearMap.charpoly_dualMap (endOfPoint M (g⁻¹).ofConv), dualMap_endOfPoint_inv,
+    LinearEquiv.charpoly_conj]
 
 end HopfAlgebra
 
@@ -324,21 +315,14 @@ variable [Module.Free R M] [Module.Finite R M]
 theorem determinantGroupLike_groupLike (x : GroupLike R H) :
     letI : Comodule R H M := groupLike (R := R) (C := H) (M := M) x
     determinantGroupLike R H M = x ^ finrank R M := by
-  classical
   let _ : Comodule R H M := groupLike (R := R) (C := H) (M := M) x
   apply _root_.GroupLike.val_injective
   rcases subsingleton_or_nontrivial H with h | h
   · exact Subsingleton.elim _ _
   let _ : CommRing R := (Bialgebra.counitAlgHom R H).toRingHom.commSemiringToCommRing
   have : Nontrivial R := (algebraMap R H).domain_nontrivial
-  let b := Free.chooseBasis R M
-  have hm : coefficientMatrix (C := H) b = Matrix.diagonal (fun _ ↦ (x : H)) := by
-    ext i j
-    by_cases hij : i = j <;>
-      simp [coefficientMatrix_apply, matrixCoefficient_groupLike, hij]
-  rw [val_determinantGroupLike b, hm, Matrix.det_diagonal, _root_.GroupLike.val_pow,
-    finrank_eq_card_chooseBasisIndex]
-  simp
+  rw [determinantGroupLike_def, endOfPoint_groupLike, LinearMap.det_smul, LinearMap.det_id,
+    mul_one, finrank_baseChange, _root_.GroupLike.val_pow, AlgHom.id_apply]
 
 attribute [local instance] trivial in
 /-- A trivial comodule has trivial determinant character. -/
@@ -428,14 +412,12 @@ theorem val_determinantGroupLike_eq_sign_coeff_charpoly
     {R B V : Type*} [CommSemiring R] [CommRing B] [Bialgebra R B]
     [AddCommMonoid V] [Module R V] [Comodule R B V] [Module.Free R V] [Module.Finite R V] :
     (determinantGroupLike R B V).val = (-1) ^ finrank R V * (charpoly R B V).coeff 0 := by
-  classical
   rcases subsingleton_or_nontrivial B with h | h
   · exact Subsingleton.elim _ _
   let _ : CommRing R := (Bialgebra.counitAlgHom R B).toRingHom.commSemiringToCommRing
   have : Nontrivial R := (algebraMap R B).domain_nontrivial
-  let b := Free.chooseBasis R V
-  rw [val_determinantGroupLike b, charpoly_eq_charpoly_coefficientMatrix b,
-    Matrix.det_eq_sign_charpoly_coeff, finrank_eq_card_chooseBasisIndex]
+  rw [determinantGroupLike_def, charpoly_def, LinearMap.det_eq_sign_charpoly_coeff,
+    finrank_baseChange]
 
 attribute [local instance] Prod in
 /-- The characteristic polynomial of the product of two comodules is the product of their
@@ -474,14 +456,7 @@ comodules is the product of their characters. -/
 theorem character_tensor {N : Type*} [AddCommMonoid N] [Module k N] [Comodule k H N]
     [Module.Free k N] [Module.Finite k N] :
     character k H (M ⊗[k] N) = character k H M * character k H N := by
-  let e := TensorProduct.AlgebraTensorModule.distribBaseChange k H M N
-  have he : endOfPoint (M ⊗[k] N) (AlgHom.id k H) =
-      e.symm.conj (TensorProduct.map (endOfPoint M (AlgHom.id k H))
-        (endOfPoint N (AlgHom.id k H))) := by
-    rw [LinearEquiv.conj_apply, LinearEquiv.symm_symm, endOfPoint_tensor, LinearMap.comp_assoc,
-      ← LinearEquiv.coe_trans, LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap,
-      LinearMap.comp_id]
-  rw [character_def, character_def, character_def, he]
+  rw [character_def, character_def, character_def, endOfPoint_tensor_eq_conj]
   exact (LinearMap.trace_conj' _ _).trans (LinearMap.trace_tensorProduct' _ _)
 
 /-- Corestricting a comodule along a bialgebra morphism maps its characteristic polynomial along

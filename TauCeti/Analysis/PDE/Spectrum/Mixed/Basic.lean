@@ -337,9 +337,9 @@ theorem isLeast_norm_value_le_mul_norm_gradient_inv_sqrt_firstMixedEigenvalue
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The first mixed eigenvalue of `-Δ_Γ` for a boundary part of positive measure.** Let
-`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain, and let `Γ`, disjoint from `Ω`,
-meet the frontier of `Ω` in a set of positive surface measure. Then `∫_Ω ∇u · ∇v` is coercive on
-`H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
+`Ω ⊆ EuclideanSpace ℝ ι` be a bounded connected Lipschitz domain and `μ` an additive Haar measure,
+and let `Γ`, disjoint from `Ω`, meet the frontier of `Ω` in a set of positive surface measure. Then
+`∫_Ω ∇u · ∇v` is coercive on `H¹_Γ(Ω)`, and its first mixed eigenvalue `λ₁`
 
 * is positive;
 * is the least point of the spectrum of the mixed Laplacian `-Δ_Γ`;
@@ -355,31 +355,31 @@ theorem exists_firstMixedEigenvalue_laplacian_of_isLipschitzDomain
     (hΓ : (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
-    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := volume)
+    ∃ hB : IsCoercive (mixedForm (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ 0),
       0 < firstMixedEigenvalue _ Γ hB ∧
-      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum (firstMixedEigenvalue _ Γ hB) ∧
-      IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
+      IsLeast {P : ℝ | 0 ≤ P ∧ ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
           ‖W1p.value u‖ ≤ P * ‖W1p.gradient u‖} (√(firstMixedEigenvalue _ Γ hB))⁻¹ ∧
-      (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (0 : ℝ) ∈ (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).continuousResolventSet ∧
-      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).resolvent 0 =
           -mixedSolutionOperator _ Γ hB ∧
       IsCompactOperator (mixedSolutionOperator _ Γ hB) ∧
       LinearMap.IsSymmetric (mixedSolutionOperator _ Γ hB :
-        Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι))) →ₗ[ℝ]
-          Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ ι)))) := by
+        Lp ℝ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) →ₗ[ℝ]
+          Lp ℝ 2 (mu.restrict (Omega : Set (EuclideanSpace ℝ ι)))) := by
   -- `Ω` is nonempty, since `Γ` meets its frontier in a set of positive measure.
   have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty := by
     refine ne_empty_iff_nonempty.mp fun h ↦ hΓ ?_
     rw [h, frontier_empty, inter_empty, measure_empty]
-  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain hΩ hb hconn hΓ
-  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := volume) (p := 2) hΩ hb
-  have hsymm (u v : W1pVanishingOn volume Omega 2 Γ) :
-      energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-        energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p volume Omega 2) (u : W1p volume Omega 2) :=
+  have hB := isCoercive_mixedForm_laplacian_of_isLipschitzDomain (mu := mu) hΩ hb hconn hΓ
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomain (mu := mu) (p := 2) hΩ hb
+  have hsymm (u v : W1pVanishingOn mu Omega 2 Γ) :
+      energyFormH1 (fun _ ↦ 1) 0 0 (u : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        energyFormH1 (fun _ ↦ 1) 0 0 (v : W1p mu Omega 2) (u : W1p mu Omega 2) :=
     energyFormH1_one_zero_zero_comm _ _
   exact ⟨hB, firstMixedEigenvalue_pos _ hB hΓΩ hOmega,
     isLeast_spectrum_mixedOperator_firstMixedEigenvalue _ hB hΓΩ hsymm hK hOmega,
