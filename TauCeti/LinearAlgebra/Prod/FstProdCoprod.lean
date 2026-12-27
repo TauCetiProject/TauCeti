@@ -38,7 +38,7 @@ def fstProdCoprod (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) :
     C × Eminus →ₗ[K] C × Eplus :=
   (LinearMap.fst K C Eminus).prod (A.coprod B)
 
-/-- The block keeps the first coordinate and applies `A` and `B` to the second. -/
+/-- The block sends `(x, z)` to `(x, A x + B z)`. -/
 @[simp]
 theorem fstProdCoprod_apply (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K] Eplus) (p : C × Eminus) :
     fstProdCoprod A B p = (p.1, A p.1 + B p.2) := by
@@ -85,8 +85,8 @@ theorem fstProdCoprod_injective_iff (A : C →ₗ[K] Eplus) (B : Eminus →ₗ[K
     have hp := h (show fstProdCoprod A B (0, z) = fstProdCoprod A B (0, z') by simp [hz])
     exact congrArg Prod.snd hp
   · intro h p q hp
-    have hx : p.1 = q.1 := congrArg (fun t : C × Eplus => t.1) hp
-    have hz : A p.1 + B p.2 = A q.1 + B q.2 := congrArg (fun t : C × Eplus => t.2) hp
+    simp only [fstProdCoprod_apply, Prod.mk.injEq] at hp
+    obtain ⟨hx, hz⟩ := hp
     apply Prod.ext hx
     apply h
     exact add_left_cancel (by simpa only [hx] using hz)

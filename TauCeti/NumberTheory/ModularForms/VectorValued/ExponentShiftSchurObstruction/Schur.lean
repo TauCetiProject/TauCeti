@@ -19,12 +19,11 @@ Given the coefficient dictionary of
 this file identifies the shifted principal map with its coefficient block and computes its
 kernel, cokernel, index (`LinearMap.index`), range and inverse.
 
-The full coefficient block `(x, z) ↦ (x, A x + B z)` is the shear `LinearEquiv.skewProd`
-composed with `LinearMap.id.prodMap B`, so its kernel, cokernel and bijectivity are read off
-from the product-map API (`LinearMap.kerProdMapEquivOfInjective`,
-`LinearMap.cokerProdMapEquivOfSurjective`, `Prod.map_injective`, `Prod.map_surjective`); the
-shifted principal map is the full block composed with linear equivalences on both sides, and
-its results are transported from the block.
+`TauCeti.LinearAlgebra.Prod.FstProdCoprod` provides the block `(x, z) ↦ (x, A x + B z)`.
+Transporting its results along the coordinate equivalences identifies the kernel and cokernel
+of the shifted principal map with those of the Schur block `B` and equates their indices.
+For equal finite windows over a commutative ring, the shifted map is bijective exactly when
+the Schur determinant is a unit.
 
 ## References
 
@@ -147,17 +146,6 @@ noncomputable def squareSchurMap (D : CoefficientModel K I W) (m : I → ℤ)
     (e : RemovedIndex m ≃ AddedIndex m) (z : RemovedIndex m →₀ K) (a : RemovedIndex m) :
     squareSchurMap D m e z a = removedToAdded D m z (e a) := by
   simp [squareSchurMap, Finsupp.domLCongr_apply, Finsupp.equivMapDomain_apply]
-
-/-- The element of `W` with prescribed common and removed old coordinates. -/
-noncomputable def ofOldCoordinates (D : CoefficientModel K I W) (m : I → ℤ)
-    (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K) : W :=
-  (oldCoordinateEquiv D m).symm (x, z)
-
-/-- The realizer has the prescribed common and removed old coordinates. -/
-@[simp] theorem oldCoordinateEquiv_ofOldCoordinates (D : CoefficientModel K I W) (m : I → ℤ)
-    (x : CommonIndex m →₀ K) (z : RemovedIndex m →₀ K) :
-    oldCoordinateEquiv D m (ofOldCoordinates D m x z) = (x, z) := by
-  rw [ofOldCoordinates, LinearEquiv.apply_symm_apply]
 
 /-- The kernel of the shifted principal map on `W` is equivalent to the Schur kernel. -/
 noncomputable def kerShiftedPrincipalEquiv (D : CoefficientModel K I W) (m : I → ℤ) :
@@ -340,14 +328,15 @@ variable [Ring K] [AddCommMonoid W] [Module K W]
 
 /-- A solution of the Schur equation gives an element of `W` with the prescribed shifted principal
 data. -/
-theorem shiftedPrincipalSplit_shiftedPrincipal_ofOldCoordinates (D : CoefficientModel K I W) (m : I
-    → ℤ)
+theorem shiftedPrincipalSplit_shiftedPrincipal_oldCoordinateEquiv_symm
+    (D : CoefficientModel K I W) (m : I → ℤ)
     (y : (CommonIndex m →₀ K) × (AddedIndex m →₀ K))
     (z : RemovedIndex m →₀ K)
     (hz : removedToAdded D m z = y.2 - commonToAdded D m y.1) :
-    shiftedPrincipalSplit K m (shiftedPrincipal D m (ofOldCoordinates D m y.1 z)) = y := by
+    shiftedPrincipalSplit K m
+      (shiftedPrincipal D m ((oldCoordinateEquiv D m).symm (y.1, z))) = y := by
   rw [shiftedPrincipalSplit_shiftedPrincipal_eq_fstProdCoprod]
-  simpa only [oldCoordinateEquiv_ofOldCoordinates] using
+  simpa only [LinearEquiv.apply_symm_apply] using
     fstProdCoprod_mk_eq_of_eq_sub (commonToAdded D m) (removedToAdded D m) y z hz
 
 /-- Exact realization criterion for arbitrary finitely supported shifted principal data. -/
@@ -382,11 +371,12 @@ coordinates `(y_C, B⁻¹ (y₊ - A y_C))`. -/
 @[simp] theorem shiftedPrincipalEquiv_symm_apply (D : CoefficientModel K I W) (m : I → ℤ)
     (hB : Function.Bijective (removedToAdded D m)) (q : PrincipalIndex I →₀ K) :
     (shiftedPrincipalEquiv D m hB).symm q =
-      ofOldCoordinates D m (shiftedPrincipalSplit K m q).1
-        ((LinearEquiv.ofBijective (removedToAdded D m) hB).symm
-          ((shiftedPrincipalSplit K m q).2 -
-            commonToAdded D m (shiftedPrincipalSplit K m q).1)) := by
-  simp [shiftedPrincipalEquiv, ofOldCoordinates]
+      (oldCoordinateEquiv D m).symm
+        ((shiftedPrincipalSplit K m q).1,
+          (LinearEquiv.ofBijective (removedToAdded D m) hB).symm
+            ((shiftedPrincipalSplit K m q).2 -
+              commonToAdded D m (shiftedPrincipalSplit K m q).1)) := by
+  simp [shiftedPrincipalEquiv]
 
 end Ring
 
