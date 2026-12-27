@@ -818,6 +818,13 @@ theorem lift_mapLeftDualIso (X : S.FreeRigid) :
   rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
   simp
 
+/-- The bidual comparison of the strict lift has identity forward morphism. -/
+@[simp]
+theorem lift_mapDoubleRightDualIso_hom (X : S.FreeRigid) :
+    ((lift fo fc).mapDoubleRightDualIso X).hom = 𝟙 _ := by
+  simp only [Functor.mapDoubleRightDualIso_hom, lift_mapRightDualIso, Iso.refl_hom, Iso.refl_inv]
+  exact (congrArg (𝟙 _ ≫ ·) rightAdjointMate_id).trans (Category.id_comp _)
+
 end Lift
 
 section Uniqueness
@@ -918,6 +925,40 @@ theorem wordIso_leftDual_inv (X : S.FreeRigid) :
     (wordIso F G e (ᘁX : S.FreeRigid).as).inv =
       ExactPairing.leftMate (F.mapExactPairing (ᘁX : S.FreeRigid) X)
         (G.mapExactPairing (ᘁX : S.FreeRigid) X) (wordIso F G e X.as).hom := by rfl
+
+/-- The comparison on a formal bidual agrees with the double right mate of the comparison
+on the original object, after applying the functors' bidual comparisons. -/
+theorem wordIso_hom_comp_mapDoubleRightDualIso_hom [RightRigidCategory D] (X : S.FreeRigid) :
+    (wordIso F G e X.as.rightDual.rightDual).hom ≫ (G.mapDoubleRightDualIso X).hom =
+      (F.mapDoubleRightDualIso X).hom ≫ (wordIso F G e X.as).homᘁᘁ := by
+  let w := wordIso F G e
+  have h₁ : (w X.as.rightDual).inv =
+      (G.mapRightDualIso X).hom ≫ (w X.as).homᘁ ≫ (F.mapRightDualIso X).inv := by
+    refine (wordIso_rightDual_inv F G e X).trans ?_
+    refine ((Iso.eq_comp_inv (F.mapRightDualIso X)).2 ?_).trans (Category.assoc _ _ _)
+    rw [Functor.mapRightDualIso_hom_eq_rightMate, Functor.mapRightDualIso_hom_eq_rightMate,
+      rightAdjointMate_eq_rightMate]
+    simpa only [ExactPairing.rightDualIso_hom] using
+      (ExactPairing.rightDualIso_hom_comp_rightMate
+        (F.mapExactPairing X Xᘁ) HasRightDual.exact (G.mapExactPairing X Xᘁ) HasRightDual.exact
+        (w X.as).hom).symm
+  have hw : (w X.as.rightDual.rightDual).hom ≫ (G.mapRightDualIso Xᘁ).hom =
+      (F.mapRightDualIso Xᘁ).hom ≫ (w X.as.rightDual).invᘁ := by
+    rw [Functor.mapRightDualIso_hom_eq_rightMate, Functor.mapRightDualIso_hom_eq_rightMate,
+      rightAdjointMate_eq_rightMate]
+    have h := (ExactPairing.rightDualIso_hom_comp_rightMate
+      (G.mapExactPairing Xᘁ (Xᘁ : S.FreeRigid)ᘁ) HasRightDual.exact
+      (F.mapExactPairing Xᘁ (Xᘁ : S.FreeRigid)ᘁ) HasRightDual.exact
+      (w X.as.rightDual).inv).symm
+    simp only [ExactPairing.rightDualIso_hom] at h
+    -- The formal right dual has underlying expression X.as.rightDual by construction.
+    exact (congrArg (· ≫ _) (wordIso_rightDual_hom F G e Xᘁ)).trans h
+  have hm : (w X.as.rightDual).invᘁ ≫ (G.mapRightDualIso X).invᘁ =
+      (F.mapRightDualIso X).invᘁ ≫ (w X.as).homᘁᘁ := by
+    rw [← comp_rightAdjointMate, h₁, Iso.inv_hom_id_assoc, comp_rightAdjointMate]
+  simp only [Functor.mapDoubleRightDualIso_hom]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hw).trans
+    ((Category.assoc _ _ _).trans ((congrArg (_ ≫ ·) hm).trans (Category.assoc _ _ _).symm)))
 
 variable {F G e}
 
