@@ -130,13 +130,14 @@ theorem hyperbolicDist_mul_tanh_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (s t
 these are the points at time `t` of the radial geodesics in the directions `u` and `v`. -/
 theorem tendsto_pseudoHyperbolicExpr_mul_tanh_atTop {u v : ℂ} (hu : ‖u‖ = 1) (huv : u ≠ v) :
     Tendsto (fun t : ℝ ↦ pseudoHyperbolicExpr (u * Real.tanh t) (v * Real.tanh t)) atTop (𝓝 1) := by
-  have hden : 1 - (starRingEnd ℂ) v * u ≠ 0 := fun h ↦ huv <| (starRingEnd ℂ).injective <| by
-    rw [← Complex.inv_eq_conj hu, inv_eq_of_mul_eq_one_left (sub_eq_zero.1 h).symm]
+  have hone := pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne hu huv
+  have hden : 1 - (starRingEnd ℂ) v * u ≠ 0 := fun h ↦ by
+    simp [pseudoHyperbolicExpr_def, h] at hone
   have htanh : Tendsto (fun t ↦ (Real.tanh t : ℂ)) atTop (𝓝 1) :=
     (Complex.continuous_ofReal.tendsto' 1 1 Complex.ofReal_one).comp Real.tendsto_tanh_atTop
   have hu' := htanh.const_mul u
   have hv' := htanh.const_mul v
-  rw [← pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_den_ne_zero hu hden]
+  rw [← hone]
   simp only [pseudoHyperbolicExpr_def]
   simpa [-Complex.ofReal_tanh] using
     ((hu'.sub hv').div (tendsto_const_nhds.sub (hv'.star.mul hu')) (by simpa using hden)).norm

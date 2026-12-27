@@ -69,20 +69,21 @@ section Ray
 variable {X : Type*} [PseudoMetricSpace X] {ρ : ℝ≥0 → X} {u v : ℕ → ℝ≥0}
 
 /-- A geodesic ray converges at infinity along every sequence of times that tends to infinity. -/
-theorem _root_.Isometry.convergesAtInfinity_comp (hρ : Isometry ρ) (hu : Tendsto u atTop atTop) :
-    ConvergesAtInfinity (ρ ∘ u) :=
+theorem _root_.Isometry.convergesAtInfinity_comp_of_tendsto_atTop (hρ : Isometry ρ)
+    (hu : Tendsto u atTop atTop) : ConvergesAtInfinity (ρ ∘ u) :=
   hρ.convergesAtInfinity_comp_iff.2 <| NNReal.isometry_coe.convergesAtInfinity_comp_iff.1 <|
     convergesAtInfinity_real_iff.2 (.inl (NNReal.tendsto_coe_atTop.2 hu))
 
 /-- A geodesic ray defines a sequence `n ↦ ρ n` that converges at infinity. -/
 theorem _root_.Isometry.convergesAtInfinity_natCast (hρ : Isometry ρ) :
     ConvergesAtInfinity fun n : ℕ ↦ ρ n :=
-  hρ.convergesAtInfinity_comp tendsto_natCast_atTop_atTop
+  hρ.convergesAtInfinity_comp_of_tendsto_atTop tendsto_natCast_atTop_atTop
 
 /-- The sequences along a geodesic ray at any two sequences of times that tend to infinity are
 equivalent at infinity. -/
-theorem _root_.Isometry.equivalentAtInfinity_comp (hρ : Isometry ρ) (hu : Tendsto u atTop atTop)
-    (hv : Tendsto v atTop atTop) : EquivalentAtInfinity (ρ ∘ u) (ρ ∘ v) :=
+theorem _root_.Isometry.equivalentAtInfinity_comp_of_tendsto_atTop (hρ : Isometry ρ)
+    (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop) :
+    EquivalentAtInfinity (ρ ∘ u) (ρ ∘ v) :=
   hρ.equivalentAtInfinity_comp_iff.2 <| NNReal.isometry_coe.equivalentAtInfinity_comp_iff.1 <|
     equivalentAtInfinity_real_of_tendsto_atTop (NNReal.tendsto_coe_atTop.2 hu)
       (NNReal.tendsto_coe_atTop.2 hv)

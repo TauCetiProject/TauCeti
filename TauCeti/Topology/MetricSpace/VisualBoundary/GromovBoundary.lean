@@ -55,7 +55,7 @@ theorem AsymptoticRays.equivalentAtInfinity_comp (h : AsymptoticRays ρ σ) (hρ
     (hσ : Isometry σ) (hu : Tendsto u atTop atTop) (hv : Tendsto v atTop atTop) :
     EquivalentAtInfinity (ρ ∘ u) (σ ∘ v) :=
   let ⟨C, hC⟩ := coarselyClose_iff.1 ((asymptoticRays_iff_coarselyClose hρ hσ).1 h)
-  (hρ.equivalentAtInfinity_comp hu hv).trans_coarselyClose
+  (hρ.equivalentAtInfinity_comp_of_tendsto_atTop hu hv).trans_coarselyClose
     (coarselyClose_iff.2 ⟨C, hC.comp_right v⟩)
 
 /-- In a Gromov hyperbolic space, two geodesic rays are asymptotic if and only if they are
@@ -101,7 +101,7 @@ theorem toGromovBoundary_mk (hρ : Isometry ρ) :
 /-- The boundary point defined by a geodesic ray may be computed along any sequence of times that
 tends to infinity. -/
 theorem toGromovBoundary_mk_eq_mk_comp (hρ : Isometry ρ) (hu : Tendsto u atTop atTop) :
-    toGromovBoundary (mk ρ hρ) = .mk (ρ ∘ u) (hρ.convergesAtInfinity_comp hu) := by
+    toGromovBoundary (mk ρ hρ) = .mk (ρ ∘ u) (hρ.convergesAtInfinity_comp_of_tendsto_atTop hu) := by
   rw [toGromovBoundary_mk]
   exact GromovBoundary.mk_eq_mk ((AsymptoticRays.refl ρ).equivalentAtInfinity_comp hρ hρ
     tendsto_natCast_atTop_atTop hu)
@@ -139,7 +139,7 @@ theorem tendsto_ofSpace_toGromovBoundary (h : IsGromovHyperbolic X) (hρ : Isome
   refine tendsto_of_seq_tendsto fun u hu ↦ ?_
   rw [toGromovBoundary_mk_eq_mk_comp hρ hu]
   exact (GromovBordification.tendsto_ofSpace_nhds_iff h).2
-    (GromovBordification.isRepresentedBy_mk (hρ.convergesAtInfinity_comp hu))
+    (GromovBordification.isRepresentedBy_mk (hρ.convergesAtInfinity_comp_of_tendsto_atTop hu))
 
 end VisualBoundary
 

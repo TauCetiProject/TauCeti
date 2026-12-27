@@ -265,13 +265,12 @@ theorem one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero {z w : ℂ}
   field_simp
   linear_combination hid
 
-/-- If `z` lies on the unit circle and the denominator `1 - conj w * z` is nonzero, then the
-pseudo-hyperbolic expression of `z` and `w` is `1`. -/
-lemma pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_den_ne_zero {z w : ℂ} (hz : ‖z‖ = 1)
-    (hd : 1 - (starRingEnd ℂ) w * z ≠ 0) : pseudoHyperbolicExpr z w = 1 := by
-  have h := one_sub_pseudoHyperbolicExpr_sq_of_den_ne_zero hd
-  rw [hz, one_pow, sub_self, zero_mul, zero_div, sub_eq_zero] at h
-  exact (pow_eq_one_iff_of_nonneg (pseudoHyperbolicExpr_nonneg z w) two_ne_zero).1 h.symm
+/-- If `z` lies on the unit circle and `w ≠ z`, then the pseudo-hyperbolic expression of `z` and
+`w` is `1`. The point `w` need not lie in the closed unit disc. -/
+lemma pseudoHyperbolicExpr_eq_one_of_norm_eq_one_of_ne {z w : ℂ} (hz : ‖z‖ = 1) (hzw : z ≠ w) :
+    pseudoHyperbolicExpr z w = 1 := by
+  rw [pseudoHyperbolicExpr_eq_norm_div_norm, norm_one_sub_conj_mul_comm, norm_one_sub_conj_mul hz,
+    norm_sub_rev, div_self (norm_ne_zero_iff.2 (sub_ne_zero.2 hzw.symm))]
 
 /-- **Equal norms plus equal pseudo-hyperbolic expression force equal distance.** For four points
 of the open unit disc with `‖z'‖ = ‖z‖` and `‖w'‖ = ‖w‖`, the pseudo-hyperbolic expression
