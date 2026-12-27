@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Convolution
 import TauCeti.Algebra.Coalgebra.Comodule.Unitary.Basic
 import TauCeti.Algebra.HopfAlgebra.Integral.CompactType
-import TauCeti.Algebra.HopfAlgebra.Integral.Kac
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.Matrix.PosDef
@@ -26,8 +25,8 @@ comodules given by `AlgebraicHaar.map_woronowiczCharacter_one_coefficientMatrix`
 The convolution law gives its inverse, and the star and antipode laws show that evaluation at
 a real parameter is Hermitian on unitary coefficient matrices. Factoring the evaluation at
 `t` as the adjoint square of the invertible evaluation at `t / 2` gives positive definiteness
-without an irreducibility hypothesis. These matrices implement the square of the antipode
-and respect direct sums and tensor products.
+without an irreducibility hypothesis. The matrix at `z = 1` implements the square of the
+antipode. Evaluation at any parameter respects direct sums and tensor products.
 
 ## References
 
@@ -48,13 +47,19 @@ universe u
 
 variable {A : Type u} [Ring A] [StarRing A] [HopfAlgebra ℂ A] [StarModule ℂ A] [StarCoalgebra ℂ A]
   (h : AlgebraicHaar A)
-variable {M N ι κ : Type*} [AddCommGroup M] [Module ℂ M] [Comodule ℂ A M]
-  [AddCommGroup N] [Module ℂ N] [Comodule ℂ A N]
+variable {M N ι κ : Type*} [AddCommMonoid M] [Module ℂ M] [Comodule ℂ A M]
+  [AddCommMonoid N] [Module ℂ N] [Comodule ℂ A N]
 
 /-- The matrix obtained by evaluating the Woronowicz character `f_z` on the coefficients
 of a comodule in the basis `b`. At `z = 1` this is the modular matrix `F` in that basis. -/
 def woronowiczMatrix (z : ℂ) (b : Basis ι ℂ M) : Matrix ι ι ℂ :=
   (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z)
+
+/-- The Woronowicz matrix is the coefficient matrix mapped entrywise by the character.
+This form allows the coefficient-matrix formulas for normalization and convolution to be used. -/
+theorem woronowiczMatrix_def (z : ℂ) (b : Basis ι ℂ M) :
+    h.woronowiczMatrix z b = (coefficientMatrix (C := A) b).map (h.woronowiczCharacter z) :=
+  (rfl)
 
 /-- The entries of the Woronowicz matrix are the character values of the coefficients. -/
 @[simp]
@@ -124,7 +129,8 @@ theorem posDef_woronowiczMatrix [DecidableEq ι] (t : ℝ) (b : Basis ι ℂ M)
 
 /-- On every finite comodule, evaluation at one intertwines its coefficient matrix
 with the coefficient matrix obtained by applying the square of the antipode. -/
-theorem map_antipode_comp_antipode_eq_woronowiczMatrix (b : Basis ι ℂ M) :
+theorem map_antipode_comp_antipode_coefficientMatrix_eq_woronowiczMatrix_mul_mul
+    (b : Basis ι ℂ M) :
     (coefficientMatrix (C := A) b).map (HopfAlgebra.antipode ℂ ∘ₗ HopfAlgebra.antipode ℂ) =
       (h.woronowiczMatrix 1 b).map (algebraMap ℂ A) * coefficientMatrix (C := A) b *
         (h.woronowiczMatrix (-1) b).map (algebraMap ℂ A) := by
@@ -156,22 +162,10 @@ theorem woronowiczMatrix_tensorProduct (z : ℂ) (b : Basis ι ℂ M) (c : Basis
   rw [woronowiczMatrix, b.coefficientMatrix_tensorProduct]
   exact Matrix.map_kronecker _ _ (h.woronowiczCharacter z)
 
-/-- For an involutive antipode every Woronowicz character is the counit, since both
-the modular automorphism and the square of the antipode are the identity. -/
-theorem woronowiczCharacter_eq_counit_of_involutive
-    (hS : Function.Involutive (HopfAlgebra.antipode ℂ : A → A)) (z : ℂ) :
-    h.woronowiczCharacter z = Bialgebra.counitAlgHom ℂ A := by
-  have hmod := h.modularAut_eq_refl_iff.mpr ((haar_trace_iff_antipode_involutive h).mpr hS)
-  ext a
-  have hfixed : h.modularAut (HopfAlgebra.antipode ℂ (HopfAlgebra.antipode ℂ a)) =
-      ((1 : ℝ) : ℂ) ^ 2 • a := by simp [hS a, hmod]
-  simpa using h.woronowiczCharacter_apply_of_modularAut_antipode_antipode_eq z one_pos hfixed
-
 /-- The Kac condition is equivalent to every finite unitary coefficient matrix having
-identity modular matrix. When the antipode is involutive, the matrix is the identity in any
-finite coefficient basis. -/
+identity modular matrix. -/
 theorem forall_woronowiczMatrix_one_eq_one_iff :
-    (∀ (V : Type u) [AddCommGroup V] [Module ℂ V] [Comodule ℂ A V] (n : ℕ)
+    (∀ (V : Type u) [AddCommMonoid V] [Module ℂ V] [Comodule ℂ A V] (n : ℕ)
       (b : Basis (Fin n) ℂ V),
       coefficientMatrix (C := A) b ∈ unitary (Matrix (Fin n) (Fin n) A) →
         h.woronowiczMatrix 1 b = 1) ↔
@@ -184,7 +178,7 @@ theorem forall_woronowiczMatrix_one_eq_one_iff :
     have hinv : h.woronowiczMatrix (-1) b = 1 := by
       rw [← h.inv_woronowiczMatrix, hOne]
       simp
-    have hmatrix := h.map_antipode_comp_antipode_eq_woronowiczMatrix b
+    have hmatrix := h.map_antipode_comp_antipode_coefficientMatrix_eq_woronowiczMatrix_mul_mul b
     rw [hOne, hinv] at hmatrix
     simpa using congrFun (congrFun hmatrix i) j
   · have hchars : h.woronowiczCharacter 1 = h.woronowiczCharacter 0 :=
