@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SierpinskiGasket.Laplacian
+public import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
 import TauCeti.Analysis.SierpinskiGasket.LevelForm
 import TauCeti.Analysis.SierpinskiGasket.Neighbors
-import TauCeti.Analysis.SierpinskiGasket.OscillationDecay
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Topology.UniformSpace.Extension
 
@@ -33,8 +33,9 @@ passage to the limit possible.
 * *Regularity.* If the scaled Laplacians of `u` are bounded by `B`, then by the maximum principle
   `u` deviates from the `(2/5, 2/5, 1/5)` rule by at most `5^(-m) B` at the new vertices of level
   `m`. These errors are summable, so `u` is bounded on the vertices in terms of `B` and its corner
-  values. If the bound holds at every level, then `u` is uniformly continuous on the set `V_*` of
-  all vertices (`ApproxFollowsRule.uniformContinuousOn_vertexSet`).
+  values. If the bound holds at every level, then `u` follows the rule up to errors of this order in
+  every cell (`approxFollowsRule_of_abs_laplacian_le`), so it is uniformly continuous on the set
+  `V_*` of all vertices (`ApproxFollowsRule.uniformContinuousOn_vertexSet`).
 
 By the first fact and the boundedness in the second, the `u_n` converge at every vertex along an
 ultrafilter, and the limit has scaled Laplacians close to `φ`. By the second fact the limit extends
@@ -45,6 +46,8 @@ measure. The argument here uses neither the Green function nor a measure.
 
 ## Main results
 
+* `TauCeti.SierpinskiGasket.approxFollowsRule_of_abs_laplacian_le`: a function with bounded scaled
+  level Laplacians follows the `(2/5, 2/5, 1/5)` rule up to errors of order `5^(-m)`.
 * `TauCeti.SierpinskiGasket.exists_isLaplacianOn`: the Dirichlet problem for Poisson's equation on
   the gasket has a solution.
 
@@ -150,8 +153,8 @@ private theorem sum_ruleExtension_single {m : ℕ} {x : Plane} (hx : x ∈ verti
   norm_num
 
 /-- The rule extension of the indicator of a non-corner vertex `x` of level `m` is nonnegative on
-the vertices of level `m + 1`, and where it does not vanish the vertex is not a corner and lies in a
-common cell of level `m` with `x`. -/
+the vertices of level `m + 1`, and where it does not vanish the vertex is not a corner and is within
+`2^(-m) diam K` of `x`, since it lies in a common cell of level `m` with `x`. -/
 private theorem ruleExtension_single_nonneg_and {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K)
     {m : ℕ} {x y : Plane} (hx₀ : x ∉ vertices 0) (hy : y ∈ vertices (m + 1)) :
     0 ≤ ruleExtension m (Pi.single x 1) y ∧ (ruleExtension m (Pi.single x 1) y ≠ 0 →
@@ -200,9 +203,7 @@ private theorem scaledLaplacian_eq_sum {m : ℕ} (u : Plane → ℝ) (x : Plane)
       ruleExtension m (Pi.single x 1) y * scaledLaplacian (m + 1) u y := by
   set r := ruleExtension m (Pi.single x 1)
   have hform : energyForm m (Pi.single x 1) u = energyForm (m + 1) r u := by
-    have hrule := (energy_succ_eq_iff m r).1 <|
-      (energy_succ_ruleExtension m _).trans (energy_congr (eqOn_ruleExtension m _)).symm
-    rw [energyForm_succ_of_rule_left hrule]
+    rw [energyForm_succ_of_rule_left (ruleExtension_wordMap_midpoint_eq_ruleExtension _)]
     exact (energyForm_congr (eqOn_ruleExtension m _) fun _ _ ↦ rfl).symm
   rw [scaledLaplacian, hform, energyForm_apply, dotProduct, ← sum_coe_sort (vertices (m + 1)),
     mul_sum, mul_sum]
@@ -286,11 +287,10 @@ private theorem abs_sub_ruleExtension_le {m : ℕ} {u : Plane → ℝ} {B : ℝ}
     (h : ∀ y ∈ vertices (m + 1), y ∉ vertices m → |scaledLaplacian (m + 1) u y| ≤ B)
     {x : Plane} (hx : x ∈ vertices (m + 1)) :
     |u x - ruleExtension m u x| ≤ (1 / 5) ^ (m + 1) * B := by
-  have hrule := (energy_succ_eq_iff m (ruleExtension m u)).1 <|
-    (energy_succ_ruleExtension m u).trans (energy_congr (eqOn_ruleExtension m u)).symm
   have hzero (y : Plane) (hy : y ∉ vertices m) :
       energyForm (m + 1) (Pi.single y 1) (ruleExtension m u) = 0 := by
-    rw [energyForm_succ_of_rule hrule, energyForm_single_left_of_notMem hy]
+    rw [energyForm_succ_of_rule (ruleExtension_wordMap_midpoint_eq_ruleExtension u),
+      energyForm_single_left_of_notMem hy]
   rw [abs_le', neg_sub]
   constructor
   · refine le_of_neg_le_scaledLaplacian (e := u - ruleExtension m u) hB
@@ -301,6 +301,26 @@ private theorem abs_sub_ruleExtension_le {m : ℕ} {u : Plane → ℝ} {B : ℝ}
       (fun y hy ↦ sub_eq_zero.2 (eqOn_ruleExtension m u hy)) (fun y hy hym ↦ ?_) hx
     rw [scaledLaplacian, map_sub, hzero y hym, zero_sub, mul_neg]
     exact neg_le_neg (abs_le.1 (h y hy hym)).2
+
+/-- **Bounded level Laplacians give the rule up to errors `5^(-m)`.** If the scaled level Laplacians
+`(3/2) 5^m ∑_(y ∼_m x) (g(y) - g(x))` of all levels `m` are at most `B` in absolute value at the
+vertices outside the corners, then `g` follows the `(2/5, 2/5, 1/5)` rule up to errors
+`(B/5) 5^(-m)`. The hypothesis is written with the Laplacian of `levelNetwork m`, as in
+`isLaplacianOn_def`. -/
+theorem approxFollowsRule_of_abs_laplacian_le {g : Plane → ℝ} {B : ℝ}
+    (h : ∀ m, ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
+      |-(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ g y) x| ≤ B) :
+    ApproxFollowsRule (B / 5) g := by
+  -- There is a vertex outside the corners, so the bound `B` is nonnegative.
+  have hB : 0 ≤ B := (abs_nonneg _).trans <|
+    h 1 ⟨_, wordMap_midpoint_mem_vertices_succ Fin.elim0 0⟩ (wordMap_midpoint_notMem_vertices _ 0)
+  refine approxFollowsRule_iff.2 fun w i ↦ ?_
+  have h₁ := abs_sub_ruleExtension_le (m := w.length) (u := g) hB (fun y hy hym ↦ by
+    rw [scaledLaplacian_apply g ⟨y, hy⟩]
+    exact h _ ⟨y, hy⟩ fun h₀ ↦ hym (monotone_vertices (Nat.zero_le _) h₀))
+    (wordMap_midpoint_mem_vertices_succ w.get i)
+  rw [ruleExtension_wordMap_midpoint, List.ofFn_get] at h₁
+  exact h₁.trans_eq (by ring)
 
 /-! ### The Dirichlet problem for Poisson's equation -/
 
@@ -367,8 +387,7 @@ private theorem exists_tendsto_scaledLaplacian {K : Set Plane} (hK : sierpinskiI
   have hVK (m : ℕ) {x : Plane} (hx : x ∈ vertices m) : x ∈ K :=
     vertexSet_subset_of_isAttractor hK (vertices_subset_vertexSet m hx)
   have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB _ (corner_mem_of_isAttractor hK 0))
-  obtain ⟨A, hA⟩ : ∃ A, ∀ i, |b i| ≤ A :=
-    ⟨∑ i, |b i|, fun i ↦ single_le_sum (f := fun i ↦ |b i|) (fun _ _ ↦ abs_nonneg _) (mem_univ i)⟩
+  obtain ⟨A, hA⟩ := Finite.exists_le fun i ↦ |b i|
   -- By averaging, the scaled Laplacians of `u n` of all levels up to `n` are bounded by `B`.
   have hbound (n : ℕ) {x : Plane} (hx : x ∈ vertices n) : |u n x| ≤ A + B := by
     refine abs_le_of_abs_scaledLaplacian_le hB₀ (fun y hy ↦ ?_) (fun k hk y hy hy₀ ↦ ?_) hx
@@ -406,7 +425,6 @@ theorem exists_isLaplacianOn {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) 
     ∃ f : Plane → ℝ, IsLaplacianOn K f φ ∧ ∀ i, f (corner i) = b i := by
   obtain ⟨B, hB⟩ := hK.isCompact.exists_bound_of_continuousOn hφ
   simp only [Real.norm_eq_abs] at hB
-  have hB₀ : 0 ≤ B := (abs_nonneg _).trans (hB _ (corner_mem_of_isAttractor hK 0))
   have hVK (m : ℕ) {x : Plane} (hx : x ∈ vertices m) : x ∈ K :=
     vertexSet_subset_of_isAttractor hK (vertices_subset_vertexSet m hx)
   obtain ⟨u, g, l, _, hl, hu, hgb, hg⟩ := exists_tendsto_scaledLaplacian hK hB b
@@ -419,15 +437,10 @@ theorem exists_isLaplacianOn {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) 
     refine abs_scaledLaplacian_sub_le hK hn hx hx₀ fun y hy hy₀ hxy ↦ ?_
     rw [hu n y hy hy₀]
     exact h y (hVK n hy) hxy
-  have happrox : ApproxFollowsRule B g := by
-    refine approxFollowsRule_iff.2 fun w i ↦ ?_
-    have h₁ := abs_sub_ruleExtension_le (m := w.length) (u := g) hB₀ (fun y hy hym ↦ by
-      simpa using key hy (fun h₀ ↦ hym (monotone_vertices (Nat.zero_le _) h₀)) (c := 0)
-        fun z hz _ ↦ by simpa using hB z hz) (wordMap_midpoint_mem_vertices_succ w.get i)
-    rw [ruleExtension_wordMap_midpoint, List.ofFn_get] at h₁
-    refine h₁.trans ?_
-    rw [pow_succ]
-    nlinarith [mul_nonneg hB₀ (by positivity : (0 : ℝ) ≤ (1 / 5) ^ w.length)]
+  have happrox : ApproxFollowsRule (B / 5) g :=
+    approxFollowsRule_of_abs_laplacian_le fun m x hx₀ ↦ by
+      rw [← scaledLaplacian_apply]
+      simpa using key x.property hx₀ (c := 0) fun z hz _ ↦ by simpa using hB z hz
   obtain ⟨f, hf, hfg⟩ := happrox.uniformContinuousOn_vertexSet.exists_continuousOn_closure_eqOn
   rw [closure_vertexSet hK] at hf
   refine ⟨f, isLaplacianOn_def.2 ⟨hf, hφ, fun ε hε ↦ ?_⟩, fun i ↦

@@ -10,6 +10,8 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.MetricSpace.Pseudo.Real
 public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
+import TauCeti.Analysis.SierpinskiGasket.Holder
+import TauCeti.Analysis.SierpinskiGasket.Neighbors
 
 /-!
 # Oscillation decay under the `(2/5, 2/5, 1/5)` rule
@@ -33,7 +35,7 @@ follows the rule:
   greatest corner value (`FollowsRule.mapsTo_vertexSet`);
 * oscillation decay: on the vertices of `V_*` in a cell of level `m`, `g` oscillates by at most
   `(3/5)^m` times its oscillation on the corners of the triangle
-  (`FollowsRule.abs_wordMap_sub_wordMap_le`, from the bound on the corners of the cell,
+  (`FollowsRule.abs_wordMap_sub_wordMap_le`; in particular on the corners of the cell,
   `FollowsRule.sup'_sub_inf'_comp_wordMap_comp_corner_le`).
 
 Combined with the separation of cells (`exists_common_corner_of_dist_lt`), two vertices at
@@ -45,8 +47,9 @@ estimate needed to extend such a function continuously from `V_*` to the gasket.
 
 These estimates are proved for the functions that follow the rule only up to errors `C 5^(-m)` in
 the cells of level `m` (`ApproxFollowsRule`), with bounds that exceed those above by multiples of
-`C`; the statements for `FollowsRule` are the case `C = 0`. Functions with a bounded Laplacian
-follow the rule up to such errors.
+`C`; the statements for `FollowsRule` are the case `C = 0`. Functions whose scaled
+level Laplacians are bounded follow the rule up to such errors
+(`approxFollowsRule_of_abs_laplacian_le`, in `TauCeti.Analysis.SierpinskiGasket.PoissonEquation`).
 
 ## References
 
@@ -185,20 +188,64 @@ theorem approxFollowsRule_zero_iff {g : Plane → ℝ} : ApproxFollowsRule 0 g �
 
 namespace ApproxFollowsRule
 
-variable {C : ℝ} {g : Plane → ℝ}
+variable {C C' : ℝ} {f g : Plane → ℝ}
 
 /-- The constant bounding the errors is nonnegative. -/
 theorem nonneg (h : ApproxFollowsRule C g) : 0 ≤ C := by
   simpa using (abs_nonneg _).trans (h [] 0)
 
+/-- The constant bounding the errors can be increased. In particular, a function following the rule
+follows it up to errors `C 5^(-m)` for every `C ≥ 0`. -/
+theorem mono (h : ApproxFollowsRule C g) (hC : C ≤ C') : ApproxFollowsRule C' g :=
+  fun w i ↦ (h w i).trans (by gcongr)
+
+/-- Whether a function follows the rule up to errors `C 5^(-m)` depends only on its values on
+`V_*`. -/
+theorem congr (hg : ApproxFollowsRule C g) (h : Set.EqOn f g vertexSet) :
+    ApproxFollowsRule C f := by
+  intro w i
+  rw [h (wordMap_midpoint_mem_vertexSet w _ _), h (wordMap_corner_mem_vertexSet w _),
+    h (wordMap_corner_mem_vertexSet w _), h (wordMap_corner_mem_vertexSet w _)]
+  exact hg w i
+
+/-- The constants bounding the errors add up for the sum of two functions. -/
+theorem add (hf : ApproxFollowsRule C f) (hg : ApproxFollowsRule C' g) :
+    ApproxFollowsRule (C + C') (f + g) := by
+  intro w i
+  simp only [Pi.add_apply, add_mul]
+  exact (congrArg _ (by ring)).trans_le ((abs_add_le _ _).trans (add_le_add (hf w i) (hg w i)))
+
+/-- A scalar multiple `c • g` follows the rule up to `|c|` times the errors of `g`. -/
+theorem const_smul (hg : ApproxFollowsRule C g) (c : ℝ) :
+    ApproxFollowsRule (|c| * C) (c • g) := by
+  intro w i
+  rw [mul_assoc]
+  refine Eq.trans_le ?_ (mul_le_mul_of_nonneg_left (hg w i) (abs_nonneg c))
+  rw [← abs_mul]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  ring_nf
+
+/-- The negation of a function follows the rule up to the same errors. -/
+theorem neg (hg : ApproxFollowsRule C g) : ApproxFollowsRule C (-g) := by
+  simpa using hg.const_smul (-1)
+
+/-- The constants bounding the errors add up for the difference of two functions. -/
+theorem sub (hf : ApproxFollowsRule C f) (hg : ApproxFollowsRule C' g) :
+    ApproxFollowsRule (C + C') (f - g) := by
+  simpa only [sub_eq_add_neg] using hf.add hg.neg
+
+/-- On the cell of a word `u` the constant bounding the errors improves by the factor
+`(1/5)^|u|`. -/
+theorem comp_wordMap (h : ApproxFollowsRule C g) (u : List (Fin 3)) :
+    ApproxFollowsRule (C * (1 / 5) ^ u.length) (g ∘ sierpinskiIFS.wordMap u) := by
+  intro w i
+  simpa only [Function.comp_apply, IFS.wordMap_append, List.length_append, pow_add, mul_assoc]
+    using h (u ++ w) i
+
 /-- On a cell of level `1` the constant bounding the errors improves by the factor `1/5`. -/
 theorem comp_cellMap (h : ApproxFollowsRule C g) (i : Fin 3) :
     ApproxFollowsRule (C / 5) (g ∘ cellMap i) := by
-  intro w j
-  have := h (i :: w) j
-  simp only [IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply, List.length_cons,
-    pow_succ] at this ⊢
-  exact this.trans_eq (by ring)
+  simpa [IFS.wordMap_cons, IFS.wordMap_nil, div_eq_mul_inv] using h.comp_wordMap [i]
 
 /-- **The corner values on a cell of level `1`.** If `g` follows the rule up to errors `C 5^(-m)`,
 its values at the corners of the cell `Fᵢ` differ by at most `C` from the rule matrix `Aᵢ` applied
@@ -245,12 +292,12 @@ private theorem wordMap_corner_mem_Icc (h : ApproxFollowsRule C g) (w : List (Fi
     have h₂ : univ.inf' univ_nonempty (g ∘ corner) - C ≤
         univ.inf' univ_nonempty ((g ∘ cellMap i) ∘ corner) :=
       le_inf' _ _ fun l _ ↦ by
-        change _ ≤ g (cellMap i (corner l))
+        rw [Function.comp_apply, Function.comp_apply]
         linarith [(hcell l).1, (hrule l).1]
     have h₃ : univ.sup' univ_nonempty ((g ∘ cellMap i) ∘ corner) ≤
         univ.sup' univ_nonempty (g ∘ corner) + C :=
       sup'_le _ _ fun l _ ↦ by
-        change g (cellMap i (corner l)) ≤ _
+        rw [Function.comp_apply, Function.comp_apply]
         linarith [(hcell l).2, (hrule l).2]
     rw [Function.comp_apply] at h₁
     rw [IFS.wordMap_cons, sierpinskiIFS_apply, Function.comp_apply]
@@ -279,13 +326,13 @@ private theorem sup'_sub_inf'_comp_cellMap_le (h : ApproxFollowsRule C g) (i : F
       univ.sup' univ_nonempty (ruleMatrix i *ᵥ (g ∘ corner)) + C :=
     sup'_le _ _ fun l _ ↦ by
       have := le_sup' (ruleMatrix i *ᵥ (g ∘ corner)) (mem_univ l)
-      change g (cellMap i (corner l)) ≤ _
+      rw [Function.comp_apply, Function.comp_apply]
       linarith [(hcell l).2]
   have hi : univ.inf' univ_nonempty (ruleMatrix i *ᵥ (g ∘ corner)) - C ≤
       univ.inf' univ_nonempty ((g ∘ cellMap i) ∘ corner) :=
     le_inf' _ _ fun l _ ↦ by
       have := inf'_le (ruleMatrix i *ᵥ (g ∘ corner)) (mem_univ l)
-      change _ ≤ g (cellMap i (corner l))
+      rw [Function.comp_apply, Function.comp_apply]
       linarith [(hcell l).1]
   linarith [sup'_sub_inf'_ruleMatrix_mulVec_le i (g ∘ corner)]
 
@@ -320,23 +367,15 @@ theorem abs_sub_le_of_dist_lt (h : ApproxFollowsRule C g) {x y : Plane} (hx : x 
     (hy : y ∈ vertexSet) {m : ℕ} (hxy : dist x y < Real.sqrt 3 / 2 * (1 / 2) ^ m) :
     |g x - g y| ≤ 2 * (3 / 5) ^ m * (univ.sup' univ_nonempty (g ∘ corner) -
       univ.inf' univ_nonempty (g ∘ corner) + 5 * C) := by
-  have hT {z : Plane} (hz : z ∈ vertexSet) : z ∈ convexHull ℝ (Set.range corner) := by
-    obtain ⟨n, hn⟩ := mem_vertexSet.1 hz
-    obtain ⟨w, j, rfl⟩ := mem_vertices.1 hn
-    exact mapsTo_wordMap_convexHull _ (subset_convexHull ℝ _ (Set.mem_range_self j))
-  -- Both points lie in cells of level `m`, and these two cells share a corner.
-  obtain ⟨u, hu, x', hx', rfl⟩ := exists_mem_wordMap_image_vertexSet hx m
-  obtain ⟨v, hv, y', hy', rfl⟩ := exists_mem_wordMap_image_vertexSet hy m
-  obtain ⟨a, b, hab⟩ := exists_common_corner_of_dist_lt (hu.trans hv.symm)
-    (Set.mem_image_of_mem _ (hT hx')) (Set.mem_image_of_mem _ (hT hy')) (hu ▸ hxy)
-  -- In each cell, compare the vertex with the shared corner.
-  have hc (c : Fin 3) : corner c ∈ vertexSet :=
-    vertices_subset_vertexSet 0 (mem_vertices_zero.2 ⟨c, rfl⟩)
-  have h₁ := abs_le.1 (hu ▸ h.abs_wordMap_sub_wordMap_le u hx' (hc a))
-  have h₂ := abs_le.1 (hv ▸ h.abs_wordMap_sub_wordMap_le v hy' (hc b))
-  rw [hab] at h₁
-  rw [abs_le]
-  constructor <;> linarith [h₁.1, h₁.2, h₂.1, h₂.2]
+  have hT : vertexSet ⊆ convexHull ℝ (Set.range corner) := fun z hz ↦
+    let ⟨_, hn⟩ := mem_vertexSet.1 hz
+    mem_convexHull_of_mem_vertices hn
+  rw [mul_assoc]
+  refine le_two_mul_of_dist_lt (d := fun x y ↦ |g x - g y|) hT subset_rfl
+    (fun z hz ↦ exists_mem_wordMap_image_vertexSet hz m)
+    (fun _ _ _ _ _ _ ↦ abs_sub_le _ _ _) ?_ hx hy hxy
+  rintro w rfl _ - ⟨x', hx', rfl⟩ _ - ⟨y', hy', rfl⟩
+  exact h.abs_wordMap_sub_wordMap_le w hx' hy'
 
 /-- **Uniform continuity on the vertices.** A function following the rule up to errors
 `C 5^(-m)` is uniformly continuous on `V_*`. -/
