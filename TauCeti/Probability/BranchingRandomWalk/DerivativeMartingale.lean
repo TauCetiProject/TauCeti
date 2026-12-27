@@ -240,17 +240,6 @@ theorem lintegral_lintegral_eNorm_derivativeWeight_lt_top {t : ℝ}
         lintegral_lintegral_weight_mul_population t n (by fun_prop)
     _ < ∞ := hS.2
 
-/-- By Campbell's formula, a function whose absolute value has finite expected integral against
-the population of generation `n` is integrable against the intensity of that population. -/
-private theorem integrable_intensity_population {μ : Measure Environment} {n : ℕ} {f : ℝ → ℝ}
-    (hf : AEStronglyMeasurable f (Measure.intensity μ (population n)))
-    (hfin : ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂population n ω ∂μ ≠ ∞) :
-    Integrable f (Measure.intensity μ (population n)) :=
-  ⟨hf, by
-    rw [hasFiniteIntegral_def,
-      Measure.lintegral_intensity (measurable_population n).aemeasurable hf.eNorm]
-    exact hfin.lt_top⟩
-
 /-- **Absolute summability of the derivative martingale.** If the tilted step law has a first
 moment, then almost surely, for every `n`, the derivative weight is integrable against the
 population of generation `n`: the sum defining `Dₙ` converges absolutely. -/
@@ -258,8 +247,9 @@ theorem ae_integrable_derivativeWeight {t : ℝ} (hm : Integrable (fun y ↦ y) 
     ∀ᵐ ω ∂fieldLaw L, ∀ n, Integrable (derivativeWeight L t n) (population n ω) := by
   rw [ae_all_iff]
   intro n
-  have hi := integrable_intensity_population (measurable_derivativeWeight t n).aestronglyMeasurable
-    (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne
+  have hi := (Measure.integrable_intensity_iff (measurable_population n).aemeasurable
+    (measurable_derivativeWeight t n).aestronglyMeasurable).2
+      (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne
   rw [Measure.intensity_def] at hi
   exact ((Measure.integrable_bind_iff (measurable_population n).aemeasurable hi.1).1 hi).1
 
@@ -268,8 +258,9 @@ theorem integrable_derivativeMartingale {t : ℝ} (hm : Integrable (fun y ↦ y)
     (n : ℕ) : Integrable (derivativeMartingale L t n) (fieldLaw L) := by
   rw [show derivativeMartingale L t n = _ from funext (derivativeMartingale_def L t n)]
   exact Measure.integrable_integral_intensity (measurable_population n).aemeasurable
-    (integrable_intensity_population (measurable_derivativeWeight t n).aestronglyMeasurable
-      (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne)
+    ((Measure.integrable_intensity_iff (measurable_population n).aemeasurable
+      (measurable_derivativeWeight t n).aestronglyMeasurable).2
+        (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm n).ne)
 
 /-! ### The martingale property -/
 
@@ -334,21 +325,6 @@ private theorem lintegral_ofReal_derivativeWeight_succ_add {t : ℝ} (ht : Admis
   · rw [ENNReal.ofReal_of_nonpos hr, ENNReal.toReal_ofReal (neg_nonneg.2 hr), ENNReal.toReal_zero]
     linarith
 
-/-- An integral against the population whose absolute value has finite expectation splits into
-its positive and negative parts. -/
-private theorem integral_integral_population_eq {μ : Measure Environment} {n : ℕ} {f : ℝ → ℝ}
-    (hf : AEStronglyMeasurable f (Measure.intensity μ (population n)))
-    (hfin : ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂population n ω ∂μ ≠ ∞) :
-    ∫ ω, ∫ x, f x ∂population n ω ∂μ =
-      (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (f x) ∂population n ω ∂μ).toReal -
-        (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (-f x) ∂population n ω ∂μ).toReal := by
-  have hN := (measurable_population n).aemeasurable (μ := μ)
-  have hi := integrable_intensity_population hf hfin
-  rw [← Measure.integral_intensity hN hi, integral_eq_lintegral_pos_part_sub_lintegral_neg_part hi,
-    Measure.lintegral_intensity hN hf.aemeasurable.ennreal_ofReal,
-    Measure.lintegral_intensity (f := fun x ↦ ENNReal.ofReal (-f x)) hN
-      hf.aemeasurable.neg.ennreal_ofReal]
-
 /-- **The martingale identity.** If the tilted step law has a first moment, then on every event of
 the families below generation `n`, the derivative martingale at generation `n + 1` has the same
 integral as at generation `n`. -/
@@ -374,6 +350,10 @@ theorem setIntegral_derivativeMartingale_succ {t : ℝ}
       ∫⁻ ω in A, ∫⁻ x, ‖derivativeWeight L t k x‖ₑ ∂population k ω ∂fieldLaw L ≠ ∞ :=
     ne_top_of_le_ne_top (lintegral_lintegral_eNorm_derivativeWeight_lt_top hm k).ne
       (setLIntegral_le_lintegral _ _)
+  have hi (k : ℕ) : Integrable (derivativeWeight L t k)
+      (Measure.intensity ((fieldLaw L).restrict A) (population k)) :=
+    (Measure.integrable_intensity_iff (measurable_population k).aemeasurable
+      (measurable_derivativeWeight t k).aestronglyMeasurable).2 (hfin k)
   have hP (k : ℕ) : P k ≠ ∞ := ne_top_of_le_ne_top (hfin k)
     (lintegral_mono fun ω ↦ lintegral_mono fun x ↦ Real.ofReal_le_eNorm _)
   have hN (k : ℕ) : N k ≠ ∞ := ne_top_of_le_ne_top (hfin k)
@@ -392,10 +372,10 @@ theorem setIntegral_derivativeMartingale_succ {t : ℝ}
     rw [← lintegral_add_left (by fun_prop), ← lintegral_add_left (by fun_prop)]
     simp_rw [lintegral_ofReal_derivativeWeight_succ_add ht hm]
   simp_rw [derivativeMartingale_def]
-  rw [integral_integral_population_eq (measurable_derivativeWeight t _).aestronglyMeasurable
-      (hfin _),
-    integral_integral_population_eq (measurable_derivativeWeight t _).aestronglyMeasurable
-      (hfin _)]
+  rw [Measure.integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (measurable_population _).aemeasurable (hi _),
+    Measure.integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part
+      (measurable_population _).aemeasurable (hi _)]
   have h := congrArg ENNReal.toReal key
   rw [ENNReal.toReal_add (hP _) (hN _), ENNReal.toReal_add (hN _) (hP _)] at h
   simp only [P, N] at h

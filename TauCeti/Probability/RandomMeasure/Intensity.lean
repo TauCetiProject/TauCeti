@@ -24,7 +24,11 @@ A random measure on `X` is a map `N : Ω → Measure X` on a measure space `(Ω,
 
 * `MeasureTheory.Measure.lintegral_intensity`: Campbell's formula
   `∫ f d(intensity) = 𝔼 ∫ f dN`.
+* `MeasureTheory.Measure.integrable_intensity_iff`: `f` is integrable against the intensity if and
+  only if `𝔼 ∫ ‖f‖ dN` is finite.
 * `MeasureTheory.Measure.integral_intensity`: Campbell's formula for Bochner integrals.
+* `MeasureTheory.Measure.integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part`: for real
+  `f`, `𝔼 ∫ f dN` is the difference of `𝔼 ∫ f⁺ dN` and `𝔼 ∫ f⁻ dN`.
 * `MeasureTheory.Measure.integrable_integral_intensity`: `ω ↦ ∫ f d(N ω)` is integrable for `f`
   integrable against the intensity.
 * `MeasureTheory.Measure.exists_partition_intensity_ne_top`: for σ-finite intensity, a countable
@@ -69,6 +73,14 @@ theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
     ∫⁻ x, f x ∂intensity P N = ∫⁻ ω, ∫⁻ x, f x ∂N ω ∂P :=
   lintegral_bind hN hf
 
+/-- A function is integrable against the intensity of a random measure `N` if and only if the
+expected integral `𝔼 ∫ ‖f‖ dN` of its norm is finite. -/
+theorem integrable_intensity_iff {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (hN : AEMeasurable N P) {f : X → ε} (hf : AEStronglyMeasurable f (intensity P N)) :
+    Integrable f (intensity P N) ↔ ∫⁻ ω, ∫⁻ x, ‖f x‖ₑ ∂N ω ∂P ≠ ∞ := by
+  rw [← lintegral_intensity hN hf.eNorm, ← lt_top_iff_ne_top, ← hasFiniteIntegral_def]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨hf, h⟩⟩
+
 section Integral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -85,6 +97,19 @@ theorem integral_intensity (hN : AEMeasurable N P) {f : X → E}
 theorem integrable_integral_intensity (hN : AEMeasurable N P) {f : X → E}
     (hf : Integrable f (intensity P N)) : Integrable (fun ω ↦ ∫ x, f x ∂N ω) P :=
   integrable_integral_bind hN hf
+
+/-- For a real function `f` integrable against the intensity of a random measure `N`, the expected
+integral `𝔼 ∫ f dN` is the difference of the expected integrals of the positive and negative parts
+of `f`. -/
+theorem integral_integral_eq_lintegral_pos_part_sub_lintegral_neg_part (hN : AEMeasurable N P)
+    {f : X → ℝ} (hf : Integrable f (intensity P N)) :
+    ∫ ω, ∫ x, f x ∂N ω ∂P =
+      (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (f x) ∂N ω ∂P).toReal -
+        (∫⁻ ω, ∫⁻ x, ENNReal.ofReal (-f x) ∂N ω ∂P).toReal := by
+  rw [← integral_intensity hN hf, integral_eq_lintegral_pos_part_sub_lintegral_neg_part hf,
+    lintegral_intensity hN hf.aemeasurable.ennreal_ofReal,
+    lintegral_intensity (f := fun x ↦ ENNReal.ofReal (-f x)) hN
+      hf.aemeasurable.neg.ennreal_ofReal]
 
 end Integral
 
