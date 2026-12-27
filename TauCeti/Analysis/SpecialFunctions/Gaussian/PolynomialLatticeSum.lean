@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Star.Real
 import TauCeti.Algebra.Module.ZLattice.Determinant
 import TauCeti.Analysis.Distribution.SchwartzSpace.PolynomialGaussian
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 
 /-!
 # Lattice sums of polynomial Gaussians
@@ -39,6 +40,8 @@ therefore also stated in the variable `ε`.
   `ε → 0⁺` for the mesh `m √ε` and the weight `exp (-vᵀHv / (2m))`, with a window that contains the
   cube `|v i| ≤ ε ^ (-a)`.
 * `Matrix.PosDef.isBigO_tsum_eval_mul_cexp_sub_integral`: the same for the full sum.
+* `Matrix.PosDef.isBigO_tsum_nat_indicator_eval_mul_cexp_sub_integral`: the same for the sum over
+  `n ∈ ℕ^ι` at the points `√ε (b i + m n i - s i / ε)`, for fixed `b` and `s` with `s i > 0`.
 
 Polynomial Gaussians are Schwartz functions by
 `Matrix.PosDef.exists_schwartzMap_eq_eval_mul_cexp`, in
@@ -195,5 +198,75 @@ theorem isBigO_tsum_eval_mul_cexp_sub_integral {H : Matrix ι ι ℝ} (hH : H.Po
   simpa only [indicator_univ] using
     hH.isBigO_tsum_indicator_eval_mul_cexp_sub_integral P hm one_pos (W := fun _ ↦ univ)
       (.of_forall fun _ ↦ subset_univ _) K
+
+/-- For small `ε`, a cube of radius `ε ^ (-a')` lies in `W ε` and in the translated orthant
+`v i > √ε c i - s i / √ε`. -/
+private theorem eventually_closedBall_subset_inter {s : ι → ℝ} (hs : ∀ i, 0 < s i) (c : ι → ℝ)
+    {a : ℝ} {W : ℝ → Set (ι → ℝ)} (hW : ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-a)) ⊆ W ε) :
+    ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-min a (1 / 4))) ⊆
+      W ε ∩ {v | ∀ i, ε * c i - s i < √ε * v i} := by
+  have hquarter : ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ i, ε ^ (1 / 4 : ℝ) + ε * c i < s i := by
+    refine eventually_all.2 fun i ↦ Tendsto.eventually_lt_const (hs i) ?_
+    simpa using (TauCeti.tendsto_rpow_nhdsGT_zero (by norm_num : (0 : ℝ) < 1 / 4)).add
+      ((tendsto_id.mono_left nhdsWithin_le_nhds).mul_const (c i))
+  filter_upwards [hW, hquarter, Ioo_mem_nhdsGT one_pos] with ε hε hεs hε₁ v hv
+  refine ⟨hε (closedBall_subset_closedBall (Real.rpow_le_rpow_of_exponent_ge hε₁.1 hε₁.2.le
+    (neg_le_neg (min_le_left _ _))) hv), fun i ↦ ?_⟩
+  have h₁ : |v i| ≤ ε ^ (-(1 / 4) : ℝ) :=
+    ((norm_le_pi_norm v i).trans (mem_closedBall_zero_iff.1 hv)).trans
+      (Real.rpow_le_rpow_of_exponent_ge hε₁.1 hε₁.2.le (neg_le_neg (min_le_right _ _)))
+  have h₂ : √ε * ε ^ (-(1 / 4) : ℝ) = ε ^ (1 / 4 : ℝ) := by
+    rw [Real.sqrt_eq_rpow, ← Real.rpow_add hε₁.1]
+    norm_num
+  have h₃ := mul_le_mul_of_nonneg_left (abs_le.1 h₁).1 (Real.sqrt_nonneg ε)
+  linarith [hεs i]
+
+/-- **Lattice sums of a polynomial Gaussian over `ℕ^ι`.** Let `m, a > 0` and `s i > 0`, let `b` be
+any real vector, and let `W ε` contain the cube `|v i| ≤ ε ^ (-a)` for small `ε > 0`. Then
+`(m √ε) ^ N` times the sum of `P(v) exp (-vᵀHv / (2m))` over the points
+`v = √ε (b + m n - s / ε)` in `W ε`, `n ∈ ℕ^ι`, equals the integral over `ℝ^ι` up to `O(ε ^ K)` as
+`ε → 0⁺`, for every `K`. The restriction to `ℕ^ι` does not matter, as the points with a negative
+coordinate `n i` satisfy `v i ≤ √ε (b i - m) - s i / √ε`. For integers `m` and `b i` this is a sum
+over a congruence class modulo `m`. -/
+theorem isBigO_tsum_nat_indicator_eval_mul_cexp_sub_integral {H : Matrix ι ι ℝ} (hH : H.PosDef)
+    (P : MvPolynomial ι ℂ) {m a : ℝ} (hm : 0 < m) (ha : 0 < a) (b : ι → ℝ) {s : ι → ℝ}
+    (hs : ∀ i, 0 < s i) {W : ℝ → Set (ι → ℝ)}
+    (hW : ∀ᶠ ε in 𝓝[>] 0, closedBall 0 (ε ^ (-a)) ⊆ W ε) (K : ℕ) :
+    (fun ε : ℝ ↦
+      (((m * √ε) ^ Fintype.card ι : ℝ) : ℂ) * ∑' n : ι → ℕ, (W ε).indicator
+          (fun v ↦ eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / (2 * m)))
+          (fun i ↦ √ε * (b i + m * n i - s i / ε)) -
+        ∫ v : ι → ℝ, eval (fun i ↦ (v i : ℂ)) P * cexp (-((v ⬝ᵥ (H *ᵥ v) : ℝ) : ℂ) / (2 * m)))
+      =O[𝓝[>] 0] fun ε ↦ ε ^ K := by
+  -- Apply the estimate over `ℤ^ι` to the points of `W ε` with coordinates `n i > -1`.
+  refine ((hH.isBigO_tsum_indicator_eval_mul_cexp_sub_integral P hm (by positivity)
+    (eventually_closedBall_subset_inter hs (fun i ↦ b i - m) hW) K).comp_tendsto
+      (tendsto_id.prodMk (tendsto_top (f := fun ε i ↦ √ε * (b i - s i / ε))))).congr' ?_ .rfl
+  filter_upwards [self_mem_nhdsWithin] with ε hε
+  replace hε : 0 < ε := hε
+  have hinj : Function.Injective fun (n : ι → ℕ) i ↦ (n i : ℤ) := fun n n' h ↦
+    funext fun i ↦ Int.ofNat_injective (congrFun h i)
+  have hpt (n : ι → ℤ) : (fun i ↦ √ε * (b i - s i / ε) + m * √ε * n i) =
+      fun i ↦ √ε * (b i + m * n i - s i / ε) := funext fun i ↦ by ring
+  have hmem (n : ι → ℤ) : (fun i ↦ √ε * (b i + m * n i - s i / ε)) ∈
+      {v : ι → ℝ | ∀ i, ε * (b i - m) - s i < √ε * v i} ↔ ∀ i, 0 ≤ n i := by
+    refine forall_congr' fun i ↦ ?_
+    have h : √ε * (√ε * (b i + m * n i - s i / ε)) - (ε * (b i - m) - s i) =
+        ε * m * ((n i + 1 : ℤ) : ℝ) := by
+      rw [← mul_assoc, Real.mul_self_sqrt hε.le]
+      push_cast
+      field_simp
+      ring
+    rw [← sub_pos, h, mul_pos_iff_of_pos_left (by positivity), Int.cast_pos, Int.lt_add_one_iff]
+  simp only [Function.comp_apply, id_eq, hpt]
+  congr 2
+  rw [← hinj.tsum_eq fun n hn ↦ ?_]
+  · classical
+    refine tsum_congr fun n ↦ ?_
+    have h := (hmem fun i ↦ (n i : ℤ)).2 fun i ↦ Int.natCast_nonneg _
+    simp only [Int.cast_natCast] at h
+    simp only [Int.cast_natCast, indicator_apply, mem_inter_iff, h, and_true]
+  · have h := (hmem n).1 (mem_of_indicator_ne_zero (Function.mem_support.1 hn)).2
+    exact ⟨fun i ↦ (n i).toNat, funext fun i ↦ Int.toNat_of_nonneg (h i)⟩
 
 end Matrix.PosDef

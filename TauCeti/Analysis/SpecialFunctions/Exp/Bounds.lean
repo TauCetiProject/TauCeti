@@ -64,6 +64,7 @@ is bounded on `x ≥ 0`; for every real `σ` it is bounded on every half-line `x
   half-scale form `TauCeti.min_one_div_four_le_one_sub_exp_neg_half`.
 * `Real.exp_neg_add_sub_one_nonneg`: `0 ≤ exp (-x) + x - 1` for every real `x`.
 * `Real.one_sub_exp_neg_div_two_nonneg`: `0 ≤ 1 - exp (-t) / 2` for `0 ≤ t`.
+* `Real.one_sub_exp_neg_ne_zero`: `1 - exp (-t) ≠ 0` for `t ≠ 0`.
 * `Real.one_sub_exp_neg_pos`: `0 < 1 - exp (-a)` for `0 < a`, and
   `Real.one_sub_mul_one_sub_exp_neg_pos`: `0 < 1 - p (1 - exp (-a))` for `0 ≤ a` and `p ≤ 1`.
 * `TauCeti.exp_neg_le_rpow_iff`: `exp (-t) ≤ y ^ ε ↔ exp (-(t / ε)) ≤ y` for `0 ≤ y`, `0 < ε`.
@@ -336,6 +337,10 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
+/-- For `t ≠ 0`, `1 - exp (-t)` is not zero. -/
+theorem _root_.Real.one_sub_exp_neg_ne_zero {t : ℝ} (ht : t ≠ 0) : 1 - exp (-t) ≠ 0 :=
+  sub_ne_zero.2 fun h ↦ ht (by simpa using h.symm)
+
 /-- For every real `t`, `1 / t - 1 ≤ exp (-t) / (1 - exp (-t))`. This bounds the real-axis term
 in the minor-arc estimates for partition generating functions. -/
 theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
@@ -344,8 +349,7 @@ theorem one_div_sub_one_le_exp_neg_div_one_sub_exp_neg (t : ℝ) :
   rcases eq_or_ne t 0 with rfl | ht
   · simp
   have hle : 1 - exp (-t) ≤ t := by linarith [one_sub_le_exp_neg t]
-  have hne : 1 - exp (-t) ≠ 0 :=
-    sub_ne_zero.2 fun h ↦ ht (by simpa using (exp_eq_one_iff _).1 h.symm)
+  have hne : 1 - exp (-t) ≠ 0 := Real.one_sub_exp_neg_ne_zero ht
   rw [show exp (-t) / (1 - exp (-t)) = 1 / (1 - exp (-t)) - 1 by field_simp; ring]
   gcongr ?_ - 1
   rcases ht.lt_or_gt with ht | ht
