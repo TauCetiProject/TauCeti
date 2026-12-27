@@ -36,6 +36,8 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 * `TauCeti.pfisterForm_finProdFinTwoEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
   slot of the diagonal weights, and their compatibility with ring homomorphisms.
 * `TauCeti.pfisterForm_neg_one`: the weights of `<<-1, …, -1>>` are all `1`.
+* `TauCeti.exists_ne_pfisterForm_eq_neg_mul`: for every slot `i`, two distinct weights differ by
+  the factor `-aᵢ`.
 * `TauCeti.represents_presentedForm_pfisterForm_one`: Pfister forms represent `1`.
 * `Units.pi_pfisterForm_cons_smul_equivalent_prod`: over any field, splitting off the first slot of
   the tensor product of a bilinear Pfister form with a quadratic form.
@@ -147,6 +149,23 @@ theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin
     rw [map_mul, ← ih (Fin.tail a) k]
     -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
     exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)
+
+/-- For every slot `i`, two distinct diagonal weights differ by the factor `-aᵢ`: the weights
+indexed by a set of slots not containing `i` and by the same set with `i` added. -/
+theorem exists_ne_pfisterForm_eq_neg_mul {n : ℕ} (a : Fin n → Kˣ) (i : Fin n) :
+    ∃ k k', k ≠ k' ∧ pfisterForm a k' = -a i * pfisterForm a k := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero =>
+      refine ⟨finProdFinTwoEquiv n (0, 0), finProdFinTwoEquiv n (0, 1), by simp, ?_⟩
+      simp [mul_comm]
+    | succ i =>
+      obtain ⟨k, k', hne, hk⟩ := ih (Fin.tail a) i
+      refine ⟨finProdFinTwoEquiv n (k, 0), finProdFinTwoEquiv n (k', 0), by simpa using hne, ?_⟩
+      rw [pfisterForm_finProdFinTwoEquiv, pfisterForm_finProdFinTwoEquiv, hk, Fin.tail_def]
+      simp
 
 /-- Splitting off the first slot identifies the diagonal Pfister presentation with the tensor
 product of the remaining presentation and the corresponding one-fold presentation. -/

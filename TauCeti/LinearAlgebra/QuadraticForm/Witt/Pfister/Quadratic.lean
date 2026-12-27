@@ -49,6 +49,8 @@ Pfister form of positive fold arises this way.
   `1 - 4 a₀ ≠ 0`.
 * `TauCeti.extendScalars_quadraticPfister`: its coordinate scalar extension is the quadratic
   Pfister form of the mapped slots.
+* `TauCeti.not_anisotropic_quadraticPfister_of_isSquare`: a quadratic Pfister form with a square
+  slot is isotropic.
 * `TauCeti.quadraticPfister_equivalent_presentedForm`,
   `TauCeti.presentedForm_pfisterForm_snoc_equivalent_quadraticPfister`: with `2` invertible, the
   nonsingular quadratic Pfister forms are exactly the diagonal Pfister forms of positive fold.
@@ -159,6 +161,21 @@ theorem extendScalars_quadraticPfister (L : Type*) [Field L] [Algebra K L] (a : 
         (algebraMap K L a₀) := by
   refine ((QuadraticForm.eq_extendScalars_iff L).mpr fun v ↦ ?_).symm
   simp [map_sum]
+
+/-- A quadratic Pfister form with a square slot `aᵢ = c²` is isotropic, because its outer factor
+`⟨1, -c²⟩_b` is metabolic. This holds for every `a₀`, so also for singular forms. -/
+theorem not_anisotropic_quadraticPfister_of_isSquare (a : Fin m → Kˣ) (a₀ : K) {i : Fin m}
+    (hi : IsSquare (a i : K)) : ¬(quadraticPfister a a₀).Anisotropic := by
+  classical
+  obtain ⟨c, hc⟩ := hi
+  obtain ⟨k, k', hne, hw⟩ := exists_ne_pfisterForm_eq_neg_mul a i
+  -- the vector `c` at `(k, 0)` and `1` at `(k', 0)` has value `w k c² - aᵢ w k = 0`
+  refine (not_anisotropic_iff_exists _).mpr
+    ⟨Pi.single (k, 0) c + Pi.single (k', 0) 1, Function.ne_iff.mpr ⟨(k', 0), ?_⟩, ?_⟩
+  · simp [hne.symm]
+  · rw [quadraticPfister_apply, Fintype.sum_eq_add k k' hne fun l hl ↦ by simp [hl.1, hl.2]]
+    simp [hne, hne.symm, hw, hc]
+    ring
 
 /-- With `2` invertible, the quadratic Pfister form `⟨⟨a₁, …, aₘ⟩⟩_b ⊗ [1, a₀]` with
 `1 - 4 a₀ = b` a unit is isometric to the diagonal Pfister form `⟨⟨a₁, …, aₘ, b⟩⟩`. -/
