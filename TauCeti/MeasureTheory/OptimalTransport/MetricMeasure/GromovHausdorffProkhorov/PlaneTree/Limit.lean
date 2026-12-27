@@ -63,12 +63,10 @@ private theorem tendstoInProbability_dist_scaledTreeClass_codedTreeClass {ι α 
     (T : ∀ i, Ω i → PlaneTree α) {a : ι → ℝ} (ha : ∀ᶠ i in l, 0 ≤ a i) (ha0 : Tendsto a l (𝓝 0)) :
     TendstoInProbability μ (fun i ω ↦ dist (TauCeti.scaledTreeClass (T i ω) (a i))
       (codedTreeClass (a i • (T i ω).contourFunction))) l 0 := by
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ tendsto_const_nhds.congr' ?_
-  filter_upwards [ha, ha0.eventually_lt_const (half_pos hε)] with i hi hiε
-  have hlt (ω : Ω i) : ¬ ε ≤ dist (TauCeti.scaledTreeClass (T i ω) (a i))
-      (codedTreeClass (a i • (T i ω).contourFunction)) :=
-    not_le.2 ((dist_scaledTreeClass_codedTreeClass_le (T i ω) hi).trans_lt (by linarith))
-  simp [hlt]
+  refine tendstoInProbability_of_ae_dist_le (r := fun i ↦ 2 * a i)
+    (by simpa using ha0.const_mul 2) (ha.mono fun i hi ↦ .of_forall fun ω ↦ ?_)
+  rw [Real.dist_0_eq_abs, abs_dist]
+  exact dist_scaledTreeClass_codedTreeClass_le (T i ω) hi
 
 /-- **Scaling limits of random plane trees from those of their contours.** Let `T i` be random plane
 trees and `a i` edge lengths, eventually nonnegative, that tend to `0` along a filter. If the
