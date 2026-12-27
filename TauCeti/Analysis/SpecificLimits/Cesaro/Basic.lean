@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Basic
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Cesàro means
@@ -16,7 +16,9 @@ import Mathlib.Analysis.Real.Sqrt
 For a convergent sequence `a : ℕ → E` in a real normed space, the discrete Cesàro theorem
 (`Filter.Tendsto.cesaro_smul`) extends immediately to the real-cutoff average
 `x⁻¹ • ∑ n ∈ Finset.Icc 1 ⌊x⌋₊, a n` (`TauCeti.tendsto_inv_smul_sum_Icc_floor`) by asymptotic
-equivalence `⌊x⌋₊ ~ x`.
+equivalence `⌊x⌋₊ ~ x`. For a sequence with convergent Cesàro means, the partial sums up to `⌊n t⌋`
+normalized by `n` converge to `t` times the limit
+(`Filter.Tendsto.inv_smul_sum_range_floor_mul`).
 
 Conversely, if the Cesàro means `n⁻¹ • ∑_{i < n} u i` of a sequence converge, the terms grow
 sublinearly: `n⁻¹ • u n → 0` (`TauCeti.tendsto_inv_smul_of_cesaro`), since `u n` is the difference
@@ -37,11 +39,14 @@ subsequence along the multiples of `k ≥ 1`.
 ## Main results
 
 * `TauCeti.tendsto_inv_smul_sum_Icc_floor`: real-cutoff Cesàro mean for convergent sequences.
+* `Filter.Tendsto.inv_smul_sum_range_floor_mul`: partial sums up to `⌊n t⌋`, normalized by `n`;
+  `Filter.Tendsto.sum_range_floor_mul_inv_sqrt_mul_sq` is the case of the squares of `x j / √n`.
 * `TauCeti.tendsto_inv_smul_of_cesaro`: the terms of a Cesàro convergent sequence are `o(n)`.
 * `TauCeti.tendsto_inv_smul_sum_range_sub_smul`: averages weighted by the increments of a monotone
   scale tending to infinity converge to the limit.
 * `TauCeti.tendsto_cesaro_abs_iff_tendsto_cesaro_sq`: a bounded sequence tends to `0` in Cesàro
-  mean in absolute value exactly when its square does.
+  mean in absolute value exactly when its square does; the forward direction holds for bounded
+  triangular arrays (`TauCeti.tendsto_cesaro_sq_of_tendsto_cesaro_abs`).
 * `TauCeti.tendsto_cesaro_mul_of_tendsto_cesaro_abs_sub`: the Cesàro limit of a product `a b` when
   `a` is Cesàro close to a constant and `b` is bounded.
 * `TauCeti.tendsto_cesaro_comp_mul`: if a nonnegative sequence tends to `0` in Cesàro mean, so does
@@ -51,6 +56,7 @@ subsequence along the multiples of `k ≥ 1`.
 public section
 
 open Asymptotics Filter Finset Topology
+open scoped NNReal
 
 namespace TauCeti
 
@@ -68,6 +74,37 @@ theorem tendsto_inv_smul_sum_Icc_floor {E : Type*} [NormedAddCommGroup E] [Norme
       add_comm 1] using hces'
   exact ((Asymptotics.isEquivalent_nat_floor (R := ℝ)).inv.smul
     Asymptotics.IsEquivalent.refl).tendsto_nhds hces
+
+/-- If the Cesàro means `n⁻¹ • ∑_{i < n} u i` converge to `l`, then for every `t ≥ 0` the partial
+sums up to `⌊n t⌋`, normalized by `n`, converge to `t • l`. -/
+theorem _root_.Filter.Tendsto.inv_smul_sum_range_floor_mul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {u : ℕ → E} {l : E}
+    (hc : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ range n, u i) atTop (𝓝 l))
+    {t : ℝ} (ht : 0 ≤ t) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ • ∑ i ∈ range ⌊n * t⌋₊, u i) atTop (𝓝 (t • l)) := by
+  rcases ht.eq_or_lt with rfl | ht'
+  · simp
+  simp only [mul_comm _ t]
+  have hdiv : Tendsto (fun n : ℕ ↦ (⌊t * n⌋₊ : ℝ) / n) atTop (𝓝 t) :=
+    (tendsto_nat_floor_mul_div_atTop ht).comp tendsto_natCast_atTop_atTop
+  refine (hdiv.smul (hc.comp (tendsto_nat_floor_mul_atTop t ht'))).congr fun n ↦ ?_
+  rcases eq_or_ne ⌊t * n⌋₊ 0 with h | h
+  · simp [h]
+  · rw [Function.comp_apply, smul_smul]
+    congr 1
+    field_simp
+
+/-- If the averages `n⁻¹ * ∑_{j < n} (x j) ^ 2` of the squares of a real sequence converge to `v`,
+then for every `t ≥ 0` the sums of the squares of `x j / √n` over `j < ⌊n t⌋` converge to `v t`. -/
+theorem _root_.Filter.Tendsto.sum_range_floor_mul_inv_sqrt_mul_sq {x : ℕ → ℝ} {v : ℝ}
+    (hx : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹ * ∑ j ∈ range n, x j ^ 2) atTop (𝓝 v)) (t : ℝ≥0) :
+    Tendsto (fun n : ℕ ↦ ∑ j ∈ range ⌊(n : ℝ≥0) * t⌋₊, ((√n)⁻¹ * x j) ^ 2) atTop
+      (𝓝 (v * t)) := by
+  rw [mul_comm]
+  refine (hx.inv_smul_sum_range_floor_mul t.coe_nonneg).congr fun n ↦ ?_
+  have hfloor : ⌊(n : ℝ) * t⌋₊ = ⌊(n : ℝ≥0) * t⌋₊ := by
+    exact_mod_cast Nonneg.nat_floor_coe ((n : ℝ≥0) * t)
+  simp only [mul_pow, inv_pow, Real.sq_sqrt (Nat.cast_nonneg n), ← mul_sum, hfloor, smul_eq_mul]
 
 /-- **The terms of a Cesàro convergent sequence are sublinear.** If the Cesàro means
 `n⁻¹ • ∑_{i < n} u i` converge, then `n⁻¹ • u n → 0`. -/
@@ -146,19 +183,27 @@ theorem tendsto_cesaro_abs_of_tendsto_cesaro_sq {a : ℕ → ℝ}
     _ ≤ (N : ℝ)⁻¹ ^ 2 * (N * ∑ n ∈ range N, a n ^ 2) := by gcongr
     _ = (N : ℝ)⁻¹ * ∑ n ∈ range N, a n ^ 2 := by field_simp
 
-/-- **Cesàro means of absolute values and of squares.** A bounded sequence tends to `0` in Cesàro
-mean in absolute value exactly when its square does. -/
-theorem tendsto_cesaro_abs_iff_tendsto_cesaro_sq {a : ℕ → ℝ} {C : ℝ} (hC : ∀ n, |a n| ≤ C) :
-    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, |a n|) atTop (𝓝 0) ↔
-      Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, a n ^ 2) atTop (𝓝 0) := by
-  refine ⟨fun h ↦ ?_, tendsto_cesaro_abs_of_tendsto_cesaro_sq⟩
+/-- If a triangular array `a N n`, bounded in absolute value by `C` for `n < N`, tends to `0` in
+Cesàro mean in absolute value, `N⁻¹ ∑_{n < N} |a N n| → 0`, then so do its squares. -/
+theorem tendsto_cesaro_sq_of_tendsto_cesaro_abs {a : ℕ → ℕ → ℝ} {C : ℝ}
+    (hC : ∀ N, ∀ n < N, |a N n| ≤ C)
+    (h : Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, |a N n|) atTop (𝓝 0)) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, a N n ^ 2) atTop (𝓝 0) := by
   refine squeeze_zero (fun N ↦ by positivity) (fun N ↦ ?_) (by simpa using h.const_mul C)
   rw [mul_left_comm]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   rw [mul_sum]
-  refine sum_le_sum fun n _ ↦ ?_
+  refine sum_le_sum fun n hn ↦ ?_
   rw [← sq_abs, sq]
-  exact mul_le_mul_of_nonneg_right (hC n) (abs_nonneg _)
+  exact mul_le_mul_of_nonneg_right (hC N n (mem_range.1 hn)) (abs_nonneg _)
+
+/-- **Cesàro means of absolute values and of squares.** A bounded sequence tends to `0` in Cesàro
+mean in absolute value exactly when its square does. -/
+theorem tendsto_cesaro_abs_iff_tendsto_cesaro_sq {a : ℕ → ℝ} {C : ℝ} (hC : ∀ n, |a n| ≤ C) :
+    Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, |a n|) atTop (𝓝 0) ↔
+      Tendsto (fun N : ℕ ↦ (N : ℝ)⁻¹ * ∑ n ∈ range N, a n ^ 2) atTop (𝓝 0) :=
+  ⟨tendsto_cesaro_sq_of_tendsto_cesaro_abs (a := fun _ ↦ a) fun _ n _ ↦ hC n,
+    tendsto_cesaro_abs_of_tendsto_cesaro_sq⟩
 
 /-- If `a` is Cesàro close to `α`, that is `N⁻¹ ∑_{n < N} |a n - α| → 0`, and `b` is bounded with
 Cesàro limit `β`, then `a b` has Cesàro limit `α β`. -/

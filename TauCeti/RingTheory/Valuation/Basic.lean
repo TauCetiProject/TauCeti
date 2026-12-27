@@ -35,6 +35,8 @@ additive subgroup have the same class modulo it exactly when their difference li
 * `Valuation.map_natCast_eq_one_of_coprime`: if `v n < 1`, every natural number coprime to `n` has
   value `1`; hence `v n ≤ v ℓ` for every prime `ℓ`
   (`Valuation.map_natCast_le_map_natCast_of_prime`).
+* `Valuation.charZero_of_map_natCast_lt_one`: a ring without zero divisors in which some nonzero
+  natural cast has value less than `1` has characteristic zero.
 * `Valuation.map_natCast_eq_pow_factorization`: if `p` is prime with `v p < 1`, a nonzero natural
   number `n` has value `v p ^ k`, where `p ^ k` is the exact power of `p` dividing `n`.
 * `Valuation.map_sub_of_distinct_val`: when `v x ≠ v y`, `v (x - y) = max (v x) (v y)`.
@@ -110,6 +112,21 @@ theorem map_natCast_eq_one_of_coprime {m n : ℕ} (h : m.Coprime n) (hn : v (n :
       (by rw [map_mul]; exact (mul_le_of_le_one_right' (v.map_intCast_le_one _)).trans_lt hn)
   rw [← hbez, map_one] at hlt
   exact hlt.false
+
+/-- A ring without zero divisors in which the cast of some natural number `n` is nonzero and has
+value less than `1` has characteristic zero: in characteristic `q > 0`, `n` would be coprime to `q`,
+whose cast has value `0`, so `n` would have value `1`. -/
+theorem charZero_of_map_natCast_lt_one [NoZeroDivisors R] {n : ℕ} (hn : v (n : R) < 1)
+    (h0 : (n : R) ≠ 0) : CharZero R := by
+  have : Nontrivial R := nontrivial_of_ne _ _ h0
+  obtain ⟨q, _⟩ := CharP.exists R
+  rcases CharP.char_is_prime_or_zero R q with hq | rfl
+  · have hnq : n.Coprime q :=
+      (hq.coprime_iff_not_dvd.mpr ((CharP.cast_eq_zero_iff R q n).not.mp h0)).symm
+    refine absurd (v.map_natCast_eq_one_of_coprime hnq ?_) hn.ne
+    rw [CharP.cast_eq_zero, map_zero]
+    exact zero_le.trans_lt hn
+  · exact CharP.charP_to_charZero R
 
 /-- If `p` is prime with `v p < 1`, a nonzero natural number `n` has value `v p ^ k`, where `p ^ k`
 is the exact power of `p` dividing `n`: the cofactor is coprime to `p`, so it has value `1`. -/

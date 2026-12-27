@@ -107,8 +107,7 @@ private lemma poissonPair_family (p : WithLp 2 (ℝ × ℝ)) :
   rw [exponentialFamilyMeasure_def]
   simp_rw [poissonPair_inner]
   rw [← Measure.pi_tilted (fun _ : Fin 2 ↦ poissonMeasure 1)
-    (f := fun i k ↦ ![p.ofLp.1 + p.ofLp.2, p.ofLp.2] i * k)
-    (fun _ ↦ Measurable.of_discrete.aemeasurable)]
+    fun i k ↦ ![p.ofLp.1 + p.ofLp.2, p.ofLp.2] i * k]
   simp_rw [poissonMeasure_tilted_mul, one_mul]
 
 private lemma poissonPair_umpu (hγ : ∀ n, γ n ∈ Icc 0 1)

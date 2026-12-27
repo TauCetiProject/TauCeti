@@ -30,6 +30,8 @@ increase strongly to their supremum.
 * `VonNeumannAlgebra.Projection.tendsto_iSup_of_monotone`,
   `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_iSup_of_monotone`: strong
   operator convergence of monotone families of projections to their supremum.
+* `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_finset_sup_sSup`: the joins of
+  the finite subsets of a set of projections converge strongly to its join.
 * `VonNeumannAlgebra.Projection.tendsto_iInf_of_antitone`,
   `VonNeumannAlgebra.Projection.tendsto_toPointwiseConvergenceCLM_iInf_of_antitone`: strong
   operator convergence of antitone families of projections to their infimum.
@@ -78,6 +80,21 @@ theorem tendsto_toPointwiseConvergenceCLM_iSup_of_monotone {ι : Type*} [Preorde
       (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
         ((⨆ i, p i : M.Projection) : H →L[ℂ] H))) :=
   PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 (tendsto_iSup_of_monotone hp)
+
+/-- **Finite joins converge strongly to the join.** The joins of the finite subsets of a set `S` of
+projections in `M` converge in `H →Lₚₜ[ℂ] H` along `atTop` to `sSup S`. -/
+theorem tendsto_toPointwiseConvergenceCLM_finset_sup_sSup (S : Set M.Projection) :
+    Tendsto (fun t : Finset S =>
+        ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
+          ((t.sup Subtype.val : M.Projection) : H →L[ℂ] H))
+      atTop
+      (𝓝 (ContinuousLinearMap.toPointwiseConvergenceCLM ℂ (RingHom.id ℂ) H H
+        ((sSup S : M.Projection) : H →L[ℂ] H))) := by
+  have hsup : ⨆ t : Finset S, t.sup Subtype.val = sSup S := by
+    rw [sSup_eq_iSup', iSup_eq_iSup_finset fun p : S => (p : M.Projection)]
+    simp only [Finset.sup_eq_iSup]
+  simpa only [hsup] using tendsto_toPointwiseConvergenceCLM_iSup_of_monotone
+    (p := fun t : Finset S => t.sup Subtype.val) fun _ _ hst => Finset.sup_mono hst
 
 /-- **Antitone strong convergence of projections.** An antitone family of projections in `M`
 converges strongly (pointwise on `H`) along `atTop` to its lattice infimum. -/

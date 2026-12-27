@@ -76,7 +76,7 @@ theorem specialCliffordGroup_eq_top_of_subsingleton : specialCliffordGroup Q = �
 /-- In rank `0` the central scalars map bijectively onto the general spin group. -/
 theorem scalarSpecialCliffordGroup_bijective_of_subsingleton :
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
-  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_free Q), fun x => ?_⟩
+  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_projective Q), fun x => ?_⟩
   refine ⟨unitsEquivOfSubsingleton Q x, Subtype.ext (Units.ext ?_)⟩
   rw [coe_scalarSpecialCliffordGroup, coe_unitsEquivOfSubsingleton_apply,
     ← equivOfSubsingleton_symm_apply, AlgEquiv.symm_apply_apply]
@@ -105,7 +105,7 @@ Mathlib's `spinGroup` is trivial in this rank. -/
 theorem normOneSpinGroup_eq_map_rootsOfUnity_of_subsingleton :
     normOneSpinGroup Q =
       (rootsOfUnity 2 R).map (Units.map (algebraMap R (CliffordAlgebra Q) : R →* _)) :=
-  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_free Q)
+  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_projective Q)
     (scalarSpecialCliffordGroup_bijective_of_subsingleton Q).2
 
 end Zero
@@ -119,7 +119,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] (Q : QuadraticFor
 /-- In rank `1` the central scalars map bijectively onto the general spin group. -/
 theorem scalarSpecialCliffordGroup_bijective_of_finrank_eq_one (hV : Module.finrank K V = 1) :
     Function.Bijective (scalarSpecialCliffordGroup Q) := by
-  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_free Q), fun x => ?_⟩
+  refine ⟨scalarSpecialCliffordGroup_injective (algebraMap_injective_of_projective Q), fun x => ?_⟩
   obtain ⟨a, ha⟩ := exists_eq_unitsMap_algebraMap_of_mem_even_of_finrank_eq_one Q hV x
     (mem_specialCliffordGroup_iff.mp x.property).2
   refine ⟨a, Subtype.ext (Units.ext ?_)⟩
@@ -152,7 +152,7 @@ is `1`. -/
 theorem normOneSpinGroup_eq_map_rootsOfUnity_of_finrank_eq_one (hV : Module.finrank K V = 1) :
     normOneSpinGroup Q =
       (rootsOfUnity 2 K).map (Units.map (algebraMap K (CliffordAlgebra Q) : K →* _)) :=
-  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_free Q)
+  normOneSpinGroup_eq_map_rootsOfUnity (algebraMap_injective_of_projective Q)
     (scalarSpecialCliffordGroup_bijective_of_finrank_eq_one Q hV).2
 
 end One
@@ -232,7 +232,7 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {Q : QuadraticFor
 theorem hyperbolicPlaneTorus_injective (he : Q e = 0) (hf : Q f = 0) (hef : polar Q e f = 1) :
     Function.Injective (hyperbolicPlaneTorus Q he hf hef) := by
   intro x y hxy
-  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_free Q).nontrivial
+  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_projective Q).nontrivial
   have h := congrArg (fun g : specialCliffordGroup Q =>
     ((g : (CliffordAlgebra Q)ˣ) : CliffordAlgebra Q)) hxy
   simp only [coe_hyperbolicPlaneTorus_eq_smul_add_smul] at h
@@ -253,7 +253,7 @@ theorem hyperbolicPlaneTorus_surjective (hV : Module.finrank K V = 2) (he : Q e 
     (hf : Q f = 0) (hef : polar Q e f = 1) :
     Function.Surjective (hyperbolicPlaneTorus Q he hf hef) := by
   intro g
-  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_free Q).nontrivial
+  have : Nontrivial (CliffordAlgebra Q) := (algebraMap_injective_of_projective Q).nontrivial
   obtain ⟨a, b, hab⟩ := exists_eq_smul_add_smul_of_mem_even_of_polar_eq_one
     (QuadraticForm.span_pair_eq_top_of_polar_eq_one hV he hf hef) he hf hef
     (mem_specialCliffordGroup_iff.mp g.property).2

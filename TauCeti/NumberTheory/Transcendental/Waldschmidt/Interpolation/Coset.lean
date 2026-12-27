@@ -33,10 +33,15 @@ linear equations need not cut out `U`, and no geometric meaning is claimed. Over
 zero locus of `J(u, a)` in `Kᵐ × K` is the set of `(z, y)` with `z - u ∈ U` and `y^N = a^N`
 (`Submodule.waldschmidtCosetIdeal_le_ker_eval_iff`); for `N = 0` this is `(u + U) × K`. When `K`
 is moreover algebraically closed of characteristic zero and `a ≠ 0`, `J(u, a)` is the vanishing
-ideal of the coset `(u, a) · (U × μ_N)` (not proved here), and intersections of these ideals are
-the ideals `J = I(Σ + G*)` of the finite unions of translates of an algebraic subgroup `G*` to which
-Wüstholz's lemma (W00, Theorem 8.18) is applied. Pullback by translation by a grid point
-`(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto `J(u - s · y, α^(-s) a)`.
+ideal of its zero locus (`Submodule.vanishingIdeal_zeroLocus_waldschmidtCosetIdeal`), and an
+intersection of these ideals is the vanishing ideal of the union of their zero loci
+(`Submodule.vanishingIdeal_iUnion_zeroLocus_waldschmidtCosetIdeal`). For `N ≥ 1` the zero locus is
+the coset `(u, a) · (U × μ_N)`, so these intersections are the ideals `J = I(Σ + G*)` of the finite
+unions of translates of an algebraic subgroup `G*` to which Wüstholz's lemma (W00, Theorem 8.18) is
+applied. For `N = 0` the zero locus `(u + U) × K` is larger than the coset `(u + U) × 𝔾ₘ`; as `K`
+is infinite, both have the same vanishing ideal, but this is not proved here. Pullback by
+translation by a grid point `(s · y, α^s)` (`TauCeti.waldschmidtTranslate`) maps `J(u, a)` onto
+`J(u - s · y, α^(-s) a)`.
 
 The generators have constant derivatives along `D` modulo the ideal: `D (L - L(u)) = L(e₀)`, and
 `D (Y^N - a^N) = N Y^N ≡ N a^N`. Hence, over a field of characteristic zero and when `a ≠ 0`,
@@ -212,6 +217,29 @@ theorem map_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ
     Set.image_image, Ideal.span_insert, Ideal.span_insert]
   simp only [RingHom.coe_coe, hY, hL]
   rw [Ideal.span_singleton_mul_left_unit ((hc.pow N).map C)]
+
+/-- Contraction by a grid translation gives the ideal of the forward translate of the coset.
+The additive coordinate gains `s · y` and the torus coordinate is multiplied by `α^s`. -/
+theorem comap_waldschmidtTranslate_waldschmidtCosetIdeal (α : Fin (n + 1) → Rˣ)
+    (b : Fin (n + 1) → R) (s : Fin (n + 1) → ℤ) :
+    (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
+      U.waldschmidtCosetIdeal N (u + waldschmidtPoint b s) (↑(∏ j, α j ^ s j) * a) := by
+  have hinv (s : Fin (n + 1) → ℤ) : Function.LeftInverse
+      (waldschmidtTranslate α b (-s)) (waldschmidtTranslate α b s) := by
+    intro F
+    rw [← AlgHom.comp_apply, ← waldschmidtTranslate_add]
+    simp
+  have heq : (U.waldschmidtCosetIdeal N u a).comap (waldschmidtTranslate α b s) =
+      (U.waldschmidtCosetIdeal N u a).map (waldschmidtTranslate α b (-s)).toRingHom := by
+    apply le_antisymm
+    · exact Ideal.comap_le_map_of_inverse _ _ _ (hinv s)
+    · apply Ideal.map_le_comap_of_inverse
+      simpa using hinv (-s)
+  have hneg : waldschmidtPoint b (-s) = -waldschmidtPoint b s := by
+    apply eq_neg_of_add_eq_zero_left
+    rw [← waldschmidtPoint_add, neg_add_cancel, waldschmidtPoint_zero]
+  rw [heq, AlgHom.toRingHom_eq_coe, map_waldschmidtTranslate_waldschmidtCosetIdeal]
+  simp [hneg, zpow_neg, ← Finset.prod_inv_distrib]
 
 /-- If `(e₀, 1)` is tangent to `U × 𝔾ₘ`, that is `e₀ ∈ U`, the invariant direction maps the
 ideal of every coset of `U × 𝔾ₘ` into itself. -/

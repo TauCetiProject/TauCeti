@@ -23,6 +23,8 @@ import TauCeti.GroupTheory.Index.Exact
 
 This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`s.
 
+* `Submodule.map_lsmul_eq_smul` identifies the image under scalar multiplication with the
+  pointwise scalar multiple.
 * **Group and group-with-zero actions:** Membership in a pointwise translate under a group action
   is tested by the inverse action (`Submodule.mem_pointwise_smul_iff_inv_smul_mem`, and its
   multiplication form `Submodule.mem_units_smul_iff_inv_mul_mem` for units of a semiring).
@@ -86,10 +88,14 @@ This file collects lemmas about Mathlib's pointwise scalar action on `Submodule`
   commute.
 * `Submodule.ideal_smul_pointwise_smul`: multiplying by an ideal commutes with a linear
   translation.
+* `Submodule.mem_zpow_smul_iff_zpow_neg_smul_mem`: `x ∈ aⁿ N` exactly when `a⁻ⁿ x ∈ N`, for a unit
+  `a` of a division semiring.
 * `Submodule.units_smul_eq_smul_of_val_eq`: a unit of an `R`-algebra coming from `c : R`
   translates submodules as `c` does.
 * `Submodule.zpow_smul_le_zpow_smul`: translates of a submodule by powers of such a unit shrink
   as the exponent grows.
+* `Submodule.mem_zpow_smul_of_zpow_smul_mem`: if such a unit `a` comes from `c : R` and
+  `c ^ m • x ∈ N`, then `x ∈ aⁿ N` for `n ≤ -m`.
 * `Subalgebra.smul_toSubmodule_eq_smul_toSubmodule_iff`: translates `s C` and `t C` by ambient
   units agree exactly when `s⁻¹ t` is a unit of `C`.
 * `Submodule.pow_smul_mem_pow_smul`: the ambient-scalar bridge — an element of `M₀` scaled by
@@ -120,6 +126,11 @@ public section
 open scoped Pointwise
 
 namespace Submodule
+
+/-- The image of a submodule under scalar multiplication is its pointwise scalar multiple. -/
+theorem map_lsmul_eq_smul {A M : Type*} [CommSemiring A] [AddCommMonoid M] [Module A M]
+    (N : Submodule A M) (a : A) : N.map (LinearMap.lsmul A M a) = a • N := by
+  rw [Submodule.pointwise_smul_def, LinearMap.lsmul_eq_distribSMulToLinearMap]
 
 section Group
 
@@ -277,6 +288,14 @@ theorem units_smul_eq_smul_of_val_eq {R A M : Type*} [CommSemiring R] [Semiring 
   ext x
   simp only [mem_smul_pointwise_iff_exists, Units.smul_def, h, algebraMap_smul]
 
+/-- Membership in the translate `aⁿ N` of a submodule by an integer power of a unit `a` of a
+division semiring `A` is tested by the scalar `a⁻ⁿ` of `A`. -/
+theorem mem_zpow_smul_iff_zpow_neg_smul_mem {R A M : Type*} [Semiring R] [DivisionSemiring A]
+    [AddCommMonoid M] [Module R M] [Module A M] [SMulCommClass A R M] {a : Aˣ} {n : ℤ}
+    {N : Submodule R M} {x : M} : x ∈ a ^ n • N ↔ (a : A) ^ (-n) • x ∈ N :=
+  mem_pointwise_smul_iff_inv_smul_mem.trans
+    (by rw [← zpow_neg, Units.smul_def, Units.val_zpow_eq_zpow_val])
+
 /-- If `a` is the image in `Aˣ` of `c : R`, the translates `aⁿ N` of a submodule `N` shrink as the
 exponent `n` grows: `a ^ n • N ≤ a ^ m • N` for `m ≤ n`. -/
 theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
@@ -288,6 +307,15 @@ theorem zpow_smul_le_zpow_smul {R A M : Type*} [CommSemiring R] [Semiring A] [Al
   refine pointwise_smul_le_pointwise_smul_iff.2 ?_
   rw [units_smul_eq_smul_of_val_eq (c := c ^ k) (by rw [Units.val_pow_eq_pow_val, h, map_pow])]
   exact N.smul_le_self_of_tower _
+
+/-- If `a` is the image in `Aˣ` of `c : R` and `c ^ m • x` lies in a submodule `N`, then `x` lies in
+the translate `aⁿ N` for every `n ≤ -m`. -/
+theorem mem_zpow_smul_of_zpow_smul_mem {R A M : Type*} [CommSemiring R] [DivisionSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M] {a : Aˣ} {c : R}
+    (h : (a : A) = algebraMap R A c) {N : Submodule R M} {x : M} {m n : ℤ}
+    (hx : algebraMap R A c ^ m • x ∈ N) (hmn : m ≤ -n) : x ∈ a ^ n • N :=
+  zpow_smul_le_zpow_smul h (le_neg.mp hmn) N
+    (mem_zpow_smul_iff_zpow_neg_smul_mem.mpr (by rwa [neg_neg, h]))
 
 /-- **The family `rⁿ • M₀` is antitone in `n`.** Raising the exponent multiplies by a further
 `r`, and `Submodule.smul_le_self_of_tower` says that shrinks the submodule. -/

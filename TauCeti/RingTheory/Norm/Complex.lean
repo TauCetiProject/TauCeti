@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Norm.Units
 public import Mathlib.Algebra.Order.Ring.Units
 public import Mathlib.RingTheory.Complex
-public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Complex.Norm
 
 /-!
@@ -36,10 +35,7 @@ theorem normGroup_real_complex : normGroup ℝ ℂ = Units.posSubgroup ℝ := by
       rw [Complex.range_normSq]
       exact ha.le
     obtain ⟨z, hz⟩ := ha0
-    have hz0 : z ≠ 0 := by
-      intro h
-      subst z
-      exact a.ne_zero (by simpa using hz.symm)
-    exact ⟨Units.mk0 z hz0, by simpa [Algebra.norm_complex_apply] using hz⟩
+    exact mem_normGroup_iff.1
+      (mem_normGroup_of_norm_eq ((Algebra.norm_complex_apply z).trans hz))
 
 end TauCeti

@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 import Mathlib.Tactic.Algebraize
 import TauCeti.RingTheory.Flat.LocalCriterion
-import TauCeti.RingTheory.KrullDimension.PowerSeries
 import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 import TauCeti.RingTheory.RegularLocalRing.MvPowerSeries
@@ -69,10 +68,7 @@ theorem faithfullyFlat_mvPowerSeries_map (f : k →+* K) : (map (σ := σ) f).Fa
     simp [hl]
   -- In the regular local ring `K⟦X⟧` of dimension `n`, the `n` variables form a regular sequence.
   have hcard : Nat.card σ ≤ (maximalIdeal (MvPowerSeries σ K)).spanFinrank := by
-    have h := IsRegularLocalRing.spanFinrank_maximalIdeal (R := MvPowerSeries σ K)
-    rw [TauCeti.MvPowerSeries.ringKrullDim_of_isNoetherianRing_of_finite,
-      ringKrullDim_eq_zero_of_field, zero_add] at h
-    exact_mod_cast h.ge
+    simp [TauCeti.MvPowerSeries.spanFinrank_maximalIdeal]
   have hreg : IsWeaklyRegular (MvPowerSeries σ K)
       ((l.map X).map (algebraMap (MvPowerSeries σ k) (MvPowerSeries σ K))) := by
     rw [List.map_map]

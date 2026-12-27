@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.GeneratingSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Map
-import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
 
@@ -348,19 +347,10 @@ ring. -/
 theorem omega_of_stablePsumPart (μ : n.Partition) :
     omega R (of _ n (stablePsumPart R μ)) =
       (-1) ^ (n - μ.parts.card) * of _ n (stablePsumPart R μ) := by
-  have hsign (s : Multiset ℕ) : (s.map fun i => (-1 : SymmetricFunction R) ^ (i + 1)).prod =
-      (-1) ^ (s.sum + Multiset.card s) := by
-    induction s using Multiset.induction_on with
-    | empty => simp
-    | cons a s ih =>
-      rw [Multiset.map_cons, Multiset.prod_cons, ih, Multiset.sum_cons, Multiset.card_cons,
-        ← pow_add]
-      congr 1
-      ring
   rw [of_stablePsumPart, map_multiset_prod, Multiset.map_pmap]
   simp only [omega_of_stablePsum, Multiset.pmap_eq_map_attach, Multiset.prod_map_mul,
     Multiset.attach_map_val' _ fun i => (-1 : SymmetricFunction R) ^ (i + 1)]
-  rw [hsign, μ.parts_sum, add_comm, neg_one_pow_add_eq_sub μ.card_parts_le]
+  rw [μ.prod_map_neg_one_pow_add_one]
 
 end CommRing
 

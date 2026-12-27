@@ -12,8 +12,9 @@ public import TauCeti.AlgebraicTopology.Singular.Sphere
 /-!
 # Homology of combinatorial spheres
 
-The realization theorem for combinatorial spheres and the ordered-simplicial/singular comparison
-identify their ordered simplicial homology with the ordinary homology of a topological sphere.
+This file proves that positive-degree ordered simplicial homology of a combinatorial `n`-sphere
+vanishes away from degree `n`. The proof uses the realization as a topological sphere and the
+ordered-simplicial/singular homology comparison.
 -/
 
 public section
@@ -53,12 +54,5 @@ theorem IsCombinatorialSphere.isZero_orderedSimplicialHomology_of_ne
     hs.of_iso (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (q + 1)).obj
       (ModuleCat.of R R)).mapIso (TopCat.isoOfHomeo e))
   exact hr.of_iso (TauCeti.orderedSimplicialHomologyIsoSingularHomology A R (q + 1))
-
-/-- The first ordered simplicial homology of a combinatorial sphere of dimension other than one
-vanishes. -/
-theorem IsCombinatorialSphere.isZero_orderedSimplicialHomology_one
-    (h : IsCombinatorialSphere A.toPreAbstractSimplicialComplex n) (hn : n ≠ 1) :
-    IsZero ((TauCeti.orderedSimplicialChainComplex A R).homology 1) := by
-  simpa using h.isZero_orderedSimplicialHomology_of_ne R (q := 0) (by simpa using hn.symm)
 
 end PreAbstractSimplicialComplex

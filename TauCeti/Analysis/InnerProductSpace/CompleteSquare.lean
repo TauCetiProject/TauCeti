@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Basic
+import TauCeti.Analysis.Normed.Group.WeightedVariance
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.MetricSpace.Reach
 
 /-!
 # Completing the square for a weighted sum of squared distances
@@ -70,6 +73,12 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   the squared distance from `y` to the weighted mean `m = ∑ i, w i • x i` plus the weighted sum
   of the squared distances from `m`. This is the weighted variance decomposition in a real inner
   product space, of which the two-point identity above is the case of two points.
+* `Finset.sum_mul_norm_sub_sq_update_add_update`: exchanging the `j`th points of two
+  configurations changes the sum of their weighted variances by
+  `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`, where `m` is the weighted mean.
+* `Finset.sum_norm_sub_sq_le_iff_dist_eq_infDist`: a point `p` of a set `S` minimizes the sum of
+  the squared distances to finitely many points `x i` over `S` exactly when it is a nearest point
+  of `S` to their mean.
 -/
 
 public section
@@ -416,11 +425,72 @@ theorem sum_mul_edist_sq_eq (s : Finset ι) {w : ι → ℝ≥0} (hw : ∑ i ∈
     ∑ i ∈ s, (w i : ℝ≥0∞) * edist y (x i) ^ 2 =
       edist y (∑ i ∈ s, (w i : ℝ) • x i) ^ 2 +
         ∑ i ∈ s, (w i : ℝ≥0∞) * edist (∑ j ∈ s, (w j : ℝ) • x j) (x i) ^ 2 := by
-  simp only [edist_dist, dist_eq_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
-    ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity,
+  rw [sum_mul_edist_sq_eq_ofReal, sum_mul_edist_sq_eq_ofReal, edist_dist, dist_eq_norm,
+    ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_add (by positivity) (sum_nonneg fun i _ ↦ by positivity),
     sum_mul_norm_sub_sq_eq s (w := fun i ↦ (w i : ℝ)) (by exact_mod_cast hw)]
+
+/-- **Exchanging one point of two configurations.** For weights `w i` summing to `1` over `s` and
+`j ∈ s`, write `C x = ∑ i ∈ s, w i * ‖m x - x i‖ ^ 2` for the weighted variance of a configuration
+`x` about its weighted mean `m x = ∑ k ∈ s, w k • x k`. Exchanging the `j`th points of `x` and `y`
+changes `C x + C y` by `2 w j (⟪m x - m y, x j - y j⟫ - w j ‖x j - y j‖ ^ 2)`. The weights may be
+negative. -/
+theorem sum_mul_norm_sub_sq_update_add_update [DecidableEq ι] (s : Finset ι) {w : ι → ℝ}
+    (hw : ∑ i ∈ s, w i = 1) {j : ι} (hj : j ∈ s) (x y : ι → F) :
+    ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • Function.update x j (y j) k - Function.update x j (y j) i‖ ^ 2 +
+        ∑ i ∈ s, w i *
+          ‖∑ k ∈ s, w k • Function.update y j (x j) k - Function.update y j (x j) i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • x k - x i‖ ^ 2 +
+        ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • y k - y i‖ ^ 2 +
+        2 * w j * (⟪∑ k ∈ s, w k • x k - ∑ k ∈ s, w k • y k, x j - y j⟫ -
+          w j * ‖x j - y j‖ ^ 2) := by
+  -- The weighted variance is the weighted second moment minus the squared norm of the mean.
+  have hC (z : ι → F) : ∑ i ∈ s, w i * ‖∑ k ∈ s, w k • z k - z i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖z i‖ ^ 2 - ‖∑ k ∈ s, w k • z k‖ ^ 2 := by
+    have h := s.sum_mul_norm_sub_sq_eq hw 0 z
+    simp only [zero_sub, norm_neg] at h
+    linarith
+  -- Replacing the `j`th point by `a` changes only the `j`th summand of the second moment and of
+  -- the weighted mean.
+  have hQ (z : ι → F) (a : F) : ∑ i ∈ s, w i * ‖Function.update z j a i‖ ^ 2 =
+      ∑ i ∈ s, w i * ‖z i‖ ^ 2 + w j * (‖a‖ ^ 2 - ‖z j‖ ^ 2) := by
+    simp only [Function.apply_update (fun i v ↦ w i * ‖v‖ ^ 2), sum_update_of_mem hj,
+      sum_eq_add_sum_sdiff_singleton_of_mem hj fun i ↦ w i * ‖z i‖ ^ 2]
+    ring
+  have hm (z : ι → F) (a : F) : ∑ k ∈ s, w k • Function.update z j a k =
+      ∑ k ∈ s, w k • z k + w j • (a - z j) := by
+    rw [sum_congr rfl fun k _ ↦ Function.apply_update (fun k v ↦ w k • v) z j a k,
+      sum_update_of_mem hj, sum_eq_add_sum_sdiff_singleton_of_mem hj fun k ↦ w k • z k, smul_sub]
+    abel
+  simp only [hC]
+  simp only [hQ, hm]
+  simp only [norm_add_sq_real, inner_smul_right, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    inner_sub_left, inner_sub_right, norm_sub_rev (y j) (x j)]
+  ring
+
+/-- **Least squares on a set.** A point `p` of a set `S` minimizes `q ↦ ∑ i ∈ s, ‖x i - q‖ ^ 2`
+over `S` exactly when it is a nearest point of `S` to the mean `(#s)⁻¹ • ∑ i ∈ s, x i` of the
+finitely many points `x i`, `s` nonempty. -/
+theorem sum_norm_sub_sq_le_iff_dist_eq_infDist {s : Finset ι} (hs : s.Nonempty) (x : ι → F)
+    {S : Set F} {p : F} (hp : p ∈ S) :
+    (∀ q ∈ S, ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2) ↔
+      dist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) p = Metric.infDist ((#s : ℝ)⁻¹ • ∑ i ∈ s, x i) S := by
+  set m := (#s : ℝ)⁻¹ • ∑ i ∈ s, x i
+  have hc : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+  have hw : ∑ _i ∈ s, (#s : ℝ)⁻¹ = 1 := by
+    rw [sum_const, nsmul_eq_mul, mul_inv_cancel₀ hc.ne']
+  -- The sum of squares is `#s` times the squared distance to `m`, plus a constant.
+  have hsum (y : F) : ∑ i ∈ s, ‖x i - y‖ ^ 2 =
+      #s * (dist m y ^ 2 + ∑ i ∈ s, (#s : ℝ)⁻¹ * ‖m - x i‖ ^ 2) := by
+    have h := sum_mul_norm_sub_sq_eq s hw y x
+    rw [← smul_sum, ← mul_sum] at h
+    rw [dist_comm, dist_eq_norm, ← h, ← mul_assoc, mul_inv_cancel₀ hc.ne', one_mul]
+    exact sum_congr rfl fun i _ ↦ by rw [norm_sub_rev]
+  have hle (q : F) : ∑ i ∈ s, ‖x i - p‖ ^ 2 ≤ ∑ i ∈ s, ‖x i - q‖ ^ 2 ↔ dist m p ≤ dist m q := by
+    rw [hsum, hsum, mul_le_mul_iff_right₀ hc, add_le_add_iff_right,
+      pow_le_pow_iff_left₀ dist_nonneg dist_nonneg two_ne_zero]
+  simp only [hle]
+  simpa only [TauCeti.mem_nearestPoints_iff, and_iff_right hp] using
+    (TauCeti.mem_nearestPoints_iff_forall_dist_le (K := S) (x := m) (y := p)).symm
 
 end Finset

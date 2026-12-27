@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Boundary
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Homology
+import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
 # The six-vertex projective plane is a combinatorial surface but not a combinatorial sphere
@@ -50,6 +51,7 @@ abbrev K : _root_.AbstractSimplicialComplex (Fin 6) :=
     revert v
     decide
 
+/-- The faces of `K` are the nonempty subsets of its ten triangles. -/
 theorem mem_K {σ : Finset (Fin 6)} :
     σ ∈ K.toPreAbstractSimplicialComplex ↔ σ.Nonempty ∧ ∃ t ∈ triangles, σ ⊆ t := by
   rw [TauCeti.AbstractSimplicialComplex.toPreAbstractSimplicialComplex_ofGenerators,
@@ -119,6 +121,7 @@ theorem pair_mem {a b : Fin 6} (h : a ≠ b) :
 abbrev edge (a b : Fin 6) (h : a ≠ b := by decide) : RealizationCell K 1 :=
   ⟨⟨{a, b}, pair_mem h⟩, Finset.card_pair h⟩
 
+/-- The vertex set of `edge a b` is `{a, b}`. -/
 @[simp]
 theorem edge_val (a b : Fin 6) (h : a ≠ b) : (edge a b h).val.val = {a, b} := rfl
 
@@ -127,41 +130,9 @@ abbrev tri (a b c : Fin 6) (h : ({a, b, c} : Finset (Fin 6)) ∈ triangles := by
     (hc : ({a, b, c} : Finset (Fin 6)).card = 3 := by decide) : RealizationCell K 2 :=
   ⟨⟨{a, b, c}, mem_K.mpr ⟨Finset.insert_nonempty _ _, _, h, subset_rfl⟩⟩, hc⟩
 
+/-- The vertex set of `tri a b c` is `{a, b, c}`. -/
 @[simp]
 theorem tri_val (a b c : Fin 6) (h hc) : (tri a b c h hc).val.val = {a, b, c} := rfl
-
-/-- The increasing vertex enumeration of an edge `{a, b}` with `a < b`. -/
-theorem vertexEmbedding_edge {a b : Fin 6} (hab : a < b) :
-    (edge a b hab.ne).vertexEmbedding 0 = a ∧ (edge a b hab.ne).vertexEmbedding 1 = b := by
-  exact (edge a b hab.ne).vertexEmbedding_of_val_eq_pair hab (edge_val a b hab.ne)
-
-/-- The boundary of the edge `{a, b}` with `a < b` is `[b] - [a]`. -/
-theorem boundary_single_edge {a b : Fin 6} (hab : a < b) (r : ℤ) :
-    OrderedSimplicialChain.boundary ℤ 0 (single (edge a b hab.ne) r) =
-      single (RealizationCell.vertex K b) r - single (RealizationCell.vertex K a) r := by
-  rw [OrderedSimplicialChain.boundary_single_edge, (vertexEmbedding_edge hab).1,
-    (vertexEmbedding_edge hab).2]
-
-/-- The boundary of a triangle `{a, b, c}` with `a < b < c` is `[bc] - [ac] + [ab]`. -/
-theorem boundary_single_tri {a b c : Fin 6} (hab : a < b) (hbc : b < c) (h hc) (r : ℤ) :
-    OrderedSimplicialChain.boundary ℤ 1 (single (tri a b c h hc) r) =
-      single (edge b c hbc.ne) r - single (edge a c (hab.trans hbc).ne) r +
-        single (edge a b hab.ne) r := by
-  set t := tri a b c h hc
-  obtain ⟨e0, e1, e2⟩ := t.vertexEmbedding_of_val_eq_triple hab hbc (tri_val a b c h hc)
-  have erase : ∀ a b c : Fin 6, a < b → b < c →
-      ({a, b, c} : Finset (Fin 6)).erase a = {b, c} ∧
-        ({a, b, c} : Finset (Fin 6)).erase b = {a, c} ∧
-          ({a, b, c} : Finset (Fin 6)).erase c = {a, b} := by decide
-  obtain ⟨h0, h1, h2⟩ := erase a b c hab hbc
-  have hf0 : t.face 0 = edge b c hbc.ne := RealizationCell.ext (by
-    rw [RealizationCell.face_val, e0, edge_val, tri_val, h0])
-  have hf1 : t.face 1 = edge a c (hab.trans hbc).ne := RealizationCell.ext (by
-    rw [RealizationCell.face_val, e1, edge_val, tri_val, h1])
-  have hf2 : t.face 2 = edge a b hab.ne := RealizationCell.ext (by
-    rw [RealizationCell.face_val, e2, edge_val, tri_val, h2])
-  rw [OrderedSimplicialChain.boundary_single_triangle]
-  rw [hf0, hf1, hf2]
 
 /-- Every `2`-cell of `K` spans one of its ten listed triangles. -/
 theorem val_mem_triangles (t : RealizationCell K 2) : t.val.val ∈ triangles := by
@@ -175,13 +146,22 @@ theorem val_mem_triangles (t : RealizationCell K 2) : t.val.val ∈ triangles :=
   exact htT' ▸ hT
 
 /-- The edge loop `[12] + [23] - [13]`, which bounds no triangle of `K`. -/
-noncomputable abbrev z : OrderedSimplicialChain K ℤ 1 :=
+noncomputable def z : OrderedSimplicialChain K ℤ 1 :=
   single (edge 1 2) 1 + single (edge 2 3) 1 - single (edge 1 3) 1
+
+/-- The defining edge-chain formula for `z`. -/
+theorem z_def : z = single (edge 1 2) 1 + single (edge 2 3) 1 - single (edge 1 3) 1 := by
+  rw [z]
 
 /-- The edge loop is a cycle. -/
 theorem boundary_z : OrderedSimplicialChain.boundary ℤ 0 z = 0 := by
-  rw [map_sub, map_add, boundary_single_edge (by decide), boundary_single_edge (by decide),
-    boundary_single_edge (by decide)]
+  rw [z_def, map_sub, map_add,
+    OrderedSimplicialChain.boundary_single_of_val_eq_pair (R := ℤ)
+      (edge 1 2) (by decide) rfl 1,
+    OrderedSimplicialChain.boundary_single_of_val_eq_pair (R := ℤ)
+      (edge 2 3) (by decide) rfl 1,
+    OrderedSimplicialChain.boundary_single_of_val_eq_pair (R := ℤ)
+      (edge 1 3) (by decide) rfl 1]
   abel
 
 /-- The mod-`2` cochain: `1` on the edges `{0, 1}, {0, 2}, {1, 5}, {2, 3}, {3, 5}`. -/
@@ -201,6 +181,8 @@ noncomputable def cocycleEval : OrderedSimplicialChain K ℤ 1 →+ ZMod 2 :=
   Finsupp.liftAddHom fun c =>
     (AddMonoidHom.mulRight (edgeCocycle c.val.val)).comp (Int.castAddHom (ZMod 2))
 
+/-- Evaluating the mod-`2` cochain on a single edge multiplies its coefficient by the edge's
+cocycle value. -/
 @[simp]
 theorem cocycleEval_single (c : _root_.AbstractSimplicialComplex.RealizationCell K 1) (a : ℤ) :
     cocycleEval (single c a) = (a : ZMod 2) * edgeCocycle c.val.val := by
@@ -222,6 +204,7 @@ private theorem cocycleEval_boundary_single
       t.vertexEmbedding.injective hij]
   rw [hsum, hcocycle t.val.val (val_mem_triangles t), mul_zero]
 
+/-- The mod-`2` cochain vanishes on every boundary. -/
 @[simp]
 theorem cocycleEval_boundary (y : OrderedSimplicialChain K ℤ 2) :
     cocycleEval (OrderedSimplicialChain.boundary ℤ 1 y) = 0 := by
@@ -230,9 +213,10 @@ theorem cocycleEval_boundary (y : OrderedSimplicialChain K ℤ 2) :
   | add x y hx hy => rw [map_add, map_add, hx, hy, add_zero]
   | single t a => exact cocycleEval_boundary_single t a
 
+/-- The mod-`2` cochain evaluates to `1` on the loop `z`. -/
 @[simp]
 theorem cocycleEval_z : cocycleEval z = 1 := by
-  rw [map_sub, map_add, cocycleEval_single, cocycleEval_single, cocycleEval_single]
+  rw [z_def, map_sub, map_add, cocycleEval_single, cocycleEval_single, cocycleEval_single]
   decide
 
 /-- **The edge loop is not a boundary.** -/
@@ -259,6 +243,6 @@ theorem not_isZero_orderedSimplicialHomology_one :
 /-- **The six-vertex projective plane is not a combinatorial `2`-sphere.** -/
 theorem not_isCombinatorialSphere : ¬ IsCombinatorialSphere K.toPreAbstractSimplicialComplex 2 :=
   fun h => not_isZero_orderedSimplicialHomology_one
-    (h.isZero_orderedSimplicialHomology_one ℤ (by decide))
+    (h.isZero_orderedSimplicialHomology_of_ne ℤ (q := 0) (by decide))
 
 end TauCeti.ProjectivePlane

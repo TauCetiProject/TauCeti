@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
+import TauCeti.RingTheory.Invariant.Basic
 
 /-!
 # Weyl-fixed weights and the barycentre of a Weyl orbit
@@ -34,6 +36,9 @@ by every coroot is fixed by `W`, its orbit is `{x}`, and `0` is not in its conve
   every reflection is `0`.
 * `RootPairing.eq_zero_of_forall_weylGroup_smul_eq_self`: a weight of a root system fixed by the
   Weyl group is `0`.
+* `RootPairing.sum_weylGroup_smul_mem_corootKer`: for a root pairing with finite Weyl group over a
+  ring without zero divisors in which `2 ≠ 0`, the sum of the Weyl translates of a weight is killed
+  by every coroot.
 * `RootPairing.sum_weylGroup_smul_eq_zero`: the Weyl translates of a weight sum to `0`.
 * `RootPairing.zero_mem_convexHull_orbit_weylGroup`: `0` lies in the convex hull of every Weyl
   orbit of a root system with a finite Weyl group over a linearly ordered field. The Weyl group
@@ -54,6 +59,15 @@ namespace RootPairing
 
 variable {ι R M N : Type*}
 
+/-- For a root pairing with finite Weyl group over a ring without zero divisors in which `2 ≠ 0`,
+the Weyl translates of a weight, counted with multiplicity, have a sum that every coroot kills: the
+sum is fixed by every reflection. Here the coroots need not span. -/
+theorem sum_weylGroup_smul_mem_corootKer [CommRing R] [NeZero (2 : R)] [NoZeroDivisors R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
+    [Fintype P.weylGroup] (x : M) : ∑ w : P.weylGroup, w • x ∈ P.corootKer :=
+  mem_corootKer.mpr fun i ↦
+    TauCeti.ofIdx_smul_eq_self_iff.mp (TauCeti.smul_sum_smul (weylGroup.ofIdx P i) x)
+
 section CommRing
 
 variable [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -73,14 +87,13 @@ theorem eq_zero_of_forall_weylGroup_smul_eq_self (h : ∀ w : P.weylGroup, w •
   P.eq_zero_of_forall_reflection_apply_eq_self fun i ↦ by
     simpa using h (weylGroup.ofIdx P i)
 
+omit [Module.IsTorsionFree R M] in
 /-- The Weyl translates of a weight of a root system, counted with multiplicity, sum to `0`: the
-sum is fixed by the Weyl group. -/
+sum is killed by every coroot. -/
 theorem sum_weylGroup_smul_eq_zero [Fintype P.weylGroup] (x : M) :
     ∑ w : P.weylGroup, w • x = 0 :=
-  P.eq_zero_of_forall_weylGroup_smul_eq_self fun g ↦ by
-    rw [Finset.smul_sum]
-    simp_rw [smul_smul]
-    exact Fintype.sum_bijective (g * ·) (Group.mulLeft_bijective g) _ _ fun _ ↦ rfl
+  P.eq_zero_iff_forall_coroot'_eq_zero.mpr
+    (mem_corootKer.mp (P.sum_weylGroup_smul_mem_corootKer x))
 
 end CommRing
 

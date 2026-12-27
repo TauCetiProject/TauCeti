@@ -1,0 +1,264 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.CoordTensor.Flattening.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
+import TauCeti.LinearAlgebra.Matrix.Rank.ERank
+
+/-!
+# Block families of coordinate tensors
+
+Coordinate arrays `f i : (∀ s, Fin (d s)) → K`, `i : κ`, of one format `d` on a type `ι` of sites
+form a *block family* (`TauCeti.CoordTensor.IsBlockFamily`) when they occupy disjoint coordinate
+blocks at every site: whenever `f i x ≠ 0` and `f j y ≠ 0` for `i ≠ j`, the index tuples `x` and
+`y` differ at every site. Equivalently, at each site `s` the indices `x s` occurring in the
+supports of two different members are disjoint
+(`TauCeti.CoordTensor.isBlockFamily_iff_forall_pairwise_disjoint`). The sum of a block family is
+a direct sum placed inside one format: with at least one site, each coordinate of the sum is a
+coordinate of at most one member (`TauCeti.CoordTensor.IsBlockFamily.sum_apply`), so the sum
+vanishes only when every member does (`TauCeti.CoordTensor.IsBlockFamily.sum_eq_zero_iff`).
+
+Block families are the families on which a price of tensors over a valued field is asked to obey
+an exact direct-sum law, the value of the sum being a soft maximum of the values of the members.
+For the flattening rank across a cut `S`, over a commutative domain, this law reads as follows.
+
+* If `S` contains some site and misses another, the members have disjoint nonzero rows and disjoint
+  nonzero columns in the flattening at `S`, so the flattening rank of the sum is the sum of the
+  flattening ranks of the members (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`).
+* With at least one site, if every site lies on one side of `S`, all these ranks are at most `1`,
+  and the flattening rank of the sum is the largest flattening rank of a member
+  (`TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`).
+
+The terms `c j · ⊗_s e_j` of a diagonal tensor form a block family
+(`TauCeti.CoordTensor.isBlockFamily_diagonal`), and multiplying the members of a block family
+termwise by any family of one format, on either side of the Kronecker product, gives a block family
+(`TauCeti.CoordTensor.IsBlockFamily.mul_left`, `TauCeti.CoordTensor.IsBlockFamily.mul_right`).
+Together these tag arbitrary tensors `T i` by `⊗_s e_i` on an extra leg at every site, which turns
+any finite family into a block family.
+
+## Main definitions
+
+* `TauCeti.CoordTensor.IsBlockFamily`: block families of coordinate arrays of one format.
+
+## Main results
+
+* `TauCeti.CoordTensor.isBlockFamily_iff`, `TauCeti.CoordTensor.IsBlockFamily.apply_ne`: the
+  defining property.
+* `TauCeti.CoordTensor.isBlockFamily_iff_forall_pairwise_disjoint`: the characterisation by
+  disjoint index sets at each site.
+* `TauCeti.CoordTensor.IsBlockFamily.sum_apply`,
+  `TauCeti.CoordTensor.IsBlockFamily.sum_eq_zero_iff`: coordinates of the sum.
+* `TauCeti.CoordTensor.IsBlockFamily.eq_zero_of_dim_le_one`: at a site of dimension at most `1`,
+  at most one member is nonzero.
+* `TauCeti.CoordTensor.isBlockFamily_diagonal`, `TauCeti.CoordTensor.IsBlockFamily.mul_left`,
+  `TauCeti.CoordTensor.IsBlockFamily.mul_right`: constructions of block families.
+* `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum`,
+  `TauCeti.CoordTensor.IsBlockFamily.flatRank_sum_eq_sup`: flattening ranks of the sum.
+
+## References
+
+* OpenAI, *Adelic comparison for tensors and Hodge filtrations*, December 11, 2026 edition, not
+  peer reviewed, Section A1, p. 5: direct sums on a set of points, whose summands occupy disjoint
+  coordinate blocks at each point.
+-/
+
+public section
+
+open Function
+
+namespace TauCeti.CoordTensor
+
+variable {ι κ K : Type*} {d : ι → ℕ}
+
+/-- Coordinate arrays `f i` of one format `d` on the sites `ι` form a block family when, at every
+site, the indices occurring in the supports of two different members are disjoint: if `f i x ≠ 0`
+and `f j y ≠ 0` with `i ≠ j`, then `x s ≠ y s` for every site `s`. -/
+def IsBlockFamily [Zero K] (f : κ → (∀ s, Fin (d s)) → K) : Prop :=
+  Pairwise fun i j => ∀ x y, f i x ≠ 0 → f j y ≠ 0 → ∀ s, x s ≠ y s
+
+section Zero
+
+variable [Zero K] {f : κ → (∀ s, Fin (d s)) → K}
+
+/-- The defining property of a block family. -/
+theorem isBlockFamily_iff :
+    IsBlockFamily f ↔ ∀ ⦃i j : κ⦄, i ≠ j → ∀ x y, f i x ≠ 0 → f j y ≠ 0 → ∀ s, x s ≠ y s :=
+  Iff.rfl
+
+/-- In a block family, tuples in the supports of two different members differ at every site. -/
+theorem IsBlockFamily.apply_ne (h : IsBlockFamily f) {i j : κ} (hij : i ≠ j)
+    {x y : ∀ s, Fin (d s)} (hx : f i x ≠ 0) (hy : f j y ≠ 0) (s : ι) : x s ≠ y s :=
+  h hij x y hx hy s
+
+/-- A family is a block family exactly when, at each site `s`, the sets of indices `x s` of the
+tuples `x` in the supports of the members are pairwise disjoint. -/
+theorem isBlockFamily_iff_forall_pairwise_disjoint :
+    IsBlockFamily f ↔ ∀ s, Pairwise (Disjoint on fun i => (· s) '' support (f i)) := by
+  constructor
+  · rintro h s i j hij
+    rw [onFun, Set.disjoint_left]
+    rintro _ ⟨x, hx, rfl⟩ ⟨y, hy, hyx⟩
+    exact h.apply_ne hij hx hy s hyx.symm
+  · refine fun h => isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
+    exact Set.disjoint_left.1 (h s hij) ⟨x, hx, rfl⟩ ⟨y, hy, hxy.symm⟩
+
+/-- A family with at most one member is a block family. -/
+theorem isBlockFamily_of_subsingleton [Subsingleton κ] (f : κ → (∀ s, Fin (d s)) → K) :
+    IsBlockFamily f :=
+  isBlockFamily_iff.2 fun i j hij => absurd (Subsingleton.elim i j) hij
+
+/-- A subfamily, or a reindexing, of a block family is a block family. -/
+theorem IsBlockFamily.comp {κ' : Type*} (h : IsBlockFamily f) {e : κ' → κ} (he : Injective e) :
+    IsBlockFamily (f ∘ e) :=
+  isBlockFamily_iff.2 fun _ _ hij _ _ hx hy => h.apply_ne (he.ne hij) hx hy
+
+/-- With at least one site, a coordinate at which one member of a block family is nonzero is a
+zero coordinate of every other member. -/
+theorem IsBlockFamily.apply_eq_zero [Nonempty ι] (h : IsBlockFamily f) {i j : κ} (hij : i ≠ j)
+    {x : ∀ s, Fin (d s)} (hx : f i x ≠ 0) : f j x = 0 := by
+  by_contra hy
+  exact h.apply_ne hij hx hy (Classical.arbitrary ι) rfl
+
+/-- At a site of dimension at most `1`, which carries at most one index, at most one member of
+a block family is nonzero. -/
+theorem IsBlockFamily.eq_zero_of_dim_le_one (h : IsBlockFamily f) {s : ι} (hs : d s ≤ 1)
+    {i j : κ} (hij : i ≠ j) (hi : f i ≠ 0) : f j = 0 := by
+  obtain ⟨x, hx⟩ := Function.ne_iff.1 hi
+  funext y
+  by_contra hy
+  have : Subsingleton (Fin (d s)) := Fin.subsingleton_iff_le_one.2 hs
+  exact h.apply_ne hij hx hy s (Subsingleton.elim _ _)
+
+/-- The terms `c j · ⊗_s e_j` of the diagonal tensor with diagonal `c`, which has dimension `q` at
+every site, form a block family. -/
+theorem isBlockFamily_diagonal [Fintype ι] {q : ℕ} (c : Fin q → K) :
+    IsBlockFamily (d := fun _ : ι => q) fun j x => if ∀ s, x s = j then c j else 0 := by
+  refine isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
+  rw [Ne, ite_eq_right_iff, not_forall] at hx hy
+  obtain ⟨hx, -⟩ := hx
+  obtain ⟨hy, -⟩ := hy
+  exact hij ((hx s).symm.trans (hxy.trans (hy s)))
+
+end Zero
+
+section MulZeroClass
+
+variable [MulZeroClass K] {d' : ι → ℕ}
+
+/-- Multiplying the members of a block family `g` termwise on the left, in the Kronecker product,
+by the members of any family `f` of one format gives a block family. -/
+theorem IsBlockFamily.mul_left {g : κ → (∀ s, Fin (d' s)) → K} (hg : IsBlockFamily g)
+    (f : κ → (∀ s, Fin (d s)) → K) :
+    IsBlockFamily (d := fun s => d s * d' s)
+      fun i => ((⟨d, f i⟩ : CoordTensor K ι) * ⟨d', g i⟩).coeff := by
+  refine isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
+  simp only [coeff_mul] at hx hy
+  exact hg.apply_ne hij (right_ne_zero_of_mul hx) (right_ne_zero_of_mul hy) s (by simp only [hxy])
+
+/-- Multiplying the members of a block family `f` termwise on the right, in the Kronecker product,
+by the members of any family `g` of one format gives a block family. -/
+theorem IsBlockFamily.mul_right {f : κ → (∀ s, Fin (d s)) → K} (hf : IsBlockFamily f)
+    (g : κ → (∀ s, Fin (d' s)) → K) :
+    IsBlockFamily (d := fun s => d s * d' s)
+      fun i => ((⟨d, f i⟩ : CoordTensor K ι) * ⟨d', g i⟩).coeff := by
+  refine isBlockFamily_iff.2 fun i j hij x y hx hy s hxy => ?_
+  simp only [coeff_mul] at hx hy
+  exact hf.apply_ne hij (left_ne_zero_of_mul hx) (left_ne_zero_of_mul hy) s (by simp only [hxy])
+
+end MulZeroClass
+
+section AddCommMonoid
+
+variable [AddCommMonoid K] [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K}
+
+/-- With at least one site, the coordinate of the sum of a block family at a tuple where the
+member `f i` is nonzero is the coordinate of `f i`. -/
+theorem IsBlockFamily.sum_apply [Nonempty ι] (h : IsBlockFamily f) {i : κ}
+    {x : ∀ s, Fin (d s)} (hx : f i x ≠ 0) : (∑ j, f j) x = f i x := by
+  rw [Finset.sum_apply]
+  exact Finset.sum_eq_single i (fun j _ hji => h.apply_eq_zero hji.symm hx)
+    (fun hi => absurd (Finset.mem_univ i) hi)
+
+/-- With at least one site, the sum of a block family vanishes exactly when every member does. -/
+theorem IsBlockFamily.sum_eq_zero_iff [Nonempty ι] (h : IsBlockFamily f) :
+    ∑ j, f j = 0 ↔ ∀ i, f i = 0 := by
+  refine ⟨fun hs i => funext fun x => ?_, fun hf => Finset.sum_eq_zero fun i _ => hf i⟩
+  by_contra hx
+  exact hx ((h.sum_apply hx).symm.trans (congrFun hs x))
+
+end AddCommMonoid
+
+section FlatRank
+
+variable [Fintype κ] {f : κ → (∀ s, Fin (d s)) → K} {S : Finset ι}
+  [DecidablePred (· ∈ S)]
+
+/-- **Flattening ranks add on block families.** Over a commutative domain, if the cut `S`
+contains a site and misses another, the flattening rank at `S` of the sum of a block family is the
+sum of the flattening ranks of its members. -/
+theorem IsBlockFamily.flatRank_sum [CommRing K] [IsDomain K] (h : IsBlockFamily f) {a b : ι}
+    (ha : a ∈ S) (hb : b ∉ S) :
+    (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
+      ∑ i, (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
+  -- The flattenings of the members, all with the rows and columns of the format `d`.
+  let M : κ → Matrix (∀ p : {p // p ∈ S}, Fin (d p)) (∀ p : {p // p ∉ S}, Fin (d p)) K :=
+    fun i => (⟨d, f i⟩ : CoordTensor K ι).flattening S
+  have hM (i : κ) (x y) : M i x y =
+      f i ((Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (d p))).symm (x, y)) :=
+    flattening_apply ..
+  have hsum : (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flattening S = ∑ i, M i := by
+    ext x y
+    rw [flattening_apply, Matrix.sum_apply]
+    dsimp only
+    rw [Finset.sum_apply]
+    exact Finset.sum_congr rfl fun i _ => (hM i x y).symm
+  simp only [flatRank_def]
+  rw [hsum]
+  -- The flattenings have finitely many rows, as `S` is finite, so their ranks in `ℕ∞` are finite.
+  -- Two members sharing a row agree at the site `a ∈ S`, and two members sharing a column agree
+  -- at the site `b ∉ S`.
+  refine Matrix.rank_sum_of_pairwise_disjoint (fun i => Matrix.eRank_ne_top_of_finite_height _)
+    (fun i j hij => ?_) (fun i j hij => ?_)
+  · refine Set.disjoint_left.2 fun x hx hx' => ?_
+    obtain ⟨y, hy⟩ := Function.ne_iff.1 hx
+    obtain ⟨y', hy'⟩ := Function.ne_iff.1 hx'
+    rw [Matrix.row_apply, hM, Pi.zero_apply] at hy hy'
+    exact h.apply_ne hij hy hy' a (by simp [ha])
+  · refine Set.disjoint_left.2 fun y hy hy' => ?_
+    obtain ⟨x, hx⟩ := Function.ne_iff.1 hy
+    obtain ⟨x', hx'⟩ := Function.ne_iff.1 hy'
+    rw [Matrix.col_apply, hM, Pi.zero_apply] at hx hx'
+    exact h.apply_ne hij hx hx' b (by simp [hb])
+
+/-- **Flattening ranks on one side of a cut.** Over a domain with the strong rank condition,
+such as a commutative domain or a field, and with at least one site, if every site lies in `S` or
+none does, the flattening rank at `S` of the sum of a block family is the largest flattening rank of
+a member; all these ranks are at most `1`. -/
+theorem IsBlockFamily.flatRank_sum_eq_sup [Ring K] [IsDomain K] [StrongRankCondition K]
+    [Nonempty ι] (h : IsBlockFamily f) (hS : (∀ s, s ∈ S) ∨ ∀ s, s ∉ S) :
+    (⟨d, ∑ i, f i⟩ : CoordTensor K ι).flatRank S =
+      Finset.univ.sup fun i => (⟨d, f i⟩ : CoordTensor K ι).flatRank S := by
+  classical
+  -- On one side of a cut, the flattening rank is `0` at zero arrays and `1` elsewhere.
+  have key (g : (∀ s, Fin (d s)) → K) :
+      (⟨d, g⟩ : CoordTensor K ι).flatRank S = if g = 0 then 0 else 1 := by
+    split_ifs with hg
+    · exact flatRank_eq_zero_iff.2 hg
+    · exact le_antisymm
+        (hS.elim (flatRank_le_one_of_forall_mem _) (flatRank_le_one_of_forall_notMem _))
+        (Nat.one_le_iff_ne_zero.2 (mt flatRank_eq_zero_iff.1 hg))
+  simp only [key, h.sum_eq_zero_iff]
+  by_cases hf : ∀ i, f i = 0
+  · simpa [hf] using (Finset.sup_bot (α := ℕ) Finset.univ).symm
+  · obtain ⟨i, hi⟩ := not_forall.1 hf
+    refine le_antisymm (Finset.le_sup_of_le (Finset.mem_univ i) (by simp [hf, hi]))
+      (Finset.sup_le fun j _ => ?_)
+    split_ifs <;> simp
+
+end FlatRank
+
+end TauCeti.CoordTensor

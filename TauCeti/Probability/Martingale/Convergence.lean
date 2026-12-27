@@ -8,17 +8,23 @@ module
 public import Mathlib.Probability.Martingale.Convergence
 -- Non-public: `AntitoneLimit` supplies the a.e.-limit-existence lemma, and the generic
 -- `AEStronglyMeasurable` / `ConditionalExpectation` helpers the `⨅`-measurability and L¹-continuity
--- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, and `AtTopBot.Group` the
--- passage from `ℤ` to `ℕ` time — all used only in proofs, so they are not re-exported through the
--- flagship path.
+-- steps, `DominatedConvergence` the cut-off step on a σ-finite tail, `AtTopBot.Group` the passage
+-- from `ℤ` to `ℕ` time, and `Filtration.RightCont` and `Order.LeftRight` the sequences of times
+-- decreasing to a given time, and `L1Space.Integrable` and `Bochner.Fatou` the `L¹` bound and the
+-- integrable limit of a nonnegative supermartingale — all used only in proofs, so they are not
+-- re-exported through the flagship path.
 import TauCeti.Probability.Martingale.AntitoneLimit
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Order.Filter.AtTopBot.MonotoneSeq
 import TauCeti.Probability.Process.Filtration.Comp
+import TauCeti.Probability.Process.Filtration.RightCont
+import TauCeti.Topology.Order.LeftRight
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
 /-!
@@ -27,7 +33,8 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 Lévy's downward theorem for conditional expectations along a decreasing filtration, the `Lᵖ`
 forms of Lévy's upward and downward theorems for functions with values in a real Banach space, and
 the almost everywhere form of Lévy's upward theorem for such functions on filtrations on whose
-levels the measure is σ-finite.
+levels the measure is σ-finite. A nonnegative supermartingale on a finite measure space converges
+almost everywhere to an integrable limit.
 
 This is the flagship of the reverse-martingale infrastructure: the finite-horizon reversal
 (`Martingale/Reverse.lean`), the pathwise crossing adapters (`Martingale/Crossings/`), the
@@ -46,6 +53,12 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `MemLp.tendsto_eLpNorm_condExp_iInf`: the `Lᵖ` form — for `f ∈ Lᵖ` with values in a real
   Banach space and `1 ≤ p < ∞`, the convergence holds in `Lᵖ`, again under σ-finiteness of the
   tail σ-algebra only.
+- `MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont`: let `T` be a set of times accumulating at
+  `t` from the right, such that the neighbourhoods of `t` from the right along `T` are countably
+  generated (e.g. `T` countable). If `μ` is σ-finite on the right-continuation at `t` of the
+  filtration, then along some strictly decreasing sequence of times of `T` tending to `t`, the
+  conditional expectations of `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞`, converge in
+  `Lᵖ` to its conditional expectation on this right-continuation.
 - `Martingale.ae_tendsto_condExp_iInf` and `Martingale.tendsto_eLpNorm_sub_condExp_iInf`: the
   backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
   real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
@@ -81,6 +94,9 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
 - `condExp_inter_ae_eq_mul_iInf`: the conditional form of this factorization, for an arbitrary
   tail — if the tail-conditional expectations of the indicators of `B' n` and `A ∩ B' n` do not
   depend on `n`, then the corresponding conditional expectations for `A` and `B` factorize.
+- `Supermartingale.exists_integrable_ae_tendsto_of_nonneg`: on a finite measure space, a real
+  supermartingale `f` indexed by `ℕ` with almost everywhere nonnegative values converges almost
+  everywhere to an integrable function of integral at most `∫ f 0`.
 
 ## References
 
@@ -481,6 +497,43 @@ theorem tendsto_eLpNorm_condExp_iInf {𝔽 : ℕ → MeasurableSpace Ω} (h_filt
       le_rfl ENNReal.one_ne_top
   · simp [condExp_of_not_integrable hfi]
 
+/-- **Lévy's downward theorem along times decreasing to `t`.** Let `ℱ` be a filtration indexed by a
+linear order and let `T` be a set of times which accumulates at `t` from the right, with countably
+generated neighbourhoods of `t` from the right along `T`; this holds if `T` is countable. Let `μ` be
+σ-finite on `ℱ.rightCont t`. For `f ∈ Lᵖ` with values in a real Banach space, `1 ≤ p < ∞` and
+`u > t`, there are times `w n` of `T` between `t` and `u`, strictly decreasing to `t`, such that
+`μ[f | ℱ (w n)]` converges in `Lᵖ` to `μ[f | ℱ.rightCont t]`. -/
+theorem MemLp.exists_seq_tendsto_eLpNorm_condExp_rightCont {ι : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] {ℱ : Filtration ι mΩ} {T : Set ι} {t u : ι}
+    [ht : (𝓝[T ∩ Set.Ioi t] t).NeBot] [(𝓝[T ∩ Set.Ioi t] t).IsCountablyGenerated]
+    [SigmaFinite (μ.trim (ℱ.rightCont.le t))] (htu : t < u)
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
+    ∃ w : ℕ → ι, StrictAnti w ∧ (∀ n, w n ∈ T ∩ Set.Ioo t u) ∧ Tendsto w atTop (𝓝 t) ∧
+      Tendsto (fun n => eLpNorm (μ[f | ℱ (w n)] - μ[f | ℱ.rightCont t]) p μ) atTop (𝓝 0) := by
+  have hle : 𝓝[T ∩ Set.Ioi t] t ≤ 𝓝[>] t := nhdsWithin_mono t Set.inter_subset_right
+  have hmem : ∀ᶠ s in 𝓝[T ∩ Set.Ioi t] t, s ∈ T ∩ Set.Ioo t u := by
+    filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu)]
+      with s hs hsu using ⟨hs.1, hs.2, hsu⟩
+  obtain ⟨w, hanti, hw, hwT⟩ := TauCeti.exists_seq_strictAnti_tendsto_of_le_nhdsGT hle hmem
+  have hlim : Tendsto w atTop (𝓝 t) := hw.mono_right nhdsWithin_le_nhds
+  -- The σ-algebras at the times `w n` decrease to the right-continuation at `t`.
+  have hinf : ⨅ n, ℱ (w n) = ℱ.rightCont t := by
+    refine le_antisymm ?_ (le_iInf fun n => ℱ.rightCont_le_of_lt (hwT n).2.1)
+    have : (𝓝[>] t).NeBot := ht.mono hle
+    rw [ℱ.rightCont_eq_of_neBot_nhdsGT]
+    refine le_iInf₂ fun v hv => ?_
+    obtain ⟨n, hn⟩ := (hlim.eventually (Iio_mem_nhds hv)).exists
+    exact (iInf_le _ n).trans (ℱ.mono (Set.mem_Iio.1 hn).le)
+  have hσ {m : MeasurableSpace Ω} (hm : m ≤ mΩ) (h : m = ℱ.rightCont t) :
+      SigmaFinite (μ.trim hm) := by
+    subst h
+    infer_instance
+  have := hσ ((iInf_le (fun n => ℱ (w n)) 0).trans (ℱ.le (w 0))) hinf
+  refine ⟨w, hanti, hwT, hlim, ?_⟩
+  simpa only [hinf] using hf.tendsto_eLpNorm_condExp_iInf
+    (fun _ _ h => ℱ.mono (hanti.antitone h)) (ℱ.le (w 0)) hp1 hp
+
 /-- Running the time of a filtration `F` indexed by `ℤ` backwards from `n`, the levels `F (n - i)`
 decrease in `i : ℕ` to the same tail `⨅ j, F j`, so `μ` stays σ-finite on their tail. -/
 lemma Filtration.antitone_sub_natCast_iInf (F : Filtration ℤ mΩ)
@@ -840,5 +893,27 @@ theorem condExp_inter_ae_eq_mul_iInf [IsFiniteMeasure μ]
   rw [eLpNorm_eq_zero_iff one_ne_zero] at hzero
   filter_upwards [hzero] with ω hω
   exact sub_eq_zero.1 hω
+
+/-- **Convergence of nonnegative supermartingales.** On a finite measure space, a real
+supermartingale `f` indexed by `ℕ` whose values are almost everywhere nonnegative converges almost
+everywhere to an integrable function, whose integral is at most `∫ f 0`. -/
+theorem Supermartingale.exists_integrable_ae_tendsto_of_nonneg [IsFiniteMeasure μ]
+    {ℱ : Filtration ℕ mΩ} {f : ℕ → Ω → ℝ} (hf : Supermartingale f ℱ μ) (h0 : ∀ n, 0 ≤ᵐ[μ] f n) :
+    ∃ Y : Ω → ℝ, Integrable Y μ ∧ ∫ ω, Y ω ∂μ ≤ ∫ ω, f 0 ω ∂μ ∧
+      ∀ᵐ ω ∂μ, Tendsto (f · ω) atTop (𝓝 (Y ω)) := by
+  have hle (n : ℕ) : ∫ ω, f n ω ∂μ ≤ ∫ ω, f 0 ω ∂μ := by
+    simpa only [setIntegral_univ] using hf.setIntegral_le n.zero_le MeasurableSet.univ
+  -- The submartingale `-f` is bounded in `L¹`, since `∫ |f n| = ∫ f n`.
+  have hbdd : ⨆ n, eLpNorm ((-f) n) 1 μ < ∞ := by
+    refine (iSup_le fun n ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := ∫ ω, f 0 ω ∂μ))
+    rw [Pi.neg_apply, eLpNorm_neg, (hf.integrable n).eLpNorm_one_eq_ofReal_integral_norm,
+      integral_congr_ae ((h0 n).mono fun ω h ↦ Real.norm_of_nonneg h)]
+    exact ENNReal.ofReal_le_ofReal (hle n)
+  have hlim : ∀ᵐ ω ∂μ, Tendsto (f · ω) atTop (𝓝 (-ℱ.limitProcess (-f) μ ω)) :=
+    (hf.neg.ae_tendsto_limitProcess hbdd).mono fun ω h ↦ by
+      simpa only [Pi.neg_apply, neg_neg] using h.neg
+  have hint : ∀ᶠ n in atTop, Integrable (f n) μ := .of_forall hf.integrable
+  exact ⟨_, TauCeti.integrable_of_tendsto_of_integral_le hint (.of_forall h0) hlim (.of_forall hle),
+    TauCeti.integral_le_of_tendsto_of_integral_le hint (.of_forall h0) hlim (.of_forall hle), hlim⟩
 
 end MeasureTheory

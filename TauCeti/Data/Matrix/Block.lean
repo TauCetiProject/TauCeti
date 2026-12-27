@@ -101,6 +101,7 @@ them.
   of the pairings through its blocks.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
+* `Matrix.mul_fromBlocks_one_zero_mul_mulVec`: the action of `A diag(1, 0) B` on a vector.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
   for the other three blocks: taking a block is linear.
 * `Matrix.toBlocks₁₁_one`, `Matrix.toBlocks₁₁_map` and their companions: the blocks of the
@@ -133,6 +134,8 @@ them.
 * `Matrix.toCols₁_one`, `Matrix.toCols₂_one`: the blocks of columns of the identity matrix.
 * `Matrix.toCols₁_mul_fromBlocks`, `Matrix.toCols₂_mul_fromBlocks`: the blocks of columns of a
   product with a block matrix on the right.
+* `Matrix.toRows₁_fromBlocks_mul`, `Matrix.toRows₂_fromBlocks_mul`: the blocks of rows of a
+  product with a block matrix on the left.
 * `Matrix.toRows₁_conjTranspose`, `Matrix.toRows₂_conjTranspose`: the blocks of rows of a conjugate
   transpose are the conjugate transposes of the blocks of columns.
 * `Matrix.toCols₁_toRows₂`, `Matrix.toRows₂_toCols₁` and their six companions: a block of rows
@@ -328,6 +331,16 @@ public theorem vecMul_toBlocks₁₁_comp_inl [Fintype m] [Fintype n] (M : Matri
   have hw' (j : n) : w (Sum.inr j) = 0 := congrFun hw j
   funext j
   simp [vecMul, dotProduct, Fintype.sum_sum_type, hw', toBlocks₁₁]
+
+/-- The product `A diag(1, 0) B` applied to `w` keeps the first block of `B w`, discards the second
+and applies `A`. For `B = A⁻¹` this is the projection onto the image of the first block of columns
+of `A`. -/
+public theorem mul_fromBlocks_one_zero_mul_mulVec {R k l m n : Type*} [Semiring R] [Fintype l]
+    [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix k (n ⊕ m) R) (B : Matrix (n ⊕ m) l R)
+    (w : l → R) :
+    (A * fromBlocks 1 0 0 0 * B) *ᵥ w = A *ᵥ Sum.elim ((B *ᵥ w) ∘ Sum.inl) 0 := by
+  rw [← mulVec_mulVec, ← mulVec_mulVec, fromBlocks_mulVec]
+  simp
 
 end ToBlocksMulVec
 
@@ -905,6 +918,22 @@ public theorem toCols₂_mul_fromBlocks (X : Matrix o (m ⊕ n) R) (A : Matrix m
     (X * fromBlocks A B C D).toCols₂ = X.toCols₁ * B + X.toCols₂ * D := by
   ext i j
   simp [Matrix.mul_apply, toCols₁, toCols₂]
+
+/-- The first rows of `fromBlocks A B C D * X` are `A * X₁ + B * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₁_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₁ = A * X.toRows₁ + B * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
+
+/-- The last rows of `fromBlocks A B C D * X` are `C * X₁ + D * X₂`, where `X₁` and `X₂` are the
+first and last rows of `X`. -/
+public theorem toRows₂_fromBlocks_mul (A : Matrix l m R) (B : Matrix l n R) (C : Matrix p m R)
+    (D : Matrix p n R) (X : Matrix (m ⊕ n) o R) :
+    (fromBlocks A B C D * X).toRows₂ = C * X.toRows₁ + D * X.toRows₂ := by
+  ext i j
+  simp [Matrix.mul_apply, toRows₁, toRows₂]
 
 end ColsMulFromBlocks
 

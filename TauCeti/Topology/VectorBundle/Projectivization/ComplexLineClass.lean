@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cohomology.InjectiveMap
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.AlgebraicTopology.Cohomology.LerayHirsch.ComplexProjective
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
@@ -33,7 +34,10 @@ the bundle associated with the Hopf bundle, so the line class restricts to a gen
 Leray–Hirsch theorem, over a compact base `B` the powers `1, a, …, aⁿ⁻¹` are a basis of
 `H*(P(E); ℤ)` over `H*(B; ℤ)`
 (`TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`). This is
-the input for the definition of the Chern classes of `E` by the projective relation.
+the input for the definition of the Chern classes of `E` by the projective relation. In particular
+the projection `P(E) → B` is injective on integral cohomology when `E` has positive rank
+(`TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`), which is the input for the
+splitting principle.
 
 The line class is natural: a map into `P(E)` covered by an isomorphism of a line bundle `L` with
 the tautological line bundle pulls it back to `c₁(L)`
@@ -54,6 +58,8 @@ change of the model space `V`. The real analogue, with coefficients in `𝔽₂`
   class restricts to a generator on every fibre.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_complexLineClass_bijective`: the
   Leray–Hirsch theorem for the powers of the line class.
+* `TauCeti.ProjectiveBundle.singularCohomologyInjective_projHom_complex`: over a compact base, the
+  projection `P(E) → B` is injective on integral cohomology in positive rank.
 * `TauCeti.ProjectiveBundle.complexLineClass_eq_singularCohomologyMap_projHom`: for a line bundle
   `E`, the line class is `π^* c₁(E)`.
 * `TauCeti.ProjectiveBundle.singularCohomologyMap_map_complexLineClass`,
@@ -264,6 +270,17 @@ theorem lerayHirsch_singularCohomologyPow_complexLineClass_bijective [CompactSpa
           ((mul_comm _ _).trans i.property.2)) :=
   lerayHirsch_singularCohomologyPow_bijective_complex hN (complexLineClass F E V)
     span_singularCohomologyMap_fiberι_complexLineClass_eq_top n
+
+/-- **The projection of a complex projectivization is injective on integral cohomology.** For a
+complex vector bundle `E` of positive rank over a compact base `B`, the projection `P(E) → B`
+induces injective maps `Hⁿ(B; ℤ) → Hⁿ(P(E); ℤ)` in every degree, by the Leray–Hirsch theorem for
+the line class. -/
+theorem singularCohomologyInjective_projHom_complex [CompactSpace B] (h : 0 < finrank ℂ F) :
+    TopCat.singularCohomologyInjective (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ))
+      (projHom ℂ F E V) :=
+  (TopCat.singularCohomologyInjective_iff _).2 <|
+    injective_singularCohomologyMap_projHom_complex (Nat.succ_pred_eq_of_pos h).symm
+      (complexLineClass F E V) span_singularCohomologyMap_fiberι_complexLineClass_eq_top
 
 /-! ### Line bundles -/
 

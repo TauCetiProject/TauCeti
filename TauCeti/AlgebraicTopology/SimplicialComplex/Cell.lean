@@ -41,10 +41,12 @@ a function vanishing off the faces is a sum over the cells, graded by dimension.
 
 ## Main results
 
-* `AbstractSimplicialComplex.RealizationCell.ext_iff`: cells are determined by their vertex sets.
+* `AbstractSimplicialComplex.RealizationCell.ext`: cells are determined by their vertex sets.
 * `AbstractSimplicialComplex.RealizationCell.vertexEmbedding_of_val_eq_pair` and
   `AbstractSimplicialComplex.RealizationCell.vertexEmbedding_of_val_eq_triple`: the increasing
   enumerations of an ordered edge and triangle.
+* `AbstractSimplicialComplex.RealizationCell.face_val_of_val_eq_triple`: the three edge faces of
+  a triangle with named ordered vertices.
 -/
 
 public section
@@ -74,15 +76,10 @@ instance finite_realizationCell [Finite ι] (K : AbstractSimplicialComplex ι) (
 namespace RealizationCell
 
 /-- Cells with the same vertex set are equal. -/
+@[ext]
 theorem ext {K : AbstractSimplicialComplex ι} {n : ℕ} {c d : RealizationCell K n}
     (h : c.val.val = d.val.val) : c = d :=
   Subtype.ext (Subtype.ext h)
-
-/-- Two simplicial cells are equal exactly when they have the same vertex set. -/
-@[simp]
-theorem ext_iff {K : AbstractSimplicialComplex ι} {n : ℕ} {c d : RealizationCell K n} :
-    c = d ↔ c.val.val = d.val.val :=
-  ⟨fun h ↦ h ▸ rfl, ext⟩
 
 section Vertex
 
@@ -231,6 +228,40 @@ def face (c : RealizationCell K (n + 1)) (j : Fin (n + 2)) : RealizationCell K n
 theorem face_val (c : RealizationCell K (n + 1)) (j : Fin (n + 2)) :
     (c.face j).val.val = c.val.val.erase (c.vertexEmbedding j) :=
   (rfl)
+
+/-- The faces opposite the first, second and third vertices of a triangle with ordered vertices
+`a < b < d` have vertex sets `{b, d}`, `{a, d}` and `{a, b}`, respectively. -/
+theorem face_val_of_val_eq_triple (c : RealizationCell K 2) {a b d : ι}
+    (hab : a < b) (hbd : b < d) (hc : c.val.val = {a, b, d}) :
+    (c.face 0).val.val = {b, d} ∧
+      (c.face 1).val.val = {a, d} ∧ (c.face 2).val.val = {a, b} := by
+  obtain ⟨e0, e1, e2⟩ := c.vertexEmbedding_of_val_eq_triple hab hbd hc
+  constructor
+  · ext x
+    simp [face_val, e0, hc, hab.ne, (hab.trans hbd).ne]
+  constructor
+  · ext x
+    simp only [face_val, e1, hc, Finset.mem_erase, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro ⟨hxb, hxa | hxb' | hxd⟩
+      · exact Or.inl hxa
+      · exact (hxb hxb').elim
+      · exact Or.inr hxd
+    · rintro (hxa | hxd)
+      · exact ⟨fun h ↦ hab.ne (hxa.symm.trans h), Or.inl hxa⟩
+      · exact ⟨fun h ↦ hbd.ne (h.symm.trans hxd), Or.inr (Or.inr hxd)⟩
+  · ext x
+    simp only [face_val, e2, hc, Finset.mem_erase, Finset.mem_insert,
+      Finset.mem_singleton]
+    constructor
+    · rintro ⟨hxd, hxa | hxb | hxd'⟩
+      · exact Or.inl hxa
+      · exact Or.inr hxb
+      · exact (hxd hxd').elim
+    · rintro (hxa | hxb)
+      · exact ⟨fun h ↦ (hab.trans hbd).ne (hxa.symm.trans h), Or.inl hxa⟩
+      · exact ⟨fun h ↦ hbd.ne (hxb.symm.trans h), Or.inr (Or.inl hxb)⟩
 
 /-- The codimension-one faces obtained by deleting vertices are pairwise distinct. -/
 theorem face_injective (c : RealizationCell K (n + 1)) : Function.Injective c.face := by

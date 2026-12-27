@@ -24,6 +24,7 @@ import TauCeti.GroupTheory.JorgensenSequence
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjAct
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 
 /-!
@@ -103,9 +104,9 @@ namespace Subgroup
 open TauCeti (jorgensenSeq jorgensenSeq_zero jorgensenSeq_succ jorgensenSeq_mem
   map_jorgensenSeq)
 open Matrix.ProjectiveSpecialLinearGroup (parabolicFixedPoint upperRightHom
-  mk_eq_mk_iff mk_smul_infty_eq_infty_iff mk_inv_mul_mul
+  mk_dilation_zpow mk_eq_mk_iff mk_smul_infty_eq_infty_iff mk_inv_mul_mul
   trace_commutatorElement_sub_two_of_mk_eq_upperRightHom)
-open Matrix.SpecialLinearGroup (dilation dilation_inv dilation_zpow conj_dilation_apply_zero_zero
+open Matrix.SpecialLinearGroup (dilation dilation_inv conj_dilation_apply_zero_zero
   conj_dilation_apply_zero_one conj_dilation_apply_one_zero conj_dilation_apply_one_one
   dilation_conj_apply_zero_zero dilation_conj_apply_zero_one dilation_conj_apply_one_zero
   dilation_conj_apply_one_one diag_or_antidiag_of_conj_dilation trace_dilation
@@ -177,7 +178,7 @@ private theorem mk_dilation_mul_jorgensenSeq_mul_dilation_mem (hD : (dilation s 
     ((dilation (k * s) * jorgensenSeq (dilation s) B n * dilation (-(k * s)) : SL(2, ℝ)) :
       PSL(2, ℝ)) ∈ Γ := by
   have hDk : ((dilation (k * s) : SL(2, ℝ)) : PSL(2, ℝ)) ∈ Γ := by
-    rw [← dilation_zpow, QuotientGroup.mk_zpow]
+    rw [← mk_dilation_zpow]
     exact Γ.zpow_mem hD _
   have hJ : ((jorgensenSeq (dilation s) B n : SL(2, ℝ)) : PSL(2, ℝ)) ∈ Γ := by
     rw [← QuotientGroup.mk'_apply, map_jorgensenSeq]
@@ -386,11 +387,11 @@ private theorem one_le_four_sub_trace_sq_mul_one_add_cosh_div_two [DiscreteTopol
     have hJ : J m = J n := congrArg Subtype.val h
     apply hanti.injective
     simp only [c, hJ]
-  have hfin := ProperlyDiscontinuousSMul.finite_disjoint_inter_image (Γ := Γ)
-    (isCompact_singleton (x := z)) (isCompact_closedBall z (dist (B • z) z))
+  have hfin := ProperlyDiscontinuousSMul.finite_setOf_smul_mem (Γ := Γ)
+    (isCompact_closedBall z (dist (B • z) z)) z
   refine Set.infinite_range_of_injective hinj (hfin.subset (Set.range_subset_iff.2 fun n ↦ ?_))
-  refine ⟨J n • z, ⟨z, rfl, rfl⟩, ?_⟩
-  rw [Metric.mem_closedBall, ← abs_of_nonneg (dist_nonneg (x := J n • z)),
+  rw [Set.mem_ofPred_eq, Subgroup.mk_smul, Metric.mem_closedBall,
+    ← abs_of_nonneg (dist_nonneg (x := J n • z)),
     ← abs_of_nonneg (dist_nonneg (x := B • z)), ← Real.cosh_le_cosh, ← hc₀]
   exact hanti.antitone n.zero_le
 
