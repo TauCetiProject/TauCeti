@@ -38,11 +38,13 @@ nondegenerate form `B` on a space of dimension `n`. -/
 noncomputable def traceFreePartOf : LinearMap.BilinForm K V →ₗ[K] LinearMap.BilinForm K V where
   toFun C := C - (B.traceOf hB C / finrank K V) • B
   map_add' C D := by
-    rw [map_add, add_div, add_smul]
-    exact add_sub_add_comm C D _ _
+    ext v w
+    simp only [map_add, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
   map_smul' c C := by
-    rw [map_smul, smul_eq_mul, mul_div_assoc, mul_smul]
-    exact (smul_sub c C _).symm
+    ext v w
+    simp only [map_smul, RingHom.id_apply, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    ring
 
 theorem traceFreePartOf_apply (C : LinearMap.BilinForm K V) :
     B.traceFreePartOf hB C = C - (B.traceOf hB C / finrank K V) • B := (rfl)
@@ -64,8 +66,8 @@ theorem IsSymm.traceFreePartOf {C : LinearMap.BilinForm K V} (hC : C.IsSymm) (hB
 @[simp]
 theorem traceFreePartOf_of_traceOf_eq_zero {C : LinearMap.BilinForm K V}
     (hC : B.traceOf hB C = 0) : B.traceFreePartOf hB C = C := by
-  rw [traceFreePartOf_apply, hC, zero_div, zero_smul]
-  exact sub_zero C
+  ext v w
+  rw [traceFreePartOf_apply_apply, hC, zero_div, zero_mul, sub_zero]
 
 section CharZero
 
@@ -91,9 +93,10 @@ theorem traceFreePartOf_eq_zero_iff {C : LinearMap.BilinForm K V} :
   rcases eq_or_ne (finrank K V) 0 with h | h
   · have : Subsingleton V := finrank_zero_iff.mp h
     exact LinearMap.ext fun v ↦ by rw [Subsingleton.elim v 0, map_zero, map_zero]
-  · rw [traceFreePartOf_apply, map_smul, traceOf_self, smul_eq_mul,
-      mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr h)]
-    exact sub_self (c • B)
+  · ext v w
+    rw [traceFreePartOf_apply_apply, map_smul, traceOf_self, smul_eq_mul,
+      mul_div_cancel_right₀ _ (Nat.cast_ne_zero.mpr h), LinearMap.smul_apply, LinearMap.smul_apply,
+      smul_eq_mul, sub_self, LinearMap.zero_apply, LinearMap.zero_apply]
 
 /-- The trace-free part of `B` itself is zero. -/
 @[simp]

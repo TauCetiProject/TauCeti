@@ -68,7 +68,7 @@ private theorem nullSecondFundamentalForm_neg_gradient_mk_mk_of_hasFDerivAt [IsM
     (hF : (minkowskiMetric E k).val.IsNullHypersurface J F) (hFU : F y ∈ U)
     (hconst : ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) (hu2 : ContDiffAt ℝ 2 u (F y))
     (hF2 : ContMDiffAt J 𝓘(ℝ, ℝ × E) 2 F y) {W : ℝ × E → ℝ × E} {W' : ℝ × E →L[ℝ] ℝ × E}
-    (hW : ∀ᶠ p in 𝓝 (F y), (minkowskiMetric E k).val.gradient u p = -W p)
+    (hW : ∀ᶠ p in 𝓝 (F y), -(minkowskiMetric E k).val.gradient u p = W p)
     (hW' : HasFDerivAt W W' (F y)) (v w : TangentSpace J y) :
     (minkowskiMetric E k).val.nullSecondFundamentalForm J cov F
         (fun z ↦ -(minkowskiMetric E k).val.gradient u (F z)) y
@@ -76,7 +76,7 @@ private theorem nullSecondFundamentalForm_neg_gradient_mk_mk_of_hasFDerivAt [IsM
       minkowskiForm E (W' (mfderiv J 𝓘(ℝ, ℝ × E) F y v)) (mfderiv J 𝓘(ℝ, ℝ × E) F y w) := by
   -- The gradient is a map `ℝ × E → ℝ × E`, and its Fréchet derivative at `F y` is `-W'`.
   have hG : HasFDerivAt (fun p ↦ ((minkowskiMetric E k).val.gradient u p : ℝ × E)) (-W') (F y) :=
-    hW'.neg.congr_of_eventuallyEq hW
+    hW'.neg.congr_of_eventuallyEq (hW.mono fun _ hp ↦ neg_eq_iff_eq_neg.mp hp)
   have h1 (a : ℝ × E) : cov ((minkowskiMetric E k).val.gradient u) (F y) a = (-W' a : ℝ × E) :=
     (leviCivita_minkowskiMetric_eq_fderiv hcov hG.differentiableAt a).trans
       (DFunLike.congr_fun hG.fderiv a)
@@ -141,10 +141,10 @@ theorem nullSecondFundamentalForm_neg_gradient_fst_sub_norm :
         (fun z ↦ -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (F z)) y =
       ‖(F y).2‖⁻¹ • (minkowskiMetric E k).val.screenForm J F y := by
   have hu := isOpticalFunctionOn_fst_sub_norm (E := E) (k := k)
-  have hgrad : ∀ᶠ p in 𝓝 (F y), (minkowskiMetric E k).val.gradient
-      (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p = -((1, ‖p.2‖⁻¹ • p.2) : ℝ × E) := by
+  have hgrad : ∀ᶠ p in 𝓝 (F y), -(minkowskiMetric E k).val.gradient
+      (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p = ((1, ‖p.2‖⁻¹ • p.2) : ℝ × E) := by
     filter_upwards [(isOpen_ne.preimage continuous_snd).mem_nhds hF0] with p hp
-    exact (gradient_fst_sub_norm hp).trans (Prod.neg_mk _ _).symm
+    exact neg_gradient_fst_sub_norm hp
   have hu2 : ContDiffAt ℝ 2 (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (F y) :=
     contDiffAt_fst.sub ((contDiffAt_norm ℝ hF0).comp _ contDiffAt_snd)
   -- Tangent vectors `(s, a)` of the cone satisfy `s = ⟪x, a⟫ / ‖x‖`.
@@ -152,12 +152,12 @@ theorem nullSecondFundamentalForm_neg_gradient_fst_sub_norm :
       ‖(F y).2‖⁻¹ * ⟪(F y).2, (mfderiv J 𝓘(ℝ, ℝ × E) F y v : ℝ × E).2⟫_ℝ := by
     obtain ⟨V, hV, hL⟩ := hu.exists_isNormalOn_neg_gradient (J := J) hF.continuous hF0 hconst
     have h := hL.apply_mfderiv y (mem_of_mem_nhds hV) v
-    rw [gradient_fst_sub_norm hF0, val_apply] at h
+    rw [neg_gradient_fst_sub_norm hF0, val_apply] at h
     -- `h` is stated in the tangent space at `F y`, which is `ℝ × E` by definition. So the formula
     -- for the metric on `ℝ × E` is composed with `h`, and not rewritten in it.
-    have h' := (minkowskiMetric_apply_eq_inner (F y) (-(-1, -(‖(F y).2‖⁻¹ • (F y).2)))
+    have h' := (minkowskiMetric_apply_eq_inner (F y) (1, ‖(F y).2‖⁻¹ • (F y).2)
       (mfderiv J 𝓘(ℝ, ℝ × E) F y v)).symm.trans h
-    simp only [Prod.neg_mk, neg_neg, one_mul, real_inner_smul_left] at h'
+    simp only [one_mul, real_inner_smul_left] at h'
     linarith
   refine LinearMap.ext₂ fun v w ↦ ?_
   induction v using Submodule.Quotient.induction_on with | H v => ?_
@@ -177,8 +177,9 @@ variable [FiniteDimensional ℝ E']
 theorem nullExpansion_neg_gradient_fst_sub_norm :
     (minkowskiMetric E k).val.nullExpansion J cov F
         (fun z ↦ -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) (F z)) y =
-      (finrank ℝ E - 1) / ‖(F y).2‖ :=
-  nullExpansion_minkowskiMetric_of_eq_smul hF
+      (finrank ℝ E - 1) / ‖(F y).2‖ := by
+  rw [div_eq_mul_inv]
+  exact nullExpansion_minkowskiMetric_of_eq_smul hF
     (nullSecondFundamentalForm_neg_gradient_fst_sub_norm hcov hk hF hF0 hconst hF2)
 
 /-- **Light cones are shear free.** -/
@@ -206,11 +207,9 @@ theorem nullSecondFundamentalForm_minkowskiFutureLightCone :
         (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x =
       ‖(x : E)‖⁻¹ •
         (minkowskiMetric E k).val.screenForm 𝓘(ℝ, E) (minkowskiFutureLightCone E c) x := by
-  have hL := funext fun z ↦
-    (neg_gradient_fst_sub_norm_minkowskiFutureLightCone (E := E) (k := k) c z).symm
-  refine (congrArg (fun L ↦ (minkowskiMetric E k).val.nullSecondFundamentalForm 𝓘(ℝ, E) cov
-    (minkowskiFutureLightCone E c) L x) hL).trans ?_
-  rw [nullSecondFundamentalForm_neg_gradient_fst_sub_norm hcov hk
+  rw [nullSecondFundamentalForm_congr (.of_forall fun z ↦
+      (neg_gradient_fst_sub_norm_minkowskiFutureLightCone (k := k) c z).symm),
+    nullSecondFundamentalForm_neg_gradient_fst_sub_norm hcov hk
     (isNullHypersurface_minkowskiFutureLightCone c)
     (snd_minkowskiFutureLightCone_ne_zero c x) (.of_forall fun z ↦ by simp)
     ((contMDiff_minkowskiFutureLightCone c).contMDiffAt.of_le (by simp)),
@@ -220,8 +219,9 @@ theorem nullSecondFundamentalForm_minkowskiFutureLightCone :
 `(c + ‖x‖, x)` and for the null normal `L = (1, x / ‖x‖)`, is `(n - 1) / ‖x‖`. -/
 theorem nullExpansion_minkowskiFutureLightCone :
     (minkowskiMetric E k).val.nullExpansion 𝓘(ℝ, E) cov (minkowskiFutureLightCone E c)
-        (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x = (finrank ℝ E - 1) / ‖(x : E)‖ :=
-  nullExpansion_minkowskiMetric_of_eq_smul (isNullHypersurface_minkowskiFutureLightCone c)
+        (fun z ↦ ((1, ‖(z : E)‖⁻¹ • (z : E)) : ℝ × E)) x = (finrank ℝ E - 1) / ‖(x : E)‖ := by
+  rw [div_eq_mul_inv]
+  exact nullExpansion_minkowskiMetric_of_eq_smul (isNullHypersurface_minkowskiFutureLightCone c)
     (nullSecondFundamentalForm_minkowskiFutureLightCone hcov hk c x)
 
 /-- **The light cone is shear free**, for the null normal `L = (1, x / ‖x‖)`. -/
@@ -269,8 +269,7 @@ theorem nullSecondFundamentalForm_neg_gradient_fst_sub_inner :
     (isOpticalFunctionOn_fst_sub_inner he) hcov hk hF (mem_univ _) hconst
     (contDiffAt_fst.sub (contDiffAt_const.inner ℝ contDiffAt_snd)) hF2
     (W := fun _ ↦ (1, e)) (W' := 0)
-    (.of_forall fun p ↦ (gradient_fst_sub_inner e p).trans (Prod.neg_mk _ _).symm)
-    (hasFDerivAt_const _ _)]
+    (.of_forall (neg_gradient_fst_sub_inner e)) (hasFDerivAt_const _ _)]
   have h0 (a b : ℝ × E) : minkowskiForm E ((0 : ℝ × E →L[ℝ] ℝ × E) a) b = 0 := by
     rw [zero_apply, map_zero, LinearMap.zero_apply]
   rw [LinearMap.zero_apply, LinearMap.zero_apply]

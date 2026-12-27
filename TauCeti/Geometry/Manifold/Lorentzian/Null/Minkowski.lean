@@ -103,6 +103,16 @@ theorem gradient_fst_sub {p : ℝ × E} {b : E} (hf : HasFDerivAt f (innerSL ℝ
   gradient_minkowskiMetric_of_hasFDerivAt (hasFDerivAt_fst_sub hf) fun v ↦ by
     simp [sub_eq_add_neg]
 
+/-- If `f` has gradient `b` at `x`, the normal `-grad (t - f(x))` of the levels of `t - f(x)` on
+Minkowski space is `(1, b)`. -/
+theorem neg_gradient_fst_sub {p : ℝ × E} {b : E} (hf : HasFDerivAt f (innerSL ℝ b) p.2) :
+    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - f q.2) p = ((1, b) : ℝ × E) := by
+  rw [gradient_fst_sub hf]
+  -- The tangent space at `p` is `ℝ × E` by definition, with the same negation, so the identity in
+  -- `ℝ × E` applies.
+  have key : -((-1, -b) : ℝ × E) = (1, b) := by rw [Prod.neg_mk, neg_neg, neg_neg]
+  exact key
+
 /-- **Optical functions `t - f(x)`.** If `f` is `C¹` on an open set `V` of `E`, with a gradient
 `b x` of norm one at every `x ∈ V`, then `t - f(x)` is optical on `ℝ × V`. -/
 theorem isOpticalFunctionOn_fst_sub {V : Set E} {b : E → E} (hV : IsOpen V)
@@ -142,6 +152,12 @@ theorem gradient_fst_sub_inner (e : E) (p : ℝ × E) :
     (minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) p =
       ((-1, -e) : ℝ × E) :=
   gradient_fst_sub (f := fun x ↦ ⟪e, x⟫_ℝ) (innerSL ℝ e).hasFDerivAt
+
+/-- The null normal `-grad (t - ⟪e, x⟫)` of the null planes is `(1, e)`. -/
+theorem neg_gradient_fst_sub_inner (e : E) (p : ℝ × E) :
+    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ⟪e, q.2⟫_ℝ) p =
+      ((1, e) : ℝ × E) :=
+  neg_gradient_fst_sub (f := fun x ↦ ⟪e, x⟫_ℝ) (innerSL ℝ e).hasFDerivAt
 
 /-- **Null planes.** For a unit vector `e`, the function `t - ⟪e, x⟫` is optical on Minkowski
 space. -/
@@ -187,6 +203,13 @@ theorem gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0) :
     (minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p =
       ((-1, -(‖p.2‖⁻¹ • p.2)) : ℝ × E) :=
   gradient_fst_sub (f := fun x ↦ ‖x‖)
+    ((hasFDerivAt_norm_of_ne hp).congr_fderiv (map_smul _ _ _).symm)
+
+/-- The null normal `-grad (t - ‖x‖)` of the light cones is `(1, x / ‖x‖)`. -/
+theorem neg_gradient_fst_sub_norm {p : ℝ × E} (hp : p.2 ≠ 0) :
+    -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖) p =
+      ((1, ‖p.2‖⁻¹ • p.2) : ℝ × E) :=
+  neg_gradient_fst_sub (f := fun x ↦ ‖x‖)
     ((hasFDerivAt_norm_of_ne hp).congr_fderiv (map_smul _ _ _).symm)
 
 /-- The gradient of the advanced time `t + ‖x‖` on Minkowski space is `(-1, x / ‖x‖)`. -/
@@ -262,9 +285,8 @@ theorem neg_gradient_fst_sub_norm_minkowskiFutureLightCone (c : ℝ) (x : punctu
     -(minkowskiMetric E k).val.gradient (fun q : ℝ × E ↦ q.1 - ‖q.2‖)
         (minkowskiFutureLightCone E c x) =
       ((1, ‖(x : E)‖⁻¹ • (x : E)) : ℝ × E) := by
-  rw [gradient_fst_sub_norm (snd_minkowskiFutureLightCone_ne_zero c x),
+  rw [neg_gradient_fst_sub_norm (snd_minkowskiFutureLightCone_ne_zero c x),
     minkowskiFutureLightCone_apply]
-  exact (Prod.neg_mk _ _).trans (by rw [neg_neg, neg_neg])
 
 /-- **The light cone without its vertex is a null hypersurface** of Minkowski space. -/
 theorem isNullHypersurface_minkowskiFutureLightCone (c : ℝ) :
