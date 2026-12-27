@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.RootsOfUnity.ZMod
 import TauCeti.Data.ZMod.Two
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
@@ -44,8 +43,6 @@ The multiplicative counterpart of `κ σ a` for a fixed root, with values in the
 ## Main definitions
 
 * `IsPrimitiveRoot.kummerExponent hζ hE`: the biadditive map `(σ, a) ↦ κ σ a`.
-* `IsPrimitiveRoot.kummerAltForm hζ hE σ τ`: the alternating bilinear form
-  `(a, b) ↦ κ σ a * κ τ b - κ τ a * κ σ b` on `Fˣ`.
 * `IsPrimitiveRoot.kummerExteriorPairing hζ hE σ τ`: the homomorphism `⋀² Fˣ → ℤ/n` sending
   `a ∧ b` to `κ σ a * κ τ b - κ τ a * κ σ b`.
 
@@ -215,41 +212,22 @@ theorem isLocallyConstant_kummerExponent (a : Additive Fˣ) :
   convert hint.isLocallyConstant_apply using 2 with σ
   exact (apply_eq_rootHom_kummerExponent_mul hζ hE σ hx).symm
 
-/-- The alternating bilinear form `(a, b) ↦ κ σ a * κ τ b - κ τ a * κ σ b` on `Fˣ` attached to two
-automorphisms `σ` and `τ`, for the Kummer exponents `κ`. -/
-noncomputable def kummerAltForm (σ τ : Gal(E/L)) :
-    Additive Fˣ →ₗ[ℤ] Additive Fˣ →ₗ[ℤ] ZMod n :=
-  let κ := hζ.kummerExponent hE
-  .mk₂ ℤ (fun a b ↦ κ (ofMul σ) a * κ (ofMul τ) b - κ (ofMul τ) a * κ (ofMul σ) b)
-    (fun _ _ _ ↦ by rw [map_add, map_add]; ring)
-    (fun _ _ _ ↦ by simp only [map_zsmul, smul_mul_assoc, smul_sub])
-    (fun _ _ _ ↦ by rw [map_add, map_add]; ring)
-    (fun _ _ _ ↦ by simp only [map_zsmul, mul_smul_comm, smul_sub])
-
-@[simp]
-theorem kummerAltForm_apply (σ τ : Gal(E/L)) (a b : Additive Fˣ) :
-    hζ.kummerAltForm hE σ τ a b =
-      hζ.kummerExponent hE (ofMul σ) a * hζ.kummerExponent hE (ofMul τ) b -
-        hζ.kummerExponent hE (ofMul τ) a * hζ.kummerExponent hE (ofMul σ) b :=
-  (rfl)
-
-theorem isAlt_kummerAltForm (σ τ : Gal(E/L)) : (hζ.kummerAltForm hE σ τ).IsAlt := fun a ↦ by
-  rw [kummerAltForm_apply, mul_comm, sub_self]
-
 /-- The homomorphism `⋀² Fˣ → ℤ/n` attached to two automorphisms `σ` and `τ`, sending `a ∧ b` to
 `κ σ a * κ τ b - κ τ a * κ σ b` for the Kummer exponents `κ`. -/
 noncomputable def kummerExteriorPairing (σ τ : Gal(E/L)) :
     ⋀[ℤ]^2 (Additive Fˣ) →ₗ[ℤ] ZMod n :=
-  exteriorPower.alternatingMapLinearEquiv (isAlt_kummerAltForm hζ hE σ τ).toAlternatingMap
+  LinearMap.mul' ℤ (ZMod n) ∘ₗ TensorProduct.map
+    (hζ.kummerExponent hE (ofMul σ)).toIntLinearMap
+    (hζ.kummerExponent hE (ofMul τ)).toIntLinearMap ∘ₗ exteriorPower.antisymmetrizeTwo
 
 @[simp]
 theorem kummerExteriorPairing_ιMulti (σ τ : Gal(E/L)) (a b : Additive Fˣ) :
     hζ.kummerExteriorPairing hE σ τ (exteriorPower.ιMulti ℤ 2 ![a, b]) =
       hζ.kummerExponent hE (ofMul σ) a * hζ.kummerExponent hE (ofMul τ) b -
         hζ.kummerExponent hE (ofMul τ) a * hζ.kummerExponent hE (ofMul σ) b := by
-  rw [kummerExteriorPairing, exteriorPower.alternatingMapLinearEquiv_apply_ιMulti,
-    LinearMap.IsAlt.toAlternatingMap_apply]
-  simp
+  simp only [kummerExteriorPairing, LinearMap.comp_apply, exteriorPower.antisymmetrizeTwo_ιMulti,
+    map_sub, TensorProduct.map_tmul, LinearMap.mul'_apply, AddMonoidHom.coe_toIntLinearMap]
+  rw [mul_comm (hζ.kummerExponent hE (ofMul σ) b)]
 
 /-- Exchanging the two automorphisms changes the sign of the pairing. -/
 theorem kummerExteriorPairing_swap (σ τ : Gal(E/L)) (z : ⋀[ℤ]^2 (Additive Fˣ)) :

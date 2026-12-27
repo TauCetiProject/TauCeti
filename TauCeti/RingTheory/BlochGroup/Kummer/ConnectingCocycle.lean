@@ -19,14 +19,18 @@ import Mathlib.Tactic.LinearCombination
 /-!
 # The connecting cocycle of a Kummer value
 
-Let `ζ ∈ L` be a primitive `n`-th root of unity and let `E/L` be an extension containing `x ≠ 0`
-and an `n`-th root `w` of `1 - x ^ n ≠ 0`. The automorphisms `σ ∈ Gal(E/L)` act by
-`σ x = ζ ^ s σ * x` and `σ w = ζ ^ t σ * w` for some `s σ, t σ ∈ ℤ/n`. The Kummer value `P_ζ(x)`,
-the class of `D_ζ(x) / D_ζ(1)` in `Eˣ ⧸ (Eˣ) ^ n` (`TauCeti.kummerValue`), is fixed by `Gal(E/L)`,
-and the quasi-periodicity of the cyclic dilogarithm says by how much a representative moves:
-`σ D_ζ(x) = D_ζ(ζ ^ s σ * x) = D_ζ(x) * v σ ^ n` with
+Let `ζ ∈ L` be a primitive `n`-th root of unity, let `X ∈ L` with `X ≠ 0` and `1 - X ≠ 0`, and let
+`E/L` be an extension containing `n`-th roots `x` of `X` and `w` of `1 - X`. The automorphisms
+`σ ∈ Gal(E/L)` act by `σ x = ζ ^ s σ * x` and `σ w = ζ ^ t σ * w` for some `s σ, t σ ∈ ℤ/n`. The
+functions `s` and `t` are locally constant, since `x` and `w` are algebraic over `L`. The theorems
+below do not mention `X`: they take these formulas, and the local constancy they need, as
+hypotheses.
 
-`v σ = ∏ k < s σ, (1 - ζ ^ k * x) / w ^ s σ`.
+The Kummer value `P_ζ(x)`, the class of `D_ζ(x) / D_ζ(1)` in `Eˣ ⧸ (Eˣ) ^ n`
+(`TauCeti.kummerValue`), is fixed by `Gal(E/L)`, and the quasi-periodicity of the cyclic dilogarithm
+says by how much a representative moves: `σ D_ζ(x) = D_ζ(ζ ^ s σ * x) = D_ζ(x) * v σ ^ n` with
+
+`v σ = (∏ k < s σ, (1 - ζ ^ k * x)) / w ^ s σ`.
 
 A full period of the product is `1 - x ^ n = w ^ n`, so `v σ` only depends on `s σ ∈ ℤ/n`, and
 `v σ * σ (v τ) = v (σ * τ) * ζ ^ (-t σ * s τ)`. Thus `P_ζ(x)` gives the `2`-cocycle
@@ -41,10 +45,10 @@ an alternating one.
 
 ## Main results
 
-* `TauCeti.isConnectingCocycle_kummerValue`: the Kummer value gives the cocycle
-  `(σ, τ) ↦ ζ ^ (-t σ * s τ)`, at every order.
-* `TauCeti.isConnectingCocycle_kummerValue_of_odd`: at odd orders it gives the alternating cocycle
-  `(σ, τ) ↦ ζ ^ ((s σ * t τ - s τ * t σ) / 2)`.
+* `TauCeti.isConnectingCocycle_kummerValue`: if `s` is locally constant, the Kummer value gives the
+  cocycle `(σ, τ) ↦ ζ ^ (-t σ * s τ)`, at every order.
+* `TauCeti.isConnectingCocycle_kummerValue_of_odd`: if `s` and `t` are locally constant, at odd
+  orders it gives the alternating cocycle `(σ, τ) ↦ ζ ^ ((s σ * t τ - s τ * t σ) / 2)`.
 
 ## References
 
@@ -114,10 +118,12 @@ private theorem cyclicDilog_pow_mul (hζ : IsPrimitiveRoot ζ n) (hw : w ^ n = 1
   rcases n.eq_zero_or_pos with rfl | hn
   · simp [cyclicDilog_eq_prod]
   have hq := cyclicDilog_quasiPeriodicity hζ hn m x
-  simp only [kummerPeriod, qPochhammer_def, mul_comm x]
-  rw [div_pow, ← mul_div_assoc, eq_div_iff (pow_ne_zero _ (pow_ne_zero _ hw0)),
-    ← pow_mul, mul_comm m n, pow_mul, hw, mul_comm]
-  exact hq
+  have hx : ∏ k ∈ range m, (1 - ζ ^ k * x) = qPochhammer x ζ m := by
+    rw [qPochhammer_def]
+    exact prod_congr rfl fun k _ ↦ by rw [mul_comm x]
+  rw [hx, ← hw, pow_right_comm] at hq
+  rw [kummerPeriod, div_pow, ← mul_div_assoc, eq_div_iff (pow_ne_zero _ (pow_ne_zero _ hw0)), ← hq,
+    mul_comm]
 
 end Period
 

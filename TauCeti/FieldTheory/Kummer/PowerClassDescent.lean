@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Algebra.Algebra.Units.Action
+import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.KrullTopology
@@ -274,14 +275,10 @@ theorem isConnectingCocycle_one_iff [IsGalois L E] {x : powerClassQuotient Eˣ n
   -- `σ u / u = v σ ^ n = (σ h / h) ^ n`, so `u / h ^ n` is fixed by the Galois group.
   have hfix (σ : Gal(E/L)) : σ • (u / h ^ n) = u / h ^ n := by
     rw [smul_div', smul_pow', hu, ← hh, div_pow, mul_div_assoc, div_div_cancel_left, div_eq_mul_inv]
-  obtain ⟨a, ha⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed ((u / h ^ n : Eˣ) : E)).2
-    fun σ ↦ congrArg Units.val (hfix σ)
-  have ha0 : a ≠ 0 := by
-    rintro rfl
-    exact (u / h ^ n).ne_zero (by rw [← ha, map_zero])
-  refine ⟨powerClassHom Lˣ n (Units.mk0 a ha0), ?_⟩
-  have : Units.map (algebraMap L E : L →* E) (Units.mk0 a ha0) = u / h ^ n := Units.ext ha
-  rw [powerClassHom_apply, powerClassMap_mk, this, ← powerClassHom_apply, map_div, map_pow,
+  obtain ⟨a, ha⟩ := (mem_range_iff_exists_units_map_eq (algebraMap L E) (u / h ^ n)).1 <|
+    (InfiniteGalois.mem_range_algebraMap_iff_fixed _).2 fun σ ↦ congrArg Units.val (hfix σ)
+  refine ⟨powerClassHom Lˣ n a, ?_⟩
+  rw [powerClassHom_apply, powerClassMap_mk, ha, ← powerClassHom_apply, map_div, map_pow,
     powerClassQuotient_pow_eq_one, div_one]
 
 end TauCeti
