@@ -85,6 +85,8 @@ Noetherian torsion-free module over a domain of characteristic zero.
 * `IsSl2Triple.mem_highestWeights_iff`: `n` is a highest weight exactly when there is a primitive
   vector of weight `n`.
 * `IsSl2Triple.card_highestWeights`: there are `dim ker e` highest weights.
+* `IsSl2Triple.exists_basis_ker_ad_f`: the kernel of `ad f` has a basis of eigenvectors of `ad h`
+  with eigenvalues `-nᵢ`, `nᵢ : ℕ`, and `∑ᵢ (nᵢ + 1) = dim 𝔤`.
 * `IsSl2Triple.finrank_range_ad_e_add_finrank_eigenspace_zero_add_finrank_eigenspace_one`:
   `dim [𝔤, e] + dim 𝔤(0) + dim 𝔤(1) = dim 𝔤`.
 
@@ -426,6 +428,24 @@ theorem sum_map_add_one_highestWeights (t : IsSl2Triple h e f) :
 /-! ### The adjoint action -/
 
 variable [FiniteDimensional K L]
+
+variable (K) in
+/-- **Homogeneous basis of the kernel of `ad f`.** The kernel of `ad f` has a basis of
+eigenvectors of `ad h` with eigenvalues `-nᵢ` for natural numbers `nᵢ`, and
+`∑ᵢ (nᵢ + 1) = dim L`. -/
+theorem exists_basis_ker_ad_f (t : IsSl2Triple h e f) :
+    ∃ (b : Basis (Fin (finrank K (LinearMap.ker (ad K L f)))) K (LinearMap.ker (ad K L f)))
+      (n : Fin (finrank K (LinearMap.ker (ad K L f))) → ℕ),
+      (∀ i, ⁅h, (b i : L)⁆ = -(n i : K) • (b i : L)) ∧ ∑ i, (n i + 1) = finrank K L := by
+  have hbasis := t.symm.exists_basis_ker_toEnd_e K L
+  have hw := t.symm.map_univ_eq_highestWeights (K := K) (M := L)
+    (ι := Fin (finrank K (LinearMap.ker (LieModule.toEnd K L L f))))
+  rw [← ad_eq_toEnd] at hbasis hw
+  obtain ⟨b, n, hb⟩ := hbasis
+  refine ⟨b, n, fun i ↦ ?_, ?_⟩
+  · rw [neg_smul, ← hb i, neg_lie, neg_neg]
+  · have h := t.symm.sum_map_add_one_highestWeights (K := K) (M := L)
+    rwa [← hw b hb, Multiset.map_map, Finset.sum_map_val] at h
 
 /-- **The rank of `ad e`.** For an `sl₂` triple `(h, e, f)` in a finite-dimensional Lie algebra
 `𝔤` over a field of characteristic zero, the range `[𝔤, e]` of `ad e` has dimension

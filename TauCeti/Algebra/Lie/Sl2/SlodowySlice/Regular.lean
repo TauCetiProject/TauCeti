@@ -15,6 +15,7 @@ import TauCeti.Algebra.Lie.Killing.BaseChange
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Killing.Regular
 import TauCeti.Algebra.Lie.Sl2.BaseChange
+import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.BaseChange
 import TauCeti.RingTheory.GradedAlgebra.AlgebraicIndependent

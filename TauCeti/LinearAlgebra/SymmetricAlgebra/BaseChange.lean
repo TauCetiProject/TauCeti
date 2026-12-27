@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.TensorProduct.Submodule.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import Mathlib.RingTheory.GradedAlgebra.TensorProduct
 import TauCeti.LinearAlgebra.Dual.BaseChange
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
 # Graded base change of symmetric algebras
@@ -31,7 +32,7 @@ restricts the graded comparison to each homogeneous component, using
 For the dual `M*` of a finite projective module `M` over a commutative ring, `S ⊗[R] M*` is the dual
 of `S ⊗[R] M`. So polynomial functions, the elements of `Sym(M*)`, commute with scalar extension:
 `S ⊗[R] Sym(M*) ≃ Sym((S ⊗[R] M)*)`. At the point `1 ⊗ x`, the image of `s ⊗ p` takes the value
-`s * p x`.
+`s * p x`. This isomorphism, too, identifies the homogeneous pieces of each degree.
 
 ## Main declarations
 
@@ -50,6 +51,9 @@ of `S ⊗[R] M`. So polynomial functions, the elements of `Sym(M*)`, commute wit
   commute with scalar extension.
 * `SymmetricAlgebra.lift_eval_dualBaseChangeEquiv_tmul`: the values of an extended polynomial
   function at the points `1 ⊗ x`.
+* `SymmetricAlgebra.dualBaseChangeEquiv_mem_homogeneousSubmodule_iff` and
+  `SymmetricAlgebra.dualBaseChangeEquiv_symm_mem_baseChange_iff`: `dualBaseChangeEquiv` and its
+  inverse preserve and reflect homogeneous degree.
 
 Naturality is provided by `LinearMap.scalarTensorBialgEquiv_comp_map` in
 `TauCeti.Algebra.Bialgebra.SymmetricAlgebra.BaseChange`.
@@ -368,6 +372,32 @@ theorem lift_eval_dualBaseChangeEquiv_tmul (s : S) (p : SymmetricAlgebra R (Dual
     ext φ
     simp [Algebra.ofId_apply, Algebra.algebraMap_eq_smul_one]
   simpa [Algebra.ofId_apply] using DFunLike.congr_fun h (s ⊗ₜ[R] p)
+
+/-- **Extension of scalars of polynomial functions preserves degrees**: the polynomial function on
+`S ⊗[R] M` corresponding to `x` is homogeneous of degree `n` exactly when `x` lies in the scalar
+extension of the polynomial functions on `M` of degree `n`. -/
+@[simp]
+theorem dualBaseChangeEquiv_mem_homogeneousSubmodule_iff {n : ℕ}
+    {x : S ⊗[R] SymmetricAlgebra R (Dual R M)} :
+    dualBaseChangeEquiv R M S x ∈ homogeneousSubmodule S (Dual S (S ⊗[R] M)) n ↔
+      x ∈ (homogeneousSubmodule R (Dual R M) n).baseChange S := by
+  rw [← TensorProduct.scalarTensorBialgEquiv_mem_homogeneousSubmodule_iff, dualBaseChangeEquiv,
+    AlgEquiv.trans_apply, BialgEquiv.coe_toAlgEquiv]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have := map_mem_homogeneousSubmodule
+      (baseChangeEvaluationEquiv (R := R) (A := S) (M := M)).symm.toLinearMap h
+    rwa [← mapEquiv_apply, ← mapEquiv_symm, AlgEquiv.symm_apply_apply] at this
+  · rw [mapEquiv_apply]
+    exact map_mem_homogeneousSubmodule _ h
+
+/-- The inverse of `dualBaseChangeEquiv` preserves and reflects homogeneous degree as well. -/
+-- Compare degrees before `Submodule.baseChange_pow` expands the source piece.
+@[simp↓]
+theorem dualBaseChangeEquiv_symm_mem_baseChange_iff {n : ℕ}
+    {x : SymmetricAlgebra S (Dual S (S ⊗[R] M))} :
+    (dualBaseChangeEquiv R M S).symm x ∈ (homogeneousSubmodule R (Dual R M) n).baseChange S ↔
+      x ∈ homogeneousSubmodule S (Dual S (S ⊗[R] M)) n := by
+  rw [← dualBaseChangeEquiv_mem_homogeneousSubmodule_iff, AlgEquiv.apply_symm_apply]
 
 end Dual
 

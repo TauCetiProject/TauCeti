@@ -33,10 +33,6 @@ No reductivity is needed, and `e + V` need not meet every orbit.
 
 ## Main results
 
-* `TauCeti.SymmetricAlgebra.lieModuleDerivation_pderiv`: the commutator of the action of `x` with
-  the derivative along a linear form `φ` is the derivative along `⁅x, φ⁆`.
-* `TauCeti.SymmetricAlgebra.lift_lieModuleDerivation`: the derivative of a function along the
-  action of `x`, evaluated at a linear form.
 * `TauCeti.SymmetricAlgebra.restrictAffine_injOn_lieInvariants`: invariant polynomial functions are
   determined by their restriction to a transversal affine subspace.
 
@@ -53,32 +49,6 @@ public section
 namespace TauCeti.SymmetricAlgebra
 
 open Module _root_.SymmetricAlgebra
-
-section CommRing
-
-variable {R L M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
-  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
-
-/-- The commutator of the action of `x : L` on `S(M)` with the derivative along a linear form `φ`
-on `M` is the derivative along `⁅x, φ⁆`. -/
-theorem lieModuleDerivation_pderiv (x : L) (φ : Dual R M) (p : _root_.SymmetricAlgebra R M) :
-    lieModuleDerivation R L M x (pderiv φ p) =
-      pderiv φ (lieModuleDerivation R L M x p) + pderiv ⁅x, φ⁆ p := by
-  have h : ⁅lieModuleDerivation R L M x, pderiv φ⁆ = pderiv ⁅x, φ⁆ :=
-    derivation_ext fun m ↦ by simp [Derivation.commutator_apply]
-  rw [← h, Derivation.commutator_apply, add_sub_cancel]
-
-/-- The action of `x : L` on a polynomial function, evaluated at a linear form `φ`, is minus the
-derivative along the infinitesimal motion `⁅x, φ⁆` of `φ`. -/
-theorem lift_lieModuleDerivation (x : L) (φ : Dual R M) (p : _root_.SymmetricAlgebra R M) :
-    lift φ (lieModuleDerivation R L M x p) = -lift φ (pderiv ⁅x, φ⁆ p) := by
-  induction p using _root_.SymmetricAlgebra.induction with
-  | algebraMap r => simp
-  | ι m => simp
-  | mul p q hp hq => simp only [Derivation.leibniz, smul_eq_mul, map_add, map_mul, hp, hq]; ring
-  | add p q hp hq => simp only [map_add, hp, hq, neg_add]
-
-end CommRing
 
 variable {K L M : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
   [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]

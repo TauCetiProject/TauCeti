@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Module
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import Mathlib.Algebra.CharZero.Infinite
-import TauCeti.Algebra.Lie.Sl2.Centralizer
 import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Invariant
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Lie.Transversal
@@ -42,7 +41,6 @@ For a triple with `e` regular the restriction is an isomorphism, which is proved
 ## Main results
 
 * `IsSl2Triple.restrictAffine_injOn_lieInvariants`: invariants are determined on the slice.
-* `IsSl2Triple.exists_basis_ker_ad_f`: a basis of `ker (ad f)` of eigenvectors of `ad h`.
 * `IsSl2Triple.isWeightedHomogeneous_equivMvPolynomial_restrictAffine` and
   `IsSl2Triple.equivMvPolynomial_restrictAffine_decompose`: the restriction is graded.
 * `IsSl2Triple.exists_mem_homogeneousSubmodule_of_isWeightedHomogeneous`: an invariant with
@@ -74,24 +72,6 @@ theorem restrictAffine_injOn_lieInvariants (t : IsSl2Triple h e f) :
   obtain ⟨_, ⟨y, rfl⟩, w, hw, rfl⟩ := Submodule.mem_sup.1
     ((t.codisjoint_range_ad_ker_ad_f hx).eq_top.symm ▸ Submodule.mem_top : u ∈ _)
   exact ⟨-y, by rwa [ad_apply, neg_lie, lie_skew, add_sub_cancel_left]⟩
-
-variable (K) in
-/-- **Homogeneous basis of the direction of the slice.** The kernel of `ad f` has a basis of
-eigenvectors of `ad h` with eigenvalues `-nᵢ` for natural numbers `nᵢ`, and
-`∑ᵢ (nᵢ + 1) = dim L`. -/
-theorem exists_basis_ker_ad_f (t : IsSl2Triple h e f) :
-    ∃ (b : Basis (Fin (finrank K (LinearMap.ker (ad K L f)))) K (LinearMap.ker (ad K L f)))
-      (n : Fin (finrank K (LinearMap.ker (ad K L f))) → ℕ),
-      (∀ i, ⁅h, (b i : L)⁆ = -(n i : K) • (b i : L)) ∧ ∑ i, (n i + 1) = finrank K L := by
-  have hbasis := t.symm.exists_basis_ker_toEnd_e K L
-  have hw := t.symm.map_univ_eq_highestWeights (K := K) (M := L)
-    (ι := Fin (finrank K (LinearMap.ker (LieModule.toEnd K L L f))))
-  rw [← ad_eq_toEnd] at hbasis hw
-  obtain ⟨b, n, hb⟩ := hbasis
-  refine ⟨b, n, fun i ↦ ?_, ?_⟩
-  · rw [neg_smul, ← hb i, neg_lie, neg_neg]
-  · have h := t.symm.sum_map_add_one_highestWeights (K := K) (M := L)
-    rwa [← hw b hb, Multiset.map_map, Finset.sum_map_val] at h
 
 /-- **The restriction to the slice is graded.** Let `b` be a basis of `ker (ad f)` of eigenvectors
 of `ad h`, with eigenvalues `-nᵢ`. If `p` is homogeneous of degree `d` and killed by the coadjoint

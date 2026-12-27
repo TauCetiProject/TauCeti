@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.Algebra.Lie.Sl2.Exponents
 public import TauCeti.Algebra.Lie.Sl2.SlodowySlice.Regular
 
 /-!
 # The degrees of the basic invariants are the exponents plus one
 
-Let `L` be a finite-dimensional Lie algebra with nondegenerate Killing form over a field `K` of
-characteristic zero, `H` a splitting Cartan subalgebra, `b` a base of its root system and
-`t = (2ρ^∨, e, f)` a principal `sl₂` triple. The nilnegative element `f` is regular
-(`IsSl2Triple.isCentralizerRegular_f`), so Kostant's slice theorem applies to the triple
-`t.symm = (-2ρ^∨, f, e)`: restriction to the classical Kostant slice `f + ker (ad e)` is the
-isomorphism
+Let `L` be a Lie algebra with nondegenerate Killing form over a field `K` of characteristic zero,
+`H` a splitting Cartan subalgebra, `b` a base of its root system and `t = (2ρ^∨, e, f)` a principal
+`sl₂` triple. The nilnegative element `f` is regular (`IsSl2Triple.isCentralizerRegular_f`), so
+Kostant's slice theorem applies to the triple `t.symm = (-2ρ^∨, f, e)`: restriction to the classical
+Kostant slice `f + ker (ad e)` is the isomorphism
 
 `t.symm.lieInvariantsEquivSlodowySlice t.isCentralizerRegular_f : S(L*)^L ≃ S((ker (ad e))*)`.
 
@@ -46,10 +46,14 @@ public section
 
 open LieAlgebra LieAlgebra.IsKilling Module _root_.SymmetricAlgebra TauCeti.SymmetricAlgebra
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the finiteness
+-- instance that the root system and the exponents take.
+attribute [local instance] TauCeti.finite_of_isKilling
+
 namespace IsSl2Triple
 
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L]
-  [FiniteDimensional K L] [IsKilling K L]
+  [IsKilling K L]
   {H : LieSubalgebra K L} [H.IsCartanSubalgebra] [LieModule.IsTriangularizable K H L]
   {b : (rootSystem H).Base} {e f : L}
 

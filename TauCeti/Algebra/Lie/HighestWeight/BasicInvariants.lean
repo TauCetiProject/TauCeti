@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Rank
 public import TauCeti.Algebra.Lie.HighestWeight.ChevalleyRestriction
+public import TauCeti.Algebra.Lie.Killing.Basic
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.Weyl.Coroot
 import TauCeti.Algebra.Lie.CartanExists
 import TauCeti.Algebra.Lie.Weights.Dimension
@@ -17,8 +18,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 /-!
 # Basic invariants of a Lie algebra with nondegenerate Killing form
 
-Let `L` be a finite-dimensional Lie algebra over an algebraically closed field `K` of
-characteristic zero whose Killing form is nondegenerate, and `H` a Cartan subalgebra, with root
+Let `L` be a Lie algebra over an algebraically closed field `K` of characteristic zero whose Killing
+form is nondegenerate, so that `L` is finite-dimensional, and `H` a Cartan subalgebra, with root
 system `R = LieAlgebra.IsKilling.rootSystem H` and Weyl group `W`. **Chevalley's theorem** says that
 the invariant polynomials form a polynomial algebra: there are homogeneous invariants
 `f₁, …, f_r` of positive degree, `r = rank L`, such that `K[X₁, …, X_r] → S(L)^L`, `Xᵢ ↦ fᵢ`, is an
@@ -73,8 +74,12 @@ public section
 
 open LieAlgebra LieAlgebra.IsKilling Module TauCeti TauCeti.SymmetricAlgebra
 
+-- A Lie algebra with nondegenerate Killing form is finite-dimensional; this supplies the finiteness
+-- instance that Mathlib's rank, Cartan-subalgebra and root-system API takes.
+attribute [local instance] TauCeti.finite_of_isKilling
+
 variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
-  [FiniteDimensional K L] [IsKilling K L]
+  [IsKilling K L]
 
 namespace LieSubalgebra
 
@@ -137,7 +142,7 @@ namespace TauCeti
 variable (K L)
 
 /-- **Chevalley's theorem: the invariants of `L` form a polynomial algebra.** For a
-finite-dimensional Lie algebra `L` with nondegenerate Killing form over an algebraically closed
+Lie algebra `L` with nondegenerate Killing form over an algebraically closed
 field of characteristic zero, there are `rank L` homogeneous invariants of positive degree in
 `S(L)^L` that are polynomial generators of `S(L)^L`. -/
 theorem exists_bijective_aeval_lieInvariants :
@@ -152,7 +157,7 @@ theorem exists_bijective_aeval_lieInvariants :
   exact ⟨g, fun i ↦ ⟨d i, hd i, hg i⟩, hgbij⟩
 
 variable {K L} in
-omit [CharZero K] [IsAlgClosed K] [FiniteDimensional K L] in
+omit [CharZero K] [IsAlgClosed K] in
 /-- **A system of basic invariants of `S(L)^L` gives one of `S(L*)^L` with the same degrees**,
 through the identification of `L` with its dual by the Killing form. -/
 theorem exists_bijective_aeval_lieInvariants_dual_of_lieInvariants {κ : Type*}
@@ -163,7 +168,6 @@ theorem exists_bijective_aeval_lieInvariants_dual_of_lieInvariants {κ : Type*}
       (∀ k, (g k : _root_.SymmetricAlgebra K (Dual K L)) ∈
         homogeneousSubmodule K (Dual K L) (d k)) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) g) := by
-  have : FiniteDimensional K L := finite_of_isKilling
   -- The Killing identification `S(L) ≃ S(L*)` carries `S(L)^L` onto `S(L*)^L`, preserving degrees.
   let e := ((killingSymmetricEquiv K L).subalgebraMap (lieInvariants K L L)).trans
     (Subalgebra.equivOfEq _ _ (map_killingSymmetricEquiv_lieInvariants K L))
@@ -173,7 +177,7 @@ theorem exists_bijective_aeval_lieInvariants_dual_of_lieInvariants {κ : Type*}
   exact map_mem_homogeneousSubmodule _ (hf k)
 
 /-- **Chevalley's theorem for the invariant polynomial functions on `L`, with the sum of the
-degrees.** For a finite-dimensional Lie algebra `L` with nondegenerate Killing form over an
+degrees.** For a Lie algebra `L` with nondegenerate Killing form over an
 algebraically closed field of characteristic zero, there are `r = rank L` homogeneous invariant
 polynomial functions, of positive degrees `d i` with `2 * ∑ i, d i = dim L + r`, that are polynomial
 generators of `S(L*)^L`. -/
@@ -197,7 +201,7 @@ theorem exists_bijective_aeval_lieInvariants_dual_two_mul_sum_eq :
   ring
 
 /-- **Chevalley's theorem for the invariant polynomial functions on `L`.** For a
-finite-dimensional Lie algebra `L` with nondegenerate Killing form over an algebraically closed
+Lie algebra `L` with nondegenerate Killing form over an algebraically closed
 field of characteristic zero, there are `rank L` homogeneous invariant polynomial functions of
 positive degree in `S(L*)^L` that are polynomial generators of `S(L*)^L`. -/
 theorem exists_bijective_aeval_lieInvariants_dual :
