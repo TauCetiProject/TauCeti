@@ -26,7 +26,7 @@ import TauCeti.Analysis.CStarAlgebra.GNS.Unitization.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Basic
 import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Decomposition
 import TauCeti.Analysis.LocallyConvex.Mazur
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.Normed.Operator.Dense.Basic
 import TauCeti.Analysis.Normed.Ring.Lipschitz
 import TauCeti.Topology.Instances.NNReal
 

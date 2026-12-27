@@ -16,9 +16,10 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-!
 # The logarithmic asymptotics of the integral of Kac's intensity
 
-Let `ρₙ` be Kac's zero intensity `TauCeti.kacIntensity n`. By Kac's formula, `4 ∫₀¹ ρₙ` is the mean
-number of real zeros of a polynomial of degree `n` with independent standard normal coefficients.
-This file proves that
+Let `ρₙ` be Kac's zero intensity `TauCeti.kacIntensity n`. By Kac's formula,
+`ProbabilityTheory.HasLaw.lintegral_encard_zeros_pow_eq`, `4 ∫₀¹ ρₙ` is the mean number of real
+zeros of a polynomial of degree `n` with independent standard normal coefficients. This file proves
+that
 
 `4 ∫₀¹ ρₙ − (2/π) log n → C₁`, where
 `C₁ = (2/π) (log 2 + ∫₀^∞ ((1/x² − 1/sinh² x)^{1/2} − 1/(x + 1)) dx) = 0.6257…`
