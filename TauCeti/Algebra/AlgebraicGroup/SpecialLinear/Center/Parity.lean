@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Grading
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Center.Involution
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Smooth
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.DirectSum
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.InternalDirectSum
 import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
