@@ -366,51 +366,54 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
   {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 1 M] {U : Opens M}
+  {F H' P : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 F H'} [TopologicalSpace P] [ChartedSpace H' P]
 
 /-- A time-dependent field jointly `C^n` on `T × U` restricts to a jointly `C^n` field of the
-open submanifold `U` for the same times. The time set `T` need not be open. -/
-theorem _root_.ContMDiffOn.contMDiffOn_timeDependentField_opens {n : ℕ∞ω} {T : Set 𝕜}
-    {X : 𝕜 → (x : M) → TangentSpace I x}
-    (hX : ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (T ×ˢ (U : Set M))) :
-    ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) (T ×ˢ univ) := fun p hp ↦
+open submanifold `U` for the same parameters. The parameter space `P` can be any charted space,
+including an open time interval, and `T` need not be open in `P`. -/
+theorem _root_.ContMDiffOn.contMDiffOn_timeDependentField_opens {n : ℕ∞ω} {T : Set P}
+    {X : P → (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (T ×ˢ (U : Set M))) :
+    ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) (T ×ˢ univ) := fun p hp ↦
   Manifold.contMDiffWithinAt_tangentBundle_opens_iff.2
     (hX.comp (s := T ×ˢ (univ : Set U)) (contMDiff_id.prodMap contMDiff_subtypeVal).contMDiffOn
       (fun q hq ↦ ⟨hq.1, q.2.property⟩) p hp)
 
-/-- **A time-dependent vector field jointly `C^n` on `𝕜 × U` restricts to a jointly `C^n` field
+/-- **A time-dependent vector field jointly `C^n` on `P × U` restricts to a jointly `C^n` field
 on the open submanifold `U`.** -/
 theorem _root_.ContMDiffOn.contMDiff_timeDependentField_opens {n : ℕ∞ω}
-    {X : 𝕜 → (x : M) → TangentSpace I x}
-    (hX : ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
-    ContMDiff (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := by
+    {X : P → (x : M) → TangentSpace I x}
+    (hX : ContMDiffOn (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (univ ×ˢ (U : Set M))) :
+    ContMDiff (J.prod I) I.tangent n
+      (fun p : P × U ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I U)) := by
   simpa only [univ_prod_univ, contMDiffOn_univ] using hX.contMDiffOn_timeDependentField_opens
 
-/-- **A time-dependent vector field is `C^n` where it agrees with a `C^n` field on an open
-submanifold.** If, for times in an open set `T`, the time-dependent field `X` on `M` is on `U` the
-time-dependent field `Y` of the open submanifold `U` read in `M`, and `Y` is jointly `C^n` on
+/-- **A parameterized vector field is `C^n` where it agrees with a `C^n` field on an open
+submanifold.** Suppose that for every parameter in an open set `T`, the field `X` agrees on `U`
+with the image of `Y` under the tangent map of the inclusion `U → M`. If `Y` is jointly `C^n` on
 `T × U`, then `X` is jointly `C^n` at every point of `T × U`. -/
-theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : 𝕜 → (x : M) → TangentSpace I x}
-    {Y : 𝕜 → (x : U) → TangentSpace I x} {T : Set 𝕜} (hT : IsOpen T)
-    (hY : ContMDiffOn (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun q : 𝕜 × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))
+theorem contMDiffAt_timeDependentField_of_opens {n : ℕ∞ω} {X : P → (x : M) → TangentSpace I x}
+    {Y : P → (x : U) → TangentSpace I x} {T : Set P} (hT : IsOpen T)
+    (hY : ContMDiffOn (J.prod I) I.tangent n
+      (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) (T ×ˢ univ))
     (hXY : ∀ t ∈ T, ∀ x : U, X t x = mfderiv I I (Subtype.val : U → M) x (Y t x))
-    {t₀ : 𝕜} (ht₀ : t₀ ∈ T) {x₀ : M} (hx₀ : x₀ ∈ U) :
-    ContMDiffAt (𝓘(𝕜, 𝕜).prod I) I.tangent n
-      (fun p : 𝕜 × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
+    {t₀ : P} (ht₀ : t₀ ∈ T) {x₀ : M} (hx₀ : x₀ ∈ U) :
+    ContMDiffAt (J.prod I) I.tangent n
+      (fun p : P × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)) (t₀, x₀) := by
   -- On the open set `T × U`, the field `X` is `Y` pushed forward to `M`.
-  let W : Opens (𝕜 × M) := ⟨T ×ˢ U, hT.prod U.isOpen⟩
-  let e : W → 𝕜 × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
-  have he : ContMDiff (𝓘(𝕜, 𝕜).prod I) (𝓘(𝕜, 𝕜).prod I) n e :=
+  let W : Opens (P × M) := ⟨T ×ˢ U, hT.prod U.isOpen⟩
+  let e : W → P × U := fun q ↦ (q.val.1, ⟨q.val.2, q.property.2⟩)
+  have he : ContMDiff (J.prod I) (J.prod I) n e :=
     (contMDiff_fst.comp contMDiff_subtypeVal).prodMk
       ((TauCeti.ContMDiff.subtypeVal_comp_iff U (fun q : W ↦ (⟨q.val.2, q.property.2⟩ : U))).1
         (contMDiff_snd.comp contMDiff_subtypeVal))
   have heq : (fun q : W ↦ (⟨q.val.2, X q.val.1 q.val.2⟩ : TangentBundle I M)) =
       tangentMap I I (Subtype.val : U → M) ∘
-        (fun q : 𝕜 × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
+        (fun q : P × U ↦ (⟨q.2, Y q.1 q.2⟩ : TangentBundle I U)) ∘ e := by
     funext q
     simp only [Function.comp_apply, tangentMap, e]
     rw [hXY _ q.property.1 ⟨q.val.2, q.property.2⟩]
