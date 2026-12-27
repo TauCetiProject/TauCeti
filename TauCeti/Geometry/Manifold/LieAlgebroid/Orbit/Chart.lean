@@ -8,7 +8,6 @@ module
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.LieAlgebroid.AnchorDistribution
 public import TauCeti.Geometry.Manifold.LieAlgebroid.Orbit
-public import TauCeti.Geometry.Manifold.RegularValue.Rank
 import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 
 /-!
@@ -37,15 +36,14 @@ compactly supported sections, whose anchors are then complete
 `TauCeti.LieAlgebroid.isCompleteVectorField_anchorField`). So every point has an orbit chart
 (`TauCeti.LieAlgebroid.exists_orbitChart`).
 
-The orbit topology, in which these charts are open embeddings, is in
+The orbit topology, in which these charts become open embeddings once restricted to suitable open
+neighbourhoods of `0` (the full composite flow may be periodic), is in
 `TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Topology`.
 
 ## Main results
 
 * `TauCeti.LieAlgebroid.finrank_anchorDistribution_of_mem_orbit`: the rank of the anchor is
   constant on orbits.
-* `TauCeti.LieAlgebroid.mfderivRank_le_finrank_anchorDistribution`: maps tangent to the anchor
-  distribution have rank at most that of the anchor.
 * `TauCeti.LieAlgebroid.mfderiv_orderedFlowOf_anchorField_apply_mem`: composite flows of anchors
   are tangent to the anchor distribution in the times.
 * `TauCeti.LieAlgebroid.mfderiv_orderedFlowOf_anchorField_comp_apply_mem`: composite flows of
@@ -84,19 +82,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
   (A : LieAlgebroid I F V)
-
-/-- The rank of a map whose derivative at `p` takes values in the anchor distribution is at most
-the rank of the anchor at its value. -/
-theorem mfderivRank_le_finrank_anchorDistribution [FiniteDimensional ℝ E]
-    {E' H' N : Type*} [NormedAddCommGroup E']
-    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
-    [ChartedSpace H' N] {h : N → M} {p : N}
-    (hD : ∀ w, mfderiv J I h p w ∈ A.anchorDistribution (h p)) :
-    mfderivRank J I h p ≤ finrank ℝ (A.anchorDistribution (h p)) := by
-  rw [mfderivRank_def]
-  refine Submodule.finrank_mono ?_
-  rintro _ ⟨w, rfl⟩
-  exact hD w
 
 /-- For smooth sections `a i` with complete anchors, the composite flow
 `t ↦ φ^ρ(a 0)_(t 0) ∘ ⋯ ∘ φ^ρ(a (k-1))_(t (k-1)) x` is smooth. -/

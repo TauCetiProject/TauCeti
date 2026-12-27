@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.RegularValue.Rank
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
-import Mathlib.Analysis.LocallyConvex.HahnBanach
+import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Range
 import TauCeti.Geometry.Manifold.ConstantRank.Basic
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Images of maps of bounded rank
@@ -27,7 +28,8 @@ theorem `ContMDiffOn.exists_openPartialHomeomorph_comp_eq_mfderiv_comp` the map 
 derivative `T` at `g y` in suitable coordinates. In these coordinates `f ∘ g` takes values in the
 `dim G`-dimensional image of `T`, with an invertible derivative at `y`, so by the inverse function
 theorem it maps `W` onto a neighbourhood of `T (φ (g y))` in that image
-(`HasStrictFDerivAt.eventually_apply_mem_image_comp`).
+(`HasStrictFDerivAt.eventually_apply_mem_image_comp`, in
+`TauCeti.Analysis.Calculus.InverseFunctionTheorem.Range`).
 
 ## References
 
@@ -42,63 +44,12 @@ open scoped Manifold Topology ContDiff
 
 variable {𝕜 E F G : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
   [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- **A map of injective derivative into the image of a linear map is locally onto it.** Let
-`σ : G → E` have strict derivative `σ'` at `y`, and let `T : E →L[𝕜] F` have rank at most `dim G`
-with `T ∘ σ'` injective. Then `T ∘ σ` maps every neighbourhood `W` of `y` onto a neighbourhood of
-`T (σ y)` in the image of `T`: for all `v` near `σ y`, `T v` is a value of `T ∘ σ` on `W`. -/
-theorem HasStrictFDerivAt.eventually_apply_mem_image_comp {σ : G → E} {σ' : G →L[𝕜] E} {y : G}
-    (hσ : HasStrictFDerivAt σ σ' y) {T : E →L[𝕜] F}
-    (hT : finrank 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) ≤ finrank 𝕜 G)
-    (hinj : Injective (T.comp σ')) {W : Set G} (hW : W ∈ 𝓝 y) :
-    ∀ᶠ v in 𝓝 (σ y), T v ∈ (T ∘ σ) '' W := by
-  -- `G` injects into the image of `T`, so it is finite-dimensional.
-  have : FiniteDimensional 𝕜 G :=
-    have := Submodule.finiteDimensional_of_le
-      (LinearMap.range_comp_le_range (σ' : G →ₗ[𝕜] E) (T : E →ₗ[𝕜] F))
-    (LinearEquiv.ofInjective ((T : E →ₗ[𝕜] F).comp (σ' : G →ₗ[𝕜] E)) hinj).symm.finiteDimensional
-  have : CompleteSpace G := FiniteDimensional.completeSpace 𝕜 G
-  have : CompleteSpace (LinearMap.range (T : E →ₗ[𝕜] F)) := FiniteDimensional.completeSpace 𝕜 _
-  have hGT : finrank 𝕜 G ≤ finrank 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) := by
-    rw [← LinearMap.finrank_range_of_inj hinj]
-    exact Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
-  -- Project `F` onto the image of `T`, so that `T ∘ σ` has a surjective strict derivative.
-  obtain ⟨P, hP⟩ :=
-    Submodule.ClosedComplemented.of_finiteDimensional (LinearMap.range (T : E →ₗ[𝕜] F))
-  have hPT (v : E) : (P (T v) : F) = T v := congrArg Subtype.val (hP ⟨T v, v, rfl⟩)
-  have hsurj : LinearMap.range ((P.comp T).comp σ' :
-      G →ₗ[𝕜] LinearMap.range (T : E →ₗ[𝕜] F)) = ⊤ := by
-    refine LinearMap.range_eq_top.2 ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (le_antisymm hGT hT)).1 fun z₁ z₂ hz ↦ hinj ?_)
-    have h : (P (T (σ' z₁)) : F) = P (T (σ' z₂)) := congrArg Subtype.val hz
-    rwa [hPT, hPT] at h
-  have hW' : (fun z ↦ P.comp T (σ z)) '' W ∈ 𝓝 (P.comp T (σ y)) := by
-    have h := image_mem_map (m := fun z ↦ P.comp T (σ z)) hW
-    rwa [((P.comp T).hasStrictFDerivAt.comp y hσ).map_nhds_eq_of_surj hsurj] at h
-  filter_upwards [(P.comp T).continuous.tendsto (σ y) hW'] with v ⟨z, hzW, hz⟩
-  refine ⟨z, hzW, ?_⟩
-  have h : (P (T (σ z)) : F) = P (T v) := congrArg Subtype.val hz
-  rwa [hPT, hPT] at h
-
-variable [CompleteSpace F] {H H' M N : Type*} [TopologicalSpace H] [TopologicalSpace H']
+  {H H' M N : Type*} [TopologicalSpace H] [TopologicalSpace H']
   {I : ModelWithCorners 𝕜 E H} [I.Boundaryless] {J : ModelWithCorners 𝕜 F H'} [J.Boundaryless]
   [TopologicalSpace M] [ChartedSpace H M] [TopologicalSpace N] [ChartedSpace H' N]
   {n : ℕ∞ω} [IsManifold I n M] [IsManifold J n N]
-
-omit [FiniteDimensional 𝕜 E] [CompleteSpace F] [I.Boundaryless]
-  [J.Boundaryless] [IsManifold I n M] [IsManifold J n N] in
-/-- A partial homeomorphism from `N` to a normed space whose inverse is differentiable at the image
-of `z` has an injective derivative at `z`. -/
-private theorem injective_mfderiv_of_mdifferentiableAt_symm {ψ : OpenPartialHomeomorph N F}
-    {z : N} (hz : z ∈ ψ.source) (hψ : MDifferentiableAt J 𝓘(𝕜, F) ψ z)
-    (hψi : MDifferentiableAt 𝓘(𝕜, F) J ψ.symm (ψ z)) : Injective (mfderiv J 𝓘(𝕜, F) ψ z) := by
-  refine LeftInverse.injective (g := mfderiv 𝓘(𝕜, F) J ψ.symm (ψ z)) fun v ↦ ?_
-  have h := mfderiv_comp z hψi hψ
-  have hev : ψ.symm ∘ ψ =ᶠ[𝓝 z] id := ψ.eventually_left_inverse hz
-  rw [hev.mfderiv_eq, mfderiv_id] at h
-  exact (congrArg (· v) h).symm
 
 /-- **The image of a map of bounded rank near a slice.** Let `f : M → N` be `C^n`, `1 ≤ n`, on an
 open set `U`, with rank at most `dim G` on `U`, and let `g : G → M` be `C^n` at `y`, with
@@ -119,7 +70,8 @@ theorem ContMDiffOn.eventually_apply_mem_image_comp {f : M → N} {U : Set M}
     -- The tangent space of `G` at `y` is `G` itself.
     have hdim : finrank 𝕜 (LinearMap.range (mfderiv 𝓘(𝕜, G) J (f ∘ g) y).toLinearMap) =
         finrank 𝕜 G := LinearMap.finrank_range_of_inj hinj
-    rw [TauCeti.mfderivRank_def, ← hdim, mfderiv_comp y hfd hgd]
+    rw [TauCeti.mfderivRank_def, ← hdim, mfderiv_comp y hfd hgd,
+      ContinuousLinearMap.toLinearMap_comp]
     exact Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
   obtain ⟨φ, ψ, hxφ, -, -, hφ, -, -, hψ, hψi, hmaps, hlin⟩ :=
     hf.exists_openPartialHomeomorph_comp_eq_mfderiv_comp hU hgy hn
@@ -128,12 +80,20 @@ theorem ContMDiffOn.eventually_apply_mem_image_comp {f : M → N} {U : Set M}
   let T : E →L[𝕜] F := (tangentSpaceCastModel J (f (g y))).toContinuousLinearMap.comp
     ((mfderiv I J f (g y)).comp (tangentSpaceCastModel I (g y)).symm.toContinuousLinearMap)
   have hT (x : M) (hx : x ∈ φ.source) : ψ (f x) = T (φ x) := hlin x hx
+  -- The casts between the model spaces and the tangent spaces do not change the rank.
   have hTrank : finrank 𝕜 (LinearMap.range (T : E →ₗ[𝕜] F)) ≤ finrank 𝕜 G := by
-    refine le_trans ?_ (hrank _ hgy)
-    rw [TauCeti.mfderivRank_def,
-      show LinearMap.range (T : E →ₗ[𝕜] F) = _ from LinearMap.range_comp _ _]
-    exact (Submodule.finrank_map_le _ _).trans
-      (Submodule.finrank_mono (LinearMap.range_comp_le_range _ _))
+    have h := LinearMap.finrank_range_comp_comp
+      ((tangentSpaceCastModel J (f (g y)) : TangentSpace J (f (g y)) →L[𝕜] F) :
+        TangentSpace J (f (g y)) →ₗ[𝕜] F)
+      (mfderiv I J f (g y)).toLinearMap
+      (((tangentSpaceCastModel I (g y)).symm : E →L[𝕜] TangentSpace I (g y)) :
+        E →ₗ[𝕜] TangentSpace I (g y))
+      (tangentSpaceCastModel J (f (g y))).injective
+      (tangentSpaceCastModel I (g y)).symm.surjective
+    simp only [T, ContinuousLinearMap.toLinearMap_comp]
+    -- `h` is about the same composite, with the tangent spaces at `g y` and `f (g y)` written as
+    -- the model spaces `E` and `F` that they are.
+    exact h.le.trans ((TauCeti.mfderivRank_def I J f (g y)).symm.le.trans (hrank _ hgy))
   -- In these coordinates, `f ∘ g` is `T ∘ σ` with `σ = φ ∘ g`, which is `C^n` at `y`.
   have hgφ : ∀ᶠ z in 𝓝 y, g z ∈ φ.source := hg.continuousAt (φ.open_source.mem_nhds hxφ)
   have hσ : ContDiffAt 𝕜 n (φ ∘ g) y := contMDiffAt_iff_contDiffAt.1
@@ -142,12 +102,12 @@ theorem ContMDiffOn.eventually_apply_mem_image_comp {f : M → N} {U : Set M}
     (hσ.differentiableAt hn0).hasFDerivAt
   -- `T ∘ σ'` is the derivative of `ψ ∘ (f ∘ g)` at `y`, which is injective.
   have hDinj : Injective (T.comp (fderiv 𝕜 (φ ∘ g) y)) := by
-    have hψd := (hψ.contMDiffAt (ψ.open_source.mem_nhds (hmaps hxφ))).mdifferentiableAt hn0
+    have : IsManifold J 1 N := .of_le hn
+    have he : ψ.MDifferentiable J 𝓘(𝕜, F) :=
+      ⟨hψ.mdifferentiableOn hn0, hψi.mdifferentiableOn hn0⟩
     have h : Injective (mfderiv 𝓘(𝕜, G) 𝓘(𝕜, F) (ψ ∘ (f ∘ g)) y) := by
-      rw [mfderiv_comp y hψd (hfd.comp y hgd)]
-      exact (injective_mfderiv_of_mdifferentiableAt_symm (hmaps hxφ) hψd
-        ((hψi.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source (hmaps hxφ)))).mdifferentiableAt
-          hn0)).comp hinj
+      rw [mfderiv_comp y (he.mdifferentiableAt (hmaps hxφ)) (hfd.comp y hgd)]
+      exact (he.mfderiv_injective (hmaps hxφ)).comp hinj
     have hEq : ψ ∘ (f ∘ g) =ᶠ[𝓝 y] T ∘ (φ ∘ g) := hgφ.mono fun z hz ↦ hT (g z) hz
     rw [hEq.mfderiv_eq, (T.hasFDerivAt.comp y hσd).hasMFDerivAt.mfderiv] at h
     -- The cast between the tangent spaces of `F` at two points is the identity of `F`.

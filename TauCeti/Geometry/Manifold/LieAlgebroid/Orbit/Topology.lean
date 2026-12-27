@@ -27,14 +27,17 @@ is Hausdorff, and every orbit is open in it. On each orbit it is meant as the or
 (leaf) topology, which is in general not the subspace topology: for the irrational flow on the
 torus the orbits are dense lines, which should carry the topology of `ℝ`.
 
-The orbit charts of `TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart` are open embeddings into
-the orbit topology (`TauCeti.LieAlgebroid.isOpenEmbedding_orderedFlowOf_anchorField`), and every
-point has one (`TauCeti.LieAlgebroid.exists_isOpenEmbedding_orbitChart`). The key step is that a
-composite flow `ψ` of complete anchors through a point `φ t₀` of a chart `φ` stays in the chart
-image near that time (`TauCeti.LieAlgebroid.eventually_orderedFlowOf_mem_image_orderedFlowOf`).
-Running `ψ` from `φ t` instead gives a map `(s, t) ↦ F (s, t)` whose derivative takes values in
-the anchor distribution, of dimension `k` along the orbit, and which restricts to `φ` on a slice.
-By the constant rank theorem, near `(s₀, t₀)` its image is that of the slice
+The orbit charts `φ` of `TauCeti.Geometry.Manifold.LieAlgebroid.Orbit.Chart`, restricted to an
+open set on which they are injective immersions, are open embeddings into the orbit topology
+(`TauCeti.LieAlgebroid.isOpenEmbedding_orderedFlowOf_anchorField`); the restriction is needed, as
+the full composite flow may be periodic. Every point has such a restricted chart on a neighbourhood
+of `0` (`TauCeti.LieAlgebroid.exists_isOpenEmbedding_orbitChart`). The key step is that a
+composite flow `ψ` of complete anchors through a point `φ t₀` of a chart `φ`, say `ψ_{s₀} y = φ t₀`,
+stays in the chart image near that time
+(`TauCeti.LieAlgebroid.eventually_orderedFlowOf_mem_image_orderedFlowOf`). The map
+`F (s, t) = ψ_s (ψ_{s₀}⁻¹ (φ t))` has derivative with values in the anchor distribution, of
+dimension `k` along the orbit, and restricts to `φ` on the slice `s = s₀`. By the constant rank
+theorem, near `(s₀, t₀)` its image is that of the slice
 (`ContMDiffOn.eventually_apply_mem_image_comp`).
 
 ## Main definitions
@@ -45,6 +48,8 @@ By the constant rank theorem, near `(s₀, t₀)` its image is that of the slice
 
 * `TauCeti.LieAlgebroid.isOpen_orbitTopology_iff`: a set is open in the orbit topology exactly
   when its preimages under all composite flows of complete anchors are open.
+* `TauCeti.LieAlgebroid.continuous_orbitTopology_iff`: its universal property, a map out of it is
+  continuous exactly when its composites with these flows are.
 * `TauCeti.LieAlgebroid.orbitTopology_le`: the orbit topology is finer than the topology of `M`.
 * `TauCeti.LieAlgebroid.t2Space_orbitTopology`: it is Hausdorff.
 * `TauCeti.LieAlgebroid.isOpen_orbit_orbitTopology`: orbits are open in it.
@@ -112,6 +117,15 @@ theorem continuous_orderedFlowOf_orbitTopology {k : ℕ} {a : Fin k → Cₛ^∞
   continuous_iff_coinduced_le.2 <| le_iSup_of_le k <| le_iSup_of_le a <| le_iSup_of_le hc <|
     le_iSup_of_le x le_rfl
 
+/-- **The universal property of the orbit topology.** A map out of `M` with the orbit topology is
+continuous exactly when its composites with all composite flows of complete anchors are
+continuous. -/
+theorem continuous_orbitTopology_iff {Y : Type*} [TopologicalSpace Y] {f : M → Y} :
+    Continuous[A.orbitTopology, _] f ↔ ∀ (k : ℕ) (a : Fin k → Cₛ^∞⟮I; F, V⟯),
+      (∀ i, IsCompleteVectorField (A.anchorField (a i))) → ∀ x : M,
+        Continuous fun t : Fin k → ℝ ↦ f (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) := by
+  simp only [continuous_iSup_dom, continuous_coinduced_dom, comp_def]
+
 /-- **The orbit topology is finer than the topology of the base.** -/
 theorem orbitTopology_le [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] :
     A.orbitTopology ≤ tM :=
@@ -122,7 +136,7 @@ theorem orbitTopology_le [CompleteSpace E] [T2Space M] [BoundarylessManifold I M
 theorem t2Space_orbitTopology [CompleteSpace E] [T2Space M] [BoundarylessManifold I M] :
     T2Space (WithTopology M A.orbitTopology) :=
   T2Space.of_injective_continuous (WithTopology.ofTopology_injective _)
-    (continuous_def.2 fun s hs ↦ TopologicalSpace.le_def.1 A.orbitTopology_le s hs)
+    (continuous_le_rng A.orbitTopology_le (WithTopology.continuous_ofTopology A.orbitTopology))
 
 /-- **Orbits are open in the orbit topology.** A composite flow of anchors from `y` stays in the
 orbit of `y`, which is either the orbit of `x` or disjoint from it. -/
@@ -173,6 +187,7 @@ theorem mem_nhds_of_isOpen_orbitTopology {y : M} (hy : A.anchorDistribution y = 
   exact ht
 
 /-- **The orbit topology of the tangent algebroid is the topology of the base.** -/
+@[simp]
 theorem orbitTopology_tangent : (tangent I M).orbitTopology = tM := by
   have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
   refine le_antisymm (tangent I M).orbitTopology_le
@@ -261,28 +276,24 @@ theorem isOpenEmbedding_orderedFlowOf_anchorField
     (hinjOn : InjOn (fun t ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) U) :
     IsOpenEmbedding fun t : U ↦ WithTopology.toTopology A.orbitTopology
       (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x) := by
-  let φ : (Fin k → ℝ) → M := fun t ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) t x
+  set φ : (Fin k → ℝ) → M := fun t ↦ orderedFlowOf (fun i ↦ A.anchorField (a i)) t x
+  have hcomp : (fun t : U ↦ WithTopology.toTopology A.orbitTopology (φ t)) =
+      WithTopology.toTopology A.orbitTopology ∘ φ ∘ Subtype.val := by
+    funext t
+    rw [comp_apply, comp_apply]
+  rw [hcomp]
   refine .of_continuous_injective_isOpenMap ?_ ?_ ?_
-  · refine continuous_def.2 fun s hs ↦ ?_
-    exact (continuous_def.1 (A.continuous_orderedFlowOf_orbitTopology hca x) _ hs).preimage
-      continuous_subtypeVal
-  · exact (WithTopology.toTopology_injective _).comp fun t₁ t₂ h ↦
-      Subtype.ext (hinjOn t₁.property t₂.property h)
+  · -- The middle space is `M` with the orbit topology, not with its own topology.
+    exact (@Continuous.comp _ _ _ _ A.orbitTopology _ _ _
+      (WithTopology.continuous_toTopology A.orbitTopology)
+      (A.continuous_orderedFlowOf_orbitTopology hca x)).comp continuous_subtypeVal
+  · exact (WithTopology.toTopology_injective _).comp (hinjOn.injective)
   -- The image of an open set `W ⊆ U` has open preimages under all composite flows `ψ`: near a time
   -- `s₀` at which `ψ` meets `φ W`, it stays in `φ W`.
   intro W hW
   obtain ⟨W', hW', rfl⟩ := isOpen_induced_iff.1 hW
-  have hset : WithTopology.toTopology A.orbitTopology ⁻¹'
-      ((fun t : U ↦ WithTopology.toTopology A.orbitTopology
-        (orderedFlowOf (fun i ↦ A.anchorField (a i)) t x)) '' (Subtype.val ⁻¹' W')) =
-      φ '' (U ∩ W') := by
-    ext z
-    constructor
-    · rintro ⟨t, ht, htz⟩
-      exact ⟨t, ⟨t.property, ht⟩, WithTopology.toTopology_injective _ htz⟩
-    · rintro ⟨t, ⟨htU, htW⟩, rfl⟩
-      exact ⟨⟨t, htU⟩, htW, rfl⟩
-  rw [WithTopology.isOpen_iff, hset]
+  rw [WithTopology.isOpen_iff, image_comp, image_comp, Subtype.image_preimage_val,
+    preimage_image_eq _ (WithTopology.toTopology_injective _)]
   refine A.isOpen_orbitTopology_iff.2 fun m b hcb y ↦ isOpen_iff_mem_nhds.2 fun s₀ hs₀ ↦ ?_
   obtain ⟨t₀, ⟨ht₀U, ht₀W⟩, ht₀⟩ := hs₀
   exact A.eventually_orderedFlowOf_mem_image_orderedFlowOf hca hk (hinj t₀ ht₀U) hcb ht₀.symm
