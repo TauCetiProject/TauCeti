@@ -70,12 +70,13 @@ over the factors `n ∣ N` gives the divisor sum `σ₂ₖ₋₁(N)`.
 * `TauCeti.coeff_two_mul_logOf_aHatSeries`: at `q = 0`, the `x²ᵏ`-coefficient of `log Â` is
   `2 G₂ₖ(0) / (2k)!`.
 * `TauCeti.coeff_logOf_wittenSeries_of_odd`: the odd coefficients of `log Q` vanish.
-* `TauCeti.map_wittenSeries`: `Q` is compatible with change of coefficients.
+* `RingHom.map_wittenSeries`: `Q` is compatible with change of coefficients.
 * `TauCeti.rescale_neg_one_wittenSeries`, `TauCeti.expand_cartier_wittenSeries`: `Q` is even in
   `x`, so `Q(x, q) = P(x², q)` for the series `P` of its even coefficients.
 * `TauCeti.coeff_logOf_cartier_wittenSeries`: the `k`-th coefficient of `log P` is
   `2 G₂ₖ(q) / (2k)!` for `k ≥ 1`.
-* `TauCeti.coeff_one_cartier_wittenSeries`: `Q(x, q) = 1 + G₂(q) x² + O(x⁴)`.
+* `TauCeti.coeff_two_wittenSeries`, `TauCeti.coeff_one_cartier_wittenSeries`:
+  `Q(x, q) = 1 + G₂(q) x² + O(x⁴)`.
 
 ## References
 
@@ -387,7 +388,7 @@ theorem coeff_logOf_wittenSeries_of_odd {j : ℕ} (hj : Odd j) :
 variable {A} in
 /-- The characteristic series is compatible with change of coefficients. -/
 @[simp]
-theorem map_wittenSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B) :
+theorem _root_.RingHom.map_wittenSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B) :
     map (map f) (wittenSeries A) = wittenSeries B := by
   have h : constantCoeff (map (map f) (wittenSeries A)) = 1 := by
     rw [constantCoeff_map, constantCoeff_wittenSeries, map_one]
@@ -398,7 +399,7 @@ theorem map_wittenSeries {B : Type*} [CommRing B] [Algebra ℚ B] (f : A →+* B
       constantCoeff_logOf (constantCoeff_wittenSeries A),
       constantCoeff_logOf (constantCoeff_wittenSeries B), map_zero]
   · rw [coeff_map, coeff_logOf_wittenSeries A hj, coeff_logOf_wittenSeries B hj, map_rat_smul,
-      map_eisensteinGSeries]
+      RingHom.map_eisensteinGSeries]
 
 /-! ### The series in the squared variable -/
 
@@ -414,6 +415,7 @@ theorem rescale_neg_one_wittenSeries : rescale (-1) (wittenSeries A) = wittenSer
   · rw [coeff_logOf_wittenSeries_of_odd A hj, mul_zero]
 
 /-- The odd coefficients in `x` of the characteristic series vanish. -/
+@[simp]
 theorem coeff_wittenSeries_of_odd {j : ℕ} (hj : Odd j) : coeff j (wittenSeries A) = 0 := by
   have h := congrArg (coeff j) (rescale_neg_one_wittenSeries A)
   rw [coeff_rescale, hj.neg_one_pow, neg_one_mul] at h
@@ -444,13 +446,17 @@ theorem coeff_logOf_cartier_wittenSeries {k : ℕ} (hk : k ≠ 0) :
   conv_rhs => rw [← expand_cartier_wittenSeries A]
   rw [logOf_expand 2 two_ne_zero (constantCoeff_cartier_wittenSeries A), coeff_expand_mul]
 
-/-- **The quadratic coefficient of the characteristic series** is `G₂`, that is,
-`Q(x, q) = 1 + G₂(q) x² + O(x⁴)`. It is the linear coefficient of the series `P` with
-`Q(x, q) = P(x², q)`. -/
+/-- The linear coefficient of the series `P` with `Q(x, q) = P(x², q)` is `G₂`. -/
 theorem coeff_one_cartier_wittenSeries :
     coeff 1 (cartier A⟦X⟧ 2 0 (wittenSeries A)) = eisensteinGSeries A 2 := by
   rw [← coeff_one_logOf (constantCoeff_cartier_wittenSeries A),
     coeff_logOf_cartier_wittenSeries A one_ne_zero]
   norm_num
+
+/-- **The quadratic coefficient of the characteristic series** is `G₂`, that is,
+`Q(x, q) = 1 + G₂(q) x² + O(x⁴)`. -/
+@[simp]
+theorem coeff_two_wittenSeries : coeff 2 (wittenSeries A) = eisensteinGSeries A 2 := by
+  simpa only [coeff_cartier] using coeff_one_cartier_wittenSeries A
 
 end TauCeti

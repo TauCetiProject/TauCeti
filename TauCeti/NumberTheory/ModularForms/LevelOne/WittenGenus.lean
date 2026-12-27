@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.RingTheory.PowerSeries.Witten.Genus
 
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ModularForms.LevelOne.DimensionFormula
 import TauCeti.RingTheory.PowerSeries.GenusPolynomials
@@ -19,7 +20,7 @@ The Witten genus of a closed oriented manifold `M` of dimension `4k` is the powe
 `φ_W(M) = ⟨∏ⱼ Q(xⱼ, q), [M]⟩` in `q`, where `Q` is the characteristic series
 `TauCeti.wittenSeries` and the `xⱼ` are the formal Pontryagin roots. It depends on `M` only through
 its Pontryagin classes and the evaluation on the fundamental class, and in these terms it is
-`TauCeti.wittenGenus`. This file proves that it is a modular form when the rational first
+`LinearMap.wittenGenus`. This file proves that it is a modular form when the rational first
 Pontryagin class vanishes.
 
 The logarithm of `∏ⱼ Q(xⱼ, q)` is `∑ₖ 2 G₂ₖ(q) sₖ / (2k)!`, where `sₖ = ∑ⱼ xⱼ²ᵏ`. The series `G₂`
@@ -31,7 +32,7 @@ In the weights `4`, `6`, `8`, `10` and `14` there are no cusp forms, so the genu
 its constant term, the Â-genus: `φ_W(M) = Â(M) E₂ₖ`. In particular it vanishes when `Â(M) = 0`,
 for example for the Cayley plane `𝕆P²`, whose total Pontryagin class is `1 + 6u + 39u²`.
 
-The statements concern the characteristic number `TauCeti.wittenGenus`, for arbitrary elements `p`
+The statements concern the characteristic number `LinearMap.wittenGenus`, for arbitrary elements `p`
 of a commutative `ℚ`-algebra and an arbitrary linear functional `μ`. They say nothing about the
 index of a Dirac operator, nor about the integrality of the coefficients.
 
@@ -40,14 +41,14 @@ index of a Dirac operator, nor about the integrality of the coefficients.
 * `TauCeti.exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries`: the
   coefficient of every monomial not involving `p₁` in the `k`-th Witten polynomial is the
   `q`-expansion of a level-one modular form of weight `2k`.
-* `TauCeti.exists_qExpansion_eq_wittenGenus`: if `p₁ = 0`, the Witten genus in degree `4k` is the
-  `q`-expansion of a level-one modular form of weight `2k`.
-* `TauCeti.wittenGenus_eq_C_mul_eisensteinQExpansionRat`: if `p₁ = 0` and `k < 6` or `k = 7`, the
+* `LinearMap.exists_qExpansion_eq_wittenGenus`: if `p₁ = 0`, the Witten genus in degree `4k` is
+  the `q`-expansion of a level-one modular form of weight `2k`.
+* `LinearMap.wittenGenus_eq_C_mul_eisensteinQExpansionRat`: if `p₁ = 0` and `k < 6` or `k = 7`, the
   Witten genus is its constant term times `E₂ₖ`.
-* `TauCeti.wittenGenus_eq_zero_of_constantCoeff_eq_zero`: in these degrees the Witten genus
+* `LinearMap.wittenGenus_eq_zero_of_constantCoeff_eq_zero`: in these degrees the Witten genus
   vanishes as soon as the Â-genus does.
-* `TauCeti.wittenGenus_cayleyPlane_eq_zero`: the Witten genus vanishes on the Pontryagin classes of
-  the Cayley plane.
+* `LinearMap.wittenGenus_cayleyPlane_eq_zero`: the Witten genus vanishes on the Pontryagin classes
+  of the Cayley plane.
 
 ## References
 
@@ -60,33 +61,16 @@ index of a Dirac operator, nor about the integrality of the coefficients.
 
 public section
 
-open PowerSeries UpperHalfPlane ModularForm EisensteinSeries
+open PowerSeries UpperHalfPlane ModularForm EisensteinSeries TauCeti TauCeti.ModularForm
 open scoped MatrixGroups
 
 namespace TauCeti
 
-/-- The rational power series that are `q`-expansions of level-one modular forms of weight `2k`. -/
-private noncomputable def rationalQExpansion (k : ℕ) : Submodule ℚ ℚ⟦X⟧ :=
-  ((LinearMap.range (ModularForm.qExpansionLinearMap one_pos one_mem_strictPeriods_SL
-    ((2 * k : ℕ) : ℤ))).restrictScalars ℚ).comap
-      (PowerSeries.mapAlgHom (Algebra.ofId ℚ ℂ)).toLinearMap
-
-private theorem mem_rationalQExpansion {k : ℕ} {a : ℚ⟦X⟧} :
-    a ∈ rationalQExpansion k ↔
-      ∃ f : ModularForm 𝒮ℒ ((2 * k : ℕ) : ℤ), qExpansion 1 f = map (algebraMap ℚ ℂ) a := by
-  simp [rationalQExpansion, PowerSeries.mapAlgHom_apply]
-
-private instance : SetLike.GradedMonoid rationalQExpansion where
-  one_mem := by
-    refine mem_rationalQExpansion.2 ⟨ModularForm.mcast (by simp) (1 : ModularForm 𝒮ℒ 0), ?_⟩
-    rw [ModularForm.qExpansion_mcast, map_one]
-    exact ModularForm.qExpansion_one
+/-- The rational `q`-expansions of even weight, graded by half the weight. -/
+private instance : SetLike.GradedMonoid fun k : ℕ ↦ rationalQExpansion ((2 * k : ℕ) : ℤ) where
+  one_mem := by simpa using SetLike.one_mem_graded rationalQExpansion
   mul_mem i j a b ha hb := by
-    obtain ⟨f, hf⟩ := mem_rationalQExpansion.1 ha
-    obtain ⟨g, hg⟩ := mem_rationalQExpansion.1 hb
-    refine mem_rationalQExpansion.2 ⟨ModularForm.mcast (by push_cast; ring) (f.mul g), ?_⟩
-    rw [ModularForm.qExpansion_mcast, ModularForm.qExpansion_mul one_pos one_mem_strictPeriods_SL,
-      hf, hg, map_mul]
+    simpa [mul_add] using SetLike.mul_mem_graded (A := rationalQExpansion) ha hb
 
 /-- **Modularity of the Witten polynomials**: let `W_k` be the `k`-th polynomial of the
 multiplicative sequence of the characteristic series of the Witten genus, in the Pontryagin classes
@@ -97,23 +81,18 @@ theorem exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeri
     {d : Fin n →₀ ℕ} (hd : ∀ j : Fin n, (j : ℕ) = 0 → d j = 0) :
     ∃ f : ModularForm 𝒮ℒ ((2 * k : ℕ) : ℤ), qExpansion 1 f = map (algebraMap ℚ ℂ)
       (((cartier ℚ⟦X⟧ 2 0 (wittenSeries ℚ)).multiplicativeSequence n k).coeff d) := by
-  refine mem_rationalQExpansion.1 (coeff_multiplicativeSequence_mem rationalQExpansion
-    (constantCoeff_cartier_wittenSeries ℚ) (fun b hb ↦ ?_) k hd)
+  refine mem_rationalQExpansion.1 (coeff_multiplicativeSequence_mem
+    (fun k ↦ rationalQExpansion ((2 * k : ℕ) : ℤ)) (constantCoeff_cartier_wittenSeries ℚ)
+    (fun b hb ↦ ?_) k hd)
   rw [coeff_logOf_cartier_wittenSeries ℚ (by omega)]
   exact Submodule.smul_mem _ _ (mem_rationalQExpansion.2
     ⟨_, ModularForm.qExpansion_smul_E_eq_map_eisensteinGSeries (by omega) (even_two_mul b)⟩)
 
-section Genus
+end TauCeti
 
-variable {S E : Type*} [CommRing S] [Algebra ℚ S] [CommRing E] [Algebra ℚ E] {n : ℕ}
+namespace LinearMap
 
-omit [Algebra ℚ S] in
-/-- When `p₁ = 0`, only the monomials not involving `p₁` have a nonzero value. -/
-private theorem finsupp_apply_eq_zero {p : Fin (n + 1) → S} (hp : p 0 = 0) {d : Fin (n + 1) →₀ ℕ}
-    (hd : ∏ j, p j ^ d j ≠ 0) (j : Fin (n + 1)) (hj : (j : ℕ) = 0) : d j = 0 := by
-  obtain rfl : j = 0 := Fin.ext hj
-  by_contra h
-  exact hd (Finset.prod_eq_zero (Finset.mem_univ 0) (by rw [hp, zero_pow h]))
+variable {S E : Type*} [CommRing S] [Algebra ℚ S] [Ring E] [Algebra ℚ E] {n : ℕ}
 
 /-- **Modularity of the Witten genus**: if the first Pontryagin class `p 0` vanishes, then the
 Witten genus in degree `4k` is the `q`-expansion of a modular form of weight `2k` on `SL(2, ℤ)`.
@@ -131,21 +110,19 @@ theorem exists_qExpansion_eq_wittenGenus (μ : S →ₗ[ℚ] ℂ) {p : Fin (n + 
   by_cases hd : ∏ j, p j ^ d j = 0
   · simp [hd]
   · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries
-      (n + 1) k (finsupp_apply_eq_zero hp hd)
+      (n + 1) k fun j hj ↦
+        Finset.eq_zero_of_prod_pow_ne_zero hd (Finset.mem_univ j)
+          (by rwa [show j = 0 from Fin.ext hj])
     exact Submodule.smul_mem _ _ ⟨f, by simpa using hf⟩
 
 /-- **The Witten genus in low dimensions**: if the first Pontryagin class vanishes and `k < 6` or
 `k = 7`, that is, in dimension `4k` at most `20` or equal to `28`, then the Witten genus is its
-constant term, the Â-genus (`TauCeti.constantCoeff_wittenGenus`), times the normalized Eisenstein
+constant term, the Â-genus (`LinearMap.constantCoeff_wittenGenus`), times the normalized Eisenstein
 series `E₂ₖ`. For `k = 1` both sides vanish. -/
 theorem wittenGenus_eq_C_mul_eisensteinQExpansionRat (μ : S →ₗ[ℚ] E) {p : Fin (n + 1) → S}
     (hp : p 0 = 0) {k : ℕ} (hk : k < 6 ∨ k = 7) :
     wittenGenus μ p k = C (constantCoeff (wittenGenus μ p k)) *
       map (algebraMap ℚ E) (ModularForm.eisensteinQExpansionRat (2 * k)) := by
-  rcases Nat.lt_or_ge k 2 with hk2 | hk2
-  · interval_cases k
-    · simp [ModularForm.eisensteinQExpansionRat_def, ModularForm.eisensteinMultiplier_def]
-    · simp [wittenGenus_one_right, hp]
   have : Subsingleton (CuspForm 𝒮ℒ ((2 * k : ℕ) : ℤ)) := by
     rcases hk with hk | rfl
     · exact rank_zero_iff.1 (CuspForm.rank_eq_zero_of_weight_lt_twelve (by omega))
@@ -165,8 +142,10 @@ theorem wittenGenus_eq_C_mul_eisensteinQExpansionRat (μ : S →ₗ[ℚ] E) {p :
   by_cases hd : ∏ j, p j ^ d j = 0
   · simp [hd]
   · obtain ⟨f, hf⟩ := exists_qExpansion_eq_map_coeff_multiplicativeSequence_cartier_wittenSeries
-      (n + 1) k (finsupp_apply_eq_zero hp hd)
-    conv_lhs => rw [ModularForm.eq_C_mul_eisensteinQExpansionRat (by omega) hf]
+      (n + 1) k fun j hj ↦
+        Finset.eq_zero_of_prod_pow_ne_zero hd (Finset.mem_univ j)
+          (by rwa [show j = 0 from Fin.ext hj])
+    conv_lhs => rw [ModularForm.eq_C_mul_eisensteinQExpansionRat hf]
     rw [map_mul, map_mul, map_C, mul_assoc]
 
 /-- **Vanishing in low dimensions**: if the first Pontryagin class and the Â-genus vanish, then the
@@ -177,14 +156,15 @@ theorem wittenGenus_eq_zero_of_constantCoeff_eq_zero (μ : S →ₗ[ℚ] E) {p :
   rw [wittenGenus_eq_C_mul_eisensteinQExpansionRat μ hp hk, h, map_zero, zero_mul]
 
 /-- **The Witten genus of the Cayley plane vanishes**, as a characteristic number: the Pontryagin
-classes of `𝕆P²` are `p₁ = p₃ = 0`, `p₂ = 6u` and `p₄ = 39u²` for a generator `u` of `H⁸(𝕆P²)`, and
-for any classes of this form the Â-genus, hence the Witten genus, is zero. -/
+classes of `𝕆P²` are `p₁ = p₃ = 0`, `p₂ = 6u` and `p₄ = 39u²` for a generator `u` of `H⁸(𝕆P²)`. The
+Â-genus, hence the Witten genus, is zero for any classes with `p₁ = 0`, `p₂ = 6u` and `p₄ = 39u²`:
+the third class is unrestricted, since it enters `Â₄` only through `p₁ p₃`. -/
 theorem wittenGenus_cayleyPlane_eq_zero (μ : S →ₗ[ℚ] E) {p : Fin (n + 4) → S} {u : S}
-    (h₀ : p 0 = 0) (h₁ : p 1 = 6 * u) (h₂ : p 2 = 0) (h₃ : p 3 = 39 * u ^ 2) :
+    (h₀ : p 0 = 0) (h₁ : p 1 = 6 * u) (h₃ : p 3 = 39 * u ^ 2) :
     wittenGenus μ p 4 = 0 := by
   refine wittenGenus_eq_zero_of_constantCoeff_eq_zero (n := n + 3) μ h₀ (by simp) ?_
   set P := cartier S 2 0 (aHatSeries S) with hP
-  -- With `e₁ = e₃ = 0` only the monomials `e₂²` and `e₄` of `K₄` remain, and `36 a + 39 b = 0` for
+  -- With `e₁ = 0` only the monomials `e₂²` and `e₄` of `K₄` remain, and `36 a + 39 b = 0` for
   -- their coefficients `a` and `b`.
   have h : (coeff 2 P ^ 2 - 2 * coeff 1 P * coeff 3 P + 2 * coeff 4 P) * 36 +
       (coeff 1 P ^ 4 - 4 * coeff 1 P ^ 2 * coeff 2 P + 2 * coeff 2 P ^ 2 +
@@ -195,9 +175,7 @@ theorem wittenGenus_cayleyPlane_eq_zero (μ : S →ₗ[ℚ] E) {p : Fin (n + 4) 
   rw [constantCoeff_wittenGenus,
     multiplicativeSequence_four_right n (constantCoeff_cartier_aHatSeries S)]
   refine (congrArg μ ?_).trans (map_zero μ)
-  simp only [map_add, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X, h₀, h₁, h₂, h₃]
+  simp only [map_add, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_X, h₀, h₁, h₃]
   linear_combination u ^ 2 * h
 
-end Genus
-
-end TauCeti
+end LinearMap

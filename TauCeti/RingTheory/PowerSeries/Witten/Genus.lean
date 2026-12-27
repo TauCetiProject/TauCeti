@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPowerSeries.BaseChange
 public import TauCeti.RingTheory.PowerSeries.Cartier
 public import TauCeti.RingTheory.PowerSeries.MultiplicativeSequence
 public import TauCeti.RingTheory.PowerSeries.Witten.Series
@@ -32,21 +33,22 @@ not have to be mentioned.
 
 ## Main definitions
 
-* `TauCeti.wittenGenus μ p k`: the value of `μ` on `W_k(p₁, …, pₙ)`, where `p j` stands for
+* `LinearMap.wittenGenus μ p k`: the value of `μ` on `W_k(p₁, …, pₙ)`, where `p j` stands for
   `p_{j+1}`.
 
 ## Main results
 
-* `TauCeti.constantCoeff_wittenGenus`: at `q = 0` the Witten genus is the Â-genus.
-* `TauCeti.coeff_wittenGenus_esymm_sq`: the description by formal roots.
-* `TauCeti.wittenGenus_eq_sum`: the expansion into the numbers `μ (∏ⱼ pⱼ ^ dⱼ)`, with coefficients
+* `LinearMap.constantCoeff_wittenGenus`: at `q = 0` the Witten genus is the Â-genus.
+* `LinearMap.coeff_wittenGenus_esymm_sq`: the description by formal roots.
+* `LinearMap.wittenGenus_eq_sum`: the expansion into the numbers `μ (∏ⱼ pⱼ ^ dⱼ)`, with coefficients
   in `ℚ⟦q⟧`.
-* `TauCeti.wittenGenus_zero`, `TauCeti.wittenGenus_add`, `TauCeti.wittenGenus_smul`: the Witten
-  genus is linear in `μ`.
-* `TauCeti.map_wittenGenus`, `TauCeti.wittenGenus_comp_algHom`: the Witten genus is natural in the
-  target of `μ` and in the algebra of the classes.
-* `TauCeti.wittenGenus_snoc_zero`: the Witten genus does not depend on the number of classes.
-* `TauCeti.wittenGenus_one_right`, `TauCeti.wittenGenus_two_right`: the formulas for `W₁` and `W₂`.
+* `LinearMap.wittenGenus_zero`, `LinearMap.wittenGenus_add`, `LinearMap.wittenGenus_smul`: the
+  Witten genus is linear in `μ`.
+* `LinearMap.map_wittenGenus`, `LinearMap.wittenGenus_comp_algHom`: the Witten genus is natural in
+  the target of `μ` and in the algebra of the classes.
+* `LinearMap.wittenGenus_snoc_zero`: the Witten genus does not depend on the number of classes.
+* `LinearMap.wittenGenus_one_right`, `LinearMap.wittenGenus_two_right`: the formulas for `W₁`
+  and `W₂`.
 
 ## References
 
@@ -57,11 +59,11 @@ not have to be mentioned.
 
 public section
 
-open PowerSeries
+open PowerSeries TauCeti
 
-namespace TauCeti
+namespace LinearMap
 
-variable {S E : Type*} [CommRing S] [Algebra ℚ S] [CommRing E] [Algebra ℚ E] {n : ℕ}
+variable {S E : Type*} [CommRing S] [Algebra ℚ S] [Ring E] [Algebra ℚ E] {n : ℕ}
 
 /-- The **Witten genus** in degree `4k`, as a characteristic number: the value of the linear
 functional `μ`, coefficient by coefficient in `q`, on the `k`-th Witten polynomial
@@ -69,26 +71,33 @@ functional `μ`, coefficient by coefficient in `q`, on the `k`-th Witten polynom
 manifold `M` of dimension `4k`, take the Pontryagin classes of `M` and the evaluation on its
 fundamental class. -/
 noncomputable def wittenGenus (μ : S →ₗ[ℚ] E) (p : Fin n → S) (k : ℕ) : E⟦X⟧ :=
-  mk fun m ↦ μ (coeff m (MvPolynomial.eval (fun j ↦ C (p j))
-    ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k)))
+  MvPowerSeries.mapLinearMap Unit μ (MvPolynomial.eval (fun j ↦ C (p j))
+    ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k))
 
 variable (μ : S →ₗ[ℚ] E) (p : Fin n → S) (k : ℕ)
+
+/-- The Witten genus is the coefficientwise image under `μ` of the value of the `k`-th Witten
+polynomial at the constants `p j`. -/
+theorem wittenGenus_def :
+    μ.wittenGenus p k = MvPowerSeries.mapLinearMap Unit μ (MvPolynomial.eval (fun j ↦ C (p j))
+      ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k)) :=
+  (rfl)
 
 /-- The coefficients of the Witten genus. -/
 theorem coeff_wittenGenus (m : ℕ) :
     coeff m (wittenGenus μ p k) = μ (coeff m (MvPolynomial.eval (fun j ↦ C (p j))
       ((cartier S⟦X⟧ 2 0 (wittenSeries S)).multiplicativeSequence n k))) :=
-  coeff_mk _ _
+  MvPowerSeries.coeff_mapLinearMap μ _ _
 
 /-- **At `q = 0` the Witten genus is the Â-genus**: the constant term is the value of `μ` on the
 `k`-th Â polynomial. -/
+@[simp]
 theorem constantCoeff_wittenGenus :
     constantCoeff (wittenGenus μ p k) =
       μ (MvPolynomial.eval p ((cartier S 2 0 (aHatSeries S)).multiplicativeSequence n k)) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_wittenGenus, coeff_zero_eq_constantCoeff_apply,
-    ← map_constantCoeff_wittenSeries, ← map_cartier, ← map_multiplicativeSequence,
-    MvPolynomial.eval_map, MvPolynomial.eval, MvPolynomial.coe_eval₂Hom, MvPolynomial.hom_eval₂]
-  simp
+    MvPolynomial.map_eval, map_multiplicativeSequence, map_cartier, map_constantCoeff_wittenSeries]
+  simp [Function.comp_def]
 
 /-- **The Witten genus in terms of Pontryagin numbers**: it is the combination of the numbers
 `μ (∏ⱼ pⱼ ^ dⱼ)` whose coefficients are those of the `k`-th Witten polynomial over `ℚ`. -/
@@ -98,7 +107,7 @@ theorem wittenGenus_eq_sum :
         C (μ (∏ j, p j ^ d j)) * map (algebraMap ℚ E)
           (((cartier ℚ⟦X⟧ 2 0 (wittenSeries ℚ)).multiplicativeSequence n k).coeff d) := by
   ext m
-  rw [coeff_wittenGenus, ← map_wittenSeries (algebraMap ℚ S), ← map_cartier,
+  rw [coeff_wittenGenus, ← (algebraMap ℚ S).map_wittenSeries, ← map_cartier,
     ← map_multiplicativeSequence, MvPolynomial.eval_map, MvPolynomial.eval₂_eq', map_sum, map_sum,
     map_sum]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -122,8 +131,7 @@ theorem wittenGenus_snoc_zero :
   rw [constantCoeff_cartier_wittenSeries, map_one, one_mul] at h
   have hp : (fun j ↦ C ((Fin.snoc p 0 : Fin (n + 1) → S) j) : Fin (n + 1) → S⟦X⟧) =
       Fin.snoc (fun j ↦ C (p j)) 0 := by
-    ext1 j
-    refine Fin.lastCases ?_ (fun i ↦ ?_) j <;> simp
+    simpa only [Function.comp_def, map_zero] using Fin.comp_snoc (C (R := S)) p 0
   rw [coeff_wittenGenus, coeff_wittenGenus, hp, ← MvPolynomial.coe_aeval_eq_eval,
     ← MvPolynomial.coe_aeval_eq_eval]
   exact congrArg (fun x ↦ μ (coeff m x)) h
@@ -139,35 +147,26 @@ theorem coeff_wittenGenus_esymm_sq (s : Multiset S) (hs : s.card = n) (m : ℕ) 
   have hp : (fun j : Fin n ↦ ((s.map (C (R := S))).map (· ^ 2)).esymm (j + 1)) =
       fun j : Fin n ↦ C ((s.map (· ^ 2)).esymm (j + 1)) := by
     ext1 j
-    simp [Multiset.esymm, Multiset.powersetCard_map, map_multiset_sum, map_multiset_prod]
+    simp only [← Multiset.esymm_map, Multiset.map_map, Function.comp_def, map_pow]
   rw [hp, expand_cartier_wittenSeries, Algebra.algebraMap_self, PowerSeries.map_id,
     Multiset.map_map] at h
   rw [coeff_wittenGenus, ← MvPolynomial.coe_aeval_eq_eval]
   exact congrArg (fun x ↦ μ (coeff m x)) h
 
 /-- **The first Witten polynomial** is `W₁ = G₂ p₁`. -/
-theorem wittenGenus_one_right (p : Fin (n + 1) → S) :
-    wittenGenus μ p 1 = C (μ (p 0)) * eisensteinGSeries E 2 := by
+theorem wittenGenus_one_right {E : Type*} [CommRing E] [Algebra ℚ E] (μ : S →ₗ[ℚ] E)
+    (p : Fin (n + 1) → S) : μ.wittenGenus p 1 = C (μ (p 0)) * eisensteinGSeries E 2 := by
   ext m
   rw [coeff_wittenGenus, multiplicativeSequence_one_right n (constantCoeff_cartier_wittenSeries S),
     map_mul, MvPolynomial.eval_C, MvPolynomial.eval_X, coeff_one_cartier_wittenSeries, mul_comm,
-    ← map_eisensteinGSeries (algebraMap ℚ S), map_coeff_C_mul_map_algebraMap, map_eisensteinGSeries]
-
-private theorem map_smul_eisensteinGSeries (A : Type*) [CommRing A] [Algebra ℚ A] (r : ℚ) (j : ℕ) :
-    map (algebraMap ℚ A) (r • eisensteinGSeries ℚ j) = r • eisensteinGSeries A j := by
-  rw [map_rat_smul, map_eisensteinGSeries]
-
-/-- The coefficient of `p₁²` in the second Witten polynomial is compatible with base change. -/
-private theorem map_wittenQuadratic (A : Type*) [CommRing A] [Algebra ℚ A] :
-    map (algebraMap ℚ A)
-        ((1 / 2 : ℚ) • eisensteinGSeries ℚ 2 ^ 2 + (1 / 12 : ℚ) • eisensteinGSeries ℚ 4) =
-      (1 / 2 : ℚ) • eisensteinGSeries A 2 ^ 2 + (1 / 12 : ℚ) • eisensteinGSeries A 4 := by
-  rw [map_add, map_rat_smul, map_pow, map_eisensteinGSeries, map_smul_eisensteinGSeries]
+    ← (algebraMap ℚ S).map_eisensteinGSeries, map_coeff_C_mul_map_algebraMap,
+    RingHom.map_eisensteinGSeries]
 
 /-- **The second Witten polynomial** is `W₂ = (G₂² / 2 + G₄ / 12) p₁² - (G₄ / 6) p₂`. At `q = 0` it
 is `Â₂ = (7p₁² - 4p₂) / 5760`. -/
-theorem wittenGenus_two_right (p : Fin (n + 2) → S) :
-    wittenGenus μ p 2 =
+theorem wittenGenus_two_right {E : Type*} [CommRing E] [Algebra ℚ E] (μ : S →ₗ[ℚ] E)
+    (p : Fin (n + 2) → S) :
+    μ.wittenGenus p 2 =
       C (μ (p 0 ^ 2)) *
           ((1 / 2 : ℚ) • eisensteinGSeries E 2 ^ 2 + (1 / 12 : ℚ) • eisensteinGSeries E 4) -
         C (μ (p 1)) * ((1 / 6 : ℚ) • eisensteinGSeries E 4) := by
@@ -184,12 +183,19 @@ theorem wittenGenus_two_right (p : Fin (n + 2) → S) :
     rw [h₂, two_mul]
     module
   ext m
+  have hG₂ (x : S) : μ (coeff m (C x * eisensteinGSeries S 2 ^ 2)) =
+      coeff m (C (μ x) * eisensteinGSeries E 2 ^ 2) := by
+    rw [← (algebraMap ℚ S).map_eisensteinGSeries, ← (algebraMap ℚ E).map_eisensteinGSeries,
+      ← _root_.map_pow, ← _root_.map_pow, map_coeff_C_mul_map_algebraMap]
+  have hG₄ (x : S) : μ (coeff m (C x * eisensteinGSeries S 4)) =
+      coeff m (C (μ x) * eisensteinGSeries E 4) := by
+    rw [← (algebraMap ℚ S).map_eisensteinGSeries, ← (algebraMap ℚ E).map_eisensteinGSeries,
+      map_coeff_C_mul_map_algebraMap]
   rw [coeff_wittenGenus, multiplicativeSequence_two_right n hP, h₁, h₃, h₂]
-  simp only [map_add, map_mul, map_pow, map_neg, MvPolynomial.eval_C, MvPolynomial.eval_X]
-  rw [neg_mul, map_neg, map_neg, ← sub_eq_add_neg, map_sub, ← map_pow, mul_comm _ (C (p 0 ^ 2)),
-    mul_comm _ (C (p 1)), ← map_wittenQuadratic S, ← map_wittenQuadratic E,
-    ← map_smul_eisensteinGSeries S, ← map_smul_eisensteinGSeries E, map_coeff_C_mul_map_algebraMap,
-    map_coeff_C_mul_map_algebraMap]
+  rw [map_add, map_mul, map_mul, map_pow, MvPolynomial.eval_C, MvPolynomial.eval_C,
+    MvPolynomial.eval_X, MvPolynomial.eval_X, neg_mul, ← sub_eq_add_neg, mul_comm _ (C (p 0) ^ 2),
+    mul_comm _ (C (p 1)), ← _root_.map_pow]
+  simp only [mul_add, mul_smul_comm, map_add, map_sub, coeff_smul, map_smul, hG₂, hG₄]
 
 /-! ### Linearity and naturality -/
 
@@ -209,7 +215,7 @@ theorem wittenGenus_add (ν : S →ₗ[ℚ] E) :
 
 /-- The Witten genus is compatible with scalar multiplication of the functional. -/
 @[simp]
-theorem wittenGenus_smul {R : Type*} [Semiring R] [Module R E] [SMulCommClass ℚ R E] (c : R) :
+theorem wittenGenus_smul {R : Type*} [Semiring R] [Module R E] (c : R) :
     wittenGenus (c • μ) p k = c • wittenGenus μ p k := by
   ext m
   simp [coeff_wittenGenus]
@@ -226,9 +232,9 @@ theorem wittenGenus_comp_algHom {S' : Type*} [CommRing S'] [Algebra ℚ S'] (f :
 
 /-- The Witten genus is compatible with change of coefficients in the target of `μ`. -/
 @[simp]
-theorem map_wittenGenus {F : Type*} [CommRing F] [Algebra ℚ F] (f : E →ₐ[ℚ] F) :
+theorem map_wittenGenus {F : Type*} [Ring F] [Algebra ℚ F] (f : E →ₐ[ℚ] F) :
     map (f : E →+* F) (wittenGenus μ p k) = wittenGenus (f.toLinearMap ∘ₗ μ) p k := by
   ext m
   simp [coeff_wittenGenus]
 
-end TauCeti
+end LinearMap

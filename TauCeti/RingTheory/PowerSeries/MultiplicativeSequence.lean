@@ -670,7 +670,7 @@ theorem coeff_multiplicativeSequence_mem (𝒜 : ℕ → Submodule ℚ R) [SetLi
       rwa [(by omega : p.1 + (b + 2) = m)] at h₃
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
   rw [← Nat.cast_smul_eq_nsmul ℚ] at hmem
-  simpa [smul_smul, inv_mul_cancel₀ hm'] using (𝒜 m).smul_mem (m : ℚ)⁻¹ hmem
+  exact ((𝒜 m).smul_mem_iff hm').1 hmem
 
 end Graded
 
