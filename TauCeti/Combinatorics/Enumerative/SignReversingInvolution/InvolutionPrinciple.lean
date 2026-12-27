@@ -146,8 +146,9 @@ noncomputable def fixedPointsEquiv : fixedPoints τ ≃ fixedPoints τ' :=
       firstExit (f ∘ τ ∘ f.symm ∘ τ') (· ∈ fixedPoints τ') (f x) := by
   rw [fixedPointsEquiv, BijOn.equiv_apply]
 
+-- High priority: `coe_fixedPointsEquiv_apply` has the same left-hand side and no hypothesis.
 /-- Outside `X`, the bijection of the involution principle is `f`. -/
-theorem coe_fixedPointsEquiv_of_notMem {x : fixedPoints τ} (hx : (x : ι) ∉ X) :
+@[simp high] theorem coe_fixedPointsEquiv_of_notMem {x : fixedPoints τ} (hx : (x : ι) ∉ X) :
     (τ.fixedPointsEquiv τ' f hX hε x : κ) = f x := by
   rw [coe_fixedPointsEquiv_apply, firstExit_of_apply]
   exact mem_fixedPoints_iff.2 (τ'.map_of_notMem ((hX x).not.2 hx))
