@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
 
 import TauCeti.RingTheory.Congruence.Ring
-import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Operations on ideal quotients
@@ -544,7 +543,7 @@ end Ideal.Quotient
 
 /-- Congruence of residue classes modulo an extended ideal is membership of their
 difference in the sum of the two ideals. -/
-theorem Ideal.Quotient.smodEq_mk_iff {A : Type*} [CommRing A] {T : Type*} [CommRing T] [Algebra A T]
+theorem Ideal.smodEq_quotient_mk_iff {A : Type*} [CommRing A] {T : Type*} [CommRing T] [Algebra A T]
     (J : Ideal A) (K : Ideal T) (x y : T) :
     Ideal.Quotient.mk K x ≡ Ideal.Quotient.mk K y [SMOD (J • ⊤ : Submodule A (T ⧸ K))] ↔
       x - y ∈ J.map (algebraMap A T) ⊔ K := by

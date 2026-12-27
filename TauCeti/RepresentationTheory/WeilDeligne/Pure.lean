@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
+public import TauCeti.RepresentationTheory.WeilDeligne.Restriction
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.Dual
 import TauCeti.LinearAlgebra.End.MonodromyFiltration.TensorProduct
+import TauCeti.NumberTheory.WeilNumber.Power
 import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 
@@ -62,6 +64,8 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
   a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.IsPure.isMonodromyGrading`: the weight parts of a geometric
   Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
+* `TauCeti.WeilDeligneParameter.isPure_restrict_iff`: with finite inertia image, purity is invariant
+  under restriction to the Weil group of a finite extension.
 * `TauCeti.WeilDeligneParameter.IsPure.tensor`, `TauCeti.WeilDeligneParameter.isPure_dual_iff`:
   weights add under tensor products and change sign under duals.
 * `TauCeti.WeilDeligneParameter.isPure_of_sum_comp_eq_id`: a direct summand of a finite direct sum
@@ -206,6 +210,27 @@ theorem IsPure.one_lt [Nontrivial V] (h : D.IsPure w) (hΦ : deg Φ = Multiplica
   refine top_ne_bot (α := Submodule E V) ?_
   rw [← (h.isMonodromyGrading hΦ).isInternal.submodule_iSup_eq_top, iSup_eq_bot]
   exact fun k ↦ weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt)
+
+/-- **Purity is invariant under restriction.** Let `ι : W' → W` multiply degrees by `f ≠ 0`, as for
+the Weil group of a finite extension of residue degree `f`, and let both groups contain a geometric
+Frobenius lift. A parameter with finite inertia image is pure of weight `w` exactly when its
+restriction, a parameter for `q ^ f`, is. -/
+theorem isPure_restrict_iff {W' : Type*} [Group W'] [TopologicalSpace W']
+    {deg' : W' →* Multiplicative ℤ} (hI : (D.r '' (deg.ker : Set W)).Finite)
+    (hΦ : deg Φ = Multiplicative.ofAdd (-1))
+    {ι : W' →* W} {hι : Continuous ι} {f : ℕ} (hf0 : f ≠ 0)
+    {hf : ∀ w, (deg (ι w)).toAdd = f * (deg' w).toAdd} {Φ' : W'}
+    (hΦ' : deg' Φ' = Multiplicative.ofAdd (-1)) :
+    (D.restrict ι hι f hf).IsPure w ↔ D.IsPure w := by
+  have hdeg : deg (ι Φ') = deg (Φ ^ f) := by
+    apply Multiplicative.toAdd.injective
+    rw [hf, hΦ', map_pow, hΦ, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul]
+  rw [isPure_iff_isMonodromyGrading hI hΦ, isPure_iff_isMonodromyGrading (hI.subset ?_) hΦ']
+  · simp only [restrict_N, restrict_r_apply, Nat.cast_pow,
+      Representation.weightPart_apply_eq_of_finite_image_ker hI hdeg, map_pow,
+      weightPart_pow hf0 (Nat.cast_nonneg q)]
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨ι x, ker_le_comap_ker_of_deg hf hx, (restrict_r_apply D x).symm⟩
 
 end WeightPart
 

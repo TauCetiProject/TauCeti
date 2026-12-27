@@ -169,21 +169,44 @@ def quotientMap (f : Hom P Q) : (A ⧸ P.ideal) →+* (B ⧸ Q.ideal) :=
 @[simp]
 theorem quotientMap_mk (f : Hom P Q) (a : A) :
     f.quotientMap (Ideal.Quotient.mk P.ideal a) = Ideal.Quotient.mk Q.ideal (f a) :=
-  (rfl)
+  Ideal.quotientMap_mk
 
 @[simp]
 theorem quotientMap_id (P : Prism p A) : (Hom.id P).quotientMap = RingHom.id _ := by
-  apply RingHom.ext
-  intro a
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rfl
+  exact Ideal.Quotient.ringHom_ext rfl
 
 @[simp]
 theorem quotientMap_comp (g : Hom Q R) (f : Hom P Q) :
     (g.comp f).quotientMap = g.quotientMap.comp f.quotientMap := by
-  apply RingHom.ext
-  intro a
+  exact Ideal.Quotient.ringHom_ext rfl
+
+/-- The map from `B/IB` to `D/ID` associated to an `A`-algebra map from `B` to `D`. -/
+def quotientTo (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
+    letI := f.toRingHom.toAlgebra
+    (B →ₐ[A] D) → (B ⧸ Q.ideal) →+* (D ⧸ P.ideal.map (algebraMap A D)) := by
+  let := f.toRingHom.toAlgebra
+  intro φ
+  refine Ideal.quotientMap _ φ.toRingHom (Ideal.map_le_iff_le_comap.mp ?_)
+  rw [← f.map_ideal_eq, Ideal.map_map]
+  exact le_of_eq (congrArg (fun g ↦ P.ideal.map g) (RingHom.ext φ.commutes))
+
+@[simp]
+theorem quotientTo_mk (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
+    letI := f.toRingHom.toAlgebra
+    ∀ (φ : B →ₐ[A] D) (b : B),
+      f.quotientTo φ (Ideal.Quotient.mk Q.ideal b) = Ideal.Quotient.mk _ (φ b) := by
+  intro φ b
+  simp only [quotientTo, Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+
+/-- Compare the induced quotient morphism to the quotient algebra map. -/
+theorem quotientMap_eq_iff (f : Hom P Q) (a : A ⧸ P.ideal) (b : B) :
+    letI := f.toRingHom.toAlgebra
+    f.quotientMap a = Ideal.Quotient.mk Q.ideal b ↔
+      algebraMap (A ⧸ P.ideal) (B ⧸ P.ideal.map (algebraMap A B)) a = Ideal.Quotient.mk _ b := by
+  let := f.toRingHom.toAlgebra
   obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [quotientMap_mk, Ideal.Quotient.algebraMap_quotient_map_quotient, Ideal.Quotient.eq,
+    Ideal.Quotient.eq, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
   rfl
 
 end Hom

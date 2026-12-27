@@ -18,7 +18,9 @@ public section
 
 open scoped TensorProduct
 
-namespace Algebra.TensorProduct
+open Algebra.TensorProduct
+
+namespace Ideal
 
 /-- Pairwise matching modulo `K` implies matching for the product algebra.
 The family may be empty. -/
@@ -39,4 +41,4 @@ theorem includeLeftSubRight_pi_mem_smul {A ι : Type*} [CommSemiring A] [Finite 
   simpa only [Submodule.mem_comap, map_sub, _root_.TensorProduct.map_tmul,
     LinearMap.coe_single, Pi.one_apply] using hm
 
-end Algebra.TensorProduct
+end Ideal

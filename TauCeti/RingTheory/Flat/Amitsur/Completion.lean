@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Algebra
+public import TauCeti.RingTheory.AdicCompletion.TensorProduct.Defs
 public import Mathlib.RingTheory.TensorProduct.IncludeLeftSubRight
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Operations
@@ -27,7 +27,9 @@ public section
 open scoped TensorProduct
 open AdicCompletion
 
-namespace Algebra.TensorProduct
+open Algebra.TensorProduct
+
+namespace Ideal
 
 variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
 
@@ -46,9 +48,9 @@ theorem exists_forall_sub_mem_smul_iff_of_includeLeftSubRight_mem_smul (K : Idea
   rw [Algebra.linearMap_apply] at hx
   refine ⟨a, fun c ↦ ?_⟩
   rw [← Ideal.Quotient.eq, ← (FaithfulSMul.algebraMap_injective (A ⧸ K)
-    ((A ⧸ K) ⊗[A] B)).eq_iff, hx,
-    ← (_root_.TensorProduct.quotTensorEquivQuotSMul B K).injective.eq_iff,
-    algebraMap_apply, Algebra.algebraMap_self_apply,
+    ((A ⧸ K) ⊗[A] B)).eq_iff, hx]
+  rw [← (_root_.TensorProduct.quotTensorEquivQuotSMul B K).injective.eq_iff]
+  simp only [Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self_apply,
     _root_.TensorProduct.quotTensorEquivQuotSMul_mk_tmul,
     _root_.TensorProduct.quotTensorEquivQuotSMul_mk_one_tmul,
     Algebra.smul_def c, mul_one, Submodule.Quotient.eq]
@@ -80,11 +82,6 @@ private theorem existsUnique_of_mem_smul {M : Type*} [AddCommGroup M] [Module A 
   exact forall_congr' fun n ↦ ((ha n c).trans (hq' n c (a n)).symm).trans
     ⟨fun h ↦ h.trans (hx n), fun h ↦ h.trans (hx n).symm⟩
 
-/-- The completion of the tensor product with respect to the extension of `J`. -/
-abbrev adicCompletion (J : Ideal A) (B C : Type*) [CommRing B] [CommRing C]
-    [Algebra A B] [Algebra A C] :=
-  AdicCompletion (J.map (algebraMap A (B ⊗[A] C))) (B ⊗[A] C)
-
 section Family
 
 variable {ι : Type*} [Finite ι] {S : ι → Type*} [∀ i, CommRing (S i)] [∀ i, Algebra A (S i)]
@@ -107,7 +104,7 @@ theorem existsUnique_of_adicCompletion_eq_pi (J : Ideal A) [IsAdicComplete J A]
   · intro n
     apply includeLeftSubRight_pi_mem_smul
     intro i j
-    apply mem_sup_of_of_mem_map
+    apply Ideal.mem_sup_of_adicCompletion_mem_map
     rw [Ideal.map_bot, Ideal.mem_bot, map_sub]
     exact sub_eq_zero.mpr (h i j)
   · intro x
@@ -130,17 +127,17 @@ theorem existsUnique_quotient_of_adicCompletion_eq_pi (J K : Ideal A)
   apply existsUnique_of_mem_smul J K (Ideal.Quotient.mk K) Ideal.Quotient.mk_surjective
     _ hflat b _ _ _
   · intro n x y
-    simpa using Ideal.Quotient.smodEq_mk_iff (J ^ n) K x y
+    simpa using Ideal.smodEq_quotient_mk_iff (J ^ n) K x y
   · intro n
     apply includeLeftSubRight_pi_mem_smul
     intro i j
-    apply mem_sup_of_of_mem_map
+    apply Ideal.mem_sup_of_adicCompletion_mem_map
     rw [map_sub]
     exact h i j
   · intro x
     simp only [Ideal.Quotient.algebraMap_quotient_map_quotient, Ideal.mem_smul_top_pi_iff,
       Pi.sub_apply, Pi.algebraMap_apply, IsHausdorff.eq_iff_smodEq (I := J)]
-    simp only [Ideal.Quotient.smodEq_mk_iff]
+    simp only [Ideal.smodEq_quotient_mk_iff]
     simp only [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, Ideal.map_sup]
     exact forall_comm
 
@@ -182,4 +179,4 @@ theorem existsUnique_quotient_of_adicCompletion_eq (J K : Ideal A) [IsAdicComple
       have := hflat n
       exact faithfullyFlat_unit _) (fun _ ↦ b) (fun _ _ ↦ h)
 
-end Algebra.TensorProduct
+end Ideal

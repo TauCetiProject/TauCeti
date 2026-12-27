@@ -9,7 +9,8 @@ public import TauCeti.RingTheory.Prismatic.Cech
 public import TauCeti.RingTheory.Prismatic.Flat
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.Jacobson.Basic
-import TauCeti.RingTheory.Prismatic.Bounded
+import TauCeti.RingTheory.Prismatic.Bounded.Hom
+import TauCeti.RingTheory.Flat.Amitsur.Completion
 import TauCeti.RingTheory.Prismatic.Flat.Bounded
 import TauCeti.RingTheory.Flat.CompletelyFlat.Pi
 import TauCeti.RingTheory.Flat.CompletelyFlat.Quotient
@@ -48,32 +49,6 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B]
 
 namespace Hom
 
-private theorem isAdicComplete_of_bounded (f : Hom P Q) (hQ : Q.IsBounded) :
-    letI := f.toRingHom.toAlgebra
-    IsAdicComplete P.idealOfDefinition B := by
-  let := f.toRingHom.toAlgebra
-  rw [← IsAdicComplete.map_algebraMap_iff (S := B), RingHom.algebraMap_toAlgebra,
-    f.map_idealOfDefinition]
-  exact hQ.isAdicComplete
-
-private theorem isAdicComplete_quotient_of_bounded (f : Hom P Q) (hQ : Q.IsBounded) :
-    letI := f.toRingHom.toAlgebra
-    IsAdicComplete P.idealOfDefinition (B ⧸ P.ideal.map (algebraMap A B)) := by
-  let := f.toRingHom.toAlgebra
-  rw [← IsAdicComplete.map_algebraMap_iff (S := B), RingHom.algebraMap_toAlgebra,
-    f.map_idealOfDefinition, f.map_ideal_eq]
-  exact hQ.isAdicComplete_quotient
-
-private theorem quotientMap_eq_iff (f : Hom P Q) (a : A ⧸ P.ideal) (b : B) :
-    letI := f.toRingHom.toAlgebra
-    f.quotientMap a = Ideal.Quotient.mk Q.ideal b ↔
-      algebraMap (A ⧸ P.ideal) (B ⧸ P.ideal.map (algebraMap A B)) a = Ideal.Quotient.mk _ b := by
-  let := f.toRingHom.toAlgebra
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
-  rw [quotientMap_mk, Ideal.Quotient.algebraMap_quotient_map_quotient, Ideal.Quotient.eq,
-    Ideal.Quotient.eq, RingHom.algebraMap_toAlgebra, f.map_ideal_eq]
-  rfl
-
 section Family
 
 variable {ι : Type u} {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, DeltaRing p (S i)]
@@ -107,7 +82,7 @@ theorem IsCover.cech_eq_iff (hf : IsCover f) (hP : P.IsBounded)
   have : IsAdicComplete P.idealOfDefinition A := hP.isAdicComplete
   have : ∀ i, IsAdicComplete P.idealOfDefinition (S i) :=
     fun i ↦ (f i).isAdicComplete_of_bounded ((hf.isFlat i).isBounded hP)
-  refine ⟨fun h ↦ existsUnique_of_adicCompletion_eq_pi P.idealOfDefinition ?_ b (by
+  refine ⟨fun h ↦ Ideal.existsUnique_of_adicCompletion_eq_pi P.idealOfDefinition ?_ b (by
     simpa only [cechLeft_apply, cechRight_apply] using h), ?_⟩
   · exact fun n ↦ (isCompletelyFaithfullyFlatModule_iff.1
       (hf.2.of_pow_le (le_refl (P.idealOfDefinition ^ n)))).2
@@ -130,7 +105,7 @@ theorem IsCover.cech_quotient_eq_iff (hf : IsCover f) (hP : P.IsBounded)
   · choose x hx using fun i ↦ Ideal.Quotient.mk_surjective (b i)
     intro h
     simp only [← hx, quotientMap_eq_iff, quotientTo_mk, cechLeft_apply, cechRight_apply] at h ⊢
-    refine existsUnique_quotient_of_adicCompletion_eq_pi P.idealOfDefinition P.ideal ?_ x ?_
+    refine Ideal.existsUnique_quotient_of_adicCompletion_eq_pi P.idealOfDefinition P.ideal ?_ x ?_
     · exact fun n ↦ (isCompletelyFaithfullyFlatModule_iff.1
         (hf.2.of_pow_le (le_sup_left : P.idealOfDefinition ^ n ≤ _ ⊔ P.ideal))).2
     · exact fun i j ↦ Ideal.Quotient.eq.mp (h i j)
@@ -163,10 +138,10 @@ theorem isCover_iff_of_isEmpty [IsEmpty ι] (f : ∀ i, Hom P (U i)) :
 end Family
 
 /-- The one-member covers are exactly the faithfully flat maps of prisms. -/
-theorem isCover_singleton_iff (f : Hom P Q) :
-    IsCover (fun _ : PUnit.{u+1} ↦ f) ↔ f.IsFaithfullyFlat := by
+theorem isCover_singleton_iff {ι : Type u} [Unique ι] (f : Hom P Q) :
+    IsCover (fun _ : ι ↦ f) ↔ f.IsFaithfullyFlat := by
   let := f.toRingHom.toAlgebra
-  let e := (LinearEquiv.funUnique PUnit.{u+1} A B).toModuleIso
+  let e := (LinearEquiv.funUnique ι A B).toModuleIso
   rw [f.isFaithfullyFlat_iff]
   exact ⟨fun h ↦ h.2.of_iso e, fun h ↦ ⟨inferInstance, h.of_iso e.symm⟩⟩
 
@@ -175,7 +150,7 @@ theorem IsFaithfullyFlat.cech_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
     (hP : P.IsBounded) (b : B) :
     f.cechLeft f b = f.cechRight f b ↔ ∃! a : A, f a = b := by
   simpa only [forall_const] using
-    ((isCover_singleton_iff f).mpr hf).cech_eq_iff hP (fun _ ↦ b)
+    ((isCover_singleton_iff (ι := PUnit.{u+1}) f).mpr hf).cech_eq_iff hP (fun _ ↦ b)
 
 /-- The quotient by the prism ideal is the equalizer for a single faithfully flat cover. -/
 theorem IsFaithfullyFlat.cech_quotient_eq_iff {f : Hom P Q} (hf : f.IsFaithfullyFlat)
@@ -183,7 +158,7 @@ theorem IsFaithfullyFlat.cech_quotient_eq_iff {f : Hom P Q} (hf : f.IsFaithfully
     f.quotientTo (f.cechLeft f) b = f.quotientTo (f.cechRight f) b ↔
       ∃! a : A ⧸ P.ideal, f.quotientMap a = b := by
   simpa only [forall_const] using
-    ((isCover_singleton_iff f).mpr hf).cech_quotient_eq_iff hP (fun _ ↦ b)
+    ((isCover_singleton_iff (ι := PUnit.{u+1}) f).mpr hf).cech_quotient_eq_iff hP (fun _ ↦ b)
 
 end Hom
 

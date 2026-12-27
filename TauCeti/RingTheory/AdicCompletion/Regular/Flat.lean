@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 import TauCeti.RingTheory.Flat.Ideal
-import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BoundedTorsion
 
 /-!
@@ -81,8 +81,7 @@ theorem IsRegular.algebraMap_adicCompletion_of_flat_quotient {k : ℕ} (hd : IsR
     map_zero, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hm
   rw [AdicCompletion.evalₐ_mk, map_zero, ← AdicCompletion.Ideal.mk_eq_mk K hnm,
     Ideal.Quotient.eq_zero_iff_mem]
-  change _ ∈ (J.map (algebraMap A T)) ^ n
-  change _ ∈ (J.map (algebraMap A T)) ^ m at hm
+  unfold K at hm ⊢
   rw [← Ideal.map_pow] at hm ⊢
   have := hflat m
   exact Ideal.mem_map_of_mul_mem_map_of_flat_quotient
@@ -120,18 +119,13 @@ theorem Ideal.bounded_torsion_of_flat_quotient {I : Ideal A} {k : ℕ}
     refine hc.injective_of_ker_le_of_bounded_torsion (k := k)
       (Ideal.mem_span_singleton_self p) g ?_ ?_
     · intro z hz
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
-      -- Evaluate the linear map of the quotient factor on a representative.
-      change Ideal.Quotient.mk K x = 0 at hz
-      obtain ⟨u, hu, v, hv, rfl⟩ := Submodule.mem_sup.mp
-        (Ideal.mem_iInf.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz) (k + 1))
-      rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hu
-      obtain ⟨y, rfl⟩ := hu
-      refine (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr
-        ⟨Ideal.Quotient.mk L y, Submodule.mem_top, ?_⟩
-      rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hv, add_zero]
-      -- The scalar action on the quotient is multiplication on representatives.
-      rfl
+      have hz' : z ∈ RingHom.ker (Ideal.Quotient.factor hL) := hz
+      rw [Ideal.Quotient.factor_ker] at hz'
+      have hle : K ≤ Ideal.span {p} ^ (k + 1) ⊔ L := iInf_le _ (k + 1)
+      have hm := Ideal.map_mono (f := Ideal.Quotient.mk L) hle hz'
+      rw [Ideal.map_sup, Ideal.map_quotient_self, sup_bot_eq, Ideal.span_singleton_pow] at hm
+      rw [← Submodule.ideal_span_singleton_smul, Ideal.smul_top_eq_map]
+      exact hm
     · intro z hz
       obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective z
       exact Ideal.Quotient.eq_zero_iff_mem.mpr (hK _ x (Ideal.Quotient.eq_zero_iff_mem.mp hz))

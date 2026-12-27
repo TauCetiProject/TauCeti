@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Flat.Amitsur.Completion
+public import TauCeti.RingTheory.AdicCompletion.TensorProduct.Defs
 public import TauCeti.RingTheory.Prismatic.Hom
 
 /-!
@@ -34,16 +34,6 @@ variable {p : ℕ} [Fact p.Prime] {A B C : Type*} [CommRing A] [CommRing B] [Com
 
 namespace Hom
 
-/-- The map from `B/IB` to `D/ID` associated to an `A`-algebra map from `B` to `D`. -/
-def quotientTo (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
-    letI := f.toRingHom.toAlgebra
-    (B →ₐ[A] D) → (B ⧸ Q.ideal) →+* (D ⧸ P.ideal.map (algebraMap A D)) := by
-  let := f.toRingHom.toAlgebra
-  intro φ
-  refine Ideal.quotientMap _ φ.toRingHom (Ideal.map_le_iff_le_comap.mp ?_)
-  rw [← f.map_ideal_eq, Ideal.map_map]
-  exact le_of_eq (congrArg (fun g ↦ P.ideal.map g) (RingHom.ext φ.commutes))
-
 /-- First restriction to the completed tensor product. -/
 noncomputable def cechLeft (f : Hom P Q) (g : Hom P R) :
     letI := f.toRingHom.toAlgebra
@@ -63,20 +53,12 @@ noncomputable def cechRight (f : Hom P Q) (g : Hom P R) :
   exact (IsScalarTower.toAlgHom A (B ⊗[A] C) _).comp includeRight
 
 @[simp]
-theorem quotientTo_mk (f : Hom P Q) {D : Type*} [CommRing D] [Algebra A D] :
-    letI := f.toRingHom.toAlgebra
-    ∀ (φ : B →ₐ[A] D) (b : B),
-      f.quotientTo φ (Ideal.Quotient.mk Q.ideal b) = Ideal.Quotient.mk _ (φ b) := by
-  intro φ b
-  rfl
-
-@[simp]
 theorem cechLeft_apply (f : Hom P Q) (g : Hom P R) (b : B) :
     letI := f.toRingHom.toAlgebra
     letI := g.toRingHom.toAlgebra
     f.cechLeft g b = algebraMap (B ⊗[A] C) (adicCompletion P.idealOfDefinition B C)
       (b ⊗ₜ[A] (1 : C)) := by
-  rfl
+  simp only [cechLeft, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, includeLeft_apply]
 
 @[simp]
 theorem cechRight_apply (f : Hom P Q) (g : Hom P R) (c : C) :
@@ -84,7 +66,7 @@ theorem cechRight_apply (f : Hom P Q) (g : Hom P R) (c : C) :
     letI := g.toRingHom.toAlgebra
     f.cechRight g c = algebraMap (B ⊗[A] C) (adicCompletion P.idealOfDefinition B C)
       ((1 : B) ⊗ₜ[A] c) := by
-  rfl
+  simp only [cechRight, AlgHom.comp_apply, IsScalarTower.toAlgHom_apply, includeRight_apply]
 
 end Hom
 

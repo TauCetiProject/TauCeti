@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.RingTheory.Ideal.Maps
+
 public import TauCeti.RingTheory.Prismatic.Cech.Descent
 public import TauCeti.RingTheory.Prismatic.Envelope.Basic
 public import TauCeti.RingTheory.DeltaRing.TensorProduct
@@ -45,24 +47,24 @@ section Family
 variable {ι : Type u} {S : ι → Type u} [∀ i, CommRing (S i)] [∀ i, DeltaRing p (S i)]
   {U : ∀ i, Prism p (S i)} {f : ∀ i, Hom P (U i)}
 
-/-- The sheaf condition for the structure ring on a finite cover with orientable
-bounded base. The site arrows are opposite to the displayed maps of prisms. -/
+/-- The sheaf condition for the structure ring on a finite cover over a bounded base
+with orientable cover members. The site arrows are opposite to the displayed maps of prisms. -/
 theorem IsCover.existsUnique_of_compatible (hf : IsCover f) (hP : P.IsBounded)
-    (ho : P.IsOrientable) (b : ∀ i, S i)
+    (ho : ∀ i, (U i).IsOrientable) (b : ∀ i, S i)
     (h : ∀ i j, ∀ {D : Type u} [CommRing D] [DeltaRing p D] {V : Prism p D}, V.IsBounded →
       ∀ (l : Hom (U i) V) (r : Hom (U j) V), l.comp (f i) = r.comp (f j) → l (b i) = r (b j)) :
     ∃! a : A, ∀ i, f i a = b i := by
   refine (hf.cech_eq_iff hP b).mp fun i j ↦ ?_
   obtain ⟨_, V, l, r, hb, _, _, hl, hr, he, -⟩ :=
     (f i).exists_bounded_pushout.{u,u,u} (f j) ((hf.isFlat i).isBounded hP)
-      ((f i).isOrientable ho) (hf.isFlat j)
+      (ho i) (hf.isFlat j)
   have hh := h i j hb l r he
   rw [← coe_toRingHom, ← coe_toRingHom, hl, hr] at hh
   exact hh
 
 /-- The sheaf condition for the quotient structure ring on the same covers. -/
 theorem IsCover.existsUnique_quotient_of_compatible (hf : IsCover f) (hP : P.IsBounded)
-    (ho : P.IsOrientable) (b : ∀ i, S i ⧸ (U i).ideal)
+    (ho : ∀ i, (U i).IsOrientable) (b : ∀ i, S i ⧸ (U i).ideal)
     (h : ∀ i j, ∀ {D : Type u} [CommRing D] [DeltaRing p D] {V : Prism p D}, V.IsBounded →
       ∀ (l : Hom (U i) V) (r : Hom (U j) V), l.comp (f i) = r.comp (f j) →
         l.quotientMap (b i) = r.quotientMap (b j)) :
@@ -70,7 +72,7 @@ theorem IsCover.existsUnique_quotient_of_compatible (hf : IsCover f) (hP : P.IsB
   refine (hf.cech_quotient_eq_iff hP b).mp fun i j ↦ ?_
   obtain ⟨_, V, l, r, hb, _, hI, hl, hr, he, -⟩ :=
     (f i).exists_bounded_pushout.{u,u,u} (f j) ((hf.isFlat i).isBounded hP)
-      ((f i).isOrientable ho) (hf.isFlat j)
+      (ho i) (hf.isFlat j)
   have hh := h i j hb l r he
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (b i)
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (b j)
@@ -107,25 +109,17 @@ theorem exists_isEnvelope_tensorProduct_hom_adicCompletion
   let D := Algebra.TensorProduct.adicCompletion P.idealOfDefinition B C
   have hi : IsDeltaMap p (algebraMap B T) := isDeltaMap_includeLeft_tensorProduct hf' hg'
   have hJ : Q.ideal.map (algebraMap B T) = P.ideal.map (algebraMap A T) := by
-    rw [← f.map_ideal_eq, Ideal.map_map]
-    rfl
+    have hfI : P.ideal.map (algebraMap A B) = Q.ideal := f.map_ideal_eq
+    rw [← hfI, Ideal.map_algebraMap_map_algebraMap]
   obtain ⟨E, _, _, _, W, hw, hI⟩ := ho.exists_isEnvelope.{u,u,u} hi hJ.le
   have how : W.IsOrientable := by
     rw [W.isOrientable_iff, hI]
     have := Q.isOrientable_iff.mp ho
     infer_instance
-  obtain ⟨_, V, l, r, hv, _, hvI, hl, hr, he, -⟩ := f.exists_bounded_pushout.{u,u,u} g hb ho hg
-  have ht : IsDeltaMap p (algebraMap T D) := by
-    obtain ⟨q, ⟨hq, hql, hqr⟩, -⟩ := existsUnique_isDeltaMap_tensorProduct hf' hg'
-      l.isDeltaMap r.isDeltaMap (by
-        simpa only [comp_toRingHom, RingHom.algebraMap_toAlgebra] using congrArg toRingHom he)
-    have hq' : q = algebraMap T D :=
-      Algebra.TensorProduct.ringHom_ext
-        ((hql.trans hl).trans (RingHom.ext fun b ↦ cechLeft_apply f g b))
-        ((hqr.trans hr).trans (RingHom.ext fun c ↦ cechRight_apply f g c))
-    exact hq' ▸ hq
+  obtain ⟨_, V, _, _, hv, _, hvI, _, _, _, ht, -⟩ :=
+    f.exists_bounded_pushout.{u,u,u} g hb ho hg
   have hle : (P.ideal.map (algebraMap A T)).map (algebraMap T D) ≤ V.ideal := by
-    rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, hvI]
+    rw [Ideal.map_algebraMap_map_algebraMap, hvI]
   have hn := P.natCast_mem_map_sup (show IsDeltaMap p (algebraMap A T) from hi.comp hf')
   exact ⟨E, _, _, _, W, hw, how, _, V, hw.lift hn _ ht hle, hv, hvI,
     hw.lift_comp_algebraMap hn _ ht hle⟩

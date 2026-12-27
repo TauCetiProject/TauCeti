@@ -11,7 +11,7 @@ import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Probability.Distributions.Gaussian.Coordinate
+import TauCeti.Probability.Distributions.Gaussian.Coordinate.Basic
 import TauCeti.Probability.Distributions.Gaussian.MixedMoments
 import TauCeti.Probability.Distributions.Gaussian.Wick
 import TauCeti.RingTheory.MvPolynomial.Basic
