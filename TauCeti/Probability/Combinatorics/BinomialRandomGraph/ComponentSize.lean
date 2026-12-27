@@ -14,8 +14,8 @@ import TauCeti.Probability.Distributions.Binomial.TwoRounds
 /-!
 # The size of the component of a vertex of a binomial random graph
 
-This file bounds the tail and the point masses of the size of the component of a vertex of
-`G(V, p)`, by a binomial walk and by binomial laws.
+This file bounds the tail of the size of the component of a vertex of `G(V, p)` from both sides by
+binomial walks, and its point masses by binomial laws.
 
 Explore the component of a vertex `v` of `G(V, p)` one vertex at a time: the current vertex
 reveals its edges to the `n` vertices not yet seen, and the number of new vertices it discovers
@@ -30,6 +30,10 @@ with `x₀, x₁, …` independent of law `Bin(m, p)`, realised as the coordinat
 measure `Measure.infinitePi fun _ ↦ Bin(m, p)` on `ℕ → ℕ`. With `m = |V|` the right side is the
 tail `P(T ≥ k)` of the total progeny of a Galton–Watson process with offspring law
 `Bin(|V|, p)`, by the walk form of the progeny tail.
+
+Conversely, as long as fewer than `k` vertices have been found, at least `|V| + 1 - k` vertices are
+unseen, so for `m ≤ |V| + 1 - k` the numbers of discoveries dominate `Bin(m, p)` until the component
+is known to have at least `k` vertices, and the inequality is reversed.
 
 The probability that the component has exactly `t` vertices, that is, that the exploration from `v`
 first runs out of waiting vertices at time `t`, is bounded by a binomial mass:
@@ -51,6 +55,9 @@ and with success probability `p`, so that it succeeds with probability `1 - (1 -
 * `SimpleGraph.binomialRandom_le_componentSize_le_infinitePi_binomial`: the domination of the
   component of a vertex of `G(V, p)` by the walk of independent `Bin(m, p)` variables, for
   `|V| - 1 ≤ m`.
+* `SimpleGraph.infinitePi_binomial_le_binomialRandom_le_componentSize`: the walk of independent
+  `Bin(m, p)` variables is dominated by the component of a vertex of `G(V, p)`, for
+  `m ≤ |V| + 1 - k`.
 * `SimpleGraph.binomialRandom_componentSize_eq_le_binomial`: the comparison of the law of the size
   of a component with binomial laws.
 
@@ -69,14 +76,19 @@ is increasing in its starting point. Splitting off the first coordinate of the p
 (`MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ`) gives the same
 recursion for the walk.
 
-The comparison with a binomial mass is proved by the same induction. It is stated there as an upper
+The lower bound is the same induction with the comparison reversed. It applies when the state has
+at most as many waiting vertices as steps to go, and then at least `m` vertices are unseen. With
+more waiting vertices the exploration keeps one until the horizon, as each step uses up only one
+(`TauCeti.ExplorationState.card_waiting_le_card_waiting_iterate_step_add`).
+
+The comparison with a binomial mass is again proved by this induction. It is stated there as an upper
 bound for the probability that some vertex is still waiting after `j` steps by the same probability
 for `j + 1` steps plus a binomial mass, which avoids subtraction.
 
 ## References
 
 * R. van der Hofstad, *Random Graphs and Complex Networks*, Volume 1, Cambridge University Press
-  (2017), §4.1.1, the proof of Theorem 4.2, and Proposition 4.6.
+  (2017), §4.1.1, the proofs of Theorems 4.2 and 4.3, and Proposition 4.6.
 -/
 
 public section
@@ -232,7 +244,6 @@ private theorem binomialRandom_setOf_forall_waiting_nonempty_le (p : I) {m : ℕ
       exact zero_le
     set g : ℕ → ℝ≥0∞ := fun r ↦ infinitePi (fun _ : ℕ ↦ Bin(m, p))
       {x | ∀ t < j, t < #s.waiting - 1 + r + ∑ i ∈ range t, x i}
-    have hg : Monotone g := fun r r' h ↦ measure_mono fun x hx t ht ↦ (hx t ht).trans_le (by omega)
     rw [binomialRandom_setOf_forall_waiting_nonempty_succ p hd hne,
       MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ _
         (card_ne_zero.2 hne)]
@@ -254,7 +265,66 @@ private theorem binomialRandom_setOf_forall_waiting_nonempty_le (p : I) {m : ℕ
           have hu : #s.unseen ≤ m := (card_le_card fun x hx ↦ by
             simp only [mem_unseen] at hx
             simp [hx.1, hx.2.1]).trans hc
-          exact (stochasticLE_binomial_of_le_trials hu p).lintegral_le .of_discrete hg
+          exact (stochasticLE_binomial_of_le_trials hu p).lintegral_le .of_discrete
+            ((monotone_infinitePi_setOf_forall_lt_add_sum _ j).comp (monotone_id.const_add _))
+
+/-- **Domination by the exploration.** From a state with `r` processed vertices and for
+`m ≤ |V| + 1 - r - j`, the exploration of `G(V, p)` keeps a waiting vertex for `j` steps with at
+least the probability that the walk of independent `Bin(m, p)` steps, started at the number of
+waiting vertices, stays positive for `j` steps. -/
+private theorem le_binomialRandom_setOf_forall_waiting_nonempty (p : I) {m : ℕ} (j : ℕ) :
+    ∀ s : ExplorationState V, Disjoint s.processed s.waiting →
+      m ≤ Fintype.card V + 1 - #s.processed - j →
+      infinitePi (fun _ : ℕ ↦ Bin(m, p)) {x | ∀ t < j, t < #s.waiting + ∑ i ∈ range t, x i} ≤
+        G(V, p) {G | ∀ t < j,
+          ((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting.Nonempty} := by
+  induction j with
+  | zero =>
+    intro s _ _
+    simp
+  | succ j ih =>
+    intro s hd hc
+    -- With more than `j` waiting vertices, one is left at each of the times `0, …, j`.
+    rcases lt_or_ge j #s.waiting with hj | hj
+    · have h : {G : SimpleGraph V | ∀ t < j + 1,
+          ((fun s : ExplorationState V ↦ s.step G)^[t] s).waiting.Nonempty} = Set.univ :=
+        Set.eq_univ_of_forall fun G t ht ↦ card_pos.1 (by
+          have := card_waiting_le_card_waiting_iterate_step_add (s := s) G t
+          omega)
+      rw [h, measure_univ]
+      exact prob_le_one
+    rcases s.waiting.eq_empty_or_nonempty with he | hne
+    · have h : {x : ℕ → ℕ | ∀ t < j + 1, t < #s.waiting + ∑ i ∈ range t, x i} = ∅ :=
+        Set.eq_empty_of_forall_notMem fun x hx ↦ by simpa [he] using hx 0 j.succ_pos
+      rw [h, measure_empty]
+      exact zero_le
+    have hcur : #s.current = 1 := by
+      rw [current_eq_singleton_min' (candidates_eq_waiting hne ▸ hne), card_singleton]
+    have hslots := slots_eq_card_waiting_sub_one (s := s)
+    -- Otherwise at least `m` vertices are unseen.
+    have hu : m ≤ #s.unseen := by
+      have := card_unseen_add hd
+      have := hne.card_pos
+      omega
+    set g : ℕ → ℝ≥0∞ := fun r ↦ infinitePi (fun _ : ℕ ↦ Bin(m, p))
+      {x | ∀ t < j, t < #s.waiting - 1 + r + ∑ i ∈ range t, x i}
+    rw [binomialRandom_setOf_forall_waiting_nonempty_succ p hd hne,
+      MeasureTheory.Measure.infinitePi_setOf_forall_lt_add_sum_succ _ (card_ne_zero.2 hne)]
+    calc ∫⁻ r, g r ∂Bin(m, p) ≤ ∫⁻ r, g r ∂Bin(#s.unseen, p) :=
+          (stochasticLE_binomial_of_le_trials hu p).lintegral_le .of_discrete
+            ((monotone_infinitePi_setOf_forall_lt_add_sum _ j).comp (monotone_id.const_add _))
+      _ = ∑ N : Finset V, G(V, p) {G | s.discoveries G = N} * g #N :=
+          (sum_binomialRandom_setOf_discoveries_eq_mul p s g).symm
+      _ ≤ _ := by
+          refine sum_le_sum fun N _ ↦ ?_
+          rcases Set.eq_empty_or_nonempty {G : SimpleGraph V | s.discoveries G = N} with
+            hE | ⟨G₀, rfl⟩
+          · simp [hE]
+          -- The next state is the step of the exploration of any graph with these discoveries.
+          have hnext := ih (s.step G₀) (disjoint_step hd G₀)
+            (by rw [card_step_processed hd, hcur]; omega)
+          rw [card_step_waiting, hslots, step_def] at hnext
+          gcongr
 
 omit [LinearOrder V] in
 /-- **Domination of a component of `G(V, p)` by a binomial walk.** For every vertex `v`, every
@@ -270,6 +340,21 @@ theorem binomialRandom_le_componentSize_le_infinitePi_binomial (p : I) (v : V) {
   simp_rw [le_componentSize_iff_forall_waiting_nonempty]
   simpa using binomialRandom_setOf_forall_waiting_nonempty_le p k ⟨∅, {v}⟩ (by simp)
     (by simpa [card_compl] using hm)
+
+omit [LinearOrder V] in
+/-- **Domination of a binomial walk by a component of `G(V, p)`.** For every vertex `v`, every `k`
+and every `m ≤ |V| + 1 - k`, the component of `v` in `G(V, p)` has at least `k` vertices with at
+least the probability that the walk `1 + x₀ + ⋯ + x_{s-1} - s` of independent `Bin(m, p)` variables
+stays positive for `s < k`. The subtraction is truncated: for `k > |V|` it forces `m = 0`. -/
+theorem infinitePi_binomial_le_binomialRandom_le_componentSize (p : I) (v : V) {m k : ℕ}
+    (hm : m ≤ Fintype.card V + 1 - k) :
+    infinitePi (fun _ : ℕ ↦ Bin(m, p)) {x | ∀ s < k, s < 1 + ∑ i ∈ range s, x i} ≤
+      G(V, p) {G | k ≤ G.componentSize v} := by
+  -- The exploration needs a linear order on the vertices; any one will do.
+  let : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
+  simp_rw [le_componentSize_iff_forall_waiting_nonempty]
+  simpa using le_binomialRandom_setOf_forall_waiting_nonempty p k ⟨∅, {v}⟩ (by simp)
+    (by simpa using hm)
 
 /-- From a state `s` with `u` vertices neither processed nor waiting, the exploration of `G(V, p)`
 first runs out of waiting vertices at time `j` with at most the probability that

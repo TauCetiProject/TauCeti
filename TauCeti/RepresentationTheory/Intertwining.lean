@@ -54,6 +54,10 @@ taking invariants under it.
   restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
+* `MulDistribMulActionHom.toIntertwiningMap`: an equivariant homomorphism of multiplicative
+  `G`-modules, as an intertwining map of the representations over `ℤ` on their additive copies,
+  with its laws `MulDistribMulActionHom.toIntertwiningMap_id` and
+  `MulDistribMulActionHom.toIntertwiningMap_comp`.
 * `Representation.Equiv.ofEq`: equal representations on the same module are equivalent
   via the identity map.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
@@ -1179,3 +1183,47 @@ theorem coe_toIntertwiningMap (f : V →+[G] W) : ⇑f.toIntertwiningMap = ⇑f 
   (rfl)
 
 end DistribMulActionHom
+
+namespace MulDistribMulActionHom
+
+open Representation
+
+variable {G M N : Type*} [Monoid G] [CommGroup M] [CommGroup N] [MulDistribMulAction G M]
+  [MulDistribMulAction G N] (f : M →*[G] N)
+
+/-- An equivariant homomorphism `M →*[G] N` of `G`-modules, as an intertwining map between the
+representations `Representation.ofMulDistribMulAction G M` and
+`Representation.ofMulDistribMulAction G N`, acting by `f` on the elements of `M` read
+additively. -/
+def toIntertwiningMap :
+    IntertwiningMap (ofMulDistribMulAction G M) (ofMulDistribMulAction G N) :=
+  ⟨(f : M →* N).toAdditive.toIntLinearMap,
+    fun g ↦ LinearMap.ext fun x ↦ congrArg Additive.ofMul (map_smul f g x.toMul)⟩
+
+/-- `f.toIntertwiningMap` acts by `f` on the elements of `M` read additively. -/
+@[simp]
+theorem toIntertwiningMap_apply (x : Additive M) :
+    f.toIntertwiningMap x = Additive.ofMul (f x.toMul) :=
+  (rfl)
+
+/-- The linear map underlying `f.toIntertwiningMap` is `f`, read additively, as a `ℤ`-linear
+map. -/
+@[simp]
+theorem toLinearMap_toIntertwiningMap :
+    f.toIntertwiningMap.toLinearMap = (f : M →* N).toAdditive.toIntLinearMap :=
+  (rfl)
+
+/-- The identity homomorphism gives the identity intertwining map. -/
+@[simp]
+theorem toIntertwiningMap_id :
+    (MulDistribMulActionHom.id G : M →*[G] M).toIntertwiningMap = .id _ :=
+  (rfl)
+
+/-- `MulDistribMulActionHom.toIntertwiningMap` preserves composition. -/
+@[simp]
+theorem toIntertwiningMap_comp {P : Type*} [CommGroup P] [MulDistribMulAction G P]
+    (g : N →*[G] P) :
+    (g.comp f).toIntertwiningMap = g.toIntertwiningMap.comp f.toIntertwiningMap :=
+  (rfl)
+
+end MulDistribMulActionHom
