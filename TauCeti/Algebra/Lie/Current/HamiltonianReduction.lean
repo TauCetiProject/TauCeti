@@ -1,0 +1,494 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.BaseChange.Subalgebra
+public import TauCeti.Algebra.Lie.Current.AffinePoisson
+public import TauCeti.Algebra.Lie.Sl2.DrinfeldSokolov
+public import TauCeti.Algebra.Lie.Weights.Borel
+public import TauCeti.RingTheory.Poisson.Reduction
+import TauCeti.Algebra.Lie.Dual
+import TauCeti.Topology.Algebra.Algebra.Subalgebra
+import TauCeti.Topology.Algebra.Ring.Ideal
+
+/-!
+# Hamiltonian reduction of the space of connections
+
+Let `κ` be an invariant symmetric form on a Lie algebra `L`, and let `𝔫` be a Lie subalgebra. The
+functions `H_x(A) = Res κ(A, x) dt` on the space of connections `d + A dt` generate the
+infinitesimal gauge transformations `A ↦ x' + [A, x]` for the affine Poisson bracket
+(`TauCeti.CurrentAlgebra.affinePoisson`). The functions `H_x` with `x ∈ 𝔫((t))` are therefore the
+components of a moment map for the action of `𝔫((t))`. This file carries out the Hamiltonian
+reduction of the space of connections at the level of this moment map through a fixed connection
+`d + A₀ dt`.
+
+The level set is cut out by the **constraint functions** `Φ_x = H_x - H_x(A₀)` for `x ∈ 𝔫((t))`. Its
+ideal is the closed ideal which they generate, and the reduced algebra consists of the classes of
+the functions `g` with `{Φ_x, g}` in the ideal for all `x ∈ 𝔫((t))`. On the level set, such
+functions are invariant under the infinitesimal gauge transformations by `𝔫((t))`. The constraint
+functions satisfy `{Φ_x, Φ_y} = Φ_[x,y] + {H_x, H_y}(A₀)`, so the ideal is coisotropic, and `𝔫((t))`
+preserves the level set, exactly when the constants `{H_x, H_y}(A₀)` vanish. For a constant
+`A₀ = f ∈ L` this means that `𝔫` is isotropic for `κ` and that `κ(f, ·)` is a character of `𝔫`.
+
+For a nondegenerate `κ` on a split semisimple Lie algebra with Borel subalgebra `𝔟`, positive
+nilradical `𝔫`, and a principal `sl₂` triple `(2ρ^∨, e, f)`, the level set through `d + f dt` is
+`d + (f + 𝔟((t))) dt`. Its reduction is the **Drinfeld–Sokolov reduction**. Every connection in this
+level set has a unique Drinfeld–Sokolov normal form
+(`TauCeti.existsUnique_mem_positiveNilradical_expGauge_sub_mem_ker_ad_e`).
+
+## Main definitions
+
+* `TauCeti.CurrentAlgebra.constraint`: the constraint functions `Φ_x`.
+* `TauCeti.CurrentAlgebra.levelSet`, `TauCeti.CurrentAlgebra.levelIdeal`: the level set of the
+  moment map through a connection, and its closed ideal.
+* `TauCeti.CurrentAlgebra.evalReduced`: the value of an element of the reduced algebra at a
+  connection in the level set.
+* `TauCeti.CurrentAlgebra.DrinfeldSokolovAlgebra`, `TauCeti.CurrentAlgebra.drinfeldSokolovPoisson`:
+  the reduced algebra of the Drinfeld–Sokolov reduction and its Poisson bracket.
+
+## Main results
+
+* `TauCeti.CurrentAlgebra.affinePoisson_constraint_constraint`: the brackets of the constraint
+  functions.
+* `TauCeti.CurrentAlgebra.mem_levelSet_iff_sub_mem`: the level set is `A₀ + 𝔫^⊥((t))`.
+* `TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`: the zeros of the ideal are the
+  connections in the level set.
+* `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff` and
+  `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_one_tmul_iff`: the criteria for coisotropy.
+* `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_iff_add_mem_levelSet`: infinitesimal gauge
+  transformations preserve the level set exactly when its ideal is coisotropic.
+* `TauCeti.CurrentAlgebra.evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer`: functions
+  in the normalizer are invariant under infinitesimal gauge transformations on the level set.
+* `TauCeti.CurrentAlgebra.continuous_reduction_levelIdeal`: the reduced bracket is jointly
+  continuous.
+* `TauCeti.CurrentAlgebra.mem_levelSet_positiveNilradical_iff` and
+  `TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_positiveNilradical`: the level set and the
+  coisotropy of the Drinfeld–Sokolov reduction.
+
+## References
+
+* V. G. Drinfeld and V. V. Sokolov, *Lie algebras and equations of Korteweg–de Vries type*,
+  J. Soviet Math. **30** (1985), 1975–2036.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge Stud. Adv. Math. **103** (2007),
+  §8.3.2.
+* E. Frenkel and D. Gaitsgory, *Local geometric Langlands correspondence and affine Kac–Moody
+  algebras*, §4.3.
+-/
+
+public section
+
+noncomputable section
+
+open Module TrivSqZeroExt
+open scoped TensorProduct LaurentSeries
+
+namespace TauCeti.CurrentAlgebra
+
+open LaurentCoordinateAlgebra
+
+-- The coefficientwise algebra structure matches the module used by the tensor product.
+attribute [local instance 1100] HahnSeries.instAlgebra
+
+variable {ι k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L]
+
+/-! ### Constraint functions -/
+
+section Constraint
+
+variable (b : Basis ι k L) (κ : LinearMap.BilinForm k L) (A₀ : currentAlgebra k L)
+
+/-- **The constraint function** `Φ_x = H_x - H_x(A₀)` of a current `x` at the connection
+`d + A₀ dt`. Its value at `d + A dt` is `Res κ(A - A₀, x) dt`. -/
+def constraint : currentAlgebra k L →ₗ[k] LaurentCoordinateAlgebra ι k :=
+  hamiltonian b - (Algebra.linearMap k _).comp (residueProductPairing k L κ A₀)
+
+/-- The constraint function `Φ_x` differs from `H_x` by the constant `Res κ(A₀, x) dt`. -/
+theorem constraint_apply (x : currentAlgebra k L) :
+    constraint b κ A₀ x = hamiltonian b x - algebraMap k _ (residueProductPairing k L κ A₀ x) :=
+  (rfl)
+
+/-- The value of the constraint function `Φ_x` at the connection `d + A dt`. -/
+@[simp]
+theorem evalConnection_constraint (A x : currentAlgebra k L) :
+    evalConnection b κ A (constraint b κ A₀ x) = residueProductPairing k L κ (A - A₀) x := by
+  simp [constraint_apply]
+
+variable {κ} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+
+/-- The constraint function `Φ_x` has the same Hamiltonian vector field as `H_x`. -/
+@[simp]
+theorem affinePoisson_constraint (x : currentAlgebra k L) :
+    affinePoisson b hκ hκs (constraint b κ A₀ x) = affinePoisson b hκ hκs (hamiltonian b x) := by
+  simp [constraint_apply]
+
+/-- The derivative of `Φ_x` along a Hamiltonian vector field is that of `H_x`. -/
+@[simp]
+theorem affinePoisson_apply_constraint (g : LaurentCoordinateAlgebra ι k) (x : currentAlgebra k L) :
+    affinePoisson b hκ hκs g (constraint b κ A₀ x) =
+      affinePoisson b hκ hκs g (hamiltonian b x) := by
+  simp [constraint_apply]
+
+/-- **The bracket of constraint functions**: `{Φ_x, Φ_y} = Φ_[x,y] + {H_x, H_y}(A₀)`, where the
+value of `{H_x, H_y}` at `d + A₀ dt` is `Res κ(x' + [A₀, x], y) dt`. -/
+theorem affinePoisson_constraint_constraint (x y : currentAlgebra k L) :
+    affinePoisson b hκ hκs (constraint b κ A₀ x) (constraint b κ A₀ y) =
+      constraint b κ A₀ ⁅x, y⁆ + algebraMap k _
+        (residueProductPairing k L κ (vectorFieldDerivation k L 1 x + ⁅A₀, x⁆) y) := by
+  rw [← evalConnection_affinePoisson_hamiltonian_hamiltonian b hκ hκs]
+  simp [constraint_apply, affinePoisson_hamiltonian_hamiltonian]
+
+end Constraint
+
+/-! ### The level set -/
+
+section LevelSet
+
+variable (κ : LinearMap.BilinForm k L) (𝔫 : LieSubalgebra k L) (A₀ : currentAlgebra k L)
+
+/-- **The level set of the moment map** for the currents in `𝔫` through the connection
+`d + A₀ dt`: the connections `d + A dt` with `Res κ(A - A₀, x) dt = 0` for all `x ∈ 𝔫((t))`. -/
+def levelSet : Set (currentAlgebra k L) :=
+  {A | ∀ x ∈ 𝔫.baseChange k⸨X⸩, residueProductPairing k L κ (A - A₀) x = 0}
+
+variable {κ 𝔫 A₀} {A : currentAlgebra k L}
+
+/-- The defining condition of the level set. -/
+theorem mem_levelSet_iff :
+    A ∈ levelSet κ 𝔫 A₀ ↔
+      ∀ x ∈ 𝔫.baseChange k⸨X⸩, residueProductPairing k L κ (A - A₀) x = 0 := .rfl
+
+variable (κ 𝔫 A₀) in
+/-- The level set through a connection contains it. -/
+@[simp]
+theorem self_mem_levelSet : A₀ ∈ levelSet κ 𝔫 A₀ := by
+  simp [mem_levelSet_iff]
+
+/-- **The level set in terms of coefficients**: `d + A dt` lies in the level set through
+`d + A₀ dt` exactly when every coefficient of `A - A₀` is orthogonal to `𝔫`. -/
+theorem mem_levelSet_iff_forall_coeff :
+    A ∈ levelSet κ 𝔫 A₀ ↔ ∀ n, ∀ x ∈ 𝔫, κ (coeff k L n (A - A₀)) x = 0 := by
+  rw [mem_levelSet_iff]
+  refine ⟨fun h n x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · simpa [residueProductPairing_single_tmul_right] using
+      h _ (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single (-1 - n) 1) hx)
+  · -- The orthogonal complement of `A - A₀` is a `k((t))`-submodule containing `𝔫`.
+    have hle : 𝔫.toSubmodule.baseChange k⸨X⸩ ≤
+        LinearMap.ker (κ.baseChange k⸨X⸩ (A - A₀)) :=
+      Submodule.baseChange_le_iff_le_comap.2 fun y hy ↦ by
+        ext n
+        simpa using h n y hy
+    rw [residueProductPairing_apply_eq_coeff_baseChange,
+      LinearMap.mem_ker.1 (hle (LieSubalgebra.mem_baseChange_iff.1 hx)), HahnSeries.coeff_zero]
+
+/-- **The level set is an affine space.** Let `𝔫^⊥` be the submodule of the `y` with `κ(y, x) = 0`
+for all `x ∈ 𝔫`. If `L ⧸ 𝔫^⊥` is projective, for instance over a field, then `d + A dt` lies in the
+level set through `d + A₀ dt` exactly when `A - A₀` lies in `𝔫^⊥((t))`. -/
+theorem mem_levelSet_iff_sub_mem
+    [Module.Projective k (L ⧸ LinearMap.BilinForm.orthogonal (LinearMap.flip κ) 𝔫.toSubmodule)] :
+    A ∈ levelSet κ 𝔫 A₀ ↔ A - A₀ ∈
+      (LinearMap.BilinForm.orthogonal (LinearMap.flip κ) 𝔫.toSubmodule).baseChange k⸨X⸩ := by
+  simp only [mem_levelSet_iff_forall_coeff, mem_baseChange_iff_forall_coeff_mem,
+    LinearMap.BilinForm.mem_orthogonal_iff, LieSubalgebra.mem_toSubmodule, LinearMap.flip_apply]
+
+end LevelSet
+
+/-! ### The ideal of the level set -/
+
+section LevelIdeal
+
+variable (b : Basis ι k L) (κ : LinearMap.BilinForm k L) (𝔫 : LieSubalgebra k L)
+  (A₀ : currentAlgebra k L)
+
+/-- **The ideal of the level set** through `d + A₀ dt`: the closed ideal generated by the constraint
+functions `Φ_x` of the currents `x ∈ 𝔫((t))`. Its zeros are the connections in the level set
+(`TauCeti.CurrentAlgebra.levelIdeal_le_ker_evalConnection_iff`). -/
+def levelIdeal : Ideal (LaurentCoordinateAlgebra ι k) :=
+  (Ideal.span (constraint b κ A₀ '' (𝔫.baseChange k⸨X⸩ : Set (currentAlgebra k L)))).closure
+
+/-- The ideal of the level set is the closure of the ideal generated by the constraint functions. -/
+theorem levelIdeal_def :
+    levelIdeal b κ 𝔫 A₀ =
+      (Ideal.span
+        (constraint b κ A₀ '' (𝔫.baseChange k⸨X⸩ : Set (currentAlgebra k L)))).closure :=
+  (rfl)
+
+/-- The ideal of the level set is closed. -/
+theorem isClosed_levelIdeal :
+    IsClosed (levelIdeal b κ 𝔫 A₀ : Set (LaurentCoordinateAlgebra ι k)) := by
+  rw [levelIdeal_def]
+  exact Ideal.isClosed_coe_closure _
+
+variable {κ 𝔫 A₀}
+
+/-- The constraint functions of the currents in `𝔫` lie in the ideal of the level set. -/
+theorem constraint_mem_levelIdeal {x : currentAlgebra k L} (hx : x ∈ 𝔫.baseChange k⸨X⸩) :
+    constraint b κ A₀ x ∈ levelIdeal b κ 𝔫 A₀ := by
+  rw [levelIdeal_def]
+  exact Ideal.le_closure _ (Ideal.subset_span ⟨x, hx, rfl⟩)
+
+/-- The ideal of the level set is the least closed ideal containing the constraint functions of the
+currents in `𝔫`. -/
+theorem levelIdeal_le_iff {J : Ideal (LaurentCoordinateAlgebra ι k)}
+    (hJ : IsClosed (J : Set (LaurentCoordinateAlgebra ι k))) :
+    levelIdeal b κ 𝔫 A₀ ≤ J ↔ ∀ x ∈ 𝔫.baseChange k⸨X⸩, constraint b κ A₀ x ∈ J := by
+  rw [levelIdeal_def, Ideal.closure_le_iff hJ, Ideal.span_le, Set.subset_def,
+    Set.forall_mem_image]
+  simp only [SetLike.mem_coe]
+
+/-- **The zeros of the ideal of the level set** are the connections in the level set. -/
+theorem levelIdeal_le_ker_evalConnection_iff {A : currentAlgebra k L} :
+    levelIdeal b κ 𝔫 A₀ ≤ RingHom.ker (evalConnection b κ A : _ →+* k) ↔ A ∈ levelSet κ 𝔫 A₀ := by
+  -- For the discrete topology on `k`, evaluation is continuous, so its kernel is a closed ideal.
+  let _ : TopologicalSpace k := ⊥
+  have : DiscreteTopology k := ⟨rfl⟩
+  rw [levelIdeal_le_iff b (RingHom.isClosed_ker (continuous_evalConnection b κ A))]
+  simp [mem_levelSet_iff]
+
+/-- Functions in the ideal of the level set vanish at the connections in the level set. -/
+theorem evalConnection_eq_zero_of_mem_levelIdeal {A : currentAlgebra k L}
+    (hA : A ∈ levelSet κ 𝔫 A₀) {g : LaurentCoordinateAlgebra ι k}
+    (hg : g ∈ levelIdeal b κ 𝔫 A₀) : evalConnection b κ A g = 0 :=
+  RingHom.mem_ker.1 ((levelIdeal_le_ker_evalConnection_iff b).2 hA hg)
+
+variable (κ 𝔫 A₀) in
+/-- The ideal of the level set is proper. -/
+theorem levelIdeal_ne_top [Nontrivial k] : levelIdeal b κ 𝔫 A₀ ≠ ⊤ := fun h ↦
+  one_ne_zero <| (map_one (evalConnection b κ A₀)).symm.trans <|
+    evalConnection_eq_zero_of_mem_levelIdeal b (self_mem_levelSet κ 𝔫 A₀) (h ▸ Submodule.mem_top)
+
+/-- The ideal does not depend on the choice of a connection in the level set. -/
+theorem levelIdeal_eq_of_mem_levelSet {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A₀) :
+    levelIdeal b κ 𝔫 A = levelIdeal b κ 𝔫 A₀ := by
+  rw [levelIdeal_def, levelIdeal_def, Set.image_congr fun x hx ↦ ?_]
+  have h : residueProductPairing k L κ A x = residueProductPairing k L κ A₀ x := by
+    simpa [sub_eq_zero] using mem_levelSet_iff.1 hA x hx
+  simp [constraint_apply, h]
+
+/-! ### Coisotropy and the gauge action -/
+
+variable (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+
+/-- **Equivariance of the moment map.** The ideal of the level set is coisotropic for the affine
+Poisson bracket exactly when the brackets `{H_x, H_y}` of the currents `x, y ∈ 𝔫((t))` vanish at a
+connection `d + A dt` of the level set. -/
+theorem isCoisotropic_levelIdeal_iff {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A₀) :
+    (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 A₀) ↔
+      ∀ x ∈ 𝔫.baseChange k⸨X⸩, ∀ y ∈ 𝔫.baseChange k⸨X⸩,
+        residueProductPairing k L κ (vectorFieldDerivation k L 1 x + ⁅A, x⁆) y = 0 := by
+  rw [← levelIdeal_eq_of_mem_levelSet b hA]
+  refine ⟨fun h x hx y hy ↦ ?_, fun h ↦ ?_⟩
+  · have h₁ := evalConnection_eq_zero_of_mem_levelIdeal b (self_mem_levelSet κ 𝔫 A) <|
+      (PoissonBracket.isCoisotropic_iff _).1 h _ (constraint_mem_levelIdeal b hx) _
+        (constraint_mem_levelIdeal b hy)
+    rw [affinePoisson_constraint_constraint] at h₁
+    simpa using h₁
+  · refine (PoissonBracket.isCoisotropic_closure_span_iff _ fun g ↦
+      (continuous_affinePoisson b hκ hκs).comp (.prodMk_right g)).2 ?_
+    rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+    rw [affinePoisson_constraint_constraint, h x hx y hy, map_zero, add_zero]
+    exact constraint_mem_levelIdeal b ((𝔫.baseChange k⸨X⸩).lie_mem hx hy)
+
+/-- If the ideal of the level set is coisotropic, then `x ↦ Φ_x` is a homomorphism of Lie algebras
+on `𝔫((t))`: the moment map is equivariant. -/
+theorem affinePoisson_constraint_constraint_of_isCoisotropic
+    (h : (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 A₀)) {x y : currentAlgebra k L}
+    (hx : x ∈ 𝔫.baseChange k⸨X⸩) (hy : y ∈ 𝔫.baseChange k⸨X⸩) :
+    affinePoisson b hκ hκs (constraint b κ A₀ x) (constraint b κ A₀ y) =
+      constraint b κ A₀ ⁅x, y⁆ := by
+  rw [affinePoisson_constraint_constraint, (isCoisotropic_levelIdeal_iff b hκ hκs
+    (self_mem_levelSet κ 𝔫 A₀)).1 h x hx y hy, map_zero, add_zero]
+
+/-- **Infinitesimal gauge transformations preserve the level set** exactly when its ideal is
+coisotropic: for one, equivalently for every, connection `d + A dt` in the level set, the
+first-order variations `x' + [A, x]` with `x ∈ 𝔫((t))` are tangent to the level set. -/
+theorem isCoisotropic_levelIdeal_iff_add_mem_levelSet {A : currentAlgebra k L}
+    (hA : A ∈ levelSet κ 𝔫 A₀) :
+    (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 A₀) ↔
+      ∀ x ∈ 𝔫.baseChange k⸨X⸩,
+        A + (vectorFieldDerivation k L 1 x + ⁅A, x⁆) ∈ levelSet κ 𝔫 A₀ := by
+  rw [isCoisotropic_levelIdeal_iff b hκ hκs hA]
+  simp only [mem_levelSet_iff] at hA ⊢
+  refine forall₂_congr fun x _ ↦ forall₂_congr fun y hy ↦ ?_
+  simp only [add_sub_right_comm, map_add, LinearMap.add_apply, hA y hy, zero_add]
+
+/-- A function lies in the normalizer of the ideal of the level set exactly when its derivatives
+along the Hamiltonian vector fields of the `H_x`, for `x ∈ 𝔫((t))`, lie in the ideal. -/
+theorem mem_normalizer_levelIdeal_iff {g : LaurentCoordinateAlgebra ι k} :
+    g ∈ (affinePoisson b hκ hκs).normalizer (levelIdeal b κ 𝔫 A₀) ↔
+      ∀ x ∈ 𝔫.baseChange k⸨X⸩,
+        affinePoisson b hκ hκs (hamiltonian b x) g ∈ levelIdeal b κ 𝔫 A₀ := by
+  rw [levelIdeal_def, PoissonBracket.mem_normalizer_closure_span_iff _ fun g ↦
+    (continuous_affinePoisson b hκ hκs).comp (.prodMk_right g)]
+  simp
+
+/-- **Functions in the normalizer are gauge invariant.** On the level set, a function in the
+normalizer of the ideal does not change to first order under the infinitesimal gauge transformations
+`x' + [A, x]` with `x ∈ 𝔫((t))`. -/
+theorem evalFirstOrder_vectorFieldDerivation_add_lie_of_mem_normalizer
+    {g : LaurentCoordinateAlgebra ι k}
+    (hg : g ∈ (affinePoisson b hκ hκs).normalizer (levelIdeal b κ 𝔫 A₀)) {A x : currentAlgebra k L}
+    (hA : A ∈ levelSet κ 𝔫 A₀) (hx : x ∈ 𝔫.baseChange k⸨X⸩) :
+    evalFirstOrder b κ A (vectorFieldDerivation k L 1 x + ⁅A, x⁆) g =
+      inl (evalConnection b κ A g) := by
+  rw [evalFirstOrder_vectorFieldDerivation_add_lie b hκ hκs,
+    evalConnection_eq_zero_of_mem_levelIdeal b hA
+      ((mem_normalizer_levelIdeal_iff b hκ hκs).1 hg x hx), inr_zero, add_zero]
+
+/-- The value of a class in the reduced algebra at a connection in the level set. -/
+def evalReduced {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A₀) :
+    (affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀) →ₐ[k] k :=
+  Ideal.Quotient.liftₐ _ ((evalConnection b κ A).comp (Subalgebra.val _)) fun g hg ↦ by
+    rw [AlgHom.comp_apply]
+    exact evalConnection_eq_zero_of_mem_levelIdeal b hA
+      ((affinePoisson b hκ hκs).mem_under_normalizer_iff.1 hg)
+
+/-- The value of the class of a function is the value of the function. -/
+@[simp]
+theorem evalReduced_mk {A : currentAlgebra k L} (hA : A ∈ levelSet κ 𝔫 A₀)
+    (g : (affinePoisson b hκ hκs).normalizer (levelIdeal b κ 𝔫 A₀)) :
+    evalReduced b hκ hκs hA (Ideal.Quotient.mk _ g) = evalConnection b κ A g := by
+  rw [evalReduced]
+  -- `Ideal.Quotient.liftₐ` evaluates at a class through the underlying ring homomorphism.
+  exact (Ideal.Quotient.liftₐ_apply _ _ _ _).trans (Ideal.Quotient.lift_mk _ _ _)
+
+/-- Evaluation of the reduced algebra at a connection in the level set is continuous, for any
+topology on the coefficients. -/
+theorem continuous_evalReduced [TopologicalSpace k] {A : currentAlgebra k L}
+    (hA : A ∈ levelSet κ 𝔫 A₀) : Continuous (evalReduced b hκ hκs hA) := by
+  have h : Continuous ((evalConnection b κ A).comp
+      ((affinePoisson b hκ hκs).normalizer (levelIdeal b κ 𝔫 A₀)).val) := by
+    rw [AlgHom.coe_comp, Subalgebra.coe_val]
+    exact (continuous_evalConnection b κ A).comp continuous_subtypeVal
+  rw [evalReduced, ← Ideal.Quotient.toAlgHom_liftA _ ⟨_, h⟩]
+  exact ContinuousAlgHom.continuous _
+
+/-- The reduced algebra of a level set is nonzero. -/
+instance nontrivial_reducedAlgebra_levelIdeal [Nontrivial k] :
+    Nontrivial ((affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀)) :=
+  (evalReduced b hκ hκs (self_mem_levelSet κ 𝔫 A₀) : _ →+* k).domain_nontrivial
+
+/-- The reduced algebra of a level set is Hausdorff. -/
+instance t2Space_reducedAlgebra_levelIdeal :
+    T2Space ((affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀)) :=
+  PoissonBracket.t2Space_reducedAlgebra _ _ (isClosed_levelIdeal b κ 𝔫 A₀)
+
+/-- The reduced Poisson bracket of a level set is jointly continuous. -/
+theorem continuous_reduction_levelIdeal :
+    Continuous fun p : (affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀) ×
+        (affinePoisson b hκ hκs).ReducedAlgebra (levelIdeal b κ 𝔫 A₀) ↦
+      (affinePoisson b hκ hκs).reduction (levelIdeal b κ 𝔫 A₀) p.1 p.2 :=
+  PoissonBracket.continuous_reduction _ _ (continuous_affinePoisson b hκ hκs)
+
+end LevelIdeal
+
+/-! ### Constant characters -/
+
+section Constant
+
+variable (b : Basis ι k L) {κ : LinearMap.BilinForm k L} (hκ : κ.lieInvariant L) (hκs : κ.IsSymm)
+  {𝔫 : LieSubalgebra k L} {f : L}
+
+/-- **The constant levels with equivariant moment map.** The ideal of the level set through
+`d + f dt`, for a constant `f ∈ L`, is coisotropic exactly when `𝔫` is isotropic for `κ` and
+`κ(f, ·)` is a character of `𝔫`. -/
+theorem isCoisotropic_levelIdeal_one_tmul_iff :
+    (affinePoisson b hκ hκs).IsCoisotropic (levelIdeal b κ 𝔫 (1 ⊗ₜ f)) ↔
+      ∀ x ∈ 𝔫, ∀ y ∈ 𝔫, κ x y = 0 ∧ κ f ⁅x, y⁆ = 0 := by
+  have hf (x y : L) : κ ⁅f, x⁆ y = κ f ⁅x, y⁆ := by
+    rw [← lie_skew, map_neg, LinearMap.neg_apply, hκ, neg_neg]
+  rw [isCoisotropic_levelIdeal_iff b hκ hκs (self_mem_levelSet κ 𝔫 _)]
+  refine ⟨fun h x hx y hy ↦ ⟨?_, ?_⟩, fun h x hx y hy ↦ ?_⟩
+  · -- The currents `t ⊗ x` and `t⁻¹ ⊗ y` compute `κ(x, y)`.
+    have h₁ := h _ (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single 1 1) hx) _
+      (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single (-1) 1) hy)
+    simpa [residueProductPairing_single_tmul_right] using h₁
+  · -- The currents `1 ⊗ x` and `t⁻¹ ⊗ y` compute `κ(f, ⁅x, y⁆)`.
+    have h₁ := h _ (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single 0 1) hx) _
+      (LieSubalgebra.tmul_mem_baseChange (HahnSeries.single (-1) 1) hy)
+    simpa [residueProductPairing_single_tmul_right, hf] using h₁
+  · rw [LieSubalgebra.mem_baseChange_iff] at hx hy
+    obtain ⟨x, rfl⟩ := hx
+    obtain ⟨y, rfl⟩ := hy
+    induction x using TensorProduct.inductionOn with
+    | add x x' hx hx' =>
+      simp only [map_add, lie_add, LinearMap.add_apply] at hx hx' ⊢
+      linear_combination hx + hx'
+    | tmul s x =>
+      induction y using TensorProduct.inductionOn with
+      | add y y' hy hy' =>
+        simp only [map_add, LinearMap.add_apply] at hy hy' ⊢
+        linear_combination hy + hy'
+      | tmul s' y =>
+        have h₁ := h x x.property y y.property
+        simp [LieAlgebra.ExtendScalars.bracket_tmul, hf, h₁]
+
+end Constant
+
+/-! ### The Drinfeld–Sokolov reduction -/
+
+section DrinfeldSokolov
+
+open _root_.LieAlgebra _root_.LieAlgebra.IsKilling
+
+variable {K 𝔤 : Type*} [Field K] [CharZero K] [LieRing 𝔤] [LieAlgebra K 𝔤] [FiniteDimensional K 𝔤]
+  [IsKilling K 𝔤] {H : LieSubalgebra K 𝔤} [H.IsCartanSubalgebra]
+  [LieModule.IsTriangularizable K H 𝔤] (b : (rootSystem H).Base) {κ : LinearMap.BilinForm K 𝔤}
+
+/-- **The level set of the Drinfeld–Sokolov reduction.** For the positive nilradical `𝔫` and a
+nondegenerate invariant form, the level set through `d + A₀ dt` consists of the connections
+`d + A dt` with `A - A₀ ∈ 𝔟((t))`. -/
+theorem mem_levelSet_positiveNilradical_iff (hκ : κ.lieInvariant 𝔤) (hκn : κ.SeparatingLeft)
+    {A₀ A : currentAlgebra K 𝔤} :
+    A ∈ levelSet κ (positiveNilradical H b) A₀ ↔
+      A - A₀ ∈ (borelSubalgebra H b).toSubmodule.baseChange K⸨X⸩ := by
+  rw [mem_levelSet_iff_sub_mem,
+    (LinearMap.BilinForm.lieInvariant_flip hκ).orthogonal_positiveNilradical_eq_borelSubalgebra b
+      (LinearMap.flip_separatingRight.2 hκn)]
+
+variable (c : Basis ι K 𝔤) (hκ : κ.lieInvariant 𝔤) (hκs : κ.IsSymm) {f : 𝔤}
+
+/-- **The Drinfeld–Sokolov constraints are coisotropic.** If `f` is a sum of eigenvectors of
+`ad 2ρ^∨` with integer eigenvalues at least `-2`, the ideal of the level set through `d + f dt` of
+the moment map for `𝔫((t))` is coisotropic for the affine Poisson bracket. This applies to the
+element `f` of a principal `sl₂` triple `(2ρ^∨, e, f)`, by
+`IsSl2Triple.f_mem_ofEigenspaceAd_layer_neg_two`. -/
+theorem isCoisotropic_levelIdeal_positiveNilradical
+    (hf : f ∈ (LieFiltration.ofEigenspaceAd K
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : 𝔤)).layer (-2)) :
+    (affinePoisson c hκ hκs).IsCoisotropic
+      (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f)) := by
+  refine (isCoisotropic_levelIdeal_one_tmul_iff c hκ hκs).2 fun x hx y hy ↦ ⟨?_, ?_⟩
+  · exact hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b hx
+      (positiveNilradical_le_borelSubalgebra H b hy)
+  · -- `[x, f]` has weight at least `0`, so it lies in `𝔟`, which is orthogonal to `𝔫`.
+    rw [hκs.eq, hκ, hκ.apply_eq_zero_of_mem_positiveNilradical_of_mem_borelSubalgebra b hy,
+      neg_zero]
+    rw [← LieSubalgebra.mem_toSubmodule,
+      ← ofEigenspaceAd_twoWeylVector_flip_layer_two_eq_positiveNilradical] at hx
+    rw [← LieSubalgebra.mem_toSubmodule,
+      ← ofEigenspaceAd_twoWeylVector_flip_layer_zero_eq_borelSubalgebra]
+    exact (LieFiltration.ofEigenspaceAd K _).lie_mem hx hf
+
+variable (f)
+
+/-- **The Drinfeld–Sokolov reduced algebra** at level `f`: the reduced algebra of the closed ideal
+generated by the constraint functions `Φ_x` at `d + f dt`, for `x ∈ 𝔫((t))`. If `κ` is
+nondegenerate, the zeros of this ideal are the connections `d + (f + v) dt` with `v ∈ 𝔟((t))`.
+
+The Drinfeld–Sokolov reduction is the case of a principal `sl₂` triple `(2ρ^∨, e, f)`, where the
+ideal is coisotropic (`TauCeti.CurrentAlgebra.isCoisotropic_levelIdeal_positiveNilradical`). For
+other `f` this is the reduction at the level of `f`, whose ideal need not be coisotropic. -/
+abbrev DrinfeldSokolovAlgebra : Type _ :=
+  (affinePoisson c hκ hκs).ReducedAlgebra (levelIdeal c κ (positiveNilradical H b) (1 ⊗ₜ f))
+
+/-- **The Drinfeld–Sokolov Poisson bracket** at level `f`, the reduction of the affine Poisson
+bracket. The Drinfeld–Sokolov reduction is the case of a principal `sl₂` triple `(2ρ^∨, e, f)`. -/
+abbrev drinfeldSokolovPoisson : PoissonBracket K (DrinfeldSokolovAlgebra b c hκ hκs f) :=
+  (affinePoisson c hκ hκs).reduction _
+
+end DrinfeldSokolov
+
+end TauCeti.CurrentAlgebra

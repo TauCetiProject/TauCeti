@@ -186,8 +186,12 @@ theorem contMDiff_of_forall_hasMFDerivAt_hamiltonianVectorField (h : σ.IsNondeg
     (h.contMDiff_hamiltonianVectorField_uncurry (n := n) (by exact_mod_cast le_top)
       (by exact_mod_cast hH)) hγ
 
+section Isolation
+
+omit [BoundarylessManifold I M]
+
 /-- **Nondegenerate 1-periodic orbits are isolated.** Let `σ` be a nondegenerate two-form on a
-Hausdorff boundaryless manifold modelled on a finite-dimensional space, and `H` a time-dependent
+Hausdorff manifold modelled on a finite-dimensional space, and `H` a time-dependent
 Hamiltonian, jointly `C²`. If `γ` is a `1`-periodic orbit of `H` and `γ 0`
 is a nondegenerate fixed point of the time-one map `timeDependentFlowOf X_H 0 1`, then for `y` close
 enough to `γ 0` the only `1`-periodic orbit of `H` starting at `y` is `γ` itself. -/
@@ -203,7 +207,7 @@ theorem eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq
     hγ (by simpa only [zero_add] using hnd)
 
 /-- **Nondegenerate 1-periodic orbits in a set are isolated among orbits in that set.** Let `σ` be
-a nondegenerate two-form on a Hausdorff boundaryless manifold modelled on a finite-dimensional
+a nondegenerate two-form on a Hausdorff manifold modelled on a finite-dimensional
 space, `H` a time-dependent Hamiltonian, jointly `C²`, and `K ⊆ M`. If
 every `1`-periodic orbit `γ` of `H` in `K` is nondegenerate — `γ 0` is a nondegenerate fixed point
 of the time-one map `timeDependentFlowOf X_H 0 1` — then every `1`-periodic orbit `γ` of `H` in `K`
@@ -219,6 +223,8 @@ theorem forall_mem_periodicSolutions_hamiltonianVectorField_eventually_eq
   fun γ hγ hγK ↦
     (h.eventually_forall_mem_periodicSolutions_hamiltonianVectorField_eq hH hγ
       (hnd γ hγ hγK)).mono fun _ hy γ' hγ' _ ↦ hy γ' hγ'
+
+end Isolation
 
 /-- **Finiteness of nondegenerate 1-periodic orbits.** Let `σ` be a nondegenerate two-form on a
 compact boundaryless manifold modelled on a finite-dimensional space, and `H` a jointly `C²`
@@ -301,7 +307,7 @@ theorem exists_pos_forall_fixedPoints_timeDependentFlowOf_smul_eq_criticalPoints
         0).trans (timeDependentFlowOf_self X 0 x)
     exact ((congrFun hγ 0).trans hγ0) ▸ hq
   · -- At a critical point of `F` the field `X_{ε F} = ε X_F` vanishes, so the flow fixes it.
-    refine timeDependentFlowOf_eq_self_of_forall_eq_zero hX (fun _ ↦ ?_) 0 1
+    refine timeDependentFlowOf_eq_self_of_forall_eq_zero (fun _ ↦ hX.contMDiffAt) (fun _ ↦ ?_) 0 1
     simp only [X]
     rw [hamiltonianVectorField_const_smul,
       h.hamiltonianVectorField_eq_zero_iff.2 (mem_criticalPoints.1 hx), smul_zero]

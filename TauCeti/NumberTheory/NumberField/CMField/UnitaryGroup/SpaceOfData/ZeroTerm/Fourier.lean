@@ -26,6 +26,7 @@ and if the zero term vanished, every such function would vanish, and with it `θ
 * `TauCeti.IsotropicSplitting.hasSum_apply_slice`: if the family `θ₀(f[ξ])` is summable, its sum
   is `θ(f)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: for `θ ≠ 0` the zero term is not `0`.
+* `TauCeti.IsotropicSplitting.slice_zero_ne_zero`: so is the slice at `0`.
 
 ## References
 
@@ -135,6 +136,13 @@ theorem zeroTerm_ne_zero (h_ne : θ ≠ 0) : D.zeroTerm W μ θ θ₀ ≠ 0 := b
     (by simpa only [h_slice] using summable_zero)
   simp only [h_slice] at h
   exact h.unique hasSum_zero
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The slice at `0` is not zero**, under the hypotheses of
+`TauCeti.IsotropicSplitting.zeroTerm_ne_zero`: it is the zero term. -/
+theorem slice_zero_ne_zero (h_ne : θ ≠ 0) : D.slice W μ θ θ₀ 0 ≠ 0 := by
+  rw [slice_zero]
+  exact D.zeroTerm_ne_zero W μ hθ h₄ h₇ hθ₀ h_ne
 
 end IsotropicSplitting
 

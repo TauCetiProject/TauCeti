@@ -28,6 +28,9 @@ as a `ℤ_p`-module is the torsion of the underlying multiplicative group: being
 
 ## Main results
 
+* `TauCeti.padicCompletionUnitsOf_eq_one_of_pow_eq_one_of_coprime`: a root of unity of order
+  prime to `p` has trivial class in `A(L)`; in particular `TauCeti.padicCompletionUnitsOf_neg`:
+  for odd `p`, `u` and `-u` have the same class.
 * `TauCeti.padicCompletionUnits_pow_eq_one_iff`: an element of `A(L)` is killed by `p^j` exactly
   when it is the class of a `p^j`-th root of unity.
 * `TauCeti.torsion_padicCompletionUnits`: the torsion subgroup of `A(L)` is the image of
@@ -75,6 +78,20 @@ private theorem eq_one_of_pow_eq_one_of_coprime (x : ↑(padicCompletionUnits p 
     simpa using congrArg (fun y : ↑(padicCompletionUnits p L) ↦ y.val m) hx
   exact (pow_eq_one_iff_of_coprime (hn.pow_right m)).mp
     ⟨hxm, QuotientGroup.pow_eq_one_quotient_range_powMonoidHom _ _⟩
+
+/-- A root of unity of order prime to `p` has trivial class in `A(L)`: it is a `p^m`-th power at
+every level. -/
+theorem padicCompletionUnitsOf_eq_one_of_pow_eq_one_of_coprime {u : Lˣ} {n : ℕ}
+    (hn : n.Coprime p) (hu : u ^ n = 1) : padicCompletionUnitsOf p L u = 1 :=
+  eq_one_of_pow_eq_one_of_coprime p L _ hn (by rw [← map_pow, hu, map_one])
+
+/-- For odd `p`, a unit and its negative have the same class in `A(L)`, since `-1` is a root of
+unity of order prime to `p`. -/
+@[simp]
+theorem padicCompletionUnitsOf_neg (hp : Odd p) (u : Lˣ) :
+    padicCompletionUnitsOf p L (-u) = padicCompletionUnitsOf p L u := by
+  rw [← neg_one_mul, map_mul, padicCompletionUnitsOf_eq_one_of_pow_eq_one_of_coprime p L
+    (Nat.coprime_two_left.2 hp) (by simp), one_mul]
 
 variable [Fact p.Prime]
 
