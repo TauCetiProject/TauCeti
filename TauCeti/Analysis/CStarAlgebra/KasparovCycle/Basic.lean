@@ -393,7 +393,7 @@ private theorem realPart_op_sub_op :
 
 /-- The cycle with the operator `ℜ F = (F + F*) / 2`, a perturbation of `F` by
 `ℜ F - F = (F* - F) / 2`. -/
-noncomputable def selfAdjointPart : KasparovCycle α β E :=
+@[expose] noncomputable def selfAdjointPart : KasparovCycle α β E :=
   P.perturb ((ℜ P.op : AdjointableMap B E E) - P.op)
     (by
       rw [realPart_op_sub_op]
@@ -415,11 +415,6 @@ theorem rep_selfAdjointPart : P.selfAdjointPart.rep = P.rep := (rfl)
 @[simp]
 theorem op_selfAdjointPart : P.selfAdjointPart.op = (ℜ P.op : AdjointableMap B E E) := by
   rw [selfAdjointPart, op_perturb, add_sub_cancel]
-
-/-- `selfAdjointPart` is a perturbation of the cycle. -/
-theorem exists_selfAdjointPart_eq_perturb :
-    ∃ K hK hKr hKl, P.selfAdjointPart = P.perturb K hK hKr hKl :=
-  ⟨_, _, _, _, rfl⟩
 
 /-- The operator of `selfAdjointPart` is self-adjoint. -/
 theorem isSelfAdjoint_op_selfAdjointPart : IsSelfAdjoint P.selfAdjointPart.op :=

@@ -67,13 +67,6 @@ variable {A A' B C : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A]
   [CompleteSpace E']
   [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul C F] [CStarModule C F] [CompleteSpace F]
 
-/-- `X ↦ X ⊗ 1` carries module-compact operators to module-compact operators. -/
-private theorem rTensorStarAlgHom_mem_compactOperator {χ : B →⋆ₙₐ[ℂ] AdjointableMap C F F}
-    (hK : ∀ b, χ b ∈ compactOperator C F F) {X : AdjointableMap Bᵐᵒᵖ E E}
-    (hX : X ∈ compactOperator Bᵐᵒᵖ E E) : rTensorStarAlgHom E χ X ∈
-      compactOperator C (InteriorTensorProduct E χ) (InteriorTensorProduct E χ) := by
-  simpa using rTensor_mem_compactOperator hK hX
-
 /-- The Kasparov cycle `(E ⊗_B F, φ ⊗ 1, T ⊗ 1)` of a cycle `(E, φ, T)` over `B` and a countably
 generated graded Hilbert `C`-module `F` with a graded left action `χ` of `B` by module-compact
 operators. -/
@@ -92,17 +85,17 @@ noncomputable def interiorTensor (P : KasparovCycle α β.op E) (S : CStarModule
       StarGrading.mem_odd.1 P.op_mem_odd, ← rTensorStarAlgHom_apply, ← rTensorStarAlgHom_apply,
       map_neg]
   op_mul_rep_sub_mem a := by
-    simpa only [NonUnitalStarAlgHom.comp_apply, StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub,
-      map_mul] using
-      rTensorStarAlgHom_mem_compactOperator hK (P.op_mul_rep_sub_mem a)
+    simpa only [← rTensorStarAlgHom_apply, NonUnitalStarAlgHom.comp_apply,
+      StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub, map_mul] using
+      rTensor_mem_compactOperator hK (P.op_mul_rep_sub_mem a)
   op_mul_self_sub_one_mul_rep_mem a := by
-    simpa only [NonUnitalStarAlgHom.comp_apply, StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub,
-      map_mul, map_one] using
-      rTensorStarAlgHom_mem_compactOperator hK (P.op_mul_self_sub_one_mul_rep_mem a)
+    simpa only [← rTensorStarAlgHom_apply, NonUnitalStarAlgHom.comp_apply,
+      StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub, map_mul, map_one] using
+      rTensor_mem_compactOperator hK (P.op_mul_self_sub_one_mul_rep_mem a)
   op_sub_star_mul_rep_mem a := by
-    simpa only [NonUnitalStarAlgHom.comp_apply, StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub,
-      map_mul, map_star] using
-      rTensorStarAlgHom_mem_compactOperator hK (P.op_sub_star_mul_rep_mem a)
+    simpa only [← rTensorStarAlgHom_apply, NonUnitalStarAlgHom.comp_apply,
+      StarAlgHom.coe_toNonUnitalStarAlgHom, map_sub, map_mul, map_star] using
+      rTensor_mem_compactOperator hK (P.op_sub_star_mul_rep_mem a)
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- A module unitary `U` out of an interior tensor product is a unitary equivalence of cycles as
@@ -235,16 +228,16 @@ noncomputable def changeCoeff (P : KasparovCycle α β.op E) (ψ : B →⋆ₙ�
     (hψ : β.IsGradedHom γ ψ) (hC : IsCountablyGenerated Cᵐᵒᵖ C) :
     KasparovCycle α γ.op (InteriorTensorProduct E ((mulLeftStarHom C).comp ψ)) :=
   P.interiorTensor (.self γ) ((mulLeftStarHom C).comp ψ)
-    (CStarModuleGrading.self_mulLeftStarHom_comp_apply hψ)
-    (mulLeftStarHom_comp_apply_mem_compactOperator ψ) hC
+    (fun b c ↦ by simp [hψ.map_apply])
+    (fun b ↦ by simpa using mulLeft_mem_compactOperator (ψ b)) hC
 
 variable (P Q : KasparovCycle α β.op E) (P' : KasparovCycle α β.op E') (ψ : B →⋆ₙₐ[ℂ] C)
   (hψ : β.IsGradedHom γ ψ) (hC : IsCountablyGenerated Cᵐᵒᵖ C)
 
 theorem changeCoeff_def : P.changeCoeff ψ hψ hC =
     P.interiorTensor (.self γ) ((mulLeftStarHom C).comp ψ)
-      (CStarModuleGrading.self_mulLeftStarHom_comp_apply hψ)
-      (mulLeftStarHom_comp_apply_mem_compactOperator ψ) hC := (rfl)
+      (fun b c ↦ by simp [hψ.map_apply])
+      (fun b ↦ by simpa using mulLeft_mem_compactOperator (ψ b)) hC := (rfl)
 
 @[simp]
 theorem grading_changeCoeff_tmul (x : E) (c : C) :
@@ -303,7 +296,7 @@ theorem isUnitarilyEquivalent_changeCoeff_id (hB : IsCountablyGenerated Bᵐᵒ�
   have hχ (b c : B) : CStarModuleGrading.self β (mulLeftStarHom B b c) =
       mulLeftStarHom B (β b) (CStarModuleGrading.self β c) := by simp
   have hK (b : B) : mulLeftStarHom B b ∈ compactOperator Bᵐᵒᵖ B B := by
-    simpa using mulLeftStarHom_comp_apply_mem_compactOperator (.id ℂ B) b
+    simpa using mulLeft_mem_compactOperator b
   refine (isUnitarilyEquivalent_interiorTensor_of_eq _ hB P (NonUnitalStarAlgHom.comp_id _) _ _ hχ
     hK).trans (isUnitarilyEquivalent_of_tmul (rightUnitor B E) (fun x y ↦ by simp)
       (fun a x y ↦ by simp) (fun x y ↦ by simp))

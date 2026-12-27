@@ -168,9 +168,8 @@ theorem isOperatorHomotopic_perturb (K : AdjointableMap B E E)
   · exact KasparovCycle.ext (by simp) (by simp) (by simp)
 
 /-- A cycle is operator homotopic to the cycle with the self-adjoint operator `(F + F*) / 2`. -/
-theorem isOperatorHomotopic_selfAdjointPart : P.IsOperatorHomotopic P.selfAdjointPart := by
-  obtain ⟨K, hK, hKr, hKl, h⟩ := P.exists_selfAdjointPart_eq_perturb
-  exact h ▸ P.isOperatorHomotopic_perturb K hK hKr hKl
+theorem isOperatorHomotopic_selfAdjointPart : P.IsOperatorHomotopic P.selfAdjointPart :=
+  P.isOperatorHomotopic_perturb _ _ _ _
 
 /-! ### The rotation homotopy -/
 

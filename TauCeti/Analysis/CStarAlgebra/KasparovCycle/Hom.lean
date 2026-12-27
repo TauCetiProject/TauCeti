@@ -47,10 +47,8 @@ module `B` over itself has to be countably generated, that is, `B` has to be σ-
 noncomputable def ofGradedHom (ψ : A →⋆ₙₐ[ℂ] B) (hψ : α.IsGradedHom β ψ)
     (hB : IsCountablyGenerated Bᵐᵒᵖ B) : KasparovCycle α β.op B :=
   ofCompact (.self β) ((mulLeftStarHom B).comp ψ) hB
-    (StarGrading.isGradedHom_iff.2 fun a ↦ AdjointableMap.ext fun b ↦ by
-      rw [CStarModuleGrading.operatorGrading_apply,
-        CStarModuleGrading.self_mulLeftStarHom_comp_apply hψ, CStarModuleGrading.apply_apply])
-    (mulLeftStarHom_comp_apply_mem_compactOperator ψ)
+    (StarGrading.isGradedHom_iff.2 fun a ↦ AdjointableMap.ext fun b ↦ by simp [hψ.map_apply])
+    (fun a ↦ by simpa using mulLeft_mem_compactOperator (ψ a))
 
 variable (ψ : A →⋆ₙₐ[ℂ] B) (hψ : α.IsGradedHom β ψ) (hB : IsCountablyGenerated Bᵐᵒᵖ B)
 
