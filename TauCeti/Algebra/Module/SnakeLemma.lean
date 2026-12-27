@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Prod
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
 import Mathlib.Algebra.Exact.Sequence
+import TauCeti.Algebra.Exact.Ladder
 
 /-!
 # The kernel–cokernel sequence of a map of short exact sequences
@@ -46,6 +47,8 @@ different universes.
 ## Main declarations
 
 * `Function.Exact.restrict_ker`: the kernel row `ker i₁ → ker i₂ → ker i₃` is exact.
+* `Function.Exact.map_ker_eq_ker_of_surjective`: if `i₁` is surjective, then `f₂` maps `ker i₂` onto
+  `ker i₃`.
 * `Function.Exact.mapQ_range`: the cokernel row `coker i₁ → coker i₂ → coker i₃` is exact.
 * `Function.Exact.snakeδ`: the connecting map `ker i₃ → coker i₁`, with exactness
   `Function.Exact.restrict_ker_snakeδ` at `ker i₃` and `Function.Exact.snakeδ_mapQ_range` at
@@ -100,6 +103,22 @@ theorem Function.Exact.restrict_ker (hf : Exact f₁ f₂) (hg₁ : Injective g�
     ext
     rw [← hxy, coe_restrict_apply, coe_restrict_apply, hf.apply_apply_eq_zero,
       ZeroMemClass.coe_zero]
+
+/-- **Surjectivity of the kernel row.** For a commutative diagram with exact bottom row `g₁, g₂`,
+whose top row composes to zero, if `f₂` and `i₁` are surjective, then `f₂` maps the kernel of `i₂`
+onto the kernel of `i₃`. The ring need not be commutative, and `g₁` need not be injective, as is
+assumed for the connecting map `Function.Exact.snakeδ`, whose target vanishes here. -/
+theorem Function.Exact.map_ker_eq_ker_of_surjective (hg : Exact g₁ g₂) (hf : f₂ ∘ₗ f₁ = 0)
+    (hf₂ : Surjective f₂) (h₁ : g₁ ∘ₗ i₁ = i₂ ∘ₗ f₁) (h₂ : g₂ ∘ₗ i₂ = i₃ ∘ₗ f₂)
+    (hi₁ : Surjective i₁) : (ker i₂).map f₂ = ker i₃ := by
+  refine le_antisymm (map_le_iff_le_comap.2 fun _ ↦ map_mem_ker_of_comp_eq f₂ h₂) fun x hx ↦ ?_
+  obtain ⟨y, rfl⟩ := hf₂ x
+  obtain ⟨w, hw, hwy⟩ := hg.exists_apply_eq_zero_and_apply_eq_of_surjective
+    (f := f₁.toAddMonoidHom) (g := f₂.toAddMonoidHom) (f' := g₁.toAddMonoidHom)
+    (g' := g₂.toAddMonoidHom) (α := i₁.toAddMonoidHom) (β := i₂.toAddMonoidHom)
+    (γ := i₃.toAddMonoidHom) (LinearMap.congr_fun hf) hi₁
+    (fun x ↦ (LinearMap.congr_fun h₁ x).symm) (fun y ↦ (LinearMap.congr_fun h₂ y).symm) hx
+  exact ⟨_, hw, hwy⟩
 
 /-- **Exactness of the cokernel row.** For a commutative diagram with exact bottom row `g₁, g₂`
 and surjective `f₂`, the maps induced by `g₁` and `g₂` on the cokernels of the vertical maps form
