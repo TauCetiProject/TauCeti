@@ -260,17 +260,15 @@ variable {R : Type*} [CommRing R] (S : Submonoid R) {M N M' N' : Type*} [AddComm
   [Module R N'] (f : M →ₗ[R] M') [IsLocalizedModule S f] (g : N →ₗ[R] N') [IsLocalizedModule S g]
 
 /-- Let `M` be finitely presented. An isomorphism `l : M' ≃ N'` between localizations of `M` and
-`N` at `S` comes, up to multiplication by an element of `S`, from a linear map `h : M → N`; in
-particular the localization of `h` is bijective. This is the first step of the proof of Mathlib's
-`Module.FinitePresentation.exists_lift_equiv_of_isLocalizedModule`. -/
+`N` at `S` comes, up to multiplication by an element `s` of `S`, from a linear map `h : M → N`: the
+localization of `h` is `s • l`. In particular it is bijective. For an arbitrary linear map in place
+of `l`, the first part is `Module.FinitePresentation.isLocalizedModule_map`. -/
 theorem exists_bijective_map_of_isLocalizedModule [FinitePresentation R M] (l : M' ≃ₗ[R] N') :
-    ∃ h : M →ₗ[R] N, Function.Bijective (IsLocalizedModule.map S f g h) := by
-  obtain ⟨h, s, hh⟩ := exists_lift_of_isLocalizedModule S g (l.toLinearMap ∘ₗ f)
-  refine ⟨h, ?_⟩
-  have : IsLocalizedModule.map S f g h = (s • LinearMap.id) ∘ₗ l.toLinearMap := by
-    refine IsLocalizedModule.ext S f (IsLocalizedModule.map_units g) (LinearMap.ext fun x ↦ ?_)
-    simpa using congr($hh x)
-  rw [this]
+    ∃ (h : M →ₗ[R] N) (s : S), IsLocalizedModule.map S f g h = s • l.toLinearMap ∧
+      Function.Bijective (IsLocalizedModule.map S f g h) := by
+  obtain ⟨⟨h, s⟩, hs⟩ := IsLocalizedModule.surj S (IsLocalizedModule.map S f g) l.toLinearMap
+  refine ⟨h, s, hs.symm, ?_⟩
+  rw [← hs]
   exact ((Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units g s)).comp l.bijective
 
 end Module.FinitePresentation
