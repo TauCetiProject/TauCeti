@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem.LaplacianForm
+public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Projection
 public import TauCeti.NumericalAnalysis.Galerkin.DirichletProblem
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 import TauCeti.Analysis.Normed.Operator.Coercive
@@ -37,6 +38,8 @@ approximated at order `2`. No bound on `Ω` is needed, because only seminorms ap
 * `TauCeti.HasApproximationOrder.mono_const`, `.mono_order`, `.mono_submodule`: approximation order
   passes to larger constants, to smaller orders and to larger trial spaces; its gradient part is
   `TauCeti.HasApproximationOrder.exists_mul_norm_gradient_sub_le`.
+* `TauCeti.HasApproximationOrder.norm_valueL_sub_le_of_isPivotProjection`: the `L²` projection
+  onto `S h` has error of order `h^s` for `w ∈ H^s(Ω)`.
 * `TauCeti.IsRitzProjection.norm_gradient_sub_le`: Céa's lemma for the Dirichlet form,
   `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖` for every `χ ∈ S`.
 * `TauCeti.exists_ritz_error_le`: the Ritz projection error estimate.
@@ -132,6 +135,22 @@ theorem HasApproximationOrder.exists_mul_norm_gradient_sub_le {r : ℕ} {C : ℝ
       C * h ^ s * Wkp.seminorm s s le_rfl ws := by
   obtain ⟨χ, hχ, hb⟩ := hS h hh s hs1 hsr w ws hws
   exact ⟨χ, hχ, (le_add_of_nonneg_left (norm_nonneg _)).trans hb⟩
+
+/-- **The error of the `L²` projection.** Under approximation order `r`, the `L²` projection `p` of
+`w ∈ H¹₀(Ω)` onto `S h` satisfies `‖p - w‖ ≤ C h^s |ws|_{H^s}` for `1 ≤ s ≤ r` whenever the value
+of `w` is that of `ws ∈ H^s(Ω)`. -/
+theorem HasApproximationOrder.norm_valueL_sub_le_of_isPivotProjection {r : ℕ} {C : ℝ}
+    {S : ℝ → Submodule ℝ (W1p0 volume Ω 2)} (hS : HasApproximationOrder Ω r C S) {h : ℝ}
+    (hh : h ∈ Ioo (0 : ℝ) 1) {s : ℕ} (hs1 : 1 ≤ s) (hsr : s ≤ r) {w p : W1p0 volume Ω 2}
+    {ws : Wkp volume Ω 2 s} (hws : Wkp.value s ws = W1p.value (w : W1p volume Ω 2))
+    (hp : PDE.IsPivotProjection (W1p0.valueL (mu := volume) (Omega := Ω) (p := 2) : _ →ₗ[ℝ] _)
+      (S h) (W1p0.valueL w) p) :
+    ‖W1p0.valueL (p - w)‖ ≤ C * h ^ s * Wkp.seminorm s s le_rfl ws := by
+  obtain ⟨χ, hχ, hle⟩ := hS h hh s hs1 hsr w ws hws
+  rw [map_sub]
+  refine (hp.norm_sub_le_norm_sub hχ).trans ?_
+  rw [norm_sub_rev, ContinuousLinearMap.coe_coe, ← map_sub, W1p0.valueL_apply, Submodule.coe_sub]
+  exact (le_add_of_nonneg_right (mul_nonneg hh.1.le (norm_nonneg _))).trans hle
 
 /-- **Céa's lemma for the Dirichlet form.** The gradient of the Ritz projection error is at most
 that of `w - χ`, for every `χ` in the trial space: `‖∇(R w - w)‖ ≤ ‖∇(w - χ)‖`. This is

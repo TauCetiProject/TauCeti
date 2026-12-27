@@ -57,8 +57,7 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
       ∀ t > 0, ‖W1p0.valueL (uh t - u t)‖ ≤ C' * h ^ 2 / (t + h ^ 2) * ‖v‖ := by
   obtain ⟨K, hK, hKbound⟩ := exists_norm_sub_ellipticInverse_le hΩ hreg hS
   let P := dirichletLaplacianFormPair hΩ
-  have hB : IsCoercive P.form := by
-    simpa only [P, dirichletLaplacianFormPair_form] using isCoercive_dirichletFormH1L0 hΩ
+  have hB : IsCoercive P.form := isCoercive_dirichletLaplacianFormPair_form hΩ
   obtain ⟨α, hα, hcoer⟩ := id hB
   have hc (w : W1p0 volume Ω 2) : α * ‖w‖ ^ 2 ≤ P.energy w := by
     simpa only [CompactFormPair.energy_def, RCLike.re_to_real, pow_two, mul_assoc] using hcoer w
@@ -81,8 +80,7 @@ theorem exists_nonsmooth_error_le (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ
   obtain ⟨hxc, hxd, hxe⟩ := hu'.continuousOn_and_apply_deriv_add_eq hU
     (by simpa only [hinc] using hv)
   simp only [Pi.zero_apply, map_zero] at hxe
-  have hpos (z : W1p0 volume Ω 2) : 0 ≤ P.energy z :=
-    (by positivity : 0 ≤ α * ‖z‖ ^ 2).trans (hc z)
+  have hpos := energy_dirichletLaplacianFormPair_nonneg hΩ
   have hlong := norm_semidiscrete_sub_le (x := x) hU hUh hpos hxc hxd hxe huh' hπ' ht
   have hshort := norm_semidiscrete_sub_le_two_mul (x := x) hU hpos hxc hxd hxe huh' hπ' ht.le
   rw [hx0, hxt, hinc, ← map_sub] at hlong hshort

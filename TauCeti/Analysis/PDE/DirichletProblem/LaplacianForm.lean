@@ -158,6 +158,19 @@ theorem dirichletLaplacianFormPair_form
     (dirichletLaplacianFormPair hΩ).form = dirichletFormH1L0 Ω :=
   (rfl)
 
+/-- The energy of the Dirichlet Laplacian form pair is nonnegative. -/
+theorem energy_dirichletLaplacianFormPair_nonneg
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) (u : W1p0 volume Ω 2) :
+    0 ≤ (dirichletLaplacianFormPair hΩ).energy u := by
+  rw [CompactFormPair.energy_def, dirichletLaplacianFormPair_form, RCLike.re_to_real]
+  exact dirichletFormH1L0_self_nonneg u
+
+/-- The form of the Dirichlet Laplacian form pair is coercive in positive dimension. -/
+theorem isCoercive_dirichletLaplacianFormPair_form [NeZero d]
+    (hΩ : IsBounded (Ω : Set (EuclideanSpace ℝ (Fin d)))) :
+    IsCoercive (dirichletLaplacianFormPair hΩ).form := by
+  simpa only [dirichletLaplacianFormPair_form] using isCoercive_dirichletFormH1L0 hΩ
+
 /-- The value of a solution map of the Dirichlet Laplacian form pair on all of `H¹₀(Ω)` is the
 Dirichlet solution operator of `-Δ`, for any integrability witness and coercivity proof of the
 energy form. -/

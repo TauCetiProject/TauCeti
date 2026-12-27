@@ -14,7 +14,8 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 subspace. Using Mathlib's `Submodule.starProjection`, `TauCeti.PDE.existsUnique_isPivotProjection`
 gives existence and uniqueness when the pivot map is injective on the trial subspace and its image
 admits orthogonal projection (in particular for finite-dimensional trial subspaces).
-`TauCeti.PDE.norm_le_of_isPivotProjection` bounds the projected norm by the norm of the data, and
+`TauCeti.PDE.norm_le_of_isPivotProjection` bounds the projected norm by the norm of the data,
+`TauCeti.PDE.IsPivotProjection.norm_sub_le_norm_sub` is the best approximation property, and
 `TauCeti.PDE.IsPivotProjection.norm_inner_defect_le` bounds the pairing of the pivot defect with
 an operator whose discrete counterpart maps into the image of the trial subspace.
 -/
@@ -81,6 +82,16 @@ theorem norm_le_of_isPivotProjection {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜
   apply (mul_self_le_mul_self_iff (norm_nonneg _) (norm_nonneg _)).mpr
   rw [hsq]
   exact le_add_of_nonneg_left (mul_self_nonneg _)
+
+/-- **The pivot projection is a best approximation**: its image is at least as close to `g` as the
+image of every other vector of the trial space. -/
+theorem IsPivotProjection.norm_sub_le_norm_sub {ι : V →ₗ[𝕜] H} {S : Submodule 𝕜 V} {g : H} {p : V}
+    (hp : IsPivotProjection ι S g p) {χ : V} (hχ : χ ∈ S) : ‖ι p - g‖ ≤ ‖ι χ - g‖ := by
+  have horth : inner 𝕜 (ι p - g) (ι χ - ι p) = 0 := by
+    simp only [inner_sub_left, inner_sub_right, hp.inner_eq hχ, hp.inner_eq hp.mem, sub_self]
+  have h := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth
+  rw [sub_add_sub_cancel'] at h
+  nlinarith [norm_nonneg (ι χ - g), norm_nonneg (ι p - g), mul_self_nonneg ‖ι χ - ι p‖]
 
 /-- If `Th u` lies in the pivot image of the trial space, pairing `T u` with the pivot
 defect of `g` is bounded by the operator difference `T - Th`. -/

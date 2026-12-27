@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
+public import TauCeti.Analysis.PDE.Regularity.DirichletShift.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
 import TauCeti.Analysis.PDE.EnergyForm.Poincare
 import TauCeti.Analysis.Normed.Operator.Coercive
@@ -78,7 +79,8 @@ the gradient seminorm, and that its error in `L²(Ω)` is controlled by duality:
   `‖u - u_h‖_{L²} ≤ Λ δ ‖∇(u - u_h)‖`.
 * `TauCeti.HasAdjointH2Regularity`: `H²` regularity of the adjoint Dirichlet problem, with
   `TauCeti.hasAdjointH2Regularity_iff` and monotonicity in the constant
-  (`TauCeti.HasAdjointH2Regularity.mono`).
+  (`TauCeti.HasAdjointH2Regularity.mono`). It follows from regularity of order `r ≥ 2`
+  (`TauCeti.PDE.HasDirichletRegularity.hasAdjointH2Regularity`).
 * `TauCeti.HasAdjointH2Regularity.norm_value_le`: the estimate for such an `e` under `H²`
   regularity of the adjoint problem.
 * `TauCeti.IsGalerkinSolution.norm_value_sub_le_of_hasAdjointH2Regularity`: the Aubin–Nitsche
@@ -448,6 +450,14 @@ theorem HasAdjointH2Regularity.mono {Creg Creg' : ℝ} (h : HasAdjointH2Regulari
   hasAdjointH2Regularity_iff.2 fun g => by
     obtain ⟨z, hz, w, hwz, hw⟩ := hasAdjointH2Regularity_iff.1 h g
     exact ⟨z, hz, w, hwz, hw.trans (mul_le_mul_of_nonneg_right hle (norm_nonneg g))⟩
+
+/-- Regularity of order `r ≥ 2` of the Dirichlet problem for the transposed coefficient contains
+`H²` regularity of the adjoint problem, with the same constant. -/
+theorem PDE.HasDirichletRegularity.hasAdjointH2Regularity {r : ℕ} {Creg : ℝ}
+    (h : HasDirichletRegularity mu Omega (fun x => (a x)ᵀ) r Creg) (hr : 2 ≤ r) :
+    HasAdjointH2Regularity mu Omega a Creg :=
+  hasAdjointH2Regularity_iff.2 fun g => by
+    simpa only [Wkp.value_zero] using hasDirichletRegularity_iff.1 h 0 hr g
 
 /-- **The Aubin–Nitsche estimate for an energy-orthogonal error under `H²` regularity of the adjoint
 problem.** Let the principal coefficient `a` satisfy `|ηᵀ a(x) ξ| ≤ Λ ‖η‖ ‖ξ‖` on `Ω`, let the

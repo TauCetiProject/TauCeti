@@ -38,7 +38,9 @@ For a normed trial space the problem is linear in the pair of forcing and soluti
 `TauCeti.PDE.IsStrongSolution` is the exact problem on a time set, tested against every vector;
 on nonnegative time it is the semidiscrete problem with the whole space as trial space
 (`TauCeti.PDE.isSemidiscreteSolution_top_iff`). For a normed space it is linear in the same way:
-`TauCeti.PDE.IsStrongSolution.add`, `neg`, `sub` and `const_smul`.
+`TauCeti.PDE.IsStrongSolution.add`, `neg`, `sub` and `const_smul`. Both conditions persist
+under a restart at a later time (`TauCeti.PDE.IsSemidiscreteSolution.comp_const_add`,
+`TauCeti.PDE.IsStrongSolution.comp_const_add`).
 
 For a form symmetric on the trial space, homogeneous semidiscrete solutions initialized by
 pivot projection satisfy the reciprocity `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫`
@@ -397,6 +399,20 @@ theorem const_smul (hu : IsSemidiscreteSolution ι A S f u) (c : ℝ) :
       ← hu.equation t ht v hv, smul_eq_mul, RCLike.conj_to_real]
     ring
 
+/-- A semidiscrete solution restarted at a time `τ ≥ 0` solves the problem with the forcing
+restarted at `τ`. -/
+theorem comp_const_add (hu : IsSemidiscreteSolution ι A S f u) {τ : ℝ} (hτ : 0 ≤ τ) :
+    IsSemidiscreteSolution ι A S (fun s ↦ f (τ + s)) (fun s ↦ u (τ + s)) := by
+  have hmaps : MapsTo (τ + ·) (Ici (0 : ℝ)) (Ici 0) := fun _ hs ↦ add_nonneg hτ hs
+  refine ⟨fun t ht ↦ hu.mem_trial _ (hmaps ht), hu.differentiableOn.comp
+    (differentiableOn_id.const_add τ) hmaps, fun t ht v hv ↦ ?_⟩
+  have hd : HasDerivWithinAt (fun s ↦ u (τ + s)) (derivWithin u (Ici 0) (τ + t)) (Ici 0) t := by
+    simpa only [Function.comp_def, one_smul, id] using
+      (hu.differentiableOn _ (hmaps ht)).hasDerivWithinAt.scomp t
+        ((hasDerivWithinAt_id t _).const_add τ) hmaps
+  rw [hd.derivWithin (uniqueDiffOn_Ici 0 t ht)]
+  exact hu.equation _ (hmaps ht) v hv
+
 end TauCeti.PDE.IsSemidiscreteSolution
 
 namespace TauCeti.PDE.IsStrongSolution
@@ -445,6 +461,20 @@ theorem const_smul (hu : IsStrongSolution ι A f I u) (c : ℝ) :
     simp only [Pi.smul_apply, map_smul, smul_apply, inner_smul_left,
       ← hu.equation t ht v, smul_eq_mul, RCLike.conj_to_real]
     ring
+
+/-- A strong solution on `I` translated in time by `τ` is a strong solution on every time set `J`
+with unique derivatives that `s ↦ τ + s` maps into `I`, with the translated forcing. For `τ = 0`
+this restricts the time set. -/
+theorem comp_const_add {J : Set ℝ} (hu : IsStrongSolution ι A f I u) (τ : ℝ)
+    (hJ : UniqueDiffOn ℝ J) (hmaps : MapsTo (τ + ·) J I) :
+    IsStrongSolution ι A (fun s ↦ f (τ + s)) J (fun s ↦ u (τ + s)) := by
+  refine ⟨hu.differentiableOn.comp (differentiableOn_id.const_add τ) hmaps, fun t ht v ↦ ?_⟩
+  have hd : HasDerivWithinAt (fun s ↦ u (τ + s)) (derivWithin u I (τ + t)) J t := by
+    simpa only [Function.comp_def, one_smul, id] using
+      (hu.differentiableOn _ (hmaps ht)).hasDerivWithinAt.scomp t
+        ((hasDerivWithinAt_id t _).const_add τ) hmaps
+  rw [hd.derivWithin (hJ t ht)]
+  exact hu.equation _ (hmaps ht) v
 
 end TauCeti.PDE.IsStrongSolution
 
