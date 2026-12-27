@@ -142,16 +142,16 @@ theorem integral_skewHermiteFunction_mul_meanPrimitive (hc : 0 < c) (i j : Fin m
 /-! ### The matrix kernel -/
 
 /-- The **matrix kernel of the skew-orthogonal Hermite functions** `f = (φ'₂ₖ, φ₂ₖ)`, `k < m`: the
-finite-rank kernel `(G x)ᵀ * J * G y - !![0, 0; 0, sign(x - y) / 2]`, where `G x` has the columns
+corrected pair kernel `(G x)ᵀ * J * G y - !![0, 0; 0, sign(x - y) / 2]`, where `G x` has the columns
 `f x` and `(ε f) x`. -/
 def skewHermiteKernel (c : ℝ) (m : ℕ) : ℝ → ℝ → Matrix (Fin 2) (Fin 2) ℝ :=
-  finiteRankPairKernel (Matrix.J (Fin m) ℝ)
+  correctedPairKernel (Matrix.J (Fin m) ℝ)
     (fun x ↦ of fun i ↦ ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
     fun x y ↦ (SignType.sign (x - y) : ℝ) / 2
 
 /-- The defining formula of `TauCeti.skewHermiteKernel`. -/
 theorem skewHermiteKernel_def (c : ℝ) (m : ℕ) : skewHermiteKernel c m =
-    finiteRankPairKernel (Matrix.J (Fin m) ℝ)
+    correctedPairKernel (Matrix.J (Fin m) ℝ)
       (fun x ↦ of fun i ↦
         ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x])
       fun x y ↦ (SignType.sign (x - y) : ℝ) / 2 :=
@@ -163,7 +163,7 @@ theorem isPfaffianProjectionKernel_skewHermiteKernel (hc : 0 < c) (m : ℕ) :
     IsPfaffianProjectionKernel (skewHermiteKernel c m) volume (2 * m) := by
   have hcard : Fintype.card (Fin m ⊕ Fin m) = 2 * m := by simp [two_mul]
   rw [skewHermiteKernel_def, ← hcard]
-  refine isPfaffianProjectionKernel_finiteRankPairKernel sign_sub_div_two_swap
+  refine isPfaffianProjectionKernel_correctedPairKernel sign_sub_div_two_swap
     (Matrix.J_transpose _ _)
     (fun i x ↦ integrable_sign_sub_div_two_mul (integrable_skewHermiteFunction c i) x)
     (fun i x ↦ (meanPrimitive_def _ x).symm) (fun i j ↦ ?_) ?_
@@ -181,7 +181,7 @@ theorem isPfaffianProjectionKernel_skewHermiteKernel (hc : 0 < c) (m : ℕ) :
 theorem measurable_skewHermiteKernel (c : ℝ) (m : ℕ) (σ τ : Fin 2) :
     Measurable fun p : ℝ × ℝ ↦ skewHermiteKernel c m p.1 p.2 σ τ := by
   rw [skewHermiteKernel_def]
-  refine measurable_finiteRankPairKernel (fun i σ ↦ ?_) measurable_sign_sub_div_two σ τ
+  refine measurable_correctedPairKernel (fun i σ ↦ ?_) measurable_sign_sub_div_two σ τ
   fin_cases σ
   · exact (continuous_skewHermiteFunction c i).measurable
   · exact (continuous_meanPrimitive (integrable_skewHermiteFunction c i)).measurable
@@ -192,7 +192,7 @@ theorem kernelPfaffian_skewHermiteKernel_eq_zero_of_card_lt (c : ℝ) {κ : Type
     [LinearOrder κ] (hκ : 2 * m < Fintype.card κ) (x : κ → ℝ) :
     kernelPfaffian (skewHermiteKernel c m) x = 0 := by
   rw [skewHermiteKernel_def]
-  exact kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
+  exact kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (Matrix.J_transpose _ _)
     (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp) _ (by simpa [two_mul] using hκ) x
 
 /-- **The Pfaffian of the skew-orthogonal Hermite kernel at `2m` points** is a multiple of
@@ -202,7 +202,7 @@ theorem exists_kernelPfaffian_skewHermiteKernel_eq (c : ℝ) (m : ℕ) :
       a * det (of fun i j : Fin (2 * m) ↦ dilatedHermiteFunction c i (x j)) *
         pfaffian (of fun i j ↦ (SignType.sign (x j - x i) : ℝ)) := by
   let e : Fin (2 * m) ≃ Fin m ⊕ Fin m := (finCongr (two_mul m)).trans finSumFinEquiv.symm
-  obtain ⟨a, ha⟩ := exists_kernelPfaffian_finiteRankPairKernel_eq
+  obtain ⟨a, ha⟩ := exists_kernelPfaffian_correctedPairKernel_eq
     (Matrix.J_transpose (Fin m) ℝ) (Matrix.J_apply_self _ _) sign_sub_div_two_swap (by simp)
     (fun x ↦ of fun i ↦
       ![skewHermiteFunction c m i x, meanPrimitive (skewHermiteFunction c m i) x]) e
@@ -266,7 +266,7 @@ private theorem skewHermiteKernel_apply (c : ℝ) (m : ℕ) (x y : ℝ) (σ τ :
       ![deriv (dilatedHermiteFunction c (2 * k)) x, dilatedHermiteFunction c (2 * k) x] σ *
         ![dilatedHermiteFunction c (2 * k) y, meanPrimitive (dilatedHermiteFunction c (2 * k)) y] τ)
       - !![0, 0; 0, (SignType.sign (x - y) : ℝ) / 2] σ τ := by
-  rw [skewHermiteKernel_def, finiteRankPairKernel_def, Matrix.sub_apply, Matrix.mul_assoc,
+  rw [skewHermiteKernel_def, correctedPairKernel_def, Matrix.sub_apply, Matrix.mul_assoc,
     Matrix.mul_apply, ← Fin.sum_univ_eq_sum_range (fun k ↦ _ - _)]
   congr 1
   simp only [transpose_apply, of_apply, Fintype.sum_sum_type, Matrix.mul_apply, Matrix.J,
@@ -349,7 +349,7 @@ right one with the variables exchanged. -/
 theorem skewHermiteKernel_apply_one_zero (c : ℝ) (m : ℕ) (x y : ℝ) :
     skewHermiteKernel c m x y 1 0 = -skewHermiteKernel c m y x 0 1 := by
   rw [skewHermiteKernel_def]
-  exact congrFun₂ (finiteRankPairKernel_transpose (Matrix.J_transpose (Fin m) ℝ)
+  exact congrFun₂ (correctedPairKernel_transpose (Matrix.J_transpose (Fin m) ℝ)
     sign_sub_div_two_swap _ y x) 0 1
 
 end TauCeti

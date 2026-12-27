@@ -276,23 +276,15 @@ theorem measureReal_particleCount_eq_zero [IsFiniteMeasure ν] (h : IsConsistent
     by_cases hx : x ∈ B <;> simp [hx]
   have hL (x : ι → E) : ∏ i, (1 + B.indicator (fun _ ↦ (-1 : ℝ)) (x i)) =
       {x : ι → E | particleCount x B = 0}.indicator 1 x := by
-    by_cases hx : particleCount x B = 0
-    · rw [Set.indicator_of_mem hx]
-      rw [particleCount_eq_zero_iff] at hx
-      simp [hx]
-    · rw [Set.indicator_of_notMem hx]
-      simp only [particleCount_eq_zero_iff, not_forall, not_not] at hx
-      obtain ⟨i, hi⟩ := hx
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    classical
+    have h1 (i : ι) : 1 + B.indicator (fun _ ↦ (-1 : ℝ)) (x i) = if x i ∉ B then 1 else 0 := by
+      by_cases hi : x i ∈ B <;> simp [hi]
+    simp_rw [h1, Fintype.prod_boole]
+    simp [Set.indicator_apply, particleCount_eq_zero_iff]
   have hR (k : ℕ) (y : Fin k → E) : ∏ p, B.indicator (fun _ ↦ (-1 : ℝ)) (y p) =
       (Set.univ.pi fun _ : Fin k ↦ B).indicator (fun _ ↦ (-1) ^ k) y := by
-    by_cases hy : y ∈ Set.univ.pi fun _ : Fin k ↦ B
-    · rw [Set.indicator_of_mem hy, Finset.prod_congr rfl fun p _ ↦
-        Set.indicator_of_mem (hy p (Set.mem_univ p)) _]
-      simp
-    · rw [Set.indicator_of_notMem hy]
-      obtain ⟨p, hp⟩ : ∃ p, y p ∉ B := by simpa [Set.mem_pi] using hy
-      exact Finset.prod_eq_zero (Finset.mem_univ p) (Set.indicator_of_notMem hp _)
+    classical
+    simp [Set.indicator_apply, Fintype.prod_ite_zero]
   simp_rw [hL, hR] at key
   have hset : MeasurableSet {x : ι → E | particleCount x B = 0} :=
     measurable_particleCount hB (measurableSet_singleton 0)

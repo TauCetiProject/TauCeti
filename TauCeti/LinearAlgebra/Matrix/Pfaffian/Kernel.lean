@@ -10,8 +10,10 @@ public import Mathlib.Order.Prod.Lex.Basic
 public import TauCeti.LinearAlgebra.Matrix.Pfaffian.Bordered
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import Mathlib.GroupTheory.Perm.Sign
+import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Block
 import TauCeti.LinearAlgebra.Matrix.Pfaffian.Congruence
+import TauCeti.Order.Prod
 
 /-!
 # Pfaffians of matrix kernels
@@ -32,15 +34,15 @@ the product of the determinant of the first columns and the Pfaffian of `[s (x�
 
 * `TauCeti.kernelPairMatrix K x`: the matrix `[K (xᵢ, xⱼ)]`, indexed by `κ ×ₗ Fin 2`.
 * `TauCeti.kernelPfaffian K x`: its Pfaffian.
-* `TauCeti.finiteRankPairKernel C G s`: the kernel `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
+* `Matrix.correctedPairKernel C G s`: the kernel `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
 
 ## Main results
 
 * `TauCeti.kernelPfaffian_comp_equiv`: the Pfaffian does not depend on the order of the points.
 * `TauCeti.kernelPfaffian_cons`: the dependence of the Pfaffian on one of the points.
-* `TauCeti.kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt`,
-  `TauCeti.exists_kernelPfaffian_finiteRankPairKernel_eq`: the Pfaffians of the finite-rank
-  kernels.
+* `TauCeti.kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt`,
+  `TauCeti.exists_kernelPfaffian_correctedPairKernel_eq`: the Pfaffians of the kernels
+  `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]`.
 
 ## References
 
@@ -124,32 +126,6 @@ theorem kernelPfaffian_comp_equiv {κ' : Type*} [Fintype κ'] [LinearOrder κ']
   · simp [kernelPfaffian_def]
   · simpa using congrFun₂ (kernelPairMatrix_transpose hK x) i j
 
-/-- The pairs of indices of `k + 1` points: those of the first point come before the others. -/
-private def consPairIso (k : ℕ) : Fin 2 ⊕ₗ (Fin k ×ₗ Fin 2) ≃o Fin (k + 1) ×ₗ Fin 2 :=
-  StrictMono.orderIsoOfSurjective
-    (fun p ↦ Sum.elim (fun σ ↦ toLex (0, σ)) (fun q ↦ toLex ((ofLex q).1.succ, (ofLex q).2))
-      (ofLex p))
-    (fun p q hpq ↦ by
-      induction p using Lex.rec with | _ p
-      induction q using Lex.rec with | _ q
-      rcases p with p | p <;> rcases q with q | q
-      · simpa [Prod.Lex.toLex_lt_toLex, Sum.Lex.toLex_lt_toLex] using hpq
-      · simp [Prod.Lex.toLex_lt_toLex]
-      · simp at hpq
-      · simpa [Prod.Lex.lt_iff, Prod.Lex.toLex_lt_toLex, Sum.Lex.toLex_lt_toLex] using hpq)
-    (fun p ↦ by
-      induction p using Lex.rec with | _ p
-      obtain ⟨i, σ⟩ := p
-      induction i using Fin.cases with
-      | zero => exact ⟨toLex (.inl σ), rfl⟩
-      | succ i => exact ⟨toLex (.inr (toLex (i, σ))), rfl⟩)
-
-private theorem consPairIso_inl (k : ℕ) (σ : Fin 2) :
-    consPairIso k (toLex (.inl σ)) = toLex (0, σ) := rfl
-
-private theorem consPairIso_inr (k : ℕ) (q : Fin k ×ₗ Fin 2) :
-    consPairIso k (toLex (.inr q)) = toLex ((ofLex q).1.succ, (ofLex q).2) := rfl
-
 /-- **Expansion of a kernel Pfaffian in its first point.** For a skew kernel `K` with alternating
 diagonal blocks, `pf` at the points `z, x₀, …, x_{k-1}` is `K(z, z)₀₁` times `pf` at the points `x`,
 plus the bilinear form of the Pfaffian adjugate of `[K (xᵢ, xⱼ)]` at the two rows of
@@ -161,17 +137,17 @@ theorem kernelPfaffian_cons {K : E → E → Matrix (Fin 2) (Fin 2) R}
         pfaffianAdjugate (kernelPairMatrix K x) *ᵥ
           fun q : Fin k ×ₗ Fin 2 ↦ K z (x (ofLex q).1) 1 (ofLex q).2 := by
   have hK' (x y : E) (σ τ : Fin 2) : K y x τ σ = -K x y σ τ := congrFun₂ (hK x y) σ τ
-  rw [kernelPfaffian_def, ← pfaffian_submatrix_orderIso _ (consPairIso k), kernelPfaffian_def,
-    ← pfaffian_pfaffianBorder (kernelPairMatrix_transpose hK x)]
+  rw [kernelPfaffian_def, ← pfaffian_submatrix_orderIso _ (OrderIso.finSuccProdLex k (Fin 2)).symm,
+    kernelPfaffian_def, ← pfaffian_pfaffianBorder (kernelPairMatrix_transpose hK x)]
   congr 1
   ext p q
   induction p using Lex.rec with | _ p
   induction q using Lex.rec with | _ q
   rcases p with p | p <;> rcases q with q | q
-  · fin_cases p <;> fin_cases q <;> simp [consPairIso_inl, hK₀, hK' z z 0 1]
-  · fin_cases p <;> simp [consPairIso_inl, consPairIso_inr]
-  · fin_cases q <;> simp [consPairIso_inl, consPairIso_inr, fun i ↦ hK' z (x i)]
-  · simp [consPairIso_inr]
+  · fin_cases p <;> fin_cases q <;> simp [hK₀, hK' z z 0 1]
+  · fin_cases p <;> simp
+  · fin_cases q <;> simp [fun i ↦ hK' z (x i)]
+  · simp
 
 /-- The Pfaffian of a skew kernel with alternating diagonal blocks at one point is the upper right
 entry of the diagonal block there. -/
@@ -185,33 +161,35 @@ theorem kernelPfaffian_fin_one {K : E → E → Matrix (Fin 2) (Fin 2) R}
 
 end Pfaffian
 
-/-! ### Finite-rank kernels -/
+/-! ### Finite-rank kernels with a scalar correction -/
 
-section FiniteRank
+section CorrectedPairKernel
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The **finite-rank matrix kernel** `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]` of a square matrix
-`C`, two columns `G x` of functions evaluated at `x`, and a scalar kernel `s`. -/
-def finiteRankPairKernel (C : Matrix ι ι R) (G : E → Matrix ι (Fin 2) R) (s : E → E → R)
-    (x y : E) : Matrix (Fin 2) (Fin 2) R :=
+/-- The **corrected pair kernel** `(G x)ᵀ * C * G y - !![0, 0; 0, s x y]` of a square matrix `C`,
+two columns `G x` of functions evaluated at `x`, and a scalar kernel `s`. It is the finite-rank
+matrix kernel `(G x)ᵀ * C * G y`, corrected by `s` in the lower right entry. -/
+def _root_.Matrix.correctedPairKernel (C : Matrix ι ι R) (G : E → Matrix ι (Fin 2) R)
+    (s : E → E → R) (x y : E) : Matrix (Fin 2) (Fin 2) R :=
   (G x)ᵀ * C * G y - !![0, 0; 0, s x y]
 
-/-- The defining formula of `TauCeti.finiteRankPairKernel`. -/
-theorem finiteRankPairKernel_def (C : Matrix ι ι R) (G : E → Matrix ι (Fin 2) R) (s : E → E → R)
-    (x y : E) : finiteRankPairKernel C G s x y = (G x)ᵀ * C * G y - !![0, 0; 0, s x y] :=
+/-- The defining formula of `Matrix.correctedPairKernel`. -/
+theorem _root_.Matrix.correctedPairKernel_def (C : Matrix ι ι R) (G : E → Matrix ι (Fin 2) R)
+    (s : E → E → R) (x y : E) :
+    correctedPairKernel C G s x y = (G x)ᵀ * C * G y - !![0, 0; 0, s x y] :=
   (rfl)
 
 variable {C : Matrix ι ι R} {s : E → E → R}
 
-/-- If `C` and `s` are skew, so is the finite-rank matrix kernel. -/
-theorem finiteRankPairKernel_transpose (hC : Cᵀ = -C) (hs : ∀ x y, s y x = -s x y)
+/-- If `C` and `s` are skew, so is the corrected pair kernel. -/
+theorem _root_.Matrix.correctedPairKernel_transpose (hC : Cᵀ = -C) (hs : ∀ x y, s y x = -s x y)
     (G : E → Matrix ι (Fin 2) R) (x y : E) :
-    (finiteRankPairKernel C G s y x)ᵀ = -finiteRankPairKernel C G s x y := by
+    (correctedPairKernel C G s y x)ᵀ = -correctedPairKernel C G s x y := by
   have h : (!![0, 0; 0, s y x] : Matrix (Fin 2) (Fin 2) R)ᵀ = -!![0, 0; 0, s x y] := by
     ext i j
     fin_cases i <;> fin_cases j <;> simp [hs x y]
-  rw [finiteRankPairKernel_def, finiteRankPairKernel_def, transpose_sub, h, transpose_mul,
+  rw [correctedPairKernel_def, correctedPairKernel_def, transpose_sub, h, transpose_mul,
     transpose_mul, transpose_transpose, hC, Matrix.neg_mul, Matrix.mul_neg, ← Matrix.mul_assoc,
     neg_sub']
 
@@ -232,14 +210,14 @@ private def pairRows (G : E → Matrix ι (Fin 2) R) (x : κ → E) : Matrix (ι
   fromRows (of fun i q ↦ G (x (ofLex q).1) i (ofLex q).2)
     (of fun a q ↦ if a = (ofLex q).1 ∧ (ofLex q).2 = 1 then 1 else 0)
 
-/-- The kernel matrix of a finite-rank kernel factors through the rows of `C` and the points. -/
-private theorem kernelPairMatrix_finiteRankPairKernel (C : Matrix ι ι R)
+/-- The kernel matrix of a corrected pair kernel factors through the rows of `C` and the points. -/
+private theorem kernelPairMatrix_correctedPairKernel (C : Matrix ι ι R)
     (G : E → Matrix ι (Fin 2) R) (s : E → E → R) (x : κ → E) :
-    kernelPairMatrix (finiteRankPairKernel C G s) x =
+    kernelPairMatrix (correctedPairKernel C G s) x =
       (pairRows G x)ᵀ * fromBlocks C 0 0 (-of fun a b ↦ s (x a) (x b)) * pairRows G x := by
   rw [pairRows, transpose_fromRows, fromCols_mul_fromBlocks, fromCols_mul_fromRows]
   ext p q
-  rw [kernelPairMatrix_apply, finiteRankPairKernel_def, Matrix.sub_apply, Matrix.mul_zero,
+  rw [kernelPairMatrix_apply, correctedPairKernel_def, Matrix.sub_apply, Matrix.mul_zero,
     Matrix.mul_zero, add_zero, zero_add, Matrix.add_apply,
     transpose_mul_mul_apply (J := of fun (a : κ) (q : κ ×ₗ Fin 2) ↦
       if a = (ofLex q).1 ∧ (ofLex q).2 = 1 then (1 : R) else 0) (fun _ _ ↦ rfl), sub_eq_add_neg]
@@ -248,12 +226,12 @@ private theorem kernelPairMatrix_finiteRankPairKernel (C : Matrix ι ι R)
   generalize (ofLex q).2 = τ
   fin_cases σ <;> fin_cases τ <;> simp
 
-/-- **The Pfaffian of a finite-rank kernel at as many points as `C` has rows** is, up to a constant
-factor, the product of the determinant of the first columns of `G` at the points and the Pfaffian
-of `[s (xᵢ, xⱼ)]`. -/
-theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : ∀ i, C i i = 0)
+/-- **The Pfaffian of a corrected pair kernel at as many points as `C` has rows** is, up to a
+constant factor, the product of the determinant of the first columns of `G` at the points and the
+Pfaffian of `[s (xᵢ, xⱼ)]`. -/
+theorem exists_kernelPfaffian_correctedPairKernel_eq (hC : Cᵀ = -C) (hC₀ : ∀ i, C i i = 0)
     (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0) (G : E → Matrix ι (Fin 2) R) (e : κ ≃ ι) :
-    ∃ c : R, ∀ x : κ → E, kernelPfaffian (finiteRankPairKernel C G s) x =
+    ∃ c : R, ∀ x : κ → E, kernelPfaffian (correctedPairKernel C G s) x =
       c * det (of fun a b ↦ G (x b) (e a) 0) * pfaffian (of fun a b ↦ s (x a) (x b)) := by
   -- The pairs split into those with second index `0` and those with second index `1`.
   let E' : κ ×ₗ Fin 2 ≃ κ ⊕ₗ κ := (ofLex.trans (Equiv.prodComm κ (Fin 2))).trans <|
@@ -265,13 +243,13 @@ theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : 
     (fromBlocks (C.submatrix e e) 0 0 (-S)).submatrix ofLex ofLex
   let F : κ ×ₗ Fin 2 ≃ ι ⊕ κ := (E'.trans ofLex).trans (e.sumCongr (Equiv.refl κ))
   let N : Matrix (κ ×ₗ Fin 2) (κ ×ₗ Fin 2) R := (pairRows G x).submatrix F id
-  have hM : kernelPairMatrix (finiteRankPairKernel C G s) x = Nᵀ * D.submatrix E' E' * N := by
+  have hM : kernelPairMatrix (correctedPairKernel C G s) x = Nᵀ * D.submatrix E' E' * N := by
     have hF : D.submatrix E' E' = (fromBlocks C 0 0 (-S)).submatrix F F := by
       ext p q
       simp only [D, F, submatrix_apply, Equiv.trans_apply, Equiv.sumCongr_apply]
       rcases ofLex (E' p) with a | a <;> rcases ofLex (E' q) with b | b <;> simp
     rw [hF, transpose_submatrix, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id,
-      kernelPairMatrix_finiteRankPairKernel]
+      kernelPairMatrix_correctedPairKernel]
   have hdet : N.det = det (of fun a b ↦ G (x b) (e a) 0) := by
     have hN : N.submatrix (E'.trans ofLex).symm (E'.trans ofLex).symm =
         fromBlocks (of fun a b ↦ G (x b) (e a) 0) (of fun a b ↦ G (x b) (e a) 1) 0 1 := by
@@ -283,48 +261,44 @@ theorem exists_kernelPfaffian_finiteRankPairKernel_eq (hC : Cᵀ = -C) (hC₀ : 
   have hD : D.pfaffian =
       (C.submatrix e e).pfaffian * ((-1) ^ (Fintype.card κ / 2) * S.pfaffian) := by
     rw [pfaffian_fromBlocks_zero₁₂, ← neg_one_smul R S, pfaffian_smul]
-  have hDt : Dᵀ = -D := by
-    have hS : Sᵀ = -S := by
-      ext a b
-      exact hs _ _
-    rw [transpose_submatrix, fromBlocks_transpose, transpose_submatrix, hC, transpose_neg, hS,
-      transpose_zero]
-    ext p q
-    simp only [D, submatrix_apply, Matrix.neg_apply]
-    rcases ofLex p with a | a <;> rcases ofLex q with b | b <;> simp
+  have hS : Sᵀ = -S := by
+    ext a b
+    exact hs _ _
+  have hDt : Dᵀ = -D := transpose_submatrix_of_transpose_eq_neg (by
+    simp [fromBlocks_transpose, fromBlocks_neg, transpose_submatrix_of_transpose_eq_neg hC e, hS]) _
   have hDd (p) : D p p = 0 := by
     simp only [D, S, submatrix_apply]
     rcases ofLex p with a | a <;> simp [hC₀, hs₀]
   have hP := pfaffian_mul_mul_transpose Nᵀ (D.submatrix E' E')
-    (by rw [transpose_submatrix, hDt]; ext; simp) fun p ↦ hDd _
+    (transpose_submatrix_of_transpose_eq_neg hDt E') fun p ↦ hDd _
   rw [transpose_transpose, ← hM, det_transpose, hdet, ht D fun i j _ ↦ congrFun₂ hDt i j, hD] at hP
   rw [kernelPfaffian_def, hP]
   ring
 
-/-- Enlarging `C` and `G` by zero rows does not change the finite-rank kernel. -/
-private theorem finiteRankPairKernel_fromBlocks_zero {ν : Type*} [Fintype ν] (C : Matrix ι ι R)
+/-- Enlarging `C` and `G` by zero rows does not change the corrected pair kernel. -/
+private theorem correctedPairKernel_fromBlocks_zero {ν : Type*} [Fintype ν] (C : Matrix ι ι R)
     (G : E → Matrix ι (Fin 2) R) (s : E → E → R) :
-    finiteRankPairKernel (fromBlocks C 0 0 (0 : Matrix ν ν R)) (fun x ↦ fromRows (G x) 0) s =
-      finiteRankPairKernel C G s := by
+    correctedPairKernel (fromBlocks C 0 0 (0 : Matrix ν ν R)) (fun x ↦ fromRows (G x) 0) s =
+      correctedPairKernel C G s := by
   funext x y
-  simp [finiteRankPairKernel_def, transpose_fromRows, fromCols_mul_fromBlocks,
+  simp [correctedPairKernel_def, transpose_fromRows, fromCols_mul_fromBlocks,
     fromCols_mul_fromRows]
 
-/-- The Pfaffian of a finite-rank kernel vanishes at more points than `C` has rows. -/
-theorem kernelPfaffian_finiteRankPairKernel_eq_zero_of_card_lt (hC : Cᵀ = -C)
+/-- The Pfaffian of a corrected pair kernel vanishes at more points than `C` has rows. -/
+theorem kernelPfaffian_correctedPairKernel_eq_zero_of_card_lt (hC : Cᵀ = -C)
     (hC₀ : ∀ i, C i i = 0) (hs : ∀ x y, s y x = -s x y) (hs₀ : ∀ x, s x x = 0)
     (G : E → Matrix ι (Fin 2) R) (hcard : Fintype.card ι < Fintype.card κ) (x : κ → E) :
-    kernelPfaffian (finiteRankPairKernel C G s) x = 0 := by
+    kernelPfaffian (correctedPairKernel C G s) x = 0 := by
   -- Enlarged by zero rows to the number of points, `G` has a vanishing determinant.
   let ν := Fin (Fintype.card κ - Fintype.card ι)
   let e : κ ≃ ι ⊕ ν := Fintype.equivOfCardEq (by simp [ν]; omega)
-  obtain ⟨c, hc⟩ := exists_kernelPfaffian_finiteRankPairKernel_eq
+  obtain ⟨c, hc⟩ := exists_kernelPfaffian_correctedPairKernel_eq
     (C := fromBlocks C 0 0 (0 : Matrix ν ν R)) (by simp [fromBlocks_transpose, hC, fromBlocks_neg])
     (by rintro (_ | _) <;> simp [hC₀]) hs hs₀ (fun x ↦ fromRows (G x) 0) e
   have h0 : det (of fun a b ↦ fromRows (G (x b)) (0 : Matrix ν (Fin 2) R) (e a) 0) = 0 :=
     det_eq_zero_of_row_eq_zero (e.symm (.inr ⟨0, by omega⟩)) fun b ↦ by simp
-  rw [← finiteRankPairKernel_fromBlocks_zero (ν := ν), hc, h0, mul_zero, zero_mul]
+  rw [← correctedPairKernel_fromBlocks_zero (ν := ν), hc, h0, mul_zero, zero_mul]
 
-end FiniteRank
+end CorrectedPairKernel
 
 end TauCeti

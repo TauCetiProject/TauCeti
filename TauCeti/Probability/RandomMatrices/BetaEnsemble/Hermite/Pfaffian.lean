@@ -133,7 +133,7 @@ theorem isPfaffianProjectionKernel_goeKernel (m : ℕ) :
   · -- There are no functions, so the kernel does not depend on the scale.
     have h : goeKernel 0 = skewHermiteKernel 1 0 := by
       ext x y σ τ
-      simp [goeKernel_def, skewHermiteKernel_def, finiteRankPairKernel_def, Matrix.mul_apply]
+      simp [goeKernel_def, skewHermiteKernel_def, correctedPairKernel_def, Matrix.mul_apply]
     rw [h]
     exact isPfaffianProjectionKernel_skewHermiteKernel one_pos 0
   · exact isPfaffianProjectionKernel_skewHermiteKernel (sqrt_pos.2 (by positivity)) m

@@ -69,18 +69,6 @@ theorem lintegral_sum_embedding_comp_orderedEigenvalues_goeMeasure
   refine h.lintegral_eq.trans ?_
   rw [(isConsistentDensity_hermiteBetaEnsemble_one m).lintegral_sum_embedding_comp hf, volume_pi]
 
-/-- The number of GOE eigenvalues in a measurable window has the law of the number of particles of
-the Hermite ensemble at `β = 1` in it. -/
-private theorem identDistrib_particleCount_orderedEigenvalues_goeMeasure {n : ℕ} {B : Set ℝ}
-    (hB : MeasurableSet B) :
-    IdentDistrib (fun H ↦ particleCount (orderedEigenvalues H) B) (fun x ↦ particleCount x B)
-      (goeMeasure n) (hermiteBetaEnsemble 1 n) where
-  aemeasurable_fst :=
-    ((measurable_particleCount hB).comp continuous_orderedEigenvalues.measurable).aemeasurable
-  aemeasurable_snd := (measurable_particleCount hB).aemeasurable
-  map_eq := map_comp_orderedEigenvalues_goeMeasure (measurable_particleCount hB)
-    fun σ x ↦ particleCount_comp_equiv σ x B
-
 /-- **The density of the GOE eigenvalues.** For the GOE of size `2m`, the expected number of
 eigenvalues in a measurable window `B` is the integral over `B` of the diagonal `K(x, x)₀₁` of the
 GOE kernel `K`. -/
