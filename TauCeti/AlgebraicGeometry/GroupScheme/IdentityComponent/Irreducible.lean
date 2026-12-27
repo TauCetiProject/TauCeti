@@ -155,10 +155,8 @@ private theorem exists_fst_mem_snd_mem_mul_eq {U : Set G.X.left} (hU : IsOpen U)
     rw [ha, Over.comp_left]
     exact Scheme.Hom.surjective _
   have hb : Function.Surjective b.left := by
-    have : IsIso (ι[G.X]).left := by
-      rw [← Over.forget_map]
-      infer_instance
-    have hb : b = fst G.X T ≫ ι[G.X] := Hom.inv_def _
+    -- With `asIso`, instance search sees that the underlying morphism of `ι` is an isomorphism.
+    have hb : b = fst G.X T ≫ (asIso ι[G.X]).hom := Hom.inv_def _
     rw [hb, Over.comp_left]
     exact Scheme.Hom.surjective _
   obtain ⟨w, hwa, hwb⟩ := nonempty_preirreducible_inter (hU.preimage a.left.continuous)
