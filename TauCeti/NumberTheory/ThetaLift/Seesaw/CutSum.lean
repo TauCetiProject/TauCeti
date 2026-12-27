@@ -11,7 +11,6 @@ public import TauCeti.GroupTheory.Coset.CoverMultiplicity
 public import TauCeti.LinearAlgebra.Finsupp.BoundedCombination
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.NumberTheory.Padics.Complex.IntegralAway
-import Mathlib.Data.Nat.GCD.BigOperators
 
 /-!
 # Inverse-multiplicity sums over products of cuts
@@ -22,11 +21,14 @@ commutes with linear maps and is unchanged by coordinate translations preserving
 When each multiplicity divides a power of the twist modulus, the coefficients are integral
 away from that modulus (both at individual `p`-adic embeddings and in `TauCeti.integralAway`),
 and their total norm is bounded by the product of the cut sizes, making the cut sum a bounded
-integral linear combination (`TauCeti.ThetaLift.isBoundedCombination_stageCutSum`). Pairing a
-vector in an inner product space with the cut sum identifies the vector
-(`TauCeti.ThetaLift.eq_smul_of_inner_eq_stageCutSum`).
+integral linear combination (`TauCeti.ThetaLift.isBoundedCombination_stageCutSum`). In an inner
+product space, if `⟪x, y⟫_ℂ = c₀ * stageCutSum S A T (fun c ↦ ⟪x, f c⟫_ℂ)` holds for every `x`,
+then `y = c₀ • stageCutSum S A T f` (`TauCeti.ThetaLift.eq_smul_of_inner_eq_stageCutSum`).
 
-The normalization is that of `New.Data.cutSum` in [lsernau/grh-lean][short-proof].
+The normalization is that of `New.Data.cutSum`, and
+`TauCeti.ThetaLift.isBoundedCombination_stageCutSum` is adapted from
+`New.Data.isAdmissibleCombination_cutSum`, in [lsernau/grh-lean][short-proof]
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Seesaw/Cut.lean
 -/
@@ -109,46 +111,9 @@ theorem map_stageCutCoeff (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Finset (X i)
     (σ : ℂ ≃+* ℂ) (x : ∀ i, X i) : σ (stageCutCoeff S A T x) = stageCutCoeff S A T x := by
   simp [stageCutCoeff_def]
 
-/-- If every multiplicity on the cuts divides a power of the twist modulus `q`, the cut
-coefficients are integral at embeddings over primes not dividing `q`. The tuple need not lie
-in the cuts: each nonzero multiplicity can be computed at a point of the cut in the same orbit. -/
-theorem stageCutCoeff_mem_integers (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Finset (X i))
-    {q : ℕ} (hT : ∀ i t, t ∈ T i → ∃ n : ℕ,
-      (S i).coverMultiplicity (A i) (T i : Set (X i)) t ∣ q ^ n)
-    (v : PrimePadicIso) (hv : v.prime.Coprime q) (x : ∀ i, X i) :
-    stageCutCoeff S A T x ∈ v.integers := by
-  let m i := (S i).coverMultiplicity (A i) (T i : Set (X i)) (x i)
-  by_cases hm : ∃ i, m i = 0
-  · obtain ⟨i, hi⟩ := hm
-    have hz : ∏ j, (S j).coverMultiplicity (A j) (T j : Set (X j)) (x j) = 0 :=
-      prod_eq_zero (mem_univ i) hi
-    rw [stageCutCoeff_def, hz]
-    simpa only [Nat.cast_zero, inv_zero] using v.integers.zero_mem
-  have hprod : v.prime.Coprime (∏ i, m i) := by
-    refine Nat.coprime_fintype_prod_right_iff.mpr fun i ↦ ?_
-    have hne : (S i).coverMultiplicity (A i) (T i : Set (X i)) (x i) ≠ 0 := not_exists.mp hm i
-    rw [Subgroup.coverMultiplicity_eq_ncard_image] at hne
-    obtain ⟨_, ⟨g, ⟨hg, hgt⟩, rfl⟩⟩ := Set.nonempty_of_ncard_ne_zero hne
-    obtain ⟨n, hn⟩ := hT i (g⁻¹ • x i) hgt
-    rw [Subgroup.coverMultiplicity_smul ((S i).inv_mem hg)] at hn
-    exact (hv.pow_right n).of_dvd_right hn
-  rw [PrimePadicIso.mem_integers, stageCutCoeff_def, map_inv₀, norm_inv,
-    v.norm_natCast_eq_one hprod, inv_one]
-
-/-- The sum of the conjugate coefficient norms is at most the number of tuples in the
-cuts. Thus if each of `k` cuts has cardinality at most `B`, the size is at most `B ^ k`. -/
-theorem sum_norm_stageCutCoeff_le [DecidableEq ι] (S A : ∀ i, Subgroup (G i))
-    (T : ∀ i, Finset (X i)) (σ : ℂ ≃+* ℂ) :
-    ∑ x ∈ Fintype.piFinset T, ‖σ (stageCutCoeff S A T x)‖ ≤ ∏ i, ((T i).card : ℝ) := by
-  rw [← Nat.cast_prod, ← Fintype.card_piFinset]
-  calc
-    _ ≤ ∑ _ ∈ Fintype.piFinset T, (1 : ℝ) := sum_le_sum fun x _ ↦ by
-      rw [map_stageCutCoeff, stageCutCoeff_def, norm_inv, Complex.norm_natCast]
-      exact Nat.cast_inv_le_one _
-    _ = _ := by simp
-
 /-- If every cover multiplicity on the cuts divides a power of `q`, then every cut coefficient
-lies in `TauCeti.integralAway q`. -/
+lies in `TauCeti.integralAway q`. The tuple need not lie in the cuts: each nonzero multiplicity
+can be computed at a point of the cut in the same orbit. -/
 theorem stageCutCoeff_mem_integralAway (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Finset (X i))
     {q : ℕ} (hT : ∀ i t, t ∈ T i → ∃ n : ℕ,
       (S i).coverMultiplicity (A i) (T i : Set (X i)) t ∣ q ^ n)
@@ -173,6 +138,31 @@ theorem stageCutCoeff_mem_integralAway (S A : ∀ i, Subgroup (G i)) (T : ∀ i,
     exact Finset.prod_dvd_prod_of_dvd _ _ fun i _ ↦ hn i
   simpa only [stageCutCoeff_def, Nat.cast_one, one_div] using div_mem_integralAway hprod
 
+/-- If every multiplicity on the cuts divides a power of the twist modulus `q`, the cut
+coefficients are integral at embeddings over primes not dividing `q`. The tuple need not lie
+in the cuts: each nonzero multiplicity can be computed at a point of the cut in the same orbit. -/
+theorem stageCutCoeff_mem_integers (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Finset (X i))
+    {q : ℕ} (hT : ∀ i t, t ∈ T i → ∃ n : ℕ,
+      (S i).coverMultiplicity (A i) (T i : Set (X i)) t ∣ q ^ n)
+    (v : PrimePadicIso) (hv : v.prime.Coprime q) (x : ∀ i, X i) :
+    stageCutCoeff S A T x ∈ v.integers := by
+  have h := mem_integralAway_iff.mp (stageCutCoeff_mem_integralAway S A T hT x) v.prime hv
+    ((algebraMap (PadicAlgCl v.prime) ℂ_[v.prime]).comp v.iso.toRingHom)
+  rw [PrimePadicIso.mem_integers, ← PadicComplex.norm_extends v.prime]
+  exact h
+
+/-- The sum of the conjugate coefficient norms is at most the number of tuples in the
+cuts. Thus if each of `k` cuts has cardinality at most `B`, the size is at most `B ^ k`. -/
+theorem sum_norm_stageCutCoeff_le [DecidableEq ι] (S A : ∀ i, Subgroup (G i))
+    (T : ∀ i, Finset (X i)) (σ : ℂ ≃+* ℂ) :
+    ∑ x ∈ Fintype.piFinset T, ‖σ (stageCutCoeff S A T x)‖ ≤ ∏ i, ((T i).card : ℝ) := by
+  rw [← Nat.cast_prod, ← Fintype.card_piFinset]
+  calc
+    _ ≤ ∑ _ ∈ Fintype.piFinset T, (1 : ℝ) := sum_le_sum fun x _ ↦ by
+      rw [map_stageCutCoeff, stageCutCoeff_def, norm_inv, Complex.norm_natCast]
+      exact Nat.cast_inv_le_one _
+    _ = _ := by simp
+
 /-- If every cover multiplicity on the cuts divides a power of `q`, then `stageCutSum S A T f` is
 a bounded integral linear combination of the values of `f` on `Fintype.piFinset T`, with
 denominator `1` into `TauCeti.integralAway q` and bound `∏ i, ((T i).card : ℝ)` under any family
@@ -193,8 +183,8 @@ theorem isBoundedCombination_stageCutSum [DecidableEq ι] {V κ : Type*}
   simpa only [Function.comp_apply, Complex.autSeminorm_apply] using
     sum_norm_stageCutCoeff_le S A T (τ k)
 
-/-- If pairing `y` on the left with every `x` in an inner product space equals `c₀` times the cut
-sum of `c ↦ ⟪x, f c⟫_ℂ`, then `y = c₀ • stageCutSum S A T f`. -/
+/-- If `⟪x, y⟫_ℂ = c₀ * stageCutSum S A T (fun c ↦ ⟪x, f c⟫_ℂ)` holds for every `x` in an inner
+product space `H`, then `y = c₀ • stageCutSum S A T f`. -/
 theorem eq_smul_of_inner_eq_stageCutSum [DecidableEq ι] {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     (S A : ∀ i, Subgroup (G i)) (T : ∀ i, Finset (X i))

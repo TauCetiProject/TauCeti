@@ -28,32 +28,23 @@ unfolding:
   a vector `y` with every `x` in an inner product space equals `c₀` times the cut sum of
   `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ`, then `y = c₀ • L (seesawDatum)`.
 * **Bounded combinations of glued vacua** (`TauCeti.WeilData.isBoundedCombination_seesawDatum`,
-  `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`,
   `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`): when the cut multiplicities
   divide powers of `q` and each double lift `eval i c` is a bounded combination of glued vacuum
-  translates, both `PiTensorProduct.tprod ℂ (fun i ↦ eval i c)` and `seesawDatum` are bounded
-  combinations of `W.gluedVacuum` with multiplied denominators and bounds.
+  translates, `seesawDatum` is a bounded combination of `W.gluedVacuum` with multiplied
+  denominators and bounds (combining `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`
+  with `TauCeti.ThetaLift.isBoundedCombination_stageCutSum`).
 
 ## Main definitions
 
-* `TauCeti.WeilData.ChainTranslation.ofPairs`: pack `p` pairs of double-lift translation matrices
-  into a `ChainTranslation E X`, zero from position `2 * p` on.
 * `TauCeti.WeilData.evaluatedTensor`: the pure tensor `⨂_{i : Fin p} eval i c` in
   `W.ChainTensor s p`.
 * `TauCeti.WeilData.seesawDatum`: the cut sum `stageCutSum S A T (evaluatedTensor eval)`.
 
 ## Main results
 
-* `TauCeti.WeilData.ChainTranslation.ofPairs_two_mul`,
-  `TauCeti.WeilData.ChainTranslation.ofPairs_two_mul_add_one`,
-  `TauCeti.WeilData.ChainTranslation.ofPairs_of_ge`,
-  `TauCeti.WeilData.ChainTranslation.isAdmissible_ofPairs_iff`: evaluation and admissibility of
-  `ChainTranslation.ofPairs`.
 * `TauCeti.WeilData.isInvariant_seesawDatum`: joint invariance of `seesawDatum`.
 * `TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`: identifying a vector from its inner
   products against the cut sum of evaluated tensors.
-* `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`: a pure tensor of double-lift data
-  as a bounded combination of glued vacua from factor-wise glued-vacuum combinations.
 * `TauCeti.WeilData.isBoundedCombination_seesawDatum`,
   `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`: `seesawDatum` as a bounded
   combination of glued vacua.
@@ -78,97 +69,6 @@ open NumberField TauCeti.GlobalNumberFields.HeckeCharacter
 open scoped NumberField.AdeleRing TensorProduct
 
 namespace TauCeti.WeilData
-
-section OfPairs
-
-variable {E : Type*} [Field E] [NumberField E] {X : ℕ → Type*}
-
-/-- Pack `p` pairs of finite adelic matrices for `p` double lifts into a `ChainTranslation E X`,
-placing `(z i).1` in position `2 * i`, `(z i).2` in position `2 * i + 1`, and `0` in positions
-`j ≥ 2 * p`. -/
-def ChainTranslation.ofPairs {p : ℕ}
-    (z : ∀ i : Fin p,
-      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])) :
-    ChainTranslation E X := fun j ↦
-  if hj : j < 2 * p then
-    if h2 : j % 2 = 0 then
-      cast (by
-        have h : 2 * (j / 2) = j := by omega
-        rw [h]) (z ⟨j / 2, by omega⟩).1
-    else
-      cast (by
-        have h1 : 2 * (j / 2) + 1 = j := by omega
-        have h2' : 2 * (j / 2) + 2 = j + 1 := by omega
-        rw [h1, h2']) (z ⟨j / 2, by omega⟩).2
-  else
-    0
-
-/-- At an even position `2 * i` (`i : Fin p`), `ChainTranslation.ofPairs z` is `(z i).1`. -/
-@[simp]
-theorem ChainTranslation.ofPairs_two_mul {p : ℕ}
-    (z : ∀ i : Fin p,
-      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
-    (i : Fin p) :
-    ChainTranslation.ofPairs z (2 * (i : ℕ)) = (z i).1 := by
-  rcases i with ⟨i, hi⟩
-  have hlt : 2 * i < 2 * p := by omega
-  have hmod : 2 * i % 2 = 0 := by omega
-  simp only [ofPairs, hlt, ↓reduceDIte, hmod]
-  have hdiv : (⟨2 * i / 2, by omega⟩ : Fin p) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega)
-  exact eq_of_heq ((cast_heq _ _).trans (congr_arg_heq (fun k ↦ (z k).1) hdiv))
-
-/-- At an odd position `2 * i + 1` (`i : Fin p`), `ChainTranslation.ofPairs z` is `(z i).2`. -/
-@[simp]
-theorem ChainTranslation.ofPairs_two_mul_add_one {p : ℕ}
-    (z : ∀ i : Fin p,
-      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
-    (i : Fin p) :
-    ChainTranslation.ofPairs z (2 * (i : ℕ) + 1) = (z i).2 := by
-  rcases i with ⟨i, hi⟩
-  have hlt : 2 * i + 1 < 2 * p := by omega
-  have hmod : (2 * i + 1) % 2 ≠ 0 := by omega
-  simp only [ofPairs, hlt, ↓reduceDIte, hmod]
-  have hdiv : (⟨(2 * i + 1) / 2, by omega⟩ : Fin p) = ⟨i, hi⟩ := Fin.ext (by dsimp; omega)
-  exact eq_of_heq ((cast_heq _ _).trans (congr_arg_heq (fun k ↦ (z k).2) hdiv))
-
-/-- From position `2 * p` on, `ChainTranslation.ofPairs z` vanishes. -/
-@[simp]
-theorem ChainTranslation.ofPairs_of_ge {p : ℕ}
-    (z : ∀ i : Fin p,
-      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]))
-    {j : ℕ} (hj : 2 * p ≤ j) :
-    ChainTranslation.ofPairs z j = 0 := by
-  simp only [ofPairs, not_lt.mpr hj, ↓reduceDIte]
-
-/-- `ChainTranslation.ofPairs z` is admissible for `a` and `S` if and only if both entries of
-each pair `z i` have `a`-multiples integral outside `S`. -/
-theorem ChainTranslation.isAdmissible_ofPairs_iff {p : ℕ}
-    (a : 𝔸ᶠ[E]) (S : Set (HeightOneSpectrum (𝓞 E)))
-    (z : ∀ i : Fin p,
-      (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-      (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])) :
-    ChainTranslation.IsAdmissible a S (ChainTranslation.ofPairs z) ↔
-      ∀ i : Fin p,
-        projectPlaces Sᶜ (a • (z i).1) ∈
-            piIntegralAdeles (𝓞 E) E (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ))) ∧
-          projectPlaces Sᶜ (a • (z i).2) ∈
-            piIntegralAdeles (𝓞 E) E (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1)) := by
-  rw [ChainTranslation.isAdmissible_iff_projectPlaces]
-  refine ⟨fun h i ↦ ⟨?_, ?_⟩, fun h j ↦ ?_⟩
-  · simpa only [ofPairs_two_mul] using h (2 * (i : ℕ))
-  · simpa only [ofPairs_two_mul_add_one] using h (2 * (i : ℕ) + 1)
-  · by_cases hj : j < 2 * p
-    · obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
-      · simpa only [ofPairs_two_mul z ⟨k, by omega⟩] using (h ⟨k, by omega⟩).1
-      · simpa only [ofPairs_two_mul_add_one z ⟨k, by omega⟩] using (h ⟨k, by omega⟩).2
-    · rw [ofPairs_of_ge z (not_lt.mp hj), smul_zero, projectPlaces_zero]
-      exact zero_mem _
-
-end OfPairs
 
 section SeesawDatum
 
@@ -226,7 +126,6 @@ theorem seesawDatum_eq_sum (s : ∀ j, X (j + 1) × X j → ℤˣ) (p : ℕ)
   ThetaLift.stageCutSum_apply S A T (W.evaluatedTensor s p eval)
 
 /-- A linear map commutes with `seesawDatum`. -/
-@[simp]
 theorem map_seesawDatum (s : ∀ j, X (j + 1) × X j → ℤˣ) (p : ℕ)
     {ι : Type*} [Fintype ι] [DecidableEq ι] {G Y : ι → Type*}
     [∀ i, Group (G i)] [∀ i, MulAction (G i) (Y i)]
@@ -255,44 +154,6 @@ theorem eq_smul_map_seesawDatum_of_inner_eq (s : ∀ j, X (j + 1) × X j → ℤ
     y = c₀ • L (W.seesawDatum s p S A T eval) := by
   rw [map_seesawDatum]
   exact ThetaLift.eq_smul_of_inner_eq_stageCutSum S A T (L ∘ W.evaluatedTensor s p eval) h
-
-/-- **Factor-wise glued-vacuum expansion of a pure tensor.** If each double-lift datum `f i` is a
-bounded combination of scaled glued double-lift vacua with scalar `C i`, denominator `d i` and
-bound `B i`, then `PiTensorProduct.tprod ℂ f` is a bounded combination of
-`(∏ i, C i) • W.gluedVacuum P N c_vac s last p x` over
-`ChainTranslation.ofPairs '' Set.univ.pi A_pair`, with denominator `∏ i, d i` and bound
-`∏ i, B i`. -/
-theorem isBoundedCombination_tprod_gluedVacuum
-    (P : Finset (HeightOneSpectrum (𝓞 E))) (N : ℕ) [NeZero N]
-    (c_vac : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i)) (p : ℕ)
-    {κ : Type*} (R : Subring ℂ) (τ : κ → ℂ ≃+* ℂ)
-    (f : ∀ i : Fin p, W.spaceOfData (s (2 * i)) ⊗[ℂ] W.spaceOfData (s (2 * i + 1)))
-    (C d : Fin p → ℂ) (B : Fin p → ℝ)
-    (A_pair : ∀ i : Fin p,
-      Set ((X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-        (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])))
-    (hf : ∀ i : Fin p,
-      IsBoundedCombination R (Complex.autSeminorm ∘ τ)
-        (fun z : (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
-            (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]) ↦
-          C i • W.doubleLiftGluing P N (s (2 * i)) (s (2 * i + 1)) (last i) (last ((i : ℕ) + 1))
-            (W.finHeisenbergOp (s (2 * i)) z.1 (W.integralVacuum c_vac (s (2 * i))) ⊗ₜ[ℂ]
-              W.finHeisenbergOp (s (2 * i + 1)) z.2 (W.integralVacuum c_vac (s (2 * i + 1)))))
-        (A_pair i) (d i) (B i) (f i)) :
-    IsBoundedCombination R (Complex.autSeminorm ∘ τ)
-      (fun x : ChainTranslation E X ↦
-        (∏ i : Fin p, C i) • W.gluedVacuum P N c_vac s last p x)
-      (ChainTranslation.ofPairs '' Set.univ.pi A_pair) (∏ i, d i) (∏ i, B i)
-      (PiTensorProduct.tprod ℂ f) := by
-  have h1 : ∀ k : κ, (Complex.autSeminorm ∘ τ) k 1 ≤ 1 := fun k ↦ by simp
-  have hmul := (PiTensorProduct.tprod ℂ).isBoundedCombination h1 hf
-  refine hmul.of_eq_smul fun z hz ↦ ⟨1, R.one_mem, h1, ChainTranslation.ofPairs z, ⟨z, hz, rfl⟩, ?_⟩
-  rw [one_smul, MultilinearMap.map_smul_univ, gluedVacuum_def]
-  congr 1
-  congr 1
-  ext i
-  simp only [chainTranslate_def, ChainTranslation.ofPairs_two_mul,
-    ChainTranslation.ofPairs_two_mul_add_one]
 
 /-- **Bounded combination for `seesawDatum`.** If every cover multiplicity on the cuts divides a
 power of `q` and each `W.evaluatedTensor s p eval c` (`c ∈ Fintype.piFinset T`) is a bounded

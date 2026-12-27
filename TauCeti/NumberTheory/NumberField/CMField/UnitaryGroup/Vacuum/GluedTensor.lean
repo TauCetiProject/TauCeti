@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.AutSeminorm
+public import TauCeti.LinearAlgebra.Finsupp.BoundedCombination
 public import TauCeti.LinearAlgebra.PiTensorProduct.Pairs
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.DoubleLiftGluing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Translations
@@ -48,6 +50,8 @@ translations, the *plain tensor* and the *glued tensor* are `∑_x Ψ(x) • pla
 * `TauCeti.WeilData.gluedVacuum_eq_sum`: expanding the glued vacuum over tuples of residue classes.
 * `TauCeti.WeilData.gluedVacuum_empty`: with no places to glue at, the glued vacuum is the plain
   vacuum.
+* `TauCeti.WeilData.isBoundedCombination_tprod_gluedVacuum`: a pure tensor of double-lift data
+  as a bounded combination of glued vacua from factor-wise glued-vacuum combinations.
 
 ## Provenance
 
@@ -271,6 +275,42 @@ theorem gluedTensor_eq_chainGluing_plainTensor (c : ℂ) (s : ∀ j, X (j + 1) �
     W.gluedTensor P N c s last p Ψ = W.chainGluing P N s last p (W.plainTensor c s p Ψ) :=
   LinearMap.congr_fun (W.gluedTensor_eq_chainGluing_comp_plainTensor P N c s last p) Ψ
 
+/-- **Factor-wise glued-vacuum expansion of a pure tensor.** If each double-lift datum `f i` is a
+bounded combination of scaled glued double-lift vacua with scalar `C i`, denominator `d i` and
+bound `B i`, then `PiTensorProduct.tprod ℂ f` is a bounded combination of
+`(∏ i, C i) • W.gluedVacuum P N c_vac s last p x` over
+`ChainTranslation.ofPairs '' Set.univ.pi A_pair`, with denominator `∏ i, d i` and bound
+`∏ i, B i`. -/
+theorem isBoundedCombination_tprod_gluedVacuum
+    (c_vac : ℂ) (s : ∀ j, X (j + 1) × X j → ℤˣ) (last : ∀ i, X (2 * i)) (p : ℕ)
+    {κ : Type*} (R : Subring ℂ) (τ : κ → ℂ ≃+* ℂ)
+    (f : ∀ i : Fin p, W.spaceOfData (s (2 * i)) ⊗[ℂ] W.spaceOfData (s (2 * i + 1)))
+    (C d : Fin p → ℂ) (B : Fin p → ℝ)
+    (A_pair : ∀ i : Fin p,
+      Set ((X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+        (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E])))
+    (hf : ∀ i : Fin p,
+      IsBoundedCombination R (Complex.autSeminorm ∘ τ)
+        (fun z : (X (2 * (i : ℕ) + 1) × X (2 * (i : ℕ)) → 𝔸ᶠ[E]) ×
+            (X (2 * (i : ℕ) + 2) × X (2 * (i : ℕ) + 1) → 𝔸ᶠ[E]) ↦
+          C i • W.doubleLiftGluing P N (s (2 * i)) (s (2 * i + 1)) (last i) (last ((i : ℕ) + 1))
+            (W.finHeisenbergOp (s (2 * i)) z.1 (W.integralVacuum c_vac (s (2 * i))) ⊗ₜ[ℂ]
+              W.finHeisenbergOp (s (2 * i + 1)) z.2 (W.integralVacuum c_vac (s (2 * i + 1)))))
+        (A_pair i) (d i) (B i) (f i)) :
+    IsBoundedCombination R (Complex.autSeminorm ∘ τ)
+      (fun x : ChainTranslation E X ↦
+        (∏ i : Fin p, C i) • W.gluedVacuum P N c_vac s last p x)
+      (ChainTranslation.ofPairs '' Set.univ.pi A_pair) (∏ i, d i) (∏ i, B i)
+      (PiTensorProduct.tprod ℂ f) := by
+  have h1 : ∀ k : κ, (Complex.autSeminorm ∘ τ) k 1 ≤ 1 := fun k ↦ by simp
+  have hmul := (PiTensorProduct.tprod ℂ).isBoundedCombination h1 hf
+  refine hmul.of_eq_smul fun z hz ↦ ⟨1, R.one_mem, h1, ChainTranslation.ofPairs z, ⟨z, hz, rfl⟩, ?_⟩
+  rw [one_smul, MultilinearMap.map_smul_univ, gluedVacuum_def]
+  congr 1
+  congr 1
+  ext i
+  simp only [chainTranslate_def, ChainTranslation.ofPairs_two_mul,
+    ChainTranslation.ofPairs_two_mul_add_one]
 
 end WeilData
 
