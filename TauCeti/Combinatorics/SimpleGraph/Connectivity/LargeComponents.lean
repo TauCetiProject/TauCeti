@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.ComponentSize
+public import Mathlib.Basic.Real.Basic
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Tactic.Linarith
 
 /-!
 # The vertices in large components, and when there is only one large component
@@ -14,7 +17,9 @@ Fix a threshold `k` and call a component of a finite graph `G` large when it has
 vertices. Let `Z` be the number of vertices in large components, `#{w | k ≤ G.componentSize w}`.
 Each large component has at most `Z` vertices, and two different ones have at most `Z` vertices
 together. So `Z` is the size of the large component when there is exactly one, and there is exactly
-one as soon as every large component contains more than half of the `Z` vertices.
+one as soon as there is a large component and every large component contains more than half of the
+`Z` vertices. This holds in particular when `Z` is close to a number `x` and no component has a size
+in a suitable interval that starts at the threshold and ends slightly above `x / 2`.
 
 This turns a count of the vertices in large components, which is accessible to moment methods, into
 the size of the largest component of a random graph.
@@ -28,6 +33,9 @@ the size of the largest component of a random graph.
   then it has `Z` vertices.
 * `SimpleGraph.exists_forall_le_componentSize_iff_reachable_iff`: there is exactly one large
   component if and only if there is a large component and each one has more than `Z / 2` vertices.
+* `SimpleGraph.exists_forall_le_componentSize_iff_reachable_and_abs_sub_lt`: if no component has
+  between `κ` and `β` vertices, and `Z` is within `r` of `x`, where `r ≤ x` and `x + r ≤ 2 β`, then
+  there is exactly one large component, it is a largest one, and its size is within `r` of `x`.
 
 ## References
 
@@ -100,5 +108,32 @@ theorem exists_forall_le_componentSize_iff_reachable_iff :
     have := h v hv
     have := h w hw
     omega
+
+/-- **A unique giant component from a gap in the component sizes.** Suppose that no component of
+`G` has between `κ` and `β` vertices, and that the number of vertices in components with at least
+`κ` vertices is within `r` of `x`, where `r ≤ x` and `x + r ≤ 2 β`. Then exactly one component has
+at least `κ` vertices, it is a largest component, and its size is within `r` of `x`. -/
+theorem exists_forall_le_componentSize_iff_reachable_and_abs_sub_lt {V : Type*} [Fintype V]
+    {G : SimpleGraph V} {κ β x r : ℝ} (hrx : r ≤ x) (hxr : x + r ≤ 2 * β)
+    (hgap : ∀ v, (G.componentSize v : ℝ) ∉ Set.Icc κ β)
+    (hcard : |(#{v | κ ≤ (G.componentSize v : ℝ)} : ℝ) - x| < r) :
+    ∃ v, (∀ w, κ ≤ (G.componentSize w : ℝ) ↔ G.Reachable v w) ∧
+      (∀ w, G.componentSize w ≤ G.componentSize v) ∧ |(G.componentSize v : ℝ) - x| < r := by
+  have hlt := abs_lt.1 hcard
+  simp_rw [← Nat.ceil_le (a := κ)] at hcard hlt ⊢
+  obtain ⟨v, hv⟩ : ∃ v, ∀ w, ⌈κ⌉₊ ≤ G.componentSize w ↔ G.Reachable v w := by
+    refine exists_forall_le_componentSize_iff_reachable_iff.2 ⟨?_, fun v hv ↦ ?_⟩
+    · have hpos : 0 < #{v | ⌈κ⌉₊ ≤ G.componentSize v} := by
+        rw [← Nat.cast_pos (α := ℝ)]
+        linarith
+      simpa [Finset.Nonempty] using card_pos.1 hpos
+    · have hβ : β < G.componentSize v := by
+        by_contra! h
+        exact hgap v ⟨Nat.ceil_le.1 hv, h⟩
+      rw [← Nat.cast_lt (α := ℝ)]
+      push_cast
+      linarith
+  refine ⟨v, hv, componentSize_le_of_forall_le_componentSize_iff_reachable hv, ?_⟩
+  rwa [← card_le_componentSize_eq_componentSize hv]
 
 end SimpleGraph
