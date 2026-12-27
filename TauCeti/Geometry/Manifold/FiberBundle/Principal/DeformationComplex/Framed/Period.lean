@@ -51,7 +51,7 @@ For a flat connection over a connected σ-compact Hausdorff base, when the base 
 group are finite-dimensional and without boundary, the space `T_fr` is isomorphic to the space of
 group cocycles
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁`). That
-isomorphism is constructed from primitives on the universal cover. On the class of a loop with
+isomorphism is constructed from primitives on the universal cover. On the class of a `C²` loop with
 holonomy `h` it takes the value `-Ad(h) v`, where `v` is the period of this file
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivCocycles₁_ofCurve`).
 
@@ -94,7 +94,7 @@ variable {B G : Type*}
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
   (x₀ : ManifoldTotalSpace G P) {γ : ℝ → B} {s t u : ℝ}
 
-/-- The periods of closed tensorial one-forms along a path, as a linear map. -/
+/-- The periods of closed tensorial one-forms along a `C²` path, as a linear map. -/
 private def horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (s t : ℝ) :
     LinearMap.ker (adCovariantExtDeriv hβ hA) →ₗ[ℝ] EG :=
   hA.horizontalPeriodₗ hγ s t x₀ ∘ₗ (adTensorialForms G P IB IG 1).subtype ∘ₗ
@@ -107,7 +107,7 @@ private theorem horizontalPeriodKer_apply (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 �
   rw [horizontalPeriodKer, LinearMap.comp_apply, LinearMap.comp_apply,
     IsConnectionForm.horizontalPeriodₗ_apply, Submodule.subtype_apply, Submodule.subtype_apply]
 
-/-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along loops. -/
+/-- The based exact forms `d_A ξ`, `ξ(x₀) = 0`, have zero periods along `C²` loops. -/
 private theorem le_ker_horizontalPeriodKer (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hts : γ t = γ s) :
     ((LinearMap.ker (evalAdTensorialForms IB IG x₀)).map (adCovariantDeriv hβ hA)).comap
@@ -167,7 +167,7 @@ theorem horizontalPeriod_trans (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
   exact hA.horizontalPeriod_trans (isAdTensorialForm_one_iff.1 hb).2 hγ hts u
 
 /-- **The periods of coboundaries are group coboundaries.** For a connection with central
-curvature, in particular for a flat one, the period along a loop of the coboundary `[d_A ξ]` of
+curvature, in particular for a flat one, the period along a `C²` loop of the coboundary `[d_A ξ]` of
 `v = ξ(x₀) ∈ 𝔤` is `Ad(hol⁻¹) v - v`, the holonomy being based at `x₀`. -/
 theorem horizontalPeriod_coboundary [FiniteDimensional ℝ EB] [T2Space B]
     (hF : ∀ x v z, β ((gaugeCurvature β A).val x v) z = 0) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)

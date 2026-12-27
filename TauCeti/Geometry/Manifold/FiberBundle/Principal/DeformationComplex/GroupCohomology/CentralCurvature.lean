@@ -28,7 +28,7 @@ bundle: the framed deformation space `T_fr` of `A` at `x₀`
 (`TauCeti.PrincipalBundle.adFramedDeformationSpace`) is isomorphic to the space of cocycles
 `Z¹(π₁(B, b₀); σ)`
 (`TauCeti.PrincipalBundle.IsConnectionForm.adFramedDeformationSpaceEquivAdHolonomyCocycles₁`).
-On the class of a loop with holonomy `h`, the cocycle of `[b]` takes the value `-Ad(h) v`, where `v`
+On the class of a `C²` loop with holonomy `h`, the cocycle of `[b]` has value `-Ad(h) v`, where `v`
 is the integral of `b` along the horizontal lift of the loop through `x₀`. Every class of
 `π₁(B, b₀)` contains such a loop, so this determines the isomorphism. The coboundary of `v ∈ 𝔤` in
 `T_fr` corresponds to the group coboundary `γ ↦ σ(γ) v - v`.
@@ -48,8 +48,8 @@ The horizontal lift of the universal cover to `Q` through `f(x₀)` takes its va
 because along each smooth path it is the image of a horizontal lift to `P`. Hence the holonomies of
 `A'` lie in `φ(G)`, and the period cocycle of `N_* (r ∘ f^* η)` is `N ∘ r` applied to that of `η`.
 It follows that `b ↦ r ∘ (period cocycle of N_* b)` is a surjection of the closed forms onto
-`Z¹(π₁(B, b₀); σ)` whose kernel consists of the forms `d_A ξ` with `ξ(x₀) = 0`. Its values on loops
-do not depend on the companion: the period of `N_* b` for `A'` along a loop is `N` of the period of
+`Z¹(π₁(B, b₀); σ)` whose kernel consists of the forms `d_A ξ` with `ξ(x₀) = 0`. Its values on `C²`
+loops are independent of the companion. The period of `N_* b` for `A'` is `N` of the period of
 `b` for `A`, and the holonomy of `A'` is `φ` of that of `A`.
 
 ## Main definitions
@@ -275,7 +275,7 @@ private theorem period_apply (h : IsFlatCompanion β β' A A' f φ N r)
       _ hx₀ (h.extendKer b) γ) :=
   rfl
 
-/-- The values of the period map on the classes of loops, in terms of `A` only. -/
+/-- The values of the period map on the classes of `C²` loops, in terms of `A` only. -/
 private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
     (b : LinearMap.ker (adCovariantExtDeriv h.lie h.isConnectionForm)) {c : ℝ → B}
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) {s t : ℝ} (hs : c s = b₀) (ht : c t = b₀) :
@@ -445,7 +445,7 @@ private theorem exists_adFramedDeformationSpace_equiv_cocycles₁ :
 /-- **The framed deformation space of a connection with central curvature is a space of group
 cocycles.** Over a connected σ-compact Hausdorff base, the framed deformation space of `A` at `x₀`
 is isomorphic to the space of one-cocycles of `π₁(B, b₀)` with values in the adjoint holonomy
-representation `σ`. On the class of a loop with holonomy `h` based at `x₀`, the cocycle of the class
+representation `σ`. On the class of a `C²` loop with holonomy `h` at `x₀`, the cocycle of the class
 of a form `b` takes the value `-Ad(h) v`, where `v` is the horizontal period of `b` along the loop
 (`adFramedDeformationSpaceEquivAdHolonomyCocycles₁_mk_ofCurve` in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`). Since every class of `π₁(B, b₀)` contains a `C²` loop,

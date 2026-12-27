@@ -41,7 +41,7 @@ derivative, and it identifies the forms on `B` with values in `ad P` with the `�
   (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPrimitive`). It satisfies
   `f (γ • e) = Ad(ρ γ) f(e) + c(γ)` with `c(γ) = f (γ • e₀)`, so `c` is a cocycle, the **period
   cocycle** of `b` (`TauCeti.PrincipalBundle.IsConnectionForm.periodCocycle`).
-* **Loops.** On the class `γ` of a loop `α` with holonomy `h` based at `x₀`, the period cocycle of
+* **Loops.** On the class `γ` of a `C¹` loop `α` with holonomy `h` at `x₀`, the period cocycle of
   `b` takes the value `-Ad(h) ∫_L b`, where `L` is the horizontal lift of `α` through `x₀`
   (`TauCeti.PrincipalBundle.IsConnectionForm.periodCocycle_ofCurve`). Indeed `L = s ∘ C` for the
   lift `C` of `α` to `X` through `e₀`, which ends at `γ⁻¹ • e₀`, so

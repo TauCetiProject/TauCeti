@@ -20,8 +20,9 @@ import TauCeti.Topology.FiberBundle.Trivialization
 Let `A` be a connection form on a smooth principal `G`-bundle `π : P → B`
 (`TauCeti.PrincipalBundle.IsConnectionForm`), with horizontal distribution `ker A`
 (`TauCeti.PrincipalBundle.horizontalDistribution`) and curvature `F_A = dA + ½ [A ∧ A]`
-(`TauCeti.gaugeCurvature`). The connection is **flat** when `F_A = 0`. This file proves the
-characterization of flat connections by local parallel trivializations: a connection is flat
+(`TauCeti.gaugeCurvature`). The connection is **flat** when `F_A = 0`. For finite-dimensional
+boundaryless base and group models, this file characterizes flat connections by local
+parallel trivializations. A connection is flat
 exactly when through every point of the total space passes a horizontal local section `s`, and
 exactly when every point lies over the base set `U` of a local trivialization of `P` whose inverse
 maps every slice `U × {g}` to a horizontal local section.
@@ -72,14 +73,17 @@ the curvature vanishes, so `F_A = 0` at `s b`
 through a point, gives the same statement for local parallel trivializations
 (`gaugeCurvature_eq_zero_iff_forall_exists_trivialization`, in the same namespace).
 
-**Parallel transport.** Over a horizontal local section, parallel transport is read off from the
-section, so every loop in `U` has trivial holonomy
+**Parallel transport.** Let `s` be a horizontal section over an open set `U`. If the chosen
+horizontal lift of a loop in `U` projects to the loop, the loop is differentiable and the lift
+follows the right translate of `s` through its starting point. Otherwise the lift defaults to the
+constant curve, as it does for a nondifferentiable loop. In both cases the lift returns to its
+starting point, so every loop in `U` has trivial holonomy
 (`TauCeti.PrincipalBundle.IsHorizontalSectionOn.holonomy_eq_one`). Hence the
 holonomy is locally trivial near `π p` as soon as the curvature vanishes near `p`
 (`exists_isOpen_forall_holonomy_eq_one_of_eventually_gaugeCurvature_eq_zero`, in the namespace
 `TauCeti.PrincipalBundle.IsConnectionForm`).
-Invariance of holonomy under homotopies of differentiable loops is proved in
-`TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat`
+For a flat connection, invariance of holonomy under based homotopies of differentiable loops
+is proved in `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat`
 (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
 
 ## Main results
