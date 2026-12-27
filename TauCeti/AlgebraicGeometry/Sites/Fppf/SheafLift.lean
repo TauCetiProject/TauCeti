@@ -45,6 +45,9 @@ is fppf-locally surjective
 
 * `AlgebraicGeometry.Scheme.fppfSheafLift`: the lift of abelian fpqc sheaves on `Over S` in
   `AddCommGrpCat.{u}` to abelian fppf sheaves in `AddCommGrpCat.{u + 1}`.
+* `AlgebraicGeometry.Scheme.fppfSheafLiftObjEquiv`: the sections of the lift are the lifted
+  sections; `fppfSheafLift_obj_map_apply` and `fppfSheafLift_map_hom_app_apply` compute restriction
+  maps and lifted morphisms on them.
 * `AlgebraicGeometry.Scheme.fullyFaithfulFppfSheafLift`: the lift is fully faithful.
 * `AlgebraicGeometry.Scheme.shortExact_map_fppfSheafLift`: it carries a kernel sequence with
   fppf-locally surjective second map to a short exact sequence.
@@ -73,11 +76,37 @@ noncomputable abbrev fppfSheafLift :
       (fpqcTopology.over S) ⋙
     sheafCompose (fppfTopology.over S) AddCommGrpCat.uliftFunctor.{u + 1}
 
+/-- The sections of the fppf lift of `F` are the lifted sections of `F`. -/
+noncomputable def fppfSheafLiftObjEquiv (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u})
+    (T : Over S) :
+    ULift.{u + 1} (F.obj.obj (op T)) ≃+ ((fppfSheafLift S).obj F).obj.obj (op T) :=
+  AddEquiv.refl _
+
+variable {S} in
+/-- Sections of the fppf lift of `F` are restricted by restricting the underlying sections. -/
+@[simp↓]
+lemma fppfSheafLift_obj_map_apply (F : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u})
+    {T T' : Over S} (f : T ⟶ T') (a : ULift.{u + 1} (F.obj.obj (op T'))) :
+    ((fppfSheafLift S).obj F).obj.map f.op (fppfSheafLiftObjEquiv S F T' a) =
+      fppfSheafLiftObjEquiv S F T (ULift.up (F.obj.map f.op a.down)) := by
+  -- The section equivalences are definitionally the identity on lifted sections.
+  rfl
+
+variable {S} in
+/-- The fppf lift of a morphism `φ` acts on sections as `φ` does on the underlying sections. -/
+@[simp↓]
+lemma fppfSheafLift_map_hom_app_apply {F G : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u}}
+    (φ : F ⟶ G) (T : Over S) (a : ULift.{u + 1} (F.obj.obj (op T))) :
+    ((fppfSheafLift S).map φ).hom.app (op T) (fppfSheafLiftObjEquiv S F T a) =
+      fppfSheafLiftObjEquiv S G T (ULift.up (φ.hom.app (op T) a.down)) := by
+  -- The section equivalences are definitionally the identity on lifted sections.
+  rfl
+
 /-- The sections of the fppf lift of the multiplicative group are the lifted units. -/
 noncomputable def fppfSheafLiftGmObjEquiv (T : Over S) :
     ULift.{u + 1} (Additive Γ(T.left, ⊤)ˣ) ≃+
       ((fppfSheafLift S).obj (Gm S)).obj.obj (op T) :=
-  AddEquiv.refl _
+  fppfSheafLiftObjEquiv S (Gm S) T
 
 /-- Restriction of an arbitrary section is computed by passing to its lifted unit. -/
 @[simp↓]

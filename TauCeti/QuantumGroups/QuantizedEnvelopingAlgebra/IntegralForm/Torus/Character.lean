@@ -77,11 +77,10 @@ private theorem groupAlgebraCharacter_toralBinomial_pow (s : Y →+ ℤ) {d : �
     rw [Units.coe_map, MonoidHom.coe_ofClass, val_groupAlgebraUnit, groupAlgebraCharacter_single,
       algebraMap_eq_laurentEval_laurentParameter, laurentEval_T, map_nsmul, nsmul_eq_mul, zpow_mul,
       zpow_natCast]
-  have hv := laurentEval_zpow_toralBinomialPolynomial (laurentParameterUnit K ^ d) (s y) c (m := m)
-  rw [Units.val_pow_eq_pow_val, val_laurentParameterUnit] at hv
-  rw [algebraMap_laurentEval_genericUnit_pow, ← hv (quantumFactorial_ne_zero
-      ((isGenericQuantumParameter_laurentParameter K).pow hd) m), ← h, ← comp_laurentEval,
-    AlgHom.comp_apply]
+  rw [algebraMap_laurentEval_genericUnit_pow, ← algebraMap_laurentEval_T,
+    ← laurentEval_zpow_toralBinomialPolynomial_laurentParameter_pow d (s y) c
+      (quantumFactorial_ne_zero ((isGenericQuantumParameter_laurentParameter K).pow hd) m), ← h,
+    ← comp_laurentEval, AlgHom.comp_apply]
 
 private theorem groupAlgebraCharacter_toralBinomial (s : Y →+ ℤ) (y : Y) (c : ℤ) (m : ℕ) :
     groupAlgebraCharacter s (groupAlgebraEval K y

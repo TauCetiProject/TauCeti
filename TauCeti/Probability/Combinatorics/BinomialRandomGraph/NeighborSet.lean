@@ -61,6 +61,8 @@ two counts is `D_I` plus the indicator that `I` is not isolated.
 * `SimpleGraph.variance_isolatedCount` and `SimpleGraph.variance_isolatedCount_pos`: the factored
   form of this variance on at least two vertices, stated for `SimpleGraph.isolatedCount`, and its
   positivity for `0 < p < 1`;
+* `SimpleGraph.card_sq_mul_le_variance_isolatedCount`: the lower bound
+  `n² p (1 - p) ^ (2 n - 3)` on this variance;
 * `SimpleGraph.integral_sum_indicator_neighborSet_eq_singleton` and
   `SimpleGraph.integral_sq_sum_indicator_neighborSet_eq_singleton`: the first two moments of the
   number of neighbours of degree one of a vertex;
@@ -356,6 +358,23 @@ theorem variance_isolatedCount_pos [Nontrivial V] (hp₀ : 0 < (p : ℝ)) (hp₁
   have := sub_pos.2 hn
   have := sub_pos.2 hr
   positivity
+
+/-- A lower bound on the variance of the number of isolated vertices of `G(V, p)` on `n ≥ 2`
+vertices: `n² p (1 - p) ^ (2 n - 3) ≤ Var X`. -/
+theorem card_sq_mul_le_variance_isolatedCount [Nontrivial V] :
+    (Fintype.card V : ℝ) ^ 2 * p * (1 - p : ℝ) ^ (2 * Fintype.card V - 3) ≤
+      Var[fun G ↦ (G.isolatedCount : ℝ); G(V, p)] := by
+  rw [variance_isolatedCount]
+  have hr₀ : 0 ≤ 1 - (p : ℝ) := one_sub_nonneg p
+  have hr : 0 ≤ 1 - (1 - p : ℝ) ^ (Fintype.card V - 2) :=
+    sub_nonneg.2 (pow_le_one₀ hr₀ (sub_le_self 1 (unitInterval.nonneg p)))
+  have hexp : 2 * Fintype.card V - 3 = Fintype.card V - 1 + (Fintype.card V - 2) := by
+    have := Fintype.one_lt_card (α := V)
+    omega
+  rw [hexp, pow_add]
+  have h : 0 ≤ (Fintype.card V : ℝ) * (1 - p : ℝ) ^ (Fintype.card V - 1) *
+      (1 - (1 - p : ℝ) ^ (Fintype.card V - 2)) := by positivity
+  linear_combination h
 
 /-! ### Vertices of degree one -/
 
