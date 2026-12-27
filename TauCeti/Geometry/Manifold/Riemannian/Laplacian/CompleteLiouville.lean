@@ -88,7 +88,7 @@ private theorem mul_setIntegral_sq_le_of_laplaceBeltrami_eq_mul {lam : ℝ} (hla
         setIntegral_le_integral hfa (.of_forall fun x ↦ by positivity)
     _ = ∫ x, -⟪mgradient I f x, mgradient I a x⟫_ℝ ∂riemannianVolume I M := by
         rw [integral_neg, ← hgreen]
-        exact integral_congr_ae (.of_forall fun x ↦ by simp [f, h]; ring)
+        exact integral_congr_ae (.of_forall fun x ↦ by simp only [f, h, Pi.mul_apply]; ring)
     _ ≤ ∫ x, ε ^ 2 * a x ^ 2 ∂riemannianVolume I M := by
         refine integral_mono ?_ (haL.integrable_sq.const_mul _) fun x ↦ ?_
         · exact (continuous_inner_mgradient (hf.of_le (by norm_num))

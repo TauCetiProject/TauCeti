@@ -40,6 +40,19 @@ namespace Distribution
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {Ω : Opens E} {ι : Type*} [Fintype ι]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The transpose of `L φ = -∑ i, ∂_{b i} (∑ j, a i j ∂_{b j} φ) + V φ`, applied to a distribution
+`T`: the terms of orders two, one and zero in `T`. -/
+private theorem apply_divergenceFormCLM (b : ι → E) {a : ι → ι → E → ℝ}
+    (ha : ∀ i j, ContDiff ℝ ∞ (a i j)) (V : E → ℝ) (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℝ)) :
+    T (TestFunction.divergenceFormCLM Ω b a V φ) =
+      -(∑ i, ∑ j, smulLeftCLM Ω ℂ ⊤ (a i j) (∂_{b j} (∂_{b i} T)) φ +
+        ∑ i, ∑ j, smulLeftCLM Ω ℂ ⊤ (fun x ↦ fderiv ℝ (a i j) x (b j)) (∂_{b i} T) φ) +
+      smulLeftCLM Ω ℂ ⊤ V T φ := by
+  simp only [TestFunction.divergenceFormCLM_apply, lineDerivOp_sum, map_add, map_neg, map_sum,
+    apply_lineDerivOp_smulLeftCLM_lineDerivOp (ha _ _), Finset.sum_add_distrib,
+    smulLeftCLM_apply_apply (F := ℂ) (g := V)]
+
 /-- **Elliptic divergence-form operators are hypoelliptic.** Let `a i j` and `V` be smooth, with
 `∑ i, ∑ j, a i j x ⟪b i, ξ⟫ ⟪b j, ξ⟫ ≠ 0` for `x ∈ Ω` and `ξ ≠ 0`. If a distribution `T` on `Ω`
 satisfies `T (L φ) = ∫ φ f` for all test functions `φ`, where
@@ -69,24 +82,36 @@ theorem exists_contDiffOn_eq_ofFun_of_divergenceForm (b : ι → E)
     · exact hV
   refine exists_contDiffOn_eq_ofFun_of_sum_smul_smulLeftCLM_iteratedLineDerivOp_eq_ofFun
     Finset.univ c hA m (M := 2) (by rintro (p | p | -) - <;> simp [k]) (fun x hx ξ hξ ↦ ?_) hf ?_
-  · have hsym : principalSymbol Finset.univ (fun l y ↦ c l * A l y) m 2 x ξ =
-        ((-∑ i, ∑ j, a i j x * (⟪b i, ξ⟫_ℝ * ⟪b j, ξ⟫_ℝ) : ℝ) : ℂ) := by
-      have h (p : ι × ι) : (a p.1 p.2 x : ℂ) * ∏ l, (⟪m (.inl p) l, ξ⟫_ℝ : ℂ) =
-          a p.1 p.2 x * (⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ) := by
-        have hprod : ∏ l : Fin 2, (⟪(![b p.2, b p.1] : Fin 2 → E) l, ξ⟫_ℝ : ℂ) =
-            ⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ := by
-          simp [Fin.prod_univ_two, mul_comm]
-        -- By definition, `k (.inl p)` is `2` and `m (.inl p)` is `![b p.2, b p.1]`.
-        exact congrArg _ hprod
-      simpa [principalSymbol_def, constCoeffPrincipalSymbol_def, Finset.sum_filter,
-        Fintype.sum_prod_type, k, c, A] using Fintype.sum_congr _ _ h
-    rw [hsym]
+  · -- Only the terms indexed by the first summand `ι × ι` have order two.
+    have hsum : ∑ l with k l = 2, c l * A l x * ∏ i, (⟪m l i, ξ⟫_ℝ : ℂ) =
+        ∑ p : ι × ι, -(a p.1 p.2 x * (⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ) : ℂ) := by
+      rw [Finset.sum_filter, Fintype.sum_sum_type,
+        Fintype.sum_eq_zero _ fun l : (ι × ι) ⊕ Unit ↦
+          ite_eq_right (by rcases l with p | _ <;> simp [k]), add_zero]
+      refine Fintype.sum_congr _ _ fun p ↦ ?_
+      have hprod : ∏ l : Fin 2, (⟪(![b p.2, b p.1] : Fin 2 → E) l, ξ⟫_ℝ : ℂ) =
+          ⟪b p.1, ξ⟫_ℝ * ⟪b p.2, ξ⟫_ℝ := by simp [Fin.prod_univ_two, mul_comm]
+      rw [← neg_one_mul, ← mul_assoc, ← hprod]
+      -- By definition, `k (.inl p)` is `2` and `m (.inl p)` is `![b p.2, b p.1]`.
+      exact ite_eq_left rfl
+    rw [principalSymbol_def, constCoeffPrincipalSymbol_def, hsum, Finset.sum_neg_distrib,
+      Fintype.sum_prod_type]
     exact_mod_cast neg_ne_zero.2 (hell x hx ξ hξ)
-  · ext φ
-    rw [← hT φ, TestFunction.divergenceFormCLM_apply]
-    simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, lineDerivOp_sum, map_add, map_neg,
-      map_sum, apply_lineDerivOp_smulLeftCLM_lineDerivOp (ha _ _), Finset.sum_add_distrib]
-    simp [k, c, A, m, iteratedLineDerivOp_succ_left, smulLeftCLM_apply_apply]
+  · have h₂ (p : ι × ι) : c (.inl p) • smulLeftCLM Ω ℂ ⊤ (A (.inl p)) (∂^{m (.inl p)} T) =
+        -smulLeftCLM Ω ℂ ⊤ (a p.1 p.2) (∂_{b p.2} (∂_{b p.1} T)) := by
+      ext ψ
+      simp [c, A, k, m, iteratedLineDerivOp_succ_left]
+    have h₁ (p : ι × ι) :
+        c (.inr (.inl p)) • smulLeftCLM Ω ℂ ⊤ (A (.inr (.inl p))) (∂^{m (.inr (.inl p))} T) =
+          -smulLeftCLM Ω ℂ ⊤ (fun x ↦ fderiv ℝ (a p.1 p.2) x (b p.2)) (∂_{b p.1} T) := by
+      ext ψ
+      simp [c, A, k, m]
+    have h₀ (l : Unit) : c (.inr (.inr l)) • smulLeftCLM Ω ℂ ⊤ (A (.inr (.inr l)))
+        (∂^{m (.inr (.inr l))} T) = smulLeftCLM Ω ℂ ⊤ V T := by simp [c, A, k, m]
+    ext φ
+    rw [← hT φ, apply_divergenceFormCLM b ha]
+    simp only [Fintype.sum_sum_type, Fintype.sum_prod_type, Fintype.sum_unique, h₂, h₁, h₀,
+      add_apply, sum_apply, neg_apply, Finset.sum_neg_distrib]
     abel
 
 /-- **Weak solutions of elliptic divergence-form equations are smooth.** Let `a i j` and `V` be
