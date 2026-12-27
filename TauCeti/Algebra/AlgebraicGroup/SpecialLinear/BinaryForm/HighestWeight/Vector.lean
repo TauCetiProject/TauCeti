@@ -8,11 +8,11 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.RankOne.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.HighestWeight
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Induced.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple.Basic
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.WeightSpace
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Coroot
 import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.RootSubgroup.DynamicUnipotent
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.IntegralCharacter
 import TauCeti.Algebra.Coalgebra.Comodule.SymmetricAlgebra.HomogeneousComponent
 import TauCeti.Algebra.MvPolynomial.CoordinateAxis
 import TauCeti.Algebra.MvPolynomial.Fin.Two
@@ -124,25 +124,25 @@ theorem antipode_matrixCoefficient_lcoeff_comp_subtype {d : ℕ} (f : binaryForm
         f) =
       letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
       columnOrbitHom R 2 0 (f : MvPolynomial (Fin 2) R) := by
-  let F : Comodule.Hom R (coordinateHopfAlgebra R 2) (binaryForms R d)
-      (coordinateHopfAlgebra R 2) :=
-    letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-    ((columnOrbitHom R 2 0).comp (binaryForms R d).subtype).antipodeOfLeftRegular
-  have hF (v : binaryForms R d) : F v = HopfAlgebra.antipode R
-      (letI := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-       columnOrbitHom R 2 0 (v : MvPolynomial (Fin 2) R)) := by
-    rw [Comodule.Hom.antipodeOfLeftRegular_apply]
-    let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-    rw [Comodule.Hom.comp_apply, Subcomodule.subtype_apply]
-  have hε : (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp
-      (SMulMemClass.subtype (binaryForms R d)) =
-        (Coalgebra.counit (R := R) (A := coordinateHopfAlgebra R 2)).comp F.toLinearMap := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Comodule.Hom.coe_toLinearMap, hF,
-      HopfAlgebra.counit_antipode, counit_columnOrbitHom]
-    refine (MvPolynomial.eval_single_one_eq_coeff fun n hn ↦ ?_).symm
-    simpa using (mem_binaryForms.mp v.property).add_eq_of_mem_support hn
-  rw [hε, Comodule.matrixCoefficient_counit_comp, hF, HopfAlgebra.antipode_antipode]
+  let _ := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
+    (UpperTriangular.diagonalGroupLike R 2 0 ^ d)⁻¹
+  let π := (UpperTriangular.coordinateMap R 2).hom.toCoalgHom
+  let _ := Comodule.Corestrict (M := binaryForms R d) π
+  let _ := Comodule.Corestrict (M := Comodule.induced π R) π
+  have hδ : (Comodule.inducedEquiv π (binaryFormsInducedHom R d)).toLinearMap =
+      (MvPolynomial.lcoeff R (Finsupp.single 0 d)).comp (SMulMemClass.subtype (binaryForms R d)) :=
+    LinearMap.ext fun v ↦ by
+      rw [Comodule.inducedEquiv_apply, Comodule.Hom.coe_toLinearMap, Comodule.Hom.comp_apply,
+        Comodule.corestrictHom_apply]
+      exact inducedEval_binaryFormsInducedHom_eq_coeff v
+  -- `f` is recovered from its evaluation by Frobenius reciprocity.
+  have h := congrArg (fun F ↦ (F f : R ⊗[R] coordinateHopfAlgebra R 2))
+    ((Comodule.inducedEquiv π).symm_apply_apply (binaryFormsInducedHom R d))
+  dsimp only at h
+  rw [Comodule.inducedEquiv_symm_apply, Comodule.coe_inducedLift_apply, hδ,
+    coe_binaryFormsInducedHom_apply] at h
+  rw [Comodule.matrixCoefficient_def, ← LinearMap.rTensor_def, h, TensorProduct.lid_tmul, one_smul,
+    HopfAlgebra.antipode_antipode]
 
 /-- **The functional `δ_{xᵈ}` generates the dual binary forms** over every commutative ring: every
 functional on the binary forms of degree `d` is a component of the coaction of `δ_{xᵈ}`. Over a
@@ -197,19 +197,29 @@ private theorem rootSubgroupCoordinateMap_matrixCoefficient_eq [Module.Finite R 
   simpa [BialgHomClass.map_antipode] using h'
 
 /-- **Morphisms to the binary forms** are determined by the coefficients of `xᵈ` of their values.
-This holds over every commutative ring and for every representation `V`: the value of `f v` at the
-first column of `g` is the coefficient of `xᵈ` in `f (g⁻¹ v)`. -/
+This holds over every commutative ring and for every representation `V`. It is the uniqueness in
+Frobenius reciprocity `Comodule.inducedEquiv`: `R_d` is induced from the upper-triangular subgroup
+by `binaryFormsInducedHom`, and evaluation at the identity reads off the coefficient of `xᵈ`. -/
 theorem binaryForms_hom_ext {R : Type u} [CommRing R] {V : Type*} [AddCommMonoid V] [Module R V]
     [Comodule R (coordinateHopfAlgebra R 2) V] {d : ℕ}
     {f g : Comodule.Hom R (coordinateHopfAlgebra R 2) V (binaryForms R d)}
     (h : ∀ v, (f v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d) =
       (g v : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 d)) : f = g := by
-  refine Comodule.Hom.ext fun v ↦ Subtype.ext (columnOrbitHom_two_zero_injective ?_)
-  rw [← antipode_matrixCoefficient_lcoeff_comp_subtype,
-    ← antipode_matrixCoefficient_lcoeff_comp_subtype,
-    Comodule.matrixCoefficient_map, Comodule.matrixCoefficient_map]
-  congr 2
-  exact LinearMap.ext h
+  let _ := Comodule.groupLike (R := R) (C := UpperTriangular.coordinateHopfAlgebra R 2) (M := R)
+    (UpperTriangular.diagonalGroupLike R 2 0 ^ d)⁻¹
+  let _ := Comodule.Corestrict (M := V) (UpperTriangular.coordinateMap R 2).hom.toCoalgHom
+  let _ := Comodule.Corestrict
+    (M := Comodule.induced (UpperTriangular.coordinateMap R 2).hom.toCoalgHom R)
+    (UpperTriangular.coordinateMap R 2).hom.toCoalgHom
+  have key : (binaryFormsInducedHom R d).comp f = (binaryFormsInducedHom R d).comp g := by
+    apply (Comodule.inducedEquiv (UpperTriangular.coordinateMap R 2).hom.toCoalgHom).injective
+    refine Comodule.Hom.ext fun v ↦ ?_
+    rw [Comodule.inducedEquiv_apply, Comodule.inducedEquiv_apply, Comodule.Hom.comp_apply,
+      Comodule.Hom.comp_apply, Comodule.corestrictHom_apply, Comodule.corestrictHom_apply,
+      Comodule.Hom.comp_apply, Comodule.Hom.comp_apply,
+      inducedEval_binaryFormsInducedHom_eq_coeff, inducedEval_binaryFormsInducedHom_eq_coeff, h]
+  refine Comodule.Hom.ext fun v ↦ (binaryFormsInducedHom_bijective d).injective ?_
+  simpa only [Comodule.Hom.comp_apply] using congrArg (· v) key
 
 /-- **Morphisms to the binary forms.** Let `V` be a representation of `SL₂` over a commutative ring,
 finitely generated and projective as a module, such that no weight of its dual is larger than `d`.

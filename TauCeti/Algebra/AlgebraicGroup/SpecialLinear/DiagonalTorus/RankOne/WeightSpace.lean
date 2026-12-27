@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.Dual
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.DiagonalTorus.Basic
-import TauCeti.Algebra.AlgebraicGroup.SplitTorus.IntegralCharacter
 
 /-!
 # The weight spaces of the representations of `SL₂`
