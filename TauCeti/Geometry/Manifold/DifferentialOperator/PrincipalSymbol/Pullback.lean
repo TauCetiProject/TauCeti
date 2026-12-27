@@ -148,8 +148,8 @@ theorem sectionPrincipalSymbol_comp_mfderiv_of_intertwining {y : N} (hy : J.IsIn
 
 /-- **The principal symbol of a pullback along a local diffeomorphism.** If `g` is a `C^n` local
 diffeomorphism, with `n ≠ 0`, at an interior point `y` and `P' (s ∘ g) = (P s) ∘ g` for every smooth
-section `s`, then `σ(P')_y(ξ) = σ(P)_{g y}(ξ ∘ (dg_y)⁻¹)` for every covector `ξ` at `y`; the point `g y` is
-interior as well. -/
+section `s`, then `σ(P')_y(ξ) = σ(P)_{g y}(ξ ∘ (dg_y)⁻¹)` for every covector `ξ` at `y`; the point
+`g y` is interior as well. -/
 theorem sectionPrincipalSymbol_eq_comp_symm_of_intertwining {y : N}
     {n : ℕ∞ω} (hg : IsLocalDiffeomorphAt J I n g y) (hn : n ≠ 0) (hy : J.IsInteriorPoint y)
     (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
