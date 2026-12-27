@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Hom
 public import TauCeti.Combinatorics.PlanarMatching.InsertArc
 import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.Coefficients
-import TauCeti.QuantumGroups.QuantumInteger.ClebschGordan
+import TauCeti.QuantumGroups.QuantumInteger.Exchange
 
 /-!
 # The coefficient of a generator in the Jones–Wenzl projection
@@ -122,16 +122,6 @@ private theorem insertArc_eq_matching_e (m : ℕ) (i : Fin (m + 1)) :
   rw [TLDiagram.matching_e_eq_insertArc, insertArc_cast, PlanarMatching.cast_cast]
   simp only [Fin.cast_mk]
 
-/-- A bottom point of a generator is joined to the next point only at the cap, and at the last
-strand when the generator does not touch it. -/
-private theorem matching_e_val_ne (m : ℕ) (i : Fin (m + 1)) (y : PlanarMatching (m + 2 + (m + 2)))
-    (hy : y = (TLDiagCat.e (m + 2) i).diagram.matching) (j : Fin (m + 2)) (hj : (j : ℕ) ≠ i)
-    (hj' : (j : ℕ) ≠ m + 1 ∨ (i : ℕ) = m) :
-    ¬(y.val.val ⟨j, j.isLt.trans_le (Nat.le_add_right _ _)⟩ : ℕ) = j + 1 := by
-  rw [hy, TLDiagram.matching_e_eq_insertArc, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
-  simp only [coe_insertArc_val_apply_mk, nested_val, Fin.revPerm_apply, Fin.val_rev]
-  split_ifs <;> omega
-
 /-- The coefficient of the last generator. -/
 private theorem coeff_jonesWenzlHom_matching_e_last (m : ℕ)
     (hm : ∀ k ∈ Finset.Icc 1 (m + 2), IsUnit (qInt R δ k)) :
@@ -145,8 +135,12 @@ private theorem coeff_jonesWenzlHom_matching_e_last (m : ℕ)
     simp only [Fin.val_castSucc, Fin.val_last, Nat.add_sub_cancel_left, Nat.sub_self, pow_one,
       pow_zero, qInt_one]
     linear_combination (-qInt R δ (m + 1) * Ring.inverse (qInt R δ (m + 2))) * h'
-  · exact fun j _ hj => ite_eq_right
-      (matching_e_val_ne m (Fin.last m) _ rfl j (fun h => hj (Fin.ext h)) (.inr rfl))
+  · intro j _ hj
+    refine ite_eq_right fun h => ?_
+    have h' := (TLDiagram.matching_e_val_apply_eq_add_one_iff m (Fin.last m) (by omega)).1 h
+    have hj' : (j : ℕ) ≠ m := fun h => hj (Fin.ext h)
+    rw [Fin.val_last] at h'
+    omega
   · simp
 
 /-- **The coefficient of a generator in the Jones–Wenzl projection**: when `[1], …, [n+2]` are
@@ -176,9 +170,11 @@ theorem coeff_jonesWenzlHom_matching_e
       refine (congrArg (· + _) ((Finset.sum_eq_single i.castSucc ?_ ?_).trans
         (ite_coeff_contract _ (insertArc_eq_matching_e (n + 1) i.castSucc)))).trans ?_
       · intro j _ hj
-        refine ite_eq_right (matching_e_val_ne (n + 1) i.castSucc _ rfl j.castSucc
-          (fun h => hj (Fin.ext h)) (.inl ?_))
-        rw [Fin.val_castSucc]
+        refine ite_eq_right fun h => ?_
+        have hc := (TLDiagram.matching_e_val_apply_eq_add_one_iff (n + 1) i.castSucc
+          (by omega)).1 h
+        have hj' : (j : ℕ) ≠ i := fun h => hj (Fin.ext h)
+        rw [Fin.val_castSucc, Fin.val_castSucc] at hc
         omega
       · exact fun hu => absurd (Finset.mem_univ _) hu
       rw [ih h', coeff_jonesWenzlHom_nested_insertArc_top h']

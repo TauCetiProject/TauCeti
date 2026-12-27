@@ -42,6 +42,8 @@ followed by the diagram with an arc inserted at `i + 1`, is the diagram with the
   strand.
 * `TauCeti.TLDiagram.matching_e_eq_insertArc`: the matching of a generator is the nested matching
   with two arcs inserted.
+* `TauCeti.TLDiagram.matching_e_val_apply_eq_add_one_iff`: the points that a generator joins to the
+  next point.
 
 ## References
 
@@ -317,6 +319,19 @@ theorem matching_e_eq_insertArc (n : ℕ) (i : Fin (n + 1)) :
         nested_succ n]
       simp only [insertArc_cast, PlanarMatching.cast_cast, Fin.cast_mk,
         show 2 * (n + 1) - (i : ℕ) = 2 * n - i + 2 by omega]
+
+/-- **Neighbouring partners in the matching of a generator**, with points as natural numbers: the
+generator `e i` on `n + 2` strands joins the point `p` to `p + 1` exactly when `p` is the first
+point of its cap or of its cup, or when `p` is the last bottom point and `e i` does not touch the
+last strand. -/
+theorem matching_e_val_apply_eq_add_one_iff (n : ℕ) (i : Fin (n + 1)) {p : ℕ}
+    (hp : p < n + 2 + (n + 2)) :
+    ((TLDiagCat.e (n + 2) i).diagram.matching.val.val ⟨p, hp⟩ : ℕ) = p + 1 ↔
+      p = i ∨ p = 2 * n + 2 - i ∨ (p = n + 1 ∧ (i : ℕ) ≠ n) := by
+  have hi := i.isLt
+  rw [matching_e_eq_insertArc, coe_cast_val_apply_mk, coe_insertArc_val_apply_mk]
+  simp only [coe_insertArc_val_apply_mk, nested_val, Fin.revPerm_apply, Fin.val_rev]
+  split_ifs <;> omega
 
 end TLDiagram
 
