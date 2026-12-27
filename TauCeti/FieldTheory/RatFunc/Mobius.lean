@@ -428,6 +428,12 @@ theorem mobiusAut_inv : mobiusAut A⁻¹ = (mobiusAut A).symm := by
   rw [AlgEquiv.eq_symm_apply, mobiusAut_mobiusAut, inv_mul_cancel, mobiusAut_one,
     AlgEquiv.one_apply]
 
+/-- The inverse of the automorphism of `A` sends `X` to the linear fractional transformation of
+`A⁻¹`. -/
+@[simp]
+theorem mobiusAut_symm_X : (mobiusAut A).symm X = mobius A⁻¹ := by
+  rw [← mobiusAut_inv, mobiusAut_X]
+
 section Algebra
 
 variable {L : Type*} [CommRing L] [Algebra K L] [Algebra (RatFunc K) L]

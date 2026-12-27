@@ -600,10 +600,11 @@ private theorem exists_pow_mul_apply_eq (σ : W₁.FunctionField ≃ₐ[k] W₂.
     algebraMap k (RatFunc k) ((A : Matrix (Fin 2) (Fin 2) k) 1 1)
   have hhom : (s * DR ^ (g + 1)) ^ 2 * algebraMap k[X] (RatFunc k) W₂.weierstrassForm =
       algebraMap k[X] (RatFunc k) (W₁.weierstrassForm.homogSubst (2 * g + 2) A) := by
-    have hq := algebraMap_mobiusAut_algebraMap (L := RatFunc k) A W₁.weierstrassForm
-    have hcl := pow_mul_aeval_algebraMap_mobius (L := RatFunc k) A W₁.natDegree_weierstrassForm_le
-    simp only [Algebra.algebraMap_self, RingHom.id_apply] at hq hcl
-    rw [← hcl, ← hq, hsq]
+    have hDR : DR ≠ 0 := algebraMap_mul_add_ne_zero (L := RatFunc k) A
+    have hdiv := mobiusAut_algebraMap_eq_div A W₁.natDegree_weierstrassForm_le
+    simp only [← RatFunc.algebraMap_eq_C] at hdiv
+    rw [hsq, eq_div_iff (pow_ne_zero _ hDR)] at hdiv
+    rw [← hdiv]
     ring
   -- Both `G₂` and `G₁ ∘_{2g+2} A` are squarefree, so `s D ^ (g + 1)` is a nonzero constant.
   have hsf : Squarefree (W₁.weierstrassForm.homogSubst (2 * g + 2) A) := by
