@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.List.OfFn
 
 /-!
 # Partial products of tuples
@@ -42,6 +43,8 @@ index.
   tuple are constantly `1` (`0`).
 * `Fin.partialProd_snoc`, `Fin.partialSum_snoc`: appending an entry to a tuple appends one partial
   product (sum).
+* `Fin.partialProd_append_castLE`, `Fin.partialSum_append_castLE`: the first partial products (sums)
+  of a concatenation of two tuples are those of the first tuple.
 * `Fin.partialProd_eq_prod_range`, `Fin.partialSum_eq_sum_range`: the partial products (sums) of
   the first terms of a sequence are products (sums) over `Finset.range`.
 * `Fin.partialProd_const`, `Fin.partialSum_const`: the partial products (sums) of a constant tuple
@@ -103,6 +106,15 @@ theorem partialProd_const {M : Type*} [Monoid M] {n : ℕ} (x : M) (i : Fin (n +
 theorem partialProd_fin_zero {M : Type*} [Monoid M] (f : Fin 0 → M) : partialProd f = 1 := by
   ext i
   simp [fin_one_eq_zero i]
+
+/-- The first partial products of a concatenation of two tuples are those of the first tuple. -/
+@[to_additive (attr := simp) /-- The first partial sums of a concatenation of two tuples are those
+of the first tuple. -/]
+theorem partialProd_append_castLE {M : Type*} [Monoid M] {m n : ℕ} (f : Fin m → M) (g : Fin n → M)
+    (h : m + 1 ≤ m + n + 1) (i : Fin (m + 1)) :
+    partialProd (append f g) (castLE h i) = partialProd f i := by
+  rw [partialProd, partialProd, val_castLE, List.ofFn_fin_append,
+    List.take_append_of_le_length (by simpa using Nat.lt_succ_iff.mp i.isLt)]
 
 /-- The partial products of a tuple with one more entry appended are those of the tuple, followed
 by the product of the last of them with the new entry. -/

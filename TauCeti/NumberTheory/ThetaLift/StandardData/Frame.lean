@@ -100,6 +100,12 @@ theorem invExtend_of_notMem {x : A} (hx : x ∉ O) : O.invExtend χ x = 0 := by
   rintro ⟨y, rfl⟩
   exact hx y.property
 
+/-- `invExtend` vanishes at `0` when `O` is not the zero ring. The priority is high so that `simp`
+uses this lemma before `invExtend_of_mem`, which would leave `(χ ⟨0, _⟩)⁻¹`. -/
+@[simp high]
+theorem invExtend_zero [Nontrivial O] : O.invExtend χ 0 = 0 := by
+  rw [← ZeroMemClass.coe_zero O, invExtend_coe, MulChar.map_zero, _root_.inv_zero]
+
 /-- `invExtend` is nonzero exactly at the units of `O`. -/
 theorem invExtend_ne_zero_iff {x : A} : O.invExtend χ x ≠ 0 ↔ ∃ u : O, ↑u = x ∧ IsUnit u := by
   refine ⟨fun h ↦ ?_, ?_⟩

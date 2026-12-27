@@ -39,7 +39,9 @@ separated pieces of its range, even though it need not be continuous:
   the image measure `map u (μ.restrict Ω)`, is preconnected
   (`TauCeti.HasWeakFDerivOn.isPreconnected_support_map`), so `u` takes values almost everywhere
   in a single connected component of `K`
-  (`TauCeti.HasWeakFDerivOn.exists_ae_mem_connectedComponentIn`).
+  (`TauCeti.HasWeakFDerivOn.exists_ae_mem_connectedComponentIn`);
+* if `Ω = E ≠ 0`, the weak derivative of `u` vanishes and `u` lies in `L^q` for some `q ≠ ∞`, then
+  `u` vanishes almost everywhere (`TauCeti.HasWeakFDerivOn.ae_eq_zero_of_memLp`).
 
 For instance, a weakly differentiable map into a compact group of matrices takes values
 almost everywhere in one connected component of the group. Nothing is assumed of the integrability
@@ -158,6 +160,16 @@ theorem HasWeakFDerivOn.exists_ae_eq_const {v : E → F} (hv : HasWeakFDerivOn �
     (hΩ : IsPreconnected (Ω : Set E)) : ∃ c : F, ∀ᵐ x ∂μ.restrict Ω, v x = c :=
   hΩ.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _)
     (forall_mem_exists_nhds_ae_eq_const_of_hasWeakFDerivOn_zero hv)
+
+/-- **An `L^q` function on the whole space with vanishing weak derivative is zero** when `E ≠ 0`
+and `q ≠ ∞`: it is almost everywhere constant, and the only constant in `L^q` of the infinite
+measure `μ` is zero. -/
+theorem HasWeakFDerivOn.ae_eq_zero_of_memLp [Nontrivial E] {v : E → F} {q : ℝ≥0∞}
+    (hv : HasWeakFDerivOn μ ⊤ v 0) (hq : q ≠ ∞) (hvq : MemLp v q μ) : v =ᵐ[μ] 0 := by
+  obtain ⟨c, hc⟩ := hv.exists_ae_eq_const isPreconnected_univ
+  rw [Opens.coe_top, Measure.restrict_univ] at hc
+  obtain rfl : c = 0 := ((memLp_const_iff hq).1 (hvq.ae_eq hc)).resolve_right (by simp)
+  exact hc
 
 /-- **A map whose weak partial derivatives vanish is locally constant.** If the weak derivatives
 of `v` along every vector of a basis `b` of `E` vanish on an open set `Ω`, for instance its first

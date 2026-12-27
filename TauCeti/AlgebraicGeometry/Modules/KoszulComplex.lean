@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Augmentation
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Sections
+public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.RingTheory.KoszulComplex.Regular
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.KoszulComplex.Exact
 import TauCeti.AlgebraicGeometry.Modules.Epi
@@ -29,6 +30,8 @@ coordinates of `s` form a weakly regular sequence.
 
 ## Main declarations
 
+* `AlgebraicGeometry.Scheme.Modules.koszulComplex`: the Koszul complex `⋯ ⟶ ⋀² M ⟶ M ⟶ 𝒪_X` of
+  `φ : M ⟶ 𝒪_X` as a complex in the category `X.Modules`, for every `M`.
 * `AlgebraicGeometry.Scheme.Modules.sectionsFunctional_apply_eq_app`: the functional
   `Γ(M, U) → Γ(X, U)` is the action of `φ` on sections, for every `M` and `U`.
 * `AlgebraicGeometry.Scheme.Modules.koszulDifferential_app_exteriorPowerMk`: the Koszul differential
@@ -66,13 +69,22 @@ coordinates of `s` form a weakly regular sequence.
 
 public section
 
-open CategoryTheory Opposite
+open CategoryTheory MonoidalCategory Opposite
 
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
 
-variable {X : Scheme.{u}} {M : X.Modules} (φ : M ⟶ Scheme.Modules.unit X)
+variable {X : Scheme.{u}} {M : X.Modules}
+
+/-- The Koszul complex `⋯ ⟶ ⋀² M ⟶ M ⟶ 𝒪_X` of a morphism `φ : M ⟶ 𝒪_X`, as a complex in
+`X.Modules`. It is `SheafOfModules.koszulComplex φ`, whose terms are modules over `X.sheaf`: that
+category is `X.Modules`, with unit object the structure sheaf, only after unfolding `Scheme.sheaf`.
+Every lemma about `SheafOfModules.koszulComplex` applies to this reducible abbreviation. -/
+noncomputable abbrev koszulComplex (φ : M ⟶ 𝟙_ X.Modules) : ChainComplex X.Modules ℕ :=
+  SheafOfModules.koszulComplex (R := X.sheaf) φ
+
+variable (φ : M ⟶ Scheme.Modules.unit X)
 
 /-- The functional `sectionsFunctional φ (op U)` is the action of `φ` on sections over `U`. -/
 -- Not `@[simp]`: the right side is a section of the module `𝒪_X`, which `simp` does not identify
