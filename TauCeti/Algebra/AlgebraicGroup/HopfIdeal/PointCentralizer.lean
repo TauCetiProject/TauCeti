@@ -37,6 +37,8 @@ commute with `σ`, and its Lie algebra `H⁰(Γ, Ad σ)`.
   any algebra.
 * `TauCeti.HopfIdeal.quotientPointsSubgroup_pointCentralizer`: its `R`-points are the centralizer
   of `S`.
+* `TauCeti.HopfIdeal.quotientPointsSubgroup_sup_pointCentralizer`: the `R`-points of the centralizer
+  of `S` in a closed subgroup `N` are the elements of `N(R)` that centralize `S`.
 * `TauCeti.HopfIdeal.mem_lieSubalgebra_pointCentralizer_iff`: its Lie algebra is the space of the
   vectors fixed by the adjoint action of `S`.
 
@@ -89,6 +91,16 @@ theorem quotientPointsSubgroup_pointCentralizer (S : Set (WithConv (H →ₐ[R] 
   rw [mem_quotientPointsSubgroup_pointCentralizer_iff, Subgroup.mem_centralizer_iff]
   refine forall₂_congr fun s _ ↦ ?_
   rw [Algebra.ofId_self, AlgHom.mapValue_id, MonoidHom.id_apply, commute_iff_eq]
+
+/-- Let `N` be the closed subgroup defined by `I`. The base-valued points of the centralizer of `S`
+in `N` are the elements of `N(R)` that centralize `S`. -/
+theorem quotientPointsSubgroup_sup_pointCentralizer {H : _root_.CommHopfAlgCat.{v} R}
+    (I : HopfIdeal R H) (S : Set (WithConv (H →ₐ[R] R))) :
+    CommHopfAlgCat.quotientPointsSubgroup H (I ⊔ pointCentralizer S) (CommAlgCat.of R R) =
+      CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R R) ⊓ Subgroup.centralizer S := by
+  rw [CommHopfAlgCat.quotientPointsSubgroup_sup]
+  -- The lemma is about `CommHopfAlgCat.of R H`, which is `H` by eta for structures.
+  exact congrArg (_ ⊓ ·) (quotientPointsSubgroup_pointCentralizer S)
 
 /-- **The Lie algebra of the centralizer.** It consists of the tangent vectors that the adjoint
 action of each element of `S` fixes. -/
