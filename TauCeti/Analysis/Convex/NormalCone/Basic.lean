@@ -24,12 +24,12 @@ evaluation pairing `(v, f) ↦ f v` between `V` and its dual, `(topDualPairing �
 
 For a real energy `E : V → ℝ`, a point `u ∈ C` minimizes `E` on `C` exactly when
 `0 ∈ ∂(E + ι_C)(u)` (`TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`).
-The **sum rule** `∂(E + ι_C)(u) = ∂E(u) + N_C(u)`, a case of the Moreau–Rockafellar theorem,
-holds when `C` is convex and `E` is convex and continuous at some point of `C`
-(`TauCeti.subdifferential_add_constraintIndicator_eq`); the inclusion `⊇` holds with no
-hypothesis (`TauCeti.subdifferential_add_normalCone_subset`). So a convex energy continuous at a
-point of a convex constraint has `0 ∈ ∂E(u) + N_C(u)` at every constrained minimizer `u`, and more
-generally `η ∈ ∂E(u) + N_C(u)` at every constrained minimizer of `E - η`.
+The **sum rule** `∂(E + ι_C)(u) = ∂E(u) + N_C(u)`, a case of the Moreau–Rockafellar theorem, holds
+at every `u ∈ C` when `C` is convex and `E` is convex and continuous at some point of `C`
+(`TauCeti.subdifferential_add_constraintIndicator_eq`); the inclusion `⊇` at `u ∈ C` needs no
+hypothesis on `E` or `C` (`TauCeti.subdifferential_add_normalCone_subset`). So a convex energy
+continuous at a point of a convex constraint has `0 ∈ ∂E(u) + N_C(u)` at every constrained minimizer
+`u`, and more generally `η ∈ ∂E(u) + N_C(u)` at every constrained minimizer of `E - η`.
 
 The proof of `⊆` separates. For `f ∈ ∂(E + ι_C)(u)`, the tilted energy
 `g v = E v - E u - f (v - u)` is nonnegative on `C` and vanishes at `u`, so the interior of the
@@ -57,9 +57,9 @@ gives a functional `(v, t) ↦ ℓ v + λ t` separating the two sets. Testing at
 * `TauCeti.isMinOn_iff_zero_mem_subdifferential_add_constraintIndicator`: constrained minima.
 * `TauCeti.subdifferential_add_normalCone_subset` and
   `TauCeti.subdifferential_add_constraintIndicator_eq`: the sum rule.
-* `TauCeti.isMinOn_sub_iff_mem_subdifferential_add_normalCone`: with a linear term, `u` minimizes
-  `E - η` on `C` exactly when `η ∈ ∂E(u) + N_C(u)`, under the hypotheses of the sum rule (the
-  converse direction holds unconditionally:
+* `TauCeti.isMinOn_sub_iff_mem_subdifferential_add_normalCone`: with a linear term, a point `u ∈ C`
+  minimizes `E - η` on `C` exactly when `η ∈ ∂E(u) + N_C(u)`, under the hypotheses of the sum rule
+  (the converse direction holds with no hypothesis on `E` or `C`:
   `TauCeti.isMinOn_sub_of_mem_subdifferential_add_normalCone`);
   `TauCeti.zero_mem_subdifferential_add_normalCone_of_isMinOn` is the case `η = 0`.
 * `TauCeti.constraintIndicator_add_constraintIndicator`: `ι_C + ι_D = ι_{C ∩ D}`.
@@ -351,8 +351,9 @@ theorem subdifferential_add_normalCone_subset {E : V → ℝ} {C : Set V} {u : V
   simp only [LinearMap.flip_apply, topDualPairing_apply, add_apply] at h₁ ⊢
   linarith
 
-/-- **Minima with a linear term, unconditional direction**: if `η ∈ ∂E(u) + N_C(u)`, then `u`
-minimizes `E - η` on `C`. No hypothesis on `E`, `C` or `u` is needed. -/
+/-- **Minima with a linear term, unconditional direction**: if `η ∈ ∂E(u) + N_C(u)`, then `E - η` is
+on `C` at least its value at `u`. So `u` minimizes `E - η` on `C` if `u ∈ C`. No hypothesis on `E`
+or `C` is needed. -/
 theorem isMinOn_sub_of_mem_subdifferential_add_normalCone {E : V → ℝ} {C : Set V} {u : V}
     {η : StrongDual ℝ V}
     (hη : η ∈ subdifferential (topDualPairing ℝ V).flip (fun v ↦ (E v : EReal)) u +

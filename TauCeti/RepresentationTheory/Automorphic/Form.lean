@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Cen
 public import TauCeti.RepresentationTheory.Automorphic.DerivedAction
 public import TauCeti.Analysis.Asymptotics.ModerateGrowth
 public import TauCeti.RepresentationTheory.GFinite
+import Mathlib.GroupTheory.Subgroup.Centralizer
 
 /-!
 # Automorphic forms on a product of groups
@@ -20,12 +21,18 @@ under `Γ`, finite under `K` and the enveloping centre, and of moderate growth.
 For a locally compact nonarchimedean finite factor the level can be taken
 compact and open by `mem_iff_exists_isCompact_openSubgroup`.
 
-The subspace `automorphicForms` contains the constant one. The joint right action of
-`K` and the finite factor preserves these forms under a polynomial height bound
-for the given translation (`IsAutomorphicForm.rightTranslate_mk`).
+The subspace `automorphicForms` contains the constant one. Right translation
+by an element of the normalizer of `K` and an element of the finite factor
+preserves it when the translated height grows at most polynomially in the
+original nonnegative height. This includes central translations at infinity.
 
 Moderate growth is imposed on the function itself. The growth estimates for
 its derivatives are a separate analytic assertion.
+
+## References
+
+* A. Borel and H. Jacquet, *Automorphic forms and automorphic representations*
+  (1979), §§4.2 and 4.6.
 -/
 
 public section
@@ -56,7 +63,10 @@ theorem hasModerateGrowth_rightTranslate [Monoid G] [ContMDiffMul I ∞ G]
     (h : ∀ x, 0 ≤ height x)
     (y : G × D) (hy : HasModerateGrowth height (fun x ↦ height (x * y))) :
     HasModerateGrowth height (R y f).val := by
-  rw [show (R y f).val = fun x ↦ f.val (x * y) from funext (rightTranslate_apply y f)]
+  have e : (R y f).val = fun x ↦ f.val (x * y) := by
+    funext x
+    rw [rightTranslate_apply, Prod.mul_def]
+  rw [e]
   exact hf.comp (φ := fun x ↦ x * y) hy h
 
 variable [CompleteSpace E] [Group G] [LieGroup I ∞ G]
@@ -91,6 +101,7 @@ structure IsAutomorphicForm (f : V) : Prop where
 
 namespace IsAutomorphicForm
 
+@[simp]
 theorem zero : IsAutomorphicForm Γ K height (0 : V) :=
   ⟨(leftInvariant I Γ).zero_mem, Representation.IsGFinite.zero, .zero, HasModerateGrowth.zero⟩
 
@@ -114,14 +125,13 @@ theorem height_change {h' : G × D → ℝ} (h₀ : ∀ p, 0 ≤ height p) (h₀
     fun hf ↦ { hf with growth := e.mpr hf.growth }⟩
 
 /-- The constant function one is automorphic. The Lie algebra acts trivially on it. -/
+@[simp]
 theorem one : IsAutomorphicForm Γ K height (1 : V) := by
   refine ⟨mem_leftInvariant_iff.mpr (fun _ _ _ ↦ rfl), ?_, ?_,
     HasModerateGrowth.const (1 : ℂ)⟩
   · apply Representation.IsGFinite.of_forall_apply_mem (W := ℂ ∙ (1 : V))
     intro k
-    have h (y : G × D) : R y (1 : V) = 1 := by
-      exact Subtype.ext (funext fun p ↦ by rw [rightTranslate_apply]; rfl)
-    rw [MonoidHom.comp_apply, h]
+    rw [MonoidHom.comp_apply, rightTranslate_one]
     exact Submodule.mem_span_singleton_self _
   · apply UniversalEnvelopingAlgebra.IsCenterFinite.of_mem_centerEigenspace
       (χ := UniversalEnvelopingAlgebra.liftCharacter ℂ L 0)
@@ -134,21 +144,34 @@ theorem one : IsAutomorphicForm Γ K height (1 : V) := by
     intro t
     simp
 
-/-- The joint right action of the compact subgroup and the finite factor
-preserves automorphic forms when the translated height has moderate growth. -/
-theorem rightTranslate_mk (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ height x)
-    (k : K) (t : D) (hy : HasModerateGrowth height (fun x ↦ height (x * (k.val, t)))) :
-    IsAutomorphicForm Γ K height (R (k.val, t) f) := by
+/-- The normalizer of `K` and the finite factor preserve automorphic forms
+if the height is nonnegative and its right translate has moderate growth
+in that height. This applies in particular to central elements at infinity. -/
+theorem rightTranslate_mk_of_mem_normalizer (hf : IsAutomorphicForm Γ K height f)
+    (h : ∀ x, 0 ≤ height x) (a : G) (ha : a ∈ Subgroup.normalizer K) (t : D)
+    (hy : HasModerateGrowth height (fun x ↦ height (x * (a, t)))) :
+    IsAutomorphicForm Γ K height (R (a, t) f) := by
   refine ⟨rightTranslate_mem_leftInvariant hf.left _, ?_,
     isCenterFinite_rightTranslate hf.centerFinite _,
     hasModerateGrowth_rightTranslate hf.growth h _ hy⟩
   let π : Representation ℂ K V := (R).comp ((MonoidHom.inl G D).comp K.subtype)
-  -- First translate by k, then take the image of the resulting K-orbit under (1,t).
-  have := (Representation.isGFinite_iff π _).mp (hf.compactFinite.apply k)
-  refine Representation.IsGFinite.of_apply_eq (R (1, t)) (u := fun u ↦ π u (π k f)) ?_
+  let e := K.normalizerMonoidHom (⟨a, ha⟩ : Subgroup.normalizer K)⁻¹
+  have := (Representation.isGFinite_iff (π.comp e.toMonoidHom) f).mp
+    (hf.compactFinite.comp e.toMonoidHom)
+  refine Representation.IsGFinite.of_apply_eq (R (a, t))
+    (u := fun u ↦ (π.comp e.toMonoidHom) u f) ?_
   intro u
-  change R (u.val, 1) (R (k.val, t) f) = R (1, t) (R (u.val, 1) (R (k.val, 1) f))
-  simp only [← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+  simp only [π, MonoidHom.comp_apply, MonoidHom.inl_apply, Subgroup.subtype_apply,
+    ← mul_apply_eq_comp, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
+  simp [e, ← mul_assoc]
+
+/-- The joint right action of `K` and the finite factor preserves automorphic
+forms if the original height is nonnegative and the translated height has
+moderate growth in it. -/
+theorem rightTranslate_mk (hf : IsAutomorphicForm Γ K height f) (h : ∀ x, 0 ≤ height x)
+    (k : K) (t : D) (hy : HasModerateGrowth height (fun x ↦ height (x * (k.val, t)))) :
+    IsAutomorphicForm Γ K height (R (k.val, t) f) :=
+  hf.rightTranslate_mk_of_mem_normalizer h k.val (Subgroup.le_normalizer k.property) t hy
 
 end IsAutomorphicForm
 

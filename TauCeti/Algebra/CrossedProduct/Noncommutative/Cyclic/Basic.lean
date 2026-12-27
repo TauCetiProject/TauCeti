@@ -34,7 +34,7 @@ fields, for example `L ⊗ K`.
 
 * P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology* (2006), §2.5 and §4.7,
   for cyclic algebras over a field and their factor system with carry. The counterpart in this
-  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic.lean`.
+  library is `TauCeti.TwoCocycle.cyclic` in `TauCeti/Algebra/CrossedProduct/Cyclic/Basic.lean`.
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985), for crossed systems over
   noncommutative coefficients.
 -/
