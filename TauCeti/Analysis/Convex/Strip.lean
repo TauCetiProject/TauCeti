@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Separation
+public import Mathlib.Analysis.InnerProductSpace.Orthogonal
+public import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Convex.Recession.Basic
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Enclosing strips of symmetric convex sets
@@ -15,6 +19,9 @@ A nonempty proper symmetric convex set in a finite-dimensional real inner produc
 is contained in a centered strip whose half-width is its distance from zero to the complement.
 For a closed set this is exactly the radius of its largest centered ball. No boundedness or
 nonempty-interior assumption is needed: a lower-dimensional set has a strip of width zero.
+
+If the set is closed and contains an entire affine hyperplane parallel to the sides
+of its enclosing strip, it fills the strip. Closed neighborhoods of strips are again strips.
 
 This reduction allows Gaussian estimates for strips to control the centered inradius of
 symmetric convex sets.
@@ -58,3 +65,53 @@ theorem Convex.exists_norm_eq_one_forall_abs_inner_le_infDist_compl
   have := hle (-z) (hneg z hz)
   rw [inner_neg_left] at this
   linarith
+
+open scoped InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ν : E} {w : ℝ}
+
+/-- If a closed convex set inside a strip contains the normal segment joining its sides
+and one entire hyperplane parallel to the sides, it is the whole strip. -/
+theorem Convex.eq_setOf_abs_inner_le_of_add_orthogonal_subset {C : Set E}
+    (hC : Convex ℝ C) (hc : IsClosed C) (hν : ‖ν‖ = 1)
+    (hsub : C ⊆ {x | |⟪x, ν⟫| ≤ w}) (hseg : ∀ t : ℝ, |t| ≤ w → t • ν ∈ C)
+    {p : E} (hfull : ∀ y ∈ (ℝ ∙ ν)ᗮ, p + y ∈ C) :
+    C = {x | |⟪x, ν⟫| ≤ w} := by
+  refine hsub.antisymm fun x hx ↦ ?_
+  have hp : p ∈ C := by simpa using hfull 0 (Submodule.zero_mem _)
+  have hy : x - ⟪x, ν⟫ • ν ∈ (ℝ ∙ ν)ᗮ := by
+    rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
+    simp [inner_sub_left, real_inner_smul_left, hν]
+  have hrec : x - ⟪x, ν⟫ • ν ∈ recessionCone ℝ C :=
+    (hC.mem_recessionCone_iff_of_mem hc hp).2 fun t _ ↦ hfull _ (Submodule.smul_mem _ t hy)
+  simpa using mem_recessionCone.1 hrec _ (hseg _ hx) 1 zero_le_one
+
+/-- The closed neighborhood of a centered strip has the same normal, with the
+neighborhood radius added to the half-width. -/
+theorem TauCeti.cthickening_setOf_abs_inner_le (hν : ‖ν‖ = 1) (hw : 0 ≤ w)
+    {r : ℝ} (hr : 0 ≤ r) :
+    cthickening r {x | |⟪x, ν⟫| ≤ w} = {x | |⟪x, ν⟫| ≤ w + r} := by
+  have hne : {x | |⟪x, ν⟫| ≤ w}.Nonempty := ⟨0, by simpa⟩
+  ext x
+  simp only [Set.mem_ofPred_eq]
+  constructor
+  · intro hx
+    have hd := (TauCeti.mem_cthickening_iff_infDist_le hne hr).1 hx
+    rw [add_comm, ← sub_le_iff_le_add]
+    refine le_trans ((le_infDist hne).2 ?_) hd
+    intro y hy
+    rw [mem_ofPred_eq] at hy
+    have h := abs_real_inner_le_norm (x - y) ν
+    rw [inner_sub_left, hν, mul_one, ← dist_eq_norm] at h
+    exact (sub_le_sub_left hy _).trans ((abs_sub_abs_le_abs_sub _ _).trans h)
+  · intro hx
+    -- Clip the normal coordinate to the interval [-w,w].
+    let t := ⟪x, ν⟫ - max (-w) (min w ⟪x, ν⟫)
+    refine mem_cthickening_of_dist_le x (x - t • ν) r _ ?_ ?_
+    · rw [mem_ofPred_eq, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, hν]
+      simp only [one_pow, mul_one, t, sub_sub_cancel, abs_le]
+      exact ⟨le_max_left _ _, max_le (by linarith) (min_le_left _ _)⟩
+    · rw [dist_eq_norm, sub_sub_cancel, norm_smul, hν, mul_one, Real.norm_eq_abs]
+      rw [abs_le] at hx ⊢
+      unfold t
+      grind
