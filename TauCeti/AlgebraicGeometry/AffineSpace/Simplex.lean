@@ -219,6 +219,8 @@ instance (i : Fin (n + 2)) : IsClosedImmersion (simplexMap S i.succAbove) :=
   isClosedImmersion_simplexMap Fin.succAbove_right_injective
 
 /-- The **cosimplicial scheme of algebraic simplices** over `S`. -/
+-- The body is exposed because the statements about the maps below, such as
+-- `algebraicSimplex_map_left`, only typecheck if the objects unfold to affine spaces.
 @[expose] def algebraicSimplex (S : Scheme.{u}) : CosimplicialObject (Over S) where
   obj n := Over.mk (𝔸(ULift.{u} (Fin n.len); S) ↘ S)
   map φ := Over.homMk (simplexMap S φ.toOrderHom)
