@@ -5,19 +5,15 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Basic
 public import TauCeti.AlgebraicGeometry.Hilbert.Curve.Basic
 public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Geometry
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Ordered.Cover
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Smooth
-import TauCeti.AlgebraicGeometry.Geometrically.Integral
-import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
-import TauCeti.AlgebraicGeometry.Hilbert.Degree.Zero
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyReduced
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.Noetherian
 
@@ -26,9 +22,8 @@ import TauCeti.AlgebraicGeometry.Noetherian
 
 When the lower-degree Hilbert functors are representable, a degree-`d` Hilbert representative of
 a smooth proper curve is proper and smooth of relative dimension `d`. For a geometrically connected
-curve, the representative is also geometrically integral. Smoothness and properness follow from the
-comparison with the effective Cartier divisor functor. Geometric integrality uses induction through
-the finite locally free surjection `effectiveCartierAddition`. Over a field, curve Hilbert
+curve, the representative is also geometrically integral. All three properties follow from the
+comparison with the effective Cartier divisor functor. Over a field, curve Hilbert
 representability supplies the representatives in all degrees, so the Hilbert scheme `Hilbᵈ` of a
 smooth proper curve is smooth and proper of relative dimension `d`, and it has dimension `d` when
 the curve is nonempty.
@@ -36,25 +31,18 @@ the curve is nonempty.
 ## References
 
 * The Stacks Project, Tag 0B9I.
-* The Stacks Project, Tag 0B9J, for the addition map.
+* The Stacks Project, Tag 0B9G, for the addition map.
 -/
 
 public section
 
-open AlgebraicGeometry CategoryTheory Limits MonoidalCategory
+open AlgebraicGeometry CategoryTheory Limits
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry.Hilbert
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimension 1 f]
-
-private noncomputable abbrev hilbertAddition {d : ℕ} {D H : Over S}
-    (eD : (hilbertFunctor f d).RepresentableBy D)
-    (e : (hilbertFunctor f (d + 1)).RepresentableBy H) : D ⊗ Over.mk f ⟶ H :=
-  (eD.ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d))
-    |>.effectiveCartierAddition (e.ofIso
-      (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f (d + 1)))
 
 /-- Every degree-`d` Hilbert representative of a smooth proper curve is smooth of relative
 dimension `d` if the Hilbert functors in lower degrees are representable. -/
@@ -75,27 +63,11 @@ theorem geometricallyIntegral_of_representableBy_hilbertFunctor [GeometricallyCo
     (d : ℕ) (hrep : ∀ n < d, (hilbertFunctor f n).IsRepresentable)
     {H : Over S} (e : (hilbertFunctor f d).RepresentableBy H) :
     GeometricallyIntegral H.hom := by
-  have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
-  have : GeometricallyIntegral f := Smooth.geometricallyIntegral f
-  induction d generalizing H with
-  | zero =>
-    have := e.isIso_hom_of_hilbertFunctor_zero
-    exact geometricallyIntegral_of_isIso _
-  | succ d ih =>
-    obtain ⟨D, ⟨eD⟩⟩ := hrep d (Nat.lt_succ_self d)
-    have := ih (fun n hn ↦ hrep n (Nat.lt_succ_of_lt hn)) eD
-    have hD := smoothOfRelativeDimension_of_representableBy_hilbertFunctor f d
-      (fun n hn ↦ hrep n (Nat.lt_succ_of_lt hn)) eD
-    have : Smooth D.hom := hD.smooth
-    let a := hilbertAddition f eD e
-    have : GeometricallyIrreducible (a.left ≫ H.hom) := by
-      simp only [Over.w, Over.tensorObj_hom, Over.mk_hom]
-      exact GeometricallyIrreducible.comp _ _
-    have := smoothOfRelativeDimension_of_representableBy_hilbertFunctor f (d + 1) hrep e
-    have : Smooth H.hom := SmoothOfRelativeDimension.smooth (d + 1) H.hom
-    have : GeometricallyIrreducible H.hom :=
-      GeometricallyIrreducible.of_comp_of_surjective a.left H.hom
-    exact .of_geometricallyReduced_of_geometricallyIrreducible _
+  refine geometricallyIntegral_of_representableBy_relativeEffectiveCartierDegreeSubfunctor d
+    ?_ (e.ofIso (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f d))
+  intro n hn
+  let := hrep n hn
+  exact isRepresentable_of_natIso _ (hilbertFunctorIsoRelativeEffectiveCartierDegreeSubfunctor f n)
 
 /-- Every degree-`d` Hilbert representative of a smooth proper curve is proper over the base
 if the Hilbert functors in lower degrees are representable. -/

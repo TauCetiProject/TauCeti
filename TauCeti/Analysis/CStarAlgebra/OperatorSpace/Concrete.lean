@@ -28,6 +28,8 @@ quotient map.
 
 * `TauCeti.OperatorSpace.instCStarAlgebra`, `TauCeti.OperatorSpace.matrixNorm_eq_norm_ofMatrix`:
   the operator space structure of a C⋆-algebra.
+* `TauCeti.OperatorSpace.matrixNorm_mul_le`: the matrix norms of a C⋆-algebra are
+  submultiplicative.
 * `CStarMatrix.norm_ofMatrix_single`: the norm of a matrix over a C⋆-algebra with a single nonzero
   entry is the norm of the entry, a case of `TauCeti.OperatorSpace.matrixNorm_single`.
 * `TauCeti.OperatorSpace.induced`: the operator space structure pulled back along a linear
@@ -86,6 +88,14 @@ noncomputable instance instCStarAlgebra : OperatorSpace A where
 @[simp]
 theorem matrixNorm_eq_norm_ofMatrix (x : Matrix m n A) : matrixNorm x = ‖ofMatrix x‖ :=
   (matrixNorm_def x).trans (norm_ofMatrix_submatrix_equiv x _ _)
+
+/-- The matrix norms of a C⋆-algebra are submultiplicative, for rectangular matrices. -/
+theorem matrixNorm_mul_le {l : Type*} [Fintype l] (x : Matrix l m A) (y : Matrix m n A) :
+    matrixNorm (x * y) ≤ matrixNorm x * matrixNorm y := by
+  have h : ofMatrix (x * y) = ofMatrix x * ofMatrix y :=
+    ofMatrix.symm.injective (by simp)
+  simpa only [matrixNorm_eq_norm_ofMatrix, h] using
+    CStarMatrix.norm_mul_le (ofMatrix x) (ofMatrix y)
 
 /-- The norm of a matrix over a C⋆-algebra with a single nonzero entry is the norm of that entry:
 this is `matrixNorm_single` for the operator space structure of the algebra, in the simp normal
