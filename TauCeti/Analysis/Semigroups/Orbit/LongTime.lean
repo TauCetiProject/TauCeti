@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Semigroups.Generator.FixedSubmodule
+public import TauCeti.Analysis.Semigroups.Generator.Symmetric
 public import TauCeti.Analysis.Semigroups.Orbit.Algebra
 
 /-!
@@ -26,10 +27,11 @@ below, hence convergent. By symmetry, `⟪S s x, S t x⟫ = ⟪x, S (s + t) x⟫
 Cauchy. Its limit is fixed by every `S s`, and `⟪S t x, y⟫ = ⟪x, S t y⟫ = ⟪x, y⟫` for every fixed
 vector `y`, so the limit is the orthogonal projection of `x`.
 
+The identity `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²` is
+`TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_apply_eq_norm_sq_of_isSelfAdjoint`.
+
 ## Main results
 
-* `TauCeti.Semigroups.StronglyContinuousSemigroup.inner_apply_apply_eq_norm_sq_of_isSelfAdjoint`:
-  for a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`.
 * `TauCeti.Semigroups.ContractionSemigroup.norm_sub_sq_le_of_isSelfAdjoint`: the bound
   `‖S t x - S s x‖² ≤ ‖S s x‖² - ‖S t x‖²` for `s ≤ t`.
 * `TauCeti.Semigroups.ContractionSemigroup.tendsto_atTop_starProjection_fixedSubmodule`: the orbit
@@ -51,15 +53,6 @@ open scoped InnerProductSpace NNReal Topology
 namespace TauCeti.Semigroups
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
-
-/-- For a semigroup of self-adjoint operators, `⟪S s x, S t x⟫ = ‖S ((s + t) / 2) x‖²`. -/
-theorem StronglyContinuousSemigroup.inner_apply_apply_eq_norm_sq_of_isSelfAdjoint
-    (S : StronglyContinuousSemigroup H) (hS : ∀ t, IsSelfAdjoint (S t)) (x : H) (s t : ℝ≥0) :
-    ⟪S s x, S t x⟫_ℝ = ‖S ((s + t) / 2) x‖ ^ 2 := by
-  have hs := (hS s).isSymmetric x (S t x)
-  have hm := (hS ((s + t) / 2)).isSymmetric x (S ((s + t) / 2) x)
-  simp only [ContinuousLinearMap.coe_coe] at hs hm
-  rw [← real_inner_self_eq_norm_sq, hs, hm, ← S.map_add_apply, ← S.map_add_apply, add_halves]
 
 namespace ContractionSemigroup
 
