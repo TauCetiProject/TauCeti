@@ -40,6 +40,9 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 
 * `UniformSpace.Completion.continuousSMul`: the completion of a topological module is a
   topological module.
+* `UniformSpace.Completion.continuousSMul_of_uniformEquicontinuous`: a jointly continuous,
+  uniformly equicontinuous action extends to a jointly continuous action on the completion. For
+  instance this applies to a profinite group that keeps a basis of neighbourhoods of zero stable.
 * `UniformSpace.Completion.instMulSemiringAction`: the completion of a topological ring with a
   uniformly continuous action by ring automorphisms carries the extended action by ring
   automorphisms.
@@ -57,6 +60,7 @@ algebra automorphism `σ` acting through `AlgEquiv.applyMulSemiringAction`, this
 public section
 
 open Filter Topology
+open scoped SetRel Uniformity
 
 namespace UniformSpace.Completion
 
@@ -109,6 +113,58 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have hmem := hNO (Set.mk_mem_prod haN hm)
     exact hU'U _ ham _ hmem
   · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
+
+/-- **A uniformly equicontinuous continuous action stays continuous on the completion.** If
+`M × X → X` is continuous and the maps `x ↦ c • x`, for `c : M`, are uniformly equicontinuous, then
+`M × X̂ → X̂` is continuous. -/
+theorem continuousSMul_of_uniformEquicontinuous {M X : Type*} [TopologicalSpace M] [UniformSpace X]
+    [SMul M X] [ContinuousSMul M X]
+    (h : UniformEquicontinuous fun c : M ↦ (c • · : X → X)) : ContinuousSMul M (Completion X) := by
+  have : UniformContinuousConstSMul M X := ⟨h.uniformContinuous⟩
+  refine ⟨continuous_iff_continuousAt.mpr fun ⟨c₀, x₀⟩ ↦ Uniform.tendsto_nhds_right.mpr ?_⟩
+  intro V hV
+  obtain ⟨W, ⟨hW, hWc⟩, hWV⟩ : ∃ W : SetRel (Completion X) (Completion X),
+      (W ∈ 𝓤 (Completion X) ∧ IsClosed W) ∧ W ○ W ○ W ⊆ V := by
+    obtain ⟨W₁, hW₁, -, hW₁V⟩ := comp_comp_symm_mem_uniformity_sets hV
+    obtain ⟨W, hW, hWW₁⟩ := uniformity_hasBasis_closed.mem_iff.mp hW₁
+    exact ⟨W, hW,
+      (SetRel.comp_subset_comp (SetRel.comp_subset_comp hWW₁ hWW₁) hWW₁).trans hW₁V⟩
+  -- an open entourage of `X̂` that every extended map sends into `W`
+  obtain ⟨U, hU, hUo, hUW⟩ : ∃ U ∈ 𝓤 (Completion X), IsOpen U ∧
+      ∀ p ∈ U, ∀ c : M, (c • p.1, c • p.2) ∈ W := by
+    have hW' := h _ (uniformContinuous_coe X hW)
+    rw [← comap_coe_eq_uniformity X] at hW'
+    obtain ⟨U₀, hU₀, hU₀W⟩ := Filter.mem_comap.mp hW'
+    obtain ⟨U, ⟨hU, hUo⟩, hUU₀⟩ := uniformity_hasBasis_open.mem_iff.mp hU₀
+    refine ⟨U, hU, hUo, fun p hp c ↦ ?_⟩
+    have hd := (denseRange_coe (X := X)).prodMap (denseRange_coe (X := X))
+    refine closure_minimal
+      (s := U ∩ Set.range (Prod.map ((↑) : X → Completion X) ((↑) : X → Completion X)))
+      (t := Prod.map (c • ·) (c • ·) ⁻¹' W) ?_
+      (hWc.preimage ((continuous_const_smul c).prodMap (continuous_const_smul c)))
+      (hd.open_subset_closure_inter hUo hp)
+    rintro _ ⟨hq, ⟨q₁, q₂⟩, rfl⟩
+    have hq' : (q₁, q₂) ∈ Prod.map ((↑) : X → Completion X) ((↑) : X → Completion X) ⁻¹' U₀ :=
+      hUU₀ hq
+    simpa [← coe_smul] using hU₀W hq' c
+  -- approximate `x₀` by an element of `X`
+  have h₁ : ∀ᶠ y in 𝓝 x₀, (x₀, y) ∈ U :=
+    (hUo.preimage (Continuous.prodMk_right x₀)).mem_nhds (refl_mem_uniformity hU)
+  have h₂ : ∀ᶠ y in 𝓝 x₀, (y, x₀) ∈ U :=
+    (hUo.preimage (Continuous.prodMk_left x₀)).mem_nhds (refl_mem_uniformity hU)
+  obtain ⟨a, ha, ha'⟩ := (denseRange_coe (X := X)).mem_nhds (h₁.and h₂)
+  have horb : Tendsto (fun c : M ↦ c • (a : Completion X)) (𝓝 c₀)
+      (𝓝 (c₀ • (a : Completion X))) := by
+    simp only [← coe_smul]
+    exact ((continuous_coe X).comp (continuous_id.smul continuous_const)).tendsto c₀
+  have hx : ∀ᶠ x in 𝓝 x₀, ((a : Completion X), x) ∈ U :=
+    (hUo.preimage (Continuous.prodMk_right (a : Completion X))).mem_nhds ha'
+  rw [nhds_prod_eq]
+  have horb' : ∀ᶠ c : M in 𝓝 c₀, (c₀ • (a : Completion X), c • (a : Completion X)) ∈ W :=
+    Uniform.tendsto_nhds_right.mp horb hW
+  refine mem_map.mpr ?_
+  filter_upwards [horb'.prod_mk hx] with p hp
+  exact hWV ⟨_, ⟨_, hUW _ ha c₀, hp.1⟩, hUW _ hp.2 p.1⟩
 
 section Ring
 
