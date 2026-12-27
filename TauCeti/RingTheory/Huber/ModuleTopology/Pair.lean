@@ -49,6 +49,10 @@ is `TauCeti.t2Space_moduleTopology_of_projective`.
 * `TauCeti.Huber.Pair.Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra`: a morphism of Huber pairs is
   finite étale exactly when it is the structure morphism of the Huber pair of a finite étale
   algebra.
+* `TauCeti.Huber.Pair.Hom.exists_hom_of_finite`: let `φ : (A, A⁺) → (B, B⁺)` be a morphism of
+  Huber pairs such that `B` is a finite `A`-module with its natural topology and `B⁺` is integral
+  over the image of `A⁺`. Then every ring map out of `B` that is compatible with morphisms of Huber
+  pairs out of `(A, A⁺)` is itself a morphism of Huber pairs.
 * `TauCeti.Huber.Pair.Hom.IsFiniteEtale.exists_hom`: every ring map out of the target of a finite
   étale morphism of Huber pairs that is compatible with morphisms of Huber pairs out of the source
   is itself a morphism of Huber pairs.
@@ -237,10 +241,14 @@ theorem Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra [Algebra A B] {φ : Hom S 
       Hom.ext (h.trans (finiteAlgebra.algebraHom_toRingHom S B).symm)
     exact finiteAlgebra.isFiniteEtale_algebraHom S B
 
-/-- **Universal property of a finite étale morphism of Huber pairs.** If `φ : (A, A⁺) → (B, B⁺)` is
-finite étale and `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs, every ring map `ψ : B → D`
-with `ψ ∘ φ = χ` is a morphism of Huber pairs `(B, B⁺) → (D, D⁺)`. -/
-theorem Hom.IsFiniteEtale.exists_hom {φ : Hom S T} (hφ : φ.IsFiniteEtale) {D : Type*} [CommRing D]
+/-- **Ring maps out of a finite algebra are morphisms of Huber pairs.** Let
+`φ : (A, A⁺) → (B, B⁺)` be a morphism of Huber pairs such that `B` is a finite `A`-module with its
+natural topology and every element of `B⁺` is integral over `φ(A⁺)`. If `χ : (A, A⁺) → (D, D⁺)` is
+a morphism of Huber pairs, every ring map `ψ : B → D` with `ψ ∘ φ = χ` is a morphism of Huber pairs
+`(B, B⁺) → (D, D⁺)`. -/
+theorem Hom.exists_hom_of_finite {φ : Hom S T} (hfin : φ.toRingHom.Finite)
+    (htop : letI := φ.toRingHom.toAlgebra; IsModuleTopology A B)
+    (hplus : ∀ b ∈ T.plus, IsIntegral (S.plus.map φ.toRingHom) b) {D : Type*} [CommRing D]
     [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D] {V : Pair D} (χ : Hom S V)
     (ψ : B →+* D) (hψ : ψ.comp φ.toRingHom = χ.toRingHom) :
     ∃ ψ' : Hom T V, ψ'.toRingHom = ψ := by
@@ -248,14 +256,24 @@ theorem Hom.IsFiniteEtale.exists_hom {φ : Hom S T} (hφ : φ.IsFiniteEtale) {D 
   let := χ.toRingHom.toAlgebra
   have hφA : algebraMap A B = φ.toRingHom := RingHom.algebraMap_toAlgebra _
   have hχA : algebraMap A D = χ.toRingHom := RingHom.algebraMap_toAlgebra _
-  have : Module.Finite A B := hφ.finite
-  have : IsModuleTopology A B := hφ.isModuleTopology
-  -- `T` is the Huber pair of the finite algebra `B`, so `ψ` is a lift out of it
+  have : Module.Finite A B := hfin
+  have : IsModuleTopology A B := htop
+  -- `ψ` is a lift out of the Huber pair of the finite algebra `B`, whose plus ring contains `B⁺`
   let ψ' := finiteAlgebra.lift (B := B) χ hχA.symm
     { ψ with commutes' := fun a ↦ by simpa [hφA, hχA] using congrArg (· a) hψ }
   refine ⟨⟨ψ, ψ'.continuous_toRingHom, fun b hb ↦ ψ'.map_mem_plus b ?_⟩, rfl⟩
-  rw [finiteAlgebra_plus]
-  rwa [hφ.plus_eq, ← hφA] at hb
+  rw [mem_finiteAlgebra_plus, hφA]
+  exact hplus b hb
+
+/-- **Universal property of a finite étale morphism of Huber pairs.** If `φ : (A, A⁺) → (B, B⁺)` is
+finite étale and `χ : (A, A⁺) → (D, D⁺)` is a morphism of Huber pairs, every ring map `ψ : B → D`
+with `ψ ∘ φ = χ` is a morphism of Huber pairs `(B, B⁺) → (D, D⁺)`. -/
+theorem Hom.IsFiniteEtale.exists_hom {φ : Hom S T} (hφ : φ.IsFiniteEtale) {D : Type*} [CommRing D]
+    [TopologicalSpace D] [IsTopologicalRing D] [IsHuberRing D] {V : Pair D} (χ : Hom S V)
+    (ψ : B →+* D) (hψ : ψ.comp φ.toRingHom = χ.toRingHom) :
+    ∃ ψ' : Hom T V, ψ'.toRingHom = ψ :=
+  Hom.exists_hom_of_finite hφ.finite hφ.isModuleTopology
+    (fun b hb ↦ by rwa [hφ.plus_eq] at hb) χ ψ hψ
 
 end FiniteEtale
 

@@ -332,31 +332,29 @@ theorem IsFinite.isFormallyUnramified_iff (hφ : φ.IsFinite) :
   have : CompleteSpace C := completeSpace_of_isModuleTopology (A := A)
   have : T2Space C := IsTateRing.t2Space_moduleTopology (A := A) (M := C)
   have : IsNoetherianRing C := IsNoetherianRing.of_finite A C
-  -- `T` is the Huber pair of the finite algebra `B`, so `A`-algebra maps out of `B` lift.
-  let e : Hom T (S.finiteAlgebra B) :=
-    { toRingHom := RingHom.id B
-      continuous_toRingHom := continuous_id
-      map_mem_plus := fun b hb ↦ (S.mem_finiteAlgebra_plus B).mpr (hφ.isIntegral_plus b hb) }
-  let g (f : B →ₐ[A] C) : Hom T (S.finiteAlgebra C) :=
-    (finiteAlgebra.lift (finiteAlgebra.algebraHom S C) (finiteAlgebra.algebraHom_toRingHom ..)
-      f).comp e
+  have hlift (f : B →ₐ[A] C) : ∃ g : Hom T (S.finiteAlgebra C), g.toRingHom = f.toRingHom :=
+    Hom.exists_hom_of_finite hφ.finite ‹_› hφ.isIntegral_plus (finiteAlgebra.algebraHom S C)
+      f.toRingHom (f.comp_algebraMap.trans (finiteAlgebra.algebraHom_toRingHom ..).symm)
   let f₁ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeLeft
   let f₂ : B →ₐ[A] C := (Ideal.Quotient.mkₐ A (J ^ 2)).comp Algebra.TensorProduct.includeRight
   have hf₁ (b : B) : f₁ b = Ideal.Quotient.mk (J ^ 2) (b ⊗ₜ 1) := by simp [f₁]
   have hf₂ (b : B) : f₂ b = Ideal.Quotient.mk (J ^ 2) (1 ⊗ₜ b) := by simp [f₂]
-  have hgv (f : B →ₐ[A] C) (b : B) : (g f).toRingHom b = f b := by simp [g, e]
-  have hg : g f₁ = g f₂ := by
+  obtain ⟨g₁, hg₁⟩ := hlift f₁
+  obtain ⟨g₂, hg₂⟩ := hlift f₂
+  have hgv₁ (b : B) : g₁.toRingHom b = f₁ b := congr($hg₁ b)
+  have hgv₂ (b : B) : g₂.toRingHom b = f₂ b := congr($hg₂ b)
+  have hg : g₁ = g₂ := by
     refine h C (S.finiteAlgebra C) J.cotangentIdeal
       ((isNoetherianRing_iff_forall_isClosed (A := C)).mp ‹_› _) J.cotangentIdeal_square
       _ _ (Hom.ext (RingHom.ext fun a ↦ ?_)) (Hom.ext (RingHom.ext fun b ↦ ?_))
-    · simp only [toRingHom_comp, RingHom.comp_apply, hgv]
+    · simp only [toRingHom_comp, RingHom.comp_apply, hgv₁, hgv₂]
       rw [← RingHom.algebraMap_toAlgebra φ.toRingHom, f₁.commutes, f₂.commutes]
-    · simp only [toRingHom_comp, toRingHom_quotientHom, RingHom.comp_apply, hgv]
+    · simp only [toRingHom_comp, toRingHom_quotientHom, RingHom.comp_apply, hgv₁, hgv₂]
       rw [Ideal.Quotient.eq, hf₁, hf₂, ← map_sub, Ideal.mk_mem_cotangentIdeal, ← neg_sub]
       exact J.neg_mem (one_smul_sub_smul_one_mem_ideal A b)
   refine TauCeti.Algebra.FormallyUnramified.iff_forall_mk_tmul_one_eq.mpr fun b ↦ ?_
   have hgb := congr(($hg).toRingHom b)
-  rwa [hgv, hgv, hf₁, hf₂] at hgb
+  rwa [hgv₁, hgv₂, hf₁, hf₂] at hgb
 
 end Finite
 

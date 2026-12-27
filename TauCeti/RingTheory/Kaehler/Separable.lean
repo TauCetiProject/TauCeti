@@ -109,11 +109,8 @@ theorem isSeparable_left_or_right_of_adjoin_eq_top {R E₁ E₂ : Type*} [CommRi
     (D R F).map_mem_of_mem_adjoin (⊥ : Submodule F Ω[F⁄R]) h₁
       (by rintro _ ⟨a, rfl⟩; exact (Submodule.mem_bot F).mpr (h₂ a))
       (htop.symm ▸ IntermediateField.mem_top)
-  have hzero : (⊤ : Submodule F Ω[F⁄R]) = ⊥ := by
-    rw [← span_range_derivation R F, Submodule.span_eq_bot]
-    rintro _ ⟨y, rfl⟩
-    exact hD y
-  have : finrank F Ω[F⁄R] = 0 := by rw [← finrank_top F Ω[F⁄R], hzero, finrank_bot]
+  have := (Algebra.FormallyUnramified.iff_forall_D_eq_zero.mpr hD).subsingleton_kaehlerDifferential
+  have : finrank F Ω[F⁄R] = 0 := finrank_zero_of_subsingleton
   omega
 
 /-- If the universal derivation is nonzero, a field extension with a transcendental element
