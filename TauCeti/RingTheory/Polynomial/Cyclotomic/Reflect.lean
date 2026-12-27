@@ -150,14 +150,13 @@ theorem associated_aeval_inv_of_mem_cycloIndex {R A : Type*} [CommRing R] [Semir
     [Algebra R A] {S : Set ℕ} {f : R[X]} (hf : f ∈ cycloIndex R S) (u : Aˣ) :
     Associated (aeval (↑u⁻¹ : A) f) (aeval (u : A) f) := by
   -- It suffices to treat the variable of the commutative ring of Laurent polynomials.
-  let t : R[T;T⁻¹]ˣ :=
-    ⟨T 1, T (-1), by rw [← T_add, add_neg_cancel, T_zero], by rw [← T_add, neg_add_cancel, T_zero]⟩
-  have h : Associated (aeval (↑t⁻¹ : R[T;T⁻¹]) f) (aeval (t : R[T;T⁻¹]) f) := by
+  have h : Associated (aeval (↑(genericUnit R)⁻¹ : R[T;T⁻¹]) f)
+      (aeval (genericUnit R : R[T;T⁻¹]) f) := by
     induction hf using cycloIndex_induction with
     | one => simp
-    | gen n _ => exact associated_aeval_inv_cyclotomic n t
+    | gen n _ => exact associated_aeval_inv_cyclotomic n (genericUnit R)
     | mul f g _ _ hf hg => simpa only [map_mul] using hf.mul_mul hg
-  simpa [← aeval_algHom_apply, t] using h.map (laurentEval (R := R) u)
+  simpa [← aeval_algHom_apply] using h.map (laurentEval (R := R) u)
 
 /-- For a unit `u` and an integer `a`, the values of a product `f` of cyclotomic polynomials at
 `u ^ a` and at `u ^ |a|` differ by a unit. -/

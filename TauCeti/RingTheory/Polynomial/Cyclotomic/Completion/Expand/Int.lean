@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.Data.Nat.GCD
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Reflect
 
 /-!
@@ -19,11 +18,11 @@ The variable `q` is a unit of the cyclotomic completion `R[q]^T`
 (`TauCeti.CycloCompletion.unitX`), so for every integer `a` the polynomials can be evaluated at
 `q ^ a`. This evaluation extends to a continuous `R`-algebra map `R[q]^S → R[q]^T`,
 `TauCeti.CycloCompletion.zexpand R a h`, whenever `m / gcd(m, |a|) ∈ S` for every positive order
-`m ∈ T`. The condition is the one for the natural exponent `|a|`, but it does not suffice on its
-own for a negative exponent: `q ↦ q⁻¹` is not a substitution of polynomials, and its continuity uses
-the unit `q` and the reciprocity of the cyclotomic polynomials, by which `Φ_n(u⁻¹)` and `Φ_n(u)`
-differ by a unit factor for every unit `u`. Hence `f(q ^ a)` and `f(q ^ |a|)` generate the same
-ideal of `R[q]^T` for every product `f` of cyclotomic polynomials.
+`m ∈ T`. The condition is the one for the natural exponent `|a|`. For a negative exponent it still
+suffices, but this does not follow from the substitution of polynomials alone: the continuity also
+uses that `q` is a unit and that the cyclotomic polynomials are reciprocal, by which `Φ_n(u⁻¹)` and
+`Φ_n(u)` differ by a unit factor for every unit `u`. Hence `f(q ^ a)` and `f(q ^ |a|)` generate the
+same ideal of `R[q]^T` for every product `f` of cyclotomic polynomials.
 
 As for natural exponents, for which the maps agree with `TauCeti.CycloCompletion.expand`, the
 extension is unique among all `R`-algebra maps, the maps compose by multiplication of exponents, and
@@ -47,8 +46,11 @@ every kernel of a projection to an index quotient, and exchanges the values at `
 * `TauCeti.CycloCompletion.eq_zexpand`: uniqueness of the power map among all algebra maps.
 * `TauCeti.CycloCompletion.zexpand_natCast`, `TauCeti.CycloCompletion.zexpand_fromLaurent`:
   agreement with the natural power maps and with the substitution of Laurent polynomials.
+* `TauCeti.CycloCompletion.zexpand_val_unitX_zpow`, `TauCeti.CycloCompletion.invert_val_unitX_zpow`:
+  the values at the integer powers of `q`.
 * `TauCeti.CycloCompletion.zexpand_one`, `TauCeti.CycloCompletion.zexpand_comp_zexpand`: the
-  identity and composition laws.
+  identity and composition laws. `TauCeti.CycloCompletion.zexpand_expand` and
+  `TauCeti.CycloCompletion.expand_zexpand` are the composition laws with a natural power map.
 * `TauCeti.CycloCompletion.restrict_zexpand`, `TauCeti.CycloCompletion.zexpand_restrict`,
   `TauCeti.CycloCompletion.map_zexpand`: compatibility with order restriction and coefficient
   change.
@@ -127,10 +129,22 @@ theorem eq_zexpand {φ : CycloCompletion R S →ₐ[R] CycloCompletion R T}
 
 /-- The power map sends the unit `q` to the unit `q ^ a`. -/
 @[simp]
-theorem map_zexpand_unitX :
+theorem zexpand_unitX :
     Units.map (zexpand R a h : CycloCompletion R S →* CycloCompletion R T) (unitX R S) =
       unitX R T ^ a :=
   Units.ext (by simp)
+
+/-- The power map sends `q ^ n` to `q ^ (a * n)`, for every integer `n`. -/
+@[simp]
+theorem zexpand_val_unitX_zpow (n : ℤ) :
+    zexpand R a h ↑(unitX R S ^ n) = ↑(unitX R T ^ (a * n)) := by
+  rw [zpow_mul]
+  exact Units.map_val_zpow (by simp) n
+
+/-- The power map sends `q⁻¹` to the inverse of `q ^ a`. -/
+@[simp]
+theorem zexpand_val_inv_unitX : zexpand R a h ↑(unitX R S)⁻¹ = ↑(unitX R T ^ a)⁻¹ := by
+  simpa using zexpand_val_unitX_zpow h (-1)
 
 /-- The power map extends the substitution `T ↦ T ^ a` of Laurent polynomials. -/
 @[simp]
@@ -138,7 +152,7 @@ theorem zexpand_comp_fromLaurent :
     (zexpand R a h).comp (fromLaurent R S) = (fromLaurent R T).comp
       (AddMonoidAlgebra.mapDomainAlgHom R R (AddMonoidHom.mulRight a)) := by
   rw [fromLaurent_def, fromLaurent_def, laurentEval_comp_mapDomainAlgHom_mulRight,
-    comp_laurentEval, map_zexpand_unitX]
+    comp_laurentEval, zexpand_unitX]
 
 /-- On Laurent polynomials, the power map is the substitution `T ↦ T ^ a`. -/
 @[simp]
@@ -166,9 +180,7 @@ theorem zexpand_one (hTS : T ⊆ S) :
 theorem zexpand_comp_zexpand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S)
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b.natAbs ∈ T) :
     (zexpand R b h₂).comp (zexpand R a h₁) =
-      zexpand R (b * a) (fun m hm hm₀ ↦ by
-        rw [Int.natAbs_mul, Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
-        exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left _ hm₀)) :=
+      zexpand R (b * a) (by simpa only [Int.natAbs_mul] using div_gcd_mul_mem h₁ h₂) :=
   eq_zexpand _ (by
     rw [AlgHom.comp_apply, zexpand_fromPoly, aeval_X, zpow_mul]
     exact Units.map_val_zpow (by simp) a)
@@ -178,10 +190,28 @@ theorem zexpand_comp_zexpand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs �
 theorem zexpand_zexpand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S)
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b.natAbs ∈ T) (x : CycloCompletion R S) :
     zexpand R b h₂ (zexpand R a h₁ x) =
-      zexpand R (b * a) (fun m hm hm₀ ↦ by
-        rw [Int.natAbs_mul, Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
-        exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left _ hm₀)) x :=
+      zexpand R (b * a) (by simpa only [Int.natAbs_mul] using div_gcd_mul_mem h₁ h₂) x :=
   AlgHom.congr_fun (zexpand_comp_zexpand h₁ h₂) x
+
+/-- The composition law `(q ^ a) ^ b = q ^ (b * a)` for a natural exponent `a` followed by an
+integer exponent `b`. -/
+@[simp]
+theorem zexpand_expand {a : ℕ} (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
+    (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b.natAbs ∈ T) (x : CycloCompletion R S) :
+    zexpand R b h₂ (expand R a h₁ x) =
+      zexpand R (b * a) (by
+        simpa only [Int.natAbs_mul, Int.natAbs_natCast] using div_gcd_mul_mem h₁ h₂) x := by
+  simpa using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
+
+/-- The composition law `(q ^ a) ^ b = q ^ (b * a)` for an integer exponent `a` followed by a
+natural exponent `b`. -/
+@[simp]
+theorem expand_zexpand {b : ℕ} (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S)
+    (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) (x : CycloCompletion R S) :
+    expand R b h₂ (zexpand R a h₁ x) =
+      zexpand R (b * a) (by
+        simpa only [Int.natAbs_mul, Int.natAbs_natCast] using div_gcd_mul_mem h₁ h₂) x := by
+  simpa using zexpand_zexpand (a := a) (b := b) h₁ h₂ x
 
 /-- Restricting the target of the integer power map to `U ⊆ T` gives the power map into `U`. -/
 @[simp]
@@ -303,6 +333,12 @@ theorem invert_fromPoly (p : R[X]) :
 theorem invert_val_inv_unitX : invert R S ↑(unitX R S)⁻¹ = fromPoly R S X := by
   rw [← aeval_X (R := R) (↑(unitX R S)⁻¹ : CycloCompletion R S), ← invert_fromPoly, invert_invert]
 
+/-- The involution sends `q ^ n` to `q ^ (-n)`, for every integer `n`. -/
+@[simp]
+theorem invert_val_unitX_zpow (n : ℤ) :
+    invert R S ↑(unitX R S ^ n) = ↑(unitX R S ^ (-n)) := by
+  rw [invert_apply, zexpand_val_unitX_zpow, neg_one_mul]
+
 /-- On Laurent polynomials, the involution is Mathlib's `LaurentPolynomial.invert`. -/
 @[simp]
 theorem invert_fromLaurent (p : R[T;T⁻¹]) :
@@ -322,6 +358,18 @@ theorem invert_zexpand (h : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S) (x 
 @[simp]
 theorem zexpand_invert (h : ∀ m ∈ T, 0 < m → m / m.gcd a.natAbs ∈ S) (x : CycloCompletion R S) :
     zexpand R a h (invert R S x) = zexpand R (-a) (by simpa using h) x := by
+  simp [invert_apply]
+
+/-- Following a natural power map by the involution negates its exponent. -/
+@[simp]
+theorem invert_expand {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (x : CycloCompletion R S) :
+    invert R T (expand R a h x) = zexpand R (-a) (by simpa using h) x := by
+  simp [invert_apply]
+
+/-- Preceding a natural power map by the involution negates its exponent. -/
+@[simp]
+theorem expand_invert {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (x : CycloCompletion R S) :
+    expand R a h (invert R S x) = zexpand R (-a) (by simpa using h) x := by
   simp [invert_apply]
 
 /-- Order restriction commutes with the involution. -/

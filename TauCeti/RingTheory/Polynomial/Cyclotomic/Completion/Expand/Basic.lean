@@ -46,6 +46,7 @@ Integer exponents, and the involution `q ↦ q⁻¹`, are in
 
 * `TauCeti.IsCycloContinuous.comp_expand`: precomposing with `q ↦ q ^ a` turns `T`-cyclotomic
   continuity into `S`-cyclotomic continuity.
+* `TauCeti.div_gcd_mul_mem`: the order conditions of two power maps compose.
 * `TauCeti.CycloCompletion.expand_fromPoly`, `TauCeti.CycloCompletion.continuous_expand`,
   `TauCeti.CycloCompletion.eq_expand`: the polynomial equation, continuity, and uniqueness among
   all algebra maps.
@@ -83,6 +84,14 @@ theorem IsCycloContinuous.comp_expand {B : Type*} [NonAssocSemiring B] [Topologi
   obtain ⟨g, hg⟩ := hψ V hV
   obtain ⟨f, hf, hgf⟩ := exists_dvd_expand_of_mem_cycloIndex h g.property
   exact ⟨⟨f, hf⟩, fun p hp ↦ hg _ (hgf.trans (_root_.map_dvd (Polynomial.expand R a) hp))⟩
+
+/-- The order conditions of two power maps compose: if `m / gcd(m, a) ∈ S` for positive `m ∈ T` and
+`m / gcd(m, b) ∈ T` for positive `m ∈ U`, then `m / gcd(m, b * a) ∈ S` for positive `m ∈ U`. -/
+theorem div_gcd_mul_mem (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
+    (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) : ∀ m ∈ U, 0 < m → m / m.gcd (b * a) ∈ S := by
+  intro m hm hm₀
+  rw [Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
+  exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left b hm₀)
 
 namespace CycloCompletion
 
@@ -150,9 +159,7 @@ theorem expand_one (hTS : T ⊆ S) :
 theorem expand_comp_expand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) :
     (expand R b h₂).comp (expand R a h₁) =
-      expand R (b * a) (fun m hm hm₀ ↦ by
-        rw [Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
-        exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left b hm₀)) :=
+      expand R (b * a) (div_gcd_mul_mem h₁ h₂) :=
   eq_expand _ (by ext; simp [pow_mul])
 
 /-- The composition law `(q ^ a) ^ b = q ^ (b * a)` of power maps, on elements. -/
@@ -160,9 +167,7 @@ theorem expand_comp_expand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
 theorem expand_expand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) (x : CycloCompletion R S) :
     expand R b h₂ (expand R a h₁ x) =
-      expand R (b * a) (fun m hm hm₀ ↦ by
-        rw [Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
-        exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left b hm₀)) x :=
+      expand R (b * a) (div_gcd_mul_mem h₁ h₂) x :=
   AlgHom.congr_fun (expand_comp_expand h₁ h₂) x
 
 /-- Restricting the target of the power map to `U ⊆ T` gives the power map into `U`. -/

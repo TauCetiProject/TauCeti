@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand.Int
+import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
@@ -189,11 +190,8 @@ example : ∃ g : ℤ⟦X⟧, taylorAt (n := 1) (by simp) (1 : ℤ) (by simp)
       1 + PowerSeries.X + PowerSeries.X ^ 2 + PowerSeries.X ^ 3 * g := by
   have h1 : aeval (1 : ℤ) (cyclotomic 1 ℤ) = 0 := by simp
   -- `V` is the unit `1 + X`, and `u = V⁻¹ - 1` is the substituted series.
-  obtain ⟨V, hV⟩ : IsUnit (PowerSeries.X + PowerSeries.C ((1 : ℤˣ) : ℤ)) := by
-    have h := (isUnit_fromPoly_X (R := ℤ) (S := {n | 0 < n})).map
-      (taylorAt (n := 1) (by simp) (1 : ℤ) h1)
-    rw [taylorAt_fromPoly] at h
-    simpa using h
+  obtain ⟨V, hV⟩ : IsUnit (PowerSeries.X + PowerSeries.C ((1 : ℤˣ) : ℤ)) :=
+    PowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
   have hVu := V.mul_inv
   rw [hV, Units.val_one, map_one] at hVu
   set u : ℤ⟦X⟧ := (↑V⁻¹ : ℤ⟦X⟧) - PowerSeries.C 1 with hu

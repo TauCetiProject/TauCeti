@@ -37,7 +37,8 @@ of their inputs. The equations below hold for all completed elements, not only f
   some `Φ_n`, `n ∈ S`. In the first case `ψ` is evaluation at `η`. In the second case it is the
   Taylor expansion at `η` followed by the substitution of `ψ q - η` for the variable. Taking for
   `ψ` an algebra map `R[q]^S → R[q]^T` followed by the evaluation or the Taylor expansion at a root
-  `ζ` gives the evaluation and Taylor equations of every change of `q`.
+  `ζ` gives the evaluation and Taylor equations of a change of `q` whose value at `ζ` is a root of
+  some `Φ_n`, `n ∈ S`, such as the power maps.
 
 ## Main results
 
