@@ -47,7 +47,7 @@ with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for e
   series in these functions.
 * `TauCeti.PadicInt.mvMahlerCoeff f α`: the mixed iterated forward difference `Δ^α f (0)`.
 * `TauCeti.PadicInt.mvMahlerEquiv S E : C(ι → ℤ_[p], E) ≃ₗᵢ[S] C₀(ι → ℕ, E)`: Mahler's theorem,
-  linear over any semiring `S` acting on `E`.
+  linear over any semiring `S` acting on `E` by continuous maps.
 
 ## Main results
 
@@ -444,9 +444,10 @@ theorem norm_eq_iSup_norm_mvMahlerCoeff (f : C(ι → ℤ_[p], E)) :
 
 end Theorem
 
-/-- **Mahler's theorem** in several variables: sending a continuous function `f` on `ℤ_[p]^ι` to
-its family of Mahler coefficients `Δ^α f (0)` is an isometric isomorphism onto the families
-tending to zero, with inverse the Mahler series. It is linear over any semiring `S` acting on `E`,
+/-- **Mahler's theorem** in several variables: for a finite set of variables `ι` and a complete
+ultrametric normed `ℤ_[p]`-module `E`, sending a continuous function `f : ℤ_[p]^ι → E` to its family
+of Mahler coefficients `Δ^α f (0)` is an isometric isomorphism onto the families tending to zero,
+with inverse the Mahler series. It is linear over any semiring `S` acting on `E` by continuous maps,
 such as `ℤ_[p]` or, for a `ℚ_[p]`-Banach space `E`, the field `ℚ_[p]`. -/
 noncomputable def mvMahlerEquiv [DecidableEq ι] (S E : Type*) [Semiring S] [NormedAddCommGroup E]
     [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] [Module S E]
