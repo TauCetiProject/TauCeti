@@ -40,11 +40,13 @@ coordinate map `O(G_L) → L[T;T⁻¹]`.
 * `TauCeti.AlgebraicCocycle.ofCocharacter`: for `Gal(L/k) = 1`, the algebraic 1-cocycle of a
   cocharacter.
 * `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles.
+* `TauCeti.AlgebraicCocycle.map` and `TauCeti.AlgebraicH1.map`: functoriality in the affine group.
 * `TauCeti.AlgebraicH1.newton`: the Newton map to the conjugacy classes of cocharacters.
 
 ## Main results
 
 * `TauCeti.AlgebraicH1.smul_newton`: the values of the Newton map are Galois-invariant.
+* `TauCeti.AlgebraicH1.newton_map`: the Newton map is natural in the affine group.
 * `TauCeti.AlgebraicH1.newton_bijective`: for `Gal(L/k) = 1` the Newton map is bijective.
 
 ## References
@@ -64,7 +66,7 @@ universe u
 open TauCeti.CommHopfAlgCat GaloisPoints Cocharacter CocharacterClass
 
 variable {k L : Type u} [CommRing k] [CommRing L] [Algebra k L] {E : Type*} [Group E]
-  {H : _root_.CommHopfAlgCat.{u} k}
+  {H H' H'' : _root_.CommHopfAlgCat.{u} k}
 
 /-- The Galois conjugate of the cocharacter `Ad(g) ∘ ν` is `Ad(σ g) ∘ σ(ν)`. -/
 theorem GaloisPoints.scalarConjCocharacter_conjIso_hom_comp (σ : L ≃ₐ[k] L)
@@ -152,6 +154,52 @@ theorem smul_cocycle (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
 noncomputable instance : MulAction (GaloisPoints k H L) (AlgebraicCocycle S H) where
   one_smul b := ext (by simp) (by simp)
   mul_smul g h b := ext (by simp) (by simp [mul_smul])
+
+section Map
+
+/-- **Functoriality in the affine group**: a homomorphism `f : G → G'` over `k`, given by its
+coordinate map `O(G') → O(G)`, sends `(ν, x)` to `(f ∘ ν, f ∘ x)`. -/
+noncomputable def map (f : H' ⟶ H) (b : AlgebraicCocycle S H) : AlgebraicCocycle S H' where
+  cocharacter := baseChangeMap (K := L) f ≫ b.cocharacter
+  cocycle := b.cocycle.map (GaloisPoints.map L f.hom : GaloisPoints k H L →* GaloisPoints k H' L)
+    fun w g ↦ by simp
+  baseChangeEquiv_cocycle_inl z := by
+    rw [CrossedCocycle.map_apply, MonoidHom.coe_ofClass, ← mapOver_baseChangeMap,
+      baseChangeEquiv_mapOver, b.baseChangeEquiv_cocycle_inl, pointsHom_apply, pointsHom_apply,
+      _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
+  conjIso_cocycle_comp w := by
+    rw [CrossedCocycle.map_apply, MonoidHom.coe_ofClass, ← mapOver_baseChangeMap,
+      scalarConjCocharacter_baseChangeMap_comp, conjIso_mapOver_hom_comp_assoc,
+      b.conjIso_cocycle_comp]
+
+@[simp]
+theorem map_cocharacter (f : H' ⟶ H) (b : AlgebraicCocycle S H) :
+    (b.map f).cocharacter = baseChangeMap (K := L) f ≫ b.cocharacter :=
+  (rfl)
+
+@[simp]
+theorem map_cocycle_apply (f : H' ⟶ H) (b : AlgebraicCocycle S H) (w : E) :
+    (b.map f).cocycle w = GaloisPoints.map L f.hom (b.cocycle w) :=
+  CrossedCocycle.map_apply _ _ _ w
+
+@[simp]
+theorem map_id (b : AlgebraicCocycle S H) : b.map (𝟙 H) = b :=
+  ext (by simp) (CrossedCocycle.ext fun w ↦ by simp)
+
+theorem map_comp (f : H'' ⟶ H') (g : H' ⟶ H) (b : AlgebraicCocycle S H) :
+    b.map (f ≫ g) = (b.map g).map f :=
+  ext (by simp [baseChangeMap_comp]) (CrossedCocycle.ext fun w ↦ by simp [GaloisPoints.map_comp])
+
+/-- A homomorphism `f : G → G'` is compatible with the change of basis by `g` and by `f(g)`. -/
+@[simp]
+theorem map_smul (f : H' ⟶ H) (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) :
+    (g • b).map f = GaloisPoints.map L f.hom g • b.map f :=
+  ext (by
+    rw [map_cocharacter, smul_cocharacter, smul_cocharacter, map_cocharacter,
+      ← mapOver_baseChangeMap, conjIso_mapOver_hom_comp_assoc])
+    (CrossedCocycle.ext fun w ↦ by simp)
+
+end Map
 
 section OfCocharacter
 
@@ -264,6 +312,33 @@ theorem smul_newton (σ : L ≃ₐ[k] L) (c : AlgebraicH1 S H) : σ • newton c
   obtain ⟨w, rfl⟩ := S.rightHom_surjective σ
   have h := congrArg ofHom (b.conjIso_cocycle_comp w)
   rwa [ofHom_conjIso_hom_comp, ← smul_ofHom, ← newton_mk] at h
+
+/-- **Functoriality of `H¹_alg(E, G(L))` in `G`**: the map given by a homomorphism `G → G'` over
+`k` with coordinate map `f`. -/
+noncomputable def map (f : H' ⟶ H) : AlgebraicH1 S H → AlgebraicH1 S H' :=
+  lift (fun b ↦ mk (b.map f)) fun g b ↦ by
+    rw [AlgebraicCocycle.map_smul, mk_smul]
+
+@[simp]
+theorem map_mk (f : H' ⟶ H) (b : AlgebraicCocycle S H) : map f (mk b) = mk (b.map f) :=
+  lift_mk _ _ b
+
+@[simp]
+theorem map_id (c : AlgebraicH1 S H) : map (𝟙 H) c = c := by
+  induction c using induction_on with | h b =>
+  rw [map_mk, AlgebraicCocycle.map_id]
+
+theorem map_comp (f : H'' ⟶ H') (g : H' ⟶ H) (c : AlgebraicH1 S H) :
+    map (f ≫ g) c = map f (map g c) := by
+  induction c using induction_on with | h b =>
+  rw [map_mk, map_mk, map_mk, AlgebraicCocycle.map_comp]
+
+/-- **The Newton map is natural in `G`.** -/
+@[simp]
+theorem newton_map (f : H' ⟶ H) (c : AlgebraicH1 S H) :
+    newton (map f c) = CocharacterClass.map (baseChangeMap (K := L) f) (newton c) := by
+  induction c using induction_on with | h b =>
+  rw [map_mk, newton_mk, newton_mk, map_ofHom, AlgebraicCocycle.map_cocharacter]
 
 /-- If `Gal(L/k)` is trivial, an algebraic 1-cocycle is the same as a cocharacter, by
 `TauCeti.AlgebraicCocycle.ofCocharacter`, and the **Newton map is bijective**. -/

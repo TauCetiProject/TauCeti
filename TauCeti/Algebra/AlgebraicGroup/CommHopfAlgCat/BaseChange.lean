@@ -116,6 +116,30 @@ lemma baseChangeMap_apply_tmul {H L : _root_.CommHopfAlgCat.{v} k}
   rw [hom_baseChangeMap, _root_.Bialgebra.TensorProduct.map_tmul,
     _root_.BialgHom.id_apply]
 
+/-- Scalar extension preserves identity morphisms. -/
+@[simp]
+theorem baseChangeMap_id (H : _root_.CommHopfAlgCat.{v} k) :
+    baseChangeMap (K := K) (𝟙 H) = 𝟙 (baseChange (K := K) H) := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  apply _root_.BialgHom.ext
+  intro x
+  have hAlg :
+      ((baseChangeMap (K := K) (𝟙 H)).hom).toAlgHom =
+        ((𝟙 (baseChange (K := K) H) : baseChange (K := K) H ⟶
+          baseChange (K := K) H).hom).toAlgHom := by
+    apply Algebra.TensorProduct.ext'
+    intro s h
+    simp
+  exact AlgHom.congr_fun hAlg x
+
+/-- Scalar extension preserves composition of morphisms. -/
+@[reassoc]
+theorem baseChangeMap_comp {H L M : _root_.CommHopfAlgCat.{v} k} (φ : H ⟶ L) (ψ : L ⟶ M) :
+    baseChangeMap (K := K) (φ ≫ ψ) = baseChangeMap (K := K) φ ≫ baseChangeMap (K := K) ψ := by
+  apply _root_.CommHopfAlgCat.hom_ext
+  simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
+    TauCeti.Bialgebra.TensorProduct.map_id_comp]
+
 /-- Scalar extension along an injective algebra map distinguishes coordinate morphisms
 whose target is flat over the ground ring. In particular this applies to field extensions. -/
 theorem baseChangeMap_injective_hom {H L : _root_.CommHopfAlgCat.{v} k} [Module.Flat k L]
@@ -174,22 +198,8 @@ noncomputable abbrev baseChangeFunctor :
     _root_.CommHopfAlgCat.{v} k ⥤ _root_.CommHopfAlgCat.{max w v} K where
   obj H := baseChange (K := K) H
   map φ := baseChangeMap (K := K) φ
-  map_id H := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    apply _root_.BialgHom.ext
-    intro x
-    have hAlg :
-        ((baseChangeMap (K := K) (𝟙 H)).hom).toAlgHom =
-          ((𝟙 (baseChange (K := K) H) : baseChange (K := K) H ⟶
-            baseChange (K := K) H).hom).toAlgHom := by
-      apply Algebra.TensorProduct.ext'
-      intro s h
-      simp
-    exact AlgHom.congr_fun hAlg x
-  map_comp φ ψ := by
-    apply _root_.CommHopfAlgCat.hom_ext
-    simp only [hom_baseChangeMap, CommHopfAlgCat.hom_comp,
-      TauCeti.Bialgebra.TensorProduct.map_id_comp]
+  map_id := baseChangeMap_id
+  map_comp := baseChangeMap_comp
 
 /-- The object part of `baseChangeFunctor` is the bundled base-change object. -/
 @[simp]
