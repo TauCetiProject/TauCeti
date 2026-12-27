@@ -74,6 +74,12 @@ theorem mem_relativeSkeleton {x : E} {s : Set E} :
   · simp [hx]
   simp [mem_relativeSkeleton, hx, norm_normalize hx]
 
+/-- The cone on a closed set of directions is closed, including at the origin. -/
+theorem isClosed_relativeSkeleton {s : Set E} (hs : IsClosed s) :
+    IsClosed (relativeSkeleton s) := by
+  rw [relativeSkeleton_def]
+  exact isClosed_setOf_eq_zero_or_normalize_mem hs
+
 /-- The product stop on the unit cross-section of simultaneous radial scaling. -/
 def productStop (s : Set E) (t : Set F) : Set (E × F) :=
   Metric.sphere 0 1 ∩ (relativeSkeleton s ×ˢ relativeSkeleton t)
@@ -124,10 +130,9 @@ theorem mem_productStop {p : E × F} {s : Set E} {t : Set F} :
 /-- Two closed stops give a closed stop on the product. -/
 theorem isClosed_productStop {s : Set E} {t : Set F} (hs : IsClosed s) (ht : IsClosed t) :
     IsClosed (productStop s t) := by
-  rw [productStop_def, relativeSkeleton_def, relativeSkeleton_def]
-  exact Metric.isClosed_sphere.inter
-    ((isClosed_setOf_eq_zero_or_normalize_mem hs).prod
-      (isClosed_setOf_eq_zero_or_normalize_mem ht))
+  rw [productStop_def]
+  exact Metric.isClosed_sphere.inter ((isClosed_relativeSkeleton hs).prod
+    (isClosed_relativeSkeleton ht))
 
 /-- Positive dilations preserve membership in the relative skeleton in both directions. -/
 @[simp] theorem smul_mem_relativeSkeleton_iff {r : ℝ} (hr : 0 < r) (x : E) (s : Set E) :
