@@ -28,15 +28,13 @@ variable {R : Type*} [CommRing R]
 theorem eventually_map_evalLinearMap_ofTensorProduct_eq_zero (I : Ideal R) {ι : Type*}
     (t : AdicCompletion I R ⊗[R] (ι →₀ R)) :
     ∀ᶠ i in cofinite, map I (FunLike.evalLinearMap R (ι →₀ R) i) (ofTensorProduct I _ t) = 0 := by
-  induction t with
-  | tmul a x =>
-    filter_upwards [x.support.finite_toSet.compl_mem_cofinite] with i hi
-    have hx : x i = 0 := Finsupp.notMem_support_iff.mp hi
-    rw [ofTensorProduct_tmul, map_smul, map_of, FunLike.evalLinearMap_apply, hx, _root_.map_zero]
-    exact smul_zero a
-  | add x y hx hy =>
-    filter_upwards [hx, hy] with i hi hj
-    rw [map_add, map_add, hi, hj, add_zero]
+  classical
+  let x := TensorProduct.finsuppRight R R (AdicCompletion I R) R ι t
+  filter_upwards [x.support.finite_toSet.compl_mem_cofinite] with i hi
+  have hx : x i = 0 := Finsupp.notMem_support_iff.mp hi
+  rw [← LinearMap.comp_apply, ofTensorProduct_naturality, LinearMap.comp_apply]
+  simp only [x, TensorProduct.finsuppRight_apply] at hx
+  exact (congrArg (ofTensorProduct I R) hx).trans (_root_.map_zero _)
 
 /-- The tensor comparison fails to be surjective for a free module of infinite rank
 when the powers of the ideal never stabilize. -/
