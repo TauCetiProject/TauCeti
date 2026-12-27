@@ -69,10 +69,8 @@ theorem Isometry.range_toPath (hf : Isometry f)
     (hf1 : f ⟨dist a b, right_mem_Icc.2 dist_nonneg⟩ = b) :
     range (hf.toPath hf0 hf1) = range f := by
   rw [hf.coe_toPath]
-  refine Function.Surjective.range_comp (fun s ↦ ?_) f
-  apply intermediate_value_univ 0 1 (Icc.continuous_convexComb _ _)
-  rw [Icc.convexComb_zero, Icc.convexComb_one]
-  exact s.property
+  exact Function.Surjective.range_comp
+    (fun s ↦ ⟨_, (Icc.eq_convexComb (y := s) s.property.1 s.property.2).symm⟩) f
 
 /-- The path along an isometry from `a` to `a`, whose domain `[0, d(a, a)]` is a point, is the
 constant path. -/
