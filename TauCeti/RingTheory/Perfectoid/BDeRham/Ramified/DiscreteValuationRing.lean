@@ -98,6 +98,8 @@ private theorem exists_isDomain_isDiscreteValuationRing :
     (p := p) (f := f) (Q := Q)
   have hreg : IsRegular (algebraMap W L ξ) :=
     isRegular_iff_mem_nonZeroDivisors.2 (algebraMap_mem_nonZeroDivisors_away hξ)
+  -- The type `B⁺` depends on the ideal, so `untiltIdeal_eq_span` cannot be rewritten in the goal.
+  -- We prove the statement for every ideal equal to `(ξ)` instead.
   have key (I : Ideal L) (hI : I = Ideal.span {algebraMap W L ξ}) (hm : I.IsMaximal) :
       ∃ _ : IsDomain (AdicCompletion I L), IsDiscreteValuationRing (AdicCompletion I L) := by
     subst hI
@@ -130,7 +132,7 @@ theorem isUnit_iff_fontaineThetaBDeRhamPlus_ne_zero (x : B⁺) :
   have := isDomain_bDeRhamPlus π R p f Q C
   have := isDiscreteValuationRing_bDeRhamPlus π R p f Q C
   rw [← IsLocalRing.notMem_maximalIdeal, maximalIdeal_bDeRhamPlus π R p f Q C,
-    ← ker_fontaineThetaBDeRhamPlus π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
+    mem_bDeRhamPlusIdeal_iff π R p f Q C]
 
 include C in
 /-- **`B_dR` is a field**, the fraction field of `B_dR⁺`, if `R[1/π]` is a field. -/
@@ -170,19 +172,10 @@ section PreValuationRing
 
 variable [PreValuationRing R] [NeZero (algebraMap O R π)]
 
-omit [IsLocalRing O] [Finite (ResidueField O)] [Fact (maximalIdeal O = Ideal.span {π})]
-  [Fact (π ∈ nonZeroDivisors O)] [CharP (R ⧸ Ideal.span {algebraMap O R π}) p]
-  [IsAdicComplete (Ideal.span {algebraMap O R π}) R] in
-include π p in
-/-- The integral perfectoid ring `R` is reduced, so it is a domain as its divisibility is total. -/
-private theorem isDomain_of_neZero_algebraMap : IsDomain R :=
-  have := IsIntegralPerfectoid.isReduced p (A := R)
-  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
-  PreValuationRing.isDomain_of_isReduced R
-
 /-- `B_dR⁺` is a domain if `R` is a valuation ring in which `π` is not zero. -/
 instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
-  have := isDomain_of_neZero_algebraMap π R p
+  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
+  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isDomain_bDeRhamPlus π R p f Q (FractionRing R)
@@ -191,7 +184,8 @@ instance isDomain_bDeRhamPlus_of_preValuationRing : IsDomain B⁺ :=
 such as the ring of integers of a perfectoid field over `O[1/π]`. -/
 instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
     IsDiscreteValuationRing B⁺ :=
-  have := isDomain_of_neZero_algebraMap π R p
+  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
+  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isDiscreteValuationRing_bDeRhamPlus π R p f Q (FractionRing R)
@@ -199,7 +193,8 @@ instance isDiscreteValuationRing_bDeRhamPlus_of_preValuationRing :
 /-- `B_dR` is the fraction field of `B_dR⁺` if `R` is a valuation ring in which `π` is not zero. -/
 instance isFractionRing_bDeRham_of_preValuationRing :
     IsFractionRing B⁺ (BDeRham π R p f Q) :=
-  have := isDomain_of_neZero_algebraMap π R p
+  have := nontrivial_of_ne _ _ (NeZero.ne (algebraMap O R π))
+  have := IsIntegralPerfectoid.isDomain_of_preValuationRing p R
   have := PreValuationRing.isLocalization_away_of_isFractionRing (NeZero.ne (algebraMap O R π))
     (FractionRing R)
   isFractionRing_bDeRham π R p f Q (FractionRing R)

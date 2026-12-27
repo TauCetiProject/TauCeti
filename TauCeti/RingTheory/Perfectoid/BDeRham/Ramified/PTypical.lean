@@ -79,13 +79,6 @@ theorem awayWittVectorPreTiltEquiv_algebraMap (hq : Nat.card (ResidueField O) = 
       algebraMap 𝕎 (Localization.Away (p : 𝕎)) (wittVectorPreTiltEquiv hq x) :=
   IsLocalization.ringEquivOfRingEquiv_eq _ _
 
-/-- `R[1/p]` is the localization of `R` away from the image of the uniformizer `p` of `O`; this is
-the form of the assumption that `fontaineThetaAway` and `fontaineThetaBDeRhamPlus` use. -/
-instance isLocalization_away_algebraMap_natCast :
-    IsLocalization.Away (algebraMap O R p) (Localization.Away (p : R)) := by
-  rw [map_natCast]
-  infer_instance
-
 /-- `awayWittVectorPreTiltEquiv` intertwines Fontaine's maps to `R[1/p]`. -/
 @[simp]
 theorem fontaineThetaInvertP_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p)
@@ -109,14 +102,26 @@ theorem map_untiltIdeal_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField 
   rw [← ker_fontaineThetaAway (p : O) R p f Q (Localization.Away (p : R))]
   exact congrArg RingHom.ker (RingHom.ext (fontaineThetaInvertP_awayWittVectorPreTiltEquiv hq))
 
-/-- `W(PreTilt R p)[1/p]` as an algebra along `awayWittVectorPreTiltEquiv`. This is only used to apply
-the lemmas about `AdicCompletion.congrₐ`, which are stated for algebra isomorphisms. -/
+/-- `awayWittVectorPreTiltEquiv` carries the powers of the ideal of the untilt into the powers of
+the kernel of Mathlib's Fontaine map. -/
+theorem untiltIdeal_pow_le_comap_awayWittVectorPreTiltEquiv (hq : Nat.card (ResidueField O) = p)
+    (n : ℕ) :
+    untiltIdeal (p : O) R p f Q ^ n ≤ (RingHom.ker (fontaineThetaInvertP R p) ^ n).comap
+      ((awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) :
+        L →+* Localization.Away (p : 𝕎)) := by
+  rw [← map_untiltIdeal_awayWittVectorPreTiltEquiv (f := f) (Q := Q) hq, ← Ideal.map_pow]
+  exact Ideal.le_comap_map
+
+/-- `W(PreTilt R p)[1/p]` as an algebra along `awayWittVectorPreTiltEquiv`. This is only used to
+apply the lemmas about `AdicCompletion.congrₐ`, which are stated for algebra isomorphisms. -/
 private noncomputable abbrev awayWittVectorPreTiltAlgebra (hq : Nat.card (ResidueField O) = p) :
     Algebra L (Localization.Away (p : 𝕎)) :=
   (awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)).toRingHom.toAlgebra
 
 /-- `awayWittVectorPreTiltEquiv` as an isomorphism of algebras. It commutes with the structure maps
-by the definition of `awayWittVectorPreTiltAlgebra`. -/
+by the definition of `awayWittVectorPreTiltAlgebra`. Its underlying map is
+`awayWittVectorPreTiltEquiv` by definition; the proofs about `bDeRhamPlusEquivPTypical` below use
+this to apply the lemmas about `AdicCompletion.congrₐ`. -/
 private noncomputable abbrev awayWittVectorPreTiltAlgEquiv (hq : Nat.card (ResidueField O) = p) :
     letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
     L ≃ₐ[L] Localization.Away (p : 𝕎) :=
@@ -130,6 +135,21 @@ noncomputable def bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p) 
   letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
   (AdicCompletion.congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
     (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq)).toRingEquiv
+
+/-- Modulo the `n`-th powers of the ideals, `bDeRhamPlusEquivPTypical` is the map induced by
+`awayWittVectorPreTiltEquiv`. -/
+@[simp]
+theorem evalₐ_bDeRhamPlusEquivPTypical (hq : Nat.card (ResidueField O) = p) (n : ℕ)
+    (x : BDeRhamPlus (p : O) R p f Q) :
+    AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n
+        (bDeRhamPlusEquivPTypical hq x) =
+      Ideal.quotientMap _ ((awayWittVectorPreTiltEquiv hq : L ≃+* Localization.Away (p : 𝕎)) :
+          L →+* Localization.Away (p : 𝕎))
+        (untiltIdeal_pow_le_comap_awayWittVectorPreTiltEquiv hq n)
+        (AdicCompletion.evalₐ (untiltIdeal (p : O) R p f Q) n x) :=
+  letI := awayWittVectorPreTiltAlgebra (R := R) (f := f) (Q := Q) hq
+  AdicCompletion.evalₐ_congrₐ (R := L) (I' := RingHom.ker (fontaineThetaInvertP R p))
+    (awayWittVectorPreTiltAlgEquiv hq) (map_untiltIdeal_awayWittVectorPreTiltEquiv hq) n x
 
 /-- `bDeRhamPlusEquivPTypical` extends `awayWittVectorPreTiltEquiv`. -/
 @[simp]

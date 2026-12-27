@@ -90,6 +90,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
   `r`, then all multiples of `r` in a localization away from `x` come from the original ring.
 * `IsLocalization.Away.map_eq` and `IsLocalization.Away.map_mk'`: the map `A_t → B_{f t}`
   induced by `f : A →+* B` sends `[a]` to `[f a]` and the fraction `a / s` to `f a / f s`.
+* `IsLocalization.Away.algebraMap_natCast`: for an `A`-algebra `B` and `n : ℕ`, a localization of
+  `B` away from `n` is one away from the image of `n : A`.
 * `IsLocalization.Away.isSMulRegular_algebraMap_iff`: an element becomes a nonzerodivisor after
   inverting `r` exactly when its annihilator is killed by powers of `r`.
 * `IsLocalization.Away.liftNoncomm_eq`, `IsLocalization.Away.liftNoncomm_comp`,
@@ -659,6 +661,12 @@ theorem map_eq_map (z : S) :
     simp only [RingHom.comp_apply, map_eq, IsLocalization.map_eq])) z
 
 end Map
+
+/-- A localization of `B` away from `n : ℕ` is one away from the image in `B` of `n : A`. -/
+instance algebraMap_natCast {A B S : Type*} [CommSemiring A] [CommSemiring B] [Algebra A B]
+    [CommSemiring S] [Algebra B S] (n : ℕ) [IsLocalization.Away (n : B) S] :
+    IsLocalization.Away (algebraMap A B n) S := by
+  rwa [map_natCast]
 
 variable {A B : Type*} [CommSemiring A] [CommRing B] [Algebra A B]
 

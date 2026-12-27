@@ -32,6 +32,8 @@ depend on `Q`; both maps are compared on the untwisted Witt vectors `W_O`, which
 
 ## Main results
 
+* `TauCeti.RamifiedWittVector.algHom_ext_of_mk_eq_twistedPreTilt`: `O`-algebra maps out of
+  `W_O(R^(♭,Q))` are determined by their reductions modulo `π`.
 * `TauCeti.RamifiedWittVector.eq_fontaineTheta`: `θ_Q` is the only `O`-algebra map
   `W_O(R^(♭,Q)) → R` reducing modulo `π` to the zeroth coordinate of `x_0`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_map_changePolynomial`: `θ_{Q'}` composed with the
@@ -62,22 +64,50 @@ local notation3 "𝔭" => Ideal.span {algebraMap O R π}
 
 local notation "T" => TwistedPreTilt (Ideal.span {algebraMap O R π}) p f (Q.map (algebraMap O R))
 
-/-- **Uniqueness of `θ_Q`.** An `O`-algebra map `W_O(R^(♭,Q)) → R` that reduces modulo `π` to the
-zeroth coordinate of the compatible system `x_0`, as `θ_Q` does (`mk_fontaineTheta`), is `θ_Q`. -/
-theorem eq_fontaineTheta {g : RamifiedWittVector π T →ₐ[O] R}
-    (hg : ∀ x, Ideal.Quotient.mk 𝔭 (g x) = Ideal.Quotient.mk 𝔭 ((x.coeff 0).coeff 0)) :
-    g = fontaineTheta := by
+/-- `O`-algebra maps from `W_O(R^(♭,Q))` to a `π`-adically separated `O`-algebra are determined by
+their reductions modulo `π`. -/
+theorem algHom_ext_of_mk_eq_twistedPreTilt {S : Type*} [CommRing S] [Algebra O S]
+    [IsHausdorff (Ideal.span {algebraMap O S π}) S] {g h : RamifiedWittVector π T →ₐ[O] S}
+    (H : ∀ x, Ideal.Quotient.mk (Ideal.span {algebraMap O S π}) (g x) =
+      Ideal.Quotient.mk (Ideal.span {algebraMap O S π}) (h x)) : g = h := by
   have hπ : π ∈ maximalIdeal O :=
     (Fact.out : maximalIdeal O = Ideal.span {π}) ▸ Ideal.mem_span_singleton_self π
   -- Every element of the perfect ring `R^(♭,Q)` is a `q`-th power.
   have hA : Function.Surjective fun a : T ↦ a ^ Nat.card (ResidueField O) := fun a ↦
     ⟨(iterateFrobeniusEquiv T p f).symm a, by
       simp only [(Fact.out : Nat.card (ResidueField O) = p ^ f), iterateFrobeniusEquiv_symm_pow]⟩
-  exact algHom_ext_of_mk_eq (algebraMap_eq_zero_of_mem_maximalIdeal hπ) hA fun x ↦ by
-    rw [hg, mk_fontaineTheta]
+  exact algHom_ext_of_mk_eq (algebraMap_eq_zero_of_mem_maximalIdeal hπ) hA H
+
+/-- **Uniqueness of `θ_Q`.** An `O`-algebra map `W_O(R^(♭,Q)) → R` that reduces modulo `π` to the
+zeroth coordinate of the compatible system `x_0`, as `θ_Q` does (`mk_fontaineTheta`), is `θ_Q`. -/
+theorem eq_fontaineTheta {g : RamifiedWittVector π T →ₐ[O] R}
+    (hg : ∀ x, Ideal.Quotient.mk 𝔭 (g x) = Ideal.Quotient.mk 𝔭 ((x.coeff 0).coeff 0)) :
+    g = fontaineTheta :=
+  algHom_ext_of_mk_eq_twistedPreTilt fun x ↦ by rw [hg, mk_fontaineTheta]
 
 variable {Q' : O[X]}
   [Fact (Q'.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ Nat.card (ResidueField O))]
+
+/-- **Naturality of `θ` in the ring and the polynomial.** An `O`-algebra map `g : R → S` induces a
+map `R^(♭,Q) → S^(♭,Q')` for any two polynomials `Q, Q' ≡ X ^ q` modulo `π`, and `θ_{Q'}` for `S`
+restricts along it to `g ∘ θ_Q`. -/
+@[simp]
+theorem fontaineTheta_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O S]
+    [CharP (S ⧸ Ideal.span {algebraMap O S π}) p] [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
+    (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
+    fontaineTheta (map (mapOfResidueField g : T →ₐ[O]
+        TwistedPreTilt (Ideal.span {algebraMap O S π}) p f (Q'.map (algebraMap O S))) x) =
+      g (fontaineTheta x) := by
+  refine AlgHom.congr_fun (algHom_ext_of_mk_eq_twistedPreTilt (g := fontaineTheta.comp
+    (map (mapOfResidueField g))) (h := g.comp fontaineTheta) fun y ↦ ?_) x
+  -- Both sides reduce to the image under `g` of the zeroth coordinate of `y_0`.
+  have hg : 𝔭 ≤ (Ideal.span {algebraMap O S π}).comap (g : R →+* S) := by
+    rw [Ideal.span_singleton_le_iff_mem, Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes]
+    exact Ideal.mem_span_singleton_self _
+  have h := congrArg (Ideal.quotientMap _ (g : R →+* S) hg) (mk_fontaineTheta y)
+  rw [Ideal.quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe] at h
+  rw [AlgHom.comp_apply, mk_fontaineTheta, coeff_map, mk_coeff_mapOfResidueField,
+    AlgHom.comp_apply, h]
 
 local notation "T'" =>
   TwistedPreTilt (Ideal.span {algebraMap O R π}) p f (Q'.map (algebraMap O R))
@@ -90,25 +120,7 @@ theorem fontaineTheta_map_changePolynomial (x : RamifiedWittVector π T) :
     fontaineTheta (Q := Q')
         (map ((changePolynomialOfResidueField (π := π) : T ≃ₐ[O] T') : T →ₐ[O] T') x) =
       fontaineTheta x := by
-  refine AlgHom.congr_fun (eq_fontaineTheta (g := (fontaineTheta (Q := Q')).comp
-    (map ((changePolynomialOfResidueField (π := π) : T ≃ₐ[O] T') : T →ₐ[O] T')))
-      fun y ↦ ?_) x
-  rw [AlgHom.comp_apply, mk_fontaineTheta, coeff_map, AlgEquiv.coe_toAlgHom,
-    changePolynomialOfResidueField_apply, mk_coeff_changePolynomial]
-
-/-- **Naturality of `θ` in the ring and the polynomial.** An `O`-algebra map `g : R → S` induces a
-map `R^(♭,Q) → S^(♭,Q')` for any two polynomials `Q, Q' ≡ X ^ q` modulo `π`, and `θ_{Q'}` for `S`
-restricts along it to `g ∘ θ_Q`. For `Q' = Q` this is `fontaineTheta_map`. -/
-@[simp]
-theorem fontaineTheta_map_mapOfResidueField {S : Type*} [CommRing S] [Algebra O S]
-    [CharP (S ⧸ Ideal.span {algebraMap O S π}) p] [IsAdicComplete (Ideal.span {algebraMap O S π}) S]
-    (g : R →ₐ[O] S) (x : RamifiedWittVector π T) :
-    fontaineTheta (map (mapOfResidueField g : T →ₐ[O]
-        TwistedPreTilt (Ideal.span {algebraMap O S π}) p f (Q'.map (algebraMap O S))) x) =
-      g (fontaineTheta x) := by
-  -- Factor the map through `S^(♭,Q)` and the change of polynomial from `Q` to `Q'`.
-  rw [← AlgHom.id_comp g, mapOfResidueField_comp (P' := Q.map (algebraMap O S)),
-    mapOfResidueField_id_eq_changePolynomialOfResidueField, map_comp, AlgHom.comp_apply,
-    fontaineTheta_map_changePolynomial, fontaineTheta_map, AlgHom.id_comp]
+  rw [← mapOfResidueField_id_eq_changePolynomialOfResidueField,
+    fontaineTheta_map_mapOfResidueField, AlgHom.id_apply]
 
 end TauCeti.RamifiedWittVector

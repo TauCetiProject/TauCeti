@@ -68,7 +68,7 @@ For `R` integral perfectoid:
   nonzerodivisors, and any two of them differ by a unit.
 * `TauCeti.RamifiedWittVector.pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff`: the graded pieces of the
   filtration by its powers.
-* `TauCeti.RamifiedWittVector.algebraMap_bDeRham_injective`: `B_dR⁺` embeds in `B_dR`.
+* `TauCeti.RamifiedWittVector.algebraMap_bDeRhamPlus_injective`: `B_dR⁺` embeds in `B_dR`.
 
 ## References
 
@@ -176,8 +176,19 @@ theorem fontaineThetaAway_algebraMap (x : W) :
 /-- The kernel of `θ_Q` after inverting `π` is `untiltIdeal`, for every model `C` of `R[1/π]`. -/
 @[simp]
 theorem ker_fontaineThetaAway :
-    RingHom.ker (fontaineThetaAway π R p f Q C : L →+* C) = untiltIdeal π R p f Q :=
-  IsLocalization.ker_map (T := .powers (θ (algebraMap O W π))) C _ (Submonoid.map_powers _ _)
+    RingHom.ker (fontaineThetaAway π R p f Q C : L →+* C) = untiltIdeal π R p f Q := by
+  have hpow : (Submonoid.powers (algebraMap O W π)).map (θ : W →+* R) =
+      .powers (algebraMap O R π) := by simp
+  have hmap : (fontaineThetaAway π R p f Q C : L →+* C) =
+      IsLocalization.map C (θ : W →+* R) (Submonoid.map_le_iff_le_comap.1 hpow.le) :=
+    IsLocalization.ringHom_ext (.powers (algebraMap O W π)) (RingHom.ext fun x ↦ by simp)
+  rw [hmap, untiltIdeal_def, IsLocalization.ker_map C _ hpow]
+
+/-- `untiltIdeal` consists of the elements that Fontaine's map kills, for every model `C` of
+`R[1/π]`. -/
+theorem mem_untiltIdeal_iff {x : L} :
+    x ∈ untiltIdeal π R p f Q ↔ fontaineThetaAway π R p f Q C x = 0 := by
+  rw [← ker_fontaineThetaAway π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- If `θ_Q` is surjective, so is its extension to `W_π(R^(♭,Q))[1/π]`. -/
 theorem surjective_fontaineThetaAway (h : Function.Surjective θ) :
@@ -186,8 +197,8 @@ theorem surjective_fontaineThetaAway (h : Function.Surjective θ) :
 
 /-- **Fontaine's map on `B_dR⁺`**, with values in a localization `C` of `R` away from `π`. -/
 noncomputable def fontaineThetaBDeRhamPlus : B⁺ →ₐ[O] C :=
-  (Ideal.Quotient.liftₐ (untiltIdeal π R p f Q) (fontaineThetaAway π R p f Q C) fun x hx ↦ by
-    rwa [← ker_fontaineThetaAway π R p f Q C, RingHom.mem_ker, RingHom.coe_coe] at hx).comp
+  (Ideal.Quotient.liftₐ (untiltIdeal π R p f Q) (fontaineThetaAway π R p f Q C) fun _ ↦
+    (mem_untiltIdeal_iff π R p f Q C).1).comp
     ((AdicCompletion.evalOneₐ (untiltIdeal π R p f Q)).restrictScalars O)
 
 /-- Fontaine's map on `B_dR⁺` is computed on any representative modulo the ideal of the untilt. -/
@@ -241,6 +252,12 @@ noncomputable def bDeRhamSubmonoid : Submonoid B⁺ :=
 theorem bDeRhamSubmonoid_def :
     bDeRhamSubmonoid π R p f Q = .closure {t | bDeRhamPlusIdeal π R p f Q = Ideal.span {t}} := (rfl)
 
+variable {π R p f Q} in
+/-- The generators of the ideal of the untilt lie in `bDeRhamSubmonoid`. -/
+theorem mem_bDeRhamSubmonoid_of_bDeRhamPlusIdeal_eq_span {t : B⁺}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) : t ∈ bDeRhamSubmonoid π R p f Q :=
+  Submonoid.subset_closure ht
+
 /-- **The period ring** `B_dR` of the untilt `R` over `O`: the localization of `B_dR⁺` at the
 generators of the ideal of the untilt. It is the localization away from any one of them
 (`isLocalization_away_bDeRham`), so it does not depend on the choice of a local equation. -/
@@ -259,7 +276,7 @@ theorem isLocalization_away_bDeRham {t : B⁺}
     exact fun s hs ↦ Submonoid.mem_saturation_iff_exists_dvd.2 ⟨t, Submonoid.mem_powers t,
       Ideal.span_singleton_le_span_singleton.1 (ht.symm.trans hs).le⟩
   exact (IsLocalization.iff_of_le_of_exists_dvd (.powers t) (bDeRhamSubmonoid π R p f Q)
-    (Submonoid.powers_le.2 (Submonoid.subset_closure ht)) fun _ hm ↦
+    (Submonoid.powers_le.2 (mem_bDeRhamSubmonoid_of_bDeRhamPlusIdeal_eq_span ht)) fun _ hm ↦
       Submonoid.mem_saturation_iff_exists_dvd.1 (hle hm)).2 inferInstance
 
 end Generator
@@ -322,6 +339,13 @@ theorem ker_fontaineThetaBDeRhamPlus (C : Type*) [CommRing C] [Algebra O C] [Alg
     RingHom.ker (fontaineThetaBDeRhamPlus π R p f Q C : B⁺ →+* C) = bDeRhamPlusIdeal π R p f Q :=
   ker_fontaineThetaBDeRhamPlus_of_fg π R p f Q C (fg_untiltIdeal π R p f Q)
 
+/-- `bDeRhamPlusIdeal` consists of the elements that Fontaine's map kills, for every model `C` of
+`R[1/π]`. -/
+theorem mem_bDeRhamPlusIdeal_iff (C : Type*) [CommRing C] [Algebra O C] [Algebra R C]
+    [IsScalarTower O R C] [IsLocalization.Away (algebraMap O R π) C] {x : B⁺} :
+    x ∈ bDeRhamPlusIdeal π R p f Q ↔ fontaineThetaBDeRhamPlus π R p f Q C x = 0 := by
+  rw [← ker_fontaineThetaBDeRhamPlus π R p f Q C, RingHom.mem_ker, RingHom.coe_coe]
+
 variable {π R p f Q}
 
 /-- A generator of `ker θ_Q` is a nonzerodivisor in `W_π(R^(♭,Q))[1/π]`. -/
@@ -333,6 +357,8 @@ theorem algebraMap_mem_nonZeroDivisors_away {ξ : W} (hξ : kerθ = Ideal.span {
 /-- A generator of `ker θ_Q` is a nonzerodivisor in `B_dR⁺`. -/
 theorem algebraMap_mem_nonZeroDivisors_bDeRhamPlus {ξ : W} (hξ : kerθ = Ideal.span {ξ}) :
     algebraMap W B⁺ ξ ∈ B⁺⁰ := by
+  -- The type `B⁺` depends on the ideal, so `untiltIdeal_eq_span` cannot be rewritten in the goal.
+  -- We prove the statement for every ideal equal to `(ξ)` instead.
   have key (I : Ideal L) (hI : I = Ideal.span {algebraMap W L ξ}) :
       IsRegular (algebraMap L (AdicCompletion I L) (algebraMap W L ξ)) := by
     subst hI
@@ -378,7 +404,8 @@ theorem pow_mul_mem_bDeRhamPlusIdeal_pow_succ_iff {t : B⁺}
       (pow_mem (mem_nonZeroDivisors_of_bDeRhamPlusIdeal_eq_span ht) n)]
 
 /-- `B_dR⁺` embeds in `B_dR`. -/
-theorem algebraMap_bDeRham_injective : Function.Injective (algebraMap B⁺ (BDeRham π R p f Q)) := by
+theorem algebraMap_bDeRhamPlus_injective :
+    Function.Injective (algebraMap B⁺ (BDeRham π R p f Q)) := by
   obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (O := O) (π := π) (R := R)
     (p := p) (f := f) (Q := Q)
   have := isLocalization_away_bDeRham (bDeRhamPlusIdeal_eq_span π R p f Q hξ)

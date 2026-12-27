@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.RingTheory.AdicCompletion.Quotient
 public import TauCeti.RingTheory.Perfectoid.Integral.Torsion.Basic
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.Valuation.ValuationRing.Basic
 
 /-!
 # Integral perfectoid rings are reduced, and their torsion-free quotients
@@ -57,6 +59,8 @@ is an isomorphism `A♭[t] ≅ A[π]` (`PreTilt.torsionByEquiv`); and relative F
   and `A` is `ϖ`-adically complete, every element killed by `ϖ` is the `p`-th power of one killed by
   `ϖ` and `p`.
 * `TauCeti.Perfectoid.IsIntegralPerfectoid.isReduced`: an integral perfectoid ring is reduced.
+* `TauCeti.Perfectoid.IsIntegralPerfectoid.isDomain_of_preValuationRing`: a nonzero integral
+  perfectoid ring with total divisibility is a domain.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsionBy`: if `ϖ ^ p ∣ p` and `A` is
   `ϖ`-adically complete, then `A ⧸ A[ϖ]` is integral perfectoid.
 * `TauCeti.Perfectoid.isIntegralPerfectoid_quotient_torsion'_powers`: under the same hypotheses,
@@ -170,6 +174,13 @@ theorem isReduced : IsReduced A := by
       map_pow, hx])
   have hσ0 : σ ^ p = 0 := congrArg Subtype.val ((map_eq_zero_iff e e.injective).mp h0)
   rw [IsReduced.eq_zero σ ⟨p, hσ0⟩, PreTilt.untilt_zero]
+
+variable (p A) in
+include p in
+/-- A nonzero integral perfectoid ring with total divisibility is a domain, since it is reduced. -/
+theorem isDomain_of_preValuationRing [Nontrivial A] [PreValuationRing A] : IsDomain A :=
+  have := isReduced p (A := A)
+  PreValuationRing.isDomain_of_isReduced A
 
 end IsIntegralPerfectoid
 

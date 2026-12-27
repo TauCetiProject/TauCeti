@@ -19,8 +19,9 @@ it carries the ideal of the untilt `R` into that of `S`, and it induces a map of
 period rings, over the map `R[1/π] → S[1/π]`. Allowing `Q' ≠ Q` shows that `B_dR⁺` does not depend
 on `Q`: take `g` to be the identity in `TauCeti.RamifiedWittVector.bDeRhamPlusMapEquiv`.
 
-If `R` and `S` are integral perfectoid, the ideal of the untilt `R` generates that of `S`. So a
-local equation of the untilt stays one after base change, and the map extends to `B_dR`.
+If the ideal of the untilt `R` generates that of `S`, a local equation of the untilt stays one after
+base change, and the map extends to `B_dR`. This holds for every isomorphism `R ≃ S`, so `B_dR` does
+not depend on `Q` either, and for every map of integral perfectoid rings.
 
 ## Main definitions
 
@@ -28,12 +29,14 @@ local equation of the untilt stays one after base change, and the map extends to
 * `TauCeti.RamifiedWittVector.bDeRhamPlusMap`: the map of completed local period rings.
 * `TauCeti.RamifiedWittVector.bDeRhamPlusMapEquiv`: the isomorphism induced by an isomorphism.
 * `TauCeti.RamifiedWittVector.bDeRhamMap`, `TauCeti.RamifiedWittVector.bDeRhamMapEquiv`: the map of
-  rings `B_dR`, for integral perfectoid rings, and the isomorphism induced by an isomorphism.
+  rings `B_dR` and the isomorphism induced by an isomorphism.
 
 ## Main results
 
 * `TauCeti.RamifiedWittVector.fontaineThetaBDeRhamPlus_bDeRhamPlusMap`: naturality of Fontaine's
   map.
+* `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal_algEquiv`: an isomorphism carries the ideal of
+  the untilt onto the ideal of the untilt.
 * `TauCeti.RamifiedWittVector.map_bDeRhamPlusIdeal`: for integral perfectoid rings, the ideal of the
   untilt commutes with base change.
 
@@ -110,6 +113,17 @@ polynomials `Q, Q' ≡ X ^ q` modulo `π`. -/
 noncomputable def bDeRhamPlusMap (g : R →ₐ[O] S) :
     BDeRhamPlus π R p f Q →ₐ[O] BDeRhamPlus π S p f Q' :=
   AdicCompletion.mapₐ (mapAway π p f Q Q' g) (untiltIdeal_le_comap_mapAway π p f Q Q' g)
+
+/-- Modulo the `n`-th powers of the ideals of the untilts, `bDeRhamPlusMap` is the map induced by
+`mapAway`. -/
+@[simp]
+theorem evalₐ_bDeRhamPlusMap (g : R →ₐ[O] S) (n : ℕ) (x : BDeRhamPlus π R p f Q) :
+    AdicCompletion.evalₐ (untiltIdeal π S p f Q') n (bDeRhamPlusMap π p f Q Q' g x) =
+      Ideal.quotientMap _ (mapAway π p f Q Q' g : L[R, Q] →+* L[S, Q'])
+        ((Ideal.pow_right_mono (untiltIdeal_le_comap_mapAway π p f Q Q' g) n).trans
+          (Ideal.le_comap_pow _ n))
+        (AdicCompletion.evalₐ (untiltIdeal π R p f Q) n x) :=
+  AdicCompletion.evalₐ_mapₐ _ _ n x
 
 /-- `bDeRhamPlusMap` extends `mapAway`. -/
 @[simp]
@@ -195,14 +209,129 @@ theorem bDeRhamPlusMapEquiv_apply (e : R ≃ₐ[O] S) (x : BDeRhamPlus π R p f 
 theorem bDeRhamPlusMapEquiv_symm (e : R ≃ₐ[O] S) :
     (bDeRhamPlusMapEquiv π p f Q Q' e).symm = bDeRhamPlusMapEquiv π p f Q' Q e.symm := (rfl)
 
-section IntegralPerfectoid
+/-- `bDeRhamPlusMap` carries the ideal of the untilt `R` into that of the untilt `S`. -/
+theorem map_bDeRhamPlusIdeal_le (g : R →ₐ[O] S) :
+    (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) ≤
+      bDeRhamPlusIdeal π S p f Q' := by
+  rw [bDeRhamPlusIdeal_def, bDeRhamPlusIdeal_def, Ideal.map_le_iff_le_comap,
+    Ideal.map_le_iff_le_comap]
+  intro x hx
+  rw [Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, bDeRhamPlusMap_algebraMap_away]
+  exact Ideal.mem_map_of_mem _ (untiltIdeal_le_comap_mapAway π p f Q Q' g hx)
 
-variable [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p S] [IsIntegralPerfectoid p U]
+/-- The map induced by an isomorphism `R ≃ S` carries the ideal of the untilt `R` onto that of the
+untilt `S`. -/
+theorem map_bDeRhamPlusIdeal_algEquiv (e : R ≃ₐ[O] S) :
+    (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' (e : R →ₐ[O] S)) =
+      bDeRhamPlusIdeal π S p f Q' := by
+  refine (map_bDeRhamPlusIdeal_le π p f Q Q' _).antisymm fun x hx ↦ ?_
+  have h := Ideal.mem_map_of_mem
+    (bDeRhamPlusMap π p f Q Q' (e : R →ₐ[O] S) : BDeRhamPlus π R p f Q →+* BDeRhamPlus π S p f Q')
+    (map_bDeRhamPlusIdeal_le π p f Q' Q (e.symm : S →ₐ[O] R) (Ideal.mem_map_of_mem _ hx))
+  rwa [RingHom.coe_coe, RingHom.coe_coe, ← AlgHom.comp_apply, ← bDeRhamPlusMap_comp,
+    AlgEquiv.comp_symm, bDeRhamPlusMap_id, AlgHom.id_apply] at h
+
+section BDeRham
+
+variable {π p f Q Q'} in
+/-- If the map induced by `g` carries the ideal of the untilt `R` onto generators of that of `S`, it
+carries generators to generators. -/
+theorem bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap {g : R →ₐ[O] S}
+    (hg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
+      bDeRhamPlusIdeal π S p f Q') {t : BDeRhamPlus π R p f Q}
+    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) :
+    bDeRhamPlusIdeal π S p f Q' = Ideal.span {bDeRhamPlusMap π p f Q Q' g t} := by
+  rw [← hg, ht, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
+
+variable (g : R →ₐ[O] S)
+  (hg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
+    bDeRhamPlusIdeal π S p f Q')
+
+include hg in
+/-- If the ideal of the untilt `R` generates that of `S`, the map induced by `g` carries the
+elements inverted in `B_dR` of `R` to those inverted in `B_dR` of `S`. -/
+theorem bDeRhamSubmonoid_le_comap_bDeRhamPlusMap :
+    bDeRhamSubmonoid π R p f Q ≤
+      (bDeRhamSubmonoid π S p f Q').comap (bDeRhamPlusMap π p f Q Q' g) := by
+  rw [bDeRhamSubmonoid_def, Submonoid.closure_le]
+  exact fun t ht ↦ mem_bDeRhamSubmonoid_of_bDeRhamPlusIdeal_eq_span
+    (bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap hg ht)
+
+/-- **Functoriality of `B_dR`** for the maps `g : R → S` such that the ideal of the untilt `R`
+generates that of `S`: isomorphisms (`map_bDeRhamPlusIdeal_algEquiv`), and all maps of integral
+perfectoid rings (`map_bDeRhamPlusIdeal`). -/
+noncomputable def bDeRhamMap : BDeRham π R p f Q →ₐ[O] BDeRham π S p f Q' :=
+  IsLocalization.liftAlgHom (M := bDeRhamSubmonoid π R p f Q)
+    (f := (IsScalarTower.toAlgHom O _ (BDeRham π S p f Q')).comp (bDeRhamPlusMap π p f Q Q' g))
+    fun t ↦ by
+      rw [AlgHom.comp_apply, IsScalarTower.toAlgHom_apply]
+      exact IsLocalization.map_units (M := bDeRhamSubmonoid π S p f Q') _
+        ⟨_, bDeRhamSubmonoid_le_comap_bDeRhamPlusMap π p f Q Q' g hg t.property⟩
+
+/-- `bDeRhamMap` extends `bDeRhamPlusMap`. -/
+@[simp]
+theorem bDeRhamMap_algebraMap (x : BDeRhamPlus π R p f Q) :
+    bDeRhamMap π p f Q Q' g hg (algebraMap _ (BDeRham π R p f Q) x) =
+      algebraMap _ (BDeRham π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) := by
+  simp [bDeRhamMap]
+
+end BDeRham
+
+/-- The identity induces the identity of `B_dR`. -/
+@[simp]
+theorem bDeRhamMap_id (h : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q
+      (AlgHom.id O R)) = bDeRhamPlusIdeal π R p f Q) :
+    bDeRhamMap π p f Q Q (AlgHom.id O R) h = AlgHom.id O (BDeRham π R p f Q) :=
+  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom]
+
+/-- `bDeRhamMap` respects composition, for any choice of polynomials. -/
+theorem bDeRhamMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S)
+    (hh : (bDeRhamPlusIdeal π S p f Q').map (bDeRhamPlusMap π p f Q' Q'' h) =
+      bDeRhamPlusIdeal π U p f Q'')
+    (hg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
+      bDeRhamPlusIdeal π S p f Q')
+    (hhg : (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q'' (h.comp g)) =
+      bDeRhamPlusIdeal π U p f Q'') :
+    bDeRhamMap π p f Q Q'' (h.comp g) hhg =
+      (bDeRhamMap π p f Q' Q'' h hh).comp (bDeRhamMap π p f Q Q' g hg) :=
+  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
+    simp [Algebra.algHom, bDeRhamPlusMap_comp π p f Q Q' Q'']
+
+/-- **`B_dR` is an invariant of `R`**: an isomorphism `R ≃ S` of `O`-algebras induces an isomorphism
+of `B_dR`, for any two polynomials. For the identity of `R`, this says that `B_dR` does not depend
+on `Q`. -/
+noncomputable def bDeRhamMapEquiv (e : R ≃ₐ[O] S) : BDeRham π R p f Q ≃ₐ[O] BDeRham π S p f Q' :=
+  have he := map_bDeRhamPlusIdeal_algEquiv π p f Q Q' e
+  have he' := map_bDeRhamPlusIdeal_algEquiv π p f Q' Q e.symm
+  AlgEquiv.ofAlgHom (bDeRhamMap π p f Q Q' (e : R →ₐ[O] S) he)
+    (bDeRhamMap π p f Q' Q (e.symm : S →ₐ[O] R) he')
+    (by
+      rw [← bDeRhamMap_comp π p f Q' Q Q' _ _ he he' (by
+        rw [AlgEquiv.comp_symm, bDeRhamPlusMap_id]; exact Ideal.map_id _)]
+      simp only [AlgEquiv.comp_symm, bDeRhamMap_id])
+    (by
+      rw [← bDeRhamMap_comp π p f Q Q' Q _ _ he' he (by
+        rw [AlgEquiv.symm_comp, bDeRhamPlusMap_id]; exact Ideal.map_id _)]
+      simp only [AlgEquiv.symm_comp, bDeRhamMap_id])
+
+/-- `bDeRhamMapEquiv` is the map induced by the isomorphism. -/
+@[simp]
+theorem bDeRhamMapEquiv_apply (e : R ≃ₐ[O] S) (x : BDeRham π R p f Q) :
+    bDeRhamMapEquiv π p f Q Q' e x =
+      bDeRhamMap π p f Q Q' (e : R →ₐ[O] S) (map_bDeRhamPlusIdeal_algEquiv π p f Q Q' e) x := (rfl)
+
+/-- The inverse of `bDeRhamMapEquiv` is induced by the inverse isomorphism. -/
+@[simp]
+theorem bDeRhamMapEquiv_symm (e : R ≃ₐ[O] S) :
+    (bDeRhamMapEquiv π p f Q Q' e).symm = bDeRhamMapEquiv π p f Q' Q e.symm := by
+  simp only [bDeRhamMapEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.symm_symm]
 
 /-- **The untilt commutes with base change**: for a map `g : R → S` of integral perfectoid rings,
 the ideal of the untilt `S` in `B_dR⁺` is generated by the image of the ideal of the untilt `R`. -/
 @[simp]
-theorem map_bDeRhamPlusIdeal (g : R →ₐ[O] S) :
+theorem map_bDeRhamPlusIdeal [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p S]
+    (g : R →ₐ[O] S) :
     (bDeRhamPlusIdeal π R p f Q).map (bDeRhamPlusMap π p f Q Q' g) =
       bDeRhamPlusIdeal π S p f Q' := by
   obtain ⟨ξ, -, hξ⟩ := exists_isDistinguished_ker_fontaineTheta_eq_span (O := O) (π := π) (R := R)
@@ -212,70 +341,5 @@ theorem map_bDeRhamPlusIdeal (g : R →ₐ[O] S) :
   rw [bDeRhamPlusIdeal_eq_span π R p f Q hξ, bDeRhamPlusIdeal_eq_span π S p f Q' hξ'.symm,
     Ideal.map_span, Set.image_singleton, RingHom.coe_coe, bDeRhamPlusMap_algebraMap,
     RingHom.coe_coe]
-
-/-- The map induced by `g` carries generators of the ideal of the untilt to generators. -/
-theorem bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap (g : R →ₐ[O] S) {t : BDeRhamPlus π R p f Q}
-    (ht : bDeRhamPlusIdeal π R p f Q = Ideal.span {t}) :
-    bDeRhamPlusIdeal π S p f Q' = Ideal.span {bDeRhamPlusMap π p f Q Q' g t} := by
-  rw [← map_bDeRhamPlusIdeal π p f Q Q' g, ht, Ideal.map_span, Set.image_singleton,
-    RingHom.coe_coe]
-
-/-- The map induced by `g` carries the elements inverted in `B_dR` of `R` to those inverted in
-`B_dR` of `S`. -/
-theorem bDeRhamSubmonoid_le_comap_bDeRhamPlusMap (g : R →ₐ[O] S) :
-    bDeRhamSubmonoid π R p f Q ≤
-      (bDeRhamSubmonoid π S p f Q').comap (bDeRhamPlusMap π p f Q Q' g) := by
-  rw [bDeRhamSubmonoid_def, Submonoid.closure_le]
-  intro t ht
-  rw [bDeRhamSubmonoid_def]
-  exact Submonoid.subset_closure (bDeRhamPlusIdeal_eq_span_bDeRhamPlusMap π p f Q Q' g ht)
-
-/-- **Functoriality of `B_dR`** for maps of integral perfectoid rings. -/
-noncomputable def bDeRhamMap (g : R →ₐ[O] S) : BDeRham π R p f Q →ₐ[O] BDeRham π S p f Q' :=
-  IsLocalization.liftAlgHom (M := bDeRhamSubmonoid π R p f Q)
-    (f := (IsScalarTower.toAlgHom O _ (BDeRham π S p f Q')).comp (bDeRhamPlusMap π p f Q Q' g))
-    fun t ↦ IsLocalization.map_units (M := bDeRhamSubmonoid π S p f Q') _
-      ⟨_, bDeRhamSubmonoid_le_comap_bDeRhamPlusMap π p f Q Q' g t.property⟩
-
-/-- `bDeRhamMap` extends `bDeRhamPlusMap`. -/
-@[simp]
-theorem bDeRhamMap_algebraMap (g : R →ₐ[O] S) (x : BDeRhamPlus π R p f Q) :
-    bDeRhamMap π p f Q Q' g (algebraMap _ (BDeRham π R p f Q) x) =
-      algebraMap _ (BDeRham π S p f Q') (bDeRhamPlusMap π p f Q Q' g x) :=
-  IsLocalization.lift_eq _ x
-
-/-- The identity induces the identity of `B_dR`. -/
-@[simp]
-theorem bDeRhamMap_id :
-    bDeRhamMap π p f Q Q (AlgHom.id O R) = AlgHom.id O (BDeRham π R p f Q) :=
-  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom]
-
-/-- `bDeRhamMap` respects composition, for any choice of polynomials. -/
-theorem bDeRhamMap_comp (h : S →ₐ[O] U) (g : R →ₐ[O] S) :
-    bDeRhamMap π p f Q Q'' (h.comp g) =
-      (bDeRhamMap π p f Q' Q'' h).comp (bDeRhamMap π p f Q Q' g) :=
-  IsLocalization.algHom_ext (bDeRhamSubmonoid π R p f Q) <| AlgHom.ext fun x ↦ by
-    simp [Algebra.algHom, bDeRhamPlusMap_comp π p f Q Q' Q'']
-
-/-- **`B_dR` is an invariant of `R`**: an isomorphism `R ≃ S` of integral perfectoid `O`-algebras
-induces an isomorphism of `B_dR`, for any two polynomials. For the identity of `R`, this says that
-`B_dR` does not depend on `Q`. -/
-noncomputable def bDeRhamMapEquiv (e : R ≃ₐ[O] S) : BDeRham π R p f Q ≃ₐ[O] BDeRham π S p f Q' :=
-  AlgEquiv.ofAlgHom (bDeRhamMap π p f Q Q' e) (bDeRhamMap π p f Q' Q e.symm)
-    (by rw [← bDeRhamMap_comp, AlgEquiv.comp_symm, bDeRhamMap_id])
-    (by rw [← bDeRhamMap_comp, AlgEquiv.symm_comp, bDeRhamMap_id])
-
-/-- `bDeRhamMapEquiv` is the map induced by the isomorphism. -/
-@[simp]
-theorem bDeRhamMapEquiv_apply (e : R ≃ₐ[O] S) (x : BDeRham π R p f Q) :
-    bDeRhamMapEquiv π p f Q Q' e x = bDeRhamMap π p f Q Q' (e : R →ₐ[O] S) x := (rfl)
-
-/-- The inverse of `bDeRhamMapEquiv` is induced by the inverse isomorphism. -/
-@[simp]
-theorem bDeRhamMapEquiv_symm (e : R ≃ₐ[O] S) :
-    (bDeRhamMapEquiv π p f Q Q' e).symm = bDeRhamMapEquiv π p f Q' Q e.symm := (rfl)
-
-end IntegralPerfectoid
 
 end TauCeti.RamifiedWittVector
