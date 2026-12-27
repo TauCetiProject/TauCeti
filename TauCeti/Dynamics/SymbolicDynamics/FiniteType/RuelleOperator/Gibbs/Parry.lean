@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry.TwoSided
+public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry.OneSided
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Gibbs.EquilibriumState
 
