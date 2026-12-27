@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Area.PuncturedDisc
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper

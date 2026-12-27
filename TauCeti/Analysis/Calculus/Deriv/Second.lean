@@ -28,6 +28,13 @@ derivative of `f` at `c * x`. As for `deriv_comp_mul_left`, no differentiability
 since Mathlib's derivative is `0` wherever it is undefined. Mathlib's
 `iteratedDeriv_comp_const_smul` states the same formula under a `ContDiff` hypothesis.
 
+For the affine reparametrization `fun x ↦ f (c + a * x)`, the `n`-th iterated derivative is
+`a ^ n • iteratedDeriv n f (c + a * x)` (`TauCeti.iteratedDeriv_comp_affine`), again without
+any differentiability assumption on `f`; the first derivative
+`a • deriv f (c + a * x)` (`TauCeti.deriv_comp_affine`) is its `n = 1` case. The iterated formula
+is derived from `TauCeti.iteratedDeriv_comp_mul_left` and Mathlib's
+`iteratedDeriv_comp_const_add`.
+
 The second derivative of a quadratic polynomial `a + b s + c s ^ 2` is the constant `2 c`, and
 the affine line `t ↦ a + t • b` has constant derivative `b` and vanishing second derivative.
 
@@ -60,6 +67,10 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   near `t` and `HasDerivAt φ' v t`.
 * `TauCeti.iteratedDeriv_comp_mul_left`: the iterated derivatives of `fun x ↦ f (c * x)`, and
   `TauCeti.deriv_deriv_comp_mul_left` its second derivative.
+* `TauCeti.deriv_comp_affine`: the derivative of the affine reparametrization
+  `fun x ↦ f (c + a * x)`.
+* `TauCeti.iteratedDeriv_comp_affine`: the iterated derivatives of the affine reparametrization
+  `fun x ↦ f (c + a * x)`.
 * `TauCeti.deriv_deriv_fun_add`, `TauCeti.deriv_deriv_fun_sub`: the second derivative of a sum and
   of a difference of functions that are `C²` at the point.
 * `TauCeti.deriv_deriv_linearCombination_eq_zero`: linear combinations of `C²` solutions of a
@@ -127,6 +138,21 @@ theorem deriv_deriv_comp_mul_left (c : 𝕜) (f : 𝕜 → F) (x : 𝕜) :
     deriv (deriv (f <| c * ·)) x = c ^ 2 • deriv (deriv f) (c * x) := by
   simpa only [iteratedDeriv_succ (n := 1), iteratedDeriv_one] using
     congrFun (iteratedDeriv_comp_mul_left 2 c f) x
+
+/-- The `n`-th iterated derivative of the affine reparametrization `fun x ↦ f (c + a * x)` is
+`fun x ↦ a ^ n • iteratedDeriv n f (c + a * x)`, with no differentiability assumption on `f`. -/
+theorem iteratedDeriv_comp_affine (n : ℕ) (c a : 𝕜) (f : 𝕜 → F) :
+    iteratedDeriv n (fun x ↦ f (c + a * x)) =
+      fun x ↦ a ^ n • iteratedDeriv n f (c + a * x) := by
+  have h := iteratedDeriv_comp_mul_left n a (fun z ↦ f (c + z))
+  have hshift := iteratedDeriv_comp_const_add n f c
+  simpa only [Function.comp_def, hshift] using h
+
+/-- The derivative of the affine reparametrization `fun x ↦ f (c + a * x)` is
+`fun x ↦ a • deriv f (c + a * x)`, with no differentiability assumption on `f`. -/
+theorem deriv_comp_affine (c a : 𝕜) (f : 𝕜 → F) :
+    deriv (fun x ↦ f (c + a * x)) = fun x ↦ a • deriv f (c + a * x) := by
+  simpa only [iteratedDeriv_one, pow_one] using iteratedDeriv_comp_affine 1 c a f
 
 end CompMul
 

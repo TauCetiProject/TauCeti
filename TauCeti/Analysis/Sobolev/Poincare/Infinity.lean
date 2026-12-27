@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Removable
 import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Poincare.Slab
 import TauCeti.Geometry.Symplectic.JHolomorphic.Line

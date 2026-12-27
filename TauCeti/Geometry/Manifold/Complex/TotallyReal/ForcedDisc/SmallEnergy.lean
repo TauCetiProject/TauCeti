@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.Complex.TotallyReal.ForcedDisc.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.Complex.Conformal.BlaschkeProduct
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Complex.OperatorNorm

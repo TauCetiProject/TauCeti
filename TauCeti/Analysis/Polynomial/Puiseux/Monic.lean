@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Polynomial.Puiseux.Extension
 public import TauCeti.Analysis.Polynomial.Puiseux.RootDifference.Global
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Monic Puiseux factorization with parameters

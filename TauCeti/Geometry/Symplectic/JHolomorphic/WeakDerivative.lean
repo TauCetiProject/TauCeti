@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.HigherIntegrability
 import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Analysis.Calculus.FDeriv.Inv
-import TauCeti.Analysis.Complex.Conformal.Area
+import TauCeti.Analysis.Complex.Conformal.Area.Basic
 import TauCeti.Analysis.RCLike.OperatorNorm
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 
