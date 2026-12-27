@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Recenter
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrTarget
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Riemannian.Distance
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
@@ -83,80 +84,6 @@ open Bundle MeasureTheory Metric Set
 open scoped ContDiff ENNReal Manifold NNReal RealInnerProductSpace Topology
 
 namespace TauCeti
-
-/-! ### Recentring and shrinking a chart -/
-
-section Recentre
-
-variable {E H M W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [NormedAddCommGroup W] [NormedSpace ℝ W] {e : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞}
-
-/-- The affine automorphism `x ↦ T (x - a)` as a partial diffeomorphism. -/
-private def affineDiffeomorph (a : W) (T : W ≃L[ℝ] W) :
-    PartialDiffeomorph 𝓘(ℝ, W) 𝓘(ℝ, W) W W ∞ where
-  toPartialEquiv := ((Equiv.subRight a).trans T.toEquiv).toPartialEquiv
-  open_source := isOpen_univ
-  open_target := isOpen_univ
-  contMDiffOn_toFun := (T.contDiff.comp (contDiff_id.sub contDiff_const)).contMDiff.contMDiffOn
-  contMDiffOn_invFun := (T.symm.contDiff.add contDiff_const).contMDiff.contMDiffOn
-
-variable (e) in
-/-- The chart `y ↦ T (e y - a)`. -/
-private def recentre (a : W) (T : W ≃L[ℝ] W) : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞ :=
-  e.trans (affineDiffeomorph a T)
-
-variable {a : W} {T : W ≃L[ℝ] W}
-
-private theorem recentre_apply (y : M) : recentre e a T y = T (e y - a) := rfl
-
-private theorem recentre_symm_apply (x : W) :
-    (recentre e a T).symm x = e.symm (T.symm x + a) := rfl
-
-private theorem recentre_source : (recentre e a T).source = e.source := by
-  rw [recentre, PartialDiffeomorph.trans_source]
-  exact inter_eq_left.2 fun _ _ ↦ mem_univ _
-
-private theorem mem_recentre_target {x : W} :
-    x ∈ (recentre e a T).target ↔ T.symm x + a ∈ e.target := by
-  rw [recentre, PartialDiffeomorph.trans_target]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨mem_univ _, h⟩⟩
-
-private theorem mvfderiv_recentre {y : M} (hy : y ∈ e.source) (v : TangentSpace I y) :
-    mvfderiv I (recentre e a T) y v = T (mvfderiv I e y v) := by
-  have h := mvfderiv_comp_apply_of_differentiableAt (φ := fun x ↦ T (x - a))
-    (T.differentiableAt.comp _ (differentiableAt_id.sub_const a))
-    (e.mdifferentiableAt (by simp) hy) v
-  have hf : fderiv ℝ (fun x ↦ T (x - a)) (e y) = (T : W →L[ℝ] W) := by
-    rw [fderiv_comp_sub (f := T)]
-    exact T.fderiv
-  rw [hf] at h
-  exact h
-
-variable (e) in
-/-- The restriction of a chart to the points sent into an open set `s`. -/
-private def shrink (s : Set W) (hs : IsOpen s) : PartialDiffeomorph I 𝓘(ℝ, W) M W ∞ :=
-  (e.symm.restrOpen s hs).symm
-
-private theorem coe_shrink {s : Set W} {hs : IsOpen s} : ⇑(shrink e s hs) = e :=
-  PartialDiffeomorph.coe_restrOpen_symm _ _
-
-private theorem coe_shrink_symm {s : Set W} {hs : IsOpen s} : ⇑(shrink e s hs).symm = e.symm :=
-  PartialDiffeomorph.coe_restrOpen _ _
-
-private theorem mem_source_shrink {s : Set W} {hs : IsOpen s} {y : M} :
-    y ∈ (shrink e s hs).source ↔ y ∈ e.source ∧ e y ∈ s := by
-  change y ∈ (e.symm.restrOpen s hs).target ↔ _
-  rw [PartialDiffeomorph.restrOpen_target]
-  rfl
-
-private theorem mem_target_shrink {s : Set W} {hs : IsOpen s} {x : W} :
-    x ∈ (shrink e s hs).target ↔ x ∈ e.target ∧ x ∈ s := by
-  change x ∈ (e.symm.restrOpen s hs).source ↔ _
-  rw [PartialDiffeomorph.restrOpen_source]
-  rfl
-
-end Recentre
 
 namespace SmoothTwoForm
 
@@ -361,75 +288,81 @@ private theorem Compatible.exists_readsAs (hJ : form.Compatible J)
 
 omit [I.Boundaryless] in
 /-- Shrinking a chart to the points sent into an open set `s`. -/
-private theorem ReadsAs.shrink {hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫}
+private theorem ReadsAs.restrTarget {hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫}
     {K : W → AlmostComplexStructure W} (h : ReadsAs form J e hJ₀ K) {s : Set W} (hs : IsOpen s) :
-    ReadsAs form J (shrink e s hs) hJ₀ K where
+    ReadsAs form J (e.restrTarget s hs) hJ₀ K where
   eval₂_eq y hy := by
-    rw [coe_shrink]
-    exact h.eval₂_eq y (mem_source_shrink.1 hy).1
-  contDiffOn := h.contDiffOn.mono fun _ hx ↦ (mem_target_shrink.1 hx).1
-  compatible x hx := h.compatible x (mem_target_shrink.1 hx).1
+    rw [PartialDiffeomorph.coe_restrTarget]
+    exact h.eval₂_eq y (e.restrTarget_source hs ▸ hy).1
+  contDiffOn := h.contDiffOn.mono fun _ hx ↦ (e.restrTarget_target hs ▸ hx).1
+  compatible x hx := h.compatible x (e.restrTarget_target hs ▸ hx).1
   mvfderiv_apply y hy := by
-    rw [coe_shrink]
-    exact h.mvfderiv_apply y (mem_source_shrink.1 hy).1
+    rw [PartialDiffeomorph.coe_restrTarget]
+    exact h.mvfderiv_apply y (e.restrTarget_source hs ▸ hy).1
 
 end ChartStructure
 
 /-! ### Recentring a Darboux chart -/
 
-section Recentre
+section Recenter
 
 variable {a : W} {T : W ≃L[ℝ] W} [FiniteDimensional ℝ W]
 
 /-- **Recentring a Darboux chart.** Let the smooth family `K` be the complex structure read in a
 Darboux chart. The inverse unitary frame `T` of `K a` is a linear symplectomorphism, and
 `y ↦ T (e y - a)` is a Darboux chart in which the complex structure is standard at the origin. -/
-private theorem isUnitaryDarbouxChart_recentre (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫)
+private theorem isUnitaryDarbouxChart_recenter (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ = ⟪v, w⟫)
     {K : W → AlmostComplexStructure W} (hK : ReadsAs form J e hJ₀ K) (ha : a ∈ e.target)
     (hT : T = (hK.compatible a ha).unitaryFrameEquiv.symm) :
-    IsUnitaryDarbouxChart form J J₀ (recentre e a T) fun x ↦
+    IsUnitaryDarbouxChart form J J₀ (e.recenter a T) fun x ↦
       ((J₀.symplecticForm hJ₀).unitaryFrame
         ((K (T.symm x + a)).transport T.toLinearEquiv)).inverse := by
   have hg (v w : W) : J₀.symplecticForm hJ₀ v (J₀ w) = ⟪v, w⟫ := by
     rw [AlmostComplexStructure.symplecticForm_apply, hJ₀]
-  have hc (x : W) (hx : x ∈ (recentre e a T).target) :
+  have ht {x : W} (hx : x ∈ (e.recenter a T).target) : T.symm x + a ∈ e.target := by
+    rwa [PartialDiffeomorph.recenter_target, mem_preimage] at hx
+  have hd {y : M} (hy : y ∈ e.source) (v : TangentSpace I y) :
+      mvfderiv I (e.recenter a T) y v = T (mvfderiv I e y v) :=
+    e.mvfderiv_recenter_apply a T (by simp) hy v
+  have hc (x : W) (hx : x ∈ (e.recenter a T).target) :
       (J₀.symplecticForm hJ₀).Compatible ((K (T.symm x + a)).transport T.toLinearEquiv) := by
     rw [hT]
     exact (hK.compatible a ha).transport_unitaryFrameEquiv_symm hg
-      (hT ▸ hK.compatible _ (mem_recentre_target.1 hx))
+      (hT ▸ hK.compatible _ (ht hx))
   refine ⟨fun y hy v w ↦ ?_, .inverse_unitaryFrame ?_ hc, fun x hx u v ↦ ?_, fun x hx ↦ ?_,
     fun y hy v ↦ ?_⟩
-  · rw [recentre_source] at hy
-    have h := (hK.compatible a ha).apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg
+  · rw [PartialDiffeomorph.recenter_source] at hy
+    have h := ((hK.compatible a ha).isSymplectomorphism_unitaryFrameEquiv hg).symm.apply
       (mvfderiv I e y v) (mvfderiv I e y w)
     rw [AlmostComplexStructure.symplecticForm_apply, AlmostComplexStructure.symplecticForm_apply,
-      ← hT] at h
-    rw [mvfderiv_recentre hy, mvfderiv_recentre hy, hK.eval₂_eq y hy, h]
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, ← hT] at h
+    rw [hd hy, hd hy, hK.eval₂_eq y hy, h]
   · have hK' (x : W) : op((K (T.symm x + a)).transport T.toLinearEquiv) =
-        (T : W →L[ℝ] W) ∘L op(K (T.symm x + a)) ∘L (T.symm : W →L[ℝ] W) :=
-      ContinuousLinearMap.ext fun v ↦ rfl
+        (T : W →L[ℝ] W) ∘L op(K (T.symm x + a)) ∘L (T.symm : W →L[ℝ] W) := by
+      ext v
+      simp only [ContinuousLinearMap.comp_apply, LinearMap.coe_toContinuousLinearMap',
+        AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_coe,
+        ContinuousLinearEquiv.coe_toLinearEquiv, ContinuousLinearEquiv.coe_symm_toLinearEquiv]
     simp only [hK']
     refine contDiffOn_const.clm_comp (ContDiffOn.clm_comp ?_ contDiffOn_const)
-    exact hK.contDiffOn.comp (T.symm.contDiff.add contDiff_const).contDiffOn fun x hx ↦
-      mem_recentre_target.1 hx
-  · have h := (hc x hx).apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg u v
+    exact hK.contDiffOn.comp (T.symm.contDiff.add contDiff_const).contDiffOn fun x hx ↦ ht hx
+  · have h := ((hc x hx).isSymplectomorphism_unitaryFrameEquiv hg).symm.apply u v
     rwa [AlmostComplexStructure.symplecticForm_apply, AlmostComplexStructure.symplecticForm_apply,
-      ← ContinuousLinearEquiv.coe_coe, ← (hc x hx).inverse_unitaryFrame] at h
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, ← ContinuousLinearEquiv.coe_coe,
+      ← (hc x hx).inverse_unitaryFrame] at h
   · rw [(hc x hx).inverse_unitaryFrame]
     exact (hc x hx).unitaryFrameEquiv.symm.surjective
-  · have hx := (recentre e a T).map_source hy
-    have h := (hc _ hx).unitaryFrameEquiv_symm_apply_apply hg (mvfderiv I (recentre e a T) y v)
+  · have hx := (e.recenter a T).map_source hy
+    have h := (hc _ hx).apply_unitaryFrameEquiv_symm hg (mvfderiv I (e.recenter a T) y v)
     rw [← ContinuousLinearEquiv.coe_coe, ← (hc _ hx).inverse_unitaryFrame] at h
-    rw [recentre_source] at hy
-    have hy' : T.symm (recentre e a T y) + a = e y := by
-      rw [recentre_apply, T.symm_apply_apply, sub_add_cancel]
-    rw [← h, mvfderiv_recentre hy, mvfderiv_recentre hy, hK.mvfderiv_apply y hy,
-      AlmostComplexStructure.transport_apply, hy']
-    exact congrArg (fun w ↦ ((J₀.symplecticForm hJ₀).unitaryFrame
-      ((K (e y)).transport T.toLinearEquiv)).inverse (T (K (e y) w)))
-        (T.symm_apply_apply _).symm
+    rw [PartialDiffeomorph.recenter_source] at hy
+    have hy' : T.symm (e.recenter a T y) + a = e y := by
+      rw [PartialDiffeomorph.recenter_apply, T.symm_apply_apply, sub_add_cancel]
+    rw [h, hd hy, hd hy, hK.mvfderiv_apply y hy, AlmostComplexStructure.transport_apply, hy',
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.coe_toLinearEquiv,
+      T.symm_apply_apply]
 
-end Recentre
+end Recenter
 
 /-! ### Uniform charts on compact sets -/
 
@@ -478,29 +411,33 @@ private theorem hasChart_of_ball_subset (hJ₀ : ∀ v w, ⟪J₀ v, J₀ w⟫ =
   have hTs (v : W) : ‖T.symm v‖ ≤ B * ‖v‖ := by
     rw [hT, ContinuousLinearEquiv.symm_symm, hc.unitaryFrameEquiv_apply]
     exact ContinuousLinearMap.le_of_opNorm_le _ ((hc.norm_unitaryFrame_le hg).trans hSB) v
-  refine ⟨recentre e (e z) T, _, isUnitaryDarbouxChart_recentre hJ₀ hK ha hT,
-    by rwa [recentre_source], by rw [recentre_apply, sub_self, map_zero], fun x hx ↦ ?_,
-    by rwa [recentre_source], ?_, ?_, fun x hx ↦ ?_⟩
-  · refine mem_recentre_target.2 (hr ?_)
+  have ht {x : W} : x ∈ (e.recenter (e z) T).target ↔ T.symm x + e z ∈ e.target := by
+    rw [PartialDiffeomorph.recenter_target, mem_preimage]
+  refine ⟨e.recenter (e z) T, _, isUnitaryDarbouxChart_recenter hJ₀ hK ha hT,
+    by rwa [PartialDiffeomorph.recenter_source],
+    by rw [PartialDiffeomorph.recenter_apply, sub_self, map_zero], fun x hx ↦ ?_,
+    by rwa [PartialDiffeomorph.recenter_source], ?_, ?_, fun x hx ↦ ?_⟩
+  · refine ht.2 (hr ?_)
     rw [mem_ball_zero_iff, lt_div_iff₀ (by exact_mod_cast hB0), mul_comm] at hx
     rw [mem_ball_iff_norm, add_sub_cancel_right]
     exact (hTs x).trans_lt hx
   · refine LipschitzOnWith.of_dist_le_mul fun y hy w hw ↦ ?_
-    rw [recentre_source] at hy hw
-    rw [recentre_apply, recentre_apply, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_right]
+    rw [PartialDiffeomorph.recenter_source] at hy hw
+    rw [PartialDiffeomorph.recenter_apply, PartialDiffeomorph.recenter_apply, dist_eq_norm,
+      ← map_sub, sub_sub_sub_cancel_right]
     refine (hTB _).trans ?_
     rw [← dist_eq_norm, NNReal.coe_mul, mul_assoc]
     gcongr
     exact (hC₁.dist_le_mul y hy w hw).trans (by gcongr; exact le_max_left _ _)
   · refine LipschitzOnWith.of_dist_le_mul fun x hx w hw ↦ ?_
-    rw [recentre_symm_apply, recentre_symm_apply]
-    refine (hC₂.dist_le_mul _ (mem_recentre_target.1 hx) _ (mem_recentre_target.1 hw)).trans ?_
+    rw [PartialDiffeomorph.recenter_symm_apply, PartialDiffeomorph.recenter_symm_apply]
+    refine (hC₂.dist_le_mul _ (ht.1 hx) _ (ht.1 hw)).trans ?_
     rw [dist_add_right, dist_eq_norm, ← map_sub, dist_eq_norm, NNReal.coe_mul, mul_comm (B : ℝ),
       mul_assoc]
     gcongr
     · exact le_max_right _ _
     · exact hTs _
-  · have hx' := mem_recentre_target.1 hx
+  · have hx' := ht.1 hx
     subst hT
     rw [(hc.transport_unitaryFrameEquiv_symm hg (hK.compatible _ hx')).inverse_unitaryFrame]
     refine (hc.norm_unitaryFrameEquiv_symm_transport_sub_one_le hg (hK.compatible _ hx')).trans ?_
@@ -550,16 +487,17 @@ private theorem IsSymplectic.exists_readsAs_lipschitzOnWith (hform : form.IsSymp
   obtain ⟨s, hs, hso, hps⟩ := _root_.eventually_nhds_iff.1
     (((Filter.eventually_mem_set.2 ht).and ht₁').and
       (hB.and (Filter.eventually_mem_set.2 (ball_mem_nhds _ hr₂))))
-  refine ⟨shrink e s hso, K, B, C, C₁, C₂, hK.shrink hso,
-    mem_source_shrink.2 ⟨hp, hps⟩, by positivity,
-    fun x hx ↦ (hs x (mem_target_shrink.1 hx).2).2.1.le,
-    hC.mono fun x hx ↦ (hs x (mem_target_shrink.1 hx).2).1.1, ?_, ?_⟩
+  refine ⟨e.restrTarget s hso, K, B, C, C₁, C₂, hK.restrTarget hso,
+    e.restrTarget_source hso ▸ ⟨hp, hps⟩, by positivity,
+    fun x hx ↦ (hs x (e.restrTarget_target hso ▸ hx).2).2.1.le,
+    hC.mono fun x hx ↦ (hs x (e.restrTarget_target hso ▸ hx).2).1.1, ?_, ?_⟩
   swap
-  · rw [coe_shrink_symm]
-    exact hC₂.mono fun x hx ↦ (hs x (mem_target_shrink.1 hx).2).2.2
-  rw [coe_shrink]
+  · rw [PartialDiffeomorph.coe_restrTarget_symm]
+    exact hC₂.mono fun x hx ↦ (hs x (e.restrTarget_target hso ▸ hx).2).2.2
+  rw [PartialDiffeomorph.coe_restrTarget]
   refine hC₁.mono fun y hy ↦ ?_
-  obtain ⟨hy, hys⟩ := mem_source_shrink.1 hy
+  rw [PartialDiffeomorph.restrTarget_source] at hy
+  obtain ⟨hy, hys⟩ := hy
   have h := (hs _ hys).1.2
   rwa [show e.symm (e y) = y from e.left_inv hy] at h
 

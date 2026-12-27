@@ -337,18 +337,12 @@ theorem _root_.ContDiff.unitaryFrame {P : Type*} [NormedAddCommGroup P] [NormedS
 
 /-! ### The inverse of the unitary frame -/
 
-/-- The inverse of the unitary frame is symplectic. -/
-theorem Compatible.apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
-    (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (u v : V) :
-    ω (hJ.unitaryFrameEquiv.symm u) (hJ.unitaryFrameEquiv.symm v) = ω u v := by
-  simpa using (hJ.apply_unitaryFrame_unitaryFrame hg (hJ.unitaryFrameEquiv.symm u)
-    (hJ.unitaryFrameEquiv.symm v)).symm
-
-/-- The inverse of the unitary frame is complex linear from `(V, J)` to `(V, J₀)`. -/
-theorem Compatible.unitaryFrameEquiv_symm_apply_apply (hJ : ω.Compatible J)
+/-- The inverse of the unitary frame intertwines the complex structures in the opposite direction:
+`J₀ Ψ_J⁻¹ = Ψ_J⁻¹ J`, when the inner product of `V` is the metric `ω(·, J₀ ·)`. -/
+theorem Compatible.apply_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) (v : V) :
-    hJ.unitaryFrameEquiv.symm (J v) = J₀ (hJ.unitaryFrameEquiv.symm v) := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, hJ.unitaryFrameEquiv_apply, ← hJ.apply_unitaryFrame hg,
+    J₀ (hJ.unitaryFrameEquiv.symm v) = hJ.unitaryFrameEquiv.symm (J v) := by
+  rw [ContinuousLinearEquiv.eq_symm_apply, hJ.unitaryFrameEquiv_apply, ← hJ.apply_unitaryFrame hg,
     hJ.unitaryFrame_unitaryFrameEquiv_symm_apply]
 
 /-- `ContinuousLinearMap.inverse` of the unitary frame of a compatible structure. This expresses
@@ -425,8 +419,8 @@ theorem Compatible.transport_unitaryFrameEquiv_symm (hJ : ω.Compatible J)
     (hg : ∀ v w, ω v (J₀ w) = ⟪v, w⟫) {K : AlmostComplexStructure V} (hK : ω.Compatible K) :
     ω.Compatible (K.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv) := by
   have h := hK.transport hJ.unitaryFrameEquiv.symm.toLinearEquiv
-  rwa [isSymplectomorphism_iff_transport_eq.1 (isSymplectomorphism_iff.2
-    (hJ.apply_unitaryFrameEquiv_symm_unitaryFrameEquiv_symm hg))] at h
+  rwa [ContinuousLinearEquiv.toLinearEquiv_symm,
+    isSymplectomorphism_iff_transport_eq.1 (hJ.isSymplectomorphism_unitaryFrameEquiv hg).symm] at h
 
 /-- In the linear coordinates given by the unitary frame of `J`, in which `J` becomes `J₀`, the
 inverse unitary frame of a second compatible structure `K` differs from the identity by at most a
@@ -443,10 +437,11 @@ theorem Compatible.norm_unitaryFrameEquiv_symm_transport_sub_one_le (hJ : ω.Com
   set D := LinearMap.toContinuousLinearMap K.toLinearMap -
     LinearMap.toContinuousLinearMap J.toLinearMap
   have hv : J₀ v = T (J (ω.unitaryFrame J v)) := by
-    rw [hJ.unitaryFrameEquiv_symm_apply_apply hg, hJ.unitaryFrameEquiv_symm_apply_unitaryFrame]
+    rw [← hJ.apply_unitaryFrameEquiv_symm hg, hJ.unitaryFrameEquiv_symm_apply_unitaryFrame]
   have hv' : K.transport T.toLinearEquiv v = T (K (ω.unitaryFrame J v)) := by
-    rw [AlmostComplexStructure.transport_apply, ← hJ.unitaryFrameEquiv_apply]
-    rfl
+    rw [AlmostComplexStructure.transport_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.coe_symm_toLinearEquiv, ContinuousLinearEquiv.symm_symm,
+      hJ.unitaryFrameEquiv_apply]
   calc ‖(LinearMap.toContinuousLinearMap (K.transport T.toLinearEquiv).toLinearMap -
         LinearMap.toContinuousLinearMap J₀.toLinearMap) v‖
       = ‖(T : V →L[ℝ] V) (D (ω.unitaryFrame J v))‖ := by
