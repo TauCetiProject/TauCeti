@@ -11,19 +11,21 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Irreducibl
 # Semilinear maps of `V(λ)` from ring endomorphisms of `U`
 
 Let `U = QuantizedEnvelopingAlgebra D q` over a field `K`, and let `V(λ)` be the highest-weight
-module with highest vector `u_λ`. Let `τ` be an endomorphism of `K` with `τ q = q⁻¹`, and let `σ` be
-a `τ`-semilinear ring endomorphism of `U` with `σ(K_y) = K_(-y)` which maps `Eᵢ` and `Fᵢⁿ` into the
-left ideals they generate. This file proves that `x u_λ ↦ σ(x) u_λ` is a well-defined map of `V(λ)`.
-It is determined by its value on `u_λ` (`IrreducibleIntegrable.hom_ext`), and it preserves every
-weight space (`map_mem_weightSpace_of_semilinear`). Lusztig's and Kashiwara's bar maps of `U` have
-these properties.
+module with highest vector `u_λ`. A ring endomorphism `σ` of `U` preserving the defining left
+ideal of `V(λ)` induces the map `x u_λ ↦ σ(x) u_λ`. We give a criterion in terms of the
+generators of the ideal and specialize it both to algebra endomorphisms fixing the torus and
+to semilinear endomorphisms inverting the torus and sending `q` to `q⁻¹`, such as Lusztig's
+and Kashiwara's bar maps.
 
 ## Main definitions and results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.semilinearMap`: the map
   `x u_λ ↦ σ(x) u_λ`, for a ring endomorphism `σ` preserving the left ideal which defines `V(λ)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap`: a criterion for `σ` to
-  preserve this ideal.
+* `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap_of_generators`: a criterion
+  for preserving this ideal.
+* `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap` and
+  `TauCeti.QuantizedEnvelopingAlgebra.span_integrableRelations_le_comap_of_fix_torus`: the criteria
+  for the torus-inverting and torus-fixing cases.
 * `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable.semilinear_ext_of_f_smul`: a map of
   `V(λ)` which is semilinear over `K` is determined by its value on `u_λ` and by its behaviour
   under the `Fᵢ` on weight vectors.
@@ -46,6 +48,26 @@ local notation "U" => QuantizedEnvelopingAlgebra D q
 
 variable {σ : QuantizedEnvelopingAlgebra D q →+* QuantizedEnvelopingAlgebra D q}
 
+/-- A ring endomorphism preserves the defining left ideal of `V(λ)` if it sends the torus
+relations into that ideal and sends each raising generator and defining lowering power into
+the left ideal it generates. -/
+theorem span_integrableRelations_le_comap_of_generators
+    (hk : ∀ y, σ (k D q y - algebraMap K U (q ^ D.pairing lam y)) ∈
+      Submodule.span U (integrableRelations D q lam))
+    (he : ∀ i, σ (e D q i) ∈ Submodule.span U {e D q i})
+    (hf : ∀ i, let n := (D.coweight lam i).toNat + 1
+      σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    Submodule.span U (integrableRelations D q lam) ≤
+      (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap := by
+  refine Submodule.span_le.2 fun x hx => ?_
+  rw [SetLike.mem_coe, Submodule.mem_comap, RingHom.toSemilinearMap_apply]
+  have hle : Submodule.span U {x} ≤ Submodule.span U (integrableRelations D q lam) :=
+    Submodule.span_mono (Set.singleton_subset_iff.2 hx)
+  rcases mem_integrableRelations_iff.1 hx with ⟨y, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
+  · exact hk y
+  · exact hle (he i)
+  · exact hle (hf i)
+
 /-- Let `σ` be a ring endomorphism of `U` which is semilinear along an endomorphism `τ` of `K` with
 `τ q = q⁻¹`, and which inverts the `K_y`. If `σ` maps `Eᵢ` and the powers of `Fᵢ` into the left
 ideals they generate, it preserves the left ideal which defines `V(λ)`. -/
@@ -55,15 +77,21 @@ theorem span_integrableRelations_le_comap {τ : K →+* K} (hτ : τ q = q⁻¹)
     (hf : ∀ i n, σ (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
     Submodule.span U (integrableRelations D q lam) ≤
       (Submodule.span U (integrableRelations D q lam)).comap σ.toSemilinearMap := by
-  refine Submodule.span_le.2 fun x hx => ?_
-  rw [SetLike.mem_coe, Submodule.mem_comap, RingHom.toSemilinearMap_apply]
-  have hle : Submodule.span U {x} ≤ Submodule.span U (integrableRelations D q lam) :=
-    Submodule.span_mono (Set.singleton_subset_iff.2 hx)
-  rcases mem_integrableRelations_iff.1 hx with ⟨y, rfl⟩ | ⟨i, rfl⟩ | ⟨i, rfl⟩
-  · simpa [hk, hc, hτ] using
-      Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam (-y))
-  · exact hle (he i)
-  · exact hle (hf i _)
+  refine span_integrableRelations_le_comap_of_generators (fun y => ?_) he (fun i => hf i _)
+  simpa [hk, hc, hτ] using
+    Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam (-y))
+
+/-- An algebra endomorphism fixing the torus and preserving the left ideals of the raising
+generators and defining lowering powers preserves the defining left ideal of `V(λ)`. -/
+theorem span_integrableRelations_le_comap_of_fix_torus (g : U →ₐ[K] U)
+    (hk : ∀ y, g (k D q y) = k D q y)
+    (he : ∀ i, g (e D q i) ∈ Submodule.span U {e D q i})
+    (hf : ∀ i, let n := (D.coweight lam i).toNat + 1
+      g (f D q i ^ n) ∈ Submodule.span U {f D q i ^ n}) :
+    Submodule.span U (integrableRelations D q lam) ≤
+      (Submodule.span U (integrableRelations D q lam)).comap g.toRingHom.toSemilinearMap := by
+  refine span_integrableRelations_le_comap_of_generators (fun y => ?_) he hf
+  simpa [hk] using Submodule.subset_span (R := U) (k_sub_mem_integrableRelations D q lam y)
 
 namespace IrreducibleIntegrable
 
