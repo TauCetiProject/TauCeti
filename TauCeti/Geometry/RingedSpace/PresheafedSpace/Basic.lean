@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Geometry.RingedSpace.PresheafedSpace
 import Mathlib.Topology.Category.TopCat.EpiMono
 import TauCeti.CategoryTheory.Thin
@@ -44,6 +45,8 @@ Mathlib's `AlgebraicGeometry.SheafedSpace.epi_of_base_surjective_of_stalk_mono`,
 * `AlgebraicGeometry.PresheafedSpace.id_c_comp_pushforwardEq_hom`,
   `AlgebraicGeometry.PresheafedSpace.comp_c_eq_comp_pushforwardComp_inv`: the coefficient
   morphisms of `𝟙 X` and of `α ≫ β` through Mathlib's identifications of direct images.
+* `AlgebraicGeometry.PresheafedSpace.coe_base_zpow`: on points, the integer powers of an
+  automorphism are those of its underlying homeomorphism.
 -/
 
 public section
@@ -99,6 +102,19 @@ theorem comp_c_eq_comp_pushforwardComp_inv {Z : PresheafedSpace.{_, _, w} C} (α
       (TopCat.Presheaf.Pushforward.comp α.base β.base X.presheaf).inv := by
   ext U
   simp
+
+/-- On points, the integer powers of an automorphism of a presheafed space are those of its
+underlying homeomorphism. -/
+theorem coe_base_zpow (γ : Aut X) {e : X ≃ₜ X} (he : ⇑γ.asIso.hom.base = e) (n : ℤ) :
+    ⇑(γ ^ n).asIso.hom.base = ⇑(e ^ n) := by
+  let F : Aut X →* (X ≃ₜ X) :=
+    { toFun f := TopCat.homeoOfIso ((forget C).mapIso f.asIso)
+      map_one' := rfl
+      map_mul' _ _ := rfl }
+  have hF : F γ = e := Homeomorph.ext (congrFun he)
+  rw [← hF, ← map_zpow]
+  -- both sides are the map underlying the morphism `γ ^ n`
+  rfl
 
 end
 
