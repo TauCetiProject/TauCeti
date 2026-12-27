@@ -38,7 +38,8 @@ the coefficient of their product is the product of their coefficients.
 * `TauCeti.WeilData.vacuumCoeff_mul_vacuumCoeff_inv`:
   `mc_{M,b}(γ) · mc_{M,b}(γ⁻¹) = [Ôⁿ : Ôⁿ ∩ γ⁻¹Ôⁿ]^{-M}`.
 * `TauCeti.WeilData.vacuumCoeff_pow`: the power rule when it holds for the finite multiplier.
-
+* `TauCeti.WeilData.vacuumCoeff_mul_left_of_mem`, `TauCeti.WeilData.vacuumCoeff_mul_right_of_mem`:
+  invariance under left and right multiplication by elements of `K₀` where `b ∘ det = 1`.
 * `TauCeti.WeilData.vacuumCoeff_mul_of_disjoint`: the coefficient of a product with disjoint
   supports.
 * `TauCeti.WeilData.vacuumCoeff_eq_vacuumCoeff_cut_mul_vacuumCoeff_cut_compl`:
@@ -156,6 +157,32 @@ theorem vacuumCoeff_pow (M : ℕ) (b : normOneAutomorphicCharacters E)
     W.vacuumCoeff M b (g ^ k) = W.vacuumCoeff M b g ^ k := by
   simp only [W.vacuumCoeff_def, map_pow, Units.val_pow_eq_pow_val, Subgroup.coe_pow, hg]
   rw [pow_right_comm _ k M, ← mul_pow, inv_pow]
+
+/-- Left multiplication by an integral element on which `b ∘ det` is trivial leaves the vacuum
+coefficient unchanged. -/
+theorem vacuumCoeff_mul_left_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
+    {a u : finiteAdelicUnitaryGroup E n} (ha : a ∈ integralAdelicUnitaryGroup E n)
+    (hba : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1) :
+    W.vacuumCoeff M b (a * u) = W.vacuumCoeff M b u := by
+  rw [vacuumCoeff_def, vacuumCoeff_def, map_mul, map_mul, hba, one_mul]
+  have hmul : W.finMultiplier ((a * u : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
+      W.finMultiplier (u : GL n 𝔸ᶠ[E]) := by
+    simpa only [Subgroup.coe_mul, mul_one, OneMemClass.coe_one] using
+      W.finMultiplier_mul_mul_of_mem ha (one_mem _) (u : GL n 𝔸ᶠ[E])
+  rw [hmul]
+
+/-- Right multiplication by an integral element on which `b ∘ det` is trivial leaves the vacuum
+coefficient unchanged. -/
+theorem vacuumCoeff_mul_right_of_mem (M : ℕ) (b : normOneAutomorphicCharacters E)
+    {u a : finiteAdelicUnitaryGroup E n} (ha : a ∈ integralAdelicUnitaryGroup E n)
+    (hba : b.val (finiteAdelicUnitaryGroup.detNormOneIdele E a) = 1) :
+    W.vacuumCoeff M b (u * a) = W.vacuumCoeff M b u := by
+  rw [vacuumCoeff_def, vacuumCoeff_def, map_mul, map_mul, hba, mul_one]
+  have hmul : W.finMultiplier ((u * a : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) =
+      W.finMultiplier (u : GL n 𝔸ᶠ[E]) := by
+    simpa only [Subgroup.coe_mul, one_mul, OneMemClass.coe_one] using
+      W.finMultiplier_mul_mul_of_mem (one_mem _) ha (u : GL n 𝔸ᶠ[E])
+  rw [hmul]
 
 section Factorization
 

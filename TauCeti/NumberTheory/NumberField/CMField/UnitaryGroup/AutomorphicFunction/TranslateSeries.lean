@@ -40,8 +40,13 @@ functions, and it keeps forms of type `e` and level `J` for every `J` between `K
   translate of the series, term by term.
 * `TauCeti.finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite`: an element of `K_A` that fixes `y`
   fixes its series.
+* `TauCeti.finiteAdelicUnitaryGroup.rallisSeries_mul_ofFinite_comm`: right translation by any
+  element of `K_A` commutes with the series.
 * `TauCeti.FramedHermitianSpace.exists_mem_formsOfTypeOfLevel_eq_rallisSeries`: the series of a
   form of type `e` and level `J` is a form of type `e` and level `J`.
+* `TauCeti.FramedHermitianSpace.rallisSeriesEnd`: the resulting linear endomorphism on the forms
+  of type `e` and level `J`, with `coe_rallisSeriesEnd_apply` and
+  `hasSum_petersson_rallisSeriesEnd`.
 
 ## Attribution
 
@@ -194,6 +199,51 @@ theorem rallisSeries_mul_ofFinite
   rw [rallisSeries_def, rallisSeries_def, tsum_congr h_term]
   exact (MulAction.toPerm a).tsum_eq term
 
+/-- **Commutation with right translation by `K_A`.** Under the bi-invariance of `c` and invariance
+of `y` under `K₀ ∩ G_f^A`, right translation by any `k ∈ K_A` commutes with `rallisSeries c A`. -/
+theorem rallisSeries_mul_ofFinite_comm
+    (hc_left : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A), c (a * u) = c u)
+    (hc_right : ∀ u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+        c (u * a) = c u)
+    {y : adelicUnitaryGroup E s → ℂ}
+    (hy : ∀ a ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A),
+      ∀ g, y (g * adelicUnitaryGroup.ofFinite E s a) = y g)
+    {k : finiteAdelicUnitaryGroup E ι} (hk : k ∈ integralOn E ι A)
+    (g : adelicUnitaryGroup E s) :
+    rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s k)) g =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s k) := by
+  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
+  obtain ⟨a, b, ha, hb, rfl⟩ : ∃ a b, a ∈ integralAdelicUnitaryGroup E ι ⊓
+      supportedOn E ι (A ∪ conjPlace ⁻¹' A) ∧ b ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)ᶜ ∧
+      a * b = k :=
+    ⟨_, _, ⟨(cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn hS).2
+      (by rwa [integralOn_union_preimage_conjPlace]), cut_mem_supportedOn hS k⟩,
+      cut_mem_supportedOn _ k, cut_mul_cut_compl hS k⟩
+  have hab : a * b = b * a :=
+    (commute_of_mem_supportedOn_of_disjoint disjoint_compl_right ha.2 hb).eq
+  have hlhs : rallisSeries c A (fun x ↦ y (x * adelicUnitaryGroup.ofFinite E s (a * b))) g =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
+    rw [rallisSeries_def, rallisSeries_def]
+    refine tsum_congr fun q ↦ congrArg (c (cosetRep q) * ·) ?_
+    have hbr : b * cosetRep q = cosetRep q * b :=
+      (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left hb
+        (cosetRep_mem_supportedOn q)).eq
+    calc y (g * adelicUnitaryGroup.ofFinite E s (cosetRep q) *
+            adelicUnitaryGroup.ofFinite E s (a * b))
+        = y (g * adelicUnitaryGroup.ofFinite E s b *
+            adelicUnitaryGroup.ofFinite E s (cosetRep q) * adelicUnitaryGroup.ofFinite E s a) := by
+          simp only [hab, mul_assoc, ← map_mul, hbr]
+      _ = y (g * adelicUnitaryGroup.ofFinite E s b *
+            adelicUnitaryGroup.ofFinite E s (cosetRep q)) := hy a ha _
+  have hrhs : rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s (a * b)) =
+      rallisSeries c A y (g * adelicUnitaryGroup.ofFinite E s b) := by
+    rw [hab, map_mul, ← mul_assoc]
+    exact rallisSeries_mul_ofFinite hc_left hc_right hy
+      (integralAdelicUnitaryGroup_le_integralOn A ha.1) (hy a ha) _
+  exact hlhs.trans hrhs.symm
+
 end finiteAdelicUnitaryGroup
 
 /-! ### Forms -/
@@ -253,6 +303,78 @@ theorem exists_mem_formsOfTypeOfLevel_eq_rallisSeries
   · rw [hF']
     exact rallisSeries_mul_ofFinite hc_left hc_right (fun a ha ↦ hF_level a (hJ_ge ha))
       (hJ_le hk) (hF_level k hk) g
+
+/-- The linear endomorphism of `V.formsOfTypeOfLevel μ e J` sending `F` to `rallisSeries c A F`. -/
+def rallisSeriesEnd
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (hJ_ge : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
+    (hJ_le : J ≤ integralOn E ι A) :
+    Module.End ℂ (V.formsOfTypeOfLevel μ e J) :=
+  let toFun (F : V.formsOfTypeOfLevel μ e J) : V.formsOfTypeOfLevel μ e J :=
+    ⟨(exists_mem_formsOfTypeOfLevel_eq_rallisSeries hc hc_left hc_right hJ_ge hJ_le
+        F.property).choose,
+      (exists_mem_formsOfTypeOfLevel_eq_rallisSeries hc hc_left hc_right hJ_ge hJ_le
+        F.property).choose_spec.1⟩
+  have h_apply (F : V.formsOfTypeOfLevel μ e J) (g : adelicUnitaryGroup E s) :
+      (toFun F).val g = rallisSeries c A F.val g :=
+    congrFun (exists_mem_formsOfTypeOfLevel_eq_rallisSeries hc hc_left hc_right hJ_ge hJ_le
+      F.property).choose_spec.2 g
+  { toFun := toFun
+    map_add' F₁ F₂ := by
+      apply Subtype.ext
+      apply BoundedAutomorphicFunction.ext
+      intro g
+      simp only [h_apply, Submodule.coe_add, FunLike.coe_add, Pi.add_apply, rallisSeries_def]
+      have hs₁ := (summable_norm_rallisSeries_term hc F₁.val.val.norm_coe_le_norm g).of_norm
+      have hs₂ := (summable_norm_rallisSeries_term hc F₂.val.val.norm_coe_le_norm g).of_norm
+      simpa only [mul_add] using hs₁.tsum_add hs₂
+    map_smul' a F := by
+      apply Subtype.ext
+      apply BoundedAutomorphicFunction.ext
+      intro g
+      simp only [RingHom.id_apply, h_apply, SetLike.val_smul, FunLike.coe_smul, Pi.smul_apply,
+        smul_eq_mul, rallisSeries_def, ← tsum_mul_left]
+      exact tsum_congr fun q ↦ by ring }
+
+/-- The underlying function of `rallisSeriesEnd` applied to `F` is `rallisSeries c A F`. -/
+theorem coe_rallisSeriesEnd_apply
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (hJ_ge : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
+    (hJ_le : J ≤ integralOn E ι A) (F : V.formsOfTypeOfLevel μ e J) :
+    ⇑(V.rallisSeriesEnd hc hc_left hc_right μ e J hJ_ge hJ_le F : V.BoundedAutomorphicFunction) =
+      rallisSeries c A F :=
+  (exists_mem_formsOfTypeOfLevel_eq_rallisSeries hc hc_left hc_right hJ_ge hJ_le
+    F.property).choose_spec.2
+
+/-- **Termwise Petersson product of `rallisSeriesEnd`.** For any measure `ν` on `G(s)` and
+integrable `x`, the Petersson product `⟨x, rallisSeriesEnd F⟩` is the sum of the terms
+`c(r(q)) ⟨x, F(· (1, r(q)))⟩`. -/
+theorem hasSum_petersson_rallisSeriesEnd
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    [MeasurableMul (adelicUnitaryGroup E s)]
+    (μ : Measure (infiniteAdelicUnitaryGroup E s)) (e : infiniteAdelicUnitaryGroup E s → ℂ)
+    (J : Subgroup (finiteAdelicUnitaryGroup E ι))
+    (hJ_ge : integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) ≤ J)
+    (hJ_le : J ≤ integralOn E ι A) {ν : Measure (adelicUnitaryGroup E s)}
+    {x : adelicUnitaryGroup E s → ℂ} (hx : Integrable x ν)
+    (F : V.formsOfTypeOfLevel μ e J) :
+    HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦
+        c (cosetRep q) * adelicUnitaryGroup.petersson ν x
+          fun g ↦ F.val (g * adelicUnitaryGroup.ofFinite E s (cosetRep q)))
+      (adelicUnitaryGroup.petersson ν x
+        (V.rallisSeriesEnd hc hc_left hc_right μ e J hJ_ge hJ_le F :
+          V.BoundedAutomorphicFunction)) := by
+  simpa only [coe_rallisSeriesEnd_apply, mul_one] using
+    hasSum_petersson_rallisSeries hc F.val.val.norm_coe_le_norm F.val.continuous.measurable hx
+      (1 : adelicUnitaryGroup E s)
 
 end FramedHermitianSpace
 
