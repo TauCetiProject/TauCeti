@@ -233,11 +233,10 @@ theorem familyTwistedProd_take_mul_mul_cyclicShift_inv (g b : Fin (n + 1) → H)
   -- Continue `g` by `g 0` at the position `n + 1`, so that the factors telescope.
   have h := familyTwistedProd_mul_mul_map_inv (Fin.take i i.is_le θ)
     (Fin.take (i + 1) i.is_lt (Fin.snoc g (g 0) : Fin (n + 2) → H)) (Fin.take i i.is_le b)
-  have hθ : Fin.partialProd (Fin.take i i.is_le θ) (Fin.last i) = Fin.partialProd θ i := by
-    rw [Fin.partialProd_last_eq_prod_ofFn, Fin.ofFn_take_eq_take_ofFn, Fin.partialProd]
+  rw [Fin.partialProd_last_eq_prod_ofFn, Fin.ofFn_take_eq_take_ofFn, ← Fin.partialProd] at h
   have hcast (j : Fin i) : j.castSucc.castLE i.is_lt = (j.castLE i.is_le).castSucc := Fin.ext rfl
   have hlast : (Fin.last i).castLE i.is_lt = i := Fin.ext rfl
-  simp only [Fin.take_apply, hcast, Fin.castLE_succ, Fin.castLE_zero, hlast, hθ, Fin.snoc_castSucc,
+  simp only [Fin.take_apply, hcast, Fin.castLE_succ, Fin.castLE_zero, hlast, Fin.snoc_castSucc,
     Fin.snoc_self_zero_succ, Fin.snoc_apply_zero] at h
   refine Eq.trans (congrArg _ (funext fun j ↦ ?_)) h
   rw [Fin.take_apply, Pi.mul_apply, Pi.mul_apply, Pi.inv_apply, cyclicShift_apply, finRotate_apply]

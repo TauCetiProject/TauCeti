@@ -28,6 +28,8 @@ specialise these in `TauCeti.NumberTheory.HeckeRing.GLn.Basic`.
 * `Matrix.GeneralLinearGroup.reindex_mem_doubleCoset_map_range`: reindexing along `e : m ≃ n`
   carries the double coset of `x` under the image of `GL_m(R) → GL_m(S)` into the double coset of
   the reindexed `x` under the image of `GL_n(R) → GL_n(S)`.
+* `Matrix.GeneralLinearGroup.reindex_diagonal`: reindexing `diag(d)` along `e` gives
+  `diag(d ∘ e⁻¹)`.
 * `Matrix.GeneralLinearGroup.reindex_mem_doubleCoset_diagonal`: for a diagonal matrix `x = diag(d)`
   the reindexed `x` is `diag(d ∘ e⁻¹)`.
 -/
@@ -81,6 +83,13 @@ theorem reindex_mem_doubleCoset_map_range {m n R S : Type*} [Fintype m] [Decidab
   exact mem_doubleCoset.mpr ⟨_, ⟨reindex R e y, rfl⟩, _, ⟨reindex R e z, rfl⟩, by
     rw [map_mul, map_mul, reindex_map, reindex_map]⟩
 
+/-- Reindexing the diagonal matrix `diag(d)` along `e : m ≃ n` gives `diag(d ∘ e⁻¹)`. -/
+theorem reindex_diagonal {m n R : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+    [CommRing R] (e : m ≃ n) (d : m → Rˣ) :
+    reindex R e (GeneralLinearGroup.diagonal d) = GeneralLinearGroup.diagonal (d ∘ e.symm) := by
+  ext i j
+  simp [diagonal_apply]
+
 /-- Reindexing along `e : m ≃ n` carries the double coset of `diag(d)` under the image of
 `GL_m(R) → GL_m(S)` into the double coset of `diag(d ∘ e⁻¹)` under the image of
 `GL_n(R) → GL_n(S)`. -/
@@ -89,11 +98,7 @@ theorem reindex_mem_doubleCoset_diagonal {m n R S : Type*} [Fintype m] [Decidabl
     (hg : g ∈ doubleCoset (GeneralLinearGroup.diagonal d) (map (n := m) f).range
       (map (n := m) f).range) :
     reindex S e g ∈ doubleCoset (GeneralLinearGroup.diagonal (d ∘ e.symm)) (map (n := n) f).range
-      (map (n := n) f).range := by
-  have h : reindex S e (GeneralLinearGroup.diagonal d) =
-      GeneralLinearGroup.diagonal (d ∘ e.symm) := by
-    ext i j
-    simp [diagonal_apply]
-  exact h ▸ reindex_mem_doubleCoset_map_range e f hg
+      (map (n := n) f).range :=
+  reindex_diagonal e d ▸ reindex_mem_doubleCoset_map_range e f hg
 
 end Matrix.GeneralLinearGroup

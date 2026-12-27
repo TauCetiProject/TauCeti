@@ -30,8 +30,11 @@ Complements to `Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes`:
   pullback if for all `x` and `y` with the same image there is exactly one `g` with `a (x, g) = y`
   (`CategoryTheory.FunctorToTypes.isPullback_prod_fst_of_existsUnique`).
 * **Indexed products**: the functor of tuples of values `CategoryTheory.FunctorToTypes.pi`,
-  with its projections `CategoryTheory.FunctorToTypes.pi.π`, the entrywise maps
-  `CategoryTheory.FunctorToTypes.piMap`, and its reindexing
+  with its projections `CategoryTheory.FunctorToTypes.pi.π`. It is the product of the functors
+  (`CategoryTheory.FunctorToTypes.isLimitFanPi`): families of morphisms give morphisms
+  `CategoryTheory.FunctorToTypes.pi.lift` to it, which are determined by their projections
+  (`CategoryTheory.FunctorToTypes.pi.hom_ext`). There are also the entrywise maps
+  `CategoryTheory.FunctorToTypes.piMap` and the reindexing
   `CategoryTheory.FunctorToTypes.piReindex` along maps of index types.
 * **Indexed coproducts**: the pointwise disjoint union (sigma) functor
   `CategoryTheory.FunctorToTypes.sigma`, its canonical inclusions
@@ -127,6 +130,38 @@ universe containing `I`, so that they lie in the same universe as the tuples. -/
 def pi.π {I : Type w'} (F : I → C ⥤ Type (max w w')) (i : I) : pi F ⟶ F i where
   app _ := ↾fun x ↦ x i
 
+/-- The morphism to the functor of tuples given by a family of morphisms `G ⟶ F i`. -/
+def pi.lift {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) : G ⟶ pi F where
+  app _ := ↾fun x i ↦ (τ i).app _ x
+  naturality _ _ f := by
+    apply ConcreteCategory.hom_ext
+    exact fun x ↦ funext fun i ↦ NatTrans.naturality_apply (τ i) f x
+
+/-- The morphism given by a family of morphisms, evaluated at an entry. -/
+@[simp]
+lemma pi.lift_app_apply {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) {A : C} (x : G.obj A) (i : I) :
+    (pi.lift τ).app A x i = (τ i).app A x :=
+  (rfl)
+
+@[reassoc (attr := simp)]
+lemma pi.lift_π {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    (τ : ∀ i, G ⟶ F i) (i : I) : pi.lift τ ≫ pi.π F i = τ i := (rfl)
+
+/-- Two morphisms to the functor of tuples agree if their composites with every projection agree. -/
+@[ext]
+lemma pi.hom_ext {I : Type w'} {F : I → C ⥤ Type (max w w')} {G : C ⥤ Type (max w w')}
+    {f g : G ⟶ pi F} (h : ∀ i, f ≫ pi.π F i = g ≫ pi.π F i) : f = g :=
+  NatTrans.ext (funext fun A ↦ ConcreteCategory.hom_ext _ _ fun x ↦ funext fun i ↦
+    ConcreteCategory.congr_hom (NatTrans.congr_app (h i) A) x)
+
+/-- `pi F` with the projections `pi.π F` is a product in `C ⥤ Type (max w w')`. -/
+def isLimitFanPi {I : Type w'} (F : I → C ⥤ Type (max w w')) :
+    IsLimit (Fan.mk (pi F) (pi.π F)) :=
+  Fan.IsLimit.mk _ (fun s ↦ pi.lift s.proj) (fun s i ↦ pi.lift_π s.proj i) fun s _ h ↦
+    pi.hom_ext fun i ↦ (h i).trans (pi.lift_π s.proj i).symm
+
 /-- The entrywise map of tuples given by a family of morphisms of functors. -/
 def piMap {I : Type w'} {F G : I → C ⥤ Type w} (α : ∀ i, F i ⟶ G i) : pi F ⟶ pi G where
   app _ := ↾fun x i ↦ (α i).app _ (x i)
@@ -172,6 +207,10 @@ def piReindex {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) :
 lemma piReindex_app_apply {I J : Type w'} (F : J → C ⥤ Type w) (ζ : I → J) {A : C}
     (y : (pi F).obj A) (i : I) : (piReindex F ζ).app A y i = y (ζ i) :=
   (rfl)
+
+@[reassoc (attr := simp)]
+lemma piReindex_π {I J : Type w'} (F : J → C ⥤ Type (max w w')) (ζ : I → J) (i : I) :
+    piReindex F ζ ≫ pi.π (fun i ↦ F (ζ i)) i = pi.π F (ζ i) := (rfl)
 
 @[simp] lemma piReindex_id {I : Type w'} (F : I → C ⥤ Type w) : piReindex F id = 𝟙 _ := (rfl)
 

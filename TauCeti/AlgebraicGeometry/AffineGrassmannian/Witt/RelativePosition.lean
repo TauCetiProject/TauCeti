@@ -482,11 +482,8 @@ theorem awayNatCastBaseChange_frobenius_pow_map [Finite ι] {K : Type*} [CommRin
     (Λ.awayNatCastBaseChange ((WittVector.frobenius : 𝕎 A →+* 𝕎 A) ^ r)).awayNatCastBaseChange
         (WittVector.map ψ) =
       Λ.awayNatCastBaseChange (WittVector.map ((iterateFrobenius K p r).comp ψ)) := by
-  have h : (WittVector.frobenius : 𝕎 K →+* 𝕎 K) ^ r = WittVector.map (iterateFrobenius K p r) := by
-    ext x n
-    rw [RingHom.coe_pow, WittVector.iterate_frobenius_coeff, WittVector.map_coeff,
-      iterateFrobenius_def]
-  rw [← awayNatCastBaseChange_comp, WittVector.map_comp, ← h, WittVector.map_comp_frobenius_pow]
+  rw [← awayNatCastBaseChange_comp, WittVector.map_comp,
+    ← WittVector.frobenius_pow_eq_map_iterateFrobenius, WittVector.map_comp_frobenius_pow]
 
 /-- Base change along a power `φ ^ r` of the Witt vector Frobenius neither creates nor destroys a
 bound on the relative position: perfect fields have bijective Frobenius. -/
