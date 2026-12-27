@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Sites.Over
+import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
@@ -49,11 +51,10 @@ theorem exists_finite_extension_of_mem_fppfTopology {R : Sieve (Spec (.of K))}
   | @of Y g hg =>
   have : LocallyOfFinitePresentation g := (hP hg).2
   -- an affine neighbourhood `Spec A` of `y` is of finite type over `K`
-  obtain ⟨z, -⟩ := Y.affineCover.covers y
-  let i := Y.affineCover.idx y
+  obtain ⟨z, -⟩ := Y.affineOpenCover.covers y
+  let i := Y.affineOpenCover.idx y
   let φ : CommRingCat.of K ⟶ Y.affineOpenCover.X i := Spec.preimage (Y.affineOpenCover.f i ≫ g)
   have hφ : Spec.map φ = Y.affineOpenCover.f i ≫ g := Spec.map_preimage _
-  have : IsOpenImmersion (Y.affineOpenCover.f i) := Y.affineOpenCover.map_prop i
   have : LocallyOfFiniteType (Spec.map φ) := by
     rw [hφ]
     infer_instance
@@ -68,8 +69,9 @@ theorem exists_finite_extension_of_mem_fppfTopology {R : Sieve (Spec (.of K))}
     finite_of_finite_type_of_isJacobsonRing K _, ?_⟩
   have h : Spec.map (CommRingCat.ofHom (algebraMap K (Y.affineOpenCover.X i ⧸ m))) =
       (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫ Y.affineOpenCover.f i) ≫ g := by
-    rw [Category.assoc, ← hφ, ← Spec.map_comp]
-    rfl
+    rw [Category.assoc, ← hφ, ← Spec.map_comp,
+      IsScalarTower.algebraMap_eq K (Y.affineOpenCover.X i), CommRingCat.ofHom_comp,
+      Ideal.Quotient.algebraMap_eq, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
   rw [h]
   exact R.downward_closed (hPR Y g hg) _
 

@@ -15,7 +15,8 @@ import TauCeti.FieldTheory.RatFunc.NumDenom
 # Degrees of polynomial fractions
 
 The integer degree of a polynomial divided by a power of another polynomial
-is the difference of the numerator and denominator degrees.
+is the difference of the numerator and denominator degrees, and the integer degree of a power is
+the corresponding multiple of the integer degree (`RatFunc.intDegree_pow`).
 
 The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rational function
 `f ∈ k(t)`, read in lowest terms, is the degree of the morphism `ℙ¹ → ℙ¹` that `f` defines when
@@ -36,6 +37,15 @@ open Polynomial
 namespace RatFunc
 
 variable {k : Type*} [Field k]
+
+/-- The degree of a power of a rational function. -/
+@[simp]
+theorem intDegree_pow (x : RatFunc k) (n : ℕ) : (x ^ n).intDegree = n * x.intDegree := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · cases n <;> simp
+  · induction n with
+    | zero => simp
+    | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hx) hx, ih]; push_cast; ring
 
 /-- The degree of a fraction with a power of a polynomial as denominator. -/
 theorem intDegree_algebraMap_div_pow {r q : k[X]} (hr : r ≠ 0) (hq : q ≠ 0) (n : ℕ) :

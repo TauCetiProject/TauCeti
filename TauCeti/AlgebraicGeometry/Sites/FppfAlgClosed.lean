@@ -58,12 +58,12 @@ theorem eq_top_of_mem_fppfTopology_of_isAlgClosed (S : Sieve (Spec (.of K)))
   -- A finite extension of `K` is `K` itself, so the refinement of `S` by a finite extension is an
   -- isomorphism.
   obtain ⟨L, _, _, _, hL⟩ := exists_finite_extension_of_mem_fppfTopology K hS
-  let e : CommRingCat.of K ≅ CommRingCat.of L :=
-    (RingEquiv.ofBijective _
-      (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := L))).toCommRingCatIso
-  rw [← Sieve.id_mem_iff_eq_top]
-  convert S.downward_closed hL (Spec.map e.inv) using 1
-  exact ((Spec.map_comp e.hom e.inv).symm.trans (by rw [e.hom_inv_id, Spec.map_id])).symm
+  have : IsIso (CommRingCat.ofHom (algebraMap K L)) :=
+    (ConcreteCategory.isIso_iff_bijective _).2
+      (IsAlgClosed.algebraMap_bijective_of_isIntegral (k := K) (K := L))
+  rw [← Sieve.id_mem_iff_eq_top,
+    ← IsIso.inv_hom_id (Spec.map (CommRingCat.ofHom (algebraMap K L)))]
+  exact S.downward_closed hL _
 
 /-- **Fppf covers of a geometric point split over any base.** For a morphism
 `g : Spec K ⟶ S` from the spectrum of an algebraically closed field, the only covering sieve of

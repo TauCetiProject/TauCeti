@@ -6,20 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
-public import TauCeti.Algebra.Category.Grp.KummerSequence
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.SheafLift
-import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.RingTheory.Norm.Defs
 import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 import TauCeti.Algebra.MonoidAlgebra.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Field
+import TauCeti.CategoryTheory.Sites.HomRat
+import TauCeti.FieldTheory.RatFunc.Degree
 
 /-!
 # Example: the lift to fppf coefficients does not preserve epimorphisms
 
 Let `D` be the sheaf of abelian groups `T ↦ Hom(ℚ, Γ(T, O_T)ˣ)` on the big fpqc site of a scheme
-`S`: a section is a compatible system of roots of a unit. For `S = Spec k` it is the sheaf of points
-of `Spec k[ℚ]`. Evaluation at `1 ∈ ℚ` is a morphism `D ⟶ 𝔾_m`, dual to the inclusion `ℤ ⊆ ℚ`.
+`S`: a section is a compatible system of roots of a unit. For `S = Spec k` its sections over
+`Spec A` are the `k`-algebra homomorphisms `k[ℚ] ⟶ A`. Evaluation at `1 ∈ ℚ` is a morphism
+`D ⟶ 𝔾_m`, dual to the inclusion `ℤ ⊆ ℚ`.
 
 * It is an epimorphism of fpqc sheaves over every scheme `S`. A unit on `T` is a morphism from `T`
   to `Spec ℤ[ℤ]`, and it acquires a compatible system of roots on the pullback of `Spec ℤ[ℚ]`, which
@@ -41,43 +42,37 @@ namespace TauCeti.AlgebraicGeometry.FppfSheafLiftExamples
 
 universe u
 
-/-- Homomorphisms from `ℚ`, as a functor to types, are corepresented by `ℚ`. -/
-private noncomputable def homRatFunctorForgetIso :
-    (𝟭 AddCommGrpCat.{u}).homRatFunctor ⋙ CategoryTheory.forget AddCommGrpCat ≅
-      coyoneda.obj (op (AddCommGrpCat.of (ULift.{u} ℚ))) :=
-  NatIso.ofComponents (fun _ ↦ Equiv.toIso
-    { toFun f := AddCommGrpCat.ofHom (f.comp AddEquiv.ulift.toAddMonoidHom)
-      invFun f := f.hom.comp AddEquiv.ulift.symm.toAddMonoidHom
-      left_inv _ := rfl
-      right_inv _ := rfl }) fun _ ↦ rfl
-
 variable (S : Scheme.{u})
 
 /-- The sheaf `T ↦ Hom(ℚ, Γ(T, O_T)ˣ)` of compatible systems of roots of units, on the big fpqc site
 of `S`. -/
-@[expose]
-noncomputable def ratGm : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u} where
-  obj := (Gm S).obj.homRatFunctor
-  property := by
-    -- a presheaf of abelian groups is a sheaf when homomorphisms from every group, here `ℚ`, into
-    -- it form a sheaf of types
-    refine Presheaf.isSheaf_of_isSheaf_comp _ _ (CategoryTheory.forget AddCommGrpCat.{u}) ?_
-    rw [isSheaf_iff_isSheaf_of_type]
-    exact Presieve.isSheaf_iso _
-      (Functor.isoWhiskerLeft (Gm S).obj homRatFunctorForgetIso.{u}).symm
-      ((Gm S).property (AddCommGrpCat.of (ULift.{u} ℚ)))
+noncomputable def ratGm : Sheaf (fpqcTopology.over S) AddCommGrpCat.{u} :=
+  ⟨(Gm S).obj.homRatFunctor, (Gm S).property.homRatFunctor⟩
 
 /-- The sections of `ratGm` over `T` are the homomorphisms from `ℚ` to `𝔾_m(T)`. -/
 noncomputable def ratGmObjEquiv (T : Over S) :
     (ratGm S).obj.obj (op T) ≃+ (ℚ →+ (Gm S).obj.obj (op T)) :=
   AddEquiv.refl _
 
+variable {S} in
+/-- Sections of `ratGm` are restricted by composing with the restriction maps of `𝔾_m`. -/
+@[simp]
+lemma ratGmObjEquiv_map_apply {T T' : Over S} (f : T' ⟶ T) (r : (ratGm S).obj.obj (op T)) (q : ℚ) :
+    ratGmObjEquiv S T' ((ratGm S).obj.map f.op r) q =
+      (Gm S).obj.map f.op (ratGmObjEquiv S T r q) :=
+  (rfl)
+
 /-- Evaluation at `1`, the morphism `Hom(ℚ, 𝔾_m) ⟶ 𝔾_m` dual to the inclusion `ℤ ⊆ ℚ`. -/
-@[expose]
 noncomputable def ratGmEval : ratGm S ⟶ Gm S where
   hom := (Gm S).obj.evalRatNatTrans 1
 
-section Represent
+/-- `ratGmEval` sends a section `r`, regarded as a homomorphism from `ℚ`, to `r(1)`. -/
+@[simp]
+lemma ratGmEval_hom_app_apply (T : Over S) (r : (ratGm S).obj.obj (op T)) :
+    (ratGmEval S).hom.app (op T) r = ratGmObjEquiv S T r 1 :=
+  Functor.evalRatNatTrans_app_apply (Gm S).obj 1 (op T) (ratGmObjEquiv S T r)
+
+section Spec
 
 variable (k A : Type u) [CommRing k] [CommRing A] [Algebra k A]
 
@@ -85,8 +80,8 @@ variable (k A : Type u) [CommRing k] [CommRing A] [Algebra k A]
 noncomputable abbrev specOver : Over (Spec (.of k)) :=
   Over.mk (Spec.map (CommRingCat.ofHom (algebraMap k A)))
 
-/-- **`Hom(ℚ, 𝔾_m)` is represented by `Spec k[ℚ]`** on affine schemes: for a `k`-algebra `A`, its
-sections over `Spec A` are the `k`-algebra homomorphisms `k[ℚ] ⟶ A`. -/
+/-- **Sections of `Hom(ℚ, 𝔾_m)` over `Spec A` are the `k`-algebra homomorphisms `k[ℚ] ⟶ A`**, for a
+`k`-algebra `A`. -/
 noncomputable def ratGmObjSpecEquiv :
     (ratGm (Spec (.of k))).obj.obj (op (specOver k A)) ≃
       (MonoidAlgebra k (Multiplicative ℚ) →ₐ[k] A) :=
@@ -104,7 +99,7 @@ lemma ratGmObjSpecEquiv_apply_of (r : (ratGm (Spec (.of k))).obj.obj (op (specOv
         (ratGmObjEquiv _ (specOver k A) r q)).toMul : A) := by
   rw [ratGmObjSpecEquiv, Equiv.trans_apply, DiagonalizableGroup.pointEquiv_symm_apply,
     MonoidAlgebra.of_apply, DiagonalizableGroup.point_single_one]
-  rfl
+  simp
 
 /-- Evaluation at `1` is composition with `k[ℤ] ⟶ k[ℚ]`: the unit it gives is the image of the
 coordinate of `k[ℤ]`, the basis element of `1`. -/
@@ -112,11 +107,9 @@ lemma coe_gmObjSpecEquiv_ratGmEval (r : (ratGm (Spec (.of k))).obj.obj (op (spec
     ((gmObjSpecEquiv (Spec (.of k)) (.of A) (specOver k A).hom
         ((ratGmEval _).hom.app (op (specOver k A)) r)).toMul : A) =
       ratGmObjSpecEquiv k A r (MonoidAlgebra.of k _ (Multiplicative.ofAdd 1)) := by
-  rw [ratGmObjSpecEquiv_apply_of]
-  exact congrArg (fun x ↦ ((gmObjSpecEquiv _ _ _ x).toMul : A))
-    (Functor.evalRatNatTrans_app_apply _ 1 _ (ratGmObjEquiv _ _ r))
+  rw [ratGmObjSpecEquiv_apply_of, ratGmEval_hom_app_apply]
 
-end Represent
+end Spec
 
 /-- A compatible system of roots of the unit `s` after pullback along `f` puts `f` in the image
 sieve of evaluation at `s`. -/
@@ -125,8 +118,9 @@ private lemma imageSieve_ratGmEval {T T' : Over S} (f : T' ⟶ T) (s : Γ(T.left
     (hr : (r 1).toMul = Units.map f.left.appTop.hom.toMonoidHom s) :
     Presheaf.imageSieve (ratGmEval S).hom (F := (ratGm S).obj) (G := (Gm S).obj)
       (Additive.ofMul s) f :=
-  ⟨r, (Functor.evalRatNatTrans_app_apply (Gm S).obj 1 (op T') r).trans
-    ((congrArg Additive.ofMul hr).trans (Gm_map_apply S f (Additive.ofMul s)).symm)⟩
+  ⟨(ratGmObjEquiv S T').symm r, (ratGmEval_hom_app_apply S T' _).trans <|
+    (DFunLike.congr_fun ((ratGmObjEquiv S T').apply_symm_apply r) 1).trans <|
+      (congrArg Additive.ofMul hr).trans (Gm_map_apply S f (Additive.ofMul s)).symm⟩
 
 section Fpqc
 
@@ -213,16 +207,8 @@ lemma pow_finrank_add_one_ne (L : Type*) [Field L] [Algebra (RatFunc k) L]
   have hd : 0 < d := Module.finrank_pos
   have hN := congrArg (Algebra.norm (RatFunc k)) h
   rw [map_pow, Algebra.norm_algebraMap] at hN
-  have hdeg (x : RatFunc k) (hx : x ≠ 0) (n : ℕ) : (x ^ n).intDegree = n * x.intDegree := by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hx) hx, ih]; push_cast; ring
-  have hr : Algebra.norm (RatFunc k) r ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow d.succ_ne_zero] at hN
-    exact pow_ne_zero d RatFunc.X_ne_zero hN.symm
   have h1 := congrArg intDegree hN
-  rw [hdeg _ hr, hdeg _ RatFunc.X_ne_zero, intDegree_X, mul_one] at h1
+  rw [intDegree_pow, intDegree_pow, intDegree_X, mul_one] at h1
   have h2 : ((d + 1 : ℕ) : ℤ) ∣ (d : ℤ) := ⟨_, h1.symm⟩
   have := Nat.le_of_dvd hd (Int.natCast_dvd_natCast.1 h2)
   omega
@@ -240,8 +226,7 @@ theorem not_epi_map_ratGmEval :
   obtain ⟨L, _, _, _, ⟨r⟩, hr⟩ := exists_finite_extension_of_mem_fppfTopology_over _ p hs
   replace hr : ratGmObjEquiv _ _ r 1 = (Gm (Spec (.of k))).obj.map (Over.homMk (Spec.map
     (CommRingCat.ofHom (algebraMap (RatFunc k) L))) : Over.mk (_ ≫ p) ⟶ Over.mk p).op s :=
-    (Functor.evalRatNatTrans_app_apply _ 1 _ (ratGmObjEquiv _ _ r)).symm.trans
-      (congrArg ULift.down hr)
+    (ratGmEval_hom_app_apply _ _ r).symm.trans (congrArg ULift.down hr)
   let n := Module.finrank (RatFunc k) L + 1
   let e := gmObjSpecEquiv (Spec (.of k)) (.of L)
     (Spec.map (CommRingCat.ofHom (algebraMap (RatFunc k) L)) ≫ p)
@@ -249,12 +234,10 @@ theorem not_epi_map_ratGmEval :
   have hr' : ((r' 1).toMul : L) = algebraMap (RatFunc k) L RatFunc.X := by
     refine (congrArg (fun x ↦ ((e x).toMul : L)) hr).trans
       ((coe_gmObjSpecEquiv_map_apply _ _ (CommRingCat.ofHom (algebraMap _ L)) rfl s).trans ?_)
-    rw [AddEquiv.apply_symm_apply]
-    rfl
+    rw [AddEquiv.apply_symm_apply, toMul_ofMul, Units.val_mk0, CommRingCat.ofHom_apply]
   refine pow_finrank_add_one_ne k L (r' (1 / n)).toMul ?_
-  rw [← hr', ← Units.val_pow_eq_pow_val, ← toMul_nsmul, ← map_nsmul]
-  congr 4
-  rw [nsmul_eq_mul, mul_one_div_cancel (Nat.cast_ne_zero.2 (Nat.succ_ne_zero _))]
+  rw [← hr', ← Units.val_pow_eq_pow_val, ← toMul_nsmul, ← map_nsmul, nsmul_eq_mul,
+    mul_one_div_cancel (Nat.cast_ne_zero.2 (Nat.succ_ne_zero _))]
 
 /-- **`fppfSheafLift` does not preserve epimorphisms.** -/
 theorem not_preservesEpimorphisms_fppfSheafLift :

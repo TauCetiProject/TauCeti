@@ -40,6 +40,8 @@ exact sequence defines the Kummer/Tate extension class
 
 ## Main results
 
+* `CategoryTheory.Functor.homRatFunctorCompForgetIso`: the underlying functor to types of
+  `G.homRatFunctor` is `G` followed by the functor corepresented by `ℚ`.
 * `CategoryTheory.Functor.evalRatNatTrans_inv_comp_nsmul_id`: for `n ≠ 0`, evaluation at
   `(n : ℚ)⁻¹` followed by multiplication by `n` is evaluation at `1`.
 * `CategoryTheory.Functor.tateShortComplexIsLimitKernelFork`: `G.tateFunctor` is unconditionally
@@ -107,6 +109,31 @@ theorem homRatFunctor_map_apply (G : C ⥤ AddCommGrpCat.{w}) {c₁ c₂ : C} (f
     (χ : G.homRatFunctor.obj c₁) :
     G.homRatFunctor.map f χ = (G.map f).hom.comp χ :=
   rfl
+
+/-- The underlying functor to types of `G.homRatFunctor` is `c ↦ (ℚ ⟶ G.obj c)`, the morphisms being
+those of abelian groups. -/
+def homRatFunctorCompForgetIso (G : C ⥤ AddCommGrpCat.{w}) :
+    G.homRatFunctor ⋙ CategoryTheory.forget AddCommGrpCat ≅
+      G ⋙ coyoneda.obj (.op (AddCommGrpCat.of (ULift.{w} ℚ))) :=
+  NatIso.ofComponents (fun _ ↦ Equiv.toIso
+    { toFun χ := AddCommGrpCat.ofHom (AddMonoidHom.comp χ AddEquiv.ulift.toAddMonoidHom)
+      invFun f := f.hom.comp AddEquiv.ulift.symm.toAddMonoidHom
+      left_inv _ := rfl
+      right_inv _ := rfl }) fun _ ↦ rfl
+
+/-- `G.homRatFunctorCompForgetIso` regards `χ : ℚ →+ G.obj c` as a morphism of abelian groups. -/
+theorem homRatFunctorCompForgetIso_hom_app_apply (G : C ⥤ AddCommGrpCat.{w}) (c : C)
+    (χ : ℚ →+ G.obj c) (q : ULift.{w} ℚ) :
+    (G.homRatFunctorCompForgetIso.hom.app c χ).hom q = χ q.down :=
+  (rfl)
+
+/-- The inverse of `G.homRatFunctorCompForgetIso` takes the underlying homomorphism of a morphism
+`ℚ ⟶ G.obj c`. -/
+theorem homRatFunctorCompForgetIso_inv_app_apply (G : C ⥤ AddCommGrpCat.{w}) (c : C)
+    (f : AddCommGrpCat.of (ULift.{w} ℚ) ⟶ G.obj c) :
+    G.homRatFunctorCompForgetIso.inv.app c f =
+      (f.hom.comp AddEquiv.ulift.symm.toAddMonoidHom : ℚ →+ G.obj c) :=
+  (rfl)
 
 /-- Evaluation `χ ↦ χ q` at `q : ℚ`, as a natural transformation `G.homRatFunctor ⟶ G`. -/
 def evalRatNatTrans (G : C ⥤ AddCommGrpCat.{w}) (q : ℚ) : G.homRatFunctor ⟶ G where
