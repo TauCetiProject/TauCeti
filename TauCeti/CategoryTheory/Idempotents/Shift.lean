@@ -64,12 +64,10 @@ compatibilities behind the extension of triangulated functors to idempotent comp
   `(functorExtension₂ C D).obj F` with the inverse of `toKaroubiEquivalence D`.
 * `NatTrans.CommShift` instances for the isomorphism by which `(functorExtension₂ C D).obj F`
   restricts to `F`, for the corresponding isomorphism `F.toKaroubiCompFunctorExtensionIso` of
-  `(functorExtension C D).obj F` and that of the equivalence
-  `hF.karoubiEquivalenceOfIsIdempotentComplete h : Karoubi C ≌ D`, for `functorExtension₂Id C`
-  and `functorExtension₂Comp F G`, and for the extension `(functorExtension₂ C D).map τ` of a
-  natural transformation commuting with the shifts. The instance
-  `(toKaroubiEquivalence D).CommShift A` makes the unit and counit of this equivalence commute with
-  the shifts.
+  `(functorExtension C D).obj F`, for `functorExtension₂Id C` and `functorExtension₂Comp F G`, and
+  for the extension `(functorExtension₂ C D).map τ` of a natural transformation commuting with the
+  shifts. The instance `(toKaroubiEquivalence D).CommShift A` makes the unit and counit of this
+  equivalence commute with the shifts.
 
 ## References
 
@@ -387,15 +385,6 @@ noncomputable instance instCommShiftKaroubiEquivalenceInverse :
 
 instance : (hF.karoubiEquivalence h).CommShift A' :=
   (hF.karoubiEquivalence h).commShift_of_functor A'
-
-/-- The equivalence `Karoubi C ≌ D` induced by `F` restricts to `F` compatibly with the shifts. -/
-instance [IsIdempotentComplete D] :
-    NatTrans.CommShift (hF.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso h).hom A' := by
-  rw [FullyFaithful.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso_eq]
-  -- The two functors have the same shift structure by definition: that of `functorExtension` and
-  -- that of the functor of the equivalence are both the structure on the composite of
-  -- `functorExtension₂` with the inverse of `toKaroubiEquivalence D`.
-  exact inferInstanceAs (NatTrans.CommShift F.toKaroubiCompFunctorExtensionIso.hom A')
 
 end KaroubiEquivalence
 

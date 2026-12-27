@@ -449,8 +449,7 @@ extension of the comparison functor to the idempotent completion of its source i
 with the compact objects of the quotient. This is an abbreviation for a case of
 `CategoryTheory.Functor.FullyFaithful.karoubiEquivalenceOfIsIdempotentComplete`, so that it inherits
 the compatibility with the shifts and the triangulations. It restricts to the comparison functor by
-the isomorphism
-`CategoryTheory.Functor.FullyFaithful.toKaroubiCompKaroubiEquivalenceOfIsIdempotentCompleteIso`. -/
+the isomorphism `CategoryTheory.Functor.toKaroubiCompFunctorExtensionIso`. -/
 noncomputable abbrev karoubiCompactQuotientEquivalence :
     Karoubi D₁ ≌ FullSubcategory (IsCompactForCoproducts (C := D)) :=
   haveI := isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizingClosure P L
