@@ -45,6 +45,10 @@ point `κ = ℶ_κ` of the beth function of uncountable cofinality is a cutoff c
 * `Cardinal.not_isCutoff_aleph0`, `Cardinal.not_isCutoff_beth_omega0`: `ℵ₀` and `ℶ_ω` are strong
   limit cardinals that are not cutoff cardinals.
 
+* `Cardinal.IsStrongLimit.eq_aleph0_of_lt_beth_omega0`: a strong limit below `ℶ_ω` equals `ℵ₀`.
+* `Cardinal.not_exists_isStrongLimit_lt_beth_omega0`: no strong limit below `ℶ_ω` has cofinality
+  above an infinite cardinal.
+
 ## References
 
 * [ECD] P. Scholze, *Étale cohomology of diamonds*, arXiv:1709.07343, §4, Lemma 4.1 and the
@@ -133,6 +137,36 @@ theorem not_isCutoff_beth_omega0 : ¬ IsCutoff (ℶ_ ω) := by
   have := h.aleph0_lt_cof_ord
   rw [cof_ord_beth isSuccLimit_omega0, cof_omega0] at this
   exact this.false
+
+/-- The only strong limit cardinal below `ℶ_ω` is `ℵ₀`. -/
+theorem IsStrongLimit.eq_aleph0_of_lt_beth_omega0 {μ : Cardinal.{u}} (hμ : IsStrongLimit μ)
+    (h : μ < ℶ_ ω) : μ = ℵ₀ := by
+  apply le_antisymm _ hμ.aleph0_le
+  by_contra! hgt
+  have hstep : ∀ n : ℕ, ℶ_ (n : Ordinal.{u}) < μ := by
+    intro n
+    induction n with
+    | zero =>
+      rw [Nat.cast_zero, beth_zero]
+      exact hgt
+    | succ n ih =>
+      rw [Nat.cast_succ, beth_add_one]
+      exact hμ.isStrongPrelimit ih
+  rw [beth_limit isSuccLimit_omega0] at h
+  apply h.not_ge
+  rw [ciSup_le_iff' bddAbove_of_small]
+  intro a
+  obtain ⟨n, hn⟩ := lt_omega0.mp a.property
+  rw [hn]
+  exact (hstep n).le
+
+/-- For every infinite cardinal `c`, no strong limit cardinal below `ℶ_ω` has cofinality
+greater than `c`. -/
+theorem not_exists_isStrongLimit_lt_beth_omega0 {c : Cardinal.{u}} (hc : ℵ₀ ≤ c) :
+    ¬ ∃ μ < ℶ_ ω, IsStrongLimit μ ∧ c < μ.ord.cof := by
+  rintro ⟨μ, h, hμ, hcof⟩
+  rw [hμ.eq_aleph0_of_lt_beth_omega0 h, ord_aleph0, cof_omega0] at hcof
+  exact hcof.not_ge hc
 
 /-- **Beth fixed points of uncountable cofinality are cutoff cardinals.** If `κ = ℶ_κ`, where `κ`
 indexes the beth function through its initial ordinal, and `κ` has uncountable cofinality, then
