@@ -18,7 +18,7 @@ for integer steps. `IsSimpleRandomWalk.hasLaw_steps_fin` gives the joint law of 
 `n` steps using Mathlib's `iIndepFun.hasLaw_pi`.
 `IsSimpleRandomWalk.neg` and `IsSimpleRandomWalk.precomp` say that negated steps and steps
 taken along an injective reindexing again drive a simple random walk.
-`isSimpleRandomWalk_floor` turns independent real random variables with the Rademacher law
+`iIndepFun.isSimpleRandomWalk_floor` turns independent real variables with the Rademacher law
 `rademacherMeasure` into the steps of a simple random walk, by taking integer parts.
 -/
 
@@ -68,7 +68,8 @@ end IsSimpleRandomWalk
 
 /-- The integer parts of independent real random variables with the Rademacher law drive a simple
 random walk. -/
-theorem isSimpleRandomWalk_floor {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem _root_.ProbabilityTheory.iIndepFun.isSimpleRandomWalk_floor
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) rademacherMeasure P) : IsSimpleRandomWalk P fun i ω ↦ ⌊X i ω⌋ where
   hasLaw i := by

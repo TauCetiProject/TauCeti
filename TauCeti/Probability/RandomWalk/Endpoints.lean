@@ -10,6 +10,7 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Analysis.Normed.Module.RademacherSum.SimpleRandomWalk
 import TauCeti.Algebra.BigOperators.Ring.Int
 public import TauCeti.Analysis.Real.Pi.Wallis
+import Mathlib.Probability.HasLawExists
 import TauCeti.Data.Set.Pi
 import TauCeti.MeasureTheory.Group.Arithmetic
 
@@ -162,26 +163,34 @@ theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_di
 open Filter Finset
 open scoped Real Topology
 
-variable {X : ℕ → Ω → ℝ}
-
 /-- The sum of `2k` independent real random signs vanishes with probability `C(2k, k) / 4 ^ k`. -/
-theorem measureReal_rademacher_sum_eq_zero (hindep : iIndepFun X P)
-    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) (k : ℕ) :
-    P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} = k.centralBinom / 4 ^ k := by
-  have hae : ∀ᵐ ω ∂P, ∀ i, (⌊X i ω⌋ : ℝ) = X i ω := ae_all_iff.2 fun i ↦
-    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hX i).map_eq).mono fun ω h ↦ by
+theorem _root_.ProbabilityTheory.iIndepFun.measureReal_rademacher_sum_eq_zero
+    {k : ℕ} {X : Fin (2 * k) → Ω → ℝ} (hindep : iIndepFun X P)
+    (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
+    P.real {ω | ∑ i, X i ω = 0} = k.centralBinom / 4 ^ k := by
+  -- Transfer the finite joint law to the first steps of an auxiliary walk.
+  obtain ⟨Ω', _, Q, Y, _, hY, hi, _⟩ := exists_iid ℕ rademacherMeasure
+  have hfin : iIndepFun (fun i : Fin (2 * k) ↦ Y i) Q := hi.precomp Fin.val_injective
+  have hs : MeasurableSet {z : Fin (2 * k) → ℝ | ∑ i, z i = 0} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
+  refine ((hindep.hasLaw_pi hX).measureReal_eq hs).trans ?_
+  refine ((hfin.hasLaw_pi (fun i : Fin (2 * k) ↦ hY i)).measureReal_eq hs).symm.trans ?_
+  have hae : ∀ᵐ ω ∂Q, ∀ i, (⌊Y i ω⌋ : ℝ) = Y i ω := ae_all_iff.2 fun i ↦
+    (ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (hY i).map_eq).mono fun ω h ↦ by
       rcases h with h | h <;> norm_num [h]
-  have hset : {ω | ∑ i ∈ range (2 * k), X i ω = 0} =ᵐ[P]
-      {ω | partialSum (fun i ω ↦ ⌊X i ω⌋) (2 * k) ω = 0} := by
+  have hset : {ω | ∑ i : Fin (2 * k), Y i ω = 0} =ᵐ[Q]
+      {ω | partialSum (fun i ω ↦ ⌊Y i ω⌋) (2 * k) ω = 0} := by
     refine eventuallyEqSet_iff.2 (hae.mono fun ω hω ↦ ?_)
-    simp only [Set.mem_ofPred_eq, partialSum_apply, ← Int.cast_eq_zero (α := ℝ), Int.cast_sum, hω]
+    simp only [Set.mem_ofPred_eq, partialSum_apply, ← Int.cast_eq_zero (α := ℝ), Int.cast_sum, hω,
+      Fin.sum_univ_eq_sum_range (fun i ↦ Y i ω)]
   rw [measureReal_congr hset, measureReal_def,
-    (isSimpleRandomWalk_floor hindep hX).measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
+    (hi.isSimpleRandomWalk_floor hY).measure_partialSum_two_mul_eq_zero_eq_centralBinom_div]
   simp
 
 /-- The return probability has order `k^(-1/2)`: `√(2k) · P(S₂ₖ = 0) / 2 → 1 / √(2π)` for the sums
 `S₂ₖ` of `2k` independent real random signs. -/
-theorem tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero (hindep : iIndepFun X P)
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero
+    {X : ℕ → Ω → ℝ} (hindep : iIndepFun X P)
     (hX : ∀ i, HasLaw (X i) rademacherMeasure P) :
     Tendsto (fun k : ℕ ↦ √(2 * k) * (P.real {ω | ∑ i ∈ range (2 * k), X i ω = 0} / 2)) atTop
       (𝓝 (√(2 * π))⁻¹) := by
@@ -190,7 +199,11 @@ theorem tendsto_sqrt_mul_measureReal_rademacher_sum_eq_zero (hindep : iIndepFun 
     have h : √(2 * k) * √(2 * π) = 2 * √(k * π) := by
       rw [← Real.sqrt_mul (by positivity), show (2 * k * (2 * π) : ℝ) = 2 ^ 2 * (k * π) by ring,
         Real.sqrt_mul (by positivity), Real.sqrt_sq zero_le_two]
-    rw [measureReal_rademacher_sum_eq_zero hindep hX, mul_comm π]
+    have hi : iIndepFun (fun i : Fin (2 * k) ↦ X i) P := hindep.precomp Fin.val_injective
+    have hret := hi.measureReal_rademacher_sum_eq_zero (fun i ↦ hX i)
+    have hsum (ω : Ω) := Fin.sum_univ_eq_sum_range (fun i ↦ X i ω) (2 * k)
+    simp only [hsum] at hret
+    rw [hret, mul_comm π]
     field_simp
     linear_combination (k.centralBinom : ℝ) * h
   simpa only [hk, mul_one] using

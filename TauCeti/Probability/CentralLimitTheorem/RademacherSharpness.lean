@@ -52,9 +52,11 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → 
 
 /-- The sum of `n` signs has the parity of `n`, so it lies in no open interval of length `2` which
 starts at an integer of this parity; here this integer is `0` or `-1`. -/
-private theorem sum_range_notMem_Ioo_of_sign {x : ℕ → ℝ} (hx : ∀ i, x i = 1 ∨ x i = -1) (n : ℕ) :
+private theorem sum_range_notMem_Ioo_of_sign {x : ℕ → ℝ} {n : ℕ}
+    (hx : ∀ i < n, x i = 1 ∨ x i = -1) :
     ∑ i ∈ range n, x i ∉ Set.Ioo (-(n % 2 : ℕ) : ℝ) (-(n % 2 : ℕ) + 2) := by
-  obtain ⟨j, hj⟩ := (range n).exists_sum_eq_card_add_two_mul_of_sign (fun i _ ↦ hx i)
+  obtain ⟨j, hj⟩ :=
+    (range n).exists_sum_eq_card_add_two_mul_of_sign (fun i hi ↦ hx i (mem_range.mp hi))
   rw [card_range] at hj
   rw [hj]
   rintro ⟨h₁, h₂⟩
@@ -62,17 +64,17 @@ private theorem sum_range_notMem_Ioo_of_sign {x : ℕ → ℝ} (hx : ∀ i, x i 
   have h₂' : (n + 2 * j : ℤ) < -((n % 2 : ℕ) : ℤ) + 2 := by exact_mod_cast h₂
   omega
 
-/-- **An explicit lower bound for the normal approximation of sums of signs.** Let the variables
-`X 0, X 1, …` take the values `±1`; no independence is needed. For every `n ≥ 1`, the product of
+/-- **An explicit lower bound for the normal approximation of sums of signs.** Let the first
+`n` variables take the values `±1` almost surely. For `n ≥ 1`, the product of
 `√n` and the Kolmogorov distance between the law of `(∑ i < n, X i) / √n` and `N(0, 1)` is at
 least `exp (-2 / n) / √(2π)`. -/
-theorem inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum [IsProbabilityMeasure P]
-    (hm : ∀ i, AEMeasurable (X i) P) (hX : ∀ i, ∀ᵐ ω ∂P, X i ω = 1 ∨ X i ω = -1) {n : ℕ}
+theorem inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum [IsProbabilityMeasure P] {n : ℕ}
+    (hm : ∀ i < n, AEMeasurable (X i) P) (hX : ∀ i < n, ∀ᵐ ω ∂P, X i ω = 1 ∨ X i ω = -1)
     (hn : n ≠ 0) :
     (√(2 * π))⁻¹ * Real.exp (-2 / n) ≤
       √n * kolmogorovDist (P.map fun ω ↦ (∑ i ∈ range n, X i ω) / √n) (gaussianReal 0 1) := by
   have hm' : AEMeasurable (fun ω ↦ (∑ i ∈ range n, X i ω) / √n) P :=
-    (aemeasurable_fun_sum _ fun i _ ↦ hm i).div_const _
+    (aemeasurable_fun_sum _ fun i hi ↦ hm i (mem_range.mp hi)).div_const _
   have := (Measure.isProbabilityMeasure_map_iff hm').2 ‹_›
   have hs : 0 < √(n : ℝ) := by positivity
   have hc₀ : (0 : ℝ) ≤ (n % 2 : ℕ) := Nat.cast_nonneg _
@@ -83,8 +85,11 @@ theorem inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum [IsProbabilityMeasure P]
       (Set.Ioo (-c / √n) ((-c + 2) / √n)) = 0 := by
     rw [map_measureReal_apply_of_aemeasurable hm' measurableSet_Ioo, measureReal_eq_zero_iff,
       measure_eq_zero_iff_ae_notMem]
-    filter_upwards [ae_all_iff.2 hX] with ω hω hmem
-    exact sum_range_notMem_Ioo_of_sign hω n
+    have hae : ∀ᵐ ω ∂P, ∀ i ∈ range n, X i ω = 1 ∨ X i ω = -1 :=
+      (eventually_all_finset _).2 fun i hi ↦ hX i (mem_range.mp hi)
+    filter_upwards [hae] with ω hω hmem
+    exact sum_range_notMem_Ioo_of_sign (x := fun i ↦ X i ω) (n := n)
+      (fun i hi ↦ hω i (mem_range.mpr hi))
       ⟨(div_lt_div_iff_of_pos_right hs).1 hmem.1, (div_lt_div_iff_of_pos_right hs).1 hmem.2⟩
   have hdist := (abs_le.1 (abs_measureReal_Ioo_sub_le_two_mul_kolmogorovDist
     (P.map fun ω ↦ (∑ i ∈ range n, X i ω) / √n) (gaussianReal 0 1) (-c / √n) ((-c + 2) / √n))).1
@@ -137,6 +142,7 @@ theorem kolmogorovDist_rademacher_sum_ge [IsProbabilityMeasure P]
       simpa using ((Real.continuous_exp.tendsto 0).comp
         (tendsto_const_div_atTop_nhds_zero_nat (-2 : ℝ))).const_mul (√(2 * π))⁻¹
     filter_upwards [hlim.eventually_const_le (sub_lt_self _ hε), eventually_ne_atTop 0] with n h hn
-    exact h.trans (inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum hm hX hn)
+    exact h.trans (inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum
+      (fun i _ ↦ hm i) (fun i _ ↦ hX i) hn)
 
 end TauCeti.Probability
