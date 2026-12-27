@@ -27,14 +27,15 @@ bracketing number `TauCeti.bracketingNumber r P f ε` is the least number of `ε
 `TauCeti.bracketingEntropyIntegral P f δ` integrates `√(log N_[](ε, f, L²(P)))` over `(0, δ]`
 against Lebesgue measure, taking the value `∞` wherever the bracketing number is infinite.
 
-Finite `L¹(P)` bracketing numbers at every positive scale imply that the class is
-`P`-Glivenko–Cantelli (`TauCeti.isGlivenkoCantelli_of_bracketingNumber_lt_top`), and a finite
-`L²(P)` bracketing entropy integral governs the Donsker property. As a concrete instance, the
-half-line indicators `1_{(-∞, t]}` on `ℝ` admit `m` brackets of `Lʳ(P)`-size at most
-`m^{-1/r}` for every real probability measure `P` (including measures with atoms), obtained by
-placing grid points at the quantiles `P.quantile (k / m)`; hence their `Lʳ(P)` bracketing
-numbers are finite for every `r ≠ ∞` and `ε > 0`, and their `L²(P)` bracketing entropy integral
-is finite.
+When `P` is a probability measure and every `f t` is `P`-integrable, finite `L¹(P)` bracketing
+numbers at every positive scale imply that the class is `P`-Glivenko–Cantelli
+(`TauCeti.isGlivenkoCantelli_of_bracketingNumber_lt_top`), and a finite `L²(P)` bracketing
+entropy integral governs the Donsker property. As a concrete instance, for every `m ≥ 1`,
+`0 < r < ∞`, and real probability measure `P` (including measures with atoms), the half-line
+indicators `1_{(-∞, t]}` on `ℝ` admit `m` brackets of `Lʳ(P)`-size at most `m^{-1/r}`, obtained
+by placing grid points at the quantiles `P.quantile (k / m)`; hence for every finite measure `P`
+on `ℝ`, their `Lʳ(P)` bracketing numbers are finite for every `r ≠ ∞` and `ε > 0`, and their
+`L²(P)` bracketing entropy integral is finite.
 
 ## Main definitions
 
@@ -520,8 +521,8 @@ theorem bracketingNumber_indicator_Iic_le (P : Measure ℝ) [IsProbabilityMeasur
       ⟨quantileBracketLo P m, quantileBracketUp P m,
         quantileBracket_valid P r hm2, quantileBracket_covers P hm2⟩
 
-/-- Explicit `L²(P)` bracketing bound for half-line indicators at scale `ε > 0`:
-`N_[](ε, 1_{(-∞, t]}, L²(P)) ≤ ⌈1 / ε²⌉`. -/
+/-- Explicit `L²(P)` bracketing bound for half-line indicators under a probability measure `P` on
+`ℝ` at scale `ε > 0`: `N_[](ε, 1_{(-∞, t]}, L²(P)) ≤ ⌈1 / ε²⌉`. -/
 theorem bracketingNumber_indicator_Iic_two_le (P : Measure ℝ) [IsProbabilityMeasure P]
     {ε : ℝ} (hε : 0 < ε) :
     bracketingNumber 2 P (fun t x ↦ (Iic t).indicator (fun _ ↦ (1 : ℝ)) x)

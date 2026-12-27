@@ -97,7 +97,8 @@ theorem IsGlivenkoCantelli.comp {T' : Type*} {P : Measure X} {f : T → X → �
     iSup_comp_le (fun t ↦ ENNReal.ofReal
       |(n : ℝ)⁻¹ * ∑ i ∈ Finset.range n, f t (ω i) - ∫ y, f t y ∂P|) g
 
-/-- Every finite class of integrable functions is `P`-Glivenko–Cantelli. -/
+/-- Under a probability measure `P`, every finite class of `P`-integrable functions is
+`P`-Glivenko–Cantelli. -/
 theorem isGlivenkoCantelli_of_finite (P : Measure X) [IsProbabilityMeasure P] [Finite T]
     (f : T → X → ℝ) (hf : ∀ t, Integrable (f t) P) : IsGlivenkoCantelli P f := by
   have hlaw : ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ P), ∀ t,
@@ -225,8 +226,9 @@ private theorem eventually_iSup_le_two_mul_of_brackets {P : Measure X} {f : T �
     _ = 2 * δ := (two_mul δ).symm
 
 /-- **Glivenko–Cantelli under finite `L¹(P)` bracketing numbers (van der Vaart, Theorem 19.4;
-van der Vaart–Wellner, Theorem 2.4.1).** Every class of integrable functions whose `L¹(P)`
-bracketing numbers are finite at all positive scales is `P`-Glivenko–Cantelli. -/
+van der Vaart–Wellner, Theorem 2.4.1).** For a probability measure `P`, every class of
+`P`-integrable functions whose `L¹(P)` bracketing numbers are finite at all positive scales is
+`P`-Glivenko–Cantelli. -/
 theorem isGlivenkoCantelli_of_bracketingNumber_lt_top (P : Measure X) [IsProbabilityMeasure P]
     (f : T → X → ℝ) (hf : ∀ t, Integrable (f t) P)
     (hbr : ∀ ε > 0, bracketingNumber 1 P f ε < ⊤) : IsGlivenkoCantelli P f := by
