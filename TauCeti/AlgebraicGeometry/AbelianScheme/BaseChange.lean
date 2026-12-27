@@ -111,7 +111,7 @@ theorem mapCommGrp_map_comp_eq_comp_of_eq {C D : AbelianScheme S} [IsCommMonObj 
 
 /-- The base change of an equivariant homomorphism is equivariant for the actions on the base
 changes. -/
-theorem endBaseChange_comp_map {R : Type*} [Ring R] {ρ : R →+* End (CommGrp.mk A.toOver)}
+theorem endBaseChange_comp_map {R : Type*} [Semiring R] {ρ : R →+* End (CommGrp.mk A.toOver)}
     {τ : R →+* End (CommGrp.mk B.toOver)} (u : A ⟶ B)
     (hu : ∀ r, (ρ r).asHom ≫ homEquivCommGrp A B u = homEquivCommGrp A B u ≫ (τ r).asHom) (r : R) :
     (((GroupScheme.endBaseChange s A.toOver).comp ρ) r).asHom ≫

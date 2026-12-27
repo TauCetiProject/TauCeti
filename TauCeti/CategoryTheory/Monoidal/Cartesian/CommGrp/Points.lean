@@ -130,8 +130,7 @@ noncomputable def pointsModuleMap (T : C) :
       (pointsModuleEquiv ρ (op T) y).toMul
   map_smul' r x := by
     rw [AddEquiv.symm_apply_eq, RingHom.id_apply, pointsModuleEquiv_smul, pointsModuleEquiv_smul,
-      AddEquiv.apply_symm_apply, pointsPostcomp_apply, pointsPostcomp_apply, hτ,
-      F.mapCommGrp_map_hom_hom_hom]
+      hτ]
     exact congrArg Additive.ofMul (F.map_comp _ _)
 
 @[simp]

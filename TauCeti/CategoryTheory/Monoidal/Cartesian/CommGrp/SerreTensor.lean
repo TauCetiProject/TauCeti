@@ -226,12 +226,12 @@ section Projective
 
 variable [Module.Finite Rᵐᵒᵖ M] [Module.Projective Rᵐᵒᵖ M] {β : BalancedHom ρ M B}
 
-/-- **For a finite projective module, a universal balanced map is a Serre tensor.** The inverse of
-`M ⊗_R G(T) → B(T)` is `y ↦ ∑ i, v i ⊗ (y ≫ σ i)`, where `x = ∑ i, v i · f i x` is a splitting of
-`M` and `σ i : B ⟶ G` is induced by the linear form `f i`. -/
+/-- **For a finite projective module, a universal balanced map is a Serre tensor.** -/
 theorem BalancedHom.IsUniversal.isSerreTensor
     (h : β.IsUniversal) : IsSerreTensor β where
   bijective_pointsTensorHom T := by
+    -- For a splitting `x = ∑ i, v i · f i x` of `M`, with `σ i : B ⟶ G` induced by the linear form
+    -- `f i`, the inverse of `M ⊗_R G(T) → B(T)` is `y ↦ ∑ i, v i ⊗ (y ≫ σ i)`.
     obtain ⟨n, v, f, hf⟩ := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
     let σ (i : Fin n) : B ⟶ G := h.desc (.ofLinearForm ρ (f i))
     refine Function.bijective_iff_has_inverse.2 ⟨fun y ↦ ∑ i, BalancedTensorProduct.tmul ℤ R (v i)
@@ -248,7 +248,7 @@ theorem BalancedHom.IsUniversal.isSerreTensor
         simp only [map_add, BalancedTensorProduct.tmul_add, Finset.sum_add_distrib] at hx hy ⊢
         rw [hx, hy]
     · simp only [map_sum, pointsTensorHom_tmul, AddEquiv.apply_symm_apply, ← pointsPostcomp_comp]
-      rw [← sum_apply, ← map_sum, h.sum_desc_ofLinearForm_comp hf, pointsPostcomp_id]
+      rw [← sum_apply, ← map_sum, h.sum_desc_ofLinearForm_comp_eq_id hf, pointsPostcomp_id]
 
 /-- For a finite projective module, Serre tensors are the universal balanced maps. -/
 theorem isSerreTensor_iff_isUniversal : IsSerreTensor β ↔ β.IsUniversal :=
@@ -300,10 +300,11 @@ theorem toMul_pointsTensorHom_functorMap {T : C}
         F.map (pointsTensorHom β (op T) z).toMul := by
   induction z using BalancedTensorProduct.induction_on with
   | ht m x =>
+    -- `simp` reduces `(op T).unop` to `T` in the types, and then `pointsTensorHom_tmul` does not
+    -- apply.
     rw [BalancedTensorProduct.lTensor_tmul, pointsTensorHom_tmul, pointsTensorHom_tmul,
-      pointsPostcomp_apply, pointsPostcomp_apply, BalancedHom.functorMap_apply_val_apply,
-      F.mapCommGrp_map_hom_hom_hom, toMul_ofMul, toMul_ofMul,
-      toMul_pointsModuleEquiv_pointsModuleMap]
+      BalancedHom.functorMap_apply_val_apply, pointsPostcomp_apply, pointsPostcomp_apply,
+      toMul_ofMul, toMul_pointsModuleEquiv_pointsModuleMap]
     exact (F.map_comp _ _).symm
   | ha x y hx hy =>
     simp only [map_add, toMul_add, hx, hy]
@@ -358,13 +359,13 @@ private theorem exists_lTensor_map_eq {T : D}
     simp
 
 /-- **Braided functors preserve Serre tensors.** For group schemes, a base change functor sends a
-Serre tensor to a Serre tensor for the action by base change. No finiteness of the module is needed,
-because the inverse of the comparison is given by one element of `M ⊗_R G(B)`, the one which
-corresponds to the identity of `B`. -/
+Serre tensor to a Serre tensor for the action by base change. No finiteness of the module is
+needed. -/
 theorem IsSerreTensor.functorMap (h : IsSerreTensor β) :
     IsSerreTensor (BalancedHom.functorMap F.mapCommGrp hτ β) where
   bijective_pointsTensorHom T := by
-    -- The element of `M ⊗_R G(B)` which corresponds to the identity, and its image under `F`.
+    -- The inverse of the comparison is given by one element of `M ⊗_R G(B)`, the one which
+    -- corresponds to the identity of `B`, through its image `z'` under `F`.
     obtain ⟨z, hz⟩ := (h.bijective_pointsTensorHom (op B.X)).surjective (.ofMul (𝟙 B.X))
     let z' := BalancedTensorProduct.lTensor ℤ M (pointsModuleMap F hτ B.X) z
     refine Function.bijective_iff_has_inverse.2 ⟨fun y ↦

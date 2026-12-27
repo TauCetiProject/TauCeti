@@ -14,7 +14,7 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
 # The kernel of `1 - e` for an idempotent endomorphism `e` of a commutative group scheme
 
 Let `G` be a commutative group scheme over an arbitrary scheme `S`, and let `e` be an endomorphism
-of `G`. The scheme-theoretic kernel of `1 - e` is the closed subgroup of points fixed by `e`. If `e`
+of `G`. The scheme-theoretic kernel of `1 - e` is the subgroup scheme of points fixed by `e`. If `e`
 is idempotent, then this kernel is a retract of `G`, through `e`.
 
 ## Main definitions
@@ -63,7 +63,7 @@ theorem comp_oneSub_hom_hom_eq_one_iff {T : Over S} (x : T ⟶ G.X) :
 variable (e) in
 /-- A point of the kernel of `1 - e` is fixed by `e`. -/
 @[reassoc]
-theorem kernel_ι_oneSub_comp : kernel.ι (oneSub e) ≫ e.asHom.hom = kernel.ι (oneSub e) :=
+theorem kernel_ι_oneSub_comp_asHom_hom : kernel.ι (oneSub e) ≫ e.asHom.hom = kernel.ι (oneSub e) :=
   Grp.hom_ext _ _ ((comp_oneSub_hom_hom_eq_one_iff _).1 (kernel_ι_comp_hom _))
 
 /-- An idempotent `e`, as a homomorphism of group schemes, is killed by `1 - e`. -/
@@ -81,7 +81,7 @@ noncomputable def kernelOneSubRetract (he : IsIdempotentElem e) :
   i := kernel.ι (oneSub e)
   r := kernel.lift _ e.asHom.hom (hom_comp_oneSub he)
   retract := equalizer.hom_ext <| by
-    rw [Category.assoc, kernel.lift_ι, kernel_ι_oneSub_comp, Category.id_comp]
+    rw [Category.assoc, kernel.lift_ι, kernel_ι_oneSub_comp_asHom_hom, Category.id_comp]
 
 variable (he : IsIdempotentElem e)
 

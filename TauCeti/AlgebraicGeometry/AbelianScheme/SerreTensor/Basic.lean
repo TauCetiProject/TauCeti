@@ -156,29 +156,41 @@ end Splitting
 variable (M : Type w) [AddCommGroup M] [Module Rᵐᵒᵖ M] [Module.Finite Rᵐᵒᵖ M]
   [Module.Projective Rᵐᵒᵖ M]
 
+variable (R) in
+/-- The splitting `x = ∑ i, v i · f i x` of a finite projective right `R`-module `M`, given by `n`,
+the vectors `v` and the linear forms `f`, which is chosen in the construction of `serreTensor`. -/
+def serreTensorSplitting :
+    {s : Σ n : ℕ, (Fin n → M) × (Fin n → BimoduleRightDual R M) //
+      ∀ x, ∑ i, op (s.2.2 i x) • s.2.1 i = x} :=
+  let h := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
+  ⟨⟨_, _, _⟩, h.choose_spec.choose_spec.choose_spec⟩
+
 /-- **The Serre tensor construction.** For a commutative abelian scheme `A` over `S` with an action
 `ρ : R →+* End A` of a ring `R`, and a finite projective right `R`-module `M`, this is the abelian
 scheme `M ⊗_R A` over `S`. It represents `T ↦ M ⊗_R A(T)` by
 `isSerreTensor_serreTensorBalancedHom`. The construction chooses a splitting of `M`; a different
 choice gives a canonically isomorphic abelian scheme by `serreTensorIsoOfIsUniversal`. -/
 def serreTensor : AbelianScheme S :=
-  let h := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
-  serreTensorOfSplitting ρ h.choose_spec.choose_spec.choose_spec
+  serreTensorOfSplitting ρ (serreTensorSplitting R M).property
 
+/-- The Serre tensor is the abelian scheme of the chosen splitting of `M`. -/
+theorem serreTensor_def :
+    serreTensor ρ M = serreTensorOfSplitting ρ (serreTensorSplitting R M).property :=
+  (rfl)
+
+-- The next declarations are those of the chosen splitting. Their types agree with the ones stated
+-- by `serreTensor_def`, which holds by definition.
 instance isCommMonObj_serreTensor : IsCommMonObj (serreTensor ρ M).toOver :=
-  let h := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
-  isCommMonObj_serreTensorOfSplitting ρ h.choose_spec.choose_spec.choose_spec
+  isCommMonObj_serreTensorOfSplitting ρ (serreTensorSplitting R M).property
 
 /-- The universal balanced map of the Serre tensor `M ⊗_R A`: it sends a vector `m` to the
 homomorphism `x ↦ m ⊗ x` from `A` to `M ⊗_R A`. -/
 def serreTensorBalancedHom : BalancedHom ρ M (CommGrp.mk (serreTensor ρ M).toOver) :=
-  let h := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
-  serreTensorOfSplittingBalancedHom ρ h.choose_spec.choose_spec.choose_spec
+  serreTensorOfSplittingBalancedHom ρ (serreTensorSplitting R M).property
 
 /-- The balanced map of the Serre tensor is universal among commutative group schemes. -/
 theorem isUniversal_serreTensorBalancedHom : (serreTensorBalancedHom ρ M).IsUniversal :=
-  let h := BimoduleRightDual.exists_sum_op_dual_smul_eq (S := R) (V := M)
-  isUniversal_serreTensorOfSplittingBalancedHom ρ h.choose_spec.choose_spec.choose_spec
+  isUniversal_serreTensorOfSplittingBalancedHom ρ (serreTensorSplitting R M).property
 
 /-- **The Serre tensor `M ⊗_R A` represents the presheaf `T ↦ M ⊗_R A(T)`.** -/
 theorem isSerreTensor_serreTensorBalancedHom :
@@ -190,8 +202,7 @@ theorem exists_isClosedImmersion_serreTensor_pow :
     ∃ (n : ℕ) (i : CommGrp.mk (serreTensor ρ M).toOver ⟶ CommGrp.mk (A.pow n).toOver)
       (r : CommGrp.mk (A.pow n).toOver ⟶ CommGrp.mk (serreTensor ρ M).toOver),
       IsClosedImmersion i.hom.hom.hom.left ∧ i ≫ r = 𝟙 _ :=
-  let h := (BimoduleRightDual.exists_sum_op_dual_smul_eq
-    (S := R) (V := M)).choose_spec.choose_spec.choose_spec
+  let h := (serreTensorSplitting R M).property
   ⟨_, serreTensorOfSplittingι ρ h, serreTensorOfSplittingπ ρ h,
     isClosedImmersion_serreTensorOfSplittingι ρ h, serreTensorOfSplittingι_comp_π ρ h⟩
 
@@ -274,7 +285,7 @@ def serreTensorIsoOfIsUniversal : serreTensor ρ M ≅ B :=
 
 /-- The comparison isomorphism carries the balanced map of the Serre tensor to the given one. -/
 @[reassoc (attr := simp)]
-theorem serreTensorBalancedHom_comp_isoOfIsUniversal_hom (m : M) :
+theorem serreTensorBalancedHom_comp_serreTensorIsoOfIsUniversal_hom (m : M) :
     (serreTensorBalancedHom ρ M).val m ≫
       homEquivCommGrp _ _ (serreTensorIsoOfIsUniversal hβ).hom = β.val m := by
   simp [serreTensorIsoOfIsUniversal]
@@ -337,12 +348,12 @@ def serreTensorBaseChangeIso :
 /-- The base-change isomorphism carries the universal balanced map of `M ⊗_R A_T` to the base change
 of that of `M ⊗_R A`. -/
 @[reassoc (attr := simp)]
-theorem serreTensorBalancedHom_comp_baseChangeIso_hom (m : M) :
+theorem serreTensorBalancedHom_comp_serreTensorBaseChangeIso_hom (m : M) :
     (serreTensorBalancedHom (RingHom.comp («γ» := End (CommGrp.mk (A.baseChange s).toOver))
         (GroupScheme.endBaseChange s A.toOver) ρ) M).val m ≫
       homEquivCommGrp _ _ (serreTensorBaseChangeIso ρ M s).hom =
         (serreTensorBalancedHomBaseChange ρ M s).val m :=
-  serreTensorBalancedHom_comp_isoOfIsUniversal_hom _ m
+  serreTensorBalancedHom_comp_serreTensorIsoOfIsUniversal_hom _ m
 
 end BaseChange
 

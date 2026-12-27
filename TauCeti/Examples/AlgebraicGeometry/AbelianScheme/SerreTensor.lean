@@ -117,15 +117,15 @@ def serreTensorMatrixUnitIdealIso :
       (fun x ↦ Subtype.ext <|
         (Matrix.isIdempotentElem_single_one i).mul_eq_self_of_mem_mulOpposite_span_singleton
           x.property)
-      (Limits.bicone_ι_π_self (B.powBicone n) i) (powBicone_π_comp_ι_eq ρ i))
+      (Limits.bicone_ι_π_self (B.powBicone n) i) (powBicone_π_comp_ι_eq_powMatrixAction_single ρ i))
 
 /-- The isomorphism `eᵢᵢ R ⊗_R Bⁿ ≅ B` sends `m ⊗ x` to the coordinate `i` of `m x`. -/
 @[simp]
-theorem serreTensorBalancedHom_comp_matrixUnitIdealIso_hom (m : matrixUnitIdeal R₀ i) :
+theorem serreTensorBalancedHom_comp_serreTensorMatrixUnitIdealIso_hom (m : matrixUnitIdeal R₀ i) :
     (serreTensorBalancedHom (powMatrixAction n ρ) (matrixUnitIdeal R₀ i)).val m ≫
       homEquivCommGrp _ _ (serreTensorMatrixUnitIdealIso ρ i).hom =
         (powMatrixAction n ρ m).asHom ≫ homEquivCommGrp _ _ (B.powProj i) :=
-  (serreTensorBalancedHom_comp_isoOfIsUniversal_hom _ m).trans (by simp)
+  (serreTensorBalancedHom_comp_serreTensorIsoOfIsUniversal_hom _ m).trans (by simp)
 
 /-- For `R = M₂(ℤ)` acting on `B × B`, the first matrix unit gives back `B`. -/
 example : serreTensor (powMatrixAction 2 (Int.castRingHom (End (CommGrp.mk B.toOver))))

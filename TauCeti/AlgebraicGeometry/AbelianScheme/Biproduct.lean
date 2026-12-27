@@ -153,11 +153,11 @@ noncomputable def powBiconeIsBilimit : (A.powBicone n).IsBilimit :=
 
 /-! ### Matrices -/
 
-variable {A} {R : Type*} [Ring R] (ρ : R →+* End (CommGrp.mk A.toOver))
+variable {A} {R : Type*} [Semiring R] (ρ : R →+* End (CommGrp.mk A.toOver))
 
 variable (n) in
-/-- **The matrix action on a power.** If a ring `R` acts on `A`, then the `n × n` matrices over `R`
-act on `Aⁿ`. -/
+/-- **The matrix action on a power.** If a semiring `R` acts on `A`, then the `n × n` matrices over
+`R` act on `Aⁿ`. -/
 noncomputable def powMatrixAction :
     Matrix (Fin n) (Fin n) R →+* End (CommGrp.mk (A.pow n).toOver) :=
   (A.powBiconeIsBilimit n).endRingEquivMatrix.symm.toRingHom.comp ρ.mapMatrix
@@ -178,7 +178,7 @@ theorem powMatrixAction_apply_asHom_powProj (a : Matrix (Fin n) (Fin n) R) (i : 
 
 /-- The matrix unit `eᵢᵢ` acts on `Aⁿ` as the projection to the coordinate `i` followed by the
 inclusion of this coordinate. -/
-theorem powBicone_π_comp_ι_eq (i : Fin n) :
+theorem powBicone_π_comp_ι_eq_powMatrixAction_single (i : Fin n) :
     (A.powBicone n).π i ≫ (A.powBicone n).ι i =
       (powMatrixAction n ρ (Matrix.single i i 1)).asHom := by
   rw [powMatrixAction_apply, Matrix.map_single _ _ _ ρ, map_one,

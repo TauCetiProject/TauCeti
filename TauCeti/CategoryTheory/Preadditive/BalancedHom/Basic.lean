@@ -121,6 +121,11 @@ theorem precomp_apply_val_apply (f : M →ₗ[Rᵐᵒᵖ] M') (u : X ⟶ X')
     (precomp f u hu β).val m = u ≫ β.val (f m) :=
   (rfl)
 
+/-- The inverse of an equivariant isomorphism is equivariant. -/
+theorem asHom_comp_inv_eq (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom)
+    (r : R) : (ρ' r).asHom ≫ u.inv = u.inv ≫ (ρ r).asHom := by
+  rw [Iso.eq_inv_comp, ← reassoc_of% hu r, u.hom_inv_id, Category.comp_id]
+
 variable (ρ) in
 /-- The balanced map `m ↦ ρ (φ m)` given by a linear form `φ : M → R` on the right module `M`. -/
 def ofLinearForm (φ : M →ₗ[Rᵐᵒᵖ] R) : BalancedHom ρ M X :=
@@ -191,6 +196,20 @@ theorem postcomp_desc (h : β.IsUniversal) (γ : BalancedHom ρ M Y) :
 theorem fac (h : β.IsUniversal) (γ : BalancedHom ρ M Y) (m : M) :
     β.val m ≫ h.desc γ = γ.val m := by
   rw [← postcomp_apply_val_apply, h.postcomp_desc]
+
+/-- A morphism out of `M ⊗_R X` is induced by its composite with the universal balanced map. -/
+@[simp]
+theorem desc_postcomp (h : β.IsUniversal) (g : B ⟶ Y) : h.desc (β.postcomp Y g) = g :=
+  (h.homEquiv Y).symm_apply_apply g
+
+@[simp]
+theorem desc_zero (h : β.IsUniversal) : h.desc (0 : BalancedHom ρ M Y) = 0 :=
+  map_zero (h.homEquiv Y).symm
+
+@[simp]
+theorem desc_add (h : β.IsUniversal) (γ δ : BalancedHom ρ M Y) :
+    h.desc (γ + δ) = h.desc γ + h.desc δ :=
+  map_add (h.homEquiv Y).symm γ δ
 
 /-- Morphisms out of `M ⊗_R X` agree if they agree after composition with the universal balanced
 map. -/
@@ -296,9 +315,7 @@ of the tensor products. -/
 noncomputable def mapIso (h : β.IsUniversal) (h' : β'.IsUniversal) (f : M ≃ₗ[Rᵐᵒᵖ] M')
     (u : X ≅ X') (hu : ∀ r, (ρ r).asHom ≫ u.hom = u.hom ≫ (ρ' r).asHom) : B ≅ B' where
   hom := h.map β' f.toLinearMap u.hom hu
-  inv := h'.map β f.symm.toLinearMap u.inv fun r ↦ by
-    rw [← cancel_epi u.hom, ← reassoc_of% hu r, u.hom_inv_id, u.hom_inv_id_assoc,
-      Category.comp_id]
+  inv := h'.map β f.symm.toLinearMap u.inv (asHom_comp_inv_eq u hu)
   hom_inv_id := h.hom_ext fun m ↦ by simp
   inv_hom_id := h'.hom_ext fun m ↦ by simp
 

@@ -74,7 +74,7 @@ theorem isUniversal_of_sum_eq_id (h : ∀ x, ∑ i, op (f i x) • v i = x) {β 
 
 /-- For a universal balanced map, the morphisms induced by the linear forms of a splitting
 reconstruct the identity. -/
-theorem IsUniversal.sum_desc_ofLinearForm_comp {β : BalancedHom ρ M B} (hβ : β.IsUniversal)
+theorem IsUniversal.sum_desc_ofLinearForm_comp_eq_id {β : BalancedHom ρ M B} (hβ : β.IsUniversal)
     (h : ∀ x, ∑ i, op (f i x) • v i = x) :
     ∑ i, hβ.desc (ofLinearForm ρ (f i)) ≫ β.val (v i) = 𝟙 B :=
   hβ.hom_ext fun m ↦ by
@@ -87,7 +87,7 @@ theorem isUniversal_iff_exists_sum_eq_id (h : ∀ x, ∑ i, op (f i x) • v i =
     β.IsUniversal ↔ ∃ σ : ι → (B ⟶ X), (∀ i m, β.val m ≫ σ i = (ρ (f i m)).asHom) ∧
       ∑ i, σ i ≫ β.val (v i) = 𝟙 B :=
   ⟨fun hβ ↦ ⟨fun i ↦ hβ.desc (ofLinearForm ρ (f i)), fun i m ↦ by simp,
-    hβ.sum_desc_ofLinearForm_comp h⟩, fun ⟨σ, hσ, hid⟩ ↦ isUniversal_of_sum_eq_id h σ hσ hid⟩
+    hβ.sum_desc_ofLinearForm_comp_eq_id h⟩, fun ⟨σ, hσ, hid⟩ ↦ isUniversal_of_sum_eq_id h σ hσ hid⟩
 
 /-- **Tensoring with a finite projective module commutes with additive functors**: the image of a
 universal balanced map under an additive functor is universal for the induced action. -/
@@ -99,7 +99,7 @@ theorem IsUniversal.functorMap [Module.Finite Rᵐᵒᵖ M] [Module.Projective R
   refine isUniversal_of_sum_eq_id h (fun i ↦ F.map (hβ.desc (ofLinearForm ρ (f i))))
     (fun i m ↦ by simp [← F.map_comp, hτ]) ?_
   simp only [functorMap_apply_val_apply, ← F.map_comp, ← F.map_sum,
-    hβ.sum_desc_ofLinearForm_comp h, F.map_id]
+    hβ.sum_desc_ofLinearForm_comp_eq_id h, F.map_id]
 
 /-! ### Construction from a splitting -/
 
