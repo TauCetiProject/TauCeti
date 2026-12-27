@@ -73,6 +73,15 @@ def OrthogonalCompactOpens.localSpinorNormImage (hQ : Q.Nondegenerate) (p : Nat.
     Subgroup ((ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ)) :=
   (U.localSpinorNorm hQ p).range
 
+/-- The local spinor-norm reference image as a subgroup image: the derived special orthogonal
+reference subgroup mapped along the local spinor norm. -/
+theorem OrthogonalCompactOpens.localSpinorNormImage_eq_map (hQ : Q.Nondegenerate)
+    (p : Nat.Primes) :
+    U.localSpinorNormImage hQ p = (U.specialOrthogonal p).map
+      (CliffordAlgebra.spinorNorm (Q.baseChange ℚ_[p])
+        (QuadraticForm.Nondegenerate.baseChange hQ)) := by
+  rw [localSpinorNormImage, localSpinorNorm, MonoidHom.range_comp, _root_.Subgroup.range_subtype]
+
 /-- Membership in the local spinor-norm image is witnessed by a point of the derived special
 orthogonal reference subgroup. -/
 theorem OrthogonalCompactOpens.mem_localSpinorNormImage_iff (hQ : Q.Nondegenerate)
@@ -123,8 +132,7 @@ theorem OrthogonalCompactOpens.localSpinorNormImage_eq_of_isometry
         (e.nondegenerate_iff.mp (QuadraticForm.Nondegenerate.baseChange hQ))) p := by
   have hmap : (U.specialOrthogonal p).map (e.specialOrthogonalGroupCongr : _ →* _) =
       U'.specialOrthogonal p := SetLike.coe_injective he.image_eq
-  simp only [localSpinorNormImage, localSpinorNorm, MonoidHom.range_comp,
-    _root_.Subgroup.range_subtype]
+  simp only [localSpinorNormImage_eq_map]
   rw [← hmap, _root_.Subgroup.map_map]
   congr 1
   ext g
