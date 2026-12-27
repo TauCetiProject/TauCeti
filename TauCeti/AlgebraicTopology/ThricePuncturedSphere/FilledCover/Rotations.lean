@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.ChartedSpace
 public import TauCeti.AlgebraicTopology.ThricePuncturedSphere.FilledCover.Edges
 
+import Mathlib.Analysis.Complex.Convex
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 
 /-!
@@ -433,6 +434,23 @@ private theorem mk_eq_mk_of_path {φ : 𝔻* → E} (hφ : Continuous φ) {e : �
   exact pathComponent_subset_component _
     ((joinedIn_iff_joined (F := p ⁻¹' upperHalfPlane) h₁ h₀).1
       ⟨(γ.map hφ).symm, fun t ↦ hφH _ (hγ _)⟩)
+
+/-- A point `w` of `𝔻*` whose `e`-th power lies in the lower half-plane is joined over that
+half-plane to an `e`-th root of the point `c`. -/
+private theorem exists_path_pow_im_neg {e : ℕ} (w : 𝔻*) (hw : ((w : ℂ) ^ e).im < 0)
+    {c : ℂ} (hc : c.im < 0) (hc1 : ‖c‖ < 1) :
+    ∃ (v : 𝔻*) (_ : (v : ℂ) ^ e = c) (γ : Path w v), ∀ t, (((γ t : 𝔻*) : ℂ) ^ e).im < 0 := by
+  have he : e ≠ 0 := by
+    rintro rfl
+    simp at hw
+  -- The part of the unit disc in the lower half-plane is path connected and misses `0`.
+  have hS0 : ball (0 : ℂ) 1 ∩ {z | z.im < 0} ⊆ ball 0 1 \ {0} := fun z hz ↦
+    ⟨hz.1, fun h ↦ by simpa [mem_singleton_iff.1 h] using hz.2⟩
+  have hcS : c ∈ ball (0 : ℂ) 1 ∩ {z | z.im < 0} := ⟨mem_ball_zero_iff.2 hc1, hc⟩
+  obtain ⟨v, hv, γ, hγ⟩ := exists_path_pow_mem
+    (((convex_ball 0 1).inter (convex_halfSpace_im_lt 0)).isPathConnected ⟨c, hcS⟩) hS0 w
+    ⟨((pow_mem_ball_zero_one_diff_singleton_iff he).2 w.property).1, hw⟩ hcS
+  exact ⟨v, hv, γ, fun t ↦ (hγ t).2⟩
 
 /-- The filling chart of an added point over `∞` goes over the upper half-plane exactly where its
 power is in the lower half-plane. -/

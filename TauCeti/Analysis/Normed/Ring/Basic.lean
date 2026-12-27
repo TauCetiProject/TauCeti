@@ -74,10 +74,10 @@ public section
 
 namespace TauCeti
 
-/-- In a normed ring with multiplicative norm, multiplication by an element of norm `1` maps each
-punctured ball about `0` to itself. -/
-theorem mul_mem_puncturedDisc_of_norm_eq_one {𝕜 : Type*} [NormedRing 𝕜] [NormMulClass 𝕜] {r : ℝ}
-    {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
+/-- In a non-unital normed ring with multiplicative norm, multiplication by an element of norm `1`
+maps each punctured ball about `0` to itself. -/
+theorem mul_mem_puncturedDisc_of_norm_eq_one {𝕜 : Type*} [NonUnitalNormedRing 𝕜] [NormMulClass 𝕜]
+    {r : ℝ} {ζ : 𝕜} (hζ : ‖ζ‖ = 1) (w : ↥(Metric.ball (0 : 𝕜) r \ {0})) :
     ζ * w ∈ Metric.ball (0 : 𝕜) r \ {0} := by
   have h : ‖ζ * w‖ = ‖(w : 𝕜)‖ := by rw [norm_mul, hζ, one_mul]
   refine ⟨mem_ball_zero_iff.2 (h.trans_lt (mem_ball_zero_iff.1 w.property.1)), ?_⟩

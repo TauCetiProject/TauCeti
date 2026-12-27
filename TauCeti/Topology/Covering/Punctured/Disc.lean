@@ -13,7 +13,6 @@ public import TauCeti.AlgebraicTopology.UniversalCover.Classification.Cyclic
 public import TauCeti.AlgebraicTopology.UniversalCover.Deck.Quotient.ActingGroup
 public import TauCeti.Analysis.Normed.Ring.Basic
 
-import Mathlib.Analysis.Complex.Convex
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -47,8 +46,8 @@ unique, but only unique up to the rotations of `𝔻*` by `e`-th roots of unity.
 * `TauCeti.pow_mem_ball_zero_one_diff_singleton_iff`: for `e ≠ 0`, `z ^ e` lies in the punctured
   unit ball exactly when `z` does.
 * `TauCeti.puncturedDiscPow`: the map `z ↦ z ^ e` from `𝔻*` to itself, for `e ≠ 0`.
-* `TauCeti.exists_path_pow_im_neg`: a point of `𝔻*` whose `e`-th power lies in the lower
-  half-plane is joined over that half-plane to an `e`-th root of a given point.
+* `TauCeti.exists_path_pow_mem`: a point of `𝔻*` whose `e`-th power lies in a path-connected
+  subset `S` of `𝔻*` is joined over `S` to an `e`-th root of a given point of `S`.
 * `TauCeti.puncturedDiscPow_mul`: the power maps compose, `z ^ (e * f) = (z ^ f) ^ e`.
 * `TauCeti.isCoveringMap_puncturedDiscPow`: it is a covering map.
 * `TauCeti.isQuotientCoveringMap_puncturedDiscPow`: it is the quotient covering by the rotations
@@ -443,33 +442,24 @@ theorem _root_.IsCoveringMap.existsUnique_homeomorph_puncturedDiscPow_comp_eq
   exact fun x => congr_fun ((isCoveringMap_puncturedDiscPow he).eq_of_comp_eq h.continuous
     k.continuous (hcomp.trans kcomp.symm) y₀ (by rw [hy, ky])) x |>.symm
 
-/-- **A sector over the lower half-plane joins `w` to an `e`-th root.** If `w` in the punctured unit
-disc `𝔻*` has its `e`-th power in the lower half-plane, and `c` is a point of the lower half-plane
-in the unit disc, then `w` is joined to an `e`-th root of `c` by a path of `𝔻*` along which the
-`e`-th power stays in the lower half-plane. -/
-theorem exists_path_pow_im_neg {e : ℕ} (w : ↥(ball (0 : ℂ) 1 \ {0})) (hw : ((w : ℂ) ^ e).im < 0)
-    {c : ℂ} (hc : c.im < 0) (hc1 : ‖c‖ < 1) :
+/-- **Path lifting into a path-connected part of the punctured disc.** Let `S` be a path-connected
+subset of the punctured unit disc. If `w` in `𝔻*` has its `e`-th power in `S`, and `c` is a point
+of `S`, then `w` is joined to an `e`-th root of `c` by a path of `𝔻*` along which the `e`-th power
+stays in `S`. -/
+theorem exists_path_pow_mem {e : ℕ} {S : Set ℂ} (hS : IsPathConnected S)
+    (hS0 : S ⊆ ball 0 1 \ {0}) (w : ↥(ball (0 : ℂ) 1 \ {0})) (hw : (w : ℂ) ^ e ∈ S)
+    {c : ℂ} (hc : c ∈ S) :
     ∃ (v : ↥(ball (0 : ℂ) 1 \ {0})) (_ : (v : ℂ) ^ e = c) (γ : Path w v),
-      ∀ t, (((γ t : ↥(ball (0 : ℂ) 1 \ {0})) : ℂ) ^ e).im < 0 := by
+      ∀ t, ((γ t : ↥(ball (0 : ℂ) 1 \ {0})) : ℂ) ^ e ∈ S := by
   have he : e ≠ 0 := by
     rintro rfl
-    simp at hw
-  -- The part of the unit disc in the lower half-plane is path connected and misses `0`.
-  set S : Set ℂ := ball 0 1 ∩ {z | z.im < 0}
-  have hSsub : S ⊆ ball 0 1 \ {0} := fun z hz ↦
-    ⟨hz.1, fun h ↦ by simpa [mem_singleton_iff.1 h] using hz.2⟩
-  have hcS : c ∈ S := ⟨mem_ball_zero_iff.2 hc1, hc⟩
-  have hSconn : IsPathConnected S :=
-    ((convex_ball 0 1).inter (convex_halfSpace_im_lt 0)).isPathConnected ⟨c, hcS⟩
-  -- Lift a path in it from `w ^ e` to `c` along the covering map `z ↦ z ^ e`.
-  have hwS : (puncturedDiscPow he w : ℂ) ∈ S := by
-    rw [coe_puncturedDiscPow_apply]
-    exact ⟨((pow_mem_ball_zero_one_diff_singleton_iff he).2 w.property).1, hw⟩
+    simpa using hS0 hw
+  -- Lift a path in `S` from `w ^ e` to `c` along the covering map `z ↦ z ^ e`.
+  have hwS : (puncturedDiscPow he w : ℂ) ∈ S := by rwa [coe_puncturedDiscPow_apply]
   obtain ⟨⟨v, hv⟩, hjoin⟩ := (isCoveringMap_puncturedDiscPow he).exists_joinedIn_preimage
-    (hSconn.preimage_coe hSsub) (v := ⟨c, hSsub hcS⟩) hcS hwS
+    (hS.preimage_coe hS0) (v := ⟨c, hS0 hc⟩) hc hwS
   refine ⟨v, ?_, hjoin.somePath, fun t ↦ ?_⟩
   · simpa only [coe_puncturedDiscPow_apply] using congrArg Subtype.val hv
-  · simpa only [mem_preimage, mem_ofPred_eq, coe_puncturedDiscPow_apply] using
-      (hjoin.somePath_mem t).2
+  · simpa only [mem_preimage, coe_puncturedDiscPow_apply] using hjoin.somePath_mem t
 
 end TauCeti
