@@ -252,6 +252,7 @@ noncomputable def repMatrix (g : SU2) : Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ :
   Matrix.of fun i k ↦ matrixElement d i k g
 
 /-- The entries of `D^j(g)` are the matrix elements. -/
+@[simp]
 theorem repMatrix_apply (g : SU2) (i k : Fin (d + 1)) :
     repMatrix d g i k = matrixElement d i k g := by
   rw [repMatrix, Matrix.of_apply]
@@ -262,6 +263,7 @@ theorem repMatrix_mul (g h : SU2) : repMatrix d (g * h) = repMatrix d g * repMat
   simp only [repMatrix_apply, Matrix.mul_apply, matrixElement_mul]
 
 /-- The matrix of the identity is the identity matrix. -/
+@[simp]
 theorem repMatrix_one : repMatrix d 1 = 1 := by
   ext i k
   rw [repMatrix_apply, matrixElement_one, Matrix.one_apply]

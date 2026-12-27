@@ -105,7 +105,7 @@ private theorem lieMatrixZ_mul_repMatrix_eulerMiddle (β : ℝ) :
         Matrix.mul_zero, Matrix.zero_mul, Matrix.mul_assoc] at h ⊢
       rw [← h]
       abel
-    · simp [rotatedLieMatrix, eulerMiddle_zero, repMatrix_one]
+    · simp [rotatedLieMatrix, eulerMiddle_zero]
   calc lieMatrixZ d * repMatrix d (eulerMiddle β)
       = repMatrix d (eulerMiddle β) * rotatedLieMatrix d β *
           (repMatrix d (eulerMiddle (-β)) * repMatrix d (eulerMiddle β)) := by
@@ -150,7 +150,7 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (β : ℝ) :
   by_cases hik : i ≤ d ∧ k ≤ d
   · have h := hasDerivAt_repMatrix_eulerMiddle_apply d ⟨i, by omega⟩ ⟨k, by omega⟩ β
     rw [repMatrix_eulerMiddle_mul_lieMatrixY_apply] at h
-    simpa [Function.comp_def, repMatrix_apply, matrixElement_eulerMiddle] using
+    simpa [Function.comp_def, matrixElement_eulerMiddle] using
       Complex.reCLM.hasFDerivAt.comp_hasDerivAt β h
   · have h0 : wignerSmallD d i k = fun _ ↦ 0 := funext fun t ↦ by
       rcases not_and_or.1 hik with hi | hk
