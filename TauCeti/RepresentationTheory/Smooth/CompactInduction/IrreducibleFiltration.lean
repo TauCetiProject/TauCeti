@@ -115,8 +115,8 @@ theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ
     rw [Subrepresentation.mem_toSubmodule, Subrepresentation.mem_comap,
       Subrepresentation.coe_subtype] at hx
     rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
-      IntertwiningMap.coe_res, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
-      Submodule.Quotient.mk_eq_zero, Subrepresentation.mem_toSubmodule,
+      IntertwiningMap.coe_res, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ,
+      Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Subrepresentation.mem_toSubmodule,
       Subrepresentation.mem_comap, Subrepresentation.coe_subtype,
       hr, compactInductionMap_compactInductionUnit, Subrepresentation.coe_subtype]
     exact apply_compactInductionUnit_mem_range hH f hx
