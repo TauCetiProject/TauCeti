@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Products.Basic
 public import TauCeti.CategoryTheory.Localization.Bousfield
+public import TauCeti.CategoryTheory.Products.Basic
 
 /-!
 # Bousfield localization onto a product factor
@@ -58,22 +58,10 @@ variable {C D : Type*} [Category* C] [Category* D] {Z : D}
     fun h ↦ ⟨inferInstanceAs (IsIso (𝟙 X.1)), h.isIso hZ _⟩⟩
 
 /-- Projection followed by insertion of zero kills exactly the pairs with zero first entry. -/
-@[simp high] theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
+@[simp] theorem kernel_fst_comp_sectL_iff (hZ : IsZero Z) (X : C × D) :
     (fst C D ⋙ sectL C Z).kernel X ↔ IsZero X.1 := by
   -- The kernel tests whether the image of X, definitionally (X.1, Z), is zero.
   change IsZero (X.1, Z) ↔ _
-  have cancel (A : Type _) (B : Type _) (hB : Nonempty (Unique B)) :
-      Nonempty (Unique (A × B)) ↔ Nonempty (Unique A) := by
-    obtain ⟨u⟩ := hB
-    exact (Equiv.prodUnique A B).uniqueCongr.nonempty_congr
-  constructor
-  · intro h
-    exact {
-      unique_to Y := (cancel _ _ (hZ.unique_to Z)).mp (h.unique_to (Y, Z))
-      unique_from Y := (cancel _ _ (hZ.unique_from Z)).mp (h.unique_from (Y, Z)) }
-  · intro h
-    exact {
-      unique_to Y := (cancel _ _ (hZ.unique_to Y.2)).mpr (h.unique_to Y.1)
-      unique_from Y := (cancel _ _ (hZ.unique_from Y.2)).mpr (h.unique_from Y.1) }
+  exact (Prod.isZero_iff (X.1, Z)).trans (and_iff_left hZ)
 
 end CategoryTheory.Limits.IsZero
