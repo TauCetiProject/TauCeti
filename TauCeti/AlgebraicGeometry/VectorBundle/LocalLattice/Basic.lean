@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.Subring
-public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber
+public import TauCeti.AlgebraicGeometry.VectorBundle.GenericFiber.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
