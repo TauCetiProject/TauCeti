@@ -43,7 +43,7 @@ written as the hypothesis `∀ x ∈ s, -x ∈ s` throughout, as Mathlib does.
   pointwise sums, adjoining `0`, images and preimages under equivariant maps, and preimages under
   homogeneous maps (`TauCeti.IsConic.preimage_of_map_smul_pow`). Over a linearly ordered
   semifield, also by complements and differences (`TauCeti.isConic_compl`,
-  `TauCeti.IsConic.diff`).
+  `TauCeti.IsConic.sdiff`).
 
 The topological properties of conic sets are in `TauCeti.Topology.Algebra.Module.Conic`.
 -/
@@ -259,7 +259,7 @@ theorem isConic_compl : IsConic 𝕜 sᶜ ↔ IsConic 𝕜 s :=
   ⟨fun h ↦ compl_compl s ▸ h.compl, IsConic.compl⟩
 
 /-- Over a linearly ordered semifield, the difference of two conic sets is conic. -/
-theorem IsConic.diff (hs : IsConic 𝕜 s) (ht : IsConic 𝕜 t) : IsConic 𝕜 (s \ t) :=
+theorem IsConic.sdiff (hs : IsConic 𝕜 s) (ht : IsConic 𝕜 t) : IsConic 𝕜 (s \ t) :=
   hs.inter ht.compl
 
 end MulAction
