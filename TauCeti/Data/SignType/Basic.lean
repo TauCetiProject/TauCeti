@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Basic.Sign.Basic
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Group.Int.Units
+import Mathlib.Tactic.NormNum
 
 /-!
 # Basic facts about the sign
@@ -73,6 +74,16 @@ distributive negation.
 public section
 
 namespace TauCeti
+
+/-- For three elements summing to zero, the sum of their signs is the negative
+of the sign of their product. -/
+theorem neg_sign_triple_of_add_eq_zero {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (a b c : R) (h : a + b + c = 0) :
+    -(SignType.sign (a * b * c) : ℤ) =
+      (SignType.sign a : ℤ) + SignType.sign b + SignType.sign c := by
+  rw [sign_mul, sign_mul, SignType.coe_mul, SignType.coe_mul]
+  simp only [sign_apply]
+  split_ifs <;> norm_num <;> grind
 
 /-- In a linearly ordered division ring, the sign of `x` is `x / |x|`. -/
 theorem sign_eq_div_abs {α : Type*} [DivisionRing α] [LinearOrder α] [IsStrictOrderedRing α]
