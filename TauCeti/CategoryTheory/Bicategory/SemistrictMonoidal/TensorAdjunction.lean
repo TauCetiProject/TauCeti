@@ -119,14 +119,6 @@ theorem tensorAdjunction_counit (af : f ⊣ f') (ag : g ⊣ g') :
       (tensorLeftMap a g ≫ tensorRightMap f d) ≫
         (tensorAdjunctionComposite af ag).counit := rfl
 
-/-- The local tensor hom-functor has the prescribed whisker word, up to its boundaries. -/
-theorem tensorAdjunction_map_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
-    (tensorHomFunctor a b c d).map η ≍
-      tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
-        tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
-  exact (tensorPrelaxFunctor_map₂_eq_map (a := (a, c)) (b := (b, d)) η).symm.trans
-    (tensorPrelaxFunctor_map₂ (a := (a, c)) (b := (b, d)) η)
-
 /-- The local tensor map between the explicit tensor words, with endpoint comparisons. -/
 @[expose]
 def tensorAdjunctionCell {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
@@ -140,48 +132,44 @@ def tensorAdjunctionCell {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
           have h := tensorHomFunctor_obj a b c d t
           exact h.trans (by rfl))
 
-/-- The endpoint comparisons do not change the tensor map's whisker word. -/
-theorem tensorAdjunctionCell_heq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
-    tensorAdjunctionCell η ≍ tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
-      tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
-  unfold tensorAdjunctionCell
-  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
-  exact tensorAdjunction_map_heq η
-
 /-- The local tensor cell is the ordinary horizontal-composition word. -/
 @[simp]
 theorem tensorAdjunctionCell_eq {s t : (a ⟶ b) × (c ⟶ d)} (η : s ⟶ t) :
     tensorAdjunctionCell η = tensorLeftMap₂ a η.2 ▷ tensorRightMap s.1 d ≫
-      tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d :=
-  eq_of_heq (tensorAdjunctionCell_heq η)
+      tensorLeftMap a t.2 ◁ tensorRightMap₂ η.1 d := by
+  apply eq_of_heq
+  unfold tensorAdjunctionCell
+  simp only [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  exact (tensorPrelaxFunctor_map₂_eq_map (a := (a, c)) (b := (b, d)) η).symm.trans
+    (tensorPrelaxFunctor_map₂ (a := (a, c)) (b := (b, d)) η)
 
 /-- Slide a supplied unit past the exchange with the second right adjoint. -/
-theorem tensorAdjunction_unit_slide (af : f ⊣ f') :
-    tensorRightMap₂ af.unit d ▷ tensorLeftMap a g' ≫
+theorem tensorAdjunction_unit_slide (η : 𝟙 a ⟶ f ≫ f') :
+    tensorRightMap₂ η d ▷ tensorLeftMap a g' ≫
       eqToHom (tensorRightMap_comp f f' d) ▷ tensorLeftMap a g' ≫
         (α_ (tensorRightMap f d) (tensorRightMap f' d) (tensorLeftMap a g')).hom ≫
           tensorRightMap f d ◁ (tensorator f' g').inv =
-    (tensorator (𝟙 a) g').inv ≫ tensorLeftMap a g' ◁ tensorRightMap₂ af.unit c ≫
+    (tensorator (𝟙 a) g').inv ≫ tensorLeftMap a g' ◁ tensorRightMap₂ η c ≫
       tensorLeftMap a g' ◁ eqToHom (tensorRightMap_comp f f' c) ≫
         (α_ (tensorLeftMap a g') (tensorRightMap f c) (tensorRightMap f' c)).inv ≫
           (tensorator f g').hom ▷ tensorRightMap f' c ≫
             (α_ (tensorRightMap f d) (tensorLeftMap b g') (tensorRightMap f' c)).hom := by
   rw [← cancel_epi (tensorator (𝟙 a) g').hom]
   simp only [Iso.hom_inv_id_assoc]
-  rw [← tensorator_hom_naturality_left_assoc af.unit g', tensorator_hom_comp_left]
+  rw [← tensorator_hom_naturality_left_assoc η g', tensorator_hom_comp_left]
   simp [Category.assoc, ← whiskerLeft_comp]
 
 /-- Slide a supplied counit past the exchange with the first right adjoint. -/
-theorem tensorAdjunction_counit_slide (ag : g ⊣ g') :
+theorem tensorAdjunction_counit_slide (ε : g' ≫ g ⟶ 𝟙 d) :
     (tensorator f' g').hom ▷ tensorLeftMap a g ≫
       (α_ (tensorRightMap f' d) (tensorLeftMap a g') (tensorLeftMap a g)).hom ≫
         tensorRightMap f' d ◁ eqToHom (tensorLeftMap_comp a g' g).symm ≫
-          tensorRightMap f' d ◁ tensorLeftMap₂ a ag.counit =
+          tensorRightMap f' d ◁ tensorLeftMap₂ a ε =
     (α_ (tensorLeftMap b g') (tensorRightMap f' c) (tensorLeftMap a g)).hom ≫
       tensorLeftMap b g' ◁ (tensorator f' g).inv ≫
         (α_ (tensorLeftMap b g') (tensorLeftMap b g) (tensorRightMap f' d)).inv ≫
           eqToHom (tensorLeftMap_comp b g' g).symm ▷ tensorRightMap f' d ≫
-            tensorLeftMap₂ b ag.counit ▷ tensorRightMap f' d ≫
+            tensorLeftMap₂ b ε ▷ tensorRightMap f' d ≫
               (tensorator f' (𝟙 d)).hom := by
   let p := eqToHom (tensorLeftMap_comp b g' g) ▷ tensorRightMap f' d ≫
     (α_ (tensorLeftMap b g') (tensorLeftMap b g) (tensorRightMap f' d)).hom ≫
@@ -189,9 +177,24 @@ theorem tensorAdjunction_counit_slide (ag : g ⊣ g') :
         (α_ (tensorLeftMap b g') (tensorRightMap f' c) (tensorLeftMap a g)).inv
   have : IsIso p := by dsimp [p]; infer_instance
   rw [← cancel_epi p]
-  have h := tensorator_hom_naturality_right f' ag.counit
+  have h := tensorator_hom_naturality_right f' ε
   rw [tensorator_hom_comp_right] at h
   simpa [p, Category.assoc, ← whiskerLeft_comp] using h.symm
+
+-- Both comparison proofs need the same full structural normalization. Keeping this local
+-- avoids duplicating the canonical-instance expansion and its ordered whiskering reductions.
+local macro "tensor_adjunction_nf" : tactic => `(tactic|
+  dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
+    BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
+    BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
+    BicategoricalCoherence.left, BicategoricalCoherence.left',
+    BicategoricalCoherence.right, BicategoricalCoherence.right',
+    BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
+    Iso.refl, whiskerLeftIso, whiskerRightIso]
+  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
+    Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
+    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
+    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc])
 
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
@@ -214,22 +217,12 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     whiskerRight_id,
     congr_whiskerLeft (tensorLeftMap_comp a g g') (tensorRightMap₂ af.unit c)]
   apply eq_of_heq
-  dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
-    BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
-    BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
-    BicategoricalCoherence.left, BicategoricalCoherence.left',
-    BicategoricalCoherence.right, BicategoricalCoherence.right',
-    BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
-    Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
-    Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
-    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc]
+  tensor_adjunction_nf
   simp only [tensorMapId_inv, tensorMapComp_hom,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
     eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
     Category.id_comp, eqToHom_comp_heq_iff, heq_eqToHom_comp_iff]
-
+  -- Add the original mapped cell to the sliding identity.
   let p : tensorLeftMap a (g ≫ g') =
       tensorLeftMap a g ≫ (tensorRightMap (𝟙 a) d ≫ tensorLeftMap a g') := by
     rw [tensorLeftMap_comp, tensorRightMap_id, Strict.id_comp]
@@ -240,7 +233,7 @@ theorem tensorAdjunction_unit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   have h := congrArg
     (fun η => (eqToHom (tensorLeftMap_id a c).symm ≫ tensorLeftMap₂ a ag.unit ≫
       eqToHom p) ≫ tensorLeftMap a g ◁ η ≫ eqToHom q)
-    (tensorAdjunction_unit_slide (g' := g') af)
+    (tensorAdjunction_unit_slide (g' := g') af.unit)
   have hh := heq_of_eq h
   simp_rw (config := { failIfUnchanged := false }) [tensorator_inv_id_left,
     whiskerLeft_comp, whisker_assoc, Strict.associator_eqToIso,
@@ -274,23 +267,13 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
     congr_whiskerLeft (tensorLeftMap_id b d) (tensorRightMap₂ af.counit d),
     id_whiskerLeft]
   apply eq_of_heq
-  dsimp only [bicategoricalComp, BicategoricalCoherence.iso, BicategoricalCoherence.refl,
-    BicategoricalCoherence.whiskerLeft, BicategoricalCoherence.whiskerRight,
-    BicategoricalCoherence.tensorRight, BicategoricalCoherence.tensorRight',
-    BicategoricalCoherence.left, BicategoricalCoherence.left',
-    BicategoricalCoherence.right, BicategoricalCoherence.right',
-    BicategoricalCoherence.assoc, BicategoricalCoherence.assoc', Iso.trans, Iso.symm,
-    Iso.refl, whiskerLeftIso, whiskerRightIso]
-  simp_rw (config := { failIfUnchanged := false }) [comp_whiskerLeft, whiskerRight_comp, whiskerLeft_comp, comp_whiskerRight, whiskerLeft_id, id_whiskerRight,
-    Strict.associator_eqToIso, Strict.leftUnitor_eqToIso, Strict.rightUnitor_eqToIso,
-    eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom, eqToHom_whiskerRight,
-    eqToHom_trans, eqToHom_trans_assoc, Category.id_comp, Category.comp_id, Category.assoc]
+  tensor_adjunction_nf
   simp only [tensorMapId_hom, tensorMapComp_inv,
     Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv, whiskerLeft_eqToHom,
     eqToHom_whiskerRight, eqToHom_trans, eqToHom_trans_assoc, whiskerLeft_id,
     Category.id_comp, Category.assoc,
     eqToHom_comp_heq_iff, heq_eqToHom_comp_iff]
-
+  -- Add the original mapped cell to the sliding identity.
   let p : (tensorLeftMap b g' ≫ tensorRightMap f' c) ≫
       (tensorLeftMap a g ≫ tensorRightMap f d) =
         ((tensorLeftMap b g' ≫ tensorRightMap f' c) ≫ tensorLeftMap a g) ≫
@@ -301,7 +284,7 @@ theorem tensorAdjunction_counit_eq (af : f ⊣ f') (ag : g ⊣ g') :
   have h := congrArg
     (fun η => eqToHom p ≫ η ▷ tensorRightMap f d ≫ eqToHom q ≫
       tensorRightMap₂ af.counit d ≫ eqToHom (tensorRightMap_id b d))
-    (tensorAdjunction_counit_slide (f' := f') ag)
+    (tensorAdjunction_counit_slide (f' := f') ag.counit)
   have hh := heq_of_eq h
   simp_rw (config := { failIfUnchanged := false }) [tensorator_hom_id_right,
     whiskerLeft_comp, comp_whiskerRight, whisker_assoc, Strict.associator_eqToIso,
