@@ -149,18 +149,10 @@ theorem setIntegral_jumpPointMeasure_shift [Sub E] (x : Cadlag E) (hU : Measurab
     (hf : StronglyMeasurable f) (a t : ℝ≥0) :
     ∫ p in Ioc 0 t ×ˢ U, f p.2 ∂(shift a x).jumpPointMeasure =
       ∫ p in Ioc a (a + t) ×ˢ U, f p.2 ∂x.jumpPointMeasure := by
-  have hσ : Measurable (Prod.map (· - a) id : ℝ≥0 × E → ℝ≥0 × E) :=
-    (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - a).prodMap measurable_id
-  have hS : MeasurableSet (Ioc 0 t ×ˢ U) := measurableSet_Ioc.prod hU
-  have hpre : Prod.map (· - a) id ⁻¹' (Ioc 0 t ×ˢ U) ∩ Ioi a ×ˢ univ = Ioc a (a + t) ×ˢ U := by
-    ext ⟨u, r⟩
-    simp only [mem_inter_iff, mem_preimage, Prod.map_apply, mem_prod, mem_Ioc, mem_Ioi, mem_univ,
-      and_true, id_eq, tsub_pos_iff_lt, tsub_le_iff_left]
-    tauto
-  rw [jumpPointMeasure_shift, setIntegral_map hS
-    (f := fun p ↦ f p.2) (hf.comp_measurable measurable_snd).aestronglyMeasurable hσ.aemeasurable,
-    Measure.restrict_restrict (hσ hS), hpre]
-  simp only [Prod.map_snd, id_eq]
+  rw [jumpPointMeasure_shift, setIntegral_Ioc_prod_map_sub hU a t (g := fun p ↦ f p.2)
+      (hf.comp_measurable measurable_snd).aestronglyMeasurable,
+    Measure.restrict_restrict (measurableSet_Ioc.prod hU),
+    inter_eq_left.2 (Set.prod_mono Ioc_subset_Ioi_self (subset_univ U))]
 
 /-- Integrals over `(a, b] × U` against the jump point measures of a path and of the path stopped at
 a time `c ≥ b` agree. -/

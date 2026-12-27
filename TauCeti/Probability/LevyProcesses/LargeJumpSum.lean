@@ -172,15 +172,12 @@ theorem IsPoissonRandomMeasure.identDistrib_setIntegral_Ioc_prod_add_sub
       (measurableSet_Ioc.prod hB)).measurable
   refine (IdentDistrib.of_ae_eq ((hm _).sub (hm _)).aemeasurable ?_).trans hid
   filter_upwards [hN.ae_forall_integrableOn_Ioc_prod hf.aestronglyMeasurable hB hν] with ω hω
-  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) ∩ Ici s ×ˢ univ = Ioc s (s + t) ×ˢ B := by
-    ext ⟨u, r⟩
-    simp only [mem_inter_iff, mem_preimage, Prod.map_fst, Prod.map_snd, mem_prod, mem_Ioc,
-      mem_Ici, mem_univ, and_true, id_eq, tsub_pos_iff_lt, tsub_le_iff_left]
-    exact ⟨fun h ↦ ⟨h.1.1, h.1.2⟩, fun h ↦ ⟨h, h.1.1.le⟩⟩
   rw [Pi.sub_apply, setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod hB le_self_add (hω _), comp_apply,
-    comp_apply, setIntegral_map hS (hf.comp measurable_snd).aestronglyMeasurable hσ.aemeasurable,
-    Measure.restrict_restrict (hσ hS), hpre]
-  simp only [comp_apply, Prod.map_snd, id_eq]
+    comp_apply, setIntegral_Ioc_prod_map_sub hB s t (hf.comp measurable_snd).aestronglyMeasurable,
+    Measure.restrict_restrict (measurableSet_Ioc.prod hB),
+    inter_eq_left.2 (Set.prod_mono (Ioc_subset_Ioi_self.trans Ioi_subset_Ici_self)
+      (subset_univ B))]
+  simp only [comp_apply]
 
 /-- The sum of `f` over the marks in `B` of a Poisson random measure of intensity `ds ⊗ ν` is
 continuous in probability, when `ν B < ∞`. -/

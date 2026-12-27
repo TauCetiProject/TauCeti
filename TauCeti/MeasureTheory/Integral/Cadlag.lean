@@ -23,6 +23,9 @@ window `(0, t] × B`, dominated convergence over pointwise converging sets
 over `(s, t] × B`
 (`MeasureTheory.setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod`). Applied to a random measure, this
 makes the paths of a sum of marks of its points over `(0, t]` càdlàg.
+
+Integrals over the windows `(s, s + t] × B` are integrals over `(0, t] × B` against the measure
+moved to the left by `s` (`MeasureTheory.setIntegral_Ioc_prod_map_sub`).
 -/
 
 public section
@@ -100,5 +103,19 @@ theorem setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (hB : MeasurableSet B) {s 
   rw [setIntegral_union ((Ioc_disjoint_Ioc_of_le le_rfl).set_prod_left _ _)
     (measurableSet_Ioc.prod hB) (hg.mono_set subset_union_left) (hg.mono_set subset_union_right),
     add_sub_cancel_left]
+
+/-- The integral over `(0, t] × B` against the measure `μ` moved to the left by `s` in time is an
+integral over `(s, s + t] × B` against `μ`. -/
+theorem setIntegral_Ioc_prod_map_sub (hB : MeasurableSet B) (s t : ℝ≥0)
+    (hg : AEStronglyMeasurable g (μ.map (Prod.map (· - s) id))) :
+    ∫ p in Ioc 0 t ×ˢ B, g p ∂μ.map (Prod.map (· - s) id) =
+      ∫ p in Ioc s (s + t) ×ˢ B, g (p.1 - s, p.2) ∂μ := by
+  have hσ : Measurable (Prod.map (· - s) id : ℝ≥0 × E → ℝ≥0 × E) :=
+    (by fun_prop : Measurable fun u : ℝ≥0 ↦ u - s).prodMap measurable_id
+  have hpre : Prod.map (· - s) id ⁻¹' (Ioc 0 t ×ˢ B) = Ioc s (s + t) ×ˢ B := by
+    ext ⟨u, r⟩
+    simp [add_comm s t]
+  rw [setIntegral_map (measurableSet_Ioc.prod hB) hg hσ.aemeasurable, hpre]
+  simp only [Prod.map_apply', id_eq]
 
 end MeasureTheory

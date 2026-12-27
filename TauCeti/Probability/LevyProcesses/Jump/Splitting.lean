@@ -198,7 +198,8 @@ private theorem hasIndepIncrements_prodMk (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hU : MeasurableSet U) (hU0 : ∃ ε > 0, ∀ r ∈ U, ε ≤ |r|) :
     HasIndepIncrements
       (fun t ω ↦ (X t ω, ∫ p in Ioc 0 t ×ˢ U, p.2 ∂levyJumpMeasure X ω)) P := by
-  refine hX.hasIndepIncrements.of_measurable_sub_window hX.measurable fun a b hab ↦ ?_
+  refine hX.hasIndepIncrements.of_exists_measurable_window_ae_eq hX.measurable
+    fun a b hab ↦ ⟨_, ?_, .rfl⟩
   -- The window over `[a, b]`, as a càdlàg path constant after time `b - a`.
   let x (ω : Ω) : Cadlag ℝ := ⟨_, hc ω⟩
   let w (ω : Ω) : Cadlag ℝ :=
