@@ -291,12 +291,11 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
   simp only [OrderIso.addLeft_apply, sub_apply, map_sub]
   ring
 
-/-- If two functionals have zero infimum, every nonnegative vector splits into two nonnegative
-parts on which they have arbitrarily small total value. -/
-theorem exists_add_lt_of_inf_eq_zero {f g : LatticeDual E} (h : f ⊓ g = 0) {x : E} (hx : 0 ≤ x)
-    {r : ℝ} (hr : 0 < r) : ∃ y ∈ Icc 0 x, f y + g (x - y) < r := by
+/-- If the infimum evaluates below r at x ≥ 0, split x into two nonnegative parts
+whose respective evaluations sum to less than r. -/
+theorem exists_add_lt_of_inf_apply_lt {f g : LatticeDual E} {x : E} (hx : 0 ≤ x)
+    {r : ℝ} (hr : (f ⊓ g) x < r) : ∃ y ∈ Icc 0 x, f y + g (x - y) < r := by
   have hinf := inf_apply_of_nonneg f g hx
-  rw [h, zero_apply] at hinf
   obtain ⟨_, ⟨y, hy, rfl⟩, hlt⟩ :=
     exists_lt_of_csInf_lt ((nonempty_Icc.2 hx).image _) (hinf.symm.trans_lt hr)
   exact ⟨y, hy, hlt⟩
