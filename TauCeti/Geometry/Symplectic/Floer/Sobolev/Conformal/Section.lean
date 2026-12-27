@@ -831,9 +831,9 @@ theorem floerConformalJetCoeff_eq_firstOrderJetCoeff (ω : SymplecticForm V) {ρ
 `μ`, let `J` be bounded and continuous in `(z, y)` on `U × V`, and let `J'`, `G'` be bounded
 derivatives in `y` of `J` and of the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame,
 continuous in `(z, y)` on `U × V`, along an almost everywhere strongly measurable map `u`, the
-Hamiltonian vector field of `K_t` being differentiable along `u`. If `ρ` is almost everywhere measurable
-and `ρ^(-1/2) ∂t u` essentially bounded, the coefficient field of the linearized Floer operator on
-conformal jets along `u` is in `L^∞`. -/
+Hamiltonian vector field of `K_t` being differentiable along `u`. If `ρ` is almost everywhere
+measurable and `ρ^(-1/2) ∂t u` essentially bounded, the coefficient field of the linearized Floer
+operator on conformal jets along `u` is in `L^∞`. -/
 theorem memLp_top_floerConformalJetCoeff (ω : SymplecticForm V) {μ : Measure (ℝ × ℝ)}
     {U : Set (ℝ × ℝ)} (hU : ∀ᵐ z ∂μ, z ∈ U) {ρ : ℝ × ℝ → ℝ} {J : ℝ × ℝ → V → V →L[ℝ] V}
     {Ks Kt : ℝ × ℝ → V → ℝ} {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
