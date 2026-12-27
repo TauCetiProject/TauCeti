@@ -39,28 +39,19 @@ open Finset Module Polynomial
 
 namespace TauCeti
 
-/-- The rank-generating function of the lattice of subspaces of a finite vector space `V` over a
-finite division ring `K` with `q` elements, graded by dimension, is
-`∑ k ≤ dim V, [dim V, k]_q X ^ k`. The Gaussian binomial coefficients are evaluated at the image of
-`q` in the semiring `R` of coefficients. -/
+/-- The rank-generating function of the lattice of subspaces of a finite-dimensional vector space
+`V` with finitely many subspaces over a division ring `K`, graded by dimension, is
+`∑ k ≤ dim V, [dim V, k]_q X ^ k`, where `q = Nat.card K`. The Gaussian binomial coefficients are
+evaluated at the image of `q` in the semiring `R` of coefficients. If `K` is infinite, then `q = 0`
+and `dim V ≤ 1`. -/
 @[simp]
-theorem rankGenFun_submodule (R : Type*) [Semiring R] (K V : Type*) [DivisionRing K] [Finite K]
+theorem rankGenFun_submodule (R : Type*) [Semiring R] (K V : Type*) [DivisionRing K]
     [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Fintype (Submodule K V)] :
     rankGenFun R (Submodule K V) =
       ∑ k ∈ range (finrank K V + 1),
         C (gaussianBinomial (Nat.card K : R) (finrank K V) k) * X ^ k := by
-  have := Fintype.ofFinite K
-  have : Finite V := Module.finite_of_finite K
-  have hlt (W : Submodule K V) : grade ℕ W < finrank K V + 1 := by
-    simpa [Nat.lt_succ_iff] using W.finrank_le
-  rw [rankGenFun_eq_sum_range R _ hlt]
-  refine sum_congr rfl fun k _ ↦ ?_
-  have hcard : #{W : Submodule K V | grade ℕ W = k} =
-      gaussianBinomial (Nat.card K) (finrank K V) k := by
-    classical
-    rw [Nat.card_eq_fintype_card, ← card_submodule_finrank_eq_gaussianBinomial,
-      Nat.card_eq_fintype_card, Fintype.card_subtype]
-    simp only [Submodule.grade_eq]
-  rw [hcard, ← Nat.coe_castRingHom, map_gaussianBinomial]
+  simp only [rankGenFun_def, Submodule.grade_eq]
+  rw [sum_submodule_apply_finrank_eq_sum_mul fun k ↦ (X : R[X]) ^ k]
+  exact sum_congr rfl fun k _ ↦ by rw [map_gaussianBinomial, C_eq_natCast]
 
 end TauCeti
