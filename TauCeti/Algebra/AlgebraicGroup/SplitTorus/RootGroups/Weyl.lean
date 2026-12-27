@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.RootDatum
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Reflection
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.RootGroups.Basic
 
 /-!
@@ -30,9 +31,10 @@ group and the relation between opposite root groups. From the latter one obtains
 
 Consequently, over a base with connected spectrum, every reflection of `P` is induced by a rational
 point of the normalizer of `T`, that is, it belongs to the Weyl group `BialgHom.weylGroup` of `T`.
-Over a field and for `G` smooth and connected, if moreover the roots of `P` are the nontrivial
-weights of `T` on `Lie G`, then the Weyl group of `T` is the Weyl group of `P`. That the roots of a
-system of root groups are these weights is not proved here, and is kept as a hypothesis.
+Over a field and for `G` smooth and connected, if moreover `P` has a base (in particular `P` is
+reduced) and the roots of `P` are the nontrivial weights of `T` on `Lie G`, then the Weyl group of
+`T` is the Weyl group of `P`. Neither the existence of a base nor that the roots of a system of root
+groups are these weights is proved here; both are kept as hypotheses.
 
 ## Main definitions
 
@@ -40,8 +42,6 @@ system of root groups are these weights is not proved here, and is kept as a hyp
 
 ## Main results
 
-* `TauCeti.SplitMaximalTorus.RootGroups.opposite_mul_rootPoints`: the relation between opposite
-  root groups in the other order.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_eq_corootPoints_mul`:
   `n_i(u) = α_i^∨(u) n_i(1)`.
 * `TauCeti.SplitMaximalTorus.RootGroups.weylElement_mul_self`: `n_i(u)² = α_i^∨(-1)`.
@@ -72,48 +72,11 @@ namespace TauCeti.SplitMaximalTorus
 variable {R : Type u} [CommRing R] {H : CommHopfAlgCat.{u} R} [Algebra.FiniteType R H] {r : ℕ}
 variable {ι : Type v} {Y : Type w} [AddCommGroup Y]
 
-section Torus
-
-variable (T : SplitMaximalTorus R H r) (P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y)
-variable {A : Type*} [CommRing A] [Algebra R A]
-
-/-- **The reflection of a root on the points of the torus.** The reflection `s_i` of `P` sends a
-point `t` of `T` to `α_i^∨(α_i(t))⁻¹ t`, where `α_i(t)` is the value of the root `α_i` at `t`. -/
-theorem mapDomain_pointsMap_reflection (i : ι)
-    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) →ₐ[R] A)) :
-    T.coordinateMap.hom.mapDomain (pointsMap (MulDistribMulAction.toMulAut P.Aut
-        (Multiplicative (ULift.{u} (Fin r) →₀ ℤ)) (Equiv.reflection P i)).toMonoidHom t) =
-      (T.corootPoints P i (pointsMulEquiv t (.ofAdd (P.root i))))⁻¹ *
-        T.coordinateMap.hom.mapDomain t := by
-  rw [corootPoints_def, cocharacter_def, BialgHom.pointsHom_cocharacter, ← map_inv, ← map_mul]
-  congr 1
-  apply (pointsMulEquiv (R := R) (A := A)).injective
-  refine MonoidHom.ext fun χ ↦ ?_
-  rw [pointsMulEquiv_pointsMap, map_mul, map_inv, mul_apply, inv_apply,
-    pointsMulEquiv_cocharPoints_symm_zpowersHom, LinearMap.pairing_coweightCocharacter]
-  have hχ : (MulDistribMulAction.toMulAut P.Aut (Multiplicative (ULift.{u} (Fin r) →₀ ℤ))
-        (Equiv.reflection P i)).toMonoidHom χ =
-      χ * (Multiplicative.ofAdd (P.root i)) ^ (-P.toLinearMap χ.toAdd (P.coroot i)) := by
-    apply Multiplicative.toAdd.injective
-    simp [RootPairing.reflection_apply, sub_eq_add_neg]
-  rw [MonoidHom.comp_apply, hχ, map_mul, map_zpow, zpow_neg, mul_comm]
-
-end Torus
-
 namespace RootGroups
 
 variable {T : SplitMaximalTorus R H r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
   (D : T.RootGroups P)
 variable {A : Type*} [CommRing A] [Algebra R A]
-
-/-- **Opposite root groups, in the other order.** If `1 + ab` is a unit `c`, then
-`x_{-i}(b) x_i(a) = x_i(a / c) α_i^∨(c)⁻¹ x_{-i}(b / c)`. -/
-theorem opposite_mul_rootPoints (i : ι) (a b : A) (c : Aˣ) (hc : (c : A) = 1 + a * b) :
-    D.rootPoints (P.reflectionPerm i i) (.ofAdd b) * D.rootPoints i (.ofAdd a) =
-      D.rootPoints i (.ofAdd (↑c⁻¹ * a)) * (T.corootPoints P i c)⁻¹ *
-        D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑c⁻¹ * b)) := by
-  have h := congrArg (·⁻¹) <| D.rootPoints_mul_opposite i (-a) (-b) c (by rw [hc]; ring)
-  simpa only [mul_inv_rev, ← map_inv, ← ofAdd_neg, neg_neg, mul_neg, mul_assoc] using h
 
 /-- The Weyl element `n_i(u) = x_i(u) x_{-i}(-u⁻¹) x_i(u)` of the root `α_i` at a unit `u`. -/
 noncomputable def weylElement (i : ι) (u : Aˣ) : WithConv (H →ₐ[R] A) :=
@@ -140,6 +103,18 @@ theorem mapValue_weylElement {B : Type*} [CommRing B] [Algebra R B] (φ : A →�
 theorem weylElement_inv (i : ι) (u : Aˣ) : (D.weylElement i u)⁻¹ = D.weylElement i (-u) := by
   simp only [weylElement_def, mul_inv_rev, ← map_inv, ← ofAdd_neg, Units.val_neg, inv_neg,
     neg_neg, mul_assoc]
+
+/-- The Weyl elements at `u` and `-u` are inverse to each other. -/
+@[simp]
+theorem weylElement_mul_weylElement_neg (i : ι) (u : Aˣ) :
+    D.weylElement i u * D.weylElement i (-u) = 1 := by
+  rw [← weylElement_inv, mul_inv_cancel]
+
+/-- The Weyl elements at `-u` and `u` are inverse to each other. -/
+@[simp]
+theorem weylElement_neg_mul_weylElement (i : ι) (u : Aˣ) :
+    D.weylElement i (-u) * D.weylElement i u = 1 := by
+  rw [← weylElement_inv, inv_mul_cancel]
 
 /-- **The Weyl elements of a root differ by its coroot:** `n_i(u) = α_i^∨(u) n_i(1)`. -/
 theorem weylElement_eq_corootPoints_mul (i : ι) (u : Aˣ) :
@@ -209,34 +184,13 @@ theorem corootPoints_mul_weylElement (i : ι) (c u : Aˣ) :
 @[simp]
 theorem weylElement_mul_self (i : ι) (u : Aˣ) :
     D.weylElement i u * D.weylElement i u = T.corootPoints P i (-1) := by
-  -- First `n_i(1)² = α_i^∨(-1)`, using `x_{-i}(-1) x_i(2) = x_i(-2) α_i^∨(-1) x_{-i}(1)`.
-  have h₁ := D.opposite_mul_rootPoints i (2 : A) (-1) (-1) (by norm_num)
-  have h₂ := D.corootPoints_mul_rootPoints i i (-1) (1 : A)
-  rw [P.pairing_same] at h₂
-  have hx : D.rootPoints i (.ofAdd (1 : A)) * D.rootPoints i (.ofAdd (↑(-1 : Aˣ)⁻¹ * 2 : A)) =
-      (D.rootPoints i (.ofAdd (1 : A)))⁻¹ := by
-    rw [← map_inv, ← map_mul, ← ofAdd_neg, ← ofAdd_add]
-    norm_num
-  have hy : D.rootPoints (P.reflectionPerm i i) (.ofAdd (↑(-1 : Aˣ)⁻¹ * -1 : A)) =
-      (D.rootPoints (P.reflectionPerm i i) (.ofAdd (-1 : A)))⁻¹ := by
-    rw [← map_inv, ← ofAdd_neg]
-    norm_num
+  -- First `n_i(1)² = α_i^∨(-1)`: by `n_i(1)⁻¹ = n_i(-1) = α_i^∨(-1) n_i(1)`.
   have hone : D.weylElement i (1 : Aˣ) * D.weylElement i 1 = T.corootPoints P i (-1) := by
-    calc D.weylElement i (1 : Aˣ) * D.weylElement i 1
-        = D.rootPoints i (.ofAdd (1 : A)) *
-            (D.rootPoints (P.reflectionPerm i i) (.ofAdd (-1 : A)) *
-              D.rootPoints i (.ofAdd (2 : A))) *
-            D.rootPoints (P.reflectionPerm i i) (.ofAdd (-1 : A)) *
-            D.rootPoints i (.ofAdd (1 : A)) := by
-          simp only [weylElement_def, Units.val_one, inv_one, mul_assoc,
-            show (2 : A) = 1 + 1 by norm_num, ofAdd_add, map_mul]
-      _ = (D.rootPoints i (.ofAdd (1 : A)))⁻¹ * (T.corootPoints P i (-1))⁻¹ *
-            D.rootPoints i (.ofAdd (1 : A)) := by
-          rw [h₁, hy, ← hx]
-          group
-      _ = T.corootPoints P i (-1) := by
-          rw [← map_inv (T.corootPoints P i (A := A)), inv_neg_one, mul_assoc, h₂]
-          simp
+    have h := D.weylElement_eq_corootPoints_mul i (-1 : Aˣ)
+    rw [← weylElement_inv] at h
+    rw [← inv_inj, mul_inv_rev]
+    nth_rw 1 [h]
+    rw [mul_inv_cancel_right, ← map_inv, inv_neg_one]
   -- Then `n_i(1) = α_i^∨(u) n_i(1) α_i^∨(u)`, so `n_i(u)² = (α_i^∨(u) n_i(1))² = n_i(1)²`.
   have h₃ := D.corootPoints_mul_weylElement i u 1
   rw [mul_one, D.weylElement_eq_corootPoints_mul i (u ^ 2), map_pow, pow_two, mul_assoc,
@@ -295,9 +249,10 @@ theorem reflection_mem_weylGroup [ConnectedSpace (PrimeSpectrum R)] (i : ι) :
     ⟨_, D.normalizerCharacterHom_weylElement i 1⟩
 
 /-- **The Weyl group of the torus is the Weyl group of the root datum.** Let `G` be a smooth
-connected affine group over a field with a system of root groups for `T` and `P`. If the roots of
-`P` are the nontrivial weights of `T` on `Lie G`, then the automorphisms of the characters of `T`
-induced by rational points normalizing `T` are exactly the elements of the Weyl group of `P`. -/
+connected affine group over a field with a system of root groups for `T` and `P`. If `P` has a base
+`b` (in particular `P` is reduced) and the roots of `P` are the nontrivial weights of `T` on
+`Lie G`, then the automorphisms of the characters of `T` induced by rational points normalizing `T`
+are exactly the elements of the Weyl group of `P`. -/
 theorem weylGroup_eq_map_weylGroup {k : Type u} [Field k] {G : CommHopfAlgCat.{u} k}
     [Algebra.FiniteType k G] [Algebra.Smooth k G] [ConnectedSpace (PrimeSpectrum G)]
     {T : SplitMaximalTorus k G r} {P : RootDatum ι (ULift.{u} (Fin r) →₀ ℤ) Y}
