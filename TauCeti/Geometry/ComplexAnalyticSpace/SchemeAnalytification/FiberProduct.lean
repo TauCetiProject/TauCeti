@@ -39,8 +39,12 @@ over `ℂ` to products and sends the diagonal of `X` over `S` to that of `X^an` 
   limits.
 * `TauCeti.complexSchemeAnalytification.isPullback_map`: analytification sends cartesian squares to
   cartesian squares.
-* `TauCeti.complexSchemeAnalytification.pullbackIso`: the isomorphism of `(X ×_S Y)^an` with the
-  fibre product of `X^an` and `Y^an` over `S^an`.
+* `TauCeti.complexSchemeAnalytification.map_diagonal_comp_pullbackComparison`: analytification sends
+  diagonals to diagonals.
+
+The isomorphism of `(X ×_S Y)^an` with the fibre product of `X^an` and `Y^an` over `S^an` is
+Mathlib's `CategoryTheory.Limits.PreservesPullback.iso` for the functor
+`complexSchemeAnalytification`.
 
 ## References
 
@@ -116,28 +120,12 @@ instance hasPullback_map :
     HasPullback (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) :=
   (isPullback_map (.of_hasPullback f g)).hasPullback
 
-/-- The analytification of `X ×_S Y` is the fibre product of `X^an` and `Y^an` over `S^an`. -/
-def pullbackIso : complexSchemeAnalytification.obj (pullback f g) ≅
-    pullback (complexSchemeAnalytification.map f) (complexSchemeAnalytification.map g) :=
-  (isPullback_map (.of_hasPullback f g)).isoPullback
-
-/-- The isomorphism `(X ×_S Y)^an ≅ X^an ×_{S^an} Y^an` is compatible with the first projections. -/
+/-- The analytification of the diagonal of `X` over `S` is the diagonal of `X^an` over `S^an`, under
+the isomorphism `PreservesPullback.iso` of `(X ×_S X)^an` with `X^an ×_{S^an} X^an`. -/
 @[reassoc (attr := simp)]
-theorem pullbackIso_hom_fst : (pullbackIso f g).hom ≫ pullback.fst _ _ =
-    complexSchemeAnalytification.map (pullback.fst f g) :=
-  IsPullback.isoPullback_hom_fst _
-
-/-- The isomorphism `(X ×_S Y)^an ≅ X^an ×_{S^an} Y^an` is compatible with the second
-projections. -/
-@[reassoc (attr := simp)]
-theorem pullbackIso_hom_snd : (pullbackIso f g).hom ≫ pullback.snd _ _ =
-    complexSchemeAnalytification.map (pullback.snd f g) :=
-  IsPullback.isoPullback_hom_snd _
-
-/-- The analytification of the diagonal of `X` over `S` is the diagonal of `X^an` over `S^an`. -/
-@[reassoc (attr := simp)]
-theorem map_diagonal_comp_pullbackIso_hom :
-    complexSchemeAnalytification.map (pullback.diagonal f) ≫ (pullbackIso f f).hom =
+theorem map_diagonal_comp_pullbackComparison :
+    complexSchemeAnalytification.map (pullback.diagonal f) ≫
+        pullbackComparison complexSchemeAnalytification f f =
       pullback.diagonal (complexSchemeAnalytification.map f) := by
   ext1 <;> simp [← Functor.map_comp]
 
