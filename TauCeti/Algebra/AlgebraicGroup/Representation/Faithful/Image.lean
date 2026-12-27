@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.FiniteType.CommHopfAlgCat
+public import TauCeti.Algebra.AlgebraicGroup.Isogeny.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
+import TauCeti.Algebra.AlgebraicGroup.Isogeny.Tangent
 import TauCeti.Algebra.AlgebraicGroup.Representation.Comodule.Coordinate
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Kernel
 
@@ -22,10 +25,16 @@ coaction on `M` comes from a coaction of `A`, and `M` is faithful over `A`.
 This reduces a statement on finite-dimensional comodules of arbitrary commutative Hopf algebras to
 faithful comodules of Hopf algebras of finite type.
 
+If `H` is of finite type and the differential of the representation is injective, then the
+homomorphism to the image is an isogeny. This holds for example for the adjoint representation of a
+group whose Lie algebra has trivial center.
+
 ## Main results
 
 * `TauCeti.Comodule.exists_isFaithful_corestrict_eq`: a finite-dimensional comodule is the
   corestriction of a faithful comodule of a finite-type Hopf algebra along an injective morphism.
+* `TauCeti.Comodule.exists_isFaithful_corestrict_eq_of_differential_injective`: the morphism is an
+  isogeny if the differential of the representation is injective.
 
 ## References
 
@@ -68,5 +77,25 @@ theorem exists_isFaithful_corestrict_eq {k : Type u} [Field k] {H : Type v} [Com
     refine b.comoduleEquivCoordinateBialgHom.injective ?_
     rw [b.comoduleEquivCoordinateBialgHom_apply, b.comoduleEquivCoordinateBialgHom_apply,
       coordinateBialgHom_corestrict, hσ, hfq]
+
+/-- **A representation with injective differential is faithful up to isogeny.** Let `M` be a
+finite-dimensional comodule of a commutative Hopf algebra `H` of finite type over a field, such that
+`Lie(H)` acts faithfully on `M`. Then `M` is the corestriction of a faithful comodule along the
+coordinate map of an isogeny. -/
+theorem exists_isFaithful_corestrict_eq_of_differential_injective {k H M : Type u} [Field k]
+    [CommRing H] [HopfAlgebra k H] [Algebra.FiniteType k H] [AddCommGroup M] [Module k M]
+    [ρ : Comodule k H M] [Module.Finite k M]
+    (hM : Function.Injective (differential (R := k) (H := H) (M := M))) :
+    ∃ (A : FiniteTypeCommHopfAlgCat.{u, u} k) (f : A →ₐc[k] H) (_ : Comodule k A M),
+      CommHopfAlgCat.IsIsogeny (CommHopfAlgCat.ofHom f) ∧
+        IsFaithful (k := k) (H := A) (V := M) ∧ Corestrict f.toCoalgHom = ρ := by
+  obtain ⟨A, f, σ, hf, hA, rfl⟩ := exists_isFaithful_corestrict_eq (k := k) (H := H) (M := M)
+  refine ⟨A, f, σ, CommHopfAlgCat.isIsogeny_of_injective_of_derivationCompLieHom_injective hf ?_,
+    hA, rfl⟩
+  refine (injective_iff_map_eq_zero _).2 fun d hd ↦ (injective_iff_map_eq_zero _).1 hM d <|
+    LinearMap.ext fun m ↦ ?_
+  rw [differential_corestrict]
+  rw [derivationCompLieHom_apply, CommHopfAlgCat.hom_ofHom] at hd
+  rw [hd, map_zero]
 
 end TauCeti.Comodule

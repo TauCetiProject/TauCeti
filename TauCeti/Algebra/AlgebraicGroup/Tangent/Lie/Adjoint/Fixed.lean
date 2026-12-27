@@ -23,6 +23,10 @@ This is the comparison needed to show that Lie-central tangent vectors give cent
 dual-number points. If the field is algebraically closed, a tangent vector is fixed by all rational
 points exactly when it is central. The action on the center as a subrepresentation is trivial.
 
+Over any commutative ring for which the cotangent space at the identity is finite projective, the
+differential of the adjoint representation is injective exactly when the center of the Lie algebra
+is zero (`TauCeti.differential_adjointComodule_injective_iff`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Chapters 10 and 22.
@@ -33,6 +37,25 @@ public section
 
 open TauCeti
 open scoped TensorProduct
+
+namespace TauCeti
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] Derivation.adjointComodule
+
+/-- The Lie algebra of an affine group acts faithfully on itself by the differential of the adjoint
+representation exactly when its center is zero. -/
+theorem differential_adjointComodule_injective_iff {R H : Type*} [CommRing R] [CommRing H]
+    [HopfAlgebra R H] [Module.Finite R (Bialgebra.CotangentSpace R H)]
+    [Module.Projective R (Bialgebra.CotangentSpace R H)] :
+    Function.Injective (Comodule.differential (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H))) ↔
+      LieAlgebra.center R (Module.Dual R (Bialgebra.CotangentSpace R H)) = ⊥ := by
+  rw [← LieAlgebra.self_module_ker_eq_center, ← LieAlgebra.ad_ker_eq_self_module_ker,
+    LieHom.ker_eq_bot, ← (Derivation.cotangentLinearEquiv (R := R) (A := H)).injective_comp]
+  exact iff_of_eq (congrArg _ (funext differential_adjointComodule_cotangentLinearEquiv))
+
+end TauCeti
 
 namespace TauCeti.FiniteTypeCommHopfAlgCat
 

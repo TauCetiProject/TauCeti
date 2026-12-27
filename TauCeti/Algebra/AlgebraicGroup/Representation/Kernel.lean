@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Tangent
+import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
 
 /-!
 # The Lie algebra of a representation kernel
@@ -18,7 +19,9 @@ For a finite free representation of an affine group, the differential of its coo
 morphism is the differentiated comodule action. Consequently the Lie algebra of its
 scheme-theoretic kernel consists exactly of the tangent vectors acting by zero. In particular
 the differential of a faithful representation over a field is injective
-(`TauCeti.Comodule.IsFaithful.differential_injective`).
+(`TauCeti.Comodule.IsFaithful.differential_injective`). If the Lie algebra is finite-dimensional and
+the differential of a representation is injective, it is already injective on a finite-dimensional
+subrepresentation (`TauCeti.Comodule.exists_finite_subcomodule_differential_injective`).
 
 The statements work over an arbitrary commutative base ring. A basis describes the coordinate
 morphism to the general linear group; the vanishing criterion is intrinsic to the comodule.
@@ -104,5 +107,47 @@ theorem IsFaithful.differential_injective (hV : IsFaithful (k := k) (H := H) (V 
   rwa [← Derivation.mem_lieSubalgebra_kernel_coordinateBialgHom_iff d b,
     CommHopfAlgCat.lieSubalgebra_kernelHopfIdeal, LieIdeal.mem_toLieSubalgebra,
     LieHom.mem_ker] at hd
+
+section FiniteSubcomodule
+
+variable {k : Type*} {H V : Type*} [Field k] [CommRing H] [Bialgebra k H] [AddCommGroup V]
+  [Module k V] [Comodule k H V]
+  [FiniteDimensional k (Derivation k H (Bialgebra.CounitAlgebra k H k))]
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- If the Lie algebra is finite-dimensional and the differential of a representation is injective,
+then the differential of some finite-dimensional subrepresentation is injective. The Lie algebra has
+to be finite-dimensional, because it embeds into the endomorphisms of the subrepresentation. -/
+theorem exists_finite_subcomodule_differential_injective
+    (hV : Function.Injective (differential (R := k) (H := H) (M := V))) :
+    ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      Function.Injective (differential (R := k) (H := H) (M := N)) := by
+  -- Among the finite-dimensional subcomodules, take one with the smallest kernel.
+  let S : Set (Submodule k (Derivation k H (Bialgebra.CounitAlgebra k H k))) :=
+    {P | ∃ N : Subcomodule k H V, Module.Finite k N.toSubmodule ∧
+      (differential (R := k) (H := H) (M := N)).toLinearMap.ker = P}
+  obtain ⟨_, ⟨N, hN, rfl⟩, hmin⟩ := IsArtinian.set_has_minimal S
+    (let ⟨N, hN, _⟩ := Subcomodule.exists_finite_subcomodule_of_setFinite (R := k) (C := H)
+      (Set.finite_empty (α := V)); ⟨_, N, hN, rfl⟩)
+  refine ⟨N, hN, (injective_iff_map_eq_zero _).2 fun d hd ↦ (injective_iff_map_eq_zero _).1 hV d <|
+    LinearMap.ext fun v ↦ ?_⟩
+  obtain ⟨N', hN', hle⟩ := Subcomodule.exists_finite_subcomodule_of_fg (R := k) (C := H)
+    (N.toSubmodule ⊔ k ∙ v) ((Module.Finite.iff_fg.1 hN).sup (Submodule.fg_span_singleton v))
+  have happ (P : Subcomodule k H V) (d : Derivation k H (Bialgebra.CounitAlgebra k H k)) (x : P) :
+      (differential (R := k) (H := H) (M := P) d x : V) =
+        differential (R := k) (H := H) (M := V) d x := by
+    simpa only [Subcomodule.subtype_apply] using P.subtype.map_differential d x
+  have hker : (differential (R := k) (H := H) (M := N')).toLinearMap.ker ≤
+      (differential (R := k) (H := H) (M := N)).toLinearMap.ker := fun d hd ↦
+    LinearMap.ext fun x ↦ Subtype.ext <| (happ N d x).trans <|
+      (happ N' d ⟨x, hle (Submodule.mem_sup_left x.property)⟩).symm.trans
+        (congrArg Subtype.val (LinearMap.congr_fun hd _))
+  have hd' : d ∈ (differential (R := k) (H := H) (M := N')).toLinearMap.ker :=
+    eq_of_le_of_not_lt hker (hmin _ ⟨N', hN', rfl⟩) ▸ hd
+  exact (happ N' d ⟨v, hle (Submodule.mem_sup_right (Submodule.mem_span_singleton_self v))⟩).symm
+    |>.trans (congrArg Subtype.val (LinearMap.congr_fun hd' _))
+
+end FiniteSubcomodule
 
 end TauCeti.Comodule
