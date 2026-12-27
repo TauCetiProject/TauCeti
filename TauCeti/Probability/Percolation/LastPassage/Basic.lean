@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Order.Compact
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.BigOperators.Fin
 
 /-!
@@ -24,9 +26,6 @@ For `x ≤ y` and lines continuous on `[x, y]`, it is attained; for `y < x` it i
 convention. For `x ≤ y` and continuous lines it is at least the increment of every single line, and
 across lines of constant slopes it is the largest slope times `y - x`. A path attains this
 value exactly when it spends no time on lines of smaller slope.
-
-Sorting two paths level by level preserves their combined weight. This yields a quadrangle
-inequality for the values and lets us choose ordered maximizers for ordered endpoints.
 
 ## References
 
@@ -178,70 +177,69 @@ theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤
     (jumpTimes_nonempty_iff.mpr hxy) (continuousOn_pathWeight hf)
   exact ⟨τ, hτ, hmax, value_eq_of_isMaxOn hτ hmax⟩
 
-/-- Taking the earlier of each pair of switching times gives a path between the earlier
-endpoints. -/
-theorem inf_mem_jumpTimes {u v : ℝ} {τ σ : Fin (n + 2) → ℝ}
-    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v) :
-    τ ⊓ σ ∈ jumpTimes n (x ⊓ u) (y ⊓ v) := by
-  obtain ⟨rfl, rfl, ht⟩ := mem_jumpTimes.mp hτ
-  obtain ⟨rfl, rfl, hs⟩ := mem_jumpTimes.mp hσ
-  exact ⟨rfl, rfl, ht.inf hs⟩
+/-- For two lines, the only free switching time ranges over the closed interval. -/
+@[simp] theorem two_mem_jumpTimes_iff {t : ℝ} :
+    ![x, t, y] ∈ jumpTimes 1 x y ↔ t ∈ Icc x y := by
+  refine ⟨fun h ↦ mem_Icc_of_mem_jumpTimes h 1, fun h ↦ ⟨rfl, rfl, ?_⟩⟩
+  rw [Fin.monotone_iff_le_succ]
+  intro i
+  fin_cases i
+  · exact h.1
+  · exact h.2
 
-/-- Taking the later of each pair of switching times gives a path between the later endpoints. -/
-theorem sup_mem_jumpTimes {u v : ℝ} {τ σ : Fin (n + 2) → ℝ}
-    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v) :
-    τ ⊔ σ ∈ jumpTimes n (x ⊔ u) (y ⊔ v) := by
-  obtain ⟨rfl, rfl, ht⟩ := mem_jumpTimes.mp hτ
-  obtain ⟨rfl, rfl, hs⟩ := mem_jumpTimes.mp hσ
-  exact ⟨rfl, rfl, ht.sup hs⟩
-
-/-- Sorting the two switching times at each level preserves total weight. At each end of
-each line the two evaluations are merely permuted, independently of the other end. -/
-theorem pathWeight_inf_add_pathWeight_sup (f : Fin (n + 1) → ℝ → ℝ)
-    (τ σ : Fin (n + 2) → ℝ) :
-    pathWeight f (τ ⊓ σ) + pathWeight f (τ ⊔ σ) = pathWeight f τ + pathWeight f σ := by
-  simp only [pathWeight, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have sort (j : Fin (n + 2)) :
-      f i ((τ ⊓ σ) j) + f i ((τ ⊔ σ) j) = f i (τ j) + f i (σ j) := by
-    rcases le_total (τ j) (σ j) with h | h
-    · simp only [Pi.inf_apply, Pi.sup_apply, inf_eq_left.mpr h, sup_eq_right.mpr h]
-    · simp only [Pi.inf_apply, Pi.sup_apply, inf_eq_right.mpr h, sup_eq_left.mpr h, add_comm]
-  rw [sub_add_sub_comm, sort, sort, sub_add_sub_comm]
-
-/-- The quadrangle inequality for last passage. Pairing the earlier start with the earlier
-finish can only increase the combined value. Only the two sorted problems need upper bounds. -/
-theorem value_add_value_le_inf_sup {u v : ℝ} {f : Fin (n + 1) → ℝ → ℝ}
-    (hxy : x ≤ y) (huv : u ≤ v)
-    (hi : BddAbove (pathWeight f '' jumpTimes n (x ⊓ u) (y ⊓ v)))
-    (hs : BddAbove (pathWeight f '' jumpTimes n (x ⊔ u) (y ⊔ v))) :
-    value f x y + value f u v ≤ value f (x ⊓ u) (y ⊓ v) + value f (x ⊔ u) (y ⊔ v) := by
-  refine le_sub_iff_add_le.mp (value_le hxy fun τ hτ ↦ ?_)
-  rw [le_sub_iff_add_le, add_comm]
-  refine le_sub_iff_add_le.mp (value_le huv fun σ hσ ↦ ?_)
-  rw [le_sub_iff_add_le, add_comm, ← pathWeight_inf_add_pathWeight_sup]
-  exact add_le_add (pathWeight_le_value (inf_mem_jumpTimes hτ hσ) hi)
-    (pathWeight_le_value (sup_mem_jumpTimes hτ hσ) hs)
-
-/-- For two starts and finishes in the same order, maximizing paths can be sorted without
-losing optimality. In particular, the maximizers for fixed endpoints form a sublattice. -/
-theorem isMaxOn_pathWeight_inf_sup {u v : ℝ} {f : Fin (n + 1) → ℝ → ℝ}
-    {τ σ : Fin (n + 2) → ℝ} (hxu : x ≤ u) (hyv : y ≤ v)
-    (hτ : τ ∈ jumpTimes n x y) (hσ : σ ∈ jumpTimes n u v)
-    (ht : IsMaxOn (pathWeight f) (jumpTimes n x y) τ)
-    (hs : IsMaxOn (pathWeight f) (jumpTimes n u v) σ) :
-    IsMaxOn (pathWeight f) (jumpTimes n x y) (τ ⊓ σ) ∧
-      IsMaxOn (pathWeight f) (jumpTimes n u v) (τ ⊔ σ) := by
-  have hi := inf_mem_jumpTimes hτ hσ
-  have hj := sup_mem_jumpTimes hτ hσ
-  rw [inf_eq_left.mpr hxu, inf_eq_left.mpr hyv] at hi
-  rw [sup_eq_right.mpr hxu, sup_eq_right.mpr hyv] at hj
-  have he := pathWeight_inf_add_pathWeight_sup f τ σ
+/-- A switch maximizes the two-line weight precisely when it maximizes the difference
+of the upper and lower lines. The comparison is valid even for discontinuous lines. -/
+theorem isMaxOn_pathWeight_two_iff (f : Fin 2 → ℝ → ℝ) (t : ℝ) :
+    IsMaxOn (pathWeight f) (jumpTimes 1 x y) ![x, t, y] ↔
+      IsMaxOn (fun s ↦ f 0 s - f 1 s) (Icc x y) t := by
+  have compare (τ : Fin 3 → ℝ) (hτ : τ ∈ jumpTimes 1 x y) :
+      pathWeight f τ ≤ pathWeight f ![x, t, y] ↔
+        f 0 (τ 1) - f 1 (τ 1) ≤ f 0 t - f 1 t := by
+    rw [pathWeight_def, pathWeight_def, Fin.sum_univ_two, Fin.sum_univ_two]
+    change f 0 (τ 1) - f 0 (τ 0) + (f 1 (τ (Fin.last 2)) - f 1 (τ 1)) ≤
+      f 0 t - f 0 x + (f 1 y - f 1 t) ↔ _
+    rw [hτ.1, hτ.2.1]
+    constructor <;> intro h <;> linarith
   constructor
-  · intro ρ hρ
-    exact le_of_add_le_add_right ((add_le_add (ht hρ) (hs hj)).trans_eq he.symm)
-  · intro ρ hρ
-    exact le_of_add_le_add_left ((add_le_add (ht hi) (hs hρ)).trans_eq he.symm)
+  · intro h s hs
+    have hσ := two_mem_jumpTimes_iff.mpr hs
+    exact (compare _ hσ).mp (h hσ)
+  · intro h τ hτ
+    exact (compare τ hτ).mpr (h (mem_Icc_of_mem_jumpTimes hτ 1))
+
+/-- Evaluate the two-line last passage value at a maximum of the line difference. -/
+theorem value_two_of_isMaxOn_sub (f : Fin 2 → ℝ → ℝ) {t : ℝ} (ht : t ∈ Icc x y)
+    (h : IsMaxOn (fun s ↦ f 0 s - f 1 s) (Icc x y) t) :
+    value f x y = f 0 t - f 0 x + (f 1 y - f 1 t) := by
+  rw [value_eq_of_isMaxOn (two_mem_jumpTimes_iff.mpr ht)
+    ((isMaxOn_pathWeight_two_iff f t).mpr h), pathWeight_def, Fin.sum_univ_two]
+  rfl
+
+-- Equal slopes allow every switching time.
+example {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : value ![id, id] 0 1 = 1 := by
+  rw [value_two_of_isMaxOn_sub _ ht]
+  · change t - 0 + (1 - t) = 1
+    ring
+  · intro s _
+    exact le_of_eq ((sub_self s).trans (sub_self t).symm)
+
+-- Staying on the faster first line until time one is optimal.
+example : value ![fun s ↦ 2 * s, id] 0 1 = 2 := by
+  rw [value_two_of_isMaxOn_sub _ (right_mem_Icc.mpr zero_le_one)]
+  · change 2 * 1 - 2 * 0 + (1 - 1 : ℝ) = 2
+    norm_num
+  · intro s hs
+    change 2 * s - s ≤ 2 * 1 - 1
+    linarith [hs.2]
+
+-- A faster second line makes an immediate switch optimal.
+example : value ![id, fun s ↦ 2 * s] 0 1 = 2 := by
+  rw [value_two_of_isMaxOn_sub _ (left_mem_Icc.mpr zero_le_one)]
+  · change 0 - 0 + (2 * 1 - 2 * 0 : ℝ) = 2
+    norm_num
+  · intro s hs
+    change s - 2 * s ≤ 0 - 2 * 0
+    linarith [hs.1]
 
 /-- Adding an arbitrary constant to each line preserves every path weight. -/
 @[simp] theorem pathWeight_add_const (f : Fin (n + 1) → ℝ → ℝ) (c : Fin (n + 1) → ℝ)
