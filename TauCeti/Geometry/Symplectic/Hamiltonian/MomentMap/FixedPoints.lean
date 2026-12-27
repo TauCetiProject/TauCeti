@@ -209,10 +209,16 @@ theorem finite_image_domRestrict_isotropy [FiniteDimensional ℝ E] [CompactSpac
   have he : Function.Surjective e := fun ⟨ξ, hξ⟩ ↦ by
     obtain ⟨κ, hκ⟩ := LinearMap.mem_range.1 (hrange ▸ hξ)
     exact ⟨κ, Subtype.ext hκ⟩
+  -- The pullback along `e` of a restriction to `𝔤_x` is the pullback along `φ`.
+  have he' (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+      e.dualMap (ν.domRestrict _) = ν ∘ₗ φ.toLinearMap := by
+    ext κ
+    simp only [LinearMap.dualMap_apply, LinearMap.domRestrict_apply, e,
+      LinearMap.codRestrict_apply, LinearMap.comp_apply]
   refine Set.Finite.of_finite_image (f := e.dualMap) (hfin.subset ?_)
     (LinearMap.dualMap_injective_of_surjective he).injOn
   rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-  exact ⟨y, fun g ↦ hy g.property, rfl⟩
+  exact ⟨y, fun g ↦ hy g.property, (he' (μ y)).symm⟩
 
 end Riemannian
 

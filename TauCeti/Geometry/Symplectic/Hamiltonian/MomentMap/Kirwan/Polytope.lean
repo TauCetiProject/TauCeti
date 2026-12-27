@@ -43,9 +43,10 @@ polytope: it has finitely many extreme points, and it is their convex hull.
   not vanishing at `p` keep their sign near `p`, so `p + s q ∈ Δ` for all `s` near `0`
   (`eventually_add_smul_mem_closedChamber_and_apply_mem_range`). If `p` is an extreme point of `Δ`,
   then `q = 0` (`eq_zero_of_mem_extremePoints`).
-* **Finiteness.** The extreme points `p` at which a given set of roots vanishes have covectors
-  `B p` with the same coadjoint stabilizer `L`. The group `L` acts on the fibres `μ⁻¹(B p)` and
-  contains the stabilizers in `G` of their points, and it has finitely many orbit types on `M`
+* **Finiteness.** The extreme points `p` whose set of vanishing roots is a given set `Z` have
+  covectors `B p` with the same coadjoint stabilizer `L`. The group `L` acts on the fibres
+  `μ⁻¹(B p)` and contains the stabilizers in `G` of their points, and it has finitely many orbit
+  types on `M`
   (`ProperSMul.exists_finite_forall_exists_mem_stabilizer_smul_inf_mem`). So each of these fibres
   has a point whose stabilizer is one of finitely many subgroups `K`. For a fixed `K`, with Lie
   algebra `𝔨`, the restriction of `B p` to `𝔨` is a value of the moment map of `K` on `M^K`, of
@@ -71,8 +72,9 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `convexHull_extremePoints_setOf_mem_closedChamber_apply_mem_range`,
   `convexHull_extremePoints_range_chamberMap`: for compact connected `M`, the set `Δ` is the convex
   hull of its extreme points. With the finiteness, `Δ` is a convex polytope.
-* `eventually_add_smul_mem_closedChamber_and_apply_mem_range`: the directions in which `Δ` contains
-  a segment around a given point.
+* `eventually_add_smul_mem_closedChamber_and_apply_mem_range`: if every root vanishing at `p ∈ Δ`
+  vanishes at `q`, and `B q` vanishes on the isotropy algebra of a point `m` with `μ m = B p`, then
+  `Δ` contains a segment around `p` in the direction `q`.
 
 ## References
 
@@ -183,8 +185,8 @@ theorem eq_zero_of_mem_extremePoints
   have := hp.2 hs hs' ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
   exact (smul_eq_zero.1 (add_eq_left.1 this)).resolve_left hs0
 
-/-- The extreme points of the moment image at which a given set `Z` of roots vanishes, and whose
-fibre has a point with a given stabilizer `K`, are finitely many. -/
+/-- The extreme points of the moment image whose set of vanishing roots is a given set `Z`, and
+whose fibre has a point with a given stabilizer `K`, are finitely many. -/
 private theorem finite_setOf_mem_extremePoints_and_stabilizer_eq [CompactSpace M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic) (Z : Set ι) (K : Subgroup G) :
     {p ∈ {q : t | q ∈ closedChamber α X ∧
@@ -222,7 +224,7 @@ theorem finite_extremePoints_setOf_mem_closedChamber_apply_mem_range [CompactSpa
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have : ProperSMul G M := properSMul_of_compactSpace G M
   set Δ : Set t := {q | q ∈ closedChamber α X ∧ B (q : GroupLieAlgebra I G) ∈ range μ}
-  -- It suffices to treat the extreme points at which a given set `Z` of roots vanishes.
+  -- It suffices to treat the extreme points whose set of vanishing roots is a given set `Z`.
   suffices hZ : ∀ Z : Set ι, {p ∈ Δ.extremePoints ℝ | {i | α i p = 0} = Z}.Finite from
     (Set.finite_iUnion hZ).subset fun p hp ↦ mem_iUnion.2 ⟨_, hp, rfl⟩
   intro Z

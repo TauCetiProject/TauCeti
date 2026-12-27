@@ -221,6 +221,8 @@ theorem apply_modelSubmoduleEquiv_sliceComplementProjection {η : Dual ℝ (Grou
   have hmem : ξ - modelSubmoduleEquiv 𝔪.toSubmodule (sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ) ∈
       ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔮.toSubmodule :=
     (sliceComplementProjection_apply_eq_zero_iff h𝔪 h𝔪' h𝔮).1 <|
+      -- The subtraction of `𝔤` is that of its model space `E`, on which `P` is defined; the two
+      -- agree only definitionally, so `map_sub` is applied by `.trans` rather than by `rw`.
       (map_sub (sliceComplementProjection h𝔪 h𝔪' h𝔮) ξ _).trans <|
         sub_eq_zero.2 (sliceComplementProjection_modelSubmoduleEquiv h𝔪 h𝔪' h𝔮 _).symm
   have hle : ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔

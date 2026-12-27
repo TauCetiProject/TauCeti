@@ -130,8 +130,9 @@ theorem exists_continuousAt_apply_eq_add_smul
   rw [← hΦμ _ (Ψ.map_target ht)]
   have hr : Φ (Ψ.symm (c t)) = c t := Ψ.right_inv ht
   rw [hr, balancedProductInducedMomentMap_mk_one, localModelMap_prodMk_zero]
-  ext ξ
-  exact congrArg (μ p ξ + t * ·)
+  -- `(μ p + (t • a) ∘ P) ξ = μ p ξ + t * η (P ξ)` only by defeq, unfolding `a`: `rw` cannot, as
+  -- `μ p` is made continuous on the model space `E` of `𝔤`. Then `η (P ξ) = η ξ`.
+  exact LinearMap.ext fun ξ ↦ congrArg (μ p ξ + t * ·)
     (apply_modelSubmoduleEquiv_sliceComplementProjection h𝔪 h𝔪' h𝔮 hη hη𝔮 ξ)
 
 end TauCeti.SmoothTwoForm.IsEquivariantMomentMap
