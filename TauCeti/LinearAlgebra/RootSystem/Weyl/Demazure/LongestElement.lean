@@ -374,28 +374,14 @@ private lemma single_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {x : M}
     (hx : (P.rootSpan ℤ).mkQ x = q) : single x (1 : ℤ) ∈ cosetPart P q :=
   hx ▸ single_mem_gradeBy (P.rootSpan ℤ).mkQ.toAddMonoidHom x 1
 
-private lemma weylDenominator_mem_cosetPart : weylDenominator P b ∈ cosetPart P 0 := by
-  have hfactor (i : ι) : 1 - single (-P.root i) (1 : ℤ) ∈ cosetPart P 0 := by
-    refine sub_mem (SetLike.one_mem_graded _) (single_mem_cosetPart P ?_)
-    rw [map_neg, neg_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact Submodule.subset_span ⟨i, rfl⟩
-  simpa only [weylDenominator_def, Finset.sum_const_zero] using
-    SetLike.prod_mem_graded (F := posRootsFinset P b) (cosetPart P) (fun _ ↦ 0) _
-      fun i _ ↦ hfactor i
-
 variable [P.IsReduced] [Fintype P.weylGroup]
 
 private lemma dotAlternatization_mem_cosetPart {q : M ⧸ P.rootSpan ℤ} {g : AddMonoidAlgebra ℤ M}
     (hg : g ∈ cosetPart P q) : dotAlternatization P b g ∈ cosetPart P q := by
-  classical
-  rw [dotAlternatization_apply]
-  refine sum_mem fun w _ ↦ Submodule.smul_mem _ _ ?_
-  rw [← zero_add q]
-  refine SetLike.mul_mem_graded (single_mem_cosetPart P ?_) fun y hy ↦ ?_
-  · rw [map_neg, neg_eq_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    exact sum_mem fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
-  · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hy)
-    exact ((Submodule.Quotient.eq _).mpr (weylGroup.smul_sub_mem_rootSpan w x)).trans (hg x hx)
+  intro ν hν
+  obtain ⟨x, hx, hxν⟩ := exists_sub_mem_rootSpan_of_coeff_dotAlternatization_ne_zero P b
+    (Finsupp.mem_support_iff.mp hν)
+  exact ((Submodule.Quotient.eq _).mpr hxν).symm.trans (hg x (Finsupp.mem_support_iff.mpr hx))
 
 omit [Fintype P.weylGroup] in
 /-- The Weyl character lies in the coset of its highest weight: the component of `χ(λ)` in the coset
@@ -406,11 +392,13 @@ private lemma weylCharacter_mem_cosetPart (lam : M) :
   let _ := Fintype.ofFinite ι
   have := P.finite_weylGroup_of_isAnisotropic
   let _ := Fintype.ofFinite P.weylGroup
+  have hdenom : weylDenominator P b ∈ cosetPart P 0 :=
+    dotAlternatization_one P b ▸ dotAlternatization_mem_cosetPart P b (SetLike.one_mem_graded _)
   suffices h : (DirectSum.decompose (cosetPart P) (weylCharacter P b lam)
       ((P.rootSpan ℤ).mkQ lam) : AddMonoidAlgebra ℤ M) = weylCharacter P b lam from
     h ▸ SetLike.coe_mem _
-  rw [eq_weylCharacter_iff, ← DirectSum.coe_decompose_mul_of_left_mem_zero (cosetPart P)
-    (weylDenominator_mem_cosetPart P b), weylDenominator_mul_weylCharacter]
+  rw [eq_weylCharacter_iff, ← DirectSum.coe_decompose_mul_of_left_mem_zero (cosetPart P) hdenom,
+    weylDenominator_mul_weylCharacter]
   exact DirectSum.decompose_of_mem_same _
     (dotAlternatization_mem_cosetPart P b (single_mem_cosetPart P rfl))
 

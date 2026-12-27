@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
 
 /-!
 # Weyl characters under a morphism of root data
@@ -15,8 +14,10 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Hom
 Let `f : P.Hom Q` be a morphism of finite reduced root data sending simple roots to simple roots,
 for instance the one from a root datum to that of its derived subgroup, or to that of a cover. Its
 weight map `M → M'` need be neither injective nor surjective. The induced ring homomorphism
-`ℤ[M] → ℤ[M']`, `e^x ↦ e^{f x}`, carries the Weyl denominator, the dot alternatization `J` and the
-Weyl characters `χ(λ)` of `P` to those of `Q`.
+`ℤ[M] → ℤ[M']`, `e^x ↦ e^{f x}`, carries the Weyl denominator and the dot alternatization `J` of `P`
+to those of `Q` (`RootPairing.Hom.mapDomain_weylDenominator`,
+`RootPairing.Hom.mapDomain_dotAlternatization`). Hence it carries the Weyl characters `χ(λ)` of `P`
+to those of `Q`.
 
 Consequently the coefficients of `J(χ(λ) χ(μ))` can be computed for `Q`: the coefficient at `ν`
 vanishes unless `λ + μ - ν ∈ ℤΦ`
@@ -27,10 +28,8 @@ characters in `χ(λ) χ(μ)`; this is not proved here. The condition on `ν` ca
 
 ## Main results
 
-* `RootPairing.Hom.mapDomain_weylDenominator`, `RootPairing.Hom.mapDomain_dotAlternatization` and
-  `RootPairing.Hom.mapDomain_weylCharacter`: the weight map carries the Weyl denominator, the dot
-  alternatization and the Weyl characters of `P` to those of `Q`. The first holds for root pairings
-  over any commutative ring of characteristic zero.
+* `RootPairing.Hom.mapDomain_weylCharacter`: the weight map carries the Weyl characters of `P` to
+  those of `Q`.
 * `RootPairing.Hom.coeff_dotAlternatization_weylCharacter_mul`: for `λ + μ - ν ∈ ℤΦ` it is the
   coefficient of `J(χ(f λ) χ(f μ))` at `f ν`.
 
@@ -48,27 +47,6 @@ namespace RootPairing
 
 open AddMonoidAlgebra TauCeti
 
-section Denominator
-
-variable {ι ι₂ R M N M₂ N₂ : Type*} [Finite ι] [Finite ι₂] [CommRing R] [CharZero R]
-  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
-  [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂]
-  {P : RootPairing ι R M N} {Q : RootPairing ι₂ R M₂ N₂} {b : P.Base} {b' : Q.Base}
-
-/-- **A morphism of root pairings carries the Weyl denominator to the Weyl denominator**, if it
-sends simple roots to simple roots. -/
-theorem Hom.mapDomain_weylDenominator (f : P.Hom Q)
-    (hb : ∀ i ∈ b.support, f.indexEquiv i ∈ b'.support) :
-    mapDomain f.weightMap (weylDenominator P b) = weylDenominator Q b' := by
-  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
-    weylDenominator_def, weylDenominator_def, map_prod]
-  refine Finset.prod_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ ?_
-  · simp only [mem_posRootsFinset, mem_posRoots, f.isPos_indexEquiv_iff hb]
-  · rw [map_sub, map_one, mapDomainRingHom_apply, mapDomain_single, LinearMap.toAddMonoidHom_coe,
-      map_neg, f.root_weightMap_apply]
-
-end Denominator
-
 variable {ι ι₂ M N M₂ N₂ : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup M₂]
   [AddCommGroup N₂] {P : RootPairing ι ℤ M N} {Q : RootPairing ι₂ ℤ M₂ N₂} [Finite ι]
 
@@ -80,30 +58,6 @@ variable [Finite ι₂] {b : P.Base} {b' : Q.Base} (f : P.Hom Q)
 include hb
 
 variable [P.IsReduced] [Q.IsReduced]
-
-/-- **A morphism of root data carries the dot alternatization to the dot alternatization**, if it
-sends simple roots to simple roots. -/
-theorem mapDomain_dotAlternatization [Fintype P.weylGroup] [Fintype Q.weylGroup]
-    (g : AddMonoidAlgebra ℤ M) :
-    mapDomain f.weightMap (dotAlternatization P b g) =
-      dotAlternatization Q b' (mapDomain f.weightMap g) := by
-  let _ := Fintype.ofFinite ι
-  have hshift (w : P.weylGroup) : f.weightMap (∑ i ∈ inversionsFinset P b w⁻¹, P.root i) =
-      ∑ i ∈ inversionsFinset Q b' (f.weylGroupEquiv w)⁻¹, Q.root i := by
-    rw [map_sum, ← map_inv]
-    refine Finset.sum_equiv f.indexEquiv (fun i ↦ ?_) fun i _ ↦ f.root_weightMap_apply P Q i
-    rw [mem_inversionsFinset, mem_inversionsFinset, f.mem_inversions_weylGroupEquiv_iff hb]
-  have hcomp (w : P.weylGroup) : mapDomain f.weightMap (mapDomain (w • ·) g) =
-      mapDomain (f.weylGroupEquiv w • ·) (mapDomain f.weightMap g) := by
-    simp only [AddMonoidAlgebra.mapDomain_mapDomain, Function.comp_def,
-      f.weylGroupEquiv_smul_weightMap]
-  rw [← LinearMap.toAddMonoidHom_coe, ← mapDomainRingHom_apply ℤ f.weightMap.toAddMonoidHom,
-    dotAlternatization_apply, dotAlternatization_apply, map_sum,
-    ← f.weylGroupEquiv.bijective.sum_comp]
-  refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [map_zsmul, map_mul, mapDomainRingHom_apply, mapDomainRingHom_apply,
-    LinearMap.toAddMonoidHom_coe, mapDomain_single, map_neg, hshift, hcomp,
-    f.weylSign_weylGroupEquiv b b']
 
 /-- **A morphism of root data carries Weyl characters to Weyl characters**, if it sends simple roots
 to simple roots: the image of `χ(λ)` under `e^x ↦ e^{f x}` is `χ(f λ)`. -/
