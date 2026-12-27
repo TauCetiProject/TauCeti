@@ -26,14 +26,16 @@ reflex norm is the homomorphism of tori over `ℚ`
 Over `ℂ` it is the product `s ↦ ∏ ρ, (ρ μ_h)(s_ρ)` over the embeddings `ρ : E → ℂ`, where `s_ρ` is
 the image of `s` under `ρ`. Milne writes this product as a sum.
 
-On finite adelic points the reflex norm is a continuous homomorphism from the finite ideles of `E`
-to `T(𝔸_f)`. It carries the principal ideles to rational points of `T`. The reciprocity law at the
-special points of a Shimura variety is stated in terms of this homomorphism.
+On adelic points the reflex norm is a continuous homomorphism from the ideles of `E` to `T(𝔸)`, and
+on finite adelic points it is a continuous homomorphism from the finite ideles of `E` to `T(𝔸_f)`.
+Both carry the principal ideles to rational points of `T`. The reciprocity law at the special points
+of a Shimura variety is stated in terms of the homomorphism on finite ideles.
 
 ## Main definitions
 
 * `TauCeti.Shimura.reflexNorm`: the reflex norm of `(T, h)`, given on coordinate algebras.
 * `TauCeti.Shimura.rationalReflexNorm`: the reflex norm `Eˣ → T(ℚ)`.
+* `TauCeti.Shimura.idelicReflexNorm`: the reflex norm on ideles.
 * `TauCeti.Shimura.finiteIdelicReflexNorm`: the reflex norm on finite ideles, with values in the
   finite adelic points of the Shimura datum `(T, h)`.
 * `TauCeti.Shimura.PureDatum.SpecialPair.reflexNorm`: the reflex norm of a special pair.
@@ -45,8 +47,8 @@ special points of a Shimura variety is stated in terms of this homomorphism.
 * `TauCeti.Shimura.baseChangePointsMulEquiv_mapDomain_reflexNorm`: the product formula.
 * `TauCeti.Shimura.mapDomain_reflexNorm_of_eq_baseChangeCocharacter`: if `μ_h` is defined over `ℚ`,
   the reflex norm is `μ_h ∘ N_{E/ℚ}`.
-* `TauCeti.Shimura.finiteIdelicReflexNorm_unitEmbedding`: the reflex norm of a principal finite
-  idele.
+* `TauCeti.Shimura.idelicReflexNorm_unitEmbedding` and
+  `TauCeti.Shimura.finiteIdelicReflexNorm_unitEmbedding`: the reflex norm of a principal idele.
 
 ## References
 
@@ -136,11 +138,16 @@ theorem reflexNorm_eq_convOne
   rw [← cocharacterNorm_trivialCocharacter (L := ℂ) (E).val, eq_cocharacterNorm_iff,
     multiplicativeGroupCocharacter_comp_map_reflexNorm, hμ]
 
-/-! ### Rational points and finite ideles -/
+/-! ### Rational points and ideles -/
 
 /-- The reflex norm on rational points, `Eˣ → T(ℚ)`. -/
 def rationalReflexNorm : (E)ˣ →* WithConv (T.obj.obj →ₐ[ℚ] ℚ) :=
   unitsPointsHom (reflexNorm T h)
+
+/-- **The reflex norm on ideles**, a continuous homomorphism from the ideles of the reflex field `E`
+to `T(𝔸)`. -/
+def idelicReflexNorm : IdeleGroup (𝓞 E) E →ₜ* AdelicPoints (𝓞 ℚ) ℚ T.obj.obj :=
+  idelePointsHom (reflexNorm T h)
 
 /-- **The reflex norm on finite ideles**, the continuous homomorphism `r_h : 𝔸_{E,f}^× → T(𝔸_f)`
 with values in the finite adelic points of the Shimura datum `(T, h)`. These are formed with `ℤ`,
@@ -163,6 +170,30 @@ theorem rationalReflexNorm_apply (b : (E)ˣ) :
     rationalReflexNorm T h b = BialgHom.mapDomain (reflexNorm T h)
       ((basePointsMulEquiv ℚ E (E)[T;T⁻¹]).symm (MultiplicativeGroup.pointsMulEquiv.symm b)) :=
   unitsPointsHom_apply ..
+
+/-- On ideles, the reflex norm evaluates `reflexNorm` at the adelic point of `Res_{E/ℚ} 𝔾ₘ`
+corresponding to `a`. -/
+theorem idelicReflexNorm_apply (a : IdeleGroup (𝓞 E) E) :
+    idelicReflexNorm T h a = BialgHom.mapDomain (reflexNorm T h)
+      ((multiplicativeGroupAdelicPointsContinuousMulEquiv ℚ E).symm a) :=
+  idelePointsHom_apply ..
+
+/-- The finite component of the reflex norm of an idele is the reflex norm of its finite component,
+followed by the change of the ring of integers from `ℤ` to `𝓞 ℚ`. -/
+@[simp]
+theorem finiteProjection_idelicReflexNorm (a : IdeleGroup (𝓞 E) E) :
+    AdelicPoints.finiteProjection (𝓞 ℚ) ℚ T.obj.obj (idelicReflexNorm T h a) =
+      AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv ℤ ℚ T.obj.obj (𝓞 ℚ)
+        (finiteIdelicReflexNorm T h (IdeleGroup.toFiniteIdele (𝓞 E) E a)) :=
+  (finiteProjection_idelePointsHom ..).trans (ContinuousMulEquiv.apply_symm_apply _ _).symm
+
+/-- **The reflex norm of a principal idele is rational.** For `b ∈ Eˣ`, the reflex norm of the
+principal idele of `b` is the diagonal image of the rational point `r_h(b) ∈ T(ℚ)`. -/
+@[simp]
+theorem idelicReflexNorm_unitEmbedding (b : (E)ˣ) :
+    idelicReflexNorm T h (IdeleGroup.unitEmbedding (𝓞 E) E b) =
+      AdelicPoints.diagonal (𝓞 ℚ) ℚ T.obj.obj (rationalReflexNorm T h b) :=
+  idelePointsHom_unitEmbedding ..
 
 /-- On finite ideles, the reflex norm evaluates `reflexNorm` at the finite adelic point of
 `Res_{E/ℚ} 𝔾ₘ` corresponding to `a`, followed by the change of the ring of integers from `𝓞 ℚ` to
