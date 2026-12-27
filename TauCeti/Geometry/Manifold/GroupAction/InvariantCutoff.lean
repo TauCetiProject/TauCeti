@@ -10,9 +10,9 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ParametricIntegral.Basic
+import TauCeti.MeasureTheory.Group.OrbitAverage
 import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Topology.Algebra.ProperAction.Basic
 import TauCeti.Topology.Algebra.ProperAction.Orbit
@@ -106,36 +106,6 @@ theorem contMDiff_integral_smul {β : M → ℝ} (hβs : ContMDiff J 𝓘(ℝ) �
     (contMDiff_const (c := (1 : ℝ)))
 
 end ProperAction
-
-/-- **Orbit averages are invariant.** The average `x ↦ ∫ φ (a • x) da` of a map along the orbits of
-a group action, against a right-invariant measure, is invariant. -/
-theorem integral_smul_smul_eq {G M V : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
-    [MulAction G M] [NormedAddCommGroup V] [NormedSpace ℝ V] (ν : Measure G)
-    [ν.IsMulRightInvariant] (φ : M → V) (b : G) (x : M) :
-    ∫ a, φ (a • b • x) ∂ν = ∫ a, φ (a • x) ∂ν := by
-  simpa only [smul_smul] using integral_mul_right_eq_self (μ := ν) (fun a ↦ φ (a • x)) b
-
-/-- **Orbit averages are positive.** For a proper action, let `β ≥ 0` be continuous with support
-meeting the preimage of every compact set of orbits in a compact set. The average `∫ β (a • x) da`
-against a measure which is positive on nonempty open sets is positive if `β` is nonzero somewhere on
-the orbit of `x`. -/
-theorem integral_smul_pos {G M : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
-    [OpensMeasurableSpace G] [TopologicalSpace M] [MulAction G M] [ProperSMul G M] (ν : Measure G)
-    [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] {β : M → ℝ} (hβc : Continuous β)
-    (hβ0 : ∀ x, 0 ≤ β x)
-    (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
-      IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
-    {a : G} {x : M} (hx : β (a • x) ≠ 0) : 0 < ∫ a, β (a • x) ∂ν := by
-  have hc : Continuous fun b : G ↦ b • x := continuous_id.smul continuous_const
-  -- The orbit map of `x` is proper, so `b ↦ β (b • x)` has compact support.
-  have hKc : IsClosed ((fun b : G ↦ b • x) ⁻¹' tsupport β) := (isClosed_tsupport β).preimage hc
-  have hK : IsCompact ((fun b : G ↦ b • x) ⁻¹' tsupport β) :=
-    ((ProperSMul.isProperMap_smul_const (G := G) x).isCompact_preimage
-      (hβ (isCompact_singleton (x := Quotient.mk _ x)))).of_isClosed_subset hKc
-        fun b hb ↦ ⟨hb, Quotient.sound ⟨b, rfl⟩⟩
-  exact (hβc.comp hc).integral_pos_of_hasCompactSupport_nonneg_ne_zero
-    (.intro' hK hKc fun _ hb ↦ image_eq_zero_of_notMem_tsupport (f := β) hb)
-    (fun _ ↦ hβ0 _) hx
 
 /-! ### Invariant cutoffs for proper actions -/
 

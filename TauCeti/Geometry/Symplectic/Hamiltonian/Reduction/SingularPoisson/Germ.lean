@@ -23,7 +23,9 @@ Poisson algebra `C^∞_q(X)` of germs of smooth functions at an orbit `q ∈ X`:
 * **The bracket.** The reduced Poisson bracket is local
   (`reducedPoissonBracket_apply_eq_of_eventuallyEq`), so it descends to a bilinear bracket on
   `C^∞_q(X)` (`reducedGermBracket`), which is alternating, antisymmetric, a derivation in each
-  argument and satisfies the Jacobi identity.
+  argument and satisfies the Jacobi identity. So `C^∞_q(X)` is a Poisson algebra
+  (`reducedSmoothGermsPoissonBracket`), and passing to germs is a homomorphism of Poisson algebras
+  `C^∞(X) → C^∞_q(X)` (`isPoissonHom_toReducedSmoothGerms`).
 * **Local lifts.** For a proper action, smoothness and the bracket are local on `M` as well: a
   function on `X` has a smooth germ at `[x]` as soon as it is induced near `x` by an invariant
   function smooth on an invariant open neighbourhood of `x`
@@ -40,14 +42,17 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 * `reducedSmoothGerms`: the algebra `C^∞_q(X)` of germs at `q` of smooth functions on `X`.
 * `toReducedSmoothGerms`: the surjection `C^∞(X) → C^∞_q(X)`.
-* `reducedGermBracket`: the Poisson bracket of `C^∞_q(X)`.
+* `reducedGermBracket`: the bracket of germs, as a bilinear map, for a nondegenerate form.
+* `reducedSmoothGermsPoissonBracket`: the bracket of germs as a Poisson bracket on the algebra
+  `C^∞_q(X)`, for a symplectic form.
 
 ## Main results
 
 * `reducedGermBracket_toReducedSmoothGerms`: the bracket of the germs of two smooth functions is the
   germ of their reduced bracket.
 * `reducedGermBracket_self`, `neg_reducedGermBracket`, `reducedGermBracket_mul_left`,
-  `reducedGermBracket_mul_right`, `reducedGermBracket_jacobi`: `C^∞_q(X)` is a Poisson algebra.
+  `reducedGermBracket_mul_right`, `reducedGermBracket_jacobi`: the laws of a Poisson algebra.
+* `isPoissonHom_toReducedSmoothGerms`: passing to germs is a homomorphism of Poisson algebras.
 * `coe_mem_reducedSmoothGerms_iff_exists_contMDiffOn`, `reducedPoissonBracket_mk_of_contMDiffOn`:
   for a proper action, smooth germs and their brackets are computed by local lifts.
 
@@ -241,6 +246,40 @@ theorem reducedGermBracket_jacobi (hσc : σ.IsClosed) (φ₁ φ₂ φ₃ : h.re
   exact congrArg _ (Subtype.ext (h.reducedPoissonBracket_jacobi ⟨hσc, hσ⟩ hσG))
 
 end Bracket
+
+section PoissonAlgebra
+
+variable [BoundarylessManifold I' M] (hσ : σ.IsSymplectic)
+  (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+    (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
+
+variable (c q) in
+/-- **The Poisson algebra of germs of smooth functions** on the singular reduced space at an orbit
+`q`: for a symplectic form `σ` preserved by `G`, the bracket of germs is a Poisson bracket on
+`C^∞_q(X)`. -/
+def reducedSmoothGermsPoissonBracket : PoissonBracket ℝ (h.reducedSmoothGerms c q) :=
+  .ofBilinear (h.reducedGermBracket c q hσ.isNondegenerate hσG)
+    (h.reducedGermBracket_self hσ.isNondegenerate hσG)
+    (h.reducedGermBracket_mul_right hσ.isNondegenerate hσG)
+    (h.reducedGermBracket_jacobi hσ.isNondegenerate hσG hσ.isClosed)
+
+/-- The Poisson bracket on `C^∞_q(X)` is the bracket of germs. -/
+@[simp]
+theorem reducedSmoothGermsPoissonBracket_apply (φ₁ φ₂ : h.reducedSmoothGerms c q) :
+    h.reducedSmoothGermsPoissonBracket c q hσ hσG φ₁ φ₂ =
+      h.reducedGermBracket c q hσ.isNondegenerate hσG φ₁ φ₂ := by
+  rw [reducedSmoothGermsPoissonBracket, PoissonBracket.ofBilinear_apply]
+
+variable (c q) in
+/-- **Passing to germs is a homomorphism of Poisson algebras** `C^∞(X) → C^∞_q(X)`. -/
+theorem isPoissonHom_toReducedSmoothGerms :
+    PoissonBracket.IsPoissonHom (h.reducedSmoothFunctionsPoissonBracket c hσ hσG)
+      (h.reducedSmoothGermsPoissonBracket c q hσ hσG) (h.toReducedSmoothGerms c q) := by
+  refine PoissonBracket.isPoissonHom_iff.2 fun F₁ F₂ ↦ ?_
+  rw [reducedSmoothGermsPoissonBracket_apply, reducedGermBracket_toReducedSmoothGerms]
+  exact congrArg _ (Subtype.ext (h.coe_reducedSmoothFunctionsPoissonBracket_apply hσ hσG F₁ F₂))
+
+end PoissonAlgebra
 
 /-! ### Local lifts for proper actions -/
 

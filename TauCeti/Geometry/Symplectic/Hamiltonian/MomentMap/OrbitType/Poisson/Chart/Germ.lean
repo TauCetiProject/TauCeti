@@ -25,8 +25,9 @@ the reduced space `X_V = μ_V⁻¹(0) / K` of the slice.
 This file proves that `χ` is an isomorphism of Poisson algebras: at every orbit `q` in its source,
 composition with `χ` is an isomorphism from the algebra of germs at `χ(q)` of smooth functions on
 `X_V` onto the algebra of germs at `q` of smooth functions on `X`
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGerms`), and it carries the bracket of
-`ω_V` to the bracket of `σ` (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedGermBracket`).
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGerms`), and it is a Poisson
+homomorphism from the bracket of `ω_V` to the bracket of `σ`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket`).
 This is the local isomorphism of Poisson algebras in the proof of Bates–Lerman, Theorem 15.
 
 ## Main results
@@ -261,22 +262,25 @@ private theorem bijective_germPullback (hS : IsInducedBySliceMap χ U S ψ) [Pro
 /-- **A chart induced by a slice map is an isomorphism of Poisson algebras of germs.** -/
 private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul G M]
     [ProperSMul L N] [BoundarylessManifold IM M] [BoundarylessManifold IN N]
-    (hσ : σ.IsNondegenerate)
+    (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hτ : τ.IsNondegenerate)
+    (hτ : τ.IsSymplectic)
     (hτL : ∀ k : L, SmoothForm.mpullback (fun v : N ↦ k • v)
       (ContMDiffSMul.contMDiff_const_smul (I := IL) k) τ = τ) (hq : q ∈ χ.source) :
     ∃ e : hN.reducedSmoothGerms d (χ q) ≃ₐ[ℝ] h.reducedSmoothGerms c q,
       (∀ φ, (e φ : Germ (𝓝 q) ℝ) =
         (φ : Germ (𝓝 (χ q)) ℝ).compTendsto χ (χ.continuousAt hq).tendsto) ∧
-      ∀ φ₁ φ₂, e (hN.reducedGermBracket d (χ q) hτ hτL φ₁ φ₂) =
-        h.reducedGermBracket c q hσ hσG (e φ₁) (e φ₂) := by
-  refine ⟨AlgEquiv.ofBijective _ (hS.bijective_germPullback hq), fun φ ↦ ?_, fun φ₁ φ₂ ↦ ?_⟩
+      PoissonBracket.IsPoissonHom (hN.reducedSmoothGermsPoissonBracket d (χ q) hτ hτL)
+        (h.reducedSmoothGermsPoissonBracket c q hσ hσG) (e : _ →ₐ[ℝ] _) := by
+  refine ⟨AlgEquiv.ofBijective _ (hS.bijective_germPullback hq), fun φ ↦ ?_,
+    PoissonBracket.isPoissonHom_iff.2 fun φ₁ φ₂ ↦ ?_⟩
   · rw [AlgEquiv.coe_ofBijective, coe_germPullback]
   · obtain ⟨F₁', rfl⟩ := hN.toReducedSmoothGerms_surjective d _ φ₁
     obtain ⟨F₂', rfl⟩ := hN.toReducedSmoothGerms_surjective d _ φ₂
-    rw [AlgEquiv.coe_ofBijective]
+    rw [SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket_apply,
+      SmoothTwoForm.IsEquivariantMomentMap.reducedSmoothGermsPoissonBracket_apply,
+      AlgEquiv.coe_toAlgHom, AlgEquiv.coe_ofBijective]
     obtain ⟨F₁, hF₁⟩ := h.toReducedSmoothGerms_surjective c q
       (hS.germPullback hq (hN.toReducedSmoothGerms d _ F₁'))
     obtain ⟨F₂, hF₂⟩ := h.toReducedSmoothGerms_surjective c q
@@ -292,8 +296,8 @@ private theorem exists_algEquiv (hS : IsInducedBySliceMap χ U S ψ) [ProperSMul
     refine Subtype.ext ?_
     rw [coe_germPullback_toReducedSmoothGerms,
       SmoothTwoForm.IsEquivariantMomentMap.coe_toReducedSmoothGerms, Germ.coe_eq]
-    exact (hS.reducedPoissonBracket_eventuallyEq hσ hσG hτ hτL F₁.property F₂.property F₁'.property
-      F₂'.property hq (hlift hF₁) (hlift hF₂)).symm
+    exact (hS.reducedPoissonBracket_eventuallyEq hσ.isNondegenerate hσG hτ.isNondegenerate hτL
+      F₁.property F₂.property F₁'.property F₂'.property hq (hlift hF₁) (hlift hF₂)).symm
 
 end IsInducedBySliceMap
 
@@ -343,7 +347,7 @@ there is a homeomorphism `χ` from an open neighbourhood of the orbit of `p` in 
 slice, sending `G · p` to `K · 0`, such that:
 * for every orbit `q` in the source of `χ`, composition with `χ` is an isomorphism of algebras from
   the germs at `χ q` of smooth functions on `X_V` onto the germs at `q` of smooth functions on `X`,
-  which carries the Poisson bracket for `ω_V` to the Poisson bracket for `σ`;
+  which is a Poisson homomorphism from the bracket for `ω_V` to the bracket for `σ`;
 * whenever `χ` sends `G · x` to `K · v`, the stabilizer `G_x` is conjugate in `G` to `K_v`. -/
 theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
     {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσs : σ.IsSymplectic)
@@ -377,9 +381,10 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
         ∃ ε : hμV.reducedSmoothGerms 0 (χ q) ≃ₐ[ℝ] hμM.reducedSmoothGerms (ν : E →ₗ[ℝ] ℝ) q,
           (∀ φ, (ε φ : Germ (𝓝 q) ℝ) =
             (φ : Germ (𝓝 (χ q)) ℝ).compTendsto χ (χ.continuousAt hq).tendsto) ∧
-          ∀ φ₁ φ₂, ε (hμV.reducedGermBracket 0 (χ q) ωV.isNondegenerate_constSmooth
-              (fun k ↦ ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hωK k)) φ₁ φ₂) =
-            hμM.reducedGermBracket (ν : E →ₗ[ℝ] ℝ) q hσs.isNondegenerate hσ (ε φ₁) (ε φ₂)) ∧
+          PoissonBracket.IsPoissonHom
+            (hμV.reducedSmoothGermsPoissonBracket 0 (χ q) ωV.isSymplectic_constSmooth
+              fun k ↦ ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hωK k))
+            (hμM.reducedSmoothGermsPoissonBracket (ν : E →ₗ[ℝ] ℝ) q hσs hσ) (ε : _ →ₐ[ℝ] _)) ∧
       ∀ (x : hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)) (v : hμV.orbitPreimageSubMulAction 0),
         Quotient.mk _ x ∈ χ.source → χ (Quotient.mk _ x) = Quotient.mk _ v →
           ∃ g : G, stabilizer G (x : M) =
@@ -429,7 +434,7 @@ theorem exists_openPartialHomeomorph_forall_exists_algEquiv_reducedSmoothGerms
   have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
   have : ProperSMul K V := properSMul_of_compactSpace K V
   refine ⟨χ, fun hp h0 ↦ ⟨(hχU p hp).2 hpU, ?_⟩, fun q hq ↦
-    hchart.exists_algEquiv hσs.isNondegenerate hσ ωV.isNondegenerate_constSmooth
+    hchart.exists_algEquiv hσs hσ ωV.isSymplectic_constSmooth
       (fun k ↦ ωV.mpullback_smul_constSmooth 𝓘(ℝ, F) (hωK k)) hq,
     fun x v ↦ hstab x x.property v v.property⟩
   have h := hχψ 0 h0 h0S (hψ0.symm ▸ hp)

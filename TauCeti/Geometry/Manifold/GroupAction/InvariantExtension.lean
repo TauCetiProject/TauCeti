@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Basic
 import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
+import TauCeti.MeasureTheory.Group.OrbitAverage
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 import TauCeti.Topology.Maps.Proper.LocallyCompact
 
