@@ -82,6 +82,9 @@ def μNatIso : F.prod F ⋙ tensor D ≅ tensor C ⋙ F :=
   NatIso.ofComponents (fun p ↦ Q.μIso p.1 p.2) fun f ↦ Q.μIso_hom_natural f.1 f.2
 
 @[simp]
+lemma μNatIso_app (p : C × C) : Q.μNatIso.app p = Q.μIso p.1 p.2 := (rfl)
+
+@[simp]
 lemma μNatIso_hom_app (p : C × C) :
     Q.μNatIso.hom.app p = (Q.μIso p.1 p.2).hom := (rfl)
 
