@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Flow.RestPoint
+import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Maps.Proper.LocallyCompact

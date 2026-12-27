@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
+import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import Mathlib.Topology.Connected.Clopen
@@ -40,6 +41,9 @@ be false. The results below always carry the precise membership hypotheses.
 * `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
   whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
   the zeros of `v` are rest points of `φ`.
+* `Flow.eq_zero_of_tendsto_atTop`, `Flow.eq_zero_of_tendsto_atBot`: if an orbit of a flow whose
+  orbits are integral curves of `v` converges, forward or backward in time, its limit is a zero of
+  `v`.
 
 ## References
 
@@ -432,5 +436,25 @@ theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}
   have h := hφ.apply_eq_of_eq_zero (t₀ := 0) (by rw [Flow.map_zero_apply]; exact hv)
     (by rw [Flow.map_zero_apply]; exact hp) t
   rwa [Flow.map_zero_apply] at h
+
+omit [IsManifold I 1 M] [BoundarylessManifold I M] in
+/-- If an orbit of a flow on a Hausdorff manifold converges to `p` forward in time, and the orbit of
+`p` is an integral curve of the vector field `v`, then `p` is a zero of `v`. No regularity of `v` is
+needed. -/
+theorem _root_.Flow.eq_zero_of_tendsto_atTop {φ : Flow ℝ M} {p : M}
+    (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hx : Tendsto (fun t ↦ φ t x) atTop (𝓝 p)) :
+    v p = 0 := by
+  simpa only [Flow.fixed_of_mem_stableSet (Flow.mem_stableSet.2 hx), isMIntegralCurve_const_iff]
+    using hφ
+
+omit [IsManifold I 1 M] [BoundarylessManifold I M] in
+/-- If an orbit of a flow on a Hausdorff manifold converges to `p` backward in time, and the orbit
+of `p` is an integral curve of the vector field `v`, then `p` is a zero of `v`. No regularity of `v`
+is needed. -/
+theorem _root_.Flow.eq_zero_of_tendsto_atBot {φ : Flow ℝ M} {p : M}
+    (hφ : IsMIntegralCurve (fun t ↦ φ t p) v) (hx : Tendsto (fun t ↦ φ t x) atBot (𝓝 p)) :
+    v p = 0 := by
+  simpa only [Flow.fixed_of_mem_unstableSet (Flow.mem_unstableSet.2 hx),
+    isMIntegralCurve_const_iff] using hφ
 
 end TauCeti

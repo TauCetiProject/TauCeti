@@ -29,13 +29,8 @@ adapted pseudo-gradient: no normal form of `v` or `f` near the zeros is used. No
 assumed of `f` at the zeros of `v`, not even continuity. This is the form in which the convergence
 applies to Liouville fields of Weinstein manifolds, which are noncompact.
 
-Conversely, if an orbit of a flow converges, its limit is a zero of the vector field, with or
-without a Lyapunov function.
-
 ## Main results
 
-* `Flow.eq_zero_of_tendsto_atTop` and `Flow.eq_zero_of_tendsto_atBot`: the limit of an orbit,
-  forward or backward in time, is a zero of `v`.
 * `Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero` and
   `Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero`: for `v` which is `C¹` at its zeros, an
   orbit that stays in a compact set `K` for large (respectively very negative) times converges to a
@@ -59,25 +54,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 namespace Flow
 
-variable {φ : Flow ℝ M} {K : Set M} {x p : M}
-
-omit [IsManifold I 1 M] in
-/-- If an orbit of a flow on a Hausdorff manifold converges to `p` forward in time, and the orbit of
-`p` is an integral curve of the vector field `v`, then `p` is a zero of `v`. No regularity of `v` is
-needed. -/
-theorem eq_zero_of_tendsto_atTop [T2Space M] (hφ : IsMIntegralCurve (fun t ↦ φ t p) v)
-    (hx : Tendsto (fun t ↦ φ t x) atTop (𝓝 p)) : v p = 0 := by
-  simpa only [fixed_of_mem_stableSet (mem_stableSet.2 hx), isMIntegralCurve_const_iff]
-    using hφ
-
-omit [IsManifold I 1 M] in
-/-- If an orbit of a flow on a Hausdorff manifold converges to `p` backward in time, and the orbit
-of `p` is an integral curve of the vector field `v`, then `p` is a zero of `v`. No regularity of `v`
-is needed. -/
-theorem eq_zero_of_tendsto_atBot [T2Space M] (hφ : IsMIntegralCurve (fun t ↦ φ t p) v)
-    (hx : Tendsto (fun t ↦ φ t x) atBot (𝓝 p)) : v p = 0 := by
-  simpa only [fixed_of_mem_unstableSet (mem_unstableSet.2 hx), isMIntegralCurve_const_iff]
-    using hφ
+variable {φ : Flow ℝ M} {K : Set M} {x : M}
 
 /-- The hypotheses of `Flow.exists_tendsto_atTop_of_antitone` and
 `Flow.exists_tendsto_atBot_of_antitone` for a strict Lyapunov function `f` and the zeros of `v`: `f`
