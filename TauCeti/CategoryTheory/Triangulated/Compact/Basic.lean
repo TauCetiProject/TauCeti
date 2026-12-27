@@ -301,10 +301,9 @@ theorem of_distTriang₁ (ht : t ∈ distTriang T) (h₂ : IsCompactForCoproduct
 instance instIsTriangulated : ObjectProperty.IsTriangulated (IsCompactForCoproducts (C := T)) :=
   compactAlong_id T ▸ inferInstance
 
-variable (T) in
 /-- Idempotents split in the category of compact objects of a pretriangulated category with
 countable coproducts. -/
-theorem isIdempotentComplete_fullSubcategory [HasCoproductsOfShape ℕ T] :
+instance isIdempotentComplete_fullSubcategory [HasCoproductsOfShape ℕ T] :
     IsIdempotentComplete
       (ObjectProperty.FullSubcategory (IsCompactForCoproducts (C := T))) :=
   have := isIdempotentComplete_of_hasCoproductsOfShape_nat T

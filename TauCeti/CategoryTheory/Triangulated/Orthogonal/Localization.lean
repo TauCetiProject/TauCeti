@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 public import TauCeti.CategoryTheory.Localization.EssSurj
 import Mathlib.CategoryTheory.Adjunction.Unique
 import Mathlib.CategoryTheory.Limits.FullSubcategory
+import TauCeti.CategoryTheory.Localization.Predicate
 
 /-!
 # Verdier quotients computed by orthogonal subcategories
@@ -135,14 +136,8 @@ theorem isEquivalence_ι_rightOrthogonal_comp_of_adjunction {R : D ⥤ C} (adj :
       intro A B s hs
       have := Localization.inverts L P.trW s hs
       exact (adj.map_comp_bijective_iff s Y).1 (asIso (L.map s)).homFromEquiv.symm.bijective
-    have := Localization.essSurj L P.trW
-    let e := L.objObjPreimageIso Y
-    -- The counit at `Y` is an isomorphism. A section `σ` corresponds to `e` under the adjunction.
-    let σ := e.inv ≫ L.map (adj.homEquiv _ _ e.hom)
-    have hσ : σ ≫ adj.counit.app Y = 𝟙 Y := by simp [σ, ← adj.homEquiv_counit]
-    obtain ⟨g, hg⟩ := (hY.map_bijective_of_isTriangulated L _).surjective (adj.counit.app Y ≫ σ)
-    have hg' : g = 𝟙 _ := (adj.homEquiv _ _).symm.injective (by simp [adj.homEquiv_counit, hg, hσ])
-    exact ⟨⟨R.obj Y, hY⟩, ⟨⟨adj.counit.app Y, σ, by simp [← hg, hg'], hσ⟩⟩⟩⟩
+    have := adj.isIso_counit_of_isLocalization P.trW
+    exact ⟨⟨R.obj Y, hY⟩, ⟨asIso (adj.counit.app Y)⟩⟩⟩
 
 variable (P) in
 include P in

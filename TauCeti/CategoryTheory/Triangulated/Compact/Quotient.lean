@@ -305,7 +305,7 @@ theorem isIdempotentComplete_isCompactForCoproducts_of_isLocalization_localizing
   obtain ⟨_, _, _, _, _, _⟩ :=
     Triangulated.Localization.exists_isTriangulated L P.localizingClosure.trW
   have := hasCoproductsOfShape_of_small.{v} D ℕ
-  exact IsCompactForCoproducts.isIdempotentComplete_fullSubcategory D
+  infer_instance
 
 section Dense
 
