@@ -569,6 +569,21 @@ theorem evalOne_monomial (n : ℕ) (b : B) (hb : b ∈ M n) :
     evalOne M (monomial M n b hb) = b := by
   simp [evalOne_apply]
 
+variable {M} in
+/-- On an element of degree `n`, evaluation at `X = 1` is the `n`-th coefficient. -/
+theorem evalOne_of_mem_grade {n : ℕ} {f : coeffSubalgebra M} (hf : f ∈ grade M n) :
+    evalOne M f = (f : B[X]).coeff n := by
+  rw [evalOne_apply, eval_one_of_mem_grade hf]
+
+/-- Evaluation at `X = 1` maps the piece of degree `n` onto `M n`. -/
+theorem map_evalOne_grade (n : ℕ) : (grade M n).map (evalOne M).toLinearMap = M n := by
+  ext b
+  constructor
+  · rintro ⟨f, hf, rfl⟩
+    rw [AlgHom.toLinearMap_apply, evalOne_of_mem_grade hf]
+    exact mem_coeffSubalgebra_iff.mp f.property n
+  · exact fun hb ↦ ⟨monomial M n b hb, monomial_mem_grade n b hb, evalOne_monomial n b hb⟩
+
 /-- Evaluation at one is surjective when the graded pieces span the coefficient algebra. -/
 theorem evalOne_surjective (hM : (⨆ n, M n) = ⊤) :
     Function.Surjective (evalOne M) := by

@@ -319,37 +319,6 @@ theorem mem_holomorphyRing_iff_exists_mul_pow_mem_riemannRochSpace (hF : IsFunct
 
 /-! ### Veronese section rings -/
 
-/-- Evaluation at `X = 1`, `∑ fₙ Xⁿ ↦ ∑ fₙ`, on the section ring. It sends a homogeneous element
-`f Xⁿ` to `f`. -/
-noncomputable def evalOne (D : Divisor k F) : sectionRing D →ₐ[k] F :=
-  ((Polynomial.aeval (R := F) (1 : F)).restrictScalars k).comp (sectionRing D).val
-
-/-- Evaluation at `X = 1` on the section ring is polynomial evaluation at `1`. -/
-theorem evalOne_apply (D : Divisor k F) (f : sectionRing D) :
-    evalOne D f = (f : F[X]).eval 1 := by
-  rw [evalOne, AlgHom.comp_apply, Subalgebra.coe_val, AlgHom.restrictScalars_apply,
-    coe_aeval_eq_eval]
-
-/-- On a homogeneous element of degree `n`, evaluation at `X = 1` is the `n`-th coefficient. -/
-theorem evalOne_of_mem {D : Divisor k F} {n : ℕ} {f : sectionRing D}
-    (hf : f ∈ sectionRingGrade D n) : evalOne D f = (f : F[X]).coeff n := by
-  rw [evalOne_apply, coeffSubalgebra.eval_one_of_mem_grade hf]
-
-private theorem map_evalOne_sectionRingGrade (D : Divisor k F) (n : ℕ) :
-    Submodule.map (evalOne D).toLinearMap (sectionRingGrade D n) =
-      riemannRochSpace (n • D) := by
-  ext z
-  constructor
-  · rintro ⟨f, hf, rfl⟩
-    rw [AlgHom.toLinearMap_apply, evalOne_of_mem hf]
-    exact mem_coeffSubalgebra_iff.mp f.property n
-  · intro hz
-    let f := coeffSubalgebra.monomial (fun i : ℕ ↦ riemannRochSpace (i • D)) n z hz
-    have hf : f ∈ sectionRingGrade D n := coeffSubalgebra.monomial_mem_grade _ _ _
-    refine ⟨f, hf, ?_⟩
-    rw [AlgHom.toLinearMap_apply, evalOne_of_mem hf, coeffSubalgebra.coe_monomial,
-      coeff_monomial_same]
-
 /-- **Sufficiently divisible section rings are generated in degree one over `L(0)`.** If the
 section ring of `D` is finitely generated over its degree-zero part `L(0)` (for instance when it is
 finitely generated over `k`), then there is an `e > 0` such that for every multiple `e'` of `e` and
@@ -366,8 +335,9 @@ theorem exists_riemannRochSpace_mul_eq_pow (D : Divisor k F)
     TauCeti.GradedAlgebra.exists_grade_mul_eq_pow (sectionRingGrade D)
   refine ⟨e, he, fun {e'} he' {m} hm ↦ ?_⟩
   have hgrade := hgen (e' := e') he' (m := m) hm
-  have hmap := congrArg (Submodule.map (evalOne D).toLinearMap) hgrade
-  rw [map_evalOne_sectionRingGrade, Submodule.map_pow, map_evalOne_sectionRingGrade] at hmap
+  have hmap := congrArg (Submodule.map (coeffSubalgebra.evalOne _).toLinearMap) hgrade
+  rw [coeffSubalgebra.map_evalOne_grade, Submodule.map_pow,
+    coeffSubalgebra.map_evalOne_grade] at hmap
   exact hmap
 
 /-! ### The homogeneous localizations of the section ring -/
@@ -377,8 +347,8 @@ variable (hF : IsFunctionField k F) {D : Divisor k F} {n : ℕ} {f : sectionRing
 
 include hf hf0 in
 /-- Evaluation at `X = 1` sends a nonzero homogeneous element `f Xⁿ` to the unit `f` of `F`. -/
-theorem isUnit_evalOne : IsUnit (evalOne D f) := by
-  rw [evalOne_of_mem hf]
+theorem isUnit_evalOne : IsUnit (coeffSubalgebra.evalOne _ f) := by
+  rw [coeffSubalgebra.evalOne_of_mem_grade hf]
   exact isUnit_iff_ne_zero.mpr ((coeffSubalgebra.coeff_eq_zero_iff_of_mem_grade hf).not.mpr hf0)
 
 include hf hf0 in
@@ -434,12 +404,13 @@ noncomputable def sectionRingAwayEquiv :
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` is the lift of evaluation at `X = 1`. -/
 theorem coe_sectionRingAwayEquiv_apply (w : Away (sectionRingGrade D) f) :
     (sectionRingAwayEquiv hF hf hf0 w : F) =
-      Away.lift (sectionRingGrade D) (evalOne D).toRingHom (isUnit_evalOne hf hf0) w := by
+      Away.lift (sectionRingGrade D) (coeffSubalgebra.evalOne _).toRingHom
+        (isUnit_evalOne hf hf0) w := by
   obtain ⟨r, g, hg, rfl⟩ := Away.mk_surjective _ hf w
   rw [sectionRingAwayEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply, awayLift_mk hf hf0, Away.lift_mk, Units.val_inv_eq_inv_val,
     Units.val_pow_eq_pow_val, IsUnit.unit_spec, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    evalOne_of_mem hg, evalOne_of_mem hf]
+    coeffSubalgebra.evalOne_of_mem_grade hg, coeffSubalgebra.evalOne_of_mem_grade hf]
 
 /-- The isomorphism `TauCeti.Divisor.sectionRingAwayEquiv` sends the fraction
 `g Xⁿʳ / (f Xⁿ)ʳ` to `g / fʳ`. -/
