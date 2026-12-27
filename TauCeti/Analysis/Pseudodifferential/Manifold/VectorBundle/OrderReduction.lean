@@ -95,12 +95,7 @@ private theorem exists_monoidHom_of_hermitian
   borelize M
   have : SecondCountableTopology M :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  have : ContinuousFiberNorm V E := by
-    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    have : IsContinuousRiemannianBundle V E :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-        (n := ∞)
-    infer_instance
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have : IsContinuousRiemannianBundle (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
@@ -173,14 +168,7 @@ theorem exists_monoidHom_sectionClassicalPrincipalSymbol_eq_norm_rpow_smul :
     (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ⊤) (F := V) (V := E)
   let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
   let := g.complexInnerProductSpace hg
-  have := Bundle.instIsContMDiffRiemannianBundle g
-  refine exists_monoidHom_of_hermitian ?_
-  let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  refine ⟨g.inner, g.contMDiff, fun x v w ↦ ?_⟩
-  -- The real part of the Hermitian metric of `g` is `g`.
-  refine (real_inner_eq_re_inner ℂ v w).trans ?_
-  rw [g.complexInnerProductSpace_inner hg]
-  simp
+  exact exists_monoidHom_of_hermitian (g.isContMDiffRiemannianBundle_complexInnerProductSpace hg)
 
 /-- **Reduction to order zero.** On a compact Riemannian manifold of positive dimension, let the
 model fibre of `E` be a complex inner product space. Every classical pseudodifferential operator
