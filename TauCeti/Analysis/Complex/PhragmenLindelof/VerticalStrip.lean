@@ -189,7 +189,8 @@ theorem exists_isBigO_exp_exp_of_isBigO_exp_rpow {E : Type*} [Norm E] {f : ℂ �
       f =O[comap (_root_.abs ∘ im) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)]
         fun z ↦ Real.exp (B' * Real.exp (c * |z.im|)) := by
   rcases le_or_gt b a with hab | hab
-  · exact ⟨Real.pi / (b - a) - 1, sub_one_lt _, 0, by simp [Ioo_eq_empty (not_lt.2 hab)]⟩
+  · exact ⟨Real.pi / (b - a) - 1, sub_one_lt _, 0,
+      IsBigO.of_bound 0 (by simp [Ioo_eq_empty (not_lt.2 hab)])⟩
   let l := comap (fun w : ℂ ↦ |w.im|) atTop ⊓ 𝓟 (re ⁻¹' Ioo a b)
   have ht : Tendsto (fun w : ℂ ↦ |w.im|) l atTop := tendsto_comap.mono_left inf_le_left
   have hn : Tendsto (fun w : ℂ ↦ ‖w‖) l atTop :=
