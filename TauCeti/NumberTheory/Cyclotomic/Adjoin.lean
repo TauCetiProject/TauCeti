@@ -40,6 +40,12 @@ exact order.
   basis is cyclotomic if the generator has finite order;
   `PowerBasis.isCyclotomicExtension_of_isPrimitiveRoot_gen` gives the level when the generator is
   a primitive `n`-th root of unity with `n > 0`.
+
+## Provenance
+
+`IsPrimitiveRoot.exists_sum_smul_sub_one_pow_eq` is adapted and generalized from a step of the proof
+of `New.Period.exists_norm_normalizedTrace_le` in `src/Lib/PadicHodge/TateSen.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

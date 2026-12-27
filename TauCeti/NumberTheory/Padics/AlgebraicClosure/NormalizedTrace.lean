@@ -115,7 +115,6 @@ the normalized trace to `ℚ_p` satisfies `‖T z‖ ≤ p ‖z‖`. -/
 theorem norm_normalizedTrace_le {z : PadicAlgCl p}
     (hz : z ∈ TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)) :
     ‖normalizedTrace ℚ_[p] (PadicAlgCl p) z‖ ≤ p * ‖z‖ := by
-  classical
   obtain ⟨n, hn⟩ := TauCeti.mem_cyclotomicTower_iff.mp hz
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot (PadicAlgCl p) (p ^ (n + 1))
   obtain ⟨a, rfl⟩ := hζ.exists_sum_smul_sub_one_pow_eq
@@ -130,9 +129,9 @@ theorem norm_normalizedTrace_le {z : PadicAlgCl p}
     have := one_le_pow₀ (n := e) h
     rw [hπe] at this
     exact absurd this (not_le.mpr (inv_lt_one_of_one_lt₀ (by exact_mod_cast hp.out.one_lt)))
-  rw [← Finset.sum_filter_ne_zero, map_sum]
+  rw [map_sum]
   refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun i hi ↦ ?_
-  have hie : i ≤ e := (Finset.mem_range.mp (Finset.mem_filter.mp hi).1).le
+  have hie : i ≤ e := (Finset.mem_range.mp hi).le
   calc ‖normalizedTrace ℚ_[p] (PadicAlgCl p) (a i • (ζ - 1) ^ i)‖ ≤ ‖a i‖ := by
         rw [map_smul, norm_smul]
         exact mul_le_of_le_one_right (norm_nonneg _)
@@ -143,13 +142,9 @@ theorem norm_normalizedTrace_le {z : PadicAlgCl p}
         rw [norm_smul, norm_pow]
         exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
           (pow_le_pow_of_le_one (norm_nonneg _) hπ1.le hie) (norm_nonneg _)) (by positivity)
-    _ ≤ p * ‖∑ j ∈ Finset.range e with a j • (ζ - 1) ^ j ≠ 0, a j • (ζ - 1) ^ j‖ := by
+    _ ≤ p * ‖∑ j ∈ Finset.range e, a j • (ζ - 1) ^ j‖ := by
         gcongr
-        rw [IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩
-          (TauCeti.pairwise_norm_smul_pow_ne hπe fun j hj ↦ ?_)]
-        · exact Finset.le_sup' (fun j ↦ ‖a j • (ζ - 1) ^ j‖) hi
-        obtain ⟨hj, hj0⟩ := Finset.mem_filter.mp hj
-        exact ⟨Finset.mem_range.mp hj, fun h0 ↦ hj0 (by simp [h0])⟩
+        exact TauCeti.norm_smul_pow_le_norm_sum hπe (Finset.mem_range.mp hi)
 
 /-- **Tate's bound over a finite extension.** Let `K` be a finite extension of `ℚ_p` inside
 `PadicAlgCl p`. On `K(μ_{p^∞})`, the normalized trace `T` to `ℚ_p` satisfies

@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.Minpoly.Field
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.Analysis.Normed.Ring.Basic
+import Mathlib.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basic
 
 /-!
@@ -34,6 +35,10 @@ subfield of degree `d` over `ℚ_[p]`, a relative expansion.
   satisfies `‖x‖ ^ (minpoly ℚ_[p] x).natDegree ≤ (p : ℝ)⁻¹`.
 * `TauCeti.pairwise_norm_smul_pow_ne`: if `‖π‖ ^ e = p⁻¹`, the nonzero terms `aᵢ πⁱ`
   (`aᵢ ∈ ℚ_[p]`, `i < e`) have pairwise distinct norms.
+* `TauCeti.norm_smul_pow_le_norm_sum`: if the norm is moreover ultrametric, each term `aᵢ πⁱ` is
+  bounded by the norm of the sum `∑ aⱼ πʲ` over `j < e`.
+* `TauCeti.norm_le_one_of_norm_sum_smul_pow_le_one`: if this sum has norm at most `1`, the
+  coefficients `aᵢ` are `p`-adic integers.
 
 ## Provenance
 
@@ -42,6 +47,10 @@ in `grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `lsernau/grh-lea
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `PadicAlgCl p` to arbitrary normed
 field extensions of `ℚ_[p]`.
+
+`TauCeti.norm_smul_pow_le_norm_sum` is adapted and generalized from a step of the proof of
+`New.Period.exists_norm_normalizedTrace_le` in `src/Lib/PadicHodge/TateSen.lean` of the same
+repository.
 
 ## References
 
@@ -93,5 +102,46 @@ theorem pairwise_norm_smul_pow_ne {p : ℕ} [Fact p.Prime] {K : Type*} [NormedFi
     (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') (by rwa [one_mul])
     fun i hi ↦ ⟨(hs i hi).1, -(a i).valuation, ?_⟩
   rw [pow_one, norm_algebraMap', Padic.norm_eq_zpow_neg_valuation (hs i hi).2]
+
+/-- **The terms of a `π`-adic expansion are bounded by the sum.** In an ultrametric normed field
+extension of `ℚ_[p]`, if `‖π‖ ^ e = p⁻¹`, each term `aᵢ πⁱ`, `i < e`, has norm at most the norm
+of `∑ aⱼ πʲ` over `j < e`, because the nonzero terms have pairwise distinct norms. -/
+theorem norm_smul_pow_le_norm_sum {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K]
+    [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K] {π : K} {e : ℕ} {a : ℕ → ℚ_[p]}
+    (hπe : ‖π‖ ^ e = (p : ℝ)⁻¹) {i : ℕ} (hi : i < e) :
+    ‖a i • π ^ i‖ ≤ ‖∑ j ∈ Finset.range e, a j • π ^ j‖ := by
+  classical
+  by_cases h : a i • π ^ i = 0
+  · simp [h]
+  have hi' : i ∈ {j ∈ Finset.range e | a j • π ^ j ≠ 0} :=
+    Finset.mem_filter.2 ⟨Finset.mem_range.2 hi, h⟩
+  rw [← Finset.sum_filter_ne_zero, IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi'⟩
+    (pairwise_norm_smul_pow_ne hπe fun j hj ↦ ?_)]
+  · exact Finset.le_sup' (fun j ↦ ‖a j • π ^ j‖) hi'
+  obtain ⟨hj, hj0⟩ := Finset.mem_filter.1 hj
+  exact ⟨Finset.mem_range.1 hj, fun h0 ↦ hj0 (by simp [h0])⟩
+
+/-- **Integrality of the coefficients of a `π`-adic expansion.** In an ultrametric normed field
+extension of `ℚ_[p]`, if `‖π‖ ^ e = p⁻¹` and `∑ aⱼ πʲ` over `j < e` has norm at most `1`, then each
+coefficient `aᵢ`, `i < e`, is a `p`-adic integer. -/
+theorem norm_le_one_of_norm_sum_smul_pow_le_one {p : ℕ} [Fact p.Prime] {K : Type*} [NormedField K]
+    [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K] {π : K} {e : ℕ} {a : ℕ → ℚ_[p]}
+    (hπe : ‖π‖ ^ e = (p : ℝ)⁻¹) (hx : ‖∑ j ∈ Finset.range e, a j • π ^ j‖ ≤ 1) {i : ℕ}
+    (hi : i < e) : ‖a i‖ ≤ 1 := by
+  have hp1 : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
+  have hp0 : (0 : ℝ) < p := zero_lt_one.trans hp1
+  have hπ0 : 0 < ‖π‖ := (norm_nonneg π).lt_of_ne fun h ↦ by
+    rw [← h, zero_pow (Nat.ne_zero_of_lt hi)] at hπe
+    exact (inv_pos.2 hp0).ne hπe
+  have hπ1 : ‖π‖ < 1 := lt_of_not_ge fun h ↦
+    (one_le_pow₀ h (n := e)).not_gt (hπe ▸ inv_lt_one_of_one_lt₀ hp1)
+  rcases eq_or_ne (a i) 0 with h | h
+  · simp [h]
+  have hterm := (norm_smul_pow_le_norm_sum hπe hi).trans hx
+  rw [norm_smul, norm_pow] at hterm
+  have := (mul_lt_mul_of_pos_left (pow_lt_pow_right_of_lt_one₀ hπ0 hπ1 hi)
+    (norm_pos_iff.2 h)).trans_le hterm
+  rw [hπe, ← div_eq_mul_inv, div_lt_one hp0] at this
+  simpa using (Padic.norm_le_pow_iff_norm_lt_pow_add_one (a i) 0).2 (by simpa using this)
 
 end TauCeti
