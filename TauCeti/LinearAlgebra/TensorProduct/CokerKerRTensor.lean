@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.Topology.Instances.AddCircle.Defs
 import TauCeti.Algebra.Module.SnakeLemma
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # The cokernel of an isogeny as the kernel of its tensor product
@@ -63,10 +64,10 @@ noncomputable def cokerRTensorEquivKerRTensor :
   have hY := lTensor_exact Y hiq hq
   have hX₂ := lTensor_surjective X hq
   have hY₁ := Module.Flat.lTensor_preserves_injective_linearMap (M := Y) i hi
-  have h₁ : i.lTensor Y ∘ₗ φ.rTensor A = φ.rTensor B ∘ₗ i.lTensor X := by
-    rw [lTensor_comp_rTensor, rTensor_comp_lTensor]
-  have h₂ : q.lTensor Y ∘ₗ φ.rTensor B = φ.rTensor D ∘ₗ q.lTensor X := by
-    rw [lTensor_comp_rTensor, rTensor_comp_lTensor]
+  have h₁ : i.lTensor Y ∘ₗ φ.rTensor A = φ.rTensor B ∘ₗ i.lTensor X :=
+    LinearMap.ext (lTensor_rTensor_comm φ i)
+  have h₂ : q.lTensor Y ∘ₗ φ.rTensor B = φ.rTensor D ∘ₗ q.lTensor X :=
+    LinearMap.ext (lTensor_rTensor_comm φ q)
   have hδ : Bijective (hX.snakeδ hY hX₂ hY₁ h₁ h₂) :=
     ⟨hX.snakeδ_injective hY hX₂ hY₁ h₁ h₂ hφ.1, hX.snakeδ_surjective hY hX₂ hY₁ h₁ h₂ hφ.2⟩
   (LinearEquiv.ofBijective _ hδ).symm
@@ -88,10 +89,7 @@ theorem cokerRTensorEquivKerRTensor_apply_mk {w : Y ⊗[R] A} {z : X ⊗[R] B}
     (φ.cokerRTensorEquivKerRTensor hφ hi hiq hq (Submodule.Quotient.mk w) : X ⊗[R] D) =
       q.lTensor X z := by
   have h : q.lTensor X z ∈ ker (φ.rTensor D) := by
-    have hc : φ.rTensor D ∘ₗ q.lTensor X = q.lTensor Y ∘ₗ φ.rTensor B := by
-      rw [rTensor_comp_lTensor, lTensor_comp_rTensor]
-    refine (LinearMap.congr_fun hc z).trans ?_
-    rw [LinearMap.comp_apply, hz, (lTensor_exact Y hiq hq).apply_apply_eq_zero]
+    rw [mem_ker, ← lTensor_rTensor_comm, hz, (lTensor_exact Y hiq hq).apply_apply_eq_zero]
   rw [← φ.cokerRTensorEquivKerRTensor_symm_apply hφ hi hiq hq hz h, LinearEquiv.apply_symm_apply]
 
 end Cokernel
