@@ -287,12 +287,11 @@ theorem range_comap_crossedCocycleOrbitHom_eq_of_mem_orbit
   -- Right translation is an automorphism, so that it is surjective on the prime spectrum.
   have hs : Function.Surjective
       (PrimeSpectrum.comap (HopfAlgebra.rightTranslationAlgHom g : H →+* H)) := by
-    have hg : (HopfAlgebra.rightTranslationAlgHom g : H →+* H) =
-        ((HopfAlgebra.rightTranslationAlgAut g).toRingEquiv : H →+* H) :=
-      RingHom.ext fun a ↦ (congrFun (HopfAlgebra.coe_rightTranslationAlgAut g) a).symm
-    rw [hg]
-    exact (PrimeSpectrum.homeomorphOfRingEquiv
-      (HopfAlgebra.rightTranslationAlgAut g).symm.toRingEquiv).surjective
+    intro x
+    obtain ⟨y, hy⟩ := (HopfAlgebra.rightTranslationHomeomorph g).surjective x
+    refine ⟨y, ?_⟩
+    rw [← HopfAlgebra.rightTranslationAlgAut_toAlgHom]
+    exact (HopfAlgebra.rightTranslationHomeomorph_apply g y).symm.trans hy
   rw [crossedCocycleOrbitHom_smul]
   refine Eq.trans (congrArg Set.range (funext fun x ↦ ?_)) (hs.range_comp _)
   exact PrimeSpectrum.comap_comp_apply (e.crossedCocycleOrbitHom c : A →+* H)
