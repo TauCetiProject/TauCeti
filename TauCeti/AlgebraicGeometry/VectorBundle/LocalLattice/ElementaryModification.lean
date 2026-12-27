@@ -155,7 +155,7 @@ theorem smithExponents_eq_single_neg_one_iff_covBy :
 
 include hι in
 /-- Local diagonal form at a simple zero, with `t` at the chosen index. -/
-theorem covBy_iff_exists_basis_simple_zero (ht : Irreducible t) :
+theorem localLattice_covBy_modifiedLattice_iff_exists_basis (ht : Irreducible t) :
     E.localLattice x ⋖ modifiedLattice g x ↔
       ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
         (c : Basis ι (X.stalkSubring x) (F.localLattice x)),
@@ -167,7 +167,7 @@ theorem covBy_iff_exists_basis_simple_zero (ht : Irreducible t) :
 
 include hι in
 /-- Local diagonal form at a simple pole, with `t⁻¹` at the chosen index. -/
-theorem covBy_iff_exists_basis_simple_pole (ht : Irreducible t) :
+theorem modifiedLattice_covBy_localLattice_iff_exists_basis (ht : Irreducible t) :
     modifiedLattice g x ⋖ E.localLattice x ↔
       ∃ (b : Basis ι (X.stalkSubring x) (E.localLattice x))
         (c : Basis ι (X.stalkSubring x) (F.localLattice x)),

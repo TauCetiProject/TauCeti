@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.ElementaryDivisors.Chain
 public import TauCeti.Algebra.Module.Lattice.LengthIndex
-import TauCeti.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -96,17 +96,13 @@ theorem latticeElementaryDivisors_eq_single_one_iff_covBy {ι : Type*} [Fintype 
   rw [isTypeLE_iff]
   rintro ⟨a, ha, h⟩
   obtain ⟨hn, hs⟩ := (majorizes_single_iff (zero_le_one' ℤ)).mp h
-  have hnat : ∑ k, (a k).toNat = 1 := by
-    apply Nat.cast_injective (R := ℤ)
-    rw [Nat.cast_sum, Nat.cast_one, ← hs]
-    exact Finset.sum_congr rfl fun k _ ↦ Int.toNat_of_nonneg (hn k)
-  obtain ⟨j, hj⟩ := Fintype.exists_eq_ite_of_sum_eq_one hnat
-  have he : a = Pi.single i (1 : ℤ) ∘ Equiv.swap j i := by
-    funext k
-    have hk : Equiv.swap j i k = i ↔ k = j := by rw [← Equiv.eq_symm_apply]; simp
-    rw [← Int.toNat_of_nonneg (show 0 ≤ a k from hn k), hj]
-    simp [Pi.single_apply, hk, apply_ite]
-  rw [ha, he, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  obtain ⟨j, rfl | rfl⟩ := sum_abs_eq_one_iff.mp
+    ((Finset.sum_congr rfl fun k _ ↦ abs_of_nonneg (hn k)).trans hs)
+  · have he : Pi.single i (1 : ℤ) ∘ Equiv.swap j i = Pi.single j 1 := by
+      rw [Pi.single_comp_equiv, Equiv.symm_swap, Equiv.swap_apply_right]
+    rw [ha, ← he, ← Multiset.map_map, Multiset.map_univ_val_equiv]
+  · have hj := hn j
+    simp at hj
 
 /-- Reversing a step of length one gives a single elementary divisor of minus one. -/
 theorem latticeElementaryDivisors_eq_single_neg_one_iff_covBy {ι : Type*} [Fintype ι]
