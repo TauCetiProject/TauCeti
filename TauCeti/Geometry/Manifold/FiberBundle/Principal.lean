@@ -27,8 +27,10 @@ on its `G`-valued transition functions `b ↦ e.coordChange e' b 1`: when multip
 `C^n`, the bundle is a `C^n` fibre bundle exactly when these functions are `C^n` on the overlaps
 of the base sets (`TauCeti.PrincipalBundle.contMDiffFiberBundle_iff`).
 
-Two points of the total space over the same base point differ by the right action
-(`TauCeti.PrincipalBundle.exists_op_smul_eq_of_proj_eq`).
+Fibrewise transitivity suffices for two points of the total space over the same base point to differ
+by the right action (`TauCeti.ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq`). For a principal
+bundle the action on each fibre is free (`TauCeti.PrincipalBundle.isCancelSMul`), so the action
+on the total space is free (`TauCeti.ManifoldTotalSpace.instIsCancelSMul`).
 
 For the charts through the fibre, the right action and the division map are smooth. The action
 is `C^n` when multiplication of `G` is (`ContMDiff.totalSpaceMk_smul`), and the division map
@@ -206,25 +208,6 @@ theorem ContMDiff.totalSpaceMk_smul [ContMDiffMul IG n G]
 
 namespace TauCeti.PrincipalBundle
 
-/-- Points of the charted total space of a principal bundle over the same base point differ by the
-right action of an element of the structure group. -/
-theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
-    (h : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y) :
-    ∃ g : G, op g • x = y := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  obtain ⟨⟨b', q⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective y
-  simp only [ManifoldTotalSpace.proj_homeomorph] at h
-  subst h
-  exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
-
-/-- **The right action on the charted total space of a principal bundle is free.** -/
-@[simp]
-theorem op_smul_eq_op_smul_iff {x : ManifoldTotalSpace G P} {g h : G} :
-    op g • x = op h • x ↔ g = h := by
-  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
-  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.smul_homeomorph,
-    (ManifoldTotalSpace.homeomorph G P).injective.eq_iff, TotalSpace.mk_inj, smul_eq_smul_iff]
-
 /-- **The right action on the charted total space is jointly continuous** whenever multiplication
 of `G` is: it is the right action on the total space
 (`TauCeti.PrincipalBundle.continuousSMul_totalSpace`), read through the identity homeomorphism
@@ -300,7 +283,7 @@ theorem op_inv_fiberCoord_mul_fiberCoord_smul {b₀ : B} {x y : ManifoldTotalSpa
     (hxy : ManifoldTotalSpace.proj G P x = ManifoldTotalSpace.proj G P y)
     (hx : ManifoldTotalSpace.proj G P x ∈ (trivializationAt G P b₀).baseSet) :
     op ((fiberCoord G P b₀ x)⁻¹ * fiberCoord G P b₀ y) • x = y := by
-  obtain ⟨m, rfl⟩ := exists_op_smul_eq_of_proj_eq hxy
+  obtain ⟨m, rfl⟩ := ManifoldTotalSpace.exists_op_smul_eq_of_proj_eq G hxy
   rw [fiberCoord_op_smul hx, inv_mul_cancel_left]
 
 /-- A map `f` from the total space to the group which turns the right action by `g` into right
