@@ -154,7 +154,8 @@ theorem gromovProduct_real (p s t : ℝ) :
 
 /-- The Gromov product of two points of a geodesic ray, based at the origin of the ray, is the
 smaller of the two times. -/
-theorem _root_.Isometry.gromovProduct_apply_zero {ρ : ℝ≥0 → X} (hρ : Isometry ρ) (s t : ℝ≥0) :
+theorem _root_.Isometry.gromovProduct_nnreal_apply_zero {ρ : ℝ≥0 → X} (hρ : Isometry ρ)
+    (s t : ℝ≥0) :
     gromovProduct (ρ 0) (ρ s) (ρ t) = min (s : ℝ) t := by
   rw [hρ.gromovProduct_eq, ← NNReal.isometry_coe.gromovProduct_eq, gromovProduct_real,
     NNReal.coe_zero]

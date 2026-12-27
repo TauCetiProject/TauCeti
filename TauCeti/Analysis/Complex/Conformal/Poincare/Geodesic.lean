@@ -135,12 +135,11 @@ theorem tendsto_pseudoHyperbolicExpr_mul_tanh_atTop {u v : ℂ} (hu : ‖u‖ = 
     simp [pseudoHyperbolicExpr_def, h] at hone
   have htanh : Tendsto (fun t ↦ (Real.tanh t : ℂ)) atTop (𝓝 1) :=
     (Complex.continuous_ofReal.tendsto' 1 1 Complex.ofReal_one).comp Real.tendsto_tanh_atTop
-  have hu' := htanh.const_mul u
-  have hv' := htanh.const_mul v
+  have hmul (z : ℂ) : Tendsto (fun t ↦ z * (Real.tanh t : ℂ)) atTop (𝓝 z) := by
+    simpa only [mul_one] using htanh.const_mul z
   rw [← hone]
-  simp only [pseudoHyperbolicExpr_def]
-  simpa [-Complex.ofReal_tanh] using
-    ((hu'.sub hv').div (tendsto_const_nhds.sub (hv'.star.mul hu')) (by simpa using hden)).norm
+  exact (continuousAt_pseudoHyperbolicExpr_of_den_ne_zero hden).tendsto.comp
+    ((hmul u).prodMk_nhds (hmul v))
 
 namespace PoincareDisc
 

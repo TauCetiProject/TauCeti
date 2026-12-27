@@ -26,7 +26,8 @@ expression is symmetric, that it is strictly less than one for two points of the
 hence lies in `Ioo (-1) 1`
 (`TauCeti.pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one`), the interval on which `Real.artanh` is a
 bijection onto `ℝ` — and that it is jointly continuous there
-(`TauCeti.continuousOn_pseudoHyperbolicExpr`).
+(`TauCeti.continuousOn_pseudoHyperbolicExpr`), as it is wherever the denominator does not vanish
+(`TauCeti.continuousAt_pseudoHyperbolicExpr_of_den_ne_zero`).
 The Poincaré defect identity `TauCeti.norm_sq_one_sub_conj_mul_sub_norm_sq_sub` compares the
 numerator and the denominator, and yields
 `TauCeti.norm_sub_eq_of_pseudoHyperbolicExpr_eq`: between points of prescribed norms, the
@@ -337,13 +338,21 @@ lemma pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one {z w : ℂ} (hz : ‖z‖ < 1)
   ⟨neg_one_lt_zero.trans_le (pseudoHyperbolicExpr_nonneg z w),
     pseudoHyperbolicExpr_lt_one_of_norm_lt_one hz hw⟩
 
+/-- The pseudo-hyperbolic expression is jointly continuous at every pair of points of `ℂ` at which
+its Moebius denominator does not vanish. -/
+lemma continuousAt_pseudoHyperbolicExpr_of_den_ne_zero {z w : ℂ}
+    (hd : 1 - (starRingEnd ℂ) w * z ≠ 0) :
+    ContinuousAt (fun p : ℂ × ℂ ↦ pseudoHyperbolicExpr p.1 p.2) (z, w) := by
+  simp only [pseudoHyperbolicExpr_def]
+  refine (ContinuousAt.div (by fun_prop) (by fun_prop) ?_).norm
+  exact hd
+
 /-- The pseudo-hyperbolic expression is continuous on the product of two copies of the open
 unit disc, where its Moebius denominator does not vanish. -/
 lemma continuousOn_pseudoHyperbolicExpr :
     ContinuousOn (fun p : ℂ × ℂ ↦ pseudoHyperbolicExpr p.1 p.2)
-      (ball (0 : ℂ) 1 ×ˢ ball (0 : ℂ) 1) := by
-  refine ContinuousOn.congr ?_ fun p _ ↦ pseudoHyperbolicExpr_def p.1 p.2
-  refine (ContinuousOn.div (by fun_prop) (by fun_prop) ?_).norm
-  exact fun p hp ↦ one_sub_conj_mul_ne_zero_of_mem_ball hp.1 hp.2
+      (ball (0 : ℂ) 1 ×ˢ ball (0 : ℂ) 1) := fun _ hp ↦
+  (continuousAt_pseudoHyperbolicExpr_of_den_ne_zero
+    (one_sub_conj_mul_ne_zero_of_mem_ball hp.1 hp.2)).continuousWithinAt
 
 end TauCeti

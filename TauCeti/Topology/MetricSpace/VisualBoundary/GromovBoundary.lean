@@ -73,8 +73,8 @@ theorem IsGromovHyperbolic.asymptoticRays_iff_equivalentAtInfinity (h : IsGromov
     ((hu.eventually_ge_atTop t).and (hv.eventually_ge_atTop t))).exists
   rw [Function.comp_apply, Function.comp_apply] at hn
   have hmin := hδ.min_min_gromovProduct_sub_le (ρ t) (ρ (u n)) (σ (v n)) (σ t) (ρ 0)
-  have h₁ := hρ.gromovProduct_apply_zero t (u n)
-  have h₂ := hσ.gromovProduct_apply_zero (v n) t
+  have h₁ := hρ.gromovProduct_nnreal_apply_zero t (u n)
+  have h₂ := hσ.gromovProduct_nnreal_apply_zero (v n) t
   rw [min_eq_left (NNReal.coe_le_coe.2 hun)] at h₁
   rw [min_eq_right (NNReal.coe_le_coe.2 hvn)] at h₂
   have h₃ := gromovProduct_le_dist_add_gromovProduct (σ 0) (ρ 0) (σ (v n)) (σ t)
@@ -89,13 +89,13 @@ namespace VisualBoundary
 /-- The map from the visual boundary to the Gromov boundary. It sends the class of a geodesic ray
 `ρ` to the class of the sequence `n ↦ ρ n`. -/
 def toGromovBoundary : VisualBoundary X → GromovBoundary X :=
-  lift (fun ρ hρ ↦ .mk (fun n : ℕ ↦ ρ n) hρ.convergesAtInfinity_natCast) fun _ _ hρ hσ h ↦
+  lift (fun ρ hρ ↦ .mk (fun n : ℕ ↦ ρ n) hρ.convergesAtInfinity_nnreal_natCast) fun _ _ hρ hσ h ↦
     GromovBoundary.mk_eq_mk (h.equivalentAtInfinity_comp hρ hσ tendsto_natCast_atTop_atTop
       tendsto_natCast_atTop_atTop)
 
 @[simp]
 theorem toGromovBoundary_mk (hρ : Isometry ρ) :
-    toGromovBoundary (mk ρ hρ) = .mk (fun n : ℕ ↦ ρ n) hρ.convergesAtInfinity_natCast :=
+    toGromovBoundary (mk ρ hρ) = .mk (fun n : ℕ ↦ ρ n) hρ.convergesAtInfinity_nnreal_natCast :=
   lift_mk ..
 
 /-- The boundary point defined by a geodesic ray may be computed along any sequence of times that

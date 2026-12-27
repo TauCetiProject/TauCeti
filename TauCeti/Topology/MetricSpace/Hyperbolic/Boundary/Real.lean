@@ -75,7 +75,7 @@ theorem _root_.Isometry.convergesAtInfinity_comp_of_tendsto_atTop (hρ : Isometr
     convergesAtInfinity_real_iff.2 (.inl (NNReal.tendsto_coe_atTop.2 hu))
 
 /-- A geodesic ray defines a sequence `n ↦ ρ n` that converges at infinity. -/
-theorem _root_.Isometry.convergesAtInfinity_natCast (hρ : Isometry ρ) :
+theorem _root_.Isometry.convergesAtInfinity_nnreal_natCast (hρ : Isometry ρ) :
     ConvergesAtInfinity fun n : ℕ ↦ ρ n :=
   hρ.convergesAtInfinity_comp_of_tendsto_atTop tendsto_natCast_atTop_atTop
 

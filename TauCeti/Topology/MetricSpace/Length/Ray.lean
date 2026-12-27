@@ -50,7 +50,7 @@ section PseudoEMetricSpace
 variable {X : Type*} [PseudoEMetricSpace X] {ρ σ : ℝ≥0 → X}
 
 /-- A geodesic ray that starts at a later time is a geodesic ray. -/
-theorem _root_.Isometry.comp_add_const (hρ : Isometry ρ) (a : ℝ≥0) :
+theorem _root_.Isometry.comp_add_const_nnreal (hρ : Isometry ρ) (a : ℝ≥0) :
     Isometry fun t ↦ ρ (t + a) :=
   hρ.comp (.of_dist_eq fun s t ↦ by simp [NNReal.dist_eq])
 
