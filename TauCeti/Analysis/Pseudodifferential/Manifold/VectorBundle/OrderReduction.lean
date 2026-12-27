@@ -95,12 +95,7 @@ private theorem exists_monoidHom_of_hermitian
   borelize M
   have : SecondCountableTopology M :=
     ChartedSpace.secondCountable_of_sigmaCompact (CoordinateSpace n) M
-  have : ContinuousFiberNorm V E := by
-    let := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-    have : IsContinuousRiemannianBundle V E :=
-      IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-        (n := ∞)
-    infer_instance
+  have := ContinuousFiberNorm.of_isContMDiffRiemannianBundle_rclikeToReal hE
   have : IsContinuousRiemannianBundle (CoordinateSpace n)
       (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))

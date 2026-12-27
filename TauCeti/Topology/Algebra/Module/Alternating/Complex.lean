@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.Topology.Algebra.Module.Alternating.Basic
-import TauCeti.LinearAlgebra.Complex.Conjugation
+import TauCeti.LinearAlgebra.Complex.RealForm
 import TauCeti.Topology.Algebra.Module.Alternating.Basic
 
 /-!
@@ -87,19 +87,13 @@ noncomputable def complexificationEquiv :
     ((Complex.ofRealCLM.compContinuousAlternatingMapSemilinear (σ := RingHom.id ℝ)
       fun c x ↦ map_smul Complex.ofRealCLM c x).liftBaseChange ℂ) <| by
   -- Recording the type as `Function.Bijective` lets `LinearEquiv.ofBijective_apply` rewrite below.
-  refine show Function.Bijective _ from ⟨?_, ?_⟩
-  · rw [← LinearMap.ker_eq_bot, eq_bot_iff]
-    intro u hu
-    obtain ⟨a, b, rfl⟩ := TauCeti.exists_one_tmul_add_I_tmul u
-    have hv (v : ι → M) : (a v : ℂ) + Complex.I * b v = 0 := by
-      simpa using congr($(LinearMap.mem_ker.1 hu) v)
-    have ha : a = 0 := ext fun v ↦ by simpa using congrArg Complex.re (hv v)
-    have hb : b = 0 := ext fun v ↦ by simpa using congrArg Complex.im (hv v)
-    simp [ha, hb]
-  · intro f
-    refine ⟨1 ⊗ₜ Complex.reCLM.compContinuousAlternatingMap f +
-      Complex.I ⊗ₜ Complex.imCLM.compContinuousAlternatingMap f, ?_⟩
-    simpa using ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM f
+  refine show Function.Bijective _ from ⟨?_, fun f ↦ LinearMap.mem_range.1
+    ((LinearMap.mem_range_liftBaseChange_complex_iff _).2
+      ⟨_, _, by simpa using ofRealCLM_reCLM_add_I_smul_ofRealCLM_imCLM f⟩)⟩
+  refine (LinearMap.liftBaseChange_complex_injective_iff _).2 fun a b h ↦ ?_
+  have hv (v : ι → M) : (a v : ℂ) + Complex.I * b v = 0 := by simpa using congr($h v)
+  exact ⟨ext fun v ↦ by simpa using congrArg Complex.re (hv v),
+    ext fun v ↦ by simpa using congrArg Complex.im (hv v)⟩
 
 /-- The complexification equivalence sends `z ⊗ c` to `z c`. -/
 theorem complexificationEquiv_tmul (z : ℂ) (c : M [⋀^ι]→L[ℝ] ℝ) :
