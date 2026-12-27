@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.CosetSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn.RankOne
 
 /-!
@@ -116,23 +117,20 @@ values of `f` at the representatives of the cosets of the level at `{w, conj w}`
 theorem hasSum_comp_cosetRep_of_conjPlace_ne :
     HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace} ↦
       f (cosetRep q)) ((1 - a * b) / ((1 - a) * (1 - b))) := by
-  have hterm (z : ℤ) : f (cosetRep
-      (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
-        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι {w, w.conjPlace})) =
-      f (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z))) := by
-    apply apply_cosetRep_mk <;> rw [preimage_conjPlace_pair, Set.union_self]
-    exacts [hf, ofSplitPlace_mem_supportedOn hw _]
-  have ha1 : 1 - a ≠ 0 := sub_ne_zero.2 (by rintro rfl; simp at ha)
-  have hb1 : 1 - b ≠ 0 := sub_ne_zero.2 (by rintro rfl; simp at hb)
+  have hpair : ({w, w.conjPlace} : Set (HeightOneSpectrum (𝓞 E))) ∪
+      conjPlace ⁻¹' {w, w.conjPlace} = {w, w.conjPlace} := by
+    rw [preimage_conjPlace_pair, Set.union_self]
+  have ha1 := one_sub_ne_zero_of_norm_lt_one ha
+  have hb1 := one_sub_ne_zero_of_norm_lt_one hb
   have hvalue : (1 - a * b) / ((1 - a) * (1 - b)) = (1 - a)⁻¹ + b * (1 - b)⁻¹ := by
     field_simp
     ring
-  rw [← (Equiv.ofBijective _ (mk_ofSplitPlace_scalar_zpow_bijective hw hϖ)).hasSum_iff, hvalue]
+  rw [hasSum_comp_cosetRep_iff (by rwa [hpair])
+    (fun z ↦ by rw [hpair]; exact ofSplitPlace_mem_supportedOn hw _)
+    (mk_ofSplitPlace_scalar_zpow_bijective hw hϖ), hvalue]
   refine HasSum.of_nat_of_neg_add_one ?_ ?_
-  · simpa only [Function.comp_apply, Equiv.ofBijective_apply, hterm, hf_pos] using
-      hasSum_geometric_of_norm_lt_one ha
-  · simpa only [Function.comp_apply, Equiv.ofBijective_apply, hterm, hf_neg, pow_succ'] using
-      (hasSum_geometric_of_norm_lt_one hb).mul_left b
+  · simpa only [hf_pos] using hasSum_geometric_of_norm_lt_one ha
+  · simpa only [hf_neg, pow_succ'] using (hasSum_geometric_of_norm_lt_one hb).mul_left b
 
 /-- **Rank-one coset sum at a split place.** Under the hypotheses of
 `hasSum_comp_cosetRep_of_conjPlace_ne`,

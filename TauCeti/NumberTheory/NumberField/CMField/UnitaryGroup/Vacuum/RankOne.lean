@@ -98,6 +98,6 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
   exact hasSum_comp_cosetRep_of_conjPlace_ne hw hϖ
     (fun u _ k hk ↦ vacuumCoeffNorm_mul_right_of_mem hk.1 M u) hr hr
     (fun n ↦ by rw [hterm, Int.natAbs_natCast])
-    (fun n ↦ by rw [hterm]; congr 1)
+    (fun n ↦ by rw [hterm, show (-(n + 1 : ℤ)).natAbs = n + 1 by lia])
 
 end TauCeti.finiteAdelicUnitaryGroup

@@ -38,7 +38,8 @@ translates in the inner product formula of Rallis.
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.cosetSum_eq_tsum`: the sum can be computed with any
-  representatives of the cosets in `G_f^A`.
+  representatives of the cosets in `G_f^A`;
+  `TauCeti.finiteAdelicUnitaryGroup.hasSum_comp_cosetRep_iff` is the same statement for `HasSum`.
 * `TauCeti.finiteAdelicUnitaryGroup.summable_comp_cosetRep_union_iff`: for `A₂` disjoint from
   `A₁ ∪ conj A₁`, summability at `A₁ ∪ A₂` is summability of `f(r(q₁) r(q₂))` over the pairs of
   cosets.
@@ -122,12 +123,19 @@ theorem cosetSum_eq_tsum : cosetSum f A = ∑' i, f (r i) := by
   exact tsum_congr fun i ↦ apply_cosetRep_mk hf (hr i)
 
 /-- Under the hypotheses of `cosetSum_eq_tsum`, the values of `f` at the representatives
+`cosetRep q` have sum `x` exactly when its values at the `r i` do. -/
+theorem hasSum_comp_cosetRep_iff {x : X} :
+    HasSum (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ f (cosetRep q)) x ↔
+      HasSum (fun i ↦ f (r i)) x := by
+  rw [← (Equiv.ofBijective _ hr_bij).hasSum_iff]
+  simp only [Function.comp_def, Equiv.ofBijective_apply, apply_cosetRep_mk hf (hr _)]
+
+/-- Under the hypotheses of `cosetSum_eq_tsum`, the values of `f` at the representatives
 `cosetRep q` are summable exactly when its values at the `r i` are. -/
 theorem summable_comp_cosetRep_iff :
     Summable (fun q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A ↦ f (cosetRep q)) ↔
-      Summable fun i ↦ f (r i) := by
-  rw [← (Equiv.ofBijective _ hr_bij).summable_iff]
-  exact summable_congr fun i ↦ apply_cosetRep_mk hf (hr i)
+      Summable fun i ↦ f (r i) :=
+  exists_congr fun _ ↦ hasSum_comp_cosetRep_iff hf hr hr_bij
 
 end Def
 
