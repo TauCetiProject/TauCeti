@@ -202,10 +202,8 @@ theorem thetaTorsionValue_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) (h : r �
 weight `0`. -/
 theorem inv_thetaTorsionValue_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) (h : r ∣ N) :
     (thetaTorsionValue h)⁻¹ ∈ complexYOneAlgebraicRules hN 0 := by
-  refine (mem_complexYOneAlgebraicRules_iff_isWeakForm hN).mpr
-    ⟨WeierstrassCurve.hasWeight_iff.mpr fun C X ↦ by simp, ?_⟩
-  simpa [Pi.inv_def] using
-    (isWeakForm_thetaTorsionValue h).inv fun z ↦ thetaTorsionValue_ne_zero h _
+  simpa using inv_mem_complexYOneAlgebraicRules hN
+    (thetaTorsionValue_mem_complexYOneAlgebraicRules hN h) (thetaTorsionValue_ne_zero h)
 
 /-- **Compatibility with the level.** For `r ∣ N`, the value of level `N M` at `(E, P)` is the value
 of level `N` at `(E, M P)`. -/

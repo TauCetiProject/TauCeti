@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Data.ZMod.Basic
+import Mathlib.Algebra.Field.Basic
 
 /-!
 # Principal congruence matrices on vectors with bounded denominator
@@ -33,9 +34,9 @@ theorem TauCeti.intCast_div_eq_intCast_div_add_intCast {ι K : Type*} [DivisionR
     (hN : (N : K) ≠ 0) {a b s : ι → ℤ} (h : ∀ i, a i = b i + N * s i) :
     (fun i ↦ (a i : K) / N) = (fun i ↦ (b i : K) / N) + fun i ↦ (s i : K) := by
   ext i
-  rw [Pi.add_apply, h, Int.cast_add, Int.cast_mul, Int.cast_natCast, div_eq_mul_inv,
-    div_eq_mul_inv, add_mul, (Nat.cast_commute N (s i : K)).eq, mul_assoc, mul_inv_cancel₀ hN,
-    mul_one]
+  rw [Pi.add_apply, h]
+  push_cast
+  rw [add_div, (Nat.cast_commute N (s i : K)).eq, mul_div_cancel_right₀ _ hN]
 
 namespace Matrix
 

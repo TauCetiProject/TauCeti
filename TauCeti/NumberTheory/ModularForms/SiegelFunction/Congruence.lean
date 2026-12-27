@@ -50,10 +50,10 @@ For modular units one additionally excludes integral parameters.
   depends only on `a` modulo `N`.
 * `TauCeti.ModularForm.siegelFunction_add_intCast_pow_twelve`: the exact phase of `g_r¹²` under
   integral translations of `r`.
-* `TauCeti.ModularForm.siegelFunction_intCast_mul_div_pow_twelve_eq`,
-  `TauCeti.ModularForm.prod_siegelFunction_intCast_mul_div_pow_twelve_eq`: for integral `a`,
-  `g_{b a / N}¹²` depends only on `b` modulo `N`, and `∏ g_{bᵢ a / N}¹²` depends only on `a` modulo
-  `N` when `N` divides `6 ∑ bᵢ²`.
+* `TauCeti.ModularForm.siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq`,
+  `TauCeti.ModularForm.prod_siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq`: for
+  integral `a`, `g_{b a / N}¹²` depends only on `b` modulo `N`, and `∏ g_{bᵢ a / N}¹²` depends only
+  on `a` modulo `N` when `N` divides `6 ∑ bᵢ²`.
 * `TauCeti.ModularForm.prod_siegelFunction_div_zpow_smul_eq_zpow_mul`: under the quadratic
   relations, `∏ g_{aᵢ/N}^{mᵢ}` is multiplied by `ε ^ ∑ mᵢ` under `γ ∈ Γ(N)`.
 * `TauCeti.ModularForm.pow_twelve_div_gcd_eq_one_of_mem_Gamma`: the multiplier of `γ ∈ Γ(N)`
@@ -176,7 +176,7 @@ theorem siegelFunction_div_pow_eq_of_intCast_eq {N : ℕ} {a b : Fin 2 → ℤ}
 
 /-- **`g_{b a / N}¹²` depends only on the integer `b` modulo `N`**, for a fixed `a ∈ ℤ²`. For the
 twelfth power, a translation `r ↦ r + s` has no phase when `s` is parallel to `r`. -/
-theorem siegelFunction_intCast_mul_div_pow_twelve_eq {N : ℕ} {b b' : ℤ}
+theorem siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq {N : ℕ} {b b' : ℤ}
     (h : (b : ZMod N) = b') (a : Fin 2 → ℤ) {τ : ℂ} (hτ : 0 < τ.im) :
     siegelFunction (fun i ↦ (b * a i : ℝ) / N) τ ^ 12 =
       siegelFunction (fun i ↦ (b' * a i : ℝ) / N) τ ^ 12 := by
@@ -195,8 +195,8 @@ theorem siegelFunction_intCast_mul_div_pow_twelve_eq {N : ℕ} {b b' : ℤ}
 
 /-- **Products of twelfth powers over multiples of one vector.** If `N` divides `6 ∑ bᵢ²`, then
 `∏ g_{bᵢ a / N}¹²` depends only on `a ∈ ℤ²` modulo `N`. -/
-theorem prod_siegelFunction_intCast_mul_div_pow_twelve_eq {N : ℕ} {ι : Type*} {s : Finset ι}
-    {b : ι → ℤ} (hb : (N : ℤ) ∣ 6 * ∑ i ∈ s, b i ^ 2) {a a' : Fin 2 → ℤ}
+theorem prod_siegelFunction_intCast_mul_div_pow_twelve_eq_of_intCast_eq {N : ℕ} {ι : Type*}
+    {s : Finset ι} {b : ι → ℤ} (hb : (N : ℤ) ∣ 6 * ∑ i ∈ s, b i ^ 2) {a a' : Fin 2 → ℤ}
     (h : ∀ j, (a j : ZMod N) = a' j) {τ : ℂ} (hτ : 0 < τ.im) :
     ∏ i ∈ s, siegelFunction (fun j ↦ (b i * a j : ℝ) / N) τ ^ 12 =
       ∏ i ∈ s, siegelFunction (fun j ↦ (b i * a' j : ℝ) / N) τ ^ 12 := by

@@ -61,6 +61,8 @@ considered.
   `k` is `u(z) ^ k` times a regular function on `Y₁(N)_ℂ`.
 * `TauCeti.mem_complexYOneAlgebraicRules_iff_isWeakForm`: a rule of weight `k` is algebraic exactly
   when its values at the pairs `(E_z, 1 / N)` form a weak form.
+* `TauCeti.inv_mem_complexYOneAlgebraicRules`: the inverse of an algebraic rule of weight `k`
+  without zeros is an algebraic rule of weight `-k`.
 * `ModularFormClass.existsUnique_mem_complexYOneAlgebraicRules`: a modular form is given by exactly
   one algebraic rule.
 
@@ -251,6 +253,15 @@ theorem mem_complexYOneAlgebraicRules_iff_isWeakForm [NeZero N] (hN : 4 ≤ N) :
   convert h using 1
   exact sub_eq_zero.mp ((hs.sub ((mem_complexYOneAlgebraicRules_iff hN).mp h).1
     |>.eq_zero_of_pointedWeierstrassCurve fun z ↦ by simp [f]))
+
+/-- **Inverses of algebraic rules.** The inverse of an algebraic rule of weight `k` without zeros is
+an algebraic rule of weight `-k`. -/
+theorem inv_mem_complexYOneAlgebraicRules (hN : 4 ≤ N) (hs : s ∈ complexYOneAlgebraicRules hN k)
+    (hs₀ : ∀ X, s X ≠ 0) : s⁻¹ ∈ complexYOneAlgebraicRules hN (-k) := by
+  have : NeZero N := ⟨by omega⟩
+  obtain ⟨hs, hf⟩ := (mem_complexYOneAlgebraicRules_iff_isWeakForm hN).mp hs
+  refine (mem_complexYOneAlgebraicRules_iff_isWeakForm hN).mpr ⟨?_, hf.inv fun z ↦ hs₀ _⟩
+  simpa using hs.zpow (-1)
 
 /-- **Modular forms are algebraic.** For `N ≥ 4` and every integer `k`, a modular form `f` of weight
 `k` for `Γ₁(N)` is given by exactly one algebraic rule `s` of weight `k`, by
