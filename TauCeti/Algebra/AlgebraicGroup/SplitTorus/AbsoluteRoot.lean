@@ -82,12 +82,12 @@ theorem val_characterEquiv (x : ULift.{u} (Fin r) →₀ ℤ) :
 /-- The multiplicative form of `T.characterEquiv`, which relabels the characters. -/
 private noncomputable def characterMulEquiv : Multiplicative (ULift.{u} (Fin r) →₀ ℤ) ≃*
     CommHopfAlgCat.geometricCharacterGroup (CommHopfAlgCat.quotient H.obj T.definingIdeal) :=
-  MulEquiv.toAdditive.symm (AddEquiv.additiveMultiplicative _ |>.trans T.characterEquiv.toAddEquiv)
+  AddEquiv.toMultiplicativeLeft T.characterEquiv.toAddEquiv
 
 private theorem characterMulEquiv_ofAdd (x : ULift.{u} (Fin r) →₀ ℤ) :
-    T.characterMulEquiv (Multiplicative.ofAdd x) = (T.characterEquiv x).toMul :=
-  -- Both sides are the value of `T.characterEquiv` at `x`, up to the type tags.
-  rfl
+    T.characterMulEquiv (Multiplicative.ofAdd x) = (T.characterEquiv x).toMul := by
+  rw [characterMulEquiv, AddEquiv.toMultiplicativeLeft_apply_apply, toAdd_ofAdd,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
 
 /-- Restriction of functions to the torus over the algebraic closure, in terms of its characters, is
 the base change of the coordinate map of `T`, with the characters relabelled by
@@ -116,8 +116,9 @@ private theorem characterRestriction_one_tmul
           a • T.coordinateIso.inv.hom.hom (MonoidAlgebra.single m 1) := by
         rw [← map_smul, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
       have hval : (T.characterMulEquiv m).val =
-          1 ⊗ₜ[k] T.coordinateIso.inv.hom.hom (MonoidAlgebra.single m 1) :=
-        T.val_characterEquiv m.toAdd
+          1 ⊗ₜ[k] T.coordinateIso.inv.hom.hom (MonoidAlgebra.single m 1) := by
+        rw [← ofAdd_toAdd m, characterMulEquiv_ofAdd]
+        exact T.val_characterEquiv m.toAdd
       rw [hm, TensorProduct.tmul_smul, ← hval]
       simp [Algebra.ofId_apply]
   have hx := congrArg (fun f ↦ f.hom.hom x) <|

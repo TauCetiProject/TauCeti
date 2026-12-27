@@ -61,16 +61,7 @@ theorem nontrivialAdjointWeight_and_forall_mem_lieSubalgebra_iff
     exact (rootVector_mem_lieSubalgebra_iff root).mp h
   -- Every vector of this weight is in the represented root-subgroup tangent image.
   · intro x hx
-    have hentries := (mem_adjointWeightSpace_iff _ x).mp hx
-    have hrange : Derivation.cotangentLinearEquiv (B := R) x ∈
-        (derivationCompLieHom (B := R)
-          (Symplectic.rootSubgroupCoordinateMap (R := R) root).hom).range := by
-      rw [mem_range_derivationCompLieHom_rootSubgroup_iff]
-      intro i j hij
-      apply hentries i j
-      rw [pairedCoordinateWeight_eq_diagonalTorusWeight i,
-        pairedCoordinateWeight_eq_diagonalTorusWeight j] at hij
-      exact fun h ↦ hij (Multiplicative.ofAdd.injective h.symm)
+    have hrange := (mem_adjointWeightSpace_root_iff root x).mp hx
     rw [← LieSubalgebra.mem_toSubmodule,
       range_derivationCompLieHom_rootSubgroup_eq_span, Submodule.mem_span_singleton] at hrange
     obtain ⟨c, hc⟩ := hrange

@@ -52,7 +52,8 @@ private theorem exists_mem_weylGroup_reflection {m : ℕ} {p : GLSymplecticFin.R
       ∀ x, w (Multiplicative.ofAdd x) =
         Multiplicative.ofAdd ((diagonalRootDatum.{u} m).reflection p x) := by
   refine ⟨AddEquiv.toMultiplicative ((diagonalRootDatum.{u} m).reflection p).toAddEquiv, ?_,
-    fun x ↦ rfl⟩
+    fun x ↦ by rw [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, LinearEquiv.coe_toAddEquiv,
+      LinearEquiv.coe_addEquiv_apply]⟩
   simp only [splitMaximalTorus_coordinateMap]
   obtain ⟨i, rfl⟩ := (mem_diagonalRootBase_support p).mp hp
   -- A simple root is a difference root, except the last one, which is long.

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.RootDatum
+import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.WeylGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Weyl
 
 /-!
@@ -107,12 +108,12 @@ theorem reflection_positiveLong_mem_weylGroup (i : Fin m) :
   have ha : (diagonalRootDatum.{u} m).reflection (.positiveLong i)
       (Finsupp.single (ULift.up a) 1) =
         if a = i then -Finsupp.single (ULift.up a) 1 else Finsupp.single (ULift.up a) 1 := by
-    refine Finsupp.ext fun ⟨b⟩ ↦ ?_
-    rw [diagonalRootDatum_reflection_positiveLong_apply]
-    split_ifs <;> simp_all [Finsupp.single_apply]
-  -- The value of the generic point on the reflected character `eₐ`.
-  refine Eq.trans ?_ (congrArg (fun x ↦ DiagonalizableGroup.charOfPoint (AlgHom.id R _)
-    (Multiplicative.ofAdd x)) ha.symm)
+    rw [← RootPairing.Equiv.reflection_smul, ← RootPairing.weylGroup.ofIdx_smul,
+      ← diagonalWreathProductMulEquivWeylGroup_inl_mulSingle_swap,
+      diagonalWreathProductMulEquivWeylGroup_smul_single]
+    by_cases h : a = i <;> simp [h]
+  rw [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, LinearEquiv.coe_toAddEquiv,
+    LinearEquiv.coe_addEquiv_apply, ha]
   by_cases h : a = i
   · subst h
     simp [ofAdd_neg]
@@ -131,11 +132,11 @@ theorem reflection_difference_mem_weylGroup {i j : Fin m} (hij : i ≠ j) :
   refine congrArg diagonal (funext fun a ↦ ?_)
   have ha : (diagonalRootDatum.{u} m).reflection (.difference i j hij)
       (Finsupp.single (ULift.up a) 1) = Finsupp.single (ULift.up (Equiv.swap i j a)) 1 := by
-    refine Finsupp.ext fun ⟨b⟩ ↦ ?_
-    rw [diagonalRootDatum_reflection_difference_apply]
-    simp only [Finsupp.single_apply, Equiv.swap_apply_def, ULift.up_inj]
-    split_ifs <;> simp_all
-  exact congrArg (fun x ↦ DiagonalizableGroup.charOfPoint (AlgHom.id R _)
-    (Multiplicative.ofAdd x)) ha.symm
+    rw [← RootPairing.Equiv.reflection_smul, ← RootPairing.weylGroup.ofIdx_smul,
+      ← diagonalWreathProductMulEquivWeylGroup_inr_swap,
+      diagonalWreathProductMulEquivWeylGroup_smul_single]
+    simp
+  rw [Function.comp_apply, AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd,
+    LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply, ha]
 
 end TauCeti.Symplectic

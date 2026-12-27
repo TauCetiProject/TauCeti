@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Adjoint.WeightSpace
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.RootDatum
-public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Line
+public import TauCeti.Algebra.AlgebraicGroup.Symplectic.RootSubgroup.Adjoint
 
 /-!
 # The nontrivial adjoint weights of the symplectic diagonal torus
@@ -41,28 +39,6 @@ namespace TauCeti.Symplectic
 universe u
 
 variable {R : Type u} [CommRing R] {m : ℕ}
-
-/-- The coordinate weights which index the entries of a type-C root line are the standard weights of
-the diagonal torus. -/
-theorem pairedCoordinateWeight_eq_diagonalTorusWeight (i : Fin m ⊕ Fin m) :
-    pairedCoordinateWeight.{u} i = diagonalTorusWeight i := by
-  cases i <;> simp [Finsupp.single_neg]
-
-/-- **The Chevalley root vector of a type-C root is a weight vector** of the diagonal torus for the
-corresponding character. -/
-theorem cotangentLinearEquiv_symm_rootVector_mem_adjointWeightSpace
-    (root : GLSymplecticFin.RootSubgroupIndex m) :
-    (Derivation.cotangentLinearEquiv (B := R)).symm (rootVector (R := R) (B := R) root) ∈
-      Derivation.adjointWeightSpace (diagonalTorusCoordinateMap (R := R) (m := m)).hom
-        (Multiplicative.ofAdd ((diagonalRootDatum.{u} m).root root)) := by
-  rw [mem_adjointWeightSpace_iff]
-  intro i j hij
-  rw [LinearEquiv.apply_symm_apply, tangentMatrix_rootVector]
-  apply root.tangentMatrix_apply_eq_zero_of_int_eq_zero
-  apply (tangentMatrix_apply_eq_zero_iff_root_ne.{u} root i j).mpr
-  rw [pairedCoordinateWeight_eq_diagonalTorusWeight i,
-    pairedCoordinateWeight_eq_diagonalTorusWeight j]
-  exact fun h ↦ hij (congrArg Multiplicative.ofAdd h.symm)
 
 /-- A type-C root is a nontrivial adjoint weight of the diagonal torus. -/
 theorem ofAdd_root_mem_nontrivialAdjointWeights [Nontrivial R]
