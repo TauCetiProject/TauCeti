@@ -38,7 +38,7 @@ the isometry (`TauCeti.FramedHermitianSpace.lagrangian_graphSplitting_injective`
 * `TauCeti.WeilData.zeroTerm_doubledDatum_dataHeisenbergRep`: the zero term along `L` at the
   doubled datum of `f′` and `f` does not change when `f` is moved by `ϱ(Z ξᴴ J x_V)`, for columns
   `(ξ_j, 0)` of `ξ` in `L`.
-* `TauCeti.WeilData.eq_zero_of_sum_elim_zero_mem_of_zeroTerm_ne_zero`: for a clean `f` and a
+* `TauCeti.WeilData.eq_zero_of_zeroTerm_ne_zero_of_sum_elim_zero_mem`: for a clean `f` and a
   nonzero zero term at the doubled datum of `f′` and `ω_{a,b}(g, 1) f`, every vector `(x, 0)` of
   `L` is zero.
 * `TauCeti.WeilData.exists_lagrangian_graphSplitting_eq_of_zeroTerm_ne_zero`: under the same
@@ -114,12 +114,13 @@ private theorem exists_conjTranspose_eq_replicateCol (x : n → E) (y g : GL n �
       V.gram.map (algebraMap E 𝔸ᶠ[E])) :=
     ((Units.isUnit g).star.mul (Units.isUnit y).star).mul
       (V.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix)
+  have hcol : (replicateCol Unit x).map (algebraMap E 𝔸ᶠ[E]) =
+      replicateCol Unit (algebraMap E 𝔸ᶠ[E] ∘ x) := by
+    ext; simp
   refine ⟨h.unit, ?_⟩
-  rw [IsUnit.unit_spec, replicateCol_mulVec, conjTranspose_mul, conjTranspose_mul,
-    ← conjTranspose_map _ (fun r ↦ algebraMap_star_comm r), conjTranspose_mul,
-    conjTranspose_conjTranspose, V.isHermitian_gram.eq, Matrix.map_mul, Matrix.mul_assoc,
-    Matrix.mul_assoc]
-  rfl
+  simp only [IsUnit.unit_spec, replicateCol_mulVec, conjTranspose_mul, Matrix.map_mul,
+    ← conjTranspose_map _ (fun r ↦ algebraMap_star_comm r), conjTranspose_conjTranspose,
+    V.isHermitian_gram.eq, hcol, Matrix.mul_assoc]
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   (a b : normOneAutomorphicCharacters E)
@@ -128,7 +129,7 @@ variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveR
 invariant under the rational vectors of `Hom(V ⊕ V⁻, T)`, `f` a clean datum and `L` a Lagrangian
 of `V ⊕ V⁻` along which the zero term of `Θ` at the doubled datum of `f′` and `ω_{a,b}(g, 1) f`
 is nonzero. Then every vector `(x, 0)` of `L` supported on `V` is zero. -/
-theorem eq_zero_of_sum_elim_zero_mem_of_zeroTerm_ne_zero
+theorem eq_zero_of_zeroTerm_ne_zero_of_sum_elim_zero_mem
     (hL : (V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).gram.IsLagrangian L)
     (hΘ : IsLatticeInvariant
       ((V.sum (V.neg (coe_star_mul_self_eq_neg_one hu))).hom T).rationalVectors Θ)
@@ -168,8 +169,7 @@ theorem eq_zero_of_sum_elim_zero_mem_of_zeroTerm_ne_zero
       (W.pairWeilRep s s' a b h₄ h₇ (g, 1) φ)
     simp only [ℓ, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, hvec,
       pairWeilRep_dataHeisenbergRep_adelicUncurry, M₁, M₂]
-    convert h using 6
-    simp [g₁, g₂, N, Matrix.mul_assoc]
+    simpa [g₁, g₂, N, Matrix.mul_assoc] using h
   · obtain ⟨L', hL'⟩ := h_supp y hy
     have h := RingHom.conjTranspose_mul_mul_ne_zero (K := E)
       (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) (1 : GL n' 𝔸ᶠ[E]) G hx₀
@@ -193,7 +193,7 @@ theorem exists_lagrangian_graphSplitting_eq_of_zeroTerm_ne_zero
     ∃ δ : unitaryGroupOf V.gram,
       (V.graphSplitting (coe_star_mul_self_eq_neg_one hu) δ).lagrangian = L :=
   (V.exists_lagrangian_graphSplitting_eq_iff _ hL).2 fun _ hx ↦
-    W.eq_zero_of_sum_elim_zero_mem_of_zeroTerm_ne_zero hu T h₄ h₇ a b hL hΘ hf h_ne hx
+    W.eq_zero_of_zeroTerm_ne_zero_of_sum_elim_zero_mem hu T h₄ h₇ a b hL hΘ hf h_ne hx
 
 end WeilData
 

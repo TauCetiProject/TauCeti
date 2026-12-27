@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplit
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom.Action
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Stages
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Rational.Basic
 
 /-!
@@ -235,15 +237,6 @@ theorem zeroTerm_eq_mixedValue_zero (hθ : IsLatticeInvariant (V.hom T).rational
   exact CompleteSplitting.mixedValue_zero_eq_of_lagrangian_eq T W _ _ hθ P
     (by rw [lagrangian_chosenSplitting, hP]) μ'
 
-/-- With `K C = ξ`, the map `Z Cᴴ (Kᴴ J) x` is `Z ξᴴ J x`. -/
-private theorem mul_conjTranspose_map_mul {E R : Type*} [Field E] [StarRing E]
-    [CommRing R] (φ : E →+* R) {n n' p q : Type*} [Fintype n] [Fintype p] [Fintype q]
-    {J : Matrix n n E} {ξ : Matrix n q E} {K : Matrix n p E} {C : Matrix p q E}
-    (hKC : K * C = ξ) (Z : Matrix n' q R) (x : Matrix n n R) :
-    Z * Cᴴ.map φ * ((Kᴴ * J).map φ * x) = Z * ((ξᴴ * J).map φ * x) := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (Cᴴ.map φ), ← Matrix.map_mul, ← Matrix.mul_assoc Cᴴ,
-    ← conjTranspose_mul, hKC]
-
 variable {θ} in
 /-- **The zero term along `L` is invariant along `L`.** Let `θ` be invariant under the rational
 vectors of `Hom(V, T)` and let the columns of a rational `n × q` matrix `ξ` lie in the Lagrangian
@@ -260,26 +253,19 @@ theorem zeroTerm_dataHeisenbergRep (hθ : IsLatticeInvariant (V.hom T).rationalV
   set P := hL.chosenSplitting V.isHermitian_gram V.isUnit_gram
   have hP : P.lagrangian = L := hL.lagrangian_chosenSplitting _ _
   -- The columns of `ξ` are combinations `K C` of the columns of the frame `K` of `P`.
-  have hv (j : q) : ∃ v, P.k *ᵥ v = fun i ↦ ξ i j := by
-    simpa [← hP, CompleteSplitting.lagrangian_def] using hξ j
-  choose v hv using hv
-  have hKC : P.k * of (fun r j ↦ v j r) = ξ := by
-    ext i j; simp only [Matrix.mul_apply, of_apply]; exact congrFun (hv j) i
-  obtain ⟨μ, hμ₁, hμ₂⟩ : ∃ μ : Measure (((n' × Fin (Module.finrank E L) → InfiniteAdeleRing E) ×
-      (n' × Fin (Module.finrank E L) → 𝔸ᶠ[E])) ⧸
-        (standard E (n' × Fin (Module.finrank E L))).rationalVectors.range),
-      IsProbabilityMeasure μ ∧ μ.IsAddRightInvariant :=
-    ⟨Measure.addHaarMeasure ⊤, ⟨Measure.addHaarMeasure_self⟩, inferInstance⟩
+  obtain ⟨C, hKC⟩ := exists_mul_eq_of_range_le (L := P.k) (L' := ξ) fun j ↦ by
+    rw [← CompleteSplitting.lagrangian_def, hP]; exact hξ j
+  have : IsProbabilityMeasure (Measure.addHaarMeasure ⊤ : Measure (_ ⧸
+      (standard E (n' × Fin (Module.finrank E L))).rationalVectors.range)) :=
+    ⟨Measure.addHaarMeasure_self⟩
   -- The map `Z ξᴴ J x` is the vector `x⁻¹ k b` of the induced splitting at `Z Cᴴ`.
-  have hvec := ((P.copy rfl gram_standard).homSource_kVec T
-    (Z.1 * (of fun r j ↦ v j r)ᴴ.map (algebraMap E _),
-      Z.2 * (of fun r j ↦ v j r)ᴴ.map (algebraMap E _)))
+  have hvec := (P.copy rfl gram_standard).homSource_kVec T
+    (Z.1 * Cᴴ.map (algebraMap E _), Z.2 * Cᴴ.map (algebraMap E _))
   simp only [IsotropicSplitting.lCoord_def, IsotropicSplitting.copy_k,
     mul_conjTranspose_map_mul _ hKC] at hvec
-  rw [hL.zeroTerm_eq_mixedValue_zero T W hθ P hP μ,
-    CompleteSplitting.mixedValue_zero_apply T W _ μ hθ,
-    CompleteSplitting.mixedValue_zero_apply T W _ μ hθ, ← IsotropicSplitting.kMean_apply _ W μ hθ,
-    ← IsotropicSplitting.kMean_apply _ W μ hθ, ← hvec,
+  rw [hL.zeroTerm_def, CompleteSplitting.mixedValue_zero_apply T W _ _ hθ,
+    CompleteSplitting.mixedValue_zero_apply T W _ _ hθ, ← IsotropicSplitting.kMean_apply _ W _ hθ,
+    ← IsotropicSplitting.kMean_apply _ W _ hθ, ← hvec,
     IsotropicSplitting.kMean_dataHeisenbergRep_kVec]
 
 end Matrix.IsLagrangian
