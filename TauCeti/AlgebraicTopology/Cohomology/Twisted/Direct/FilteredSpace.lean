@@ -178,14 +178,9 @@ lemma antitone_cochainFiltration (hX : Monotone X) : Antitone (cochainFiltration
 /-- The stage of the filtration at an empty subset is everything. -/
 @[simp]
 lemma cochainFiltration_eq_top {a : ℤ} (ha : X a = ∅) : cochainFiltration L X a = ⊤ := by
-  have : IsEmpty (X a) := by rw [ha]; exact Set.isEmpty_coe_sort.2 rfl
-  -- There are no simplices in `X a`, so every cochain of `Y` vanishes on them.
-  have hz : cochainComplexPullback (TopPair.ofSubset (X a)).map L = 0 := by
-    ext n c : 3
-    exact cochainComplex_ext _ fun σ ↦ isEmptyElim (α := X a) (initialVertex σ).as
-  have : IsIso ((TopPair.ofSubset (X a)).directCochainComplexι L) :=
-    KernelFork.IsLimit.isIso_ι _
-      ((TopPair.ofSubset (X a)).isLimitKernelForkDirectCochainComplexι L) hz
+  have : IsEmpty (TopPair.ofSubset (X a)).snd := by
+    rw [ha]
+    exact Set.isEmpty_coe_sort.2 rfl
   have : IsIso (cochainFiltrationι L X a) := by
     rw [cochainFiltrationι_def]
     infer_instance
@@ -206,7 +201,7 @@ def cochainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (cochainFiltration_anti L hab)) ≅
       ((TopPair.ofInclusion hab).directCochainComplex
         ((TopPair.ofSubset (X b)).subspaceSystem L)).extend ComplexShape.embeddingUpNat :=
-  Subobject.cokernelOfLEMkIso (cochainFiltrationι L X b) (cochainFiltrationι L X a) _
+  Subobject.cokernelOfLEIsoOfIsColimit (cochainFiltrationι L X b) (cochainFiltrationι L X a) _
     (extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab)
     (((TopTriple.ofSubset hab).shortExact_directCochainComplexShortComplex L).extend
       ComplexShape.embeddingUpNat).gIsCokernel
@@ -219,7 +214,7 @@ lemma π_cochainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
       (cochainFiltrationIso L X a).hom ≫
         extendMap (TopPair.directCochainComplexMap
           (TopTriple.innerToTotal.app (TopTriple.ofSubset hab)) L) ComplexShape.embeddingUpNat :=
-  Subobject.π_cokernelOfLEMkIso_hom (cochainFiltrationι L X b) (cochainFiltrationι L X a) _
+  Subobject.π_cokernelOfLEIsoOfIsColimit_hom (cochainFiltrationι L X b) (cochainFiltrationι L X a) _
     (extendMap_directCochainComplexTotalToOuter_comp_cochainFiltrationι L hab)
     (((TopTriple.ofSubset hab).shortExact_directCochainComplexShortComplex L).extend
       ComplexShape.embeddingUpNat).gIsCokernel

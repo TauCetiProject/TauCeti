@@ -179,9 +179,7 @@ lemma homologyMap_directSubspaceCochainComplexMap (n : ℕ) :
     HomologicalComplex.homologyMap (directSubspaceCochainComplexMap f L) n =
       cohomologyPullback (Hom.snd f) (Q.subspaceSystem L) n ≫
         cohomologyCoefficientMap (subspaceSystemPullbackIso f L).inv n := by
-  rw [directSubspaceCochainComplexMap_def, cochainComplexPullbackMap_def,
-    HomologicalComplex.homologyMap_comp,
-    cohomologyPullback_eq, cohomologyCoefficientMap_eq]
+  rw [directSubspaceCochainComplexMap_def, homologyMap_cochainComplexPullbackMap]
 
 /-- The connecting morphism of the long exact sequence of a pair is natural in maps of pairs. -/
 @[reassoc]
@@ -361,6 +359,14 @@ lemma directCochainComplexPullbackMap_def (η : (pullback (Hom.fst f).hom).obj L
     directCochainComplexPullbackMap f η =
       directCochainComplexMap f L ≫ P.directCochainComplexCoefficientMap η :=
   (rfl)
+
+/-- On relative cohomology, pullback along a map of pairs precedes change of coefficients. -/
+@[reassoc]
+lemma homologyMap_directCochainComplexPullbackMap
+    (η : (pullback (Hom.fst f).hom).obj L ⟶ K) (n : ℕ) :
+    HomologicalComplex.homologyMap (directCochainComplexPullbackMap f η) n =
+      directCohomologyMap f L n ≫ P.directCohomologyCoefficientMap η n := by
+  rw [directCochainComplexPullbackMap_def, HomologicalComplex.homologyMap_comp]
 
 /-- Changing coefficients after pullback composes the maps of local systems. -/
 @[reassoc]

@@ -583,13 +583,10 @@ theorem sublevelPairInclusion_comp_sublevelPairMap (g : C(X, X')) (hg : ∀ x, f
     {a₁ b₁ a₂ b₂ : β} (h₁ : a₁ ≤ b₁) (h₂ : a₂ ≤ b₂) (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
     sublevelPairInclusion f h₁ h₂ ha hb ≫ sublevelPairMap g hg h₂ =
       sublevelPairMap g hg h₁ ≫ sublevelPairInclusion f' h₁ h₂ ha hb := by
-  refine TopPair.hom_ext_of_fst _ ?_
-  ext x
-  apply Subtype.ext
-  simp only [mem_ofPred_eq, TopPair.Hom.fst_comp, sublevelPairInclusion_fst, TopCat.hom_comp,
-    ConcreteCategory.hom_ofHom, ContinuousMap.comp_apply, coe_sublevelPairMap_fst_apply]
-  -- The two inclusions preserve the underlying points.
-  exact (coe_sublevelPairMap_fst_apply g hg h₁ x).symm
+  unfold sublevelPairMap
+  -- Unfold sublevel pairs to match the nested-subset pairs in the restriction formula.
+  erw [TopPair.ofInclusionRestrictMap_def, TopPair.ofInclusionRestrictMap_def]
+  exact TopPair.ofInclusionMap_comp_ofInclusionMap_eq _ _ _ _ _ _ _ _ fun _ ↦ rfl
 
 end SublevelPairMap
 

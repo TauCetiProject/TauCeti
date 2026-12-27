@@ -261,7 +261,7 @@ def singularCochainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (singularCochainFiltration_anti R k M hab)) ≅
       ((TopPair.ofInclusion hab).singularCochainComplex R k M).extend
         ComplexShape.embeddingUpNat :=
-  Subobject.cokernelOfLEMkIso (singularCochainFiltrationι R k M X b)
+  Subobject.cokernelOfLEIsoOfIsColimit (singularCochainFiltrationι R k M X b)
     (singularCochainFiltrationι R k M X a) _
     (extendMap_comp_singularCochainFiltrationι R k M hab)
     (((TopTriple.ofSubset hab).shortExact_singularCochainComplexShortComplex R k M).extend
@@ -275,7 +275,7 @@ lemma π_singularCochainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b
       (singularCochainFiltrationIso R k M X a).hom ≫
         extendMap (TopPair.singularCochainComplexMap
           (TopTriple.innerToTotal.app (TopTriple.ofSubset hab))) ComplexShape.embeddingUpNat :=
-  Subobject.π_cokernelOfLEMkIso_hom (singularCochainFiltrationι R k M X b)
+  Subobject.π_cokernelOfLEIsoOfIsColimit_hom (singularCochainFiltrationι R k M X b)
     (singularCochainFiltrationι R k M X a) _
     (extendMap_comp_singularCochainFiltrationι R k M hab)
     (((TopTriple.ofSubset hab).shortExact_singularCochainComplexShortComplex R k M).extend

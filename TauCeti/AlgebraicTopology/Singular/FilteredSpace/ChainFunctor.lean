@@ -201,7 +201,7 @@ from `F (X b)` (`TauCeti.π_chainFiltrationCokernelIso_hom`). -/
 def chainFiltrationCokernelIso {a b : ℤ} (hab : X a ⊆ X b) :
     cokernel (Subobject.ofLE _ _ (chainFiltration_mono F hab)) ≅
       (cokernel (F.map (TopPair.ofInclusion hab).map)).extend ComplexShape.embeddingDownNat :=
-  Subobject.cokernelOfLEMkIso (chainFiltrationι F X a) (chainFiltrationι F X b) _
+  Subobject.cokernelOfLEIsoOfIsColimit (chainFiltrationι F X a) (chainFiltrationι F X b) _
     (extendMap_comp_chainFiltrationι F hab)
     ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
       ComplexShape.embeddingDownNat).gIsCokernel
@@ -214,7 +214,7 @@ lemma π_chainFiltrationCokernelIso_hom {a b : ℤ} (hab : X a ⊆ X b) :
       (chainFiltrationIso F X b).hom ≫
         extendMap (cokernel.π (F.map (TopPair.ofInclusion hab).map))
           ComplexShape.embeddingDownNat :=
-  Subobject.π_cokernelOfLEMkIso_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
+  Subobject.π_cokernelOfLEIsoOfIsColimit_hom (chainFiltrationι F X a) (chainFiltrationι F X b) _
     (extendMap_comp_chainFiltrationι F hab)
     ((cokernelSequence_shortExact (F.map (TopPair.ofInclusion hab).map)).extend
       ComplexShape.embeddingDownNat).gIsCokernel

@@ -438,9 +438,8 @@ theorem associatedCohomologyMap_eq_homologyMap {D : Rep.{u} k H} {A : Rep.{u} k 
     (ξ : Rep.res φ D ⟶ A) (n : ℕ) :
     hG.associatedCohomologyMap k hH f hf b hb ξ n =
       HomologicalComplex.homologyMap (hG.associatedCochainComplexMap k hH f hf b hb ξ) n := by
-  rw [associatedCohomologyMap_def, cohomologyPullback_eq, cohomologyCoefficientMap_eq,
-    ← HomologicalComplex.homologyMap_comp,
-    associatedCochainComplexMap_def, cochainComplexPullbackMap_def]
+  rw [associatedCohomologyMap_def, associatedCochainComplexMap_def,
+    homologyMap_cochainComplexPullbackMap]
 
 /-- `associatedCohomologyMap` is natural with respect to compatible morphisms of coefficient
 representations: if `ξ₁ ≫ α = (Rep.resFunctor φ).map β ≫ ξ₂`, then the induced cohomology maps form

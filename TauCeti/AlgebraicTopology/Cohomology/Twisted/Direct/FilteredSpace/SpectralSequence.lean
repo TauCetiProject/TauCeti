@@ -286,7 +286,8 @@ lemma decreasingFiltrationGradedMap_comp_cochainFiltrationGradedIso_hom (p a b :
 /-- **The morphism of spectral sequences on the first page.** Under the identifications of the first
 pages with relative cohomology, the morphism of spectral sequences over `g` and `η` is, at `(p, q)`,
 the map `Hⁿ(X' p, X' (p - 1); L) ⟶ Hⁿ(X p, X (p - 1); K)` induced by `g` and the restriction of `η`
-to `X p`, where `p + q = n`. -/
+to `X p`, where `p + q = n`. See `TopPair.homologyMap_directCochainComplexPullbackMap`
+for the factorization into pullback and change of coefficients. -/
 @[reassoc]
 theorem cochainFiltrationSpectralSequenceFirstPageXIso_hom_naturality (p q a b : ℤ)
     (ha : a = p - 1) (hb : b = p) (n : ℕ) (hn : p + q = n) :

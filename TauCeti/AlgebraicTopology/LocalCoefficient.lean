@@ -900,7 +900,7 @@ lemma pullbackSquareMap_id (w : r ≫ i' = i ≫ g) (L : LocalCoefficientSystem.
 
 /-- The restriction of `η` along a square is its pullback along `i`, after the identification of the
 two iterated pullbacks of `L` given by the square. -/
-lemma pullbackSquareMap_def (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
+lemma pullbackSquareMap_eq_eqToHom_comp (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj L ⟶ K) :
     pullbackSquareMap w η =
       eqToHom ((pullback_obj_comp r.hom i'.hom L).symm.trans
           (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w)) ≫
@@ -922,7 +922,8 @@ lemma pullbackSquareMap_app (w : r ≫ i' = i ≫ g) (η : (pullback g.hom).obj 
         ((pullback_obj_comp r.hom i'.hom L).symm.trans
           (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))) ≫
         η.app ((FundamentalGroupoid.map i.hom).obj a) := by
-  simp only [pullbackSquareMap_def, NatTrans.comp_app, eqToHom_app, pullbackCompIso_hom_app_app,
+  simp only [pullbackSquareMap_eq_eqToHom_comp, NatTrans.comp_app, eqToHom_app,
+    pullbackCompIso_hom_app_app,
     pullback_map_app]
   -- The two iterated pullbacks have definitionally equal fibres at a.
   exact congrArg (_ ≫ ·) (Category.id_comp _)
@@ -975,6 +976,8 @@ lemma comp_pullbackSquareMap (w : r ≫ i' = i ≫ g) (θ : N ⟶ L)
   have h := θ.naturality (eqToHom
     (congrArg (fun h : A ⟶ Y' ↦ (FundamentalGroupoid.map h.hom).obj a) w))
   rw [eqToHom_map, eqToHom_map] at h
+  -- The iterated pullback fibres at a are definitionally the fibres of N and L
+  -- at the image of a under the composite.
   exact congrArg (· ≫ η.app ((FundamentalGroupoid.map i.hom).obj a)) h.symm
 
 /-- The restriction of an isomorphism `g*L ⟶ K` along a square is an isomorphism. -/

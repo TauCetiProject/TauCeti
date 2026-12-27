@@ -127,7 +127,7 @@ lemma cochainFiltrationSpectralSequenceConstantIso_hom (hX : Monotone X) :
         fun p ↦ factors_singularCochainFiltration_cochainComplexConstantIso_hom M X (p - 1) := by
   rw [cochainFiltrationSpectralSequenceConstantIso,
     CochainComplex.decreasingFiltrationSpectralSequenceIso_hom]
-  rfl
+  simp only [Functor.mapIso_hom, ComplexShape.Embedding.extendFunctor_map]
 
 /-- **The comparison with constant coefficients is natural in the filtered space.** The morphism of
 spectral sequences over `g : Y ⟶ Y'` for the constant systems with fibre `M`, where the pullback of

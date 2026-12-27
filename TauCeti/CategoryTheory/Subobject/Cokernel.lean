@@ -16,16 +16,16 @@ the quotient `B / A`. This file records that this quotient only depends on `A` a
 equality (`CategoryTheory.Subobject.cokernelOfLEIsoOfEq`), which is used to rewrite the indices of
 the graded pieces of a filtration. If `A` and `B` are given by monomorphisms `i : A₀ ⟶ X` and
 `j : B₀ ⟶ X`, it is the cokernel of the map `A₀ ⟶ B₀` over `X`
-(`CategoryTheory.Subobject.cokernelOfLEMkIso`).
+(`CategoryTheory.Subobject.cokernelOfLEIsoOfIsColimit`).
 
 ## Main definitions
 
 * `CategoryTheory.Subobject.cokernelOfLEIsoOfEq`: the canonical isomorphism between the cokernels
   of the inclusions of equal pairs of subobjects. It is induced by the inclusion `B ≤ B'`
   (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfEq_hom`).
-* `CategoryTheory.Subobject.cokernelOfLEMkIso`: the cokernel of an inclusion of subobjects given by
-  monomorphisms, computed by any cokernel of the map between their sources. It is induced by the
-  cokernel projection (`CategoryTheory.Subobject.π_cokernelOfLEMkIso_hom`).
+* `CategoryTheory.Subobject.cokernelOfLEIsoOfIsColimit`: the cokernel of an inclusion of subobjects
+  given by monomorphisms, computed from a cokernel of the map between their sources via the
+  cokernel projection (`CategoryTheory.Subobject.π_cokernelOfLEIsoOfIsColimit_hom`).
 -/
 
 public section
@@ -53,7 +53,7 @@ lemma π_cokernelOfLEIsoOfEq_hom {A B A' B' : Subobject X} (hA : A = A') (hB : B
   subst hA hB
   simp [cokernelOfLEIsoOfEq, ofLE_refl]
 
-private noncomputable def ofLEMkArrowIso {A B : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
+private noncomputable def ofLEArrowIso {A B : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
     (f : A ⟶ B) (hf : f ≫ j = i) :
     Arrow.mk (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Arrow.mk f :=
     (Arrow.isoMk (underlyingIso i) (underlyingIso j)
@@ -63,27 +63,27 @@ private noncomputable def ofLEMkArrowIso {A B : C} (i : A ⟶ X) (j : B ⟶ X) [
 /-- For monomorphisms `i : A ⟶ X` and `j : B ⟶ X` and a map `f : A ⟶ B` over `X`, the cokernel of
 the inclusion of the subobject `i` into the subobject `j` is `Q`, for any cokernel `g : B ⟶ Q`
 of `f`. -/
-noncomputable def cokernelOfLEMkIso {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
+noncomputable def cokernelOfLEIsoOfIsColimit {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
     (f : A ⟶ B) (hf : f ≫ j = i) {g : B ⟶ Q} {w : f ≫ g = 0}
     (hg : IsColimit (CokernelCofork.ofπ g w))
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
     cokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf)) ≅ Q :=
   CokernelCofork.mapIsoOfIsColimit (cokernelIsCokernel _) hg
-    (ofLEMkArrowIso i j f hf)
+    (ofLEArrowIso i j f hf)
 
-/-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEMkIso` is induced by the cokernel
+/-- The isomorphism `CategoryTheory.Subobject.cokernelOfLEIsoOfIsColimit` is induced by the cokernel
 projection `g : B ⟶ Q`. -/
 @[reassoc (attr := simp)]
-lemma π_cokernelOfLEMkIso_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
+lemma π_cokernelOfLEIsoOfIsColimit_hom {A B Q : C} (i : A ⟶ X) (j : B ⟶ X) [Mono i] [Mono j]
     (f : A ⟶ B) (hf : f ≫ j = i) {g : B ⟶ Q} {w : f ≫ g = 0}
     (hg : IsColimit (CokernelCofork.ofπ g w))
     [HasCokernel (ofLE (Subobject.mk i) (Subobject.mk j) (mk_le_mk_of_comm f hf))] :
-    cokernel.π _ ≫ (cokernelOfLEMkIso i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
+    cokernel.π _ ≫ (cokernelOfLEIsoOfIsColimit i j f hf hg).hom = (underlyingIso j).hom ≫ g :=
   by
-    rw [cokernelOfLEMkIso, CokernelCofork.mapIsoOfIsColimit_hom]
-    -- The right component of (ofLEMkArrowIso i j f hf).hom reduces to (underlyingIso j).hom.
+    rw [cokernelOfLEIsoOfIsColimit, CokernelCofork.mapIsoOfIsColimit_hom]
+    -- The right component of (ofLEArrowIso i j f hf).hom reduces to (underlyingIso j).hom.
     -- The two ofπ projections reduce to cokernel.π _ and g.
     exact CokernelCofork.π_mapOfIsColimit (CokernelCofork.ofπ g w) (cokernelIsCokernel _)
-      (ofLEMkArrowIso i j f hf).hom
+      (ofLEArrowIso i j f hf).hom
 
 end CategoryTheory.Subobject

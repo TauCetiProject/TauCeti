@@ -261,6 +261,14 @@ lemma cochainComplexPullbackMap_def (η : (pullback g.hom).obj L ⟶ K) :
     cochainComplexPullbackMap g η = cochainComplexPullback g L ≫ cochainComplexCoefficientMap η :=
   (rfl)
 
+/-- On cohomology, pullback along `g` is followed by change of coefficients along `η`. -/
+@[reassoc]
+lemma homologyMap_cochainComplexPullbackMap (η : (pullback g.hom).obj L ⟶ K) (n : ℕ) :
+    HomologicalComplex.homologyMap (cochainComplexPullbackMap g η) n =
+      cohomologyPullback g L n ≫ cohomologyCoefficientMap η n := by
+  rw [cochainComplexPullbackMap_def, HomologicalComplex.homologyMap_comp,
+    cohomologyPullback_eq, cohomologyCoefficientMap_eq]
+
 /-- For the identity of `g*L`, the map of cochains is pullback along `g`. -/
 @[simp]
 lemma cochainComplexPullbackMap_id_right :
@@ -298,6 +306,17 @@ def subsetCochainComplexPullback (h : A ⊆ B) :
       ((pullbackCompIso (TopCat.ofHom (ContinuousMap.inclusion h)).hom
         (TopCat.ofHom (ContinuousMap.subtypeVal B)).hom).inv.app L)
 
+/-- Restriction is pullback along the inclusion followed by identification of the two
+restrictions of the coefficient system. -/
+lemma subsetCochainComplexPullback_def (h : A ⊆ B) :
+    subsetCochainComplexPullback L h =
+      cochainComplexPullback (TopCat.ofHom (ContinuousMap.inclusion h))
+        ((pullback (X := TopCat.of ↥B) (ContinuousMap.subtypeVal B)).obj L) ≫
+      cochainComplexCoefficientMap
+        ((pullbackCompIso (TopCat.ofHom (ContinuousMap.inclusion h)).hom
+          (TopCat.ofHom (ContinuousMap.subtypeVal B)).hom).inv.app L) :=
+  cochainComplexPullbackMap_def _ _
+
 /-- Restricting a cochain from `B` to `A ⊆ B` evaluates it on the image simplex. -/
 @[simp↓]
 lemma subsetCochainComplexPullback_eval (h : A ⊆ B) (n : ℕ)
@@ -306,8 +325,11 @@ lemma subsetCochainComplexPullback_eval (h : A ⊆ B) (n : ℕ)
     cochainComplexEval _ n σ ((subsetCochainComplexPullback L h).f n c) =
       cochainComplexEval _ n
         ((TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.inclusion h))).app _ σ) c := by
-  erw [subsetCochainComplexPullback, cochainComplexPullbackMap_eval, pullbackCompIso_inv_app_app]
-  rfl
+  rw [subsetCochainComplexPullback]
+  refine (cochainComplexPullbackMap_eval _ _ n c σ).trans ?_
+  rw [pullbackCompIso_inv_app_app]
+  -- The fibre at the initial vertex in A agrees definitionally with the fibre at its image in B.
+  exact ModuleCat.id_apply _ _
 
 /-- Restricting cochains from `X` to `B` and then to `A ⊆ B` is restricting them to `A`. -/
 @[reassoc (attr := simp)]
@@ -326,6 +348,7 @@ to the simplices of `B` that do not lie in `A`. -/
 instance epi_subsetCochainComplexPullback (h : A ⊆ B) : Epi (subsetCochainComplexPullback L h) := by
   have : Mono (TopCat.ofHom (ContinuousMap.inclusion h)) :=
     (TopCat.mono_iff_injective _).2 (Set.inclusion_injective h)
+  rw [subsetCochainComplexPullback_def]
   exact epi_comp' (epi_cochainComplexPullback (TopCat.ofHom (ContinuousMap.inclusion h)) _)
     (@IsIso.epi_of_iso _ _ _ _ _ ((cochainComplexFunctor R (TopCat.of ↥A)).mapIso
       ((pullbackCompIso (TopCat.ofHom (ContinuousMap.inclusion h)).hom
@@ -374,10 +397,12 @@ theorem cochainComplexPullback_f_eq_zero_iff_of_subset (h : A ⊆ B) {n : ℕ}
   · intro hc
     -- Restricting to `A` is restricting to `B` and then along the inclusion of `A`, which lands in
     -- the trace of `A`.
-    erw [← cochainComplexPullback_comp_subsetCochainComplexPullback L h, HomologicalComplex.comp_f,
-      ConcreteCategory.comp_apply, subsetCochainComplexPullback, cochainComplexPullbackMap_def,
-      HomologicalComplex.comp_f,
-      ConcreteCategory.comp_apply, cochainComplexPullback_f_eq_zero_of_range_subset _
+    rw [← cochainComplexPullback_comp_subsetCochainComplexPullback L h, HomologicalComplex.comp_f,
+      ConcreteCategory.comp_apply, subsetCochainComplexPullback_def,
+      HomologicalComplex.comp_f]
+    -- Restriction to A directly and via B gives definitionally equal target modules.
+    erw [ConcreteCategory.comp_apply]
+    rw [cochainComplexPullback_f_eq_zero_of_range_subset _
         (by rintro _ ⟨x, rfl⟩; exact x.property) hc, map_zero]
 
 end Subset
@@ -502,7 +527,8 @@ lemma cochainComplexPullback_comp_cochainComplexPullbackMap_pullbackSquareMap (w
   have h := cochainComplexPullback_comp_eqToHom w L
     ((pullback_obj_comp r.hom i'.hom L).symm.trans
       (congrArg (fun h : A ⟶ Y' ↦ (pullback h.hom).obj L) w))
-  rw [cochainComplexPullbackMap_def, cochainComplexPullbackMap_def, pullbackSquareMap_def,
+  rw [cochainComplexPullbackMap_def, cochainComplexPullbackMap_def,
+    pullbackSquareMap_eq_eqToHom_comp,
     cochainComplexCoefficientMap_comp, reassoc_of% h, cochainComplexCoefficientMap_comp,
     cochainComplexPullback_comp_assoc, Category.assoc,
     cochainComplexPullback_coefficient_naturality]
