@@ -45,6 +45,7 @@ converge, for `g` with strict derivative `L` at `m`: the delete-one means are wi
 
 * `TauCeti.deleteOneMean_sub_finiteMean`: `Mᵢ - M = (n - 1)⁻¹ (M - xᵢ)` for `n ≥ 2`.
 * `TauCeti.finiteMean_deleteOneMean`: the delete-one means average to `M` for `n ≠ 1`.
+* `TauCeti.jackknifeVariance_linearMap`: the sample variance of `L xᵢ` divided by `n`.
 * `TauCeti.jackknifeVariance_id`: for `g = id` on `ℝ` the jackknife variance is `s²/n`.
 * `TauCeti.tendsto_mul_jackknifeVariance_of_tendsto`: the deterministic consistency statement.
 * `TauCeti.tendsto_mul_jackknifeVariance`: strong consistency of the jackknife variance.
@@ -127,39 +128,9 @@ theorem jackknifeVariance_const (c : ℝ) (x : Fin n → E) :
   · simp [jackknifeVariance_def]
   simp [jackknifeVariance_def, show (n : ℝ) ≠ 0 by exact_mod_cast hn]
 
-/-- For `g = id` on `ℝ` the jackknife variance is `s²/n`, with `s²` the sample variance. -/
-theorem jackknifeVariance_id (x : Fin n → ℝ) :
-    jackknifeVariance id x = sampleVariance x / n := by
-  rcases Nat.lt_or_ge n 2 with h | h
-  · interval_cases n <;> simp [jackknifeVariance_def]
-  have hn : (n : ℝ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
-  have hn' : (n : ℝ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast (by omega : n ≠ 1))
-  have hmean : (n : ℝ)⁻¹ * ∑ j, deleteOneMean x j = finiteMean ℝ x := by
-    rw [← finiteMean_deleteOneMean (by omega) x, finiteMean_eq_inv_smul_sum, Fintype.card_fin,
-      smul_eq_mul]
-  simp only [jackknifeVariance_def, id, hmean, sampleVariance_def, Fintype.card_fin]
-  have hdev (i : Fin n) : (deleteOneMean x i - finiteMean ℝ x) ^ 2 =
-      ((n : ℝ) - 1)⁻¹ ^ 2 * (x i - finiteMean ℝ x) ^ 2 := by
-    rw [deleteOneMean_sub_finiteMean h, smul_eq_mul]
-    ring
-  simp only [hdev, ← mul_sum]
-  field_simp
-
-end Algebra
-
-section Consistency
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- The remainder `g(Mᵢ) - g(M) - L(Mᵢ - M)` of the first-order expansion of `g` about the
-sample mean at the `i`th delete-one mean. -/
-private def jackknifeRemainder {n : ℕ} (g : E → ℝ) (L : E →L[ℝ] ℝ) (y : Fin n → E) (i : Fin n) :
-    ℝ :=
-  g (deleteOneMean y i) - g (finiteMean ℝ y) - L (deleteOneMean y i - finiteMean ℝ y)
-
-/-- For a sample `y` and a continuous linear functional `L`, `(n - 1) ∑ᵢ L(Mᵢ - M)²` is the
+/-- For a sample `y` and a linear functional `L`, `(n - 1) ∑ᵢ L(Mᵢ - M)²` is the
 sample variance of `L yᵢ`; for `n ≤ 1` both sides are `0`. -/
-private theorem mul_sum_sq_eq_sampleVariance {n : ℕ} (L : E →L[ℝ] ℝ) (y : Fin n → E) :
+private theorem mul_sum_sq_eq_sampleVariance (L : E →ₗ[ℝ] ℝ) (y : Fin n → E) :
     ((n : ℝ) - 1) * ∑ i, L (deleteOneMean y i - finiteMean ℝ y) ^ 2 =
       sampleVariance (fun i ↦ L (y i)) := by
   rcases Nat.lt_or_ge n 2 with h | hn
@@ -173,6 +144,35 @@ private theorem mul_sum_sq_eq_sampleVariance {n : ℕ} (L : E →L[ℝ] ℝ) (y 
       (L (y i) - finiteMean ℝ (fun i ↦ L (y i))) ^ 2 := by ring
   simp only [hsq]
   field_simp
+
+/-- For a linear functional `L`, the jackknife variance is the sample variance of the
+values `L (x i)` divided by the sample size. -/
+theorem jackknifeVariance_linearMap (L : E →ₗ[ℝ] ℝ) (x : Fin n → E) :
+    jackknifeVariance L x = sampleVariance (fun i ↦ L (x i)) / n := by
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp [jackknifeVariance_def]
+  have hmean : (n : ℝ)⁻¹ * ∑ j, L (deleteOneMean x j) = L (finiteMean ℝ x) := by
+    rw [← finiteMean_deleteOneMean hn x, finiteMean_eq_inv_smul_sum, Fintype.card_fin,
+      map_smul, map_sum, smul_eq_mul]
+  rw [jackknifeVariance_def, div_mul_eq_mul_div, ← mul_sum_sq_eq_sampleVariance L x]
+  simp only [hmean, map_sub]
+
+/-- For `g = id` on `ℝ` the jackknife variance is `s²/n`, with `s²` the sample variance. -/
+theorem jackknifeVariance_id (x : Fin n → ℝ) :
+    jackknifeVariance id x = sampleVariance x / n :=
+  jackknifeVariance_linearMap LinearMap.id x
+
+end Algebra
+
+section Consistency
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The remainder `g(Mᵢ) - g(M) - L(Mᵢ - M)` of the first-order expansion of `g` about the
+sample mean at the `i`th delete-one mean. -/
+private def jackknifeRemainder {n : ℕ} (g : E → ℝ) (L : E →L[ℝ] ℝ) (y : Fin n → E) (i : Fin n) :
+    ℝ :=
+  g (deleteOneMean y i) - g (finiteMean ℝ y) - L (deleteOneMean y i - finiteMean ℝ y)
 
 /-- For a sample `y` and a continuous linear functional `L`, `n` times the jackknife variance of
 `g (M)` differs from the sample variance `A` of `L yᵢ` by at most `2 √A √B + B`, where
@@ -209,7 +209,9 @@ private theorem abs_natCast_mul_jackknifeVariance_sub_le {n : ℕ} (g : E → �
     simp only [a, b, jackknifeRemainder]
     field_simp
     ring
-  rw [hJ, ← mul_sum_sq_eq_sampleVariance L y]
+  have hA : c * ∑ i, a i ^ 2 = sampleVariance (fun i ↦ L (y i)) :=
+    mul_sum_sq_eq_sampleVariance L.toLinearMap y
+  rw [hJ, ← hA]
   -- Expand the square and bound the cross term by the Cauchy–Schwarz inequality.
   have hcs : |∑ i, a i * b i| ≤ √(∑ i, a i ^ 2) * √(∑ i, b i ^ 2) := by
     refine abs_le.2 ⟨?_, Real.sum_mul_le_sqrt_mul_sqrt univ a b⟩
