@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Norm
-import TauCeti.Analysis.Complex.Basic
+import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.NumberTheory.LocalField.AddChar.WeilIndex.Scaling
 import TauCeti.NumberTheory.LocalField.QuadraticForm.AnisotropicQuaternary
 import TauCeti.NumberTheory.LocalField.QuadraticForm.Sublevel
@@ -162,13 +162,11 @@ private theorem measureReal_setOf_valuation_le_one_pos_and_eq (ψ : AddChar K Ci
     rw [h, h]
     simp [zpow_neg_one, mul_inv_cancel_left₀ hq]
 
-/-- **The Weil index of an anisotropic quaternary form is `-1`.** For a continuous nontrivial `ψ`
-on a nonarchimedean local field with `2 ≠ 0`, dyadic fields included, every anisotropic quadratic
-form `Q` in four variables has `γ_ψ(Q) = -1`. -/
-theorem weilIndex_eq_neg_one_of_anisotropic [DecidableEq ι] (hψ : Continuous ψ) (h1 : ψ ≠ 1)
-    (h2 : (2 : K) ≠ 0) (hι : Fintype.card ι = 4) (hQ : Q.Anisotropic) : ψ.weilIndex Q = -1 := by
-  have : Invertible (2 : K) := invertibleOfNonzero h2
-  have hfin : Module.finrank K (ι → K) = 4 := by rw [Module.finrank_fintype_fun_eq_card, hι]
+/-- Averaging the Gauss integrals over the units shows that a nonnegative real multiple
+of the Weil index is a strictly negative real number. -/
+private theorem exists_mul_weilIndex_eq_neg_of_anisotropic [DecidableEq ι] [Invertible (2 : K)]
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hfin : Module.finrank K (ι → K) = 4) (hQ : Q.Anisotropic) :
+    ∃ r N : ℝ, 0 ≤ r ∧ 0 < N ∧ (r : ℂ) * ψ.weilIndex Q = -(N : ℂ) := by
   have hB : (QuadraticMap.polarBilin Q).Nondegenerate :=
     QuadraticMap.nondegenerate_polar_iff.mpr hQ.nondegenerate
   set μ := Measure.pi fun _ : ι ↦ ψ.selfDualMeasure
@@ -186,7 +184,8 @@ theorem weilIndex_eq_neg_one_of_anisotropic [DecidableEq ι] (hψ : Continuous �
   have hconst : ∀ t ∈ {a : K | valuation K a ≤ uniformizer K ^ (0 : ℤ)} \
       {a : K | valuation K a ≤ uniformizer K ^ (1 : ℤ)},
       ψ.quadraticGaussIntegral (t • Q) (min m₀ n) = ψ.weilIndex Q * (c : ℂ) := fun t ht ↦ by
-    have ht1 := mem_setOf_valuation_le_uniformizer_zpow_zero_sdiff_one_iff.mp ht
+    have ht1 : valuation K t = 1 := by
+      simpa only [zpow_zero] using (mem_setOf_valuation_le_uniformizer_zpow_sdiff_iff 0).mp ht
     have ht0 : t ≠ 0 := (valuation K).ne_zero_iff.mp (ht1 ▸ one_ne_zero)
     obtain ⟨e⟩ :=
       QuadraticForm.equivalent_smul_of_finrank_eq_four_of_anisotropic hfin hQ ht0
@@ -216,6 +215,24 @@ theorem weilIndex_eq_neg_one_of_anisotropic [DecidableEq ι] (hψ : Continuous �
         congr 1
         simp only [N]
         linear_combination μ.real (D ν) * hV
-  exact Complex.eq_neg_one_of_ofReal_mul_eq_neg (by positivity) hN (norm_weilIndex hψ h1 hB) key
+  exact ⟨u * c, N, by positivity, hN, key⟩
+
+/-- **The Weil index of an anisotropic quaternary form is `-1`.** For a continuous nontrivial `ψ`
+on a nonarchimedean local field with `2 ≠ 0`, dyadic fields included, every anisotropic quadratic
+form `Q` in four variables has `γ_ψ(Q) = -1`. -/
+theorem weilIndex_eq_neg_one_of_anisotropic [DecidableEq ι] (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (h2 : (2 : K) ≠ 0) (hι : Fintype.card ι = 4) (hQ : Q.Anisotropic) : ψ.weilIndex Q = -1 := by
+  have : Invertible (2 : K) := invertibleOfNonzero h2
+  have hfin : Module.finrank K (ι → K) = 4 := by rw [Module.finrank_fintype_fun_eq_card, hι]
+  obtain ⟨r, N, hr, hN, key⟩ := exists_mul_weilIndex_eq_neg_of_anisotropic hψ h1 hfin hQ
+  have hray : SameRay ℝ (ψ.weilIndex Q) (-1) := by
+    have hrpos : 0 < r := lt_of_le_of_ne hr fun h ↦ by
+      rw [← h, Complex.ofReal_zero, zero_mul] at key
+      exact hN.ne' (by simpa using key)
+    refine Or.inr (Or.inr ⟨r, N, hrpos, hN, ?_⟩)
+    rw [Complex.real_smul, key, Complex.real_smul, mul_neg_one]
+  apply hray.eq_of_norm_eq
+  rw [norm_weilIndex hψ h1 (QuadraticMap.nondegenerate_polar_iff.mpr hQ.nondegenerate),
+    norm_neg, norm_one]
 
 end AddChar

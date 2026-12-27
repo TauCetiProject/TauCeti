@@ -371,7 +371,8 @@ theorem pow_finrank_mul_det_sq_eq_one_of_isometryEquiv_smul {Q : QuadraticForm K
   have h : (polarBilin Q).compl₁₂ (t • (e.toLinearEquiv : V →ₗ[K] V))
       (e.toLinearEquiv : V →ₗ[K] V) = (1 : K) • polarBilin Q := by
     refine LinearMap.ext₂ fun x y ↦ ?_
-    have he (z : V) : t * Q (e z) = Q z := e.map_app z
+    have he (z : V) : t * Q (e z) = Q z := by
+      simpa only [smul_apply, smul_eq_mul] using e.map_app z
     simp [polar, ← map_add, mul_sub, he]
   have hdet := LinearMap.det_mul_det_eq_of_compl₁₂_eq_smul (polarBilin Q)
     (LinearMap.BilinForm.toDual _ (LinearMap.flip_nondegenerate.mpr hQ)).bijective h

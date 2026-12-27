@@ -244,19 +244,15 @@ theorem weilIndex_weightedSumSquares_eq_normalizedWeilIndex (hψ : Continuous ψ
         ψ.weilIndex (QuadraticMap.proj (R := K) (A := K) (0 : Fin 1) 0) ^ Fintype.card ι *
         ∏ i, ∏ j with i < j, ((hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
   have : Invertible (2 : K) := invertibleOfNonzero h2
-  have h := Finset.map_prod_eq_prod_mul_prod_prod_lt (f := ψ.normalizedWeilIndex)
+  have h := Finset.prod_eq_map_prod_mul_prod_prod_lt (f := ψ.normalizedWeilIndex)
     (σ := fun a b ↦ ((hilbertSymbol a b : ℤ) : ℂ)) (normalizedWeilIndex_one hψ h1 h2)
     (normalizedWeilIndex_mul hψ h1 h2) (fun b ↦ by simp)
-    (fun a a' b ↦ by simp [hilbertSymbol_mul_left h2]) Finset.univ a
-  -- The Hasse product is a sign, so its square is `1`.
-  have hsign : (∏ i, ∏ j with i < j, ((hilbertSymbol (a i) (a j) : ℤ) : ℂ)) ^ 2 = 1 := by
-    simp_rw [← Finset.prod_pow, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
-    simp
-  rw [h, weilIndex_weightedSumSquares hψ h1]
+    (fun a a' b ↦ by simp [hilbertSymbol_mul_left h2])
+    (fun a b ↦ by simp [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]) Finset.univ a
+  rw [weilIndex_weightedSumSquares hψ h1]
   simp_rw [← normalizedWeilIndex_mul_weilIndex hψ h1 h2]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  linear_combination -(∏ i, ψ.normalizedWeilIndex (a i)) *
-    ψ.weilIndex (QuadraticMap.proj (R := K) (A := K) (0 : Fin 1) 0) ^ Fintype.card ι * hsign
+  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, h]
+  exact mul_right_comm _ _ _
 
 /-- **The determinant–Hasse formula**: a nondegenerate quadratic form `Q` of dimension `d` over `K`
 whose discriminant is the square class of `D` has Weil index `γ(D, ψ) γ_ψ(x²)^d s(Q)`, for `s(Q)`

@@ -23,6 +23,7 @@ and `f` is a normalized Weil index.
 ## Main results
 
 * `Finset.map_prod_eq_prod_mul_prod_prod_lt`: the displayed formula.
+* `Finset.prod_eq_map_prod_mul_prod_prod_lt`: the reverse formula when each factor squares to one.
 -/
 
 public section
@@ -47,5 +48,16 @@ theorem map_prod_eq_prod_mul_prod_prod_lt {ι G M : Type*} [LinearOrder ι] [Com
     rw [prod_insert hk, prod_insert hk, prod_prod_filter_lt_insert_of_forall_lt hmax,
       mul_comm (a k), hf_mul, hσ, ih]
     ac_rfl
+
+/-- When every correction factor squares to one, the same product over increasing pairs
+also converts the value of `f` on a product to the product of its values. -/
+theorem prod_eq_map_prod_mul_prod_prod_lt {ι G M : Type*} [LinearOrder ι] [CommMonoid G]
+    [CommMonoid M] {f : G → M} {σ : G → G → M} (hf_one : f 1 = 1)
+    (hf_mul : ∀ a b, f (a * b) = σ a b * f a * f b) (hσ_one : ∀ b, σ 1 b = 1)
+    (hσ_mul : ∀ a a' b, σ (a * a') b = σ a b * σ a' b)
+    (hσ_sq : ∀ a b, σ a b ^ 2 = 1) (s : Finset ι) (a : ι → G) :
+    ∏ i ∈ s, f (a i) = f (∏ i ∈ s, a i) * ∏ i ∈ s, ∏ j ∈ s with i < j, σ (a i) (a j) := by
+  rw [map_prod_eq_prod_mul_prod_prod_lt hf_one hf_mul hσ_one hσ_mul, mul_assoc, ← sq]
+  simp only [← prod_pow, hσ_sq, prod_const_one, mul_one]
 
 end Finset

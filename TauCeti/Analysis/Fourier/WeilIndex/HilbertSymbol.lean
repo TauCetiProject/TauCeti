@@ -145,17 +145,11 @@ theorem prod_normalizedWeilIndex {ι : Type*} [LinearOrder ι] (s : Finset ι)
     ∏ i ∈ s, normalizedWeilIndex c (a i) =
       normalizedWeilIndex c (∏ i ∈ s, a i) *
         ∏ i ∈ s, ∏ j ∈ s with i < j, ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ) := by
-  have h := Finset.map_prod_eq_prod_mul_prod_prod_lt (f := normalizedWeilIndex c)
+  refine Finset.prod_eq_map_prod_mul_prod_prod_lt (f := normalizedWeilIndex c)
     (σ := fun a b ↦ ((TauCeti.hilbertSymbol a b : ℤ) : ℂ)) (by simp)
-    (normalizedWeilIndex_mul_right c) (fun b ↦ by simp) (fun a a' b ↦ by simp) s a
-  -- The Hasse product is a sign, so its square is `1`.
-  have hsign : (∏ i ∈ s, ∏ j ∈ s with i < j,
-      ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) ^ 2 = 1 := by
-    simp_rw [← Finset.prod_pow, ← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
-    simp
-  linear_combination -(∏ i ∈ s, ∏ j ∈ s with i < j,
-    ((TauCeti.hilbertSymbol (a i) (a j) : ℤ) : ℂ)) * h -
-      (∏ i ∈ s, normalizedWeilIndex c (a i)) * hsign
+    (normalizedWeilIndex_mul_right c) (fun b ↦ by simp) (fun a a' b ↦ by simp) ?_ s a
+  intro a b
+  simp [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
 
 /-- Multiplying the normalized index by its denominator recovers the unnormalized index. -/
 theorem normalizedWeilIndex_mul_weilIndex (c a : ℝˣ) :

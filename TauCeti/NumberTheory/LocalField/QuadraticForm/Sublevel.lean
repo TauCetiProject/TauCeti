@@ -93,7 +93,8 @@ theorem measureReal_setOf_valuation_apply_le_sub_one [Invertible (2 : K)] [Measu
   have hq : (Nat.card 𝓀[K] : ℝ) ≠ 0 := by exact_mod_cast Nat.card_pos.ne'
   obtain ⟨π, hπ⟩ := exists_isUniformizer K
   obtain ⟨e⟩ := QuadraticForm.equivalent_smul_of_finrank_eq_four_of_anisotropic hV hQ π.ne_zero
-  have he (x : V) : (π : K) * Q (e x) = Q x := e.map_app x
+  have he (x : V) : (π : K) * Q (e x) = Q x := by
+    simpa only [smul_apply, smul_eq_mul] using e.map_app x
   -- The isometry `Q ≃ ϖ Q` pulls the larger sublevel set back to the smaller one.
   have hpre : e.toLinearEquiv ⁻¹' {x | valuation K (Q x) ≤ uniformizer K ^ (j - 1)} =
       {x | valuation K (Q x) ≤ uniformizer K ^ j} := by
