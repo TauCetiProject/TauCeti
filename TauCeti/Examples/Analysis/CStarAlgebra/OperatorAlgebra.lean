@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.OperatorAlgebra
 public import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra.Boundary
+import TauCeti.Algebra.Star.NonUnitalSubalgebra.SelfAdjoint
 import TauCeti.Analysis.CStarAlgebra.Representation.GNS
 
 /-!
@@ -34,9 +35,9 @@ noncomputable def discOperatorAlgebra : OperatorAlgebra H :=
 
 /-- The operator algebra of the disc algebra is not self-adjoint. -/
 theorem star_discOperatorAlgebra_ne : star (discOperatorAlgebra π hπ) ≠ discOperatorAlgebra π hπ :=
-  fun h ↦ not_isSelfAdjoint_boundaryDiscAlgebra (c := 0) one_pos <| by
-    have h' := OperatorAlgebra.isSelfAdjoint_map_iff.1 (show IsSelfAdjoint _ from h)
-    exact Subalgebra.ext fun f ↦ SetLike.ext_iff.1 h'.star_eq f
+  fun h ↦ not_isSelfAdjoint_boundaryDiscAlgebra (c := 0) one_pos <|
+    Subalgebra.isSelfAdjoint_toNonUnitalSubalgebra_iff.1 <|
+      OperatorAlgebra.isSelfAdjoint_map_iff.1 (isSelfAdjoint_iff.2 h)
 
 /-- There is a Hilbert space with an operator algebra that is not self-adjoint. -/
 theorem exists_operatorAlgebra_star_ne :

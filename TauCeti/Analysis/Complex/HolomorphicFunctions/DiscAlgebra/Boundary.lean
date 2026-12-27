@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.HolomorphicFunctions.DiscAlgebra
 public import Mathlib.Algebra.Star.Subalgebra
 public import Mathlib.Topology.ContinuousMap.Star
 import TauCeti.Analysis.Complex.AbsMax
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The disc algebra on the boundary circle
@@ -53,16 +54,19 @@ theorem boundary_apply (f : discAlgebra c R) (z : sphere c R) :
 its absolute value on the circle. -/
 @[simp]
 theorem norm_boundary (f : discAlgebra c R) : ‖boundary c R f‖ = ‖f‖ := by
+  rw [AddSubgroupClass.coe_norm]
   refine le_antisymm ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun z ↦ ?_)
     ((ContinuousMap.norm_le _ (norm_nonneg _)).2 fun z ↦ ?_)
-  · exact ContinuousMap.norm_coe_le_norm (f : C(closedBall c R, ℂ)) _
+  · rw [boundary_apply]
+    exact ContinuousMap.norm_coe_le_norm (f : C(closedBall c R, ℂ)) _
   have h := DiffContOnCl.norm_le_iSup_norm_sphere_of_mem_closedBall
     ⟨differentiableOn_extend f, (continuousOn_extend f).mono closure_ball_subset_closedBall⟩
     z.property
   rw [extend_apply f z] at h
   refine h.trans_eq ?_
   rw [ContinuousMap.norm_eq_iSup_norm]
-  exact iSup_congr fun w ↦ congrArg _ (extend_apply f ⟨w, sphere_subset_closedBall w.property⟩)
+  refine iSup_congr fun w ↦ ?_
+  rw [boundary_apply, ← extend_apply f ⟨w, sphere_subset_closedBall w.property⟩]
 
 variable (c R) in
 theorem isometry_boundary : Isometry (boundary c R) :=
@@ -98,10 +102,8 @@ theorem star_boundary_coord_notMem (hR : 0 < R) :
     algebraMap ℂ _ ((R : ℂ) ^ 2)
   have hg : g = 0 := (isometry_boundary c R).injective <| by
     ext z
-    have hz : (z - c) * star (z - c : ℂ) = (R : ℂ) ^ 2 := by
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq,
-        mem_sphere_iff_norm.1 z.property]
-      norm_cast
+    have hz : (z - c) * star (z - c : ℂ) = (R : ℂ) ^ 2 :=
+      (Complex.mem_sphere_iff_mul_conj hR.le).1 z.property
     have hfz : boundary c R f z = star (z : ℂ) := by simpa using congr($hf z)
     rw [map_zero, zero_apply, ← sub_eq_zero.2 hz, star_sub, ← hfz]
     simp [g]

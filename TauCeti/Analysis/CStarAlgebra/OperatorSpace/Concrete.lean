@@ -92,9 +92,8 @@ theorem matrixNorm_eq_norm_ofMatrix (x : Matrix m n A) : matrixNorm x = ‖ofMat
 /-- The matrix norms of a C⋆-algebra are submultiplicative, for rectangular matrices. -/
 theorem matrixNorm_mul_le {l : Type*} [Fintype l] (x : Matrix l m A) (y : Matrix m n A) :
     matrixNorm (x * y) ≤ matrixNorm x * matrixNorm y := by
-  have h : ofMatrix (x * y) = ofMatrix x * ofMatrix y := by
-    ext i j
-    simp [Matrix.mul_apply, CStarMatrix.mul_apply]
+  have h : ofMatrix (x * y) = ofMatrix x * ofMatrix y :=
+    ofMatrix.symm.injective (by simp)
   simpa only [matrixNorm_eq_norm_ofMatrix, h] using
     CStarMatrix.norm_mul_le (ofMatrix x) (ofMatrix y)
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.CStarAlgebra.Hom
 public import Mathlib.Analysis.InnerProductSpace.StarOrder
 public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
+import TauCeti.Algebra.Star.NonUnitalSubalgebra.SelfAdjoint
 
 /-!
 # Operator algebras
@@ -35,8 +36,9 @@ representation, with the same matrix norms.
   `TauCeti.OperatorAlgebra.isSelfAdjoint_iff`: `S` is self-adjoint exactly when it contains the
   adjoints of its elements.
 * `TauCeti.OperatorAlgebra.map`: the image of a closed subalgebra `B` of a C⋆-algebra under a
-  faithful representation, with `TauCeti.OperatorAlgebra.isCompleteIsometry_toMap` and
-  `TauCeti.OperatorAlgebra.isSelfAdjoint_map_iff`.
+  faithful representation, with `TauCeti.OperatorAlgebra.isSelfAdjoint_map_iff`. The map from `B` to
+  it preserves products (`TauCeti.OperatorAlgebra.toMap_mul`) and is a complete isometry
+  (`TauCeti.OperatorAlgebra.isCompleteIsometry_toMap`).
 
 ## References
 
@@ -125,6 +127,14 @@ theorem closure_le_iff {B : NonUnitalSubalgebra ℂ (H →L[ℂ] H)} {S : Operat
   rw [← SetLike.coe_subset_coe, coe_closure, S.isClosed.closure_subset_iff]
   exact Iff.rfl
 
+/-- The inclusion of an operator algebra in `B(H)`, as a linear isometry. -/
+def subtypeₗᵢ (S : OperatorAlgebra H) : S →ₗᵢ[ℂ] (H →L[ℂ] H) :=
+  ⟨SMulMemClass.subtype S, fun _ ↦ rfl⟩
+
+@[simp]
+theorem subtypeₗᵢ_apply (S : OperatorAlgebra H) (x : S) : S.subtypeₗᵢ x = x :=
+  (rfl)
+
 variable [CompleteSpace H]
 
 instance instCompleteSpace (S : OperatorAlgebra H) : CompleteSpace S :=
@@ -136,24 +146,18 @@ section OperatorSpace
 
 variable {l m n : Type*} [Fintype l] [Fintype m] [Fintype n]
 
-/-- The inclusion of an operator algebra in `B(H)`, as a linear isometry. -/
-def subtypeₗᵢ (S : OperatorAlgebra H) : S →ₗᵢ[ℂ] (H →L[ℂ] H) :=
-  ⟨SMulMemClass.subtype S, fun _ ↦ rfl⟩
-
-@[simp]
-theorem subtypeₗᵢ_apply (S : OperatorAlgebra H) (x : S) : S.subtypeₗᵢ x = x :=
-  (rfl)
-
 /-- An operator algebra is an operator space for the matrix norms of `B(H)`. -/
 noncomputable instance instOperatorSpace (S : OperatorAlgebra H) : OperatorSpace S :=
   OperatorSpace.induced S.subtypeₗᵢ
 
 /-- The norm of a matrix over an operator algebra is its norm over `B(H)`. -/
+@[simp]
 theorem matrixNorm_coe {S : OperatorAlgebra H} (x : Matrix m n S) :
     OperatorSpace.matrixNorm x = OperatorSpace.matrixNorm (x.map ((↑) : S → H →L[ℂ] H)) :=
   OperatorSpace.matrixNorm_induced S.subtypeₗᵢ x
 
 /-- The inclusion of an operator algebra in `B(H)` is a complete isometry. -/
+@[simp, grind .]
 theorem isCompleteIsometry_subtypeₗᵢ (S : OperatorAlgebra H) :
     S.subtypeₗᵢ.toLinearMap.IsCompleteIsometry :=
   OperatorSpace.isCompleteIsometry_induced S.subtypeₗᵢ
@@ -184,9 +188,10 @@ theorem mem_star_iff {S : OperatorAlgebra H} {x : H →L[ℂ] H} : x ∈ star S 
 the adjoints of its elements. -/
 theorem isSelfAdjoint_iff {S : OperatorAlgebra H} :
     IsSelfAdjoint S ↔ ∀ x ∈ S, star x ∈ S := by
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ ext fun x ↦ ⟨fun hx ↦ ?_, h x⟩⟩
-  · rwa [← mem_star_iff, h.star_eq]
-  · simpa using h _ (mem_star_iff.1 hx)
+  have h : IsSelfAdjoint S ↔ IsSelfAdjoint S.toNonUnitalSubalgebra := by
+    simp only [_root_.isSelfAdjoint_iff, SetLike.ext_iff, mem_star_iff,
+      NonUnitalSubalgebra.mem_star_iff, mem_toNonUnitalSubalgebra]
+  simp only [h, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_toNonUnitalSubalgebra]
 
 /-! ### Subalgebras of C⋆-algebras in a faithful representation -/
 
@@ -215,14 +220,9 @@ theorem apply_mem_map_iff {a : A} : π a ∈ map π hπ B hB ↔ a ∈ B := by
 
 /-- The operator algebra of `B` is self-adjoint exactly when `B` is. -/
 theorem isSelfAdjoint_map_iff : IsSelfAdjoint (map π hπ B hB) ↔ IsSelfAdjoint B := by
-  rw [isSelfAdjoint_iff]
-  refine ⟨fun h ↦ ?_, fun h x hx ↦ ?_⟩
-  · have key (b : A) (hb : b ∈ B) : star b ∈ B := by
-      simpa only [← map_star, apply_mem_map_iff] using h _ (apply_mem_map_iff.2 hb)
-    exact NonUnitalSubalgebra.ext fun x ↦ ⟨fun hx ↦ by simpa using key _ hx, key x⟩
-  · obtain ⟨b, hb, rfl⟩ := mem_map.1 hx
-    rw [← map_star, apply_mem_map_iff, ← NonUnitalSubalgebra.mem_star_iff, h.star_eq]
-    exact hb
+  simp only [isSelfAdjoint_iff, NonUnitalSubalgebra.isSelfAdjoint_iff, mem_map,
+    forall_exists_index, and_imp, forall_apply_eq_imp_iff₂, ← map_star, hπ.eq_iff,
+    exists_eq_right]
 
 variable (π hπ B hB) in
 /-- The representation `π`, as a linear map from `B` to its operator algebra. -/
@@ -235,6 +235,20 @@ def toMap : B.toSubmodule →ₗ[ℂ] map π hπ B hB where
 theorem coe_toMap (b : B.toSubmodule) : (toMap π hπ B hB b : H →L[ℂ] H) = π b :=
   (rfl)
 
+/-- The map from `B` to its operator algebra preserves products. -/
+@[simp]
+theorem toMap_mul {a b : A} (ha : a ∈ B) (hb : b ∈ B) :
+    toMap π hπ B hB ⟨a * b, B.mul_mem ha hb⟩ = toMap π hπ B hB ⟨a, ha⟩ * toMap π hπ B hB ⟨b, hb⟩ :=
+  Subtype.ext <| by simp only [coe_toMap, MulMemClass.coe_mul, map_mul]
+
+/-- Followed by the inclusion in `B(H)`, the map from `B` to its operator algebra is the restriction
+of the representation `π` to `B`. -/
+@[simp]
+theorem subtypeₗᵢ_comp_toMap :
+    (map π hπ B hB).subtypeₗᵢ.toLinearMap ∘ₗ toMap π hπ B hB =
+      (π : A →ₗ[ℂ] H →L[ℂ] H) ∘ₗ B.toSubmodule.subtype :=
+  LinearMap.ext fun b ↦ by simp
+
 theorem toMap_surjective : Function.Surjective (toMap π hπ B hB) := by
   rintro ⟨_, b, hb, rfl⟩
   exact ⟨⟨b, hb⟩, rfl⟩
@@ -243,7 +257,8 @@ theorem toMap_surjective : Function.Surjective (toMap π hπ B hB) := by
 faithful representation. -/
 theorem isCompleteIsometry_toMap [PartialOrder A] [StarOrderedRing A] :
     (toMap π hπ B hB).IsCompleteIsometry := by
-  rw [← (isCompleteIsometry_subtypeₗᵢ (map π hπ B hB)).isCompleteIsometry_comp_iff]
+  rw [← (isCompleteIsometry_subtypeₗᵢ (map π hπ B hB)).isCompleteIsometry_comp_iff,
+    subtypeₗᵢ_comp_toMap]
   exact (NonUnitalStarAlgHom.isCompleteIsometry π hπ).comp B.toSubmodule.isCompleteIsometry_subtype
 
 end Map
