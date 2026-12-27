@@ -284,8 +284,11 @@ theorem comp_mapPoint (f : D ⟶ E) (g : E ⟶ F) (h : D.Point) :
 theorem Hom.mapPoint_real_smul (f : D ⟶ E)
     (g : WithConv (CommHopfAlgCat.baseChange (K := ℝ) D.G.obj.obj →ₐ[ℝ] ℝ)) (h : D.Point) :
     f.mapPoint (g • h) =
-      BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f.comap).hom g • f.mapPoint h :=
-  Subtype.ext <| CommHopfAlgCat.Hom.comp_smul (CommHopfAlgCat.baseChangeMap f.comap) g h.val
+      BialgHom.mapDomain (CommHopfAlgCat.baseChangeMap f.comap).hom g • f.mapPoint h := by
+  apply Subtype.ext
+  rw [Hom.coe_mapPoint, CommHopfAlgCat.baseChangeFunctor_map]
+  simp only [Hom.coe_mapPoint, MulAction.orbitRel.Quotient.orbit.coe_smul]
+  exact CommHopfAlgCat.Hom.comp_smul _ g h.val
 
 /-- The group `G(ℚ)` of rational points of a pure Shimura datum `(G, X)`. -/
 abbrev RationalPoints (D : PureDatum) : Type := WithConv (D.G.obj.obj →ₐ[ℚ] ℚ)
@@ -312,8 +315,8 @@ theorem Hom.mapRationalPoints_apply (f : D ⟶ E) (q : D.RationalPoints) :
 /-- The identity morphism of a datum induces the identity on rational points. -/
 @[simp]
 theorem id_mapRationalPoints (q : D.RationalPoints) : Hom.mapRationalPoints (𝟙 D) q = q := by
-  rw [Hom.mapRationalPoints_apply, id_comap]
-  exact DFunLike.congr_fun BialgHom.mapDomain_id q
+  simp only [Hom.mapRationalPoints_apply, id_comap, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 /-- The map on rational points respects composition of morphisms of data. -/
 @[simp]

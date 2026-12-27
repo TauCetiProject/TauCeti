@@ -115,11 +115,15 @@ instance : ContinuousConstSMul D.RationalPoints D.Point :=
 /-- A morphism of data induces a continuous map of conjugacy classes. -/
 @[fun_prop]
 theorem Hom.continuous_mapPoint {E : PureDatum} (f : D ⟶ E) : Continuous f.mapPoint := by
-  have x : D.Point := Classical.arbitrary _
-  refine (isOpenQuotientMap_smul x).isQuotientMap.continuous_iff.2 ?_
-  exact ((isOpenQuotientMap_smul (f.mapPoint x)).continuous.comp
-    (CommHopfAlgCat.baseChangeMap f.comap).hom.continuous_mapDomain).congr fun g ↦
-      (f.mapPoint_real_smul g x).symm
+  -- The map of conjugacy classes has values in the image class, which `f.map_X` identifies with
+  -- the class of `E`.
+  have key {H K : CommHopfAlgCat ℝ} {X : ShimuraData.ConjugacyClass H}
+      {Y : ShimuraData.ConjugacyClass K} (F : K ⟶ H) (hY : X.map F = Y) (φ : X.orbit → Y.orbit)
+      (hφ : ∀ x, (φ x).val = F ≫ x.val) : Continuous φ := by
+    subst hY
+    exact (X.continuous_mapPoint F).congr fun x ↦
+      Subtype.ext ((ShimuraData.ConjugacyClass.coe_mapPoint F X x).trans (hφ x).symm)
+  exact key _ f.map_X f.mapPoint f.coe_mapPoint
 
 end Shimura.PureDatum
 

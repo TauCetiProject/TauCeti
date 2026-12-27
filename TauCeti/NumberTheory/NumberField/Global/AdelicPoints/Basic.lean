@@ -648,6 +648,15 @@ theorem finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal (g : WithCo
   ext c
   simp [finiteDiagonal_def]
 
+/-- The inverse of the change of the ring of integers preserves the rational diagonal. -/
+@[simp]
+theorem finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal
+    (g : WithConv (H →ₐ[K] K)) :
+    (finiteAdelicPointsExtensionContinuousMulEquiv R K H B).symm (finiteDiagonal B K H g) =
+      finiteDiagonal R K H g :=
+  (ContinuousMulEquiv.symm_apply_eq _).2
+    (finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal g).symm
+
 end ChangeOfIntegers
 
 end AdelicPoints

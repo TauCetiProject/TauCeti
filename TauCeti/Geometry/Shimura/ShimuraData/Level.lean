@@ -83,8 +83,8 @@ theorem Hom.mapFiniteAdelicPoints_apply (f : D ⟶ E) (a : D.FiniteAdelicPoints)
 @[simp]
 theorem id_mapFiniteAdelicPoints (a : D.FiniteAdelicPoints) :
     Hom.mapFiniteAdelicPoints (𝟙 D) a = a := by
-  rw [Hom.mapFiniteAdelicPoints_apply, id_comap]
-  exact DFunLike.congr_fun BialgHom.mapDomain_id a
+  simp only [Hom.mapFiniteAdelicPoints_apply, id_comap, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply]
 
 /-- The map on finite adelic points respects composition of morphisms of data. -/
 @[simp]

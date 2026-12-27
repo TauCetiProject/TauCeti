@@ -184,8 +184,7 @@ theorem finiteIdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
   rw [finiteIdelicReflexNorm_apply, ← finiteIdelePointsHom_apply,
     finiteIdelePointsHom_unitEmbedding]
   -- By `ofTorus_G`, the diagonal of the group of the datum is the diagonal of `T`.
-  exact (ContinuousMulEquiv.symm_apply_eq _).2
-    (AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv_finiteDiagonal _).symm
+  exact AdelicPoints.finiteAdelicPointsExtensionContinuousMulEquiv_symm_finiteDiagonal _
 
 /-- If the cocharacter `μ_h` is trivial, so is the reflex norm on finite ideles. -/
 theorem finiteIdelicReflexNorm_eq_one
