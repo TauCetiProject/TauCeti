@@ -12,7 +12,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Product
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
-import Mathlib.RingTheory.FiniteStability
+import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.LinearAlgebra.Matrix.Congruence
 
 /-!
@@ -70,7 +70,8 @@ None of these identities uses a property of `C`.
   `definingHopfIdeal_toIdeal_le_ker_iff`, the criterion for a coordinate morphism to kill it.
 * `TauCeti.ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra`: the coordinate Hopf algebra
   of the similitude group scheme, bundled with its finite-type property, which it inherits from
-  the finitely generated ambient algebra (`instAlgebraFiniteTypeAmbientHopfAlgebra`).
+  the finitely generated ambient algebra (`instAlgebraFiniteTypeAmbientHopfAlgebra`);
+  `finiteTypeCoordinateHopfAlgebra_obj` identifies its underlying object.
 * `TauCeti.ConstantFormSimilitude.coordinateMap`: the quotient coordinate morphism, with
   `coordinateMap_relationMatrix`: the relations `X C Xᵀ = r C` hold in the quotient, also written
   with the generic matrix of `GLₙ` in `coordinateMap_inl_genericMatrix_mul_mul_transpose_apply`.
@@ -128,9 +129,9 @@ noncomputable def ambientHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
 
 /-- The coordinate Hopf algebra `O(GLₙ) ⊗[R] R[T;T⁻¹]` of `GLₙ × 𝔾_m` is finitely generated. -/
 instance instAlgebraFiniteTypeAmbientHopfAlgebra :
-    Algebra.FiniteType R (ambientHopfAlgebra R n) :=
-  Algebra.FiniteType.trans (R := R) (S := GeneralLinear.coordinateHopfAlgebra R n)
-    (A := GeneralLinear.coordinateHopfAlgebra R n ⊗[R] R[T;T⁻¹]) inferInstance inferInstance
+    Algebra.FiniteType R (ambientHopfAlgebra R n) := by
+  unfold ambientHopfAlgebra
+  exact FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
 
 /-- The coordinate morphism `x ↦ x ⊗ 1` of the projection `GLₙ × 𝔾_m → GLₙ`. -/
 noncomputable def inl : GeneralLinear.coordinateHopfAlgebra R n ⟶ ambientHopfAlgebra R n :=
@@ -380,11 +381,18 @@ noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
 /-- The coordinate Hopf algebra of the similitude group scheme of `C`, bundled with its
 finite-type property: it is a quotient of the finitely generated algebra
 `O(GLₙ) ⊗[R] R[T;T⁻¹]`. -/
-noncomputable abbrev finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
+noncomputable def finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
   FiniteTypeCommHopfAlgCat.quotient
     (⟨ambientHopfAlgebra R n, (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :
       FiniteTypeCommHopfAlgCat R)
     (definingHopfIdeal R n C)
+
+/-- The finite-type package has the similitude coordinate Hopf algebra as its underlying
+object. -/
+@[simp]
+theorem finiteTypeCoordinateHopfAlgebra_obj :
+    (finiteTypeCoordinateHopfAlgebra R n C).obj = coordinateHopfAlgebra R n C := by
+  rw [finiteTypeCoordinateHopfAlgebra]
 
 /-- The quotient coordinate morphism from `O(GLₙ × 𝔾_m)` to the coordinate Hopf algebra of the
 similitude group scheme. -/

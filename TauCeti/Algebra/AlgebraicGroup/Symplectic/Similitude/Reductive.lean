@@ -53,18 +53,12 @@ universe u
 /-- **The symplectic similitude group `GSp₂ₘ` is reductive over every field**, for every `m`. -/
 theorem reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra (k : Type u) [Field k]
     (m : ℕ) : reductiveCommHopfAlgProperty k (finiteTypeCoordinateHopfAlgebra k m) := by
-  -- Repackage `Sp₂ₘ` with its coordinate algebra definitionally in place, so that it is the
-  -- target of the kernel inclusion of `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1`.
-  let N : FiniteTypeCommHopfAlgCat k :=
-    ⟨Symplectic.coordinateHopfAlgebra k m, by
-      rw [← Symplectic.finiteTypeCoordinateHopfAlgebra_obj]
-      exact (Symplectic.finiteTypeCoordinateHopfAlgebra k m).property⟩
-  let e : Symplectic.finiteTypeCoordinateHopfAlgebra k m ≅ N :=
-    ObjectProperty.isoMk _ (eqToIso (Symplectic.finiteTypeCoordinateHopfAlgebra_obj k m))
-  exact reductiveCommHopfAlgProperty.of_isShortExact (N := N)
-    (isShortExact_multiplierCoordinateMap k m)
+  -- Transport `1 → Sp₂ₘ → GSp₂ₘ → 𝔾_m → 1` to the finite-type packages of `GSp₂ₘ` and `Sp₂ₘ`.
+  have h := (isShortExact_multiplierCoordinateMap k m).of_iso (Iso.refl _)
+    (eqToIso (finiteTypeCoordinateHopfAlgebra_obj k m).symm)
+    (eqToIso (Symplectic.finiteTypeCoordinateHopfAlgebra_obj k m).symm)
+  exact reductiveCommHopfAlgProperty.of_isShortExact h
     (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
-    ((reductiveCommHopfAlgProperty k).prop_of_iso e
-      (Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m))
+    (Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k m)
 
 end TauCeti.SymplecticSimilitude

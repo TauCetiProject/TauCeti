@@ -48,7 +48,7 @@ The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r,
   Hopf ideal of `h Jₘ hᵀ - r Jₘ`, the coordinate Hopf algebra, and the group scheme `GSp₂ₘ` with
   its closed immersion into `GL (m + m) × 𝔾_m`.
 * `TauCeti.SymplecticSimilitude.finiteTypeCoordinateHopfAlgebra`: the coordinate Hopf algebra of
-  `GSp₂ₘ`, bundled with its finite-type property.
+  `GSp₂ₘ`, bundled with its finite-type property, with `finiteTypeCoordinateHopfAlgebra_obj`.
 * `TauCeti.SymplecticSimilitude.multiplier`: the multiplier character `ν : GSp₂ₘ → 𝔾_m`.
 * `TauCeti.SymplecticSimilitude.pointsSubgroup` and
   `TauCeti.SymplecticSimilitude.pointsMulEquiv`: the group of points, natural in the value
@@ -97,6 +97,12 @@ noncomputable abbrev coordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
 /-- The coordinate Hopf algebra of `GSp₂ₘ`, bundled with its finite-type property. -/
 noncomputable abbrev finiteTypeCoordinateHopfAlgebra : FiniteTypeCommHopfAlgCat R :=
   ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra R (m + m) (JFin m R)
+
+/-- The finite-type package has the coordinate Hopf algebra of `GSp₂ₘ` as its underlying
+object. -/
+theorem finiteTypeCoordinateHopfAlgebra_obj :
+    (finiteTypeCoordinateHopfAlgebra R m).obj = coordinateHopfAlgebra R m :=
+  ConstantFormSimilitude.finiteTypeCoordinateHopfAlgebra_obj R (m + m) (JFin m R)
 
 /-- **The symplectic similitude group scheme `GSp₂ₘ`** over `R`. -/
 noncomputable abbrev groupScheme := ConstantFormSimilitude.groupScheme R (m + m) (JFin m R)
