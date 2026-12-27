@@ -173,7 +173,7 @@ theorem sectionDegree_eq_sectionDegree [Module.Finite (𝓞 K) E] [Module.Flat (
 /-- **Lattice index term**, for an injective map. Let `f : E → F` be an injective `𝓞 K`-linear map
 preserving the norms of a section `s` of `E`. If `s` generates a sublattice of finite index and
 `F / f E` is finite, the degree of `F` computed with `f s` is the degree of `E` computed with `s`
-plus `log #(F / f E)`. If `E` is flat, the injectivity is automatic, see
+plus `log #(F / f E)`. For flat `E` the hypothesis that `f` is injective is not needed, see
 `TauCeti.HermitianMetric.sectionDegree_map_eq_add_log_cardQuot_range`. -/
 theorem sectionDegree_map_eq_add_log_cardQuot_range_of_injective {g : HermitianMetric K F}
     (f : E →ₗ[𝓞 K] F) (hf : Function.Injective f) (s : E)
@@ -184,9 +184,9 @@ theorem sectionDegree_map_eq_add_log_cardQuot_range_of_injective {g : HermitianM
   exact sectionDegreeOfNorms_map_eq_add_log_cardQuot_range f hf s hnorm
 
 /-- **Lattice index term.** Let `E` be flat and `f : E → F` an `𝓞 K`-linear map preserving the
-norms of a section `s` of `E` which generates a sublattice of finite index. Then `f` is injective,
-and if `F / f E` is finite, the degree of `F` computed with `f s` is the degree of `E` computed
-with `s` plus `log #(F / f E)`. -/
+norms of a section `s` of `E` which generates a sublattice of finite index. If `F / f E` is finite,
+the degree of `F` computed with `f s` is the degree of `E` computed with `s` plus `log #(F / f E)`;
+injectivity of `f` need not be assumed. -/
 theorem sectionDegree_map_eq_add_log_cardQuot_range [Module.Flat (𝓞 K) E]
     {g : HermitianMetric K F} (f : E →ₗ[𝓞 K] F) (s : E)
     (hnorm : ∀ σ, g.norm σ (1 ⊗ₜ f s) = h.norm σ (1 ⊗ₜ s))
@@ -195,10 +195,10 @@ theorem sectionDegree_map_eq_add_log_cardQuot_range [Module.Flat (𝓞 K) E]
   refine h.sectionDegree_map_eq_add_log_cardQuot_range_of_injective f ?_ s hnorm
   obtain ⟨σ⟩ : Nonempty (K →+* ℂ) := inferInstance
   refine (injective_iff_map_eq_zero f).2 fun x hx ↦ ?_
-  have hn : Nat.card (E ⧸ Submodule.span (𝓞 K) {s}) ≠ 0 := Nat.card_pos.ne'
-  have hmem : Nat.card (E ⧸ Submodule.span (𝓞 K) {s}) • x ∈ Submodule.span (𝓞 K) {s} := by
-    rw [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul]
-    exact card_nsmul_eq_zero'
+  have hn := Submodule.cardQuot_ne_zero (Submodule.span (𝓞 K) {s})
+  have hmem : (Submodule.span (𝓞 K) {s}).cardQuot • x ∈ Submodule.span (𝓞 K) {s} := by
+    rw [Submodule.cardQuot_eq_index]
+    exact (Submodule.span (𝓞 K) {s}).toAddSubgroup.nsmul_index_mem x
   obtain ⟨a, ha⟩ := Submodule.mem_span_singleton.1 hmem
   have hfs : a • f s = 0 := by rw [← map_smul, ha, map_nsmul, hx, smul_zero]
   have has : a • s = 0 := by
