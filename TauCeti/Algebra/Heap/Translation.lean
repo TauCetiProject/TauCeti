@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Action.Faithful
 public import Mathlib.Algebra.Group.Action.Opposite
 public import Mathlib.Algebra.Group.Action.Pretransitive
 public import TauCeti.Algebra.Heap.Basic
+import Mathlib.Data.Prod.Basic
 
 /-!
 # The translation groups of a heap
@@ -249,12 +250,9 @@ theorem map_injective {f : HeapHom α β} (hf : Function.Injective f) :
 
 /-- A surjective map of heaps is surjective on translation groups. -/
 theorem map_surjective {f : HeapHom α β} (hf : Function.Surjective f) :
-    Function.Surjective (map f) := fun t ↦ by
-  induction t using Translation.ind with
-  | mk a b =>
-    obtain ⟨a, rfl⟩ := hf a
-    obtain ⟨b, rfl⟩ := hf b
-    exact ⟨mk a b, map_mk f a b⟩
+    Function.Surjective (map f) :=
+  Function.Surjective.of_comp (g := fun p : α × α ↦ mk p.1 p.2)
+    ((mk_surjective (α := β)).comp (Function.Surjective.prodMap hf hf))
 
 /-- A bijective map of heaps is bijective on translation groups. -/
 theorem map_bijective {f : HeapHom α β} (hf : Function.Bijective f) :
