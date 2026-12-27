@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.AutSeminorm
-public import TauCeti.LinearAlgebra.Finsupp.BoundedCombination
 public import TauCeti.LinearAlgebra.PiTensorProduct.Pairs
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.DoubleLiftGluing
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Translations

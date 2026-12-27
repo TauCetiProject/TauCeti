@@ -24,9 +24,9 @@ unfolding:
   the cuts through the covering subgroups `S_j`, preserving each `T_j`, and the double-lift Weil
   operators intertwine this action with `eval i`, then `seesawDatum` is jointly invariant in the
   sense of `TauCeti.WeilData.ChainTensor.IsInvariant`.
-* **Pairing identification** (`TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`): if pairing
-  a vector `y` with every `x` in an inner product space equals `c₀` times the cut sum of
-  `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ`, then `y = c₀ • L (seesawDatum)`.
+* **Pairing identification** (`TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`): if
+  `⟪x, y⟫_ℂ` equals `c₀` times the cut sum of `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ` for every test
+  vector `x` in an inner product space, then `y = c₀ • L (seesawDatum)`.
 * **Bounded combinations of glued vacua** (`TauCeti.WeilData.isBoundedCombination_seesawDatum`,
   `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`): when the cut multiplicities
   divide powers of `q` and each double lift `eval i c` is a bounded combination of glued vacuum
@@ -43,8 +43,9 @@ unfolding:
 ## Main results
 
 * `TauCeti.WeilData.isInvariant_seesawDatum`: joint invariance of `seesawDatum`.
-* `TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`: identifying a vector from its inner
-  products against the cut sum of evaluated tensors.
+* `TauCeti.WeilData.eq_smul_map_seesawDatum_of_inner_eq`: equality of pairings `⟪x, y⟫_ℂ` against
+  every test vector `x` with `c₀` times the cut sum of `c ↦ ⟪x, L (evaluatedTensor c)⟫_ℂ`
+  identifies `y` with `c₀ • L (seesawDatum)`.
 * `TauCeti.WeilData.isBoundedCombination_seesawDatum`,
   `TauCeti.WeilData.isBoundedCombination_seesawDatum_gluedVacuum`: `seesawDatum` as a bounded
   combination of glued vacua.
