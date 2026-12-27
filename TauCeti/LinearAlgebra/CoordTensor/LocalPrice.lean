@@ -40,8 +40,10 @@ differs from `1` at a nonzero element (`TauCeti.abv_eq_one_of_isFlexiblePrice_cu
 The entry size `e_v(T) = log₂ max_x v(T_x)` is the other basic example: the nonzero coordinates of
 the sum of a block family are coordinates of single members
 (`TauCeti.CoordTensor.IsBlockFamily.entrySize_sum_eq_sup`), so it is a local price at width `0`.
-It is a local price at no other width function (`TauCeti.isLocalPrice_entrySize_iff`), since a
-label `Δ_S(2)` and the two members of its block family all have entry size `0`.
+It is a local price exactly at the width functions that vanish on every nonempty set
+(`TauCeti.isLocalPrice_entrySize_iff`): the diagonal tensor `e₀^{⊗S} + e₁^{⊗S}`, with two indices
+at every site of `S`, has entry size `0`, and so do its two terms, which form a block family
+(`TauCeti.CoordTensor.isBlockFamily_diagonal`).
 
 ## Main definitions
 
@@ -318,23 +320,23 @@ theorem IsLocalPrice.map_sum_of_fintype {v : AbsoluteValue K ℝ} {W : Finset X 
 
 section EntrySize
 
-/-- **The entry size is a local price exactly at width `0`.** The entry size
-`e_v(T) = log₂ max_x v(T_x)` is a local price for `v` at the width function `W` exactly when `v` is
-nonarchimedean and `W` vanishes on nonempty sets: the label `Δ_S(2)`, of entry size `0`, is the sum
-of a block family of two members of entry size `0`, and the direct-sum law asks
-`0 = W S · log₂ 2`. -/
+/-- **The entry size is a local price exactly at the widths vanishing on nonempty sets.** The entry
+size `e_v(T) = log₂ max_x v(T_x)` is a local price for `v` at the width function `W` exactly when
+`v` is nonarchimedean and `W` vanishes on nonempty sets. -/
 theorem isLocalPrice_entrySize_iff {v : AbsoluteValue K ℝ} {W : Finset X → ℝ} :
     IsLocalPrice v W (fun _ T => T.entrySize v) ↔
       IsNonarchimedean v ∧ ∀ S : Finset X, S.Nonempty → W S = 0 := by
   refine ⟨fun hF => ⟨hF.nonarchimedean, fun S hS => ?_⟩, fun ⟨hv, hW⟩ => ?_⟩
-  · -- The terms `⊗_s e_j`, `j < 2`, of the label `Δ_S(2)` form a block family.
+  · -- The two terms of the diagonal tensor `e₀^{⊗S} + e₁^{⊗S}`, with two indices at every site,
+    -- form a block family. They and their sum have entry size `0`, so the law reads `0 = W S`.
     have : Nonempty S := hS.to_subtype
     have hf := isBlockFamily_diagonal (ι := S) fun _ : Fin 2 => (1 : K)
     have h := hF.map_sum S hS _ 2 _ hf
     have hmem (j : Fin 2) : (⟨fun _ => 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 :=
-      entrySize_eq_zero_of_forall_coeff_eq_one (x₀ := fun _ => j) (by simp) fun x hx => by
-        simpa using hx
+      entrySize_eq_zero_of_forall_abv_le_one (x₀ := fun _ => j) (by simp) fun x => by
+        dsimp only
+        split_ifs <;> simp
     have hsum : (⟨fun _ => 2, ∑ j : Fin 2, fun x => if ∀ s, x s = j then (1 : K) else 0⟩ :
         CoordTensor K S).entrySize v = 0 := by
       rw [hf.entrySize_sum_eq_sup v]
