@@ -43,6 +43,8 @@ supplies the scalar-kernel bridge and its characteristic API.
 * `Matrix.PosSemidef.inner_kolmogorovFeature_left`: the reproducing property.
 * `Matrix.PosSemidef.continuous_kolmogorovFeature`: the feature map of a jointly continuous
   kernel is continuous.
+* `Matrix.PosSemidef.lipschitzWith_kolmogorovFeature`: a criterion on a real kernel for a Lipschitz
+  feature map.
 * `Matrix.PosSemidef.kolmogorovFeature_dense`: minimality of the decomposition.
 * `Matrix.PosSemidef.kolmogorovIsometry`: the universal comparison isometry.
 * `Matrix.PosSemidef.kolmogorovEquiv`: equivalence with any other minimal
@@ -331,6 +333,16 @@ theorem kolmogorovEquiv_apply {E : Type w} [NormedAddCommGroup E]
   exact kolmogorovIsometry_apply hK φ hφ a
 
 /-! ### Projection onto the kernel sections has the least norm -/
+
+/-- The feature map of a kernel is `L`-Lipschitz if
+`k x x - 2 k x y + k y y ≤ (L d(x, y))²` for all `x` and `y`. -/
+theorem lipschitzWith_kolmogorovFeature {α : Type*} [PseudoMetricSpace α] {k : α → α → ℝ}
+    (hk : Matrix.PosSemidef k) {L : NNReal}
+    (h : ∀ x y, k x x - 2 * k x y + k y y ≤ (L * dist x y) ^ 2) :
+    LipschitzWith L hk.kolmogorovFeature := by
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
+  rw [dist_eq_norm, hk.norm_kolmogorovFeature_sub_sq]
+  simpa only [RCLike.re_to_real] using h x y
 
 section MinimalNorm
 

@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.DiracProba
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.Bounds
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MMD.WeakConvergence
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Probability.Distributions.Bernoulli.Basic
 
 /-!
 # Checks for the comparison of the maximum mean discrepancy with other distances
@@ -16,21 +19,22 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 * **Point masses.** For the Gaussian kernel, `MMD(δ x, δ y) ≤ |σ|⁻¹ ‖x - y‖`
   (`ofReal_mmd_gaussianKernel_dirac_le`), so the MMD tends to `0` along point masses at distinct
   points that converge (`tendsto_mmd_gaussianKernel_dirac`), whose total variation distance is `2`.
-* **Mass far away.** For `μ = (1 - 1/n) δ 0 + (1/n) δ x` with `‖x‖ = n`, the total variation bound
-  gives `MMD(μ, δ 0) ≤ 2 / n` for the Gaussian kernel (`mmd_gaussianKernel_mixture_le`), while
-  `W₁(μ, δ 0) = 1` (`wassersteinEDist_mixture`).
+* **Mass far away.** For the two-point law `μ = (1 - 1/n) δ 0 + (1/n) δ x` with `‖x‖ = n`, the total
+  variation bound gives `MMD(μ, δ 0) ≤ 2 / n` for the Gaussian kernel
+  (`mmd_gaussianKernel_bernoulliMeasure_le`), while `W₁(μ, δ 0) = 1`
+  (`wassersteinEDist_bernoulliMeasure`).
 * **Equal masses are needed** in the bound by the Wasserstein distance: the feature map of the
   constant kernel `1` is `0`-Lipschitz, and `MMD(δ x, 0) = 1` (`mmd_one_dirac_zero`).
 * **Injectivity is needed** for the converse: the constant kernel does not separate probability
-  measures (`mmd_one_eq_zero`).
+  measures (`Matrix.PosSemidef.mmd_one_eq_zero`).
 * **Tightness is needed** for the converse: on `ℕ`, the kernel `1 + 𝟙[m = n] / n²` is bounded and
   has an injective mean embedding, and `MMD(δ n, δ 0) = 1 / n → 0`, while the point masses `δ n` do
-  not converge weakly (`tendsto_mmd_escapingKernel`, `not_tendsto_diracProba_natCast`).
+  not converge weakly (`tendsto_mmd_escapingKernel`, `not_tendsto_diracProba_nat_atTop_zero`).
 -/
 
 public section
 
-open Filter MeasureTheory Topology
+open Filter MeasureTheory ProbabilityTheory Topology
 open scoped InnerProductSpace NNReal
 
 namespace TauCeti.Examples.MMDComparison
@@ -55,50 +59,30 @@ theorem tendsto_mmd_gaussianKernel_dirac (σ : ℝ) {ι : Type*} {l : Filter ι}
   (posSemidef_gaussianKernel σ).tendsto_mmd_of_tendsto (continuous_gaussianKernel σ) (C := 1)
     (by simp) ((continuous_diracProba.tendsto a).comp h)
 
-/-- The mixture `(1 - t) δ 0 + t δ x`, for `t ≤ 1`. -/
-noncomputable def mixture (t : ℝ≥0) (x : EuclideanSpace ℝ (Fin d)) :
-    Measure (EuclideanSpace ℝ (Fin d)) :=
-  (1 - t) • Measure.dirac 0 + t • Measure.dirac x
-
-/-- The definition of `mixture`. -/
-theorem mixture_def (t : ℝ≥0) (x : EuclideanSpace ℝ (Fin d)) :
-    mixture t x = (1 - t) • Measure.dirac 0 + t • Measure.dirac x :=
-  (rfl)
-
-/-- The mixture is a probability measure. -/
-theorem isProbabilityMeasure_mixture {t : ℝ≥0} (ht : t ≤ 1) (x : EuclideanSpace ℝ (Fin d)) :
-    IsProbabilityMeasure (mixture t x) := by
-  constructor
-  simp only [mixture_def, add_apply, Measure.coe_nnreal_smul_apply, measure_univ, mul_one]
-  exact_mod_cast tsub_add_cancel_of_le ht
-
-/-- The total variation bound: `MMD((1 - t) δ 0 + t δ x, δ 0) ≤ 2 t` for the Gaussian kernel,
-however far away `x` is. With `t = 1 / n` and `‖x‖ = n` the MMD tends to `0`. -/
-theorem mmd_gaussianKernel_mixture_le (σ : ℝ) {t : ℝ≥0} (ht : t ≤ 1)
+/-- The total variation bound: `MMD((1 - p) δ 0 + p δ x, δ 0) ≤ 2 p` for the Gaussian kernel,
+however far away `x` is. With `p = 1 / n` and `‖x‖ = n` the MMD tends to `0`. -/
+theorem mmd_gaussianKernel_bernoulliMeasure_le (σ : ℝ) (p : unitInterval)
     (x : EuclideanSpace ℝ (Fin d)) :
-    (posSemidef_gaussianKernel σ).mmd (mixture t x) (Measure.dirac 0) ≤ 2 * t := by
-  have := isProbabilityMeasure_mixture ht x
+    (posSemidef_gaussianKernel σ).mmd (bernoulliMeasure x 0 p) (Measure.dirac 0) ≤ 2 * p := by
   have hL := (lipschitzWith_kolmogorovFeature_gaussianKernel (d := d) σ).continuous
-  have h := (posSemidef_gaussianKernel σ).mmd_le_sqrt_mul_tvDist (μ := mixture t x)
+  have h := (posSemidef_gaussianKernel σ).mmd_le_sqrt_mul_tvDist (μ := bernoulliMeasure x 0 p)
     (ν := .dirac 0) hL.aestronglyMeasurable hL.aestronglyMeasurable (C := 1) (by simp) (by simp)
   refine h.trans ?_
-  have h0 : 1 - (t : ℝ) ≤ (mixture t x).real {0} := by
-    have hle : ((1 - t : ℝ≥0) : ENNReal) ≤ mixture t x {0} := by
-      rw [mixture_def, add_apply, Measure.coe_nnreal_smul_apply,
-        Measure.dirac_apply_of_mem (Set.mem_singleton 0), mul_one]
-      exact le_self_add
-    have := ENNReal.toReal_mono (measure_ne_top _ _) hle
-    rwa [ENNReal.coe_toReal, NNReal.coe_sub ht, NNReal.coe_one] at this
+  have h0 : 1 - (p : ℝ) ≤ (bernoulliMeasure x 0 p).real {0} := by
+    rcases eq_or_ne x 0 with rfl | hx
+    · rw [bernoulliMeasure_self_eq_dirac]
+      simpa using p.property.1
+    · exact (bernoulliMeasure_real_apply_singleton_right p hx).ge
   rw [Real.sqrt_one, one_mul, tvDist_comm, tvDist_dirac_left]
   linarith
 
-/-- The `1`-Wasserstein distance of `(1 - t) δ 0 + t δ x` and `δ 0` is `t ‖x‖`, for `t ≤ 1`.
-With `t = 1 / n` and `‖x‖ = n` it is `1`, so no bound of `W₁` by the MMD holds. -/
-theorem wassersteinEDist_mixture {t : ℝ≥0} (ht : t ≤ 1) (x : EuclideanSpace ℝ (Fin d)) :
-    wassersteinEDist 1 (mixture t x) (Measure.dirac 0) = t * ‖x‖ₑ := by
-  have := isProbabilityMeasure_mixture ht x
-  rw [wassersteinEDist_dirac_right (by fun_prop), eLpNorm_one_eq_lintegral_eNorm (by fun_prop)]
-  rw [mixture_def, lintegral_add_measure, lintegral_smul_measure, lintegral_smul_measure]
+/-- The `1`-Wasserstein distance of `(1 - p) δ 0 + p δ x` and `δ 0` is `p ‖x‖`. With `p = 1 / n` and
+`‖x‖ = n` it is `1`, so no bound of `W₁` by the MMD holds. -/
+theorem wassersteinEDist_bernoulliMeasure (p : unitInterval) (x : EuclideanSpace ℝ (Fin d)) :
+    wassersteinEDist 1 (bernoulliMeasure x 0 p) (Measure.dirac 0) =
+      unitInterval.toNNReal p * ‖x‖ₑ := by
+  rw [wassersteinEDist_dirac_right (by fun_prop), eLpNorm_one_eq_lintegral_eNorm (by fun_prop),
+    TauCeti.Probability.lintegral_bernoulliMeasure]
   simp [edist_zero_right, ENNReal.smul_def]
 
 end Gaussian
@@ -109,31 +93,11 @@ section Constant
 
 variable {X : Type*} [MeasurableSpace X]
 
-/-- The MMD of the constant kernel `1` is the difference of the masses. -/
-theorem mmd_one (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X)
-    [IsFiniteMeasure μ] [IsFiniteMeasure ν] : hk.mmd μ ν = |μ.real Set.univ - ν.real Set.univ| := by
-  -- The feature map is constant: `‖Φ x - Φ y‖² = 1 - 2 + 1`.
-  have hc (x y : X) : hk.kolmogorovFeature x = hk.kolmogorovFeature y := by
-    rw [← sub_eq_zero, ← norm_eq_zero, ← sq_eq_zero_iff, hk.norm_kolmogorovFeature_sub_sq]
-    norm_num
-  rcases isEmpty_or_nonempty X with hX | ⟨⟨a⟩⟩
-  · simp [Measure.eq_zero_of_isEmpty]
-  have hm (ρ : Measure X) [IsFiniteMeasure ρ] :
-      hk.kernelMeanEmbedding ρ = ρ.real Set.univ • hk.kolmogorovFeature a := by
-    simp only [Matrix.PosSemidef.kernelMeanEmbedding_def, hc _ a, integral_const]
-  rw [Matrix.PosSemidef.mmd_def, hm, hm, ← sub_smul, norm_smul, hk.norm_kolmogorovFeature]
-  simp
-
-/-- The constant kernel does not separate probability measures. -/
-theorem mmd_one_eq_zero (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (μ ν : Measure X)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] : hk.mmd μ ν = 0 := by
-  simp [mmd_one hk]
-
-/-- Measures of different masses have a positive MMD for the constant kernel, although its feature
-map is `0`-Lipschitz. -/
-theorem mmd_one_dirac_zero (hk : Matrix.PosSemidef fun _ _ : X ↦ (1 : ℝ)) (x : X) :
-    hk.mmd (Measure.dirac x) 0 = 1 := by
-  simp [mmd_one hk]
+/-- A point mass and the measure `0` have the MMD `1` for the constant kernel `1`, although its
+feature map is `0`-Lipschitz. -/
+theorem mmd_one_dirac_zero (x : X) :
+    (posSemidef_const_one (α := X) (R := ℝ)).mmd (Measure.dirac x) 0 = 1 := by
+  simp [Matrix.PosSemidef.mmd_one]
 
 end Constant
 
@@ -148,9 +112,15 @@ theorem escapingKernel_def (m n : ℕ) :
   (rfl)
 
 /-- The kernel `escapingKernel` is positive semidefinite. -/
-theorem posSemidef_escapingKernel : Matrix.PosSemidef escapingKernel :=
-  (posSemidef_const_one (α := ℕ) (R := ℝ)).add
-    (Matrix.PosSemidef.diagonal (d := fun n : ℕ ↦ ((n : ℝ)⁻¹) ^ 2) fun _ ↦ sq_nonneg _)
+theorem posSemidef_escapingKernel : Matrix.PosSemidef escapingKernel := by
+  let A : Matrix ℕ ℕ ℝ := fun _ _ ↦ 1
+  have hA : A.PosSemidef := posSemidef_const_one
+  have hA_apply (m n : ℕ) : A m n = 1 := by simp only [A]
+  have h : escapingKernel = A + Matrix.diagonal fun n : ℕ ↦ ((n : ℝ)⁻¹) ^ 2 := by
+    ext m n
+    rw [escapingKernel_def, Matrix.add_apply, Matrix.diagonal_apply, hA_apply m n]
+  rw [h]
+  exact hA.add (.diagonal fun _ ↦ sq_nonneg _)
 
 /-- The diagonal of `escapingKernel` is bounded. -/
 theorem escapingKernel_self_le (n : ℕ) : escapingKernel n n ≤ 2 := by
@@ -160,9 +130,10 @@ theorem escapingKernel_self_le (n : ℕ) : escapingKernel n n ≤ 2 := by
 
 /-- The mean embedding of `escapingKernel` is injective on probability measures. -/
 theorem kernelMeanEmbedding_escapingKernel_inj {μ ν : Measure ℕ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν]
-    (h : posSemidef_escapingKernel.kernelMeanEmbedding μ =
-      posSemidef_escapingKernel.kernelMeanEmbedding ν) : μ = ν := by
+    [IsProbabilityMeasure ν] :
+    posSemidef_escapingKernel.kernelMeanEmbedding μ =
+      posSemidef_escapingKernel.kernelMeanEmbedding ν ↔ μ = ν := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   have hi (ρ : Measure ℕ) [IsProbabilityMeasure ρ] (m : ℕ) :
       ∫ n, escapingKernel m n ∂ρ = 1 + ρ.real {m} * ((m : ℝ)⁻¹) ^ 2 := by
     have he : escapingKernel m =
@@ -183,22 +154,7 @@ theorem kernelMeanEmbedding_escapingKernel_inj {μ ν : Measure ℕ} [IsProbabil
       hi, hi] at h₁
     have hm' : ((m : ℝ)⁻¹) ^ 2 ≠ 0 := by positivity
     exact (mul_right_cancel₀ hm' (add_left_cancel h₁)).symm
-  -- The mass of `0` is what is left to the total mass `1`.
-  have hr : μ.restrict {0}ᶜ = ν.restrict {0}ᶜ := by
-    refine Measure.ext_iff_singleton.mpr fun m ↦ ?_
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [Measure.restrict_apply]
-    · have hs : ({m} : Set ℕ) ⊆ {0}ᶜ := by simpa [eq_comm] using hm
-      rw [Measure.restrict_eq_self _ hs, Measure.restrict_eq_self _ hs]
-      exact (measureReal_eq_measureReal_iff).mp (hpos m hm)
-  have hz : μ.real {0} = ν.real {0} := by
-    have h₀ := congrArg (fun ρ : Measure ℕ ↦ ρ.real Set.univ) hr
-    simp only [measureReal_restrict_apply_univ,
-      probReal_compl_eq_one_sub (measurableSet_singleton (0 : ℕ))] at h₀
-    linarith
-  refine Measure.ext_iff_singleton.mpr fun m ↦ (measureReal_eq_measureReal_iff).mp ?_
-  rcases eq_or_ne m 0 with rfl | hm
-  exacts [hz, hpos m hm]
+  exact Measure.ext_of_singleton_of_ne 0 fun m hm ↦ (measureReal_eq_measureReal_iff).mp (hpos m hm)
 
 /-- `MMD(δ n, δ 0) → 0` for the kernel `escapingKernel`. -/
 theorem tendsto_mmd_escapingKernel :
@@ -215,12 +171,8 @@ theorem tendsto_mmd_escapingKernel :
     ring
 
 /-- The point masses at `n` do not converge weakly to the point mass at `0`. -/
-theorem not_tendsto_diracProba_natCast :
-    ¬Tendsto (fun n : ℕ ↦ diracProba n) atTop (𝓝 (diracProba 0)) := by
-  rw [tendsto_diracProba_iff_tendsto]
-  intro h
-  obtain ⟨n, hn, h0⟩ := ((h.eventually (isOpen_discrete {0} |>.mem_nhds rfl)).and
-    (eventually_gt_atTop 0)).exists
-  exact h0.ne' hn
+theorem not_tendsto_diracProba_nat_atTop_zero :
+    ¬Tendsto (fun n : ℕ ↦ diracProba n) atTop (𝓝 (diracProba 0)) :=
+  not_tendsto_diracProba_of_not_tendsto atTop (not_tendsto_nhds_of_tendsto_atTop tendsto_id 0)
 
 end TauCeti.Examples.MMDComparison

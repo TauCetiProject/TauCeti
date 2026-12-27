@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import TauCeti.Analysis.PositiveDefinite.Kernel.Gaussian
 public import TauCeti.Analysis.PositiveDefinite.Kernel.MaximumMeanDiscrepancy
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
@@ -17,17 +18,19 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 Let `k` be a positive-definite kernel on `X` with canonical feature map `Φ`. The maximum mean
 discrepancy `MMD(μ, ν) = ‖∫ Φ dμ - ∫ Φ dν‖` is bounded by three classical distances of measures:
 
-* the cost `∫ ‖Φ x - Φ y‖ dπ(x, y)` of every coupling `π` of `μ` and `ν`, since
-  `∫ Φ dμ - ∫ Φ dν = ∫ (Φ x - Φ y) dπ`;
-* the `1`-Wasserstein distance, `MMD(μ, ν) ≤ L W₁(μ, ν)`, when `Φ` is `L`-Lipschitz;
-* the total variation distance, `MMD(μ, ν) ≤ √C tvDist μ ν`, when `k x x ≤ C`.
+* the cost `∫ ‖Φ x - Φ y‖ dπ(x, y)` of every coupling `π` of `μ` and `ν`, when `Φ` is integrable for
+  both measures, since `∫ Φ dμ - ∫ Φ dν = ∫ (Φ x - Φ y) dπ`;
+* the `1`-Wasserstein distance, `MMD(μ, ν) ≤ L W₁(μ, ν)`, when `Φ` is a.e. strongly measurable for
+  both measures and `L`-Lipschitz, and the measures have the same mass;
+* the total variation distance, `MMD(μ, ν) ≤ √C tvDist μ ν`, when the measures are finite, `Φ` is
+  a.e. strongly measurable for both and `k x x ≤ C` almost everywhere.
 
 So a bound for a sampler in `W₁` or in total variation is a bound for the discrepancy that is
 estimated from samples. The feature map of the Gaussian kernel `exp (-‖x - y‖² / (2σ²))` is
 `|σ|⁻¹`-Lipschitz, since `‖Φ x - Φ y‖² = 2 - 2 exp (-‖x - y‖² / (2σ²)) ≤ ‖x - y‖² / σ²`.
 
-The bounds in `ℝ≥0∞` need no integrability, only measurability of `Φ`: if the cost of a
-coupling is finite, then `Φ` is integrable for both marginals or for neither, and in the second
+The bounds in `ℝ≥0∞` need no integrability, only that `Φ` is a.e. strongly measurable: if the cost
+of a coupling is finite, then `Φ` is integrable for both marginals or for neither, and in the second
 case both mean embeddings are `0`.
 
 ## Main results
@@ -36,12 +39,8 @@ case both mean embeddings are `0`.
 * `Matrix.PosSemidef.ofReal_mmd_le_lintegral_eNorm_sub`: the same bound in `ℝ≥0∞`.
 * `Matrix.PosSemidef.ofReal_mmd_le_mul_wassersteinEDist`: the bound by the `1`-Wasserstein distance.
 * `Matrix.PosSemidef.mmd_le_sqrt_mul_tvDist`: the bound by the total variation distance.
-* `Matrix.PosSemidef.lipschitzWith_kolmogorovFeature`: a criterion on the kernel for a Lipschitz
-  feature map.
-* `TauCeti.lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm` and
-  `TauCeti.lipschitzWith_kolmogorovFeature_gaussianKernel`: the feature maps of Gaussian kernels
-  are Lipschitz.
-* `TauCeti.ofReal_mmd_gaussianKernel_le`: `MMD(μ, ν) ≤ |σ|⁻¹ W₁(μ, ν)` for the Gaussian kernel.
+* `TauCeti.ofReal_mmd_gaussianKernel_le`: `MMD(μ, ν) ≤ |σ|⁻¹ W₁(μ, ν)` for the Gaussian kernel and
+  measures of the same mass.
 
 ## References
 
@@ -82,34 +81,13 @@ theorem ofReal_mmd_le_lintegral_eNorm_sub (hk : Matrix.PosSemidef k)
     {π : Measure (X × X)} (hπ : TauCeti.IsCoupling π μ ν) :
     ENNReal.ofReal (hk.mmd μ ν) ≤
       ∫⁻ z, ‖hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2‖ₑ ∂π := by
-  have hf := hμ.comp_measurePreserving hπ.measurePreserving_fst
-  have hg := hν.comp_measurePreserving hπ.measurePreserving_snd
-  rcases eq_or_ne (∫⁻ z, ‖hk.kolmogorovFeature z.1 - hk.kolmogorovFeature z.2‖ₑ ∂π) ∞ with h | h
-  · simp [h]
-  -- The difference is integrable, so the two feature maps are integrable together.
-  have hd : Integrable (hk.kolmogorovFeature ∘ Prod.fst - hk.kolmogorovFeature ∘ Prod.snd) π :=
-    ⟨hf.sub hg, h.lt_top⟩
-  have hiff : Integrable hk.kolmogorovFeature μ ↔ Integrable hk.kolmogorovFeature ν := by
-    rw [← hπ.measurePreserving_fst.integrable_comp hμ,
-      ← hπ.measurePreserving_snd.integrable_comp hν]
-    exact ⟨fun hi ↦ by simpa using hi.sub hd, fun hi ↦ by simpa using hd.add hi⟩
-  by_cases hi : Integrable hk.kolmogorovFeature μ
-  · refine (ENNReal.ofReal_le_ofReal
-      (hk.mmd_le_integral_norm_sub hi (hiff.mp hi) hπ)).trans_eq ?_
-    exact ofReal_integral_norm_eq_lintegral_eNorm hd
-  · simp [mmd_def, kernelMeanEmbedding_def, integral_undef hi, integral_undef (hiff.not.mp hi)]
+  rw [mmd_def, kernelMeanEmbedding_def, kernelMeanEmbedding_def, ← hπ.integral_comp_fst hμ,
+    ← hπ.integral_comp_snd hν, ofReal_norm]
+  exact TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub
+    (hμ.comp_measurePreserving hπ.measurePreserving_fst)
+    (hν.comp_measurePreserving hπ.measurePreserving_snd)
 
 /-! ### The Wasserstein distance -/
-
-/-- The feature map of a kernel is `L`-Lipschitz if
-`k x x - 2 k x y + k y y ≤ (L d(x, y))²` for all `x` and `y`. -/
-theorem lipschitzWith_kolmogorovFeature {α : Type*} [PseudoMetricSpace α] {k : α → α → ℝ}
-    (hk : Matrix.PosSemidef k) {L : ℝ≥0}
-    (h : ∀ x y, k x x - 2 * k x y + k y y ≤ (L * dist x y) ^ 2) :
-    LipschitzWith L hk.kolmogorovFeature := by
-  refine LipschitzWith.of_dist_le_mul fun x y ↦ le_of_sq_le_sq ?_ (by positivity)
-  rw [dist_eq_norm, hk.norm_kolmogorovFeature_sub_sq]
-  exact h x y
 
 /-- **The MMD of a Lipschitz feature map is bounded by the `1`-Wasserstein distance**: if
 `‖Φ x - Φ y‖ ≤ L d(x, y)`, then `MMD(μ, ν) ≤ L W₁(μ, ν)` for measures of the same mass, finite or
@@ -169,31 +147,7 @@ namespace TauCeti
 
 section Gaussian
 
-variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {c : ℝ}
-
-/-- The feature map of the Gaussian kernel `exp (-c ‖x - y‖²)`, `0 ≤ c`, is `√(2c)`-Lipschitz. -/
-theorem lipschitzWith_kolmogorovFeature_exp_neg_mul_sq_norm (hc : 0 ≤ c) :
-    LipschitzWith (√(2 * c)).toNNReal
-      (posSemidef_exp_neg_mul_sq_norm (V := E) hc).kolmogorovFeature := by
-  refine Matrix.PosSemidef.lipschitzWith_kolmogorovFeature _ fun x y ↦ ?_
-  rw [Real.coe_toNNReal _ (Real.sqrt_nonneg _), dist_eq_norm, mul_pow,
-    Real.sq_sqrt (by positivity)]
-  have h := Real.add_one_le_exp (-(c * ‖x - y‖ ^ 2))
-  simp only [sub_self, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    neg_zero, Real.exp_zero]
-  linarith
-
 variable {d : ℕ}
-
-/-- The feature map of the Gaussian kernel `exp (-‖x - y‖² / (2σ²))` is `|σ|⁻¹`-Lipschitz. At
-`σ = 0` the kernel is the constant `1` and the constant is `0`. -/
-theorem lipschitzWith_kolmogorovFeature_gaussianKernel (σ : ℝ) :
-    LipschitzWith ‖σ‖₊⁻¹ (posSemidef_gaussianKernel (d := d) σ).kolmogorovFeature := by
-  refine Matrix.PosSemidef.lipschitzWith_kolmogorovFeature _ fun x y ↦ ?_
-  rw [NNReal.coe_inv, coe_nnNorm, Real.norm_eq_abs, dist_eq_norm, mul_pow, inv_pow, sq_abs,
-    gaussianKernel_self, gaussianKernel_self, gaussianKernel_eq_exp_neg_mul, mul_inv]
-  have h := Real.add_one_le_exp (-(2⁻¹ * (σ ^ 2)⁻¹ * ‖x - y‖ ^ 2))
-  linarith
 
 /-- **The Gaussian MMD is bounded by the `1`-Wasserstein distance**:
 `MMD(μ, ν) ≤ |σ|⁻¹ W₁(μ, ν)`, for Borel measures `μ` and `ν` of the same mass on `ℝᵈ`. -/
