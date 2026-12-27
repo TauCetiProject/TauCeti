@@ -49,10 +49,8 @@ theorem isPerfPair_mul_compr₂_toDual {j : A →ₐ[R] B} (hj : IsBaseChange S 
     (t : A →ₗ[R] R) [((mul R A).compr₂ t).IsPerfPair] [Module.Finite R A]
     [Module.Projective R A] : ((mul S B).compr₂ (hj.toDual t)).IsPerfPair := by
   have ht : hj.toDual t = Module.Dual.baseChange S t ∘ₗ hj.algEquiv.symm.toLinearMap := by
-    apply hj.algHom_ext
-    intro a
-    rw [hj.toDual_comp_apply, comp_apply, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply,
-      hj.algEquiv_symm_apply, Module.Dual.baseChange_apply_tmul, Algebra.algebraMap_eq_smul_one]
+    rw [hj.toDual_apply, ← hj.toLinearEquiv_algEquiv]
+    rfl
   rw [ht]
   exact (LinearMap.isPerfPair_mul_compr₂_comp_iff _ hj.algEquiv.symm).mpr inferInstance
 
@@ -185,13 +183,7 @@ theorem quotientDualEquivOfPerfectTrace_symm_apply_eq_mk_iff
     (f : Module.Dual A M) :
     (I.quotientDualEquivOfPerfectTrace M t).symm g = Submodule.Quotient.mk f ↔
       ∀ m : M, g (Submodule.Quotient.mk m) = Ideal.Quotient.mk (I.map (algebraMap R A)) (f m) := by
-  rw [LinearEquiv.symm_apply_eq]
-  constructor
-  · rintro rfl m
-    exact I.quotientDualEquivOfPerfectTrace_mk_apply_mk t f m
-  · intro h
-    ext m
-    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-    rw [h, quotientDualEquivOfPerfectTrace_mk_apply_mk]
+  simp only [LinearEquiv.symm_apply_eq, LinearMap.ext_iff, Submodule.Quotient.forall,
+    quotientDualEquivOfPerfectTrace_mk_apply_mk]
 
 end Ideal
