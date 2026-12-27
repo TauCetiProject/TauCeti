@@ -89,7 +89,8 @@ interpolation matrix are not treated here.
 * `Submodule.coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`: the coefficient at
   the coset dimension for a finite family with repetitions, including the empty family.
 * `Submodule.factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal`:
-  its factorial normalization is the number of distinct cosets times their multidegree.
+  for `T` with positive entries, its factorial normalization is the number of distinct coset
+  ideals times their multidegree.
 * `Submodule.waldschmidtMultidegree_top_zero`: the multidegree of the ambient group.
 * `TauCeti.factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtWeight_bot`: the ambient
   coefficient `𝓗(G; T)`, including zero entries of `T`.
@@ -652,8 +653,12 @@ theorem waldschmidtMultidegree_top_zero (T : Fin 2 → ℕ) :
       (n + 2) * T 0 ^ (n + 1) * T 1 := by
   simp only [waldschmidtMultidegree_zero, finrank_top, Module.finrank_fin_fun]
 
-/-- The coefficient at the coset dimension, multiplied by its factorial, is the number of
-distinct cosets times their normalized multidegree, including for the empty family. -/
+/-- **The normalized multidegree of a finite union of cosets.** For a finite family of coset
+ideals `J(u i, a i)` of `U × μ_N`, not necessarily distinct, and a bidegree `T` with positive
+entries, `e!` times the coefficient of `t^e` in the Hilbert–Samuel polynomial of their
+intersection along `t • T`, where `e = dim U + 1` if `N = 0` and `e = dim U` otherwise, is the
+number of distinct coset ideals in the family times `𝓗(U × μ_N; T)`. Both sides are `0` for the
+empty family. -/
 theorem factorial_mul_coeff_multiWeightHilbertPolynomial_iInf_waldschmidtCosetIdeal
     {ι : Type*} [Finite ι] (U : Submodule K (Fin (n + 1) → K)) (N : ℕ)
     (u : ι → Fin (n + 1) → K) (a : ι → K) {T : Fin 2 → ℕ} (hT : ∀ k, T k ≠ 0) :

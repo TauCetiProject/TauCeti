@@ -25,6 +25,11 @@ along `D = ∂/∂z₀ + Y ∂/∂Y`. This file proves the two inequalities that
 estimate compares, a lower bound from multiplicities and an upper bound from degrees, and their
 combination.
 
+**Standing assumptions.** The upper bounds assume only that `K` is infinite. The lower bounds and
+the final inequalities assume that `K` is algebraically closed of characteristic zero and that
+`A` is finite: the stabilizer of `p` takes the form `G* = U × μ_N`, and the cosets `x · γ(s) · G*`
+are cut out by their coset ideals, only over such a field.
+
 **The lower bound (Wüstholz).** Let `p` be an ideal containing the next member
 `I((r + 1) A, (r + 1) S₀)` of the sumset chain, with a zero `x` in the torus, and write its
 stabilizer as `G* = U × μ_N` (`Ideal.waldschmidtStabilizerDirections`,
@@ -103,8 +108,8 @@ section Philippon
 variable {K : Type*} [Field K] [Infinite K]
 
 /-- **Philippon's degree bound for the differential-translation ideals** (W00, Theorem 8.4).
-If `F` has bidegree at most `T` and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then the Hilbert–Samuel
-polynomial of `I(A, N)` along `t • T` has degree at most `r`. -/
+Let `K` be infinite. If `F` has bidegree at most `T` and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then the
+Hilbert–Samuel polynomial of `I(A, N)` along `t • T` has degree at most `r`. -/
 theorem natDegree_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le
     (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ}
     {F : MvPolynomial (Option (Fin (n + 1))) K}
@@ -124,8 +129,8 @@ theorem natDegree_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateI
     exists_forall_ne_waldschmidtWeight_eq_zero exists_waldschmidtWeight_ne_zero V hV' hr
 
 /-- **Philippon's upper bound for the differential-translation ideals** (W00, Theorem 8.4).
-If `F` has bidegree at most `T` and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then `r! f_r ≤ 𝓗(G; T)`,
-where `f` is the Hilbert–Samuel polynomial of `I(A, N)` along `t • T`. -/
+Let `K` be infinite. If `F` has bidegree at most `T` and `dim K[z, Y] ⧸ I(A, N) ≤ r`, then
+`r! f_r ≤ 𝓗(G; T)`, where `f` is the Hilbert–Samuel polynomial of `I(A, N)` along `t • T`. -/
 theorem factorial_mul_coeff_multiWeightHilbertPolynomial_waldschmidtDifferentialTranslateIdeal_le
     (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) {T : Fin 2 → ℕ}
     {F : MvPolynomial (Option (Fin (n + 1))) K}
@@ -176,7 +181,8 @@ variable (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K) (F : MvPolynomial (O
   {x : Option (Fin (n + 1)) → K}
 
 /-- **Wüstholz's lower bound at a stabilizer, transverse case** (W00, Theorem 8.18, at the end of
-the proof of Theorem 8.1). Let `p` contain `I((r + 1) A, (r + 1) S₀)`, have a zero `x` in the
+the proof of Theorem 8.1). Let `K` be algebraically closed of characteristic zero, let `A` be
+finite, and let `p` contain `I((r + 1) A, (r + 1) S₀)`, have a zero `x` in the
 torus, and be transverse to the invariant direction; write its stabilizer as `U × μ_N`. Let `c` be
 the number of classes `(π_U(s · y), (α^s)^N)`, `s ∈ A`, and `e = dim U + 1` if `N = 0`,
 `e = dim U` otherwise. For a bidegree `T` with positive entries, if the Hilbert–Samuel polynomial
@@ -223,7 +229,8 @@ theorem mul_waldschmidtMultidegree_le_factorial_mul_coeff_waldschmidtDifferentia
   push_cast at h' ⊢
   linear_combination h'
 
-/-- **Wüstholz's lower bound at a stabilizer, general case.** Let `p` contain
+/-- **Wüstholz's lower bound at a stabilizer, general case.** Let `K` be algebraically closed of
+characteristic zero, let `A` be finite, and let `p` contain
 `I((r + 1) A, (r + 1) S₀)` and have a zero `x` in the torus; write its stabilizer as `U × μ_N`. Let
 `c` be the number of classes `(π_U(s · y), (α^s)^N)`, `s ∈ A`, and `e = dim U + 1` if `N = 0`,
 `e = dim U` otherwise. For a bidegree `T` with positive entries, if the Hilbert–Samuel polynomial
@@ -263,7 +270,8 @@ theorem
   exact h'
 
 /-- **Philippon's inequality for the stabilizer, transverse case** (W00, Theorem 8.1, for the
-subgroup `G* = U × μ_N`). Let `F` have bidegree at most `T`, where `T` has positive entries, let
+subgroup `G* = U × μ_N`). Let `K` be algebraically closed of characteristic zero, let `A` be
+finite, let `F` have bidegree at most `T`, where `T` has positive entries, let
 `p` contain `I((r + 1) A, (r + 1) S₀)`, have a zero `x` in the torus, and be transverse to the
 invariant direction, and write its stabilizer as `U × μ_N`. If `dim K[z, Y] ⧸ I(r A, r S₀)` is at
 most the dimension `dim U + 1` (if `N = 0`) or `dim U` (otherwise) of the stabilizer, then the
@@ -296,7 +304,8 @@ theorem add_one_mul_ncard_mul_waldschmidtMultidegree_le
   exact_mod_cast hlow.trans hup
 
 /-- **Philippon's inequality for the stabilizer, general case** (W00, Theorem 8.1, for the
-subgroup `G* = U × μ_N` with `ℓ = 0`). Let `F` have bidegree at most `T`, where `T` has positive
+subgroup `G* = U × μ_N` with `ℓ = 0`). Let `K` be algebraically closed of characteristic zero,
+let `A` be finite, let `F` have bidegree at most `T`, where `T` has positive
 entries, let `p` contain `I((r + 1) A, (r + 1) S₀)` and have a zero `x` in the torus, and write its
 stabilizer as `U × μ_N`. If `dim K[z, Y] ⧸ I(r A, r S₀)` is at most the dimension `dim U + 1`
 (if `N = 0`) or `dim U` (otherwise) of the stabilizer, then the number `c` of classes
