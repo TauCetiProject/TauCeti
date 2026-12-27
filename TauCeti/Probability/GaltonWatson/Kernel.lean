@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.GeneratingFunction
 public import TauCeti.Probability.Kernel.Composition.Power
-public import TauCeti.Probability.Process.MarkovChain
+public import TauCeti.Probability.Process.Markov.Chain
 public import Mathlib.NumberTheory.FrobeniusNumber
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport

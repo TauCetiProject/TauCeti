@@ -55,6 +55,13 @@ theorem levyJumpMeasure_def [TopologicalSpace E] [Sub E] [MeasurableSpace E]
     levyJumpMeasure X ω = (Cadlag.ofFun fun t ↦ X t ω).jumpPointMeasure :=
   (rfl)
 
+/-- At an outcome with càdlàg path, the jump measure is the jump point measure of the path. -/
+theorem _root_.IsCadlag.levyJumpMeasure_eq_jumpPointMeasure [TopologicalSpace E] [Sub E]
+    [MeasurableSpace E] {X : ℝ≥0 → Ω → E} {ω : Ω} (hc : IsCadlag fun t ↦ X t ω) :
+    levyJumpMeasure X ω = (⟨_, hc⟩ : Cadlag E).jumpPointMeasure := by
+  rw [levyJumpMeasure_def]
+  exact congrArg _ (Cadlag.ofFun_coe (⟨_, hc⟩ : Cadlag E))
+
 /-- On a càdlàg path, the jump measure of a measurable set `A` counts the jump times `s` with
 `(s, X s ω - X (s-) ω) ∈ A`. -/
 theorem levyJumpMeasure_apply [TopologicalSpace E] [Sub E] [MeasurableSpace E]
