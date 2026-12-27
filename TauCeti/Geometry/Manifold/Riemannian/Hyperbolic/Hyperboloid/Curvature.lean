@@ -9,7 +9,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.Hyperboloid
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
+import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.SecondCovariantDerivative
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -61,10 +63,27 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 private noncomputable def coeff (x v w : E) : ℝ :=
   ⟪v, w⟫_ℝ - ⟪x, v⟫_ℝ * ⟪x, w⟫_ℝ / (1 + ‖x‖ ^ 2)
 
+private theorem hyperboloidGraphMetric_inner_eq_coeff (x v w : E) :
+    (hyperboloidGraphMetric E k).inner x v w = coeff x v w :=
+  hyperboloidGraphMetric_inner x v w
+
 private theorem metric_apply (x v w : E) :
     (hyperboloidGraphMetric E k).toNondegenerateMetric x v w = coeff x v w :=
   (ContMDiffRiemannianMetric.toNondegenerateMetric_apply _ x v w).trans
-    (hyperboloidGraphMetric_inner x v w)
+    (hyperboloidGraphMetric_inner_eq_coeff x v w)
+
+omit [FiniteDimensional ℝ E] in
+/-- The derivative of the pairing with a constant vector in the second argument. -/
+private theorem hasFDerivAt_inner_const (v x : E) :
+    HasFDerivAt (fun y : E ↦ ⟪y, v⟫_ℝ) (innerSL ℝ v) x :=
+  (innerSL ℝ v).hasFDerivAt.congr_of_eventuallyEq (.of_forall fun _ ↦ real_inner_comm _ _)
+
+omit [FiniteDimensional ℝ E] in
+/-- The derivative of `y ↦ (1 + ‖y‖²)⁻¹`. -/
+private theorem hasFDerivAt_inv_one_add_norm_sq (x : E) :
+    HasFDerivAt (fun y : E ↦ (1 + ‖y‖ ^ 2)⁻¹) (-((1 + ‖x‖ ^ 2) ^ 2)⁻¹ • 2 • innerSL ℝ x) x :=
+  (hasDerivAt_inv (by positivity)).comp_hasFDerivAt x
+    ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1)
 
 omit [FiniteDimensional ℝ E] in
 /-- The derivative of the pairing of two constant fields. -/
@@ -73,11 +92,8 @@ private theorem hasFDerivAt_coeff (v w x : E) :
       (((2 * ⟪x, v⟫_ℝ * ⟪x, w⟫_ℝ / (1 + ‖x‖ ^ 2) ^ 2) • innerSL ℝ x) -
         (⟪x, w⟫_ℝ / (1 + ‖x‖ ^ 2)) • innerSL ℝ v - (⟪x, v⟫_ℝ / (1 + ‖x‖ ^ 2)) • innerSL ℝ w) x := by
   have hL : (1 + ‖x‖ ^ 2) ≠ 0 := by positivity
-  have h (v : E) : HasFDerivAt (fun y : E ↦ ⟪y, v⟫_ℝ) (innerSL ℝ v) x :=
-    (innerSL ℝ v).hasFDerivAt.congr_of_eventuallyEq (.of_forall fun y ↦ real_inner_comm _ _)
-  have hn : HasFDerivAt (fun y : E ↦ 1 + ‖y‖ ^ 2) (2 • innerSL ℝ x) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
-  have h' := (((h v).mul (h w)).mul ((hasDerivAt_inv hL).comp_hasFDerivAt x hn)).const_sub ⟪v, w⟫_ℝ
+  have h' := (((hasFDerivAt_inner_const v x).mul (hasFDerivAt_inner_const w x)).mul
+    (hasFDerivAt_inv_one_add_norm_sq x)).const_sub ⟪v, w⟫_ℝ
   refine (h'.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
   · ext u
     simp
@@ -91,11 +107,7 @@ private theorem hasFDerivAt_coeff_self (w x : E) :
     HasFDerivAt (fun y : E ↦ coeff y y w)
       ((1 / (1 + ‖x‖ ^ 2)) • innerSL ℝ w - (2 * ⟪x, w⟫_ℝ / (1 + ‖x‖ ^ 2) ^ 2) • innerSL ℝ x) x := by
   have hL : (1 + ‖x‖ ^ 2) ≠ 0 := by positivity
-  have h (v : E) : HasFDerivAt (fun y : E ↦ ⟪y, v⟫_ℝ) (innerSL ℝ v) x :=
-    (innerSL ℝ v).hasFDerivAt.congr_of_eventuallyEq (.of_forall fun y ↦ real_inner_comm _ _)
-  have hn : HasFDerivAt (fun y : E ↦ 1 + ‖y‖ ^ 2) (2 • innerSL ℝ x) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
-  have h' := (h w).mul ((hasDerivAt_inv hL).comp_hasFDerivAt x hn)
+  have h' := (hasFDerivAt_inner_const w x).mul (hasFDerivAt_inv_one_add_norm_sq x)
   refine (h'.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun y ↦ ?_)
   · ext u
     simp
@@ -119,12 +131,6 @@ private theorem eq_of_forall_coeff {x a b : E} (h : ∀ z, coeff x a z = coeff x
     ring
   exact (key z).trans (sub_eq_zero.mpr (h z))
 
-omit [FiniteDimensional ℝ E] in
-private theorem mdifferentiableAt_field {X : E → E} {x : E} (hX : DifferentiableAt ℝ X x) :
-    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E))
-      (fun y ↦ TotalSpace.mk' E (E := fun y : E ↦ TangentSpace 𝓘(ℝ, E) y) y (X y)) x :=
-  mdifferentiableAt_vectorSpace_iff_differentiableAt.mpr hX
-
 /-- The Koszul formula of the hyperbolic metric, for vector fields given as maps `E → E`. -/
 private theorem two_coeff_eq
     (hcov : (hyperboloidGraphMetric E k).toNondegenerateMetric.IsLeviCivitaConnection cov)
@@ -136,8 +142,10 @@ private theorem two_coeff_eq
           fderiv ℝ (fun y ↦ coeff y (X y) (Y y)) x (Z x) +
           coeff x (lieBracket ℝ X Y x) (Z x) - coeff x (lieBracket ℝ X Z x) (Y x) -
         coeff x (lieBracket ℝ Y Z x) (X x) := by
-  have h := hcov.two_apply_eq_koszul (mdifferentiableAt_field hX) (mdifferentiableAt_field hY)
-    (mdifferentiableAt_field hZ)
+  have h := hcov.two_apply_eq_koszul
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := X).mpr hX)
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := Y).mpr hY)
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := Z).mpr hZ)
   have hm (V W : E → E) : (fun y ↦ (hyperboloidGraphMetric E k).toNondegenerateMetric y (V y)
       (W y)) = fun y ↦ coeff y (V y) (W y) := funext fun y ↦ metric_apply y _ _
   have hK (X Y Z : Π y : E, TangentSpace 𝓘(ℝ, E) y) :
@@ -149,10 +157,6 @@ private theorem two_coeff_eq
     ← metric_apply (k := k)]
   exact (congrArg (2 * ·) (metric_apply (k := k) x _ _).symm).trans h'
 
-omit [FiniteDimensional ℝ E] in
-private theorem lieBracket_const (v w x : E) : lieBracket ℝ (fun _ ↦ v) (fun _ ↦ w) x = 0 := by
-  simp [lieBracket]
-
 /-- For the hyperbolic metric `h` on the graph, a constant vector field `w` has covariant derivative
 `∇_v w = -h(v, w) x` at `x`. -/
 theorem leviCivita_hyperboloidGraphMetric_const
@@ -160,13 +164,12 @@ theorem leviCivita_hyperboloidGraphMetric_const
     (w x v : E) :
     cov (fun _ ↦ w) x v = ((-(hyperboloidGraphMetric E k).inner x v w) • x : E) := by
   have hL : (1 + ‖x‖ ^ 2) ≠ 0 := by positivity
-  have hg : (hyperboloidGraphMetric E k).inner x v w = coeff x v w :=
-    hyperboloidGraphMetric_inner x v w
-  rw [hg]
+  rw [hyperboloidGraphMetric_inner_eq_coeff]
   refine eq_of_forall_coeff (x := x) fun z ↦ ?_
   have h := two_coeff_eq hcov (X := fun _ ↦ v) (Y := fun _ ↦ w) (Z := fun _ ↦ z)
     (differentiableAt_const _) (differentiableAt_const _) (differentiableAt_const _) (x := x)
-  rw [lieBracket_const, lieBracket_const, lieBracket_const, (hasFDerivAt_coeff _ _ _).fderiv,
+  have h0 (a b : E) : lieBracket ℝ (fun _ ↦ a) (fun _ ↦ b) x = 0 := by simp [lieBracket]
+  rw [h0, h0, h0, (hasFDerivAt_coeff _ _ _).fderiv,
     (hasFDerivAt_coeff _ _ _).fderiv, (hasFDerivAt_coeff _ _ _).fderiv] at h
   refine mul_left_cancel₀ two_ne_zero (h.trans ?_)
   simp [coeff, inner_smul_left, inner_smul_right, real_inner_comm]
@@ -186,7 +189,8 @@ theorem leviCivita_hyperboloidGraphMetric_id
   have h1 : lieBracket ℝ (fun _ ↦ v) (fun y ↦ y) x = v := by simp [lieBracket]
   have h2 : lieBracket ℝ (fun y ↦ y) (fun _ ↦ z) x = -z := by simp [lieBracket]
   have h3 : (fun y ↦ coeff y v y) = fun y ↦ coeff y y v := funext fun y ↦ coeff_comm _ _ _
-  rw [h1, h2, h3, lieBracket_const, (hasFDerivAt_coeff_self _ _).fderiv,
+  have h0 : lieBracket ℝ (fun _ ↦ v) (fun _ ↦ z) x = 0 := by simp [lieBracket]
+  rw [h1, h2, h3, h0, (hasFDerivAt_coeff_self _ _).fderiv,
     (hasFDerivAt_coeff _ _ _).fderiv, (hasFDerivAt_coeff_self _ _).fderiv] at h
   refine mul_left_cancel₀ two_ne_zero (h.trans ?_)
   simp [coeff, inner_smul_left, inner_smul_right, inner_sub_left, inner_sub_right,
@@ -194,22 +198,20 @@ theorem leviCivita_hyperboloidGraphMetric_id
   field_simp
   ring
 
-private theorem hyperboloidGraphMetric_inner_eq_coeff (x v w : E) :
-    (hyperboloidGraphMetric E k).inner x v w = coeff x v w :=
-  hyperboloidGraphMetric_inner x v w
-
 /-- The covariant derivative of a multiple of the position field. -/
 private theorem leviCivita_smul_id
     (hcov : (hyperboloidGraphMetric E k).toNondegenerateMetric.IsLeviCivitaConnection cov)
     {a : E → ℝ} {a' : E →L[ℝ] ℝ} {x : E} (ha : HasFDerivAt a a' x) (v : E) :
     cov (fun y ↦ (a y • y : E)) x v =
       (a' v • x + a x • (v - (⟪x, v⟫_ℝ / (1 + ‖x‖ ^ 2)) • x) : E) := by
-  have h := cov.isCovariantDerivativeOnUniv.leibniz (σ := fun y : E ↦ y) (g := a) (x := x)
-    (mdifferentiableAt_field differentiableAt_id) ha.differentiableAt.mdifferentiableAt
-  have h' := congrArg (fun A : TangentSpace 𝓘(ℝ, E) x →L[ℝ] TangentSpace 𝓘(ℝ, E) x ↦ A v) h
+  let P : Π y : E, TangentSpace 𝓘(ℝ, E) y := fun y ↦ y
+  have hP : MDiffAt (T% P) x :=
+    mdifferentiableAt_vectorSpace_iff_differentiableAt.mpr differentiableAt_id
+  have h := cov.isCovariantDerivativeOnUniv.leibniz_apply hP
+    ha.differentiableAt.mdifferentiableAt v
   have hd : mvfderiv 𝓘(ℝ, E) a x v = a' v :=
     (mvfderiv_eq_fderiv_apply a x v).trans (congrArg (fun A : E →L[ℝ] ℝ ↦ A v) ha.fderiv)
-  refine h'.trans (Eq.trans ?_ (add_comm _ _))
+  refine (h.trans ?_).trans (add_comm _ _)
   exact congrArg₂ (fun (b c : E) ↦ a x • b + c) (leviCivita_hyperboloidGraphMetric_id hcov x v)
     (congrArg (fun r : ℝ ↦ r • x) hd)
 
@@ -235,8 +237,7 @@ theorem curvatureTensor_hyperboloidGraphMetric [ContMDiffCovariantDerivative cov
     have h2 (a b : E) := (congrArg (fun σ : Π y : E, TangentSpace 𝓘(ℝ, E) y ↦ cov σ x a)
       (hvw b)).trans (leviCivita_smul_id hcov (hasFDerivAt_coeff b w x).neg a)
     have h3 : cov (fun _ ↦ w) x (mlieBracket 𝓘(ℝ, E) (fun _ ↦ u) (fun _ ↦ v) x) = (0 : E) :=
-      (congrArg _ ((congrFun (mlieBracket_eq_lieBracket (V := fun _ ↦ u) (W := fun _ ↦ v))
-        x).trans (lieBracket_const u v x))).trans (map_zero _)
+      (congrArg _ (mlieBracket_const_model_space u v x)).trans (map_zero _)
     refine h.trans ((congrArg₂ (fun a b : E ↦ a - b)
       (congrArg₂ (fun a b : E ↦ a - b) (h2 u v) (h2 v u)) h3).trans ?_)
     simp only [neg_apply, Pi.neg_apply, sub_apply, smul_apply, innerSL_apply_apply, smul_eq_mul,
@@ -250,29 +251,19 @@ theorem curvatureTensor_hyperboloidGraphMetric [ContMDiffCovariantDerivative cov
     (hyperboloidGraphMetric_inner_eq_coeff x v w).symm
     (hyperboloidGraphMetric_inner_eq_coeff x u w).symm)
 
-omit [FiniteDimensional ℝ E] in
-/-- The derivative of the height function `x ↦ √(1 + ‖x‖²)`. -/
-private theorem hasFDerivAt_height (x : E) :
-    HasFDerivAt (fun y : E ↦ √(1 + ‖y‖ ^ 2)) ((1 / √(1 + ‖x‖ ^ 2)) • innerSL ℝ x) x := by
-  have hn : HasFDerivAt (fun y : E ↦ 1 + ‖y‖ ^ 2) (2 • innerSL ℝ x) x :=
-    (hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add 1
-  refine (hn.sqrt (by positivity)).congr_fderiv ?_
-  ext u
-  simp
-  ring
-
 /-- For the hyperbolic metric on the graph, the gradient of the height function
 `L(x) = √(1 + ‖x‖²)` is `L P`, with `P(x) = x` the position field. -/
 theorem gradient_sqrt_hyperboloidGraphMetric (x : E) :
     (hyperboloidGraphMetric E k).toNondegenerateMetric.gradient (fun y : E ↦ √(1 + ‖y‖ ^ 2)) x =
       (√(1 + ‖x‖ ^ 2) • x : E) := by
   have hL : 0 < 1 + ‖x‖ ^ 2 := by positivity
+  have hd := hasFDerivAt_sqrt_add_norm_sq (b := 1) (x := x) hL.ne'
   refine ((eq_gradient_iff _).mpr fun w ↦ ?_).symm
   refine (metric_apply x _ w).trans (Eq.trans ?_ ((mvfderiv_eq_fderiv_apply _ x w).trans
-    (congrArg (fun A : E →L[ℝ] ℝ ↦ A w) (hasFDerivAt_height x).fderiv)).symm)
+    (congrArg (fun A : E →L[ℝ] ℝ ↦ A w) hd.fderiv)).symm)
   have hs := Real.sq_sqrt hL.le
   have hs0 := (Real.sqrt_pos.mpr hL).ne'
-  have key (w : E) : coeff x (√(1 + ‖x‖ ^ 2) • x) w = 1 / √(1 + ‖x‖ ^ 2) * ⟪x, w⟫_ℝ := by
+  have key (w : E) : coeff x (√(1 + ‖x‖ ^ 2) • x) w = (√(1 + ‖x‖ ^ 2))⁻¹ * ⟪x, w⟫_ℝ := by
     simp only [coeff, real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq]
     field_simp
     linear_combination ⟪x, w⟫_ℝ * hs
@@ -286,10 +277,11 @@ theorem leviCivita_gradient_sqrt_hyperboloidGraphMetric
     cov ((hyperboloidGraphMetric E k).toNondegenerateMetric.gradient
       fun y : E ↦ √(1 + ‖y‖ ^ 2)) x v = √(1 + ‖x‖ ^ 2) • v := by
   have hL : 0 < 1 + ‖x‖ ^ 2 := by positivity
+  have hd := hasFDerivAt_sqrt_add_norm_sq (b := 1) (x := x) hL.ne'
   have hs := Real.sq_sqrt hL.le
   have hs0 := (Real.sqrt_pos.mpr hL).ne'
   have hgrad := funext (gradient_sqrt_hyperboloidGraphMetric (E := E) (k := k))
-  have key (v : E) : ((1 / √(1 + ‖x‖ ^ 2)) • innerSL ℝ x) v • x +
+  have key (v : E) : ((√(1 + ‖x‖ ^ 2))⁻¹ • innerSL ℝ x) v • x +
       √(1 + ‖x‖ ^ 2) • (v - (⟪x, v⟫_ℝ / (1 + ‖x‖ ^ 2)) • x) = √(1 + ‖x‖ ^ 2) • v := by
     simp only [smul_apply, innerSL_apply_apply, smul_eq_mul]
     match_scalars
@@ -297,6 +289,6 @@ theorem leviCivita_gradient_sqrt_hyperboloidGraphMetric
       linear_combination -⟪x, v⟫_ℝ * hs
     · ring
   exact (congrArg (fun σ : Π y : E, TangentSpace 𝓘(ℝ, E) y ↦ cov σ x v) hgrad).trans
-    ((leviCivita_smul_id hcov (hasFDerivAt_height x) v).trans (key v))
+    ((leviCivita_smul_id hcov hd v).trans (key v))
 
 end TauCeti.Manifold
