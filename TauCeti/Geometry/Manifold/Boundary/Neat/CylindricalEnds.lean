@@ -21,7 +21,7 @@ collar extensions `S⁺ = S ∪ (∂S × [0, 1))` and `W⁺ = W ∪ (∂W × [0,
 map `f̂ : S⁺ → W⁺` (`TauCeti.IsNeatEmbedding.collarExtensionMap`) which is `f` on `S` and
 `∂f × id` on the cylinder: `f` extended by cylindrical ends. Since `f` meets `∂W` exactly in `∂S`,
 the extension is a topological embedding, and its image is closed when the image of `f` is, for
-instance when `S` is compact (`TauCeti.IsNeatEmbedding.isClosed_range`).
+instance when `S` is compact and `W` is Hausdorff (`TauCeti.IsNeatEmbedding.isClosed_range`).
 
 Given smooth collars `c_S` of `S` and `c_W` of `W`, the collar extensions are manifolds without
 boundary (`TauCeti.SmoothCollar.extensionChartedSpace`). If `f` is a collared neat embedding for
@@ -48,6 +48,9 @@ be applied to collared neat submanifolds and then restricted to `W`.
   `TauCeti.IsNeatEmbedding.isClosed_range_collarExtensionMap_iff`: the image of `f̂` is the image of
   `f` together with the cylinder over the image of `∂f`, and it is closed exactly when the image of
   `f` is.
+* `TauCeti.IsNeatEmbedding.inl_mem_range_collarExtensionMap_iff`,
+  `TauCeti.IsNeatEmbedding.collarExtensionMap_mem_range_inl_iff`: the image of `f̂` meets `W` in the
+  image of `f`, and `f̂` sends a point into `W` exactly when the point lies in `S`.
 * `TauCeti.IsCollaredNeatEmbedding.exists_pos_collarExtensionMap_bicollar_eq`: in the bicollars,
   `f̂` is `∂f × id` near the seam.
 * `TauCeti.IsCollaredNeatEmbedding.isSmoothEmbedding_collarExtensionMap`: for a collared neat
@@ -82,17 +85,6 @@ namespace IsNeatEmbedding
 
 variable {f : S → W} (hf : IsNeatEmbedding k n f)
 
-/-- The restriction `∂f : ∂S → ∂W` of a neat embedding is a topological embedding, since `f` is
-one. -/
-private theorem isEmbedding_restrict_boundary :
-    IsEmbedding (hf.mapsTo_boundary.restrict f _ _) :=
-  IsEmbedding.subtypeVal.of_comp_iff.1 (hf.isEmbedding.comp IsEmbedding.subtypeVal)
-
-/-- The restriction `∂f : ∂S → ∂W` of a neat embedding is continuous. -/
-private theorem continuous_restrict_boundary :
-    Continuous (hf.mapsTo_boundary.restrict f _ _) :=
-  hf.isEmbedding_restrict_boundary.continuous
-
 /-- The extension of a neat embedding by cylindrical ends, as a morphism out of the pushout. -/
 private def collarExtensionHom :
     BoundaryPushout (halfOpenCylinderBoundaryHomeomorph (n := k)
@@ -104,7 +96,7 @@ private def collarExtensionHom :
       CollarExtension.isClosedEmbedding_inl.continuous.comp hf.continuous⟩)
     (TopCat.ofHom ⟨CollarExtension.inr ∘ Prod.map (hf.mapsTo_boundary.restrict f _ _) id,
       CollarExtension.isClosedEmbedding_inr.continuous.comp
-        (hf.continuous_restrict_boundary.prodMap continuous_id)⟩)
+        ((hf.continuous.restrict hf.mapsTo_boundary).prodMap continuous_id)⟩)
     (by
       ext x
       rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
@@ -125,7 +117,7 @@ theorem collarExtensionMap_inl (x : S) :
     hf.collarExtensionMap (CollarExtension.inl x) = CollarExtension.inl (f x) := by
   rw [collarExtensionMap, CollarExtension.inl_eq_pushout_inl, ← ConcreteCategory.comp_apply,
     collarExtensionHom, pushout.inl_desc]
-  rfl
+  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply]
 
 /-- The extension of a neat embedding by cylindrical ends is `∂f × id` on the cylinder. -/
 @[simp]
@@ -134,7 +126,7 @@ theorem collarExtensionMap_inr (p : (𝓡∂ (k + 1)).boundary S × normalIioOpe
       CollarExtension.inr (hf.mapsTo_boundary.restrict f _ _ p.1, p.2) := by
   rw [collarExtensionMap, CollarExtension.inr_eq_pushout_inr, ← ConcreteCategory.comp_apply,
     collarExtensionHom, pushout.inr_desc]
-  rfl
+  simp only [TopCat.hom_ofHom, ContinuousMap.coe_mk, Function.comp_apply, Prod.map_apply', id_eq]
 
 /-- The extension of a neat embedding by cylindrical ends is continuous. -/
 theorem continuous_collarExtensionMap : Continuous hf.collarExtensionMap :=
@@ -154,11 +146,11 @@ private theorem inl_eq_inr_restrict_iff {y : W} {p : (𝓡∂ (k + 1)).boundary 
     exact ⟨hf.mapsTo_boundary p.1.property, Prod.ext rfl h⟩
 
 /-- The extension of a neat embedding by cylindrical ends is injective. -/
-theorem injective_collarExtensionMap : Injective hf.collarExtensionMap := by
+theorem collarExtensionMap_injective : Injective hf.collarExtensionMap := by
   have hinl := CollarExtension.isClosedEmbedding_inl (n := n) (M := W)
   have hinr := CollarExtension.isClosedEmbedding_inr (n := n) (M := W)
   have hb : Injective (hf.mapsTo_boundary.restrict f _ _) :=
-    hf.isEmbedding_restrict_boundary.injective
+    (hf.isEmbedding.restrict hf.mapsTo_boundary).injective
   -- A point of `S` is never sent to a point of the cylinder off its zero slice.
   have hcross : ∀ x p, p.2 ≠ normalIioOpensZero one_pos →
       hf.collarExtensionMap (CollarExtension.inl x) ≠
@@ -192,7 +184,7 @@ theorem range_collarExtensionMap :
 
 /-- A point of `W` lies in the image of the extension by cylindrical ends exactly when it lies in
 the image of `f`. -/
-private theorem inl_mem_range_collarExtensionMap_iff {y : W} :
+theorem inl_mem_range_collarExtensionMap_iff {y : W} :
     CollarExtension.inl y ∈ range hf.collarExtensionMap ↔ y ∈ range f := by
   refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨_, (hf.collarExtensionMap_inl x).trans (congrArg _ hx)⟩⟩
   rintro ⟨z, hz⟩
@@ -201,6 +193,18 @@ private theorem inl_mem_range_collarExtensionMap_iff {y : W} :
     exact ⟨x, CollarExtension.isClosedEmbedding_inl.injective hz⟩
   · rw [collarExtensionMap_inr, eq_comm, hf.inl_eq_inr_restrict_iff] at hz
     exact ⟨p.1, hz.1⟩
+
+/-- The extension by cylindrical ends sends a point of the collar extension of `S` into `W` exactly
+when the point lies in `S`. -/
+theorem collarExtensionMap_mem_range_inl_iff {z : CollarExtension k S} :
+    hf.collarExtensionMap z ∈ range (CollarExtension.inl (n := n) (M := W)) ↔
+      z ∈ range (CollarExtension.inl (n := k) (M := S)) := by
+  refine ⟨?_, fun ⟨x, hx⟩ ↦ ⟨f x, by rw [← hx, collarExtensionMap_inl]⟩⟩
+  rintro ⟨y, hy⟩
+  rcases CollarExtension.exists_inl_eq_or_inr_eq z with ⟨x, rfl⟩ | ⟨p, hp, rfl⟩
+  · exact mem_range_self x
+  · rw [collarExtensionMap_inr, hf.inl_eq_inr_restrict_iff] at hy
+    exact (hp hy.2).elim
 
 /-- **The image of the extension by cylindrical ends is closed exactly when the image of `f` is.**
 In particular it is closed when `S` is compact and `W` is Hausdorff
@@ -234,39 +238,43 @@ private theorem exists_isClosed_preimage_collarExtensionMap_eq {C : Set (CollarE
   have hinr := CollarExtension.isClosedEmbedding_inr (n := n) (M := W)
   set C₁ := CollarExtension.inl ⁻¹' C
   set C₂ := CollarExtension.inr ⁻¹' C
-  have hC₁ : f ⁻¹' closure (f '' C₁) = C₁ := by
-    rw [← hf.isEmbedding.closure_eq_preimage_closure_image,
-      (hC.preimage CollarExtension.isClosedEmbedding_inl.continuous).closure_eq]
-  have hg : IsEmbedding g := hf.isEmbedding_restrict_boundary.prodMap IsEmbedding.id
-  have hC₂ : g ⁻¹' closure (g '' C₂) = C₂ := by
-    rw [← hg.closure_eq_preimage_closure_image,
-      (hC.preimage CollarExtension.isClosedEmbedding_inr.continuous).closure_eq]
+  have hg_apply (p) : g p = (hf.mapsTo_boundary.restrict f _ _ p.1, p.2) := Prod.map_apply' _ _ p
+  have hC₁ (x : S) : f x ∈ closure (f '' C₁) ↔ CollarExtension.inl x ∈ C := by
+    rw [← mem_preimage, ← hf.isEmbedding.closure_eq_preimage_closure_image,
+      (hC.preimage CollarExtension.isClosedEmbedding_inl.continuous).closure_eq, mem_preimage]
+  have hg : IsEmbedding g := (hf.isEmbedding.restrict hf.mapsTo_boundary).prodMap IsEmbedding.id
+  have hC₂ (p) : g p ∈ closure (g '' C₂) ↔ CollarExtension.inr p ∈ C := by
+    rw [← mem_preimage, ← hg.closure_eq_preimage_closure_image,
+      (hC.preimage CollarExtension.isClosedEmbedding_inr.continuous).closure_eq, mem_preimage]
   refine ⟨CollarExtension.inl '' closure (f '' C₁) ∪ CollarExtension.inr '' closure (g '' C₂),
     (hinl.isClosedMap _ isClosed_closure).union (hinr.isClosedMap _ isClosed_closure),
     ext fun z ↦ ?_⟩
   rw [mem_preimage]
   rcases CollarExtension.exists_inl_eq_or_inr_eq z with ⟨x, rfl⟩ | ⟨p, hp, rfl⟩
-  · rw [collarExtensionMap_inl, mem_union, hinl.injective.mem_set_image]
-    refine ⟨?_, fun h ↦ .inl (hC₁.symm ▸ h : x ∈ f ⁻¹' closure (f '' C₁))⟩
+  · rw [collarExtensionMap_inl, mem_union, hinl.injective.mem_set_image, hC₁]
+    refine ⟨?_, .inl⟩
     rintro (h | ⟨q, hq, hqx⟩)
-    · exact (hC₁ ▸ h : x ∈ C₁)
+    · exact h
     · -- A point of `W` on the cylinder lies on its zero slice, over `∂f x` with `x ∈ ∂S`.
       obtain ⟨hxb, rfl⟩ := CollarExtension.inl_eq_inr_iff.1 hqx.symm
       have hx : x ∈ (𝓡∂ (k + 1)).boundary S := hf.mem_boundary_iff.1 hxb
-      have hq' : g (⟨x, hx⟩, normalIioOpensZero one_pos) ∈ closure (g '' C₂) := hq
-      have h := (hC₂ ▸ hq' : (⟨x, hx⟩, normalIioOpensZero one_pos) ∈ C₂)
-      rwa [mem_preimage, ← CollarExtension.inl_boundary_eq_inr] at h
-  · rw [collarExtensionMap_inr, mem_union, hinr.injective.mem_set_image]
-    refine ⟨?_, fun h ↦ .inr (hC₂.symm ▸ h : p ∈ g ⁻¹' closure (g '' C₂))⟩
+      have hgx : g (⟨x, hx⟩, normalIioOpensZero one_pos) =
+          (⟨f x, hxb⟩, normalIioOpensZero one_pos) :=
+        (hg_apply _).trans <|
+          Prod.ext (Subtype.ext (hf.mapsTo_boundary.val_restrict_apply ⟨x, hx⟩)) rfl
+      rwa [← hgx, hC₂, ← CollarExtension.inl_boundary_eq_inr] at hq
+  · rw [collarExtensionMap_inr, mem_union, hinr.injective.mem_set_image, ← hg_apply, hC₂]
+    refine ⟨?_, .inr⟩
     rintro (⟨y, -, hy⟩ | h)
-    · exact (hp ((hf.inl_eq_inr_restrict_iff).1 hy).2).elim
-    · exact (hC₂ ▸ h : p ∈ C₂)
+    · rw [hg_apply] at hy
+      exact (hp (hf.inl_eq_inr_restrict_iff.1 hy).2).elim
+    · exact h
 
 /-- **The extension of a neat embedding by cylindrical ends is a topological embedding**: it is
 injective, and every closed set of `S⁺` is the preimage of a closed set of `W⁺`. -/
 theorem isEmbedding_collarExtensionMap : IsEmbedding hf.collarExtensionMap := by
   refine ⟨⟨TopologicalSpace.ext_isClosed fun C ↦ ⟨fun hC ↦ ?_, fun hC ↦ ?_⟩⟩,
-    hf.injective_collarExtensionMap⟩
+    hf.collarExtensionMap_injective⟩
   · exact isClosed_induced_iff.2 (hf.exists_isClosed_preimage_collarExtensionMap_eq hC)
   · obtain ⟨T, hT, rfl⟩ := isClosed_induced_iff.1 hC
     exact hT.preimage hf.continuous_collarExtensionMap
