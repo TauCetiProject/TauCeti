@@ -42,10 +42,10 @@ open MeasureTheory Set TauCeti
 
 namespace Complex
 
-/-- Integrate `1/(b² − u²)` between nonnegative endpoints where the radicand stays
+/-- Integrate `1/(b² − u²)` between real endpoints where the radicand stays
 in the slit plane. -/
 theorem integral_inv_sq_sub_sq_of_re_pos {b : ℂ} (hbre : 0 < b.re) {x y : ℝ}
-    (hx : 0 ≤ x) (hy : 0 ≤ y) (hQ : ∀ u ∈ uIcc x y, b ^ 2 - (u : ℂ) ^ 2 ∈ slitPlane) :
+    (hQ : ∀ u ∈ uIcc x y, b ^ 2 - (u : ℂ) ^ 2 ∈ slitPlane) :
     ∫ u in x..y, (b ^ 2 - (u : ℂ) ^ 2)⁻¹ =
       (log ((b + y) / sqrt (b ^ 2 - (y : ℂ) ^ 2)) -
         log ((b + x) / sqrt (b ^ 2 - (x : ℂ) ^ 2))) / b := by
@@ -57,18 +57,27 @@ theorem integral_inv_sq_sub_sq_of_re_pos {b : ℂ} (hbre : 0 < b.re) {x y : ℝ}
   have hbne : b ≠ 0 := fun h => by simp [h] at hbre
   have hderiv (u : ℝ) (hu : u ∈ uIcc x y) : HasDerivAt (fun u : ℝ => log ((b + u) / r u) / b)
       (b ^ 2 - (u : ℂ) ^ 2)⁻¹ u := by
-    have hpre : 0 < (b + u).re := by
-      rw [add_re, ofReal_re]
-      exact add_pos_of_pos_of_nonneg hbre ((le_min hx hy).trans hu.1)
-    have hpne : b + (u : ℂ) ≠ 0 := fun h => by simp [h] at hpre
+    have hprod : (b + u) * (b - u) = r u ^ 2 := by rw [hr2, sq_sub_sq]
+    have hpne : b + (u : ℂ) ≠ 0 := by
+      apply left_ne_zero_of_mul (b := b - u)
+      rw [hprod]
+      exact pow_ne_zero 2 (hrne u hu)
+    have hslit : (b + u) / r u ∈ slitPlane := by
+      rcases le_total 0 u with h | h
+      · exact div_mem_slitPlane_of_re_pos (hrre u hu) (by
+          rw [add_re, ofReal_re]; exact add_pos_of_pos_of_nonneg hbre h)
+      have hinv : ((b + u) / r u)⁻¹ = (b - u) / r u := by
+        rw [inv_div, div_eq_div_iff hpne (hrne u hu), ← sq, mul_comm (b - u), hprod]
+      rw [← inv_mem_slitPlane_iff, hinv]
+      exact div_mem_slitPlane_of_re_pos (hrre u hu) (by
+        rw [sub_re, ofReal_re]; exact sub_pos.mpr (h.trans_lt hbre))
     have hq : HasDerivAt (fun u : ℝ => b ^ 2 - (u : ℂ) ^ 2) (-(2 * (u : ℂ))) u := by
       simpa using ((hasDerivAt_id u).ofReal_comp.pow 2).const_sub (b ^ 2)
     have hr : HasDerivAt r (-(2 * (u : ℂ)) / (2 * r u)) u := by
       simpa only [r, Complex.sqrt, one_div] using hq.cpow_half (hQ u hu)
     have hp : HasDerivAt (fun u : ℝ => b + (u : ℂ)) 1 u := by
       simpa using (hasDerivAt_id u).ofReal_comp.const_add b
-    have hlog := ((hp.div hr (hrne u hu)).clog_real
-      (div_mem_slitPlane_of_re_pos (hrre u hu) hpre)).div_const b
+    have hlog := ((hp.div hr (hrne u hu)).clog_real hslit).div_const b
     convert hlog using 1
     have hrn := hrne u hu
     rw [← hr2 u]
@@ -96,7 +105,7 @@ theorem integral_inv_sq_add_one_sub_sq {a : ℂ} (ha : 0 < a.re) :
     rw [show b ^ 2 - (u : ℂ) ^ 2 = a ^ 2 + ((1 - u ^ 2 : ℝ) : ℂ) by
       rw [hb2]; push_cast; ring]
     exact add_ofReal_mem_slitPlane ha2 (by nlinarith [hu.1, hu.2])
-  have h := integral_inv_sq_sub_sq_of_re_pos hb le_rfl zero_le_one hQ
+  have h := integral_inv_sq_sub_sq_of_re_pos hb hQ
   have hr0 : sqrt (b ^ 2) = b := by simpa only [Complex.sqrt] using sq_cpow_two_inv hb
   have hr1 : sqrt (b ^ 2 - 1) = a := by
     rw [hb2, add_sub_cancel_left]
