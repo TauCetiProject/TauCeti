@@ -31,8 +31,8 @@ quasi-isomorphisms.
 
 For coefficients in a ring whose only unit is `1`, such as `ZMod 2`, a DG Morse datum with a given
 Morse function exists as soon as `W` is open and saturated and its critical points are mapped into
-the path component of `y₀` (`TauCeti.DGMorseRegionDatum.exists_toFun_eq`). The homology does not
-depend on `θ` and on the chain system
+the path component of `y₀` (`TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`). The homology
+does not depend on `θ` and on the chain system
 (`TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`).
 
 ## Main definitions
@@ -43,7 +43,7 @@ depend on `θ` and on the chain system
 
 ## Main results
 
-* `TauCeti.DGMorseRegionDatum.exists_toFun_eq`: existence for a given Morse function.
+* `TauCeti.DGMorseRegionDatum.exists_morseFunction_eq`: existence for a given Morse function.
 * `TauCeti.DGMorseRegionDatum.quasiIso_complexFunctor_map`: invariance under quasi-isomorphisms of
   DG local systems.
 * `TauCeti.DGMorseRegionDatum.nonempty_homology_complexFunctor_iso`: independence of the evaluation
@@ -76,30 +76,31 @@ structure DGMorseRegionDatum (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
     [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] {W : Set M} {Y : Type*}
     [TopologicalSpace Y] (φ : C(W, Y)) (y₀ : Y) (k : Type) [CommRing k] where
   /-- The Morse function. -/
-  toFun : M → ℝ
-  isMorse : IsMorse 𝓘(ℝ, E) toFun
-  isSublevelSaturated : IsSublevelSaturated toFun W
+  morseFunction : M → ℝ
+  isMorse : IsMorse 𝓘(ℝ, E) morseFunction
+  isSublevelSaturated : IsSublevelSaturated morseFunction W
   /-- The pseudo-gradient. -/
-  field : (x : M) → TangentSpace 𝓘(ℝ, E) x
-  isAdapted : IsAdaptedPseudoGradient toFun field
+  pseudoGradient : (x : M) → TangentSpace 𝓘(ℝ, E) x
+  isAdapted : IsAdaptedPseudoGradient morseFunction pseudoGradient
   isMorseSmale : isAdapted.IsMorseSmale
   /-- The index type of the levels. -/
   LevelIndex : Type
   [countable_levelIndex : Countable LevelIndex]
   /-- The levels on which the broken trajectories are recorded. -/
   level : LevelIndex → ℝ
-  level_ne : ∀ i (x : criticalPoints 𝓘(ℝ, E) toFun), level i ≠ toFun x
-  subset_closure_range_level : ∀ x y : criticalPoints 𝓘(ℝ, E) toFun,
-    Ioo (toFun y) (toFun x) ⊆ closure (range level)
+  level_ne : ∀ i (x : criticalPoints 𝓘(ℝ, E) morseFunction), level i ≠ morseFunction x
+  subset_closure_range_level : ∀ x y : criticalPoints 𝓘(ℝ, E) morseFunction,
+    Ioo (morseFunction y) (morseFunction x) ⊆ closure (range level)
   /-- The evaluation map, which collapses the critical points in `W`. -/
   eval : C(W, Y)
   homotopic_eval : φ.Homotopic eval
-  eval_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) toFun W, eval ⟨x, x.property⟩ = y₀
+  eval_eq : ∀ x : criticalPointsIn 𝓘(ℝ, E) morseFunction W, eval ⟨x, x.property⟩ = y₀
   /-- The critical points are finite in number, by compactness; an enumeration is recorded. -/
-  [fintypeCriticalPoints : Fintype (criticalPoints 𝓘(ℝ, E) toFun)]
+  [fintypeCriticalPoints : Fintype (criticalPoints 𝓘(ℝ, E) morseFunction)]
   /-- The twisting chain system on the trajectory spaces. -/
   chainSystem : TwistingChainSystem
-    (fun x : criticalPoints 𝓘(ℝ, E) toFun ↦ (manifoldMorseIndex 𝓘(ℝ, E) toFun x : ℤ))
+    (fun x : criticalPoints 𝓘(ℝ, E) morseFunction ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) morseFunction x : ℤ))
     (isAdapted.morseBrokenTrajectorySpaceComp level_ne) k
   representsFundamentalClasses : isAdapted.RepresentsFundamentalClasses level_ne chainSystem
 
@@ -119,10 +120,10 @@ variable {Y : Type*} [TopologicalSpace Y] {φ : C(W, Y)} {y₀ : Y}
 manifold, `W` an open region saturated for the sublevels of `f`, and `φ : W → Y` a map sending each
 critical point of `f` in `W` to a point which can be joined to `y₀`. With coefficients in a ring
 whose only unit is `1`, there is a DG Morse datum of `W` with Morse function `f`. -/
-theorem exists_toFun_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f) (hWo : IsOpen W)
-    (hW : IsSublevelSaturated f W)
+theorem exists_morseFunction_eq [Subsingleton kˣ] {f : M → ℝ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hWo : IsOpen W) (hW : IsSublevelSaturated f W)
     (h : ∀ x : criticalPointsIn 𝓘(ℝ, E) f W, Joined (φ ⟨x, x.property⟩) y₀) :
-    ∃ D : DGMorseRegionDatum E φ y₀ k, D.toFun = f := by
+    ∃ D : DGMorseRegionDatum E φ y₀ k, D.morseFunction = f := by
   obtain ⟨X, hX, hMS⟩ := hf.exists_isMorseSmale
   obtain ⟨ι, _, c, hc, hdense⟩ := hf.exists_levels
   obtain ⟨θ, hθ, hθy⟩ := hf.exists_homotopic_forall_criticalPointsIn_eq hWo φ h
@@ -180,9 +181,10 @@ isomorphic homology for every DG local system. -/
 theorem nonempty_homology_complexFunctor_iso [Subsingleton kˣ] {Y : Type} [TopologicalSpace Y]
     {φ : C(W, Y)} {y₀ : Y} (D : DGMorseRegionDatum E φ y₀ k) [DecidablePred (· ∈ W)] {θ : C(W, Y)}
     (hθ : φ.Homotopic θ)
-    (hθy : ∀ x : criticalPointsIn 𝓘(ℝ, E) D.toFun W, θ ⟨x, x.property⟩ = y₀)
+    (hθy : ∀ x : criticalPointsIn 𝓘(ℝ, E) D.morseFunction W, θ ⟨x, x.property⟩ = y₀)
     {S : TwistingChainSystem
-      (fun x : criticalPoints 𝓘(ℝ, E) D.toFun ↦ (manifoldMorseIndex 𝓘(ℝ, E) D.toFun x : ℤ))
+      (fun x : criticalPoints 𝓘(ℝ, E) D.morseFunction ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) D.morseFunction x : ℤ))
       (D.isAdapted.morseBrokenTrajectorySpaceComp D.level_ne) k}
     (hS : D.isAdapted.RepresentsFundamentalClasses D.level_ne S)
     (𝓕 : DGLocalSystem.{uM} Y y₀ k) (n : ℤ) :

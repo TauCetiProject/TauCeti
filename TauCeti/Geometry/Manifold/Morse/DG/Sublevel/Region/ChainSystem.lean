@@ -147,9 +147,8 @@ variable (S) in
 theorem regionHomotopyCocycle_refl :
     hX.regionHomotopyCocycle hf hdense hW hc hθ (.refl S) =
       .refl (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero _ := by
-  rw [regionHomotopyCocycle, TwistingChainSystem.Homotopy.restrict_refl,
-    TwistingChainSystem.Homotopy.continuationCocycle_refl]
-  rfl
+  ext x y
+  simp
 
 /-- **The continuation cocycle of a composite of homotopies on a saturated region is the product**
 of their continuation cocycles. -/
@@ -163,7 +162,11 @@ theorem regionHomotopyCocycle_trans
         (hX.regionHomotopyCocycle hf hdense hW hc hθ T') := by
   rw [regionHomotopyCocycle, TwistingChainSystem.Homotopy.restrict_trans,
     TwistingChainSystem.Homotopy.continuationCocycle_trans]
-  rfl
+  -- Both sides are products of the same entries `1 + q_* h`; compare them entry by entry.
+  refine ContinuationCocycle.ext fun x y ↦ ?_
+  simp only [ContinuationCocycle.comp_ν_apply, regionHomotopyCocycle_ν,
+    TwistingChainSystem.Homotopy.continuationCocycle_ν,
+    TwistingChainSystem.Homotopy.restrict_chain]
 
 end Cocycle
 
@@ -227,7 +230,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_refl (hMS : hX.IsMorseSmale) :
       Iso.refl _ :=
   Iso.ext <| NatTrans.ext <| funext fun 𝓕 ↦ by
     rw [dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_refl,
-      ContinuationCocycle.continuationHom_refl]
+      ContinuationCocycle.continuationHom_refl, Iso.refl_hom, NatTrans.id_app]
+    -- The object of `dgMorseRegionComplexFunctor` at `𝓕` is by definition the twisted complex of
+    -- the region cocycle, so the two identities agree; a rewrite is blocked by the dependent type.
     rfl
 
 /-- **The isomorphism of DG Morse complexes of a saturated region given by a composite of
@@ -246,6 +251,9 @@ theorem dgMorseRegionComplexFunctorIsoOfHomotopy_trans (hMS : hX.IsMorseSmale)
       dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app,
       dgMorseRegionComplexFunctorIsoOfHomotopy_hom_app, regionHomotopyCocycle_trans,
       ContinuationCocycle.continuationHom_comp]
+    -- The two sides compose the same maps, in the category of twisted complexes on the left and
+    -- through `dgMorseRegionComplexFunctor`, whose objects are by definition the twisted
+    -- complexes, on the right.
     rfl
 
 end Homotopy

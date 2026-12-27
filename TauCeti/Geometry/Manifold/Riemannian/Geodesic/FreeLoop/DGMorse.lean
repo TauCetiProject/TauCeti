@@ -193,7 +193,7 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
     (hreg : IsRegularValue (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I) 𝓘(ℝ)
       (cyclicDiscreteEnergy (X := M) (1 : Fin (n + 1) → ℝ)) c) :
     ∃ D : DGMorseRegionDatum (Fin (n + 1) → E) (freeLoopRegionMap hr hc n (pathComponent γ₀)) γ₀ k,
-      {q | D.toFun q < c} =
+      {q | D.morseFunction q < c} =
         (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 c := by
   have hcr : c < r ^ 2 / 2 := by
     have := (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hc)).1 hc
@@ -210,7 +210,7 @@ theorem exists_dgMorseRegionDatum_freeLoopRegion {c : ℝ} (hc : √(2 * c) < r)
   have hjoined (q : freeLoopRegion hr hc n (pathComponent γ₀)) :
       Joined (freeLoopRegionMap hr hc n (pathComponent γ₀) q) γ₀ :=
     Joined.symm (freeLoopRegionMap_mem hr hc q)
-  obtain ⟨D, hD⟩ := DGMorseRegionDatum.exists_toFun_eq (k := k) (y₀ := γ₀)
+  obtain ⟨D, hD⟩ := DGMorseRegionDatum.exists_morseFunction_eq (k := k) (y₀ := γ₀)
     (φ := freeLoopRegionMap hr hc n (pathComponent γ₀)) ((BoundarylessModel.isMorse_iff _ f).2 hf)
     (isOpen_freeLoopRegion hr hc hS) (isSublevelSaturated_freeLoopRegion hr hc hS hf')
     fun x ↦ hjoined ⟨_, x.property⟩
@@ -227,7 +227,7 @@ theorem exists_forall_exists_dgMorseRegionDatum_freeLoopRegion {a b : ℝ}
     ∃ t ∈ Ioo a b, ∃ ht : √(2 * t) < r, ∀ n : ℕ,
       ∃ D : DGMorseRegionDatum (Fin (n + 1) → E)
         (freeLoopRegionMap hr ht n (pathComponent γ₀)) γ₀ k,
-        {q | D.toFun q < t} =
+        {q | D.morseFunction q < t} =
           (BoundarylessModel.homeomorph _ _).symm ⁻¹' cyclicDiscreteEnergyStrictSublevel 1 t := by
   have hr₀ : 0 < r := by simpa using (hr γ₀.basepoint).zero_mem
   obtain ⟨t, ht, _, h⟩ :=
