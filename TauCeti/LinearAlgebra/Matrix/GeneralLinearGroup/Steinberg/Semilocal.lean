@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DennisStein.Rel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.DivisionRing
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Steinberg.Pi
 import TauCeti.RingTheory.LocalRing.RingHom.Basic
-import TauCeti.RingTheory.ThreefoldStable
+import TauCeti.RingTheory.Spectrum.Maximal.Units
 
 /-!
 # Steinberg symbols generate `K₂` of a semilocal ring
