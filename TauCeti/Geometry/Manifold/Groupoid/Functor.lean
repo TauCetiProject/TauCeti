@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Prod
 public import TauCeti.Topology.CategoryTheory.Functor.Continuous
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Smooth functors and smooth natural transformations of Lie groupoids
@@ -43,6 +44,11 @@ morphisms that the Lie functor differentiates to morphisms of Lie algebroids.
   groupoid related by a `C^n` natural transformation are `C^n` together, since each is the
   conjugate of the other by the components. The source category only needs `C^n` source and
   target maps.
+* `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_left`,
+  `CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_right`: the chain rule along the source and
+  target maps for a functor into a Lie groupoid whose source category has a local diffeomorphism
+  as source map (and is a Lie groupoid, for the target map). Only differentiability on total
+  arrows is assumed.
 
 For the examples of `TauCeti.Geometry.Manifold.Groupoid.Examples`, smoothness of a functor is
 smoothness of the underlying map: a functor between unit groupoids or between pair groupoids is
@@ -356,6 +362,42 @@ theorem isContMDiff_iff_of_natTrans (hn : n ≤ ∞)
   have : IsIso α := NatIso.isIso_of_isIso_app α
   exact ⟨fun hK ↦ hK.of_natTrans hn hs ht α hα, fun hL ↦ hL.of_natTrans hn hs ht
     (CategoryTheory.inv α) (contMDiff_inv_totalApp (I' := I') hn hα)⟩
+
+/-- The derivative of the object map of a functor `K` into a Lie groupoid, composed with the
+derivative of the source at an arrow `a`, is the derivative of the source at `K.map a` composed
+with the derivative of the map `K` induces on total arrows, when the source of the source category
+is a local diffeomorphism and `K` is differentiable on total arrows at `a`. Both sides are the
+derivative of `K.obj ∘ s = s ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_left
+    (hs : IsLocalDiffeomorph J I ∞ (Quiver.Total.left : Quiver.Total C → C)) {K : C ⥤ D}
+    {x y : C} (a : x ⟶ y)
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj x).comp (mfderiv J I Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- The chain rule along the local diffeomorphism `s` holds whether or not `K.obj` is
+  -- differentiable.
+  ((hs _).mfderiv_comp (by simp) K.obj).symm.trans
+    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_source I' J' D).mdifferentiableAt (by simp)) hKa)
+
+/-- The derivative of the object map of a functor `K` between Lie groupoids, composed with the
+derivative of the target at an arrow `a`, is the derivative of the target at `K.map a` composed
+with the derivative of the map `K` induces on total arrows, when the source of the source groupoid
+is a local diffeomorphism and `K` is differentiable on total arrows at `a`. Both sides are the
+derivative of `K.obj ∘ t = t ∘ K.mapTotal`; no differentiability of `K.obj` is assumed. -/
+theorem mfderiv_obj_comp_mfderiv_right [FiniteDimensional ℝ E] [I.Boundaryless]
+    [FiniteDimensional ℝ E'] [J.Boundaryless] [IsGroupoid C] [IsManifold I ∞ C]
+    [IsManifold J ∞ (Quiver.Total C)] [IsLieGroupoid I J C]
+    (hs : IsLocalDiffeomorph J I ∞ (Quiver.Total.left : Quiver.Total C → C)) {K : C ⥤ D}
+    {x y : C} (a : x ⟶ y)
+    (hKa : MDifferentiableAt J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :
+    (mfderiv I I' K.obj y).comp (mfderiv J I Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total C)) =
+      (mfderiv J' I' Quiver.Total.right (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total D)).comp
+        (mfderiv J J' K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total C)) :=
+  -- As for the source, along the target, which is a local diffeomorphism as the source is.
+  (((IsLieGroupoid.isLocalDiffeomorph_source_iff_target I J C).1 hs _).mfderiv_comp (by simp)
+      K.obj).symm.trans
+    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_target I' J' D).mdifferentiableAt (by simp)) hKa)
 
 end CategoryTheory.Functor
 

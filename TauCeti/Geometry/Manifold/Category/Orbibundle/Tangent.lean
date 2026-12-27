@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.Groupoid.Bisection
 public import TauCeti.Topology.CategoryTheory.Groupoid.Effective.Basic
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 import TauCeti.Geometry.Manifold.Etale.Basic
+import TauCeti.Geometry.Manifold.Groupoid.Functor
 import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -56,7 +57,9 @@ groupoids whose map of total arrows is differentiable at `a : x ⟶ y`, the deri
 object map intertwines the two tangent actions, `act (K.map a) ∘ dK_x = dK_y ∘ act a`
 (`TauCeti.Orbibundle.tangent_act_map_comp_mfderiv`): both sides composed with the derivative of
 the source at `a` are the derivative of the target of `C` along the map of total arrows, by the
-chain rule for `K.obj ∘ s = s ∘ K` and `K.obj ∘ t = t ∘ K`. For a `C^∞` functor, the derivative
+chain rule for `K.obj ∘ s = s ∘ K` and `K.obj ∘ t = t ∘ K`
+(`CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_left`,
+`CategoryTheory.Functor.mfderiv_obj_comp_mfderiv_right`). For a `C^∞` functor, the derivative
 of its object map is thus an equivariant map from the tangent orbibundle of `D` to the pullback of
 the tangent orbibundle of `C` (`TauCeti.Orbibundle.pullback`). Differentiability on total arrows
 cannot be dropped: on the action groupoid of `ℤ/2` acting on `ℝ` by `x ↦ -x`, the functor that is
@@ -294,36 +297,6 @@ variable {F G F' G' : Type*}
   [IsManifold J' ∞ (Quiver.Total D)] [IsLieGroupoid I' J' D]
   (hs' : IsLocalDiffeomorph J' I' ∞ (Quiver.Total.left : Quiver.Total D → D))
 
-omit [FiniteDimensional ℝ F] [I'.Boundaryless] [FiniteDimensional ℝ F'] [J'.Boundaryless]
-  [IsGroupoid D] [IsManifold I' ∞ D] [IsManifold J' ∞ (Quiver.Total D)] [IsLieGroupoid I' J' D] in
-include hs' in
-/-- The derivative of the object map of a functor `K`, composed with the derivative of the source
-at an arrow `a`, is the derivative of the source at `K.map a` composed with the derivative of the
-map `K` induces on total arrows. -/
-private theorem mfderiv_obj_comp_mfderiv_left {K : D ⥤ C} {x y : D} (a : x ⟶ y)
-    (hKa : MDifferentiableAt J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :
-    (mfderiv I' I K.obj x).comp (mfderiv J' I' Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total D)) =
-      (mfderiv J I Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C)).comp
-        (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :=
-  -- Both sides are the derivative of `K.obj ∘ left = left ∘ K.mapTotal`; the chain rule along the
-  -- local diffeomorphism `left` holds whether or not `K.obj` is differentiable.
-  ((hs' _).mfderiv_comp (by simp) K.obj).symm.trans
-    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_source I J C).mdifferentiableAt (by simp)) hKa)
-
-include hs' in
-/-- The derivative of the object map of a functor `K`, composed with the derivative of the target
-at an arrow `a`, is the derivative of the target at `K.map a` composed with the derivative of the
-map `K` induces on total arrows. -/
-private theorem mfderiv_obj_comp_mfderiv_right {K : D ⥤ C} {x y : D} (a : x ⟶ y)
-    (hKa : MDifferentiableAt J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :
-    (mfderiv I' I K.obj y).comp (mfderiv J' I' Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total D)) =
-      (mfderiv J I Quiver.Total.right (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C)).comp
-        (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :=
-  -- As for the source, along the target, which is a local diffeomorphism as the source is.
-  (((IsLieGroupoid.isLocalDiffeomorph_source_iff_target I' J' D).1 hs' _).mfderiv_comp (by simp)
-      K.obj).symm.trans
-    (mfderiv_comp _ ((IsLieGroupoid.contMDiff_target I J C).mdifferentiableAt (by simp)) hKa)
-
 /-- **The derivative of a functor intertwines the tangent orbibundles.** Let `K : D ⥤ C` be a
 functor between étale Lie groupoids whose map of total arrows is differentiable at an arrow
 `a : x ⟶ y`. Then the derivative of `K.obj` carries the action of `a` on tangent vectors of `D` to
@@ -350,7 +323,7 @@ theorem tangent_act_map_comp_mfderiv {K : D ⥤ C} {x y : D} (a : x ⟶ y)
       _ = ((tangent I J C hs).act (K.map a)).comp
           ((mfderiv J I Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C)).comp
             (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D))) :=
-          congrArg _ (mfderiv_obj_comp_mfderiv_left hs' a hKa)
+          congrArg _ (Functor.mfderiv_obj_comp_mfderiv_left hs' a hKa)
       _ = (((tangent I J C hs).act (K.map a)).comp
           (mfderiv J I Quiver.Total.left (⟨K.obj x, K.obj y, K.map a⟩ : Quiver.Total C))).comp
             (mfderiv J' J K.toPrefunctor.mapTotal (⟨x, y, a⟩ : Quiver.Total D)) :=
@@ -362,7 +335,7 @@ theorem tangent_act_map_comp_mfderiv {K : D ⥤ C} {x y : D} (a : x ⟶ y)
             (tangent_act_comp_mfderiv_left hs (K.map a))
       _ = (mfderiv I' I K.obj y).comp
             (mfderiv J' I' Quiver.Total.right (⟨x, y, a⟩ : Quiver.Total D)) :=
-          (mfderiv_obj_comp_mfderiv_right hs' a hKa).symm
+          (Functor.mfderiv_obj_comp_mfderiv_right hs' a hKa).symm
       _ = (mfderiv I' I K.obj y).comp (((tangent I' J' D hs').act a).comp
             (mfderiv J' I' Quiver.Total.left (⟨x, y, a⟩ : Quiver.Total D))) :=
           congrArg _ (tangent_act_comp_mfderiv_left hs' a).symm

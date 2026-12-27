@@ -352,7 +352,8 @@ theorem Bundle.Pullback.contMDiffAt_hom_section_iff (f : K) {x : X}
       (fun y ↦ ContinuousLinearMap.inCoordinates F ((f : X → B) *ᵖ V)
         G ((f : X → B) *ᵖ W) x y x y (A y)) =ᶠ[nhds x]
       (fun y ↦ ContinuousLinearMap.inCoordinates F V G W (f x) (f y) (f x) (f y) (A y)) :=
-    (Bundle.Pullback.eventually_inCoordinates_pullback_eq f x).mono fun y h ↦ h (A y)
+    Filter.Eventually.of_forall fun y ↦
+      ContinuousLinearMap.inCoordinates_pullback f f x y x y (A y)
   rw [contMDiffAt_hom_bundle, contMDiffAt_hom_bundle]
   exact ⟨fun h ↦ ⟨hf, h.2.congr_of_eventuallyEq heq.symm⟩,
     fun h ↦ ⟨contMDiffAt_id, h.2.congr_of_eventuallyEq heq⟩⟩
