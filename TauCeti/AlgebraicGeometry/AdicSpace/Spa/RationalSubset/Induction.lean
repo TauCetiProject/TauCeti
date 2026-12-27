@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.RationalSubset.Basis
-import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.RingTheory.Huber.OpenIdeal
+import TauCeti.RingTheory.Valuation.ValuativeRel.Basic
 
 /-!
 # Induction along inclusions of rational subsets through simple Laurent pieces
@@ -38,58 +38,21 @@ open scoped Pointwise
 variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A]
 
 omit [IsTopologicalRing A] in
-private theorem mem_spaBasicOpen_iff_vle {Aplus : Subring A} {T : Finset A} {s : A}
-    {v : spa Aplus} : v ∈ spaBasicOpen Aplus T s ↔
-      (∀ t ∈ T, (v : Spv A).toValuativeRel.vle t s) ∧ ¬ (v : Spv A).toValuativeRel.vle s 0 := by
-  rw [mem_spaBasicOpen, rationalSubset_def, Set.mem_inter_iff, mem_basicOpenFinset_iff]
-  exact and_iff_right v.property
-
-/-- On a rational subset of a Tate ring, a unit is dominated by the denominator. -/
-private theorem exists_isUnit_le_spaBasicOpen [IsTateRing A] {Aplus : Subring A} {T : Finset A}
-    {s : A} (hT : IsOpen (Ideal.span (T : Set A) : Set A)) :
-    ∃ u : A, IsUnit u ∧ spaBasicOpen Aplus T s ≤ spaBasicOpen Aplus {u} s := by
-  obtain ⟨z, hz⟩ := IsTateRing.exists_isPseudoUniformizer (A := A)
-  obtain ⟨hzunit, hznil⟩ := isPseudoUniformizer_iff.mp hz
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, Subtype.val '' (spaBasicOpen Aplus T s : Set (spa Aplus)) ⊆
-      basicOpen (z ^ m) s := by
-    refine exists_subset_basicOpen_pow ?_ ((isCompact_of_mem_spaRationalFamily
-      (mem_spaRationalOpens.mp (spaBasicOpen_mem_spaRationalOpens hT))).image
-        continuous_subtypeVal) ?_ hznil
-    · rintro _ ⟨v, -, rfl⟩
-      exact spa_subset_cont Aplus v.property
-    · rintro _ ⟨v, hv, rfl⟩
-      exact (mem_spaBasicOpen_iff_vle.mp hv).2
-  refine ⟨z ^ m, hzunit.pow m, fun v hv ↦ mem_spaBasicOpen_iff_vle.mpr ?_⟩
-  have h := (mem_basicOpen_iff _ _ _).mp (hm ⟨v, hv, rfl⟩)
-  exact ⟨by simpa using h.1, h.2⟩
-
-omit [IsTopologicalRing A] in
 /-- The piece `{v(u) ≤ v(s')}` of `R(T/s)`, for a unit `u`, is a simple Laurent piece. -/
-private theorem inf_spaBasicOpen_eq_of_mul_eq_one {Aplus : Subring A} {T : Finset A}
-    {s s' u w : A} (hw : u * w = 1) :
-    spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {s} (s' * s * w) =
-      spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {u} s' := by
+private theorem inf_spaBasicOpen_inv_mul {Aplus : Subring A} {T : Finset A} {s s' : A} (u : Aˣ) :
+    spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {s} ((u⁻¹ : Aˣ) * (s' * s)) =
+      spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {(u : A)} s' := by
   ext v
-  simp only [Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe]
+  simp only [SetLike.mem_coe, Opens.mem_inf]
   refine and_congr_right fun hv ↦ ?_
-  have hs := (mem_spaBasicOpen_iff_vle.mp hv).2
   simp only [mem_spaBasicOpen_iff_vle, Finset.mem_singleton, forall_eq]
   let := (v : Spv A).toValuativeRel
-  change (s ≤ᵥ s' * s * w ∧ ¬ s' * s * w ≤ᵥ 0) ↔ (u ≤ᵥ s' ∧ ¬ s' ≤ᵥ 0)
-  have h1 : s' * s * w * u = s' * s := by rw [mul_assoc, mul_comm w, hw, mul_one]
-  have hu0 : ¬ u ≤ᵥ 0 := fun h ↦ not_vle_one_zero <| by
-    simpa [hw] using mul_vle_mul_left h w
-  refine and_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩ (not_congr ⟨fun h ↦ ?_, fun h ↦ ?_⟩)
-  · refine vle_mul_cancel hs ?_
-    have := mul_vle_mul_left h u
-    rwa [h1, mul_comm s u] at this
-  · refine vle_mul_cancel hu0 ?_
-    rw [h1, mul_comm s u]
-    exact mul_vle_mul_left h s
-  · have := mul_vle_mul_left h u
-    rw [h1, zero_mul] at this
-    exact vle_mul_cancel hs (by rwa [zero_mul])
-  · simpa using mul_vle_mul_left (mul_vle_mul_left h s) w
+  have hs : 0 <ᵥ s := not_vle.mp (mem_spaBasicOpen_iff_vle.mp hv).2
+  have h0 : (u⁻¹ : Aˣ) * (s' * s) ≤ᵥ 0 ↔ s' ≤ᵥ 0 := by
+    rw [Units.inv_mul_vle_iff_vle_mul, mul_zero]
+    simpa only [zero_mul] using mul_vle_mul_iff_left (x := s') (y := 0) hs
+  exact and_congr ((Units.vle_inv_mul_iff_mul_vle u).trans (mul_vle_mul_iff_left hs))
+    (not_congr h0)
 
 omit [IsTopologicalRing A] in
 /-- On `R(T₀/(s's))` the inequality `v(ts) ≤ v(s's)` is the inequality `v(t) ≤ v(s')`. -/
@@ -100,10 +63,8 @@ private theorem mem_spaBasicOpen_singleton_mul {Aplus : Subring A} {T₀ : Finse
   rw [mem_spaBasicOpen_iff_vle]
   simp only [Finset.mem_singleton, forall_eq, and_iff_left h0]
   let := (v : Spv A).toValuativeRel
-  change t * s ≤ᵥ s' * s ↔ t ≤ᵥ s'
-  refine ⟨vle_mul_cancel fun h ↦ h0 ?_, fun h ↦ mul_vle_mul_left h s⟩
-  change s' * s ≤ᵥ 0
-  simpa using mul_vle_mul_right h s'
+  have hs : 0 <ᵥ s := not_vle.mp fun h ↦ h0 (mul_zero s' ▸ mul_vle_mul_right h s')
+  exact mul_vle_mul_iff_left hs
 
 /-- Imposing the inequalities `v(t) ≤ v(s')`, `t ∈ S`, one at a time on the rational subset
 `R(T₁/(s's))` of `U` preserves the property `Q`. -/
@@ -129,7 +90,7 @@ private theorem exists_spaBasicOpen_forall_vle {Aplus : Subring A}
     have hnew : spaBasicOpen Aplus (insert (t * s) T₀) (s' * s) =
         spaBasicOpen Aplus T₀ (s' * s) ⊓ spaBasicOpen Aplus {t * s} (s' * s) := by
       ext v
-      simp only [Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, mem_spaBasicOpen_iff_vle,
+      simp only [SetLike.mem_coe, Opens.mem_inf, mem_spaBasicOpen_iff_vle,
         Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
       tauto
     have hopen : IsOpen (Ideal.span ((insert (t * s) T₀ : Finset A) : Set A) : Set A) :=
@@ -143,8 +104,7 @@ private theorem exists_spaBasicOpen_forall_vle {Aplus : Subring A}
         (spaBasicOpen_mem_spaRationalOpens hopen) hle' hle hQ ?_
       rw [hnew]
       exact le T₀ (s' * s) hT₀ (t * s)
-    · rw [hnew, ← SetLike.mem_coe, Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe,
-        SetLike.mem_coe, Finset.forall_mem_insert]
+    · rw [hnew, Opens.mem_inf, Finset.forall_mem_insert]
       constructor
       · rintro ⟨hv, ht⟩
         exact ⟨((hmem v).mp hv).1, (mem_spaBasicOpen_singleton_mul hv).mp ht, ((hmem v).mp hv).2⟩
@@ -172,27 +132,24 @@ theorem rationalInclusion_induction [IsTateRing A] {Aplus : Subring A}
   obtain ⟨P⟩ := IsHuberRing.nonempty_pairOfDefinition (A := A)
   obtain ⟨T, s, hT, rfl⟩ := mem_spaRationalOpens_iff_exists_spaBasicOpen.mp hU
   obtain ⟨T', s', hT', rfl⟩ := mem_spaRationalOpens_iff_exists_spaBasicOpen.mp hV
-  obtain ⟨u, huunit, hVu⟩ := exists_isUnit_le_spaBasicOpen (Aplus := Aplus) (s := s') hT'
-  have huopen : IsOpen (Ideal.span (({u} : Finset A) : Set A) : Set A) := by
-    rw [Finset.coe_singleton, Ideal.span_singleton_eq_top.mpr huunit]
+  obtain ⟨u, hVu⟩ := exists_unit_spaBasicOpen_le (Aplus := Aplus) (s := s') hT'
+  have huopen : IsOpen (Ideal.span (({(u : A)} : Finset A) : Set A) : Set A) := by
+    rw [Finset.coe_singleton, Ideal.span_singleton_eq_top.mpr u.isUnit]
     exact isOpen_univ
-  set W := spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {u} s' with hW
+  set W := spaBasicOpen Aplus T s ⊓ spaBasicOpen Aplus {(u : A)} s' with hW
   have hVW : spaBasicOpen Aplus T' s' ≤ W := le_inf hVU hVu
-  -- The first step: `W` is the piece `{v(s) ≤ v(s' s u⁻¹)}` of `R(T/s)`.
+  -- The first step: `W` is the piece `{v(s) ≤ v(u⁻¹ s' s)}` of `R(T/s)`.
   have hfirst : Q W (spaBasicOpen Aplus T s) := by
-    obtain ⟨w, hw⟩ := huunit.exists_right_inv
-    have hpiece := inf_spaBasicOpen_eq_of_mul_eq_one (Aplus := Aplus) (T := T) (s := s)
-      (s' := s') hw
     have hmem : W ∈ spaRationalOpens Aplus :=
       inf_mem_spaRationalOpens (spaBasicOpen_mem_spaRationalOpens hT)
         (spaBasicOpen_mem_spaRationalOpens huopen)
-    rw [hW, ← hpiece] at hmem ⊢
+    rw [hW, ← inf_spaBasicOpen_inv_mul u] at hmem ⊢
     exact ge T s hT _ hmem
-  have h₁ : spaBasicOpen Aplus (insert s T * insert s' ({u} : Finset A)) (s' * s) = W := by
+  have h₁ : spaBasicOpen Aplus (insert s T * insert s' ({(u : A)} : Finset A)) (s' * s) = W := by
     ext v
     rw [hW, mul_comm s' s]
-    simp only [Opens.coe_inf, Set.mem_inter_iff, SetLike.mem_coe, mem_spaBasicOpen,
-      ← rationalSubset_inter]
+    simp only [SetLike.mem_coe, Opens.mem_inf, mem_spaBasicOpen, ← rationalSubset_inter,
+      Set.mem_inter_iff]
   -- The other steps impose the inequalities `v(t) ≤ v(s')`, `t ∈ T'`.
   obtain ⟨T₀, -, hQ, -, hmem⟩ := exists_spaBasicOpen_forall_vle trans le hU
     (P.isOpen_span_insert_mul_insert (s₁ := s) (s₂ := s') hT huopen)
@@ -201,7 +158,7 @@ theorem rationalInclusion_induction [IsTateRing A] {Aplus : Subring A}
     ext v
     simp only [SetLike.mem_coe, hmem, h₁]
     exact ⟨fun ⟨hvW, h⟩ ↦ mem_spaBasicOpen_iff_vle.mpr
-        ⟨h, (mem_spaBasicOpen_iff_vle.mp hvW.2).2⟩,
+        ⟨h, (mem_spaBasicOpen_iff_vle.mp (Opens.mem_inf.mp hvW).2).2⟩,
       fun hv ↦ ⟨hVW hv, (mem_spaBasicOpen_iff_vle.mp hv).1⟩⟩
   rwa [hlast] at hQ
 
