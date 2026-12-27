@@ -219,6 +219,7 @@ noncomputable def trivialGradedModule : GradedModuleCat.{v} grading :=
     (.ofInternalGrading (.concentrated (ZMod 2) V d))
 
 /-- The Steenrod algebra acts on `trivialGradedModule V d` through its augmentation. -/
+@[simp]
 theorem trivialGradedModule_smul_def (a : ModTwoSteenrodAlgebra) (x : trivialGradedModule V d) :
     a • x = (counit a • (x : V) : V) :=
   rfl
