@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.ReducedExponential
 public import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen
 
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.Matrix.Accretive.Exponential
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.Matrix.Triangular.BlockStrictPart
-import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.RepresentationTheory.DiscreteSeries.FlenstedJensen.Splitting
 
 /-!
@@ -49,39 +50,6 @@ namespace TauCeti.DiscreteSeries
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {l : ι → ℤ}
 
-attribute [local instance] TauCeti.normedAlgebraRatOfReal
-
-/-- A product of exponentials of three matrices of Frobenius norm at most `1 / 20` is strictly
-accretive. -/
-private theorem isStrictlyAccretive_exp_mul_exp_mul_exp {A Z B : Matrix ι ι ℂ}
-    (hA : ‖A‖ ≤ 1 / 20) (hZ : ‖Z‖ ≤ 1 / 20) (hB : ‖B‖ ≤ 1 / 20) :
-    (exp A * exp Z * exp B).IsStrictlyAccretive := by
-  have : CompleteSpace (Matrix ι ι ℂ) := FiniteDimensional.completeSpace ℂ _
-  have hexp {X : Matrix ι ι ℂ} (hX : ‖X‖ ≤ 1 / 20) : ‖exp X - 1‖ ≤ 1 / 10 := by
-    have h1 : ‖exp X - 1‖ ≤ Real.exp ‖X‖ - 1 := norm_exp_sub_one_le X
-    have h2 : Real.exp ‖X‖ ≤ Real.exp (1 / 20) := Real.exp_le_exp.2 hX
-    have h3 := Real.exp_bound_div_one_sub_of_interval (x := 1 / 20) (by norm_num) (by norm_num)
-    norm_num at h3
-    linarith
-  have hA' := hexp hA
-  have hZ' := hexp hZ
-  have hB' := hexp hB
-  set a := exp A - 1 with ha
-  set z := exp Z - 1 with hz
-  set b := exp B - 1 with hb
-  refine isStrictlyAccretive_of_frobenius_norm_sub_one_lt ?_
-  have hsum : exp A * exp Z * exp B - 1 = a + z + b + a * z + (a + z + a * z) * b := by
-    rw [ha, hz, hb]
-    noncomm_ring
-  have haz : ‖a * z‖ ≤ 1 / 100 := by
-    grw [norm_mul_le, hA', hZ']
-    norm_num
-  have hazb : ‖(a + z + a * z) * b‖ ≤ 1 / 10 := by
-    grw [norm_mul_le, norm_add_le, norm_add_le, hA', hZ', haz, hB']
-    norm_num
-  grw [hsum, norm_add_le, norm_add_le, norm_add_le, norm_add_le, hA', hZ', hB', haz, hazb]
-  norm_num
-
 /-- **Flensted-Jensen's integral at the reduced exponential.** Let the entries of the doubled
 parameter `l` be distinct and of one parity, and let `Z` be a complex matrix of Frobenius norm at
 most `1 / 20`. Then the integral of `l` with splitting matrix `1`
@@ -111,12 +79,12 @@ theorem flenstedJensenIntegral_one_reducedExp (hl : l.Injective) (hpar : ∀ a b
   have hexpε {M : Matrix ι ι ℂ} (hM : M ∈ blockDiagonalSubalgebra ε) :
       exp M ∈ blockDiagonalSubalgebra ε :=
     mem_blockDiagonalSubalgebra.2 (mem_blockDiagonalSubalgebra.1 hM).exp_left
-  have hZacc : (exp Z).IsStrictlyAccretive := by
-    simpa using isStrictlyAccretive_exp_mul_exp_mul_exp (A := 0) (B := 0) (by simp) hZ (by simp)
+  have hlog := Real.log_two_gt_d9
   rw [flenstedJensenIntegral_one_mul_mul hl hpar (hexpε hAε)
     (BlockTriangular.exp fun i j hij ↦ hAl hij.le) (hexpε hBε)
-    (BlockTriangular.exp fun i j hij ↦ hBl hij.le) hZacc
-    (isStrictlyAccretive_exp_mul_exp_mul_exp hA20 hZ hB20),
+    (BlockTriangular.exp fun i j hij ↦ hBl hij.le)
+    (isStrictlyAccretive_exp (by linarith))
+    (isStrictlyAccretive_exp_mul_exp_mul_exp (by linarith)),
     hAl.diagChar_normedSpace_exp_eq_one, hBl.diagChar_normedSpace_exp_eq_one, one_mul, one_mul]
 
 end TauCeti.DiscreteSeries
