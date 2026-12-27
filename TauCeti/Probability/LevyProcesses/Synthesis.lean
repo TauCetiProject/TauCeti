@@ -61,7 +61,7 @@ with triplet `(b, σ², ν|_{|r| > 1})`; no moment of the large jumps is needed.
 public section
 
 open Complex Filter MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal Topology
+open scoped NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -192,31 +192,6 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_largeJu
 
 /-! ### Adding the compensated small jumps -/
 
-/-- A Lévy measure integrates `r²` over `{r | |r| ≤ 1}`. -/
-private theorem setLIntegral_sq_levyMeasure_lt_top :
-    ∫⁻ r in {r : ℝ | |r| ≤ 1}, ENNReal.ofReal (r ^ 2) ∂T.levyMeasure < ∞ := by
-  have hm : MeasurableSet {r : ℝ | |r| ≤ 1} := measurableSet_le measurable_norm measurable_const
-  refine ((setLIntegral_mono' hm fun r hr ↦ ?_).trans
-    (setLIntegral_le_lintegral _ _)).trans_lt T.lintegral_min_lt_top
-  rw [min_eq_right ((sq_le_one_iff_abs_le_one r).2 hr)]
-
-/-- The exponent of a triplet is that of the triplet with its Lévy measure restricted to the jumps
-larger than `1`, plus the fully compensated integral over the jumps of size at most `1`. -/
-private theorem exponent_restrict_one_lt_abs_add (T : LevyTriplet) (u : ℝ) :
-    (T.restrict {r : ℝ | 1 < |r|}).exponent u +
-      ∫ r in {r : ℝ | |r| ≤ 1}, (cexp ((u * r : ℝ) * I) - 1 - (u * r : ℝ) * I) ∂T.levyMeasure =
-        T.exponent u := by
-  have hm : MeasurableSet {r : ℝ | |r| ≤ 1} := measurableSet_le measurable_norm measurable_const
-  have hc : {r : ℝ | |r| ≤ 1}ᶜ = {r : ℝ | 1 < |r|} := by ext; simp
-  have hs : ∫ r in {r : ℝ | |r| ≤ 1}, (cexp ((u * r : ℝ) * I) - 1 - (u * r : ℝ) * I)
-      ∂T.levyMeasure = ∫ r in {r : ℝ | |r| ≤ 1}, levyIntegrand u r ∂T.levyMeasure :=
-    setIntegral_congr_fun hm fun r hr ↦ by
-      simp [levyIntegrand_def, Real.truncate_of_abs_le hr]
-  rw [hs, LevyTriplet.exponent_def, LevyTriplet.exponent_def, LevyTriplet.restrict_drift,
-    LevyTriplet.restrict_gaussVar, LevyTriplet.restrict_levyMeasure, ← hc,
-    ← integral_add_compl hm (T.integrable_levyIntegrand u)]
-  ring
-
 /-- **The Lévy–Itô synthesis.** Let `T = (b, σ², ν)` be a triplet, `N` a Poisson random measure of
 intensity `ds ⊗ ν` and `B` a Brownian motion with measurable coordinates whose path is independent
 of `N`. Then `b t + σ B_t + M_t + L_t` is a Lévy process, where `M` is the compensated sum of the
@@ -226,7 +201,7 @@ theorem IsPoissonRandomMeasure.isLevyProcess_drift_add_brownian_add_jumps
     (hBm : ∀ t, Measurable (B t)) (hBN : IndepFun (fun ω t ↦ B t ω) N P) :
     IsLevyProcess (fun t ω ↦ T.drift * t + √(T.gaussVar : ℝ) * B t ω +
       compensatedSmallJumps N T.levyMeasure t ω + largeJumpSum N t ω) P := by
-  have hν := setLIntegral_sq_levyMeasure_lt_top (T := T)
+  have hν := T.setLIntegral_sq_lt_top
   -- The compensated small jumps are a locally uniform limit of Lévy processes.
   have hM : IsLevyProcess (compensatedSmallJumps N T.levyMeasure) P :=
     .of_ae_tendstoLocallyUniformly
@@ -252,7 +227,7 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_jumps
     HasLevyTriplet (P.map fun ω ↦ T.drift + √(T.gaussVar : ℝ) * B 1 ω +
       compensatedSmallJumps N T.levyMeasure 1 ω + largeJumpSum N 1 ω) T := by
   have := hN.isProbabilityMeasure
-  have hν := setLIntegral_sq_levyMeasure_lt_top (T := T)
+  have hν := T.setLIntegral_sq_lt_top
   have hMm := measurable_compensatedSmallJumps hN.measurable T.levyMeasure 1
   have hLm := measurable_largeJumpSum hN.measurable 1
   have hB1 := hB.aemeasurable 1
@@ -277,7 +252,7 @@ theorem IsPoissonRandomMeasure.hasLevyTriplet_map_drift_add_brownian_add_jumps
   simp only [add_right_comm _ (compensatedSmallJumps N T.levyMeasure 1 _)]
   rw [IndepFun.charFun_map_fun_add_eq_mul (by fun_prop) hMm.aemeasurable hind, Pi.mul_apply, hM,
     (hN.hasLevyTriplet_map_drift_add_brownian_add_largeJumpSum hB hBN).charFun_eq,
-    ← Complex.exp_add, exponent_restrict_one_lt_abs_add]
+    ← Complex.exp_add, T.exponent_restrict_one_lt_abs_add]
 
 end Synthesis
 

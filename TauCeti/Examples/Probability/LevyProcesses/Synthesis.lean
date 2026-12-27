@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.InfinitelyDivisible.Poisson
 public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
 import TauCeti.Probability.LevyProcesses.Synthesis
@@ -93,9 +92,11 @@ theorem ae_eq_real_Ioc_prod_of_poisson {r : ℝ≥0}
     Real.sqrt_zero]
   ring
 
-/-- **The number of points is Poisson.** If `N` is a Poisson random
-measure of intensity `r ds ⊗ δ₁`, the number of its points in `(0, 1] × ℝ` has the Poisson law of
-mean `r`. The synthesis recovers this law from the triplet `(r, 0, r δ₁)`. -/
+/-- **The number of points is Poisson.** Let `N` be a Poisson random measure of intensity
+`r ds ⊗ δ₁`, and assume that the probability space also carries a pre-Brownian motion `B` whose path
+is independent of `N`. Then the number of points of `N` in `(0, 1] × ℝ` has the Poisson law of mean
+`r`. The synthesis recovers this law from the triplet `(r, 0, r δ₁)`. The theorem on the synthesis
+needs `B`, although `B` has coefficient `0` here. -/
 example {r : ℝ≥0}
     (hN : IsPoissonRandomMeasure P N (nnvolume.prod (LevyTriplet.poisson r).levyMeasure))
     (hB : IsPreBrownianReal B P) (hBN : IndepFun (fun ω t ↦ B t ω) N P) :

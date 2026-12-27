@@ -57,6 +57,8 @@ measure of a triplet, and the exponent is continuous by dominated convergence.
   triplet is `0`, and the exponent of `T + S` is the sum of the exponents.
 * `TauCeti.LevyTriplet.exponent_eq_of_isFiniteMeasure`: for a finite Lévy measure, the exponent
   with the truncation term integrated separately.
+* `TauCeti.LevyTriplet.exponent_restrict_one_lt_abs_add`: the exponent of `T` is that of `T` with
+  its Lévy measure restricted to `{x | 1 < |x|}`, plus `∫_{|x| ≤ 1} (e^{itx} - 1 - itx) dν`.
 * `TauCeti.HasLevyTriplet.isProbabilityMeasure`: a measure with a triplet is a probability
   measure.
 * `TauCeti.HasLevyTriplet.measure_eq`: a triplet determines its law.
@@ -392,6 +394,23 @@ theorem exponent_eq_of_isFiniteMeasure (T : LevyTriplet) [IsFiniteMeasure T.levy
   rw [hsplit, integral_add (T.integrable_levyIntegrand t) (htrunc.const_mul _),
     integral_const_mul, integral_complex_ofReal, exponent_def]
   push_cast
+  ring
+
+/-- **Splitting the exponent at jumps of size `1`.** The exponent of a triplet is that of the
+triplet with its Lévy measure restricted to the jumps larger than `1`, plus the fully compensated
+integral over the jumps of size at most `1`. -/
+theorem exponent_restrict_one_lt_abs_add (T : LevyTriplet) (t : ℝ) :
+    (T.restrict {x : ℝ | 1 < |x|}).exponent t +
+      ∫ x in {x : ℝ | |x| ≤ 1}, (cexp ((t * x : ℝ) * I) - 1 - (t * x : ℝ) * I) ∂T.levyMeasure =
+        T.exponent t := by
+  have hm : MeasurableSet {x : ℝ | |x| ≤ 1} := measurableSet_le measurable_norm measurable_const
+  have hc : {x : ℝ | |x| ≤ 1}ᶜ = {x : ℝ | 1 < |x|} := by ext; simp
+  have hs : ∫ x in {x : ℝ | |x| ≤ 1}, (cexp ((t * x : ℝ) * I) - 1 - (t * x : ℝ) * I)
+      ∂T.levyMeasure = ∫ x in {x : ℝ | |x| ≤ 1}, levyIntegrand t x ∂T.levyMeasure :=
+    setIntegral_congr_fun hm fun x hx ↦ by
+      simp [levyIntegrand_def, Real.truncate_of_abs_le hx]
+  rw [hs, exponent_def, exponent_def, restrict_drift, restrict_gaussVar, restrict_levyMeasure, ← hc,
+    ← integral_add_compl hm (T.integrable_levyIntegrand t)]
   ring
 
 /-- The normalized symmetric second difference cancels the drift and the truncation term.
