@@ -20,9 +20,9 @@ import TauCeti.Topology.Sets.Opens
 # Exactness of module sheaves on an open basis
 
 A short complex of module sheaves is exact, or short exact, if it is so on sections over every
-member of an open basis. Applied to the affine basis, this detects exactness of a complex in any degree from
-the global sections of its restrictions to affine opens. The converse need not hold, since
-taking sections is only left exact.
+member of an open basis. Applied to the affine basis, this detects exactness of a complex in any
+degree from the global sections of its restrictions to affine opens. The converse need not hold,
+since taking sections is only left exact.
 
 A map of complexes of module sheaves is a quasi-isomorphism if its restriction to each member
 of an open cover is a quasi-isomorphism. In particular, it suffices to check every affine open.
