@@ -139,7 +139,10 @@ theorem exists_eq_pointOfCocharacter_neg_one_mul {ν : CocharacterGroup ℝ ℂ 
       ν = μ + cocharacterAut H conjAe μ ∧
         b = g * pointOfCocharacter hsplit (-1) (.ofAdd μ) *
           (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g)⁻¹ := by
-  obtain ⟨v, hv⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit b)
+  obtain ⟨v, hv'⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit b).toAdditive
+  have hv (χ : CharacterGroup ℝ ℂ H) :
+    expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit b χ) :=
+    hv' (.ofMul χ)
   -- `v - conj ∘ v ∘ σ - ν` has values in the kernel `2 ℤ` of the exponential map
   obtain ⟨l, hl⟩ := exists_eq_two_mul_dual
     (v := v - conjComp v - (Int.castAddHom ℂ).comp ν.toAddMonoidHom) fun x ↦ by
@@ -190,19 +193,22 @@ theorem exists_eq_sub_cocharacterAut_iff {μ μ' : CocharacterGroup ℝ ℂ H} :
         ∃ g : WithConv (H →ₐ[ℝ] ℂ), pointOfCocharacter hsplit (-1) (.ofAdd μ) =
           g * pointOfCocharacter hsplit (-1) (.ofAdd μ') *
             (AlgHom.mapValue (conjAe : ℂ →ₐ[ℝ] ℂ) g)⁻¹ := by
-  have hneg : Units.map (conjAe : ℂ →* ℂ) (-1) = -1 := by ext; simp
   constructor
   · rintro ⟨l, hl⟩
     have hinv : cocharacterAut H conjAe (cocharacterAut H conjAe l) = l :=
       isPeriodicPt_cocharacterAut (σ := conjAe) (n := 2) (fun χ ↦ conjAe_smul_smul χ) l
     obtain rfl : μ = l - cocharacterAut H conjAe l + μ' := eq_add_of_sub_eq hl
     refine ⟨by rw [map_add, map_sub, hinv]; abel, pointOfCocharacter hsplit (-1) (.ofAdd l), ?_⟩
-    rw [mapValue_pointOfCocharacter, hneg, ← map_inv, ← map_mul, ← map_mul, ← ofAdd_neg,
+    rw [mapValue_pointOfCocharacter, Units.map_neg_one conjAe,
+       ← map_inv, ← map_mul, ← map_mul, ← ofAdd_neg,
       ← ofAdd_add, ← ofAdd_add]
     congr 2
     abel
   · rintro ⟨h, g, hg⟩
-    obtain ⟨v, hv⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit g)
+    obtain ⟨v, hv'⟩ := exists_expPiI_eq (splitPointsMulEquiv ℂ hsplit g).toAdditive
+    have hv (χ : CharacterGroup ℝ ℂ H) :
+      expPiI (v (.ofMul χ)) = .ofMul (splitPointsMulEquiv ℂ hsplit g χ) :=
+      hv' (.ofMul χ)
     obtain ⟨l, hl⟩ := exists_eq_two_mul_dual (v := (Int.castAddHom ℂ).comp μ.toAddMonoidHom -
       (v + (Int.castAddHom ℂ).comp μ'.toAddMonoidHom + conjComp v)) fun x ↦ by
         obtain ⟨χ, rfl⟩ := Additive.ofMul.surjective x

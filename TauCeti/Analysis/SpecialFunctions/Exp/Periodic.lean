@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Complex.Log
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Algebra.Module.Projective
+import Mathlib.Algebra.Module.Submodule.Equiv
 
 /-!
 # The periods of `exp (π i ·)` and `exp (2 π i ·)`, and branches of the logarithm
@@ -465,24 +466,24 @@ theorem map_conj_expPiI (z : ℂ) :
   apply Units.ext
   simp [← exp_conj, conjAe_coe]
 
-variable {X : Type*} [CommGroup X] [Module.Projective ℤ (Additive X)]
-
 /-- A homomorphism to `ℂˣ` from an abelian group projective over `ℤ` has a logarithm. -/
-theorem exists_expPiI_eq (f : X →* ℂˣ) :
-    ∃ v : Additive X →+ ℂ, ∀ x, expPiI (v (.ofMul x)) = .ofMul (f x) := by
+theorem exists_expPiI_eq {A : Type*} [AddCommGroup A] [Module.Projective ℤ A]
+    (f : A →+ Additive ℂˣ) : ∃ v : A →+ ℂ, ∀ x, expPiI (v x) = f x := by
   obtain ⟨v, hv⟩ := Module.projective_lifting_property expPiI.toIntLinearMap
-    f.toAdditive.toIntLinearMap expPiI_surjective
-  exact ⟨v.toAddMonoidHom, fun x ↦ LinearMap.congr_fun hv (.ofMul x)⟩
+    f.toIntLinearMap expPiI_surjective
+  exact ⟨v.toAddMonoidHom, fun x ↦ LinearMap.congr_fun hv x⟩
 
-omit [Module.Projective ℤ (Additive X)] in
 /-- A homomorphism to `ℂ` that `expPiI` kills is twice an integral one. -/
-theorem exists_eq_two_mul_dual {v : Additive X →+ ℂ} (h : ∀ x, expPiI (v x) = 0) :
-    ∃ l : Module.Dual ℤ (Additive X), ∀ x, v x = 2 * (l x : ℂ) := by
-  choose l hl using fun x ↦ expPiI_eq_zero_iff.mp (h x)
-  refine ⟨(AddMonoidHom.mk' l fun x y ↦ ?_).toIntLinearMap, hl⟩
-  have h2 := map_add v x y
-  rw [hl, hl, hl, ← mul_add] at h2
-  exact_mod_cast mul_left_cancel₀ two_ne_zero h2
+theorem exists_eq_two_mul_dual {A : Type*} [AddCommGroup A] {v : A →+ ℂ}
+    (h : ∀ x, expPiI (v x) = 0) : ∃ l : Module.Dual ℤ A, ∀ x, v x = 2 * (l x : ℂ) := by
+  let i : ℤ →ₗ[ℤ] ℂ :=
+    ((AddMonoidHom.mulLeft (2 : ℂ)).comp (Int.castAddHom ℂ)).toIntLinearMap
+  have hi : Function.Injective i :=
+    (mul_right_injective₀ two_ne_zero).comp Int.cast_injective
+  have hf : ∀ x, ∃ n, i n = v.toIntLinearMap x :=
+    fun x ↦ (expPiI_eq_zero_iff.mp (h x)).imp fun _ hn ↦ hn.symm
+  exact ⟨LinearMap.codRestrictOfInjective v.toIntLinearMap i hi hf,
+    fun x ↦ (LinearMap.codRestrictOfInjective_comp_apply v.toIntLinearMap i hi hf x).symm⟩
 
 end TauCeti
 
