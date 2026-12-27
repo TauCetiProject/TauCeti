@@ -152,7 +152,7 @@ identification `e` of the residue field of the local ring `A` with `k`, is **min
 structure IsMinimalLift (ρ : G →* GL (Fin 2) A) (e : ResidueField A ≃+* k)
     (ρbar : G →* GL (Fin 2) k) : Prop where
   /-- The lift reduces to the residual representation through `e`. -/
-  map_comp : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar
+  map_comp_eq : (GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A))).comp ρ = ρbar
   /-- Every determinant value is a `(|k| - 1)`-st root of unity. -/
   det_pow_card_sub_one_eq_one (g : G) : GeneralLinearGroup.det (ρ g) ^ (Nat.card k - 1) = 1
   /-- The lift is unramified wherever the residual representation is. -/
@@ -181,7 +181,7 @@ variable {ρ : G →* GL (Fin 2) A} {e : ResidueField A ≃+* k} {ρbar : G →*
 /-- A minimal lift reduces to the residual representation at every element. -/
 theorem IsMinimalLift.map_apply (h : ρ.IsMinimalLift R e ρbar) (g : G) :
     GeneralLinearGroup.map ((e : ResidueField A →+* k).comp (residue A)) (ρ g) = ρbar g :=
-  DFunLike.congr_fun h.map_comp g
+  DFunLike.congr_fun h.map_comp_eq g
 
 /-- **Inertial images at vexing primes.** At a vexing prime above a prime number at which `ρbar`
 ramifies, reduction is a bijection from the inertial image `ρ(I_Q)` of a minimal lift onto the
@@ -296,7 +296,7 @@ theorem IsMinimalLift.det_comp_eq_teichmullerCharacter {ρ : G →* GL (Fin 2) A
     {ρbar : G →* GL (Fin 2) k} (h : ρ.IsMinimalLift R e ρbar) :
     GeneralLinearGroup.det.comp ρ = TauCeti.teichmullerCharacter A
       ((Units.map (e.symm : k →* ResidueField A)).comp (GeneralLinearGroup.det.comp ρbar)) :=
-  (TauCeti.det_comp_eq_teichmullerCharacter_iff h.map_comp).2 h.det_pow_card_sub_one_eq_one
+  (TauCeti.det_comp_eq_teichmullerCharacter_iff h.map_comp_eq).2 h.det_pow_card_sub_one_eq_one
 
 end Teichmuller
 
