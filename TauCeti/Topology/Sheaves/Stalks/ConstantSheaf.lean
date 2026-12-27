@@ -55,6 +55,15 @@ theorem germ_stalkConstIso_hom (M : C) (U : Opens X) (x : X) (hx : x ∈ U) :
       𝟙 M :=
   colimit.isoColimitCocone_ι_hom _ _
 
+/-- `TopCat.Presheaf.stalkConstIso` is natural in the value of the constant presheaf. -/
+@[reassoc]
+theorem stalkFunctor_map_const_map_comp_stalkConstIso_hom {M N : C} (f : M ⟶ N) (x : X) :
+    (stalkFunctor C x).map ((Functor.const (Opens X)ᵒᵖ).map f) ≫ (stalkConstIso N x).hom =
+      (stalkConstIso M x).hom ≫ f := by
+  refine stalk_hom_ext _ fun U hx ↦ ?_
+  rw [stalkFunctor_map_germ_assoc, germ_stalkConstIso_hom, germ_stalkConstIso_hom_assoc]
+  simp
+
 end TopCat.Presheaf
 
 namespace TopCat.Sheaf
@@ -79,6 +88,36 @@ theorem stalkConstantSheafIso_inv (M : C) (x : X) :
     (stalkConstantSheafIso M x).inv = (stalkConstIso M x).inv ≫ (stalkFunctor C x).map
       (CategoryTheory.toSheafify (Opens.grothendieckTopology X)
         ((Functor.const (Opens X)ᵒᵖ).obj M)) :=
+  (rfl)
+
+/-- Taking the stalk at `x` is a retraction of the constant sheaf functor: the isomorphisms
+`TopCat.Sheaf.stalkConstantSheafIso` as a natural isomorphism. -/
+def constantSheafCompStalkFunctorIso (x : X) :
+    constantSheaf (Opens.grothendieckTopology X) C ⋙ forget C X ⋙ stalkFunctor C x ≅ 𝟭 C :=
+  (NatIso.ofComponents (fun M ↦ (stalkConstantSheafIso M x).symm) fun {M N} f ↦ by
+    have h : f ≫ (stalkConstIso N x).inv = (stalkConstIso M x).inv ≫
+        (stalkFunctor C x).map ((Functor.const (Opens X)ᵒᵖ).map f) := by
+      rw [Iso.comp_inv_eq, Category.assoc, stalkFunctor_map_const_map_comp_stalkConstIso_hom,
+        Iso.inv_hom_id_assoc]
+    have h' := ((stalkFunctor C x).map_comp _ _).symm.trans <|
+      (congrArg (stalkFunctor C x).map (CategoryTheory.toSheafify_naturality
+        (Opens.grothendieckTopology X) ((Functor.const (Opens X)ᵒᵖ).map f))).trans
+          ((stalkFunctor C x).map_comp _ _)
+    simp only [Iso.symm_hom, stalkConstantSheafIso_inv, Functor.id_map]
+    -- `constantSheaf` is a sheafification only after unfolding, so `rw [h']` cannot match and the
+    -- two naturality squares are composed as terms
+    exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
+      (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h').trans
+        (Category.assoc _ _ _).symm).symm
+
+@[simp]
+theorem constantSheafCompStalkFunctorIso_hom_app (x : X) (M : C) :
+    (constantSheafCompStalkFunctorIso x).hom.app M = (stalkConstantSheafIso M x).hom :=
+  (rfl)
+
+@[simp]
+theorem constantSheafCompStalkFunctorIso_inv_app (x : X) (M : C) :
+    (constantSheafCompStalkFunctorIso x).inv.app M = (stalkConstantSheafIso M x).inv :=
   (rfl)
 
 /-- On a nonempty space a constant sheaf determines its value: isomorphic constant sheaves have

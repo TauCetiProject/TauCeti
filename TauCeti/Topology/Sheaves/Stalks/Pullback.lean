@@ -151,6 +151,44 @@ theorem pullbackPushforwardAdjunction_unit_app_hom_app_germ (f : X ⟶ Y) (F : Y
     (congrArg (_ ≫ ·) (stalkFunctor_map_germ _ x hx _).symm).trans
       (stalkFunctor_map_germ_assoc _ x hx _ _).symm
 
+/-- `TopCat.Sheaf.stalkPullbackIso` is natural in the sheaf. -/
+@[reassoc]
+theorem stalkPullbackIso_hom_naturality (f : X ⟶ Y) {F G : Y.Sheaf A} (φ : F ⟶ G) (x : X) :
+    (stalkFunctor A (f x)).map φ.hom ≫ (stalkPullbackIso A f G x).hom =
+      (stalkPullbackIso A f F x).hom ≫ (stalkFunctor A x).map ((pullback A f).map φ).hom := by
+  refine stalk_hom_ext _ fun V hx ↦ ?_
+  have h := congr(($((pullbackPushforwardAdjunction A f).unit.naturality φ)).hom.app (op V))
+  -- the components of `h` are those of the sheaf morphisms only after unfolding the pushforward
+  replace h : φ.hom.app (op V) ≫ ((pullbackPushforwardAdjunction A f).unit.app G).hom.app (op V) =
+      ((pullbackPushforwardAdjunction A f).unit.app F).hom.app (op V) ≫
+        ((pullback A f).map φ).hom.app (op ((Opens.map f).obj V)) := h
+  rw [stalkFunctor_map_germ_assoc, ← pullbackPushforwardAdjunction_unit_app_hom_app_germ]
+  -- `f x ∈ V` and `x ∈ f⁻¹ V` agree only after unfolding, so `rw` cannot match the germs over
+  -- `f⁻¹ V` and the remaining steps are a chain of terms
+  exact (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h).trans <|
+    (Category.assoc _ _ _).trans <|
+    (congrArg (_ ≫ ·) (stalkFunctor_map_germ ((Opens.map f).obj V) x hx _).symm).trans <|
+    (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _)
+      (pullbackPushforwardAdjunction_unit_app_hom_app_germ A f F V x hx)).trans
+        (Category.assoc _ _ _)
+
+/-- Taking the stalk at `x` of the inverse image along `f` is taking the stalk at `f x`: the
+isomorphisms `TopCat.Sheaf.stalkPullbackIso` as a natural isomorphism. -/
+def pullbackCompStalkFunctorIso (f : X ⟶ Y) (x : X) :
+    pullback A f ⋙ forget A X ⋙ stalkFunctor A x ≅ forget A Y ⋙ stalkFunctor A (f x) :=
+  (NatIso.ofComponents (fun F ↦ stalkPullbackIso A f F x)
+    fun φ ↦ stalkPullbackIso_hom_naturality A f φ x).symm
+
+@[simp]
+theorem pullbackCompStalkFunctorIso_hom_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A) :
+    (pullbackCompStalkFunctorIso A f x).hom.app F = (stalkPullbackIso A f F x).inv :=
+  (rfl)
+
+@[simp]
+theorem pullbackCompStalkFunctorIso_inv_app (f : X ⟶ Y) (x : X) (F : Y.Sheaf A) :
+    (pullbackCompStalkFunctorIso A f x).inv.app F = (stalkPullbackIso A f F x).hom :=
+  (rfl)
+
 /-- On stalks, the unit `F ⟶ f_* f⁻¹ F` followed by the canonical map
 `(f_* f⁻¹ F)_(f x) ⟶ (f⁻¹ F)_x` is the identification `F_(f x) ≅ (f⁻¹ F)_x` of
 `TopCat.Sheaf.stalkPullbackIso`. -/

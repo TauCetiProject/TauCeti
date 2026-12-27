@@ -199,6 +199,12 @@ variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
 variable [PreservesFilteredColimits (CategoryTheory.forget A)]
 variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 
+/-- The inverse image of sheaves along a continuous map is left exact. -/
+instance preservesFiniteLimits_pullback (f : X ⟶ Y) : PreservesFiniteLimits (pullback A f) :=
+  haveI : RepresentablyFlat (Opens.map f) := flat_of_preservesFiniteLimits _
+  haveI : ReflectsLimits (CategoryTheory.forget A) := reflectsLimits_of_reflectsIsomorphisms
+  Functor.sheafPullbackConstruction.preservesFiniteLimits (Opens.map f) A _ _
+
 /-- The inverse image of sheaves along the identity is the identity functor. -/
 noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
   Functor.sheafPullbackId' (Opens.mapId X) A _
