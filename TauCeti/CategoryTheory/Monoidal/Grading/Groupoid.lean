@@ -135,7 +135,10 @@ theorem of_map_comp {E F G : UnitConstituent C} (S : E ⟶ F) (T : F ⟶ G) (U :
     (of C).map S ≫ (of C).map T = (of C).map U :=
   ((proj C).map_comp _ _).symm.trans (CategoryTheory.Quotient.sound (Rel C) (.tensor S T U f hf))
 
-/-- The universal degree of a unit constituent is an identity. -/
+/-- The universal degree of a unit constituent which is its own left unit and its own right unit is
+an identity. If `C` is preadditive with kernels and the tensor unit is semisimple, this holds for
+every unit constituent, by `TauCeti.SimpleClasses.isLeftUnit_self` and
+`TauCeti.SimpleClasses.isRightUnit_self`. -/
 @[simp]
 theorem of_map_toSimpleClass {E : UnitConstituent C} (hl : E.toSimpleClass.IsLeftUnit E)
     (hr : E.toSimpleClass.IsRightUnit E) :
@@ -374,12 +377,14 @@ theorem degree_congr {S T : SimpleClasses C} (h : S = T) : d.degree S =
   subst h
   simp
 
-/-- The source of the degree of `S` is the source of the degree of its left unit. -/
+/-- If `E` is a left unit of `S`, the source of the degree of `S` is the source of the degree of
+`E`. -/
 theorem source_eq_of_isLeftUnit (h : S.IsLeftUnit E) : d.source E.toSimpleClass = d.source S := by
   obtain ⟨f, hf⟩ := SimpleClasses.isLeftUnit_iff.1 h
   exact (d.exists_degree_eq _ _ _ f hf).1.symm
 
-/-- The target of the degree of `S` is the source of the degree of its right unit. -/
+/-- If `E` is a right unit of `S`, the target of the degree of `S` is the source of the degree of
+`E`. -/
 theorem target_eq_of_isRightUnit (h : S.IsRightUnit E) : d.target S = d.source E.toSimpleClass := by
   obtain ⟨f, hf⟩ := SimpleClasses.isRightUnit_iff.1 h
   exact (d.exists_degree_eq _ _ _ f hf).2.1
@@ -411,7 +416,10 @@ theorem toPrefunctor_map_comp {E F K : UnitConstituent C} (S : E ⟶ F) (T : F �
   obtain ⟨hs, h, ht, hd⟩ := d.exists_degree_eq _ _ _ f hf
   simp [hd]
 
-/-- The degree of a unit constituent in a groupoid is an identity. -/
+/-- In a grading by a groupoid, the degree of a unit constituent which is its own left unit is an
+identity, up to the identification of its source and target. If `C` is preadditive with kernels and
+the tensor unit is semisimple, this holds for every unit constituent, by
+`TauCeti.SimpleClasses.isLeftUnit_self`. -/
 theorem exists_degree_toSimpleClass_eq_eqToHom {G : Type u'} [Groupoid.{v'} G]
     (d : GroupoidGrading C G) (h : E.toSimpleClass.IsLeftUnit E) :
     ∃ h' : d.source E.toSimpleClass = d.target E.toSimpleClass,
@@ -445,7 +453,8 @@ private theorem of_map_eq {E E' F F' : UnitConstituent C} (S : E ⟶ F) (S' : E'
   obtain rfl : S = S' := Subtype.ext h
   simp
 
-/-- A simple class, as an arrow from its left unit to its right unit. -/
+/-- A simple class, as an arrow from its left unit to its right unit, if the tensor unit is
+semisimple and the tensor product is additive in each variable. -/
 def SimpleClasses.toHom (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     S.leftUnit h1 ⟶ S.rightUnit h1 :=
   ⟨S, S.isLeftUnit_leftUnit h1, S.isRightUnit_rightUnit h1⟩
@@ -499,8 +508,9 @@ theorem universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses 
       eqToHom (universal_target h1 S).symm :=
   ((Category.id_comp _).trans (Category.comp_id _)).symm
 
-/-- Every generator is the universal degree of its simple class, up to the identifications of the
-unit constituents. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, every
+generator is the universal degree of its simple class, up to the identifications of the unit
+constituents. -/
 theorem of_map_eq_universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) {E F : UnitConstituent C}
     (S : E ⟶ F) : (of C).map S =
       eqToHom (by rw [universal_source, S.property.1.leftUnit_eq h1]) ≫
@@ -512,7 +522,8 @@ theorem of_map_eq_universal_degree (h1 : IsSemisimpleObject (𝟙_ C)) {E F : Un
 
 variable {G : Type u'} [Groupoid.{v'} G]
 
-/-- **Gradings by a groupoid are functors from the universal grading groupoid**: every grading is
+/-- **Gradings by a groupoid are functors from the universal grading groupoid**: if the tensor unit
+is semisimple and the tensor product is additive in each variable, every grading by a groupoid is
 the image of the universal one under a unique functor. -/
 def equivFunctor (h1 : IsSemisimpleObject (𝟙_ C)) :
     GroupoidGrading C G ≃ (UniversalGradingGroupoid C ⥤ G) where
@@ -572,8 +583,9 @@ theorem equivFunctor_map {H : Type*} [Groupoid H] (h1 : IsSemisimpleObject (𝟙
     equivFunctor h1 (d.map F) = equivFunctor h1 d ⋙ F :=
   (equivFunctor h1).symm.injective (by simp [map_comp])
 
-/-- **Universality of the universal grading**: every grading by a groupoid factors through it by a
-unique functor. -/
+/-- **Universality of the universal grading**: if the tensor unit is semisimple and the tensor
+product is additive in each variable, every grading by a groupoid factors through it by a unique
+functor. -/
 theorem existsUnique_map_universal_eq (h1 : IsSemisimpleObject (𝟙_ C))
     (d : GroupoidGrading C G) : ∃! F : UniversalGradingGroupoid C ⥤ G, (universal h1).map F = d :=
   (equivFunctor h1).symm.bijective.existsUnique d

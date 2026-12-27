@@ -168,7 +168,8 @@ namespace SimpleClasses
 
 variable {S T U : SimpleClasses C} {E F : UnitConstituent C}
 
-/-- A left unit of `S` acts on `S` by an isomorphism, through any nonzero morphism to `𝟙_ C`. -/
+/-- If the tensor unit is semisimple, a left unit of `S` acts on `S` by an isomorphism, through any
+nonzero morphism to `𝟙_ C`. -/
 private theorem IsLeftUnit.isIso_whiskerRight_leftUnitor (h1 : IsSemisimpleObject (𝟙_ C))
     (h : IsLeftUnit E S) {j : E.repr ⟶ 𝟙_ C} (hj : j ≠ 0) :
     IsIso (j ▷ S.repr ≫ (λ_ S.repr).hom) := by
@@ -176,7 +177,8 @@ private theorem IsLeftUnit.isIso_whiskerRight_leftUnitor (h1 : IsSemisimpleObjec
   have := isSplitMono_whiskerRight_leftUnitor h1 hj S.repr
   exact isIso_of_mono_of_ne_zero_to_source ha _
 
-/-- A right unit of `S` acts on `S` by an isomorphism, through any nonzero morphism to `𝟙_ C`. -/
+/-- If the tensor unit is semisimple, a right unit of `S` acts on `S` by an isomorphism, through any
+nonzero morphism to `𝟙_ C`. -/
 private theorem IsRightUnit.isIso_whiskerLeft_rightUnitor (h1 : IsSemisimpleObject (𝟙_ C))
     (h : IsRightUnit S E) {j : E.repr ⟶ 𝟙_ C} (hj : j ≠ 0) :
     IsIso (S.repr ◁ j ≫ (ρ_ S.repr).hom) := by
@@ -184,14 +186,14 @@ private theorem IsRightUnit.isIso_whiskerLeft_rightUnitor (h1 : IsSemisimpleObje
   have := isSplitMono_whiskerLeft_rightUnitor h1 hj S.repr
   exact isIso_of_mono_of_ne_zero_to_source ha _
 
-/-- A left unit `E` of `S` satisfies `E ⊗ S ≅ S`. -/
+/-- If the tensor unit is semisimple, a left unit `E` of `S` satisfies `E ⊗ S ≅ S`. -/
 theorem IsLeftUnit.nonempty_iso (h1 : IsSemisimpleObject (𝟙_ C)) (h : IsLeftUnit E S) :
     Nonempty (E.repr ⊗ S.repr ≅ S.repr) := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
   have := h.isIso_whiskerRight_leftUnitor h1 hj
   exact ⟨asIso (j ▷ S.repr ≫ (λ_ S.repr).hom)⟩
 
-/-- A right unit `E` of `S` satisfies `S ⊗ E ≅ S`. -/
+/-- If the tensor unit is semisimple, a right unit `E` of `S` satisfies `S ⊗ E ≅ S`. -/
 theorem IsRightUnit.nonempty_iso (h1 : IsSemisimpleObject (𝟙_ C)) (h : IsRightUnit S E) :
     Nonempty (S.repr ⊗ E.repr ≅ S.repr) := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
@@ -200,8 +202,8 @@ theorem IsRightUnit.nonempty_iso (h1 : IsSemisimpleObject (𝟙_ C)) (h : IsRigh
 
 end SimpleClasses
 
-/-- **Orthogonality of the simple summands of the unit**: distinct unit constituents have zero
-tensor product. -/
+/-- **Orthogonality of the simple summands of the unit**: if the tensor unit is semisimple, distinct
+unit constituents have zero tensor product. -/
 theorem UnitConstituent.isZero_tensorObj_of_ne (h1 : IsSemisimpleObject (𝟙_ C))
     {E F : UnitConstituent C} (hEF : E ≠ F) : IsZero (E.repr ⊗ F.repr) := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
@@ -255,7 +257,7 @@ namespace SimpleClasses
 
 variable {S T U : SimpleClasses C} {E F : UnitConstituent C}
 
-/-- A unit constituent is its own left unit. -/
+/-- If the tensor unit is semisimple, a unit constituent is its own left unit. -/
 theorem isLeftUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
     IsLeftUnit E E.toSimpleClass := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
@@ -268,13 +270,14 @@ theorem isLeftUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent
       whisker_exchange_assoc, h', zero_comp]
   rwa [IsSplitMono.id, ← comp_zero, cancel_epi] at hz
 
-/-- A unit constituent is its own right unit. -/
+/-- If the tensor unit is semisimple, a unit constituent is its own right unit. -/
 theorem isRightUnit_self (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitConstituent C) :
     IsRightUnit E.toSimpleClass E :=
   -- For a unit constituent both conditions ask for a nonzero morphism `E ⟶ E ⊗ E`.
   isRightUnit_iff.2 (isLeftUnit_iff.1 (isLeftUnit_self h1 E))
 
-/-- A simple constituent of `S ⊗ T` has the same left unit as `S`. -/
+/-- If the tensor unit is semisimple, a left unit of `S` is a left unit of every simple constituent
+of `S ⊗ T`. -/
 theorem IsLeftUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsLeftUnit E S)
     {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsLeftUnit E U := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
@@ -293,7 +296,8 @@ theorem IsLeftUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsLeftUn
     rw [← Category.comp_id (𝟙_ C ◁ f), ← hST, whisker_exchange_assoc, h', zero_comp]
   rw [← cancel_epi (λ_ U.repr).hom, ← leftUnitor_naturality, hf', zero_comp, comp_zero]
 
-/-- A simple constituent of `S ⊗ T` has the same right unit as `T`. -/
+/-- If the tensor unit is semisimple, a right unit of `T` is a right unit of every simple
+constituent of `S ⊗ T`. -/
 theorem IsRightUnit.of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hT : IsRightUnit T E)
     {f : U.repr ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : IsRightUnit U E := by
   obtain ⟨j, hj⟩ := E.exists_hom_ne_zero
@@ -316,13 +320,15 @@ section Preadditive
 
 variable [MonoidalPreadditive C]
 
-/-- An object `X ⊗ (E ⊗ F) ⊗ Y` is zero for distinct unit constituents `E` and `F`. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, the object
+`X ⊗ (E ⊗ F) ⊗ Y` is zero for distinct unit constituents `E` and `F`. -/
 private theorem isZero_tensorObj_tensorObj (h1 : IsSemisimpleObject (𝟙_ C)) (hEF : E ≠ F)
     (X Y : C) : IsZero (X ⊗ (E.repr ⊗ F.repr) ⊗ Y) :=
   (tensorLeft X).map_isZero
     ((tensorRight Y).map_isZero (UnitConstituent.isZero_tensorObj_of_ne h1 hEF))
 
-/-- The left unit of a simple class is unique. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, a simple
+class has at most one left unit. -/
 theorem IsLeftUnit.unique (h1 : IsSemisimpleObject (𝟙_ C)) (hE : IsLeftUnit E S)
     (hF : IsLeftUnit F S) : E = F := by
   obtain ⟨e⟩ := hE.nonempty_iso h1
@@ -332,7 +338,8 @@ theorem IsLeftUnit.unique (h1 : IsSemisimpleObject (𝟙_ C)) (hE : IsLeftUnit E
     ((tensorRight S.repr).map_isZero (UnitConstituent.isZero_tensorObj_of_ne h1 hne)) ?_)
   exact e.symm ≪≫ whiskerLeftIso _ f.symm ≪≫ (α_ _ _ _).symm
 
-/-- The right unit of a simple class is unique. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, a simple
+class has at most one right unit. -/
 theorem IsRightUnit.unique (h1 : IsSemisimpleObject (𝟙_ C)) (hE : IsRightUnit S E)
     (hF : IsRightUnit S F) : E = F := by
   obtain ⟨e⟩ := hE.nonempty_iso h1
@@ -342,7 +349,8 @@ theorem IsRightUnit.unique (h1 : IsSemisimpleObject (𝟙_ C)) (hE : IsRightUnit
     ((tensorLeft S.repr).map_isZero (UnitConstituent.isZero_tensorObj_of_ne h1 hne)) ?_)
   exact f.symm ≪≫ whiskerRightIso e.symm _ ≪≫ α_ _ _ _
 
-/-- Every simple class has exactly one left unit. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, every
+simple class has exactly one left unit. -/
 theorem existsUnique_isLeftUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     ∃! E : UnitConstituent C, IsLeftUnit E S := by
   obtain ⟨W, _, a, j, ha, hj⟩ := exists_simple_of_nonzero_to_tensor_left h1
@@ -352,7 +360,8 @@ theorem existsUnique_isLeftUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleC
     ⟨a ≫ e.inv ▷ S.repr, fun h ↦ ha ((cancel_mono (e.inv ▷ S.repr)).1 (h.trans zero_comp.symm))⟩
   exact ⟨_, h, fun F hF ↦ hF.unique h1 h⟩
 
-/-- Every simple class has exactly one right unit. -/
+/-- If the tensor unit is semisimple and the tensor product is additive in each variable, every
+simple class has exactly one right unit. -/
 theorem existsUnique_isRightUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) :
     ∃! E : UnitConstituent C, IsRightUnit S E := by
   obtain ⟨W, _, a, j, ha, hj⟩ := exists_simple_of_nonzero_to_tensor_right h1
@@ -406,7 +415,9 @@ theorem rightUnit_toSimpleClass (h1 : IsSemisimpleObject (𝟙_ C)) (E : UnitCon
 
 /-! ### Units of the constituents of a tensor product -/
 
-/-- If `S ⊗ T` has a simple constituent, the right unit of `S` is the left unit of `T`. -/
+/-- Suppose that the tensor unit is semisimple and the tensor product is additive in each variable.
+If there is a nonzero morphism to `S ⊗ T`, for example from a simple constituent, the right unit of
+`S` is the left unit of `T`. -/
 theorem IsRightUnit.eq_of_ne_zero (h1 : IsSemisimpleObject (𝟙_ C)) (hS : IsRightUnit S E)
     (hT : IsLeftUnit F T) {X : C} {f : X ⟶ S.repr ⊗ T.repr} (hf : f ≠ 0) : E = F := by
   obtain ⟨s⟩ := hS.nonempty_iso h1
@@ -442,7 +453,7 @@ theorem UnitConstituent.toSimpleClass_eq_classOf_tensorUnit (E : UnitConstituent
   -- The default unit constituent is defined from the identity of the unit.
   rfl
 
-/-- If the tensor unit is simple, it is a left unit of every simple class. -/
+/-- If the tensor unit is simple, every unit constituent is a left unit of every simple class. -/
 @[simp]
 theorem SimpleClasses.isLeftUnit_of_simple_unit (E : UnitConstituent C) (S : SimpleClasses C) :
     IsLeftUnit E S := by
@@ -451,7 +462,7 @@ theorem SimpleClasses.isLeftUnit_of_simple_unit (E : UnitConstituent C) (S : Sim
   exact ⟨(λ_ S.repr).inv ≫ inv j ▷ S.repr, fun h ↦ id_ne_zero S.repr (by
     rw [← cancel_mono ((λ_ S.repr).inv ≫ inv j ▷ S.repr), h, comp_zero, comp_zero])⟩
 
-/-- If the tensor unit is simple, it is a right unit of every simple class. -/
+/-- If the tensor unit is simple, every unit constituent is a right unit of every simple class. -/
 @[simp]
 theorem SimpleClasses.isRightUnit_of_simple_unit (S : SimpleClasses C) (E : UnitConstituent C) :
     IsRightUnit S E := by
