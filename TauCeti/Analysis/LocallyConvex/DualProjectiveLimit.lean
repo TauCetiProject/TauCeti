@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.Montel
 public import Mathlib.Topology.Baire.CompleteMetrizable
 public import TauCeti.Analysis.LocallyConvex.DoubleDual
+public import TauCeti.Analysis.LocallyConvex.Schwartz
 public import TauCeti.Analysis.Normed.Operator.Compact.Adjoint
 public import TauCeti.Analysis.Normed.Operator.WeaklyCompact.Bidual
 import TauCeti.Analysis.LocallyConvex.Bounded
@@ -108,6 +109,8 @@ separate points of `L` and surjective when the bonding maps are weakly compact o
   normed field, for compact bonding maps, every bounded subset of `lim_j B j′` has compact closure.
 * `TauCeti.dualProjectiveLimit.montelSpace`: over a proper nontrivially normed field, for compact
   bonding maps, `lim_j B j′` is a Montel space.
+* `TauCeti.dualProjectiveLimit.schwartzSpace`: over a proper nontrivially normed field, for compact
+  bonding maps, `lim_j B j′` is a Schwartz space.
 * `TauCeti.dualProjectiveLimit.precomp`: precomposition `L′ → lim_j B j′` with compatible maps
   `ι j : B j → L`.
 * `TauCeti.dualProjectiveLimit.evalInductive`,
@@ -781,6 +784,37 @@ theorem totallyBounded_of_isVonNBounded (hT : ∀ n, IsCompactOperator (T n))
     {A : Set (dualProjectiveLimit T)} (hA : Bornology.IsVonNBounded 𝕜 A) :
     TotallyBounded A :=
   (isCompact_closure_of_isVonNBounded hT hA).totallyBounded.subset subset_closure
+
+/-- When every bonding map `T n` is compact, `dualProjectiveLimit T` is a Schwartz space. -/
+theorem schwartzSpace (hT : ∀ n, IsCompactOperator (T n)) :
+    SchwartzSpace 𝕜 (dualProjectiveLimit T) := by
+  refine (withSeminorms T).schwartzSpace_iff.2 fun n ↦ ⟨{n + 1}, fun ε hε ↦ ?_⟩
+  let q : ℕ → Seminorm 𝕜 (dualProjectiveLimit T) :=
+    fun j ↦ (normSeminorm 𝕜 (StrongDual 𝕜 (B j))).comp (coord T j).toLinearMap
+  let A : Set (dualProjectiveLimit T) := (({n + 1} : Finset ℕ).sup q).ball 0 1
+  have hsub : coord T n '' A ⊆ (T n).precomp 𝕜 '' Metric.closedBall 0 1 := by
+    rintro _ ⟨f, hf, rfl⟩
+    refine ⟨coord T (n + 1) f, ?_, ?_⟩
+    · have hf' : ‖coord T (n + 1) f‖ < 1 := by
+        simpa only [A, Finset.sup_singleton, Seminorm.mem_ball_zero, q, Seminorm.comp_apply,
+          coe_normSeminorm, ContinuousLinearMap.coe_coe] using hf
+      exact mem_closedBall_zero_iff.2 hf'.le
+    · simp only [coord_apply, ContinuousLinearMap.precomp_apply, apply_succ_comp]
+  have htb : TotallyBounded (coord T n '' A) :=
+    ((hT n).precomp.isCompact_closure_image_of_isVonNBounded
+      (NormedSpace.isVonNBounded_closedBall 𝕜 (StrongDual 𝕜 (B (n + 1))) 1)).totallyBounded.subset
+      (hsub.trans subset_closure)
+  obtain ⟨S, hSA, hSfin, hScov⟩ := Metric.finite_approx_of_totallyBounded htb ε hε
+  classical
+  have hpre (z : S) : ∃ f ∈ A, coord T n f = z.val := hSA z.property
+  choose g _ hgz using hpre
+  have : Finite S := hSfin.to_subtype
+  refine ⟨Set.range g, Set.finite_range g, fun f hf ↦ ?_⟩
+  obtain ⟨z, hz, hfz⟩ := Set.mem_iUnion₂.1 (hScov (Set.mem_image_of_mem (coord T n) hf))
+  refine Set.mem_iUnion₂.2 ⟨g ⟨z, hz⟩, Set.mem_range_self (f := g) ⟨z, hz⟩, ?_⟩
+  rw [Seminorm.mem_ball]
+  simpa only [q, Seminorm.comp_apply, coe_normSeminorm, ContinuousLinearMap.coe_coe,
+    map_sub, ← dist_eq_norm, hgz ⟨z, hz⟩] using Metric.mem_ball.1 hfz
 
 end Proper
 
