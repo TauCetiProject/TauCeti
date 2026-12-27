@@ -14,6 +14,7 @@ import TauCeti.Analysis.Bochner.Gaussian.Measure
 import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Topology.ContinuousMap.Units
 import TauCeti.Topology.ContinuousMap.StoneWeierstrass.ExpInner
 
@@ -173,6 +174,12 @@ theorem continuous_gaussianKernel (σ : ℝ) :
       gaussianKernel σ p.1 p.2 := by
   simp only [gaussianKernel_def]
   fun_prop
+
+/-- The Gaussian kernel is smooth as a function of both variables. -/
+theorem contDiff_gaussianKernel (σ : ℝ) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (Function.uncurry (gaussianKernel (d := d) σ)) := by
+  simp only [Function.uncurry_def, gaussianKernel_def]
+  exact (((contDiff_fst.sub contDiff_snd).norm_sq ℝ).neg.div_const _).exp
 
 /-- **The Gaussian kernel is positive semidefinite** (Wendland, Theorem 6.10). For `σ = 0` it is
 the constant kernel `1`. -/

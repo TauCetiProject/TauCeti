@@ -25,6 +25,7 @@ operator convergence on families of isometric or unitary operators.
 * `TauCeti.tendsto_of_tendsto_inner_of_tendsto_norm`: norm convergence from convergence of norms
   and inner-product convergence against the limit.
 * `TauCeti.tendsto_of_tendsto_inner_of_norm_eq`: specialization to eventual norm equality.
+* `TauCeti.continuous_of_continuous_inner`: a map is continuous if its Gram kernel is.
 * `Bornology.IsBounded.image_inner`: the inner products of a bounded set with a fixed vector form
   a bounded set of reals.
 * `Dense.eq_of_inner_right_of_span`, `Dense.eq_of_inner_left_of_span`: two vectors with the same
@@ -80,6 +81,17 @@ theorem tendsto_of_tendsto_inner_of_norm_eq {𝕜 E α : Type*} [RCLike 𝕜]
     (hinner : Tendsto (fun a => ⟪y, f a⟫_𝕜) l (𝓝 ⟪y, y⟫_𝕜)) :
     Tendsto f l (𝓝 y) :=
   tendsto_of_tendsto_inner_of_tendsto_norm ((tendsto_congr' hnorm).2 tendsto_const_nhds) hinner
+
+/-- **A map is continuous if its Gram kernel is.** If `⟪f a, f b⟫_𝕜` is continuous as a function of
+the pair `(a, b)`, then `f` is continuous. -/
+theorem continuous_of_continuous_inner {𝕜 E α : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [TopologicalSpace α] {f : α → E}
+    (hf : Continuous fun p : α × α ↦ ⟪f p.1, f p.2⟫_𝕜) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun a ↦ tendsto_of_tendsto_inner_of_tendsto_norm (𝕜 := 𝕜) ?_
+    (hf.comp (Continuous.prodMk_right a)).continuousAt
+  have h : Continuous fun b ↦ √(RCLike.re ⟪f b, f b⟫_𝕜) :=
+    (RCLike.continuous_re.comp (hf.comp (continuous_id.prodMk continuous_id))).sqrt
+  simpa only [norm_eq_sqrt_re_inner (𝕜 := 𝕜)] using h.tendsto a
 
 end TauCeti
 
