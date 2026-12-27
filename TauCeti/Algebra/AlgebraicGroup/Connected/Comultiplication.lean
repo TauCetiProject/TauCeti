@@ -223,7 +223,8 @@ theorem identityComponentHopfIdeal_toIdeal
 
 /-- The spectrum of the quotient by the Hopf ideal of the identity component is connected. -/
 theorem connectedSpace_quotient_identityComponentHopfIdeal :
-    ConnectedSpace (PrimeSpectrum (H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal)) := by
+    ConnectedSpace (PrimeSpectrum
+      (H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal)) := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   rw [identityComponentHopfIdeal_toIdeal]
   exact PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal
