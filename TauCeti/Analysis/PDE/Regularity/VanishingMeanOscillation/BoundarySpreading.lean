@@ -342,9 +342,9 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_isReifenbergFla
   have hext : ∀ z ∉ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ∀ ρ, 0 < ρ → ρ ≤ R →
       (1 / 8) ^ (n + 1) * volume.real (ball z ρ) ≤
         volume.real (ball z ρ \ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
-    fun z hz ρ hρ hρR => by
+    fun z hz ρ _ hρR => by
       have h := hflat.mul_measureReal_ball_le_measureReal_ball_diff_of_notMem volume hδ'0
-        (by linarith) hz hρ (by linarith [hr])
+        (by linarith) hz (by linarith [hr])
       rw [finrank_euclideanSpace_fin] at h
       exact (mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) (by linarith) _)
         measureReal_nonneg).trans h

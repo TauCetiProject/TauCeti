@@ -272,7 +272,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_isReifenbergFlat {p : ℝ≥0∞
         hG2.aestronglyMeasurable two_pos hq hN hNt hD ENNReal.ofReal_ne_top hs hs'
         (by rwa [finrank_euclideanSpace_fin]) (fun x hx r hr =>
           hflat.ofReal_mul_measure_ball_le_measure_ball_inter_of_mem_of_le_half volume
-            (le_min hδ.le (by norm_num)) (min_le_right _ _) hx hr.1 (by linarith [hr.2]))
+            (min_le_right _ _) hx (by linarith [hr.2]))
         (mul_ne_zero (ENNReal.ofReal_pos.2 hε).ne' (measure_ball_pos volume _ (by linarith)).ne')
         ENNReal.ofReal_ne_top hIs fun hx hr hy hf hg => hspread ha ham hfin hG2 hu
           (hflat.mono (min_le_left _ _) le_rfl)
