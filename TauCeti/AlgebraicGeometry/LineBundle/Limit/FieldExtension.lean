@@ -10,8 +10,6 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
-import TauCeti.CategoryTheory.Comma.Over
-import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Line bundles on the fibres of a tower of field extensions
@@ -57,36 +55,6 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of 
 section Limit
 
 variable {K : Type u} [Field K] [Algebra k K]
-
--- The diagram uses `Over.lift`, so the scheme underlying each stage is a spectrum by definition.
-local instance (i : (FiniteSubextension k K)ᵒᵖ) :
-    IsAffine ((finiteSubextensionSpecOverDiagram k K g).obj i).left :=
-  inferInstanceAs (IsAffine (Spec _))
-
-local instance [QuasiCompact (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
-    CompactSpace (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
-      Over.forget X).obj i) := by
-  have : QuasiCompact (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
-  exact QuasiCompact.compactSpace_of_compactSpace
-    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
-
-local instance [QuasiSeparated (pullback.fst g f)] (i : (FiniteSubextension k K)ᵒᵖ) :
-    QuasiSeparatedSpace (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
-      Over.forget X).obj i) := by
-  have : QuasiSeparated (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f) := by
-    rw [finiteSubextensionSpecOverDiagram_obj_hom]
-    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
-  exact quasiSeparatedSpace_of_quasiSeparated
-    (pullback.fst ((finiteSubextensionSpecOverDiagram k K g).obj i).hom f)
-
-local instance {i j : (FiniteSubextension k K)ᵒᵖ} (t : i ⟶ j) :
-    IsAffineHom (((finiteSubextensionSpecOverDiagram k K g) ⋙ Over.pullback f ⋙
-      Over.forget X).map t) :=
-  MorphismProperty.of_isPullback
-    (Over.isPullback_pullback_map_left f ((finiteSubextensionSpecOverDiagram k K g).map t)).flip
-    (isAffineHom_of_isAffine _)
 
 /-- Two line-bundle classes on `X` whose pullbacks agree over an algebraic extension of a
 field-valued point already agree over a finite subextension, provided the fibre over the point

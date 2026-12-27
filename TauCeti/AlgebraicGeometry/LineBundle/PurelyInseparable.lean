@@ -105,9 +105,8 @@ theorem exists_pullback_eq_pow_of_isPurelyInseparable (p : ℕ) [ExpChar k p]
   refine ⟨n, pullback ψ c, ?_⟩
   -- Pull the finite-stage identity back to Y.
   have he := congrArg (pullback (fiberTowerMap f (𝟙 _) F K)) (hψ c)
-  rw [pullback_comp, fiberTowerMap_snd, pullback_pow, hc, hn] at he
-  rw [← H'.isoPullback_hom_snd, ← pullback_comp, he, pullback_pow, pullback_comp,
-    Iso.hom_inv_id, pullback_id]
+  simp [hc, hn] at he
+  simpa using congrArg (pullback H'.isoPullback.hom) he
 
 /-- A line-bundle class trivialized by an arbitrary purely inseparable extension has
 `p`-power order. -/

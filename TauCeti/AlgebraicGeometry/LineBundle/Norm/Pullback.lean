@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.LineBundle.Norm.Basic
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
@@ -197,11 +196,10 @@ theorem isTorsionBy_ker_picardPullbackLinearMap {R A : Type u} [CommRing R] [Com
   · have := Module.finitePresentation_of_projective R A
     have := Algebra.FinitePresentation.of_finitePresentation R A
     have : IsFinite π := MorphismProperty.of_isPullback H.flip
-      ((IsFinite.SpecMap_iff _).2 (RingHom.finite_algebraMap.2 h))
+      (isFinite_SpecMap_algebraMap R A)
     have : Flat π := MorphismProperty.of_isPullback H.flip inferInstance
     have : LocallyOfFinitePresentation π := MorphismProperty.of_isPullback H.flip
-      ((LocallyOfFinitePresentation.SpecMap_iff _).2
-        (RingHom.finitePresentation_algebraMap.2 inferInstance))
+      (locallyOfFinitePresentation_SpecMap_algebraMap R A)
     have ha := congrArg Additive.toMul (LinearMap.mem_ker.mp a.property)
     rw [Scheme.Hom.toMul_picardPullbackLinearMap_apply, toMul_zero] at ha
     apply Subtype.ext

@@ -43,8 +43,6 @@ theorem exists_comp_eq_iterateFrobenius_of_hasExponent {K L : Type u} [Field K] 
   have : CharP L p := charP_of_injective_algebraMap (algebraMap K L).injective p
   have hK := Scheme.natCast_spec_eq_zero (p := p) (.of K)
   have hL := Scheme.natCast_spec_eq_zero (p := p) (.of L)
-  have hS := Scheme.natCast_eq_zero_of_hom s hK
-  have hT := Scheme.natCast_eq_zero_of_hom r hL
   let θ : Spec (.of K) ⟶ Spec (.of L) :=
     Spec.map (CommRingCat.ofHom (IsPurelyInseparable.iterateFrobenius K L p hn))
   have hθ₁ : θ ≫ Spec.algebraMap K L =
@@ -59,12 +57,6 @@ theorem exists_comp_eq_iterateFrobenius_of_hasExponent {K L : Type u} [Field K] 
     congr 1
     ext a
     simp [IsPurelyInseparable.algebraMap_iterateFrobenius, iterateFrobenius_def]
-  let ψ : S ⟶ T := sq.lift (S.iterateFrobenius p hS n) (s ≫ θ)
-    (by rw [Category.assoc, hθ₁, Scheme.iterateFrobenius_naturality hS hK])
-  refine ⟨ψ, ?_, sq.lift_fst _ _ _⟩
-  apply sq.hom_ext
-  · rw [Category.assoc, sq.lift_fst, Scheme.iterateFrobenius_naturality hT hS]
-  · rw [Category.assoc, sq.lift_snd, ← Category.assoc, sq.w, Category.assoc, hθ₂,
-      Scheme.iterateFrobenius_naturality hT hL]
+  exact sq.exists_comp_eq_iterateFrobenius hθ₂ hθ₁
 
 end CategoryTheory.IsPullback
