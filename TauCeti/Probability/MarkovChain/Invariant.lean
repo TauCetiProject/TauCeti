@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Recurrence
 public import TauCeti.Probability.Process.Occupation.Measure
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.MeasureTheory.Measure.GiryMonad
 import TauCeti.Probability.Kernel.Invariance
@@ -59,7 +60,10 @@ point-mass kernel `const α (dirac a)` positive recurrence holds precisely at `x
 ## Main statements
 
 * `ProbabilityTheory.Kernel.restrict_map_shift_iterate_eq_markovChainLaw_cycleStep`: the Markov
-  property at time `n` on `{n < T_x⁺}`.
+  property at time `n` on `{n < T_x⁺}`, with its forms
+  `ProbabilityTheory.Kernel.setLIntegral_lt_hittingAfter_comp_shift_iterate` and
+  `ProbabilityTheory.Kernel.setIntegral_lt_hittingAfter_comp_shift_iterate` for functionals of the
+  path seen from time `n`.
 * `ProbabilityTheory.Kernel.comp_cycleOccupation_eq` and
   `ProbabilityTheory.Kernel.IsRecurrent.invariant_cycleOccupation`: one-step balance and invariance
   of the cycle occupation measure at a recurrent state.
@@ -72,6 +76,8 @@ point-mass kernel `const α (dirac a)` positive recurrence holds precisely at `x
 * `ProbabilityTheory.Kernel.Invariant.eq_smul_cycleOccupation`: on a counting-measure-irreducible
   chain with measurable singletons and a recurrent state, every invariant measure is a multiple
   of the cycle occupation measure at that state.
+* `ProbabilityTheory.Kernel.Invariant.isPositiveRecurrent`: on a counting-measure-irreducible chain
+  with a nonzero finite invariant measure, every state is positive recurrent.
 * `ProbabilityTheory.Kernel.Invariant.eq_measure_univ_smul`: on a counting-measure-irreducible
   chain with measurable singletons and an invariant probability `π`, every invariant measure
   equals its total mass times `π`.
@@ -289,6 +295,15 @@ theorem cycleOccupation_singleton_eq_zero_of_not_reaches {κ : Kernel α α} [Is
         (measurable_pi_apply (X := fun _ : ℕ => α) n).aemeasurable _ ({y} : Set α)
   exact nonpos_iff_eq_zero.mp (hle.trans (not_lt.mp fun hn => hxy ((reaches_def x y).mpr ⟨n, hn⟩)))
 
+/-- On a countable state space, almost every state charged by the law of `X_n` on `{n < T_x⁺}` is
+reachable from `x`. -/
+theorem ae_reaches_cycleStep [Countable α] (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) :
+    ∀ᵐ y ∂κ.cycleStep x n, κ.Reaches x y := by
+  refine ae_iff_of_countable.mpr fun y hy => by_contra fun hxy => hy ?_
+  refine le_antisymm ?_ zero_le
+  rw [← cycleOccupation_singleton_eq_zero_of_not_reaches hxy, cycleOccupation_eq_sum_cycleStep]
+  exact Measure.le_sum (cycleStep κ x) n {y}
+
 private theorem cycleStep_zero (κ : Kernel α α) [IsMarkovKernel κ] (x : α) :
     cycleStep κ x 0 = Measure.dirac x := by
   have hu : {w : ℕ → α | (0 : WithTop ℕ) < Function.hittingAfter w {x} 1} = Set.univ :=
@@ -342,6 +357,41 @@ theorem restrict_map_shift_iterate_eq_markovChainLaw_cycleStep [MeasurableSingle
   have hshift := Measure.markovChainLaw_restrict_map_shift_iterate (Measure.dirac x) κ n hA
   rw [hAE] at hshift
   exact hshift
+
+/-- The Markov property at time `n` on `{n < T_x⁺}`, for functionals with values in `[0, ∞]`: the
+integral over that event of a functional `G` of the path seen from time `n` is the integral against
+`cycleStep κ x n`, the law of `X_n` on the event, of the expectation of `G` for the chain started
+at `X_n`. -/
+theorem setLIntegral_lt_hittingAfter_comp_shift_iterate [MeasurableSingletonClass α]
+    (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) {G : (ℕ → α) → ℝ≥0∞}
+    (hG : AEMeasurable G (markovChainLaw (κ.cycleStep x n) κ)) :
+    ∫⁻ w in {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[n] w)
+        ∂markovChainLaw (Measure.dirac x) κ =
+      ∫⁻ y, ∫⁻ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x n := by
+  have hG' := hG
+  rw [← restrict_map_shift_iterate_eq_markovChainLaw_cycleStep] at hG'
+  rw [Measure.markovChainLaw_eq_comp] at hG
+  rw [← lintegral_map' hG' (measurable_shift_iterate n).aemeasurable,
+    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
+    Measure.lintegral_bind (Kernel.aemeasurable _) hG]
+  simp only [Kernel.markovChainKernel_apply]
+
+/-- The Markov property at time `n` on `{n < T_x⁺}`, for functionals `G` with values in a normed
+space that are integrable for the chain started from `cycleStep κ x n`, the law of `X_n` on that
+event. -/
+theorem setIntegral_lt_hittingAfter_comp_shift_iterate [MeasurableSingletonClass α]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (κ : Kernel α α) [IsMarkovKernel κ] (x : α) (n : ℕ) {G : (ℕ → α) → E}
+    (hG : Integrable G (markovChainLaw (κ.cycleStep x n) κ)) :
+    ∫ w in {w | (n : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[n] w)
+        ∂markovChainLaw (Measure.dirac x) κ =
+      ∫ y, ∫ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x n := by
+  have hG' := hG
+  rw [← restrict_map_shift_iterate_eq_markovChainLaw_cycleStep] at hG'
+  rw [← MeasureTheory.integral_map (measurable_shift_iterate n).aemeasurable hG'.1,
+    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
+    Measure.integral_bind (Kernel.aemeasurable _) (by rwa [← Measure.markovChainLaw_eq_comp])]
+  simp only [Kernel.markovChainKernel_apply]
 
 /-- Pushing `cycleStep κ x n` forward by one `κ`-step yields the law of `X_{n + 1}` on `{n < T_x⁺}`,
 by the Markov property at the fixed time `n`. -/
@@ -687,13 +737,14 @@ theorem Invariant.eq_smul_cycleOccupation {κ : Kernel α α} [IsMarkovKernel κ
     exact (ENNReal.add_lt_add_right hrest_ne_top hmul_lt).trans_le (add_le_add le_rfl hrest_le)
   exact hstrict.ne hνx
 
-/-- If a counting-measure-irreducible chain admits an invariant probability measure, then every
-state is positive recurrent. -/
+/-- If a counting-measure-irreducible chain admits a nonzero finite invariant measure, for instance
+an invariant probability, then every state is positive recurrent. -/
 theorem Invariant.isPositiveRecurrent {κ : Kernel α α} [IsMarkovKernel κ]
-    [IsIrreducible Measure.count κ] {π : Measure α} [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) (x : α) :
+    [IsIrreducible Measure.count κ] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
+    (hμ : κ.Invariant μ) (x : α) :
     κ.IsPositiveRecurrent x :=
-  hπ.isPositiveRecurrent_of_apply_singleton_pos (hπ.apply_singleton_pos x)
+  hμ.isPositiveRecurrent_of_apply_singleton_pos
+    (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x)
 
 /-- **Kac's formula.** For any invariant probability measure `π` of a counting-measure-irreducible
 Markov chain and any state `x`, `π {x} = (κ.meanReturnTime x)⁻¹`. No aperiodicity hypothesis is

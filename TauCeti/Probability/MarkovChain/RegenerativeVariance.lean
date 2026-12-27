@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.PoissonEquation.FirstEntrance
-import TauCeti.MeasureTheory.Integral.Bind
-import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
 # The regenerative variance of a countable Markov chain
@@ -25,8 +22,12 @@ of `f` at `x` is
 ```
 
 the variance in the central limit theorem for the sums `∑_{k < n} f (X_k)`, obtained by cutting the
-path at its returns to `x`. This file proves that, when `∑_{k < T_x⁺} |f₀ (X_k)|` is square
-integrable under `ℙ_x`,
+path at its returns to `x`. This reading needs two hypotheses. If `f` is not `π`-integrable, then
+`∫ f ∂π` is the junk value `0` and `f₀ = f` is not centred. If the square of the cycle sum of `f₀`
+is not integrable under `ℙ_x`, then its Bochner integral, and with it `σ²_x(f)`, is the junk value
+`0`.
+
+This file proves that, when `∑_{k < T_x⁺} |f₀ (X_k)|` is square integrable under `ℙ_x`,
 
 ```text
 σ²_x(f) = 2 ∫ f₀ ĝ ∂π - ∫ f₀² ∂π = ∫ (ĝ² - (P ĝ)²) ∂π.
@@ -53,8 +54,6 @@ hypothesis enters.
 * `ProbabilityTheory.Kernel.IsRecurrent.integral_cycleSum_sq`: at a recurrent state of a chain on a
   countable state space, for `h` whose absolute cycle sum is square integrable,
   `E_x (cycleSum x h)² = ∫ h (2 c - h) ∂λ_x`, where `c y = E_y cycleSum x h`.
-* `ProbabilityTheory.Kernel.Invariant.integrable_of_integrable_cycleSum`: the moment hypothesis
-  makes `f` integrable for `π`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq`: `σ²_x(f) = 2 ∫ f₀ ĝ ∂π - ∫ f₀² ∂π`.
 * `ProbabilityTheory.Kernel.Invariant.regenerativeVariance_eq_integral_sq_sub_sq`:
   `σ²_x(f) = ∫ (ĝ² - (P ĝ)²) ∂π`.
@@ -80,7 +79,12 @@ variable {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α] {κ : K
 
 /-- The **regenerative variance** of `f` at the reference state `x`:
 `π {x} · E_x (∑_{k < T_x⁺} (f (X_k) - ∫ f ∂π))²`, the expected square of the sum of the centred
-function over one return cycle from `x`, weighted by the mass of `x`. -/
+function over one return cycle from `x`, weighted by the mass of `x`.
+
+This is meaningful when `f` is `π`-integrable and the cycle sum of `f - ∫ f ∂π` is square integrable
+under `ℙ_x`. If the square of that cycle sum is not integrable, its Bochner integral, and so the
+regenerative variance, takes the junk value `0`; if `f` is not `π`-integrable, then `∫ f ∂π` is the
+junk value `0` and the function summed is `f` itself, not centred. -/
 noncomputable def regenerativeVariance (κ : Kernel α α) [IsMarkovKernel κ] (π : Measure α)
     (f : α → ℝ) (x : α) : ℝ :=
   π.real {x} * ∫ w, cycleSum x (fun z => f z - ∫ u, f u ∂π) w ^ 2
@@ -99,35 +103,11 @@ theorem regenerativeVariance_nonneg (κ : Kernel α α) [IsMarkovKernel κ] (π 
     (f : α → ℝ) (x : α) : 0 ≤ κ.regenerativeVariance π f x :=
   mul_nonneg measureReal_nonneg (integral_nonneg fun _ => sq_nonneg _)
 
-/-! ### The Markov property before the first return -/
+/-! ### Domination of the terms of the expansion -/
 
-section MarkovProperty
+section CycleBound
 
 variable (κ x)
-
-/-- The Markov property at time `k` on `{k < T_x⁺}`, for functionals with values in `[0, ∞]`. -/
-private theorem setLIntegral_lt_hittingAfter_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ≥0∞}
-    (hG : Measurable G) :
-    ∫⁻ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[k] w)
-        ∂markovChainLaw (Measure.dirac x) κ =
-      ∫⁻ y, ∫⁻ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x k := by
-  rw [← MeasureTheory.lintegral_map hG (measurable_shift_iterate k),
-    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
-    Measure.lintegral_bind (Kernel.aemeasurable _) hG.aemeasurable]
-  simp only [Kernel.markovChainKernel_apply]
-
-/-- The Markov property at time `k` on `{k < T_x⁺}`, for integrable functionals. -/
-private theorem setIntegral_lt_hittingAfter_comp_shift_iterate (k : ℕ) {G : (ℕ → α) → ℝ}
-    (hG : Integrable G (markovChainLaw (κ.cycleStep x k) κ)) :
-    ∫ w in {w | (k : WithTop ℕ) < Function.hittingAfter w {x} 1}, G ((shift α)^[k] w)
-        ∂markovChainLaw (Measure.dirac x) κ =
-      ∫ y, ∫ v, G v ∂markovChainLaw (Measure.dirac y) κ ∂κ.cycleStep x k := by
-  have hG' := hG
-  rw [← restrict_map_shift_iterate_eq_markovChainLaw_cycleStep] at hG'
-  rw [← MeasureTheory.integral_map (measurable_shift_iterate k).aemeasurable hG'.1,
-    restrict_map_shift_iterate_eq_markovChainLaw_cycleStep, Measure.markovChainLaw_eq_comp,
-    Measure.integral_bind (Kernel.aemeasurable _) (by rwa [← Measure.markovChainLaw_eq_comp])]
-  simp only [Kernel.markovChainKernel_apply]
 
 /-- For `b ≥ 0`, the functional `b (v 0) (2 ∑_{j < T_x⁺} b (v j) + b (v 0))` of a path `v`, which
 dominates every term of the expansion of the square of a cycle sum. -/
@@ -151,7 +131,8 @@ private theorem tsum_setLIntegral_cycleBound_eq {b : α → ℝ≥0∞} (hb : Me
     (stronglyMeasurable_cycleSum x hb.stronglyMeasurable).measurable
   rw [cycleOccupation_eq_sum_cycleStep, lintegral_sum_measure]
   refine tsum_congr fun k => ?_
-  rw [setLIntegral_lt_hittingAfter_comp_shift_iterate κ x k (measurable_cycleBound x hb)]
+  rw [setLIntegral_lt_hittingAfter_comp_shift_iterate κ x k
+    (measurable_cycleBound x hb).aemeasurable]
   refine lintegral_congr fun y => ?_
   calc ∫⁻ v, cycleBound x b v ∂markovChainLaw (Measure.dirac y) κ
       = ∫⁻ v, b y * (2 * cycleSum x b v + b y) ∂markovChainLaw (Measure.dirac y) κ :=
@@ -189,7 +170,7 @@ private theorem tsum_setLIntegral_cycleBound_le (hx : κ.IsRecurrent x) {b : α 
   simpa only [cycleBound, shift_iterate_apply, zero_add] using
     sum_mul_two_mul_cycleSum_shift_iterate_add_le hn.symm b
 
-end MarkovProperty
+end CycleBound
 
 /-! ### The expected square of a cycle sum -/
 
@@ -273,17 +254,6 @@ private theorem integral_mul_two_mul_cycleSum_sub (ha : Integrable h (κ.cycleOc
     integral_const_mul, integral_sub ((integrable_cycleSum_of_reaches ha hy).const_mul 2)
       (integrable_const _), integral_const_mul, integral_const, probReal_univ, one_smul]
 
-omit [Countable α] in
-/-- Almost every state charged by the law of `X_k` on `{k < T_x⁺}` is reachable from `x`. -/
-private theorem ae_reaches_cycleStep [Countable α] (k : ℕ) :
-    ∀ᵐ y ∂κ.cycleStep x k, κ.Reaches x y := by
-  rw [cycleStep_def]
-  refine (ae_map_iff (measurable_pi_apply k).aemeasurable (MeasurableSet.of_discrete)).mpr
-    (ae_restrict_of_ae ?_)
-  filter_upwards [κ.ae_forall_reaches (Measure.dirac x), markovChainLaw_dirac_ae_apply_zero κ x]
-    with w hw h0
-  simpa [h0] using hw 0 k (Nat.zero_le k)
-
 /-- The functional `h (v 0) (2 C(v) - h (v 0))`, `C` the cycle sum of `h`, is integrable for the
 chain started from the law of `X_k` on `{k < T_x⁺}`. -/
 private theorem integrable_mul_two_mul_cycleSum_sub (hx : κ.IsRecurrent x)
@@ -350,7 +320,7 @@ theorem IsRecurrent.integral_cycleSum_sq (hx : κ.IsRecurrent x)
         rw [integral_indicator (hS k),
           setIntegral_lt_hittingAfter_comp_shift_iterate κ x k
             (integrable_mul_two_mul_cycleSum_sub hx hW k)]
-        exact integral_congr_ae ((ae_reaches_cycleStep k).mono fun y hy =>
+        exact integral_congr_ae ((ae_reaches_cycleStep κ x k).mono fun y hy =>
           integral_mul_two_mul_cycleSum_sub ha hy)
     _ = _ := by
         rw [cycleOccupation_eq_sum_cycleStep, integral_sum_measure]
@@ -364,39 +334,13 @@ section Poisson
 
 variable [IsIrreducible Measure.count κ] {π : Measure α} {f : α → ℝ}
 
-/-- An irreducible chain with a nonzero finite invariant measure is recurrent at every state. -/
-private theorem Invariant.isRecurrent_of_neZero [IsFiniteMeasure π] [NeZero π]
-    (hπ : κ.Invariant π) (x : α) : κ.IsRecurrent x :=
-  (hπ.isPositiveRecurrent_of_apply_singleton_pos
-    (hπ.apply_singleton_pos_of_ne_zero (NeZero.ne π) x)).isRecurrent
-
-/-- **The moment hypothesis forces integrability.** On an irreducible chain with a finite invariant
-measure `π`, if the cycle sum of `|f - c|` from some state is integrable for some constant `c`, then
-`f` is `π`-integrable. -/
-theorem Invariant.integrable_of_integrable_cycleSum [IsFiniteMeasure π] (hπ : κ.Invariant π)
-    {c : ℝ}
-    (hf : Integrable (cycleSum x fun z => |f z - c|) (markovChainLaw (Measure.dirac x) κ)) :
-    Integrable f π := by
-  have := countable_of_isIrreducible_count (κ := κ)
-  rcases eq_zero_or_neZero π with rfl | _
-  · exact integrable_zero_measure
-  have hfc : Integrable (fun z => f z - c) π := by
-    refine ⟨Measurable.of_discrete.aestronglyMeasurable, ?_⟩
-    rw [hasFiniteIntegral_def,
-      hπ.lintegral_eq_mul_lintegral_cycleSum (hπ.isRecurrent_of_neZero x)]
-    refine ENNReal.mul_lt_top (measure_lt_top π {x}) ?_
-    simpa only [hasFiniteIntegral_def, eNorm_cycleSum_abs] using hf.2
-  convert hfc.add (integrable_const c) using 1
-  ext z
-  simp
-
 omit [MeasurableSingletonClass α] [IsIrreducible Measure.count κ] in
 /-- The moment hypothesis `MemLp (cycleSum x |f - c|) 2 ℙ_x`, in `[0, ∞]`. -/
 private theorem lintegral_cycleSum_sq_ne_top {c : ℝ}
     (hf : MemLp (cycleSum x fun z => |f z - c|) 2 (markovChainLaw (Measure.dirac x) κ)) :
     ∫⁻ w, cycleSum x (fun z => ‖f z - c‖ₑ) w ^ 2 ∂markovChainLaw (Measure.dirac x) κ ≠ ∞ := by
   have := hf.integrable_sq.2
-  simp only [hasFiniteIntegral_def, eNorm_pow, eNorm_cycleSum_abs] at this
+  simp only [hasFiniteIntegral_def, eNorm_pow, ← Real.norm_eq_abs, eNorm_cycleSum_norm] at this
   exact this.ne
 
 /-- Under the moment hypothesis, every function dominated by
@@ -410,7 +354,7 @@ private theorem Invariant.integrable_of_eNorm_le [IsFiniteMeasure π] (hπ : κ.
   have := countable_of_isIrreducible_count (κ := κ)
   rcases eq_zero_or_neZero π with rfl | _
   · exact integrable_zero_measure
-  have hx := hπ.isRecurrent_of_neZero x
+  have hx := (hπ.isPositiveRecurrent x).isRecurrent
   rw [hπ.eq_smul_cycleOccupation hx]
   exact (integrable_cycleOccupation_of_eNorm_le hx (lintegral_cycleSum_sq_ne_top hf)
     hφ).smul_measure (measure_ne_top π {x})
@@ -426,8 +370,9 @@ private theorem eNorm_poissonSolution_le (y : α) :
   rw [entranceSum_eq_indicator_cycleSum]
   exact Set.indicator_le_self _ _ w
 
-/-- Under the moment hypothesis `MemLp (cycleSum x |f - ∫ f ∂π|) 2 ℙ_x`, the product of the centred
-function `f₀` with the first-entrance solution `ĝ` of the Poisson equation is `π`-integrable. -/
+/-- On an irreducible chain with a finite invariant measure `π`, under the moment hypothesis
+`MemLp (cycleSum x |f - ∫ f ∂π|) 2 ℙ_x`, the product of the centred function `f₀ = f - ∫ f ∂π` with
+the first-entrance solution `ĝ` of the Poisson equation is `π`-integrable. -/
 theorem Invariant.integrable_mul_poissonSolution [IsFiniteMeasure π] (hπ : κ.Invariant π)
     (hf : MemLp (cycleSum x fun z => |f z - ∫ u, f u ∂π|) 2 (markovChainLaw (Measure.dirac x) κ)) :
     Integrable (fun y => (f y - ∫ u, f u ∂π) * κ.poissonSolution π f x y) π :=
@@ -442,8 +387,9 @@ theorem Invariant.integrable_mul_poissonSolution [IsFiniteMeasure π] (hπ : κ.
             norm_num
       _ ≤ _ := le_self_add
 
-/-- Under the moment hypothesis `MemLp (cycleSum x |f - ∫ f ∂π|) 2 ℙ_x`, the centred function is
-square integrable for `π`. -/
+/-- On an irreducible chain with a finite invariant measure `π`, under the moment hypothesis
+`MemLp (cycleSum x |f - ∫ f ∂π|) 2 ℙ_x`, the centred function `f - ∫ f ∂π` is square integrable for
+`π`. -/
 theorem Invariant.integrable_sub_integral_sq [IsFiniteMeasure π] (hπ : κ.Invariant π)
     (hf : MemLp (cycleSum x fun z => |f z - ∫ u, f u ∂π|) 2 (markovChainLaw (Measure.dirac x) κ)) :
     Integrable (fun y => (f y - ∫ u, f u ∂π) ^ 2) π :=
@@ -465,7 +411,8 @@ theorem Invariant.regenerativeVariance_eq (hπ : κ.Invariant π)
         ∫ y, (f y - ∫ u, f u ∂π) ^ 2 ∂π := by
   have := countable_of_isIrreducible_count (κ := κ)
   have hx := (hπ.isPositiveRecurrent x).isRecurrent
-  have hfπ := hπ.integrable_of_integrable_cycleSum (hf.integrable one_le_two)
+  have hfπ : Integrable f π := hπ.integrable_of_integrable_cycleSum (c := ∫ u, f u ∂π)
+    (by simpa only [Real.norm_eq_abs] using hf.integrable one_le_two)
   have hπeq := hπ.eq_smul_cycleOccupation hx
   have hint : ∀ φ : α → ℝ, ∫ y, φ y ∂π = π.real {x} * ∫ y, φ y ∂κ.cycleOccupation x := by
     intro φ
@@ -485,7 +432,8 @@ theorem Invariant.regenerativeVariance_eq_integral_sq_sub_sq (hπ : κ.Invariant
     (hf : MemLp (cycleSum x fun z => |f z - ∫ u, f u ∂π|) 2 (markovChainLaw (Measure.dirac x) κ)) :
     κ.regenerativeVariance π f x =
       ∫ y, (κ.poissonSolution π f x y ^ 2 - (∫ z, κ.poissonSolution π f x z ∂κ y) ^ 2) ∂π := by
-  have hfπ := hπ.integrable_of_integrable_cycleSum (hf.integrable one_le_two)
+  have hfπ : Integrable f π := hπ.integrable_of_integrable_cycleSum (c := ∫ u, f u ∂π)
+    (by simpa only [Real.norm_eq_abs] using hf.integrable one_le_two)
   rw [hπ.regenerativeVariance_eq hf, ← integral_const_mul,
     ← integral_sub ((hπ.integrable_mul_poissonSolution hf).const_mul 2)
       (hπ.integrable_sub_integral_sq hf)]

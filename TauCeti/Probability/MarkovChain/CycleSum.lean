@@ -73,6 +73,9 @@ return cycles of the chain started at a recurrent state `x` are independent copi
   `ProbabilityTheory.Kernel.Invariant.integral_eq_measureReal_smul_integral_cycleSum`: the cycle
   formula at a recurrent state of a counting-measure-irreducible chain with measurable singletons,
   for nonnegative functions and for functions integrable against the invariant measure.
+* `ProbabilityTheory.Kernel.Invariant.integrable_of_integrable_cycleSum`: on a
+  counting-measure-irreducible chain with a finite invariant measure `μ`, a function `f` is
+  `μ`-integrable if the cycle sum of `‖f - c‖` is integrable for some constant `c`.
 * `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_smul_sum_excursion`: the strong law of
   large numbers for the Banach-valued sums over successive return cycles.
 
@@ -148,12 +151,13 @@ theorem eNorm_cycleSum_le {E : Type*} [TopologicalSpace E] [ESeminormedAddCommMo
     ‖cycleSum x h w‖ₑ ≤ cycleSum x (fun y => ‖h y‖ₑ) w :=
   eNorm_sum_le _ _
 
-/-- The extended norm of the cycle sum of `|h|` is the cycle sum of the extended norms of `h`. -/
-theorem eNorm_cycleSum_abs (x : α) (h : α → ℝ) (w : ℕ → α) :
-    ‖cycleSum x (fun z => |h z|) w‖ₑ = cycleSum x (fun z => ‖h z‖ₑ) w := by
-  rw [cycleSum_def, cycleSum_def, Real.eNorm_eq_ofReal (sum_nonneg fun _ _ => abs_nonneg _),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ => abs_nonneg _]
-  simp only [Real.eNorm_eq_ofReal_abs]
+/-- The extended norm of the cycle sum of `‖h‖` is the cycle sum of the extended norms of `h`. -/
+theorem eNorm_cycleSum_norm {E : Type*} [SeminormedAddCommGroup E] (x : α) (h : α → E)
+    (w : ℕ → α) :
+    ‖cycleSum x (fun z => ‖h z‖) w‖ₑ = cycleSum x (fun z => ‖h z‖ₑ) w := by
+  rw [cycleSum_def, cycleSum_def, Real.eNorm_eq_ofReal (sum_nonneg fun _ _ => norm_nonneg _),
+    ENNReal.ofReal_sum_of_nonneg fun _ _ => norm_nonneg _]
+  simp only [ofReal_norm]
 
 /-- On a path returning to `x` at time `n`, the sum over all times `k` of a path functional
 restricted to the event `{k < T_x⁺}` is its sum over the times `k < n`. -/
@@ -488,6 +492,27 @@ theorem Invariant.integral_eq_measureReal_smul_integral_cycleSum (hμ : κ.Invar
     simp [hμeq]
   rw [hx.integral_cycleSum (hμ.integrable_cycleOccupation hμx₀ hh),
     measureReal_def, ← integral_smul_measure, ← hμeq]
+
+omit [NormedSpace ℝ E] in
+/-- **Integrability from a cycle sum.** On an irreducible chain with a finite invariant measure `μ`,
+if the cycle sum of `‖f - c‖` from some state is integrable for some constant `c`, then `f` is
+`μ`-integrable. -/
+theorem Invariant.integrable_of_integrable_cycleSum [IsFiniteMeasure μ] (hμ : κ.Invariant μ)
+    {f : α → E} {c : E}
+    (hf : Integrable (cycleSum x fun z => ‖f z - c‖) (markovChainLaw (Measure.dirac x) κ)) :
+    Integrable f μ := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  rcases eq_zero_or_neZero μ with rfl | _
+  · exact integrable_zero_measure
+  have hfc : Integrable (fun z => f z - c) μ := by
+    refine ⟨.of_discrete, ?_⟩
+    rw [hasFiniteIntegral_def,
+      hμ.lintegral_eq_mul_lintegral_cycleSum (hμ.isPositiveRecurrent x).isRecurrent]
+    refine ENNReal.mul_lt_top (measure_lt_top μ {x}) ?_
+    simpa only [hasFiniteIntegral_def, eNorm_cycleSum_norm] using hf.2
+  convert hfc.add (integrable_const c) using 1
+  ext z
+  simp
 
 end Irreducible
 
