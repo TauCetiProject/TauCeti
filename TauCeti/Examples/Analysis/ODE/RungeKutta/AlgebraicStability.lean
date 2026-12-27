@@ -76,18 +76,27 @@ theorem implicitMidpoint_isAlgebraicallyStable : implicitMidpoint.IsAlgebraicall
 noncomputable def radauIIA : ButcherTableau 2 :=
   ⟨!![5 / 12, -1 / 12; 3 / 4, 1 / 4], ![3 / 4, 1 / 4], ![1 / 3, 1]⟩
 
+/-- The stage matrix of the two-stage Radau IIA tableau. -/
+@[simp] theorem radauIIA_A : radauIIA.A = !![5 / 12, -1 / 12; 3 / 4, 1 / 4] := (rfl)
+
+/-- The quadrature weights of the two-stage Radau IIA tableau. -/
+@[simp] theorem radauIIA_b : radauIIA.b = ![3 / 4, 1 / 4] := (rfl)
+
+/-- The nodes of the two-stage Radau IIA tableau. -/
+@[simp] theorem radauIIA_c : radauIIA.c = ![1 / 3, 1] := (rfl)
+
 /-- The algebraic stability matrix of the two-stage Radau IIA tableau is
 `(1/16) (1, -1; -1, 1)`. -/
 theorem radauIIA_algStabMatrix :
     radauIIA.algStabMatrix = !![1 / 16, -1 / 16; -1 / 16, 1 / 16] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> norm_num [radauIIA]
+  fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The two-stage Radau IIA tableau is algebraically stable: its algebraic stability matrix is
 `v vᵀ` with `v = (1/4, -1/4)`. -/
 theorem radauIIA_isAlgebraicallyStable : radauIIA.IsAlgebraicallyStable := by
   refine isAlgebraicallyStable_iff.mpr ⟨fun i ↦ ?_, ?_⟩
-  · fin_cases i <;> norm_num [radauIIA]
+  · fin_cases i <;> norm_num
   · have hM : radauIIA.algStabMatrix =
         Matrix.vecMulVec ![1 / 4, -1 / 4] (star ![1 / 4, -1 / 4]) := by
       rw [radauIIA_algStabMatrix]
