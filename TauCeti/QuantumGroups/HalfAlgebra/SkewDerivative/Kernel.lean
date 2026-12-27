@@ -130,13 +130,6 @@ theorem halfScale_mem_halfRemoveRightKer_iff {c : I → R} (hc : ∀ j, IsUnit (
   ⟨fun hx => halfScale_inverse_halfScale hc x ▸ halfScale_mem_halfRemoveRightKer _ hx,
     halfScale_mem_halfRemoveRightKer c⟩
 
-variable (χ hχ i) in
-/-- The reversal turns the skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` into its mirror image
-`x ↦ x θᵢ - θᵢ σᵢ(x)`. -/
-theorem semiconj_halfReverse_halfAd : Function.Semiconj (halfReverse χ hχ) (halfAd χ hχ i)
-    fun y => y * θ i - θ i * halfScale χ hχ (χ i) y := fun y => by
-  simp [halfAd_apply, halfReverse_halfScale]
-
 /-- The kernel of `Rᵢ` is stable under the skew commutator with `θᵢ`. -/
 theorem halfAd_mem_halfRemoveRightKer {x : Half χ hχ} (hx : x ∈ halfRemoveRightKer χ hχ i) :
     halfAd χ hχ i x ∈ halfRemoveRightKer χ hχ i := by
@@ -315,14 +308,8 @@ theorem halfRemoveKer_eq_adjoin_iterate_mul_halfGenerator_sub :
   ext x
   rw [← halfReverse_mem_halfRemoveRightKer_iff, halfRemoveRightKer_eq_adjoin_iterate_halfAd,
     ← halfReverse_mem_adjoin_image_iff, halfReverse_halfReverse]
-  simp only [h]
-  congr! 2
-  ext y
-  constructor
-  · rintro ⟨_, ⟨j, hj, n, rfl⟩, rfl⟩
-    exact ⟨j, hj, n, rfl⟩
-  · rintro ⟨j, hj, n, rfl⟩
-    exact ⟨_, ⟨j, hj, n, rfl⟩, rfl⟩
+  simp only [h, LinearEquiv.image_eq_preimage_symm, Set.preimage_ofPred_eq,
+    LinearEquiv.eq_symm_apply]
 
 end CommRing
 

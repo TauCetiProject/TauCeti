@@ -106,12 +106,6 @@ theorem halfRemoveKer_eq_adjoin_halfReverse_qCommString
   ext x
   rw [← halfReverse_mem_halfRemoveRightKer_iff, halfRemoveRightKer_eq_adjoin_qCommString hfac,
     ← halfReverse_mem_adjoin_image_iff, halfReverse_halfReverse]
-  congr! 2
-  ext y
-  constructor
-  · rintro ⟨_, ⟨j, hj, r, hr, rfl⟩, rfl⟩
-    exact ⟨j, hj, r, hr, rfl⟩
-  · rintro ⟨j, hj, r, hr, rfl⟩
-    exact ⟨_, ⟨j, hj, r, hr, rfl⟩, rfl⟩
+  simp only [LinearEquiv.image_eq_preimage_symm, Set.preimage_ofPred_eq, LinearEquiv.eq_symm_apply]
 
 end TauCeti

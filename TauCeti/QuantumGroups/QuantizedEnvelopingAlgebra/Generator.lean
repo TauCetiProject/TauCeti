@@ -121,26 +121,20 @@ theorem cartanBraiding_self (D : CartanDatum ι X Y) (q : K) (i : ι) :
     cartanBraiding D q i i = (q ^ D.symmetrizer i) ^ 2 := by
   simp
 
-/-- For a Cartan datum at `q ≠ 0`, the bicharacter `χᵢⱼ = qᵢ^(aᵢⱼ)` satisfies `χᵢᵢⁿ χᵢⱼ² = 1` for
-`j ≠ i` and `n = -aᵢⱼ`. -/
-theorem cartanBraiding_self_pow_mul_sq (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) {i j : ι}
-    (hij : i ≠ j) :
-    cartanBraiding D q i i ^ (-D.cartan i j).toNat * cartanBraiding D q i j ^ 2 = 1 := by
-  have h : D.cartan i j ≤ 0 := D.cartan_nonpos hij
-  have ht : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
-  rw [cartanBraiding_self, cartanBraiding_apply]
-  generalize q ^ D.symmetrizer i = t at ht ⊢
-  rw [← pow_mul, ← zpow_natCast, ← zpow_natCast (t ^ _), ← zpow_mul, ← zpow_add₀ ht]
-  convert zpow_zero t using 2
-  push_cast
-  rw [Int.toNat_of_nonneg (by omega)]
-  ring
-
 /-- For `q ≠ 0`, the bicharacter at `q⁻¹` is the pointwise inverse of the bicharacter at `q`. -/
 theorem cartanBraiding_inv_mul_cancel (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) (i j : ι) :
     cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
   rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
   exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
+
+/-- For a Cartan datum at `q ≠ 0`, the bicharacter `χᵢⱼ = qᵢ^(aᵢⱼ)` satisfies `χᵢᵢⁿ χᵢⱼ² = 1` for
+`j ≠ i` and `n = -aᵢⱼ`. -/
+theorem cartanBraiding_self_pow_mul_sq (D : CartanDatum ι X Y) {q : K} (hq : q ≠ 0) {i j : ι}
+    (hij : i ≠ j) :
+    cartanBraiding D q i i ^ (-D.cartan i j).toNat * cartanBraiding D q i j ^ 2 = 1 := by
+  rw [cartanBraiding_self, pow_right_comm, ← zpow_natCast (q ^ D.symmetrizer i),
+    D.natCast_toNat_neg_cartan hij, ← cartanBraiding_inv_apply, ← mul_pow,
+    cartanBraiding_inv_mul_cancel D hq, one_pow]
 
 /-- A homomorphism of fields maps the bicharacter at `q` to the bicharacter at the image of `q`. -/
 theorem map_cartanBraiding (D : CartanDatum ι X Y) {L : Type*} [Field L] (φ : K →+* L) (q : K)
