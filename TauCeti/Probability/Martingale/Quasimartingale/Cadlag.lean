@@ -17,19 +17,20 @@ import TauCeti.Probability.Process.RightLimit
 /-!
 # Càdlàg regularization of real quasimartingales
 
-Let `X` be a real quasimartingale for a finite measure, indexed by a second countable linear order
-with a least element. No regularity of its paths is assumed. Along a countable set `T` of times,
-almost every path of `X` has nevertheless a limit on each side of every time, simultaneously
+Let `X` be a real quasimartingale for a finite measure, indexed by a linear order with a least
+element. No regularity of its paths is assumed. Along a countable set `T` of times, almost every
+path of `X` has nevertheless a limit on each side of every time, simultaneously
 (`TauCeti.IsQuasimartingale.ae_forall_exists_tendsto`).
 
-Under the usual conditions, this gives an adapted process `Y`, all of whose paths are càdlàg, such
-that `X s → Y t` in probability as `s` decreases to `t`, for every `t`
-(`TauCeti.IsQuasimartingale.exists_isCadlag_tendstoInMeasure`). In general `Y` is not a modification
-of `X`: a deterministic process of bounded variation is a quasimartingale, and `Y` is then its
-right-continuous version. The times at which the two processes agree are known exactly: `Y t = X t`
-almost surely if and only if `X` is right-continuous in probability at `t`. This is so at all times
-isolated on the right, and outside a countable set of times. In particular, a real quasimartingale
-which is right-continuous in probability has a càdlàg modification
+If the set of times is second countable, then under the usual conditions this gives an adapted
+process `Y`, all of whose paths are càdlàg, such that `X s → Y t` in probability as `s` decreases to
+`t`, for every `t` (`TauCeti.IsQuasimartingale.exists_isCadlag_tendstoInMeasure`). In general `Y` is
+not a modification of `X`: a deterministic step function with one jump, which is not
+right-continuous at that jump, is a quasimartingale, and `Y` is its right-continuous regularization,
+which differs from it there. The times at which the two processes agree are known exactly:
+`Y t = X t` almost surely if and only if `X` is right-continuous in probability at `t`. This is so
+at all times isolated on the right, and outside a countable set of times. In particular, a real
+quasimartingale which is right-continuous in probability has a càdlàg modification
 (`TauCeti.IsQuasimartingale.exists_isCadlag_ae_eq`).
 
 ## Main results
@@ -71,7 +72,7 @@ namespace TauCeti.IsQuasimartingale
 variable {ι Ω : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   [IsFiniteMeasure P] {𝓕 : Filtration ι mΩ} {X : ι → Ω → ℝ} {T : Set ι}
 
-variable [TopologicalSpace ι] [OrderTopology ι] [SecondCountableTopology ι]
+variable [TopologicalSpace ι] [OrderTopology ι]
 
 /-- **One-sided limits of a real quasimartingale along a countable set of times.** Almost surely,
 the path of a real quasimartingale along a countable set `T` of times has a limit from the right and
@@ -79,8 +80,9 @@ a limit from the left at every time. -/
 theorem ae_forall_exists_tendsto (hX : IsQuasimartingale 𝓕 X P) (hT : T.Countable) :
     ∀ᵐ ω ∂P, ∀ t, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 y)) ∧
       ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio t] t) (𝓝 y) := by
-  -- it is enough to have regular paths up to each time of a countable cofinal set
-  obtain ⟨D, hD, hDd, -, hDtop⟩ := exists_countable_dense_bot_top ι
+  -- it is enough to have regular paths up to each time of `T`, and up to its supremum if it exists
+  let D : Set ι := T ∪ {d | IsLUB T d}
+  have hD : D.Countable := hT.union (Set.Subsingleton.countable fun _ h _ h' ↦ h.unique h')
   have hreg : ∀ᵐ ω ∂P, ∀ d ∈ D, ω ∈ regularitySet T X d := by
     refine (ae_ball_iff hD).2 fun d _ ↦ ?_
     obtain ⟨C, hC⟩ := hX.exists_integral_sum_indicator_sub_le d
@@ -88,12 +90,18 @@ theorem ae_forall_exists_tendsto (hX : IsQuasimartingale 𝓕 X P) (hT : T.Count
       (fun n s A hs _ ↦ hC n s A hs) hT fun _ _ ↦ bot_le
   filter_upwards [hreg] with ω hω t
   have hR := isRegularityFamily_regularitySet T X
-  by_cases ht : IsTop t
-  · have : Set.Ioi t = ∅ := Set.eq_empty_of_forall_notMem fun s hs ↦ (ht s).not_gt hs
-    exact ⟨by simp [this], hR.exists_tendsto_nhdsLT le_rfl (hω t (hDtop t ht))⟩
-  · obtain ⟨u, hu⟩ := not_forall.1 ht
-    obtain ⟨d, htd, hd⟩ := hDd.inter_open_nonempty _ isOpen_Ioi ⟨u, not_le.1 hu⟩
-    exact ⟨hR.exists_tendsto_nhdsGT htd (hω d hd), hR.exists_tendsto_nhdsLT htd.le (hω d hd)⟩
+  constructor
+  · rcases (T ∩ Set.Ioi t).eq_empty_or_nonempty with h | ⟨d, hdT, htd⟩
+    · simp [h]
+    · exact hR.exists_tendsto_nhdsGT htd (hω d (.inl hdT))
+  · rcases (𝓝[T ∩ Set.Iio t] t).eq_or_neBot with h | h
+    · simp [h]
+    by_cases ht : ∃ d ∈ T, t ≤ d
+    · obtain ⟨d, hdT, htd⟩ := ht
+      exact hR.exists_tendsto_nhdsLT htd (hω d (.inl hdT))
+    · have hlub : IsLUB T t := isLUB_of_mem_closure (fun d hd ↦ le_of_not_ge fun h ↦ ht ⟨d, hd, h⟩)
+        (closure_mono Set.inter_subset_left (mem_closure_iff_nhdsWithin_neBot.2 h))
+      exact hR.exists_tendsto_nhdsLT le_rfl (hω t (.inr hlub))
 
 /-- **The right limits of a real quasimartingale are limits in probability.** Let `T` be a countable
 dense set of times. As `s` decreases to `t` among all times, `X s` tends in probability to the right
@@ -113,6 +121,8 @@ theorem rightLimWithin_ae_eq_iff (hX : IsQuasimartingale 𝓕 X P) (hT : T.Count
       TendstoInMeasure P X (𝓝[>] t) (X t) :=
   MeasureTheory.rightLimWithin_ae_eq_iff (fun s ↦ (hX.integrable s).aestronglyMeasurable)
     (fun _ hS ↦ (hX.ae_forall_exists_tendsto hS).mono fun _ h ↦ (h t).1) hT hTd
+
+variable [SecondCountableTopology ι]
 
 /-- **A real quasimartingale is continuous in probability outside a countable set of times**: for
 all `t` outside a countable set, `X s → X t` in probability as `s → t`, from both sides. -/
