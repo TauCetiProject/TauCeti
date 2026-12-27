@@ -50,6 +50,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`: the integrated norm of a separated
   product `k z.1 * g z.2` times an a.e. bounded weight is at most the weight bound times the
   product of the integrated norms of the factors.
+* `MeasureTheory.Integrable.abs_integral_integral_sub_le`: the iterated integrals of two integrable
+  functions which differ by at most `ε` almost everywhere differ by at most `ε`, for probability
+  measures.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -1083,6 +1086,21 @@ theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNo
     _ ≤ ∫ z, (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) ∂μ.prod ν :=
       integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
     _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
+
+/-- The double integrals of two kernels which differ by at most `ε` almost everywhere, at two
+probability measures, differ by at most `ε`. -/
+theorem Integrable.abs_integral_integral_sub_le {X Y : Type*} [MeasurableSpace X]
+    [MeasurableSpace Y] {k l : X → Y → ℝ} {μ : Measure X} {ν : Measure Y} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hk : Integrable (Function.uncurry k) (μ.prod ν))
+    (hl : Integrable (Function.uncurry l) (μ.prod ν)) {ε : ℝ}
+    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, |k x y - l x y| ≤ ε) :
+    |∫ x, ∫ y, k x y ∂ν ∂μ - ∫ x, ∫ y, l x y ∂ν ∂μ| ≤ ε := by
+  have hsub := integral_integral_sub hk hl
+  simp only [Function.uncurry_apply_pair] at hsub
+  rw [← hsub, ← Real.norm_eq_abs]
+  refine (norm_integral_le_of_norm_le_const (C := ε) ?_).trans_eq (by simp)
+  filter_upwards [h] with x hx
+  exact (norm_integral_le_of_norm_le_const hx).trans_eq (by simp)
 
 end MeasureTheory
 

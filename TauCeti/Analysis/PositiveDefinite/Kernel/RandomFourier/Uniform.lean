@@ -7,11 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
-import Mathlib.Algebra.Order.Chebyshev
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.Probability.Moments.Variance
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Normed.Module.CoveringNumber
-import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.Sample.Mean
 
 /-!
@@ -26,15 +25,16 @@ Let `Λ` be a probability measure on a real inner product space `E` of finite di
 ## Main results
 
 * `TauCeti.measureReal_exists_le_abs_rffKernel_sub_le`: the uniform bound, for
-  `0 < ε ≤ σ diam M`.
+  `0 < ε ≤ σ diam M`. As `M` is arbitrary, the event need not be measurable, and `P` is the outer
+  measure.
 
 ## Implementation notes
 
-The random kernel is not a function of `x - y`, so the net consists of the pairs of points of an
-`r`-net of `M`. If the error is less than `3 ε / 4` at these pairs, and the Lipschitz constant
-`2 D⁻¹ ∑ⱼ ‖ωⱼ‖ + ∫ ‖ω‖ dΛ` of the error is less than `ε / (8 r)`, then the error is less than `ε` on
-`M × M`. Hoeffding's inequality bounds the probability of the first exception, and Markov's
-inequality for the square of the Lipschitz constant that of the second.
+The random kernel need not be a function of `x - y`, so the net consists of the pairs of points of
+an `r`-net of `M`. If the error is less than `3 ε / 4` at these pairs, and the Lipschitz constant `2
+D⁻¹ ∑ⱼ ‖ωⱼ‖ + ∫ ‖ω‖ dΛ` of the error is less than `ε / (8 r)`, then the error is less than `ε` on `M
+× M`. Hoeffding's inequality bounds the probability of the first exception, and Markov's inequality
+for the square of the Lipschitz constant that of the second.
 
 The proof of Sutherland and Schneider splits `ε` into two halves, bounds the second moment of the
 Lipschitz constant by `3 σ²`, and optimizes `r`. In that second moment, the mean over the phases is
@@ -70,23 +70,13 @@ moment of `‖ω‖`. -/
 private theorem integral_two_mul_norm_add_sq_le [IsProbabilityMeasure Λ]
     (hΛ : MemLp (fun ω : E ↦ ‖ω‖) 2 Λ) :
     ∫ ω, (2 * ‖ω‖ + ∫ ω', ‖ω'‖ ∂Λ) ^ 2 ∂Λ ≤ 9 * ∫ ω, ‖ω‖ ^ 2 ∂Λ := by
-  set m := ∫ ω, ‖ω‖ ∂Λ
-  have h₁ : Integrable (fun ω : E ↦ ‖ω‖) Λ := hΛ.integrable one_le_two
-  have h₂ : Integrable (fun ω : E ↦ ‖ω‖ ^ 2) Λ := hΛ.integrable_sq
-  have hexp (a b : ℝ) : ∫ ω, (a * ‖ω‖ + b) ^ 2 ∂Λ =
-      a ^ 2 * ∫ ω, ‖ω‖ ^ 2 ∂Λ + 2 * a * b * m + b ^ 2 := by
-    have h (ω : E) : (a * ‖ω‖ + b) ^ 2 =
-        a ^ 2 * ‖ω‖ ^ 2 + (2 * a * b * ‖ω‖ + b ^ 2) := by ring
-    have h₃ : Integrable (fun ω : E ↦ 2 * a * b * ‖ω‖ + b ^ 2) Λ :=
-      (h₁.const_mul _).add (integrable_const _)
-    simp only [h]
-    rw [integral_add (h₂.const_mul _) h₃,
-      integral_add (h₁.const_mul _) (integrable_const _), integral_const_mul, integral_const_mul,
-      integral_const, probReal_univ, one_smul, add_assoc]
   -- The variance of `‖ω‖` is nonnegative.
-  have hvar : 0 ≤ ∫ ω, (1 * ‖ω‖ + -m) ^ 2 ∂Λ := integral_nonneg fun ω ↦ sq_nonneg _
-  rw [hexp] at hvar ⊢
-  nlinarith
+  have hvar := ProbabilityTheory.variance_nonneg (fun ω : E ↦ ‖ω‖) Λ
+  rw [ProbabilityTheory.variance_eq_sub hΛ] at hvar
+  simp only [Pi.pow_apply] at hvar
+  simp only [add_comm (2 * ‖_‖)]
+  rw [integral_add_mul_sq hΛ]
+  linear_combination 5 * hvar
 
 omit [InnerProductSpace ℝ E] in
 /-- Markov's inequality for the square of the Lipschitz constant of the error. -/
@@ -98,21 +88,15 @@ private theorem measureReal_le_two_mul_finiteMean_norm_add_le [Nonempty ι]
   have := isProbabilityMeasure_uniformMeasure two_pi_pos
   set m := ∫ ω, ‖ω‖ ∂Λ
   set P := Λ.prod (uniformMeasure 0 (2 * π))
-  have hD : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hint : Integrable (fun p : E × ℝ ↦ (2 * ‖p.1‖ + m) ^ 2) P :=
     ((hΛ.const_mul 2).add (memLp_const m)).integrable_sq.comp_fst _
   -- The square of the mean is at most the mean of the squares.
+  have hconv : ConvexOn ℝ Set.univ fun u : ℝ ↦ (2 * u + m) ^ 2 := by
+    simpa [Function.comp_def] using (even_two.convexOn_pow (𝕜 := ℝ)).comp_affineMap
+      ((2 : ℝ) • AffineMap.id ℝ ℝ + AffineMap.const ℝ ℝ m)
   have hsq (s : ι → E × ℝ) : (2 * finiteMean ℝ (fun j ↦ ‖(s j).1‖) + m) ^ 2 ≤
-      finiteMean ℝ fun j ↦ (2 * ‖(s j).1‖ + m) ^ 2 := by
-    have h : 2 * finiteMean ℝ (fun j ↦ ‖(s j).1‖) + m =
-        (Fintype.card ι : ℝ)⁻¹ * ∑ j, (2 * ‖(s j).1‖ + m) := by
-      rw [finiteMean_eq_inv_smul_sum, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-        Finset.card_univ, nsmul_eq_mul, smul_eq_mul]
-      field_simp
-    rw [h, finiteMean_eq_inv_smul_sum, smul_eq_mul, mul_pow, sq (Fintype.card ι : ℝ)⁻¹, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-    rw [inv_mul_le_iff₀ hD]
-    exact sq_sum_le_card_mul_sum_sq
+      finiteMean ℝ fun j ↦ (2 * ‖(s j).1‖ + m) ^ 2 :=
+    hconv.map_finiteMean_le (z := fun j ↦ ‖(s j).1‖) fun _ ↦ Set.mem_univ _
   have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := Measure.pi fun _ : ι ↦ P)
     (.of_forall fun s ↦ (sq_nonneg _).trans (hsq s))
     (memLp_one_iff_integrable.1 (memLp_one_iff_integrable.2 hint).finiteMean_pi) (t ^ 2)
@@ -197,7 +181,7 @@ private theorem abs_rffKernel_sub_lt [OpensMeasurableSpace E] [IsFiniteMeasure �
     (hN : |rffKernel s x' y' - ∫ ω, cos ⟪ω, x' - y'⟫ ∂Λ| < 3 / 4 * ε) :
     |rffKernel s x y - ∫ ω, cos ⟪ω, x - y⟫ ∂Λ| < ε := by
   have h₁ := abs_rffKernel_sub_rffKernel_le s x y x' y'
-  have h₂ := abs_integral_cos_inner_sub_sub_le hΛ x' y' x y
+  have h₂ := hΛ.abs_integral_cos_inner_sub_sub_le x' y' x y
   rw [norm_sub_rev x', norm_sub_rev y'] at h₂
   set K := ∫ ω, cos ⟪ω, x - y⟫ ∂Λ
   set K' := ∫ ω, cos ⟪ω, x' - y'⟫ ∂Λ
@@ -246,7 +230,8 @@ private theorem measureReal_exists_le_of_isCover [Nonempty ι] [OpensMeasurableS
 inner product space of finite dimension `d`, with `σ² = ∫ ‖ω‖² dΛ`, and let `0 < ε ≤ σ diam M`. For
 `D` independent pairs of a frequency with law `Λ` and a phase uniform on `[0, 2π]`, the error of the
 random kernel is at least `ε` somewhere on `M × M` with probability at most
-`98 (σ diam M / ε)² exp (-D ε² / (32 (d + 1)))`.
+`98 (σ diam M / ε)² exp (-D ε² / (32 (d + 1)))`. As `M` is arbitrary, this event need not be
+measurable: the bound is for its outer probability, which is its probability if it is measurable.
 
 If `Λ` has no second moment or `M` is unbounded, then `σ = 0` or `diam M = 0` in Lean, and no `ε`
 satisfies the condition. -/

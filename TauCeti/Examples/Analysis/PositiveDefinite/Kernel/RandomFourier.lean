@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Basic
-import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.PositiveDefinite.Kernel.RandomFourier.Uniform
 import TauCeti.Probability.Distributions.Chi.Gaussian

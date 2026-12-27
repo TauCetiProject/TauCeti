@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.MeasureTheory.Function.L1Space.CenteredMoment
 import TauCeti.MeasureTheory.Group.Convolution.LIntegral
 
@@ -39,6 +40,9 @@ characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On 
 this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
 and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
 after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+The kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` is continuous
+(`TauCeti.continuous_integral_cos_inner_sub`), and Lipschitz if `‖ω‖` is integrable
+(`MeasureTheory.Integrable.abs_integral_cos_inner_sub_sub_le`).
 Multiplying the characteristic function of a measure on `ℝ` by the phase `exp (-(t * m) i)` gives
 that of its translate by `-m`
 (`MeasureTheory.Measure.charFun_mul_exp_neg_eq_charFun_map_add_const`).
@@ -253,6 +257,30 @@ theorem integral_cos_inner_eq_re_charFun (t : E) :
   have hre := integral_re (integrable_exp_inner_mul_I (μ := μ) t)
   simp only [RCLike.re_to_complex, exp_ofReal_mul_I_re] at hre
   rw [charFun_apply, hre]
+
+/-- The kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)` of a finite measure `μ` is continuous. -/
+theorem continuous_integral_cos_inner_sub :
+    Continuous fun p : E × E ↦ ∫ ω, Real.cos ⟪ω, p.1 - p.2⟫ ∂μ := by
+  simp only [integral_cos_inner_eq_re_charFun]
+  exact continuous_re.comp
+    (continuous_charFun_of_opensMeasurableSpace.comp (continuous_fst.sub continuous_snd))
+
+/-- If `‖ω‖` is integrable for the finite measure `μ`, the kernel `(x, y) ↦ ∫ cos ⟪ω, x - y⟫ dμ(ω)`
+varies by at most `∫ ‖ω‖ dμ` times the displacement of its two arguments. -/
+theorem _root_.MeasureTheory.Integrable.abs_integral_cos_inner_sub_sub_le
+    (hμ : Integrable (fun ω ↦ ‖ω‖) μ) (x y x' y' : E) :
+    |∫ ω, Real.cos ⟪ω, x - y⟫ ∂μ - ∫ ω, Real.cos ⟪ω, x' - y'⟫ ∂μ| ≤
+      (∫ ω, ‖ω‖ ∂μ) * (‖x - x'‖ + ‖y - y'‖) := by
+  have hi (u : E) : Integrable (fun ω ↦ Real.cos ⟪ω, u⟫) μ :=
+    .of_bound (Real.continuous_cos.comp
+      (continuous_id.inner continuous_const)).measurable.aestronglyMeasurable 1
+      (.of_forall fun ω ↦ Real.abs_cos_le_one _)
+  rw [← integral_sub (hi _) (hi _), ← integral_mul_const, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le (hμ.mul_const _) (.of_forall fun ω ↦ ?_)
+  refine (Real.abs_cos_sub_cos_le _ _).trans ?_
+  rw [← inner_sub_right, sub_sub_sub_comm]
+  exact (abs_real_inner_le_norm _ _).trans
+    (mul_le_mul_of_nonneg_left (norm_sub_le _ _) (norm_nonneg _))
 
 end InnerProductSpace
 
