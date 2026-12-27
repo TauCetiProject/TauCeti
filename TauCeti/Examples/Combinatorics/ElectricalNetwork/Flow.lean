@@ -155,7 +155,7 @@ theorem dirichletEnergy_unitTriangle :
 theorem eq_inv_effResistance_smul_voltage_unitTriangle :
     (![1, 1 / 2, 0] : Fin 3 → ℝ) =
       (unitTriangle.effResistance 0 2)⁻¹ • unitTriangle.voltage 0 2 :=
-  (unitTriangle.dirichletEnergy_eq_inv_effResistance_iff unitTriangle_preconnected (by decide)
+  (unitTriangle.dirichletEnergy_eq_inv_effResistance_iff unitTriangle_preconnected
     (by simp) (by simp)).1 dirichletEnergy_unitTriangle
 
 /-- The unit edge `0 — 1` together with an isolated vertex `2`. -/
