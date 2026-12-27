@@ -40,7 +40,9 @@ neighbourhood basis of `0` (`TauCeti.hasBasis_nhds_zero_valuation_le_uniformizer
 additive subgroups (`Valuation.leAddSubgroup`) these balls are compact
 (`TauCeti.isCompact_leAddSubgroup`), they decrease as `m` grows
 (`TauCeti.leAddSubgroup_uniformizer_zpow_antitone`), and every compact subset of `K` lies in one
-of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`).
+of them (`IsCompact.exists_subset_setOf_valuation_le_uniformizer_zpow`). The elements of `𝓂[K] ^ m`
+outside `𝓂[K] ^ (m + 1)` are those of valuation `uniformizer K ^ m`
+(`TauCeti.mem_setOf_valuation_le_uniformizer_zpow_sdiff_iff`).
 -/
 
 public section
@@ -185,6 +187,18 @@ theorem valuation_mul_le_uniformizer_zpow_iff (b : Kˣ) (x : K) (m : ℤ) :
   rw [map_mul, valuation_eq_uniformizer_zpow, zpow_add₀ uniformizer_ne_zero,
     mul_comm (uniformizer K ^ m)]
   exact mul_le_mul_iff_right₀ (zpow_pos uniformizer_pos _)
+
+/-- The difference of consecutive fractional ideals consists of the elements of valuation
+`uniformizer K ^ m`. -/
+theorem mem_setOf_valuation_le_uniformizer_zpow_sdiff_iff {x : K} (m : ℤ) :
+    x ∈ {a : K | valuation K a ≤ uniformizer K ^ m} \
+        {a : K | valuation K a ≤ uniformizer K ^ (m + 1)} ↔
+      valuation K x = uniformizer K ^ m := by
+  have hp := zpow_pos (uniformizer_pos (R := K)) m
+  have hlt : valuation K x ≤ uniformizer K ^ (m + 1) ↔ valuation K x < uniformizer K ^ m := by
+    rw [zpow_add₀ uniformizer_ne_zero, zpow_one, mul_comm, ← div_le_iff₀ hp,
+      le_uniformizer_iff, div_lt_one₀ hp]
+  simp only [Set.mem_sdiff, Set.mem_ofPred_eq, hlt, not_lt, le_antisymm_iff]
 
 variable (K) in
 /-- The closed balls `{x | valuation K x ≤ uniformizer K ^ m}`, for `m : ℤ`, which are the
