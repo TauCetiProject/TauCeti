@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Normed.Module.UMD.ScalarField
 public import TauCeti.Analysis.Normed.Module.UMD.FiniteRepresentability
 public import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.Probability.Independence.FairBits
 import TauCeti.Probability.Martingale.PaleyWalsh.SupNorm
 import TauCeti.Topology.ContinuousMap.ZeroAtInfty.ExtendByZero
@@ -87,7 +88,7 @@ private theorem shifted_sup_bound {n : ℕ} {p : ℝ≥0∞} {C : ℝ≥0}
     .of_discrete (.of_forall (norm_paleyWalshProcess_sup_shift_le n))
   simp only [measure_univ, ENNReal.one_rpow, one_mul] at hhigh
   have hcomp := hlow.trans (ht.trans (mul_le_mul_right hhigh _))
-  rw [eLpNorm_const _ hp (NeZero.ne _), measure_univ, ENNReal.one_rpow, mul_one,
+  rw [eLpNorm_const_of_isProbabilityMeasure _ hp,
     Real.eNorm_eq_ofReal (by positivity), ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul C.coe_nonneg] at hcomp
   linarith [(ENNReal.ofReal_le_ofReal_iff (by positivity)).mp hcomp]
@@ -103,10 +104,10 @@ theorem le_beta_pi_of_pow_le_card {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] {
   refine le_beta_iff.mpr fun C hC ↦ ENNReal.ofReal_le_coe.mpr ?_
   linarith [shifted_sup_bound hC hp]
 
-/-- A real-sign cube bound on a finite supremum-norm space with at least `2 ^ n`
-coordinates is at least `n / 2`, at every nonzero exponent. -/
-theorem CubeBound.div_two_le_of_pow_le_card {ι : Type*} [Fintype ι]
-    {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound ℝ (ι → ℝ) p C) (hp : p ≠ 0)
+/-- A cube bound on a finite real or complex supremum-norm space with at least `2 ^ n`
+coordinates is at least `n / 2` at every nonzero exponent. -/
+theorem CubeBound.div_two_le_of_pow_le_card {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι]
+    {p : ℝ≥0∞} {C : ℝ≥0} (h : CubeBound 𝕜 (ι → 𝕜) p C) (hp : p ≠ 0)
     {n : ℕ} (hn : 2 ^ n ≤ Fintype.card ι) : (n : ℝ) / 2 ≤ C := by
   have hb := (le_beta_pi_of_pow_le_card hp hn).trans h.beta_le
   linarith [ENNReal.ofReal_le_coe.mp hb, Nat.cast_nonneg (α := ℝ) n]
@@ -191,15 +192,14 @@ theorem le_beta_piLp_one_of_pow_le_card (hp : 1 ≤ p) (hn : 2 ^ n ≤ Fintype.c
     ENNReal.ofReal ((2 * (n : ℝ) + 1) / 3) ≤ beta 𝕜 (PiLp 1 (fun _ : ι ↦ 𝕜)) p := by
   let q := ENNReal.conjExponent p
   have : q.HolderConjugate p := (ENNReal.HolderConjugate.conjExponent hp).symm
-  have hq : q ≠ 0 := (zero_lt_one.trans_le (ENNReal.HolderConjugate.one_le q p)).ne'
   rw [← (lpPiLpₗᵢ (fun _ : ι ↦ 𝕜) 𝕜).beta_eq p, beta_lp_one_eq_beta_pi (p := q)]
-  exact le_beta_pi_of_pow_le_card hq hn
+  exact le_beta_pi_of_pow_le_card (ENNReal.HolderConjugate.ne_zero q p) hn
 
 variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
-/-- A finite ℓ¹ block with two-sided norm comparison constants `A` and `B` forces
-the product of its distortion bound and any ambient cube bound to grow logarithmically
-with the dimension. The two comparison constants need not be normalized. -/
+/-- For a finite ℓ¹ block, the product of its distortion bound `A * B` and any ambient
+cube bound at an exponent from one through infinity grows at least logarithmically
+with the dimension. The comparison constants `A` and `B` need not be normalized. -/
 theorem CubeBound.le_mul_of_piLp_one {C A B : ℝ≥0} (h : CubeBound 𝕜 E p C)
     (hp : 1 ≤ p) (hn : 2 ^ n ≤ Fintype.card ι)
     (T : PiLp 1 (fun _ : ι ↦ 𝕜) →ₗ[𝕜] E)
