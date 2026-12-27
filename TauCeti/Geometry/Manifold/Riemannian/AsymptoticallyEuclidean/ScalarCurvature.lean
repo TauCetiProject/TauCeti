@@ -169,7 +169,7 @@ private lemma tendsto_matrix_of_of_isSymbolAtInfinity (ht : 0 < t)
 
 /-- Both quadratic terms of the scalar curvature of coefficients of order `t` are of order
 `2t + 2`: for `x > 0`, `x^(-t) x^(-t-2) + (x^(-t-1))² = 2 x^(-2t-2)`. -/
-theorem rpow_mul_rpow_add_sq {x : ℝ} (hx : 0 < x) (t : ℝ) :
+private lemma rpow_mul_rpow_add_sq {x : ℝ} (hx : 0 < x) (t : ℝ) :
     x ^ (-t) * x ^ (-t - 2) + (x ^ (-t - 1)) ^ 2 = 2 * x ^ (-2 * t - 2) := by
   rw [← Real.rpow_add hx, ← Real.rpow_mul_natCast hx.le]
   ring_nf

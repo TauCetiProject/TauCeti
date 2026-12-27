@@ -13,6 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # The coordinate ADM flux
@@ -39,9 +40,10 @@ The flux is homogeneous in `g`, additive for coefficients differentiable on the 
 integrable flux densities, and unchanged by adding constant coefficients such as `δ_ij`.
 Continuous coefficient derivatives on a sphere suffice for integrability
 (`TauCeti.integrableOn_coordinateFluxIntegrand`). The flux density is Lipschitz in the first
-derivatives of the coefficients (`TauCeti.abs_coordinateFluxIntegrand_sub_le`), so the flux at a
-fixed radius `r` is continuous for uniform convergence of these derivatives on the sphere of
-radius `r` (`TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`).
+derivatives of the coefficients (`TauCeti.abs_coordinateFluxIntegrand_sub_le`), so it converges
+uniformly on a set when these derivatives do (`TauCeti.tendstoUniformlyOn_coordinateFluxIntegrand`),
+and the flux at a fixed radius `r` is continuous for uniform convergence of these derivatives on the
+sphere of radius `r` (`TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`).
 Replacing `g` by `g(s ·)` for `s > 0` turns the flux at radius `r` into `s ^ (2 - n)` times the
 flux at radius `s r` (`TauCeti.normalizedCoordinateFlux_comp_smul`): for the metric `λ g` in the
 coordinates `√λ x`, whose coefficients are `g(x / √λ)`, this is the scaling law
@@ -409,25 +411,29 @@ theorem abs_coordinateFluxIntegrand_sub_le
 
 /-- If the first derivatives of the coefficients `g k` converge uniformly on a set `S` to those of
 `g₀`, then so do their flux densities. -/
-theorem eventually_norm_coordinateFluxIntegrand_sub_le
+theorem tendstoUniformlyOn_coordinateFluxIntegrand
     {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {S : Set (EuclideanSpace ℝ (Fin n))}
     (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
-      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l S) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in l, ∀ x ∈ S, ‖coordinateFluxIntegrand (g k) x - coordinateFluxIntegrand g₀ x‖ ≤ ε := by
+      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l S) :
+    TendstoUniformlyOn (fun k ↦ coordinateFluxIntegrand (g k)) (coordinateFluxIntegrand g₀) l
+      S := by
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
   have hε' : 0 < ε / (2 * n ^ 2 + 1) := by positivity
   filter_upwards [eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
     Metric.tendstoUniformlyOn_iff.1 (hD i j) _ hε'] with k hk x hx
   have hb (i j : Fin n) : ‖fderiv ℝ (fun y ↦ g k y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x‖ ≤
       ε / (2 * n ^ 2 + 1) := by
     rw [← dist_eq_norm, dist_comm]; exact (hk i j x hx).le
-  rw [Real.norm_eq_abs]
-  refine (abs_coordinateFluxIntegrand_sub_le _ _ x).trans ?_
+  rw [dist_comm, Real.dist_eq]
+  refine (abs_coordinateFluxIntegrand_sub_le _ _ x).trans_lt ?_
   calc _ ≤ ∑ j : Fin n, ∑ i : Fin n, (ε / (2 * n ^ 2 + 1) + ε / (2 * n ^ 2 + 1)) :=
         Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun i _ ↦ add_le_add (hb i j) (hb i i)
-    _ = 2 * n ^ 2 * (ε / (2 * n ^ 2 + 1)) := by simp; ring
-    _ ≤ ε := by
-      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-      nlinarith
+    _ = 2 * n ^ 2 * (ε / (2 * n ^ 2 + 1)) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      ring
+    _ < ε := by
+      rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
+      linarith
 
 /-- **Continuity of the flux at a fixed radius.** If the first derivatives of the coefficients
 `g k` converge uniformly on the sphere of radius `r` to those of `g₀`, then the normalized flux of
@@ -441,29 +447,24 @@ theorem tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn
     simpa only [finrank_euclideanSpace_fin] using
       euclideanHausdorffMeasure_sphere_lt_top (0 : EuclideanSpace ℝ (Fin n)) r
   -- The flux densities converge uniformly on the sphere.
-  have hF {ε : ℝ} (hε : 0 < ε) := eventually_norm_coordinateFluxIntegrand_sub_le hD hε
+  have hU := tendstoUniformlyOn_coordinateFluxIntegrand hD
   -- The differences of the flux densities are eventually bounded, hence integrable.
   have hint : ∀ᶠ k in l, IntegrableOn (fun x ↦ coordinateFluxIntegrand (g k) x -
       coordinateFluxIntegrand g₀ x) (sphere 0 r) μHE[n - 1] := by
-    filter_upwards [hF one_pos] with k hk
+    filter_upwards [Metric.tendstoUniformlyOn_iff.1 hU 1 one_pos] with k hk
     exact Measure.integrableOn_of_bounded hμ.ne
       ((measurable_coordinateFluxIntegrand _).sub
         (measurable_coordinateFluxIntegrand _)).aestronglyMeasurable
-      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk)
+      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet fun x hx ↦ by
+        rw [← dist_eq_norm']; exact (hk x hx).le)
   simp only [normalizedCoordinateFlux_def]
   refine Tendsto.div_const ?_ _
   by_cases h₀ : IntegrableOn (coordinateFluxIntegrand g₀) (sphere 0 r) μHE[n - 1]
-  · -- The integrals of the differences are small.
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    have hε' : 0 < ε / ((μHE[n - 1]).real (sphere (0 : EuclideanSpace ℝ (Fin n)) r) + 1) := by
-      positivity
-    filter_upwards [hint, hF hε'] with k hk hk'
-    rw [Real.dist_eq, ← integral_sub ((hk.add h₀).congr_fun (fun x _ ↦ sub_add_cancel _ _)
-      isClosed_sphere.measurableSet) h₀]
-    refine (norm_setIntegral_le_of_norm_le_const_ae hμ
-      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk')).trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [measureReal_nonneg (μ := μHE[n - 1]) (s := sphere (0 : EuclideanSpace ℝ (Fin n)) r)]
+  · -- Uniform convergence on the sphere, which has finite area, gives convergence in `L¹`.
+    exact tendsto_integral_of_L1 _ h₀.aestronglyMeasurable
+      (hint.mono fun k hk ↦ (hk.add h₀).congr_fun (fun x _ ↦ sub_add_cancel _ _)
+        isClosed_sphere.measurableSet)
+      (hU.tendsto_setLIntegral_enorm_sub hμ.ne)
   · -- Otherwise the flux densities of the `g k` are eventually not integrable either, and all the
     -- integrals vanish.
     have hnot : ∀ᶠ k in l,
