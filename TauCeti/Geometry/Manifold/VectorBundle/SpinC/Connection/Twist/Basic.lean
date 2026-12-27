@@ -42,6 +42,10 @@ connection on the determinant line.
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_twistInl`,
   `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist`: the principal bundle of the
   twist, the canonical map and the frame map are smooth.
+* `TauCeti.SpinCStructure.fiberwiseMap_frameFiber_twist_comp_twistInl`,
+  `TauCeti.SpinCStructure.contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl`: the frame map of
+  the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after `(p, q) ↦ p`, so it is
+  smooth.
 * `TauCeti.SpinCStructure.isConnectionForm_twistConnectionForm`,
   `TauCeti.SpinCStructure.mpullback_twistConnectionForm`,
   `TauCeti.SpinCStructure.eq_twistConnectionForm`: the twisted connection form is the unique
@@ -121,6 +125,18 @@ theorem contMDiff_fiberwiseMap_twistInl :
   rw [ManifoldTotalSpace.fiberwiseMap_eq, funext fun x ↦ funext (s.twistInl_def L x)]
   exact h
 
+variable (L) in
+/-- The frame map of the twist after `(p, q) ↦ [(p, q), 1]` is the frame map of `s` after the
+projection `(p, q) ↦ p`, because `[(p, q), 1]` has the frame of `p`. -/
+theorem fiberwiseMap_frameFiber_twist_comp_twistInl :
+    fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
+        (fun b ↦ (s.twist L).frameFiber b ∘ s.twistInl L b) =
+      fiberwiseMap (F := SpinC(n)) (F' := EuclideanOrthogonal(n)) s.frameFiber ∘
+        fiberwiseMap (F := SpinC(n) × Circle) (F' := SpinC(n))
+          fun b (z : FiberProd s.P L b) ↦ z.fst := by
+  rw [← ManifoldTotalSpace.fiberwiseMap_comp]
+  exact congrArg fiberwiseMap (funext fun b ↦ funext fun z ↦ s.frameFiber_twist_twistInl b z)
+
 section FrameMap
 
 variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
@@ -131,23 +147,23 @@ variable [FiniteDimensional ℝ F] [ContinuousFiberNorm F E]
 
 include hs in
 variable (L) in
+/-- The frame map of the twist after `(p, q) ↦ [(p, q), 1]` is smooth, since it is the frame map of
+`s` after the projection `(p, q) ↦ p`. -/
+theorem contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl :
+    ContMDiff (IB.prod (IC(n).prod (𝓡 1))) (IB.prod IO(n)) ∞
+      (fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
+        fun b ↦ (s.twist L).frameFiber b ∘ s.twistInl L b) :=
+  s.fiberwiseMap_frameFiber_twist_comp_twistInl L ▸ hs.comp FiberProd.contMDiff_fiberwiseMap_fst
+
+include hs in
+variable (L) in
 /-- The frame map of the twist of a smooth `Spinᶜ` structure by a smooth principal `U(1)`-bundle
 is smooth, because `[(p, q), 1]` has the frame of `p`. -/
 theorem contMDiff_fiberwiseMap_frameFiber_twist :
     ContMDiff (IB.prod IC(n)) (IB.prod IO(n)) ∞
       (fiberwiseMap (F := SpinC(n)) (F' := EuclideanOrthogonal(n)) (s.twist L).frameFiber) := by
-  have h : (fun b (z : FiberProd s.P L b) ↦ (s.twist L).frameFiber b
-      (Extend.inl μ(n) (continuous_mulCircle _ hpos(n)) z)) =
-      fun b ↦ s.frameFiber b ∘ fun z : FiberProd s.P L b ↦ z.fst :=
-    funext fun b ↦ funext fun z ↦ by
-      rw [← twistInl_def]
-      exact s.frameFiber_twist_twistInl b z
-  have hinl : ContMDiff (IB.prod (IC(n).prod (𝓡 1))) (IB.prod IO(n)) ∞
-      (fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
-        fun b (z : FiberProd s.P L b) ↦ (s.twist L).frameFiber b
-          (Extend.inl μ(n) (continuous_mulCircle _ hpos(n)) z)) := by
-    rw [h, ManifoldTotalSpace.fiberwiseMap_comp (F' := SpinC(n))]
-    exact hs.comp FiberProd.contMDiff_fiberwiseMap_fst
+  have hinl := contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl L hs
+  rw [funext fun x ↦ funext (s.twistInl_def L x)] at hinl
   -- The principal bundle `(s.twist L).P` is the extension of the fibre product by definition of
   -- the twist, so its frame map is a fibrewise map out of that extension.
   exact Extend.contMDiff_fiberwiseMap_of_comp_inl (P := FiberProd s.P L)

@@ -221,8 +221,7 @@ private theorem mpullback_eq_mapCoeff_of_forall_mpullback_eq (hA : IsConnectionF
   congr 1
   · -- On `ds u` this is the hypothesis on the potential along `f ∘ s`.
     have h (u : TangentSpace IB b) := hpot i b hi u
-    simp only [mpullback_fiberwiseMap_section_apply (hf := hf) A' hs, TauCeti.mpullback_apply_one]
-      at h
+    simp only [mpullback_fiberwiseMap_section_apply hf A' hs, TauCeti.mpullback_apply_one] at h
     exact h _
   · -- On vertical vectors both forms take the value `dφ ξ`.
     rw [hA'.mpullback_apply_rightFundamentalVectorField φ hf
@@ -271,8 +270,7 @@ theorem existsUnique_isConnectionForm_mpullback_eq_mapCoeff (hA : IsConnectionFo
         hev v)
   refine ⟨A', ⟨hA', mpullback_eq_mapCoeff_of_forall_mpullback_eq hA hφ hfφ hA' hpot⟩,
     fun A'' ⟨hA'', h''⟩ ↦ huniq A'' ⟨hA'', fun i b hb v ↦ ?_⟩⟩
-  rw [mpullback_fiberwiseMap_section_apply (hf := hf) A'' ((hsec i hb).mdifferentiableAt (by simp)),
-    h'']
+  rw [mpullback_fiberwiseMap_section_apply hf A'' ((hsec i hb).mdifferentiableAt (by simp)), h'']
 
 variable (hA : IsConnectionForm A) (hφ : ContMDiff IG IH ∞ φ)
   (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)

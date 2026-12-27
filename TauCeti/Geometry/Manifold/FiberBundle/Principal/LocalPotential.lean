@@ -146,12 +146,12 @@ variable {B F F' : Type*}
   [FiberBundle F' Q] [ContMDiffFiberBundle ∞ F' Q IB IF']
   {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {f : ∀ b, P b → Q b}
-  {hf : ContMDiff (IB.prod IF) (IB.prod IF') ∞ (fiberwiseMap (F := F) (F' := F') f)}
 
 /-- **The local potential along `f ∘ s`.** For a section `s` of `P` differentiable at `b`, the
 pullback of a form `η` on `Q` along the section `f ∘ s` of `Q` is, at `b`, the pullback along `s`
 of `f^* η`. -/
 theorem mpullback_fiberwiseMap_section_apply
+    (hf : ContMDiff (IB.prod IF) (IB.prod IF') ∞ (fiberwiseMap (F := F) (F' := F') f))
     (η : SmoothForm (IB.prod IF') (ManifoldTotalSpace F' Q) V 1) {s : ∀ b, P b} {b : B}
     (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F P ⟨y, s y⟩) b) :
     mpullback (F := V) IB (IB.prod IF') (fun y ↦ homeomorph F' Q ⟨y, f y (s y)⟩) η.val b =

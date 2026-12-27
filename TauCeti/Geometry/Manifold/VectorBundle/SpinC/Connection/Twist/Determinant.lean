@@ -203,17 +203,8 @@ theorem mpullback_fiberwiseMap_frameFiber_twist_eq_mapCoeff_twistConnectionForm
   have htw := contMDiff_fiberwiseMap_frameFiber_twist L hs
   have hprod := hC.prodForm ha
   -- `f_tw ∘ j = f ∘ pr₁` for the frame maps `f`, `f_tw` and `j (p, q) = [(p, q), 1]`.
-  have hj : fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
-      (fun b ↦ (s.twist L).frameFiber b ∘ s.twistInl L b) =
-      fiberwiseMap (F := SpinC(n)) (F' := EuclideanOrthogonal(n)) s.frameFiber ∘
-        fiberwiseMap (F := SpinC(n) × Circle) (F' := SpinC(n))
-          fun b (z : FiberProd s.P L b) ↦ z.fst := by
-    rw [← ManifoldTotalSpace.fiberwiseMap_comp]
-    exact congrArg fiberwiseMap (funext fun b ↦ funext fun z ↦ s.frameFiber_twist_twistInl b z)
-  have hjs : ContMDiff (IB.prod (IC(n).prod (𝓡 1))) (IB.prod IO(n)) ∞
-      (fiberwiseMap (F := SpinC(n) × Circle) (F' := EuclideanOrthogonal(n))
-        (fun b ↦ (s.twist L).frameFiber b ∘ s.twistInl L b)) :=
-    hj ▸ hs.comp FiberProd.contMDiff_fiberwiseMap_fst
+  have hj := s.fiberwiseMap_frameFiber_twist_comp_twistInl L
+  have hjs := contMDiff_fiberwiseMap_frameFiber_twist_comp_twistInl L hs
   -- `dπ ∘ dμ = dπ ∘ d pr₁`, so on `P ×_B L` both sides pull back to `pr₁^* (dπ ∘ C)`.
   have hd (ζ : GroupLieAlgebra (IC(n).prod (𝓡 1)) (SpinC(n) × Circle)) :
       rot(n).groupLieAlgebraMap IC(n) IO(n) ζ.1 =
