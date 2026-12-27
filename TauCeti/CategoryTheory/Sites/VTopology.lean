@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Sites.Over
+public import TauCeti.CategoryTheory.Sites.RepresentableAtlas
 public import Mathlib.Topology.Category.TopCat.Basic
 public import Mathlib.Topology.Sets.CompactOpenCovered
 public import TauCeti.Topology.Spectral.LocallySpectral
@@ -260,6 +261,25 @@ theorem mem_vTopology_iff [F.vPrecoverage.HasPullbacks] [F.vPrecoverage.IsStable
     {S : Sieve X} : S ∈ F.vTopology X ↔ S.arrows ∈ F.vPrecoverage X := by
   rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
   exact ⟨fun ⟨_, hR, hRS⟩ ↦ mem_vPrecoverage_of_le hRS hR, fun h ↦ ⟨_, h, le_rfl⟩⟩
+
+section Atlas
+
+universe u v
+
+variable {C : Type u} [Category.{v} C] (F : C ⥤ TopCat.{w})
+
+/-- On a subcanonical v-site, a sheaf is small in the sense of admitting a representable
+atlas exactly when one section generates it locally on v-covers. -/
+theorem hasRepresentableAtlas_iff_vPrecoverage [F.vTopology.Subcanonical]
+    [HasSheafify F.vTopology (Type v)] [F.vPrecoverage.HasPullbacks]
+    [F.vPrecoverage.IsStableUnderBaseChange] (Y : Sheaf F.vTopology (Type v)) :
+    Y.HasRepresentableAtlas ↔
+      ∃ (X : C) (x : Y.obj.obj (Opposite.op X)), ∀ (U : C) (y : Y.obj.obj (Opposite.op U)),
+        ∃ S : Sieve U, S.arrows ∈ F.vPrecoverage U ∧ ∀ ⦃V : C⦄ (i : V ⟶ U), S i →
+          ∃ g : V ⟶ X, Y.obj.map g.op x = Y.obj.map i.op y := by
+  simp only [Sheaf.hasRepresentableAtlas_iff, F.mem_vTopology_iff]
+
+end Atlas
 
 variable (F) in
 /-- If the pullbacks of v-covers exist and v-covers are stable under base change, then the topology
