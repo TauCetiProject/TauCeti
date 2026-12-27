@@ -428,11 +428,17 @@ private theorem IsWeakForm.exists_conj {σ : ℂ ≃+* ℂ} {d : (ZMod (12 * N))
 
 variable {F : Type*} [FunLike F ℍ ℂ]
 
+omit [NeZero N] in
 /-- The Laurent expansions at every cusp, at period `12 N`, of a modular form on `Γ(N)` have no
 negative powers. -/
 private theorem orderTop_laurentQExpansion_slash_nonneg [ModularFormClass F (Gamma N) k] (f : F)
     (γ : SL(2, ℤ)) :
     0 ≤ (TauCeti.UpperHalfPlane.laurentQExpansion ((12 * N : ℕ) : ℝ) (⇑f ∣[k] γ)).orderTop := by
+  obtain rfl | hN := eq_or_ne N 0
+  · -- at period `0` every expansion is constant
+    rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_nonpos (by simp), HahnSeries.C_apply]
+    exact HahnSeries.zero_le_orderTop_single le_rfl _
+  have : NeZero N := ⟨hN⟩
   have hf := (ModularFormClass.isWeakForm f).slash_of_normal γ
   exact (TauCeti.UpperHalfPlane.isBoundedAtImInfty_iff_orderTop_laurentQExpansion_nonneg
     twelve_mul_pos hf.periodic_twelve_mul hf.meromorphicAt_twelve_mul).mp

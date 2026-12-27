@@ -219,7 +219,9 @@ private theorem exists_smul_ofPoint_eq (hN : N ≠ 1) (γ : SL(2, ℤ)) {b : ℤ
 
 /-! ### The family -/
 
-/-- The coordinates of the marked point of the family. -/
+omit [NeZero M] in
+/-- The coordinates of the marked point of the family. In the degenerate case `M = 0` they are
+`0`. -/
 private theorem exists_eval_eq_tateUniformization (d b : ℤ) :
     ∃ x y : periodicCuspMeromorphicSubalgebra M,
       (∀ z : ℍ, eval z x = tateUniformizationX
@@ -234,6 +236,9 @@ private theorem exists_eval_eq_tateUniformization (d b : ℤ) :
           laurentQExpansionAlgHom M y =
             tateUniformizationY (unitX ^ M) (tateCuspParameter (cuspRoot N) d b)) := by
   let _ := xAdicNormedField ℂ
+  obtain rfl | hM := eq_or_ne M 0
+  · exact ⟨0, 0, by simp⟩
+  have : NeZero M := ⟨hM⟩
   let _ := xAdicNormedField_completeSpace (K := ℂ)
   obtain ⟨Gx, hx⟩ := exists_hasSum_tateUniformizationX_pow.{0, 0} (cuspRoot N ^ d) M b
   obtain ⟨Gy, hy⟩ := exists_hasSum_tateUniformizationY_pow.{0, 0} (cuspRoot N ^ d) M b
