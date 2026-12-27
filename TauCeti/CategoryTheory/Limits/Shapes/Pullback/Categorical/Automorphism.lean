@@ -6,20 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
-public import Mathlib.Algebra.Group.Subgroup.Ker
-public import Mathlib.CategoryTheory.Conj
 
 /-!
-# Isomorphisms and automorphisms in a categorical pullback
+# Automorphisms in a categorical pullback
 
 An object of the categorical pullback `F ⊡ G` of `F : A ⥤ B` and `G : C ⥤ B` is a triple `x = (a,
-c, α : F a ≅ G c)`. This file describes the isomorphisms and automorphisms of such triples through
-one of the two components. A morphism `g` out of `c` comes from a morphism of triples exactly when
-its transport along the structural isomorphisms lies in the image of `F`. When `F` is faithful,
-the automorphism group of `x` is therefore the group of those automorphisms `g` of `c` for which
-`α⁻¹ ∘ G g ∘ α` is the image under `F` of an automorphism of `a`. Symmetrically, for `G` faithful
-it is a group of automorphisms of `a`.
+c, α : F a ≅ G c)`. This file describes the automorphisms of such a triple through one of the two
+components. When `F` is faithful, the automorphism group of `x` is the group of those automorphisms
+`g` of `c` for which `α⁻¹ ∘ G g ∘ α` is the image under `F` of an automorphism of `a`.
+Symmetrically, for `G` faithful it is a group of automorphisms of `a`. The corresponding statements
+for morphisms are `CategoryTheory.Limits.CategoricalPullback.mem_range_π₂_map_iff` and
+`CategoryTheory.Limits.CategoricalPullback.mem_range_π₁_map_iff`.
 
 If `F = G` restricts bundles to the complement of a divisor, a triple is a pair of bundles with an
 isomorphism between their restrictions. The modifications of bundles are those triples whose
@@ -29,11 +28,6 @@ after transport to the source, over the divisor.
 
 ## Main declarations
 
-* `CategoryTheory.Limits.CategoricalPullback.nonempty_iso_iff`: two objects are isomorphic exactly
-  when their components are isomorphic compatibly with the structural isomorphisms.
-* `CategoryTheory.Limits.CategoricalPullback.mem_range_π₂_map_iff`,
-  `CategoryTheory.Limits.CategoricalPullback.mem_range_π₁_map_iff`: the morphisms of one component
-  that come from morphisms of `F ⊡ G`.
 * `CategoryTheory.Limits.CategoricalPullback.range_mapAut_π₂`,
   `CategoryTheory.Limits.CategoricalPullback.range_mapAut_π₁`: the automorphisms of one component
   that come from automorphisms of an object of `F ⊡ G`, as a subgroup.
@@ -58,35 +52,6 @@ universe v₁ v₂ v₃ u₁ u₂ u₃
 variable {A : Type u₁} {B : Type u₂} {C : Type u₃}
   [Category.{v₁} A] [Category.{v₂} B] [Category.{v₃} C] {F : A ⥤ B} {G : C ⥤ B}
 
-/-- Two objects of `F ⊡ G` are isomorphic exactly when there are isomorphisms between their first
-and between their second components which are compatible with the structural isomorphisms. -/
-theorem nonempty_iso_iff {x y : F ⊡ G} :
-    Nonempty (x ≅ y) ↔ ∃ (f : x.fst ≅ y.fst) (g : x.snd ≅ y.snd),
-      F.map f.hom ≫ y.iso.hom = x.iso.hom ≫ G.map g.hom :=
-  ⟨fun ⟨e⟩ ↦ ⟨(π₁ F G).mapIso e, (π₂ F G).mapIso e, e.hom.w⟩, fun ⟨f, g, w⟩ ↦ ⟨mkIso f g w⟩⟩
-
-/-- A morphism between the second components of two objects of `F ⊡ G` comes from a morphism of
-`F ⊡ G` exactly when its transport along the structural isomorphisms is in the image of `F`. -/
-theorem mem_range_π₂_map_iff {x y : F ⊡ G} {g : x.snd ⟶ y.snd} :
-    g ∈ Set.range (fun m : x ⟶ y ↦ (π₂ F G).map m) ↔
-      x.iso.hom ≫ G.map g ≫ y.iso.inv ∈ Set.range (fun f : x.fst ⟶ y.fst ↦ F.map f) := by
-  constructor
-  · rintro ⟨m, rfl⟩
-    exact ⟨m.fst, by simp⟩
-  · rintro ⟨f, hf⟩
-    exact ⟨⟨f, g, by simp [hf]⟩, rfl⟩
-
-/-- A morphism between the first components of two objects of `F ⊡ G` comes from a morphism of
-`F ⊡ G` exactly when its transport along the structural isomorphisms is in the image of `G`. -/
-theorem mem_range_π₁_map_iff {x y : F ⊡ G} {f : x.fst ⟶ y.fst} :
-    f ∈ Set.range (fun m : x ⟶ y ↦ (π₁ F G).map m) ↔
-      x.iso.inv ≫ F.map f ≫ y.iso.hom ∈ Set.range (fun g : x.snd ⟶ y.snd ↦ G.map g) := by
-  constructor
-  · rintro ⟨m, rfl⟩
-    exact ⟨m.snd, by simp⟩
-  · rintro ⟨g, hg⟩
-    exact ⟨⟨f, g, by simp [hg]⟩, rfl⟩
-
 /-- The automorphisms of the second component of `x : F ⊡ G` which come from automorphisms of `x`
 are those whose transport to `F.obj x.fst` is the image under `F` of an automorphism of `x.fst`. -/
 theorem range_mapAut_π₂ (x : F ⊡ G) :
@@ -95,7 +60,7 @@ theorem range_mapAut_π₂ (x : F ⊡ G) :
       ((x.iso.symm.conjAut : Aut (G.obj x.snd) →* Aut (F.obj x.fst)).comp (G.mapAut x.snd)) := by
   ext (g : Aut x.snd)
   refine (Functor.mem_range_mapAut_iff (π₂ F G)).trans
-    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff x.iso.symm).symm)
+    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff F x.iso.symm).symm)
   constructor
   · rintro ⟨e, (he : e.asIso.hom.snd = g.asIso.hom)⟩
     have h : F.map e.asIso.hom.fst = x.iso.hom ≫ G.map e.asIso.hom.snd ≫ x.iso.inv := by
@@ -115,7 +80,7 @@ theorem range_mapAut_π₁ (x : F ⊡ G) :
       ((x.iso.conjAut : Aut (F.obj x.fst) →* Aut (G.obj x.snd)).comp (F.mapAut x.fst)) := by
   ext (f : Aut x.fst)
   refine (Functor.mem_range_mapAut_iff (π₁ F G)).trans
-    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff x.iso).symm)
+    (Iff.trans ?_ (Functor.mem_comap_range_mapAut_iff G x.iso).symm)
   constructor
   · rintro ⟨e, (he : e.asIso.hom.fst = f.asIso.hom)⟩
     have h : G.map e.asIso.hom.snd = x.iso.inv ≫ F.map e.asIso.hom.fst ≫ x.iso.hom := by

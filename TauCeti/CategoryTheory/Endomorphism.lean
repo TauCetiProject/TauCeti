@@ -119,7 +119,7 @@ theorem mem_range_mapAut_iff (F : C ⥤ D) {X : C} {g : Aut (F.obj X)} :
 /-- For functors `F` and `G` with the same target and an isomorphism `e : G Y ≅ F X`, an
 automorphism `g` of `Y` has its transport to `F X` in the range of `F.mapAut X` exactly when
 `e⁻¹ ≫ G g ≫ e` is the image under `F` of an automorphism of `X`. -/
-theorem mem_comap_range_mapAut_iff {F : C ⥤ D} {G : E ⥤ D} {X : C} {Y : E}
+theorem mem_comap_range_mapAut_iff (F : C ⥤ D) {G : E ⥤ D} {X : C} {Y : E}
     (e : G.obj Y ≅ F.obj X) {g : Aut Y} :
     g ∈ (F.mapAut X).range.comap
       ((e.conjAut : Aut (G.obj Y) →* Aut (F.obj X)).comp (G.mapAut Y)) ↔
