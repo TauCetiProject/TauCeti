@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Coset.Pullback
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.ContinuousMulEquiv
+import TauCeti.GroupTheory.GroupAction.Orbit.Stabilizer.Sum
 
 /-!
 # Class decomposition of integrals over quotients of product groups
@@ -105,36 +106,28 @@ private theorem tsum_sum_classWeight [Fintype C] {e : G₁ × G₂ ≃* G} {Γ :
     (hβ_one : ∀ (c : C) (s : G₁),
       ∑' u : classStabilizer e Γ K (h c), β c ((e.symm u.val).1 * s) = 1) (g : G) :
     ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g) = 1 := by
-  -- Move `g` into `G₁ × h d · K` for some class `d`.
-  wlog hg : ∃ d : C, (h d)⁻¹ * (e.symm g).2 ∈ K generalizing g with h_moved
-  · obtain ⟨γ₀, d, hd⟩ := h_cover g
-    rw [← (Equiv.mulRight γ₀).tsum_eq]
-    simpa only [Equiv.coe_mulRight, mul_smul] using h_moved (γ₀ • g) ⟨d, hd⟩
-  obtain ⟨d, hd⟩ := hg
-  -- Only the class `d` and the stabilizer of `h d · K` contribute.
-  have h_mem_iff {γ : Γ} {c : C} :
-      (h c)⁻¹ * (e.symm γ).2 * h d ∈ K ↔ (h c)⁻¹ * (e.symm (γ * g)).2 ∈ K := by
-    rw [← K.mul_mem_cancel_right hd, map_mul, Prod.snd_mul]
-    simp only [mul_assoc, mul_inv_cancel_left]
-  have h_ne {γ : Γ} {c : C} (hc : classWeight e K h β c (γ • g) ≠ 0) :
-      c = d ∧ γ ∈ classStabilizer e Γ K (h d) := by
-    rw [classWeight_def] at hc
-    have hmem := Set.mem_of_indicator_ne_zero hc
-    have hconj : (h c)⁻¹ * (e.symm γ).2 * h d ∈ K := h_mem_iff.2 hmem
-    obtain rfl := h_disj c d γ hconj
-    exact ⟨rfl, (mem_classStabilizer_iff e Γ K (h c) γ).2 hconj⟩
-  have h_term (u : classStabilizer e Γ K (h d)) :
-      classWeight e K h β d (u.val • g) = β d ((e.symm u.val).1 * (e.symm g).1) := by
-    have hu : (h d)⁻¹ * (e.symm (u.val * g)).2 ∈ K :=
-      h_mem_iff.1 ((mem_classStabilizer_iff e Γ K (h d) u.val).1 u.property)
-    simpa only [Subgroup.smul_def, smul_eq_mul, map_mul, Prod.fst_mul] using
-      classWeight_of_mem (e := e) (K := K) (h := h) (β := β) hu
+  obtain ⟨γ₀, d, hd⟩ := h_cover g
+  have h_mem_iff {u : Γ} {c : C} :
+      (h c)⁻¹ * (e.symm u).2 * h d ∈ K ↔ (h c)⁻¹ * (e.symm ((u * γ₀ : Γ) * g)).2 ∈ K := by
+    rw [← K.mul_mem_cancel_right hd]
+    simp only [Subgroup.coe_mul, map_mul, Prod.snd_mul, mul_assoc, mul_inv_cancel_left]
+  have hR (u : Γ) : (u * γ₀) • g ∈ {r : G | (h d)⁻¹ * (e.symm r).2 ∈ K} ↔
+      u ∈ classStabilizer e Γ K (h d) := by
+    rw [mem_ofPred_eq, Subgroup.smul_def, smul_eq_mul, ← h_mem_iff, mem_classStabilizer_iff]
   calc ∑' γ : Γ, ∑ c : C, classWeight e K h β c (γ • g)
-      = ∑' γ : Γ, classWeight e K h β d (γ • g) :=
-        tsum_congr fun γ ↦ Fintype.sum_eq_single d fun c hcd ↦ by_contra fun hc ↦ hcd (h_ne hc).1
-    _ = ∑' u : classStabilizer e Γ K (h d), classWeight e K h β d (u.val • g) :=
-        (tsum_subtype_eq_of_support_subset (fun γ hγ ↦ (h_ne hγ).2)).symm
-    _ = 1 := by simp only [h_term, hβ_one]
+      = ∑' γ : Γ, {r : G | (h d)⁻¹ * (e.symm r).2 ∈ K}.indicator
+          (fun r ↦ β d (e.symm r).1) (γ • g) :=
+        tsum_congr fun γ ↦ Fintype.sum_eq_single d fun c hcd ↦ by_contra fun hc ↦ by
+          rw [classWeight_def] at hc
+          exact hcd (h_disj c d (γ * γ₀⁻¹) (h_mem_iff.2 (by
+            simpa only [mem_ofPred_eq, Subgroup.smul_def, smul_eq_mul, Subgroup.coe_mul,
+              Subgroup.coe_inv, mul_assoc, inv_mul_cancel_left] using
+              Set.mem_of_indicator_ne_zero hc)))
+    _ = ∑' u : classStabilizer e Γ K (h d), β d (e.symm (((u : Γ) * γ₀) • g)).1 :=
+        TauCeti.MulAction.tsum_indicator_smul_eq_tsum_subgroup hR fun r _ ↦ β d (e.symm r).1
+    _ = 1 := by
+        simpa only [Subgroup.smul_def, Subgroup.coe_mul, smul_eq_mul, mul_assoc, map_mul,
+          Prod.fst_mul] using hβ_one d (e.symm (γ₀ * g)).1
 
 /-- **The sum of the class weights is an orbit cutoff for `Γ` acting on `G`.**
 Suppose finitely many representatives `h : C → G₂` cover the `Γ`-orbits modulo `K` in the second
