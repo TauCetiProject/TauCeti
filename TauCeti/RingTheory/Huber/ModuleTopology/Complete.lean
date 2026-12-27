@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Huber.ModuleTopology.Basic
 
+import Mathlib.RingTheory.AdicCompletion.Noetherian
 import TauCeti.RingTheory.Finiteness.Tower
-import TauCeti.RingTheory.Ideal.KrullIntersection
 
 /-!
 # Separatedness and closed submodules of finite modules over a Huber ring
@@ -71,11 +71,16 @@ theorem t2Space_of_isNoetherianRing (P : PairOfDefinition A)
   obtain ⟨M₀, hM₀, hspan⟩ :=
     Module.Finite.exists_fg_span_eq_top P.ringOfDefinition (A := A) (M := M)
   have hbasis := P.hasBasis_nhds_zero_idealOfDefinition_pow_smul hM₀ hspan
+  have : Module.Finite P.ringOfDefinition M₀ := Module.Finite.iff_fg.mpr hM₀
+  have hH := IsHausdorff.of_le_jacobson P.idealOfDefinition M₀ (IsAdicComplete.le_jacobson _)
   refine IsTopologicalAddGroup.t2Space_of_zero_sep fun x hx ↦ ?_
   by_contra! h
-  -- `x` lies in every `Iⁿ • M₀`, so Krull's intersection theorem for `M₀` forces `x = 0`.
-  exact hx <| hM₀.eq_zero_of_forall_mem_ideal_pow_smul (IsAdicComplete.le_jacobson _) fun _ ↦
-    h _ (hbasis.mem_of_mem trivial)
+  -- `x` lies in every `Iⁿ • M₀`, so Krull's intersection theorem in `M₀` forces `x = 0`.
+  have hmem (n : ℕ) : x ∈ P.idealOfDefinition ^ n • M₀ := h _ (hbasis.mem_of_mem trivial)
+  have hx₀ : x ∈ M₀ := by simpa using hmem 0
+  refine hx (congrArg Subtype.val (hH.haus ⟨x, hx₀⟩ fun n ↦ ?_))
+  rw [SModEq.zero, Submodule.mem_smul_top_iff]
+  exact hmem n
 
 /-- **Submodules of finite modules over a complete Huber ring with a noetherian ring of definition
 are closed** (Huber, Lemma 2.3(ii)). If `A` is complete and Hausdorff with a noetherian ring of

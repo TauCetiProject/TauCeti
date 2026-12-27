@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.RCLike.SemilinearMap
 public import TauCeti.LinearAlgebra.SesquilinearForm.Balance
 public import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
@@ -131,12 +130,15 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V]
 /-- A sesquilinear form read as an `ℝ`-linear map to the complex dual.  The conjugation on the
 scalars is the identity on the reals, so only the real structure survives the bundling; that is
 enough for the dimension count, which is all this map is used for. -/
-private noncomputable def sesqToDualReal (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) : V →ₗ[ℝ] Dual ℂ V :=
-  H.toRealLinearMap Complex.continuous_conj
+private noncomputable def sesqToDualReal (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) : V →ₗ[ℝ] Dual ℂ V where
+  toFun := H
+  map_add' := H.map_add
+  map_smul' r x := by
+    simp only [RingHom.id_apply, ← IsScalarTower.algebraMap_smul (R := ℝ) ℂ r, map_smulₛₗ,
+      Complex.coe_algebraMap, Complex.conj_ofReal]
 
 private theorem sesqToDualReal_apply (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ) (x : V) :
-    sesqToDualReal H x = H x :=
-  congrFun (H.coe_toRealLinearMap Complex.continuous_conj) x
+    sesqToDualReal H x = H x := (rfl)
 
 variable [FiniteDimensional ℂ V]
 
@@ -165,8 +167,7 @@ private noncomputable def sesqEquivDual (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ)
   LinearEquiv.ofBijective (sesqToDualReal H) (sesqToDualReal_bijective H hdef)
 
 private theorem sesqEquivDual_apply (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ)
-    (hdef : ∀ x : V, x ≠ 0 → H x x ≠ 0) (x : V) : sesqEquivDual H hdef x = H x :=
-  sesqToDualReal_apply H x
+    (hdef : ∀ x : V, x ≠ 0 → H x x ≠ 0) (x : V) : sesqEquivDual H hdef x = H x := (rfl)
 
 private theorem sesq_apply_symm_apply (H : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ)
     (hdef : ∀ x : V, x ≠ 0 → H x x ≠ 0) (f : Dual ℂ V) (y : V) :

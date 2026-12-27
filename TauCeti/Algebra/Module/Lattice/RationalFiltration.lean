@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
 public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Lattice
+import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Pointwise
-import TauCeti.RingTheory.Ideal.KrullIntersection
 
 /-!
 # The filtration induced by a lattice in a scalar extension
@@ -141,13 +141,19 @@ theorem iInf_rationalFiltration [IsLocalRing A] [IsNoetherianRing A] [Module.Fai
     (hϖ : ϖ ∈ maximalIdeal A) (h0 : algebraMap A B ϖ ≠ 0) (hΛ : Λ.FG) :
     ⨅ i, rationalFiltration ϖ Λ i = ⊥ := by
   refine eq_bot_iff.mpr fun d hd ↦ ?_
-  have hπ : (Units.mk0 _ h0 : B) = algebraMap A B ϖ := Units.val_mk0 h0
-  -- The vector `1 ⊗ d` lies in `ϖⁿ Λ` for all `n`, so it is zero by Krull's intersection theorem.
-  refine Module.FaithfullyFlat.tensorProduct_mk_injective (A := L) (B := B) D ?_
-  rw [mk_apply, map_zero]
-  refine hΛ.eq_zero_of_forall_mem_pow_smul (ringJacobson_eq_maximalIdeal A ▸ hϖ) fun n ↦ ?_
-  have hd := (mem_rationalFiltration_iff_one_tmul_mem hπ).mp ((Submodule.mem_iInf _).mp hd n)
-  rwa [zpow_natCast, Submodule.units_smul_eq_smul_of_val_eq (c := ϖ ^ n) (by simp)] at hd
+  have hd (i : ℤ) := mem_rationalFiltration.mp ((Submodule.mem_iInf _).mp hd i)
+  have := Module.Finite.iff_fg.mpr hΛ
+  -- The vector `1 ⊗ d = ϖⁿ • (ϖ⁻ⁿ ⊗ d)` lies in `𝔪ⁿ Λ` for all `n`, so it is zero.
+  have h : (⟨1 ⊗ₜ[L] d, by simpa using hd 0⟩ : Λ) = 0 := by
+    rw [← Submodule.mem_bot A, ← Ideal.iInf_pow_smul_eq_bot_of_isLocalRing (M := Λ) _
+      (maximalIdeal.isMaximal A).ne_top]
+    refine (Submodule.mem_iInf _).mpr fun n ↦ ?_
+    convert Submodule.smul_mem_smul (Ideal.pow_mem_pow hϖ n)
+      (Submodule.mem_top (x := (⟨_, hd n⟩ : Λ))) using 1
+    ext
+    simp [smul_tmul', Algebra.smul_def, h0]
+  exact Module.FaithfullyFlat.tensorProduct_mk_injective (A := L) (B := B) D
+    (by simpa using congrArg Subtype.val h)
 
 end Definition
 

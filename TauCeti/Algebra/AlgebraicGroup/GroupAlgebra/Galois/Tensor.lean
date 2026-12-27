@@ -6,7 +6,6 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GroupAlgebra.Galois.BaseChange
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.RepresentationTheory.GaloisDescent.Range
 import Mathlib.RingTheory.Flat.Basic
@@ -93,15 +92,16 @@ private noncomputable def tensorRepresentation
     (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Representation k (L ≃ₐ[k] L)
       (MonoidAlgebra L (Multiplicative M) ⊗[L] MonoidAlgebra L (Multiplicative M)) where
-  toFun σ := (groupAlgebraTensorActionSemilinearEquiv rho σ).toLinearMap.restrictScalarsₛₗ
-    (τ := .id k) (by simp)
-  map_one' := LinearMap.ext fun x ↦ by
-    rw [LinearMap.coe_restrictScalarsₛₗ]
-    exact groupAlgebraTensorActionSemilinearEquiv_one rho x
-  map_mul' σ τ := LinearMap.ext fun x ↦ by
-    rw [mul_apply_eq_comp, LinearMap.coe_restrictScalarsₛₗ, LinearMap.coe_restrictScalarsₛₗ,
-      LinearMap.coe_restrictScalarsₛₗ]
-    exact groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
+  toFun σ :=
+    { toFun := groupAlgebraTensorActionSemilinearEquiv rho σ
+      map_add' := map_add _
+      map_smul' r x := by
+        rw [← IsScalarTower.algebraMap_smul L r x,
+          groupAlgebraTensorActionSemilinearEquiv_smul, σ.commutes,
+          IsScalarTower.algebraMap_smul]
+        rfl }
+  map_one' := by ext x; exact groupAlgebraTensorActionSemilinearEquiv_one rho x
+  map_mul' σ τ := by ext x; exact groupAlgebraTensorActionSemilinearEquiv_mul rho σ τ x
 
 private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     LinearMap.range (tensorInclusion rho).toLinearMap =
@@ -109,22 +109,18 @@ private theorem tensorInclusion_range (rho : Representation ℤ (L ≃ₐ[k] L) 
   have hf : Function.Surjective ((tensorInclusion rho).toLinearMap.liftBaseChange L) := by
     rw [← AlgHom.liftEquiv_toLinearMap (S := L) (tensorInclusion rho)]
     exact (liftEquiv_tensorInclusion_bijective rho).surjective
-  have happ (σ : L ≃ₐ[k] L)
-      (x : MonoidAlgebra L (Multiplicative M) ⊗[L] MonoidAlgebra L (Multiplicative M)) :
-      tensorRepresentation rho σ x = groupAlgebraTensorActionSemilinearEquiv rho σ x :=
-    LinearMap.restrictScalarsₛₗ_apply _ _ x
   have hinv : (tensorRepresentation rho).invariants =
       (groupAlgebraTensorInvariants rho).toSubmodule := by
     ext x
-    simp [Representation.mem_invariants, happ]
+    simp [Representation.mem_invariants, tensorRepresentation]
   rw [← hinv]
   exact range_eq_invariants_of_liftBaseChange_surjective
     (ρ := tensorRepresentation rho)
     (fun σ a t ↦ by
-      rw [AlgEquiv.smul_def, happ, happ]
+      rw [AlgEquiv.smul_def]
       exact groupAlgebraTensorActionSemilinearEquiv_smul rho σ a t)
-    (fun σ x ↦ (happ σ _).trans
-      ((mem_groupAlgebraTensorInvariants_iff rho _).mp (tensorInclusion_mem rho x) σ)) hf
+    (fun σ x ↦ (mem_groupAlgebraTensorInvariants_iff rho _).mp
+      (tensorInclusion_mem rho x) σ) hf
 
 private theorem tensorInclusion_injective (rho : Representation ℤ (L ≃ₐ[k] L) M) :
     Function.Injective (tensorInclusion rho) := by

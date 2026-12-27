@@ -17,8 +17,6 @@ public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
-import TauCeti.Algebra.Module.LinearMap.CompHom
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.Projective.Reduction.Lift
 import TauCeti.Algebra.Module.ProjectiveCover.Existence
 import TauCeti.Algebra.MonoidAlgebra.Basic
@@ -174,20 +172,24 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {H : Type*} [Monoid H]
 /-- The `O`-linear map underlying a reduction map `f`: the same function as `f`, read as an
 `O`-linear map for the `O`-module structure on `T` obtained by restricting scalars along
 `O →+* ResidueField O`. Its evaluation is recorded by `TauCeti.reductionLinearMap_apply`. -/
-noncomputable def reductionLinearMap [instM : Module O T]
+def reductionLinearMap [instM : Module O T]
     [instT : IsScalarTower O (IsLocalRing.ResidueField O) T] :
-    X →ₗ[O] T :=
-  (f.restrictScalarsₛₗ (τ := IsLocalRing.residue O) fun r ↦ by simp).toLinearMapOfCompHom
-    fun r x ↦ by rw [← IsLocalRing.ResidueField.algebraMap_eq, algebraMap_smul]
+    X →ₗ[O] T where
+  toFun := f
+  map_add' := map_add f
+  map_smul' r x := by
+    rw [RingHom.id_apply,
+      ← IsScalarTower.algebraMap_smul (A := IsLocalRing.ResidueField O) r (f x),
+      IsLocalRing.ResidueField.algebraMap_eq]
+    exact f.map_smul_of_mapRingHom r x
 
 /-- The `O`-linear map `TauCeti.reductionLinearMap f` underlying a reduction map agrees
 with `f` on every element. -/
 @[simp]
-theorem reductionLinearMap_apply [Module O T]
-    [IsScalarTower O (IsLocalRing.ResidueField O) T] (x : X) :
-    reductionLinearMap f x = f x :=
-  (congrFun (LinearMap.coe_toLinearMapOfCompHom _ _) x).trans
-    (LinearMap.restrictScalarsₛₗ_apply _ f x)
+theorem reductionLinearMap_apply [instM : Module O T]
+    [instT : IsScalarTower O (IsLocalRing.ResidueField O) T] (x : X) :
+    reductionLinearMap f x = f x := by
+  rfl
 
 variable {f} {ϖ : O} (hf : Function.Surjective f)
   (hfker : ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X))
@@ -204,8 +206,7 @@ theorem liftBaseChange_reductionLinearMap_bijective [instM : Module O T]
   ⟨(injective_iff_map_eq_zero _).mpr fun z hz ↦ by
       obtain ⟨x, rfl⟩ := TensorProduct.mk_surjective _ _ _ IsLocalRing.residue_surjective z
       rw [TensorProduct.mk_apply, LinearMap.liftBaseChange_tmul, one_smul] at hz
-      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp
-        ((hfker x).mp ((reductionLinearMap_apply f x).symm.trans hz))
+      obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hfker x).mp hz)
       rw [TensorProduct.mk_apply, ← TensorProduct.smul_tmul]
       simp [Algebra.smul_def, (IsLocalRing.residue_eq_zero_iff ϖ).mpr hϖ],
     fun t ↦ by
@@ -228,7 +229,7 @@ noncomputable def baseChangeEquivOfReduction [instM : Module O T]
     (Representation.ofModule' (k := O) (G := H) X)
     (Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := H) T)
     (reductionLinearMap (instM := instM) (instT := instT) f)).mpr
-    fun g x ↦ by simp
+    fun g x ↦ LinearMap.map_single_one_smul f g x
   .mk (LinearEquiv.ofBijective ((reductionLinearMap (instM := instM) (instT := instT)
         f).liftBaseChange _)
       (liftBaseChange_reductionLinearMap_bijective hf hfker hϖ))

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.InvariantDifferenti
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Neg
 public import TauCeti.RingTheory.Kaehler.BaseChange
 public import TauCeti.RingTheory.Kaehler.MapSemilinear
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.FieldTheory.IntermediateField.FieldRange
 import TauCeti.LinearAlgebra.Dimension.FinrankOne
 import Mathlib.RingTheory.Unramified.Field
@@ -71,29 +70,33 @@ Kähler differentials along the function-field pullback, `KaehlerDifferential.ma
 φ.fieldPullback`, packaged as an `F`-linear map. The semilinear map's type depends on `φ` through
 `φ.fieldPullback`; the `F`-linear packaging is a type independent of `φ`. -/
 noncomputable def pullbackDifferential (φ : Isogeny W₁ W₂) :
-    KaehlerDifferential F W₂.FunctionField →ₗ[F] KaehlerDifferential F W₁.FunctionField :=
-  (KaehlerDifferential.mapSemilinear φ.fieldPullback).restrictScalarsₛₗ (τ := .id F) (by simp)
+    KaehlerDifferential F W₂.FunctionField →ₗ[F] KaehlerDifferential F W₁.FunctionField where
+  toFun := KaehlerDifferential.mapSemilinear φ.fieldPullback
+  map_add' := map_add _
+  map_smul' c η := by
+    rw [RingHom.id_apply, ← algebraMap_smul W₂.FunctionField c η,
+      KaehlerDifferential.mapSemilinear_smul, AlgHom.commutes, algebraMap_smul]
 
 /-- The pullback of differentials is `KaehlerDifferential.mapSemilinear` along the function-field
 pullback. -/
 theorem pullbackDifferential_apply (φ : Isogeny W₁ W₂)
     (η : KaehlerDifferential F W₂.FunctionField) :
-    φ.pullbackDifferential η = KaehlerDifferential.mapSemilinear φ.fieldPullback η := by
-  rw [pullbackDifferential, LinearMap.coe_restrictScalarsₛₗ]
+    φ.pullbackDifferential η = KaehlerDifferential.mapSemilinear φ.fieldPullback η :=
+  (rfl)
 
 /-- **The pullback commutes with the universal derivation**: `φ^*(d f) = d (φ^* f)`. -/
 @[simp]
 theorem pullbackDifferential_D (φ : Isogeny W₁ W₂) (f : W₂.FunctionField) :
     φ.pullbackDifferential (KaehlerDifferential.D F W₂.FunctionField f) =
-      KaehlerDifferential.D F W₁.FunctionField (φ.fieldPullback f) := by
-  rw [pullbackDifferential_apply, KaehlerDifferential.mapSemilinear_D]
+      KaehlerDifferential.D F W₁.FunctionField (φ.fieldPullback f) :=
+  KaehlerDifferential.mapSemilinear_D _ _
 
 /-- **The pullback of differentials is semilinear over the function-field pullback.** -/
 @[simp]
 theorem pullbackDifferential_smul (φ : Isogeny W₁ W₂) (c : W₂.FunctionField)
     (η : KaehlerDifferential F W₂.FunctionField) :
-    φ.pullbackDifferential (c • η) = φ.fieldPullback c • φ.pullbackDifferential η := by
-  simp only [pullbackDifferential_apply, KaehlerDifferential.mapSemilinear_smul]
+    φ.pullbackDifferential (c • η) = φ.fieldPullback c • φ.pullbackDifferential η :=
+  KaehlerDifferential.mapSemilinear_smul _ _ _
 
 /-- **The identity isogeny pulls differentials back trivially.** -/
 @[simp]

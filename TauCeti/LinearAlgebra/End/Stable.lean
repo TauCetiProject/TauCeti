@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
 public import TauCeti.LinearAlgebra.LinearMap.Ker
 public import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.Pi
@@ -306,8 +305,12 @@ theorem bijOn_iInf_range_pow (h : T.IsStable) :
 /-- A stable endomorphism restricts to a bijection of its stable range. -/
 theorem bijective_restrict_iInf_range_pow (h : T.IsStable)
     (hm : ∀ x ∈ ⨅ n, range (T ^ n), T x ∈ ⨅ n, range (T ^ n) := T.mapsTo_iInf_range_pow) :
-    Function.Bijective (T.restrict hm) :=
-  (LinearMap.bijective_restrict_iff hm).2 h.bijOn_iInf_range_pow
+    Function.Bijective (T.restrict hm) := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext ?_, fun y ↦ ?_⟩
+  · exact Submodule.disjoint_def.1 h.disjoint_iInf_range_pow_ker _ x.property
+      (congr_arg Subtype.val hx)
+  · obtain ⟨z, hz, hzy⟩ := h.map_iInf_range_pow.ge y.property
+    exact ⟨⟨z, hz⟩, Subtype.ext hzy⟩
 
 end IsStable
 

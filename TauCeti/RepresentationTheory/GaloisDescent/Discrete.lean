@@ -9,7 +9,6 @@ public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.RepresentationTheory.Smooth.Basic
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.LinearAlgebra.TensorProduct.FiniteExtension
 import TauCeti.RepresentationTheory.GaloisDescent.Injective
 import TauCeti.RepresentationTheory.GaloisDescent.Range
@@ -438,32 +437,34 @@ theorem bijective_of_smooth_semilinear
   let : Module k V := Module.compHom V (algebraMap k E)
   -- Under `Module.compHom`, `c • v` is definitionally `algebraMap k E c • v`.
   have : IsScalarTower k E V := ⟨fun c a v ↦ by rw [Algebra.smul_def, mul_smul]; rfl⟩
-  let act' (g : E ≃ₐ[k] E) : V →ₗ[k] V := (act g).restrictScalarsₛₗ (τ := .id k) g.commutes
-  have hact' (g : E ≃ₐ[k] E) (v : V) : act' g v = act g v :=
-    LinearMap.restrictScalarsₛₗ_apply (τ := .id k) g.commutes (act g) v
   let σ : Representation k (E ≃ₐ[k] E) V :=
-    { toFun := act'
-      map_one' := LinearMap.ext fun v ↦ by rw [hact', h1, one_apply_eq_self]
+    { toFun := fun g ↦
+        { toFun := act g
+          map_add' := map_add (act g)
+          map_smul' := fun c v ↦ by
+            have h := map_smulₛₗ (act g) (algebraMap k E c) v
+            have hc : g.toRingHom (algebraMap k E c) = algebraMap k E c := g.commutes c
+            rw [hc] at h
+            exact h }
+      map_one' := LinearMap.ext h1
       map_mul' := fun g₁ g₂ ↦ LinearMap.ext fun v ↦ by
-        rw [mul_apply_eq_comp, hact', hact', hact', hmul] }
-  have hσ (g : E ≃ₐ[k] E) (v : V) : σ g v = act g v := hact' g v
+        rw [mul_apply_eq_comp]
+        exact hmul g₁ g₂ v }
   have : σ.IsSmooth := by
     rw [Representation.isSmooth_iff_forall_mem_smoothVectors]
     intro v
     rw [Representation.mem_smoothVectors_iff]
     refine Subgroup.isOpen_of_mem_nhds (σ.stabilizer v) (g := 1) ?_
     filter_upwards [hsm v] with g hg
-    exact σ.mem_stabilizer.mpr ((hσ g v).trans hg)
-  have hbij := liftBaseChange_invariants_bijective (ρ := σ) fun g a v ↦ by
-    rw [hσ, hσ]
-    exact map_smulₛₗ (act g) a v
+    exact σ.mem_stabilizer.mpr hg
+  have hbij := liftBaseChange_invariants_bijective (ρ := σ) fun g a v ↦
+    map_smulₛₗ (act g) a v
   let e : W ≃ₗ[k] σ.invariants := LinearEquiv.ofBijective
-    { toFun := fun w ↦ ⟨incl w, (σ.mem_invariants _).mpr fun g ↦
-        (hσ g _).trans ((hinv _).mpr ⟨w, rfl⟩ g)⟩
+    { toFun := fun w ↦ ⟨incl w, (σ.mem_invariants _).mpr ((hinv _).mpr ⟨w, rfl⟩)⟩
       map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add incl w₁ w₂)
       map_smul' := fun c w ↦ Subtype.ext (hlin c w) }
     ⟨fun w₁ w₂ h ↦ hinj (congrArg Subtype.val h), fun ⟨v, hv⟩ ↦ by
-      obtain ⟨w, hw⟩ := (hinv v).mp fun g ↦ (hσ g v).symm.trans ((σ.mem_invariants v).mp hv g)
+      obtain ⟨w, hw⟩ := (hinv v).mp ((σ.mem_invariants v).mp hv)
       exact ⟨w, Subtype.ext hw⟩⟩
   have hcomp : (Φ : _ → _) =
       (σ.invariants.subtype.liftBaseChange E) ∘ (e.lTensor E) := by

@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.GradedMonoid
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import TauCeti.Algebra.Module.Submodule.Map
 
 /-!
 # Multiplication by powers between homogeneous pieces
@@ -76,8 +75,13 @@ between the two homogeneous pieces. -/
 theorem powMul_bijective_iff_bijOn (h : p ≤ q) :
     Bijective (powMul ℓ p q h) ↔
       Set.BijOn (fun a ↦ (ℓ : R) ^ (q - p) * a) (A p) (A q) := by
-  rw [powMul_def, LinearMap.bijective_restrict_iff]
-  exact Set.EqOn.bijOn_iff fun _ _ ↦ mulLeft_apply ..
+  have hm : Set.MapsTo (fun a ↦ (ℓ : R) ^ (q - p) * a) (A p) (A q) :=
+    fun _ hx ↦ SetLike.pow_mul_mem_graded ℓ.property h hx
+  have he : ⇑(powMul ℓ p q h) = hm.restrict _ _ _ := by
+    funext x
+    apply Subtype.ext
+    rw [coe_powMul, Set.MapsTo.val_restrict_apply]
+  rw [he, Bijective, hm.restrict_inj, hm.restrict_surjective_iff, Set.BijOn, and_iff_right hm]
 
 /-- Multiplication by `ℓ ^ 0` from a degree to itself is the identity. -/
 @[simp] theorem powMul_refl (q : ℕ) : powMul ℓ q q (le_refl q) = LinearMap.id := by

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.Current.CoordinateAction
 public import TauCeti.Algebra.Lie.Current.Field
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 
 /-!
 # The vacuum module of a residue central extension
@@ -336,11 +335,14 @@ private theorem orderLeftIdeal_le_comap_coordinateEnvelopingAut (σ : K⟦X⟧ �
 /-- The map induced on the vacuum module by the lift of a coordinate change. It is semilinear along
 the lift `σ̂` and `K`-linear. -/
 private def vacuumCoordinateMap (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) :
-    VacuumModule Φ hΦ hΦs a →ₗ[K] VacuumModule Φ hΦ hΦs a :=
-  ((orderLeftIdeal Φ hΦ hΦs a 0).mapQ (orderLeftIdeal Φ hΦ hΦs a 0)
+    VacuumModule Φ hΦ hΦs a →ₗ[K] VacuumModule Φ hΦ hΦs a where
+  toFun := (orderLeftIdeal Φ hΦ hΦs a 0).mapQ (orderLeftIdeal Φ hΦ hΦs a 0)
     (coordinateEnvelopingAut Φ hΦ hΦs a σ : UK →+* UK).toSemilinearMap
-    (orderLeftIdeal_le_comap_coordinateEnvelopingAut Φ hΦ hΦs a σ)).restrictScalarsₛₗ
-      (τ := .id K) (by simp)
+    (orderLeftIdeal_le_comap_coordinateEnvelopingAut Φ hΦ hΦs a σ)
+  map_add' := map_add _
+  map_smul' r v := by
+    rw [← algebraMap_smul UK r v, LinearMap.map_smulₛₗ, RingHom.coe_coe, AlgEquiv.commutes,
+      algebraMap_smul, RingHom.id_apply]
 
 variable {Φ hΦ hΦs a}
 
@@ -348,8 +350,7 @@ variable {Φ hΦ hΦs a}
 private theorem vacuumCoordinateMap_smul_vacuum (σ : K⟦X⟧ ≃ₐ[K] K⟦X⟧) (u : UK) :
     vacuumCoordinateMap Φ hΦ hΦs a σ (u • vacuum Φ hΦ hΦs a) =
       coordinateEnvelopingAut Φ hΦ hΦs a σ u • vacuum Φ hΦ hΦs a := by
-  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum, vacuumCoordinateMap,
-    LinearMap.coe_restrictScalarsₛₗ]
+  rw [← mk_eq_smul_vacuum, ← mk_eq_smul_vacuum]
   exact Submodule.mapQ_apply (h := orderLeftIdeal_le_comap_coordinateEnvelopingAut Φ hΦ hΦs a σ)
     _ _ _ u
 

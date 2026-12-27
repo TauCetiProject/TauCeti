@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import TauCeti.RingTheory.DeRham.Complex
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
-import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 
 /-!
 # Pullback of ordinary differential forms
@@ -156,13 +155,15 @@ theorem pullback_elementary (c : B) (v : Fin n → B) :
 
 /-- Pullback as an `A`-linear map `Ωⁿ_(B/A) →ₗ[A] Ωⁿ_(C/A)`, the form in which it enters the
 de Rham complexes (`complexMap_f_hom`). -/
-noncomputable def pullbackLinear (n : ℕ) : Forms A B n →ₗ[A] Forms A C n :=
-  (pullback f n).restrictScalarsₛₗ (τ := .id A) f.commutes
+noncomputable def pullbackLinear (n : ℕ) : Forms A B n →ₗ[A] Forms A C n where
+  toFun := pullback f n
+  map_add' := map_add (pullback f n)
+  map_smul' := pullback_base_smul f
 
 /-- The `A`-linear pullback agrees with `pullback f n` pointwise. -/
 @[simp]
 theorem pullbackLinear_apply (ω : Forms A B n) : pullbackLinear f n ω = pullback f n ω :=
-  LinearMap.restrictScalarsₛₗ_apply _ _ _
+  (rfl)
 
 /-- **Uniqueness of pullback.** An `A`-linear map `Ωⁿ_(B/A) → Ωⁿ_(C/A)` sending every elementary
 form `c • dv₀ ∧ ⋯ ∧ dvₙ₋₁` to `f c • d(f v₀) ∧ ⋯ ∧ d(f vₙ₋₁)` is the pullback along `f`. -/
@@ -221,7 +222,7 @@ theorem pullback_d (ω : Forms A B n) :
       simp only [LinearMap.comp_apply, pullbackLinear_apply, d_elementary, pullback_ιMulti,
         pullback_elementary, Fin.comp_cons]
       simp only [Function.comp_def, mapSemilinear_D]
-  simpa only [LinearMap.comp_apply, pullbackLinear_apply] using LinearMap.congr_fun h ω
+  exact LinearMap.congr_fun h ω
 
 /-- **Pullback preserves wedge products**: `f* (α ∧ β) = f* α ∧ f* β`, for the graded
 multiplication of the exterior algebra. -/
@@ -265,8 +266,7 @@ theorem pullback_comp (g : C →ₐ[A] E) :
 `A`-linear pullbacks along `f` and `g`. -/
 theorem pullbackLinear_comp (g : C →ₐ[A] E) :
     pullbackLinear (g.comp f) n = pullbackLinear g n ∘ₗ pullbackLinear f n :=
-  LinearMap.ext fun ω ↦ by
-    simp only [LinearMap.comp_apply, pullbackLinear_apply, pullback_comp_apply]
+  LinearMap.ext (pullback_comp_apply f g)
 
 end
 
@@ -364,8 +364,7 @@ noncomputable def complexMap (f : B →ₐ[A] C) : complex A B ⟶ complex A C :
     -- The composites typecheck only because `(complex A B).X n` unfolds to
     -- `ModuleCat.of A (Forms A B n)` (`complex_X`, by `rfl`), so `ModuleCat.hom_comp` and
     -- `ModuleCat.hom_ofHom` cannot rewrite them; pointwise they are the two sides of `pullback_d`.
-    exact (pullbackLinear_apply f _).trans <| (pullback_d f ω).trans <|
-      congrArg (d A C n) (pullbackLinear_apply f ω).symm
+    exact pullback_d f ω
 
 /-- The degree-`n` component of `complexMap f` is `pullback f n`. The form `ω` is typed in
 `(complex A B).X n`, as produced by `ext`, so that this lemma rewrites there; that type is
@@ -373,7 +372,7 @@ noncomputable def complexMap (f : B →ₐ[A] C) : complex A B ⟶ complex A C :
 @[simp]
 theorem complexMap_f_apply (f : B →ₐ[A] C) (n : ℕ) (ω : (complex A B).X n) :
     ((complexMap f).f n).hom ω = pullback f n ω :=
-  pullbackLinear_apply f ω
+  (rfl)
 
 /-- The degree-`n` component of `complexMap f` is the `A`-linear pullback `pullbackLinear f n`. -/
 theorem complexMap_f_hom (f : B →ₐ[A] C) (n : ℕ) :
@@ -398,7 +397,7 @@ theorem complexMap_comp (f : B →ₐ[A] C) (g : C →ₐ[A] E) :
   simp only [HomologicalComplex.comp_f, ModuleCat.comp_apply, complexMap_f_apply]
   -- As in `complexMap_id`, `pullback_comp_apply` matches `ω` only up to `complex_X`,
   -- definitionally.
-  exact (pullback_comp_apply f g ω).trans (complexMap_f_apply g n (pullback f n ω)).symm
+  exact pullback_comp_apply f g ω
 
 end
 

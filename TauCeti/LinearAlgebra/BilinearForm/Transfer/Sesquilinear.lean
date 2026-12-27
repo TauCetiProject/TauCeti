@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
+public import TauCeti.Algebra.Module.LinearMap.CompHom
 public import TauCeti.LinearAlgebra.Dual.Transfer
 
 /-!
@@ -89,15 +89,18 @@ variable {R A V : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCom
 /-- Composition with `l : A →ₗ[R] R`: it sends a `σ`-sesquilinear form `h` on the `A`-module
 `V` to the `R`-bilinear form `(x, y) ↦ l (h x y)`. -/
 def compSesqForm : (V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) →ₗ[R] BilinForm R V where
-  toFun h := l.dualTransfer ∘ₗ h.restrictScalarsₛₗ (τ := RingHom.id R) (by simp)
+  toFun h := l.dualTransfer ∘ₗ
+    { toFun := h
+      map_add' := h.map_add
+      map_smul' := h.map_smul_of_tower_of_map_algebraMap σ.commutes }
   map_add' h h' := by ext; simp
   map_smul' c h := by ext; simp
 
 /-- The transfer of `h` takes the value `l (h x y)` at `(x, y)`. -/
 @[simp]
 theorem compSesqForm_apply_apply (h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) (x y : V) :
-    compSesqForm l σ h x y = l (h x y) := by
-  simp [compSesqForm]
+    compSesqForm l σ h x y = l (h x y) :=
+  l.dualTransfer_apply (h x) y
 
 /-- The transfer of a `σ`-sesquilinear form is balanced for `σ`. -/
 theorem compSesqForm_mem_balancedSubmodule (h : V →ₛₗ[(σ : A →+* A)] V →ₗ[A] A) :
