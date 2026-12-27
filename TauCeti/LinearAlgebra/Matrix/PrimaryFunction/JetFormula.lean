@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.Basic
 public import TauCeti.LinearAlgebra.Matrix.PrimaryFunction.ScalarOn
-import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import TauCeti.Algebra.Polynomial.HasseDeriv
+import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.Eigenspace.Minpoly
 
@@ -33,7 +33,8 @@ contrast to the definition of `TauCeti.primaryFunction` through a Hermite interp
 On the generalized eigenspace of `μ`, `(A - μ)^{r_μ}` vanishes
 (`TauCeti.sub_smul_one_pow_jordanIndex_mulVec_eq_zero`), so the value of a polynomial `p` at `A`
 on a generalized eigenvector is its Taylor polynomial at `μ` of degree below `r_μ`
-(`TauCeti.aeval_mulVec_eq_sum_of_mem_maxGenEigenspace`). For a Hermite interpolant the Taylor
+(`TauCeti.aeval_mulVec_eq_sum_of_mem_maxGenEigenspace`, the matrix case of
+`Module.End.aeval_apply_eq_sum_of_mem_genEigenspace`). For a Hermite interpolant the Taylor
 coefficients are the normalized jet `jet μ j / j!`, which gives the action of the primary function
 on generalized eigenvectors (`TauCeti.primaryFunction_mulVec_of_mem_maxGenEigenspace`) and then the
 jet formula.
@@ -81,18 +82,13 @@ theorem aeval_mulVec_eq_sum_of_mem_maxGenEigenspace (p : K[X]) {A : Matrix n n K
     {v : n → K} (hv : v ∈ maxGenEigenspace A.mulVecLin μ) :
     aeval A p *ᵥ v = ∑ j ∈ Finset.range (jordanIndex A μ),
       (hasseDeriv j p).eval μ • ((A - μ • 1) ^ j *ᵥ v) := by
-  have ht : aeval A p = aeval (A - μ • 1) (taylor μ p) := by
-    rw [taylor_apply, aeval_comp, map_add, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one,
-      sub_add_cancel]
-  rw [ht, aeval_eq_sum_range' (n := max (p.natDegree + 1) (jordanIndex A μ))
-    (by rw [natDegree_taylor]; omega), sum_mulVec]
-  -- The terms of order at least the index vanish on `v`.
-  rw [← Finset.sum_subset (Finset.range_subset_range.2 (le_max_right _ _)) fun j _ hj ↦ ?_]
-  · refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [smul_mulVec, taylor_coeff]
-  · rw [Finset.mem_range, not_lt] at hj
-    rw [smul_mulVec, ← Nat.sub_add_cancel hj, pow_add, ← mulVec_mulVec,
-      sub_smul_one_pow_jordanIndex_mulVec_eq_zero hv, mulVec_zero, smul_zero]
+  rw [maxGenEigenspace_eq_genEigenspace_rootMultiplicity (.of_finite K _), minpoly_mulVecLin,
+    ← jordanIndex_def] at hv
+  have h := aeval_apply_eq_sum_of_mem_genEigenspace p hv
+  rw [show A.mulVecLin = toLinAlgEquiv' A from rfl, aeval_algHom_apply] at h
+  have hsub (j : ℕ) : (toLinAlgEquiv' A - μ • 1) ^ j = toLinAlgEquiv' ((A - μ • 1) ^ j) := by
+    rw [map_pow, map_sub, map_smul, map_one]
+  simpa only [hsub, toLinAlgEquiv'_apply] using h
 
 /-- **The primary function on a generalized eigenspace.** On a generalized eigenvector `v` of `A`
 for `μ`, the primary function of a jet acts through the jet at `μ` below the index:
