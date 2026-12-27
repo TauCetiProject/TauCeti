@@ -247,22 +247,12 @@ section TangentSpace
 
 variable {T : grassmannian ℝ E 1} {θ : ℝ≥0}
 
-/-- A line varifold gives no mass to the pairs whose plane is not `T` only if its plane is `T`. -/
-private theorem eq_of_lineVarifold_setOf_ne_eq_zero {a : E} {P : grassmannian ℝ E 1}
-    (h : lineVarifold a u P {p | p.2 ≠ T} = 0) : P = T := by
-  by_contra hPT
-  have hpre : lineVarifoldParam a u P ⁻¹' {p | p.2 ≠ T} = univ := by
-    ext t
-    simp [hPT]
-  have hm : MeasurableSet {p : (⊤ : Opens E) × grassmannian ℝ E 1 | p.2 ≠ T} :=
-    (isClosed_eq continuous_snd continuous_const).measurableSet.compl
-  rw [lineVarifold_apply a u P hm, hpre, Real.volume_univ] at h
-  exact ENNReal.top_ne_zero h
-
-/-- The varifold `θ v(T, 1)` gives no mass to the pairs whose plane is not `T`. -/
-private theorem smul_rectifiableVarifold_range_setOf_ne :
-    (θ • rectifiableVarifold 1 ⊤ ((T : E →L[ℝ] E).range : Set E) 1) {p | p.2 ≠ T} = 0 := by
-  rw [_root_.smul_apply, ae_iff.1 (ae_snd_eq_rectifiableVarifold_range T), smul_zero]
+/-- If almost every plane of a line varifold is `T`, then its plane is `T`. -/
+private theorem eq_of_ae_lineVarifold {a : E} {P : grassmannian ℝ E 1}
+    (h : ∀ᵐ p ∂lineVarifold a u P, p.2 = T) : P = T := by
+  have := ae_neBot.2 (lineVarifold_ne_zero a u P)
+  obtain ⟨p, hT, hP⟩ := (h.and (ae_snd_eq_lineVarifold a u P)).exists
+  exact hP.symm.trans hT
 
 /-- **Crossing lines have no tangent space at the crossing.** The sum of two lines through `0`
 carrying different planes is its own varifold tangent at `0`, and it is not of the form
@@ -271,10 +261,9 @@ theorem not_hasTangentSpace_crossing (hu : u ≠ 0) (hv : v ≠ 0) {P Q : grassm
     (hPQ : P ≠ Q) : ¬ HasTangentSpace (lineVarifold 0 u P + lineVarifold 0 v Q) 0 T θ := by
   intro h
   have hC := h.isVarifoldTangent_iff.1 ((isVarifoldTangent_crossing_iff hu hv P Q).2 rfl)
-  have h0 := smul_rectifiableVarifold_range_setOf_ne (T := T) (θ := θ)
-  rw [← hC, add_apply, add_eq_zero] at h0
-  exact hPQ ((eq_of_lineVarifold_setOf_ne_eq_zero h0.1).trans
-    (eq_of_lineVarifold_setOf_ne_eq_zero h0.2).symm)
+  have h0 := Measure.ae_smul_measure (ae_snd_eq_rectifiableVarifold_range (W := ⊤) T) θ
+  rw [← hC, ae_add_measure_iff] at h0
+  exact hPQ ((eq_of_ae_lineVarifold h0.1).trans (eq_of_ae_lineVarifold h0.2).symm)
 
 /-- **Lebesgue measure with a constant line has no tangent space**, on a space of dimension at least
 two: its only varifold tangent is `0`. -/
@@ -305,9 +294,9 @@ theorem not_hasTangentSpace_verticalLift (hu : u ≠ 0) (hw : w ≠ 0) (huw : �
   have hC := h.isVarifoldTangent_iff.1 ((isVarifoldTangent_verticalLift_iff hu hw).2 rfl)
   -- The planes of the lift are `ℝw`, so `T = ℝw`.
   have hT : grassmannian.spanLine ℝ w hw = T := by
-    have h0 := smul_rectifiableVarifold_range_setOf_ne (T := T) (θ := θ)
+    have h0 := Measure.ae_smul_measure (ae_snd_eq_rectifiableVarifold_range (W := ⊤) T) θ
     rw [← hC, verticalLift_def] at h0
-    exact eq_of_lineVarifold_setOf_ne_eq_zero h0
+    exact eq_of_ae_lineVarifold h0
   subst hT
   -- The weight of `θ v(ℝw, 1)` does not charge the complement of `ℝw`, which contains `t u` for
   -- every `t > 0`.

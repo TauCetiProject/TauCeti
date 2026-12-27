@@ -41,7 +41,8 @@ approximate tangent space `ℝu` at `0`, while the varifold has no tangent space
   density, if every varifold tangent of `V` is `θ v(T, 1)`, then `V` has tangent space `T` with
   multiplicity `θ`; `Euclidean.hasTangentSpace_iff_forall_isVarifoldTangent` combines the two.
   This is how tangent spaces are found in the proof of Allard's rectifiability theorem.
-* `Euclidean.hasTangentSpace_restrict_iff` (locality) and `Euclidean.HasTangentSpace.smul`.
+* `Euclidean.hasTangentSpace_restrict_iff` and `Euclidean.hasTangentSpace_restrictOpens_iff`
+  (locality), and `Euclidean.HasTangentSpace.smul`.
 * `Euclidean.hasTangentSpace_smul_rectifiableVarifold_range`: `θ v(T, 1)` has tangent space `T`
   with multiplicity `θ` at every point of `T`; it is its own dilation there
   (`Euclidean.blowUp_rectifiableVarifold_range`).
@@ -153,6 +154,13 @@ theorem hasTangentSpace_restrict_iff {U : Set E} (hU : U ∈ 𝓝 x) :
   simp only [hasTangentSpace_iff_forall_varifoldTendsto]
   exact and_congr_right fun _ ↦ forall_congr' fun _ ↦ forall_congr' fun hr ↦
     varifoldTendsto_blowUp_restrict_iff hU hr
+
+/-- The tangent spaces at `x` of the restriction of `V` to an open set `W' ∋ x` are those of `V`,
+with the same multiplicities. -/
+theorem hasTangentSpace_restrictOpens_iff {W' : Opens E} (h : W' ≤ W) (hx : x ∈ W') :
+    HasTangentSpace (restrictOpens V h) x T θ ↔ HasTangentSpace V x T θ := by
+  rw [← hasTangentSpace_restrict_iff (V := V) (W'.isOpen.mem_nhds hx)]
+  simp only [hasTangentSpace_iff, blowUp_restrictOpens]
 
 /-- Multiplying a varifold by `c ≠ 0` multiplies the multiplicities of its tangent spaces by
 `c`. -/
