@@ -558,11 +558,28 @@ noncomputable def locallyConstantIntDualFunctor : Profinite.{u} ⥤ CondensedMod
 variable (R) in
 /-- The free solid modules `R[S]^solid` are the condensed modules of measures on `S`, naturally in
 the profinite set `S`. -/
-@[expose, simps!]
 noncomputable def profiniteSolidIsoLocallyConstantIntDualFunctor :
     profiniteSolid.{u} R ≅ locallyConstantIntDualFunctor R :=
   NatIso.ofComponents (profiniteSolidIsoLocallyConstantIntDual R)
     (profiniteSolidIsoLocallyConstantIntDual_hom_naturality R)
+
+variable (R) in
+/-- The component of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is
+`profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_hom_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).hom.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).hom :=
+  (rfl)
+
+variable (R) in
+/-- The component of the inverse of `profiniteSolidIsoLocallyConstantIntDualFunctor` at `S` is the
+inverse of `profiniteSolidIsoLocallyConstantIntDual R S`. -/
+@[simp]
+theorem profiniteSolidIsoLocallyConstantIntDualFunctor_inv_app (S : Profinite.{u}) :
+    (profiniteSolidIsoLocallyConstantIntDualFunctor R).inv.app S =
+      (profiniteSolidIsoLocallyConstantIntDual R S).inv :=
+  (rfl)
 
 /-- The fan exhibiting `locallyConstantIntDual R S` as a product of copies of the discrete condensed
 module `R`, given a `ℤ`-basis `b` of `C(S, ℤ)`: its legs evaluate measures on the basis
