@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
 public import Mathlib.Topology.Connected.LocallyPathConnected
+import Mathlib.Topology.Algebra.Group.Units
 
 /-!
 # Rings with open units: the inverse and embeddings
@@ -35,6 +36,8 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
   with open units.
 * `IsOpenUnits.continuous_ringInverse_of_isOpen_nonunits`: `Ring.inverse` is continuous when
   moreover the nonunits form an open set.
+* `IsOpenUnits.of_nhds_one`: a topological monoid has open units if, for each neighbourhood `U` of
+  `1`, all elements close to `1` are units with inverse in `U`.
 * `IsOpenUnits.of_isEmbedding`: a monoid embedding into a monoid with open units whose units
   form an open subset has open units.
 * `DenseRange.units_map`: a dense homomorphism from a group with zero to a monoid with zero
@@ -50,6 +53,21 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
 public section
 
 open Filter Finset Topology
+
+/-- A topological monoid has open units if, for each neighbourhood `U` of `1`, all elements of some
+neighbourhood of `1` are units with inverse in `U`. -/
+theorem IsOpenUnits.of_nhds_one {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M]
+    (h : ∀ U ∈ 𝓝 (1 : M), ∀ᶠ x in 𝓝 (1 : M), ∃ u : Mˣ, ↑u = x ∧ ↑u⁻¹ ∈ U) : IsOpenUnits M where
+  isOpenEmbedding_unitsVal := by
+    refine .of_continuous_injective_isOpenMap Units.continuous_val Units.val_injective ?_
+    refine (IsTopologicalGroup.isOpenMap_iff_nhds_one (f := Units.coeHom M)).mpr fun s hs ↦ ?_
+    rw [Filter.mem_map, Units.isInducing_embedProduct.nhds_eq_comap, mem_comap] at hs
+    obtain ⟨T, hT, hTs⟩ := hs
+    rw [map_one] at hT
+    obtain ⟨V, hV, W, hW, hVW⟩ := (mem_nhds_prod_iff (x := (1 : M)) (y := (1 : Mᵐᵒᵖ))).mp hT
+    filter_upwards [hV, h _ (MulOpposite.continuous_op.tendsto (1 : M) hW)] with x hx ⟨u, hu, hu'⟩
+    subst hu
+    exact hTs (hVW ⟨hx, hu'⟩)
 
 /-- A topological monoid `M` has open units if it embeds, by a monoid homomorphism that is a
 topological embedding, into a monoid with open units, and its units form an open subset of `M`.
