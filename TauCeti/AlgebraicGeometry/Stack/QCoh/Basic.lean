@@ -25,8 +25,8 @@ modification. This is the definition made here (`TauCeti.AlgebraicGeometry.Stack
 The Stacks Project defines a quasi-coherent module on `X` as a quasi-coherent module on the ringed
 site `X_fppf` (Definition 96.11.1 (06WG)). A module `F` on this site is quasi-coherent if and only
 if its pullback `x^* F` is quasi-coherent for every object `x` of `X` (Lemma 96.11.3 (06WI)), and
-the families above are made of these pullbacks. Modules on the ringed site are not used here, and the
-comparison of the two definitions is not proved.
+the families above are made of these pullbacks. Modules on the ringed site are not used here, and
+the comparison of the two definitions is not proved.
 
 Since a morphism of a fibre `X(T)` is an isomorphism, `F_x` depends on `x` up to the isomorphisms
 `F_x ≅ F_y` given by the isomorphisms `x ≅ y`; in particular the automorphisms of `x` act on `F_x`.
