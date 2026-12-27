@@ -44,11 +44,13 @@ constructs the operator on all of `Lᵖ(V; F)` and describes it on every `f ∈ 
   away from the origin, and `‖g‖_p ≤ C A ‖f‖_p`
   (`TauCeti.exists_forall_fourierMultiplierCLM_eq_iff_of_norm_iteratedFDeriv_le`).
 
-The last three results hold for every scalar symbol with a multiplier bound on a Banach space
+The last three results, apart from the agreement with `T_m`, hold for every scalar symbol with a
+multiplier bound on a Banach space
 (`TauCeti.FourierMultiplierBound.exists_fourierMultiplierCLM_eq_and_norm_le`,
-`TauCeti.FourierMultiplierBound.exists_continuousLinearMap`,
-`ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier` and
-`TauCeti.FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff`); here they are
+`TauCeti.FourierMultiplierBound.exists_continuousLinearMap` and
+`TauCeti.FourierMultiplierBound.exists_forall_fourierMultiplierCLM_eq_iff`). The agreement with
+`T_m` on `L² ∩ Lᵖ` holds when the values lie in a complex Hilbert space
+(`ContinuousLinearMap.apply_toLp_ae_eq_fourierMultiplierCLM_of_fourier`). Here these results are
 specialized to the Mihlin–Hörmander bound.
 
 The constant `C` depends only on `V`, `F`, `N` and `p`. Symbols that are homogeneous of degree `0`
