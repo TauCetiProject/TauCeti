@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Combinatorics.Tree.Plane.Contour
 import TauCeti.Probability.BrownianMotion.Excursion.PlaneTree
 import TauCeti.Probability.GaltonWatson.ConditionedTree
 

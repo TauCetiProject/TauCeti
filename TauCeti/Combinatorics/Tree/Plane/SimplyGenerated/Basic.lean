@@ -236,11 +236,11 @@ theorem ae_size_eq_uniformOn (n : ℕ) :
     ∀ᵐ t ∂uniformOn {t : PlaneTree Unit | t.size = n}, t.size = n :=
   simplyGeneratedLaw_one_eq_uniformOn n ▸ ae_size_eq_simplyGeneratedLaw _ n
 
-/-- The uniform law on the plane trees with `n + 1` vertices is a probability measure. -/
-instance isProbabilityMeasure_uniformOn_size_eq (n : ℕ) :
-    IsProbabilityMeasure (uniformOn {t : PlaneTree Unit | t.size = n + 1}) := by
+/-- The uniform law on the plane trees with `n ≠ 0` vertices is a probability measure. -/
+instance isProbabilityMeasure_uniformOn_size_eq (n : ℕ) [NeZero n] :
+    IsProbabilityMeasure (uniformOn {t : PlaneTree Unit | t.size = n}) := by
   rw [← simplyGeneratedLaw_one_eq_uniformOn]
   refine isProbabilityMeasure_simplyGeneratedLaw _ _ ?_ ?_ <;>
-    simp [partitionFunction_one, (Nat.catalan_pos n).ne']
+    simp [partitionFunction_one (NeZero.pos n), (Nat.catalan_pos (n - 1)).ne']
 
 end TauCeti.PlaneTree
