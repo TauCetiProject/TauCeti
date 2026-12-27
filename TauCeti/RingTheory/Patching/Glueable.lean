@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
 public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
-public import Mathlib.CategoryTheory.ObjectProperty.Retract
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.RingTheory.Localization.BaseChange
 
@@ -37,8 +36,7 @@ Exactness in the middle also makes `M[f^∞] → (R' ⊗[R] M)[f^∞]` surjectiv
 Flat modules are glueable (Stacks, Tag 0BNX), and so is every module without `f`-power
 torsion, for instance every module on which `f` acts injectively or every module over `R` when
 `f` is a unit. A submodule of a glueable module is glueable, so glueable modules form a full
-subcategory of `ModuleCat R` that is closed under subobjects, and hence under retracts and
-isomorphisms.
+subcategory of `ModuleCat R` that is closed under subobjects, and hence under isomorphisms.
 
 ## Main definitions
 
@@ -137,10 +135,6 @@ under isomorphisms. -/
 instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsClosedUnderSubobjects where
   prop_of_mono g _ hN := glueableModules_iff.mpr <|
     (glueableModules_iff.mp hN).of_injective ((ModuleCat.mono_iff_injective g).mp ‹_›)
-
-/-- A retract of a glueable module is glueable, since it is a subobject. -/
-instance : (glueableModules R' f : ObjectProperty (ModuleCat.{v} R)).IsStableUnderRetracts where
-  of_retract r hN := (glueableModules R' f).prop_of_mono r.i hN
 
 end Category
 
