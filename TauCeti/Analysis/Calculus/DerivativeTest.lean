@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.SecondDerivative
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 
+import Mathlib.Analysis.Calculus.FDeriv.Extend
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.Deriv.Slope
@@ -542,6 +543,64 @@ theorem le_fderiv_of_le_sub {g : ℝ → ℝ} {e : E} {κ δ : ℝ} (hδ : 0 < �
     have h := hf.hasFDerivAt.comp_hasDerivAt_of_eq (x := 0) hline (by simp)
     rwa [map_neg] at h
   exact le_of_hasDerivWithinAt_of_le_sub hδ hray.hasDerivWithinAt hg hg0 (by simpa using hle)
+
+open Filter Metric Set
+
+/-- A positive linear lower bound on the decrease along the inward ray forces a
+positive outward derivative at a differentiable endpoint. -/
+theorem fderiv_pos_of_exists_pos_mul_le_sub {u : E → ℝ} {x e : E}
+    (hderiv : DifferentiableAt ℝ u x)
+    (h : ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u x - u (x - t • e)) :
+    0 < fderiv ℝ u x e := by
+  obtain ⟨κ, hκ, δ, hδ, hray⟩ := h
+  -- The linear rate `κ` bounds the outward derivative.
+  have hg : HasDerivWithinAt (fun t : ℝ ↦ κ * t) κ (Ici 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_mul κ).hasDerivWithinAt
+  exact hκ.trans_le (le_fderiv_of_le_sub (half_pos hδ) hderiv hg (mul_zero κ)
+    fun t ht ↦ hray t ⟨ht.1, ht.2.trans_lt (half_lt_self hδ)⟩)
+
+/-- If the outward derivatives along an inward ray converge to `d`, the restriction
+to the ray has right derivative `-d` at its endpoint. Continuity and differentiability
+are needed only along the ray for small positive parameters. -/
+theorem hasDerivWithinAt_sub_smul_of_tendsto_fderiv {u : E → ℝ} {x₀ e : E} {d : ℝ}
+    {s : Set ℝ} (hs : s ∈ 𝓝[>] (0 : ℝ))
+    (hcont : ContinuousWithinAt (fun t : ℝ ↦ u (x₀ - t • e)) s 0)
+    (hu : ∀ t ∈ s, DifferentiableAt ℝ u (x₀ - t • e))
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (x₀ - t • e) e) (𝓝[>] 0) (𝓝 d)) :
+    HasDerivWithinAt (fun t : ℝ ↦ u (x₀ - t • e)) (-d) (Ici 0) 0 := by
+  let f := fun t : ℝ ↦ u (x₀ - t • e)
+  have hf (t : ℝ) (ht : t ∈ s) : HasDerivAt f (-fderiv ℝ u (x₀ - t • e) e) t := by
+    have hline : HasDerivAt (fun s : ℝ ↦ x₀ - s • e) (-e) t := by
+      simpa using ((hasDerivAt_id t).smul_const e).const_sub x₀
+    have h' := (hu t ht).hasFDerivAt.comp_hasDerivAt t hline
+    rwa [map_neg] at h'
+  exact hasDerivWithinAt_Ici_of_tendsto_deriv
+    (fun t ht ↦ (hf t ht).differentiableAt.differentiableWithinAt) hcont hs
+    (hd.neg.congr' (by filter_upwards [hs] with t ht using (hf t ht).deriv.symm))
+
+/-- At a boundary point of a ball, a positive linear decrease along the inward radius
+forces any limit of the outward derivatives on that radius to be positive. -/
+theorem pos_of_tendsto_fderiv_of_exists_pos_mul_le_sub {u : E → ℝ} {y e : E} {R d : ℝ}
+    (hR : 0 < R) (he : ‖e‖ = 1) (hcont : ContinuousWithinAt u (ball y R) (y + R • e))
+    (hu : ∀ x ∈ ball y R, DifferentiableAt ℝ u x)
+    (hd : Tendsto (fun t : ℝ ↦ fderiv ℝ u (y + R • e - t • e) e) (𝓝[>] 0) (𝓝 d))
+    (h : ∃ κ > 0, ∃ δ > 0, ∀ t ∈ Ioo (0 : ℝ) δ, κ * t ≤ u (y + R • e) - u (y + R • e - t • e)) :
+    0 < d := by
+  obtain ⟨κ, hκ, δ, hδ, hray⟩ := h
+  set x₀ := y + R • e with hx₀
+  let f := fun t : ℝ ↦ u (x₀ - t • e)
+  have hball : MapsTo (fun t : ℝ ↦ x₀ - t • e) (Ioo 0 R) (ball y R) := by
+    intro t ht
+    rw [mem_ball, dist_eq_norm, show x₀ - t • e - y = (R - t) • e by
+      rw [sub_smul, hx₀]; abel]
+    simp [norm_smul, he, abs_of_pos (sub_pos.mpr ht.2), ht.1]
+  have hf0 : HasDerivWithinAt f (-d) (Ici 0) 0 :=
+    hasDerivWithinAt_sub_smul_of_tendsto_fderiv (Ioo_mem_nhdsGT hR)
+      (hcont.comp_of_eq (by fun_prop) hball (by simp)) (fun _ ht ↦ hu _ (hball ht)) hd
+  have hg : HasDerivWithinAt (fun t : ℝ ↦ κ * t) κ (Ici 0) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).const_mul κ).hasDerivWithinAt
+  exact hκ.trans_le (le_of_hasDerivWithinAt_of_le_sub (half_pos hδ) hf0 hg (mul_zero κ)
+    fun t ht ↦ by simpa [f] using hray t ⟨ht.1, ht.2.trans_lt (half_lt_self hδ)⟩)
 
 end NormedSpace
 
