@@ -32,9 +32,9 @@ every open `U` with compact closure in `Ω`: some `v ∈ W^{2,q}(U)` has the val
 Hessian of `u` there
 (`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset`). A small VMO
 modulus at a single radius, relative to `λ`, is enough, with a smallness threshold depending only on
-`n`, `p`, `q` and a bound for `Λ / λ`
-(`TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset`). The
-exponents `p` and `q` are unrelated, so the statement improves integrability when `q > p`.
+`n`, `p`, `q` and a bound for `Λ / λ` (in the `TauCeti.PDE` namespace,
+`exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul`).
+The exponents `p` and `q` are unrelated, so the statement improves integrability when `q > p`.
 Bounded measurable lower-order terms `⟪b, ∇u⟫ + c u` are covered by moving them into `f`, which
 keeps `f` in `L^q(Ω)` because `u` and `∇u` lie there.
 
@@ -103,8 +103,8 @@ open `U` whose closure is compact and contained in `Ω`, `u` lies in `W^{2,q}`: 
 
 On the whole space this is
 `TauCeti.PDE.exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_le_mul`. -/
-theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio : ℝ) :
+theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧
       ∀ {lam Lam : ℝ}
         {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
@@ -215,7 +215,8 @@ theorem exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_memVMO_of_closure_subset (
           =ᵐ[volume.restrict (U : Set (EuclideanSpace ℝ (Fin (n + 1))))]
           Wkp.iteratedGradient 1 u := by
   have hlam : 0 < lam := hell.pos
-  obtain ⟨δ, hδ, H⟩ := exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset
+  obtain ⟨δ, hδ, H⟩ :=
+    exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
     (n := n) hp hp_top hq hq_top (Lam / lam)
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 (mul_pos hlam hδ))
     (by norm_num : (0 : ℝ) < 16)

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Regularity
-import TauCeti.Analysis.Calculus.IteratedGradient.Trace
 import TauCeti.Analysis.Matrix.Contraction
 import TauCeti.Analysis.PDE.Regularity.Hessian.Bootstrap
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Interpolation
@@ -16,7 +15,6 @@ import TauCeti.Analysis.SpecificLimits.Absorption
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
-import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Topology.Sets.Opens
 
@@ -40,8 +38,9 @@ vanishing mean oscillation the smallness holds below a radius `r₀` that depend
 does not.
 
 The solution is not assumed to have second derivatives in `L^q`, and its norm on the right is the
-one in `Lᵖ`. The interior estimate of `Hessian/VanishingMeanOscillation/Normalized.lean` is the case
-`p = q`, where the membership is an assumption. The interior theorem of
+one in `Lᵖ`. The interior estimate of `Hessian/VanishingMeanOscillation/Normalized.lean` bounds
+`(R - r)² ‖D²u‖_{L^q(B_r)}` for solutions already in `W^{2,q}`, with `‖u‖_{L^q(B_R)}` on the right;
+here it is combined with interpolation and absorption. The interior theorem of
 `Hessian/VanishingMeanOscillation/Bootstrap.lean` gives the membership without an estimate, for `a`
 of vanishing mean oscillation; here a small modulus at the one radius `16 R` is enough.
 
@@ -50,9 +49,9 @@ of vanishing mean oscillation; here a small modulus at the one radius `16 R` is 
 * **Integrability.** On `B_R` the coefficient agrees with one that is elliptic everywhere and has
   small mean oscillation on all balls
   (`TauCeti.PDE.UniformlyEllipticOn.exists_bmoSeminorm_le_and_eqOn_ball`). The bootstrap
-  `TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_of_interior_gain` passes from `p` to `q`
-  through finitely many exponents known in advance. Each asks for its own bound of the mean
-  oscillation, and `δ` is the smallest of them.
+  `TauCeti.PDE.exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain`
+  passes from `p` to `q` through finitely many exponents known in advance. Each asks for its own
+  bound of the mean oscillation, and `δ` is the smallest of them.
 * **Estimate.** Let `Φ(σ)` be the left side on `B_{σR}`, now finite for `σ < 1`. For `σ < τ` the
   interior estimate in `L^q` and the interpolation of `∇u` between `D²u` and `u`
   (`TauCeti.Wkp.exists_lpNorm_gradient_ball_le`) bound `Φ(σ)` by `Φ(τ) / 4` and a multiple of
@@ -60,18 +59,19 @@ of vanishing mean oscillation; here a small modulus at the one radius `16 R` is 
   `ε R ‖∇u‖_{L^q(B_{τR})} + C ε⁻ᵐ |B_R|^(1/q - 1/p) ‖u‖_{Lᵖ(B_R)}`
   (`TauCeti.W1p.exists_lpNorm_value_ball_le`), and `ε` proportional to `(τ - σ)²` gives
   `Φ(σ) ≤ Φ(τ) / 2 + C (τ - σ)^(-2 - 2m) (…)`. The absorption lemma
-  `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add` removes `Φ(τ)`.
+  `TauCeti.exists_add_add_le_mul_add_of_monotoneOn` removes `Φ(τ)`.
 
 ## Main declarations
 
-* `TauCeti.PDE.exists_wkp_value_ae_eq_ball_of_vmoModulus_le`: `W^{2,q}` regularity on smaller balls
-  for coefficients of small mean oscillation.
-* `TauCeti.PDE.exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le`: the estimate for
-  solutions already in `W^{2,q}(Ω)`, with the `Lᵖ` norm of `u` on the right for any `1 ≤ p ≤ ∞`.
-* `TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le`: regularity and estimate
-  for solutions in `W^{2,p}(Ω)`.
-* `TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO`: the same below a radius `r₀`,
-  for coefficients of vanishing mean oscillation.
+* `TauCeti.PDE.exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul`: `W^{2,q}` regularity on
+  smaller balls for coefficients of small mean oscillation.
+* `TauCeti.PDE.exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul`: the
+  estimate for solutions already in `W^{2,q}(Ω)`, with the `Lᵖ` norm of `u` on the right for any
+  `1 ≤ p ≤ ∞`.
+* `TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul`: regularity and
+  estimate for solutions in `W^{2,p}(Ω)`.
+* `TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO_of_le_mul`: the same below a
+  radius `r₀`, for coefficients of vanishing mean oscillation.
 
 ## References
 
@@ -95,136 +95,6 @@ namespace PDE
 
 open Filter _root_.MeasureTheory Metric Module Set TopologicalSpace Matrix
 open scoped ENNReal NNReal InnerProductSpace
-
-/-! ### Absorption -/
-
-/-- The interpolation inequality for `∇u` at the parameter `η = d / (4 (c + 1))`, where `d ≤ 1` is
-the difference of the scaled radii. -/
-private theorem le_quarter_add_of_forall_le {c N d h k' h' y' : ℝ} (hc : 0 ≤ c) (hN : 0 ≤ N)
-    (hd : 0 < d) (hd1 : d ≤ 1) (hk' : 0 ≤ k') (hh' : 0 ≤ h') (hy' : 0 ≤ y')
-    (hh : ∀ {η : ℝ}, 0 < η → h ≤ η * (k' + c / d * h' + c / d ^ 2 * y') + N / η * y') :
-    h ≤ 1 / 4 * (k' + h') + (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' := by
-  have hη : 0 < d / (4 * (c + 1)) := by positivity
-  refine (hh hη).trans ?_
-  have e : d / (4 * (c + 1)) * (k' + c / d * h' + c / d ^ 2 * y') + N / (d / (4 * (c + 1))) * y' =
-      d / (4 * (c + 1)) * k' + c / (4 * (c + 1)) * h' +
-        (c / (4 * (c + 1)) * d + 4 * (c + 1) * N * d) * (d ^ 2)⁻¹ * y' := by
-    field_simp
-    ring
-  have b1 : d / (4 * (c + 1)) ≤ 1 / 4 := by
-    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
-  have b2 : c / (4 * (c + 1)) ≤ 1 / 4 := by
-    rw [div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
-  have b3 : c / (4 * (c + 1)) * d + 4 * (c + 1) * N * d ≤ c + 4 * (c + 1) * N := by
-    refine add_le_add ?_ (mul_le_of_le_one_right (by positivity) hd1)
-    exact (mul_le_of_le_one_right (by positivity) hd1).trans
-      (div_le_self hc (by nlinarith))
-  rw [e, mul_add (1 / 4 : ℝ)]
-  gcongr
-
-/-- The interpolation inequality for `u` at the parameter `ε = d² / (4 A)`. -/
-private theorem mul_inv_sq_mul_le_of_forall_le {A C₃ m d W h' y' : ℝ} (hA : 1 ≤ A) (hd : 0 < d)
-    (hd1 : d ≤ 1)
-    (hint : ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → y' ≤ ε * h' + C₃ * ε ^ (-m) * W) :
-    A * (d ^ 2)⁻¹ * y' ≤
-      1 / 4 * h' + A * (C₃ * (4 * A) ^ m) * ((d ^ 2)⁻¹ * d ^ (-(2 * m))) * W := by
-  have hd2 : 0 < d ^ 2 := by positivity
-  have h4 := hint (ε := d ^ 2 / (4 * A)) (by positivity)
-    ((div_le_one (by positivity)).2 (by linarith [pow_le_one₀ (n := 2) hd.le hd1]))
-  have e2 : (d ^ 2 / (4 * A)) ^ (-m) = (4 * A) ^ m * d ^ (-(2 * m)) := by
-    rw [Real.div_rpow hd2.le (by positivity), Real.rpow_neg (by positivity : 0 ≤ 4 * A),
-      div_inv_eq_mul, mul_comm, ← Real.rpow_natCast d 2, ← Real.rpow_mul hd.le]
-    push_cast
-    ring_nf
-  refine (mul_le_mul_of_nonneg_left h4 (by positivity)).trans_eq ?_
-  rw [e2]
-  field_simp
-
-/-- **One step of the absorption.** The estimates for the scaled norms `k`, `h`, `y` of `D²u`, `∇u`
-and `u` on `B_{σR}` combine, when `y` is interpolated with a parameter proportional to
-`(τ - σ)²`, into a bound of `k + h + y` at `σ` by half of its value at `τ`. -/
-private theorem step_le {A₁ c N C₃ m G W d k h y k' h' y' : ℝ} (hA₁ : 0 ≤ A₁) (hc : 0 ≤ c)
-    (hN : 0 ≤ N) (hC₃ : 0 ≤ C₃) (hm : 0 ≤ m) (hG : 0 ≤ G) (hW : 0 ≤ W) (hd : 0 < d) (hd1 : d ≤ 1)
-    (hk' : 0 ≤ k') (hh' : 0 ≤ h') (hy' : 0 ≤ y') (hy : y ≤ y')
-    (hk : d ^ 2 * k ≤ A₁ * (G + y'))
-    (hh : ∀ {η : ℝ}, 0 < η → h ≤ η * (k' + c / d * h' + c / d ^ 2 * y') + N / η * y')
-    (hint : ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 → y' ≤ ε * h' + C₃ * ε ^ (-m) * W) :
-    k + h + y ≤ 1 / 2 * (k' + h' + y') +
-      ((A₁ + c + 4 * (c + 1) * N + 1) *
-        (1 + C₃ * (4 * (A₁ + c + 4 * (c + 1) * N + 1)) ^ m) * (G + W)) * d ^ (-(2 + 2 * m)) := by
-  set A := A₁ + c + 4 * (c + 1) * N + 1 with hA
-  have hA1 : 1 ≤ A := by rw [hA]; nlinarith [mul_nonneg hc hN]
-  have hd2 : 0 < d ^ 2 := by positivity
-  have hd21 : d ^ 2 ≤ 1 := pow_le_one₀ hd.le hd1
-  have hi1 : 1 ≤ (d ^ 2)⁻¹ := one_le_inv₀ hd2 |>.2 hd21
-  -- The bound of `k + h + y` by the data and `y'`.
-  have h1 : k ≤ A₁ * (G + y') * (d ^ 2)⁻¹ := by
-    rw [← div_eq_mul_inv, le_div_iff₀ hd2]
-    linarith
-  have h2 : h ≤ 1 / 4 * (k' + h') + (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' :=
-    le_quarter_add_of_forall_le hc hN hd hd1 hk' hh' hy' hh
-  have h3 : k + h + y ≤ 1 / 4 * (k' + h') + A * (d ^ 2)⁻¹ * (G + y') := by
-    have b1 : y' ≤ (d ^ 2)⁻¹ * y' := le_mul_of_one_le_left hy' hi1
-    have b2 : 0 ≤ (c + 4 * (c + 1) * N + 1) * (d ^ 2)⁻¹ * G := by positivity
-    have e : A * (d ^ 2)⁻¹ * (G + y') = A₁ * (G + y') * (d ^ 2)⁻¹ +
-        (c + 4 * (c + 1) * N) * (d ^ 2)⁻¹ * y' + (d ^ 2)⁻¹ * y' +
-        (c + 4 * (c + 1) * N + 1) * (d ^ 2)⁻¹ * G := by rw [hA]; ring
-    rw [e]
-    linarith
-  have e1 : (d ^ 2)⁻¹ * d ^ (-(2 * m)) = d ^ (-(2 + 2 * m)) := by
-    rw [← Real.rpow_natCast d 2, ← Real.rpow_neg hd.le, ← Real.rpow_add hd]
-    push_cast
-    ring_nf
-  have h5 := mul_inv_sq_mul_le_of_forall_le hA1 hd hd1 hint
-  rw [e1] at h5
-  have h6 : (d ^ 2)⁻¹ ≤ d ^ (-(2 + 2 * m)) := by
-    rw [← e1]
-    exact le_mul_of_one_le_right (by positivity)
-      (Real.one_le_rpow_of_pos_of_le_one_of_nonpos hd hd1 (by linarith))
-  have h7 : A * (d ^ 2)⁻¹ * G ≤ A * d ^ (-(2 + 2 * m)) * G := by gcongr
-  have h8 : 0 ≤ A * d ^ (-(2 + 2 * m)) * W := by positivity
-  have h9 : 0 ≤ A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * G := by positivity
-  have e3 : A * (1 + C₃ * (4 * A) ^ m) * (G + W) * d ^ (-(2 + 2 * m)) =
-      A * d ^ (-(2 + 2 * m)) * G + A * d ^ (-(2 + 2 * m)) * W +
-        A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * G +
-        A * (C₃ * (4 * A) ^ m) * d ^ (-(2 + 2 * m)) * W := by ring
-  rw [e3]
-  linarith
-
-/-- **The absorption over concentric balls.** Three nonnegative monotone functions `k`, `h`, `y` of
-the scaled radius, linked by the interior estimate for `k`, the interpolation inequality for `h` and
-the interpolation inequality for `y` against `W`, are bounded at `θ` by the data `G + W`. -/
-private theorem exists_add_add_le {A₁ c N C₃ m θ : ℝ} (hA₁ : 0 ≤ A₁) (hc : 0 ≤ c)
-    (hN : 0 ≤ N) (hC₃ : 0 ≤ C₃) (hm : 0 ≤ m) (hθ : 0 < θ) (hθ1 : θ < 1) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ {k h y : ℝ → ℝ} {G W : ℝ}, 0 ≤ G → 0 ≤ W →
-      (∀ σ, 0 ≤ k σ) → (∀ σ, 0 ≤ h σ) → (∀ σ, 0 ≤ y σ) →
-      MonotoneOn k (Icc θ 1) → MonotoneOn h (Icc θ 1) → MonotoneOn y (Icc θ 1) →
-      (∀ {σ τ : ℝ}, θ ≤ σ → σ < τ → τ ≤ 1 → (τ - σ) ^ 2 * k σ ≤ A₁ * (G + y τ)) →
-      (∀ {σ τ : ℝ}, θ ≤ σ → σ < τ → τ ≤ 1 → ∀ {η : ℝ}, 0 < η →
-        h σ ≤ η * (k τ + c / (τ - σ) * h τ + c / (τ - σ) ^ 2 * y τ) + N / η * y τ) →
-      (∀ {τ : ℝ}, θ ≤ τ → τ ≤ 1 → ∀ {ε : ℝ}, 0 < ε → ε ≤ 1 →
-        y τ ≤ ε * h τ + C₃ * ε ^ (-m) * W) →
-      k θ + h θ + y θ ≤ C * (G + W) := by
-  obtain ⟨C, hC, H⟩ := exists_le_mul_mul_rpow_add_of_le_mul_add (θ := 1 / 2) (by norm_num)
-    (by norm_num) (2 + 2 * m)
-  set A := A₁ + c + 4 * (c + 1) * N + 1
-  set D := A * (1 + C₃ * (4 * A) ^ m)
-  have : 0 ≤ D := by positivity
-  have : 0 < 1 - θ := sub_pos.2 hθ1
-  refine ⟨C * (D * (1 - θ) ^ (-(2 + 2 * m))), by positivity,
-    fun {k h y G W} hG hW hk0 hh0 hy0 hkm hhm hym h₁ h₂ h₃ => ?_⟩
-  have h1mem : 1 ∈ Icc θ 1 := right_mem_Icc.2 hθ1.le
-  have := H (f := fun σ => k σ + h σ + y σ) (A := D * (G + W)) (B := 0) hθ1 (by positivity)
-    le_rfl ⟨k 1 + h 1 + y 1, by
-      rintro _ ⟨σ, hσ, rfl⟩
-      exact add_le_add (add_le_add (hkm hσ h1mem hσ.2) (hhm hσ h1mem hσ.2))
-        (hym hσ h1mem hσ.2)⟩ fun σ τ hσ hστ hτ => by
-      rw [add_zero]
-      exact step_le hA₁ hc hN hC₃ hm hG hW (sub_pos.2 hστ) (by linarith) (hk0 τ) (hh0 τ) (hy0 τ)
-        (hym ⟨hσ, hστ.le.trans hτ⟩ ⟨hσ.trans hστ.le, hτ⟩ hστ.le) (h₁ hσ hστ hτ)
-        (h₂ hσ hστ hτ) (h₃ (hσ.trans hστ.le) hτ)
-  refine this.trans_eq ?_
-  ring
 
 /-! ### The interpolation and interior estimates on concentric balls -/
 
@@ -364,7 +234,7 @@ constants `λ, Λ` on `B(x₀, 2 R)`, and of VMO modulus `η_a(16 R) ≤ λ δ`,
 
 For `p < q` the norm of `u` on the right is weaker than the `L^q` norm in the interior estimate of
 `Hessian/VanishingMeanOscillation/Normalized.lean`. -/
-theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le (hq : 1 < q)
+theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul (hq : 1 < q)
     (hq_top : q ≠ ⊤) (ratio B G : ℝ) {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ < 1) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
@@ -396,8 +266,8 @@ theorem exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le (hq : 1 <
   obtain ⟨A, hA, δ, hδ, H₁⟩ := exists_sq_mul_lpNorm_ball_mul_le (n := n) hq hq_top ratio B G
   obtain ⟨c₀, hc₀, H₂⟩ := Wkp.exists_lpNorm_gradient_ball_le (E := 𝔼) (mu := volume) hq_top
   obtain ⟨C₃, m, hC₃, hm, H₃⟩ := exists_lpNorm_value_ball_mul_le (n := n) (p := p) hq_top hθ
-  obtain ⟨C, hC, H⟩ := exists_add_add_le (A₁ := A) (c := c₀) (N := finrank ℝ 𝔼 ^ 2)
-    (C₃ := C₃) (m := m) hA hc₀ (by positivity) hC₃ hm hθ hθ1
+  obtain ⟨C, hC, H⟩ := exists_add_add_le_mul_add_of_monotoneOn (A₁ := A) (c := c₀)
+    (N := finrank ℝ 𝔼 ^ 2) (C₃ := C₃) (m := m) hA hc₀ (by positivity) hC₃ hm hθ.le hθ1
   refine ⟨⟨C, hC⟩, δ, hδ, fun {lam Lam a b c x₀ R} hR hloc hell hratio hη hb hbB hc hcG {Omega}
     hball u {f} hup hf heq => ?_⟩
   have hlam : 0 < lam := hell.pos
@@ -460,8 +330,8 @@ private theorem exists_forall_mem_finset_exists_wkp_value_ae_eq (hp : 1 < p) (hp
     obtain ⟨hps, hs_top⟩ := hS s (Finset.mem_insert_self _ _)
     have : Fact (1 ≤ s) := ⟨hp.le.trans hps⟩
     obtain ⟨δ₂, hδ₂, H₂⟩ :=
-      exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset (n := n)
-        hp hp_top (hp.trans_le hps) hs_top ratio
+      exists_wkp_value_ae_eq_of_sum_mul_inner_eq_of_vmoModulus_le_of_closure_subset_of_le_mul
+        (n := n) hp hp_top (hp.trans_le hps) hs_top ratio
     refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht _ {lam Lam a} hloc hell hratio hbmo {V} w {g} hg
       hw hgw heq x hx => ?_⟩
     have hlam : 0 < lam := hell.pos
@@ -484,7 +354,7 @@ integrable, uniformly elliptic with the constants `λ, Λ` on `B(x₀, 2 R)`, an
 let `f ∈ L^q(B_R)`. If
 `u ∈ W^{2,p}(Ω)` solves `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u = f` almost everywhere on `B_R`, then for
 every `r < R` it agrees almost everywhere on `B(x₀, r)` with some `v ∈ W^{2,q}(B(x₀, r))`. -/
-theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤)
+theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq_top : q ≠ ⊤) (ratio : ℝ) :
     ∃ δ : ℝ, 0 < δ ∧
       ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {b : 𝔼 → 𝔼} {c : 𝔼 → ℝ}
@@ -509,7 +379,8 @@ theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le (hp : 1 < p) (hp_top : p �
         ∃ v : Wkp (volume : Measure 𝔼) ⟨ball x₀ r, isOpen_ball⟩ q 2,
           Wkp.value 2 v =ᵐ[volume.restrict (ball x₀ r)] Wkp.value 2 u := by
   obtain ⟨S, hS, H⟩ :=
-    exists_finset_forall_exists_wkp_value_ae_eq_of_interior_gain (E := 𝔼) (p := p) (q := q) hq_top
+    exists_finset_forall_exists_wkp_value_ae_eq_and_ae_traceCLM_eq_of_interior_gain (E := 𝔼)
+      (p := p) (q := q) hq_top
   obtain ⟨δ, hδ, Hδ⟩ := exists_forall_mem_finset_exists_wkp_value_ae_eq (n := n) hp hp_top ratio S
     fun t ht => ⟨(hS t ht).1, ne_top_of_le_ne_top hq_top (hS t ht).2⟩
   set D : ℝ := 2 + 20 * 8 ^ finrank ℝ 𝔼 with hD
@@ -521,11 +392,9 @@ theorem exists_wkp_value_ae_eq_ball_of_vmoModulus_le (hp : 1 < p) (hp_top : p �
   have hbmo' : bmoSeminorm (fun x => toEuclideanCLM (𝕜 := ℝ) (a' x)) volume ≤
       ENNReal.ofReal (lam * δ) := by
     refine (hbmo.trans (mul_le_mul_right hη _)).trans_eq ?_
-    rw [show (2 + 20 * 8 ^ finrank ℝ 𝔼 : ℝ≥0∞) = ENNReal.ofReal D by
-      rw [hD, ENNReal.ofReal_add (by norm_num) (by positivity), ENNReal.ofReal_mul (by norm_num),
-        ENNReal.ofReal_pow (by norm_num)]; norm_num, ← ENNReal.ofReal_mul hD0.le]
-    congr 1
-    field_simp
+    have e : lam * δ = D * (lam * (δ / D)) := by field_simp
+    rw [e, ENNReal.ofReal_mul hD0.le, hD]
+    norm_cast
   set B : Opens 𝔼 := ⟨ball x₀ R, isOpen_ball⟩
   have hB : B ≤ Omega := hball
   have hsum (w : 𝔼 → 𝔼 →L[ℝ] 𝔼) (y : 𝔼) : traceCLM ℝ 𝔼 (toEuclideanCLM (𝕜 := ℝ) (a' y) ∘L w y) =
@@ -601,7 +470,7 @@ the value and the weak Hessian of `u` on `B_{θR}`, and
 
 `R² ‖D²u‖_{L^q(B_{θR})} + R ‖∇u‖_{L^q(B_{θR})} + ‖u‖_{L^q(B_{θR})}
   ≤ C (R² ‖f‖_{L^q(B_R)} / λ + |B_R|^(1/q - 1/p) ‖u‖_{Lᵖ(B_R)})`. -/
-theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le (hp : 1 < p)
+theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio B G : ℝ) {θ : ℝ} (hθ : 0 < θ)
     (hθ1 : θ < 1) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
@@ -639,9 +508,10 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le (hp : 1 < p)
     ⟨(1 + θ) / 2, by linarith, by linarith, by linarith⟩
   have hρ0 : 0 < ρ := hθ.trans hθρ
   obtain ⟨δ₁, hδ₁, H₁⟩ :=
-    exists_wkp_value_ae_eq_ball_of_vmoModulus_le (n := n) (q := q) hp hp_top hq_top ratio
-  obtain ⟨C, δ₂, hδ₂, H₂⟩ := exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le
-    (n := n) (p := p) hq hq_top ratio B G (div_pos hθ hρ0) ((div_lt_one hρ0).2 hθρ)
+    exists_wkp_value_ae_eq_ball_of_vmoModulus_le_of_le_mul (n := n) (q := q) hp hp_top hq_top ratio
+  obtain ⟨C, δ₂, hδ₂, H₂⟩ :=
+    exists_lpNorm_ball_le_of_add_inner_add_mul_eq_of_vmoModulus_le_of_le_mul (n := n) (p := p)
+      hq hq_top ratio B G (div_pos hθ hρ0) ((div_lt_one hρ0).2 hθρ)
   refine ⟨4 * C * 2 ^ (n + 1), min δ₁ δ₂, lt_min hδ₁ hδ₂, fun {lam Lam a b c x₀ R} hR hloc hell
     hratio hη hb hbB hc hcG {Omega} hball u {f} hf heq => ?_⟩
   have hlam : 0 < lam := hell.pos
@@ -672,9 +542,9 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le (hp : 1 < p)
       filter_upwards [ae_mono hres heq, hv, hvg, hvH] with x hx h₀ h₁ h₂
       rw [h₀, h₁, h₂, hx])
   have hθres := ae_mono (Measure.restrict_mono hsubθ (le_refl (volume : Measure 𝔼)))
-  rw [← mul_assoc, div_mul_cancel₀ _ hρ0.ne', lpNorm_congr_ae (hvH.filter_mono hθres),
-    lpNorm_congr_ae (hvg.filter_mono hθres), lpNorm_congr_ae (hv.filter_mono hθres),
-    lpNorm_congr_ae hv] at hle
+  have hθR : θ / ρ * (ρ * R) = θ * R := by field_simp
+  rw [hθR, lpNorm_congr_ae (hvH.filter_mono hθres), lpNorm_congr_ae (hvg.filter_mono hθres),
+    lpNorm_congr_ae (hv.filter_mono hθres), lpNorm_congr_ae hv] at hle
   have hW : (⟨ball x₀ (θ * R), isOpen_ball⟩ : Opens 𝔼) ≤ ⟨ball x₀ (ρ * R), isOpen_ball⟩ := hsubθ
   refine ⟨⟨Wkp.restrictL hW 2 v, (Wkp.value_restrictL_ae hW 2 v).trans (hv.filter_mono hθres),
     (Wkp.iteratedGradient_restrictL_ae hW 1 v).trans (hvH.filter_mono hθres)⟩, ?_⟩
@@ -689,10 +559,10 @@ oscillation.** Let `1 < p, q < ∞`, `0 < θ < 1` and `ratio, B, G ∈ ℝ`. The
 depending only on `n`, `p`, `q`, `θ`, `ratio`, `B` and `G`, with the following property. Let `a` be
 a coefficient matrix on `ℝ^{n+1}` whose operators `a(x)` have vanishing mean oscillation, and let
 `0 < λ` and `Λ ≤ ratio · λ`. Then there is a radius `r₀ > 0` such that the conclusion of
-`TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le` holds on every ball
-`B_R = B(x₀, R) ⊆ Ω` with `R ≤ r₀` for which `a` is uniformly elliptic with the constants `λ, Λ` on
-`B(x₀, 2 R)`. The radius `r₀` depends on `a`; the constant `C` does not. -/
-theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO (hp : 1 < p) (hp_top : p ≠ ⊤)
+`TauCeti.PDE.exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul` holds on every
+ball `B_R = B(x₀, R) ⊆ Ω` with `R ≤ r₀` for which `a` is uniformly elliptic with the constants
+`λ, Λ` on `B(x₀, 2 R)`. The radius `r₀` depends on `a`; the constant `C` does not. -/
+theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO_of_le_mul (hp : 1 < p) (hp_top : p ≠ ⊤)
     (hq : 1 < q) (hq_top : q ≠ ⊤) (ratio B G : ℝ) {θ : ℝ} (hθ : 0 < θ) (hθ1 : θ < 1) :
     ∃ C : ℝ≥0, ∀ {lam Lam : ℝ} {a : 𝔼 → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume → 0 < lam → Lam ≤ ratio * lam →
@@ -721,8 +591,8 @@ theorem exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_memVMO (hp : 1 < p) (hp_top
           C * (R ^ 2 * (lpNorm f q (volume.restrict (ball x₀ R)) / lam) +
             volume.real (ball x₀ R) ^ (q.toReal⁻¹ - p.toReal⁻¹) *
               lpNorm (Wkp.value 2 u) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C, δ, hδ, H⟩ := exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le (n := n)
-    hp hp_top hq hq_top ratio B G hθ hθ1
+  obtain ⟨C, δ, hδ, H⟩ := exists_wkp_value_ae_eq_and_lpNorm_ball_le_of_vmoModulus_le_of_le_mul
+    (n := n) hp hp_top hq hq_top ratio B G hθ hθ1
   refine ⟨C, fun {lam Lam a} hvmo hlam hratio => ?_⟩
   obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le
     (ENNReal.ofReal_pos.2 (mul_pos hlam hδ)) (by norm_num : (0 : ℝ) < 16)

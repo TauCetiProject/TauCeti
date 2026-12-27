@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+import TauCeti.Analysis.MeanInequalities
 import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Sobolev
 import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
@@ -30,7 +31,8 @@ arguments over concentric balls need, where `ε` is a power of the difference of
 For `p < q` the norm in `L^q` lies between those in `Lᵖ` and in `Lˢ` for some `s > q` with
 `1/q - 1/s < 1/n`, and the Sobolev inequality on the ball
 (`TauCeti.W1p.eLpNorm_value_le_of_ball_subset`) bounds the latter by `‖∇u‖_{L^q}` and `‖u‖_{L^q}`.
-Young's inequality separates the two factors. For `q ≤ p` the inequality is Hölder's.
+Young's inequality (`Real.le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow`) separates the two
+factors. For `q ≤ p` the inequality is Hölder's.
 
 ## References
 
@@ -46,37 +48,6 @@ namespace TauCeti
 
 open MeasureTheory Metric Module Set TopologicalSpace
 open scoped ENNReal NNReal
-
-/-- Young's inequality for the interpolation: `x ≤ z ^ (1 - τ) y ^ τ` and `y ≤ K g + x` bound `x`
-by a small multiple of `g` and a large multiple of `z`. -/
-private theorem le_mul_add_rpow_mul_of_le_rpow_mul_rpow {x y z g K τ ε : ℝ} (hx : 0 ≤ x)
-    (hy : 0 ≤ y) (hz : 0 ≤ z) (hg : 0 ≤ g) (hK : 0 ≤ K) (hτ0 : 0 ≤ τ) (hτ1 : τ < 1)
-    (hε : 0 < ε) (hε1 : ε ≤ 1) (hxyz : x ≤ z ^ (1 - τ) * y ^ τ) (hyg : y ≤ K * g + x) :
-    x ≤ ε * g + 2 * (2 * K + 2) ^ (τ / (1 - τ)) * ε ^ (-(τ / (1 - τ))) * z := by
-  have hτ : 0 < 1 - τ := sub_pos.2 hτ1
-  set m := τ / (1 - τ)
-  have hK2 : 0 < 2 * K + 2 := by positivity
-  set η := ε / (2 * K + 2) with hηdef
-  have hη : 0 < η := div_pos hε hK2
-  have hηK : η * (2 * K + 2) = ε := div_mul_cancel₀ _ hK2.ne'
-  have hηm : η ^ (-m) = (2 * K + 2) ^ m * ε ^ (-m) := by
-    rw [hηdef, Real.div_rpow hε.le hK2.le, Real.rpow_neg hK2.le, div_inv_eq_mul, mul_comm]
-  have hAM := Real.geom_mean_le_arith_mean2_weighted hτ.le hτ0 (p₁ := η ^ (-m) * z)
-    (p₂ := η * y) (by positivity) (by positivity) (by ring)
-  have hprod : (η ^ (-m) * z) ^ (1 - τ) * (η * y) ^ τ = z ^ (1 - τ) * y ^ τ := by
-    rw [Real.mul_rpow (by positivity) hz, Real.mul_rpow hη.le hy, ← Real.rpow_mul hη.le,
-      show -m * (1 - τ) = -τ by rw [neg_mul, div_mul_cancel₀ _ hτ.ne'], Real.rpow_neg hη.le]
-    field_simp
-  rw [hprod] at hAM
-  have hP : 0 ≤ η ^ (-m) * z := by positivity
-  have h1 : x ≤ η ^ (-m) * z + η * (K * g + x) := by
-    have := mul_le_mul_of_nonneg_left hyg hη.le
-    have : 0 ≤ η * y := by positivity
-    nlinarith
-  have hηx : η * x ≤ x / 2 := by nlinarith [mul_nonneg hη.le hK]
-  have hηg : η * (K * g) ≤ ε / 2 * g := by nlinarith [mul_nonneg hη.le hg]
-  rw [hηm] at h1
-  linarith
 
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E] {mu : Measure E} [mu.IsAddHaarMeasure]
@@ -181,13 +152,13 @@ theorem W1p.exists_lpNorm_value_ball_le [Nontrivial E] {p q : ℝ≥0∞} [hp1 :
     have hV := mu.addHaar_ball_rpow_ne_top x₀ hR (1 / q.toReal - 1 / p.toReal)
     have h' := ENNReal.toReal_mono (ENNReal.mul_ne_top hup.eLpNorm_ne_top hV) h
     rw [ENNReal.toReal_mul, toReal_eLpNorm, toReal_eLpNorm, ← ENNReal.toReal_rpow, one_div,
-      one_div, mul_comm, ← measureReal_def] at h'
+      one_div, ← measureReal_def, mul_comm (lpNorm (W1p.value u) p _)] at h'
     simpa using h'.trans (le_add_of_nonneg_left
       (mul_nonneg hε.le (mul_nonneg hR.le lpNorm_nonneg)))
   obtain ⟨s, τ, hqs, hsN, hτ0, hτ1, hexp, hint⟩ :=
     exists_interpolation_exponent (E := E) hp1.out hpq hq_top
   set K := max (sobolevPoincareConst (finrank ℝ E) (q.toReal⁻¹ - (s : ℝ)⁻¹)) 0
-  refine ⟨2 * (2 * K + 2) ^ (τ / (1 - τ)), τ / (1 - τ), by positivity,
+  refine ⟨4 * (2 * K + 2) ^ (τ / (1 - τ)), τ / (1 - τ), by positivity,
     div_nonneg hτ0 (by linarith), fun {Omega x₀ R} hR hball u hup {ε} hε hε1 => ?_⟩
   have hv : 0 < mu.real (ball x₀ R) :=
     ENNReal.toReal_pos (measure_ball_pos mu x₀ hR).ne' measure_ball_lt_top.ne
@@ -197,7 +168,7 @@ theorem W1p.exists_lpNorm_value_ball_le [Nontrivial E] {p q : ℝ≥0∞} [hp1 :
     (ENNReal.rpow_ne_top_of_nonneg hτ0 hus.eLpNorm_ne_top)) (hint _ (W1p.value u))
   rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ← ENNReal.toReal_rpow, toReal_eLpNorm,
     toReal_eLpNorm, toReal_eLpNorm] at hInt
-  refine le_mul_add_rpow_mul_of_le_rpow_mul_rpow lpNorm_nonneg
+  refine Real.le_mul_add_mul_rpow_mul_of_le_rpow_mul_rpow
     (mul_nonneg (by positivity) lpNorm_nonneg) (mul_nonneg (by positivity) lpNorm_nonneg)
     (mul_nonneg hR.le lpNorm_nonneg) (le_max_right _ _) hτ0 hτ1 hε hε1 (hInt.trans_eq ?_) hSob
   -- The powers of the volume cancel.
