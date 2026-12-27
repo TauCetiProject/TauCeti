@@ -85,14 +85,13 @@ theorem tendstoInDistribution_interpolate_forestWalk_prodMk_forestHeight [IsProb
   have hdisc {δ : ℝ} (hδ : 0 < δ) :=
     tendsto_infinitePi_exists_lt_abs_forestHeight_sub_two_div_variance hcrit hvar 1 hδ
   set v := Var[fun k : ℕ ↦ (k : ℝ); ν]
+  have hH (k : ℕ) : Measurable fun x : ℕ → ℕ ↦ (forestHeight x k : ℝ) :=
+    measurable_from_nat.comp ((measurable_pi_apply k).comp measurable_forestHeight)
   -- The walk and its height above its running infimum converge by continuous mapping.
   have hpair := hW.continuous_comp (g := fun f ↦ (f, (2 / √v) • (f - f.runningInf))) (by fun_prop)
   refine hpair.of_tendstoInProbability_dist (fun n ↦ (hW.forall_aemeasurable n).prodMk
-    (ContinuousMap.measurable_iff_eval.2 fun t ↦ ?_).aemeasurable) ?_
-  · have hH (k : ℕ) : Measurable fun x : ℕ → ℕ ↦ (forestHeight x k : ℝ) :=
-      measurable_from_nat.comp ((measurable_pi_apply k).comp measurable_forestHeight)
-    simp only [interpolate_apply]
-    fun_prop
+    ((continuous_interpolate n).measurable.comp
+      (.of_eval fun k ↦ (hH k).div_const _)).aemeasurable) ?_
   refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
   have hv : √v ^ 2 = v := Real.sq_sqrt hvar.le
   -- For large `n`, a distance of at least `ε` needs a discrepancy above `(ε / 2) √n` at a vertex.
@@ -139,10 +138,10 @@ theorem tendstoInDistribution_interpolate_mul_forestWalk_prodMk_forestHeight
   have hA' : √(A : ℝ) ≠ 0 := (Real.sqrt_pos.2 (Nat.cast_pos.2 hA)).ne'
   have hinterp (n : ℕ) (f : ℕ → ℝ) (c : ℝ) : √(A : ℝ) • interpolate (A * n) (fun k ↦
       f k / (c * √((A * n : ℕ) : ℝ))) = interpolate (A * n) fun k ↦ f k / (c * √n) := by
-    ext t
-    simp only [_root_.smul_apply, interpolate_apply, smul_eq_mul, Finset.mul_sum, Nat.cast_mul,
-      Real.sqrt_mul (Nat.cast_nonneg A)]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [← interpolate_const_mul]
+    congr 1
+    funext k
+    rw [Nat.cast_mul, Real.sqrt_mul (Nat.cast_nonneg A)]
     field_simp
   refine h.congr (fun n ↦ .of_forall fun x ↦ Prod.ext (hinterp n _ _) ?_) .rfl
   simpa using hinterp n (fun k ↦ forestHeight x k) 1

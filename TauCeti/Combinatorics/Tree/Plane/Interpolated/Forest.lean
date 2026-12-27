@@ -71,10 +71,10 @@ theorem dist_interpolate_forestHeight_le {s M : ℝ} (hs : 0 ≤ s) {n : ℕ} (h
     have heq : (interpolate n fun k ↦ (forestHeight x k : ℝ) / √n) - (2 / s) • (W - J) =
         interpolate n fun k ↦
           ((forestHeight x k : ℝ) - 2 / s ^ 2 * (forestWalk x k - forestWalkInf x k)) / √n := by
-      ext t
-      simp only [W, J, sub_apply, smul_apply, interpolate_apply, smul_eq_mul, Finset.mul_sum,
-        ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun k _ ↦ by ring
+      rw [← interpolate_sub, ← interpolate_const_mul, ← interpolate_sub]
+      congr 1
+      funext k
+      ring
     rw [dist_eq_norm, heq]
     refine norm_interpolate_le fun k hk ↦ ?_
     rw [abs_div, abs_of_pos hn', div_le_iff₀ hn']

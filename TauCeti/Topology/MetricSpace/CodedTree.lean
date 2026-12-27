@@ -150,8 +150,10 @@ theorem codingMin_self (g : C(I, ℝ)) (s : I) : codingMin g s s = g s := by
 /-- `m_g(0, t)` is the running infimum of `g` at `t`. -/
 theorem _root_.ContinuousMap.codingMin_zero_left (g : C(I, ℝ)) (t : I) :
     codingMin g 0 t = g.runningInf t := by
-  rw [codingMin_def, ContinuousMap.runningInf_apply, uIcc_of_le nonneg', ← Icc_bot]
-  rfl
+  have h : uIcc 0 t = Iic t := by
+    ext r
+    simp
+  rw [codingMin_def, h, ContinuousMap.runningInf_apply]
 
 /-- `m_g(s, t)` does not depend on the order of `s` and `t`. -/
 theorem codingMin_comm (g : C(I, ℝ)) (s t : I) : codingMin g s t = codingMin g t s := by

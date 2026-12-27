@@ -103,7 +103,8 @@ theorem runningInf_bot (f : C(T, E)) : f.runningInf ⊥ = f ⊥ := by
 /-- The running infimum of a path on `[0, 1]` at time `0` is the first value. -/
 @[simp]
 theorem runningInf_zero (f : C(I, E)) : f.runningInf 0 = f 0 :=
-  f.runningInf_bot
+  (f.runningInf_le le_rfl).antisymm <| le_runningInf_iff.2 fun _ hs ↦
+    (congrArg f (hs.antisymm nonneg')).ge
 
 /-- A path is its own running infimum exactly when it is nonincreasing. -/
 @[simp]
@@ -157,7 +158,7 @@ theorem dist_runningInf_interpolate_le {n : ℕ} {f : ℕ → ℝ} {c : ℝ} (hc
       Finset.exists_mem_eq_inf' Finset.nonempty_range_add_one f
     have hjk : j ≤ k := Finset.mem_range_succ_iff.1 hj
     have hjn := hjk.trans (Nat.floor_le_of_le (mul_le_of_le_one_right n.cast_nonneg (le_one t)))
-    rw [hjm, ← interpolate_apply_of_mul_eq f (natCast_mul_projIcc_div hjn)]
+    rw [hjm, ← interpolate_projIcc_div f hjn]
     refine ContinuousMap.runningInf_le _
       ((monotone_projIcc _ (div_le_of_le_mul₀ n.cast_nonneg (nonneg t) ?_)).trans_eq
         (projIcc_val _ t))
