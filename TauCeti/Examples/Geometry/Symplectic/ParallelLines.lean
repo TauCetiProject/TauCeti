@@ -40,11 +40,8 @@ theorem isEmbeddedSubmanifoldWith_horizontalLines (hs : IsDiscrete s) :
     IsEmbeddedSubmanifoldWith (𝓘(ℝ).prod 𝓘(ℝ)) (finrank ℝ (ℝ × ℝ) / 2)
       (fun x L ↦ (hσ.symplecticFormAt x).IsLagrangian L) ((univ : Set ℝ) ×ˢ s) := by
   rw [univ_prod]
-  refine isEmbeddedSubmanifoldWith_preimage_of_isDiscrete continuous_snd hs fun y _ ↦ ?_
-  have he : (Prod.snd : ℝ × ℝ → ℝ) ⁻¹' {y} = range (fun t : ℝ ↦ (t, y)) := by
-    ext ⟨a, b⟩
-    simp [eq_comm]
-  rw [he]
+  refine isEmbeddedSubmanifoldWith_preimage_of_isDiscrete continuous_snd.continuousOn hs fun y _ ↦ ?_
+  rw [Set.preimage_snd_singleton_eq_range]
   have hline : hσ.IsLagrangianEmbedding 𝓘(ℝ) (fun t : ℝ ↦ (t, y)) :=
     SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
       (isSmoothEmbedding_prodMkLeft y) (finrank_self ℝ) (by simp)
