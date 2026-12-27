@@ -11,6 +11,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Independence.Pi
+import TauCeti.Probability.RandomSums.CoefficientLaw.Gaussian
 
 /-!
 # Products of standard proper complex Gaussian laws
@@ -148,33 +149,9 @@ coefficients. -/
 theorem map_sum_mul_pi_properComplexGaussianScalar (a : ι → ℂ) :
     (Measure.pi fun _ : ι ↦ properComplexGaussianScalar).map (fun z ↦ ∑ i, a i * z i) =
       properComplexGaussianScalar.map (fun z ↦ (√(∑ i, ‖a i‖ ^ 2) : ℂ) * z) := by
-  classical
-  set c : ℂ := ((√(∑ i, ‖a i‖ ^ 2) : ℝ) : ℂ)
-  let L : Matrix Unit ι ℂ := Matrix.of fun _ i ↦ a i
-  let M : Matrix Unit Unit ℂ := Matrix.of fun _ _ ↦ c
-  -- Both sides are the coordinate law of a proper complex Gaussian with covariance `L * Lᴴ`.
-  have hLM : L * Lᴴ = M * Mᴴ := by
-    ext
-    have hc : c * star c = ∑ i, a i * star (a i) := by
-      simp only [c, Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
-        Real.mul_self_sqrt (Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖a i‖), Complex.mul_conj,
-        Complex.normSq_eq_norm_sq, Complex.ofReal_sum, Complex.ofReal_pow]
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    simpa [L, M, Matrix.conjTranspose_apply] using hc.symm
-  have hlhs : (fun z : ι → ℂ ↦ ∑ i, a i * z i) = (fun w : Unit → ℂ ↦ w ()) ∘ (L *ᵥ ·) := by
-    funext z
-    simp [L, Matrix.mulVec, dotProduct]
-  have hrhs : (Measure.pi fun _ : Unit ↦ properComplexGaussianScalar).map
-        ((fun w : Unit → ℂ ↦ w ()) ∘ (M *ᵥ ·)) =
-      properComplexGaussianScalar.map (fun z ↦ c * z) := by
-    have hM : (fun w : Unit → ℂ ↦ w ()) ∘ (M *ᵥ ·) = (fun z ↦ c * z) ∘ Function.eval () := by
-      funext z
-      simp [M, Matrix.mulVec, dotProduct]
-    rw [hM, ← Measure.map_map (by fun_prop) (by fun_prop),
-      (measurePreserving_eval (fun _ : Unit ↦ properComplexGaussianScalar) ()).map_eq]
-  rw [← hrhs, hlhs, ← Measure.map_map (by fun_prop) (by fun_prop),
-    ← Measure.map_map (by fun_prop) (by fun_prop), map_mulVec_pi_properComplexGaussianScalar,
-    map_mulVec_pi_properComplexGaussianScalar, hLM]
+  simpa only [EuclideanSpace.norm_eq, RCLike.ofReal_eq_complex_ofReal,
+    WithLp.ofLp_toLp] using
+    MeasureTheory.Measure.isStandardGaussianLaw_properComplexGaussianScalar.map_sum_mul_pi a
 
 end TauCeti.Probability
 

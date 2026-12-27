@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
+public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
-import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 
 /-!
 # The bar involution of Lusztig's half algebra
@@ -31,6 +31,8 @@ The bar map exchanges the two skew derivatives up to a twist. If `σᵢ` is the 
 
 ## Main results
 
+* `TauCeti.halfEquivInv_halfBar`: after `TauCeti.halfEquivInv`, it is the extension of coefficients
+  `TauCeti.halfMapRingHom` along `τ`.
 * `TauCeti.halfBar_smul`, `TauCeti.halfBar_generator`, `TauCeti.halfBar_list_prod`: its values.
 * `TauCeti.halfBar_unique`: it is determined by its values on scalars and generators.
 * `TauCeti.halfBar_halfBar`: it is an involution if `τ` is.
@@ -61,6 +63,14 @@ scalars by `τ`, where `τ` inverts the braiding. -/
 noncomputable def halfBar : Half χ hχ →+* Half χ hχ :=
   ((halfEquivInv hχ (fun i j ↦ congrArg τ (hχ i j)) hτ).symm : _ →+* Half χ hχ).comp
     (halfMapRingHom χ hχ τ)
+
+/-- After the identification of the halves for `χ` and for its inverse, the bar map is the extension
+of coefficients along `τ`. -/
+@[simp]
+theorem halfEquivInv_halfBar (x : Half χ hχ) :
+    halfEquivInv hχ (fun i j ↦ congrArg τ (hχ i j)) hτ (halfBar χ hχ τ hτ x) =
+      halfMapRingHom χ hχ τ x := by
+  simp [halfBar]
 
 /-- The bar map fixes the generators. -/
 @[simp]

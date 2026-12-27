@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.Pi
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Data.Finsupp.Pi
+import TauCeti.Logic.Function.Basic
 
 /-!
 # Coordinates of tuples in a finite basis
@@ -30,6 +32,8 @@ an algebra split by central idempotents, is shown to be free of a uniform rank.
   basis coordinates.
 * `Module.Basis.piModule`: bases with a common finite index type of modules over a family of rings
   give a basis of the product module over the product ring.
+* `Module.Basis.nonempty_iff_forall_nonempty_of_pi`: a module over a ring split as a finite product
+  has a basis indexed by `ι` if and only if all its components do.
 -/
 
 public section
@@ -85,6 +89,37 @@ theorem piModule_apply (b : ∀ o, Basis ι (A o) (N o)) (i : ι) (o : η) :
   classical
   have := Fintype.ofFinite ι
   simp [piModule, Pi.single_apply, ite_apply]
+
+/-- **Bases over a finite product of rings.** Let `e : A ≃+* ∀ o, R o` split a ring `A` as a finite
+product, and let `q` split an `A`-module `M` compatibly as a product of `R o`-modules `N o`. Then
+`M` has a basis over `A` indexed by `ι` if and only if every `N o` has one over `R o`. -/
+theorem nonempty_iff_forall_nonempty_of_pi {ι A M : Type*} {R : η → Type*} [Finite η] [Semiring A]
+    [∀ o, Semiring (R o)] [AddCommMonoid M] [Module A M] [∀ o, Module (R o) (N o)]
+    (e : A ≃+* ∀ o, R o) (q : M ≃+ ∀ o, N o) (h : ∀ a m, q (a • m) = e a • q m) :
+    Nonempty (Basis ι A M) ↔ ∀ o, Nonempty (Basis ι (R o) (N o)) := by
+  -- A finitely supported family in `A` is a tuple of finitely supported families in the `R o`.
+  let E : (ι →₀ A) ≃+ ∀ o, ι →₀ R o :=
+    (Finsupp.mapRange.addEquiv e.toAddEquiv).trans Finsupp.finsuppPiAddEquivPiFinsupp
+  have hE (f : ι →₀ A) (o : η) : E f o = f.mapRange (fun a ↦ e a o) (by simp) := by ext; simp [E]
+  constructor
+  · rintro ⟨b⟩
+    -- In the coordinates `E` and `q`, taking linear combinations of the `b i` is the product over
+    -- `o` of taking linear combinations of the components of the `b i` at `o`.
+    have hsq : q ∘ b.repr.symm =
+        Pi.map (fun o ↦ ⇑(Finsupp.linearCombination (R o) fun i ↦ q (b i) o)) ∘ E := by
+      ext a o
+      rw [Function.comp_apply, Function.comp_apply, Pi.map_apply, hE,
+        Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp)]
+      simp [repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum, h]
+    have hbij := (Function.Bijective.of_comp_iff _ E.bijective).1
+      (hsq ▸ q.bijective.comp b.repr.symm.bijective)
+    exact fun o ↦ ⟨.ofRepr (LinearEquiv.ofBijective _ (Pi.map_bijective.1 hbij o)).symm⟩
+  · intro hb
+    let T : M ≃+ (ι →₀ A) :=
+      (q.trans (AddEquiv.piCongrRight fun o ↦ (hb o).some.repr.toAddEquiv)).trans E.symm
+    refine ⟨.ofRepr { T with map_smul' := fun a m ↦ E.injective ?_ }⟩
+    ext o i
+    simp [T, E, h]
 
 end PiModule
 

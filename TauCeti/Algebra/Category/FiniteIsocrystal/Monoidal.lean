@@ -23,12 +23,12 @@ associator, unitors and braiding of `L`-vector spaces intertwine the Frobenii. S
 finite isocrystals is a symmetric monoidal category, and the forgetful functor to `ModuleCat L` is
 a symmetric monoidal functor. The tensor product is `E`-bilinear on morphisms.
 
-This is the tensor structure in which slopes are computed: over the completion of the maximal
-unramified extension of a local field, the tensor product of isocrystals of slopes `a` and `b` is
-isoclinic of slope `a + b`, and the functor from isocrystals to vector bundles on the
-Fargues–Fontaine curve is a tensor functor. Those slope statements rest on the Dieudonné–Manin
-classification and are not proved here. The dual isocrystal, which makes this category rigid, is
-in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
+This is the tensor structure in which slopes are computed: if `σ` fixes `π ≠ 0` and `D`, `D'` have
+Newton slopes `s i`, `t j` with respect to `π`, then `D ⊗ D'` has the slopes `s i + t j`, which is
+`TauCeti.FiniteIsocrystal.hasNewtonSlopes_tensorObj` in
+`TauCeti.Algebra.Category.FiniteIsocrystal.NewtonSlopes`. The functor from isocrystals to vector
+bundles on the Fargues–Fontaine curve is a tensor functor (not formalized here). The dual
+isocrystal, which makes this category rigid, is in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 
 ## Main definitions
 
@@ -43,6 +43,9 @@ in `TauCeti.Algebra.Category.FiniteIsocrystal.Dual`.
 * `TauCeti.FiniteIsocrystal.hom_tensorHom`, `TauCeti.FiniteIsocrystal.hom_hom_associator` and
   their companions: the underlying linear maps of the monoidal structure maps are those of
   `ModuleCat L`.
+* `TauCeti.FiniteIsocrystal.associator_hom_hom_tmul` and its companions for whiskering, the unitors
+  and the braiding: their values on pure tensors. By `TauCeti.FiniteIsocrystal.tensorObj_hom_ext`
+  and `TauCeti.FiniteIsocrystal.tensorObj_tensorObj_hom_ext` these values determine a morphism.
 * `TauCeti.FiniteIsocrystal.finrank_tensorObj`: the rank of `D ⊗ D'` is the product of the ranks.
 
 ## Implementation notes
@@ -57,7 +60,7 @@ along the faithful forgetful functor to `ModuleCat L`, with structure maps built
 
 * L. Fargues and J.-M. Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adique*,
   Astérisque 406 (2018), §8.2.3, Proposition 8.2.6.
-* K. S. Kedlaya, *A p-adic local monodromy theorem*, Ann. of Math. 160 (2004), Definition 3.1.5.
+* K. S. Kedlaya, *Slope filtrations revisited*, Doc. Math. 10 (2005), Lemma 4.1.2.
 -/
 
 public section
@@ -193,6 +196,43 @@ theorem hom_inv_rightUnitor (D : FiniteIsocrystal.{u} σ) :
     (ρ_ D).inv.hom = (TensorProduct.rid L D).symm.toLinearMap :=
   isoMk_inv_hom _ _
 
+/-- Morphisms out of a tensor product of finite isocrystals agree once they agree on pure
+tensors. -/
+theorem tensorObj_hom_ext {f g : D₁ ⊗ D₂ ⟶ D₃}
+    (h : ∀ (x : D₁) (y : D₂), f.hom (x ⊗ₜ y) = g.hom (x ⊗ₜ y)) : f = g :=
+  hom_ext (TensorProduct.ext' h)
+
+/-- Morphisms out of a triple tensor product of finite isocrystals agree once they agree on pure
+tensors. -/
+theorem tensorObj_tensorObj_hom_ext {f g : (D₁ ⊗ D₂) ⊗ D₃ ⟶ D₄}
+    (h : ∀ (x : D₁) (y : D₂) (z : D₃), f.hom ((x ⊗ₜ y) ⊗ₜ z) = g.hom ((x ⊗ₜ y) ⊗ₜ z)) : f = g :=
+  hom_ext (TensorProduct.ext_threefold h)
+
+/-- The left whiskering `D ◁ f` sends `x ⊗ y` to `x ⊗ f y`. -/
+theorem whiskerLeft_hom_tmul (D : FiniteIsocrystal.{u} σ) (f : D₁ ⟶ D₂) (x : D) (y : D₁) :
+    (D ◁ f).hom (x ⊗ₜ y) = x ⊗ₜ f.hom y := by
+  rw [hom_whiskerLeft, LinearMap.lTensor_tmul]
+
+/-- The right whiskering `f ▷ D` sends `x ⊗ y` to `f x ⊗ y`. -/
+theorem whiskerRight_hom_tmul (f : D₁ ⟶ D₂) (D : FiniteIsocrystal.{u} σ) (x : D₁) (y : D) :
+    (f ▷ D).hom (x ⊗ₜ y) = f.hom x ⊗ₜ y := by
+  rw [hom_whiskerRight, LinearMap.rTensor_tmul]
+
+/-- The associator sends `(x ⊗ y) ⊗ z` to `x ⊗ (y ⊗ z)`. The element `y ⊗ z` is taken in the
+isocrystal `D₂ ⊗ D₃`, so that `whiskerLeft_hom_tmul` applies to the right-hand side. -/
+theorem associator_hom_hom_tmul (x : D₁) (y : D₂) (z : D₃) :
+    (α_ D₁ D₂ D₃).hom.hom ((x ⊗ₜ y) ⊗ₜ z) =
+      TensorProduct.tmul L (N := (D₂ ⊗ D₃ : FiniteIsocrystal.{u} σ)) x (y ⊗ₜ z) := by
+  rw [hom_hom_associator, LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul]
+
+/-- The left unitor sends `a ⊗ x` to `a • x`. -/
+theorem leftUnitor_hom_hom_tmul (a : L) (x : D₁) : (λ_ D₁).hom.hom (a ⊗ₜ x) = a • x := by
+  rw [hom_hom_leftUnitor, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul]
+
+/-- The right unitor sends `x ⊗ a` to `a • x`. -/
+theorem rightUnitor_hom_hom_tmul (x : D₁) (a : L) : (ρ_ D₁).hom.hom (x ⊗ₜ a) = a • x := by
+  rw [hom_hom_rightUnitor, LinearEquiv.coe_toLinearMap, TensorProduct.rid_tmul]
+
 end Hom
 
 /-! ### The monoidal structure -/
@@ -239,6 +279,10 @@ theorem hom_hom_braiding (D D' : FiniteIsocrystal.{u} σ) :
 theorem hom_inv_braiding (D D' : FiniteIsocrystal.{u} σ) :
     (β_ D D').inv.hom = (TensorProduct.comm L D D').symm.toLinearMap :=
   isoMk_inv_hom (D := D ⊗ D') (D' := D' ⊗ D) _ _
+
+/-- The braiding sends `x ⊗ y` to `y ⊗ x`. -/
+theorem braiding_hom_hom_tmul (x : D₁) (y : D₂) : (β_ D₁ D₂).hom.hom (x ⊗ₜ y) = y ⊗ₜ x := by
+  rw [hom_hom_braiding, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul]
 
 /-- The forgetful functor from finite isocrystals to `L`-vector spaces is braided. -/
 instance : (forget₂ (FiniteIsocrystal.{u} σ) (ModuleCat.{u} L)).Braided where

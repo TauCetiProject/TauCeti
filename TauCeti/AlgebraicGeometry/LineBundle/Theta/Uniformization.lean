@@ -98,9 +98,7 @@ theorem exists_hasThetaCoordinates_of_isUniformization (he : IsUniformization e)
   have := he.discreteTopology hL
   have := he.isZLattice hL
   have hs := InvertibleSheaf.isGloballyGenerated_iff_iSup_nonvanishingLocus_eq_top.1 hgen
-  have hφ (z : V) : IsAnalyticFamilyAt (fun z ↦ (e z).toMul) z := by
-    obtain ⟨-, -, -, h, -⟩ := isUniformization_complex_iff.1 he
-    exact (h z).isAnalyticFamilyAt
+  have hφ := he.isAnalyticFamilyAt_toMul
   have heL (l : V) (hl : l ∈ L) : e l = 0 := by
     rw [← AddMonoidHom.mem_ker, hL, Submodule.mem_toAddSubgroup]
     exact hl

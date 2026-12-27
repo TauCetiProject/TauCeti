@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 import TauCeti.Data.Matrix.Block
+import TauCeti.Data.Matrix.DiagonalBlocks
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -35,8 +36,10 @@ over the index of the other factor alone.
   reduces to the blockwise pairing
   `∑ x : m × o, (fun l ↦ P i (x, l)) ⬝ᵥ ((A * A') *ᵥ fun l ↦ S (x, l) j)`.
 * `Matrix.sum_blockDiagonal'_kronecker_smul`: the block-diagonal matrix of Kronecker blocks
-  `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to a family of vectors indexed by
-  `Σ e, m e × n e`, only involves the block of the row's label `e`.
+  `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to a family of vectors, only involves the block of
+  the row's label `e`. `Matrix.sum_blockDiagonal'_kronecker_one_smul` and
+  `Matrix.sum_blockDiagonal'_one_kronecker_smul` are the cases in which one of the two factors is
+  an identity matrix.
 * `Matrix.mul_blockDiagonal'_one_kronecker_apply`, `Matrix.mul_blockDiagonal'_kronecker_one_apply`,
   `Matrix.blockDiagonal'_one_kronecker_mul_apply` and
   `Matrix.blockDiagonal'_kronecker_one_mul_apply`: entries of products with block-diagonal
@@ -46,6 +49,10 @@ over the index of the other factor alone.
   products of three matrices whose middle factor, or whose two outer factors, are of this form.
 * `Matrix.blockDiagonal'_kronecker_mul_eq_mul`: relations `A' * V = U * A` between the factors in
   each block give the same relation between the block-diagonal matrices of Kronecker blocks.
+* `Matrix.blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker`,
+  `Matrix.blockDiagonal'_one_kronecker_inj` and
+  `Matrix.submatrix_blockDiagonal'_one_kronecker_eq`: products, equality and reindexing of
+  block-diagonal matrices with blocks `1 ⊗ₖ M i`.
 
 ## Provenance
 
@@ -55,8 +62,9 @@ Copyright 2026 Anthropic, PBC),
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
 `CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
 matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
-`E`, `E'`. `Matrix.sum_blockDiagonal'_kronecker_smul` and the results after it are original to
-Tau Ceti and are not adapted from `grh-lean`.
+`E`, `E'`. The lemmas `Matrix.sum_blockDiagonal'_kronecker_one_smul` and
+`Matrix.sum_blockDiagonal'_one_kronecker_smul`, and `Matrix.sum_blockDiagonal'_kronecker_smul` with
+the results after it, are original to Tau Ceti and are not adapted from `grh-lean`.
 -/
 
 public section
@@ -93,6 +101,29 @@ theorem blockDiagonal'_scalar_kronecker_scalar [Fintype o] {m n : o → Type*} [
     blockDiagonal' (fun e ↦ scalar (m e) (x e) ⊗ₖ scalar (n e) (y e)) =
       scalar (Σ e, m e × n e) z := by
   simp only [scalar_apply, diagonal_kronecker_diagonal, blockDiagonal'_diagonal, h]
+
+variable [Fintype o] {M : Type*} [AddCommMonoid M] [Module R M] {m m' n n' : o → Type*}
+
+/-- The block-diagonal matrix with blocks `A e ⊗ₖ 1`, applied to a family of vectors. -/
+theorem sum_blockDiagonal'_kronecker_one_smul [∀ e, Fintype (m' e)] [∀ e, Fintype (n e)]
+    [∀ e, DecidableEq (n e)] (A : ∀ e, Matrix (m e) (m' e) R) (v : (Σ e, m' e × n e) → M) (e : o)
+    (i : m e) (j : n e) :
+    ∑ x, blockDiagonal' (fun e ↦ A e ⊗ₖ (1 : Matrix (n e) (n e) R)) ⟨e, i, j⟩ x • v x =
+      ∑ i', A e i i' • v ⟨e, i', j⟩ := by
+  rw [sum_blockDiagonal'_smul, Fintype.sum_prod_type]
+  refine Fintype.sum_congr _ _ fun i' ↦ ?_
+  rw [Fintype.sum_eq_single j fun j' hj ↦ by simp [hj.symm]]
+  simp
+
+/-- The block-diagonal matrix with blocks `1 ⊗ₖ B e`, applied to a family of vectors. -/
+theorem sum_blockDiagonal'_one_kronecker_smul [∀ e, Fintype (m e)] [∀ e, DecidableEq (m e)]
+    [∀ e, Fintype (n' e)] (B : ∀ e, Matrix (n e) (n' e) R) (v : (Σ e, m e × n' e) → M) (e : o)
+    (i : m e) (j : n e) :
+    ∑ x, blockDiagonal' (fun e ↦ (1 : Matrix (m e) (m e) R) ⊗ₖ B e) ⟨e, i, j⟩ x • v x =
+      ∑ j', B e j j' • v ⟨e, i, j'⟩ := by
+  rw [sum_blockDiagonal'_smul, Fintype.sum_prod_type, Fintype.sum_eq_single i fun i' hi ↦ by
+    simp [hi.symm]]
+  simp
 
 end Semiring
 
@@ -131,20 +162,17 @@ theorem mul_blockDiagonal_kronecker_mul_apply {m m' n n' n'' E E' : Type*} [Fint
     dotProduct_one_kronecker_mulVec (A * A') (fun y ↦ P i y) (fun y ↦ S y j)
 
 /-- The block-diagonal matrix of Kronecker blocks `blockDiagonal' fun e ↦ A e ⊗ₖ B e`, applied to
-a family of vectors indexed by `Σ e, m e × n e`, only involves the block of the row's label `e`:
+a family of vectors indexed by `Σ e, m' e × n' e`, only involves the block of the row's label `e`:
 its row `⟨e, i, j⟩` combines the vectors `v ⟨e, i', j'⟩` with coefficients
 `B e j j' * A e i i'`. -/
 theorem sum_blockDiagonal'_kronecker_smul [Fintype o] {M : Type*} [AddCommMonoid M]
-    [Module R M] {m n : o → Type*} [∀ e, Fintype (m e)] [∀ e, Fintype (n e)]
-    (A : ∀ e, Matrix (m e) (m e) R) (B : ∀ e, Matrix (n e) (n e) R)
-    (v : (Σ e, m e × n e) → M) (e : o) (i : m e) (j : n e) :
+    [Module R M] {m m' n n' : o → Type*} [∀ e, Fintype (m' e)] [∀ e, Fintype (n' e)]
+    (A : ∀ e, Matrix (m e) (m' e) R) (B : ∀ e, Matrix (n e) (n' e) R)
+    (v : (Σ e, m' e × n' e) → M) (e : o) (i : m e) (j : n e) :
     ∑ x, blockDiagonal' (fun e ↦ A e ⊗ₖ B e) ⟨e, i, j⟩ x • v x =
       ∑ j', ∑ i', (B e j j' * A e i i') • v ⟨e, i', j'⟩ := by
-  rw [Fintype.sum_sigma, Fintype.sum_eq_single e fun e' he' ↦ Finset.sum_eq_zero fun _ _ ↦ by
-    rw [blockDiagonal'_apply_ne _ _ _ he'.symm, zero_smul]]
-  simp only [blockDiagonal'_apply_eq, kroneckerMap_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm]
+  rw [sum_blockDiagonal'_smul, Fintype.sum_prod_type, Finset.sum_comm]
+  simp only [kroneckerMap_apply, mul_comm]
 
 end CommSemiring
 
@@ -253,5 +281,55 @@ theorem blockDiagonal'_kronecker_mul_eq_mul {R ι : Type*} [NonUnitalCommSemirin
   refine congrArg _ (funext fun i ↦ ?_)
   rw [← mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _, hM, hL,
     mul_kronecker_mul_of_commute _ _ _ _ fun _ _ _ _ ↦ Commute.all _ _]
+
+/-- Block diagonal matrices with blocks `1 ⊗ M i` are multiplied blockwise. -/
+theorem blockDiagonal'_one_kronecker_mul_blockDiagonal'_one_kronecker {R ι : Type*}
+    [NonAssocSemiring R] [Fintype ι] [DecidableEq ι] {m p q r : ι → Type*}
+    [∀ i, Fintype (m i)] [∀ i, DecidableEq (m i)] [∀ i, Fintype (q i)]
+    (M : ∀ i, Matrix (p i) (q i) R) (M' : ∀ i, Matrix (q i) (r i) R) :
+    ((blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M i) *
+        blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M' i) =
+      blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ (M i * M' i) := by
+  ext ⟨i, k, x⟩ ⟨j, l, y⟩
+  rw [blockDiagonal'_one_kronecker_mul_apply]
+  obtain rfl | hij := eq_or_ne i j
+  · simp only [blockDiagonal'_apply_eq, kroneckerMap_apply, Matrix.mul_apply]
+    obtain rfl | hkl := eq_or_ne k l
+    · simp
+    · simp [hkl]
+  · simp [blockDiagonal'_apply_ne _ _ _ hij]
+
+/-- Block diagonal matrices with blocks `1 ⊗ M i` and `1 ⊗ M' i` are equal exactly when `M i = M' i`
+for every `i` for which the index type of the identity matrix is nonempty. -/
+theorem blockDiagonal'_one_kronecker_inj {R ι : Type*} [MulZeroOneClass R] [DecidableEq ι]
+    {m p q : ι → Type*} [∀ i, DecidableEq (m i)] {M M' : ∀ i, Matrix (p i) (q i) R} :
+    (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M i) =
+        (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M' i) ↔
+      ∀ i, Nonempty (m i) → M i = M' i := by
+  rw [blockDiagonal'_inj, funext_iff]
+  refine forall_congr' fun i ↦ ⟨?_, fun h ↦ ?_⟩
+  · rintro h ⟨k⟩
+    ext x y
+    simpa using congr_fun₂ h (k, x) (k, y)
+  · ext ⟨k, x⟩ ⟨l, y⟩
+    simp only [kroneckerMap_apply, h ⟨k⟩]
+
+/-- Two listings of the rows and of the columns of a block diagonal matrix with blocks `1 ⊗ M i`
+give the same matrix, if they differ by an injective map `π` of the block labels and, in each block,
+by an injective map `s i` of the index type of the identity matrix. -/
+theorem submatrix_blockDiagonal'_one_kronecker_eq {R ι ι' : Type*} [MulZeroOneClass R]
+    [DecidableEq ι] [DecidableEq ι'] {m : ι → Type*} {m' p q : ι' → Type*}
+    [∀ i, DecidableEq (m i)] [∀ i, DecidableEq (m' i)] {π : ι → ι'} (hπ : π.Injective)
+    {s : ∀ i, m i → m' (π i)} (hs : ∀ i, (s i).Injective) (M : ∀ i, Matrix (p i) (q i) R)
+    {k l : Type*} {e' : k → Σ i, m' i × p i} {f' : l → Σ i, m' i × q i}
+    {e : k → Σ i, m i × p (π i)} {f : l → Σ i, m i × q (π i)}
+    (he : ∀ x, e' x = ⟨π (e x).1, s (e x).1 (e x).2.1, (e x).2.2⟩)
+    (hf : ∀ x, f' x = ⟨π (f x).1, s (f x).1 (f x).2.1, (f x).2.2⟩) :
+    (blockDiagonal' fun i ↦ (1 : Matrix (m' i) (m' i) R) ⊗ₖ M i).submatrix e' f' =
+      (blockDiagonal' fun i ↦ (1 : Matrix (m i) (m i) R) ⊗ₖ M (π i)).submatrix e f := by
+  obtain rfl : e' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ e := funext he
+  obtain rfl : f' = Sigma.map π (fun i ↦ Prod.map (s i) id) ∘ f := funext hf
+  rw [← submatrix_submatrix, submatrix_blockDiagonal'_sigmaMap _ hπ]
+  simp only [← kroneckerMap_submatrix_submatrix, submatrix_one _ (hs _), submatrix_id_id]
 
 end Matrix
