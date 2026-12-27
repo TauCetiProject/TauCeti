@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Finset.Max
-public import TauCeti.RepresentationTheory.Langlands.TwistString
+public import TauCeti.RepresentationTheory.Langlands.TwistString.Basic
 
 /-!
 # Greedy recovery of Arthur blocks
@@ -60,7 +60,8 @@ decreasing_by
       have he : k.toNat = n := by
         have := (mem_twistString.mp hkn).2.1
         omega
-      change (if _ : twistString k.toNat ≤ _ then _ else _) = _
+      dsimp only [k] at he
+      dsimp only
       rw [he]
       obtain ⟨r, rfl⟩ := exists_cons_of_mem hn
       rw [cons_bind, dite_eq_left (Multiset.le_add_right _ _), add_comm,
@@ -68,7 +69,7 @@ decreasing_by
       rfl
 
 /-- The greedy algorithm succeeds precisely on the twist multiset of the returned blocks. -/
-theorem recoverTwistStrings_eq_some_iff {t : Multiset ℤ} {s : Multiset ℕ} :
+@[simp] theorem recoverTwistStrings_eq_some_iff {t : Multiset ℤ} {s : Multiset ℕ} :
     recoverTwistStrings t = some s ↔ s.bind twistString = t := by
   refine ⟨?_, fun h => h ▸ recoverTwistStrings_bind_twistString s⟩
   intro h
