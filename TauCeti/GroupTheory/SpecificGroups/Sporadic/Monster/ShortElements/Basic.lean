@@ -85,6 +85,11 @@ of `x_r` in `G_x0` for a short element `r`.
   `X_{α r}`.
 * `TauCeti.BinaryGolay.shortRep_conj_apply`: the group `Q_x` acts on `98280_x` by the signs
   `(-1) ^ ⟨v, w⟩`.
+* `TauCeti.BinaryGolay.shortRep_conj_apply_eq_neg_iff`,
+  `TauCeti.BinaryGolay.shortRep_conj_apply_eq_self_iff`: conjugation by an element `y` of `Q_x`
+  negates the functions of `98280_x` that vanish at the elements commuting with `y`, and fixes
+  those that vanish at the elements not commuting with `y`, when multiplication by `2` is
+  injective on the ring of coefficients.
 * `TauCeti.BinaryGolay.forall_shortRep_apply_eq_iff_exists_oddSingle`: the vectors of `98280_x`
   fixed by the centralizer of a short element `r` of `Q_x` are the vectors `c X_r`, when
   multiplication by `2` is injective on the ring of coefficients; when `r` is not short, zero is
@@ -472,6 +477,48 @@ theorem shortRep_conj_apply (y : DiagonalExtension θ) (f : shortModule R θ)
           (f : DiagonalExtension θ → R) x := by
   rw [shortRep_apply, MulAut.conj_inv_apply, DiagonalExtension.inv_mul_mul_eq_ofLoop_ofSign_mul,
     ← polar_reduceModTwo_leechModTwoHom, apply_ofLoop_ofSign_mul_of_mem_shortModule f.property]
+
+/-- Conjugation by an element of `Q_x` acts on `98280_x` as an involution: it multiplies each
+value of a function by a sign. -/
+@[simp]
+theorem shortRep_conj_apply_shortRep_conj_apply (y : DiagonalExtension θ) (f : shortModule R θ) :
+    shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩
+      (shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩ f) = f := by
+  refine Subtype.ext (funext fun x ↦ ?_)
+  rw [shortRep_conj_apply, shortRep_conj_apply, smul_smul, Int.units_mul_self, one_smul]
+
+/-- **The functions of `98280_x` negated by an element of `Q_x`**: when multiplication by `2` is
+injective on `R`, conjugation by `y` negates a function of `98280_x` exactly when the function
+vanishes at the elements of `Q_x` commuting with `y`. -/
+theorem shortRep_conj_apply_eq_neg_iff (h2 : IsLeftRegular (2 : R)) (y : DiagonalExtension θ)
+    (f : shortModule R θ) :
+    shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩ f = -f ↔
+      ∀ x, Commute x y → (f : DiagonalExtension θ → R) x = 0 := by
+  simp only [Subtype.ext_iff, funext_iff, shortRep_conj_apply, Submodule.coe_neg, Pi.neg_apply,
+    commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero]
+  refine forall_congr' fun x ↦ ?_
+  -- The sign of the conjugation at `x` is `1` when `x` commutes with `y`, and `-1` otherwise.
+  obtain h | h := ZMod.eq_zero_or_eq_one (QuadraticMap.polar
+    (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+    (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd)
+  · simp [h, eq_neg_iff_add_eq_zero, ← two_mul, h2.mul_left_eq_zero_iff]
+  · simp [h]
+
+/-- **The functions of `98280_x` fixed by an element of `Q_x`**: when multiplication by `2` is
+injective on `R`, conjugation by `y` fixes a function of `98280_x` exactly when the function
+vanishes at the elements of `Q_x` that do not commute with `y`. -/
+theorem shortRep_conj_apply_eq_self_iff (h2 : IsLeftRegular (2 : R)) (y : DiagonalExtension θ)
+    (f : shortModule R θ) :
+    shortRep R θ ⟨MulAut.conj y, conj_mem_shortAut θ y⟩ f = f ↔
+      ∀ x, ¬Commute x y → (f : DiagonalExtension θ → R) x = 0 := by
+  simp only [Subtype.ext_iff, funext_iff, shortRep_conj_apply,
+    commute_iff_polar_reduceModTwo_leechModTwoHom_eq_zero]
+  refine forall_congr' fun x ↦ ?_
+  obtain h | h := ZMod.eq_zero_or_eq_one (QuadraticMap.polar
+    (leechLattice.quadraticForm isEven_leechLattice).reduceModTwo
+    (leechModTwoHom θ x).toAdd (leechModTwoHom θ y).toAdd)
+  · simp [h]
+  · simp [h, neg_eq_iff_add_eq_zero, ← two_mul, h2.mul_left_eq_zero_iff]
 
 /-- A standard automorphism `p` of the loop acts on `98280_x` by translation of functions by the
 action of `p` on `Q_x`. -/

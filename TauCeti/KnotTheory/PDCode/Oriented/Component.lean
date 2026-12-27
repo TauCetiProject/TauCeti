@@ -304,6 +304,16 @@ def relabelComponentEquiv (D : OrientedPDCode n)
       (D.relabel half cross).componentOfOutgoing (D.relabelOutgoingEquiv half cross h) := by
   exact D.componentEquiv_componentOfOutgoing _ _ _ _ h
 
+/-- Relabelling transports the crossing-bearing component of every half-edge to that of its
+image. -/
+@[simp] theorem relabelComponentEquiv_inl_crossingComponentOfHalfEdge (D : OrientedPDCode n)
+    (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m) (x : Fin (4 * n)) :
+    D.relabelComponentEquiv half cross (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl ((D.relabel half cross).crossingComponentOfHalfEdge (half x)) := by
+  exact D.componentEquiv_inl_crossingComponentOfHalfEdge _ (D.relabelOutgoingEquiv half cross)
+    (D.componentPermOutgoing_relabel half cross) (finCongr (by simp)) half
+    (fun _ ↦ by simp) (fun _ ↦ by simp) x
+
 /-- Relabelling fixes each crossing-free component label. -/
 @[simp] theorem relabelComponentEquiv_inr (D : OrientedPDCode n)
     (half : Fin (4 * n) ≃ Fin (4 * m)) (cross : Fin n ≃ Fin m)
@@ -321,6 +331,15 @@ def mirrorComponentEquiv (D : OrientedPDCode n) : D.Component ≃ D.mirror.Compo
     D.mirrorComponentEquiv (D.componentOfOutgoing h) =
       D.mirror.componentOfOutgoing (D.mirrorOutgoingEquiv h) := by
   exact D.componentEquiv_componentOfOutgoing _ _ _ _ h
+
+/-- Mirroring keeps the crossing-bearing component of every half-edge. -/
+@[simp] theorem mirrorComponentEquiv_inl_crossingComponentOfHalfEdge (D : OrientedPDCode n)
+    (x : Fin (4 * n)) :
+    D.mirrorComponentEquiv (.inl (D.crossingComponentOfHalfEdge x)) =
+      .inl (D.mirror.crossingComponentOfHalfEdge x) := by
+  exact D.componentEquiv_inl_crossingComponentOfHalfEdge _ D.mirrorOutgoingEquiv
+    D.componentPermOutgoing_mirror (finCongr (by simp)) id
+    (fun _ ↦ by simp) (fun _ ↦ by simp) x
 
 /-- Mirroring fixes each crossing-free component label. -/
 @[simp] theorem mirrorComponentEquiv_inr (D : OrientedPDCode n)

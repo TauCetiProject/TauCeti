@@ -55,9 +55,11 @@ longer windows linearly in their length, and so makes the measure locally finite
   real mass `0` by convention), also after weighting by `x ^ α` for `α ≤ 0`.
 * `MeasureTheory.Measure.map_neg_real_Ioi`: the right tail of a reflected measure is its left tail.
 * `MeasureTheory.Measure.measure_Iic_neg_eq_measure_Ici`, `measure_Iio_neg_eq_measure_Ioi`,
-  `measure_Iic_eq_measure_Ioi_neg`, `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant
-  measure on an ordered additive group assigns equal measure to opposite half-lines (and to `Iic x`
-  and `Ioi (-x)` when `μ {-x} = 0`). For a negation-invariant probability measure on a linearly
+  `measureReal_Iio_neg_eq_measureReal_Ioi`, `measure_Iic_eq_measure_Ioi_neg`,
+  `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant measure on an ordered additive
+  group assigns equal measure to opposite half-lines (and to `Iic x` and `Ioi (-x)` when
+  `μ {-x} = 0`). On a linearly ordered group, `{y | x ≤ |y|}` has twice the measure of `Ici x` for
+  `0 < x` (`measure_setOf_le_abs`). For a negation-invariant probability measure on a linearly
   ordered additive group, `Ici 0` and `Iic 0` have measure at least `2⁻¹`, `Ioi 0` and `Iio 0` have
   measure at most `2⁻¹`, and all four have measure `2⁻¹` when `μ {0} = 0`
   (`inv_two_le_measure_Ici_zero`, `inv_two_le_measure_Iic_zero`, `measure_Ioi_zero_le_inv_two`,
@@ -70,6 +72,9 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+* `MeasureTheory.Measure.measure_Ici_eq_singleton_add_Ioi`,
+  `MeasureTheory.Measure.measureReal_Ici_eq_singleton_add_Ioi`: on a partial order with measurable
+  singletons, the mass of `[a, ∞)` is the mass of `{a}` plus the mass of `(a, ∞)`.
 -/
 
 public section
@@ -98,6 +103,11 @@ same measure. -/
 theorem measure_Iio_neg_eq_measure_Ioi (x : α) : μ (Iio (-x)) = μ (Ioi x) := by
   simpa only [Set.neg_Ioi] using measure_neg μ (Ioi x)
 
+/-- A negation-invariant measure on an ordered additive group gives `Iio (-x)` and `Ioi x` the
+same mass. -/
+theorem measureReal_Iio_neg_eq_measureReal_Ioi (x : α) : μ.real (Iio (-x)) = μ.real (Ioi x) := by
+  rw [Measure.real, Measure.real, measure_Iio_neg_eq_measure_Ioi]
+
 /-- A negation-invariant measure on an ordered additive group gives the same measure to `Iic x` as
 to `Ioi (-x)`, provided the point `-x` is null. -/
 theorem measure_Iic_eq_measure_Ioi_neg {x : α} (hnull : μ {-x} = 0) : μ (Iic x) = μ (Ioi (-x)) := by
@@ -111,6 +121,17 @@ theorem measureReal_Iic_eq_measureReal_Ioi_neg {x : α} (hnull : μ {-x} = 0) :
   rw [Measure.real, Measure.real, measure_Iic_eq_measure_Ioi_neg μ hnull]
 
 end
+
+/-- A negation-invariant measure on a linearly ordered additive group gives the set of points of
+absolute value at least `x > 0` twice the measure of `Ici x`. -/
+theorem measure_setOf_le_abs [LinearOrder α] [IsOrderedAddMonoid α] [TopologicalSpace α]
+    [ClosedIciTopology α] [OpensMeasurableSpace α] (μ : Measure α) [μ.IsNegInvariant] {x : α}
+    (hx : 0 < x) : μ {y | x ≤ |y|} = 2 * μ (Ici x) := by
+  have hunion : {y | x ≤ |y|} = Iic (-x) ∪ Ici x := by
+    ext y
+    rw [mem_ofPred_eq, le_abs', mem_union, mem_Iic, mem_Ici]
+  rw [hunion, measure_union (Iic_disjoint_Ici.2 (neg_lt_self hx).not_ge) measurableSet_Ici,
+    measure_Iic_neg_eq_measure_Ici, two_mul]
 
 section
 variable [LinearOrder α] [IsOrderedAddMonoid α] (μ : Measure α) [IsProbabilityMeasure μ]
@@ -453,6 +474,28 @@ theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A
 theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
     μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
   simpa using measureReal_inter_Iio_add_one μ univ k
+
+section SingletonAddIoi
+
+variable {α : Type*} [PartialOrder α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a` splits off its least
+point: `μ [a, ∞) = μ {a} + μ (a, ∞)`. -/
+theorem measure_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α) :
+    μ (Ici a) = μ {a} + μ (Ioi a) := by
+  rw [← Ioi_union_left, measure_union (disjoint_singleton_right.2 (lt_irrefl a))
+    (measurableSet_singleton a), add_comm]
+
+/-- On a partial order with measurable singletons, the closed upper ray at `a`, if it has finite
+measure, splits off its least point: `μ.real [a, ∞) = μ.real {a} + μ.real (a, ∞)`. -/
+theorem measureReal_Ici_eq_singleton_add_Ioi (μ : Measure α) (a : α)
+    (h : μ (Ici a) ≠ ∞ := by finiteness) :
+    μ.real (Ici a) = μ.real {a} + μ.real (Ioi a) := by
+  rw [measure_Ici_eq_singleton_add_Ioi, ENNReal.add_ne_top] at h
+  rw [measureReal_def, measure_Ici_eq_singleton_add_Ioi, ENNReal.toReal_add h.1 h.2,
+    measureReal_def, measureReal_def]
+
+end SingletonAddIoi
 
 end Measure
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Section.Basic
+import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
@@ -34,12 +35,33 @@ def imageInFactor : Submodule R M →o Submodule R B.Factor where
   toFun X := (X.comap B.snd.subtype).map (B.fst.comap B.snd.subtype).mkQ
   monotone' _ _ h := map_mono (comap_mono h)
 
+/-- The image of `X` in the factor is the image under the quotient map of `X` intersected with
+the upper endpoint. -/
+theorem imageInFactor_apply (X : Submodule R M) :
+    B.imageInFactor X = (X.comap B.snd.subtype).map (B.fst.comap B.snd.subtype).mkQ :=
+  (rfl)
+
 /-- A class belongs to the induced submodule if it admits a representative in the
 original submodule. -/
 @[simp]
 theorem mem_imageInFactor {X : Submodule R M} {z : B.Factor} :
     z ∈ B.imageInFactor X ↔ ∃ x : B.snd, (x : M) ∈ X ∧ (Quotient.mk x : B.Factor) = z :=
   Iff.rfl
+
+/-- The class of an element `x` of the upper endpoint lies in the image of a submodule `X`
+exactly when `x` lies in `B.snd ⊓ X ⊔ B.fst`. -/
+theorem mk_mem_imageInFactor_iff {X : Submodule R M} (x : B.snd) :
+    (Quotient.mk x : B.Factor) ∈ B.imageInFactor X ↔ (x : M) ∈ B.snd ⊓ X ⊔ B.fst :=
+  mk_mem_map_mkQ_comap_subtype_iff x
+
+/-- Taking images in the factor preserves the join of `X` and `Y` when the upper endpoint meets
+`X ⊔ Y` in `B.snd ⊓ X ⊔ B.snd ⊓ Y`, as it does when `X` or `Y` lies in the upper endpoint. -/
+theorem imageInFactor_sup {X Y : Submodule R M}
+    (h : B.snd ⊓ (X ⊔ Y) = B.snd ⊓ X ⊔ B.snd ⊓ Y) :
+    B.imageInFactor (X ⊔ Y) = B.imageInFactor X ⊔ B.imageInFactor Y := by
+  refine (congrArg (map (B.fst.comap B.snd.subtype).mkQ) ?_).trans (map_sup _ _ _)
+  apply map_injective_of_injective B.snd.injective_subtype
+  rw [map_sup, map_comap_subtype, map_comap_subtype, map_comap_subtype, h]
 
 /-- The section that the endpoints of the second section induce on the first factor. -/
 def induced : Section R B.Factor :=
@@ -112,6 +134,14 @@ class in the common factor. -/
 theorem pairEquivInduced_symm_mk (x : (B.pair D).snd) :
     (B.pairEquivInduced D).symm (Quotient.mk (B.pairProjection D x)) = Quotient.mk x :=
   (LinearEquiv.symm_apply_eq _).mpr (B.pairEquivInduced_mk D x).symm
+
+/-- The inverse comparison sends the class of any vector `y` of the induced upper endpoint that
+represents the class of `x` to the class of `x` in the common factor. -/
+theorem pairEquivInduced_symm_mk_of_coe_eq (x : (B.pair D).snd) {y : (B.induced D).snd}
+    (hy : (y : B.Factor) = Quotient.mk ⟨x, (mem_pair_snd.mp x.property).1⟩) :
+    (B.pairEquivInduced D).symm (Quotient.mk y) = Quotient.mk x := by
+  rw [← B.pairEquivInduced_symm_mk D x,
+    Subtype.ext (hy.trans (B.coe_pairProjection_apply D x).symm)]
 
 variable {B D} {C E : Section R N} {f : M →ₗ[R] N}
 

@@ -85,11 +85,7 @@ last letter being followed by the first. For `m = 1` this fails: `C_1` has no ed
 of length one has the property. -/
 def cycleGraphColoringEquiv (α : Type*) {m : ℕ} (hm : m ≠ 1) :
     (cycleGraph m).Coloring α ≃ {w : Fin m → α // ∀ i, w i ≠ w (finRotate m i)} where
-  toFun C := ⟨C, fun i ↦ C.valid <| by
-    obtain _ | _ | n := m
-    · exact i.elim0
-    · exact absurd rfl hm
-    · simp [cycleGraph_adj]⟩
+  toFun C := ⟨C, fun i ↦ C.valid (cycleGraph_adj_finRotate hm i)⟩
   invFun w := Coloring.mk w.val fun {u v} h ↦ by
     have := u.neZero
     rcases eq_add_one_or_eq_add_one_of_cycleGraph_adj h with rfl | rfl

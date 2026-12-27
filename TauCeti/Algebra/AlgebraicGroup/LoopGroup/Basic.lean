@@ -419,6 +419,20 @@ namespace CommHopfAlgCat.Hom
 
 open TauCeti TauCeti.HopfAlgebra
 
+/-- The image of a loop `g` under a homomorphism of affine groups, given by a morphism `φ : H ⟶ K`
+of coordinate Hopf algebras, has the values of `g` on the image of `φ`. -/
+@[simp]
+theorem ofConv_loopGroupFunctor_map_app_apply {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{v} k}
+    (φ : H ⟶ K) (R : CommAlgCat.{w} k) (g : WithConv (K →ₐ[k] R⸨X⸩)) (h : H) :
+    WithConv.ofConv (A := H →ₐ[k] R⸨X⸩)
+        (((TauCeti.CommHopfAlgCat.loopGroupFunctor k).map φ.op).app R g) h =
+      g.ofConv (φ.hom h) :=
+  -- `rw` cannot rewrite here: the group `(loopGroup k H).obj R` is the group of points
+  -- `WithConv (H →ₐ[k] R⸨X⸩)` only after unfolding. The function below gives the type explicitly.
+  (congrArg (fun p : WithConv (H →ₐ[k] R⸨X⸩) ↦ p.ofConv h)
+    (TauCeti.CommHopfAlgCat.loopGroupFunctor_map_app_apply k φ.op R g)).trans <|
+    BialgHom.mapDomain_apply_apply _ _ _
+
 /-- A homomorphism of affine groups maps positive loops to positive loops. Here the homomorphism
 is given by a morphism `φ : H ⟶ K` of coordinate Hopf algebras, acting on loops contravariantly
 by precomposition. -/

@@ -38,6 +38,8 @@ These statements concern the affine model `WeierstrassCurve.Affine R` itself, no
   the coordinate ring that agree on the two coordinate functions are equal.
 * `WeierstrassCurve.Affine.CoordinateRing.linearIndependent_X_root_one`: the two coordinate
   functions and `1` are linearly independent over the base ring.
+* `WeierstrassCurve.Affine.CoordinateRing.ker_evalAlgHom_ne_bot`: evaluation at a point whose first
+  coordinate is algebraic is not injective.
 * `WeierstrassCurve.Affine.CoordinateRing.algHom_injective`: over a domain, an algebra
   homomorphism out of the coordinate ring under which `x` stays transcendental is injective. This
   is the nonconstancy criterion behind `TauCeti.Isogeny.pullback_injective`, stated once for an
@@ -205,6 +207,16 @@ original homomorphism. -/
 theorem evalAlgHom_equation_of_algHom (f : W.CoordinateRing →ₐ[R] A) :
     evalAlgHom (equation_of_algHom f) = f :=
   algHom_ext (evalAlgHom_of_X _) (evalAlgHom_root _)
+
+/-- Evaluation at a point whose first coordinate is algebraic is not injective: it kills a nonzero
+polynomial in `x`. -/
+theorem ker_evalAlgHom_ne_bot (h : (W⁄A).toAffine.Equation x y) (hx : IsAlgebraic R x) :
+    RingHom.ker (evalAlgHom h : W.CoordinateRing →+* A) ≠ ⊥ := by
+  obtain ⟨p, hp, hpx⟩ := hx
+  refine fun hbot ↦ (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective R[X] W.CoordinateRing)).2
+    hp ((RingHom.ker_eq_bot_iff_eq_zero _).1 hbot _ ?_)
+  rw [AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, RingHom.coe_coe, evalAlgHom_mk]
+  simpa [evalEval, eval_map, aeval_def] using hpx
 
 section Domain
 

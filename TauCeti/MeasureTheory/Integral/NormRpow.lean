@@ -93,7 +93,8 @@ at most `|x - Re e| ^ s`.
 * `ContinuousOn.locallyIntegrable_of_isBoundedUnder_norm_rpow_mul_norm`: local integrability
   from a power bound near zero and continuity away from zero.
 * `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
-  continuous compactly supported `ψ`.
+  continuous compactly supported `ψ`; `TauCeti.integrable_div_norm_pow`: so is `g(x) / ‖x‖ ^ m`
+  for a natural number `m < d` and a continuous compactly supported real `g`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
@@ -149,14 +150,15 @@ almost-everywhere extended-norm domination `‖f y‖ₑ ≤ ENNReal.ofReal C * 
 `μ.restrict Ω` whenever singletons have `μ`-measure zero. -/
 theorem ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le {E F : Type*} [SeminormedAddGroup E]
     [MeasurableSpace E] {μ : Measure E} [NullSingletonClass μ] [SeminormedAddGroup F]
-    {Ω : Set E} (hΩ : MeasurableSet Ω) {f : E → F} {x : E} {s C : ℝ} (hC : 0 ≤ C)
+    {Ω : Set E} (hΩ : MeasurableSet Ω) {f : E → F} {x : E} {s C : ℝ}
     (hf : ∀ y ∈ Ω, x ≠ y → ‖f y‖ ≤ C * ‖x - y‖ ^ s) :
     ∀ᵐ y ∂μ.restrict Ω, ‖f y‖ₑ ≤ ENNReal.ofReal C * ‖x - y‖ₑ ^ s := by
   filter_upwards [ae_restrict_mem hΩ,
     ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton (μ := μ) x))] with y hy hyx
   calc ‖f y‖ₑ = ENNReal.ofReal ‖f y‖ := (ofReal_norm _).symm
     _ ≤ ENNReal.ofReal (C * ‖x - y‖ ^ s) := ENNReal.ofReal_le_ofReal (hf y hy (Ne.symm hyx))
-    _ = ENNReal.ofReal C * ENNReal.ofReal (‖x - y‖ ^ s) := ENNReal.ofReal_mul hC
+    _ = ENNReal.ofReal C * ENNReal.ofReal (‖x - y‖ ^ s) :=
+        ENNReal.ofReal_mul' (Real.rpow_nonneg (norm_nonneg _) _)
     _ ≤ ENNReal.ofReal C * ENNReal.ofReal ‖x - y‖ ^ s :=
         mul_le_mul_right (ENNReal.ofReal_rpow_le (norm_nonneg _)) _
     _ = ENNReal.ofReal C * ‖x - y‖ₑ ^ s := by rw [ofReal_norm]
@@ -539,6 +541,15 @@ theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpac
   have := locallyIntegrable_norm_sub_rpow (mu := mu) hs 0
   simp only [zero_sub, norm_neg] at this
   exact this.integrable_smul_right_of_hasCompactSupport hψ hψc
+
+/-- A continuous compactly supported real function divided by `‖x‖ ^ m` is integrable when the
+natural number `m` is less than the dimension. -/
+theorem integrable_div_norm_pow {m : ℕ} (hm : m < Module.finrank ℝ E) {g : E → ℝ}
+    (hg : Continuous g) (hgc : HasCompactSupport g) :
+    Integrable (fun x : E ↦ g x / ‖x‖ ^ m) mu := by
+  refine (integrable_norm_rpow_smul (mu := mu) (s := -(m : ℝ))
+    (neg_lt_neg (by exact_mod_cast hm)) hg hgc).congr (.of_forall fun x ↦ ?_)
+  simp [Real.rpow_neg, div_eq_inv_mul]
 
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every bounded set. -/
 theorem integrableOn_norm_sub_rpow_of_isBounded {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)

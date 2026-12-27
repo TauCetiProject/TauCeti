@@ -20,6 +20,8 @@ contains every primitive root of unity found in an algebraic closure of `K`, and
 field of characteristic zero (take `K = ℕ`) contains every primitive root of unity found in a domain
 of characteristic zero.
 
+A separably closed field contains every root of unity of a domain over it.
+
 The power maps between the groups of roots of unity in a separably closed field are surjective, also
 when the orders are divisible by the characteristic.
 
@@ -30,6 +32,8 @@ when the orders are divisible by the characteristic.
   `IsPrimitiveRoot.neZero_natCast_of_dvd`, so is every divisor of `n`.
 * `IsPrimitiveRoot.exists_isPrimitiveRoot_of_isSepClosed`: a separably closed field into which `K`
   embeds contains a primitive `n`-th root of unity as soon as some domain over `K` does.
+* `IsOfFinOrder.mem_range_algebraMap_of_isSepClosed`: an element of finite order of a domain over a
+  separably closed field lies in that field.
 * `TauCeti.rootsOfUnityPowOfDvd_surjective`: in a separably closed field, for `n ∣ m` and `m ≠ 0`,
   the power map from the `m`-th to the `n`-th roots of unity is surjective.
 -/
@@ -70,6 +74,17 @@ theorem exists_isPrimitiveRoot_of_isSepClosed (K : Type*) {E M : Type*}
   exact HasEnoughRootsOfUnity.exists_isPrimitiveRoot E n
 
 end IsPrimitiveRoot
+
+/-- **A separably closed field contains the roots of unity of every domain over it**: an element of
+finite order of a domain over a separably closed field `k` lies in the image of `k`. -/
+theorem IsOfFinOrder.mem_range_algebraMap_of_isSepClosed (k : Type*) {A : Type*} [Field k]
+    [IsSepClosed k] [CommRing A] [IsDomain A] [Algebra k A] {x : A} (hx : IsOfFinOrder x) :
+    x ∈ (algebraMap k A).range := by
+  have : NeZero (orderOf x) := ⟨hx.orderOf_pos.ne'⟩
+  obtain ⟨ξ, hξ⟩ := (IsPrimitiveRoot.orderOf x).exists_isPrimitiveRoot_of_isSepClosed k (E := k)
+  obtain ⟨i, -, hi⟩ := (hξ.map_of_injective (algebraMap k A).injective).eq_pow_of_pow_eq_one
+    (pow_orderOf_eq_one x)
+  exact ⟨ξ ^ i, by rw [map_pow, hi]⟩
 
 namespace TauCeti
 
