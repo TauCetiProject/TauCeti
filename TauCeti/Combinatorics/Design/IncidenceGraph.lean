@@ -38,6 +38,12 @@ has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
 * `TauCeti.Design.isBipartite_incidenceGraph`: the incidence graph is bipartite.
 * `TauCeti.Design.incidenceGraphFlipIso`: the incidence graph of the dual relation `flip inc` is
   isomorphic to that of `inc`.
+* `TauCeti.Design.edgeSet_incidenceGraph`: the edges of the incidence graph are the pairs `{p, l}`
+  with `p` and `l` incident.
+* `TauCeti.Design.incidenceGraph_le_incidenceGraph`: one incidence graph is contained in another
+  exactly when the first relation implies the second.
+* `TauCeti.Design.incidenceGraph_relationMap`, `TauCeti.Design.incidenceGraph_flip`: relabelling the
+  points and the blocks, or exchanging them, does the same to the vertices of the incidence graph.
 * `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inl`: two distinct points of a `2`-design
   are at distance `2`.
 * `TauCeti.Design.IsTwoDesign.dist_incidenceGraph_inl_inr`: a point and a block not through it are
@@ -143,6 +149,65 @@ variable (inc) in
 theorem isBipartite_incidenceGraph : (incidenceGraph inc).IsBipartite :=
   (SimpleGraph.IsBipartite.completeBipartiteGraph P L).mono_left <| by
     rintro (p | l) (q | m) h <;> simp_all
+
+variable (inc) in
+/-- The edges of the incidence graph join the point and the block of each incident pair. -/
+theorem edgeSet_incidenceGraph :
+    (incidenceGraph inc).edgeSet =
+      (fun c : P × L ↦ s(.inl c.1, .inr c.2)) '' {c | inc c.1 c.2} := by
+  ext e
+  induction e with
+  | _ x y => rcases x with p | l <;> rcases y with q | m <;> simp
+
+/-- One incidence graph is contained in another exactly when the first relation implies the
+second. -/
+@[simp]
+theorem incidenceGraph_le_incidenceGraph {inc' : P → L → Prop} :
+    incidenceGraph inc ≤ incidenceGraph inc' ↔ ∀ p l, inc p l → inc' p l := by
+  refine ⟨fun h p l hpl ↦ incidenceGraph_adj_inl_inr p l |>.1 <|
+    h (incidenceGraph_adj_inl_inr p l |>.2 hpl), fun h ↦ ?_⟩
+  rintro (p | l) (q | m)
+  · simp
+  · simpa using h p m
+  · simpa using h q l
+  · simp
+
+/-- A relation is determined by its incidence graph. -/
+@[simp]
+theorem incidenceGraph_inj {inc' : P → L → Prop} :
+    incidenceGraph inc = incidenceGraph inc' ↔ inc = inc' := by
+  simp only [le_antisymm_iff, incidenceGraph_le_incidenceGraph, Pi.le_def, le_Prop_eq]
+
+/-- The incidence graph of the empty relation has no edges. -/
+@[simp]
+theorem incidenceGraph_bot : incidenceGraph (⊥ : P → L → Prop) = ⊥ := by
+  ext (p | l) (q | m) <;> simp
+
+/-- The incidence graph of the full relation is the complete bipartite graph. -/
+@[simp]
+theorem incidenceGraph_top :
+    incidenceGraph (⊤ : P → L → Prop) = completeBipartiteGraph P L := by
+  ext (p | l) (q | m) <;> simp
+
+variable (inc) in
+/-- Mapping the points by `f` and the blocks by `g` maps the vertices of the incidence graph
+accordingly. -/
+theorem incidenceGraph_relationMap {P' L' : Type*} (f : P → P') (g : L → L') :
+    incidenceGraph (Relation.Map inc f g) = (incidenceGraph inc).map (Sum.map f g) := by
+  ext (p | l) (q | m)
+  · simp [SimpleGraph.map_adj']
+  · simp [SimpleGraph.map_adj', Relation.Map]
+  · -- Read the edge from the point to the block, as in the previous case.
+    rw [SimpleGraph.adj_comm, SimpleGraph.adj_comm (SimpleGraph.map _ _)]
+    simp [SimpleGraph.map_adj', Relation.Map]
+  · simp [SimpleGraph.map_adj']
+
+variable (inc) in
+/-- The incidence graph of the dual relation `flip inc` is that of `inc` with the two sides
+exchanged. -/
+theorem incidenceGraph_flip :
+    incidenceGraph (flip inc) = (incidenceGraph inc).map Sum.swap := by
+  ext (l | p) (m | q) <;> simp [SimpleGraph.map_adj', flip]
 
 variable (inc) in
 /-- The adjacency matrix of the incidence graph is `[[0, N], [Nᵀ, 0]]`, for `N` the incidence

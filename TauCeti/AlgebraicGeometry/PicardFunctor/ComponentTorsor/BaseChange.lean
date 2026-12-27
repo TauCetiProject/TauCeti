@@ -52,8 +52,8 @@ def relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy {P : Over S}
     (e : (relativePicardDegreeFppfSubfunctor f d).toFunctor.RepresentableBy P) :
     (relativePicardDegreeFppfSubfunctor (pullback.fst g f) d).toFunctor.RepresentableBy
       ((Over.pullback g).obj P) :=
-  ((Over.mapPullbackAdj g).representableByComp e).ofIso
-    (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d).symm
+  (Over.mapPullbackAdj g).representableByCompOfTypeIso
+    (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d) e
 
 /-- A point in the pulled-back representative is classified by its adjoint point over `S`. -/
 @[simp↓]
@@ -62,10 +62,9 @@ theorem relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy_homEquiv {P 
     {T : Over S'} (φ : T ⟶ (Over.pullback g).obj P) :
     (relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy f g d e).homEquiv φ =
       (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d).inv.app (op T)
-        (e.homEquiv (((Over.mapPullbackAdj g).homEquiv T P).symm φ)) := by
-  rw [relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy,
-    Functor.RepresentableBy.ofIso_homEquiv_apply, Adjunction.representableByComp_homEquiv_apply,
-    Iso.symm_hom]
+        (e.homEquiv (((Over.mapPullbackAdj g).homEquiv T P).symm φ)) :=
+  (Over.mapPullbackAdj g).representableByCompOfTypeIso_homEquiv_apply
+    (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d) e φ
 
 /-- Representability of the component is preserved by arbitrary base change. -/
 instance instHasPicardComponentFstPullback [HasPicardComponent f d] :
@@ -78,9 +77,9 @@ variable [HasPicardComponent f d]
 /-- The represented component after base change is the pullback of the original component. -/
 def picardComponentBaseChangeIso :
     picardComponent (pullback.fst g f) d ≅ (Over.pullback g).obj (picardComponent f d) :=
-  ((relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy f g d
-    (picardComponentRepresentableBy f d)).uniqueUpToIso
-      (picardComponentRepresentableBy (pullback.fst g f) d)).symm
+  (Over.mapPullbackAdj g).representableByCompIsoOfTypeIso
+    (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d) (picardComponentRepresentableBy f d)
+    (picardComponentRepresentableBy (pullback.fst g f) d)
 
 /-- A represented Picard component locally of finite type stays locally of finite type after
 base change, since it is the pullback of the original one. -/
@@ -98,15 +97,10 @@ theorem picardComponentRepresentableBy_homEquiv_baseChange
           (((Over.mapPullbackAdj g).homEquiv T (picardComponent f d)).symm
             (φ ≫ (picardComponentBaseChangeIso f g d).hom)) =
         (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d).hom.app (op T)
-          ((picardComponentRepresentableBy (pullback.fst g f) d).homEquiv φ) := by
-  have h : (relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy f g d
-      (picardComponentRepresentableBy f d)).homEquiv
-      (φ ≫ (picardComponentBaseChangeIso f g d).hom) =
-        (picardComponentRepresentableBy (pullback.fst g f) d).homEquiv φ := by
-    rw [picardComponentBaseChangeIso, Iso.symm_hom,
-      Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv]
-  rw [relativePicardDegreeFppfSubfunctorBaseChangeRepresentableBy_homEquiv] at h
-  rw [← h, Iso.inv_hom_id_app_apply]
+          ((picardComponentRepresentableBy (pullback.fst g f) d).homEquiv φ) :=
+  (Over.mapPullbackAdj g).homEquiv_comp_representableByCompIsoOfTypeIso_hom
+    (relativePicardDegreeFppfSubfunctorBaseChangeIso f g d) (picardComponentRepresentableBy f d)
+    (picardComponentRepresentableBy (pullback.fst g f) d) φ
 
 /-- Base changing the inclusion of the degree component gives the inclusion of the
 degree component of the pulled-back family. -/

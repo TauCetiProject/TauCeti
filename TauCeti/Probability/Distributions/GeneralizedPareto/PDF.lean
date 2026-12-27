@@ -89,8 +89,10 @@ theorem generalizedParetoPDF_of_nonpos (hx : x ≤ 0) (s ξ : ℝ) :
 
 /-- At negative shape, the real density vanishes at and above the finite upper endpoint. -/
 @[simp]
-theorem generalizedParetoPDFReal_of_neg_of_le (hs : 0 < s) (hξ : ξ < 0)
-    (hx : -s / ξ ≤ x) : generalizedParetoPDFReal s ξ x = 0 := by
+theorem generalizedParetoPDFReal_of_neg_of_le (hξ : ξ < 0) (hx : -s / ξ ≤ x) :
+    generalizedParetoPDFReal s ξ x = 0 := by
+  rcases le_or_gt s 0 with hs | hs
+  · exact generalizedParetoPDFReal_of_scale_nonpos hs ξ x
   apply generalizedParetoPDFReal_of_not_pos
   have hcut : ξ * x ≤ -s := by
     have := (div_le_iff_of_neg hξ).mp hx
@@ -100,9 +102,9 @@ theorem generalizedParetoPDFReal_of_neg_of_le (hs : 0 < s) (hξ : ξ < 0)
 
 /-- At negative shape, the extended density vanishes at and above the finite upper endpoint. -/
 @[simp]
-theorem generalizedParetoPDF_of_neg_of_le (hs : 0 < s) (hξ : ξ < 0)
-    (hx : -s / ξ ≤ x) : generalizedParetoPDF s ξ x = 0 := by
-  rw [generalizedParetoPDF_eq_ofReal, generalizedParetoPDFReal_of_neg_of_le hs hξ hx,
+theorem generalizedParetoPDF_of_neg_of_le (hξ : ξ < 0) (hx : -s / ξ ≤ x) :
+    generalizedParetoPDF s ξ x = 0 := by
+  rw [generalizedParetoPDF_eq_ofReal, generalizedParetoPDFReal_of_neg_of_le hξ hx,
     ENNReal.ofReal_zero]
 
 /-- On its open support, the nonzero-shape density has the power-law formula. -/
@@ -117,17 +119,25 @@ theorem generalizedParetoPDFReal_zero (hs : 0 < s) (x : ℝ) :
     generalizedParetoPDFReal s 0 x = if 0 < x then Real.exp (-x / s) / s else 0 := by
   simp [generalizedParetoPDFReal, hs]
 
-/-- On its open support, the nonzero-shape extended density has the power-law formula. -/
-theorem generalizedParetoPDF_of_shape_ne_zero (hs : 0 < s) (hξ : ξ ≠ 0)
-    (hx : 0 < x) (hb : 0 < 1 + ξ * x / s) :
+/-- On its open support, the nonzero-shape extended density has the power-law formula. At
+nonpositive scale both sides vanish. -/
+theorem generalizedParetoPDF_of_shape_ne_zero (hξ : ξ ≠ 0) (hx : 0 < x)
+    (hb : 0 < 1 + ξ * x / s) :
     generalizedParetoPDF s ξ x = ENNReal.ofReal ((1 + ξ * x / s) ^ (-ξ⁻¹ - 1) / s) := by
+  rcases le_or_gt s 0 with hs | hs
+  · rw [generalizedParetoPDF_of_scale_nonpos hs, ENNReal.ofReal_of_nonpos
+      (div_nonpos_of_nonneg_of_nonpos (Real.rpow_nonneg hb.le _) hs)]
   rw [generalizedParetoPDF_eq_ofReal, generalizedParetoPDFReal_of_shape_ne_zero hs hξ hx hb]
 
-/-- At shape zero, the extended density is exponential on the positive half-line. -/
+/-- At shape zero, the extended density is exponential on the positive half-line. At nonpositive
+scale both sides vanish. -/
 @[simp]
-theorem generalizedParetoPDF_zero (hs : 0 < s) (x : ℝ) :
+theorem generalizedParetoPDF_zero (s x : ℝ) :
     generalizedParetoPDF s 0 x =
       if 0 < x then ENNReal.ofReal (Real.exp (-x / s) / s) else 0 := by
+  rcases le_or_gt s 0 with hs | hs
+  · rw [generalizedParetoPDF_of_scale_nonpos hs, ENNReal.ofReal_of_nonpos
+      (div_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le hs), ite_self]
   rw [generalizedParetoPDF_eq_ofReal, generalizedParetoPDFReal_zero hs]
   split_ifs <;> simp
 

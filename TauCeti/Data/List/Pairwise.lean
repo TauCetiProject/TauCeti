@@ -18,6 +18,9 @@ A list with two adjacent entries inserted is duplicate-free exactly when the two
 distinct, do not occur in the list, and the list is duplicate-free
 (`List.nodup_append_cons_cons`).
 
+In a duplicate-free list, `[x, y]` is a sublist exactly when `x` stands before `y`
+(`List.Nodup.pair_sublist_getElem_iff`).
+
 For lists of signed letters, that is of pairs `(z, b)` with `b : Bool`: if both signed letters of
 `y` occur in a duplicate-free list, then `y` occurs nowhere else
 (`List.notMem_map_fst_of_nodup_append_cons_append_cons`).
@@ -54,6 +57,18 @@ theorem Pairwise.map_append_cons_append_cons {R : β → β → Prop} {S : γ �
     · exact hg _ _ (h₇ x hx y (Or.inr (Or.inl hy)))
     · exact hb₁ x (List.mem_append_left _ hx) (h₇ x hx b (Or.inr (Or.inr (Or.inl rfl))))
     · exact hg _ _ (h₇ x hx y (Or.inr (Or.inr (Or.inr hy))))
+
+/-- In a duplicate-free list, the entries at the positions `i` and `j` form a sublist, in this
+order, exactly when `i < j`. -/
+theorem Nodup.pair_sublist_getElem_iff {l : List α} (hl : l.Nodup) {i j : ℕ} (hi : i < l.length)
+    (hj : j < l.length) : [l[i], l[j]].Sublist l ↔ i < j := by
+  refine ⟨fun hs ↦ ?_, fun hij ↦ ?_⟩
+  · by_contra hij
+    have h : l.Pairwise fun a b ↦ ¬(a = l[i] ∧ b = l[j]) :=
+      pairwise_iff_getElem.2 fun k m hk hm hkm ⟨h₁, h₂⟩ ↦
+        hij (by rwa [hl.getElem_inj_iff.1 h₁, hl.getElem_inj_iff.1 h₂] at hkm)
+    exact h.forall_sublist hs ⟨rfl, rfl⟩
+  · simpa using map_getElem_sublist (l := l) (is := [⟨i, hi⟩, ⟨j, hj⟩]) (by simpa using hij)
 
 /-- Inserting two adjacent entries `a`, `b` into a list gives a list without repetitions exactly
 when `a ≠ b`, neither occurs in the list, and the list has no repetitions. -/

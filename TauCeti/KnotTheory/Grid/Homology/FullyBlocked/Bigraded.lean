@@ -11,9 +11,9 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 public import TauCeti.KnotTheory.Grid.Grading.Complex
 public import TauCeti.KnotTheory.Grid.Grading.Unblocked.Chain
 public import TauCeti.KnotTheory.Grid.Homology.Basic
-import TauCeti.Algebra.DirectSum.Component
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.Dimension.DirectSum
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # The bigrading of fully blocked grid homology
@@ -240,8 +240,7 @@ theorem bigradedFullyBlockedHomologyPiece_eq_bot {g : ℤ × ℤ} (hg : g ∉ G.
 homogeneous pieces. -/
 theorem isInternal_bigradedFullyBlockedHomologyPiece :
     DirectSum.IsInternal G.bigradedFullyBlockedHomologyPiece :=
-  DirectSum.isInternal_range_of_sum_eq G.bidegreeSupport
-    G.bigradedFullyBlockedHomologyProjection_apply_self
+  isInternal_range_of_sum_eq G.bidegreeSupport
     (fun _ _ => G.bigradedFullyBlockedHomologyProjection_apply_of_ne)
     G.sum_bigradedFullyBlockedHomologyProjection
 
@@ -299,10 +298,7 @@ theorem coeff_bigradedFullyBlockedHomologyPoincareSeries (g : ℤ × ℤ) :
 theorem sum_finrank_bigradedFullyBlockedHomologyPiece :
     ∑ g ∈ G.bidegreeSupport, Module.finrank F (G.bigradedFullyBlockedHomologyPiece g) =
       Module.finrank F G.val.fullyBlockedHomology := by
-  have hsupp : {g | G.bigradedFullyBlockedHomologyPiece g ≠ ⊥} ⊆ G.bidegreeSupport :=
-    fun _ hg => Classical.byContradiction fun h => hg (G.bigradedFullyBlockedHomologyPiece_eq_bot h)
-  rw [← finsum_finrank_eq_finrank_of_isInternal G.isInternal_bigradedFullyBlockedHomologyPiece
-    (G.bidegreeSupport.finite_toSet.subset hsupp)]
+  rw [← finsum_finrank_eq_finrank_of_isInternal G.isInternal_bigradedFullyBlockedHomologyPiece]
   refine (finsum_eq_sum_of_support_subset _ fun g hg => ?_).symm
   by_contra h
   rw [Function.mem_support, G.bigradedFullyBlockedHomologyPiece_eq_bot h, finrank_bot] at hg

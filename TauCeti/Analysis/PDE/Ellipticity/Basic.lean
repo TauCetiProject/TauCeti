@@ -70,6 +70,8 @@ smoothness, Hölder, and Lipschitz regularity of coefficient fields live in
   `TauCeti.PDE.UniformlyEllipticOn.coefficientSymmetricPart`: transposing or replacing a
   coefficient field by its symmetric part preserves uniform ellipticity with the same
   constants.
+* `TauCeti.PDE.UniformlyEllipticOn.submatrix`: relabelling the rows and columns of a coefficient
+  field preserves uniform ellipticity with the same constants.
 * `TauCeti.PDE.UniformlyEllipticOn.add_nonneg`: adding a nonnegative bounded
   coefficient field preserves the lower ellipticity constant and adds upper constants.
 * `TauCeti.PDE.UniformlyEllipticOn.add_bounded`: adding a bounded coefficient
@@ -511,6 +513,20 @@ lemma transpose (h : UniformlyEllipticOn Ω a lam Lam) :
   · rw [Matrix.dotProduct_transpose_mulVec]
     rw [mul_right_comm]
     exact h.upper_bound hx ξ η
+
+/-- Relabelling the rows and columns of the coefficient field by `σ : m ≃ n` preserves uniform
+ellipticity with the same constants. -/
+lemma submatrix {m : Type*} [Fintype m] [DecidableEq m] (h : UniformlyEllipticOn Ω a lam Lam)
+    (σ : m ≃ n) : UniformlyEllipticOn Ω (fun x => (a x).submatrix σ σ) lam Lam := by
+  refine UniformlyEllipticOn.of_bounds h.pos h.le (fun {x} hx ξ => ?_)
+    (fun {x} hx η ξ => ?_)
+  · simpa only [← matrixBilinearForm_self, matrixBilinearForm_submatrix_apply,
+      LinearIsometryEquiv.norm_map] using
+      h.lower_bound hx (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ)
+  · simpa only [← matrixBilinearForm_apply, matrixBilinearForm_submatrix_apply,
+      LinearIsometryEquiv.norm_map] using
+      h.upper_bound hx (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ η)
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ ξ)
 
 /-- Replacing a coefficient field by its symmetric part preserves uniform ellipticity with
 the same constants.

@@ -103,9 +103,8 @@ We prove the elementary facts about these notions:
   jump is at most every jump norm, so a cotype bound also bounds the maximal jump.
 * `TauCeti.MartingaleTypeBound.one_le`, `TauCeti.MartingaleCotypeBound.one_le`: for positive inner
   and outer exponents, the constants of a nontrivial space are at least `1`.
-* `MeasureTheory.Martingale.eLpNorm_jumpNorm_two`: for a square-integrable Hilbert-valued
-  martingale, the `L²` norm of the jump norm with exponent `2` equals the `L²` norm of the terminal
-  value; `MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite` is the case of a finite space.
+* `MeasureTheory.Martingale.eLpNorm_jumpNorm_two`: for a Hilbert-valued martingale, the
+  `L²` norm of the jump norm with exponent `2` equals the `L²` norm of the terminal value.
 * `TauCeti.martingaleTypeBound_two`, `TauCeti.martingaleCotypeBound_two`: a Hilbert space has
   martingale type and cotype `2` with constant `1`.
 
@@ -737,56 +736,45 @@ variable (𝕜 : Type*) {H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerP
   [NormedSpace ℝ H] [CompleteSpace H]
 
 include 𝕜 in
-/-- **Parseval for martingales.** For a martingale with values in a Hilbert space over `𝕜` on a
-σ-finite filtration that is square-integrable up to time `n`, the `L²` norm of the jump norm with
-exponent `2` equals the `L²` norm of the terminal value. -/
+/-- **Parseval for martingales.** For a martingale with values in a Hilbert space over `𝕜`,
+the `L²` norm of the jump norm with exponent `2` equals the `L²` norm of the terminal value. No
+square integrability is assumed: the two norms are infinite together. -/
 theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two [MeasurableSpace Ω]
-    {μ : Measure Ω} {ℱ : Filtration ℕ ‹MeasurableSpace Ω›} [SigmaFiniteFiltration μ ℱ]
-    {f : ℕ → Ω → H} (hf : Martingale f ℱ μ) {n : ℕ} (hf₂ : ∀ k ≤ n, MemLp (f k) 2 μ) :
+    {μ : Measure Ω} {ℱ : Filtration ℕ ‹MeasurableSpace Ω›} {f : ℕ → Ω → H}
+    (hf : Martingale f ℱ μ) (n : ℕ) :
     eLpNorm (jumpNorm f n 2) 2 μ = eLpNorm (f n) 2 μ := by
-  have hmeas {g : Ω → H} (hg : MemLp g 2 μ) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ 2) μ :=
+  have hmeas {g : Ω → H} (hg : Integrable g μ) : AEMeasurable (fun ω ↦ ‖g ω‖ₑ ^ 2) μ :=
     hg.aestronglyMeasurable.eNorm.pow_const _
-  have hdiff (j : ℕ) (hj : j ∈ range n) : MemLp (f (j + 1) - f j) 2 μ :=
-    (hf₂ (j + 1) (mem_range.1 hj)).sub (hf₂ j (mem_range.1 hj).le)
+  have hdiff (j : ℕ) : Integrable (f (j + 1) - f j) μ :=
+    (hf.integrable (j + 1)).sub (hf.integrable j)
   refine (ENNReal.pow_right_strictMono two_ne_zero).injective ?_
   calc eLpNorm (jumpNorm f n 2) 2 μ ^ 2
       = ∫⁻ ω, (‖f 0 ω‖ₑ ^ 2 + ∑ j ∈ range n, ‖f (j + 1) ω - f j ω‖ₑ ^ 2) ∂μ := by
         rw [eLpNorm_two_sq_eq_lintegral_sq
-          (aemeasurable_jumpNorm (fun k hk ↦ (hf₂ k hk).aestronglyMeasurable) 2)]
+          (aemeasurable_jumpNorm (fun k _ ↦ (hf.integrable k).aestronglyMeasurable) 2)]
         simp_rw [← ENNReal.rpow_two, jumpNorm_rpow f n two_ne_zero]
     _ = ∫⁻ ω, ‖f 0 ω‖ₑ ^ 2 ∂μ + ∑ j ∈ range n, ∫⁻ ω, ‖f (j + 1) ω - f j ω‖ₑ ^ 2 ∂μ := by
-        rw [lintegral_add_left' (hmeas (hf₂ 0 n.zero_le)),
+        rw [lintegral_add_left' (hmeas (hf.integrable 0)),
           lintegral_finsetSum' (f := fun j ω ↦ ‖f (j + 1) ω - f j ω‖ₑ ^ 2) _
-            fun j hj ↦ hmeas (hdiff j hj)]
+            fun j _ ↦ hmeas (hdiff j)]
     _ = eLpNorm (f 0) 2 μ ^ 2 + ∑ j ∈ range n, eLpNorm (f (j + 1) - f j) 2 μ ^ 2 := by
-        rw [eLpNorm_two_sq_eq_lintegral (hf₂ 0 n.zero_le).aestronglyMeasurable]
-        exact congrArg _ (sum_congr rfl fun j hj ↦
-          (eLpNorm_two_sq_eq_lintegral (hdiff j hj).aestronglyMeasurable).symm)
-    _ = eLpNorm (f n) 2 μ ^ 2 := (hf.eLpNorm_sq_eq_add_sum 𝕜 hf₂).symm
-
-include 𝕜 in
-/-- **Parseval for martingales on a finite space.** For a martingale with values in a Hilbert space
-over `𝕜` on a finite space with a finite measure, the `L²` norm of the jump norm with exponent `2`
-equals the `L²` norm of the terminal value. -/
-theorem _root_.MeasureTheory.Martingale.eLpNorm_jumpNorm_two_of_finite {S : Type*} [Finite S]
-    [a : MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {F : Filtration ℕ a}
-    {f : ℕ → S → H} (hf : Martingale f F ν) (n : ℕ) :
-    eLpNorm (jumpNorm f n 2) 2 ν = eLpNorm (f n) 2 ν :=
-  hf.eLpNorm_jumpNorm_two 𝕜 fun k _ ↦ memLp_iff_eLpNorm_of_isFiniteMeasure.2 <|
-    eLpNorm_lt_top_of_finite ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable
+        rw [eLpNorm_two_sq_eq_lintegral (hf.integrable 0).aestronglyMeasurable]
+        exact congrArg _ (sum_congr rfl fun j _ ↦
+          (eLpNorm_two_sq_eq_lintegral (hdiff j).aestronglyMeasurable).symm)
+    _ = eLpNorm (f n) 2 μ ^ 2 := (hf.eLpNorm_sq_eq_add_sum 𝕜 n).symm
 
 variable (H) in
 include 𝕜 in
 /-- A Hilbert space over `𝕜` has martingale type `2` with outer exponent `2` and constant `1`. -/
 theorem martingaleTypeBound_two : MartingaleTypeBound H 2 2 1 := fun _ _ _ _ _ _ _ hf n ↦ by
-  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two_of_finite 𝕜 n]
+  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two 𝕜 n]
 
 variable (H) in
 include 𝕜 in
 /-- A Hilbert space over `𝕜` has martingale cotype `2` with outer exponent `2` and constant
 `1`. -/
 theorem martingaleCotypeBound_two : MartingaleCotypeBound H 2 2 1 := fun _ _ _ _ _ _ _ hf n ↦ by
-  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two_of_finite 𝕜 n]
+  rw [ENNReal.ofReal_ofNat, ENNReal.coe_one, one_mul, hf.eLpNorm_jumpNorm_two 𝕜 n]
 
 end Hilbert
 

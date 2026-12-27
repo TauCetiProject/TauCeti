@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.GradedObject
+public import TauCeti.CategoryTheory.GradedObject.Bilinear
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.DegreeThree
 
 /-!
@@ -44,6 +45,8 @@ pointed category `Vec^ω_G`.
   Mathlib's tensor product and unitors of graded objects, forms a monoidal category.
 * `TauCeti.TwistedGradedObject.ιTensorObj₃'_associator_hom`: the twisted associator acts on the
   summand `(X₁ i₁ ⊗ X₂ i₂) ⊗ X₃ i₃` as `ω i₁ i₂ i₃` times the associator of `C`.
+* `TauCeti.TwistedGradedObject.instMonoidalPreadditive` and
+  `TauCeti.TwistedGradedObject.instMonoidalLinear`: the tensor product is bilinear on morphisms.
 
 ## References
 
@@ -128,6 +131,23 @@ lemma inv_ω_mul_inv_ω_neg (i : I) :
     (((c.ω i (-i) i)⁻¹ : Rˣ) : R) * ((c.ω (-i) i (-i))⁻¹ : Rˣ) = 1 := by
   rw [← Units.val_mul, ← mul_inv_rev, mul_eq_one_comm.1 (c.ω_mul_ω_neg_eq_one i), inv_one,
     Units.val_one]
+
+/-- For a normalized `3`-cocycle on a group, the scalars `ω(i, -i, i)` satisfy the cochain identity
+that makes them a pivotal structure on graded objects with associator twisted by `ω`. -/
+lemma ω_add_neg_add_mul {R : Type*} [CommMonoid R] (c : TwistingCocycle I R) (i j : I) :
+    c.ω (i + j) (-(i + j)) (i + j) * (c.ω (-j) (-i) (i + j) * (c.ω (-i) i j)⁻¹) =
+      c.ω i (-i) i * c.ω j (-j) j * (c.ω i j (-j + -i) * (c.ω j (-j) (-i))⁻¹) := by
+  -- Combine the cocycle identities at `(j, -j, -i, i + j)`, `(i, j, -j - i, i + j)` and
+  -- `(i, -i, i, j)`.
+  have h₁ := c.cocycle j (-j) (-i) (i + j)
+  have h₂ := c.cocycle i j (-j + -i) (i + j)
+  have h₃ := c.cocycle i (-i) i j
+  simp only [add_neg_cancel, neg_add_cancel_left, add_neg_cancel_left, neg_add_cancel,
+    add_assoc, c.ω_zero_left, c.ω_zero_right, c.ω_zero, one_mul, mul_one] at h₁ h₂ h₃ ⊢
+  rw [neg_add_rev, h₂, h₁, h₃]
+  apply Additive.ofMul.injective
+  simp only [ofMul_mul, ofMul_inv]
+  abel
 
 end TwistingCocycle
 
@@ -462,6 +482,12 @@ lemma comp_apply {X Y Z : TwistedGradedObject c C} (f : X ⟶ Y) (g : Y ⟶ Z) (
     (f ≫ g) i = f i ≫ g i :=
   (rfl)
 
+/-- The zero morphism of cocycle-twisted graded objects is zero in every degree. -/
+@[simp]
+lemma zero_apply [Preadditive C] {X Y : TwistedGradedObject c C} (i : I) :
+    (0 : X ⟶ Y) i = 0 :=
+  (rfl)
+
 /-- The sum of two morphisms of cocycle-twisted graded objects is computed in every degree. -/
 @[simp]
 lemma add_apply [Preadditive C] {X Y : TwistedGradedObject c C} (f g : X ⟶ Y) (i : I) :
@@ -601,6 +627,25 @@ lemma ιTensorObj₃_associator_inv {X₁ X₂ X₃ : GradedObject I C} (i₁ i�
       (((c.ω i₁ i₂ i₃)⁻¹ : Rˣ) : R) •
         ((α_ _ _ _).inv ≫ ιTensorObj₃' X₁ X₂ X₃ i₁ i₂ i₃ j h) :=
   ιTensorObj₃_twistedAssociator_inv c.ω X₁ X₂ X₃ i₁ i₂ i₃ j h
+
+/-- The tensor product of cocycle-twisted graded objects is additive in each variable, as for
+graded objects: the cocycle only affects the associator. -/
+instance instMonoidalPreadditive : MonoidalPreadditive (TwistedGradedObject c C) where
+  whiskerLeft_zero {X Y Z : GradedObject I C} := Monoidal.whiskerLeft_zero (C := C) X Y Z
+  zero_whiskerRight {X Y Z : GradedObject I C} := Monoidal.zero_whiskerRight (C := C) Y Z X
+  whiskerLeft_add {X Y Z : GradedObject I C} f g :=
+    Monoidal.whiskerLeft_add (C := C) X (Y₁ := Y) (Y₂ := Z) f g
+  add_whiskerRight {X Y Z : GradedObject I C} f g :=
+    Monoidal.add_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) f g X
+
+/-- The tensor product of cocycle-twisted graded objects is linear in each variable, over every
+semiring over which the tensor product of `C` is linear. -/
+instance instMonoidalLinear {S : Type*} [Semiring S] [Linear S C] [MonoidalLinear S C] :
+    MonoidalLinear S (TwistedGradedObject c C) where
+  whiskerLeft_smul (X : GradedObject I C) {Y Z : GradedObject I C} r f :=
+    Monoidal.whiskerLeft_smul (C := C) X (Y₁ := Y) (Y₂ := Z) r f
+  smul_whiskerRight r {Y Z : GradedObject I C} f (X : GradedObject I C) :=
+    Monoidal.smul_whiskerRight (C := C) (X₁ := Y) (X₂ := Z) r f X
 
 end TwistedGradedObject
 

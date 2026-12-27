@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocallyCompact
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
 
 /-!
 # Local compactness of adeles
@@ -23,6 +25,8 @@ space, and the finite part is second countable when there are countably many fin
 * `NumberField.InfiniteAdeleRing.instSecondCountableTopology`,
   `NumberField.AdeleRing.instSecondCountableTopology`: the infinite and full adele rings are second
   countable, hence σ-compact.
+* `TauCeti.isCompact_univ_pi_closedBall`: the closed boxes of the infinite adele ring are
+  compact.
 
 ## References
 
@@ -58,3 +62,18 @@ instance AdeleRing.instSecondCountableTopology [Countable (HeightOneSpectrum R)]
   inferInstanceAs <| SecondCountableTopology (InfiniteAdeleRing K × FiniteAdeleRing R K)
 
 end NumberField
+
+namespace TauCeti
+
+open NumberField
+
+/-- The elements of `K_∞` with absolute value at most `r` at every infinite place form a compact
+set. -/
+theorem isCompact_univ_pi_closedBall (K : Type*) [Field K] (r : ℝ) :
+    IsCompact (Set.univ.pi fun w : InfinitePlace K ↦
+      Metric.closedBall (0 : w.Completion) r : Set (InfiniteAdeleRing K)) :=
+  isCompact_univ_pi fun w ↦ by
+    have : ProperSpace w.Completion := ProperSpace.of_locallyCompactSpace w.Completion
+    exact isCompact_closedBall _ _
+
+end TauCeti

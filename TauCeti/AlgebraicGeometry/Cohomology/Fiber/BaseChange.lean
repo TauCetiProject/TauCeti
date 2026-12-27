@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 
 /-!
 # Cohomology of fibres under arbitrary base change
@@ -198,21 +199,6 @@ section Field
 variable {K : Type u} [Field K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))] (N : Y.Modules)
   (s : Spec (.of K))
 
-/-- Over the spectrum of a field `K`, the fibre of `Y ⟶ Spec K` at its point is the base change of
-`Y` along the isomorphism `Spec κ(s) ≅ Spec K`, written as the spectrum of a ring map `K ⟶ κ(s)`
-whose spectrum is the canonical morphism, such as the one of
-`AlgebraicGeometry.Spec.exists_algebra_residueField`. -/
-private lemma isPullback_fiberι_of_field [Algebra K ((Spec (.of K)).residueField s)]
-    (he : Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s))) =
-      (Spec (.of K)).fromSpecResidueField s) :
-    letI := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
-    IsPullback ((Y ↘ Spec (.of K)).fiberι s)
-      ((Y ↘ Spec (.of K)).fiber s ↘ Spec (.of ((Spec (.of K)).residueField s)))
-      (Y ↘ Spec (.of K))
-      (Spec.map (CommRingCat.ofHom (algebraMap K ((Spec (.of K)).residueField s)))) := by
-  rw [he]
-  exact IsPullback.of_hasPullback _ _
-
 /-- **Fibre cohomology over a field.** For a quasi-compact quasi-separated scheme `Y` over a field
 `K`, the fibre cohomology finrank of `Y ⟶ Spec K` at the point of `Spec K` is the dimension of
 `Hⁿ(Y, N)` over `K`. -/
@@ -222,7 +208,8 @@ theorem fiberCohomologyFinrank_eq_finrank_cohomology [CompactSpace Y] [QuasiSepa
   let := (Y ↘ Spec (.of K)).fiberOverSpecResidueField s
   obtain ⟨_, -, he⟩ := Spec.exists_algebra_residueField s
   rw [fiberCohomologyFinrank_def]
-  exact finrank_cohomology_pullback_eq_of_isPullback (isPullback_fiberι_of_field s he) N n
+  exact finrank_cohomology_pullback_eq_of_isPullback
+    (Scheme.Hom.isPullback_fiberι_over_spec s he) N n
 
 /-- **Fibre cohomology over a field vanishes exactly when `Hⁿ(Y, N)` does.** For a
 scheme `Y` over a field `K`, the cohomology of `N` on the fibre of
@@ -316,9 +303,8 @@ theorem exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChan
   let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
   have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
     Spec.map_preimage _
-  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
-    rw [hmap]
-    exact IsPullback.of_hasPullback _ _
+  have H : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) :=
+    Scheme.Hom.isPullback_fiberι_over_spec y hmap
   have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj M) 0) :=
     Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def M π 0 y) ▸ hp)
   exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H.toCommSq M (h H)

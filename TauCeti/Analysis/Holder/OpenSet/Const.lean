@@ -20,6 +20,7 @@ in `c` (`TauCeti.CkHolderSpaceOn.constL`).
 * `TauCeti.CkHolderSpaceOn.const`: the constant function with value `c`.
 * `TauCeti.CkHolderSpaceOn.norm_const`: its norm is `‖c‖` when `Ω` is nonempty.
 * `TauCeti.CkHolderSpaceOn.constL`: constants as a continuous linear map.
+* `TauCeti.CkHolderSpaceOn.fderiv_extend_const`: the derivative of a constant function vanishes.
 -/
 
 public noncomputable section
@@ -107,6 +108,13 @@ theorem extend_const_eventuallyEq (c : F) {x : E} (hx : x ∈ Ω) :
     (const k α Ω c).extend =ᶠ[𝓝 x] fun _ ↦ c := by
   filter_upwards [Ω.isOpen.mem_nhds hx] with y hy
   rw [extend_apply_of_mem _ hy, const_apply]
+
+/-- The extension by zero of a constant function has derivative zero at every point of `Ω`. -/
+@[simp]
+theorem fderiv_extend_const (c : F) {x : E} (hx : x ∈ Ω) :
+    fderiv ℝ (const k α Ω c).extend x = 0 := by
+  rw [(extend_const_eventuallyEq c hx).fderiv_eq]
+  exact fderiv_const_apply c
 
 end const
 

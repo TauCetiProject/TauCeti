@@ -46,6 +46,8 @@ derived categories; the following comparisons identify iterated restrictions wit
   instance restriction to the open `⊤` is. Its unit and counit are the comparisons of the iterated
   restrictions with the identity (`Scheme.Modules.derivedRestrictEquivalence_unitIso`,
   `Scheme.Modules.derivedRestrictEquivalence_counitIso`).
+* `Scheme.Opens.isZero_derivedRestrict_derivedRestrict_of_isZero`: if `K` vanishes on an open `V`,
+  then `K|_U` vanishes on `U ⊓ V`.
 
 These comparisons are used to formulate the gluing of morphisms and objects of derived
 categories of module sheaves along open covers.
@@ -382,6 +384,24 @@ lemma derivedRestrictEquivalence_unitIso (e : X ≅ Y) :
       (CategoryTheory.Functor.map_id _ _).symm))
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Opens
+
+variable {X : Scheme.{u}} [HasDerivedCategory.{w₁} X.Modules] (U : X.Opens) {V : X.Opens}
+  [HasDerivedCategory.{w₂} U.toScheme.Modules] [HasDerivedCategory.{w₃} V.toScheme.Modules]
+  [HasDerivedCategory.{w₄} (U ⊓ V).toScheme.Modules]
+
+/-- If an object of `D(𝒪_X)` vanishes on `V`, its restriction to `U` vanishes on `U ⊓ V`. -/
+theorem isZero_derivedRestrict_derivedRestrict_of_isZero {K : DerivedCategory X.Modules}
+    (hK : IsZero (V.ι.derivedRestrict.obj K)) :
+    IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj
+      (U.ι.derivedRestrict.obj K)) :=
+  ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).derivedRestrict.map_isZero hK).of_iso
+    (((X.homOfLE inf_le_left).derivedRestrictComp U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
+      (((X.homOfLE inf_le_right).derivedRestrictComp V.ι (U ⊓ V).ι
+        (X.homOfLE_ι inf_le_right)).app K).symm)
+
+end AlgebraicGeometry.Scheme.Opens
 
 namespace TauCeti.AlgebraicGeometry.Coherent
 

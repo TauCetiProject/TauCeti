@@ -198,6 +198,13 @@ theorem reverseAlpha_betaRight : (H.reverseAlpha s).betaRight = H.betaRight :=
 theorem reverseAlpha_basepoint : (H.reverseAlpha s).basepoint = H.basepoint :=
   (rfl)
 
+variable {H s} in
+/-- The components of `Σ - α` do not depend on the orientations of the `α`-curves. -/
+@[simp]
+theorem sameAlphaComponent_reverseAlpha_iff {r r' : Region} :
+    (H.reverseAlpha s).SameAlphaComponent r r' ↔ H.SameAlphaComponent r r' := by
+  simp only [sameAlphaComponent_iff, reverseAlpha_betaLeft, reverseAlpha_betaRight]
+
 variable {H s} {p : Point}
 
 /-- On a reversed `α`-curve the successor is the original predecessor. -/
