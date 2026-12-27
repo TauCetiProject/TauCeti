@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
+public import Mathlib.CategoryTheory.Endomorphism
 
 /-!
 # Extensionality and mapping 2-isomorphisms with prelax functors
@@ -41,6 +42,11 @@ namespace CategoryTheory.PrelaxFunctor
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
   {D : Type u₃} [Bicategory.{w₃, v₃} D]
+
+/-- Mapping a power of a 2-endomorphism agrees with taking the power of its image. -/
+theorem asHom_pow_map₂ (Φ : PrelaxFunctor B C) {f : a ⟶ b} (η : f ⟶ f) (r : ℕ) :
+    (End.of (Φ.map₂ η) ^ r).asHom = Φ.map₂ (End.of η ^ r).asHom :=
+  congrArg End.asHom (map_pow ((Φ.mapFunctor a b).mapEnd f) (End.of η) r).symm
 
 /-- Pointwise extensionality for prelax functors. Heterogeneous equalities compare arrows
 and cells whose types depend on the object map. -/

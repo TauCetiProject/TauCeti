@@ -299,13 +299,24 @@ theorem Satisfies.eq_of_rel (hG : G.Satisfies P) {a b : C} {f g : a ⟶ b} {η �
   hG h
 
 /-- In a family satisfying the relations, `Fᵢ1_y` is right adjoint to `Eᵢ1_x`, for `y = x + αᵢ`. -/
-@[expose, simps]
 def adjunction (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
     G.E i h ⊣ G.F i h where
   unit := G.unit i h
   counit := G.counit i h
   left_triangle := hG.eq_of_rel (.left_triangle i h)
   right_triangle := hG.eq_of_rel (.right_triangle i h)
+
+@[simp]
+theorem adjunction_unit (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
+    (adjunction hG i h).unit = G.unit i h := by
+  unfold adjunction
+  rfl
+
+@[simp]
+theorem adjunction_counit (hG : G.Satisfies P) (i : I) {x y : X} (h : x + D.root i = y) :
+    (adjunction hG i h).counit = G.counit i h := by
+  unfold adjunction
+  rfl
 
 /-- In a family satisfying the relations, the sideways crossing `EⱼFᵢ ⟶ FᵢEⱼ` is the mate of the
 crossing `EᵢEⱼ ⟶ EⱼEᵢ` under the adjunctions `Eᵢ ⊣ Fᵢ`. -/
@@ -337,12 +348,11 @@ abbrev rhoTarget (i : I) {y z : X} (h : y + D.root i = z) : Mat_ (G.obj y ⟶ G.
   ι := Unit ⊕ Fin (D.coroot i y).toNat
   X := Sum.elim (fun _ ↦ G.E i h ≫ G.F i h) (fun _ ↦ 𝟙 _)
 
-/-- The matrix `ρ` at the weight `y`, for `n = ⟨hᵢ, y⟩`. If `n ≥ 0` it is the column with entries
+/-- The matrix `ρ` at the weight `y`, for `n = ⟨hᵢ, y⟩`. If `n ≥ 0` it is the row with entries
 the sideways crossing `EᵢFᵢ1_y ⟶ FᵢEᵢ1_y` and the counits `EᵢFᵢ1_y ⟶ 1_y` with `0, …, n - 1` dots.
-If `n ≤ 0` it is the row with entries the sideways crossing and the units `1_y ⟶ FᵢEᵢ1_y` with
+If `n ≤ 0` it is the column with entries the sideways crossing and the units `1_y ⟶ FᵢEᵢ1_y` with
 `0, …, -n - 1` dots. One of the two families of dotted entries is always empty, so the value `0` in
 the last case of the definition is never taken. -/
-@[expose]
 def rho (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
     G.rhoSource i h ⟶ G.rhoTarget i h'
   | .inl _, .inl _ => G.sideways h h h' h'
@@ -353,16 +363,22 @@ def rho (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) :
 @[simp]
 theorem rho_inl_inl (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z)
     (a b : Unit) :
-    G.rho i h h' (.inl a) (.inl b) = G.sideways h h h' h' := rfl
+    G.rho i h h' (.inl a) (.inl b) = G.sideways h h h' h' := by
+  unfold rho
+  rfl
 
 @[simp]
 theorem rho_inl_inr (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z) (a : Unit)
-    (r : Fin (D.coroot i y).toNat) : G.rho i h h' (.inl a) (.inr r) = G.dotCounit i h r := rfl
+    (r : Fin (D.coroot i y).toNat) : G.rho i h h' (.inl a) (.inr r) = G.dotCounit i h r := by
+  unfold rho
+  rfl
 
 @[simp]
 theorem rho_inr_inl (i : I) {x y z : X} (h : x + D.root i = y) (h' : y + D.root i = z)
     (r : Fin (-D.coroot i y).toNat) (b : Unit) :
-    G.rho i h h' (.inr r) (.inl b) = G.unitDot i h' r := rfl
+    G.rho i h h' (.inr r) (.inl b) = G.unitDot i h' r := by
+  unfold rho
+  rfl
 
 /-- If `⟨hᵢ, y⟩ = 0`, the matrix `ρ` is the sideways crossing `EᵢFᵢ1_y ⟶ FᵢEᵢ1_y`, and is invertible
 exactly when this is. -/
@@ -374,7 +390,8 @@ theorem isIso_rho_iff_of_coroot_eq_zero (i : I) {x y z : X} (h : x + D.root i = 
   rw [← isIso_iff_of_reflects_iso (G.sideways h h h' h') (Mat_.embedding (G.obj y ⟶ G.obj y))]
   exact (Mat_.isIso_iff_of_equiv (Equiv.sumEmpty Unit _).symm (Equiv.sumEmpty Unit _).symm
     (fun _ ↦ Iso.refl _) (fun _ ↦ Iso.refl _)
-    fun _ _ ↦ (Category.comp_id _).trans (Category.id_comp _).symm).symm
+    fun a b ↦ (Category.comp_id _).trans
+      ((Category.id_comp _).trans (G.rho_inl_inl i h h' a b)).symm).symm
 
 variable {k : Type w} [CommRing k] (P : KLR.Parameters A k) [∀ a b : C, Linear k (a ⟶ b)]
 

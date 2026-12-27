@@ -516,6 +516,8 @@ theorem strictPseudofunctor_ext_of_adjoinInversesFunctor_comp
   cases α with
   | inl α =>
     have hα := congr_arg_heq (fun K ↦ K.map₂ (LinearFree.cell R α)) h
+    -- Reduce the composite on both sides of the dependent equality. The quotient sends the
+    -- free generator to `cell rels α`, where the adjoin-inverses inclusion formula applies.
     change HEq
       (F.map₂ ((adjoinInversesFunctor M rels).map₂ (cell rels α)))
       (G.map₂ ((adjoinInversesFunctor M rels).map₂ (cell rels α))) at hα

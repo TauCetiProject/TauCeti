@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Functor.Pseudofunctor
 public import Mathlib.CategoryTheory.Functor.Currying
-public import Mathlib.CategoryTheory.Endomorphism
+public import TauCeti.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
 # Extensionality, composition, underlying lax functors, and pullbacks for pseudofunctors
@@ -220,10 +220,17 @@ theorem map₂_whiskerRight_assoc {f : a ⟶ b} {g : b ⟶ c} {f' : a ⟶ e} {g'
       (mapComp₃ Φ f g h).inv ≫ Φ.map₂ (τ ▷ h) ≫ (mapComp₃ Φ f' g' h).hom := by
   simp
 
-/-- Mapping a power of a 2-endomorphism agrees with taking the power of its image. -/
-theorem asHom_pow_map₂ {f : a ⟶ b} (η : f ⟶ f) (r : ℕ) :
-    (End.of (Φ.map₂ η) ^ r).asHom = Φ.map₂ (End.of η ^ r).asHom :=
-  congrArg End.asHom (map_pow ((Φ.mapFunctor a b).mapEnd f) (End.of η) r).symm
+/-- Map a left-whiskered power followed by a cell into an identity, with comparisons. -/
+theorem map₂_whiskerLeft_pow_comp {f : a ⟶ b} {g : b ⟶ a} (δ : f ⟶ f) (ε : g ≫ f ⟶ 𝟙 b) (r : ℕ) :
+    Φ.map g ◁ (End.of (Φ.map₂ δ) ^ r).asHom ≫ (Φ.mapComp _ _).inv ≫ Φ.map₂ ε ≫ (Φ.mapId _).hom =
+      (Φ.mapComp _ _).inv ≫ Φ.map₂ (g ◁ (End.of δ ^ r).asHom ≫ ε) ≫ (Φ.mapId _).hom := by
+  simp [Φ.toPrelaxFunctor.asHom_pow_map₂]
+
+/-- Map a cell out of an identity followed by a right-whiskered power, with comparisons. -/
+theorem map₂_comp_whiskerRight_pow {f : a ⟶ b} {g : b ⟶ a} (δ : f ⟶ f) (η : 𝟙 a ⟶ f ≫ g) (r : ℕ) :
+    ((Φ.mapId _).inv ≫ Φ.map₂ η ≫ (Φ.mapComp _ _).hom) ≫ (End.of (Φ.map₂ δ) ^ r).asHom ▷ Φ.map g =
+      (Φ.mapId _).inv ≫ Φ.map₂ (η ≫ (End.of δ ^ r).asHom ▷ g) ≫ (Φ.mapComp _ _).hom := by
+  simp [Φ.toPrelaxFunctor.asHom_pow_map₂]
 
 end Comparisons
 
