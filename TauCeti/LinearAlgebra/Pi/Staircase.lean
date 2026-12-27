@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.LinearAlgebra.Exact
 
 /-!
@@ -146,10 +147,10 @@ noncomputable def kerStaircaseMapEquiv (hφ : ∀ v < k, Bijective (φ v))
   .ofBijective (proj k ∘ₗ (ker (staircaseMap φ c)).subtype) <| by
     refine ⟨fun x y h ↦ Subtype.ext ?_, fun a ↦ ?_⟩
     · exact eq_of_staircaseMap_eq (fun v hv ↦ (hφ v hv).injective) (fun v hv ↦ (hc v hv).injective)
-        (x.property.trans y.property.symm) h
+        ((mem_ker.mp x.property).trans (mem_ker.mp y.property).symm) (by simpa using h)
     · obtain ⟨x, hx, hk⟩ := exists_staircaseMap_eq_and_apply_eq (fun v hv ↦ (hφ v hv).surjective)
         (fun v hv ↦ (hc v hv).surjective) 0 a
-      exact ⟨⟨x, hx⟩, hk⟩
+      exact ⟨⟨x, mem_ker.mpr hx⟩, by simpa using hk⟩
 
 section
 
@@ -163,8 +164,8 @@ lemma kerStaircaseMapEquiv_apply (x : ker (staircaseMap φ c)) :
 /-- The family in the kernel of `δ` which corresponds to `a ∈ Aₖ` has the value `a` at `k`. -/
 @[simp]
 lemma kerStaircaseMapEquiv_symm_apply_self (a : A k) :
-    ((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) k = a :=
-  (kerStaircaseMapEquiv hφ hc).apply_symm_apply a
+    ((kerStaircaseMapEquiv hφ hc).symm a : ∀ v, A v) k = a := by
+  rw [← kerStaircaseMapEquiv_apply hφ hc, LinearEquiv.apply_symm_apply]
 
 /-- The values of the family in the kernel of `δ` which corresponds to `a ∈ Aₖ` satisfy
 `cᵥ(xᵥ₊₁) = φᵥ(xᵥ)`. With `kerStaircaseMapEquiv_symm_apply_self` this determines them. -/
@@ -211,10 +212,9 @@ section Exact
 theorem injective_of_exact_staircaseMap {T N : Type*} [AddCommGroup T] [Module R T]
     [AddCommMonoid N] [Module R N] (hφ : ∀ v < k, Surjective (φ v))
     (hc : ∀ v, k ≤ v → Surjective (c v)) {d : (∀ v, B v) →ₗ[R] T} {i : T →ₗ[R] N}
-    (h₁ : Exact (staircaseMap φ c) d) (h₂ : Exact d i) : Injective i := by
-  refine (injective_iff_map_eq_zero i).mpr fun t ht ↦ ?_
-  obtain ⟨b, rfl⟩ := (h₂ t).mp ht
-  exact (h₁ b).mpr (staircaseMap_surjective hφ hc b)
+    (h₁ : Exact (staircaseMap φ c) d) (h₂ : Exact d i) : Injective i :=
+  (h₁.surjective_iff_injective (g := d.toAddMonoidHom) (h := i.toAddMonoidHom) h₂).mp
+    (staircaseMap_surjective hφ hc)
 
 variable {T : Type*} [AddCommMonoid T] [Module R T] (hφ : ∀ v < k, Bijective (φ v))
   (hc : ∀ v, k ≤ v → Bijective (c v)) {i : T →ₗ[R] ∀ v, A v} (hi : Injective i)
