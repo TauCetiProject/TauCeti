@@ -12,6 +12,7 @@ import TauCeti.Algebra.AlgebraicGroup.Borel.Existence
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Vanishing
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.Topology.Algebra.PointTopology.HopfIdeal
 
@@ -131,8 +132,9 @@ theorem conj_smul (hP : IsParabolic H P) (x : LGroup σ k) : IsParabolic H (MulA
   · simp [hPI]
   · have h : (((MulAut.conj (inl g : LGroup σ k) • P).comap inl).map inl : Subgroup (LGroup σ k)) =
         MulAut.conj (inl g : LGroup σ k) • (P.comap inl).map inl := by
-      rw [map_comap_eq, map_comap_eq, smul_inf, range_inl_eq_ker_rightHom,
-        Normal.conj_smul_eq_self _ (rightHom : LGroup σ k →* W).ker]
+      rw [comap_inl_conj_inl_smul]
+      simpa only [MulEquiv.toMonoidHom_eq_coe, map_conj_eq_conj_smul] using
+        (P.comap inl).map_map_conj inl g
     rw [h, ← map_conj_eq_conj_smul,
       ← map_normalizer_eq_of_bijective _ (MulAut.conj (inl g : LGroup σ k)).bijective,
       hP.normalizer_eq, map_conj_eq_conj_smul]
@@ -149,7 +151,7 @@ theorem isParabolic_conj_smul_iff (x : LGroup σ k) :
 group of rational points of its reduction, which is a parabolic subgroup of `G`. -/
 @[simp]
 theorem isParabolic_top [IsAlgClosed k] : IsParabolic H (⊤ : Subgroup (LGroup σ k)) where
-  map_rightHom := by rw [← MonoidHom.range_eq_map, MonoidHom.range_eq_top.mpr rightHom_surjective]
+  map_rightHom := map_top_of_surjective _ rightHom_surjective
   exists_comap_inl_eq := by
     -- The reduction of `G` is the Zariski closure of the group of all rational points.
     have hI : quotientPointsSubgroup H.obj (vanishingIdeal (⊤ : Subgroup (WithConv (H →ₐ[k] k))))
