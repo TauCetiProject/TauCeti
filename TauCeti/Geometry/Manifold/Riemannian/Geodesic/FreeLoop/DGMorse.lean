@@ -141,7 +141,7 @@ variable (S n)
 theorem energyCarrierOver_univ :
     energyCarrierOver hr hc univ n =
       cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) c :=
-  Set.ext fun _ ↦ (mem_energyCarrierOver hr hc).trans (exists_prop.trans (and_iff_left trivial))
+  Set.ext fun _ ↦ (mem_energyCarrierOver hr hc).trans ⟨fun h ↦ h.fst, fun h ↦ ⟨h, mem_univ _⟩⟩
 
 /-- The energy carrier over `S` is the image in `Mⁿ⁺¹` of the preimage of `S` under the broken
 geodesics. -/
@@ -184,12 +184,17 @@ variable (S n)
 next stage: it changes neither the energy nor the broken geodesic. -/
 theorem mapsTo_repeatFirstVertex_energyCarrierOver :
     MapsTo (repeatFirstVertex I M n) (energyCarrierOver hr hc S n)
-      (energyCarrierOver hr hc S (n + 1)) := fun q ⟨h, hq⟩ ↦
-  have h' : (Fin.cons ((q : Fin (n + 1) → M) 0) q : Fin (n + 2) → M) ∈
-      cyclicDiscreteEnergyStrictSublevel 1 c :=
-    mem_cyclicDiscreteEnergyStrictSublevel.2 <| (cyclicDiscreteEnergy_one_cons_self _).trans_lt <|
-      mem_cyclicDiscreteEnergyStrictSublevel.1 h
-  ⟨h', cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q, h⟩ h' ▸ hq⟩
+      (energyCarrierOver hr hc S (n + 1)) := by
+  rintro q ⟨h, hq⟩
+  have h' : (repeatFirstVertex I M n q : Fin (n + 2) → M) ∈
+      cyclicDiscreteEnergyStrictSublevel 1 c := by
+    refine mem_cyclicDiscreteEnergyStrictSublevel.2 ?_
+    rw [repeatFirstVertex_apply]
+    exact (cyclicDiscreteEnergy_one_cons_self _).trans_lt
+      (mem_cyclicDiscreteEnergyStrictSublevel.1 h)
+  refine (mem_energyCarrierOver hr hc).2 ⟨h', ?_⟩
+  simp only [repeatFirstVertex_apply] at h' ⊢
+  rwa [cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q, h⟩ h']
 
 /-- **Repeating the base vertex does not change the broken geodesic**: `geoⁿ⁺¹ ∘ ιⁿ = geoⁿ`. -/
 theorem energyCarrierOverGeodesic_comp_repeatFirstVertex :
@@ -201,11 +206,9 @@ theorem energyCarrierOverGeodesic_comp_repeatFirstVertex :
     have h' := ((repeatFirstVertex I M n).mapsToRestrict
       (mapsTo_repeatFirstVertex_energyCarrierOver hr hc S n) q).property.fst
     rw [ContinuousMap.comp_apply, coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc _ h',
-      coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc q h,
-      ← cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q.val, h⟩
-        (by rwa [ContinuousMap.coe_mapsToRestrict_apply] at h')]
-    congr 2
-    exact ContinuousMap.coe_mapsToRestrict_apply _ _ q
+      coe_energyCarrierOverGeodesic_apply_eq_ι_app hr hc q h]
+    simp only [ContinuousMap.coe_mapsToRestrict_apply, repeatFirstVertex_apply] at h' ⊢
+    exact cyclicDiscreteEnergyCocone_ι_app_succ_hom_cons hr hc n ⟨q.val, h⟩ h'
 
 variable {S}
 
@@ -293,16 +296,16 @@ theorem exists_forall_isMorseSmale_setOf_lt_eq_cyclicDiscreteEnergyStrictSubleve
         ∀ q ∈ cyclicDiscreteEnergyStrictSublevel (X := M) (1 : Fin (n + 1) → ℝ) t,
           |f n q - cyclicDiscreteEnergy 1 q| < δ := by
   obtain ⟨t, ht, f, hf⟩ := exists_forall_isMorse_sublevel_eq_cyclicDiscreteEnergy_one hr hab hb hδ
+  choose _ hfMorse _ hlt _ hclose _ using hf
   -- The Morse functions, read on the copies of `Mⁿ⁺¹` with charts in `Eⁿ⁺¹`.
   have hf' (n : ℕ) : IsMorse (M := VertexManifold I M n) 𝓘(ℝ, Fin (n + 1) → E) (f n) := by
-    have h := (BoundarylessModel.isMorse_iff (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I)
-      (f n)).2 (hf n).2.1
-    rw [BoundarylessModel.coe_homeomorph_symm] at h
-    exact h
+    simpa only [Function.comp_def, BoundarylessModel.homeomorph_symm_apply] using
+      (BoundarylessModel.isMorse_iff (ModelWithCorners.pi fun _ : Fin (n + 1) ↦ I)
+        (f n)).2 (hfMorse n)
   choose X hX hMS using fun n ↦ (hf' n).exists_isMorseSmale
   exact ⟨t, ht, (Real.sqrt_lt' hr₀).2 (by linarith [ht.2]), f, X, hX, fun n ↦
-    ⟨hf' n, hMS n, (hf n).2.2.2.1, fun q hq ↦
-      (hf n).2.2.2.2.2.1 q (mem_cyclicDiscreteEnergyStrictSublevel.1 hq).le⟩⟩
+    ⟨hf' n, hMS n, hlt n, fun q hq ↦
+      hclose n q (mem_cyclicDiscreteEnergyStrictSublevel.1 hq).le⟩⟩
 
 end Evaluation
 
