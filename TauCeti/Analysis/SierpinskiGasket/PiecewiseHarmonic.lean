@@ -12,6 +12,7 @@ import TauCeti.Analysis.SierpinskiGasket.Holder
 import TauCeti.Analysis.SierpinskiGasket.Neighbors
 import TauCeti.Analysis.SierpinskiGasket.Renormalisation
 import TauCeti.Data.Set.UnionLift
+import TauCeti.Topology.LimUnder
 import TauCeti.Topology.UniformSpace.Extension
 
 /-!
@@ -335,7 +336,8 @@ theorem harmonicExtension_congr {m : ℕ} {f g : Plane → ℝ} (h : EqOn f g (v
     (followsRuleFrom_vertexExtension m f).eqOn_vertexSet (followsRuleFrom_vertexExtension m g)
       ((vertexExtension_eqOn_self m f).trans (h.trans (vertexExtension_eqOn_self m g).symm))
   funext x
-  exact congrArg Filter.lim (Filter.map_congr hV.eventuallyEq_nhdsWithin)
+  simp only [harmonicExtension, extendFrom]
+  exact Filter.limUnder_congr hV.eventuallyEq_nhdsWithin
 
 /-- The piecewise harmonic extension is continuous on the gasket. -/
 theorem continuousOn_harmonicExtension {K : Set Plane} (hK : sierpinskiIFS.IsAttractor K) (m : ℕ)
