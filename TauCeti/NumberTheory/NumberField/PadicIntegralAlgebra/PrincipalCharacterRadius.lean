@@ -55,7 +55,6 @@ with `‖f x‖ ≤ C ‖x‖` multiplies it by at most `C`. The trivial charact
   the supremum is attained.
 * `TauCeti.NumberField.PadicIntegralAlgebra.principalCharacterRadius_le_iff`: the
   characterisation of `T(κ)` as the least upper bound of `‖κ(u) - 1‖` on `H_depth`.
-* `continuous_restrict_principalUnits`: continuity of the ring-valued restriction to `H_s`.
 * `principalCharacterRadius_le_iff_of_generators` and
   `principalCharacterRadius_lt_iff_of_generators`:
   closed and strict bounds in the unit interval can be checked on topological generators.
@@ -139,13 +138,6 @@ theorem principalCharacterRadius_mul_of_forall_eq_one {R : Type*} [SeminormedCom
 private theorem continuous_norm_sub_one (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
     Continuous fun u ↦ ‖((κ u : Rˣ) : R) - 1‖ :=
   continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub continuous_const)
-
-/-- The restriction of a continuous weight to `H_s`, with values in `R`, is continuous. -/
-theorem continuous_restrict_principalUnits {R : Type*} [Monoid R] [TopologicalSpace R]
-    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) {s : ℕ} :
-    Continuous ((Units.coeHom R).comp ((κ : (PadicIntegralAlgebra K p)ˣ →* Rˣ).comp
-      (principalUnits K p s).subtype)) :=
-  Units.continuous_val.comp (κ.continuous.comp continuous_subtypeVal)
 
 variable [NumberField K]
 

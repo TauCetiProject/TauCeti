@@ -76,13 +76,8 @@ theorem exists_forall_eval_transitionLE_eq_apply_padicPowProdHomeomorph
     exists_eval_eq_apply_padicPowProdHomeomorph_of_principalCharacterRadius_lt S (κ x) (hh x) hs hv
   refine ⟨f, fun k hk ↦ ?_⟩
   rw [eval_transitionLE]
-  refine ⟨le_antisymm ((norm_transitionLE_le S hk f).trans_eq hf) ?_, he⟩
   have hzero : eval S f 0 = 1 := by simpa using congrFun he 0
-  calc
-    1 = ‖eval S f 0‖ := by rw [hzero, norm_one]
-    _ ≤ ‖eval S f‖ := (eval S f).norm_coe_le_norm _
-    _ ≤ ‖transitionLE S hk f‖ := by
-      rw [← eval_transitionLE S hk f]
-      exact norm_eval_le S _
+  refine ⟨(norm_transitionLE_eq_of_norm_le_norm_eval S hk (c := f) (z := 0) ?_).trans hf, he⟩
+  rw [hf, hzero, norm_one]
 
 end TauCeti.NumberField.PadicIntegralAlgebra

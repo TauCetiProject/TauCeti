@@ -12,9 +12,10 @@ public import Mathlib.Topology.MetricSpace.Ultra.Basic
 
 import Mathlib.Algebra.Order.Archimedean.Basic
 import Mathlib.Analysis.Normed.Group.Continuity
-import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.Algebra.Group.Generation.Basic
 
 /-!
 # Continuous homomorphisms from a compact monoid into a normed ring
@@ -30,6 +31,8 @@ the units, so its values also have norm `1`.
 For ultrametric seminorms, `MonoidHom.forall_norm_sub_one_le_iff_of_generators` and
 `MonoidHom.forall_norm_sub_one_lt_iff_of_generators` test bounds on the distance from one
 on any topologically generating family of a compact group.
+`MonoidHom.exists_forall_norm_sub_one_le_of_generators` gives a uniform bound below one
+for compact families from strict bounds on finitely many generators.
 -/
 
 public section
@@ -69,18 +72,6 @@ namespace MonoidHom
 variable {G R ι : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [SeminormedRing R] {u : ι → G}
 
-private theorem forall_mem_iff_of_generators (χ : G →* R) (hχ : Continuous χ)
-    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
-    (S : Submonoid R) (hS : IsClosed (S : Set R)) :
-    (∀ g, χ g ∈ S) ↔ ∀ i, χ (u i) ∈ S := by
-  refine ⟨fun h i ↦ h _, fun h g ↦ ?_⟩
-  have hd := dense_submonoidClosure_iff_subgroupClosure.mpr
-    (Subgroup.dense_iff_topologicalClosure_eq_top.mpr hu)
-  have hle : Submonoid.closure (Set.range u) ≤ S.comap χ :=
-    Submonoid.closure_le.mpr (Set.forall_mem_range.mpr h)
-  exact closure_minimal (show (Submonoid.closure (Set.range u) : Set G) ⊆
-    χ ⁻¹' (S : Set R) from hle) (hS.preimage hχ) (hd g)
-
 variable [IsUltrametricDist R] {B : ℝ}
 
 /-- A closed bound in the unit interval holds throughout a compact group if and only if
@@ -110,5 +101,27 @@ theorem forall_norm_sub_one_lt_iff_of_generators (χ : G →* R) (hχ : Continuo
   change IsClosed {a : R | ‖a - 1‖ < B}
   simp only [← dist_eq_norm]
   exact IsUltrametricDist.isClosed_ball 1 B
+
+/-- For a compact family of characters, continuous distances strictly below one on
+finitely many topological generators give a uniform bound below one on the whole group. -/
+theorem exists_forall_norm_sub_one_le_of_generators [Finite ι]
+    {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (hu : (Subgroup.closure (Set.range u)).topologicalClosure = ⊤)
+    (χ : X → G →* R) (hχ : ∀ x, Continuous (χ x))
+    (hc : ∀ i, Continuous fun x ↦ ‖χ x (u i) - 1‖)
+    (hlt : ∀ i x, ‖χ x (u i) - 1‖ < 1) :
+    ∃ B : ℝ, 0 ≤ B ∧ B < 1 ∧ ∀ x g, ‖χ x g - 1‖ ≤ B := by
+  let s := insert (0 : ℝ) (⋃ i, Set.range fun x ↦ ‖χ x (u i) - 1‖)
+  have hs : IsCompact s := (isCompact_iUnion fun i ↦ isCompact_range (hc i)).insert 0
+  have h0 : 0 ∈ s := Set.mem_insert _ _
+  obtain ⟨B, hB, hmax⟩ := hs.exists_isMaxOn ⟨0, h0⟩ continuousOn_id
+  have hltB : B < 1 := by
+    rcases hB with rfl | hB
+    · exact zero_lt_one
+    obtain ⟨i, x, rfl⟩ := Set.mem_iUnion.mp hB
+    exact hlt i x
+  refine ⟨B, hmax h0, hltB, fun x ↦ ?_⟩
+  apply ((χ x).forall_norm_sub_one_le_iff_of_generators (hχ x) hu (hmax h0) hltB.le).mpr
+  exact fun i ↦ hmax (Set.mem_insert_of_mem _ (Set.mem_iUnion.mpr ⟨i, x, rfl⟩))
 
 end MonoidHom

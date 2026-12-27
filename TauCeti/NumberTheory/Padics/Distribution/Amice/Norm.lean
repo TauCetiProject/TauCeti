@@ -248,19 +248,10 @@ theorem exists_forall_norm_sub_one_lt_amiceRadius_of_generators
     (hc : ∀ i, Continuous fun x ↦ ‖χ x (u i) - 1‖)
     (hlt : ∀ i x, ‖χ x (u i) - 1‖ < 1) :
     ∃ h, ∀ x g, ‖χ x g - 1‖ < amiceRadius p h := by
-  let s := insert (0 : ℝ) (⋃ i, Set.range fun x ↦ ‖χ x (u i) - 1‖)
-  have hs : IsCompact s := (isCompact_iUnion fun i ↦ isCompact_range (hc i)).insert 0
-  have h0 : 0 ∈ s := Set.mem_insert _ _
-  obtain ⟨B, hB, hmax⟩ := hs.exists_isMaxOn ⟨0, h0⟩ continuousOn_id
-  have hltB : B < 1 := by
-    rcases hB with rfl | hB
-    · exact zero_lt_one
-    obtain ⟨i, x, rfl⟩ := Set.mem_iUnion.mp hB
-    exact hlt i x
-  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hltB
-  refine ⟨h, fun x g ↦ lt_of_le_of_lt ?_ hh⟩
-  apply ((χ x).forall_norm_sub_one_le_iff_of_generators (hχ x) hu (hmax h0) hltB.le).mpr
-  exact fun i ↦ hmax (Set.mem_insert_of_mem _ (Set.mem_iUnion.mpr ⟨i, x, rfl⟩))
+  obtain ⟨B, _, hB, hbound⟩ :=
+    MonoidHom.exists_forall_norm_sub_one_le_of_generators hu χ hχ hc hlt
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) hB
+  exact ⟨h, fun x g ↦ (hbound x g).trans_lt hh⟩
 
 /-! ### The weights `‖⌊n / pʰ⌋!‖` -/
 
