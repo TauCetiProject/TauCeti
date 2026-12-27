@@ -19,13 +19,14 @@ For a bifunctor `F`, Mathlib's `CochainComplex.mapBifunctorShift₁Iso` and
 each summand `F(K.X p, L.X q)` (`CochainComplex.ι_mapBifunctorShift₁Iso_hom_f_add`), and the second
 is multiplication by `(-1) ^ (p * n)` there. This file proves, for the tensor product of cochain
 complexes, that they are the identity for the shift by `0`, that they are compatible with the
-unitors on the side which is not shifted, and that the first commutes with the comparison
-`F K ⊗ F L ≅ F (K ⊗ L)` of an additive monoidal functor `F`.
+unitors on the side which is not shifted, that the first is compatible with the associators, and
+that it commutes with the comparison `F K ⊗ F L ≅ F (K ⊗ L)` of an additive monoidal functor `F`.
 
 ## Main declarations
 
 * `CochainComplex.mapBifunctorShift₁Iso_hom_comp_rightUnitor`,
   `CochainComplex.mapBifunctorShift₂Iso_hom_comp_leftUnitor`: compatibility with the unitors.
+* `CochainComplex.mapBifunctorShift₁Iso_hom_comp_associator`: compatibility with the associators.
 * `CochainComplex.mapBifunctorShift₁Iso_curriedTensor_zero_hom`,
   `CochainComplex.mapBifunctorShift₂Iso_curriedTensor_zero_hom`: the shift by `0`.
 * `CategoryTheory.Functor.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso`: compatibility with
@@ -93,6 +94,56 @@ lemma mapBifunctorShift₂Iso_hom_comp_leftUnitor (L : CochainComplex C ℤ) (n 
       (isZero_single_obj_X _ _ _ _ hp)).eq_of_src _ _
 
 end Unitors
+
+section Associator
+
+attribute [local instance] Functor.preservesInitialObject_of_preservesZeroMorphisms
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [MonoidalCategory C]
+  [MonoidalPreadditive C] [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+
+-- The hypotheses are the values on a homogeneous summand of the five maps in
+-- `mapBifunctorShift₁Iso_hom_comp_associator`.
+omit [Preadditive C] [HasZeroObject C] [MonoidalCategory C] in
+private lemma comp_eq_of_summands_aux {A₀ A₁ A₂ B₁ B₂ B₃ B₄ D₁ D₂ D₃ : C}
+    {i : A₀ ⟶ A₁} {i' : A₁ ⟶ B₁} {x : B₁ ⟶ B₂} {y : B₂ ⟶ B₃} {z : B₃ ⟶ B₄}
+    {x' : A₁ ⟶ A₂} {i₂ : A₂ ⟶ B₂} {k : A₀ ⟶ A₂} {k' : A₂ ⟶ B₃}
+    {a : A₀ ⟶ D₁} {l : D₁ ⟶ D₂} {l' : D₂ ⟶ D₃} {u : B₁ ⟶ D₃} {v : D₃ ⟶ B₄} {l'' : D₂ ⟶ B₄}
+    (h₁ : i' ≫ x = x' ≫ i₂) (h₂ : i ≫ x' = k) (h₃ : i₂ ≫ y = k')
+    (h₄ : k ≫ k' ≫ z = a ≫ l ≫ l'') (h₅ : i ≫ i' ≫ u = a ≫ l ≫ l') (h₆ : l' ≫ v = l'') :
+    (i ≫ i') ≫ x ≫ y ≫ z = (i ≫ i') ≫ u ≫ v := by
+  simp only [Category.assoc]
+  rw [reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃, h₄, reassoc_of% h₅, h₆]
+
+/-- The isomorphism `K⟦n⟧ ⊗ L ≅ (K ⊗ L)⟦n⟧` is compatible with the associators: shifting the first
+factor of a triple tensor product does not depend on the bracketing. -/
+@[reassoc]
+lemma mapBifunctorShift₁Iso_hom_comp_associator (K L M : CochainComplex C ℤ) (n : ℤ) :
+    (mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) n).hom ▷ M ≫
+        (mapBifunctorShift₁Iso (K ⊗ L) M (MonoidalCategory.curriedTensor C) n).hom ≫
+          (α_ K L M).hom⟦n⟧' =
+      (α_ (K⟦n⟧) L M).hom ≫
+        (mapBifunctorShift₁Iso K (L ⊗ M) (MonoidalCategory.curriedTensor C) n).hom := by
+  ext j
+  refine mapBifunctor₁₂.hom_ext fun p q r h ↦ ?_
+  have h : p + q + r = j := h
+  rw [mapBifunctor₁₂.ι_eq_whiskerRight (K⟦n⟧) L M p q r (p + q) j rfl h]
+  exact comp_eq_of_summands_aux
+    (ι_whiskerRight (mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) n).hom M
+      (p + q) r j h)
+    ((MonoidalCategory.comp_whiskerRight _ _ _).symm.trans (congrArg (· ▷ M.X r)
+      (ι_mapBifunctorShift₁Iso_hom_f_add K L (MonoidalCategory.curriedTensor C) n p q _ rfl)))
+    (ι_mapBifunctorShift₁Iso_hom_f_add (K ⊗ L) M (MonoidalCategory.curriedTensor C) n
+      (p + q) r j h)
+    (ι_ι_associator_hom K L M (p + n) q r (p + q + n) (q + r) (j + n) (by lia) rfl (by lia)
+      (by lia))
+    (ι_ι_associator_hom (K⟦n⟧) L M p q r (p + q) (q + r) j rfl rfl h (by lia))
+    (ι_mapBifunctorShift₁Iso_hom_f_add K (L ⊗ M) (MonoidalCategory.curriedTensor C) n
+      p (q + r) j (by lia))
+
+end Associator
 
 section Zero
 

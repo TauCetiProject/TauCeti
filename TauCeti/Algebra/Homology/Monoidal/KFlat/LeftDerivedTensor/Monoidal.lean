@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Localization.Monoidal.Braided
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Linear
 public import TauCeti.CategoryTheory.Localization.Monoidal.Functor
 
 /-!
@@ -29,6 +29,12 @@ derived tensor product to those of the monoidal structure
 `TauCeti.derivedTensorIsoCurriedTensor_leftUnitor`,
 `TauCeti.derivedTensorIsoCurriedTensor_rightUnitor`). In this way the derived tensor product is
 associative, and its braiding is symmetric if that of `C` is.
+
+The localization functor `Q` from all complexes to `D(C)` is lax braided
+(`DerivedCategory.instLaxMonoidalQ`, `DerivedCategory.instLaxBraidedQ`). Its tensor comparison
+`Q K ⊗ Q L ⟶ Q (K ⊗ L)` corresponds to the universal counit of the derived tensor product, and is an
+isomorphism if `K` or `L` is K-flat. The tensor product of `D(C)` is additive, and `R`-linear if
+that of `C` is.
 
 Modules over a commutative ring satisfy the hypotheses.
 
@@ -217,5 +223,181 @@ theorem derivedTensorIsoCurriedTensor_rightUnitor (X : DerivedCategory C) :
   -- The unit and the right unitor of K-flat complexes are those of complexes, by definition of the
   -- monoidal structure on a full subcategory.
   exact (derivedTensorRightUnitor_hom_app_Q C K.obj).trans (Category.id_comp _).symm
+
+/-! ### Linearity -/
+
+section Linear
+
+private lemma whiskerLeft_eq (X : DerivedCategory C) {Y Y' : DerivedCategory C} (g : Y ⟶ Y') :
+    X ◁ g = ((derivedTensorIsoCurriedTensor C).inv.app X).app Y ≫ ((derivedTensor C).obj X).map g ≫
+      ((derivedTensorIsoCurriedTensor C).hom.app X).app Y' :=
+  ((Iso.inv_comp_eq (((derivedTensorIsoCurriedTensor C).app X).app Y)).2
+    (((derivedTensorIsoCurriedTensor C).hom.app X).naturality g)).symm
+
+private lemma whiskerRight_eq {X X' : DerivedCategory C} (f : X ⟶ X') (Y : DerivedCategory C) :
+    f ▷ Y = ((derivedTensorIsoCurriedTensor C).inv.app X).app Y ≫ ((derivedTensor C).map f).app Y ≫
+      ((derivedTensorIsoCurriedTensor C).hom.app X').app Y :=
+  ((Iso.inv_comp_eq (((derivedTensorIsoCurriedTensor C).app X).app Y)).2
+    (NatTrans.congr_app ((derivedTensorIsoCurriedTensor C).hom.naturality f) Y)).symm
+
+/-- The tensor product of the derived category is additive in each variable. -/
+instance _root_.DerivedCategory.instMonoidalPreadditive :
+    MonoidalPreadditive (DerivedCategory C) where
+  whiskerLeft_zero {_ _ _} := by
+    rw [whiskerLeft_eq, Functor.map_zero, Limits.zero_comp, Limits.comp_zero]
+  zero_whiskerRight {_ _ _} := by
+    rw [whiskerRight_eq, derivedTensor_map_zero_app, Limits.zero_comp, Limits.comp_zero]
+  whiskerLeft_add _ _ := by
+    simp only [whiskerLeft_eq, Functor.map_add, Preadditive.add_comp, Preadditive.comp_add]
+  add_whiskerRight _ _ := by
+    simp only [whiskerRight_eq, derivedTensor_map_add_app, Preadditive.add_comp,
+      Preadditive.comp_add]
+
+/-- The tensor product of the derived category is `R`-linear in each variable if that of `C` is. -/
+instance _root_.DerivedCategory.instMonoidalLinear (R : Type*) [Ring R] [Linear R C]
+    [MonoidalLinear R C] : MonoidalLinear R (DerivedCategory C) where
+  whiskerLeft_smul _ _ _ _ _ := by
+    simp only [whiskerLeft_eq, Functor.map_smul, Linear.smul_comp, Linear.comp_smul]
+  smul_whiskerRight _ _ _ _ _ := by
+    simp only [whiskerRight_eq, derivedTensor_map_smul_app, Linear.smul_comp, Linear.comp_smul]
+
+end Linear
+
+/-! ### The localization functor is lax braided -/
+
+section LaxMonoidal
+
+/-- The tensor comparison `Q K ⊗ Q L ⟶ Q (K ⊗ L)` for all complexes. -/
+private def tensorComparison (K L : CochainComplex C ℤ) : Q.obj K ⊗ Q.obj L ⟶ Q.obj (K ⊗ L) :=
+  ((derivedTensorIsoCurriedTensor C).inv.app (Q.obj K)).app (Q.obj L) ≫
+    ((derivedTensorCounit C).app K).app L
+
+private lemma tensorComparison_natural_left {K K' : CochainComplex C ℤ} (f : K ⟶ K')
+    (L : CochainComplex C ℤ) :
+    Q.map f ▷ Q.obj L ≫ tensorComparison K' L = tensorComparison K L ≫ Q.map (f ▷ L) := by
+  have h := NatTrans.congr_app ((derivedTensorIsoCurriedTensor C).inv.naturality (Q.map f))
+    (Q.obj L)
+  have h' := NatTrans.congr_app ((derivedTensorCounit C).naturality f) L
+  dsimp at h h'
+  simp only [tensorComparison, Category.assoc, ← h', reassoc_of% h]
+
+private lemma tensorComparison_natural_right (K : CochainComplex C ℤ) {L L' : CochainComplex C ℤ}
+    (g : L ⟶ L') :
+    Q.obj K ◁ Q.map g ≫ tensorComparison K L' = tensorComparison K L ≫ Q.map (K ◁ g) := by
+  have h := ((derivedTensorIsoCurriedTensor C).inv.app (Q.obj K)).naturality (Q.map g)
+  have h' := ((derivedTensorCounit C).app K).naturality g
+  dsimp at h h'
+  simp only [tensorComparison, Category.assoc, ← h', reassoc_of% h]
+
+@[reassoc]
+private lemma tensorHom_comp_tensorComparison {K K' L L' : CochainComplex C ℤ} (f : K ⟶ K')
+    (g : L ⟶ L') :
+    (Q.map f ⊗ₘ Q.map g) ≫ tensorComparison K' L' = tensorComparison K L ≫ Q.map (f ⊗ₘ g) := by
+  rw [tensorHom_def, Category.assoc, tensorComparison_natural_right,
+    reassoc_of% tensorComparison_natural_left f, ← Q.map_comp, ← tensorHom_def]
+
+/-- On K-flat complexes, the comparison is the tensorator of `KFlat.toDerivedCategory`. -/
+private lemma tensorComparison_kFlat (K L : KFlat C) :
+    tensorComparison K.obj L.obj = LaxMonoidal.μ (KFlat.toDerivedCategory C) K L := by
+  refine (Iso.inv_comp_eq (((derivedTensorIsoCurriedTensor C).app _).app _)).2 ?_
+  refine Eq.trans ?_ (congr($(derivedTensorIsoCurriedTensor_hom_app_app K L) ≫ _)).symm
+  -- The values of `KFlat.toDerivedCategory` are those of `Q`, by definition.
+  exact ((Category.assoc _ _ _).trans
+    (congr(_ ≫ $(Monoidal.δ_μ (KFlat.toDerivedCategory C) K L)).trans (Category.comp_id _))).symm
+
+private lemma tensorComparison_associativity (K L M : CochainComplex C ℤ) :
+    tensorComparison K L ▷ Q.obj M ≫ tensorComparison (K ⊗ L) M ≫ Q.map (α_ K L M).hom =
+      (α_ (Q.obj K) (Q.obj L) (Q.obj M)).hom ≫ Q.obj K ◁ tensorComparison L M ≫
+        tensorComparison K (L ⊗ M) := by
+  -- Resolve the three complexes by K-flat ones and use naturality.
+  obtain ⟨P, p, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions K
+  obtain ⟨R, r, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions L
+  obtain ⟨S, s, _, _⟩ := exists_quasiIso_isKFlat_of_hasLeftResolutions M
+  have h : tensorComparison P R ▷ Q.obj S ≫ tensorComparison (P ⊗ R) S ≫ Q.map (α_ P R S).hom =
+      (α_ (Q.obj P) (Q.obj R) (Q.obj S)).hom ≫ Q.obj P ◁ tensorComparison R S ≫
+        tensorComparison P (R ⊗ S) := by
+    let P' : KFlat C := ⟨P, (kFlat_iff P).2 ‹_›⟩
+    let R' : KFlat C := ⟨R, (kFlat_iff R).2 ‹_›⟩
+    let S' : KFlat C := ⟨S, (kFlat_iff S).2 ‹_›⟩
+    have h := LaxMonoidal.associativity (KFlat.toDerivedCategory C) P' R' S'
+    rw [← tensorComparison_kFlat, ← tensorComparison_kFlat, ← tensorComparison_kFlat,
+      ← tensorComparison_kFlat] at h
+    -- The tensor product and the associator of K-flat complexes are those of complexes.
+    exact h
+  rw [← cancel_epi ((Q.map p ⊗ₘ Q.map r) ⊗ₘ Q.map s), associator_naturality_assoc,
+    tensorHom_comp_whiskerLeft_assoc, tensorHom_comp_tensorComparison,
+    tensorHom_comp_whiskerRight_assoc, tensorHom_comp_tensorComparison,
+    ← whiskerLeft_comp_tensorHom_assoc, ← whiskerRight_comp_tensorHom_assoc,
+    tensorHom_comp_tensorComparison, tensorHom_comp_tensorComparison_assoc, ← Q.map_comp,
+    associator_naturality, Q.map_comp, reassoc_of% h]
+
+/-- **The localization functor is lax monoidal** on all complexes. Its tensor comparison
+`Q K ⊗ Q L ⟶ Q (K ⊗ L)` corresponds to the universal counit `TauCeti.derivedTensorCounit`
+(`TauCeti.derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q`). -/
+instance _root_.DerivedCategory.instLaxMonoidalQ :
+    (Q : CochainComplex C ℤ ⥤ DerivedCategory C).LaxMonoidal where
+  ε := 𝟙 (Q.obj (𝟙_ (CochainComplex C ℤ)))
+  μ K L := ((derivedTensorIsoCurriedTensor C).inv.app (Q.obj K)).app (Q.obj L) ≫
+    ((derivedTensorCounit C).app K).app L
+  μ_natural_left f L := by exact tensorComparison_natural_left f L
+  μ_natural_right K g := by exact tensorComparison_natural_right K g
+  associativity K L M := by exact tensorComparison_associativity K L M
+  left_unitality K := by
+    have h := derivedTensorIsoCurriedTensor_leftUnitor (Q.obj K)
+    rw [derivedTensorLeftUnitor_hom_app_Q] at h
+    refine ((Iso.eq_inv_comp (((derivedTensorIsoCurriedTensor C).app _).app _)).2 h).trans ?_
+    refine Eq.trans ?_ (congr($(id_whiskerRight _ _) ≫ _)).symm
+    exact (Category.assoc _ _ _).symm.trans (Category.id_comp _).symm
+  right_unitality K := by
+    have h := derivedTensorIsoCurriedTensor_rightUnitor (Q.obj K)
+    rw [derivedTensorRightUnitor_hom_app_Q] at h
+    refine ((Iso.eq_inv_comp (((derivedTensorIsoCurriedTensor C).app _).app _)).2 h).trans ?_
+    refine Eq.trans ?_ (congr($(whiskerLeft_id _ _) ≫ _)).symm
+    exact (Category.assoc _ _ _).symm.trans (Category.id_comp _).symm
+
+/-- The unit comparison of the localization functor is the identity of `𝟙_ C` in degree `0`. -/
+@[simp]
+theorem _root_.DerivedCategory.ε_Q :
+    LaxMonoidal.ε (Q : CochainComplex C ℤ ⥤ DerivedCategory C) = 𝟙 _ := (rfl)
+
+/-- The tensor comparison of the localization functor corresponds to the counit of the derived
+tensor product. -/
+@[reassoc (attr := simp)]
+theorem derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q (K L : CochainComplex C ℤ) :
+    ((derivedTensorIsoCurriedTensor C).hom.app (Q.obj K)).app (Q.obj L) ≫ LaxMonoidal.μ Q K L =
+      ((derivedTensorCounit C).app K).app L :=
+  Iso.hom_inv_id_assoc (((derivedTensorIsoCurriedTensor C).app _).app _) _
+
+/-- On K-flat complexes, the tensor comparison of the localization functor is that of the monoidal
+functor `KFlat.toDerivedCategory`. -/
+theorem _root_.DerivedCategory.μ_Q_kFlat (K L : KFlat C) :
+    LaxMonoidal.μ Q K.obj L.obj = LaxMonoidal.μ (KFlat.toDerivedCategory C) K L :=
+  tensorComparison_kFlat K L
+
+/-- The tensor comparison of the localization functor is an isomorphism if the first complex is
+K-flat. -/
+instance _root_.DerivedCategory.isIso_μ_Q_of_isKFlat_left (K L : CochainComplex C ℤ) [K.IsKFlat] :
+    IsIso (LaxMonoidal.μ Q K L) :=
+  inferInstanceAs (IsIso ((((derivedTensorIsoCurriedTensor C).app _).app _).inv ≫
+    ((derivedTensorCounit C).app K).app L))
+
+/-- The tensor comparison of the localization functor is an isomorphism if the second complex is
+K-flat. -/
+instance _root_.DerivedCategory.isIso_μ_Q_of_isKFlat_right (K L : CochainComplex C ℤ) [L.IsKFlat] :
+    IsIso (LaxMonoidal.μ Q K L) :=
+  inferInstanceAs (IsIso ((((derivedTensorIsoCurriedTensor C).app _).app _).inv ≫
+    ((derivedTensorCounit C).app K).app L))
+
+/-- The localization functor is lax braided. -/
+instance _root_.DerivedCategory.instLaxBraidedQ :
+    (Q : CochainComplex C ℤ ⥤ DerivedCategory C).LaxBraided where
+  braided K L := by
+    rw [← cancel_epi (((derivedTensorIsoCurriedTensor C).hom.app (Q.obj K)).app (Q.obj L)),
+      derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q_assoc,
+      derivedTensorIsoCurriedTensor_braiding_assoc,
+      derivedTensorIsoCurriedTensor_hom_app_app_comp_μ_Q,
+      derivedTensorBraiding_hom_app_app_comp_counit]
+
+end LaxMonoidal
 
 end TauCeti
