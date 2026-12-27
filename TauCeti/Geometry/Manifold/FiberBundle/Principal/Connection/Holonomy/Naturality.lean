@@ -18,6 +18,7 @@ over a continuous map `h : B → B'` of the bases. Let `A'` be a connection form
 leaf projections for `A'` and its pullback `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. Then the
 holonomy representations of `f^* A'` and `A'` are defined on homotopy classes of continuous loops
 through the leaf topologies (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`).
+For based holonomy, equivariance just on the orbit of the starting point suffices.
 
 * **Leaf topologies.** Continuity of the source leaf projection suffices for continuity of
   `f` from the leaf topology of `f^* A'` to that of `A'`, even without equivariance
@@ -116,19 +117,19 @@ theorem continuous_mk_mpullback (hA' : IsConnectionForm A')
 variable [∀ b, MulAction Gᵐᵒᵖ (P b)]
 
 /-- **Naturality of the holonomy representation.** Let `f` be a smooth map between the total spaces
-of two principal `G`-bundles, equivariant for the right actions and lying over a continuous map `h`
+of two principal `G`-bundles, equivariant on the orbit of `x₀` and lying over a continuous map `h`
 of the bases, and let `A'` be a connection form on the target. Suppose the leaf projections of
 both `A'` and `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. The holonomy representation of `f^* A'`
 based at a point `x₀` over `b` is the holonomy representation of `A'` based at `f x₀`, composed
 with the map `π₁(B, b) →* π₁(B', h b)` induced by `h`. -/
 theorem holonomy_mpullback (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
-    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x) {h : C(B, B')}
+    {x₀ : ManifoldTotalSpace G P} (hfg : ∀ g : G, f (op g • x₀) = op g • f x₀) {h : C(B, B')}
     (hfh : ∀ x, ManifoldTotalSpace.proj G Q (f x) = h (ManifoldTotalSpace.proj G P x))
     (hp : IsQuotientCoveringMap
       (proj : WithHorizontalLeafTopology (SmoothForm.mpullback f hf A') → B) Gᵐᵒᵖ)
     (hq : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A' → B') Gᵐᵒᵖ)
-    {b : B} {b' : B'} (hb : h b = b') {x₀ : ManifoldTotalSpace G P}
+    {b : B} {b' : B'} (hb : h b = b')
     (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomy hp x₀ hx₀ = (holonomy hq (f x₀) ((hfh x₀).trans ((congrArg h hx₀).trans hb))).comp
       (FundamentalGroup.mapOfEq h hb) := by
@@ -150,7 +151,7 @@ theorem holonomy_mpullback (hA' : IsConnectionForm A')
 
 /-- **Naturality of the holonomy representation over a fixed base.** Let `f` be a smooth map
 between the total spaces of two principal `G`-bundles over the same base, equivariant for the right
-actions and preserving the fibres, and let `A'` be a connection form on the target. Suppose the
+actions on the orbit of `x₀` and preserving fibres. For a target connection form `A'`, suppose the
 leaf projections of both `A'` and `f^* A'` are quotient coverings for `Gᵐᵒᵖ`. The holonomy
 representation of `f^* A'` based at `x₀` is the holonomy representation of `A'` based at `f x₀`. -/
 theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (TotalSpace G Q)]
@@ -160,12 +161,12 @@ theorem holonomy_mpullback_of_proj_eq {Q : B → Type*} [TopologicalSpace (Total
     {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q}
     (hA' : IsConnectionForm A')
     (hf : ContMDiff (IB.prod IG) (IB.prod IG) ∞ f)
-    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
+    {x₀ : ManifoldTotalSpace G P} (hfg : ∀ g : G, f (op g • x₀) = op g • f x₀)
     (hfh : ∀ x, ManifoldTotalSpace.proj G Q (f x) = ManifoldTotalSpace.proj G P x)
     (hp : IsQuotientCoveringMap
       (proj : WithHorizontalLeafTopology (SmoothForm.mpullback f hf A') → B) Gᵐᵒᵖ)
     (hq : IsQuotientCoveringMap (proj : WithHorizontalLeafTopology A' → B) Gᵐᵒᵖ)
-    {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
+    {b : B} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) :
     holonomy hp x₀ hx₀ = holonomy hq (f x₀) ((hfh x₀).trans hx₀) := by
   rw [holonomy_mpullback hA' hf hfg (h := ContinuousMap.id B) hfh hp hq rfl hx₀]
   exact MonoidHom.ext fun γ ↦ congrArg (holonomy hq (f x₀) _) (FundamentalGroup.mapOfEq_id _ γ)

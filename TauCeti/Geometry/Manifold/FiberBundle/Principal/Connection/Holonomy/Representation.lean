@@ -578,15 +578,15 @@ variable {P : X → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, Topologic
 
 /-- **The holonomy of the pulled back flat connection is `ρ`.** Let `Ψ` be a smooth map from the
 total space of a principal `G`-bundle `P` over `X` to the flat bundle of `ρ`, equivariant for the
-right actions and preserving the fibres, which sends a point `y₀` to the point `[e₀, 1]` over the
+right actions on the orbit of `y₀` and preserving the fibres, sending `y₀` to `[e₀, 1]` over the
 constant-path point `e₀` of the universal cover. Then the holonomy representation of the pullback
 by `Ψ` of the flat connection of `ρ`, based at `y₀`, is `ρ`. -/
 theorem holonomy_mpullback_flatConnection
     (hΨ : ContMDiff (IB.prod IG) (IB.prod IG) ∞ Ψ)
-    (hΨg : ∀ (g : G) (x : ManifoldTotalSpace G P),
-      Ψ (MulOpposite.op g • x) = MulOpposite.op g • Ψ x)
+    {y₀ : ManifoldTotalSpace G P}
+    (hΨg : ∀ g : G, Ψ (MulOpposite.op g • y₀) = MulOpposite.op g • Ψ y₀)
     (hΨp : ∀ x, ManifoldTotalSpace.proj G _ (Ψ x) = ManifoldTotalSpace.proj G P x)
-    {y₀ : ManifoldTotalSpace G P} (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
+    (hy₀ : ManifoldTotalSpace.proj G P y₀ = x₀)
     (hΨy₀ : Ψ y₀ = ρ.flatBundleLift isQuotientCoveringMap (basepointLift x₀))
     (hp : IsQuotientCoveringMap (WithHorizontalLeafTopology.proj : WithHorizontalLeafTopology
       (SmoothForm.mpullback Ψ hΨ (ρ.flatConnection isQuotientCoveringMap IB IG)) → X) Gᵐᵒᵖ) :
