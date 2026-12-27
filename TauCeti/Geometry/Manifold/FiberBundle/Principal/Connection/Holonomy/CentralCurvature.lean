@@ -162,9 +162,9 @@ theorem holonomy_ofCurve_eq (h : IsFlatCompanion β β' A A' f φ N r) {c : ℝ 
   rw [WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift h.isConnectionForm' hp
     hx₀ hc.continuous hs ht]
   · exact h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul
-      hc hx (ht.trans hs.symm)
+      hc
   · intro u
-    rw [← h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hc hx,
+    rw [← h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hc,
       proj_fiberwiseMap, h.isConnectionForm.proj_horizontalLift hc hx]
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB] [T2Space B]

@@ -145,10 +145,8 @@ private theorem exists_fiberwiseMap_eq (h : IsFlatCompanion β β' A A' f φ N r
     ((UniversalCover.contMDiff_proj b₀).comp hc).of_le (by simp)
   have h₁ := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift
     h.isConnectionForm' h.flat hp _ hx₀ (hc.mdifferentiable (by simp)) 0
-  have hx₀' : proj G P x₀ = (UniversalCover.proj ∘ c.extend) 0 := by
-    rw [comp_apply, c.extend_zero, UniversalCover.proj_basepointLift, ← hx₀, proj_fiberwiseMap]
   refine ⟨horizontalLift A (UniversalCover.proj ∘ c.extend) 0 x₀ 1, ?_⟩
-  rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ hx₀']
+  rw [h.isConnectionForm.fiberwiseMap_horizontalLift h.isConnectionForm' h.mpullback_eq hγ]
   have h₂ := congrFun h₁ 1
   rw [comp_apply, c.extend_one, c.extend_zero, universalCoverLift_basepointLift] at h₂
   exact h₂.symm
@@ -284,12 +282,11 @@ private theorem period_ofCurve (h : IsFlatCompanion β β' A A' f φ N r)
       Neg.neg (α := EG) (Lie.adjointContinuousLinearMap (I := IG) (holonomy A c s t x₀)
         (horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) c s t
           x₀ : EG)) := by
-  have hx₀' : proj G P x₀ = c s := by rw [hs, ← hx₀, proj_fiberwiseMap]
   rw [period_apply, IsConnectionForm.periodCocycle_ofCurve (hc := hc.of_le (by norm_num)),
-    h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc
-      hx₀' (ht.trans hs.symm)]
-  have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap h.isConnectionForm' h.mpullback_eq
-    (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc hx₀' t
+    h.isConnectionForm.holonomy_fiberwiseMap h.isConnectionForm' h.mpullback_eq h.map_op_smul hc]
+  have hN := h.isConnectionForm.horizontalPeriod_fiberwiseMap (s := s) (p := x₀)
+    h.isConnectionForm' h.mpullback_eq
+    (mpullback_extendAdTensorialForms h.contMDiff h.map_op_smul h.map_ad b.val) hc t
   refine (map_neg r _).trans (congrArg (Neg.neg (α := EG)) ((h.retract_ad _ _).trans ?_))
   exact congrArg _ ((congrArg r hN).trans (h.retract _))
 

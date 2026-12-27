@@ -114,31 +114,34 @@ theorem mfderiv_fiberwiseMap_mem_horizontalDistribution
 
 /-- **An equivariant map carries horizontal lifts to horizontal lifts.** If `f^* A' = dφ ∘ A`, the
 image under `f` of the horizontal lift of a `C²` path through `p` is the horizontal lift of the path
-through `f(p)`. -/
+through `f(p)`. Outside the initial fibre both lifts are constant. -/
 theorem fiberwiseMap_horizontalLift (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
     fiberwiseMap f (horizontalLift A γ s p t) =
-      horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t :=
-  -- `f` lies over the identity of `B`, and `id ∘ γ` is `γ` by definition.
-  hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
-    (proj_fiberwiseMap f)
-    (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
+      horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) t := by
+  by_cases hp : proj G P p = γ s
+  · exact hA.apply_horizontalLift_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
+      (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp t
+  · rw [horizontalLift_of_proj_ne A γ s p hp, horizontalLift_of_proj_ne A' γ s _
+      (fun h ↦ hp ((proj_fiberwiseMap f p).symm.trans h))]
 
 /-- **Holonomy along an equivariant map**: if `f` is equivariant along `φ` and `f^* A' = dφ ∘ A`,
-the holonomy of `A'` along a `C²` loop, based at `f(p)`, is the image under `φ` of the holonomy of
+the holonomy of `A'` along a `C²` path, based at `f(p)`, is the image under `φ` of the holonomy of
 `A` based at `p`. -/
 theorem holonomy_fiberwiseMap (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
     (hAA' : SmoothForm.mpullback _ hf A' =
       SmoothForm.mapCoeff (F := EG) (G := EH) (φ.groupLieAlgebraMap IG IH) A)
     (hfφ : ∀ b (p : P b) (g : G), f b (op g • p) = op (φ g) • f b p)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
-    holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) :=
-  -- As above, `f` lies over the identity of `B`.
-  hA.holonomy_apply_of_mfderiv_mem (h := id) hA' (hf.mdifferentiable (by simp))
-    (fun g x ↦ ManifoldTotalSpace.fiberwiseMap_smul (fun b p a ↦ hfφ b p a.unop) (op g) x)
-    (proj_fiberwiseMap f) (mfderiv_fiberwiseMap_mem_horizontalDistribution hAA') hγ hp hts
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) :
+    holonomy A' γ s t (fiberwiseMap (F := G) (F' := H) f p) = φ (holonomy A γ s t p) := by
+  by_cases hts : γ t = γ s
+  · rw [holonomy_eq_iff hts, ← hA.fiberwiseMap_horizontalLift hA' hAA' hγ,
+      horizontalLift_eq_op_holonomy_smul hts]
+    exact ManifoldTotalSpace.fiberwiseMap_smul (f := fun a : Gᵐᵒᵖ ↦ op (φ a.unop))
+      (fun b p a ↦ hfφ b p a.unop) (op (holonomy A γ s t p)) p
+  · rw [holonomy_eq_one_of_ne hts, holonomy_eq_one_of_ne hts, map_one]
 
 /-- **Horizontal periods along an equivariant map.** Let `f^* A' = dφ ∘ A`, and let `b` and `η` be
 one-forms on `P` and `Q` with `f^* η = L ∘ b` for a linear map `L : 𝔤 → 𝔥`. The horizontal period of
@@ -151,14 +154,14 @@ theorem horizontalPeriod_fiberwiseMap [CompleteSpace EH]
     {L : EG →L[ℝ] EH} {b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
     {η : SmoothForm (IB.prod IH) (ManifoldTotalSpace H Q) EH 1}
     (hη : SmoothForm.mpullback _ hf η = SmoothForm.mapCoeff L b)
-    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (t : ℝ) :
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (t : ℝ) :
     horizontalPeriod A' η γ s t (fiberwiseMap (F := G) (F' := H) f p) =
       L (horizontalPeriod A b γ s t p) := by
   have hlift : horizontalLift A' γ s (fiberwiseMap (F := G) (F' := H) f p) =
       fiberwiseMap f ∘ horizontalLift A γ s p :=
-    funext fun τ ↦ (hA.fiberwiseMap_horizontalLift hA' hAA' hγ hp τ).symm
+    funext fun τ ↦ (hA.fiberwiseMap_horizontalLift hA' hAA' hγ τ).symm
   have hint := (b.isSmoothForm.of_le (by simp)).intervalIntegrable_apply_curveVelocity
-    (hA.contMDiff_horizontalLift le_rfl (hγ.of_le (by norm_cast)) hp) s t
+    (hA.contMDiff_horizontalLift (n := 1) (s := s) (p₀ := p) (hγ.of_le (by norm_cast))) s t
   rw [horizontalPeriod_def, horizontalPeriod_def, hlift, ← pathIntegral_mpullback _
     (fun _ _ ↦ (hf _).mdifferentiableAt (by simp))
     (fun _ _ ↦ mdifferentiable_horizontalLift A γ s p _), pathIntegral_def, pathIntegral_def,
