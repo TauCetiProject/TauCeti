@@ -34,8 +34,8 @@ coordinates in the glued basis are integral.
 * `TauCeti.FramedHermitianSpace.SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd`:
   for an odd string, membership of a vector supported on `X ⊕ Unit` and the middle string vector
   in the closure of the glued lattice.
-* `TauCeti.FramedHermitianSpace.SpansGluedLattice.gradeZeroRows_apply_mem_integralAdeles`: for an
-  even string, the grade-zero rows of the finite frame of a space spanning the glued lattice are
+* `TauCeti.FramedHermitianSpace.SpansGluedLattice.definiteRows_apply_mem_integralAdeles`: for an
+  even string, the definite rows of the finite frame of a space spanning the glued lattice are
   integral.
 
 ## References
@@ -43,7 +43,7 @@ coordinates in the glued basis are integral.
 The predicate is the counterpart of `New.Grading.SpansLattice` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleCombinations.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
-Anthropic, PBC). The odd-string membership test and the integrality of the grade-zero rows are
+Anthropic, PBC). The odd-string membership test and the integrality of the definite rows are
 adapted from `New.Seesaw.inv_xFin_mulVec_mem_of_spansLattice` and
 `New.Grading.isIntMatrix_gradeZeroRows` in
 `grh/src/New/UpperBound/Seesaw/AdmissibleEvaluation.lean` of the same repository.
@@ -117,7 +117,7 @@ Then `vec` lies in the closure `x_f Ô^n` of the lattice of `V` if and only if `
 theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_odd
     (hV : V.SpansGluedLattice Y u a π) (hm : Odd m) {x : X ⊕ Unit → 𝔸ᶠ[E]} {w : 𝔸ᶠ[E]}
     {vec : ι → 𝔸ᶠ[E]}
-    (h_gradeZero : ∀ i : X ⊕ Unit, vec (Y.indexEquiv.symm (.inl i)) = x i)
+    (h_definite : ∀ i : X ⊕ Unit, vec (Y.indexEquiv.symm (.inl i)) = x i)
     (h_string : ∀ b : Fin m, vec (Y.indexEquiv.symm (.inr b)) =
       if 2 * b.val + 1 = m then (u : 𝔸ᶠ[E]) * (↑π⁻¹ * x (.inr ()) + w) else 0) :
     (∀ i, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ vec) i ∈ integralAdeles (𝓞 E) E) ↔
@@ -132,9 +132,9 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
   have h_basis : gradedGluedBasis X m u a π *ᵥ y = vec ∘ Y.indexEquiv.symm := by
     funext i
     rcases i with (i | ⟨⟩) | b
-    · simp [y, h_gradeZero]
+    · simp [y, h_definite]
     · rw [gradedGluedBasis_mulVec_inl_inr_of_odd hm]
-      simp [y, h_gradeZero, ← mul_assoc, h_cancel]
+      simp [y, h_definite, ← mul_assoc, h_cancel]
     · rw [gradedGluedBasis_mulVec_inr_of_odd hm]
       by_cases hb : 2 * b.val + 1 = m
       · have h_glue : (u : 𝔸ᶠ[E]) * (↑π⁻¹ * star (↑π⁻¹ : 𝔸ᶠ[E])) *
@@ -160,18 +160,18 @@ theorem SpansGluedLattice.forall_inv_frame_snd_mulVec_mem_integralAdeles_iff_of_
       · exact hw
       · exact zero_mem _
 
-/-- **Integrality of the grade-zero rows for an even glued lattice.** If `V` spans the glued
+/-- **Integrality of the definite rows for an even glued lattice.** If `V` spans the glued
 lattice for `u`, `a`, `π` along a grading `Y` with even string length `m`, then the rows of the
 finite frame of `V` at the definite indices `X ⊕ Unit` have integral entries. -/
-theorem SpansGluedLattice.gradeZeroRows_apply_mem_integralAdeles
+theorem SpansGluedLattice.definiteRows_apply_mem_integralAdeles
     (hV : V.SpansGluedLattice Y u a π) (hm : Even m) (i : X ⊕ Unit) (j : ι) :
-    V.gradeZeroRows Y i j ∈ integralAdeles (𝓞 E) E := by
+    V.definiteRows Y i j ∈ integralAdeles (𝓞 E) E := by
   obtain ⟨k, hk⟩ := spansGluedLattice_iff.1 hV
   have h := congrFun (congrFun hk (.inl i)) (Y.indexEquiv j)
   simp only [submatrix_apply, Equiv.symm_apply_apply, Matrix.mul_apply,
     gradedGluedBasis_apply_inl_of_even hm, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true, integralGL_apply] at h
-  rw [gradeZeroRows_apply, h]
+  rw [definiteRows_apply, h]
   exact (k.val (.inl i) (Y.indexEquiv j)).property
 
 end FramedHermitianSpace
