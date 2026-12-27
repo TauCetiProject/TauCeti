@@ -32,6 +32,8 @@ at least one. These intervals support dyadic decompositions and convergence esti
   `1 < b` and `0 < x`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
+* `Real.rpow_logb_sub_natCast`: `b ^ (logb b x - n) = x / b ^ n` for a base `b > 0`, `b ≠ 1`,
+  `0 < x` and `n : ℕ`.
 * `Real.rpow_logb_comm`: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`.
 * `Real.exists_rpow_div_pow_btwn`: for `1 < b` and a natural number `p > 1`, the values
   `b ^ (m / p ^ n)` with `m : ℤ` and `n : ℕ` are dense in the nonnegative real numbers.
@@ -102,6 +104,12 @@ theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b �
     (s : Finset α) (a : α → ℝ) :
     b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
   rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
+
+/-- For a base `b > 0`, `b ≠ 1` and `0 < x`, `b` raised to `logb b x - n` is `x / b ^ n`, for a
+natural number `n`. -/
+theorem rpow_logb_sub_natCast (b_pos : 0 < b) (b_ne_one : b ≠ 1) (hx : 0 < x) (n : ℕ) :
+    b ^ (logb b x - n) = x / b ^ n := by
+  rw [rpow_sub_natCast b_pos.ne', rpow_logb b_pos b_ne_one hx]
 
 /-- Swapping the base and argument of an `rpow` with a `logb` exponent:
 `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/

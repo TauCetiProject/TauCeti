@@ -22,7 +22,8 @@ closed under kernels (or under cokernels), then `P` is closed under isomorphisms
 isomorphic object is a kernel (resp. cokernel) of a zero morphism. Closure under limits of shape
 `WalkingParallelPair` implies closure under kernels
 (`CategoryTheory.ObjectProperty.isClosedUnderKernels_of_isClosedUnderLimitsOfShape`), since a
-kernel of `f` is a limit of the parallel pair `f, 0`.
+kernel of `f` is a limit of the parallel pair `f, 0`; dually for cokernels
+(`CategoryTheory.ObjectProperty.isClosedUnderCokernels_of_isClosedUnderColimitsOfShape`).
 
 If `C` has a zero object, a weaker closure is enough: that `P` holds for the last term of a short
 exact sequence whose first two terms satisfy `P`. Then `P` is closed under isomorphisms
@@ -116,6 +117,14 @@ theorem isClosedUnderKernels_of_isClosedUnderLimitsOfShape
   kernels_le := by
     rintro _ ⟨f, k, hk, hX, hY⟩
     exact P.prop_of_isLimit hk (by rintro (_ | _) <;> assumption)
+
+/-- A property of objects closed under colimits of shape `WalkingParallelPair` is closed under
+cokernels: a cokernel of `f : X ⟶ Y` is a colimit of the parallel pair `f, 0`. -/
+theorem isClosedUnderCokernels_of_isClosedUnderColimitsOfShape
+    [P.IsClosedUnderColimitsOfShape WalkingParallelPair] : P.IsClosedUnderCokernels where
+  cokernels_le := by
+    rintro _ ⟨f, k, hk, hX, hY⟩
+    exact P.prop_of_isColimit hk (by rintro (_ | _) <;> assumption)
 
 end IsClosedUnderKernels
 
