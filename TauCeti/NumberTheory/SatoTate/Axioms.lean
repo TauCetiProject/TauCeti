@@ -211,8 +211,8 @@ theorem mem_lefschetzGroup_iff_mem_centralizer {x : U d} :
     x ∈ lefschetzGroup G ↔ x ∈ USp d ∧ (x : Matrix (Fin d) (Fin d) ℂ) ∈
       (((↑) : U d → Matrix (Fin d) (Fin d) ℂ) ''
         G.toSubgroup.ambientConnectedComponentOfOne).centralizer.centralizer := by
-  rw [lefschetzGroup, Subgroup.mem_inf, Subgroup.mem_comap, Submonoid.mem_units_centralizer_iff]
-  rfl
+  rw [lefschetzGroup, Subgroup.mem_inf, Subgroup.mem_comap, Submonoid.mem_units_centralizer_iff,
+    Unitary.val_toUnits_apply, Submonoid.mem_centralizer_iff, Set.mem_centralizer_iff]
 
 /-- An element of `U(d)` lies in the Lefschetz group of `G` exactly when it lies in `USp(d)` and
 commutes with every matrix commuting with all of `G⁰`. -/
