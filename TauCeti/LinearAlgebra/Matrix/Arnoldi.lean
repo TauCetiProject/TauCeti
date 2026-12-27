@@ -60,8 +60,8 @@ iterates are computed from the small Hessenberg matrix `H⁺_m`.
   belongs to the Krylov space.
 * `Matrix.star_dotProduct_mulVec_conjTranspose_arnoldiBasis`: the starting vector tests the
   first diagonal entry in Arnoldi coordinates.
-* `Matrix.pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis`: compressed powers give the
-  coordinates of the corresponding Krylov vectors.
+* `Matrix.pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis`: the order-`k` compression
+  reproduces the coordinates of `A ^ m *ᵥ b` whenever `K_m(A, b) ≤ K_k(A, b)`.
 * `Matrix.exists_krylovColumns_eq_arnoldiBasis_mul`: the Krylov matrix is `Q_m R_m` with `R_m`
   upper triangular with positive diagonal.
 * `Matrix.mul_arnoldiBasis`: the Arnoldi relation `A Q_m = Q_(m+1) H⁺_m`.
@@ -343,7 +343,7 @@ theorem arnoldiBasis_mulVec_mem_krylov {k : ℕ} (A : Matrix ι ι 𝕜) (b : ι
   have hc : (arnoldiBasis A b k).col = fun i : Fin k ↦ lanczosVec A b i :=
     funext (col_arnoldiBasis A b k)
   rw [← span_lanczosVec, ← hc, ← range_mulVecLin]
-  exact ⟨y, rfl⟩
+  exact ⟨y, Matrix.mulVecLin_apply _ _⟩
 
 /-- On the starting vector only the first diagonal entry of a matrix acting in
 Arnoldi coordinates contributes to the quadratic form. -/
@@ -489,9 +489,10 @@ theorem pow_lanczosMatrix_mulVec_conjTranspose_arnoldiBasis {k m : ℕ}
   | zero => simp
   | succ m ih =>
     have hv : A ^ m *ᵥ b ∈ krylov A b k := h (pow_mulVec_mem_krylov (Nat.lt_succ_self _))
-    rw [pow_succ', ← mulVec_mulVec, ih ((krylov_mono A b (Nat.le_succ m)).trans h),
-      lanczosMatrix_eq, ← mulVec_mulVec, arnoldiBasis_mulVec_conjTranspose_mulVec hv,
-      ← mulVec_mulVec, pow_succ', ← mulVec_mulVec]
+    rw [pow_succ' (lanczosMatrix A b k), ← mulVec_mulVec]
+    rw [ih ((krylov_mono A b (Nat.le_succ m)).trans h)]
+    simp only [lanczosMatrix_eq, ← mulVec_mulVec,
+      arnoldiBasis_mulVec_conjTranspose_mulVec hv, pow_succ' A m]
 
 /-! ### The Hessenberg matrix -/
 

@@ -38,11 +38,6 @@ variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
 
 namespace IsHermitian
 
-private theorem star_pow_mulVec_dotProduct_pow_mulVec {R : Type*} [Semiring R] [StarRing R]
-    {M : Matrix ι ι R} (hM : M.IsHermitian) (v : ι → R) (i j : ℕ) :
-    star (M ^ i *ᵥ v) ⬝ᵥ (M ^ j *ᵥ v) = star v ⬝ᵥ (M ^ (i + j) *ᵥ v) := by
-  rw [star_mulVec_dotProduct, (hM.pow i).eq, mulVec_mulVec, ← pow_add]
-
 /-- A moment of the compression as the inner product of two projected powers. -/
 private theorem lanczosMatrix_pow_add_apply_zero (hA : A.IsHermitian) (hk : 0 < k)
     {i j : ℕ} (hi : krylov A b i ≤ krylov A b k) (hj : krylov A b j ≤ krylov A b k) :
