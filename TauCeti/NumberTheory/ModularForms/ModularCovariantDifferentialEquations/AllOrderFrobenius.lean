@@ -64,10 +64,10 @@ theorem monicSerreOperator_firstOrder_comp_qParam (k : ℂ) (β : ℂ → ℂ)
 
 /-- The same first-order transport in the logarithmic covering coordinate. -/
 theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℂ) (β : ℂ → ℂ)
-    (g : ℂ → ℂ) (τ : ℍ) (hg : DifferentiableAt ℂ g (cuspLogCoordinate τ)) :
+    (g : ℂ → ℂ) (τ : ℍ) (hg : DifferentiableAt ℂ g (τ.cuspLogCoordinate)) :
     monicSerreOperator 1 (firstOrderSerreCoeff k β)
-      (fun j ↦ serreIter k j (fun z ↦ g (cuspLogCoordinate z))) τ =
-        scalarLogCoverOperator 1 (firstOrderEulerCoeff β) g (cuspLogCoordinate τ) := by
+      (fun j ↦ serreIter k j (fun z ↦ g (z.cuspLogCoordinate))) τ =
+        scalarLogCoverOperator 1 (firstOrderEulerCoeff β) g (τ.cuspLogCoordinate) := by
   rw [scalarLogCoverOperator_apply, exp_cuspLogCoordinate]
   simp only [monicSerreOperator_apply, Fin.sum_univ_one, serreIter_one, serreIter_zero,
     firstOrderSerreCoeff_apply, firstOrderEulerCoeff_apply, Fin.isValue, Fin.val_zero,
@@ -78,7 +78,7 @@ theorem monicSerreOperator_firstOrder_comp_cuspLogCoordinate (k : ℂ) (β : ℂ
 /-- The totalized coefficient-series expression lifted to the upper half-plane.
 It is a solution only under the convergence and indicial hypotheses of the equation theorem. -/
 def frobeniusCuspSolution (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) : ℂ :=
-  Complex.exp (cuspLogCoordinate τ * a) *
+  Complex.exp (τ.cuspLogCoordinate * a) *
     frobeniusHolomorphicFactor s u a (Function.Periodic.qParam 1 τ)
 
 /-- Evaluation of the lifted normalized coefficient-series expression. -/
@@ -96,7 +96,7 @@ def HasNormalizedFrobeniusExpansion (a : ℂ) (c : ℕ → ℂ) (f : ℍ → ℂ
     ‖Function.Periodic.qParam 1 τ‖ₑ < r →
       HasSum (fun n : ℕ ↦ c n * (Function.Periodic.qParam 1 τ) ^ n)
         (∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n) ∧
-      f τ = Complex.exp (cuspLogCoordinate τ * a) *
+      f τ = Complex.exp (τ.cuspLogCoordinate * a) *
         ∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n
 
 /-- Introduce a normalized Frobenius expansion from a positive-radius summable expansion. -/
@@ -105,7 +105,7 @@ theorem HasNormalizedFrobeniusExpansion.intro {a : ℂ} {c : ℕ → ℂ} {f : �
     (h : ∀ τ : ℍ, ‖Function.Periodic.qParam 1 τ‖ₑ < r →
       HasSum (fun n : ℕ ↦ c n * (Function.Periodic.qParam 1 τ) ^ n)
           (∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n) ∧
-        f τ = Complex.exp (cuspLogCoordinate τ * a) *
+        f τ = Complex.exp (τ.cuspLogCoordinate * a) *
           ∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n) :
     HasNormalizedFrobeniusExpansion a c f := ⟨hc, r, hr, h⟩
 
@@ -119,7 +119,7 @@ theorem HasNormalizedFrobeniusExpansion.exists_radius {a : ℂ} {c : ℕ → ℂ
     ∃ r : ℝ≥0∞, 0 < r ∧ ∀ τ : ℍ, ‖Function.Periodic.qParam 1 τ‖ₑ < r →
       HasSum (fun n : ℕ ↦ c n * (Function.Periodic.qParam 1 τ) ^ n)
           (∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n) ∧
-        f τ = Complex.exp (cuspLogCoordinate τ * a) *
+        f τ = Complex.exp (τ.cuspLogCoordinate * a) *
           ∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n := h.2
 
 /-- The defining data of a normalized Frobenius expansion. -/
@@ -129,7 +129,7 @@ theorem hasNormalizedFrobeniusExpansion_iff (a : ℂ) (c : ℕ → ℂ) (f : ℍ
         ‖Function.Periodic.qParam 1 τ‖ₑ < r →
           HasSum (fun n : ℕ ↦ c n * (Function.Periodic.qParam 1 τ) ^ n)
             (∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n) ∧
-          f τ = Complex.exp (cuspLogCoordinate τ * a) *
+          f τ = Complex.exp (τ.cuspLogCoordinate * a) *
             ∑' n : ℕ, c n * (Function.Periodic.qParam 1 τ) ^ n :=
   Iff.rfl
 
@@ -154,7 +154,7 @@ including on vertical lines whose cusp coordinate lies on the principal `cpow` c
 theorem frobeniusCuspSolution_eq_logCoverSolution
     (s : ℕ) (u : Fin s → ℕ → ℂ) (a : ℂ) (τ : ℍ) :
     frobeniusCuspSolution s u a τ =
-      frobeniusLogCoverSolution s u a (cuspLogCoordinate τ) := by
+      frobeniusLogCoverSolution s u a (τ.cuspLogCoordinate) := by
   rw [frobeniusCuspSolution_apply, frobeniusLogCoverSolution_apply, exp_cuspLogCoordinate]
 
 /-- If `β` has a power series on the disc of radius `r` and `α` is its first-order indicial
@@ -172,7 +172,7 @@ theorem firstOrder_monicSerreOperator_frobeniusCuspSolution_eq_zero
     intro j
     fin_cases j
     exact hβ
-  have hqr' : ‖Complex.exp (cuspLogCoordinate τ)‖ₑ < r := by
+  have hqr' : ‖Complex.exp (τ.cuspLogCoordinate)‖ₑ < r := by
     rwa [exp_cuspLogCoordinate]
   rw [funext fun z ↦ frobeniusCuspSolution_eq_logCoverSolution 1 u α z]
   rw [monicSerreOperator_firstOrder_comp_cuspLogCoordinate k β _ τ

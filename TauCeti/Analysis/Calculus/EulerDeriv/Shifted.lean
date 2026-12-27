@@ -27,7 +27,8 @@ noncomputable def shiftedEulerOp {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 
 /-- Pointwise evaluation of `shiftedEulerOp`. -/
 @[simp]
-theorem shiftedEulerOp_apply (c : ℂ) (f : ℂ → ℂ) (w : ℂ) :
+theorem shiftedEulerOp_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    (c : 𝕜) (f : 𝕜 → 𝕜) (w : 𝕜) :
     shiftedEulerOp c f w = w * deriv f w + c * f w := by rfl
 
 /-- Iterates of `shiftedEulerOp c` depend only on the germ of their argument: if `f` and `g` agree

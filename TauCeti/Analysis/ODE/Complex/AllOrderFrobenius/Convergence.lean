@@ -695,7 +695,7 @@ theorem differentiableOn_eulerDeriv_iterate_frobeniusSlitSolution {s : ℕ}
   | zero => simpa only [Function.iterate_zero_apply, pow_zero] using
       frobeniusHolomorphicFactor_zero s u a
   | succ d ih =>
-    rw [Function.iterate_succ_apply', TauCeti.shiftedEulerOp_apply, zero_mul, add_zero, ih, pow_succ]
+    rw [Function.iterate_succ_apply', TauCeti.shiftedEulerOp_apply, zero_mul, zero_add, ih, pow_succ]
     ring
 
 /-- The normalized Euler-jet matrix of the complete Frobenius family. -/

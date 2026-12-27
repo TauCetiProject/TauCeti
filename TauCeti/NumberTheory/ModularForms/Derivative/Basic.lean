@@ -225,12 +225,12 @@ def cuspLogCoordinate (τ : ℍ) : ℂ := 2 * Real.pi * I * (τ : ℂ)
 
 /-- Evaluation of the width-one logarithmic cusp coordinate. -/
 @[simp] theorem cuspLogCoordinate_apply (τ : ℍ) :
-    cuspLogCoordinate τ = 2 * Real.pi * I * (τ : ℂ) := by
+    τ.cuspLogCoordinate = 2 * Real.pi * I * (τ : ℂ) := by
   simp only [cuspLogCoordinate]
 
 @[simp]
 theorem exp_cuspLogCoordinate (τ : ℍ) :
-    Complex.exp (cuspLogCoordinate τ) = Function.Periodic.qParam 1 τ := by
+    Complex.exp (τ.cuspLogCoordinate) = Function.Periodic.qParam 1 τ := by
   simp [cuspLogCoordinate, Function.Periodic.qParam]
 
 end UpperHalfPlane
@@ -259,10 +259,10 @@ theorem normalizedDerivOfComplex_comp_qParam {f : ℂ → ℂ} {τ : ℍ}
 /-- In the canonical logarithmic coordinate, Mathlib's normalized derivative is the ordinary
 complex derivative. -/
 theorem normalizedDerivOfComplex_comp_cuspLogCoordinate {g : ℂ → ℂ} {τ : ℍ}
-    (hg : DifferentiableAt ℂ g (UpperHalfPlane.cuspLogCoordinate τ)) :
-    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (UpperHalfPlane.cuspLogCoordinate z)) τ =
-      deriv g (UpperHalfPlane.cuspLogCoordinate τ) := by
-  have hlocal : ((fun z : ℍ ↦ g (UpperHalfPlane.cuspLogCoordinate z)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
+    (hg : DifferentiableAt ℂ g (τ.cuspLogCoordinate)) :
+    Derivative.normalizedDerivOfComplex (fun z : ℍ ↦ g (z.cuspLogCoordinate)) τ =
+      deriv g (τ.cuspLogCoordinate) := by
+  have hlocal : ((fun z : ℍ ↦ g (z.cuspLogCoordinate)) ∘ ofComplex) =ᶠ[𝓝 (τ : ℂ)]
       g ∘ fun z : ℂ ↦ 2 * Real.pi * I * z := by
     simpa only [Function.comp_def, UpperHalfPlane.cuspLogCoordinate_apply] using
       (UpperHalfPlane.eventuallyEq_coe_comp_ofComplex τ.im_pos).fun_comp
