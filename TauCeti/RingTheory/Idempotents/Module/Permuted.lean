@@ -7,8 +7,11 @@ module
 
 public import Mathlib.RingTheory.Idempotents
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
+import Mathlib.LinearAlgebra.FixedSubmodule
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
+import TauCeti.RingTheory.Idempotents.Combination
+import TauCeti.RingTheory.Idempotents.Module
 
 /-!
 # Fixed points of semilinear actions that permute the components
@@ -31,7 +34,8 @@ the theory of `(φ, Γ)`-modules, where the stabilizer is the group `Γ_K` of on
 
 ## Main declarations
 
-* `TauCeti.componentFixedPoints`: the elements of `e x • M` fixed by the stabilizer of `x`.
+* `TauCeti.componentFixedPoints`: the elements fixed by `e x` and by the stabilizer of `x`. For an
+  idempotent `e x` these are the elements of `e x • M` fixed by the stabilizer of `x`.
 * `TauCeti.fixedPointsEquivComponentFixedPoints`: the isomorphism from the fixed points of `M`.
 * `TauCeti.coe_fixedPointsEquivComponentFixedPoints_symm_apply`: the inverse as a sum of translates.
 
@@ -47,29 +51,36 @@ open MulAction
 
 namespace TauCeti
 
-variable {R G S M X : Type*} [Semiring R] [Group G] [MulAction G X] [Semiring S] [AddCommMonoid M]
-  [Module R M] [Module S M] [DistribMulAction G M] [SMulCommClass G R M] [SMulCommClass S R M]
+section ComponentFixedPoints
+
+variable {R G S M X : Type*} [Semiring R] [Group G] [MulAction G X] [AddCommMonoid M] [Module R M]
+  [DistribSMul S M] [DistribMulAction G M] [SMulCommClass G R M] [SMulCommClass S R M]
 
 variable (R G M) in
-/-- The elements of the component `e x • M` that are fixed by the stabilizer of `x`. -/
-def componentFixedPoints (e : X → S) (x : X) : Submodule R M where
-  carrier := {m | e x • m = m ∧ ∀ g ∈ stabilizer G x, g • m = m}
-  zero_mem' := ⟨smul_zero _, fun _ _ ↦ smul_zero _⟩
-  add_mem' hm hn := ⟨by rw [smul_add, hm.1, hn.1],
-    fun g hg ↦ by rw [smul_add, hm.2 g hg, hn.2 g hg]⟩
-  smul_mem' r _ hm := ⟨by rw [smul_comm, hm.1], fun g hg ↦ by rw [smul_comm, hm.2 g hg]⟩
+/-- The elements `m` with `e x • m = m` that are fixed by the stabilizer of `x`. If `e x` is an
+idempotent of a semiring that acts on `M`, then the condition `e x • m = m` says that `m` is in the
+component `e x • M`. -/
+def componentFixedPoints (e : X → S) (x : X) : Submodule R M :=
+  ((DistribSMul.toLinearMap R M (e x)).fixedSubmodule ⊓
+    ⨅ g ∈ stabilizer G x, (DistribSMul.toLinearMap R M g).fixedSubmodule).copy
+    {m | e x • m = m ∧ ∀ g ∈ stabilizer G x, g • m = m} (by ext; simp)
 
 @[simp]
 theorem mem_componentFixedPoints {e : X → S} {x : X} {m : M} :
     m ∈ componentFixedPoints R G M e x ↔ e x • m = m ∧ ∀ g ∈ stabilizer G x, g • m = m := Iff.rfl
 
-variable [SMul G S] [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x))
+end ComponentFixedPoints
 
-include hG in
-/-- A translate of an element of one component lies in the translated component. -/
-theorem smul_smul_eq_of_smul_eq {x : X} {m : M} (hm : e x • m = m) (g : G) :
-    e (g • x) • g • m = g • m := by
+/-- Let `g • e x = e (g • x)`. If `e x` fixes `m`, then `e (g • x)` fixes the translate `g • m`. For
+idempotents this says that `g` maps the component `e x • M` to the component `e (g • x) • M`. -/
+theorem smul_smul_eq_of_smul_eq {G S M X : Type*} [SMul G X] [SMul G S] [SMul G M] [SMul S M]
+    [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x)) {x : X} {m : M}
+    (hm : e x • m = m) (g : G) : e (g • x) • g • m = g • m := by
   rw [← hG, ← smul_distrib_smul, hm]
+
+variable {R G S M X : Type*} [Semiring R] [Group G] [MulAction G X] [Semiring S] [AddCommMonoid M]
+  [Module R M] [Module S M] [DistribMulAction G M] [SMulCommClass G R M] [SMulCommClass S R M]
+  [SMul G S] [SMulDistribClass G S M] {e : X → S} (hG : ∀ (g : G) x, g • e x = e (g • x))
 
 variable [IsPretransitive G X] [Fintype X] (he : CompleteOrthogonalIdempotents e)
 
@@ -83,14 +94,11 @@ private theorem smul_sum_out_smul_eq {x : X} [Fintype (G ⧸ stabilizer G x)] {m
     rw [← quotient_out_smul_eq_quotientStabilizerEquiv]
     exact smul_smul_eq_of_smul_eq hG hm.1 q.out
   obtain ⟨q₀, hq₀⟩ := (quotientStabilizerEquiv G x).surjective x
-  rw [Finset.smul_sum, Finset.sum_eq_single q₀]
-  · have hout := (quotient_out_smul_eq_quotientStabilizerEquiv G x q₀).trans hq₀
-    rw [hm.2 _ (mem_stabilizer_iff.2 hout), hm.1]
-  · intro q _ hne
-    have hx : x ≠ quotientStabilizerEquiv G x q := fun h ↦
-      hne ((quotientStabilizerEquiv G x).injective (hq₀.trans h).symm)
-    rw [← hq, ← mul_smul, he.ortho hx, zero_smul]
-  · exact fun h ↦ (h (Finset.mem_univ q₀)).elim
+  have hout := (quotient_out_smul_eq_quotientStabilizerEquiv G x q₀).trans hq₀
+  have h := ((OrthogonalIdempotents.equiv (quotientStabilizerEquiv G x)).2
+    he.toOrthogonalIdempotents).smul_sum_smul
+    (fun q ↦ q.out • m) q₀
+  simpa only [Function.comp_apply, hq, hq₀, hm.2 _ (mem_stabilizer_iff.2 hout), hm.1] using h
 
 omit [Semiring R] [Module R M] [SMulCommClass G R M] [SMulCommClass S R M] in
 include hG he in
@@ -101,8 +109,8 @@ private theorem sum_out_smul_smul_eq (x : X) [Fintype (G ⧸ stabilizer G x)] {m
       q.out • e x • m = e (quotientStabilizerEquiv G x q) • m := by
     rw [smul_distrib_smul, hG, hm, quotient_out_smul_eq_quotientStabilizerEquiv]
   rw [Finset.sum_congr rfl fun q _ ↦ hq q,
-    (quotientStabilizerEquiv G x).sum_comp fun y ↦ e y • m, ← Finset.sum_smul, he.complete,
-    one_smul]
+    (quotientStabilizerEquiv G x).sum_comp fun y ↦ e y • m,
+    sum_smul_eq_self_of_sum_eq_one he.complete]
 
 variable (R) in
 /-- **Fixed points and one component.** Let `G` act transitively on the index set `X` of the
@@ -146,8 +154,8 @@ component. -/
 theorem coe_fixedPointsEquivComponentFixedPoints_symm_apply (x : X)
     (m : componentFixedPoints R G M e x) (g : X → G) (hg : ∀ y, g y • x = y) :
     ((fixedPointsEquivComponentFixedPoints R hG he x).symm m : M) = ∑ y, g y • (m : M) := by
-  rw [← one_smul S ((fixedPointsEquivComponentFixedPoints R hG he x).symm m : M), ← he.complete,
-    Finset.sum_smul]
+  rw [← sum_smul_eq_self_of_sum_eq_one he.complete
+    ((fixedPointsEquivComponentFixedPoints R hG he x).symm m : M)]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
   rw [← smul_coe_fixedPointsEquivComponentFixedPoints_symm hG he x m (g y), hg]
 
