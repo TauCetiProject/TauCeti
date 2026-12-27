@@ -21,6 +21,7 @@ import TauCeti.Probability.GaltonWatson.LocalLimit.Stable
 import TauCeti.Probability.GaltonWatson.TailBounds
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
+import TauCeti.Topology.Compactness.Compact
 
 /-!
 # The total progeny of many ancestors in a stable domain of attraction
@@ -213,24 +214,21 @@ private theorem exists_eventually_forall_mul_bgwForestLaw_le_of_le_two_mul {ρ :
       n * a n * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} ≤ C * r) :
     ∃ M, ∀ᶠ n : ℕ in atTop, ∀ s j : ℕ, n ≤ 2 * j → j ≤ n →
       n * a n * (bgwForestLaw ν s).real {F | ∑ i, (F i).vertexCount = j} ≤ M * s := by
-  obtain ⟨σ, hσ⟩ := exists_gt (max ρ 0)
-  have hσ0 : 0 < σ := (le_max_right _ _).trans_lt hσ
-  obtain ⟨N, hN⟩ := eventually_atTop.1 ((h.eventually_forall_le_mul_rpow_mul_of_natCeil
-    ((le_max_left _ _).trans_lt hσ) one_lt_two).and
-      ((tendsto_natCast_atTop_atTop.eventually h.eventually_pos).and hU))
-  refine ⟨2 * (2 * 2 ^ σ) * C, eventually_atTop.2 ⟨2 * N + 1, fun n hn s j hj hjn ↦ ?_⟩⟩
+  obtain ⟨K, _hK0, hK⟩ := h.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil (c := 2) one_pos
+  obtain ⟨N, hN⟩ := eventually_atTop.1
+    (hK.and ((tendsto_natCast_atTop_atTop.eventually h.eventually_pos).and hU))
+  refine ⟨2 * K * C, eventually_atTop.2 ⟨2 * N + 1, fun n hn s j hj hjn ↦ ?_⟩⟩
   have hj0 : (0 : ℝ) < j := Nat.cast_pos.2 (by omega)
-  obtain ⟨hpot, haj, hUj⟩ := hN j (by omega)
+  obtain ⟨hle, haj, hUj⟩ := hN j (by omega)
   rw [Nat.ceil_natCast] at haj
   have h2 : (n : ℝ) ≤ 2 * j := by exact_mod_cast hj
-  have haK : a n ≤ 2 * 2 ^ σ * a j := (hpot n hjn).trans (by
-    have : (n : ℝ) / j ≤ 2 := (div_le_iff₀ hj0).2 h2
-    gcongr)
+  have haK : a n ≤ K * a j :=
+    hle n ⟨(one_le_div hj0).2 (Nat.cast_le.2 hjn), (div_le_iff₀ hj0).2 h2⟩
   set p := (bgwForestLaw ν s).real {F | ∑ i, (F i).vertexCount = j}
-  calc n * a n * p ≤ n * (2 * 2 ^ σ * a j) * p := by gcongr
-    _ ≤ 2 * j * (2 * 2 ^ σ * a j) * p := by gcongr
-    _ = 2 * (2 * 2 ^ σ) * (j * a j * p) := by ring
-    _ ≤ 2 * (2 * 2 ^ σ) * (C * s) := mul_le_mul_of_nonneg_left (hUj s) (by positivity)
+  calc n * a n * p ≤ n * (K * a j) * p := by gcongr
+    _ ≤ 2 * j * (K * a j) * p := by gcongr
+    _ = 2 * K * (j * a j * p) := by ring
+    _ ≤ 2 * K * (C * s) := mul_le_mul_of_nonneg_left (hUj s) (by positivity)
     _ = _ := by ring
 
 /-- The exponential bound for `P(|F_r| = n)`, from the bound `n a n P(|F_r| = n) ≤ C r`, uniform in
@@ -547,8 +545,7 @@ private theorem eventually_forall_abs_sub_le_of_tendsto {F : ℕ → ℕ → ℝ
     have hmem : ∀ᶠ q : ℕ × ℕ in U, A q.1 / q.2 ∈ Set.Icc 0 K := by
       filter_upwards [hK, hAr.eventually_ge_atTop 0] with q hq hq0
       exact ⟨div_nonneg hq0 q.2.cast_nonneg, hq.le⟩
-    obtain ⟨s, -, hs⟩ := isCompact_Icc.ultrafilter_le_nhds'
-      (U.map fun q : ℕ × ℕ ↦ A q.1 / q.2) hmem
+    obtain ⟨s, -, hs⟩ := isCompact_Icc.exists_tendsto_of_eventually_mem hmem
     exact ⟨s, hs⟩
   -- Along `U`, either `n` tends to infinity or it is constant.
   rcases (U.map Prod.snd).le_cofinite_or_eq_pure with hn | ⟨k, hk⟩

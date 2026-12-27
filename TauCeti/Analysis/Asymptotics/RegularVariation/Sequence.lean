@@ -36,6 +36,8 @@ identically distributed real random variables converge in distribution to a stab
   `a m ≤ C (m / n) ^ σ a n` for all large `n`, when `σ > ρ` and `C > 1`.
   `TauCeti.IsRegularlyVarying.eventually_forall_rpow_mul_le_of_natCeil` is the lower bound
   `(m / n) ^ σ a n ≤ C a m`, when `σ < ρ` and `C > 1`.
+* `TauCeti.IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil`: for `b > 0`,
+  some `C > 0` satisfies `a m ≤ C a n` for all large `n` and all `m` with `b ≤ m / n ≤ c`.
 * `TauCeti.IsRegularlyVarying.exists_forall_abs_div_le_of_natCeil`: Potter's bounds for
   `|a m / a n|` and all `m, n ≥ 1`, when `ε > 0`, with some constant `C > 0`.
 * `TauCeti.IsRegularlyVarying.eventually_rpow_le_and_le_rpow_of_natCeil`: `a n` lies between
@@ -233,6 +235,19 @@ theorem IsRegularlyVarying.eventually_forall_rpow_mul_le_of_natCeil
     div_le_div_iff₀ ham (by positivity), one_mul] at hle
   exact hle
 
+/-- **A regularly varying sequence is comparable to itself on bounded ratios.** If `a` is regularly
+varying, then for `b > 0` there is `C > 0` such that `a m ≤ C a n` for all large `n` and all `m`
+with `b ≤ m / n ≤ c`. -/
+theorem IsRegularlyVarying.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil
+    (h : IsRegularlyVarying ρ fun x ↦ a ⌈x⌉₊) {b c : ℝ} (hb : 0 < b) :
+    ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ m : ℕ, (m : ℝ) / n ∈ Set.Icc b c → a m ≤ C * a n := by
+  obtain ⟨C, hC0, hC⟩ := h.exists_pos_eventually_forall_mem_Icc_le_mul
+    (measurable_from_nat.comp Nat.measurable_ceil) (b := c) hb
+  refine ⟨C, hC0, ?_⟩
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually hC, eventually_ne_atTop 0]
+    with n hn hn0 m hm
+  simpa [mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn0 : (n : ℝ) ≠ 0)] using hn _ hm
+
 /-- If `n * a n * p n ≥ L > 0` for the large `n` in a residue class, where `a` is regularly varying,
 then `p k ≥ c / (n * a n)` for some `c > 0`, for all large `n` and all `k` in the class with
 `n ≤ k ≤ K n`. -/
@@ -241,34 +256,26 @@ private theorem IsRegularlyVarying.exists_eventually_forall_div_le_of_natCeil
     (hlow : ∀ᶠ n in atTop ⊓ 𝓟 {n : ℕ | n ≡ m [MOD d]}, L ≤ n * a n * p n) (K : ℕ) :
     ∃ c > 0, ∀ᶠ n : ℕ in atTop, ∀ k, n ≤ k → k ≤ K * n → k ≡ m [MOD d] →
       c / (n * a n) ≤ p k := by
-  obtain ⟨σ, hσ⟩ := exists_gt (max ρ 0)
-  have hσ0 : 0 < σ := (le_max_right _ _).trans_lt hσ
-  set A : ℝ := 2 * (K + 1 : ℝ) ^ σ
-  have _hA0 : 0 < A := by positivity
+  obtain ⟨A, _hA0, hA⟩ := h.exists_pos_eventually_forall_mem_Icc_le_mul_of_natCeil (c := K) one_pos
   refine ⟨L / ((K + 1) * A), by positivity, ?_⟩
   obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_inf_principal.1 hlow)
   have hpos : ∀ᶠ n : ℕ in atTop, 0 < a n := by
     simpa using tendsto_natCast_atTop_atTop.eventually h.eventually_pos
-  filter_upwards [h.eventually_forall_le_mul_rpow_mul_of_natCeil ((le_max_left _ _).trans_lt hσ)
-    one_lt_two, eventually_forall_ge_atTop.2 hpos, eventually_ge_atTop N, eventually_gt_atTop 0]
-    with n hle hpos hNn hn k hnk hkn hk
+  filter_upwards [hA, eventually_forall_ge_atTop.2 hpos, eventually_ge_atTop N,
+    eventually_gt_atTop 0] with n hle hpos hNn hn k hnk hkn hk
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 (hn.trans_le hnk)
   have han := hpos n le_rfl
   have hak0 := hpos k hnk
-  have hkn' : (k : ℝ) ≤ (K + 1) * n := by
-    have : k ≤ (K + 1) * n := hkn.trans (by gcongr; omega)
-    exact_mod_cast this
-  have hak : a k ≤ A * a n := (hle k hnk).trans (by
-    simp only [A]
-    gcongr
-    exact (div_le_iff₀ hn').2 hkn')
+  have hkn' : (k : ℝ) ≤ K * n := by exact_mod_cast hkn
+  have hak : a k ≤ A * a n :=
+    hle k ⟨(one_le_div hn').2 (Nat.cast_le.2 hnk), (div_le_iff₀ hn').2 hkn'⟩
   have hL' := hN k (hNn.trans hnk) hk
   have hp : 0 < p k := (pos_iff_pos_of_mul_pos (hL.trans_le hL')).1 (by positivity)
   rw [div_div, div_le_iff₀' (by positivity)]
   refine hL'.trans (mul_le_mul_of_nonneg_right ?_ hp.le)
   calc (k : ℝ) * a k ≤ k * (A * a n) := by gcongr
-    _ ≤ (K + 1) * n * (A * a n) := by gcongr
+    _ ≤ (K + 1) * n * (A * a n) := by gcongr; linarith
     _ = _ := by ring
 
 /-- **Tail sums of a sequence of order `1 / (n a n)`.** Let `a` be regularly varying and let
