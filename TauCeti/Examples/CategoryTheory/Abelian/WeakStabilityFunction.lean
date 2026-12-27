@@ -312,15 +312,10 @@ theorem torsionFree_rank_iff_of_nonneg (hb : 0 ≤ b) :
     let T := Submodule.torsion k[X] M
     let A := FGModuleCat.of k[X] T
     have hA : (rank k).zeroCharge A := (zeroCharge_rank_iff k).2 Submodule.torsion_isTorsion
-    have hz : IsZero A := by
-      by_contra hn
-      have hs := (rank k).isSemistable_of_zeroCharge hn hA
-      let f : A ⟶ M := FGModuleCat.ofHom T.subtype
-      have : Mono f := (FGModuleCat.mono_iff_injective f).2 T.subtype_injective
-      have hle := (ObjectProperty.torsionFree_iff_of_prop (rank k).IsSemistable
-        (rank k).slope (b : WithTop ℝ) hs).mp (((rank k).torsionFree b).prop_of_mono f h)
-      rw [(rank k).slope_eq_top_of_zeroCharge hA] at hle
-      exact (WithTop.coe_lt_top b).not_ge hle
+    let f : A ⟶ M := FGModuleCat.ofHom T.subtype
+    have : Mono f := (FGModuleCat.mono_iff_injective f).2 T.subtype_injective
+    have hz := (rank k).isZero_of_zeroCharge_of_torsionFree b hA
+      (((rank k).torsionFree b).prop_of_mono f h)
     exact Submodule.isTorsionFree_iff_torsion_eq_bot.mpr
       (Submodule.subsingleton_iff_eq_bot.mp (FGModuleCat.isZero_iff_subsingleton.mp hz))
   · intro h
