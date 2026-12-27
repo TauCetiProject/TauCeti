@@ -24,10 +24,6 @@ of the measure of the window (`MeasureTheory.measureReal_Ioc_prod_sub_measureRea
 Applied to a random measure, this makes the paths of a sum of marks of its points over `(0, t]`
 càdlàg.
 
-An integral over a rectangle `S × B` is the integral over the strip `S × E` with the function of the
-mark replaced by its product with the indicator of `B`
-(`MeasureTheory.setIntegral_prod_eq_setIntegral_prod_univ_indicator`).
-
 If `μ` has no mass at time `0`, the windows `[0, t] × B` and `(0, t] × B` have the same measure,
 also after removing a null set of marks from `B`
 (`MeasureTheory.measure_Iic_prod_eq_measure_Ioc_prod_sdiff`).
@@ -101,16 +97,6 @@ theorem measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB : MeasurableSet B) {s 
     μ.real (Ioc 0 t ×ˢ B) - μ.real (Ioc 0 s ×ˢ B) = μ.real (Ioc s t ×ˢ B) := by
   simpa using setIntegral_Ioc_prod_sub_setIntegral_Ioc_prod (g := fun _ ↦ (1 : ℝ)) hB hst
     (integrableOn_const hμ.ne)
-
-/-- The integral over `S × B` of a function `f` of the second coordinate is the integral over
-`S × E` of `f` times the indicator of `B`. -/
-theorem setIntegral_prod_eq_setIntegral_prod_univ_indicator {α : Type*} [MeasurableSpace α]
-    (μ : Measure (α × E)) (S : Set α) (hB : MeasurableSet B) (f : E → F) :
-    ∫ p in S ×ˢ B, f p.2 ∂μ = ∫ p in S ×ˢ univ, B.indicator f p.2 ∂μ := by
-  simp only [← indicator_comp_right (s := B) (g := f) Prod.snd]
-  rw [setIntegral_indicator (measurable_snd hB), ← univ_prod, prod_inter_prod, inter_univ,
-    univ_inter]
-  rfl
 
 /-- For a measure without mass at time `0` or at the marks in `N`, these may be left out of the
 window `[0, t] × A`. -/

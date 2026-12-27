@@ -13,6 +13,7 @@ public import TauCeti.Probability.LevyProcesses.LargeJumpSum
 public import TauCeti.Probability.LevyProcesses.ShellSum
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.CharFun
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Cadlag
 import TauCeti.MeasureTheory.Measure.Measurability
 import TauCeti.Probability.Independence.Process.HasIndepIncrements
@@ -67,11 +68,11 @@ the joint characteristic function of `G_b - G_a` and of the sum of `h` over the 
 `(a, b]` is the product of that of a Gaussian law and that of the sum
 (`integral_cexp_levyGaussianPart_sub`). It is the limit, as `n → ∞`, of the joint exponential
 formula `TauCeti.IsLevyProcess.integral_cexp_add_finsum_mem_jump` for `X` without its jumps larger
-than `1 / (n + 1)`. With `h = 0` it gives the law of the increments of `G`, and with `h` a
-combination of indicators their independence from the numbers of jumps in the window. Increments
-over disjoint windows are independent, because the increment over `[a, b]` is almost surely a
-measurable function of the centred path `s ↦ X s - X a` on `[a, b]`, and these centred paths are
-independent for disjoint windows.
+than `1 / (n + 1)`, where those of size at most `1` are compensated. With `h = 0` it gives the law
+of the increments of `G`, and with `h` a combination of indicators their independence from the
+numbers of jumps in the window. Increments over disjoint windows are independent, because the
+increment over `[a, b]` is almost surely a measurable function of the centred path `s ↦ X s - X a`
+on `[a, b]`, and these centred paths are independent for disjoint windows.
 
 The continuity of the paths of `G` is not proved by comparing jumps: a Lévy process with Lévy
 measure `0` has almost surely continuous paths (`TauCeti.IsLevyProcess.ae_continuous_iff`).
@@ -139,15 +140,15 @@ theorem levyGaussianPart_measure_zero_of_continuous {X : ℝ≥0 → Ω → ℝ}
 
 variable {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ} {T : LevyTriplet}
 
-/-- The Gaussian part of a process with measurable coordinates and càdlàg paths has measurable
-coordinates. -/
-theorem measurable_levyGaussianPart (hm : ∀ t, Measurable (X t))
-    (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (ν : Measure ℝ) (t : ℝ≥0) :
-    Measurable (levyGaussianPart X ν t) := by
-  have hN := measurable_levyJumpMeasure hm hc
-  exact ((hm t).sub (measurable_compensatedSmallJumps hN ν t)).sub (measurable_largeJumpSum hN t)
+/-- The Gaussian part at time `t` is measurable when the value of the process at time `t` and its
+jump measure are. For a process with measurable coordinates and càdlàg paths, the jump measure is
+measurable by `TauCeti.measurable_levyJumpMeasure`. -/
+theorem measurable_levyGaussianPart {t : ℝ≥0} (hm : Measurable (X t))
+    (hN : Measurable (levyJumpMeasure X)) (ν : Measure ℝ) :
+    Measurable (levyGaussianPart X ν t) :=
+  (hm.sub (measurable_compensatedSmallJumps hN ν t)).sub (measurable_largeJumpSum hN t)
 
-/-! ### Removing the jumps of size larger than `1 / (n + 1)` -/
+/-! ### Removing the jumps of size larger than `1 / (n + 1)`, with compensation -/
 
 /-- The jump size `r`, replaced by `0` if `|r| ≤ 1 / (n + 1)`. -/
 private noncomputable def cutoff (n : ℕ) : ℝ → ℝ :=
@@ -178,8 +179,8 @@ private noncomputable def cutoffIncrement (X : ℝ≥0 → Ω → ℝ) (ν : Mea
   X b ω - X a ω - ∫ p in Ioc a b ×ˢ univ, cutoff n p.2 ∂levyJumpMeasure X ω +
     (b - a : ℝ≥0) * ∫ r in smallJumpShell n, r ∂ν
 
-/-- Removing the jumps larger than `1 / (n + 1)` amounts to removing the shell sum
-`M^n` and the large jumps `L`. -/
+/-- Removing the jumps larger than `1 / (n + 1)`, and compensating those of size at most `1`,
+amounts to removing the shell sum `M^n` and the large jumps `L`. -/
 private lemma compensatedShellSum_add_largeJumpSum (X : ℝ≥0 → Ω → ℝ) (ω : Ω)
     (ν : Measure ℝ) (n : ℕ) (t : ℝ≥0) :
     compensatedShellSum (levyJumpMeasure X) ν n t ω + largeJumpSum (levyJumpMeasure X) t ω =
@@ -206,7 +207,7 @@ private lemma compensatedShellSum_add_largeJumpSum (X : ℝ≥0 → Ω → ℝ) 
   ring
 
 /-- The increment of the Gaussian part is the limit of the increments without the jumps larger than
-`1 / (n + 1)`. -/
+`1 / (n + 1)`, where those of size at most `1` are compensated. -/
 private lemma tendsto_cutoffIncrement {ω : Ω} {ν : Measure ℝ}
     (hM : ∀ t, Tendsto (fun n ↦ compensatedShellSum (levyJumpMeasure X) ν n t ω) atTop
       (𝓝 (compensatedSmallJumps (levyJumpMeasure X) ν t ω))) {a b : ℝ≥0} (hab : a ≤ b) :
@@ -225,17 +226,6 @@ private lemma tendsto_cutoffIncrement {ω : Ω} {ν : Measure ℝ}
   linear_combination ha - hb
 
 /-! ### The joint law of an increment and the jumps in a window -/
-
-/-- The mark in the shell `S_n` is integrable against a Lévy measure. -/
-private lemma integrable_indicator_smallJumpShell (T : LevyTriplet) (n : ℕ) :
-    Integrable ((smallJumpShell n).indicator fun r ↦ (r : ℂ)) T.levyMeasure := by
-  refine T.integrable_of_norm_le (Measurable.indicator (by fun_prop)
-    (measurableSet_smallJumpShell n)).aestronglyMeasurable (C := 1) (ae_of_all _ fun r ↦ ?_) ?_
-  · by_cases hr : r ∈ smallJumpShell n
-    · simpa [hr] using (mem_smallJumpShell.1 hr).2
-    · simp [hr]
-  · filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (by positivity : 0 < ((n : ℝ) + 1)⁻¹)] with r hr
-    exact indicator_of_notMem (fun h ↦ (mem_smallJumpShell.1 h).1.not_gt (by simpa using hr)) _
 
 /-- The integrand of the joint exponential formula for `X` without its jumps larger than
 `1 / (n + 1)` and for the sum of `h` over the jumps, when `h` vanishes on the smaller jumps. -/
@@ -297,6 +287,10 @@ private lemma tendsto_exponent_add_integral_cutoff (T : LevyTriplet) {h : ℝ �
     with n hn
   -- For large `n`, the jumps larger than `1 / (n + 1)` contribute their compensated exponent.
   have hS := measurableSet_smallJumpShell n
+  have hr : Integrable ((smallJumpShell n).indicator fun r ↦ (r : ℂ)) T.levyMeasure :=
+    (integrable_indicator_iff hS).2 (integrableOn_id_smallJumpShell
+      ((measure_mono fun _ hx ↦ (mem_smallJumpShell.1 hx).1).trans_lt
+        (T.measure_abs_gt_lt_top (by positivity : 0 < ((n : ℝ) + 1)⁻¹)))).ofReal
   have h₁ : Integrable (fun x ↦ cexp (h x * I) - 1 -
       (smallJumpShell n).indicator (levyIntegrand u) x) T.levyMeasure := hE.sub (hL.indicator hS)
   have h₂ : Integrable (fun x ↦ cexp (h x * I) - 1 -
@@ -307,50 +301,17 @@ private lemma tendsto_exponent_add_integral_cutoff (T : LevyTriplet) {h : ℝ �
     rw [Real.dist_0_eq_abs]
     exact hx.trans_lt (by simpa using hn))) u
   simp only [hpt]
-  rw [integral_sub h₂ ((integrable_indicator_smallJumpShell T n).const_mul _),
-    integral_sub h₁ (hL.indicator h1.compl), integral_sub hE (hL.indicator hS), integral_const_mul,
-    integral_indicator hS, integral_indicator h1.compl, integral_indicator hS,
-    integral_complex_ofReal]
+  rw [integral_sub h₂ (hr.const_mul _), integral_sub h₁ (hL.indicator h1.compl),
+    integral_sub hE (hL.indicator hS), integral_const_mul, integral_indicator hS,
+    integral_indicator h1.compl, integral_indicator hS, integral_complex_ofReal]
   ring
 
-/-! ### From increments to paths -/
-
-/-- Let `Y` and `Z` start at `0` and have jointly independent increments. If over every interval the
-increment of `Y` is independent of that of `Z`, then the paths of `Y` and `Z` are independent: the
-pair has the law of `Y` and an independent copy of `Z` on the product space. -/
-private lemma indepFun_of_indepFun_sub {I E F : Type*} [LinearOrder I] [OrderBot I]
-    [MeasurableSpace E] [AddCommGroup E] [MeasurableSub₂ E] [MeasurableSpace F] [AddCommGroup F]
-    [MeasurableSub₂ F] {Y : I → Ω → E} {Z : I → Ω → F}
-    (hYZ : HasIndepIncrements (fun t ω ↦ (Y t ω, Z t ω)) P) (hY : ∀ t, Measurable (Y t))
-    (hZ : ∀ t, Measurable (Z t)) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hZ0 : ∀ᵐ ω ∂P, Z ⊥ ω = 0)
-    (h : ∀ s t, s ≤ t → IndepFun (fun ω ↦ Y t ω - Y s ω) (fun ω ↦ Z t ω - Z s ω) P) :
-    IndepFun (fun ω t ↦ Y t ω) (fun ω t ↦ Z t ω) P := by
-  have := hYZ.isProbabilityMeasure
-  have : MeasurableSub₂ (E × F) :=
-    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk (measurable_fst.snd.sub measurable_snd.snd)⟩
-  have hprod : HasIndepIncrements (fun t (p : Ω × Ω) ↦ (Y t p.1, Z t p.2)) (P.prod P) :=
-    (hYZ.map' (f := AddMonoidHom.fst E F) measurable_fst).prodMk_prod
-      (hYZ.map' (f := AddMonoidHom.snd E F) measurable_snd) hY hZ
-  have hm (t : I) : Measurable fun ω ↦ (Y t ω, Z t ω) := (hY t).prodMk (hZ t)
-  have hm' (t : I) : Measurable fun p : Ω × Ω ↦ (Y t p.1, Z t p.2) :=
-    ((hY t).comp measurable_fst).prodMk ((hZ t).comp measurable_snd)
-  have hid : IdentDistrib (fun ω t ↦ (Y t ω, Z t ω)) (fun p t ↦ (Y t p.1, Z t p.2)) P
-      (P.prod P) := by
-    refine hYZ.identDistrib hprod hm hm' ?_ ?_
-      fun a b hab ↦ ⟨((hm b).sub (hm a)).aemeasurable, ((hm' b).sub (hm' a)).aemeasurable, ?_⟩
-    · filter_upwards [hY0, hZ0] with ω h₁ h₂ using Prod.ext h₁ h₂
-    · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hY0,
-        Measure.quasiMeasurePreserving_snd.ae hZ0] with p h₁ h₂ using Prod.ext h₁ h₂
-    · have hYm := (hY b).sub (hY a)
-      have hZm := (hZ b).sub (hZ a)
-      exact ((indepFun_iff_map_prod_eq_prod_map_map hYm.aemeasurable hZm.aemeasurable).1
-        (h a b hab)).trans (Measure.map_prod_map P P hYm hZm)
-  have hpair := hid.comp (u := fun y : I → E × F ↦ ((fun t ↦ (y t).1), fun t ↦ (y t).2))
-    (by fun_prop)
-  exact indepFun_of_identDistrib_pair
-    (indepFun_prod (Measurable.of_eval hY) (Measurable.of_eval hZ)) hpair.symm
-
 namespace IsLevyProcess
+
+/-- The Gaussian part of a Lévy process with càdlàg paths has measurable coordinates. -/
+private lemma measurable_gaussianPart (hX : IsLevyProcess X P) (hc : ∀ ω, IsCadlag fun t ↦ X t ω)
+    (ν : Measure ℝ) (t : ℝ≥0) : Measurable (levyGaussianPart X ν t) :=
+  measurable_levyGaussianPart (hX.measurable t) (measurable_levyJumpMeasure hX.measurable hc) ν
 
 /-- Almost surely, the shell sums of the jumps of a Lévy process converge at every time, and the
 compensated sum of the small jumps has càdlàg paths. -/
@@ -368,8 +329,8 @@ private lemma ae_tendsto_compensatedShellSum (hX : IsLevyProcess X P)
     hN.ae_isCadlag_compensatedSmallJumps hν] with ω h₁ h₂
   exact ⟨fun t ↦ (h₁ t).tendsto_at self_mem_Iic, h₂⟩
 
-/-- The joint characteristic function of an increment without the jumps larger than `1 / (n + 1)`
-and of a sum over the jumps in the same window. -/
+/-- The joint characteristic function of an increment without the jumps larger than `1 / (n + 1)`,
+where those of size at most `1` are compensated, and of a sum over the jumps in the same window. -/
 private lemma integral_cexp_cutoffIncrement (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hT : HasLevyTriplet (P.map (X 1)) T) {h : ℝ → ℝ}
     (hh : Measurable h) (h0 : ∀ᶠ r in 𝓝 0, h r = 0) (u : ℝ) {a b : ℝ≥0} (hab : a ≤ b) (n : ℕ) :
@@ -452,8 +413,8 @@ private lemma map_levyGaussianPart_sub (hX : IsLevyProcess X P)
   have := hX.isProbabilityMeasure
   have hm : Measurable fun ω ↦
       levyGaussianPart X T.levyMeasure b ω - levyGaussianPart X T.levyMeasure a ω :=
-    (measurable_levyGaussianPart hX.measurable hc _ b).sub
-      (measurable_levyGaussianPart hX.measurable hc _ a)
+    (hX.measurable_gaussianPart hc _ b).sub
+      (hX.measurable_gaussianPart hc _ a)
   have := (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 ‹IsProbabilityMeasure P›
   refine Measure.ext_of_charFun (funext fun u ↦ ?_)
   rw [charFun_apply_real, integral_map hm.aemeasurable (by fun_prop)]
@@ -472,8 +433,8 @@ private lemma indepFun_levyGaussianPart_sub (hX : IsLevyProcess X P)
   have := hX.isProbabilityMeasure
   have hG : Measurable fun ω ↦
       levyGaussianPart X T.levyMeasure b ω - levyGaussianPart X T.levyMeasure a ω :=
-    (measurable_levyGaussianPart hX.measurable hc _ b).sub
-      (measurable_levyGaussianPart hX.measurable hc _ a)
+    (hX.measurable_gaussianPart hc _ b).sub
+      (hX.measurable_gaussianPart hc _ a)
   have hC : Measurable fun ω i ↦ (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i) :=
     Measurable.of_eval fun i ↦ ((Measure.measurable_coe (measurableSet_Ioc.prod (hB i))).comp
       (measurable_levyJumpMeasure hX.measurable hc)).ennreal_toReal
@@ -484,20 +445,18 @@ private lemma indepFun_levyGaussianPart_sub (hX : IsLevyProcess X P)
       (fun i ↦ (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i)) =
         ∫ p in Ioc a b ×ˢ univ, h p.2 ∂levyJumpMeasure X ω := hLC' X ω a b
   -- The first component of the frequency `L` is a real number `u`.
-  obtain ⟨u, hu⟩ : ∃ u, u = L (1, 0) := ⟨_, rfl⟩
-  have hL0 (x : ℝ) : L (x, 0) = u * x := by
-    rw [hu, mul_comm, ← smul_eq_mul, ← map_smul]
-    simp
+  obtain ⟨u, hu⟩ : ∃ u, u = L.comp (.inl ℝ ℝ (Fin k → ℝ)) 1 := ⟨_, rfl⟩
+  have hL0 (x : ℝ) : L.comp (.inl ℝ ℝ (Fin k → ℝ)) x = u * x :=
+    hu ▸ (Dual.apply_one_mul_eq (L.comp (.inl ℝ ℝ (Fin k → ℝ))).toLinearMap x).symm
   have hLG (ω : Ω) : L (levyGaussianPart X T.levyMeasure b ω - levyGaussianPart X T.levyMeasure a ω,
       fun i ↦ (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i)) =
         u * (levyGaussianPart X T.levyMeasure b ω - levyGaussianPart X T.levyMeasure a ω) +
           ∫ p in Ioc a b ×ˢ univ, h p.2 ∂levyJumpMeasure X ω := by
-    rw [← hL0, ← hLC, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, ← map_add]
-    simp
+    rw [← L.comp_inl_add_comp_inr, hL0, hLC]
   simp only [charFunDual_apply]
   rw [integral_map (hG.prodMk hC).aemeasurable (by fun_prop),
     integral_map hG.aemeasurable (by fun_prop), integral_map hC.aemeasurable (by fun_prop)]
-  simp only [hLG, hLC, ContinuousLinearMap.comp_apply L, ContinuousLinearMap.inl_apply, hL0]
+  simp only [hLG, hLC, hL0]
   rw [hX.integral_cexp_levyGaussianPart_sub hc hT hh.measurable hh0 _ hab,
     ← hX.map_levyGaussianPart_sub hc hT hab, charFun_apply_real,
     integral_map hG.aemeasurable (by fun_prop)]
@@ -522,9 +481,8 @@ private lemma hasIndepIncrements_levyGaussianPart_prodMk (hX : IsLevyProcess X P
     · exact ⟨0, measurable_zero, fun h ↦ absurd h hab⟩
     choose Φ hΦm hΦ using fun n ↦ exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq (Ω := Ω)
       (measurable_cutoff n).stronglyMeasurable (eventually_cutoff_eq_zero n) hab
-    choose Ψ hΨm hΨ using fun i ↦ exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq (Ω := Ω)
-      (stronglyMeasurable_one.indicator (hB i) : StronglyMeasurable ((B i).indicator (1 : ℝ → ℝ)))
-      ((hB0 i).mono fun r hr ↦ indicator_of_notMem hr _) hab
+    choose Ψ hΨm hΨ using fun i ↦
+      exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
     let D : ℕ → (Icc a b → ℝ) → ℝ := fun n z ↦ z ⟨b, right_mem_Icc.2 hab⟩ - Φ n z +
       (b - a : ℝ≥0) * ∫ r in smallJumpShell n, r ∂T.levyMeasure
     have hD (n : ℕ) : StronglyMeasurable (D n) := by
@@ -532,16 +490,13 @@ private lemma hasIndepIncrements_levyGaussianPart_prodMk (hX : IsLevyProcess X P
       exact Measurable.stronglyMeasurable (by fun_prop)
     refine ⟨fun z ↦ (limUnder atTop (D · z), fun i ↦ Ψ i z),
       (StronglyMeasurable.limUnder hD).measurable.prodMk
-        (Measurable.of_eval fun i ↦ (hΨm i).measurable), fun _ ↦ ?_⟩
+        (Measurable.of_eval hΨm), fun _ ↦ ?_⟩
     filter_upwards [hX.ae_tendsto_compensatedShellSum hc hT] with ω hω
     refine Prod.ext ?_ (funext fun i ↦ ?_)
     · refine (((tendsto_cutoffIncrement hω.1 hab).congr fun n ↦ ?_).limUnder_eq).symm
       rw [cutoffIncrement, hΦ n X ω (hc ω)]
-    · refine (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
-        (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans ?_
-      refine Eq.trans ?_ (hΨ i X ω (hc ω))
-      rw [← setIntegral_prod_eq_setIntegral_prod_univ_indicator _ _ (hB i)]
-      simp
+    · exact (measureReal_Ioc_prod_sub_measureReal_Ioc_prod (hB i) hab
+        (levyJumpMeasure_Ioc_prod_lt_top X ω (hB i) (hB0 i) 0 b)).trans (hΨ i X ω (hc ω))
   choose F hFm hF using hF
   exact hX.hasIndepIncrements.of_ae_sub_eq_window hX.measurable F (fun a b _ ↦ hFm a b) hF
 
@@ -552,11 +507,11 @@ private lemma indepFun_levyGaussianPart_measureReal (hX : IsLevyProcess X P)
     {B : Fin k → Set ℝ} (hB : ∀ i, MeasurableSet (B i)) (hB0 : ∀ i, ∀ᶠ r in 𝓝 0, r ∉ B i) :
     IndepFun (fun ω t ↦ levyGaussianPart X T.levyMeasure t ω)
       (fun ω t i ↦ (levyJumpMeasure X ω).real (Ioc 0 t ×ˢ B i)) P := by
-  refine indepFun_of_indepFun_sub (hX.hasIndepIncrements_levyGaussianPart_prodMk hc hT hB hB0)
-    (measurable_levyGaussianPart hX.measurable hc _)
-    (fun t ↦ Measurable.of_eval fun i ↦
+  refine (hX.hasIndepIncrements_levyGaussianPart_prodMk hc hT hB hB0).indepFun_of_indepFun_sub
+    (fun t ↦ (hX.measurable_gaussianPart hc _ t).aemeasurable)
+    (fun t ↦ (Measurable.of_eval fun i ↦
       ((Measure.measurable_coe (measurableSet_Ioc.prod (hB i))).comp
-        (measurable_levyJumpMeasure hX.measurable hc)).ennreal_toReal)
+        (measurable_levyJumpMeasure hX.measurable hc)).ennreal_toReal).aemeasurable)
     (by simpa using hX.ae_eval_zero) (ae_of_all _ fun ω ↦ by ext i; simp) fun a b hab ↦ ?_
   refine (hX.indepFun_levyGaussianPart_sub hc hT hB hB0 hab).congr .rfl (ae_of_all _ fun ω ↦ ?_)
   ext i
@@ -571,7 +526,7 @@ theorem hasLaw_levyGaussianPart (hX : IsLevyProcess X P) (hc : ∀ ω, IsCadlag 
     (hT : HasLevyTriplet (P.map (X 1)) T) (t : ℝ≥0) :
     HasLaw (levyGaussianPart X T.levyMeasure t)
       (gaussianReal (t * T.drift) (t * T.gaussVar)) P := by
-  refine ⟨(measurable_levyGaussianPart hX.measurable hc _ t).aemeasurable, ?_⟩
+  refine ⟨(hX.measurable_gaussianPart hc _ t).aemeasurable, ?_⟩
   have h := hX.map_levyGaussianPart_sub hc hT (zero_le : 0 ≤ t)
   rw [tsub_zero] at h
   rw [← h]
@@ -583,20 +538,20 @@ theorem hasLaw_levyGaussianPart (hX : IsLevyProcess X P) (hc : ∀ ω, IsCadlag 
 theorem isLevyProcess_levyGaussianPart (hX : IsLevyProcess X P)
     (hc : ∀ ω, IsCadlag fun t ↦ X t ω) (hT : HasLevyTriplet (P.map (X 1)) T) :
     IsLevyProcess (levyGaussianPart X T.levyMeasure) P where
-  measurable := measurable_levyGaussianPart hX.measurable hc _
+  measurable := hX.measurable_gaussianPart hc _
   ae_eval_zero := by simpa using hX.ae_eval_zero
   hasIndepIncrements :=
     (hX.hasIndepIncrements_levyGaussianPart_prodMk hc hT (B := Fin.elim0) (fun i ↦ i.elim0)
       fun i ↦ i.elim0).map' (f := AddMonoidHom.fst ℝ (Fin 0 → ℝ)) measurable_fst
   identDistrib_eval_add_sub s t := by
-    have hm := measurable_levyGaussianPart hX.measurable hc T.levyMeasure
+    have hm := hX.measurable_gaussianPart hc T.levyMeasure
     refine ⟨((hm _).sub (hm _)).aemeasurable, (hm t).aemeasurable, ?_⟩
     rw [(hX.hasLaw_levyGaussianPart hc hT t).map_eq]
     simpa using hX.map_levyGaussianPart_sub hc hT (self_le_add_right s t)
   tendstoInMeasure := by
     refine tendstoInMeasure_of_charFun_map_sub
       (φ := fun r u ↦ charFun (gaussianReal (r * T.drift) (r * T.gaussVar)) u)
-      (fun t ↦ (measurable_levyGaussianPart hX.measurable hc _ t).aemeasurable)
+      (fun t ↦ (hX.measurable_gaussianPart hc _ t).aemeasurable)
       (fun s t hst ↦ by rw [hX.map_levyGaussianPart_sub hc hT hst]) fun u ↦ ?_
     simp only [charFun_gaussianReal]
     have : Continuous fun r : ℝ≥0 ↦ cexp (u * (r * T.drift : ℝ) * I -

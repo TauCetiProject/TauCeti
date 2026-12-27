@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SkorokhodSpace.Jump.PointMeasure
-import TauCeti.MeasureTheory.Integral.Cadlag
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Probability.Process.Jump.Window
 import TauCeti.Probability.Process.SkorokhodSpace.Measurable
 
@@ -29,8 +29,10 @@ window of times holds only finitely many jumps with size in a set bounded away f
 
 The integral over a window `(a, b]` of a function vanishing near `0` depends measurably on the
 centred path `s ↦ X s - X a` on `[a, b]`
-(`TauCeti.exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq`), and every linear functional of
-the numbers of jumps with sizes in finitely many sets is such an integral
+(`TauCeti.exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq`), and so does the number of
+jumps with sizes in a measurable set bounded away from `0`
+(`TauCeti.exists_measurable_measureReal_levyJumpMeasure_eq`). Every linear functional of the numbers
+of jumps with sizes in finitely many measurable sets bounded away from `0` is such an integral
 (`TauCeti.exists_setIntegral_levyJumpMeasure_eq_linearMap`).
 
 ## References
@@ -183,6 +185,23 @@ theorem exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq [NormedAddCommG
   obtain ⟨ε, hε, hhε⟩ := NormedAddGroup.nhds_zero_basis_norm_lt.eventually_iff.1 h0
   obtain ⟨Φ, hΦ, H⟩ := exists_stronglyMeasurable_finsum_mem_jump_eq hh hε (fun y hy ↦ hhε hy) hab
   exact ⟨Φ, hΦ, fun X ω hc ↦ by rw [hc.setIntegral_levyJumpMeasure_Ioc_prod hh h0, H _ hc]⟩
+
+/-- **The number of jumps in a window is a measurable function of the window.** For a measurable set
+`B` of jump sizes bounded away from `0`, the number of jumps in `(a, b]` with size in `B` is a
+measurable function of the centred path `s ↦ X s ω - X a ω`, `s ∈ [a, b]`, the same function for all
+processes and all outcomes with a càdlàg path. -/
+theorem exists_measurable_measureReal_levyJumpMeasure_eq [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] {B : Set E}
+    (hB : MeasurableSet B) (hB0 : ∀ᶠ r in 𝓝 0, r ∉ B) {a b : ℝ≥0} (hab : a ≤ b) :
+    ∃ Φ : (Icc a b → E) → ℝ, Measurable Φ ∧ ∀ (X : ℝ≥0 → Ω → E) (ω : Ω),
+      IsCadlag (fun t ↦ X t ω) → (levyJumpMeasure X ω).real (Ioc a b ×ˢ B) =
+        Φ fun s ↦ X s ω - X a ω := by
+  obtain ⟨Φ, hΦ, H⟩ := exists_stronglyMeasurable_setIntegral_levyJumpMeasure_eq (Ω := Ω)
+    (stronglyMeasurable_one.indicator hB : StronglyMeasurable (B.indicator (1 : E → ℝ)))
+    (hB0.mono fun r hr ↦ indicator_of_notMem hr _) hab
+  refine ⟨Φ, hΦ.measurable, fun X ω hc ↦ ?_⟩
+  rw [← H X ω hc, ← setIntegral_prod_eq_setIntegral_prod_univ_indicator _ _ hB]
+  simp
 
 /-- The jump measure vanishes at an outcome whose path is not càdlàg. -/
 theorem levyJumpMeasure_of_not_isCadlag [TopologicalSpace E] [T2Space E] [Sub E]

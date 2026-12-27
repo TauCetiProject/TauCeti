@@ -19,7 +19,6 @@ import TauCeti.Probability.LevyProcesses.LargeJumpSum
 import TauCeti.Probability.Moments.LaplaceDeterminacy.Multivariate
 import TauCeti.Probability.PointProcess.Poisson.Construction
 import TauCeti.Probability.PointProcess.Poisson.Laplace
-import TauCeti.Probability.Process.Jump.Window
 import TauCeti.Topology.Order.Cadlag.Jumps
 
 /-!
@@ -184,15 +183,9 @@ private lemma IsLevyProcess.hasIndepIncrements_levyJumpMeasure (hX : IsLevyProce
   have hΦ (i : Fin k) (a b : ℝ≥0) : ∃ Φ : (Icc a b → ℝ) → ℝ, Measurable Φ ∧
       (a ≤ b → ∀ ω, (levyJumpMeasure X ω).real (Ioc a b ×ˢ B i) = Φ fun s ↦ X s ω - X a ω) := by
     by_cases hab : a ≤ b
-    · obtain ⟨ε, hε, hεB⟩ := NormedAddGroup.nhds_zero_basis_norm_lt.eventually_iff.1 (hB0 i)
-      obtain ⟨Φ, hΦ, h⟩ := exists_stronglyMeasurable_finsum_mem_jump_eq
-        (G := (B i).indicator (1 : ℝ → ℝ)) (measurable_one.indicator (hB i)).stronglyMeasurable hε
-        (fun y hy ↦ indicator_of_notMem (hεB hy) _) hab
-      refine ⟨Φ, hΦ.measurable, fun _ ω ↦ ?_⟩
-      rw [measureReal_def, levyJumpMeasure_Ioc_prod (hc ω) (hB i) (hB0 i), ENNReal.toReal_ofReal]
-      · exact h _ (hc ω)
-      · exact finsum_nonneg fun _ ↦ finsum_nonneg fun _ ↦
-          indicator_nonneg (fun _ _ ↦ zero_le_one) _
+    · obtain ⟨Φ, hΦ, h⟩ :=
+        exists_measurable_measureReal_levyJumpMeasure_eq (Ω := Ω) (hB i) (hB0 i) hab
+      exact ⟨Φ, hΦ, fun _ ω ↦ h X ω (hc ω)⟩
     · exact ⟨0, measurable_zero, fun h ↦ absurd h hab⟩
   choose Φ hΦm hΦ using hΦ
   refine hX.hasIndepIncrements.of_ae_sub_eq_window hX.measurable (fun a b z i ↦ Φ i a b z)

@@ -49,6 +49,8 @@ so the characteristic functions of the shell sums converge to
 
 * `TauCeti.Probability.measure_smallJumpShell_lt_top`: `ν (S_n) < ∞` when
   `∫_{|r| ≤ 1} r² dν < ∞`.
+* `TauCeti.Probability.integrableOn_id_smallJumpShell`: the mark is integrable on a shell of finite
+  measure.
 * `TauCeti.Probability.measurable_compensatedSmallJumps`: `M_t` is measurable when `N` is.
 * `TauCeti.Probability.IsPoissonRandomMeasure.integral_compensatedShellSum`: `E M^n_t = 0`.
 * `TauCeti.Probability.IsPoissonRandomMeasure.charFun_map_compensatedShellSum`: the
@@ -144,6 +146,12 @@ theorem measure_smallJumpShell_lt_top {ν : Measure ℝ}
     exact ENNReal.ofReal_le_ofReal (one_le_sq_mul_sq_of_mem_smallJumpShell hr)
   · rw [lintegral_const_mul _ (by fun_prop)]
     exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hν
+
+/-- The mark is integrable against `ν` on a shell `S_n` with `ν (S_n) < ∞`. -/
+theorem integrableOn_id_smallJumpShell {ν : Measure ℝ} {n : ℕ} (hn : ν (smallJumpShell n) < ∞) :
+    IntegrableOn (fun r ↦ r) (smallJumpShell n) ν :=
+  IntegrableOn.of_bound hn measurable_id.aestronglyMeasurable 1
+    ((ae_restrict_iff' (measurableSet_smallJumpShell n)).2 (ae_of_all _ fun _ hr ↦ hr.2))
 
 /-- **Integrals over the shells.** For `g` integrable on `{|r| ≤ 1}` with `g 0 = 0`, the
 integrals of `g` over the shells `S_n` tend to its integral over `{|r| ≤ 1}`. -/

@@ -53,8 +53,10 @@ monotonicity hypothesis.
 The sum of two independent processes with independent increments has independent increments
 (`HasIndepIncrements.add`, and `HasIndepIncrements.add_nat` for natural-valued processes with
 pairwise almost surely nondecreasing values), and so has the pair of two such processes on the
-factors of a product space (`HasIndepIncrements.prodMk_prod`). Independent increments of a
-natural-valued process can be checked after casting to an ordered ring
+factors of a product space (`HasIndepIncrements.prodMk_prod`). Conversely, two processes started at
+zero with jointly independent increments are independent if their increments over each interval are
+independent of each other (`HasIndepIncrements.indepFun_of_indepFun_sub`). Independent increments of
+a natural-valued process can be checked after casting to an ordered ring
 (`HasIndepIncrements.of_natCast`).
 -/
 
@@ -202,16 +204,14 @@ theorem HasIndepIncrements.prodMk_prod {T Ω Ω' E F : Type*} [Preorder T] [Meas
   have hV : Measurable V := Measurable.of_eval fun i ↦ (hYm _).sub (hYm _)
   -- Each family of increments stays independent on the product space.
   have hU' : iIndepFun (fun i (p : Ω × Ω') ↦ U p.1 i) (P.prod Q) :=
-    (hX n t ht).of_identDistrib ⟨hU.aemeasurable, (hU.comp measurable_fst).aemeasurable,
-      (congrArg _ measurePreserving_fst.map_eq.symm).trans (Measure.map_map hU measurable_fst)⟩
+    (hX n t ht).of_identDistrib ((HasLaw.id.identDistrib measurePreserving_fst.hasLaw).comp hU)
   have hV' : iIndepFun (fun i (p : Ω × Ω') ↦ V p.2 i) (P.prod Q) :=
-    (hY n t ht).of_identDistrib ⟨hV.aemeasurable, (hV.comp measurable_snd).aemeasurable,
-      (congrArg _ measurePreserving_snd.map_eq.symm).trans (Measure.map_map hV measurable_snd)⟩
+    (hY n t ht).of_identDistrib ((HasLaw.id.identDistrib measurePreserving_snd.hasLaw).comp hV)
   -- The two families are independent of each other, so they can be joined index by index.
   have h := hU'.iIndep.sup hV'.iIndep
-    (indep_of_indep_of_le ((IndepFun_iff_Indep _ _ _).1 (indepFun_prod hU hV))
-      (iSup_le fun i ↦ ((measurable_pi_apply i).comp (comap_measurable (U ∘ Prod.fst))).comap_le)
-      (iSup_le fun i ↦ ((measurable_pi_apply i).comp (comap_measurable (V ∘ Prod.snd))).comap_le))
+    (by
+      rw [← MeasurableSpace.comap_process_pi, ← MeasurableSpace.comap_process_pi]
+      exact (IndepFun_iff_Indep _ _ _).1 (indepFun_prod hU hV))
     (fun i ↦ ((measurable_pi_apply i).comp (hU.comp measurable_fst)).comap_le)
     (fun i ↦ ((measurable_pi_apply i).comp (hV.comp measurable_snd)).comap_le)
   simp only [← MeasurableSpace.comap_prodMk] at h
@@ -442,6 +442,62 @@ theorem HasIndepIncrements.identDistrib {Ω' : Type*} [MeasurableSpace Ω']
   exact (identDistrib_iff_forall_finset_map_restrict_eq (Measurable.of_eval hmX).aemeasurable
     (Measurable.of_eval hmY).aemeasurable).2 fun I ↦
       (hX.identDistrib_finset hY hmX hmY h0X h0Y hlaw I).map_eq
+
+/-- The case of `HasIndepIncrements.indepFun_of_indepFun_sub` where every value is measurable: the
+pair of processes has the law of `Y` and an independent copy of `Z` on the product space. -/
+private theorem HasIndepIncrements.indepFun_of_indepFun_sub_of_measurable {F : Type*}
+    [MeasurableSpace F] [AddCommGroup F] [MeasurableSub₂ F] {Y : T → Ω → E} {Z : T → Ω → F}
+    (hYZ : HasIndepIncrements (fun t ω ↦ (Y t ω, Z t ω)) P) (hY : ∀ t, Measurable (Y t))
+    (hZ : ∀ t, Measurable (Z t)) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hZ0 : ∀ᵐ ω ∂P, Z ⊥ ω = 0)
+    (h : ∀ s t, s ≤ t → IndepFun (fun ω ↦ Y t ω - Y s ω) (fun ω ↦ Z t ω - Z s ω) P) :
+    IndepFun (fun ω t ↦ Y t ω) (fun ω t ↦ Z t ω) P := by
+  have := hYZ.isProbabilityMeasure
+  have : MeasurableSub₂ (E × F) :=
+    ⟨(measurable_fst.fst.sub measurable_snd.fst).prodMk (measurable_fst.snd.sub measurable_snd.snd)⟩
+  have hprod : HasIndepIncrements (fun t (p : Ω × Ω) ↦ (Y t p.1, Z t p.2)) (P.prod P) :=
+    (hYZ.map' (f := AddMonoidHom.fst E F) measurable_fst).prodMk_prod
+      (hYZ.map' (f := AddMonoidHom.snd E F) measurable_snd) hY hZ
+  have hm (t : T) : Measurable fun ω ↦ (Y t ω, Z t ω) := (hY t).prodMk (hZ t)
+  have hm' (t : T) : Measurable fun p : Ω × Ω ↦ (Y t p.1, Z t p.2) :=
+    ((hY t).comp measurable_fst).prodMk ((hZ t).comp measurable_snd)
+  have hid : IdentDistrib (fun ω t ↦ (Y t ω, Z t ω)) (fun p t ↦ (Y t p.1, Z t p.2)) P
+      (P.prod P) := by
+    refine hYZ.identDistrib hprod hm hm' ?_ ?_
+      fun a b hab ↦ ⟨((hm b).sub (hm a)).aemeasurable, ((hm' b).sub (hm' a)).aemeasurable, ?_⟩
+    · filter_upwards [hY0, hZ0] with ω h₁ h₂ using Prod.ext h₁ h₂
+    · filter_upwards [Measure.quasiMeasurePreserving_fst.ae hY0,
+        Measure.quasiMeasurePreserving_snd.ae hZ0] with p h₁ h₂ using Prod.ext h₁ h₂
+    · have hYm := (hY b).sub (hY a)
+      have hZm := (hZ b).sub (hZ a)
+      exact ((indepFun_iff_map_prod_eq_prod_map_map hYm.aemeasurable hZm.aemeasurable).1
+        (h a b hab)).trans (Measure.map_prod_map P P hYm hZm)
+  have hpair := hid.comp (u := fun y : T → E × F ↦ ((fun t ↦ (y t).1), fun t ↦ (y t).2))
+    (by fun_prop)
+  exact indepFun_of_identDistrib_pair
+    (indepFun_prod (Measurable.of_eval hY) (Measurable.of_eval hZ)) hpair.symm
+
+/-- **From increments to paths.** Let `Y` and `Z` start at `0` and have jointly independent
+increments. If over every interval the increment of `Y` is independent of that of `Z`, then the
+paths of `Y` and `Z` are independent. -/
+theorem HasIndepIncrements.indepFun_of_indepFun_sub {F : Type*} [MeasurableSpace F]
+    [AddCommGroup F] [MeasurableSub₂ F] {Y : T → Ω → E} {Z : T → Ω → F}
+    (hYZ : HasIndepIncrements (fun t ω ↦ (Y t ω, Z t ω)) P) (hY : ∀ t, AEMeasurable (Y t) P)
+    (hZ : ∀ t, AEMeasurable (Z t) P) (hY0 : ∀ᵐ ω ∂P, Y ⊥ ω = 0) (hZ0 : ∀ᵐ ω ∂P, Z ⊥ ω = 0)
+    (h : ∀ s t, s ≤ t → IndepFun (fun ω ↦ Y t ω - Y s ω) (fun ω ↦ Z t ω - Z s ω) P) :
+    IndepFun (fun ω t ↦ Y t ω) (fun ω t ↦ Z t ω) P := by
+  have := hYZ.isProbabilityMeasure
+  -- Replace the values by measurable ones, which changes finitely many of them on a null set.
+  have hY' (t : T) := (hY t).ae_eq_mk
+  have hZ' (t : T) := (hZ t).ae_eq_mk
+  have key := (hYZ.congr fun t ↦ (hY' t).prodMk (hZ' t)).indepFun_of_indepFun_sub_of_measurable
+    (fun t ↦ (hY t).measurable_mk) (fun t ↦ (hZ t).measurable_mk)
+    ((hY' ⊥).symm.trans hY0) ((hZ' ⊥).symm.trans hZ0)
+    fun s t hst ↦ (h s t hst).congr ((hY' t).sub (hY' s)) ((hZ' t).sub (hZ' s))
+  refine IndepFun.process_indepFun_process₀ hY hZ fun I J ↦ ?_
+  refine (key.comp (φ := fun y (i : I) ↦ y i) (ψ := fun z (j : J) ↦ z j) (by fun_prop)
+    (by fun_prop)).congr ?_ ?_
+  · filter_upwards [ae_all_iff.2 fun i : I ↦ hY' i] with ω hω using funext fun i ↦ (hω i).symm
+  · filter_upwards [ae_all_iff.2 fun j : J ↦ hZ' j] with ω hω using funext fun j ↦ (hω j).symm
 
 end ProbabilityTheory
 

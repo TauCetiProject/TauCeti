@@ -14,10 +14,10 @@ import TauCeti.Probability.RandomMeasure.PiSystem
 /-!
 # The numbers of jumps in windows determine the jump measure
 
-The rectangles `[0, t] × B`, with `B \ {0}` bounded away from `0`, are a π-system which generates
-the σ-algebra of `ℝ≥0 × ℝ`, and the jump measure of a real process is finite on them. So the
-numbers of jumps in `(0, t]` with size in finitely many sets bounded away from `0`, as processes in
-`t`, determine
+The rectangles `[0, t] × B`, with `B` a Borel set and `B \ {0}` bounded away from `0`, are a
+π-system which generates the σ-algebra of `ℝ≥0 × ℝ`, and the jump measure of a real process is
+finite on them. So the numbers of jumps in `(0, t]` with size in finitely many Borel sets bounded
+away from `0`, as processes in `t`, determine
 
 * the law of the jump measure
   (`TauCeti.map_levyJumpMeasure_eq_of_forall_identDistrib_measureReal`);
