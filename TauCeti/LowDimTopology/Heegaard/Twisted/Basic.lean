@@ -111,7 +111,7 @@ formalized here.
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830),
   §9 (the twisted complex of a nice diagram with several basepoints, and its independence of the
-  reference generators and domains in Theorem 9.4) and §10 (twisted coefficients).
+  reference generators and domains in Theorem 9.4).
 -/
 
 public section

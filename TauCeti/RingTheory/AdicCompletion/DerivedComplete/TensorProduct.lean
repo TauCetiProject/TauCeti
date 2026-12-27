@@ -49,9 +49,10 @@ objects, is `TauCeti.derivedCompleteAtTensor S`. It has a braiding
 (`TauCeti.derivedCompleteAtTensorBraiding`) and unitors
 (`TauCeti.derivedCompleteAtTensorLeftUnitor`, `TauCeti.derivedCompleteAtTensorRightUnitor`), induced
 by those of the derived tensor product, and the reflection `L_S` takes `⊗^L` to it
-(`TauCeti.derivedTensorCompReflectorIso`), compatibly with braidings and unitors. Neither the
-associativity of the completed tensor product nor the involutivity of its braiding is treated
-here.
+(`TauCeti.derivedTensorCompReflectorIso`), compatibly with braidings and unitors. The associativity
+of the completed tensor product and the symmetry of its braiding are part of the symmetric monoidal
+structure on the derived `S`-complete objects, in
+`TauCeti.RingTheory.AdicCompletion.DerivedComplete.Monoidal`.
 
 Let `f : A → B` be flat with full restriction of scalars, for example a localization, and let
 `T = f(S)`. Then the completed tensor product over `A` of the restrictions of two objects of `D(B)`

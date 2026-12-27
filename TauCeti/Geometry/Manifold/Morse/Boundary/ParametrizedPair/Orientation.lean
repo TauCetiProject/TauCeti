@@ -84,7 +84,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `continuousWithinAt_parametrizedPairComparison`, `continuousOn_parametrizedPairComparison`: for
   `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison maps vary continuously along the set of pairs
   `(λ, y)` with `y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`, so the orientations are locally
-  constant along it.
+  constant along it; `tendsto_parametrizedPairComparison_of_mem`: hence they converge along any
+  sequence of such pairs tending to a point of that set.
 * `shortExact_parametrizedPairIntersectionOrientation`,
   `parametrizedPairIntersectionOrientation_eq_iff`: the orientation is the unique one inducing the
   orientation `[ℝ][op]` with the subspace first.
@@ -272,6 +273,25 @@ theorem continuousOn_parametrizedPairComparison
     ContinuousOn (hX₀.parametrizedPairComparison hX₁ φp φq Φ)
       (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) :=
   fun _ hz ↦ continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ hz
+
+/-- Comparison maps of a parametrized pair converge at a point of the parametrized intersection. -/
+theorem tendsto_parametrizedPairComparison_of_mem
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    {x₀ : ℝ × M} (hp : x₀.2 ∈ hX₀.flow.unstableSet p) (hq : Φ x₀.1 x₀.2 ∈ hX₁.flow.stableSet q)
+    {ι : Type*} {l : Filter ι} {w : ι → ℝ × M} (hw : Tendsto w l (𝓝 x₀))
+    (hwp : ∀ᶠ n in l, (w n).2 ∈ hX₀.flow.unstableSet p)
+    (hwq : ∀ᶠ n in l, Φ (w n).1 (w n).2 ∈ hX₁.flow.stableSet q) :
+    Tendsto (fun n ↦ hX₀.parametrizedPairComparison hX₁ φp φq Φ (w n)) l
+      (𝓝 (hX₀.parametrizedPairComparison hX₁ φp φq Φ x₀)) :=
+  (continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ
+    ⟨⟨mem_univ _, hp⟩, hq⟩).tendsto.comp (tendsto_nhdsWithin_iff.2
+      ⟨hw, hwp.mp (hwq.mono fun _ h h' ↦ ⟨⟨mem_univ _, h'⟩, h⟩)⟩)
 
 /-! ### The orientation of the parametrized intersection -/
 

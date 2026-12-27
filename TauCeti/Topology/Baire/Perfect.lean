@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Topology.Baire.Lemmas
 public import Mathlib.Topology.Perfect
+import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.Topology.Perfect
 
 /-!
-# Countable sets are meagre in perfect spaces
+# Countable sets in Baire spaces: meagreness and isolated points
 
 In a `T₁` space a point that is not isolated is a closed set with empty interior, so it is nowhere
 dense. Hence in a perfect `T₁` space every countable set is meagre, being a countable union of
@@ -21,12 +23,17 @@ Polish spaces produce uncountably many points: a property holding on a comeagre 
 uncountably many points, and a countable exceptional set is negligible. For example, an
 equivalence relation whose classes are countable has meagre classes.
 
+In particular a nonempty perfect compact Hausdorff space is uncountable, so a nonempty countable
+compact subset of a Hausdorff space has an isolated point.
+
 ## Main results
 
 * `TauCeti.isNowhereDense_singleton`: in a `T₁` space, a non-isolated point is nowhere dense.
 * `Set.Countable.isMeagre`: in a perfect `T₁` space, every countable set is meagre.
 * `TauCeti.not_countable_of_mem_residual`: in a nonempty perfect `T₁` Baire space, every comeagre
   set is uncountable.
+* `IsCompact.exists_not_accPt`: a nonempty countable compact subset of a Hausdorff space has a point
+  at which it does not accumulate.
 
 ## References
 
@@ -60,3 +67,16 @@ theorem not_countable_of_mem_residual [PerfectSpace X] [BaireSpace X] [Nonempty 
   fun h => not_isMeagre_of_mem_residual hs h.isMeagre
 
 end TauCeti
+
+omit [T1Space X] in
+/-- **A countable compact set has an isolated point.** A nonempty countable compact subset of a
+Hausdorff space contains a point that is not an accumulation point of it. -/
+theorem IsCompact.exists_not_accPt [T2Space X] {K : Set X} (hK : IsCompact K) (hc : K.Countable)
+    (hne : K.Nonempty) : ∃ x ∈ K, ¬AccPt x (Filter.principal K) := by
+  by_contra! h
+  have := isCompact_iff_compactSpace.1 hK
+  have := hne.to_subtype
+  have : PerfectSpace K := Topology.IsEmbedding.subtypeVal.preperfect_range.1 (by
+    rwa [Subtype.range_coe])
+  exact TauCeti.not_countable_of_mem_residual (X := K) Filter.univ_mem
+    (Set.countable_univ_iff.2 hc.to_subtype)

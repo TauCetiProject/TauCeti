@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Seri
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # The unit `q` and the Laurent map of a cyclotomic completion
@@ -53,7 +54,8 @@ The inverse of `q` does not make the cyclotomic factors units: over a nonzero ri
 * `TauCeti.CycloCompletion.root_mul_proj_val_inv_unitX`: modulo every index, `q⁻¹` is the
   inverse of the class of `q`.
 * `TauCeti.CycloCompletion.map_unitX`, `TauCeti.CycloCompletion.restrict_unitX`: coefficient change
-  and order restriction preserve the unit `q`, hence its inverse.
+  and order restriction preserve the unit `q`, hence its inverse and its integer powers
+  (`TauCeti.CycloCompletion.map_val_unitX_zpow`, `TauCeti.CycloCompletion.restrict_val_unitX_zpow`).
 * `TauCeti.CycloCompletion.fromLaurent_toLaurent`, `TauCeti.CycloCompletion.eq_fromLaurent`: the
   Laurent map extends the polynomial map, and is the only `R`-algebra map that does.
 * `TauCeti.CycloCompletion.ker_proj_comp_fromLaurent`, `TauCeti.CycloCompletion.proj_fromLaurent`:
@@ -143,6 +145,19 @@ theorem map_val_inv_unitX (φ : R →+* R') (S : Set ℕ) :
     map φ S ↑(unitX R S)⁻¹ = ↑(unitX R' S)⁻¹ := by
   rw [← map_unitX φ S, Units.coe_map_inv, MonoidHom.coe_ofClass]
 
+/-- Coefficient change sends `q ^ n` to `q ^ n`, for every integer `n`. -/
+@[simp]
+theorem map_val_unitX_zpow (φ : R →+* R') (S : Set ℕ) (n : ℤ) :
+    map φ S ↑(unitX R S ^ n) = ↑(unitX R' S ^ n) :=
+  Units.map_val_zpow (by simp) n
+
+/-- Coefficient change sends the inverse of `q ^ n` to the inverse of `q ^ n`, for every integer
+`n`. -/
+@[simp]
+theorem map_val_inv_unitX_zpow (φ : R →+* R') (S : Set ℕ) (n : ℤ) :
+    map φ S ↑(unitX R S ^ n)⁻¹ = ↑(unitX R' S ^ n)⁻¹ := by
+  simpa only [zpow_neg] using map_val_unitX_zpow φ S (-n)
+
 /-- Order restriction sends the unit `q` to the unit `q`. -/
 @[simp]
 theorem restrict_unitX (hUS : U ⊆ S) :
@@ -155,6 +170,19 @@ theorem restrict_unitX (hUS : U ⊆ S) :
 theorem restrict_val_inv_unitX (hUS : U ⊆ S) :
     restrict R hUS ↑(unitX R S)⁻¹ = ↑(unitX R U)⁻¹ := by
   rw [← restrict_unitX hUS, Units.coe_map_inv, MonoidHom.coe_ofClass]
+
+/-- Order restriction sends `q ^ n` to `q ^ n`, for every integer `n`. -/
+@[simp]
+theorem restrict_val_unitX_zpow (hUS : U ⊆ S) (n : ℤ) :
+    restrict R hUS ↑(unitX R S ^ n) = ↑(unitX R U ^ n) :=
+  Units.map_val_zpow (by simp) n
+
+/-- Order restriction sends the inverse of `q ^ n` to the inverse of `q ^ n`, for every integer
+`n`. -/
+@[simp]
+theorem restrict_val_inv_unitX_zpow (hUS : U ⊆ S) (n : ℤ) :
+    restrict R hUS ↑(unitX R S ^ n)⁻¹ = ↑(unitX R U ^ n)⁻¹ := by
+  simpa only [zpow_neg] using restrict_val_unitX_zpow hUS (-n)
 
 /-! ### The Laurent-polynomial map -/
 
@@ -211,7 +239,7 @@ theorem map_fromLaurent (φ : R →+* R') (S : Set ℕ) (p : R[T;T⁻¹]) :
   | C_mul_T n a =>
     simp only [map_mul, AlgHom.apply_laurentPolynomial_C, mapRingHom_C, map_algebraMap,
       mapRingHom_T, fromLaurent_T]
-    rw [← map_unitX φ S, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+    rw [map_val_unitX_zpow]
 
 /-- **Finite Laurent comparison.** Modulo an index `f`, the Laurent map is the comparison
 isomorphism `R[T;T⁻¹] ⧸ (f) ≃ R[q]/(f)` applied to the class of a Laurent polynomial. -/

@@ -25,6 +25,8 @@ polynomials, `φ^{(m)} = ∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`, and Parseval's ide
 * `TauCeti.fourierPoly`: the trigonometric polynomial `∑_{|j| ≤ N} c_j e^{ijx}`, with
   `TauCeti.fourierPoly_def`, `TauCeti.differentiable_fourierPoly` and
   `TauCeti.continuous_fourierPoly`;
+* `TauCeti.fourierPoly_periodic`, `TauCeti.fourierPoly_neg_right`: it is `2π`-periodic, and
+  reflecting the variable reflects the coefficients;
 * `TauCeti.iteratedDeriv_fourierPoly`: its `m`-th derivative has coefficients `(ij)^m c_j`;
 * `TauCeti.integral_norm_fourierPoly_sq`: `∫₀^{2π} |φ|² = 2π ∑_{|j| ≤ N} |c_j|²`;
 * `TauCeti.bernstein_fourierPoly`: `∫₀^{2π} |φ^{(m)}|² ≤ N^{2m} ∫₀^{2π} |φ|²`.
@@ -74,6 +76,20 @@ theorem differentiable_fourierPoly (N : ℕ) (c : ℤ → ℂ) : Differentiable 
 @[fun_prop]
 theorem continuous_fourierPoly (N : ℕ) (c : ℤ → ℂ) : Continuous (fourierPoly N c) :=
   (differentiable_fourierPoly N c).continuous
+
+/-- A trigonometric polynomial is `2π`-periodic. -/
+theorem fourierPoly_periodic (N : ℕ) (c : ℤ → ℂ) :
+    Function.Periodic (fourierPoly N c) (2 * π) := fun x ↦ by
+  rw [fourierPoly_def, fourierPoly_def]
+  refine sum_congr rfl fun j _ ↦ ?_
+  rw [show (j : ℂ) * ((x + 2 * π : ℝ) : ℂ) * I = j * x * I + j * (2 * π * I) by push_cast; ring,
+    exp_add, exp_int_mul_two_pi_mul_I, mul_one]
+
+/-- Reflecting the variable of a trigonometric polynomial reflects its coefficients. -/
+theorem fourierPoly_neg_right (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
+    fourierPoly N c (-x) = fourierPoly N (fun j ↦ c (-j)) x := by
+  rw [fourierPoly_def, fourierPoly_def]
+  refine sum_nbij' (fun j ↦ -j) (fun j ↦ -j) ?_ ?_ ?_ ?_ ?_ <;> simp <;> omega
 
 /-- The `m`-th derivative of `∑_{|j| ≤ N} c_j e^{ijx}` is `∑_{|j| ≤ N} (ij)^m c_j e^{ijx}`. -/
 theorem iteratedDeriv_fourierPoly (N : ℕ) (c : ℤ → ℂ) (m : ℕ) :

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Propagator
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.AsymptoticLoop
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
+import TauCeti.Geometry.Symplectic.Floer.EndLinearization.PropagatorIndex
 
 /-!
 # The Fredholm property of a Cauchy–Riemann operator along a pair of pants in a manifold
@@ -54,7 +55,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
-/-! ### Trivialized families at the inputs and at the output -/
+/-! ### Trivialized families at the output -/
 
 section Loop
 
@@ -63,20 +64,6 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {σ : SmoothTwoForm I M}
   {x : M} {γ : Path x x} {ρ : ∀ t, F ≃L[ℝ] TangentSpace I (γ t)}
   {Φ : ∀ t, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)} {S : ℝ → F →L[ℝ] F}
-
-omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
-/-- If a periodic frame carries the propagator of `S` to a family `Φ` along the loop and `Φ(1)`
-fixes no nonzero vector, the return map of `S` does not have the eigenvalue `1`. -/
-private theorem not_hasEigenvalue_dysonSeriesLeft_of_input (hρp : ∀ v, (ρ 0 v : E) = ρ 1 v)
-    (hS : ∀ (t : 𝕀) v, ρ t (dysonSeriesLeft S t v) = Φ t (ρ 0 v)) (hΦ₁ : ∀ v, Φ 1 v = v → v = 0) :
-    ¬ Module.End.HasEigenvalue ((dysonSeriesLeft S 1 : F →L[ℝ] F) : F →ₗ[ℝ] F) 1 := by
-  intro h
-  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
-  have hv₁ : dysonSeriesLeft S ((1 : 𝕀) : ℝ) v = v := by simpa using hv.apply_eq_smul
-  refine hv.2 ((ρ 0).map_eq_zero_iff.1 (hΦ₁ _ ?_))
-  have h₁ := hS 1 v
-  rw [hv₁] at h₁
-  exact h₁.symm.trans (hρp v).symm
 
 omit [FiniteDimensional ℂ F] [FiniteDimensional ℝ E] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] in
 /-- If a periodic frame, read backwards along the loop, carries the propagator of `S` to the
@@ -127,7 +114,7 @@ theorem IsPairOfPantsFrame.not_hasEigenvalue_dysonSeriesLeft
   rcases eq_or_ne q .inf with rfl | hq
   · exact not_hasEigenvalue_dysonSeriesLeft_of_output (hχ.apply_zero_eq_apply_one _)
       hSo (hΦ₀ _) (hΦ₁ _)
-  · exact not_hasEigenvalue_dysonSeriesLeft_of_input (hχ.apply_zero_eq_apply_one _)
+  · exact not_hasEigenvalue_dysonSeriesLeft_of_forall_apply_eq (hχ.apply_zero_eq_apply_one _)
       (hSi q hq) (hΦ₁ _)
 
 /-- **A Cauchy–Riemann operator along a pair of pants with nondegenerate ends is Fredholm.** Let `u`
