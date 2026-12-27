@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Dynamics.Entropy.Pressure
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Eigentriple
-import Mathlib.Dynamics.TopologicalEntropy.Semiconj
 import TauCeti.Dynamics.Entropy.FiniteType
 import TauCeti.Dynamics.Entropy.Pressure.FiniteType
 import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator.Exponential
@@ -64,8 +63,7 @@ theorem IsRuelleEigentriple.ofReal_eigenvalue_eq_spectralRadius [TopologicalSpac
   -- Both sides are the exponential of the topological entropy.
   refine ENNReal.log_injective ?_
   rw [ENNReal.log_ofReal_of_pos H.eigenvalue_pos, ← H.topologicalPressure_eq_log,
-    FunLike.coe_zero, topologicalPressure_zero, sftShift_eq_restrict,
-    coverEntropy_restrict, coverEntropy_shift_sftOneSided]
+    FunLike.coe_zero, topologicalPressure_zero, coverEntropy_sftShift]
 
 variable [MeasurableSingletonClass α]
 

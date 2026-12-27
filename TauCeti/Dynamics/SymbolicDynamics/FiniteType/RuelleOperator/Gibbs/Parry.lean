@@ -75,20 +75,7 @@ theorem ruelleGibbsMeasure_real_sftCylinder_succ (H : IsRuelleEigentriple 0 r h 
     (ruelleGibbsMeasure h ν).real (sftCylinder x (n + 1)) =
       P.left (x.val 0) * P.right (x.val n) / (P.root ^ n * (P.left ⬝ᵥ P.right)) := by
   have : Nonempty α := ⟨x.val 0⟩
-  have hs := measurableSet_sftOneSided (A := A)
-  have himage : Subtype.val '' sftCylinder x (n + 1) =
-      {y : ℕ → α | ∀ i : Fin (n + 1), y i = x.val i} ∩ sftOneSided A := by
-    rw [sftCylinder_eq_preimage_cylinder, Subtype.image_preimage_val, inter_comm]
-    congr 1
-    ext y
-    rw [PiNat.mem_cylinder_iff, mem_ofPred_eq, Fin.forall_iff]
-  have hnull : P.oneSidedLaw (sftOneSided A)ᶜ = 0 := ae_iff.1 P.ae_mem_sftOneSided
-  rw [H.ruelleGibbsMeasure_eq_comap_oneSidedLaw hA P, measureReal_def,
-    (MeasurableEmbedding.subtypeVal hs).comap_apply, himage, measure_inter_conull hnull,
-    P.oneSidedLaw_setOf_forall_eq_of_forall (w := fun i ↦ x.val i)
-      fun i ↦ mem_sftOneSided.1 x.property i, ENNReal.toReal_ofReal, ParryData.normalization_def]
-  · simp only [Fin.val_zero, Fin.val_last, dotProduct]
-  · exact div_nonneg (mul_nonneg (P.left_pos _).le (P.right_pos _).le)
-      (mul_pos (pow_pos P.root_pos n) P.normalization_pos).le
+  rw [H.ruelleGibbsMeasure_eq_comap_oneSidedLaw hA P, ← P.coe_oneSidedProbabilityMeasure,
+    P.oneSidedProbabilityMeasure_real_sftCylinder_succ, ParryData.normalization_def, dotProduct]
 
 end TauCeti.IsRuelleEigentriple

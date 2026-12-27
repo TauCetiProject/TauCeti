@@ -65,6 +65,12 @@ theorem self_mem_sftCylinder (x : sftOneSided A) (n : ℕ) : x ∈ sftCylinder x
 theorem sftCylinder_zero (x : sftOneSided A) : sftCylinder x 0 = univ := by
   rw [sftCylinder, PiNat.cylinder_zero, preimage_univ]
 
+/-- A cylinder is determined by its length and any of its points, so two cylinders of the same
+length are equal or disjoint. -/
+theorem mem_sftCylinder_iff_eq : y ∈ sftCylinder x n ↔ sftCylinder y n = sftCylinder x n :=
+  ⟨fun h ↦ congrArg (Subtype.val ⁻¹' ·) (PiNat.mem_cylinder_iff_eq.1 h),
+    fun h ↦ h ▸ self_mem_sftCylinder y n⟩
+
 /-- Longer cylinders are smaller. -/
 theorem sftCylinder_antitone (x : sftOneSided A) : Antitone (sftCylinder x) :=
   fun _ _ hmn ↦ preimage_mono (PiNat.cylinder_anti x.val hmn)

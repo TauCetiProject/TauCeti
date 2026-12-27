@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.NaturalExtension
 public import TauCeti.Dynamics.Ergodic.NaturalExtension.Markov
-public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Shift
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.Cylinder
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 import TauCeti.Dynamics.Entropy.FiniteType
@@ -29,7 +29,8 @@ its Parry probability as a measure of maximal entropy.
 The one-sided process likewise gives a probability on the one-sided subshift of finite type
 (`TauCeti.ParryData.oneSidedProbabilityMeasure`), which is a measure of maximal entropy of the shift
 `TauCeti.sftShift A`
-(`TauCeti.ParryData.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure`).
+(`TauCeti.ParryData.isMeasureOfMaximalEntropy_oneSidedProbabilityMeasure`). Its cylinder masses are
+given by `TauCeti.ParryData.oneSidedProbabilityMeasure_real_sftCylinder_succ`.
 
 The one-sided process gives an admissible word `w 0, …, w n` the cylinder mass
 `left (w 0) * right (w n) / (root ^ n * normalization)`
@@ -130,6 +131,28 @@ theorem coe_oneSidedProbabilityMeasure :
   unfold oneSidedProbabilityMeasure
   rfl
 
+/-- **Cylinder masses of the one-sided Parry probability.** The cylinder `[x 0, …, x n]` of the
+one-sided subshift of finite type has mass
+`left (x 0) * right (x n) / (root ^ n * normalization)`. -/
+theorem oneSidedProbabilityMeasure_real_sftCylinder_succ (x : sftOneSided A) (n : ℕ) :
+    (P.oneSidedProbabilityMeasure : Measure (sftOneSided A)).real (sftCylinder x (n + 1)) =
+      P.left (x.val 0) * P.right (x.val n) / (P.root ^ n * P.normalization) := by
+  have himage : Subtype.val '' sftCylinder x (n + 1) =
+      {y : ℕ → α | ∀ i : Fin (n + 1), y i = x.val i} ∩ sftOneSided A := by
+    rw [sftCylinder_eq_preimage_cylinder, Subtype.image_preimage_val, inter_comm]
+    congr 1
+    ext y
+    rw [PiNat.mem_cylinder_iff, mem_ofPred_eq, Fin.forall_iff]
+  have hnull : P.oneSidedLaw (sftOneSided A)ᶜ = 0 := ae_iff.1 P.ae_mem_sftOneSided
+  rw [coe_oneSidedProbabilityMeasure, measureReal_def,
+    (MeasurableEmbedding.subtypeVal measurableSet_sftOneSided).comap_apply, himage,
+    measure_inter_conull hnull,
+    P.oneSidedLaw_setOf_forall_eq_of_forall (w := fun i ↦ x.val i)
+      fun i ↦ mem_sftOneSided.1 x.property i, ENNReal.toReal_ofReal]
+  · simp only [Fin.val_zero, Fin.val_last]
+  · exact div_nonneg (mul_nonneg (P.left_pos _).le (P.right_pos _).le)
+      (mul_pos (pow_pos P.root_pos n) P.normalization_pos).le
+
 /-- The shift of the one-sided subshift of finite type preserves the one-sided Parry
 probability. -/
 theorem measurePreserving_sftShift_oneSidedProbabilityMeasure :
@@ -154,7 +177,7 @@ omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 of the Perron root. -/
 theorem coverEntropy_sftShift [UniformSpace α] [DiscreteUniformity α] :
     Dynamics.coverEntropy (sftShift A) univ = (ENNReal.ofReal (Real.log P.root) : EReal) := by
-  rw [sftShift_eq_restrict, Dynamics.coverEntropy_restrict, coverEntropy_shift_sftOneSided,
+  rw [TauCeti.coverEntropy_sftShift,
     ← P.ofReal_root_eq_spectralRadius, ENNReal.log_ofReal_of_pos P.root_pos,
     EReal.coe_ennreal_ofReal, max_eq_left (by exact_mod_cast P.log_root_nonneg)]
 
