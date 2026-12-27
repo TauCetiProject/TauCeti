@@ -56,6 +56,37 @@ namespace TauCeti.LinearMultistepMethod
 variable {k : ℕ} {m : LinearMultistepMethod k} {E : Type*} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
 
+/-- **Global error from a uniform defect bound.** Let `0 < k`, `α_k ≠ 0`, let `K` be a
+zero-stability constant of `m` and let `f` be `L`-Lipschitz in the state. On the mesh `a + n h`
+with `h ≥ 0`, `2 h L |β_k| K ≤ |α_k|` and `N h ≤ T`, suppose that through node `N` the residuals
+of `Y` vanish and the defects of `y` have norm at most `D h`, where `D ≥ 0`. Then for `n ≤ N`,
+with `B = ∑ j, |β_j|`,
+`‖Y n - y (a + n h)‖ ≤ (2 K ∑ s < k, ‖Y s - y (a + s h)‖ + 2 K T D / |α_k|)
+  exp (2 K L B T / |α_k|)`. -/
+theorem norm_sub_le_of_norm_defect_le {f : ℝ → E → E} {y : ℝ → E} {L : ℝ≥0}
+    {K a h T D : ℝ} {N : ℕ} {Y : ℕ → E}
+    (hk : 0 < k) (hα : m.α (Fin.last k) ≠ 0) (hK : m.IsZeroStableWith K)
+    (hf : ∀ t, LipschitzWith L (f t)) (hh : 0 ≤ h)
+    (hsmall : 2 * h * L * |m.β (Fin.last k)| * K ≤ |m.α (Fin.last k)|)
+    (hT : N * h ≤ T) (hD : 0 ≤ D)
+    (hY : ∀ i, i + k ≤ N → m.residual f a h Y i = 0)
+    (hdef : ∀ i, i + k ≤ N → ‖m.defect f y (a + i * h) h‖ ≤ D * h)
+    {n : ℕ} (hn : n ≤ N) :
+    ‖Y n - y (a + n * h)‖ ≤
+      (2 * K * ∑ s ∈ range k, ‖Y s - y (a + s * h)‖ + 2 * K * T * D / |m.α (Fin.last k)|) *
+        Real.exp (2 * K * L * (∑ j, |m.β j|) * T / |m.α (Fin.last k)|) := by
+  have hK0 := zero_le_one.trans (hK.one_le hk hα)
+  have hT0 := (by positivity : 0 ≤ (N : ℝ) * h).trans hT
+  have hnh : (n : ℝ) * h ≤ T := le_trans (by gcongr) hT
+  have hres (i : ℕ) (hi : i + k ≤ N) :
+      ‖m.residual f a h Y i - m.residual f a h (fun s ↦ y (a + s * h)) i‖ ≤ D * h := by
+    rw [hY i hi, zero_sub, norm_neg, residual_eq_defect]
+    exact hdef i hi
+  refine (norm_sub_le_of_isZeroStable hk hα hK hf hh hsmall (mul_nonneg hD hh) hres hn).trans ?_
+  rw [mul_assoc _ (n : ℝ) h,
+    show 2 * K * n * (D * h) = 2 * K * (n * h) * D by ring]
+  gcongr
+
 /-- **The global error bound with explicit constants.** Let `α_k ≠ 0`, let `K` be a
 zero-stability constant of `m` and let the order conditions hold up to `p`. Let `f` be
 `L`-Lipschitz in the state and let `y` solve `y' = f(t, y)` on `[a, b]`, be of class `C^(p+1)`
@@ -82,50 +113,29 @@ theorem norm_sub_le_of_orderConditions {f : ℝ → E → E} {L : ℝ≥0} {y : 
     (|m.α j| * ((j : ℕ) : ℝ) ^ (p + 1) / (p + 1)! + |m.β j| * ((j : ℕ) : ℝ) ^ p / p !)
   have : 0 ≤ c := sum_nonneg fun j _ ↦ by positivity
   have hk : 0 < k := hord.pos_of_ne_zero hα
-  have hK0 : 0 ≤ K := zero_le_one.trans (hK.one_le hk hα)
   have hab : a ≤ b := le_trans (le_add_of_nonneg_right (by positivity)) hN
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM a (left_mem_Icc.2 hab))
-  have hnh : n * h ≤ b - a := by
-    have : (n : ℝ) * h ≤ N * h := by gcongr
+  have hT : (N : ℝ) * h ≤ b - a := by linarith
+  rw [show 2 * K * (b - a) * M * c * h ^ p = 2 * K * (b - a) * (M * c * h ^ p) by ring]
+  refine norm_sub_le_of_norm_defect_le hk hα hK hf hh hsmall hT (by positivity) hY ?_ hn
+  intro i hi
+  rw [show M * c * h ^ p * h = M * h ^ (p + 1) * c by ring]
+  rcases hh.eq_or_lt with rfl | hpos
+  · -- for `h = 0` the defect is `ρ(1) • y a = 0`
+    have h0 : ∑ j : Fin (k + 1), m.α j = 0 := by simpa using hord.rho_eval_one
+    simp [defect_def, ← sum_smul, h0]
+  set t := a + i * h
+  have hlt : t < t + k * h := lt_add_of_pos_right t (mul_pos (Nat.cast_pos.2 hk) hpos)
+  have hsub : Icc t (t + k * h) ⊆ Icc a b := by
+    refine Icc_subset_Icc (le_add_of_nonneg_right (by positivity)) (le_trans ?_ hN)
+    have : ((i : ℝ) + k) * h ≤ N * h := by gcongr; exact_mod_cast hi
+    simp only [t]
     linarith
-  -- The residuals of the solution on the mesh are its defects, of size `M c h ^ (p + 1)`.
-  have hres (i : ℕ) (hi : i + k ≤ N) :
-      ‖m.residual f a h Y i - m.residual f a h (fun n ↦ y (a + n * h)) i‖ ≤
-        M * h ^ (p + 1) * c := by
-    rw [hY i hi, zero_sub, norm_neg, residual_eq_defect]
-    rcases hh.eq_or_lt with rfl | hpos
-    · -- for `h = 0` the defect is `ρ(1) • y a = 0`
-      have h0 : ∑ j : Fin (k + 1), m.α j = 0 := by simpa using hord.rho_eval_one
-      simp [defect_def, ← sum_smul, h0]
-    set t := a + i * h
-    have hlt : t < t + k * h := lt_add_of_pos_right t (mul_pos (Nat.cast_pos.2 hk) hpos)
-    have hsub : Icc t (t + k * h) ⊆ Icc a b := by
-      refine Icc_subset_Icc (le_add_of_nonneg_right (by positivity)) (le_trans ?_ hN)
-      have : ((i : ℝ) + k) * h ≤ N * h := by gcongr; exact_mod_cast hi
-      simp only [t]
-      linarith
-    refine m.norm_defect_le hk hh hord (hy.mono hsub) (hC.mono hsub) fun s hs ↦ ?_
-    have hab' : a < b := ((hsub ⟨le_rfl, hlt.le⟩).1.trans_lt hlt).trans_le (hsub ⟨hlt.le, le_rfl⟩).2
-    rw [hC.iteratedDerivWithin_eq_of_subset le_rfl hsub (uniqueDiffOn_Icc hlt)
-      (uniqueDiffOn_Icc hab') hs]
-    exact hM s (hsub hs)
-  refine (norm_sub_le_of_isZeroStable (Z := fun n ↦ y (a + n * h)) hk hα hK hf hh hsmall
-    (by positivity) hres hn).trans ?_
-  -- It remains to use `n h ≤ b - a`.
-  have hΛ : 2 * K * n * (M * h ^ (p + 1) * c) / |m.α (Fin.last k)| ≤
-      2 * K * (b - a) * M * c * h ^ p / |m.α (Fin.last k)| := by
-    gcongr ?_ / _
-    calc 2 * K * n * (M * h ^ (p + 1) * c) = 2 * K * (n * h) * (M * c * h ^ p) := by ring
-      _ ≤ 2 * K * (b - a) * (M * c * h ^ p) := by gcongr
-      _ = _ := by ring
-  have hexp : 2 * K * L * (∑ j : Fin (k + 1), |m.β j|) * n * h / |m.α (Fin.last k)| ≤
-      2 * K * L * (∑ j : Fin (k + 1), |m.β j|) * (b - a) / |m.α (Fin.last k)| := by
-    gcongr ?_ / _
-    rw [mul_assoc _ (n : ℝ) h]
-    gcongr
-  have : 0 ≤ b - a := sub_nonneg.2 hab
-  exact mul_le_mul (add_le_add le_rfl hΛ) (Real.exp_le_exp.2 hexp) (Real.exp_pos _).le
-    (by positivity)
+  refine m.norm_defect_le hk hh hord (hy.mono hsub) (hC.mono hsub) fun s hs ↦ ?_
+  have hab' : a < b := ((hsub ⟨le_rfl, hlt.le⟩).1.trans_lt hlt).trans_le (hsub ⟨hlt.le, le_rfl⟩).2
+  rw [hC.iteratedDerivWithin_eq_of_subset le_rfl hsub (uniqueDiffOn_Icc hlt)
+    (uniqueDiffOn_Icc hab') hs]
+  exact hM s (hsub hs)
 
 /-- **The rate of convergence of a linear multistep method.** Let `α_k ≠ 0`, let `m` satisfy the
 root condition and the order conditions up to `p`, let `f` be `L`-Lipschitz in the state, and let

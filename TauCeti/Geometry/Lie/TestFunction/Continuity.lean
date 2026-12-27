@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.TestFunction.Topology
+import TauCeti.Geometry.Lie.InvariantVectorField.Deriv
 
 /-!
 # Continuity of operations on test functions on a Lie group
@@ -243,24 +244,23 @@ theorem continuous_rightTranslate (g : G) :
 
 /-! ### Seminorms along words in a basis -/
 
-/-- Left differentiation along `X` expands in a basis of the Lie algebra. -/
-theorem leftDeriv_eq_sum_basis {ι : Type*} [Fintype ι]
-    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) :
-    leftDeriv (I := I) (G := G) X = ∑ i, ((b.repr X i : ℝ) : ℂ) • leftDeriv (b i) := by
-  have h := map_sum (AddMonoidHom.mk' (leftDeriv (I := I) (G := G)) leftDeriv_add)
-    (fun i ↦ b.repr X i • b i) Finset.univ
-  simp only [AddMonoidHom.mk'_apply, b.sum_repr] at h
-  rw [h]
-  simp only [leftDeriv_smul]
-
 /-- Pointwise expansion of a left differentiation in a basis of the Lie algebra. -/
 theorem leftDeriv_apply_eq_sum_basis {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (Y : GroupLieAlgebra I G)
     (a : LieTestFunction I G) (g : G) :
     leftDeriv Y a g = ∑ i, ((b.repr Y i : ℝ) : ℂ) * leftDeriv (b i) a g := by
-  have h := congrArg (fun T ↦ toFunction I G (T a) g) (leftDeriv_eq_sum_basis b Y)
-  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul] at h
-  simpa only [Finset.sum_apply, Pi.smul_apply, toFunction_apply, smul_eq_mul] using h
+  simpa only [Finset.sum_apply, Pi.smul_apply, frameDeriv_apply, ← leftDeriv_apply,
+    Complex.real_smul] using
+    congrFun (frameDeriv_mulRightInvariantVectorField_eq_sum_basis b Y a) g
+
+/-- Left differentiation along `X` expands in a basis of the Lie algebra. -/
+theorem leftDeriv_eq_sum_basis {ι : Type*} [Fintype ι]
+    (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (X : GroupLieAlgebra I G) :
+    leftDeriv (I := I) (G := G) X = ∑ i, ((b.repr X i : ℝ) : ℂ) • leftDeriv (b i) := by
+  refine LinearMap.ext fun a ↦ toFunction_injective (funext fun g ↦ ?_)
+  simp only [LinearMap.sum_apply, LinearMap.smul_apply, map_sum, map_smul, Finset.sum_apply,
+    Pi.smul_apply, toFunction_apply, smul_eq_mul]
+  exact leftDeriv_apply_eq_sum_basis b X a g
 
 /-- A fixed-support seminorm along any word `u ++ w` whose prefix `u` is a word in a basis `b` of
 the Lie algebra is bounded by finitely many fixed-support seminorms along words in `b`. -/

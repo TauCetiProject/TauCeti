@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
+public import TauCeti.AlgebraicGeometry.Chow.Cubical.Face
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.BaseChange
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Basic
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 /-!
 # Degeneracies of face-admissible cubical cycles
@@ -22,9 +24,14 @@ coordinate `i` is a relative affine line, so it pulls a cycle on the smaller cub
 the larger one, of dimension one more. This file shows that the pullback of a face-admissible cycle
 is face-admissible, and so defines the degeneracy maps
 `σ_i : cubicalCycles X j n →+ cubicalCycles X j (n + 1)` (`Chow.cubicalCyclesDegen`). Their images
-generate the subgroups of degenerate cycles. With the differential given by the face maps, which are
-not constructed here, the quotients by these subgroups form the normalized cubical cycle complex,
+generate the subgroups of degenerate cycles. With the differential given by the face maps
+`Chow.cubicalFace`, the quotients by these subgroups form the normalized cubical cycle complex,
 whose homology groups are the cubical higher Chow groups.
+
+A face in a coordinate other than the dummy coordinate of a degeneracy commutes with it. Since the
+degeneracy is a flat pullback along a coordinate projection, and the face is cartesian over the
+corresponding face of the smaller cube, this follows from the compatibility of intersections with
+functions and flat pullback (`Chow.pullback_principalIntersection`).
 
 Admissibility holds because the faces of an inverse image `π_i⁻¹(Z)` are `Z` itself, for the two
 faces in the coordinate `i`, and the inverse images of the faces of `Z` for the others. The fibres
@@ -41,13 +48,21 @@ a fibre of `π_i`.
 * `Chow.cubicalCyclesDegen`: the degeneracy maps on cubical cycles.
 * `Chow.cubicalCyclesDegen_single`: the degeneracy of an integral generator is an integral
   generator.
+* `Chow.mem_range_cubicalCyclesDegen_iff`: the image of `σ_i` consists of the cycles whose points
+  are generic in their fibres under the projection.
+* `Chow.cubicalCyclesDegen_surjective_of_dim_le`: in the top dimension grading every cycle of
+  positive cube degree is degenerate.
 * `Chow.cubicalCyclesDegen_comp_cubicalCyclesDegen`: the cubical identity
   `σ_i σ_l = σ_{l'} σ_{i'}`, where `l'` is `i.succAbove l` and `i'` is `l.predAbove i`, in the
   indexing of `TauCeti.CubicalModule`.
+* `Chow.cubicalFace_succAbove_cubicalCyclesDegen`: the identity `∂_{l'}^ε σ_l = σ_{i'} ∂_i^ε`, where
+  `l'` is `l.succAbove i` and `i'` is `i.predAbove l`, for a face in another coordinate.
+* `Chow.cubicalFace_comp_cubicalCyclesDegen_self`: the cubical identity `∂_i^ε σ_i = id`, as an
+  identity of cycles.
 * `Chow.cubicalCyclesPullback_cubicalCyclesDegen`,
   `Chow.cubicalCyclesRestrict_cubicalCyclesDegen` and `Chow.cubicalCyclesMap_cubicalCyclesDegen`:
-  the degeneracies commute with pullback, open restriction and pushforward along universally closed
-  morphisms.
+  over a field, the degeneracies commute with pullback, open restriction and pushforward along
+  universally closed morphisms locally of finite type.
 
 ## References
 
@@ -97,8 +112,7 @@ lemma IsAdmissibleCubeSupport.preimage_cubeForget [IsLocallyNoetherian X]
     rcases Fin.eq_self_or_eq_succAbove i l with rfl | ⟨l, rfl⟩
     · rwa [hself]
     · convert ih ((isAdmissibleCubeSupport_succ_iff.mp hZ).2 l ε) (l.predAbove i) using 1
-      ext y
-      simp only [Set.mem_preimage, ← Scheme.Hom.comp_apply, cubeFace_cubeForget_succAbove]
+      exact Scheme.Hom.preimage_preimage_eq_of_comp_eq (cubeFace_cubeForget_succAbove i l _) Z
 
 /-- The inverse image of a support under a coordinate projection of cubes is admissible exactly when
 the support is. -/
@@ -204,6 +218,53 @@ lemma cubicalCyclesDegen_injective (i : Fin (n + 1)) :
     (cubeForget X i).apply_fiberι] using
     congr($(h).val ((cubeForget X i).fiberι x.val (genericPoint _)))
 
+/-- **The image of a degeneracy.** A cubical cycle is degenerate in the direction `i` exactly when
+its points are generic in their fibres under the projection forgetting the coordinate `i`. -/
+theorem mem_range_cubicalCyclesDegen_iff {i : Fin (n + 1)} {α : cubicalCycles X j (n + 1)} :
+    α ∈ (cubicalCyclesDegen j i).range ↔
+      ∀ v ∈ (α : AlgebraicCycle _ ℤ).support, (cubeForget X i).IsFiberGenericPoint v := by
+  let p := cubeForget X i
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨β, rfl⟩ v hv
+    by_contra hvg
+    exact hv (cubicalCyclesDegen_apply_of_not_isFiberGenericPoint i β hvg)
+  -- Restrict `α` along the map `s` sending a point to the generic point of its fibre.
+  let s (x : 𝔸(ULift.{u} (Fin n); X)) : 𝔸(ULift.{u} (Fin (n + 1)); X) := p.fiberι x (genericPoint _)
+  have hs (x) : p.IsFiberGenericPoint (s x) := p.isFiberGenericPoint_fiberι_genericPoint x
+  have hps (x) : p (s x) = x := p.apply_fiberι _ _
+  have hsp {y} (hy : p.IsFiberGenericPoint y) : s (p y) = y :=
+    (hy.eq_fiberι_genericPoint rfl).symm
+  let β := Function.locallyFinsupp.comap s (p.continuous_fiberι_genericPoint p.isOpenMap)
+    (Function.LeftInverse.injective hps) α.val
+  have hβ : β ∈ cubicalCycles X j n := mem_cubicalCycles_iff.mpr fun x hx ↦ by
+    have := (mem_admissibleCubePoints_succ_iff_of_isFiberGenericPoint (hs x)).mp
+      (mem_cubicalCycles_iff.mp α.property (by simpa [β] using hx))
+    rwa [hps] at this
+  refine ⟨⟨β, hβ⟩, cubicalCycles_ext fun ⟨y, _⟩ ↦ ?_⟩
+  by_cases hy : p.IsFiberGenericPoint y
+  · rw [cubicalCyclesDegen_apply_of_isFiberGenericPoint i _ hy]
+    exact (Function.locallyFinsupp.comap_apply _ _ _ _ _).trans (congrArg _ (hsp hy))
+  · rw [cubicalCyclesDegen_apply_of_not_isFiberGenericPoint i _ hy, eq_comm]
+    exact Function.notMem_support.mp fun hv ↦ hy (h y hv)
+
+/-- If the base has dimension at most `d`, every cubical cycle of positive cube degree in the
+dimension grading `d` is degenerate, in every direction. -/
+theorem cubicalCyclesDegen_surjective_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d)
+    (i : Fin (n + 1)) : Function.Surjective (cubicalCyclesDegen (X := X) d i) := by
+  refine fun α ↦ mem_range_cubicalCyclesDegen_iff.mpr fun v hv ↦
+    ((cubeForget X i).isFiberGenericPoint_iff_forall_specializes v).mpr fun w _ hwv ↦ ?_
+  -- The point `v` has the maximal dimension `d + n + 1`, so it has no proper generization.
+  obtain ⟨b, hb, hbd⟩ := mem_pointsOfDimension.mp
+    (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)).1
+  obtain ⟨c, hc, hcd⟩ := (isAdmissibleCubeSupport_univ_of_dim_le hX (n + 1)).exists_height_le
+    (Set.mem_univ w)
+  by_contra hne
+  have hlt : v < w := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hwv) fun h ↦
+    hne (hwv.antisymm (Scheme.le_iff_specializes.mp h)).eq
+  have h := (height_strictMono hlt (hb ▸ ENat.natCast_lt_top b)).trans_le hc
+  rw [hb, Nat.cast_lt] at h
+  omega
+
 /-- **The cubical identity for degeneracies.** Inserting dummy coordinates at `i` and
 `i.succAbove l` in either order gives the same cycle. -/
 theorem cubicalCyclesDegen_comp_cubicalCyclesDegen (i : Fin (n + 2)) (l : Fin (n + 1)) :
@@ -237,6 +298,30 @@ variable (k : Type u) [Field k] [X.Over (Spec (.of k))] [Y.Over (Spec (.of k))]
   [LocallyOfFiniteType (X ↘ Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))]
   [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
 
+/-- **The cubical identity for a face of a degenerate cycle in its dummy coordinate.** Both faces
+in the direction `i` of a cycle pulled back along the projection forgetting the coordinate `i` are
+the original cycle, with multiplicity one. -/
+theorem cubicalFace_comp_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool) :
+    (cubicalFace k j i ε).comp (cubicalCyclesDegen j i) =
+      AddMonoidHom.id (cubicalCycles X j n) := by
+  have : IsLocallyNoetherian 𝔸(ULift.{u} (Fin (n + 1)); X) :=
+    LocallyOfFiniteType.isLocallyNoetherian (𝔸(ULift.{u} (Fin (n + 1)); X) ↘ X)
+  ext α y
+  rw [AddMonoidHom.comp_apply, cubicalFace_apply, coe_cubicalCyclesDegen,
+    principalIntersection_pullback_eq_map_of_section (cubeFace_cubeForget i _) (ker_cubeFace i _)
+      fun x hx ↦ ?_,
+    AlgebraicCycle.map_height_apply_of_isClosedImmersion, AddMonoidHom.id_apply]
+  -- The generic points of the fibres do not lie on the face.
+  by_contra h
+  obtain ⟨z, rfl⟩ := mem_range_cubeFace_iff.mpr h
+  exact not_isFiberGenericPoint_cubeFace i _ z hx
+
+/-- Restricting a degenerate cycle to a face in its dummy coordinate recovers the cycle. -/
+@[simp]
+theorem cubicalFace_cubicalCyclesDegen_self (i : Fin (n + 1)) (ε : Bool)
+    (α : cubicalCycles X j n) : cubicalFace k j i ε (cubicalCyclesDegen j i α) = α :=
+  congr($(cubicalFace_comp_cubicalCyclesDegen_self k i ε) α)
+
 /-- The degeneracies commute with pullback of cubical cycles, in particular with flat pullback. -/
 theorem cubicalCyclesPullback_cubicalCyclesDegen (f : Y ⟶ X) [f.IsOver (Spec (.of k))] (e : ℕ)
     [PureRelativeDimension e f] (i : Fin (n + 1)) (α : cubicalCycles X j n) :
@@ -250,10 +335,12 @@ theorem cubicalCyclesPullback_cubicalCyclesDegen (f : Y ⟶ X) [f.IsOver (Spec (
     coe_cubicalCyclesPullback]
   exact AlgebraicCycle.pullback_pullback_of_isPullback (isPullback_map_cubeForget i f) _
 
-/-- The degeneracies commute with pushforward of cubical cycles along universally closed
-morphisms. -/
+include k in
+omit [Y.Over (Spec (.of k))] [LocallyOfFiniteType (Y ↘ Spec (.of k))] in
+/-- The degeneracies commute with pushforward of cubical cycles along universally closed morphisms
+locally of finite type to a scheme locally of finite type over a field `k`. -/
 theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
-    [f.IsOver (Spec (.of k))] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
+    [LocallyOfFiniteType f] (i : Fin (n + 1)) (α : cubicalCycles Y j n) :
     cubicalCyclesMap f j (n + 1) (cubicalCyclesDegen j i α) =
       cubicalCyclesDegen j i (cubicalCyclesMap f j n α) := by
   have hN (S : Scheme.{u}) [IsLocallyNoetherian S] (m : ℕ) :
@@ -264,7 +351,22 @@ theorem cubicalCyclesMap_cubicalCyclesDegen (f : Y ⟶ X) [UniversallyClosed f]
     inferInstanceAs (LocallyOfFiniteType ((𝔸(ULift.{u} (Fin m); S) ↘ S) ≫ S ↘ Spec (.of k)))
   apply Subtype.ext
   rw [coe_cubicalCyclesMap, coe_cubicalCyclesDegen, coe_cubicalCyclesDegen, coe_cubicalCyclesMap]
+  refine f.induced_over (Spec (.of k)) ?_
+  intro _ _ _
   exact AlgebraicCycle.map_height_pullback_of_isPullback k (isPullback_map_cubeForget i f) 1 _
+
+/-- **Faces of degenerate cycles in the other coordinates.** A face in a coordinate other than the
+dummy coordinate of a degeneracy commutes with the degeneracy, up to reindexing:
+`∂_{l'}^ε ∘ σ_l = σ_{i'} ∘ ∂_i^ε`, where `l'` is `l.succAbove i` and `i'` is `i.predAbove l`, in the
+indexing of `TauCeti.CubicalModule`. -/
+theorem cubicalFace_succAbove_cubicalCyclesDegen (l : Fin (n + 2)) (i : Fin (n + 1)) (ε : Bool)
+    (α : cubicalCycles X j (n + 1)) :
+    cubicalFace k j (l.succAbove i) ε (cubicalCyclesDegen j l α) =
+      cubicalCyclesDegen j (i.predAbove l) (cubicalFace k j i ε α) := by
+  apply Subtype.ext
+  rw [coe_cubicalCyclesDegen (i.predAbove l)]
+  exact coe_cubicalFace_eq_pullback k 1 (cubeFace_cubeForget_succAbove l i _)
+    (cubeForget_appTop_cubeFaceEquation l i _) (coe_cubicalCyclesDegen l α)
 
 end OverField
 

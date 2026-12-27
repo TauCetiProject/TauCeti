@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.Order
+import TauCeti.Analysis.AbsoluteValue.LinearForms
 
 /-!
 # Entrywise absolute-value bounds for matrices
@@ -41,7 +42,8 @@ Over a linearly ordered commutative ring, the same entrywise reasoning bounds `|
 of a matrix product by the inner dimension times the product of the entrywise bounds, and of the
 entries of an adjugate, which are determinants, through the factorial bound. Every finite matrix
 is bounded entrywise, so multiplying a family of matrices by fixed factors on both sides keeps it
-bounded entrywise.
+bounded entrywise. For a nonarchimedean absolute value the inner dimension does not enter, and
+factors with entries in the unit ball preserve the entrywise bound itself.
 
 ## Main results
 
@@ -68,6 +70,8 @@ bounded entrywise.
   `abv (cramer A b i) ≤ n! · M ^ (n - 1) · M'`.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
+* `Matrix.abv_mul_mul_apply_le_of_isNonarchimedean`: for nonarchimedean `abv`, multiplying on both
+  sides by matrices with entries in the unit ball preserves an entrywise bound.
 * `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.abs_mul_apply_le_mul_apply`: entrywise bounds `|A| ≤ P` and `|B| ≤ Q` along a row and
   a column give `|(A * B) i j| ≤ (P * Q) i j`.
@@ -260,6 +264,21 @@ theorem abv_cramer_apply_le {A : Matrix n n R} {b : n → R} {abv : AbsoluteValu
   · rw [Fintype.prod_eq_mul_prod_compl i, prod_congr rfl fun j hj ↦
       ite_eq_right_iff.mpr fun h ↦ absurd h (by simpa using hj)]
     simp [card_compl, mul_comm M']
+
+/-- **Integral factors preserve an entrywise bound.** For a nonarchimedean absolute value `abv`, if
+the entries of `A` have `abv` at most `ε ≥ 0`, and row `i` of `P` and column `j` of `Q` have entries
+in the unit ball, then `abv ((P * A * Q) i j) ≤ ε`. The matrices may be rectangular. -/
+theorem abv_mul_mul_apply_le_of_isNonarchimedean {R S l m o p : Type*} [Semiring R] [Semiring S]
+    [LinearOrder S] [IsOrderedRing S] [Fintype m] [Fintype o] {abv : AbsoluteValue R S}
+    (habv : IsNonarchimedean abv) {P : Matrix l m R} {A : Matrix m o R} {Q : Matrix o p R} {ε : S}
+    (hε : 0 ≤ ε) {i : l} {j : p} (hP : ∀ k, abv (P i k) ≤ 1) (hA : ∀ k k', abv (A k k') ≤ ε)
+    (hQ : ∀ k, abv (Q k j) ≤ 1) : abv ((P * A * Q) i j) ≤ ε := by
+  rw [Matrix.mul_apply']
+  refine (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv hε zero_le_one (fun k ↦ ?_)
+    hQ).trans_eq (mul_one ε)
+  rw [Matrix.mul_apply']
+  exact (abv.apply_dotProduct_le_mul_of_isNonarchimedean habv zero_le_one hε hP
+    fun k' ↦ hA k' k).trans_eq (one_mul ε)
 
 /-- The matrix `1 + |F|` is entrywise nonnegative. -/
 theorem one_add_map_abs_nonneg {T ι : Type*} [AddCommGroup T] [LinearOrder T]
