@@ -186,6 +186,25 @@ open scoped Convolution ENNReal
 
 namespace MeasureTheory
 
+open Set in
+/-- For `x ≤ b`, the interval cutoffs in the convolution select exactly `a < y < x`. -/
+theorem convolution_integrand_indicator_Ioo {G R E : Type*} [AddCommGroup G] [PartialOrder G]
+    [IsOrderedAddMonoid G] [Zero R] [Zero E] [SMulWithZero R E] {a b x : G}
+    (k : G → R) (f : G → E) (hxb : x ≤ b) :
+    (fun y ↦ (Ioo 0 (b - a)).indicator k (x - y) • (Ioo a b).indicator f y) =
+      (Ioo a x).indicator (fun y ↦ k (x - y) • f y) := by
+  funext y
+  by_cases h : y ∈ Ioo a x
+  · have hy : x - y ∈ Ioo 0 (b - a) :=
+      ⟨sub_pos.mpr h.2, (sub_lt_sub_left h.1 x).trans_le (sub_le_sub_right hxb a)⟩
+    rw [indicator_of_mem hy, indicator_of_mem (show y ∈ Ioo a b from ⟨h.1, h.2.trans_le hxb⟩),
+      indicator_of_mem h]
+  rw [indicator_of_notMem h]
+  by_cases hy : y ∈ Ioo a b
+  · have hn : x - y ∉ Ioo 0 (b - a) := fun hz ↦ h ⟨hy.1, sub_pos.mp hz.1⟩
+    rw [indicator_of_notMem hn, zero_smul]
+  rw [indicator_of_notMem hy, smul_zero]
+
 variable {G E E' F : Type*} {f : G → E} {g : G → E'} {M : ℝ}
 
 section NotCompleteSpace

@@ -380,18 +380,16 @@ variable {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b s : ℝ} {μ : 
 `(a, b)`, because the power is bounded there by `(b - a)^s`. -/
 theorem const_sub_rpow_mul_norm (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
     IntegrableOn (fun u ↦ (b - u) ^ s * ‖f u‖) (Ioo a b) μ := by
-  refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.2.le) _)]
-  exact Real.rpow_le_rpow (sub_nonneg.2 hu.2.le) (sub_le_sub_left hu.1.le _) hs
+  refine IntegrableOn.continuousOn_mul_of_subset ?_ hf.norm isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_const.sub continuous_id)).continuousOn
 
 /-- For `f` integrable on `(a, b)` and `0 ≤ s`, the function `(u - a)^s ‖f(u)‖` is integrable on
 `(a, b)`, because the power is bounded there by `(b - a)^s`. -/
 theorem sub_const_rpow_mul_norm (hf : IntegrableOn f (Ioo a b) μ) (hs : 0 ≤ s) :
     IntegrableOn (fun u ↦ (u - a) ^ s * ‖f u‖) (Ioo a b) μ := by
-  refine hf.norm.bdd_mul (c := (b - a) ^ s) (by fun_prop : Measurable _).aestronglyMeasurable ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ioo] with u hu
-  rw [Real.norm_of_nonneg (Real.rpow_nonneg (sub_nonneg.2 hu.1.le) _)]
-  exact Real.rpow_le_rpow (sub_nonneg.2 hu.1.le) (sub_le_sub_right hu.2.le _) hs
+  refine IntegrableOn.continuousOn_mul_of_subset ?_ hf.norm isCompact_Icc
+    measurableSet_Ioo Ioo_subset_Icc_self
+  exact ((Real.continuous_rpow_const hs).comp (continuous_id.sub continuous_const)).continuousOn
 
 end MeasureTheory.IntegrableOn

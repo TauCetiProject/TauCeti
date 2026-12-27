@@ -130,9 +130,7 @@ theorem riemannLiouvilleIntegral_congr_ae {a x : ℝ} {f g : ℝ → E}
     riemannLiouvilleIntegral α a f x = riemannLiouvilleIntegral α a g x := by
   rw [riemannLiouvilleIntegral_def, riemannLiouvilleIntegral_def]
   congr 1
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_uIoc).1 h] with y hy hyI
-  rw [hy hyI]
+  exact intervalIntegral.integral_congr_ae_restrict (Filter.EventuallyEq.rfl.smul h)
 
 /-- `I^α_{b-} f(x)` depends only on the values of `f` at almost every point between `x` and
 `b`. -/
@@ -141,9 +139,7 @@ theorem riemannLiouvilleIntegralRight_congr_ae {b x : ℝ} {f g : ℝ → E}
     riemannLiouvilleIntegralRight α b f x = riemannLiouvilleIntegralRight α b g x := by
   rw [riemannLiouvilleIntegralRight_def, riemannLiouvilleIntegralRight_def]
   congr 1
-  refine intervalIntegral.integral_congr_ae ?_
-  filter_upwards [(ae_restrict_iff' measurableSet_uIoc).1 h] with y hy hyI
-  rw [hy hyI]
+  exact intervalIntegral.integral_congr_ae_restrict (Filter.EventuallyEq.rfl.smul h)
 
 /-- The left-sided integral is `0` at its base point. -/
 @[simp]

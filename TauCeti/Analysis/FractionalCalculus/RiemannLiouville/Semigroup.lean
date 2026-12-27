@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.FractionalCalculus.RiemannLiouville.Basic
-import Mathlib.Analysis.Convolution
-import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import TauCeti.Analysis.Convolution.Basic
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
@@ -76,31 +76,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {α β : ℂ} {a
 
 /-! ### Convergence and integrability -/
 
-private theorem integrable_indicator_cpow (hα : 0 < α.re) (r : ℝ) :
-    Integrable ((Ioo 0 r).indicator fun t : ℝ ↦ (t : ℂ) ^ (α - 1)) := by
-  apply IntegrableOn.integrable_indicator _ measurableSet_Ioo
-  exact (intervalIntegral.intervalIntegrable_cpow' (a := 0) (b := r) (r := α - 1)
-    (by simp [hα])).1.mono_set Ioo_subset_Ioc_self
-
-/-- For `x ≤ b`, the two cutoffs in the convolution select exactly `a < y < x`. -/
-private theorem convolution_integrand_eq_indicator (α : ℂ) (f : ℝ → E) (hxb : x ≤ b) :
-    (fun y ↦ (Ioo 0 (b - a)).indicator (fun t : ℝ ↦ (t : ℂ) ^ (α - 1)) (x - y) •
-      (Ioo a b).indicator f y) =
-      (Ioo a x).indicator (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) := by
-  funext y
-  simp only [indicator_apply, mem_Ioo]
-  split_ifs <;> grind [zero_smul, smul_zero]
-
 /-- For `0 < Re α` and `f` integrable on `(a, b)`, the integral that defines `I^α_{a+} f(x)`
 converges absolutely for almost every `x ∈ (a, b)`. -/
 theorem ae_integrableOn_sub_cpow_smul (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
     ∀ᵐ x ∂volume.restrict (Ioo a b),
       IntegrableOn (fun y ↦ ((x - y : ℝ) : ℂ) ^ (α - 1) • f y) (Ioo a x) := by
   have h := (hf.integrable_indicator measurableSet_Ioo).ae_convolution_exists
-    (ContinuousLinearMap.lsmul ℝ ℂ).flip (integrable_indicator_cpow hα (b - a))
+    (ContinuousLinearMap.lsmul ℝ ℂ).flip
+      (integrable_indicator_Ioo_ofReal_cpow (s := α - 1) (by simp [hα]) (b - a))
   filter_upwards [ae_restrict_of_ae h, ae_restrict_mem measurableSet_Ioo] with x hx hxab
   simpa only [ConvolutionExistsAt, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
-    convolution_integrand_eq_indicator α f hxab.2.le,
+    convolution_integrand_indicator_Ioo _ f hxab.2.le,
     integrable_indicator_iff measurableSet_Ioo] using hx
 
 /-- For `0 < Re α` the left-sided integral maps functions integrable on `(a, b)` to functions
@@ -108,11 +94,12 @@ integrable on `(a, b)`. -/
 theorem integrableOn_riemannLiouvilleIntegral (hα : 0 < α.re) (hf : IntegrableOn f (Ioo a b)) :
     IntegrableOn (riemannLiouvilleIntegral α a f) (Ioo a b) := by
   have h := (hf.integrable_indicator measurableSet_Ioo).integrable_convolution
-    (ContinuousLinearMap.lsmul ℝ ℂ).flip (integrable_indicator_cpow hα (b - a))
+    (ContinuousLinearMap.lsmul ℝ ℂ).flip
+      (integrable_indicator_Ioo_ofReal_cpow (s := α - 1) (by simp [hα]) (b - a))
   refine (h.integrableOn.smul (Complex.Gamma α)⁻¹).congr ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
   simp only [Pi.smul_apply, convolution_def, ContinuousLinearMap.flip_apply,
-    ContinuousLinearMap.lsmul_apply, convolution_integrand_eq_indicator α f hx.2.le,
+    ContinuousLinearMap.lsmul_apply, convolution_integrand_indicator_Ioo _ f hx.2.le,
     integral_indicator measurableSet_Ioo, riemannLiouvilleIntegral_def,
     intervalIntegral.integral_of_le hx.1.le, integral_Ioc_eq_integral_Ioo]
 
@@ -138,8 +125,7 @@ theorem riemannLiouvilleIntegralRight_riemannLiouvilleIntegralRight_of_integrabl
           (Iio b).indicator fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖f u‖ := by
         ext u
         rw [norm_indicator_eq_indicator_norm, indicator_mul_right]
-      rwa [hi, IntegrableOn, integrable_indicator_iff measurableSet_Iio, IntegrableOn,
-        Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
+      rwa [hi, integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet, Iio_inter_Ioi]
     simpa only [add_sub_cancel_right, add_comm x] using
       (integrableOn_Ioi_comp_add_right_iff
         (f := fun u ↦ (u - x) ^ (α.re + β.re - 1) * ‖(Iio b).indicator f u‖)

@@ -217,14 +217,16 @@ namespace MeasureTheory
 
 /-- The reflection `y ↦ f (c - y)` of a function integrable on `(a, b)` is integrable on
 `(c - b, c - a)`. -/
-theorem IntegrableOn.comp_sub_left_Ioo {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b : ℝ}
+theorem IntegrableOn.comp_sub_left_Ioo {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : ℝ → E} {a b : ℝ}
     (hf : IntegrableOn f (Ioo a b)) (c : ℝ) :
     IntegrableOn (fun y ↦ f (c - y)) (Ioo (c - b) (c - a)) :=
   (TauCeti.measurePreserving_sub_left_restrict_Ioo a b c).integrable_comp_of_integrable hf
 
 /-- The reflection `y ↦ f (a + b - y)` of a function integrable on `(a, b)` is integrable on
 `(a, b)`. -/
-theorem IntegrableOn.comp_add_sub_Ioo {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a b : ℝ}
+theorem IntegrableOn.comp_add_sub_Ioo {E : Type*} [TopologicalSpace E] [ContinuousENorm E]
+    {f : ℝ → E} {a b : ℝ}
     (hf : IntegrableOn f (Ioo a b)) : IntegrableOn (fun y ↦ f (a + b - y)) (Ioo a b) :=
   (TauCeti.measurePreserving_add_sub_restrict_Ioo a b).integrable_comp_of_integrable hf
 
