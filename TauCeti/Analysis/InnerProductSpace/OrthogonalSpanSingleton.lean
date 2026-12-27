@@ -225,6 +225,45 @@ theorem norm_inner_div_norm_sq_smul_self_le (z ν : E) : ‖(⟪ν, z⟫_𝕜 / 
     mul_div_mul_right _ _ hν, div_le_iff₀ (lt_of_le_of_ne (norm_nonneg ν) hν.symm), mul_comm]
   exact norm_inner_le_norm ν z
 
+/-- Orthogonal decomposition of `‖w - β • z‖ ^ 2` about the optimal scalar
+`β₀ = ⟪z, w⟫_𝕜 / ‖z‖²`:
+`‖w - β • z‖ ^ 2 = (‖w‖ ^ 2 - ‖⟪z, w⟫_𝕜‖ ^ 2 / ‖z‖ ^ 2) + ‖β - ⟪z, w⟫_𝕜 / ‖z‖²‖ ^ 2 * ‖z‖ ^ 2`
+for all `z`, `w`, and `β` (including `‖z‖ = 0`, with `0 / 0 = 0`). -/
+theorem norm_sub_smul_sq_eq_add (z w : E) (β : 𝕜) :
+    ‖w - β • z‖ ^ 2 =
+      (‖w‖ ^ 2 - ‖⟪z, w⟫_𝕜‖ ^ 2 / ‖z‖ ^ 2) +
+        ‖β - ⟪z, w⟫_𝕜 / (‖z‖ : 𝕜) ^ 2‖ ^ 2 * ‖z‖ ^ 2 := by
+  set β₀ : 𝕜 := ⟪z, w⟫_𝕜 / (‖z‖ : 𝕜) ^ 2
+  have horth : ∀ c : 𝕜, ⟪w - β₀ • z, c • z⟫_𝕜 = 0 := fun c ↦ by
+    have h0 : ⟪w - β₀ • z, z⟫_𝕜 = 0 := inner_sub_div_norm_sq_smul_self_eq_zero (𝕜 := 𝕜) w z
+    rw [inner_smul_right, h0, mul_zero]
+  have hw := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜)
+    (w - β₀ • z) (β₀ • z) (horth β₀)
+  rw [sub_add_cancel] at hw
+  have hβ₀ : ‖β₀ • z‖ ^ 2 = ‖⟪z, w⟫_𝕜‖ ^ 2 / ‖z‖ ^ 2 := by
+    simp only [β₀, norm_smul, norm_div, norm_pow, RCLike.norm_ofReal, abs_norm]
+    rcases eq_or_ne ‖z‖ 0 with hz | hz
+    · simp [hz]
+    · field_simp
+  have hdiff := norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero (𝕜 := 𝕜)
+    (w - β₀ • z) ((β₀ - β) • z) (horth (β₀ - β))
+  rw [show w - β₀ • z + (β₀ - β) • z = w - β • z by module] at hdiff
+  have hterm : ‖(β₀ - β) • z‖ ^ 2 = ‖β - β₀‖ ^ 2 * ‖z‖ ^ 2 := by
+    rw [norm_smul, mul_pow, norm_sub_rev]
+  simp only [← sq] at hw hdiff
+  linarith
+
+/-- Least squared error when approximating `w` by scalar multiples of `z`, attained at
+`⟪z, w⟫_𝕜 / (‖z‖ : 𝕜) ^ 2`, even if `‖z‖ = 0`. -/
+theorem isLeast_range_norm_sub_smul_sq (z w : E) :
+    IsLeast (Set.range fun β : 𝕜 ↦ ‖w - β • z‖ ^ 2)
+      (‖w‖ ^ 2 - ‖⟪z, w⟫_𝕜‖ ^ 2 / ‖z‖ ^ 2) := by
+  refine ⟨⟨⟪z, w⟫_𝕜 / (‖z‖ : 𝕜) ^ 2, by
+    change ‖w - (⟪z, w⟫_𝕜 / (‖z‖ : 𝕜) ^ 2) • z‖ ^ 2 = _
+    rw [norm_sub_smul_sq_eq_add]; simp⟩, fun _ ⟨β, hβ⟩ ↦ ?_⟩
+  rw [← hβ]; dsimp only; rw [norm_sub_smul_sq_eq_add]
+  exact le_add_of_nonneg_right (by positivity)
+
 end Seminormed
 
 section Projection

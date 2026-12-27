@@ -204,6 +204,12 @@ theorem LinearMap.apply_eq_smul_of_re_inner_eq_of_eigenbasis'
     (by simp [inner_neg_left, hSx])
   simpa using h
 
+/-- At an eigenvector with real eigenvalue `c`, the quadratic form equals `c * ‖x‖ ^ 2`. -/
+theorem LinearMap.re_inner_eq_of_apply_eq_smul {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {T : F →ₗ[𝕜] F} {x : F} {c : ℝ}
+    (h : T x = (c : 𝕜) • x) : RCLike.re ⟪T x, x⟫_𝕜 = c * ‖x‖ ^ 2 := by
+  rw [h, inner_smul_left, RCLike.conj_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
+
 namespace LinearMap.IsSymmetric
 
 variable [FiniteDimensional 𝕜 E] {T S : E →ₗ[𝕜] E}
