@@ -57,9 +57,9 @@ structural properties.
   `TauCeti.MaassForms.maassCuspSpace_le_maassCuspSpace_changeLevel`: raising the level.
 * `TauCeti.MaassForms.isMaassForm_const`, `TauCeti.MaassForms.not_isMaassCuspForm_const`: a
   constant lies in `M(N, 1, 0)`, and a nonzero one not in `S(N, 1, 0)`.
+* `TauCeti.MaassForms.IsMaassForm.eigenvalue_eq`: a nonzero Maass form determines its eigenvalue.
 * `TauCeti.MaassForms.IsMaassCuspForm.constantTerm_eq_zero`: the constant term of a cusp form
   vanishes at every regular cusp.
-* `TauCeti.MaassForms.IsMaassForm.eigenvalue_eq`: a nonzero Maass form determines its eigenvalue.
 
 ## References
 
