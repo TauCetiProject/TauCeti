@@ -34,9 +34,10 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `OrderIso.leftLim_comp` and `OrderIso.rightLim_comp`: one-sided limits commute with
   precomposition by an order isomorphism.
 * `ContinuousAt.leftLim_comp` and `ContinuousAt.rightLim_comp`: existing one-sided limits commute
-  with post-composition by a map continuous at them.
-* `TauCeti.leftLim_mul` and `TauCeti.rightLim_mul`: existing one-sided limits are multiplicative,
-  with the additive versions `TauCeti.leftLim_add` and `TauCeti.rightLim_add`.
+  with post-composition by a map continuous at them, with values in a Hausdorff space.
+* `TauCeti.leftLim_mul` and `TauCeti.rightLim_mul`: in a Hausdorff space with a continuous
+  multiplication, existing one-sided limits are multiplicative, with the additive versions
+  `TauCeti.leftLim_add` and `TauCeti.rightLim_add`.
 * `Homeomorph.leftLim_comp` and `Homeomorph.rightLim_comp`: one-sided limits commute with
   post-composition by a homeomorphism.
 * `TauCeti.leftLim_comp_neg` and `TauCeti.rightLim_comp_neg`: reflecting the variable exchanges
@@ -108,11 +109,12 @@ variable [LinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [TopologicalSpace β] [TopologicalSpace γ]
 
 /-- **The left limit commutes with a map continuous at it**: if `f` has a limit from the left at `a`
-and `g` is continuous at `leftLim f a`, then `leftLim (g ∘ f) a = g (leftLim f a)`. If `a` is
-isolated on the left, both sides are `g (f a)`. -/
+and `g`, with values in a Hausdorff space, is continuous at `leftLim f a`, then
+`leftLim (g ∘ f) a = g (leftLim f a)`. If `a` is isolated on the left, both sides are `g (f a)`. -/
 @[to_dual /-- **The right limit commutes with a map continuous at it**: if `f` has a limit from the
-right at `a` and `g` is continuous at `rightLim f a`, then `rightLim (g ∘ f) a = g (rightLim f a)`.
-If `a` is isolated on the right, both sides are `g (f a)`. -/]
+right at `a` and `g`, with values in a Hausdorff space, is continuous at `rightLim f a`, then
+`rightLim (g ∘ f) a = g (rightLim f a)`. If `a` is isolated on the right, both sides are
+`g (f a)`. -/]
 theorem ContinuousAt.leftLim_comp [T2Space γ] {g : β → γ} {f : α → β} {a : α}
     (hg : ContinuousAt g (leftLim f a)) (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) :
     leftLim (g ∘ f) a = g (leftLim f a) := by
@@ -120,12 +122,12 @@ theorem ContinuousAt.leftLim_comp [T2Space γ] {g : β → γ} {f : α → β} {
   · rw [leftLim_eq_of_eq_bot _ h, leftLim_eq_of_eq_bot _ h, comp_apply]
   · exact leftLim_eq_of_tendsto (hg.tendsto.comp (tendsto_leftLim_of_tendsto hf))
 
-/-- The left limit of a product is the product of the left limits, if these exist. If `a` is
-isolated on the left, both sides are `f a * g a`. -/
-@[to_dual /-- The right limit of a product is the product of the right limits, if these exist. If
-`a` is isolated on the right, both sides are `f a * g a`. -/,
-to_additive /-- The left limit of a sum is the sum of the left limits, if these exist. If `a` is
-isolated on the left, both sides are `f a + g a`. -/]
+/-- In a Hausdorff space, the left limit of a product is the product of the left limits, if these
+exist. If `a` is isolated on the left, both sides are `f a * g a`. -/
+@[to_dual /-- In a Hausdorff space, the right limit of a product is the product of the right limits,
+if these exist. If `a` is isolated on the right, both sides are `f a * g a`. -/,
+to_additive /-- In a Hausdorff space, the left limit of a sum is the sum of the left limits, if
+these exist. If `a` is isolated on the left, both sides are `f a + g a`. -/]
 theorem TauCeti.leftLim_mul [T2Space β] [Mul β] [ContinuousMul β] {f g : α → β} {a : α}
     (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
     leftLim (f * g) a = leftLim f a * leftLim g a := by
@@ -134,8 +136,9 @@ theorem TauCeti.leftLim_mul [T2Space β] [Mul β] [ContinuousMul β] {f g : α �
   · exact leftLim_eq_of_tendsto
       ((tendsto_leftLim_of_tendsto hf).mul (tendsto_leftLim_of_tendsto hg))
 
-attribute [to_additive /-- The right limit of a sum is the sum of the right limits, if these exist.
-If `a` is isolated on the right, both sides are `f a + g a`. -/] TauCeti.rightLim_mul
+attribute [to_additive /-- In a Hausdorff space, the right limit of a sum is the sum of the right
+limits, if these exist. If `a` is isolated on the right, both sides are `f a + g a`. -/]
+  TauCeti.rightLim_mul
 
 namespace Homeomorph
 

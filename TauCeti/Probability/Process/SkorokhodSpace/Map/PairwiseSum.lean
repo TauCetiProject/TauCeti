@@ -32,7 +32,7 @@ If moreover the image of `E` in the product is closed, these maps also detect th
 limits, compactness and tightness:
 
 * `Topology.IsInducing.exists_tendsto_cadlag_of_cadlagMap_add`: if the images of a family of paths
-  converge, then so does the family.
+  converge along a nontrivial filter, then so does the family.
 * `Topology.IsInducing.isCompact_closure_cadlag_iff_cadlagMap_add`: a set of paths is relatively
   compact if and only if its images are.
 * `Topology.IsInducing.isTightMeasureSet_cadlag_iff_cadlagMap_add`: for countable `ι`, a set of laws

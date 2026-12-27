@@ -57,14 +57,10 @@ private theorem exists_tendstoJump_of_tendsto (h : Tendsto x l (𝓝 y)) (t : �
       fun p ↦ edist_triangle (x p.1 p.2) (y (r p.1 p.2)) a)
     simpa using (hclose.mono_left hF).add (tendsto_iff_edist_tendsto_0.1 ha)
   refine ⟨fun i ↦ (r i).symm t, hs, key inf_le_left ?_, key inf_le_left ?_⟩
-  · refine (y.isCadlag.tendsto_nhdsLT_leftLim t).comp
-      (tendsto_nhdsWithin_iff.2 ⟨hrt.mono_left inf_le_left, ?_⟩)
-    filter_upwards [mem_inf_of_right (mem_principal_self _)] with p hp
-    exact (r p.1).lt_symm_apply.1 hp
-  · refine (continuousWithinAt_Ioi_iff_Ici.1 (y.isCadlag.isRightContinuous t)).tendsto.comp
-      (tendsto_nhdsWithin_iff.2 ⟨hrt.mono_left inf_le_left, ?_⟩)
-    filter_upwards [mem_inf_of_right (mem_principal_self _)] with p hp
-    exact (r p.1).symm_apply_le.1 hp
+  · exact (y.isCadlag.tendsto_nhdsLT_leftLim t).comp
+      (hrt.inf (tendsto_principal_principal.2 fun p hp ↦ (r p.1).lt_symm_apply.1 hp))
+  · exact (continuousWithinAt_Ioi_iff_Ici.1 (y.isCadlag.isRightContinuous t)).tendsto.comp
+      (hrt.inf (tendsto_principal_principal.2 fun p hp ↦ (r p.1).symm_apply_le.1 hp))
 
 /-- Time changes that send `t` to the jump times align the paths `x i` with `y` near `t`. -/
 private theorem tendsto_edist_of_tendstoJump {s : ι → ℝ≥0} {t : ℝ≥0} {m : ι → ℝ≥0 ≃o ℝ≥0}

@@ -50,10 +50,10 @@ of a set `S`, then every cluster point is the right limit along `S` of the limit
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
   the limiting values.
-
-* `Filter.Tendsto.cadlag_apply_eq_of_eventually`: if the values of three convergent families of
-  paths satisfy a relation `z = φ x y`, with `φ` continuous, eventually at every time, then so do
-  the values of the limits.
+* `Filter.Tendsto.cadlag_apply_eq_of_eventually`: let three families of paths converge along a
+  nontrivial filter, and let `φ` be continuous, with values in a separated space. If, at every time,
+  the values of the paths eventually satisfy the relation `z = φ x y`, then so do the values of the
+  limits.
 
 ## References
 

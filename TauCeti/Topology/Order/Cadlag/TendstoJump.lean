@@ -19,11 +19,11 @@ near a fixed time: the limit may jump at `t`, and the functions `x i` make about
 slightly different times.
 
 Two families of functions that converge to genuine jumps at `t` (`a ≠ b`) need not make them at the
-same times, and then their sums may make two jumps near `t`. Conversely, for a continuous
-cancellative addition on a Hausdorff space, if the sums converge to a single jump at `t`, then
-eventually the two families jump at the same times. This is how the convergence of the
-coordinates of vector-valued functions and of their pairwise sums gives that of the functions
-themselves.
+same times, and then their sums may make two jumps near `t`. Conversely, let the jumps be from `a`
+to `b` and from `a'` to `b'`, for a continuous cancellative addition on a Hausdorff space. If the
+sums converge to a single jump from `a + a'` to `b + b'` at `t`, then eventually the two families
+jump at the same times. This is how the convergence of the coordinates of vector-valued functions
+and of their pairwise sums gives that of the functions themselves.
 
 ## Main declarations
 
@@ -32,16 +32,17 @@ themselves.
   and `u → t` vary.
 * `TauCeti.TendstoJump.tendsto_apply_of_lt`, `TauCeti.TendstoJump.tendsto_apply_of_le`: limits of
   the values at times before or after the jump times.
-* `TauCeti.TendstoJump.eq_or_eq_of_tendsto_apply`: in a Hausdorff space, values at times tending
-  to `t` can only converge to `a` or to `b`.
+* `TauCeti.TendstoJump.eq_or_eq_of_tendsto_apply`: in a Hausdorff space, along a nontrivial
+  filter, values at times tending to `t` can only converge to `a` or to `b`.
 * `Topology.IsInducing.tendstoJump_iff` and `TauCeti.tendstoJump_pi_iff`: inducing maps and
   products.
 * `TauCeti.TendstoJump.mul` and `TauCeti.TendstoJump.add`: products and sums of functions that
   converge to jumps taking place at the same times.
 * `TauCeti.TendstoJump.eventuallyEq_of_mul` and `TauCeti.TendstoJump.eventuallyEq_of_add`: for a
   continuous cancellative operation on a Hausdorff space, two families of functions converging to
-  genuine jumps, whose products or sums converge to a single jump, eventually jump at the same
-  times.
+  genuine jumps, from `a` to `b` and from `a'` to `b'`, eventually jump at the same times if their
+  products converge to a single jump from `a * a'` to `b * b'`, or their sums to a single jump from
+  `a + a'` to `b + b'`.
 
 ## References
 

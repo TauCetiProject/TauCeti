@@ -34,8 +34,8 @@ the finitely many exceptional members of a family for which a uniform tail bound
   `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure` is the case where what remains is
   relatively compact.
 * `TauCeti.isTightMeasureSet_of_forall_map`: a set of measures is tight if its images under
-  countably many maps are, provided that the points sent by all these maps into given compact sets
-  lie in a compact set.
+  countably many almost everywhere measurable maps are, provided that the points sent by all these
+  maps into given compact sets lie in a compact set.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
