@@ -60,6 +60,8 @@ with discrete stabilizer, at which the form is nondegenerate, a regular point of
 * `TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_fundamental_eq_zero`: a
   left-invariant derivation lies in the Lie algebra of the kernel `⋂ₓ G_x` of the action exactly
   when the fundamental vector field of its value at the identity vanishes.
+* `TauCeti.Lie.eq_zero_of_forall_mem_isotropy_of_finite_ker`: if the kernel of the action is finite,
+  the isotropy algebras have intersection `0`.
 * `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer`: the differential at `1` of the
   inclusion `G_x → G` maps the Lie algebra of `G_x` onto `𝔤_x`.
 * `TauCeti.Lie.discreteTopology_stabilizer_iff_isotropy_eq_bot`: the stabilizer is discrete
@@ -173,6 +175,28 @@ theorem _root_.TauCeti.InfinitesimalAction.mem_lieSubalgebraOfSubgroup_ker_iff_f
   rw [← InfinitesimalAction.mem_ker_toLinearMap_iff,
     InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff, mem_lieSubalgebraOfSubgroup hK]
   simp [Equiv.Perm.ext_iff, lieExp_eq_mulInvariantExp]
+
+omit [T2Space G] in
+/-- **Actions with finite kernel are infinitesimally effective.** If the kernel `⋂ₓ G_x` of a smooth
+action of a Lie group is finite, for instance if the action is faithful, then `0` is the only
+element of the Lie algebra lying in every isotropy algebra `𝔤_x`. -/
+theorem eq_zero_of_forall_mem_isotropy_of_finite_ker [CompleteSpace E']
+    [Finite (MulAction.toPermHom G M).ker] {ξ : GroupLieAlgebra I G}
+    (hξ : ∀ x : M, ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy x) : ξ = 0 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have hker (t : ℝ) : mulInvariantExp (I := I) (t • ξ) ∈ (MulAction.toPermHom G M).ker :=
+    MonoidHom.mem_ker.2 (Equiv.ext fun x ↦ mem_isotropy_fundamental_iff.1 (hξ x) t)
+  refine forall_mulInvariantExp_smul_eq_one_iff.1 fun t ↦ ?_
+  -- `exp (t ξ)` is the `n`-th power of the element `exp ((t / n) ξ)` of the kernel, whose order
+  -- is `n`.
+  set n := Nat.card (MulAction.toPermHom G M).ker
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  have h := congrArg Subtype.val
+    (pow_card_eq_one' (x := (⟨_, hker (t / n)⟩ : (MulAction.toPermHom G M).ker)))
+  rw [Subgroup.coe_pow, Subgroup.coe_one, ← mulInvariantExp_nsmul, ← Nat.cast_smul_eq_nsmul ℝ,
+    smul_smul, mul_div_cancel₀ _ hn] at h
+  exact h
 
 /-- **The dimension of the stabilizer.** The Lie algebra of `G_x` has the dimension of the
 isotropy algebra `𝔤_x = {ξ | ξ_M(x) = 0}`. -/
