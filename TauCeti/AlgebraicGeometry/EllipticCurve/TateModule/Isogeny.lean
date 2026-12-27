@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.PotentialGoodRe
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Frobenius
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GoodPrimes
+public import TauCeti.RingTheory.DedekindDomain.Localization.AtPrime
+public import Mathlib.NumberTheory.NumberField.Basic
 -- Proof-only: the dual isogeny, with `φ̂ ∘ φ = [deg φ]` on points.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
 -- Proof-only: a nonzero morphism is onto on points over an algebraically closed field.
@@ -34,6 +36,11 @@ import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.FieldTheory.Finite.Card
 -- Proof-only: `E[ℓ]` is free of rank two over `ℤ/ℓ`, so it has a point of order `ℓ`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.Torsion.Structure
+-- Proof-only: the `j`-invariant criterion for potential good reduction.
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
+-- Proof-only: integrality in a completion of a number field is integrality in the localization.
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Localization
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # Isogenous curves have the same local polynomial
@@ -95,6 +102,8 @@ singular point contributes to the Frobenius trace but is omitted from the point 
   reduction at the same primes.
 * `TauCeti.Isogeny.hasPotentialGoodReduction_iff`: isogenous curves over a local field have
   potential good reduction together.
+* `TauCeti.Isogeny.isInteger_j_iff`: isogenous curves over a number field have `j`-invariants
+  integral at the same finite places.
 * `TauCeti.Isogeny.frobeniusTrace_reduction_eq`: isogenous minimal equations have reductions
   with the same Frobenius trace, at every reduction type.
 * `TauCeti.Isogeny.natCard_point_reduction_eq`: their nonsingular reductions have the same number
@@ -309,6 +318,41 @@ theorem hasGoodReductionAt_iff (φ : Isogeny E₁.toAffine E₂.toAffine) {p : N
   exact (φ.baseChange ℚ_[p]).hasGoodReduction_minimal_iff
 
 end Rational
+
+section NumberField
+
+open IsDedekindDomain
+open scoped NumberField
+
+variable {K : Type*} [Field K] [NumberField K] {W₁ W₂ : WeierstrassCurve K} [W₁.IsElliptic]
+  [W₂.IsElliptic]
+
+/-- **Isogenous elliptic curves over a number field have `j`-invariants integral at the same
+places.** At a finite place `v`, the `j`-invariant lies in the localization at `v` exactly when
+the curve has potential good reduction over the completion `K_v`
+(`WeierstrassCurve.hasPotentialGoodReduction_iff_isInteger_j`), and isogenous curves have
+potential good reduction together (`TauCeti.Isogeny.hasPotentialGoodReduction_iff`). -/
+theorem isInteger_j_iff (φ : Isogeny W₁.toAffine W₂.toAffine) (v : HeightOneSpectrum (𝓞 K)) :
+    IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W₁.j ↔
+      IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W₂.j := by
+  have key (W : WeierstrassCurve K) [W.IsElliptic] :
+      IsLocalization.IsInteger (Localization.AtPrime v.asIdeal) W.j ↔
+        (W.baseChange (v.adicCompletion K)).HasPotentialGoodReduction
+          𝒪[v.adicCompletion K] := by
+    rw [hasPotentialGoodReduction_iff_isInteger_j,
+      show (W.baseChange (v.adicCompletion K)).j = algebraMap K _ W.j from map_j W _,
+      ← v.isInteger_adicCompletionIntegers_algebraMap_iff]
+    -- both rings of integers are the same subring of `K_v`
+    have h (x : v.adicCompletion K) :
+        x ∈ 𝒪[v.adicCompletion K] ↔ x ∈ v.adicCompletionIntegers K := by
+      rw [v.integer_eq_adicCompletionIntegers (K := K), ValuationSubring.mem_toSubring]
+    simp only [IsLocalization.IsInteger, RingHom.mem_rangeS]
+    exact ⟨fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mpr x.property⟩, hx⟩,
+      fun ⟨x, hx⟩ ↦ ⟨⟨x, (h x).mp x.property⟩, hx⟩⟩
+  rw [key, key]
+  exact (φ.map (algebraMap K (v.adicCompletion K))).hasPotentialGoodReduction_iff
+
+end NumberField
 
 section FiniteExtension
 
