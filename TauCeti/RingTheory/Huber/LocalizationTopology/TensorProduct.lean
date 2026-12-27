@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.ModuleTopology.BaseChange
 public import TauCeti.RingTheory.Huber.LocalizationTopology.RatLoc
+import TauCeti.Algebra.Algebra.IsUnit
 import TauCeti.RingTheory.Huber.LocalizationTopology.Noetherian
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
@@ -112,10 +113,7 @@ theorem ratLocTensorHomeomorph_coe_restriction
       ρ.toLinearMap.rTensor M (P.ratLocTensorHomeomorph T s hden M hM x) := by
   induction x using LocalizedModule.induction_on with
   | _ m u =>
-    have hu : IsUnit (algebraMap B (ratLoc P T s hden) u.val) := by
-      obtain ⟨n, hn⟩ := u.property
-      rw [← hn, map_pow]
-      exact (isUnit_algebraMap_ratLoc _ _ _ _).pow n
+    have hu := (isUnit_algebraMap_ratLoc P T s hden).algebraMap_powers u
     have hu' := hu.map ρ
     rw [AlgHom.commutes] at hu'
     apply hu'.smul_left_cancel.mp

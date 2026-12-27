@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.ModuleTopology.CompletedScalars
 public import Mathlib.RingTheory.IsTensorProduct
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Topology.Algebra.Module.ModuleTopology
 
 /-!
@@ -48,8 +49,7 @@ noncomputable def completedBaseChangeEquiv :
     Completion A ⊗[R] M ≃L[Completion A] Completion N := by
   letI := P.completionModule (M := N)
   have := P.isModuleTopology_completionModule (M := N)
-  exact ((AlgebraTensorModule.cancelBaseChange R A (Completion A) (Completion A) M).symm ≪≫ₗ
-    AlgebraTensorModule.congr (LinearEquiv.refl (Completion A) (Completion A)) hg.equiv ≪≫ₗ
+  exact ((hg.cancelBaseChange (Completion A) (Completion A)).symm ≪≫ₗ
     P.completionTensorLinearEquiv).toContinuousLinearEquivOfIsModuleTopology
 
 /-- On elementary tensors the comparison is the completed action on the image of `g`. -/
@@ -59,8 +59,7 @@ theorem completedBaseChangeEquiv_tmul (a : Completion A) (m : M) :
     P.completedBaseChangeEquiv hg (a ⊗ₜ[R] m) = a • (g m : Completion N) := by
   let := P.completionModule (M := N)
   simp only [completedBaseChangeEquiv, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
-    LinearEquiv.trans_apply, AlgebraTensorModule.cancelBaseChange_symm_tmul,
-    AlgebraTensorModule.congr_tmul, LinearEquiv.refl_apply, IsBaseChange.equiv_tmul, one_smul,
+    LinearEquiv.trans_apply, IsBaseChange.cancelBaseChange_symm_tmul,
     completionTensorLinearEquiv_apply, smul_coe_eq_ofTensorProduct P]
 
 /-- The inverse comparison sends an original generator to its scalar extension. -/
