@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.SetSemiring
-import Mathlib.MeasureTheory.OuterMeasure.OfAddContent
+import TauCeti.MeasureTheory.Measure.Regular.SetAlgebra
 
 /-!
 # The outer measure of a measure is induced by a generating semiring
@@ -21,8 +21,8 @@ is the difference with the comparison of two measures.
 
 ## Main statements
 
-* `MeasureTheory.IsSetSemiring.inducedOuterMeasure_eq_toOuterMeasure`
 * `MeasureTheory.IsSetSemiring.le_toOuterMeasure`
+* `MeasureTheory.IsSetSemiring.inducedOuterMeasure_eq_toOuterMeasure`
 -/
 
 public section
@@ -34,43 +34,31 @@ namespace MeasureTheory.IsSetSemiring
 
 variable {α : Type*} [mα : MeasurableSpace α] {C : Set (Set α)} {μ : Measure α}
 
-/-- **The Carathéodory extension of a measure is the measure.** If `C` is a semiring of sets which
-generates the σ-algebra and contains a countable cover by sets of finite `μ`-measure, then the outer
-measure induced by the values of `μ` on `C` is the outer measure of `μ`. -/
-theorem inducedOuterMeasure_eq_toOuterMeasure (hC : IsSetSemiring C)
-    (hgen : mα = MeasurableSpace.generateFrom C) (hμ : μ.FiniteSpanningSetsIn C) :
-    inducedOuterMeasure (fun s _ ↦ μ s) hC.empty_mem measure_empty = μ.toOuterMeasure := by
-  have hCm {s : Set α} (hs : s ∈ C) : MeasurableSet s := by
-    rw [hgen]
-    exact MeasurableSpace.measurableSet_generateFrom hs
-  let m : AddContent ℝ≥0∞ C :=
-    { toFun := μ
-      empty' := measure_empty
-      sUnion' := fun I hI hdisj _ ↦ by
-        rw [sUnion_eq_biUnion]
-        exact measure_biUnion_finset hdisj fun s hs ↦ hCm (hI hs) }
-  have hm : m.IsSigmaSubadditive := fun f _ _ ↦ measure_iUnion_le (μ := μ) f
-  have hext : μ = m.measure hC hgen.le hm :=
-    hμ.ext hgen hC.isPiSystem fun s hs ↦ (m.measure_eq hC hgen hm hs).symm
-  have hcar : mα ≤
-      (inducedOuterMeasure (fun s _ ↦ m s) hC.empty_mem addContent_empty).caratheodory :=
-    fun s hs ↦ m.isCaratheodory_inducedOuterMeasure hC s (hgen.le s hs)
-  refine le_antisymm (fun s ↦ ?_) (le_inducedOuterMeasure.2 fun _ _ ↦ le_rfl)
-  calc inducedOuterMeasure (fun s _ ↦ μ s) hC.empty_mem measure_empty s
-    _ ≤ inducedOuterMeasure (fun s _ ↦ μ s) hC.empty_mem measure_empty (toMeasurable μ s) :=
-      measure_mono (subset_toMeasurable μ s)
-    _ = m.measure hC hgen.le hm (toMeasurable μ s) :=
-      (trim_measurableSet_eq (μ := m.measureCaratheodory hC hm) hcar
-        (measurableSet_toMeasurable μ s)).symm
-    _ = μ s := by rw [← hext, measure_toMeasurable]
-
 /-- **Comparison of an outer measure with a measure on a generating semiring.** If `C` is a semiring
 of sets which generates the σ-algebra and contains a countable cover by sets of finite `μ`-measure,
 then an outer measure which is at most `μ` on the members of `C` is at most `μ` on every set. -/
 theorem le_toOuterMeasure (hC : IsSetSemiring C) (hgen : mα = MeasurableSpace.generateFrom C)
     (hμ : μ.FiniteSpanningSetsIn C) {θ : OuterMeasure α} (h : ∀ s ∈ C, θ s ≤ μ s) :
     θ ≤ μ.toOuterMeasure := by
-  rw [← hC.inducedOuterMeasure_eq_toOuterMeasure hgen hμ]
-  exact le_inducedOuterMeasure.2 h
+  intro s
+  rcases eq_or_ne (μ s) ∞ with hs | hs
+  · exact le_top.trans_eq hs.symm
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  obtain ⟨t, ht, hst, hlt⟩ :=
+    hC.exists_subset_iUnion_tsum_measure_lt hgen hμ hs (ENNReal.coe_ne_zero.2 hε.ne')
+  calc θ s
+    _ ≤ θ (⋃ n, t n) := measure_mono hst
+    _ ≤ ∑' n, θ (t n) := measure_iUnion_le t
+    _ ≤ ∑' n, μ (t n) := tsum_le_tsum fun n ↦ h _ (ht n)
+    _ ≤ μ s + ε := hlt.le
+
+/-- **The Carathéodory extension of a measure is the measure.** If `C` is a semiring of sets which
+generates the σ-algebra and contains a countable cover by sets of finite `μ`-measure, then the outer
+measure induced by the values of `μ` on `C` is the outer measure of `μ`. -/
+theorem inducedOuterMeasure_eq_toOuterMeasure (hC : IsSetSemiring C)
+    (hgen : mα = MeasurableSpace.generateFrom C) (hμ : μ.FiniteSpanningSetsIn C) :
+    inducedOuterMeasure (fun s _ ↦ μ s) hC.empty_mem measure_empty = μ.toOuterMeasure :=
+  le_antisymm (hC.le_toOuterMeasure hgen hμ (le_inducedOuterMeasure.1 le_rfl))
+    (le_inducedOuterMeasure.2 fun _ _ ↦ le_rfl)
 
 end MeasureTheory.IsSetSemiring
