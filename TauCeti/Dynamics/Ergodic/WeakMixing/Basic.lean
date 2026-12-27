@@ -13,17 +13,19 @@ import Mathlib.Dynamics.Ergodic.Function
 /-!
 # Weak mixing of a map
 
-A self-map `T` of a measure space `(X, μ)` is *weakly mixing* if it preserves `μ` and the product
-system `T × T` is ergodic for `μ × μ` (`TauCeti.WeakMixing`). This file has the results that follow
-directly from the definition:
+A self-map `T` of an s-finite measure space `(X, μ)` is *weakly mixing* if it preserves `μ` and the
+product system `T × T` is ergodic for `μ × μ` (`TauCeti.WeakMixing`). This file has the results that
+follow directly from the definition:
 
 * `TauCeti.weakMixing_iff_weakMixingSMul_iterateMulAct`: `T` is weakly mixing exactly when the
   action of its iterates is weakly mixing in the sense of `TauCeti.WeakMixingSMul`;
-* `TauCeti.WeakMixing.ergodic`: a weakly mixing map is ergodic;
-* `TauCeti.IsMixingOfOrder.weakMixing`: a strongly mixing map is weakly mixing;
+* `TauCeti.WeakMixing.ergodic`: a weakly mixing map of an s-finite measure space is ergodic;
+* `TauCeti.IsMixingOfOrder.weakMixing`: a strongly mixing map of a probability space is weakly
+  mixing;
 * `TauCeti.WeakMixing.exists_ae_eq_const_of_comp_ae_eq_mul`: an eigenfunction of a weakly mixing map
-  whose eigenvalue has modulus one is almost everywhere constant. If `f ∘ T = c f` with `|c| = 1`,
-  then `f x * conj (f y)` is invariant under `T × T`, hence constant, and by Fubini `f` is constant.
+  of an s-finite measure space whose eigenvalue has modulus one is almost everywhere constant. If
+  `f ∘ T = c f` with `|c| = 1`, then `f x * conj (f y)` is invariant under `T × T`, hence constant,
+  and by Fubini `f` is constant.
 
 The characterizations by eigenfunctions, spectral measures and Cesàro means are in
 `WeakMixing.Spectral` and `WeakMixing.Cesaro`.
@@ -43,8 +45,8 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {T : X → X} {μ : Measure X}
 
-/-- A map `T` is *weakly mixing* for `μ` if it preserves `μ` and the product system `T × T` is
-ergodic for `μ × μ`. -/
+/-- A map `T` is *weakly mixing* for an s-finite measure `μ` if it preserves `μ` and the product
+system `T × T` is ergodic for `μ × μ`. -/
 structure WeakMixing (T : X → X) (μ : Measure X) : Prop extends MeasurePreserving T μ μ where
   /-- The square of the system is ergodic. -/
   ergodic_prodMap : Ergodic (Prod.map T T) (μ.prod μ)
@@ -70,7 +72,7 @@ theorem WeakMixing.ergodic [SFinite μ] (h : WeakMixing T μ) : Ergodic T μ := 
     have h₁ := measure_mono_null hsub h₀
     rwa [Measure.prod_prod, mul_self_eq_zero] at h₁
 
-/-- **Strong mixing implies weak mixing.** -/
+/-- **Strong mixing implies weak mixing**, on a probability space. -/
 theorem IsMixingOfOrder.weakMixing [IsProbabilityMeasure μ] (h : IsMixingOfOrder T μ 1) :
     WeakMixing T μ := by
   obtain ⟨hT, hmix⟩ := isMixingOfOrder_one_iff.1 h
@@ -78,8 +80,9 @@ theorem IsMixingOfOrder.weakMixing [IsProbabilityMeasure μ] (h : IsMixingOfOrde
   have : SMulInvariantMeasure (IterateMulAct T) X μ := hT.smulInvariantMeasure_iterateMulAct
   exact (weakMixing_iff_weakMixingSMul_iterateMulAct hT).2 hmix.weakMixingSMul
 
-/-- **Eigenfunctions of a weakly mixing map are constant.** If `f ∘ T = c f` almost everywhere, with
-`‖c‖ = 1`, then `f` is almost everywhere constant. -/
+/-- **Eigenfunctions of a weakly mixing map are constant.** If `μ` is s-finite, `f` is a.e. strongly
+measurable and `f ∘ T = c f` almost everywhere, with `‖c‖ = 1`, then `f` is almost everywhere
+constant. -/
 theorem WeakMixing.exists_ae_eq_const_of_comp_ae_eq_mul [SFinite μ] (h : WeakMixing T μ)
     {f : X → ℂ} (hf : AEStronglyMeasurable f μ) {c : ℂ} (hc : ‖c‖ = 1)
     (heig : f ∘ T =ᵐ[μ] fun x ↦ c * f x) : ∃ a : ℂ, f =ᵐ[μ] Function.const X a := by
