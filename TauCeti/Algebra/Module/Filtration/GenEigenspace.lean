@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.Quotient.Subquotient
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
-import TauCeti.Algebra.Module.Filtration.Unipotent
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -22,8 +21,9 @@ acting on each graded piece `F i / F (i + 1)` by a scalar `c i`, that is,
 kills it (`Module.End.maxGenEigenspace_eq_of_apply_sub_smul_mem`,
 `Module.End.genEigenspace_eq_of_apply_sub_smul_mem`). The pieces `F i / F (i + 1)` with `i < m`
 contribute nothing: on them `f - a` differs from `f - c i` by the unit `a - c i`, so `f - a`
-cannot carry a vector outside `F m` into `F m` (`Module.End.mem_of_apply_sub_smul_mem`). In
-particular every endomorphism commuting with `f` preserves `F m`
+cannot carry a vector outside `F m` into `F m`
+(`Module.End.maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat`). In particular every
+endomorphism commuting with `f` preserves `F m`
 (`Module.End.mapsTo_of_commute_of_apply_sub_smul_mem`).
 
 When `k = 2`, the block `F m` is an extension of the graded piece `F m / F (m + 1)` by
@@ -93,9 +93,10 @@ theorem le_genEigenspace_of_apply_sub_smul_mem {a : R} {m : ℤ} {k : ℕ} (hbot
   rw [mem_genEigenspace_nat, LinearMap.mem_ker, ← Submodule.mem_bot R, ← hbot]
   exact pow_sub_smul_one_apply_mem hc hx
 
-/-- Let `f` act on the graded pieces `F i / F (i + 1)`, `i < n`, of a family of submodules indexed by
-`ℕ` by scalars `c i` with `a - c i` a unit, and let `N ≤ F 0` be a submodule stable under `f`. Then
-the generalized `a`-eigenvectors of `f` in `N` lie in `F n`. The family need not be decreasing. -/
+/-- Let `f` act on the graded pieces `F i / F (i + 1)`, `i < n`, of a family of submodules indexed
+by `ℕ` by scalars `c i` with `a - c i` a unit, and let `N ≤ F 0` be a submodule stable under `f`.
+Then the generalized `a`-eigenvectors of `f` in `N` lie in `F n`. The family need not be
+decreasing. -/
 theorem maxGenEigenspace_inf_le_of_apply_sub_smul_mem_nat {F : ℕ → Submodule R M}
     {N : Submodule R M} (hN : N ≤ N.comap f) (hNF : N ≤ F 0) {c : ℕ → R} {a : R} {n : ℕ}
     (hc : ∀ i < n, ∀ x ∈ F i, f x - c i • x ∈ F (i + 1)) (hu : ∀ i < n, IsUnit (a - c i)) :

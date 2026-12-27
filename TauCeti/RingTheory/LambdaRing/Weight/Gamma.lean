@@ -35,9 +35,9 @@ weight `i` of `I_ℚ` is the preimage of that of the rationalized unitization `R
 ## Main results
 
 * `TauCeti.PreLambdaStructure.IsSpecial.isAdamsWeightFiltration_gammaFiltration`,
-  `TauCeti.PreLambdaHom.isAdamsWeightFiltration_gammaFiltration` and
-  `NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsWeightFiltration_nonUnitalGammaFiltration`:
-  γ-filtrations are Adams weight filtrations. The weight decomposition is then
+`TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.isAdamsWeightFiltration_nonUnitalGammaFiltration`
+  and `TauCeti.PreLambdaHom.isAdamsWeightFiltration_gammaFiltration`: γ-filtrations are Adams
+  weight filtrations. The weight decomposition is then
   `TauCeti.IsAdamsWeightFiltration.isInternal_adamsWeightSpace`.
 * `TauCeti.PreLambdaStructure.IsSpecial.gradedMonoid_adamsWeightSpace`,
   `TauCeti.NonUnitalPreLambdaStructure.IsSpecialOver.gradedMul_adamsWeightSpace` and
@@ -163,9 +163,9 @@ variable {R H : Type*} [CommRing R] [CommRing H] {Λ : PreLambdaStructure R}
   (hb : ∀ x ∈ Λ.gammaFiltration (RingHom.ker (ε : R →+* H)) b, IsOfFinAddOrder x)
 include hΛ hψ hb
 
-/-- If `ψᵏ` is the identity on `H` for `k ≥ 1` and some step `Fᵇ` of the γ-filtration of `ker ε` is
-torsion, the rationalized kernel of the augmentation `ε` is the sum of the subspaces of positive
-weight. -/
+/-- Let `ε : R → H` be a morphism from a special λ-ring to one on which `ψᵏ` is the identity for
+`k ≥ 1`. If some step `Fᵇ` of the γ-filtration of `ker ε` is torsion, the rationalized kernel of `ε`
+is the sum of the subspaces of positive weight. -/
 theorem ker_baseChange_eq_iSup_adamsWeightSpace :
     LinearMap.ker ((ε : R →+* H).toAddMonoidHom.toIntLinearMap.baseChange ℚ) =
       ⨆ i ≥ 1, adamsWeightSpace Λ.adams i := by
@@ -177,9 +177,10 @@ theorem ker_baseChange_eq_iSup_adamsWeightSpace :
     ← (ε.isAdamsWeightFiltration_gammaFiltration hΛ hψ).baseChange_eq_iSup_adamsWeightSpace hb 1,
     PreLambdaStructure.gammaFiltration_one ε.isLambdaIdeal_ker]
 
-/-- **The part of weight zero.** Let `ψᵏ` be the identity on `H` for `k ≥ 1` and let some step `Fᵇ`
-of the γ-filtration of `ker ε` be torsion. If the augmentation `ε` has a section `σ` that commutes
-with the λ-operations, the rationalized image of `σ` is the subspace of weight `0`. -/
+/-- **The part of weight zero.** Let `ε : R → H` be a morphism from a special λ-ring to one on which
+`ψᵏ` is the identity for `k ≥ 1`, and let some step `Fᵇ` of the γ-filtration of `ker ε` be torsion.
+If `ε` has a section `σ` that commutes with the λ-operations, the rationalized image of `σ` is the
+subspace of weight `0`. -/
 theorem range_baseChange_eq_adamsWeightSpace_zero {σ : PreLambdaHom Λ' Λ}
     (hσ : Function.RightInverse σ ε) :
     LinearMap.range ((σ : H →+* R).toAddMonoidHom.toIntLinearMap.baseChange ℚ) =
