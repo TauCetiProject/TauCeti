@@ -142,8 +142,9 @@ makes the monotone rearrangement of two real laws a transport plan between them.
   a function composed with the quantile function is its integral against the law;
 * `MeasureTheory.Measure.setIntegral_quantile_eq_integral` — the average of the quantile function
   over the levels is the mean, with integrability characterized by
-  `MeasureTheory.Measure.integrableOn_quantile_iff`, and on the closed interval `[0, 1]` by
-  `MeasureTheory.Measure.integrableOn_quantile_Icc`; if only the negative part of the law is
+  `MeasureTheory.Measure.integrableOn_quantile_iff`. For an integrable law,
+  `MeasureTheory.Measure.integrableOn_quantile_Icc` gives integrability on the closed interval
+  `[0, 1]`. If only the negative part of the law is
   integrable, `MeasureTheory.Measure.integrableOn_quantile_Ioo_zero` still gives integrability on
   the levels `Ioo 0 t` for `t < 1`;
 * `MeasureTheory.Measure.quantile_map_volume_Ioo_ae` — conversely, the law of a monotone function

@@ -10,6 +10,7 @@ public import TauCeti.Probability.StochasticOrder.Dispersive
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.Probability.Distributions.Dirac
 import TauCeti.Probability.Quantile.Integral
 import TauCeti.Probability.Quantile.Map
@@ -182,9 +183,13 @@ theorem convexOn_lorenzCurve [IsProbabilityMeasure μ] (hpos : 0 < ∫ x, x ∂�
     ConvexOn ℝ (Icc 0 1) (lorenzCurve μ) ∧ lorenzCurve μ 0 = 0 ∧ lorenzCurve μ 1 = 1 := by
   refine ⟨?_, lorenzCurve_zero μ, lorenzCurve_one hpos.ne'⟩
   have hint := Measure.integrableOn_quantile_Icc μ (.of_integral_ne_zero hpos.ne')
-  refine (((Measure.monotoneOn_quantile μ).convexOn_primitive
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le zero_le_one).2 hint)).smul
-    (inv_nonneg.2 hpos.le)).congr fun u hu ↦ ?_
+  have hmono : MonotoneOn μ.quantile (interior (Icc 0 1)) := by
+    rw [interior_Icc]
+    exact Measure.monotoneOn_quantile μ
+  have hconv := hmono.convexOn_primitive (convex_Icc 0 1) (left_mem_Icc.mpr zero_le_one)
+    fun x hx y hy ↦ intervalIntegrable_iff.mpr (hint.mono_set
+      (uIoc_subset_uIcc.trans ((convex_Icc (0 : ℝ) 1).ordConnected.uIcc_subset hx hy)))
+  refine (hconv.smul (inv_nonneg.2 hpos.le)).congr fun u hu ↦ ?_
   rw [lorenzCurve_def, ← intervalIntegral.integral_of_le hu.1]
   exact smul_eq_mul _ _
 
@@ -269,13 +274,9 @@ theorem StarOrderLE.lorenzOrderLE_of_integral_pos [IsProbabilityMeasure μ] [IsP
   have hsub₂ : Ioo u 1 ⊆ Ioo (0 : ℝ) 1 := Ioo_subset_Ioo_left hu.1
   have hsplit {ρ : Measure ℝ} [IsProbabilityMeasure ρ] (hρ : Integrable id ρ) :
       ∫ x, x ∂ρ = (∫ v in Ioo 0 u, ρ.quantile v) + ∫ v in Ioo u 1, ρ.quantile v := by
-    have hint := Measure.integrableOn_quantile_Icc ρ hρ
-    rw [← Measure.setIntegral_quantile_eq_integral, ← integral_Ioc_eq_integral_Ioo,
-      ← integral_Ioc_eq_integral_Ioo, ← integral_Ioc_eq_integral_Ioo,
-      ← Ioc_union_Ioc_eq_Ioc hu.1 hu.2,
-      setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
-        (hint.mono_set ((Ioc_subset_Ioc_right hu.2).trans Ioc_subset_Icc_self))
-        (hint.mono_set ((Ioc_subset_Ioc_left hu.1).trans Ioc_subset_Icc_self))]
+    rw [← Measure.setIntegral_quantile_eq_integral]
+    exact (intervalIntegral.setIntegral_Ioo_add_adjacent_intervals hu.1 hu.2
+      ((Measure.integrableOn_quantile_iff ρ).2 hρ)).symm
   have hμq := (Measure.integrableOn_quantile_iff μ).2 hμi
   have hνq := (Measure.integrableOn_quantile_iff ν).2 hνi
   -- Integrate the defining inequality over `s ∈ (0, u)` and `t ∈ (u, 1)`.
