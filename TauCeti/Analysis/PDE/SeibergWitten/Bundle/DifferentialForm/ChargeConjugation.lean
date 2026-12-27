@@ -15,7 +15,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ConjugateD
 Let `s` be a `Spinᶜ` structure of rank four on a real vector bundle `E → X`, and let
 `s' = s.chargeConj` be its charge conjugate, whose principal bundle is the extension of that of `s`
 along charge conjugation `χ` of `Spinᶜ(4)`. Since `χ` covers the identity rotation, `g` and `χ g`
-act in the same way on the model two-vectors, and
+act in the same way on the model two-vectors
+(`TauCeti.SpinCStructure.TwoFormModel.chargeConj_smul`), and
 
 `κ : Λ⁺_s x ≃ Λ⁺_{s'} x`,  `[p, α] ↦ [[p, 1], α]`
 
@@ -32,8 +33,6 @@ has the opposite curvature, `F_Ā⁺ = -κ F_A⁺`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.TwoFormModel.chargeConj_smul`: `χ g` and `g` act in the same way on the
-  model two-vectors.
 * `TauCeti.SpinCStructure.selfDualPartForm_chargeConj`: `κ` commutes with the self-dual part of
   two-forms.
 * `TauCeti.SpinCStructure.selfDualCurvatureSection_chargeConj_conjDetConnection`:
@@ -83,30 +82,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local instance finiteDimensional_chargeConjFormModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
-omit [Fact (finrank ℝ V = 4)] in
-/-- **Charge conjugation covers the identity rotation** of the model four-space: `χ g` and `g` have
-the same vector representation. -/
-@[simp]
-theorem vectorRepresentation_chargeConj (g : SpinC) :
-    vectorRepresentation hQ b (spinCGroup.chargeConj (realCliffordForm 4 0) hpos g) =
-      vectorRepresentation hQ b g := by
-  rw [vectorRepresentation_apply, vectorRepresentation_apply,
-    OrthonormalBasis.realSpinCGroupHom_chargeConj, toSpecialOrthogonal_chargeConj]
-
-/-- **Charge conjugation acts trivially on two-vectors**: `χ g` and `g` act in the same way on the
-model two-vectors. -/
-@[simp]
-theorem TwoFormModel.chargeConj_smul (g : SpinC) (α : TwoFormModel hQ b) :
-    spinCGroup.chargeConj (realCliffordForm 4 0) hpos g • α = g • α :=
-  toExteriorPower.injective (by
-    rw [toExteriorPower_smul, toExteriorPower_smul, vectorRepresentation_chargeConj])
-
-/-- `χ g` and `g` act in the same way on the model self-dual two-vectors. -/
-@[simp]
-theorem TwoFormModel.chargeConj_smul_selfDual (g : SpinC) (α : TwoFormModel.selfDual o hQ b) :
-    spinCGroup.chargeConj (realCliffordForm 4 0) hpos g • α = g • α :=
-  Subtype.ext (chargeConj_smul g (α : TwoFormModel hQ b))
-
 /-! ### The identification of self-dual two-forms -/
 
 section Fibre
@@ -133,6 +108,35 @@ theorem selfDualTwoFormBundleChargeConjEquiv_mk (s : SpinCStructure F E 4) {x : 
       AssociatedBundle.mk (P := s.chargeConj.P) SpinC (s.chargeConjInl x p) α := by
   rw [chargeConjInl_def]
   exact Extend.associatedContinuousLinearEquiv_symm_mk χ hχ _ p α
+
+/-- **The inverse identification in a frame**: `[[p, h], α] ↦ [p, h • α]`. -/
+@[simp]
+theorem selfDualTwoFormBundleChargeConjEquiv_symm_mk (s : SpinCStructure F E 4) {x : X}
+    (p : s.P x) (h : SpinC) (α : TwoFormModel.selfDual o hQ b) :
+    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm
+        (AssociatedBundle.mk (P := s.chargeConj.P) SpinC (Extend.mk χ hχ p h) α) =
+      AssociatedBundle.mk SpinC p (h • α) :=
+  -- By definition, the inverse is the identification of the bundles associated to an extension.
+  Extend.associatedContinuousLinearEquiv_mk χ hχ _ p h α
+
+/-- **The inverse identification at `[p, 1]`**: `[[p, 1], α] ↦ [p, α]`. -/
+@[simp]
+theorem selfDualTwoFormBundleChargeConjEquiv_symm_mk_chargeConjInl (s : SpinCStructure F E 4)
+    {x : X} (p : s.P x) (α : TwoFormModel.selfDual o hQ b) :
+    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm
+        (AssociatedBundle.mk (P := s.chargeConj.P) SpinC (s.chargeConjInl x p) α) =
+      AssociatedBundle.mk SpinC p α := by
+  rw [chargeConjInl_def, Extend.inl_def, selfDualTwoFormBundleChargeConjEquiv_symm_mk, one_smul]
+
+/-- The inverse identification of self-dual two-forms is the map of associated bundles over the
+canonical map `[p, h] ↦ p · χ(h)` from the charge conjugate back to `s`. -/
+private theorem selfDualTwoFormBundleChargeConjEquiv_symm_mk_eq (s : SpinCStructure F E 4) {x : X}
+    (q : s.chargeConj.P x) (α : TwoFormModel.selfDual o hQ b) :
+    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (AssociatedBundle.mk SpinC q α) =
+      AssociatedBundle.mk SpinC (s.ofChargeConj x q) α := by
+  obtain ⟨p, h, rfl⟩ := Extend.exists_mk (P := s.P) (ρ := χ) (hρ := hχ) (b := x) q
+  refine (s.selfDualTwoFormBundleChargeConjEquiv_symm_mk p h α).trans ?_
+  rw [ofChargeConj_mk, AssociatedBundle.mk_smul, TwoFormModel.chargeConj_smul_selfDual]
 
 /-- **The identification is the identity on two-forms**: `κ` carries the self-dual part of a
 two-form `η` on `E x` in `Λ⁺_s x` to its self-dual part in `Λ⁺_{s'} x`. -/
@@ -166,38 +170,49 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : X → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
+  (s : SpinCStructure F E 4)
 
 local notation "Λ⁺" => TwoFormModel.selfDual o hQ b
 
 variable (o hQ b) in
 /-- **The identification of smooth self-dual two-forms** `η ↦ κ η` of a `Spinᶜ` structure of rank
-four and its charge conjugate, as a linear map of smooth sections. -/
-def selfDualChargeConjSection (s : SpinCStructure F E 4) :
-    Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ →ₗ[ℝ]
+four and its charge conjugate, as a linear equivalence of smooth sections. -/
+def selfDualChargeConjSection :
+    Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯ ≃ₗ[ℝ]
       Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯ where
   toFun η := ⟨fun x ↦ s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (η x),
     ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
       (Ψ := fun x ↦ s.selfDualTwoFormBundleChargeConjEquiv o hQ b x)
       s.contMDiff_fiberwiseMap_chargeConjInl contDiff_id
       (fun _ p α ↦ s.selfDualTwoFormBundleChargeConjEquiv_mk p α) η.contMDiff⟩
+  invFun η := ⟨fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (η x),
+    ContMDiff.associatedBundle_of_apply_mk_eq_mk (f := id)
+      (Ψ := fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm)
+      s.contMDiff_fiberwiseMap_ofChargeConj contDiff_id
+      (fun _ q α ↦ s.selfDualTwoFormBundleChargeConjEquiv_symm_mk_eq q α) η.contMDiff⟩
   map_add' _ _ := ContMDiffSection.ext fun x ↦
     (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).map_add _ _
   map_smul' c _ := ContMDiffSection.ext fun x ↦
     (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).map_smul c _
+  left_inv _ := ContMDiffSection.ext fun x ↦
+    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm_apply_apply _
+  right_inv _ := ContMDiffSection.ext fun x ↦
+    (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).apply_symm_apply _
 
 /-- The identification of smooth self-dual two-forms is taken pointwise. -/
 @[simp]
-theorem selfDualChargeConjSection_apply (s : SpinCStructure F E 4)
-    (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) (x : X) :
+theorem selfDualChargeConjSection_apply (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) (x : X) :
     s.selfDualChargeConjSection o hQ b η x =
       s.selfDualTwoFormBundleChargeConjEquiv o hQ b x (η x) :=
   (rfl)
 
-/-- The identification of smooth self-dual two-forms is injective. -/
-theorem selfDualChargeConjSection_injective (s : SpinCStructure F E 4) :
-    Function.Injective (s.selfDualChargeConjSection (IB := IB) o hQ b) := fun η θ h ↦
-  ContMDiffSection.ext fun x ↦ (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).injective (by
-    simpa only [selfDualChargeConjSection_apply] using congrArg (fun ζ ↦ ζ x) h)
+/-- The inverse identification of smooth self-dual two-forms is taken pointwise. -/
+@[simp]
+theorem selfDualChargeConjSection_symm_apply
+    (η : Cₛ^∞⟮IB; Λ⁺, s.chargeConj.selfDualTwoFormBundle o hQ b⟯) (x : X) :
+    (s.selfDualChargeConjSection o hQ b).symm η x =
+      (s.selfDualTwoFormBundleChargeConjEquiv o hQ b x).symm (η x) :=
+  (rfl)
 
 end Smooth
 
@@ -231,8 +246,8 @@ theorem selfDualCurvatureSection_chargeConj_conjDetConnection (hA : IsConnection
   ext x : 1
   rw [ContMDiffSection.coe_neg, Pi.neg_apply, selfDualChargeConjSection_apply,
     selfDualCurvatureSection_apply, selfDualCurvatureSection_apply, selfDualPartForm_chargeConj,
-    s.circleCurvature_conjDetConnection hA]
-  exact (congrArg _ (map_neg (s.selfDualPartForm o hQ b x) _)).trans (map_neg _ _)
+    s.circleCurvature_conjDetConnection hA, SmoothForm.neg_toRoughForm, Pi.neg_apply, map_neg,
+    map_neg]
 
 end Curvature
 

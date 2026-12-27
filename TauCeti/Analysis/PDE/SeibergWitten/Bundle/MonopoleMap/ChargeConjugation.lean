@@ -28,29 +28,21 @@ and `s'`. This file proves that it carries the Seiberg–Witten map `(F_A⁺ - q
 to that of `s'`, up to the linear isomorphism `(-κ, Θ)` of the values, so that `(A, ψ)` solves the
 Seiberg–Witten equations of `s` with perturbation `η` exactly when `(Ā, Θ ψ)` solves those of `s'`
 with perturbation `-κ η`. It is equivariant for the action `u · (A, ψ) = (A - 2 u⁻¹ du, u ψ)` of the
-gauge groups along `u ↦ u⁻¹`, by `Θ (u ψ) = u⁻¹ Θ ψ` and
+gauge groups along `u ↦ u⁻¹`, by `Θ (u ψ) = u⁻¹ Θ ψ`
+(`TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_circle_smul`) and
 `TauCeti.SpinCStructure.conjDetConnection_add_mpullback_proj_circleLogDeriv`.
 
 As in `TauCeti.SpinCStructure.monopoleMap`, a real self-dual form `α` stands for the imaginary form
 `i α`.
 
-## Main definitions
-
-* `TauCeti.SpinCStructure.halfSpinorChargeConjSection`: charge conjugation `Θ` of smooth spinors.
-
 ## Main results
 
-* `Orientation.HalfSpinModel.contDiff_conjEquiv`: charge conjugation of the model half-spinors is
-  smooth.
 * `TauCeti.SpinCStructure.quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv`:
   `q(Θ ψ) = -κ q(ψ)` in the bundles of self-dual two-forms.
-* `TauCeti.SpinCStructure.halfSpinorDiracSection_chargeConj_conjDetConnection`:
-  `D_Ā (Θ ψ) = Θ (D_A ψ)`.
 * `TauCeti.SpinCStructure.monopoleMap_chargeConj`: charge conjugation carries the Seiberg–Witten map
   of `s` to that of `s'`.
 * `TauCeti.SpinCStructure.monopoleMap_chargeConj_eq_zero_iff`: it carries the solutions of the
   Seiberg–Witten equations of `s` to those of `s'`.
-* `TauCeti.SpinCStructure.halfSpinorBundleChargeConjEquiv_circle_smul`: `Θ (u ψ) = u⁻¹ Θ ψ`.
 
 ## References
 
@@ -97,19 +89,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
 local instance finiteDimensional_chargeConjMonopoleModel : FiniteDimensional ℝ V :=
   .of_fact_finrank_eq_succ 3
 
-/-! ### Charge conjugation on fibres and sections -/
-
-/-- Charge conjugation of the model half-spinors, a conjugate-linear map of finite-dimensional
-complex spaces, is `C^n` over the reals for every `n`. -/
-theorem _root_.Orientation.HalfSpinModel.contDiff_conjEquiv (hε : starRingEnd ℂ ε = ε')
-    {n : ℕ∞ω} :
-    ContDiff ℝ n
-      (Orientation.HalfSpinModel.conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
-  let L : o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ' hρ' ε' :=
-    LinearMap.toContinuousLinearMap ((Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
-      |>.toLinearEquiv.restrictScalarsₛₗ ℝ).toLinearMap
-  have hL : ⇑L = Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε := funext fun φ ↦ by simp [L]
-  exact hL ▸ L.contDiff
+/-! ### Charge conjugation of the quadratic map -/
 
 section Fibre
 
@@ -135,53 +115,6 @@ theorem quadraticTwoFormSelfDual_halfSpinorBundleChargeConjEquiv {x : X}
   refine congrArg _ (Subtype.ext (TwoFormModel.toExteriorPower.injective ?_))
   simp [SeibergWitten.quadraticTwoForm_positiveHalfSpinorsConjEquiv]
 
-/-- **Charge conjugation of spinors inverts gauge transformations**: `Θ (u ψ) = u⁻¹ Θ ψ` for
-`u ∈ U(1)`. -/
-theorem halfSpinorBundleChargeConjEquiv_circle_smul (hε : starRingEnd ℂ ε = ε') {x : X}
-    (u : Circle) (ψ : s.halfSpinorBundle o hQ b ρ hρ ε x) :
-    s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x ((u : ℂ) • ψ) =
-      ((u⁻¹ : Circle) : ℂ) • s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x ψ := by
-  rw [LinearIsometryEquiv.map_smulₛₗ, Circle.coe_inv_eq_conj]
-
-variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [ChartedSpace HB X]
-
-variable (o hQ b hρ hρ' j hj) in
-/-- **Charge conjugation of smooth spinors** `ψ ↦ Θ ψ`, from the smooth sections of the half-spinor
-bundle `W^ε(s)` of a `Spinᶜ` structure of rank four to those of `W'^ε'(s')` of its charge conjugate,
-`ε' = conj ε`, as a real-linear map. -/
-def halfSpinorChargeConjSection (hε : starRingEnd ℂ ε = ε') :
-    Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯ →ₗ[ℝ]
-      Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ' hρ' ε',
-        s.chargeConj.halfSpinorBundle o hQ b ρ' hρ' ε'⟯ where
-  toFun ψ := ⟨fun x ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x (ψ x),
-    ContMDiff.associatedBundle_of_apply_mk_eq_mk
-      (f := Orientation.HalfSpinModel.conjEquiv hρ hρ' j hj hε)
-      (Ψ := fun x ↦ s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x)
-      s.contMDiff_fiberwiseMap_chargeConjInl
-      (Orientation.HalfSpinModel.contDiff_conjEquiv hε)
-      (fun _ p φ ↦ s.halfSpinorBundleChargeConjEquiv_mk o hQ b hρ hρ' j hj hε p φ) ψ.contMDiff⟩
-  map_add' _ _ := ContMDiffSection.ext fun x ↦
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).map_add _ _
-  map_smul' c ψ := ContMDiffSection.ext fun x ↦
-    map_real_smul (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x)
-      (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).continuous c (ψ x)
-
-/-- Charge conjugation of smooth spinors is taken pointwise. -/
-@[simp]
-theorem halfSpinorChargeConjSection_apply (hε : starRingEnd ℂ ε = ε')
-    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) (x : X) :
-    s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hε ψ x =
-      s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x (ψ x) :=
-  (rfl)
-
-/-- Charge conjugation of smooth spinors is injective. -/
-theorem halfSpinorChargeConjSection_injective (hε : starRingEnd ℂ ε = ε') :
-    Function.Injective (s.halfSpinorChargeConjSection (IB := IB) o hQ b hρ hρ' j hj hε) :=
-  fun ψ φ h ↦ ContMDiffSection.ext fun x ↦
-    (s.halfSpinorBundleChargeConjEquiv o hQ b hρ hρ' j hj hε x).injective (by
-      simpa only [halfSpinorChargeConjSection_apply] using congrArg (fun ζ ↦ ζ x) h)
-
 end Fibre
 
 /-! ### The Seiberg–Witten map -/
@@ -203,26 +136,6 @@ variable {EB : Type} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensi
   (cov : CovariantDerivative IB EB (fun x : B ↦ TangentSpace IB x))
   [CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
 
-/-- **Charge conjugation intertwines the Dirac operators of smooth spinors**:
-`D_Ā (Θ ψ) = Θ (D_A ψ)` for the conjugate `Ā` of the determinant connection `A`. -/
-theorem halfSpinorDiracSection_chargeConj_conjDetConnection {δ δ' : ℂ}
-    (hε : starRingEnd ℂ ε = ε') (hδ : δ = -ε) (hδ' : δ' = -ε') (hδδ' : starRingEnd ℂ δ = δ')
-    (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
-    (hA : IsConnectionForm A)
-    (ψ : Cₛ^∞⟮IB; o.HalfSpinModel hQ b ρ hρ ε, s.halfSpinorBundle o hQ b ρ hρ ε⟯) :
-    s.chargeConj.halfSpinorDiracSection o hQ b ρ' hρ'
-        (s.contMDiff_fiberwiseMap_frameFiber_chargeConj hs) cov hδ' hcov
-        (s.isConnectionForm_conjDetConnection hA)
-        (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hε ψ) =
-      s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hδδ'
-        (s.halfSpinorDiracSection o hQ b ρ hρ hs cov hδ hcov hA ψ) := by
-  ext x : 1
-  rw [halfSpinorDiracSection_apply, halfSpinorChargeConjSection_apply, halfSpinorDiracSection_apply]
-  simp only [funext (s.halfSpinorChargeConjSection_apply hε ψ)]
-  exact s.halfSpinorDiracOperator_chargeConj_halfSpinorBundleChargeConjEquiv hs _ A _ cov hε hδ hδ'
-    hcov hA (s.isConnectionForm_conjDetConnection hA)
-    (s.mpullback_conjDetConnection_inl_chargeConjInl hA) (ψ.contMDiff.mdifferentiable (by simp) x)
-
 variable [IB.Boundaryless]
 
 local notation "S⁺" => o.HalfSpinModel hQ b ρ hρ 1
@@ -235,7 +148,7 @@ map of `s'` at `(Ā, Θ ψ, -κ η)` is the image of the Seiberg–Witten map of
 `(-κ, Θ)`:
 
 `F_Ā⁺ - q(Θ ψ) + κ η = -κ (F_A⁺ - q(ψ) - η)`,  `D_Ā (Θ ψ) = Θ (D_A ψ)`. -/
-theorem monopoleMap_chargeConj (hε : ε = -1) (hε' : ε' = -1) (hεε' : starRingEnd ℂ ε = ε')
+theorem monopoleMap_chargeConj (hε : ε = -1) (hε' : ε' = -1)
     (hcov : CovariantDerivative.IsMetricCompatible (V := fun x : B ↦ TangentSpace IB x) cov)
     (hA : IsConnectionForm A) (ψ : Cₛ^∞⟮IB; S⁺, s.halfSpinorBundle o hQ b ρ hρ 1⟯)
     (η : Cₛ^∞⟮IB; Λ⁺, s.selfDualTwoFormBundle o hQ b⟯) :
@@ -244,11 +157,11 @@ theorem monopoleMap_chargeConj (hε : ε = -1) (hε' : ε' = -1) (hεε' : starR
         (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj (map_one _) ψ)
         (-s.selfDualChargeConjSection o hQ b η) =
       (-s.selfDualChargeConjSection o hQ b (s.monopoleMap o hQ b ρ hρ hs cov hε hcov hA ψ η).1,
-        s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj hεε'
+        s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj (by simp [hε, hε'])
           (s.monopoleMap o hQ b ρ hρ hs cov hε hcov hA ψ η).2) := by
   rw [monopoleMap_def, monopoleMap_def]
   refine Prod.ext ?_
-    (s.halfSpinorDiracSection_chargeConj_conjDetConnection hs cov _ hε hε' hεε' hcov hA ψ)
+    (s.halfSpinorDiracSection_chargeConj_conjDetConnection hs cov _ hε hε' hcov hA ψ)
   -- The quadratic terms correspond.
   have hq : (⟨fun x ↦ s.chargeConj.quadraticTwoFormSelfDual o hQ b ρ' hρ'
         (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj (map_one _) ψ x),
@@ -276,9 +189,8 @@ theorem monopoleMap_chargeConj_eq_zero_iff (hε : ε = -1) (hε' : ε' = -1)
         (s.halfSpinorChargeConjSection o hQ b hρ hρ' j hj (map_one _) ψ)
         (-s.selfDualChargeConjSection o hQ b η) = 0 ↔
       s.monopoleMap o hQ b ρ hρ hs cov hε hcov hA ψ η = 0 := by
-  rw [s.monopoleMap_chargeConj hs cov hε hε' (by simp [hε, hε']) hcov hA, Prod.mk_eq_zero,
-    neg_eq_zero, map_eq_zero_iff _ s.selfDualChargeConjSection_injective,
-    map_eq_zero_iff _ (s.halfSpinorChargeConjSection_injective _), Prod.ext_iff, Prod.fst_zero,
-    Prod.snd_zero]
+  rw [s.monopoleMap_chargeConj hs cov hε hε' hcov hA, Prod.mk_eq_zero,
+    neg_eq_zero, LinearEquiv.map_eq_zero_iff, LinearEquiv.map_eq_zero_iff, Prod.ext_iff,
+    Prod.fst_zero, Prod.snd_zero]
 
 end TauCeti.SpinCStructure

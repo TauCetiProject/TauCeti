@@ -18,6 +18,7 @@ public import TauCeti.Topology.VectorBundle.Associated.Metric
 public import TauCeti.Topology.VectorBundle.Associated.Pullback
 public import TauCeti.Topology.VectorBundle.SpinStructure.Basic
 import Mathlib.Topology.Algebra.Module.Star
+import TauCeti.Algebra.Star.Basic
 import TauCeti.Algebra.Lie.ExteriorPower
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -118,7 +119,8 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
 * `TauCeti.SpinCStructure.DeterminantModel n`: `ℂ` with `Spinᶜ(n)` acting by `z²`.
 * `TauCeti.SpinCStructure.DeterminantModel.conj`: complex conjugation of the determinant model.
 * `Orientation.HalfSpinModel.conjEquiv`: the conjugate-linear isometric isomorphism `S^ε ≃ S'^ε'`
-  induced by a conjugate-linear Clifford intertwiner `j : W ≃ W'`.
+  induced by a conjugate-linear Clifford intertwiner `j : W ≃ W'`, and
+  `Orientation.HalfSpinModel.conjContinuousLinearEquiv`, the same map over the reals.
 * `TauCeti.SpinCStructure.determinantLine`: the determinant line `L` of a `Spinᶜ` structure.
 * `TauCeti.SpinCStructure.halfSpinorBundle`: the half-spinor bundle `W^ε` of a `Spinᶜ` structure
   of rank four.
@@ -138,6 +140,7 @@ pullback, as for a product `S¹ × Y` with a `Spinᶜ` structure pulled back fro
   `conj (det (χ g) w) = det g (conj w)`.
 * `Orientation.HalfSpinModel.conjEquiv_smul`, `Orientation.HalfSpinModel.cliffordMul_conjEquiv`:
   `j (g • ψ) = χ(g) • j ψ` and `c(v) (j ψ) = j (c(v) ψ)` on the model half-spinors.
+* `Orientation.HalfSpinModel.contDiff_conjEquiv`: `ψ ↦ j ψ` is smooth on the model half-spinors.
 * `Orientation.HalfSpinModel.conjEquiv_conjEquiv`: if `j' ∘ j = -1` (for instance `j² = -1`), so
   is the composite of their restrictions.
 * `TauCeti.SpinCStructure.finrank_determinantLine`: `L` is a line bundle.
@@ -480,6 +483,53 @@ theorem conjEquiv_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W') (hj : ∀ v w, j (ρ (�
     (hjj : ∀ w, j' (j w) = -w) (ψ : HalfSpinModel o hQ b ρ hρ ε) :
     conjEquiv hρ' hρ j' hj' hε' (conjEquiv hρ hρ' j hj hε ψ) = -ψ :=
   toEigenspace.injective <| Subtype.ext <| by simp [hjj]
+
+/-- **Charge conjugation of the model half-spinors over the reals**: the conjugate-linear isometric
+equivalence `Orientation.HalfSpinModel.conjEquiv` as a real-linear continuous equivalence. -/
+def conjContinuousLinearEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') :
+    HalfSpinModel o hQ b ρ hρ ε ≃L[ℝ] HalfSpinModel o hQ b ρ' hρ' ε' where
+  toLinearEquiv := (conjEquiv hρ hρ' j hj hε).toLinearEquiv.restrictScalarsₛₗ ℝ
+  continuous_toFun := by
+    simpa using (conjEquiv hρ hρ' j hj hε).continuous
+  continuous_invFun := by
+    -- The inverse function of a linear equivalence is the coercion of its inverse.
+    change Continuous ⇑((conjEquiv hρ hρ' j hj hε).toLinearEquiv.restrictScalarsₛₗ ℝ).symm
+    rw [LinearEquiv.restrictScalarsₛₗ_symm, LinearEquiv.coe_restrictScalarsₛₗ]
+    exact (conjEquiv hρ hρ' j hj hε).symm.continuous
+
+/-- The real-linear continuous equivalence underlying charge conjugation is charge conjugation. -/
+@[simp]
+theorem coe_conjContinuousLinearEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') :
+    ⇑(conjContinuousLinearEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) =
+      conjEquiv hρ hρ' j hj hε :=
+  LinearEquiv.coe_restrictScalarsₛₗ ℝ (conjEquiv hρ hρ' j hj hε).toLinearEquiv
+
+/-- The inverse of the real-linear continuous equivalence underlying charge conjugation is the
+inverse of charge conjugation. -/
+@[simp]
+theorem coe_conjContinuousLinearEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') :
+    ⇑(conjContinuousLinearEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm =
+      (conjEquiv hρ hρ' j hj hε).symm :=
+  (congrArg DFunLike.coe (LinearEquiv.restrictScalarsₛₗ_symm ℝ
+    (conjEquiv hρ hρ' j hj hε).toLinearEquiv)).trans (LinearEquiv.coe_restrictScalarsₛₗ ℝ _)
+
+/-- Charge conjugation of the model half-spinors is `C^n` over the reals for every `n`. -/
+theorem contDiff_conjEquiv (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε) := by
+  rw [← coe_conjContinuousLinearEquiv]
+  exact ContinuousLinearEquiv.contDiff _
+
+/-- The inverse of charge conjugation of the model half-spinors is `C^n` over the reals for every
+`n`. -/
+theorem contDiff_conjEquiv_symm (j : W ≃ₗᵢ⋆[ℂ] W')
+    (hj : ∀ v w, j (ρ (ι Q v) w) = ρ' (ι Q v) (j w)) (hε : starRingEnd ℂ ε = ε') {n : WithTop ℕ∞} :
+    ContDiff ℝ n (conjEquiv (o := o) (hQ := hQ) (b := b) hρ hρ' j hj hε).symm := by
+  rw [← coe_conjContinuousLinearEquiv_symm]
+  exact ContinuousLinearEquiv.contDiff _
 
 end ChargeConjugation
 

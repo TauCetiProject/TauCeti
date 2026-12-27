@@ -272,70 +272,6 @@ variable {G H K B B' F : Type*} [TopologicalSpace B] [TopologicalSpace B']
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
 
-section Reduction
-variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
-  [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [ContinuousMul H]
-
-/-- **Universal property of structure-group extension.** Any `ρ`-equivariant fibrewise map
-`φ : ∀ b, P b → Q b` into a principal `H`-bundle `Q` extends to an `H`-equivariant fibrewise
-equivalence `Extend P ρ hρ b ≃ Q b` sending `[p, h]` to `φ b p • h`. -/
-noncomputable def equivOfEquivariant (ρ : G →* H) (hρ : Continuous ρ)
-    (φ : ∀ b, P b → Q b) (_hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
-    (b : B) : Extend P ρ hρ b ≃ Q b :=
-  let p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
-  (Equiv.ofBijective (mk ρ hρ p₀) (mk_bijective ρ hρ p₀)).symm.trans
-    { toFun h := op h • φ b p₀
-      invFun q := division H (φ b p₀) q
-      left_inv h := by dsimp only; rw [division_smul_right, division_self, one_mul]
-      right_inv q := smul_division (φ b p₀) q }
-
-section
-variable (ρ : G →* H) (hρ : Continuous ρ) (φ : ∀ b, P b → Q b)
-  (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
-@[simp] theorem equivOfEquivariant_mk {b : B} (p : P b) (h : H) :
-    equivOfEquivariant ρ hρ φ hφ b (mk ρ hρ p h) = op h • φ b p := by
-  set p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
-  set g : G := division G p₀ p
-  have hp : p = op g • p₀ := (smul_division p₀ p).symm
-  have heval (k : H) :
-      equivOfEquivariant ρ hρ φ hφ b (mk ρ hρ p₀ k) = op k • φ b p₀ := by
-    simp [equivOfEquivariant, p₀]
-  calc equivOfEquivariant ρ hρ φ hφ b (mk ρ hρ p h)
-      = equivOfEquivariant ρ hρ φ hφ b (mk ρ hρ p₀ (ρ g * h)) := by rw [hp, mk_smul]
-    _ = op (ρ g * h) • φ b p₀ := heval _
-    _ = op h • φ b p := by rw [op_mul, mul_smul, ← hφ, ← hp]
-@[simp] theorem equivOfEquivariant_inl {b : B} (p : P b) :
-    equivOfEquivariant ρ hρ φ hφ b (inl ρ hρ p) = φ b p := by
-  rw [inl_def, equivOfEquivariant_mk, op_one, one_smul]
--- Apply equivariance rules before `FiberBundleCore.fiber_op_smul` expands the argument
--- in stored coordinates. The other fibre equivalences below use the same order.
-@[simp↓] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
-    equivOfEquivariant ρ hρ φ hφ b (op h' • z) = op h' • equivOfEquivariant ρ hρ φ hφ b z := by
-  obtain ⟨p, h, rfl⟩ := exists_mk z
-  rw [op_smul_mk, equivOfEquivariant_mk, equivOfEquivariant_mk, op_mul, mul_smul]
-/-- Evaluating `(equivOfEquivariant ... b).symm` at `q : Q b` using any base representative `p`. -/
-theorem equivOfEquivariant_symm_apply {b : B} (p : P b) (q : Q b) :
-    (equivOfEquivariant ρ hρ φ hφ b).symm q = mk ρ hρ p (division H (φ b p) q) :=
-  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 <| by rw [equivOfEquivariant_mk, smul_division]
-@[simp] theorem equivOfEquivariant_symm_inl {b : B} (p : P b) :
-    (equivOfEquivariant ρ hρ φ hφ b).symm (φ b p) = inl ρ hρ p :=
-  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 (equivOfEquivariant_inl ρ hρ φ hφ p).symm
-@[simp] theorem equivOfEquivariant_symm_smul (b : B) (h' : H) (q : Q b) :
-    (equivOfEquivariant ρ hρ φ hφ b).symm (op h' • q) =
-      op h' • (equivOfEquivariant ρ hρ φ hφ b).symm q :=
-  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 <| by
-    rw [equivOfEquivariant_smul, Equiv.apply_symm_apply]
-/-- Uniqueness in the universal property: any `H`-equivariant fibrewise map `Extend P ρ hρ → Q`
-extending `φ` along `inl` equals `equivOfEquivariant`. -/
-theorem equivOfEquivariant_unique (ψ : ∀ b, Extend P ρ hρ b → Q b)
-    (hψ_smul : ∀ b (h : H) z, ψ b (op h • z) = op h • ψ b z)
-    (hψ_inl : ∀ b (p : P b), ψ b (inl ρ hρ p) = φ b p) (b : B) (z : Extend P ρ hρ b) :
-    ψ b z = equivOfEquivariant ρ hρ φ hφ b z := by
-  obtain ⟨p, h, rfl⟩ := exists_mk z
-  rw [← smul_inl, hψ_smul, hψ_inl, smul_inl, equivOfEquivariant_mk]
-end
-end Reduction
-
 section EquivariantMap
 variable {L : Type*} [Group L] {R : B → Type*} [∀ b, MulAction Lᵐᵒᵖ (R b)] [ContinuousMul H]
   (ρ : G →* H) (hρ : Continuous ρ) (σ : H →* L) (φ : ∀ b, P b → R b)
@@ -343,8 +279,10 @@ variable {L : Type*} [Group L] {R : B → Type*} [∀ b, MulAction Lᵐᵒᵖ (R
 
 /-- **Maps out of an extension along a homomorphism.** A map of fibres `φ : P → R` equivariant along
 a composite `σ ∘ ρ`, for `ρ : G →* H` and `σ : H →* L`, induces the `σ`-equivariant map
-`[p, h] ↦ φ p · σ h` from `Extend P ρ hρ` to `R`. For `σ = id` it is the comparison
-`TauCeti.PrincipalBundle.Extend.equivOfEquivariant`. -/
+`[p, h] ↦ φ p · σ h` from `Extend P ρ hρ` to `R`. It is the only such map extending `φ`
+(`TauCeti.PrincipalBundle.Extend.mapOfEquivariant_unique`), and for `σ = id` it is the comparison
+`TauCeti.PrincipalBundle.Extend.equivOfEquivariant`
+(`TauCeti.PrincipalBundle.Extend.mapOfEquivariant_id`). -/
 noncomputable def mapOfEquivariant
     (_hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (σ (ρ g)) • φ b p)
     (b : B) (z : Extend P ρ hρ b) : R b :=
@@ -371,7 +309,74 @@ noncomputable def mapOfEquivariant
       op (σ h) • mapOfEquivariant ρ hρ σ φ hφ b z := by
   obtain ⟨p, k, rfl⟩ := exists_mk z
   rw [op_smul_mk, mapOfEquivariant_mk, mapOfEquivariant_mk, map_mul, op_mul, mul_smul]
+
+/-- **Uniqueness of maps out of an extension**: a fibrewise map `Extend P ρ hρ → R` equivariant
+along `σ` which extends `φ` along `inl` is `mapOfEquivariant`. -/
+theorem mapOfEquivariant_unique (ψ : ∀ b, Extend P ρ hρ b → R b)
+    (hψ_smul : ∀ b (h : H) z, ψ b (op h • z) = op (σ h) • ψ b z)
+    (hψ_inl : ∀ b (p : P b), ψ b (inl ρ hρ p) = φ b p) (b : B) (z : Extend P ρ hρ b) :
+    ψ b z = mapOfEquivariant ρ hρ σ φ hφ b z := by
+  obtain ⟨p, h, rfl⟩ := exists_mk z
+  rw [← smul_inl, hψ_smul, hψ_inl, smul_inl, mapOfEquivariant_mk]
 end EquivariantMap
+
+section Reduction
+variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q] [ContinuousMul H]
+
+/-- **Universal property of structure-group extension.** Any `ρ`-equivariant fibrewise map
+`φ : ∀ b, P b → Q b` into a principal `H`-bundle `Q` extends to an `H`-equivariant fibrewise
+equivalence `Extend P ρ hρ b ≃ Q b` sending `[p, h]` to `φ b p • h`. -/
+noncomputable def equivOfEquivariant (ρ : G →* H) (hρ : Continuous ρ)
+    (φ : ∀ b, P b → Q b) (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
+    (b : B) : Extend P ρ hρ b ≃ Q b :=
+  let p₀ : P b := (FiberBundle.homeomorphAt G P b).symm 1
+  { toFun := mapOfEquivariant ρ hρ (MonoidHom.id H) φ hφ b
+    invFun q := mk ρ hρ p₀ (division H (φ b p₀) q)
+    left_inv z := by
+      obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ p₀).surjective z
+      dsimp only
+      rw [mapOfEquivariant_mk, MonoidHom.id_apply, division_smul_right, division_self, one_mul]
+    right_inv q := by rw [mapOfEquivariant_mk, MonoidHom.id_apply, smul_division] }
+
+section
+variable (ρ : G →* H) (hρ : Continuous ρ) (φ : ∀ b, P b → Q b)
+  (hφ : ∀ b (p : P b) (g : G), φ b (op g • p) = op (ρ g) • φ b p)
+/-- **The case `σ = id` of maps out of an extension** is the comparison `equivOfEquivariant`. -/
+theorem mapOfEquivariant_id (b : B) :
+    mapOfEquivariant ρ hρ (MonoidHom.id H) φ hφ b = equivOfEquivariant ρ hρ φ hφ b := (rfl)
+@[simp] theorem equivOfEquivariant_mk {b : B} (p : P b) (h : H) :
+    equivOfEquivariant ρ hρ φ hφ b (mk ρ hρ p h) = op h • φ b p :=
+  mapOfEquivariant_mk ρ hρ (MonoidHom.id H) φ hφ p h
+@[simp] theorem equivOfEquivariant_inl {b : B} (p : P b) :
+    equivOfEquivariant ρ hρ φ hφ b (inl ρ hρ p) = φ b p :=
+  mapOfEquivariant_inl ρ hρ (MonoidHom.id H) φ hφ p
+-- Apply equivariance rules before `FiberBundleCore.fiber_op_smul` expands the argument
+-- in stored coordinates. The other fibre equivalences below use the same order.
+@[simp↓] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
+    equivOfEquivariant ρ hρ φ hφ b (op h' • z) = op h' • equivOfEquivariant ρ hρ φ hφ b z :=
+  mapOfEquivariant_smul ρ hρ (MonoidHom.id H) φ hφ b h' z
+/-- Evaluating `(equivOfEquivariant ... b).symm` at `q : Q b` using any base representative `p`. -/
+theorem equivOfEquivariant_symm_apply {b : B} (p : P b) (q : Q b) :
+    (equivOfEquivariant ρ hρ φ hφ b).symm q = mk ρ hρ p (division H (φ b p) q) :=
+  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 <| by rw [equivOfEquivariant_mk, smul_division]
+@[simp] theorem equivOfEquivariant_symm_inl {b : B} (p : P b) :
+    (equivOfEquivariant ρ hρ φ hφ b).symm (φ b p) = inl ρ hρ p :=
+  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 (equivOfEquivariant_inl ρ hρ φ hφ p).symm
+@[simp] theorem equivOfEquivariant_symm_smul (b : B) (h' : H) (q : Q b) :
+    (equivOfEquivariant ρ hρ φ hφ b).symm (op h' • q) =
+      op h' • (equivOfEquivariant ρ hρ φ hφ b).symm q :=
+  (equivOfEquivariant ρ hρ φ hφ b).symm_apply_eq.2 <| by
+    rw [equivOfEquivariant_smul, Equiv.apply_symm_apply]
+/-- Uniqueness in the universal property: any `H`-equivariant fibrewise map `Extend P ρ hρ → Q`
+extending `φ` along `inl` equals `equivOfEquivariant`. -/
+theorem equivOfEquivariant_unique (ψ : ∀ b, Extend P ρ hρ b → Q b)
+    (hψ_smul : ∀ b (h : H) z, ψ b (op h • z) = op h • ψ b z)
+    (hψ_inl : ∀ b (p : P b), ψ b (inl ρ hρ p) = φ b p) (b : B) (z : Extend P ρ hρ b) :
+    ψ b z = equivOfEquivariant ρ hρ φ hφ b z :=
+  mapOfEquivariant_unique ρ hρ (MonoidHom.id H) φ hφ ψ hψ_smul hψ_inl b z
+end
+end Reduction
 
 section ReductionHomeomorph
 variable {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 
 /-!
 # The differential at the identity of a group homomorphism
@@ -29,6 +30,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 * `MonoidHom.groupLieAlgebraMap_id`: the differential of the identity is the identity.
 * `MonoidHom.groupLieAlgebraMap_comp`: the chain rule at the identity.
+* `MonoidHom.groupLieAlgebraMap_invMonoidHom`: inversion of a commutative Lie group has differential
+  `-1`.
 * `MonoidHom.groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero`: if `ψ ∘ φ = 1`, then
   `dψ ∘ dφ = 0`.
 * `MonoidHom.groupLieAlgebraMap_fst`, `MonoidHom.groupLieAlgebraMap_snd`,
@@ -102,6 +105,16 @@ theorem groupLieAlgebraMap_one {J : ModelWithCorners 𝕜 F HK} :
   -- `GroupLieAlgebra I G`, which are the same model space by definition.
   rw [groupLieAlgebraMap_apply, show ⇑(1 : K →* G) = fun _ ↦ 1 from funext one_apply,
     mfderiv_const]
+
+/-- **Inversion of a commutative Lie group has differential `-1`** at the identity. -/
+@[simp]
+theorem groupLieAlgebraMap_invMonoidHom {G : Type*} [CommGroup G] [TopologicalSpace G]
+    [ChartedSpace H G] [LieGroup I 1 G] :
+    (invMonoidHom : G →* G).groupLieAlgebraMap I I =
+      -ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) := by
+  ext ξ
+  rw [groupLieAlgebraMap_apply, coe_invMonoidHom, GroupLieAlgebra.mfderiv_inv_one_apply,
+    _root_.neg_apply, ContinuousLinearMap.id_apply]
 
 /-- If `ψ ∘ φ = 1`, then `dψ ∘ dφ = 0`. -/
 theorem groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero {F' HK' : Type*}

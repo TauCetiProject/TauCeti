@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Pushforward.Inversion
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.ChargeConjugation
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine.Circle
 
 /-!
 # The conjugate connection on the determinant of the charge conjugate
@@ -40,6 +41,7 @@ connections under which charge conjugation of spinors intertwines the `Spinᶜ` 
 * `TauCeti.SpinCStructure.isConnectionForm_conjDetConnection`,
   `TauCeti.SpinCStructure.eq_conjDetConnection_iff`: the conjugate connection is the unique
   connection form pulling back to `-A`.
+* `TauCeti.SpinCStructure.bijOn_conjDetConnection`: `A ↦ Ā` is a bijection of connection forms.
 * `TauCeti.SpinCStructure.circleCurvature_conjDetConnection`: `F_Ā = -F_A`.
 * `TauCeti.SpinCStructure.conjDetConnection_add_mpullback_proj_mapCoeff`: the conjugate of
   `A + i θ` is `Ā - i θ`.
@@ -116,12 +118,16 @@ def detCircleChargeConj (x : B) (q : spinCDetCircleBundle n hQ s.P x) :
   Extend.mapOfEquivariant δ hδ invMonoidHom (fun x p ↦ Extend.inl δ hδ (s.chargeConjInl x p))
     s.inl_chargeConjInl_op_smul x q
 
+-- The evaluation lemmas are tried before `ContinuousMonoidHom.coe_toMonoidHom` rewrites the
+-- determinant homomorphism inside the point `[p, z]`.
 /-- **The conjugation of determinant circle bundles in a frame**: `[p, z] ↦ [[p, 1], z⁻¹]`. -/
+@[simp↓]
 theorem detCircleChargeConj_mk {x : B} (p : s.P x) (z : Circle) :
     s.detCircleChargeConj x (Extend.mk δ hδ p z) = Extend.mk δ hδ (s.chargeConjInl x p) z⁻¹ :=
   (Extend.mapOfEquivariant_mk _ _ _ _ _ p z).trans (Extend.smul_inl _ _ _ _)
 
 /-- The conjugation of determinant circle bundles sends `[p, 1]` to `[[p, 1], 1]`. -/
+@[simp↓]
 theorem detCircleChargeConj_inl {x : B} (p : s.P x) :
     s.detCircleChargeConj x (Extend.inl δ hδ p) = Extend.inl δ hδ (s.chargeConjInl x p) := by
   rw [Extend.inl_def, Extend.inl_def, detCircleChargeConj_mk, inv_one]
@@ -237,6 +243,28 @@ theorem conjDetConnection_add_mpullback_proj_circleLogDeriv (hA : IsConnectionFo
         (ManifoldTotalSpace.contMDiff_proj ∞ Circle _ IB (𝓡 1))
         (SmoothForm.mapCoeff realToCircleLieAlgebra ((-2 : ℝ) • (u⁻¹).circleLogDeriv)) := by
   rw [conjDetConnection_add_mpullback_proj_mapCoeff s hA, ContMDiffMap.circleLogDeriv_inv, smul_neg]
+
+/-- **Conjugation of determinant connections is a bijection**: `A ↦ Ā` is a bijection from the
+connection forms on the determinant circle bundle of a `Spinᶜ` structure to those on the determinant
+circle bundle of its charge conjugate. -/
+theorem bijOn_conjDetConnection [IB.Boundaryless] :
+    Set.BijOn s.conjDetConnection
+      {A : SmoothForm (IB.prod (𝓡 1))
+        (ManifoldTotalSpace Circle (spinCDetCircleBundle n hQ s.P)) (EuclideanSpace ℝ (Fin 1)) 1 |
+          IsConnectionForm A}
+      {A' | IsConnectionForm A'} := by
+  refine ⟨fun A hA ↦ s.isConnectionForm_conjDetConnection hA, fun A hA A₁ hA₁ h ↦ ?_,
+    fun A' hA' ↦ ?_⟩
+  · -- `Ā` pulls back to `-A`.
+    rw [← neg_inj, ← s.mpullback_detCircleChargeConj_conjDetConnection hA, h,
+      s.mpullback_detCircleChargeConj_conjDetConnection hA₁]
+  · -- For a connection form `A₀`, write `A' = Ā₀ + i θ`. Then `A'` is the conjugate of `A₀ - i θ`.
+    obtain ⟨A₀, hA₀⟩ := exists_isConnectionForm (IB := IB) (IG := 𝓡 1) (G := Circle)
+      (P := spinCDetCircleBundle n hQ s.P)
+    obtain ⟨θ, hθ, -⟩ := (s.isConnectionForm_conjDetConnection
+      hA₀).existsUnique_eq_add_mpullback_proj_mapCoeff hA'
+    refine ⟨_, hA₀.add_mpullback_proj (SmoothForm.mapCoeff realToCircleLieAlgebra (-θ)), ?_⟩
+    rw [s.conjDetConnection_add_mpullback_proj_mapCoeff hA₀, neg_neg, hθ]
 
 /-- **The conjugate connection has the opposite curvature**: `F_Ā = -F_A` for the real curvature
 two-forms on the base. -/

@@ -6,14 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Associated.Basic
-public import TauCeti.Topology.VectorBundle.Associated.Basic
 
 /-!
 # Smooth maps of associated bundles over a map of principal bundles
 
 Let `P` be a principal `G`-bundle and `Q` a principal `H`-bundle over `B`, let `φ : P → Q` be a
-smooth map of fibres over the identity of `B`, and let `f : V → W` be a smooth map from a
-representation of `G` to one of `H`. When `φ` and `f` are equivariant along a homomorphism `G → H`,
+smooth map of fibres over the identity of `B`, and let `f : V → W` be a smooth map between normed
+spaces on which `G` and `H` act. When `φ` and `f` are equivariant along a homomorphism `G → H`,
 the formula `[p, v] ↦ [φ p, f v]` defines fibrewise maps `Ψ : P ×_G V → Q ×_H W`. This file proves
 that a family of fibrewise maps given by this formula carries `C^n` families to `C^n` families, in
 particular `C^n` sections to `C^n` sections.
@@ -52,8 +51,7 @@ variable {n : ℕ∞ω} {𝕜 B G H V W M : Type*} [NontriviallyNormedField 𝕜
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   {Q : B → Type*} [TopologicalSpace (TotalSpace H Q)] [∀ b, TopologicalSpace (Q b)]
   [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
-  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [DistribMulAction G V]
-  [ContinuousSMul G V]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [MulAction G V] [ContinuousSMul G V]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W] [MulAction H W] [ContinuousSMul H W]
   [ContMDiffSMul IH 𝓘(𝕜, W) n H W]
   {φ : ∀ b, P b → Q b} {f : V → W} {Ψ : ∀ b, AssociatedBundle G P V b → AssociatedBundle H Q W b}
@@ -77,15 +75,12 @@ theorem ContMDiffWithinAt.associatedBundle_of_apply_mk_eq_mk
   set σ : ∀ y, P y := fun y ↦ (trivializationAt G P (b x₀)).symm y 1
   set w : M → V := fun x ↦
     (trivializationAt V (AssociatedBundle G P V) (b x₀) (TotalSpace.mk' V (b x) (v x))).2
-  have hσ : ContMDiffAt IB (IB.prod IG) n (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, σ y⟩)
-      (b x₀) :=
-    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm (b x₀) (1 : G)
   -- Hence `Ψ (v x) = [φ (σ (b x)), f (w x)]` near `x₀`, a class of `C^n` families.
   have hφσ : ContMDiffWithinAt IM (IB.prod IH) n
       (fun x ↦ ManifoldTotalSpace.homeomorph H Q ⟨b x, φ _ (σ (b x))⟩) s x₀ :=
-    ((hφ _).comp_contMDiffWithinAt x₀ (hσ.comp_contMDiffWithinAt x₀ hb)).congr
-      (fun x _ ↦ (ManifoldTotalSpace.fiberwiseMap_homeomorph φ ⟨b x, σ (b x)⟩).symm)
-      (ManifoldTotalSpace.fiberwiseMap_homeomorph φ ⟨b x₀, σ (b x₀)⟩).symm
+    (ManifoldTotalSpace.contMDiffAt_section_comp (1 : G)
+      (hφ.congr fun x ↦ (congrFun (ManifoldTotalSpace.fiberwiseMap_eq φ) x).symm).contMDiffAt
+      contMDiffAt_id).comp_contMDiffWithinAt x₀ hb
   have h := hφσ.totalSpaceMk_associatedBundleMk
     (hf.contMDiff.contMDiffAt.comp_contMDiffWithinAt x₀ hw)
   rw [ManifoldTotalSpace.contMDiffWithinAt_iff, ← contMDiffWithinAt_totalSpace_iff] at h

@@ -15,8 +15,9 @@ import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature.Central.Natural
 Let `H` be a commutative Lie group, let `P` and `Q` be smooth principal `H`-bundles over the same
 base, and let `f : P → Q` be a smooth map of fibres inverting the group, `f (p · h) = f p · h⁻¹`.
 So `Q` is the inverse bundle of `P`, and for `H = U(1)` its complex line is conjugate to that of
-`P`. Inversion of `H` has differential `-1` at the identity, so a connection form `A` on `P` pushes
-forward along `f` to the unique connection form `A'` on `Q` with
+`P`. Inversion of `H` has differential `-1` at the identity
+(`MonoidHom.groupLieAlgebraMap_invMonoidHom`), so a connection form `A` on `P` pushes forward along
+`f` to the unique connection form `A'` on `Q` with
 
 `f^* A' = -A`,
 
@@ -26,7 +27,6 @@ on the base, is `A' - π^* a`.
 
 ## Main results
 
-* `MonoidHom.groupLieAlgebraMap_invMonoidHom`: the differential of inversion is `-1`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_pushforwardForm_invMonoidHom`,
   `TauCeti.PrincipalBundle.IsConnectionForm.eq_pushforwardForm_invMonoidHom_iff`: the conjugate
   connection satisfies `f^* A' = -A`, and is the only connection form which does.
@@ -50,24 +50,6 @@ noncomputable section
 open Bundle Manifold MulOpposite
 open scoped ContDiff Manifold
 open TauCeti.ManifoldTotalSpace (fiberwiseMap proj)
-
-namespace MonoidHom
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {G : Type*} [CommGroup G] [TopologicalSpace G] [ChartedSpace H G] [LieGroup I 1 G]
-
-/-- **Inversion of a commutative Lie group has differential `-1`** at the identity. -/
-@[simp]
-theorem groupLieAlgebraMap_invMonoidHom :
-    (invMonoidHom : G →* G).groupLieAlgebraMap I I =
-      -ContinuousLinearMap.id 𝕜 (GroupLieAlgebra I G) := by
-  ext ξ
-  rw [groupLieAlgebraMap_apply, coe_invMonoidHom, GroupLieAlgebra.mfderiv_inv_one_apply]
-  rfl
-
-end MonoidHom
 
 namespace TauCeti.PrincipalBundle.IsConnectionForm
 

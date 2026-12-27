@@ -166,12 +166,8 @@ theorem contMDiff_fiberwiseMap_of_apply_mk {ρ : G →* H} {hρ : Continuous ρ}
   let eP := trivializationAt G P b₀
   have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
   -- Near `x₀`, `[p, h]` is `[s, k]` for a smooth section `s` of `P` and the coordinate `k`.
-  have hsec : ContMDiffAt IB (IB.prod IG) n (fun y ↦ homeomorph G P ⟨y, eP.symm y 1⟩) b₀ :=
-    ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm b₀ (1 : G)
-  have hs : ContMDiffAt (IB.prod IH) (IB.prod IK) n (fun y ↦ homeomorph K R
-      ⟨((homeomorph H (Extend P ρ hρ)).symm y).proj, φ _ (eP.symm _ 1)⟩) x₀ :=
-    (hφ.contMDiffAt.comp x₀ (hsec.comp x₀ hπ)).congr_of_eventuallyEq
-      (Eventually.of_forall fun y ↦ (fiberwiseMap_homeomorph φ ⟨_, eP.symm _ 1⟩).symm)
+  have hs := contMDiffAt_section_comp (1 : G)
+    ((hφ.congr fun x ↦ (congrFun (fiberwiseMap_eq φ) x).symm).contMDiffAt) hπ
   refine (hs.totalSpaceMk_smul ((hσ _).comp x₀
     (contMDiffAt_trivializationAt_snd n IB IH x₀))).congr_of_eventuallyEq ?_
   filter_upwards [hπ.continuousAt.preimage_mem_nhds
@@ -209,24 +205,9 @@ variable {H EG HG EH HH : Type*}
 def diffeomorphOfEquivariant :
     ManifoldTotalSpace H (Extend P ρ hρ) ≃ₘ^n⟮IB.prod IH, IB.prod IH⟯ ManifoldTotalSpace H Q :=
   PrincipalBundle.diffeomorphOfEquivariant H (fun b ↦ equivOfEquivariant ρ hρ φ hφ b)
-    (equivOfEquivariant_smul ρ hρ φ hφ) <| by
-    have := nonempty_fiber_of_nonempty G P
-    intro x₀
-    let b₀ := ((homeomorph H (Extend P ρ hρ)).symm x₀).proj
-    let eP := trivializationAt G P b₀
-    have hπ := contMDiff_proj n H (Extend P ρ hρ) IB IH x₀
-    refine ((contMDiffAt_section_comp 1 hφc.contMDiffAt hπ).totalSpaceMk_smul
-      (contMDiffAt_trivializationAt_snd n IB IH x₀)).congr_of_eventuallyEq ?_
-    filter_upwards [hπ.continuousAt.preimage_mem_nhds
-      (eP.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))] with y hy
-    obtain ⟨⟨b, z⟩, rfl⟩ := (homeomorph H (Extend P ρ hρ)).surjective y
-    have hbP : b ∈ eP.baseSet := by simpa using hy
-    obtain ⟨h, rfl⟩ := (mk_bijective ρ hρ (eP.symm b 1)).surjective z
-    rw [fiberwiseMap_homeomorph]
-    dsimp only [Function.comp_def]; rw [Homeomorph.symm_apply_apply]
-    exact congrArg (fun w ↦ homeomorph H Q ⟨b, w⟩) <| by
-      rw [equivOfEquivariant_mk, trivializationAt_mk_snd ρ hρ hbP,
-        congrArg Prod.snd (eP.apply_mk_symm hbP 1), map_one, one_mul]
+    (equivOfEquivariant_smul ρ hρ φ hφ) <|
+    contMDiff_fiberwiseMap_of_apply_mk contMDiff_id (hφc.congr (congrFun (fiberwiseMap_eq φ)))
+      fun _ p h ↦ equivOfEquivariant_mk ρ hρ φ hφ p h
 
 @[simp] theorem diffeomorphOfEquivariant_apply (z : TotalSpace H (Extend P ρ hρ)) :
     diffeomorphOfEquivariant ρ hρ φ hφ hφc (homeomorph H _ z) =
