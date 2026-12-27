@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Moments.Covariance
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Probability.Distributions.Gaussian.Limit
 
 /-!
@@ -24,7 +27,14 @@ of difference quotients, so
   (`ProbabilityTheory.IsGaussianProcess.sumElim_fderiv`);
 * the covariance of `X s` with a random variable `Z` that is jointly Gaussian with `X` is
   differentiable in `s`, and its derivative is the covariance of `Z` with the derivative of `X`
-  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`).
+  (`ProbabilityTheory.IsGaussianProcess.exists_hasFDerivAt_covariance`). If the paths are
+  continuously differentiable on an open set, so is this covariance
+  (`ProbabilityTheory.IsGaussianProcess.contDiffOn_covariance`);
+* the value and the derivative of `X` at a point are jointly Gaussian
+  (`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_prodMk_fderiv`), and if the paths are
+  continuously differentiable on an open set, the expectation of a continuous function of polynomial
+  growth of this pair is continuous in the point
+  (`ProbabilityTheory.IsGaussianProcess.continuousOn_integral_comp_fderiv`).
 
 The exceptional null set may depend on the point, no regularity of the derivative is required, and
 no domination hypothesis is needed to differentiate the covariance: almost sure convergence of
@@ -120,5 +130,91 @@ theorem exists_hasFDerivAt_covariance {X : E → Ω → ℝ} {Z : Ω → ℝ}
   · filter_upwards [hd] with ω hω
     refine tendsto_zero_iff_norm_tendsto_zero.2 ?_
     simpa [D, abs_mul] using hasFDerivAt_iff_tendsto.1 hω
+
+/-- **The covariance of a Gaussian process with continuously differentiable paths.** Let the real
+Gaussian process `X` and the random variable `Z` be jointly Gaussian, and let almost every path of
+`X` be continuously differentiable on the open set `U` of a finite-dimensional space. Then
+`s ↦ cov(X s, Z)` is continuously differentiable on `U`. -/
+theorem contDiffOn_covariance [FiniteDimensional ℝ E] {X : E → Ω → ℝ} {Z : Ω → ℝ}
+    (hXZ : IsGaussianProcess (fun t ω ↦ (X t ω, Z ω)) P) {U : Set E} (hU : IsOpen U)
+    (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) : ContDiffOn ℝ 1 (fun s ↦ cov[X s, Z; P]) U := by
+  have hd' : ∀ t ∈ U, ∀ᵐ ω ∂P, HasFDerivAt (X · ω) (fderiv ℝ (X · ω) t) t := fun t ht ↦
+    hd.mono fun ω hω ↦ ((hω.contDiffAt (hU.mem_nhds ht)).differentiableAt one_ne_zero).hasFDerivAt
+  choose! C hC hCd using fun t ht ↦ hXZ.exists_hasFDerivAt_covariance (hd' t ht)
+  rw [show (1 : WithTop ℕ∞) = 0 + 1 from rfl, contDiffOn_succ_iff_fderiv_of_isOpen hU,
+    contDiffOn_zero]
+  refine ⟨fun t ht ↦ (hCd t ht).differentiableAt.differentiableWithinAt, by simp, ?_⟩
+  refine ContinuousOn.congr (f := C) (continuousOn_clm_apply.2 fun v ↦ ?_)
+    fun t ht ↦ (hCd t ht).fderiv
+  -- The derivatives at the points of `U` are jointly Gaussian with `Z`.
+  have hW := hXZ.sumElim_fderiv (U := U) (X' := fun t ω ↦ (fderiv ℝ (X · ω) t).prod 0)
+    fun t ht ↦ (hd' t ht).mono fun ω hω ↦ hω.prodMk (hasFDerivAt_const (Z ω) t)
+  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
+  intro t
+  have hlim := tendsto_covariance_of_ae_tendsto (l := 𝓝 t) (P := P)
+    (X := fun (s : U) ω ↦ fderiv ℝ (X · ω) s v) (Y := fun _ ↦ Z)
+    (X₀ := fun ω ↦ fderiv ℝ (X · ω) t v) (Y₀ := Z)
+    (fun s ↦ (hW.hasGaussianLaw_prodMk (s := .inr (s, v)) (t := .inl t)).map_fun
+      (((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (.fst ℝ _ _)).prod
+        ((ContinuousLinearMap.snd ℝ ℝ ℝ).comp (.snd ℝ _ _))))
+    (hd.mono fun ω hω ↦ ?_) (.of_forall fun ω ↦ tendsto_const_nhds)
+  · simpa only [ContinuousAt, Set.domRestrict_def, hC _ (Subtype.property _)] using hlim
+  · exact (((hω.continuousOn_fderiv_of_isOpen hU le_rfl).clm_apply
+      continuousOn_const).domRestrict.tendsto t)
+
+section Expectation
+
+variable [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [MeasurableSpace F] [BorelSpace F] [MeasurableSpace (E →L[ℝ] F)] [BorelSpace (E →L[ℝ] F)]
+  {X : E → Ω → F}
+
+/-- The value and the derivative of a Gaussian process at a point are jointly Gaussian. -/
+theorem hasGaussianLaw_prodMk_fderiv (hX : IsGaussianProcess X P) {t : E}
+    (hd : ∀ᵐ ω ∂P, DifferentiableAt ℝ (X · ω) t) :
+    HasGaussianLaw (fun ω ↦ (X t ω, fderiv ℝ (X · ω) t)) P := by
+  have := FiniteDimensional.proper ℝ F
+  have hW := hX.sumElim_fderiv (U := {t}) (X' := fun s ω ↦ fderiv ℝ (X · ω) s) fun s hs ↦ by
+    rw [Set.mem_singleton_iff.1 hs]
+    exact hd.mono fun ω hω ↦ hω.hasFDerivAt
+  -- The derivative is determined by its values on a basis.
+  let b := Module.finBasis ℝ E
+  let f : Option (Fin (Module.finrank ℝ E)) → E ⊕ (({t} : Set E) × E) :=
+    fun i ↦ i.elim (.inl t) fun i ↦ .inr (⟨t, rfl⟩, b i)
+  let L : (Option (Fin (Module.finrank ℝ E)) → F) →L[ℝ] F × (E →L[ℝ] F) :=
+    (ContinuousLinearMap.proj none).prod (∑ i, (ContinuousLinearMap.smulRightL ℝ ℝ ℝ E F
+      (LinearMap.toContinuousLinearMap (b.coord i))).comp (ContinuousLinearMap.proj (some i)))
+  convert (hW.comp_right f).hasGaussianLaw_pi.map_fun L using 2 with _ω
+  refine Prod.ext rfl (ContinuousLinearMap.ext fun v ↦ ?_)
+  conv_lhs => rw [← b.sum_repr v, map_sum]
+  simp [L, f]
+
+/-- **Expectations of the value and the derivative depend continuously on the point.** Let almost
+every path of the Gaussian process `X` be continuously differentiable on an open set `U`, and let
+`c` be a continuously differentiable function on `U`. For a continuous real function `g` of
+polynomial growth, the expectation of `g` at the value and the derivative of `c + X` is continuous
+on `U`. -/
+theorem continuousOn_integral_comp_fderiv (hX : IsGaussianProcess X P) {U : Set E} (hU : IsOpen U)
+    (hd : ∀ᵐ ω ∂P, ContDiffOn ℝ 1 (X · ω) U) {c : E → F} (hc : ContDiffOn ℝ 1 c U)
+    {g : F × (E →L[ℝ] F) → ℝ} (hg : Continuous g) {C : ℝ} {k : ℕ}
+    (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ k) :
+    ContinuousOn (fun t ↦ ∫ ω, g (c t + X t ω, fderiv ℝ c t + fderiv ℝ (X · ω) t) ∂P) U := by
+  rw [continuousOn_iff_continuous_domRestrict, continuous_iff_continuousAt]
+  intro t
+  refine tendsto_integral_comp_of_ae_tendsto (l := 𝓝 t)
+    (X := fun (s : U) ω ↦ (c s + X s ω, fderiv ℝ c s + fderiv ℝ (X · ω) s))
+    (Y := fun ω ↦ (c t + X t ω, fderiv ℝ c t + fderiv ℝ (X · ω) t)) (fun s ↦ ?_)
+    (hd.mono fun ω hω ↦ ?_) hg hgC
+  · have h := (hX.hasGaussianLaw_prodMk_fderiv (hd.mono fun ω hω ↦
+      (hω.contDiffAt (hU.mem_nhds s.property)).differentiableAt one_ne_zero)).add_const
+      (c s, fderiv ℝ c s)
+    simpa only [Prod.mk_add_mk, add_comm (c s), add_comm (fderiv ℝ c s)] using h
+  · have hcont : ContinuousOn
+        (fun s ↦ (c s + X s ω, fderiv ℝ c s + fderiv ℝ (X · ω) s)) U :=
+      (hc.continuousOn.add hω.continuousOn).prodMk
+        ((hc.continuousOn_fderiv_of_isOpen hU le_rfl).add
+          (hω.continuousOn_fderiv_of_isOpen hU le_rfl))
+    exact hcont.domRestrict.tendsto t
+
+end Expectation
 
 end ProbabilityTheory.IsGaussianProcess
