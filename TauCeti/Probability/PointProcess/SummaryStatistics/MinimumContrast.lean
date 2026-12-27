@@ -99,7 +99,8 @@ theorem continuous_contrast [TopologicalSpace Θ] {S : Θ → ℝ → ℝ} {c t�
       (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd))
       fun p ↦ ⟨mem_univ _, p.2.property⟩⟩
   let G := F.curry
-  have hG : ∀ θ r (hr : r ∈ Icc t₀ t₁), G θ ⟨r, hr⟩ = S θ r ^ c := fun _ _ _ ↦ rfl
+  have hG : ∀ θ r (hr : r ∈ Icc t₀ t₁), G θ ⟨r, hr⟩ = S θ r ^ c := fun θ r hr ↦
+    (ContinuousMap.curry_apply F θ ⟨r, hr⟩).trans rfl
   -- the contrast is `Φ ∘ G` for `Φ g = ∫ r in t₀..t₁, (Shat r ^ c - g r) ^ 2`
   have hD : contrast Shat S c t₀ t₁ = (fun g : C(Icc t₀ t₁, ℝ) ↦
       ∫ r in t₀..t₁, (Shat r ^ c - g (projIcc t₀ t₁ ht r)) ^ 2) ∘ G := by
