@@ -166,10 +166,37 @@ theorem e8PlumbingPrincipalMatrix_neg_eq_A (k : ℕ) (hk : k ≤ 7) :
       Matrix.of_apply, ite_eq_right hij]
     split_ifs <;> norm_num
 
+/-- The positive leading chain determinants satisfy the second-order chain recurrence. -/
+theorem e8PlumbingPrincipalMatrix_neg_det_recurrence (k : ℕ) (hk : k + 2 ≤ 7) :
+    (-e8PlumbingPrincipalMatrix (k + 2) ((hk.trans (by decide)))).det =
+      2 * (-e8PlumbingPrincipalMatrix (k + 1) (by omega)).det -
+        (-e8PlumbingPrincipalMatrix k (by omega)).det := by
+  rw [e8PlumbingPrincipalMatrix_neg_eq_A _ hk,
+    e8PlumbingPrincipalMatrix_neg_eq_A _ (by omega),
+    e8PlumbingPrincipalMatrix_neg_eq_A _ (by omega), CartanMatrix.A_det,
+    CartanMatrix.A_det, CartanMatrix.A_det]
+  push_cast
+  ring
+
 /-- The positive leading determinants, including the empty block. -/
 theorem e8PlumbingPrincipalMatrix_neg_det (k : ℕ) (hk : k ≤ 7) :
     (-e8PlumbingPrincipalMatrix k (hk.trans (by decide))).det = (k : ℤ) + 1 := by
-  rw [e8PlumbingPrincipalMatrix_neg_eq_A k hk, CartanMatrix.A_det]
+  revert hk
+  induction k using Nat.twoStepInduction with
+  | zero =>
+    intro hk
+    simpa using (Matrix.det_fin_zero :
+      (-e8PlumbingPrincipalMatrix 0 (hk.trans (by decide))).det = 1)
+  | one =>
+    intro hk
+    rw [Matrix.det_fin_one]
+    simp [e8PlumbingPrincipalMatrix, PlumbingGraph.intersectionMatrix_diag,
+      e8Plumbing_weight]
+  | more k ih₀ ih₁ =>
+    intro hk
+    rw [e8PlumbingPrincipalMatrix_neg_det_recurrence k hk, ih₁ (by omega), ih₀ (by omega)]
+    push_cast
+    ring
 
 /-- The signed leading determinants in negative plumbing convention. -/
 theorem e8PlumbingPrincipalMatrix_det (k : ℕ) (hk : k ≤ 7) :
@@ -193,17 +220,6 @@ theorem e8PlumbingPrincipalMatrix_eight_neg_det :
 theorem e8PlumbingPrincipalMatrix_eight_det :
     (e8PlumbingPrincipalMatrix 8 (by decide)).det = 1 := by
   simpa [e8PlumbingPrincipalMatrix] using e8Plumbing_intersectionMatrix_det
-
-/-- The positive leading chain determinants satisfy the second-order chain recurrence. -/
-theorem e8PlumbingPrincipalMatrix_neg_det_recurrence (k : ℕ) (hk : k + 2 ≤ 7) :
-    (-e8PlumbingPrincipalMatrix (k + 2) ((hk.trans (by decide)))).det =
-      2 * (-e8PlumbingPrincipalMatrix (k + 1) (by omega)).det -
-        (-e8PlumbingPrincipalMatrix k (by omega)).det := by
-  rw [e8PlumbingPrincipalMatrix_neg_det _ hk,
-    e8PlumbingPrincipalMatrix_neg_det _ (by omega),
-    e8PlumbingPrincipalMatrix_neg_det _ (by omega)]
-  push_cast
-  ring
 
 /-- The alternating two-colour signs in the marked plumbing order. -/
 def e8PlumbingColourSigns : Fin 8 → ℤ := ![1, -1, 1, -1, 1, -1, 1, -1]
