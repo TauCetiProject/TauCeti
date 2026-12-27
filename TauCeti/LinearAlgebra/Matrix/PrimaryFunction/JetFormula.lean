@@ -85,7 +85,9 @@ theorem aeval_mulVec_eq_sum_of_mem_maxGenEigenspace (p : K[X]) {A : Matrix n n K
   rw [maxGenEigenspace_eq_genEigenspace_rootMultiplicity (.of_finite K _), minpoly_mulVecLin,
     ← jordanIndex_def] at hv
   have h := aeval_apply_eq_sum_of_mem_genEigenspace p hv
-  rw [show A.mulVecLin = toLinAlgEquiv' A from rfl, aeval_algHom_apply] at h
+  have hA : A.mulVecLin = toLinAlgEquiv' A :=
+    LinearMap.ext fun w ↦ by rw [mulVecLin_apply, toLinAlgEquiv'_apply]
+  rw [hA, aeval_algHom_apply] at h
   have hsub (j : ℕ) : (toLinAlgEquiv' A - μ • 1) ^ j = toLinAlgEquiv' ((A - μ • 1) ^ j) := by
     rw [map_pow, map_sub, map_smul, map_one]
   simpa only [hsub, toLinAlgEquiv'_apply] using h
