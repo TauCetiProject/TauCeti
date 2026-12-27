@@ -54,12 +54,12 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [MeasurableSpace M] [BorelSpace M] [T2Space M] [SigmaCompactSpace M] {μ : Measure M}
+  [MeasurableSpace M] [T2Space M] [SigmaCompactSpace M] {μ : Measure M}
 
 /-- The integral of a locally integrable function over a compact set is a limit of its integrals
 against nonnegative smooth compactly supported functions. -/
-theorem exists_contMDiff_seq_tendsto_setIntegral {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {u : M → F} (hu : LocallyIntegrable u μ) {s : Set M} (hs : IsCompact s) :
+theorem exists_contMDiff_seq_tendsto_setIntegral [OpensMeasurableSpace M] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {u : M → F} (hu : LocallyIntegrable u μ) {s : Set M} (hs : IsCompact s) :
     ∃ g : ℕ → M → ℝ, (∀ n, CMDiff ∞ (g n)) ∧ (∀ n, HasCompactSupport (g n)) ∧
       (∀ n x, 0 ≤ g n x) ∧ Tendsto (fun n ↦ ∫ x, g n x • u x ∂μ) atTop (𝓝 (∫ x in s, u x ∂μ)) := by
   have := I.locallyCompactSpace
@@ -99,6 +99,8 @@ theorem exists_contMDiff_seq_tendsto_setIntegral {F : Type*} [NormedAddCommGroup
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [(tendsto_order.1 hε₀).2 _ hη] with n hn
       rw [hzero n fun h ↦ hxη (thickening_mono hn.le s h), zero_smul]
+
+variable [BorelSpace M]
 
 /-- **Smooth tests detect nonnegativity.** A locally integrable function whose integrals against
 the nonnegative smooth compactly supported functions are nonnegative is nonnegative almost

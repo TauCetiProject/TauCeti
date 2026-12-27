@@ -149,7 +149,9 @@ theorem lintegral_eNorm_multivector_apply_le (ν : Measure M)
   lintegral_mono fun x ↦ ContinuousLinearMap.le_opENorm (σ₁₂ := RingHom.id ℝ)
     (E := TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ) (F := ℝ) (σ x) _
 
-variable [BorelSpace M]
+section OpensMeasurable
+
+variable [OpensMeasurableSpace M]
 
 /-- If a test form `s` is supported in `K` and has comass at most `C`, then the integral of
 `|σ x (s x)|` with respect to `ν` is at most `C ∫_K ‖σ‖ dν`. -/
@@ -190,7 +192,7 @@ theorem aemeasurable_eNorm_multivector (hσ : ∀ s : TestForm I M k,
   exact aemeasurable_eNorm_of_denseRange (W := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] ℝ)
     hΦ (fun c ↦ (hσ (Φ c)).eNorm) fun c ↦ (Φ c).measurable_eNorm_formEquiv.aemeasurable
 
-omit [BorelSpace M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
+omit [OpensMeasurableSpace M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
 /-- Let `b` be a function which is nonnegative almost everywhere. If, for every test form `s`,
 `|σ x (s x)| ≤ b x ‖s x‖` for almost every `x`, then `‖σ x‖ ≤ b x` for almost every `x`. -/
 theorem ae_norm_multivector_le_of_forall {b : M → ℝ} (hb : ∀ᵐ x ∂ν, 0 ≤ b x)
@@ -269,9 +271,10 @@ theorem inv_norm_smul (hσ : IsLocallyIntegrableMultivector ν σ) :
   simpa only [smul_apply, smul_eq_mul] using
     (hn.fun_mul (hσ.aestronglyMeasurable_apply s)).mono_ac (withDensity_absolutelyContinuous _ _)
 
+omit [OpensMeasurableSpace M] in
 /-- **Fields of `k`-vectors are determined by their integrals.** Two locally integrable fields of
 `k`-vectors with the same integrals against every test form agree almost everywhere. -/
-theorem ae_eq_of_forall_integral_eq
+theorem ae_eq_of_forall_integral_eq [BorelSpace M]
     (hσ : IsLocallyIntegrableMultivector ν σ) (hσ' : IsLocallyIntegrableMultivector ν σ')
     (h : ∀ s : TestForm I M k, ∫ x, σ x (TestForm.formEquiv s x) ∂ν =
       ∫ x, σ' x (TestForm.formEquiv s x) ∂ν) :
@@ -399,6 +402,17 @@ theorem ofMultivector_inv_norm_smul (hσ : IsLocallyIntegrableMultivector ν σ)
   rcases eq_or_ne (σ x) 0 with hx | hx
   · rw [hx, zero_apply, smul_zero]
   · rw [mul_inv_cancel₀ (norm_ne_zero_iff.2 hx), one_smul]
+
+end Current
+
+end OpensMeasurable
+
+/-! ### The mass measure of the current of a field of `k`-vectors -/
+
+namespace Current
+
+variable [BorelSpace M] [T2Space M] [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+  [I.Boundaryless] [SecondCountableTopology M]
 
 /-- The mass measure of `σ ν` is at most `‖σ‖ ν`. -/
 private theorem massMeasure_ofMultivector_le (hσ : IsLocallyIntegrableMultivector ν σ) :

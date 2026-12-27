@@ -83,7 +83,7 @@ theorem sum_measure_floor_eq_mul_le {X : Type*} [MeasurableSpace X] (μ : Measur
 `g ≥ 0` has upper bounds `c j`, in such a way that `∑ c j μ(V j)` is at most the integral of `g`
 over `K` up to a small error. -/
 theorem exists_isOpen_cover_sum_measure_mul_le {X : Type*} [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [μ.OuterRegular]
+    [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [μ.OuterRegular]
     [IsFiniteMeasureOnCompacts μ] {g : X → ℝ≥0} (hg : Continuous g) {K : Set X} (hK : IsCompact K)
     {η : ℝ≥0∞} (hη : 0 < η) :
     ∃ (N : ℕ) (V : Fin N → Set X) (c : Fin N → ℝ≥0), (∀ j, IsOpen (V j)) ∧ K ⊆ ⋃ j, V j ∧
@@ -128,7 +128,7 @@ theorem exists_isOpen_cover_sum_measure_mul_le {X : Type*} [TopologicalSpace X] 
 by open sets `V j` on which `g` is at most `c j`, then `a` is at most the integral of `g` over
 `K`. -/
 theorem le_setLIntegral_of_forall_isOpen_cover {X : Type*} [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [BorelSpace X] (μ : Measure X) [μ.OuterRegular]
+    [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [μ.OuterRegular]
     [IsFiniteMeasureOnCompacts μ] {g : X → ℝ≥0} (hg : Continuous g) {K : Set X} (hK : IsCompact K)
     {a : ℝ≥0∞} (h : ∀ (N : ℕ) (V : Fin N → Set X) (c : Fin N → ℝ≥0), (∀ j, IsOpen (V j)) →
       K ⊆ ⋃ j, V j → (∀ j, ∀ x ∈ V j, g x ≤ c j) → a ≤ ∑ j, μ (V j) * c j) :

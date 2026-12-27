@@ -54,7 +54,7 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 namespace TestForm
 
-variable [MeasurableSpace M] [BorelSpace M]
+variable [MeasurableSpace M] [OpensMeasurableSpace M]
 
 /-- The extended comass of a test form is measurable. -/
 theorem measurable_eNorm_formEquiv (s : TestForm I M k) : Measurable fun x ↦ ‖formEquiv s x‖ₑ := by
