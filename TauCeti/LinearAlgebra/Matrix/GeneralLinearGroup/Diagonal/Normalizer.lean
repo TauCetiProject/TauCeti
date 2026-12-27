@@ -231,7 +231,7 @@ theorem permutationGL_swap_mul_diagGL_mul_permutationGL_swap (a b : kˣ) :
         permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) =
       GeneralLinearGroup.diagonal ![b, a] := by
   have h := permutationGL_mul_diagGL_mul_inv (Equiv.swap (0 : Fin 2) 1) ![a, b]
-  rw [permutationGL_swap_inv] at h
+  rw [permutationGL_swap_inv, Equiv.swap_inv] at h
   exact h.trans (congrArg _ (Matrix.cons_cons_comp_swap_zero_one a b ![]))
 
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and

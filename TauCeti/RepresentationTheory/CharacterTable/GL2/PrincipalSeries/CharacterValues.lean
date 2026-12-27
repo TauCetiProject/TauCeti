@@ -81,11 +81,9 @@ variable {F : Type u} [Field F]
 
 `TauCeti.GL2Borel.inv_weyl_mul_torusHom_mul_weyl` is the same fact for the split torus
 `TauCeti.GL2Borel.torusHom` of the Borel subgroup rather than for
-`Matrix.GeneralLinearGroup.diagonal`. The two
-presentations of a diagonal matrix are equal but not definitionally so, and the conjugacy-class
-representatives of `GL₂(𝔽_q)` are stated with `Matrix.GeneralLinearGroup.diagonal`; nothing is
-recomputed here, the
-general permutation lemma above does the work. -/
+`Matrix.GeneralLinearGroup.diagonal`. The two presentations of a diagonal matrix are equal but not
+definitionally so, and the conjugacy-class representatives of `GL₂(𝔽_q)` are stated with
+`Matrix.GeneralLinearGroup.diagonal`. -/
 private theorem inv_gl2WeylElement_mul_diagGL_mul_gl2WeylElement (a b : Fˣ) :
     (GL2WeylElement F)⁻¹ * Matrix.GeneralLinearGroup.diagonal ![a,
         b] * GL2WeylElement F = Matrix.GeneralLinearGroup.diagonal ![b, a] := by
