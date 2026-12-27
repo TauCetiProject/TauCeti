@@ -231,7 +231,7 @@ theorem homOfForms_appLE_awayToSection_mk (ha : 0 < a) (i : I) {n : ℕ}
       (formsDomain F).ι.appLE (basicOpen 𝒜 (F i : MvPolynomial J R)) V hV
         (awayToSection 𝒜 (F i : MvPolynomial J R)
           (Away.mk 𝒜 (F i).property n (MvPolynomial.aeval (fun j ↦ (F j : MvPolynomial J R)) P)
-            (MvPolynomial.IsHomogeneous.aeval_mem (fun j ↦ (F j).property) hP))) := by
+            ((hP.isWeightedHomogeneous_const a).aeval_mem fun j ↦ (F j).property))) := by
   let ψ := (awayToSection ℬ (MvPolynomial.X i) ≫ (homOfForms F).appLE _ V
     (hV.trans (homOfForms_preimage_basicOpen F i).ge)).hom
   let χ := (awayToSection 𝒜 (F i : MvPolynomial J R) ≫

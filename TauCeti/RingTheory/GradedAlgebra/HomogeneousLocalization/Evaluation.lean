@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
@@ -22,7 +23,6 @@ the map given by forms `x` pulls the function `P / Xᵢⁿ` on the chart `D₊(X
 
 ## Main results
 
-* `MvPolynomial.IsHomogeneous.aeval_mem`: `P(x)` is homogeneous of degree `n • d`.
 * `MvPolynomial.IsHomogeneous.aeval_awayMk`: `P(x₀ / f, x₁ / f, …) = P(x) / fⁿ` in `A_(f)`.
 -/
 
@@ -32,25 +32,16 @@ open HomogeneousLocalization
 
 namespace MvPolynomial.IsHomogeneous
 
-variable {R A σ : Type*} [CommRing R] [CommRing A] [Algebra R A] {𝒜 : ℕ → Submodule R A}
-  [GradedAlgebra 𝒜]
-
-/-- A homogeneous polynomial of degree `n` evaluated at elements of degree `d` of a graded algebra
-has degree `n • d`. -/
-theorem aeval_mem {x : σ → A} {d : ℕ} (hx : ∀ j, x j ∈ 𝒜 d) {P : MvPolynomial σ R} {n : ℕ}
-    (hP : P.IsHomogeneous n) : MvPolynomial.aeval x P ∈ 𝒜 (n • d) := by
-  have h := hP.aeval_smul_mem (ℳ := 𝒜) (r := d)
-    (fun j e m hm ↦ by rw [smul_eq_mul, add_comm]; exact SetLike.mul_mem_graded (hx j) hm)
-    SetLike.GradedOne.one_mem
-  simp only [smul_eq_mul, mul_one, zero_add] at h ⊢
-  exact h
+variable {R A σ ι : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommMonoid ι]
+  [DecidableEq ι] {𝒜 : ι → Submodule R A} [GradedAlgebra 𝒜]
 
 /-- **Evaluation at fractions with a common denominator**: a homogeneous polynomial `P` of degree
 `n`, evaluated at the fractions `xⱼ / f` of the degree-zero localization `A_(f)`, is `P(x) / fⁿ`. -/
-theorem aeval_awayMk {f : A} {d : ℕ} (hf : f ∈ 𝒜 d) {x : σ → A} (hx : ∀ j, x j ∈ 𝒜 d)
+theorem aeval_awayMk {f : A} {d : ι} (hf : f ∈ 𝒜 d) {x : σ → A} (hx : ∀ j, x j ∈ 𝒜 d)
     {P : MvPolynomial σ R} {n : ℕ} (hP : P.IsHomogeneous n) :
     MvPolynomial.aeval (fun j ↦ Away.mk 𝒜 hf 1 (x j) (by simpa using hx j)) P =
-      Away.mk 𝒜 hf n (MvPolynomial.aeval x P) (hP.aeval_mem hx) := by
+      Away.mk 𝒜 hf n (MvPolynomial.aeval x P)
+        ((hP.isWeightedHomogeneous_const d).aeval_mem hx) := by
   apply val_injective
   let L := Localization.Away f
   -- the inverse of `f` in the full localization

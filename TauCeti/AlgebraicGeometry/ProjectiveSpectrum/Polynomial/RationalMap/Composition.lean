@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Birational.Composition
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.RationalMap.ReducedForms
+import TauCeti.AlgebraicGeometry.Birational.Composition
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 
@@ -75,8 +76,8 @@ for the variables of forms `G` of degree `b`. They define the composite `[G] ∘
 (`AlgebraicGeometry.Proj.rationalMapOfForms_comp`). -/
 def compForms (F : I → 𝒜 a) (G : K → ℬ b) : K → 𝒜 (a * b) := fun k ↦
   ⟨MvPolynomial.aeval (fun i ↦ (F i : MvPolynomial J R)) (G k : MvPolynomial I R), by
-    simpa [mul_comm] using MvPolynomial.IsHomogeneous.aeval_mem (fun i ↦ (F i).property)
-      ((MvPolynomial.mem_homogeneousSubmodule b _).mp (G k).property)⟩
+    simpa [mul_comm] using (((MvPolynomial.mem_homogeneousSubmodule b _).mp
+      (G k).property).isWeightedHomogeneous_const a).aeval_mem fun i ↦ (F i).property⟩
 
 @[simp]
 theorem coe_compForms (k : K) :
@@ -167,17 +168,30 @@ private theorem appLE_awayXRatio_comp_homOfForms (ha : 0 < a) {W : (Proj 𝒜).O
   have hVG : U ≤ m ⁻¹ᵁ (formsDomain G).ι ⁻¹ᵁ basicOpen ℬ (G k : MvPolynomial I R) := by
     rw [← Scheme.Hom.comp_preimage, hm, Scheme.Hom.comp_preimage]
     exact hVF
-  -- Pull back along `homOfForms G`, then along `m`, which is `homOfForms F` on `W`.
-  rw [← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ (homOfForms_preimage_basicOpen G k).ge hVG,
-    CommRingCat.comp_apply, homOfForms_appLE_awayXRatio G k l le_rfl, ← CommRingCat.comp_apply,
-    Scheme.Hom.appLE_comp_appLE, Scheme.Hom.congr_appLE _ hm,
-    ← Scheme.Hom.appLE_comp_appLE _ _ _ V' _ (hVk'.trans
-      (homOfForms_preimage_basicOpen_aeval F ha hGk).ge) hVV', CommRingCat.comp_apply,
-    homOfForms_appLE_awayToSection_mk_compForms F G ha i k l hVi' hVk',
-    ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE,
-    Scheme.Hom.congr_appLE _ (Scheme.homOfLE_ι _ hWF)]
-  rw [Scheme.Hom.comp_preimage]
-  exact hVF
+  have hVF' :
+      U ≤ ((Proj 𝒜).homOfLE hWF ≫ homOfForms F) ⁻¹ᵁ basicOpen ℬ (G k : MvPolynomial I R) := by
+    rw [Scheme.Hom.comp_preimage]
+    exact hVF
+  let s := awayToSection ℬ (G k : MvPolynomial I R)
+    (Away.mk ℬ (G k).property 1 (G l) (by rw [one_smul]; exact (G l).property))
+  calc (m ≫ homOfForms G).appLE _ _ hV
+        (awayToSection 𝒞 (MvPolynomial.X k) (TauCeti.MvPolynomial.awayXRatio k l))
+    _ = (m ≫ (formsDomain G).ι).appLE (basicOpen ℬ (G k : MvPolynomial I R)) U
+        (by rw [Scheme.Hom.comp_preimage]; exact hVG) s := by
+        -- Pull back along `homOfForms G`, which takes `X_l / X_k` to `G_l / G_k`.
+        rw [← Scheme.Hom.appLE_comp_appLE _ _ _ _ _ (homOfForms_preimage_basicOpen G k).ge hVG,
+          CommRingCat.comp_apply, homOfForms_appLE_awayXRatio G k l le_rfl,
+          ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+    _ = ((Proj 𝒜).homOfLE hWF ≫ homOfForms F).appLE _ U hVF' s :=
+        -- On `W`, the factorization `m` followed by `D₊(G) ⊆ ℙ^I` is `homOfForms F`.
+        congr($(Scheme.Hom.congr_appLE _ hm _ _ _ hVF') s)
+    _ = _ := by
+        -- Pull back along `homOfForms F`, which takes `G_l / G_k` to `G_l(F) / G_k(F)`.
+        rw [← Scheme.Hom.appLE_comp_appLE _ _ _ V' _ (hVk'.trans
+            (homOfForms_preimage_basicOpen_aeval F ha hGk).ge) hVV', CommRingCat.comp_apply,
+          homOfForms_appLE_awayToSection_mk_compForms F G ha i k l hVi' hVk',
+          ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE,
+          Scheme.Hom.congr_appLE _ (Scheme.homOfLE_ι _ hWF)]
 
 /-- **The composite of morphisms given by forms**: for forms `F` of positive degree, on an open
 `W ⊆ D₊(F) ∩ D₊(G(F))`, any factorization `m : W ⟶ D₊(G)` of the morphism defined by `F` composes
@@ -217,14 +231,6 @@ theorem comp_homOfForms_eq_homOfLE_homOfForms_compForms (ha : 0 < a) {W : (Proj 
 
 section RationalMap
 
-/-- Composition of rational maps respects equality of the dominant first factor; the dominance
-instances are carried along. -/
-private theorem comp_eq_comp_of_eq {X Y Z : Scheme.{u}} [PreirreducibleSpace X] [Nonempty Y]
-    {f₁ f₂ : X ⤏ Y} [f₁.IsDominant] [f₂.IsDominant] (hf : f₁ = f₂) (g : Y ⤏ Z) :
-    f₁.comp g = f₂.comp g := by
-  subst hf
-  rfl
-
 variable [IsDomain R] [Nonempty J] [Nonempty I]
 
 /-- For forms `F` of positive degree, the composite of the partial maps defined by `F` and by `G`
@@ -255,7 +261,7 @@ private theorem dense_formsDomain_compForms_and_rationalMapOfForms_comp (ha : 0 
   refine ⟨hH, ?_⟩
   -- Replace `[F]` by its defining partial map, carrying the dominance instance along.
   rw [rationalMapOfForms_def G hG]
-  refine (comp_eq_comp_of_eq (rationalMapOfForms_def F hF) _).trans ?_
+  refine (Scheme.RationalMap.comp_congr_left (rationalMapOfForms_def F hF) _).trans ?_
   refine (Scheme.RationalMap.toRationalMap_comp P Q).trans
     ((Scheme.PartialMap.toRationalMap_eq_iff.mpr
       ⟨_, (P.comp Q).dense_domain, le_rfl, hWH, ?_⟩).trans
@@ -265,12 +271,13 @@ private theorem dense_formsDomain_compForms_and_rationalMapOfForms_comp (ha : 0 
       (homOfForms F ⁻¹ᵁ formsDomain G).ι = (Proj 𝒜).homOfLE hWF := by
     rw [← cancel_mono (formsDomain F).ι, Category.assoc, Scheme.Hom.isoImage_inv_ι,
       Scheme.homOfLE_ι]
+    -- `(P.comp Q).domain` is by definition this image (`Scheme.PartialMap.comp_domain` is proved
+    -- by `rfl`). The two inclusions have syntactically different sources, so `rw` cannot use it.
     rfl
   refine .trans ?_ (comp_homOfForms_eq_homOfLE_homOfForms_compForms F G ha hWF hWH
     (((formsDomain F).ι.isoImage _).inv ≫ homOfForms F ∣_ formsDomain G) ?_)
   · simp only [Scheme.PartialMap.restrict_hom, Scheme.homOfLE_rfl, Category.id_comp,
-      Scheme.PartialMap.comp_hom, Category.assoc]
-    rfl
+      Scheme.PartialMap.comp_hom, Category.assoc, P, Q]
   · rw [Category.assoc, morphismRestrict_ι, ← Category.assoc]
     exact congrArg (· ≫ homOfForms F) hι
 
@@ -320,7 +327,7 @@ theorem rationalMapOfForms_comp (hF : Dense (formsDomain F : Set (Proj 𝒜)))
   have : (rationalMapOfForms F' hF').IsDominant := e ▸ ‹_›
   obtain ⟨hH', h'⟩ := dense_formsDomain_compForms_and_rationalMapOfForms_comp F' G
     (Nat.add_pos_left one_pos a) hF' hG
-  refine (comp_eq_comp_of_eq e.symm _).trans
+  refine (Scheme.RationalMap.comp_congr_left e.symm _).trans
     (h'.trans (rationalMapOfForms_eq_of_mul_eq_mul _ _ hH' hH fun k l ↦ ?_))
   rw [hh, hh]
   ring
@@ -342,7 +349,7 @@ theorem _root_.AlgebraicGeometry.Scheme.RationalMap.formsDegree_comp_le
     (dense_formsDomain_of_isJointlyRelPrime hG)
   calc (f.comp g).formsDegree
       = ((rationalMapOfForms F _).comp (rationalMapOfForms G _)).formsDegree := by
-        rw [comp_eq_comp_of_eq hf, hg]
+        rw [Scheme.RationalMap.comp_congr_left hf, hg]
     _ = (rationalMapOfForms (compForms F G) hH).formsDegree := by
         rw [rationalMapOfForms_comp F G _ _ hH]
     _ ≤ f.formsDegree * g.formsDegree := Scheme.RationalMap.formsDegree_rationalMapOfForms_le hH
