@@ -111,7 +111,7 @@ theorem exists_bind_twistString_iff (t : Multiset ℤ) :
     (by intro a _ b _ hab; exact Int.ofNat_inj.mp (add_right_cancel hab))
   let s := (c 0 - c 2).toMultiset
   have heq : ∀ k : ℕ, (s.bind twistString).count (k : ℤ) = t.count (k : ℤ) := by
-    apply count_eq_of_step (⟨Nat.cast, Nat.cast_injective⟩ : ℕ ↪ ℤ)
+    apply (s.bind twistString).count_eq_of_step (⟨Nat.cast, Nat.cast_injective⟩ : ℕ ↪ ℤ)
     simp only [Function.Embedding.coeFn_mk]
     intro k ih
     have hk := ih (k + 2) (by omega)

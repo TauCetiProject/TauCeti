@@ -252,7 +252,7 @@ theorem add_eq_replicate_one_add_map_add_one_iff {D H : Multiset ℕ} (hD : 0 �
 
 /-- To compare multiplicities along an embedding of the natural numbers, one may assume
 agreement at every larger index. Finite support supplies the base case. -/
-theorem count_eq_of_step {α : Type*} [DecidableEq α] {u v : Multiset α} (e : ℕ ↪ α)
+theorem count_eq_of_step {α : Type*} [DecidableEq α] (u : Multiset α) {v : Multiset α} (e : ℕ ↪ α)
     (step : ∀ k, (∀ m, k < m → u.count (e m) = v.count (e m)) →
       u.count (e k) = v.count (e k)) (k : ℕ) :
     u.count (e k) = v.count (e k) := by
