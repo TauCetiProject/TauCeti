@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.QuadraticTwist.Short
-import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 
 /-!
 # Congruent-number curves
