@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import TauCeti.Analysis.LocallyConvex.LatticeGauge.Topology
 public import TauCeti.Topology.Algebra.Module.LinearTopology.Equicontinuity
-import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Barrelled spaces over a nonarchimedean field
@@ -33,29 +32,6 @@ public section
 
 open Bornology Filter Set Topology
 open scoped Pointwise
-
-section Gauge
-
-variable {K E : Type*} [NontriviallyNormedField K] [AddCommGroup E] [Module K E]
-  [TopologicalSpace E] [ContinuousConstSMul K E] {s : Set E}
-
-/-- A closed balanced absorbent set has lower semicontinuous scalar lattice gauge.
-This holds for discrete and dense value groups alike. -/
-theorem IsClosed.lowerSemicontinuous_latticeGauge (hc : IsClosed s) (hb : Balanced K s)
-    (ha : Absorbent K s) : LowerSemicontinuous (TauCeti.latticeGauge K s) := by
-  intro x r hr
-  by_cases hr₀ : r < 0
-  · exact Eventually.of_forall fun y ↦ hr₀.trans_le (TauCeti.latticeGauge_nonneg s y)
-  obtain ⟨t, hrt, ht⟩ := exists_between hr
-  have ht₀ := (not_lt.mp hr₀).trans_lt hrt
-  obtain ⟨a, ha', haR, hdom⟩ := NormedField.exists_norm_lt_forall_norm_le K ht₀ ht
-  have hx : x ∉ a • s := fun h ↦ (TauCeti.latticeGauge_le_norm ha' h).not_gt haR
-  filter_upwards [(hc.smul_of_ne_zero ha').isOpen_compl.mem_nhds hx] with y hy
-  refine hrt.trans_le (le_of_not_gt fun h ↦ ?_)
-  obtain ⟨b, -, hby, hbt⟩ := (TauCeti.latticeGauge_lt_iff ha).mp h
-  exact hy (hb.smul_mono (hdom b hbt) hby)
-
-end Gauge
 
 namespace TauCeti
 
@@ -94,7 +70,7 @@ theorem isNonarchimedeanBarrelled_iff :
   · intro h L hc ha
     rw [L.isOpen_iff_continuous_latticeGauge ha]
     have hb := L.balanced
-    have hadd : (L : Set E) + L ⊆ L := add_subset_iff.mpr fun _ hx _ hy ↦ L.add_mem hx hy
+    have hadd := (coe_add_coe L).subset
     have hcont := h (latticeGaugeSeminorm K hb hadd ha)
     rw [coe_latticeGaugeSeminorm] at hcont
     exact hcont (isNonarchimedean_latticeGauge hb hadd ha)
@@ -112,7 +88,7 @@ end TauCeti
 
 namespace TauCeti.IsNonarchimedeanBarrelled
 
-variable {K₁ K₂ E F ι : Type*} [NontriviallyNormedField K₁] [NontriviallyNormedField K₂]
+variable {K₁ K₂ E F ι : Type*} [NontriviallyNormedField K₁] [NormedField K₂]
   [IsUltrametricDist K₁] [IsUltrametricDist K₂] {σ : K₁ →+* K₂} [RingHomIsometric σ]
   [AddCommGroup E] [Module K₁ E] [AddCommGroup F] [Module K₂ F]
 

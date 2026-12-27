@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.LinearTopology
+public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Analysis.LocallyConvex.LatticeGauge.Basic
 public import TauCeti.Analysis.Normed.Module.Seminorm.Nonarchimedean
 import TauCeti.Analysis.LocallyConvex.Bounded
+import TauCeti.Analysis.Normed.Field.Basic
 
 /-!
 # Open lattices and nonarchimedean seminorms
@@ -79,6 +81,23 @@ theorem _root_.Balanced.continuous_latticeGauge_iff [IsTopologicalAddGroup E]
     rw [Seminorm.mem_closedBall_zero, coe_latticeGaugeSeminorm]
     exact latticeGauge_le_one hx
 
+/-- A closed balanced absorbent set has lower semicontinuous scalar lattice gauge.
+This holds for discrete and dense value groups alike. -/
+theorem _root_.IsClosed.lowerSemicontinuous_latticeGauge [ContinuousConstSMul K E]
+    {s : Set E} (hc : IsClosed s) (hb : Balanced K s) (ha : Absorbent K s) :
+    LowerSemicontinuous (latticeGauge K s) := by
+  intro x r hr
+  by_cases hr₀ : r < 0
+  · exact Eventually.of_forall fun y ↦ hr₀.trans_le (latticeGauge_nonneg s y)
+  obtain ⟨t, hrt, ht⟩ := exists_between hr
+  have ht₀ := (not_lt.mp hr₀).trans_lt hrt
+  obtain ⟨a, ha', haR, hdom⟩ := NormedField.exists_norm_lt_forall_norm_le K ht₀ ht
+  have hx : x ∉ a • s := fun h ↦ (latticeGauge_le_norm ha' h).not_gt haR
+  filter_upwards [(hc.smul_of_ne_zero ha').isOpen_compl.mem_nhds hx] with y hy
+  refine hrt.trans_le (le_of_not_gt fun h ↦ ?_)
+  obtain ⟨b, -, hby, hbt⟩ := (latticeGauge_lt_iff ha).mp h
+  exact hy (hb.smul_mono (hdom b hbt) hby)
+
 variable [IsUltrametricDist K]
 
 /-- An absorbent submodule over the integers is open if and only if its gauge is
@@ -87,8 +106,7 @@ theorem _root_.Submodule.isOpen_iff_continuous_latticeGauge [IsTopologicalAddGro
     [ContinuousConstSMul K E] (L : Submodule (Subring.unitClosedBall K) E)
     (ha : Absorbent K (L : Set E)) :
     IsOpen (L : Set E) ↔ Continuous (latticeGauge K (L : Set E)) := by
-  rw [L.balanced.continuous_latticeGauge_iff
-    (add_subset_iff.mpr fun _ hx _ hy ↦ L.add_mem hx hy) ha]
+  rw [L.balanced.continuous_latticeGauge_iff (coe_add_coe L).subset ha]
   exact ⟨fun h ↦ h.mem_nhds L.zero_mem, L.toAddSubgroup.isOpen_of_mem_nhds⟩
 
 variable (K E) [IsTopologicalAddGroup E] [ContinuousSMul K E]
@@ -97,8 +115,7 @@ variable (K E) [IsTopologicalAddGroup E] [ContinuousSMul K E]
 convex space. No single lattice has to be bounded. -/
 theorem withSeminorms_openLatticeGauge [IsLinearTopology (Subring.unitClosedBall K) E] :
     WithSeminorms fun L : {L : Submodule (Subring.unitClosedBall K) E // IsOpen (L : Set E)} ↦
-      latticeGaugeSeminorm K L.val.balanced
-        (add_subset_iff.mpr fun _ hx _ hy ↦ L.val.add_mem hx hy)
+      latticeGaugeSeminorm K L.val.balanced (coe_add_coe L.val).subset
         (absorbent_nhds_zero (L.property.mem_nhds L.val.zero_mem)) := by
   apply SeminormFamily.withSeminorms_of_hasBasis
   refine (IsLinearTopology.hasBasis_open_submodule (Subring.unitClosedBall K)).to_hasBasis
@@ -123,8 +140,7 @@ theorem isLinearTopology_iff_exists_withSeminorms :
   · intro h
     refine ⟨_, _, withSeminorms_openLatticeGauge K E, fun L ↦ ?_⟩
     rw [coe_latticeGaugeSeminorm]
-    exact isNonarchimedean_latticeGauge L.val.balanced
-      (add_subset_iff.mpr fun _ hx _ hy ↦ L.val.add_mem hx hy)
+    exact isNonarchimedean_latticeGauge L.val.balanced (coe_add_coe L.val).subset
       (absorbent_nhds_zero (L.property.mem_nhds L.val.zero_mem))
   · rintro ⟨ι, p, hp, hna⟩
     exact hp.isLinearTopology hna
