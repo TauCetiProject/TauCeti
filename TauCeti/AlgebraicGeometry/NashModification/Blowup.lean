@@ -114,65 +114,85 @@ private abbrev blowupQuotientπ :
   Hom.toImageIdealSheaf _ ≫ eqToHom (IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj
     (isEffectiveCartier_imageIdealSheaf_pullback_blowupToBase F φ)).symm
 
-private theorem rank_blowupQuotient (x : φ.imageIdealSheaf.blowup) :
-    (blowupQuotient F φ).rank x = 1 :=
-  InvertibleSheaf.rank_toFiniteLocallyFree_apply _ x
-
 /-! ### From the Nash modification to the blowup -/
 
+/-- Over `U`, the universal quotient of the Nash modification is an isomorphism. -/
+private theorem isIso_pullback_map_nashModificationQuotientπ :
+    IsIso ((pullback (toNashModification F 1 U hF hr)).map
+      (nashModificationQuotientπ F 1 U hF hr)) := by
+  have h := (nashModificationQuotientRestrictIso F 1 U hF hr).isIso_hom
+  rw [nashModificationQuotientRestrictIso_hom] at h
+  simpa only [isIso_comp_left_iff] using h
+
+/-- Morphisms into finite locally free sheaves on `N` vanish if they vanish over `U`. -/
+private theorem eq_zero_of_pullback_map_toNashModification_eq_zero [QuasiCompact U.ι]
+    {M N : (nashModification F 1 U hF hr).Modules} (hN : isFiniteLocallyFree _ N) {a : M ⟶ N}
+    (ha : (pullback (toNashModification F 1 U hF hr)).map a = 0) : a = 0 :=
+  hom_ext_of_pullback_map_eq _ hN (ha.trans (Functor.map_zero _ _ _).symm)
+
+/-- On the Nash modification, the pullback of `φ` kills the kernel of the universal quotient, as it
+does so over `U`, where the universal quotient is an isomorphism. -/
+private theorem kernel_ι_nashModificationQuotientπ_comp_eq_zero [QuasiCompact U.ι] :
+    kernel.ι (nashModificationQuotientπ F 1 U hF hr) ≫
+      (pullback (nashModificationToBase F 1 U hF hr)).map φ ≫
+        (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom = 0 := by
+  set j := toNashModification F 1 U hF hr
+  set q := nashModificationQuotientπ F 1 U hF hr
+  have := isIso_pullback_map_nashModificationQuotientπ F U hF hr
+  refine eq_zero_of_pullback_map_toNashModification_eq_zero F U hF hr
+    (ObjectProperty.prop_unit (isFiniteLocallyFree _)) ?_
+  rw [Functor.map_comp, (cancel_mono ((pullback j).map q)).mp (by
+    rw [← Functor.map_comp, kernel.condition, Functor.map_zero, zero_comp] :
+      (pullback j).map (kernel.ι q) ≫ (pullback j).map q = 0 ≫ (pullback j).map q), zero_comp]
+
+/-- The factorization `L ⟶ 𝒪_N` of the pullback of `φ` through the universal quotient. -/
+private def nashModificationQuotientToUnit [QuasiCompact U.ι] :
+    (nashModificationQuotient F 1 U hF hr).obj ⟶ 𝟙_ (nashModification F 1 U hF hr).Modules :=
+  Abelian.epiDesc _ _ (kernel_ι_nashModificationQuotientπ_comp_eq_zero F U hF hr φ)
+
+/-- The universal quotient followed by `L ⟶ 𝒪_N` is the pullback of `φ`. -/
+private theorem nashModificationQuotientπ_comp_nashModificationQuotientToUnit
+    [QuasiCompact U.ι] :
+    nashModificationQuotientπ F 1 U hF hr ≫ nashModificationQuotientToUnit F U hF hr φ =
+      (pullback (nashModificationToBase F 1 U hF hr)).map φ ≫
+        (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom :=
+  Abelian.comp_epiDesc _ _ _
+
 include hφ in
-/-- On the Nash modification, the pullback of `φ` factors through the universal quotient by an
-injection into the structure sheaf. -/
-private theorem exists_mono_nashModificationQuotientπ_comp_eq [QuasiCompact U.ι] :
-    ∃ e : (nashModificationQuotient F 1 U hF hr).obj ⟶ 𝟙_ (nashModification F 1 U hF hr).Modules,
-      Mono e ∧ nashModificationQuotientπ F 1 U hF hr ≫ e =
-        (pullback (nashModificationToBase F 1 U hF hr)).map φ ≫
-          (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom := by
+/-- The factorization `L ⟶ 𝒪_N` of the pullback of `φ` is injective: over `U` it is `φ|_U`. -/
+private theorem mono_nashModificationQuotientToUnit [QuasiCompact U.ι] :
+    Mono (nashModificationQuotientToUnit F U hF hr φ) := by
   set ν := nashModificationToBase F 1 U hF hr
   set j := toNashModification F 1 U hF hr
   set q := nashModificationQuotientπ F 1 U hF hr
-  set ψ := (pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom
-  -- Over `U`, the universal quotient is the identity quotient and `ψ` is `φ|_U`.
-  have : IsIso ((pullback j).map q) := by
-    have h := (nashModificationQuotientRestrictIso F 1 U hF hr).isIso_hom
-    rw [nashModificationQuotientRestrictIso_hom] at h
-    simpa only [isIso_comp_left_iff] using h
-  have : Mono ((pullback j).map ψ) := by
+  set e := nashModificationQuotientToUnit F U hF hr φ
+  have := isIso_pullback_map_nashModificationQuotientπ F U hF hr
+  have : Mono ((pullback j).map ((pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom)) := by
     -- As `j ≫ ν` is the inclusion of `U`, the pullback of `ψ` along `j` is `φ|_U` up to the
     -- comparison isomorphisms of pullbacks.
-    have : Mono ((pullback j).map ψ ≫ (pullbackObjUnitIso j).hom) := by
+    have : Mono ((pullback j).map ((pullback ν).map φ ≫ (pullbackObjUnitIso ν).hom) ≫
+        (pullbackObjUnitIso j).hom) := by
       rw [pullback_map_comp_pullbackObjUnitIso j ν
         (toNashModification_nashModificationToBase F 1 U hF hr)]
       infer_instance
     exact mono_of_mono _ (pullbackObjUnitIso j).hom
-  -- Morphisms into finite locally free sheaves on `N` vanish if they vanish over `U`.
-  have hj {M N' : (nashModification F 1 U hF hr).Modules} (hN : isFiniteLocallyFree _ N')
-      {a : M ⟶ N'} (ha : (pullback j).map a = 0) : a = 0 :=
-    hom_ext_of_pullback_map_eq j hN (ha.trans (Functor.map_zero _ _ _).symm)
-  have hk : kernel.ι q ≫ ψ = 0 := by
-    refine hj (ObjectProperty.prop_unit (isFiniteLocallyFree _)) ?_
-    rw [Functor.map_comp, (cancel_mono ((pullback j).map q)).mp (by
-      rw [← Functor.map_comp, kernel.condition, Functor.map_zero, zero_comp] :
-        (pullback j).map (kernel.ι q) ≫ (pullback j).map q = 0 ≫ (pullback j).map q), zero_comp]
-  refine ⟨Abelian.epiDesc q ψ hk, Abelian.mono_of_kernel_ι_eq_zero _ ?_,
-    Abelian.comp_epiDesc q ψ hk⟩
-  have : Mono ((pullback j).map (Abelian.epiDesc q ψ hk)) := by
-    rw [← IsIso.inv_hom_id_assoc ((pullback j).map q) ((pullback j).map (Abelian.epiDesc q ψ hk)),
-      ← Functor.map_comp, Abelian.comp_epiDesc]
+  have : Mono ((pullback j).map e) := by
+    rw [← IsIso.inv_hom_id_assoc ((pullback j).map q) ((pullback j).map e), ← Functor.map_comp,
+      nashModificationQuotientπ_comp_nashModificationQuotientToUnit]
     infer_instance
-  refine hj (nashModificationQuotient F 1 U hF hr).property ?_
-  rw [← cancel_mono ((pullback j).map (Abelian.epiDesc q ψ hk)), ← Functor.map_comp,
-    kernel.condition, Functor.map_zero, zero_comp]
+  refine Abelian.mono_of_kernel_ι_eq_zero _ ?_
+  refine eq_zero_of_pullback_map_toNashModification_eq_zero F U hF hr
+    (nashModificationQuotient F 1 U hF hr).property ?_
+  rw [← cancel_mono ((pullback j).map e), ← Functor.map_comp, kernel.condition, Functor.map_zero,
+    zero_comp]
 
-/-- A factorization of the pullback of `φ` through the universal quotient has the image ideal
-`I·𝒪_N`. -/
-private theorem imageIdealSheaf_eq_comap_nashModificationToBase
-    (e : (nashModificationQuotient F 1 U hF hr).obj ⟶ 𝟙_ (nashModification F 1 U hF hr).Modules)
-    (he : nashModificationQuotientπ F 1 U hF hr ≫ e =
-      (pullback (nashModificationToBase F 1 U hF hr)).map φ ≫
-        (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom) :
-    e.imageIdealSheaf = φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr) := by
-  rw [← Hom.imageIdealSheaf_pullback, ← he, Hom.imageIdealSheaf_comp_of_epi]
+/-- The factorization `L ⟶ 𝒪_N` of the pullback of `φ` has the image ideal `I·𝒪_N`. -/
+private theorem imageIdealSheaf_nashModificationQuotientToUnit [QuasiCompact U.ι] :
+    (nashModificationQuotientToUnit F U hF hr φ).imageIdealSheaf =
+      φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr) := by
+  rw [← Hom.imageIdealSheaf_pullback,
+    ← nashModificationQuotientπ_comp_nashModificationQuotientToUnit,
+    Hom.imageIdealSheaf_comp_of_epi]
 
 include hφ in
 /-- **The ideal `I·𝒪_N` is invertible.** On the Nash modification `N(X, F, 1, U)`, the inverse
@@ -180,11 +200,11 @@ image of the image ideal sheaf of `φ` is an effective Cartier ideal: it is the 
 injection of the universal invertible quotient into the structure sheaf. -/
 theorem isEffectiveCartier_comap_nashModificationToBase [QuasiCompact U.ι] :
     (φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr)).IsEffectiveCartier := by
-  obtain ⟨e, he, hqe⟩ := exists_mono_nashModificationQuotientπ_comp_eq F U hF hr φ hφ
-  rw [← imageIdealSheaf_eq_comap_nashModificationToBase F U hF hr φ e hqe]
+  have := mono_nashModificationQuotientToUnit F U hF hr φ hφ
+  rw [← imageIdealSheaf_nashModificationQuotientToUnit]
   exact InvertibleSheaf.isEffectiveCartier_imageIdealSheaf ⟨_,
     (FiniteLocallyFreeSheaf.isInvertible_iff_forall_rank_eq_one _).mpr
-      (rank_nashModificationQuotient F 1 U hF hr)⟩ e
+      (rank_nashModificationQuotient F 1 U hF hr)⟩ _
 
 /-- **The Nash modification of a rank-one sheaf is a blowup.** Let `F` be invertible over an open
 `U` whose inclusion is quasi-compact and scheme-theoretically dense, and let `φ : F ⟶ 𝒪_X` be
@@ -196,7 +216,8 @@ def nashModificationBlowupIso [QuasiCompact U.ι] [IsSchemeTheoreticallyDominant
   have := φ.imageIdealSheaf.isSchemeTheoreticallyDominant_preimage_blowupToBase U
   let ν := nashModificationToBase F 1 U hF hr
   let π := φ.imageIdealSheaf.blowupToBase
-  let a := nashModificationLift F 1 U hF hr π (blowupQuotientπ F φ) (rank_blowupQuotient F φ)
+  let a := nashModificationLift F 1 U hF hr π (blowupQuotientπ F φ)
+    (InvertibleSheaf.rank_toFiniteLocallyFree_apply _)
   let b := φ.imageIdealSheaf.blowupLift ν
     (isEffectiveCartier_comap_nashModificationToBase F U hF hr φ hφ)
   have hb : b ≫ π = ν := IdealSheafData.blowupLift_blowupToBase _ _ _
@@ -233,10 +254,10 @@ image ideal sheaf of `φ`, compatibly with the pullback of `φ`
 def nashModificationQuotientIsoComap [QuasiCompact U.ι] :
     (nashModificationQuotient F 1 U hF hr).obj ≅
       (φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr)).sheaf :=
-  have h := exists_mono_nashModificationQuotientπ_comp_eq F U hF hr φ hφ
-  have := h.choose_spec.1
-  h.choose.imageIdealSheafIso ≪≫ eqToIso (congrArg IdealSheafData.sheaf
-    (imageIdealSheaf_eq_comap_nashModificationToBase F U hF hr φ _ h.choose_spec.2))
+  have := mono_nashModificationQuotientToUnit F U hF hr φ hφ
+  (nashModificationQuotientToUnit F U hF hr φ).imageIdealSheafIso ≪≫
+    eqToIso (congrArg IdealSheafData.sheaf
+      (imageIdealSheaf_nashModificationQuotientToUnit F U hF hr φ))
 
 /-- The isomorphism of the universal quotient with `I·𝒪_N`, followed by the inclusion of `I·𝒪_N`
 into the structure sheaf, carries the universal quotient map to the pullback of `φ`. -/
@@ -248,12 +269,11 @@ theorem nashModificationQuotientπ_nashModificationQuotientIsoComap_hom_sheafι 
         (φ.imageIdealSheaf.comap (nashModificationToBase F 1 U hF hr)).sheafι =
       (pullback (nashModificationToBase F 1 U hF hr)).map φ ≫
         (pullbackObjUnitIso (nashModificationToBase F 1 U hF hr)).hom := by
-  have h := exists_mono_nashModificationQuotientπ_comp_eq F U hF hr φ hφ
-  have := h.choose_spec.1
+  have := mono_nashModificationQuotientToUnit F U hF hr φ hφ
   have hι := IdealSheafData.eqToHom_sheafιUnit
-    (imageIdealSheaf_eq_comap_nashModificationToBase F U hF hr φ _ h.choose_spec.2)
+    (imageIdealSheaf_nashModificationQuotientToUnit F U hF hr φ)
   rw [IdealSheafData.sheafιUnit_def, IdealSheafData.sheafιUnit_def] at hι
-  refine Eq.trans ?_ h.choose_spec.2
+  refine Eq.trans ?_ (nashModificationQuotientπ_comp_nashModificationQuotientToUnit F U hF hr φ)
   simp only [nashModificationQuotientIsoComap, Iso.trans_hom, eqToIso.hom]
   -- The unit is presented both in `Scheme.Modules` and in `SheafOfModules`, so `rw` cannot
   -- reassociate these composites; the steps are applied as terms.

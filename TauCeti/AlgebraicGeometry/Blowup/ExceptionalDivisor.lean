@@ -45,6 +45,8 @@ The results on the blowup along an ideal sheaf are in the namespace
   Cartier divisor on `X`.
 * `isIso_blowupToBase_of_isSplitEpi`: a section of the blowup morphism is its inverse.
 * `isSplitEpi_blowupToBase_iff`: the Cartier criterion for the blowup to admit a section.
+* `isSchemeTheoreticallyDominant_preimage_blowupToBase_support_compl`: the complement of the
+  exceptional divisor, the inverse image of `X ∖ V(I)`, is scheme-theoretically dense in `Bl_I X`.
 * `isSchemeTheoreticallyDominant_preimage_blowupToBase`: the inverse image in `Bl_I X` of a
   scheme-theoretically dense open of `X` with quasi-compact inclusion is scheme-theoretically
   dense.
@@ -178,6 +180,13 @@ theorem isSplitEpi_blowupToBase_iff : IsSplitEpi I.blowupToBase ↔ I.IsEffectiv
   rw [← I.isIso_blowupToBase_iff]
   exact ⟨fun _ ↦ I.isIso_blowupToBase_of_isSplitEpi, fun _ ↦ inferInstance⟩
 
+/-- The inverse image in the blowup of the complement of the centre, which is the complement of
+the exceptional divisor, is scheme-theoretically dense. -/
+instance isSchemeTheoreticallyDominant_preimage_blowupToBase_support_compl :
+    IsSchemeTheoreticallyDominant (I.blowupToBase ⁻¹ᵁ I.support.compl).ι := by
+  rw [← I.compl_support_comap]
+  exact I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
+
 /-- A quasi-compact schematically dominant morphism stays schematically dominant after
 lifting to the blowup when the pulled-back centre is an effective Cartier divisor. -/
 theorem isSchemeTheoreticallyDominant_blowupLift {V : Scheme.{u}} (f : V ⟶ X)
@@ -186,10 +195,6 @@ theorem isSchemeTheoreticallyDominant_blowupLift {V : Scheme.{u}} (f : V ⟶ X)
   let U : X.Opens := I.support.compl
   have : IsSchemeTheoreticallyDominant (f ∣_ U) :=
     .of_isPullback (isPullback_morphismRestrict f U).flip
-  have : IsSchemeTheoreticallyDominant (I.blowupToBase ⁻¹ᵁ U).ι := by
-    dsimp only [U]
-    rw [← I.compl_support_comap]
-    exact I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
   -- On the complement the lift factors through two schematically dominant maps and an isomorphism.
   refine @IsSchemeTheoreticallyDominant.of_comp _ _ _ (f ⁻¹ᵁ U).ι _ ?_
   rw [I.eq_comp_inv_blowupToBase_restrict_compl_support ((f ⁻¹ᵁ U).ι ≫ I.blowupLift f hf)
@@ -206,10 +211,6 @@ theorem isSchemeTheoreticallyDominant_preimage_blowupToBase (U : X.Opens) [Quasi
   let C : X.Opens := I.support.compl
   have : IsSchemeTheoreticallyDominant (U.ι ∣_ C) :=
     .of_isPullback (isPullback_morphismRestrict U.ι C).flip
-  have : IsSchemeTheoreticallyDominant (I.blowupToBase ⁻¹ᵁ C).ι := by
-    dsimp only [C]
-    rw [← I.compl_support_comap]
-    exact I.isEffectiveCartier_comap_blowupToBase.isSchemeTheoreticallyDominant_support_compl_ι
   refine IsOpenImmersion.isSchemeTheoreticallyDominant_of_range_subset _
     ((U.ι ∣_ C) ≫ inv (I.blowupToBase ∣_ C) ≫ (I.blowupToBase ⁻¹ᵁ C).ι) ?_
   rintro _ ⟨x, rfl⟩
