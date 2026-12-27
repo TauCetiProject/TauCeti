@@ -28,16 +28,20 @@ nonnegative exactly when `a * b ∈ P`, and `P` is its pullback along `A → K`
 the homomorphism `φ`. Conversely, the pullback of the nonnegative cone of an ordered field is an
 ordering, by `Subsemiring.IsOrdering.comap`.
 
+More generally, let `T` be a subsemiring of `A` containing every square and `𝔭` a prime ideal
+such that `u ^ 2 + t ∉ 𝔭` whenever `u ∉ 𝔭` and `t ∈ T`. The last two results extend the
+residue field and real closure constructions to this setting.
+
 ## Main statements
 
 * `Subsemiring.IsOrdering.exists_isOrdering_comap_eq`: an ordering is the pullback of an ordering
   of the fraction field of the quotient by its support.
 * `Subsemiring.isOrdering_iff_exists_ringHom`: a subsemiring is an ordering exactly when it is the
   pullback of the nonnegative cone of an ordered real closed field.
-
-More generally, a cone containing all squares induces a preordering of the residue field at
-a prime at which `u² + t` cannot vanish for nonzero residue `u` and cone element `t`.
-This gives a homomorphism to a real closed field with that prime as kernel.
+* `TauCeti.exists_linearOrder_fractionRing_quotient`: the residue field at `𝔭` admits a field
+  ordering in which the image of every element of `T` is nonnegative.
+* `TauCeti.exists_ringHom_isRealClosed_ker_eq`: there is a ring homomorphism from `A` to an
+  ordered real closed field with kernel `𝔭` that is nonnegative on `T`.
 
 ## References
 

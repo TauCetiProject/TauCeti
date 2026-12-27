@@ -37,7 +37,8 @@ namespace Submonoid
 
 variable {A : Type*} [CommSemiring A] {T : Subsemiring A}
 
-/-- Squares from `M` plus elements of `T` form a multiplicative set. -/
+/-- The submonoid of elements `b ^ 2 + t` with `b ∈ M` and `t ∈ T`, where the subsemiring `T`
+contains every square. -/
 def sqAddCone (M : Submonoid A) (hT : ∀ x : A, IsSquare x → x ∈ T) : Submonoid A where
   carrier := {x | ∃ b ∈ M, ∃ t ∈ T, b ^ 2 + t = x}
   one_mem' := ⟨1, M.one_mem, 0, T.zero_mem, by simp⟩

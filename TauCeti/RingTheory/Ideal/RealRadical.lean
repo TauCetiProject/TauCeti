@@ -30,8 +30,9 @@ real ideal containing `I`. It consists of the elements `a` for which `a ^ (2 * m
 `m` and some sum of squares `s`, and it is the intersection of the real prime ideals containing
 `I`; if there are none, it is the unit ideal.
 
-The last two descriptions rest on the fact that an ideal which is maximal among those that contain
-no element of the form `a ^ (2 * m) + s` is a real prime ideal. No noetherian hypothesis is needed.
+The last two descriptions follow by applying `Ideal.exists_isPrime_of_sq_add_notMem` to the
+submonoid of powers of `a` and the subsemiring of sums of squares. No noetherian hypothesis
+is needed.
 
 ## Main definitions
 
@@ -47,6 +48,9 @@ no element of the form `a ^ (2 * m) + s` is a real prime ideal. No noetherian hy
   minimal primes over it are real.
 * `Ideal.isReal_iff_isSemireal`, `Ideal.isReal_iff_isSemireal_fractionRing`: a prime ideal is real
   exactly when the fraction field of its quotient is semireal.
+* `Ideal.exists_isPrime_of_sq_add_notMem`: let `M` be a submonoid and `T` a subsemiring containing
+  every square. An ideal avoiding all `b ^ 2 + t` with `b ∈ M` and `t ∈ T` extends to a prime
+  ideal `P` disjoint from `M` such that `u ^ 2 + t ∈ P` with `t ∈ T` implies `u ∈ P`.
 * `Ideal.isReal_realRadical`, `Ideal.realRadical_le_iff`: the real radical is the least real ideal
   containing the given one.
 * `Ideal.mem_realRadical_iff`: the description of the members of the real radical.
@@ -187,8 +191,10 @@ theorem radical_le_realRadical (I : Ideal A) : I.radical ≤ I.realRadical :=
 
 variable {T : Subsemiring A}
 
-/-- An ideal avoiding all `b² + t` extends to a prime ideal disjoint from `M` in which
-membership of `u² + t` for `t ∈ T` forces membership of `u`. -/
+/-- Let `T` be a subsemiring of `A` containing every square and `M` a submonoid of `A`.
+If `I` contains no element of the form `b ^ 2 + t` with `b ∈ M` and `t ∈ T`, then some prime
+ideal `P` contains `I`, is disjoint from `M`, and satisfies `u ∈ P` whenever `u ^ 2 + t ∈ P`
+and `t ∈ T`. -/
 theorem exists_isPrime_of_sq_add_notMem (I : Ideal A) (hT : ∀ x : A, IsSquare x → x ∈ T)
     (M : Submonoid A) (h : ∀ b ∈ M, ∀ t ∈ T, b ^ 2 + t ∉ I) :
     ∃ P : Ideal A, P.IsPrime ∧ I ≤ P ∧ Disjoint (M : Set A) P ∧
@@ -219,7 +225,8 @@ theorem exists_isPrime_of_sq_add_notMem (I : Ideal A) (hT : ∀ x : A, IsSquare 
     ⟨m, hm, t + r * r * s, T.add_mem ht (T.mul_mem (hT _ ⟨r, rfl⟩) hs),
        by rw [← hmt, add_assoc]⟩
 
-/-- Specializing to powers and sums of squares gives a real prime avoiding `a`. -/
+/-- If `I` contains no element of the form `a ^ (2 * m) + s` with `m : ℕ` and `s` a sum of squares,
+then some real prime ideal containing `I` does not contain `a`. -/
 private theorem exists_isPrime_isReal_notMem {a : A}
     (ha : ¬ ∃ m : ℕ, ∃ s : A, IsSumSq s ∧ a ^ (2 * m) + s ∈ I) :
     ∃ P : Ideal A, I ≤ P ∧ P.IsPrime ∧ P.IsReal ∧ a ∉ P := by
