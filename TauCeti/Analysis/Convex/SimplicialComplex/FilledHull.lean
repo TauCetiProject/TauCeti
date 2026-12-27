@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Convex.SimplicialComplex.Restrict
 public import TauCeti.Topology.FilledHull
 import Mathlib.Analysis.Normed.Affine.Convex
 import Mathlib.Tactic.TypeStar
+import TauCeti.Analysis.Convex.Intrinsic.Closure
 import TauCeti.Analysis.Convex.SimplicialComplex.Arrangement
 import TauCeti.Analysis.Convex.SimplicialComplex.Regular
 import TauCeti.Analysis.Normed.Module.FilledHull
@@ -83,12 +84,8 @@ theorem exists_simplicialComplex_space_eq_filledHull_iUnion {C : ι → Set E}
       hdisj | hmeet
     · have hconv := convex_convexHull ℝ (s : Set E)
       have hinside := hconv.intrinsicInterior.isPreconnected.subset_filledHull hdisj hne
-      obtain ⟨x, hx, -⟩ := hne
-      intro y hy
-      have hseg := hconv.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
-        hx (subset_intrinsicClosure hy)
-      exact hHclosed.closure_subset_iff.mpr (hseg.trans hinside)
-        (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
+      exact (hconv.subset_closure_intrinsicInterior (hne.mono inter_subset_left)).trans
+        (closure_minimal hinside hHclosed)
     · exact (hKS s hs hmeet).trans hSH
   refine ⟨K.restrictConvexHull H, hKfin.subset restrictConvexHull_le,
     (space_restrictConvexHull hKH).trans (inter_eq_right.mpr hHK), ?_, ?_⟩
