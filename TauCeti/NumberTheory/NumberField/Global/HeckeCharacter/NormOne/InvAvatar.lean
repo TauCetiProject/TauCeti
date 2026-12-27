@@ -65,6 +65,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 
 /-- The base change to `E` of a weight-zero tame character of the norm-one ideles has the zero
 algebraic infinity type. -/
+@[simp]
 theorem infinityType_ofNormOneHom_automorphicCharacter
     (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) :
     (ofNormOneHom ϑ.automorphicCharacter).infinityType =
@@ -132,17 +133,15 @@ theorem invAvatar_mul (ϑ ψ : NormOneTameCharacter (maximalRealSubfield E) E T)
           exact infinityType_ofNormOneHom_automorphicCharacter (ϑ * ψ))
     simpa [automorphicCharacter_mul, map_mul] using h
   rw [invAvatar, invAvatar, invAvatar, hmul]
-  ext g : 1
-  simp only [inv_apply, _root_.mul_apply, mul_inv_rev]
-  exact mul_comm _ _
+  exact mul_inv (galoisCharacter _ _ _) _
 
 /-- The avatar of a power of a tame character is the power of the avatar. -/
 @[simp]
 theorem invAvatar_pow (ϑ : NormOneTameCharacter (maximalRealSubfield E) E T) (n : ℕ)
-    (ι : ℂ →+* PadicAlgCl p) : (ϑ ^ n).invAvatar ι = ϑ.invAvatar ι ^ n := by
-  induction n with
-  | zero => rw [pow_zero, pow_zero, invAvatar_one]
-  | succ n ih => rw [pow_succ, pow_succ, invAvatar_mul, ih]
+    (ι : ℂ →+* PadicAlgCl p) : (ϑ ^ n).invAvatar ι = ϑ.invAvatar ι ^ n :=
+  map_pow (MonoidHom.mk'
+    (fun ξ : NormOneTameCharacter (maximalRealSubfield E) E T ↦ ξ.invAvatar ι)
+    (fun ξ ψ ↦ invAvatar_mul ξ ψ ι)) ϑ n
 
 /-- The value of `invAvatar` at a Frobenius datum `y` at which the base change of `ϑ` is
 unramified: the inverse of `ι` of the local component at a uniformizer. -/
