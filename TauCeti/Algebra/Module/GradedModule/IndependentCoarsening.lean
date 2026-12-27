@@ -15,13 +15,10 @@ pieces of `coarsenGrading ℳ f` have the same supremum as the pieces of `ℳ`, 
 independent if the pieces of `ℳ` are. No decomposition of `M` is needed, so this applies to families
 that do not span `M`. For an internal direct sum see `DirectSum.IsInternal.iSup_fiber`.
 
-These statements are not in `Algebra/Module/GradedModule/Coarsen.lean`, which 27,221 modules import
-directly or indirectly (December 2026), to keep that file unchanged.
-
 ## Main results
 
 * `TauCeti.iSup_coarsenGrading`: coarsening preserves the supremum of a family.
-* `TauCeti.iSupIndep_coarsenGrading`: coarsening preserves independence.
+* `iSupIndep.coarsenGrading`: coarsening preserves independence.
 -/
 
 public section
@@ -39,8 +36,9 @@ theorem iSup_coarsenGrading [Semiring R] [AddCommMonoid M] [Module R M] (ℳ : �
 
 /-- **Coarsening an independent family of submodules along any map of index types gives an
 independent family.** -/
-theorem iSupIndep_coarsenGrading [Ring R] [AddCommGroup M] [Module R M] {ℳ : ι → Submodule R M}
-    (h : iSupIndep ℳ) (f : ι → κ) : iSupIndep (coarsenGrading ℳ f) := fun k =>
+theorem _root_.iSupIndep.coarsenGrading [Ring R] [AddCommGroup M] [Module R M]
+    {ℳ : ι → Submodule R M} (h : iSupIndep ℳ) (f : ι → κ) :
+    iSupIndep (TauCeti.coarsenGrading ℳ f) := fun k =>
   (h.disjoint_biSup_biSup (s := f ⁻¹' {k}) (t := (f ⁻¹' {k})ᶜ) disjoint_compl_right).mono
     (coarsenGrading_le_iff.mpr fun _ hi => le_biSup ℳ (Set.mem_preimage.mpr hi))
     (iSup₂_le fun _ hj => coarsenGrading_le_iff.mpr fun i hi =>

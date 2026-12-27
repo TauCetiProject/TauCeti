@@ -117,7 +117,7 @@ theorem iSupIndep_toralDegreeSubmodule :
     iSupIndep (toralDegreeSubmodule R M f hf) := by
   rw [← Submodule.iSupIndep_restrictScalars_iff R]
   simp only [restrictScalars_toralDegreeSubmodule]
-  exact iSupIndep_coarsenGrading (iSupIndep_toralWeightSpace D R M) f
+  exact (iSupIndep_toralWeightSpace D R M).coarsenGrading f
 
 /-- The `M_t` span `M` if the weight spaces do. -/
 theorem iSup_toralDegreeSubmodule (h : ⨆ μ, toralWeightSpace D R M μ = ⊤) :
