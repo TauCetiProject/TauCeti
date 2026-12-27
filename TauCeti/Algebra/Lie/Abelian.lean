@@ -52,8 +52,26 @@ variable [Semiring R] [Module R M]
 
 instance : Module R (AbelianLieAlgebra M) := inferInstanceAs (Module R M)
 
+instance {S : Type*} [Semiring S] [SMul R S] [Module S M] [IsScalarTower R S M] :
+    IsScalarTower R S (AbelianLieAlgebra M) :=
+  inferInstanceAs (IsScalarTower R S M)
+
 /-- The underlying module of the abelian Lie algebra is the original module. -/
 def equiv : AbelianLieAlgebra M ≃ₗ[R] M := LinearEquiv.refl R M
+
+variable {R M} in
+/-- The identification with the original module does not depend on the scalars, so it is linear over
+every semiring acting on the module. -/
+theorem equiv_smul {S : Type*} [Semiring S] [Module S M] (s : S) (x : AbelianLieAlgebra M) :
+    equiv R M (s • x) = s • equiv R M x :=
+  (rfl)
+
+variable {R M} in
+/-- The inverse of the identification with the original module is linear over every semiring acting
+on the module. -/
+theorem equiv_symm_smul {S : Type*} [Semiring S] [Module S M] (s : S) (x : M) :
+    (equiv R M).symm (s • x) = s • (equiv R M).symm x :=
+  (rfl)
 
 end Semiring
 
