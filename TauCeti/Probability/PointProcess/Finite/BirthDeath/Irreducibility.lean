@@ -13,15 +13,17 @@ import TauCeti.Probability.Kernel.Composition.Power
 # Irreducibility of the birth–death Metropolis–Hastings kernel
 
 Let `κ` be the birth–death Metropolis–Hastings kernel for an unnormalised density `h` that is
-locally stable on `W` with bound `φ`, and let `c = ∫_W φ dμ`. From a configuration `x ≠ ∅`, local
-stability bounds every acceptance ratio of a death below by `p n(x) / ((1 - p) c)` if `h x ≠ 0`, and
-every death is accepted if `h x = 0`. So some death is proposed and accepted with probability at
+locally stable on `W` with bound `φ` and zero off the configurations in `W`. Let `φ` and `h` be
+measurable, let `p < 1`, and let `c = ∫_W φ dμ`. From a configuration `x ≠ ∅`, local stability
+bounds every acceptance ratio of a death below by `p n(x) / ((1 - p) c)` if `h x ≠ 0`, and every
+death is accepted if `h x = 0`. So some death is proposed and accepted with probability at
 least `min (1 - p) (p / c)`; and `κ` stays at `∅` with probability at least `1 - p`. Hence `∅` is
 reached from `x` in any number `m ≥ n(x)` of steps with probability at least
 `min (1 - p) (p / c) ^ m`.
 
-In particular the chain is irreducible with respect to the Dirac measure at `∅`, from every
-starting point. Reaching `∅` in all numbers `m ≥ n(x)` of steps also excludes periodicity.
+If moreover `0 < p` and `c < ∞`, this bound is positive. Then the chain is irreducible with respect
+to the Dirac measure at `∅`, from every starting point. Reaching `∅` in all numbers `m ≥ n(x)` of
+steps also excludes periodicity.
 
 The point space may have atoms here; they matter only for reversibility
 (`TauCeti.birthDeathKernel_isReversible`).
@@ -32,6 +34,7 @@ The point space may have atoms here; they matter only for reversibility
 
 ## Main results
 
+* `TauCeti.min_le_birthDeathAcceptance_erase`: the lower bound for accepting a death.
 * `TauCeti.birthDeathConst_pow_le_birthDeathKernel_pow`: the lower bound for reaching `∅`.
 * `TauCeti.birthDeathKernel_pow_singleton_empty_pos`: `∅` is reached from every `x` in every
   number `m ≥ n(x)` of steps with positive probability.
@@ -76,8 +79,11 @@ theorem birthDeathConst_pos (hc : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ �
   rw [birthDeathConst_def, lt_min_iff]
   exact ⟨ENNReal.coe_pos.2 (tsub_pos_of_lt hp'), ENNReal.div_pos (by simpa using hp.ne') hc⟩
 
-/-- Local stability bounds the acceptance probability of a death from below. -/
-private theorem min_le_birthDeathAcceptance_erase [DecidableEq S]
+/-- **Local stability bounds the acceptance probability of a death from below.** Let `h` be locally
+stable on `W` with bound `φ`, and zero off the configurations in `W`. Then the death of any point of
+any configuration `x` is accepted with probability at least
+`min 1 (p n(x) / ((1 - p) ∫_W φ dμ))`. -/
+theorem min_le_birthDeathAcceptance_erase [DecidableEq S]
     (hls : Probability.IsLocallyStable W φ h)
     (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W) {x : Finset S} {η : S} (hη : η ∈ x) :
     min 1 (p * x.card / (((1 - p : ℝ≥0) : ℝ≥0∞) * ∫⁻ u in W, φ u ∂μ)) ≤
@@ -108,7 +114,7 @@ private theorem death_le_lintegral_birthDeathKernel (hφ : Measurable φ) (hh : 
       ∫⁻ y, F y ∂birthDeathKernel μ W φ p h Q x := by
   have ha := measurable_birthDeathAcceptance μ W hφ p hh
   rw [birthDeathKernel_def, Kernel.lintegral_metropolisHastings _ ha _ hF, hQ,
-    lintegral_birthDeathProposal hφ p x
+    lintegral_birthDeathProposal hφ.aemeasurable p x
       (F := fun y ↦ birthDeathAcceptance μ W φ p h x y * F y) (ha.of_uncurry_left.mul hF)]
   refine le_trans (le_of_eq ?_) (le_add_right le_add_self)
   split_ifs with hx
@@ -151,9 +157,10 @@ private theorem birthDeathConst_mul_le_lintegral (hφ : Measurable φ) (hh : Mea
           mul_assoc]
     _ ≤ _ := by gcongr
 
-/-- **Reaching the empty configuration.** From every configuration `x`, also one of density zero,
-the birth–death chain is at `∅` after `m ≥ n(x)` steps with probability at least
-`birthDeathConst μ W φ p ^ m`. -/
+/-- **Reaching the empty configuration.** Let `φ` and `h` be measurable, let `h` be locally stable
+on `W` with bound `φ` and zero off the configurations in `W`, and let `p < 1`. From every
+configuration `x`, also one of density zero, the birth–death chain is at `∅` after `m ≥ n(x)`
+steps with probability at least `birthDeathConst μ W φ p ^ m`. -/
 theorem birthDeathConst_pow_le_birthDeathKernel_pow (hφ : Measurable φ) (hh : Measurable h)
     (hls : Probability.IsLocallyStable W φ h)
     (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W) (hp' : p < 1)
@@ -172,8 +179,9 @@ theorem birthDeathConst_pow_le_birthDeathKernel_pow (hφ : Measurable φ) (hh : 
     rw [Finset.card_erase_of_mem hη]
     lia
 
-/-- If `0 < p` and `∫_W φ dμ < ∞`, then from every configuration `x` the birth–death chain is at `∅`
-after `m ≥ n(x)` steps with positive probability. -/
+/-- Let `φ` and `h` be measurable, let `h` be locally stable on `W` with bound `φ` and zero off the
+configurations in `W`, and let `0 < p < 1` and `∫_W φ dμ < ∞`. Then from every configuration `x` the
+birth–death chain is at `∅` after `m ≥ n(x)` steps with positive probability. -/
 theorem birthDeathKernel_pow_singleton_empty_pos (hφ : Measurable φ) (hh : Measurable h)
     (hls : Probability.IsLocallyStable W φ h)
     (hW : ∀ x, h x ≠ 0 → (x : Set S) ⊆ W) (hc : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ ∞)

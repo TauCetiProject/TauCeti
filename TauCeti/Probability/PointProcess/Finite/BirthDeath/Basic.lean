@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Weighted
 public import TauCeti.Probability.Kernel.Metropolis.Hastings
 public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 public import TauCeti.Probability.PointProcess.Finite.Stability
+public import TauCeti.Probability.Process.EmpiricalMeasure
 import TauCeti.MeasureTheory.MeasurableSpace.Graph
 import TauCeti.Probability.PointProcess.Finite.JointMeasurability
 
@@ -49,7 +50,8 @@ example a Polish space with its Borel `σ`-algebra.
 
 ## Main results
 
-* `TauCeti.lintegral_birthDeathProposal`: integrals against the proposal.
+* `TauCeti.lintegral_birthDeathProposal`: integrals against the proposal, for a birth density that
+  is almost everywhere measurable on the window.
 * `TauCeti.birthDeathAcceptance_insert`, `TauCeti.birthDeathAcceptance_erase`: the acceptance
   probabilities of a birth and of a death.
 * `TauCeti.isMarkovKernel_birthDeathKernel`: the kernel is Markov if the proposal kernel is.
@@ -91,7 +93,7 @@ def birthDeathProposal (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : �
     Measure (Finset S) :=
   (p : ℝ≥0∞) • ((μ.restrict W).weighted φ).map (fun ξ ↦ insert ξ x) +
     ((1 - p : ℝ≥0) : ℝ≥0∞) • if x = ∅ then Measure.dirac ∅
-      else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η)
+      else (empiricalFiniteMeasure fun η : x ↦ x.erase η : Measure (Finset S))
 
 /-- Unfolds `TauCeti.birthDeathProposal`. -/
 theorem birthDeathProposal_def (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
@@ -99,7 +101,7 @@ theorem birthDeathProposal_def (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
     birthDeathProposal μ W φ p x =
       (p : ℝ≥0∞) • ((μ.restrict W).weighted φ).map (fun ξ ↦ insert ξ x) +
         ((1 - p : ℝ≥0) : ℝ≥0∞) • if x = ∅ then Measure.dirac ∅
-          else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η) :=
+          else (empiricalFiniteMeasure fun η : x ↦ x.erase η : Measure (Finset S)) :=
   (rfl)
 
 /-- The **birth–death acceptance probability** of the move `x → y`: the minimum of `1` and the
@@ -181,29 +183,38 @@ variable {μ : Measure S} {W : Set S} {φ : S → ℝ≥0} {p : ℝ≥0} {h : Fi
 
 /-! ### The proposal -/
 
-/-- **Integrals against the birth–death proposal.** -/
-theorem lintegral_birthDeathProposal (hφ : Measurable φ) (p : ℝ≥0) (x : Finset S)
+/-- Integrals against the birth–death proposal, with the birth law as a weighted measure. -/
+private theorem lintegral_birthDeathProposal_weighted (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
+    (p : ℝ≥0) (x : Finset S) {F : Finset S → ℝ≥0∞} (hF : Measurable F) :
+    ∫⁻ y, F y ∂birthDeathProposal μ W φ p x =
+      p * ∫⁻ ξ, F (insert ξ x) ∂(μ.restrict W).weighted φ + ((1 - p : ℝ≥0) : ℝ≥0∞) *
+        if x = ∅ then F ∅ else (x.card : ℝ≥0∞)⁻¹ * ∑ η ∈ x, F (x.erase η) := by
+  rw [birthDeathProposal_def, lintegral_add_measure, lintegral_smul_measure,
+    lintegral_smul_measure, lintegral_map hF (measurable_insert_config_left x)]
+  simp only [smul_eq_mul]
+  split_ifs with hx
+  · rw [lintegral_dirac' _ hF]
+  · rw [lintegral_empiricalFiniteMeasure hF, Fintype.card_coe,
+      Finset.sum_coe_sort x fun η ↦ F (x.erase η)]
+
+/-- **Integrals against the birth–death proposal**, for a birth density that is almost everywhere
+measurable on the window. -/
+theorem lintegral_birthDeathProposal (hφ : AEMeasurable φ (μ.restrict W)) (p : ℝ≥0) (x : Finset S)
     {F : Finset S → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ y, F y ∂birthDeathProposal μ W φ p x =
       p * ((∫⁻ u in W, φ u ∂μ)⁻¹ * ∫⁻ ξ in W, φ ξ * F (insert ξ x) ∂μ) +
         ((1 - p : ℝ≥0) : ℝ≥0∞) *
           if x = ∅ then F ∅ else (x.card : ℝ≥0∞)⁻¹ * ∑ η ∈ x, F (x.erase η) := by
-  have hins := measurable_insert_config_left x
-  rw [birthDeathProposal_def, lintegral_add_measure, lintegral_smul_measure,
-    lintegral_smul_measure, lintegral_map hF hins, Measure.lintegral_weighted hφ.aemeasurable]
-  simp only [smul_eq_mul]
-  split_ifs with hx
-  · rw [lintegral_dirac' _ hF]
-  · rw [lintegral_smul_measure, lintegral_finsetSum_measure, smul_eq_mul]
-    simp_rw [lintegral_dirac' _ hF]
+  rw [lintegral_birthDeathProposal_weighted μ W φ p x hF, Measure.lintegral_weighted hφ]
 
 /-- The death part of the proposal has mass `1`. -/
 private theorem ite_dirac_erase_univ (x : Finset S) :
     (if x = ∅ then Measure.dirac ∅
-      else (x.card : ℝ≥0∞)⁻¹ • ∑ η ∈ x, Measure.dirac (x.erase η)) Set.univ = 1 := by
+      else (empiricalFiniteMeasure fun η : x ↦ x.erase η : Measure (Finset S))) Set.univ = 1 := by
   split_ifs with hx
-  · simp
-  · simp [ENNReal.inv_mul_cancel, hx]
+  · exact measure_univ
+  · have : Nonempty x := (Finset.ne_empty_iff_nonempty.1 hx).to_subtype
+    exact measure_univ
 
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal is a
 probability measure. -/
@@ -218,43 +229,42 @@ theorem isProbabilityMeasure_birthDeathProposal (hc : ∫⁻ u in W, (φ u : ℝ
     smul_eq_mul, smul_eq_mul, mul_one, mul_one, ← ENNReal.coe_add, add_tsub_cancel_of_le hp,
     ENNReal.coe_one]
 
-/-- The birth–death proposal depends measurably on the configuration. -/
-theorem measurable_birthDeathProposal [MeasurableEq S] (hφ : Measurable φ) (p : ℝ≥0) :
+/-- The birth–death proposal depends measurably on the configuration, for every birth density. -/
+theorem measurable_birthDeathProposal [MeasurableEq S] (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
+    (p : ℝ≥0) :
     Measurable (birthDeathProposal μ W φ p) := by
   refine Measure.measurable_of_measurable_coe _ fun B hB ↦ ?_
   have hF : Measurable (B.indicator (1 : Finset S → ℝ≥0∞)) := measurable_one.indicator hB
-  have hbirth : Measurable fun x : Finset S ↦ (∫⁻ u in W, φ u ∂μ)⁻¹ *
-      ∫⁻ ξ in W, φ ξ * B.indicator (1 : Finset S → ℝ≥0∞) (insert ξ x) ∂μ := by
-    simp_rw [← Measure.lintegral_weighted (μ := μ.restrict W) hφ.aemeasurable]
-    exact (measurable_iff_measurable_comp_toConfig _).mpr fun n ↦
+  have hbirth : Measurable fun x : Finset S ↦
+      ∫⁻ ξ, B.indicator (1 : Finset S → ℝ≥0∞) (insert ξ x) ∂(μ.restrict W).weighted φ :=
+    (measurable_iff_measurable_comp_toConfig _).mpr fun n ↦
       Measurable.lintegral_prod_left' (measurable_insert_toConfig hF n)
   have hdeath : Measurable fun x : Finset S ↦
       ∑ η ∈ x, B.indicator (1 : Finset S → ℝ≥0∞) (x.erase η) :=
     measurable_sum_erase (g := fun _ y ↦ B.indicator 1 y) (hF.comp measurable_snd)
   have hcard : Measurable fun x : Finset S ↦ (x.card : ℝ≥0∞)⁻¹ :=
     (measurable_from_top.comp measurable_card).inv
-  have hval (x : Finset S) := lintegral_birthDeathProposal (μ := μ) (W := W) hφ p x hF
+  have hval (x : Finset S) := lintegral_birthDeathProposal_weighted μ W φ p x hF
   simp only [lintegral_indicator_one hB] at hval
   simp only [hval]
   exact (hbirth.const_mul _).add
     ((Measurable.ite measurableSet_singleton_empty measurable_const (hcard.mul hdeath)).const_mul _)
 
-/-- The **birth–death proposal kernel**: the proposal as a kernel, for a measurable birth
-density. -/
+/-- The **birth–death proposal kernel**: the proposal as a kernel, for every birth density. -/
 def birthDeathProposalKernel [MeasurableEq S] (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
-    (p : ℝ≥0) (hφ : Measurable φ) : Kernel (Finset S) (Finset S) :=
-  ⟨birthDeathProposal μ W φ p, measurable_birthDeathProposal hφ p⟩
+    (p : ℝ≥0) : Kernel (Finset S) (Finset S) :=
+  ⟨birthDeathProposal μ W φ p, measurable_birthDeathProposal μ W φ p⟩
 
 /-- The birth–death proposal kernel at `x` is the birth–death proposal from `x`. -/
 @[simp]
-theorem birthDeathProposalKernel_apply [MeasurableEq S] (hφ : Measurable φ)
-    (x : Finset S) : birthDeathProposalKernel μ W φ p hφ x = birthDeathProposal μ W φ p x :=
+theorem birthDeathProposalKernel_apply [MeasurableEq S] (μ : Measure S) (W : Set S) (φ : S → ℝ≥0)
+    (p : ℝ≥0) (x : Finset S) : birthDeathProposalKernel μ W φ p x = birthDeathProposal μ W φ p x :=
   (rfl)
 
 /-- The birth–death proposal kernel is finite, without conditions on `∫_W φ dμ` and `p`: its total
 mass is at most `p + 1`. -/
-instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] (hφ : Measurable φ) :
-    IsFiniteKernel (birthDeathProposalKernel μ W φ p hφ) := by
+instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] :
+    IsFiniteKernel (birthDeathProposalKernel μ W φ p) := by
   refine ⟨⟨p + 1, by finiteness, fun x ↦ ?_⟩⟩
   rw [birthDeathProposalKernel_apply, birthDeathProposal_def, add_apply, smul_apply, smul_apply,
     ite_dirac_erase_univ, Measure.map_apply (measurable_insert_config_left x) .univ,
@@ -263,9 +273,9 @@ instance isFiniteKernel_birthDeathProposalKernel [MeasurableEq S] (hφ : Measura
 
 /-- If `φ` has a positive finite integral over `W` and `p ≤ 1`, the birth–death proposal kernel is
 a Markov kernel. -/
-theorem isMarkovKernel_birthDeathProposalKernel [MeasurableEq S] (hφ : Measurable φ)
+theorem isMarkovKernel_birthDeathProposalKernel [MeasurableEq S]
     (hc : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ 0) (hc' : ∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ ≠ ∞) (hp : p ≤ 1) :
-    IsMarkovKernel (birthDeathProposalKernel μ W φ p hφ) :=
+    IsMarkovKernel (birthDeathProposalKernel μ W φ p) :=
   ⟨isProbabilityMeasure_birthDeathProposal hc hc' hp⟩
 
 /-! ### The acceptance probability -/
@@ -285,17 +295,15 @@ theorem birthDeathAcceptance_insert {x : Finset S} (hx : h x ≠ 0) {ξ : S} (h�
     birthDeathAcceptance μ W φ p h x (insert ξ x) =
       min 1 ((h (insert ξ x) : ℝ≥0∞) * ((1 - p : ℝ≥0) : ℝ≥0∞) * (∫⁻ u in W, φ u ∂μ) /
         ((h x : ℝ≥0∞) * φ ξ * p * (x.card + 1))) := by
-  have hsub : insert ξ x \ x = {ξ} := by grind
-  simp [birthDeathAcceptance, hx, hsub]
+  simp [birthDeathAcceptance, hx, Finset.insert_sdiff_cancel hξ]
 
 /-- The acceptance probability of the death of a point `η ∈ x`. -/
 theorem birthDeathAcceptance_erase {x : Finset S} (hx : h x ≠ 0) {η : S} (hη : η ∈ x) :
     birthDeathAcceptance μ W φ p h x (x.erase η) =
       min 1 ((h (x.erase η) : ℝ≥0∞) * φ η * p * x.card /
         ((h x : ℝ≥0∞) * ((1 - p : ℝ≥0) : ℝ≥0∞) * ∫⁻ u in W, φ u ∂μ)) := by
-  have hsub : x \ x.erase η = {η} := by grind
-  have hnot : ¬ x ⊆ x.erase η := fun hle ↦ Finset.notMem_erase η x (hle hη)
-  simp [birthDeathAcceptance, hx, hsub, hnot, Finset.erase_subset]
+  simp [birthDeathAcceptance, hx, Finset.sdiff_erase_self hη, (Finset.erase_ssubset hη).2,
+    Finset.erase_subset]
 
 /-- The birth–death acceptance probability is at most `1`. -/
 theorem birthDeathAcceptance_le_one (μ : Measure S) (W : Set S) (φ : S → ℝ≥0) (p : ℝ≥0)
@@ -352,7 +360,7 @@ theorem birthDeath_measurable [MeasurableSpace.CountablySeparated S]
     Measurable (birthDeathProposal μ W φ p) ∧
       (∀ x, IsProbabilityMeasure (birthDeathProposal μ W φ p x)) ∧
       Measurable (uncurry (birthDeathAcceptance μ W φ p h)) :=
-  ⟨measurable_birthDeathProposal hs.measurable_φ p,
+  ⟨measurable_birthDeathProposal μ W φ p,
     isProbabilityMeasure_birthDeathProposal hs.lintegral_ne_zero hs.lintegral_ne_top hs.lt_one.le,
     measurable_birthDeathAcceptance μ W hs.measurable_φ p hs.measurable_h⟩
 

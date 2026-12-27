@@ -125,7 +125,7 @@ private theorem mul_lintegral_acceptance [MeasurableSpace.CountablySeparated S]
         else ∑ η ∈ x, birthDeathFlow μ W φ p h η (x.erase η) * F (x.erase η) := by
   have ha : Measurable (birthDeathAcceptance μ W φ p h x) :=
     (measurable_birthDeathAcceptance μ W hφ p hh).of_uncurry_left
-  rw [hQ, lintegral_birthDeathProposal hφ p x
+  rw [hQ, lintegral_birthDeathProposal hφ.aemeasurable p x
     (F := fun y ↦ birthDeathAcceptance μ W φ p h x y * F y) (ha.mul hF), mul_add]
   congr 1
   · rcases eq_or_ne (∫⁻ u in W, (φ u : ℝ≥0∞) ∂μ) 0 with hc | hc

@@ -13,9 +13,10 @@ import TauCeti.Probability.PointProcess.Finite.ConfigurationBorel
 # Joint measurability on finite configurations
 
 The `σ`-algebra `TauCeti.configMeasurableSpace` on finite configurations is defined by the tuple
-maps `Fin n → S → Finset S`. Over a countably separated point space, for example a standard Borel
-space, the same description holds with a parameter: a function of `b` and a configuration is jointly
-measurable as soon as it is jointly measurable in `b` and the tuple, for every length
+maps `toConfig : (Fin n → S) → Finset S`. Over a countably separated point space, for example a
+standard Borel space, the same description holds with a parameter: a function of `b` and a
+configuration is jointly measurable as soon as it is jointly measurable in `b` and the tuple, for
+every length
 (`TauCeti.measurable_prod_iff_measurable_comp_toConfig`). It follows that inserting a point,
 membership, inclusion, and sums over a measurably varying configuration are jointly measurable. The
 proofs use a measurable enumeration of the configurations, namely the increasing one for a

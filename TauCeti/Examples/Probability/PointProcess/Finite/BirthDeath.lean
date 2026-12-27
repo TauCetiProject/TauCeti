@@ -120,17 +120,17 @@ example {β p : ℝ} (hβ : 0 < β) (hp : 0 < p) (hp' : p < 1) (n : ℕ) :
 
 /-- The birth–death proposal kernel with `p = 1 / 2` and constant birth density `2`. -/
 def proposal : Kernel (Finset I) (Finset I) :=
-  birthDeathProposalKernel volume Set.univ (fun _ ↦ 2) (1 / 2) measurable_const
+  birthDeathProposalKernel volume Set.univ (fun _ ↦ 2) (1 / 2)
 
 /-- The proposal kernel is a Markov kernel. -/
 instance : IsMarkovKernel proposal :=
-  isMarkovKernel_birthDeathProposalKernel _ (by simp) (by simp) (by
+  isMarkovKernel_birthDeathProposalKernel (by simp) (by simp) (by
     rw [← NNReal.coe_le_coe]; norm_num)
 
 /-- The proposal kernel has the birth–death proposal at every configuration. -/
 theorem proposal_apply (x : Finset I) :
     proposal x = birthDeathProposal volume Set.univ (fun _ ↦ 2) (1 / 2) x :=
-  birthDeathProposalKernel_apply _ x
+  birthDeathProposalKernel_apply _ _ _ _ x
 
 /-- The target with at most `n₀` points is invariant for `β = 2` and `p = 1 / 2`. -/
 example (n₀ : ℕ) :
@@ -171,7 +171,7 @@ example {μ : Measure ℝ} {W : Set ℝ} {φ : ℝ → ℝ≥0} {p : ℝ≥0} {h
     exact hu (hs.subset_of_ne_zero _ h0 (by simp))
   rw [birthDeathKernel_apply_of_eq_zero hs.measurable_φ hs.measurable_h Q hu0, hQ,
     ← lintegral_indicator_one measurableSet_singleton_empty,
-    lintegral_birthDeathProposal hs.measurable_φ p {u}
+    lintegral_birthDeathProposal hs.measurable_φ.aemeasurable p {u}
       (measurable_one.indicator measurableSet_singleton_empty)]
   simp
 
