@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Uniform.Action
 public import Mathlib.Data.Set.PowersetCard
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.GroupTheory.GroupAction.SubMulAction.Combination
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
@@ -17,7 +18,9 @@ A uniform permutation of a finite population sends a fixed set to a uniformly ch
 the same cardinality, and sends a fixed embedding to a uniformly chosen injective map. Taking the
 inverse image of a set gives the uniform law of the positions occupied by fixed success labels in a
 random ordering. This connects permutation-based sampling without replacement both to uniform
-sampling of subsets and to uniform injective selections.
+sampling of subsets and to uniform injective selections. Evaluating a uniform permutation at a
+point gives a uniform point, so a uniform permutation of `n ≥ 1` points has one fixed point on
+average.
 
 The subset argument uses Mathlib's `Set.powersetCard.isPretransitive`, while the ordered
 embedding argument uses `Equiv.Perm.exists_smul_eq_embedding`.
@@ -120,6 +123,32 @@ theorem map_coe_uniformOn_perm {α : Type*} [Finite α]
     (uniformOn (Set.univ : Set (Equiv.Perm α))).map (fun σ : Equiv.Perm α ↦ (σ : α → α)) =
       uniformOn {f : α → α | Function.Injective f} := by
   simpa only [Function.Embedding.refl_apply] using (Function.Embedding.refl α).map_uniformOn_perm
+
+/-- **The mean number of fixed points of a uniform permutation.** A uniform permutation of a
+nonempty finite type has one fixed point on average: each point is fixed with probability `1 / n`,
+where `n` is the number of points. -/
+theorem integral_card_fixedPoints_uniformOn_perm {α : Type*} [Fintype α] [DecidableEq α]
+    [Nonempty α] [MeasurableSpace (Equiv.Perm α)] [MeasurableSingletonClass (Equiv.Perm α)] :
+    ∫ σ, (Finset.card {x | σ x = x} : ℝ) ∂uniformOn (Set.univ : Set (Equiv.Perm α)) = 1 := by
+  let _ : MeasurableSpace α := ⊤
+  have : MeasurableSingletonClass α := ⟨fun _ ↦ trivial⟩
+  -- The image of a point under a uniform permutation is uniform.
+  have hfix (x : α) : (uniformOn (Set.univ : Set (Equiv.Perm α))).real {σ | σ x = x} =
+      (Fintype.card α : ℝ)⁻¹ := by
+    have hpre : {σ : Equiv.Perm α | σ x = x} = (fun σ : Equiv.Perm α ↦ σ • x) ⁻¹' {x} := by
+      ext σ
+      simp [Equiv.Perm.smul_def]
+    rw [hpre, ← map_measureReal_apply (measurable_of_countable _) (measurableSet_singleton x),
+      map_smul_uniformOn_univ, uniformOn_univ_real_singleton]
+  have hsum (σ : Equiv.Perm α) : (Finset.card {x | σ x = x} : ℝ) =
+      ∑ x, {σ : Equiv.Perm α | σ x = x}.indicator 1 σ := by
+    rw [Finset.natCast_card_filter]
+    exact Finset.sum_congr rfl fun x _ ↦ by simp [Set.indicator_apply]
+  simp_rw [hsum]
+  rw [integral_finsetSum _ fun _ _ ↦ Integrable.of_finite]
+  simp_rw [integral_indicator_one (.of_discrete), hfix, Finset.sum_const,
+    Finset.card_univ, nsmul_eq_mul]
+  exact mul_inv_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)
 
 end TauCeti.Probability
 
