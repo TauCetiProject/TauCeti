@@ -62,6 +62,8 @@ point of `C_m^δ`. The general facts on twists, such as uniqueness, are in
   function fields.
 * `WeierstrassCurve.Affine.existsUnique_coverReflectionTwistCurve_point`: the rational point of the
   reflection twist.
+* `WeierstrassCurve.Affine.coverReflectionTwistCurveOrigin_quadraticTwistInvolution`: the involution
+  of the reflection twist fixes this point.
 
 ## References
 
@@ -139,7 +141,7 @@ theorem coverCurveFunctionFieldEquiv_functionFieldMap_coverCurveReflection
     (coverFieldReflection hgen hy hS hR hnegR).op z
 
 /-- **The reflection of the curve is an involution.** -/
-@[simp]
+@[reassoc (attr := simp)]
 theorem coverCurveReflection_comp_self :
     coverCurveReflection hgen hy hS hR hnegR ≫ coverCurveReflection hgen hy hS hR hnegR = 𝟙 _ := by
   have h := congrArg (fun φ ↦ (twoChartModelFunctor F).map (Quiver.Hom.op φ))
@@ -299,6 +301,22 @@ theorem coe_coverReflectionTwistCurveFunctionFieldEquiv_apply
 
 variable [IsGalois F M]
 
+/-- The involution of the curve `C_m^δ` pulls functions back by the involution of the reflection
+twist of `L`. -/
+@[simp]
+theorem coverReflectionTwistCurveFunctionFieldEquiv_functionFieldMap_quadraticTwistInvolution
+    (a : (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.functionField) :
+    haveI : NeZero m := .of_neZero_natCast F
+    coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace
+        ((RegularProperCurveCat.quadraticTwistInvolution (coverCurveReflection hgen hy hS hR hnegR)
+          (coverCurveReflection_comp_self hgen hy hS hR hnegR)
+          (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom).hom.functionFieldMap a) =
+      AlgEquiv.quadraticTwistInvolution _ _ _
+        (coverReflectionTwistCurveFunctionFieldEquiv hgen hy hS hR hnegR hξ hN htrace a) := by
+  rw [coverReflectionTwistCurveFunctionFieldEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
+    quadraticTwistFunctionFieldEquiv_functionFieldMap_quadraticTwistInvolution,
+    AlgEquiv.quadraticTwistCongr_quadraticTwistInvolution]
+
 /-- **The reflection twist has genus `m`**, for `m` invertible in `F` and `m ∣ n`. -/
 theorem genus_coverReflectionTwistCurve (hmn : (m : ℤ) ∣ n) :
     (coverReflectionTwistCurve hgen hy hS hR hnegR hξ hN htrace).toScheme.genus F = m := by
@@ -337,7 +355,8 @@ theorem baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq {g
       (coverReflectionTwistCurveBaseChangeIso hgen hy hS hR hnegR hξ hN htrace).hom.hom ≫
         (coverCurve hgen hy hS hR hnegR).baseChangeConj g := by
   rw [baseChangeConj_quadraticTwistBaseChangeIso_hom, twistedConj_of_eq_one]
-  exact (hξ.cyclotomicQuadraticCharacter_eq_one_iff hN htrace g).2 hg
+  rwa [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    hξ.cyclotomicQuadraticCharacter_eq_one_iff]
 
 /-- The comparison carries the conjugation by an automorphism of `M / F` inverting `ξ` to the
 conjugation preceded by the reflection. -/
@@ -349,8 +368,9 @@ theorem baseChangeConj_coverReflectionTwistCurveBaseChangeIso_hom_of_apply_eq_in
         (baseChangeMap M (coverCurveReflection hgen hy hS hR hnegR)).hom ≫
           (coverCurve hgen hy hS hR hnegR).baseChangeConj g := by
   rw [baseChangeConj_quadraticTwistBaseChangeIso_hom, twistedConj_of_ne_one]
-  exact ne_of_eq_of_ne ((hξ.cyclotomicQuadraticCharacter_eq_neg_one_iff hN htrace g).2 hg)
-    (by decide)
+  rw [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass,
+    (hξ.cyclotomicQuadraticCharacter_eq_neg_one_iff hN htrace g).2 hg]
+  decide
 
 /-- **The rational point `(O, 1)` of the reflection twist**, for `m` invertible in `F`: exactly one
 rational point of `C_m^δ` becomes the point `(O, 1)` of `C_m` over `M`. -/
@@ -390,6 +410,16 @@ theorem baseChangePoint_coverReflectionTwistCurveOrigin :
       baseChangePoint (coverCurveOrigin hgen hy hS hR hnegR)
         (coverCurveOrigin_over hgen hy hS hR hnegR) :=
   baseChangePoint_quadraticTwistPoint ..
+
+/-- **The involution of the reflection twist fixes the point `(O, 1)`.** -/
+@[reassoc (attr := simp)]
+theorem coverReflectionTwistCurveOrigin_quadraticTwistInvolution :
+    coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace ≫
+        (RegularProperCurveCat.quadraticTwistInvolution (coverCurveReflection hgen hy hS hR hnegR)
+          (coverCurveReflection_comp_self hgen hy hS hR hnegR)
+          (hξ.cyclotomicQuadraticCharacter hN htrace).toMonoidHom).hom =
+      coverReflectionTwistCurveOrigin hgen hy hS hR hnegR hξ hN htrace :=
+  quadraticTwistPoint_quadraticTwistInvolution _ _ _ _ _ _ (by simp)
 
 end Twist
 

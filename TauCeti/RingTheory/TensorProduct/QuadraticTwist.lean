@@ -266,6 +266,16 @@ theorem coe_quadraticTwistCongr_apply (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) =
       Algebra.TensorProduct.map (f : A →ₐ[F] B) (AlgHom.id F M) x :=
   (rfl)
 
+/-- The inverse of the isomorphism of twists induced by `f` is induced by `f.symm`. -/
+@[simp]
+theorem quadraticTwistCongr_symm (f : A ≃ₐ[F] B) (hf : ∀ x, f (w x) = v (f x)) :
+    (w.quadraticTwistCongr hw δ v hv f hf).symm =
+      v.quadraticTwistCongr hv δ w hw f.symm fun x ↦ by simp [symm_apply_eq, hf] :=
+  AlgEquiv.ext fun x ↦ (symm_apply_eq _).2 <| Subtype.ext <| by
+    rw [coe_quadraticTwistCongr_apply, coe_quadraticTwistCongr_apply, ← AlgHom.comp_apply,
+      ← Algebra.TensorProduct.map_comp]
+    simp
+
 /-- A map of twists commutes with the induced involutions. -/
 theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : A →ₐ[F] B)
     (hf : ∀ x, f (w x) = v (f x)) :
@@ -278,6 +288,16 @@ theorem quadraticTwistInvolution_comp_quadraticTwistMap (f : A →ₐ[F] B)
     Algebra.TensorProduct.ext' fun x c ↦ by simp [hf]
   ext x
   simpa using DFunLike.congr_fun h (x : A ⊗[F] M)
+
+/-- The isomorphism of twists commutes with the induced involutions. -/
+theorem quadraticTwistCongr_quadraticTwistInvolution (f : A ≃ₐ[F] B)
+    (hf : ∀ x, f (w x) = v (f x)) (x : w.quadraticTwist hw δ) :
+    w.quadraticTwistCongr hw δ v hv f hf (w.quadraticTwistInvolution hw δ x) =
+      v.quadraticTwistInvolution hv δ (w.quadraticTwistCongr hw δ v hv f hf x) :=
+  Subtype.ext <| by
+    have hf' (x : A) : (f : A →ₐ[F] B) (w x) = v ((f : A →ₐ[F] B) x) := hf x
+    simpa using congrArg Subtype.val (DFunLike.congr_fun
+      (w.quadraticTwistInvolution_comp_quadraticTwistMap hw δ v hv f hf') x).symm
 
 /-- An element of the twist of `B` comes from the twist of `A` as soon as it comes from the scalar
 extension of `A`. -/

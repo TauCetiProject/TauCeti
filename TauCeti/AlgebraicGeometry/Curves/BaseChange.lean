@@ -240,6 +240,15 @@ theorem baseChangePoint_baseChangeFst (x : Spec (.of k) ⟶ X.toScheme)
       Spec.map (CommRingCat.ofHom (algebraMap k K)) ≫ x :=
   IsPullback.lift_fst ..
 
+variable (K) in
+/-- A rational point is determined by its base change to a field extension. -/
+theorem baseChangePoint_injective {x y : Spec (.of k) ⟶ X.toScheme}
+    {hx : x ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _} {hy : y ≫ (X.toScheme ↘ Spec (.of k)) = 𝟙 _}
+    (h : baseChangePoint (K := K) x hx = baseChangePoint y hy) : x = y := by
+  have : Epi (Spec.map (CommRingCat.ofHom (algebraMap k K))) := Flat.epi_of_flat_of_surjective _
+  rw [← cancel_epi (Spec.map (CommRingCat.ofHom (algebraMap k K))),
+    ← baseChangePoint_baseChangeFst x hx, h, baseChangePoint_baseChangeFst]
+
 /-- The base change of a rational point is a `K`-rational point. -/
 @[reassoc (attr := simp)]
 theorem baseChangePoint_over (x : Spec (.of k) ⟶ X.toScheme)
