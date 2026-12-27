@@ -161,8 +161,7 @@ def isInitialOfBijective {E : ContinuousSectionedExtension I H M}
     fun E' f ↦ ObjectProperty.hom_ext _ <| hom_ext_kerMap <| by
       rw [ObjectProperty.homMk_hom, kerMap_homOfKerMap, ← kerMap_comp_classifyingMap f,
         LinearEquiv.eq_comp_toLinearMap_symm]
-      -- The linear map underlying `LinearEquiv.ofBijective φ _` is `φ` by definition.
-      rfl
+      exact congrArg _ (LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x)
 
 /-- If the classifying map `H₁(Γ, H; M)^ → T` of a continuous extension is bijective, then the
 completed relative homology is finitely generated. -/
@@ -171,6 +170,35 @@ lemma finite_completedRelativeBarH1 {E : ContinuousSectionedExtension I H M}
     Module.Finite R (CompletedRelativeBarH1 I H M) :=
   have := SectionedExtension.isContinuous.finite_ker E.property
   .equiv (LinearEquiv.ofBijective _ h).symm
+
+omit [IsNoetherianRing R] [IsAdicComplete I R] in
+/-- **An initial continuous extension classifies continuous cocycles**: if `E` is initial and `φ` is
+a linear map from `H₁(Γ, H; M)` to a finitely generated module `T'` for which `φ ([g] ⊗ m)` is
+jointly continuous in `g` and `m`, then `φ` factors uniquely through the classifying map
+`H₁(Γ, H; M) → T`, where `T` is the kernel of `E`. -/
+theorem existsUnique_comp_cocycleLift_eq {E : ContinuousSectionedExtension I H M}
+    (hE : IsInitial E) {T' : Type w} [AddCommGroup T'] [Module R T'] [Module.Finite R T']
+    (φ : RelativeBarH1 H M →ₗ[R] T')
+    (hφ : letI := I.adicModuleTopology M.V; letI := I.adicModuleTopology T'
+      Continuous fun p : Γ × M.V ↦ φ (RelativeBarH1.mk H M p.1 p.2)) :
+    ∃! ψ : ker E.obj.toTrivialKernelExtension →ₗ[R] T', ψ ∘ₗ E.obj.cocycleLift = φ := by
+  have hα := RelativeBarH1.comp_mk_mul_apply φ
+  have hH (h : Γ) (hh : h ∈ H) := RelativeBarH1.comp_mk_eq_zero_of_mem φ hh
+  let E' : ContinuousSectionedExtension I H M := ⟨ofCocycle _ hα hH,
+    (isContinuous_ofCocycle_iff _ _).2
+      ⟨(isContinuous_iff_continuous_cocycle.1 E.property).1, ‹_›, hφ⟩⟩
+  let e : ker E'.obj.toTrivialKernelExtension ≃ₗ[R] T' := ofCocycleKerEquiv hα hH
+  have he (g : Γ) (m : M.V) : e (E'.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) :=
+    ofCocycleKerEquiv_cocycle hα hH g m
+  refine ⟨e.toLinearMap ∘ₗ kerMap (hE.to E').hom.toHom, ?_, fun ψ hψ ↦ ?_⟩
+  · refine RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ ?_
+    simp [he]
+  · have hψ' (g : Γ) (m : M.V) : ψ (E.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) := by
+      rw [← hψ, LinearMap.comp_apply, cocycleLift_mk]
+    let F : E ⟶ E' := ObjectProperty.homMk <| homOfKerMap (e.symm.toLinearMap ∘ₗ ψ) fun g m ↦
+      e.symm_apply_eq.2 ((hψ' g m).trans (he g m).symm)
+    rw [hE.hom_ext (hE.to E') F, ObjectProperty.homMk_hom, kerMap_homOfKerMap,
+      ← LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.id_comp]
 
 end ContinuousSectionedExtension
 
@@ -325,35 +353,6 @@ open SectionedExtension
 
 variable {R : Type u} {Γ : Type w} [CommRing R] [Group Γ] [TopologicalSpace Γ] {I : Ideal R}
   {H : Subgroup Γ} {M : Rep.{w} R Γ} [IsNoetherianRing R] [IsAdicComplete I R]
-
-omit [IsNoetherianRing R] [IsAdicComplete I R] in
-/-- **An initial continuous extension classifies continuous cocycles**: if `E` is initial and `φ` is
-a linear map from `H₁(Γ, H; M)` to a finitely generated module `T'` for which `φ ([g] ⊗ m)` is
-jointly continuous in `g` and `m`, then `φ` factors uniquely through the classifying map
-`H₁(Γ, H; M) → T`, where `T` is the kernel of `E`. -/
-theorem existsUnique_comp_cocycleLift_eq {E : ContinuousSectionedExtension I H M}
-    (hE : IsInitial E) {T' : Type w} [AddCommGroup T'] [Module R T'] [Module.Finite R T']
-    (φ : RelativeBarH1 H M →ₗ[R] T')
-    (hφ : letI := I.adicModuleTopology M.V; letI := I.adicModuleTopology T'
-      Continuous fun p : Γ × M.V ↦ φ (RelativeBarH1.mk H M p.1 p.2)) :
-    ∃! ψ : ker E.obj.toTrivialKernelExtension →ₗ[R] T', ψ ∘ₗ E.obj.cocycleLift = φ := by
-  have hα := RelativeBarH1.comp_mk_mul_apply φ
-  have hH (h : Γ) (hh : h ∈ H) := RelativeBarH1.comp_mk_eq_zero_of_mem φ hh
-  let E' : ContinuousSectionedExtension I H M := ⟨ofCocycle _ hα hH,
-    (isContinuous_ofCocycle_iff _ _).2
-      ⟨(isContinuous_iff_continuous_cocycle.1 E.property).1, ‹_›, hφ⟩⟩
-  let e : ker E'.obj.toTrivialKernelExtension ≃ₗ[R] T' := ofCocycleKerEquiv hα hH
-  have he (g : Γ) (m : M.V) : e (E'.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) :=
-    ofCocycleKerEquiv_cocycle hα hH g m
-  refine ⟨e.toLinearMap ∘ₗ kerMap (hE.to E').hom.toHom, ?_, fun ψ hψ ↦ ?_⟩
-  · refine RelativeBarH1.hom_ext fun g ↦ LinearMap.ext fun m ↦ ?_
-    simp [he]
-  · have hψ' (g : Γ) (m : M.V) : ψ (E.obj.cocycle g m) = φ (RelativeBarH1.mk H M g m) := by
-      rw [← hψ, LinearMap.comp_apply, cocycleLift_mk]
-    let F : E ⟶ E' := ObjectProperty.homMk <| homOfKerMap (e.symm.toLinearMap ∘ₗ ψ) fun g m ↦
-      e.symm_apply_eq.2 ((hψ' g m).trans (he g m).symm)
-    rw [hE.hom_ext (hE.to E') F, ObjectProperty.homMk_hom, kerMap_homOfKerMap,
-      ← LinearMap.comp_assoc, LinearEquiv.comp_symm, LinearMap.id_comp]
 
 /-- **Initial continuous extensions**: over a compact group, a continuous extension is initial among
 the continuous extensions of `M` with trivial action on the kernel and a section over `H` if and

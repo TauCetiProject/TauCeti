@@ -18,8 +18,12 @@ finitely generated `R`-module. Let `E` be a continuous extension `V ⟶ M` with 
 kernel `T` and a section over `H`. Modulo `Iⁿ` the action on `V` factors through a quotient of `Γ`
 by an open normal subgroup, so `E` has reductions `V ⧸ Iⁿ V ⟶ M ⧸ Iⁿ M` over the discrete quotients
 of `Γ` (`TauCeti.SectionedExtension.IsReduction`, `TauCeti.SectionedExtension.level`). Following
-Feng, Galatius and Venkatesh, this file shows that `E` is universal if and only if its reductions
-are.
+Feng, Galatius and Venkatesh, this file shows that, if `Γ` is compact, `E` is universal, that is,
+initial among the continuous extensions of `M`, if and only if its reductions are universal. For
+arbitrary `Γ` it shows that the classifying map `H₁(Γ, H; M)^ → T` of `E` is bijective if and only
+if the classifying maps of the reductions are. Bijectivity of the classifying map always implies
+universality, and is equivalent to it for the reductions, and for `E` if `Γ` is compact
+(`TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff`).
 
 For `R = ℤ_p` and `Γ` profinite this passes from universal extensions of finite modules over finite
 groups to universal continuous extensions of `ℤ_p`-modules, and back. The extension `E` is given,
@@ -35,13 +39,15 @@ by a subgroup of `U`.
 
 * `TauCeti.SectionedExtension.isContinuous.reduction`: the reductions of a continuous extension are
   continuous.
-* `TauCeti.ContinuousSectionedExtension.bijective_cocycleLift_of_isReduction`: the reductions of a
-  universal continuous extension are universal.
+* `TauCeti.ContinuousSectionedExtension.bijective_cocycleLift_of_isReduction`: if the classifying map
+  of a continuous extension is bijective, its reductions over quotients by open normal subgroups are
+  universal.
 * `TauCeti.ContinuousSectionedExtension.isInitialOfIsReduction`: a continuous extension with a
   cofinal family of universal reductions is universal.
 * `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff_of_isReduction`,
-  `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff_forall_level`: the two statements
-  combined, for a cofinal family of reductions and for all of them.
+  `TauCeti.ContinuousSectionedExtension.nonempty_isInitial_iff_forall_level`: for compact `Γ`, a
+  continuous extension is universal if and only if its reductions are, for a cofinal family of
+  reductions and for all of them.
 
 ## References
 
@@ -93,7 +99,7 @@ lemma exists_cocycleLift_sub_mem (E : ContinuousSectionedExtension I H M)
   rw [← classifyingMap_of, ← hy₂]
   simpa using ht
 
-/-- **The reductions of a universal continuous extension are universal**: if the classifying map
+/-- **Reductions of a continuous extension with bijective classifying map**: if the classifying map
 `H₁(Γ, H; M)^ → T` of a continuous extension is bijective, then so is the classifying map of its
 reduction modulo `Iⁿ` over every quotient of `Γ` by an open normal subgroup. -/
 theorem bijective_cocycleLift_of_isReduction {E : ContinuousSectionedExtension I H M}
@@ -108,10 +114,9 @@ theorem bijective_cocycleLift_of_isReduction {E : ContinuousSectionedExtension I
     rw [← sub_sub_cancel (E.obj.cocycleLift y) (E.classifyingMap x)]
     exact sub_mem (Submodule.mem_sup_left (LinearMap.mem_range_self _ y))
       (Submodule.mem_sup_right hy)
-  · rw [← LinearMap.range_eq_top.2 hE.2, ← Submodule.map_top, ← Submodule.map_smul'',
-      ← classifyingMap_of] at hy
-    obtain ⟨z, hz, hzy⟩ := hy
-    have := CompletedRelativeBarH1.pow_smul_top_le_ker_proj U n (hE.1 hzy ▸ hz)
+  · rw [← classifyingMap_of, ← Submodule.mem_comap,
+      Submodule.comap_smul'' hE.1 (LinearMap.range_eq_top.2 hE.2).ge, Submodule.comap_top] at hy
+    have := CompletedRelativeBarH1.pow_smul_top_le_ker_proj U n hy
     rwa [LinearMap.mem_ker, CompletedRelativeBarH1.proj_of] at this
 
 /-- **A cofinal family of universal reductions**: suppose that a continuous extension `E` has a

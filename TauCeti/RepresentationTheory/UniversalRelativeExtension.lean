@@ -109,8 +109,7 @@ def isInitialOfBijective {E : SectionedExtension k H M} (h : Function.Bijective 
           LinearEquiv.ofBijective_symm_apply_apply])
     fun E' f ↦ hom_ext_kerMap <| by
       rw [kerMap_homOfKerMap, ← kerMap_comp_cocycleLift f, LinearEquiv.eq_comp_toLinearMap_symm]
-      -- The linear map underlying `LinearEquiv.ofBijective φ _` is `φ` by definition.
-      rfl
+      exact congrArg _ (LinearMap.ext fun x ↦ LinearEquiv.ofBijective_apply _ x)
 
 end SectionedExtension
 

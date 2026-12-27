@@ -160,7 +160,8 @@ end SMulTopSubrepresentation
 /-- The representation induced by `ρ` on the reduction `V ⧸ I • V` of `V` modulo an ideal `I`:
 Mathlib's quotient representation `Representation.quotient` by the `G`-stable submodule
 `I • ⊤`. -/
-def quotientSMulTop (ρ : Representation k G V) (I : Ideal k) :
+-- Exposed so that `Rep.of (ρ.quotientSMulTop I)` and `Rep.quotient (Rep.of ρ) (I • ⊤) _` agree.
+@[expose] def quotientSMulTop (ρ : Representation k G V) (I : Ideal k) :
     Representation k G (V ⧸ I • (⊤ : Submodule k V)) :=
   ρ.quotient (I • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top I (ρ g)
 

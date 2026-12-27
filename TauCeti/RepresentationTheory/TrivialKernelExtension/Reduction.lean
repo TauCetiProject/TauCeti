@@ -195,12 +195,10 @@ theorem bijective_cocycleLift_iff (h : IsReduction J E E' f u v) :
   have hcomp (y : RelativeBarH1 H M) : E'.cocycleLift (RelativeBarH1.map f h.le_comap u y) =
       h.kerMap (E.cocycleLift y) := (LinearMap.congr_fun h.kerMap_comp_cocycleLift y).symm
   refine and_comm.trans (and_congr ?_ ?_)
-  · rw [← h.ker_kerMap, ← Submodule.comap_map_eq, ← LinearMap.range_comp, h.kerMap_comp_cocycleLift,
+  · rw [← h.ker_kerMap, ← LinearMap.map_eq_top_iff (LinearMap.range_eq_top.2 h.kerMap_surjective),
+      ← LinearMap.range_comp, h.kerMap_comp_cocycleLift,
       LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 hmap),
-      ← LinearMap.range_eq_top]
-    exact ⟨fun hr ↦ by rw [hr, Submodule.comap_top], fun hr ↦
-      Submodule.comap_injective_of_surjective h.kerMap_surjective
-        (by rw [hr, Submodule.comap_top])⟩
+      LinearMap.range_eq_top]
   · rw [injective_iff_map_eq_zero, hmap.forall]
     refine forall_congr' fun y ↦ ?_
     rw [hcomp, ← LinearMap.mem_ker, h.ker_kerMap, ← LinearMap.mem_ker, ← LinearMap.mem_ker,
@@ -213,9 +211,9 @@ theorem bijective_cocycleLift (h : IsReduction J E E' f u v)
     (hE : Function.Bijective E.cocycleLift) : Function.Bijective E'.cocycleLift := by
   refine h.bijective_cocycleLift_iff.2 ⟨by rw [LinearMap.range_eq_top.2 hE.2, top_sup_eq], ?_⟩
   intro y hy
-  rw [← LinearMap.range_eq_top.2 hE.2, ← Submodule.map_top, ← Submodule.map_smul''] at hy
-  obtain ⟨z, hz, hzy⟩ := hy
-  exact RelativeBarH1.smul_top_le_ker_toLevel J _ H M (hE.1 hzy ▸ hz)
+  rw [← Submodule.mem_comap, Submodule.comap_smul'' hE.1 (LinearMap.range_eq_top.2 hE.2).ge,
+    Submodule.comap_top] at hy
+  exact RelativeBarH1.smul_top_le_ker_toLevel J _ H M hy
 
 end IsReduction
 
@@ -242,21 +240,30 @@ private lemma ρ_sub_mem_of_hom_mem (g : Γ) {x : E.left.V}
     SectionedExtension R H (M.quotient (J • ⊤) fun g ↦
       Submodule.smul_top_le_comap_smul_top J (M.ρ g)) :=
   ofSection (E.left.quotient (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g))
-    (Rep.ofHom ⟨Submodule.mapQ _ _ E.hom.hom.toLinearMap
-      (Submodule.smul_top_le_comap_smul_top J E.hom.hom.toLinearMap), fun g ↦
-        Submodule.linearMap_qext _ <| LinearMap.ext fun x ↦
-          congrArg Submodule.Quotient.mk (Rep.hom_comm_apply E.hom g x)⟩)
+    (Rep.ofHom (E.hom.hom.quotientSMulTop J))
     (fun g x hx ↦ by
       obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-      exact (Submodule.Quotient.eq _).2 <|
-        ρ_sub_mem_of_hom_mem J E g ((Submodule.Quotient.mk_eq_zero _).1 hx))
+      exact (Submodule.Quotient.eq _).2 <| ρ_sub_mem_of_hom_mem J E g <|
+        (Submodule.Quotient.mk_eq_zero _).1 ((E.hom.hom.quotientSMulTop_apply_mk J x).symm.trans hx))
     (Submodule.mapQ _ _ E.s (Submodule.smul_top_le_comap_smul_top J E.s))
     (fun g hg m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
       exact congrArg Submodule.Quotient.mk (E.s_ρ_apply g hg m))
     fun m ↦ by
       obtain ⟨m, rfl⟩ := Submodule.Quotient.mk_surjective _ m
-      exact congrArg Submodule.Quotient.mk (E.hom_s_apply m)
+      exact (E.hom.hom.quotientSMulTop_apply_mk J (E.s m)).trans
+        (congrArg Submodule.Quotient.mk (E.hom_s_apply m))
+
+@[simp]
+lemma reduction_left : (E.reduction J).left =
+    E.left.quotient (J • ⊤) fun g ↦ Submodule.smul_top_le_comap_smul_top J (E.left.ρ g) := (rfl)
+
+@[simp]
+lemma reduction_hom : (E.reduction J).hom = Rep.ofHom (E.hom.hom.quotientSMulTop J) := (rfl)
+
+@[simp]
+lemma reduction_s : (E.reduction J).s =
+    Submodule.mapQ _ _ E.s (Submodule.smul_top_le_comap_smul_top J E.s) := (rfl)
 
 /-- The extension `V ⧸ J V ⟶ M ⧸ J M` is the reduction of `E` modulo `J`, over the same group. -/
 lemma isReduction_reduction :
@@ -266,8 +273,9 @@ lemma isReduction_reduction :
         Submodule.smul_top_le_comap_smul_top J (E.left.ρ g)) where
   surjective_group := Function.surjective_id
   map_eq := H.map_id
-  hom_apply _ := (rfl)
-  apply_s _ := (rfl)
+  hom_apply x := E.hom.hom.quotientSMulTop_apply_mk J x
+  apply_s m := (Submodule.mapQ_apply _ _ E.s
+    (h := Submodule.smul_top_le_comap_smul_top J E.s) m).symm
   surjective := Submodule.mkQ_surjective _
   ker_eq := Submodule.ker_mkQ _
 
@@ -339,6 +347,15 @@ section induced by that of `E`. The modules are written as the coinvariants `(V 
       obtain ⟨m, rfl⟩ := levelCoefficients.exists_toLevelCoefficients_eq J N m
       rw [levelSection_toLevelCoefficients, levelCoefficients.map_toLevelCoefficients]
       exact congrArg _ (E.hom_s_apply m)
+
+@[simp]
+lemma level_left : (E.level J N hN).left = levelCoefficients J N E.left := (rfl)
+
+@[simp]
+lemma level_hom : (E.level J N hN).hom = levelCoefficients.map J N E.hom := (rfl)
+
+@[simp]
+lemma level_s : (E.level J N hN).s = E.levelSection J N hN := (rfl)
 
 /-- The extension `level J N E hN` is the reduction of `E` modulo `J` over `Γ ⧸ N`. -/
 lemma isReduction_level :

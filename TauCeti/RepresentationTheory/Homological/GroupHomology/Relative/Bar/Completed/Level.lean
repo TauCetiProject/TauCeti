@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Coinvariants
+public import TauCeti.RepresentationTheory.Coinvariants
 public import TauCeti.RepresentationTheory.Homological.GroupHomology.Relative.Bar.H1
+public import TauCeti.RepresentationTheory.QuotSMulTop
 
 /-!
 # The levels of the completed relative homology `H₁(G, H; M)`
@@ -138,47 +140,33 @@ lemma hom_ext {T : Type*} [AddCommMonoid T] [Module k T]
     obtain ⟨m, hm⟩ := exists_toLevelCoefficients_eq J N x
     rw [← hm, h]
 
-/-- The projection onto the coefficients of a level is `N`-invariant. -/
-lemma toLevelCoefficients_ρ_of_mem {n : G} (hn : n ∈ N) (m : M.V) :
-    (toLevelCoefficients J N M).hom (M.ρ n m) = (toLevelCoefficients J N M).hom m := by
-  rw [← ρ_toLevelCoefficients, (QuotientGroup.eq_one_iff n).2 hn, map_one, one_apply_eq_self]
-
 section Map
 
 variable {M' : Rep.{w} k G} (f : M ⟶ M')
 
 variable (J N) in
-/-- The linear map underlying `levelCoefficients.map`. -/
-private def mapAux : (levelCoefficients J N M).V →ₗ[k] (levelCoefficients J N M').V :=
-  lift ((toLevelCoefficients J N M').hom.toLinearMap ∘ₗ f.hom.toLinearMap)
-    (fun n hn ↦ LinearMap.ext fun m ↦
-      (congrArg _ (Rep.hom_comm_apply f n m)).trans (toLevelCoefficients_ρ_of_mem hn _))
-    fun _ hm ↦ toLevelCoefficients_eq_zero J N <|
-      Submodule.smul_top_le_comap_smul_top J f.hom.toLinearMap hm
-
-private lemma mapAux_toLevelCoefficients (m : M.V) :
-    mapAux J N f ((toLevelCoefficients J N M).hom m) =
-      (toLevelCoefficients J N M').hom (f.hom m) :=
-  lift_toLevelCoefficients _ _ _ m
-
-variable (J N) in
-/-- The map `(M ⧸ J M)_N ⟶ (M' ⧸ J M')_N` induced by a map of representations `M ⟶ M'`. -/
+/-- The map `(M ⧸ J M)_N ⟶ (M' ⧸ J M')_N` induced by a map of representations `M ⟶ M'`: the map of
+`N`-coinvariants induced by its reduction modulo `J`. -/
 def map : levelCoefficients J N M ⟶ levelCoefficients J N M' :=
-  Rep.ofHom ⟨mapAux J N f, fun q ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    refine hom_ext fun m ↦ ?_
-    calc mapAux J N f ((levelCoefficients J N M).ρ g ((toLevelCoefficients J N M).hom m))
-        = (levelCoefficients J N M').ρ g ((toLevelCoefficients J N M').hom (f.hom m)) := by
-          rw [ρ_toLevelCoefficients, mapAux_toLevelCoefficients, ρ_toLevelCoefficients,
-            Rep.hom_comm_apply]
-      _ = (levelCoefficients J N M').ρ g (mapAux J N f ((toLevelCoefficients J N M).hom m)) := by
-          rw [mapAux_toLevelCoefficients]⟩
+  (Rep.quotientToCoinvariantsFunctor k N).map (Rep.ofHom (f.hom.quotientSMulTop J))
 
 @[simp]
 lemma map_toLevelCoefficients (m : M.V) :
     (map J N f).hom (no_index ((toLevelCoefficients J N M).hom m)) =
-      (toLevelCoefficients J N M').hom (f.hom m) :=
-  mapAux_toLevelCoefficients f m
+      (toLevelCoefficients J N M').hom (f.hom m) := by
+  rw [toLevelCoefficients_hom_apply, toLevelCoefficients_hom_apply]
+  exact (Rep.quotientToCoinvariantsFunctor_map_hom_mk N _ _).trans
+    (congrArg _ (f.hom.quotientSMulTop_apply_mk J m))
+
+@[simp]
+lemma map_id : map J N (𝟙 M) = 𝟙 (levelCoefficients J N M) := by
+  ext m
+  simp
+
+@[simp]
+lemma map_comp {M'' : Rep.{w} k G} (g : M' ⟶ M'') : map J N (f ≫ g) = map J N f ≫ map J N g := by
+  ext m
+  simp
 
 end Map
 
