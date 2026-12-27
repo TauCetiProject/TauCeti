@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.Sobolev.DifferentialForm.ClosedOperator
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Duality
 public import TauCeti.Analysis.Sobolev.DifferentialForm.HodgeStar
+public import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
@@ -67,17 +68,40 @@ theorem _root_.Orientation.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtD
       HasWeakExtDerivOn μ Ω (fun x ↦ o.covectorHodgeStar hkl (w x))
         (fun x ↦ (-1 : ℝ) ^ (k + 1) •
           o.covectorHodgeStar (k := k) (l := l + 1) (by omega) (u x)) := by
-  have pairing {j : ℕ} (φ : 𝓓(Ω, Covector V j)) (v : Lp (Covector V j) 2 (μ.restrict Ω)) :
-      ⟪ambientToLp ℝ 2 (μ.restrict Ω) φ, v⟫ = ∫ x, ⟪φ x, v x⟫ ∂μ := by
-    rw [inner_ambientToLp_left]
-    exact setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [φ.zero_on_compl hx]
   rw [mem_graph_adjoint_weakExtDerivPMap₀_iff,
     o.hasWeakExtDerivOn_covectorHodgeStar_iff_integral_inner_extDeriv hkl
       (Lp.locallyIntegrableOn w (by norm_num)) (Lp.locallyIntegrableOn u (by norm_num))]
   let e := postcompCLE (Ω := Ω) (n := ⊤) (Covector.ofCovectorL V k).symm
   rw [e.surjective.forall]
-  simp only [pairing, covectorExtDerivCLM_apply, e, postcompCLE_apply,
+  simp only [inner_ambientToLp_restrict_left, covectorExtDerivCLM_apply, e, postcompCLE_apply,
     Covector.ofCovectorL_symm_apply, Covector.ofCovector_toCovector, extDerivCLM_apply]
+
+/-- For any additive Haar measure, a form belongs to the adjoint domain of the minimal exterior
+derivative exactly when its pointwise Hodge star belongs to the maximal domain in complementary
+degree. `Orientation.mem_domain_adjoint_weakExtDerivPMap₀_iff` states this on Euclidean space
+with the bundled `Orientation.lpFormHodgeStar`. -/
+theorem _root_.Orientation.mem_domain_adjoint_weakExtDerivPMap₀_iff_compLpₗᵢ
+    [Fact (finrank ℝ V = n)] (o : Orientation ℝ V (Fin n)) (hkl : k + 1 + l = finrank ℝ V) :
+    w ∈ (weakExtDerivPMap₀ μ Ω 2 k)†.domain ↔
+      (o.covectorHodgeStar hkl).compLpₗᵢ 2 (μ.restrict Ω) w ∈
+        (weakExtDerivPMap μ Ω 2 l).domain := by
+  set S := o.covectorHodgeStar (k := k) (l := l + 1) (by omega)
+  set c : ℝ := (-1) ^ (k + 1)
+  have hw := (o.covectorHodgeStar hkl).coeFn_compLpₗᵢ (p := 2) (μ := μ.restrict Ω) w
+  rw [LinearPMap.mem_domain_iff, mem_domain_weakExtDerivPMap_iff_exists_hasWeakExtDerivOn]
+  simp only [o.mem_graph_adjoint_weakExtDerivPMap₀_iff_hasWeakExtDerivOn hkl]
+  constructor
+  · rintro ⟨u, hu⟩
+    refine ⟨c • S.compLpₗᵢ 2 (μ.restrict Ω) u, (hu.congr_ae hw.symm).congr_ae_deriv ?_⟩
+    filter_upwards [Lp.coeFn_smul c (S.compLpₗᵢ 2 (μ.restrict Ω) u),
+      S.coeFn_compLpₗᵢ (p := 2) (μ := μ.restrict Ω) u] with x h₁ h₂
+    rw [h₁, Pi.smul_apply, h₂]
+  · rintro ⟨z, hz⟩
+    refine ⟨S.symm.compLpₗᵢ 2 (μ.restrict Ω) (c • z), (hz.congr_ae hw).congr_ae_deriv ?_⟩
+    filter_upwards [S.symm.coeFn_compLpₗᵢ (p := 2) (μ := μ.restrict Ω) (c • z),
+      Lp.coeFn_smul c z] with x h₁ h₂
+    rw [h₁, h₂, Pi.smul_apply, LinearIsometryEquiv.apply_symm_apply, smul_smul, ← mul_pow]
+    simp
 
 end TauCeti
 

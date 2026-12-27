@@ -130,6 +130,11 @@ private theorem extendTangent_tmul
   rw [extendTangent, Derivation.coe_mk']
   exact extendTangentLinear_tmul d a h
 
+section
+
+variable {R K H : Type*} [CommSemiring R] [CommSemiring K] [CommSemiring H]
+  [Algebra R K] [Bialgebra R H]
+
 /-- Restrict a tangent vector along the inclusion of the original coordinate algebra. -/
 private def restrictTangent
     (d : Derivation K (K ⊗[R] H) (Bialgebra.CounitAlgebra K (K ⊗[R] H) K)) :
@@ -158,6 +163,8 @@ private theorem restrictTangent_apply
   simp only [restrictTangent, AlgHom.algEquivSelf_tangentAtCounit_apply,
     LinearMap.restrictScalars_apply, AlgEquiv.toLinearMap_apply,
     Derivation.restrictScalars_apply, Algebra.TensorProduct.includeRight_apply]
+
+end
 
 private theorem restrictTangent_extendTangent
     (d : Derivation R H (Bialgebra.CounitAlgebra R H K)) :

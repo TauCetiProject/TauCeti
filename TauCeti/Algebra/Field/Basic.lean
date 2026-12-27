@@ -27,7 +27,8 @@ their product as a difference of reciprocals.
 In a division ring, a nonzero `a` is separated from its inverse unless it is a square root of `1`:
 `a - a⁻¹` vanishes exactly when `a ^ 2 = 1` (`TauCeti.sub_inv_eq_zero_iff`). In a field, two
 nonzero elements have the same value of `t ↦ t + t⁻¹` exactly when they are equal or inverse to
-each other (`TauCeti.add_inv_eq_add_inv_iff`). This sum is the coefficient `a` for which
+each other (`TauCeti.add_inv_eq_add_inv_iff`), the case `q = 1` of the same statement for
+`t ↦ t + q / t` (`TauCeti.add_div_eq_add_div_iff`). This sum is the coefficient `a` for which
 `x² - a x + 1 = 0`, with discriminant `a² - 4 = (x - x⁻¹)²`. Two square roots
 `x`, `u` of `-1` in a division ring are conjugate by the unit `1 - u * x` unless `u = -x`, that is
 unless `u * x = 1` (`TauCeti.exists_unit_conj_of_mul_ne_one`). The rational functions
@@ -64,22 +65,29 @@ theorem sub_inv_eq_zero_iff {K : Type*} [DivisionRing K] {a : K} (ha : a ≠ 0) 
     a - a⁻¹ = 0 ↔ a ^ 2 = 1 := by
   rw [sub_eq_zero, ← mul_eq_one_iff_eq_inv₀ ha, sq]
 
-/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
-satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`, since
-`(y - x) (y x - 1) = y x ((y + y⁻¹) - (x + x⁻¹))`. -/
-theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
-    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+/-- **`t ↦ t + q / t` identifies exactly `t` and `q / t`.** Two nonzero elements `x`, `y` of a
+field satisfy `y + q / y = x + q / x` exactly when `y = x` or `y * x = q`, since
+`(y - x) (y x - q) = y x ((y + q / y) - (x + q / x))`. -/
+theorem add_div_eq_add_div_iff {K : Type*} [Field K] {q x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + q / y = x + q / x ↔ y = x ∨ y * x = q := by
   refine ⟨fun h ↦ ?_, ?_⟩
-  · have hprod : (y - x) * (y * x - 1) = y * x * ((y + y⁻¹) - (x + x⁻¹)) := by
+  · have hprod : (y - x) * (y * x - q) = y * x * ((y + q / y) - (x + q / x)) := by
       field_simp
       ring
     rw [h, sub_self, mul_zero] at hprod
     rcases mul_eq_zero.1 hprod with h | h
     · exact .inl (sub_eq_zero.1 h)
-    · exact .inr (eq_inv_of_mul_eq_one_left (sub_eq_zero.1 h))
+    · exact .inr (sub_eq_zero.1 h)
   · rintro (rfl | rfl)
     · rfl
-    · rw [inv_inv, add_comm]
+    · rw [mul_div_cancel_left₀ _ hy, mul_div_cancel_right₀ _ hx, add_comm]
+
+/-- **`t ↦ t + t⁻¹` identifies exactly `t` and `t⁻¹`.** Two nonzero elements `x`, `y` of a field
+satisfy `y + y⁻¹ = x + x⁻¹` exactly when `y = x` or `y = x⁻¹`: the case `q = 1` of
+`TauCeti.add_div_eq_add_div_iff`. -/
+theorem add_inv_eq_add_inv_iff {K : Type*} [Field K] {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    y + y⁻¹ = x + x⁻¹ ↔ y = x ∨ y = x⁻¹ := by
+  simpa only [one_div, mul_eq_one_iff_eq_inv₀ hx] using add_div_eq_add_div_iff (q := 1) hx hy
 
 /-- For `q ≠ 0`, a root of `x ^ 2 - a * x + q` is a nonzero element `x` with `a = x + q / x`. -/
 theorem sq_sub_mul_add_eq_zero_iff {K : Type*} [DivisionRing K] {a q x : K} (hq : q ≠ 0) :
