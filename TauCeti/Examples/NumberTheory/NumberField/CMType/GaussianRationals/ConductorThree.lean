@@ -148,18 +148,16 @@ private theorem idealAboveTwo_eq_map :
     idealAboveTwo = Ideal.map modelEquiv.toRingHom
       (Ideal.span {((2 : ℕ) : R), ω - ((-19 : ℤ) : R)}) := by
   have h : (modelEquiv ω : ℂ) = complexGenerator (-36) := by
-    rw [modelEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply,
+    simp only [modelEquiv, AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply,
       coe_equivComplexOrder_apply, coe_equivToSubalgebra_apply, lift_omega,
       complexEmbedding_generator]
-  rw [idealAboveTwo_eq_span, Ideal.map_span, Set.image_insert_eq, Set.image_singleton]
   have hg : modelEquiv (ω - ((-19 : ℤ) : R)) = oneAddThreeI := by
     apply Subtype.ext
-    rw [map_sub, map_intCast, Subalgebra.coe_sub, h, complexGenerator_neg_thirty_six,
-      coe_oneAddThreeI]
-    rw [SubringClass.coe_intCast]
-    norm_num
+    simp only [map_sub, map_intCast, Subalgebra.coe_sub, SubringClass.coe_intCast]
+    norm_num [h, complexGenerator_neg_thirty_six]
     ring
-  rw [RingEquiv.coe_toRingHom, map_natCast, Nat.cast_ofNat, hg]
+  simp only [idealAboveTwo_eq_span, Ideal.map_span, Set.image_insert_eq, Set.image_singleton,
+    RingEquiv.coe_toRingHom, map_ofNat, Nat.cast_ofNat, hg]
 
 /-- The square of the ideal above two is the principal ideal `(2)`. -/
 theorem idealAboveTwo_sq : idealAboveTwo ^ 2 = Ideal.span {(2 : O)} := by
@@ -200,7 +198,7 @@ theorem card_quotient_idealAboveTwo : Nat.card (O ⧸ idealAboveTwo) = 2 := by
   exact QuadraticAlgebra.card_quotient_span_natCast_omega_sub (by decide)
 
 /-- The ideal above two is invertible as a fractional ideal despite nonmaximality. -/
-theorem isUnit_idealAboveTwo (F : Type*) [CommRing F] [Algebra O F] [IsFractionRing O F] :
+theorem isUnit_coeIdeal_idealAboveTwo (F : Type*) [CommRing F] [Algebra O F] [IsFractionRing O F] :
     IsUnit (idealAboveTwo : FractionalIdeal (O)⁰ F) :=
   Ideal.isUnit_coeIdeal_of_mul_eq_span_singleton (mem_nonZeroDivisors_of_ne_zero two_ne_zero)
     ((sq _).symm.trans idealAboveTwo_sq)
@@ -208,14 +206,14 @@ theorem isUnit_idealAboveTwo (F : Type*) [CommRing F] [Algebra O F] [IsFractionR
 /-- The class of `(2, 1 + 3i)` has order two in the Picard group. -/
 theorem orderOf_pic_idealAboveTwo (F : Type*) [Field F] [Algebra O F] [IsFractionRing O F] :
     orderOf (ClassGroup.equivPic O (ClassGroup.mk F
-      (isUnit_idealAboveTwo F).unit)) = 2 := by
+      (isUnit_coeIdeal_idealAboveTwo F).unit)) = 2 := by
   apply orderOf_eq_prime
   · rw [← card_pic_complexOrder_neg_thirty_six]
     exact pow_card_eq_one'
   · rw [map_ne_one_iff _ (ClassGroup.equivPic O).injective]
     intro h
     have hp := ClassGroup.mk_eq_one_iff.mp h
-    rw [(isUnit_idealAboveTwo F).unit_spec] at hp
+    rw [(isUnit_coeIdeal_idealAboveTwo F).unit_spec] at hp
     exact not_isPrincipal_idealAboveTwo ((IsFractionRing.coeSubmodule_isPrincipal O F).mp hp)
 
 end TauCeti.GaussianRationalsCMType
