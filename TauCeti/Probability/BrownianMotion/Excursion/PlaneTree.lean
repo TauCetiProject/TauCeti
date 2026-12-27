@@ -10,11 +10,10 @@ public import TauCeti.Combinatorics.Tree.Plane.Interpolated.Contour
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Basic
 public import TauCeti.Probability.BrownianMotion.Excursion
 import Mathlib.Probability.HasLawExists
-import TauCeti.Combinatorics.Tree.Plane.DyckWord
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Slutsky
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.Probability.BrownianMotion.Excursion.Consistency
-import TauCeti.Probability.LocalLimit.WeakConvergence
+import TauCeti.Probability.LocalLimit.Lattice.WeakConvergence
 import TauCeti.Probability.RandomWalk.Excursion
 import TauCeti.Probability.RandomWalk.PlaneTree
 import TauCeti.Topology.Algebra.Order.Floor
@@ -31,8 +30,8 @@ The contour has the law of the simple random walk conditioned to hit `-1` for th
 `2 * n + 1` (`TauCeti.Probability.IsSimpleRandomWalk.hasLaw_partialSum_cond_firstPassage`), whose
 local limits are the densities of the excursion
 (`TauCeti.Probability.IsSimpleRandomWalk.tendsto_pow_mul_cond_real_forall_partialSum_eq`). The
-contour at time `k` has the parity of `k`, so its possible heights form a lattice of span `2`, and
-the local limits on this lattice give the convergence in distribution
+contour at time `k` has the parity of `k`, so its possible heights lie on the lattice
+`(k % 2) + 2ℤ`, and the local limits on this lattice give the convergence in distribution
 (`TauCeti.Probability.tendstoInDistribution_of_localLimit_lattice`).
 
 ## Main results
@@ -124,11 +123,9 @@ theorem tendsto_pow_mul_uniformOn_real_contour_getD_eq (hn : Tendsto n l atTop)
 
 /-- The parities of the times are negligible at the scale `√(2n)`. -/
 private theorem tendsto_mod_two_div_sqrt (k : ℕ → ℕ) :
-    Tendsto (fun n : ℕ ↦ ((k n % 2 : ℕ) : ℝ) / √(2 * n)) atTop (𝓝 0) := by
-  refine squeeze_zero (fun n ↦ by positivity) (fun n ↦ ?_)
-    (tendsto_sqrt_two_mul_atTop.const_div_atTop 1)
-  have : ((k n % 2 : ℕ) : ℝ) ≤ 1 := by exact_mod_cast Nat.le_of_lt_succ (Nat.mod_lt _ two_pos)
-  exact div_le_div_of_nonneg_right this (Real.sqrt_nonneg _)
+    Tendsto (fun n : ℕ ↦ ((k n % 2 : ℕ) : ℝ) / √(2 * n)) atTop (𝓝 0) :=
+  tendsto_bdd_div_atTop_nhds_zero (b := 0) (B := 2) (.of_forall fun n ↦ Nat.cast_nonneg _)
+    (.of_forall fun n ↦ by exact_mod_cast (Nat.mod_lt _ two_pos).le) tendsto_sqrt_two_mul_atTop
 
 /-- The local limits of the halves of the heights, at the lattice points next to a point `x` with
 positive coordinates. -/
@@ -136,7 +133,7 @@ private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ
     {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1)
     (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r))) {x : Fin (p + 1) → ℝ}
     (hx : ∀ r, 0 < x r) :
-    Tendsto (fun n : ℕ ↦ (∏ _r : Fin (p + 1), 2 / √(2 * n))⁻¹ *
+    Tendsto (fun n : ℕ ↦ |∏ _r : Fin (p + 1), 2 / √(2 * n)|⁻¹ *
       (uniformOn {T : PlaneTree Unit | T.size = n + 1}).real
         {T | (fun r ↦ ((T.contour.getD (k n r) 0 / 2 : ℕ) : ℤ)) =
           fun r ↦ ⌊(x r - (k n r % 2 : ℕ) / √(2 * n)) / (2 / √(2 * n))⌋}) atTop
@@ -161,7 +158,8 @@ private theorem tendsto_inv_prod_mul_uniformOn_real_contour_getD_of_pos {k : ℕ
   refine (tendsto_pow_mul_uniformOn_real_contour_getD_eq tendsto_id ht ht0 ht1 hk hy
     (.of_forall fun n r ↦ Nat.even_iff.2 (by simp only [y]; omega))).congr' ?_
   filter_upwards [hL, eventually_forall_le_two_mul tendsto_id ht ht1 hk] with n hn hkn
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← inv_pow, inv_div]
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, abs_of_nonneg (by positivity),
+    ← inv_pow, inv_div]
   refine congrArg _ (measureReal_congr ?_)
   filter_upwards [ae_size_eq_uniformOn (n + 1)] with T hT
   refine Iff.trans (forall_congr' fun r ↦ ?_) (funext_iff (g := L n)).symm
@@ -176,7 +174,7 @@ If a coordinate of `x` is negative, so is this coordinate of the lattice points,
 private theorem ae_tendsto_inv_prod_mul_uniformOn_real_contour_getD {k : ℕ → Fin (p + 1) → ℕ}
     {t : Fin (p + 1) → ℝ} (ht : StrictMono t) (ht0 : 0 < t 0) (ht1 : t (Fin.last p) < 1)
     (hk : ∀ r, Tendsto (fun n : ℕ ↦ (k n r : ℝ) / (2 * n)) atTop (𝓝 (t r))) :
-    ∀ᵐ x : Fin (p + 1) → ℝ, Tendsto (fun n : ℕ ↦ (∏ _r : Fin (p + 1), 2 / √(2 * n))⁻¹ *
+    ∀ᵐ x : Fin (p + 1) → ℝ, Tendsto (fun n : ℕ ↦ |∏ _r : Fin (p + 1), 2 / √(2 * n)|⁻¹ *
       (uniformOn {T : PlaneTree Unit | T.size = n + 1}).real
         {T | (fun r ↦ ((T.contour.getD (k n r) 0 / 2 : ℕ) : ℤ)) =
           fun r ↦ ⌊(x r - (k n r % 2 : ℕ) / √(2 * n)) / (2 / √(2 * n))⌋}) atTop

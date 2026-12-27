@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Order.Floor.Ring
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 import Mathlib.Topology.Algebra.Order.Group
+import TauCeti.Algebra.Order.Floor.Lattice
 import TauCeti.Algebra.Order.Floor.Semiring
 
 /-!
@@ -33,8 +34,9 @@ Away from the positive integers, the natural floor `⌊·⌋₊` is locally cons
 any point `x` it equals `⌈x⌉₊ - 1`, and just to the right it equals `⌊x⌋₊`, so `⌊·⌋₊` is a càdlàg
 function.
 
-The point `a + h ⌊(x - a) / h⌋` of the lattice `a + h ℤ` next to `x` is at distance at most `|h|`
-from `x`, so it tends to `x` as the span `h` tends to `0`, uniformly in the centre `a`.
+For a span `h ≠ 0`, the point `a + h ⌊(x - a) / h⌋` of the lattice `a + h ℤ` next to `x` is at
+distance at most `|h|` from `x` (`TauCeti.abs_add_mul_floor_sub_div_sub_le`), so it tends to `x` as
+the span `h` tends to `0` through nonzero values, uniformly in the centre `a`.
 
 ## Main results
 
@@ -52,8 +54,8 @@ from `x`, so it tends to `x` as the span `h` tends to `0`, uniformly in the cent
 * `Nat.eventually_floor_eq_ceil_sub_one_nhdsLT`: `⌊y⌋₊ = ⌈x⌉₊ - 1` for all `y` just left of `x`.
 * `Nat.eventually_floor_eq_nhdsGE`: `⌊y⌋₊ = ⌊x⌋₊` for `y = x` and all `y` just right of `x`.
 * `Nat.isCadlag_floor`: `⌊·⌋₊` is right-continuous and has left limits.
-* `TauCeti.abs_add_mul_floor_sub_div_sub_le`: `|a + h ⌊(x - a) / h⌋ - x| ≤ |h|` for `h ≠ 0`.
-* `TauCeti.tendsto_add_mul_floor_sub_div`: `a i + h i ⌊(x - a i) / h i⌋ → x` when `h i → 0`.
+* `TauCeti.tendsto_add_mul_floor_sub_div`: `a i + h i ⌊(x - a i) / h i⌋ → x` when the spans `h i`
+  are eventually nonzero and tend to `0`.
 -/
 
 public section
@@ -192,16 +194,6 @@ theorem TauCeti.eventually_natFloor_eq {R : Type*} [Semiring R] [LinearOrder R] 
 namespace TauCeti
 
 variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [FloorRing K]
-
-/-- The point `a + h ⌊(x - a) / h⌋` of the lattice `a + h ℤ` is at distance at most `|h|` from `x`,
-for a span `h ≠ 0` of any sign. -/
-theorem abs_add_mul_floor_sub_div_sub_le (a : K) {h : K} (hh : h ≠ 0) (x : K) :
-    |a + h * ⌊(x - a) / h⌋ - x| ≤ |h| := by
-  have hx : a + h * ⌊(x - a) / h⌋ - x = -(h * Int.fract ((x - a) / h)) := by
-    rw [Int.fract, mul_sub, mul_div_cancel₀ _ hh]
-    ring
-  rw [hx, abs_neg, abs_mul, Int.abs_fract]
-  exact mul_le_of_le_one_right (abs_nonneg h) (Int.fract_lt_one _).le
 
 /-- If the spans `h i` are eventually nonzero and tend to `0`, the points
 `a i + h i ⌊(x - a i) / h i⌋` of the lattices `a i + h i ℤ` tend to `x`, for any centres `a i`. -/

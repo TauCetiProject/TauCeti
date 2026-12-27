@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Probability.Distributions.Uniform.IntegerInterval
-import TauCeti.Probability.LocalLimit.WeakConvergence
+import TauCeti.Probability.LocalLimit.Lattice.WeakConvergence
 
 /-!
 # The uniform law on a fine grid
@@ -44,5 +44,5 @@ example {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {μ : ∀ n, Measur
     rw [hset, (hX n).measureReal_eq (p := (· = ⌊x () * (n + 1)⌋)) .of_discrete,
       ofPred_eq_eq_singleton, measureReal_def, uniformOn_Icc_int_apply_singleton]
     by_cases hx : 0 ≤ x () ∧ x () < 1
-    · simp [hcell, hx, ENNReal.toReal_add, hn.ne']
+    · simp [hcell, hx, ENNReal.toReal_add, abs_of_pos hn, hn.ne']
     · simp [hcell, hx]
