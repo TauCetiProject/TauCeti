@@ -71,15 +71,15 @@ theorem directedGeodesicNetwork_eq_of_forall {e : X × ℝ → X × ℝ → ERea
     directedGeodesicNetwork e (x, s) (y, t) =
       insert (x, s) (insert (y, t) (univ ×ˢ Ioo s t)) := by
   ext ⟨z, r⟩
-  simp only [mem_directedGeodesicNetwork_iff]
+  simp only [mem_directedGeodesicNetwork_iff, mem_Icc, mem_insert_iff, mem_prod, mem_Ioo]
   constructor
-  · rintro ⟨hr, γ, hx, hy, _, rfl⟩
-    rcases eq_endpoints_or_mem_Ioo_of_mem_Icc hr with rfl | rfl | hr
+  · rintro ⟨⟨hs, ht⟩, γ, hx, hy, _, rfl⟩
+    rcases hs.eq_or_lt with rfl | hs
     · exact Or.inl (Prod.ext hx rfl)
+    rcases ht.eq_or_lt with rfl | ht
     · exact Or.inr (Or.inl (Prod.ext hy rfl))
-    · exact Or.inr (Or.inr ⟨mem_univ _, hr⟩)
-  · simp only [mem_insert_iff, mem_prod, mem_Ioo]
-    let γ (a : ℝ) := if a = s then x else if a = t then y else z
+    exact Or.inr (Or.inr ⟨mem_univ _, hs, ht⟩)
+  · let γ (a : ℝ) := if a = s then x else if a = t then y else z
     have hx : γ s = x := by simp [γ]
     have hy : γ t = y := by simp [γ, hst.ne']
     rintro (he | he | ⟨_, hs, ht⟩)
