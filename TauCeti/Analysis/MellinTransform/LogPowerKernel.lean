@@ -13,6 +13,7 @@ import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.PowerLog
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The positive inverse Mellin kernels `x^{-a} (log (1/x))^{m-1} / (m-1)!`
@@ -50,6 +51,10 @@ a product of two nonnegative, convex, nonincreasing functions when `a ≥ 0` and
   at `1` for `m ≥ 2`.
 * `TauCeti.support_logPowerKernel`: for `m ≥ 2` the support is `(0, 1)`.
 * `TauCeti.logPowerKernel_nonneg`, `TauCeti.logPowerKernel_pos`: positivity.
+* `TauCeti.logPowerKernel_le_mul_rpow_neg`: the bound `I_{a,m}(x) ≤ (σ - a)^{-(m-1)} x^{-σ}` for
+  `σ > a` and `x ≥ 0`.
+* `TauCeti.integrable_logPowerKernel_mul`: integrability of `t ↦ I_{a,m}(x t)` against a measure
+  `μ` carried by `(0, ∞)` with `∫ t^{-σ} dμ < ∞` for some `σ > a`.
 * `TauCeti.antitoneOn_logPowerKernel`: the kernel is nonincreasing on `(0, ∞)` for `a ≥ 0`.
 * `TauCeti.convexOn_logPowerKernel`: the kernel is convex on `(0, ∞)` for `a ≥ 0` and `m ≥ 2`.
 * `TauCeti.continuousOn_logPowerKernel`: the kernel is continuous on `(0, ∞)` for `m ≥ 2`.
@@ -130,6 +135,51 @@ theorem logPowerKernel_pos (hx : x ∈ Ioo 0 1) : 0 < logPowerKernel a m x := by
   rw [logPowerKernel_of_mem_Ioc (Ioo_subset_Ioc_self hx)]
   exact div_pos (mul_pos (Real.rpow_pos_of_pos hx.1 _)
     (pow_pos (neg_pos.mpr (Real.log_neg hx.1 hx.2)) _)) (Nat.cast_pos.mpr (Nat.factorial_pos _))
+
+/-- For `σ > a` the kernel `I_{a,m}` is at most `(σ - a)^{-(m-1)} x^{-σ}` on `[0, ∞)`. -/
+theorem logPowerKernel_le_mul_rpow_neg {σ : ℝ} (hσ : a < σ) (hx : 0 ≤ x) :
+    logPowerKernel a m x ≤ ((σ - a) ^ (m - 1))⁻¹ * x ^ (-σ) := by
+  have hε : 0 < σ - a := sub_pos.mpr hσ
+  by_cases hx1 : x ∈ Ioc 0 1
+  swap
+  · rw [logPowerKernel_of_notMem_Ioc hx1]
+    exact mul_nonneg (inv_nonneg.mpr (pow_nonneg hε.le _)) (Real.rpow_nonneg hx _)
+  rw [logPowerKernel_of_mem_Ioc hx1]
+  set y := -Real.log x
+  have hy : 0 ≤ y := neg_nonneg.mpr (Real.log_nonpos hx1.1.le hx1.2)
+  -- `y^{m-1} x^{σ-a} = y^{m-1} exp (-(σ - a) y) ≤ (m-1)! / (σ - a)^{m-1}` with `y = log (1/x)`
+  have h := TauCeti.pow_mul_exp_neg_mul_le hε hy (m - 1)
+  have hxe : Real.exp (-(σ - a) * y) = x ^ (σ - a) := by
+    rw [Real.rpow_def_of_pos hx1.1]
+    congr 1
+    ring
+  have hsplit : x ^ (-σ) = x ^ (-a) / x ^ (σ - a) := by
+    rw [← Real.rpow_sub hx1.1]
+    ring_nf
+  have hxσ : 0 < x ^ (σ - a) := Real.rpow_pos_of_pos hx1.1 _
+  rw [hxe, ← le_div_iff₀ hxσ] at h
+  rw [div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos _)), hsplit]
+  calc x ^ (-a) * y ^ (m - 1)
+      ≤ x ^ (-a) * ((m - 1).factorial / (σ - a) ^ (m - 1) / x ^ (σ - a)) := by gcongr
+    _ = ((σ - a) ^ (m - 1))⁻¹ * (x ^ (-a) / x ^ (σ - a)) * (m - 1).factorial := by ring
+
+/-- For `σ > a`, the function `t ↦ I_{a,m}(x t)` is integrable against every measure `μ` carried by
+`(0, ∞)` with `∫ t^{-σ} dμ < ∞`. -/
+theorem integrable_logPowerKernel_mul {σ : ℝ} (hσ : a < σ) {μ : Measure ℝ}
+    (hμ : μ (Iic 0) = 0) (hμσ : Integrable (fun t ↦ t ^ (-σ)) μ) :
+    Integrable (fun t ↦ logPowerKernel a m (x * t)) μ := by
+  have hpos : ∀ᵐ t ∂μ, 0 < t := (measure_eq_zero_iff_ae_notMem.mp hμ).mono fun _ ↦ not_le.mp
+  rcases le_or_gt x 0 with hx | hx
+  · -- for `x ≤ 0` the function vanishes on `(0, ∞)`
+    refine (integrable_zero ℝ ℝ μ).congr ?_
+    filter_upwards [hpos] with t ht
+    exact (logPowerKernel_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hx ht.le)).symm
+  refine (hμσ.const_mul (((σ - a) ^ (m - 1))⁻¹ * x ^ (-σ))).mono'
+    (measurable_logPowerKernel.comp (measurable_const_mul x)).aestronglyMeasurable ?_
+  filter_upwards [hpos] with t ht
+  rw [Real.norm_of_nonneg (logPowerKernel_nonneg _ _ _), mul_assoc,
+    ← Real.mul_rpow hx.le ht.le]
+  exact logPowerKernel_le_mul_rpow_neg hσ (mul_pos hx ht).le
 
 /-- For `m ≥ 2` the support of the kernel is `(0, 1)`. -/
 theorem support_logPowerKernel (hm : 2 ≤ m) :
