@@ -348,15 +348,15 @@ with no further hypothesis. -/
 section Lipschitz
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {Omega : Opens (EuclideanSpace ℝ ι)}
-  {Γ : Set (EuclideanSpace ℝ ι)}
+  {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
+  [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)} {Γ : Set (EuclideanSpace ℝ ι)}
 
 /-- **The first mixed eigenvalue on a Lipschitz domain is positive and is the reciprocal square of
-the optimal Poincaré–Friedrichs constant.** On a bounded connected Lipschitz domain, with a
-Dirichlet part `Γ ⊆ ℝⁿ \ Ω` meeting the frontier in a set of positive surface measure, there is a
-least constant `C` with `‖u‖_{L²(Ω)} ≤ C ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)`; it is positive,
-and `C⁻²` is the least point of the spectrum of `-Δ_Γ`. Explicitly `C = √‖R(0)‖` for the resolvent
-`R(0)` of `-Δ_Γ` at `0`. -/
+the optimal Poincaré–Friedrichs constant.** On a bounded connected Lipschitz domain, for an additive
+Haar measure and a Dirichlet part `Γ ⊆ ℝⁿ \ Ω` meeting the frontier in a set of positive surface
+measure, there is a least constant `C` with `‖u‖_{L²(Ω)} ≤ C ‖∇u‖_{L²(Ω)}` for every `u ∈ H¹_Γ(Ω)`;
+it is positive, and `C⁻²` is the least point of the spectrum of `-Δ_Γ`. Explicitly `C = √‖R(0)‖` for
+the resolvent `R(0)` of `-Δ_Γ` at `0`. -/
 theorem exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_isLipschitzDomain
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι)))
@@ -365,13 +365,13 @@ theorem exists_isLeast_poincare_and_isLeast_spectrum_mixedOperator_laplacian_of_
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
     (hΓΩ : Disjoint Γ Omega) :
     ∃ C : ℝ, 0 < C ∧
-      IsLeast {Q : ℝ | 0 ≤ Q ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Omega 2 Γ,
+      IsLeast {Q : ℝ | 0 ≤ Q ∧ ∀ u ∈ w1pVanishingOnSubmodule mu Omega 2 Γ,
         ‖W1p.value u‖ ≤ Q * ‖W1p.gradient u‖} C ∧
-      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := volume)
+      IsLeast (mixedOperator (memLp_energyIntegrand_const_zero_zero (mu := mu)
         (Omega := Omega) (1 : Matrix ι ι ℝ)) Γ).spectrum (C ^ 2)⁻¹ := by
   obtain ⟨_, -, hP⟩ :=
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
-      (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓ
+      (mu := mu) (p := 2) ENNReal.ofNat_ne_top hΩ hb hconn hΓ
   -- A set of positive measure is nonempty, and a set with a frontier point is nonempty.
   obtain ⟨x, -, hx⟩ := nonempty_of_measure_ne_zero hΓ
   have hOmega : (Omega : Set (EuclideanSpace ℝ ι)).Nonempty :=

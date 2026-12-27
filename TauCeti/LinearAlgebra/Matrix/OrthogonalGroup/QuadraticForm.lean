@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Quadratic and matrix orthogonal groups
@@ -64,8 +65,7 @@ theorem toQuadraticForm'_one_apply (x : n → R) :
 @[simp]
 theorem polar_toQuadraticForm'_one (x y : n → R) :
     QuadraticMap.polar (Matrix.toQuadraticForm' (1 : Matrix n n R)) x y = 2 * (x ⬝ᵥ y) := by
-  simp only [Matrix.toQuadraticForm', LinearMap.BilinMap.polar_toQuadraticMap,
-    Matrix.toLinearMap₂'_apply', Matrix.one_mulVec, two_mul, dotProduct_comm y x]
+  rw [Matrix.isSymm_one.polar_toQuadraticForm', Matrix.one_mulVec]
 
 /-- The coordinate matrix of a linear automorphism is orthogonal exactly when the
 automorphism preserves the standard quadratic form. -/
