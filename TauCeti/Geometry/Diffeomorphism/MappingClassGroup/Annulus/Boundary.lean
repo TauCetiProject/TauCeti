@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Diffeomorphism.MappingClassGroup.Annulus
-import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Boundary
+import TauCeti.Geometry.Diffeomorphism.Diffeotopy.Boundary.Basic
 import TauCeti.Geometry.Manifold.Boundary.Invariance.Homeomorph
 
 /-!

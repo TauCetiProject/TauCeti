@@ -263,6 +263,28 @@ private theorem exists_contDiffOn_lift {n : ℕ∞ω} {f : Annulus → Annulus}
   · rw [stripToAnnulus_mk_coe, stripToAnnulus_apply p]
     exact Prod.ext rfl (hfG _).symm
 
+/-- If the lifts `F` and `G` shift by `d` and `d'` under the deck translation and `G ∘ F` is a
+deck translation, then `d * d' = 1`. -/
+private theorem int_mul_eq_one_of_comp_eq_add {F G : ℝ × ℝ → ℝ × ℝ} {d d' k : ℤ}
+    (h0 : F (0, 0) ∈ univ ×ˢ Icc (0 : ℝ) 1)
+    (hd : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, F (p + (1, 0)) = F p + ((d : ℝ), 0))
+    (hd' : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, G (p + (1, 0)) = G p + ((d' : ℝ), 0))
+    (hk : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, G (F p) = p + ((k : ℝ), 0)) : d * d' = 1 := by
+  -- Compare the first coordinates of `G (F (1, 0)) = (1 + k, 0)` and of
+  -- `G (F (1, 0)) = G (F (0, 0) + (d, 0)) = G (F (0, 0)) + (d * d', 0) = (k + d * d', 0)`.
+  have hS : ((0, 0) : ℝ × ℝ) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simp
+  have hS1 : ((0, 0) : ℝ × ℝ) + (1, 0) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by simp
+  -- Iterating the deck relation of `G` `d` times along the horizontal line through `F (0, 0)`.
+  have hG := AddCircle.lift_add_int_mul (T := 1) (a := (d' : ℝ))
+    (F := fun x ↦ (G (x, (F (0, 0)).2)).1)
+    (fun x ↦ by simpa using congrArg Prod.fst (hd' (x, (F (0, 0)).2) ⟨mem_univ _, h0.2⟩))
+    (F (0, 0)).1 d
+  have h1 := congrArg Prod.fst (hk _ hS1)
+  have hFd : F (0, 0) + ((d : ℝ), 0) = ((F (0, 0)).1 + d * 1, (F (0, 0)).2) := by ext <;> simp
+  rw [hd _ hS, hFd, hG] at h1
+  simp only [Prod.mk.eta, congrArg Prod.fst (hk _ hS), Prod.fst_add] at h1
+  exact_mod_cast (by linarith : (d * d' : ℝ) = 1)
+
 /-- **Diffeomorphisms of the annulus lift to the strip.** A `C^n` diffeomorphism `f` of the annulus,
 `n ≠ 0`, has a lift `F` to the strip `ℝ × [0, 1]`: a `C^n` injective map of the strip into itself
 with invertible differentials, inducing `f` on the annulus. For some sign `d = ±1` it satisfies
@@ -292,20 +314,7 @@ theorem exists_strip_lift {n : ℕ∞ω} (hn : n ≠ 0) (f : Diff ((𝓡∂ 1).p
   obtain ⟨k, hk⟩ : ∃ k : ℤ, ∀ p ∈ S, G (F p) = p + ((k : ℝ), 0) :=
     exists_int_forall_eq_add (G := id) (hG.continuousOn.comp hF.continuousOn hFS) continuousOn_id
       (hGS.comp hFS) (mapsTo_id _) fun p hp ↦ by simp [hGf _ (hFS hp), hFf p hp]
-  have hdd : d * d' = 1 := by
-    have h0 : ((0, 0) : ℝ × ℝ) ∈ S := by simp [S]
-    have h1 := AddCircle.lift_add_int_mul (T := 1) (a := (d' : ℝ))
-      (F := fun x ↦ (G (x, (F (0, 0)).2)).1)
-      (fun x ↦ by simpa using congrArg Prod.fst (hd' (x, (F (0, 0)).2) ⟨mem_univ _, (hFS h0).2⟩))
-      (F (0, 0)).1 d
-    have h2 := congrArg Prod.fst (hk _ (hadd h0 1))
-    have h3 := congrArg Prod.fst (hk _ h0)
-    have h4 : F (0, 0) + ((d : ℝ), 0) = ((F (0, 0)).1 + d * 1, (F (0, 0)).2) := by ext <;> simp
-    rw [hd _ h0, h4, h1] at h2
-    have h5 : (d * d' : ℝ) = 1 := by
-      simp only [Prod.mk.eta, h3, Prod.fst_add] at h2
-      linarith
-    exact_mod_cast h5
+  have hdd : d * d' = 1 := int_mul_eq_one_of_comp_eq_add (hFS (by simp)) hd hd' hk
   refine ⟨F, hF, hFS, fun p hp q hq hpq ↦ ?_, fun p hp ↦ ?_, hFf, d,
     Int.isUnit_iff.1 (.of_mul_eq_one _ hdd), hd⟩
   · have := hk q hq

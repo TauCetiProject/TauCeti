@@ -94,7 +94,7 @@ theorem exists_diffeotopy_annulus_final_eq_or_final_eq_comp_neg
   -- The composite of `F` with the reflection `R (x, y) = (-x, y)` commutes with the deck
   -- translation, and lifts the composite of `f` with the reflection.
   let R : (ℝ × ℝ) ≃L[ℝ] ℝ × ℝ := (ContinuousLinearEquiv.neg ℝ).prodCongr (.refl ℝ ℝ)
-  have hR (p : ℝ × ℝ) : R p = (-p.1, p.2) := rfl
+  have hR (p : ℝ × ℝ) : R p = (-p.1, p.2) := by simp [R]
   have hRS : R ⁻¹' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1 := by ext p; simp [hR]
   have hRm : MapsTo R (univ ×ˢ Icc 0 1) (univ ×ˢ Icc 0 1) := fun p hp ↦ by simpa [hR] using hp
   suffices h : ∃ Φ : Diffeotopy ((𝓡∂ 1).prod 𝓘(ℝ)) ∞ Annulus,
