@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Smooth.Abelian
 public import TauCeti.RepresentationTheory.Smooth.Admissible
+public import TauCeti.RepresentationTheory.Smooth.Dual.Functor
 public import TauCeti.RepresentationTheory.Smooth.Dual.Invariants
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 
@@ -20,7 +22,10 @@ invertible pro-order. Applying that comparison twice turns smooth bidual evaluat
 
 When such subgroups form a neighbourhood basis, the smooth dual separates points of a
 representation on a projective module. Over a field, evaluation into the smooth bidual is
-bijective exactly for admissible representations.
+bijective exactly for admissible representations
+(`Representation.smoothDualEval_bijective_iff_isAdmissible`). In the category of smooth
+representations, this says that the unit of the smooth duality adjunction is an isomorphism exactly
+at the admissible representations (`TauCeti.SmoothRep.isIso_smoothDualAdjunction_unit_app_iff`).
 
 Over a noetherian ring, and again when such subgroups form a neighbourhood basis of `1`, the smooth
 dual of an admissible representation is admissible (`Representation.IsAdmissible.smoothDual`), and a
@@ -195,3 +200,23 @@ theorem isAdmissible_smoothDual_iff [Module.Projective A V]
 end Admissible
 
 end Representation
+
+namespace TauCeti.SmoothRep
+
+open CategoryTheory Representation
+
+universe w u v
+
+/-- The evaluation map `V → V^∨∨` of a smooth representation over a field, as the unit of the smooth
+duality adjunction, is an isomorphism exactly when `V` is admissible, provided the compact open
+subgroups of invertible pro-order form a neighbourhood basis of `1`. -/
+theorem isIso_smoothDualAdjunction_unit_app_iff {k : Type u} [Field k] {G : Type v} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] (hG : HasCofinalUnitProOrder k G)
+    (V : SmoothRep.{max u w} k G) :
+    IsIso ((smoothDualAdjunction.{w} k G).unit.app V) ↔ IsAdmissible V.obj.ρ := by
+  refine (isIso_iff_mono_and_epi _).trans
+    (((mono_iff_injective _).and (epi_iff_surjective _)).trans ?_)
+  rw [smoothDualAdjunction_unit_app_hom_hom]
+  exact V.obj.ρ.smoothDualEval_bijective_iff_isAdmissible hG
+
+end TauCeti.SmoothRep
