@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharP.Defs
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.ConnectedMap
 public import TauCeti.Topology.CWComplex.Classical.CWType
 public import TauCeti.Topology.Homotopy.HomotopyGroup.AbelianSpace
@@ -12,6 +13,7 @@ import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.ActionQuotient
 import TauCeti.AlgebraicTopology.Homotopy.Hurewicz.One.Naturality
 import TauCeti.AlgebraicTopology.Homotopy.Whitehead
+import TauCeti.AlgebraicTopology.Singular.Coefficients.Isomorphism
 
 /-!
 # Whitehead's theorem for abelian spaces
@@ -51,6 +53,8 @@ groups, because the fundamental group of `Y` is commutative.
   spaces in terms of integral homology.
 * `ContinuousMap.isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap`: **Whitehead's theorem for
   abelian spaces**.
+* `ContinuousMap.isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap_charZero_and_charP`: its
+  form with field coefficients, for instance in `ℚ` and `𝔽_p` for all primes `p`.
 * `ContinuousMap.exists_homotopyEquiv_toFun_eq_iff_isIso_singularHomologyMap`: its form for abelian
   spaces of CW type.
 
@@ -147,6 +151,22 @@ theorem isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap [IsAbelianSpace 
     isWeakHomotopyEquivalence_iff_forall_isNConnected.2 fun n ↦ ?_⟩
   have := h n
   exact (isNConnected_iff_isIso_singularHomologyMap_and_epi e).2 ⟨fun m _ ↦ h m, inferInstance⟩
+
+/-- **Whitehead's theorem for abelian spaces, with field coefficients.** Let `Q` be a
+commutative ring of characteristic zero and, for every prime number `p`, let `F p` be a commutative
+ring of characteristic `p`; for instance the fields `ℚ` and `𝔽_p`. A map of abelian spaces is a weak
+homotopy equivalence exactly when it induces isomorphisms on singular homology with coefficients in
+`Q` and in every `F p`. -/
+theorem isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap_charZero_and_charP
+    [IsAbelianSpace X] [IsAbelianSpace Y] (Q : Type u) [CommRing Q] [CharZero Q]
+    (F : Nat.Primes → Type u) [∀ p, CommRing (F p)] [∀ p, CharP (F p) p] :
+    f.IsWeakHomotopyEquivalence ↔
+      (∀ m, IsIso (((singularHomologyFunctor (ModuleCat.{u} Q) m).obj (ModuleCat.of Q Q)).map
+        (TopCat.ofHom f))) ∧
+      ∀ p m, IsIso (((singularHomologyFunctor (ModuleCat.{u} (F p)) m).obj
+        (ModuleCat.of (F p) (F p))).map (TopCat.ofHom f)) :=
+  (isWeakHomotopyEquivalence_iff_isIso_singularHomologyMap ULift.ringEquiv).trans
+    (TopCat.isIso_singularHomologyMap_iff_charZero_and_charP ULift.ringEquiv _ Q F)
 
 /-- **Whitehead's theorem for abelian spaces of CW type** (Hatcher, Proposition 4.74). A map of
 abelian spaces of CW type is a homotopy equivalence exactly when it induces isomorphisms on integral

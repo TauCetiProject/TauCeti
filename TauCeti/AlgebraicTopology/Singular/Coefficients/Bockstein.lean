@@ -60,6 +60,9 @@ killed by `r` (`TopCat.smul_singularHomologyBockstein_smulShortComplex_eq_zero`)
   linear map; it vanishes exactly on the reductions of classes with coefficients in `M`
   (`TopCat.singularHomologyBocksteinOfRegular_eq_zero_iff`) and is natural in the space
   (`TopCat.singularHomologyFunctor_map_singularHomologyBocksteinOfRegular`).
+* `TopCat.exact_singularHomologyBocksteinOfRegular_lsmul` and
+  `TopCat.exact_lsmul_singularHomologyReduction`: exactness on both sides of multiplication by a
+  regular element `r` on `Hₙ(X; M)`.
 * `TopCat.singularHomologyBocksteinPow`: the Bockstein homomorphism `Hₙ₊₁(X; M/ϖ^s M) → Hₙ(X; M)` of
   a power of a regular element.
 
@@ -192,6 +195,18 @@ end Naturality
 
 section Smul
 
+/-- For the coefficient sequence `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, the map `Hₙ(X; M) ⟶ Hₙ(X; M)` induced by
+the first map is multiplication by `r`. -/
+theorem singularHomologyFunctor_map_smulShortComplex_f_app {k : Type u} [CommRing k]
+    (M : ModuleCat.{w} k) (r : k) (X : TopCat.{w}) (n : ℕ) :
+    ((singularHomologyFunctor (ModuleCat.{w} k) n).map (M.smulShortComplex r).f).app X =
+      r • 𝟙 (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) := by
+  rw [ModuleCat.smulShortComplex_f_eq_smul_id, Functor.map_smul, NatTrans.app_smul]
+  have hid : ((singularHomologyFunctor (ModuleCat.{w} k) n).map (𝟙 M)).app X = 𝟙 _ := by
+    rw [CategoryTheory.Functor.map_id, NatTrans.id_app]
+  -- the first two objects of `M.smulShortComplex r` are `M` by definition
+  exact congrArg (r • ·) hid
+
 /-- The Bockstein homomorphism `Hₙ(X; M/rM) ⟶ Hₘ(X; M)` of `0 ⟶ M ⟶ M ⟶ M/rM ⟶ 0`, with first map
 multiplication by an element `r` that is regular on `M`, takes values in the classes killed
 by `r`. -/
@@ -201,12 +216,9 @@ theorem smul_singularHomologyBockstein_smulShortComplex_eq_zero {k : Type u} [Co
     (h : m + 1 = n := by lia) :
     r • X.singularHomologyBockstein hr.smulShortComplex_shortExact n m h = 0 := by
   have hz := X.singularHomologyBockstein_comp hr.smulShortComplex_shortExact n m h
-  rw [ModuleCat.smulShortComplex_f_eq_smul_id, Functor.map_smul, NatTrans.app_smul,
-    Linear.comp_smul] at hz
-  have hid : ((singularHomologyFunctor (ModuleCat.{w} k) m).map (𝟙 M)).app X = 𝟙 _ := by
-    rw [CategoryTheory.Functor.map_id, NatTrans.id_app]
+  rw [singularHomologyFunctor_map_smulShortComplex_f_app, Linear.comp_smul] at hz
   -- the first two objects of `M.smulShortComplex r` are `M` by definition
-  exact (congrArg (r • ·) ((_ ≫= hid).trans (Category.comp_id _))).symm.trans hz
+  exact (congrArg (r • ·) (Category.comp_id _)).symm.trans hz
 
 end Smul
 
@@ -289,6 +301,46 @@ theorem singularHomologyBocksteinOfRegular_singularHomologyReduction_eq_zero (X 
     (n m : ℕ) (h : m + 1 = n) (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) :
     X.singularHomologyBocksteinOfRegular hr n m h (X.singularHomologyReduction M r n x) = 0 :=
   (X.singularHomologyBocksteinOfRegular_eq_zero_iff hr n m h _).2 ⟨x, rfl⟩
+
+/-- Exactness of `Hₙ(X; M/rM) → Hₘ(X; M) → Hₘ(X; M)`, for `m + 1 = n`: the classes killed by a
+regular element `r` are the values of the Bockstein homomorphism. -/
+theorem exact_singularHomologyBocksteinOfRegular_lsmul (X : TopCat.{w}) (n m : ℕ)
+    (h : m + 1 = n) :
+    Function.Exact (X.singularHomologyBocksteinOfRegular hr n m h)
+      (LinearMap.lsmul k (((singularHomologyFunctor (ModuleCat.{w} k) m).obj M).obj X) r) := by
+  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (X.singularHomology_exact_coefficient₁ hr.smulShortComplex_shortExact n m h)
+  intro x
+  rw [singularHomologyBocksteinOfRegular_def hr X n m h]
+  -- the first two objects of `M.smulShortComplex r` are `M` by definition
+  exact (iff_of_eq (congrArg (· = 0) (ConcreteCategory.congr_hom
+    (singularHomologyFunctor_map_smulShortComplex_f_app M r X m) x))).symm.trans (hex x)
+
+include hr in
+/-- Exactness of `Hₙ(X; M) → Hₙ(X; M) → Hₙ(X; M/rM)`: for a regular element `r`, a class reduces to
+zero modulo `r` exactly when it is `r` times a class. -/
+theorem exact_lsmul_singularHomologyReduction (X : TopCat.{w}) (n : ℕ) :
+    Function.Exact
+      (LinearMap.lsmul k (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) r)
+      (X.singularHomologyReduction M r n) := by
+  have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
+    (X.singularHomology_exact_coefficient₂ hr.smulShortComplex_shortExact n)
+  intro x
+  -- the first two objects of `M.smulShortComplex r` are `M` by definition
+  exact (hex x).trans (exists_congr fun y ↦ iff_of_eq (congrArg (· = x) (ConcreteCategory.congr_hom
+    (singularHomologyFunctor_map_smulShortComplex_f_app M r X n) y)))
+
+/-- **Naturality of the reduction of coefficients** `Hₙ(X; M) → Hₙ(X; M/rM)` in the space. -/
+theorem singularHomologyFunctor_map_singularHomologyReduction {X Y : TopCat.{w}} (f : X ⟶ Y)
+    (M : ModuleCat.{w} k) (r : k) (n : ℕ)
+    (x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).obj X) :
+    ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k (QuotSMulTop r M))).map f
+        (X.singularHomologyReduction M r n x) =
+      Y.singularHomologyReduction M r n
+        (((singularHomologyFunctor (ModuleCat.{w} k) n).obj M).map f x) :=
+  -- the last two objects of `M.smulShortComplex r` are `M` and `M/rM` by definition
+  (ConcreteCategory.congr_hom (((singularHomologyFunctor (ModuleCat.{w} k) n).map
+    (M.smulShortComplex r).g).naturality f) x).symm
 
 /-- **Naturality of the Bockstein homomorphism of a regular element** in the space:
 `f_* (β y) = β (f_* y)` for a continuous map `f`. -/
