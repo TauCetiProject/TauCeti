@@ -20,7 +20,8 @@ fixed vector, including on the zero-dimensional space. Both statements specializ
 endomorphism with no real eigenvalue greater than one,
 `LinearMap.det_one_sub_nonneg_of_not_hasEigenvalue` and
 `LinearMap.det_one_sub_pos_iff_of_not_hasEigenvalue`: every eigenvalue of a finite-order
-endomorphism is a root of unity (`Module.End.not_hasEigenvalue_of_pow_eq_one_of_one_lt`).
+endomorphism is a root of unity (`Module.End.pow_eq_one_of_hasEigenvalue`), hence not greater than
+one (`Module.End.not_hasEigenvalue_of_pow_eq_one_of_one_lt`).
 
 Consider a finite-order diffeomorphism and a component of its fixed locus. If the action induced
 by the differential on the normal space has no nonzero fixed vector, these results give the
