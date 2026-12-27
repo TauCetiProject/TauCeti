@@ -182,8 +182,7 @@ theorem mem_vonNeumann_omega0_iff_finite_transitiveClosure :
   rw [← hereditarilyLT_aleph0, mem_hereditarilyLT, card_lt_aleph0_iff_finite]
 
 /-- For an infinite cardinal `κ`, if `H_ κ` is the level `V_ κ.ord` of the cumulative hierarchy
-then `κ` is a strong limit: for `μ < κ`, the power set of `μ.ord` lies in `V_ κ.ord`, and it lies
-in `H_ κ` only if `2 ^ μ < κ`. -/
+then `κ` is a strong limit. -/
 theorem isStrongLimit_of_hereditarilyLT_eq_vonNeumann (hκ : ℵ₀ ≤ κ) (h : H_ κ = V_ κ.ord) :
     κ.IsStrongLimit := by
   refine ⟨(aleph0_pos.trans_le hκ).ne', fun μ hμ ↦ ?_⟩

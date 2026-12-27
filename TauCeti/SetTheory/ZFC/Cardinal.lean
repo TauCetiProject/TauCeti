@@ -14,8 +14,7 @@ public import Mathlib.SetTheory.ZFC.Cardinal
 Facts about the cardinality `ZFSet.card x` of a ZFC set that complement Mathlib's
 `ZFSet.lift_card_iUnion_le_sum_card`: for a regular cardinal `κ`, a union of fewer than `κ` sets
 with fewer than `κ` members each has fewer than `κ` members, and a set has fewer than `ℵ₀` members
-exactly when it is finite. Each statement does the bridging between `ZFSet.card` and the
-cardinality of the underlying `Set ZFSet` once, so that its users do not repeat it.
+exactly when it is finite.
 
 ## Main declarations
 
