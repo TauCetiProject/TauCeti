@@ -122,6 +122,7 @@ def homRatFunctorCompForgetIso (G : C ⥤ AddCommGrpCat.{w}) :
       right_inv _ := rfl }) fun _ ↦ rfl
 
 /-- `G.homRatFunctorCompForgetIso` regards `χ : ℚ →+ G.obj c` as a morphism of abelian groups. -/
+@[simp↓]
 theorem homRatFunctorCompForgetIso_hom_app_apply (G : C ⥤ AddCommGrpCat.{w}) (c : C)
     (χ : ℚ →+ G.obj c) (q : ULift.{w} ℚ) :
     (G.homRatFunctorCompForgetIso.hom.app c χ).hom q = χ q.down :=
@@ -129,6 +130,7 @@ theorem homRatFunctorCompForgetIso_hom_app_apply (G : C ⥤ AddCommGrpCat.{w}) (
 
 /-- The inverse of `G.homRatFunctorCompForgetIso` takes the underlying homomorphism of a morphism
 `ℚ ⟶ G.obj c`. -/
+@[simp↓]
 theorem homRatFunctorCompForgetIso_inv_app_apply (G : C ⥤ AddCommGrpCat.{w}) (c : C)
     (f : AddCommGrpCat.of (ULift.{w} ℚ) ⟶ G.obj c) :
     G.homRatFunctorCompForgetIso.inv.app c f =

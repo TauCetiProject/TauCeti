@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.RatFunc.Degree
 public import Mathlib.FieldTheory.RatFunc.IntermediateField
+import Mathlib.RingTheory.Norm.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -17,6 +18,8 @@ import TauCeti.FieldTheory.RatFunc.NumDenom
 The integer degree of a polynomial divided by a power of another polynomial
 is the difference of the numerator and denominator degrees, and the integer degree of a power is
 the corresponding multiple of the integer degree (`RatFunc.intDegree_pow`).
+Taking norms, the variable `t` has no root of order `[L : k(t)] + 1` in a finite extension `L` of
+`k(t)` (`RatFunc.pow_finrank_add_one_ne_algebraMap_X`).
 
 The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rational function
 `f ∈ k(t)`, read in lowest terms, is the degree of the morphism `ℙ¹ → ℙ¹` that `f` defines when
@@ -46,6 +49,21 @@ theorem intDegree_pow (x : RatFunc k) (n : ℕ) : (x ^ n).intDegree = n * x.intD
   · induction n with
     | zero => simp
     | succ n ih => rw [pow_succ, intDegree_mul (pow_ne_zero n hx) hx, ih]; push_cast; ring
+
+/-- In a finite extension `L` of `k(t)`, the element `t` has no root of order `[L : k(t)] + 1`. -/
+lemma pow_finrank_add_one_ne_algebraMap_X {L : Type*} [Field L] [Algebra (RatFunc k) L]
+    [FiniteDimensional (RatFunc k) L] (r : L) :
+    r ^ (Module.finrank (RatFunc k) L + 1) ≠ algebraMap (RatFunc k) L X := by
+  intro h
+  set d := Module.finrank (RatFunc k) L
+  have hd : 0 < d := Module.finrank_pos
+  have hN := congrArg (Algebra.norm (RatFunc k)) h
+  rw [map_pow, Algebra.norm_algebraMap] at hN
+  have h1 := congrArg intDegree hN
+  rw [intDegree_pow, intDegree_pow, intDegree_X, mul_one] at h1
+  have h2 : ((d + 1 : ℕ) : ℤ) ∣ (d : ℤ) := ⟨_, h1.symm⟩
+  have := Nat.le_of_dvd hd (Int.natCast_dvd_natCast.1 h2)
+  omega
 
 /-- The degree of a fraction with a power of a polynomial as denominator. -/
 theorem intDegree_algebraMap_div_pow {r q : k[X]} (hr : r ≠ 0) (hq : q ≠ 0) (n : ℕ) :

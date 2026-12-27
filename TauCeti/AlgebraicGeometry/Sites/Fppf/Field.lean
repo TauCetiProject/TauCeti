@@ -7,15 +7,16 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.Sites.Over
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
-import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
 # Fppf covers of a field
 
 Every fppf covering of the spectrum of a field `K` is refined by a finite field extension of `K`:
 some member of the covering family is nonempty and locally of finite type over `K`, so it has a
-point with values in a finite extension of `K`, by Zariski's lemma. When `K` is algebraically closed
+point with values in a finite extension of `K`
+(`AlgebraicGeometry.Scheme.Hom.exists_finite_extension_point`). When `K` is algebraically closed
 the extension is `K` itself; that case is
 `AlgebraicGeometry.Scheme.eq_top_of_mem_fppfTopology_of_isAlgClosed`.
 
@@ -50,30 +51,15 @@ theorem exists_finite_extension_of_mem_fppfTopology {R : Sieve (Spec (.of K))}
   cases hg with
   | @of Y g hg =>
   have : LocallyOfFinitePresentation g := (hP hg).2
-  -- an affine neighbourhood `Spec A` of `y` is of finite type over `K`
-  obtain ⟨z, -⟩ := Y.affineOpenCover.covers y
-  let i := Y.affineOpenCover.idx y
-  let φ : CommRingCat.of K ⟶ Y.affineOpenCover.X i := Spec.preimage (Y.affineOpenCover.f i ≫ g)
-  have hφ : Spec.map φ = Y.affineOpenCover.f i ≫ g := Spec.map_preimage _
-  have : LocallyOfFiniteType (Spec.map φ) := by
-    rw [hφ]
-    infer_instance
-  have hfin : φ.hom.FiniteType := (HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)).1 this
+  have : Nonempty Y := ⟨y⟩
+  -- so it has a point over a finite extension `L` of `K`
+  obtain ⟨L, _, e, he⟩ := g.exists_finite_extension_point
+  let φ : CommRingCat.of K ⟶ .of L := Spec.preimage (e ≫ g)
+  have hφ : Spec.map φ = e ≫ g := Spec.map_preimage _
   let := φ.hom.toAlgebra
-  have : Algebra.FiniteType K (Y.affineOpenCover.X i) := hfin
-  have : Nontrivial (Y.affineOpenCover.X i) := PrimeSpectrum.nonempty_iff_nontrivial.1 ⟨z⟩
-  -- its residue field at a maximal ideal is finite over `K`, by Zariski's lemma
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal (Y.affineOpenCover.X i)
-  let := Ideal.Quotient.field m
-  refine ⟨Y.affineOpenCover.X i ⧸ m, inferInstance, inferInstance,
-    finite_of_finite_type_of_isJacobsonRing K _, ?_⟩
-  have h : Spec.map (CommRingCat.ofHom (algebraMap K (Y.affineOpenCover.X i ⧸ m))) =
-      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫ Y.affineOpenCover.f i) ≫ g := by
-    rw [Category.assoc, ← hφ, ← Spec.map_comp,
-      IsScalarTower.algebraMap_eq K (Y.affineOpenCover.X i), CommRingCat.ofHom_comp,
-      Ideal.Quotient.algebraMap_eq, RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
-  rw [h]
-  exact R.downward_closed (hPR Y g hg) _
+  refine ⟨L, inferInstance, inferInstance, (IsFinite.SpecMap_iff φ).1 (hφ ▸ he), ?_⟩
+  rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, hφ]
+  exact R.downward_closed (hPR Y g hg) e
 
 /-- **Fppf covers of a field are refined by finite extensions**, on the big fppf site of a scheme
 `S`. -/
