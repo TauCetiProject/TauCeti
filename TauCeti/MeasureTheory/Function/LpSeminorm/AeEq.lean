@@ -14,8 +14,9 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 * `MeasureTheory.ae_eq_of_tendsto_eLpNorm_sub`: if a family `w j` converges to `f` in `Lᵖ(μ)` and
   to `g` in `Lᵖ(ν)` along a nontrivial filter, where `μ ≤ ν` and `p ≠ 0`, then `f = g` `μ`-almost
   everywhere.
-* `MeasureTheory.ae_eq_zero_of_le_eLpNormEssSup`: an operator bounded on `L^∞` maps functions whose
-  norm vanishes almost everywhere to functions vanishing almost everywhere.
+* `MeasureTheory.ae_eq_zero_of_le_eLpNormEssSup`: an operator bounded on `L^∞` maps a.e. strongly
+  measurable functions whose norm vanishes almost everywhere to functions vanishing almost
+  everywhere.
 -/
 
 public section
@@ -53,8 +54,8 @@ theorem ae_eq_of_tendsto_eLpNorm_sub {ι : Type*} {l : Filter ι} [l.NeBot]
   simpa [sub_eq_zero] using hy
 
 /-- Let `T` be bounded on `L^∞`, in the sense that `T g ≤ B ‖g‖_∞` `ρ`-almost everywhere for every
-`g ∈ L^∞(μ)`. Then `T f = 0` `ρ`-almost everywhere for every `f` whose norm vanishes `μ`-almost
-everywhere. Nothing else is assumed of `T`, and `B = ∞` is allowed. -/
+`g ∈ L^∞(μ)`. Then `T f = 0` `ρ`-almost everywhere for every a.e. strongly measurable `f` whose
+norm vanishes `μ`-almost everywhere. Nothing else is assumed of `T`, and `B = ∞` is allowed. -/
 theorem ae_eq_zero_of_le_eLpNormEssSup {Y ε : Type*} [MeasurableSpace Y] {ρ : Measure Y}
     [TopologicalSpace ε] [ENorm ε] {T : (X → ε) → Y → ℝ≥0∞} {B : ℝ≥0∞}
     (hT : ∀ g, MemLp g ∞ μ → T g ≤ᵐ[ρ] fun _ => B * eLpNormEssSup g μ) {f : X → ε}
@@ -66,4 +67,5 @@ theorem ae_eq_zero_of_le_eLpNormEssSup {Y ε : Type*} [MeasurableSpace Y] {ρ : 
     rw [memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero, eLpNorm_exponent_top hf, hsup]
     exact ENNReal.zero_lt_top
   exact (hT f hf').mono fun y hy => nonpos_iff_eq_zero.1 (by simpa [hsup] using hy)
+
 end MeasureTheory
