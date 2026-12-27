@@ -247,6 +247,12 @@ theorem fst_columnClass (r : ℕ) : (columnClass r).1 = r :=
 theorem columnClass_def (r : ℕ) : columnClass r = ⟨r, TauCeti.Nat.Partition.ones r⟩ :=
   (rfl)
 
+/-- The partition of a column class has all parts equal to one. -/
+@[simp]
+theorem snd_columnClass (r : ℕ) : (columnClass r).2 =
+    TauCeti.Nat.Partition.ones (columnClass r).1 := by
+  rw [columnClass_def]
+
 /-- The class `(1^0)` is the class of the trivial group. -/
 @[simp]
 theorem columnClass_zero : columnClass 0 = 0 :=
@@ -279,6 +285,15 @@ theorem nonempty_addEquiv_toGroup_columnClass_iff {p : ℕ} (hp : p.Prime) {G : 
       rw [← ofAdd_toAdd x, ← ofAdd_nsmul, hcol, ofAdd_zero])
     ((Nat.card_congr Multiplicative.toAdd).trans (card_toGroup p _))
   exact ⟨AddEquiv.toMultiplicative.symm (e.trans f.symm)⟩
+
+/-- A subgroup of type `(1^c)` has `p ^ c` elements and is killed by `p`. -/
+theorem card_eq_and_le_torsionBy_of_addEquiv_columnClass {p : ℕ} (hp : p.Prime)
+    {G : Type*} [AddCommGroup G] {H : AddSubgroup G} {c : ℕ}
+    (eH : H ≃+ toGroup p (columnClass c)) :
+    Nat.card H = p ^ c ∧ H ≤ AddSubgroup.torsionBy G (p : ℤ) := by
+  obtain ⟨hcard, hkill⟩ := (nonempty_addEquiv_toGroup_columnClass_iff hp c).1 ⟨eH⟩
+  exact ⟨hcard, fun x hx ↦
+    AddSubgroup.torsionBy.nsmul_iff.2 (congrArg Subtype.val (hkill ⟨x, hx⟩))⟩
 
 /-- The representative of a class has at least one additive automorphism, so the automorphism
 count `|Aut A_λ|` in the Cohen–Lenstra weights is positive. -/
