@@ -90,9 +90,9 @@ private def swapMapRightSwapAppIso (U : LocallyDiscrete Cᵒᵖ) :
         Iso.ext ((mapRightSquareIso_hom_app β κ e U _).trans (congrArg (x.iso.inv ≫ ·) hE.symm))
       have h : (liftIso α β (fst α' β ≫ κ) (snd α' β) (mapLeftSquareIso β κ e) U x).hom = i.inv :=
         (mapLeftSquareIso_hom_app β κ e U x).trans (by rw [hi, ← hE', Iso.trans_inv, Iso.symm_inv])
-      -- The structure isomorphisms of the two objects are the left-hand side of `h` and `i.symm`. The
-      -- objects of the identities are components of the objects in the types of the morphisms, so
-      -- `rw` does not find these identities.
+      -- The structure isomorphisms of the two objects are the left-hand side of `h` and `i.symm`.
+      -- The objects of the identities are components of the objects in the types of the morphisms,
+      -- so `rw` does not find these identities.
       exact ((congrArg (· ≫ _) ((α.app U).toFunctor.map_id _)).trans (Category.id_comp _)).trans
         (h.trans ((congrArg (i.inv ≫ ·) ((β.app U).toFunctor.map_id _)).trans
           (Category.comp_id _)).symm)))
