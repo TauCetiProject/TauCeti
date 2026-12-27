@@ -238,13 +238,10 @@ theorem tvDist_le_of_neighbourhoods [DecidableEq ι] (ξ : Measure (ι → Bool)
           ∑ i, ∫ x, |ξ[fun x ↦ ((x i).toNat : ℝ) |
             MeasurableSpace.comap (fun (x : ι → Bool) (j : {j // j ∉ N i}) ↦ x j) inferInstance] x -
               ξ.real {x | x i = true}| ∂ξ) := by
-  have hstein := fun A ↦ (le_abs_self _).trans <| abs_integral_stein_le_of_neighbourhoods ξ N hN
+  have hstein := fun A ↦ abs_integral_stein_le_of_neighbourhoods ξ N hN
     (abs_poissonSteinSolution_sub_le (intensity ξ) A)
     fun n ↦ abs_poissonSteinSolution_le (intensity ξ) A (n + 1)
-  -- The bound at `A = ∅`, where the Stein solution vanishes, shows that the right side is `≥ 0`.
-  have hc := hstein ∅
-  simp only [poissonSteinSolution_def, Set.empty_inter, measureReal_empty, zero_mul, sub_zero,
-    mul_zero, integral_zero] at hc
+  have hc := (abs_nonneg _).trans (hstein ∅)
   set c := (1 - Real.exp (-(intensity ξ : ℝ))) / intensity ξ * _ + _
   rcases eq_zero_or_pos (intensity ξ) with h0 | hr
   · rw [map_occurrences_eq_dirac_zero h0, h0, poissonMeasure_zero, tvDist_self]
@@ -252,7 +249,7 @@ theorem tvDist_le_of_neighbourhoods [DecidableEq ι] (ξ : Measure (ι → Bool)
   · refine tvDist_poissonMeasure_le_of_integral_stein_le _ hr fun A ↦ ?_
     rw [integral_map (measurable_of_finite _).aemeasurable
       (measurable_of_countable _).aestronglyMeasurable]
-    exact hstein A
+    exact (le_abs_self _).trans (hstein A)
 
 /-- **The local dependence theorem of Arratia, Goldstein and Gordon**, for dependency
 neighbourhoods. Let `ξ` be the law of a family of indicators and let each `i` lie in its

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Approximation.Poisson.LocalDependence
+public import TauCeti.Probability.RestrictedBoltzmannMachine.Examples
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -18,16 +19,17 @@ indicators and the Poisson law with the same mean has a term `b₃`, the sum ove
 This file shows on the smallest dependent example that the term cannot be dropped.
 
 Let `x₀ = x₁` be two equal indicators, `true` with probability `1/2`, and let the neighbourhood of
-each index be the index alone. Then `λ = 1`, `b₁ = 1/2` and `b₂ = 0`, while `E[x₀ | x₁] = x₁` gives
-`b₃ = 1`. The count is `0` or `2`, so its distance from `Po(1)` is at least
+each index be the index alone. The law of the pair is
+`TauCeti.RestrictedBoltzmannMachine.parityLaw`. Then `λ = 1`, `b₁ = 1/2` and `b₂ = 0`, while
+`E[x₀ | x₁] = x₁` gives `b₃ = 1`. The count is `0` or `2`, so its distance from `Po(1)` is at least
 `2 (1 - 3 / (2e)) = 2 - 3/e`, which is larger than `2 (1 - e⁻¹) (b₁ + b₂) = 1 - 1/e`.
 
 ## Main statements
 
-* `TauCeti.Examples.EqualIndicators.sum_integral_abs_condExp_sub_equalIndicators`: the term `b₃`
-  is `1`.
-* `TauCeti.Examples.EqualIndicators.lt_tvDist_equalIndicators`: the distance from the Poisson law
-  is larger than the bound without the term `b₃`.
+* `TauCeti.Examples.EqualIndicators.sum_integral_abs_condExp_sub_parityLaw`: the term `b₃` is
+  `1`.
+* `TauCeti.Examples.EqualIndicators.lt_tvDist_parityLaw`: the distance from the Poisson law is
+  larger than the bound without the term `b₃`.
 
 ## References
 
@@ -38,50 +40,44 @@ each index be the index alone. Then `λ = 1`, `b₁ = 1/2` and `b₂ = 0`, while
 public section
 
 open MeasureTheory ProbabilityTheory TauCeti.Probability
+open TauCeti.RestrictedBoltzmannMachine (parityLaw parityLaw_real_singleton)
 
 namespace TauCeti.Examples.EqualIndicators
 
-/-- The law of two equal indicators, both `true` or both `false` with probability `1/2` each. -/
-noncomputable def equalIndicators : Measure (Fin 2 → Bool) :=
-  (bernoulliMeasure true false unitInterval.half).map fun b _ ↦ b
-
-instance : IsProbabilityMeasure equalIndicators := by
-  rw [equalIndicators]
-  infer_instance
-
-/-- The probability of an event under `equalIndicators`. -/
-theorem equalIndicators_real_apply (s : Set (Fin 2 → Bool)) :
-    equalIndicators.real s =
+/-- The probability of an event under the law of two equal fair indicators. -/
+theorem parityLaw_real_apply (s : Set (Fin 2 → Bool)) :
+    parityLaw.real s =
       (s.indicator 1 (fun _ ↦ true) + s.indicator 1 (fun _ ↦ false)) / 2 := by
   classical
-  rw [equalIndicators, map_measureReal_apply (measurable_of_finite _) .of_discrete,
-    bernoulliMeasure_real_apply _ .of_discrete]
-  simp only [Set.mem_preimage, Set.indicator_apply, Pi.one_apply]
-  split_ifs <;> norm_num
+  rw [← s.coe_toFinset, ← sum_measureReal_singleton, ← Finset.sum_ite_mem_eq,
+    ← (finTwoArrowEquiv Bool).symm.sum_comp]
+  simp [Fintype.sum_prod_type, Matrix.cons_fin_one, Matrix.vecCons_const, Set.indicator_apply,
+    add_div, ite_div]
 
 /-- Each indicator is `true` with probability `1/2`. -/
-theorem equalIndicators_real_setOf_eq_true (i : Fin 2) :
-    equalIndicators.real {x | x i = true} = 1 / 2 := by
-  simp [equalIndicators_real_apply]
+theorem parityLaw_real_setOf_eq_true (i : Fin 2) :
+    parityLaw.real {x | x i = true} = 1 / 2 := by
+  simp [parityLaw_real_apply]
 
 /-- The mean number of occurrences is `1`. -/
-theorem intensity_equalIndicators : intensity equalIndicators = 1 := by
+theorem intensity_parityLaw : intensity parityLaw = 1 := by
   ext
-  simp [coe_intensity, equalIndicators_real_setOf_eq_true]
+  simp [coe_intensity, parityLaw_real_setOf_eq_true]
 
 /-- Almost surely, the two indicators are equal. -/
-theorem ae_eq_equalIndicators (i j : Fin 2) : ∀ᵐ x ∂equalIndicators, x i = x j :=
-  (ae_map_iff (measurable_of_finite _).aemeasurable .of_discrete).2 (.of_forall fun _ ↦ rfl)
+theorem ae_eq_parityLaw (i j : Fin 2) : ∀ᵐ x ∂parityLaw, x i = x j := by
+  rw [ae_iff, ← measureReal_eq_zero_iff, parityLaw_real_apply]
+  simp
 
-/-- With the neighbourhood `{i}` of each index `i`, the term `b₃` of `equalIndicators` is `1`: each
+/-- With the neighbourhood `{i}` of each index `i`, the term `b₃` of `parityLaw` is `1`: each
 indicator is a function of the other. -/
-theorem sum_integral_abs_condExp_sub_equalIndicators :
-    ∑ i, ∫ x, |equalIndicators[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
+theorem sum_integral_abs_condExp_sub_parityLaw :
+    ∑ i, ∫ x, |parityLaw[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
       (fun (x : Fin 2 → Bool) (j : {j // j ∉ ({i} : Finset (Fin 2))}) ↦ x j) inferInstance] x -
-        equalIndicators.real {x | x i = true}| ∂equalIndicators = 1 := by
-  have h (i : Fin 2) : ∫ x, |equalIndicators[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
+        parityLaw.real {x | x i = true}| ∂parityLaw = 1 := by
+  have h (i : Fin 2) : ∫ x, |parityLaw[fun x ↦ ((x i).toNat : ℝ) | MeasurableSpace.comap
       (fun (x : Fin 2 → Bool) (j : {j // j ∉ ({i} : Finset (Fin 2))}) ↦ x j) inferInstance] x -
-        equalIndicators.real {x | x i = true}| ∂equalIndicators = 1 / 2 := by
+        parityLaw.real {x | x i = true}| ∂parityLaw = 1 / 2 := by
     obtain ⟨j, hj⟩ : ∃ j, j ∉ ({i} : Finset (Fin 2)) := by simpa using exists_ne i
     set ρ := fun (x : Fin 2 → Bool) (j : {j // j ∉ ({i} : Finset (Fin 2))}) ↦ x j
     have hle : MeasurableSpace.comap ρ inferInstance ≤ MeasurableSpace.pi :=
@@ -92,29 +88,29 @@ theorem sum_integral_abs_condExp_sub_equalIndicators :
         ((y ⟨j, hj⟩).toNat : ℝ)).comp (comap_measurable ρ)).stronglyMeasurable
     -- The `i`-th indicator is almost surely the `j`-th, which is known outside `{i}`.
     have hcond := condExp_congr_ae (m := MeasurableSpace.comap ρ inferInstance)
-      ((ae_eq_equalIndicators i j).mono fun x hx ↦ congrArg (fun b : Bool ↦ (b.toNat : ℝ)) hx)
+      ((ae_eq_parityLaw i j).mono fun x hx ↦ congrArg (fun b : Bool ↦ (b.toNat : ℝ)) hx)
     rw [condExp_of_stronglyMeasurable hle hmeas .of_finite] at hcond
-    have habs : ∀ᵐ x ∂equalIndicators, |equalIndicators[fun x ↦ ((x i).toNat : ℝ) |
-        MeasurableSpace.comap ρ inferInstance] x - equalIndicators.real {x | x i = true}| =
+    have habs : ∀ᵐ x ∂parityLaw, |parityLaw[fun x ↦ ((x i).toNat : ℝ) |
+        MeasurableSpace.comap ρ inferInstance] x - parityLaw.real {x | x i = true}| =
           1 / 2 := by
       filter_upwards [hcond] with x hx
-      rw [hx, equalIndicators_real_setOf_eq_true]
+      rw [hx, parityLaw_real_setOf_eq_true]
       cases x j <;> norm_num [abs_of_pos, abs_of_neg]
     simp [integral_congr_ae habs]
   simp [h]
 
 /-- **The term `b₃` cannot be dropped.** With the neighbourhood `{i}` of each index `i`, the law of
-the number of occurrences of `equalIndicators` is farther from the Poisson law than
+the number of occurrences of `parityLaw` is farther from the Poisson law than
 `2 (1 - e^(-λ)) / λ · (b₁ + b₂)`. -/
-theorem lt_tvDist_equalIndicators :
-    2 * ((1 - Real.exp (-(intensity equalIndicators : ℝ))) / intensity equalIndicators) *
+theorem lt_tvDist_parityLaw :
+    2 * ((1 - Real.exp (-(intensity parityLaw : ℝ))) / intensity parityLaw) *
         (∑ i, ∑ j ∈ ({i} : Finset (Fin 2)),
-            equalIndicators.real {x | x i = true} * equalIndicators.real {x | x j = true} +
+            parityLaw.real {x | x i = true} * parityLaw.real {x | x j = true} +
           ∑ i, ∑ j ∈ ({i} : Finset (Fin 2)).erase i,
-            equalIndicators.real {x | x i = true ∧ x j = true}) <
-      tvDist (equalIndicators.map occurrences) (poissonMeasure (intensity equalIndicators)) := by
-  have hocc : (equalIndicators.map occurrences).real {0, 2} = 1 := by
-    rw [map_measureReal_apply (measurable_of_finite _) .of_discrete, equalIndicators_real_apply]
+            parityLaw.real {x | x i = true ∧ x j = true}) <
+      tvDist (parityLaw.map occurrences) (poissonMeasure (intensity parityLaw)) := by
+  have hocc : (parityLaw.map occurrences).real {0, 2} = 1 := by
+    rw [map_measureReal_apply (measurable_of_finite _) .of_discrete, parityLaw_real_apply]
     simp [occurrences_def]
   have hpoi : (poissonMeasure 1).real {0, 2} = 3 / 2 * Real.exp (-1) := by
     rw [show ({0, 2} : Set ℕ) = {0} ∪ {2} from rfl, measureReal_union (by simp) .of_discrete]
@@ -122,9 +118,9 @@ theorem lt_tvDist_equalIndicators :
     norm_num
     ring
   have htv := (le_abs_self _).trans <| abs_measureReal_sub_le_tvDist_div_two
-    (μ := equalIndicators.map occurrences) (ν := poissonMeasure 1) (by simp) {0, 2}
+    (μ := parityLaw.map occurrences) (ν := poissonMeasure 1) (by simp) {0, 2}
   rw [hocc, hpoi] at htv
-  simp only [intensity_equalIndicators, equalIndicators_real_setOf_eq_true, Finset.sum_singleton,
+  simp only [intensity_parityLaw, parityLaw_real_setOf_eq_true, Finset.sum_singleton,
     Finset.erase_singleton, Finset.sum_empty, Fin.sum_univ_two, NNReal.coe_one]
   linarith [Real.exp_neg_one_lt_half]
 
