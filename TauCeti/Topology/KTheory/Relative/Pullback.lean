@@ -232,6 +232,10 @@ noncomputable def mapOfSubset (h : Z ⊆ Y) :
 /-- The defining formula of `TauCeti.RelativeTopologicalKZero.mapOfSubset`. -/
 theorem mapOfSubset_def (h : Z ⊆ Y) : mapOfSubset 𝕜 h = pullback 𝕜 (.id X) h := (rfl)
 
+@[simp]
+theorem mapOfSubset_rfl : mapOfSubset 𝕜 (subset_rfl : Y ⊆ Y) = AddMonoidHom.id _ :=
+  pullback_id 𝕜 X Y
+
 /-- Restricting the isomorphism of a triple to a smaller subset. -/
 @[simp]
 theorem mapOfSubset_of (h : Z ⊆ Y) {A D : FiniteRankAtlas 𝕜 X}

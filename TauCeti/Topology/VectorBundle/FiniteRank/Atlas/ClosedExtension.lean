@@ -172,6 +172,8 @@ theorem exists_hom_of_fiberMap_eq_id [R1Space X] {W : Type*}
   obtain ⟨κ, hκ⟩ := (pullbackFunctor 𝕜 i).map_surjective (X := P) (Y := P) (τ - 𝟙 _)
   let c : C(X × unitInterval, X × unitInterval) := ContinuousMap.fst.prodMk (.const _ 0)
   let κ₀ : P ⟶ P := pullbackMap c κ
+  -- The fibre of `P` over `(x, t)` is literally the fibre of `A` over `x`, so the lemmas on fibre
+  -- maps are applied by unification.
   let ε (x : X) (t : unitInterval) : A.Fiber x →ₗ[𝕜] A.Fiber x := κ.fiberMap (x, t)
   have hε (w : W) : κ.fiberMap (i w) = τ.fiberMap w - LinearMap.id :=
     (fiberMap_pullbackMap i κ w).symm.trans <| (congrArg (fun k ↦ Hom.fiberMap k w) hκ).trans <|

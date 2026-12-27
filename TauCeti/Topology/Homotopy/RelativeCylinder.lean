@@ -143,18 +143,17 @@ theorem isClosed_coneBoundary (hY : IsClosed Y) (hZ : IsClosed Z) : IsClosed (co
 
 /-- A point of `Y × I` is in the boundary of the relative cylinder over `(Y, Z)` exactly when it is
 in the cone boundary. -/
-@[simp]
 theorem cylinderInclusion_mem_coneBoundary_iff {p : Y × I} :
     cylinderInclusion Y p ∈ coneBoundary Y Z ↔
       p ∈ relativeCylinderBoundary (Subtype.val ⁻¹' Z) := by
   simp
 
-theorem mapsTo_cylinderInclusion :
+theorem mapsTo_cylinderInclusion_coneBoundary :
     Set.MapsTo (cylinderInclusion Y) (relativeCylinderBoundary (Subtype.val ⁻¹' Z))
       (coneBoundary Y Z) :=
   fun _ ↦ cylinderInclusion_mem_coneBoundary_iff.2
 
-theorem mapsTo_cylinderEnd_one : Set.MapsTo (cylinderEnd X 1) Y (coneBoundary Y Z) :=
+theorem mapsTo_cylinderEnd_one_coneBoundary : Set.MapsTo (cylinderEnd X 1) Y (coneBoundary Y Z) :=
   fun _ h ↦ mem_coneBoundary.2 (.inr (.inl ⟨h, rfl⟩))
 
 end ConeBoundary

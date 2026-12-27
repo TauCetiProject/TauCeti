@@ -40,6 +40,8 @@ The proof represents a class in the kernel of pullback along a map of pairs
   of the kernel of a pullback map.
 * `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_subtypeVal`: the exact sequence of a
   triple.
+* `TauCeti.RelativeTopologicalKZero.exact_mapOfSubset_pullback_of_bijOn`: the same sequence with
+  `(Y, Z)` replaced by a pair that maps to it by a relative bijection.
 
 ## References
 
@@ -101,5 +103,28 @@ theorem exact_mapOfSubset_pullback_subtypeVal {Y Z : Set X} [CompactSpace Y] [R1
   · rintro ⟨z, rfl⟩
     refine (pullback_mapOfSubset hZY _ _ z).trans ?_
     rw [pullback_eq_zero_of_mapsTo_univ _ _ fun x _ ↦ x.property, zero_apply]
+
+/-- **The exact sequence of a triple, up to excision.** Let `Z ⊆ Y ⊆ X` with `Z` closed in `X` and
+`Y` compact Hausdorff, and let `k : (W, V) → (Y, Z)` be a map from a compact R₁ pair that is a
+bijection from `W ∖ V` onto `Y ∖ Z`. Then `K(X, Y) → K(X, Z) → K(W, V)` is exact at `K(X, Z)`. -/
+theorem exact_mapOfSubset_pullback_of_bijOn {W : Type u'} [TopologicalSpace W] [CompactSpace W]
+    [R1Space W] {V : Set W} {Y Z : Set X} [CompactSpace Y] [T2Space Y] (hZ : IsClosed Z)
+    (hZY : Z ⊆ Y) (k : C(W, X)) (hk : Set.MapsTo k V Z) (hkY : ∀ w, k w ∈ Y)
+    (hbij : Set.BijOn k Vᶜ (Y \ Z)) :
+    Function.Exact (mapOfSubset 𝕜 hZY) (pullback 𝕜 k hk) := by
+  let k' : C(W, Y) := ⟨fun w ↦ ⟨k w, hkY w⟩, by fun_prop⟩
+  have hk' : Set.MapsTo k' V (Subtype.val ⁻¹' Z) := fun _ h ↦ hk h
+  have hb : Function.Bijective (pullback 𝕜 k' hk') := by
+    refine pullback_bijective_of_bijOn k' hk' (hZ.preimage continuous_subtypeVal)
+      ⟨fun w hw ↦ (hbij.mapsTo hw).2, fun w hw w' hw' h ↦
+        hbij.injOn hw hw' (congrArg Subtype.val h), fun y hy ↦ ?_⟩
+    obtain ⟨w, hw, h⟩ := hbij.surjOn ⟨y.property, hy⟩
+    exact ⟨w, hw, Subtype.ext h⟩
+  have hc : (ContinuousMap.subtypeVal Y).comp k' = k := ContinuousMap.ext fun _ ↦ rfl
+  intro z
+  rw [← exact_mapOfSubset_pullback_subtypeVal hZ hZY z, ← map_eq_zero_iff _ hb.1]
+  exact Iff.of_eq <| congrArg (· = 0) <|
+    ((pullback_pullback (.subtypeVal Y) (Set.mapsTo_preimage _ Z) k' hk' z).trans
+      (DFunLike.congr_fun (pullback_congr hc _ hk) z)).symm
 
 end TauCeti.RelativeTopologicalKZero
