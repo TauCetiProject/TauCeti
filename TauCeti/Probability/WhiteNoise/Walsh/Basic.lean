@@ -45,6 +45,7 @@ estimate and its consequences assume that `ν` is s-finite.
 * `TauCeti.IsWalshIntegral.add`, `TauCeti.IsWalshIntegral.const_smul`: linearity.
 * `TauCeti.IsWalshIntegral.of_tendsto` and `TauCeti.IsWalshIntegral.tendstoInMeasure`: the integral
   is closed, and it is continuous in the integrand.
+* `TauCeti.isWalshIntegral_translateTime_iff`: invariance under translations in time.
 * `TauCeti.IsWalshIntegral.indicator_mul`: restriction to a time interval `(u, v]`, with a factor
   known at the time `u`.
 * `TauCeti.IsWalshIntegral.mul_of_forall_eq_zero`: a factor known at the time `r` may be taken out
@@ -95,6 +96,14 @@ theorem isWalshIntegral_iff : IsWalshIntegral ℱ t₀ W P T g I ↔
         TendstoInFieldEnergy P ν T (fun n ↦ (p n).1) atTop g ∧
         TendstoInMeasure P (fun n ↦ (p n).2 T) atTop I :=
   Iff.rfl
+
+/-- **Translation in time.** The Walsh integrals against the noise translated by `c`, read after
+`t₀ + c`, are the Walsh integrals against the original noise after `t₀`. -/
+@[simp]
+theorem isWalshIntegral_translateTime_iff (c : ℝ) :
+    IsWalshIntegral ℱ (t₀ + c) (fun φ ↦ W (translateTime ν c φ)) P T g I ↔
+      IsWalshIntegral ℱ t₀ W P T g I := by
+  simp only [isWalshIntegral_iff, elementaryWalsh_translateTime]
 
 /-- The elementary integral of an elementary integrand is its Walsh integral. -/
 theorem isWalshIntegral_of_mem {p : (ℝ≥0 → E → Ω → ℝ) × (ℝ≥0 → Ω → ℝ)}
@@ -412,10 +421,8 @@ out of the Walsh integral of `F g`. -/
 theorem mul_of_measurable_zero [SFinite ν] (hI : IsWalshIntegral ℱ t₀ W P T g I)
     (hW : IsSpaceTimeWhiteNoise ℱ t₀ W P) {F : Ω → ℝ} (hF : Measurable[ℱ 0] F) :
     IsWalshIntegral ℱ t₀ W P T (fun s y ω ↦ F ω * g s y ω) (F * I) := by
-  have hpred := (IsPredictableField.of_isStronglyPredictable (E := E)
-    (isStronglyPredictable_const_bot (ℱ := ℱ) (ξ := F) (by
-      simpa only [bot_eq_zero] using hF.stronglyMeasurable))).mul hI.isPredictableField
-  refine (hI.indicator_mul (zero_horizon hI.isPredictableField) hW zero_le le_rfl hF).congr hpred
+  refine (hI.indicator_mul (zero_horizon hI.isPredictableField) hW zero_le le_rfl hF).congr
+    ((IsPredictableField.of_measurable_zero hF).mul hI.isPredictableField)
     (.of_forall fun ω ↦ ?_) (by simp)
   filter_upwards [Probability.ae_mem_Ioc_timeMeasure_prod ν T] with z hz
   simp [hz.1, hz.2]
