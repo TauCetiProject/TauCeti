@@ -206,6 +206,18 @@ theorem eq_zero_of_mem_hull_newtonPolytope_of_gauge_le_zero {φ : LaurentRing R 
   have := ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 ⟨hx, h⟩).2
   rwa [Set.zero_smul_set ⟨0, zero_mem_newtonPolytope φ⟩, Set.mem_zero] at this
 
+/-- A coordinate which vanishes on every exponent of `φ` vanishes on the cone over the Newton
+polytope. -/
+theorem apply_eq_zero_of_mem_hull_newtonPolytope {φ : LaurentRing R K} {i : K}
+    (h : ∀ m ∈ φ.coeff.support, m i = 0) {x : K → ℝ}
+    (hx : x ∈ ConvexCone.hull ℝ (newtonPolytope φ)) : x i = 0 := by
+  obtain ⟨-, y, hy, hyx⟩ := (mem_hull_newtonPolytope_and_gauge_le_iff φ).1 ⟨hx, le_rfl⟩
+  have hy0 : y i = 0 := newtonPolytope_subset_of_convex
+    (LinearMap.ker (LinearMap.proj i : (K → ℝ) →ₗ[ℝ] ℝ)).convex (zero_mem _)
+    (fun m hm ↦ by simp [h m hm]) hy
+  rw [← hyx]
+  simp [hy0]
+
 end Polytope
 
 /-! ### Convenience -/
@@ -415,6 +427,12 @@ variable {φ} in
 theorem mem_newtonConeMonoid {m : K →₀ ℤ} :
     m ∈ newtonConeMonoid φ ↔ latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ) :=
   PointedCone.mem_latticePoints.trans (ConvexCone.mem_toPointedCone _ _)
+
+variable {φ} in
+/-- The exponents of `φ` lie in the lattice points of its Newton cone. -/
+theorem mem_newtonConeMonoid_of_mem_support {m : K →₀ ℤ} (hm : m ∈ φ.coeff.support) :
+    m ∈ newtonConeMonoid φ :=
+  mem_newtonConeMonoid.2 (ConvexCone.subset_hull (latticePoint_mem_newtonPolytope hm))
 
 /-- The **Newton–Rees monoid**: the pairs `(m, s) ∈ ℤ^(K) × ℝ` with `m` in the Newton cone and
 Newton height `h(m) ≤ s`. Its monoid algebra is the Rees algebra `⨁_s F_s t^s` of the Newton

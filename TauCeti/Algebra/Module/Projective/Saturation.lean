@@ -7,10 +7,12 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Basic
 public import TauCeti.Algebra.Module.Submodule.Saturation
+import Mathlib.GroupTheory.MonoidLocalization.GrothendieckGroup
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Exact
+import TauCeti.RingTheory.GrothendieckRing
 
 /-!
 # Saturations of finitely generated submodules of a projective module
@@ -25,6 +27,9 @@ of a projective module over a Dedekind domain lies in a finitely generated direc
 
 * `Submodule.FG.saturation_nonZeroDivisors`: the saturation is finitely generated.
 * `Submodule.FG.exists_leftInverse_subtype_saturation`: the saturation is a retract.
+* `AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree`: if an additive monoid `M` embeds in a
+  projective `ℤ`-module `V` so that its span is finitely generated with torsion-free quotient, then
+  every additive map from `M` to an abelian group extends to `V`.
 -/
 
 public section
@@ -79,3 +84,41 @@ theorem FG.exists_leftInverse_subtype_saturation [IsDedekindDomain R] (hP : P.FG
   exact (congrArg j (LinearMap.congr_fun hr ⟨_, hf v⟩)).trans (Subtype.ext (heT v v.property))
 
 end Submodule
+
+open Algebra GrothendieckAddGroup Submodule in
+/-- **Extension of additive maps from a saturated submonoid.** Let `f : M →+ V` be an injective
+additive map from a commutative monoid to a projective `ℤ`-module, such that the span of its range
+is finitely generated and has torsion-free quotient. Then every additive map from `M` to an abelian
+group extends along `f`. For divisible targets no hypothesis on the span is needed, see
+`AddMonoidHom.exists_comp_eq_of_injective_of_isDivisibleBy`. -/
+theorem AddMonoidHom.exists_comp_eq_of_injective_of_isTorsionFree {M V A : Type*} [AddCommMonoid M]
+    [AddCommGroup V] [Module.Projective ℤ V] [AddCommGroup A] {f : M →+ V}
+    (hf : Function.Injective f) (hfg : (span ℤ (Set.range f)).FG)
+    [Module.IsTorsionFree ℤ (V ⧸ span ℤ (Set.range f))] (χ : M →+ A) :
+    ∃ ψ : V →+ A, ψ.comp f = χ := by
+  set P := span ℤ (Set.range f)
+  -- the map induced by `f` on the Grothendieck group is an isomorphism onto the span `P`
+  let g : GrothendieckAddGroup M →ₗ[ℤ] V := (lift f).toIntLinearMap
+  have hgof (m : M) : g (of m) = f m := lift_of f m
+  have hg : Function.Injective g := (injective_iff_map_eq_zero g).2 fun x hx ↦ by
+    obtain ⟨a, b, rfl⟩ := exists_eq_sub_of x
+    rw [map_sub, hgof, hgof, sub_eq_zero] at hx
+    rw [hf hx, sub_self]
+  have hPg : P ≤ LinearMap.range g := span_le.2 <| by
+    rintro _ ⟨m, rfl⟩
+    exact ⟨of m, hgof m⟩
+  have hsat : saturation (nonZeroDivisors ℤ) P = P :=
+    (isClosed_saturation_nonZeroDivisors_iff.2 ‹_›).closure_eq
+  obtain ⟨r, hr⟩ := hfg.exists_leftInverse_subtype_saturation
+  let e := LinearEquiv.ofInjective g hg
+  let r' : V →ₗ[ℤ] GrothendieckAddGroup M :=
+    e.symm.toLinearMap ∘ₗ inclusion (hsat.le.trans hPg) ∘ₗ r
+  have hr' (m : M) : r' (f m) = of m := by
+    have hm : f m ∈ saturation (nonZeroDivisors ℤ) P := hsat.ge (subset_span ⟨m, rfl⟩)
+    have h : r (f m) = ⟨f m, hm⟩ := LinearMap.congr_fun hr ⟨f m, hm⟩
+    refine e.injective (Subtype.ext ?_)
+    simp only [r', LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.apply_symm_apply, h, coe_inclusion]
+    exact (hgof m).symm
+  refine ⟨(lift χ).comp r'.toAddMonoidHom, AddMonoidHom.ext fun m ↦ ?_⟩
+  rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, hr', lift_of]

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Polytope
 public import Mathlib.Analysis.BoxIntegral.UnitPartition
 public import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.Data.Finsupp.Interval
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Star
 import TauCeti.LinearAlgebra.Basis.IntSpan
@@ -81,13 +82,45 @@ theorem finite_setOf_latticePoint_mem [Finite K] {s : Set (K → ℝ)}
 variable [Semiring R]
 
 /-- Only finitely many exponents lie in the cone over the Newton polytope with Newton height at
-most `a`: they are lattice points of the bounded set `a • Δ(φ)`. -/
-theorem finite_setOf_mem_hull_newtonPolytope_and_gauge_le [Finite K] (φ : LaurentRing R K)
+most `a`: their coordinates are bounded by those of a multiple of the sum of the absolute values of
+the exponents of `φ`. There may be infinitely many variables. -/
+theorem finite_setOf_mem_hull_newtonPolytope_and_gauge_le (φ : LaurentRing R K)
     (a : ℝ) : {m : K →₀ ℤ | latticePoint m ∈ ConvexCone.hull ℝ (newtonPolytope φ) ∧
-      gauge (newtonPolytope φ) (latticePoint m) ≤ a}.Finite :=
-  have := Fintype.ofFinite K
-  (finite_setOf_latticePoint_mem ((isCompact_newtonPolytope φ).smul a).isBounded).subset
-    fun _ hm => ((mem_hull_newtonPolytope_and_gauge_le_iff φ).1 hm).2
+      gauge (newtonPolytope φ) (latticePoint m) ≤ a}.Finite := by
+  classical
+  let B : K →₀ ℤ := ∑ t ∈ φ.coeff.support, t.mapRange (|·|) abs_zero
+  have hB (i : K) : B i = ∑ t ∈ φ.coeff.support, |t i| := by simp [B]
+  have hbox : newtonPolytope φ ⊆ Set.Icc (-fun i ↦ (B i : ℝ)) fun i ↦ (B i : ℝ) := by
+    refine newtonPolytope_subset_of_convex (convex_Icc _ _) ?_ fun t ht ↦ ?_
+    · have h (i : K) : (0 : ℝ) ≤ B i := by
+        rw [hB]
+        exact_mod_cast Finset.sum_nonneg fun (t : K →₀ ℤ) _ ↦ abs_nonneg (t i)
+      exact ⟨fun i ↦ by simpa using h i, h⟩
+    · have h (i : K) : |t i| ≤ B i := by
+        rw [hB]
+        exact Finset.single_le_sum (f := fun t ↦ |t i|) (fun t _ ↦ abs_nonneg _) ht
+      refine ⟨fun i ↦ ?_, fun i ↦ ?_⟩
+      · simpa using (Int.cast_le (R := ℝ)).2 (abs_le.1 (h i)).1
+      · simpa using (Int.cast_le (R := ℝ)).2 (abs_le.1 (h i)).2
+  refine (Set.finite_Icc (-(⌈a⌉₊ • B)) (⌈a⌉₊ • B)).subset fun m hm ↦ ?_
+  obtain ⟨ha, x, hx, hxm⟩ := (mem_hull_newtonPolytope_and_gauge_le_iff φ).1 hm
+  have key (i : K) : |m i| ≤ ⌈a⌉₊ * B i := by
+    have hxi : |x i| ≤ B i := abs_le.2 ⟨(hbox hx).1 i, (hbox hx).2 i⟩
+    have hmi : (m i : ℝ) = a * x i := by
+      rw [← latticePoint_apply, ← hxm]
+      simp
+    have : (|m i| : ℝ) ≤ ⌈a⌉₊ * B i := by
+      rw [hmi, abs_mul, abs_of_nonneg ha]
+      exact mul_le_mul (Nat.le_ceil a) hxi (abs_nonneg _) (Nat.cast_nonneg _)
+    exact_mod_cast this
+  exact ⟨fun i ↦ by simpa using (abs_le.1 (key i)).1, fun i ↦ by simpa using (abs_le.1 (key i)).2⟩
+
+/-- Only finitely many elements of the monoid `C_Δ ∩ ℤ^(K)` have Newton height at most `a`. -/
+theorem finite_setOf_newtonConeMonoid_gauge_le (φ : LaurentRing R K) (a : ℝ) :
+    {m : newtonConeMonoid φ |
+      gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ a}.Finite :=
+  ((finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).preimage
+    Subtype.val_injective.injOn).subset fun m hm ↦ ⟨mem_newtonConeMonoid.1 m.property, hm⟩
 
 /-- For `a ≠ 0`, the lattice points of the dilate `a • s` are in bijection with the points of `s`
 on the refined lattice `a⁻¹ ℤ^K`. -/
@@ -153,19 +186,15 @@ instance newtonFiltration.free (φ : LaurentRing R K) (a : ℝ) :
   .of_equiv ((LinearEquiv.ofEq _ _ (newtonFiltration_def φ a)).trans
     (supportedEquivFinsupp (R := R) _)).symm
 
-/-- For finitely many variables, `F_a` is a finitely generated module: it is spanned by the
-monomials whose exponents are lattice points of the bounded set `a • Δ(φ)`. -/
-instance newtonFiltration.finite [Finite K] (φ : LaurentRing R K) (a : ℝ) :
+/-- `F_a` is a finitely generated module: it is spanned by the finitely many monomials whose
+exponents are lattice points of `a • Δ(φ)`. -/
+instance newtonFiltration.finite (φ : LaurentRing R K) (a : ℝ) :
     Module.Finite R (newtonFiltration φ a) := by
   have := (finite_setOf_mem_hull_newtonPolytope_and_gauge_le φ a).to_subtype
   exact .equiv ((LinearEquiv.ofEq _ _ (newtonFiltration_def φ a)).trans
     (supportedEquivFinsupp (R := R) _)).symm
 
 variable [StrongRankCondition R]
-
-section Finite
-
-variable [Finite K]
 
 /-- The rank of `F_a` is the number of lattice points in the cone over the Newton polytope of
 Newton height at most `a`. -/
@@ -186,8 +215,6 @@ theorem finrank_newtonFiltration_of_nonneg (φ : LaurentRing R K) {a : ℝ} (ha 
   rw [finrank_newtonFiltration]
   congr! 3 with m
   rw [mem_hull_newtonPolytope_and_gauge_le_iff, and_iff_right ha]
-
-end Finite
 
 /-- The Hilbert function of the Newton filtration has leading coefficient the volume of the Newton
 polytope: `rank F_a / aⁿ → vol(Δ(φ))` as `a → ∞`, with `n` the number of variables and the volume

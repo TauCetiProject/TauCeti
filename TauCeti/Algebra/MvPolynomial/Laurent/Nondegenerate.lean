@@ -185,6 +185,35 @@ section Faces
 
 variable [Semiring R] {φ : LaurentRing R K} {σ : Set (K → ℝ)}
 
+/-- A linear functional bounded above by `c` on the Newton polytope exposes the face where it takes
+the value `c`. The functional need not be continuous, which matters for infinitely many variables:
+on `Δ(φ)` it agrees with one depending only on the finitely many variables occurring in `φ`. -/
+theorem isExposed_newtonPolytope_setOf_apply_eq (l : Module.Dual ℝ (K → ℝ)) {c : ℝ}
+    (hl : ∀ x ∈ newtonPolytope φ, l x ≤ c) :
+    IsExposed ℝ (newtonPolytope φ) {x | x ∈ newtonPolytope φ ∧ l x = c} := by
+  classical
+  let J : Finset K := φ.coeff.support.biUnion Finsupp.support
+  let l' : StrongDual ℝ (K → ℝ) :=
+    ∑ i ∈ J, l (Pi.single i 1) • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ ↦ ℝ) i
+  have hl' : newtonPolytope φ ⊆ (LinearMap.eqLocus l'.toLinearMap l : Set (K → ℝ)) := by
+    refine newtonPolytope_subset_of_convex (Submodule.convex _) (zero_mem _) fun m hm ↦ ?_
+    have hmJ : latticePoint m = ∑ i ∈ J, (m i : ℝ) • (Pi.single i 1 : K → ℝ) := by
+      ext j
+      have hj : j ∉ J → m j = 0 := fun hj ↦ Finsupp.notMem_support_iff.1 fun h ↦
+        hj (Finset.mem_biUnion.2 ⟨m, hm, h⟩)
+      simpa [Pi.single_apply, eq_comm (a := (0 : ℝ))] using hj
+    have h1 : l' (latticePoint m) = ∑ i ∈ J, l (Pi.single i 1) * m i := by simp [l']
+    have h2 : l (latticePoint m) = ∑ i ∈ J, l (Pi.single i 1) * m i := by
+      rw [hmJ, map_sum]
+      simp [mul_comm]
+    exact h1.trans h2.symm
+  have h := ContinuousAffineMap.isExposed_setOf_eq_of_le l'.toContinuousAffineMap (c := c)
+    fun x hx ↦ (hl' hx).trans_le (hl x hx)
+  have hset : {x | x ∈ newtonPolytope φ ∧ l x = c} = {x | x ∈ newtonPolytope φ ∧ l' x = c} :=
+    Set.ext fun x ↦ and_congr_right fun hx ↦ Eq.congr_left (hl' hx).symm
+  rw [hset]
+  exact h
+
 /-- A nonempty exposed face of the Newton polytope not containing the origin contains an exponent
 of `φ`. -/
 theorem exists_mem_support_latticePoint_mem_of_isExposed
