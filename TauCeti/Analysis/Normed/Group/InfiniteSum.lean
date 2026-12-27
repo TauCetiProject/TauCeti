@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
 public import Mathlib.Data.Set.Card
 import Mathlib.Algebra.Order.Chebyshev
@@ -46,10 +45,6 @@ norms of its increments (`TauCeti.eNorm_le_add_tsum_eNorm_sub`).
 If the norms of the functions `u i` are bounded on a set `K` by the terms `g i` of a summable real
 series, then the series of suprema over `K` of these norms is summable
 (`TauCeti.summable_iSup_norm_of_le`). This is the comparison test behind normal convergence.
-
-A summable norm bound on a tail extends to the whole sequence if the first terms are
-continuous on a compact superset of the domain of the bound
-(`TauCeti.exists_summable_bound_of_norm_add_le`).
 
 If `r (x, y) = O(‖y - x‖ ^ 2)` uniformly on a set `K`, then `r` is absolutely summable along every
 family of pairs of points of `K` whose differences are square-summable
@@ -252,24 +247,6 @@ theorem summable_iSup_norm_of_le {ι α E : Type*} [SeminormedAddGroup E] {u : �
   · simp
   exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
     fun i ↦ Real.iSup_le (fun x ↦ hu i x x.property) ((norm_nonneg _).trans (hu i w hw))
-
-/-- If the first `M` functions `T n` are continuous on a compact set `K` and the tail has a
-summable norm bound on `s ⊆ K`, then the whole sequence has a summable norm bound on `s`. -/
-theorem exists_summable_bound_of_norm_add_le {X F : Type*} [TopologicalSpace X]
-    [SeminormedAddGroup F] {T : ℕ → X → F} {s K : Set X} (hK : IsCompact K) (hsK : s ⊆ K)
-    {M : ℕ} (hT : ∀ n < M, ContinuousOn (T n) K) {u : ℕ → ℝ} (hu : Summable u)
-    (hbound : ∀ k, ∀ q ∈ s, ‖T (M + k) q‖ ≤ u k) :
-    ∃ v : ℕ → ℝ, Summable v ∧ ∀ n, ∀ q ∈ s, ‖T n q‖ ≤ v n := by
-  choose B hB using fun n hn ↦ hK.exists_bound_of_continuousOn (hT n hn)
-  refine ⟨fun n ↦ if hn : n < M then B n hn else u (n - M), ?_, fun n q hq ↦ ?_⟩
-  · rw [← summable_nat_add_iff M]
-    exact hu.congr fun k ↦ by simp
-  · dsimp only
-    split_ifs with hn
-    · exact hB n hn q (hsK hq)
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-      rw [Nat.add_sub_cancel_left]
-      exact hbound k q hq
 
 /-- Let `r (x, y) = O(‖y - x‖ ^ 2)` as `‖y - x‖ → 0`, uniformly on a set `K`. Then `r` is absolutely
 summable along every family of pairs of points of `K` whose differences are square-summable. -/

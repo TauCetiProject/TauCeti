@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Complex.AnalyticTsum
-import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.UniformBound
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -264,26 +264,19 @@ theorem hasSum_deriv_regularizedHGFun_zero_singleton_left (w c₀ : ℂ) :
     exact (differentiable_const _).mul (differentiable_one_div_Gamma.comp (by fun_prop))
   have hF : (fun c => regularizedHGFun 0 {c} w) = fun c => ∑' k, T k c :=
     funext fun c => regularizedHGFun_eq_tsum _ _ _
-  -- from the index `N` on, the general tail estimate of this file bounds the terms on the unit
-  -- ball around `c₀`; the first `N` terms are bounded by compactness
-  obtain ⟨N, hN⟩ := exists_nat_ge (‖c₀‖ + 2)
-  obtain ⟨B', hB'⟩ := (isCompact_closedBall c₀ 1).exists_bound_of_continuousOn
-    (f := fun c => (Gamma (c + N))⁻¹)
-    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous.continuousOn
-  have htail (j : ℕ) (c : ℂ) (hc : c ∈ Metric.ball c₀ 1) :
-      ‖T (N + j) c‖ ≤ B' * ‖w‖ ^ N * ‖regularizedHGFunCoeff 0 {1} j * (‖w‖ : ℂ) ^ j‖ := by
-    have hcN : ‖c‖ + 1 ≤ (N : ℝ) := by
-      have := norm_le_norm_add_norm_sub' c c₀
+  obtain ⟨C, hC₀, hC⟩ := exists_norm_inv_Gamma_add_natCast_le_of_norm_le (‖c₀‖ + 1) one_lt_two
+  have hle (k : ℕ) (c : ℂ) (hc : c ∈ Metric.ball c₀ 1) :
+      ‖T k c‖ ≤ C * ((2 * ‖w‖) ^ k / k !) := by
+    have hc' : ‖c‖ ≤ ‖c₀‖ + 1 := by
       rw [Metric.mem_ball, dist_eq_norm] at hc
-      linarith
-    have h := norm_regularizedHGFunCoeff_map_univ_mul_pow_add_le (α := ![]) (β := ![c]) (z := w)
-      (M := N) (k := j) (CΓ := B') (r := ‖w‖) (fun i => i.elim0) (fun _ => by simpa using hcN)
-      (fun _ => by simpa using hB' c (Metric.ball_subset_closedBall hc)) le_rfl
-    simpa [T] using h
-  obtain ⟨u, hu, hle⟩ := TauCeti.exists_summable_bound_of_norm_add_le
-    (isCompact_closedBall c₀ 1) Metric.ball_subset_closedBall
-    (fun k _ => (hT k).continuous.continuousOn)
-    ((summable_norm_regularizedHGFun (by simp) (‖w‖ : ℂ)).mul_left (B' * ‖w‖ ^ N)) htail
+      exact (norm_le_norm_add_norm_sub' c c₀).trans (by linarith)
+    rw [hT', norm_mul, norm_div, norm_pow, norm_natCast]
+    calc
+      _ ≤ ‖w‖ ^ k / k ! * (C * 2 ^ k) := by
+        gcongr
+        exact (hC c hc' k).trans (div_le_self (by positivity) (by exact_mod_cast k.factorial_pos))
+      _ = _ := by rw [mul_pow]; ring
+  have hu := (Real.summable_pow_div_factorial (2 * ‖w‖)).mul_left C
   rw [hF]
   refine (hasSum_deriv_of_summable_norm hu (fun k => (hT k).differentiableOn) Metric.isOpen_ball
     hle (Metric.mem_ball_self one_pos)).congr_fun fun k => ?_
