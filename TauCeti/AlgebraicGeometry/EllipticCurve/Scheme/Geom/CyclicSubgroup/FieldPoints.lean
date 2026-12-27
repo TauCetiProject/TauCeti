@@ -9,11 +9,13 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
 import Mathlib.Data.ZMod.Units
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Comparison
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.NaiveLevel
+import TauCeti.AlgebraicGeometry.IdealSheaf.FaithfullyFlat
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 
 /-!
-# Generators and number of cyclic subgroups over algebraically closed fields
+# Generators and number of cyclic subgroups over fields
 
 Over an algebraically closed field the fppf-local generator of a cyclic subgroup can be chosen
 globally: there is a rational point `P` of exact order `N` in the divisor sense
@@ -21,7 +23,11 @@ globally: there is a rational point `P` of exact order `N` in the divisor sense
 the characteristic is needed. The order of `P` in the group of rational points is `N` when `N` is
 invertible in the field (`EllipticCurveGeom.IsOfExactOrder.orderOf_eq`).
 
-If `N` is invertible in the field, there are `ψ(N) = N ∏_{p ∣ N} (1 + p⁻¹)` cyclic subgroups of
+For invertible N, separable closedness suffices for a global generator
+(`IsCyclicSubgroup.exists_generator_of_isSepClosed`).
+
+If `N` is invertible in the algebraically closed field, there are
+`ψ(N) = N ∏_{p ∣ N} (1 + p⁻¹)` cyclic subgroups of
 order `N` (`EllipticCurveGeom.natCard_isCyclicSubgroup_of_isAlgClosed`). The generators of a cyclic
 subgroup are the unit multiples of one of them, so this follows from the number of points of exact
 order `N` (`EllipticCurveGeom.natCard_isOfExactOrder`).
@@ -34,6 +40,8 @@ open AlgebraicGeometry CategoryTheory Limits MonoidalCategory CartesianMonoidalC
 universe u
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
+
+section
 
 variable {K : Type u} [Field K] [IsAlgClosed K] {E : EllipticCurveGeom (Spec (.of K))}
   {I : E.carrier.IdealSheafData} {N : ℕ}
@@ -93,5 +101,42 @@ theorem natCard_isCyclicSubgroup_of_isAlgClosed (E : EllipticCurveGeom (Spec (.o
     Nat.card_eq_fintype_card (α := (ZMod N)ˣ), ZMod.card_units_eq_totient,
     ← ArithmeticFunction.dedekindPsi_mul_totient, Nat.cast_mul] at h
   exact mul_right_cancel₀ (by exact_mod_cast (Nat.totient_pos.2 (NeZero.pos N)).ne') h
+
+end
+
+variable {K : Type u} [Field K] [IsSepClosed K] {E : EllipticCurveGeom (Spec (.of K))}
+  {I : E.carrier.IdealSheafData} {N : ℕ}
+
+/-- Over a separably closed field a cyclic subgroup of invertible order has a generator
+defined over the field. -/
+theorem IsCyclicSubgroup.exists_generator_of_isSepClosed
+    (h : E.IsCyclicSubgroup I N) (hN : (N : K) ≠ 0) :
+    ∃ P : 𝟙_ (Over (Spec (.of K))) ⟶ Over.mk E.structureMap,
+      E.IsOfExactOrder P N ∧ I = E.multiplesDivisor P N := by
+  let L := AlgebraicClosure K
+  let f : Spec (.of L) ⟶ Spec (.of K) := Spec.map (CommRingCat.ofHom (algebraMap K L))
+  let g := (E.baseChangeIso f).hom ≫ pullback.fst E.structureMap f
+  have hg : IsPullback g (E.baseChange f).structureMap E.structureMap f :=
+    E.isPullback_baseChange f
+  have h0 : (E.baseChange f).zero ≫ g = f ≫ E.zero := by simp [g]
+  obtain ⟨Q, hQ, hI⟩ := (h.comap hg h0).exists_generator_of_isAlgClosed
+  -- A full basis over K still spans all N-torsion over the algebraic closure.
+  obtain ⟨φ, hφ⟩ := E.exists_isFiberwiseInjective hN
+  have hn : (N : L) ≠ 0 := by
+    rw [← map_natCast (algebraMap K L)]
+    exact (map_ne_zero _).mpr hN
+  have hmem : Q ∈ ((pointsPullback hg h0).comp φ).range := by
+    rw [((E.baseChange f).isFiberwiseInjective_iff_range_eq_ker hn _).mp
+      (hφ.pointsPullback hg h0), MonoidHom.mem_ker, IsMonHom.monoidHom_apply]
+    exact hQ.comp_mulBy_eq_one
+  obtain ⟨x, hx⟩ := hmem
+  have : Flat g := MorphismProperty.of_isPullback (P := @Flat) hg.flip inferInstance
+  have : Surjective g := MorphismProperty.of_isPullback (P := @Surjective) hg.flip inferInstance
+  have he : I = E.multiplesDivisor (φ x) N := by
+    apply (Scheme.IdealSheafData.comap_inj_of_flat_of_surjective g).mp
+    rw [hI, ← multiplesDivisor_pointsPullback hg h0, ← MonoidHom.comp_apply, hx]
+  refine ⟨φ x, isOfExactOrder_def.mpr ?_, he⟩
+  subst I
+  exact h.exists_grpObj_isMonHom
 
 end TauCeti.AlgebraicGeometry.EllipticCurveGeom

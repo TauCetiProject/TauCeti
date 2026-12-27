@@ -111,10 +111,11 @@ theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ
     exact ⟨v, Subtype.ext (fT.codRestrict_apply_coe _ _ v)⟩
   -- Its restriction to `T`, embedded by identity-coset vectors, vanishes on `S ⊓ T`.
   let φ := (m.res H.subtype).comp (compactInductionUnit hH)
-  have hφ : S.comap T.subtype ≤ φ.ker := fun x hx ↦ by
-    rw [Subrepresentation.mem_comap, Subrepresentation.coe_subtype] at hx
-    rw [IntertwiningMap.mem_ker, IntertwiningMap.comp_apply, IntertwiningMap.coe_res,
-      IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
+  have hφ : (S.comap T.subtype).toSubmodule ≤ LinearMap.ker φ.toLinearMap := fun x hx ↦ by
+    rw [Subrepresentation.mem_toSubmodule, Subrepresentation.mem_comap,
+      Subrepresentation.coe_subtype] at hx
+    rw [LinearMap.mem_ker, IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
+      IntertwiningMap.coe_res, IntertwiningMap.comp_apply, Subrepresentation.coe_mkQ, Submodule.mkQ_apply,
       Submodule.Quotient.mk_eq_zero, Subrepresentation.mem_toSubmodule,
       Subrepresentation.mem_comap, Subrepresentation.coe_subtype,
       hr, compactInductionMap_compactInductionUnit, Subrepresentation.coe_subtype]
@@ -124,7 +125,7 @@ theorem IntertwiningMap.exists_compactInduction_quotient_surjective [IsSmooth τ
     refine IntertwiningMap.compactInduction_ext hH fun x hx ↦ ?_
     rw [← compactInductionUnit_apply, IntertwiningMap.comp_apply,
       compactInductionMap_compactInductionUnit, compactInductionLift_apply_compactInductionUnit,
-      Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Subrepresentation.liftQ_apply_mk,
+      Subrepresentation.coe_mkQ, Submodule.mkQ_apply, Subrepresentation.liftQ_mk,
       IntertwiningMap.comp_apply, IntertwiningMap.coe_res]
   refine ⟨ψ.compactInductionLift hH, fun y ↦ ?_⟩
   obtain ⟨z, hz⟩ := hm y
@@ -357,9 +358,8 @@ theorem isQuotientOfIrreducibleCompactInduction_of_isSimpleOrder [IsSmooth ρ]
   let S := (s i.castSucc).comap (s i.succ).subtype
   have hS : S = (s i.succ).subtype.ker := by
     rw [← Subrepresentation.comap_bot, ← hi]
-  refine hq.of_surjective (S.liftQ (s i.succ).subtype hS.le) fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := (Subrepresentation.subtype_surjective_iff _).2 hi' y
-  exact ⟨S.mkQ x, by rw [S.coe_mkQ, Submodule.mkQ_apply, S.liftQ_apply_mk]⟩
+  exact hq.of_surjective _
+    (S.liftQ_surjective _ hS.le ((Subrepresentation.subtype_surjective_iff _).2 hi'))
 
 end Filtration
 

@@ -57,6 +57,8 @@ taking `N = n` the return probabilities satisfy `p_n ≤ (√b/k)ⁿ`, and `ρ �
 * `TauCeti.returnProb_freeGroupStep_le`: `p_n ≤ (√(2k - 1)/k)ⁿ`.
 * `TauCeti.walkSpectralRadius_freeGroupStep`: the spectral radius of the simple random walk on the
   free group of rank `k` is `√(2k - 1)/k`.
+* `TauCeti.sqrt_two_mul_card_sub_one_lt_card`: `√(2k - 1) < k` for `k ≥ 2`, so this spectral radius
+  is less than `1`.
 
 ## References
 
@@ -406,5 +408,14 @@ theorem walkSpectralRadius_freeGroupStep :
   rcases isEmpty_or_nonempty α with hα | hα
   · simpa using walkSpectralRadius_nonneg h0
   · exact le_walkSpectralRadius_freeGroupStep
+
+omit [DecidableEq α] in
+/-- For `k = |α| ≥ 2`, `√(2k - 1) < k`, since `k² - (2k - 1) = (k - 1)² > 0`. That is, Kesten's
+spectral radius `√(2k - 1)/k` of the free group of rank `k` is less than `1`. -/
+theorem sqrt_two_mul_card_sub_one_lt_card [Nontrivial α] :
+    √(2 * Fintype.card α - 1) < Fintype.card α := by
+  have hk : (2 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.one_lt_card
+  rw [Real.sqrt_lt' (by linarith)]
+  nlinarith
 
 end TauCeti
