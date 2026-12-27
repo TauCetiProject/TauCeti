@@ -268,6 +268,13 @@ theorem poissonBracket_mk_mk (a b : V) :
     poissonBracket A (mk A a) (mk A b) = mk A (((A.field a)[[0]]) b) := by
   rw [poissonBracket, PoissonBracket.ofBilinear_apply, nthProduct_mk_mk]
 
+/-- The zero product of a state with itself has class zero: `[a₍₀₎ a] = 0`. This is the bracket
+`{[a], [a]}` after rewriting by `poissonBracket_mk_mk`. -/
+@[simp]
+theorem mk_ncoeff_zero_self (a : V) : mk A (((A.field a)[[0]]) a) = 0 :=
+  let := Module.compHom V (algebraMap ℚ R)
+  mk_eq_zero_iff.2 (A.ncoeff_zero_field_apply_self_mem_cTwoSpan a)
+
 /-! ### The universal property -/
 
 section Lift

@@ -69,6 +69,7 @@ theorem mem_cTwoSpan_formalVertexAxioms {a : V} :
   rw [cTwoSpan_formalVertexAxioms, Submodule.restrictScalars_mem]
 
 /-- With the zero derivation, `C₂(V) = 0`. -/
+@[simp]
 theorem cTwoSpan_formalVertexAxioms_zero :
     (0 : Derivation R V V).formalVertexAxioms.cTwoSpan = ⊥ := by
   ext a
