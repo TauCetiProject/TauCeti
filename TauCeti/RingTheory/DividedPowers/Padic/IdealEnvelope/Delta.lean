@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Completion
-public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
-public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Completion
+public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Functoriality
 import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Generators
 import TauCeti.RingTheory.Ideal.Quotient.Frobenius
@@ -37,17 +36,6 @@ local notation "P" => Ideal.span {(p : D)}
 section Lift
 
 variable (φ : A →+* A) (hφ : IsFrobeniusLift p φ)
-
-include hφ in
-/-- The lifted Frobenius sends a relation to a multiple of `p` in the envelope. -/
-theorem algebraMap_frobeniusLift_mem_span_natCast {x : A} (hx : x ∈ I) :
-    algebraMap A D (φ x) ∈ P := by
-  have ha := pow_mem_span_natCast_of_mem_factorialDvdPowIdeal
-    ((dividedPowers p I).le_factorialDvdPowIdeal (algebraMap_mem_pdIdeal p I hx)) hp.out.ne_zero
-  have hb : algebraMap A D (φ x) - algebraMap A D x ^ p ∈ P := by
-    rw [mem_span_singleton]
-    simpa only [map_sub, map_pow, map_natCast] using map_dvd (algebraMap A D) (hφ.dvd_sub_pow x)
-  simpa only [sub_add_cancel] using (P).add_mem hb ha
 
 /-- The endomorphism extending the chosen Frobenius lift. -/
 @[expose] def frobeniusLift : D →+* D :=

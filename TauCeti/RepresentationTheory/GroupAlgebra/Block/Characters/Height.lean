@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.FDRep
 public import TauCeti.RepresentationTheory.CharacterTable.Degree.Valuation
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Characters
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Principal
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.Algebra.MonoidAlgebra.MapDomain
+import TauCeti.RepresentationTheory.CharacterTable.BaseChange
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.Principal
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.Defect.ScalarExtension
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.PGroup
@@ -50,14 +52,19 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
 * `TauCeti.characterHeight_eq`, `TauCeti.IsBlockIdempotent.characterHeight_eq`: the height in
   terms of any defect group, for a primitive idempotent of `k[G]^G` and for a block idempotent.
 * `TauCeti.characterHeight_eq_zero_iff`: `h(χ) = 0` exactly when `ν(χ(1)) ≤ a - d`.
+* `TauCeti.characterHeight_eq_zero_of_apply_one_eq_one`: `h(χ) = 0` if `χ(1) = 1`.
 * `TauCeti.characterHeight_le_blockDefect`: `h(χ) ≤ d`, if `ν(χ(1)) ≤ a`.
 * `TauCeti.characterDefect_add_degreeValuation`: `d(χ) + ν(χ(1)) = a`, if `ν(χ(1)) ≤ a`;
   `TauCeti.characterDefect_eq_zero_iff`: `d(χ) = 0` exactly when `a ≤ ν(χ(1))`.
 * `TauCeti.characterHeight_domCongr`, `TauCeti.IsBlockIdempotent.characterHeight_domCongr`,
-  `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`: invariance under isomorphisms
+  `TauCeti.IsBlockIdempotent.mem_heightZeroCharacters_domCongr_iff`,
+  `TauCeti.IsBlockIdempotent.ncard_heightZeroCharacters_domCongr`: invariance under isomorphisms
   of groups.
 * `TauCeti.characterHeight_mapRingHom`, `TauCeti.characterHeight_ringHom_comp`: invariance under
   extension of the two coefficient fields.
+* `TauCeti.heightZeroCharacters_eq_blockCharacters_of_blockDefect_eq_zero`,
+  `TauCeti.heightZeroCharacters_eq_blockCharacters_of_isMulCommutative`: over a splitting field
+  `Irr₀(B) = Irr(B)` for a block of defect zero and for a block of a commutative group.
 * `TauCeti.characterHeight_principalBlockIdempotent`,
   `TauCeti.IsBlockIdempotent.characterHeight_of_isPGroup`: in the principal block, and in the block
   of a `p`-group, `h(χ) = ν(χ(1))`;
@@ -72,7 +79,7 @@ group `D`, `h(χ) = ν(χ(1)) - (ν |G| - ν |D|)` (`TauCeti.characterHeight_eq`
 
 public section
 
-open MonoidAlgebra
+open CategoryTheory MonoidAlgebra
 
 namespace TauCeti
 
@@ -147,17 +154,22 @@ theorem characterHeight_eq_zero_iff : characterHeight p e χ = 0 ↔
     degreeValuation p χ ≤ (Nat.card G).factorization p - blockDefect p e := by
   rw [characterHeight_def, Nat.sub_eq_zero_iff_le]
 
+/-- A character of degree `1` has height `0` in every block. -/
+theorem characterHeight_eq_zero_of_apply_one_eq_one [CharZero K] (h : χ 1 = 1) :
+    characterHeight p e χ = 0 := by
+  simp [characterHeight_def, degreeValuation_eq (n := 1) (by simpa using h)]
+
 /-- The trivial character has height `0` in every block. -/
 @[simp]
 theorem characterHeight_const_one [CharZero K] (p : ℕ) (e : MonoidAlgebra k G) :
-    characterHeight p e (fun _ : G ↦ (1 : K)) = 0 := by
-  rw [characterHeight_def, degreeValuation_const_one, Nat.zero_sub]
+    characterHeight p e (fun _ : G ↦ (1 : K)) = 0 :=
+  characterHeight_eq_zero_of_apply_one_eq_one rfl
 
 /-- A linear character has height `0` in every block. -/
 @[simp]
 theorem characterHeight_linear {K : Type*} [Semiring K] [CharZero K] (p : ℕ)
-    (e : MonoidAlgebra k G) (χ : G →* Kˣ) : characterHeight p e (fun g ↦ (χ g : K)) = 0 := by
-  rw [characterHeight_def, degreeValuation_linear, Nat.zero_sub]
+    (e : MonoidAlgebra k G) (χ : G →* Kˣ) : characterHeight p e (fun g ↦ (χ g : K)) = 0 :=
+  characterHeight_eq_zero_of_apply_one_eq_one (by simp)
 
 /-- **Defect zero.** In a block of defect zero every character whose degree has `ν(χ(1)) ≤ a` has
 height zero. -/
@@ -247,6 +259,30 @@ theorem heightZeroCharacters_ringHom_comp {k' : Type*} [CommSemiring k'] {f : k 
   rw [mem_heightZeroCharacters_iff, mem_heightZeroCharacters_iff,
     ← characterHeight_mapRingHom hf p (mapRingHom G π b) χ, mapRingHom_comp, RingHom.comp_apply]
 
+/-- **Defect zero.** When `K` splits `G`, every character of a block of defect zero has height
+zero: `Irr₀(B) = Irr(B)`. -/
+theorem heightZeroCharacters_eq_blockCharacters_of_blockDefect_eq_zero [CharZero K] [Finite G]
+    (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1)
+    (hb : blockDefect p (mapRingHom G π b) = 0) :
+    heightZeroCharacters K p π b = blockCharacters K b :=
+  (heightZeroCharacters_subset_blockCharacters K p π b).antisymm fun _ hχ ↦
+    mem_heightZeroCharacters_iff.2 ⟨hχ, characterHeight_eq_zero_of_blockDefect_eq_zero hb <|
+      degreeValuation_le_of_mem_irreducibleCharacters hK p
+        (blockCharacters_subset_irreducibleCharacters K b hχ)⟩
+
+/-- **Commutative groups.** When `K` splits the finite commutative group `G`, all its irreducible
+characters are linear, so have height zero: `Irr₀(B) = Irr(B)` for every block `B`. -/
+theorem heightZeroCharacters_eq_blockCharacters_of_isMulCommutative [CharZero K] [Finite G]
+    [IsMulCommutative G] (hK : ∀ V : FDRep K G, Simple V → Module.finrank K (V ⟶ V) = 1) :
+    heightZeroCharacters K p π b = blockCharacters K b := by
+  refine (heightZeroCharacters_subset_blockCharacters K p π b).antisymm fun χ hχ ↦
+    mem_heightZeroCharacters_iff.2 ⟨hχ, characterHeight_eq_zero_of_apply_one_eq_one ?_⟩
+  have h : algebraMap K (AlgebraicClosure K) (χ 1) = 1 :=
+    apply_one_eq_one_of_mem_irreducibleCharacters_of_isMulCommutative <|
+      (algebraMap_comp_mem_irreducibleCharacters_iff (AlgebraicClosure K) hK).2
+        (blockCharacters_subset_irreducibleCharacters K b hχ)
+  exact (algebraMap K (AlgebraicClosure K)).injective (h.trans (map_one _).symm)
+
 end HeightZero
 
 /-! ### Heights for primitive idempotents and in a block -/
@@ -317,6 +353,20 @@ theorem mem_heightZeroCharacters_domCongr_iff [Field K] {O G' : Type*} [CommSemi
       χ ∘ σ ∈ heightZeroCharacters K p π (b : MonoidAlgebra O G) := by
   rw [mem_heightZeroCharacters_iff, mem_heightZeroCharacters_iff, mem_blockCharacters_domCongr_iff,
     mapRingHom_domCongr, ← coe_centerMapRingHom, hb.characterHeight_domCongr]
+
+/-- **`|Irr₀(B)|` is invariant under isomorphisms of groups.** For `σ : G ≃* G'`, the block
+idempotent `b ∈ O[G]` and its image along `σ` have the same number of characters of height zero. -/
+theorem ncard_heightZeroCharacters_domCongr [Field K] {O G' : Type*} [CommSemiring O]
+    [Algebra O K] [Group G'] {π : O →+* k} {b : Subalgebra.center O (MonoidAlgebra O G)}
+    (hb : IsBlockIdempotent (centerMapRingHom G π b)) (σ : G ≃* G') :
+    (heightZeroCharacters K p π (MonoidAlgebra.domCongr O O σ (b : MonoidAlgebra O G))).ncard =
+      (heightZeroCharacters K p π (b : MonoidAlgebra O G)).ncard := by
+  -- `χ ↦ χ ∘ σ` is a bijection between the characters of height zero
+  refine Set.ncard_congr (fun χ _ ↦ χ ∘ σ)
+    (fun χ hχ ↦ (hb.mem_heightZeroCharacters_domCongr_iff σ).1 hχ)
+    (fun χ ψ _ _ h ↦ σ.surjective.injective_comp_right h) fun χ hχ ↦ ⟨χ ∘ σ.symm, ?_, by ext; simp⟩
+  refine (hb.mem_heightZeroCharacters_domCongr_iff σ).2 ?_
+  rwa [show (χ ∘ σ.symm) ∘ σ = χ by ext; simp]
 
 end IsBlockIdempotent
 

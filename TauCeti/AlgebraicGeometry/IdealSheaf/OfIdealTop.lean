@@ -258,6 +258,27 @@ theorem ofIdealSpec_le_iff {R : CommRingCat.{u}} (I J : Ideal R) :
     map_le_map_iff, Ideal.map_le_iff_le_comap,
     Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)]
 
+/-- A point of an affine scheme lies in the support of the ideal sheaf of `I` exactly when
+its prime ideal contains `I`. -/
+@[simp]
+theorem mem_support_ofIdealSpec_iff {R : CommRingCat.{u}} (I : Ideal R) (p : Spec R) :
+    p ∈ (ofIdealSpec I).support ↔ I ≤ p.asIdeal := by
+  rw [← SetLike.mem_coe, ofIdealSpec, coe_support_ofIdealTop, Spec_zeroLocus,
+    ← Ideal.coe_comap, Ideal.comap_map_of_bijective _
+      (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv)]
+  -- Points of `Spec R` are definitionally points of `PrimeSpectrum R`.
+  exact PrimeSpectrum.mem_zeroLocus p _
+
+/-- Taking the radical of an affine ideal sheaf amounts to taking the radical of its ideal. -/
+@[simp]
+theorem radical_ofIdealSpec {R : CommRingCat.{u}} (I : Ideal R) :
+    (ofIdealSpec I).radical = ofIdealSpec I.radical := by
+  apply ext_of_isAffine
+  have hb := ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso R).inv
+  simpa [ofIdealSpec] using (Ideal.map_radical_of_surjective (I := I)
+    (f := (Scheme.ΓSpecIso R).inv.hom) hb.2
+    ((RingHom.injective_iff_ker_eq_bot _).mp hb.1 ▸ bot_le)).symm
+
 /-- An ideal sheaf on a spectrum determines its defining ideal. -/
 theorem ofIdealSpec_injective {R : CommRingCat.{u}} :
     Function.Injective (ofIdealSpec (R := R)) :=
