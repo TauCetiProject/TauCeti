@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.Adjoin.Basic
 public import Mathlib.RingTheory.Ideal.Span
-import Mathlib.RingTheory.Ideal.Maps
 import Mathlib.RingTheory.MvPolynomial.Ideal
 
 /-!
