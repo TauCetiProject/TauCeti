@@ -156,7 +156,7 @@ theorem min_mul_norm_sq_le_hessian_toReal_edist_sq (h : IsNormalDomain I M p U)
 end IsNormalDomain
 
 /-- The Hessian of the squared distance from `p` at `p` is twice the Riemannian inner product. -/
-theorem hessian_toReal_edist_sq_self (p : M) (v w : TangentSpace I p) :
+@[simp] theorem hessian_toReal_edist_sq_self (p : M) (v w : TangentSpace I p) :
     hessian I (fun y ↦ (edist p y).toReal ^ 2) p v w = 2 * ⟪v, w⟫_ℝ := by
   obtain ⟨R, hR, h⟩ := exists_isNormalDomain_ball (I := I) p
   have hf := IsLocalRiemannianIsometry.subtype_val (I := I) (eballTopOpens p)

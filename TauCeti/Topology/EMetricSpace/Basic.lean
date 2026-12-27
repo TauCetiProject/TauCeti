@@ -60,6 +60,7 @@ open scoped ENNReal
 
 /-- A closed extended ball lies in every open extended ball of larger radius about the same
 center. -/
+@[gcongr strict]
 theorem Metric.closedEBall_subset_eball {X : Type*} [EDist X] {x : X} {ε₁ ε₂ : ℝ≥0∞}
     (h : ε₁ < ε₂) : Metric.closedEBall x ε₁ ⊆ Metric.eball x ε₂ :=
   fun _ hy ↦ lt_of_le_of_lt hy h

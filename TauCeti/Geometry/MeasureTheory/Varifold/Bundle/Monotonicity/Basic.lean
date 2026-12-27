@@ -751,16 +751,6 @@ theorem monotoneOn_exp_mul_densityRatio
       Λ * weight V (eball x (.ofReal t))) :
     MonotoneOn (fun ρ ↦ ENNReal.ofReal (Real.exp ((Λ + k * √κ) * ρ)) *
       (weight V).densityRatio k x ρ) (Ioo 0 ρ₀) := by
-  have heq {s : ℝ} (hs : 0 < s) (hw : weight V (eball x (.ofReal s)) ≠ ⊤) :
-      ENNReal.ofReal (Real.exp ((Λ + k * √κ) * s)) * (weight V).densityRatio k x s =
-        ENNReal.ofReal (Real.exp ((Λ + k * √κ) * s) *
-          ((s ^ k)⁻¹ * (weight V).real (eball x (.ofReal s)))) / unitBallVolume k := by
-    rw [ENNReal.ofReal_mul (Real.exp_pos _).le, ENNReal.ofReal_mul (by positivity),
-      ofReal_measureReal hw, ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le,
-      Measure.densityRatio_def]
-    simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (unitBallVolume_ne_zero k))
-      (Or.inl (unitBallVolume_ne_top k))]
-    ring
   intro a ha b hb hab
   dsimp only
   rcases eq_or_ne (weight V (eball x (.ofReal b))) ⊤ with hm | hm
@@ -769,8 +759,9 @@ theorem monotoneOn_exp_mul_densityRatio
       (ENNReal.mul_ne_top (unitBallVolume_ne_top k) (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)),
       ENNReal.mul_top (by simp [Real.exp_pos])]
     exact le_top
-  rw [heq ha.1 (ne_top_of_le_ne_top hm (measure_mono
-    (eball_subset_eball (ENNReal.ofReal_le_ofReal hab)))), heq hb.1 hm]
+  rw [Measure.ofReal_mul_densityRatio_eq (Real.exp_pos _).le ha.1 (ne_top_of_le_ne_top hm
+      (measure_mono (eball_subset_eball (ENNReal.ofReal_le_ofReal hab)))),
+    Measure.ofReal_mul_densityRatio_eq (Real.exp_pos _).le hb.1 hm]
   exact ENNReal.div_le_div_right (ENNReal.ofReal_le_ofReal
     (exp_mul_inv_pow_mul_weight_real_eball_le h hU hK hκρ ha.1 hab hb.2.le hm fun t ht ↦
       hδ t ⟨ha.1.trans_le ht.1, ht.2.trans_lt hb.2⟩)) _
