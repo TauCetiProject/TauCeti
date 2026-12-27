@@ -31,9 +31,9 @@ hyperbolic systems use them: the coefficient matrix is a constant `Ā` plus a fi
 
   `‖B (u, v)‖_{H^s} ≤ C ‖B‖ (‖u‖_∞ ‖v‖_{H^s} + ‖u‖_{H^s} ‖v‖_∞)`
 
-  (`TemperedDistribution.exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le`). For a coefficient
+  (`TemperedDistribution.exists_norm_toBesselPotentialSpace_bilin_le`). For a coefficient
   `Ā + u` with a constant `Ā ∈ F`, the constant contributes at most `‖B Ā‖ ‖v‖_{H^s}`
-  (`TemperedDistribution.exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le`).
+  (`TemperedDistribution.exists_norm_toBesselPotentialSpace_const_add_bilin_le`).
 * **The Kato–Ponce commutator estimate, `s > 0`.** For a bounded `K`-Lipschitz field `f` with
   values in `F` and a bounded field `g` with values in `G`,
 
@@ -49,10 +49,10 @@ For `s > n / 2` no boundedness hypothesis is needed in the product estimate: the
 the bounded bilinear map `BesselPotentialSpace.complexBilinOfFinrankLtL` at exponent `p = 2`, so
 `‖B (u, v)‖_{H^s} ≤ C ‖u‖_{H^s} ‖v‖_{H^s}`.
 
-The constants in the theorems of this file depend only on `E`, `F`, `H` and `s`; the dependence on
-`B` is the explicit factor `‖B‖`, or `‖B Ā‖` for a constant coefficient. Products are stated for
-an `L²` (or `L^∞`) function `w` that agrees almost everywhere with the pointwise product, as in
-`w =ᵐ[volume] fun x ↦ B (u x) (v x)`, so that any representative of the product can be used.
+The constants in the theorems of this file depend only on `E`, `F`, `G`, `H` and `s`; the
+dependence on `B` is the explicit factor `‖B‖`, or `‖B Ā‖` for a constant coefficient. Products are
+stated for an `L²` (or `L^∞`) function `w` that agrees almost everywhere with the pointwise product,
+as in `w =ᵐ[volume] fun x ↦ B (u x) (v x)`, so that any representative of the product can be used.
 
 ## The argument
 
@@ -184,7 +184,7 @@ theorem MemSobolev.bilin_of_ae_eq (hs : 0 < s) (B : F →L[ℂ] G →L[ℂ] H)
   exact hz ▸ z.memSobolev_toDistr
 
 /-- **The tame product estimate for bilinear maps, `s > 0`.** There is a constant `C`, depending
-only on `E`, `F`, `H` and `s`, with the following property. Let `B : F →L[ℂ] G →L[ℂ] H` be a
+only on `E`, `F`, `G`, `H` and `s`, with the following property. Let `B : F →L[ℂ] G →L[ℂ] H` be a
 continuous bilinear map, let `u ∈ H^s(E, F)` and `v ∈ H^s(E, G)` be `L²` functions that are almost
 everywhere equal to `L^∞` functions `f` and `g`, and let `w` be an `L²` function almost everywhere
 equal to `x ↦ B (u x) (v x)`. Then
@@ -192,7 +192,7 @@ equal to `x ↦ B (u x) (v x)`. Then
 `‖w‖_{H^s} ≤ C ‖B‖ (‖f‖_∞ ‖v‖_{H^s} + ‖u‖_{H^s} ‖g‖_∞)`.
 
 For a matrix field `u` acting on a vector field `v`, `B` is the identity of `F = V →L[ℂ] W`. -/
-theorem exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le (hs : 0 < s) :
+theorem exists_norm_toBesselPotentialSpace_bilin_le (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (B : F →L[ℂ] G →L[ℂ] H) {u : Lp F 2 (volume : Measure E)}
       {v : Lp G 2 (volume : Measure E)} {w : Lp H 2 (volume : Measure E)}
       (hu : MemSobolev s 2 (u : 𝓢'(E, F))) (hv : MemSobolev s 2 (v : 𝓢'(E, G)))
@@ -207,7 +207,7 @@ theorem exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le (hs : 0 < s) :
   rwa [(hu.bilin_of_ae_eq hs B hv hf hg hw).toBesselPotentialSpace_eq_of_toDistr_eq hz.symm]
 
 /-- **The tame product estimate for a constant plus a bounded `H^s` coefficient, `s > 0`.** There
-is a constant `C`, depending only on `E`, `F`, `H` and `s`, with the following property. Let
+is a constant `C`, depending only on `E`, `F`, `G`, `H` and `s`, with the following property. Let
 `B : F →L[ℂ] G →L[ℂ] H` be a continuous bilinear map and `a₀ ∈ F` a constant, let `u ∈ H^s(E, F)`
 and `v ∈ H^s(E, G)` be `L²` functions that are almost everywhere equal to `L^∞` functions `f` and
 `g`, and let `w` be an `L²` function almost everywhere equal to `x ↦ B (a₀ + u x) (v x)`. Then `w`
@@ -217,7 +217,7 @@ lies in `H^s(E, H)`, and
 
 For a matrix field `A = Ā + Ã`, this is `‖A v‖_{H^s} ≤ ‖Ā‖ ‖v‖_{H^s} + C (‖Ã‖_∞ ‖v‖_{H^s} +
 ‖Ã‖_{H^s} ‖v‖_∞)`. -/
-theorem exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le (hs : 0 < s) :
+theorem exists_norm_toBesselPotentialSpace_const_add_bilin_le (hs : 0 < s) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (B : F →L[ℂ] G →L[ℂ] H) (a₀ : F) {u : Lp F 2 (volume : Measure E)}
       {v : Lp G 2 (volume : Measure E)} {w : Lp H 2 (volume : Measure E)}
       (hu : MemSobolev s 2 (u : 𝓢'(E, F))) (hv : MemSobolev s 2 (v : 𝓢'(E, G)))
@@ -227,7 +227,7 @@ theorem exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le (hs : 0 <
         ‖B a₀‖ * ‖hv.toBesselPotentialSpace‖ +
           C * ‖B‖ * (‖f‖ * ‖hv.toBesselPotentialSpace‖ + ‖hu.toBesselPotentialSpace‖ * ‖g‖) := by
   obtain ⟨C, hC, h⟩ :=
-    exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le (E := E) (F := F) (G := G) (H := H) hs
+    exists_norm_toBesselPotentialSpace_bilin_le (E := E) (F := F) (G := G) (H := H) hs
   refine ⟨C, hC, fun B a₀ u v w hu hv f g hf hg hw ↦ ?_⟩
   -- Split off the constant part `B a₀ ∘ v` of the product.
   have hw₁ := sub_compLp_const_ae_eq hw
@@ -236,15 +236,9 @@ theorem exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le (hs : 0 <
   have hsplit : (w : 𝓢'(E, H)) = ((B a₀).compLp v : Lp H 2 (volume : Measure E)) +
       ((w - (B a₀).compLp v : Lp H 2 (volume : Measure E)) : 𝓢'(E, H)) := by
     rw [Lp.toTemperedDistribution_sub, add_sub_cancel]
-  have hmem := h₀.add h₁
-  rw [← hsplit] at hmem
-  refine ⟨hmem, ?_⟩
-  have heq : hmem.toBesselPotentialSpace =
-      h₀.toBesselPotentialSpace + h₁.toBesselPotentialSpace :=
-    hmem.toBesselPotentialSpace_eq_of_toDistr_eq (by
-      rw [BesselPotentialSpace.toDistr_add, MemSobolev.toBesselPotentialSpace_toDistr,
-        MemSobolev.toBesselPotentialSpace_toDistr, ← hsplit])
-  rw [heq]
+  rw [hsplit]
+  refine ⟨h₀.add h₁, ?_⟩
+  rw [h₀.toBesselPotentialSpace_add h₁]
   exact (norm_add_le _ _).trans
     (add_le_add (hv.norm_toBesselPotentialSpace_compLp_le (B a₀)) (h B hu hv hf hg hw₁))
 
@@ -253,7 +247,7 @@ end Tame
 section KatoPonce
 
 /-- **The Kato–Ponce commutator estimate for bilinear maps.** Let `s > 0`. There is `C ≥ 0`,
-depending only on `E`, `F`, `H` and `s`, with the following property. Let
+depending only on `E`, `F`, `G`, `H` and `s`, with the following property. Let
 `B : F →L[ℂ] G →L[ℂ] H` be a continuous bilinear map, with `F` finite-dimensional and `H` a complex
 Hilbert space. Let `f` and `g` be bounded functions on `E` with values in `F` and `G`, whose Bessel
 potentials `J^s f = fs`, `J^s g = gs` and `J^{s-1} g = gs'` are `L²` functions, and let `f` be
@@ -311,9 +305,9 @@ theorem exists_besselPotential_bilin_eq_and_norm_sub_bilin_le (hs : 0 < s) :
       _ = C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by ring
 
 /-- **The Kato–Ponce commutator estimate for a constant plus a Lipschitz coefficient.** Let
-`s > 0`. There is `C ≥ 0`, depending only on `E`, `F`, `H` and `s`, with the following property.
-Let `B : F →L[ℂ] G →L[ℂ] H` be a continuous bilinear map and `a₀ ∈ F` a constant, and let `f`, `g`,
-`fs = J^s f`, `gs = J^s g` and `gs' = J^{s-1} g` be as in
+`s > 0`. There is `C ≥ 0`, depending only on `E`, `F`, `G`, `H` and `s`, with the following
+property. Let `B : F →L[ℂ] G →L[ℂ] H` be a continuous bilinear map and `a₀ ∈ F` a constant, and let
+`f`, `g`, `fs = J^s f`, `gs = J^s g` and `gs' = J^{s-1} g` be as in
 `TemperedDistribution.exists_besselPotential_bilin_eq_and_norm_sub_bilin_le`, with `f`
 `K`-Lipschitz. Let `p` be a bounded function almost everywhere equal to `x ↦ B (a₀ + f x) (g x)`
 and `q` an `L²` function almost everywhere equal to `x ↦ B (a₀ + f x) (gs x)`. Then `J^s p` is an
