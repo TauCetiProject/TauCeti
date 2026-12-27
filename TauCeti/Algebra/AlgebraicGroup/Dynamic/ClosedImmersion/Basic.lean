@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Algebra.Polynomial.Laurent.Detection
 
 /-!
@@ -27,14 +26,14 @@ The naturality and membership results hold over a commutative semiring and for a
 commutative value algebras; the representability result holds over a commutative ring. No
 smoothness or finite-type assumption is needed.
 
-Over an infinite field `k`, a cocharacter factors through a closed subgroup `N` as soon as its
-values at the points of `kˣ` lie in `N(k)`, because a Laurent polynomial vanishing at infinitely
-many units is zero.
+Over a domain `R` with infinitely many units, a cocharacter factors through a closed subgroup `N` as
+soon as its values at the points of `Rˣ` lie in `N(R)`, because a Laurent polynomial vanishing at
+infinitely many units is zero.
 
 ## Main results
 
-* `TauCeti.Cocharacter.range_pointsHom_le_quotientPointsSubgroup_iff`: over an infinite field, a
-  cocharacter has values in `N(k)` exactly when it kills the ideal of `N`.
+* `TauCeti.Cocharacter.range_pointsHom_le_quotientPointsSubgroup_iff`: over a domain with
+  infinitely many units, a cocharacter has values in `N(R)` exactly when it kills the ideal of `N`.
 * `TauCeti.Cocharacter.mapDomain_conjugate`: a group-scheme morphism commutes with generic
   cocharacter conjugation.
 * `TauCeti.Cocharacter.mem_levi_iff_of_injective`: an injective map on Laurent-valued points
@@ -136,19 +135,20 @@ theorem levi_eq_comap_of_surjective (φ : H →ₐc[R] K) (hφ : Function.Surjec
     levi A l = (levi A (l.comp φ)).comap (BialgHom.mapDomain φ) :=
   levi_eq_comap_of_injective φ (BialgHom.mapDomain_injective_of_surjective φ hφ) l
 
-/-- Over an infinite field `k`, the values of a cocharacter at the points of `kˣ` lie in the closed
-subgroup defined by `I` exactly when the cocharacter factors through that subgroup. -/
-theorem range_pointsHom_le_quotientPointsSubgroup_iff {k : Type*} [Field k]
-    [Infinite k] {H : _root_.CommHopfAlgCat k} (I : HopfIdeal k H)
-    (l : H →ₐc[k] LaurentPolynomial k) :
-    (pointsHom k l).range ≤
-        CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k k) ↔ ∀ x ∈ I, l x = 0 := by
-  have h (t : kˣ) (x : H) : (pointsHom k l t).ofConv x = laurentEval (R := k) t (l x) := by
+/-- Over a domain `R` with infinitely many units, for instance an infinite field, the values of a
+cocharacter at the points of `Rˣ` lie in the closed subgroup defined by `I` exactly when the
+cocharacter factors through that subgroup. -/
+theorem range_pointsHom_le_quotientPointsSubgroup_iff {R : Type*} [CommRing R]
+    [IsDomain R] [Infinite Rˣ] {H : _root_.CommHopfAlgCat R} (I : HopfIdeal R H)
+    (l : H →ₐc[R] LaurentPolynomial R) :
+    (pointsHom R l).range ≤
+        CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of R R) ↔ ∀ x ∈ I, l x = 0 := by
+  have h (t : Rˣ) (x : H) : (pointsHom R l t).ofConv x = laurentEval (R := R) t (l x) := by
     simp [pointsHom_apply]
   constructor
   · intro hl x hx
-    refine RingHom.laurent_eval₂_family_injective (RingHom.id k) Function.injective_id
-      (id : kˣ → kˣ) (by simpa using Set.infinite_univ) (funext fun t ↦ ?_)
+    refine RingHom.laurent_eval₂_family_injective (RingHom.id R) Function.injective_id
+      (id : Rˣ → Rˣ) (by simpa using Set.infinite_univ) (funext fun t ↦ ?_)
     have ht := (CommHopfAlgCat.mem_quotientPointsSubgroup_iff _ _ _ _).mp (hl ⟨t, rfl⟩) x hx
     simpa [laurentEval_eq_eval₂] using (h t x).symm.trans ht
   · rintro hl _ ⟨t, rfl⟩

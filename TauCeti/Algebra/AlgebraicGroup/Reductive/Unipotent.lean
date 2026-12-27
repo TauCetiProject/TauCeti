@@ -72,8 +72,10 @@ theorem eq_augmentation_of_lieSubalgebra_le_center
     (hle : U.lieSubalgebra (B := k) ≤
       (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra) :
     U = HopfIdeal.augmentation k H := by
-  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
-    hH.geometricallyConnected] at hle
+  have hcenter :=
+    FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
+      hH.geometricallyConnected
+  rw [← hcenter] at hle
   have hcentral : U.IsCentral := (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono
     (HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hU.geometricallyConnected hle)
   exact hH.eq_augmentation_of_isNormal_of_smoothUnipotent U hcentral.isNormal hU
@@ -96,7 +98,8 @@ theorem eq_augmentation_of_forall_lie_eq_zero {I U : HopfIdeal k H}
   let f := CommHopfAlgCat.mkQuotient H.obj I.identityComponent
   have hf : Function.Surjective f.hom := CommHopfAlgCat.mkQuotient_surjective _ _
   let V : HopfIdeal k (FiniteTypeCommHopfAlgCat.quotient H I.identityComponent) := U.map f.hom
-  have hV : V.comapOfSurjective f.hom hf = U := comapOfSurjective_map_mkBialgHom hle
+  have hV : V.comapOfSurjective f.hom hf = U := by
+    simpa only [V, f, CommHopfAlgCat.hom_mkQuotient] using comapOfSurjective_map_mkBialgHom hle
   let e := f.quotientIsoOfSurjective hf V
   rw [hV] at e
   have hVtriv : V = augmentation k _ := by
@@ -108,7 +111,7 @@ theorem eq_augmentation_of_forall_lie_eq_zero {I U : HopfIdeal k H}
       rw [← I.lieSubalgebra_identityComponent, ← quotientLieEquiv_apply_coe]
       exact Subtype.property _
     have hx' : I.identityComponent.quotientLieHom x ∈ U.lieSubalgebra (B := k) := by
-      rw [← hV, quotientLieHom_apply]
+      rw [← hV, quotientLieHom_apply, ← CommHopfAlgCat.hom_mkQuotient]
       exact (derivationComp_mem_lieSubalgebra_comapOfSurjective_iff V f.hom hf x).mpr hx
     apply quotientLieHom_injective (B := k) I.identityComponent
     rw [_root_.map_zero, LieHom.map_lie, ← lie_skew, hlie _ hx' _ hy, neg_zero]

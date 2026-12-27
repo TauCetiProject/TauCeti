@@ -190,24 +190,27 @@ theorem adjointRepresentation_derivationComp_eq_self_of_forall_mem_levi {R H ι 
   -- by definition, but `rw` does not identify them.
   exact (map_smul (Derivation.adjointRepresentation R H R g) _ _).trans (congrArg _ (hi i))
 
-variable {k H : Type*} [Field k] [CharZero k] [CommRing H] [HopfAlgebra k H]
+variable {R H : Type*} [CommRing R] [IsDomain R] [CharZero R] [CommRing H] [HopfAlgebra R H]
+  [Module.IsTorsionFree R H]
 
-/-- **In characteristic zero a cocharacter is determined by its unit tangent differential.** -/
-theorem eq_of_derivationComp_tangentLinearEquiv_symm_one_eq {l l' : H →ₐc[k] LaurentPolynomial k}
-    (h : derivationComp (B := k) l
-        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) =
-      derivationComp (B := k) l'
-        ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) : l = l' :=
+/-- **In characteristic zero a cocharacter is determined by its unit tangent differential.** This
+holds over every domain over which the coordinate ring is torsion-free. Over a field it is a case of
+the rigidity of homomorphisms from geometrically connected groups. -/
+theorem eq_of_derivationComp_tangentLinearEquiv_symm_one_eq {l l' : H →ₐc[R] LaurentPolynomial R}
+    (h : derivationComp (B := R) l
+        ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1) =
+      derivationComp (B := R) l'
+        ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) : l = l' :=
   eq_of_forall_cocharacterWeightSpace_self_eq fun n ↦ by
     rw [l.cocharacterWeightSpace_eq_eigenspace H n, l'.cocharacterWeightSpace_eq_eigenspace H n, h]
 
 /-- **In characteristic zero, the rational points of the dynamic Levi subgroup `Z_G(l)` are those
 that fix the unit tangent differential of `l`.** -/
-theorem mem_levi_iff_adjointRepresentation_derivationComp_eq {l : H →ₐc[k] LaurentPolynomial k}
-    {g : WithConv (H →ₐ[k] k)} :
-    g ∈ levi k l ↔ Derivation.adjointRepresentation k H k g
-        (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1)) =
-      derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := k) (B := k)).symm 1) := by
+theorem mem_levi_iff_adjointRepresentation_derivationComp_eq {l : H →ₐc[R] LaurentPolynomial R}
+    {g : WithConv (H →ₐ[R] R)} :
+    g ∈ levi R l ↔ Derivation.adjointRepresentation R H R g
+        (derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1)) =
+      derivationComp l ((MultiplicativeGroup.tangentLinearEquiv (R := R) (B := R)).symm 1) := by
   rw [← l.conjCocharacter_eq_self_iff, ← derivationComp_conjCocharacter]
   exact ⟨fun h ↦ by rw [h], eq_of_derivationComp_tangentLinearEquiv_symm_one_eq⟩
 

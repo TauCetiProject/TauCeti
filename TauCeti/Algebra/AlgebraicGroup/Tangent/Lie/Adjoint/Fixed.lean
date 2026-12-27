@@ -6,9 +6,11 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Fixed
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Differential
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The invariant vectors of the adjoint representation
@@ -19,7 +21,8 @@ its tangent Lie algebra. Thus the entire group fixes each central tangent vector
 extension to any commutative value algebra, even one with nilpotents.
 
 This is the comparison needed to show that Lie-central tangent vectors give central
-dual-number points. The action on the center as a subrepresentation is trivial.
+dual-number points. If the field is algebraically closed, a tangent vector is fixed by all rational
+points exactly when it is central. The action on the center as a subrepresentation is trivial.
 
 ## References
 
@@ -68,6 +71,22 @@ theorem coact_adjointComodule_eq_tmul_one_iff_mem_center
       x ∈ LieAlgebra.center k (Module.Dual k (Bialgebra.CotangentSpace k H)) :=
   coact_adjointComodule_eq_tmul_one_iff_mem_center_of_geometricallyConnected
     ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance) x
+
+/-- For a connected affine group over an algebraically closed field of characteristic zero, the
+adjoint action of every rational point fixes a tangent vector exactly when the vector is central in
+the tangent Lie algebra. -/
+theorem forall_adjointRepresentation_eq_iff_mem_center
+    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
+    (∀ g, Derivation.adjointRepresentation k H k g d = d) ↔
+      d ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k)) := by
+  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
+  obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
+  rw [LieEquiv.coe_toLieHom, LieEquiv.apply_mem_center_iff,
+    ← coact_adjointComodule_eq_tmul_one_iff_mem_center H,
+    Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq]
+  refine forall_congr' fun g ↦ ?_
+  rw [Derivation.cotangentDualLieEquiv_apply,
+    ← Derivation.cotangentLinearEquiv_basePointsRepresentation, EmbeddingLike.apply_eq_iff_eq]
 
 /-- Every algebra-valued point fixes the scalar extension of each central tangent vector
 of a connected affine group over an algebraically closed field of characteristic zero.

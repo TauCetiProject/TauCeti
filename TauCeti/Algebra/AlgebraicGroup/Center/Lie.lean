@@ -6,11 +6,9 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.BasePoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Adjoint.Fixed
 import TauCeti.Algebra.AlgebraicGroup.Connected.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.Tangent
-import TauCeti.Algebra.Lie.Basic
 
 /-!
 # The Lie algebra of the center in characteristic zero
@@ -22,9 +20,6 @@ of the differential of the center quotient.
 
 The two descriptions of adjoint invariants are those of `Center.Tangent` and
 `Tangent.Lie.Adjoint.Fixed`.
-
-If the field is algebraically closed, it follows that a tangent vector is fixed by the adjoint
-action of every rational point exactly when it is central.
 
 ## References
 
@@ -80,21 +75,5 @@ theorem lieSubalgebra_centerDefiningIdeal_eq_center :
       (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra :=
   lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
     ((geometricallyConnectedCommHopfAlgProperty_iff_connectedSpace k H.obj).mpr inferInstance)
-
-/-- For a connected affine group over an algebraically closed field of characteristic zero, the
-adjoint action of every rational point fixes a tangent vector exactly when the vector is central in
-the tangent Lie algebra. -/
-theorem forall_adjointRepresentation_eq_iff_mem_center
-    {d : Derivation k H (Bialgebra.CounitAlgebra k H k)} :
-    (∀ g, Derivation.adjointRepresentation k H k g d = d) ↔
-      d ∈ LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k)) := by
-  have : IsReduced H := HopfAlgebra.isReduced_of_charZero k H
-  obtain ⟨x, rfl⟩ := (Derivation.cotangentDualLieEquiv (R := k) (H := H)).surjective d
-  rw [LieEquiv.coe_toLieHom, LieEquiv.apply_mem_center_iff,
-    ← coact_adjointComodule_eq_tmul_one_iff_mem_center H,
-    Comodule.coact_eq_tmul_one_iff_forall_basePointsRepresentation_eq]
-  refine forall_congr' fun g ↦ ?_
-  rw [Derivation.cotangentDualLieEquiv_apply,
-    ← Derivation.cotangentLinearEquiv_basePointsRepresentation, EmbeddingLike.apply_eq_iff_eq]
 
 end TauCeti.FiniteTypeCommHopfAlgCat

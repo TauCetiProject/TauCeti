@@ -136,11 +136,13 @@ theorem linearlyReductive_quotient_sup_pointCentralizer {I : HopfIdeal k H} (hI 
   have := isCocomm_reducedConnectedCenter Q.unipotentRadicalDefiningIdeal
   have : Coalgebra.IsCocomm k (H ⧸ U.toIdeal) :=
     TauCeti.Coalgebra.IsCocomm.of_surjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2
+  have hker : kerOfSurjective f.hom hf = C := by
+    simpa only [f, CommHopfAlgCat.hom_mkQuotient] using kerOfSurjective_mkBialgHom C
   have hUtriv : U = augmentation k H :=
     eq_augmentation_of_forall_lie_eq_zero hred (le_sup_left.trans hCU)
       hU fun x hx y hy ↦ lie_eq_zero_of_isSemisimpleRepresentation hI hred hΓ hCU hU
         (fun z hz x hx ↦ hV.isNormal.lie_mem_lieSubalgebra_comapOfSurjective f.hom hf
-          ((congrArg (z ∈ ·.lieSubalgebra (B := k)) (kerOfSurjective_mkBialgHom C)).mpr hz) hx)
+          (hker.symm ▸ hz) hx)
         hx hy
   exact (comapOfSurjective_eq_comapOfSurjective_iff f.hom hf).mp
     (hUtriv.trans (comapOfSurjective_augmentation f.hom hf).symm)

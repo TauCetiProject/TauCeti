@@ -248,7 +248,7 @@ end Graded
 the dynamic parabolic moves a vector `v` of the filtration step at `a` by an element of the next
 step exactly when the limit of `g` fixes the component of `v` of weight `a`. -/
 theorem basePointsRepresentation_sub_mem_weightFiltration_iff {R H V : Type*} [CommRing R]
-    [CommRing H] [HopfAlgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V]
+    [Semiring H] [HopfAlgebra R H] [AddCommGroup V] [Module R V] [Comodule R H V]
     (l : H →ₐc[R] LaurentPolynomial R) (g : parabolic R l) {a : ℤ} {v : V}
     (hv : v ∈ l.weightFiltration V a) :
     Comodule.basePointsRepresentation V g.val v - v ∈ l.weightFiltration V (a + 1) ↔
