@@ -25,10 +25,9 @@ is sent to the completed exponential of its value.
 These values are the completed elements `f(z^n)` of coefficient algebras by which wall-crossing
 automorphisms multiply monomials.
 
-The construction is adapted from the evaluation of power series at `z^n` in the completed positive
-subalgebra of a quantum torus, which `TauCeti.Algebra.QuantumTorus.RayAction` used to define for
-the single filtration `TauCeti.QuantumTorus.positiveFiltration`; that module now uses this general
-evaluation.
+Evaluation of power series at `z^n` in the completed positive subalgebra of a quantum torus
+(`TauCeti.Algebra.QuantumTorus.RayAction`) is the case of the filtration
+`TauCeti.QuantumTorus.positiveFiltration`.
 
 ## Main definitions
 

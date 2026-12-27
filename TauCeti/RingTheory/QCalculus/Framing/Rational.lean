@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.PowerSeries.Operator
 public import TauCeti.RingTheory.QCalculus.Framing.Basic
 public import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
+import TauCeti.RingTheory.Derivation.Exp
 import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Dvd
 
@@ -222,11 +223,6 @@ section Commute
 variable {D D' t t'} (hD : Commute (D : Module.End A S) D') (h : D t' = 0) (h' : D' t = 0)
 include hD h h'
 
-omit [Algebra ℚ S] hD h' in
-private theorem commute_mulLeft_of_apply_eq_zero :
-    Commute (LinearMap.mulLeft A t') (D : Module.End A S) :=
-  LinearMap.ext fun s ↦ by simp [h]
-
 omit [Algebra ℚ S] in
 private theorem commute_mulLeft_pow_mul_pow (m n : ℕ) :
     Commute (LinearMap.mulLeft A t ^ m * (D : Module.End A S) ^ m)
@@ -234,8 +230,8 @@ private theorem commute_mulLeft_pow_mul_pow (m n : ℕ) :
   have ht : Commute (LinearMap.mulLeft A t) (LinearMap.mulLeft A t') :=
     LinearMap.ext fun s ↦ by simp [mul_left_comm]
   exact .mul_left
-    (.mul_right (ht.pow_pow _ _) ((commute_mulLeft_of_apply_eq_zero h').pow_pow _ _))
-    (.mul_right ((commute_mulLeft_of_apply_eq_zero h).symm.pow_pow _ _) (hD.pow_pow _ _))
+    (.mul_right (ht.pow_pow _ _) ((D'.commute_mulLeft_toLinearMap h').pow_pow _ _))
+    (.mul_right ((D.commute_mulLeft_toLinearMap h).symm.pow_pow _ _) (hD.pow_pow _ _))
 
 /-- The automorphisms attached to commuting derivations `D`, `D'` with `D t' = 0` and `D' t = 0`
 commute. -/
@@ -263,7 +259,7 @@ theorem commute_qDerivUnit_endEquiv_C :
   refine commute_endEquiv fun m n ↦ ?_
   simp only [unitSeries, coeff_mk, coeff_C]
   split_ifs
-  · exact (((commute_mulLeft_of_apply_eq_zero h').pow_left _).mul_left (hD.pow_left _)).smul_left _
+  · exact (((D'.commute_mulLeft_toLinearMap h').pow_left _).mul_left (hD.pow_left _)).smul_left _
   · exact .zero_right _
 
 end Commute

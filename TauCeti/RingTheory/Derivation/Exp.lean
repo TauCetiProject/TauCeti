@@ -85,8 +85,11 @@ theorem exp_toLinearMap_apply_of_mul (D : Derivation R A A) (hD : IsNilpotent D.
   obtain ⟨k, hk⟩ := hD
   obtain ⟨l, hl⟩ := hyn
   have hp (j : ℕ) : (D.toLinearMap ^ j) a = y ^ j * a := by
-    have h := (D.commute_mulLeft_toLinearMap hy).symm.pow_smul_eq_pow_smul (y := a) ha j
-    rwa [LinearMap.pow_mulLeft] at h
+    have hy' : D.toLinearMap • a = LinearMap.mulLeft R y • a := by
+      rwa [Module.End.smul_def, Module.End.smul_def, LinearMap.mulLeft_apply,
+        Derivation.coeFn_coe]
+    have h := (D.commute_mulLeft_toLinearMap hy).symm.pow_smul_eq_pow_smul hy' j
+    simpa only [Module.End.smul_def, LinearMap.pow_mulLeft, LinearMap.mulLeft_apply] using h
   rw [IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hk, zero_mul]),
     IsNilpotent.exp_eq_sum (k := k + l) (by rw [pow_add, hl, mul_zero]), LinearMap.sum_apply,
     Finset.sum_mul]
