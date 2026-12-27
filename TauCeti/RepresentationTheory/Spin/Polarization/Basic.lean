@@ -22,10 +22,10 @@ each isotropic summand, and a basis of the first summand has a Kronecker-dual fa
 the second.
 
 The decomposition also counts dimensions. Over any commutative ring the remainder embeds in the
-scalar line, so is at most a line; over a field the two isotropic summands are moreover dual to
-each other, so equidimensional. Hence `dim V = 2 · dim W + dim line` with `dim line ≤ 1`, and the
-parity of `dim V` decides which, giving `dim W = l` both in dimension `2l` (type `Dₗ`) and in
-dimension `2l + 1` (type `Bₗ`).
+scalar line, so is at most a line; over a field the two isotropic summands are moreover dual to each
+other, so equidimensional when they are finite-dimensional. Then `dim V = 2 · dim W + dim line` with
+`dim line ≤ 1`, and the parity of `dim V` decides which, giving `dim W = l` both in dimension `2l`
+(type `Dₗ`) and in dimension `2l + 1` (type `Bₗ`).
 
 ## Main definitions
 
@@ -54,7 +54,7 @@ dimension `2l + 1` (type `Bₗ`).
   at most a line.
 * `TauCeti.SpinPolarizationData.finrank_W'_eq_finrank_W` and
   `TauCeti.SpinPolarizationData.finrank_eq_two_mul_finrank_W_add_finrank_line`: over a field the
-  isotropic summands are equidimensional, and a finite-dimensional polarized space has dimension
+  isotropic summands have the same `finrank`, and a finite-dimensional polarized space has dimension
   `2 · dim W + dim line`.
 * `TauCeti.SpinPolarizationData.line_eq_bot_of_even_finrank`,
   `TauCeti.SpinPolarizationData.even_finrank_of_line_eq_bot` and
@@ -402,13 +402,14 @@ variable {K : Type u} [Field K] {V : Type v} [AddCommGroup V] [Module K V]
 
 /-! ### The dimensions of the three summands
 
-A polarization is a decomposition `V = W ⊕ W' ⊕ L` in which the polar form identifies `W'` with
-the dual of `W` and `L` sits inside the scalar line. The first fact makes the two isotropic summands
-equidimensional and the second, `finrank_line_le_one` above, bounds the remainder by one
-dimension, so the dimension of `V` determines the dimension of `W` up to the parity of
-`finrank V`. -/
+A polarization is a decomposition `V = W ⊕ W' ⊕ L` in which the polar form identifies `W'` with the
+dual of `W` and `L` sits inside the scalar line. The first fact gives the two isotropic summands the
+same `finrank` and the second, `finrank_line_le_one` above, bounds the remainder by one dimension,
+so for finite-dimensional `V` the dimension of `V` determines the dimension of `W` up to the parity
+of `finrank V`. -/
 
-/-- **The two isotropic summands of a polarization have the same dimension.** -/
+/-- **The two isotropic summands of a polarization have the same `finrank`.** So they have the same
+dimension when `W` is finite-dimensional; when `W` is infinite-dimensional both sides are `0`. -/
 theorem finrank_W'_eq_finrank_W : finrank K P.W' = finrank K P.W := by
   rw [P.pairingEquiv.finrank_eq, Subspace.dual_finrank_eq]
 

@@ -83,8 +83,8 @@ theorem forall_mul_conj_eq_iff_mem_centralizer_range (h : ∀ i, y * f i * y⁻�
     (∀ i, y * u * f i * (y * u)⁻¹ = g i) ↔ u ∈ Subgroup.centralizer (Set.range f) := by
   simp only [Subgroup.mem_centralizer_iff, Set.forall_mem_range]
   refine forall_congr' fun i ↦ ?_
-  have hu : y * u * f i * (y * u)⁻¹ = y * (u * f i * u⁻¹) * y⁻¹ :=
-    mul_smul (toConjAct y) (toConjAct u) (f i)
+  have hu : y * u * f i * (y * u)⁻¹ = y * (u * f i * u⁻¹) * y⁻¹ := by
+    simp only [mul_inv_rev, mul_assoc]
   rw [hu, ← h i, mul_left_inj, mul_right_inj, mul_inv_eq_iff_eq_mul]
   exact eq_comm
 
