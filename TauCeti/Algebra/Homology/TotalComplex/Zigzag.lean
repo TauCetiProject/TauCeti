@@ -535,14 +535,21 @@ lemma dh_eq_zero_of_mem_zigzag {m t : ℕ} {z : ∀ i q, (K.X i).X q} (hz : z �
   simpa using hz.2 (m + 1) 0 rfl
 
 /-- The top end of a zigzag is a vertical cocycle. -/
-lemma dv_eq_zero_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X i).X q}
+lemma dv_eq_zero_of_mem_zigzag {m n t : ℕ} {z : ∀ i q, (K.X i).X q}
     (hz : z ∈ K.zigzag m t) : K.dv n t (z n t) = 0 := by
-  exact dv_eq_zero_of_totalD (hz.2 n (t + 1) (by lia)) fun j _ ↦ hz.1 j (t + 1) (by lia)
+  by_cases hm : n + t = m
+  · exact dv_eq_zero_of_totalD (hz.2 n (t + 1) (by lia)) fun j _ ↦ hz.1 j (t + 1) (by lia)
+  rw [hz.1 n t (by lia), map_zero]
 
 /-- The horizontal coboundary of the top end of a zigzag is a vertical coboundary. -/
-lemma dh_eq_fromBelow_of_mem_zigzag {m n t : ℕ} (hm : n + t = m) {z : ∀ i q, (K.X i).X q}
+lemma dh_eq_fromBelow_of_mem_zigzag {m n t : ℕ} {z : ∀ i q, (K.X i).X q}
     (hz : z ∈ K.zigzag m t) : K.dh n t (z n t) = K.fromBelow (-z) (n + 1) t := by
-  exact dh_eq_fromBelow_of_totalD (hz.2 (n + 1) t (by lia))
+  by_cases hm : n + t = m
+  · exact dh_eq_fromBelow_of_totalD (hz.2 (n + 1) t (by lia))
+  rw [hz.1 n t (by lia), map_zero]
+  cases t with
+  | zero => simp
+  | succ q => simp [hz.1 (n + 1) q (by lia)]
 
 /-- **Cocycles of the bottom row start zigzags.** On the diagonal `i + q = m`, let the complexes of
 horizontal cohomology modules of the rows of positive index be exact in the vertical direction, and
@@ -598,12 +605,14 @@ direction, and let the complexes of vertical cohomology modules be exact above t
 zigzag starts at a coboundary of the bottom row, then its end is the sum of a vertical coboundary
 and of the horizontal coboundary of a vertical cocycle. In the hypothesis `hexh` the point `(i, q)`
 is that of `K.rowsSuccUp`, and lies in the total degree `m` of `K`. -/
-theorem exists_eq_totalD_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
+theorem exists_eq_totalD_of_mem_zigzag {m n t : ℕ}
     (hexh : ∀ i q, i + q + 1 = m → (K.rowsSuccUp.flip.verticalHomology i).ExactAt q)
     (hexv : ∀ i q, i + q + 1 = m → t < q → (K.verticalHomology q).ExactAt i)
     {z : ∀ i q, (K.X i).X q} (hz : z ∈ K.zigzag m t) (b : ∀ i q, (K.X i).X q)
     (hb : z m 0 = K.fromLeft b m 0) :
     ∃ x, z n t = K.totalD x n t ∧ ∀ i, i + 1 = n → K.dv i t (x i t) = 0 := by
+  by_cases hm : n + t = m
+  case neg => exact ⟨0, by simp [hz.1 n t (by lia)], by simp⟩
   have hD (i : ℕ) : K.totalD (fun i q ↦ if q = 0 then b i q else 0) i 0 = K.fromLeft b i 0 := by
     cases i <;> simp
   obtain ⟨x, -, hx⟩ := K.exists_eq_totalD_of_rowsSuccUp hexh (m := m)
@@ -643,7 +652,7 @@ theorem exists_eq_fromLeft_of_mem_zigzag {m n t : ℕ} (hm : n + t = m)
   obtain ⟨a, ha⟩ : ∃ a, a = K.fromLeft y n (t + 1) := ⟨_, rfl⟩
   have hda : K.dh n (t + 1) a = 0 := by cases n <;> simp [ha]
   have hda' : K.dv n (t + 1) a = 0 := by
-    have h := dv_eq_zero_of_mem_zigzag hm hz
+    have h := dv_eq_zero_of_mem_zigzag (n := n) hz
     rwa [hx, ← ha, map_add, fromBelow_succ, dv_dv, add_zero] at h
   let w := K.singleFamily n t (x n t)
   have hw (i q : ℕ) (hq : t < q) : w i q = 0 := K.singleFamily_eq_of_ne _ (.inr hq.ne')
