@@ -79,7 +79,7 @@ theorem mem_weightShiftSubgroup {hS : IsUpperSet S} {h0 : S ⊆ Set.Ici 0} {g : 
 
 /-- For a set `S` of positive shifts, membership in `weightShiftSubgroup` is a condition on `g - 1`
 only. -/
-theorem mem_weightShiftSubgroup_iff_of_subset_Ioi [AddRightStrictMono M] {hS : IsUpperSet S}
+theorem mem_weightShiftSubgroup_iff_of_subset_Ioi {hS : IsUpperSet S}
     {h0 : S ⊆ Set.Ici 0} (h : S ⊆ Set.Ioi 0) {g : GL n R} :
     g ∈ weightShiftSubgroup w S hS h0 ↔ HasWeightShift w S ((g : Matrix n n R) - 1) :=
   mem_weightShiftSubgroup.trans (and_iff_left_of_imp fun hg ↦ hg.units_inv_sub_one hS h)

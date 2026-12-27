@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Data.Matrix.Mul
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Matrices which shift a weight into a set
@@ -115,10 +116,7 @@ variable (w) in
 theorem hasWeightShift_one [DecidableEq n] [Zero R] [One R] (hS : (0 : M) ∈ S) :
     HasWeightShift w S (1 : Matrix n n R) := by
   intro i j h
-  obtain rfl : i = j := by
-    by_contra hij
-    exact h (one_apply_ne hij)
-  rwa [sub_self]
+  rwa [Matrix.eq_of_one_apply_ne_zero (g := w) i j h, sub_self]
 
 /-- Products add the weight shifts. -/
 theorem HasWeightShift.mul [Fintype n] [NonUnitalNonAssocSemiring R] {X Y : Matrix n n R}
