@@ -8,9 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.ShortExact.Basic
 import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Sections
-import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Tensor
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 import TauCeti.AlgebraicGeometry.Modules.Pullback.TensorSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
+import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
@@ -90,8 +91,11 @@ theorem pullback_map_exteriorPowerShortExactIso_hom
           ((Scheme.Modules.pullbackExteriorPowerComparison g r).app G.obj.obj ≫
             (SheafOfModules.exteriorPower Y.sheaf r).map φ₃)) ≫
           (exteriorPowerShortExactIso h').hom := by
-  refine pullback_exteriorPower_tensor_hom_ext (A := E.obj.obj) (B := G.obj.obj)
-    fun U hU v w ↦ ?_
+  -- By adjunction, compare the values on pullbacks of products of wedges over affine opens.
+  apply ((Scheme.Modules.pullbackPushforwardAdjunction g).homEquiv _ _).injective
+  refine exteriorPower_tensor_hom_ext (A := E.obj.obj) (B := G.obj.obj) fun U hU v w ↦ ?_
+  refine (pullbackPushforwardAdjunction_homEquiv_app_apply ..).trans
+    (.trans ?_ (pullbackPushforwardAdjunction_homEquiv_app_apply ..).symm)
   obtain ⟨z, rfl⟩ := exists_comp_eq_of_shortExact h hU w
   -- The images in `E'` and `M'` of the pullbacks of the sections of `E` and `M`.
   let v' : Fin n → Γ(E'.obj.obj, g ⁻¹ᵁ U) := φ₁.app (g ⁻¹ᵁ U) ∘ g.pullbackSections E.obj.obj U ∘ v

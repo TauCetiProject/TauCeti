@@ -70,8 +70,7 @@ of sections.
   comparison with the sheafification of the sectionwise tensor product, `t ⊗ e` is the image of
   the pure tensor under the sheafification unit.
 * `AlgebraicGeometry.Scheme.Modules.tensorStalkEquiv_germ_tmulRight`: the germ of `s ⊗ t`
-  corresponds to `s_x ⊗ t_x`, with inverse form
-  `AlgebraicGeometry.Scheme.Modules.tensorStalkEquiv_symm_tmul_germ`.
+  corresponds to `s_x ⊗ t_x`.
 * `AlgebraicGeometry.Scheme.Modules.stalk_tensor_induction`: the germs of pure tensors of sections
   over a basis of opens generate the stalks of `M ⊗ N`.
 * `AlgebraicGeometry.Scheme.Modules.bijective_tmulRight` and
@@ -219,15 +218,6 @@ theorem tensorStalkEquiv_germ_tmulRight {N : X.Modules} {U : X.Opens}
   rw [tmulRight_apply]
   exact TauCeti.SheafOfModules.tensorStalkEquivMonoidal_germ X.sheaf F N x U hx s t
 
-/-- The tensor of the germs of two sections is the germ of the tensor of the sections. -/
-@[simp]
-theorem tensorStalkEquiv_symm_tmul_germ {N : X.Modules} {U : X.Opens}
-    (s : Γ(F, U)) (t : Γ(N, U)) {x : X} (hx : x ∈ U) :
-    (TauCeti.SheafOfModules.tensorStalkEquivMonoidal X.sheaf F N x).symm
-        (F.presheaf.germ U x hx s ⊗ₜ[X.presheaf.stalk x] N.presheaf.germ U x hx t) =
-      (F ⊗ N).presheaf.germ U x hx (tmulRight F t s) :=
-  (LinearEquiv.symm_apply_eq _).2 (tensorStalkEquiv_germ_tmulRight F s t hx).symm
-
 /-- **Induction on the stalk of a tensor product.** The stalk of `M ⊗ N` at `x` is generated under
 addition by the germs of the pure tensors `m ⊗ n` of sections over the members of a basis of opens
 that contain `x` and lie in a given neighbourhood `V` of `x`. -/
@@ -251,7 +241,9 @@ theorem stalk_tensor_induction {M N : X.Modules} {ι : Type*} {B : ι → X.Open
     have h := tmul i hx hV (M.presheaf.map (homOfLE h₁).op m) (N.presheaf.map (homOfLE h₂).op n)
     rw [← TopCat.Presheaf.germ_res_apply M.presheaf (homOfLE h₁) x hx m,
       ← TopCat.Presheaf.germ_res_apply N.presheaf (homOfLE h₂) x hx n]
-    exact (congrArg motive (tensorStalkEquiv_symm_tmul_germ M _ _ hx)).mpr h
+    rw [tmulRight_apply] at h
+    exact (congrArg motive (TauCeti.SheafOfModules.tensorStalkEquivMonoidal_symm_tmul_germ
+      X.sheaf M N x (B i) hx _ _)).mpr h
   | add a b ha hb => rw [map_add]; exact add _ _ ha hb
 
 /-- Tensoring with `e` is linear in `e`. -/

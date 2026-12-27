@@ -11,12 +11,12 @@ public import TauCeti.AlgebraicGeometry.Modules.Tensor.Sections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
-import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Tensor
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
+import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 
@@ -45,9 +45,8 @@ makes the local comparisons compatible with restriction.
 The comparison is natural for morphisms of short exact sequences, and it is associative for a
 filtration `A ⊆ B ⊆ C` with finite locally free subquotients: the two identifications of
 `⋀ᵃ A ⊗ ⋀ᵖ (B / A) ⊗ ⋀^q (C / B)` with `⋀ᵃ⁺ᵖ⁺q C` agree. Both are checked on wedges of sections
-over affine opens, which determine morphisms out of tensor products of exterior powers
-(`Scheme.Modules.exteriorPower_tensor_hom_ext`,
-`Scheme.Modules.exteriorPower_tensor_tensor_hom_ext`).
+over affine opens, which determine morphisms out of tensor products of exterior powers of finite
+locally free sheaves (`exteriorPower_tensor_hom_ext`, `exteriorPower_tensor_tensor_hom_ext`).
 
 ## Main declarations
 

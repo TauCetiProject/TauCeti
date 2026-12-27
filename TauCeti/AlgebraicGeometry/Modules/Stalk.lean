@@ -11,8 +11,6 @@ public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.Topology.Sheaves.Stalks.FiniteFamilies
 
 /-!
 # Module structures on scheme-module stalks
@@ -34,9 +32,6 @@ epimorphism of `𝒪_X`-modules is surjective on every stalk
 stalks are equal (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_stalkₗ`). Forgetting the
 module structures, the stalk at `x` of the underlying abelian sheaf is the functor
 `AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
-
-Finitely many elements of a stalk are germs of sections over a common affine open
-(`AlgebraicGeometry.Scheme.Modules.exists_isAffineOpen_germ_eq_family`).
 
 A morphism of `𝒪_X`-modules which is surjective on sections over every open contained in `U` has
 a cokernel with zero stalks at the points of `U`
@@ -259,17 +254,5 @@ theorem hom_ext_of_stalkₗ {φ ψ : M ⟶ N} (h : ∀ x, φ.stalkₗ x = ψ.sta
   simpa only [Hom.stalkₗ_germ] using LinearMap.congr_fun (h x) (M.presheaf.germ U x hx s)
 
 end Hom
-
-/-- Finitely many elements of the stalk of `M` at `x` are the germs of sections over a common affine
-open contained in a given neighbourhood of `x`. -/
-theorem exists_isAffineOpen_germ_eq_family {ι : Type*} [Finite ι] (t : ι → M.presheaf.stalk x)
-    {V : X.Opens} (hxV : x ∈ V) :
-    ∃ U : X.Opens, IsAffineOpen U ∧ U ≤ V ∧ ∃ (hx : x ∈ U) (s : ι → Γ(M, U)),
-      ∀ i, M.presheaf.germ U x hx (s i) = t i := by
-  obtain ⟨W, hWV, hxW, s, hs⟩ := M.presheaf.exists_le_germ_eq_family t hxV
-  obtain ⟨_, ⟨U, rfl⟩, hxU, hUW⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_range_affineOpens hxW
-  refine ⟨U.val, U.property, hUW.trans hWV, hxU, fun i ↦ M.presheaf.map (homOfLE hUW).op (s i),
-    fun i ↦ ?_⟩
-  rw [TopCat.Presheaf.germ_res_apply, hs]
 
 end AlgebraicGeometry.Scheme.Modules

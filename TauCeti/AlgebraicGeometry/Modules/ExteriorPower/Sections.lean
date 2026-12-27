@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Localization
-public import TauCeti.AlgebraicGeometry.Modules.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.LocallyBijective
@@ -35,8 +33,6 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   `⋀ⁿ_{Γ(X, U)} Γ(M, U) → Γ(⋀ⁿ M, U)`;
 * `AlgebraicGeometry.Scheme.Modules.hom_exteriorPowerSections`: it is the linear map induced by the
   wedge of sections;
-* `AlgebraicGeometry.Scheme.Modules.exteriorPowerStalkEquiv_symm_ιMulti_germ`: on stalks, the wedge
-  of the germs of sections is the germ of the section given by their wedge;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPowerSections_restrict_mk`: it commutes with
   restriction of wedges;
 * `AlgebraicGeometry.Scheme.Modules.exteriorPower_map_app_exteriorPowerSections_mk`: the exterior
@@ -87,19 +83,6 @@ lemma exteriorPowerSections_mk (U : X.Opens) {n : ℕ} (m : Fin n → Γ(M, U)) 
     M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m) =
       M.exteriorPowerMk (R := X.sheaf) (op U) m :=
   (SheafOfModules.exteriorPowerMk_def (R := X.sheaf) M (op U) m).symm
-
-/-- The wedge of the germs of sections `m₁, …, mₙ` of `M` over `U` is the germ of the section of
-`⋀ⁿ M` over `U` given by the wedge of the `mₖ`. -/
-@[simp]
-theorem exteriorPowerStalkEquiv_symm_ιMulti_germ {x : X} (hx : x ∈ U) {n : ℕ}
-    (m : Fin n → Γ(M, U)) :
-    (SheafOfModules.exteriorPowerStalkEquiv (R := X.sheaf) M x n).symm
-        (_root_.exteriorPower.ιMulti (X.presheaf.stalk x) n
-          fun k ↦ M.presheaf.germ U x hx (m k)) =
-      (presheaf (X := X) ((SheafOfModules.exteriorPower X.sheaf n).obj M)).germ U x hx
-        (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m)) :=
-  (SheafOfModules.exteriorPowerStalkEquiv_symm_ιMulti_germ (R := X.sheaf) M x n U hx m).trans
-    (congrArg _ (M.exteriorPowerSections_mk U m).symm)
 
 /-- The exterior-power sections comparison is the linear map induced by the alternating map that
 sends sections of `M` over `U` to their wedge in `⋀ⁿ M`. -/
