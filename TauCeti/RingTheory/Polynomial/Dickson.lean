@@ -37,6 +37,7 @@ on homogeneous polynomials of degree `n`.
   coefficient below the leading one vanishes, and the coefficient of `X ^ n` in
   `dickson k a (n + 2)` is `(k - n - 3) a`. For the first kind this is `-(n + 2) a`, which
   determines `a` when `n + 2` is invertible.
+* `Polynomial.dickson_param_zero`: for `n ≠ 0`, `dickson k 0 n = X ^ n` for every kind `k`.
 * `Polynomial.dickson_two_eval_add`: if `x * y = a`, then
   `(dickson 2 a n).eval (x + y) = ∑ i ∈ range (n + 1), x ^ i * y ^ (n - i)`.
 * `Polynomial.dickson_two_eval_add_mul_sub`: if `x * y = a`, then
@@ -180,6 +181,16 @@ theorem coeff_dickson_add_two (k : ℕ) (a : R) (n : ℕ) :
     push_cast
     ring
 
+/-- With parameter `0`, the Dickson polynomial of positive index `n` is `X ^ n`, for every kind `k`.
+At index `0` it is `3 - k`; see `Polynomial.dickson_two_zero` for the kind `k = 2`, where this is
+`1`. -/
+@[simp]
+theorem dickson_param_zero (k : ℕ) {n : ℕ} (hn : n ≠ 0) : dickson k (0 : R) n = X ^ n := by
+  induction n using Nat.twoStepInduction with
+  | zero => exact absurd rfl hn
+  | one => simp
+  | more n _ ih => rw [dickson_add_two, ih n.succ_ne_zero, C_0, zero_mul, sub_zero, ← pow_succ']
+
 /-- **The Dickson polynomial of the second kind at `x + y` is the complete homogeneous symmetric
 polynomial in `x` and `y`**, when its parameter is `x * y`.
 
@@ -260,6 +271,14 @@ This is not a simp lemma, since it would rewrite the left side of the simp lemma
 theorem dickson_eval_neg (k : ℕ) (a t : R) (n : ℕ) :
     (dickson k a n).eval (-t) = (-1) ^ n * (dickson k a n).eval t := by
   simpa using dickson_sq_mul_eval_mul k (-1 : R) t a n
+
+/-- **The Dickson polynomials are homogeneous under square roots of unity**, as an identity of
+polynomials: for every kind `k`, if `s ^ 2 = 1`, then `D_n(s q, a) = s ^ n D_n(q, a)` for every
+polynomial `q`. For `s = -1` and `q = X` this is the parity `Polynomial.dickson_eval_neg` as an
+identity of polynomials. -/
+theorem dickson_comp_C_mul_of_sq_eq_one (k : ℕ) {s : R} (a : R) (q : R[X]) (n : ℕ)
+    (hs : s ^ 2 = 1) : (dickson k a n).comp (C s * q) = C (s ^ n) * (dickson k a n).comp q := by
+  simpa [hs] using dickson_sq_mul_comp_C_mul k s a q n
 
 /-- **The Dickson polynomial of the second kind with square parameter is a rescaled Chebyshev
 polynomial**.

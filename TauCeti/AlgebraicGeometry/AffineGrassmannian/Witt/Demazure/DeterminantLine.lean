@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice.Demazure.DeterminantLine
-public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution
+public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.Demazure.Resolution.Basic
 
 /-!
 # Sections of the determinant line on the Demazure resolution

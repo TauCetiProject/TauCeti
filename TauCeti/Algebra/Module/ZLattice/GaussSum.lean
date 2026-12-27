@@ -349,18 +349,8 @@ theorem gaussSumTwisted_eq_zero [FiniteDimensional ℝ E] [DiscreteTopology L] [
     have h0 : (((0 : ℕ) : ℝ) • L).submoduleOf L = ⊥ := by
       ext x; simp [Submodule.submoduleOf]
     have hfin : Finite L := Finite.of_equiv _ (Submodule.quotEquivOfEqBot _ h0).toEquiv
-    have hL0 : L = ⊥ := by
-      refine bot_unique fun x hx ↦ ?_
-      have : HasUniqueDiv E := .of_isTorsionFree ℝ E
-      have : IsAddTorsionFree L := inferInstanceAs (IsAddTorsionFree L.toAddSubgroup)
-      simpa using congrArg Subtype.val (isOfFinAddOrder_of_finite (⟨x, hx⟩ : L)).eq_zero'
-    have hspan : (Submodule.span ℝ (L : Set E)) = ⊤ := IsZLattice.span_top
-    rw [hL0] at hspan
-    have hm0 : (m : E) = 0 := by
-      have : (m : E) ∈ (⊤ : Submodule ℝ E) := trivial
-      rw [← hspan] at this
-      simpa using this
-    exact hm (hm0 ▸ L.zero_mem)⟩
+    have : Subsingleton E := (IsZLattice.finite_iff_subsingleton (K := ℝ) L).1 hfin
+    exact hm (Subsingleton.elim (0 : E) m ▸ L.zero_mem)⟩
   obtain ⟨w, hw, hwm⟩ : ∃ w ∈ dual L, ∀ k : ℤ, ⟪(m : E), w⟫ ≠ k := by
     by_contra! h
     exact hm ((dual_dual L).le (mem_dual.mpr h))

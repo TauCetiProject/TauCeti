@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.CategoryTheory.Abelian.SerreClass.MorphismProperty
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 public import TauCeti.Algebra.Category.ModuleCat.Annihilated
 public import TauCeti.RingTheory.Almost.BasicSetup
 
@@ -29,6 +32,10 @@ morphism is one.
 ## Main results
 
 * `TauCeti.Almost.BasicSetup.almostZero_isSerreClass`: almost zero modules form a Serre class.
+* `TauCeti.Almost.BasicSetup.isAlmostZero_shortComplex_homology_iff` and
+  `TauCeti.Almost.BasicSetup.isAlmostZero_homology_iff`: the homology of a short complex, or of a
+  complex in one degree, is almost zero iff the ideal of the setup multiplies the cycles into the
+  boundaries.
 * `TauCeti.Almost.BasicSetup.isAlmostIso_iff_isoModSerre`: a morphism of `V`-modules is an almost
   isomorphism iff it is an isomorphism modulo almost zero modules.
 * `TauCeti.Almost.BasicSetup.isoModSerre_isInvertedBy_iff`: an exact functor out of `ModuleCat V`
@@ -100,5 +107,22 @@ theorem isoModSerre_isInvertedBy_iff {D : Type*} [Category* D] [Abelian D]
       ∀ M : ModuleCat.{v} V, S.IsAlmostZero M → Limits.IsZero (F.obj M) := by
   rw [ObjectProperty.isoModSerre_isInvertedBy_iff]
   exact forall_congr' fun M ↦ imp_congr (S.almostZero_iff M) Iff.rfl
+
+variable {ι : Type*} {c : ComplexShape ι}
+
+/-- The homology of a short complex of modules is almost zero iff the ideal of the setup multiplies
+the cycles into the boundaries. -/
+theorem isAlmostZero_shortComplex_homology_iff (T : ShortComplex (ModuleCat.{v} V)) :
+    S.IsAlmostZero T.homology ↔
+      S.ideal • LinearMap.ker T.g.hom ≤ LinearMap.range T.f.hom :=
+  S.isAlmostZero_iff_le_annihilator.trans (T.le_annihilator_homology_iff S.ideal)
+
+/-- The homology in degree `i` of a complex of modules is almost zero iff the ideal of the setup
+multiplies the cycles into the boundaries. -/
+theorem isAlmostZero_homology_iff (K : HomologicalComplex (ModuleCat.{v} V) c) (i : ι) :
+    S.IsAlmostZero (K.homology i) ↔
+      S.ideal • LinearMap.ker (K.d i (c.next i)).hom ≤
+        LinearMap.range (K.d (c.prev i) i).hom :=
+  S.isAlmostZero_iff_le_annihilator.trans (K.le_annihilator_homology_iff S.ideal i)
 
 end TauCeti.Almost.BasicSetup
