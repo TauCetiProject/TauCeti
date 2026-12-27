@@ -119,8 +119,8 @@ private theorem injective_or_isNilpotent (hT : ∀ y, q y = 0 → y ∈ diagonal
   · refine .inl <| (HopfIdeal.ker_eq_bot_iff q).mp <| le_bot_iff.mp ?_
     exact HopfIdeal.toIdeal_le_toIdeal.mp (Ideal.le_radical.trans h.le)
 
-/-- If finitely many functions `y i` on `SL₂` are nilpotent along a morphism `q` to `SL₂`, then there
-are a number `Q ≠ 0` with `q (y i) ^ Q = 0` for all `i` and a morphism `f` whose coordinate matrix
+/-- If finitely many functions `y i` on `SL₂` are nilpotent along a morphism `q` to `SL₂`, there are
+a number `Q ≠ 0` with `q (y i) ^ Q = 0` for all `i` and a morphism `f` whose coordinate matrix
 consists of the `Q`-th powers of the entries of that of `q`. -/
 private theorem exists_bialgHom_forall_coefficientMatrix_eq_pow {ι : Type*} [Finite ι]
     {y : ι → coordinateHopfAlgebra k 2} (hy : ∀ i, IsNilpotent (q (y i))) :
