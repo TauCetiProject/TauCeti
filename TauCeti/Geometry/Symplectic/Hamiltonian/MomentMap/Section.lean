@@ -200,7 +200,8 @@ theorem mfderiv_torusAngleMap_inl {s : P → M} {U : Set P} (hU : IsOpen U)
     refine (congrArg (torusAngleMap I G s) ?_).trans
       (mulInvariantExp_smul_torusAngleMap (I := I) (G := G) s (t • Y) X c).symm
     simp [add_comm]
-  have hflow := hasMFDerivAt_mulInvariantExp_smul_smul_zero (G := G) (I := I) (I' := I')
+  have hflow := MDifferentiableAt.hasMFDerivAt_mulInvariantExp_smul_smul_zero
+    (G := G) (I := I) (I' := I')
     (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) (torusAngleMap I G s (X, c)) 1)
     (Y : GroupLieAlgebra I G)
   rw [← hline, hcurve]

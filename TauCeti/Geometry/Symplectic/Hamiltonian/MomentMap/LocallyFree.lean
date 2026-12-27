@@ -239,13 +239,13 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G] [T2Space G]
   [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-- **A circle action is locally free off its fixed points.** Let a compact connected commutative
-Lie group `G` of dimension one act smoothly on a boundaryless manifold `M` with a nondegenerate
+Lie group `G` of dimension one act smoothly on a manifold `M` with a nondegenerate
 two-form `σ`, with moment map `μ`. Then every point of `M` is fixed by `G` or has trivial isotropy
 algebra. -/
 theorem mem_fixedPoints_or_isotropy_eq_bot_of_finrank_eq_one

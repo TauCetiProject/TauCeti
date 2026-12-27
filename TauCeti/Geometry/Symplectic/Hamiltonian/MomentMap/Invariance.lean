@@ -68,7 +68,7 @@ theorem SmoothTwoForm.IsMomentMap.mpullback_smul_of_mem_connectedComponent
     have hv := contMDiff_fundamentalVectorField (I' := I') (M := M) (m := 1) (n := ∞) (by simp) Z
     have hflow : globalFlow _ hv hc 1 = fun x : M ↦ mulInvariantExp Z • x := by
       funext x
-      simpa only [one_smul] using globalFlow_fundamentalVectorField Z hv hc 1 x (fun _ ↦ horbit _)
+      simpa only [one_smul] using Z.globalFlow_fundamentalVectorField hv hc 1 x (fun _ _ ↦ horbit _)
     have hX := h.isHamiltonianVectorField Z
     rw [InfinitesimalAction.fundamental_apply] at hX
     have hpres := hX.mpullback_globalFlow hσ ((h.contMDiff Z).of_le (by simp)) hc hv 1

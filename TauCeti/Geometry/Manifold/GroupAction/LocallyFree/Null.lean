@@ -138,11 +138,11 @@ theorem isNullSet_setOf_isotropy_ne_bot [CompactSpace G] [IsMulCommutative G] [F
   rwa [mem_ofPred_eq, InfinitesimalAction.ker_toLinearMap_fundamental_eq_bot, Ne,
     LieSubalgebra.toSubmodule_eq_bot]
 
-omit [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] in
+omit [MeasurableSpace E'] [BorelSpace E'] [SigmaCompactSpace M] [I'.Boundaryless] in
 include I I' in
 variable (I) in
 /-- **Nontrivial stabilizers contain nontrivial elements of finite order.** For a smooth action of
-a compact Lie group on a Hausdorff manifold without boundary, a point with nontrivial stabilizer is
+a compact Lie group on a Hausdorff manifold, a point with nontrivial stabilizer is
 fixed by an element `g ≠ 1` of finite order. If the isotropy algebra of the point is trivial, its
 stabilizer is finite; otherwise an element of order two fixes the point. -/
 theorem exists_isOfFinOrder_ne_one_smul_eq_of_stabilizer_ne_bot [CompactSpace G]

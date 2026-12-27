@@ -41,8 +41,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
   [CompactSpace G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {N : Type*} [AddCommGroup N] {i : N →+ E}
 
@@ -58,6 +58,7 @@ theorem isotropy_fundamental_le_span_image [T2Space G] (hi : Toric.IsIntegralLat
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have : T1Space M := I'.t1Space M
   have hH : IsClosed (MulAction.stabilizer G x : Set G) :=
     isClosed_stabilizer (continuous_id.smul continuous_const)
   have : CompactSpace (MulAction.stabilizer G x) := isCompact_iff_compactSpace.mp hH.isCompact

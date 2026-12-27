@@ -474,19 +474,8 @@ variable [LieGroup I (minSmoothness ℝ 3) G] [T2Space G]
 private theorem hasMFDerivAt_op_mulInvariantExp_smul_zero {x : M}
     (horbit : MDifferentiableAt I I' (fun k : G => op k • x) 1) (ξ : GroupLieAlgebra I G) :
     HasMFDerivAt 𝓘(ℝ, ℝ) I' (fun t : ℝ => op (mulInvariantExp (t • ξ)) • x) 0
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) := by
-  have horbit0 : MDifferentiableAt I I' (fun k : G => op k • x)
-      (mulInvariantExp ((0 : ℝ) • ξ)) := by
-    simpa only [zero_smul, mulInvariantExp_zero] using horbit
-  refine (horbit0.hasMFDerivAt.comp (0 : ℝ)
-    (hasMFDerivAt_mulInvariantExp_smul_zero (I := I) (G := G) ξ)).congr_mfderiv ?_
-  have key : ∀ e : G, e = 1 →
-      mfderiv I I' (fun k : G => op k • x) e (((1 : ℝ →L[ℝ] ℝ).smulRight ξ) 1) =
-        rightFundamentalVectorField I' ξ x := by
-    rintro e rfl
-    simp [rightFundamentalVectorField_apply]
-  refine ContinuousLinearMap.ext_ring ?_
-  exact (key (mulInvariantExp ((0 : ℝ) • ξ)) (by simp)).trans (one_smul ℝ _).symm
+      ((1 : ℝ →L[ℝ] ℝ).smulRight (rightFundamentalVectorField I' ξ x)) :=
+  horbit.hasMFDerivAt.hasMFDerivAt_comp_mulInvariantExp_smul_zero ξ
 
 /-- **Initial velocity of a right exponential orbit.** In the tangent bundle, the tangent map of
 `t ↦ op (exp(t ξ)) • x` sends the unit tangent vector `⟨0, 1⟩` at `0 : ℝ` to

@@ -202,7 +202,7 @@ theorem mfderiv_fundamentalVectorField_eq_weightGenerator {ι : Type*} [Fintype 
     rw [hχ, hθ, weightRotation_arg_circleExp]
   have hmodel := hasDerivAt_weightRotation_smul (fun k ↦ α k ξ) (f x) 0
   rw [zero_smul, weightRotation_zero, ContinuousLinearMap.id_apply] at hmodel
-  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+  exact hf.mfderiv_fundamentalVectorField_eq_of_hasDerivAt
     (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
     (hmodel.congr_of_eventuallyEq (.of_forall hcurve))
 

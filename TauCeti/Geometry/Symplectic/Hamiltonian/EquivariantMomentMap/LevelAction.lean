@@ -346,7 +346,7 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G]
 
 /-! ### Regularity -/
 
-variable [T2Space M] [BoundarylessManifold I' M] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E']
 
 /-- **Locally free points of the level are regular.** At a point `z` of the level `μ⁻¹(c)` where
 the form is nondegenerate, the differential `dμ_z` is surjective exactly when the stabilizer of `z`

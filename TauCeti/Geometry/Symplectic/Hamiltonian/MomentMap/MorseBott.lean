@@ -224,6 +224,7 @@ theorem isNondegenerateCriticalSubmanifold_of_fixedTangentSubspace_le
   exact fun g ↦ (h.criticalHessian_apply_eq_zero_iff hσ
     (h.fundamentalVectorField_eq_zero_of_mem_criticalPoints hσ (hcrit s)) v).1 hv g g.property
 
+omit [I'.Boundaryless] [T2Space M] in
 /-- **The critical set of `μ^ξ` is the union of the fixed sets `M^{T_ξ}_d`**, the points fixed by
 the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}` at which the fixed tangent subspace of `T_ξ` has
 dimension `d`. -/

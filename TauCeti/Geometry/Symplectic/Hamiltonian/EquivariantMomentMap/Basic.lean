@@ -685,7 +685,7 @@ end CompleteSpace
 
 /-! ### Locally free points are regular -/
 
-variable [T2Space M] [BoundarylessManifold I' M] [FiniteDimensional ℝ E']
+variable [FiniteDimensional ℝ E']
 
 /-- **Locally free points are regular points of a moment map.** At a point where the form is
 nondegenerate, the differential `dμ_x` of a moment map of a smooth action is surjective exactly when

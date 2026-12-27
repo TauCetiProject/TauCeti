@@ -76,7 +76,7 @@ private theorem mulInvariantExp_smul_mem_orbit_ofMulAction [T2Space G]
     ext y
     simp [anchorField_apply]
   have h := (ofMulAction J G I M).flowOf_mem_orbit (ContMDiffSection.modelConst I M ∞ (-ξ)) 1 x
-  rwa [hfield, flowOf_fundamentalVectorField ξ
+  rwa [hfield, ξ.flowOf_fundamentalVectorField
     (fun _ _ ↦ (ContMDiffSMul.contMDiff_smul (n := ∞)).mdifferentiableAt (by simp)), one_smul] at h
 
 variable [IsTopologicalGroup G]

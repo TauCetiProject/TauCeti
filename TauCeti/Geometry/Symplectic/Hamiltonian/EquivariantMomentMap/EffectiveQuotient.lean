@@ -34,8 +34,8 @@ Let a commutative Lie group `G`, such as a torus, act smoothly on a manifold `M`
   submersion, so the descent applies: the effective quotient carries Hamiltonian torus data,
   with moment map `ν` determined by `ν x ∘ dπ = μ x - μ x₀`
   (`TauCeti.SmoothTwoForm.HamiltonianTorusData.existsUnique_quotientKerToPermHom`).
-* **The dimension of the moment image.** For a nondegenerate `σ` on a preconnected Hausdorff
-  boundaryless manifold, the affine span of `μ(M)` has dimension `dim G - dim K = dim (G ⧸ K)`
+* **The dimension of the moment image.** For a nondegenerate `σ` on a preconnected
+  manifold, the affine span of `μ(M)` has dimension `dim G - dim K = dim (G ⧸ K)`
   (`IsMomentMap.finrank_vectorSpan_range_add_finrank_lieSubalgebraOfSubgroup_ker`, in the namespace
   `TauCeti.SmoothTwoForm`, for any Lie group), which is the dimension of the effective quotient
   (`TauCeti.SmoothTwoForm.IsMomentMap.finrank_quotientModelSpace_ker_toPermHom`). The descent
@@ -195,14 +195,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
   {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [BoundarylessManifold I' M] [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  [PreconnectedSpace M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 /-- **The dimension of the effective quotient.** For a moment map `μ` of a smooth action of a Lie
-group `G` on a preconnected Hausdorff boundaryless manifold with a nondegenerate form, the
+group `G` on a preconnected manifold with a nondegenerate form, the
 effective quotient `G ⧸ K`, `K` the kernel of the action, has the dimension of the affine span of
 `μ(M)`: both are `dim G - dim K`. -/
 theorem finrank_quotientModelSpace_ker_toPermHom
@@ -210,6 +210,7 @@ theorem finrank_quotientModelSpace_ker_toPermHom
     Module.finrank ℝ (Subgroup.QuotientModelSpace I (toPermHom G M).ker) =
       Module.finrank ℝ (vectorSpan ℝ (range μ)) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : T1Space M := I'.t1Space M
   have hK : IsClosed ((toPermHom G M).ker : Set G) := isClosed_ker_toPermHom G M fun x ↦
     (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := I') (n := ∞) x).continuous
   have h₁ := Subgroup.finrank_quotientModelSpace_add_finrank_lieSubalgebraOfSubgroup I _ hK

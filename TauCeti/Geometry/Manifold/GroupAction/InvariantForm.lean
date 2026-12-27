@@ -20,9 +20,9 @@ import TauCeti.LinearAlgebra.Multilinear.Quotient
 Let a Lie group `G` act smoothly on the left on a finite-dimensional Hausdorff manifold `M` without
 boundary. The fundamental vector field `ξ_M` of an element `ξ` of the Lie algebra of `G` is
 complete, and its flow is the action of the one-parameter subgroup `t ↦ exp(t ξ)`
-(`TauCeti.globalFlow_fundamentalVectorField`). Consequently, a differential form `α` on `M` which
-is invariant under every element of `G`, `g^* α = α`, is annihilated by the Lie derivative along
-every fundamental vector field:
+(`GroupLieAlgebra.globalFlow_fundamentalVectorField`). Consequently, a differential form `α` on `M`
+which is invariant under every element of `G`, `g^* α = α`, is annihilated by the Lie derivative
+along every fundamental vector field:
 
 `L_{ξ_M} α = 0` (`TauCeti.mlieDerivForm_fundamentalVectorField_eq_zero`).
 
@@ -427,7 +427,7 @@ theorem mlieDerivForm_fundamentalVectorField_eq_zero {F : Type*} [NormedAddCommG
       fun _ ↦ α.val x := by
     funext s
     have hψ : globalFlow _ (hZ.of_le one_le_two) hc s = fun y : M ↦ mulInvariantExp (s • ξ) • y :=
-      funext fun y ↦ globalFlow_fundamentalVectorField ξ _ hc s y (fun _ ↦ horbit _)
+      funext fun y ↦ ξ.globalFlow_fundamentalVectorField _ hc s y (fun _ _ ↦ horbit _)
     rw [hψ, ← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') _),
       hα]
   have h := hasDerivAt_mpullback_globalFlow_zero hc (hZ.of_le one_le_two) x (α.mdifferentiable x)

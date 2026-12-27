@@ -18,7 +18,7 @@ two-form `σ`, so that each component `μ^Z = ⟨μ, Z⟩` satisfies `dμ^Z = ι
 set of `μ^Z` is the zero set of `Z_M`** (`TauCeti.SmoothTwoForm.IsMomentMap.criticalPoints_eq`),
 equivalently the set of points whose isotropy algebra contains `Z`.
 
-For a smooth action of a Lie group `G` on a boundaryless Hausdorff manifold, the zeros of the
+For a smooth action of a Lie group `G` on a manifold with corners, the zeros of the
 fundamental vector field `ξ_M` are the points fixed by every `exp (t ξ)`, and, stabilizers being
 closed, the points fixed by the closure `T_ξ` of `{exp (t ξ) | t ∈ ℝ}`
 (`TauCeti.Lie.closedOneParameterSubgroup`). Hence, for a symplectic action with moment map `μ`,
@@ -176,8 +176,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsTopologicalGroup G]
   {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
   {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
-  [BoundarylessManifold I' M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
+  [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField

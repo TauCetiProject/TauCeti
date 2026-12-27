@@ -290,8 +290,8 @@ section Regular
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
-variable [LieGroup IG ∞ G] [FiniteDimensional ℝ EG] [FiniteDimensional ℝ E] [I.Boundaryless]
-  [T2Space M] [IsManifold I ∞ M] [ContMDiffSMul IG I ∞ G M] [ContMDiffConstSMul I ∞ G M]
+variable [LieGroup IG ∞ G] [FiniteDimensional ℝ EG] [FiniteDimensional ℝ E]
+  [IsManifold I ∞ M] [ContMDiffSMul IG I ∞ G M] [ContMDiffConstSMul I ∞ G M]
   [IsCancelSMul G M]
 
 /-- **For a free action, every value of the cotangent moment map is regular.** An element of `G`

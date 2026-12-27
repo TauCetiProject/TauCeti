@@ -16,12 +16,12 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 For a Lie group acting on `M`, the orbit `t ↦ exp(t ξ) • x` solves the equation of the fundamental
 vector field `ξ_M` as soon as the orbit maps are differentiable at the identity. This proves
 `TauCeti.isCompleteVectorField_fundamentalVectorField`. When the bundled global flow is defined,
-`TauCeti.globalFlow_fundamentalVectorField` identifies it with these orbits.
+`GroupLieAlgebra.globalFlow_fundamentalVectorField` identifies it with these orbits.
 
 For the maximal flow on a possibly non-Hausdorff C¹ manifold with corners, differentiability of
 the action at the pairs `(exp(t ξ), y)` suffices. Along any solution `γ` on an open interval,
 `t ↦ exp(-t ξ) • γ t` has zero derivative, so it is constant. This proves
-`TauCeti.flowOf_fundamentalVectorField` without differentiating the vector field.
+`GroupLieAlgebra.flowOf_fundamentalVectorField` without differentiating the vector field.
 -/
 
 public section
@@ -48,25 +48,30 @@ theorem isCompleteVectorField_fundamentalVectorField
   have : BoundarylessManifold I G := ContMDiffMul.boundarylessManifold
   have : T2Space G := I.t2Space_of_lieGroup (minSmoothness ℝ 3)
   exact isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
-    ⟨_, by simp, isMIntegralCurve_mulInvariantExp_smul_smul ξ x (fun _ ↦ horbit _)⟩
+    ⟨_, by simp, ξ.isMIntegralCurve_mulInvariantExp_smul_smul x (fun _ ↦ horbit _)⟩
 
 variable [T2Space G] [BoundarylessManifold I G] [IsManifold I' 1 M]
 
 /-- The bundled global flow of a complete C¹ fundamental vector field through `x` is the
-exponential orbit provided the orbit maps along it are differentiable at the identity. -/
-theorem globalFlow_fundamentalVectorField [CompleteSpace E'] [T2Space M]
+exponential orbit at time `t` if the orbit maps along the segment between `0` and `t` are
+differentiable at the identity. -/
+theorem _root_.GroupLieAlgebra.globalFlow_fundamentalVectorField [CompleteSpace E'] [T2Space M]
     [BoundarylessManifold I' M] (ξ : GroupLieAlgebra I G)
     (hv : ContMDiff I' I'.tangent 1
       (fun x ↦ (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)))
     (hc : IsCompleteVectorField (fundamentalVectorField I' (M := M) ξ)) (t : ℝ) (x : M)
-    (horbit : ∀ s : ℝ, MDifferentiableAt I I' (fun k : G ↦ k • mulInvariantExp (s • ξ) • x) 1) :
+    (horbit : ∀ s ∈ uIcc 0 t,
+      MDifferentiableAt I I' (fun k : G ↦ k • mulInvariantExp (s • ξ) • x) 1) :
     globalFlow (fundamentalVectorField I' ξ) hv hc t x = mulInvariantExp (t • ξ) • x := by
-  simpa using globalFlow_eq_of_isMIntegralCurve hv hc
-    (isMIntegralCurve_mulInvariantExp_smul_smul ξ x horbit) t
+  have hγ : IsMIntegralCurveOn (fun s : ℝ ↦ mulInvariantExp (s • ξ) • x)
+      (fundamentalVectorField I' ξ) (uIcc 0 t) :=
+    fun s hs ↦ (ξ.hasMFDerivAt_mulInvariantExp_smul_smul x s (horbit s hs)).hasMFDerivWithinAt
+  simpa using (eqOn_globalFlow_of_isMIntegralCurveOn hv hc hγ isPreconnected_uIcc
+    left_mem_uIcc right_mem_uIcc).symm
 
 /-- The maximal flow of `ξ_M` is the action of `exp(t ξ)` if the action is differentiable at every
 pair `(exp(t ξ), y)`. The manifold may have corners and need not be Hausdorff. -/
-theorem flowOf_fundamentalVectorField (ξ : GroupLieAlgebra I G)
+theorem _root_.GroupLieAlgebra.flowOf_fundamentalVectorField (ξ : GroupLieAlgebra I G)
     (ha : ∀ (t : ℝ) (y : M), MDifferentiableAt (I.prod I') I' (fun p : G × M ↦ p.1 • p.2)
       (mulInvariantExp (t • ξ), y)) (t : ℝ) (x : M) :
     flowOf (fundamentalVectorField I' ξ) t x = mulInvariantExp (t • ξ) • x := by
@@ -99,8 +104,8 @@ theorem flowOf_fundamentalVectorField (ξ : GroupLieAlgebra I G)
       isPreconnected_Ioo ?_ h0 htab
     intro r hr
     let y := mulInvariantExp (-r • ξ) • γ r
-    have hδ := isMIntegralCurve_mulInvariantExp_smul_smul ξ y (fun _ ↦ horbit _)
-    have hz := (hcomp r _ (hδ r)).mfderiv
+    have hδ := ξ.hasMFDerivAt_mulInvariantExp_smul_smul y r (horbit _)
+    have hz := (hcomp r _ hδ).mfderiv
     have eq : (F ∘ fun t : ℝ ↦ (id t, mulInvariantExp (t • ξ) • y)) = fun _ ↦ y := by
       funext t
       simp [F, ← mul_smul]

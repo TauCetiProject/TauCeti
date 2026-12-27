@@ -35,7 +35,7 @@ the Lie algebra of `G_x` is the isotropy algebra `𝔤_x`
 `dim 𝔤 - dim 𝔤_x` of that image, so the differential is injective
 (`TauCeti.injective_mfderiv_ofQuotientStabilizer`). Hence:
 
-* for every smooth action on a Hausdorff manifold, `[g] ↦ g • x` is an injective immersion of
+* for every smooth action on a boundaryless manifold, `[g] ↦ g • x` is an injective immersion of
   `G ⧸ G_x` onto the orbit of `x` (`TauCeti.isImmersion_ofQuotientStabilizer`);
 * for a proper action it is moreover a closed topological embedding
   (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`), so **every orbit of a proper smooth action
@@ -140,12 +140,12 @@ theorem range_mfderiv_ofQuotientStabilizer {x : M}
     mfderiv_ofQuotientStabilizer_comp_mfderiv_quotientMk hx g]
   exact range_mfderiv_smul_const x g
 
-omit [CompleteSpace E] [FiniteDimensional ℝ E'] in
+omit [CompleteSpace E] [FiniteDimensional ℝ E'] [I'.Boundaryless] in
 /-- **The differential of the orbit map of `G ⧸ G_x` is injective.** At every point of
 `G ⧸ G_x`, the differential of `[g] ↦ g • x` has the rank `dim 𝔤 - dim 𝔤_x` of the orbit map,
 which is the dimension of `G ⧸ G_x`, since the Lie algebra of `G_x` is the isotropy algebra
 `𝔤_x`. -/
-theorem injective_mfderiv_ofQuotientStabilizer [T2Space M] {x : M}
+theorem injective_mfderiv_ofQuotientStabilizer {x : M}
     (hx : IsClosed (MulAction.stabilizer G x : Set G)) (q : G ⧸ MulAction.stabilizer G x) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hx
     Injective (mfderiv 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I'
@@ -188,10 +188,10 @@ theorem injective_mfderiv_ofQuotientStabilizer [T2Space M] {x : M}
 
 omit [CompleteSpace E] [CompleteSpace E'] in
 /-- **The orbit map of `G ⧸ G_x` is an injective immersion.** For any smooth action of a
-finite-dimensional Lie group on a Hausdorff manifold, `[g] ↦ g • x` is an immersion of the
+finite-dimensional Lie group on a boundaryless manifold, `[g] ↦ g • x` is an immersion of the
 homogeneous space `G ⧸ G_x` onto the orbit of `x`; it is injective by the definition of `G_x`
 (`MulAction.injective_ofQuotientStabilizer`). -/
-theorem isImmersion_ofQuotientStabilizer [T2Space M] {x : M}
+theorem isImmersion_ofQuotientStabilizer {x : M}
     (hx : IsClosed (MulAction.stabilizer G x : Set G)) :
     letI := Subgroup.quotientChartedSpaceOfIsClosed I hx
     IsImmersion 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I' ∞
@@ -223,7 +223,6 @@ theorem isSmoothEmbedding_ofQuotientStabilizer {x : M}
     IsSmoothEmbedding 𝓘(ℝ, Subgroup.QuotientModelSpace I (MulAction.stabilizer G x)) I' ∞
       (MulAction.ofQuotientStabilizer G x) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  have : T2Space M := t2Space_of_properSMul_of_t1Group (G := G)
   let _ := Subgroup.quotientChartedSpaceOfIsClosed I hx
   exact ⟨isImmersion_ofQuotientStabilizer hx,
     (ProperSMul.isClosedEmbedding_ofQuotientStabilizer x).isEmbedding⟩

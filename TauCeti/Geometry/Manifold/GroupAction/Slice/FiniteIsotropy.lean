@@ -107,7 +107,7 @@ section Proper
 variable [TopologicalSpace G] [ChartedSpace H G] [LieGroup I ∞ G] [FiniteDimensional ℝ E]
   [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] [ContMDiffSMul I I' ∞ G M]
 
-variable [I'.Boundaryless] [T2Space M] [ProperSMul G M]
+variable [ProperSMul G M]
 
 variable (I) in
 /-- **Locally free points of proper actions have finite stabilizers.** If the isotropy algebra
@@ -129,6 +129,8 @@ theorem _root_.ProperSMul.finite_ker_of_isotropy_eq_bot {G' : Type*} [Monoid G']
     (hx : (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) : Finite φ.ker :=
   ((ProperSMul.finite_stabilizer_of_isotropy_eq_bot I hx).subset fun g hg ↦ by
     rw [SetLike.mem_coe, mem_stabilizer_iff, hsmul, MonoidHom.mem_ker.1 hg, one_smul]).to_subtype
+
+variable [I'.Boundaryless]
 
 variable (I) in
 /-- **Slices with finite isotropy at locally free points.** Let `G` act properly, and let the

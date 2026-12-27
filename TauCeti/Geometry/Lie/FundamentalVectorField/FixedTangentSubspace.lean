@@ -128,9 +128,9 @@ theorem fundamentalVectorField_mem_fixedTangentSubspace_of_mulInvariantExp_mem_n
   -- Differentiate `k • γ t = γ t` at `t = 0`, where `γ` is an integral curve of `ξ_M`.
   have horbit := ContMDiffSMul.mdifferentiableAt_smul_const
     (I := I) (I' := I') (n := ∞) (by simp) x (1 : G)
-  have hγ := hasMFDerivAt_mulInvariantExp_smul_smul_zero horbit ξ
+  have hγ := horbit.hasMFDerivAt_mulInvariantExp_smul_smul_zero ξ
   rw [← funext hfix] at hγ
-  exact mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt hk horbit hγ
+  exact hk.mfderiv_fundamentalVectorField_eq_of_hasMFDerivAt horbit hγ
 
 omit [FiniteDimensional ℝ E] in
 variable (I) in

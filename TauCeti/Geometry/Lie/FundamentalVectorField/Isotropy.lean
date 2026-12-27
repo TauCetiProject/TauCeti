@@ -170,14 +170,18 @@ theorem isotropy_fundamental_eq_top_of_forall_smul_eq (hp : ∀ g : G, g • p =
     rw [InfinitesimalAction.fundamental_apply]
     exact fundamentalVectorField_eq_zero_of_forall_smul_eq hp ξ
 
-variable [T2Space G] [BoundarylessManifold I G] [T2Space M]
+variable [T2Space G] [BoundarylessManifold I G]
+
+section Stabilizer
+
+omit [I'.Boundaryless]
 
 /-- For `ξ` in the isotropy algebra of `p`, every `exp (t ξ)` fixes `p`. -/
 theorem mulInvariantExp_smul_mem_stabilizer
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (t : ℝ) :
     mulInvariantExp (t • (ξ : GroupLieAlgebra I G)) ∈ MulAction.stabilizer G p := by
   have : IsManifold I' 1 M := IsManifold.of_le (n := ∞) (by simp)
-  have : ContMDiffSMul I I' 2 G M := ContMDiffSMul.of_le (M := M) (m := ∞) (by simp)
+  have : ContMDiffSMul I I' 1 G M := ContMDiffSMul.of_le (M := M) (m := ∞) (by simp)
   exact (mulInvariantExp_smul_smul_eq_iff (I' := I')).2
     (fundamentalVectorField_isotropy_eq_zero ξ) t
 
@@ -187,6 +191,10 @@ theorem mulInvariantExp_mem_stabilizer
     mulInvariantExp (ξ : GroupLieAlgebra I G) ∈ MulAction.stabilizer G p := by
   have h := mulInvariantExp_smul_mem_stabilizer ξ 1
   rwa [one_smul] at h
+
+end Stabilizer
+
+variable [T2Space M]
 
 /-- **The linearized isotropy action generates the isotropy representation.** For `ξ` in the
 isotropy algebra of `p`, the differentials `d(exp (t ξ))_p`, operators on `T_p M`, have derivative
@@ -220,7 +228,7 @@ theorem mfderiv_fundamentalVectorField_eq_isotropyLinearization {f : M → E'} {
     mfderiv I' 𝓘(ℝ, E') f x (fundamentalVectorField I' (ξ : GroupLieAlgebra I G) x) =
       isotropyLinearization I' p ξ (f x) := by
   -- Along `t ↦ exp (t ξ) • x`, the map `f` is `t ↦ d(exp (t ξ))_p (f x)`.
-  exact mfderiv_fundamentalVectorField_eq_of_hasDerivAt hf
+  exact hf.mfderiv_fundamentalVectorField_eq_of_hasDerivAt
     (ContMDiffSMul.mdifferentiableAt_smul_const (n := ∞) (by simp) x 1)
     ((hasDerivAt_mfderiv_mulInvariantExp_smul_smul_apply ξ (f x)).congr_of_eventuallyEq
       (.of_forall fun _ ↦ hequiv _))

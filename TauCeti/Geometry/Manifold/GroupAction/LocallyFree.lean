@@ -81,8 +81,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 section Action
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [T2Space M]
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M]
   [MulAction G M] [ContMDiffSMul I I' ∞ G M]
 
 /-- **A point with nontrivial isotropy is fixed by an involution.** For a smooth action of a
@@ -127,9 +127,11 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
   by_contra! h
   -- The elements acting trivially form a closed set containing the points of finite order of the
   -- torus `T_ξ`, hence all of `T_ξ`.
+  have : T1Space M := I'.t1Space M
   have hclosed : IsClosed {g : G | ∀ y : M, g • y = y} := by
     simp only [ofPred_forall]
-    exact isClosed_iInter fun y ↦ isClosed_eq (continuous_id.smul continuous_const) continuous_const
+    exact isClosed_iInter fun y ↦ (isClosed_singleton (x := y)).preimage
+      (continuous_id.smul (continuous_const) : Continuous fun g : G ↦ g • y)
   have hsub : (closedOneParameterSubgroup ξ : Set G) ⊆ {g : G | ∀ y : M, g • y = y} :=
     ((isTorus_closedOneParameterSubgroup ξ).subset_closure_setOf_isOfFinOrder I).trans
       (closure_minimal (fun g hg ↦ h g hg.2 (hle hg.1)) hclosed)
@@ -137,6 +139,8 @@ theorem exists_isOfFinOrder_smul_eq_exists_smul_ne_of_mem_isotropy [CompactSpace
   exact (InfinitesimalAction.mem_ker_toLinearMap_iff _).1
     (InfinitesimalAction.mem_ker_toLinearMap_fundamental_iff.2 fun t ↦
       hsub (mulInvariantExp_smul_mem_closedOneParameterSubgroup ξ t))
+
+variable [I'.Boundaryless] [T2Space M]
 
 /-- **Effective actions of compact commutative Lie groups are generically locally free.** For an
 effective smooth action of a compact commutative Lie group, such as a torus, on a connected
