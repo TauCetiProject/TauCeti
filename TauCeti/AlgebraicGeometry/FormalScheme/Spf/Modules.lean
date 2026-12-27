@@ -53,6 +53,23 @@ theorem algebraMap_stalk_ofSpf (p : carrier A) (a : A) :
     algebraMap A ((ofSpf A).presheaf.stalk p) a = localizationToStalk p (algebraMap A _ a) :=
   algebraMap_stalk p a
 
+variable {A} in
+/-- The structure homomorphism of the stalk of `Spf A` factors through the localization at
+the open prime `𝔭`. -/
+theorem algebraMap_stalk_ofSpf_eq_comp (p : carrier A) :
+    algebraMap A ((ofSpf A).presheaf.stalk p) =
+      (localizationToStalk p).comp (algebraMap A _) :=
+  RingHom.ext (algebraMap_stalk_ofSpf p)
+
+variable {A} in
+/-- Each stalk of the structure sheaf of a noetherian formal spectrum is flat over `A`. -/
+theorem flat_stalk_ofSpf [IsNoetherianRing A] (p : carrier A) :
+    Module.Flat A ((ofSpf A).presheaf.stalk p) := by
+  rw [← RingHom.flat_algebraMap_iff, algebraMap_stalk_ofSpf_eq_comp]
+  exact (RingHom.flat_algebraMap_iff.mpr
+    (IsLocalization.flat _ (p : PrimeSpectrum A).asIdeal.primeCompl)).comp
+    (flat_localizationToStalk p)
+
 /-- The sections over the basic open `D(f)` of `Spf A`, as a functor from `𝒪`-modules to modules
 over the completed localisation `A_{f}`, which is the ring of functions on `D(f)`
 (`TauCeti.FormalScheme.Spf.basicOpenSectionsIso`). -/

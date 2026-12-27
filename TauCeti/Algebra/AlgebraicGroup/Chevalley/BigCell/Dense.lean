@@ -53,9 +53,9 @@ embeds in the coordinate ring of two copies of `U⁻ × T × U`, which is the te
 `MvPolynomial.injective_lift_awayRenameInl_awayRenameInr`): both factors are torsion free, hence
 flat, over `ℤ`.
 
-What is not proved here is that the big cell is open in `G_D` with `U⁻ × T × U ≅ Ω`, that is, that
-the localization of `O(G_D)` at the leading weight-block minors is all of the coordinate ring of
-`U⁻ × T × U`.
+That the big cell is moreover open in `G_D`, that is, that the localization of `O(G_D)` at the
+leading weight-block minors is all of the coordinate ring of `U⁻ × T × U`, is proved in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.BigCell.Isomorphism`.
 
 ## Main definitions
 

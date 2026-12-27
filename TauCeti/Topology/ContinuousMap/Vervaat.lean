@@ -43,6 +43,10 @@ namespace `ContinuousMap`, so that they can be used with dot notation (`g.vervaa
   is a nonnegative path vanishing at `0` and `1`.
 * `TauCeti.vervaat_pos_of_unique_min`: the Vervaat transform is positive on `(0, 1)` when the
   drift-corrected path attains its minimum over `[0, 1)` at a single time.
+* `ContinuousMap.cyclicShift_comp_symm`, `TauCeti.vervaat_comp_symm_of_unique_min`: the cyclic
+  shift by `u` of the reversed path `s ↦ g (1 - s)` is the reversed cyclic shift of `g` by `1 - u`,
+  and the Vervaat transform commutes with time reversal when the drift-corrected path attains its
+  minimum over `[0, 1)` at a single time.
 * `TauCeti.measurable_firstArgmin`, `TauCeti.measurable_vervaat`: the first minimum time and the
   Vervaat transform are Borel measurable on all of `C(I, ℝ)`.
 * `TauCeti.tendsto_cyclicShift_vervaat`, `TauCeti.continuousAt_vervaat_of_unique_min`: the
@@ -101,6 +105,14 @@ theorem driftCorrected_apply_one (g : C(I, ℝ)) : driftCorrected g 1 = g 0 := b
 theorem driftCorrected_apply_one_eq_apply_zero (g : C(I, ℝ)) :
     driftCorrected g 1 = driftCorrected g 0 := by
   simp
+
+/-- The drift-corrected path of the reversed path `s ↦ g (1 - s)` is the reversed drift-corrected
+path, up to the constant `g 1 - g 0`. -/
+theorem driftCorrected_comp_symm_apply (g : C(I, ℝ)) (s : I) :
+    driftCorrected (g.comp ⟨σ, continuous_symm⟩) s = driftCorrected g (σ s) + (g 1 - g 0) := by
+  simp only [driftCorrected_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk σ, symm_zero,
+    symm_one, coe_symm_eq]
+  ring
 
 /-- On `I`, the drift-corrected path composed with the fractional part is the drift-corrected
 path. The point `x = s` is a separate argument, so that `s` can be found from the right side. -/
@@ -289,6 +301,29 @@ theorem cyclicShift_apply_of_one_le_add (g : C(I, ℝ)) {u t : I} (h : 1 ≤ (u 
   rw [cyclicShift_apply, Set.Icc.coe_one, Int.fract_add_one,
     driftCorrected_projIcc_fract g u rfl, sub_self]
 
+/-- Time reversal exchanges the cyclic shifts by `u` and by `1 - u`: the cyclic shift by `u` of the
+reversed path `s ↦ g (1 - s)` is the reversed cyclic shift of `g` by `1 - u`. -/
+theorem cyclicShift_comp_symm (g : C(I, ℝ)) (u : I) :
+    cyclicShift (g.comp ⟨σ, continuous_symm⟩) u =
+      (cyclicShift g (σ u)).comp ⟨σ, continuous_symm⟩ := by
+  ext t
+  rw [ContinuousMap.comp_apply, ContinuousMap.coe_mk σ]
+  have hadd : (σ u : ℝ) + σ t = 2 - (u + t) := by
+    rw [coe_symm_eq, coe_symm_eq]
+    ring
+  -- One of the two shifted paths wraps around exactly when the other one does not.
+  rcases le_total ((u : ℝ) + t) 1 with h | h
+  on_goal 1 =>
+    rw [cyclicShift_apply_of_add_le_one _ h, cyclicShift_apply_of_one_le_add g (by linarith)]
+  on_goal 2 =>
+    rw [cyclicShift_apply_of_one_le_add _ h, cyclicShift_apply_of_add_le_one g (by linarith)]
+  all_goals
+    rw [driftCorrected_comp_symm_apply, driftCorrected_comp_symm_apply, add_sub_add_right_eq_sub]
+    congr 2
+    ext
+    simp only [coe_symm_eq]
+    ring
+
 /-- **The continuous Vervaat transform**: the cyclic shift to the first minimum of the
 drift-corrected path. -/
 def vervaat (g : C(I, ℝ)) : C(I, ℝ) :=
@@ -353,6 +388,20 @@ private theorem cyclicShift_eq_of_forall_le {g : C(I, ℝ)}
   obtain ⟨r, hr, hsr⟩ := key s hs
   obtain ⟨r', hr', hsr'⟩ := key s' hs'
   rw [hsr, hsr', hmin hr hr']
+
+/-- **The Vervaat transform commutes with time reversal at paths whose drift-corrected path has a
+unique minimum**: if the drift-corrected path of `g` attains its minimum over `[0, 1)` at a single
+time, then the Vervaat transform of the reversed path `s ↦ g (1 - s)` is the reversed Vervaat
+transform of `g`. The hypothesis cannot be dropped: with several minimum times, `vervaat` starts
+from the first one, and time reversal exchanges the first one and the last one. -/
+theorem vervaat_comp_symm_of_unique_min {g : C(I, ℝ)}
+    (hmin : {s : I | (s : ℝ) < 1 ∧
+      ∀ t, driftCorrected g s ≤ driftCorrected g t}.Subsingleton) :
+    vervaat (g.comp ⟨σ, continuous_symm⟩) = (vervaat g).comp ⟨σ, continuous_symm⟩ := by
+  have hu := apply_firstArgmin_le (driftCorrected (g.comp ⟨σ, continuous_symm⟩))
+  simp only [driftCorrected_comp_symm_apply, add_le_add_iff_right] at hu
+  rw [vervaat_def, cyclicShift_comp_symm, vervaat_def, cyclicShift_eq_of_forall_le hmin
+    (fun t ↦ symm_symm t ▸ hu (σ t)) (apply_firstArgmin_le _)]
 
 /-- **Continuity of the Vervaat transform, in the form of minimum times.** Let the drift-corrected
 path of `g` attain its minimum over `[0, 1)` at a single time. If paths `h a` converge to `g` and

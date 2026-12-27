@@ -125,6 +125,14 @@ theorem map_ofPowerSeries_normalFormMatrix (Λ : ι → R[X]) :
     (normalFormMatrix Λ).map (HahnSeries.ofPowerSeries ℤ R) = laurentNormalForm Λ := by
   rw [normalFormMatrix_def, laurentNormalForm_def, diagonal_map (map_zero _)]
 
+/-- Changing coefficients of a diagonal normal form maps its defining polynomials. -/
+@[simp]
+theorem map_normalFormMatrix {B : Type*} [CommRing B] (Λ : ι → R[X]) (f : R →+* B) :
+    (normalFormMatrix Λ).map (PowerSeries.map f) =
+      normalFormMatrix (fun i ↦ (Λ i).map f) := by
+  rw [normalFormMatrix_def, normalFormMatrix_def, diagonal_map (map_zero _)]
+  simp only [Polynomial.polynomial_map_coe]
+
 variable [Fintype ι]
 
 /-- **The gauge equation between normal forms is entrywise.** The equation
@@ -198,6 +206,14 @@ theorem IsFormalGauge.coeff_zero_eq {A T : Matrix ι ι R⟦X⟧} {Λ : ι → R
     (h : IsFormalGauge r A (normalFormMatrix Λ) T) (hT : T.map constantCoeff = 1) (i : ι) :
     (Λ i).coeff 0 = constantCoeff (A i i) := by
   simpa using congrFun₂ (h.map_constantCoeff_eq hT) i i
+
+/-- A normalized gauge to a diagonal system forces the leading off-diagonal entries
+of the original system to vanish. -/
+theorem IsFormalGauge.constantCoeff_eq_zero_of_ne {A T : Matrix ι ι R⟦X⟧} {Λ : ι → R[X]}
+    (h : IsFormalGauge r A (normalFormMatrix Λ) T) (hT : T.map constantCoeff = 1)
+    {i j : ι} (hij : i ≠ j) : constantCoeff (A i j) = 0 := by
+  rw [← Matrix.map_apply (f := constantCoeff), ← h.map_constantCoeff_eq hT,
+    map_constantCoeff_normalFormMatrix, diagonal_apply_ne _ hij]
 
 /-- Existence of the formal normal form: the block splitting for the partition into singletons,
 followed by a diagonal gauge transformation. -/

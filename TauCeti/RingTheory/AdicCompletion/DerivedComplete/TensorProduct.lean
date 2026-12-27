@@ -8,11 +8,12 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.InternalHom.Adjunction
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivedTensorHom
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.RestrictScalars
-public import TauCeti.CategoryTheory.Functor.Whiskering
+public import TauCeti.CategoryTheory.Adjunction.ReflectedBifunctor
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.RestrictScalars
 import TauCeti.Algebra.Homology.Monoidal.Linear
 import TauCeti.CategoryTheory.Linear.Endomorphism
+import TauCeti.CategoryTheory.Localization.Bousfield
 import TauCeti.CategoryTheory.ObjectProperty.Reflective
 
 /-!
@@ -41,8 +42,16 @@ both sides (`TauCeti.completedDerivedTensorAtLeftUnitor`,
 If every element of `T` divides an element of `S`, for instance if `T ≤ S`, then every derived
 `T`-complete object is derived `S`-complete, and the completion at `T` of the completed tensor
 product at `S` is the completed tensor product at `T` of the completions at `T`
-(`TauCeti.completedDerivedTensorAtCompIsoOfLESaturation`). The associativity and the symmetry
-of the completed tensor product are not treated here.
+(`TauCeti.completedDerivedTensorAtCompIsoOfLESaturation`).
+
+The same tensor product, as a bifunctor from derived `S`-complete objects to derived `S`-complete
+objects, is `TauCeti.derivedCompleteAtTensor S`. It has a braiding
+(`TauCeti.derivedCompleteAtTensorBraiding`) and unitors
+(`TauCeti.derivedCompleteAtTensorLeftUnitor`, `TauCeti.derivedCompleteAtTensorRightUnitor`), induced
+by those of the derived tensor product, and the reflection `L_S` takes `⊗^L` to it
+(`TauCeti.derivedTensorCompReflectorIso`), compatibly with braidings and unitors. Neither the
+associativity of the completed tensor product nor the involutivity of its braiding is treated
+here.
 
 Let `f : A → B` be flat with full restriction of scalars, for example a localization, and let
 `T = f(S)`. Then the completed tensor product over `A` of the restrictions of two objects of `D(B)`
@@ -159,6 +168,51 @@ section CompletedTensor
 
 variable (S)
 
+/-- The completion inverts the tensor product of a unit `M ⟶ L_S M` with an object on the right. -/
+instance isIso_reflector_map_derivedTensor_map_derivedCompletionAtUnit_app
+    (M N : DerivedCategory (ModuleCat.{u} A)) :
+    IsIso ((reflector (derivedCompleteAt S).ι).map
+      (((derivedTensor (ModuleCat.{u} A)).map ((derivedCompletionAtUnit S).app M)).app N)) :=
+  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).1
+    (isLocal_derivedTensor_map_app (isLocal_derivedCompletionAtUnit_app S M) N)
+
+/-- The completion inverts the tensor product of a unit `N ⟶ L_S N` with an object on the left. -/
+instance isIso_reflector_map_derivedTensor_obj_map_derivedCompletionAtUnit_app
+    (M N : DerivedCategory (ModuleCat.{u} A)) :
+    IsIso ((reflector (derivedCompleteAt S).ι).map
+      (((derivedTensor (ModuleCat.{u} A)).obj M).map ((derivedCompletionAtUnit S).app N))) :=
+  (ObjectProperty.isLocal_iff_isIso_leftAdjoint_map (reflectorAdjunction _) _).1
+    (isLocal_derivedTensor_obj_map (isLocal_derivedCompletionAtUnit_app S N) M)
+
+/-- The **completed tensor product of derived complete objects at `S`**, as a bifunctor on the full
+subcategory of the derived `S`-complete objects. Its underlying object is a value of
+`TauCeti.completedDerivedTensorAt S`. -/
+abbrev derivedCompleteAtTensor : (derivedCompleteAt.{w} S).FullSubcategory ⥤
+    (derivedCompleteAt.{w} S).FullSubcategory ⥤ (derivedCompleteAt.{w} S).FullSubcategory :=
+  (derivedTensor (ModuleCat.{u} A)).reflectedBifunctor (reflector (derivedCompleteAt S).ι)
+    (derivedCompleteAt S).ι
+
+/-- **Derived completion commutes with tensor products**: the completion of `M ⊗^L N` is the
+completed tensor product of the completions of `M` and `N`, naturally in `M` and `N`. -/
+def derivedTensorCompReflectorIso :
+    derivedTensor (ModuleCat.{u} A) ⋙
+        (Functor.whiskeringRight _ _ _).obj (reflector (derivedCompleteAt S).ι) ≅
+      (((Functor.whiskeringLeft₂ _).obj (reflector (derivedCompleteAt S).ι)).obj
+        (reflector (derivedCompleteAt S).ι)).obj (derivedCompleteAtTensor S) :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedBifunctorIso _
+
+/-- The isomorphism `derivedTensorCompReflectorIso` is induced by the units `M ⟶ L_S M` and
+`N ⟶ L_S N`. -/
+@[simp]
+theorem derivedTensorCompReflectorIso_hom_app_app (M N : DerivedCategory (ModuleCat.{u} A)) :
+    ((derivedTensorCompReflectorIso S).hom.app M).app N =
+      (reflector (derivedCompleteAt S).ι).map
+          (((derivedTensor (ModuleCat.{u} A)).map ((derivedCompletionAtUnit S).app M)).app N) ≫
+        (reflector (derivedCompleteAt S).ι).map
+          (((derivedTensor (ModuleCat.{u} A)).obj ((derivedCompletionAt S).obj M)).map
+            ((derivedCompletionAtUnit S).app N)) :=
+  Adjunction.reflectedBifunctorIso_hom_app_app ..
+
 /-- The **completed derived tensor product at `S`**: the bifunctor sending `M` and `N` to the
 derived completion at `S` of `M ⊗^L N`. It is an abbreviation, like `TauCeti.derivedCompletionAt`,
 so that its values are values of the derived completion. -/
@@ -173,8 +227,8 @@ instance isIso_completedDerivedTensorAt_map_derivedCompletionAtUnit_app
     IsIso ((completedDerivedTensorAt S).map ((derivedCompletionAtUnit S).app M)) :=
   have (N : DerivedCategory (ModuleCat.{u} A)) :
       IsIso (((completedDerivedTensorAt S).map ((derivedCompletionAtUnit S).app M)).app N) :=
-    (isIso_derivedCompletionAt_map_iff _).2
-      (isLocal_derivedTensor_map_app (isLocal_derivedCompletionAtUnit_app S M) N)
+    Functor.map_isIso (derivedCompleteAt S).ι ((reflector (derivedCompleteAt S).ι).map
+      (((derivedTensor (ModuleCat.{u} A)).map ((derivedCompletionAtUnit S).app M)).app N))
   NatIso.isIso_of_isIso_app _
 
 /-- The unit of the derived completion induces an isomorphism on completed tensor products in the
@@ -182,8 +236,8 @@ second variable. -/
 instance isIso_completedDerivedTensorAt_obj_map_derivedCompletionAtUnit_app
     (M N : DerivedCategory (ModuleCat.{u} A)) :
     IsIso (((completedDerivedTensorAt S).obj M).map ((derivedCompletionAtUnit S).app N)) :=
-  (isIso_derivedCompletionAt_map_iff _).2
-    (isLocal_derivedTensor_obj_map (isLocal_derivedCompletionAtUnit_app S N) M)
+  Functor.map_isIso (derivedCompleteAt S).ι ((reflector (derivedCompleteAt S).ι).map
+    (((derivedTensor (ModuleCat.{u} A)).obj M).map ((derivedCompletionAtUnit S).app N)))
 
 /-- The unit of the derived completion induces an isomorphism of functors `- ⊗̂ N ≅ - ⊗̂ L_S N`. -/
 instance isIso_completedDerivedTensorAt_flip_map_derivedCompletionAtUnit_app
@@ -196,12 +250,13 @@ instance isIso_completedDerivedTensorAt_flip_map_derivedCompletionAtUnit_app
 
 /-- **The completed tensor product only depends on the completions of the factors**: there is an
 isomorphism `L_S(M ⊗^L N) ≅ L_S(L_S M ⊗^L L_S N)`, natural in `M` and `N`, induced by the units
-`M ⟶ L_S M` and `N ⟶ L_S N` (`TauCeti.completedDerivedTensorAtCompletionIso_hom_app_app`). -/
+`M ⟶ L_S M` and `N ⟶ L_S N` (`TauCeti.completedDerivedTensorAtCompletionIso_hom_app_app`). It is
+`TauCeti.derivedTensorCompReflectorIso` with values in `D(A)`. -/
 def completedDerivedTensorAtCompletionIso : completedDerivedTensorAt S ≅
     (((Functor.whiskeringLeft₂ _).obj (derivedCompletionAt S)).obj (derivedCompletionAt S)).obj
       (completedDerivedTensorAt S) :=
-  (completedDerivedTensorAt S).whiskeringLeft₂IsoOfIsIso (derivedCompletionAtUnit S)
-    (derivedCompletionAtUnit S)
+  Functor.isoWhiskerRight (derivedTensorCompReflectorIso S)
+    ((Functor.whiskeringRight _ _ _).obj (derivedCompleteAt S).ι)
 
 /-- The isomorphism `L_S(M ⊗^L N) ≅ L_S(L_S M ⊗^L L_S N)` is induced by the units `M ⟶ L_S M` and
 `N ⟶ L_S N`. -/
@@ -211,8 +266,8 @@ theorem completedDerivedTensorAtCompletionIso_hom_app_app
     ((completedDerivedTensorAtCompletionIso S).hom.app M).app N =
       ((completedDerivedTensorAt S).map ((derivedCompletionAtUnit S).app M)).app N ≫
         ((completedDerivedTensorAt S).obj ((derivedCompletionAt S).obj M)).map
-          ((derivedCompletionAtUnit S).app N) :=
-  Functor.whiskeringLeft₂IsoOfIsIso_hom_app_app _ _ _ M N
+          ((derivedCompletionAtUnit S).app N) := by
+  simp [completedDerivedTensorAtCompletionIso]
 
 /-- **The completion of `A` is a left unit for the completed tensor product**: `L_S A ⊗̂ M ≅ L_S M`,
 naturally in `M`. In particular `L_S A ⊗̂ M ≅ M` when `M` is derived `S`-complete
@@ -220,9 +275,8 @@ naturally in `M`. In particular `L_S A ⊗̂ M ≅ M` when `M` is derived `S`-co
 def completedDerivedTensorAtLeftUnitor :
     (completedDerivedTensorAt S).obj ((derivedCompletionAt S).obj
       ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≅ derivedCompletionAt S :=
-  (asIso ((completedDerivedTensorAt S).map ((derivedCompletionAtUnit S).app _))).symm ≪≫
-    Functor.isoWhiskerRight (derivedTensorLeftUnitor (ModuleCat.{u} A)) (derivedCompletionAt S) ≪≫
-      Functor.leftUnitor _
+  Functor.isoWhiskerRight ((reflectorAdjunction (derivedCompleteAt S).ι).reflectorLeftUnitor
+    (derivedTensorLeftUnitor (ModuleCat.{u} A))) (derivedCompleteAt S).ι
 
 /-- The left unitor of the completed tensor product is induced by that of the derived tensor
 product. -/
@@ -233,7 +287,8 @@ theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtLeftUnitor_
         ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A))))).app M ≫
       (completedDerivedTensorAtLeftUnitor S).hom.app M =
     (derivedCompletionAt S).map ((derivedTensorLeftUnitor (ModuleCat.{u} A)).hom.app M) := by
-  simp [completedDerivedTensorAtLeftUnitor]
+  simp [completedDerivedTensorAtLeftUnitor,
+    ← ObjectProperty.FullSubcategory.comp_hom]
 
 /-- **The completion of `A` is a right unit for the completed tensor product**:
 `M ⊗̂ L_S A ≅ L_S M`, naturally in `M`. In particular `M ⊗̂ L_S A ≅ M` when `M` is derived
@@ -241,9 +296,8 @@ theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtLeftUnitor_
 def completedDerivedTensorAtRightUnitor :
     (completedDerivedTensorAt S).flip.obj ((derivedCompletionAt S).obj
       ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≅ derivedCompletionAt S :=
-  (asIso ((completedDerivedTensorAt S).flip.map ((derivedCompletionAtUnit S).app _))).symm ≪≫
-    Functor.isoWhiskerRight (derivedTensorRightUnitor (ModuleCat.{u} A)) (derivedCompletionAt S) ≪≫
-      Functor.leftUnitor _
+  Functor.isoWhiskerRight ((reflectorAdjunction (derivedCompleteAt S).ι).reflectorRightUnitor
+    (derivedTensorRightUnitor (ModuleCat.{u} A))) (derivedCompleteAt S).ι
 
 /-- The right unitor of the completed tensor product is induced by that of the derived tensor
 product. -/
@@ -254,8 +308,8 @@ theorem map_derivedCompletionAtUnit_app_comp_completedDerivedTensorAtRightUnitor
         ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≫
       (completedDerivedTensorAtRightUnitor S).hom.app M =
     (derivedCompletionAt S).map ((derivedTensorRightUnitor (ModuleCat.{u} A)).hom.app M) := by
-  rw [← Functor.flip_map_app]
-  simp [completedDerivedTensorAtRightUnitor]
+  simp [completedDerivedTensorAtRightUnitor,
+    ← ObjectProperty.FullSubcategory.comp_hom]
 
 variable {S} in
 /-- **Completing the completed tensor product further.** If every element of `T` divides an element
@@ -316,6 +370,135 @@ theorem completedDerivedTensorAtHomAdj_homEquiv (L : DerivedCategory (ModuleCat.
   simp [Adjunction.homEquiv_unit, h]
 
 end CompletedTensor
+
+section CompleteObjects
+
+variable (S)
+
+/-- **The braiding of the completed tensor product**: the isomorphism `M ⊗̂ N ≅ N ⊗̂ M` for derived
+`S`-complete objects `M` and `N` is the completion of the braiding of the derived tensor product. -/
+def derivedCompleteAtTensorBraiding :
+    derivedCompleteAtTensor.{w} S ≅ (derivedCompleteAtTensor.{w} S).flip :=
+  (derivedTensor (ModuleCat.{u} A)).reflectedBifunctorBraiding
+    (derivedTensorBraiding (ModuleCat.{u} A)) _ _
+
+/-- The components of the braiding of the completed tensor product. -/
+@[simp]
+theorem derivedCompleteAtTensorBraiding_hom_app_app
+    (M N : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorBraiding S).hom.app M).app N =
+      (reflector (derivedCompleteAt S).ι).map
+        (((derivedTensorBraiding (ModuleCat.{u} A)).hom.app M.obj).app N.obj) :=
+  Functor.reflectedBifunctorBraiding_hom_app_app ..
+
+/-- The components of the inverse braiding of the completed tensor product. -/
+@[simp]
+theorem derivedCompleteAtTensorBraiding_inv_app_app
+    (M N : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorBraiding S).inv.app M).app N =
+      (reflector (derivedCompleteAt S).ι).map
+        (((derivedTensorBraiding (ModuleCat.{u} A)).inv.app M.obj).app N.obj) :=
+  Functor.reflectedBifunctorBraiding_inv_app_app ..
+
+/-- **The completion of `A` is a left unit** for the completed tensor product of derived
+`S`-complete objects. This is `TauCeti.completedDerivedTensorAtLeftUnitor` with values in the
+derived `S`-complete objects, followed by the isomorphism `L_S M ≅ M`. -/
+def derivedCompleteAtTensorLeftUnitor :
+    (derivedCompleteAtTensor.{w} S).obj ((reflector (derivedCompleteAt S).ι).obj
+      ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≅ 𝟭 _ :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedLeftUnitor
+    (derivedTensorLeftUnitor (ModuleCat.{u} A))
+
+/-- The left unitor of the completed tensor product of derived `S`-complete objects is that of
+`TauCeti.completedDerivedTensorAt S`, followed by the isomorphism `L_S M ≅ M`. -/
+theorem derivedCompleteAtTensorLeftUnitor_hom_app_hom
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorLeftUnitor S).hom.app M).hom =
+      (completedDerivedTensorAtLeftUnitor S).hom.app M.obj ≫
+        ((reflectorAdjunction (derivedCompleteAt S).ι).counit.app M).hom := by
+  simp [derivedCompleteAtTensorLeftUnitor, completedDerivedTensorAtLeftUnitor,
+    Adjunction.reflectedLeftUnitor_hom_app]
+
+/-- **The completion of `A` is a right unit** for the completed tensor product of derived
+`S`-complete objects. This is `TauCeti.completedDerivedTensorAtRightUnitor` with values in the
+derived `S`-complete objects, followed by the isomorphism `L_S M ≅ M`. -/
+def derivedCompleteAtTensorRightUnitor :
+    (derivedCompleteAtTensor.{w} S).flip.obj ((reflector (derivedCompleteAt S).ι).obj
+      ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≅ 𝟭 _ :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedRightUnitor
+    (derivedTensorRightUnitor (ModuleCat.{u} A))
+
+/-- The right unitor of the completed tensor product of derived `S`-complete objects is that of
+`TauCeti.completedDerivedTensorAt S`, followed by the isomorphism `L_S M ≅ M`. -/
+theorem derivedCompleteAtTensorRightUnitor_hom_app_hom
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorRightUnitor S).hom.app M).hom =
+      (completedDerivedTensorAtRightUnitor S).hom.app M.obj ≫
+        ((reflectorAdjunction (derivedCompleteAt S).ι).counit.app M).hom := by
+  simp [derivedCompleteAtTensorRightUnitor, completedDerivedTensorAtRightUnitor,
+    Adjunction.reflectedRightUnitor_hom_app]
+
+/-- For a derived `S`-complete object `M`, the left unitor `A ⊗^L M ≅ M` factors through the
+completed tensor product `L_S A ⊗̂ M`. -/
+@[reassoc]
+theorem derivedCompleteAtTensorLeftUnitor_fac
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedTensor (ModuleCat.{u} A)).map ((derivedCompletionAtUnit S).app
+          ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A))))).app M.obj ≫
+        (derivedCompletionAtUnit S).app _ ≫
+        ((derivedCompleteAtTensorLeftUnitor S).hom.app M).hom =
+      (derivedTensorLeftUnitor (ModuleCat.{u} A)).hom.app M.obj :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedLeftUnitor_fac
+    (derivedTensorLeftUnitor (ModuleCat.{u} A)) M
+
+/-- For a derived `S`-complete object `M`, the right unitor `M ⊗^L A ≅ M` factors through the
+completed tensor product `M ⊗̂ L_S A`. -/
+@[reassoc]
+theorem derivedCompleteAtTensorRightUnitor_fac
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedTensor (ModuleCat.{u} A)).obj M.obj).map ((derivedCompletionAtUnit S).app
+          ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≫
+        (derivedCompletionAtUnit S).app _ ≫
+        ((derivedCompleteAtTensorRightUnitor S).hom.app M).hom =
+      (derivedTensorRightUnitor (ModuleCat.{u} A)).hom.app M.obj :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedRightUnitor_fac
+    (derivedTensorRightUnitor (ModuleCat.{u} A)) M
+
+/-- The isomorphism `derivedTensorCompReflectorIso` intertwines the braidings. -/
+@[reassoc]
+theorem derivedTensorCompReflectorIso_hom_app_app_braiding
+    (M N : DerivedCategory (ModuleCat.{u} A)) :
+    ((derivedTensorCompReflectorIso S).hom.app M).app N ≫
+        ((derivedCompleteAtTensorBraiding S).hom.app _).app _ =
+      (reflector (derivedCompleteAt S).ι).map
+          (((derivedTensorBraiding (ModuleCat.{u} A)).hom.app M).app N) ≫
+        ((derivedTensorCompReflectorIso S).hom.app N).app M :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedBifunctorIso_hom_app_app_braiding
+    (derivedTensorBraiding (ModuleCat.{u} A)) M N
+
+/-- The isomorphism `derivedTensorCompReflectorIso` intertwines the left unitors. -/
+@[reassoc]
+theorem derivedTensorCompReflectorIso_left_unitality (M : DerivedCategory (ModuleCat.{u} A)) :
+    ((derivedTensorCompReflectorIso S).hom.app
+          ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))).app M ≫
+        (derivedCompleteAtTensorLeftUnitor S).hom.app _ =
+      (reflector (derivedCompleteAt S).ι).map
+        ((derivedTensorLeftUnitor (ModuleCat.{u} A)).hom.app M) :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedBifunctorIso_left_unitality
+    (derivedTensorLeftUnitor (ModuleCat.{u} A)) M
+
+/-- The isomorphism `derivedTensorCompReflectorIso` intertwines the right unitors. -/
+@[reassoc]
+theorem derivedTensorCompReflectorIso_right_unitality (M : DerivedCategory (ModuleCat.{u} A)) :
+    ((derivedTensorCompReflectorIso S).hom.app M).app
+          ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A))) ≫
+        (derivedCompleteAtTensorRightUnitor S).hom.app _ =
+      (reflector (derivedCompleteAt S).ι).map
+        ((derivedTensorRightUnitor (ModuleCat.{u} A)).hom.app M) :=
+  (reflectorAdjunction (derivedCompleteAt S).ι).reflectedBifunctorIso_right_unitality
+    (derivedTensorRightUnitor (ModuleCat.{u} A)) M
+
+end CompleteObjects
 
 section RestrictScalars
 

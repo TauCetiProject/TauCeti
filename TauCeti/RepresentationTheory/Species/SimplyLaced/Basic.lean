@@ -76,8 +76,8 @@ variable [DecidableEq V]
 theorem reflectAt (h : G.IsSimplyLacedLabeling q) (i : V) :
     @IsSimplyLacedLabeling V (G.reflectAt i) (Quiver.reflectAt q i)
       (@Quiver.instFintypeReflectHom V q hq i) := by
-  constructor
-  intro a b
+  refine @IsSimplyLacedLabeling.mk V (G.reflectAt i) (Quiver.reflectAt q i)
+    (@Quiver.instFintypeReflectHom V q hq i) fun a b => ?_
   -- Expose the reflected arrow types for the cardinality lemmas at the two endpoints.
   change _ ∧ Fintype.card (Quiver.reflectHom i a b) = 0 ∨
     _ ∧ Fintype.card (Quiver.reflectHom i a b) = 1
@@ -107,7 +107,8 @@ theorem isSinkAdmissible_iff (h : G.IsSimplyLacedLabeling q) (l : List V) :
   | nil => simp
   | cons i l ih =>
     rw [Quiver.isSinkAdmissible_cons, Quiver.isSinkAdmissible_cons, h.isSink_iff,
-      ← toQuiver_reflectAt, ih (h.reflectAt i)]
+      ← toQuiver_reflectAt, ih (q := Quiver.reflectAt q i)
+        (hq := @Quiver.instFintypeReflectHom V q hq i) (h.reflectAt i)]
 
 variable [Fintype V]
 
@@ -133,7 +134,9 @@ theorem reflectionList_eq_vertexPreReflectionList (h : G.IsSimplyLacedLabeling q
   | nil => simp
   | cons i l ih =>
     obtain ⟨hi, ht⟩ := Quiver.isSinkAdmissible_cons.mp hl
-    rw [reflectionList_cons, LinearEquiv.trans_apply, ih (h.reflectAt i) ht,
+    rw [reflectionList_cons, LinearEquiv.trans_apply,
+      ih (q := Quiver.reflectAt q i) (hq := @Quiver.instFintypeReflectHom V q hq i)
+        (h.reflectAt i) ht,
       vertexPreReflectionList_reflectAt V q hq, h.reflection_eq_vertexPreReflection hi,
       vertexPreReflectionList_apply_cons]
 
@@ -141,7 +144,7 @@ theorem reflectionList_eq_vertexPreReflectionList (h : G.IsSimplyLacedLabeling q
 theorem branchSystem_eq (h : G.IsSimplyLacedLabeling q) (hpd : (titsForm V).PosDef) :
     G.branchSystem = {d : V → ℤ | 0 ≤ d ∧ titsForm V d = 1} := by
   ext d
-  rw [mem_branchSystem_iff, Set.mem_setOf_eq]
+  rw [mem_branchSystem_iff, Set.mem_ofPred_eq]
   refine and_congr_right fun hd => ⟨?_, ?_⟩
   · rintro ⟨l, hl, j, hj⟩
     have ha := (h.isSinkAdmissible_iff l).mp hl

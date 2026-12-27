@@ -38,6 +38,7 @@ section is not (`TauCeti.ModObj.not_isFree_of_smul_eq`), and freeness is stable 
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace S`: group algebraic spaces over `S`.
+* `TauCeti.AlgebraicGeometry.Groups.GroupSpace.toGrp G`: the underlying group object over `h_S`.
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupScheme G`: the group algebraic space of a
   group scheme `G` over `S`.
 * `TauCeti.AlgebraicGeometry.Groups.GroupSpace.ofGroupSchemeFunctor S`: the functor from group
@@ -115,6 +116,10 @@ theorem Action.isFree_iff_forall_scheme {S : Scheme.{u}} {G : GroupSpace S}
   ModObj.isFree_iff_of_isDense (Over.post yoneda)
 
 namespace GroupSpace
+
+/-- The group object over `h_S` underlying a group algebraic space over `S`. The homomorphisms of
+group algebraic spaces are the morphisms between these group objects. -/
+abbrev toGrp {S : Scheme.{u}} (G : GroupSpace S) : Grp (Over (yoneda.obj S)) := ⟨G.obj⟩
 
 section OfGroupScheme
 
