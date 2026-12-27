@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Order
+public import TauCeti.Analysis.Matrix.EnergyNorm
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Algebra.Ring.Commute
 import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Order
 
 /-!
 # The smoothing function of Richardson's iteration
@@ -31,6 +33,7 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.richardsonEta ν`: the smoothing function `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`.
 * `TauCeti.isGreatest_richardsonEta`: `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on
   `[0, 1]`.
+* `TauCeti.mul_richardsonEta_lt_one`: `c η₀(ν) < 1` for `ν ≥ 1` and `c ≤ 1 + ν`.
 * `TauCeti.tendsto_richardsonEta`: `η₀(ν) → 0` as `ν → ∞`.
 * `TauCeti.exists_abs_richardsonEta_sub_le`: `η₀(ν) = 1 / (e ν) + O(ν⁻²)`.
 * `TauCeti.norm_mul_one_sub_pow_le_of_le`: if `0 ≤ a ≤ Γ • 1`, then
@@ -38,6 +41,10 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
+* `Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub`: if `‖A‖ ≤ Λ`, then `0 ≤ Λ⁻¹ A ≤ I`
+  for positive semidefinite `A`.
+* `Matrix.PosDef.energyOpNorm_one_sub_inv_smul_pow_le_one`: if `‖A‖ ≤ Λ`, every power of
+  `I - Λ⁻¹ A` is nonexpansive in the energy norm of the positive definite matrix `A`.
 * `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
   `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
 
@@ -128,6 +135,18 @@ theorem richardsonEta_le_inv (ν : ℕ) : richardsonEta ν ≤ ((ν : ℝ) + 1)�
   rw [richardsonEta_eq_inv_mul_one_sub_inv_pow]
   exact mul_le_of_le_one_right (by positivity)
     (pow_le_one₀ (sub_nonneg.2 h) (sub_le_self _ (by positivity)))
+
+/-- For `ν ≥ 1` and `c ≤ 1 + ν`, `c η₀(ν) < 1`, since `(1 + ν) η₀(ν) = (ν / (ν + 1)) ^ ν`. -/
+theorem mul_richardsonEta_lt_one {c : ℝ} {ν : ℕ} (hν : 1 ≤ ν) (hc : c ≤ 1 + ν) :
+    c * richardsonEta ν < 1 := by
+  have hinv : ((ν : ℝ) + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by simp)
+  calc c * richardsonEta ν ≤ ((ν : ℝ) + 1) * richardsonEta ν := by
+        rw [add_comm] at hc
+        exact mul_le_mul_of_nonneg_right hc (richardsonEta_pos ν).le
+    _ = (1 - ((ν : ℝ) + 1)⁻¹) ^ ν := by
+        rw [richardsonEta_eq_inv_mul_one_sub_inv_pow, ← mul_assoc,
+          mul_inv_cancel₀ (by positivity), one_mul]
+    _ < 1 := pow_lt_one₀ (sub_nonneg.2 hinv) (sub_lt_self _ (by positivity)) (by omega)
 
 /-- `η₀(ν)` tends to `0` as `ν → ∞`. -/
 theorem tendsto_richardsonEta : Tendsto richardsonEta atTop (𝓝 0) :=
@@ -240,6 +259,31 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_pow_le {𝕜 n : Type*} [RCLike 𝕜]
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact TauCeti.norm_mul_one_sub_pow_le (Matrix.nonneg_iff_posSemidef.2 h0) (Matrix.le_iff.2 h1) ν
 
+/-- For positive semidefinite `A` and `‖A‖ ≤ Λ`, both the normalized matrix `Λ⁻¹ A` and
+the Richardson iteration matrix `I - Λ⁻¹ A` are positive semidefinite. -/
+theorem Matrix.PosSemidef.posSemidef_inv_smul_and_one_sub {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosSemidef) {Λ : ℝ} (hΛ : ‖A‖ ≤ Λ) :
+    (Λ⁻¹ • A).PosSemidef ∧ (1 - Λ⁻¹ • A).PosSemidef := by
+  let : NormedSpace ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedSpaceReal
+  have hΛ0 := (norm_nonneg _).trans hΛ
+  have hX := hA.smul (inv_nonneg.2 hΛ0)
+  have hnorm : ‖Λ⁻¹ • A‖ ≤ 1 := by
+    rw [norm_smul_of_nonneg (inv_nonneg.2 hΛ0)]
+    exact inv_mul_le_one_of_le₀ hΛ hΛ0
+  exact ⟨hX, Matrix.le_iff.1 (by simpa only [one_smul] using
+    hX.isHermitian.le_smul_one_of_l2_opNorm_le hnorm)⟩
+
+/-- For positive definite `A` and `‖A‖ ≤ Λ`, every power of the Richardson iteration matrix
+`I - Λ⁻¹ A` has energy operator norm at most `1` with respect to `A`. -/
+theorem Matrix.PosDef.energyOpNorm_one_sub_inv_smul_pow_le_one {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosDef) {Λ : ℝ} (hΛ : ‖A‖ ≤ Λ)
+    (m : ℕ) : Matrix.energyOpNorm A ((1 - Λ⁻¹ • A) ^ m) ≤ 1 := by
+  obtain ⟨hY, hS0⟩ := hA.posSemidef.posSemidef_inv_smul_and_one_sub hΛ
+  have hS1 : ‖1 - Λ⁻¹ • A‖ ≤ 1 :=
+    (hS0.l2_opNorm_le_iff zero_le_one).2 (by simpa only [one_smul, sub_sub_cancel] using hY)
+  rw [hA.energyOpNorm_eq_l2_opNorm_of_commute (((Commute.refl _).one_sub_smul_right _).pow_right m)]
+  exact (Matrix.l2_opNorm_pow_le _ m).trans (pow_le_one₀ (norm_nonneg _) hS1)
+
 /-- **Richardson smoothing for one matrix** (Hackbusch, Theorem 11.27): for a positive
 semidefinite matrix `A`, the `ℓ²` operator norm of `A (I - ‖A‖⁻¹ A) ^ ν` is at most
 `η₀(ν) ‖A‖`. -/
@@ -251,15 +295,7 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*}
   -- With `X = ‖A‖⁻¹ A`, `0 ≤ X ≤ I` and `A = ‖A‖ X`.
   set X : Matrix n n 𝕜 := ‖A‖⁻¹ • A
   have hAX : A = ‖A‖ • X := by rw [smul_inv_smul₀ h0]
-  have hX0 : X.PosSemidef := hA.smul (inv_nonneg.2 (norm_nonneg _))
-  have hX1 : (1 - X).PosSemidef := by
-    have hle : (‖A‖ • (1 : Matrix n n 𝕜) - A).PosSemidef :=
-      (hA.isHermitian.posSemidef_smul_one_sub_iff ‖A‖).2 fun i ↦
-        (Real.le_norm_self _).trans (hA.isHermitian.norm_eigenvalues₀_le_l2_opNorm i)
-    have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix n n 𝕜) - A) := by
-      rw [smul_sub, inv_smul_smul₀ h0]
-    rw [h1X]
-    exact hle.smul (inv_nonneg.2 (norm_nonneg _))
+  obtain ⟨hX0, hX1⟩ := hA.posSemidef_inv_smul_and_one_sub le_rfl
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   calc ‖A * (1 - X) ^ ν‖ = ‖A‖ * ‖X * (1 - X) ^ ν‖ := by
         nth_rw 1 [hAX]
