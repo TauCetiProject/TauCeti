@@ -426,14 +426,14 @@ noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (�
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
 
-/-- The conjugation on the complex points of a real group is the action of the scalar automorphism
-`Complex.conjAe` on points. -/
+/-- The conjugation on the complex points of a real group is the automorphism of the points
+induced by the standard semilinear automorphism over `Complex.conjAe`. -/
 theorem conjugation_complexification (A : CommHopfAlgCat.{0} ℝ) (x : WithConv (ℂ ⊗[ℝ] A →ₐ[ℂ] ℂ)) :
     (complexification A).conjugation x =
-      CommHopfAlgCat.scalarConjGroundPoint (H := A) Complex.conjAe x :=
+      (SemilinearAut.standard A Complex.conjAe).toPointsAut x :=
   (complexification A).point_ext fun a ↦ by
     rw [conjugation_apply_equiv_one_tmul, complexification_equiv, BialgEquiv.refl_apply,
-      CommHopfAlgCat.scalarConjGroundPoint_apply_one_tmul, Complex.conjAe_coe]
+      SemilinearAut.toPointsAut_standard_one_tmul, Complex.conjAe_coe]
 
 end Complexification
 

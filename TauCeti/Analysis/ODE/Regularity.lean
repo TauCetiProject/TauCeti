@@ -10,6 +10,7 @@ public import Mathlib.Analysis.ODE.Basic
 public import TauCeti.Analysis.Calculus.ContDiff.DifferentialEquation
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 
@@ -19,10 +20,15 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 This file contains the basic regularity theorem that a solution of a first-order equation gains one
 derivative over a right-hand side that is already differentiable on its range. The parameter
 set is arbitrary, so the result also applies at closed interval endpoints. It holds over any
-nontrivially normed field and for finite or infinite order of differentiability.
+nontrivially normed field and for finite or infinite order of differentiability. At a single
+point, a solution near `t₀` of `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` is `C^n` at `f t₀`
+(`TauCeti.contDiffAt_succ_of_hasDerivAt_comp`), and `g ∘ f` is `C^n` at `t₀` when `g` is also `C^n`
+at `f t₀` (`TauCeti.contDiffAt_comp_of_hasDerivAt_comp`).
 A solution of a time-dependent equation `x' = X(t, x)` with a jointly `C^n` right-hand side is
 `C^(n + 1)` (`TauCeti.contDiff_succ_of_hasDerivAt`); in particular it is `C¹` when the right-hand
-side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`).
+side is jointly continuous (`TauCeti.contDiff_one_of_hasDerivAt`). Such an equation is the
+autonomous system `(t, x)' = (1, X(t, x))` along the curve `t ↦ (t, x t)`; near a time `t₀`, with
+the time shifted to start at `0`, this is `TauCeti.eventually_hasDerivAt_autonomous`.
 The same holds for a linear equation `f' = A_t f` whose coefficient `A` is `C^n` in `t`
 (`TauCeti.contDiff_succ_of_hasDerivAt_clm_apply`).
 For a field that is Lipschitz in time and state, a bound on the speed of a solution gives
@@ -42,7 +48,7 @@ a separate uniform Lipschitz bound `L` on the field in the state variable.
 public section
 
 open Set
-open scoped ContDiff NNReal
+open scoped ContDiff NNReal Topology
 
 /-- On a convex time set, a solution with speed at most `B` has `(K + L * B)`-Lipschitz
 velocity if the field is `K`-Lipschitz in time and `L`-Lipschitz in state along the solution's
@@ -150,6 +156,45 @@ theorem contDiffOn_succ_of_hasDerivWithinAt_comp {𝕜 F : Type*} [NontriviallyN
   · exact contDiffOn_const.smulRight (hv.comp contDiffOn_snd fun _ hx ↦ hx.2)
   · exact fun t ht ↦ ⟨mem_univ t, hfu ht⟩
   · exact fun t ht ↦ (hasDerivWithinAt_iff_hasFDerivWithinAt.mp (hf t ht))
+
+/-- A solution near `t₀` of a first-order equation `f' = v(f)` is `C^(n + 1)` at `t₀` when `v` is
+`C^n` at `f t₀`. The order `n` may be infinite. -/
+theorem contDiffAt_succ_of_hasDerivAt_comp {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ∞} {f : 𝕜 → F} {v : F → F} {t₀ : 𝕜}
+    (hv : ContDiffAt 𝕜 n v (f t₀)) (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
+    ContDiffAt 𝕜 (n + 1) f t₀ := by
+  -- at a finite order `v` is regular on a neighbourhood of `f t₀`
+  have key (m : ℕ) (hm : m ≤ n) : ContDiffAt 𝕜 (m + 1) f t₀ := by
+    obtain ⟨u, hu, hvu⟩ := (hv.of_le (mod_cast hm)).contDiffOn (m := m) le_rfl (by simp)
+    have hs := hf.and (hf.self_of_nhds.continuousAt.eventually_mem hu)
+    exact (contDiffOn_succ_of_hasDerivWithinAt_comp (n := m)
+      (s := {t | HasDerivAt f (v (f t)) t ∧ f t ∈ u}) hvu (fun t ht ↦ ht.2)
+      fun t ht ↦ ht.1.hasDerivWithinAt).contDiffAt hs
+  cases n with
+  | top => exact contDiffAt_infty.2 fun m ↦ (key m le_top).of_le (mod_cast m.le_succ)
+  | coe m => exact key m le_rfl
+
+/-- If `f' = v (f)` near `t₀` and both `g` and `v` are `C^n` at `f t₀`, then `g ∘ f` is `C^n` at
+`t₀`. The order `n` may be infinite. -/
+theorem contDiffAt_comp_of_hasDerivAt_comp {𝕜 F G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    {n : ℕ∞} {f : 𝕜 → F} {v : F → F} {g : F → G} {t₀ : 𝕜}
+    (hg : ContDiffAt 𝕜 n g (f t₀)) (hv : ContDiffAt 𝕜 n v (f t₀))
+    (hf : ∀ᶠ t in 𝓝 t₀, HasDerivAt f (v (f t)) t) :
+    ContDiffAt 𝕜 n (g ∘ f) t₀ :=
+  hg.comp t₀ ((contDiffAt_succ_of_hasDerivAt_comp hv hf).of_le le_self_add)
+
+/-- **The autonomous form of a non-autonomous equation.** If `u' = f(t, u)` near `t₀`, the curve
+`τ ↦ (t₀ + τ, u (t₀ + τ))` solves the autonomous system `(t, y)' = (1, f(t, y))` near `0`. -/
+theorem eventually_hasDerivAt_autonomous {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F → F} {u : 𝕜 → F} {t₀ : 𝕜}
+    (hu : ∀ᶠ t in 𝓝 t₀, HasDerivAt u (f t (u t)) t) :
+    ∀ᶠ τ in 𝓝 (0 : 𝕜), HasDerivAt (fun τ ↦ (t₀ + τ, u (t₀ + τ)))
+      ((1 : 𝕜), Function.uncurry f (t₀ + τ, u (t₀ + τ))) τ := by
+  have : Filter.Tendsto (t₀ + ·) (𝓝 (0 : 𝕜)) (𝓝 t₀) :=
+    (continuous_const_add t₀).tendsto' 0 t₀ (add_zero t₀)
+  filter_upwards [this.eventually hu] with τ hτ
+  exact ((hasDerivAt_id τ).const_add t₀).prodMk (hτ.comp_const_add t₀ τ)
 
 /-- A solution of a time-dependent first-order equation `x' = X(t, x)` with a jointly `C^n`
 right-hand side is `C^(n + 1)`: the curve `t ↦ (t, x t)` solves the autonomous equation of the

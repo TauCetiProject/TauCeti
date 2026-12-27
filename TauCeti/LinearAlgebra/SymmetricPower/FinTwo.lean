@@ -25,11 +25,29 @@ sends the `j`-th monomial to `(m - j)` times the `(j + 1)`-st
 (`TauCeti.differential_finShift_symFinTwoMonomial`), by the Leibniz rule in the symmetric algebra,
 and kills the top monomial `e₁ ^ m` (`TauCeti.differential_finShift_symFinTwoMonomial_self`).
 
+Over a field of characteristic zero the factors `m - j` are nonzero for `j < m`, so this
+differential maps onto the span of the monomials other than `e₀ ^ m` and its kernel is the line
+of `e₁ ^ m`. Since every nonzero nilpotent endomorphism `N` of a two-dimensional space is the shift
+in a suitable basis (`TauCeti.exists_linearEquiv_comp_finShift_eq_comp`), the same holds for
+`d Symᵐ(N)`: its kernel and its cokernel are one-dimensional
+(`TauCeti.finrank_ker_differential_eq_one`,
+`TauCeti.finrank_quotient_range_differential_eq_one`), for every `m`, including `m = 0`, where
+`d Sym⁰(N) = 0` on the line `Sym⁰ M`. In characteristic `p` this fails for `m = p`, where `e₀ ^ p`
+is also killed.
+
 ## Main definitions
 
 * `TauCeti.symFinTwoMonomial`: the monomial `e₀ ^ (m - j) e₁ ^ j` in `Sym^m (R²)`.
 * `TauCeti.symFinTwoBasis`: the basis of `Sym^m (R²)` formed by these monomials, the `j`-th vector
   being `e₀ ^ (m - j) e₁ ^ j`.
+
+## Main results
+
+* `TauCeti.differential_finShift_symFinTwoMonomial`: the Leibniz rule on the monomials.
+* `TauCeti.finrank_ker_differential_eq_one`,
+  `TauCeti.finrank_quotient_range_differential_eq_one`: in characteristic zero, `d Symᵐ(N)` has a
+  one-dimensional kernel and a one-dimensional cokernel for every nonzero nilpotent `N` on a
+  two-dimensional space.
 -/
 
 public section
@@ -38,7 +56,7 @@ noncomputable section
 
 namespace TauCeti
 
-open Module SymmetricPower Finset TensorProduct
+open Module SymmetricPower Finset TensorProduct LinearMap
 
 /-- The factor pattern of the monomial `e₀ ^ (m - j) e₁ ^ j`: the `i`-th factor is `e₀` for
 `i < m - j` and `e₁` otherwise. -/
@@ -129,5 +147,79 @@ theorem differential_finShift_symFinTwoMonomial_self (m : ℕ) :
     Derivation.leibniz_pow, finShift_single_eq_dite]
 
 end CommRing
+
+section Field
+
+variable {K M : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+
+/-- In characteristic zero, the differential of the shift on `Sym^m (K²)` has an `m`-dimensional
+range, spanned by the monomials `e₀ ^ (m - j) e₁ ^ j` with `j ≥ 1`, and a one-dimensional
+kernel, spanned by `e₁ ^ m`. -/
+private theorem finrank_range_ker_differential_finShift (m : ℕ) :
+    finrank K (range (differential K (Fin 2 → K) m (finShift K 2))) = m ∧
+      finrank K (ker (differential K (Fin 2 → K) m (finShift K 2))) = 1 := by
+  set D := differential K (Fin 2 → K) m (finShift K 2)
+  have htot := D.finrank_range_add_finrank_ker
+  rw [finrank_eq_card_basis (symFinTwoBasis K m), Fintype.card_fin] at htot
+  -- The monomials `e₀ ^ (m - j - 1) e₁ ^ (j + 1)` are linearly independent and lie in the range.
+  have hrange : m ≤ finrank K (range D) := by
+    have hli : LinearIndependent K (fun j : Fin m ↦ symFinTwoBasis K m j.succ) :=
+      (symFinTwoBasis K m).linearIndependent.comp _ (Fin.succ_injective _)
+    have hspan := finrank_span_eq_card hli
+    rw [Fintype.card_fin] at hspan
+    refine hspan.symm.le.trans (Submodule.finrank_mono (Submodule.span_le.2 ?_))
+    rintro _ ⟨j, rfl⟩
+    have hj : ((m - j : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+    refine ⟨((m - j : ℕ) : K)⁻¹ • symFinTwoMonomial K m j, ?_⟩
+    rw [map_smul, differential_finShift_symFinTwoMonomial j.isLt, smul_smul, inv_mul_cancel₀ hj,
+      one_smul]
+    simp
+  -- The top monomial `e₁ ^ m` is a nonzero vector of the kernel.
+  have hker : 1 ≤ finrank K (ker D) := by
+    rw [Nat.one_le_iff_ne_zero, Ne, Submodule.finrank_eq_zero]
+    intro h
+    have hmem : symFinTwoMonomial K m m ∈ ker D := differential_finShift_symFinTwoMonomial_self m
+    rw [h, Submodule.mem_bot] at hmem
+    exact symFinTwoMonomial_ne_zero m m hmem
+  omega
+
+/-- The rank and nullity of `d Symᵐ(N)` for a nonzero nilpotent `N` on a two-dimensional space:
+`N` is the shift in a suitable basis, and the differential is natural. -/
+private theorem finrank_range_ker_differential (hM : finrank K M = 2) {N : End K M}
+    (hN : IsNilpotent N) (hN0 : N ≠ 0) (m : ℕ) :
+    finrank K (range (differential K M m N)) = m ∧ finrank K (ker (differential K M m N)) = 1 := by
+  obtain ⟨e, he⟩ := exists_linearEquiv_comp_finShift_eq_comp hM hN hN0
+  have hcomm := map_comp_differential (R := K) m he
+  rw [← congr_toLinearMap] at hcomm
+  set E := congr (ι := Fin m) e
+  obtain ⟨h1, h2⟩ := finrank_range_ker_differential_finShift (K := K) m
+  constructor
+  · rw [← LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range E), ← hcomm,
+      LinearMap.range_comp, LinearEquiv.finrank_map_eq, h1]
+  · rw [← h2, ← LinearMap.ker_comp_of_ker_eq_bot _ (LinearEquiv.ker E), hcomm, LinearMap.ker_comp,
+      Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq]
+
+/-- **The kernel of `d Symᵐ(N)` is a line**: over a field of characteristic zero, the differential
+on `Sym^m M` of a nonzero nilpotent endomorphism `N` of a two-dimensional space `M` has a
+one-dimensional kernel. In a basis `v, N v` of `M` it is spanned by `(N v) ^ m`. -/
+theorem finrank_ker_differential_eq_one (hM : finrank K M = 2) {N : End K M}
+    (hN : IsNilpotent N) (hN0 : N ≠ 0) (m : ℕ) :
+    finrank K (ker (differential K M m N)) = 1 :=
+  (finrank_range_ker_differential hM hN hN0 m).2
+
+/-- **The cokernel of `d Symᵐ(N)` is a line**: over a field of characteristic zero, the
+differential on `Sym^m M` of a nonzero nilpotent endomorphism `N` of a two-dimensional space `M`
+has a one-dimensional cokernel. In a basis `v, N v` of `M` it is spanned by the class of
+`v ^ m`. -/
+theorem finrank_quotient_range_differential_eq_one (hM : finrank K M = 2) {N : End K M}
+    (hN : IsNilpotent N) (hN0 : N ≠ 0) (m : ℕ) :
+    finrank K (Sym[K]^m M ⧸ range (differential K M m N)) = 1 := by
+  have : FiniteDimensional K M := Module.finite_of_finrank_eq_succ hM
+  have h := (range (differential K M m N)).finrank_quotient_add_finrank
+  rw [(finrank_range_ker_differential hM hN hN0 m).1, finrank_eq_choose, hM,
+    show 2 + m - 1 = m + 1 by omega, Nat.choose_succ_self_right] at h
+  omega
+
+end Field
 
 end TauCeti

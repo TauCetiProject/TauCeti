@@ -28,8 +28,13 @@ is covered by finitely many affine subspaces of strictly smaller direction dimen
 a polyhedron of codimension one has relative boundary contained in finitely many affine subspaces
 of codimension at least two.
 
+For the ambient interior, a point satisfying every row of a finite system strictly is an interior
+point of its solution set. This is a convenient way to see that the affine span of a polyhedron is
+the whole space.
+
 ## Main results
 
+* `TauCeti.mem_interior_setOf_forall_nonpos`: a point satisfying all rows strictly is interior.
 * `TauCeti.mem_intrinsicInterior_iff_forall_lt`: relative interior of a presented polyhedron.
 * `TauCeti.intrinsicFrontier_eq_iUnion_active`: relative boundary of a presented polyhedron.
 * `TauCeti.IsConvexPolyhedron.exists_finite_intrinsicFrontier_cover`: the relative boundary is
@@ -55,6 +60,15 @@ namespace TauCeti
 variable {V ι : Type*} [AddCommGroup V] [Module ℝ V]
 
 variable [TopologicalSpace V]
+
+/-- A point satisfying finitely many continuous affine inequalities strictly is an interior point of
+their solution set. -/
+theorem mem_interior_setOf_forall_nonpos [Finite ι] (g : ι → (V →ᴬ[ℝ] ℝ)) {q : V}
+    (hq : ∀ j, g j q < 0) : q ∈ interior {x | ∀ j, g j x ≤ 0} := by
+  refine mem_interior_iff_mem_nhds.2 ?_
+  filter_upwards [Filter.eventually_all.2 fun j =>
+    (g j).continuous.continuousAt.eventually_lt continuousAt_const (hq j)] with x hx j
+  exact (hx j).le
 
 /-- Strictness of every row which is nonzero on the carrier gives relative interior,
 for a finite continuous relative half-space presentation. No continuity of the vector-space

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
 public import TauCeti.Algebra.AlgebraicGroup.Product
 import TauCeti.Algebra.AlgebraicGroup.Product.Homomorphism
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # The two cocharacters of a map from a split two-dimensional torus
@@ -130,7 +131,7 @@ theorem commute_pointsHom_projectLeft_projectRight (x y : Aˣ) :
 theorem pairPointsHom_eq_mul (x y : Aˣ) :
     pairPointsHom A f (x, y) =
       pointsHom A (projectLeft.comp f) x * pointsHom A (projectRight.comp f) y := by
-  rw [pointsHom_projectLeft_comp, pointsHom_projectRight_comp, ← map_mul, Prod.mk_mul_mk,
-    mul_one, one_mul]
+  rw [pointsHom_projectLeft_comp, pointsHom_projectRight_comp,
+    MonoidHom.apply_mk_one_mul_apply_one_mk]
 
 end TauCeti.Cocharacter
