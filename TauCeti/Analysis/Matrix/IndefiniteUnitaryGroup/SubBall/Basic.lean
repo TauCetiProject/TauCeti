@@ -131,8 +131,9 @@ variable [DecidableEq q]
 theorem subBall_nonempty_iff :
     (subBall W).Nonempty ↔ ∃ z ∈ W, 0 < RCLike.re (indefiniteForm (Fin 1) q 𝕜 z z) := by
   refine ⟨fun ⟨w, hw⟩ ↦ ⟨_, hw, re_indefiniteForm_sumElim_one_self_pos w⟩, fun ⟨z, hz, h⟩ ↦ ?_⟩
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq h
-  exact ⟨w, (W.smul_mem_iff h0).1 (by rwa [hw])⟩
+  exact ⟨ballOfPositive z h, (W.smul_mem_iff
+    (apply_inl_ne_zero_of_re_indefiniteForm_self_pos h)).1
+      (by rwa [smul_sumElim_one_ballOfPositive])⟩
 
 /-- The sub-ball of `W` is empty exactly when the form is negative semidefinite on `W`. This
 includes the negative definite subspaces, and degenerate ones such as the span of `(1, w)` with
@@ -163,9 +164,10 @@ theorem subBall_subset_subBall_iff (hW : (subBall W).Nonempty) :
       (by simpa using re_indefiniteForm_sumElim_one_self_pos w₀)
   obtain ⟨t, ht, ht0⟩ :=
     ((hpos.filter_mono nhdsWithin_le_nhds).and (self_mem_nhdsWithin (s := {(0 : 𝕜)}ᶜ))).exists
-  obtain ⟨h0, w, hw⟩ := exists_ball_smul_sumElim_one_eq ht
-  have hwW : w ∈ subBall W :=
-    (W.smul_mem_iff h0).1 (by rw [hw]; exact W.add_mem hw₀ (W.smul_mem t hz))
+  have hw := smul_sumElim_one_ballOfPositive _ ht
+  have hwW : ballOfPositive _ ht ∈ subBall W :=
+    (W.smul_mem_iff (apply_inl_ne_zero_of_re_indefiniteForm_self_pos ht)).1
+      (by rw [hw]; exact W.add_mem hw₀ (W.smul_mem t hz))
   have hsum : p + t • z ∈ W' := hw ▸ W'.smul_mem _ (h hwW)
   exact (W'.smul_mem_iff ht0).1 ((W'.add_mem_iff_right (h hw₀)).1 hsum)
 
