@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.AddCircle
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Kummer.Basic
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.RelationSetting
-import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.Algebra.Group.Subgroup.MapMul
+import TauCeti.Algebra.Module.CharacterModule
 import TauCeti.FieldTheory.KrullTopology
 
 /-!
@@ -23,20 +23,23 @@ A **Kummer map** (`TauCeti.GaloisRep.IsKummerMap`) off `T` is a function
 `ψ : Gal(Ω/E) → ℤ/ℓ^ν` read off a relation `y` off `T`
 (`TauCeti.GaloisRep.RelationSetting.relations`) restricted to `Gal(Ω/E)`: the character `y g` of
 `M` is `a ↦ a ψ(g) / ℓ ^ ν` in `ℚ/ℤ` (`ZMod.toRatAddCircle`) for every `g ∈ Gal(Ω/E)`.
-Relations stand for the restrictions to `U` of the dual Selmer classes, so `ψ` is the function on
-`Gal(Ω/E)` given by a dual Selmer class.
+The motivation is the restriction to `U` of a dual Selmer class, which is such a relation; the
+definition applies to any relation of `D`, whether or not it comes from a dual Selmer class.
 
 In the motivating case `E` is a CM field, `K = F` its maximal real subfield, `Ω` an algebraic
 closure, `M = (ℤ/ℓ^ν)((cyc⁺)^{-e})` for the extension `cyc⁺` of the cyclotomic character `cyc` of
 `Gal(Ω/E)` that is trivial at a complex conjugation `c`, `U = G_ν` the kernel of `cyc` modulo
 `ℓ ^ ν`, and `D` the setting with local conditions above `ℓ` and below a finite family of split
-places; here `D` is any relation setting. If `Gal(Ω/E)` acts on `M` through `cyc^{-e}`, its
-elements with `cyc ≡ 1 mod ℓ ^ ν` lie in `U`, and some `c ∈ Gal(Ω/K)` fixes `M` and inverts `ζ`, as
-a complex conjugation does, then a Kummer map has Kummer type of exponent `e` for the conjugation
-by `c` (`TauCeti.GaloisRep.HasKummerType`): it is locally constant, and on `G_ν` a homomorphism
-negated by `c` that conjugation by `g` multiplies by `cyc(g) ^ (e + 1)`. Read through `ψ`, the
-reciprocity law of the relation `y` at split primes whose Frobenius elements come from
-`Gal(Ω/E)` is `∑ j, z(γ_j) ψ(φ_j) = 0` for every Selmer cocycle `z` of `D`.
+places; here `D` is any relation setting. Suppose `Gal(Ω/E)` acts on `M` through `cyc^{-e}`, its
+elements with `cyc ≡ 1 mod ℓ ^ ν` lie in `U`, and some `c ∈ Gal(Ω/K)` fixes `M`, inverts `ζ`, as a
+complex conjugation does, and maps `E` to itself, acting on it by a ring automorphism `τ` (`E/K`
+need not be normal). Then a Kummer map has Kummer type of exponent `e` for the conjugation by `c`
+(`TauCeti.GaloisRep.HasKummerType`): it is locally constant, and on `G_ν` a homomorphism negated
+by `c` that conjugation by `g` multiplies by `cyc(g) ^ (e + 1)`. Read through `ψ`, the
+reciprocity law of the relation `y` is the following: for a finite family of split primes of `D`
+at distinct places outside `T`, with Frobenius elements `φ_j` coming from `g_j ∈ Gal(Ω/E)` and
+tame generators `γ_j`, `∑ j, z(γ_j) ψ(g_j) = 0` for every Selmer cocycle `z` of `D` for these
+places.
 
 ## Main definitions
 
@@ -44,7 +47,9 @@ reciprocity law of the relation `y` at split primes whose Frobenius elements com
 
 ## Main results
 
-* `TauCeti.GaloisRep.IsKummerMap.hasKummerType`: a Kummer map has Kummer type.
+* `TauCeti.GaloisRep.IsKummerMap.hasKummerType`: a Kummer map has Kummer type, if `Gal(Ω/E)`
+  acts through a power of the cyclotomic character and `c` fixes the module, inverts the root of
+  unity of `D` and acts on `E` by a ring automorphism `τ`.
 * `TauCeti.GaloisRep.IsKummerMap.sum_mul_eq_zero`: the reciprocity law at split primes, in terms
   of the Kummer map.
 
@@ -54,9 +59,10 @@ Adapted from `New.Selmer.IsKummerMap` and `New.Selmer.IsKummerMap.hasKummerType`
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Congruences/FirstOrder/KummerMaps.lean
 (Apache 2.0, Copyright 2026 Anthropic, PBC). There `Ω` is the algebraic closure of `ℚ`, `E` a CM
 field with a primitive `5040`-th root of unity, `K` its maximal real subfield, `c` a fixed complex
-conjugation and `D` the setting `New.Selmer.kummerSetting` for a family of split places; here the
-tower, the relation setting, the action on `ℤ/ℓ^ν` and `c` are arbitrary, and the properties of
-`D` that the proof uses are hypotheses. The reciprocity law there,
+conjugation and `D` the setting `New.Selmer.kummerSetting` for a family of split places; here `D`
+is any relation setting, `E/K` need not be normal, the action on `ℤ/ℓ^ν` and `c` are constrained
+only by the hypotheses of `TauCeti.GaloisRep.IsKummerMap.hasKummerType`, and the properties of `D`
+that the proof uses are hypotheses. The reciprocity law there,
 `New.Selmer.IsKummerMap.sum_eq_zero`, is stated for even classes in that setting;
 `TauCeti.GaloisRep.IsKummerMap.sum_mul_eq_zero` is the step of its proof that holds in any
 relation setting.
@@ -89,24 +95,24 @@ theorem isKummerMap_def {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν
 
 namespace IsKummerMap
 
-variable [Fact ℓ.Prime] {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν)) (ℓ ^ ν)}
+variable {D : RelationSetting (K := K) (Ω := Ω) (ZMod (ℓ ^ ν)) (ℓ ^ ν)}
   {T : Finset (HeightOneSpectrum (𝓞 K))} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)}
 
 /-- **Kummer maps have Kummer type.** Let `χ` be the cyclotomic character of `Gal(Ω/E)` modulo
 `ℓ ^ ν`. Suppose `Gal(Ω/E)` acts on `ℤ/ℓ^ν` through `χ ^ (-e)`, the kernel of `χ` lies in the
-subgroup `U` of `D`, and `c ∈ Gal(Ω/K)` fixes `ℤ/ℓ^ν` and inverts the root of unity of `D`. Then a
-Kummer map `ψ` is locally constant and, on the kernel of `χ`, a homomorphism negated by the
-conjugation by `c` and multiplied by `χ(g) ^ (e + 1)` under the conjugation by `g`. The field `Ω`
-need not contain all `ℓ`-power roots of unity: if it does not, `χ` is trivial. -/
-theorem hasKummerType [Normal K E]
-    (hψ : IsKummerMap D T ψ) (e : ℕ)
+subgroup `U` of `D`, and `c ∈ Gal(Ω/K)` fixes `ℤ/ℓ^ν`, inverts the root of unity of `D` and maps
+`E` to itself, acting on it by the ring automorphism `τ` (`E/K` need not be normal). Then a Kummer
+map `ψ` is locally constant and, on the kernel of `χ`, a homomorphism negated by the conjugation by
+`c` and multiplied by `χ(g) ^ (e + 1)` under the conjugation by `g`. The field `Ω` need not contain
+all `ℓ`-power roots of unity: if it does not, `χ` is trivial. -/
+theorem hasKummerType [Fact ℓ.Prime] (hψ : IsKummerMap D T ψ) (e : ℕ)
     (hM : ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)), AlgEquiv.restrictScalarsHom K g • a =
       (((cyclotomicCharacterModPow ℓ E Ω ν g)⁻¹ ^ e : (ZMod (ℓ ^ ν))ˣ) : ZMod (ℓ ^ ν)) * a)
     (hU : ∀ g : Gal(Ω/E), cyclotomicCharacterModPow ℓ E Ω ν g = 1 →
       AlgEquiv.restrictScalarsHom K g ∈ D.subgroup)
-    (c : Gal(Ω/K)) (hcM : ∀ a : ZMod (ℓ ^ ν), c • a = a) (hcζ : c D.root = D.root⁻¹) :
-    HasKummerType ℓ (c := c.toRingEquiv) (τ := (c.restrictNormal E).toRingEquiv)
-      (fun x ↦ (c.restrictNormal_commutes E x).symm) ν e ψ := by
+    (c : Gal(Ω/K)) (hcM : ∀ a : ZMod (ℓ ^ ν), c • a = a) (hcζ : c D.root = D.root⁻¹)
+    {τ : E ≃+* E} (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (τ x)) :
+    HasKummerType ℓ (c := c.toRingEquiv) hc ν e ψ := by
   obtain ⟨y, hy, hyψ⟩ := hψ
   replace hy := RelationSetting.mem_relations.1 hy
   have h_val (g : Gal(Ω/E)) :
@@ -117,12 +123,12 @@ theorem hasKummerType [Normal K E]
       (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1) :
       y (σ * AlgEquiv.restrictScalarsHom K a * σ⁻¹) 1 =
         ZMod.toRatAddCircle (ℓ ^ ν) ((k : ZMod (ℓ ^ ν)) * ((σ⁻¹ • (1 : ZMod (ℓ ^ ν))) * ψ a)) := by
-    rw [hy.map_conj σ k hk _ (hU a ha), hyψ, ← nsmul_eq_mul, map_nsmul]
+    rw [hy.map_conj σ k hk _ (hU a ha), hyψ, ZMod.nsmul_toRatAddCircle]
   have h_add {a b : Gal(Ω/E)} (ha : cyclotomicCharacterModPow ℓ E Ω ν a = 1)
       (hb : cyclotomicCharacterModPow ℓ E Ω ν b = 1) : ψ (a * b) = ψ a + ψ b := by
     apply ZMod.toRatAddCircle_injective
-    rw [map_add, h_val, h_val, h_val, map_mul, hy.map_mul_eq_add _ (hU a ha) _ (hU b hb)]
-    rfl
+    rw [map_add, h_val, h_val, h_val, map_mul, hy.map_mul_eq_add _ (hU a ha) _ (hU b hb),
+      add_apply]
   refine ⟨?_, h_add, fun {a} ha ↦ ?_, fun g a ha ↦ ?_⟩
   · refine .desc ψ (ZMod.toRatAddCircle (ℓ ^ ν)) ?_ (ZMod.toRatAddCircle_injective _)
     rw [Function.comp_def, funext h_val]
@@ -133,8 +139,12 @@ theorem hasKummerType [Normal K E]
     have hk : c D.root = D.root ^ (ℓ ^ ν - 1) := by
       rw [hcζ, eq_comm, ← mul_eq_one_iff_eq_inv₀ (D.isPrimitiveRoot_root.ne_zero (NeZero.ne _)),
         pow_sub_one_mul (NeZero.ne _), D.isPrimitiveRoot_root.pow_eq_one]
+    have h_restr : AlgEquiv.restrictScalarsHom K (τ.algAutCongr c.toRingEquiv hc a) =
+        c * AlgEquiv.restrictScalarsHom K a * c⁻¹ := by
+      ext x
+      simp [RingEquiv.algAutCongr_apply]
     apply ZMod.toRatAddCircle_injective
-    rw [h_val, AlgEquiv.restrictScalarsHom_algAutCongr, h_conj c _ hk ha,
+    rw [h_val, h_restr, h_conj c _ hk ha,
       inv_smul_eq_iff.2 (hcM 1).symm, Nat.cast_sub h_pos, ZMod.natCast_self]
     simp
   by_cases H : ∀ i, ∃ ζ : Ω, IsPrimitiveRoot ζ (ℓ ^ i)
@@ -143,17 +153,23 @@ theorem hasKummerType [Normal K E]
     have hk : AlgEquiv.restrictScalarsHom K g D.root =
         D.root ^ (cyclotomicCharacterModPow ℓ E Ω ν g : ZMod (ℓ ^ ν)).val :=
       cyclotomicCharacterModPow_spec g D.isPrimitiveRoot_root.pow_eq_one
+    -- `g⁻¹` acts on the module by `χ(g) ^ e`.
+    have h_inv_smul : (AlgEquiv.restrictScalarsHom K g)⁻¹ • (1 : ZMod (ℓ ^ ν)) =
+        (cyclotomicCharacterModPow ℓ E Ω ν g : ZMod (ℓ ^ ν)) ^ e := by
+      rw [← map_inv, hM]
+      simp
     apply ZMod.toRatAddCircle_injective
-    rw [h_val, map_mul, map_mul, map_inv, h_conj _ _ hk ha, ← map_inv, hM, ZMod.natCast_zmod_val,
-      pow_succ']
-    simp [mul_assoc]
+    rw [h_val, map_mul, map_mul, map_inv, h_conj _ _ hk ha, h_inv_smul]
+    simp [pow_succ', mul_assoc]
   · -- Otherwise `χ` is trivial, so `ψ` is additive on `Gal(Ω/E)` and invariant under conjugation.
     have h1 (b : Gal(Ω/E)) : cyclotomicCharacterModPow ℓ E Ω ν b = 1 :=
       cyclotomicCharacterModPow_eq_one_of_cyclotomicCharacter_eq_one
         (cyclotomicCharacter_eq_one_of_not_forall_isPrimitiveRoot ℓ H _)
-    have h_one : ψ 1 = 0 := by simpa using h_add (h1 1) (h1 1)
-    rw [h1, Units.val_one, one_pow, one_mul, h_add (h1 _) (h1 _), h_add (h1 _) (h1 _),
-      add_right_comm, ← h_add (h1 _) (h1 _), mul_inv_cancel, h_one, zero_add]
+    have h_add' (a b : Gal(Ω/E)) : ψ (a * b) = ψ a + ψ b := h_add (h1 a) (h1 b)
+    have h_inv : ψ g⁻¹ = -ψ g := by
+      rw [eq_neg_iff_add_eq_zero, ← h_add', inv_mul_cancel,
+        TauCeti.apply_one_of_apply_mul (N := ⊤) fun a _ b _ ↦ h_add' a b]
+    simp [h1, h_add', h_inv]
 
 /-- **The reciprocity law** for a Kummer map `ψ` off `T`: for a finite family of split primes of
 `D` at distinct places outside `T`, with Frobenius elements `φ_j` coming from `g_j ∈ Gal(Ω/E)` and
@@ -165,10 +181,11 @@ theorem sum_mul_eq_zero (hψ : IsKummerMap D T ψ) {J : Type*} [Fintype J]
     (hg : ∀ j, AlgEquiv.restrictScalarsHom K (g j) = (p j).frob) {z : Gal(Ω/K) → ZMod (ℓ ^ ν)}
     (hz : z ∈ selmerCocycles (ZMod (ℓ ^ ν)) D.place D.allowed (Set.range fun j ↦ (p j).prime)) :
     ∑ j, z (p j).tameGenerator * ψ (g j) = 0 := by
+  have : NeZero (ℓ ^ ν) := ⟨D.pos.ne'⟩
   obtain ⟨y, hy, hyψ⟩ := hψ
   replace hy := RelationSetting.mem_relations.1 hy
-  apply ZMod.toRatAddCircle_injective
-  rw [map_sum, map_zero, ← hy.sum_eq_zero p hp hT z hz]
+  apply (ZMod.toRatAddCircle_eq_zero (ℓ ^ ν)).mp
+  rw [map_sum, ← hy.sum_eq_zero p hp hT z hz]
   exact Finset.sum_congr rfl fun j _ ↦ by rw [← hg j, hyψ]
 
 end IsKummerMap
