@@ -138,10 +138,7 @@ theorem map_iwahori_of_surjective {S : Type*} [CommRing S] [IsLocalRing S] {f : 
     (hf : Function.Surjective f) :
     (iwahori m R).map (GeneralLinearGroup.map f) = iwahori m S := by
   have : IsLocalHom f := .of_surjective f hf
-  have h : (iwahori m S).comap (GeneralLinearGroup.map f) = iwahori m R := by
-    ext g
-    simp [← maximalIdeal_comap f]
-  rw [← h, Subgroup.map_comap_eq_self_of_surjective (GeneralLinearGroup.map_surjective f hf)]
+  rw [iwahori, ← maximalIdeal_comap f, map_upperTriangularCongruenceSubgroup_comap hf]
 
 /-- Let `K` and `L` be algebras over local rings `R` and `S`, for instance their fraction fields,
 and let `g : K → L` extend a surjective homomorphism `f : R → S`. Then `g` maps the Iwahori

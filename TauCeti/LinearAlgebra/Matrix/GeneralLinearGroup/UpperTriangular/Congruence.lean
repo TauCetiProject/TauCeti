@@ -58,6 +58,8 @@ clears the entries of `g` above the diagonal by an upper-unitriangular matrix ac
   the diagonal and the diagonal congruences.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
+* `TauCeti.map_upperTriangularCongruenceSubgroup_comap`: a surjective local homomorphism `f` maps
+  `B(J.comap f)` onto `B(J)`.
 * `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has prime
   characteristic `p`, the reduction of `U(I)` modulo `I` is a `p`-group.
 * `TauCeti.map_mem_upperUnitriangularCongruenceSubgroup`: a ring homomorphism `f` with
@@ -221,6 +223,18 @@ theorem comap_generalLinearGroupMap_upperUnitriangularGroup {S : Type*} [CommRin
   simp only [Subgroup.mem_comap, UpperUnitriangularGroup.mem_iff, Matrix.isUpperUnitriangular_def,
     Matrix.IsUpperTriangular, Matrix.BlockTriangular, id, GeneralLinearGroup.map_apply,
     mem_upperUnitriangularCongruenceSubgroup_iff, RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
+
+/-- A surjective ring homomorphism `f` which reflects units maps the upper-triangular congruence
+subgroup modulo the preimage of an ideal `J` onto the one modulo `J`. -/
+theorem map_upperTriangularCongruenceSubgroup_comap {S : Type*} [CommRing S] {f : R →+* S}
+    [IsLocalHom f] (hf : Function.Surjective f) (J : Ideal S) :
+    (upperTriangularCongruenceSubgroup m (J.comap f)).map (GeneralLinearGroup.map f) =
+      upperTriangularCongruenceSubgroup m J := by
+  have h : (upperTriangularCongruenceSubgroup m J).comap (GeneralLinearGroup.map f) =
+      upperTriangularCongruenceSubgroup m (J.comap f) := by
+    ext g
+    simp
+  rw [← h, Subgroup.map_comap_eq_self_of_surjective (GeneralLinearGroup.map_surjective f hf)]
 
 /-- A ring homomorphism `f : R →+* S` with `I ≤ J.comap f` maps the upper-unitriangular
 congruence subgroup modulo `I` into the one modulo `J`. -/

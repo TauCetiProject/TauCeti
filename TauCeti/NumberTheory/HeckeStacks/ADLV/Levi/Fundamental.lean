@@ -22,15 +22,17 @@ import TauCeti.RingTheory.LocalRing.DifferenceEquation
 import TauCeti.RingTheory.Valuation.ZPow
 
 /-!
-# Fundamental monomial matrices of `GL_n`
+# Fundamental elements of the Iwahori–Weyl group of `GL_n`
 
 Let `L` be the fraction field of a complete discrete valuation ring `O` with algebraically closed
 residue field of characteristic `p`, and let `σ` be a lift of a nontrivial power of the Frobenius
 which fixes a uniformizer `π`. Let `I` be the Iwahori subgroup of `GL_n(L)`, the matrices over `O`
-that are upper triangular modulo `π`. A monomial matrix `m` is *fundamental* for a parabolic
-subgroup `M N` which contains the diagonal torus if `φ = m σ(·) m⁻¹` maps `I ∩ M` onto itself and
-`I ∩ N` into itself, and `φ⁻¹` maps `I ∩ N⁻` into itself. This file proves that `I m I` is then a
-single `σ`-conjugacy class under `I`: every `x ∈ I m I` is of the form `g m σ(g)⁻¹` with `g ∈ I`.
+that are upper triangular modulo `π`. Let `m` be the monomial lift of an element of the Iwahori–Weyl
+group `ℤ ^ n ⋊ S_n` for the uniformizer `π` (`TauCeti.GeneralLinear.iwahoriWeylLift`), so that its
+nonzero entries are powers of `π`. It is *fundamental* for a parabolic subgroup `M N` which contains
+the diagonal torus if `φ = m σ(·) m⁻¹` maps `I ∩ M` onto itself and `I ∩ N` into itself, and `φ⁻¹`
+maps `I ∩ N⁻` into itself. This file proves that `I m I` is then a single `σ`-conjugacy class under
+`I`: every `x ∈ I m I` is of the form `g m σ(g)⁻¹` with `g ∈ I`.
 
 The parabolic subgroup is given by a labelling `ν` of the indices by a linear order. Its Levi
 subgroup `M` consists of the matrices supported at the `(i, j)` with `ν i = ν j`, and the unipotent
@@ -55,7 +57,7 @@ An element `x m` with `x ∈ I` is `σ`-conjugate to `m` under `I` if the semili
 ## Main results
 
 * `TauCeti.ADLV.exists_twistedConjugate_eq_iwahoriWeylLift_of_forall_ite_le`: every element of
-  `I m I` is `σ`-conjugate to `m` by an element of `I`, for a fundamental monomial matrix `m`.
+  `I m I` is `σ`-conjugate to `m` by an element of `I`, if the lift `m` is fundamental.
 
 ## References
 
@@ -602,7 +604,8 @@ private theorem exists_twist_eq_self {α : Type*} {ν : Fin n → α} (hu : v u.
   · rw [hgz, map_add, eq_add_of_sub_eq hwz]
     abel
 
-/-- The conditions on the levels for the matrices with support above, on or below the blocks. -/
+/-- If conjugation by the lift of `w` does not lower the levels at the positions with `ν i ≤ ν j`,
+then it does not raise them at the positions with `ν j ≤ ν i`. -/
 private theorem lev_ge {α : Type*} [LinearOrder α] {ν : Fin n → α}
     (hc : ∀ i j, ν i ≤ ν j → lev (w.right i) (w.right j) ≤
       lev i j + (w.left (w.right j)).toAdd - (w.left (w.right i)).toAdd) {i j : Fin n}
@@ -701,7 +704,8 @@ private theorem exists_twist_eq_self_of_mem {α : Type*} [LinearOrder α] {ν : 
     {g₀ : GL (Fin n) L} (hg₀ : g₀ ∈ iwahoriStep O L n (n * 1)) :
     ∃ g ∈ iwahoriStep O L n 0, twist hσ g₀.val (iwahoriWeylLift u w) g.val = g.val := by
   have hg₁ := sub_one_mem_box hg₀
-  obtain ⟨z, hz, hgz⟩ := LinearMap.surjOn_add_sub_id_of_surjOn_sub_id hπ.maximalIdeal_eq hφπ _
+  have : IsAdicComplete (Ideal.span {π}) O := hπ.maximalIdeal_eq ▸ inferInstance
+  obtain ⟨z, hz, hgz⟩ := LinearMap.surjOn_add_sub_id_of_surjOn_sub_id hφπ _
     (fg_box (fun i j ↦ by have := lev_nonneg i j; omega) _)
     (surjOn_top hσ hf hφ hπ hφπ hu hν hc 1 rfl) (LinearMap.mulLeft O (g₀.val - 1))
     (fun z hz ↦ exists_smul_eq hπ

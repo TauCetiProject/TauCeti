@@ -53,7 +53,8 @@ all iterates of `Ψ`. In this last statement `Ψ` is not assumed to be injective
   a finite complete submodule `Λ` of a larger module onto a set containing `Λ`, if `Ψ` maps `Λ` into
   itself, or if `φ` is bijective, `Ψ` is injective and `Λ` is contained in the image of `Λ`.
 * `LinearMap.surjOn_add_sub_id_of_surjOn_sub_id`: the same for a perturbation of `Ψ` which is
-  congruent to `Ψ` modulo a uniformizer fixed by `φ`.
+  congruent to `Ψ` modulo an element fixed by `φ`, over any Noetherian ring which is complete for
+  this element.
 * `LinearMap.exists_isFixedPt_sub_mem_of_sub_mem`: every fixed vector of the reduction of `Ψ` modulo
   `𝔪` lifts to a fixed vector of `Ψ`.
 * `LinearMap.span_fixedPoints_eq_top_of_residue_eq_pow`: if the range of `Ψ` spans `M`, then the
@@ -234,16 +235,16 @@ theorem surjOn_sub_id_of_subset_image {E : Type*} [AddCommGroup E] [Module O E]
   rw [map_sub, map_neg, (hθ _).2, (hθ _).2] at h
   exact ⟨x, x.property, by beta_reduce; rw [← neg_sub, h, neg_neg]⟩
 
-omit [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)] [Module.Finite O M]
-  [IsAdicComplete (maximalIdeal O) M] in
-/-- **Perturbation of `Ψ - 1`.** Let `O` be a complete Noetherian local ring with principal maximal
-ideal `𝔪 = (π)`, let `φ` be an endomorphism of `O` which fixes `π`, and let `Ψ` be a `φ`-semilinear
-endomorphism of an `O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ`
+omit [IsLocalRing O] [Fact p.Prime] [CharP (ResidueField O) p] [IsSepClosed (ResidueField O)]
+  [Module.Finite O M] [IsAdicComplete (maximalIdeal O) M] in
+/-- **Perturbation of `Ψ - 1`.** Let `O` be a Noetherian ring which is `(π)`-adically complete, let
+`φ` be an endomorphism of `O` which fixes `π`, and let `Ψ` be a `φ`-semilinear endomorphism of an
+`O`-module. Suppose that `x ↦ Ψ x - x` maps a finitely generated submodule `Λ`
 onto a set containing `Λ`. If `C` is an `O`-linear endomorphism that maps `Λ` into `π Λ`, then every
 `y ∈ Λ` is of the form `Ψ x + C (Ψ x) - x` with `x ∈ Λ`. The submodule `Λ` need not be stable under
 `Ψ`. -/
-theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] [IsAdicComplete (maximalIdeal O) O]
-    {π : O} (hπ : maximalIdeal O = Ideal.span {π}) (hφπ : φ π = π) (Ψ : M →ₛₗ[φ] M)
+theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] {π : O}
+    [IsAdicComplete (Ideal.span {π}) O] (hφπ : φ π = π) (Ψ : M →ₛₗ[φ] M)
     {Λ : Submodule O M} (hΛ : Λ.FG) (hΨ : Set.SurjOn (fun x ↦ Ψ x - x) Λ Λ) (C : M →ₗ[O] M)
     (hC : ∀ x ∈ Λ, ∃ y ∈ Λ, C x = π • y) :
     Set.SurjOn (fun x ↦ Ψ x + C (Ψ x) - x) Λ Λ := by
@@ -251,8 +252,8 @@ theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] [IsAdicComplete 
   let N : Submodule O M := Λ ⊓ Λ.comap Ψ
   have : Module.Finite O Λ := .iff_fg.2 hΛ
   have : Module.Finite O N := .of_injective (inclusion inf_le_left) (inclusion_injective _)
-  have : IsAdicComplete (maximalIdeal O) N := .of_finite _ _
-  have : IsAdicComplete (maximalIdeal O) Λ := .of_finite _ _
+  have : IsAdicComplete (Ideal.span {π}) N := .of_finite _ _
+  have : IsAdicComplete (Ideal.span {π}) Λ := .of_finite _ _
   let P₀ (x : N) : Λ := ⟨Ψ x + C (Ψ x) - x, by
     obtain ⟨y, hy, h⟩ := hC _ x.property.2
     exact h ▸ sub_mem (add_mem x.property.2 (Λ.smul_mem _ hy)) x.property.1⟩
@@ -264,8 +265,6 @@ theorem surjOn_add_sub_id_of_surjOn_sub_id [IsNoetherianRing O] [IsAdicComplete 
         simp only [P₀, Submodule.coe_add, map_add]
         abel }
   have hP (x : N) : (P x : M) = Ψ x + C (Ψ x) - x := rfl
-  have : IsAdicComplete (Ideal.span {π}) N := hπ ▸ inferInstance
-  have : IsAdicComplete (Ideal.span {π}) Λ := hπ ▸ inferInstance
   have h := P.surjective_of_forall_exists_sub_eq_smul (a := π) (b := π) (fun x ↦ ?_) fun z ↦ ?_
   · intro y hy
     obtain ⟨x, hx⟩ := h ⟨y, hy⟩

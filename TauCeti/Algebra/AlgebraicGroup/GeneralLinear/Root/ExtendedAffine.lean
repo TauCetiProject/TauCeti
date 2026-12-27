@@ -162,6 +162,33 @@ theorem diagonalExtendedAffineWeylGroupMulEquiv_symm_apply_right_symm_apply
   obtain ⟨g, rfl⟩ := (diagonalExtendedAffineWeylGroupMulEquiv n).surjective f
   simp
 
+/-- The root indexed by `p`, composed with the linear part of `g`, is the root whose two coordinates
+are moved by the inverse of the permutation of `g`. -/
+private theorem root'_linear_diagonalExtendedAffineWeylGroupMulEquiv
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
+    (p : DiagonalRootIndex.{u} n) (x : ULift.{u} (Fin n) → ℤ) :
+    (diagonalRootDatum.{u} n).root' p ((diagonalExtendedAffineWeylGroupMulEquiv n g).val.linear x) =
+      (diagonalRootDatum.{u} n).root'
+        (SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right.symm) p) x := by
+  simp [diagonalRootDatum_root'_apply, SplitTorus.coordinatePermRootIndex_coe,
+    Equiv.permCongr_apply]
+
+/-- The inverse of the finite Weyl part of `g` moves the two coordinates of a root index by the
+inverse of the permutation of `g`. -/
+private theorem weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply
+    (g : PermutationWreathProduct (Multiplicative ℤ) (Perm (Fin n)) (Fin n))
+    (p : DiagonalRootIndex.{u} n) :
+    ((diagonalRootDatum.{u} n).weylGroupToPerm
+      ((diagonalRootDatum.{u} n).extendedAffineWeylGroupToWeylGroup
+        (diagonalExtendedAffineWeylGroupMulEquiv n g))).symm p =
+      SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right.symm) p := by
+  -- A root is determined by its values on the cocharacters.
+  refine (diagonalRootDatum.{u} n).root.injective
+    ((LinearMap.IsPerfPair.bijective_left (diagonalRootDatum.{u} n).toLinearMap).injective
+      (LinearMap.ext fun x ↦ ?_))
+  exact (RootPairing.root'_linear_extendedAffineWeylGroup _ _ _ _).symm.trans
+    (root'_linear_diagonalExtendedAffineWeylGroupMulEquiv g p x)
+
 /-- The Iwahori–Matsumoto length in permutation and translation coordinates. For the ordered
 root `(i, j)`, the two indicators give the integer parts of the root on the standard alcove
 and on the permuted alcove. The remaining terms account for the change under translation. -/
@@ -174,12 +201,9 @@ theorem iwahoriWeylLength_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
           (if g.right.symm p.val.1.down < g.right.symm p.val.2.down then 0 else -1) -
           ((g.left p.val.1.down).toAdd - (g.left p.val.2.down).toAdd)).toNat := by
   classical
-  let π := SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right.symm)
-  rw [RootPairing.Base.iwahoriWeylLength_eq_sum_toNat _ _ (π := π) (by
-    intro p x
-    simp [diagonalRootDatum_root'_apply, π, SplitTorus.coordinatePermRootIndex_coe,
-      Equiv.permCongr_apply])]
-  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply, π,
+  rw [RootPairing.Base.iwahoriWeylLength_eq_sum_toNat _ _
+    (root'_linear_diagonalExtendedAffineWeylGroupMulEquiv g)]
+  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
 
 /-- **The shift of the fundamental alcove in permutation and translation coordinates.** The two
@@ -193,21 +217,9 @@ theorem alcoveShift_diagonalExtendedAffineWeylGroupMulEquiv (n : ℕ)
         (if g.right.symm p.val.1.down < g.right.symm p.val.2.down then 0 else -1) -
           if p.val.1.down < p.val.2.down then 0 else -1 := by
   classical
-  let π := SplitTorus.coordinatePermRootIndex (Equiv.ulift.symm.permCongrHom g.right.symm)
-  have hπ (x : ULift.{u} (Fin (n + 1)) → ℤ) : (diagonalRootDatum.{u} (n + 1)).root'
-      (((diagonalRootDatum.{u} (n + 1)).weylGroupToPerm
-        ((diagonalRootDatum.{u} (n + 1)).extendedAffineWeylGroupToWeylGroup
-          (diagonalExtendedAffineWeylGroupMulEquiv.{u} _ g))).symm p) x =
-      (diagonalRootDatum.{u} (n + 1)).root' (π p) x := by
-    rw [← RootPairing.root'_linear_extendedAffineWeylGroup]
-    simp [diagonalRootDatum_root'_apply, π, SplitTorus.coordinatePermRootIndex_coe,
-      Equiv.permCongr_apply]
-  -- A root is determined by its values on the cocharacters.
-  replace hπ := (diagonalRootDatum.{u} (n + 1)).root.injective
-    ((LinearMap.IsPerfPair.bijective_left (diagonalRootDatum.{u} (n + 1)).toLinearMap).injective
-      (LinearMap.ext hπ))
-  rw [RootPairing.Base.alcoveShift_def, hπ]
-  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply, π,
+  rw [RootPairing.Base.alcoveShift_def,
+    weylGroupToPerm_diagonalExtendedAffineWeylGroupMulEquiv_symm_apply]
+  simp [diagonalRootBase_isPos_iff, diagonalRootDatum_root'_apply,
     SplitTorus.coordinatePermRootIndex_coe, Equiv.permCongr_apply]
 
 /-- If a power of `g` is the translation by `x`, then `x` is invariant under the permutation of `g`,
@@ -314,6 +326,8 @@ theorem iwahoriWeylLift_inr (u : kˣ) (σ : Perm ι) :
     iwahoriWeylLift u (SemidirectProduct.inr σ) = permutationGL σ :=
   SemidirectProduct.lift_inr _ _ _ σ
 
+/-- The lift of `(a, σ)` is the product of the diagonal matrix with entries `u ^ (-a i)` and the
+permutation matrix of `σ`. -/
 theorem iwahoriWeylLift_apply (u : kˣ)
     (g : PermutationWreathProduct (Multiplicative ℤ) (Perm ι) ι) :
     iwahoriWeylLift u g =
