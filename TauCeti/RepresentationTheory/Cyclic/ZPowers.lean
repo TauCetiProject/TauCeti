@@ -169,8 +169,7 @@ theorem isOfFinAddOrder_mk_zpowersRepresentation_iff
     obtain ⟨s, hs, hb'⟩ := hp b
     -- Repeat a common period k times to absorb the torsion multiplier.
     have ha' := ha.mul_const s
-    have hper : Function.Periodic (fun i ↦ τ^[i] a) (r * s) := fun i ↦ by
-      simp only [Function.iterate_add_apply, ha'.eq]
+    have hper := ha'.periodic_iterate
     -- Write the value of 1 - f as a difference so it rewrites the telescoping sum.
     change b - τ b = k • a at hb
     have hsum := TauCeti.sum_range_iterate_sub_eq_zero_of_iterate_eq τ (hb'.const_mul r).eq

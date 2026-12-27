@@ -152,11 +152,10 @@ theorem twistedNorm_pointOfCocharacter {u : Lˣ}
   have h : Semiconj (fun m ↦ pointOfCocharacter hsplit u (.ofAdd m)) (cocharacterAut H σ)
       (AlgHom.mapValue (σ : L →ₐ[k] L)) := fun m ↦ by
     rw [mapValue_pointOfCocharacter, hu]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [MonoidHom.twistedNorm_succ', ih, ← (h.iterate_right n).eq, Finset.sum_range_succ,
-      ofAdd_add, map_mul]
+  rw [← MonoidHom.map_twistedNorm (pointOfCocharacter hsplit u)
+    (τ := (cocharacterAut H σ).toMultiplicative.toMonoidHom) (τ' := AlgHom.mapValue (σ : L →ₐ[k] L))
+    h, MonoidHom.twistedNorm_eq_prod_iterate, ofAdd_sum]
+  rfl
 
 section Map
 
@@ -353,15 +352,24 @@ theorem newtonCocharacter_mk (b : WithConv (H →ₐ[k] L)) :
 
 /-- A twisted conjugacy class has zero Newton cocharacter precisely when its image in
 the integral coinvariants is torsion. -/
+theorem newtonCocharacter_eq_zero_iff_isOfFinAddOrder_toCoinvariants
+    (x : (σ : L →ₐ[k] L).TwistedConjClasses H) :
+    newtonCocharacter hsplit ho x = 0 ↔
+      IsOfFinAddOrder (MonoidHom.TwistedConjClasses.toCoinvariants (cocharacterOfPoint hsplit o)
+        (toAdd_cocharacterOfPoint_mapValue hsplit ho) x) := by
+  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
+  rw [newtonCocharacter_mk, MonoidHom.TwistedConjClasses.toCoinvariants_mk,
+    cocharacterAverage_eq_zero_iff_isOfFinAddOrder]
+
+/-- The classification bijection identifies the zero Newton fibre with the torsion
+subgroup of the integral coinvariants. -/
 theorem newtonCocharacter_eq_zero_iff_isOfFinAddOrder
     [IsMulTorsionFree (CharacterGroup k L H)] (hsurj : Surjective o)
     (hlang : ∀ n ≠ 0, (o.ker : Set Lˣ) ⊆ Set.range (commutatorMap (Units.map (σ : L →* L))^[n]))
     (x : (σ : L →ₐ[k] L).TwistedConjClasses H) :
     newtonCocharacter hsplit ho x = 0 ↔
-      IsOfFinAddOrder (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x) := by
-  obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  rw [newtonCocharacter_mk, twistedConjClassesEquivCoinvariants_mk,
-    cocharacterAverage_eq_zero_iff_isOfFinAddOrder]
+      IsOfFinAddOrder (twistedConjClassesEquivCoinvariants hsplit ho hsurj hlang x) :=
+  newtonCocharacter_eq_zero_iff_isOfFinAddOrder_toCoinvariants hsplit ho x
 
 /-- The Newton cocharacter of the class of points that corresponds to the class of a cocharacter `λ`
 under `twistedConjClassesEquivCoinvariants` is the average of `λ` over the powers of `σ`. -/
