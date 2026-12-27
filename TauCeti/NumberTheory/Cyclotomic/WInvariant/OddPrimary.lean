@@ -8,9 +8,12 @@ module
 public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
+public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
 import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 
 /-!
@@ -29,13 +32,18 @@ groups need not be cyclic, and the formula fails. If `F(μ_ℓ)` contains all ro
 `TauCeti.WInvariant.infinite_primary` and `TauCeti.WInvariant.primary_eq_bot_iff`.
 
 For a number field `F`, the exponent `a` is the exponent of `ℓ` in the number of roots of unity of
-`F(μ_ℓ)`. For `F = ℚ` one has `r = ℓ - 1` and `a = 1`.
+`F(μ_ℓ)`. If the cyclotomic polynomial `Φ_{ℓ ^ 2}` is irreducible over `F`, for instance if `F = ℚ`,
+then `r = ℓ - 1` and `a = 1`.
 
 ## Main results
 
 * `TauCeti.WInvariant.torsionBy_prime_pow_le_iff`: for `ν ≥ 1`, `W_i(F)` contains the `ℓ ^ ν`-th
   roots of unity exactly when `r ℓ ^ (ν - a)` divides `i`.
 * `TauCeti.WInvariant.natCard_primary_of_odd`: the order of the `ℓ`-primary part of `W_i(F)`.
+* `TauCeti.WInvariant.natCard_primary_of_finite_pPowerRootsOfUnity`: the same order, in terms of the
+  number of roots of unity of `ℓ`-power order of `F(μ_ℓ)`.
+* `TauCeti.WInvariant.natCard_primary_of_irreducible_cyclotomic`: the case where `Φ_{ℓ ^ 2}` is
+  irreducible over `F`.
 * `TauCeti.WInvariant.natCard_primary_of_numberField`, `TauCeti.WInvariant.natCard_primary_rat`: the
   cases of a number field and of `ℚ`.
 
@@ -48,7 +56,7 @@ For a number field `F`, the exponent `a` is the exponent of `ℓ` in the number 
 
 public section
 
-open NumberField.Units
+open NumberField.Units Polynomial
 
 namespace TauCeti.WInvariant
 
@@ -114,6 +122,57 @@ theorem natCard_primary_of_odd [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ 
   · have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
     rw [(primary_eq_bot_iff E).2 h, Nat.card_unique]
 
+/-- **The odd primary parts of `w_i(F)` when `F(μ_ℓ)` has finitely many roots of unity of `ℓ`-power
+order.** Let `ℓ` be an odd prime, `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has
+order `#μ_{ℓ^∞}(E) * ℓ ^ v_ℓ(i)` if `[E : F]` divides `i`, and is trivial otherwise. -/
+theorem natCard_primary_of_finite_pPowerRootsOfUnity
+    [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (E : Type*)
+    [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ} F E] [hE : Finite (pPowerRootsOfUnity ℓ E)]
+    (hi : i ≠ 0) :
+    Nat.card (primary F K i ℓ) = if (Module.finrank F E : ℤ) ∣ i then
+      Nat.card (pPowerRootsOfUnity ℓ E) * ℓ ^ padicValInt ℓ i else 1 := by
+  obtain ⟨a, ha⟩ := localRootOfUnityOrder_isPow ℓ E hE
+  have key (n : ℕ) : (∃ ζ : E, IsPrimitiveRoot ζ (ℓ ^ n)) ↔ n ≤ a := by
+    rw [primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite ℓ E hE, ha,
+      Nat.pow_dvd_pow_iff_le_right (Fact.out : ℓ.Prime).one_lt]
+  obtain ⟨ζ, hζ⟩ := (key a).2 le_rfl
+  rw [localRootOfUnityOrder_def] at ha
+  rw [natCard_primary_of_odd hℓ E hζ (fun ξ hξ ↦ Nat.not_succ_le_self a ((key _).1 ⟨ξ, hξ⟩)) hi,
+    ha, pow_add]
+
+/-- **The odd primary parts of `w_i(F)` when `Φ_{ℓ ^ 2}` is irreducible over `F`.** Let `ℓ` be an
+odd prime such that the cyclotomic polynomial `Φ_{ℓ ^ 2}` is irreducible over `F`. For `i ≠ 0`, the
+`ℓ`-primary part of `W_i(F)` has order `ℓ ^ (1 + v_ℓ(i))` if `ℓ - 1` divides `i`, and is trivial
+otherwise. -/
+theorem natCard_primary_of_irreducible_cyclotomic
+    [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (h : Irreducible (cyclotomic (ℓ ^ 2) F))
+    (hi : i ≠ 0) :
+    Nat.card (primary F K i ℓ) =
+      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 := by
+  have hp : ℓ.Prime := Fact.out
+  have h1 : Irreducible (cyclotomic ℓ F) := by
+    simpa using irreducible_cyclotomic_pow_mono ℓ (by norm_num : 1 ≤ 2) h
+  have : NeZero (ℓ : F) := by
+    have : HasEnoughRootsOfUnity K ℓ := by simpa using ‹∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)› 1
+    obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K ℓ
+    have := hζ.neZero'
+    exact ⟨fun h0 ↦ NeZero.ne (ℓ : K) (by rw [← map_natCast (algebraMap F K), h0, map_zero])⟩
+  let E := CyclotomicField ℓ F
+  have : IsCyclotomicExtension {ℓ} F E := CyclotomicField.isCyclotomicExtension _ _
+  have hE : Module.finrank F E = ℓ - 1 := by
+    rw [IsCyclotomicExtension.finrank E h1, Nat.totient_prime hp]
+  obtain ⟨ζ, hζ⟩ :=
+    IsCyclotomicExtension.exists_isPrimitiveRoot F E (Set.mem_singleton ℓ) hp.ne_zero
+  -- A primitive `ℓ ^ 2`-th root of unity has degree `ℓ (ℓ - 1) > [E : F]`, so `E` contains none.
+  rw [natCard_primary_of_odd hℓ E (a := 1) (by simpa using hζ) (fun ξ hξ ↦ ?_) hi, hE]
+  have : FiniteDimensional F E := IsCyclotomicExtension.finiteDimensional {ℓ} F E
+  have hle := minpoly.natDegree_le (A := F) ξ
+  rw [← minpoly.eq_of_irreducible_of_monic h ?_ (cyclotomic.monic _ F), natDegree_cyclotomic, hE,
+    Nat.totient_prime_pow_succ hp, pow_one] at hle
+  · exact hle.not_gt (lt_mul_left (Nat.sub_pos_of_lt hp.one_lt) hp.one_lt)
+  · rw [aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+    exact hξ.isRoot_cyclotomic (NeZero.pos _)
+
 /-- **The odd primary parts of `w_i(F)` for a number field `F`.** Let `ℓ` be an odd prime,
 `E = F(μ_ℓ)` and `i ≠ 0`. The `ℓ`-primary part of `W_i(F)` has order `ℓ ^ (a + v_ℓ(i))` if `[E : F]`
 divides `i`, where `ℓ ^ a` is the exact power of `ℓ` dividing the number of roots of unity of `E`,
@@ -136,17 +195,7 @@ theorem natCard_primary_of_numberField [NumberField F] [∀ n, HasEnoughRootsOfU
 theorem natCard_primary_rat (K : Type*) [Field K] [Algebra ℚ K] [Normal ℚ K]
     [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] (hℓ : ℓ ≠ 2) (hi : i ≠ 0) :
     Nat.card (primary ℚ K i ℓ) =
-      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 := by
-  have hp : ℓ.Prime := Fact.out
-  let E := CyclotomicField ℓ ℚ
-  have : IsCyclotomicExtension {ℓ} ℚ E := CyclotomicField.isCyclotomicExtension _ _
-  have hord : torsionOrder E = 2 * ℓ := by
-    rw [IsCyclotomicExtension.Rat.torsionOrder_eq (n := ℓ),
-      ite_eq_right (Nat.not_even_iff_odd.2 (hp.odd_of_ne_two hℓ))]
-  have hfac : (torsionOrder E).factorization ℓ = 1 := by
-    simp [hord, Nat.factorization_mul two_ne_zero hp.ne_zero, hp.factorization_self,
-      Nat.prime_two.factorization, hℓ.symm]
-  rw [natCard_primary_of_numberField hℓ E hi, hfac, IsCyclotomicExtension.Rat.finrank ℓ E,
-    Nat.totient_prime hp]
+      if ((ℓ - 1 : ℕ) : ℤ) ∣ i then ℓ ^ (1 + padicValInt ℓ i) else 1 :=
+  natCard_primary_of_irreducible_cyclotomic hℓ (cyclotomic.irreducible_rat (NeZero.pos _)) hi
 
 end TauCeti.WInvariant

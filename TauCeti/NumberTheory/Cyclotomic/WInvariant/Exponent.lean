@@ -38,10 +38,14 @@ all roots of unity of `K`, and `F(μ_n)` is any `n`-th cyclotomic extension of `
   cyclotomic character.
 * `TauCeti.WInvariant.dvd_wInvariant_iff`, `TauCeti.WInvariant.pow_dvd_natCard_primary_iff`: the
   divisors of `w_i(F)`, and of the order of the `ℓ`-primary part.
+* `TauCeti.WInvariant.finite_primary_iff`: the `ℓ`-primary part is finite exactly when `W_i(F)` does
+  not contain all roots of unity of `ℓ`-power order.
 * `TauCeti.WInvariant.natCard_primary_eq_pow`: the order of the `ℓ`-primary part is the largest
   power `ℓ ^ N` such that `W_i(F)` contains the `ℓ ^ N`-th roots of unity.
 * `TauCeti.WInvariant.primary_eq_bot_iff`: the `ℓ`-primary part is trivial exactly when
   `[F(μ_ℓ) : F]` does not divide `i`.
+* `TauCeti.WInvariant.primary_ne_bot_of_isPrimitiveRoot`: the `ℓ`-primary part is nontrivial when
+  `F` contains a primitive `ℓ`-th root of unity.
 * `TauCeti.WInvariant.infinite_primary`: the `ℓ`-primary part is infinite when `[F(μ_ℓ) : F]`
   divides `i` and `F(μ_ℓ)` contains all roots of unity of `ℓ`-power order.
 
@@ -191,6 +195,18 @@ theorem pow_dvd_natCard_primary_iff_torsionBy_le [Fact ℓ.Prime] (ν : ℕ)
         exact NeZero.ne _)
     exact hinf.not_finite (Finite.Set.subset _ (map_primary_le_torsionBy h))
 
+/-- **Finiteness of the `ℓ`-primary part.** Let `K` contain all roots of unity of `ℓ`-power order.
+The `ℓ`-primary part of `W_i(F)` is finite exactly when `W_i(F)` does not contain all of them. -/
+theorem finite_primary_iff [Fact ℓ.Prime] [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)] :
+    Finite (primary F K i ℓ) ↔
+      ∃ n, ¬ Submodule.torsionBy ℤ _ ((ℓ ^ n : ℕ) : ℤ) ≤ WInvariant F K i := by
+  refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ Nat.finite_of_card_ne_zero fun h ↦
+    hn ((pow_dvd_natCard_primary_iff_torsionBy_le n).1 (h ▸ dvd_zero _))⟩
+  by_contra! hall
+  exact Nat.card_pos.ne' (Nat.eq_zero_of_dvd_of_lt
+    ((pow_dvd_natCard_primary_iff_torsionBy_le _).2 (hall (Nat.card (primary F K i ℓ))))
+    (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt))
+
 /-- **The order of the `ℓ`-primary part.** For a prime `ℓ` and an `ℓ ^ ν`-th cyclotomic extension
 `L` of `F`, the power `ℓ ^ ν` divides the order of the `ℓ`-primary part of `W_i(F)` exactly when the
 exponent of `Gal(L / F)` divides `i`. -/
@@ -236,6 +252,19 @@ theorem primary_eq_bot_iff [Normal F K] [Fact ℓ.Prime] [HasEnoughRootsOfUnity 
       (by simp) (by simpa using h)
     exact Submodule.subsingleton_iff_eq_bot.1
       (Nat.card_eq_one_iff_unique.1 (hcard.trans (pow_zero ℓ))).1
+
+/-- If `F` contains a primitive `ℓ`-th root of unity for a prime `ℓ`, then the `ℓ`-primary part of
+`W_i(F)` is nontrivial for every `i`. -/
+theorem primary_ne_bot_of_isPrimitiveRoot (hℓ : ℓ.Prime) {ζ : F} (hζ : IsPrimitiveRoot ζ ℓ) :
+    primary F K i ℓ ≠ ⊥ := by
+  have : NeZero ℓ := ⟨hℓ.ne_zero⟩
+  obtain ⟨x, hx, hord⟩ := (hζ.map_of_injective (algebraMap F K).injective).exists_addOrderOf_eq
+  have hxW : x ∈ WInvariant F K i := mem_iff.2 fun σ ↦ by rw [hx, AlgEquiv.commutes]
+  have hxP : (⟨x, hxW⟩ : WInvariant F K i) ∈ primary F K i ℓ :=
+    mem_primary_iff.2 ⟨1, Subtype.ext (by simp [← hord])⟩
+  intro h
+  rw [h, Submodule.mem_bot, Submodule.mk_eq_zero] at hxP
+  exact hℓ.ne_one (hord.symm.trans (by rw [hxP, addOrderOf_zero]))
 
 /-- **Unbounded roots of unity.** Let `E` be an `ℓ`-th cyclotomic extension of `F` containing
 primitive `ℓ ^ a`-th roots of unity for all `a`. If `[E : F]` divides `i`, the `ℓ`-primary part of

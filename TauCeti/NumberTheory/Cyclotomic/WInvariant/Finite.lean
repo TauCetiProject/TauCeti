@@ -7,18 +7,22 @@ module
 
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.NumberTheory.NumberField.Units.Basic
-public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Basic
+public import TauCeti.NumberTheory.Cyclotomic.WInvariant.Exponent
+public import TauCeti.RingTheory.RootsOfUnity.PPower
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
+import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.NumberTheory.Cyclotomic.WInvariant.Restriction
+import TauCeti.NumberTheory.LocalField.RootsOfUnity.Basic
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.RingTheory.RootsOfUnity.IntegrallyClosed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import TauCeti.RingTheory.RootsOfUnity.Torsion
 
 /-!
-# Finiteness of `W_i(F)` for number fields and finite fields
+# Finiteness of `W_i(F)`
 
 Let `F` be a field with separable closure `K`. The group `W_0(F)` consists of all roots of unity of
 `K` and is infinite. For `i ≠ 0` the group `W_i(F)` is finite when `F` is a number field and when
@@ -31,6 +35,13 @@ root of unity of order a power of two. A number field `F` reduces to `ℚ` by
 of unity as a power of the `q`-th power map, and `W_i` is the group of all roots of unity of order
 dividing `q ^ |i| - 1`.
 
+For an arbitrary field `F` and a prime `ℓ`, the `ℓ`-primary part of `W_i(F)` is finite for `i ≠ 0`
+as soon as the field `E = F(μ_{ℓ ^ m})`, for some `ℓ ^ m > 2`, has only finitely many roots of unity
+of `ℓ`-power order. If it were infinite, `W_i(F)` would contain all roots of unity of `ℓ`-power
+order, so the `i`-th power of the `ℓ`-adic cyclotomic character `χ` would be trivial. On
+`Gal(K / E)` the values of `χ` are principal units of level `m`, and these form a torsion-free
+group. So `χ` would be trivial there, and `E` would contain all roots of unity of `ℓ`-power order.
+
 ## Main results
 
 * `TauCeti.WInvariant.infinite_zero`: `W_0(F)` is infinite.
@@ -38,6 +49,10 @@ dividing `q ^ |i| - 1`.
   `i ≠ 0`.
 * `TauCeti.wInvariant_one_eq_torsionOrder`: `w_1(F)` is the number of roots of unity of a number
   field `F`.
+* `TauCeti.WInvariant.finite_primary`: the `ℓ`-primary part of `W_i(F)` is finite if `K` has
+  finitely many roots of unity of `ℓ`-power order.
+* `TauCeti.WInvariant.finite_primary_of_finite_pPowerRootsOfUnity`: the `ℓ`-primary part of
+  `W_i(F)` is finite if `F(μ_{ℓ ^ m})` has finitely many roots of unity of `ℓ`-power order.
 * `TauCeti.wInvariant_of_finite`: `w_i(F) = q ^ |i| - 1` for a field `F` with `q` elements.
 
 ## References
@@ -121,15 +136,11 @@ private theorem finite_of_numberField_of_normal_rat (F K : Type*) [Field F] [Num
     have h2 := Nat.one_lt_pow hn (by norm_num : 1 < 2)
     have h3 := Nat.one_lt_pow hn (by norm_num : 1 < 3)
     exact ⟨mul_ne_zero (by omega) (by omega)⟩
-  have hmem (x : WInvariant F K i) : ((x : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) ∈
-      rootsOfUnity ((2 ^ n - 1) * (3 ^ n - 1)) K := by
-    refine nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (nsmul_eq_zero_of_mem_rat ?_)
-    have hle := le_mul_finrank ℚ F K i x.property
-    obtain h | h := Int.natAbs_eq (i * Module.finrank ℚ F)
-    · rwa [h] at hle
-    · rwa [h, neg_eq] at hle
-  refine .of_injective (fun x ↦ (⟨_, hmem x⟩ : rootsOfUnity _ K)) fun x y hxy ↦ ?_
-  simpa using hxy
+  refine finite_of_forall_nsmul_eq_zero fun x hx ↦ nsmul_eq_zero_of_mem_rat (i := n) ?_
+  have hle := le_mul_finrank ℚ F K i hx
+  obtain h | h := Int.natAbs_eq (i * Module.finrank ℚ F)
+  · rwa [h] at hle
+  · rwa [h, neg_eq] at hle
 
 /-- **`W_i(F)` is finite for a number field `F` and `i ≠ 0`.** Here `K` can be any normal extension
 of `F`, for instance a separable closure. -/
@@ -175,23 +186,103 @@ theorem coe_oneEquivUnitsTorsion_symm {F K : Type*} [Field F] [Field K] [Algebra
 theorem mem_iff_of_finite {F K : Type*} [Field F] [Finite F] [Field K] [Algebra F K]
     [Algebra.IsAlgebraic F K] {i : ℤ} {x : Additive (CommGroup.torsion Kˣ)} :
     x ∈ WInvariant F K i ↔ (Nat.card F ^ i.natAbs - 1) • x = 0 := by
-  obtain ⟨n, hn, hi⟩ : ∃ n : ℕ, WInvariant F K i = WInvariant F K n ∧ i.natAbs = n := by
-    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
-    · exact ⟨n, rfl, by simp⟩
-    · exact ⟨n, neg_eq F K n, by simp⟩
-  rw [hn, hi]
   let _ := Fintype.ofFinite F
-  rw [sub_nsmul _ (Nat.one_le_pow _ _ Nat.card_pos), one_nsmul, add_neg_eq_zero,
-    mem_iff_forall_rootsOfUnityTwist_apply, Nat.card_eq_fintype_card]
-  refine ⟨fun h ↦ ?_, fun h σ ↦ ?_⟩
-  · rw [← rootsOfUnityTwist_natCast_apply_of_smul_eq_pow
-      (g := FiniteField.frobeniusAlgEquivOfAlgebraic F K) (by simp [AlgEquiv.smul_def]) n]
-    exact h _
-  · -- Every automorphism acts on `x` as a power of the Frobenius does.
-    obtain ⟨k, hk⟩ := (FiniteField.mem_orbit_iff_exists_pow_card_pow F).1 <|
-      (FiniteField.mem_orbit_iff_minpoly_eq F).2 (minpoly.algEquiv_eq σ ((x.toMul : Kˣ) : K))
-    rw [rootsOfUnityTwist_natCast_apply_of_smul_eq_pow hk.symm n, ← pow_mul, mul_comm, pow_mul]
-    rw [pow_smul_eq_of_smul_eq (μ := (1 : ℕ)) (by rw [h, one_nsmul]) k, one_pow, one_nsmul]
+  rw [Nat.card_eq_fintype_card]
+  refine mem_iff_of_forall_exists_apply_eq_pow
+    (φ := FiniteField.frobeniusAlgEquivOfAlgebraic F K) (by simp) fun σ ↦ ?_
+  -- Every automorphism acts on `x` as a power of the Frobenius does.
+  obtain ⟨k, hk⟩ := (FiniteField.mem_orbit_iff_exists_pow_card_pow F).1 <|
+    (FiniteField.mem_orbit_iff_minpoly_eq F).2 (minpoly.algEquiv_eq σ ((x.toMul : Kˣ) : K))
+  exact ⟨k, hk.symm⟩
+
+section Primary
+
+variable {F K : Type*} [Field F] [Field K] [Algebra F K] {i : ℤ} {ℓ : ℕ} [Fact ℓ.Prime]
+
+/-- If `W_i(F)` contains all roots of unity of `ℓ`-power order, an automorphism of `K / F` fixing
+the `ℓ ^ m`-th roots of unity, where `ℓ ^ m > 2`, fixes all of them. -/
+private theorem apply_eq_self_of_forall_torsionBy_le [∀ n, HasEnoughRootsOfUnity K (ℓ ^ n)]
+    (h : ∀ n, Submodule.torsionBy ℤ _ ((ℓ ^ n : ℕ) : ℤ) ≤ WInvariant F K i) (hi : i ≠ 0)
+    {m : ℕ} (hm : 2 < ℓ ^ m) {ζ : K} (hζ : IsPrimitiveRoot ζ (ℓ ^ m)) {σ : Gal(K/F)}
+    (hσ : σ ζ = ζ) {n : ℕ} {ξ : K} (hξ : ξ ^ ℓ ^ n = 1) : σ ξ = ξ := by
+  set χ := cyclotomicCharacter K ℓ σ.toRingEquiv
+  have hχ (n : ℕ) : PadicInt.unitsToZModPow n χ = cyclotomicCharacterModPow ℓ F K n σ :=
+    Units.ext <| (PadicInt.coe_unitsToZModPow_apply n χ).trans
+      (coe_cyclotomicCharacterModPow_apply n σ).symm
+  have hχi : χ ^ i = 1 := by
+    rw [← Subgroup.mem_bot, ← iInf_unitsPrincipal_eq_bot, Subgroup.mem_iInf]
+    intro n
+    rw [← unitsToZModPow_eq_one_iff, map_zpow, hχ]
+    exact (torsionBy_le_iff_forall_cyclotomicCharacterModPow ℓ n).1 (h n) σ
+  have hχm : χ ∈ unitsPrincipal ℓ m := by
+    rw [← unitsToZModPow_eq_one_iff, hχ, cyclotomicCharacterModPow_eq_one_iff]
+    intro t ht
+    obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one ht
+    rw [map_pow, hσ]
+  -- The principal units of level `m` have no torsion.
+  have hχ1 : χ = 1 := by
+    by_contra hne
+    have hm0 : m ≠ 0 := by rintro rfl; norm_num at hm
+    refine not_isOfFinOrder_of_mem_unitsPrincipal (Nat.pos_of_ne_zero hm0) ?_ hχm hne
+      (isOfFinOrder_iff_zpow_eq_one.2 ⟨i, hi, hχi⟩)
+    rintro rfl
+    by_contra! hlt
+    interval_cases m <;> simp_all
+  exact (cyclotomicCharacter_eq_one_iff ℓ).1 hχ1 n ξ hξ
+
+omit [Fact ℓ.Prime] in
+/-- The `ℓ`-primary part of `W_i(F)` is finite when `K` has only finitely many roots of unity of
+`ℓ`-power order. -/
+theorem finite_primary [Finite (pPowerRootsOfUnity ℓ K)] : Finite (primary F K i ℓ) := by
+  have hmem (x : primary F K i ℓ) :
+      (((x : WInvariant F K i) : Additive (CommGroup.torsion Kˣ)).toMul : Kˣ) ∈
+        pPowerRootsOfUnity ℓ K := by
+    obtain ⟨n, hn⟩ := mem_primary_iff.1 x.property
+    exact (mem_pPowerRootsOfUnity_iff _ _ _).2 ⟨n, (mem_rootsOfUnity _ _).1 <|
+      nsmul_eq_zero_iff_toMul_mem_rootsOfUnity.1 (by simpa using congrArg Subtype.val hn)⟩
+  refine .of_injective (fun x ↦ (⟨_, hmem x⟩ : pPowerRootsOfUnity ℓ K)) fun x y hxy ↦ ?_
+  simpa using hxy
+
+/-- **Finiteness of the `ℓ`-primary part of `W_i(F)`.** Let `E` be an `ℓ ^ m`-th cyclotomic
+extension of `F`, where `ℓ ^ m > 2`, with only finitely many roots of unity of `ℓ`-power order. For
+`i ≠ 0` the `ℓ`-primary part of `W_i(F)` is finite. -/
+theorem finite_primary_of_finite_pPowerRootsOfUnity [Normal F K] {m : ℕ} (hm : 2 < ℓ ^ m)
+    (E : Type*) [Field E] [Algebra F E] [IsCyclotomicExtension {ℓ ^ m} F E]
+    [hE : Finite (pPowerRootsOfUnity ℓ E)] (hi : i ≠ 0) : Finite (primary F K i ℓ) := by
+  by_cases hK : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (ℓ ^ n)
+  swap
+  · -- If `K` does not contain all roots of unity of `ℓ`-power order, it contains finitely many.
+    obtain ⟨n, hn⟩ := not_forall.1 hK
+    have : Finite (pPowerRootsOfUnity ℓ K) := by
+      refine .of_injective _ (Subgroup.inclusion_injective (K := rootsOfUnity (ℓ ^ n) K)
+        fun x hx ↦ ?_)
+      obtain ⟨m, hm⟩ := (mem_pPowerRootsOfUnity_iff ℓ K x).1 hx
+      refine (mem_rootsOfUnity' _ _).2 (pow_prime_pow_eq_one_of_forall_not_isPrimitiveRoot
+        Fact.out (fun ζ hζ ↦ hn ⟨_, hζ.pow_pow_sub (NeZero.ne ℓ) n.le_succ⟩) (n := m) ?_)
+      exact (mem_rootsOfUnity' _ _).1 ((mem_rootsOfUnity _ _).2 hm)
+    exact finite_primary
+  have (n : ℕ) : HasEnoughRootsOfUnity K (ℓ ^ n) := ⟨hK n, rootsOfUnity.isCyclic K _⟩
+  refine finite_primary_iff.2 ?_
+  by_contra! h
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ m)
+  let M := IntermediateField.adjoin F {ζ}
+  have : IsCyclotomicExtension {ℓ ^ m} F M := hζ.intermediateField_adjoin_isCyclotomicExtension F
+  let e := IsCyclotomicExtension.algEquiv {ℓ ^ m} F M E
+  -- Every root of unity `ξ` of `ℓ`-power order is fixed by `Gal(K / M)`, so it lies in `M ≃ E`.
+  have hroot (n : ℕ) : ∃ ξ : E, IsPrimitiveRoot ξ (ℓ ^ n) := by
+    obtain ⟨ξ, hξ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K (ℓ ^ n)
+    have : NeZero ((ℓ ^ n : ℕ) : K) := hξ.neZero'
+    obtain ⟨y, rfl⟩ := mem_range_algebraMap_of_isSeparable_of_fixed (F := M) (x := ξ)
+      ((isOfFinOrder_iff_pow_eq_one.2 ⟨_, NeZero.pos _, hξ.pow_eq_one⟩).isSeparable M) fun σ ↦
+        apply_eq_self_of_forall_torsionBy_le (σ := σ.restrictScalars F) h hi hm hζ
+          (σ.commutes ⟨ζ, IntermediateField.mem_adjoin_simple_self F ζ⟩) hξ.pow_eq_one
+    exact ⟨e y, (hξ.of_map_of_injective (algebraMap M K).injective).map_of_injective e.injective⟩
+  have hdvd := (primitiveRoot_pow_iff_dvd_localRootOfUnityOrder_of_finite ℓ E hE _).1
+    (hroot (localRootOfUnityOrder ℓ E hE))
+  exact (localRootOfUnityOrder_pos ℓ E hE).ne'
+    (Nat.eq_zero_of_dvd_of_lt hdvd (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt))
+
+end Primary
 
 end WInvariant
 
