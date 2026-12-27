@@ -21,7 +21,8 @@ These sets are the standard transitive models of the axioms of set theory withou
 uncountable regular `κ`), and the structures in which elementary substructure arguments take
 place. This file proves their basic properties.
 
-* `H_ κ` is transitive and increasing in `κ`, and the ordinals in `H_ κ` are those below `κ.ord`.
+* `H_ κ` is transitive, closed under subsets and increasing in `κ`, and the ordinals in `H_ κ` are
+  those below `κ.ord`.
 * For a regular cardinal `κ`, a set lies in `H_ κ` exactly when it is included in `H_ κ` and has
   fewer than `κ` members. For a singular infinite cardinal this fails: there is a set included in
   `H_ κ` with fewer than `κ` members that does not lie in `H_ κ` (for instance, a set of fewer than
@@ -38,8 +39,9 @@ place. This file proves their basic properties.
 * `ZFSet.hereditarilyLT`: the set `H_ κ` of the sets of hereditary cardinality below `κ`.
 * `ZFSet.mem_hereditarilyLT`: `x ∈ H_ κ` exactly when the transitive closure of `x` has cardinality
   smaller than `κ`.
-* `ZFSet.isTransitive_hereditarilyLT`, `ZFSet.hereditarilyLT_mono`,
-  `ZFSet.toZFSet_mem_hereditarilyLT_iff`: transitivity, monotonicity and the ordinals of `H_ κ`.
+* `ZFSet.isTransitive_hereditarilyLT`, `ZFSet.mem_hereditarilyLT_of_subset`,
+  `ZFSet.hereditarilyLT_mono`, `ZFSet.toZFSet_mem_hereditarilyLT_iff`: transitivity, closure under
+  subsets, monotonicity and the ordinals of `H_ κ`.
 * `ZFSet.IsTransitive.mem_hereditarilyLT_iff`, `ZFSet.powerset_toZFSet_ord_mem_hereditarilyLT_iff`:
   a transitive set lies in `H_ κ` exactly when it has fewer than `κ` members; in particular the
   power set of `μ.ord` lies in `H_ κ` exactly when `2 ^ μ < κ`.
@@ -97,6 +99,10 @@ theorem isTransitive_hereditarilyLT (κ : Cardinal.{u}) : (H_ κ).IsTransitive :
   rw [mem_hereditarilyLT] at hx ⊢
   exact (card_mono (transitiveClosure_subset_transitiveClosure_of_mem hy)).trans_lt hx
 
+/-- The set `H_ κ` is closed under subsets. -/
+theorem mem_hereditarilyLT_of_subset (h : x ⊆ y) (hy : y ∈ H_ κ) : x ∈ H_ κ :=
+  mem_hereditarilyLT.2 ((card_mono (transitiveClosure_mono h)).trans_lt (mem_hereditarilyLT.1 hy))
+
 /-- The sets `H_ κ` increase with `κ`. -/
 @[gcongr]
 theorem hereditarilyLT_mono (h : κ ≤ μ) : H_ κ ⊆ H_ μ :=
@@ -120,10 +126,8 @@ theorem powerset_toZFSet_ord_mem_hereditarilyLT_iff :
 
 /-- For a cardinal `μ < κ`, every subset of the von Neumann ordinal of `μ.ord` lies in `H_ κ`. -/
 theorem mem_hereditarilyLT_of_subset_toZFSet_ord (h : μ < κ) (hy : y ⊆ μ.ord.toZFSet) :
-    y ∈ H_ κ := by
-  rw [mem_hereditarilyLT]
-  refine (card_mono (transitiveClosure_subset (isOrdinal_toZFSet _).isTransitive hy)).trans_lt ?_
-  rwa [Ordinal.card_toZFSet, card_ord]
+    y ∈ H_ κ :=
+  mem_hereditarilyLT_of_subset hy (toZFSet_mem_hereditarilyLT_iff.2 (ord_lt_ord.2 h))
 
 /-- The set `H_ κ` is included in the level `V_ κ.ord` of the cumulative hierarchy. -/
 theorem hereditarilyLT_subset_vonNeumann (κ : Cardinal.{u}) : H_ κ ⊆ V_ κ.ord :=
