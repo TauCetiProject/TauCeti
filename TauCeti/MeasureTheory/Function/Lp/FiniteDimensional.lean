@@ -21,7 +21,7 @@ of a field of functionals by those of its values on the basis vectors
 (`Module.Basis.eLpNorm_le_sum_enorm_mul_eLpNorm_apply`). A function agrees almost everywhere with
 the sum assembled from almost-everywhere representatives of its coordinates
 (`Module.Basis.ae_eq_sum_smul_of_coord_ae_eq`). Applying a field of linear maps `V` to a field
-`u` expands in the same way: in `Lᵖ`, `x ↦ V x (u x)` is the sum of the Hölder products of the
+`u` expands in the same way: `x ↦ V x (u x)` is the sum of the Hölder products of the
 coordinates of `u` with the fields `x ↦ V x (b i)` (`Module.Basis.eq_sum_smul_of_ae_eq_apply`).
 Consequently, an operator into `Lᵖ` with finite-dimensional target is compact as soon as each of
 its scalar projections is compact
@@ -155,20 +155,21 @@ theorem ae_eq_sum_smul_of_coord_ae_eq {R M : Type*} [Semiring R] [AddCommMonoid 
 
 omit [Fact (1 ≤ p)] in
 /-- **Expanding a field of linear maps applied to a field in a finite basis.** Let `b` be a finite
-basis of `M` over `R`, and let `S` be an `R`-algebra. If `N ∈ Lᵖ` represents `x ↦ V x (u x)`, each
-`f i ∈ L^∞` represents the coordinate `x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ Lᵖ`
-represents `x ↦ V x (b i)`, then `N` is the sum of the Hölder products `f i • g i`. -/
+basis of `M` over `R`, let `S` be an `R`-algebra, and let `p`, `q`, `r` be a Hölder triple. If
+`N ∈ Lʳ` represents `x ↦ V x (u x)`, each `f i ∈ Lᵖ` represents the coordinate
+`x ↦ b.coord i (u x)`, read in `S`, and each `g i ∈ L^q` represents `x ↦ V x (b i)`, then `N` is
+the sum of the Hölder products `f i • g i`. -/
 theorem eq_sum_smul_of_ae_eq_apply {R S M H : Type*} [CommSemiring R] [NormedRing S]
     [Algebra R S] [AddCommMonoid M] [Module R M] [TopologicalSpace M] [NormedAddCommGroup H]
     [Module R H] [Module S H] [IsBoundedSMul S H] [IsScalarTower R S H]
-    (b : Module.Basis ι R M) {u : α → M} {V : α → M →L[R] H}
-    {N : Lp H p μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
-    {f : ι → Lp S ∞ μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
-    {g : ι → Lp H p μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
-    N = ∑ i, (f i • g i : Lp H p μ) := by
+    (b : Module.Basis ι R M) {q r : ℝ≥0∞} [p.HolderTriple q r] {u : α → M} {V : α → M →L[R] H}
+    {N : Lp H r μ} (hN : N =ᵐ[μ] fun x ↦ V x (u x))
+    {f : ι → Lp S p μ} (hf : ∀ i, f i =ᵐ[μ] fun x ↦ algebraMap R S (b.coord i (u x)))
+    {g : ι → Lp H q μ} (hg : ∀ i, g i =ᵐ[μ] fun x ↦ V x (b i)) :
+    N = ∑ i, (f i • g i : Lp H r μ) := by
   refine Lp.ext ?_
-  filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H p μ),
-    ae_all_iff.2 fun i ↦ Lp.coeFn_lpSMul (r := p) (f i) (g i), ae_all_iff.2 hf,
+  filter_upwards [hN, Lp.coeFn_finsetSum Finset.univ fun i ↦ (f i • g i : Lp H r μ),
+    ae_all_iff.2 fun i ↦ Lp.coeFn_lpSMul (r := r) (f i) (g i), ae_all_iff.2 hf,
     ae_all_iff.2 hg] with x hNx hsum hsmul hfx hgx
   rw [hNx, hsum, Finset.sum_apply]
   simp only [hsmul, Pi.smul_apply', hfx, hgx, algebraMap_smul]

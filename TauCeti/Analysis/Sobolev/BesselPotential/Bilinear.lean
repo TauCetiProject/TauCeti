@@ -12,6 +12,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.KatoPonce
 import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
 import TauCeti.Analysis.Sobolev.BesselPotential.TameProduct
+import TauCeti.MeasureTheory.Function.Lp.FiniteDimensional
 
 /-!
 # Products and commutators of matrix fields on `H^s(ℝⁿ)`
@@ -31,7 +32,7 @@ hyperbolic systems use them: the coefficient matrix is a constant `Ā` plus a fi
   `‖B (u, v)‖_{H^s} ≤ C ‖B‖ (‖u‖_∞ ‖v‖_{H^s} + ‖u‖_{H^s} ‖v‖_∞)`
 
   (`TemperedDistribution.exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le`). For a coefficient
-  `Ā + u` with a constant `Ā ∈ F`, the constant costs exactly `‖B Ā‖ ‖v‖_{H^s}`
+  `Ā + u` with a constant `Ā ∈ F`, the constant contributes at most `‖B Ā‖ ‖v‖_{H^s}`
   (`TemperedDistribution.exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le`).
 * **The Kato–Ponce commutator estimate, `s > 0`.** For a bounded `K`-Lipschitz field `f` with
   values in `F` and a bounded field `g` with values in `G`,
@@ -48,7 +49,8 @@ For `s > n / 2` no boundedness hypothesis is needed in the product estimate: the
 the bounded bilinear map `BesselPotentialSpace.complexBilinOfFinrankLtL` at exponent `p = 2`, so
 `‖B (u, v)‖_{H^s} ≤ C ‖u‖_{H^s} ‖v‖_{H^s}`.
 
-The constants depend only on `E`, `F`, `H` and `s`, not on `B`. Products are stated for
+The constants in the theorems of this file depend only on `E`, `F`, `H` and `s`; the dependence on
+`B` is the explicit factor `‖B‖`, or `‖B Ā‖` for a constant coefficient. Products are stated for
 an `L²` (or `L^∞`) function `w` that agrees almost everywhere with the pointwise product, as in
 `w =ᵐ[volume] fun x ↦ B (u x) (v x)`, so that any representative of the product can be used.
 
@@ -89,47 +91,30 @@ variable {E F G : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Finit
 
 namespace TemperedDistribution
 
-omit [CompleteSpace F] in
-/-- Expansion of a linear map in a basis of its domain. -/
-private theorem sum_coord_smul_apply {X ι : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
-    [Fintype ι] (b : Basis ι ℂ F) (T : F →L[ℂ] X) (y : F) :
-    ∑ i, (b.coord i).toContinuousLinearMap y • T (b i) = T y := by
-  conv_rhs => rw [← b.sum_repr y]
-  simp only [LinearMap.coe_toContinuousLinearMap', Basis.coord_apply, map_sum, map_smul]
+omit [CompleteSpace F] [FiniteDimensional ℂ F] [CompleteSpace G] [CompleteSpace H] in
+/-- Applying `B y` to the values of an `L^r` function multiplies its norm by at most
+`‖B‖ ‖y‖`. -/
+private theorem norm_apply_compLp_le (B : F →L[ℂ] G →L[ℂ] H) (y : F) {r : ℝ≥0∞}
+    (g : Lp G r (volume : Measure E)) : ‖(B y).compLp g‖ ≤ ‖B‖ * ‖y‖ * ‖g‖ :=
+  ((B y).norm_compLp_le g).trans
+    (mul_le_mul_of_nonneg_right (B.le_opNorm y) (by simp [Lp.norm_def]))
 
-omit [CompleteSpace F] [CompleteSpace G] in
-/-- Expansion of a bilinear map in a basis of its first argument. -/
-private theorem sum_coord_smul_apply_apply {X ι : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [Fintype ι] (b : Basis ι ℂ F) (B : F →L[ℂ] G →L[ℂ] X) (y : F) (z : G) :
-    ∑ i, (b.coord i).toContinuousLinearMap y • B (b i) z = B y z := by
-  conv_rhs => rw [← sum_coord_smul_apply b B y]
-  simp only [_root_.sum_apply, _root_.smul_apply]
+/-- Termwise bounds with weights `m i` add up to a bound with the total weight. -/
+private theorem norm_sum_le_mul_sum_mul {X ι : Type*} [SeminormedAddCommGroup X] [Fintype ι]
+    {x : ι → X} {m : ι → ℝ} {C M Y : ℝ} (h : ∀ i, ‖x i‖ ≤ C * (m i * M * Y)) :
+    ‖∑ i, x i‖ ≤ C * (∑ i, m i) * M * Y := by
+  refine (norm_sum_le_of_le _ fun i _ ↦ h i).trans_eq ?_
+  rw [← Finset.mul_sum, ← Finset.sum_mul, ← Finset.sum_mul]
+  ring
 
-omit [CompleteSpace F] [CompleteSpace G] in
-/-- An `L^r` function almost everywhere equal to `x ↦ B (f x) (g x)` is the sum, over a basis `b`
-of `F`, of the products of the coordinates `bᵢ^* ∘ f` with the fields `B (b i) ∘ g`. -/
-private theorem eq_sum_coord_compLp_smul_compLp {X ι : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℂ X] [Fintype ι] (b : Basis ι ℂ F) (B : F →L[ℂ] G →L[ℂ] X) {p q r : ℝ≥0∞}
-    [p.HolderTriple q r] {f : Lp F p (volume : Measure E)} {g : Lp G q (volume : Measure E)}
-    {w : Lp X r (volume : Measure E)} (hw : w =ᵐ[volume] fun x ↦ B (f x) (g x)) :
-    w = ∑ i, ((b.coord i).toContinuousLinearMap.compLp f • (B (b i)).compLp g :
-      Lp X r (volume : Measure E)) := by
-  have hae : ∀ᵐ x ∂(volume : Measure E), ∀ i,
-      ((b.coord i).toContinuousLinearMap.compLp f • (B (b i)).compLp g :
-        Lp X r (volume : Measure E)) x =
-        (b.coord i).toContinuousLinearMap (f x) • B (b i) (g x) := by
-    refine Filter.eventually_all.2 fun i ↦ ?_
-    filter_upwards [Lp.coeFn_lpSMul (r := r) ((b.coord i).toContinuousLinearMap.compLp f)
-      ((B (b i)).compLp g), (b.coord i).toContinuousLinearMap.coeFn_compLp f,
-      (B (b i)).coeFn_compLp g] with x h₁ h₂ h₃
-    rw [h₁, Pi.smul_apply', h₂, h₃]
-  refine Lp.ext ?_
-  filter_upwards [hw, Lp.coeFn_fun_finsetSum Finset.univ
-    (fun i ↦ ((b.coord i).toContinuousLinearMap.compLp f • (B (b i)).compLp g :
-      Lp X r (volume : Measure E))), hae] with x h₁ h₂ h₃
-  rw [h₁, h₂]
-  simp only [h₃]
-  exact (sum_coord_smul_apply_apply b B (f x) (g x)).symm
+omit [CompleteSpace F] [FiniteDimensional ℂ F] [CompleteSpace G] [CompleteSpace H] in
+/-- Subtracting the constant part `B a₀ ∘ y` from the product `B (a₀ + f) y` leaves `B f y`. -/
+private theorem sub_compLp_const_ae_eq {B : F →L[ℂ] G →L[ℂ] H} {a₀ : F} {f : E → F} {r : ℝ≥0∞}
+    {y : Lp G r (volume : Measure E)} {z : Lp H r (volume : Measure E)}
+    (hz : z =ᵐ[volume] fun x ↦ B (a₀ + f x) (y x)) :
+    (z - (B a₀).compLp y : Lp H r (volume : Measure E)) =ᵐ[volume] fun x ↦ B (f x) (y x) := by
+  filter_upwards [Lp.coeFn_sub z ((B a₀).compLp y), (B a₀).coeFn_compLp y, hz] with x h₁ h₂ h₃
+  rw [h₁, Pi.sub_apply, h₂, h₃, map_add, _root_.add_apply, add_sub_cancel_left]
 
 section Tame
 
@@ -163,33 +148,24 @@ private theorem exists_besselPotentialSpace_toDistr_eq_bilin_and_norm_le (hs : 0
   · have hw' : w =ᵐ[volume] fun x ↦ B (u x) (g x) := by
       filter_upwards [hw, hg] with x h₁ h₂
       rw [h₁, h₂]
-    rw [BesselPotentialSpace.toDistr_sum, eq_sum_coord_compLp_smul_compLp b B hw',
+    rw [BesselPotentialSpace.toDistr_sum,
+      b.eq_sum_smul_of_ae_eq_apply (V := fun x ↦ B.flip (g x)) hw'
+        (fun i ↦ (c i).coeFn_compLp u) fun i ↦ (B (b i)).coeFn_compLp g,
       Lp.toTemperedDistribution_sum]
     simp only [MemSobolev.toBesselPotentialSpace_toDistr]
-    -- The two sums agree after unfolding the local abbreviation `c` of the coordinates.
-    rfl
   · set X := ‖f‖ * ‖hv.toBesselPotentialSpace‖ + ‖hu.toBesselPotentialSpace‖ * ‖g‖
-    calc _ ≤ ∑ i, ‖((hu' i).smul_of_ae_eq hs (hv' i) (hf' i) (hg' i)).toBesselPotentialSpace‖ :=
-          norm_sum_le _ _
-      _ ≤ ∑ i, C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by
-          gcongr with i
-          refine (hCw (hu' i) (hv' i) (hf' i) (hg' i)).trans ?_
-          have hBi : ‖B (b i)‖ ≤ ‖B‖ * ‖b i‖ := B.le_opNorm _
-          have h₁ := (c i).norm_compLp_le f
-          have h₂ := (hv.norm_toBesselPotentialSpace_compLp_le (B (b i))).trans
-            (mul_le_mul_of_nonneg_right hBi (norm_nonneg _))
-          have h₃ := hu.norm_toBesselPotentialSpace_compLp_le (c i)
-          have h₄ := ((B (b i)).norm_compLp_le g).trans
-            (mul_le_mul_of_nonneg_right hBi (norm_nonneg _))
-          calc C * (‖(c i).compLp f‖ * ‖(hv' i).toBesselPotentialSpace‖ +
-                ‖(hu' i).toBesselPotentialSpace‖ * ‖(B (b i)).compLp g‖) ≤
-              C * (‖c i‖ * ‖f‖ * (‖B‖ * ‖b i‖ * ‖hv.toBesselPotentialSpace‖) +
-                ‖c i‖ * ‖hu.toBesselPotentialSpace‖ * (‖B‖ * ‖b i‖ * ‖g‖)) := by
-                gcongr
-            _ = C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by ring
-      _ = C * (∑ i, ‖c i‖ * ‖b i‖) * ‖B‖ * X := by
-          rw [← Finset.mul_sum, ← Finset.sum_mul, ← Finset.sum_mul]
-          ring
+    refine norm_sum_le_mul_sum_mul fun i ↦ (hCw (hu' i) (hv' i) (hf' i) (hg' i)).trans ?_
+    have h₁ := (c i).norm_compLp_le f
+    have h₂ := (hv.norm_toBesselPotentialSpace_compLp_le (B (b i))).trans
+      (mul_le_mul_of_nonneg_right (B.le_opNorm (b i)) (norm_nonneg _))
+    have h₃ := hu.norm_toBesselPotentialSpace_compLp_le (c i)
+    have h₄ := norm_apply_compLp_le B (b i) g
+    calc C * (‖(c i).compLp f‖ * ‖(hv' i).toBesselPotentialSpace‖ +
+          ‖(hu' i).toBesselPotentialSpace‖ * ‖(B (b i)).compLp g‖) ≤
+        C * (‖c i‖ * ‖f‖ * (‖B‖ * ‖b i‖ * ‖hv.toBesselPotentialSpace‖) +
+          ‖c i‖ * ‖hu.toBesselPotentialSpace‖ * (‖B‖ * ‖b i‖ * ‖g‖)) := by
+          gcongr
+      _ = C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by ring
 
 /-- **Bilinear products of bounded `H^s` functions, `s > 0`, are in `H^s`.** Let
 `B : F →L[ℂ] G →L[ℂ] H` be a continuous bilinear map with `F` finite-dimensional and `H` a complex
@@ -254,10 +230,7 @@ theorem exists_norm_toBesselPotentialSpace_const_add_bilin_of_ae_eq_le (hs : 0 <
     exists_norm_toBesselPotentialSpace_bilin_of_ae_eq_le (E := E) (F := F) (G := G) (H := H) hs
   refine ⟨C, hC, fun B a₀ u v w hu hv f g hf hg hw ↦ ?_⟩
   -- Split off the constant part `B a₀ ∘ v` of the product.
-  have hw₁ : (w - (B a₀).compLp v : Lp H 2 (volume : Measure E)) =ᵐ[volume]
-      fun x ↦ B (u x) (v x) := by
-    filter_upwards [Lp.coeFn_sub w ((B a₀).compLp v), (B a₀).coeFn_compLp v, hw] with x h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃, map_add, _root_.add_apply, add_sub_cancel_left]
+  have hw₁ := sub_compLp_const_ae_eq hw
   have h₁ := hu.bilin_of_ae_eq hs B hv hf hg hw₁
   have h₀ := hv.compLp (B a₀)
   have hsplit : (w : 𝓢'(E, H)) = ((B a₀).compLp v : Lp H 2 (volume : Measure E)) +
@@ -317,32 +290,25 @@ theorem exists_besselPotential_bilin_eq_and_norm_sub_bilin_le (hs : 0 < s) :
     (besselPotential_compLp s hfs (c i)) (besselPotential_compLp s hgs (B (b i)))
     (besselPotential_compLp (s - 1) hgs' (B (b i)))
   refine ⟨∑ i, w i, ?_, ?_⟩
-  · rw [eq_sum_coord_compLp_smul_compLp b B hp, Lp.toTemperedDistribution_sum, map_sum,
-      Lp.toTemperedDistribution_sum]
+  · rw [b.eq_sum_smul_of_ae_eq_apply (V := fun x ↦ B.flip (g x)) hp
+        (fun i ↦ (c i).coeFn_compLp f) fun i ↦ (B (b i)).coeFn_compLp g,
+      Lp.toTemperedDistribution_sum, map_sum, Lp.toTemperedDistribution_sum]
     exact Finset.sum_congr rfl fun i _ ↦ hw i
-  · rw [eq_sum_coord_compLp_smul_compLp b B hq]
+  · rw [b.eq_sum_smul_of_ae_eq_apply (V := fun x ↦ B.flip (gs x)) hq
+        (fun i ↦ (c i).coeFn_compLp f) fun i ↦ (B (b i)).coeFn_compLp gs,
+      ← Finset.sum_sub_distrib]
     set X := (K : ℝ) * ‖gs'‖ + ‖fs‖ * ‖g‖
-    rw [← Finset.sum_sub_distrib]
-    calc _ ≤ ∑ i, ‖w i - (c i).compLp f • (B (b i)).compLp gs‖ := norm_sum_le _ _
-      _ ≤ ∑ i, C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by
-          gcongr with i
-          refine (hwn i).trans ?_
-          have hBi : ‖B (b i)‖ ≤ ‖B‖ * ‖b i‖ := B.le_opNorm _
-          have h₁ := ((B (b i)).norm_compLp_le gs').trans
-            (mul_le_mul_of_nonneg_right hBi (norm_nonneg _))
-          have h₂ := (c i).norm_compLp_le fs
-          have h₃ := ((B (b i)).norm_compLp_le g).trans
-            (mul_le_mul_of_nonneg_right hBi (norm_nonneg _))
-          calc C * (((‖c i‖₊ * K : ℝ≥0) : ℝ) * ‖(B (b i)).compLp gs'‖ +
-                ‖(c i).compLp fs‖ * ‖(B (b i)).compLp g‖) ≤
-              C * (‖c i‖ * K * (‖B‖ * ‖b i‖ * ‖gs'‖) +
-                ‖c i‖ * ‖fs‖ * (‖B‖ * ‖b i‖ * ‖g‖)) := by
-                push_cast
-                gcongr
-            _ = C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by ring
-      _ = C * (∑ i, ‖c i‖ * ‖b i‖) * ‖B‖ * X := by
-          rw [← Finset.mul_sum, ← Finset.sum_mul, ← Finset.sum_mul]
-          ring
+    refine norm_sum_le_mul_sum_mul fun i ↦ (hwn i).trans ?_
+    have h₁ := norm_apply_compLp_le B (b i) gs'
+    have h₂ := (c i).norm_compLp_le fs
+    have h₃ := norm_apply_compLp_le B (b i) g
+    calc C * (((‖c i‖₊ * K : ℝ≥0) : ℝ) * ‖(B (b i)).compLp gs'‖ +
+          ‖(c i).compLp fs‖ * ‖(B (b i)).compLp g‖) ≤
+        C * (‖c i‖ * K * (‖B‖ * ‖b i‖ * ‖gs'‖) +
+          ‖c i‖ * ‖fs‖ * (‖B‖ * ‖b i‖ * ‖g‖)) := by
+          push_cast
+          gcongr
+      _ = C * (‖c i‖ * ‖b i‖ * ‖B‖ * X) := by ring
 
 /-- **The Kato–Ponce commutator estimate for a constant plus a Lipschitz coefficient.** Let
 `s > 0`. There is `C ≥ 0`, depending only on `E`, `F`, `H` and `s`, with the following property.
@@ -372,13 +338,8 @@ theorem exists_besselPotential_const_add_bilin_eq_and_norm_sub_bilin_le (hs : 0 
     exists_besselPotential_bilin_eq_and_norm_sub_bilin_le (E := E) (F := F) (G := G) (H := H) hs
   refine ⟨C, hC, fun B a₀ f g a K fs gs gs' p q ha hfa hfs hgs hgs' hp hq ↦ ?_⟩
   -- Split off the constant parts `B a₀ ∘ g` and `B a₀ ∘ gs` of the two products.
-  have hsub {r : ℝ≥0∞} [Fact (1 ≤ r)] {y : Lp G r (volume : Measure E)}
-      {z : Lp H r (volume : Measure E)} (hz : z =ᵐ[volume] fun x ↦ B (a₀ + f x) (y x)) :
-      (z - (B a₀).compLp y : Lp H r (volume : Measure E)) =ᵐ[volume] fun x ↦ B (f x) (y x) := by
-    filter_upwards [Lp.coeFn_sub z ((B a₀).compLp y), (B a₀).coeFn_compLp y, hz]
-      with x h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃, map_add, _root_.add_apply, add_sub_cancel_left]
-  obtain ⟨w, hw, hwn⟩ := h B ha hfa hfs hgs hgs' (hsub hp) (hsub hq)
+  obtain ⟨w, hw, hwn⟩ := h B ha hfa hfs hgs hgs' (sub_compLp_const_ae_eq hp)
+    (sub_compLp_const_ae_eq hq)
   refine ⟨(B a₀).compLp gs + w, ?_, ?_⟩
   · rw [Lp.toTemperedDistribution_add, ← hw, Lp.toTemperedDistribution_sub, map_sub,
       besselPotential_compLp s hgs (B a₀), add_sub_cancel]
