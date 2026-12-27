@@ -30,10 +30,11 @@ through these formulas: it regards `x` as no larger than `y` when it contains th
 injection from `x` to `y`, and such a graph is an injection in the universe of sets, while an
 injection in the universe of sets need not belong to `M`.
 
-A transitive model `M` of ZF contains the graph of the composite of two injections whose graphs
-belong to it. If `M` also satisfies Choice, then `M` contains a choice function for each relation
-in `M`: the graph of a function included in the relation, defined wherever the relation relates an
-element to something.
+A transitive model `M` of ZF contains the domain of each function whose graph belongs to it, the
+graph of the inclusion of one of its elements into a larger one, and the graph of the composite of
+two injections whose graphs belong to it. If `M` also satisfies Choice, then `M` contains a choice
+function for each relation in `M`: the graph of a function included in the relation, defined
+wherever the relation relates an element to something.
 
 ## Main declarations
 
@@ -51,6 +52,10 @@ element to something.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
 * `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
+* `ZFSet.IsTransitive.mem_of_isFunc_left`: a transitive model of ZF contains the domain of each of
+  its functions.
+* `ZFSet.IsTransitive.exists_mem_isInjFunc_of_subset`: a transitive model of ZF contains the
+  inclusion of each of its elements into a larger one.
 * `ZFSet.IsTransitive.exists_mem_isInjFunc_of_isInjFunc`: a transitive model of ZF is closed under
   composition of injections.
 * `ZFSet.IsTransitive.exists_mem_isFunc_subset`: choice functions in a transitive model of ZFC.
@@ -202,8 +207,7 @@ ordinal. -/
 theorem finite_coe_iff_exists_isInjFunc :
     (x : Set ZFSet.{u}).Finite ↔ ∃ n : ℕ, ∃ f, IsInjFunc x (n : Ordinal.{u}).toZFSet f := by
   simp only [exists_isInjFunc_iff_card_le, Ordinal.card_toZFSet, Ordinal.card_nat]
-  rw [← Set.finite_coe_iff, ← mk_lt_aleph0_iff, SetLike.coe_sort_coe, cardinalMk_coe_sort,
-    lift_lt_aleph0]
+  rw [finite_coe_iff_card_lt_aleph0]
   refine ⟨fun h ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt natCast_lt_aleph0⟩
   obtain ⟨n, hn⟩ := lt_aleph0.1 h
   exact ⟨n, hn.le⟩
@@ -216,6 +220,38 @@ open FirstOrder Language
 
 variable {M : ZFSet.{u}} [M ⊨ Theory.zf] (hM : M.IsTransitive)
 include hM
+
+/-- In a transitive model `M` of ZF, the domain `x` of a function whose graph `f` belongs to `M`
+belongs to `M`: it consists of the first entries of the pairs of `f`. -/
+theorem IsTransitive.mem_of_isFunc_left (hf : f ∈ M) (hxf : IsFunc x y f) : x ∈ M := by
+  have hx : x = (⋃₀ ⋃₀ f).sep fun a ↦ ∃ b : M, pair a (b : ZFSet.{u}) ∈ f := by
+    ext a
+    rw [mem_sep]
+    refine ⟨fun ha ↦ ?_, fun ⟨_, b, hab⟩ ↦ (pair_mem_prod.1 (hxf.1 hab)).1⟩
+    obtain ⟨b, -, hab⟩ := hxf.exists_mem ha
+    exact ⟨mem_sUnion_sUnion_of_pair_mem_left hab,
+      ⟨b, hM.mem_of_pair_mem_right (hM.mem_trans hab hf)⟩, hab⟩
+  rw [hx]
+  exact hM.sep_mem_of_definable (Set.Definable.ofPred_exists (hM.definable_pair_mem_const hf _ _))
+    (hM.sUnion_mem (hM.sUnion_mem hf))
+
+/-- **Inclusions in a transitive model of ZF.** If `x ⊆ y` are elements of a transitive model `M`
+of ZF, then `M` contains the graph of the inclusion of `x` into `y`. -/
+theorem IsTransitive.exists_mem_isInjFunc_of_subset (hx : x ∈ M) (hy : y ∈ M) (hxy : x ⊆ y) :
+    ∃ g ∈ M, IsInjFunc x y g := by
+  refine ⟨(prod x y).sep fun w ↦ ∃ a : M, w = pair (a : ZFSet.{u}) (a : ZFSet.{u}),
+    hM.sep_mem_of_definable (Set.Definable.ofPred_exists (hM.definable_eq_pair _ _ _ _))
+      (hM.prod_mem hx hy), isInjFunc_iff.2 ⟨isFunc_iff_forall_mem.2 ⟨sep_subset, fun a ha ↦
+        ⟨a, hxy ha, mem_sep.2 ⟨pair_mem_prod.2 ⟨ha, hxy ha⟩, ⟨a, hM.mem_trans ha hx⟩, rfl⟩⟩,
+      fun a _ b _ b' _ h h' ↦ ?_⟩, fun a a' b h h' ↦ ?_⟩⟩
+  · obtain ⟨-, c, hc⟩ := mem_sep.1 h
+    obtain ⟨-, c', hc'⟩ := mem_sep.1 h'
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hc
+    exact (pair_inj.1 hc').1.trans (pair_inj.1 hc').2.symm
+  · obtain ⟨-, c, hc⟩ := mem_sep.1 h
+    obtain ⟨-, c', hc'⟩ := mem_sep.1 h'
+    obtain ⟨rfl, rfl⟩ := pair_inj.1 hc
+    exact (pair_inj.1 hc').2.trans (pair_inj.1 hc').1.symm
 
 /-- **Composition in a transitive model of ZF.** If `g` and `f`, elements of a transitive model `M`
 of ZF, are the graphs of injective functions from `x` to `y` and from `y` to `z`, then `M` contains
