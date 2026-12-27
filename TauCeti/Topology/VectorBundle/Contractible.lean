@@ -11,9 +11,10 @@ public import TauCeti.Topology.VectorBundle.OrthonormalTrivialization
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 import TauCeti.Topology.FiberBundle.Pullback
 import TauCeti.Topology.VectorBundle.FiberCast
+import TauCeti.Topology.VectorBundle.Hom
 import TauCeti.Topology.VectorBundle.OrthonormalFrame.Pullback
 import TauCeti.Topology.VectorBundle.PointwiseContinuity
-import TauCeti.Topology.VectorBundle.Pullback
+import TauCeti.Topology.VectorBundle.Pullback.Hom
 import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
@@ -80,6 +81,11 @@ needed.
   continuous family of automorphisms.
 * `TauCeti.continuous_symm_apply_of_continuous_frame`: the coordinates of a continuous family of
   vectors in a continuous frame of a finite-rank bundle are continuous.
+* `TauCeti.isClosedMap_of_continuous_frame`: a continuous frame of a finite-rank bundle along a
+  map from a compact space to a Hausdorff base is a closed map into the total space.
+* `TauCeti.continuous_comp_symm_of_continuous_frame`: a continuous frame `φ` of `E` and a
+  continuous family of linear maps `ψ` to `E'` along the same map give a continuous family
+  `ψ ∘ φ⁻¹` in the Hom bundle.
 * `TauCeti.exists_continuous_transition_of_continuous_frame`: continuous frames along two
   pointwise equal maps differ by a continuous family of automorphisms of the model fibre.
 * `TauCeti.continuous_transition_of_totalSpaceMk'_eq`: every family of automorphisms of the model
@@ -87,6 +93,8 @@ needed.
 * `TauCeti.frame_trans_symm_eq_of_totalSpaceMk'_eq`,
   `TauCeti.eq_of_frame_comp_totalSpaceMk'_eq`: frames that agree as maps to the total space have
   the same transitions, and determine the automorphisms they are composed with.
+* `TauCeti.totalSpaceMk'_comp_symm_eq_of_totalSpaceMk'_eq`: families of maps `ψ` and frames `φ` with
+  the same transition between two points give the same homomorphism `ψ ∘ φ⁻¹`.
 * `TauCeti.exists_orthonormal_trivialization_baseSet_eq_univ_of_contractibleSpace`: for a
   finite-rank real bundle with continuous fibre metric, the trivialization can be chosen
   isometric on every fibre.
@@ -194,6 +202,26 @@ theorem frame_trans_symm_eq_of_totalSpaceMk'_eq {b b' : X} {σ₁ σ₂ : F ≃L
   obtain rfl : σ₂ = ρ₂ := ContinuousLinearEquiv.ext (funext fun v ↦ TotalSpace.mk_inj.1 (h₂ v))
   rfl
 
+/-- Let `φ`, `φ'` be frames of `E` at the points `b` and `b'`, and `ψ`, `ψ'` linear maps from the
+model fibre to the fibres of `E'` at these points. If both pairs have the same transition `k` in the
+total space, then the homomorphisms `ψ ∘ φ⁻¹` and `ψ' ∘ φ'⁻¹` from `E` to `E'` agree in the total
+space. -/
+theorem totalSpaceMk'_comp_symm_eq_of_totalSpaceMk'_eq {F' : Type*} [AddCommMonoid F']
+    [Module 𝕜 F'] [TopologicalSpace F'] {E' : X → Type*} [∀ x, AddCommMonoid (E' x)]
+    [∀ x, Module 𝕜 (E' x)] [∀ x, TopologicalSpace (E' x)] {b b' : X} {φ : F ≃L[𝕜] E b}
+    {φ' : F ≃L[𝕜] E b'} {ψ : F →L[𝕜] E' b} {ψ' : F →L[𝕜] E' b'} {k : F → F}
+    (hφ : ∀ v, TotalSpace.mk' F b (φ v) = TotalSpace.mk' F b' (φ' (k v)))
+    (hψ : ∀ v, TotalSpace.mk' F' b (ψ v) = TotalSpace.mk' F' b' (ψ' (k v))) :
+    TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) b
+        (ψ.comp (φ.symm : E b →L[𝕜] F)) =
+      TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) b'
+        (ψ'.comp (φ'.symm : E b' →L[𝕜] F)) := by
+  obtain rfl : b = b' := congrArg TotalSpace.proj (hφ 0)
+  refine congrArg (TotalSpace.mk' _ b) (ContinuousLinearMap.ext fun e ↦ ?_)
+  have h := TotalSpace.mk_inj.1 (hφ (φ.symm e))
+  rw [ContinuousLinearEquiv.apply_symm_apply, ← φ'.symm_apply_eq] at h
+  simpa [h] using TotalSpace.mk_inj.1 (hψ (φ.symm e))
+
 /-- A frame at `b`, read at a point `b'` equal to `b`. -/
 private def frameCast {b b' : X} (h : b = b') (φ : F ≃L[𝕜] E b) : F ≃L[𝕜] E b' :=
   h ▸ φ
@@ -276,6 +304,71 @@ theorem continuous_symm_apply_of_continuous_frame [CompleteSpace 𝕜] [FiniteDi
   -- The coordinate `(e (s y)).2` is `s y` read through `e` on the fibre over `f y`.
   rw [← e.continuousLinearEquivAt_apply' (R := 𝕜) _ (e.mem_source.2 hy),
     ContinuousLinearEquiv.symm_apply_apply]
+
+/-- **A frame along a map of compact spaces is a closed map.** If `φ` is a continuous frame of a
+finite-rank vector bundle along a map `f` from a compact space to a Hausdorff base, then
+`(y, v) ↦ φ y v` is a closed map into the total space. -/
+theorem isClosedMap_of_continuous_frame [CompactSpace B] [T2Space X] [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 F] [VectorBundle 𝕜 F E] {φ : ∀ y, F ≃L[𝕜] E (f y)}
+    (hφ : Continuous fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2)) :
+    IsClosedMap fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2) := by
+  -- The points `(y, e)` with `e` in the fibre over `f y` form a closed set `K`, on which the
+  -- coordinates of `e` in the frame `φ y` are continuous.
+  let K : Set (B × TotalSpace F E) := {p | f p.1 = p.2.proj}
+  have hf : Continuous f := continuous_of_continuous_frame hφ
+  have hK : IsClosed K := isClosed_eq (hf.comp continuous_fst)
+    ((FiberBundle.continuous_proj F E).comp continuous_snd)
+  have hs (p : K) : ∃ e : E (f p.val.1), TotalSpace.mk' F (f p.val.1) e = p.val.2 := by
+    obtain ⟨⟨y, ⟨x, e⟩⟩, h⟩ := p
+    obtain rfl : f y = x := h
+    exact ⟨e, rfl⟩
+  choose s hs using hs
+  have hcoord : Continuous fun p : K ↦ (p.val.1, (φ p.val.1).symm (s p)) :=
+    (continuous_fst.comp continuous_subtypeVal).prodMk <|
+      continuous_symm_apply_of_continuous_frame (f := fun p : K ↦ f p.val.1)
+        (φ := fun p ↦ φ p.val.1)
+        (hφ.comp (((continuous_fst.comp continuous_subtypeVal).comp continuous_fst).prodMk
+          continuous_snd))
+        ((continuous_snd.comp continuous_subtypeVal).congr fun p ↦ (hs p).symm)
+  intro C hC
+  convert isClosedMap_snd_of_compactSpace _
+    (hK.isClosedEmbedding_subtypeVal.isClosedMap _ (hC.preimage hcoord)) using 1
+  ext e
+  constructor
+  · rintro ⟨⟨y, v⟩, hv, rfl⟩
+    refine ⟨(y, TotalSpace.mk' F (f y) (φ y v)), ⟨⟨_, rfl⟩, ?_, rfl⟩, rfl⟩
+    have := TotalSpace.mk_inj.1 (hs ⟨(y, TotalSpace.mk' F (f y) (φ y v)), rfl⟩)
+    simpa [this] using hv
+  · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩
+    exact ⟨_, hp, by simp [hs]⟩
+
+/-- **The change of frame as a section of the Hom bundle.** If `φ` is a continuous frame of a
+finite-rank vector bundle `E` along a continuous map `f`, and `ψ y : F → E' (f y)` is a continuous
+family of linear maps to a second bundle, then `y ↦ ψ y ∘ (φ y)⁻¹` is a continuous family of linear
+maps `E (f y) → E' (f y)`. -/
+theorem continuous_comp_symm_of_continuous_frame [CompleteSpace 𝕜] [FiniteDimensional 𝕜 F]
+    [VectorBundle 𝕜 F E] {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {E' : X → Type*} [∀ x, AddCommGroup (E' x)] [∀ x, Module 𝕜 (E' x)]
+    [∀ x, TopologicalSpace (E' x)] [TopologicalSpace (TotalSpace F' E')] [FiberBundle F' E']
+    [VectorBundle 𝕜 F' E'] [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul 𝕜 (E' x)]
+    {φ : ∀ y, F ≃L[𝕜] E (f y)}
+    (hφ : Continuous fun q : B × F ↦ TotalSpace.mk' F (f q.1) (φ q.1 q.2))
+    {ψ : ∀ y, F →L[𝕜] E' (f y)}
+    (hψ : Continuous fun q : B × F ↦ TotalSpace.mk' F' (f q.1) (ψ q.1 q.2)) :
+    Continuous fun y ↦ TotalSpace.mk' (F →L[𝕜] F') (E := fun x ↦ E x →L[𝕜] E' x) (f y)
+      ((ψ y).comp ((φ y).symm : E (f y) →L[𝕜] F)) := by
+  let g : C(B, X) := ⟨f, continuous_of_continuous_frame hφ⟩
+  -- Pulled back to `B`, the family is a map of total spaces, computed by coordinates in `φ`.
+  refine (Bundle.Pullback.continuous_hom_section_iff g _).1
+    ((continuous_hom_bundle_iff (E₁ := (g : B → X) *ᵖ E) (E₂ := (g : B → X) *ᵖ E') _).2 ?_)
+  have hproj := FiberBundle.continuous_proj F ((g : B → X) *ᵖ E)
+  have hcoord : Continuous fun p : TotalSpace F ((g : B → X) *ᵖ E) ↦ (φ p.proj).symm p.snd :=
+    continuous_symm_apply_of_continuous_frame
+      (f := fun p : TotalSpace F ((g : B → X) *ᵖ E) ↦ f p.proj) (φ := fun p ↦ φ p.proj)
+      (hφ.comp ((hproj.comp continuous_fst).prodMk continuous_snd))
+      (Pullback.continuous_lift F E g)
+  exact (inducing_pullbackTotalSpaceEmbedding F' E' (g : B → X)).continuous_iff.2
+    (hproj.prodMk (hψ.comp (hproj.prodMk hcoord)))
 
 /-- Two continuous frames with the model fibre `F` as their source differ by a continuous family
 of automorphisms of `F`; `TauCeti.continuous_trans_symm_of_continuous_frame` allows any source. -/

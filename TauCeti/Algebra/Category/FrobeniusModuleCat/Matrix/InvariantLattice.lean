@@ -10,6 +10,9 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.StableSubmodule
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Category
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Operations
 
+public import TauCeti.RingTheory.Valuation.AddValuation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
+
 /-!
 # The matrix criterion for invariant lattices
 
@@ -141,6 +144,48 @@ theorem hasInvariantLattice_iff_exists_systemMatrix_eq_map [IsPrincipalIdealRing
     exact ⟨b.extendOfIsFullLattice K, B, hB⟩
   · rintro ⟨b, B, hB⟩
     exact hasInvariantLattice_of_systemMatrix_eq_map hρ b B hB
+
+/-- Suppose the scalar automorphism preserves an additive valuation and the coefficient
+ring maps onto a subring containing its valuation ring. If Frobenius has integral entries
+in a finite basis and the determinant of the inverse matrix is integral, both Frobenius
+and its inverse preserve the span of that basis over the coefficient ring. -/
+theorem invariant_span_of_nonneg_valuation {Γ : Type*} [LinearOrderedAddCommMonoidWithTop Γ]
+    (v : AddValuation K Γ) (hv : ∀ z, v (τ z) = v z)
+    {R : Type*} [CommRing R] [Algebra R K]
+    (hR : ∀ z : K, 0 ≤ v z → z ∈ (algebraMap R K).range)
+    (b : Basis ι K M.carrier) (hd : 0 ≤ v (M.systemMatrix b).val.det)
+    (hf : ∀ i j, 0 ≤ v (b.repr (M.frobenius (b j)) i)) :
+    Set.MapsTo M.frobenius (Submodule.span R (Set.range b)) (Submodule.span R (Set.range b)) ∧
+      Set.MapsTo M.frobeniusEquiv.symm (Submodule.span R (Set.range b))
+        (Submodule.span R (Set.range b)) := by
+  let A := M.systemMatrix b
+  let S : Subalgebra R K := ⊥
+  have memS {z : K} : z ∈ S ↔ z ∈ (algebraMap R K).range :=
+    Algebra.mem_bot.trans RingHom.mem_range'.symm
+  have hS (z : K) (hz : 0 ≤ v z) : z ∈ S := memS.mpr (hR z hz)
+  have he (i j : ι) : (A⁻¹).val i j ∈ S := by
+    rw [show A = M.systemMatrix b from rfl, coe_systemMatrix_inv_eq_toMatrix,
+      Basis.toMatrix_apply, Function.comp_apply]
+    exact hS _ (hf i j)
+  obtain ⟨B, hB⟩ :=
+    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
+      ⟨he, by rw [map_inv, inv_inv, Matrix.GeneralLinearGroup.val_det_apply]; exact hS _ hd⟩
+  have hτ (z : K) : z ∈ S.toSubring ↔ τ z ∈ S.toSubring :=
+    ⟨v.mem_of_le_of_mem (S := S.toSubring) hS (hv z).ge,
+      v.mem_of_le_of_mem (S := S.toSubring) hS (hv z).le⟩
+  let ρ := RingEquiv.restrict τ S.toSubring S.toSubring hτ
+  have hs : Function.Surjective (algebraMap R S) := by
+    rintro ⟨z, hz⟩
+    obtain ⟨r, hr⟩ := RingHom.mem_range'.mp (memS.mp hz)
+    exact ⟨r, Subtype.ext ((Subalgebra.coe_algebraMap S r).trans hr)⟩
+  rw [← Submodule.restrictScalars_span R S hs]
+  have hρ : Function.Semiconj (algebraMap S K) ρ τ := by
+    intro z
+    rw [Subalgebra.algebraMap_apply, Subalgebra.algebraMap_apply]
+    exact RingEquiv.restrict_apply_coe τ S.toSubring S.toSubring hτ z
+  apply invariant_span_of_systemMatrix_eq_map hρ b B⁻¹
+  rw [map_inv, ← _root_.inv_inj, inv_inv]
+  exact hB.symm
 
 end Matrix
 

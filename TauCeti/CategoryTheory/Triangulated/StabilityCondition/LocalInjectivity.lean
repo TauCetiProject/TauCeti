@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Metric
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.PreStability
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Rotation
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.CategoryTheory.Triangulated.Slicing.GrothendieckGroup
 
@@ -58,6 +59,8 @@ a local homeomorphism.
   phases in `(φ, φ + 1)` has `Im (Z(v[E]) · exp (-iπφ)) > 0`.
 * `TauCeti.PreStabilityCondition.im_Z_mul_exp_nonpos_of_interval_Icc`: an object with all its phases
   in `[φ - 1, φ]` has `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`.
+* `TauCeti.PreStabilityCondition.im_Z_mul_exp_nonneg_of_interval_Icc`: an object with all its phases
+  in `[φ, φ + 1]` has `Im (Z(v[E]) · exp (-iπφ)) ≥ 0`.
 * `TauCeti.PreStabilityCondition.P_of_interval_Ioc_of_im_nonneg`: an object with all its phases in
   `(φ - 1, φ]` and `Im (Z(v[E]) · exp (-iπφ)) ≥ 0` lies in `P φ`.
 * `TauCeti.PreStabilityCondition.edist_slicing_le_of_edist_add_lt_one`: **Bayer, Lemma 2.9, for
@@ -167,6 +170,13 @@ line through `exp (iπφ)`: `Im (Z(v[E]) · exp (-iπφ)) ≤ 0`. -/
 theorem im_Z_mul_exp_nonpos_of_interval_Icc {φ : ℝ} (h : σ.slicing.interval (Icc (φ - 1) φ) E) :
     (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im ≤ 0 :=
   σ.im_map_mul_exp_nonpos_of_interval_Icc le_rfl (by simp) (by simpa using h)
+
+/-- An object all of whose phases lie in `[φ, φ + 1]` has central charge on or to the left of the
+line through `exp (iπφ)`: `Im (Z(v[E]) · exp (-iπφ)) ≥ 0`. -/
+theorem im_Z_mul_exp_nonneg_of_interval_Icc {φ : ℝ} (h : σ.slicing.interval (Icc φ (φ + 1)) E) :
+    0 ≤ (σ.Z (v (TriangulatedK0.of E)) * Complex.exp ((-(Real.pi * φ) : ℝ) * Complex.I)).im := by
+  have := σ.im_Z_mul_exp_nonpos_of_interval_Icc (φ := φ + 1) (by simpa using h)
+  rwa [mul_add_one, Complex.im_mul_exp_add_pi, neg_nonpos] at this
 
 /-- An object all of whose phases lie in `(φ - 1, φ]` and whose central charge is on or to the left
 of the line through `exp (iπφ)`, `Im (Z(v[E]) · exp (-iπφ)) ≥ 0`, lies in the slice `P φ`. -/

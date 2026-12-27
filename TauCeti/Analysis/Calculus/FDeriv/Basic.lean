@@ -34,6 +34,8 @@ scalar functions recover both functions as differentiable.
 * `Asymptotics.IsBigO.hasFDerivWithinAt_zero`, `Asymptotics.IsBigO.hasFDerivAt_zero`: a function
   dominated near a point by a function with zero value and zero derivative there has zero
   derivative there as well.
+* `TauCeti.hasFDerivWithinAt_zero_of_isLittleO`: a function which vanishes on `s ∩ A` and is
+  `o(y - x)` along `s \ A` at a point `x` of `s` has zero derivative at `x` within `s`.
 * `LipschitzWith.eNorm_fderiv_le`: a `C`-Lipschitz function has derivative of extended norm at
   most `C`, restating Mathlib's `norm_fderiv_le_of_lipschitz` for the extended norm.
 * `TauCeti.norm_fderiv_le_of_forall_norm_sub_le`: a bound `‖f (x + h) - f x‖ ≤ ‖h‖ K` for all
@@ -145,6 +147,19 @@ theorem Asymptotics.IsBigO.hasFDerivAt_zero (h : f =O[𝓝 x] g)
     (hg : HasFDerivAt g (0 : E →L[𝕜] G) x) (hgx : g x = 0) : HasFDerivAt f (0 : E →L[𝕜] F) x := by
   rw [← hasFDerivWithinAt_univ] at hg ⊢
   exact (nhdsWithin_univ x ▸ h).hasFDerivWithinAt_zero hg hgx (Set.mem_univ x)
+
+open Asymptotics Filter in
+/-- A map vanishing on `s ∩ A` which is `o(y - x)` along `s \ A` at a point `x` of `s` has
+derivative zero at `x` within `s`. -/
+theorem TauCeti.hasFDerivWithinAt_zero_of_isLittleO {A : Set E} (hx : x ∈ s)
+    (h0 : ∀ y ∈ s ∩ A, f y = 0) (hf : f =o[𝓝[s \ A] x] fun y ↦ y - x) :
+    HasFDerivWithinAt f (0 : E →L[𝕜] F) s x := by
+  have hs : f =o[𝓝[s] x] fun y ↦ y - x := by
+    rw [← Set.inter_union_sdiff s A, nhdsWithin_union]
+    refine ((isLittleO_zero _ _).congr' ?_ EventuallyEq.rfl).sup hf
+    filter_upwards [self_mem_nhdsWithin] with y hy using (h0 y hy).symm
+  have hfx : f x = 0 := hs.isBigO.eq_zero_imp.self_of_nhdsWithin hx (sub_self x)
+  simpa [hasFDerivWithinAt_iff_isLittleO, hfx] using hs
 
 end Domination
 

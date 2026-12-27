@@ -67,11 +67,8 @@ theorem ncoeff_field_ncoeff_apply_apply_eq_finsum (B : A.WeakModule M)
         (((B.field a)[[n - i]]) (((B.field b)[[r + i]]) x) -
           (n.negOnePow : ℤ) • ((B.field b)[[n + r - i]]) (((B.field a)[[(i : ℤ)]]) x)) := by
   have h := B.jacobi a b x 0 n r
-  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ))
-    (fun i : ℕ ↦ ((B.field (((A.field a)[[n + i]]) b))[[r - i]]) x)
-  simp only [one_mul, one_smul] at hz
   simp only [zero_add] at h
-  rw [hz] at h
+  rw [TauCeti.Ring.finsum_choose_zero_smul] at h
   simpa using h
 
 /-- The action of a state product is the corresponding product of its action fields. -/
@@ -95,6 +92,18 @@ theorem field_translation (B : A.WeakModule M) (a : V) :
 theorem ncoeff_field_translation (B : A.WeakModule M) (a : V) (n : ℤ) :
     (B.field (A.translation a))[[n]] = (-n) • (B.field a)[[n - 1]] := by
   rw [field_translation, VertexOperator.ncoeff_derivative]
+
+/-- The commutator of a module zero mode with the `n`-th mode acts by the state zero product. -/
+@[simp]
+theorem lie_ncoeff_zero_field (B : A.WeakModule M) (a b : V) (n : ℤ) :
+    ⁅(B.field a)[[0]], (B.field b)[[n]]⁆ = (B.field (((A.field a)[[0]]) b))[[n]] := by
+  apply LinearMap.ext
+  intro x
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp]
+  rw [B.ncoeff_field_comp_apply_sub_eq_finsum a b x 0 n, finsum_eq_single _ 0]
+  · simp
+  · intro i hi
+    simp [Ring.choose_zero_pos ℤ (Nat.pos_of_ne_zero hi)]
 
 /-- At m=1 the general module commutator has exactly two terms. -/
 theorem lie_ncoeff_one_field (B : A.WeakModule M) (a b : V) (n : ℤ) :

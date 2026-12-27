@@ -24,7 +24,8 @@ the base are needed.
 from fibrewise linear equivalences with continuous forward and inverse total-space
 maps. Conversely, applying these functors to an isomorphism gives a native
 `ModuleCat` linear equivalence and a `TopCat` homeomorphism. In particular such an
-isomorphism preserves rank.
+isomorphism preserves rank. On the fibres themselves it is the continuous linear equivalence
+`CategoryTheory.Iso.finiteRankAtlasFiberEquiv`.
 
 The topology used here is the glued native vector-bundle-core topology from
 `FiniteRankAtlas.totalSpaceHomeomorph`, not the product topology on the coordinates.
@@ -199,6 +200,61 @@ theorem finiteRankAtlas_rank_eq (e : A ≅ D) : A.rank = D.rank := by
     _ = Module.finrank 𝕜 ((FiniteRankAtlas.fiberFunctor x).obj D) :=
       ((FiniteRankAtlas.fiberFunctor x).mapIso e).toLinearEquiv.finrank_eq
     _ = D.rank x := Module.finrank_fin_fun 𝕜
+
+/-- The isomorphism of fibres at `x` given by an isomorphism of atlases. -/
+def finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) : A.Fiber x ≃L[𝕜] D.Fiber x :=
+  .ofContinuousLinearMap (e.hom.fiberCLM x) (e.inv.fiberCLM x)
+    (by rw [← FiniteRankAtlas.fiberCLM_comp, e.inv_hom_id, FiniteRankAtlas.fiberCLM_id])
+    (by rw [← FiniteRankAtlas.fiberCLM_comp, e.hom_inv_id, FiniteRankAtlas.fiberCLM_id])
+
+@[simp] theorem finiteRankAtlasFiberEquiv_apply (e : A ≅ D) (x : X) (v : A.Fiber x) :
+    e.finiteRankAtlasFiberEquiv x v = e.hom.fiberMap x v := (rfl)
+
+@[simp] theorem coe_finiteRankAtlasFiberEquiv (e : A ≅ D) (x : X) :
+    (e.finiteRankAtlasFiberEquiv x : A.Fiber x →L[𝕜] D.Fiber x) = e.hom.fiberCLM x := (rfl)
+
+@[simp] theorem finiteRankAtlasFiberEquiv_symm_apply (e : A ≅ D) (x : X) (v : D.Fiber x) :
+    (e.finiteRankAtlasFiberEquiv x).symm v = e.inv.fiberMap x v := (rfl)
+
+@[simp] theorem coe_finiteRankAtlasFiberEquiv_symm (e : A ≅ D) (x : X) :
+    ((e.finiteRankAtlasFiberEquiv x).symm : D.Fiber x →L[𝕜] A.Fiber x) = e.inv.fiberCLM x := (rfl)
+
+@[simp] theorem finiteRankAtlasFiberEquiv_symm (e : A ≅ D) (x : X) :
+    e.symm.finiteRankAtlasFiberEquiv x = (e.finiteRankAtlasFiberEquiv x).symm := (rfl)
+
+@[simp] theorem finiteRankAtlasFiberEquiv_refl (A : FiniteRankAtlas 𝕜 X) (x : X) :
+    (Iso.refl A).finiteRankAtlasFiberEquiv x = .refl 𝕜 (A.Fiber x) := by
+  refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
+  rw [finiteRankAtlasFiberEquiv_apply, refl_hom, FiniteRankAtlas.fiberMap_id, LinearMap.id_apply,
+    ContinuousLinearEquiv.refl_apply]
+
+@[simp] theorem finiteRankAtlasFiberEquiv_trans {C : FiniteRankAtlas 𝕜 X} (e : A ≅ D) (e' : D ≅ C)
+    (x : X) : (e ≪≫ e').finiteRankAtlasFiberEquiv x =
+      (e.finiteRankAtlasFiberEquiv x).trans (e'.finiteRankAtlasFiberEquiv x) := by
+  refine ContinuousLinearEquiv.ext (funext fun v ↦ ?_)
+  rw [ContinuousLinearEquiv.trans_apply]
+  simp only [finiteRankAtlasFiberEquiv_apply, trans_hom, FiniteRankAtlas.fiberMap_comp,
+    LinearMap.comp_apply]
+
+/-- The inverse of an isomorphism of atlases undoes it on every fibre. -/
+@[simp] theorem finiteRankAtlas_fiberMap_hom_inv_id (e : A ≅ D) (x : X) :
+    e.inv.fiberMap x ∘ₗ e.hom.fiberMap x = LinearMap.id := by
+  rw [← FiniteRankAtlas.fiberMap_comp, e.hom_inv_id, FiniteRankAtlas.fiberMap_id]
+
+/-- An isomorphism of atlases undoes its inverse on every fibre. -/
+@[simp] theorem finiteRankAtlas_fiberMap_inv_hom_id (e : A ≅ D) (x : X) :
+    e.hom.fiberMap x ∘ₗ e.inv.fiberMap x = LinearMap.id :=
+  e.symm.finiteRankAtlas_fiberMap_hom_inv_id x
+
+/-- The inverse of an isomorphism of atlases undoes it on every vector. -/
+@[simp] theorem finiteRankAtlas_fiberMap_hom_inv_id_apply (e : A ≅ D) (x : X) (v : A.Fiber x) :
+    e.inv.fiberMap x (e.hom.fiberMap x v) = v :=
+  LinearMap.congr_fun (e.finiteRankAtlas_fiberMap_hom_inv_id x) v
+
+/-- An isomorphism of atlases undoes its inverse on every vector. -/
+@[simp] theorem finiteRankAtlas_fiberMap_inv_hom_id_apply (e : A ≅ D) (x : X) (v : D.Fiber x) :
+    e.hom.fiberMap x (e.inv.fiberMap x v) = v :=
+  LinearMap.congr_fun (e.finiteRankAtlas_fiberMap_inv_hom_id x) v
 
 end CategoryTheory.Iso
 

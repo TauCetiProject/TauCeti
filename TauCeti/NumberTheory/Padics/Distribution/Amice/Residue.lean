@@ -80,7 +80,7 @@ theorem restrictResidue_eq_sum_mulAddChar (hζ : IsPrimitiveRoot ζ (p ^ n)) (b 
     have := hζ.neZero'
     exact_mod_cast NeZero.ne ((p ^ n : ℕ) : K)
   have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne _)
-  refine eval_injective K PadicInt.isSMulRegular_natCast_p_of_module_padic <|
+  refine eval_injective K (PadicInt.isSMulRegular_natCast_p_of_module ℚ_[p]) <|
     ContinuousMap.ext fun x ↦ ?_
   have hχ (j : ℕ) := PadicInt.addChar_of_value_at_one_sub_one_apply
     (by rw [pow_right_comm, hζ.pow_eq_one, one_pow] : (ζ ^ j) ^ p ^ n = 1)

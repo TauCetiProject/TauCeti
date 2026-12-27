@@ -195,7 +195,7 @@ theorem associated_scharlauTransfer [Invertible (2 : K)]
     (Invertible.map (algebraMap K L) 2).copy 2 (map_ofNat _ _).symm
   simp only [associated_apply, Module.End.smul_def, half_moduleEnd_apply_eq_half_smul,
     smul_eq_mul]
-  rw [← TauCeti.map_invOf_two (algebraMap K L), ← Algebra.smul_def, map_smul]
+  rw [← TauCeti.map_invOf_ofNat (algebraMap K L) 2, ← Algebra.smul_def, map_smul]
   simp
 
 /-- A Frobenius functional preserves the radical when two is invertible. -/

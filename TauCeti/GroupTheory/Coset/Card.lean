@@ -16,8 +16,8 @@ import TauCeti.GroupTheory.Coset.Basic
 Let `W` be a subgroup of a group `G` and `K ⊆ G` a union of left cosets of `W`, that is
 `k * w ∈ K` for `k ∈ K` and `w ∈ W`. The left cosets of `W` meeting `K` are those contained in
 `K`, so `K` is recovered from its image in `G ⧸ W`. This file counts that image along a refinement
-`W' ≤ W`: each coset of `W` is the union of `[W : W']` cosets of `W'`. In particular a subgroup
-`U ≥ W` meets exactly `[U : W]` left cosets of `W`. These counts compute volumes of compact open
+`W' ≤ W`: each coset of `W` is the union of `[W : W']` cosets of `W'`. A subgroup `U`
+meets exactly `[U : W ⊓ U]` left cosets of `W`. These counts compute volumes of compact open
 sets in a locally profinite group, which are finite unions of cosets of a compact open subgroup.
 
 ## Main results
@@ -26,7 +26,7 @@ sets in a locally profinite group, which are finite unions of cosets of a compac
   of `g` lies in the image of `K` exactly when `g ∈ K`.
 * `Subgroup.ncard_image_mk_of_le`: for `W' ≤ W`, a union of left cosets of `W` meets `[W : W']`
   times as many left cosets of `W'` as of `W`.
-* `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U ≥ W` meets `[U : W]` left cosets of `W`.
+* `Subgroup.ncard_image_mk_eq_relIndex`: a subgroup `U` meets `[U : W ⊓ U]` left cosets of `W`.
 * `Subgroup.relIndex_eq_ncard_orbit`: the relative index of `W` in any subgroup `U` is the number
   of left cosets of `W` in the orbit of the coset `W` under `U`.
 * `Subgroup.relIndex_eq_natCard_of_surjective`: if the fibres of a surjection `f : K → T` from a
@@ -96,29 +96,24 @@ theorem ncard_image_mk_of_le (hKW : ∀ k ∈ K, ∀ w ∈ W, k * w ∈ K) {W' :
   rw [← ncard_image_of_injective _ e.injective, himage, ncard_prod, ncard_univ,
     ← index_eq_card, relIndex]
 
-/-- A subgroup `U` containing `W` meets exactly `[U : W]` left cosets of `W`. -/
-@[to_additive /-- An additive subgroup `U` containing `W` meets exactly `[U : W]` cosets of
-`W`. -/]
-theorem ncard_image_mk_eq_relIndex {U : Subgroup G} (h : W ≤ U) :
-    (((↑) : G → G ⧸ W) '' U).ncard = W.relIndex U := by
-  have hU : ∀ k ∈ (U : Set G), ∀ w ∈ U, k * w ∈ (U : Set G) := fun _ hk _ hw ↦ U.mul_mem hk hw
-  have hone : ((↑) : G → G ⧸ U) '' U = {((1 : G) : G ⧸ U)} := by
-    ext q
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    rw [mk_mem_image_iff_of_forall_mul_mem hU, mem_singleton_iff, eq_comm, QuotientGroup.eq,
-      inv_one, one_mul, SetLike.mem_coe]
-  rw [ncard_image_mk_of_le hU h, hone, ncard_singleton, one_mul]
-
 /-- The relative index of `W` in a subgroup `U` is the number of left cosets of `W` in the orbit
-of the coset `W` under `U`. Unlike `Subgroup.ncard_image_mk_eq_relIndex`, this does not assume
-`W ≤ U`. -/
+of the coset `W` under `U`. -/
 @[to_additive /-- The relative index of `W` in an additive subgroup `U` is the number of cosets
-of `W` in the orbit of the coset `W` under `U`. Unlike `AddSubgroup.ncard_image_mk_eq_relIndex`,
-this does not assume `W ≤ U`. -/]
+of `W` in the orbit of the coset `W` under `U`. -/]
 theorem relIndex_eq_ncard_orbit (W U : Subgroup G) :
     W.relIndex U = (MulAction.orbit U ((1 : G) : G ⧸ W)).ncard := by
   rw [relIndex, ← MulAction.index_stabilizer, ← MulAction.stabilizer_subgroupOf,
     MulAction.stabilizer_quotient]
+
+/-- A subgroup `U` meets exactly `W.relIndex U = [U : W ⊓ U]` left cosets of `W`. -/
+@[to_additive /-- An additive subgroup `U` meets exactly `W.relIndex U = [U : W ⊓ U]` cosets of
+`W`. -/]
+theorem ncard_image_mk_eq_relIndex (W U : Subgroup G) :
+    (((↑) : G → G ⧸ W) '' U).ncard = W.relIndex U := by
+  rw [relIndex_eq_ncard_orbit, MulAction.orbit, ← Subtype.range_coe (s := (U : Set G)),
+    ← range_comp]
+  congr! with u
+  simp [Subgroup.smul_def]
 
 /-- A subgroup `U` in which a finite subgroup `W` has nonzero relative index is finite. -/
 @[to_additive /-- An additive subgroup `U` in which a finite additive subgroup `W` has nonzero

@@ -78,20 +78,13 @@ on `𝔤`, `d/dt B(Ad_(exp tA) p, X) = B(⁅A, Ad_(exp tA) p⁆, X)` at every ti
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul (s : ℝ) :
     HasDerivAt (fun t : ℝ ↦ B (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • A)) p) X)
       (B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X) s := by
-  -- `v ↦ B v X` as a continuous functional on the model space `E`, to which
-  -- `GroupLieAlgebra I G` reduces definitionally; the normed derivative API is stated on `E`.
-  let φ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (show E →ₗ[ℝ] ℝ from B.flip X)
-  -- The derivative of the orbit curve is `ad A` applied to the curve, read on `E`; applying `φ`
-  -- to it gives `B ⁅A, ·⁆ X` by definitional unfolding of these model-space readings.
-  exact φ.hasFDerivAt.comp_hasDerivAt s
-    (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) A p s)
+  exact hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul (B.flip X) A p s
 
 /-- At `t = 0`, the derivative of the height `B(Ad_(exp tA) p, X)` is `B(⁅A, p⁆, X)`. -/
 theorem hasDerivAt_apply_tangentAd_mulInvariantExp_smul_zero :
     HasDerivAt (fun t : ℝ ↦ B (tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (t • A)) p) X)
-      (B ⁅A, p⁆ X) 0 := by
-  simpa [mulInvariantExp_zero, adjointContinuousLinearMap_one] using
-    hasDerivAt_apply_tangentAd_mulInvariantExp_smul B A p X 0
+      (B ⁅A, p⁆ X) 0 :=
+  hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero (B.flip X) A p
 
 /-- **Points commuting with `X` are critical for the height.** For an invariant form `B` and
 `⁅X, p⁆ = 0`, the height `B(Ad_(exp tA) p, X)` has derivative `0` at `t = 0` for every `A`. -/
@@ -117,18 +110,9 @@ theorem hasDerivAt_deriv_apply_tangentAd_mulInvariantExp_smul :
       fun s ↦ B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X :=
     funext fun s ↦ (hasDerivAt_apply_tangentAd_mulInvariantExp_smul B A p X s).deriv
   rw [hderiv]
-  -- `v ↦ B ⁅A, v⁆ X` as a continuous functional on the model space `E`, read as in
-  -- `hasDerivAt_apply_tangentAd_mulInvariantExp_smul`.
-  let ψ : E →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
-    (show E →ₗ[ℝ] ℝ from B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A)
-  have h : HasDerivAt
-      (fun s : ℝ ↦ B ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) (s • A)) p⁆ X)
-      (B ⁅A, ⁅A, tangentAd (I := I) (mulInvariantExp (I := I) (G := G) ((0 : ℝ) • A)) p⁆⁆ X) 0 :=
-    -- As in `hasDerivAt_apply_tangentAd_mulInvariantExp_smul`, `ψ` applied to the model-space
-    -- derivative of the orbit curve unfolds definitionally to `B ⁅A, ⁅A, ·⁆⁆ X`.
-    ψ.hasFDerivAt.comp_hasDerivAt 0
-      (hasDerivAt_tangentAd_mulInvariantExp_smul_apply (I := I) (G := G) A p 0)
-  simpa [mulInvariantExp_zero, adjointContinuousLinearMap_one] using h
+  -- The linear form `B.flip X ∘ₗ ad A` is `v ↦ B ⁅A, v⁆ X`.
+  exact hasDerivAt_linearMap_apply_tangentAd_mulInvariantExp_smul_zero
+    (B.flip X ∘ₗ LieAlgebra.ad ℝ (GroupLieAlgebra I G) A) A p
 
 /-- **The second derivative of a height for an invariant form.** For an invariant form `B`, the
 second derivative of `B(Ad_(exp tA) p, X)` at `t = 0` is `-B(⁅A, p⁆, ⁅A, X⁆)`. When `⁅X, p⁆ = 0`,

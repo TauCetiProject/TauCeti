@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Bernstein
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Polynomial.Derivative
 
 /-!
 # Binomial moments and derivatives of Bernstein polynomials
@@ -20,11 +21,14 @@ The derivative of a Bernstein sum `∑_{ν ≤ n+1} c ν • bernsteinPolynomial
 `(n + 1) • ∑_{ν ≤ n} (c (ν + 1) - c ν) • bernsteinPolynomial R n ν`: differentiating lowers the
 degree by one and replaces the coefficients by their forward differences. Over `ℝ` the Bernstein
 basis is a partition of unity on `[0, 1]`, so this bounds the derivative of a Bernstein
-approximation by the largest difference quotient of the sampled function.
+approximation by the largest difference quotient of the sampled function. Each basis polynomial
+satisfies `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`, the identity behind the recurrence of the central
+moments of the Bernstein basis.
 
 ## Main statements
 
 * `bernsteinPolynomial.sum_choose_smul`: the identity above, over a commutative ring.
+* `bernsteinPolynomial.X_mul_one_sub_X_mul_derivative`: `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`.
 * `bernsteinPolynomial.derivative_sum_smul`: the derivative of a Bernstein sum.
 -/
 
@@ -59,6 +63,16 @@ theorem sum_choose_smul (n k : ℕ) :
     rw [mul_comm, ← Nat.cast_mul, ← Nat.cast_mul, this]
   rw [bernsteinPolynomial, Nat.add_sub_add_left, nsmul_eq_mul, nsmul_eq_mul, pow_add]
   linear_combination (X ^ k * X ^ i * (1 - X) ^ (l - i)) * hc
+
+/-- The derivative of a Bernstein polynomial: `X (1 - X) b'ₙ,ᵥ = (ν - n X) bₙ,ᵥ`. -/
+theorem X_mul_one_sub_X_mul_derivative (n ν : ℕ) :
+    X * (1 - X) * derivative (bernsteinPolynomial R n ν) =
+      (C (ν : R) - C (n : R) * X) * bernsteinPolynomial R n ν := by
+  rcases lt_or_ge n ν with hnν | hνn
+  · simp [eq_zero_of_lt R hnν]
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hνn
+  rw [bernsteinPolynomial, Nat.add_sub_cancel_left, ← map_natCast C ((ν + l).choose ν),
+    X_mul_one_sub_X_mul_derivative_C_mul_X_pow_mul_one_sub_X_pow, Nat.cast_add]
 
 /-- The derivative of a Bernstein sum is the Bernstein sum of one degree less of the forward
 differences of its coefficients, times the degree:
