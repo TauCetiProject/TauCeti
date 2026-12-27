@@ -59,10 +59,6 @@ local notation "L" => FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
 local notation "A" => BDeRhamPlus 𝓞_ℂ_[p] p
 local notation "B" => BDeRham 𝓞_ℂ_[p] p
 
-private theorem smooth_of_finiteType (H : Type*) [CommRing H] [HopfAlgebra L H]
-    [Algebra.FiniteType L H] : Algebra.Smooth L H :=
-  (smoothCommHopfAlgProperty_iff (.of L H)).mp (smoothCommHopfAlgProperty_of_charZero L (.of L H))
-
 /-- **Rational points over the completion of `M` are Zariski dense.** Let `L` be the field of
 `G_M`-invariants of `ℂ_p`. On a connected affine group of finite type over `L` only the zero
 function vanishes at all `L`-points. -/
@@ -73,7 +69,7 @@ theorem vanishingIdeal_top_eq_bot_of_connectedSpace {H : Type*} [CommRing H]
     ⟨p, by exact_mod_cast hp.out.ne_zero, by simpa using hp.out.ne_one⟩
   have hL : IsClosed (L : Set ℂ_[p]) := isClosed_fixedPoints_of_continuousConstSMul
   have : CompleteSpace L := hL.completeSpace_coe
-  have := smooth_of_finiteType (M := M) H
+  have := HopfAlgebra.smooth_of_charZero L H
   exact HopfIdeal.vanishingIdeal_eq_bot_of_isOpen isOpen_univ
 
 variable [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M]
@@ -94,7 +90,7 @@ noncomputable def bDeRhamFixedSchubertCellEquiv (l : H →ₐc[L] LaurentPolynom
       (fixedSchubertCell Γ A l : Set (WithConv (H →ₐ[L] B) ⧸
         (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom L A B)).range)) :=
   have : IsFractionRing A B := bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
-  have := smooth_of_finiteType (M := M) H
+  have := HopfAlgebra.smooth_of_charZero L H
   fixedSchubertCellEquiv vanishingIdeal_top_eq_bot_of_connectedSpace
     exists_sub_algebraMap_fixedPoints_mem_ideal l
 
@@ -108,7 +104,7 @@ theorem coe_bDeRhamFixedSchubertCellEquiv_apply_mk (l : H →ₐc[L] LaurentPoly
           WithConv (H →ₐ[L] B) ⧸
             (AlgHom.mapValue (H := H) (IsScalarTower.toAlgHom L A B)).range) :=
   have : IsFractionRing A B := bDeRham_isFractionRing p ℂ_[p] 𝓞_ℂ_[p]
-  have := smooth_of_finiteType (M := M) H
+  have := HopfAlgebra.smooth_of_charZero L H
   coe_fixedSchubertCellEquiv_apply_mk _ _ hξ ht g
 
 /-- The inverse of `bDeRhamFixedSchubertCellEquiv`, the Białynicki-Birula map on `G_M`-fixed points,
