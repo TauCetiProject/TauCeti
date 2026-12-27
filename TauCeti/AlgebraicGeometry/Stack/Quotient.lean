@@ -110,6 +110,10 @@ theorem representableProperty_fst_π_iff (hR : Presheaf.IsSheaf Scheme.fppfTopol
     (P : MorphismProperty SchemePresheaf.{u}) :
     RepresentableProperty P (Stack.twoFiberProduct.fst.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX)) ↔
       RepresentableProperty P (ofSheafMap (F := ⟨𝒢.R, hR⟩) (G := ⟨𝒢.X, hX⟩) ⟨𝒢.s⟩) := by
+  -- By definition, `π 𝒢 hX` is the projection `Stack.quotient.π` of the general construction
+  -- (`π_def`) and the pseudofunctor of `ofSheaf F` is `ofPresheaf F.obj`
+  -- (`ofSheaf_toSchPseudofunctor`). The types below, and the statements about `Stack.quotient`
+  -- applied to `κ`, are identified in this way.
   let κ : (ofSheaf ⟨𝒢.R, hR⟩).toSchPseudofunctor ⟶
       Stack.twoFiberProduct.{u + 1, u} (π 𝒢 hX) (π 𝒢 hX) :=
     Stack.quotient.toTwoFiberProduct Scheme.fppfTopology 𝒢

@@ -23,6 +23,7 @@ proves that they are equivalent.
 
 * `TauCeti.Stack.quotient.sigmaOverComparison J G`: the comparison `[X/R] ⟶ sigmaOver [X/R]` from
   the quotient stack of the extension to the extension of the quotient stack.
+* `TauCeti.Stack.quotient.sigmaOverComparisonObjπIso`: it is compatible with the projections.
 * `TauCeti.Stack.quotient.isEquivalence_sigmaOverComparison_app`: it is an equivalence on fibres.
 -/
 
@@ -46,6 +47,14 @@ def sigmaOverUnit : toPseudofunctor.{max (v + 1) u} G.sigmaOver ⟶
     Pseudofunctor.sigmaOver.{v, max (v + 1) u, v, u} (quotient (J.over S) G) :=
   (sigmaOverToPseudofunctor.{max (v + 1) u} G).equivalenceOfIsEquivalence.inv ≫
     sigmaOver.mapStrongTrans.{v, max (v + 1) u, v, u} (unit (J.over S) G)
+
+/-- On the extension of the prestack of `G`, `sigmaOverUnit` is the extension of the canonical
+strong transformation from the prestack of `G` to its quotient stack. -/
+def sigmaOverToPseudofunctorCompSigmaOverUnitIso :
+    sigmaOverToPseudofunctor.{max (v + 1) u} G ≫ sigmaOverUnit J G ≅
+      sigmaOver.mapStrongTrans.{v, max (v + 1) u, v, u} (unit (J.over S) G) :=
+  (α_ _ _ _).symm ≪≫ whiskerRightIso
+    (sigmaOverToPseudofunctor.{max (v + 1) u} G).equivalenceOfIsEquivalence.unit.symm _ ≪≫ λ_ _
 
 /-- `sigmaOverUnit` is fully faithful on fibres. -/
 def fullyFaithfulSigmaOverUnitApp (U : C) :
@@ -83,6 +92,32 @@ def sigmaOverComparison :
 def unitCompSigmaOverComparisonIso :
     unit J G.sigmaOver ≫ sigmaOverComparison J G ≅ sigmaOverUnit J G :=
   unitCompDescIso J (sigmaOverUnit J G)
+
+variable {G} in
+/-- The comparison is compatible with the projections: it sends the image in the quotient stack of a
+section `(a, x)` of the extension of `G`, for `a : T ⟶ S` and an object `x` of `G` over `(T, a)`, to
+the pair of `a` and the image of `x`. -/
+def sigmaOverComparisonObjπIso {T : C} (a : T ⟶ S) (x : G.X.obj (op (Over.mk a))) :
+    ((sigmaOverComparison J G).app (.mk (op T))).toFunctor.obj
+        (((π J G.sigmaOver).app (.mk (op T))).toFunctor.obj
+          ((ofPresheaf.objEquiv.{max (v + 1) u} (P := G.sigmaOver.X) (op T)).symm ⟨a, x⟩)) ≅
+      (sigmaOver.ι.{v, max (v + 1) u, v, u} (quotient (J.over S) G) a).obj
+        (((π (J.over S) G).app (.mk (op (Over.mk a)))).toFunctor.obj
+          ((ofPresheaf.objEquiv.{max (v + 1) u} (op (Over.mk a))).symm x)) :=
+  let y : sigmaOver.Obj (toPseudofunctor.{max (v + 1) u} G) T := ⟨a, ⟨x⟩⟩
+  let e := sigmaOverToPseudofunctor.{max (v + 1) u} G
+  have hy : (e.app (.mk (op T))).toFunctor.obj y =
+      (⟨⟨a, x⟩⟩ : Fiber.{max (v + 1) u} G.sigmaOver (op T)) := by
+    rw [sigmaOverToPseudofunctor_app_toFunctor]
+    exact congrArg Fiber.mk (sigmaOverFiberFunctor_obj_as y)
+  ((unit J G.sigmaOver ≫ sigmaOverComparison J G).app (.mk (op T))).toFunctor.mapIso
+      (eqToIso hy.symm) ≪≫
+    twoFiberProduct.liftIso.{max (v + 1) u, v} _ _ _ _ (unitCompSigmaOverComparisonIso J G)
+      (.mk (op T))
+      ((e.app (.mk (op T))).toFunctor.obj y) ≪≫
+    ((sigmaOver.mapStrongTrans.{v, max (v + 1) u, v, u} (unit (J.over S) G)).app
+      (.mk (op T))).toFunctor.mapIso
+        ((e.app (.mk (op T))).toFunctor.asEquivalence.unitIso.symm.app y)
 
 /-- **The quotient stack of the extension of a groupoid object is the extension of its quotient
 stack.** -/

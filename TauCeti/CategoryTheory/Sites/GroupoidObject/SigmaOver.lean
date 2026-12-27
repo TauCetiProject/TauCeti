@@ -51,17 +51,6 @@ namespace sigmaOver
 
 variable {G} {T : Cᵒᵖ}
 
-/-- Pairs with the same first component are equal if their second components are. -/
-private lemma mk_eq_mk {P : (Over S)ᵒᵖ ⥤ Type w} {a : T.unop ⟶ S} {x y : P.obj (op (Over.mk a))}
-    (h : x = y) : (⟨a, x⟩ : (sigmaPresheaf P).obj T) = ⟨a, y⟩ :=
-  h ▸ rfl
-
-/-- The image of an explicit pair under an induced morphism. -/
-private lemma app_mk {P Q : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (a : T.unop ⟶ S)
-    (x : P.obj (op (Over.mk a))) :
-    (sigmaPresheafMap φ).app T ⟨a, x⟩ = ⟨a, φ.app _ x⟩ :=
-  sigmaPresheafMap_app_apply φ T ⟨a, x⟩
-
 /-- The images of an explicit pair under two morphisms. -/
 private lemma app_app_mk {P Q W : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (ψ : Q ⟶ W) (a : T.unop ⟶ S)
     (x : P.obj (op (Over.mk a))) :
@@ -69,32 +58,17 @@ private lemma app_app_mk {P Q W : (Over S)ᵒᵖ ⥤ Type w} (φ : P ⟶ Q) (ψ 
       ⟨a, ψ.app _ (φ.app _ x)⟩ :=
   (congrArg _ (sigmaPresheafMap_app_apply φ T ⟨a, x⟩)).trans (sigmaPresheafMap_app_apply ψ T _)
 
-/-- Composable arrows of the extension lie over the same morphism to `S`. -/
-lemma fst_eq {f g : (sigmaPresheaf G.R).obj T}
-    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) : f.1 = g.1 := by
-  simpa using congrArg Sigma.fst h
-
-/-- Two arrows of the extension over the same morphism to `S` are composable exactly when the
-arrows of `G` are. -/
-lemma app_mk_eq_app_mk_iff {a : T.unop ⟶ S} {f g : G.R.obj (op (Over.mk a))} :
-    (sigmaPresheafMap G.t).app T ⟨a, f⟩ = (sigmaPresheafMap G.s).app T ⟨a, g⟩ ↔
-      G.t.app _ f = G.s.app _ g := by
-  refine ⟨fun h ↦ eq_of_heq (Sigma.mk.inj_iff.1 ((app_mk G.t a f).symm.trans
-    (h.trans (app_mk G.s a g)))).2, fun h ↦ ?_⟩
-  exact (app_mk G.t a f).trans ((mk_eq_mk h).trans
-    (app_mk G.s a g).symm)
-
 /-- The composite of two composable arrows `f` and `g` of the extension: they lie over the same
 morphism to `S`, and are composed there in `G`. -/
 def comp (f g : (sigmaPresheaf G.R).obj T)
     (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) :
     (sigmaPresheaf G.R).obj T :=
   -- The arrow `g` is transported to the morphism `f.1`, over which `f` lies.
-  ⟨f.1, G.c f.2 (fst_eq h ▸ g.2) (by
+  ⟨f.1, G.c f.2 (fst_eq_of_sigmaPresheafMap_app_eq h ▸ g.2) (by
     obtain ⟨a, f⟩ := f
     obtain ⟨b, g⟩ := g
-    obtain rfl : a = b := fst_eq h
-    exact app_mk_eq_app_mk_iff.1 h)⟩
+    obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h
+    exact sigmaPresheafMap_app_mk_eq_iff.1 h)⟩
 
 /-- Arrows over the same morphism to `S` are composed in `G`. -/
 lemma comp_eq_mk {f g : (sigmaPresheaf G.R).obj T}
@@ -113,12 +87,12 @@ private lemma map_comp {T' : Cᵒᵖ} (φ : T ⟶ T') {f g : (sigmaPresheaf G.R)
       comp ((sigmaPresheaf G.R).map φ f) ((sigmaPresheaf G.R).map φ g) h' := by
   obtain ⟨a, f⟩ := f
   obtain ⟨b, g⟩ := g
-  obtain rfl : a = b := fst_eq h
-  have hfg := app_mk_eq_app_mk_iff.1 h
+  obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h
+  have hfg := sigmaPresheafMap_app_mk_eq_iff.1 h
   refine (congrArg _ (comp_eq_mk h rfl rfl hfg)).trans ?_
   refine Eq.trans ?_ (comp_eq_mk _ (sigmaPresheaf_map φ a f) (sigmaPresheaf_map φ a g)
     (by simp only [NatTrans.naturality_apply, hfg])).symm
-  exact (sigmaPresheaf_map φ a _).trans (mk_eq_mk (G.map_c _ f g hfg))
+  exact (sigmaPresheaf_map φ a _).trans (sigmaPresheaf_mk_inj.2 (G.map_c _ f g hfg))
 
 /-- The source of a composite in the extension. -/
 private lemma s_comp {f g : (sigmaPresheaf G.R).obj T}
@@ -126,9 +100,9 @@ private lemma s_comp {f g : (sigmaPresheaf G.R).obj T}
     (sigmaPresheafMap G.s).app T (comp f g h) = (sigmaPresheafMap G.s).app T f := by
   obtain ⟨a, f⟩ := f
   obtain ⟨b, g⟩ := g
-  obtain rfl : a = b := fst_eq h
-  refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
-  exact (app_mk G.s a _).trans ((mk_eq_mk (G.s_c f g _)).trans (app_mk G.s a f).symm)
+  obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h
+  exact (congrArg _ (comp_eq_mk h rfl rfl (sigmaPresheafMap_app_mk_eq_iff.1 h))).trans
+    (sigmaPresheafMap_app_mk_eq_iff.2 (G.s_c f g _))
 
 /-- The target of a composite in the extension. -/
 private lemma t_comp {f g : (sigmaPresheaf G.R).obj T}
@@ -136,9 +110,9 @@ private lemma t_comp {f g : (sigmaPresheaf G.R).obj T}
     (sigmaPresheafMap G.t).app T (comp f g h) = (sigmaPresheafMap G.t).app T g := by
   obtain ⟨a, f⟩ := f
   obtain ⟨b, g⟩ := g
-  obtain rfl : a = b := fst_eq h
-  refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
-  exact (app_mk G.t a _).trans ((mk_eq_mk (G.t_c f g _)).trans (app_mk G.t a g).symm)
+  obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h
+  exact (congrArg _ (comp_eq_mk h rfl rfl (sigmaPresheafMap_app_mk_eq_iff.1 h))).trans
+    (sigmaPresheafMap_app_mk_eq_iff.2 (G.t_c f g _))
 
 /-- Composition in the extension is associative. -/
 private lemma comp_assoc {f g k : (sigmaPresheaf G.R).obj T}
@@ -150,13 +124,13 @@ private lemma comp_assoc {f g k : (sigmaPresheaf G.R).obj T}
   obtain ⟨a, f⟩ := f
   obtain ⟨b, g⟩ := g
   obtain ⟨d, k⟩ := k
-  obtain rfl : a = b := fst_eq h₁
-  obtain rfl : a = d := fst_eq h₂
-  have h₁' := app_mk_eq_app_mk_iff.1 h₁
-  have h₂' := app_mk_eq_app_mk_iff.1 h₂
+  obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h₁
+  obtain rfl : a = d := fst_eq_of_sigmaPresheafMap_app_eq h₂
+  have h₁' := sigmaPresheafMap_app_mk_eq_iff.1 h₁
+  have h₂' := sigmaPresheafMap_app_mk_eq_iff.1 h₂
   refine (comp_eq_mk _ (comp_eq_mk h₁ rfl rfl h₁') rfl (by simp [h₂'])).trans ?_
   refine Eq.trans ?_ (comp_eq_mk _ rfl (comp_eq_mk h₂ rfl rfl h₂') (by simp [h₁'])).symm
-  exact mk_eq_mk (G.c_assoc f g k h₁' h₂')
+  exact sigmaPresheaf_mk_inj.2 (G.c_assoc f g k h₁' h₂')
 
 end sigmaOver
 
@@ -177,44 +151,44 @@ def sigmaOver : GroupoidObject.{max v w} C where
   map_c _ _ φ _ _ h := by exact map_comp φ h _
   s_e T := by
     rintro ⟨a, x⟩
-    exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.s_e x))
+    exact (app_app_mk _ _ a x).trans (sigmaPresheaf_mk_inj.2 (G.s_e x))
   t_e T := by
     rintro ⟨a, x⟩
-    exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.t_e x))
+    exact (app_app_mk _ _ a x).trans (sigmaPresheaf_mk_inj.2 (G.t_e x))
   s_c _ _ _ h := by exact s_comp h
   t_c _ _ _ h := by exact t_comp h
   e_c T := by
     rintro ⟨a, f⟩
     exact (comp_eq_mk _ (app_app_mk _ _ a f) rfl (G.t_e _)).trans
-      (mk_eq_mk (G.e_c f))
+      (sigmaPresheaf_mk_inj.2 (G.e_c f))
   c_e T := by
     rintro ⟨a, f⟩
     exact (comp_eq_mk _ rfl (app_app_mk _ _ a f) (G.s_e _).symm).trans
-      (mk_eq_mk (G.c_e f))
+      (sigmaPresheaf_mk_inj.2 (G.c_e f))
   c_assoc _ _ _ _ h₁ h₂ := by exact comp_assoc h₁ h₂ _ _
   s_i T := by
     rintro ⟨a, f⟩
-    exact (app_app_mk _ _ a f).trans ((mk_eq_mk (G.s_i f)).trans
-      (app_mk G.t a f).symm)
+    exact (app_app_mk _ _ a f).trans ((sigmaPresheaf_mk_inj.2 (G.s_i f)).trans
+      (sigmaPresheafMap_app_apply G.t T ⟨a, f⟩).symm)
   t_i T := by
     rintro ⟨a, f⟩
-    exact (app_app_mk _ _ a f).trans ((mk_eq_mk (G.t_i f)).trans
-      (app_mk G.s a f).symm)
+    exact (app_app_mk _ _ a f).trans ((sigmaPresheaf_mk_inj.2 (G.t_i f)).trans
+      (sigmaPresheafMap_app_apply G.s T ⟨a, f⟩).symm)
   c_i T := by
     rintro ⟨a, f⟩
-    exact (comp_eq_mk _ rfl (app_mk G.i a f) (G.s_i f).symm).trans
-      ((mk_eq_mk (G.c_i f)).trans (app_app_mk _ _ a f).symm)
+    exact (comp_eq_mk _ rfl (sigmaPresheafMap_app_apply G.i T ⟨a, f⟩) (G.s_i f).symm).trans
+      ((sigmaPresheaf_mk_inj.2 (G.c_i f)).trans (app_app_mk _ _ a f).symm)
   i_c T := by
     rintro ⟨a, f⟩
-    exact (comp_eq_mk _ (app_mk G.i a f) rfl (G.t_i f)).trans
-      ((mk_eq_mk (G.i_c f)).trans (app_app_mk _ _ a f).symm)
+    exact (comp_eq_mk _ (sigmaPresheafMap_app_apply G.i T ⟨a, f⟩) rfl (G.t_i f)).trans
+      ((sigmaPresheaf_mk_inj.2 (G.i_c f)).trans (app_app_mk _ _ a f).symm)
 
 /-- Arrows of `G.sigmaOver` over the same morphism `h : T ⟶ S` are composed in `G`. -/
 @[simp]
 lemma sigmaOver_c_mk {T : Cᵒᵖ} (h : T.unop ⟶ S) (f g : G.R.obj (op (Over.mk h)))
     (hfg : G.t.app _ f = G.s.app _ g) :
     G.sigmaOver.c (U := T) ⟨h, f⟩ ⟨h, g⟩
-      (app_mk_eq_app_mk_iff.2 hfg) = ⟨h, G.c f g hfg⟩ :=
+      (sigmaPresheafMap_app_mk_eq_iff.2 hfg) = ⟨h, G.c f g hfg⟩ :=
   (rfl)
 
 variable {G} {J : GrothendieckTopology C}

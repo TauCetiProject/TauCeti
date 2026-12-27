@@ -80,18 +80,6 @@ private lemma pullId_inv_arr {X : Over S} (x : (toPseudofunctor.{w'} G).obj (.mk
       (sigmaOver.pullId (toPseudofunctor.{w'} G) e h x).inv_hom_id).trans
         (toPseudofunctor_id_arr _))
 
-/-- Transport along a vertical morphism does not change a pair. -/
-private lemma mk_map_vert (P : (Over S)ᵒᵖ ⥤ Type v) {T : C} {a b : T ⟶ S} (h : a = b)
-    (x : P.obj (op (Over.mk b))) :
-    (⟨a, P.map (sigmaOver.vert h).op x⟩ : (sigmaPresheaf P).obj (op T)) = ⟨b, x⟩ := by
-  subst h
-  rw [sigmaOver.vert_rfl, op_id, Functor.map_id_apply]
-
-/-- Pairs over the same morphism to `S` are equal if their second components are. -/
-private lemma mk_congr (P : (Over S)ᵒᵖ ⥤ Type v) {T : C} {a : T ⟶ S} {x y : P.obj (op (Over.mk a))}
-    (h : x = y) : (⟨a, x⟩ : (sigmaPresheaf P).obj (op T)) = ⟨a, y⟩ :=
-  h ▸ rfl
-
 /-- Pulling back along a vertical morphism `vert rfl` does not change a section. -/
 private lemma map_vert_rfl (P : (Over S)ᵒᵖ ⥤ Type v) {T : C} {a : T ⟶ S}
     (x : P.obj (op (Over.mk a))) : P.map (sigmaOver.vert (rfl : a = a)).op x = x := by
@@ -113,12 +101,12 @@ def sigmaOverFiberFunctor (T : C) : sigmaOver.Obj (toPseudofunctor.{w'} G) T ⥤
   map {X Y} f :=
     { arr := ⟨X.base, (sigmaOver.Hom.fiber f).arr⟩
       s_arr := (sigmaPresheafMap_app_apply G.s (op T) _).trans
-        (mk_congr G.X (sigmaOver.Hom.fiber f).s_arr)
+        (sigmaPresheaf_mk_inj.2 (sigmaOver.Hom.fiber f).s_arr)
       t_arr := (sigmaPresheafMap_app_apply G.t (op T) _).trans
-        ((mk_congr G.X ((sigmaOver.Hom.fiber f).t_arr.trans
+        ((sigmaPresheaf_mk_inj.2 ((sigmaOver.Hom.fiber f).t_arr.trans
           (toPseudofunctor_map_obj_as _ Y.fiber))).trans
-          (mk_map_vert G.X (sigmaOver.Hom.base_eq f) _)) }
-  map_id X := Fiber.hom_ext ((mk_congr G.R (pullId_inv_arr X.fiber _ _)).trans
+          (sigma_mk_map_homMk_id G.X (sigmaOver.Hom.base_eq f) _)) }
+  map_id X := Fiber.hom_ext ((sigmaPresheaf_mk_inj.2 (pullId_inv_arr X.fiber _ _)).trans
     (sigmaPresheafMap_app_apply G.e (op T) ⟨X.base, X.fiber.as⟩).symm)
   map_comp {X Y Z} f g := by
     obtain ⟨a, x⟩ := X
@@ -130,7 +118,7 @@ def sigmaOverFiberFunctor (T : C) : sigmaOver.Obj (toPseudofunctor.{w'} G) T ⥤
     subst h₁ h₂
     have hf : G.t.app _ f.arr = y.as :=
       f.t_arr.trans ((toPseudofunctor_map_obj_as _ y).trans (map_vert_rfl G.X y.as))
-    refine Fiber.hom_ext ((mk_congr G.R ?_).trans
+    refine Fiber.hom_ext ((sigmaPresheaf_mk_inj.2 ?_).trans
       (sigmaOver_c_mk G a f.arr g.arr (hf.trans g.s_arr.symm)).symm)
     exact (toPseudofunctor_comp_arr f _).trans (c_congr
       ((toPseudofunctor_comp_arr_of_right _ (pullComp_inv_arr _ _ _ _ _)).trans
@@ -153,7 +141,7 @@ lemma sigmaOverFiberFunctor_map_arr {T : C} {X Y : sigmaOver.Obj (toPseudofuncto
 instance isEquivalence_sigmaOverFiberFunctor (T : C) :
     (sigmaOverFiberFunctor.{w'} G T).IsEquivalence where
   faithful := ⟨fun {X Y} f g h ↦ sigmaOver.hom_ext (Fiber.hom_ext
-    (eq_of_heq (Sigma.mk.inj_iff.1 (congrArg Fiber.Hom.arr h)).2))⟩
+    (sigmaPresheaf_mk_inj.1 (congrArg Fiber.Hom.arr h)))⟩
   full := ⟨fun {X Y} r ↦ by
     obtain ⟨a, ⟨x⟩⟩ := X
     obtain ⟨b, ⟨y⟩⟩ := Y
@@ -162,8 +150,8 @@ instance isEquivalence_sigmaOverFiberFunctor (T : C) :
     have ht' := (sigmaPresheafMap_app_apply G.t (op T) ⟨c, r⟩).symm.trans ht
     obtain rfl : c = a := congrArg Sigma.fst hs'
     obtain rfl : c = b := congrArg Sigma.fst ht'
-    exact ⟨⟨rfl, ⟨r, eq_of_heq (Sigma.mk.inj_iff.1 hs').2,
-      (eq_of_heq (Sigma.mk.inj_iff.1 (ht'.trans (mk_map_vert G.X rfl y).symm)).2).trans
+    exact ⟨⟨rfl, ⟨r, sigmaPresheaf_mk_inj.1 hs',
+      (sigmaPresheaf_mk_inj.1 (ht'.trans (sigma_mk_map_homMk_id G.X rfl y).symm)).trans
         (toPseudofunctor_map_obj_as (G := G) (sigmaOver.vert (rfl : c = c)).op.toLoc ⟨y⟩).symm⟩⟩,
       Fiber.hom_ext rfl⟩⟩
   essSurj := ⟨fun x ↦ ⟨⟨x.as.1, ⟨x.as.2⟩⟩, ⟨Iso.refl _⟩⟩⟩
@@ -173,7 +161,7 @@ private lemma sigmaOverFiberFunctor_map_map_arr {T T' : C} (g : T' ⟶ T)
     {X Y : sigmaOver.Obj (toPseudofunctor.{w'} G) T} (f : X ⟶ Y) :
     ((sigmaOverFiberFunctor G T').map ((sigmaOver.map _ g).map f)).arr =
       G.sigmaOver.R.map g.op ((sigmaOverFiberFunctor G T).map f).arr := by
-  refine (mk_congr G.R ?_).trans
+  refine (sigmaPresheaf_mk_inj.2 ?_).trans
     (sigmaPresheaf_map g.op X.base (sigmaOver.Hom.fiber f).arr).symm
   have h : ((sigmaOver.pullComp (toPseudofunctor.{w'} G) (sigmaOver.lift g X.base)
       (sigmaOver.vert (sigmaOver.Hom.base_eq f)) (Over.homMk g (by simp [sigmaOver.Hom.base_eq f]))
@@ -195,7 +183,7 @@ private lemma sigmaOverFiberFunctor_map_mapId_arr {T : C}
     ((sigmaOverFiberFunctor G T).map ((sigmaOver.mapId _ T).hom.app X)).arr =
       G.sigmaOver.e.app (op T)
         ((sigmaOverFiberFunctor G T).obj ((sigmaOver.map _ (𝟙 T)).obj X)).as :=
-  (mk_congr G.R ((congrArg Fiber.Hom.arr (sigmaOver.mapId_hom_app_fiber T X)).trans
+  (sigmaPresheaf_mk_inj.2 ((congrArg Fiber.Hom.arr (sigmaOver.mapId_hom_app_fiber T X)).trans
     (toPseudofunctor_id_arr _))).trans (sigmaPresheafMap_app_apply G.e (op T)
       ((sigmaOverFiberFunctor G T).obj ((sigmaOver.map _ (𝟙 T)).obj X)).as).symm
 
@@ -205,9 +193,10 @@ private lemma sigmaOverFiberFunctor_map_mapComp_arr {T T' T'' : C} (f : T' ⟶ T
     ((sigmaOverFiberFunctor G T'').map ((sigmaOver.mapComp _ f g fg h).hom.app X)).arr =
       G.sigmaOver.e.app (op T'')
         ((sigmaOverFiberFunctor G T'').obj ((sigmaOver.map _ fg).obj X)).as :=
-  (mk_congr G.R ((congrArg Fiber.Hom.arr (sigmaOver.mapComp_hom_app_fiber f g fg h X)).trans
-    ((toPseudofunctor_comp_arr_of_right _ (pullComp_hom_arr _ _ _ _ _)).trans
-      (pullComp_hom_arr _ _ _ _ _)))).trans (sigmaPresheafMap_app_apply G.e (op T'')
+  (sigmaPresheaf_mk_inj.2
+    ((congrArg Fiber.Hom.arr (sigmaOver.mapComp_hom_app_fiber f g fg h X)).trans
+      ((toPseudofunctor_comp_arr_of_right _ (pullComp_hom_arr _ _ _ _ _)).trans
+        (pullComp_hom_arr _ _ _ _ _)))).trans (sigmaPresheafMap_app_apply G.e (op T'')
         ((sigmaOverFiberFunctor G T'').obj ((sigmaOver.map _ fg).obj X)).as).symm
 
 end Comparison
@@ -218,7 +207,7 @@ equivalence on fibres, and commutes strictly with restriction. -/
 def sigmaOverToPseudofunctor :
     Pseudofunctor.sigmaOver (toPseudofunctor.{w'} G) ⟶ toPseudofunctor.{w'} G.sigmaOver :=
   strongTransMk (fun T ↦ sigmaOverFiberFunctor G T.as.unop)
-    (fun _ _ f M ↦ (mk_congr G.X (toPseudofunctor_map_obj_as _ M.fiber)).trans
+    (fun _ _ f M ↦ (sigmaPresheaf_mk_inj.2 (toPseudofunctor_map_obj_as _ M.fiber)).trans
       (sigmaPresheaf_map f.as M.base M.fiber.as).symm)
     (fun _ _ f M N φ ↦ by exact sigmaOverFiberFunctor_map_map_arr f.as.unop φ)
     (fun T M ↦ by exact sigmaOverFiberFunctor_map_mapId_arr M)

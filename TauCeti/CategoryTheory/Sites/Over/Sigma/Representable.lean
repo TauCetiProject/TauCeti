@@ -65,7 +65,7 @@ def sigmaPresheafIsoYoneda {Y : Over S} (e : P.RepresentableBy Y) :
       left_inv x := by
         obtain ⟨h, x⟩ := x
         refine (mk_homEquiv_homMk e (Over.w (e.homEquiv.symm x))).trans ?_
-        exact Sigma.ext rfl (heq_of_eq (e.homEquiv.apply_symm_apply x))
+        exact sigmaPresheaf_mk_inj.2 (e.homEquiv.apply_symm_apply x)
       right_inv f := congrArg CommaMorphism.left (Equiv.symm_apply_apply _ _) })
     (fun {T T'} g ↦ by
       ext x
@@ -117,19 +117,13 @@ theorem isPullback_sigmaPresheafMap {R P Q B : (Over S)ᵒᵖ ⥤ Type w} {p : R
   · rw [← NatTrans.comp_app, ← NatTrans.comp_app, ← sigmaPresheafMap_comp, h.w,
       sigmaPresheafMap_comp]
   · rintro ⟨a, x⟩ ⟨b, y⟩ ⟨h₁, h₂⟩
-    replace h₁ := (sigmaPresheafMap_app_apply p T ⟨a, x⟩).symm.trans
-      (h₁.trans (sigmaPresheafMap_app_apply p T ⟨b, y⟩))
-    replace h₂ := (sigmaPresheafMap_app_apply q T ⟨a, x⟩).symm.trans
-      (h₂.trans (sigmaPresheafMap_app_apply q T ⟨b, y⟩))
-    obtain rfl : a = b := congrArg Sigma.fst h₁
-    exact Sigma.ext rfl (heq_of_eq ((h' _).2.1 _ _ ⟨eq_of_heq (Sigma.mk.inj_iff.1 h₁).2,
-      eq_of_heq (Sigma.mk.inj_iff.1 h₂).2⟩))
+    obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq h₁
+    exact sigmaPresheaf_mk_inj.2 ((h' _).2.1 _ _ ⟨sigmaPresheafMap_app_mk_eq_iff.1 h₁,
+      sigmaPresheafMap_app_mk_eq_iff.1 h₂⟩)
   · rintro ⟨a, x⟩ ⟨b, y⟩ hab
-    replace hab := (sigmaPresheafMap_app_apply f T ⟨a, x⟩).symm.trans
-      (hab.trans (sigmaPresheafMap_app_apply g T ⟨b, y⟩))
-    obtain rfl : a = b := congrArg Sigma.fst hab
-    obtain ⟨r, hr, hr'⟩ := (h' _).2.2 x y (eq_of_heq (Sigma.mk.inj_iff.1 hab).2)
-    exact ⟨⟨a, r⟩, (sigmaPresheafMap_app_apply p T _).trans (Sigma.ext rfl (heq_of_eq hr)),
-      (sigmaPresheafMap_app_apply q T _).trans (Sigma.ext rfl (heq_of_eq hr'))⟩
+    obtain rfl : a = b := fst_eq_of_sigmaPresheafMap_app_eq hab
+    obtain ⟨r, hr, hr'⟩ := (h' _).2.2 x y (sigmaPresheafMap_app_mk_eq_iff.1 hab)
+    exact ⟨⟨a, r⟩, (sigmaPresheafMap_app_apply p T _).trans (sigmaPresheaf_mk_inj.2 hr),
+      (sigmaPresheafMap_app_apply q T _).trans (sigmaPresheaf_mk_inj.2 hr')⟩
 
 end CategoryTheory.Over

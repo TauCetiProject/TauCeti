@@ -453,6 +453,44 @@ def map {T' : C} (g : T' ⟶ T) : Obj F T ⥤ Obj F T' where
     congr 2
     rw [← pullId_hom_naturality, Functor.map_comp, Category.assoc]
 
+/-- Precomposing with the image under `ι` of a morphism of `F` precomposes the morphism of `F`. -/
+lemma ι_map_comp_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))} (m : x ⟶ y)
+    {Z : Obj F T} (φ : (ι F a).obj y ⟶ Z) :
+    Hom.fiber ((ι F a).map m ≫ φ) = m ≫ Hom.fiber φ := by
+  have key {b : T ⟶ S} (h : a = b) {z : F.obj (.mk (op (Over.mk b)))}
+      (p : y ⟶ (pull F (vert h)).obj z) :
+      (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫ (pull F (vert rfl)).map p ≫
+        (pullComp F (vert rfl) (vert h) (vert h) (by simp) z).inv = m ≫ p := by
+    rw [pullComp_vert_rfl_left, Category.assoc, pullId_inv_naturality_assoc, Iso.symm_inv,
+      Iso.inv_hom_id, Category.comp_id]
+  exact key (Hom.base_eq φ) (Hom.fiber φ)
+
+/-- Postcomposing with the image under `ι` of a morphism of `F` postcomposes the morphism of `F`
+with its pullback along the vertical morphism. -/
+lemma comp_ι_map_fiber {T : C} {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))} (m : x ⟶ y)
+    {Z : Obj F T} (φ : Z ⟶ (ι F a).obj x) :
+    Hom.fiber (φ ≫ (ι F a).map m) = Hom.fiber φ ≫ (pull F (vert (Hom.base_eq φ))).map m := by
+  have key {b : T ⟶ S} (h : b = a) {z : F.obj (.mk (op (Over.mk b)))}
+      (p : z ⟶ (pull F (vert h)).obj x) :
+      p ≫ (pull F (vert h)).map (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫
+        (pullComp F (vert h) (vert rfl) (vert h) (by simp) y).inv =
+          p ≫ (pull F (vert h)).map m := by
+    rw [pullComp_vert_rfl_right, Functor.mapIso_inv, Iso.symm_inv, ← Functor.map_comp,
+      Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact key (Hom.base_eq φ) (Hom.fiber φ)
+
+/-- Pulling back the image under `ι` of a morphism of `F` gives the image of its pullback. -/
+lemma map_map_ι_map {T T' : C} (g : T' ⟶ T) {a : T ⟶ S} {x y : F.obj (.mk (op (Over.mk a)))}
+    (m : x ⟶ y) :
+    (map F g).map ((ι F a).map m) = (ι F (g ≫ a)).map ((pull F (lift g a)).map m) := by
+  have key : (pull F (lift g a)).map (m ≫ (pullId F (vert rfl) (vert_rfl a) y).inv) ≫
+      (pullComp F (lift g a) (vert rfl) (lift g a) (by ext; simp) y).inv ≫
+        (pullComp F (vert rfl) (lift g a) (lift g a) (by ext; simp) y).hom =
+      (pull F (lift g a)).map m ≫ (pullId F (vert rfl) (vert_rfl (g ≫ a)) _).inv := by
+    rw [pullComp_vert_rfl_right, pullComp_vert_rfl_left, Functor.mapIso_inv, Iso.symm_inv,
+      Iso.symm_hom, ← Functor.map_comp_assoc, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  exact hom_ext key
+
 variable (F) in
 /-- The unit isomorphism of `sigmaOver F`. -/
 def mapId (T : C) : map F (𝟙 T) ≅ 𝟭 (Obj F T) :=

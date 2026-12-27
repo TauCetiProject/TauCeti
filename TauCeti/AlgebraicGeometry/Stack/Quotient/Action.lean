@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Over
-public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor
 public import TauCeti.AlgebraicGeometry.Stack.ActionQuotient
 public import TauCeti.AlgebraicGeometry.Stack.Quotient
 public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Action
@@ -58,7 +57,8 @@ In the namespace `TauCeti.AlgebraicGeometry.StackInGroupoids`:
   the big fppf site of `S`, as a stack over all schemes.
 * `actionQuotient`: the quotient stack `[X/G]` of an action of a group scheme.
 * `actionQuotient.equivalenceSigmaOver`: `[X/G]` is equivalent to the extension to all schemes of
-  the quotient stack `CategoryTheory.Over.actionQuotient G X` on schemes over `S`.
+  the quotient stack `CategoryTheory.Over.actionQuotient G X` on schemes over `S`, compatibly with
+  the projections (`actionQuotient.πCompToSigmaOverIso`).
 * `actionQuotient.π`: the projection `X ⟶ [X/G]`.
 * `actionQuotient.representableProperty_presheaf_π`: if `G` is affine over `S` with a further
   property which satisfies fppf descent, so is `X ⟶ [X/G]`.
@@ -238,6 +238,24 @@ instance isEquivalence_ofSchemeToObjects_app (T : LocallyDiscrete Scheme.{u}ᵒ�
   rw [ofSchemeToObjects_def]
   exact isEquivalence_ofSheafMap_app i T
 
+/-- The morphism `ofSchemeToObjects` sends a morphism `f : T ⟶ X` to the pair of the composite
+`T ⟶ S` and the point of `X` over it given by `f`. -/
+@[simp]
+lemma ofSchemeToObjects_app_toFunctor_obj {T : Scheme.{u}} (f : T ⟶ X.left) :
+    ((ofSchemeToObjects G X).app (.mk (op T))).toFunctor.obj
+        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f) =
+      (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := ((Scheme.fppfTopology.over S
+        ).uliftYonedaMulActionSheaf.{u} G X).actionGroupoid.sigmaOver.X) (op T)).symm
+          ⟨f ≫ X.hom, (GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X
+            (op (Over.mk (f ≫ X.hom)))).symm (Over.homMk f)⟩ := by
+  rw [ofSchemeToObjects_def, ofSheafMap_def, yonedaIsoX_def]
+  refine (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (op T)).injective ?_
+  refine (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj.{u + 1} _ _).trans
+    (Eq.trans ?_ (Equiv.apply_symm_apply _ _).symm)
+  refine (Over.sigmaPresheafIsoYoneda_inv_app_apply _ (op T) f).trans ?_
+  exact Over.sigmaPresheaf_mk_inj.2
+    (GrothendieckTopology.uliftYonedaMulActionSheafRepresentableBy_homEquiv G X _)
+
 /-- The projection `X ⟶ [X/G]`. -/
 noncomputable def π :
     (ofScheme X.left).toSchPseudofunctor ⟶ (actionQuotient G X).toSchPseudofunctor :=
@@ -248,6 +266,14 @@ points of `X`. -/
 lemma π_def : π G X =
     ofSchemeToObjects G X ≫ quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _) :=
   (rfl)
+
+/-- Every object of `[X/G]` over a scheme `T` comes fppf locally on `T` from a morphism to `X`. -/
+instance isLocallyEssSurj_π : (π G X).IsLocallyEssSurj Scheme.fppfTopology := by
+  have : (ofSchemeToObjects G X).IsLocallyEssSurj Scheme.fppfTopology :=
+    Pseudofunctor.StrongTrans.isLocallyEssSurj_of_essSurj _ fun _ ↦ inferInstance
+  rw [π_def]
+  exact Pseudofunctor.StrongTrans.isLocallyEssSurj_comp (J := Scheme.fppfTopology)
+    (ofSchemeToObjects G X) (quotient.π _ (isSheaf_sigmaOver_actionGroupoid_X _))
 
 /-- **Properties of `X ⟶ [X/G]`.** Let `Q` be a property of affine morphisms of schemes which is
 stable under base change, local on the target and satisfies fppf descent. If `G ⟶ S` has `Q`, then
@@ -351,6 +377,87 @@ noncomputable def equivalenceSigmaOver :
     Bicategory.Equivalence (actionQuotient G X).toSchPseudofunctor
       (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X)) :=
   (toSigmaOver G X).equivalenceOfIsEquivalence
+
+/-- The forward morphism of `equivalenceSigmaOver` is `toSigmaOver`. -/
+@[simp]
+lemma equivalenceSigmaOver_hom : (equivalenceSigmaOver G X).hom = toSigmaOver G X :=
+  (rfl)
+
+variable {G X} in
+/-- The comparison `toSigmaOver` is compatible with the projections: it sends the image in `[X/G]`
+of a morphism `f : T ⟶ X` to the pair of the composite `T ⟶ S` and the image of `f`, viewed as a
+morphism over `S`, in `CategoryTheory.Over.actionQuotient G X`. -/
+noncomputable def toSigmaOverObjπIso {T : Scheme.{u}} (f : T ⟶ X.left) :
+    ((toSigmaOver G X).app (.mk (op T))).toFunctor.obj
+        (((π G X).app (.mk (op T))).toFunctor.obj
+          ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f)) ≅
+      (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X)
+        (f ≫ X.hom)).obj
+          (((ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)).app
+            (.mk (op (Over.mk (f ≫ X.hom))))).toFunctor.obj
+              ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op _)).symm
+                (Over.homMk f))) :=
+  let J := Scheme.fppfTopology.over S
+  let x : (Stack.quotient.yonedaActionGroupoid J G X).X.obj (op (Over.mk (f ≫ X.hom))) :=
+    (GrothendieckTopology.uliftYonedaMulActionSheafSectionEquiv G X _).symm (Over.homMk f)
+  let 𝒢 := (Stack.quotient.yonedaActionGroupoid J G X).sigmaOver
+  -- The projection `π G X` sends `f` to the image of the pair `(f ≫ X.hom, x)`.
+  have hf : ((π G X).app (.mk (op T))).toFunctor.obj
+      ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X.left) (op T)).symm f) =
+        ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
+          ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := 𝒢.X) (op T)).symm ⟨f ≫ X.hom, x⟩) := by
+    rw [π_def]
+    exact congrArg ((Stack.quotient.π Scheme.fppfTopology 𝒢).app (.mk (op T))).toFunctor.obj
+      (ofSchemeToObjects_app_toFunctor_obj G X f)
+  let T' : LocallyDiscrete (Over S)ᵒᵖ := .mk (op (Over.mk (f ≫ X.hom)))
+  let x' := (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} T'.as).symm x
+  have hx : ((Pseudofunctor.ofPresheafMap.{u + 1} (Stack.quotient.uliftYonedaToYoneda J G X)).app
+      T').toFunctor.obj x' =
+        (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) T'.as).symm
+          (Over.homMk f) := by
+    refine (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} T'.as).injective ?_
+    refine (Pseudofunctor.ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj.{u + 1} _ _).trans
+      (Eq.trans ?_ (Equiv.apply_symm_apply _ _).symm)
+    exact (Stack.quotient.uliftYonedaToYoneda_app_apply J G X T'.as x).trans
+      (Equiv.apply_symm_apply _ _)
+  ((toSigmaOver G X).app (.mk (op T))).toFunctor.mapIso (eqToIso hf) ≪≫
+    (((Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+      (Stack.quotient.toActionQuotient J G X)).app (.mk (op T))).toFunctor.mapIso
+        (Stack.quotient.sigmaOverComparisonObjπIso Scheme.fppfTopology (f ≫ X.hom) x)) ≪≫
+    (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} (CategoryTheory.Over.actionQuotient G.X X)
+      (f ≫ X.hom)).mapIso
+        (Stack.twoFiberProduct.liftIso.{u + 1, u} _ _ _ _
+            (Stack.quotient.πCompToActionQuotientIso J G X) T' x' ≪≫
+          ((ModObj.actionQuotient.π J).app T').toFunctor.mapIso (eqToIso hx))
+
+/-- The composite of the projection `X ⟶ [X/G]` with `toSigmaOver` is the extension to all schemes
+of the projection to `CategoryTheory.Over.actionQuotient G X`, restricted along the morphism from
+the scheme `X` to the extension of its stack of points over `S` given by the structure morphism and
+the identity of `X`. -/
+noncomputable def πCompToSigmaOverIso : π G X ≫ toSigmaOver G X ≅
+    Pseudofunctor.yonedaPullbackObj.{u + 1}
+        (Pseudofunctor.sigmaOver.{u, u + 1, u, u + 1}
+          (Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X))) X.left
+        ⟨X.hom, (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)⟩ ≫
+      Pseudofunctor.sigmaOver.mapStrongTrans.{u, u + 1, u, u + 1}
+        (ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)) :=
+  let F := CategoryTheory.Over.actionQuotient G.X X
+  let Y : Over S := Over.mk (𝟙 X.left ≫ X.hom)
+  let i : Y ⟶ X := Over.homMk (𝟙 X.left)
+  -- By the 2-Yoneda lemma, it is enough to compare the values at the identity of `X`.
+  have h : (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op Y)).symm i =
+      ((Pseudofunctor.ofPresheaf.{u + 1} (yoneda.obj X)).map i.op.toLoc).toFunctor.obj
+        ((Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op X)).symm (𝟙 X)) :=
+    (Pseudofunctor.ofPresheaf.objEquiv.{u + 1} (P := yoneda.obj X) (op Y)).injective
+      ((Equiv.apply_symm_apply _ _).trans
+        ((Pseudofunctor.ofPresheaf.objEquiv_map_toFunctor_obj.{u + 1} (P := yoneda.obj X)
+          i.op.toLoc _).trans ((congrArg ((yoneda.obj X).map i.op)
+            (Equiv.apply_symm_apply _ (𝟙 X))).trans (Category.comp_id i))).symm)
+  (Pseudofunctor.yonedaEquiv.{u + 1} _ X.left).fullyFaithfulFunctor.preimageIso
+    (toSigmaOverObjπIso (G := G) (𝟙 X.left) ≪≫
+      (Pseudofunctor.sigmaOver.ι.{u, u + 1, u, u + 1} F Y.hom).mapIso
+        (((ModObj.actionQuotient.π (Scheme.fppfTopology.over S) (G := G.X) (X := X)).app
+          (.mk (op Y))).toFunctor.mapIso (eqToIso h)))
 
 end SigmaOver
 
