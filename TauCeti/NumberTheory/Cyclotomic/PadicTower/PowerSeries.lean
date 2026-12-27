@@ -144,11 +144,6 @@ theorem exists_polynomial_lift_powerSeriesEval
   refine ⟨f, hdeg, ?_, by rw [powerSeriesEval_coe, hf]⟩
   rwa [PowerSeries.isUnit_iff_constantCoeff, Polynomial.constantCoeff_coe]
 
-/-- `powerSeriesEval` sends `1 + T` to `ζ n`. -/
-theorem powerSeriesEval_one_add_X :
-    powerSeriesEval p Ω n (1 + PowerSeries.X) = integralRoot p Ω n := by
-  rw [map_add, map_one, powerSeriesEval_X, add_sub_cancel]
-
 /-- **Reduction of a value.** The value `F(ζ n - 1)` reduces to the constant coefficient of `F`
 modulo `p`. -/
 @[simp]
@@ -169,14 +164,21 @@ theorem coe_powerSeriesEval_succ_frobeniusSubst (f : PowerSeries ℤ_[p]) :
   -- Both sides evaluate `f` at `ζ (n + 1) ^ p - 1`, the image of `ζ n - 1`.
   let ι := (IsScalarTower.toAlgHom ℤ_[p] (padicCyclotomicField p Ω n)
     (padicCyclotomicField p Ω (n + 1))).mapIntegralClosure
-  have hι : Continuous ι :=
-    ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _).subtype_mk _
+  have hι_coe (x : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :
+      (ι x : padicCyclotomicField p Ω (n + 1)) =
+        algebraMap _ _ (x : padicCyclotomicField p Ω n) := by
+    rw [AlgHom.coe_mapIntegralClosure, IsScalarTower.toAlgHom_apply]
+  have hι : Continuous ι := by
+    refine Topology.IsInducing.subtypeVal.continuous_iff.mpr <|
+      Topology.IsInducing.subtypeVal.continuous_iff.mpr ?_
+    simp only [Function.comp_def, hι_coe, coe_algebraMap_succ]
+    exact continuous_subtypeVal.comp continuous_subtypeVal
   have hX : powerSeriesEval p Ω (n + 1) ((1 + PowerSeries.X) ^ p - 1) =
       ι (integralRoot p Ω n - 1) := by
-    rw [map_sub, map_pow, powerSeriesEval_one_add_X, map_one, map_sub, map_one]
+    simp only [map_sub, map_pow, map_add, map_one, powerSeriesEval_X, add_sub_cancel]
     congr 1
     ext1
-    simp [ι, coe_integralRoot]
+    simp [hι_coe, coe_integralRoot]
   have hb := (isTopologicallyNilpotent_integralRoot_sub_one p Ω n).map hι
   -- Fix this instance: finding it again inside the next step exhausts the search budget.
   let : CommRing (integralClosure ℤ_[p] (padicCyclotomicField p Ω (n + 1))) := inferInstance
@@ -189,7 +191,7 @@ theorem coe_powerSeriesEval_succ_frobeniusSubst (f : PowerSeries ℤ_[p]) :
     rw [PowerSeries.frobeniusSubst_apply]
     refine h₁.trans (Eq.trans ?_ h₂.symm)
     congr 2
-  exact congrArg Subtype.val h
+  rw [h, hι_coe]
 
 /-- **Evaluation preserves integral precision.** If `p ^ r` divides `F - G`, then the values of
 `F` and `G` at `ζ n - 1` are at distance at most `p ^ (-r)`. -/
