@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.CoordChange
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Chart
 import TauCeti.LinearAlgebra.Complex.Module
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Topology.VectorBundle.Coordinates
@@ -59,7 +60,9 @@ part of the equivalence; native tangent-frame transitions give coordinate conjug
   the coordinate Cauchy–Riemann equation `∂ₛ(ψ ∘ g) + ψ_* J ∂ₜ(ψ ∘ g) = 0` at a point says that
   the derivative of `g` there intertwines multiplication by `i` with `J`;
   `ContMDiffAlmostComplexStructure.fderivWithin_chart_comp_add_eq_zero_iff` is the same for
-  derivatives within a set, such as the closed upper half-plane at a boundary point.
+  derivatives within a set, such as the closed upper half-plane at a boundary point, and
+  `ContMDiffAlmostComplexStructure.fderiv_extChartAt_comp_add_eq_zero_iff` is the equation read in
+  an extended chart.
 * `ContMDiffAlmostComplexStructure.contDiffOn_chartPushforward`,
   `SmoothAlmostComplexStructure.contDiffOn_chartPushforward`: on a boundaryless manifold, the
   structure pushed forward along a chart with values in a normed space, of class `C^r` with
@@ -140,10 +143,9 @@ theorem inChart_chartSource (x : M)
 
 /-- The full coordinate field has the specified finite regularity on the full extended target.
 For a model with corners this is regularity within that target, not a claim that it is open in E. -/
-theorem contDiffOn_inChart : ContDiffOn ℝ n (J.inChart x) (extChartAt I x).target := by
-  apply contMDiffOn_iff_contDiffOn.1
-  exact (contMDiffOn_almostComplexCoordinates _ J).comp (contMDiffOn_extChartAt_symm x)
-    fun _ hz ↦ TangentBundle.extChartAt_symm_mem_trivializationAt_baseSet hz
+theorem contDiffOn_inChart : ContDiffOn ℝ n (J.inChart x) (extChartAt I x).target :=
+  (EndomorphismField.contDiffOn_inChart J.toEndomorphism x).congr fun z _ ↦ by
+    rw [J.inChart_def, EndomorphismField.inChart_def]
 
 /-- On the actual chart target the model endomorphism squares to minus the identity. -/
 theorem inChart_inChart {z : E} (hz : z ∈ (extChartAt I x).target) (v : E) :
@@ -393,7 +395,9 @@ theorem inChart_ofLE (h : m ≤ n) : (J.ofLE h).inChart x = J.inChart x := by
 @[simp]
 theorem inChart_neg : (-J).inChart x = -J.inChart x := by
   funext z
-  simp [inChart]
+  rw [Pi.neg_apply, inChart_def, inChart_def, neg_toEndomorphism,
+    ← EndomorphismField.inChart_def, ← EndomorphismField.inChart_def,
+    EndomorphismField.inChart_neg]
 
 /-- On a normed space viewed as its own model, the chart expression of a structure is its own
 endomorphism field. -/
@@ -889,6 +893,41 @@ theorem SmoothAlmostComplexStructure.contDiffOn_chartPushforward
     ContDiffOn ℝ ∞ (J.chartPushforward ψ) ψ.target := by
   simpa only [toContMDiff_chartPushforward] using
     (J.toContMDiff ⊤).contDiffOn_chartPushforward hψ hψs le_top
+
+/-- On a boundaryless manifold, the structure pushed forward along the chart at `x`, read in the
+model vector space, is the structure read in the extended chart at `x`. -/
+theorem ContMDiffAlmostComplexStructure.chartPushforward_extendTrans_refl
+    (J : ContMDiffAlmostComplexStructure I n M) (x : M) {z : E}
+    (hz : z ∈ (extChartAt I x).target) :
+    J.chartPushforward ((chartAt H x).extendTrans I (Homeomorph.refl E)) z = J.inChart x z := by
+  rw [J.chartPushforward_eq_pullbackEnd_inChart x _ (OpenPartialHomeomorph.refl E) hz
+    (.of_eq (by ext; simp)) (.of_eq (by ext; simp)) differentiableAt_id differentiableAt_id]
+  ext v
+  simp [OpenPartialHomeomorph.pullbackEnd_apply]
+
+/-- **The Cauchy–Riemann equation at a point, read in an extended chart.** For a map `g` from the
+plane into a boundaryless manifold `M`, differentiable at `z` with `g z` in the source of the
+extended chart `φ` at `x`, the coordinate equation `∂ₛ(φ ∘ g) + J_φ ∂ₜ(φ ∘ g) = 0` at `z`, for the
+structure `J_φ = J.inChart x` read in the chart, holds exactly when the derivative of `g` at `z`
+intertwines multiplication by `i` with `J`. -/
+theorem ContMDiffAlmostComplexStructure.fderiv_extChartAt_comp_add_eq_zero_iff
+    (J : ContMDiffAlmostComplexStructure I n M) (x : M) {g : ℂ → M} {z : ℂ}
+    (hg : MDifferentiableAt 𝓘(ℝ, ℂ) I g z) (hgz : g z ∈ (extChartAt I x).source) :
+    fderiv ℝ (extChartAt I x ∘ g) z 1 +
+        J.inChart x ((extChartAt I x ∘ g) z) (fderiv ℝ (extChartAt I x ∘ g) z Complex.I) = 0 ↔
+      ∀ w : ℂ, mfderiv 𝓘(ℝ, ℂ) I g z (Complex.I * w) = J (g z) (mfderiv 𝓘(ℝ, ℂ) I g z w) := by
+  have hy : g z ∈ (chartAt H x).source := by rwa [← extChartAt_source I]
+  have hatlas := IsManifold.chart_mem_maximalAtlas (I := I) (n := ∞) x
+  have hχ := ((chartAt H x).contMDiffAt_extendTrans hatlas (Ψ := Homeomorph.refl E)
+    contDiff_id.contDiffAt hy).mdifferentiableAt (by simp)
+  have hχs := ((chartAt H x).contMDiffAt_extendTrans_symm hatlas (Ψ := Homeomorph.refl E)
+    (v := (chartAt H x).extendTrans I (Homeomorph.refl E) (g z)) contDiff_id.contDiffAt
+      (((chartAt H x).extendTrans I _).map_source (by simpa using hy))).mdifferentiableAt (by simp)
+  have h := J.fderiv_chart_comp_add_eq_zero_iff hg (by simpa using hy) hχ hχs
+  rw [Function.comp_apply, J.chartPushforward_extendTrans_refl x (by
+    simpa using (extChartAt I x).map_source hgz)] at h
+  rw [(chartAt H x).coe_extendTrans_refl] at h
+  exact h
 
 end ChartRegularity
 

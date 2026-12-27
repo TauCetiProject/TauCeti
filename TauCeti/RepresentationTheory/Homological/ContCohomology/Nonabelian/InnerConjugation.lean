@@ -22,8 +22,8 @@ so its image is the twist of `f` by the value `f g`. The abelian case, in every 
 ## Main results
 
 * `TauCeti.NonabelianH1.Cocycle.smul_apply_conj`: the displayed identity.
-* `TauCeti.NonabelianH1.map_eq_map_of_conj`: two compatible pairs that differ by an inner
-  automorphism of `G` induce the same map on `H¹`.
+* `TauCeti.NonabelianH1.map_eq_map_of_conj`: conjugating a compatible pair by an element of
+  `G` gives a compatible pair inducing the same map on `H¹`.
 * `TauCeti.NonabelianH1.map_eq_id_of_inner`: inner automorphisms act trivially on `H¹(G, A)`.
 
 ## References
@@ -47,13 +47,13 @@ theorem Cocycle.smul_apply_conj (f : Cocycle G A) (g x : G) :
   simpa only [coe_toCrossedCocycle, hα] using
     (f.toCrossedCocycle hα).action_apply_inv_mul_mul g x
 
-/-- Two compatible pairs `(ψ, φ)` and `(ψ', φ')` with `ψ' x = g⁻¹ * ψ x * g` and
-`φ' a = φ (g • a)` for an element `g : G` induce the same map `H¹(G, A) → H¹(G', A')`. -/
+/-- For a compatible pair `(ψ, φ)` and `g : G`, the formulas `ψ' x = g⁻¹ * ψ x * g` and
+`φ' a = φ (g • a)` give a compatible pair inducing the same map `H¹(G, A) → H¹(G', A')`. -/
 theorem map_eq_map_of_conj {ψ ψ' : G' →ₜ* G} {φ φ' : A →ₜ* A'}
     (h : ∀ (x : G') (a : A), φ (ψ x • a) = x • φ a)
-    (h' : ∀ (x : G') (a : A), φ' (ψ' x • a) = x • φ' a) (g : G)
-    (hψ : ∀ x, ψ' x = g⁻¹ * ψ x * g) (hφ : ∀ a, φ' a = φ (g • a)) :
-    map ψ' φ' h' = map ψ φ h := by
+    (g : G) (hψ : ∀ x, ψ' x = g⁻¹ * ψ x * g) (hφ : ∀ a, φ' a = φ (g • a)) :
+    map ψ' φ' (fun x a ↦ by simp only [hφ, hψ, mul_smul, smul_inv_smul, h]) =
+      map ψ φ h := by
   funext c
   induction c using induction_on with | mk f =>
   rw [map_mk, map_mk, eq_comm, mk_eq_mk_iff]
@@ -65,9 +65,10 @@ theorem map_eq_map_of_conj {ψ ψ' : G' →ₜ* G} {φ φ' : A →ₜ* A'}
 automorphism `x ↦ g⁻¹ * x * g` of `G` and the action of `g` on `A` induces the identity of
 `H¹(G, A)`. The two maps are given by hypotheses on their values. -/
 theorem map_eq_id_of_inner {ψ : G →ₜ* G} {φ : A →ₜ* A}
-    (h : ∀ (x : G) (a : A), φ (ψ x • a) = x • φ a) (g : G) (hψ : ∀ x, ψ x = g⁻¹ * x * g)
-    (hφ : ∀ a, φ a = g • a) :
-    map ψ φ h = (id : NonabelianH1 G A → NonabelianH1 G A) :=
-  (map_eq_map_of_conj (ψ := .id G) (φ := .id A) (fun _ _ ↦ rfl) h g hψ hφ).trans map_id
+    (g : G) (hψ : ∀ x, ψ x = g⁻¹ * x * g) (hφ : ∀ a, φ a = g • a) :
+    map ψ φ (fun x a ↦ by simp only [hφ, hψ, mul_smul, smul_inv_smul]) =
+      (id : NonabelianH1 G A → NonabelianH1 G A) :=
+  (map_eq_map_of_conj (ψ := .id G) (φ := .id A) (ψ' := ψ) (φ' := φ)
+    (fun _ _ ↦ rfl) g hψ hφ).trans map_id
 
 end TauCeti.NonabelianH1

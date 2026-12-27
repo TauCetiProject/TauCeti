@@ -49,10 +49,9 @@ variable {M N E E' G : Type*} [Group M] [TopologicalSpace M] [Group N] [Topologi
 private theorem mul_inv_eq_of_rightHom_eq (he : ∀ m, e (T.inl m) = e' (T.inl m))
     {x y : E} (h : T.rightHom x = T.rightHom y) :
     e' x * (e x)⁻¹ = e' y * (e y)⁻¹ := by
-  have hxy : y⁻¹ * x ∈ T.inl.range := by
-    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, inv_mul_cancel]
-  obtain ⟨n, hn⟩ := hxy
-  obtain rfl : x = y * T.inl n := by rw [hn, mul_inv_cancel_left]
+  obtain ⟨n, hn⟩ := T.toGroupExtension.exists_eq_inl_mul_of_rightHom_eq
+    (e := x⁻¹) (e' := y⁻¹) (by rw [map_inv, map_inv, h])
+  obtain rfl : x = y * T.inl n⁻¹ := by rw [← inv_inv x, hn, mul_inv_rev, inv_inv, map_inv]
   rw [map_mul, map_mul, he]
   group
 

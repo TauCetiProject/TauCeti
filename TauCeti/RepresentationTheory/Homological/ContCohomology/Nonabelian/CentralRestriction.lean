@@ -319,14 +319,16 @@ theorem centralRestrictionCongr_symm_one (Z : Subgroup A) :
   rw [coe_centralRestrictionCongr_symm_apply]
   exact map_one e.symm.toContinuousMonoidHom (.id A) (centralRestrictionCongr_symm_compatible e he)
 
-/-- If both subgroups act trivially and `Z` is central, the bijection transports restriction
-along the isomorphism of subgroups. -/
+/-- If `N` acts trivially and `Z` is central, the bijection transports restriction along the
+isomorphism of subgroups. Compatibility with `e` gives the trivial action of `N'`. -/
 theorem coe_restrictHom_centralRestrictionCongr_apply
-    (ht : ∀ n ∈ N, ∀ a : A, n • a = a) (ht' : ∀ n ∈ N', ∀ a : A, n • a = a)
-    (hZ : Z ≤ Subgroup.center A)
+    (ht : ∀ n ∈ N, ∀ a : A, n • a = a) (hZ : Z ≤ Subgroup.center A)
     (c : (centralRestriction N Z : Set (NonabelianH1 W A))) (n : N') :
+    let ht' : ∀ w ∈ N', ∀ a : A, w • a = a :=
+      fun w hw a ↦ (he w a).symm.trans (ht (e w) ((hN w).2 hw) a)
     (restrictHom ht' (centralRestrictionCongr e he hN Z c) n : A) =
       restrictHom ht c ⟨e n, (hN n).2 n.property⟩ := by
+  intro ht'
   have hψ : ∀ w ∈ N', e.toContinuousMonoidHom w ∈ N := fun w hw ↦ (hN w).2 hw
   have hφ : ∀ z ∈ Z, ContinuousMonoidHom.id A z ∈ Z := fun _ hz ↦ hz
   have hmap : centralRestrictionCongr e he hN Z c =

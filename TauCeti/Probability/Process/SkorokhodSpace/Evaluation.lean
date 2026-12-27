@@ -50,6 +50,8 @@ unless `a` and `b` are inseparable.
   value and the left limit.
 * `TauCeti.Cadlag.apply_mem_closure_biUnion_image_Iic_of_mem_closure`: the values before `T` of a
   path in the closure of `A` are limits of values on `[0, T]` of paths of `A`.
+* `IsClosed.cadlag_setOf_forall_apply_mem`: the paths with values in a given closed set form a
+  J1-closed set.
 * `MapClusterPt.edist_cadlag_apply_le`: where the values of a family of paths converge at `t`, their
   limit differs from the value at `t` of a cluster point by at most its jump at `t`.
 * `MapClusterPt.tendsto_cadlag_nhdsWithin`: the values of a cluster point are the right limits of
@@ -247,6 +249,14 @@ theorem apply_mem_closure_biUnion_image_Iic_of_mem_closure {A : Set (Cadlag E)}
   filter_upwards [self_mem_nhdsWithin,
     (OrderIso.tendsto_apply_of_tendsto_logSlope hlog t).eventually_lt_const ht] with x hx hxt
   exact mem_biUnion hx (mem_image_of_mem x hxt.le)
+
+/-- The càdlàg paths all of whose values lie in a given closed set form a closed set in the J1
+topology. -/
+theorem _root_.IsClosed.cadlag_setOf_forall_apply_mem {C : Set E} (hC : IsClosed C) :
+    IsClosed {y : Cadlag E | ∀ t, y t ∈ C} :=
+  isClosed_of_closure_subset fun _ hy t ↦
+    closure_minimal (iUnion₂_subset fun _ hx ↦ image_subset_iff.2 fun s _ ↦ hx s) hC
+      (apply_mem_closure_biUnion_image_Iic_of_mem_closure hy (lt_add_one t))
 
 variable {ι : Type*} {l : Filter ι} {Z : ι → Cadlag E}
 
