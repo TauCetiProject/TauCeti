@@ -54,6 +54,8 @@ are the whole groups `G(K_v)`, and the restricted product is the full product `�
   function maps the restricting subgroups into the integers at almost all places.
 * `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv`: the isomorphism of
   topological groups `G(𝔸_{K,f}) ≃ₜ* Πʳ v, [G(K_v), B_v]`.
+* `TauCeti.IntegralModel.SIntegerModel.exists_forall_finiteLocalProjection_eq_iff`: the families
+  of local points that are the components of a finite adelic point.
 
 ## References
 
@@ -291,5 +293,19 @@ theorem restrictedProductContinuousMulEquiv_symm_apply_apply (hS : S.Finite)
     (y : Πʳ v, [LocalPoints R K H v, M.level v]) (h : H) (v : HeightOneSpectrum R) :
     (M.restrictedProductContinuousMulEquiv hS).symm y h v = y v h :=
   M.ofRestrictedProduct_apply_apply hS y h v
+
+/-- **The families of components of finite adelic points**: for an integral model of `G` away from
+a finite set of places, a family of local points `(g_v)` is the family of components of a finite
+adelic point exactly when `g_v` is integral for the model at almost all places `v`. -/
+theorem exists_forall_finiteLocalProjection_eq_iff (hS : S.Finite)
+    {g : ∀ v, LocalPoints R K H v} :
+    (∃ x : FiniteAdelicPoints R K H, ∀ v, finiteLocalProjection R K H v x = g v) ↔
+      ∀ᶠ v in cofinite, g v ∈ M.level v := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun hg ↦ ?_⟩
+  · simpa only [hx] using M.eventually_finiteLocalProjection_mem_level x
+  · let y : Πʳ v, [LocalPoints R K H v, M.level v] := ⟨g, hg⟩
+    refine ⟨(M.restrictedProductContinuousMulEquiv hS).symm y, fun v ↦ ?_⟩
+    rw [← M.restrictedProductContinuousMulEquiv_apply hS, ContinuousMulEquiv.apply_symm_apply]
+    exact RestrictedProduct.mk_apply ..
 
 end TauCeti.IntegralModel.SIntegerModel
