@@ -63,13 +63,6 @@ private theorem continuous_coe_π : Continuous (P.π : tateSeries P.N A →+* C)
   rw [RingHom.coe_coe]
   exact P.continuous_π
 
-/-- The image `π(A⁺⟨X⟩)` of the series with coefficients in `A⁺` is an open subring of `C`. -/
-theorem isOpen_map_π_tateSeriesPlus :
-    IsOpen ((tateSeriesPlus P.N A Aplus.plus).map (P.π : tateSeries P.N A →+* C) : Set C) := by
-  rw [Subring.coe_map]
-  exact P.isOpenQuotientMap_π.isOpenMap _
-    (isOpen_weightedSubring _ Aplus.isRingOfIntegralElements.isOpen)
-
 /-- The map `A⟨X₁, …, X_N, Y₁, …, Y_M⟩ → C⟨Y₁, …, Y_M⟩` that a presentation `π : A⟨X⟩ → C` induces
 on the coefficients of the monomials in `Y`. -/
 noncomputable def tateSeriesHom : tateSeries (P.N + M) A →+* tateSeries M C :=

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -26,7 +27,7 @@ the linear growth `α r exp (-α r²) t ≤ exp (-α (r - t)²) - exp (-α r²)`
 `0 ≤ t ≤ r`, which makes a Gaussian a barrier with a positive inward slope at a sphere,
 the cocompact decay of `t ↦ exp (c - δ * t ^ 2)`, and modulus and vertical-shift bounds for
 `z ↦ exp (δ * (z - θ) ^ 2)`, the real derivatives of `e^{∓x²/2}`, together with the complex
-derivative of `w ↦ exp (a (w - b)²)`.
+derivatives of `w ↦ exp (a (w - b)²)` and `w ↦ exp (z w - w²/2)`.
 
 ## Main results
 
@@ -34,6 +35,7 @@ derivative of `w ↦ exp (a (w - b)²)`.
   `(1 + r) ^ m * exp (-a r²)`.
 * `TauCeti.abs_pow_mul_exp_neg_mul_sq_le`: the bound `√(n! / (2 a) ^ n)` for
   `|y| ^ n * exp (-a y²)`.
+* `TauCeti.isBigO_pow_mul_exp_neg_mul_sq`: `x ^ n * exp (-b x²) = O(exp (-a x²))` for `a < b`.
 * `TauCeti.abs_pow_mul_exp_neg_pi_mul_sq_le`: an exponential majorant for a monomial times the
   standard Gaussian.
 * `TauCeti.exp_mul_sq_mul_exp_neg_mul_sq`: the cancellation `exp (c y²) exp (-c y²) = 1`.
@@ -57,11 +59,13 @@ derivative of `w ↦ exp (a (w - b)²)`.
 * `Complex.hasDerivAt_cexp_mul_sub_sq`: the complex derivative of `w ↦ exp (a (w - b)²)`, for
   complex `a` and `b`; Gaussian kernels such as `z ↦ exp (-(c (t - z))²)` and
   `w ↦ exp (-(z + w)² / 2)` are the cases `a = -c²`, `b = t` and `a = -1/2`, `b = -z`.
+* `Complex.hasDerivAt_cexp_mul_sub_sq_div_two`: the complex derivative of `w ↦ exp (z w - w²/2)`,
+  the generating function of the probabilists' Hermite polynomials.
 -/
 
 public section
 
-open Filter
+open Asymptotics Filter
 open scoped Nat Topology
 
 namespace TauCeti
@@ -126,6 +130,19 @@ theorem abs_pow_mul_exp_neg_mul_sq_le {a : ℝ} (ha : 0 < a) (n : ℕ) (y : ℝ)
         ring
     _ ≤ Real.exp (2 * a * y ^ 2) * n ! * Real.exp (-a * y ^ 2) ^ 2 := by gcongr
     _ = n ! := by linear_combination (n ! : ℝ) * he
+
+/-- A Gaussian absorbs a monomial at the cost of a smaller rate: for `a < b`,
+`x ^ n * exp (-b x²) = O(exp (-a x²))` along every filter on `ℝ`. -/
+theorem isBigO_pow_mul_exp_neg_mul_sq {a b : ℝ} (hab : a < b) (n : ℕ) (l : Filter ℝ) :
+    (fun x : ℝ => x ^ n * Real.exp (-b * x ^ 2)) =O[l] fun x => Real.exp (-a * x ^ 2) := by
+  refine .of_bound (√(n ! / (2 * (b - a)) ^ n)) (.of_forall fun x => ?_)
+  have hexp : Real.exp (-b * x ^ 2) = Real.exp (-(b - a) * x ^ 2) * Real.exp (-a * x ^ 2) := by
+    rw [← Real.exp_add]
+    ring_nf
+  rw [norm_mul, norm_pow, Real.norm_eq_abs, Real.norm_of_nonneg (Real.exp_nonneg _),
+    Real.norm_of_nonneg (Real.exp_nonneg _), hexp, ← mul_assoc]
+  gcongr
+  exact abs_pow_mul_exp_neg_mul_sq_le (sub_pos.2 hab) n x
 
 /-- The monomial of degree `j` times the standard Gaussian is bounded in absolute value by
 `j! exp(1 - |x|)`. -/
@@ -334,5 +351,11 @@ theorem hasDerivAt_cexp_mul_sub_sq (a b w : ℂ) :
   have h := (((hasDerivAt_id' w).sub_const b).fun_pow 2).const_mul a |>.cexp
   convert h using 1
   ring
+
+/-- The complex derivative of `w ↦ exp (z w - w²/2)` is `exp (z w - w²/2) · (z - w)`. -/
+theorem hasDerivAt_cexp_mul_sub_sq_div_two (z w : ℂ) :
+    HasDerivAt (fun w : ℂ => cexp (z * w - w ^ 2 / 2)) (cexp (z * w - w ^ 2 / 2) * (z - w)) w :=
+  (((hasDerivAt_id' w).const_mul z).sub ((hasDerivAt_pow 2 w).div_const 2)).cexp.congr_deriv
+    (by norm_num)
 
 end Complex

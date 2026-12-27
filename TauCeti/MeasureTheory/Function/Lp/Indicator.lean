@@ -92,6 +92,8 @@ supporting sets.
   pairwise disjoint sets sum in operator norm to the indicator map of their union.
 * `MeasureTheory.MemLp.toLp_indicator_eq_indicatorConstLp`: the cut-off to `s` of a function that is
   a.e. equal to a constant `c` on `s` is the indicator class of `c`.
+* `TauCeti.coeFn_finsetSum_indicatorConstLp`: a finite sum of indicator classes is represented by
+  the sum of the indicator functions.
 * `TauCeti.integral_comp_sum_indicatorConstLp`, `TauCeti.norm_sum_indicatorConstLp`,
   `TauCeti.eNorm_sum_indicatorConstLp`: the integral of `φ` along, and the `Lᵖ` norm and extended
   norm (`0 < p < ∞`) of, a sum of indicator classes of pairwise disjoint sets, with the `L¹` case
@@ -407,6 +409,18 @@ theorem indicatorConstLp_sdiff {s t : Set α} (hs : MeasurableSet s) (ht : Measu
   congr 1
   exact Set.sdiff_union_of_subset hts
 
+/-- A finite sum of indicator classes is almost everywhere the sum of the indicator functions. The
+sets may overlap. -/
+theorem coeFn_finsetSum_indicatorConstLp {ι : Type*} (t : Finset ι) {s : ι → Set α}
+    (hs : ∀ i, MeasurableSet (s i)) (hμs : ∀ i, μ (s i) ≠ ∞) (c : ι → E) :
+    ⇑(∑ i ∈ t, indicatorConstLp p (hs i) (hμs i) (c i)) =ᵐ[μ]
+      fun a ↦ ∑ i ∈ t, (s i).indicator (fun _ ↦ c i) a := by
+  filter_upwards [Lp.coeFn_fun_finsetSum t fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
+    (Filter.eventually_all_finset t).2 fun i _ ↦ indicatorConstLp_coeFn (p := p) (hs := hs i)
+      (hμs := hμs i) (c := c i)] with a h₁ h₂
+  rw [h₁]
+  exact Finset.sum_congr rfl h₂
+
 section Disjoint
 
 variable {ι : Type*} [Fintype ι] {s : ι → Set α}
@@ -422,11 +436,8 @@ theorem integral_comp_sum_indicatorConstLp {F : Type*} [NormedAddCommGroup F]
   -- Almost everywhere, at most one of the indicator functions is nonzero.
   have hae : (fun x ↦ φ ((∑ i, indicatorConstLp p (hs i) (hμs i) (c i)) x)) =ᵐ[μ]
       fun x ↦ ∑ i, (s i).indicator (fun _ ↦ φ (c i)) x := by
-    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
-      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-        (c := c i)] with x h₁ h₂
-    simp only [h₁, h₂]
+    filter_upwards [coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs c] with x hx
+    rw [hx]
     exact Finset.comp_sum_indicator hd c hφ x
   rw [integral_congr_ae hae, integral_finsetSum _ fun i _ ↦
     (integrableOn_const (hμs i)).integrable_indicator (hs i)]
@@ -453,12 +464,8 @@ theorem eNorm_sum_indicatorConstLp_eq_eLpNorm (hs : ∀ i, MeasurableSet (s i))
     ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖ₑ =
       eLpNorm (fun a ↦ ∑ i, (s i).indicator (fun _ ↦ ‖c i‖ₑ) a) p μ := by
   have hae : ⇑(∑ i, indicatorConstLp p (hs i) (hμs i) (c i)) =ᵐ[μ]
-      fun a ↦ ∑ i, (s i).indicator (fun _ ↦ c i) a := by
-    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
-      ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-        (c := c i)] with a h₁ h₂
-    simp only [h₁, h₂]
+      fun a ↦ ∑ i, (s i).indicator (fun _ ↦ c i) a :=
+    coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs c
   have hm : AEStronglyMeasurable (fun a ↦ ∑ i, (s i).indicator (fun _ ↦ c i) a) μ :=
     (Lp.aestronglyMeasurable _).congr hae
   rw [Lp.eNorm_def, eLpNorm_congr_ae hae, ← eLpNorm_eNorm _ hm]
@@ -512,13 +519,9 @@ theorem norm_sum_indicatorConstLp_le (hs : ∀ i, MeasurableSet (s i)) (hμs : �
   calc ‖∑ i, indicatorConstLp p (hs i) (hμs i) (c i)‖
       ≤ ‖indicatorConstLp p ht hμt' C‖ := by
         refine Lp.norm_le_norm_of_ae_le ?_
-        filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-            fun i ↦ indicatorConstLp p (hs i) (hμs i) (c i),
-          ae_all_iff.2 fun i ↦ indicatorConstLp_coeFn (p := p) (hs := hs i) (hμs := hμs i)
-            (c := c i),
-          indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt') (c := C)] with x h₁ h₂ h₃
-        rw [h₁, h₃]
-        simp only [h₂]
+        filter_upwards [coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs c,
+          indicatorConstLp_coeFn (p := p) (hs := ht) (hμs := hμt') (c := C)] with x h₁ h₂
+        rw [h₁, h₂]
         by_cases hx : ∃ k, x ∈ s k
         · obtain ⟨k, hk⟩ := hx
           rw [Finset.sum_indicator_apply_of_mem (hd.set_pairwise _) (Finset.mem_univ k) hk]
@@ -591,11 +594,9 @@ theorem eq_sum_indicatorConstLp_fiber {F : Type*} {G : SimpleFunc α F} {φ : F 
     {x : Lp E p μ} (hx : x =ᵐ[μ] fun a ↦ φ (G a)) :
     x = ∑ w : S, indicatorConstLp p (G.measurableSet_fiber w.val) (hμS w) (φ w.val) := by
   refine Lp.ext ?_
-  filter_upwards [hx, Lp.coeFn_fun_finsetSum Finset.univ
-      fun w : S ↦ indicatorConstLp p (G.measurableSet_fiber w.val) (hμS w) (φ w.val),
-    ae_all_iff.2 fun w : S ↦ indicatorConstLp_coeFn (p := p) (hs := G.measurableSet_fiber w.val)
-      (hμs := hμS w) (c := φ w.val)] with a h₀ h₁ h₂
-  simp only [h₀, h₁, h₂]
+  filter_upwards [hx, coeFn_finsetSum_indicatorConstLp Finset.univ
+    (fun w : S ↦ G.measurableSet_fiber w.val) hμS fun w ↦ φ w.val] with a h₀ h₁
+  rw [h₀, h₁]
   by_cases h : G a ∈ S
   · rw [Finset.sum_eq_single (⟨G a, h⟩ : S)]
     · simp
@@ -631,14 +632,10 @@ theorem eq_zero_of_sum_indicatorConstLp_eq_zero {hs : ∀ i, MeasurableSet (s i)
     x i = 0 := by
   classical
   have hsum : ∀ᵐ a ∂μ, ∑ j, (s j).indicator (fun _ => x j) a = 0 := by
-    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        (fun j => indicatorConstLp p (hs j) (hμs j) (x j)),
-      ae_all_iff.2 fun j => indicatorConstLp_coeFn (hs := hs j) (hμs := hμs j) (c := x j),
+    filter_upwards [coeFn_finsetSum_indicatorConstLp Finset.univ hs hμs x,
       (by rw [h]; exact Lp.coeFn_zero E p μ :
-        ⇑(∑ j, indicatorConstLp p (hs j) (hμs j) (x j)) =ᵐ[μ] 0)] with a ha hind h0
-    rw [ha, Pi.zero_apply] at h0
-    rw [← h0]
-    exact Finset.sum_congr rfl fun j _ => (hind j).symm
+        ⇑(∑ j, indicatorConstLp p (hs j) (hμs j) (x j)) =ᵐ[μ] 0)] with a ha h0
+    rwa [ha, Pi.zero_apply] at h0
   have hx : ∀ᵐ _ ∂μ.restrict (s i), x i = 0 := by
     filter_upwards [ae_restrict_of_ae hsum, ae_restrict_mem (hs i)] with a ha hai
     rwa [Finset.sum_eq_single i (fun j _ hj => Set.indicator_of_notMem

@@ -201,59 +201,58 @@ theorem equivMapDomain_symm_trans_sumComm_sumElim {R : Type*} [Zero R] (a : Fin 
         (finSumFinEquiv.symm.trans (Equiv.sumComm (Fin N) (Fin M))) = b.sumElim a := by
   ext (j | i) <;> simp [equivMapDomain_apply]
 
+variable {R : Type*} [AddCommMonoid R]
+
 /-- The exponent of the monomial `Xᵃ Yᵇ` in the variables `X₁, …, X_N, Y₁, …, Y_M`, as an additive
 equivalence in the pair `(a, b)`. -/
-noncomputable def blockExponent : (Fin N →₀ ℕ) × (Fin M →₀ ℕ) ≃+ (Fin (N + M) →₀ ℕ) :=
+noncomputable def blockExponent :
+    (Fin N →₀ R) × (Fin M →₀ R) ≃+ (Fin (N + M) →₀ R) :=
   Finsupp.sumFinsuppAddEquivProdFinsupp.symm.trans (Finsupp.domCongr finSumFinEquiv)
 
 /-- The joined exponent is the pair of exponents on `Fin N ⊕ Fin M`, moved along
 `finSumFinEquiv`. -/
-theorem blockExponent_apply (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) :
+theorem blockExponent_apply (p : (Fin N →₀ R) × (Fin M →₀ R)) :
     blockExponent p = (p.1.sumElim p.2).equivMapDomain finSumFinEquiv := (rfl)
 
 /-- The joined exponent at a variable of the first block. -/
 @[simp]
-theorem blockExponent_castAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (i : Fin N) :
+theorem blockExponent_castAdd (p : (Fin N →₀ R) × (Fin M →₀ R)) (i : Fin N) :
     blockExponent p (Fin.castAdd M i) = p.1 i := by
   simp [blockExponent]
 
 /-- The joined exponent at a variable of the last block. -/
 @[simp]
-theorem blockExponent_natAdd (p : (Fin N →₀ ℕ) × (Fin M →₀ ℕ)) (j : Fin M) :
+theorem blockExponent_natAdd (p : (Fin N →₀ R) × (Fin M →₀ R)) (j : Fin M) :
     blockExponent p (Fin.natAdd N j) = p.2 j := by
   simp [blockExponent]
 
 /-- The first part of an exponent in `N + M` variables. -/
 @[simp]
-theorem fst_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (i : Fin N) :
+theorem fst_blockExponent_symm (ν : Fin (N + M) →₀ R) (i : Fin N) :
     (blockExponent.symm ν).1 i = ν (Fin.castAdd M i) := by
   rw [← blockExponent_castAdd, AddEquiv.apply_symm_apply]
 
 /-- The second part of an exponent in `N + M` variables. -/
 @[simp]
-theorem snd_blockExponent_symm (ν : Fin (N + M) →₀ ℕ) (j : Fin M) :
+theorem snd_blockExponent_symm (ν : Fin (N + M) →₀ R) (j : Fin M) :
     (blockExponent.symm ν).2 j = ν (Fin.natAdd N j) := by
   rw [← blockExponent_natAdd, AddEquiv.apply_symm_apply]
 
 /-- The exponent of a monomial in the first block of variables. -/
-theorem blockExponent_zero_right (a : Fin N →₀ ℕ) :
-    blockExponent (a, (0 : Fin M →₀ ℕ)) = a.embDomain (Fin.castAddEmb M) := by
-  ext l
-  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
-  · rw [blockExponent_castAdd, ← Fin.castAddEmb_apply, Finsupp.embDomain_apply_self]
-  · rw [blockExponent_natAdd, Finsupp.embDomain_of_notMem_range]
-    · rfl
-    · exact fun ⟨i, h⟩ ↦ Fin.castAdd_ne_natAdd i j h
+theorem blockExponent_zero_right (a : Fin N →₀ R) :
+    blockExponent (a, (0 : Fin M →₀ R)) = a.embDomain (Fin.castAddEmb M) := by
+  rw [blockExponent_apply, ← embDomain_inl, equivMapDomain_eq_mapDomain]
+  rw [embDomain_eq_mapDomain, embDomain_eq_mapDomain, ← mapDomain_comp]
+  -- The composite embedding is definitionally the corresponding inclusion of the block.
+  exact rfl
 
 /-- The exponent of a monomial in the last block of variables. -/
-theorem blockExponent_zero_left (b : Fin M →₀ ℕ) :
-    blockExponent ((0 : Fin N →₀ ℕ), b) = b.embDomain (Fin.natAddEmb N) := by
-  ext l
-  refine Fin.addCases (fun i ↦ ?_) (fun j ↦ ?_) l
-  · rw [blockExponent_castAdd, Finsupp.embDomain_of_notMem_range]
-    · rfl
-    · exact fun ⟨j, h⟩ ↦ Fin.natAdd_ne_castAdd i j h
-  · rw [blockExponent_natAdd, ← Fin.natAddEmb_apply, Finsupp.embDomain_apply_self]
+theorem blockExponent_zero_left (b : Fin M →₀ R) :
+    blockExponent ((0 : Fin N →₀ R), b) = b.embDomain (Fin.natAddEmb N) := by
+  rw [blockExponent_apply, ← embDomain_inr, equivMapDomain_eq_mapDomain]
+  rw [embDomain_eq_mapDomain, embDomain_eq_mapDomain, ← mapDomain_comp]
+  -- The composite embedding is definitionally the corresponding inclusion of the block.
+  exact rfl
 
 end BlockExponent
 
