@@ -8,8 +8,8 @@ module
 public import Mathlib.FieldTheory.Galois.Abelian
 public import TauCeti.Data.PNat.PrimesLift
 public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
+import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
-import TauCeti.NumberTheory.NumberField.Unramified.LocalizationAway
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.Ideal.LiesOver
 
@@ -28,8 +28,8 @@ identity at the primes `p ∣ Δ` and multiplicatively gives a monoid homomorphi
 ## Main results
 
 * `NumberField.artinAut_eq_one_of_dvd`: the value at a prime `p ∣ Δ`.
-* `NumberField.isArithFrobAt_artinAut`, `NumberField.artinAut_eq_of_isArithFrobAt`: the
-  characterization of `artinAut hΔ p` for `p ∤ Δ`.
+* `NumberField.artinAut_eq_iff_isArithFrobAt`, `NumberField.isArithFrobAt_artinAut`: for `p ∤ Δ`
+  the value at `p` is the unique Frobenius at every prime above `p`.
 -/
 
 public section
@@ -43,13 +43,6 @@ variable {K : Type*} [Field K] [NumberField K] [IsAbelianGalois ℚ K] {Δ : ℤ
 open NumberFieldArithmetic
 
 omit [IsAbelianGalois ℚ K] in
-private theorem isUnramifiedAt_int (hΔ : discr K ∣ Δ) {p : Nat.Primes}
-    (hp : ¬ ((p : ℕ) : ℤ) ∣ Δ) (Q : Ideal (𝓞 K)) [Q.IsPrime] (hpQ : ((p : ℕ) : 𝓞 K) ∈ Q) :
-    Algebra.IsUnramifiedAt ℤ Q :=
-  (not_dvd_discr_iff_forall_mem K (𝓞 K) (Nat.prime_iff_prime_int.mp p.property)).mp
-    (fun h ↦ hp (h.trans hΔ)) Q ‹_› (by simpa using hpQ)
-
-omit [IsAbelianGalois ℚ K] in
 private theorem isUnramifiedAt_primesEquiv_symm (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (hp : ¬ ((p : ℕ) : ℤ) ∣ Δ) (Q : Ideal (𝓞 K)) [Q.IsPrime]
     [Q.LiesOver ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal] :
@@ -57,7 +50,8 @@ private theorem isUnramifiedAt_primesEquiv_symm (hΔ : discr K ∣ Δ) {p : Nat.
   rw [isUnramifiedAt_ringOfIntegers_rat_iff]
   have := (Rat.HeightOneSpectrum.liesOver_asIdeal_iff IsPrime.ne_top' _).mp ‹_›
   rw [Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm] at this
-  exact isUnramifiedAt_int hΔ hp Q this
+  exact (not_dvd_discr_iff_forall_mem K (𝓞 K) (Nat.prime_iff_prime_int.mp p.property)).mp
+    (fun h ↦ hp (h.trans hΔ)) Q ‹_› (by simpa using this)
 
 open scoped Classical in
 /-- **Artin automorphisms.** Let `K / ℚ` be abelian and `discr K ∣ Δ`. This is the monoid
@@ -74,32 +68,28 @@ theorem artinAut_eq_one_of_dvd (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (h : ((p : ℕ) : ℤ) ∣ Δ) : artinAut (K := K) hΔ p = 1 :=
   (pnatPrimesLift_apply_prime _ _ p).trans (dite_eq_left h)
 
-/-- For a prime `p ∤ Δ` the automorphism `artinAut hΔ p` is a Frobenius at every prime above `p`. -/
-theorem isArithFrobAt_artinAut (hΔ : discr K ∣ Δ) {p : Nat.Primes}
+/-- For a prime `p ∤ Δ` the automorphism `artinAut hΔ p` is the unique Frobenius at every prime
+above `p`. -/
+theorem artinAut_eq_iff_isArithFrobAt (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (h : ¬ ((p : ℕ) : ℤ) ∣ Δ)
-    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] :
-    IsArithFrobAt ℤ (artinAut hΔ (p : ℕ+)) Q := by
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] {σ : K ≃ₐ[ℚ] K} :
+    artinAut hΔ (p : ℕ+) = σ ↔ IsArithFrobAt ℤ σ Q := by
   have : Q.LiesOver ((Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm p).asIdeal := by
     rw [Rat.HeightOneSpectrum.liesOver_asIdeal_iff IsPrime.ne_top',
       Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm]
     exact (natCast_mem_iff_dvd_of_liesOver Q).mpr dvd_rfl
-  rw [← isArithFrobAt_ringOfIntegers_rat_iff]
   have e : artinAut (K := K) hΔ p = _ :=
     (pnatPrimesLift_apply_prime _ _ p).trans (dite_eq_right h)
-  rw [e]
+  rw [e, ← isArithFrobAt_ringOfIntegers_rat_iff]
+  refine ⟨?_, artinElement_eq_of_isArithFrobAt _ _ _ Q⟩
+  rintro rfl
   exact isArithFrobAt_artinElement _ _ _ Q
 
-/-- For a prime `p ∤ Δ` the automorphism `artinAut hΔ p` is the only Frobenius at a prime above
-`p`. -/
-theorem artinAut_eq_of_isArithFrobAt (hΔ : discr K ∣ Δ) {p : Nat.Primes}
+/-- For a prime `p ∤ Δ` the automorphism `artinAut hΔ p` is a Frobenius at every prime above `p`. -/
+theorem isArithFrobAt_artinAut (hΔ : discr K ∣ Δ) {p : Nat.Primes}
     (h : ¬ ((p : ℕ) : ℤ) ∣ Δ)
-    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] {σ : K ≃ₐ[ℚ] K}
-    (hσ : IsArithFrobAt ℤ σ Q) : artinAut hΔ (p : ℕ+) = σ := by
-  have hu : Algebra.IsUnramifiedAt ℤ Q :=
-    isUnramifiedAt_int hΔ h Q ((natCast_mem_iff_dvd_of_liesOver Q).mpr dvd_rfl)
-  rw [← isUnramifiedAt_ringOfIntegers_rat_iff] at hu
-  exact isArithFrobAt_eq_of_isUnramifiedAt
-    ((isArithFrobAt_ringOfIntegers_rat_iff _ Q).mpr (isArithFrobAt_artinAut hΔ h Q))
-    ((isArithFrobAt_ringOfIntegers_rat_iff _ Q).mpr hσ)
+    (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {((p : ℕ) : ℤ)})] :
+    IsArithFrobAt ℤ (artinAut hΔ (p : ℕ+)) Q :=
+  (artinAut_eq_iff_isArithFrobAt hΔ h Q).mp rfl
 
 end NumberField
