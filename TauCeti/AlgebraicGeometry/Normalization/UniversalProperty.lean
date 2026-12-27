@@ -207,8 +207,8 @@ private theorem quasiCompact_fromGenericPointScheme_pullback {Y' : Scheme.{u}} (
   let f := Y.fromGenericPointScheme
   refine (Y.isMaximallyDominating_fromNormalization_fromGenericPointScheme.pullback_snd c)
     |>.quasiCompact_fromGenericPointScheme ?_
-  -- Generic points of `Y^ν ×_Y Y'` lie in the image of `T ×_Y Y'`, where `T` is the scheme of generic
-  -- points of `Y`. The projection of `T ×_Y Y'` to `Y'` is a monomorphism, as `T ⟶ Y` is.
+  -- Generic points of `Y^ν ×_Y Y'` lie in the image of `T ×_Y Y'`, where `T` is the scheme of
+  -- generic points of `Y`. The projection of `T ×_Y Y'` to `Y'` is a monomorphism, as `T ⟶ Y` is.
   let j : pullback f c ⟶ pullback f.fromNormalization c :=
     pullback.map _ _ _ _ f.toNormalization (𝟙 _) (𝟙 _) (by simp) (by simp)
   have hj : genericPoints ↥(pullback f.fromNormalization c) ⊆ range j := fun x hx ↦ by
