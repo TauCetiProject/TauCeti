@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.BlockWeight
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Stable
 public import TauCeti.RepresentationTheory.Langlands.LGroup.Parabolic.Basic
-import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Normalizer
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
@@ -100,8 +99,8 @@ theorem existsUnique_conj_inl_smul_eq_standardWeight_of_trivial
     (hP : IsParabolic (H := FiniteTypeCommHopfAlgCat.of k (coordinateHopfAlgebra k (n + 1))) P) :
     ∃! J : Finset (Fin n), ∃ g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
       MulAut.conj (inl g : LGroup (1 : W →* Aut (coordinateHopfAlgebra k (n + 1))) k) • P =
-        (HopfIdeal.isStable_one (weightParabolicDefiningHopfIdeal k (standardWeight J))).semidirectSubgroup
-          k := by
+        HopfIdeal.IsStable.semidirectSubgroup
+          (HopfIdeal.isStable_one (weightParabolicDefiningHopfIdeal k (standardWeight J))) k := by
   simpa only [HopfIdeal.isStable_one, exists_true_left] using
     existsUnique_conj_inl_smul_eq_standardWeight (HopfIdeal.isStable_one _) hP
 

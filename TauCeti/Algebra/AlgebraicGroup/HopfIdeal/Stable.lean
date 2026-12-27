@@ -42,11 +42,11 @@ open CategoryTheory TauCeti.CommHopfAlgCat
 
 namespace TauCeti.HopfIdeal
 
-universe u v w
+universe u v v' w
 
 section CommRing
 
-variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+variable {k : Type u} [CommRing k] {H : _root_.CommHopfAlgCat.{v'} k} {W : Type v} [Group W]
   {σ : W →* Aut H} {I J : HopfIdeal k H}
 
 /-- The closed subgroup cut out by the Hopf ideal `I` is **stable** under the action `σ` of `W` if
@@ -108,7 +108,7 @@ end CommRing
 
 section Field
 
-variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k} {W : Type v} [Group W]
+variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{v'} k} {W : Type v} [Group W]
   {σ : W →* Aut H} {I : HopfIdeal k H}
 
 /-- **Stability is detected on points.** A reduced closed subgroup `N` of finite type is stable

@@ -16,6 +16,8 @@ public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Pointwise
 import TauCeti.GroupTheory.SemidirectProduct.Action
 
 /-!
@@ -1013,8 +1015,8 @@ normal factor. -/
 @[simp]
 theorem comap_inl_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).comap inl = MulAut.conj g • P.comap inl := by
-  ext x
-  simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ← map_inv, ← map_mul]
+  simpa only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] using
+    P.comap_map_conj inl g
 
 open scoped Pointwise in
 /-- Conjugation by an element of the normal factor does not change the image of a subgroup in the
@@ -1022,8 +1024,9 @@ acting group. -/
 @[simp]
 theorem map_rightHom_conj_inl_smul (g : N) (P : Subgroup (N ⋊[φ] Q)) :
     (MulAut.conj (inl g : N ⋊[φ] Q) • P).map rightHom = P.map rightHom := by
-  ext q
-  simp [Subgroup.mem_map, Subgroup.mem_smul_pointwise_iff_exists]
+  have h := P.map_map_conj rightHom (inl g : N ⋊[φ] Q)
+  simp only [MulEquiv.toMonoidHom_eq_coe, TauCeti.map_conj_eq_conj_smul] at h
+  rw [h, rightHom_inl, map_one, one_smul]
 
 /-- A subgroup of a semidirect product normalizes its intersection with the normal factor. -/
 theorem le_normalizer_map_inl_comap_inl (P : Subgroup (N ⋊[φ] Q)) :
