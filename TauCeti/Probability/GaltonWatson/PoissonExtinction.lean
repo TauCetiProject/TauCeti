@@ -35,6 +35,7 @@ Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
 ## Main results
 
 * `TauCeti.Probability.offspringMean_poissonMeasure`: the mean of `Po(c)` is `c`.
+* `TauCeti.Probability.offspringSpan_poissonMeasure`: the span of `Po(c)` is `1` for `c ≠ 0`.
 * `TauCeti.Probability.exp_mul_extinctionProb_poissonMeasure_sub_one`: `exp (c (q - 1)) = q`.
 * `TauCeti.Probability.extinctionProb_poissonMeasure_eq_one_iff`,
   `TauCeti.Probability.extinctionProb_poissonMeasure_lt_one_iff`: `q = 1` if and only if
@@ -78,6 +79,13 @@ variable (c : ℝ≥0)
 @[simp]
 theorem offspringMean_poissonMeasure : (poissonMeasure c).offspringMean = c := by
   rw [offspringMean_def, lintegral_natCast_poissonMeasure]
+
+variable {c} in
+/-- The Poisson law of mean `c ≠ 0`, as an offspring law, has span `1`. For `c = 0` it is the point
+mass at `0`, of span `0`. -/
+@[simp]
+theorem offspringSpan_poissonMeasure (hc : c ≠ 0) : (poissonMeasure c).offspringSpan = 1 :=
+  Nat.dvd_one.1 <| offspringSpan_dvd <| (poissonMeasure_singleton_ne_zero_iff c 1).2 (.inl hc)
 
 /-- The extinction probability `q` of Poisson offspring of mean `c` solves
 `exp (c (q - 1)) = q`. -/
