@@ -57,6 +57,8 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
 
 * `IsUltrametricDist.norm_le_one_of_isIntegral`: algebraic integers lie in the closed unit ball of
   an ultrametric seminormed ring whose seminorm is power-multiplicative.
+* `RingHom.mem_integralScalarSubring_of_isIntegral`: for a ring homomorphism into such a ring with
+  `‖1‖ = 1`, algebraic integers of the source are integral scalars.
 * `IsUltrametricDist.exists_lt_norm_natCast_eq_one`: arbitrarily large natural numbers have norm
   one in an ultrametric seminormed ring with `‖1‖ = 1`.
 * `IsUltrametricDist.norm_mul_natCast_eq_of_coprime`: if `‖n‖ < 1` with `‖1‖ = 1`, then
@@ -77,6 +79,7 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   ring.
 * `Subring.unitClosedBall`: the closed unit ball of an ultrametric seminormed ring with
   `‖1‖ = 1`, an open subring.
+* `RingHom.unitClosedBallMap`: a contractive ring homomorphism restricts to the closed unit balls.
 * `Subring.leftContractive`: the subring of the elements of an ultrametric seminormed ring by which
   left multiplication does not increase norms, even if `‖1‖ ≠ 1`. It contains the elements of norm
   at most one (`Subring.mem_leftContractive_of_norm_le_one`), and it is `Subring.unitClosedBall` if
@@ -341,6 +344,39 @@ theorem Subring.isOpen_unitClosedBall : IsOpen (Subring.unitClosedBall R : Set R
 
 end UnitClosedBall
 
+section UnitClosedBallMap
+
+variable {R S T : Type*} [SeminormedRing R] [IsUltrametricDist R] [NormOneClass R]
+  [SeminormedRing S] [IsUltrametricDist S] [NormOneClass S]
+  [SeminormedRing T] [IsUltrametricDist T] [NormOneClass T]
+
+/-- The restriction of a contractive ring homomorphism to the closed unit balls. -/
+def RingHom.unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    Subring.unitClosedBall R →+* Subring.unitClosedBall S :=
+  f.restrict _ _ fun a ha ↦
+    Subring.mem_unitClosedBall.mpr ((hf a).trans (Subring.mem_unitClosedBall.mp ha))
+
+/-- The restriction of `f` to the closed unit balls takes the values of `f`. -/
+@[simp]
+theorem RingHom.coe_unitClosedBallMap (f : R →+* S) (hf : ∀ a, ‖f a‖ ≤ ‖a‖)
+    (a : Subring.unitClosedBall R) : (f.unitClosedBallMap hf a : S) = f a :=
+  (rfl)
+
+/-- The identity restricts to the identity of the closed unit ball. -/
+@[simp]
+theorem RingHom.unitClosedBallMap_id :
+    (RingHom.id R).unitClosedBallMap (fun _ ↦ le_rfl) = RingHom.id (Subring.unitClosedBall R) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+/-- Restriction to the closed unit balls commutes with composition. -/
+theorem RingHom.unitClosedBallMap_comp (g : S →+* T) (hg : ∀ b, ‖g b‖ ≤ ‖b‖) (f : R →+* S)
+    (hf : ∀ a, ‖f a‖ ≤ ‖a‖) :
+    (g.comp f).unitClosedBallMap (fun a ↦ (hg (f a)).trans (hf a)) =
+      (g.unitClosedBallMap hg).comp (f.unitClosedBallMap hf) :=
+  RingHom.ext fun _ ↦ Subtype.ext (by simp)
+
+end UnitClosedBallMap
+
 /-- The subring of the elements of an ultrametric seminormed ring by which left multiplication does
 not increase norms, even if `‖1‖ ≠ 1`. -/
 def Subring.leftContractive (R : Type*) [SeminormedRing R] [IsUltrametricDist R] : Subring R where
@@ -455,6 +491,15 @@ theorem RingHom.mem_integralScalarSubring {A : Type*} [Ring A] {K : Type*} [Semi
     [NormOneClass K] [IsUltrametricDist K] {place : A →+* K} {a : A} :
     a ∈ place.integralScalarSubring ↔ ‖place a‖ ≤ 1 :=
   Subring.mem_unitClosedBall
+
+/-- If the seminorm of the target is power-multiplicative, every element of the source that is
+integral over `ℤ` lies in the integral scalar subring. -/
+theorem RingHom.mem_integralScalarSubring_of_isIntegral {A : Type*} [Ring A] {K : Type*}
+    [SeminormedRing K] [NormOneClass K] [IsUltrametricDist K] (place : A →+* K)
+    (hK : IsPowMul (‖·‖ : K → ℝ)) {a : A} (ha : _root_.IsIntegral ℤ a) :
+    a ∈ place.integralScalarSubring :=
+  mem_integralScalarSubring.mpr <|
+    IsUltrametricDist.norm_le_one_of_isIntegral hK (ha.map place.toIntAlgHom)
 
 namespace TauCeti
 

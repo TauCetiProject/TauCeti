@@ -68,6 +68,8 @@ surface glued from two pieces along a boundary curve.
   sums of finite types, and `TauCeti.SurfaceGroup.OrientableGenerator.piLinearEquiv`, a family of
   module elements indexed by the generators of `S⁺(g, m)` as its pairs of values at `aᵢ`, `bᵢ`
   and its values at the peripheral generators.
+* `TauCeti.SurfaceGroup.OrientableGenerator.castSucc`: the generators of `S⁺(g, m)` among those
+  of `S⁺(g + 1, m)`, missing the two generators of the last handle.
 
 ## Main results
 
@@ -307,6 +309,23 @@ theorem equivSum_symm_inl_inr (i : Fin g) : (equivSum g m).symm (.inl (.inr i)) 
 @[simp]
 theorem equivSum_symm_inr (j : Fin m) : (equivSum g m).symm (.inr j) = .peripheral j := (rfl)
 
+/-- The generators of `S⁺(g, m)` among those of `S⁺(g + 1, m)`: `aᵢ ↦ aᵢ`, `bᵢ ↦ bᵢ` and
+`pⱼ ↦ pⱼ`, missing only the generators `a_(g+1)` and `b_(g+1)` of the last handle. -/
+def castSucc : OrientableGenerator g m → OrientableGenerator (g + 1) m
+  | .a i => .a i.castSucc
+  | .b i => .b i.castSucc
+  | .peripheral j => .peripheral j
+
+@[simp]
+theorem castSucc_a (i : Fin g) : castSucc (m := m) (.a i) = .a i.castSucc := (rfl)
+
+@[simp]
+theorem castSucc_b (i : Fin g) : castSucc (m := m) (.b i) = .b i.castSucc := (rfl)
+
+@[simp]
+theorem castSucc_peripheral (j : Fin m) : castSucc (g := g) (.peripheral j) = .peripheral j :=
+  (rfl)
+
 variable (R M : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
 
 /-- A family of elements of a module indexed by the generators of `S⁺(g, m)` is the tuple of its
@@ -404,6 +423,14 @@ theorem lift_orientableHandle {g m : ℕ} (f : OrientableGenerator g m → G) (i
     FreeGroup.lift f (orientableHandle g m i) =
       (f (.a i))⁻¹ * (f (.b i))⁻¹ * f (.a i) * f (.b i) := by
   simp [map_orientableHandle]
+
+/-- The generator inclusion `OrientableGenerator.castSucc` sends the `i`-th handle commutator of
+`S⁺(g, m)` to the `i`-th handle commutator of `S⁺(g + 1, m)`. -/
+@[simp]
+theorem map_castSucc_orientableHandle {g m : ℕ} (i : Fin g) :
+    FreeGroup.map OrientableGenerator.castSucc (orientableHandle g m i) =
+      orientableHandle (g + 1) m i.castSucc := by
+  simp [orientableHandle_def]
 
 /-- The relator of `S⁺(g, m)` is the product of its handle commutators, followed by the
 peripheral generators. -/

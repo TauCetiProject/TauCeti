@@ -104,11 +104,9 @@ theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
   have := I.isIso_fppfHomogeneousQuotientToCoinvariantsPoints_of_isLinearlyReductive hlr
   have : Module.Finite k I.coinvariants :=
     finite_coinvariants_iff_exists_le_isBorelOverAlgClosed.mpr ⟨B, hB, hIB⟩
-  -- A reduced connected affine group of finite type over `k` is irreducible, so its coordinate
-  -- algebra is a domain.
-  have : IrreducibleSpace (PrimeSpectrum G) :=
-    _root_.CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace k G.obj
-  have : IsDomain G := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace G
+  -- The coordinate algebra of a reduced connected affine group of finite type over `k` is a domain.
+  have : IsDomain G :=
+    _root_.CommHopfAlgCat.isDomain_of_isReduced_of_connectedSpace k G.obj
   -- The invariant functions form a finite-dimensional domain over the algebraically closed field
   -- `k`, so they are constant.
   refine eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (eq_bot_iff.mpr fun x hx ↦ ?_)
