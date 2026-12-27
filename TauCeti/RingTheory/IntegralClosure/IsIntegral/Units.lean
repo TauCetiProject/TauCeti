@@ -19,8 +19,9 @@ commutative ring `K`, reversing a monic polynomial annihilating `y⁻¹` produce
 `p : K[X]` with constant term `p.coeff 0 = 1` and `Polynomial.aeval y p = 0`
 (`IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero`).
 
-Conversely, if an annihilating polynomial takes a unit value at a scalar `c`, translating
-by `c` and reversing produces a monic equation for the inverse of the difference.
+Conversely, if an annihilating polynomial `p` takes a unit value at a scalar `c`, translate
+by `c` and multiply by `p(c)⁻¹` to make the constant term one. Reversing this normalized
+polynomial gives a monic equation for the inverse of the difference.
 This generalizes the polynomial step of `exists_integral_blowup` in
 `GromovWitten/Algebra/TameFactorization.lean` (GromovWitten Contributors, Apache 2.0).
 
@@ -53,7 +54,7 @@ theorem IsUnit.exists_coeff_zero_eq_one_and_aeval_eq_zero {K A : Type*} [CommRin
 with integral inverse. For the slope `x = a / b` and `c = -μ`, this gives the integrality
 of `b / (a + μ * b)` in the blow-up step of tame symbol factorization. -/
 theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
-    {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {p : R[X]} {x : A} {c : R}
+    {R A : Type*} [CommRing R] [Ring A] [Algebra R A] (p : R[X]) {x : A} {c : R}
     (hx : aeval x p = 0) (hc : IsUnit (p.eval c)) :
     ∃ u : Aˣ, (u : A) = x - algebraMap R A c ∧ IsIntegral R (↑u⁻¹ : A) := by
   let q := C (↑hc.unit⁻¹ : R) * taylor c p
@@ -70,7 +71,7 @@ theorem Polynomial.exists_unit_sub_isIntegral_inv_of_isUnit_eval
       (Commute.isUnit_sub_of_aeval_eq_zero (Algebra.commutes c x) hx he).neg
   refine ⟨hu.unit, hu.unit_spec, q.reverse, ?_, ?_⟩
   · apply monic_of_natDegree_le_of_coeff_eq_one q.natDegree q.reverse_natDegree_le
-    rw [coeff_reverse, revAt_le le_rfl, tsub_self, hq]
+    exact (coeff_reflect_self q q.natDegree).trans hq
   · let : Invertible (↑hu.unit : A) := hu.unit.invertible
     rw [← invOf_units hu.unit, eval₂_reverse_eq_zero_iff']
-    exact hy
+    simpa only [aeval_def, hu.unit_spec] using hy
