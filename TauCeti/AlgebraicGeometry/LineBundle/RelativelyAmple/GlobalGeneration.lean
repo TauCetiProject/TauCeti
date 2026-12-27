@@ -30,9 +30,11 @@ direct images of its high twists vanish, then `φ = 0`. Here `F` need not be of 
 only one section of `F` has to be extended at a time. Applied to the cokernel of a morphism, this
 proves epimorphisms onto quasi-coherent modules that are not of finite type.
 
-The proofs use the absolute Serre generation theorem
+The proofs of the generation results use the absolute Serre generation theorem
 `InvertibleSheaf.eventually_exists_generatingSections_tensor_tensorPow_of_isAmple` and the locality
-of relative global generation.
+of relative global generation. The detection of zero morphisms is checked on an affine cover by
+nonvanishing loci, where it is `Scheme.Modules.`
+`app_nonvanishingLocus_eq_zero_of_frequently_whiskerRight_tensorPow_app_eq_zero`.
 
 ## References
 

@@ -88,7 +88,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
     congr_app (Functor.Monoidal.transport_δ (curriedBraidingNatIso C).symm X Y) Z
 
 /-- The natural isomorphism `B ⊗ (M ⊗ A) ≅ M ⊗ (B ⊗ A)` in `M`, crossing `B` past `M`. -/
-@[expose, simps!]
 def tensorRightCompTensorLeftIso (A B : C) :
     tensorRight A ⋙ tensorLeft B ≅ tensorRight (B ⊗ A) :=
   NatIso.ofComponents (fun M ↦ (α_ B M A).symm ≪≫ whiskerRightIso (β_ B M) A ≪≫ α_ M B A)
@@ -96,5 +95,17 @@ def tensorRightCompTensorLeftIso (A B : C) :
       have h := congr($(braiding_naturality_right B f) ▷ A)
       simp only [comp_whiskerRight] at h
       simp [← reassoc_of% h]
+
+/-- The components of `tensorRightCompTensorLeftIso` braid `B` past `M`. -/
+@[simp] lemma tensorRightCompTensorLeftIso_hom_app (A B M : C) :
+    (tensorRightCompTensorLeftIso A B).hom.app M =
+      (α_ B M A).inv ≫ (β_ B M).hom ▷ A ≫ (α_ M B A).hom := by
+  simp [tensorRightCompTensorLeftIso]
+
+/-- The inverse components of `tensorRightCompTensorLeftIso` braid `M` back past `B`. -/
+@[simp] lemma tensorRightCompTensorLeftIso_inv_app (A B M : C) :
+    (tensorRightCompTensorLeftIso A B).inv.app M =
+      (α_ M B A).inv ≫ (β_ B M).inv ▷ A ≫ (α_ B M A).hom := by
+  simp [tensorRightCompTensorLeftIso]
 
 end CategoryTheory.MonoidalCategory
