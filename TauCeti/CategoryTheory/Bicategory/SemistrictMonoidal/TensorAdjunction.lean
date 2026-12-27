@@ -167,9 +167,31 @@ theorem tensorAdjunction_unit_slide (af : f ⊣ f') :
           (tensorator f g').hom ▷ tensorRightMap f' c ≫
             (α_ (tensorRightMap f d) (tensorLeftMap b g') (tensorRightMap f' c)).hom := by
   rw [← cancel_epi (tensorator (𝟙 a) g').hom]
-  simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  simp only [Iso.hom_inv_id_assoc]
   rw [← tensorator_hom_naturality_left_assoc af.unit g', tensorator_hom_comp_left]
   simp [Category.assoc, ← whiskerLeft_comp]
+
+/-- Slide a supplied counit past the exchange with the first right adjoint. -/
+theorem tensorAdjunction_counit_slide (ag : g ⊣ g') :
+    (tensorator f' g').hom ▷ tensorLeftMap a g ≫
+      (α_ (tensorRightMap f' d) (tensorLeftMap a g') (tensorLeftMap a g)).hom ≫
+        tensorRightMap f' d ◁ eqToHom (tensorLeftMap_comp a g' g).symm ≫
+          tensorRightMap f' d ◁ tensorLeftMap₂ a ag.counit =
+    (α_ (tensorLeftMap b g') (tensorRightMap f' c) (tensorLeftMap a g)).hom ≫
+      tensorLeftMap b g' ◁ (tensorator f' g).inv ≫
+        (α_ (tensorLeftMap b g') (tensorLeftMap b g) (tensorRightMap f' d)).inv ≫
+          eqToHom (tensorLeftMap_comp b g' g).symm ▷ tensorRightMap f' d ≫
+            tensorLeftMap₂ b ag.counit ▷ tensorRightMap f' d ≫
+              (tensorator f' (𝟙 d)).hom := by
+  let p := eqToHom (tensorLeftMap_comp b g' g) ▷ tensorRightMap f' d ≫
+    (α_ (tensorLeftMap b g') (tensorLeftMap b g) (tensorRightMap f' d)).hom ≫
+      tensorLeftMap b g' ◁ (tensorator f' g).hom ≫
+        (α_ (tensorLeftMap b g') (tensorRightMap f' c) (tensorLeftMap a g)).inv
+  haveI : IsIso p := by dsimp [p]; infer_instance
+  rw [← cancel_epi p]
+  have h := tensorator_hom_naturality_right f' ag.counit
+  rw [tensorator_hom_comp_right] at h
+  simpa [p, Category.assoc, ← whiskerLeft_comp] using h.symm
 
 /-- The transported unit is the binary tensor of the units, followed by its compositor.
 The local functor's public object formula supplies the two endpoint identifications. -/
