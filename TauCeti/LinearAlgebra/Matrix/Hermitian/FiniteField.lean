@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 import TauCeti.FieldTheory.Finite.NormOne
 import TauCeti.FieldTheory.Finite.PowAddSelf
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose.Submatrix
 import TauCeti.LinearAlgebra.Matrix.Hermitian.IsotropicComplement
 import TauCeti.LinearAlgebra.Matrix.Hermitian.LocalRing
 import TauCeti.LinearAlgebra.Matrix.Hermitian.OrthogonalComplement
@@ -231,23 +233,11 @@ private def conjTransposeMulMulEqOneEquiv {G : Matrix m m F} (hG : G.IsHermitian
     {X : Matrix m n F // Xᴴ * G * X = 1} ≃
       Σ P : {P : Matrix m {j // j = i₀} F // Pᴴ * G * P = 1},
         {Y : Matrix m {j // j ≠ i₀} F // Yᴴ * G * Y = 1 ∧ (P.valᴴ * G) * Y = 0} :=
-  have gram (P : Matrix m {j // j = i₀} F) (Y : Matrix m {j // j ≠ i₀} F) :
-      (fromCols P Y)ᴴ * G * fromCols P Y = 1 ↔
-        Pᴴ * G * P = 1 ∧ Yᴴ * G * Y = 1 ∧ (Pᴴ * G) * Y = 0 := by
-    rw [← fromBlocks_one, hG.conjTranspose_fromCols_mul_mul_fromCols_eq_fromBlocks_zero_iff]
   ((reindex (Equiv.refl m) (Equiv.sumCompl (· = i₀)).symm).subtypeEquiv
-      (q := fun X ↦ Xᴴ * G * X = 1) fun X ↦ by
-    simp only [reindex_apply, conjTranspose_submatrix, Equiv.refl_symm, Equiv.coe_refl,
-      submatrix_mul_mul_submatrix, Equiv.symm_symm]
-    rw [← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
-    exact (submatrix_injective (Equiv.sumCompl (· = i₀)).surjective
-      (Equiv.sumCompl (· = i₀)).surjective).eq_iff.symm).trans
-  { toFun X := ⟨⟨X.val.toCols₁, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).1⟩,
-      ⟨X.val.toCols₂, ((gram _ _).1 (by rw [fromCols_toCols, X.property])).2⟩⟩
-    invFun s := ⟨fromCols s.fst.val s.snd.val, (gram _ _).2 ⟨s.fst.property, s.snd.property⟩⟩
-    left_inv X := Subtype.ext (fromCols_toCols X.val)
-    right_inv _ :=
-      Sigma.subtype_ext (Subtype.ext (toCols₁_fromCols _ _)) (toCols₂_fromCols _ _) }
+      (q := fun X ↦ Xᴴ * G * X = Matrix.fromBlocks 1 0 0 1) fun X ↦ by
+    rw [fromBlocks_one, ← submatrix_one_equiv (Equiv.sumCompl (· = i₀))]
+    exact (conjTranspose_submatrix_mul_mul_submatrix_eq_iff X G 1 (Equiv.refl m) _).symm).trans
+  (hG.hermitianRepresentationEquivFromBlocks 1 1)
 
 /-- **Orthonormal frames in a hermitian space over a finite field.** Let `F` be a field with
 `q²` elements and involution `star x = x ^ q`, and `G` a nonsingular hermitian matrix of size `M`.
@@ -443,14 +433,17 @@ private theorem IsHermitian.exists_hermitianEmbeddingCount_eq_and_finrank_ker_eq
           + 1 := by
   obtain ⟨w, hw0, hw⟩ := exists_mulVec_eq_zero_iff.2 hBdet
   obtain ⟨i₀, hi₀⟩ := Function.ne_iff.1 hw0
-  obtain ⟨Q, hQ, hQB⟩ :=
-    hB.exists_conjTranspose_mul_mul_submatrix_sumCompl_eq_fromBlocks_zero hw hi₀
+  have hQB :=
+    hB.conjTranspose_updateCol_mul_mul_updateCol_submatrix_sumCompl hw i₀
+  have hQdet : IsUnit ((1 : Matrix n n F).updateCol i₀ w).det := by
+    rw [det_one_updateCol]
+    exact isUnit_iff_ne_zero.2 hi₀
+  set Q := (1 : Matrix n n F).updateCol i₀ w
+  have hQ : IsUnit Q := (isUnit_iff_isUnit_det Q).2 hQdet
   refine ⟨i₀, fun G ↦ ?_, ?_⟩
-  · rw [← hQB, ← hermitianEmbeddingCount_conjTranspose_mul_mul_right G B hQ.unit, hQ.unit_spec]
-    simpa using (hermitianEmbeddingCount_submatrix_equiv G (Qᴴ * B * Q) (Equiv.refl m)
-      (Equiv.sumCompl (· = i₀))).symm
-  · have hQdet := (isUnit_iff_isUnit_det Q).1 hQ
-    -- congruence by `Q` preserves the rank
+  · rw [← hQB, hermitianEmbeddingCount_submatrix_equiv_right,
+      ← hermitianEmbeddingCount_conjTranspose_mul_mul_right G B hQ.unit, hQ.unit_spec]
+  · -- congruence by `Q` preserves the rank
     have hrank := congrArg rank hQB
     rw [rank_submatrix, rank_mul_eq_left_of_isUnit_det _ _ hQdet,
       rank_mul_eq_right_of_isUnit_det _ _ (by rw [det_conjTranspose]; exact hQdet.star),
