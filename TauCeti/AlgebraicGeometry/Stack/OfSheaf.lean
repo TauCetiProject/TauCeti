@@ -141,6 +141,7 @@ theorem exists_ofSheafMap_eq {F G : Sheaf Scheme.fppfTopology (Type u)}
   obtain ⟨α, hα⟩ := Pseudofunctor.exists_eq_ofPresheafMap η
   exact ⟨⟨α⟩, hα.trans (ofSheafMap_def _).symm⟩
 
+open scoped Pseudofunctor.StrongTrans in
 /-- **Stacks in setoids are sheaves.** A stack in groupoids over schemes whose fibres are thin, and
 have `u`-small sets of isomorphism classes, is equivalent to the stack in setoids of an fppf
 sheaf. -/

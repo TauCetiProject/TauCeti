@@ -87,7 +87,7 @@ lemma ofSheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id {T U : Scheme.{u}
 /-- **Precomposition is pullback under the 2-Yoneda equivalence.** For a morphism `y : h_T ⟶ Y` from
 a scheme to a stack in groupoids and a morphism of schemes `v : U ⟶ T`, the object of the composite
 of `v` and `y` is isomorphic to the pullback along `v` of the object of `y`. -/
-def yonedaEquivObjCompIso {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
+noncomputable def yonedaEquivObjCompIso {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
     (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) (v : U ⟶ T) :
     (yonedaEquiv U Y).functor.obj ((ofSheafMap (Scheme.fppfTopology.yoneda.map v) :
         (ofScheme U).toSchPseudofunctor ⟶ (ofScheme T).toSchPseudofunctor) ≫ y) ≅
@@ -96,8 +96,8 @@ def yonedaEquivObjCompIso {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
       (eqToIso (ofSheafMap_yoneda_map_app_toFunctor_obj_objEquiv_symm_id v)) ≪≫
     Pseudofunctor.StrongTrans.naturalityObjIso y v.op.toLoc _
 
-/-- The isomorphism `yonedaEquivObjCompIso` is the naturality isomorphism of `y` along `v`, up to the
-identification of the pullback of `𝟙 T` with `v`. -/
+/-- The isomorphism `yonedaEquivObjCompIso` is the naturality isomorphism of `y` along `v`, up to
+the identification of the pullback of `𝟙 T` with `v`. -/
 lemma yonedaEquivObjCompIso_hom {Y : StackInGroupoids.{u}} {T U : Scheme.{u}}
     (y : (ofScheme T).toSchPseudofunctor ⟶ Y.toSchPseudofunctor) (v : U ⟶ T) :
     (yonedaEquivObjCompIso y v).hom =
