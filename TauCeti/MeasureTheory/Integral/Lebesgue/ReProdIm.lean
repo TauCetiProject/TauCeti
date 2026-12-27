@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Complex.RealChart
 import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 import TauCeti.Analysis.Complex.ReProdIm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
@@ -183,12 +184,8 @@ theorem setIntegral_ball_le_two_mul {g : ℂ → ℝ} (hg : Periodic g I)
       _ ≤ 2 * ENNReal.ofReal ε := by gcongr
       _ = ENNReal.ofReal (2 * ε) := by
           rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  by_cases hgi : IntegrableOn g (ball z₀ r)
-  · rw [integral_eq_lintegral_pos_part_sub_lintegral_neg_part hgi]
-    exact (sub_le_self _ ENNReal.toReal_nonneg).trans
-      (ENNReal.toReal_le_of_le_ofReal (by positivity) hlE)
-  · rw [integral_undef hgi]
-    positivity
+  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
+    (TauCeti.MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans hlE)
 
 end Function.Periodic
 
