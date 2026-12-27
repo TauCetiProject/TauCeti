@@ -55,7 +55,7 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 variable {S : Scheme.{u}} (A : AbelianScheme S)
 
 /-- A field-valued fibre of an abelian scheme has genus one if its dimension is one. -/
-theorem finrank_cohomology_one_trivial_eq_one_of_isPullback
+theorem finrank_cohomology_one_trivial_eq_one_of_isPullback_of_relativeDimension_eq_one
     {k : Type u} [Field k] {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
     {g : Y ⟶ A.toScheme} {t : Spec (.of k) ⟶ S}
     (H : IsPullback g (Y ↘ Spec (.of k)) A.toOver.hom t)
@@ -78,20 +78,22 @@ theorem finrank_cohomology_one_trivial_eq_one_of_isPullback
   simpa only [Scheme.genus_def] using E.genus_eq_one
 
 /-- The structure sheaf of a one-dimensional fibre has first cohomology of dimension one. -/
-theorem fiberCohomologyFinrank_one_trivial_eq_one (s : S) (h : A.relativeDimension s = 1) :
+theorem fiberCohomologyFinrank_one_trivial_eq_one_of_relativeDimension_eq_one
+    (s : S) (h : A.relativeDimension s = 1) :
     fiberCohomologyFinrank (InvertibleSheaf.trivial A.toScheme).obj A.toOver.hom 1 s = 1 := by
   let K := S.residueField s
   let := A.toOver.hom.fiberOverSpecResidueField s
   refine (fiberCohomologyFinrank_def _ _ 1 s).trans ?_
   refine (finrank_cohomology_congr K
     (InvertibleSheaf.pullbackTrivialObjIso (A.toOver.hom.fiberι s)) 1).trans ?_
-  exact A.finrank_cohomology_one_trivial_eq_one_of_isPullback (k := K)
+  exact A.finrank_cohomology_one_trivial_eq_one_of_isPullback_of_relativeDimension_eq_one (k := K)
     (Y := A.toOver.hom.fiber s) (.of_hasPullback A.toOver.hom (S.fromSpecResidueField s))
     ((congrArg A.relativeDimension (S.fromSpecResidueField_apply s _)).trans h)
 
 /-- Over a local ring, an abelian scheme of dimension one at the closed point is isomorphic
 over the base to a projective Weierstrass model. The isomorphism need not preserve the origin. -/
-theorem exists_iso_projModel_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRing R]
+theorem exists_iso_projModel_of_isLocalRing_of_relativeDimension_eq_one
+    {R : Type u} [CommRing R] [IsLocalRing R]
     (A : AbelianScheme (Spec (.of R))) (h : A.relativeDimension (IsLocalRing.closedPoint R) = 1) :
     ∃ (W : WeierstrassCurve R) (_ : W.IsElliptic) (e : A.toScheme ≅ W.projModel),
       e.hom ≫ W.projModelOver = A.toOver.hom := by
@@ -118,7 +120,7 @@ theorem exists_iso_projModel_of_isLocalRing {R : Type u} [CommRing R] [IsLocalRi
   obtain ⟨W, _, d, hd'⟩ :=
     @exists_iso_projModel_of_isLocalRing_of_genus_eq_one T _ hT hN C.toScheme ⟨C.toOver.hom⟩
       C.isProper hs C.geometricallyConnected C.zeroSection C.zeroSection_comp_toOver_hom
-      (C.fiberCohomologyFinrank_one_trivial_eq_one _ hd)
+      (C.fiberCohomologyFinrank_one_trivial_eq_one_of_relativeDimension_eq_one _ hd)
   -- Pull the equation and the isomorphism back along the induced map of local rings.
   let ρ := Scheme.stalkClosedPointTo f
   let a : C.toOver ≅ Over.mk W.projModelOver := Over.isoMk d hd'
@@ -138,8 +140,9 @@ theorem nonempty_pointedWeierstrassAtlas_of_relativeDimension_eq_one
   intro p
   let t := S.fromSpecStalk p
   have hR : IsLocalRing (S.presheaf.stalk p) := inferInstance
-  obtain ⟨W, _, e, he⟩ := @exists_iso_projModel_of_isLocalRing (S.presheaf.stalk p) _ hR
-    (A.baseChange t) ((A.relativeDimension_baseChange t _).trans (h _))
+  obtain ⟨W, _, e, he⟩ :=
+    @exists_iso_projModel_of_isLocalRing_of_relativeDimension_eq_one (S.presheaf.stalk p) _ hR
+      (A.baseChange t) ((A.relativeDimension_baseChange t _).trans (h _))
   refine ⟨W, inferInstance, e.inv ≫ pullback.fst A.toOver.hom t, ?_⟩
   exact (IsPullback.of_hasPullback A.toOver.hom t).of_iso e (.refl _) (.refl _) (.refl _)
     ((Category.comp_id _).trans (e.hom_inv_id_assoc _).symm) ((Category.comp_id _).trans he.symm)
