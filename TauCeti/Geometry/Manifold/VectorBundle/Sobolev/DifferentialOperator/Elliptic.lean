@@ -286,6 +286,26 @@ theorem injective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic �
   exact (Submodule.map_injective_of_injective (A.ofContMDiffSection_injective s)).eq_iff'
     (Submodule.map_bot _)
 
+/-- If a finite-dimensional space `K` of smooth sections spans `Γ(W)` together with the range of
+`D`, then its image spans `H^t(W)` together with the range of `D : H^(t + m)(V) → H^t(W)`: the sum
+is closed, since the range is, and contains the smooth sections, which are dense. -/
+private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
+    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
+    [FiniteDimensional ℝ K] (hK : Codisjoint (LinearMap.range D) K) :
+    Codisjoint (A.sobolevDifferentialOperatorCLM B hD h.le).range
+      (K.map (B.ofContMDiffSection t)) := by
+  set R := (A.sobolevDifferentialOperatorCLM B hD h.le).range
+  have hclosed : IsClosed (↑(R ⊔ K.map (B.ofContMDiffSection t)) : Set (B.sobolevSpace t)) :=
+    R.isClosed_sup_finiteDimensional _ (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
+  rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
+    ← Submodule.dense_iff_topologicalClosure_eq_top]
+  refine (B.denseRange_ofContMDiffSection t).mono ?_
+  rintro _ ⟨f, rfl⟩
+  obtain ⟨_, ⟨v, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1
+    (codisjoint_iff.1 hK ▸ Submodule.mem_top (x := f))
+  rw [map_add]
+  exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
+
 /-- **Surjectivity does not depend on the Sobolev order.** An elliptic operator `D` of order at most
 `m` is surjective as an operator `H^(t + m) → H^t` exactly when it is surjective on smooth
 sections. -/
@@ -296,15 +316,10 @@ theorem surjective_sobolevDifferentialOperatorCLM_iff (hDe : IsSectionElliptic �
   · obtain ⟨u, hu⟩ := hs (B.ofContMDiffSection t f)
     obtain ⟨v, -, hv⟩ := hDe.exists_ofContMDiffSection_eq A B h.le hu
     exact ⟨v, hv⟩
-  · -- The range is closed and contains the smooth sections, which are dense.
-    have hdense : Dense (range (A.sobolevDifferentialOperatorCLM B hD h.le)) :=
-      (B.denseRange_ofContMDiffSection t).mono <| by
-        rintro _ ⟨f, rfl⟩
-        obtain ⟨v, rfl⟩ := hs f
-        exact ⟨A.ofContMDiffSection s v, by simp⟩
-    exact range_eq_univ.1 <|
-      (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h).closure_eq.symm.trans
-        hdense.closure_eq
+  · have hc := codisjoint_range_sobolevDifferentialOperatorCLM_map A B hDe h (K := ⊥)
+      (by rwa [codisjoint_bot, LinearMap.range_eq_top])
+    rw [Submodule.map_bot, codisjoint_bot] at hc
+    exact LinearMap.range_eq_top.1 hc
 
 /-- **Invertibility does not depend on the Sobolev order.** An elliptic operator `D` of order at
 most `m` is bijective as an operator `H^(t + m) → H^t` exactly when it is bijective on smooth
@@ -343,26 +358,6 @@ variable (A : SquareChartPartition ι 𝓘(ℝ, CoordinateSpace n) (F →L[ℝ] 
   {hD : D ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯
     Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ m}
   {s t : ℝ}
-
-/-- If a finite-dimensional space `K` of smooth sections spans `Γ(W)` together with the range of
-`D`, then its image spans `H^t(W)` together with the range of `D : H^(t + m)(V) → H^t(W)`: the sum
-is closed, since the range is, and contains the smooth sections, which are dense. -/
-private theorem codisjoint_range_sobolevDifferentialOperatorCLM_map
-    (hDe : IsSectionElliptic ⟨D, hD⟩) (h : t + m = s) {K : Submodule ℝ Cₛ^∞⟮I₀; G, W⟯}
-    [FiniteDimensional ℝ K] (hK : Codisjoint (LinearMap.range D) K) :
-    Codisjoint (A.sobolevDifferentialOperatorCLM B hD h.le).range
-      (K.map (B.ofContMDiffSection t)) := by
-  set R := (A.sobolevDifferentialOperatorCLM B hD h.le).range
-  have hclosed : IsClosed (↑(R ⊔ K.map (B.ofContMDiffSection t)) : Set (B.sobolevSpace t)) :=
-    R.isClosed_sup_finiteDimensional _ (hDe.isClosed_range_sobolevDifferentialOperatorCLM A B h)
-  rw [codisjoint_iff, ← hclosed.submodule_topologicalClosure_eq,
-    ← Submodule.dense_iff_topologicalClosure_eq_top]
-  refine (B.denseRange_ofContMDiffSection t).mono ?_
-  rintro _ ⟨f, rfl⟩
-  obtain ⟨_, ⟨v, rfl⟩, k, hk, rfl⟩ := Submodule.mem_sup.1
-    (codisjoint_iff.1 hK ▸ Submodule.mem_top (x := f))
-  rw [map_add]
-  exact Submodule.add_mem_sup ⟨A.ofContMDiffSection s v, by simp⟩ ⟨k, hk, rfl⟩
 
 /-- **Elliptic operators are Fredholm on Sobolev spaces**, as operators `H^(t + m)(V) → H^t(W)`.
 No measure, metric or formal adjoint enters: the kernel consists of smooth sections, and a

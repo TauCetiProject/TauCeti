@@ -227,8 +227,8 @@ theorem sectionPrincipalSymbol_abelianDeformationSection {x : M} (hx : I.IsInter
     (V := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Trivial M ℝ y) ∞ x α
   have h := s.abelianDeformationSection_smul_sub_smul (o := o) (hQ := hQ) (b := b) hs f θ x
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
-    ← RoughForm.metricDual_def (fun y ↦ θ y), ← h, Prod.map_apply', Submodule.coe_mk,
-    Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, id_eq]
+    ← RoughForm.metricDual_def (fun y ↦ θ y), ← h]
+  simp
 
 /-- **The abelian deformation operator is elliptic**: its principal symbol at every nonzero covector
 is an isomorphism from `Λ¹ T*M` to `ℝ ⊕ Λ⁺_s`, both of rank four. -/
