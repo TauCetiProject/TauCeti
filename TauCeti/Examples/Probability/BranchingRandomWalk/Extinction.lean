@@ -57,8 +57,7 @@ theorem offspringPGF_noneOrInfinite {p : ℝ≥0∞} (hp : p < 1) :
   rw [offspringPGF_of_lt_one hp, noneOrInfinite, Measure.restrict_smul, Measure.restrict_add,
     restrict_dirac' measurableSet_numChildren_ne_top,
     restrict_dirac' measurableSet_numChildren_ne_top]
-  have hmeas : Measurable fun f : Family ↦ p ^ (numChildren f).toNat :=
-    (measurable_of_countable fun N : ℕ∞ ↦ p ^ N.toNat).comp measurable_numChildren
+  have hmeas : Measurable fun f : Family ↦ p ^ (numChildren f).toNat := by fun_prop
   simp [numChildren_childless, numChildren_zeroBrood, lintegral_dirac' _ hmeas]
 
 /-- The offspring generating function tends to one half, the probability of finitely many

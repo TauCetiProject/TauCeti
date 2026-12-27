@@ -129,8 +129,8 @@ theorem offspringPGF_def (p : ℝ≥0∞) :
 theorem measurable_tprod_occupied (p : ℝ≥0∞) :
     Measurable fun f : Family ↦ ∏' _ : {i // f i ≠ none}, p := by
   simp_rw [tprod_occupied_eq_ite]
-  exact (measurable_of_countable
-    fun N : ℕ∞ ↦ if N = ⊤ then ∏' _ : ℕ, p else p ^ N.toNat).comp measurable_numChildren
+  exact Measurable.of_discrete (f := fun N : ℕ∞ ↦ if N = ⊤ then ∏' _ : ℕ, p else p ^ N.toNat)
+    |>.comp measurable_numChildren
 
 /-- The offspring generating function is monotone. -/
 theorem monotone_offspringPGF : Monotone (offspringPGF L) := fun _ _ h ↦
@@ -197,8 +197,7 @@ theorem tendsto_offspringPGF_nhdsLT_one :
   refine lintegral_tendsto_of_tendsto_of_monotone (fun n ↦ ?_)
     (ae_of_all _ fun f m n hmn ↦ pow_le_pow_left (hu_mono.monotone hmn) _)
     (ae_of_all _ fun f ↦ ?_)
-  · exact ((measurable_of_countable fun N : ℕ∞ ↦ u n ^ N.toNat).comp
-      measurable_numChildren).aemeasurable
+  · fun_prop
   · simpa using ENNReal.Tendsto.pow (n := (numChildren f).toNat) hu
 
 /-! ### Conditioning on the root family -/
@@ -339,9 +338,9 @@ children on the event that it is finite. -/
 private theorem offspringPGF_ofReal [IsFiniteMeasure L] {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s < 1) :
     offspringPGF L (ENNReal.ofReal s) =
       ENNReal.ofReal (TauCeti.Probability.pgf id (finiteLaw L) s) := by
-  rw [finiteLaw, TauCeti.Probability.pgf_map measurable_toNat_numChildren.aemeasurable,
+  rw [finiteLaw, TauCeti.Probability.pgf_map (by fun_prop),
     TauCeti.Probability.pgf_def, ofReal_integral_eq_lintegral_ofReal
-    (TauCeti.Probability.integrable_pow_of_abs_le_one measurable_toNat_numChildren.aemeasurable
+    (TauCeti.Probability.integrable_pow_of_abs_le_one (by fun_prop)
       (abs_le.2 ⟨by linarith, hs1.le⟩))
     (ae_of_all _ fun _ ↦ pow_nonneg hs0 _), offspringPGF_of_lt_one (ENNReal.ofReal_lt_one.2 hs1)]
   exact lintegral_congr fun _ ↦ (ENNReal.ofReal_pow hs0 _).symm
@@ -353,14 +352,14 @@ private theorem pgf_finiteLaw_le_pgf_truncatedLaw [IsFiniteMeasure L] (K : ℕ) 
     TauCeti.Probability.pgf id (finiteLaw L) s ≤
       TauCeti.Probability.pgf id (truncatedLaw L K) s := by
   have habs : |s| ≤ 1 := abs_le.2 ⟨by linarith, hs1⟩
-  have hint := TauCeti.Probability.integrable_pow_of_abs_le_one
-    (measurable_toNat_min_numChildren K).aemeasurable (μ := L) habs
+  have hint := TauCeti.Probability.integrable_pow_of_abs_le_one (μ := L)
+    (X := fun f ↦ (min (numChildren f) K).toNat) (by fun_prop) habs
   rw [finiteLaw, truncatedLaw,
-    TauCeti.Probability.pgf_map measurable_toNat_numChildren.aemeasurable,
-    TauCeti.Probability.pgf_map (measurable_toNat_min_numChildren K).aemeasurable,
+    TauCeti.Probability.pgf_map (by fun_prop),
+    TauCeti.Probability.pgf_map (by fun_prop),
     TauCeti.Probability.pgf_def, TauCeti.Probability.pgf_def]
   exact (setIntegral_mono_on (TauCeti.Probability.integrable_pow_of_abs_le_one
-    measurable_toNat_numChildren.aemeasurable habs).integrableOn hint.integrableOn
+    (by fun_prop) habs).integrableOn hint.integrableOn
     measurableSet_numChildren_ne_top fun f hf ↦
       pow_le_pow_of_le_one hs0 hs1 (ENat.toNat_le_toNat (min_le_left _ _) hf)).trans
     (setIntegral_le_integral hint (ae_of_all _ fun _ ↦ pow_nonneg hs0 _))
@@ -373,12 +372,11 @@ private theorem exists_extinctionProb_truncatedLaw_lt_one [IsProbabilityMeasure 
   have hmean (K : ℕ) : (truncatedLaw L K).offspringMean =
       ∫⁻ f, ((min (numChildren f) K).toNat : ℝ≥0∞) ∂L := by
     rw [Measure.offspringMean_def, truncatedLaw,
-      lintegral_map (measurable_of_countable _) (measurable_toNat_min_numChildren K)]
+      lintegral_map Measurable.of_discrete (by fun_prop)]
   have hsup : ∫⁻ f, (numChildren f : ℝ≥0∞) ∂L = ⨆ K : ℕ, (truncatedLaw L K).offspringMean := by
     simp_rw [hmean]
     rw [← lintegral_iSup (f := fun (K : ℕ) f ↦ ((min (numChildren f) K).toNat : ℝ≥0∞))
-      (fun K ↦ (measurable_of_countable fun N : ℕ∞ ↦ ((min N K).toNat : ℝ≥0∞)).comp
-        measurable_numChildren) fun K K' hKK' f ↦ ?_]
+      (fun K ↦ by fun_prop) fun K K' hKK' f ↦ ?_]
     · refine lintegral_congr fun f ↦ ?_
       induction numChildren f using ENat.recTopCoe with
       | top => simp [ENNReal.iSup_natCast]
