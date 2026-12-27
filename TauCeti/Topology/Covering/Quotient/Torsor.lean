@@ -136,6 +136,6 @@ theorem mk_sectionTorsor_ne_one [ConnectedSpace E] [Nontrivial G] :
     hp.isLocalHomeomorph.isLocallyInjective hp.continuous s.continuous hs).injective
   obtain ⟨g, hg⟩ := exists_ne (1 : G)
   have := hp.isCancelSMul
-  exact hg (IsCancelSMul.right_cancel _ _ e ((hinj (hp.map_smul g)).trans (one_smul G e).symm))
+  exact hg (IsCancelSMul.eq_one_of_smul (x := e) (hinj (hp.map_smul g)))
 
 end IsQuotientCoveringMap
