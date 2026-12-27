@@ -20,7 +20,7 @@ import Mathlib.Data.Set.Countable
 import Mathlib.Algebra.Ring.Int.Parity
 import Mathlib.Topology.Algebra.IsUniformGroup.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated
-import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.Conjugates
 import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Group.DenseRange
 import TauCeti.Topology.Algebra.IsUniformGroup.Defs
@@ -461,7 +461,8 @@ theorem _root_.OpenSubgroup.isOpen_stabilizer_quotient
     (U : OpenSubgroup G) (x : G ⧸ (U : Subgroup G)) :
     IsOpen (MulAction.stabilizer G x : Set G) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  rw [TauCeti.stabilizer_quotientGroup_mk]
+  rw [TauCeti.stabilizer_quotientGroup_mk, ← Subgroup.toConjAct_smul_eq_mulAut_conj_smul,
+    Subgroup.coe_pointwise_smul]
   exact U.isOpen.smul (ConjAct.toConjAct g)
 
 omit [IsTopologicalGroup G] in
