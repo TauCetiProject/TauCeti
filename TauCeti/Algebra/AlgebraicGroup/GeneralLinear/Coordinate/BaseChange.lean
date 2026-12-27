@@ -354,7 +354,9 @@ noncomputable def coordinateHopfAlgebraBaseChangeIso
     CommHopfAlgCat.isoMk (coordinateHopfAlgebraBaseChangeBialgEquiv R K n) ≪≫
       CommHopfAlgCat.ofIsoSelf (coordinateHopfAlgebra K n)
 
-private theorem coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv
+/-- On every element of the scalar-extended coordinate Hopf algebra, the forward map of the
+categorical base-change isomorphism agrees with the underlying bialgebra equivalence. -/
+theorem coordinateHopfAlgebraBaseChangeIso_hom_eq_bialgEquiv
     (R : Type u) (K : Type max u v) [CommRing R] [CommRing K] [Algebra R K]
     (n : ℕ) (x : CommHopfAlgCat.baseChange (K := K) (coordinateHopfAlgebra R n)) :
     (coordinateHopfAlgebraBaseChangeIso R K n).hom x =
