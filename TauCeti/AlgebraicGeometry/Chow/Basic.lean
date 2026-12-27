@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Basic
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal
 public import TauCeti.Topology.LocallyFinite.Basic
 public import TauCeti.Topology.LocallyFinsupp.LocallyFiniteSum
+public import TauCeti.Topology.LocallyFinsupp.Supported
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
@@ -135,14 +136,8 @@ variable {X} in
 /-- For a point `x` of dimension `k`, the cycle `n [x]` is a `k`-cycle. -/
 lemma single_mem_cyclesOfDimension [DecidableEq X] {k : ℤ} {x : X}
     (hx : x ∈ pointsOfDimension X k) (n : ℤ) :
-    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k := by
-  rw [mem_cyclesOfDimension_iff]
-  intro y hy
-  have : y = x := by
-    by_contra h
-    exact hy (by simp [Function.locallyFinsuppWithin.single_apply, h])
-  subst this
-  exact hx
+    Function.locallyFinsuppWithin.single x n ∈ cyclesOfDimension X k :=
+  Function.locallyFinsuppWithin.single_mem_supported_iff.mpr (.inr hx)
 
 variable {X} in
 /-- For a closed point `x`, the cycle `n [x]` is a zero-cycle. -/

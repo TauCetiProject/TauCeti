@@ -122,10 +122,12 @@ private lemma principalRestriction_mem_simplicialCycles (i : Fin (n + 2))
     {α : AlgebraicCycle 𝔸(ULift.{u} (Fin (n + 1)); X) ℤ} (hα : α ∈ simplicialCycles X j (n + 1)) :
     principalRestriction (simplexMap X i.succAbove) (simplexCoord X (n + 1) i) α ∈
       simplicialCycles X j n := by
+  have hi : ⇑i.succAboveOrderEmb.toOrderHom = i.succAbove := Fin.coe_succAboveOrderEmb i
   refine mem_simplicialCycles_iff.mpr fun y hy ↦ mem_admissibleSimplexPoints_iff.mpr <|
     mem_pointsOfDimension_and_closure_of_mem_support_principalRestriction k
-      (i := simplexMap X i.succAbove) (P := IsAdmissibleSimplexSupport X j (n + 1))
-      (fun _ _ hZ h ↦ (hZ.preimage i.succAboveOrderEmb.toOrderHom).mono h) (fun x hx ↦ ?_) hy
+      (P := IsAdmissibleSimplexSupport X j (n + 1)) (Q := IsAdmissibleSimplexSupport X j n)
+      (fun _ _ hZ h ↦ (hZ.preimage i.succAboveOrderEmb.toOrderHom).mono (by rwa [hi]))
+      (fun x hx ↦ ?_) hy
   rw [add_assoc, ← Nat.cast_add_one]
   exact mem_admissibleSimplexPoints_iff.mp (mem_simplicialCycles_iff.mp hα hx)
 
@@ -170,8 +172,8 @@ private lemma height_add_one_ne_of_mem_support_simplicialCycles
   -- The double face of the closure of `v` has dimension at most `j + n`.
   obtain ⟨b, hb, hbj⟩ := isAdmissibleSimplexSupport_iff.mp hadm
     (l.succAboveOrderEmb.trans i.succAboveOrderEmb) z (by
-    have hc := simplexMap_comp (S := X) l.succAbove i.succAbove
-    rw [← Scheme.Hom.comp_apply, hc] at hvx
+    rw [← Scheme.Hom.comp_apply, simplexMap_comp] at hvx
+    rw [RelEmbedding.coe_trans, Fin.coe_succAboveOrderEmb, Fin.coe_succAboveOrderEmb]
     exact specializes_iff_mem_closure.mp hvx)
   rw [Scheme.Hom.height_apply_eq_height, Scheme.Hom.height_apply_eq_height]
   exact (height_add_one_lt_height_of_mem_pointsOfDimension hdim hb (by push_cast; omega)).ne

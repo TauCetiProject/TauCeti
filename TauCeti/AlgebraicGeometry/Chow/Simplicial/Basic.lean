@@ -155,22 +155,14 @@ its generic point is admissible. -/
 lemma single_mem_simplicialCycles_iff [DecidableEq 𝔸(ULift.{u} (Fin n); X)]
     {x : 𝔸(ULift.{u} (Fin n); X)} {r : ℤ} :
     Function.locallyFinsuppWithin.single x r ∈ simplicialCycles X j n ↔
-      r = 0 ∨ x ∈ admissibleSimplexPoints X j n := by
-  by_cases hr : r = 0
-  · simp [hr]
-  · simp [mem_simplicialCycles_iff, Function.locallyFinsuppWithin.support,
-      Pi.support_single_of_ne hr, hr]
+      r = 0 ∨ x ∈ admissibleSimplexPoints X j n :=
+  Function.locallyFinsuppWithin.single_mem_supported_iff
 
 /-- Two simplicial cycles agree if their coefficients agree at the admissible points. -/
 @[ext]
 lemma simplicialCycles_ext {α β : simplicialCycles X j n}
-    (h : ∀ x : admissibleSimplexPoints X j n, α.val x.val = β.val x.val) : α = β := by
-  refine Subtype.ext (Function.locallyFinsuppWithin.ext fun x ↦ ?_)
-  by_cases hx : x ∈ admissibleSimplexPoints X j n
-  · exact h ⟨x, hx⟩
-  · have hz (γ : simplicialCycles X j n) : γ.val x = 0 :=
-      Function.notMem_support.mp fun hy ↦ hx (mem_simplicialCycles_iff.mp γ.property hy)
-    rw [hz, hz]
+    (h : ∀ x : admissibleSimplexPoints X j n, α.val x.val = β.val x.val) : α = β :=
+  Function.locallyFinsuppWithin.supported_ext fun x hx ↦ h ⟨x, hx⟩
 
 /-- In degree zero there is no condition on faces. -/
 @[simp]
