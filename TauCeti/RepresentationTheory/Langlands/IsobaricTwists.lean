@@ -108,11 +108,4 @@ theorem map_isobaricTwists {β : Type*} (d : α → β) (s : Multiset (α × ℕ
   conv_rhs => rw [← map_neg_twistString]
   simp only [map_map, Function.comp_def, Prod.map_apply]
 
-/-- Duality on labels and negation on exponents detect stability of the original blocks.
-The label map can be either ordinary or conjugate duality. -/
-theorem map_isobaricTwists_eq_self_iff (d : α → α) (s : Multiset (α × ℕ)) :
-    (isobaricTwists s).map (Prod.map d Neg.neg) = isobaricTwists s ↔
-      s.map (Prod.map d id) = s := by
-  simp
-
 end TauCeti.Langlands
