@@ -107,11 +107,10 @@ theorem span_three_lt_comap_conductor :
   apply NumberFieldOrder.span_singleton_lt_comap_conductor _ (by norm_num)
   · rw [conductor_eq_span_three conductorThreeOrder_eq_intAddMulOrder.symm]
     exact Ideal.subset_span (Set.mem_singleton _)
-  · have hK : 1 < Module.finrank ℚ K := by
-      rw [finrank_eq_two_of_isCyclotomicExtension_four]
-      decide
-    rw [← NumberFieldOrder.intAddMulOrder_one, ne_eq, NumberFieldOrder.intAddMulOrder_inj hK]
-    decide
+  · intro h
+    apply conductorThreeOrder_lt_integralClosure.ne
+    rw [conductorThreeOrder_eq_intAddMulOrder, h, maximalNumberFieldOrder_toSubalgebra]
+    rfl
 
 /-- The embedded order has exactly two units. -/
 theorem card_units_complexOrder_neg_thirty_six : Nat.card Oˣ = 2 :=
@@ -200,16 +199,14 @@ theorem card_quotient_idealAboveTwo : Nat.card (O ⧸ idealAboveTwo) = 2 := by
   rw [← Nat.card_congr (Ideal.quotientEquiv _ _ modelEquiv idealAboveTwo_eq_map).toEquiv]
   exact QuadraticAlgebra.card_quotient_span_natCast_omega_sub (by decide)
 
-variable (F : Type*) [Field F] [Algebra O F] [IsFractionRing O F]
-
 /-- The ideal above two is invertible as a fractional ideal despite nonmaximality. -/
-theorem isUnit_idealAboveTwo :
+theorem isUnit_idealAboveTwo (F : Type*) [CommRing F] [Algebra O F] [IsFractionRing O F] :
     IsUnit (idealAboveTwo : FractionalIdeal (O)⁰ F) :=
   Ideal.isUnit_coeIdeal_of_mul_eq_span_singleton (mem_nonZeroDivisors_of_ne_zero two_ne_zero)
     ((sq _).symm.trans idealAboveTwo_sq)
 
 /-- The class of `(2, 1 + 3i)` has order two in the Picard group. -/
-theorem orderOf_pic_idealAboveTwo :
+theorem orderOf_pic_idealAboveTwo (F : Type*) [Field F] [Algebra O F] [IsFractionRing O F] :
     orderOf (ClassGroup.equivPic O (ClassGroup.mk F
       (isUnit_idealAboveTwo F).unit)) = 2 := by
   apply orderOf_eq_prime
