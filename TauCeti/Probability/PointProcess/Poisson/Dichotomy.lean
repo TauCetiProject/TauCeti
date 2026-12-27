@@ -35,9 +35,11 @@ decreases to `0`, dominated convergence identifies the probability that `∫ ‖
 * `TauCeti.Probability.IsPoissonRandomMeasure.ae_integrableOn`: for a fixed measurable set `S`
   with `Λ S < ∞` and a function `f` almost everywhere strongly measurable on `S`, almost surely
   `f` is integrable on `S` against the Poisson random measure.
-* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod`: for a Poisson
-  random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a set `B` of marks with `ν B < ∞`, a
-  function of the marks is almost surely integrable on every bounded time window `(0, t] × B`.
+* `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top`:
+  for a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M`, a function `f` of the marks with
+  `∫_B min (‖f‖, 1) dν < ∞` is almost surely integrable on every bounded time window `(0, t] × B`.
+  `TauCeti.Probability.IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod` is the case
+  `ν B < ∞`.
 
 ## References
 
@@ -200,21 +202,35 @@ theorem IsPoissonRandomMeasure.ae_integrableOn (h : IsPoissonRandomMeasure P N �
     ((aestronglyMeasurable_indicator_iff hS).2 hf)).1 hfin] with ω hω
   exact (integrable_indicator_iff hS).1 hω
 
+/-- For a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a function `f` of the marks
+with `∫_B min (‖f‖, 1) dν < ∞`, almost surely `f` is integrable on every window `(0, t] × B`. -/
+theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top {M : Type*}
+    [MeasurableSpace M] {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set M} (hB : MeasurableSet B)
+    {f : M → E} (hf : AEStronglyMeasurable f (ν.restrict B))
+    (hν : ∫⁻ z in B, min ‖f z‖ₑ 1 ∂ν < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
+  have hT (T : ℕ) : ∀ᵐ ω ∂P,
+      IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) := by
+    have hNT := hN.restrict (measurableSet_Ioc.prod hB : MeasurableSet (Set.Ioc 0 (T : ℝ≥0) ×ˢ B))
+    rw [← Measure.prod_restrict] at hNT
+    refine (hNT.integrable_dichotomy hf.comp_snd).1 ?_
+    rw [lintegral_prod _ (hf.comp_snd.eNorm.min aemeasurable_const)]
+    simp only [lintegral_const, Measure.restrict_apply_univ, nnvolume_Ioc]
+    exact ENNReal.mul_lt_top hν ENNReal.coe_lt_top
+  filter_upwards [ae_all_iff.2 hT] with ω hω t
+  obtain ⟨T, hT⟩ := exists_nat_ge t
+  exact (hω T).mono_set (Set.prod_mono (Set.Ioc_subset_Ioc_right hT) subset_rfl)
+
 /-- For a Poisson random measure of intensity `ds ⊗ ν` on `ℝ≥0 × M` and a measurable set `B` of
 marks with `ν B < ∞`, almost surely a function `f` of the marks is integrable on every window
 `(0, t] × B`. -/
 theorem IsPoissonRandomMeasure.ae_forall_integrableOn_Ioc_prod {M : Type*} [MeasurableSpace M]
     {N : Ω → Measure (ℝ≥0 × M)} {ν : Measure M} [SFinite ν]
-    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {f : M → E}
-    (hf : AEStronglyMeasurable f ν) {B : Set M} (hB : MeasurableSet B) (hν : ν B < ∞) :
-    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) := by
-  have hT (T : ℕ) : ∀ᵐ ω ∂P,
-      IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 (T : ℝ≥0) ×ˢ B) (N ω) :=
-    hN.ae_integrableOn hf.comp_snd.restrict (measurableSet_Ioc.prod hB) (by
-      rw [Measure.nnvolume_prod_Ioc, tsub_zero, ENNReal.coe_natCast]
-      exact ENNReal.mul_lt_top (ENNReal.natCast_lt_top T) hν)
-  filter_upwards [ae_all_iff.2 hT] with ω hω t
-  obtain ⟨T, hT⟩ := exists_nat_ge t
-  exact (hω T).mono_set (Set.prod_mono (Set.Ioc_subset_Ioc_right hT) subset_rfl)
+    (hN : IsPoissonRandomMeasure P N (nnvolume.prod ν)) {B : Set M} {f : M → E}
+    (hf : AEStronglyMeasurable f (ν.restrict B)) (hB : MeasurableSet B) (hν : ν B < ∞) :
+    ∀ᵐ ω ∂P, ∀ t : ℝ≥0, IntegrableOn (fun p : ℝ≥0 × M ↦ f p.2) (Set.Ioc 0 t ×ˢ B) (N ω) :=
+  hN.ae_forall_integrableOn_Ioc_prod_of_lintegral_lt_top hB hf
+    ((setLIntegral_mono' hB fun _ _ ↦ min_le_right _ _).trans_lt (by simpa using hν))
 
 end TauCeti.Probability
