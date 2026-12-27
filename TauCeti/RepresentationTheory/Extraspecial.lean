@@ -42,8 +42,9 @@ construction of the Monster.
 
 All statements are the fully ramified theorem for the centre of `G`, from the module
 `TauCeti.RepresentationTheory.Character.FullyRamified`: a nontrivial character of the centre is
-fully ramified (`TauCeti.IsExtraspecial.isFullyRamified`), because a noncentral element has a
-nontrivial commutator, which generates the centre. No irreducible such representation is
+fully ramified (`TauCeti.IsExtraspecial.isFullyRamified`), because conjugation fixes the
+centre, hence the character, and a noncentral element has a nontrivial commutator, which generates
+the centre. No irreducible such representation is
 constructed here; for finite `G` and a character of the centre, which conjugation leaves invariant,
 one exists by `Representation.exists_subrepresentation_isIrreducible_forall_apply_eq_smul`.
 
@@ -86,9 +87,10 @@ variable {p : ℕ} {G k V W : Type*} [Group G] [Field k] [AddCommGroup V] [Modul
   [AddCommGroup W] [Module k W]
 
 /-- **Nontrivial central characters of an extraspecial group are fully ramified.** The centre of
-an extraspecial group contains every commutator, and a noncentral element `g` has a nontrivial
-commutator `g x g⁻¹ x⁻¹`; this commutator generates the centre, so a nontrivial character of the
-centre is not `1` on it. -/
+an extraspecial group contains every commutator; conjugation fixes its elements, so it leaves every
+character of the centre invariant; and a noncentral element `g` has a nontrivial commutator
+`g x g⁻¹ x⁻¹`, which generates the centre, so a nontrivial character of the centre is not `1` on
+it. -/
 theorem isFullyRamified (h : IsExtraspecial p G) {θ : center G →* kˣ} (hθ : θ ≠ 1) :
     θ.IsFullyRamified where
   commutator_mem g x := by

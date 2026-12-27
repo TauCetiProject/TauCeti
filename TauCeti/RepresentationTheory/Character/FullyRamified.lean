@@ -67,6 +67,9 @@ in `TauCeti.RepresentationTheory.LinearCharacter.NormalSubgroup`).
 ## References
 
 * I. M. Isaacs, *Character Theory of Finite Groups*, Chapter 6, for fully ramified characters.
+* F. Ladisch, *Character correspondences above fully ramified sections and Schur indices*,
+  arXiv:1108.3777, Lemma 3.1 (vi), for the characterization of fully ramified characters that is the
+  definition here, for `J / H` abelian and `θ` linear.
 * S. Stevens, *The supercuspidal representations of p-adic classical groups*, Invent. Math. 172
   (2008), Proposition 3.5.
 * J. Fintzen, *Types for tame p-adic groups*, Ann. of Math. 193 (2021), Lemmas 7.7 and 7.8.
