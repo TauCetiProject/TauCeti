@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.Frobenius.Perfection.Basic
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.RingTheory.Perfect.IsPRadical.Basic
 
 /-!
 # Connected fibres over a perfect scheme

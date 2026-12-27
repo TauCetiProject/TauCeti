@@ -12,7 +12,6 @@ public import Mathlib.FieldTheory.PurelyInseparable.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 public import TauCeti.Topology.Sheaves.Homeomorph
 import TauCeti.AlgebraicGeometry.Fibers.Composition
-import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.RingTheory.Perfect.IsPRadical.Spectrum
 

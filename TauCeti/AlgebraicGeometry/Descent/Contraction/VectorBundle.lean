@@ -7,13 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 public import TauCeti.AlgebraicGeometry.Sites.Fpqc
-public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Fpqc
 import TauCeti.AlgebraicGeometry.Modules.Pullback.Fpqc
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
-import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
 import TauCeti.CategoryTheory.Adjunction.IsoUnit

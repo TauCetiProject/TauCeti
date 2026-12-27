@@ -5,10 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
 /-!
 # Sections of the direct image of the structure sheaf

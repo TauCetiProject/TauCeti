@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.GlobalSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 
 /-!
 # Base change of finite locally free sheaves on affine schemes
