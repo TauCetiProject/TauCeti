@@ -453,7 +453,7 @@ theorem bott_of_mk {k : ℕ} {e : Matrix (Fin k) (Fin k) (Unitization ℂ A)}
     bott A (GrothendieckAddGroup.of (ProjectionMonoid.mk e he)) =
       Additive.ofMul (StableComponentGroup.mk _ k
         (Unitary.toUnits ⟨e.suspensionBottLoop, he.suspensionBottLoop_mem_unitary⟩)) := by
-  rw [bott, GrothendieckAddGroup.lift_apply_of]
+  rw [bott, GrothendieckAddGroup.lift_of]
   exact ProjectionMonoid.lift_mk _ _ he
 
 /-- The positive Bott map vanishes on classes of scalar projections. -/

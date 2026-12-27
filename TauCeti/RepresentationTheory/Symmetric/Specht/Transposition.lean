@@ -50,6 +50,8 @@ formula), which leaves `2 C(λ) f^λ / (n (n - 1))`.
 
 * `TauCeti.mul_spechtChar_swap`: **Frobenius's formula** for the Specht characters at a
   transposition.
+* `TauCeti.sum_sum_spechtChar_swap`: Frobenius's formula summed over all pairs of positions, valid
+  for every `n`.
 
 ## References
 
@@ -163,5 +165,44 @@ theorem mul_spechtChar_swap {n : ℕ} (μ : n.Partition) {i j : Fin n} (hij : i 
   induction n, hn using Nat.le_induction with
   | base => exact_mod_cast mul_spechtChar_swap_two μ hij
   | succ m hm ih => exact mul_spechtChar_swap_succ hm (fun ν _ _ h => ih ν h) μ hij
+
+
+/-- **Frobenius's formula summed over all pairs of positions.** The sum of the values of a Specht
+character at the transpositions `(a b)` over all pairs `(a, b)`, where `(a b)` is the identity when
+`a = b`, is `(n + 2 C(μ)) χ^μ(1)`, with `C(μ)` the content sum of the Young diagram of `μ`. Unlike
+`TauCeti.mul_spechtChar_swap` this holds for every `n`. -/
+theorem sum_sum_spechtChar_swap {n : ℕ} (μ : n.Partition) :
+    ∑ a : Fin n, ∑ b : Fin n, spechtChar μ (swap a b) =
+      (n + 2 * ∑ c ∈ (ofPartition μ).cells, cellContent c) * spechtChar μ 1 := by
+  rcases lt_or_ge n 2 with hn | hn
+  · -- With at most one card every transposition is the identity, and the only possible cell of
+    -- the Young diagram is `(0, 0)`, of content `0`.
+    have hC : ∑ c ∈ (ofPartition μ).cells, cellContent c = 0 := by
+      have hcard : (ofPartition μ).card ≤ 1 := by
+        rw [card_ofPartition]
+        omega
+      refine sum_eq_zero fun c hc ↦ ?_
+      have h0 : ((0, 0) : ℕ × ℕ) ∈ (ofPartition μ).cells := by
+        rw [mem_cells] at hc ⊢
+        exact (ofPartition μ).up_left_mem (Nat.zero_le _) (Nat.zero_le _) hc
+      rw [card_le_one.mp hcard c hc _ h0, cellContent_mk, sub_self]
+    have hsub : Subsingleton (Fin n) := Fin.subsingleton_iff_le_one.mpr (by omega)
+    simp only [Subsingleton.elim _ (1 : Perm (Fin n)), sum_const, card_univ, Fintype.card_fin,
+      nsmul_eq_mul, hC, mul_zero, add_zero]
+    interval_cases n <;> simp
+  · -- Every transposition `(a b)` with `a ≠ b` is conjugate to `τ = (0 1)`.
+    set τ : Perm (Fin n) := swap ⟨0, by omega⟩ ⟨1, by omega⟩ with hτ
+    have h01 : (⟨0, by omega⟩ : Fin n) ≠ ⟨1, by omega⟩ := by simp
+    have hval (a b : Fin n) : spechtChar μ (swap a b) =
+        spechtChar μ τ + if a = b then spechtChar μ 1 - spechtChar μ τ else 0 := by
+      split_ifs with hab
+      · rw [hab, swap_self, ← Perm.one_def]
+        ring
+      · rw [spechtChar_eq_of_isConj μ (Perm.isConj_swap hab h01), add_zero]
+    have hfrob := mul_spechtChar_swap μ h01
+    rw [← hτ] at hfrob
+    simp only [hval, sum_add_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
+      sum_ite_eq, mem_univ, ite_true]
+    linear_combination hfrob
 
 end TauCeti

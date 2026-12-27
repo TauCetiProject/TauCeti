@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ClosedImmersion
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.IntegralModel
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.ModerateGrowth
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MaximalCompact
+import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Archimedean
 
 /-!
 # Auxiliary choices for automorphic forms
@@ -51,22 +53,18 @@ variable {K H}
 
 namespace AutomorphicData
 
-/-- Automorphic data exist exactly when `Spec H` is of finite type over `K` and each group
-of points at infinity has a maximal compact subgroup. -/
-theorem nonempty_iff :
-    Nonempty (AutomorphicData K H) ↔ Algebra.FiniteType K H ∧
-      ∀ w, ∃ L : Subgroup (InfiniteLocalPoints K H w),
-        Maximal (fun U : Subgroup (InfiniteLocalPoints K H w) ↦
-          IsCompact (U : Set (InfiniteLocalPoints K H w))) L := by
-  constructor
-  · rintro ⟨d⟩
-    exact ⟨Algebra.FiniteType.of_surjective d.embedding.coord.toAlgHom d.embedding.surjective,
-      fun w ↦ ⟨d.compactSubgroup w, d.maximal_isCompact_compactSubgroup w⟩⟩
-  · rintro ⟨h, hs⟩
-    obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion K H))
-    obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := H) ∅
-    choose L hL using hs
-    exact ⟨e, M, L, hL⟩
+/-- The closed embedding at each infinite place gives a proper homomorphism
+to a complex general linear group, hence a maximal compact subgroup. -/
+instance [Algebra.FiniteType K H] : Nonempty (AutomorphicData K H) := by
+  obtain ⟨e⟩ := (inferInstance : Nonempty (GeneralLinear.ClosedImmersion K H))
+  obtain ⟨M⟩ := IntegralModel.SIntegerModel.nonempty (R := 𝓞 K) (K := K) (H := H) ∅
+  choose L _ hL using fun w : InfinitePlace K ↦ MonoidHom.exists_le_maximal_isCompact
+    (e.complexMatrix w) (e.isClosedEmbedding_complexMatrix w).isProperMap (K := ⊥) (by simp)
+  exact ⟨e, M, L, hL⟩
+
+/-- Automorphic data exist exactly when `Spec H` is of finite type over `K`. -/
+theorem nonempty_iff : Nonempty (AutomorphicData K H) ↔ Algebra.FiniteType K H :=
+  ⟨fun ⟨d⟩ ↦ d.integralModel.finiteType, fun _ ↦ inferInstance⟩
 
 variable (d : AutomorphicData K H)
 
@@ -123,12 +121,10 @@ theorem hasModerateGrowth_height (d' : AutomorphicData K H) :
 /-- Moderate growth is independent of the choices made for the adelic group. -/
 theorem hasModerateGrowth_iff (d' : AutomorphicData K H) {V : Type*} [Norm V]
     (f : (∀ w, InfiniteLocalPoints K H w) × FiniteAdelicPoints (𝓞 K) K H → V) :
-    HasModerateGrowth d.height f ↔ HasModerateGrowth d'.height f := by
-  simpa only [TauCeti.hasModerateGrowth_iff,
-    (infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H).surjective.forall,
-    height_infinitePlacesFiniteContinuousMulEquiv, Function.comp_apply] using
-    AdelicPoints.hasModerateGrowth_iff d.embedding.surjective d'.embedding.surjective
-      (f ∘ infinitePlacesFiniteContinuousMulEquiv (𝓞 K) K H)
+    HasModerateGrowth d.height f ↔ HasModerateGrowth d'.height f :=
+  HasModerateGrowth.height_change (fun x ↦ zero_le_one.trans (d.one_le_height x))
+    (fun x ↦ zero_le_one.trans (d'.one_le_height x)) (d'.hasModerateGrowth_height d)
+    (d.hasModerateGrowth_height d')
 
 end AutomorphicData
 
