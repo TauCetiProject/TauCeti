@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Orthonormal columns of a matrix
 
-Every column of a matrix with orthonormal columns has norm one.
+A matrix has orthonormal columns exactly when its Gram matrix is the identity.
 -/
 
 public section
