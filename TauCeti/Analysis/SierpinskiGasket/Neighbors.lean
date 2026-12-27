@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SierpinskiGasket.CellSeparation
 public import TauCeti.Analysis.SierpinskiGasket.LevelGraph
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import TauCeti.Analysis.SierpinskiGasket.EdgeDecomposition
+import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 
 /-!
 # Neighbours in the level graphs of the Sierpiński gasket
@@ -32,7 +33,11 @@ four (`card_neighbors_of_notMem_vertices_zero`); in the language of `levelGraph`
 degrees (`degree_levelGraph_corner`, `degree_levelGraph_of_notMem_vertices_zero`), and
 `map_neighborFinset_levelGraph` identifies the neighbour finsets themselves. Counting the edges
 at each vertex then gives the number of vertices, `|V_m| = (3^(m+1) + 3) / 2` (`card_vertices`),
-from the edge count `3^(m+1)`. The explicit neighbours of the corners are the points entering the
+from the edge count `3^(m+1)`. In each cell with a corner at `x` two sides end at `x`, so a
+non-corner vertex is a corner of exactly two cells and a corner of exactly one
+(`card_filter_wordMap_corner_eq_of_notMem_vertices_zero`, `card_filter_wordMap_corner_eq_corner`),
+which turns sums over the corners of all the cells into sums over the vertices
+(`sum_wordMap_corner`). The explicit neighbours of the corners are the points entering the
 normal derivatives at the boundary, and the degrees are the diagonal of the level graph
 Laplacians.
 
@@ -314,6 +319,100 @@ theorem two_mul_card_vertices (m : ℕ) : 2 * (vertices m).card = 3 ^ (m + 1) + 
 42, …`. -/
 theorem card_vertices (m : ℕ) : (vertices m).card = (3 ^ (m + 1) + 3) / 2 := by
   rw [← two_mul_card_vertices]
+  omega
+
+/-! ### The cells through a vertex -/
+
+/-- Each corner `F_w pᵢ` of a cell has two sides of that cell through it, so twice the sum over
+the corners of the cells weights each vertex by its number of neighbours. -/
+private theorem two_nsmul_sum_wordMap_corner {M : Type*} [AddCommMonoid M] (m : ℕ)
+    (g : Plane → M) :
+    2 • ∑ w : Fin m → Fin 3, ∑ i, g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) =
+      ∑ x ∈ vertices m, (neighbors m x).card • g x := by
+  classical
+  have hshift (h : Fin 3 → M) : ∑ i, h (i + 1) = ∑ i, h i := Equiv.sum_comp (Equiv.addRight 1) h
+  calc _ = ∑ e ∈ edges m, Sym2.lift ⟨fun x y ↦ g x + g y, fun _ _ ↦ add_comm _ _⟩ e := by
+        simp only [sum_edges_eq_sum_wordMap, Sym2.lift_mk, Finset.sum_add_distrib, two_nsmul]
+        congr 1
+        exact Finset.sum_congr rfl fun w _ ↦
+          (hshift fun i ↦ g (sierpinskiIFS.wordMap (List.ofFn w) (corner i))).symm
+    _ = ∑ x : ↥(vertices m), ∑ y, if (levelGraph m).Adj x y then g x else 0 := by
+        rw [(levelGraph m).sum_sum_ite_adj_eq_sum_edgeFinset fun x _ ↦ g x,
+          ← map_edgeFinset_levelGraph, Finset.sum_map]
+        refine Finset.sum_congr rfl fun e _ ↦ ?_
+        simp only [Function.Embedding.sym2Map_apply, Sym2.lift_map_apply,
+          Function.Embedding.coe_subtype]
+    _ = _ := by
+        rw [← Finset.sum_coe_sort (vertices m)]
+        refine Finset.sum_congr rfl fun x _ ↦ ?_
+        rw [← Finset.sum_filter, Finset.sum_const, ← SimpleGraph.neighborFinset_eq_filter,
+          SimpleGraph.card_neighborFinset_eq_degree, degree_levelGraph]
+
+open Classical in
+/-- A vertex has twice as many neighbours as there are cells with a corner at it. -/
+private theorem two_mul_card_filter_wordMap_corner_eq {m : ℕ} {x : Plane} (hx : x ∈ vertices m) :
+    2 * Finset.card {p : (Fin m → Fin 3) × Fin 3 |
+      sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x} = (neighbors m x).card := by
+  have h := two_nsmul_sum_wordMap_corner m fun y ↦ if y = x then 1 else 0
+  rw [← Fintype.sum_prod_type'
+    fun w i ↦ if sierpinskiIFS.wordMap (List.ofFn w) (corner i) = x then 1 else 0] at h
+  rw [Finset.card_filter]
+  simpa only [smul_eq_mul, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', hx, ite_true] using h
+
+open Classical in
+/-- **A non-corner vertex is a corner of two cells.** Every vertex of level `m` other than the three
+corners is the image `F_w pᵢ` of a corner for exactly two pairs `(w, i)` with `w` a word of
+length `m`. -/
+theorem card_filter_wordMap_corner_eq_of_notMem_vertices_zero {m : ℕ} {x : Plane}
+    (hx : x ∈ vertices m) (hx₀ : x ∉ vertices 0) :
+    Finset.card {p : (Fin m → Fin 3) × Fin 3 |
+      sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x} = 2 := by
+  have h := two_mul_card_filter_wordMap_corner_eq hx
+  rw [card_neighbors_of_notMem_vertices_zero hx hx₀] at h
+  omega
+
+open Classical in
+/-- **A corner is a corner of one cell.** Each corner is the image `F_w pᵢ` of a corner for exactly
+one pair `(w, i)` with `w` a word of length `m`. -/
+theorem card_filter_wordMap_corner_eq_corner (m : ℕ) (j : Fin 3) :
+    Finset.card {p : (Fin m → Fin 3) × Fin 3 |
+      sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = corner j} = 1 := by
+  have h := two_mul_card_filter_wordMap_corner_eq (corner_mem_vertices m j)
+  rw [card_neighbors_corner] at h
+  omega
+
+open Classical in
+/-- **Sums over the corners of the cells.** Summing a function over the corners of all the cells of
+level `m` counts every vertex outside `V₀` twice and each corner of the triangle once. -/
+theorem sum_wordMap_corner {M : Type*} [AddCommMonoid M] (m : ℕ) (g : Plane → M) :
+    ∑ w : Fin m → Fin 3, ∑ i, g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)) =
+      2 • ∑ x ∈ vertices m \ vertices 0, g x + ∑ i, g (corner i) := by
+  rw [← Fintype.sum_prod_type'
+      fun w i ↦ g (sierpinskiIFS.wordMap (List.ofFn w) (corner i)),
+    ← Finset.sum_fiberwise_of_maps_to (t := vertices m)
+      (g := fun p : (Fin m → Fin 3) × Fin 3 ↦ sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2))
+      fun p _ ↦ mem_vertices.2 ⟨p.1, p.2, rfl⟩,
+    ← Finset.sum_sdiff (monotone_vertices (Nat.zero_le m)), ← sum_vertices_zero, Finset.smul_sum]
+  have hfiber (x : Plane) : ∑ p : (Fin m → Fin 3) × Fin 3 with
+      sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x,
+        g (sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2)) =
+      Finset.card {p : (Fin m → Fin 3) × Fin 3 |
+        sierpinskiIFS.wordMap (List.ofFn p.1) (corner p.2) = x} • g x :=
+    Finset.sum_eq_card_nsmul fun p hp ↦ by rw [(Finset.mem_filter.1 hp).2]
+  congr 1 <;> refine Finset.sum_congr rfl fun x hx ↦ ?_
+  · rw [Finset.mem_sdiff] at hx
+    rw [hfiber, card_filter_wordMap_corner_eq_of_notMem_vertices_zero hx.1 hx.2]
+  · obtain ⟨j, rfl⟩ := mem_vertices_zero.1 hx
+    rw [hfiber, card_filter_wordMap_corner_eq_corner, one_nsmul]
+
+open Classical in
+/-- There are `(3^(m+1) - 3) / 2` vertices of level `m` outside `V₀`, in a form free of division and
+subtraction. -/
+theorem two_mul_card_vertices_sdiff_add (m : ℕ) :
+    2 * (vertices m \ vertices 0).card + 3 = 3 ^ (m + 1) := by
+  have h := two_mul_card_vertices m
+  have hc := Finset.card_sdiff_add_card_eq_card (monotone_vertices (Nat.zero_le m))
+  rw [card_vertices_zero] at hc
   omega
 
 end TauCeti.SierpinskiGasket

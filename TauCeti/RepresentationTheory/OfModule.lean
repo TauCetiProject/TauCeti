@@ -35,11 +35,11 @@ subrepresentations are `k[G]`-submodules (`TauCeti.Representation.ofModuleEnd_sm
 irreducible when `M` is simple
 (`TauCeti.Representation.isSimpleOrder_subrepresentation_ofModuleEnd`).
 
-Characters are read off in the same spirit: the character of `ofModule'` of a finite product of
-`k[G]`-modules is the sum of the characters of the factors
-(`TauCeti.Representation.char_ofModule'_pi`), and a factor `ρ.asModule` contributes the character
-of `ρ` itself (`Representation.char_ofModule'_asModule`).  Together they compute the
-character of a direct sum of representations assembled as a `k[G]`-module.
+Over a commutative ring `k`, the character of `ofModule'` on a finite product of `k[G]`-modules
+that are finite free over `k` is the sum of the characters of the factors
+(`TauCeti.Representation.char_ofModule'_pi`). A factor `ρ.asModule` contributes the character
+of `ρ` itself (`Representation.char_ofModule'_asModule`). Together they compute the character
+of a direct sum of representations assembled as a `k[G]`-module.
 
 ## Main results
 
@@ -57,8 +57,8 @@ character of a direct sum of representations assembled as a `k[G]`-module.
   are `k[G]`-submodules.
 * `TauCeti.Representation.isSimpleOrder_subrepresentation_ofModuleEnd`: `ofModuleEnd k G M` is
   irreducible when `M` is simple.
-* `TauCeti.Representation.char_ofModule'_pi`: the character of `ofModule'` of a finite product is
-  the sum of the characters of the factors.
+* `TauCeti.Representation.char_ofModule'_pi`: the character of `ofModule'` is additive on
+  finite products of `k[G]`-modules that are finite free over `k`.
 * `Representation.char_ofModule'_asModule`: the character of `ofModule' ρ.asModule` is the
   character of `ρ`.
 -/
@@ -238,28 +238,20 @@ end Field
 
 section Character
 
-variable {k G : Type*} [Field k] [Monoid G]
+variable {k G : Type*} [CommRing k] [Monoid G]
 
-/-- **The character of `Representation.ofModule'` of a finite product of `k[G]`-modules is the
-sum of the characters of the factors.**  This is the finite-product counterpart of
-`Representation.char_prod`, for representations read off a `k[G]`-module; a factor of
-the form `ρ.asModule` is then evaluated by `Representation.char_ofModule'_asModule`. -/
--- A group element acts on the product coordinatewise: `(MonoidAlgebra.single g 1 • x) i` is
--- `MonoidAlgebra.single g 1 • x i`, by `ofModule'_apply` and `Pi.smul_apply`, both of which hold
--- by `rfl`.  Rewriting with them instead of `rfl` is measurably slower, so `rfl` is kept.
+/-- **The character of `Representation.ofModule'` on a finite product of `k[G]`-modules is the
+sum of the characters of the factors** when each factor is finite free over `k`. This is the
+finite-product counterpart of `Representation.char_prod`; a factor of the form `ρ.asModule`
+is then evaluated by `Representation.char_ofModule'_asModule`. -/
 @[simp]
 theorem char_ofModule'_pi {ι : Type*} [Fintype ι] (M : ι → Type*) [∀ i, AddCommGroup (M i)]
     [∀ i, Module k (M i)] [∀ i, Module k[G] (M i)] [∀ i, IsScalarTower k k[G] (M i)]
-    [∀ i, FiniteDimensional k (M i)] (g : G) :
+    [∀ i, Module.Free k (M i)] [∀ i, Module.Finite k (M i)] (g : G) :
     (_root_.Representation.ofModule' (k := k) (G := G) ((i : ι) → M i)).character g =
       ∑ i, (_root_.Representation.ofModule' (k := k) (G := G) (M i)).character g :=
+  -- The product action is definitionally the coordinatewise action of `MonoidAlgebra.single g 1`.
   LinearMap.trace_piMap fun i ↦ _root_.Representation.ofModule' (k := k) (G := G) (M i) g
-
-end Character
-
-section CharacterAsModule
-
-variable {k G : Type*} [CommRing k] [Monoid G]
 
 /-- **The character of `Representation.ofModule' ρ.asModule` is the character of `ρ`.**  This
 lets a character computed on a `k[G]`-module assembled from `asModule` summands be expressed
@@ -279,7 +271,7 @@ theorem _root_.Representation.char_ofModule'_asModule {V : Type*} [AddCommGroup 
       ofModule'_apply, MonoidAlgebra.of_apply]
   rw [_root_.Representation.character, h, LinearMap.trace_conj', _root_.Representation.character]
 
-end CharacterAsModule
+end Character
 
 end Representation
 

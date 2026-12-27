@@ -83,7 +83,9 @@ theorem fixedCorootKerNorm_smul (hσ : σ * σ = 1) (x : X) :
     P.fixedCorootKerNorm σ hσ (σ • x) = P.fixedCorootKerNorm σ hσ x := by
   have he : ∑ w : P.weylGroup, w • σ • x = σ • ∑ w : P.weylGroup, w • x := by
     rw [Finset.smul_sum, ← σ.weylGroupEquiv.sum_comp (fun w : P.weylGroup ↦ w • σ • x)]
-    exact Finset.sum_congr rfl fun w _ ↦ σ.weylGroupEquiv_smul w x
+    refine Finset.sum_congr rfl fun w _ ↦ ?_
+    simpa only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, Equiv.weightEquiv_apply,
+      weightMap_apply_eq_smul] using σ.weylGroupEquiv_smul w x
   apply Subtype.ext
   rw [coe_fixedCorootKerNorm_apply, coe_fixedCorootKerNorm_apply, he, ← mul_smul, hσ, one_smul,
     add_comm]
