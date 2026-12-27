@@ -23,8 +23,8 @@ This file identifies the global sections of a sheaf descended from `φ` with the
 of `M` invariant under `φ` (`TauCeti.DescentDatum.ModuleDatum.invariants`), those `t` with
 `φ (D.act^* t) = pr₂^* t`.
 
-First, with no hypothesis on `q`, the morphisms from the canonical descent datum of the structure
-sheaf `𝒪_T` along `q` to `φ.descentData` are the invariant sections
+First, with no covering hypothesis on `q`, the morphisms from the canonical descent datum of the
+structure sheaf `𝒪_T` along `q` to `φ.descentData` are the invariant sections
 (`TauCeti.DescentDatum.ModuleDatum.descentDataHomEquivInvariants`). Such a morphism is a morphism
 `q^* 𝒪_T ⟶ M`, which is its value `t` on the free generator `q^* 1`, and its compatibility with the
 gluing isomorphisms on `X ×_T X = S' ×_S X` is the invariance of `t`: both sides are morphisms out
@@ -40,8 +40,7 @@ datum of `E` along `q` is isomorphic to `φ.descentData`, through `e`, then pull
 and applying the resulting `q^* E ≅ M` is an additive equivalence from `Γ(T, E)` onto the
 invariant sections of `M` (`TauCeti.DescentDatum.ModuleDatum.sectionsAddEquivInvariants`). This is
 the descent of sections in fpqc descent of quasi-coherent sheaves; applied to a polarisation it
-descends the global sections of the polarisation together with the polarised scheme (SGA 1,
-Exposé VIII, §7).
+identifies its descended global sections with the invariant sections (SGA 1, Exposé VIII, §7).
 
 ## Main declarations
 
@@ -79,36 +78,11 @@ private abbrev pullbackOne (q : X.left ⟶ T) :
     Γ((Scheme.Modules.pullback q).obj (𝟙_ T.Modules), ⊤) :=
   q.pullbackSectionsLE (𝟙_ T.Modules) ⊤ ⊤ q.preimage_top.ge (1 : Γ(T, ⊤))
 
-/-- The global section `q^* 1` of `q^* 𝒪_T` is a free generator. -/
-private theorem isIso_unitHomEquivTop_symm_pullbackOne (q : X.left ⟶ T) :
-    IsIso (C := X.left.Modules)
-      (((Scheme.Modules.pullback q).obj (𝟙_ T.Modules)).unitHomEquivTop.symm (pullbackOne q)) :=
-  Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE q (M := 𝟙_ T.Modules)
-    (1 : Γ(T, ⊤)) (Scheme.Modules.isIso_unitHomEquivTop_symm_one (X := T))
-
-/-- The global section `a^* q^* 1` of `a^* q^* 𝒪_T` is a free generator. -/
-private theorem epi_unitHomEquivTop_symm_pullbackSectionsLE_pullbackOne
-    {Y : Scheme.{u}} (a : Y ⟶ X.left) (q : X.left ⟶ T) :
-    Epi (C := Y.Modules) (((Scheme.Modules.pullback a).obj
-      ((Scheme.Modules.pullback q).obj (𝟙_ T.Modules))).unitHomEquivTop.symm
-        (a.pullbackSectionsLE _ ⊤ ⊤ a.preimage_top.ge (pullbackOne q))) := by
-  have := Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE a _
-    (isIso_unitHomEquivTop_symm_pullbackOne q)
-  exact IsIso.epi_of_iso _
-
 /-- The morphism `q^* 𝒪_T ≅ 𝒪_X ⟶ M` of a global section `t` of `M`. -/
 private abbrev pullbackUnitHom (q : X.left ⟶ T) (t : Γ(M, ⊤)) :
     (Scheme.Modules.pullback q).obj (𝟙_ T.Modules) ⟶ M :=
   (Scheme.Modules.pullbackObjUnitIso q).hom ≫
     (show Scheme.Modules.unit X.left ⟶ M from M.unitHomEquivTop.symm t)
-
-/-- The morphism `q^* 𝒪_T ≅ 𝒪_X ⟶ M` of a global section `t` of `M` sends `q^* 1` to `t`. -/
-private theorem pullbackUnitHom_app_pullbackOne (q : X.left ⟶ T) (t : Γ(M, ⊤)) :
-    (pullbackUnitHom q t).app ⊤ (pullbackOne q) = t := by
-  rw [Scheme.Modules.Hom.comp_app_apply, Scheme.Hom.pullbackObjUnitIso_hom_app_pullbackSectionsLE]
-  -- `q^♯ 1 = 1`, and the morphism of `t` sends `1` to `t` (`unitHomEquivTop_apply`).
-  refine (congrArg _ (map_one (q.appLE ⊤ ⊤ q.preimage_top.ge).hom)).trans ?_
-  exact ((M.unitHomEquivTop_apply _).symm.trans (M.unitHomEquivTop.apply_symm_apply t))
 
 /-- A morphism `f₀ : q^* 𝒪_T ⟶ M` is compatible with the gluing isomorphisms of the canonical
 descent datum of `𝒪_T` and of `φ.descentData` on the action space exactly when its value on the
@@ -139,11 +113,27 @@ private theorem comm_iff_mem_invariants (hq : IsPullback D.act pr₂ q q)
   rw [Scheme.Hom.pullbackSectionsLE_top pr₂ M (f₀.app ⊤ (pullbackOne q))] at hR
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [ModuleDatum.mem_invariants_iff, ← hL, ← hR, h]
-  · exact Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm _
-      (epi_unitHomEquivTop_symm_pullbackSectionsLE_pullbackOne D.act q)
+  · have := Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE D.act (pullbackOne q)
+      (Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE_one q)
+    exact Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm _ (IsIso.epi_of_iso _)
       (hL.trans ((ModuleDatum.mem_invariants_iff.mp h).trans hR.symm))
 
 variable [M.IsQuasicoherent]
+
+/-- Compatibility of a component on the kernel pair is invariance of its value on `q^* 1`. -/
+private theorem descentData_comm_iff_mem_invariants (hq : IsPullback D.act pr₂ q q)
+    (f₀ : ((qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj
+      (𝟙_ (QuasicoherentSheaf T))).obj () ⟶ (φ.descentData hq).obj ()) :
+    (qcohPseudofunctor.map D.act.op.toLoc).toFunctor.map f₀ ≫
+        (φ.descentData hq).hom (D.act ≫ q) D.act pr₂ rfl hq.w.symm =
+      ((qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj
+        (𝟙_ (QuasicoherentSheaf T))).hom (D.act ≫ q) D.act pr₂ rfl hq.w.symm ≫
+          (qcohPseudofunctor.map (pr₂).op.toLoc).toFunctor.map f₀ ↔
+      f₀.hom.app ⊤ (pullbackOne q) ∈ φ.invariants := by
+  rw [φ.descentData_hom_act_snd hq,
+    qcohPseudofunctor_toDescentData_obj_hom_comp_iff (fun _ : Unit ↦ q) hq.toCommSq
+      (𝟙_ (QuasicoherentSheaf T)) f₀ f₀ (qcohHom φ), qcohHom_hom]
+  exact comm_iff_mem_invariants φ hq f₀.hom
 
 /-- The invariant section attached to a morphism of descent data along `q` from the structure
 sheaf to `φ.descentData`: its value on the free generator `q^* 1` of `q^* 𝒪_T`. -/
@@ -152,12 +142,8 @@ private def sectionOfDescentDataHom (hq : IsPullback D.act pr₂ q q)
       φ.descentData hq) :
     φ.invariants :=
   ⟨(f.hom ()).hom.app ⊤ (pullbackOne q), by
-    refine (comm_iff_mem_invariants φ hq (f.hom ()).hom).mp ?_
-    have h := f.comm (D.act ≫ q) D.act pr₂ rfl hq.w.symm (i₁ := ()) (i₂ := ())
-    rw [φ.descentData_hom_act_snd hq] at h
-    have h' := (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (fun _ : Unit ↦ q) hq.toCommSq
-      (𝟙_ (QuasicoherentSheaf T)) (f.hom ()) (f.hom ()) (qcohHom φ)).mp h
-    rwa [qcohHom_hom] at h'⟩
+    exact (descentData_comm_iff_mem_invariants φ hq (f.hom ())).mp
+      (f.comm (D.act ≫ q) D.act pr₂ rfl hq.w.symm (i₁ := ()) (i₂ := ()))⟩
 
 /-- The morphism of descent data along `q` from the structure sheaf to `φ.descentData` attached to
 an invariant section `t`: the morphism `q^* 𝒪_T ≅ 𝒪_X ⟶ M` sending `1` to `t`. -/
@@ -167,12 +153,9 @@ private def descentDataHomOfInvariants (hq : IsPullback D.act pr₂ q q) (t : φ
   Pseudofunctor.DescentData.homMkOfIsPullback
     (fun _ ↦ ObjectProperty.homMk (pullbackUnitHom q (M := M) t))
     (fun _ _ ↦ hq) fun _ _ ↦ by
-      rw [φ.descentData_hom_act_snd hq]
-      refine (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (fun _ : Unit ↦ q) hq.toCommSq
-        (𝟙_ (QuasicoherentSheaf T)) _ _ (qcohHom φ)).mpr ?_
-      rw [qcohHom_hom]
-      refine (comm_iff_mem_invariants φ hq _).mpr ?_
-      exact (pullbackUnitHom_app_pullbackOne q (t : Γ(M, ⊤))).symm ▸ t.property
+      refine (descentData_comm_iff_mem_invariants φ hq _).mpr ?_
+      exact (q.pullbackObjUnitIso_hom_comp_unitHomEquivTop_symm_app_pullbackSectionsLE_one
+        (t : Γ(M, ⊤))).symm ▸ t.property
 
 /-- The value of `descentDataHomOfInvariants φ hq t` on the free generator `q^* 1` is `t`. -/
 private theorem descentDataHomOfInvariants_hom_hom_app_pullbackOne (hq : IsPullback D.act pr₂ q q)
@@ -181,7 +164,8 @@ private theorem descentDataHomOfInvariants_hom_hom_app_pullbackOne (hq : IsPullb
   have h : ((descentDataHomOfInvariants φ hq t).hom i).hom = pullbackUnitHom q (M := M) t :=
     congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.homMkOfIsPullback_hom _ _ _ i)
   exact (congrArg (fun g ↦ g.app ⊤ (pullbackOne q)) h).trans
-    (pullbackUnitHom_app_pullbackOne q (t : Γ(M, ⊤)))
+    (q.pullbackObjUnitIso_hom_comp_unitHomEquivTop_symm_app_pullbackSectionsLE_one
+      (t : Γ(M, ⊤)))
 
 /-- **Morphisms of descent data from the structure sheaf are invariant sections.** Let
 `q : X ⟶ T` identify the action space `S' ×_S X` of `D` with the kernel pair `X ×_T X`. A morphism
@@ -189,7 +173,7 @@ from the canonical descent datum of `𝒪_T` along `q` to the descent datum `φ.
 compatible module datum `φ` on `M` is a morphism `q^* 𝒪_T ⟶ M` compatible with the gluing
 isomorphisms. It corresponds to its value on the free generator `q^* 1`
 (`coe_descentDataHomEquivInvariants_apply`), which is invariant under `φ`, and every invariant
-section arises in this way. No hypothesis on `q` is needed. -/
+section arises in this way. No covering hypothesis on `q` is needed. -/
 def descentDataHomEquivInvariants (hq : IsPullback D.act pr₂ q q) :
     ((qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj (𝟙_ (QuasicoherentSheaf T)) ⟶
       φ.descentData hq) ≃ φ.invariants where
@@ -200,12 +184,14 @@ def descentDataHomEquivInvariants (hq : IsPullback D.act pr₂ q q) :
     -- on its free generator `q^* 1`, which agree.
     refine Pseudofunctor.DescentData.hom_ext fun i ↦ ObjectProperty.hom_ext _ ?_
     refine Scheme.Modules.hom_ext_of_epi_unitHomEquivTop_symm (pullbackOne q)
-      (have := isIso_unitHomEquivTop_symm_pullbackOne q; IsIso.epi_of_iso _)
+      (have := Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE_one q
+       IsIso.epi_of_iso _)
       (descentDataHomOfInvariants_hom_hom_app_pullbackOne φ hq _ i)
   right_inv t := Subtype.ext (descentDataHomOfInvariants_hom_hom_app_pullbackOne φ hq t ())
 
 /-- The morphism of descent data attached to an invariant section `t` has as components the
 morphism `q^* 𝒪_T ≅ 𝒪_X ⟶ M` sending `1` to `t`. -/
+@[simp]
 theorem descentDataHomEquivInvariants_symm_apply_hom_hom (hq : IsPullback D.act pr₂ q q)
     (t : φ.invariants) (i : Unit) :
     (((descentDataHomEquivInvariants φ hq).symm t).hom i).hom =
@@ -215,6 +201,7 @@ theorem descentDataHomEquivInvariants_symm_apply_hom_hom (hq : IsPullback D.act 
 
 /-- The invariant section attached to a morphism of descent data from the structure sheaf is its
 value on the free generator `q^* 1` of `q^* 𝒪_T`. -/
+@[simp]
 theorem coe_descentDataHomEquivInvariants_apply (hq : IsPullback D.act pr₂ q q)
     (f : (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj (𝟙_ (QuasicoherentSheaf T)) ⟶
       φ.descentData hq) :
@@ -251,13 +238,16 @@ private theorem coe_sectionsEquivInvariants_apply (hq : IsPullback D.act pr₂ q
   have hH : (H.hom ()).hom = (Scheme.Modules.pullback q).map τ ≫ (e.hom.hom ()).hom := by
     have : H = (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).map g ≫ e.hom := by
       simp only [H, Iso.homCongr_apply, Iso.refl_inv, Category.id_comp]
-      rfl
+      exact congrArg (· ≫ e.hom) (Functor.FullyFaithful.homEquiv_apply
+        (qcohPseudofunctor.fullyFaithfulToDescentData _ hcov) g)
     rw [this, Pseudofunctor.DescentData.comp_hom]
     -- The composite in `QuasicoherentSheaf X` is that of the underlying modules, and the
     -- component of the canonical descent datum of `g` is the pullback of `g` along `q`.
     exact (ObjectProperty.FullSubcategory.comp_hom _ _ _).trans
       (congrArg (· ≫ _) ((qcohPseudofunctor_map_toFunctor_map_hom q.op.toLoc g).trans
         (congrArg _ hg)))
+  -- Rewriting `Equiv.trans_apply` cannot match the composite across `T.Modules` and
+  -- `SheafOfModules`. Normalize the composite and its local names by definitional equality.
   change (descentDataHomEquivInvariants φ hq H : Γ(M, ⊤)) = _
   rw [coe_descentDataHomEquivInvariants_apply, qcohPullbackIsoOfToDescentDataIso_hom]
   refine (congrArg (fun k ↦ k.app ⊤ (pullbackOne q)) hH).trans ?_
@@ -293,6 +283,7 @@ def sectionsAddEquivInvariants (hq : IsPullback D.act pr₂ q q)
 
 /-- The invariant section descended from a global section `s` of `E` is the image of its pullback
 `q^* s` under `q^* E ≅ M`. -/
+@[simp]
 theorem coe_sectionsAddEquivInvariants_apply (hq : IsPullback D.act pr₂ q q)
     (hcov : Sieve.ofArrows _ (fun _ : Unit ↦ q) ∈ Scheme.fpqcTopology T) {E : QuasicoherentSheaf T}
     (e : (qcohPseudofunctor.toDescentData (fun _ : Unit ↦ q)).obj E ≅ φ.descentData hq)
