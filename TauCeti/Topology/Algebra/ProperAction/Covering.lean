@@ -124,23 +124,19 @@ theorem isQuotientCoveringMap_map_of_le_orbitRel [(H.subgroupOf K).Normal] (hHK 
     IsQuotientCoveringMap
       (Setoid.map_of_le (MulAction.orbitRel_le_of_subgroup_le (X := X) hHK))
       (K ⧸ H.subgroupOf K) := by
-  let e := MulAction.orbitRelQuotientSubgroupOfHomeomorph (X := X) hHK
-  -- The action of `K ⧸ H` on `X ⧸ H` is the one transported along `e` from the orbit space of
-  -- `H.subgroupOf K`, as `e` is equivariant.
-  have hact : MulAction.orbitRelQuotientSubgroupOfMulAction hHK =
-      e.symm.toEquiv.mulAction (K ⧸ H.subgroupOf K) := by
-    ext γ q
-    refine .trans ?_ (Equiv.smul_def e.symm.toEquiv γ q).symm
-    simp only [e, Homeomorph.coe_toEquiv, Homeomorph.coe_symm_toEquiv, Homeomorph.symm_symm,
-      MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph,
-      MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
-    refine .trans ?_ (MulAction.orbitRelQuotientSubgroupOfEquiv_smul hHK γ _).symm
-    rw [Equiv.apply_symm_apply]
-    -- `MulAction.ext` states the actions with `SMul.smul` instead of `•`.
-    rfl
-  rw [hact, ← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
-    ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
-  exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).comp_homeomorph e.symm
+  let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
+  refine (isQuotientCoveringMap_iff_isCoveringMap_and _ _).mpr
+    ⟨?_, Setoid.map_of_le_surjective _, ⟨fun γ ↦ ?_⟩,
+      MulAction.isCancelSMul_orbitRelQuotientSubgroupOf hHK hstab,
+      MulAction.map_of_le_eq_map_of_le_iff_mem_orbit hHK⟩
+  · rw [← MulAction.map_of_le_comp_orbitRelQuotientSubgroupOfEquiv_symm hHK,
+      ← MulAction.coe_orbitRelQuotientSubgroupOfHomeomorph_symm]
+    exact (isQuotientCoveringMap_map_of_le_orbitRel_subgroup_le X hH hstab).isCoveringMap
+      |>.comp_homeomorph _
+  · obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
+    exact isQuotientMap_quot_mk.continuous_iff.mpr <|
+      (continuous_quot_mk.comp (continuous_const_smul k)).congr fun x ↦
+        (MulAction.orbitRelQuotientSubgroupOf_smul_mk hHK k x).symm
 
 /-- **The projection to the orbit space of a larger subgroup is a finite cover.** Let `H ≤ K` be
 subgroups of `G`, with `H` open and of finite index in `K`. If `K` acts properly on `X` and `H`

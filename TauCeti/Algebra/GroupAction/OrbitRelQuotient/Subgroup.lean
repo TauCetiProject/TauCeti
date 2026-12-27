@@ -38,7 +38,8 @@ on `X ⧸ N`, as the orbits of the image of `H` in `G ⧸ N`.
 * `TauCeti.MulAction.map_of_le_eq_map_of_le_iff_mem_orbit`,
   `TauCeti.MulAction.isCancelSMul_orbitRelQuotientSubgroupOf`: for `H ≤ K` with `H` normal in `K`,
   the orbits of `K ⧸ H` on `X ⧸ H` are the fibres of `X ⧸ H → X ⧸ K`, and the action is free if
-  `K` acts freely on `X`. So each fibre is then a torsor under `K ⧸ H`.
+  `H` contains the stabilizers in `K` of all points of `X`. So each fibre is then a torsor under
+  `K ⧸ H`.
 * `Subgroup.mk_mem_orbit_map_mk'_iff`: two `N`-orbits lie in one orbit of the image of `H` in
   `G ⧸ N` exactly when their representatives lie in one `H`-orbit.
 -/
@@ -158,14 +159,15 @@ theorem MulAction.map_of_le_eq_map_of_le_iff_mem_orbit (hHK : H ≤ K) [(H.subgr
     obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective γ
     dsimp only at hγ
     rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
-    obtain ⟨h, hh⟩ := hγ
-    refine ⟨(Subgroup.inclusion hHK h)⁻¹ * k, ?_⟩
-    simpa [mul_smul, inv_smul_eq_iff, Subgroup.smul_def] using hh.symm
+    exact MulAction.mem_orbit_trans
+      (MulAction.mem_orbit_symm.mp (MulAction.orbit_subgroup_mono hHK x hγ))
+      (MulAction.mem_orbit y k)
 
-/-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `K` acts freely**, for subgroups
-`H ≤ K` of `G` with `H` normal in `K`. -/
+/-- **The action of `K ⧸ H` on the space of `H`-orbits is free if `H` contains the stabilizers in
+`K` of all points of `X`**, for subgroups `H ≤ K` of `G` with `H` normal in `K`. If `K` acts freely
+on `X`, the condition holds for every `H` (`IsCancelSMul.stabilizer_eq_bot`). -/
 theorem MulAction.isCancelSMul_orbitRelQuotientSubgroupOf (hHK : H ≤ K) [(H.subgroupOf K).Normal]
-    [IsCancelSMul K X] :
+    (hstab : ∀ x : X, MulAction.stabilizer K x ≤ H.subgroupOf K) :
     letI := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
     IsCancelSMul (K ⧸ H.subgroupOf K) (MulAction.orbitRel.Quotient H X) := by
   let := MulAction.orbitRelQuotientSubgroupOfMulAction (X := X) hHK
@@ -174,9 +176,15 @@ theorem MulAction.isCancelSMul_orbitRelQuotientSubgroupOf (hHK : H ≤ K) [(H.su
   induction q using Quotient.inductionOn with | h x => ?_
   rw [MulAction.orbitRelQuotientSubgroupOf_smul_mk, Quotient.eq'', MulAction.orbitRel_apply] at hγ
   obtain ⟨h, hh⟩ := hγ
-  have hk : Subgroup.inclusion hHK h = k := IsCancelSMul.right_cancel _ _ x hh
-  rw [QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf, ← hk]
-  exact h.property
+  have hmem : Subgroup.inclusion hHK h ∈ H.subgroupOf K := by
+    rw [Subgroup.mem_subgroupOf, Subgroup.coe_inclusion]
+    exact h.property
+  -- `h` and `k` move `x` to the same point, so `h⁻¹ * k` fixes `x`.
+  have hfix : (Subgroup.inclusion hHK h)⁻¹ * k ∈ MulAction.stabilizer K x := by
+    rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
+    simpa only [Subgroup.smul_def, Subgroup.coe_inclusion] using hh.symm
+  exact (QuotientGroup.eq_one_iff k).mpr
+    (((H.subgroupOf K).mul_mem_cancel_left (inv_mem hmem)).mp (hstab x hfix))
 
 end TauCeti
 
