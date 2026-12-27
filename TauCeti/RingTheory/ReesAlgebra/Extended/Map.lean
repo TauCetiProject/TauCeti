@@ -98,7 +98,7 @@ theorem map_tInv (f : R →+* S) (h : I ≤ J.comap f) :
 parameter. -/
 @[simp]
 theorem map_aevalTInv (f : R →+* S) (h : I ≤ J.comap f) :
-    (map f h).comp (aevalTInv I).toRingHom =
+    (map f h).comp (aevalTInv I) =
       (aevalTInv J).toRingHom.comp (Polynomial.mapRingHom f) := by
   refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
   · simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C]
