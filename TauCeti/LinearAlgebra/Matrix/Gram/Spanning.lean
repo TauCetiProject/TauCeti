@@ -8,7 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Gram matrices of spanning families
@@ -39,18 +40,14 @@ theorem exists_conjTranspose_mul_mul_eq_of_span_eq_top {R : Type*} [CommSemiring
   -- Only finitely many of the original columns are needed to lift a basis.
   obtain ⟨s, hs, heq⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (Set.range F.col)).mp
     (by rw [hF]; exact Module.Finite.fg_top)
-  choose e he using fun x : s ↦ hs x.property
-  let X := F.submatrix id e
-  let Y := G.submatrix id e
+  obtain ⟨t, rfl⟩ := Finset.subset_range_iff.mp hs
+  let X := F.submatrix id (Subtype.val : t → ι)
+  let Y := G.submatrix id (Subtype.val : t → ι)
   have hX : Submodule.span R (Set.range X.col) = ⊤ := by
-    have hcol : X.col = Subtype.val := by
-      funext x
-      rw [col_submatrix_eq_comp, Function.comp_id, he]
-    rw [hcol, Subtype.range_coe_subtype, Finset.setOfPred_mem, ← heq, hF]
+    rw [hF, Finset.coe_image, Set.image_eq_range] at heq
+    exact heq.symm
   have hXY : Xᴴ * B * X = Yᴴ * C * Y := by
-    ext i j
-    simpa only [X, Y, conjTranspose_mul_mul_apply, col_submatrix_eq_comp, Function.comp_id]
-      using congrFun (congrFun h (e i)) (e j)
+    simp only [X, Y, conjTranspose_submatrix_id_mul_mul_submatrix_id, h]
   rw [← range_mulVecLin, LinearMap.range_eq_top, coe_mulVecLin,
     mulVec_surjective_iff_exists_right_inverse] at hX
   obtain ⟨S, hS⟩ := hX
@@ -124,7 +121,7 @@ theorem card_eq_and_associated_det_of_gram_eq {R : Type*} [CommRing R] [IsDomain
   case' bc => rw [← hV, ← det_submatrix_equiv_self (Fintype.equivOfCardEq hr)]
   case' cb => rw [← hU, ← det_submatrix_equiv_self (Fintype.equivOfCardEq hr.symm)]
   all_goals
-    simp only [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, det_mul]
+    simp only [← submatrix_mul_mul_submatrix, det_mul]
     exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
 
 /-- Two positive definite integral forms realizing the same Gram matrix on spanning families
