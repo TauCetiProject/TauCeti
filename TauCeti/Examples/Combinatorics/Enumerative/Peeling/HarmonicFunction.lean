@@ -41,9 +41,9 @@ example : markovConstant 1 = 12 * √3 := by
 example : markovConstant 2 = 216 * √3 ∧ markovConstant 3 = 3240 * √3 := by
   constructor <;> norm_num [markovConstant_def, Nat.choose] <;> ring
 
-/-- At the critical weight `1 / (12√3)`, the ratio of successive constants is `1 / √3` times the
-ratio of successive values of the harmonic function. For `p = 0` both sides are `0`, by division
-by `0`. -/
+/-- The ratio of successive constants, multiplied by the critical weight `1 / (12√3)`, is `1 / √3`
+times the ratio of successive values of the harmonic function. For `p = 0` both sides are `0`, by
+division by `0`. -/
 example (p : ℕ) : markovConstant (p + 1) * (12 * √3)⁻¹ / markovConstant p =
     (√3)⁻¹ * (harmonicFunction (p + 1) / harmonicFunction p) := by
   rw [markovConstant_eq, markovConstant_eq, pow_succ]
