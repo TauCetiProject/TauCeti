@@ -253,13 +253,6 @@ private theorem card_sub_mul_le_mul_starDiscrepancy_fract {N : ℕ} {α lo hi t 
     have hF : (F.card : ℝ) ≤ N := by exact_mod_cast (card_filter_le _ _).trans_eq (card_fin N)
     nlinarith [starDiscrepancy_nonneg (fun j : Fin N ↦ Int.fract (j * α)), N.cast_nonneg (α := ℝ)]
 
-private theorem goldenRatio_mem_Icc : goldenRatio ∈ Set.Icc (1.61803395 : ℝ) 1.618034 := by
-  simp only [goldenRatio, Set.mem_Icc]
-  constructor <;> linarith [sqrt_five_gt_d7, sqrt_five_lt_d6]
-
-private theorem sqrt_two_mem_Icc : √2 ∈ Set.Icc (1.414213 : ℝ) 1.414214 :=
-  ⟨sqrt_two_gt_d6.le, sqrt_two_lt_d6.le⟩
-
 /-! ### One block at a convergent denominator
 
 The block of the first `q₅ = 8` points of the golden rotation has `8 D*₈ ≈ 1.390`, and the
@@ -269,8 +262,8 @@ the bound `1` of `q_k` equally spaced points; both are below `1 + q_k / q_{k+1}`
 example : 1.39 < 8 * starDiscrepancy (fun j : Fin 8 ↦ Int.fract (j * goldenRatio)) ∧
     8 * starDiscrepancy (fun j : Fin 8 ↦ Int.fract (j * goldenRatio)) < 1 + 8 / 13 := by
   constructor
-  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 8) goldenRatio_mem_Icc
-      (t := 0.32624) (by norm_num) {0, 2, 5, 7}
+  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 8)
+      ⟨goldenRatio_gt_d7.le, goldenRatio_lt_d6.le⟩ (t := 0.32624) (by norm_num) {0, 2, 5, 7}
       (by simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]; norm_num)
     norm_num at h
     linarith
@@ -286,8 +279,8 @@ example : 1.323 < 12 * starDiscrepancy (fun j : Fin 12 ↦ Int.fract (j * √2))
     12 * starDiscrepancy (fun j : Fin 12 ↦ Int.fract (j * √2)) < 1 + 12 / 29 := by
   obtain ⟨-, -, h3, h4, -⟩ := SqrtTwoRotationExamples.convDen_convNum_sqrt_two_values
   constructor
-  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 12) sqrt_two_mem_Icc
-      (t := 0.5564) (by norm_num) {0, 1, 3, 5, 6, 8, 10, 11}
+  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 12)
+      ⟨sqrt_two_gt_d6.le, sqrt_two_lt_d6.le⟩ (t := 0.5564) (by norm_num) {0, 1, 3, 5, 6, 8, 10, 11}
       (by simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]; norm_num)
     norm_num at h
     linarith
@@ -306,9 +299,10 @@ The Ostrowski representation of `100` for the golden ratio is `100 = 89 + 8 + 3`
 example : 2.077 < 100 * starDiscrepancy (fun j : Fin 100 ↦ Int.fract (j * goldenRatio)) ∧
     100 * starDiscrepancy (fun j : Fin 100 ↦ Int.fract (j * goldenRatio)) < 6 := by
   constructor
-  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 100) goldenRatio_mem_Icc
-      (t := 0.249225) (by norm_num) {0, 2, 5, 10, 13, 18, 23, 26, 31, 34, 36, 39, 44, 47, 52,
-        57, 60, 65, 68, 73, 78, 81, 86, 89, 91, 94, 99}
+  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 100)
+      ⟨goldenRatio_gt_d7.le, goldenRatio_lt_d6.le⟩ (t := 0.249225) (by norm_num)
+      {0, 2, 5, 10, 13, 18, 23, 26, 31, 34, 36, 39, 44, 47, 52, 57, 60, 65, 68, 73, 78, 81, 86,
+        89, 91, 94, 99}
       (by simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]; norm_num)
     norm_num at h
     linarith
@@ -333,8 +327,9 @@ example : 2.077 < 100 * starDiscrepancy (fun j : Fin 100 ↦ Int.fract (j * gold
 example : 1.42 < 28 * starDiscrepancy (fun j : Fin 28 ↦ Int.fract (j * √2)) ∧
     28 * starDiscrepancy (fun j : Fin 28 ↦ Int.fract (j * √2)) < 6 := by
   constructor
-  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 28) sqrt_two_mem_Icc
-      (t := 0.5564) (by norm_num) {0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 17, 18, 20, 22, 23, 25, 27}
+  · have h := card_sub_mul_le_mul_starDiscrepancy_fract (N := 28)
+      ⟨sqrt_two_gt_d6.le, sqrt_two_lt_d6.le⟩ (t := 0.5564) (by norm_num)
+      {0, 1, 3, 5, 6, 8, 10, 11, 13, 15, 17, 18, 20, 22, 23, 25, 27}
       (by simp only [mem_insert, mem_singleton, forall_eq_or_imp, forall_eq]; norm_num)
     norm_num at h
     linarith
