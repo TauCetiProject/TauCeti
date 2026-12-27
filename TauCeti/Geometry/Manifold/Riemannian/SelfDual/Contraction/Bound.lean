@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Contraction
-import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Contraction
+import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Geometry.Manifold.Riemannian.L2Form.Adjoint
 
 /-!

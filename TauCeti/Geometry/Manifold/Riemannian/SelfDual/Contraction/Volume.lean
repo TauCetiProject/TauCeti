@@ -30,6 +30,8 @@ for the Riemannian volume `dV`, by
 
 ## Main results
 
+* `TauCeti.SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm`: the energy
+  `∫ |ι_T F|² dV` is the integral of the top form `|ι_T F|² vol`.
 * `TauCeti.SmoothForm.integral_sum_apply_mul_eq_integralTopForm`: the integral of the sum when
   `ℓ(v) = ⟨ds ∧ v♭, G⟩` for `v ⊥ T` and any two-form `G`.
 * `TauCeti.SmoothForm.two_mul_integral_sum_apply_mul_eq`: the integral of the sum for a compactly
@@ -71,6 +73,23 @@ local instance contractionVolumeIsManifoldTopAddOne : IsManifold I (∞ + 1) M :
   simpa using (inferInstance : IsManifold I ∞ M)
 
 omit [T2Space M] in
+/-- **The energy of `ι_T F` against the Riemannian measure.** On an oriented Riemannian manifold,
+let `T` be a smooth vector field and `F` a compactly supported `(k + 1)`-form. Then the energy
+`∫ |ι_T F|² dV` for the Riemannian volume is the integral `∫_M |ι_T F|² vol` of a top form. -/
+theorem integral_alternatingFormInner_interior_eq_integralTopForm {m k : ℕ}
+    (o : Manifold.Orientation I M (Fin m))
+    (hTs : ContMDiff I I.tangent ∞ fun x ↦ (T x : TangentBundle I M))
+    {F : SmoothForm I M ℝ (k + 1)} (hF : F ∈ compactlySupportedForms I M (k + 1)) :
+    ∫ x, alternatingFormInner (TangentSpace I x) k (RoughForm.interior T F.val x)
+        (RoughForm.interior T F.val x) ∂riemannianVolume I M =
+      integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
+        (RoughForm.interior T F.val x) (RoughForm.interior T F.val x) •
+          riemannianVolumeForm o x) := by
+  obtain ⟨ιF, hιc, hιF⟩ := exists_mem_compactlySupportedForms_coe_eq_interior hTs hF
+  rw [← hιF]
+  exact (integralTopForm_inner_self_smul_riemannianVolumeForm o hιc).symm
+
+omit [T2Space M] in
 /-- **Vanishing from the energy `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2`.** On an oriented Riemannian
 four-manifold, let `T` be a smooth vector field and `F` a compactly supported two-form with
 `∫ |ι_T F|² dV + (∫_M F ∧ F) / 2 ≤ 0` for the Riemannian volume. If `∫_M F ∧ F ≥ 0`, then
@@ -85,13 +104,9 @@ theorem interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integral_add_nonpo
     (hpos : 0 ≤ integralTopForm o (RoughForm.wedge F.val F.val)) :
     RoughForm.interior T F.val = 0 ∧ integralTopForm o (RoughForm.wedge F.val F.val) = 0 := by
   -- The energy is the integral of the top form `|ι_T F|² vol`.
-  let ιF : SmoothForm I M ℝ 1 :=
-    ⟨RoughForm.interior T F.val, (F.isSmoothForm.interior hTs).mem_smoothBundleForms⟩
   refine interior_eq_zero_and_integralTopForm_wedge_eq_zero_of_integralTopForm_add_nonpos o hTs hF
     ?_ hpos
-  rwa [integralTopForm_inner_self_smul_riemannianVolumeForm o (φ := ιF)
-    ((mem_compactlySupportedForms I).mpr
-      (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF)))]
+  rwa [← integral_alternatingFormInner_interior_eq_integralTopForm o hTs hF]
 
 omit [T2Space M] in
 /-- **The integral of a contraction with `ι_T F` in an orthonormal basis.** On an oriented
@@ -163,12 +178,8 @@ theorem two_mul_integral_sum_apply_mul_eq_sub (o : Manifold.Orientation I M (Fin
         ((RoughForm.wedge (fun x ↦ ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ 0
           (innerSL ℝ (T x))) (RoughForm.interior T F.val)) x) (η.val x) •
             riemannianVolumeForm o x) := by
-  have hιs : IsSmoothForm I ∞ (RoughForm.interior T F.val) := F.isSmoothForm.interior hTs
   rw [integral_sum_apply_mul_eq_integralTopForm o hTs hF (selfDualPart o F - η) hℓ b,
-    ← integralTopForm_inner_self_smul_riemannianVolumeForm o
-      (φ := ⟨RoughForm.interior T F.val, hιs.mem_smoothBundleForms⟩)
-      ((mem_compactlySupportedForms I).mpr
-        (RoughForm.isCompact_tsupport_interior T ((mem_compactlySupportedForms I).mp hF))),
+    integral_alternatingFormInner_interior_eq_integralTopForm o hTs hF,
     ← two_mul_integralTopForm_inner_wedge_interior_selfDualPart o hT hTs (fun _ ↦ rfl) hF]
   -- The pairing with `T♭ ∧ ι_T F` is additive.
   obtain ⟨a, ha, hads⟩ := exists_mem_compactlySupportedForms_coe_eq_wedge_interior hTs

@@ -339,12 +339,7 @@ theorem integralTopForm_inner_interior_le_of_halfSpinorDiracOperator_eq_zero
   have hCS := SmoothForm.sq_integralTopForm_inner_wedge_interior_le oX hT1 hT (fun _ ↦ rfl) hFc hη
   have hn : 0 ≤ ∫ x, ‖(∇⁺) ψ x (T x)‖ ^ 2 ∂riemannianVolume IB B :=
     integral_nonneg fun _ ↦ sq_nonneg _
-  have hιs : IsSmoothForm IB ∞ (RoughForm.interior T hA'.circleCurvature.val) :=
-    hA'.circleCurvature.isSmoothForm.interior hT
-  rw [← SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm oX
-    (φ := ⟨RoughForm.interior T hA'.circleCurvature.val, hιs.mem_smoothBundleForms⟩)
-    ((mem_compactlySupportedForms IB).mpr (RoughForm.isCompact_tsupport_interior T
-      ((mem_compactlySupportedForms IB).mp hFc)))] at h
+  rw [SmoothForm.integral_alternatingFormInner_interior_eq_integralTopForm oX hT hFc] at h
   -- With `E = ∫ |ι_T F|²`, `N = ∫ |η|²` and `S = ∫ ⟨T♭ ∧ ι_T F, η⟩`: `E ≤ 2 S` and `S² ≤ E N`.
   have hE := RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg oX
     (RoughForm.interior T hA'.circleCurvature.val)
