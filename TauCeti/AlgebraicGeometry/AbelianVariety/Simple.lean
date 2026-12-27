@@ -161,7 +161,7 @@ theorem IsSimple.baseChange_of_isAlgClosed {M : Type u} [Field M] [Algebra K M] 
     [Algebra.IsAlgebraic K L] : (A.baseChange L).IsSimple := by
   let i : L →ₐ[K] M := IsAlgClosed.lift
   let _ := i.toAlgebra
-  have : IsScalarTower K L M := IsScalarTower.of_algebraMap_eq fun x ↦ (i.commutes x).symm
+  have : IsScalarTower K L M := IsScalarTower.of_algHom i
   exact (h.of_iso (A.baseChangeTowerIso L M).symm).of_baseChange
 
 /-- Every abelian variety of dimension one is simple. -/
