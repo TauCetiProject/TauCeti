@@ -47,6 +47,8 @@ the substitutions are instances of the general statements.
 
 * `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)` for
   `S ⊆ (0, n)`.
+* `TauCeti.abWord_union_image_add`: the word of `S₁ ∪ (S₂ + (p - 1))` is the product of the words of
+  `S₁` and `S₂`.
 * `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
 * `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
   their grade sets in `a - b` and `b`.
@@ -152,6 +154,37 @@ theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) 
     simp [hmi.ne', hiS]
   simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
     Nat.sub_sub, -mem_insert, mem_insert_self]
+
+/-- **Words of joined rank sets.** If every element of `S₁` is less than `p` and `0 ∉ S₂`, then
+the word of length `p - 1 + q - 1` of `S₁ ∪ (S₂ + (p - 1))` is the word of length `p - 1` of `S₁`
+followed by the word of length `q - 1` of `S₂`. The grade sets of a join of posets of ranks `p`
+and `q` have this form. -/
+theorem abWord_union_image_add (a b : M) {p q : ℕ} (hq : 0 < q) {S₁ S₂ : Finset ℕ}
+    (h₁ : ∀ i ∈ S₁, i < p) (h₂ : 0 ∉ S₂) :
+    abWord a b (p - 1 + q) (S₁ ∪ S₂.image (· + (p - 1))) = abWord a b p S₁ * abWord a b q S₂ := by
+  obtain rfl | hp := p.eq_zero_or_pos
+  · obtain rfl : S₁ = ∅ := eq_empty_of_forall_notMem fun i hi => (h₁ i hi).not_ge (Nat.zero_le _)
+    simp [abWord_def]
+  have hIco : List.Ico 1 (p - 1 + q) = List.Ico 1 p ++ (List.Ico 1 q).map ((p - 1) + ·) := by
+    rw [List.Ico.map_add, show 1 + (p - 1) = p by omega, show q + (p - 1) = p - 1 + q by omega,
+      List.Ico.append_consecutive hp (by omega)]
+  rw [abWord_def, hIco, List.map_append, List.prod_append, List.map_map, abWord_def, abWord_def]
+  congr 1
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    have : i ∉ S₂.image (· + (p - 1)) := by
+      simp only [mem_image, not_exists, not_and]
+      intro j hj hji
+      have : j ≠ 0 := fun h => h₂ (h ▸ hj)
+      omega
+    simp [this]
+  · refine congrArg List.prod (List.map_congr_left fun i hi => ?_)
+    have hi := List.Ico.mem.1 hi
+    have h1 : p - 1 + i ∉ S₁ := fun h => by have := h₁ _ h; omega
+    have h2 : p - 1 + i ∈ S₂.image (· + (p - 1)) ↔ i ∈ S₂ := by
+      simp only [mem_image]
+      exact ⟨fun ⟨j, hj, hji⟩ => (show j = i by omega) ▸ hj, fun h => ⟨i, h, by omega⟩⟩
+    simp only [Function.comp_apply, mem_union, h1, false_or, h2]
 
 end Monoid
 
@@ -300,6 +333,15 @@ theorem flagPolynomial_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
     [OrderTop P] [CommRing R] :
     flagPolynomial R (grade ℕ (⊤ : P)) (fun S => (flagH P S : R)) = abIndex P R := by
   simp only [flagPolynomial_apply, abIndex_def, Int.cast_smul_eq_zsmul]
+
+/-- Encoding the flag h-vector of a graded poset, extended by zero outside the interior rank sets,
+gives its ab-index. -/
+theorem flagPolynomial_ite_flagH (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
+    [OrderTop P] [CommRing R] :
+    flagPolynomial R (grade ℕ (⊤ : P))
+      (fun S => if S ⊆ Ioo 0 (grade ℕ (⊤ : P)) then (flagH P S : R) else 0) = abIndex P R := by
+  rw [← flagPolynomial_flagH, flagPolynomial_eq_iff]
+  exact fun S hS => ite_eq_left hS
 
 /-- The ab-index is homogeneous of degree one less than the rank. -/
 theorem abIndex_mem_wordSpan (P R : Type*) [PartialOrder P] [GradeOrder ℕ P]
