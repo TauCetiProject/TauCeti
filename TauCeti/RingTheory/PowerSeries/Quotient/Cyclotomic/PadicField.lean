@@ -155,8 +155,8 @@ theorem evalZetaSubOne_subst (n : ℕ)
       = H.aevalRoot hs ((f.map (algebraMap O ℤ_[p])).subst (ψ.map (algebraMap O ℤ_[p]))) :=
         congrArg (H.aevalRoot hs) hmap
     _ = H.aevalRoot hroot (f.map (algebraMap O ℤ_[p])) := by
-        rw [H.aevalRoot_subst hs hψ₀ (hψ'.symm ▸ hroot)]
-        exact H.aevalRoot_congr _ _ hψ' _
+        rw [H.aevalRoot_subst hs H hψ₀ (hψ'.symm ▸ hroot)]
+        exact H.aevalRoot_congr _ H _ hψ' _
     _ = σ (evalZetaSubOne p O n f) := (H.map_aevalRoot hs (σ.restrictScalars ℤ_[p]) _).symm
 
 /-- Evaluation at `ζ - 1` kills `Φ_{p ^ (n + 1)}(1 + X)`. -/
