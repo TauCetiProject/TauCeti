@@ -54,6 +54,8 @@ elliptic Weierstrass curves over algebras over a commutative ring `K`
   is an elliptic curve.
 * `WeierstrassCurve.specializeElliptic`: for an elliptic Weierstrass curve `W` over a commutative
   ring `R`, the classifying homomorphism `ℤ[A₁,⋯,A₆][Δ⁻¹] →+* R` extending `W.specialize`.
+* `WeierstrassCurve.Universal.curveOver K`: the universal Weierstrass curve over `K[A₁,⋯,A₆]`, for
+  a commutative ring `K`.
 * `WeierstrassCurve.Universal.EllipticRingOver K`, `WeierstrassCurve.Universal.ellipticCurveOver K`:
   the flat `K`-algebra `K[A₁,⋯,A₆][Δ⁻¹]` and the universal elliptic curve over it.
 * `WeierstrassCurve.specializeOver`: for a Weierstrass curve over a `K`-algebra `A`, the
@@ -684,7 +686,7 @@ lemma specializeElliptic_ellipticCurve :
 
 end SpecializeElliptic
 
-/-! ## The universal elliptic Weierstrass curve over `K[A₁,⋯,A₆][Δ⁻¹]` -/
+/-! ## The universal Weierstrass curves over `K[A₁,⋯,A₆]` and `K[A₁,⋯,A₆][Δ⁻¹]` -/
 
 namespace Universal
 
