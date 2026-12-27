@@ -28,7 +28,7 @@ subsequence that converges to a broken trajectory, a chain of nonstationary conn
 `x₀ = y₀ → y₁ → ⋯ → y_{ℓ + 1} = x₁`
 (`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). For
 smooth data the members of the chain are again connecting trajectories in `K`
-(`IsConnectingTrajectory.exists_subseq_forall_isConnectingTrajectory_comp_add`).
+(`IsConnectingTrajectory.exists_subseq_forall_tendstoLocallyUniformly_comp_add`).
 This file also treats the case in which an index excludes breaking.
 
 Let `μ` be a real-valued function of loops that increases by at least one from the negative to the
@@ -67,6 +67,45 @@ open Filter Function MeasureTheory Set Topology
 open scoped NNReal Manifold
 
 namespace TauCeti.SymplecticForm
+
+section Chain
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
+  {K : Set V} {x₀ x₁ : ℝ → V}
+
+namespace IsConnectingTrajectory
+
+/-- **A chain of trajectories raises `μ` by its length.** Let `μ` be a function of loops that
+increases by at least one along every nonstationary connecting trajectory in `K` between orbits. If
+`g j` is a nonstationary connecting trajectory in `K` from the orbit `y j` to the orbit `y (j + 1)`
+for every `j ≤ ℓ`, then `μ` increases by at least `ℓ + 1` from `y 0` to `y (ℓ + 1)`. -/
+theorem add_natCast_add_one_le_of_forall_isConnectingTrajectory (μ : (ℝ → V) → ℝ)
+    (hμ : ∀ y₀ y₁ : ℝ → V, (∀ t, HasDerivAt y₀ (ω.hamiltonianVectorField (H t) (y₀ t)) t) →
+      (∀ t, HasDerivAt y₁ (ω.hamiltonianVectorField (H t) (y₁ t)) t) →
+      ∀ v, ω.IsConnectingTrajectory H J K y₀ y₁ v → (∃ s t, v (s, t) ≠ v (0, t)) →
+        μ y₀ + 1 ≤ μ y₁)
+    {ℓ : ℕ} {y : Fin (ℓ + 2) → ℝ → V} {g : Fin (ℓ + 1) → ℝ × ℝ → V}
+    (hy : ∀ i t, HasDerivAt (y i) (ω.hamiltonianVectorField (H t) (y i t)) t)
+    (hg : ∀ j, ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j))
+    (hgns : ∀ j, ∃ s t, g j (s, t) ≠ g j (0, t)) :
+    μ (y 0) + ℓ + 1 ≤ μ (y (Fin.last (ℓ + 1))) := by
+  have hchain := Fin.add_nsmul_le_last_of_add_le_succ (m := fun i ↦ μ (y i)) (a := 1)
+    fun j ↦ hμ _ _ (hy j.castSucc) (hy j.succ) _ (hg j) (hgns j)
+  simpa only [nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one, ← add_assoc] using hchain
+
+/-- A chain with a single member `g 0`, from `y 0 = x₀` to `y 1 = x₁`, is a connecting trajectory
+from `x₀` to `x₁`. -/
+theorem isConnectingTrajectory_of_forall_fin_one {y : Fin 2 → ℝ → V} {g : Fin 1 → ℝ × ℝ → V}
+    (hy₀ : y 0 = x₀) (hy₁ : y (Fin.last 1) = x₁)
+    (hg : ∀ j, ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j)) :
+    ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
+  subst hy₀ hy₁
+  exact hg 0
+
+end IsConnectingTrajectory
+
+end Chain
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {J : ℝ → V → AlmostComplexStructure V}
@@ -226,7 +265,7 @@ a subsequence that converges to a broken trajectory: there are orbits
 `x₀ = y 0, y 1, …, y (ℓ + 1) = x₁`, nonstationary connecting trajectories `g j` in `K` from `y j` to
 `y (j + 1)`, and shifts `τ j`, consecutive ones drifting apart, such that the translates of the
 subsequence by `τ j` converge locally uniformly to `g j`. -/
-theorem exists_subseq_forall_isConnectingTrajectory_comp_add
+theorem exists_subseq_forall_tendstoLocallyUniformly_comp_add
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
@@ -309,20 +348,16 @@ theorem exists_subseq_tendstoUniformly_comp_add
       ω.IsConnectingTrajectory H J K x₀ x₁ g ∧ (∃ s t, g (s, t) ≠ g (0, t)) ∧
         TendstoUniformly (fun n z ↦ u (φ n) (z + (τ n, 0))) g atTop := by
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, hy, hlevel, hgns, hconv, -⟩ :=
-    exists_subseq_forall_isConnectingTrajectory_comp_add hH hHper hJ hJper
+    exists_subseq_forall_tendstoLocallyUniformly_comp_add hH hHper hJ hJper
       hK hJt hL hnd hx₀ hx₁ hu hns
   -- The index increases by at least one along every level, so there is only one level.
   have hℓ : ℓ = 0 := by
-    have hchain := Fin.add_nsmul_le_last_of_add_le_succ (m := fun i ↦ μ (y i)) (a := 1)
-      fun j ↦ hμ _ _ (hy j.castSucc) (hy j.succ) _ (hlevel j) (hgns j)
-    simp only [hy₀, hy₁, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one] at hchain
+    have hchain := add_natCast_add_one_le_of_forall_isConnectingTrajectory μ hμ hy hlevel hgns
+    rw [hy₀, hy₁] at hchain
     have hlt : (ℓ : ℝ) < 1 := by linarith
     exact Nat.lt_one_iff.1 (mod_cast hlt)
   subst hℓ
-  have hg0 : ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
-    have h0 := hlevel 0
-    have hsucc : (0 : Fin 1).succ = Fin.last 1 := by rw [← Fin.last_zero, Fin.succ_last]
-    rwa [Fin.castSucc_zero, hy₀, hsucc, hy₁] at h0
+  have hg0 := isConnectingTrajectory_of_forall_fin_one hy₀ hy₁ hlevel
   exact ⟨φ, hφ, τ 0, g 0, hg0, hgns 0, tendstoUniformly_of_tendstoLocallyUniformly
     (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJt hL hnd hx₀ hx₁
     (fun n ↦ (hu (φ n)).comp_add_right (τ 0 n)) hg0 (hconv 0)⟩

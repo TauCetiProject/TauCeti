@@ -538,6 +538,18 @@ theorem tendsto_abs_atTop_of_forall_apply_ne [T2Space α] (ϕ : Flow ℝ α) {y�
     (hy.prodMk_nhds hz)
   exact h s hs
 
+/-- **Limits along shifted times.** If `ϕ (a n) (x n) → u` and the differences `c n - a n` of the
+times converge to `e`, then the limit of `ϕ (c n) (x n)` is `ϕ e u`. -/
+theorem apply_eq_of_tendsto_sub [AddGroup τ] [T2Space α] (ϕ : Flow τ α) {ι : Type*}
+    {l : Filter ι} [l.NeBot] {x : ι → α} {a c : ι → τ} {u f : α} {e : τ}
+    (hu : Filter.Tendsto (fun n ↦ ϕ (a n) (x n)) l (nhds u))
+    (hf : Filter.Tendsto (fun n ↦ ϕ (c n) (x n)) l (nhds f))
+    (he : Filter.Tendsto (fun n ↦ c n - a n) l (nhds e)) :
+    ϕ e u = f :=
+  tendsto_nhds_unique ((ϕ.cont'.tendsto (e, u)).comp (he.prodMk_nhds hu))
+    (hf.congr fun n ↦ (congrArg (ϕ · (x n)) (sub_add_cancel (c n) (a n)).symm).trans
+      (ϕ.map_add _ _ _))
+
 /-- **Homotopy along flow lines.** Two maps into a space `Z` embedded in `α` which send each `y` to
 the flow line of `p y` at the times `τ₀ y` and `τ₁ y` are homotopic, provided the flow line stays
 in `Z` at the times in between. -/

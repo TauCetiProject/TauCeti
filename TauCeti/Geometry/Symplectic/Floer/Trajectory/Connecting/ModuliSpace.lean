@@ -103,6 +103,13 @@ theorem mk_eq_mk_iff {u v : ω.connectingTrajectorySpace H J K x₀ x₁} :
   Quotient.eq.trans <| (Flow.orbitRelOn_apply _ _).trans <| exists_congr fun c ↦
     DFunLike.ext_iff.trans <| by simp
 
+/-- Two connecting trajectories have the same class in the moduli space exactly when one is the
+image of the other under the translation flow. -/
+theorem mk_eq_mk_iff_translationFlow {u v : ω.connectingTrajectorySpace H J K x₀ x₁} :
+    (Quotient.mk _ u : ω.ConnectingModuliSpace H J K x₀ x₁) = Quotient.mk _ v ↔
+      ∃ c : ℝ, translationFlow ((1, 0) : ℝ × ℝ) c v.val = u.val :=
+  Quotient.eq.trans (Flow.orbitRelOn_apply _ _)
+
 /-- The projection from the space of connecting trajectories to the moduli space is open. -/
 theorem isOpenMap_mk :
     IsOpenMap fun u : ω.connectingTrajectorySpace H J K x₀ x₁ ↦

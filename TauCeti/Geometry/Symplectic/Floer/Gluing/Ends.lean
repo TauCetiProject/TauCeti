@@ -100,13 +100,10 @@ private theorem exists_forall_mk_ne_mk_of_tendsto
   have hRt' : Tendsto R' atTop atTop :=
     tendsto_Ioi_atTop.2 (tendsto_atTop_mono (fun n ↦ (hR' n).le) tendsto_natCast_atTop_atTop)
   -- The trajectory `G' (R' n)` is the translate of `G (R n)` by `c n`.
-  choose c hc using fun n ↦ ConnectingModuliSpace.mk_eq_mk_iff.1 (heq n).symm
+  choose c hc using fun n ↦ ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1 (heq n).symm
   have hcn (n : ℕ) (a : ℝ) : translationFlow ((1, 0) : ℝ × ℝ) a (G' (R' n)).val =
       translationFlow ((1, 0) : ℝ × ℝ) (a + c n) (G (R n)).val := by
-    rw [Flow.map_add]
-    congr 1
-    ext z
-    simpa using (hc n z).symm
+    rw [Flow.map_add, hc]
   -- So the trajectories `G (R n)` converge to both broken trajectories.
   have hu₂ := (hGu'.comp hRt').congr fun n ↦ hcn n _
   have hv₂ := (hGv'.comp hRt').congr fun n ↦ hcn n _
@@ -116,10 +113,10 @@ private theorem exists_forall_mk_ne_mk_of_tendsto
     hJt hx₀ hx hx₁ h₀ h₁ hy h₀' h₁' (isConnectingTrajectory_val u) (isConnectingTrajectory_val v)
     (isConnectingTrajectory_val u') (isConnectingTrajectory_val v') (hGu.comp hRt) (hGv.comp hRt)
     hu₂ hv₂
-  have h₂ : p₀' = p₀ := hu'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff.2
-    ⟨e, fun z ↦ by simpa using DFunLike.congr_fun he z⟩).trans hu
-  have h₃ : p₁' = p₁ := hv'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff.2
-    ⟨e', fun z ↦ by simpa using DFunLike.congr_fun he' z⟩).trans hv
+  have h₂ : p₀' = p₀ :=
+    hu'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨e, he⟩).trans hu
+  have h₃ : p₁' = p₁ :=
+    hv'.symm.trans <| (ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨e', he'⟩).trans hv
   exact hbb' (by rw [h₂, h₃])
 
 /-- **The ends of the moduli space are the broken trajectories.** Let `H` and `J` be smooth of
@@ -227,7 +224,7 @@ theorem exists_isCompact_compl_iUnion_range_connectingModuliSpace (hq : 2 < q) (
     exact fun R R' ↦
       hM b b' hbb' (i b R) (hMb.trans_lt R.property) (i b' R') (hMb.trans_lt R'.property)
   · -- Trajectories close to a broken one lie in its end, so compactness applies to the complement.
-    refine isCompact_connectingModuliSpace_of_forall_broken hH hHper hJ hJper hK hJt hL hnd hx₀ hx₁
+    refine isCompact_of_isClosed_of_forall_brokenModuliSpace hH hHper hJ hJper hK hJt hL hnd hx₀ hx₁
       hne μ hμ hμx (isOpen_iUnion fun b ↦ (ho b).isOpen_range).isClosed_compl fun b ↦ ?_
     obtain ⟨U, hU, W, hW, ρ, hρ⟩ := hGn b R₀
     refine ⟨u b, v b, hu b, hv b, U, hU, W, hW, ρ, fun w R hR hwU hwW ↦ notMem_compl_iff.2 ?_⟩

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.ModuliSpace
-import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.Geometry.Symplectic.Floer.Trajectory.Connecting.Compactness
 import TauCeti.Topology.Order.Compact
 import Mathlib.Topology.Compactness.CountablyCompact
@@ -37,7 +36,7 @@ trajectories can break. This file describes how a sequence breaks into two traje
   trajectories from `x₀` to `x₁` has a subsequence that converges in the moduli space or converges
   to a once-broken trajectory (`TauCeti.SymplecticForm.exists_subseq_tendsto_mk_or_broken`). So a
   closed subset of the moduli space that stays away from the once-broken trajectories is compact
-  (`TauCeti.SymplecticForm.isCompact_connectingModuliSpace_of_forall_broken`).
+  (`TauCeti.SymplecticForm.isCompact_of_isClosed_of_forall_brokenModuliSpace`).
 
 ## References
 
@@ -104,18 +103,6 @@ theorem tendsto_hamiltonianAction_of_tendsto_translationFlow
     isInvariant_translationFlow_connectingTrajectorySpace (c k) (w k).property⟩
   have hw' : Tendsto w' l (comap Subtype.val (𝓝 f)) := tendsto_comap_iff.2 h
   exact (hlim.comp hw').congr fun k ↦ by simp [w']
-
-/-- If the differences `c_k - a_k` of the shifts converge to `e`, then the limit of the translates
-by `c_k` is the translate by `e` of the limit of the translates by `a_k`. -/
-private theorem translationFlow_eq_of_tendsto_sub [l.NeBot] {e : ℝ}
-    (hu : Tendsto (fun k ↦ translationFlow ((1, 0) : ℝ × ℝ) (a k) (w k).val) l (𝓝 u))
-    (hf : Tendsto (fun k ↦ translationFlow ((1, 0) : ℝ × ℝ) (c k) (w k).val) l (𝓝 f))
-    (he : Tendsto (fun k ↦ c k - a k) l (𝓝 e)) :
-    translationFlow ((1, 0) : ℝ × ℝ) e u = f := by
-  refine tendsto_nhds_unique (((translationFlow ((1, 0) : ℝ × ℝ)).cont'.tendsto (e, u)).comp
-    (he.prodMk_nhds hu)) (hf.congr fun k ↦ ?_)
-  exact (congrArg (translationFlow ((1, 0) : ℝ × ℝ) · (w k).val)
-    (sub_add_cancel (c k) (a k)).symm).trans (Flow.map_add _ _ _ _)
 
 /-- **Limits at infinitely distant shifts are ordered by the action.** If the shifts `c_k - a_k`
 tend to infinity, then every loop of the limit of the translates by `a_k` has at most the action of
@@ -194,14 +181,14 @@ theorem exists_translationFlow_eq_or_of_tendsto [l.NeBot]
   · exact (hconst (fun s ↦ ge_of_tendsto'
       (hu.tendsto_hamiltonianAction_atBot hH hHper hJ hK hJt hx₀)
       fun s' ↦ hle hf1 hu1 hcf hau (hneg a ha) s s') fun s ↦ (hf_mem s).1).elim
-  · exact .inl ⟨e, translationFlow_eq_of_tendsto_sub hau hcf he⟩
+  · exact .inl ⟨e, (translationFlow ((1, 0) : ℝ × ℝ)).apply_eq_of_tendsto_sub hau hcf he⟩
   rcases U.tendsto_atBot_or_nhds_or_atTop fun k ↦ c k - b k with hb | ⟨e, he⟩ | hb
   · exact (hconst (fun s ↦ ge_of_tendsto'
       (hv.tendsto_hamiltonianAction_atBot hH hHper hJ hK hJt hx)
       fun s' ↦ hle hf1 hv1 hcf hbv (hneg b hb) s s') fun s ↦ le_of_tendsto'
         (hu.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx)
         fun s' ↦ hle hu1 hf1 hau hcf ha s' s).elim
-  · exact .inr ⟨e, translationFlow_eq_of_tendsto_sub hbv hcf he⟩
+  · exact .inr ⟨e, (translationFlow ((1, 0) : ℝ × ℝ)).apply_eq_of_tendsto_sub hbv hcf he⟩
   · exact (hconst (fun s ↦ (hf_mem s).2) fun s ↦ le_of_tendsto'
       (hv.tendsto_hamiltonianAction_atTop hH hHper hJ hK hJt hx₁)
       fun s' ↦ hle hv1 hf1 hbv hcf hb s' s).elim
@@ -285,14 +272,14 @@ theorem exists_subseq_tendsto_mk_or_broken
               (𝓝 v.val)) := by
   have hw (k : ℕ) := isConnectingTrajectory_val (w k)
   obtain ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, hy, hg, hgns, hconv, hdiv⟩ :=
-    IsConnectingTrajectory.exists_subseq_forall_isConnectingTrajectory_comp_add hH hHper hJ hJper hK
-      hJt hL hnd hx₀ hx₁ hw fun k ↦ (hw k).exists_apply_ne_apply_zero hne
+    IsConnectingTrajectory.exists_subseq_forall_tendstoLocallyUniformly_comp_add hH hHper hJ hJper
+      hK hJt hL hnd hx₀ hx₁ hw fun k ↦ (hw k).exists_apply_ne_apply_zero hne
   refine ⟨φ, hφ, ?_⟩
   -- The function `μ` allows at most two levels.
   have hℓ : ℓ < 2 := by
-    have hchain := Fin.add_nsmul_le_last_of_add_le_succ (m := fun i ↦ μ (y i)) (a := 1)
-      fun j ↦ hμ _ _ (hy j.castSucc) (hy j.succ) _ (hg j) (hgns j)
-    simp only [hy₀, hy₁, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one] at hchain
+    have hchain :=
+      IsConnectingTrajectory.add_natCast_add_one_le_of_forall_isConnectingTrajectory μ hμ hy hg hgns
+    rw [hy₀, hy₁] at hchain
     exact_mod_cast (by linarith : (ℓ : ℝ) < 2)
   have hH2 : ContDiff ℝ 2 (uncurry H) := hH.of_le (by simp)
   have hJ2 := hJ.of_le (m := 2) (by simp)
@@ -302,17 +289,14 @@ theorem exists_subseq_tendsto_mk_or_broken
     ContinuousMap.tendsto_iff_tendstoLocallyUniformly.2 (by simpa using hconv j)
   obtain rfl | rfl : ℓ = 0 ∨ ℓ = 1 := by omega
   · -- One level: the classes converge.
-    have hg0 : ω.IsConnectingTrajectory H J K x₀ x₁ (g 0) := by
-      have h := hg 0
-      rwa [show (0 : Fin 1).castSucc = 0 from rfl, hy₀,
-        show (0 : Fin 1).succ = Fin.last 1 from rfl, hy₁] at h
+    have hg0 := IsConnectingTrajectory.isConnectingTrajectory_of_forall_fin_one hy₀ hy₁ hg
     refine .inl ⟨⟨⟨g 0, hg0.contDiff.continuous⟩, mem_connectingTrajectorySpace.2 hg0⟩, ?_⟩
     let w' (n : ℕ) : ω.connectingTrajectorySpace H J K x₀ x₁ :=
       ⟨translationFlow ((1, 0) : ℝ × ℝ) (τ 0 n) (w (φ n)).val,
         isInvariant_translationFlow_connectingTrajectorySpace _ (w (φ n)).property⟩
     refine ((continuous_quotient_mk'.tendsto _).comp
       (tendsto_subtype_rng.2 (hflow 0) : Tendsto w' atTop _)).congr fun n ↦ ?_
-    exact ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨τ 0 n, fun z ↦ by simp [w']⟩
+    exact ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨τ 0 n, rfl⟩
   · -- Two levels: the subsequence converges to a once-broken trajectory.
     have hu : ω.IsConnectingTrajectory H J K x₀ (y 1) (g 0) := hy₀ ▸ hg 0
     have hv : ω.IsConnectingTrajectory H J K (y 1) x₁ (g 1) := hy₁ ▸ hg 1
@@ -329,7 +313,7 @@ is compact if it stays away from the once-broken trajectories: every once-broken
 representatives `u` and `v` with neighbourhoods `U` and `W` such that no connecting trajectory whose
 translates by `-R` and `R` lie in `U` and `W`, for some sufficiently large `R`, has its class in
 `S`. -/
-theorem isCompact_connectingModuliSpace_of_forall_broken
+theorem isCompact_of_isClosed_of_forall_brokenModuliSpace
     (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
     (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
     (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ y ∈ K, ω.Tames (J t y))
@@ -363,10 +347,8 @@ theorem isCompact_connectingModuliSpace_of_forall_broken
   -- A subsequence converging to a broken trajectory eventually leaves `S`.
   obtain ⟨u, v, hu, hv, U, hU, W, hW, ρ, hρ⟩ :=
     h ⟨⟨x, hx, h₀, h₁⟩, Quotient.mk _ u', Quotient.mk _ v'⟩
-  obtain ⟨e, he⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 hu
-  obtain ⟨e', he'⟩ := ConnectingModuliSpace.mk_eq_mk_iff.1 hv
-  have hue : translationFlow ((1, 0) : ℝ × ℝ) e u'.val = u.val := by ext z; simpa using he z
-  have hve : translationFlow ((1, 0) : ℝ × ℝ) e' v'.val = v.val := by ext z; simpa using he' z
+  obtain ⟨e, hue⟩ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1 hu
+  obtain ⟨e', hve⟩ := ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.1 hv
   have ha' := ((translationFlow ((1, 0) : ℝ × ℝ)).continuous_toFun e).tendsto _ |>.comp ha
   have hb' := ((translationFlow ((1, 0) : ℝ × ℝ)).continuous_toFun e').tendsto _ |>.comp hb
   rw [hue] at ha'
@@ -383,7 +365,7 @@ theorem isCompact_connectingModuliSpace_of_forall_broken
     ⟨translationFlow ((1, 0) : ℝ × ℝ) (c n) (w (φ n)).val,
       isInvariant_translationFlow_connectingTrajectorySpace _ (w (φ n)).property⟩
   have hw' : (Quotient.mk _ w' : ω.ConnectingModuliSpace H J K x₀ x₁) = m (φ n) :=
-    (ConnectingModuliSpace.mk_eq_mk_iff.2 ⟨c n, fun z ↦ by simp [w']⟩).trans (hw (φ n))
+    (ConnectingModuliSpace.mk_eq_mk_iff_translationFlow.2 ⟨c n, rfl⟩).trans (hw (φ n))
   have hflow {d d' d'' : ℝ} (h : d + c n = d' + d'') :
       translationFlow ((1, 0) : ℝ × ℝ) d w'.val =
         translationFlow ((1, 0) : ℝ × ℝ) d' (translationFlow ((1, 0) : ℝ × ℝ) d'' (w (φ n)).val) :=
