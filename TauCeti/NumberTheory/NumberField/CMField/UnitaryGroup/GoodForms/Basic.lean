@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FormOfType
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Representation
 public import TauCeti.NumberTheory.SecondMoment.GoodIdempotent
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.FiniteDimensional
 
 /-!
 # Forms of principal level and good forms
@@ -42,6 +43,9 @@ and the *good forms* `e₀ · 𝒜(V)` cut out by the good idempotent
   character sum `∑_h χ⁻¹(det h) h` with `χ ^ M = 1` annihilates the good forms.
 * `TauCeti.FramedHermitianSpace.range_tupleIdempotent_le_goodForms`: the image of the tuple
   element of a good tuple consists of good forms.
+* `TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq` and
+  `TauCeti.FramedHermitianSpace.finiteDimensional_goodForms_of_forall_eq`: over a definite space
+  both `𝒜(V)` and the good forms are finite-dimensional.
 
 Specializing the good forms to the space `Y₀` gives the target space for chains of theta lifts.
 
@@ -259,5 +263,42 @@ theorem range_tupleIdempotent_le_goodForms [∀ i, IsAlgClosed (K i)] (T : ∀ i
       V.goodForms μ e hsurj T π M := by
   rw [goodForms_def]
   exact SecondMoment.range_tupleIdempotent_le_range_goodIdempotent T hT hc _
+
+/-! ### Finite-dimensionality over a definite space -/
+
+section FiniteDimensional
+
+variable {E ι σ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+  {s : ι → ℤˣ} [MeasurableSpace (infiniteAdelicUnitaryGroup E s)]
+  [BorelSpace (infiniteAdelicUnitaryGroup E s)] {μ : Measure (infiniteAdelicUnitaryGroup E s)}
+  [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] {e : infiniteAdelicUnitaryGroup E s → ℂ}
+
+/-- **Forms of principal level on a definite space make up a finite-dimensional space.** For a
+space whose signs are all equal, that is `(1, …, 1)` or `(-1, …, -1)`, an integrable kernel `e`
+and a family of finite places `w`, the forms `𝒜(V)` of type `e` and principal level at `w` are
+finite-dimensional, since they are the forms of type `e` and the open level `residueLevel E ι w ⊥`.
+On an indefinite space one instead needs `e` to be a cusp kernel. -/
+theorem finiteDimensional_principalForms_of_forall_eq [Finite σ] (V : FramedHermitianSpace E s)
+    {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ) (w : σ → HeightOneSpectrum (𝓞 E)) :
+    Module.Finite ℂ (V.principalForms μ e w) := by
+  rw [Module.Finite.equiv_iff (V.principalFormsEquiv μ e w)]
+  exact V.finiteDimensional_formsOfTypeOfLevel_of_forall_eq hs he
+    ⟨residueLevel E ι w ⊥, (isUnitaryLevel_residueLevel (Set.finite_range _)).isOpen⟩
+
+/-- **The good forms on a definite space make up a finite-dimensional space.** They are the range
+of the good idempotent on the forms of principal level, which are finite-dimensional over a
+definite space by
+`TauCeti.FramedHermitianSpace.finiteDimensional_principalForms_of_forall_eq`. -/
+theorem finiteDimensional_goodForms_of_forall_eq [Fintype σ] {w : σ → HeightOneSpectrum (𝓞 E)}
+    {K : σ → Type*} [∀ i, Field (K i)]
+    [∀ i, Algebra (ResidueField ((w i).adicCompletionIntegers E)) (K i)] {J : Type*}
+    (V : FramedHermitianSpace E s) {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ)
+    (hsurj : Function.Surjective (residuePi E ι w)) (T : ∀ i, MulChar (K i) ℂ) (π : σ → J)
+    (M : ℕ) :
+    Module.Finite ℂ (V.goodForms μ e hsurj T π M) :=
+  letI := V.finiteDimensional_principalForms_of_forall_eq hs he w
+  V.goodForms_def hsurj T π M ▸ Module.Finite.range _
+
+end FiniteDimensional
 
 end TauCeti.FramedHermitianSpace

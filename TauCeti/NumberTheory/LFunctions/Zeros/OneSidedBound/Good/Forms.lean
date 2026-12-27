@@ -44,6 +44,8 @@ their theta lifts.
   `∑_h χ⁻¹(det h) h` with `χ ^ q₂(22 e) = 1` multiplies `e₀` to zero.
 * `TauCeti.OneSidedBound.AdmissibleData.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms`:
   under the same hypotheses, such a pure tensor annihilates the good forms.
+* `TauCeti.OneSidedBound.AdmissibleData.finiteDimensional_goodForms_of_forall_eq`: on a definite
+  space the good forms of `D` make up a finite-dimensional space.
 
 ## Attribution
 
@@ -233,5 +235,20 @@ theorem asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms
   FramedHermitianSpace.asAlgebraHom_piTensor_apply_eq_zero_of_mem_goodForms (V := V) (μ := μ)
     (e := e) (w := fun w : D.auxiliaryPrimePlaces ↦ w.val)
     (hsurj := D.residuePi_auxiliaryPrimePlaces_surjective ι) hT hχ hl hy hF
+
+/-- **The good forms of `D` on a definite space make up a finite-dimensional space.** For a space
+`V` whose signs are all equal and an integrable archimedean type `e`, the good forms are
+finite-dimensional, by
+`TauCeti.FramedHermitianSpace.finiteDimensional_goodForms_of_forall_eq`. On an indefinite space one
+instead needs `e` to be a cusp kernel. -/
+theorem finiteDimensional_goodForms_of_forall_eq
+    [BorelSpace (infiniteAdelicUnitaryGroup (P.hostField (22 * D.e)) s)] [μ.IsMulLeftInvariant]
+    [IsLocallyFiniteMeasure μ] {u : ℤˣ} (hs : ∀ i, s i = u) (he : Integrable e μ)
+    (T : ∀ w : D.auxiliaryPrimePlaces,
+      MulChar (AlgebraicClosure (ResidueField (w.val.adicCompletionIntegers E))) ℂ) :
+    Module.Finite ℂ (D.goodForms V μ e T) :=
+  V.finiteDimensional_goodForms_of_forall_eq hs he
+    (D.residuePi_auxiliaryPrimePlaces_surjective ι) T (fun w ↦ w.val.asIdeal.under ℤ)
+    (P.q₂ (22 * D.e))
 
 end TauCeti.OneSidedBound.AdmissibleData
