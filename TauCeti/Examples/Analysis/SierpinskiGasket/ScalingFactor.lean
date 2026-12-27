@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SierpinskiGasket.Neighbors
 public import TauCeti.Examples.Analysis.SierpinskiGasket.LaplacianOne
 import TauCeti.Examples.Analysis.SierpinskiGasket.SampledRightHandSide
 
@@ -21,8 +20,9 @@ on the vertices `V_m` with `g(pᵢ) = 0` and `a ∑_(y ∼_m x) (g(y) - g(x)) = 
 With the factors `a = (3/2) 5^m` the solutions of the levels restrict to one another: they are the
 restrictions of one function `u` on the gasket, with the value `-1/15` at the midpoints of the
 sides. For any factor `a ≠ 0` the solution is the multiple `((3/2) 5^m / a) u` of `u`
-(`isLevelSolution_iff_eqOn`), so its value at these midpoints is `-5^m / (10 a)`
-(`IsLevelSolution.apply_midpoint`). Hence:
+(`isLevelSolution_iff_eqOn`), so for `m ≥ 1` its value at these midpoints is `-5^m / (10 a)`
+(`IsLevelSolution.apply_midpoint`). At level `0` the midpoints are not vertices, and the system
+does not determine the values there. Hence:
 
 * the solutions of level `m ≥ 1` with factor `a` and of level `m + k` with factor `b` agree on `V_m`
   exactly when `b = 5^k a` (`IsLevelSolution.eqOn_iff`);
@@ -31,7 +31,7 @@ sides. For any factor `a ≠ 0` the solution is the multiple `((3/2) 5^m / a) u`
 * in particular they do not agree for `c = 4` (`IsLevelSolution.not_eqOn_four`). The factor `4^m` is
   the one of the second difference quotients on the dyadic grids of an interval, whose scaling
   `1/h²` grows by `4` when the mesh `h` is halved. On the gasket it makes the values at the
-  midpoints of the sides `-(1/15) (5/4)^m`, which tend to `-∞`
+  midpoints of the sides `-(1/15) (5/4)^m` for `m ≥ 1`, which tend to `-∞` as `m → ∞`
   (`IsLevelSolution.apply_midpoint_pow`, `tendsto_apply_midpoint_atBot`).
 
 ## References
@@ -111,8 +111,8 @@ theorem apply_midpoint (hg : IsLevelSolution a m g) (hm : m ≠ 0) (i : Fin 3) :
   field_simp
   norm_num
 
-/-- With the factors `(3/2) c^m`, the values of the level solutions at the midpoints of the sides
-are `-(1/15) (5/c)^m`. -/
+/-- From level `1` on, the solution with factor `(3/2) c^m` has the value `-(1/15) (5/c)^m` at the
+midpoints of the sides. -/
 theorem apply_midpoint_pow (hg : IsLevelSolution (3 / 2 * c ^ m) m g) (hm : m ≠ 0) (i : Fin 3) :
     g (midpoint ℝ (corner (i + 1)) (corner (i + 2))) = -(1 / 15 * (5 / c) ^ m) := by
   have hc := right_ne_zero_of_mul (hg.ne_zero hm)
