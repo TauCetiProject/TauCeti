@@ -15,9 +15,8 @@ A local homology orientation determines an integral local cohomology generator: 
 class whose Kronecker pairing with that orientation is one. More generally, evaluation on the
 orientation identifies top-degree local cohomology with any coefficient module. This
 identification uses the relative universal coefficient theorem and imposes no injectivity or
-freeness assumption on that module. It reuses
-`TopPair.singularKronecker_bijective_of_projective_homology` and
-`TauCeti.singularHomologyComplSingletonFinrankIso`.
+freeness assumption on that module. It is the integral case of
+`TauCeti.bijective_singularKronecker_apply_of_span_eq_top`.
 
 `TauCeti.LocalOrientation.cohomologyClass` is characterized by its pairing, independently of the
 chart used to construct it. Reversing the orientation negates the class. Pullback along a map of
@@ -66,40 +65,16 @@ variable {M E : Type w} [TopologicalSpace M] [T1Space M]
 coefficient module. -/
 def cohomologyEquiv (N : ModuleCat.{w} ℤ) :
     (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularCohomology
-      (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ N (finrank ℝ E) ≃ₗ[ℤ] N := by
-  let H := localHomology (ModuleCat.of ℤ (ULift.{w} ℤ)) ({x} : Set M) (finrank ℝ E)
-  let e₀ := singularHomologyComplSingletonFinrankIso
-    (ModuleCat.of ℤ (ULift.{w} ℤ)) φ hx
-  let e : ℤ ≃ₗ[ℤ] H := o.property.linearEquiv e₀
+      (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ N (finrank ℝ E) ≃ₗ[ℤ] N :=
   let P := TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))
   let L : P.singularCohomology (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ N (finrank ℝ E) →+ N :=
     { toFun α := (P.singularKronecker ℤ (finrank ℝ E) α).hom o.val
       map_zero' := by simp
       map_add' _ _ := by simp }
-  haveI := projective_singularHomology_complSingleton (ModuleCat.of ℤ (ULift.{w} ℤ)) φ hx
-  have hk := P.singularKronecker_bijective_of_projective_homology
-    (ModuleCat.of ℤ (ULift.{w} ℤ)) N (finrank ℝ E)
   -- Recover integer linearity after constructing the additive equivalence, so the given
-  -- module actions and canonical integer actions on hom groups can be compared explicitly.
-  refine (AddEquiv.ofBijective L ⟨?_, ?_⟩).toIntLinearEquiv
-  · intro α β hab
-    apply hk.injective
-    apply ModuleCat.hom_ext
-    ext v
-    obtain ⟨c, rfl⟩ := (isLocalOrientation_iff _ _ _).mp o.property v
-    simpa only [L, AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_zsmul]
-      using congrArg (c • ·) hab
-  · intro y
-    let f : H →ₗ[ℤ] N := (LinearMap.toSpanSingleton ℤ N y).comp e.symm.toLinearMap
-    obtain ⟨α, hα⟩ := hk.surjective (ModuleCat.ofHom f)
-    refine ⟨α, ?_⟩
-    have he : e.symm o.val = 1 := IsLocalOrientation.linearEquiv_symm_self _ _
-    dsimp only [L, AddMonoidHom.coe_mk, ZeroHom.coe_mk]
-    rw [hα]
-    exact (congrArg (fun g : H →ₗ[ℤ] N => g o.val) (ModuleCat.hom_ofHom f)).trans (by
-      dsimp only [f]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
-      exact LinearMap.toSpanSingleton_apply_one ℤ N y)
+  -- module actions and canonical integer actions on hom groups need not be compared.
+  (AddEquiv.ofBijective L (bijective_singularKronecker_apply_of_span_eq_top _ N φ hx
+    ULift.moduleEquiv ((isLocalOrientation_iff_span_eq_top _ _ _).1 o.property))).toIntLinearEquiv
 
 /-- The local cohomology identification is evaluation of the Kronecker map on the chosen
 orientation. -/

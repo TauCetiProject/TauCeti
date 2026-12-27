@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.LaurentSeries.Primitive
 public import TauCeti.RingTheory.LaurentSeries.ResiduePairing
+public import Mathlib.RingTheory.Trace.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -36,6 +37,18 @@ determine it (`TauCeti.eq_logLaurentIndex_of_isAlt`): the residue rule fixes eve
 `B(X, X⁻¹) = -1`. Adding constants `A` and `B'` to the two germs changes the index by
 `A Res(dG) - B' Res(dF)`, and the index commutes with extension of coefficients along a ring
 homomorphism.
+
+The index is not multiplicative in its inputs, so a linear map of coefficients does not commute
+with it in general. It does when one germ has coefficients in the base: for a `K`-algebra `A`, a
+`K`-linear map `f` of coefficients, a germ `F` over `K` and a germ `G` over `A`, applying `f` to
+`B(F, G)` gives the index of `F` against `G` with `f` applied to its coefficients. For a finite
+extension `L/K` and `f` the trace this is the projection formula `Tr(B(F, G)) = B(F, Tr G)`, where
+`Tr G` is the coefficientwise trace; its residue is the trace of the residue of `G`, by
+`HahnSeries.map_coeff`. Traced indices are computed by taking the whole index first: for germs
+over a finite separable extension `L/K`, the trace of their index, embedded in an algebraically
+closed field `E`, is the sum of the indices of their conjugates under the `K`-embeddings
+`L → E`. For two germs over `K` the trace of their index over `L` is `[L : K]` times their index
+over `K`.
 
 A formal substitution `X ↦ φ`, by a nonzero power series `φ` of order `n` with zero constant
 coefficient, pulls `f + a L` back to `f (φ) + a Λ`, where `Λ` is a chosen logarithm of `φ`: a germ
@@ -74,6 +87,14 @@ their local primitives.
   Laurent-first residue rule, and `TauCeti.eq_smul_logLaurentIndex_of_isAlt` for a scaled rule.
 * `TauCeti.logLaurentIndex_add_single_zero`: the change of the index under adding constants.
 * `TauCeti.map_logLaurentIndex`: compatibility with coefficient extension.
+* `TauCeti.map_logLaurentIndex_algebraMap_left`, `TauCeti.map_logLaurentIndex_algebraMap_right`:
+  compatibility with linear maps of coefficients when one germ has coefficients in the base.
+* `TauCeti.trace_logLaurentIndex_algebraMap_left`, `TauCeti.trace_logLaurentIndex_algebraMap_right`:
+  the projection formula for the coefficient trace.
+* `TauCeti.trace_logLaurentIndex_algebraMap`: the trace of the index of two base-changed germs is
+  the degree times their index.
+* `TauCeti.algebraMap_trace_logLaurentIndex_eq_sum_embeddings`: the trace of an index is the sum of
+  the indices of the conjugate germs.
 * `TauCeti.exists_mul_logLaurentDerivative_eq`: in characteristic zero every power series has a
   logarithm.
 * `TauCeti.snd_eq_order_of_mul_logLaurentDerivative_eq`: the logarithmic coefficient of a
@@ -86,7 +107,7 @@ their local primitives.
 * A. Besser, *p-adic heights and Vologodsky integration*, arXiv:1711.06957,
   Definition 3.1, Definition 3.2 and Lemma 3.3.
 * A. Besser and R. de Jeu, *The syntomic regulator for K₄ of curves*, Pacific J. Math. 260
-  (2012), §7, Definition 7.1.
+  (2012), §7, Definition 7.1, and §8.
 -/
 
 public section
@@ -351,6 +372,84 @@ theorem map_logLaurentIndex {S : Type*} [CommRing S] (φ : R →+* S) (F G : R�
     Prod.map_fst, Prod.map_snd, coeff_mapRingHom]
 
 end Ring
+
+section CoefficientTrace
+
+variable {K A B : Type*} [CommRing K] [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+
+/-- **Linear maps of coefficients and the local index.** Let `A` and `B` be `K`-algebras and
+`f : A → B` a `K`-linear map. If the first germ has coefficients in `K`, applying `f` to its local
+index over `A` against a germ `G` gives its local index over `B` against the germ obtained by
+applying `f` to the coefficients of `G`. -/
+theorem map_logLaurentIndex_algebraMap_left (f : A →ₗ[K] B) (F : K⸨X⸩ × K) (G : A⸨X⸩ × A) :
+    f (logLaurentIndex A (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) F) G) =
+      logLaurentIndex B (Prod.map (mapRingHom (algebraMap K B)) (algebraMap K B) F)
+        (Prod.map (HahnSeries.map · f) f G) := by
+  have hres : f ((mapRingHom (algebraMap K A) F.1 * LaurentSeries.derivative A G.1).coeff (-1)) =
+      (mapRingHom (algebraMap K B) F.1 * LaurentSeries.derivative B (G.1.map f)).coeff (-1) := by
+    rw [LaurentSeries.derivative_map_addMonoidHom (R := A) f, ← map_mapRingHom_algebraMap_mul,
+      map_coeff]
+  simp only [logLaurentIndex_apply, LaurentSeries.residuePairing_apply, Prod.map_fst,
+    Prod.map_snd, map_sub, map_add, hres, coeff_mapRingHom, LinearMap.map_mul_algebraMap,
+    LinearMap.map_algebraMap_mul, map_coeff]
+
+/-- **Linear maps of coefficients and the local index**, with the germ over the base second:
+applying a `K`-linear map `f : A → B` to the index of `G` against a germ `F` over `K` gives the
+index of the image of `G` against `F`. -/
+theorem map_logLaurentIndex_algebraMap_right (f : A →ₗ[K] B) (G : A⸨X⸩ × A) (F : K⸨X⸩ × K) :
+    f (logLaurentIndex A G (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) F)) =
+      logLaurentIndex B (Prod.map (HahnSeries.map · f) f G)
+        (Prod.map (mapRingHom (algebraMap K B)) (algebraMap K B) F) := by
+  rw [logLaurentIndex_eq_neg_swap, map_neg, map_logLaurentIndex_algebraMap_left,
+    ← logLaurentIndex_eq_neg_swap]
+
+/-- **The projection formula for the coefficient trace.** For a germ `F` over `K` and a germ `G`
+over a `K`-algebra `A`, the trace of their local index over `A` is the local index over `K` of
+`F` against the coefficientwise trace of `G`. -/
+theorem trace_logLaurentIndex_algebraMap_left (F : K⸨X⸩ × K) (G : A⸨X⸩ × A) :
+    Algebra.trace K A
+        (logLaurentIndex A (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) F) G) =
+      logLaurentIndex K F
+        (Prod.map (HahnSeries.map · (Algebra.trace K A)) (Algebra.trace K A) G) := by
+  simpa only [Algebra.algebraMap_self, mapRingHom_id, RingHom.coe_id, Prod.map_id, id_eq] using
+    map_logLaurentIndex_algebraMap_left (Algebra.trace K A) F G
+
+/-- **The projection formula for the coefficient trace**, with the germ over the base second. -/
+theorem trace_logLaurentIndex_algebraMap_right (G : A⸨X⸩ × A) (F : K⸨X⸩ × K) :
+    Algebra.trace K A
+        (logLaurentIndex A G (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) F)) =
+      logLaurentIndex K
+        (Prod.map (HahnSeries.map · (Algebra.trace K A)) (Algebra.trace K A) G) F := by
+  simpa only [Algebra.algebraMap_self, mapRingHom_id, RingHom.coe_id, Prod.map_id, id_eq] using
+    map_logLaurentIndex_algebraMap_right (Algebra.trace K A) G F
+
+/-- **The trace of an index defined over the base.** For germs `F` and `G` over `K` and a
+`K`-algebra `A` that is free as a `K`-module, extending the coefficients of both germs to `A` and
+tracing their local index back to `K` gives `finrank K A` times their local index over `K`; both
+sides vanish when `A` has infinite rank. -/
+theorem trace_logLaurentIndex_algebraMap [Module.Free K A] (F G : K⸨X⸩ × K) :
+    Algebra.trace K A
+        (logLaurentIndex A (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) F)
+          (Prod.map (mapRingHom (algebraMap K A)) (algebraMap K A) G)) =
+      Module.finrank K A • logLaurentIndex K F G := by
+  -- Over the zero ring both sides vanish; otherwise `K` has the strong rank condition.
+  nontriviality K
+  rw [← map_logLaurentIndex, Algebra.trace_algebraMap]
+
+/-- **Traced indices are sums of conjugate indices.** For a finite separable extension `L/K` and
+germs `F` and `G` over `L`, the trace of their local index, embedded in an algebraically closed
+field `E`, is the sum over the `K`-embeddings `σ : L → E` of the local indices over `E` of the
+germs obtained by applying `σ` to the coefficients. -/
+theorem algebraMap_trace_logLaurentIndex_eq_sum_embeddings {K L : Type*} [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L] (E : Type*) [Field E]
+    [Algebra K E] [IsAlgClosed E] (F G : L⸨X⸩ × L) :
+    algebraMap K E (Algebra.trace K L (logLaurentIndex L F G)) =
+      ∑ σ : L →ₐ[K] E, logLaurentIndex E (Prod.map (mapRingHom (σ : L →+* E)) σ F)
+        (Prod.map (mapRingHom (σ : L →+* E)) σ G) := by
+  rw [trace_eq_sum_embeddings]
+  exact Finset.sum_congr rfl fun σ _ ↦ map_logLaurentIndex (σ : L →+* E) F G
+
+end CoefficientTrace
 
 section Substitution
 

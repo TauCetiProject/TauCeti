@@ -8,9 +8,8 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
-import TauCeti.AlgebraicGeometry.Descent.Contraction
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Descent.Contraction.Section
 
 /-!
 # Rigidity under surjective base change
@@ -20,8 +19,9 @@ group scheme over `S` that become equal after a surjective base change differ by
 by a section of the target. Evaluate the pointwise quotient at `x₀` to recover that section.
 In particular, if the morphisms agree at `x₀`, they are equal over `S`.
 
-The quotient is constant on the fibres of `π` as a map of spaces, so it descends over the
-original base by `Scheme.Hom.existsUnique_comp_eq_of_isQuotientMap`.
+Both statements rest on `CategoryTheory.Over.eq_toUnit_comp_of_factorsThrough`: a
+morphism out of `X` whose map of points is constant on the fibres of `π` is pulled back from its
+value at `x₀` (`TauCeti.AlgebraicGeometry.Descent.Contraction.Section`).
 
 ## References
 
@@ -58,30 +58,16 @@ theorem div_eq_toUnit_comp_of_pullback_map_eq (i : T ⟶ S) [Surjective i]
   have hpSurj : Surjective p.left := by
     simp only [p, Over.mapPullbackAdj_counit_app, Over.homMk_left]
     infer_instance
-  have hx₀ : x₀.left ≫ X.hom = 𝟙 S := by
-    simpa only [Over.tensorUnit_hom] using x₀.w
-  have hq : IsQuotientMap X.hom := by
-    apply IsQuotientMap.of_inverse x₀.left.continuous X.hom.continuous
-    intro s
-    rw [← Scheme.Hom.comp_apply, hx₀]
-    rfl
   have hpoints : ⇑(f / g).left = ⇑(1 : X ⟶ G).left := by
     apply p.left.surjective.injective_comp_right
     funext y
     simpa only [Over.comp_left, Scheme.Hom.comp_apply, Function.comp_apply] using
       congrArg (fun k ↦ k.left y) hquotient
-  have hfactor : Function.FactorsThrough (f / g).left X.hom := by
-    rw [hpoints]
-    intro a b hab
-    simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
-      congrArg (fun s ↦ η[G].left s) hab
-  obtain ⟨k, hk, -⟩ := X.hom.existsUnique_comp_eq_of_isQuotientMap hq
-    (X.hom.isIso_app_of_isBasis S.isBasis_range_affineOpens hX) (f / g).left hfactor
-  have hk₀ : x₀.left ≫ (f / g).left = k := by
-    rw [← hk, ← Category.assoc, hx₀]
-    exact Category.id_comp k
-  apply Over.OverMorphism.ext
-  simpa only [Over.comp_left, Over.toUnit_left, hk₀] using hk.symm
+  refine Over.eq_toUnit_comp_of_factorsThrough hX x₀ (f / g) ?_
+  rw [hpoints]
+  intro a b hab
+  simpa only [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply] using
+    congrArg (fun s ↦ η[G].left s) hab
 
 /-- Two morphisms to a group scheme agree if they agree on a section and after surjective
 base change, provided the source has `𝒪_S ≅ π_*𝒪_X`. -/

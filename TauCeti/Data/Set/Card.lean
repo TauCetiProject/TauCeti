@@ -39,10 +39,10 @@ A pair `(m, n)` in `ℕ∞` is the pair of cardinalities of a set and of its com
 `m + n = ENat.card α` (`Set.exists_encard_eq_and_encard_compl_eq_iff`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
-`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
-element, in `ℕ∞`, than the set of indices whose successor lies in it
-(`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`, `Set.ncard_compl_insert_add_one`), and removing two distinct
+elements of a finite set lowers its `Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of
+naturals containing `0` has one more element, in `ℕ∞`, than the set of indices whose successor lies
+in it (`Set.encard_preimage_succ_add_one`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -55,6 +55,9 @@ subsets of `s` on each of which the map is injective and takes the value `y`, it
 elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`). In particular,
 a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
 elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
+
+A subset of a linear order has at least `k + 1` elements exactly when it has at least `k` elements
+above one of its own (`Set.natCast_add_one_le_encard_iff_exists_mem`).
 
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
@@ -191,6 +194,13 @@ theorem encard_range_le {ι α : Type*} (f : ι → α) : (range f).encard ≤ E
 theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s) :
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
+    inter_comm]
+
+/-- Adding a fresh element to a set with finite complement removes one element from the complement:
+the `Set.ncard` form of `Set.encard_compl_insert_add_one`. -/
+theorem ncard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x ∉ s)
+    (hs : sᶜ.Finite := by toFinite_tac) : (insert x s)ᶜ.ncard + 1 = sᶜ.ncard := by
+  rw [← ncard_sdiff_singleton_add_one (mem_compl hx) hs, insert_eq, compl_union, sdiff_eq,
     inter_comm]
 
 /-- **Cardinalities of a set and of its complement.** A pair `(m, n)` of extended natural numbers
@@ -658,6 +668,30 @@ theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.enca
   induction m using ENat.recTopCoe with
   | top => simp
   | coe n => simpa using Nat.encard_range n
+
+/-- A subset of a linear order has at least `k + 1` elements exactly when it has at least `k`
+elements above one of its own. -/
+theorem natCast_add_one_le_encard_iff_exists_mem {α : Type*} [LinearOrder α] {A : Set α} {k : ℕ} :
+    ((k + 1 : ℕ) : ℕ∞) ≤ A.encard ↔ ∃ t ∈ A, (k : ℕ∞) ≤ (A ∩ Ioi t).encard := by
+  constructor
+  · intro h
+    obtain ⟨B, hBA, hB⟩ := exists_subset_encard_eq h
+    have hfin : B.Finite := finite_of_encard_eq_coe hB
+    have hne : B.Nonempty := by
+      rw [← encard_pos, hB]
+      exact_mod_cast k.succ_pos
+    obtain ⟨t, ht, hmin⟩ := hfin.exists_minimalFor id B hne
+    refine ⟨t, hBA ht, ?_⟩
+    have hsub : B \ {t} ⊆ A ∩ Ioi t := fun s hs =>
+      ⟨hBA hs.1, lt_of_le_of_ne ((le_total t s).elim id fun h => hmin hs.1 h) (Ne.symm hs.2)⟩
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_sdiff_singleton_of_mem ht, hB]
+    norm_cast
+  · rintro ⟨t, ht, h⟩
+    have hsub : insert t (A ∩ Ioi t) ⊆ A := insert_subset ht inter_subset_left
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_insert_of_notMem (by simp), Nat.cast_add, Nat.cast_one]
+    gcongr
 
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}

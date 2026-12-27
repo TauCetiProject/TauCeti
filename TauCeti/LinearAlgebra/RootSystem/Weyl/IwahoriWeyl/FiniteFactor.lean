@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.ZMod.Defs
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.IwahoriWeyl.NormalForm
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
 
 /-!
 # The finite factor of an element of the Iwahori–Weyl group
@@ -40,6 +42,8 @@ the finite factor is `x`, and whenever `x` is the longest element of `W`.
   to an inversion of `y⁻¹`, or with `t_λ y` of minimal length in `W t_λ y`.
 * `RootPairing.Base.conjWeylGroup_normalFormRight_mul_mul_inv`: `f` is `σ`-conjugate
   under `W` to `η_σ(f) t_λ`.
+* `RootPairing.Base.natCast_ncard_inversions_finiteFactor`: the length of `η_σ(f)` has the parity of
+  the length of the finite part of `f`.
 * `RootPairing.Base.iwahoriWeylLength_le_iwahoriWeylLength_finiteFactor_mul` and
   `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_eq_iff`: the comparison of the lengths.
 * `RootPairing.Base.iwahoriWeylLength_finiteFactor_mul_of_normalFormLeft_eq_longestElement`:
@@ -124,6 +128,21 @@ theorem conjWeylGroup_normalFormRight_mul_mul_inv (f : P.extendedAffineWeylGroup
         P.cocharacterTranslation (.ofAdd (b.normalFormCocharacter f)) := by
   rw [mul_inv_eq_iff_eq_mul, finiteFactor_def, map_mul, mul_assoc, mul_assoc,
     normalFormLeft_mul_cocharacterTranslation_mul_normalFormRight]
+
+/-- **The finite factor has the parity of the finite part**: the lengths of
+`η_σ(x t_λ y) = σ⁻¹(y) x` and of `x y` are congruent modulo `2`, since `σ` preserves lengths. -/
+theorem natCast_ncard_inversions_finiteFactor (f : P.extendedAffineWeylGroup) :
+    ((inversions P b (b.finiteFactor σ f)).ncard : ZMod 2) =
+      (inversions P b (P.extendedAffineWeylGroupToWeylGroup f)).ncard := by
+  have := b.isReduced
+  have hf : b.normalFormLeft f * b.normalFormRight f = P.extendedAffineWeylGroupToWeylGroup f := by
+    obtain ⟨w, z, rfl⟩ := exists_weylGroupToExtendedAffine_mul_cocharacterTranslation_eq f
+    rw [b.normalFormLeft_mul_normalFormRight]
+    simp
+  have hmul (u v : P.weylGroup) : ((inversions P b (u * v)).ncard : ZMod 2) =
+      (inversions P b u).ncard + (inversions P b v).ncard := by
+    exact_mod_cast (ZMod.natCast_eq_natCast_iff _ _ 2).mpr (ncard_inversions_mul_modEq P b u v)
+  rw [← hf, finiteFactor_def, hmul, hmul, ncard_inversions_conjWeylGroup, add_comm]
 
 /-! ### Lengths -/
 

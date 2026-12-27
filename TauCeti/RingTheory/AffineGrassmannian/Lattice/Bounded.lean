@@ -211,6 +211,15 @@ theorem X_pow_smul_mem_piLattice (a : ℤ) (m : ℕ) {v : ι → R⸨X⸩}
   rw [piLattice, pow_smul_mem_diagonalLattice_iff]
   simpa using hv
 
+open scoped Matrix in
+/-- A matrix with entries in `X ^ a R⟦X⟧` sends `X ^ b R⟦X⟧^ι` into `X ^ (a + b) R⟦X⟧^κ`. -/
+theorem mulVec_mem_piLattice [Fintype ι] {κ : Type*} {a b : ℤ} {M : Matrix κ ι R⸨X⸩}
+    (hM : ∀ k i, M k i ∈ lattice R R a) {v : ι → R⸨X⸩} (hv : v ∈ piLattice R ι b) :
+    M *ᵥ v ∈ piLattice R κ (a + b) := by
+  refine mem_piLattice_iff.mpr fun k ↦ ?_
+  simp only [Matrix.mulVec, dotProduct]
+  exact Submodule.sum_mem _ fun i _ ↦ mul_mem_lattice (hM k i) (mem_piLattice_iff.mp hv i)
+
 /-- A coordinate jet on `[a,b)` is killed by `X ^ m` whenever `b ≤ a + m`. -/
 theorem X_pow_smul_piLatticeQuotient_eq_zero (a b : ℤ) (m : ℕ) (h : b ≤ a + m)
     (q : piLattice R ι a ⧸ (piLattice R ι b).comap (piLattice R ι a).subtype) :
@@ -550,7 +559,7 @@ theorem mem_boundedEquiv_symm_apply_iff
 
 /-- The standard lattice is `X ^ 0 R⟦X⟧^ι`, the lattice `TauCeti.ProjectiveLattice.diagonal` of the
 zero cocharacter. -/
-private theorem toSubmodule_standard_eq_piLattice_zero :
+theorem toSubmodule_standard_eq_piLattice_zero :
     (standard R⟦X⟧ R⸨X⸩ ι).toSubmodule = piLattice R ι 0 := by
   classical
   have := Fintype.ofFinite ι

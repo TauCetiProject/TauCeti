@@ -9,7 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.Complex.RealDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
-import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
+import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 
 /-!
 # Derivatives of the kernel of the Hankel transform
@@ -39,8 +39,6 @@ need the transform itself.
 
 public section
 
-open scoped Real
-
 namespace Complex
 
 private theorem comp_const_mul_ofReal {F : ℂ → ℂ} {F' k : ℂ} {r : ℝ}
@@ -48,45 +46,16 @@ private theorem comp_const_mul_ofReal {F : ℂ → ℂ} {F' k : ℂ} {r : ℝ}
     HasDerivAt (fun t : ℝ ↦ F (k * t)) (F' * k) r :=
   (h.comp (r : ℂ) (hasDerivAt_const_mul k)).comp_ofReal
 
-/-- The kernel derivative where the argument `k r` is positive. -/
-private theorem hasDerivAt_ofReal_mul_besselJ_mul_of_pos (ν : ℂ) {k r : ℝ} (hkr : 0 < k * r) :
-    HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
-      ((1 - ν) * besselJ ν (k * r) + k * r * besselJ (ν - 1) (k * r)) r := by
-  have hz := ofReal_mul_ofReal_mem_slitPlane hkr
-  have hJ := comp_const_mul_ofReal (hasDerivAt_besselJ' ν hz)
-  refine ((hasDerivAt_id' (r : ℂ)).comp_ofReal.mul hJ).congr_deriv ?_
-  have hk := left_ne_zero_of_mul (slitPlane_ne_zero hz)
-  have hr := right_ne_zero_of_mul (slitPlane_ne_zero hz)
-  field_simp
-  ring
-
 /-- **The derivative of the Hankel kernel**: for every complex order `ν`, every real `k` and every
 real `r ≠ 0`, the derivative of `r J_ν(k r)` is `(1 − ν) J_ν(k r) + k r J_{ν−1}(k r)`. -/
 theorem hasDerivAt_ofReal_mul_besselJ_mul (ν : ℂ) (k : ℝ) {r : ℝ} (hr : r ≠ 0) :
     HasDerivAt (fun r : ℝ ↦ (r : ℂ) * besselJ ν (k * r))
       ((1 - ν) * besselJ ν (k * r) + k * r * besselJ (ν - 1) (k * r)) r := by
-  rcases lt_trichotomy (k * r) 0 with hkr | hkr | hkr
-  · -- On the negative axis `J_μ(k t) = e^{μπi} J_μ(-k t)`, which reduces to a positive argument.
-    have hneg (μ : ℂ) {t : ℝ} (ht : k * t < 0) :
-        besselJ μ (k * t) = exp (μ * π * I) * besselJ μ ((-k : ℝ) * t) := by
-      have ha : arg (↑(-k) * (t : ℂ)) ≤ 0 := by
-        rw [← ofReal_mul, arg_ofReal_of_nonneg (by linarith)]
-      simpa using besselJ_neg_of_arg_nonpos μ ha
-    have h := (hasDerivAt_ofReal_mul_besselJ_mul_of_pos ν (k := -k) (r := r)
-      (by linarith)).const_mul (exp (ν * π * I))
-    refine (h.congr_of_eventuallyEq ?_).congr_deriv ?_
-    · filter_upwards [(continuous_const_mul k).continuousAt.eventually_lt_const hkr] with t ht
-      rw [hneg ν ht]
-      ring
-    · rw [hneg ν hkr, hneg (ν - 1) hkr, show (ν - 1) * π * I = ν * π * I - π * I by ring,
-        exp_sub, exp_pi_mul_I, ofReal_neg]
-      ring
-  · -- For `k = 0` the kernel is `r J_ν(0)`, and `J_ν(0) = 0` unless `ν = 0`.
-    obtain rfl : k = 0 := (mul_eq_zero.1 hkr).resolve_right hr
-    rcases eq_or_ne ν 0 with rfl | hν
-    · simpa using (hasDerivAt_id' (r : ℂ)).comp_ofReal.mul_const (besselJ 0 0)
-    · simpa [besselJ_zero, hν] using hasDerivAt_const r (0 : ℂ)
-  · exact hasDerivAt_ofReal_mul_besselJ_mul_of_pos ν hkr
+  refine ((hasDerivAt_id' (r : ℂ)).comp_ofReal.mul
+    (hasDerivAt_besselJ_const_mul_ofReal' ν k hr)).congr_deriv ?_
+  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr
+  field_simp
+  ring
 
 /-- The derivative of the Hankel kernel `r J_ν(k r)` in terms of the two adjacent orders: for
 `ν ≠ 0`, every real `k` and every real `r ≠ 0`, it is

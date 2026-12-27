@@ -317,9 +317,10 @@ private theorem EigenConverges.tendsto_solutionMap_apply {α : ℝ} (hα : 0 < �
   rw [tendsto_iff_norm_sub_tendsto_zero]
   simpa using hsq.sqrt
 
-/-- If the solution operators converge in norm, then the discrete eigenvalues converge. -/
-private theorem tendsto_eigenvalue_of_tendsto_norm {α : ℝ} (hα : 0 < α)
-    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) (b : HilbertBasis ℕ ℝ H)
+/-- If the solution operators converge in norm, then the discrete eigenvalues converge. The form
+need not be coercive. Unlike `TauCeti.CompactFormPair.tendsto_rayleighMinMax_of_tendsto_norm`, this
+starts from a given eigenbasis and does not need `V` to be complete. -/
+private theorem tendsto_eigenvalue_of_tendsto_norm (b : HilbertBasis ℕ ℝ H)
     (hb : ∀ k, P.inclusion (u k) = b k) (hlam : Monotone lam)
     (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) [∀ i, FiniteDimensional ℝ (L i)]
     {S₀ : H →L[ℝ] V} {S : ι → H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
@@ -329,10 +330,12 @@ private theorem tendsto_eigenvalue_of_tendsto_norm {α : ℝ} (hα : 0 < α)
     (∀ᶠ i in l, k < finrank ℝ (L i)) ∧ Tendsto (fun i ↦ μ i k) l (𝓝 (lam k)) := by
   -- The Galerkin approximations `Sᵢ (λₘ j uₘ) ∈ Lᵢ` of the eigenvectors converge in `V`.
   have hSu (m : ℕ) : Tendsto (fun i ↦ S i (lam m • P.inclusion (u m))) l (𝓝 (u m)) := by
-    have := ((ContinuousLinearMap.apply ℝ V (lam m • P.inclusion (u m))).continuous.tendsto
-      S₀).comp (P.tendsto_solutionMap_of_tendsto_norm hα hcoer h₀ hS h)
-    rwa [ContinuousLinearMap.apply_apply,
-      h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq m)] at this
+    have hT : Tendsto (fun i ↦ P.inclusion (S i (lam m • P.inclusion (u m)))) l
+        (𝓝 (P.inclusion (S₀ (lam m • P.inclusion (u m))))) :=
+      ((ContinuousLinearMap.apply ℝ H (lam m • P.inclusion (u m))).continuous.tendsto _).comp
+        (tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [norm_sub_rev] using h))
+    rw [h₀.apply_smul_inclusion_of_mem_formEigenspace (heq m)] at hT
+    exact P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS (heq m) hT
   -- For large `i` they are linearly independent, so that `k < finrank ℝ (L i)`.
   have hdim : ∀ᶠ i in l, k < finrank ℝ (L i) := by
     have hli : LinearIndependent ℝ fun m : Fin (k + 1) ↦ u m :=
@@ -362,7 +365,7 @@ private theorem eigenConverges_iff_tendsto_norm_of_coercive {α : ℝ} (hα : 0 
     P.EigenConverges u lam L w μ l ↔
       Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0) := by
   refine ⟨fun h ↦ ?_, fun h ↦ (P.eigenConverges_iff_tendsto_eigenvalue b hb hlam heq hw).2
-    (tendsto_eigenvalue_of_tendsto_norm hα hcoer b hb hlam heq h₀ hS hw h)⟩
+    (tendsto_eigenvalue_of_tendsto_norm b hb hlam heq h₀ hS hw h)⟩
   have hpos (v : V) : 0 ≤ P.energy v := (by positivity : 0 ≤ α * ‖v‖ ^ 2).trans (hcoer v)
   -- `0 ≤ Tᵢ ≤ T`, so the `Tᵢ` are uniformly bounded.
   have hbound (i : ι) : ‖P.inclusion ∘L S i‖ ≤ ‖P.inclusion ∘L S₀‖ := by
