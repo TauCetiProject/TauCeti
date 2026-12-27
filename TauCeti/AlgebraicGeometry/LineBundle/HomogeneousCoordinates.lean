@@ -82,8 +82,6 @@ the quotient of a section by `s i`, times `v i`.
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eval_smul`: the evaluation is additive,
   and maps `r • t` to the pull-back of the function `r` along the point times the evaluation of
   `t`.
-* `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.eq_of_sumElim_add`: the coordinates for
-  `t`, `t'`, `t + t'` are `a 0`, `a 1`, `a 0 + a 1` if those for `t`, `t'` are `a 0`, `a 1`.
 * `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.exists_units_eval_apply_eq_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsHomogeneousCoordinates.preimage_nonvanishingLocus_eval`:
   the evaluation is compatible with a lift of a morphism up to a unit function, and the preimage
@@ -389,9 +387,8 @@ theorem ΓSpecIso_hom_comp_ne_zero {R : Type u} [CommRing R] [Nontrivial R]
     (hs : ⨆ i, M.nonvanishingLocus (s i) = ⊤) :
     (fun i ↦ (Scheme.ΓSpecIso (.of R)).hom (v i)) ≠ 0 := by
   intro h0
-  have hv : v = 0 := funext fun i ↦
-    (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.injective
-      ((congrFun h0 i).trans (map_zero _).symm)
+  have hv : v = 0 := funext fun i ↦ by
+    simpa using congrArg (Scheme.ΓSpecIso (.of R)).inv (congrFun h0 i)
   have : Nontrivial Γ(Spec (.of R), ⊤) :=
     (Scheme.ΓSpecIso (.of R)).commRingCatIsoToRingEquiv.nontrivial
   refine bot_ne_top (α := Ideal Γ(Spec (.of R), ⊤)) ?_
@@ -437,21 +434,6 @@ theorem eval_section (h : x.IsHomogeneousCoordinates M s v) (i : ι) : h.eval (s
 theorem eval_add (h : x.IsHomogeneousCoordinates M s v) (t t' : Γ(M, ⊤)) :
     h.eval (t + t') = h.eval t + h.eval t' :=
   h.isSectionLift_eval.map_add t t'
-
-/-- If a point has the homogeneous coordinates `a` for two sections `t`, `t'`, then its coordinates
-for `t`, `t'`, `t + t'` in the same trivialization are `a 0`, `a 1`, `a 0 + a 1`. -/
-theorem eq_of_sumElim_add {t t' : Γ(M, ⊤)} {a : Fin 2 → Γ(T, ⊤)} {b : Fin 3 → Γ(T, ⊤)}
-    (h : x.IsHomogeneousCoordinates M (Sum.elim ![t, t'] ![t, t', t + t']) (Sum.elim a b)) :
-    b = ![a 0, a 1, a 0 + a 1] := by
-  have h₀ : h.eval t = a 0 := h.eval_section (.inl 0)
-  have h₁ : h.eval t' = a 1 := h.eval_section (.inl 1)
-  have hb₀ : h.eval t = b 0 := h.eval_section (.inr 0)
-  have hb₁ : h.eval t' = b 1 := h.eval_section (.inr 1)
-  have hb₂ : h.eval (t + t') = b 2 := h.eval_section (.inr 2)
-  rw [h.eval_add, h₀, h₁] at hb₂
-  funext i
-  fin_cases i
-  exacts [hb₀.symm.trans h₀, hb₁.symm.trans h₁, hb₂.symm]
 
 /-- The evaluation in homogeneous coordinates maps the zero section to zero. -/
 @[simp]

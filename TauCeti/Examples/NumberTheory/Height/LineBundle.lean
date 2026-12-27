@@ -159,48 +159,42 @@ local notation "X" => Proj.polynomialCoordinateSection (R := K) (I := Fin 2) ⊤
 local notation "Y" => Proj.polynomialCoordinateSection (R := K) (I := Fin 2) ⊤ 1
 
 /-- **Check.** Replacing the sections `X`, `Y` of `𝒪(1)` on the projective line by `X`, `Y`, `X + Y`
-changes the largest absolute value at a point by a factor at most two. -/
+changes the largest absolute value at a point by a factor at most two, and does not change it if the
+absolute value is nonarchimedean. The values `a i` of `X`, `Y` and `b j` of `X`, `Y`, `X + Y` at the
+point are taken in one trivialization. -/
 example {x : Spec (.of F) ⟶ ℙ¹} {a : Fin 2 → Γ(Spec (.of F), ⊤)} {b : Fin 3 → Γ(Spec (.of F), ⊤)}
     (h : x.IsHomogeneousCoordinates 𝒪(1) (Sum.elim ![X, Y] ![X, Y, X + Y]) (Sum.elim a b)) :
     ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) ≤
         ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ∧
       ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) ≤
-        2 * ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) := by
-  obtain rfl := h.eq_of_sumElim_add
+        2 * ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) ∧
+      (IsNonarchimedean w → ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) =
+        ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i))) := by
+  have hX : h.eval X = a 0 := h.eval_section (.inl 0)
+  have hY : h.eval Y = a 1 := h.eval_section (.inl 1)
+  have hb₀ : b 0 = a 0 := (h.eval_section (.inr 0)).symm.trans hX
+  have hb₁ : b 1 = a 1 := (h.eval_section (.inr 1)).symm.trans hY
+  have hb₂ : b 2 = a 0 + a 1 := by
+    rw [← hX, ← hY, ← h.eval_add]
+    exact (h.eval_section (.inr 2)).symm
   have ha := Finite.le_ciSup fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (a i))
-  have hb := Finite.le_ciSup fun j ↦
-    w ((Scheme.ΓSpecIso (.of F)).hom ((![a 0, a 1, a 0 + a 1] : Fin 3 → _) j))
+  have hb := Finite.le_ciSup fun j ↦ w ((Scheme.ΓSpecIso (.of F)).hom (b j))
   have h0 := (w.nonneg _).trans (ha 0)
-  refine ⟨ciSup_le fun i ↦ ?_, ciSup_le fun j ↦ ?_⟩
-  · fin_cases i
-    exacts [hb 0, hb 1]
-  · fin_cases j
-    · exact (ha 0).trans (by linarith)
-    · exact (ha 1).trans (by linarith)
-    · have := w.add_le ((Scheme.ΓSpecIso (.of F)).hom (a 0)) ((Scheme.ΓSpecIso (.of F)).hom (a 1))
-      rw [← map_add] at this
-      exact this.trans (by linarith [ha 0, ha 1])
-
-/-- **Check.** Replacing the sections `X`, `Y` of `𝒪(1)` on the projective line by `X`, `Y`, `X + Y`
-does not change the largest nonarchimedean absolute value at a point. -/
-example (hw : IsNonarchimedean w) {x : Spec (.of F) ⟶ ℙ¹} {a : Fin 2 → Γ(Spec (.of F), ⊤)}
-    {b : Fin 3 → Γ(Spec (.of F), ⊤)}
-    (h : x.IsHomogeneousCoordinates 𝒪(1) (Sum.elim ![X, Y] ![X, Y, X + Y]) (Sum.elim a b)) :
-    ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) =
-      ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) := by
-  obtain rfl := h.eq_of_sumElim_add
-  have ha := Finite.le_ciSup fun i ↦ w ((Scheme.ΓSpecIso (.of F)).hom (a i))
-  have hb := Finite.le_ciSup fun j ↦
-    w ((Scheme.ΓSpecIso (.of F)).hom ((![a 0, a 1, a 0 + a 1] : Fin 3 → _) j))
-  refine le_antisymm (ciSup_le fun j ↦ ?_) (ciSup_le fun i ↦ ?_)
-  · fin_cases j
-    · exact ha 0
-    · exact ha 1
-    · have := hw ((Scheme.ΓSpecIso (.of F)).hom (a 0)) ((Scheme.ΓSpecIso (.of F)).hom (a 1))
-      rw [← map_add] at this
-      exact this.trans (max_le (ha 0) (ha 1))
-  · fin_cases i
-    exacts [hb 0, hb 1]
+  have hle : ⨆ i, w ((Scheme.ΓSpecIso (.of F)).hom (a i)) ≤
+      ⨆ j, w ((Scheme.ΓSpecIso (.of F)).hom (b j)) :=
+    ciSup_le <| Fin.forall_fin_two.mpr ⟨hb₀ ▸ hb 0, hb₁ ▸ hb 1⟩
+  refine ⟨hle, ciSup_le <| Fin.forall_fin_succ.mpr ⟨?_, Fin.forall_fin_two.mpr ⟨?_, ?_⟩⟩,
+    fun hw ↦ hle.antisymm' <| ciSup_le <| Fin.forall_fin_succ.mpr
+      ⟨hb₀ ▸ ha 0, Fin.forall_fin_two.mpr ⟨hb₁ ▸ ha 1, ?_⟩⟩⟩
+  · rw [hb₀]
+    linarith [ha 0]
+  · rw [Fin.succ_zero_eq_one, hb₁]
+    linarith [ha 1]
+  · rw [Fin.succ_one_eq_two, hb₂, map_add]
+    linarith [w.add_le ((Scheme.ΓSpecIso (.of F)).hom (a 0)) ((Scheme.ΓSpecIso (.of F)).hom (a 1)),
+      ha 0, ha 1]
+  · rw [Fin.succ_one_eq_two, hb₂, map_add]
+    exact (hw _ _).trans (max_le (ha 0) (ha 1))
 
 end AddSection
 

@@ -128,6 +128,11 @@ private noncomputable def generatedHeightHom [IsProper (X ↘ Spec (.of K))] :
       (LineBundleClass.mem_globallyGeneratedClasses.mp a.property)
       (LineBundleClass.mem_globallyGeneratedClasses.mp b.property))
 
+private theorem generatedHeightHom_apply [IsProper (X ↘ Spec (.of K))]
+    (a : LineBundleClass.globallyGeneratedClasses X) :
+    generatedHeightHom K Ω a = .ofAdd (generatedHeight K Ω a.val) := by
+  rw [generatedHeightHom, MonoidHom.mk'_apply]
+
 variable [X.IsProjectiveOver K]
 
 variable (X) in
@@ -138,6 +143,12 @@ private noncomputable def generatedLocalizationMap :
       (LineBundleClass X) where
   toMulHom := (LineBundleClass.globallyGeneratedClasses X).subtype.toMulHom
   isLocalizationMap := LineBundleClass.isLocalizationMap_globallyGeneratedClasses K
+
+omit [Height.GeneralizedGlobalField K] in
+private theorem generatedLocalizationMap_apply (a : LineBundleClass.globallyGeneratedClasses X) :
+    generatedLocalizationMap K X a = a.val :=
+  -- The map is defined by the inclusion of the submonoid.
+  rfl
 
 /-- **The Weil height of line bundles.** For a projective scheme `X` over a generalized global field
 `K` and an algebraic extension `Ω` of `K`, the homomorphism from the group of line bundle classes on
@@ -168,11 +179,13 @@ theorem weilHeight_mk {ι : Type*} [Finite ι] (L : InvertibleSheaf X) {s : ι �
   have hL : (LineBundleClass.mk L).IsGloballyGenerated :=
     LineBundleClass.isGloballyGenerated_mk_iff.mpr
       (InvertibleSheaf.isGloballyGenerated_of_iSup_nonvanishingLocus_eq_top hs)
-  exact (congrArg Multiplicative.toAdd
-    ((generatedLocalizationMap K X).lift_eq
-      (g := generatedHeightHom K Ω) (fun _ ↦ Group.isUnit _)
-      ⟨_, LineBundleClass.mem_globallyGeneratedClasses.mpr hL⟩)).trans
-    (generatedHeight_mk K Ω L hs)
+  let a : LineBundleClass.globallyGeneratedClasses X :=
+    ⟨.mk L, LineBundleClass.mem_globallyGeneratedClasses.mpr hL⟩
+  have ha : LineBundleClass.mk L = generatedLocalizationMap K X a :=
+    (generatedLocalizationMap_apply K a).symm
+  rw [weilHeight, MonoidHom.coe_toAdditiveLeft, Function.comp_apply, Function.comp_apply,
+    toMul_ofMul, ha, Submonoid.LocalizationMap.lift_eq, generatedHeightHom_apply, toAdd_ofAdd,
+    generatedHeight_mk K Ω L hs]
 
 /-- **Uniqueness of the Weil height.** A homomorphism from the line bundle classes on `X` to height
 classes is the Weil height if, for finitely many sections `s i` without common zero of a line bundle

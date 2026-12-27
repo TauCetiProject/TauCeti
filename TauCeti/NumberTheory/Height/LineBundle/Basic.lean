@@ -208,7 +208,9 @@ private theorem exists_monic_eval₂_eq_zero_of_field_aux {I J : Type u} {s : I 
   choose P hP h using L.exists_monic_eval₂_eq_zero s hs t (X ↘ Spec (.of K))
   refine ⟨P, hP, fun {F} _ _ x {v w} hx i j hi ↦ ?_⟩
   let χ : Γ(Spec (.of F), ⊤) ≃+* F := (Scheme.ΓSpecIso (.of F)).commRingCatIsoToRingEquiv
-  have hχ (y) : (Scheme.ΓSpecIso (.of F)).hom y = χ y := rfl
+  have hχ' : χ.toRingHom = (Scheme.ΓSpecIso (.of F)).hom.hom :=
+    Iso.commRingCatIsoToRingEquiv_toRingHom _
+  have hχ (y) : (Scheme.ΓSpecIso (.of F)).hom y = χ y := (RingHom.congr_fun hχ' y).symm
   simp only [hχ] at hi ⊢
   have hvi : IsUnit (v i) := (MulEquiv.isUnit_map χ).mp (IsUnit.mk0 _ hi)
   have key := h i j x.val hx hvi (a := fun l ↦ χ.symm (χ (v l) / χ (v i)))
@@ -223,10 +225,11 @@ private theorem exists_monic_eval₂_eq_zero_of_field_aux {I J : Type u} {s : I 
       have hc : (Scheme.ΓSpecIso (.of K)).inv ≫ (x.val ≫ (X ↘ Spec (.of K))).appTop ≫
           (Scheme.ΓSpecIso (.of F)).hom = CommRingCat.ofHom (algebraMap K F) := by
         rw [x.property, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
-      have := congrArg (fun g : CommRingCat.of K ⟶ CommRingCat.of F ↦ g a) hc.symm
+      have := ConcreteCategory.congr_hom hc a
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply] at this
       simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.algHom_C,
-        RingHom.comp_apply, MvPolynomial.eval₂Hom_C]
-      exact this
+        RingHom.comp_apply, MvPolynomial.eval₂Hom_C, CommRingCat.hom_comp]
+      rw [hχ', this]
     · simp
   · simp
 
