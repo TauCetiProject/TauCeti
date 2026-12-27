@@ -214,8 +214,7 @@ theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing [Algebra L E]
   -- ball as the set of topologically nilpotent elements.
   have hequiv : (a.comp (algebraMap L E).injective).IsEquiv (NormedField.toAbsoluteValue L) := by
     refine AbsoluteValue.isEquiv_iff_lt_one_iff.mpr fun x ↦ ?_
-    -- Both absolute values are given by the norms.
-    change ‖algebraMap L E x‖ < 1 ↔ ‖x‖ < 1
+    simp only [a, AbsoluteValue.comp_apply, NormedField.toAbsoluteValue_apply]
     rw [← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one,
       ← tendsto_pow_atTop_nhds_zero_iff_norm_lt_one, h.tendsto_nhds_iff]
     simp [Function.comp_def]
@@ -226,7 +225,12 @@ theorem modifiedTopologicalTrdeg_le_topologicalTrdeg_of_isInducing [Algebra L E]
   have : IsUltrametricDist (WithAbs v) :=
     (a.isNonarchimedean_nonarchRpow ha hc).isUltrametricDist_withAbs
   -- The identity `E → WithAbs v` factors through the isometry `E → WithAbs a`.
-  have hi : Isometry (WithAbs.equiv a).symm := AddMonoidHomClass.isometry_of_norm _ fun _ ↦ rfl
+  have hi : Isometry (WithAbs.equiv a).symm := by
+    refine AddMonoidHomClass.isometry_of_norm _ fun x ↦ ?_
+    rw [WithAbs.equiv_symm_apply, WithAbs.norm_toAbs_eq]
+    exact NormedField.toAbsoluteValue_apply E x
+  -- The composite is definitionally `toAbs v`: the inverse equivalence wraps the element in
+  -- `WithAbs a`, and `WithAbs.congr` for the identity sends that same element to `WithAbs v`.
   have hv : IsHomeomorph (WithAbs.toAbs v) :=
     ((AbsoluteValue.isEquiv_iff_isHomeomorph a v).mp (a.isEquiv_nonarchRpow ha hc)).comp
       (IsometryEquiv.mk (WithAbs.equiv a).symm.toEquiv hi).toHomeomorph.isHomeomorph

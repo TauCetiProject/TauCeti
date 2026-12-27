@@ -16,7 +16,7 @@ import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.FieldTheory.IsAlgClosed.Factor
 import TauCeti.RingTheory.Algebraic.Cardinality
-import TauCeti.Topology.Sequences.Small
+import TauCeti.Topology.Separation.Cardinality
 
 /-!
 # Topological transcendence degree and topological algebraic independence
