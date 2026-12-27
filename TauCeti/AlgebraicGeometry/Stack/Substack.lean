@@ -493,6 +493,16 @@ lemma ofOpenImmersion_prop_iff {U S : Scheme.{u}} (j : U ⟶ S)
   rw [ofOpenImmersion, StackInGroupoids.ofScheme.objEquiv_def]
   exact range_ofSheafMap_prop_iff (Scheme.fppfTopology.yoneda.map j) _ M
 
+/-- The open substack of the stack of `S` given by an open immersion `j` is the range of the
+morphism of stacks induced by `j`. -/
+lemma ofOpenImmersion_eq_range {U S : Scheme.{u}} (j : U ⟶ S)
+    [_root_.AlgebraicGeometry.IsOpenImmersion j] :
+    ofOpenImmersion j = range (X := StackInGroupoids.ofScheme S) (Y := StackInGroupoids.ofScheme U)
+      (StackInGroupoids.ofSheafMap (Scheme.fppfTopology.yoneda.map j))
+      (StackInGroupoids.isOpenImmersion_ofSheafMap_yoneda_map
+        j).isImmersion.isFiberwiseFullyFaithful :=
+  (rfl)
+
 /-- The substack given by an open immersion `j` is open. -/
 lemma isOpen_ofOpenImmersion {U S : Scheme.{u}} (j : U ⟶ S)
     [_root_.AlgebraicGeometry.IsOpenImmersion j] : (ofOpenImmersion j).IsOpen :=
@@ -557,6 +567,17 @@ theorem range_twoFiberProduct_fst :
     fun h ↦ ⟨⟨y, ⟨_, h⟩, Iso.refl _⟩, ⟨Iso.refl _⟩⟩⟩
 
 variable {Z}
+
+/-- A substack is open as soon as its inverse images in schemes are open subschemes. -/
+theorem isOpen_of_forall_comap_eq
+    (H : ∀ ⦃T : Scheme.{u}⦄ (y : (StackInGroupoids.ofScheme T).Hom X), ∃ V : T.Opens,
+      Z.comap y = ofOpenImmersion V.ι) : Z.IsOpen := by
+  refine Z.isOpen_iff.2 ((StackInGroupoids.Hom.isOpenImmersion_iff _).2 fun T y ↦ ?_)
+  obtain ⟨V, hV⟩ := H y
+  obtain ⟨e, he, ⟨i⟩⟩ := range_eq_range_iff.1 <|
+    (ofOpenImmersion_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
+  exact ⟨V.toScheme, V.ι, e, fun S ↦ (StackInGroupoids.Hom.isFiberwiseEquiv_iff e).1 he S.as.unop,
+    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete i, inferInstance⟩
 
 /-- The inverse image of an open substack is open. -/
 theorem IsOpen.comap (h : Z.IsOpen) : (Z.comap f).IsOpen := by

@@ -10,19 +10,34 @@ import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Examples.Probability.LocalLimit.Stable.PowerTail
+import TauCeti.Probability.Distributions.Stable.Support
 
 /-!
-# Example: local limits for an integer law of index one
+# Examples: local limits for laws of index one
 
-Let `Y` have the Pareto law `P(Y > x) = 1 / x`, `x ≥ 1`, and let `d ≥ 1` be an integer. The integer
-variable `d ⌊Y⌋` takes the value `d k` with probability `1 / (k (k + 1))`, for `k ≥ 1`. Its law has
-maximal span `d` and tails `x P(d ⌊Y⌋ > x) → d` and `P(d ⌊Y⌋ < 0) = 0`: the index is one, the
-skewness is `1` and the scale is `π d / 2`. The truncated means are harmonic numbers up to a
-constant, `E[⌊Y⌋; ⌊Y⌋ ≤ N] = 1 + 1 / 2 + ⋯ + 1 / (N + 1) - 1`.
+Let `Y` have the Pareto law `P(Y > x) = 1 / x`, `x ≥ 1`. Neither `Y` nor its integer part has a
+mean, and the local limit theorems need centering constants of order `n log n`.
+
+## The integer part
+
+Let `d ≥ 1` be an integer. The integer variable `d ⌊Y⌋` takes the value `d k` with probability
+`1 / (k (k + 1))`, for `k ≥ 1`. Its law has maximal span `d` and tails `x P(d ⌊Y⌋ > x) → d` and
+`P(d ⌊Y⌋ < 0) = 0`: the index is one, the skewness is `1` and the scale is `π d / 2`. The truncated
+means are harmonic numbers up to a constant, `E[⌊Y⌋; ⌊Y⌋ ≤ N] = 1 + 1 / 2 + ⋯ + 1 / (N + 1) - 1`.
 
 The local limit theorem at index one then holds with the centering constants `d n log n`. Euler's
 constant, which enters both the asymptotics of the harmonic numbers and the location of the limit in
 the general theorem, cancels, and the limit location is `d log (π / 2)`.
+
+## The Pareto law
+
+The law of `Y` has a density, so it is not a lattice law. Its tails satisfy `x P(Y > x) = 1` for
+`x ≥ 1` and `P(Y < 0) = 0`, and its truncated means are `E[Y; Y ≤ n] = log n`. Stone's theorem holds
+with the centering constants `n log n`, the skewness `1`, the scale `π / 2` and the location
+`1 - γ + log (π / 2)`, where `γ` is Euler's constant. The intervals of a fixed positive length that
+start at `n log n + n y` have probability of exact order `1 / n`, for every real `y`, and those that
+start at `c n` have probability `o(1 / n)`, for every real `c`: with the norming constants `n`, the
+centering constants cannot be linear in `n`.
 -/
 
 public section
@@ -152,5 +167,114 @@ theorem localLimit_mul_floor_pareto (d : ℕ) {Ω : Type*} [MeasurableSpace Ω] 
   · rw [sub_self, mul_zero, zero_div]
     refine (tendsto_rpow_mul_latticePareto_real_neg (α := 1) (c := 0) (d := d)).congr fun x ↦ ?_
     rw [hlaw.measureReal_eq (p := fun k : ℤ ↦ (k : ℝ) < -x) .of_discrete, rpow_one]
+
+/-! ### The Pareto law -/
+
+section Pareto
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- **Pareto summands of index one.** Let `X 0, X 1, …` be independent with `P(X i > x) = 1 / x` for
+`x ≥ 1`, so that they have no mean, and let `Sₙ = X 0 + ⋯ + X (n - 1)`. Then, uniformly in the real
+`x` and in `h ∈ [0, H]`, `n · P(Sₙ ∈ [x, x + h]) - h f((x - n log n) / n) → 0`, where `f` is the
+density of the stable law of index one, skewness `1`, scale `π / 2` and location
+`1 - γ + log (π / 2)`, and `γ` is Euler's constant. -/
+theorem localLimit_paretoMeasure_one (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) (paretoMeasure 1 1) P) (H : ℝ) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x : ℝ, ∀ h ∈ Icc 0 H,
+      |n * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc x (x + h)} -
+        h * stablePDFReal 1 1 (NNReal.pi / 2) (1 - eulerMascheroniConstant + log (π / 2))
+          ((x - n * log n) / n)| ≤ ε := by
+  have hs : ((NNReal.pi / 2 : ℝ≥0) : ℝ) = π / 2 := by simp
+  have hright : Tendsto (fun x : ℝ ↦ x * P.real {ω | x < X 0 ω}) atTop
+      (𝓝 ((NNReal.pi / 2 : ℝ≥0) * (1 + 1) / π)) := by
+    have h1 : (NNReal.pi / 2 : ℝ≥0) * (1 + 1) / π = 1 := by
+      rw [hs]
+      field_simp
+      norm_num
+    rw [h1]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with x hx
+    rw [(hlaw 0).measureReal_eq (p := fun y ↦ x < y) measurableSet_Ioi, Ioi_def,
+      measureReal_paretoMeasure_Ioi zero_le_one one_pos hx, rpow_one,
+      mul_one_div_cancel (by positivity)]
+  have hleft : Tendsto (fun x : ℝ ↦ x * P.real {ω | X 0 ω < -x}) atTop
+      (𝓝 ((NNReal.pi / 2 : ℝ≥0) * (1 - 1) / π)) := by
+    rw [sub_self, mul_zero, zero_div]
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 0] with x hx
+    have h0 : paretoMeasure 1 1 {y | y < -x} = 0 :=
+      measure_eq_zero_iff_ae_notMem.2 <| (ae_paretoMeasure_mem_Ici 1 1).mono
+        fun y (hy : 1 ≤ y) (hyx : y < -x) ↦ by linarith
+    rw [(hlaw 0).measureReal_eq (p := fun y ↦ y < -x) measurableSet_Iio, measureReal_def, h0,
+      ENNReal.toReal_zero, mul_zero]
+  -- The truncated means are `log n`, so the centering constants `n log n` leave no remainder.
+  have hb : Tendsto (fun n : ℕ ↦ ∫ ω, truncate n (X 0 ω) ∂P - n * log n / n) atTop (𝓝 0) := by
+    refine tendsto_const_nhds.congr' ?_
+    filter_upwards [eventually_ge_atTop 1] with n hn
+    rw [(hlaw 0).integral_truncate_paretoMeasure_one zero_le_one (Nat.one_le_cast.2 hn), div_one,
+      one_mul, mul_div_cancel_left₀ _ (by positivity), sub_self]
+  have hloc : 0 + 2 / π * 1 * (NNReal.pi / 2 : ℝ≥0) *
+      (1 - eulerMascheroniConstant + log (NNReal.pi / 2 : ℝ≥0)) =
+        1 - eulerMascheroniConstant + log (π / 2) := by
+    rw [hs]
+    field_simp
+    ring
+  rw [← hloc]
+  exact hindep.localLimit_nonlattice_of_tendsto_tails_one
+    (fun i ↦ (hlaw i).identDistrib (hlaw 0))
+    ((hlaw 0).map_eq ▸ Measure.not_isLatticeLaw (IsProbabilityMeasure.ne_zero _))
+    (half_pos NNReal.pi_pos) hright hleft hb H
+
+/-- For Pareto summands of index one and intervals of a fixed length `h` starting at `x n`, the
+limit of `n · P(Sₙ ∈ [x n, x n + h])` is `h` times the limit of the stable density at
+`(x n - n log n) / n`. -/
+private theorem tendsto_mul_measureReal_Icc (hindep : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) (paretoMeasure 1 1) P) {h : ℝ} (hh : 0 ≤ h) {x : ℕ → ℝ} {L : ℝ}
+    (hx : Tendsto (fun n : ℕ ↦ stablePDFReal 1 1 (NNReal.pi / 2)
+      (1 - eulerMascheroniConstant + log (π / 2)) ((x n - n * log n) / n)) atTop (𝓝 L)) :
+    Tendsto (fun n : ℕ ↦ n * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc (x n) (x n + h)}) atTop
+      (𝓝 (h * L)) := by
+  refine (hx.const_mul h).congr_dist (Metric.nhds_basis_closedBall.tendsto_right_iff.2
+    fun ε hε ↦ ?_)
+  filter_upwards [localLimit_paretoMeasure_one hindep hlaw h ε hε] with n hn
+  rw [Metric.mem_closedBall, dist_zero_right, norm_eq_abs, abs_dist, dist_comm, Real.dist_eq]
+  exact hn (x n) h ⟨hh, le_rfl⟩
+
+/-- For Pareto summands of index one, the intervals of length `h` that start at `n log n + n y` have
+probability of exact order `1 / n` if `h > 0`, for every real `y`. -/
+example (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (paretoMeasure 1 1) P) (y : ℝ) {h : ℝ}
+    (hh : 0 < h) :
+    ∃ L > 0, Tendsto (fun n : ℕ ↦ n * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈
+      Icc (n * log n + n * y) (n * log n + n * y + h)}) atTop (𝓝 L) := by
+  refine ⟨_, mul_pos hh (stablePDFReal_pos_of_one_le (α := 1) (β := 1) (by norm_num) (by simp)
+    (half_pos NNReal.pi_pos) (1 - eulerMascheroniConstant + log (π / 2)) y),
+    tendsto_mul_measureReal_Icc hindep hlaw hh.le (tendsto_const_nhds.congr' ?_)⟩
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  rw [add_sub_cancel_left, mul_div_cancel_left₀ _ (Nat.cast_ne_zero.2 hn)]
+
+/-- **Centering linear in `n` fails.** For Pareto summands of index one and every real `c`, the
+intervals of a fixed length `h` that start at `c n` have probability `o(1 / n)`. If the local limit
+theorem held with the norming constants `n`, the centering constants `c n` and a stable limit of
+index one and positive scale, this probability would be of exact order `1 / n` for `h > 0`, since
+the density of the limit has no zeros. For `h < 0` the intervals are empty. -/
+example (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) (paretoMeasure 1 1) P) (c h : ℝ) :
+    Tendsto (fun n : ℕ ↦ n * P.real {ω | ∑ i ∈ Finset.range n, X i ω ∈ Icc (c * n) (c * n + h)})
+      atTop (𝓝 0) := by
+  rcases lt_or_ge h 0 with hh | hh
+  · simp [Icc_eq_empty, hh]
+  rw [← mul_zero h]
+  refine tendsto_mul_measureReal_Icc hindep hlaw hh ?_
+  have hbot : Tendsto (fun n : ℕ ↦ (c * n - n * log n) / n) atTop atBot := by
+    refine (tendsto_atBot_add_const_left _ c (tendsto_neg_atTop_atBot.comp
+      (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop))).congr' ?_
+    filter_upwards [eventually_ne_atTop 0] with n hn
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    simp only [Function.comp_apply]
+    field_simp
+    ring
+  exact (tendsto_stablePDFReal_cocompact _ _ _ _).comp (hbot.mono_right atBot_le_cocompact)
+
+end Pareto
 
 end TauCeti.Examples.LocalLimitStableIndexOne

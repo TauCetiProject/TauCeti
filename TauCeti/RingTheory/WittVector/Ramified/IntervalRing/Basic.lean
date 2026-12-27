@@ -54,6 +54,8 @@ uniform and its power-bounded elements form the unit ball.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_intervalRing`: the norm of `B_[r,s]` on bounded
   vectors.
 * `TauCeti.RamifiedWittVector.norm_algebraMap_self_mul_intervalRing`: `‖π x‖ = c ‖x‖`.
+* `TauCeti.RamifiedWittVector.norm_verschiebung_pow_teichmuller_intervalRing`: the norm of
+  `V ^ n [a]`.
 * `TauCeti.RamifiedWittVector.isPseudoUniformizer_algebraMap_self_intervalRing`,
   `TauCeti.RamifiedWittVector.isPseudoUniformizer_teichmuller_intervalRing`: `π` and `[a]` are
   pseudouniformizers.
@@ -272,11 +274,28 @@ theorem norm_teichmuller_intervalRing (a : A) :
     ‖algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)‖ = max (f a ^ r) (f a ^ s) := by
   simp [hr, hs]
 
+/-- The norm in `B_[r,s]` of `V ^ n [a]`, which is `πⁿ` times the Teichmüller representative of the
+`qⁿ`-th root of `a` if `A` is perfect. -/
+theorem norm_verschiebung_pow_teichmuller_intervalRing (n : ℕ) (a : A) :
+    ‖algebraMap Wᵇ B ((boundedVerschiebung _ _ hπ ^ n) (boundedTeichmuller _ _ hπ a))‖ =
+      c ^ n * max (f a ^ (r / (Nat.card (ResidueField O) : ℝ) ^ n))
+        (f a ^ (s / (Nat.card (ResidueField O) : ℝ) ^ n)) := by
+  have hq : (0 : ℝ) < Nat.card (ResidueField O) := Nat.cast_pos.2 Nat.card_pos
+  rw [norm_algebraMap_intervalRing, coe_boundedVerschiebung_pow, coe_boundedTeichmuller,
+    gaussNorm_verschiebung_pow hc.1.le hr, gaussNorm_verschiebung_pow hc.1.le hs,
+    gaussNorm_teichmuller (by positivity), gaussNorm_teichmuller (by positivity),
+    mul_max_of_nonneg _ _ (pow_nonneg hc.1.le n)]
+
+/-- Teichmüller representatives of units are units of `B_[r,s]`. -/
+theorem isUnit_teichmuller_intervalRing {a : A} (ha : IsUnit a) :
+    IsUnit (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) :=
+  (ha.map (boundedTeichmuller _ _ hπ)).map (algebraMap Wᵇ B)
+
 /-- **Teichmüller representatives of pseudouniformizers are pseudouniformizers**: if `a` is a unit
 of `A` with `f(a) < 1`, then `[a]` is a pseudouniformizer of `B_[r,s]`. -/
 theorem isPseudoUniformizer_teichmuller_intervalRing {a : A} (ha : IsUnit a) (ha1 : f a < 1) :
     IsPseudoUniformizer (algebraMap Wᵇ B (boundedTeichmuller _ _ hπ a)) := by
-  refine .of_norm_lt_one ((ha.map (boundedTeichmuller _ _ hπ)).map (algebraMap Wᵇ B)) ?_
+  refine .of_norm_lt_one (isUnit_teichmuller_intervalRing hpow hπ hc hr hs ha) ?_
   rw [norm_teichmuller_intervalRing]
   exact max_lt (Real.rpow_lt_one (apply_nonneg f a) ha1 hr)
     (Real.rpow_lt_one (apply_nonneg f a) ha1 hs)

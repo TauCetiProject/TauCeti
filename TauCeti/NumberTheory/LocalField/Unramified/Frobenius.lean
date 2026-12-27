@@ -291,10 +291,8 @@ theorem normalizedValuation_comp_frobenius :
     (valuation (Breve E)).normalizedValuation.comp
         (Units.map (frobenius E : Breve E →* Breve E)) =
       (valuation (Breve E)).normalizedValuation :=
-  MonoidHom.ext fun u ↦ Multiplicative.toAdd.injective <| by
-    rw [MonoidHom.comp_apply, Valuation.toAdd_normalizedValuation_apply,
-      Valuation.toAdd_normalizedValuation_apply, Units.coe_map, MonoidHom.coe_ofClass]
-    exact Valuation.ord_discreteNormalization_eq_of_valuation_eq _ (frobenius_valuation_eq _)
+  Valuation.comp_unitsMap_eq_self (Valuation.toAdd_normalizedValuation_apply _)
+    (discreteNormalization_frobenius E)
 
 /-- **Lang's theorem for the units of `Breve E`**: for `n ≠ 0`, every unit of the valuation ring of
 `Breve E` has the form `z / σⁿ z`. -/

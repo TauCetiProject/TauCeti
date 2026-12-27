@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Huber.LocalizationTopology.Away
 public import TauCeti.RingTheory.Perfectoid.Basic
 public import TauCeti.RingTheory.Perfectoid.Untilt
 
-import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.Algebra.Ring.NonZeroDivisors
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
@@ -188,10 +187,6 @@ theorem isPerfectoidTateRing_away_adicCompletion_of_bijective_frobeniusModPow
   have hdvd' : algebraMap A₀ (AdicCompletion (span {π}) A₀) π ^ p ∣
       (p : AdicCompletion (span {π}) A₀) := by
     simpa using map_dvd (algebraMap A₀ (AdicCompletion (span {π}) A₀)) hdvd
-  have : IsAdicComplete (span {algebraMap A₀ (AdicCompletion (span {π}) A₀) π})
-      (AdicCompletion (span {π}) A₀) := by
-    simpa [map_span] using
-      AdicCompletion.isAdicComplete_self (span {π}) (Submodule.fg_span_singleton π)
   have hπ' := isRegular_iff_mem_nonZeroDivisors.mp
     (isRegular_iff_mem_nonZeroDivisors.mpr hπ).adicCompletion
   exact ⟨isTateRing_of_hasBasis h, completeSpace_of_hasBasis h hπ', t2Space_of_hasBasis h hπ',

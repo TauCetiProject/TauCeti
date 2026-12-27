@@ -15,7 +15,8 @@ Mathlib's `LinearExtension S` is a copy of a partially ordered type `S` carrying
 order which extends the order of `S`, with the monotone identity map `toLinearExtension`. This file
 adds the identity map back, `TauCeti.ofLinearExtension`, which need not be monotone, so that an
 element of the linear extension can be compared in the original order of `S`. The two maps form the
-equivalence `TauCeti.linearExtensionEquiv`, and the linear extension of a finite type is finite.
+equivalence `TauCeti.linearExtensionEquiv`. The map `toLinearExtension` is strictly monotone
+(`TauCeti.strictMono_toLinearExtension`), and the linear extension of a finite type is finite.
 -/
 
 public section
@@ -61,6 +62,10 @@ lemma coe_linearExtensionEquiv_symm :
 /-- The identification of `S` with its linear extension is monotone. -/
 lemma monotone_linearExtensionEquiv : Monotone (linearExtensionEquiv (S := S)) := by
   simpa only [coe_linearExtensionEquiv] using toLinearExtension.monotone
+
+/-- The identity map from `S` to its linear extension is strictly monotone. -/
+lemma strictMono_toLinearExtension : StrictMono (toLinearExtension (α := S)) :=
+  toLinearExtension.monotone.strictMono_of_injective linearExtensionEquiv.injective
 
 instance [Finite S] : Finite (LinearExtension S) :=
   .of_equiv S linearExtensionEquiv

@@ -260,15 +260,14 @@ theorem dennisSteinSymbol_eq_steinbergSymbol_right {r : R} (s : Rˣ) (hrs : Comm
 
 /-- The equation that characterizes the Dennis–Stein symbol:
 `x_{ij}(-r) x_{ji}(s) = ⟨r, s⟩ x_{ji}(s u⁻¹) h_{ij}(u) x_{ij}(-r u⁻¹)` for `u = 1 - r s`. -/
-private theorem x_neg_mul_x_symm {i j : ℕ} (hij : i ≠ j) {r s : R} (hrs : Commute r s)
-    (hu : IsUnit (1 - r * s)) :
+private theorem x_neg_mul_x_symm_eq_dennisSteinSymbol_mul {i j : ℕ} (hij : i ≠ j) {r s : R}
+    (hrs : Commute r s) (hu : IsUnit (1 - r * s)) :
     x hij (-r) * x hij.symm s = (dennisSteinSymbol r s hrs hu : SteinbergGroup R) *
       (x hij.symm (s * (hu.unit⁻¹ : Rˣ)) * h hij hu.unit * x hij (-(r * (hu.unit⁻¹ : Rˣ)))) := by
   have hr : Commute r ((hu.unit⁻¹ : Rˣ) : R) :=
     Commute.units_inv_right ((Commute.refl r).one_sub_mul_right hrs)
-  rw [← mul_assoc, ← mul_assoc, (AlgebraicK2.commute_coe _ _).eq, coe_dennisSteinSymbol _ _ hij,
-    dennisStein_def, hr.eq, ← x_inv hij.symm, ← x_inv hij (_ * r)]
-  group
+  rw [x_neg_mul_x_symm hij r s hu, ← mul_assoc, ← mul_assoc, (AlgebraicK2.commute_coe _ _).eq,
+    coe_dennisSteinSymbol _ _ hij, hr.eq]
 
 /-- Conversely, an equation `x_{ij}(-r) x_{ji}(s) = c x_{ji}(s u⁻¹) g x_{ij}(-r u⁻¹)` with
 `c ∈ K₂(R)` determines the Dennis–Stein symbol: `⟨r, s⟩ h_{ij}(u) = c g`. -/
@@ -277,7 +276,7 @@ private theorem coe_dennisSteinSymbol_mul_h {i j : ℕ} (hij : i ≠ j) {r s : R
     (H : x hij (-r) * x hij.symm s = c * (x hij.symm (s * (hu.unit⁻¹ : Rˣ)) * g *
       x hij (-(r * (hu.unit⁻¹ : Rˣ))))) :
     (dennisSteinSymbol r s hrs hu : SteinbergGroup R) * h hij hu.unit = c * g := by
-  rw [x_neg_mul_x_symm hij hrs hu] at H
+  rw [x_neg_mul_x_symm_eq_dennisSteinSymbol_mul hij hrs hu] at H
   simp only [← mul_assoc, mul_left_inj, (AlgebraicK2.commute_coe _ (x hij.symm _)).eq] at H
   simpa only [mul_assoc, mul_right_inj] using H
 
@@ -300,8 +299,8 @@ theorem dennisSteinSymbol_mul_dennisSteinSymbol {r s t : R} (hrs : Commute r s)
     exact hs.mul ht
   have huv : hst.unit = hs.unit * ht.unit := Units.ext (by
     simp only [IsUnit.unit_spec, Units.val_mul, hrs.one_sub_mul_add_sub])
-  have e₁ := x_neg_mul_x_symm h01 hrs hs
-  have e₂ := x_neg_mul_x_symm h01 hrt ht
+  have e₁ := x_neg_mul_x_symm_eq_dennisSteinSymbol_mul h01 hrs hs
+  have e₂ := x_neg_mul_x_symm_eq_dennisSteinSymbol_mul h01 hrt ht
   have key := coe_dennisSteinSymbol_mul_h h01 ((hrs.add_right hrt).sub_right
       (((Commute.refl r).mul_right hrs).mul_right hrt)) hst
     (dennisSteinSymbol r s hrs hs * dennisSteinSymbol r t hrt ht)
@@ -406,8 +405,8 @@ theorem dennisSteinSymbol_mul_right {r s t : R} (hr : Commute r (s * t)) (ht : C
   have hv₁ : h₁.unit = hu.unit := Units.ext (by simp only [IsUnit.unit_spec, a₁])
   have hv₂ : h₂.unit = hu.unit := Units.ext (by simp only [IsUnit.unit_spec, a₂])
   have hv₂' : h₂'.unit = hu.unit := Units.ext (by simp only [IsUnit.unit_spec, neg_mul_neg, a₂])
-  have e₁ := x_neg_mul_x_symm h02 ht h₁
-  have e₂ := x_neg_mul_x_symm h12.symm hs.neg_left.neg_right h₂'
+  have e₁ := x_neg_mul_x_symm_eq_dennisSteinSymbol_mul h02 ht h₁
+  have e₂ := x_neg_mul_x_symm_eq_dennisSteinSymbol_mul h12.symm hs.neg_left.neg_right h₂'
   rw [hv₁] at e₁
   rw [hv₂', neg_neg, neg_mul (t * r), neg_neg] at e₂
   have key : (dennisSteinSymbol r (s * t) hr hu : SteinbergGroup R) * h h01 hu.unit =

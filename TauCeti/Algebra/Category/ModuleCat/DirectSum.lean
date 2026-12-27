@@ -18,8 +18,10 @@ object of the same category. A coproduct may also exist for an index type in a l
 instance when only few summands are nonzero. For every colimit cofan `c` of a family `X` of modules,
 the inclusions of `c` give a linear equivalence of `⨁ i, X i` with `c.pt`
 (`TauCeti.ModuleCat.directSumEquivOfIsColimit`), without a condition on the universe of the index
-type. In particular a coproduct of free modules is free
-(`TauCeti.ModuleCat.free_of_isColimit_cofan`).
+type. So every element of `c.pt` is a finite sum of elements of the summands
+(`TauCeti.ModuleCat.exists_sum_inj_eq_of_isColimit`), such a sum vanishes only if every term does
+(`TauCeti.ModuleCat.eq_zero_of_sum_inj_eq_zero_of_isColimit`), and a coproduct of free modules is
+free (`TauCeti.ModuleCat.free_of_isColimit_cofan`).
 -/
 
 public section
@@ -68,6 +70,25 @@ cofan. -/
 theorem directSumEquivOfIsColimit_lof [DecidableEq ι] (hc : IsColimit c) (i : ι) (x : X i) :
     directSumEquivOfIsColimit hc (DirectSum.lof R ι (fun i ↦ X i) i x) = (c.inj i).hom x := by
   rw [directSumEquivOfIsColimit, LinearEquiv.ofBijective_apply, DirectSum.toModule_lof]
+
+/-- Every element of the point of a colimit cofan of modules is a finite sum of elements of the
+summands. -/
+theorem exists_sum_inj_eq_of_isColimit (hc : IsColimit c) (y : c.pt) :
+    ∃ (s : Finset ι) (x : ∀ i, X i), ∑ i ∈ s, (c.inj i).hom (x i) = y := by
+  classical
+  let z := (directSumEquivOfIsColimit hc).symm y
+  refine ⟨z.support, z, ?_⟩
+  simp_rw [← directSumEquivOfIsColimit_lof hc, ← map_sum, DirectSum.lof_eq_of]
+  rw [DirectSum.sum_support_of, LinearEquiv.apply_symm_apply]
+
+/-- A finite sum of elements of the summands vanishes in the point of a colimit cofan of modules
+only if every term does. -/
+theorem eq_zero_of_sum_inj_eq_zero_of_isColimit (hc : IsColimit c) {s : Finset ι} {x : ∀ i, X i}
+    (h : ∑ i ∈ s, (c.inj i).hom (x i) = 0) {i : ι} (hi : i ∈ s) : x i = 0 := by
+  classical
+  simp_rw [← directSumEquivOfIsColimit_lof hc, ← map_sum] at h
+  rw [LinearEquiv.map_eq_zero_iff] at h
+  simpa [DirectSum.lof_eq_of, DirectSum.of_apply, hi] using congrArg (fun z ↦ z i) h
 
 /-- A coproduct of free modules is free. -/
 theorem free_of_isColimit_cofan (hc : IsColimit c) [∀ i, Module.Free R (X i)] :
