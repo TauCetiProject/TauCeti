@@ -7,6 +7,8 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.CanonicalDivisor
 public import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
+import TauCeti.FieldTheory.FunctionField.Consequences.FirstPoleNumber
+import TauCeti.FieldTheory.FunctionField.Hermitian.WeierstrassGaps
 
 /-!
 # Riemann–Roch spaces at infinity of the Hermitian curve `y ^ 3 + y = x ^ 4`
@@ -60,11 +62,6 @@ private theorem ord_x_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord x :=
 private theorem ord_y_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord y :=
   h.ord_y_nonneg_of_ord_x_nonneg (by norm_num) (h.ord_x_nonneg hP hQ)
 
-omit h hP in
-private theorem one_mem {n : ℤ} (hn : 0 ≤ n) :
-    (1 : F) ∈ riemannRochSpace (n • WeilDivisor.ofPoint P) :=
-  (mem_riemannRochSpace_zsmul_ofPoint_iff one_ne_zero).mpr ⟨by simpa using hn, fun _ _ ↦ by simp⟩
-
 private theorem x_mem : x ∈ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) :=
   (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_x.ne_zero).mpr
     ⟨by rw [h.ord_x hP], fun _ hQ ↦ h.ord_x_nonneg hP hQ⟩
@@ -72,12 +69,6 @@ private theorem x_mem : x ∈ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoin
 private theorem y_mem : y ∈ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) :=
   (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
     ⟨by rw [h.ord_y hP], fun _ hQ ↦ h.ord_y_nonneg hP hQ⟩
-
-private theorem y_notMem : y ∉ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) := by
-  rw [mem_riemannRochSpace_iff_neg_le_ord h.transcendental_y.ne_zero]
-  intro hy
-  have := hy P
-  simp [h.ord_y hP] at this
 
 /-- The functions `1, x, y` are linearly independent over `K`: their orders at `P_∞` are
 `0, -3, -4`. -/
@@ -95,7 +86,8 @@ private theorem span_le :
       riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) :=
     riemannRochSpace_mono (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P) (by norm_num))
   rw [Submodule.span_le, Set.insert_subset_iff, Set.insert_subset_iff, Set.singleton_subset_iff]
-  exact ⟨one_mem (by norm_num), h34 (h.x_mem hP), h.y_mem hP⟩
+  exact ⟨one_mem_riemannRochSpace_iff.mpr (zsmul_nonneg (WeilDivisor.ofPoint_nonneg P)
+    (by norm_num)), h34 (h.x_mem hP), h.y_mem hP⟩
 
 private theorem finrank_span : Module.finrank K (Submodule.span K {(1 : F), x, y}) = 3 := by
   have := finrank_span_eq_card (h.linearIndependent_one_x_y hP)
@@ -144,26 +136,16 @@ with `a, b ∈ K`. -/
 theorem mem_riemannRochSpace_three_zsmul_ofPoint_iff {f : F} :
     f ∈ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) ↔
       ∃ a b : K, algebraMap K F a + algebraMap K F b * x = f := by
-  refine ⟨fun hf ↦ ?_, ?_⟩
-  · have hf4 := riemannRochSpace_mono
-      (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P) (by norm_num : (3 : ℤ) ≤ 4)) hf
-    obtain ⟨a, b, c, rfl⟩ := (h.mem_riemannRochSpace_four_zsmul_ofPoint_iff hP hchar).mp hf4
-    obtain rfl | hc := eq_or_ne c 0
-    · exact ⟨a, b, by simp⟩
-    refine absurd ?_ (h.y_notMem hP)
-    have hy : y = c⁻¹ • ((algebraMap K F a + algebraMap K F b * x + algebraMap K F c * y) -
-        (a • 1 + b • x)) := by
-      have : algebraMap K F c ≠ 0 := (_root_.map_ne_zero _).mpr hc
-      simp only [Algebra.smul_def, map_inv₀, mul_one]
-      field_simp
-      ring
-    rw [hy]
-    exact Submodule.smul_mem _ _ (Submodule.sub_mem _ hf (Submodule.add_mem _
-      (Submodule.smul_mem _ _ (one_mem (by norm_num))) (Submodule.smul_mem _ _ (h.x_mem hP))))
-  · rintro ⟨a, b, rfl⟩
-    rw [Algebra.algebraMap_eq_smul_one, ← Algebra.smul_def]
-    exact Submodule.add_mem _ (Submodule.smul_mem _ _ (one_mem (by norm_num)))
-      (Submodule.smul_mem _ _ (h.x_mem hP))
+  have hspan := Place.riemannRochSpace_zsmul_ofPoint_eq_span_pair (m := 3) (z := x)
+    h.isFunctionField (h.isIntegrallyClosedIn (by norm_num))
+    (h.degree_eq_one_of_ord_x_neg (by norm_num) hP) (by norm_num) (fun n hn hn3 ↦
+      ((P.mem_weierstrassGaps_iff n).mp (by
+        rw [h.weierstrassGaps_eq_of_three hchar hP]
+        interval_cases n <;> simp)).2.2)
+    (by rw [h.ord_x hP]; norm_num) fun _ hQ ↦ h.ord_x_nonneg hP hQ
+  rw [Nat.cast_ofNat] at hspan
+  rw [hspan, Submodule.mem_span_pair]
+  simp only [Algebra.smul_def, mul_one]
 
 end Infinity
 

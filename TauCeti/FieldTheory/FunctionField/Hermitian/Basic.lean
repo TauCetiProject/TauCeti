@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Basic
 public import TauCeti.FieldTheory.FunctionField.Place.Basic
+import TauCeti.Algebra.Ring.Powers
 import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
@@ -45,6 +46,9 @@ and this polynomial is the minimal polynomial of `y` over `K(x)`.
 * `TauCeti.IsHermitianCoordinates.finrank_adjoin_x`: `[F : K(x)] = q`.
 * `TauCeti.IsHermitianCoordinates.minpoly_adjoin_x`: the minimal polynomial of `y` over `K(x)` is
   `T ^ q + T - x ^ (q + 1)`.
+* `TauCeti.finite_setOf_pow_eq_self_and_pow_add_self_eq_pow`: for `q > 1`, the Hermitian
+  parameters, the pairs `(a, b)` of constants with `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)`,
+  form a finite set.
 
 ## References
 
@@ -73,6 +77,24 @@ structure IsHermitianCoordinates (K : Type*) {F : Type*} [Field K] [Field F] [Al
   adjoin_eq_top : K⟮x, y⟯ = ⊤
   /-- The Hermitian equation. -/
   equation : y ^ q + y = x ^ (q + 1)
+
+/-- **The Hermitian parameters form a finite set.** For `q > 1`, the pairs `(a, b)` of elements
+of a field with `a ^ (q ^ 2) = a` and `b ^ q + b = a ^ (q + 1)` form a finite set: `a` is a root of
+`X ^ (q ^ 2) - X`, and for each `a` the element `b` is a root of `X ^ q + X - a ^ (q + 1)`. These
+pairs parametrize the translations `x ↦ x + a`, `y ↦ y + a ^ q x + b` of the Hermitian curve. -/
+theorem finite_setOf_pow_eq_self_and_pow_add_self_eq_pow {q : ℕ} (hq : 1 < q) :
+    {u : K × K | u.1 ^ (q ^ 2) = u.1 ∧ u.2 ^ q + u.2 = u.1 ^ (q + 1)}.Finite := by
+  classical
+  have ha : {a : K | a ^ (q ^ 2) = a}.Finite := by
+    simpa only [pow_one] using
+      finite_setOf_pow_eq_pow (K := K) (n := 1) (Nat.one_lt_pow two_ne_zero hq).ne'
+  have hb (c : K) : (X ^ q + X - C c : K[X]) ≠ 0 := by
+    rw [add_sub_assoc]
+    exact (monic_X_pow_add (by rw [degree_X_sub_C]; exact_mod_cast hq)).ne_zero
+  refine (ha.biUnion fun a _ ↦ (Set.finite_singleton a).prod
+    (finite_setOfPred_isRoot (hb (a ^ (q + 1))))).subset ?_
+  rintro ⟨a, b⟩ ⟨ha, hb⟩
+  exact Set.mem_biUnion ha ⟨rfl, by simp [hb]⟩
 
 namespace IsHermitianCoordinates
 

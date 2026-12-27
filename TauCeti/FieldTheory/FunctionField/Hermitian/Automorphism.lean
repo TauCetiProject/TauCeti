@@ -7,13 +7,13 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Hermitian.RiemannRoch
-import TauCeti.Algebra.Ring.Powers
 import TauCeti.FieldTheory.FunctionField.Different.Derivative
+import TauCeti.FieldTheory.FunctionField.Place.Extension.RatFunc
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
-import TauCeti.FieldTheory.FunctionField.Place.Zeros
 import TauCeti.FieldTheory.FunctionField.RiemannRoch.Automorphism
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.RatFunc.Transcendental
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
@@ -87,19 +87,6 @@ variable {K F : Type*} [Field K] [Field F] [Algebra K F]
 variable {x y : F} (h : IsHermitianCoordinates K 3 x y)
 include h
 
-omit h in
-/-- The pairs `(a, α)` of constants with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4` form a finite set:
-`a` is `0` or an eighth root of unity, and `α` is a root of a cubic. -/
-private theorem finite_setOf_hermitian_constants :
-    {u : K × K | u.1 ^ 9 = u.1 ∧ u.2 ^ 3 + u.2 = u.1 ^ 4}.Finite := by
-  classical
-  have h9 : {a : K | a ^ 9 = a}.Finite := by
-    simpa only [pow_one] using finite_setOf_pow_eq_pow (K := K) (m := 9) (n := 1) (by decide)
-  refine (h9.biUnion fun a _ ↦ (Set.finite_singleton a).prod (finite_setOfPred_isRoot
-    (Monic.ne_zero (by monicity! : (X ^ 3 + X - C (a ^ 4) : K[X]).Monic)))).subset ?_
-  rintro ⟨a, α⟩ ⟨ha, hα⟩
-  exact Set.mem_biUnion ha ⟨rfl, by simp [hα]⟩
-
 /-! ### Unramifiedness away from the pole of `x` -/
 
 section Unramified
@@ -131,20 +118,16 @@ private theorem exists_ord_aeval_eq_multiplicity {Q : Place K F} (hQ : 0 ≤ Q.o
     simp [hψ_def, algebraMap_ratFuncAlgebraOfTranscendental_X, h.equation]
   have hgen : (RatFunc K)⟮y⟯ = ⊤ := adjoin_eq_top_ratFunc_of_adjoin_pair_eq_top hx
     (by rw [Set.pair_comm]; exact h.adjoin_eq_top)
-  have := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable (RatFunc K) F).mpr
-    ((separable_def ψ |>.mpr (hψ' ▸ isCoprime_one_right)).of_dvd (minpoly.dvd _ _ hy))
-  rw [hgen] at this
   have : Algebra.IsSeparable (RatFunc K) F :=
-    AlgEquiv.Algebra.isSeparable IntermediateField.topEquiv
-  have hXQ := Place.ord_algebraMap_restrict K (RatFunc K) Q RatFunc.X
-  rw [algebraMap_ratFuncAlgebraOfTranscendental_X] at hXQ
-  have hX : 0 ≤ (Q.restrict K (RatFunc K)).ord RatFunc.X :=
-    (mul_nonneg_iff_of_pos_left (mod_cast Place.ramificationIdx_pos (k' := K) _ Q)).mp (hXQ ▸ hQ)
+    algebra_isSeparable_of_aeval_derivative_ne_zero hgen hy
+      (by rw [hψ', map_one]; exact one_ne_zero)
+  have hXQ : algebraMap (RatFunc K) F RatFunc.X ∈ Q.integers := by
+    rwa [algebraMap_ratFuncAlgebraOfTranscendental_X, Place.mem_integers_iff_ord_nonneg]
+  have hX := (Place.mem_integers_restrict_iff K (RatFunc K) Q RatFunc.X).mpr hXQ
   have hcoeff (i : ℕ) : ψ.coeff i ∈ (Q.restrict K (RatFunc K)).integers := by
     simp only [hψ_def, coeff_sub, coeff_add, coeff_X_pow, coeff_X, coeff_C]
     refine sub_mem (add_mem ?_ ?_) ?_ <;> split_ifs <;>
-      simp only [one_mem, zero_mem, Place.mem_integers_iff_ord_nonneg, Place.ord_pow]
-    positivity
+      simp only [one_mem, zero_mem, pow_mem hX]
   have hdiff := Place.differentExponent_eq_zero_of_valuation_aeval_derivative_eq_one K
     (RatFunc K) (P' := Q) hgen hψ hcoeff hy (by rw [hψ', map_one, map_one])
   have he : Place.ramificationIdx (RatFunc K) Q = 1 := by
@@ -152,15 +135,17 @@ private theorem exists_ord_aeval_eq_multiplicity {Q : Place K F} (hQ : 0 ≤ Q.o
     have := Place.ramificationIdx_pos (k' := K) (RatFunc K) Q
     omega
   obtain hq | ⟨π, hπ, hq⟩ := (Q.restrict K (RatFunc K)).eq_infty_or_exists_eq_adicOfIrreducible
-  · rw [hq, Place.ord_infty, RatFunc.intDegree_X] at hX
-    norm_num at hX
+  · exact absurd hq ((Place.algebraMap_X_mem_integers_iff Q).mp hXQ)
   refine ⟨π, hπ, fun p ↦ ?_⟩
   rw [← algebraMap_ratFuncAlgebraOfTranscendental_X hx, aeval_algebraMap_apply,
-    RatFunc.aeval_X_left_eq_algebraMap, Place.ord_algebraMap_restrict K (RatFunc K) Q, he,
-    Nat.cast_one, one_mul, hq, Place.ord_adicOfIrreducible_algebraMap]
+    RatFunc.aeval_X_left_eq_algebraMap, Place.ord_algebraMap_eq_of_restrict_eq hπ hq, he,
+    Nat.cast_one, one_mul]
 
-/-- **A function `y + β x + α` vanishing to order `4` at a place where `x` is regular.** In
-characteristic `3`, `f = y + β x + α` satisfies `f ^ 3 + f = p(x)` for the monic quartic
+/-- **A function `y + β x + α` vanishing to order `4` at a place where `x` is regular.** If
+`y + β x + α` vanishes to order at least `4` at a place where `x` is regular, then `β = -a ^ 3`
+for some `a : K` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`.
+
+In characteristic `3`, `f = y + β x + α` satisfies `f ^ 3 + f = p(x)` for the monic quartic
 `p = X ^ 4 + β ^ 3 X ^ 3 + β X + (α ^ 3 + α)`. As `F / K(x)` is unramified at the place, `p` has a
 root of multiplicity `4`, so `p = (X - a) ^ 4 = X ^ 4 - a X ^ 3 - a ^ 3 X + a ^ 4`. -/
 theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord x) {α β : K}
@@ -192,10 +177,8 @@ theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord
   have hdvd : π ^ 4 ∣ p := pow_dvd_of_le_multiplicity (by exact_mod_cast h4)
   have hle := natDegree_le_of_dvd hdvd hpm.ne_zero
   rw [natDegree_pow, hpd] at hle
-  have hπ0 : 0 < π.degree := degree_pos_of_irreducible hπ
-  rw [degree_eq_natDegree hπ.ne_zero, Nat.cast_pos] at hπ0
-  obtain ⟨a, ha⟩ := exists_root_of_degree_eq_one
-    (by rw [degree_eq_natDegree hπ.ne_zero, show π.natDegree = 1 by omega, Nat.cast_one])
+  have hπ0 := hπ.natDegree_pos
+  obtain ⟨a, ha⟩ := exists_root_of_natDegree_eq_one (show π.natDegree = 1 by omega)
   have ha : p = (X - C a) ^ 4 := eq_of_monic_of_dvd_of_natDegree_le ((monic_X_sub_C a).pow 4) hpm
     ((pow_dvd_pow_of_dvd (dvd_iff_isRoot.mpr ha) 4).trans hdvd)
     (by rw [hpd, natDegree_pow, natDegree_X_sub_C])
@@ -297,7 +280,8 @@ theorem finite_stabilizer : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := b
   let T : Set (K × K × K) :=
     {u | u.1 ^ 8 = 1 ∧ u.2.1 ^ 9 = u.2.1 ∧ u.2.2 ^ 3 + u.2.2 = u.2.1 ^ 4}
   have hT : T.Finite :=
-    ((nthRoots 8 (1 : K)).toFinset.finite_toSet.prod finite_setOf_hermitian_constants).subset
+    ((nthRoots 8 (1 : K)).toFinset.finite_toSet.prod
+      (finite_setOf_pow_eq_self_and_pow_add_self_eq_pow (q := 3) (by norm_num))).subset
       fun u ⟨hl, hm, ht⟩ ↦ ⟨by simpa [mem_nthRoots] using hl, hm, ht⟩
   let g : K × K × K → F × F := fun u ↦
     (algebraMap K F u.1 * x + algebraMap K F u.2.1,
@@ -314,8 +298,8 @@ theorem finite_stabilizer : Finite (MulAction.stabilizer (F ≃ₐ[K] F) P) := b
 
 /-! ### The orbit of the pole of `x` -/
 
-/-- **Places `Q` with `4 Q` canonical.** If `Q ≠ P_∞` and `4 Q` is canonical, then `4 Q` is the
-divisor of zeros of a function `y - a ^ 3 x + α` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`: the
+/-- **Places `Q` with `4 Q` canonical.** If `Q ≠ P_∞` and `4 Q` is canonical, then `Q` is a zero
+of order `4` of a function `y - a ^ 3 x + α` with `a ^ 9 = a` and `α ^ 3 + α = a ^ 4`: the
 divisor `4 Q - 4 P_∞` is principal, so `Q` is a zero of order `4` of some `f ∈ L(4 P_∞)`, which
 `TauCeti.IsHermitianCoordinates.exists_eq_neg_pow_three_of_four_le_ord` puts in this shape. -/
 theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : Q ≠ P)
@@ -324,10 +308,9 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
     ∃ a α : K, a ^ 9 = a ∧ α ^ 3 + α = a ^ 4 ∧
       Q.ord (y - algebraMap K F (a ^ 3) * x + algebraMap K F α) = 4 := by
   have hF := h.isFunctionField
-  obtain ⟨z, hz⟩ := (Divisor.divisorClass_eq_zero_iff hF).mp (show
-    (Place.orderSystem hF).divisorClass
-      ((4 : ℤ) • WeilDivisor.ofPoint Q - (4 : ℤ) • WeilDivisor.ofPoint P) = 0 by
-    rw [map_sub, hcan, h.divisorClass_four_zsmul_ofPoint_eq_canonicalClass hP hchar, sub_self])
+  obtain ⟨z, hz⟩ := (Divisor.linearlyEquivalent_iff hF).mp <|
+    (Place.orderSystem hF).divisorClass_eq_iff.mp
+      (hcan.trans (h.divisorClass_four_zsmul_ofPoint_eq_canonicalClass hP hchar).symm)
   have hord (R : Place K F) : R.ord (z : F) =
       4 * (WeilDivisor.ofPoint Q).coeff R - 4 * (WeilDivisor.ofPoint P).coeff R := by
     rw [← Divisor.coeff_principal hF, hz]
@@ -337,11 +320,8 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
   have hzP : P.ord (z : F) = -4 := by
     simpa [WeilDivisor.coeff_ofPoint_of_ne hQ.symm] using hord P
   have hzmem : (z : F) ∈ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) := by
-    refine (mem_riemannRochSpace_zsmul_ofPoint_iff z.ne_zero).mpr ⟨hzP.ge, fun R hR ↦ ?_⟩
-    rw [hord R, WeilDivisor.coeff_ofPoint_of_ne hR]
-    rcases eq_or_ne R Q with rfl | hRQ
-    · simp
-    · simp [WeilDivisor.coeff_ofPoint_of_ne hRQ]
+    rw [mem_riemannRochSpace_units_iff hF, hz, sub_add_cancel]
+    exact zsmul_nonneg (WeilDivisor.ofPoint_nonneg Q) (by norm_num)
   obtain ⟨a₀, b₀, c₀, hz'⟩ := (h.mem_riemannRochSpace_four_zsmul_ofPoint_iff hP hchar).mp hzmem
   have hc₀ : c₀ ≠ 0 := by
     rintro rfl
@@ -369,7 +349,8 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
 /-- **The orbit of `P_∞` is finite**: an automorphism `σ` moves `P_∞` to a place `Q` with `4 Q`
 canonical, and such places are among the zeros of finitely many functions. -/
 theorem finite_orbit : (MulAction.orbit (F ≃ₐ[K] F) P).Finite := by
-  refine ((Set.finite_singleton P).union (finite_setOf_hermitian_constants.biUnion fun u _ ↦
+  refine ((Set.finite_singleton P).union
+    ((finite_setOf_pow_eq_self_and_pow_add_self_eq_pow (q := 3) (by norm_num)).biUnion fun u _ ↦
     Place.finite_setOf_ord_pos h.isFunctionField
       (y - algebraMap K F (u.1 ^ 3) * x + algebraMap K F u.2))).subset ?_
   rintro _ ⟨σ, rfl⟩
