@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.Homotopy
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 
 /-!
