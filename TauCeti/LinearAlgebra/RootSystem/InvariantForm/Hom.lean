@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.MulAction
 
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Invariant forms under morphisms of root pairings
@@ -36,7 +38,9 @@ of `P`.
 ## Main results
 
 * `RootPairing.Hom.rootForm_weightMap`: a morphism of finite root pairings preserves the canonical
-  root form.
+  root form; `RootPairing.rootForm_smul_smul_apply` is the case of an automorphism.
+* `RootPairing.Hom.corootForm_coweightMap`, `RootPairing.Equiv.corootForm_coweightEquiv_symm`: the
+  same for the canonical coroot form on coweights.
 * `RootPairing.InvariantForm.comap_toInvariantForm`: the canonical invariant form pulls back to the
   canonical invariant form.
 * `RootPairing.InvariantForm.form_weightMap_pow`: an invariant form preserved by an automorphism is
@@ -64,7 +68,36 @@ theorem rootForm_weightMap (f : P.Hom Q) (x y : M) :
   rw [← f.indexEquiv.sum_comp]
   simp only [coroot'_weightMap]
 
+/-- A morphism of finite root pairings preserves the canonical coroot form on coweights. This is
+`RootPairing.Hom.rootForm_weightMap` for the flipped morphism. -/
+@[simp]
+theorem corootForm_coweightMap (f : P.Hom Q) (x y : N₂) :
+    P.CorootForm (f.coweightMap x) (f.coweightMap y) = Q.CorootForm x y := by
+  rw [← f.flip_weightMap]
+  -- The coroot form of a root pairing is by definition the root form of its flip.
+  exact f.flip.rootForm_weightMap x y
+
 end RootPairing.Hom
+
+/-- The canonical root form of a finite root pairing is invariant under automorphisms. -/
+@[simp]
+theorem RootPairing.rootForm_smul_smul_apply {ι R M N : Type*} [Fintype ι] [CommRing R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
+    (g : P.Aut) (x y : M) :
+    P.RootForm (g • x) (g • y) = P.RootForm x y := by
+  simp only [← Equiv.weightHom_apply_eq_smul, Equiv.weightHom_apply, Equiv.weightEquiv_apply,
+    Hom.rootForm_weightMap]
+
+/-- The inverse of the coweight map of an equivalence of finite root pairings preserves the
+canonical coroot form. For an automorphism, this is its action on coweights. -/
+@[simp]
+theorem RootPairing.Equiv.corootForm_coweightEquiv_symm {ι ι₂ R M N M₂ N₂ : Type*} [Fintype ι]
+    [Fintype ι₂] [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    [AddCommGroup M₂] [Module R M₂] [AddCommGroup N₂] [Module R N₂] {P : RootPairing ι R M N}
+    {Q : RootPairing ι₂ R M₂ N₂} (e : P.Equiv Q) (x y : N) :
+    Q.CorootForm (e.coweightEquiv.symm x) (e.coweightEquiv.symm y) = P.CorootForm x y := by
+  simpa using (e.toHom.corootForm_coweightMap (e.coweightEquiv.symm x)
+    (e.coweightEquiv.symm y)).symm
 
 namespace RootPairing.InvariantForm
 

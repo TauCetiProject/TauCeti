@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Specializations
 public import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.Bilinear
 import TauCeti.Topology.Algebra.Module.Alternating.TopDegree
@@ -51,6 +52,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   the interior product by `u`.
 * `TauCeti.ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti`: the covector `⟪u, ·⟫` is the
   form of `u`.
+* `TauCeti.alternatingFormEquiv_symm_two_eq_sum`: the two-vector of a two-form `η` is
+  `½ ∑ᵢⱼ η(dᵢ, dⱼ) fᵢ ∧ fⱼ` in dual families `fᵢ`, `dᵢ`.
 * `TauCeti.alternatingFormEquiv_wedgeLeft_apply`: it carries exterior multiplication by `u` to
   the wedge with the covector `⟪u, ·⟫`.
 * `TauCeti.ofSubsingleton_innerSL_wedge_apply`: the wedge with the covector `⟪u, ·⟫` is the
@@ -82,6 +85,8 @@ product, a form is represented by `∑ α(b_{i₁}, …, b_{iₖ}) b*_{i₁} ∧
   product, `⟨Alt f, β⟩ = ∑ᵢ ⟨f(eᵢ), ι_{eᵢ} β⟩`.
 * `ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm`: the trace
   `∑ᵢ α(A eᵢ, eᵢ, w)` of a symmetric endomorphism `A` against an alternating form vanishes.
+* `ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft`: the pairing
+  `∑ᵢ F(t, eᵢ) ℓ(eᵢ)` of a two-form with a functional `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` is `⟨t♭ ∧ ι_t F, G⟩`.
 * `Module.Basis.alternatingFormEquiv_symm_eq_sum`: the element of `⋀ᵏ V` representing a form, in
   an arbitrary basis.
 
@@ -241,6 +246,31 @@ theorem alternatingFormEquiv_ιMulti_pair (u w : V) :
   have h := alternatingFormEquiv_wedgeLeft_apply u (ιMulti ℝ 1 ![w]) v
   rw [ExteriorAlgebra.wedgeLeft_ιMulti] at h
   simpa using h
+
+/-- **A two-form in dual families.** If `fᵢ` and `dᵢ` are finite families of vectors with
+`v = ∑ᵢ ⟪fᵢ, v⟫ dᵢ` for all `v`, then the two-vector representing the two-form `η` is
+`½ ∑ᵢⱼ η(dᵢ, dⱼ) fᵢ ∧ fⱼ`. -/
+theorem alternatingFormEquiv_symm_two_eq_sum {ι : Type*} [Fintype ι] {f d : ι → V}
+    (hfd : ∀ v, ∑ i, ⟪f i, v⟫ • d i = v) (η : V [⋀^Fin 2]→L[ℝ] ℝ) :
+    (alternatingFormEquiv V 2).symm η =
+      (2⁻¹ : ℝ) • ∑ i, ∑ j, η ![d i, d j] • ιMulti ℝ 2 ![f i, f j] := by
+  rw [LinearEquiv.symm_apply_eq]
+  ext v
+  -- Expand `η(v₀, v₁)` and `η(v₁, v₀)` in the vectors `dᵢ`.
+  have h (u w : V) : ∑ i, ∑ j, η ![d i, d j] * (⟪f i, u⟫ * ⟪f j, w⟫) = η ![u, w] := by
+    rw [← ContinuousAlternatingMap.flatL_apply_apply (𝕜 := ℝ) η u w]
+    conv_rhs => rw [← hfd u, ← hfd w]
+    simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
+      ContinuousAlternatingMap.flatL_apply_apply, smul_eq_mul, Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  have hswap : η ![v 1, v 0] = -η ![v 0, v 1] := by
+    simpa using ((ContinuousAlternatingMap.isAlt_toLinearMap₁₂_flatL η).neg (v 0) (v 1)).symm
+  rw [hv]
+  simp only [map_smul, map_sum, _root_.smul_apply, _root_.sum_apply, alternatingFormEquiv_apply,
+    inner_ιMulti_two, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, h, hswap]
+  ring
 
 /-- **A two-form represented in a frame.** A two-form `α` on a real normed space `T`, represented
 through the continuous linear map `e : T → V` by the two-vector `a`, in the sense that
@@ -616,6 +646,32 @@ theorem _root_.ContinuousAlternatingMap.sum_apply_vecCons_eq_zero_of_symm {k : �
   · rw [α.map_eq_zero_of_eq _ (i := 0) (j := 1) (by simp) Fin.zero_ne_one, mul_zero]
   · rw [hA, α.apply_vecCons_vecCons_swap]
     ring
+
+/-- **Contraction with `ι_t F` in an orthonormal basis.** Let `F` and `G` be two-forms, `t` a
+vector, and `ℓ` a functional with `ℓ(v) = ⟨t♭ ∧ v♭, G⟩` for `v ⊥ t`, where `v♭ = ⟪v, ·⟫`. Then
+`∑ᵢ F(t, eᵢ) ℓ(eᵢ) = ⟨t♭ ∧ ι_t F, G⟩` for every orthonormal basis `(eᵢ)`. -/
+theorem _root_.ContinuousAlternatingMap.sum_apply_mul_eq_alternatingFormInner_wedge_curryLeft
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ V) {t : V}
+    {G : V [⋀^Fin 2]→L[ℝ] ℝ} {ℓ : V →ₗ[ℝ] ℝ}
+    (hℓ : ∀ v : V, ⟪v, t⟫ = 0 → ℓ v = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ v))) G) :
+    ∑ i, F ![t, b i] * ℓ (b i) = alternatingFormInner V 2
+      ((ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1) (innerSL ℝ t)).wedge
+        (F.curryLeft t)) G := by
+  -- The vector `v = ∑ᵢ F(t, eᵢ) eᵢ` is the metric dual of `ι_t F`, which is orthogonal to `t`.
+  obtain ⟨L, hL⟩ := (ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)).surjective
+    (F.curryLeft t)
+  obtain ⟨v, hv'⟩ : ∃ v : V, ContinuousAlternatingMap.ofSubsingleton ℝ V ℝ (0 : Fin 1)
+      (innerSL ℝ v) = F.curryLeft t :=
+    ⟨(InnerProductSpace.toDual ℝ V).symm L, by rw [InnerProductSpace.innerSL_toDual_symm, hL]⟩
+  have hv (u : V) : ⟪v, u⟫ = F ![t, u] := by
+    simpa using congr($hv' ![u])
+  have hvt : ⟪v, t⟫ = 0 := by
+    rw [hv]
+    exact F.map_eq_zero_of_eq ![t, t] (i := 0) (j := 1) rfl (by decide)
+  rw [← hv', ← hℓ v hvt, ← b.sum_repr v, map_sum]
+  simp only [map_smul, smul_eq_mul, b.repr_apply_apply, real_inner_comm, hv]
 
 end TauCeti
 

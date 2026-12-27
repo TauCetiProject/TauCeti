@@ -91,7 +91,7 @@ noncomputable def tripleBiprodTransIso [T.Full] {P Q S : C} (α : T.obj P ≅ T.
     tripleBiprod T ⟨P, Q, α⟩ ⟨Q, S, β⟩ ≅ tripleBiprod T ⟨P, S, α ≪≫ β⟩ ⟨Q, Q, Iso.refl _⟩ :=
   mkIso (Iso.refl _) (Biprod.whiteheadIso (T.preimage β.hom) (T.preimage β.inv)) (by
     have := preservesBinaryBiproducts_of_preservesBiproducts T
-    dsimp only [tripleBiprod]
+    simp only [tripleBiprod, Functor.mapBiprodIso_def]
     refine Functor.map_biprod_hom_ext ?_ ?_ <;>
       simp only [Category.assoc, Iso.trans_hom, Iso.symm_hom, biprod.mapIso_hom, Iso.refl_hom,
         T.map_id, Category.id_comp, Functor.mapBiprod_hom, Functor.mapBiprod_inv_map_fst,

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Decomposition
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Base change of adjoint weight spaces and roots
@@ -39,6 +39,8 @@ For a chosen split maximal torus `T` (`TauCeti.SplitMaximalTorus`) and its base 
 
 ## Main results
 
+* `Derivation.adjointWeightSpace_eq_map_weightSpace`: for every homomorphism `D(M) → G_S`, the
+  weight spaces of the Lie algebra of `G_S` are those of the scalar extension of `𝔤`.
 * `Derivation.adjointWeightSpace_baseChange`: `𝔤_{S,α}` is the image of `(𝔤_α).baseChange S`.
 * `Derivation.adjointWeightSpaceBaseChangeEquiv`: the linear equivalence
   `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}`.
@@ -73,6 +75,30 @@ variable {R S : Type u} {H : Type v} [CommRing R] [CommRing S] [Algebra R S] [Co
   [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
 variable {M : Type*} [CommGroup M]
 
+/-- **Weight spaces of the Lie algebra of a base change.** For a homomorphism `D(M) → G_S` that
+need not be defined over `R`, with coordinate map `πS`, the `α`-weight space of the Lie algebra of
+`G_S` is the image of the `α`-weight space of the scalar extension `S ⊗[R] Lie G` of the adjoint
+representation. -/
+theorem adjointWeightSpace_eq_map_weightSpace (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M) (α : M) :
+    letI := adjointComodule (R := R) (H := H)
+    letI := Comodule.baseChange (R := R) (H := H)
+      (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+    adjointWeightSpace πS α =
+      (DiagonalizableGroup.weightSpace (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+        πS.toCoalgHom α).map (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
+  let _ := adjointComodule (R := R) (H := H)
+  let _ := adjointComodule (R := S) (H := S ⊗[R] H)
+  let _ := Comodule.baseChange (R := R) (H := H)
+    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
+  -- The comparison of Lie algebras is a surjective comodule morphism.
+  let e : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
+      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
+    { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
+      map_coact := map_coact_cotangentDualBaseChangeEquiv }
+  rw [adjointWeightSpace_eq_weightSpace]
+  exact DiagonalizableGroup.weightSpace_eq_map_of_surjective πS.toCoalgHom e
+    (cotangentDualBaseChangeEquiv R S H).surjective α
+
 /-- **Adjoint weight spaces commute with base change.** If `πS : S ⊗[R] H → S[M]` agrees with
 `π : H → R[M]` on `1 ⊗ h`, then the `α`-weight space of the Lie algebra of `Spec (S ⊗[R] H)` is
 the image of the base change of the `α`-weight space of the Lie algebra of `Spec H`.
@@ -85,21 +111,9 @@ theorem adjointWeightSpace_baseChange (π : H →ₐc[R] MonoidAlgebra R M)
       ((adjointWeightSpace π α).baseChange S).map
         (cotangentDualBaseChangeEquiv R S H).toLinearMap := by
   let _ := adjointComodule (R := R) (H := H)
-  let _ := adjointComodule (R := S) (H := S ⊗[R] H)
-  let _ := Comodule.baseChange (R := R) (H := H)
-    (M := Module.Dual R (Bialgebra.CotangentSpace R H)) S
-  -- The comparison of Lie algebras is a comodule morphism, so it pulls weight spaces back.
-  let e : Comodule.Hom S (S ⊗[R] H) (S ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H))
-      (Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) :=
-    { toLinearMap := (cotangentDualBaseChangeEquiv R S H).toLinearMap
-      map_coact := map_coact_cotangentDualBaseChangeEquiv }
-  have hcomap := DiagonalizableGroup.weightSpace_eq_comap_of_injective πS.toCoalgHom e
-    (cotangentDualBaseChangeEquiv R S H).injective α
-  rw [DiagonalizableGroup.weightSpace_baseChange (Module.Dual R (Bialgebra.CotangentSpace R H))
-    π.toCoalgHom πS.toCoalgHom (by simp [hπ, Algebra.ofId_apply]) α] at hcomap
-  rw [adjointWeightSpace_eq_weightSpace, adjointWeightSpace_eq_weightSpace, hcomap]
-  exact (Submodule.map_comap_eq_of_surjective (cotangentDualBaseChangeEquiv R S H).surjective
-    _).symm
+  rw [adjointWeightSpace_eq_map_weightSpace, adjointWeightSpace_eq_weightSpace,
+    DiagonalizableGroup.weightSpace_baseChange (Module.Dual R (Bialgebra.CotangentSpace R H))
+      π.toCoalgHom πS.toCoalgHom (by simp [hπ, Algebra.ofId_apply]) α]
 
 /-- The scalar extension of the adjoint weight space `𝔤_α` is the adjoint weight space of the
 base change, through the comparison of Lie algebras. No flatness is needed, since `𝔤_α` is a
@@ -107,12 +121,10 @@ direct summand of the Lie algebra. -/
 noncomputable def adjointWeightSpaceBaseChangeEquiv (π : H →ₐc[R] MonoidAlgebra R M)
     (πS : S ⊗[R] H →ₐc[S] MonoidAlgebra S M)
     (hπ : ∀ h, πS (1 ⊗ₜ h) = MonoidAlgebra.mapAlgHom M (Algebra.ofId R S) (π h)) (α : M) :
-    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α :=
-  (LinearEquiv.ofBijective ((adjointWeightSpace π α).toBaseChange S) <| by
-    classical
-    exact DirectSum.IsInternal.toBaseChange_bijective _ (isInternal_adjointWeightSpace π) α).trans
-    (((cotangentDualBaseChangeEquiv R S H).submoduleMap _).trans
-      (LinearEquiv.ofEq _ _ (adjointWeightSpace_baseChange π πS hπ α).symm))
+    S ⊗[R] adjointWeightSpace π α ≃ₗ[S] adjointWeightSpace πS α := by
+  classical
+  exact (isInternal_adjointWeightSpace π).summandBaseChangeEquiv
+    (cotangentDualBaseChangeEquiv R S H) (adjointWeightSpace_baseChange π πS hπ α).symm
 
 /-- The equivalence `S ⊗[R] 𝔤_α ≃ₗ[S] 𝔤_{S,α}` is the comparison of Lie algebras. -/
 @[simp]
@@ -124,9 +136,8 @@ theorem coe_adjointWeightSpaceBaseChangeEquiv_tmul (π : H →ₐc[R] MonoidAlge
         Module.Dual S (Bialgebra.CotangentSpace S (S ⊗[R] H))) =
       cotangentDualBaseChangeEquiv R S H (s ⊗ₜ (x : Module.Dual R
         (Bialgebra.CotangentSpace R H))) := by
-  simp only [adjointWeightSpaceBaseChangeEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, LinearEquiv.submoduleMap_apply]
-  rw [LinearEquiv.ofBijective_apply, Submodule.coe_toBaseChange_tmul]
+  simp only [adjointWeightSpaceBaseChangeEquiv,
+    DirectSum.IsInternal.coe_summandBaseChangeEquiv_tmul]
 
 /-- **A free adjoint weight space keeps its rank under base change** to a nontrivial ring. In
 particular the dimension of a root space does not change under extension of the base field. -/

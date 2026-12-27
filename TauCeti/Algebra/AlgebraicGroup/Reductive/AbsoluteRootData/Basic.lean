@@ -265,19 +265,15 @@ permutes the roots, and it respects the coroots because it normalizes the Weyl g
 theorem weightAction_mem_range_weightHom (σ : Field.absoluteGaloisGroup k) :
     D.weightAction σ ∈ (RootPairing.Equiv.weightHom D.rootDatum).range := by
   have := D.finite_index
-  -- The absolute Weyl group, acting on the weights.
-  let W := (D.torus.absoluteWeylGroup D.isTorus).comap D.characterMulAut
-  have : Finite W := Finite.of_injective
-    (fun w : W ↦ (⟨_, w.property⟩ : D.torus.absoluteWeylGroup D.isTorus)) fun _ _ h ↦
-      Subtype.ext (D.characterMulAut_injective (congrArg Subtype.val h))
   have hσ : D.characterMulAut (D.weightAction σ) = MulDistribMulAction.toMulAut _ _ σ :=
     D.characterMulAut_eq_iff.mpr fun x ↦ by
       rw [characterEquiv_weightAction, CommHopfAlgCat.toMul_smul,
         MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply]
-  refine RootPairing.mem_range_weightHom_of_conj_mem W (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
+  refine RootPairing.mem_range_weightHom_of_conj_mem D.characterMulAut_injective
+    (D.torus.absoluteWeylGroup D.isTorus) (fun i ↦ ?_) (fun w hw ↦ ?_) fun i ↦ ?_
   · obtain ⟨w, hw, h⟩ := D.exists_reflection i
-    exact Subgroup.mem_comap.mpr (D.characterMulAut_eq_iff.mpr h ▸ hw)
-  · rw [Subgroup.mem_comap, map_mul, map_mul, map_inv, hσ]
+    exact D.characterMulAut_eq_iff.mpr h ▸ hw
+  · rw [map_mul, map_mul, map_inv, hσ]
     exact D.torus.conj_mem_absoluteWeylGroup D.isTorus σ hw
   · obtain ⟨j, hj⟩ := D.mem_absoluteRoots_iff.mp <|
       (D.torus.smul_mem_absoluteRoots_iff D.isTorus σ).mpr (D.mem_absoluteRoots_iff.mpr ⟨i, rfl⟩)

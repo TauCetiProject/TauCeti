@@ -66,7 +66,8 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   (`not_isReal_of_isTotallyComplex` makes `IsTotallyPositive` `simp` to `True`).
 * `NumberField.totallyPositiveIntegerUnits`: the corresponding subgroup of the arithmetic
   units `(𝓞 K)ˣ`, the preimage of `totallyPositiveUnits` under `(𝓞 K)ˣ → Kˣ`, with
-  `mem_totallyPositiveIntegerUnits` and `sq_mem_totallyPositiveIntegerUnits`.
+  `mem_totallyPositiveIntegerUnits`, `sq_mem_totallyPositiveIntegerUnits` and
+  `square_le_totallyPositiveIntegerUnits`.
 * `NumberField.exists_isTotallyPositive_sub_mem`: every residue class modulo a nonzero ideal of
   `𝓞 K` contains a nonzero totally positive integer.
 * `NumberField.ratCast_norm_eq_prod_dite`: the signed product formula, writing the norm
@@ -91,7 +92,10 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
   `Submodule.mem_multiplierUnits`. They do not change when `M` is rescaled
   (`Submodule.multiplierUnits_smul`), and for an `𝓞 K`-submodule they contain the image of
-  `totallyPositiveIntegerUnits` (`Submodule.units_map_mem_multiplierUnits_restrictScalars`).
+  `totallyPositiveIntegerUnits` (`Submodule.units_map_mem_multiplierUnits_restrictScalars`). For
+  a nonzero finitely generated `𝓞 K`-submodule, such as the ring of integers itself or a nonzero
+  fractional ideal, `U⁺` is exactly the image of `totallyPositiveIntegerUnits`
+  (`Submodule.multiplierUnits_restrictScalars`, `FractionalIdeal.multiplierUnits_restrictScalars`).
 -/
 
 public section
@@ -307,6 +311,14 @@ theorem sq_mem_totallyPositiveIntegerUnits (u : (𝓞 K)ˣ) :
     u ^ 2 ∈ totallyPositiveIntegerUnits := by
   rw [totallyPositiveIntegerUnits, Subgroup.mem_comap, map_pow]
   exact sq_mem_totallyPositiveUnits _
+
+omit [NumberField K] in
+/-- The squares of integer units are totally positive integer units. -/
+theorem square_le_totallyPositiveIntegerUnits :
+    Subgroup.square (𝓞 K)ˣ ≤ totallyPositiveIntegerUnits := by
+  intro u hu
+  obtain ⟨v, rfl⟩ := Subgroup.mem_square.mp hu
+  simpa only [sq] using sq_mem_totallyPositiveIntegerUnits v
 
 omit [NumberField K] in
 /-- For a totally complex field every integer unit is (vacuously) totally positive:
@@ -589,4 +601,44 @@ theorem units_map_mem_multiplierUnits_restrictScalars (I : Submodule (𝓞 K) K)
   simp only [Units.coe_map, MonoidHom.coe_ofClass, restrictScalars_mem]
   simpa [Units.smul_def, Algebra.smul_def] using (I.smul_mem_iff' u).symm
 
+/-- **`U⁺` of a lattice with multiplier ring `𝓞 K`.** For a nonzero finitely generated
+`𝓞 K`-submodule `I` of a field `K`, viewed as a `ℤ`-submodule, the totally positive multiplier units
+are the images of the totally positive units of `𝓞 K`: a unit `u` of `K` with `u I = I` is integral
+over `𝓞 K`, hence over `ℤ`, together with its inverse. -/
+theorem multiplierUnits_restrictScalars {I : Submodule (𝓞 K) K} (hI : I ≠ ⊥) (hfg : I.FG) :
+    (I.restrictScalars ℤ).multiplierUnits =
+      NumberField.totallyPositiveIntegerUnits.map
+        (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)) := by
+  refine le_antisymm (fun u hu => ?_) (Subgroup.map_le_iff_le_comap.2 fun v hv =>
+    units_map_mem_multiplierUnits_restrictScalars I hv)
+  obtain ⟨hpos, hmul⟩ := mem_multiplierUnits.1 hu
+  -- A unit of `K` preserving `I` is integral over `𝓞 K`, hence over `ℤ`.
+  have hint (w : Kˣ) (hw : ∀ m ∈ I, (w : K) * m ∈ I) : (w : K) ∈ integralClosure ℤ K :=
+    (mem_integralClosure_iff ℤ K).2
+      (isIntegral_trans _ (isIntegral_of_smul_mem_submodule I hI hfg _ hw))
+  have h₁ := hint u fun m hm => (hmul m).1 hm
+  have h₂ := hint u⁻¹ fun m hm => by simpa using (hmul ((u⁻¹ : Kˣ) * m)).2 (by simpa using hm)
+  have h₃ : (⟨_, h₁⟩ : 𝓞 K) * ⟨_, h₂⟩ = 1 := by ext; simp
+  have h₄ : (⟨_, h₂⟩ : 𝓞 K) * ⟨_, h₁⟩ = 1 := by ext; simp
+  let v : (𝓞 K)ˣ := ⟨_, _, h₃, h₄⟩
+  exact ⟨v, NumberField.mem_totallyPositiveIntegerUnits.2 (by simpa [v] using hpos),
+    Units.ext (by simp [v])⟩
+
 end Submodule
+
+namespace FractionalIdeal
+
+open scoped nonZeroDivisors
+
+variable {K : Type*} [Field K]
+
+/-- **`U⁺` of a fractional ideal.** The totally positive multiplier units of an invertible
+fractional ideal `I` of `𝓞 K`, viewed as a `ℤ`-submodule of `K`, are the images of the totally
+positive units of `𝓞 K`. -/
+theorem multiplierUnits_restrictScalars (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
+    ((I : Submodule (𝓞 K) K).restrictScalars ℤ).multiplierUnits =
+      NumberField.totallyPositiveIntegerUnits.map
+        (Units.map (algebraMap (𝓞 K) K : 𝓞 K →* K)) :=
+  Submodule.multiplierUnits_restrictScalars (coeToSubmodule_ne_bot.2 I.ne_zero) (fg_unit I)
+
+end FractionalIdeal

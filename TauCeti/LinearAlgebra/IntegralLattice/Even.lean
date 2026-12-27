@@ -100,6 +100,11 @@ theorem even_integralNorm_add (L : IntegralLattice V) {x y : L}
   rw [L.integralNorm_add]
   exact (hx.add hy).add (even_two_mul _)
 
+/-- A lattice containing a vector of odd integral norm is not even. -/
+theorem not_isEven_of_odd_integralNorm (L : IntegralLattice V) {x : L}
+    (hx : Odd (L.integralNorm x)) : ¬L.IsEven :=
+  fun hE ↦ Int.not_even_iff_odd.mpr hx (hE x)
+
 /-- Every integer multiple of a vector with even integral norm has even integral norm. -/
 theorem even_integralNorm_zsmul (L : IntegralLattice V) {x : L}
     (hx : Even (L.integralNorm x)) (a : ℤ) : Even (L.integralNorm (a • x)) := by

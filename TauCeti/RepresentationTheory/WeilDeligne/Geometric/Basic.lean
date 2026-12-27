@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
+public import TauCeti.NumberTheory.WeilNumber.Weight.IotaDecomposition
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.Charpoly
 
 /-!
@@ -50,6 +53,8 @@ lift, so it is stable under `W`.
 
 * `Representation.isGeometric_trivial`: the trivial representation is geometric relative to every
   `q > 1`.
+* `Representation.isGeometric_ofLinearCharacter_iff`: a character is geometric exactly when all its
+  values are Weil `q`-numbers of integer weights.
 * `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
   `ρ(w⁻¹)` and every `ρ(w ^ k)`.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
@@ -68,11 +73,15 @@ lift, so it is stable under `W`.
   `Representation.weightPart_apply_le_comap_of_finite_image_ker`: if `ρ` has finite image on the
   kernel of `d`, elements with the same image under `d` have the same weight parts, and, for `d`
   with commutative target, these are stable under `ρ`.
+* `Representation.iotaWeightPart_apply_eq_of_finite_image_ker`,
+  `Representation.iotaWeightPart_apply_le_comap_of_finite_image_ker`: the same for the parts of a
+  given weight at a field embedding `ι` into `ℂ`, for elements whose characteristic polynomials
+  split.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1)–(1.2.2) and
   Stabilités (1.2.5).
 -/
@@ -114,6 +123,20 @@ variable (V) in
 theorem isGeometric_trivial (hq : 1 < q) : (trivial E W V).IsGeometric q :=
   isGeometric_iff.mpr fun _ ↦ (isMixed_iff_forall_mem_aroots (AlgebraicClosure E)).mpr
     fun _ hα ↦ ⟨0, by rw [eq_one_of_mem_roots_map_charpoly_trivial hα]; exact isWeilNumber_one hq⟩
+
+/-- The one-dimensional representation of a character `χ` is mixed at `w` exactly when `χ(w)` is a
+Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isMixed_ofLinearCharacter_apply_iff (χ : W →* Eˣ) (w : W) :
+    IsMixed q (ofLinearCharacter χ w) ↔ ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  rw [ofLinearCharacter_eq_smul_one, isMixed_smul_one_iff]
+
+/-- The one-dimensional representation of a character `χ` is geometric exactly when every value of
+`χ` is a Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isGeometric_ofLinearCharacter_iff (χ : W →* Eˣ) :
+    (ofLinearCharacter χ).IsGeometric q ↔ ∀ w, ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  simp only [isGeometric_iff, isMixed_ofLinearCharacter_apply_iff]
 
 /-- The restriction of a geometric representation along a monoid homomorphism is geometric. -/
 theorem IsGeometric.comp {W' : Type*} [Monoid W'] (h : ρ.IsGeometric q) (f : W' →* W) :
@@ -281,5 +304,35 @@ theorem weightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →*
   · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
 
 end Degree
+
+section DegreeIota
+
+variable {E W V N : Type*} [Field E] [Group W] [AddCommGroup V] [Module E V]
+  [FiniteDimensional E V] {ρ : Representation E W V} {ι : E →+* ℂ}
+
+/-- **The `ι`-weight decomposition is independent of the Frobenius lift.** If the image under `ρ` of
+the kernel of a homomorphism `d` is finite, two elements with the same image under `d`, whose
+characteristic polynomials split, have the same `ι`-weight parts. -/
+theorem iotaWeightPart_apply_eq_of_finite_image_ker [MulOneClass N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {w w' : W} (hw : (ρ w).charpoly.Splits)
+    (hw' : (ρ w').charpoly.Splits) (h : d w = d w') (q β : ℝ) :
+    iotaWeightPart ι q β (ρ w) = iotaWeightPart ι q β (ρ w') := by
+  obtain ⟨n, hn, hpow⟩ := ρ.exists_pow_eq_pow_of_finite_image_ker d hd h
+  rw [← iotaWeightPart_pow hw hn, hpow, iotaWeightPart_pow hw' hn]
+
+/-- If the image under `ρ` of the kernel of a homomorphism `d` to a commutative monoid is finite,
+as for the degree of a Weil group, the `ι`-weight parts of `ρ(x)` are stable under `ρ` for every `x`
+such that the characteristic polynomial of `ρ(x)` splits. -/
+theorem iotaWeightPart_apply_le_comap_of_finite_image_ker [CommMonoid N] {d : W →* N}
+    (hd : (ρ '' (d.ker : Set W)).Finite) {x : W} (hx : (ρ x).charpoly.Splits) (y : W) (q β : ℝ) :
+    iotaWeightPart ι q β (ρ x) ≤ (iotaWeightPart ι q β (ρ x)).comap (ρ y) := by
+  -- `ρ(y)` carries the parts of `ρ(x)` to those of `ρ(y x y⁻¹)`, and `d (y x y⁻¹) = d x`.
+  rw [← Submodule.map_le_iff_le_comap]
+  refine ((ρ y).map_iotaWeightPart_le (G := ρ (y * x * y⁻¹)) ?_).trans_eq
+    (iotaWeightPart_apply_eq_of_finite_image_ker hd (by rwa [charpoly_apply_conj]) hx ?_ q β)
+  · simp [← Module.End.mul_eq_comp, ← map_mul]
+  · rw [map_mul, map_mul, mul_right_comm, ← map_mul, mul_inv_cancel, map_one, one_mul]
+
+end DegreeIota
 
 end Representation

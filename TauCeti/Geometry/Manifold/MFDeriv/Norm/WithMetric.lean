@@ -160,7 +160,7 @@ theorem eLpNorm_norm_toWithMetric_comp_ofWithMetric_le {s : Set M} (hs : Measura
 differential, the operator norm of `Df` for the metrics `g` and `h` is almost everywhere strongly
 measurable for the volume of `g`. -/
 theorem IsChartMeasurableMFDeriv.aestronglyMeasurable_norm_toWithMetric_comp_ofWithMetric
-    [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure] [I.Boundaryless]
+    [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
     (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f) :
     AEStronglyMeasurable (fun x : WithMetric g ↦
       ‖(mfderiv J J (toWithMetric h) (f x.ofWithMetric)).comp

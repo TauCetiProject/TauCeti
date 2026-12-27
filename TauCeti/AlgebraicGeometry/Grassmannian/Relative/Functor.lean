@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
 public import TauCeti.CategoryTheory.Category.Basic
 
+import TauCeti.AlgebraicGeometry.Scheme.Sections.Tower
+import TauCeti.AlgebraicGeometry.Sites.SmallAffineZariski
 import TauCeti.AlgebraicGeometry.VectorBundle.ShortExact
 import TauCeti.RingTheory.TensorProduct.BaseChange.Kernel
 
@@ -72,7 +74,7 @@ variable {Q : FiniteLocallyFreeSheaf T} (q : (Modules.pullback g).obj E ⟶ Q.ob
 /-- The restriction of the classifying morphism of `q` to an affine open `V` of `T` lying over an
 affine open `W` of `X` is the point of `G(k, Γ(E, W))` over `Γ(T, V)` obtained from the kernel of
 `q` over `V` through `Γ(g^* E, V) ≃ Γ(T, V) ⊗[Γ(X, W)] Γ(E, W)`. -/
-private theorem fromSpec_grassmannianClassifyingHom {W : X.affineOpens} {V : T.affineOpens}
+theorem fromSpec_grassmannianClassifyingHom {W : X.affineOpens} {V : T.affineOpens}
     (hVW : V.val ≤ g ⁻¹ᵁ W.val) :
     letI := (g.appLE W V hVW).hom.toAlgebra
     letI := Module.compHom Γ((Modules.pullback g).obj E, V) (g.appLE W V hVW).hom
@@ -167,9 +169,7 @@ private theorem specMap_appLE_toSchemeHom_grassmannianQuotientPoint
   let := (g.appLE W V hVW).hom.toAlgebra
   let := ((h ≫ g).appLE W V' hV'W).hom.toAlgebra
   let := (h.appLE V V' hV'V).hom.toAlgebra
-  have : IsScalarTower Γ(X, W) Γ(T, V) Γ(T', V') := .of_algebraMap_eq fun r ↦ by
-    rw [RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra, RingHom.algebraMap_toAlgebra,
-      ← CommRingCat.comp_apply, Scheme.Hom.appLE_comp_appLE]
+  have := h.isScalarTower_appLE g hVW hV'V
   -- The algebra map `Γ(T, V) → Γ(T', V')` of the scalar tower is `h.appLE V V' hV'V`.
   have happLE : h.appLE V V' hV'V = CommRingCat.ofHom
       ((IsScalarTower.toAlgHom Γ(X, W) Γ(T, V) Γ(T', V') : Γ(T, V) →+* Γ(T', V'))) := by
@@ -187,9 +187,7 @@ private theorem specMap_appLE_toSchemeHom_grassmannianQuotientPoint
   have := IsScalarTower.of_compHom Γ(X, W) Γ(T', V') Γ(FE', V')
   let := Module.compHom Γ(FE', V') (h.appLE V V' hV'V).hom
   have := IsScalarTower.of_compHom Γ(T, V) Γ(T', V') Γ(FE', V')
-  have : IsScalarTower Γ(X, W) Γ(T, V) Γ(FE', V') := .of_algebraMap_smul fun r x ↦ by
-    rw [← algebraMap_smul Γ(T', V') (algebraMap Γ(X, W) Γ(T, V) r) x,
-      ← algebraMap_smul Γ(T', V') r x, ← IsScalarTower.algebraMap_apply]
+  have : IsScalarTower Γ(X, W) Γ(T, V) Γ(FE', V') := .to₁₂₄ _ _ Γ(T', V') _
   obtain ⟨ψ, hψs, hψ⟩ :=
     exists_isBaseChange_app_pullbackSectionsLE h ((Modules.pullbackComp h g).hom.app E) hV'V
   have hVW₁ := g.isBaseChange_pullbackSectionsLE_appLE E W.property V.property hVW
@@ -226,8 +224,7 @@ theorem comp_grassmannianClassifyingHom {Q' : FiniteLocallyFreeSheaf T'}
       using he
   -- Compare both sides over affine opens `V' ≤ h⁻¹ V` and `V ≤ g⁻¹ W`, as points of the
   -- Grassmannian scheme of `Γ(E, W)` over `Γ(T', V')`.
-  refine Scheme.hom_ext_of_isOpenCover_fromSpec (.mk <| (iSup_range' (fun V ↦ V) _).symm.trans
-    (h.isBasis_range_affineOpens_le_preimage_le_preimage g).isOpenCover)
+  refine Scheme.hom_ext_of_isOpenCover_fromSpec (h.isOpenCover_affineTriple g)
     fun ⟨(V', V, W), hV'V, hVW⟩ ↦ ?_
   have hV'W : V'.val ≤ (h ≫ g) ⁻¹ᵁ W.val := fun x hx ↦ hVW (hV'V hx)
   rw [fromSpec_grassmannianClassifyingHom _ _ hV'W,
