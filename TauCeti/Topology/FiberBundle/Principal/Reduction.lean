@@ -163,6 +163,18 @@ theorem reductionTotalSpaceEquiv_symm_apply (p : S) :
       ⟨(p : TotalSpace G P).proj, ⟨(p : TotalSpace G P).snd, p.property⟩⟩ :=
   (rfl)
 
+variable [∀ b, MulAction Gᵐᵒᵖ (P b)] in
+/-- The identification of the total space of the fibres of the reduction with `S` intertwines the
+right actions of `H`. -/
+@[simp]
+theorem reductionTotalSpaceEquiv_smul (hSH : ∀ p ∈ S, ∀ g ∈ H, op g • p ∈ S) (g : Hᵐᵒᵖ)
+    (p : TotalSpace H (ReductionFiber S)) :
+    letI := reductionFiberMulAction hSH
+    letI := reductionMulAction hSH
+    reductionTotalSpaceEquiv H S (g • p) = g • reductionTotalSpaceEquiv H S p :=
+  Subtype.ext ((coe_reductionMulAction_smul hSH g _).trans
+    (TotalSpace.smul_mk (op (g.unop : G)) p.proj p.snd.val)).symm
+
 variable [TopologicalSpace (TotalSpace G P)]
 
 /-- The topology on the total space of the fibres of the reduction induced from the total space of
@@ -180,6 +192,11 @@ def reductionTotalSpaceHomeomorph : TotalSpace H (ReductionFiber S) ≃ₜ S :=
 @[simp]
 theorem coe_reductionTotalSpaceHomeomorph :
     ⇑(reductionTotalSpaceHomeomorph H S) = reductionTotalSpaceEquiv H S :=
+  (rfl)
+
+@[simp]
+theorem coe_reductionTotalSpaceHomeomorph_symm :
+    ⇑(reductionTotalSpaceHomeomorph H S).symm = (reductionTotalSpaceEquiv H S).symm :=
   (rfl)
 
 variable (H S) in
@@ -217,6 +234,15 @@ noncomputable def reductionFiberBundle : FiberBundle H (ReductionFiber S) :=
   hS.atlas.fiberBundleOfHomeomorph (reductionTotalSpaceHomeomorph H S) (fun _ ↦ rfl)
     (ReductionFiber.isInducing_totalSpaceMk H S)
 
+/-- The trivialization at `b` of the fibres of the reduction is the chosen equivariant
+trivialization of `S` at `b`, transported along `reductionTotalSpaceHomeomorph`. -/
+theorem trivializationAt_reductionFiberBundle (b : B) :
+    letI := reductionFiberBundle hS
+    trivializationAt H (ReductionFiber S) b =
+      (hS.atlas.trivAt b).compHomeomorphOfEq (reductionTotalSpaceHomeomorph H S)
+        (fun _ ↦ by simp) :=
+  hS.atlas.trivializationAt_fiberBundleOfHomeomorph _ _ _ b
+
 /-- **A locally trivial reduction of a principal bundle is a principal `H`-bundle** with fibres
 `ReductionFiber S`. -/
 theorem principalBundle_reductionFiber (hSH : ∀ p ∈ S, ∀ g ∈ H, op g • p ∈ S) :
@@ -226,8 +252,7 @@ theorem principalBundle_reductionFiber (hSH : ∀ p ∈ S, ∀ g ∈ H, op g •
   letI := reductionMulAction hSH
   letI := reductionFiberMulAction hSH
   hS.atlas.principalBundle_of_homeomorph _ _ _
-    (fun b q g ↦ Subtype.ext ((TotalSpace.smul_mk (op (g.unop : G)) b q.val).symm.trans
-      (coe_reductionMulAction_smul hSH g (reductionTotalSpaceHomeomorph H S ⟨b, q⟩)).symm))
+    (fun b q g ↦ reductionTotalSpaceEquiv_smul hSH g ⟨b, q⟩)
     fun t ht p hp g ↦ by
     rw [hS.atlas_charts] at ht
     obtain ⟨b, rfl⟩ := ht

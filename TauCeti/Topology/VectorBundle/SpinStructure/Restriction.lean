@@ -129,13 +129,18 @@ bundle for the last-vector stabilizer `H ⊆ Spinᶜ(n + 1)`, together with the 
     -- Read through `ι`, both sides are frames of `s` applied to vectors with last coordinate `0`,
     -- and `g` is the image of an element of `Spinᶜ(n)`, whose rotation fixes the last coordinate.
     dsimp only
-    rw [OrthonormalFrameBundle.coe_apply_frame_restrict_mk,
-      OrthonormalFrameBundle.coe_apply_frame_restrict_mk, WithLp.ofLp_toLp, WithLp.ofLp_toLp,
-      PrincipalBundle.coe_reductionFiberMulAction_smul, unop_op, s.frameAt_smul,
-      MonoidHom.comp_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      ← realCliffordSpinCInclusion_realCliffordSpinCContinuousMulEquivLastStabilizer_symm_apply n g]
-    simp only [Subgroup.coe_subtype, toSpecialOrthogonal_realCliffordSpinCInclusion_snoc,
-      MonoidHom.coe_ofClass, MulEquiv.coe_toMulEquiv]
+    simp only [OrthonormalFrameBundle.coe_apply_frame_restrict_mk,
+      PrincipalBundle.coe_reductionFiberMulAction_smul, unop_op, s.frameAt_smul]
+    rw [← realCliffordSpinCInclusion_realCliffordSpinCContinuousMulEquivLastStabilizer_symm_apply
+      n g]
+    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.coe_ofClass,
+      MulEquiv.coe_toMulEquiv, toSpecialOrthogonal_realCliffordSpinCInclusion_snoc]
+
+/-- The principal bundle of `sectionPointsLift` is that of the points of `s` adapted to `σ`. -/
+@[simp]
+theorem sectionPointsLift_P (s : SpinCStructure F' E' (n + 1)) :
+    (s.sectionPointsLift hσ hσ₁ hι).P = PrincipalBundle.ReductionFiber (s.sectionPoints σ) :=
+  (rfl)
 
 /-- The frame of an adapted point `p` in `sectionPointsLift` is the restriction of the frame of `p`
 in `s`. -/
@@ -167,7 +172,8 @@ theorem coe_apply_frameAt_restrict_inl (s : SpinCStructure F' E' (n + 1)) {x : X
     ((ι x ((s.restrict hσ hσ₁ hι).frameAt (PrincipalBundle.Extend.inl
         (P := (s.sectionPointsLift hσ hσ₁ hι).P) (σH n)
         (realCliffordSpinCContinuousMulEquivLastStabilizer n).symm.continuous
-        ⟨p, hp⟩) v) : (ℝ ∙ σ x)ᗮ) : E' x) =
+        (⟨p, hp⟩ : PrincipalBundle.ReductionFiber (s.sectionPoints σ) x)) v) :
+          (ℝ ∙ σ x)ᗮ) : E' x) =
       s.frameAt p (WithLp.toLp 2 (Fin.snoc (WithLp.ofLp v) 0)) := by
   -- The frame of `[p, 1]` is the restricted frame of `p` (`toFrame_extendSpinC_inl`).
   have h := ((s.restrict hσ hσ₁ hι).toFrame_mk _).symm.trans
@@ -257,7 +263,7 @@ variable {X : Type*} [TopologicalSpace X] {F : Type*} {E : X → Type} [∀ x, N
 points, `p ↦ φ p`. -/
 def Equiv.sectionPointsLift {s t : SpinCStructure F' E' (n + 1)} (φ : s.Equiv t) :
     (s.sectionPointsLift hσ hσ₁ hι).Equiv (t.sectionPointsLift hσ hσ₁ hι) where
-  toEquiv x := (φ.toEquiv x).subtypeEquiv fun p ↦ (φ.mk_mem_sectionPoints_iff p).symm
+  toEquiv x := (φ.toEquiv x).subtypeEquiv fun p ↦ (φ.mk_toEquiv_mem_sectionPoints_iff p).symm
   continuous_toFun :=
     (PrincipalBundle.isInducing_totalSpaceMk_reductionFiber_val _ _).continuous_iff.2 <|
       φ.continuous_toFun.comp (PrincipalBundle.continuous_totalSpaceMk_reductionFiber_val _)

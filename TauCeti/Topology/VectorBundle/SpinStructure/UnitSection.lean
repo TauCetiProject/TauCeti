@@ -115,7 +115,7 @@ theorem mk_frameAt_mem_sectionFrames {x : X} {p : s.P x}
 
 /-- An equivalence of `Spinᶜ` structures keeps points adapted to `σ` adapted, since it preserves
 their frames. -/
-theorem _root_.TauCeti.OrthonormalFrameLift.Equiv.mk_mem_sectionPoints_iff
+theorem _root_.TauCeti.OrthonormalFrameLift.Equiv.mk_toEquiv_mem_sectionPoints_iff
     {t : SpinCStructure F E (n + 1)} (φ : s.Equiv t)
     {x : X} (p : s.P x) :
     (⟨x, φ.toEquiv x p⟩ : TotalSpace (realCliffordSpinCGroupZero (n + 1)) t.P) ∈
