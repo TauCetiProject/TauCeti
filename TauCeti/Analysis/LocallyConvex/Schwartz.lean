@@ -42,7 +42,8 @@ rapidly decreasing smooth functions.
   normed field are finite-dimensional.
 * `TauCeti.SchwartzSpace.of_totallyBounded_nhds_zero`,
   `TauCeti.SchwartzSpace.of_properSpace`, `TauCeti.SchwartzSpace.instSelf`: spaces with a totally
-  bounded zero-neighbourhood, proper normed spaces, and proper normed fields are Schwartz spaces.
+  bounded zero-neighbourhood, proper seminormed spaces, and proper normed fields are Schwartz
+  spaces.
 * `LinearMap.schwartzSpace_of_isInducing`, `Submodule.schwartzSpace`,
   `ContinuousLinearMap.schwartzSpace_of_isOpenMap`, `Submodule.schwartzSpace_quotient`,
   `TauCeti.SchwartzSpace.pi`, `TauCeti.SchwartzSpace.prod`,
@@ -222,8 +223,8 @@ theorem of_totallyBounded_nhds_zero {E : Type*} [AddCommGroup E] [Module 𝕜 E]
       totallyBounded_iff_subset_finite_iUnion_nhds_zero.1 htb (c • _)
         ((set_smul_mem_nhds_zero_iff hc).2 hU)⟩
 
-/-- Every proper normed space is a Schwartz space. -/
-theorem of_properSpace {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [ProperSpace E] :
+/-- Every proper seminormed space is a Schwartz space. -/
+theorem of_properSpace {E : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [ProperSpace E] :
     SchwartzSpace 𝕜 E :=
   of_totallyBounded_nhds_zero (Metric.closedBall_mem_nhds (0 : E) one_pos)
     (isCompact_closedBall (0 : E) 1).totallyBounded
