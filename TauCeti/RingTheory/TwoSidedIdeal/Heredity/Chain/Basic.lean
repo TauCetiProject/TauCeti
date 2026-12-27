@@ -61,7 +61,7 @@ theorem IsHeredityStep.isLeftHeredity_map_mk (e : IsHeredityStep I J) :
     (J.map (Quotient.mk I)).IsLeftHeredity := e.2
 
 /-- A heredity step survives reduction modulo the Jacobson radical. -/
-theorem IsHeredityStep.map_jacobson_lt (h : IsHeredityStep I J) :
+theorem IsHeredityStep.map_quotientMk_jacobson_lt (h : IsHeredityStep I J) :
     I.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) <
       J.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
   have hi := h.isLeftHeredity_map_mk.idempotent

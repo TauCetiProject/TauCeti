@@ -35,8 +35,8 @@ local notation "B" => (A ⧸ Ring.jacobson A)
 Neither endpoint needs to be prescribed. -/
 theorem HereditySeries.length_le_card_simpleSubmoduleClasses (s : HereditySeries A) :
     s.length ≤ Nat.card (SimpleSubmoduleClasses B B) :=
-  s.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt fun i ↦
-    IsHeredityStep.map_jacobson_lt (s.step i)
+  s.length_le_card_simpleSubmoduleClasses_of_map_quotientMk_jacobson_lt fun i ↦
+    IsHeredityStep.map_quotientMk_jacobson_lt (s.step i)
 
 /-- Construct a full chain by choosing a heredity step preserving an invariant of
 the current ideal. Only ideals satisfying the invariant need a successor. -/
@@ -61,8 +61,8 @@ theorem _root_.TauCeti.hasHeredityChain_of_step {P : TwoSidedIdeal A → Prop} (
       ((p.head_snoc J h).trans h₁) ?_
     simpa only [RelSeries.last_snoc] using hj
 
-/-- Construction by successive heredity quotients, including the zero ring.
-The hypothesis ranges only over quotients by idempotent ideals. -/
+/-- A semilocal ring has a full heredity chain if its quotient by every proper idempotent
+two-sided ideal has a nonzero left heredity ideal. This includes the zero ring. -/
 theorem _root_.TauCeti.hasHeredityChain_of_forall_quotient
     (step : ∀ I : TwoSidedIdeal A, I.asIdeal * I.asIdeal = I.asIdeal → I ≠ ⊤ →
       ∃ U : TwoSidedIdeal (A ⧸ I), U ≠ ⊥ ∧ U.IsLeftHeredity) :

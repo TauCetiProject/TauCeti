@@ -98,9 +98,11 @@ theorem radicalQuotientSupport_lt_iff :
         J.asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) := by
   simp only [lt_iff_le_not_ge, radicalQuotientSupport_le_iff]
 
-/-- Count strict increases by the isomorphism classes of simple left ideals of the
-semisimple quotient. These represent all simple modules since the radical kills them. -/
-theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt
+/-- Over a semilocal ring, a series of two-sided ideals whose images modulo the Jacobson
+radical strictly increase at each step has length at most the number of isomorphism classes
+of simple left ideals of the semisimple quotient. These represent all simple modules
+since the radical kills them. -/
+theorem _root_.RelSeries.length_le_card_simpleSubmoduleClasses_of_map_quotientMk_jacobson_lt
     {r : SetRel (TwoSidedIdeal A) (TwoSidedIdeal A)}
     (s : RelSeries r) (h : ∀ i : Fin s.length,
       (s i.castSucc).asIdeal.map (Ideal.Quotient.mk (Ring.jacobson A)) <
@@ -120,7 +122,7 @@ theorem _root_.LTSeries.length_le_card_simpleSubmoduleClasses_of_isLeftTNilpoten
     (s : LTSeries (TwoSidedIdeal A)) (hn : IsLeftTNilpotent (Ring.jacobson A : Set A))
     (hi : ∀ i : Fin s.length, (s i.succ).asIdeal * (s i.succ).asIdeal = (s i.succ).asIdeal) :
     s.length ≤ Nat.card (SimpleSubmoduleClasses B B) := by
-  apply RelSeries.length_le_card_simpleSubmoduleClasses_of_map_jacobson_lt
+  apply RelSeries.length_le_card_simpleSubmoduleClasses_of_map_quotientMk_jacobson_lt
   intro i
   have h : s i.castSucc < s i.succ := s.step i
   exact lt_of_le_not_ge (Ideal.map_mono (asIdeal_le_asIdeal.mpr h.le)) fun he ↦
