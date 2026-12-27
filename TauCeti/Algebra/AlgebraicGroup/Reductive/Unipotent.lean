@@ -22,7 +22,7 @@ algebraically closed hypothesis is imposed.
 This applies to normal unipotent kernels in commutative reductive groups, once those kernels
 have been constructed as smooth closed subgroup schemes.
 
-Over an algebraically closed field, normality can be replaced by a condition on the Lie algebra: a
+Normality can be replaced by a condition on the Lie algebra: a
 unipotent closed subgroup of a reductive group is trivial if its Lie algebra is central in that of
 the group. Being connected, the subgroup then lies in the centre of the group, so it is normal.
 
@@ -64,16 +64,16 @@ theorem eq_augmentation_of_isNormal_of_smoothUnipotent
   exact FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal_le H I
     (HopfIdeal.IsUnipotentRadicalCandidate.mk hI hu.geometricallyConnected hu)
 
-/-- Over an algebraically closed field of characteristic zero, a unipotent closed subgroup of a
-reductive group whose Lie algebra is central in the ambient Lie algebra is trivial. -/
-theorem eq_augmentation_of_lieSubalgebra_le_center [IsAlgClosed k]
+/-- Over a field of characteristic zero, a unipotent closed subgroup of a reductive group whose Lie
+algebra is central in the ambient Lie algebra is trivial. -/
+theorem eq_augmentation_of_lieSubalgebra_le_center
     (hH : reductiveCommHopfAlgProperty k H) {U : HopfIdeal k H}
     (hU : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H U))
     (hle : U.lieSubalgebra (B := k) ≤
       (LieAlgebra.center k (Derivation k H (Bialgebra.CounitAlgebra k H k))).toLieSubalgebra) :
     U = HopfIdeal.augmentation k H := by
-  have : ConnectedSpace (PrimeSpectrum H) := hH.geometricallyConnected.connectedSpace
-  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center H] at hle
+  rw [← FiniteTypeCommHopfAlgCat.lieSubalgebra_centerDefiningIdeal_eq_center_of_geometricallyConnected
+    hH.geometricallyConnected] at hle
   have hcentral : U.IsCentral := (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).mono
     (HopfIdeal.le_of_lieSubalgebra_le_of_geometricallyConnected hU.geometricallyConnected hle)
   exact hH.eq_augmentation_of_isNormal_of_smoothUnipotent U hcentral.isNormal hU
@@ -82,10 +82,10 @@ end reductiveCommHopfAlgProperty
 
 namespace HopfIdeal
 
-/-- Over an algebraically closed field of characteristic zero, let `N` be a closed subgroup with
-reductive identity component. A unipotent closed subgroup `U` of `N` whose tangent vectors commute
-with those of `N` is trivial. -/
-theorem eq_augmentation_of_forall_lie_eq_zero [IsAlgClosed k] {I U : HopfIdeal k H}
+/-- Over a field of characteristic zero, let `N` be a closed subgroup with reductive identity
+component. A unipotent closed subgroup `U` of `N` whose tangent vectors commute with those of `N` is
+trivial. -/
+theorem eq_augmentation_of_forall_lie_eq_zero {I U : HopfIdeal k H}
     (hI : reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.identityComponent
       (FiniteTypeCommHopfAlgCat.quotient H I))) (hIU : I ≤ U)
     (hU : smoothUnipotentCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.quotient H U))
