@@ -81,14 +81,12 @@ private theorem exists_depth_of_dvd_localDepthOrder (hn : n ∣ localDepthOrder 
   have hk : padicValNat p n ≤ localDepthExponent K I p := by
     rw [← factorization_localDepthOrder, hkn]
     exact (Nat.factorization_le_iff_dvd (NeZero.ne n) (localDepthOrder_pos I).ne').2 hn p
-  have hle := ((le_localDepthExponent_iff_ramificationIdx_mul_le hk0).1 hk).2 v.asIdeal
-    ⟨v.isPrime, inferInstance⟩
-  have hp1 : 0 < p - 1 := Nat.sub_pos_of_lt hp'.one_lt
+  have hP : v.asIdeal ∈ (span {(p : ℤ)}).primesOver (𝓞 K) := ⟨v.isPrime, inferInstance⟩
+  have hle := ((le_localDepthExponent_iff_ramificationIdx_mul_le hk0).1 hk).2 v.asIdeal hP
   have hle' : natCastValuation (v.adicCompletion K) n hnv ≤
       (normalizedFactors I).count v.asIdeal := by
-    rw [natCastValuation_eq_padicValNat_mul _ hnv hpv, he]
-    refine Nat.le_of_mul_le_mul_left (le_trans ?_ hle) hp1
-    nlinarith
+    rw [natCastValuation_eq_padicValNat_mul _ hnv hpv, he, mul_comm]
+    exact (Nat.mul_le_mul_left _ hk).trans (ramificationIdx_mul_localDepthExponent_le_count hP)
   refine ⟨_, Nat.sub_add_cancel hle', fun q hq hqv hqn ↦ ?_⟩
   by_cases hpq : p ∣ q
   · obtain rfl := (Nat.prime_dvd_prime_iff_eq hp' hq).1 hpq

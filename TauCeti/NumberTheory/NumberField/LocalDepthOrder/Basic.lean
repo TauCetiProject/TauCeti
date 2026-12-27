@@ -47,6 +47,8 @@ the shallowest prime above `p`.
   `k` is at most the truncated depth at every prime above `p`.
 * `TauCeti.NumberField.le_localDepthExponent_iff_ramificationIdx_mul_le`: the same for `k ≠ 0`
   as an inequality of natural numbers, `e(P | p) (k (p - 1) + 1) ≤ (p - 1) ord_P(I)`.
+* `TauCeti.NumberField.ramificationIdx_mul_localDepthExponent_le_count`:
+  `e(P | p) j(I, p) ≤ ord_P(I)` at every prime `P` above `p`.
 * `TauCeti.NumberField.localDepthExponent_eq_zero_of_not_le`: `j(I, p) = 0` as soon as some
   prime above `p` does not divide `I`.
 * `TauCeti.NumberField.factorization_localDepthOrder`: `j(I, p)` is the `p`-adic valuation of
@@ -165,18 +167,28 @@ theorem localDepthExponent_le {P : Ideal (𝓞 F)} (hP : P ∈ (span {(p : ℤ)}
       ⌊((normalizedFactors I).count P : ℚ) / P.ramificationIdx ℤ - 1 / ((p : ℚ) - 1)⌋.toNat :=
   (le_localDepthExponent_iff.1 le_rfl).2 P hP
 
+/-- The truncated local-depth exponent bounds the multiplicity of the level from below:
+`e(P | p) j(I, p) ≤ ord_P(I)` at every prime `P` above `p`. -/
+theorem ramificationIdx_mul_localDepthExponent_le_count {P : Ideal (𝓞 F)}
+    (hP : P ∈ (span {(p : ℤ)}).primesOver (𝓞 F)) :
+    P.ramificationIdx ℤ * localDepthExponent F I p ≤ (normalizedFactors I).count P := by
+  rcases eq_or_ne (localDepthExponent F I p) 0 with hj | hj
+  · rw [hj, mul_zero]
+    exact Nat.zero_le _
+  have hp : p.Prime := by
+    by_contra hp
+    exact hj (localDepthExponent_eq_zero_of_notMem_primeFactors I
+      fun h ↦ hp (Nat.prime_of_mem_primeFactors h))
+  have h := ((le_localDepthExponent_iff_ramificationIdx_mul_le hj).1 le_rfl).2 P hP
+  refine Nat.le_of_mul_le_mul_left (le_trans ?_ h) (Nat.sub_pos_of_lt hp.one_lt)
+  nlinarith
+
 private theorem localDepthExponent_eq_zero_of_count_eq_zero {P : Ideal (𝓞 F)}
     (hP : P ∈ (span {(p : ℤ)}).primesOver (𝓞 F)) (hcount : (normalizedFactors I).count P = 0) :
     localDepthExponent F I p = 0 := by
-  by_cases hp : p.Prime
-  · have hp1 : (1 : ℚ) ≤ p := mod_cast hp.one_lt.le
-    refine Nat.le_zero.1 ((localDepthExponent_le hP).trans_eq ?_)
-    rw [hcount, Int.toNat_eq_zero, Int.floor_le_iff, Nat.cast_zero, zero_div, zero_sub]
-    have : 0 ≤ 1 / ((p : ℚ) - 1) := one_div_nonneg.2 (sub_nonneg.2 hp1)
-    push_cast
-    linarith
-  · exact localDepthExponent_eq_zero_of_notMem_primeFactors I
-      fun h ↦ hp (Nat.prime_of_mem_primeFactors h)
+  have : P.IsPrime := hP.1
+  simpa [hcount, (ramificationIdx_pos ℤ P).ne'] using
+    ramificationIdx_mul_localDepthExponent_le_count (I := I) hP
 
 /-- The truncated local-depth exponent vanishes as soon as some prime above `p` does not divide
 the level: the shallowest prime above `p` decides. -/
@@ -286,15 +298,13 @@ variable (I p) in
 /-- The `p`-primary part `p ^ j(I, p)` of the local-depth order divides the level `I`. -/
 private theorem span_pow_localDepthExponent_dvd :
     span {(p : 𝓞 F)} ^ localDepthExponent F I p ∣ I := by
+  by_cases hp : p.Prime
+  swap
+  · rw [localDepthExponent_eq_zero_of_notMem_primeFactors I
+      fun h ↦ hp (Nat.prime_of_mem_primeFactors h), pow_zero]
+    exact one_dvd I
   rcases eq_or_ne I ⊥ with rfl | hI
   · exact dvd_zero _
-  rcases eq_or_ne (localDepthExponent F I p) 0 with hj | hj
-  · rw [hj, pow_zero]
-    exact one_dvd I
-  have hp : p.Prime := by
-    by_contra hp
-    exact hj (localDepthExponent_eq_zero_of_notMem_primeFactors I
-      fun h ↦ hp (Nat.prime_of_mem_primeFactors h))
   have hp0 : (p : 𝓞 F) ≠ 0 := Nat.cast_ne_zero.2 hp.ne_zero
   refine (dvd_iff_normalizedFactors_le_normalizedFactors
     (pow_ne_zero _ (by simpa using hp0)) hI).2 (Multiset.le_iff_count.2 fun P ↦ ?_)
@@ -307,10 +317,8 @@ private theorem span_pow_localDepthExponent_dvd :
   have : P.LiesOver (span {(p : ℤ)}) :=
     (liesOver_span_iff hP'.ne_top (Nat.prime_iff_prime_int.1 hp)).2
       (by simpa using dvd_span_singleton.1 (dvd_of_mem_normalizedFactors hP))
-  have h := ((le_localDepthExponent_iff_ramificationIdx_mul_le hj).1 le_rfl).2 P ⟨hP', this⟩
-  rw [← ramificationIdx_eq_count_normalizedFactors_span_natCast P hp0]
-  refine Nat.le_of_mul_le_mul_left (le_trans ?_ h) (Nat.sub_pos_of_lt hp.one_lt)
-  nlinarith
+  rw [← ramificationIdx_eq_count_normalizedFactors_span_natCast P hp0, mul_comm]
+  exact ramificationIdx_mul_localDepthExponent_le_count ⟨hP', this⟩
 
 /-- **The local-depth order divides the level**: `I ≤ (r(I))`. -/
 theorem le_span_localDepthOrder (I : Ideal (𝓞 F)) : I ≤ span {(localDepthOrder F I : 𝓞 F)} := by
