@@ -225,14 +225,14 @@ theorem permutationGL_mul_diagGL_mul_inv (σ : Equiv.Perm (Fin n)) (t : Fin n �
 
 /-- Conjugating a diagonal matrix of size two by the permutation matrix of the swap exchanges its
 two entries. -/
+@[simp]
 theorem permutationGL_swap_mul_diagGL_mul_permutationGL_swap (a b : kˣ) :
     permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) * GeneralLinearGroup.diagonal ![a, b] *
         permutationGL (k := k) (Equiv.swap (0 : Fin 2) 1) =
       GeneralLinearGroup.diagonal ![b, a] := by
   have h := permutationGL_mul_diagGL_mul_inv (Equiv.swap (0 : Fin 2) 1) ![a, b]
   rw [permutationGL_swap_inv] at h
-  refine h.trans (congrArg _ (funext fun i ↦ ?_))
-  fin_cases i <;> simp
+  exact h.trans (congrArg _ (Matrix.cons_cons_comp_swap_zero_one a b ![]))
 
 /-- **Uniqueness of the monomial factorization** over a nontrivial semiring: the diagonal and
 permutation factors of `GeneralLinearGroup.diagonal d * permutationGL σ` are determined by the

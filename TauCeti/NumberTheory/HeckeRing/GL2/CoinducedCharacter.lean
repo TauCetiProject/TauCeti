@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.HeckeAlgebra.CoinducedCharacter
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Transvection
 
 /-!
-# The `GL₂` Hecke eigenvalue of a representation induced from the upper triangular subgroup
+# The `GL₂` Hecke eigenvalue of a representation coinduced from the upper triangular subgroup
 
 Let `R` be a commutative ring embedded in a commutative ring `K`, let `ϖ ∈ R` generate a maximal
 ideal with finite residue ring `R ⧸ ϖ` of `q` elements, and let the image `π` of `ϖ` in `K` be a
@@ -44,7 +44,7 @@ namespace Representation
 open TauCeti
 
 variable {R K A : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R K]
-  [CommSemiring A] {ϖ : R} {π : Kˣ} {ι : Type*} {α : ι → R}
+  [CommSemiring A] {ϖ : R} {π : Kˣ}
   (σ : Representation A (upperTriangularGroup (Fin 2) K) A)
   (hBK : ∀ g : GL (Fin 2) K, ∃ b ∈ upperTriangularGroup (Fin 2) K,
     ∃ k ∈ HeckeRing.GLn.integralGL R K (Fin 2), g = b * k)
@@ -53,25 +53,31 @@ variable {R K A : Type*} [CommRing R] [CommRing K] [Algebra R K] [FaithfulSMul R
 
 /-- The Hecke operator of `U diag(π, 1) U` acts on the spherical line of the coinduction of `σ`
 by `q σ(diag(π, 1)) + σ(diag(1, π))`, if `ϖ R` is a maximal ideal, `π` is the image of `ϖ` in `K`,
-and the `α i` enumerate the `q` residues modulo `ϖ` without repetition. -/
-theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [Fintype ι] [(Ideal.span {ϖ}).IsMaximal]
+and `R ⧸ ϖ` has `q` elements. It is finite, because the double coset has finitely many left cosets
+of `U`. -/
+theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [(Ideal.span {ϖ}).IsMaximal]
     (hπ : algebraMap R K ϖ = π)
-    (hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i))
     [(ConjAct.toConjAct (GeneralLinearGroup.diagonal ![π, 1]) •
       HeckeRing.GLn.integralGL R K (Fin 2)).IsFiniteRelIndex
         (HeckeRing.GLn.integralGL R K (Fin 2))] :
     σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset (HeckeRing.GLn.integralGL R K (Fin 2)) A
         (GeneralLinearGroup.diagonal ![π, 1])) =
-      Fintype.card ι * σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 +
+      Nat.card (R ⧸ Ideal.span {ϖ}) * σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 +
         σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 := by
   set U := HeckeRing.GLn.integralGL R K (Fin 2)
-  rw [σ.coindHeckeCharacter_indicatorDoubleCoset hBK hσ
-    (isCosetSystem_diagGL_upperTriangular hπ hα), Fintype.sum_option, add_comm]
+  let α : R ⧸ Ideal.span {ϖ} → R := Quotient.out
+  have hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i) := by
+    simpa only [α, Ideal.Quotient.mk_out, Function.id_def] using Function.bijective_id
+  have hsys := isCosetSystem_diagGL_upperTriangular (K := K) hπ hα
+  have : Finite (Option (R ⧸ Ideal.span {ϖ})) := hsys.finite_of_isFiniteRelIndex
+  have : Finite (R ⧸ Ideal.span {ϖ}) := Finite.of_injective _ (Option.some_injective _)
+  have := Fintype.ofFinite (R ⧸ Ideal.span {ϖ})
+  rw [σ.coindHeckeCharacter_indicatorDoubleCoset hBK hσ hsys, Fintype.sum_option, add_comm]
   have hf (b : upperTriangularGroup (Fin 2) K) :
       ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val b = σ b 1 := by
     simpa using σ.coindSphericalEquiv_symm_apply_mul hBK hσ 1 b U.one_mem
   congr 1
-  · have hval (i : ι) :
+  · have hval (i : R ⧸ Ideal.span {ϖ}) :
         ((σ.coindSphericalEquiv hBK hσ).symm 1).val.val
             (transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (algebraMap R K (α i)) *
               GeneralLinearGroup.diagonal ![π, 1]) =
@@ -82,26 +88,25 @@ theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL [Fintype ι] [(Ideal.spa
         ⟨transvectionUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (α i), map_transvectionUnit _ _ _⟩
       refine (hf (u * ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩)).trans ?_
       rw [map_mul, hu, one_mul]
-    simp only [Option.elim_some, hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    simp only [Option.elim_some, hval, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+      Nat.card_eq_fintype_card]
   · rw [Option.elim_none, hf ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩]
 
 /-- **The unramified eigenvalue with half-modulus normalization.** Let `ϖ R` be a maximal ideal, `π`
-the image of `ϖ` in `K`, and let the `α i` enumerate the residues modulo `ϖ` without repetition. If
-there are `q = s²` residues,
+the image of `ϖ` in `K`, and let `R ⧸ ϖ` have `q` elements. If `q = s²` in `A`,
 `σ(diag(π, 1)) = s⁻¹ t₁` and `σ(diag(1, π)) = s t₂`, then the eigenvalue is `s (t₁ + t₂)`. -/
-theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq [Fintype ι]
+theorem coindHeckeCharacter_indicatorDoubleCoset_diagGL_of_eq_sq
     [(Ideal.span {ϖ}).IsMaximal]
     (hπ : algebraMap R K ϖ = π)
-    (hα : Function.Bijective fun i ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (α i))
     [(ConjAct.toConjAct (GeneralLinearGroup.diagonal ![π, 1]) •
       HeckeRing.GLn.integralGL R K (Fin 2)).IsFiniteRelIndex
         (HeckeRing.GLn.integralGL R K (Fin 2))]
-    (s : Aˣ) (t₁ t₂ : A) (hq : (Fintype.card ι : A) = (s : A) ^ 2)
+    (s : Aˣ) (t₁ t₂ : A) (hq : (Nat.card (R ⧸ Ideal.span {ϖ}) : A) = (s : A) ^ 2)
     (h₁ : σ ⟨_, diagGL_mem_upperTriangularGroup ![π, 1]⟩ 1 = (↑s⁻¹ : A) * t₁)
     (h₂ : σ ⟨_, diagGL_mem_upperTriangularGroup ![1, π]⟩ 1 = s * t₂) :
     σ.coindHeckeCharacter hBK hσ (indicatorDoubleCoset (HeckeRing.GLn.integralGL R K (Fin 2)) A
         (GeneralLinearGroup.diagonal ![π, 1])) = s * (t₁ + t₂) := by
-  rw [coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ hα, h₁, h₂, hq, sq,
+  rw [coindHeckeCharacter_indicatorDoubleCoset_diagGL σ hBK hσ hπ, h₁, h₂, hq, sq,
     mul_assoc, Units.mul_inv_cancel_left, mul_add]
 
 end Representation
