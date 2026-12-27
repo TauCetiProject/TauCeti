@@ -25,9 +25,6 @@ prescribed by the family is one for the twisting action.
 
 * `TauCeti.prescribedActionCharacterFamilyTrans`: the strong transformation from the action
   prescribed by the family to the twisting action.
-* `TauCeti.preadditiveFiberPrescribedCharacterFamily`,
-  `TauCeti.linearFiberPrescribedCharacterFamily`: the linear structures of the prescribed
-  categories.
 
 ## References
 
@@ -216,21 +213,5 @@ lemma prescribedActionCharacterFamilyTrans_naturality_inv_toNatTrans_app
         g).inv.toNatTrans.app M =
       (prescribedActionCharacterFamilyIso χ a hR ha hc hz hχ R p g.as).hom.app M :=
   rfl
-
-/-- The categories prescribed by the family are preadditive, as full subcategories of modules. -/
-instance preadditiveFiberPrescribedCharacterFamily :
-    Preadditive (EquivariantGroupoidLift.fiber
-      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
-  inferInstanceAs
-    (Preadditive (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
-
-/-- The categories prescribed by the family over `R` are linear over every commutative ring `S` for
-which `F R ⊗[k] Λ` is an `S`-algebra, in particular over `F R` and over `k`. -/
-instance linearFiberPrescribedCharacterFamily (S : Type*) [CommRing S]
-    [Algebra S (F.obj R ⊗[k] Λ)] :
-    CategoryTheory.Linear S (EquivariantGroupoidLift.fiber
-      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
-  inferInstanceAs
-    (CategoryTheory.Linear S (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
 
 end TauCeti

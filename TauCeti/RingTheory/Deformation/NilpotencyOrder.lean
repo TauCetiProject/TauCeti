@@ -70,6 +70,7 @@ theorem exists_maximalIdealPowEqBot (A : ArtinLocalAlg Λ k) :
 /-- The residue field `k` has the property for every `n ≠ 0`. -/
 theorem maximalIdealPowEqBot_residue {n : ℕ} (hn : n ≠ 0) :
     maximalIdealPowEqBot Λ k n (residue Λ k) := by
+  -- The algebra underlying `residue Λ k` is the field `k`, by definition.
   have h : maximalIdeal (residue Λ k).obj.left = ⊥ := maximalIdeal_eq_bot (R := k)
   rw [maximalIdealPowEqBot_iff, h]
   exact Ideal.bot_pow hn
@@ -77,7 +78,9 @@ theorem maximalIdealPowEqBot_residue {n : ℕ} (hn : n ≠ 0) :
 /-- The dual numbers `k[ε]` have the property for every `n ≥ 2`. -/
 theorem maximalIdealPowEqBot_dualNumbers {n : ℕ} (hn : 2 ≤ n) :
     maximalIdealPowEqBot Λ k n (dualNumbers Λ k) :=
-  maximalIdealPowEqBot_mono hn _ (DualNumber.maximalIdeal_sq_eq_bot (k := k))
+  -- The algebra underlying `dualNumbers Λ k` is `k[ε]`, by definition.
+  maximalIdealPowEqBot_mono hn _
+    (maximalIdealPowEqBot_iff.2 (DualNumber.maximalIdeal_sq_eq_bot (k := k)))
 
 /-- If `A → B` is a surjective morphism of `C_Λ` and the maximal ideal of `A` has `n`-th power zero,
 then so does the maximal ideal of `B`. -/

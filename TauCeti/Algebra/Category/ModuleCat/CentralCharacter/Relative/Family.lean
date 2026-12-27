@@ -40,6 +40,8 @@ pseudofunctor on all of `TauCeti.RelativeParameters Γ H`, by
 
 * `TauCeti.prescribedCharacterFamily`: the pseudofunctor `(R, p) ↦ C_R(p)`, with its inclusion
   `TauCeti.prescribedCharacterFamilyι` into all modules;
+* `TauCeti.preadditiveFiberPrescribedCharacterFamily`,
+  `TauCeti.linearFiberPrescribedCharacterFamily`: the linear structures of its categories;
 * `TauCeti.prescribedBaseChangeCharacterFamilyIso`: its base change functors are
   `CommAlgCat.relativeDiscreteCentralCharacterBaseChange`, by `s ⊗ m ↦ s ⊗ m`;
 * `TauCeti.prescribedActionCharacterFamilyIso`: the elements of `H R` act by the twists of
@@ -137,6 +139,22 @@ actions of the monoids `H R` on `F R ⊗[k] Λ`. An arrow acts by base change al
     LocallyDiscrete (PrescribedParameters Γ H) ⥤ᵖ Cat.{u, max (u + 1) v} :=
   haveI := isClosedUnderMapObj_prescribedCharacterObjectProperty χ a hR ha hc hz hχ
   (prescribedCharacterObjectProperty χ a hR ha).fullsubcategory
+
+/-- The categories prescribed by the family are preadditive, as full subcategories of modules. -/
+instance preadditiveFiberPrescribedCharacterFamily (R : A) (p : Γ.obj R) :
+    Preadditive (EquivariantGroupoidLift.fiber
+      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
+  inferInstanceAs
+    (Preadditive (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
+
+/-- The categories prescribed by the family over `R` are linear over every commutative ring `S` for
+which `F R ⊗[k] Λ` is an `S`-algebra, in particular over `F R` and over `k`. -/
+instance linearFiberPrescribedCharacterFamily (R : A) (p : Γ.obj R) (S : Type*) [CommRing S]
+    [Algebra S (F.obj R ⊗[k] Λ)] :
+    CategoryTheory.Linear S (EquivariantGroupoidLift.fiber
+      (prescribedAction (prescribedCharacterFamily χ a hR ha hc hz hχ) R) p) :=
+  inferInstanceAs
+    (CategoryTheory.Linear S (relativeDiscreteCentralCharacterModules.{u} (χ R p)).FullSubcategory)
 
 /-- The inclusion of the character fibers into all modules, as a strong transformation of
 pseudofunctors with identity naturality isomorphisms. -/

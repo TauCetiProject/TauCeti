@@ -167,20 +167,18 @@ theorem ofId_comp_residueCharacter (p : Γ.obj (ArtinLocalAlg.residue k k)) :
     (ArtinLocalAlg.augmentation_residue (Λ := k) (k := k))
 
 include hz in
-/-- If the loops with coefficients in every Artinian algebra fix the center, so do the loops with
-coefficients in `k`. -/
-theorem completedEnvelopingAut_apply_eq_self_of_forget
-    (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ)
-    (z : Subalgebra.center k (CompletedEnveloping Φ hΦ hΦs a)) :
-    (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g
-      (z : CompletedEnveloping Φ hΦ hΦs a) = z := by
+/-- If the loops with coefficients in the residue field fix the center, then they preserve the
+characters of the center attached to the parameters over the residue field. -/
+theorem residueCharacter_comp_centerCongr_symm (p : Γ.obj (ArtinLocalAlg.residue k k))
+    (g : Derivation.adjointFormStabilizer k⸨X⸩ Φ) :
+    (residueCharacter hΦ hΦs a χ p).comp (Subalgebra.centerCongr
+      ((loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a g).symm).toAlgHom =
+        residueCharacter hΦ hΦs a χ p :=
   -- The algebra underlying the residue field is `k`, by definition.
-  have h : baseChangeLoopCompletedEnvelopingRingAut k hΦ hΦs a g
-      ((1 : k) ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a)) =
-        1 ⊗ₜ[k] (z : CompletedEnveloping Φ hΦ hΦs a) := hz (ArtinLocalAlg.residue k k) g z
-  rw [baseChangeLoopCompletedEnvelopingRingAut_self_tmul] at h
-  exact (Algebra.TensorProduct.includeRight_bijective (R := k) (A := k)
-    (B := CompletedEnveloping Φ hΦ hΦs a) Function.bijective_id).injective h
+  comp_centerCongr_symm_of_one_tmul (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
+    (hz (ArtinLocalAlg.residue k k) g)
+    (baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ) (hΦs := hΦs)
+      (a := a) g 1) _
 
 namespace ArtinianLift
 
@@ -189,17 +187,17 @@ variable {hΦ hΦs a χ hz hχ} (L : ArtinianLift hΦ hΦs a χ hz hχ)
 /-- **The value at the point.** The value at the residue field `k` of a lift over all Artinian
 coefficients: a linear lift, over the category `Γ k`, of the character fibers of the completed
 enveloping algebra. -/
-def toPointLift : PointLift hΦ hΦs a (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz)
-    (residueCharacter hΦ hΦs a χ) :=
-  -- The coefficients `F` and the characters `χ` are given explicitly to keep unification fast.
+def toPointLift : PointLift hΦ hΦs a (residueCharacter hΦ hΦs a χ)
+    (residueCharacter_comp_centerCongr_symm hΦ hΦs a χ hz) :=
+  -- The coefficients `F` and the characters `χ` are given explicitly to keep unification fast. The
+  -- algebra underlying the residue field is `k`, by definition, so the formula over `k` applies.
   have h := (L.val.isLinear_basePoint_iff (F := ArtinLocalAlg.forget k k) (χ := χ)
     (R := ArtinLocalAlg.residue k k)
     (ha := map_loopStabilizerFunctor_baseChangeLoopCompletedEnvelopingRingAut hΦ hΦs a) (hχ := hχ)
-    (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a) Function.bijective_id
+    (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a)
+    (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
     (ofId_comp_residueCharacter hΦ hΦs a χ)
     ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-    (fun p g ↦ Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
-      (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz g) (residueCharacter hΦ hΦs a χ p))
     (fun g ↦ baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ)
       (hΦs := hΦs) (a := a) g 1)).2 (L.property.isLinear_lift (ArtinLocalAlg.residue k k))
   ⟨_, h⟩
@@ -211,12 +209,10 @@ theorem toPointLift_val :
     L.toPointLift.val = L.val.basePoint (F := ArtinLocalAlg.forget k k) (χ := χ)
       (R := ArtinLocalAlg.residue k k)
       (ha := map_loopStabilizerFunctor_baseChangeLoopCompletedEnvelopingRingAut hΦ hΦs a) (hχ := hχ)
-      (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a) Function.bijective_id
+      (b := (loopMaurerCartanAction k H Φ).completedEnvelopingAut hΦ hΦs a)
+      (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
       (ofId_comp_residueCharacter hΦ hΦs a χ)
       ((loopMaurerCartanAction k H Φ).continuous_completedEnvelopingAut_symm hΦ hΦs a)
-      (fun p g ↦ Subalgebra.comp_centerCongr_symm_of_forall_apply_eq
-        (completedEnvelopingAut_apply_eq_self_of_forget hΦ hΦs a hz g)
-        (residueCharacter hΦ hΦs a χ p))
       (fun g ↦ baseChangeLoopCompletedEnvelopingRingAut_self_tmul (R := k) (H := H) (hΦ := hΦ)
         (hΦs := hΦs) (a := a) g 1) :=
   (rfl)
@@ -224,12 +220,14 @@ theorem toPointLift_val :
 /-- The transport functors of the value at the point are those of the lift over the residue field,
 under the equivalences between the character fibers of `k ⊗[k] Û` and those of `Û`. -/
 def toPointLiftTransportIso {p q : Γ.obj (ArtinLocalAlg.residue k k)} (g : p ⟶ q) :
-    (relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+    (relativeDiscreteCentralCharacterModulesEquivalence.{u}
+      (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
         (ofId_comp_residueCharacter hΦ hΦs a χ p)).functor ⋙ L.toPointLift.val.transport g ≅
       (L.val.lift (ArtinLocalAlg.residue k k)).transport g ⋙
-        (relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+        (relativeDiscreteCentralCharacterModulesEquivalence.{u}
+          (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
           (ofId_comp_residueCharacter hΦ hΦs a χ q)).functor :=
-  L.val.basePointTransportIso _ _ _ _ _ g
+  L.val.basePointTransportIso _ _ _ _ g
 
 /-- The components of `TauCeti.CurrentAlgebra.ArtinianLift.toPointLiftTransportIso` are those of
 `TauCeti.RelativeEquivariantLift.basePointTransportIso` at the residue field, under the
@@ -240,9 +238,10 @@ theorem toPointLiftTransportIso_hom_app {p q : Γ.obj (ArtinLocalAlg.residue k k
       (χ (ArtinLocalAlg.residue k k) p)).FullSubcategory) :
     (L.toPointLiftTransportIso g).hom.app M =
       eqToHom (congrArg (fun T ↦ (T.transport g).obj
-          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u}
+            (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
             (ofId_comp_residueCharacter hΦ hΦs a χ p)).functor.obj M)) L.toPointLift_val) ≫
-        (L.val.basePointTransportIso _ _ _ _ _ g).hom.app M :=
+        (L.val.basePointTransportIso _ _ _ _ g).hom.app M :=
   -- Here `toPointLift` unfolds to `basePoint`, so the `eqToHom` is an identity.
   (Category.id_comp _).symm
 
@@ -253,9 +252,10 @@ theorem toPointLiftTransportIso_inv_app {p q : Γ.obj (ArtinLocalAlg.residue k k
     (M : (relativeDiscreteCentralCharacterModules.{u}
       (χ (ArtinLocalAlg.residue k k) p)).FullSubcategory) :
     (L.toPointLiftTransportIso g).inv.app M =
-      (L.val.basePointTransportIso _ _ _ _ _ g).inv.app M ≫
+      (L.val.basePointTransportIso _ _ _ _ g).inv.app M ≫
         eqToHom (congrArg (fun T ↦ (T.transport g).obj
-          ((relativeDiscreteCentralCharacterModulesEquivalence.{u} Function.bijective_id
+          ((relativeDiscreteCentralCharacterModulesEquivalence.{u}
+            (ArtinLocalAlg.algebraMap_forget_residue_bijective k)
             (ofId_comp_residueCharacter hΦ hΦs a χ p)).functor.obj M)) L.toPointLift_val.symm) :=
   -- As above.
   (Category.comp_id _).symm

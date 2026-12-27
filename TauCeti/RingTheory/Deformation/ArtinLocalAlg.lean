@@ -295,6 +295,13 @@ variable (Λ k) in
 theorem augmentation_residue : (residue Λ k).augmentation = AlgHom.id Λ k :=
   (rfl)
 
+variable (k) in
+/-- For `Λ = k`, the structure map of the residue field as an object of `C_Λ` is bijective. -/
+theorem algebraMap_forget_residue_bijective :
+    Function.Bijective (algebraMap k ((forget k k).obj (residue k k))) :=
+  -- The algebra underlying the residue field is `k` over itself, by definition.
+  Function.bijective_id
+
 /-- The augmentation of an object `A` of `C_Λ`, as a morphism `A ⟶ residue Λ k`. -/
 def toResidue (A : ArtinLocalAlg Λ k) : A ⟶ residue Λ k :=
   homMk' A.augmentation (AlgHom.id_comp _)
