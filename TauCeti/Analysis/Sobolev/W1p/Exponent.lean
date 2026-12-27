@@ -79,13 +79,13 @@ theorem W1p.exists_value_gradient_ae_eq_smul_of_hasCompactSupport (hqp : q ≤ p
       W1p.value w =ᵐ[mu.restrict Omega] (fun x => psi x • W1p.value u x) ∧
       W1p.gradient w =ᵐ[mu.restrict Omega]
         fun x => psi x • W1p.gradient u x + W1p.value u x • ∇ psi x := by
-  obtain ⟨N, hN, hpsiN, hgpsiN⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hc
+  obtain ⟨N, -, hpsiN, hgpsiN⟩ := (hpsi.of_le (by simp)).exists_abs_le_and_norm_gradient_le hc
   have hfin : mu.restrict Omega (tsupport psi) ≠ (∞ : ℝ≥0∞) :=
     ((Measure.restrict_apply_le _ _).trans_lt hc.measure_lt_top).ne
   refine W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn_innerSL
-    ((W1p.memLp_smul_value hpsi hN (fun x _ => hpsiN x) u).mono_exponent_of_measure_support_ne_top
+    ((W1p.memLp_smul_value hpsi (fun x _ => hpsiN x) u).mono_exponent_of_measure_support_ne_top
       (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx]) hfin hqp)
-    ((W1p.memLp_smul_gradient hpsi hN (fun x _ => hpsiN x) (fun x _ => hgpsiN x)
+    ((W1p.memLp_smul_gradient hpsi (fun x _ => hpsiN x) (fun x _ => hgpsiN x)
       u).mono_exponent_of_measure_support_ne_top
       (fun x hx => by simp [image_eq_zero_of_notMem_tsupport hx, gradient_of_notMem_tsupport hx])
       hfin hqp)

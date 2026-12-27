@@ -92,7 +92,7 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
       ∀ {f : Lp ℝ 2 (mu.restrict Omega)} {u : W1p mu Omega 2},
         (∀ v : W1p0 mu Omega 2, energyFormH1 a 0 0 u (v : W1p mu Omega 2) =
           ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
-        W1p.contDiffSMul ψ hψ hN (fun x _ => hψN x) (fun x _ => hgradN x) u ∈
+        W1p.contDiffSMul ψ hψ (fun x _ => hψN x) (fun x _ => hgradN x) u ∈
           w1p0Submodule mu Omega 2 →
         ∃ W : Wkp mu V 2 2, Wkp.lowerOrder 1 W = W1p.restrictL hVΩ u ∧
           ‖W‖ ≤ C * (‖f‖ + ‖u‖) := by
@@ -108,8 +108,8 @@ private theorem exists_norm_le_cutoff_restrictL_of_mapsTo (hν : ν ≠ 0)
   -- The cutoff solution `ψ u`, extended by zero, is a weak solution `w` on `H` with forcing `g`.
   obtain ⟨w, g, hw, hg, hwv, -⟩ :=
     exists_isWeakSolutionDirichlet_extendByZeroL_contDiffSMul_of_mem hM hK hΩH hu hψ hψc
-      hψs hN _ _ hmem
-  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := norm_coe_le_of_value_ae_eq_indicator hΩH hψ hN _ _ hmem hwv
+      hψs _ _ hmem
+  have hwle : ‖w‖ ≤ 2 * N * ‖u‖ := norm_coe_le_of_value_ae_eq_indicator hΩH hψ _ _ hmem hwv
   have hgle : ‖g‖ ≤ N * ‖f‖ + B * ‖u‖ :=
     norm_le_localizedForcing_of_ae_eq_indicator hΩH hM hK hψ hψN hgradN hL hg
   -- The whole-domain estimate on `H` gives `U` with `‖U‖ ≤ ‖w‖ + A (‖g‖ + K ‖w‖)`.
@@ -197,7 +197,7 @@ theorem exists_lowerOrder_eq_restrictL_and_norm_le_of_mapsTo {U : Opens (Euclide
   have hΩW : Omega ⊓ W ≤ Omega := inf_le_left
   obtain ⟨f', -, hfle, hf'⟩ := exists_forcing_restrictL_and_norm_le_of_eqOn hΩW
     (fun _ hx => haa' ⟨⟨hx.1, hWU hx.2⟩, interior_subset hx.2⟩) hu
-  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hN hψN hgradN
+  have hmem := W1p.contDiffSMul_restrictL_mem_w1p0Submodule hWU hu0 hψ hψc hψs hψN hgradN
   obtain ⟨w, hlow, hle⟩ := hest ha' hM' hK' hf' hmem
   rw [W1p.restrictL_restrictL] at hlow
   exact ⟨w, hlow, hle.trans (mul_le_mul_of_nonneg_left

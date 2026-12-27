@@ -86,18 +86,18 @@ private theorem W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq
     {E' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [MeasurableSpace E']
     [BorelSpace E'] (hp : p ≠ (∞ : ℝ≥0∞))
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) {B : Set E}
-    (hB : B.IsAdmissibleBaseRegion E') (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hB : B.IsAdmissibleBaseRegion E') (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
     (hu : ∀ᵐ y ∂(volume : Measure E), y ∈ B →
-      W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u y = 0) :
-    W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM hs u ∈
+      W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u y = 0) :
+    W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u ∈
       w1pVanishingOnSubmodule volume (normalEpigraph ⟨φ, h.lipschitzWith.continuous⟩) p
         {z | z.fst = φ z.snd ∧ z.snd ∈ B} := by
   have hmodel :=
     W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
       (φ := ⟨φ, h.lipschitzWith.continuous⟩) hp h.lipschitzWith hB
-      (W1p.lipschitzChartLocalizeL h ψ hψ hM hψM hgM hs u)
+      (W1p.lipschitzChartLocalizeL h ψ hψ hψM hgM hs u)
   exact hmodel.2 (by simpa only [W1p.lipschitzChartTrace_apply] using hu)
 
 /-- **Zero local trace on an admissible base region.** Let `1 ≤ p < ∞`, let `ψ` be a cutoff
@@ -111,26 +111,26 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_e
     (h : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzChartWith L e φ a b) {B : Set E}
     (hB : B.IsAdmissibleBaseRegion E')
     (hΓ : Γ ∩ e ⁻¹' normalCylinder a b ⊆ e ⁻¹' {z | z.fst = φ z.snd ∧ z.snd ∈ B})
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
     (hu : ∀ᵐ y ∂(volume : Measure E), y ∈ B →
-      W1p.lipschitzChartTrace hp h ψ hψ hM hψM hgM hs u y = 0) :
-    W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
-  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hM hψM
+      W1p.lipschitzChartTrace hp h ψ hψ hψM hgM hs u y = 0) :
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
+  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
     hgM hs hΓ ?_
   -- Model the interfaces on an inner product space: `E` itself when `B` has no interface, and
   -- otherwise `E'` with the inner product of its isometric image in `E`.
   obtain rfl | rfl | ⟨f, β, K, hβ, rfl⟩ := isAdmissibleBaseRegion_iff.1 hB
   · exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (E' := E) hp h
-      isAdmissibleBaseRegion_univ hψ hM hψM hgM hs hu
+      isAdmissibleBaseRegion_univ hψ hψM hgM hs hu
   · exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero (E' := E) hp h
-      isAdmissibleBaseRegion_empty hψ hM hψM hgM hs hu
+      isAdmissibleBaseRegion_empty hψ hψM hgM hs hu
   · let _ : InnerProductSpace ℝ E' := .ofLinearIsometry f.symmInr
     let _ : MeasurableSpace E' := borel E'
     have _ : BorelSpace E' := ⟨rfl⟩
     exact W1p.lipschitzChartLocalizeL_mem_w1pVanishingOnSubmodule_of_ae_eq_zero hp h
-      (isAdmissibleBaseRegion_preimage_setOf_lt_fst f hβ) hψ hM hψM hgM hs hu
+      (isAdmissibleBaseRegion_preimage_setOf_lt_fst f hβ) hψ hψM hgM hs hu
 
 end Chart
 
@@ -164,9 +164,9 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero
     simpa [hex] using (hc.isLipschitzChart.fst_apply_eq_of_mem_frontier hxF hxC).symm
   have hch := hc.isLipschitzChart.isLipschitzChartWith hγ
   refine ⟨e ⁻¹' normalCylinder h r, hc.isLipschitzChart.preimage_normalCylinder_mem_nhds hex,
-    fun ψ hψ M hM hψM hgM hs => ?_⟩
+    fun ψ hψ M _ hψM hgM hs => ?_⟩
   exact W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartTrace_ae_eq_zero hp hch hB
-    hc.inter_preimage_normalCylinder_subset hψ hM hψM hgM hs
-    (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hγ hψ hM hψM hgM hs hu)
+    hc.inter_preimage_normalCylinder_subset hψ hψM hgM hs
+    (W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hγ hψ hψM hgM hs hu)
 
 end TauCeti

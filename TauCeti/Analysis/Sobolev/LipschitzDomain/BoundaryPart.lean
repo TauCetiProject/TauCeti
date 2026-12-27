@@ -180,16 +180,16 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart (hp : p ≠ (�
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) {L' : ℝ≥0}
     {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} {B : Set E}
     (hc : (Ω : Set (WithLp 2 (ℝ × E))).IsBoundaryPartChart Γ e φ L' a b B) (hφ : φ 0 = 0)
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0) :
     ∀ᵐ y ∂(volume : Measure E), y ∈ B → W1p.lipschitzChartTrace hp
-      (hc.isLipschitzChart.isLipschitzChartWith hφ) ψ hψ hM hψM hgM hs u y = 0 := by
+      (hc.isLipschitzChart.isLipschitzChartWith hφ) ψ hψ hψM hgM hs u y = 0 := by
   have h := hc.isLipschitzChart.isLipschitzChartWith hφ
-  filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero hp hΩ hb h hψ hM
-      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hM hψM hgM hs u]
+  filter_upwards [W1p.lipschitzChartTrace_ae_eq_zero_of_frontierTrace_ae_eq_zero hp hΩ hb h hψ
+      hψM hgM hs hu, W1p.lipschitzChartTrace_ae_eq_zero_of_notMem hp hΩ hb h hψ hψM hgM hs u]
     with y hyΓ hyC hyB
   -- Inside the cylinder the graph point over `y ∈ B` is the image of a point of `Γ`; outside it the
   -- local trace vanishes anyway.
@@ -211,15 +211,15 @@ if the support of `ψ` misses `closure Γ`, then `ψ u ∈ W^{1,p}_Γ(Ω)` for e
 theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint (hp : p ≠ (∞ : ℝ≥0∞))
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hψΓ : Disjoint (tsupport ψ) (closure Γ)) (u : W1p volume Ω p) :
-    W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
   have hu : u ∈ w1pVanishingOnSubmodule volume Ω p ∅ := by
     rw [w1pVanishingOnSubmodule_empty_of_isLipschitzDomain hp hΩ.isLipschitzDomain hb]
     exact ClosedSubmodule.mem_top
   simpa only [empty_union] using
-    W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hψ hM hψM hgM hψΓ hu
+    W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_union hψ hψM hgM hψΓ hu
 
 /-- **Cutoffs supported where the frontier lies in `Γ`.** On a bounded Lipschitz domain and for
 `p < ∞`, let `Γ` miss `Ω` and let the trace of `u` vanish almost everywhere on `Γ`. If every
@@ -228,12 +228,12 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero
     (hp : p ≠ (∞ : ℝ≥0∞)) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (hΓΩ : Disjoint Γ (Ω : Set (WithLp 2 (ℝ × E))))
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hψΓ : frontier (Ω : Set (WithLp 2 (ℝ × E))) ∩ tsupport ψ ⊆ Γ) {u : W1p volume Ω p}
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0) :
-    W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
   refine w1p0Submodule_le_w1pVanishingOnSubmodule hΓΩ ?_
   rw [W1p.mem_w1p0Submodule_iff_frontierTrace_eq_zero hp hΩ hb, Lp.eq_zero_iff_ae_eq_zero]
   -- The trace of `u` vanishes at almost every frontier point of the support of `ψ`.
@@ -246,7 +246,7 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero
     exact (ae_restrict_iff' hS).1
       (ae_restrict_of_ae_restrict_of_subset (subset_inter hψΓ inter_subset_left) hu)
   -- So the trace `ψ T u` of `ψ u` vanishes almost everywhere on the frontier.
-  filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u,
+  filter_upwards [W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hψM hgM u,
     ae_restrict_of_ae hu', ae_restrict_mem isClosed_frontier.measurableSet] with x hx hux hxF
   rw [hx, Pi.zero_apply]
   by_cases hxψ : x ∈ tsupport ψ
@@ -265,9 +265,9 @@ theorem W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_me
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0)
     (hloc : ∀ x ∈ closure Γ ∩ closure (frontier (Ω : Set (WithLp 2 (ℝ × E))) \ Γ), ∃ U ∈ 𝓝 x,
-      ∀ (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (hM : 0 ≤ M)
+      ∀ (ψ : WithLp 2 (ℝ × E) → ℝ) (hψ : ContDiff ℝ ∞ ψ) {M : ℝ} (_ : 0 ≤ M)
         (hψM : ∀ y ∈ Ω, |ψ y| ≤ M) (hgM : ∀ y ∈ Ω, ‖∇ ψ y‖ ≤ M), tsupport ψ ⊆ U →
-          W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ) :
+          W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ) :
     u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
   refine mem_w1pVanishingOnSubmodule_of_forall_mem_closure hb fun x _ => ?_
   by_cases hxΓ : x ∈ closure Γ
@@ -275,15 +275,15 @@ theorem W1p.mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero_of_forall_me
     · exact hloc x ⟨hxΓ, hxF⟩
     -- Near `x` every frontier point lies in `Γ`.
     refine ⟨(closure (frontier (Ω : Set (WithLp 2 (ℝ × E))) \ Γ))ᶜ,
-      isClosed_closure.isOpen_compl.mem_nhds hxF, fun ψ hψ M hM hψM hgM hψU => ?_⟩
+      isClosed_closure.isOpen_compl.mem_nhds hxF, fun ψ hψ M _ hψM hgM hψU => ?_⟩
     refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_frontierTrace_ae_eq_zero hp hΩ hb hΓΩ
-      hψ hM hψM hgM (fun y hy => ?_) hu
+      hψ hψM hgM (fun y hy => ?_) hu
     by_contra hyΓ
     exact hψU hy.2 (subset_closure ⟨hy.1, hyΓ⟩)
   -- Near `x` there is no point of `closure Γ`.
   exact ⟨(closure Γ)ᶜ, isClosed_closure.isOpen_compl.mem_nhds hxΓ,
-    fun ψ hψ M hM hψM hgM hψU => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint hp hΩ
-      hb hψ hM hψM hgM (subset_compl_iff_disjoint_right.1 hψU) u⟩
+    fun ψ hψ M _ hψM hgM hψU => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_disjoint hp hΩ
+      hb hψ hψM hgM (subset_compl_iff_disjoint_right.1 hψU) u⟩
 
 /-- **The trace characterization for a boundary part that is closed and open in the frontier.**
 On a bounded Lipschitz domain and for `p < ∞`, let `Γ` miss `Ω`, and let `closure Γ` be disjoint
@@ -316,21 +316,21 @@ theorem W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
     {e : WithLp 2 (ℝ × E) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)} {φ : E → ℝ} {a b : ℝ} {B : Set E}
     (hc : (Ω : Set (WithLp 2 (ℝ × E))).IsBoundaryPartChart Γ e φ L' a b B) (hφ : φ 0 = 0)
     (hB : B.IsAdmissibleBaseRegion E')
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (hs : tsupport ψ ⊆ e ⁻¹' normalCylinder a b) {u : W1p volume Ω p}
     (hu : W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ] 0) :
-    W1p.contDiffSMul ψ hψ hM hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
+    W1p.contDiffSMul ψ hψ hψM hgM u ∈ w1pVanishingOnSubmodule volume Ω p Γ := by
   have h := hc.isLipschitzChart.isLipschitzChartWith hφ
   -- The localization of `u` has zero graph trace over `B`, so it vanishes on the part of the
   -- graph over `B`, and undoing the localization gives `ψ u ∈ W^{1,p}_Γ(Ω)`.
-  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hM hψM
+  refine W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_lipschitzChartLocalizeL_mem h hψ hψM
     hgM hs hc.inter_preimage_normalCylinder_subset
     ((W1p.mem_w1pVanishingOnSubmodule_iff_normalEpigraphTrace_ae_eq_zero_of_isAdmissibleBaseRegion
       hp h.lipschitzWith hB _).2 ?_)
   simpa only [W1p.lipschitzChartTrace_apply] using
-    W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hM hψM hgM hs hu
+    W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart hp hΩ hb hc hφ hψ hψM hgM hs hu
 
 /-- **The trace characterization of `W^{1,p}_Γ(Ω)`.** Let `Ω` be a bounded Lipschitz domain, let
 `Γ` be an admissible boundary part of `Ω` (`Set.IsAdmissibleBoundaryPart`), and let
@@ -360,8 +360,8 @@ theorem W1p.mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_zero_of_isAdmiss
   have hφ : φ 0 = 0 := hc.isLipschitzChart.apply_zero_of_mem_frontier hxF hex
   exact ⟨e ⁻¹' normalCylinder a b,
     ((isOpen_normalCylinder a b).preimage e.continuous).mem_nhds hxC,
-    fun ψ hψ M hM hψM hgM hs => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
-      hp hΩ hb hc hφ hB hψ hM hψM hgM hs hu⟩
+    fun ψ hψ M _ hψM hgM hs => W1p.contDiffSMul_mem_w1pVanishingOnSubmodule_of_isBoundaryPartChart
+      hp hΩ hb hc hφ hB hψ hψM hgM hs hu⟩
 
 /-- **The Dirichlet condition on an admissible boundary part.** On a bounded Lipschitz domain, for
 an admissible boundary part `Γ` and `1 ≤ p < ∞`, `u - g ∈ W^{1,p}_Γ(Ω)` holds exactly when the

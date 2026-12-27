@@ -92,7 +92,7 @@ theorem W1p.frontierTrace_ae_eq_of_value_ae_eq_inter (hp : p ≠ (∞ : ℝ≥0�
     W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict U] W1p.frontierTrace hp hΩ hb v :=
   W1p.apply_ae_eq_of_value_ae_eq_inter
-    (fun _ hψ _ hM hψM hgM u => W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u) hU huv
+    (fun _ hψ _ _ hψM hgM u => W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hψM hgM u) hU huv
 
 /-- **Local boundary values.** On a bounded Lipschitz domain and for `1 ≤ p < ∞`, if `u` agrees
 almost everywhere on `Ω ∩ U`, for an open set `U`, with a function `f` continuous on
@@ -105,7 +105,7 @@ theorem W1p.frontierTrace_ae_eq_of_continuousOn_inter (hp : p ≠ (∞ : ℝ≥0
     W1p.frontierTrace hp hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict U] f :=
   W1p.apply_ae_eq_of_continuousOn_inter
-    (fun _ hψ _ hM hψM hgM u => W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u)
+    (fun _ hψ _ _ hψM hgM u => W1p.frontierTrace_contDiffSMul_ae hp hΩ hb hψ hψM hgM u)
     (fun _ _ hf hu => W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb hf hu) hU hf hu
 
 end Finite
@@ -120,7 +120,7 @@ theorem W1p.frontierTraceTop_ae_eq_of_value_ae_eq_inter
     W1p.frontierTraceTop hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict U] W1p.frontierTraceTop hΩ hb v :=
   W1p.apply_ae_eq_of_value_ae_eq_inter
-    (fun _ hψ _ hM hψM hgM u => W1p.frontierTraceTop_contDiffSMul_ae hΩ hb hψ hM hψM hgM u) hU huv
+    (fun _ hψ _ _ hψM hgM u => W1p.frontierTraceTop_contDiffSMul_ae hΩ hb hψ hψM hgM u) hU huv
 
 /-- **Local boundary values at the infinite exponent.** On a bounded Lipschitz domain, if
 `u ∈ W^{1,∞}(Ω)` agrees almost everywhere on `Ω ∩ U`, for an open set `U`, with a function `f`
@@ -134,7 +134,7 @@ theorem W1p.frontierTraceTop_ae_eq_of_continuousOn_inter
     W1p.frontierTraceTop hΩ hb u =ᵐ[((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
       (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict U] f :=
   W1p.apply_ae_eq_of_continuousOn_inter
-    (fun _ hψ _ hM hψM hgM u => W1p.frontierTraceTop_contDiffSMul_ae hΩ hb hψ hM hψM hgM u)
+    (fun _ hψ _ _ hψM hgM u => W1p.frontierTraceTop_contDiffSMul_ae hΩ hb hψ hψM hgM u)
     (fun _ _ hf hu => W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) hU hf hu
 
 end ModelSpace
@@ -159,8 +159,8 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter (hp : p 
     {u v : W1p mu Ω p} (huv : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] W1p.value v) :
     W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u =ᵐ[((μHE[finrank ℝ F - 1] : Measure F).restrict
       (frontier (Ω : Set F))).restrict U] W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb v :=
-  W1p.apply_ae_eq_of_value_ae_eq_inter (fun _ hψ _ hM hψM hgM u =>
-    W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u) hU huv
+  W1p.apply_ae_eq_of_value_ae_eq_inter (fun _ hψ _ _ hψM hgM u =>
+    W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae hp hΩ hb hψ hψM hgM u) hU huv
 
 /-- **Local boundary values.** On a bounded Lipschitz domain of a Euclidean space, for an additive
 Haar measure and `1 ≤ p < ∞`, if `u` agrees almost everywhere on `Ω ∩ U`, for an open set `U`, with
@@ -172,8 +172,8 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn_inter (hp : p
     (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] f) :
     W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb u =ᵐ[((μHE[finrank ℝ F - 1] : Measure F).restrict
       (frontier (Ω : Set F))).restrict U] f :=
-  W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ hM hψM hgM u =>
-      W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae hp hΩ hb hψ hM hψM hgM u)
+  W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ _ hψM hgM u =>
+      W1p.frontierTraceOfIsLipschitzDomain_contDiffSMul_ae hp hΩ hb hψ hψM hgM u)
     (fun _ _ hf hu => W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hΩ hb hf hu)
     hU hf hu
 
@@ -188,8 +188,8 @@ theorem W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_value_ae_eq_inter
     W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u =ᵐ[
       ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))).restrict U]
       W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb v :=
-  W1p.apply_ae_eq_of_value_ae_eq_inter (fun _ hψ _ hM hψM hgM u =>
-    W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hM hψM hgM u) hU huv
+  W1p.apply_ae_eq_of_value_ae_eq_inter (fun _ hψ _ _ hψM hgM u =>
+    W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hψM hgM u) hU huv
 
 /-- **Local boundary values at the infinite exponent.** On a bounded Lipschitz domain of a
 Euclidean space, for an additive Haar measure, if `u ∈ W^{1,∞}(Ω)` agrees almost everywhere on
@@ -201,8 +201,8 @@ theorem W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn_inter
     (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] f) :
     W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u =ᵐ[
       ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))).restrict U] f :=
-  W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ hM hψM hgM u =>
-      W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hM hψM hgM u)
+  W1p.apply_ae_eq_of_continuousOn_inter (fun _ hψ _ _ hψM hgM u =>
+      W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae hΩ hb hψ hψM hgM u)
     (fun _ _ hf hu => W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb hf hu)
     hU hf hu
 

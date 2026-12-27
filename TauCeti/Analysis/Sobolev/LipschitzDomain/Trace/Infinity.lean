@@ -164,11 +164,11 @@ theorem W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id
     {T : W1p mu Ω ∞ →L[ℝ] Lp ℝ q σ}
     (hT : ∀ (u : W1p mu Ω ∞) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
-    {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    {ψ : F → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω ∞) :
-    T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x ↦ ψ x * T u x := by
+    T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x ↦ ψ x * T u x := by
   obtain ⟨f, hf, hu⟩ := exists_continuousOn_ae_eq_of_restrictL_comp_eq_id hX u
-  have hprod := Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hM hψM hgM u)
+  have hprod := Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hψM hgM u)
     (Filter.EventuallyEq.rfl.smul hu)
   exact (hT _ _ (hψ.continuous.continuousOn.mul hf) hprod).trans
     (Filter.EventuallyEq.rfl.mul (hT u f hf hu).symm)
@@ -320,16 +320,16 @@ with its gradient on the domain. -/
 theorem W1p.frontierTraceTop_contDiffSMul_ae
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    {ψ : WithLp 2 (ℝ × E) → ℝ} {M : ℝ} (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M)
     (u : W1p volume Ω ∞) :
-    W1p.frontierTraceTop hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    W1p.frontierTraceTop hΩ hb (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
         (frontier (Ω : Set (WithLp 2 (ℝ × E))))]
       fun x ↦ ψ x * W1p.frontierTraceTop hΩ hb u x := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomainWith hΩ hb
   exact W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id hX
-    (fun _ _ hf hu ↦ W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) hψ hM hψM hgM u
+    (fun _ _ hf hu ↦ W1p.frontierTraceTop_ae_eq_of_continuousOn hΩ hb hf hu) hψ hψM hgM u
 
 /-- Taking the boundary trace does not increase the essential supremum of the value. -/
 theorem W1p.norm_frontierTraceTop_le
@@ -544,15 +544,15 @@ open scoped ContDiff Gradient in
 trace of `u`, for every smooth `ψ` bounded together with its gradient on `Ω`. -/
 theorem W1p.frontierTraceTopOfIsLipschitzDomain_contDiffSMul_ae
     (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) {ψ : F → ℝ} {M : ℝ}
-    (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
+    (hψ : ContDiff ℝ ∞ ψ) (hψM : ∀ x ∈ Ω, |ψ x| ≤ M)
     (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω ∞) :
-    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[
+    W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[
       (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))]
       fun x ↦ ψ x * W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u x := by
   obtain ⟨_, hX⟩ := exists_restrictL_comp_eq_id_of_isLipschitzDomain (mu := mu) hΩ hb
   exact W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id hX
     (fun _ _ hf hu ↦ W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb hf hu)
-    hψ hM hψM hgM u
+    hψ hψM hgM u
 
 /-- Taking the boundary trace does not increase the essential supremum of the value. -/
 theorem W1p.norm_frontierTraceTopOfIsLipschitzDomain_le (hΩ : (Ω : Set F).IsLipschitzDomain E)

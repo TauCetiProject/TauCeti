@@ -172,7 +172,7 @@ theorem exists_extendByZero_cutoff (hUΩ : U ≤ Ω)
     ∃ w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) 2,
       ∀ᵐ x, W1p.gradient w x = (U : Set (EuclideanSpace ℝ (Fin (n + 1)))).indicator
         (fun y => ζ y • W1p.gradient u y + (W1p.value u y - c) • ∇ ζ y) x := by
-  obtain ⟨N, hN, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
+  obtain ⟨N, -, hζN, hgradN⟩ := (hζ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hζc
   set uU : W1p volume U 2 := W1p.restrictL hUΩ u + W1p.const (-c)
   have hval : ∀ᵐ x ∂volume.restrict U, W1p.value uU x = W1p.value u x - c := by
     filter_upwards [W1p.value_add_const_ae (W1p.restrictL hUΩ u) (-c),
@@ -181,10 +181,10 @@ theorem exists_extendByZero_cutoff (hUΩ : U ≤ Ω)
   have hgr : ∀ᵐ x ∂volume.restrict U, W1p.gradient uU x = W1p.gradient u x := by
     filter_upwards [W1p.gradient_restrictL_ae hUΩ u] with x h
     rw [W1p.gradient_add_const, h]
-  have hv := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num) hζ hN
+  have hv := W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport (p := 2) (by norm_num) hζ
     (fun x _ => hζN x) (fun x _ => hgradN x) hζc hts uU
   refine ⟨W1p0.extendByZeroL le_top ⟨_, hv⟩, ?_⟩
-  have h := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hζ hN (fun x _ => hζN x)
+  have h := W1p.gradient_extendByZeroL_contDiffSMul_ae le_top hζ (fun x _ => hζN x)
     (fun x _ => hgradN x) uU hv
   simp only [Opens.coe_top, Measure.restrict_univ] at h
   filter_upwards [h, ae_imp_of_ae_restrict hval, ae_imp_of_ae_restrict hgr] with x hx h1 h2

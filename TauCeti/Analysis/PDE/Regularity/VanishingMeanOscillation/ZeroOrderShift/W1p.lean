@@ -412,8 +412,8 @@ private theorem eLpNorm_cutoff_le (hp : 2 ≤ p) (ha : AEStronglyMeasurable a vo
     matrixBilinearForm (a x) (∇ ψ x) (W1p.gradient u x)
   obtain ⟨hG'2, hf'2, hG'le, hf'le⟩ := memLp_two_and_eLpNorm_cutoffData_le hp ha hbd hG hf u hψ hψc
     hψ1 hL
-  obtain ⟨N, hN, hψN, hgψN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
-  have hgradp := W1p.memLp_smul_gradient hψ hN (fun x _ => hψN x) (fun x _ => hgψN x) u
+  obtain ⟨N, -, hψN, hgψN⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hψc
+  have hgradp := W1p.memLp_smul_gradient hψ (fun x _ => hψN x) (fun x _ => hgψN x) u
   simp only [Opens.coe_top, Measure.restrict_univ] at hgradp
   have h := hest w G' f' hG'2 hf'2 (energyFormH1_cutoff_eq ha hbd hG hf hu hψ hψc hw1 hw2)
     (hgradp.ae_eq hw2.symm)

@@ -71,9 +71,9 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
       W1p.restrictL (le_top : Ω ≤ ⊤) (W1p.ofTestFunctionₗ mu ⊤ p φ))
     (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
-    (hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F)) (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+    (hσ : ∀ᵐ x ∂σ, x ∈ closure (Ω : Set F)) (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p) :
-    T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x := by
+    T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x := by
   -- `σ` lives on `closure Ω`, where `ψ` is still bounded by `M`.
   have hB : MemLp ψ ∞ σ := memLp_top_of_bound hψ.continuous.aestronglyMeasurable M <|
     hσ.mono fun x hx => closure_minimal (fun y hy => (Real.norm_eq_abs _).trans_le (hψM y hy))
@@ -86,14 +86,14 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
     simpa only [S, ContinuousLinearMap.holderL_apply_apply, hψx,
       ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hx
   -- Both sides are continuous in `u`, so it suffices to check restrictions of test functions.
-  have heq : T (W1p.contDiffSMul ψ hψ hM hψM hgM u) = S (T u) := by
+  have heq : T (W1p.contDiffSMul ψ hψ hψM hgM u) = S (T u) := by
     refine hd.induction_on u (isClosed_eq ?_ ?_) fun φ => ?_
-    · exact (T.continuous.comp (W1p.contDiffSMulL ψ hψ hM hψM hgM).continuous).congr fun v =>
-        congrArg _ (W1p.contDiffSMulL_apply hψ hM hψM hgM v)
+    · exact (T.continuous.comp (W1p.contDiffSMulL ψ hψ hψM hgM).continuous).congr fun v =>
+        congrArg _ (W1p.contDiffSMulL_apply hψ hψM hgM v)
     · exact S.continuous.comp T.continuous
     have hφ := W1p.value_restrictL_ofTestFunctionₗ_ae (mu := mu) (p := p) (le_top : Ω ≤ ⊤) φ
     refine Lp.ext <| (hT _ _ (hψ.continuous.mul φ.continuous).continuousOn
-      (Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hM hψM hgM _)
+      (Filter.EventuallyEq.trans (W1p.value_contDiffSMul_ae hψ hψM hgM _)
         (Filter.EventuallyEq.rfl.smul hφ))).trans ?_
     exact ((hS _).trans (Filter.EventuallyEq.rfl.mul (hT _ _ φ.continuous.continuousOn hφ))).symm
   exact (Filter.EventuallyEq.of_eq (congrArg (fun f : Lp ℝ q σ => (f : F → ℝ)) heq)).trans
@@ -101,16 +101,16 @@ theorem W1p.apply_contDiffSMul_ae_of_denseRange [Fact (1 ≤ q)] {T : W1p mu Ω 
 
 /-- **Multiplication by a cutoff only sees the function on its support.** If `ψ` is supported in
 `U` and `u = g` almost everywhere on `Ω ∩ U`, then `ψ u = ψ g` almost everywhere on `Ω`. -/
-theorem W1p.value_contDiffSMul_ae_of_value_ae_eq_inter (hψ : ContDiff ℝ ∞ ψ) (hM : 0 ≤ M)
+theorem W1p.value_contDiffSMul_ae_of_value_ae_eq_inter (hψ : ContDiff ℝ ∞ ψ)
     (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (hts : tsupport ψ ⊆ U)
     {u : W1p mu Ω p} {g : F → ℝ} (hu : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] g) :
-    W1p.value (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[mu.restrict (Ω : Set F)]
+    W1p.value (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[mu.restrict (Ω : Set F)]
       fun x => ψ x * g x := by
   -- Only the measurable piece `Ω ∩ tsupport ψ` of `Ω ∩ U` matters.
   have hu' := (ae_restrict_iff' (Ω.isOpen.measurableSet.inter
     (isClosed_tsupport ψ).measurableSet)).1
     (ae_restrict_of_ae_restrict_of_subset (inter_subset_inter_right _ hts) hu)
-  filter_upwards [W1p.value_contDiffSMul_ae hψ hM hψM hgM u, ae_restrict_of_ae hu',
+  filter_upwards [W1p.value_contDiffSMul_ae hψ hψM hgM u, ae_restrict_of_ae hu',
     ae_restrict_mem Ω.isOpen.measurableSet] with x hxu hx hxΩ
   rw [hxu, smul_eq_mul]
   by_cases hxs : x ∈ tsupport ψ
@@ -122,9 +122,9 @@ necessarily linear, from `W^{1,p}(Ω)` to `L^q(σ)` with `T (ψ u) = ψ T u` for
 bounded together with its gradient on `Ω`. If `u = v` almost everywhere on `Ω ∩ U`, for an open set
 `U`, then `T u = T v` almost everywhere on `U` for `σ`. -/
 theorem W1p.apply_ae_eq_of_value_ae_eq_inter {T : W1p mu Ω p → Lp ℝ q σ}
-    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (hM : 0 ≤ M)
+    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (_ : 0 ≤ M)
       (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p),
-      T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
+      T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
     (hU : IsOpen U) {u v : W1p mu Ω p}
     (huv : W1p.value u =ᵐ[mu.restrict ((Ω : Set F) ∩ U)] W1p.value v) :
     T u =ᵐ[σ.restrict U] T v := by
@@ -132,11 +132,11 @@ theorem W1p.apply_ae_eq_of_value_ae_eq_inter {T : W1p mu Ω p → Lp ℝ q σ}
   simp only [smul_eq_mul]
   obtain ⟨M, hM, hψM, hgM⟩ := (hψ.of_le (by simp)).exists_abs_le_and_norm_gradient_le hcpt
   -- The cutoff vanishes off `U`, so `ψ u = ψ v`.
-  have heq : W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgM x) u =
-      W1p.contDiffSMul ψ hψ hM (fun x _ => hψM x) (fun x _ => hgM x) v :=
+  have heq : W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgM x) u =
+      W1p.contDiffSMul ψ hψ (fun x _ => hψM x) (fun x _ => hgM x) v :=
     W1p.ext_value (Lp.ext
-      ((W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ hM _ _ hts huv).trans
-        (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ hM _ _ hts
+      ((W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _ hts huv).trans
+        (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ _ _ hts
           Filter.EventuallyEq.rfl).symm))
   exact (hmul ψ hψ M hM _ _ u).symm.trans
     ((EventuallyEq.of_eq (congrArg (fun w => (T w : F → ℝ)) heq)).trans (hmul ψ hψ M hM _ _ v))
@@ -147,9 +147,9 @@ gradient on `Ω`, and sending every `u` represented by a function continuous on 
 function. If `u` agrees almost everywhere on `Ω ∩ U`, for an open set `U`, with a function `f`
 continuous on `closure Ω ∩ U`, then `T u = f` almost everywhere on `U` for `σ`. -/
 theorem W1p.apply_ae_eq_of_continuousOn_inter {T : W1p mu Ω p → Lp ℝ q σ}
-    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (hM : 0 ≤ M)
+    (hmul : ∀ (ψ : F → ℝ) (hψ : ContDiff ℝ ∞ ψ) (M : ℝ) (_ : 0 ≤ M)
       (hψM : ∀ x ∈ Ω, |ψ x| ≤ M) (hgM : ∀ x ∈ Ω, ‖∇ ψ x‖ ≤ M) (u : W1p mu Ω p),
-      T (W1p.contDiffSMul ψ hψ hM hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
+      T (W1p.contDiffSMul ψ hψ hψM hgM u) =ᵐ[σ] fun x => ψ x * T u x)
     (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
       W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
     (hU : IsOpen U) {u : W1p mu Ω p} {f : F → ℝ} (hf : ContinuousOn f (closure (Ω : Set F) ∩ U))
@@ -169,7 +169,7 @@ theorem W1p.apply_ae_eq_of_continuousOn_inter {T : W1p mu Ω p → Lp ℝ q σ}
     filter_upwards [(isClosed_tsupport ψ).isOpen_compl.mem_nhds fun h => hxU (hts h)] with y hy
     rw [image_eq_zero_of_notMem_tsupport hy, zero_mul]
   exact (hmul ψ hψ M hM _ _ u).symm.trans (hT _ _ hcont
-    (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ hM (fun x _ => hψM x) (fun x _ => hgM x)
+    (W1p.value_contDiffSMul_ae_of_value_ae_eq_inter hψ (fun x _ => hψM x) (fun x _ => hgM x)
       hts hu))
 
 end TauCeti

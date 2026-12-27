@@ -145,7 +145,7 @@ local instance : (mu.restrict ((⊤ : Opens E) : Set E)).IsAddHaarMeasure := by
 all the cutoffs. -/
 private def truncate {C : ℝ} (hC : 0 ≤ C) (hbound : ∀ n (x : E), ‖∇ (truncCutoff n) x‖ ≤ C)
     (n : ℕ) (u : W1p mu ⊤ p) : W1p mu ⊤ p :=
-  W1p.contDiffSMul (truncCutoff n) (contDiff_truncCutoff n) (M := 1 + C) (by linarith)
+  W1p.contDiffSMul (truncCutoff n) (contDiff_truncCutoff n) (M := 1 + C)
     (fun x _ => by
       rw [abs_of_nonneg (truncCutoff_nonneg n x)]
       linarith [truncCutoff_le_one n x])
@@ -157,7 +157,7 @@ private theorem value_truncate_ae {C : ℝ} (hC : 0 ≤ C)
     ∀ᵐ x ∂(mu.restrict ((⊤ : Opens E) : Set E)),
       W1p.value (truncate hC hbound n u) x = truncCutoff n x • W1p.value u x := by
   rw [truncate]
-  exact W1p.value_contDiffSMul_ae _ _ _ _ u
+  exact W1p.value_contDiffSMul_ae _ _ _ u
 
 /-- The weak gradient of the truncation is `ψ(x / (n + 1)) ∇u + u ∇ψ(x / (n + 1))`. -/
 private theorem gradient_truncate_ae {C : ℝ} (hC : 0 ≤ C)
@@ -166,7 +166,7 @@ private theorem gradient_truncate_ae {C : ℝ} (hC : 0 ≤ C)
       W1p.gradient (truncate hC hbound n u) x
         = truncCutoff n x • W1p.gradient u x + W1p.value u x • ∇ (truncCutoff n) x := by
   rw [truncate]
-  exact W1p.gradient_contDiffSMul_ae _ _ _ _ u
+  exact W1p.gradient_contDiffSMul_ae _ _ _ u
 
 /-- The truncation `ψ(x / (n + 1)) u` vanishes outside the ball of radius `2 (n + 1)`. -/
 private theorem truncate_ae_eq_zero {C : ℝ} (hC : 0 ≤ C)
