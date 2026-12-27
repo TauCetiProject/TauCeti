@@ -138,10 +138,11 @@ variable {D : Type*} [Category* D] [HasZeroObject D] [Preadditive D] [HasShift D
 
 /-- **Naturality of the comparison map** (Balmer 2010, Theorem 5.3(c)). For a monoidal triangle
 functor `F : C ⥤ D`, the comparison maps commute with the maps of spectra induced by `F` and by
-the ring homomorphism `F.mapEndTensorUnit` between the central rings. -/
+the ring homomorphism `F.mapEndTensorUnitRingHom` between the central rings. -/
 theorem comparisonMap_comap (F : C ⥤ D) [F.Monoidal] [F.CommShift ℤ] [F.IsTriangulated]
     (P : Spc D) :
-    comparisonMap (comap F P) = PrimeSpectrum.comap F.mapEndTensorUnit (comparisonMap P) := by
+    comparisonMap (comap F P) =
+      PrimeSpectrum.comap F.mapEndTensorUnitRingHom (comparisonMap P) := by
   ext r
   simp [inverseImage_trW_iff, MorphismProperty.cancel_left_of_respectsIso,
     MorphismProperty.cancel_right_of_respectsIso]

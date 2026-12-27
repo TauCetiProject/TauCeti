@@ -73,6 +73,8 @@ the points `projModelDegreeOnePoint` defined by places: the section of `P` meets
   the place at infinity.
 * `WeierstrassCurve.projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint`: the place of
   the point of a rational point `P` is `pointEquivDegreeOnePlace P`.
+* `WeierstrassCurve.valuation_toPlace_projModelDegreeOnePoint`: the same for valuations on the
+  function field of `projModel W`.
 * `WeierstrassCurve.coe_projModelCodimensionOnePointEquivPlace_symm_ofPrime`: the point of the
   place of a height-one prime `𝔭` of `K[W]` is the image of `𝔭` under the tautological point.
 * `WeierstrassCurve.coe_projModelPointsEquiv_symm_apply`: the section of a point `P` of `W` passes
@@ -306,20 +308,6 @@ theorem projModelCodimensionOnePointEquivPlace_projModelZeroPoint :
     rw [coe_projModelZeroPoint, ← hp, Subsingleton.elim p (IsLocalRing.closedPoint K)]
   rw [this, Equiv.apply_symm_apply]
 
-/-- The valuation of the place of the point `O` is the valuation at infinity, read through the
-identification of function fields. -/
-theorem valuation_toPlace_projModelZeroPoint :
-    (W.projModel.toPlace (k := K) (W.projModelZeroPoint : W.projModel)).valuation =
-      (Affine.infinityPlace W.toAffine).comap
-        (W.projModelFunctionFieldEquiv : W.projModel.functionField →+* _) := by
-  have h := projModelCodimensionOnePointEquivPlace_projModelZeroPoint W
-  rw [projModelCodimensionOnePointEquivPlace_apply] at h
-  ext z
-  have hz := congrArg (fun P ↦ P.valuation (W.projModelFunctionFieldEquiv z)) h
-  rw [Valuation.comap_apply, RingHom.coe_coe]
-  simpa only [Place.valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply,
-    Place.valuation_infinity] using hz
-
 /-- A Weierstrass point as a codimension-one point of residue degree one on the projective
 model, using the place at the given point (the place at infinity for the origin). -/
 noncomputable def projModelDegreeOnePoint (W : WeierstrassCurve K) [W.IsElliptic]
@@ -362,6 +350,29 @@ theorem projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint (P : W.to
   | some x y h =>
     rw [coe_projModelDegreeOnePoint_some, Equiv.apply_symm_apply,
       Affine.coe_pointEquivDegreeOnePlace_some]
+
+/-- The valuation of the place of the point `projModelDegreeOnePoint P` is the valuation of the
+degree-one place `pointEquivDegreeOnePlace P`, read through the identification of function
+fields. -/
+theorem valuation_toPlace_projModelDegreeOnePoint (P : W.toAffine.Point) :
+    (W.projModel.toPlace (k := K) ((W.projModelDegreeOnePoint P).val : W.projModel)).valuation =
+      (W.toAffine.pointEquivDegreeOnePlace P).val.valuation.comap
+        (W.projModelFunctionFieldEquiv : W.projModel.functionField →+* _) := by
+  have h := W.projModelCodimensionOnePointEquivPlace_projModelDegreeOnePoint P
+  rw [projModelCodimensionOnePointEquivPlace_apply] at h
+  ext z
+  have hz := congrArg (fun v ↦ v.valuation (W.projModelFunctionFieldEquiv z)) h
+  simpa only [Place.valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply, Valuation.comap_apply,
+    RingHom.coe_coe] using hz
+
+/-- The valuation of the place of the point `O` is the valuation at infinity, read through the
+identification of function fields. -/
+theorem valuation_toPlace_projModelZeroPoint :
+    (W.projModel.toPlace (k := K) (W.projModelZeroPoint : W.projModel)).valuation =
+      (Affine.infinityPlace W.toAffine).comap
+        (W.projModelFunctionFieldEquiv : W.projModel.functionField →+* _) := by
+  simpa only [coe_projModelDegreeOnePoint_zero, Affine.coe_pointEquivDegreeOnePlace_zero,
+    Place.valuation_infinity] using W.valuation_toPlace_projModelDegreeOnePoint .zero
 
 /-- **On the chart `D₊(Z)`, the point of a prime is the point of its place.** For a height-one
 prime `𝔭` of the affine coordinate ring `K[W]`, the codimension-one point of `projModel W` whose
@@ -430,11 +441,8 @@ theorem coe_projModelPointsEquiv_symm_apply (P : W.toAffine.Point) (s : Spec (.o
     (W.projModelPointsEquiv.symm P).val s = (W.projModelDegreeOnePoint P).val := by
   cases P with
   | zero =>
-    have hs : (W.projModelPointsEquiv.symm 0).val = W.projModelZero :=
-      congrArg Subtype.val (W.projModelPointsEquiv.symm_apply_eq.mpr
-        W.projModelPointsEquiv_projModelZero.symm)
-    rw [coe_projModelDegreeOnePoint_zero, coe_projModelZeroPoint,
-      ← Affine.Point.zero_def, hs]
+    rw [coe_projModelDegreeOnePoint_zero, coe_projModelZeroPoint, ← Affine.Point.zero_def,
+      projModelPointsEquiv_symm_zero]
     exact congrArg (fun t ↦ W.projModelZero t) (Subsingleton.elim _ _)
   | some x y h =>
     have h' : (Affine.baseChange W.toAffine K).toAffine.Equation x y := by

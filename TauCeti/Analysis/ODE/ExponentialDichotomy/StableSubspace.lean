@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Roots
-public import TauCeti.Analysis.InnerProductSpace.LyapunovForm.Inertia
+public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
 public import TauCeti.Analysis.ODE.ExponentialDichotomy.Hyperbolic
+public import TauCeti.Analysis.ODE.Linear
+public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Signature
 import TauCeti.Analysis.ODE.ExponentialDichotomy
 import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Charpoly
@@ -47,9 +50,14 @@ the stable subspace and that of its complement the unstable subspace
 
 ## The inertia theorem of Ostrowski and Schneider
 
+Let `B` be a symmetric bilinear form on `E` with `B (A v) v > 0` for `v ≠ 0`. Then `A` has no purely
+imaginary eigenvalue, and `B` is negative definite on the stable subspace and positive definite on
+the unstable one. As these are complementary, their dimensions are the negative and the positive
+index of `B` (`ContinuousLinearMap.sigNeg_toQuadraticMap_eq_finrank_stableSubspace`).
+
 On a finite-dimensional real inner product space, let `S` be a symmetric Lyapunov form of `A`:
-`c ‖v‖² ≤ ⟪S (A v), v⟫` with `c > 0`. Then `A` has no purely imaginary eigenvalue, and the number
-of negative eigenvalues of `S` is the dimension of the stable subspace of `A`
+`c ‖v‖² ≤ ⟪S (A v), v⟫` with `c > 0`. For `B v w = ⟪S v, w⟫` this says that the number of negative
+eigenvalues of `S` is the dimension of the stable subspace of `A`
 (`ContinuousLinearMap.finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio`). With the count
 above this is the inertia theorem: `S` has as many negative eigenvalues as `A` has eigenvalues of
 negative real part, and as many positive eigenvalues as `A` has eigenvalues of positive real part,
@@ -74,6 +82,13 @@ In the namespace `ContinuousLinearMap`:
 * `finrank_pointSpectralSubspace_Iio_eq_card_filter_aroots`,
   `finrank_pointSpectralSubspace_Ioi_eq_card_filter_aroots`: the inertia theorem of Ostrowski and
   Schneider.
+* `sigNeg_toQuadraticMap_eq_finrank_stableSubspace`,
+  `sigPos_toQuadraticMap_eq_finrank_unstableSubspace`: the negative and the positive index of a
+  symmetric bilinear form `B` with `B (A v) v > 0` for `v ≠ 0` are the dimensions of the stable and
+  of the unstable subspace of `A`.
+* `finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio`,
+  `finrank_unstableSubspace_eq_finrank_pointSpectralSubspace_Ioi`: for a symmetric Lyapunov form
+  `S`, these dimensions are the numbers of negative and of positive eigenvalues of `S`.
 
 ## References
 
@@ -85,8 +100,8 @@ In the namespace `ContinuousLinearMap`:
 
 public section
 
-open Polynomial Module Set
-open scoped InnerProductSpace
+open Filter Polynomial Module Set
+open scoped InnerProductSpace Topology
 
 namespace ContinuousLinearMap
 
@@ -169,6 +184,42 @@ theorem finrank_unstableSubspace_eq_card_filter_aroots
 
 end Normed
 
+section BilinearLyapunov
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {A : E →L[ℝ] E} {B : E →L[ℝ] E →L[ℝ] ℝ}
+
+/-- **The inertia theorem for a bilinear Lyapunov form, negative part.** Let `A` be an operator on a
+finite-dimensional real normed space and `B` a symmetric bilinear form with `B (A v) v > 0` for
+`v ≠ 0`. The negative index of `B` is the dimension of the stable subspace of `A`. -/
+theorem sigNeg_toQuadraticMap_eq_finrank_stableSubspace (hB : ∀ v w, B v w = B w v)
+    (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) :
+    sigNeg B.toBilinForm.toQuadraticMap = finrank ℝ A.stableSubspace := by
+  refine QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef _
+    (isCompl_stableSubspace_unstableSubspace_of_aeval_eq_zero
+      (ContinuousLinearMap.aeval_self_charpoly A) fun z ↦
+      Module.End.re_ne_zero_of_aeval_charpoly_eq_zero fun _ _ _ ↦
+        eq_zero_of_apply_eq_neg_smul_of_apply_eq_smul_of_forall_pos hB hAB)
+    (fun v hv ↦ ?_) fun v hv ↦ ?_
+  · simpa using apply_self_neg_of_mem_stableSubspace hB hAB v.property (by simpa using hv)
+  · rcases eq_or_ne v 0 with rfl | hv0
+    · simp
+    · simpa using (apply_self_pos_of_mem_unstableSubspace hB hAB hv hv0).le
+
+/-- **The inertia theorem for a bilinear Lyapunov form, positive part.** Let `A` be an operator on a
+finite-dimensional real normed space and `B` a symmetric bilinear form with `B (A v) v > 0` for
+`v ≠ 0`. The positive index of `B` is the dimension of the unstable subspace of `A`. -/
+theorem sigPos_toQuadraticMap_eq_finrank_unstableSubspace (hB : ∀ v w, B v w = B w v)
+    (hAB : ∀ v, v ≠ 0 → 0 < B (A v) v) :
+    sigPos B.toBilinForm.toQuadraticMap = finrank ℝ A.unstableSubspace := by
+  have hneg : (-B).toBilinForm.toQuadraticMap = -B.toBilinForm.toQuadraticMap := by
+    ext v
+    simp
+  rw [← stableSubspace_neg, ← sigNeg_toQuadraticMap_eq_finrank_stableSubspace (B := -B)
+    (by simpa using hB) (by simpa using hAB), hneg, sigNeg_neg]
+
+end BilinearLyapunov
+
 section InnerProduct
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -198,6 +249,29 @@ theorem HasLyapunovForm.finrank_unstableSubspace_eq_card_filter_aroots (h : A.Ha
       Multiset.card (((A : E →ₗ[ℝ] E).charpoly.aroots ℂ).filter fun z ↦ 0 < z.re) :=
   ContinuousLinearMap.finrank_unstableSubspace_eq_card_filter_aroots fun _ ↦
     h.re_ne_zero_of_aeval_charpoly_eq_zero
+
+/-- **The inertia theorem for the stable subspace.** If `S` is symmetric and
+`c ‖v‖² ≤ ⟪S (A v), v⟫` with `c > 0`, then the dimension of the stable subspace of `A`, on which
+`exp (t • A) v → 0` as `t → ∞`, is the number of negative eigenvalues of `S` counted with
+multiplicity. -/
+theorem finrank_stableSubspace_eq_finrank_pointSpectralSubspace_Iio
+    (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hc : 0 < c) (hcS : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ) :
+    finrank ℝ A.stableSubspace =
+      finrank ℝ (Module.End.pointSpectralSubspace (S : E →ₗ[ℝ] E) (Iio 0)) := by
+  obtain ⟨hB, hAB⟩ := innerSL_comp_apply_swap_and_forall_pos hS hc hcS
+  rw [← sigNeg_toQuadraticMap_eq_finrank_stableSubspace hB hAB, hS.sigNeg_toBilinForm_innerSL_comp]
+
+/-- **The inertia theorem for the unstable subspace.** If `S` is symmetric and
+`c ‖v‖² ≤ ⟪S (A v), v⟫` with `c > 0`, then the dimension of the unstable subspace of `A`, on which
+`exp (t • A) v → 0` as `t → -∞`, is the number of positive eigenvalues of `S` counted with
+multiplicity. -/
+theorem finrank_unstableSubspace_eq_finrank_pointSpectralSubspace_Ioi
+    (hS : (S : E →ₗ[ℝ] E).IsSymmetric) (hc : 0 < c) (hcS : ∀ v, c * ‖v‖ ^ 2 ≤ ⟪S (A v), v⟫_ℝ) :
+    finrank ℝ A.unstableSubspace =
+      finrank ℝ (Module.End.pointSpectralSubspace (S : E →ₗ[ℝ] E) (Ioi 0)) := by
+  obtain ⟨hB, hAB⟩ := innerSL_comp_apply_swap_and_forall_pos hS hc hcS
+  rw [← sigPos_toQuadraticMap_eq_finrank_unstableSubspace hB hAB,
+    hS.sigPos_toBilinForm_innerSL_comp]
 
 /-- **The inertia theorem of Ostrowski and Schneider, negative part.** If `S` is symmetric and
 `c ‖v‖² ≤ ⟪S (A v), v⟫` with `c > 0`, then `S` has as many negative eigenvalues as `A` has

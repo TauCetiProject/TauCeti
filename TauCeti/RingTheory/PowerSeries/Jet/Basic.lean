@@ -53,7 +53,8 @@ the presentation of the positive loop group `G(R⟦X⟧)` as the limit of the je
 * `PowerSeries.eq_of_forall_jet_eq` and `PowerSeries.exists_forall_jet_eq`: `R⟦X⟧` is the inverse
   limit of the rings `R[X]/(X ^ N)`; `PowerSeries.eq_of_forall_jet_succ_eq` uses only the positive
   jets.
-* `PowerSeries.map_jet`: jets are natural in the coefficient ring.
+* `PowerSeries.jetMap`: change of coefficients on jets, compatible with taking jets
+  (`PowerSeries.map_jet`) and with truncation (`PowerSeries.algHomOfDvd_jetMap`).
 * `PowerSeries.jetConstantCoeff` takes the constant coefficient of a positive jet. It has nilpotent
   kernel, reflects units, and commutes with truncation. At length one it gives the algebra
   equivalence `PowerSeries.jetOneAlgEquiv` with the coefficient ring.
@@ -461,12 +462,40 @@ theorem exists_algHom_forall_jet_comp_eq {k A : Type*} [CommSemiring k] [Semirin
     (fun _ _ h ↦ eq_of_forall_jet_eq fun N ↦ congrFun h N)
     fun a ↦ exists_forall_jet_eq (fun N ↦ φ N a) fun N ↦ congr($(hφ N) a)
 
+/-- The coefficient map on jets of length `N` induced by `φ`. -/
+noncomputable abbrev jetMap {S : Type*} [CommRing S] (φ : R →+* S) (N : ℕ) :
+    AdjoinRoot (Polynomial.X ^ N : R[X]) →+* AdjoinRoot (Polynomial.X ^ N : S[X]) :=
+  AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp)
+
 /-- **Jets are natural in the coefficient ring.** For a ring homomorphism `φ : R →+* S`, the image
 in `S[X]/(X ^ N)` of the `N`-jet of `f` is the `N`-jet of the image of `f`. -/
-theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
-    AdjoinRoot.map φ (Polynomial.X ^ N : R[X]) (Polynomial.X ^ N : S[X]) (by simp) (jet R N f) =
-      jet S N (map φ f) := by
+@[simp] theorem map_jet {S : Type*} [CommRing S] (φ : R →+* S) (f : R⟦X⟧) :
+    jetMap φ N (jet R N f) = jet S N (map φ f) := by
   rw [jet_apply, AdjoinRoot.map_mk, jet_apply, trunc_map]
+
+variable (R N) in
+/-- The identity on coefficients induces the identity on jets. -/
+@[simp] theorem jetMap_id : jetMap (RingHom.id R) N = RingHom.id _ := by
+  apply RingHom.ext
+  intro x
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [map_jet, map_id, id_eq, RingHom.id_apply]
+
+variable (N) in
+/-- Composing coefficient changes on jets agrees with changing coefficients once. -/
+theorem jetMap_comp {S T : Type*} [CommRing S] [CommRing T] (φ : R →+* S) (ψ : S →+* T) :
+    (jetMap ψ N).comp (jetMap φ N) = jetMap (ψ.comp φ) N :=
+  AdjoinRoot.map_comp_map φ ψ _ _ _ _ _
+
+/-- Changing coefficients of a jet commutes with truncation to any shorter length. -/
+theorem algHomOfDvd_jetMap {S : Type*} [CommRing S] (φ : R →+* S) {M : ℕ} (h : N ≤ M)
+    (x : AdjoinRoot (Polynomial.X ^ M : R[X])) :
+    AdjoinRoot.algHomOfDvd S (Polynomial.X ^ M : S[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) (jetMap φ M x) =
+    jetMap φ N (AdjoinRoot.algHomOfDvd R (Polynomial.X ^ M : R[X]) (Polynomial.X ^ N)
+      (pow_dvd_pow Polynomial.X h) x) := by
+  obtain ⟨f, rfl⟩ := jet_surjective x
+  rw [map_jet, algHomOfDvd_jet h, algHomOfDvd_jet h, map_jet]
 
 open scoped TensorProduct in
 /-- For any commutative `R`-algebra `S`, base change on jets sends `jet f ⊗ s` to the jet of
