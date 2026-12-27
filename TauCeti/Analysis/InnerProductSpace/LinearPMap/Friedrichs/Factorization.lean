@@ -77,6 +77,7 @@ section Factorization
 
 variable {T : E →ₗ.[𝕜] F}
 
+omit [CompleteSpace E] in
 /-- Suppose that `⟪S x, y⟫ = ⟪T x, T y⟫ + γ ⟪x, y⟫` on the domain of `S`. A sequence of the domain
 of `S` is Cauchy for the form of `S` exactly when its image under `T` is a Cauchy sequence. -/
 private theorem tendsto_form_sub_iff_cauchySeq (hle : S.domain ≤ T.domain)
