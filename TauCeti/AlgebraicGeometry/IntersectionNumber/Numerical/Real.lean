@@ -36,8 +36,9 @@ extension of the degree.
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.LineBundleClass.formalEulerIntersectionForm`: the form on formal
-  combinations, with the formula `formalEulerIntersectionForm_apply` and the self-intersection
-  `formalEulerIntersectionForm_single_add_single` of a combination of two classes.
+  combinations, with the formula `formalEulerIntersectionForm_apply`, and the self-intersections
+  `formalEulerIntersectionForm_add` of a sum and `formalEulerIntersectionForm_single_add_single` of
+  a combination of two classes.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm`: the form on
   `Pic(X) ⊗ ℝ`, with its value `realEulerIntersectionForm_tmul` at pure tensors.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.realEulerIntersectionForm_formalToRealPicard`: the
@@ -107,39 +108,39 @@ theorem formalEulerIntersectionForm_eq_zero_of_lt [IsProper (X ↘ Spec (.of k))
   classical
   simp [formalEulerIntersectionForm_apply, eulerIntersectionNumber_eq_zero_of_lt k hX]
 
-/-- The self-intersection of `s [a] + t [b]` is `s² (a²) + 2 s t (a · b) + t² (b²)`. -/
-theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) (s t : ℝ) :
-    formalEulerIntersectionForm k (fun _ : Fin 2 ↦ .single a s + .single b t) =
-      s ^ 2 * eulerIntersectionNumber k ![a, a] + 2 * s * t * eulerIntersectionNumber k ![a, b] +
-        t ^ 2 * eulerIntersectionNumber k ![b, b] := by
-  have hba : eulerIntersectionNumber k ![b, a] = eulerIntersectionNumber k ![a, b] := by
-    rw [← eulerIntersectionNumber_comp_equiv k ![a, b] (Equiv.swap 0 1)]
-    congr 1
-    ext i
-    fin_cases i <;> simp
-  have h (c d : LineBundleClass X) (p q : ℝ) :
-      formalEulerIntersectionForm k ![.single c p, .single d q] =
-        p * q * eulerIntersectionNumber k ![c, d] := by
-    have hcd : ![Finsupp.single c p, Finsupp.single d q] =
-        fun i ↦ Finsupp.single (![c, d] i) (![p, q] i) := by
-      ext i : 1
-      fin_cases i <;> rfl
-    rw [hcd, formalEulerIntersectionForm_single]
-    simp
+/-- The self-intersection of a sum `ω + η` of two formal combinations is
+`(ω²) + 2 (ω · η) + (η²)`. -/
+theorem formalEulerIntersectionForm_add (ω η : LineBundleClass X →₀ ℝ) :
+    formalEulerIntersectionForm k (fun _ : Fin 2 ↦ ω + η) =
+      formalEulerIntersectionForm k ![ω, ω] + 2 * formalEulerIntersectionForm k ![ω, η] +
+        formalEulerIntersectionForm k ![η, η] := by
+  have hswap : formalEulerIntersectionForm k ![η, ω] = formalEulerIntersectionForm k ![ω, η] :=
+    (congrArg _ (Matrix.cons_cons_comp_swap_zero_one ω η ![]).symm).trans
+      (formalEulerIntersectionForm_comp_equiv k ![ω, η] (Equiv.swap 0 1))
   have h₀ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![x + y, z] =
       formalEulerIntersectionForm k ![x, z] + formalEulerIntersectionForm k ![y, z] :=
     (formalEulerIntersectionForm k).cons_add ![z] x y
   have h₁ (x y z : LineBundleClass X →₀ ℝ) : formalEulerIntersectionForm k ![z, x + y] =
       formalEulerIntersectionForm k ![z, x] + formalEulerIntersectionForm k ![z, y] := by
-    have hu (w : LineBundleClass X →₀ ℝ) : Function.update ![z, x] 1 w = ![z, w] := by
-      ext i : 1
-      fin_cases i <;> rfl
-    rw [← hu (x + y), MultilinearMap.map_update_add, hu, hu]
-  have hc : (fun _ : Fin 2 ↦ Finsupp.single a s + .single b t) =
-      ![.single a s + .single b t, .single a s + .single b t] := by
-    ext i : 1
-    fin_cases i <;> rfl
-  rw [hc, h₀, h₁, h₁, h, h, h, h, hba]
+    simpa using (formalEulerIntersectionForm k).snoc_add ![z] x y
+  have hc : (fun _ : Fin 2 ↦ ω + η) = ![ω + η, ω + η] := by
+    rw [Matrix.vec_single_eq_const, Matrix.vecCons_const]
+  rw [hc, h₀, h₁, h₁, hswap]
+  ring
+
+/-- The self-intersection of `s [a] + t [b]` is `s² (a²) + 2 s t (a · b) + t² (b²)`. -/
+theorem formalEulerIntersectionForm_single_add_single (a b : LineBundleClass X) (s t : ℝ) :
+    formalEulerIntersectionForm k (fun _ : Fin 2 ↦ .single a s + .single b t) =
+      s ^ 2 * eulerIntersectionNumber k ![a, a] + 2 * s * t * eulerIntersectionNumber k ![a, b] +
+        t ^ 2 * eulerIntersectionNumber k ![b, b] := by
+  have h (c d : LineBundleClass X) (p q : ℝ) :
+      formalEulerIntersectionForm k ![.single c p, .single d q] =
+        p * q * eulerIntersectionNumber k ![c, d] := by
+    have hcd : ![Finsupp.single c p, .single d q] = fun i ↦ .single (![c, d] i) (![p, q] i) :=
+      funext (Fin.forall_fin_two.mpr ⟨rfl, rfl⟩)
+    rw [hcd, formalEulerIntersectionForm_single]
+    simp
+  rw [formalEulerIntersectionForm_add, h, h, h]
   ring
 
 /-- **Degrees on curves.** Let `i : C ⟶ Z` be a morphism from a scheme over `k` which is separated
