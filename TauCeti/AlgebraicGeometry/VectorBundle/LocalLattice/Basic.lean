@@ -659,6 +659,19 @@ instance isFullLattice_modifiedLattice (x : X) :
   rw [modifiedLattice_eq_modelLattice]
   infer_instance
 
+@[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
+    v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
+  rw [modifiedLattice_eq_modelLattice, mem_modelLattice_iff,
+    ModuleCat.fullSubcategory_toLinearEquiv_symm,
+    Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
+
+/-- The modified lattice is the inverse image of the target lattice. -/
+theorem modifiedLattice_eq_comap (x : X) :
+    modifiedLattice g x =
+      (F.localLattice x).comap (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
+  ext v
+  rw [mem_modifiedLattice_iff, Submodule.mem_comap, LinearMap.restrictScalars_apply]
+
 open scoped Pointwise in
 /-- Clearing denominators gives a free full lattice inside both lattices.
 We can keep the source lattice wherever it already maps into the target. -/
@@ -685,19 +698,6 @@ theorem exists_common_lattice (x : X) :
   refine ⟨a • E.localLattice x, ?_, inferInstance,
     hle (fun _ hw ↦ (E.localLattice x).smul_mem r hw), hle hrM, fun h' ↦ (h h').elim⟩
   exact Module.Free.of_equiv ((E.localLattice x).equivMapOfInjective e.toLinearMap e.injective)
-
-@[simp] theorem mem_modifiedLattice_iff (x : X) (v : ((genericFiber X).obj E).obj) :
-    v ∈ modifiedLattice g x ↔ g.hom.hom v ∈ F.localLattice x := by
-  rw [modifiedLattice_eq_modelLattice, mem_modelLattice_iff,
-    ModuleCat.fullSubcategory_toLinearEquiv_symm,
-    Iso.toLinearEquiv_apply, Functor.mapIso_hom, ObjectProperty.ι_map]
-
-/-- The modified lattice is the inverse image of the target lattice. -/
-theorem modifiedLattice_eq_comap (x : X) :
-    modifiedLattice g x =
-      (F.localLattice x).comap (g.hom.hom.hom.restrictScalars (X.stalkSubring x)) := by
-  ext v
-  rw [mem_modifiedLattice_iff, Submodule.mem_comap, LinearMap.restrictScalars_apply]
 
 @[simp] theorem modifiedLattice_mapIso (φ : E ≅ F) (x : X) :
     modifiedLattice ((genericFiber X).mapIso φ) x = E.localLattice x := by
