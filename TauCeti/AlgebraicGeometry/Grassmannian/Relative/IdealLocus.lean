@@ -12,7 +12,9 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 import TauCeti.AlgebraicGeometry.Cover.Open
 import TauCeti.AlgebraicGeometry.Grassmannian.Proper
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
+import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
 # Closed subschemes of the relative Grassmannian cut out by ideals of points
@@ -55,6 +57,10 @@ of finite presentation over `X`
   on `G(k, Γ(E, U))` is the closed subscheme cut out by `I U`;
   `AlgebraicGeometry.Scheme.Modules.eq_grassmannianIdealLocus_iff` characterises it by these
   inverse images.
+* `AlgebraicGeometry.Scheme.Modules.grassmannian_idealSheafData_ext` and
+  `AlgebraicGeometry.Scheme.Hom.grassmannian_idealSheafData_ext_of_affinePairs`: ideal sheaves on
+  the relative Grassmannian are determined by their inverse images on the parts over a family of
+  affine opens covering the base, for instance those mapping into affine opens along a morphism.
 * `AlgebraicGeometry.Scheme.Modules.isPullback_grassmannianIdealLocus_fromSpec`: its part over an
   affine open `U` is the closed subscheme of `G(k, Γ(E, U))` cut out by `I U`, over `Spec Γ(X, U)`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianIdealLocus_le_ker_toSchemeHom_comp_iff`: **the
@@ -77,6 +83,17 @@ open CategoryTheory Limits TensorProduct AlgebraicGeometry Module.Grassmannian
   Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- **Ideal sheaves on a relative Grassmannian are determined on a cover of the base.** For a
+family of affine opens `V i` covering `X`, two ideal sheaves on `G(k, E)` agree as soon as their
+inverse images on the parts `G(k, Γ(E, V i))` over the `V i` agree. -/
+theorem grassmannian_idealSheafData_ext {X : Scheme.{u}} {E : X.Modules} [E.IsQuasicoherent]
+    {k : ℕ} {ι : Type*} {V : ι → X.affineOpens} (hV : ⨆ i, (V i).val = ⊤)
+    {J₁ J₂ : (grassmannian E k).IdealSheafData}
+    (h : ∀ i, J₁.comap (grassmannianι E k (V i)) = J₂.comap (grassmannianι E k (V i))) :
+    J₁ = J₂ := by
+  refine ext_of_comap_iSup_opensRange_eq_top (fun i ↦ grassmannianι E k (V i)) ?_ h
+  simp only [opensRange_grassmannianι, ← Scheme.Hom.preimage_iSup, hV, Scheme.Hom.preimage_top]
 
 section
 
@@ -209,3 +226,19 @@ theorem locallyOfFinitePresentation_subschemeι_grassmannianIdealLocus_toBase
   exact U.property.isoSpec_inv_ι.symm
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- For a morphism `f : Y ⟶ X`, two ideal sheaves on the relative Grassmannian `G(k, F)` of a
+quasi-coherent sheaf on `Y` agree as soon as their inverse images on the parts over the affine
+opens `V` of `Y` mapping into an affine open of `X` agree. -/
+theorem grassmannian_idealSheafData_ext_of_affinePairs {X Y : Scheme.{u}} (f : Y ⟶ X)
+    {F : Y.Modules} [F.IsQuasicoherent] {k : ℕ} {J₁ J₂ : (Modules.grassmannian F k).IdealSheafData}
+    (h : ∀ (V : Y.affineOpens) (U : X.affineOpens), V.val ≤ f ⁻¹ᵁ U.val →
+      J₁.comap (Modules.grassmannianι F k V) = J₂.comap (Modules.grassmannianι F k V)) :
+    J₁ = J₂ :=
+  Modules.grassmannian_idealSheafData_ext (V := fun V : {V : Y.affineOpens //
+      ∃ U : X.affineOpens, V.val ≤ f ⁻¹ᵁ U.val} ↦ V.val) f.iSup_affineOpens_le_preimage_eq_top
+    fun V ↦ V.property.elim fun U hVU ↦ h V.val U hVU
+
+end AlgebraicGeometry.Scheme.Hom
