@@ -20,9 +20,22 @@ If `N` casts to zero, division by zero makes both vectors zero.
 This is useful for transformation laws whose multipliers depend on integral translations.
 Without any congruence condition, right multiplication by an integral matrix `M` simply carries
 `a / N` to `(a M) / N`.
+
+The same translations appear for vectors alone: integral vectors `a = b + N s` give
+`a / N = b / N + s`.
 -/
 
 public section
+
+/-- If `a = b + N s` for integral vectors `a`, `b` and `s`, then `a / N = b / N + s`, whenever `N`
+does not cast to zero. -/
+theorem TauCeti.intCast_div_eq_intCast_div_add_intCast {ι K : Type*} [DivisionRing K] {N : ℕ}
+    (hN : (N : K) ≠ 0) {a b s : ι → ℤ} (h : ∀ i, a i = b i + N * s i) :
+    (fun i ↦ (a i : K) / N) = (fun i ↦ (b i : K) / N) + fun i ↦ (s i : K) := by
+  ext i
+  rw [Pi.add_apply, h, Int.cast_add, Int.cast_mul, Int.cast_natCast, div_eq_mul_inv,
+    div_eq_mul_inv, add_mul, (Nat.cast_commute N (s i : K)).eq, mul_assoc, mul_inv_cancel₀ hN,
+    mul_one]
 
 namespace Matrix
 
