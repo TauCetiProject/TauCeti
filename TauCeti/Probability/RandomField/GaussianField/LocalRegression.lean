@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.Moments.CrossCovariance
 import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -34,10 +33,11 @@ differentiable in `t`. Near `t₀` the operator `R t` is invertible, and with `A
 
 So, up to a differentiable invertible change of frame, a smooth Gaussian field is near `t₀` an
 independent Gaussian vector plus a smooth field, and `X t = u` holds if and only if the
-independent field `F t = A t u - Y t` takes the random level `X t₀` at `t`. For an independent level
-with a density, the number of solutions of `F t = X t₀` is computed by the area formula alone, which
-makes this decomposition a route to the Kac–Rice formula for the expected number of points of a
-Gaussian field at a given level. It uses no modulus of continuity of the derivative of `X`.
+independent field `F t = A t u - Y t` takes the random level `X t₀` at `t`. The independent level
+`X t₀` has a density, so when `E` has dimension `card ι` the expected number of solutions of
+`F t = X t₀` follows from the area formula and Tonelli's theorem. This makes the decomposition a
+route to the Kac–Rice formula for the expected number of points of a Gaussian field at a given
+level. It uses no modulus of continuity of the derivative of `X`.
 
 ## Main results
 
@@ -46,8 +46,8 @@ Gaussian field at a given level. It uses no modulus of continuity of the derivat
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_indepFun_apply_sub`: the local decomposition
   `A t (X t) = X t₀ + Y t`.
 * `ProbabilityTheory.IsGaussianProcess.exists_isOpen_measurable_eq_iff`: near `t₀`, the level sets
-  of `X` are the sets where a jointly measurable field, independent of `X t₀`, takes the random
-  level `X t₀`.
+  of `X` are the sets where the jointly measurable field `F t = A t u - Y t`, independent of
+  `X t₀`, takes the random level `X t₀`.
 
 ## Implementation notes
 
@@ -111,11 +111,14 @@ theorem exists_regression_differentiableAt {X : E → Ω → EuclideanSpace ℝ 
           (EuclideanSpace.proj i : _ →L[ℝ] ℝ).hasFDerivAt.comp t hω.hasFDerivAt
       simpa only [(hC _).covariance_eval] using hD.differentiableAt
     let L : (ι → ι → ℝ) →ₗ[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
-      { toFun M := Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.of M * S⁻¹)
-        map_add' M N := by rw [← map_add, ← add_mul]; rfl
-        map_smul' c M := by rw [RingHom.id_apply, ← map_smul, ← smul_mul_assoc]; rfl }
+      (Matrix.toEuclideanCLM (n := ι) (𝕜 := ℝ)).toAlgEquiv.toLinearMap ∘ₗ
+        LinearMap.mulRight ℝ S⁻¹ ∘ₗ (Matrix.ofLinearEquiv ℝ).toLinearMap
     exact L.toContinuousLinearMap.differentiableAt.comp t hSd
-  · refine hpair.indepFun_sub_toEuclideanLin hS (R := fun t ↦ C t * S⁻¹) fun t ↦ ?_
+  · have hL (t : E) (x : EuclideanSpace ℝ ι) :
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (C t * S⁻¹) x = (C t * S⁻¹).toEuclideanLin x :=
+      LinearMap.congr_fun (Matrix.coe_toEuclideanCLM_eq_toEuclideanLin _) x
+    simp only [hL]
+    refine hpair.indepFun_sub_toEuclideanLin hS (R := fun t ↦ C t * S⁻¹) fun t ↦ ?_
     rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hSu, Matrix.mul_one]
     exact hC t
 
@@ -151,21 +154,26 @@ theorem exists_isOpen_indepFun_apply_sub {X : E → Ω → EuclideanSpace ℝ ι
 
 /-- **Level sets of a Gaussian field at an independent random level.** Let the paths of the
 Gaussian field `X` be differentiable near `t₀`, and let the covariance matrix `S` of `X t₀` be
-nonsingular. There are a neighbourhood `V` of `t₀` and a σ-algebra `m` independent of `X t₀` such
-that, for every level `u`, the points `t ∈ V` with `X t = u` are the points `t ∈ V` with
-`F t = X t₀`, for a field `F` that is measurable for the product of the Borel σ-algebra with `m` and
-has differentiable paths on `V`. -/
+nonsingular. There are a neighbourhood `V` of `t₀`, invertible operators `A t` for `t ∈ V`,
+differentiable in `t` and with `A t₀ = 1`, and a σ-algebra `m` independent of `X t₀` such that the
+following holds for every level `u`. The field `F t = A t u - (A t (X t) - X t₀)` on `V` extends to
+a field on `E` that is measurable for the product of the Borel σ-algebra with `m`, its paths are
+differentiable on `V`, and the points `t ∈ V` with `X t = u` are the points `t ∈ V` with
+`F t = X t₀`. -/
 theorem exists_isOpen_measurable_eq_iff [SecondCountableTopology E] [MeasurableSpace E]
     [BorelSpace E] {X : E → Ω → EuclideanSpace ℝ ι} (hX : IsGaussianProcess X P)
     (hXm : ∀ t, Measurable (X t)) {t₀ : E}
     {S : Matrix ι ι ℝ} (hS : HasCrossCov P (X t₀) (X t₀) S) (hSu : IsUnit S)
     (hd : ∀ᶠ t in 𝓝 t₀, ∀ ω, DifferentiableAt ℝ (X · ω) t) :
-    ∃ V : Set E, IsOpen V ∧ t₀ ∈ V ∧ ∃ m : MeasurableSpace Ω, m ≤ mΩ ∧
-      Indep m (.comap (X t₀) inferInstance) P ∧
-      ∀ u, ∃ F : E → Ω → EuclideanSpace ℝ ι, Measurable[.prod inferInstance m] (uncurry F) ∧
-        (∀ ω, DifferentiableOn ℝ (F · ω) V) ∧
-        ∀ t ∈ V, ∀ ω, F t ω = X t₀ ω ↔ X t ω = u := by
-  obtain ⟨W, hWo, ht₀W, A, -, hAd, hAu, hind⟩ :=
+    ∃ V : Set E, IsOpen V ∧ t₀ ∈ V ∧
+      ∃ A : E → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι, A t₀ = 1 ∧
+        DifferentiableOn ℝ A V ∧ (∀ t ∈ V, IsUnit (A t)) ∧
+        ∃ m : MeasurableSpace Ω, m ≤ mΩ ∧ Indep m (.comap (X t₀) inferInstance) P ∧
+          ∀ u, ∃ F : E → Ω → EuclideanSpace ℝ ι, Measurable[.prod inferInstance m] (uncurry F) ∧
+            (∀ ω, DifferentiableOn ℝ (F · ω) V) ∧
+            (∀ t ∈ V, ∀ ω, F t ω = A t u - (A t (X t ω) - X t₀ ω)) ∧
+            ∀ t ∈ V, ∀ ω, F t ω = X t₀ ω ↔ X t ω = u := by
+  obtain ⟨W, hWo, ht₀W, A, hA₀, hAd, hAu, hind⟩ :=
     hX.exists_isOpen_indepFun_apply_sub hS hSu (hd.mono fun t ht ↦ .of_forall ht)
   obtain ⟨U, hU, hUo, ht₀U⟩ := eventually_nhds_iff.1 hd
   let V := W ∩ U
@@ -177,7 +185,8 @@ theorem exists_isOpen_measurable_eq_iff [SecondCountableTopology E] [MeasurableS
   let Y (ω : Ω) (t : W) : EuclideanSpace ℝ ι := A t (X t ω) - X t₀ ω
   have hYm (t : W) : Measurable[.comap Y inferInstance] fun ω ↦ Y ω t :=
     (measurable_pi_apply t).comp (comap_measurable Y)
-  refine ⟨V, hVo, ⟨ht₀W, ht₀U⟩, .comap Y inferInstance, ?_, hind, fun u ↦ ?_⟩
+  refine ⟨V, hVo, ⟨ht₀W, ht₀U⟩, A, hA₀, hAd', fun t ht ↦ hAu t ht.1, .comap Y inferInstance, ?_,
+    hind, fun u ↦ ?_⟩
   · exact Measurable.comap_le (.of_eval fun t ↦
       ((A t).measurable.comp (hXm t)).sub (hXm t₀))
   let G (t : E) (ω : Ω) : EuclideanSpace ℝ ι := A t u - (A t (X t ω) - X t₀ ω)
@@ -190,7 +199,7 @@ theorem exists_isOpen_measurable_eq_iff [SecondCountableTopology E] [MeasurableS
     @measurable_indicator_uncurry_of_continuousOn _ _ _ _ _ _ _ _ (.comap Y inferInstance)
       _ _ _ _ _ _ hVo.measurableSet _ (fun ω ↦ (hGd ω).continuousOn)
       fun t ht ↦ (hYm ⟨t, ht.1⟩).const_sub _,
-    fun ω ↦ (hGd ω).congr fun t ht ↦ hFG ht ω, fun t ht ω ↦ ?_⟩
+    fun ω ↦ (hGd ω).congr fun t ht ↦ hFG ht ω, fun t ht ω ↦ hFG ht ω, fun t ht ω ↦ ?_⟩
   have hinj : Function.Injective (A t) := ((A t).isUnit_iff_bijective.1 (hAu t ht.1)).1
   simp only [hFG ht, G]
   rw [sub_sub_eq_add_sub, sub_eq_iff_eq_add, add_comm, add_right_inj, hinj.eq_iff]
