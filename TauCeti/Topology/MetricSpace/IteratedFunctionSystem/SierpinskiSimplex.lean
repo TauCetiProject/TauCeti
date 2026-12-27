@@ -104,10 +104,6 @@ private theorem isSimilarity_midpointIFS (a : ι → E) : (midpointIFS a).IsSimi
       ← homothety_one_half, dist_homothety]
     norm_num
 
-private theorem isAttractor_midpointIFS_iff {a : ι → E} {K : Set E} :
-    (midpointIFS a).IsAttractor K ↔ IsCompact K ∧ K.Nonempty ∧ ⋃ i, midpoint ℝ (a i) '' K = K :=
-  IFS.isAttractor_iff
-
 /-- The exponent `log N / log 2` solves the Moran equation `N · 2 ^ (-s) = 1` of the midpoint
 system with `N` maps. -/
 private theorem sum_midpointIFS_ratio_rpow [Fintype ι] [Nonempty ι] (a : ι → E) :
@@ -170,10 +166,9 @@ private def spanVertex (i : ι) : vectorSpan ℝ (range v) :=
   ⟨v i -ᵥ v i₀, vsub_mem_vectorSpan ℝ (mem_range_self i) (mem_range_self i₀)⟩
 
 /-- The isometric affine embedding `x ↦ x + v i₀` of the vector span of the vertices into `E`. -/
-private def spanEmbed : vectorSpan ℝ (range v) →ᵃ[ℝ] E where
-  toFun x := (x : E) + v i₀
-  linear := (vectorSpan ℝ (range v)).subtype
-  map_vadd' x y := by simp [add_assoc]
+private noncomputable def spanEmbed : vectorSpan ℝ (range v) →ᵃⁱ[ℝ] E :=
+  (AffineIsometryEquiv.vaddConst ℝ (v i₀)).toAffineIsometry.comp
+    (vectorSpan ℝ (range v)).subtypeₗᵢ.toAffineIsometry
 
 private theorem spanEmbed_apply (x : vectorSpan ℝ (range v)) :
     spanEmbed v i₀ x = (x : E) + v i₀ :=
@@ -182,16 +177,12 @@ private theorem spanEmbed_apply (x : vectorSpan ℝ (range v)) :
 private theorem spanEmbed_spanVertex (i : ι) : spanEmbed v i₀ (spanVertex v i₀ i) = v i := by
   simp [spanEmbed_apply, spanVertex]
 
-private theorem isometry_spanEmbed : Isometry (spanEmbed v i₀) :=
-  Isometry.of_dist_eq fun x y ↦ by
-    rw [spanEmbed_apply, spanEmbed_apply, dist_add_right]
-    exact (Subtype.dist_eq x y).symm
-
 /-- The embedding of the vector span intertwines the two midpoint systems. -/
 private theorem semiconj_spanEmbed (i : ι) :
     Function.Semiconj (spanEmbed v i₀) (midpointIFS (spanVertex v i₀) i) (midpointIFS v i) :=
   fun x ↦ by
-    rw [midpointIFS_apply, midpointIFS_apply, (spanEmbed v i₀).map_midpoint, spanEmbed_spanVertex]
+    rw [midpointIFS_apply, midpointIFS_apply, ← spanEmbed_spanVertex v i₀ i]
+    exact (spanEmbed v i₀).toAffineMap.map_midpoint _ _
 
 /-- The attractor of the midpoint system on the complete vector span is sent by the embedding to
 an attractor of the midpoint system on `E`. -/
@@ -200,7 +191,7 @@ private theorem exists_isAttractor_spanVertex [Finite ι] :
       (midpointIFS v).IsAttractor (spanEmbed v i₀ '' A) := by
   have : Nonempty ι := ⟨i₀⟩
   obtain ⟨A, hA, -⟩ := (midpointIFS (spanVertex v i₀)).existsUnique_isAttractor
-  exact ⟨A, hA, hA.image (isometry_spanEmbed v i₀).continuous (semiconj_spanEmbed v i₀)⟩
+  exact ⟨A, hA, hA.image (spanEmbed v i₀).isometry.continuous (semiconj_spanEmbed v i₀)⟩
 
 variable {v} in
 /-- For affinely independent vertices, the translated vertices form an affine basis of their
@@ -208,8 +199,9 @@ vector span. -/
 private noncomputable def spanBasis [Fintype ι] (hv : AffineIndependent ℝ v) :
     AffineBasis ι ℝ (vectorSpan ℝ (range v)) :=
   have hp : AffineIndependent ℝ (spanVertex v i₀) :=
-    .of_comp (spanEmbed v i₀) (by rwa [show spanEmbed v i₀ ∘ spanVertex v i₀ = v from
-      funext (spanEmbed_spanVertex v i₀)])
+    .of_comp (spanEmbed v i₀).toAffineMap (by
+      rwa [AffineIsometry.coe_toAffineMap, show spanEmbed v i₀ ∘ spanVertex v i₀ = v from
+        funext (spanEmbed_spanVertex v i₀)])
   have hcard : 0 < Fintype.card ι := Fintype.card_pos_iff.2 ⟨i₀⟩
   ⟨spanVertex v i₀, hp, hp.affineSpan_eq_top_iff_card_eq_finrank_add_one.2 <| by
     rw [hv.finrank_vectorSpan (n := Fintype.card ι - 1) (by omega)]
@@ -227,7 +219,7 @@ private theorem dimH_eq_of_isAttractor [Fintype ι] {v : ι → E} (hv : AffineI
   obtain ⟨i₀⟩ := hK.nonempty_index
   have : Nonempty ι := ⟨i₀⟩
   obtain ⟨A, hA, hAK⟩ := exists_isAttractor_spanVertex v i₀
-  rw [hK.unique hAK, (isometry_spanEmbed v i₀).dimH_image]
+  rw [hK.unique hAK, (spanEmbed v i₀).isometry.dimH_image]
   have hosc := openSetCondition_midpointIFS (spanBasis i₀ hv)
   rw [coe_spanBasis] at hosc
   exact hA.dimH_eq_of_openSetCondition (isSimilarity_midpointIFS _) hosc
@@ -242,8 +234,8 @@ theorem existsUnique_sierpinskiSimplex [Finite ι] [Nonempty ι] (v : ι → E) 
     ∃! K : Set E, IsCompact K ∧ K.Nonempty ∧ ⋃ i, midpoint ℝ (v i) '' K = K := by
   obtain ⟨i₀⟩ := ‹Nonempty ι›
   obtain ⟨A, -, hAK⟩ := exists_isAttractor_spanVertex v i₀
-  exact ⟨_, isAttractor_midpointIFS_iff.1 hAK, fun K hK ↦
-    (isAttractor_midpointIFS_iff.2 hK).unique hAK⟩
+  exact ⟨_, IFS.isAttractor_iff.1 hAK, fun K hK ↦
+    (IFS.isAttractor_iff.2 hK).unique hAK⟩
 
 /-- **The Hausdorff dimension of the Sierpiński simplex.** Let `v : ι → E` be a finite affinely
 independent family of points of a real normed space, and `K` a nonempty compact set equal to the
@@ -252,7 +244,7 @@ union of its images under the maps `x ↦ midpoint ℝ (v i) x`. Then `K` has Ha
 theorem dimH_sierpinskiSimplex [Fintype ι] {v : ι → E} (hv : AffineIndependent ℝ v) {K : Set E}
     (hK : IsCompact K) (hne : K.Nonempty) (hinv : ⋃ i, midpoint ℝ (v i) '' K = K) :
     dimH K = ENNReal.ofReal (Real.log (Fintype.card ι) / Real.log 2) :=
-  dimH_eq_of_isAttractor hv (isAttractor_midpointIFS_iff.2 ⟨hK, hne, hinv⟩)
+  dimH_eq_of_isAttractor hv (IFS.isAttractor_iff.2 ⟨hK, hne, hinv⟩)
 
 /-- **The upper box-counting dimension of the Sierpiński simplex.** Let `v : ι → E` be a finite
 affinely independent family of points of a real normed space, and `K` a nonempty compact set equal
@@ -261,7 +253,7 @@ box-counting dimension `log N / log 2`, where `N = Fintype.card ι`. -/
 theorem upperBoxDim_sierpinskiSimplex [Fintype ι] {v : ι → E} (hv : AffineIndependent ℝ v)
     {K : Set E} (hK : IsCompact K) (hne : K.Nonempty) (hinv : ⋃ i, midpoint ℝ (v i) '' K = K) :
     upperBoxDim K = ENNReal.ofReal (Real.log (Fintype.card ι) / Real.log 2) := by
-  have hA := isAttractor_midpointIFS_iff.2 ⟨hK, hne, hinv⟩
+  have hA : (midpointIFS v).IsAttractor K := IFS.isAttractor_iff.2 ⟨hK, hne, hinv⟩
   have := hA.nonempty_index
   exact (hA.upperBoxDim_le (sum_midpointIFS_ratio_rpow v)).antisymm
     ((dimH_eq_of_isAttractor hv hA).symm.trans_le (dimH_le_upperBoxDim K))
