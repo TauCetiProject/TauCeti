@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
+public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Map
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Intertwining
 
@@ -70,6 +71,8 @@ The module structure is a definition depending on `ρ` rather than an instance, 
 * `Representation.IntertwiningMap.map_completedSMul`: intertwining maps are
   `R[[Γ]]`-linear, and `Subrepresentation.completedSMul_mem` shows that
   subrepresentations are `R[[Γ]]`-submodules.
+* `Representation.completedSMul_map`: along a continuous homomorphism `ψ : Δ → Γ`, `R[[Δ]]` acts on
+  the restriction of `ρ` through `R[[Γ]]`.
 * `Representation.completedSMul_of_isTrivial`: on a trivial representation, `R[[Γ]]` acts
   through the augmentation.
 
@@ -416,5 +419,21 @@ theorem _root_.Subrepresentation.completedSMul_mem (S : Subrepresentation ρ)
   exact h ▸ Submodule.coe_mem _
 
 end Functoriality
+
+/-- **Restriction along a homomorphism**: for a continuous homomorphism `ψ : Δ → Γ`, the action of
+`R[[Δ]]` on the restriction of `ρ` along `ψ` is the action through `R[[Δ]] → R[[Γ]]`. -/
+theorem completedSMul_map {Δ : Type*} [Group Δ] [TopologicalSpace Δ] (ψ : Δ →* Γ)
+    (hψ : Continuous ψ) [HasOpenNormalInvariants ρ]
+    [HasOpenNormalInvariants (ρ.comp ψ)] (x : completedGroupAlgebra R Δ) (v : V) :
+    ρ.completedSMul (completedGroupAlgebra.map R ψ hψ x) v = completedSMul (ρ.comp ψ) x v :=
+  completedSMul_unique (ρ.comp ψ)
+    (fun x v ↦ ρ.completedSMul (completedGroupAlgebra.map R ψ hψ x) v)
+    (fun _ _ _ ↦ by rw [map_add, add_completedSMul])
+    (fun _ _ _ ↦ by rw [map_smul, smul_completedSMul])
+    (fun _ _ ↦ by rw [completedGroupAlgebra.map_of, completedSMul_of, MonoidHom.comp_apply])
+    (fun v ↦ by
+      obtain ⟨N, hN⟩ := HasOpenNormalInvariants.exists_mem_invariants (ρ := ρ) v
+      exact ⟨N.comap ψ hψ, fun x hx ↦ ρ.completedSMul_eq_zero_of_proj_eq_zero (by
+        rw [completedGroupAlgebra.proj_map, hx, MonoidAlgebra.mapDomain_zero]) hN⟩) x v
 
 end Representation

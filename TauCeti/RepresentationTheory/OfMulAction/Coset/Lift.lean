@@ -49,6 +49,8 @@ multiplications.
   the coset `U` in `A[G ⧸ U]` to the coset function `∑_g a(g) [g U]` of `a`.
 * `Representation.IntertwiningMap.eq_cosetLift`: every intertwining map out of `A[G ⧸ U]` is a
   `cosetLift`.
+* `Representation.cosetLift_mapDomain_quotientMapOfLE`: the coset lifts of a vector from
+  `A[G ⧸ U]` and `A[G ⧸ U']`, `U ≤ U'`, agree along the quotient map.
 * `Representation.ofMulAction_quotient_apply_eq_single_mul`: for `U` normal, `g` acts on
   `A[G ⧸ U]` as the left multiplication by its class.
 * `Representation.IntertwiningMap.apply_eq_mul_apply_single_mk_one`: for `U` normal, an
@@ -125,6 +127,21 @@ theorem cosetLift_single (U : Subgroup G) (v : V) (hU : U ≤ ρ.stabilizer v) (
     ρ.cosetLift U v hU (MonoidAlgebra.single (g : G ⧸ U) c) = c • ρ g v := by
   simp [cosetLift]
 
+/-- **The coset lift does not depend on the subgroup fixing the vector**: for `U ≤ U'` with `U'`
+fixing `v`, the lift from `A[G ⧸ U]` is the lift from `A[G ⧸ U']` after the quotient map. -/
+@[simp]
+theorem cosetLift_mapDomain_quotientMapOfLE {U' : Subgroup G} (h : U ≤ U') {v : V}
+    (hv : U' ≤ ρ.stabilizer v) (x : MonoidAlgebra A (G ⧸ U)) :
+    ρ.cosetLift U' v hv (MonoidAlgebra.mapDomain (Subgroup.quotientMapOfLE h) x) =
+      ρ.cosetLift U v (h.trans hv) x := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => rw [MonoidAlgebra.mapDomain_add, map_add, map_add, hx, hy]
+  | single q c =>
+    induction q using QuotientGroup.induction_on with | H g =>
+    rw [MonoidAlgebra.mapDomain_single, Subgroup.quotientMapOfLE_apply_mk, cosetLift_single,
+      cosetLift_single]
+
 /-- **Uniqueness of the coset lift**: every intertwining map out of `A[G ⧸ U]` is the coset lift
 of its value on the basis vector of the coset `U`. -/
 theorem IntertwiningMap.eq_cosetLift
@@ -132,6 +149,14 @@ theorem IntertwiningMap.eq_cosetLift
     f = ρ.cosetLift U _ f.le_stabilizer_apply_single_one := by
   ext
   simp
+
+/-- The coset lift of the basis vector of the coset `U` in `A[G ⧸ U]` is the identity. -/
+@[simp]
+theorem cosetLift_single_one_apply
+    (hU : U ≤ (ofMulAction A G (G ⧸ U)).stabilizer (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1))
+    (x : MonoidAlgebra A (G ⧸ U)) :
+    (ofMulAction A G (G ⧸ U)).cosetLift U (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1) hU x = x :=
+  congr($((IntertwiningMap.id _).eq_cosetLift.symm) x)
 
 end Semiring
 
