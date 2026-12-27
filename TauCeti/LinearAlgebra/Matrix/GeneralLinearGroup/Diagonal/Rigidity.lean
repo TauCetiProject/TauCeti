@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CentralizerTrace
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.RelativeIndex
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Monomial
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.Diagonal
@@ -28,7 +28,8 @@ namespace TauCeti
 
 variable {F : Type*} [CommSemiring F] [IsCancelMulZero F] [Nontrivial Fˣ] {g : GL (Fin 2) F}
 
-/-- A matrix normalizing the diagonal torus but outside it has trace zero. -/
+/-- When `Fˣ` is nontrivial, a matrix normalizing the diagonal torus but outside it
+has trace zero. This fails over `𝔽₂`, where the diagonal torus is trivial. -/
 theorem trace_eq_zero_of_mem_normalizer_diagonalTorus
     (hg : g ∈ Subgroup.normalizer (diagonalTorus F 2 : Set (GL (Fin 2) F)))
     (hn : g ∉ diagonalTorus F 2) : trace (g : Matrix (Fin 2) (Fin 2) F) = 0 := by
@@ -45,9 +46,9 @@ variable {F : Type*} [Field F] {C H : Subgroup (GL (Fin 2) F)}
   {b : GL (Fin 2) F}
 
 /-- **Split Cartan rigidity** (Serre, Proposition 14). Over a field with at least four
-elements, if the conjugates of all `diag(a, 1)` lie in an index-two extension of a
-self-centralizing subgroup, the corresponding full split Cartan equals that subgroup.
-In particular, containment of just the half-Cartan suffices. -/
+elements, suppose `C` is self-centralizing and `H ∩ C` has index two in `H`.
+If the conjugates by `b` of all `diag(a, 1)` lie in `H`, then the conjugate by `b`
+of the full diagonal torus equals `C`. -/
 theorem map_conj_diagonalTorus_eq_of_relIndex_eq_two
     (hC : centralizer (C : Set (GL (Fin 2) F)) = C) (hi : C.relIndex H = 2)
     (hF : 4 ≤ ENat.card F)

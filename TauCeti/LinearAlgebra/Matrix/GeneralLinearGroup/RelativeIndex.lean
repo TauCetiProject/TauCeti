@@ -16,15 +16,17 @@ import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 /-!
 # Trace and rigidity in Cartan normalizers of GL₂
 
-Let R be a commutative ring without zero divisors. In a subgroup of GL₂(R)
-containing a self-centralizing subgroup of index two, the other coset
-has trace zero. Indeed, every square belongs to the subgroup of index two, and
+Let `C` and `H` be subgroups of GL₂(R) over a commutative ring without zero divisors.
+Suppose `C` is self-centralizing and `H ∩ C` has index two in `H`. Every element of
+`H` outside `C` has trace zero. Indeed, every square in `H` belongs to `C`, and
 Cayley–Hamilton shows that anything commuting with the square of a matrix of
 nonzero trace also commutes with the matrix itself.
-Consequently any nonscalar element of nonzero trace determines the self-centralizing
-subgroup as its centralizer. We use this to prove the Cartan rigidity result of
+
+The centralizer of any nonscalar element of `H` of nonzero trace is therefore `C`.
+`Diagonal/Rigidity.lean` uses this result for the split case of
 J.-P. Serre, *Propriétés galoisiennes des points d'ordre fini des courbes elliptiques*
-(1972), §2.2, Proposition 14.
+(1972), §2.2, Proposition 14. For the nonsplit case see
+`NonSplitTorus/Rigidity.lean`.
 
 The scalar-square conclusion follows from
 `Matrix.GeneralLinearGroup.mul_self_mem_center_of_trace_eq_zero` in
