@@ -84,16 +84,14 @@ variable {k : Type u} (k' : Type u) [Field k] [Field k'] [Algebra k k'] (W : Wei
 
 section Action
 
-variable [Normal k k']
-
 /-- **The Galois action on the tame kernel of `k'(W) / k'`** through the coefficients. -/
-noncomputable def tameKernelGaloisRepresentation :
+noncomputable def tameKernelGaloisRepresentation [Algebra.IsAlgebraic k k'] :
     Representation ℤ (k' ≃ₐ[k] k') (tameKernel k' (W⁄k').toAffine.FunctionField) :=
   (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
     (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom
 
 /-- **The Galois action on the tame kernel of `k'(W) / k'` modulo constants and torsion.** -/
-noncomputable def tameKernelQuotientGaloisRepresentation :
+noncomputable def tameKernelQuotientGaloisRepresentation [Normal k k'] :
     Representation ℤ (k' ≃ₐ[k] k') (tameKernel k' (W⁄k').toAffine.FunctionField ⧸
       tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) :=
   (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
@@ -101,7 +99,7 @@ noncomputable def tameKernelQuotientGaloisRepresentation :
 
 /-- The action of `Gal(k'/k)` on the tame kernel is that of the automorphisms of `k'(W) / k(W)`,
 along `WeierstrassCurve.functionFieldGaloisEquiv`. -/
-theorem tameKernelGaloisRepresentation_def :
+theorem tameKernelGaloisRepresentation_def [Algebra.IsAlgebraic k k'] :
     tameKernelGaloisRepresentation k' W =
       (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
         (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom :=
@@ -109,7 +107,7 @@ theorem tameKernelGaloisRepresentation_def :
 
 /-- The action of `Gal(k'/k)` on the tame kernel modulo constants and torsion is that of the
 automorphisms of `k'(W) / k(W)`, along `WeierstrassCurve.functionFieldGaloisEquiv`. -/
-theorem tameKernelQuotientGaloisRepresentation_def :
+theorem tameKernelQuotientGaloisRepresentation_def [Normal k k'] :
     tameKernelQuotientGaloisRepresentation k' W =
       (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
         (W⁄k').toAffine.FunctionField).comp (functionFieldGaloisEquiv W).toMonoidHom :=
@@ -119,7 +117,7 @@ variable {k'} in
 /-- An element of `Gal(k'/k)` acts on the tame kernel through its action on the coefficients of
 functions. -/
 @[simp]
-theorem coe_tameKernelGaloisRepresentation_apply (σ : k' ≃ₐ[k] k')
+theorem coe_tameKernelGaloisRepresentation_apply [Algebra.IsAlgebraic k k'] (σ : k' ≃ₐ[k] k')
     (x : tameKernel k' (W⁄k').toAffine.FunctionField) :
     (tameKernelGaloisRepresentation k' W σ x : MilnorK.degree (W⁄k').toAffine.FunctionField 2) =
       MilnorK.degreeMap (functionFieldGaloisAction W σ :
@@ -132,7 +130,7 @@ theorem coe_tameKernelGaloisRepresentation_apply (σ : k' ≃ₐ[k] k')
 variable {k'} in
 /-- The action modulo constants and torsion is induced by the action on the tame kernel. -/
 @[simp]
-theorem tameKernelQuotientGaloisRepresentation_mk (σ : k' ≃ₐ[k] k')
+theorem tameKernelQuotientGaloisRepresentation_mk [Normal k k'] (σ : k' ≃ₐ[k] k')
     (x : tameKernel k' (W⁄k').toAffine.FunctionField) :
     tameKernelQuotientGaloisRepresentation k' W σ (x : tameKernel k' (W⁄k').toAffine.FunctionField ⧸
       tameKernel.constantsSupTorsion k' (W⁄k').toAffine.FunctionField) =
@@ -143,7 +141,7 @@ theorem tameKernelQuotientGaloisRepresentation_mk (σ : k' ≃ₐ[k] k')
 
 /-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` as that
 of `k'(W) / k(W)`. -/
-theorem invariants_tameKernelGaloisRepresentation :
+theorem invariants_tameKernelGaloisRepresentation [Algebra.IsAlgebraic k k'] :
     (tameKernelGaloisRepresentation k' W).invariants =
       (tameKernel.galoisRepresentation k k' W.toAffine.FunctionField
         (W⁄k').toAffine.FunctionField).invariants := by
@@ -152,7 +150,7 @@ theorem invariants_tameKernelGaloisRepresentation :
 
 /-- The Galois group of `k' / k` has the same invariants in the tame kernel of `k'(W) / k'` modulo
 constants and torsion as that of `k'(W) / k(W)`. -/
-theorem invariants_tameKernelQuotientGaloisRepresentation :
+theorem invariants_tameKernelQuotientGaloisRepresentation [Normal k k'] :
     (tameKernelQuotientGaloisRepresentation k' W).invariants =
       (tameKernel.quotientGaloisRepresentation k k' W.toAffine.FunctionField
         (W⁄k').toAffine.FunctionField).invariants := by

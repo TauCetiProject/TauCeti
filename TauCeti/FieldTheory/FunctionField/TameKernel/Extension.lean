@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.TameValue
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 public import TauCeti.FieldTheory.FunctionField.TameKernel.ConstantSymbols
 public import TauCeti.RingTheory.MilnorK.Galois
 import TauCeti.Algebra.Group.AddSubgroup.ToIntSubmodule
@@ -45,7 +45,6 @@ torsion and the image of `K₂ᴹ` of the constants, the action if `k' / k` is n
 
 ## Main results
 
-* `TauCeti.Place.tameHom_degreeMap_algebraMap`: the ramification formula on `K₂ᴹ(F)`.
 * `TauCeti.tameKernel_eq_of_isIntegral`: `tameKernel k F' = tameKernel k' F'` for `k' / k` integral.
 * `TauCeti.degreeMap_mem_tameKernel_iff_of_isIntegral`: an automorphism of `F' / k` preserves the
   tame kernel of `F' / k'` for `k' / k` integral, although it can move `k'`.
@@ -85,16 +84,13 @@ theorem tameKernel_eq_of_isIntegral [Algebra.IsIntegral k k'] :
   rw [mem_tameKernel_iff, mem_tameKernel_iff,
     ← (Place.constantsEquiv k k' F').forall_congr_right]
   refine forall_congr' fun P ↦ ?_
-  obtain ⟨t, ht⟩ := P.valuation.surjective_iff_exists_ord_eq_one.1 P.valuation_surjective
-  rw [Place.ord_valuation] at ht
-  -- Vanishing of the tame symbol is a condition on the valuation only.
-  have key {v w : Valuation F' ℤᵐ⁰} (h : v = w) (hv : v.ord (t : F') = 1)
-      (hw : w.ord (t : F') = 1) : v.milnorResidue t hv x = 0 ↔ w.milnorResidue t hw x = 0 := by
-    subst h
-    rfl
-  rw [P.tameHom_eq_zero_iff ht, (Place.constantsEquiv k k' F' P).tameHom_eq_zero_iff (t := t)
-      (by rwa [← Place.ord_valuation, Place.valuation_constantsEquiv, Place.ord_valuation])]
-  exact key (Place.valuation_constantsEquiv P).symm _ _
+  have : P.valuation.HasExtension (Place.constantsEquiv k k' F' P).valuation :=
+    ⟨by rw [Place.valuation_constantsEquiv, Algebra.algebraMap_self, Valuation.comap_id]
+        exact .refl⟩
+  have h := P.tameHom_degreeMap_algebraMap_eq_zero_iff (Place.constantsEquiv k k' F' P) (e := 1)
+    (fun f ↦ by simp [← Place.ord_valuation]) x
+  rwa [Algebra.algebraMap_self, MilnorK.degreeMap_id, LinearMap.id_apply, one_nsmul,
+    Iff.comm] at h
 
 omit [Algebra k F] [Field F] [Algebra F F'] [IsScalarTower k F F'] in
 /-- **Automorphisms preserve the tame kernel even if they move the constants**: an automorphism of
@@ -109,21 +105,13 @@ section Integral
 
 variable [Algebra.IsIntegral F F']
 
-/-- **The ramification formula for the tame symbol** on `K₂ᴹ`: at a place `P'` over `P`, the tame
-symbol of the restriction of `x` is `e(P' ∣ P)` times the image of the tame symbol of `x` at `P`. -/
-theorem Place.tameHom_degreeMap_algebraMap (P' : Place k' F') (x : MilnorK.degree F 2) :
-    P'.tameHom (MilnorK.degreeMap (algebraMap F F') 2 x) =
-      P'.ramificationIdx F • (Units.map (algebraMap (P'.restrict k F).ResidueField
-        P'.ResidueField : _ →* _)).toAdditive ((P'.restrict k F).tameHom x) :=
-  tameHom_degreeMap_of_tameValue _ (algebraMap F F') P' _ _
-    (P'.tameValue_map_algebraMap_restrict (k := k)) x
-
 /-- **Restriction preserves tame kernels.** -/
 theorem degreeMap_algebraMap_mem_tameKernel_of_mem {x : MilnorK.degree F 2}
     (hx : x ∈ tameKernel k F) :
     MilnorK.degreeMap (algebraMap F F') 2 x ∈ tameKernel k' F' :=
   mem_tameKernel_iff.2 fun P' ↦ by
-    rw [P'.tameHom_degreeMap_algebraMap (k := k), mem_tameKernel_iff.1 hx, map_zero, smul_zero]
+    rw [(P'.restrict k F).tameHom_degreeMap_algebraMap_eq_zero_iff P'
+      (Place.ord_algebraMap_restrict k F P'), map_nsmul, mem_tameKernel_iff.1 hx, nsmul_zero]
 
 /-- **Tame classes descend up to ramification**: if the restriction to `F'` of a class `x` of
 `K₂ᴹ(F)` is tame, then `e x` is tame for every multiple `e` of all ramification indices of the
@@ -135,14 +123,9 @@ theorem nsmul_mem_tameKernel_of_degreeMap_algebraMap_mem [Algebra.IsIntegral k k
   refine mem_tameKernel_iff.2 fun P ↦ ?_
   obtain ⟨P', rfl⟩ := Place.restrict_surjective (k := k) (F := F) hF' P
   obtain ⟨m, hm⟩ := he P'
-  have h := mem_tameKernel_iff.1 hx P'
-  have hφ := Units.map_injective
-    (f := (algebraMap (P'.restrict k F).ResidueField P'.ResidueField :
-      (P'.restrict k F).ResidueField →* P'.ResidueField))
-    (algebraMap (P'.restrict k F).ResidueField P'.ResidueField).injective
-  rw [P'.tameHom_degreeMap_algebraMap (k := k), ← map_nsmul, MonoidHom.toAdditive_apply_apply,
-    ofMul_eq_zero, map_eq_one_iff _ hφ, toMul_eq_one] at h
-  rw [map_nsmul, hm, mul_nsmul, h, nsmul_zero]
+  have h := ((P'.restrict k F).tameHom_degreeMap_algebraMap_eq_zero_iff P'
+    (Place.ord_algebraMap_restrict k F P') x).1 (mem_tameKernel_iff.1 hx P')
+  rw [hm, mul_nsmul, map_nsmul, h, nsmul_zero]
 
 /-- **Tame classes descend along unramified extensions**: if every place of the function field
 `F' / k'` is unramified over `F`, a class of `K₂ᴹ(F)` lies in the tame kernel exactly when its

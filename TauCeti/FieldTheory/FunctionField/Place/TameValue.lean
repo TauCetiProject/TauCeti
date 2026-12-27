@@ -48,8 +48,6 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 * `TauCeti.Place.tameValue_of_ord_eq_zero`: two units at `P` have tame value one.
 * `TauCeti.Place.tameValue_map_algebraMap_left`, `TauCeti.Place.tameValue_map_algebraMap_right`:
   the tame value of a function `f` against a constant `c` is `c ^ (± ord_P f)`.
-* `TauCeti.Place.tameValue_map`: transport along an isomorphism `e` carries `tameValue P f g` to
-  `tameValue (P.map e) (e f) (e g)`.
 * `TauCeti.Place.tameValue_self`: `tameValue P f f = (-1) ^ ord_P f`.
 
 ## References
@@ -265,17 +263,5 @@ theorem tameValue_neg_one_left (f : Kˣ) : P.tameValue (-1) f = (-1) ^ P.ord (f 
 theorem tameValue_neg_one_right (f : Kˣ) : P.tameValue f (-1) = (-1) ^ P.ord (f : K) := by
   rw [tameValue_def, Valuation.tameSymbol_neg_one_right, map_zpow, Units.map_neg_one,
     ord_valuation]
-
-/-! ### Transport -/
-
-/-- **Transport of tame values**: along an isomorphism `e`, the tame value of `e f` and `e g` at
-`P.map e` is the image of the tame value of `f` and `g` at `P`. -/
-theorem tameValue_map {K' : Type*} [Field K'] [Algebra k K'] (e : K ≃ₐ[k] K') (f g : Kˣ) :
-    (P.map e).tameValue (Units.map (e : K →* K') f) (Units.map (e : K →* K') g) =
-      Units.map (residueFieldEquivMap e P : P.ResidueField →* (P.map e).ResidueField)
-        (P.tameValue f g) := by
-  rw [tameValue_eq_residueUnit, tameValue_eq_residueUnit, map_mul, ← residueUnit_map, map_zpow,
-    Units.map_neg_one]
-  congr 2 <;> simp
 
 end TauCeti.Place

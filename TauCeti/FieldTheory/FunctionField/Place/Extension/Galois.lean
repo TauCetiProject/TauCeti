@@ -67,7 +67,7 @@ decomposition group, and is identified with Mathlib's `ValuationSubring.decompos
   `TauCeti.Place.relativeDegree_eq_of_restrict_eq`: `e` and `f` are constant on a fibre, whence
   `TauCeti.Place.ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank`, the product form
   `r · e · f = [F' : F]` of the fundamental identity (Stichtenoth, Corollary 3.7.2).
-* `TauCeti.Place.ramificationIdx_dvd_finrank`: `e(P' ∣ P)` divides `[F' : F]` for a finite Galois
+* `TauCeti.Place.ramificationIdx_dvd_finrank`: `e(P' ∣ P)` divides `[F' : F]` for a Galois
   extension, also if the constants of `F'` are larger.
 * `TauCeti.Place.isSeparable_residueField_of_cast_finrank_ne_zero`: if the degree of a finite
   Galois extension is invertible in `k`, all its residue extensions are separable.
@@ -446,11 +446,16 @@ theorem ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank (P : Place k F')
   · rw [← ramificationIdx_eq_of_restrict_eq (hfin.mem_toFinset.mp hQ),
       ← relativeDegree_eq_of_restrict_eq (hfin.mem_toFinset.mp hQ)]
 
-/-- **The ramification index divides the degree of a finite Galois extension.** The constants `k'`
-of `F'` can be larger than those of `F`. -/
+omit [FiniteDimensional F F'] in
+/-- **The ramification index divides the degree of a Galois extension.** The constants `k'` of `F'`
+can be larger than those of `F`. For an infinite extension the degree is `0` by convention. -/
 theorem ramificationIdx_dvd_finrank {k' : Type*} [Field k'] [Algebra k k'] [Algebra k' F']
     [IsScalarTower k k' F'] [Algebra.IsIntegral k k'] (P' : Place k' F') :
     ramificationIdx F P' ∣ Module.finrank F F' := by
+  by_cases h : FiniteDimensional F F'
+  swap
+  · rw [Module.finrank_of_not_finite h]
+    exact dvd_zero _
   rw [← ncard_mul_ramificationIdx_mul_relativeDegree_eq_finrank ((constantsEquiv k k' F').symm P'),
     ramificationIdx_def, ramificationIdx_def, valuation_constantsEquiv_symm]
   exact dvd_mul_of_dvd_right (dvd_mul_right _ _) _
