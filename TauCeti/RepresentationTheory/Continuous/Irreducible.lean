@@ -22,11 +22,12 @@ invariant subspace. The definition applies to monoid actions by continuous linea
 
 On a nonzero space, a representation is topologically irreducible precisely when every nonzero
 vector has dense scalar orbit span. A closed invariant subspace containing a cyclic vector is the
-whole space. On a `T₁` space, an idempotent operator commuting with a
-topologically irreducible representation is `0` or `1`, since its range is a closed invariant
-subspace. Algebraic irreducibility implies topological irreducibility.
-The converse holds for Hausdorff finite-dimensional spaces over a complete nontrivially normed
-field.
+whole space. Restriction along a surjective homomorphism preserves and reflects topological
+irreducibility (`ContRepresentation.isTopologicallyIrreducible_restrict_iff`). On a `T₁` space, an
+idempotent operator commuting with a topologically irreducible representation is `0` or `1`, since
+its range is a closed invariant subspace. Algebraic irreducibility implies topological
+irreducibility. The converse holds for Hausdorff finite-dimensional spaces over a complete
+nontrivially normed field.
 
 ## References
 
@@ -114,6 +115,14 @@ theorem Equiv.isTopologicallyIrreducible (e : π.Equiv ρ) (h : π.IsTopological
 theorem Equiv.isTopologicallyIrreducible_iff (e : π.Equiv ρ) :
     π.IsTopologicallyIrreducible ↔ ρ.IsTopologicallyIrreducible :=
   ⟨e.isTopologicallyIrreducible, e.symm.isTopologicallyIrreducible⟩
+
+/-- The restriction of a representation along a surjective homomorphism has the same invariant
+subspaces, so it is topologically irreducible exactly when the representation is. -/
+theorem isTopologicallyIrreducible_restrict_iff {H : Type*} [Monoid H]
+    (π : ContRepresentation R G V) {φ : H →* G} (hφ : Function.Surjective φ) :
+    (π.restrict φ).IsTopologicallyIrreducible ↔ π.IsTopologicallyIrreducible := by
+  simp only [isTopologicallyIrreducible_iff_forall_closed_invariant, restrict_apply_apply,
+    hφ.forall]
 
 end Basic
 

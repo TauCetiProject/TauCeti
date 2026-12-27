@@ -99,6 +99,8 @@ layer deferred above.
   `t ∈ T` and `t' · s` for `t' ∈ T'`. Constructing a restriction map needs one further, algebraic
   input beyond these, the standing `HasDenominatorPower` hypothesis for the new pair, which this
   file does not supply.
+* `TauCeti.ValuationSpectrum.mem_rationalSubset_of_mem_span_of_valuation_ne_zero` :
+  the standard rational subsets cover every point whose support does not contain the span of `T`.
 * `TauCeti.ValuationSpectrum.spa_eq_biUnion_rationalSubset_of_span_eq_top` : a finite set
   generating the unit ideal gives a standard rational cover, the forward implication of
   Corollary 7.53.
@@ -448,6 +450,19 @@ theorem exists_refinement_of_subset (Aplus : Subring A) (T T' : Finset A) (s s' 
       rw [mul_comm t' s]
       exact Finset.mul_mem_mul (Finset.mem_insert_self s T) (Finset.mem_insert_of_mem ht')⟩
 
+/-- If a point of the adic spectrum is nonzero on some element of the ideal generated
+by `T`, it lies in a rational subset `R(T/s)` with denominator `s ∈ T`. -/
+theorem mem_rationalSubset_of_mem_span_of_valuation_ne_zero (Aplus : Subring A)
+    {T : Finset A} {v : Spv A} (hv : v ∈ spa Aplus) {a : A}
+    (ha : a ∈ Ideal.span (T : Set A)) (ha0 : v.valuation a ≠ 0) :
+    ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
+  obtain ⟨s, hs, hs0, hmax'⟩ :=
+    Valuation.exists_mem_max_restrict_ne_zero (T := T) (Ideal.le_radical ha) ha0
+  have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
+    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
+  refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
+  exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
+
 /-- Generalization of the pointwise forward implication of Wedhorn Corollary 7.53 (which assumes
 a complete Hausdorff affinoid ring): for an arbitrary commutative ring `A` and subring `A⁺`, if `T`
 generates the unit ideal of `A`, then every point `v ∈ spa Aplus` belongs to the standard rational
@@ -455,13 +470,8 @@ subset `R(T/s)` for some `s ∈ T`. -/
 theorem mem_rationalSubset_of_span_eq_top_of_mem_spa (Aplus : Subring A) {T : Finset A}
     (hT : Ideal.span (T : Set A) = ⊤) {v : Spv A} (hv : v ∈ spa Aplus) :
     ∃ s ∈ T, v ∈ rationalSubset Aplus T s := by
-  obtain ⟨s, hs, hs0, hmax'⟩ :=
-    Valuation.exists_mem_max_restrict_ne_zero (v := v.valuation) (a₀ := 1)
-      (by rw [hT, Ideal.radical_top]; exact Submodule.mem_top) (by simp)
-  have hmax : ∀ t ∈ T, v.toValuativeRel.vle t s := fun t ht ↦
-    (valuation_le_iff v t s).mp (v.valuation.restrict_le_iff.mp (hmax' t ht))
-  refine ⟨s, hs, (mem_rationalSubset_iff Aplus T s v).mpr ⟨hv, hmax, fun hzero ↦ ?_⟩⟩
-  exact hs0 (by simpa using (valuation_le_iff v s 0).mpr hzero)
+  exact mem_rationalSubset_of_mem_span_of_valuation_ne_zero Aplus hv (a := 1)
+    (by rw [hT]; exact Submodule.mem_top) (by simp)
 
 /-- Generalization of the forward implication of Wedhorn Corollary 7.53 (which assumes a complete
 Hausdorff affinoid ring): for an arbitrary commutative ring `A` and subring `A⁺`, if a finite set

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.LocalProperty
 public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.HittingTime.InverseClock
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.LeftValue
 import TauCeti.Probability.Process.StoppedValue
@@ -166,13 +167,12 @@ private theorem measure_exists_le_lt_of_dominated_aux {X A : ι → Ω → ℝ�
     obtain ⟨hST : S ω ≤ T, hAT : A T ω < η⟩ := hω
     have hTR : ↑T < R ω := not_le.1 fun h ↦ hAT.not_ge
       (((hA_mono ω).hittingAfter_le_iff (hA_rc ω) isClosed_Ici (IsUpperSet.Ici η)).1 h).2
-    obtain ⟨u, hu, -, hXu⟩ := (hX_rc ω).exists_hittingAfter_eq_and_mem_closure
-      (ne_top_of_le_ne_top WithTop.coe_ne_top hST)
+    obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hST)
     have hτu : τ ω = u := by
       rw [show τ ω = S ω by simp only [τ, min_eq_left (hST.trans hTR.le), min_eq_left hST]]
-      exact hu
+      exact hu.symm
     rw [stoppedValue_of_eq hτu]
-    exact closure_minimal Ioi_subset_Ici_self isClosed_Ici hXu
+    exact (hX_rc ω).le_apply_of_hittingAfter_Ioi_eq hu.symm
   have hPF : P F ≤ (η * P univ + ∫⁻ ω, ⨆ t ≤ T, (A t ω - ⨆ s < t, A s ω) ∂P) / ε := by
     rw [ENNReal.le_div_iff_mul_le (.inl hε) (.inl hε_top), mul_comm, ← lintegral_const,
       ← lintegral_indicator_const hF, ← lintegral_add_left measurable_const]

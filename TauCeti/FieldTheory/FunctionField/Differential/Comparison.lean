@@ -76,7 +76,7 @@ open scoped IntermediateField
 
 namespace TauCeti
 
-open Module KaehlerDifferential
+open Module _root_.KaehlerDifferential
 
 universe u v
 

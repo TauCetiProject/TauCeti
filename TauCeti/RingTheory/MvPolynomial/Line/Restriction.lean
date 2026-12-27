@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 import Mathlib.Algebra.MvPolynomial.Funext
@@ -33,6 +34,10 @@ a ring homomorphism gives the restriction of the mapped polynomial to the mapped
 (`MvPolynomial.map_aeval_C_add_C_mul_X`).
 The derivation form `derivative_aeval_C_add_C_mul_X_eq_aeval_of_derivation` also allows
 algebra-valued base points and an arbitrary variable type.
+
+In an affine space `P` with an affine coordinate map `P →ᵃ[R] (σ → R)`, the values of a polynomial
+along a line `t ↦ t • v +ᵥ p` are those of a univariate polynomial of degree at most the total
+degree (`MvPolynomial.exists_polynomial_eval_eq_eval_line`).
 
 Over a domain, a polynomial that vanishes at more points of a line than its total degree
 restricts to zero on the line (`MvPolynomial.aeval_C_add_C_mul_X_eq_zero_of_eval_eq_zero`), so it
@@ -276,6 +281,18 @@ theorem aeval_C_add_C_mul_X_comp_neg_X {A : Type*} [CommRing A] (p : MvPolynomia
   congr 1
   ext1 i
   simp
+
+/-- The values of a polynomial `f` along the line `t ↦ t • v +ᵥ p` of an affine space with
+coordinates `φ` are those of a polynomial in `t` of degree at most `deg f`. -/
+theorem exists_polynomial_eval_eq_eval_line {A V P : Type*} [CommRing A] [AddCommGroup V]
+    [Module A V] [AddTorsor V P] (φ : P →ᵃ[A] (σ → A)) (p : P) (v : V) (f : MvPolynomial σ A) :
+    ∃ g : Polynomial A, g.natDegree ≤ f.totalDegree ∧
+      ∀ t : A, g.eval t = eval (φ (t • v +ᵥ p)) f := by
+  refine ⟨aeval (fun i ↦ Polynomial.C (φ p i) + Polynomial.C (φ.linear v i) * Polynomial.X) f, ?_,
+    fun t ↦ ?_⟩
+  · simpa [aeval_def, Polynomial.algebraMap_eq] using
+      f.natDegree_eval₂_C_add_C_mul_X_le (RingHom.id A) (φ p) (φ.linear v)
+  · rw [eval_aeval_C_add_C_mul_X, AffineMap.map_vadd, map_smul, vadd_eq_add, add_comm]
 
 section IsDomain
 
