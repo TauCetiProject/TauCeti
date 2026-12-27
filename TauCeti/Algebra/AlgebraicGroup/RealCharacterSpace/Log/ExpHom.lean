@@ -31,6 +31,7 @@ field over `ℝ`, the homomorphism is `TauCeti.RealCharacterSpace.expPoint`.
 * `TauCeti.RealCharacterSpace.expHom`: the homomorphism `a_G → G(A)`.
 * `TauCeti.RealCharacterSpace.mem_range_expHom_iff`: its image.
 * `TauCeti.RealCharacterSpace.logHom_expHom`: its composite with a logarithm.
+* `TauCeti.RealCharacterSpace.mapDomain_expHom`: it is natural in `G`.
 * `TauCeti.RealCharacterSpace.continuous_expHom`: it is continuous.
 
 ## References
@@ -107,6 +108,17 @@ theorem logHom_expHom {ν : Aˣ →* ℝ≥0ˣ} {d : ℝ}
   ext χ
   rw [logHom_apply, characterValue_expHom, hd, NNReal.coe_expUnits, Real.log_exp, toAdd_ofAdd,
     toAdd_ofAdd, smul_apply]
+
+/-- **Naturality of the exponential.** For a homomorphism `G → G'` of diagonalizable groups with
+coordinate map `φ : H' → H`, the image of `exp a` is the exponential of the image of `a`. -/
+theorem mapDomain_expHom {H' : Type*} [Semiring H'] [HopfAlgebra k H'] [Module.IsTorsionFree k H']
+    (hH' : Submodule.span k (range (GroupLike.val (R := k) (A := H'))) = ⊤) (ι : ℝ≥0ˣ →* Aˣ)
+    (φ : H' →ₐc[k] H) (a : Multiplicative (RealCharacterSpace k H)) :
+    φ.mapDomain (expHom hH ι a) = expHom hH' ι (.ofAdd (map φ a.toAdd)) :=
+  WithConv.ofConv_injective <| AlgHom.ext_of_span_groupLike hH' fun χ' ↦ by
+    rw [← GroupLike.val_characterValue, ← GroupLike.val_characterValue,
+      GroupLike.characterValue_mapDomain, characterValue_expHom, characterValue_expHom,
+      toAdd_ofAdd, map_apply]
 
 open TauCeti.PointTopology in
 variable {ι} in
