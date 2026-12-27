@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Normed.Lp.lpSpace
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Normed.Lp.Basic
+import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -574,16 +577,9 @@ theorem isClosed_uniformContinuousSet (ρ : T → T → ℝ) : IsClosed (uniform
 index type `ι`. -/
 noncomputable def precompCLM {ι : Type*} [Fintype ι] (π : T → ι) :
     (ι → ℝ) →L[ℝ] BoundedFn T :=
-  LinearMap.mkContinuous
-    { toFun := fun v ↦ ⟨fun t ↦ v (π t), memℓp_infty ⟨‖v‖, by
-        rintro _ ⟨t, rfl⟩
-        exact norm_le_pi_norm v (π t)⟩⟩
-      map_add' := fun _ _ ↦ by ext t; simp
-      map_smul' := fun _ _ ↦ by ext t; simp }
-    1 fun v ↦ by
-      rw [one_mul]
-      refine lp.norm_le_of_forall_le (norm_nonneg v) fun t ↦ ?_
-      exact norm_le_pi_norm v (π t)
+  ContinuousLinearMap.piLpInfty (fun t ↦ ContinuousLinearMap.proj (π t)) 1 fun t ↦
+    ContinuousLinearMap.opNNNorm_le_bound _ 1 fun v ↦ by
+      simpa only [ContinuousLinearMap.proj_apply, one_mul] using nnNorm_le_pi_nnNorm v (π t)
 
 /-- Evaluation of `TauCeti.BoundedFn.precompCLM`. -/
 @[simp]
@@ -593,9 +589,11 @@ theorem precompCLM_apply {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → �
 
 /-- `TauCeti.BoundedFn.precompCLM` is non-expansive. -/
 theorem norm_precompCLM_apply_le {ι : Type*} [Fintype ι] (π : T → ι) (v : ι → ℝ) :
-    ‖precompCLM π v‖ ≤ ‖v‖ :=
-  lp.norm_le_of_forall_le (norm_nonneg v) fun t ↦ by
-    simpa [precompCLM_apply] using norm_le_pi_norm v (π t)
+    ‖precompCLM π v‖ ≤ ‖v‖ := by
+  have h : ‖precompCLM π‖₊ ≤ 1 := by
+    dsimp only [precompCLM]
+    exact ContinuousLinearMap.nnnorm_piLpInfty_le _ 1 _
+  simpa using (precompCLM π).le_of_opNorm_le (show ‖precompCLM π‖ ≤ 1 from by exact_mod_cast h) v
 
 /-- When `(T, ρ)` is totally bounded, `UC(T, ρ)` is separable in `ℓ^∞(T)`. -/
 theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
@@ -618,43 +616,26 @@ theorem isSeparable_uniformContinuousSet {ρ : T → T → ℝ}
   simp only [f, precompCLM_apply]
   exact (hst (π k t) t ((hπρ k t).trans hk)).le
 
-/-- A finite set of bounded functions on `T` induces a totally bounded set of evaluation vectors,
-so for every `δ > 0` finitely many points of `T` approximate every point simultaneously on all
-members of `F`. -/
-private theorem exists_finset_forall_abs_sub_lt (F : Finset (BoundedFn T)) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ w ∈ F, |w s - w t| < δ := by
-  classical
-  let Φ : T → (F → ℝ) := fun t w ↦ w.val t
-  have hbdd : TotallyBounded (range Φ) := by
-    refine (isCompact_univ_pi fun w : F ↦
-      isCompact_Icc (a := -‖w.val‖) (b := ‖w.val‖)).totallyBounded.subset ?_
-    rintro _ ⟨t, rfl⟩ w _
-    exact abs_le.1 (lp.infty_abs_apply_le_norm w.val t)
-  obtain ⟨u, hu, hufin, hcov⟩ := Metric.finite_approx_of_totallyBounded hbdd (δ / 2) (half_pos hδ)
-  choose g hg using fun y : u ↦ hu y.property
-  have := hufin.fintype
-  refine ⟨Finset.univ.image g, fun t ↦ ?_⟩
-  obtain ⟨y, hyu, hty⟩ := mem_iUnion₂.1 (hcov ⟨t, rfl⟩)
-  refine ⟨g ⟨y, hyu⟩, Finset.mem_image_of_mem g (Finset.mem_univ _), fun w hw ↦ ?_⟩
-  rw [Metric.mem_ball, dist_pi_lt_iff (half_pos hδ)] at hty
-  have htyw := hty ⟨w, hw⟩
-  have hy : Φ (g ⟨y, hyu⟩) = y := hg ⟨y, hyu⟩
-  rw [← hy, Real.dist_eq, abs_sub_comm] at htyw
-  exact htyw.trans (half_lt_self hδ)
-
 /-- A totally bounded subset `K` of `ℓ^∞(T)` induces a totally bounded oscillation structure on `T`:
 for every `δ > 0`, finitely many points `S : Finset T` approximate every `t : T` within `δ`
 uniformly over all `z ∈ K`. -/
 theorem exists_finset_forall_abs_sub_lt_of_totallyBounded {K : Set (BoundedFn T)}
     (hK : TotallyBounded K) {δ : ℝ} (hδ : 0 < δ) :
     ∃ S : Finset T, ∀ t : T, ∃ s ∈ S, ∀ z ∈ K, |z s - z t| < δ := by
-  obtain ⟨t, htfin, hF⟩ := Metric.totallyBounded_iff.1 hK (δ / 4) (by positivity)
-  obtain ⟨S, hS⟩ := exists_finset_forall_abs_sub_lt htfin.toFinset (δ := δ / 2) (half_pos hδ)
-  refine ⟨S, fun t ↦ ?_⟩
-  obtain ⟨s, hsS, hst⟩ := hS t
-  refine ⟨s, hsS, fun z hzK ↦ ?_⟩
-  obtain ⟨w, hwt, hzw⟩ := mem_iUnion₂.1 (hF hzK)
-  rw [Metric.mem_ball, dist_eq_norm] at hzw
-  linarith [lp.infty_abs_apply_sub_apply_le z w s t, hst w (htfin.mem_toFinset.2 hwt)]
+  classical
+  have hequi : EquicontinuousOn (fun (t : T) (z : BoundedFn T) ↦ z t) (closure K) :=
+    (LipschitzWith.uniformEquicontinuous (fun (t : T) (z : BoundedFn T) ↦ z t) 1
+      (lp.lipschitzWith_one_eval ∞)).equicontinuous.equicontinuousOn (closure K)
+  have hKcl : IsCompact (closure K) :=
+    isCompact_iff_totallyBounded_isComplete.2 ⟨hK.closure, isClosed_closure.isComplete⟩
+  have hpt : ∀ z ∈ closure K, TotallyBounded (range fun t : T ↦ z t) := fun z _ ↦
+    Metric.totallyBounded_range_of_dist_le (c := 0) (M := ‖z‖) fun t ↦ by
+      simpa only [Real.dist_0_eq_abs] using lp.infty_abs_apply_le_norm z t
+  obtain ⟨u, hufin, hcov⟩ := hequi.exists_finite_approx_of_isCompact hKcl hpt
+    (Metric.dist_mem_uniformity hδ)
+  refine ⟨hufin.toFinset, fun t ↦ ?_⟩
+  obtain ⟨s, hs, hst⟩ := hcov t
+  refine ⟨s, hufin.mem_toFinset.2 hs, fun z hzK ↦ ?_⟩
+  simpa only [mem_ofPred_eq, Real.dist_eq, abs_sub_comm] using hst z (subset_closure hzK)
 
 end TauCeti.BoundedFn

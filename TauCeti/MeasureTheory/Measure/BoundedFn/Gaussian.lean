@@ -11,6 +11,7 @@ public import TauCeti.Probability.RandomField.CanonicalDist
 
 import TauCeti.MeasureTheory.Measure.BoundedFn.Tight
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Moments
 
 /-!
@@ -56,10 +57,7 @@ private theorem exists_pos_le_measure_of_gaussian {L : Measure (BoundedFn T)}
     ∃ c > 0, ∀ s t, 0 < canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t →
       c ≤ L {z | canonicalDist (fun t (z : BoundedFn T) ↦ z t) L s t ≤ |z s - z t|} := by
   refine ⟨gaussianReal 0 1 {x : ℝ | 1 ≤ |x|}, ?_, fun s t hpos ↦ ?_⟩
-  · have hvol : volume (Ici (1 : ℝ)) ≠ 0 := by simp
-    have hne : gaussianReal 0 1 (Ici (1 : ℝ)) ≠ 0 := fun h ↦
-      hvol (gaussianReal_absolutelyContinuous' 0 one_ne_zero h)
-    exact (pos_of_ne_zero hne).trans_le
+  · exact (TauCeti.Probability.gaussianReal_Ici_pos 0 one_ne_zero 1).trans_le
       (measure_mono fun x hx ↦ (mem_Ici.1 hx).trans (le_abs_self x))
   · obtain ⟨v, hv⟩ := hG s t
     have hsq : ∫ z, (z s - z t) ^ 2 ∂L = (v : ℝ) := by
@@ -97,22 +95,10 @@ Gaussian, then `L` is concentrated on `UC(T, ρ)` for the intrinsic standard-dev
 theorem measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_gaussian
     {L : Measure (BoundedFn T)} (hL : IsTightMeasureSet {L})
     (hG : ∀ s t : T, ∃ v : ℝ≥0, L.map (fun z : BoundedFn T ↦ z s - z t) = gaussianReal 0 v) :
-    L (uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L))ᶜ = 0 := by
-  by_cases hT : Nonempty T
-  · obtain ⟨t₀⟩ := hT
-    obtain ⟨v, hv⟩ := hG t₀ t₀
-    have : IsProbabilityMeasure (L.map fun z : BoundedFn T ↦ z t₀ - z t₀) := hv ▸ inferInstance
-    have : IsProbabilityMeasure L :=
-      Measure.isProbabilityMeasure_of_map (measurable_sub_eval t₀ t₀).aemeasurable
-    exact measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp hL
-      (fun s t ↦ let ⟨_, hst⟩ := hG s t
-        (HasLaw.mk (measurable_sub_eval s t).aemeasurable hst).memLp
-          (memLp_id_gaussianReal' 2 (by simp)))
-      (exists_pos_le_measure_of_gaussian hG)
-  · have hEmpty : IsEmpty T := not_nonempty_iff.1 hT
-    have : uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L) = univ :=
-      eq_univ_of_forall fun _ ↦ mem_uniformContinuousSet_iff.2 fun _ _ ↦
-        ⟨1, one_pos, fun s ↦ hEmpty.elim s⟩
-    simp [this]
+    L (uniformContinuousSet (canonicalDist (fun t (z : BoundedFn T) ↦ z t) L))ᶜ = 0 :=
+  measure_uniformContinuousSet_compl_eq_zero_of_isTightMeasureSet_of_memLp hL fun s t ↦
+    let ⟨_, hst⟩ := hG s t
+    (HasLaw.mk (measurable_sub_eval s t).aemeasurable hst).memLp
+      (memLp_id_gaussianReal' 2 (by simp))
 
 end TauCeti.BoundedFn

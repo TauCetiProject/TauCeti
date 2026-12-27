@@ -8,8 +8,8 @@ module
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.WeakConvergence
 public import TauCeti.MeasureTheory.Measure.BoundedFn.Basic
 
-import Mathlib.MeasureTheory.Measure.Prokhorov
 import TauCeti.MeasureTheory.Measure.BoundedFn.Tight
+import TauCeti.MeasureTheory.Measure.Prokhorov
 
 /-!
 # Weak convergence in `ℓ^∞(T)` via marginals and equicontinuity
@@ -230,9 +230,10 @@ private theorem exists_coupling_piecewise_dist_le
 
 /-- Two piecewise-constant approximations whose meshes lie below `δ` are within `r / 2` off the
 `(δ, r / 4)` equicontinuity modulus event. -/
-private theorem measureReal_piecewise_sub_le {μ : Measure (Ω i)} [IsFiniteMeasure μ]
-    {X : Ω i → BoundedFn T} {ρ : T → T → ℝ} {S₁ S₂ : Finset T} {π₁ : T → S₁} {π₂ : T → S₂}
-    {δ r : ℝ} (hr : 0 < r) (h₁ : ∀ t, ρ (π₁ t).val t < δ) (h₂ : ∀ t, ρ (π₂ t).val t < δ) :
+private theorem measureReal_piecewise_sub_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] {X : α → BoundedFn T} {ρ : T → T → ℝ} {S₁ S₂ : Finset T}
+    {π₁ : T → S₁} {π₂ : T → S₂} {δ r : ℝ} (hr : 0 < r)
+    (h₁ : ∀ t, ρ (π₁ t).val t < δ) (h₂ : ∀ t, ρ (π₂ t).val t < δ) :
     μ.real {ω | r / 2 <
       ‖BoundedFn.piecewiseCLM S₁ π₁ (BoundedFn.marginal (BoundedFn.finsetEnum S₁) (X ω)) -
         BoundedFn.piecewiseCLM S₂ π₂ (BoundedFn.marginal (BoundedFn.finsetEnum S₂) (X ω))‖} ≤
@@ -263,7 +264,7 @@ private theorem measure_compl_biUnion_closedBall_le_of_coupling {m : ℕ}
     {M : Measure (EuclideanSpace ℝ (Fin m))}
     {g₁ g₂ : EuclideanSpace ℝ (Fin m) →L[ℝ] BoundedFn T}
     {L₁ L₂ : Measure (BoundedFn T)} (hMg₁ : M.map g₁ = L₁) (hMg₂ : M.map g₂ = L₂)
-    {K₀ : Set (BoundedFn T)} (hK₀ : IsCompact K₀) {F₀ : Finset (BoundedFn T)} {r : ℝ}
+    {K₀ : Set (BoundedFn T)} {F₀ : Finset (BoundedFn T)} {r : ℝ}
     (hF₀ : K₀ ⊆ ⋃ x ∈ F₀, Metric.ball x (r / 2)) :
     L₁ (⋃ x ∈ F₀, Metric.closedBall x r)ᶜ ≤ L₂ K₀ᶜ + M {v | r / 2 < ‖g₁ v - g₂ v‖} := by
   have hmeas1 : MeasurableSet (⋃ x ∈ F₀, Metric.closedBall x r)ᶜ :=
@@ -285,8 +286,8 @@ private theorem measure_compl_biUnion_closedBall_le_of_coupling {m : ℕ}
             linarith
           · exact Or.inl hv2
     _ ≤ M (g₂ ⁻¹' K₀ᶜ) + M {v | r / 2 < ‖g₁ v - g₂ v‖} := measure_union_le _ _
-    _ = L₂ K₀ᶜ + M {v | r / 2 < ‖g₁ v - g₂ v‖} := by
-          rw [← hMg₂, Measure.map_apply g₂.continuous.measurable hK₀.isClosed.measurableSet.compl]
+    _ ≤ L₂ K₀ᶜ + M {v | r / 2 < ‖g₁ v - g₂ v‖} :=
+          add_le_add_left (hMg₂ ▸ Measure.le_map_apply g₂.continuous.measurable.aemeasurable K₀ᶜ) _
 
 /-- For a sequence of piecewise-constant approximations of an asymptotically uniformly
 equicontinuous family, for every radius `r > 0` and tolerance `ε > 0` there is a finite set `F`
@@ -344,7 +345,7 @@ private theorem exists_finset_compl_closedBall_le
         ≤ L k (⋃ x ∈ F₀, Metric.closedBall x r)ᶜ :=
           measure_mono (compl_subset_compl.2 (biUnion_subset_biUnion_left fun x hx ↦
             Finset.mem_union_left F₁ hx))
-      _ ≤ L k₀ K₀ᶜ + _ := measure_compl_biUnion_closedBall_le_of_coupling hMg₁ hMg₂ hK₀ hF₀
+      _ ≤ L k₀ K₀ᶜ + _ := measure_compl_biUnion_closedBall_le_of_coupling hMg₁ hMg₂ hF₀
       _ ≤ ENNReal.ofReal (η / 2) + ENNReal.ofReal (η / 2) := add_le_add (hLK₀ _ rfl) hMdist
       _ = ENNReal.ofReal η := by
           rw [← ENNReal.ofReal_add (by positivity) (by positivity), add_halves]
@@ -442,24 +443,8 @@ theorem tendstoInOuterDistribution_of_marginal_of_equicontinuous
     isTightMeasureSet_of_forall_exists_finset_compl_closedBall_le fun r hr ε hε ↦
       let ⟨F, hF⟩ := exists_finset_compl_closedBall_le hmarg heq hπρ hLtight hL hr hε
       ⟨F, by rintro _ ⟨k, rfl⟩; exact hF k⟩
-  obtain ⟨K, hKc, hKle, -⟩ := htight.exists_seq_isCompact_measure_compl_le
-  let u : ℕ → ℝ≥0 := fun n ↦ ((n + 1 : ℕ) : ℝ≥0)⁻¹
-  have hu : Tendsto u atTop (𝓝 0) := NNReal.tendsto_coe.1 <| by
-    simpa [u, one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
-  let C : Set (ProbabilityMeasure (BoundedFn T)) := {P | ∀ n, P (K (n + 1))ᶜ ≤ u n}
-  have hC : IsCompact C := isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le
-    hu (fun n ↦ hKc (n + 1)) (Or.inl inferInstance)
   let Lp : ℕ → ProbabilityMeasure (BoundedFn T) := fun k ↦ ⟨L k, hLprob k⟩
-  obtain ⟨P, hPC, hPcl⟩ := hC.exists_mapClusterPt (f := atTop) (u := Lp) (Filter.tendsto_principal.2
-    (.of_forall fun k n ↦ by
-      rw [← ENNReal.coe_le_coe]
-      simpa [Lp, u, ProbabilityMeasure.coeFn_def] using hKle (n + 1) (L k) (mem_range_self k)))
-  have hPt : IsTightMeasureSet {(P : Measure (BoundedFn T))} :=
-    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε hε ↦ by
-      obtain ⟨n, hn⟩ := ((ENNReal.tendsto_coe.2 hu).eventually (gt_mem_nhds hε)).exists
-      refine ⟨K (n + 1), hKc (n + 1), ?_⟩
-      rintro _ rfl
-      simpa [ProbabilityMeasure.coeFn_def] using (ENNReal.coe_le_coe.2 (hPC n)).trans hn.le
+  obtain ⟨P, hPt, hPcl⟩ := exists_mapClusterPt_of_isTightMeasureSet (l := atTop) (ν := Lp) htight
   have hconv := tendstoInOuterDistribution_of_mapClusterPt_piecewise heq hπρ (Lp := Lp) hL hPcl
   exact ⟨(P : Measure (BoundedFn T)), inferInstance, hPt,
     hconv.measure_uniformContinuousSet_compl_eq_zero heq, hconv⟩
