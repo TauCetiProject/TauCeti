@@ -66,8 +66,13 @@ theorem flat_deformationSpaceToAffineLine_map {Y : Scheme.{u}} (I : Y.IdealSheaf
         ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, AffineSpace.map_appTop_coord,
         deformationSpaceToAffineLine_appTop_coord, deformationSpaceChart_appTop_parameter,
         Function.comp_apply]
-  refine (congrArg (@Flat _ _) ((congrArg (· ≫ _) (I.deformationSpaceCover_f U)).trans h)).mpr ?_
-  refine AffineSpace.flat_homOfAlgebra_const_iff.mpr ?_
+  -- Stated for the chart, since the source of the member of the cover is the spectrum of the
+  -- extended Rees algebra only after unfolding `deformationSpaceCover`, which `rw [h]` does not do.
+  suffices hU : Flat (I.deformationSpaceChart U ≫
+      I.deformationSpaceToAffineLine ≫ AffineSpace.map (ULift.{u} Unit) f) by
+    rw [deformationSpaceCover_f]
+    exact hU
+  rw [h, AffineSpace.flat_homOfAlgebra_const_iff]
   convert Ideal.extendedReesAlgebra.flat_aevalTInv_comp_mapRingHom (I.idealOn U) k using 1
   refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
   · simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Polynomial.aeval_C, RingHom.comp_apply,

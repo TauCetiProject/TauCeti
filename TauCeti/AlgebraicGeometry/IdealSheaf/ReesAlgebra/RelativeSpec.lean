@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.ReesAlgebra.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.DirectSum
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GradedAlgebra.Sections
 public import TauCeti.AlgebraicGeometry.RelativeSpec.Basic
-public import TauCeti.RingTheory.ReesAlgebra.Map
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Iso
 
 /-!
@@ -63,31 +62,6 @@ lemma reesSectionsEquiv_apply (U : Y.AffineZariskiSite) (x : Γ(I.reesCommMon.X,
         x) :=
   (rfl)
 
-/-- The identification of the direct sum of the sections of the powers of `I` with the Rees algebra
-is compatible with restriction. -/
-lemma reesAlgebraSectionsEquiv_restrictGradedSections {U V : Y.AffineZariskiSite} (i : U ⟶ V)
-    (y : ⨁ n, Γ(I.reesAlgebra.obj.X n, V.toOpens)) :
-    I.reesAlgebraSectionsEquiv U.property
-        (I.reesAlgebra.obj.restrictGradedSections (homOfLE (toOpens_mono i.le)) y) =
-      reesAlgebra.map _ (I.idealOn_le_comap i) (I.reesAlgebraSectionsEquiv V.property y) := by
-  induction y using DirectSum.induction_on with
-  | zero => simp only [map_zero]
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | of n x =>
-    -- The inclusion of `Iⁿ` into `𝒪_Y`, which commutes with restriction.
-    let g := eqToHom (congrFun I.reesAlgebra_obj_X n) ≫ (I ^ n).sheafι
-    have hg : g.app U.toOpens ((I.reesAlgebra.obj.X n).presheaf.map
-        (homOfLE (toOpens_mono i.le)).op x) =
-          Y.presheaf.map (homOfLE (toOpens_mono i.le)).op (g.app V.toOpens x) :=
-      PresheafOfModules.naturality_apply g.val (homOfLE (toOpens_mono i.le)).op x
-    rw [CommMon.restrictGradedSections_of]
-    refine Subtype.ext ?_
-    rw [reesAlgebra.coe_map]
-    refine (I.coe_reesAlgebraSectionsEquiv_of U.property n _).trans
-      (Eq.trans ?_ (congrArg _ (I.coe_reesAlgebraSectionsEquiv_of V.property n x)).symm)
-    exact (congrArg (fun a : Γ(Y, U.toOpens) ↦ Polynomial.monomial n a) hg).trans
-      (Polynomial.map_monomial _).symm
-
 /-- The identification of the sections of `⨁ₙ Iⁿ` with the Rees algebras of the ideals `I(U)` is
 compatible with restriction. -/
 lemma reesSectionsEquiv_restrictSections {U V : Y.AffineZariskiSite} (i : U ⟶ V)
@@ -107,7 +81,8 @@ lemma reesSectionsEquiv_restrictSections {U V : Y.AffineZariskiSite} (i : U ⟶ 
   have h₂ : (e V).symm (e V y) = y := (e V).symm_apply_apply y
   rw [reesSectionsEquiv_apply, reesSectionsEquiv_apply]
   exact (congrArg (I.reesAlgebraSectionsEquiv U.property) h₁).trans
-    ((I.reesAlgebraSectionsEquiv_restrictGradedSections i y).trans (congrArg
+    ((I.reesAlgebraSectionsEquiv_restrictGradedSections U.property V.property
+      (toOpens_mono i.le) y).trans (congrArg
       (fun z ↦ reesAlgebra.map _ (I.idealOn_le_comap i)
         (I.reesAlgebraSectionsEquiv V.property z)) h₂.symm))
 

@@ -318,11 +318,11 @@ private lemma parameter_mem_nonZeroDivisors (U : Y.AffineZariskiSite) :
     I.deformationSpace.presheaf.map
       (homOfLE (le_top : I.deformationSpaceToBase ⁻¹ᵁ U.toOpens ≤ ⊤)).op
         I.deformationSpaceParameter ∈ nonZeroDivisors Γ(I.deformationSpace, _) := by
-  let e := (I.deformationSpaceSectionsIso U).commRingCatIsoToRingEquiv
-  refine mem_nonZeroDivisors_of_injective e.injective ?_
-  exact (congrArg (· ∈ nonZeroDivisors _) (I.deformationSpaceSectionsIso_hom_parameter U)).mpr
-    ((TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).mp
-      (Ideal.extendedReesAlgebra.isSMulRegular_tInv _))
+  refine mem_nonZeroDivisors_of_injective
+    (ConcreteCategory.bijective_of_isIso (I.deformationSpaceSectionsIso U).hom).injective ?_
+  rw [deformationSpaceSectionsIso_hom_parameter]
+  exact (TauCeti.isSMulRegular_iff_mem_nonZeroDivisors _).mp
+    (Ideal.extendedReesAlgebra.isSMulRegular_tInv _)
 
 /-- **The parameter of the deformation space is a nonzerodivisor**: the open where it is invertible
 is scheme-theoretically dense. -/

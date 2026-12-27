@@ -49,9 +49,13 @@ theorem res_mem_nonZeroDivisors (t : Γ(X, ⊤))
     X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t ∈ nonZeroDivisors Γ(X, U) := by
   have hle : (X.basicOpen t).ι ''ᵁ (X.basicOpen t).ι ⁻¹ᵁ U ≤ X.basicOpen t :=
     (Scheme.Hom.image_le_opensRange _ _).trans (X.basicOpen t).opensRange_ι.le
-  have ht : IsUnit ((X.basicOpen t).ι.app U (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t)) :=
-    (congrArg IsUnit ((ConcreteCategory.congr_hom (Scheme.Opens.ι_app _ U) _).trans
-      (TopCat.Presheaf.restrict_restrict _ le_top t))).mpr (X.isUnit_res_of_le_basicOpen t hle)
+  have h : (X.basicOpen t).ι.app U (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t) =
+      X.presheaf.map (homOfLE (hle.trans le_top)).op t := by
+    rw [Scheme.Opens.ι_app]
+    exact RingHom.congr_fun (X.presheaf_map_homOfLE_comp _ le_top) t
+  have ht : IsUnit ((X.basicOpen t).ι.app U (X.presheaf.map (homOfLE (le_top : U ≤ ⊤)).op t)) := by
+    rw [h]
+    exact X.isUnit_res_of_le_basicOpen t hle
   exact mem_nonZeroDivisors_of_injective ((X.basicOpen t).ι.app_injective U) ht.mem_nonZeroDivisors
 
 /-- If the restrictions of `t` to the members of an affine open cover are nonzerodivisors, then the

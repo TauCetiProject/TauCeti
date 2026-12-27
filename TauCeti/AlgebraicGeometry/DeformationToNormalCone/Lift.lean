@@ -96,9 +96,11 @@ theorem deformationSpace_hom_ext {f g : T ⟶ I.deformationSpace}
     refine CommRingCat.hom_ext (Ideal.extendedReesAlgebra.ringHom_ext_of_mem_nonZeroDivisors
       (congrArg CommRingCat.Hom.hom (hφ.trans hψ.symm)) ?_ ?_)
     · exact (I.apply_tInv hφf).trans ((congrArg _ ht).trans (I.apply_tInv hψg).symm)
-    · refine (congrArg (· ∈ nonZeroDivisors _)
-        ((I.apply_tInv hψg).trans (congrArg _ ht.symm))).mpr ?_
-      exact res_mem_nonZeroDivisors _ _
+    · -- Rewritten in `hf`, since in the goal `t⁻¹` is an element of `I.extendedReesPresheaf.obj
+      -- (op U)` only after unfolding `extendedReesPresheaf`, which `rw` does not do.
+      have hf := res_mem_nonZeroDivisors (f.appTop I.deformationSpaceParameter) (q ⁻¹ᵁ U.toOpens)
+      rw [ht, ← I.apply_tInv hψg] at hf
+      exact hf
   subst hφψ
   exact hφf.trans hψg.symm
 
@@ -175,8 +177,10 @@ private lemma liftSections_naturality ⦃U V : Y.AffineZariskiSite⦄ (i : U ⟶
     exact (congrArg _ (Ideal.extendedReesAlgebra.lift_tInv _ _ _)).trans
       (ConcreteCategory.congr_hom (T.presheaf.map_comp (homOfLE le_top).op (homOfLE hle).op)
         s).symm
-  · refine (congrArg (· ∈ nonZeroDivisors _) ht).mpr ?_
-    exact res_mem_nonZeroDivisors s _
+  · -- Rewritten in `hs`, since the goal has to be unfolded as in `deformationSpace_hom_ext`.
+    have hs := res_mem_nonZeroDivisors s (q ⁻¹ᵁ U.toOpens)
+    rw [← ht] at hs
+    exact hs
 
 /-- **The universal property of the deformation space.** Let `q : T ⟶ Y` be a morphism and let `s`
 be a global function on `T` which is a nonzerodivisor and generates an ideal sheaf containing the

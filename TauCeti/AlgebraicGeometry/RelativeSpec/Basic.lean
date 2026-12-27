@@ -229,11 +229,10 @@ lemma isPullback_relativeGluingDataChart_fromSpec (U : X.AffineZariskiSite) :
       (relativeGluingData H).toBase U.property.fromSpec := by
   refine (isPullback_relativeGluingDataChart H U).flip.of_iso
     (Iso.refl _) (Iso.refl _) U.property.isoSpec (Iso.refl _) ?_ ?_ ?_ ?_
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · exact (Category.assoc _ _ _).trans (((congrArg _ U.property.isoSpec.inv_hom_id).trans
-      (Category.comp_id _)).trans (Category.id_comp _).symm)
-  · exact (Category.comp_id _).trans (Category.id_comp _).symm
-  · exact (Category.comp_id _).trans (U.property.toSpecΓ_fromSpec).symm
+  · simp
+  · exact (Iso.eq_comp_inv _).mp (by simp)
+  · simp
+  · exact (Category.comp_id _).trans U.property.isoSpec_hom_fromSpec.symm
 
 /-- Morphisms from the glued scheme are equal if they agree on the charts. -/
 lemma relativeGluingData_hom_ext {Z : Scheme.{u}} {f g : (relativeGluingData H).glued ⟶ Z}
