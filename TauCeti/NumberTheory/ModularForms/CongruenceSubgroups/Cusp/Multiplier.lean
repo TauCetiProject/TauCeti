@@ -35,6 +35,8 @@ character with `χ(4) ≠ 1`, such as the even characters of order `3`, and such
 * `TauCeti.IsRegularCusp.exp_two_pi_mul_I_mul_intCast_eq_cuspMultiplier`: at a regular cusp, the
   multiplier is `exp(2πin)` for every integer `n`.
 * `TauCeti.cuspMultiplier_pow_div_cuspWidthGamma0`: the multiplier is an `N / w`-th root of unity.
+* `TauCeti.exists_exp_two_pi_mul_I_mul_eq_cuspMultiplier`: the multiplier is `exp(2πiν)` for some
+  real `ν`.
 * `TauCeti.cuspMultiplier_eq_of_cuspOrbitOfSL2Z_eq`: it depends only on the cusp orbit.
 * `TauCeti.exists_not_isRegularCusp_nine`: some character modulo `9` has an irregular cusp.
 
@@ -90,6 +92,19 @@ theorem cuspMultiplier_pow_div_cuspWidthGamma0 (χ : DirichletCharacter R N) (γ
       ← Nat.cast_mul, Nat.mul_div_cancel' (cuspWidthGamma0_dvd N γ)]
   rw [cuspMultiplier, ← map_pow, ← map_pow, Gamma0Map_apply, hpow, γ.coe_conj_T_zpow]
   simp
+
+/-- At positive level every cusp has an allowed frequency: a real number `ν` with
+`e(ν) = cuspMultiplier χ γ`, where `e(t) = exp(2πit)`. -/
+theorem exists_exp_two_pi_mul_I_mul_eq_cuspMultiplier [NeZero N] (χ : DirichletCharacter ℂ N)
+    (γ : SL(2, ℤ)) : ∃ ν : ℝ, Complex.exp (2 * π * Complex.I * ν) = cuspMultiplier χ γ := by
+  have hnorm : ‖cuspMultiplier χ γ‖ = 1 :=
+    Complex.norm_eq_one_of_pow_eq_one (cuspMultiplier_pow_div_cuspWidthGamma0 χ γ)
+      (Nat.div_pos (Nat.le_of_dvd (NeZero.pos N) (cuspWidthGamma0_dvd N γ))
+        (cuspWidthGamma0_pos N γ)).ne'
+  obtain ⟨θ, hθ⟩ := (Complex.norm_eq_one_iff _).mp hnorm
+  refine ⟨θ / (2 * π), hθ ▸ congrArg Complex.exp ?_⟩
+  push_cast
+  field_simp
 
 /-- The multiplier depends only on the cusp orbit. -/
 theorem cuspMultiplier_eq_of_cuspOrbitOfSL2Z_eq [NeZero N] (χ : DirichletCharacter R N)

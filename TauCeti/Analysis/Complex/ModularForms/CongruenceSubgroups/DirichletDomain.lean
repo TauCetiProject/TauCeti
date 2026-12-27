@@ -34,6 +34,8 @@ twice the area of a fundamental domain.)
   domain of `PΓ₀(N)` centred at a point of `𝒟ᵒ` is a measurable fundamental domain.
 * `TauCeti.CongruenceSubgroup.volume_dirichletDomain_gamma0PSL`: its area is
   `[SL(2, ℤ) : Γ₀(N)] · π / 3`.
+* `TauCeti.CongruenceSubgroup.volume_ne_top_of_isFundamentalDomain_gamma0PSL`: at positive level
+  every fundamental domain of `PΓ₀(N)` has finite area.
 * `TauCeti.CongruenceSubgroup.gamma0PSL_le_of_dvd`,
   `TauCeti.CongruenceSubgroup.relIndex_gamma0PSL`: for `M ∣ N`, `PΓ₀(N) ≤ PΓ₀(M)`, with the
   relative index of `Γ₀(N)` in `Γ₀(M)`, which is finite at positive level.
@@ -135,5 +137,12 @@ theorem volume_dirichletDomain_gamma0PSL [NeZero N] {z₀ : ℍ}
       (Gamma0 N).index * ENNReal.ofReal (Real.pi / 3) := by
   rw [gamma0PSL, (Gamma0 N).volume_dirichletDomain_map_sl2zToPSL2R hz₀,
     quotientVolume_Gamma0_univ]
+
+/-- At positive level every fundamental domain of `PΓ₀(N)` has finite area. -/
+theorem volume_ne_top_of_isFundamentalDomain_gamma0PSL [NeZero N] {F : Set ℍ}
+    (hF : IsFundamentalDomain (gamma0PSL N) F) : volume F ≠ ⊤ := by
+  rw [hF.measure_eq (isFundamentalDomain_dirichletDomain_gamma0PSL ModularGroup.twoI_mem_fdo),
+    volume_dirichletDomain_gamma0PSL ModularGroup.twoI_mem_fdo]
+  exact ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) ENNReal.ofReal_ne_top
 
 end TauCeti.CongruenceSubgroup

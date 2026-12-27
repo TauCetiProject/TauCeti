@@ -11,6 +11,7 @@ public import TauCeti.Topology.Instances.AddCircle.Lift
 
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Algebra.Group.ZMultiples
 import TauCeti.Analysis.Calculus.DerivativeTest
@@ -87,6 +88,8 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
 * `Function.Periodic.eq_zero_of_tendsto_average_zero`: a continuous nonnegative periodic function
   whose averages over `[0, S]` tend to `0` as `S → ∞` vanishes.
+* `Function.Periodic.eq_zero_of_integrableOn_Ioi`: a continuous periodic function which is
+  integrable on a right half-line vanishes.
 * `Function.Periodic.intervalIntegral_deriv_eq_zero`: the derivative of a periodic function
   integrates to zero over one period if the function is continuous on the closed interval,
   differentiable in its interior, and its derivative is interval integrable.
@@ -565,6 +568,20 @@ theorem eq_zero_of_tendsto_average_zero {g : ℝ → ℝ} (hper : Periodic g T) 
   funext s
   exact hper.eqOn_zero_of_intervalIntegral_eq_zero hg (a := s - T / 2) (fun t _ ↦ hnn t)
     ((mul_eq_zero.1 hint).resolve_left (inv_ne_zero hT)) ⟨by linarith, by linarith⟩
+
+omit [NormedSpace ℝ E] in
+/-- A continuous periodic function that is integrable on a right half-line vanishes. -/
+theorem eq_zero_of_integrableOn_Ioi (hper : Periodic f T) (hT : T ≠ 0) (hf : Continuous f) {a : ℝ}
+    (hint : IntegrableOn f (Ioi a)) : f = 0 := by
+  have h : (fun s ↦ ‖f s‖) = 0 := by
+    refine eq_zero_of_tendsto_average_zero (hper.comp norm) hT hf.norm (fun s ↦ norm_nonneg _) ?_
+    have hi (b c : ℝ) : IntervalIntegrable (fun s ↦ ‖f s‖) volume b c :=
+      hf.norm.intervalIntegrable b c
+    have hlim := (intervalIntegral_tendsto_integral_Ioi a hint.norm tendsto_id).const_add
+      (∫ s in 0..a, ‖f s‖)
+    simpa using tendsto_inv_atTop_zero.mul (hlim.congr fun S ↦
+      intervalIntegral.integral_add_adjacent_intervals (hi 0 a) (hi a S))
+  exact funext fun s ↦ norm_eq_zero.mp (congrFun h s)
 
 end Function.Periodic
 

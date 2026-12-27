@@ -346,8 +346,7 @@ theorem IsMaassCuspForm.hasSum_fourierCoefficientAt [NeZero N] (hf : IsMaassCusp
       positiveAxisBesselK (besselOrder lam) (2 * π * |ν + n| / cuspWidthGamma0 N σ * y) *
         cexp (2 * π * I * (ν + n) * x / cuspWidthGamma0 N σ)) (f (σ • pt x y)) :=
   hf.toIsMaassForm.hasSum_fourierCoefficientAt_of_constantTerm_eq_zero hν x hy fun hσ ↦
-    (isCuspidal_iff_constantTerm_eq_zero hf.isAutomorphic.apply_cuspGeneratorGamma0_smul).mp
-      hf.isCuspidal σ hσ y hy
+    hf.constantTerm_eq_zero hσ hy
 
 /-! ### The cusp `∞` -/
 
