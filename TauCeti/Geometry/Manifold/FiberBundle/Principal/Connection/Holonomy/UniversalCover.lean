@@ -7,13 +7,15 @@ module
 
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
+import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Topology.Homotopy.Monodromy.Functoriality
 
 /-!
 # The horizontal lift of the universal cover of the base of a flat connection
 
 Let `A` be a flat connection form on a smooth principal `G`-bundle `P → B`, let `x₀` be a point of
-the total space over `b₀`, and let `ρ : π₁(B, b₀) →* G` be the holonomy representation based at
+the total space over `b₀`, and assume that the base and group models are finite dimensional and
+boundaryless. Let `ρ : π₁(B, b₀) →* G` be the holonomy representation based at
 `x₀` (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.holonomy`). The total space with the leaf
 topology of `A` covers `B`, and the universal cover `X` of `B` is simply connected, so the covering
 projection `X → B` lifts uniquely to a map `s : X → P` which is continuous for the leaf topology
@@ -23,9 +25,9 @@ smooth, horizontal, and equivariant for the holonomy representation:
 
 `s (γ • e) = s e · ρ(γ)⁻¹`.
 
-In other words `s` trivializes the pullback of `(P, A)` to the universal cover. Since every point of
-`P` is of the form `s e · g`, objects on `P` which are equivariant under `G`, such as tensorial
-forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
+The lift `s` trivializes the pullback of `(P, A)` to the universal cover. If `B` is path connected,
+every point of `P` is of the form `s e · g`. Equivariant objects on `P`, such as tensorial forms,
+then give rise to `π₁(B, b₀)`-equivariant objects on `X`.
 
 ## Main definitions
 
@@ -46,6 +48,12 @@ forms, become objects on `X` which are equivariant under `π₁(B, b₀)`.
   horizontality.
 * `TauCeti.PrincipalBundle.WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift`:
   a differentiable curve in the universal cover lifts horizontally over its projection.
+* `TauCeti.PrincipalBundle.IsConnectionForm.proj_horizontalLift_of_flat`: a differentiable curve
+  lifts horizontally from any point over its initial value.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_ofCurve_of_flat`: the holonomy
+  representation evaluates a differentiable loop by horizontal lift.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic
+  differentiable loops have equal holonomy.
 
 ## References
 
@@ -61,7 +69,7 @@ open Bundle Filter Function Manifold MulOpposite Set Topology
 open scoped ContDiff Manifold
 open TauCeti.UniversalCover (basepointLift proj_basepointLift monodromy_basepointLift)
 
-namespace TauCeti.PrincipalBundle.WithHorizontalLeafTopology
+namespace TauCeti.PrincipalBundle
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
@@ -75,8 +83,11 @@ variable {B G : Type*}
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-  [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
   {β : EG →L[ℝ] EG →L[ℝ] EG} {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+namespace WithHorizontalLeafTopology
+
+variable [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B]
 
 section Lift
 
@@ -249,4 +260,71 @@ theorem universalCoverLift_comp_eq_horizontalLift {C : ℝ → UniversalCover b�
 
 end Smooth
 
-end TauCeti.PrincipalBundle.WithHorizontalLeafTopology
+end WithHorizontalLeafTopology
+
+/-! ### Transport of differentiable curves by flat connections -/
+
+variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
+  [IB.Boundaryless] [IG.Boundaryless]
+
+namespace IsConnectionForm
+
+open WithHorizontalLeafTopology (isQuotientCoveringMap_proj universalCoverLift_comp_eq_horizontalLift
+  universalCoverLift_basepointLift proj_universalCoverLift)
+
+/-- For a flat principal connection with finite-dimensional boundaryless base and group models,
+the horizontal lift of a differentiable curve from a point over its starting value projects to
+the curve. Lift the curve through the universal cover and compose with its horizontal lift. -/
+theorem proj_horizontalLift_of_flat (hA : IsConnectionForm A)
+    (hF : gaugeCurvature β A = 0) {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s : ℝ}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = c s) (t : ℝ) :
+    ManifoldTotalSpace.proj G P (horizontalLift A c s x₀ t) = c t := by
+  have : LocallyPathConnectedSpace B := IB.locallyPathConnectedSpace_of_chartedSpace B
+  have : SemilocallySimplyConnectedSpace B := IB.semilocallySimplyConnectedSpace B
+  obtain ⟨C, ⟨hC, hCs, hproj⟩, -⟩ := UniversalCover.existsUnique_mdifferentiable_lifts
+    (x₀ := c s) hc s (basepointLift (c s)) (proj_basepointLift (c s))
+  have hp := isQuotientCoveringMap_proj hA hF
+  have hlift := universalCoverLift_comp_eq_horizontalLift hA hF hp x₀ hx₀ hC s
+  rw [hCs, universalCoverLift_basepointLift, hproj] at hlift
+  rw [← hlift, comp_apply, proj_universalCoverLift]
+  exact congrFun hproj t
+
+/-- For a flat principal connection with finite-dimensional boundaryless base and group models,
+the representation evaluates a differentiable loop by the holonomy of its horizontal lift. -/
+theorem holonomy_ofCurve_of_flat (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {c : ℝ → B}
+    (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c) {s t : ℝ} (hs : c s = b) (ht : c t = b) :
+    WithHorizontalLeafTopology.holonomy (isQuotientCoveringMap_proj hA hF) x₀ hx₀
+      (FundamentalGroup.ofCurve hc.continuous hs ht) = holonomy A c s t x₀ :=
+  WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift hA
+    (isQuotientCoveringMap_proj hA hF) hx₀ hc.continuous hs ht
+    fun _ ↦ hA.proj_horizontalLift_of_flat hF hc (hx₀.trans hs.symm) _
+
+open scoped unitInterval in
+/-- **Homotopy invariance of flat holonomy.** Assume the base and group models are finite
+dimensional and boundaryless. If two loops at `b` agreeing on `[0, 1]` with differentiable curves
+`c` and `c'` are homotopic relative to their endpoints, then `c` and `c'` have the same holonomy
+from time `0` to time `1` at every point over `b`. -/
+theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
+    (hF : gaugeCurvature β A = 0) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
+    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+    (hc' : MDifferentiable 𝓘(ℝ, ℝ) IB c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
+    PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
+  have hp := isQuotientCoveringMap_proj hA hF
+  have key {γ : Path b b} {c : ℝ → B} (hc : MDifferentiable 𝓘(ℝ, ℝ) IB c)
+      (hγc : ∀ t : I, γ t = c t) :
+      WithHorizontalLeafTopology.holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) =
+        holonomy A c 0 1 x₀ := by
+    have h₀ : c 0 = b := by simpa using (hγc 0).symm
+    have h₁ : c 1 = b := by simpa using (hγc 1).symm
+    rw [← hA.holonomy_ofCurve_of_flat hF hx₀ hc h₀ h₁,
+      FundamentalGroup.ofCurve_eq_fromPath]
+    congr 3
+    ext t
+    simp [Path.ofLine, hγc t]
+  rw [← key hc hγc, ← key hc' hγc', Path.Homotopic.Quotient.eq.2 h]
+
+end IsConnectionForm
+
+end TauCeti.PrincipalBundle

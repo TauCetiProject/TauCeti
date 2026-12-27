@@ -350,13 +350,13 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
   set γ := FundamentalGroup.ofCurve hc.continuous hs ht
   set f := horizontalPrimitive hβ hA hF hp x₀ hx₀ b
   have hsm := contMDiff_universalCoverLift hA hF hp x₀ hx₀
-  have hlift := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift hA hF hp x₀
-    hx₀ (hC.mdifferentiable one_ne_zero) s
-  rw [hCs, universalCoverLift_basepointLift] at hlift
   -- The horizontal period is the increment of the primitive along the lift `C` of the loop.
   have hper : horizontalPeriod A (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
       (UniversalCover.proj ∘ C) s t x₀ =
         f.val (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀)) 0 := by
+    have hlift := WithHorizontalLeafTopology.universalCoverLift_comp_eq_horizontalLift hA hF hp x₀
+      hx₀ (hC.mdifferentiable one_ne_zero) s
+    rw [hCs, universalCoverLift_basepointLift] at hlift
     have hpb : TauCeti.mpullback IB (IB.prod IG) (universalCoverLift hp x₀ hx₀)
         (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val =
         mextDeriv (RoughForm.ofFunction IB fun x ↦ f.val x 0) := by
@@ -371,8 +371,7 @@ theorem periodCocycle_ofCurve (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) {
   have h := horizontalPrimitive_smul hβ hA hF hp x₀ hx₀ b γ
     (γ⁻¹ • (basepointLift b₀ : UniversalCover b₀))
   rw [smul_inv_smul, horizontalPrimitive_basepointLift, ← hper,
-    WithHorizontalLeafTopology.holonomy_ofCurve_of_proj_horizontalLift hA hp hx₀ hc.continuous hs ht
-      (fun u ↦ by rw [← hlift, comp_apply, proj_universalCoverLift, comp_apply])] at h
+    hA.holonomy_ofCurve_of_flat hF hx₀ (hc.mdifferentiable one_ne_zero) hs ht] at h
   exact (periodCocycle_apply ..).trans (eq_neg_of_add_eq_zero_right (α := EG) h.symm)
 
 /-- **The period cocycle of a covariant derivative is a coboundary**: for a section `ξ` of the

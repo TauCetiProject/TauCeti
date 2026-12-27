@@ -117,7 +117,7 @@ theorem exists_diffeomorph_mpullback_flatConnection_eq
   -- Both holonomies along the `C²` loop `γ` are values of the holonomy representations at the loop
   -- class of `γ`.
   have hs' := hs.trans hy₀
-  rw [← flatHolonomy_ofCurve hβ hy₀ A hγ hs' (hts.trans hs'), hA,
+  rw [← flatHolonomy_ofCurve hβ hy₀ A (hγ.mdifferentiable two_ne_zero) hs' (hts.trans hs'), hA,
     ← WithHorizontalLeafTopology.holonomy_ofCurve
       (ρ.isConnectionForm_flatConnection isQuotientCoveringMap) hq he₀ hγ hs' (hts.trans hs'),
     ρ.holonomy_flatConnection hq]
