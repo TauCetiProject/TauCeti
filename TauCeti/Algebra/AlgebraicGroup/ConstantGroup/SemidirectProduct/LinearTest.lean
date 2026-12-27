@@ -75,17 +75,12 @@ theorem realize_injective [Nontrivial R] : Function.Injective (s.realize R) :=
   fun _ _ h ↦ semidirectPoint_injective a ((s.realize_eq_iff R).mp h)
 
 /-- A test acts continuously for a discrete finite factor. Extending a point on a pure
-tensor only multiplies its value by a fixed scalar, so separate continuity suffices. -/
-theorem continuous_realize [TopologicalSpace R] [ContinuousAdd R] [SeparatelyContinuousMul R]
+tensor only multiplies its value by a fixed scalar from `K`. -/
+theorem continuous_realize [TopologicalSpace R] [ContinuousAdd R] [ContinuousConstSMul K R]
     [TopologicalSpace Q] [DiscreteTopology Q] : Continuous (s.realize R) := by
-  have h : Continuous (AlgHom.baseChangePointsMulEquiv (k := k) (K := K)
-      (A := (D).coordinateHopfAlgebra) (R := R)) := by
-    refine isHomeomorph_ofConv.isEmbedding.isInducing.continuous_iff.mpr ?_
-    refine continuous_of_continuous_tmul _ fun c b ↦ ?_
-    simp only [Function.comp_apply, AlgHom.baseChangePointsMulEquiv_apply_tmul, Algebra.smul_def]
-    exact (continuous_eval_ofConv b).const_mul _
   refine ((GeneralLinear.continuous_pointsMulEquiv s.dim).comp
-    ((BialgHom.continuous_mapDomain s.coord).comp (h.comp (continuous_semidirectPoint a R)))).congr
+    ((BialgHom.continuous_mapDomain s.coord).comp
+      (continuous_baseChangePointsMulEquiv.comp (continuous_semidirectPoint a R)))).congr
     fun x ↦ ?_
   rw [realize_apply, GeneralLinear.ClosedImmersion.onPoints_eq]
   simp only [Function.comp_apply]
@@ -152,13 +147,18 @@ theorem normalCoord_surjective : Function.Surjective (e.normalCoord R) := by
   exact (CommHopfAlgCat.baseChangeMap_surjective (K := R) (D).coordinateInl
     (D).coordinateInl_surjective).comp h
 
-/-- On points the algebraic restriction gives the matrix of the pair with second
-coordinate equal to the identity. -/
-theorem pointsMulEquiv_mapDomain_normalCoord
-    (x : WithConv (CommHopfAlgCat.baseChange (K := R) H →ₐ[R] R)) :
+/-- Over every further algebra `S`, the restriction over `R` gives the
+matrix of the pair with second coordinate equal to the identity. -/
+theorem pointsMulEquiv_mapDomain_normalCoord {S : Type u} [CommRing S]
+    [Algebra k S] [Algebra E S] [Algebra R S] [IsScalarTower k R S] [IsScalarTower E R S]
+    (x : WithConv (CommHopfAlgCat.baseChange (K := R) H →ₐ[R] S)) :
+    let _ : IsScalarTower k E S := IsScalarTower.of_algebraMap_eq fun t ↦ by
+      rw [IsScalarTower.algebraMap_apply k R S, IsScalarTower.algebraMap_apply k E R,
+        IsScalarTower.algebraMap_apply E R S]
     pointsMulEquiv e.dim ((e.normalCoord R).mapDomain x) =
-      e.realize R (SemidirectProduct.inl
-        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := R) (A := H) (R := R)).symm x)) := by
+      e.realize S (SemidirectProduct.inl
+        ((AlgHom.baseChangePointsMulEquiv (k := k) (K := R) (A := H) (R := S)).symm x)) := by
+  intro hS
   let y := (CommHopfAlgCat.baseChangeTowerIso (E := E) k R
     (D).coordinateHopfAlgebra).hom.hom.mapDomain
     ((CommHopfAlgCat.baseChangeMap (K := R) (D).coordinateInl).hom.mapDomain x)
@@ -186,7 +186,8 @@ theorem basePointsRepresentation_normalCoord
   refine LinearMap.ext fun v ↦ ?_
   rw [Comodule.basePointsRepresentation_corestrict (e.normalCoord R) x,
     GeneralLinear.basePointsRepresentation_eq_mulVec, ← GeneralLinear.pointsMulEquiv_apply,
-    pointsMulEquiv_mapDomain_normalCoord, normalRep_apply, Matrix.mulVecLin_apply]
+    e.pointsMulEquiv_mapDomain_normalCoord R (S := R) x, normalRep_apply,
+    Matrix.mulVecLin_apply]
 
 end Normal
 
