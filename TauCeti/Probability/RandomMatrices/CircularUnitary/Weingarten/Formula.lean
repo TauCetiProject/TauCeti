@@ -291,10 +291,13 @@ theorem integral_prod_unitaryGroup_mul_prod_conj_eq_zero {ι' : Type*} [Fintype 
   simp only [hU, map_mul, prod_mul_distrib, prod_const, card_univ]
   linear_combination ((∏ a, U.val (i a) (j a)) * ∏ a, conj (U.val (i' a) (j' a))) * hz
 
-/-- **The Weingarten formula for mixed words.** For a permutation `γ` and matrices `A a` and `B a`,
-`tr (P(γ) ⨂ₐ A a U B a U⋆)` is a product of traces of words `A a U B a U⋆ A b U B b U⋆ ⋯`, one for
-each cycle of `γ`. Its expectation is the sum of
-`tr (P(σ γ) ⨂ₐ A a) tr (P(τ⁻¹) ⨂ₐ B a) w(τ⁻¹ σ)` over pairs of permutations. -/
+/-- **The Weingarten formula for mixed words.** Let `w` be any generalized inverse of the
+cycle-count element `G = ∑ σ, n ^ c(σ) σ` at the matrix size `n = |κ|`, that is, `G w G = G`, and
+let `P(σ)` be the factor permutation `Matrix.factorPermHom κ ℂ σ`. For a permutation `γ` and
+matrices `A a` and `B a`, `tr (P(γ) ⨂ₐ A a U B a U⋆)` is a product of traces of words
+`A a U B a U⋆ A b U B b U⋆ ⋯`, one for each cycle of `γ⁻¹`. The word follows that cycle: the index
+after `a` is `b = γ⁻¹ a`. The expectation of this product is the sum of
+`tr (P(σ γ) ⨂ₐ A a) tr (P(τ⁻¹) ⨂ₐ B a) w(τ⁻¹ σ)` over the pairs of permutations `σ` and `τ`. -/
 theorem integral_trace_factorPermHom_mul_kroneckerPi_unitaryGroup_conj
     {w : MonoidAlgebra ℂ (Perm ι)}
     (hw : orbitCountSum ι (Fintype.card κ : ℂ) * w * orbitCountSum ι (Fintype.card κ : ℂ) =
@@ -319,8 +322,11 @@ theorem integral_trace_factorPermHom_mul_kroneckerPi_unitaryGroup_conj
     ← Matrix.mul_assoc, ← map_mul, trace_mul_comm (kroneckerPi B)]
   ring
 
-/-- **The Weingarten formula for products of traces.** The expectation of `∏ₐ tr (A a U B a U⋆)` is
-the sum of `tr (P(σ) ⨂ₐ A a) tr (P(τ⁻¹) ⨂ₐ B a) w(τ⁻¹ σ)` over pairs of permutations. -/
+/-- **The Weingarten formula for products of traces.** Let `w` be any generalized inverse of the
+cycle-count element `G = ∑ σ, n ^ c(σ) σ` at the matrix size `n = |κ|`, that is, `G w G = G`, and
+let `P(σ)` be the factor permutation `Matrix.factorPermHom κ ℂ σ`. The expectation of
+`∏ₐ tr (A a U B a U⋆)` is the sum of
+`tr (P(σ) ⨂ₐ A a) tr (P(τ⁻¹) ⨂ₐ B a) w(τ⁻¹ σ)` over the pairs of permutations `σ` and `τ`. -/
 theorem integral_prod_trace_mul_unitaryGroup_conj {w : MonoidAlgebra ℂ (Perm ι)}
     (hw : orbitCountSum ι (Fintype.card κ : ℂ) * w * orbitCountSum ι (Fintype.card κ : ℂ) =
       orbitCountSum ι (Fintype.card κ : ℂ)) (A B : ι → Matrix κ κ ℂ) :
@@ -331,9 +337,12 @@ theorem integral_prod_trace_mul_unitaryGroup_conj {w : MonoidAlgebra ℂ (Perm �
   simpa [trace_kroneckerPi] using
     integral_trace_factorPermHom_mul_kroneckerPi_unitaryGroup_conj hw 1 A B
 
-/-- **The Weingarten formula for a single mixed word.** The expectation of
-`tr (A₁ U B₁ U⋆ A₂ U B₂ U⋆ ⋯ A_d U B_d U⋆)`, as a sum over pairs of permutations of the `d`
-letters. -/
+/-- **The Weingarten formula for a single mixed word.** Let `w` be any generalized inverse of the
+cycle-count element `G = ∑ σ, n ^ c(σ) σ` at the matrix size `n = |κ|`, that is, `G w G = G`. Let
+`P(σ)` be the factor permutation `Matrix.factorPermHom κ ℂ σ`, and let `ρ = finRotate d` be the
+cyclic shift `a ↦ a + 1` of the `d` indices. The expectation of
+`tr (A₁ U B₁ U⋆ A₂ U B₂ U⋆ ⋯ A_d U B_d U⋆)` is the sum of
+`tr (P(σ ρ⁻¹) ⨂ₐ A a) tr (P(τ⁻¹) ⨂ₐ B a) w(τ⁻¹ σ)` over the pairs of permutations `σ` and `τ`. -/
 theorem integral_trace_prod_ofFn_mul_unitaryGroup_conj {d : ℕ} [NeZero d]
     {w : MonoidAlgebra ℂ (Perm (Fin d))}
     (hw : orbitCountSum (Fin d) (Fintype.card κ : ℂ) * w *

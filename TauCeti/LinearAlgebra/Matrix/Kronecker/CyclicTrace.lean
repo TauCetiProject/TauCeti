@@ -30,7 +30,7 @@ permuting its tensor factors:
 Taking the trace of `P(σ⁻¹) * kroneckerPi A` expands as `∑ p : ι → κ, ∏ i, A i (p i) (p (σ i))`,
 which splits as the product, over the orbits of `σ`, of the traces of the ordered matrix products
 along each orbit. When `σ = finRotate k` (`k ≠ 0`) is the cyclic shift on `Fin k`, this yields
-the cyclic-shift Kronecker trace identity
+the Kronecker trace identity for the cyclic-shift matrix `P((finRotate k)⁻¹)`,
 
 `(P((finRotate k)⁻¹) * kroneckerPi A).trace = (List.ofFn A).prod.trace`.
 
@@ -48,8 +48,9 @@ matrix representation `G : H →* Matrix κ κ R` gives both the cyclic intertwi
   with the diagonal action.
 * `Matrix.trace_factorPermHom_mul_kroneckerPi_eq_sum`: the trace against a Kronecker product, as a
   sum over the indices.
-* `Matrix.trace_factorPermHom_inv_mul_kroneckerPi`: this trace splits as the product, over the
-  orbits of the permutation, of the traces of the ordered products along each orbit.
+* `Matrix.trace_factorPermHom_inv_mul_kroneckerPi`: the trace of the factor permutation `σ⁻¹`
+  against `⨂ᵢ A i` is the product, over the orbits of `σ`, of the traces of the ordered products
+  `A i * A (σ i) * A (σ² i) * ⋯`.
 * `Matrix.trace_factorPermHom_mul_kroneckerPi_eq_zero`: the trace vanishes if the permutation fixes
   an index whose matrix has trace zero.
 * `Matrix.trace_factorPermHom_inv_finRotate_mul_kroneckerPi`: the trace of the cyclic-shift matrix
@@ -106,8 +107,8 @@ theorem trace_factorPermHom_mul_kroneckerPi_eq_sum (σ : Perm ι) (A : ι → Ma
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   simp only [diag_apply, mul_factorPermHom_apply, kroneckerPi_apply, Function.comp_apply]
 
-/-- The trace of a factor permutation against a Kronecker product is the product, over the orbits of
-the permutation, of the traces of the ordered matrix products along each orbit. -/
+/-- The trace of the factor permutation `σ⁻¹` against `⨂ᵢ A i` is the product, over the orbits of
+`σ`, of the traces of the ordered products `A i * A (σ i) * A (σ² i) * ⋯` along each orbit. -/
 theorem trace_factorPermHom_inv_mul_kroneckerPi (σ : Perm ι) (A : ι → Matrix κ κ R)
     [Fintype (MulAction.orbitRel.Quotient (Subgroup.zpowers σ) ι)] :
     (factorPermHom κ R σ⁻¹ * kroneckerPi A).trace =
@@ -142,7 +143,7 @@ theorem trace_factorPermHom_inv_finRotate_mul_kroneckerPi {k : ℕ} [NeZero k]
   rw [trace_factorPermHom_mul_kroneckerPi_eq_sum, inv_inv, trace_list_ofFn_prod]
 
 /-- If `ω : H → H` satisfies `ω^[k] δ = δ`, then for any matrix-valued function
-`G : H → Matrix κ κ R`, the cyclic-shift matrix intertwines
+`G : H → Matrix κ κ R`, the cyclic-shift matrix `P((finRotate k)⁻¹)` intertwines
 `kroneckerPi (fun t : Fin k ↦ G (ω^[t] δ))` with
 `kroneckerPi (fun t : Fin k ↦ G (ω^[t] (ω δ)))`. -/
 theorem factorPermHom_inv_finRotate_mul_kroneckerPi_iterate {H : Type*} {k : ℕ}
@@ -162,8 +163,9 @@ theorem factorPermHom_inv_finRotate_mul_kroneckerPi_iterate {H : Type*} {k : ℕ
     · simp [Function.iterate_succ_apply]
 
 /-- **Twisted-norm Kronecker trace identity.** For `k ≠ 0`, a monoid endomorphism `ω : H →* H`,
-and a monoid homomorphism `G` into `Matrix κ κ R`, the trace of the cyclic-shift matrix times
-`kroneckerPi (fun t : Fin k ↦ G (ω^[t] δ))` equals the trace of `G (ω.twistedNorm k δ)`. -/
+and a monoid homomorphism `G` into `Matrix κ κ R`, the trace of the cyclic-shift matrix
+`P((finRotate k)⁻¹)` times `kroneckerPi (fun t : Fin k ↦ G (ω^[t] δ))` equals the trace of
+`G (ω.twistedNorm k δ)`. -/
 theorem trace_factorPermHom_inv_finRotate_mul_kroneckerPi_iterate {H F : Type*} [Monoid H]
     [FunLike F H (Matrix κ κ R)] [MonoidHomClass F H (Matrix κ κ R)] {k : ℕ} [NeZero k]
     (ω : H →* H) (G : F) (δ : H) :

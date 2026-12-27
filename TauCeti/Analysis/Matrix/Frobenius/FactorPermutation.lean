@@ -16,10 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.CyclicTrace
 # Frobenius norm bounds for traces along the cycles of a permutation
 
 Let `σ` be a permutation of a finite type `ι` and let `A i`, `i : ι`, be square matrices. The trace
-of the permutation of tensor factors `σ` against `⨂ᵢ A i` is the product, over the cycles of `σ`, of
-the traces of the products of the matrices along the cycle. If `σ` has no fixed point, every one of
-these products has at least two factors, and the trace is at most the product of the Frobenius norms
-of the matrices.
+of the permutation of tensor factors `σ` against `⨂ᵢ A i` is the product, over the cycles of `σ⁻¹`,
+of the traces of the ordered products `A i * A (σ⁻¹ i) * A (σ⁻² i) * ⋯` along the cycle. If `σ` has
+no fixed point, every one of these products has at least two factors, and the trace is at most the
+product of the Frobenius norms of the matrices.
 
 ## Main results
 
