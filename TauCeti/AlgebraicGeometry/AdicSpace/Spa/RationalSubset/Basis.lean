@@ -51,6 +51,11 @@ the basis arguments uses it.
 
 ## Main results
 
+* `TauCeti.ValuationSpectrum.exists_mem_spaRationalFamily_image_eq_univ_of_generalizingMap`:
+  for a generalizing map
+  from the spectrum of a Huber ring, any open around a point over a common specialization of
+  the target contains a rational neighborhood of that point with full image.
+
 * `TauCeti.ValuationSpectrum.exists_span_eq_top_and_mem_rationalSubset_insert_pow`: if `A` has a
   pseudo-uniformiser, then at a point `x` of `Spa(A,A⁺)` finitely many elements bounded by
   `d ∉ supp x` are among the numerators of a rational subset `R(T/d)` containing `x`, with
@@ -100,6 +105,9 @@ the basis arguments uses it.
   of a Tate ring, a unit is strictly dominated at every point by some numerator.
 
 ## References
+
+* Peter Scholze, *Étale cohomology of diamonds*, §9, proof of Lemma 9.5.
+* Mathlib, `GeneralizingMap.stableUnderGeneralization_image`.
 
 * T. Wedhorn, *Adic Spaces*, arXiv:1910.05934v1, Definition 7.29, Remark 7.30, Theorem 7.35,
   Corollaries 7.32 and 7.53, Lemmas 6.6 and 8.34.
@@ -407,6 +415,21 @@ theorem isTopologicalBasis_spaRationalFamily [IsHuberRing A] (Aplus : Subring A)
     IsTopologicalBasis (spaRationalFamily Aplus) :=
   (IsHuberRing.nonempty_pairOfDefinition (A := A)).elim
     fun P ↦ isTopologicalBasis_spaRationalFamily_of_pairOfDefinition P Aplus
+
+/-- Let `f` be a generalizing map from `Spa(A,A⁺)` for a Huber ring `A`.
+If every point of the target specializes to `f x`, then each open `V` containing
+`x` contains a rational neighborhood of `x` whose image is the whole target. -/
+theorem exists_mem_spaRationalFamily_image_eq_univ_of_generalizingMap
+    [IsHuberRing A]
+    {Aplus : Subring A} {Y : Type v} [TopologicalSpace Y] {f : spa Aplus → Y}
+    (hf : GeneralizingMap f) {x : spa Aplus} (hx : ∀ y, y ⤳ f x)
+    {V : Set (spa Aplus)} (hV : IsOpen V) (hxV : x ∈ V) :
+    ∃ U ∈ spaRationalFamily Aplus, x ∈ U ∧ U ⊆ V ∧ f '' U = Set.univ := by
+  have hb := isTopologicalBasis_spaRationalFamily Aplus
+  obtain ⟨U, hU, hxU, hUV⟩ := hb.exists_subset_of_mem_open hxV hV
+  refine ⟨U, hU, hxU, hUV, Set.eq_univ_of_forall fun y ↦ ?_⟩
+  exact hf.stableUnderGeneralization_image (hb.isOpen hU).stableUnderGeneralization
+    (hx y) (Set.mem_image_of_mem f hxU)
 
 /-- Every member of the rational family of `Spa(A,A⁺)` is quasi-compact. Its counterpart in
 `Spv(A,IA)` is a quasi-compact open, and its intersection with the pro-constructible trace of
