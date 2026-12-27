@@ -52,7 +52,7 @@ noncomputable def reductiveCoordinateHopfAlgebra (k : Type u) [Field k] [CharZer
         .of k (Symplectic.coordinateHopfAlgebra k m) :=
       ObjectProperty.FullSubcategory.ext (Symplectic.finiteTypeCoordinateHopfAlgebra_obj k m)
     exact (reductiveCommHopfAlgProperty.tensorProduct _ _
-      (MultiplicativeGroup.reductiveCommHopfAlgProperty_laurentPolynomial k)
+      (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
       (h ▸ Symplectic.reductiveCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k
         m)).of_injective
         (ConstantFormSimilitude.scalarMulMap k (m + m) (JFin m k))

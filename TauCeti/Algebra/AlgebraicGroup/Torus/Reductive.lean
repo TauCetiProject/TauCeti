@@ -26,7 +26,6 @@ are made after extension to an algebraic closure, where the torus is split.
 
 * `TauCeti.torusCommHopfAlgProperty.reductive`: every torus is reductive.
 * `TauCeti.splitTorusCommHopfAlgProperty.reductive`: every split torus is reductive.
-* `TauCeti.MultiplicativeGroup.reductiveCommHopfAlgProperty_laurentPolynomial`: `𝔾_m` is reductive.
 
 ## References
 
@@ -83,10 +82,5 @@ theorem reductive (hH : splitTorusCommHopfAlgProperty k H) :
   (hH.torus k H).reductive
 
 end splitTorusCommHopfAlgProperty
-
-/-- The multiplicative group, with coordinate Hopf algebra `k[T;T⁻¹]`, is a reductive group. -/
-theorem MultiplicativeGroup.reductiveCommHopfAlgProperty_laurentPolynomial (k : Type u) [Field k] :
-    reductiveCommHopfAlgProperty k (FiniteTypeCommHopfAlgCat.of k (LaurentPolynomial k)) :=
-  (splitTorusCommHopfAlgProperty_laurentPolynomial k).reductive
 
 end TauCeti
