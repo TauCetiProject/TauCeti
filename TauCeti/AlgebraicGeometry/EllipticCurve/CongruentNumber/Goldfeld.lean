@@ -34,8 +34,8 @@ those at bad primes. At zero the two displayed equations coincide. -/
     (congruentTwist (4 * n)).LFunction = (congruentTwist n).LFunction := by
   by_cases hn : n = 0
   · simp [hn]
-  obtain ⟨C, hC⟩ := congruentTwist_exists_smul_four_mul n
-  have := (congruentTwist_isElliptic_iff (4 * n)).mpr (by simp [hn])
+  obtain ⟨C, hC⟩ := exists_smul_congruentTwist_four_mul n
+  have := (isElliptic_congruentTwist_iff (4 * n)).mpr (by simp [hn])
   exact (variableChange_LFunction C (congruentTwist (4 * n))).symm.trans
     (congrArg LFunction hC)
 
@@ -52,7 +52,7 @@ theorem congruentTwist_one_evenGoldfeld_iff_tendsto :
       (((Finset.Icc (-(X : ℤ)) X).filter fun d : ℤ ↦ d.IsFundamentalDiscr ∧
         (congruentTwist d).LNonvanishingAtOne).card : ℝ) /
       ((Finset.Icc (-(X : ℤ)) X).filter Int.IsFundamentalDiscr).card) atTop (𝓝 (1 / 2)) := by
-  simp only [evenGoldfeld_iff_tendsto, congruentTwist_quadraticTwistOf, mul_one,
+  simp only [evenGoldfeld_iff_tendsto, quadraticTwistOf_zero_neg_congruentTwist, mul_one,
     congruentTwist_four_mul_lNonvanishingAtOne_iff]
 
 open ArithmeticFamily Multiquadratic in
@@ -63,7 +63,7 @@ theorem congruentTwist_one_evenGoldfeld_iff_squarefree :
       ((ofNat Int.natAbs).comap fundamentalDiscriminant).HasDensity
         {m : ℤ | (congruentTwist m).LNonvanishingAtOne}
         {m : ℤ | Squarefree m} (1 / 2) := by
-  simp only [evenGoldfeld_iff_squarefree, congruentTwist_quadraticTwistOf, mul_one,
+  simp only [evenGoldfeld_iff_squarefree, quadraticTwistOf_zero_neg_congruentTwist, mul_one,
     congruentTwist_four_mul_lNonvanishingAtOne_iff]
 
 end TauCeti
