@@ -63,7 +63,7 @@ integrable modules behind Lusztig's braid operators on them.
   `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
-* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF_smul_reflection`:
+* `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_normalizedF_toNat_pairing_smul`:
   `fᵢ^(p) x = qᵢ^p Fᵢ^(p) x` for `x ∈ M_λ`, if `p = ⟨λ, hᵢ⟩ ≥ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_quantumDividedPower_normalizedF_smul`: on a
   weight vector, words in the `fᵢ^(n)` and in the `Fᵢ^(n)` differ by a power of `q`.
@@ -870,7 +870,7 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
 
 /-- On `M_μ` with `p = ⟨μ, hᵢ⟩ ≥ 0`, the divided powers `fᵢ^(p)` and `Fᵢ^(p)`, which map to the
 reflected weight space, differ by the factor `qᵢ^p`. For `p < 0` the exponent is replaced by `0`. -/
-theorem quantumDividedPower_normalizedF_smul_reflection {mu : X} {x : M}
+theorem quantumDividedPower_normalizedF_toNat_pairing_smul {mu : X} {x : M}
     (hx : x ∈ weightSpace D q M mu) :
     quantumDividedPower (q ^ D.symmetrizer i) (normalizedF D q i)
         (D.pairing mu (D.coroot i)).toNat • x =

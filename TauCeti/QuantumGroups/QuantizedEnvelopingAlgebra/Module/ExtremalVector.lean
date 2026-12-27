@@ -227,7 +227,7 @@ theorem normalizedExtremalMonomial_smul {u : M} (hu : u ∈ weightSpace D q M la
   | cons i ω ih =>
     have hω' : D.weylCoxeterSystem.IsReduced ω := by simpa using hω.drop 1
     rw [normalizedExtremalMonomial_cons, mul_smul, ih hω', smul_comm,
-      quantumDividedPower_normalizedF_smul_reflection i
+      quantumDividedPower_normalizedF_toNat_pairing_smul i
         (extremalMonomial_smul_mem_weightSpace hlam hω' hu),
       extremalExponent_cons, extremalMonomial_cons, mul_smul, smul_smul, ← pow_mul, ← pow_add,
       add_comm]
