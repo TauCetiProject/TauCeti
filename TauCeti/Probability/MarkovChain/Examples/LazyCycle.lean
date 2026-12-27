@@ -72,6 +72,7 @@ the initial potential, which is at most `n² / 4`.
   every `t ≥ 1`.
 * `TauCeti.Probability.cycleStep_reaches`: the non-lazy walk reaches every state from every state,
   for every `p`.
+* `TauCeti.Probability.isIrreducible_cycleWalk`: the lazy walk is irreducible, for every drift.
 * `TauCeti.Probability.meanHittingTime_dirac_cycleStep`: with uniform steps, the non-lazy walk has
   `E_x τ_y = k (n - k)`, where `k = (x - y).val`.
 * `TauCeti.Probability.meanHittingTime_uniformOn_cycleWalk`: with uniform steps, the lazy walk has
@@ -233,23 +234,16 @@ reversible for the uniform law exactly when it has no drift, that is when `p = 1
 theorem cycleWalk_isReversible_uniformOn_iff (hn : 3 ≤ n) (p : I) :
     (cycleWalk n p).IsReversible (uniformOn (Set.univ : Set (ZMod n))) ↔ (p : ℝ) = 2⁻¹ := by
   refine ⟨fun h ↦ ?_, cycleWalk_isReversible_uniformOn⟩
-  -- Detailed balance between the states `0` and `1`.
-  rw [cycleWalk_eq_lazyKernel, Kernel.isReversible_lazyKernel_iff,
-    Kernel.isReversible_iff_singleton] at h
-  have h01 := h 0 1
-  have h2 : (2 : ZMod n) ≠ 0 := by
-    intro h
-    have h' := (ZMod.natCast_eq_zero_iff 2 n).1 (by exact_mod_cast h)
-    have := Nat.le_of_dvd two_pos h'
-    omega
-  have e₁ : (-1 : ZMod n) ≠ 1 := fun h ↦ h2 (by linear_combination -h)
-  have e₂ : (1 : ZMod n) + 1 ≠ 0 := fun h ↦ h2 (by linear_combination h)
-  have hn₀ : (n : ℝ≥0∞)⁻¹ ≠ 0 := ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n)
-  have hn₁ : (n : ℝ≥0∞)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (NeZero.ne (n : ℝ≥0∞))
-  have hpq : toNNReal p = toNNReal (σ p) := by
-    simpa [uniformOn_univ, bernoulliMeasure_def, Pi.single_apply, e₁, e₂,
-      ENNReal.mul_right_inj hn₀ hn₁] using h01
-  have hpq' : (p : ℝ) = 1 - p := by rw [← coe_symm_eq, ← coe_toNNReal, ← coe_toNNReal, hpq]
+  -- Detailed balance between the states `0` and `1`: the walk steps from `0` to `1` with
+  -- probability `p/2` and from `1` to `0` with probability `(1 - p)/2`.
+  have h01 := h.measureReal_mul_transitionMatrix 0 1
+  have hstep := cycleWalk_real_singleton_add_one hn p 0
+  have hstep' := cycleWalk_real_singleton_sub_one hn p 1
+  rw [zero_add] at hstep
+  rw [sub_self] at hstep'
+  rw [Kernel.transitionMatrix_apply, Kernel.transitionMatrix_apply, hstep, hstep',
+    uniformOn_univ_real_singleton, uniformOn_univ_real_singleton, ZMod.card,
+    mul_right_inj' (inv_ne_zero (NeZero.ne (n : ℝ)))] at h01
   linarith
 
 variable (n) in
@@ -488,6 +482,12 @@ theorem cycleStep_reaches (p : I) (x y : ZMod n) : (cycleStep n p).Reaches x y :
       rw [cycleStep_apply]
       exact bernoulliMeasure_singleton_left_ne_zero (unitInterval.pos_iff_ne_zero.2 hp)
     simpa using key h (y - x).val
+
+/-- The lazy walk on the cycle is irreducible, for every drift. -/
+instance isIrreducible_cycleWalk (p : I) :
+    Kernel.IsIrreducible Measure.count (cycleWalk n p) := by
+  rw [cycleWalk_eq_lazyKernel, Kernel.isIrreducible_lazyKernel_iff]
+  exact Kernel.isIrreducible_count_iff_forall_reaches.2 (cycleStep_reaches p)
 
 /-- **Hitting times on the cycle.** The mean hitting time from `x` to `y` of the nearest-neighbour
 walk on the cycle with uniform steps is `k (n - k)`, where `k` is the residue of `x - y`. -/

@@ -20,14 +20,15 @@ the discrete orthogonality relations
 
 which diagonalize real circulant matrices such as the adjacency matrix of a cycle graph. It
 also records the extreme real parts of the `n`-th roots of unity: `cos (2π / n)` is the largest
-one for a root other than `1`, and for odd `n` every `cos (2π k / n)` is at least
-`-cos (π / n)`, the value at `k = (n ± 1) / 2`.
+one for a root other than `1` and is less than `1` for `n ≥ 2`, and for odd `n` every
+`cos (2π k / n)` is at least `-cos (π / n)`, the value at `k = (n ± 1) / 2`.
 
 ## Main results
 
 * `Real.sum_range_cos_two_pi_mul_mul_div`: `∑_{k < n} cos (2π k d / n)` is `n` if `n ∣ d` and
   `0` otherwise.
 * `Real.sum_range_sin_two_pi_mul_mul_div`: `∑_{k < n} sin (2π k d / n) = 0`.
+* `Real.cos_two_pi_div_lt_one`: `cos (2π / n) < 1` for `n ≥ 2`.
 * `Real.cos_two_pi_mul_div_le_cos_two_pi_div`: `cos (2π k / n) ≤ cos (2π / n)` unless `n ∣ k`.
 * `Real.neg_cos_pi_div_le_cos_two_pi_mul_div`: for odd `n`, `-cos (π / n) ≤ cos (2π k / n)`.
 * `Real.sum_range_ite_mul_cos_mul_pi_div`: the weighted cosine sum over a half period,
@@ -133,6 +134,14 @@ theorem neg_cos_pi_div_le_cos_two_pi_mul_div {n : ℕ} (hn : Odd n) (k : ℤ) :
       nlinarith [pi_pos]
     · rw [le_sub_iff_add_le, div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR]
       nlinarith [pi_pos]
+
+/-- For `n ≥ 2`, the primitive `n`-th root of unity `exp (2πi / n)` has real part less than `1`. -/
+theorem cos_two_pi_div_lt_one {n : ℕ} (hn : 2 ≤ n) : cos (2 * π / n) < 1 := by
+  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+  rw [← cos_zero]
+  refine cos_lt_cos_of_nonneg_of_le_pi le_rfl ?_ (by positivity)
+  rw [div_le_iff₀ (by positivity)]
+  nlinarith [pi_pos]
 
 /-- **The largest real part of a nontrivial root of unity.** Unless `n` divides the integer `k`,
 `cos (2π k / n) ≤ cos (2π / n)`. -/

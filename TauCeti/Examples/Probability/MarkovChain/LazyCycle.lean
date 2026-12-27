@@ -52,6 +52,6 @@ example (p : I) (hp : (p : ℝ) = 9 / 10) :
       spectrum ℝ (cycleWalk 6 p).transitionMatrix = {0, 1} := by
   have hp' : (p : ℝ) ≠ 2⁻¹ := by norm_num [hp]
   refine ⟨fun h ↦ hp' ((cycleWalk_isReversible_uniformOn_iff (by norm_num) p).1 h), ?_⟩
-  rw [spectrum_transitionMatrix_cycleWalk_of_ne hp']
+  rw [spectrum_transitionMatrix_cycleWalk_of_ne_inv_two hp']
   ext r
   simp [show Even 6 by decide, or_comm]
