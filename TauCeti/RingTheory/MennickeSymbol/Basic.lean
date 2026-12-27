@@ -50,6 +50,8 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
   the pairs `(a, b + t a)`, `(a + t b, b)` and `(a, b₁ b₂)` entering the Mennicke relations.
 * `Ideal.MennickePair.mulOneSub`: the pair `(a, b (1 - a))` attached to `a ≡ 1` modulo `I` and
   `b` coprime to `a`.
+* `Ideal.MennickePair.ofSpanSingleton`: the pair `(a, i s)` of level `(i)`, for `a ≡ 1` modulo `i`
+  and `s` coprime to `a`.
 * `Ideal.MennickePair.map`: the pair map induced by a ring homomorphism.
 * `Ideal.IsMennickeSymbol`: the Mennicke relations for a map `W(A, I) → C`.
 * `Ideal.MennickeGroup`: the universal Mennicke group `C_I`, with generators
@@ -198,6 +200,27 @@ theorem mulOneSub_fst {a b : A} (ha : a - 1 ∈ I) (hb : IsCoprime a b) :
 @[simp]
 theorem mulOneSub_snd {a b : A} (ha : a - 1 ∈ I) (hb : IsCoprime a b) :
     (mulOneSub ha hb).snd = b * (1 - a) :=
+  (rfl)
+
+/-- The pair `(a, i s)` of principal level `(i)`, for `a ≡ 1` modulo `i` and `s` coprime to `a`. -/
+def ofSpanSingleton {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    MennickePair (span {i}) where
+  fst := a
+  snd := i * s
+  fst_sub_one_mem := ha
+  snd_mem := Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self i)
+  isCoprime := by
+    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 ha
+    exact IsCoprime.mul_right ⟨1, -c, by linear_combination hc⟩ hs
+
+@[simp]
+theorem ofSpanSingleton_fst {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    (ofSpanSingleton ha hs).fst = a :=
+  (rfl)
+
+@[simp]
+theorem ofSpanSingleton_snd {i a s : A} (ha : a - 1 ∈ span {i}) (hs : IsCoprime a s) :
+    (ofSpanSingleton ha hs).snd = i * s :=
   (rfl)
 
 /-- The pair map `W(A, I) → W(B, J)` induced by a ring homomorphism `f : A →+* B` carrying `I`
