@@ -355,22 +355,38 @@ theorem isZero_towerLimOne_of_isIso_of_le [HasCokernel F.towerDifference] (N : �
 
 omit [HasProduct fun n : ℕ ↦ F.obj (op n)] in
 /-- Let `H` be an additive functor that preserves the product of the terms of a tower `F`. If the
-tower `F ⋙ H` is eventually constant, then `H` sends the product–difference map of `F` to a split
+transitions of `F ⋙ H` are split epimorphisms from `N` on, then `H` sends the
+product–difference map of `F` to a split
 epimorphism. -/
-theorem IsEventuallyConstantTo.isSplitEpi_map_towerDifference {D : Type*} [Category* D]
+theorem isSplitEpi_map_towerDifference_of_le {D : Type*} [Category* D]
     [Preadditive D] {H : C ⥤ D} [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
-    [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {N : ℕ}
-    (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) : IsSplitEpi (H.map F.towerDifference) := by
+    [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] (N : ℕ)
+    (h : ∀ n, N ≤ n → IsSplitEpi ((F ⋙ H).map (homOfLE (Nat.le_add_right n 1)).op)) :
+    IsSplitEpi (H.map F.towerDifference) := by
   have : HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)) :=
     HasLimit.mk ⟨_, isLimitOfHasProductOfPreservesLimit H fun n : ℕ ↦ F.obj (op n)⟩
   have : HasProduct fun n : ℕ ↦ (F ⋙ H).obj (op n) :=
     inferInstanceAs (HasProduct fun n : ℕ ↦ H.obj (F.obj (op n)))
   have : IsSplitEpi (F ⋙ H).towerDifference :=
     isSplitEpi_towerDifference_of_le N
-      (fun n hn ↦ (hF.isoMap (homOfLE (Nat.le_add_right n 1)).op ⟨(homOfLE hn).op⟩).inv)
-      fun n hn ↦ hF.isoMap_inv_hom_id _ _
+      (fun n hn ↦ have := h n hn; section_ ((F ⋙ H).map (homOfLE (Nat.le_add_right n 1)).op))
+      fun n hn ↦ by
+        have := h n hn
+        exact IsSplitEpi.id _
   rw [(IsIso.eq_comp_inv _).2 (map_towerDifference_comp_piComparison H F)]
   infer_instance
+
+omit [HasProduct fun n : ℕ ↦ F.obj (op n)] in
+/-- Let `H` be an additive functor that preserves the product of the terms of a tower `F`. If the
+tower `F ⋙ H` is eventually constant, then `H` sends the product–difference map of `F` to a split
+epimorphism. -/
+theorem IsEventuallyConstantTo.isSplitEpi_map_towerDifference {D : Type*} [Category* D]
+    [Preadditive D] {H : C ⥤ D} [H.Additive] [HasProduct fun n : ℕ ↦ F.obj (op n)]
+    [PreservesLimit (Discrete.functor fun n : ℕ ↦ F.obj (op n)) H] {N : ℕ}
+    (hF : (F ⋙ H).IsEventuallyConstantTo (op N)) : IsSplitEpi (H.map F.towerDifference) := by
+  exact isSplitEpi_map_towerDifference_of_le N fun n hn ↦ by
+    have := hF.isIso_map (homOfLE (Nat.le_add_right n 1)).op (homOfLE hn).op
+    infer_instance
 
 end SplitEpi
 

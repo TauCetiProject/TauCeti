@@ -194,18 +194,17 @@ theorem _root_.CategoryTheory.Limits.IsLimit.isIso_map_of_comp_eq_lift_π_app {D
     (hc : IsLimit (H.mapCone c)) {P : C} {φ : c.pt ⟶ P} {f : P ⟶ ∏ᶜ fun n : ℕ ↦ F.obj (op n)}
     (hφ : φ ≫ f = Pi.lift fun n : ℕ ↦ c.π.app (op n)) (hf : f ≫ F.towerDifference = 0)
     [Mono (H.map f)] : IsIso (H.map φ) := by
-  have hπ (n : ℕ) : φ ≫ f ≫ Pi.π _ n = c.π.app (op n) := by
+  have hπ (n : ℕᵒᵖ) : φ ≫ f ≫ Pi.π _ n.unop = c.π.app n := by
     rw [← Category.assoc, hφ, Pi.lift_comp_π]
   -- `f` is a cone over the tower, so its image factors through the limit cone
   let s : H.obj P ⟶ H.obj c.pt := hc.lift (H.mapCone (coneOfTowerDifference f hf))
-  have hs (n : ℕ) : s ≫ H.map (c.π.app (op n)) = H.map (f ≫ Pi.π _ n) :=
-    hc.fac (H.mapCone (coneOfTowerDifference f hf)) (op n)
+  have hs (n : ℕᵒᵖ) : s ≫ H.map (c.π.app n) = H.map (f ≫ Pi.π _ n.unop) :=
+    hc.fac (H.mapCone (coneOfTowerDifference f hf)) n
   refine ⟨s, hc.hom_ext fun n ↦ ?_, (cancel_mono (H.map f)).1 ?_⟩
-  · change (H.map φ ≫ s) ≫ H.map (c.π.app (op n.unop)) = 𝟙 _ ≫ H.map (c.π.app (op n.unop))
-    rw [Category.assoc, hs, ← H.map_comp, hπ, Category.id_comp]
+  · rw [Functor.mapCone_π_app, Category.assoc, hs, ← H.map_comp, hπ, Category.id_comp]
   · refine Fan.IsLimit.hom_ext (isLimitOfHasProductOfPreservesLimit H _) _ _ fun n ↦ ?_
-    change ((s ≫ H.map φ) ≫ H.map f) ≫ H.map (Pi.π _ n) = (𝟙 _ ≫ H.map f) ≫ H.map (Pi.π _ n)
-    simp only [Category.assoc, ← H.map_comp, hπ, hs, Category.id_comp]
+    rw [fan_mk_proj]
+    simp only [Category.assoc, ← H.map_comp, hπ (op n), hs (op n), Category.id_comp]
 
 section Sum
 
