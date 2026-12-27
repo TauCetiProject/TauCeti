@@ -343,8 +343,7 @@ private theorem exists_isGreatest_level (p : ℤ) :
       exact iSup_mono fun q ↦ inf_le_inf (le_iSup (fun i : A ↦ i.val.WC) i) le_rfl
   let W := ofIsSubstructure WQ hsub
   refine ⟨W, ?_, fun U hU ↦ ?_⟩
-  · change rationalToComplexSubmodule hℚ hℂ WQ ≤ hs.F p
-    rw [hWC]
+  · rw [Set.mem_ofPred_eq, WC_def, show W.WQ = WQ from ofIsSubstructure_WQ WQ hsub, hWC]
     exact iSup_le fun i ↦ i.property
   · exact le_def.mpr (le_iSup (fun i : A ↦ i.val.WQ) ⟨U, hU⟩)
 
@@ -399,7 +398,7 @@ theorem level_eq_bot_of_weight_lt (p : ℤ) (h : n < 2 * p) : level hℚ hs p = 
   apply RationalHodgeSubstructure.ext
   rw [bot_WQ]
   apply (rationalToComplexSubmodule_eq_bot_iff hℚ hℂ _).mp
-  change (level hℚ hs p).WC = ⊥
+  rw [← WC_def]
   apply bot_unique
   have hle : (level hℚ hs p).WC ≤ hs.F p ⊓ hs.conjF (n + 1 - p) :=
     le_inf (level_WC_le p)

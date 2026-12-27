@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
+public import TauCeti.Geometry.Hodge.RationalSubstructure
 public import TauCeti.Geometry.Hodge.WeilOperator
 
 /-!
@@ -35,6 +36,9 @@ lattice conjugation is the tensor product of the two lattice conjugations
   structures, on the tensor product of their lattices.
 * `TauCeti.Hodge.HodgeStructure.tensorProduct_weilOperator`: the Weil operator of the integral
   tensor product is the tensor product of the two Weil operators.
+* `TauCeti.Hodge.rationalTensorLatticeMap`: the rational structure map of a tensor product.
+* `TauCeti.Hodge.RationalHodgeSubstructure.tensorProduct_level_le`: products of rational
+  level pieces lie in the level of the tensor product.
 -/
 
 public section
@@ -237,5 +241,203 @@ theorem tensorProduct_weilOperator :
   simp [tensorProduct, HodgeStructureOn.weilOperator_comap]
 
 end HodgeStructure
+
+noncomputable section RationalLevel
+
+universe u₁ u₂ v₁ v₂ w₁ w₂
+
+variable {I : Type u₁} {J : Type u₂} {A : Type v₁} {B : Type v₂} {X : Type w₁} {Y : Type w₂}
+variable [AddCommGroup I] [AddCommGroup J]
+variable [AddCommGroup A] [Module ℚ A] [AddCommGroup B] [Module ℚ B]
+variable [AddCommGroup X] [Module ℂ X] [AddCommGroup Y] [Module ℂ Y]
+variable {i : I →ₗ[ℤ] A} {j : J →ₗ[ℤ] B}
+variable {c : I →ₗ[ℤ] X} {d : J →ₗ[ℤ] Y}
+
+/-- The rational lattice map of a tensor product, sending integral pure tensors to
+the tensor of their rational images. -/
+@[expose]
+def rationalTensorLatticeMap (i : I →ₗ[ℤ] A) (j : J →ₗ[ℤ] B) :
+    I ⊗[ℤ] J →ₗ[ℤ] A ⊗[ℚ] B :=
+  (TensorProduct.mapOfCompatibleSMul ℚ ℤ ℤ A B ∘ₗ
+    TensorProduct.map i j).toAddMonoidHom.toIntLinearMap
+
+/-- The tensor product of two rationalifications is a rationalification of the tensor lattice. -/
+theorem isBaseChange_rationalTensorLatticeMap (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j) :
+    IsBaseChange ℚ (rationalTensorLatticeMap i j) := hi.tensorProduct hj
+
+/-- The rational tensor lattice map acts componentwise on pure tensors. -/
+@[simp]
+theorem rationalTensorLatticeMap_tmul (x : I) (y : J) :
+    rationalTensorLatticeMap i j (x ⊗ₜ[ℤ] y) = i x ⊗ₜ[ℚ] j y := rfl
+
+/-- Restrict scalars on a complexification to the rationals for the tensor comparison. -/
+local instance (priority := low) moduleRatOfTensorComplex {Z : Type*} [AddCommGroup Z]
+    [Module ℂ Z] : Module ℚ Z :=
+  Module.restrictScalars ℚ ℂ Z
+local instance {Z : Type*} [AddCommGroup Z] [Module ℂ Z] : IsScalarTower ℚ ℂ Z :=
+  IsScalarTower.restrictScalars ℚ ℂ Z
+local instance : IsScalarTower ℤ ℚ ℂ where
+  smul_assoc z q w := by norm_num [Algebra.smul_def, smul_eq_mul]; ring
+local instance {Z : Type*} [AddCommGroup Z] [Module ℂ Z] : IsScalarTower ℤ ℚ Z :=
+  IsScalarTower.to₁₂₄ ℤ ℚ ℂ Z
+
+/-- Complexification of a rational tensor acts componentwise on pure tensors. -/
+theorem rationalToComplexMap_tensorProduct_tmul (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
+    (x : A) (y : B) :
+    rationalToComplexMap (isBaseChange_rationalTensorLatticeMap hi hj)
+        (tensorLatticeMap c d) (x ⊗ₜ[ℚ] y) =
+      rationalToComplexMap hi c x ⊗ₜ[ℂ] rationalToComplexMap hj d y := by
+  induction x using hi.inductionOn with
+  | tmul v =>
+    induction y using hj.inductionOn with
+    | tmul w =>
+      rw [← rationalTensorLatticeMap_tmul (i := i) (j := j) v w,
+        rationalToComplexMap_apply_ι, tensorLatticeMap_tmul]
+      simp
+    | smul q y hy =>
+      rw [TensorProduct.tmul_smul, map_smul, hy]
+      simp only [map_smul, TensorProduct.tmul_smul]
+    | add y z hy hz =>
+      simp only [TensorProduct.tmul_add, map_add] at *
+      rw [hy, hz]
+  | smul q x hx =>
+    rw [← TensorProduct.smul_tmul' q x y, map_smul, hx]
+    simp only [map_smul, ← TensorProduct.smul_tmul']
+  | add x z hx hz =>
+    simp only [TensorProduct.add_tmul, map_add] at *
+    rw [hx, hz]
+
+private theorem rationalToComplexSubmodule_tensorProduct_le (hi : IsBaseChange ℚ i)
+    (hj : IsBaseChange ℚ j) (hc : IsBaseChange ℂ c) (hd : IsBaseChange ℂ d)
+    (U : Submodule ℚ A) (V : Submodule ℚ B) :
+    rationalToComplexSubmodule (isBaseChange_rationalTensorLatticeMap hi hj)
+        (isBaseChange_tensorLatticeMap hc hd) (Submodule.map₂ (TensorProduct.mk ℚ A B) U V) ≤
+      Submodule.map₂ (TensorProduct.mk ℂ X Y)
+        (rationalToComplexSubmodule hi hc U) (rationalToComplexSubmodule hj hd V) := by
+  let S := Submodule.map₂ (TensorProduct.mk ℂ X Y)
+    (rationalToComplexSubmodule hi hc U) (rationalToComplexSubmodule hj hd V)
+  have hle : Submodule.map₂ (TensorProduct.mk ℚ A B) U V ≤
+      (S.restrictScalars ℚ).comap
+        (rationalToComplexMap (isBaseChange_rationalTensorLatticeMap hi hj)
+          (tensorLatticeMap c d)) := by
+    apply Submodule.map₂_le.mpr
+    intro a ha b hb
+    -- Unfold the restricted-scalar comap on the pure tensor.
+    change rationalToComplexMap (isBaseChange_rationalTensorLatticeMap hi hj) (tensorLatticeMap c d)
+      (a ⊗ₜ[ℚ] b) ∈ S
+    rw [rationalToComplexMap_tensorProduct_tmul hi hj]
+    apply Submodule.apply_mem_map₂ (TensorProduct.mk ℂ X Y)
+    · rw [rationalToComplexSubmodule_eq_span]
+      exact Submodule.subset_span ⟨a, ha, rationalToComplexLinearEquiv_one_tmul hi hc a⟩
+    · rw [rationalToComplexSubmodule_eq_span]
+      exact Submodule.subset_span ⟨b, hb, rationalToComplexLinearEquiv_one_tmul hj hd b⟩
+  rw [rationalToComplexSubmodule_eq_span]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨x, hx, rfl⟩
+  -- Express the span generator through the base-change equivalence.
+  change rationalToComplexLinearEquiv (isBaseChange_rationalTensorLatticeMap hi hj)
+    (isBaseChange_tensorLatticeMap hc hd) (1 ⊗ₜ[ℚ] x) ∈ S
+  rw [rationalToComplexLinearEquiv_one_tmul]
+  exact hle hx
+
+private theorem tensorProduct_le_rationalToComplexSubmodule (hi : IsBaseChange ℚ i)
+    (hj : IsBaseChange ℚ j) (hc : IsBaseChange ℂ c) (hd : IsBaseChange ℂ d)
+    (U : Submodule ℚ A) (V : Submodule ℚ B) :
+    Submodule.map₂ (TensorProduct.mk ℂ X Y)
+        (rationalToComplexSubmodule hi hc U) (rationalToComplexSubmodule hj hd V) ≤
+      rationalToComplexSubmodule (isBaseChange_rationalTensorLatticeMap hi hj)
+        (isBaseChange_tensorLatticeMap hc hd) (Submodule.map₂ (TensorProduct.mk ℚ A B) U V) := by
+  rw [rationalToComplexSubmodule_eq_span hi hc U,
+    rationalToComplexSubmodule_eq_span hj hd V, Submodule.map₂_span_span]
+  apply Submodule.span_le.mpr
+  rintro _ ⟨_, ⟨a, ha, rfl⟩, _, ⟨b, hb, rfl⟩, rfl⟩
+  simp only [rationalToComplexLinearEquiv_one_tmul]
+  -- The span generator is a pure tensor of complexified rational vectors.
+  change rationalToComplexMap hi c a ⊗ₜ[ℂ] rationalToComplexMap hj d b ∈ _
+  rw [← rationalToComplexMap_tensorProduct_tmul hi hj]
+  rw [rationalToComplexSubmodule_eq_span]
+  exact Submodule.subset_span
+    ⟨a ⊗ₜ[ℚ] b, Submodule.apply_mem_map₂ (TensorProduct.mk ℚ A B) ha hb,
+      by simp only [rationalToComplexLinearEquiv_one_tmul]⟩
+
+/-- Complexification of the tensor-product image is the tensor-product image of the
+complexifications. -/
+theorem rationalToComplexSubmodule_tensorProduct (hi : IsBaseChange ℚ i)
+    (hj : IsBaseChange ℚ j) (hc : IsBaseChange ℂ c) (hd : IsBaseChange ℂ d)
+    (U : Submodule ℚ A) (V : Submodule ℚ B) :
+    rationalToComplexSubmodule (isBaseChange_rationalTensorLatticeMap hi hj)
+        (isBaseChange_tensorLatticeMap hc hd) (Submodule.map₂ (TensorProduct.mk ℚ A B) U V) =
+      Submodule.map₂ (TensorProduct.mk ℂ X Y)
+        (rationalToComplexSubmodule hi hc U) (rationalToComplexSubmodule hj hd V) :=
+  le_antisymm (rationalToComplexSubmodule_tensorProduct_le hi hj hc hd U V)
+    (tensorProduct_le_rationalToComplexSubmodule hi hj hc hd U V)
+
+variable {n m : ℤ} {hc : IsBaseChange ℂ c} {hd : IsBaseChange ℂ d}
+variable {hs : HodgeStructure hc n} {ht : HodgeStructure hd m}
+
+private theorem tensor_WC_spanning (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
+    (W : RationalHodgeSubstructure hi hs) (Z : RationalHodgeSubstructure hj ht) :
+    let S := Submodule.map₂ (TensorProduct.mk ℂ X Y) W.WC Z.WC
+    S ≤ ⨆ k : ℤ, S ⊓ (hs.tensorProduct ht).piece k := by
+  dsimp only
+  conv_lhs => rw [W.WC_eq_iSup_inf_piece, Z.WC_eq_iSup_inf_piece]
+  rw [Submodule.map₂_iSup_left]
+  refine iSup_le fun r => ?_
+  rw [Submodule.map₂_iSup_right]
+  refine iSup_le fun s => le_iSup_of_le (r + s) ?_
+  apply Submodule.map₂_le.mpr
+  intro x hx y hy
+  refine ⟨Submodule.apply_mem_map₂ (TensorProduct.mk ℂ X Y) hx.1 hy.1, ?_⟩
+  rw [HodgeStructure.tensorProduct_piece]
+  exact HodgeStructureOn.tmul_mem_tensorProduct hs ht hx.2 hy.2
+
+private theorem tensor_F_le (p q : ℤ) :
+    Submodule.map₂ (TensorProduct.mk ℂ X Y) (hs.F p) (ht.F q) ≤
+      (hs.tensorProduct ht).F (p + q) := by
+  rw [HodgeStructure.tensorProduct_F, HodgeStructureOn.tensorProduct_F_eq_iSup_piece]
+  simp only [HodgeStructureOn.F_eq_iSup_piece, Submodule.map₂_iSup_left,
+    Submodule.map₂_iSup_right]
+  refine iSup_le fun r => iSup_le fun hr => iSup_le fun s => iSup_le fun hs => ?_
+  refine le_iSup_of_le (s + r) (le_iSup_of_le (add_le_add hs hr) (le_iSup_of_le s ?_))
+  rw [show s + r - s = r by omega]
+
+namespace RationalHodgeSubstructure
+
+/-- The tensor product of rational level pieces lies in the level of the tensor product. -/
+theorem tensorProduct_level_le (hi : IsBaseChange ℚ i) (hj : IsBaseChange ℚ j)
+    (p q : ℤ) :
+    Submodule.map₂ (TensorProduct.mk ℚ A B)
+        (RationalHodgeSubstructure.level hi hs p).WQ
+        (RationalHodgeSubstructure.level hj ht q).WQ ≤
+      (RationalHodgeSubstructure.level (isBaseChange_rationalTensorLatticeMap hi hj)
+        (hs.tensorProduct ht) (p + q)).WQ := by
+  let W := RationalHodgeSubstructure.level hi hs p
+  let Z := RationalHodgeSubstructure.level hj ht q
+  have hWC :
+      rationalToComplexSubmodule (isBaseChange_rationalTensorLatticeMap hi hj)
+        (isBaseChange_tensorLatticeMap hc hd) (Submodule.map₂ (TensorProduct.mk ℚ A B) W.WQ Z.WQ) =
+      Submodule.map₂ (TensorProduct.mk ℂ X Y) W.WC Z.WC :=
+    by simpa only [WC_def] using rationalToComplexSubmodule_tensorProduct hi hj hc hd W.WQ Z.WQ
+  let T : RationalHodgeSubstructure (isBaseChange_rationalTensorLatticeMap hi hj)
+      (hs.tensorProduct ht) := {
+    WQ := Submodule.map₂ (TensorProduct.mk ℚ A B) W.WQ Z.WQ
+    hodge_spanning := by
+      rw [hWC]
+      apply le_antisymm
+      · simpa only [HodgeStructure.tensorProduct_piece] using tensor_WC_spanning hi hj W Z
+      · exact iSup_le fun _ => inf_le_left }
+  have hle : T.WC ≤ (hs.tensorProduct ht).F (p + q) := by
+    rw [WC_def, show T.WQ = Submodule.map₂ (TensorProduct.mk ℚ A B) W.WQ Z.WQ from rfl, hWC]
+    refine le_trans ?_ (tensor_F_le (hs := hs) (ht := ht) p q)
+    apply Submodule.map₂_le.mpr
+    intro x hx y hy
+    exact Submodule.apply_mem_map₂ (TensorProduct.mk ℂ X Y)
+      (RationalHodgeSubstructure.level_WC_le (hℚ := hi) (hs := hs) p hx)
+      (RationalHodgeSubstructure.level_WC_le (hℚ := hj) (hs := ht) q hy)
+  exact (RationalHodgeSubstructure.le_level_iff T (p + q)).mpr hle
+
+end RationalHodgeSubstructure
+
+end RationalLevel
 
 end TauCeti.Hodge
