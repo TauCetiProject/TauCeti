@@ -9,6 +9,7 @@ public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
 
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Topology.EMetricSpace.Basic
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence.Order
 
 
 /-!
@@ -83,9 +84,9 @@ theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
 theorem tendstoLocallyUniformly_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
     {r : ι → ℝ≥0 ≃o ℝ≥0} (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) :
     TendstoLocallyUniformly (fun i ↦ ⇑(r i)) id l :=
-  tendstoLocallyUniformly_of_forall_exists_nhds fun t ↦ ⟨Iic (t + 1), Iic_mem_nhds (lt_add_one t),
+  TauCeti.tendstoLocallyUniformly_of_forall_tendstoUniformlyOn_Iic fun T ↦
     TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist.2
-      (tendsto_iSup_Iic_edist_of_tendsto_logSlope hr _)⟩
+      (tendsto_iSup_Iic_edist_of_tendsto_logSlope hr T)
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :

@@ -8,7 +8,6 @@ module
 public import TauCeti.Examples.Probability.Process.SkorokhodSpace.Tight
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.Probability.Process.SkorokhodSpace.Map.Tight
-import TauCeti.Probability.Process.SkorokhodSpace.Prod
 
 /-!
 # Checks: tightness through test functions
