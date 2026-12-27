@@ -85,6 +85,8 @@ of `u` as the variable that shifts the mean.
   everywhere.
 * `TauCeti.Probability.IsCameronMartinShift.tendsto_sq_div`: `h t ^ 2 / t` tends to `0` as `t`
   decreases to `0`.
+* `TauCeti.Probability.exists_continuousMap_isCameronMartinShift`: every strongly measurable, square
+  integrable velocity on `(0, T]` is that of a continuous path that is constant after `T`.
 
 The Gaussian field law, the singularity theorem and the criteria assume that the random path is
 almost everywhere measurable, which holds for every Brownian motion with almost surely continuous
@@ -120,6 +122,17 @@ structure IsCameronMartinShift (T : ℝ≥0) (h u : ℝ≥0 → ℝ) : Prop wher
 theorem isCameronMartinShift_mul (T : ℝ≥0) (θ : ℝ) :
     IsCameronMartinShift T (fun t ↦ θ * t) fun _ ↦ θ :=
   ⟨stronglyMeasurable_const, memLp_const θ, fun t _ ↦ by simp [measureReal_def, mul_comm]⟩
+
+/-- Every strongly measurable function `u` that is square integrable on `(0, T]` is the velocity on
+`[0, T]` of a continuous path that is constant after `T`. -/
+theorem exists_continuousMap_isCameronMartinShift (hu : StronglyMeasurable u)
+    (hu' : MemLp u 2 (timeMeasure T)) :
+    ∃ h : C(ℝ≥0, ℝ), IsCameronMartinShift T h u ∧ ∀ t, T ≤ t → h t = h T := by
+  have hc := continuousOn_integral_timeMeasure (hu'.integrable one_le_two)
+  refine ⟨⟨fun t ↦ ∫ s, u s ∂timeMeasure (min t T), hc.comp_continuous (by fun_prop)
+    fun t ↦ min_le_right t T⟩, ⟨hu, hu', fun t ht ↦ ?_⟩, fun t ht ↦ ?_⟩
+  · simp [min_eq_left ht]
+  · simp [min_eq_right ht]
 
 namespace IsCameronMartinShift
 
