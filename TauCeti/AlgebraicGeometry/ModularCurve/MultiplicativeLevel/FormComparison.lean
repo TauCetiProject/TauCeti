@@ -148,6 +148,7 @@ theorem ofLevel_map {A' : Type u} [CommRing A'] [Algebra K A'] {W : WeierstrassC
 theorem ofLevel_multiplicativeLevelDiamondHom_app (W : WeierstrassCurve A) [W.IsElliptic]
     (d : (ZMod N)ˣ) (α : (multiplicativeLevel (Spec (.of K)) N).obj (op (W.toEllObjOver K))) :
     ofLevel W ((multiplicativeLevelDiamondHom d).app _ α) = d • ofLevel W α :=
+  -- both sides have the curve `W`, so the transport of markings between them is the identity
   ext_eqToHom rfl ((Category.comp_id _).trans
     (multiplicativeLevelEquiv_multiplicativeLevelDiamondHom_app d _ α))
 

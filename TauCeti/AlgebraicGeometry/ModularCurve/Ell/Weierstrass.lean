@@ -157,6 +157,21 @@ def equationArrow (φ : A →+* A') (C : VariableChange A') (hC : C • W.map φ
   zero_total := by simp [reassoc_of% V.zero_toEllipticCurveGeomIso_hom,
     projModelZero_projModelHom_assoc, Iso.comp_inv_eq]
 
+/-- **Composition of arrows between equations.** The composite of the arrows given by `(ψ, C')` and
+`(φ, C)` is the one given by `(ψ.comp φ, C' * C.map ψ)`. -/
+@[reassoc]
+theorem equationArrow_comp {A'' : Type u} [CommRing A''] {U : WeierstrassCurve A''} [U.IsElliptic]
+    {φ : A →+* A'} {C : VariableChange A'} (hC : C • W.map φ = V) {ψ : A' →+* A''}
+    {C' : VariableChange A''} (hC' : C' • V.map ψ = U) {b : Spec (.of A) ⟶ B}
+    {b' : Spec (.of A') ⟶ B} {b'' : Spec (.of A'') ⟶ B}
+    (hb : Spec.map (CommRingCat.ofHom φ) ≫ b = b')
+    (hb' : Spec.map (CommRingCat.ofHom ψ) ≫ b' = b'') :
+    equationArrow ψ C' hC' hb' ≫ equationArrow φ C hC hb =
+      equationArrow (ψ.comp φ) (C' * C.map ψ)
+        (by rw [mul_smul, ← W.map_map φ ψ, map_variableChange, hC, hC'])
+        (by rw [← hb', ← hb, CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc]) :=
+  hom_ext (by simp [projModelHom_comp_assoc hC hC'])
+
 /-- **Arrows between equations are changes of variables.** Every arrow of `Ell/B` from the curve of
 `V` to the curve of `W` over `Spec φ` is the one given by a unique change of variables `C` with
 `C • W.map φ = V`. -/

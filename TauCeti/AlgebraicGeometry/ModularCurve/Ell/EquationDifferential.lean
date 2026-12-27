@@ -113,6 +113,8 @@ theorem smul_pullbackDifferential_equationArrow :
         (equationArrow φ C hC hb).pullbackDifferential W.invariantDifferential =
       V.invariantDifferential := by
   rw [Hom.pullbackDifferential_apply]
+  -- the morphism of bases of `equationArrow` is `Spec φ` by definition; it occurs in the types of
+  -- the cartesian square and of the sections, so it cannot be rewritten with `equationArrow_base`
   exact smul_baseChange_invariantDifferential hC (equationArrow φ C hC hb).isPullback
     (equationArrow φ C hC hb).zero_total (by simp)
 
