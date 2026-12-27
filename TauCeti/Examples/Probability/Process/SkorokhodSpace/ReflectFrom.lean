@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Process.SkorokhodSpace.Restart
+public import TauCeti.Probability.Process.SkorokhodSpace.ReflectFrom
 
 /-!
 # Examples: reflection from height `0`, and restarting at a zero of the reflected path
@@ -22,7 +22,7 @@ public section
 open TauCeti.Cadlag
 open scoped NNReal
 
-namespace TauCeti.Examples.CadlagRestart
+namespace TauCeti.Examples.CadlagReflectFrom
 
 /-- Reflecting from height `0` a path started at `0` subtracts its running infimum. -/
 example (y : Cadlag ℝ) (hy : y 0 = 0) (t : ℝ≥0) : reflectFrom 0 y t = y t - runningInf y t := by
@@ -43,4 +43,4 @@ example (x : Cadlag ℝ) (τ t : ℝ≥0) (hτ : reflected x τ = 0) :
     reflected x (τ + t) = reflected (restart τ x) t := by
   rw [reflected_add, hτ, reflectFrom_zero_left (by simp)]
 
-end TauCeti.Examples.CadlagRestart
+end TauCeti.Examples.CadlagReflectFrom
