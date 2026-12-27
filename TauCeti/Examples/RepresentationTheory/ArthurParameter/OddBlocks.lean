@@ -25,17 +25,16 @@ example (n : ℕ) :
     let s : Multiset (Unit × ℕ) := {((), 2 * n + 1)}
     (s.map (fun a ↦ a.2 + 1)).sum = 2 * (n + 1) ∧ HasParity (fun _ ↦ 1) (-1) s := by
   dsimp
-  simp [blockSign, pow_add, pow_mul, pow_two, Nat.mul_add]
+  simp [pow_add, pow_mul, pow_two, Nat.mul_add]
 
 /-- The odd-dimensional block together with the trivial block has the correct size,
 but passes parity only in rank one, when the two blocks coincide. -/
 example (n : ℕ) :
     let s : Multiset (Unit × ℕ) := {((), 2 * n), ((), 0)}
-    (s.map (fun a ↦ a.2 + 1)).sum = 2 * (n + 1) ∧ HasParity (fun _ ↦ 1) (-1) s ↔
-      n = 0 := by
+    (s.map (fun a ↦ a.2 + 1)).sum = 2 * (n + 1) ∧ (HasParity (fun _ ↦ 1) (-1) s ↔ n = 0) := by
   dsimp
   have h : (1 : ℤˣ) ≠ -1 := by decide
-  simp [hasParity_pair, h, blockSign, pow_mul, pow_two, Nat.mul_add]
+  simp [hasParity_pair, h, pow_mul, pow_two, Nat.mul_add]
   omega
 
 end TauCeti.Examples.RepresentationTheory.ArthurParameter
