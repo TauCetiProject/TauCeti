@@ -22,6 +22,10 @@ import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 by the residues of the zeta Perron integral. The error is uniform for `2 ≤ T ≤ x`, even
 when `x` is a prime power or `T` is a zero ordinate.
 
+`TauCeti.LFunctions.exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le`
+absorbs the constant and trivial-zero correction in the same range. At full height
+`T = x` the resulting error is `O(log² x)`.
+
 In this range the error absorbs a full endpoint weight. We use the midpoint estimate
 transferred to the real cutoff in
 `TauCeti.exists_norm_truncatedPerron_LSeries_sub_sum_Ioc_floor_le` to handle the jump
@@ -176,40 +180,46 @@ private theorem abs_log_trivial_term_le {x : ℝ} (hx : 2 ≤ x) :
   rw [abs_div, abs_of_pos (two_pos : (0 : ℝ) < 2)]
   linarith
 
-/-- At full height `T = x`, the difference between the Chebyshev error and the negative
-sum over nontrivial zeros is `O(log² x)`, including at prime powers and zero ordinates. -/
+/-- Uniformly for `2 ≤ T ≤ x`, the error after subtracting the main term and the
+zero contribution is `O(x log² x / T)`, including at prime powers and zero ordinates. -/
 theorem exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le :
-    ∃ C > (0 : ℝ), ∀ {x : ℝ}, 2 ≤ x →
+    ∃ C > (0 : ℝ), ∀ {x T : ℝ}, 2 ≤ T → T ≤ x →
       ‖↑(Chebyshev.psi x - x) +
-        ∑ ρ ∈ zetaZerosWithinHeight x, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)‖ ≤
-        C * Real.log x ^ 2 := by
+        ∑ ρ ∈ zetaZerosWithinHeight T, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)‖ ≤
+        C * x * Real.log x ^ 2 / T := by
   obtain ⟨C, hC⟩ := chebyshevPsi_explicitFormula
   let A := Real.log (2 * π)
-  refine ⟨|C| + 4 * (|A| + 1), by positivity, fun {x} hx ↦ ?_⟩
-  have hx₀ : 0 < x := by linarith
-  let S := ∑ ρ ∈ zetaZerosWithinHeight x, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)
+  refine ⟨|C| + 4 * (|A| + 1), by positivity, fun {x T} hT hTx ↦ ?_⟩
+  have hx := hT.trans hTx
+  have hT₀ : 0 < T := by linarith
+  have hx₀ := hT₀.trans_le hTx
+  let S := ∑ ρ ∈ zetaZerosWithinHeight T, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)
   let B := Real.log (1 - x ^ (-2 : ℤ)) / 2
-  have herr : ‖(Chebyshev.psi x : ℂ) - (x - S - A - B)‖ ≤ |C| * Real.log x ^ 2 := by
+  have herr : ‖(Chebyshev.psi x : ℂ) - (x - S - A - B)‖ ≤ C * x * Real.log x ^ 2 / T := by
     dsimp only [S]
     rw [sum_zetaZeroMult_mul_cpow_div_eq_finsum]
-    refine (hC x x hx le_rfl).trans ?_
-    rw [mul_right_comm C, mul_div_cancel_right₀ _ hx₀.ne']
-    exact mul_le_mul_of_nonneg_right (le_abs_self _) (sq_nonneg _)
+    exact hC x T hT hTx
   have hB : ‖(B : ℂ)‖ ≤ 1 := by
     rw [Complex.norm_real, Real.norm_eq_abs]
     exact abs_log_trivial_term_le hx
+  have hscale : 1 ≤ 4 * (x * Real.log x ^ 2 / T) := by
+    rw [← mul_div_assoc, le_div_iff₀ hT₀, one_mul, mul_left_comm]
+    exact hTx.trans (le_mul_of_one_le_right hx₀.le
+      (by nlinarith [Real.one_half_le_log_of_two_le hx]))
   calc
     _ = ‖((Chebyshev.psi x : ℂ) - (x - S - A - B)) - A - B‖ := by
       rw [ofReal_sub]
       dsimp only [S]
       congr 1
       ring
-    _ ≤ |C| * Real.log x ^ 2 + |A| + 1 :=
+    _ ≤ C * x * Real.log x ^ 2 / T + |A| + 1 :=
       norm_sub_le_of_le (norm_sub_le_of_le herr (by simp)) hB
-    _ ≤ _ := by
-      have hlog : 1 ≤ 4 * Real.log x ^ 2 := by
-        nlinarith [Real.one_half_le_log_of_two_le hx]
-      linarith [mul_le_mul_of_nonneg_left hlog (show 0 ≤ |A| + 1 by positivity)]
+    _ ≤ |C| * x * Real.log x ^ 2 / T + (|A| + 1) * (4 * (x * Real.log x ^ 2 / T)) := by
+      rw [add_assoc]
+      refine add_le_add ?_ (le_mul_of_one_le_right (by positivity) hscale)
+      gcongr
+      exact le_abs_self _
+    _ = _ := by ring
 
 end LFunctions
 

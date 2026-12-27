@@ -12,7 +12,6 @@ import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Prime.OneSided
 import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.InfinitelyManyZeros
 import TauCeti.NumberTheory.LFunctions.Zeros.RiemannHypotheses.HalfPlane
-import TauCeti.NumberTheory.LSeries.RiemannZeta.FunctionalEquation
 import TauCeti.NumberTheory.LSeries.RiemannZeta.TruncatedExplicitFormula
 import TauCeti.NumberTheory.LSeries.RiemannZeta.ZeroSum.Bounds
 
@@ -32,9 +31,10 @@ slightly larger exponent, by the one-sided form of Landau's argument.
 
 * H. Davenport, *Multiplicative Number Theory*, 3rd ed., revised by H. L. Montgomery, §17,
   for the truncated explicit formula and its use under the Riemann hypothesis.
-* `TauCeti.LFunctions.chebyshevPsi_explicitFormula` and
-  `TauCeti.LFunctions.exists_sum_zetaZeroMult_mul_inv_norm_le` supply the full-height
-  estimate and the reciprocal zero sum.
+* `TauCeti.LFunctions.exists_norm_psi_sub_self_add_sum_zetaZeroMult_mul_cpow_div_le`
+  at `T = x` supplies the full-height estimate.
+* `TauCeti.LFunctions.exists_sum_zetaZeroMult_mul_rpow_div_norm_le` bounds the weighted
+  sum over zeros.
 * `TauCeti.zeroFreeRightOf_dedekindZetaC_of_eventually_neg_rpow_le_primePsi_sub`
   gives the one-sided converse.
 -/
@@ -47,18 +47,6 @@ open scoped Real
 namespace TauCeti
 
 open LFunctions
-
-/-- A zero-free right half-plane for zeta cannot extend past the critical line.
-A nontrivial zero and its reflection have real parts adding to one. -/
-theorem one_half_le_of_zeroFreeRightOf_riemannZeta {θ : ℝ}
-    (h : ZeroFreeRightOf θ riemannZeta) : 1 / 2 ≤ θ := by
-  obtain ⟨ρ, hρ⟩ := infinite_support_zetaZeroMult.nonempty
-  obtain ⟨hz, ht, _⟩ := zetaZeroMult_ne_zero_iff_riemannZeta_eq_zero.mp hρ
-  have hb (s : ℂ) (hs : riemannZeta s = 0) : s.re ≤ θ :=
-    le_of_not_gt fun hlt ↦ zeroFreeRightOf_riemannZeta_iff.mp h s hlt hs
-  have hr := hb _ (riemannZeta_one_sub_eq_zero hz ht)
-  rw [sub_re, one_re] at hr
-  linarith [hb ρ hz]
 
 /-- A zero-free half-plane gives the prime-power counting error with two logarithms.
 The constant is independent of the boundary exponent. -/
@@ -76,6 +64,9 @@ theorem exists_abs_psi_sub_self_le_of_zeroFreeRightOf :
     simpa only [sub_add_cancel] using Real.log_add_two_le_two_mul_log_add_two
       (sub_nonneg.mpr hx) hx₀ (by linarith)
   let S := ∑ ρ ∈ zetaZerosWithinHeight x, (zetaZeroMult ρ : ℂ) * ((x : ℂ) ^ ρ / ρ)
+  have hfull : ‖↑(Chebyshev.psi x - x) + S‖ ≤ A * Real.log x ^ 2 := by
+    have h := hform hx (le_refl x)
+    rwa [mul_right_comm A, mul_div_cancel_right₀ _ (zero_lt_one.trans_le hx₁).ne'] at h
   have hS : ‖S‖ ≤ B * x ^ θ * Real.log (x + 2) ^ 2 := by
     refine (norm_sum_le ..).trans ?_
     simp only [norm_mul, Complex.norm_natCast, norm_div,
@@ -87,7 +78,7 @@ theorem exists_abs_psi_sub_self_le_of_zeroFreeRightOf :
     _ = ‖(↑(Chebyshev.psi x - x) + S) - S‖ := by
       rw [add_sub_cancel_right, Complex.norm_real, Real.norm_eq_abs]
     _ ≤ A * Real.log x ^ 2 + B * x ^ θ * Real.log (x + 2) ^ 2 :=
-      norm_sub_le_of_le (hform hx) hS
+      norm_sub_le_of_le hfull hS
     _ ≤ A * x ^ θ * Real.log x ^ 2 + B * x ^ θ * (2 * Real.log x) ^ 2 := by
       have : 0 ≤ Real.log (x + 2) := Real.log_nonneg (by linarith)
       have : A ≤ A * x ^ θ := le_mul_of_one_le_right hA.le (Real.one_le_rpow hx₁ hθ)
