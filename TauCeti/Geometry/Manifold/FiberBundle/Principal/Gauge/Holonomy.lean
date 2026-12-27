@@ -99,15 +99,6 @@ variable (hA : IsConnectionForm A) (hA' : IsConnectionForm A')
 
 include hA
 
-omit [PreconnectedSpace B] in
-/-- Gauge equivalence changes the holonomy by conjugation with the value of the gauge function. -/
-private theorem holonomy_eq_of_inv_smul_eq {u : gaugeGroup G P IB IG}
-    (hu : (u : ManifoldTotalSpace G P → G) x₀ = g) (huA : u⁻¹ • A = A') :
-    ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
-      holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g := by
-  intro γ s t hγ hs hts
-  rw [← huA, inv_smul_eq_mpullback, hA.holonomy_mpullback_gaugeMap u.property hγ hs.symm hts, hu]
-
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
 include hA' hhol in
@@ -134,7 +125,8 @@ theorem IsConnectionForm.exists_apply_eq_and_inv_smul_eq_iff :
     (∃ u : gaugeGroup G P IB IG, (u : ManifoldTotalSpace G P → G) x₀ = g ∧ u⁻¹ • A = A') ↔
       ∀ (γ : ℝ → B) (s t : ℝ), ContMDiff 𝓘(ℝ, ℝ) IB 2 γ → γ s = proj G P x₀ → γ t = γ s →
         holonomy A' γ s t x₀ = g⁻¹ * holonomy A γ s t x₀ * g :=
-  ⟨fun ⟨_, hu, huA⟩ ↦ holonomy_eq_of_inv_smul_eq hA hu huA,
+  ⟨fun ⟨u, hu, huA⟩ γ s t _ _ _ ↦ by
+    rw [← huA, inv_smul_eq_mpullback, hA.holonomy_mpullback_gaugeMap u.property, hu],
     fun hhol ↦ hA.exists_apply_eq_and_inv_smul_eq_of_holonomy_eq hA' hhol⟩
 
 /-! ### The moduli spaces of flat connections -/
