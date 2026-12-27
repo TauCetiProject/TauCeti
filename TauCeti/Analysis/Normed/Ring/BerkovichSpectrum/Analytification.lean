@@ -160,7 +160,6 @@ instance instPartialOrder : PartialOrder (AffineAnalytification k A) :=
   PartialOrder.lift (⇑·) DFunLike.coe_injective
 
 /-- Pointwise characterization of the order on the analytification. -/
-@[simp]
 theorem le_def {x y : AffineAnalytification k A} : x ≤ y ↔ ∀ a, x a ≤ y a :=
   Iff.rfl
 
@@ -233,6 +232,10 @@ theorem toSpectrum_apply (x : AffineAnalytification k A) (c : k) :
     toSpectrum x c = x (algebraMap k A c) := by
   simp [toSpectrum]
 
+/-- The structure map to `M(k)` is monotone for the pointwise orders. -/
+theorem toSpectrum_mono : Monotone (toSpectrum : AffineAnalytification k A → Spectrum k) :=
+  fun x y h => Spectrum.le_def.2 fun c => by simpa using le_def.1 h (algebraMap k A c)
+
 /-! ### Functoriality -/
 
 /-- The continuous map `(Spec B / k)^an → (Spec A / k)^an`, `x ↦ x ∘ f`, induced by a
@@ -261,6 +264,10 @@ theorem comap_comp (g : B →ₐ[k] C) (f : A →ₐ[k] B) :
 theorem toSpectrum_comap (f : A →ₐ[k] B) (x : AffineAnalytification k B) :
     toSpectrum (comap f x) = toSpectrum x :=
   Spectrum.ext fun c => by simp
+
+/-- The map induced by a `k`-algebra homomorphism is monotone for the pointwise orders. -/
+theorem comap_mono (f : A →ₐ[k] B) : Monotone (comap f) :=
+  fun x y h => le_def.2 fun a => by simpa using le_def.1 h (f a)
 
 /-! ### The analytification of `Spec k` -/
 
@@ -614,7 +621,7 @@ theorem le_gaussPoint_iff {y : AffineAnalytification k k[X]} (hy : toSpectrum y 
 
 /-- The Gauss points over `x` are ordered by inclusion of their discs: `ζ(a, r) ≤ ζ(b, s)` exactly
 when `r ≤ s` and `x (a - b) ≤ s`. -/
-@[simp high]
+@[simp]
 theorem gaussPoint_le_gaussPoint_iff :
     gaussPoint x hx a r hr ≤ gaussPoint x hx b s hs ↔ r ≤ s ∧ x (a - b) ≤ s := by
   rw [le_gaussPoint_iff x hx b hs (by simp), gaussPoint_X_sub_C, max_le_iff]
