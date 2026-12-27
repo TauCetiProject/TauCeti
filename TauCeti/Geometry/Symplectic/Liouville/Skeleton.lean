@@ -349,6 +349,58 @@ theorem notMem_liouvilleSkeleton_of_mem_frontier (h : IsLiouvilleCompletion ω �
     x ∉ liouvilleSkeleton Z :=
   h.notMem_liouvilleSkeleton_of_notMem_interior hZ (disjoint_right.1 disjoint_interior_frontier hx)
 
+/-- The backward Liouville flow carries any compact set into any neighborhood of the
+skeleton for all sufficiently large times, uniformly over the compact set. -/
+theorem eventually_image_flowOf_neg_subset (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) {K U : Set M} (hK : IsCompact K)
+    (hU : U ∈ 𝓝ˢ (liouvilleSkeleton Z)) :
+    ∀ᶠ T in atTop, flowOf Z (-T) '' K ⊆ U := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨x, -⟩
+  · simp
+  have := h.finiteDimensional x
+  obtain ⟨ψ, hψ⟩ := h.exists_flow_eq hZ
+  -- The points of W still in W at time t form a decreasing family for t ≥ 0.
+  let F := fun t : ℝ ↦ flowOf Z t ⁻¹' W
+  have hF : Antitone F := by
+    intro s t hst y hy
+    have hm := h.flowOf_neg_mem hZ (h.isCompleteVectorField hZ)
+      (show flowOf Z t y ∈ W from hy) (sub_nonneg.mpr hst)
+    rwa [h.flowOf_flowOf hZ, neg_sub, sub_add_cancel] at hm
+  have hc : ∀ t, IsClosed (F t) := by
+    intro t
+    unfold F
+    rw [funext (hψ t)]
+    exact h.isClosed.preimage (ψ.continuous_toFun t)
+  have hd : Disjoint (W \ interior U) (⋂ t, F t) := by
+    refine disjoint_left.mpr fun y hy hy' ↦ hy.2 (subset_interior_iff_mem_nhdsSet.mpr hU ?_)
+    exact (h.mem_liouvilleSkeleton_iff hZ).mpr fun t _ ↦ mem_iInter.mp hy' t
+  obtain ⟨s, hs⟩ := (h.isCompact.diff isOpen_interior).elim_directed_family_closed
+    F hc hd hF.directed_ge
+  -- At large T both the time -T and the time s - T images of K lie in W.
+  have hW : ∀ᶠ T in atTop, ∀ y ∈ K, flowOf Z (-T) y ∈ W := by
+    filter_upwards [h.eventually_subset_image_flowOf hZ hK] with T hT y hy
+    obtain ⟨z, hz, rfl⟩ := hT hy
+    rwa [h.flowOf_flowOf hZ, neg_add_cancel, flowOf_zero Z]
+  filter_upwards [hW, (tendsto_atTop_add_const_right _ (-s) tendsto_id).eventually hW]
+    with T hT hTs
+  rintro _ ⟨y, hy, rfl⟩
+  apply interior_subset
+  by_contra hn
+  apply disjoint_left.mp hs ⟨hT y hy, hn⟩
+  change flowOf Z s (flowOf Z (-T) y) ∈ W
+  rw [h.flowOf_flowOf hZ, ← sub_eq_add_neg, ← neg_sub, sub_eq_add_neg T]
+  exact hTs y hy
+
+/-- A nonempty Liouville completion has nonempty skeleton. -/
+theorem liouvilleSkeleton_nonempty [Nonempty M] (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) : (liouvilleSkeleton Z).Nonempty := by
+  obtain ⟨x⟩ := ‹Nonempty M›
+  by_contra! he
+  have hu : ∅ ∈ 𝓝ˢ (liouvilleSkeleton Z) := by simp [he]
+  obtain ⟨T, hT⟩ := (h.eventually_image_flowOf_neg_subset hZ
+    (isCompact_singleton (x := x)) hu).exists
+  exact hT (mem_image_of_mem _ (mem_singleton x))
+
 end IsLiouvilleCompletion
 
 end TauCeti
