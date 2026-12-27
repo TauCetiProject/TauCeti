@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.AbsoluteValue.Place
 public import TauCeti.FieldTheory.Hilbertian.FullGroup
 public import TauCeti.FieldTheory.Hilbertian.NumberField
+import TauCeti.Analysis.Normed.Field.WithAbs
 import TauCeti.FieldTheory.RatFunc.RescaleEval
 
 /-!
@@ -17,8 +18,9 @@ Let `K` be a number field. The Hilbert set of a finite family of irreducible pol
 `K(T)[Y]` meets every product of balls around prescribed targets at finitely many places of `K`:
 for a finite set `S` of places, targets `z_w ∈ K` and `ε > 0`, some `t` in the Hilbert set satisfies
 `w (t - z_w) < ε` for every `w ∈ S`. Equivalently, the Hilbert set is dense in `∏_{w ∈ S} K`
-for the product of the topologies of the places. A finite set of parameters and the zeros of a
-nonzero polynomial guard can be avoided as well. Through
+for the product of the topologies of the places, and in the product `∏_{w ∈ S} K_w` of the
+completions. So it has a point in every product of nonempty open subsets of the `K_w`. A finite set
+of parameters and the zeros of a nonzero polynomial guard can be avoided as well. Through
 `TauCeti.RationalSpecialization.exists_hilbertSet_diff_subset_full_group`, this gives
 specializations of a separable polynomial with the full Galois group and prescribed local
 behaviour.
@@ -40,13 +42,16 @@ the absolute value of `m` at the finite places, where `1 + m u` is a unit.
 
 * `TauCeti.exists_mem_hilbertSet_forall_apply_sub_lt`: the Hilbert set meets every product of
   balls at finitely many places.
-* `TauCeti.exists_notMem_eval_ne_zero_mem_hilbertSet_forall_apply_sub_lt`: the same outside a
-  finite set and away from the zeros of a nonzero polynomial.
-* `TauCeti.dense_image_hilbertSet`: the Hilbert set is dense in the product over finitely many
-  places.
-* `TauCeti.exists_full_group_forall_apply_sub_lt`: a separable polynomial in `K(T)[Y]` has
-  specializations with the full Galois group arbitrarily close to prescribed targets at
-  finitely many places.
+* `TauCeti.dense_image_hilbertSet`, `TauCeti.dense_image_hilbertSet_completion`: the Hilbert set
+  is dense in the product over finitely many places of the copies of `K`, and of the completions.
+* `TauCeti.exists_notMem_eval_ne_zero_mem_hilbertSet_forall_algebraMap_mem`,
+  `TauCeti.exists_notMem_eval_ne_zero_mem_hilbertSet_forall_apply_sub_lt`: outside a finite set and
+  away from the zeros of a nonzero polynomial, the Hilbert set meets every product of nonempty open
+  subsets of the completions at finitely many places, and every product of balls.
+* `TauCeti.exists_full_group_forall_algebraMap_mem`,
+  `TauCeti.exists_full_group_forall_apply_sub_lt`: a separable polynomial in `K(T)[Y]` has
+  specializations with the full Galois group at parameters in prescribed nonempty open subsets of
+  the completions at finitely many places, and arbitrarily close to prescribed targets.
 
 ## References
 
@@ -60,7 +65,7 @@ open Polynomial
 
 namespace TauCeti
 
-open RationalSpecialization
+open AbsoluteValue.Completion RationalSpecialization
 
 variable {K : Type*} [Field K] [NumberField K]
 
@@ -143,23 +148,6 @@ theorem exists_mem_hilbertSet_forall_apply_sub_lt {s : Finset (RatFunc K)[X]}
     _ < ε / 2 + ε / 2 := add_lt_add hsmall (ht₀ w hw)
     _ = ε := add_halves ε
 
-/-- **Hilbert specialization with local conditions, finite avoidance and guards.** Over a number
-field `K`, every finite family of irreducible polynomials in `K(T)[Y]` has a parameter `t` in its
-Hilbert set, outside a prescribed finite set `A`, at which a prescribed nonzero polynomial
-`g ∈ K[T]` does not vanish, and with `w (t - z w) < ε` for every place `w` in a finite set `S`. -/
-theorem exists_notMem_eval_ne_zero_mem_hilbertSet_forall_apply_sub_lt
-    {s : Finset (RatFunc K)[X]} (hs : ∀ p ∈ s, Irreducible p) {g : K[X]} (hg : g ≠ 0) {A : Set K}
-    (hA : A.Finite) (S : Finset (AbsoluteValue.Place K)) (z : AbsoluteValue.Place K → K) {ε : ℝ}
-    (hε : 0 < ε) :
-    ∃ t ∉ A, g.eval t ≠ 0 ∧ t ∈ hilbertSet (s : Set (RatFunc K)[X]) ∧
-      ∀ w ∈ S, w (t - z w) < ε := by
-  classical
-  obtain ⟨q, hq, -, hqA⟩ := exists_hilbertSet_singleton_eq_setOf_notMem_and_eval_ne_zero hg hA
-  obtain ⟨t, ht, htS⟩ :=
-    exists_mem_hilbertSet_forall_apply_sub_lt (s := insert q s) (by simpa [hq] using hs) S z hε
-  rw [Finset.coe_insert, hilbertSet_insert, hqA] at ht
-  exact ⟨t, ht.1.1, ht.1.2, ht.2, htS⟩
-
 /-- **Density of Hilbert sets at finitely many places.** Over a number field `K`, the Hilbert set
 of a finite family of irreducible polynomials in `K(T)[Y]` is dense in the product of copies of
 `K` with the topologies of finitely many places. -/
@@ -177,6 +165,79 @@ theorem dense_image_hilbertSet {s : Finset (RatFunc K)[X]} (hs : ∀ p ∈ s, Ir
   simpa [dist_eq_norm, WithAbs.norm_eq_apply_ofAbs, WithAbs.algebraMap_right_apply,
     AbsoluteValue.Place.coe_apply] using htS w w.property
 
+/-- **Density of Hilbert sets in products of completions.** Over a number field `K`, the Hilbert
+set of a finite family of irreducible polynomials in `K(T)[Y]` is dense in `∏_{w ∈ S} K_w` for
+every finite set `S` of places, where `K_w` is the completion of `K` at `w`. -/
+theorem dense_image_hilbertSet_completion {s : Finset (RatFunc K)[X]}
+    (hs : ∀ p ∈ s, Irreducible p) (S : Finset (AbsoluteValue.Place K)) :
+    Dense (algebraMap K ((w : S) → (w : AbsoluteValue.Place K).val.Completion) ''
+      hilbertSet (s : Set (RatFunc K)[X])) := by
+  have h : ⇑(algebraMap K ((w : S) → (w : AbsoluteValue.Place K).val.Completion)) =
+      (Pi.map fun w : S ↦ ((↑) : WithAbs (w : AbsoluteValue.Place K).val → _)) ∘
+        algebraMap K ((w : S) → WithAbs (w : AbsoluteValue.Place K).val) := by
+    ext x w
+    rw [Function.comp_apply, Pi.map_apply, Pi.algebraMap_apply, Pi.algebraMap_apply,
+      AbsoluteValue.Completion.algebraMap_def]
+  rw [h, Set.image_comp]
+  exact (DenseRange.piMap fun w : S ↦ denseRange_coe (w : AbsoluteValue.Place K).val).dense_image
+    (.piMap fun w : S ↦ continuous_coe (w : AbsoluteValue.Place K).val)
+    (dense_image_hilbertSet hs S)
+
+/-- **Hilbert specialization with open local conditions.** Let `K` be a number field, `S` a finite
+set of places of `K`, and `W w` a nonempty open subset of the completion `K_w` for each `w ∈ S`.
+Every finite family of irreducible polynomials in `K(T)[Y]` has a parameter `t` in its Hilbert set,
+outside a prescribed finite set `A`, at which a prescribed nonzero polynomial `g ∈ K[T]` does not
+vanish, and whose image in `K_w` lies in `W w` for every `w ∈ S`. -/
+theorem exists_notMem_eval_ne_zero_mem_hilbertSet_forall_algebraMap_mem
+    {s : Finset (RatFunc K)[X]} (hs : ∀ p ∈ s, Irreducible p) {g : K[X]} (hg : g ≠ 0) {A : Set K}
+    (hA : A.Finite) (S : Finset (AbsoluteValue.Place K))
+    {W : (w : AbsoluteValue.Place K) → Set w.val.Completion} (hW : ∀ w ∈ S, IsOpen (W w))
+    (hWne : ∀ w ∈ S, (W w).Nonempty) :
+    ∃ t ∉ A, g.eval t ≠ 0 ∧ t ∈ hilbertSet (s : Set (RatFunc K)[X]) ∧
+      ∀ w ∈ S, algebraMap K w.val.Completion t ∈ W w := by
+  classical
+  obtain ⟨q, hq, -, hqA⟩ := exists_hilbertSet_singleton_eq_setOf_notMem_and_eval_ne_zero hg hA
+  obtain ⟨_, ⟨t, ht, rfl⟩, htW⟩ := (dense_image_hilbertSet_completion (s := insert q s)
+    (by simpa [hq] using hs) S).exists_mem_open
+      (isOpen_set_pi Set.finite_univ fun w _ ↦ hW w w.property)
+      (Set.univ_pi_nonempty_iff.mpr fun w ↦ hWne w w.property)
+  rw [Finset.coe_insert, hilbertSet_insert, hqA] at ht
+  exact ⟨t, ht.1.1, ht.1.2, ht.2, fun w hw ↦ htW ⟨w, hw⟩ (Set.mem_univ _)⟩
+
+/-- **Hilbert specialization with local conditions, finite avoidance and guards.** Over a number
+field `K`, every finite family of irreducible polynomials in `K(T)[Y]` has a parameter `t` in its
+Hilbert set, outside a prescribed finite set `A`, at which a prescribed nonzero polynomial
+`g ∈ K[T]` does not vanish, and with `w (t - z w) < ε` for every place `w` in a finite set `S`. -/
+theorem exists_notMem_eval_ne_zero_mem_hilbertSet_forall_apply_sub_lt
+    {s : Finset (RatFunc K)[X]} (hs : ∀ p ∈ s, Irreducible p) {g : K[X]} (hg : g ≠ 0) {A : Set K}
+    (hA : A.Finite) (S : Finset (AbsoluteValue.Place K)) (z : AbsoluteValue.Place K → K) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ t ∉ A, g.eval t ≠ 0 ∧ t ∈ hilbertSet (s : Set (RatFunc K)[X]) ∧
+      ∀ w ∈ S, w (t - z w) < ε := by
+  obtain ⟨t, htA, hgt, ht, htS⟩ :=
+    exists_notMem_eval_ne_zero_mem_hilbertSet_forall_algebraMap_mem hs hg hA S
+      (W := fun w ↦ Metric.ball (algebraMap K w.val.Completion (z w)) ε)
+      (fun _ _ ↦ Metric.isOpen_ball) (fun _ _ ↦ Metric.nonempty_ball.mpr hε)
+  exact ⟨t, htA, hgt, ht, fun w hw ↦ by
+    simpa [dist_eq_norm, ← map_sub, AbsoluteValue.Place.coe_apply] using htS w hw⟩
+
+/-- **Full-group specializations with open local conditions.** Over a number field `K`, a separable
+polynomial `f ∈ K(T)[Y]` has a specialization `f(t, Y)` with regular coefficients, the same degree,
+separable, and with Galois group isomorphic to that of `f`, at a parameter `t` whose image in the
+completion `K_w` lies in a prescribed nonempty open subset `W w` for every place `w` in a finite
+set `S`. -/
+theorem exists_full_group_forall_algebraMap_mem {f : (RatFunc K)[X]} (hf : f.Separable)
+    (S : Finset (AbsoluteValue.Place K)) {W : (w : AbsoluteValue.Place K) → Set w.val.Completion}
+    (hW : ∀ w ∈ S, IsOpen (W w)) (hWne : ∀ w ∈ S, (W w).Nonempty) :
+    ∃ t : K, (∀ n, (f.coeff n).denom.eval t ≠ 0) ∧ (specialize t f).natDegree = f.natDegree ∧
+      (specialize t f).Separable ∧ Nonempty ((specialize t f).Gal ≃* f.Gal) ∧
+      ∀ w ∈ S, algebraMap K w.val.Completion t ∈ W w := by
+  obtain ⟨g, A, hg, -, hA, hsub⟩ := exists_hilbertSet_diff_subset_full_group hf
+  obtain ⟨t, htA, -, ht, htS⟩ := exists_notMem_eval_ne_zero_mem_hilbertSet_forall_algebraMap_mem
+    (s := {g}) (by simpa using hg) one_ne_zero hA S hW hWne
+  obtain ⟨h₁, h₂, h₃, h₄⟩ := hsub ⟨by simpa using ht, htA⟩
+  exact ⟨t, h₁, h₂, h₃, h₄, htS⟩
+
 /-- **Full-group specializations with local conditions.** Over a number field `K`, a separable
 polynomial `f ∈ K(T)[Y]` has a specialization `f(t, Y)` with regular coefficients, the same degree,
 separable, and with Galois group isomorphic to that of `f`, at a parameter `t` with
@@ -186,10 +247,10 @@ theorem exists_full_group_forall_apply_sub_lt {f : (RatFunc K)[X]} (hf : f.Separ
     ∃ t : K, (∀ n, (f.coeff n).denom.eval t ≠ 0) ∧ (specialize t f).natDegree = f.natDegree ∧
       (specialize t f).Separable ∧ Nonempty ((specialize t f).Gal ≃* f.Gal) ∧
       ∀ w ∈ S, w (t - z w) < ε := by
-  obtain ⟨g, A, hg, -, hA, hsub⟩ := exists_hilbertSet_diff_subset_full_group hf
-  obtain ⟨t, htA, -, ht, htS⟩ := exists_notMem_eval_ne_zero_mem_hilbertSet_forall_apply_sub_lt
-    (s := {g}) (by simpa using hg) one_ne_zero hA S z hε
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := hsub ⟨by simpa using ht, htA⟩
-  exact ⟨t, h₁, h₂, h₃, h₄, htS⟩
+  obtain ⟨t, h₁, h₂, h₃, h₄, htS⟩ := exists_full_group_forall_algebraMap_mem hf S
+    (W := fun w ↦ Metric.ball (algebraMap K w.val.Completion (z w)) ε)
+    (fun _ _ ↦ Metric.isOpen_ball) (fun _ _ ↦ Metric.nonempty_ball.mpr hε)
+  exact ⟨t, h₁, h₂, h₃, h₄, fun w hw ↦ by
+    simpa [dist_eq_norm, ← map_sub, AbsoluteValue.Place.coe_apply] using htS w hw⟩
 
 end TauCeti
