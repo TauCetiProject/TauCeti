@@ -69,8 +69,7 @@ theorem exists_linearIndependent_sumElim {f : τ → V} (hf : LinearIndependent 
 /-- A linear map with prescribed values on a linearly independent family exists. -/
 theorem exists_linearMap_forall_apply_eq {W : Type*} [AddCommGroup W] [Module K W] {v : ι → V}
     (hv : LinearIndependent K v) (w : ι → W) : ∃ f : V →ₗ[K] W, ∀ i, f (v i) = w i := by
-  obtain ⟨f, hf⟩ := LinearMap.exists_extend
-    ((Finsupp.lsum ℕ fun i ↦ LinearMap.toSpanSingleton K W (w i)).comp hv.repr)
+  obtain ⟨f, hf⟩ := LinearMap.exists_extend ((Finsupp.linearCombination K w).comp hv.repr)
   refine ⟨f, fun i ↦ ?_⟩
   have h := LinearMap.congr_fun hf ⟨v i, subset_span ⟨i, rfl⟩⟩
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at h

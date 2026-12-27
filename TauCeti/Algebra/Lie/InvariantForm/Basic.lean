@@ -198,6 +198,13 @@ theorem apply_lie_cyclic (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a b c : L
     Φ ⁅b, c⁆ a = Φ ⁅a, b⁆ c := by
   rw [hΦ, ← lie_skew a b, map_neg, LinearMap.neg_apply, hΦs.eq]
 
+/-- Invariance moves the bracket `⁅x, y⁆` to the left as `⁅h, x⁆`, which acts by the scalar
+`c` when `x` is an eigenvector of `ad h`. -/
+theorem apply_lie_of_lie_eq_smul (hΦ : Φ.lieInvariant L) {h x : L} {c : R}
+    (hx : ⁅h, x⁆ = c • x) (y : L) : Φ h ⁅x, y⁆ = c * Φ x y := by
+  rw [← neg_eq_iff_eq_neg.2 (hΦ x h y), ← lie_skew, map_neg, LinearMap.neg_apply, neg_neg,
+    hx, map_smul, LinearMap.smul_apply, smul_eq_mul]
+
 /-- For an invariant form on a Lie algebra and commuting `p` and `X`, the form
 `(A, C) ↦ Φ ⁅A, p⁆ ⁅C, X⁆` is symmetric. No symmetry of `Φ` is needed. -/
 theorem apply_lie_lie_comm (hΦ : Φ.lieInvariant L) {p X : L} (hXp : ⁅X, p⁆ = 0) (A C : L) :

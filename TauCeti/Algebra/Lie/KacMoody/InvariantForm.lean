@@ -8,10 +8,12 @@ module
 public import TauCeti.Algebra.Lie.InvariantForm.Basic
 public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.InvariantForm.Basic
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Lie.KacMoody.CartanInjective
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.LinearAlgebra.LinearIndependent.Extend
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.SesquilinearForm.AdjointPair
 
 /-!
 # The invariant form of a symmetrizable Kac–Moody algebra
@@ -26,9 +28,9 @@ The extension is the unique bilinear form on `𝔤` that restricts to the given 
 invariant, `(⁅x, y⁆, z) = -(y, ⁅x, z⁆)`. It is symmetric, satisfies `(eᵢ, fⱼ) = δᵢⱼ / d i`, makes
 `𝔤_α` and `𝔤_β` orthogonal unless `α + β = 0`, and determines the bracket of opposite root vectors:
 `⁅x, y⁆ = (x, y) ν⁻¹(α)` for `x ∈ 𝔤_α` and `y ∈ 𝔤_{-α}`. The realization need not be minimal, the
-index set and `H` may be infinite, and the form on `H` may be degenerate; only `ν⁻¹`, the inverse of
-the map `H → H*` given by the form, needs nondegeneracy, and it is replaced in general by the
-element of the coroot span representing `α`.
+index set may be infinite, and `H` may be infinite-dimensional. The formula with `ν⁻¹` assumes
+that `H` is finite-dimensional and its form is nondegenerate. In general the bracket formula uses
+an element of the coroot span representing `α`.
 
 The radical of the form is an ideal. When the form on `H` is nondegenerate, the radical is the
 largest ideal meeting `H` trivially, so that the form on `𝔤` is nondegenerate exactly when there is
@@ -60,7 +62,7 @@ weights are proportional.
 * `LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_kacMoodyRootSpace`,
   `LinearMap.BilinForm.lieInvariant.ext_kacMoody`: orthogonality of root spaces for, and uniqueness
   of, arbitrary invariant forms.
-* `LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_cartanSubalgebra`,
+* `LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCartanSubalgebra`,
   `TauCeti.KacMoody.disjoint_ker_invariantForm_cartanSubalgebra`,
   `TauCeti.KacMoody.nondegenerate_invariantForm_iff`: the radical.
 
@@ -81,22 +83,19 @@ section Construction
 section RootVectors
 
 variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I ℤ}
-  (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
+  {R : CartanRealization (A.map (Int.cast : ℤ → K)) H}
 
-/-- An additive property of elements of the Kac–Moody algebra holds everywhere if it holds for
-root vectors with weights in the root lattice. -/
-private theorem induction_rootSpace {C : PresentedLieAlgebra R → Prop}
-    (h0 : C 0) (hadd : ∀ x y, C x → C y → C (x + y))
-    (h : ∀ α ∈ R.rootLattice, ∀ x ∈ rootSpace R α, C x) (x) : C x := by
-  have hx : x ∈ ⨆ α : R.rootLattice, rootSpace R α := by
-    rw [iSup_rootSpace_rootLattice_eq_top]; trivial
-  exact Submodule.iSup_induction _ (motive := C) hx (fun α x hx => h α α.property x hx) h0 hadd
-
-/-- The elements of weight `0` come from `H`. -/
-private theorem exists_cartanElement_eq [CharZero K] {x} (hx : x ∈ rootSpace R 0) :
-    ∃ h, cartanElement R h = x := by
-  rw [rootSpace_zero_eq] at hx
-  exact (mem_cartanSubalgebra_iff R).1 hx
+/-- Reduction of a property closed under zero and addition in each variable to pairs of root
+vectors. -/
+private theorem induction_rootSpace₂
+    {C : PresentedLieAlgebra R → PresentedLieAlgebra R → Prop}
+    (zero_left : ∀ y, C 0 y) (zero_right : ∀ x, C x 0)
+    (add_left : ∀ x x' y, C x y → C x' y → C (x + x') y)
+    (add_right : ∀ x y y', C x y → C x y' → C x (y + y'))
+    (h : ∀ α ∈ R.rootLattice, ∀ x ∈ rootSpace R α,
+      ∀ β ∈ R.rootLattice, ∀ y ∈ rootSpace R β, C x y) (x y) : C x y :=
+  induction_rootSpace R (zero_left y) (fun x x' => add_left x x' y)
+    (fun α hα x hx => induction_rootSpace R (zero_right x) (add_right x) (h α hα x hx) y) x
 
 end RootVectors
 
@@ -138,10 +137,6 @@ private theorem nonempty_formData (B : R.InvariantForm A) : Nonempty (FormData B
   obtain ⟨s, hs⟩ := (cartanElement R).exists_leftInverse_of_injective
     (LinearMap.ker_eq_bot.2 (cartanElement_injective' R))
   let e := LinearEquiv.ofBijective (DirectSum.coeLinearMap (rootSpace R)) (isInternal_rootSpace R)
-  have he {α : Dual K H} {x} (hx : x ∈ rootSpace R α) :
-      e.symm x = DirectSum.lof K _ (fun α => rootSpace R α) α ⟨x, hx⟩ := by
-    rw [LinearEquiv.symm_apply_eq]
-    exact (DirectSum.coeLinearMap_lof (rootSpace R) α ⟨x, hx⟩).symm
   let P := (rootSpace R 0).subtype ∘ₗ
     internalProjection (iSupIndep_rootSpace R) (iSup_rootSpace_eq_top R) 0
   exact ⟨{
@@ -155,7 +150,8 @@ private theorem nonempty_formData (B : R.InvariantForm A) : Nonempty (FormData B
     proj_of_ne := fun h hx => by
       simp [P, internalProjection_apply_eq_zero_of_mem_of_ne _ _ h hx]
     divHeight := DirectSum.toModule K _ _ (fun α => (ht' α)⁻¹ • (rootSpace R α).subtype) ∘ₗ e.symm
-    divHeight_apply := fun hx => by simp [he hx] }⟩
+    divHeight_apply := fun hx => by
+      simp [e, (isInternal_rootSpace R).ofBijective_coeLinearMap_symm_eq_lof hx] }⟩
 
 namespace FormData
 
@@ -193,17 +189,18 @@ private theorem form_of_ne {α : Dual K H} {x} (hα : α ≠ 0) (hx : x ∈ root
   simp [form_apply, D.divHeight_apply hx, D.proj_of_ne hα hx]
 
 private theorem form_symm (x y) : D.form x y = D.form y x := by
-  refine induction_rootSpace R (C := fun x => D.form x y = D.form y x) (by simp)
-    (fun _ _ h h' => by simp [h, h']) (fun α _ x hx => ?_) x
-  refine induction_rootSpace R (C := fun y => D.form x y = D.form y x) (by simp)
-    (fun _ _ h h' => by simp [h, h']) (fun β _ y hy => ?_) y
+  refine induction_rootSpace₂ (R := R) (C := fun x y => D.form x y = D.form y x)
+    (by simp) (by simp)
+    (fun _ _ _ h h' => by simp [h, h'])
+    (fun _ _ _ h h' => by simp [h, h']) ?_ x y
+  intro α _ x hx β _ y hy
   by_cases h : α + β = 0
   · obtain rfl := eq_neg_of_add_eq_zero_right h
     by_cases hα : α = 0
     · subst hα
       rw [neg_zero] at hy
-      obtain ⟨h, rfl⟩ := exists_cartanElement_eq R hx
-      obtain ⟨k, rfl⟩ := exists_cartanElement_eq R hy
+      obtain ⟨h, rfl⟩ := (mem_rootSpace_zero_iff R).1 hx
+      obtain ⟨k, rfl⟩ := (mem_rootSpace_zero_iff R).1 hy
       rw [form_cartanElement, form_cartanElement, B.isSymm.eq]
     · rw [D.form_of_ne hα hx, D.form_of_ne (neg_ne_zero.2 hα) hy, ← lie_skew]
       simp only [map_neg, inv_neg, neg_mul, mul_neg]
@@ -261,8 +258,8 @@ private theorem HasBracket.neg {α : Dual K H} (h : D.HasBracket α) : D.HasBrac
 
 private theorem hasBracket_zero : D.HasBracket 0 := fun x hx y hy => by
   rw [neg_zero] at hy
-  obtain ⟨h, rfl⟩ := exists_cartanElement_eq R hx
-  obtain ⟨k, rfl⟩ := exists_cartanElement_eq R hy
+  obtain ⟨h, rfl⟩ := (mem_rootSpace_zero_iff R).1 hx
+  obtain ⟨k, rfl⟩ := (mem_rootSpace_zero_iff R).1 hy
   simp
 
 private theorem form_eq_of_lie_eq {α : Dual K H} (hα : α ∈ R.rootLattice) (h0 : D.ht α ≠ 0) {x y}
@@ -333,22 +330,6 @@ private theorem cyclic_of_linearIndependent {α β γ : Dual K H} (hα : α ∈ 
   obtain ⟨h, h'⟩ := LinearIndependent.pair_iff.1 hi _ _ hf
   exact ⟨by linear_combination h - h', by linear_combination h⟩
 
-omit [CharZero K] in
-/-- An element of the root lattice proportional to a simple root is an integral multiple of it. -/
-private theorem exists_eq_zsmul_root (i : I) {c : K} (h : c • R.root i ∈ R.rootLattice) :
-    ∃ k : ℤ, c = k := by
-  obtain ⟨f, hf⟩ := R.exists_linearCombination_intCast_eq h
-  refine ⟨f i, ?_⟩
-  have := R.root_linearIndependent (hf.trans
-    (by simp : _ = Finsupp.linearCombination K R.root (Finsupp.single i c)))
-  simpa using (DFunLike.congr_fun this i).symm
-
-private theorem rootSpace_zsmul_root_eq_bot (i : I) {k : ℤ} (hk : k ≠ 0) (h1 : k ≠ 1)
-    (h2 : k ≠ -1) : rootSpace R (k • R.root i) = ⊥ := by
-  obtain ⟨n, rfl | rfl⟩ := k.eq_nat_or_neg
-  · simpa using rootSpace_nsmul_root_eq_bot R i (m := n) (by omega)
-  · simpa using rootSpace_neg_nsmul_root_eq_bot R i (m := n) (by omega)
-
 /-- Cyclicity of `(x, ⁅y, z⁆)` when `x` has weight `±αᵢ`. -/
 private theorem cyclic_of_root {i : I} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {β γ : Dual K H}
     (hβ : β ∈ R.rootLattice) (h0 : ε • R.root i + β + γ = 0) (sα : D.HasBracket (ε • R.root i))
@@ -365,7 +346,7 @@ private theorem cyclic_of_root {i : I} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {β
   obtain ⟨a, rfl⟩ := hi
   -- Now `β` is an integral multiple of `αᵢ`, so one of the three weights is zero or not a root.
   rw [← Int.cast_smul_eq_zsmul K, smul_smul] at hβ
-  obtain ⟨k, hk⟩ := exists_eq_zsmul_root i hβ
+  obtain ⟨k, hk⟩ := R.exists_intCast_eq_of_smul_root_mem_rootLattice i hβ
   have hβ' : a • ε • R.root i = k • R.root i := by
     rw [← Int.cast_smul_eq_zsmul K, smul_smul, hk, Int.cast_smul_eq_zsmul]
   rw [hβ'] at h0 sβ hy
@@ -375,19 +356,19 @@ private theorem cyclic_of_root {i : I} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {β
   by_cases hk0 : k = 0
   · subst hk0
     rw [zero_smul] at hy
-    obtain ⟨h, rfl⟩ := exists_cartanElement_eq R hy
+    obtain ⟨h, rfl⟩ := (mem_rootSpace_zero_iff R).1 hy
     have := D.cyclic_cartanElement (zsmul_mem (R.root_mem_rootLattice i) _)
       (by rw [← add_smul]; simp) sγ h hz hx
     exact ⟨this.2.symm, this.2.symm.trans this.1⟩
   by_cases hkε : ε + k = 0
   · rw [hkε, neg_zero, zero_smul] at hz
-    obtain ⟨h, rfl⟩ := exists_cartanElement_eq R hz
+    obtain ⟨h, rfl⟩ := (mem_rootSpace_zero_iff R).1 hz
     have := D.cyclic_cartanElement hα (by rw [← add_smul, hkε, zero_smul]) sα h hx hy
     exact ⟨this.1.symm.trans this.2, this.1.symm⟩
   by_cases hk1 : k = 1 ∨ k = -1
-  · rw [rootSpace_zsmul_root_eq_bot i (by omega) (by omega) (by omega), Submodule.mem_bot] at hz
+  · rw [rootSpace_zsmul_root_eq_bot R i (by omega) (by omega) (by omega), Submodule.mem_bot] at hz
     simp [hz]
-  · rw [rootSpace_zsmul_root_eq_bot i (by omega) (by omega) (by omega), Submodule.mem_bot] at hy
+  · rw [rootSpace_zsmul_root_eq_bot R i (by omega) (by omega) (by omega), Submodule.mem_bot] at hy
     simp [hy]
 
 /-! ### The induction on the height -/
@@ -517,13 +498,6 @@ private theorem rightNormedBracket_cases {α : Dual K H} {n : ℕ} (hα : D.ht �
     refine Or.inr ⟨by simp, j, w', rfl, by rw [hlen]; simp, ?_⟩
     rw [← hw]; simp only [List.map_cons, List.sum_cons]; abel
 
-omit [CharZero K] in
-private theorem sum_map_root_mem_rootLattice (l : List I) :
-    (l.map R.root).sum ∈ R.rootLattice :=
-  list_sum_mem fun x hx => by
-    obtain ⟨i, _, rfl⟩ := List.mem_map.1 hx
-    exact R.root_mem_rootLattice i
-
 private theorem hasBracket_of_mem_posRootCone (n : ℕ) :
     ∀ α ∈ R.posRootCone, D.ht α = n → D.HasBracket α := by
   induction n using Nat.strong_induction_on with
@@ -558,7 +532,7 @@ private theorem hasBracket_of_mem_posRootCone (n : ℕ) :
     · omega
     · omega
     · rw [rightNormedBracket_cons, rightNormedBracket_cons, ← hw2]
-      exact D.lie_lie_lie_eq h2 IH (sum_map_root_mem_rootLattice _) hw1 (hw2.trans hv2.symm)
+      exact D.lie_lie_lie_eq h2 IH (R.sum_map_root_mem_rootLattice _) hw1 (hw2.trans hv2.symm)
         (rightNormedBracket_positiveGenerator_mem_rootSpace R i w')
         (rightNormedBracket_negativeGenerator_mem_rootSpace R j v')
   | zero_left => simp
@@ -581,10 +555,11 @@ private theorem hasBracket_all (α : Dual K H) : D.HasBracket α := by
 
 private theorem form_lie_of_root {i : I} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {x}
     (hx : x ∈ rootSpace R (ε • R.root i)) (y z) : D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆ := by
-  refine induction_rootSpace R (C := fun y => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆) (by simp)
-    (fun _ _ h h' => by simp [h, h', add_comm]) (fun β hβ y hy => ?_) y
-  refine induction_rootSpace R (C := fun z => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆) (by simp)
-    (fun _ _ h h' => by simp [h, h', add_comm]) (fun γ _ z hz => ?_) z
+  refine induction_rootSpace₂ (R := R) (C := fun y z => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆)
+    (by simp) (by simp)
+    (fun _ _ _ h h' => by simp [h, h', add_comm])
+    (fun _ _ _ h h' => by simp [h, h', add_comm]) ?_ y z
+  intro β hβ y hy γ _ z hz
   by_cases h0 : ε • R.root i + β + γ = 0
   · obtain ⟨h1, h2⟩ := D.cyclic_of_root hε hβ h0 (D.hasBracket_all _) (D.hasBracket_all _)
       (D.hasBracket_all _) hx hy hz
@@ -595,10 +570,11 @@ private theorem form_lie_of_root {i : I} {ε : ℤ} (hε : ε = 1 ∨ ε = -1) {
 private theorem form_lie_cartanElement (h : H) (y z) :
     D.form ⁅cartanElement R h, y⁆ z = -D.form y ⁅cartanElement R h, z⁆ := by
   set x := cartanElement R h
-  refine induction_rootSpace R (C := fun y => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆) (by simp)
-    (fun _ _ h h' => by simp [h, h', add_comm]) (fun β _ y hy => ?_) y
-  refine induction_rootSpace R (C := fun z => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆) (by simp)
-    (fun _ _ h h' => by simp [h, h', add_comm]) (fun γ _ z hz => ?_) z
+  refine induction_rootSpace₂ (R := R) (C := fun y z => D.form ⁅x, y⁆ z = -D.form y ⁅x, z⁆)
+    (by simp) (by simp)
+    (fun _ _ _ h h' => by simp [h, h', add_comm])
+    (fun _ _ _ h h' => by simp [h, h', add_comm]) ?_ y z
+  intro β _ y hy γ _ z hz
   rw [lie_cartanElement_of_mem_rootSpace R hy, lie_cartanElement_of_mem_rootSpace R hz]
   by_cases h0 : β + γ = 0
   · simp [eq_neg_of_add_eq_zero_right h0]
@@ -650,12 +626,11 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
 
 /-- For an invariant form, the pairing of `h ∈ H` with a bracket `⁅x, y⁆`, where `x` has weight
 `α`, is `α h * Φ x y`. -/
-theorem _root_.LinearMap.BilinForm.lieInvariant.apply_cartanElement_lie
+theorem _root_.LinearMap.BilinForm.lieInvariant.apply_kacMoodyCartanElement_lie
     (hΦ : Φ.lieInvariant (PresentedLieAlgebra R)) {α : Dual K H} {x : PresentedLieAlgebra R}
     (hx : x ∈ rootSpace R α) (h : H) (y : PresentedLieAlgebra R) :
     Φ (cartanElement R h) ⁅x, y⁆ = α h * Φ x y := by
-  rw [← neg_eq_iff_eq_neg.2 (hΦ x _ y), ← lie_skew, map_neg, LinearMap.neg_apply, neg_neg,
-    lie_cartanElement_of_mem_rootSpace R hx, map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact hΦ.apply_lie_of_lie_eq_smul (lie_cartanElement_of_mem_rootSpace R hx h) y
 
 /-- For an invariant form, the root spaces of `α` and `β` are orthogonal unless `α + β = 0`. -/
 theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_kacMoodyRootSpace
@@ -663,12 +638,10 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.apply_eq_zero_of_mem_kacMoodyRoo
     {x y : PresentedLieAlgebra R} (hx : x ∈ rootSpace R α) (hy : y ∈ rootSpace R β) :
     Φ x y = 0 := by
   obtain ⟨k, hk⟩ := DFunLike.ne_iff.1 h
-  have hinv := hΦ (cartanElement R k) x y
-  rw [lie_cartanElement_of_mem_rootSpace R hx, lie_cartanElement_of_mem_rootSpace R hy, map_smul,
-    map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at hinv
-  refine (mul_eq_zero.1 ?_).resolve_left hk
-  rw [LinearMap.add_apply]
-  linear_combination hinv
+  exact (hΦ.isSkewAdjoint_toEnd (cartanElement R k)).apply_eq_zero_of_mem_genEigenspace
+    (IsSMulRegular.of_ne_zero hk)
+    (Module.End.mem_genEigenspace_one.2 (lie_cartanElement_of_mem_rootSpace R hx k))
+    (Module.End.mem_genEigenspace_one.2 (lie_cartanElement_of_mem_rootSpace R hy k))
 
 /-- An invariant form on a Kac–Moody algebra is determined by its restriction to `H`. -/
 theorem _root_.LinearMap.BilinForm.lieInvariant.ext_kacMoody [CharZero K]
@@ -676,31 +649,33 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.ext_kacMoody [CharZero K]
     (h : ∀ x y, Φ (cartanElement R x) (cartanElement R y) =
       Ψ (cartanElement R x) (cartanElement R y)) : Φ = Ψ := by
   ext x y
-  refine induction_rootSpace R (C := fun x => Φ x y = Ψ x y) (by simp)
-    (fun _ _ h h' => by simp [h, h']) (fun α _ x hx => ?_) x
-  refine induction_rootSpace R (C := fun y => Φ x y = Ψ x y) (by simp)
-    (fun _ _ h h' => by simp [h, h']) (fun β _ y hy => ?_) y
+  refine induction_rootSpace₂ (R := R) (C := fun x y => Φ x y = Ψ x y)
+    (by simp) (by simp)
+    (fun _ _ _ h h' => by simp [h, h'])
+    (fun _ _ _ h h' => by simp [h, h']) ?_ x y
+  intro α _ x hx β _ y hy
   by_cases h0 : α + β = 0
   · have hxy := lie_mem_rootSpace R hx hy
     rw [h0] at hxy
-    obtain ⟨k, hk⟩ := exists_cartanElement_eq R hxy
+    obtain ⟨k, hk⟩ := (mem_rootSpace_zero_iff R).1 hxy
     by_cases hα : α = 0
     · subst hα
       rw [zero_add] at h0
       subst h0
-      obtain ⟨x, rfl⟩ := exists_cartanElement_eq R hx
-      obtain ⟨y, rfl⟩ := exists_cartanElement_eq R hy
+      obtain ⟨x, rfl⟩ := (mem_rootSpace_zero_iff R).1 hx
+      obtain ⟨y, rfl⟩ := (mem_rootSpace_zero_iff R).1 hy
       exact h x y
     · obtain ⟨l, hl⟩ := DFunLike.ne_iff.1 hα
       refine mul_left_cancel₀ hl ?_
-      rw [← hΦ.apply_cartanElement_lie hx, ← hΨ.apply_cartanElement_lie hx, ← hk, h]
+      rw [← hΦ.apply_kacMoodyCartanElement_lie hx, ← hΨ.apply_kacMoodyCartanElement_lie hx, ← hk, h]
   · rw [hΦ.apply_eq_zero_of_mem_kacMoodyRootSpace h0 hx hy,
       hΨ.apply_eq_zero_of_mem_kacMoodyRootSpace h0 hx hy]
 
 /-- An ideal of a Kac–Moody algebra meeting `H` trivially lies in the radical of every invariant
 form. -/
-theorem _root_.LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_cartanSubalgebra [CharZero K]
-    (hΦ : Φ.lieInvariant (PresentedLieAlgebra R)) {J : LieIdeal K (PresentedLieAlgebra R)}
+theorem _root_.LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_kacMoodyCartanSubalgebra
+    [CharZero K] (hΦ : Φ.lieInvariant (PresentedLieAlgebra R))
+    {J : LieIdeal K (PresentedLieAlgebra R)}
     (hJ : Disjoint J.toSubmodule (cartanSubalgebra R).toSubmodule) :
     J.toSubmodule ≤ LinearMap.ker Φ := by
   have hgr := J.toSubmodule.inf_iSup_iInf_eigenspace
@@ -719,7 +694,7 @@ theorem _root_.LinearMap.BilinForm.lieInvariant.le_ker_of_disjoint_cartanSubalge
     · obtain ⟨l, hl⟩ := DFunLike.ne_iff.1 hα
       have hxy : ⁅x, y⁆ = 0 := Submodule.disjoint_def.1 hJ _ (lie_mem_left K _ J x y hxJ)
         (h0 ▸ lie_mem_rootSpace R hx hy)
-      have := hΦ.apply_cartanElement_lie hx l y
+      have := hΦ.apply_kacMoodyCartanElement_lie hx l y
       rw [hxy, map_zero, eq_comm] at this
       exact (mul_eq_zero.1 this).resolve_left hl
   · exact hΦ.apply_eq_zero_of_mem_kacMoodyRootSpace h0 hx hy
@@ -783,9 +758,64 @@ theorem invariantForm_positiveGenerator_negativeGenerator_of_ne {i j : I} (hij :
     (by rw [← sub_eq_add_neg]; exact sub_ne_zero.2 (R.root_linearIndependent.injective.ne hij))
     (positiveGenerator_mem_rootSpace R i) (negativeGenerator_mem_rootSpace R j)
 
+/-- The normalization `(fᵢ, eᵢ) = 1 / d i`. -/
+@[simp]
+theorem invariantForm_negativeGenerator_positiveGenerator_self (i : I) :
+    invariantForm B (negativeGenerator R i) (positiveGenerator R i) = (A.symmetrizer i : K)⁻¹ :=
+  (isSymm_invariantForm B).eq _ _ |>.trans
+    (invariantForm_positiveGenerator_negativeGenerator_self B i)
+
+/-- The generators `fᵢ` and `eⱼ` are orthogonal for `i ≠ j`. -/
+@[simp]
+theorem invariantForm_negativeGenerator_positiveGenerator_of_ne {i j : I} (hij : i ≠ j) :
+    invariantForm B (negativeGenerator R i) (positiveGenerator R j) = 0 :=
+  (isSymm_invariantForm B).eq _ _ |>.trans
+    (invariantForm_positiveGenerator_negativeGenerator_of_ne B hij.symm)
+
+/-- The Cartan subalgebra is orthogonal to each raising generator. -/
+@[simp]
+theorem invariantForm_cartanElement_positiveGenerator (h : H) (i : I) :
+    invariantForm B (cartanElement R h) (positiveGenerator R i) = 0 :=
+  (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace
+    (by simpa using R.root_linearIndependent.ne_zero i)
+    (cartanElement_mem_rootSpace_zero R h) (positiveGenerator_mem_rootSpace R i)
+
+/-- Each raising generator is orthogonal to the Cartan subalgebra. -/
+@[simp]
+theorem invariantForm_positiveGenerator_cartanElement (i : I) (h : H) :
+    invariantForm B (positiveGenerator R i) (cartanElement R h) = 0 :=
+  (isSymm_invariantForm B).eq _ _ |>.trans (invariantForm_cartanElement_positiveGenerator B h i)
+
+/-- The Cartan subalgebra is orthogonal to each lowering generator. -/
+@[simp]
+theorem invariantForm_cartanElement_negativeGenerator (h : H) (i : I) :
+    invariantForm B (cartanElement R h) (negativeGenerator R i) = 0 :=
+  (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace
+    (by simpa using R.root_linearIndependent.ne_zero i)
+    (cartanElement_mem_rootSpace_zero R h) (negativeGenerator_mem_rootSpace R i)
+
+/-- Each lowering generator is orthogonal to the Cartan subalgebra. -/
+@[simp]
+theorem invariantForm_negativeGenerator_cartanElement (i : I) (h : H) :
+    invariantForm B (negativeGenerator R i) (cartanElement R h) = 0 :=
+  (isSymm_invariantForm B).eq _ _ |>.trans (invariantForm_cartanElement_negativeGenerator B h i)
+
+/-- The form vanishes on pairs of raising generators. -/
+@[simp]
+theorem invariantForm_positiveGenerator_positiveGenerator (i j : I) :
+    invariantForm B (positiveGenerator R i) (positiveGenerator R j) = 0 := by
+  refine (lieInvariant_invariantForm B).apply_eq_zero_of_mem_kacMoodyRootSpace ?_
+    (positiveGenerator_mem_rootSpace R i) (positiveGenerator_mem_rootSpace R j)
+  intro h
+  have hj : -R.root i ∈ R.posRootCone :=
+    (eq_neg_of_add_eq_zero_right h) ▸ R.root_mem_posRootCone j
+  exact R.root_linearIndependent.ne_zero i
+    (R.isPointed_posRootCone _ (R.root_mem_posRootCone i) hj)
+
 /-- **The bracket of opposite root vectors** (Kac, Theorem 2.2(e)): `⁅x, y⁆ = (x, y) t` for `x` of
 weight `α` and `y` of weight `-α`, where `t` is the element of the coroot span representing `α`.
-The form on `H` may be degenerate. -/
+The form on `H` may be degenerate. For `α` in the span of the simple roots, such a `t` exists by
+`TauCeti.CartanRealization.InvariantForm.exists_mem_corootSpan_form_eq`. -/
 theorem lie_eq_invariantForm_smul {α : Dual K H} {t : H} (ht : t ∈ R.corootSpan)
     (htα : ∀ h, B.form t h = α h) {x y : PresentedLieAlgebra R} (hx : x ∈ rootSpace R α)
     (hy : y ∈ rootSpace R (-α)) :
@@ -802,19 +832,19 @@ theorem lie_eq_invariantForm_smul {α : Dual K H} {t : H} (ht : t ∈ R.corootSp
   · rw [rootSpace_eq_bot_of_notMem_rootLattice R hα, Submodule.mem_bot] at hx
     simp [hx]
 
-/-- For a nondegenerate form on `H`, with associated isomorphism `ν : H ≃ H*`, the bracket of
-`x ∈ 𝔤_α` and `y ∈ 𝔤_{-α}` is `(x, y) ν⁻¹(α)` (Kac, Theorem 2.2(e)). -/
+/-- For finite-dimensional `H` with a nondegenerate form and associated isomorphism `ν : H ≃ H*`,
+the bracket of `x ∈ 𝔤_α` and `y ∈ 𝔤_{-α}` is `(x, y) ν⁻¹(α)` (Kac, Theorem 2.2(e)). -/
 theorem lie_eq_invariantForm_smul_toDual_symm [FiniteDimensional K H] (hB : B.form.Nondegenerate)
     {α : Dual K H} {x y : PresentedLieAlgebra R} (hx : x ∈ rootSpace R α)
     (hy : y ∈ rootSpace R (-α)) :
     ⁅x, y⁆ = invariantForm B x y • cartanElement R ((B.form.toDual hB).symm α) := by
   have hxy := lie_mem_rootSpace R hx hy
   rw [add_neg_cancel] at hxy
-  obtain ⟨k, hk⟩ := exists_cartanElement_eq R hxy
+  obtain ⟨k, hk⟩ := (mem_rootSpace_zero_iff R).1 hxy
   rw [← hk, ← map_smul]
   congr 1
   refine (B.form.toDual hB).injective (LinearMap.ext fun h => ?_)
-  have := (lieInvariant_invariantForm B).apply_cartanElement_lie hx h y
+  have := (lieInvariant_invariantForm B).apply_kacMoodyCartanElement_lie hx h y
   rw [← hk, invariantForm_cartanElement_cartanElement, B.isSymm.eq] at this
   simp [LinearMap.BilinForm.toDual_def, this, mul_comm]
 
@@ -825,6 +855,14 @@ theorem invariantForm_chevalleyInvolution (x y : PresentedLieAlgebra R) :
   have h := (eq_invariantForm_iff B).2 ⟨(lieInvariant_invariantForm B).compl₁₂
     (chevalleyInvolution R : PresentedLieAlgebra R →ₗ⁅K⁆ PresentedLieAlgebra R), by simp⟩
   simpa using LinearMap.congr_fun₂ h x y
+
+/-- The form vanishes on pairs of lowering generators. -/
+@[simp]
+theorem invariantForm_negativeGenerator_negativeGenerator (i j : I) :
+    invariantForm B (negativeGenerator R i) (negativeGenerator R j) = 0 := by
+  simpa only [chevalleyInvolution_positiveGenerator, map_neg, LinearMap.neg_apply, neg_neg] using
+    (invariantForm_chevalleyInvolution B (positiveGenerator R i) (positiveGenerator R j)).trans
+      (invariantForm_positiveGenerator_positiveGenerator B i j)
 
 /-! ### The radical -/
 
@@ -837,7 +875,7 @@ theorem disjoint_ker_invariantForm_cartanSubalgebra (hB : B.form.Nondegenerate) 
   obtain ⟨h, rfl⟩ := (mem_cartanSubalgebra_iff R).1 hxH
   have hh : h ∈ LinearMap.ker B.form := LinearMap.mem_ker.2 <| LinearMap.ext fun k => by
     rw [← invariantForm_cartanElement_cartanElement, LinearMap.mem_ker.1 hx]
-    rfl
+    simp only [LinearMap.zero_apply]
   rw [B.nondegenerate_form_iff_ker_eq_bot.1 hB, Submodule.mem_bot] at hh
   rw [hh, map_zero]
 
@@ -852,11 +890,11 @@ theorem nondegenerate_invariantForm_iff (hB : B.form.Nondegenerate) :
   rw [LinearMap.separatingLeft_iff_ker_eq_bot]
   refine ⟨fun h J hJ => ?_, fun h => ?_⟩
   · rw [← LieSubmodule.toSubmodule_eq_bot, ← le_bot_iff, ← h]
-    exact hinv.le_ker_of_disjoint_cartanSubalgebra hJ
+    exact hinv.le_ker_of_disjoint_kacMoodyCartanSubalgebra hJ
   · have hker : (LieAlgebra.InvariantForm.orthogonal _ hinv ⊤).toSubmodule =
         LinearMap.ker (invariantForm B) := by
-      ext y
-      simp [LinearMap.ext_iff, hsymm.eq y]
+      rw [LieAlgebra.InvariantForm.orthogonal_toSubmodule, LieSubmodule.top_toSubmodule,
+        LinearMap.BilinForm.orthogonal_top_eq_ker hsymm.isRefl]
     have hbot := h _ (hker ▸ disjoint_ker_invariantForm_cartanSubalgebra B hB)
     rw [← hker, hbot, LieSubmodule.bot_toSubmodule]
 
