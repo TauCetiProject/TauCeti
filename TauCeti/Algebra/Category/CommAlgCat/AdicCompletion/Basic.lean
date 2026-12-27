@@ -12,9 +12,9 @@ public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.Maps
 
-import Mathlib.CategoryTheory.Adjunction.Restrict
 import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.CategoryTheory.Adjunction.Restrict
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
@@ -364,9 +364,7 @@ commutative algebras. -/
 noncomputable def AdicCompleteAlg.completedExtendRestrictScalarsAdj (hI : I.FG) :
     AdicCompleteAlg.completedExtendScalars.{u, v, w} R S I hI ⊣
       AdicCompleteAlg.restrictScalars.{u, v, max v w} R S I :=
-  (CommAlgCat.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).restrictFullyFaithful
-    (iC := ObjectProperty.ι _) (iD := 𝟭 _) (ObjectProperty.fullyFaithfulι _)
-    (Functor.FullyFaithful.id _) (Iso.refl _) (Iso.refl _)
+  (CommAlgCat.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).fullSubcategoryLeft _
 
 /-- Element-level evaluation of the hom-set equivalence of
 `AdicCompleteAlg.completedExtendRestrictScalarsAdj`. -/
@@ -378,8 +376,7 @@ theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI
     dsimp% only [ObjectProperty.lift_obj_obj, Functor.comp_obj, ObjectProperty.ι_obj]
       ((((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom
         ).hom x = f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x))) := by
-  rw [AdicCompleteAlg.completedExtendRestrictScalarsAdj,
-    Adjunction.restrictFullyFaithful_homEquiv_apply]
+  rw [AdicCompleteAlg.completedExtendRestrictScalarsAdj, Adjunction.homEquiv_unit]
   simp [CommAlgCat.completedExtendRestrictScalarsAdj_unit_app_hom.{u, v, w} R S I hI A.obj x]
 
 /-- Evaluation of the inverse hom-set equivalence of
