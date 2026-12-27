@@ -79,12 +79,9 @@ private theorem exists_isFiniteLocallyFree_restrict {i : I} [QuasiSeparatedSpace
   -- Descend the isomorphism over the restricted diagram `opensDiagram D i V`, from its stage `t`,
   -- which is the preimage of `V` by `opensDiagram_obj`.
   let t : Over i := Over.mk (𝟙 i)
-  have : CompactSpace ((opensDiagram D i V).obj t) :=
-    isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ V.isOpen hV)
+  have := compactSpace_opensDiagram_obj hV t
   have : QuasiSeparatedSpace (D.obj t.left) := ‹_›
-  have : QuasiSeparatedSpace ((opensDiagram D i V).obj t) :=
-    (isQuasiSeparated_iff_quasiSeparatedSpace _ (D.map t.hom ⁻¹ᵁ V).isOpen).mp
-      (.of_quasiSeparatedSpace _)
+  have := quasiSeparatedSpace_opensDiagram_obj V t
   let p : (opensDiagram D i V).obj t ⟶ D.obj i := (D.map t.hom ⁻¹ᵁ V).ι ≫ D.map t.hom
   let M₀ := (PB p).obj M
   let F₀ : ((opensDiagram D i V).obj t).Modules := SheafOfModules.free J

@@ -220,7 +220,9 @@ private theorem exists_surjective_app_pullback (f : X ⟶ Y) [IsAffineHom f] [Co
   have : H.IsQuasicoherent := isQuasicoherent_pushforward E f
   have : IsAffine U.toScheme := hU
   let F : U.toScheme.Modules := SheafOfModules.free (ULift.{u} (Fin n))
-  let t (k : ULift.{u} (Fin n)) : Γ(H.restrict U.ι, ⊤) := s k.down
+  -- The sections of `H` over an open are those of `E` over its preimage, by `pushforward_obj_obj`.
+  let s' (k : Fin n) : Γ(H, U.ι ''ᵁ ⊤) := s k
+  let t (k : ULift.{u} (Fin n)) : Γ(H.restrict U.ι, ⊤) := (H.restrictAppIso U.ι ⊤).inv (s' k.down)
   let φ : F ⟶ H.restrict U.ι :=
     (H.restrict U.ι).freeHomEquiv.symm fun k ↦ (H.restrict U.ι).sectionsEquivTop.symm (t k)
   have : F.IsFinitePresentation := inferInstance
@@ -229,16 +231,22 @@ private theorem exists_surjective_app_pullback (f : X ⟶ Y) [IsAffineHom f] [Co
   refine Hom.exists_app_eq_of_mem_span _ (s := Set.range s) ?_ (hs ▸ Submodule.mem_top)
   rintro _ ⟨k, rfl⟩
   let z := e.inv.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩))
-  refine ⟨f.pullbackSections G (U.ι ''ᵁ ⊤) z, ?_⟩
-  refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ z).symm.trans ?_
+  let w := (G.restrictAppIso U.ι ⊤).hom z
+  refine ⟨f.pullbackSections G (U.ι ''ᵁ ⊤) w, ?_⟩
+  refine (pullbackPushforwardAdjunction_homEquiv_app_apply f _ _ w).symm.trans ?_
   rw [Equiv.apply_symm_apply]
   have h1 : ((restrictFunctor U.ι).map ψ).app ⊤ z = φ.app ⊤ (e.hom.app ⊤ z) := by
     rw [hψ, Hom.comp_app, ConcreteCategory.comp_apply]
   have h2 : e.hom.app ⊤ z = F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩) := by
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, e.inv_hom_id, Hom.id_app,
       ConcreteCategory.id_apply]
-  refine h1.trans ((congrArg _ h2).trans ?_)
-  exact app_freeHomEquiv_symm_freeSection _ t ⟨k⟩
+  have h3 : φ.app ⊤ (F.sectionsEquivTop (SheafOfModules.freeSection ⟨k⟩)) = t ⟨k⟩ :=
+    app_freeHomEquiv_symm_freeSection _ t ⟨k⟩
+  have h4 : ψ.app (U.ι ''ᵁ ⊤) w = s' k := by
+    rw [← ConcreteCategory.comp_apply, ← restrictFunctor_map_app_restrictAppIso_hom,
+      ConcreteCategory.comp_apply, h1, h2, h3, ← ConcreteCategory.comp_apply, Iso.inv_hom_id,
+      ConcreteCategory.id_apply]
+  exact h4
 
 /-- **Finitely presented modules on the base generate along an affine morphism.** Let `f : X ⟶ Y` be
 an affine morphism to a quasi-compact quasi-separated scheme. Every quasi-coherent `𝒪_X`-module of

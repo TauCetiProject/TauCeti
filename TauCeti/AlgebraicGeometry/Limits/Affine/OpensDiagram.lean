@@ -139,6 +139,20 @@ lemma opensDiagram_map_ι_map (A : (F.obj i₀).Opens) {j j' : Over i₀} (g : j
   (Scheme.Hom.resLE_comp_ι_assoc _ _ _).trans
     (congrArg (_ ≫ ·) ((F.map_comp _ _).symm.trans (congrArg F.map (Over.w g))))
 
+/-- If the transition morphisms are quasi-compact, for instance affine, then the preimages of a
+quasi-compact open of a stage in the later stages are quasi-compact. -/
+lemma compactSpace_opensDiagram_obj [∀ {i j} (f : i ⟶ j), QuasiCompact (F.map f)]
+    {A : (F.obj i₀).Opens} (hA : IsCompact (A : Set (F.obj i₀))) (j : Over i₀) :
+    CompactSpace ((opensDiagram F i₀ A).obj j) :=
+  isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
+
+/-- The preimages of an open in quasi-separated stages are quasi-separated. -/
+lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
+    [QuasiSeparatedSpace (F.obj j.left)] :
+    QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
+  (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
+    (.of_quasiSeparatedSpace _)
+
 /-! ### The stages over `i₀` as schemes over `F i₀`
 
 `sliceDiagram` and `sliceCone` are abbreviations, so `simp` unfolds them and proves the lemmas on
@@ -235,21 +249,6 @@ open TauCeti.AlgebraicGeometry
 
 variable {I : Type u} [Category.{u} I] [IsCofiltered I] {F : I ⥤ Scheme.{u}}
   [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] {c : Cone F} {i₀ : I}
-
-omit [IsCofiltered I] in
-/-- The preimages of a quasi-compact open of a stage in the later stages are quasi-compact. -/
-private lemma compactSpace_opensDiagram_obj {A : (F.obj i₀).Opens}
-    (hA : IsCompact (A : Set (F.obj i₀))) (j : Over i₀) :
-    CompactSpace ((opensDiagram F i₀ A).obj j) :=
-  isCompact_iff_compactSpace.mp (QuasiCompact.isCompact_preimage _ A.isOpen hA)
-
-omit [IsCofiltered I] [∀ {i j} (f : i ⟶ j), IsAffineHom (F.map f)] in
-/-- The preimages of an open in quasi-separated stages are quasi-separated. -/
-private lemma quasiSeparatedSpace_opensDiagram_obj (A : (F.obj i₀).Opens) (j : Over i₀)
-    [QuasiSeparatedSpace (F.obj j.left)] :
-    QuasiSeparatedSpace ((opensDiagram F i₀ A).obj j) :=
-  (isQuasiSeparated_iff_quasiSeparatedSpace _ (F.map _ ⁻¹ᵁ A).isOpen).mp
-    (.of_quasiSeparatedSpace _)
 
 /-- **Finitely many functions on preimages of opens in a limit come from one stage.** For a
 cofiltered diagram `F` of quasi-separated schemes with affine transition morphisms and a limit cone
