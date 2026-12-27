@@ -10,14 +10,13 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Combinatorics.SimpleGraph.Connectivity.MaxComponentSize
 public import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
-import TauCeti.Analysis.SpecialFunctions.Exp.Chord
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.LargeComponentCount
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.SmallComponents
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Supercritical
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.TotalProgeny
 import TauCeti.Probability.Combinatorics.GiantComponent
-import TauCeti.Probability.GaltonWatson.BinomialPoisson
 import TauCeti.Probability.GaltonWatson.PoissonExtinction
 
 /-!
@@ -30,7 +29,9 @@ vertices: for every `a < 1` and `δ < 2 a - 1`, there is `K > 0` such that, up t
 `O(n ^ (-δ))`, exactly one component has at least `K log n` vertices, it is a largest component, and
 its size is within `n ^ a` of `ζ n`.
 
-The proof counts the vertices in components with at least `k = ⌈K log n⌉` vertices.
+For `δ ≤ 0` the bound on the probability is trivial. In the remaining case `0 < δ < 2 a - 1`, which
+forces `a > 1 / 2`, the proof counts the vertices in components with at least `k = ⌈K log n⌉`
+vertices.
 
 * The component of a vertex has at least `k` vertices with probability `ζ` up to an error of order
   `(log n)² / n + |n p_n - c| log n`, by comparison with binomial and then with Poisson branching
@@ -69,53 +70,8 @@ open scoped NNReal Topology
 
 namespace SimpleGraph
 
-/-- The probability that the component of a vertex of `G(V, p)` has at least `k` vertices, compared
-with the survival probability of a Galton–Watson process with Poisson offspring of mean `r`. -/
-private theorem abs_binomialRandom_real_le_componentSize_sub_le {V : Type*} [Fintype V] (p : I)
-    (v : V) {r : ℝ≥0} (hr : 1 < r) {k : ℕ} (hk : 1 ≤ k) :
-    |G(V, p).real {G | k ≤ G.componentSize v} - (1 - (poissonMeasure r).extinctionProb)| ≤
-      (Fintype.card V * (p : ℝ) ^ 2 + |Fintype.card V * (p : ℝ) - r| + k * p) * k +
-        exp (-(k * (r - 1 - log r))) / (1 - exp (-(r - 1 - log r))) := by
-  have hr' : (1 : ℝ) < r := by exact_mod_cast hr
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hp := nonneg p
-  have hI : 0 < 1 - exp (-(r - 1 - log r)) := sub_pos.2 <| exp_lt_one_iff.2 <|
-    neg_neg_of_pos <| sub_pos.2 (log_lt_sub_one_of_pos (one_pos.trans hr') hr'.ne')
-  -- The two offspring laws `Bin(m, p)` that are needed satisfy `|V| - k ≤ m ≤ |V|`.
-  have key (m : ℕ) (hm : m ≤ Fintype.card V) (hm' : Fintype.card V ≤ m + k) :
-      |(markovChainLaw (Measure.dirac 1) (Measure.gwKernel Bin(m, p))).real
-          {x | (k : ℕ∞) ≤ totalProgeny x} - (1 - (poissonMeasure r).extinctionProb)| ≤
-        (Fintype.card V * (p : ℝ) ^ 2 + |Fintype.card V * (p : ℝ) - r| + k * p) * k +
-          exp (-(k * (r - 1 - log r))) / (1 - exp (-(r - 1 - log r))) := by
-    have hm : (m : ℝ) ≤ Fintype.card V := by exact_mod_cast hm
-    have hm' : (Fintype.card V : ℝ) ≤ m + k := by exact_mod_cast hm'
-    refine (Measure.isGaltonWatson_coord
-      |>.abs_measureReal_le_totalProgeny_sub_one_sub_extinctionProb_le_of_binomial
-        (one_pos.trans hr) hr.ne' hk).trans ?_
-    have hmean : |m * (p : ℝ) - r| ≤ |Fintype.card V * (p : ℝ) - r| + k * p := by
-      refine (abs_sub_le _ (Fintype.card V * (p : ℝ)) _).trans ?_
-      rw [add_comm, ← sub_mul, abs_mul, abs_of_nonneg hp, abs_sub_comm (m : ℝ),
-        abs_of_nonneg (sub_nonneg.2 hm)]
-      gcongr
-      linarith
-    have hsqrt : 1 ≤ √(2 * π * k) := one_le_sqrt.2 (by nlinarith [two_le_pi])
-    refine add_le_add ?_ (div_le_div_of_nonneg_left (exp_pos _).le hI
-      (le_mul_of_one_le_right hI.le (one_le_mul_of_one_le_of_one_le
-        (one_le_mul_of_one_le_of_one_le hr'.le hk') hsqrt)))
-    rw [add_assoc]
-    gcongr
-    linarith
-  have hupper := ENNReal.toReal_mono (measure_ne_top _ _)
-    (binomialRandom_le_componentSize_le p v (Nat.sub_le _ 1) k)
-  have hlower := ENNReal.toReal_mono (measure_ne_top _ _)
-    (le_binomialRandom_le_componentSize p v (m := Fintype.card V - k) (k := k) (by omega))
-  have h₁ := abs_le.1 (key _ le_rfl (Nat.le_add_right _ _))
-  have h₂ := abs_le.1 (key _ (Nat.sub_le _ k) (by omega))
-  rw [← measureReal_def, ← measureReal_def] at hupper hlower
-  exact abs_le.2 ⟨by linarith, by linarith⟩
-
-/-- The mean number of vertices of `G(n, p n)` in components with at least `K log n` vertices is
-`ζ n + o(n ^ a)`. -/
+/-- For `a > 0`, the mean number of vertices of `G(n, p n)` in components with at least `K log n`
+vertices is `ζ n + o(n ^ a)`. -/
 private theorem isLittleO_integral_card_le_componentSize_sub {c : ℝ≥0} (hc : 1 < c) {p : ℕ → I}
     {K a b : ℝ} (hK : 0 < K) (hKc : 1 ≤ K * (c - 1 - log c)) (ha : 0 < a) (hb : 1 - a < b)
     (hk : (fun n : ℕ ↦ (⌈K * log n⌉₊ : ℝ)) =O[atTop] fun n : ℕ ↦ log n)
@@ -137,12 +93,10 @@ private theorem isLittleO_integral_card_le_componentSize_sub {c : ℝ≥0} (hc :
     exact (hp1.mul hp1).trans (by simpa using hone)
   have h₂ : (fun n : ℕ ↦ (n * |n * (p n : ℝ) - c|) * k n) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ a := by
     refine (((isBigO_refl (fun n : ℕ ↦ (n : ℝ)) atTop).mul hp.abs_left).mul hk).trans_isLittleO ?_
-    have h := (isBigO_refl (fun n : ℕ ↦ (n : ℝ) ^ (1 - b)) atTop).mul_isLittleO
-      ((isLittleO_log_rpow_atTop (by linarith : 0 < a - (1 - b))).comp_tendsto hcast)
-    refine h.congr' ?_ ?_ <;> filter_upwards [eventually_gt_atTop 0] with n hn <;>
-      have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    · simp [sub_eq_add_neg, rpow_add hn']
-    · simp [← rpow_add hn']
+    refine ((TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop (by linarith : 1 - b < a) 1
+      ).comp_tendsto hcast).congr' ?_ .rfl
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    simp [sub_eq_add_neg, rpow_add (Nat.cast_pos.2 hn : (0 : ℝ) < n)]
   have h₃ : (fun _ : ℕ ↦ D) =o[atTop] fun n : ℕ ↦ (n : ℝ) ^ a :=
     isLittleO_const_left.2 (.inr (tendsto_norm_atTop_atTop.comp
       ((tendsto_rpow_atTop ha).comp hcast)))
@@ -218,25 +172,6 @@ theorem isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub
   linarith [abs_sub_le (#{w | ⌈K * log n⌉₊ ≤ G.componentSize w} : ℝ)
     (∫ H, (#{w | ⌈K * log n⌉₊ ≤ H.componentSize w} : ℝ) ∂G(Fin n, p n)) (ζ * n)]
 
-/-- The gap in the component sizes when `n p_n` only converges to `c`: the lower bound on `n p_n`
-that the gap needs holds with some `c' < c` for which `α` is still below the root. -/
-private theorem exists_isBigO_componentSize_mem_Icc_of_tendsto {c ζ α : ℝ}
-    (hζ : 1 - ζ = exp (-(c * ζ))) (hα0 : 0 < α) (hα : α < ζ) {p : ℕ → I}
-    (hp : Tendsto (fun n : ℕ ↦ n * (p n : ℝ)) atTop (𝓝 c)) (δ : ℝ) :
-    ∃ K : ℝ, 0 < K ∧ (fun n : ℕ ↦ G(Fin n, p n).real
-        {G | ∃ v, (G.componentSize v : ℝ) ∈ Set.Icc (K * log n) (α * n)}) =O[atTop]
-      fun n : ℕ ↦ (n : ℝ) ^ (-δ) := by
-  obtain ⟨β, hαβ, hβ⟩ := exists_between hα
-  have hβ0 := hα0.trans hαβ
-  have hlt := lt_one_sub_exp_neg_mul hβ0 hβ (by linarith)
-  have hβ1 : 0 < 1 - β := (exp_pos (-(c * β))).trans (by linarith)
-  -- The number `c'` whose root is `β`.
-  refine exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc (c := -log (1 - β) / β)
-    (by rw [div_mul_cancel₀ _ hβ0.ne', neg_neg, exp_log hβ1]) hαβ ?_ δ
-  refine (hp.eventually_const_lt ?_).mono fun _ ↦ le_of_lt
-  rw [div_lt_iff₀ hβ0, neg_lt, lt_log_iff_exp_lt hβ1]
-  linarith
-
 /-- **The giant component.** Let `ζ > 0` solve `1 - ζ = e^(-c ζ)`, let `a < 1` and `δ < 2 a - 1`,
 and let the edge probabilities satisfy `n p_n = c + O(n ^ (-b))` with `b > 1 - a`. Then there is
 `K > 0` such that, except with probability `O(n ^ (-δ))`, the graph `G(n, p_n)` has exactly one
@@ -258,7 +193,7 @@ theorem exists_isBigO_binomialRandom_real_not_exists_giant_component {c ζ : ℝ
   -- Choose `K` so large that there is a gap and that the count is close to `ζ n`.
   obtain ⟨α, hα, hαζ⟩ := exists_between (half_lt_self hζ0)
   obtain ⟨K₀, hK₀, hgap⟩ :=
-    exists_isBigO_componentSize_mem_Icc_of_tendsto hζ ((half_pos hζ0).trans hα) hαζ hpc δ
+    exists_isBigO_binomialRandom_real_exists_componentSize_mem_Icc_of_tendsto hζ0 hζ hαζ hpc δ
   set K := max K₀ (1 / (c - 1 - log c))
   have hcount := isBigO_binomialRandom_real_rpow_le_abs_card_mul_log_le_componentSize_sub hζ0 hζ
     ((div_le_iff₀ hI).1 (le_max_right K₀ _)) ha.le hb hp hδ

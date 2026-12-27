@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.Poisson.Basic
 public import TauCeti.Probability.GaltonWatson.Extinction
-import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 
 /-!
@@ -144,17 +144,7 @@ theorem one_lt_of_one_sub_eq_exp_neg_mul {c ζ : ℝ} (hζ0 : 0 < ζ)
 theorem one_sub_exp_neg_mul_lt {c ζ x : ℝ} (hζ : 1 - ζ = exp (-(c * ζ))) (hζ0 : 0 < ζ)
     (hx : ζ < x) : 1 - exp (-(c * x)) < x := by
   by_contra! h
-  -- Otherwise the function is above the diagonal at `x`, and strictly above it at `ζ < x`.
-  have hx0 : 0 < x := hζ0.trans hx
-  have hc : c ≠ 0 := (one_pos.trans (one_lt_of_one_sub_eq_exp_neg_mul hζ0 hζ)).ne'
-  have h' := strictConvexOn_exp.2 (Set.mem_univ 0) (Set.mem_univ (-(c * x)))
-    (by simp [hc, hx0.ne']) (sub_pos.2 ((div_lt_one hx0).2 hx)) (div_pos hζ0 hx0)
-    (sub_add_cancel _ _)
-  simp only [smul_eq_mul, mul_zero, zero_add, exp_zero, mul_one] at h'
-  rw [show ζ / x * -(c * x) = -(c * ζ) by field_simp, ← hζ] at h'
-  have h₁ : ζ / x * exp (-(c * x)) ≤ ζ / x * (1 - x) := by gcongr; linarith
-  rw [show ζ / x * (1 - x) = ζ / x - ζ by field_simp] at h₁
-  linarith
+  linarith [Real.lt_one_sub_exp_neg_mul hζ0 hx h]
 
 /-- **The dual mean is subcritical.** For Poisson offspring of mean `c` with extinction
 probability `q`, the mean `c q` of the offspring law conditioned on extinction is below `1`
