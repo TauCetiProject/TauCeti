@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.TrivSqZeroExt
 import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.Basic
 import TauCeti.RingTheory.MvPowerSeries.TateAlgebra.KrullDimension
+import TauCeti.RingTheory.Support.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.Torsion.Prod
 import Mathlib.RingTheory.DualNumber
@@ -87,8 +88,7 @@ variable {A T M N : Type*} [CommRing A] [IsDomain A] [CommRing T] [Algebra A T]
 /-- A union of two supports is the support of a direct sum, so it is pure of the same dimension. -/
 example [IsTorsionFree A M] [IsTorsionFree A N] {d : ℕ} (hd : ringKrullDim A = d) :
     IsPureDimensional d ↥(support T M ∪ support T N) := by
-  rw [← support_of_exact (f := LinearMap.inl T M N) (g := LinearMap.snd T M N) .inl_snd
-    LinearMap.inl_injective LinearMap.snd_surjective]
+  rw [← support_prod]
   exact isPureDimensional_support_of_isDomain hd
 
 end Union

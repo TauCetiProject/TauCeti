@@ -11,13 +11,13 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Support
 public import TauCeti.Algebra.Module.LocalizedModule.AtMaximal
 
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.Algebra.Colimit.Module.Range
 import TauCeti.Algebra.DirectSum.Module
 import TauCeti.Algebra.Module.Submodule.Finite
+import TauCeti.RingTheory.Finiteness.Cardinality
 import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.Support.Basic
 
@@ -26,7 +26,7 @@ import TauCeti.RingTheory.Support.Basic
 
 A module `M` over a semiring `R` is *locally finite* (`TauCeti.Module.IsLocallyFinite R M`) if every
 cyclic submodule `R ∙ x` is finite as a set, equivalently if every finitely generated submodule is
-finite as a set, or if `M` is the union of its finite submodules. Over a commutative ring `R`, this
+finite as a set, or if `M` is the union of its finite submodules. Over a ring `R`, this
 is also equivalent to `R ⧸ (R ∙ x).annihilator` being finite for every `x ∈ M`. In contrast,
 `TauCeti.IsLocallyFiniteModule k A M` asks for cyclic `A`-submodules to be finitely generated over a
 base ring `k` rather than finite as sets.
@@ -278,6 +278,14 @@ end Semiring
 
 section Ring
 
+/-- Over a ring, a module is locally finite if and only if the quotient by the annihilator of
+every element is finite. -/
+theorem Module.isLocallyFinite_iff_finite_quotient_annihilator
+    {R M : Type*} [Ring R] [AddCommMonoid M] [Module R M] :
+    Module.IsLocallyFinite R M ↔ ∀ x : M, Finite (R ⧸ (R ∙ x).annihilator) :=
+  Module.isLocallyFinite_iff_finite_span_singleton.trans
+    (forall_congr' fun _ ↦ _root_.Module.finite_iff_finite_quotient_annihilator)
+
 variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 /-- Every quotient of a locally finite module is locally finite. -/
@@ -290,17 +298,6 @@ end Ring
 section CommRing
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
-
-/-- Over a commutative ring, a module is locally finite if and only if the quotient by the
-annihilator of every element is finite. -/
-theorem Module.isLocallyFinite_iff_finite_quotient_annihilator :
-    Module.IsLocallyFinite R M ↔ ∀ x : M, Finite (R ⧸ (R ∙ x).annihilator) := by
-  rw [Module.isLocallyFinite_iff_finite_span_singleton]
-  refine forall_congr' fun x ↦ ?_
-  let e : (R ⧸ (R ∙ x).annihilator) ≃ₗ[R] (R ∙ x) :=
-    Submodule.quotEquivOfEq _ _ (Ideal.annihilator_span_singleton_eq_torsionOf x) ≪≫ₗ
-      Ideal.quotTorsionOfEquivSpanSingleton R M x
-  exact (Equiv.finite_iff e.toEquiv).symm
 
 namespace Module.IsLocallyFinite
 

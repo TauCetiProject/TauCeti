@@ -52,8 +52,9 @@ no surjection onto it from a module isomorphic to it with nonzero kernel (the Or
 
 An `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian has finite support
 (`Module.finite_support_of_isArtinianRing_quotient_annihilator`), and in particular every module
-that is finite as a set has finite support (`Module.finite_support_of_finite`). If every cyclic
-submodule of `M` is Artinian, every prime in `Module.support A M` is maximal
+that is finite as a set has finite support (`Module.finite_support_of_finite`). The support of a
+binary product of `A`-modules is the union of their supports (`Module.support_prod`). If every
+cyclic submodule of `M` is Artinian, every prime in `Module.support A M` is maximal
 (`Module.isMaximal_of_mem_support_of_isArtinian_span_singleton`). For any prime `P` and module
 `M`, a fraction `x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if
 `(A ∙ x).annihilator ≰ P` (`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`), and `(b • x) / s`
@@ -178,6 +179,14 @@ theorem notMem_support_ker_of_isLocalizedModule {P : Ideal A} [P.IsPrime] (Aₚ 
     simp [qₚ, IsLocalizedModule.mapExtendScalars, LinearMap.mem_ker.mp hm]
   obtain ⟨⟨r, hr⟩, hrm⟩ := (IsLocalizedModule.eq_zero_iff P.primeCompl f).mp hfm
   exact ⟨r, hr, Subtype.ext hrm⟩
+
+/-- The support of a product of two `A`-modules is the union of their supports. -/
+@[simp]
+theorem support_prod {M N : Type*} [AddCommGroup M] [Module A M]
+    [AddCommGroup N] [Module A N] :
+    Module.support A (M × N) = Module.support A M ∪ Module.support A N :=
+  Module.support_of_exact (f := LinearMap.inl A M N) (g := LinearMap.snd A M N)
+    .inl_snd LinearMap.inl_injective Prod.snd_surjective
 
 /-- An `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artinian has finite
 support in `PrimeSpectrum A`. -/

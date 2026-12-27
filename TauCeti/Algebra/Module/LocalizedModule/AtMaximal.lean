@@ -430,9 +430,8 @@ private theorem exists_smul_eq_of_toDirectSumAtMaximalDisjoint_eq
     obtain ⟨n, hn⟩ := exists_pow_smul_eq_zero_atPrime hM 𝔐.val.asIdeal (d 𝔐)
     refine ⟨a ^ n, S.pow_mem haS n, fun z ↦ Subtype.ext ?_⟩
     obtain ⟨r, hr⟩ := Submodule.mem_span_singleton.mp z.property
-    change (a ^ n) • (z : LocalizedModule.AtPrime 𝔐.val.asIdeal M) = 0
-    rw [← hr, smul_comm, ← IsScalarTower.algebraMap_smul B (a ^ n), map_pow,
-      hn (algebraMap A B a) ha𝔐, smul_zero]
+    rw [Submodule.coe_smul, Submodule.coe_zero, ← hr, smul_comm,
+      ← IsScalarTower.algebraMap_smul B (a ^ n), map_pow, hn (algebraMap A B a) ha𝔐, smul_zero]
   obtain ⟨c, hcS, hc⟩ :=
     Submonoid.exists_forall_smul_eq_zero_of_forall_exists_smul_eq_zero S d.support hkill
   refine ⟨⟨c, hcS⟩, sub_eq_zero.mp ?_⟩

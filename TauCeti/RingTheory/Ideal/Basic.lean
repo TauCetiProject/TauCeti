@@ -43,8 +43,7 @@ instance isPrime_update {V R : Type*} [Semiring R] [DecidableEq V] (Q : V → Id
 
 /-- The complement of a prime ideal `p` is disjoint from an ideal `I` if and only if `I ≤ p`. -/
 theorem disjoint_primeCompl_iff_le {R : Type*} [Semiring R] {p I : Ideal R} [p.IsPrime] :
-    Disjoint (p.primeCompl : Set R) (I : Set R) ↔ I ≤ p := by
-  simp only [Set.disjoint_left, SetLike.mem_coe, Ideal.mem_primeCompl_iff, le_iff_mem_imp_mem]
-  exact forall_congr' fun _ ↦ not_imp_not
+    Disjoint (p.primeCompl : Set R) (I : Set R) ↔ I ≤ p :=
+  Set.disjoint_compl_left_iff_subset.trans SetLike.coe_subset_coe
 
 end Ideal

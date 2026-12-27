@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Algebra.Polynomial.Laurent
 public import TauCeti.Algebra.Module.LocallyFinite
 import TauCeti.Algebra.DirectSum.Prod
+import TauCeti.RingTheory.Support.Basic
 
 /-!
 # Locally finite modules and localization along an algebra map: checks
@@ -52,9 +53,7 @@ private theorem nontrivial_atPrime_prod_quotient_iff {B : Type*} [CommRing B]
     {𝔐₁ 𝔐₂ : Ideal B} (hmax₁ : 𝔐₁.IsMaximal) (hmax₂ : 𝔐₂.IsMaximal)
     (𝔐 : Ideal B) [𝔐.IsMaximal] :
     Nontrivial (LocalizedModule.AtPrime 𝔐 ((B ⧸ 𝔐₁) × (B ⧸ 𝔐₂))) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂ := by
-  rw [← Module.mem_support_iff (p := ⟨𝔐, inferInstance⟩)]
-  rw [Module.support_of_exact (f := LinearMap.inl B _ _) (g := LinearMap.snd B _ _)
-    Function.Exact.inl_snd LinearMap.inl_injective Prod.snd_surjective]
+  rw [← Module.mem_support_iff (p := ⟨𝔐, inferInstance⟩), Module.support_prod]
   simp only [Set.mem_union, Module.support_of_algebra, PrimeSpectrum.mem_zeroLocus,
     Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, SetLike.coe_subset_coe]
   exact ⟨fun h ↦ h.imp
