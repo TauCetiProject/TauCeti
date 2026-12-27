@@ -282,6 +282,17 @@ theorem map_convolutionPower {β : Type*} [MeasurableSpace β] [AddMonoid β]
       rw [convolutionPower_succ, convolutionPower_succ,
         map_conv_addMonoidHom f hf, ih]
 
+/-- Reading `Multiplicative β` as `β` carries multiplicative convolution to additive convolution. -/
+private theorem map_toAdd_mconv {β : Type*} [MeasurableSpace β] [AddMonoid β] [MeasurableAdd₂ β]
+    (μ ν : Measure (Multiplicative β)) [SFinite ν] :
+    (μ ∗ₘ ν).map Multiplicative.toAdd =
+      μ.map Multiplicative.toAdd ∗ ν.map Multiplicative.toAdd := by
+  -- The σ-algebra of `Multiplicative β` is by definition that of `β`.
+  have htoAdd : Measurable (Multiplicative.toAdd : Multiplicative β → β) := measurable_toAdd
+  rw [mconv, conv, map_prod_map _ _ htoAdd htoAdd, map_map htoAdd measurable_mul,
+    map_map measurable_add (htoAdd.prodMap htoAdd)]
+  simp only [Function.comp_def, Prod.map_fst, Prod.map_snd, toAdd_mul]
+
 /-- A measurable map `f` from a multiplicative monoid to an additive one with
 `f (x * y) = f x + f y`, given as a homomorphism to `Multiplicative β`, transports multiplicative
 convolution powers to the additive convolution powers of the pushforward measure. -/
@@ -290,11 +301,19 @@ theorem map_toAdd_mconvolutionPower {M β : Type*} [MeasurableSpace M] [Monoid M
     [SFinite μ] (f : M →* Multiplicative β) (hf : Measurable fun x ↦ (f x).toAdd) (n : ℕ) :
     (μ.mconvolutionPower n).map (fun x ↦ (f x).toAdd) =
       (μ.map fun x ↦ (f x).toAdd).convolutionPower n := by
+  -- The σ-algebra of `Multiplicative β` is by definition that of `β`.
+  have htoAdd : Measurable (Multiplicative.toAdd : Multiplicative β → β) := measurable_toAdd
+  have hofAdd : Measurable (Multiplicative.ofAdd : β → Multiplicative β) := measurable_ofAdd
+  have hf' : Measurable f := by
+    simpa only [Function.comp_def, ofAdd_toAdd] using hofAdd.comp hf
+  have hcomp (ν : Measure M) :
+      ν.map (fun x ↦ (f x).toAdd) = (ν.map f).map Multiplicative.toAdd :=
+    (map_map htoAdd hf').symm
   induction n with
   | zero => simp [Measure.map_dirac' hf]
   | succ n ih =>
-    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih]
-    exact map_mconv_monoidHom f hf
+    rw [mconvolutionPower_succ, convolutionPower_succ, ← ih, hcomp, hcomp, hcomp,
+      map_mconv_monoidHom f hf', map_toAdd_mconv]
 
 /-- Integration against a successor convolution power is iterated integration against the
 preceding power and one further copy of the measure. -/

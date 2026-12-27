@@ -59,11 +59,13 @@ theorem hasLiouvilleProperty_of_integrable_abs [(multiplicativeWalk μ).IsIrredu
   hasLiouvilleProperty_of_isIrreducible_of_avezEntropy_eq_zero μ
     (avezEntropy_eq_zero_of_integrable_abs μ hint)
 
-/-- **The speed on `ℤ` is the drift.** The speed of a random walk on `ℤ` with finite first moment,
-for the word length `|·|`, is the absolute value of the mean of its step. -/
-theorem walkSpeed_abs_toAdd (hint : Integrable (fun g ↦ (g.toAdd : ℝ)) μ) :
-    μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| :=
-  walkSpeed_norm_eq_norm_integral .of_discrete (fun x y ↦ by simp) hint
+/-- **The speed on `ℤ` is the drift.** The speed of a random walk on `ℤ`, for the word length `|·|`,
+is the absolute value of the mean of its step. If the step has no finite first moment, both sides
+are `0` by convention. -/
+theorem walkSpeed_abs_toAdd :
+    μ.walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |∫ g, (g.toAdd : ℝ) ∂μ| := by
+  simpa only [Real.norm_eq_abs] using walkSpeed_norm_eq_norm_integral (μ := μ)
+    (φ := fun g ↦ (g.toAdd : ℝ)) .of_discrete fun x y ↦ by simp
 
 end Integers
 
@@ -93,16 +95,22 @@ theorem integral_toAdd_biasedStep (p : I) :
 @[simp]
 theorem walkSpeed_biasedStep (p : I) :
     (biasedStep p).walkSpeed (fun g ↦ |(g.toAdd : ℝ)|) = |2 * (p : ℝ) - 1| := by
-  rw [walkSpeed_abs_toAdd (biasedStep p) (integrable_bernoulliMeasure _ _ _ _),
-    integral_toAdd_biasedStep]
+  rw [walkSpeed_abs_toAdd, integral_toAdd_biasedStep]
 
 /-- The random walk with step law `biasedStep p` is the nearest-neighbour walk
-`TauCeti.Probability.integerWalk p` on `ℤ`. -/
+`TauCeti.Probability.integerWalk p` on `ℤ`. The equation reads a kernel on `Multiplicative ℤ` as a
+kernel on `ℤ`: the two types, and their σ-algebras, agree by definition. -/
 private theorem multiplicativeWalk_biasedStep (p : I) :
     multiplicativeWalk (biasedStep p) = TauCeti.Probability.integerWalk p := by
   refine Kernel.ext fun x ↦ ?_
-  rw [multiplicativeWalk_apply, biasedStep_def, map_bernoulliMeasure' _ _ .of_discrete]
-  exact (TauCeti.Probability.integerWalk_apply p x).symm
+  have hright : x * Multiplicative.ofAdd 1 = Multiplicative.ofAdd (x.toAdd + 1) := by
+    rw [ofAdd_add, ofAdd_toAdd]
+  have hleft : x * Multiplicative.ofAdd (-1) = Multiplicative.ofAdd (x.toAdd - 1) := by
+    rw [sub_eq_add_neg, ofAdd_add, ofAdd_toAdd]
+  rw [multiplicativeWalk_apply, biasedStep_def, map_bernoulliMeasure' _ _ .of_discrete, hright,
+    hleft]
+  -- What is left is the row of `integerWalk` at `x.toAdd`, read on `Multiplicative ℤ`.
+  exact (TauCeti.Probability.integerWalk_apply p x.toAdd).symm
 
 /-- If both steps have positive probability, the nearest-neighbour walk on `ℤ` is irreducible. -/
 theorem isIrreducible_count_multiplicativeWalk_biasedStep {p : I} (h0 : (0 : ℝ) < p)

@@ -120,12 +120,19 @@ variable {M : Type*} [Monoid M] [MeasurableSpace M] [MeasurableMul₂ M] {μ : M
   [IsProbabilityMeasure μ] {φ : M → E}
 
 /-- **The speed for the length defined by an additive map.** Let `μ` be a probability measure on a
-monoid and `φ` a measurable `μ`-integrable map into a separable real Banach space with
-`φ (x * y) = φ x + φ y`. The speed of the random walk with step law `μ` for the length `‖φ ·‖` is
-the norm of the mean of `φ`. -/
+monoid and `φ` a measurable map into a separable real Banach space with `φ (x * y) = φ x + φ y`.
+The speed of the random walk with step law `μ` for the length `‖φ ·‖` is the norm of the mean of
+`φ`. If `φ` is not `μ`-integrable, both sides are `0`. -/
 theorem walkSpeed_norm_eq_norm_integral (hφm : Measurable φ)
-    (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hint : Integrable φ μ) :
+    (hφ : ∀ x y, φ (x * y) = φ x + φ y) :
     μ.walkSpeed (fun x ↦ ‖φ x‖) = ‖∫ x, φ x ∂μ‖ := by
+  by_cases hint : Integrable φ μ
+  swap
+  · -- The expected length of one step is then `0` by convention, and it bounds the speed.
+    have hle := walkSpeed_le_integral (μ := μ) fun x ↦ norm_nonneg (φ x)
+    rw [integral_undef fun h ↦ hint ((integrable_norm_iff hφm.aestronglyMeasurable).1 h)] at hle
+    rw [integral_undef hint, norm_zero]
+    exact hle.antisymm (walkSpeed_nonneg fun _ ↦ norm_nonneg _)
   have h := tendsto_integral_norm_convolutionPower_div (μ.map φ)
     ((integrable_map_measure aestronglyMeasurable_id hφm.aemeasurable).2 hint)
   have hmean : ∫ x, x ∂μ.map φ = ∫ x, φ x ∂μ :=
@@ -135,8 +142,9 @@ theorem walkSpeed_norm_eq_norm_integral (hφm : Measurable φ)
     (fun x y ↦ hφ x y ▸ norm_add_le _ _) hint.norm) (h.congr fun n ↦ ?_)
   let f : M →* Multiplicative E :=
     .mk' (fun x ↦ Multiplicative.ofAdd (φ x)) fun x y ↦ by rw [hφ, ofAdd_add]
-  have hmap : (μ.mconvolutionPower n).map φ = (μ.map φ).convolutionPower n :=
-    map_toAdd_mconvolutionPower μ f hφm n
+  have hf (x : M) : (f x).toAdd = φ x := by simp [f]
+  have hmap : (μ.mconvolutionPower n).map φ = (μ.map φ).convolutionPower n := by
+    simpa only [hf] using map_toAdd_mconvolutionPower μ f (by simpa only [hf] using hφm) n
   rw [← hmap, integral_map hφm.aemeasurable measurable_norm.aestronglyMeasurable]
 
 /-- **The drift along an additive map bounds the speed from below.** Let `φ` be a measurable map
@@ -148,8 +156,7 @@ theorem norm_integral_le_walkSpeed {ℓ : M → ℝ} (hℓm : Measurable ℓ)
     (hφ : ∀ x y, φ (x * y) = φ x + φ y) (hφℓ : ∀ x, ‖φ x‖ ≤ ℓ x) :
     ‖∫ x, φ x ∂μ‖ ≤ μ.walkSpeed ℓ := by
   have hℓ0 (x : M) : 0 ≤ ℓ x := (norm_nonneg _).trans (hφℓ x)
-  rw [← walkSpeed_norm_eq_norm_integral hφm hφ
-    (hint.mono' hφm.aestronglyMeasurable (ae_of_all _ hφℓ))]
+  rw [← walkSpeed_norm_eq_norm_integral hφm hφ]
   refine (le_walkSpeed_iff hℓ0).2 fun n hn ↦
     (walkSpeed_le_div (fun _ ↦ norm_nonneg _) hn).trans
       (div_le_div_of_nonneg_right ?_ n.cast_nonneg)
