@@ -105,6 +105,60 @@ lemma comp_eq_mk {f g : (sigmaPresheaf G.R).obj T}
   subst hf hg
   rfl
 
+/-- Composition in the extension is compatible with restriction. -/
+private lemma map_comp {T' : Cᵒᵖ} (φ : T ⟶ T') {f g : (sigmaPresheaf G.R).obj T}
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g)
+    (h' : (sigmaPresheafMap G.t).app T' ((sigmaPresheaf G.R).map φ f) =
+      (sigmaPresheafMap G.s).app T' ((sigmaPresheaf G.R).map φ g)) :
+    (sigmaPresheaf G.R).map φ (comp f g h) =
+      comp ((sigmaPresheaf G.R).map φ f) ((sigmaPresheaf G.R).map φ g) h' := by
+  obtain ⟨a, f⟩ := f
+  obtain ⟨b, g⟩ := g
+  obtain rfl : a = b := fst_eq h
+  have hfg := app_mk_eq_app_mk_iff.1 h
+  refine (congrArg _ (comp_eq_mk h rfl rfl hfg)).trans ?_
+  refine Eq.trans ?_ (comp_eq_mk _ (sigmaPresheaf_map φ a f) (sigmaPresheaf_map φ a g)
+    (by simp only [NatTrans.naturality_apply, hfg])).symm
+  exact (sigmaPresheaf_map φ a _).trans (mk_eq_mk (G.map_c _ f g hfg))
+
+/-- The source of a composite in the extension. -/
+private lemma s_comp {f g : (sigmaPresheaf G.R).obj T}
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) :
+    (sigmaPresheafMap G.s).app T (comp f g h) = (sigmaPresheafMap G.s).app T f := by
+  obtain ⟨a, f⟩ := f
+  obtain ⟨b, g⟩ := g
+  obtain rfl : a = b := fst_eq h
+  refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
+  exact (app_mk G.s a _).trans ((mk_eq_mk (G.s_c f g _)).trans (app_mk G.s a f).symm)
+
+/-- The target of a composite in the extension. -/
+private lemma t_comp {f g : (sigmaPresheaf G.R).obj T}
+    (h : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g) :
+    (sigmaPresheafMap G.t).app T (comp f g h) = (sigmaPresheafMap G.t).app T g := by
+  obtain ⟨a, f⟩ := f
+  obtain ⟨b, g⟩ := g
+  obtain rfl : a = b := fst_eq h
+  refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
+  exact (app_mk G.t a _).trans ((mk_eq_mk (G.t_c f g _)).trans (app_mk G.t a g).symm)
+
+/-- Composition in the extension is associative. -/
+private lemma comp_assoc {f g k : (sigmaPresheaf G.R).obj T}
+    (h₁ : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T g)
+    (h₂ : (sigmaPresheafMap G.t).app T g = (sigmaPresheafMap G.s).app T k)
+    (h₃ : (sigmaPresheafMap G.t).app T (comp f g h₁) = (sigmaPresheafMap G.s).app T k)
+    (h₄ : (sigmaPresheafMap G.t).app T f = (sigmaPresheafMap G.s).app T (comp g k h₂)) :
+    comp (comp f g h₁) k h₃ = comp f (comp g k h₂) h₄ := by
+  obtain ⟨a, f⟩ := f
+  obtain ⟨b, g⟩ := g
+  obtain ⟨d, k⟩ := k
+  obtain rfl : a = b := fst_eq h₁
+  obtain rfl : a = d := fst_eq h₂
+  have h₁' := app_mk_eq_app_mk_iff.1 h₁
+  have h₂' := app_mk_eq_app_mk_iff.1 h₂
+  refine (comp_eq_mk _ (comp_eq_mk h₁ rfl rfl h₁') rfl (by simp [h₂'])).trans ?_
+  refine Eq.trans ?_ (comp_eq_mk _ rfl (comp_eq_mk h₂ rfl rfl h₂') (by simp [h₁'])).symm
+  exact mk_eq_mk (G.c_assoc f g k h₁' h₂')
+
 end sigmaOver
 
 open sigmaOver
@@ -121,32 +175,15 @@ def sigmaOver : GroupoidObject.{max v w} C where
   e := sigmaPresheafMap G.e
   i := sigmaPresheafMap G.i
   c _ f g h := sigmaOver.comp f g h
-  map_c T T' φ := by
-    rintro ⟨a, f⟩ ⟨b, g⟩ h
-    obtain rfl : a = b := fst_eq h
-    have h' := app_mk_eq_app_mk_iff.1 h
-    refine (congrArg _ (comp_eq_mk h rfl rfl h')).trans ?_
-    refine Eq.trans ?_ (comp_eq_mk _ (sigmaPresheaf_map φ a f) (sigmaPresheaf_map φ a g)
-      (by simp only [NatTrans.naturality_apply, h'])).symm
-    exact (sigmaPresheaf_map φ a _).trans (mk_eq_mk (G.map_c _ f g h'))
+  map_c _ _ φ _ _ h := by exact map_comp φ h _
   s_e T := by
     rintro ⟨a, x⟩
     exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.s_e x))
   t_e T := by
     rintro ⟨a, x⟩
     exact (app_app_mk _ _ a x).trans (mk_eq_mk (G.t_e x))
-  s_c T := by
-    rintro ⟨a, f⟩ ⟨b, g⟩ h
-    obtain rfl : a = b := fst_eq h
-    refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
-    exact (app_mk G.s a _).trans ((mk_eq_mk (G.s_c f g _)).trans
-      (app_mk G.s a f).symm)
-  t_c T := by
-    rintro ⟨a, f⟩ ⟨b, g⟩ h
-    obtain rfl : a = b := fst_eq h
-    refine (congrArg _ (comp_eq_mk h rfl rfl (app_mk_eq_app_mk_iff.1 h))).trans ?_
-    exact (app_mk G.t a _).trans ((mk_eq_mk (G.t_c f g _)).trans
-      (app_mk G.t a g).symm)
+  s_c _ _ _ h := by exact s_comp h
+  t_c _ _ _ h := by exact t_comp h
   e_c T := by
     rintro ⟨a, f⟩
     exact (comp_eq_mk _ (app_app_mk _ _ a f) rfl (G.t_e _)).trans
@@ -155,15 +192,7 @@ def sigmaOver : GroupoidObject.{max v w} C where
     rintro ⟨a, f⟩
     exact (comp_eq_mk _ rfl (app_app_mk _ _ a f) (G.s_e _).symm).trans
       (mk_eq_mk (G.c_e f))
-  c_assoc T := by
-    rintro ⟨a, f⟩ ⟨b, g⟩ ⟨d, k⟩ h₁ h₂
-    obtain rfl : a = b := fst_eq h₁
-    obtain rfl : a = d := fst_eq h₂
-    have h₁' := app_mk_eq_app_mk_iff.1 h₁
-    have h₂' := app_mk_eq_app_mk_iff.1 h₂
-    refine (comp_eq_mk _ (comp_eq_mk h₁ rfl rfl h₁') rfl (by simp [h₂'])).trans ?_
-    refine Eq.trans ?_ (comp_eq_mk _ rfl (comp_eq_mk h₂ rfl rfl h₂') (by simp [h₁'])).symm
-    exact mk_eq_mk (G.c_assoc f g k h₁' h₂')
+  c_assoc _ _ _ _ h₁ h₂ := by exact comp_assoc h₁ h₂ _ _
   s_i T := by
     rintro ⟨a, f⟩
     exact (app_app_mk _ _ a f).trans ((mk_eq_mk (G.s_i f)).trans
