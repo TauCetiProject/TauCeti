@@ -114,7 +114,7 @@ theorem range_comap_eq_compl_supp_of_asIdeal_iff [F.EssSurj]
   rw [mem_compl_supp_iff]
   constructor
   · rintro ⟨Q, rfl⟩
-    change Q.asIdeal (F.obj Z)
+    rw [comap_asIdeal, prop_inverseImage_iff]
     simp only [← mem_compl_supp_iff, hZ, compl_empty, mem_univ]
   · intro hz
     let Q := P.asIdeal.inverseImage S
