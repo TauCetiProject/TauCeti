@@ -120,22 +120,20 @@ theorem antitone_neg_inner_generator_apply (hS : S.generator.IsFormalAdjoint S.g
 private theorem neg_mul_inner_realOperator_generator_le
     (hS : S.generator.IsFormalAdjoint S.generator) (x : S.generator.domain) {t : ℝ} (ht : 0 ≤ t) :
     -(t * ⟪S.realOperator t (S.generator x), (x : H)⟫_ℝ) ≤ ‖(x : H)‖ ^ 2 := by
-  set g : ℝ → ℝ := fun s ↦ ⟪S.realOperator s (S.generator x), (x : H)⟫_ℝ
-  -- `s ↦ ⟪S s x, x⟫ - s * g t` has the derivative `g s - g t ≤ 0` on `[0, t]`.
-  have hderiv {s : ℝ} (hs : 0 ≤ s) :
-      HasDerivWithinAt (fun s ↦ ⟪S.realOperator s x, (x : H)⟫_ℝ - s * g t) (g s - g t)
-        (Ici 0) s := by
-    simpa only [one_mul, id_eq] using (hasDerivWithinAt_inner_realOperator x (x : H) hs).fun_sub
-      ((hasDerivWithinAt_id s (Ici 0)).mul_const (g t))
-  have hanti : AntitoneOn (fun s ↦ ⟪S.realOperator s x, (x : H)⟫_ℝ - s * g t) (Icc 0 t) :=
-    antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc 0 t) (f' := fun s ↦ g s - g t)
-      (fun s hs ↦ ((hderiv hs.1).mono Icc_subset_Ici_self).continuousWithinAt)
-      (fun s hs ↦ (hderiv (interior_subset hs).1).mono
-        (interior_subset.trans Icc_subset_Ici_self))
-      fun s hs ↦ sub_nonpos.2 (monotoneOn_inner_realOperator_generator hS x
-        (interior_subset hs).1 ht (interior_subset hs).2)
-  have h := hanti (left_mem_Icc.2 ht) (right_mem_Icc.2 ht) ht
-  simp only [S.realOperator_zero_apply, zero_mul, sub_zero, real_inner_self_eq_norm_sq] at h
+  have hd {s : ℝ} (hs : s ∈ interior (Icc 0 t)) :
+      HasDerivAt (fun s ↦ ⟪S.realOperator s x, (x : H)⟫_ℝ)
+        ⟪S.realOperator s (S.generator x), (x : H)⟫_ℝ s := by
+    rw [interior_Icc] at hs
+    exact (hasDerivWithinAt_inner_realOperator x (x : H) hs.1.le).hasDerivAt (Ici_mem_nhds hs.1)
+  -- The derivative on `[0, t]` is at most its value at `t`.
+  have h := (convex_Icc 0 t).image_sub_le_mul_sub_of_deriv_le
+    (fun s hs ↦ ((hasDerivWithinAt_inner_realOperator x (x : H) hs.1).mono
+      Icc_subset_Ici_self).continuousWithinAt)
+    (fun s hs ↦ (hd hs).differentiableAt.differentiableWithinAt)
+    (fun s hs ↦ (hd hs).deriv.trans_le (monotoneOn_inner_realOperator_generator hS x
+      (interior_subset hs).1 ht (interior_subset hs).2))
+    0 (left_mem_Icc.2 ht) t (right_mem_Icc.2 ht) ht
+  simp only [S.realOperator_zero_apply, sub_zero, real_inner_self_eq_norm_sq] at h
   linarith [inner_realOperator_self_nonneg hS ht (x : H)]
 
 /-- The bound `‖A (S t x)‖ ≤ ‖x‖ / t` for `x` in the domain of `A`, where

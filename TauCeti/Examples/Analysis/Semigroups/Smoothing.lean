@@ -99,8 +99,7 @@ noncomputable def rotation : StronglyContinuousSemigroup ℂ :=
 /-- The generator of `rotation` is defined on the whole plane. -/
 @[simp]
 theorem rotation_domain : rotation.domain = ⊤ := by
-  rw [← generator_domain, rotation, ofBounded_generator]
-  rfl
+  rw [rotation, ofBounded_domain_eq_top]
 
 /-- The generator of `rotation` is multiplication by `2 i`. -/
 theorem generator_rotation {z : ℂ} (hz : z ∈ rotation.generator.domain) :

@@ -15,8 +15,9 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 
 The rough Laplacian is self-adjoint, so at positive times the heat semigroup maps every square
 integrable section into its domain. The heat orbit thus solves the differential equation in `L²`
-at every positive time. Its squared `L²` norm has derivative equal to minus twice the energy of its
-Sobolev representative.
+at every positive time. If the manifold has no boundary and the connection is metric-compatible, the
+squared `L²` norm of the orbit has derivative equal to minus twice the energy of its Sobolev
+representative.
 
 ## References
 
