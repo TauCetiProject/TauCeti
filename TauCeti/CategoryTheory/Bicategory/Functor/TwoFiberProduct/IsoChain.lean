@@ -212,6 +212,13 @@ lemma proj_app_obj_lift_app_obj (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) 
     ((proj.{u', v'} r j).app X).toFunctor.obj (((lift r a e).app X).toFunctor.obj x) =
       ((a j).app X).toFunctor.obj x := (rfl)
 
+/-- The `j`-th component of the image of `f` under `lift r a e` is the image of `f` under `a j`. -/
+@[simp]
+lemma proj_app_map_lift_app_map (j : Fin (k + 1)) (X : LocallyDiscrete Cᵒᵖ) {x y : K.obj X}
+    (f : x ⟶ y) :
+    ((proj.{u', v'} r j).app X).toFunctor.map (((lift r a e).app X).toFunctor.map f) =
+      ((a j).app X).toFunctor.map f := (rfl)
+
 /-- The `j`-th object of `lift r a e` is `a j`. -/
 def liftCompProj (j : Fin (k + 1)) : lift r a e ≫ proj.{u', v'} r j ≅ a j :=
   let p : isoChain.{u', v'} r ⟶ pi.{0} fun _ : Fin (k + 1) ↦ M := isoInserter.forget.{u', v'} _ _
@@ -256,6 +263,17 @@ lemma stepIso_lift_app_obj_hom (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) (j : 
   simp only [Category.id_comp, Category.comp_id, CategoryTheory.Functor.map_id]
   -- The remaining identities live over objects that agree with the target of `e j` by definition.
   exact (congrArg (_ ≫ ·) (Category.comp_id _)).trans (Category.comp_id _)
+
+/-- The inverses of the isomorphisms of the image of `x` under `lift r a e` are the components of the
+inverses of the `e j`. -/
+@[simp]
+lemma stepIso_lift_app_obj_inv (X : LocallyDiscrete Cᵒᵖ) (x : K.obj X) (j : Fin k) :
+    (stepIso (((lift r a e).app X).toFunctor.obj x) j).inv =
+      ((e j).inv.as.app X).toNatTrans.app x :=
+  -- The objects of the image of `x` are the images of `x` under the `a j` by definition.
+  congrArg Iso.inv (Iso.ext
+    (β := twoFiberProduct.liftIso (r j) (r j) (a j.castSucc) (a j.succ) (e j) X x)
+    (stepIso_lift_app_obj_hom r a e X x j))
 
 /-- The universal `2`-cells pull back along `lift r a e` to the `e j`. -/
 lemma whiskerLeft_lift_step_hom (j : Fin k) :

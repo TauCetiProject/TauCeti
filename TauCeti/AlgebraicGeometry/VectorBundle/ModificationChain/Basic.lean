@@ -411,13 +411,9 @@ def pullbackCompIsoId {f : X ⟶ Y} {g : Y ⟶ X} (hfg : f ≫ g = 𝟙 X)
     ((pullbackCompIsoId (n := n) hfg h h').inv.app C).app j =
       (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).inv.app (C.bundle j).obj := by
   -- Both sides are inverse to the morphism in `pullbackCompIsoId_hom_app_app`.
-  let e := pullbackCompIsoId (n := n) hfg h h'
-  let e' : (((pullback g h ⋙ pullback f h').obj C).bundle j).obj ≅ (C.bundle j).obj :=
-    { hom := (e.hom.app C).app j
-      inv := (e.inv.app C).app j
-      hom_inv_id := congrArg (fun q ↦ q.app j) (e.hom_inv_id_app C)
-      inv_hom_id := congrArg (fun q ↦ q.app j) (e.inv_hom_id_app C) }
-  exact congrArg Iso.inv (Iso.ext (α := e')
+  -- `bundleFunctor` sends a morphism of chains to its `j`-th component by definition.
+  exact congrArg Iso.inv (Iso.ext
+    (α := (bundleFunctor n U j ⋙ ObjectProperty.ι _).mapIso ((pullbackCompIsoId hfg h h').app C))
     (β := (FiniteLocallyFreeSheaf.pullbackCompIsoId hfg).app (C.bundle j).obj)
     (pullbackCompIsoId_hom_app_app hfg h h' C j))
 

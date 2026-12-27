@@ -275,6 +275,12 @@ lemma forget_app_obj_lift_app_obj (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
     ((forget α β).app X).toFunctor.obj (((lift α β a e).app X).toFunctor.obj k) =
       (a.app X).toFunctor.obj k := (rfl)
 
+/-- The morphism underlying the image of `f` under `lift α β a e` is the image of `f` under `a`. -/
+@[simp]
+lemma forget_app_map_lift_app_map (X : LocallyDiscrete Cᵒᵖ) {k l : K.obj X} (f : k ⟶ l) :
+    ((forget α β).app X).toFunctor.map (((lift α β a e).app X).toFunctor.map f) =
+      (a.app X).toFunctor.map f := (rfl)
+
 /-- The morphism underlying `lift α β a e` is `a`. -/
 def liftCompForget : lift α β a e ≫ forget α β ≅ a :=
   twoFiberProduct.liftCompFst _ _ _ _ _
@@ -299,6 +305,16 @@ lemma structureIso_lift_app_obj_hom (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) 
   change (𝟙 _ ≫ 𝟙 _ ≫ (e.hom.as.app X).toNatTrans.app k ≫ 𝟙 _ ≫ 𝟙 _ ≫ 𝟙 _) ≫
     ((((𝟙 _ ≫ 𝟙 _) ≫ 𝟙 _) ≫ 𝟙 _) ≫ 𝟙 _) = _
   simp only [Category.id_comp, Category.comp_id]
+
+/-- The inverse of the structure isomorphism of the image of `k` under `lift α β a e` is the
+component of the inverse of `e`. -/
+@[simp]
+lemma structureIso_lift_app_obj_inv (X : LocallyDiscrete Cᵒᵖ) (k : K.obj X) :
+    (structureIso (((lift α β a e).app X).toFunctor.obj k)).inv =
+      (e.inv.as.app X).toNatTrans.app k :=
+  -- The object underlying the image of `k` is `(a.app X).toFunctor.obj k` by definition.
+  congrArg Iso.inv (Iso.ext (β := twoFiberProduct.liftIso α β a a e X k)
+    (structureIso_lift_app_obj_hom α β a e X k))
 
 /-- The universal `2`-cell of the iso-inserter pulls back along `lift α β a e` to `e`. -/
 lemma whiskerLeft_lift_iso_hom :
