@@ -142,7 +142,8 @@ theorem ofWeightedBlocksCLM_weightedBlocks (u : BesovSpace F φ s p q) :
     ofWeightedBlocksCLM F φ s p q u.weightedBlocks = u := by
   rw [← ofWeightedDyadicBlocks_enlargedLittlewoodPaley,
     ← weightedDyadicBlocks_inhomogeneousLittlewoodPaley]
-  exact ofWeightedDyadicBlocks_weightedDyadicBlocks _ _
+  exact ofWeightedDyadicBlocks_weightedDyadicBlocks _
+    φ.isDyadicPartition_inhomogeneousLittlewoodPaley
     (φ.enlargedLittlewoodPaley_mul_inhomogeneousLittlewoodPaley
       fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ) u
 
