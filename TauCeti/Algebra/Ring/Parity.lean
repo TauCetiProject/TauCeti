@@ -25,7 +25,9 @@ records that a power of `-1` moves to the front of a product, that multiplying b
 `(-1)^{n - 1}` combine to `-1` for `n ≠ 0`: `(-a)^n (-1)^{n - 1} = -a^n`. Two parity identities
 record the signs relating the Hodge star to the exterior derivative and the codifferential:
 `(-1)^{m (k + 2) + 1} (-1)^{(l + 1) k} = (-1)^{k + 1}` for `k + 1 + l = m`, and
-`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`.
+`(-1)^{k + 1} (-1)^{m (l + 2) + 1} (-1)^{k (l + 1)} = 1` for `k + (l + 1) = m`. For
+`n + 1 = s i`, the sign `(-1)^{n s}` has `i`-th power `1`; it is `1` when `s` is even or `i` is odd,
+and `-1` when `s` is odd and `i` is even.
 
 Finally, it records that a nonzero even element keeps `2` nonzero: `Even.two_ne_zero_of_ne_zero`.
 Combined with `Even.intCast`, a hypothesis `(n : R) ≠ 0` on an even integer `n` yields
@@ -143,6 +145,29 @@ theorem neg_one_pow_mul_neg_one_pow_mul_neg_one_pow_eq_one {k l m : ℕ} (hkl : 
   refine Even.neg_one_pow ?_
   simp only [Nat.even_add, Nat.even_mul, Nat.even_add_one]
   tauto
+
+variable (α) in
+/-- If `n + 1 = s i`, then the sign `(-1)^{n s}` has `i`-th power `1`, since `n (n + 1)` is even. -/
+theorem neg_one_pow_mul_pow_eq_one {n s i : ℕ} (h : n + 1 = s * i) :
+    ((-1 : α) ^ (n * s)) ^ i = 1 := by
+  rw [← pow_mul, mul_assoc, ← h, (Nat.even_mul_succ_self n).neg_one_pow]
+
+variable (α) in
+/-- If `n + 1 = s i` with `s` even or `i` odd, then `(-1)^{n s} = 1`. -/
+theorem neg_one_pow_mul_eq_one_of_even_or_odd {n s i : ℕ} (h : n + 1 = s * i)
+    (hsi : Even s ∨ Odd i) : (-1 : α) ^ (n * s) = 1 := by
+  refine Even.neg_one_pow ?_
+  rcases Nat.even_or_odd s with hs | hs
+  · exact hs.mul_left n
+  · have : Odd (n + 1) := h ▸ hs.mul (hsi.resolve_left (Nat.not_even_iff_odd.2 hs))
+    exact Even.mul_right (by simpa [parity_simps] using this) s
+
+variable (α) in
+/-- If `n + 1 = s i` with `s` odd and `i` even, then `(-1)^{n s} = -1`. -/
+theorem neg_one_pow_mul_eq_neg_one_of_odd_of_even {n s i : ℕ} (h : n + 1 = s * i) (hs : Odd s)
+    (hi : Even i) : (-1 : α) ^ (n * s) = -1 := by
+  have : Even (n + 1) := h ▸ hi.mul_left s
+  exact Odd.neg_one_pow (Odd.mul (by simpa [parity_simps] using this) hs)
 
 end NegOnePow
 
