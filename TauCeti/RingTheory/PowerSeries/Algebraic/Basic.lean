@@ -10,9 +10,12 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.Algebraic.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.FieldTheory.Perfect
+import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.RingTheory.Algebraic.Integral
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.Algebra.Polynomial.CommonXPower
 import TauCeti.Algebra.Polynomial.Expand
+import TauCeti.Algebra.Polynomial.Map.Basic
 import TauCeti.LinearAlgebra.Dual.DoubleDual
 import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -40,6 +43,8 @@ power of a smaller one.
   `Q ≠ 0`, is algebraic, over any commutative ring.
 * `PowerSeries.isAlgebraic_map_algebraMap_iff`: for a nontrivial torsion-free algebra `S` over a
   domain `R`, a series over `R` is algebraic over `S[X]` if and only if it is algebraic over `R[X]`.
+* `PowerSeries.exists_irreducible_aeval_eq_zero_map_dvd`: over an extension `L` of a field `k`,
+  every equation of a series over `k` is divisible by an irreducible equation over `k[X]`.
 * `PowerSeries.isAlgebraic_rescale`: `g(a X)` is algebraic if `g` is, over any commutative ring.
 * `PowerSeries.isAlgebraic_inv`: `g⁻¹` is algebraic if `g` is, over a field.
 * `PowerSeries.isAlgebraic_subst`: `g(h)` is algebraic if `g` and `h` are and `h` has zero constant
@@ -76,15 +81,22 @@ theorem isAlgebraic_of_mul_eq {f : R⟦X⟧} {P Q : R[X]} (hQ : Q ≠ 0) (h : f 
   · rw [map_sub, map_mul, Polynomial.aeval_C, Polynomial.aeval_X, Polynomial.aeval_C,
       algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, ← h, mul_comm, sub_self]
 
+/-- A nonzero polynomial over `R[X]` with a root in `R⟦X⟧` is not constant. -/
+theorem natDegree_ne_zero_of_aeval_eq_zero {R : Type*} [CommSemiring R] {f : R⟦X⟧}
+    {P : R[X][X]} (hP : P ≠ 0) (hPf : Polynomial.aeval f P = 0) : P.natDegree ≠ 0 := fun h0 ↦ by
+  rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.aeval_C,
+    algebraMap_polynomial_powerSeries, Polynomial.coe_eq_zero_iff] at hPf
+  exact hP (by rw [Polynomial.eq_C_of_natDegree_eq_zero h0, hPf, Polynomial.C_0])
+
 /-! ### Coefficient rings -/
 
 /-- Let `P(X, Y)` be an equation over `S` for a series `g` with coefficients in `R`. Applying an
-`R`-linear map `l : S → A` to the coefficients of `P` gives an equation for `g` over `A`. It is
-nonzero if `l` does not kill all the coefficients of `P`. -/
-private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra R S]
+`R`-linear map `l : S → A` to the coefficients of `P` gives an equation for `g` over `A`. -/
+theorem exists_coeff_coeff_eq_and_aeval_map_eq_zero {S A : Type*} [CommRing S] [Algebra R S]
     [CommRing A] [Algebra R A] (l : S →ₗ[R] A) {g : R⟦X⟧} {P : S[X][X]}
-    (hPg : Polynomial.aeval (map (algebraMap R S) g) P = 0) {i j : ℕ}
-    (hl : l ((P.coeff i).coeff j) ≠ 0) : IsAlgebraic A[X] (map (algebraMap R A) g) := by
+    (hPg : Polynomial.aeval (map (algebraMap R S) g) P = 0) :
+    ∃ Q : A[X][X], (∀ i n, (Q.coeff i).coeff n = l ((P.coeff i).coeff n)) ∧
+      Polynomial.aeval (map (algebraMap R A) g) Q = 0 := by
   -- Apply `l` to the coefficients of the coefficients of `P`, through `PolynomialModule.map`.
   let Φ : S[X] →ₗ[R] A[X] := PolynomialModule.equivPolynomial.toLinearMap ∘ₗ
     PolynomialModule.map R l ∘ₗ PolynomialModule.equivPolynomial.symm.toLinearMap
@@ -96,20 +108,19 @@ private theorem isAlgebraic_map_of_linearMap {S A : Type*} [CommRing S] [Algebra
       ext n
       rw [hQ, Polynomial.coeff_eq_zero_of_natDegree_lt hi, Polynomial.coeff_zero, map_zero,
         Polynomial.coeff_zero]
-  refine ⟨Q, fun hQ0 ↦ hl ?_, ?_⟩
-  · rw [← hQ i j, hQ0, Polynomial.coeff_zero, Polynomial.coeff_zero]
-  · ext n
-    have h := congrArg (fun f ↦ l (coeff n f)) hPg
-    rw [Polynomial.aeval_eq_sum_range] at h
-    simp only [map_sum, map_zero] at h
-    rw [map_zero, ← h, Polynomial.aeval_eq_sum_range' hQdeg, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
-      algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
-      map_sum]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
-      mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
+  refine ⟨Q, hQ, ?_⟩
+  ext n
+  have h := congrArg (fun f ↦ l (coeff n f)) hPg
+  rw [Polynomial.aeval_eq_sum_range] at h
+  simp only [map_sum, map_zero] at h
+  rw [map_zero, ← h, Polynomial.aeval_eq_sum_range' hQdeg, map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Algebra.smul_def, Algebra.smul_def, ← map_pow, ← map_pow,
+    algebraMap_polynomial_powerSeries, algebraMap_polynomial_powerSeries, coeff_mul, coeff_mul,
+    map_sum]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [Polynomial.coeff_coe, Polynomial.coeff_coe, hQ, coeff_map, coeff_map, mul_comm,
+    mul_comm _ (algebraMap R S _), ← Algebra.smul_def, ← Algebra.smul_def, map_smul]
 
 /-- **Algebraicity does not depend on the coefficient ring.** Let `R` be a domain and `S` a
 nontrivial commutative `R`-algebra which is torsion-free as an `R`-module, for instance a field
@@ -123,7 +134,9 @@ theorem isAlgebraic_map_algebraMap_iff [IsDomain R] {S : Type*} [CommRing S] [No
       (Polynomial.leadingCoeff_ne_zero.mpr (Polynomial.leadingCoeff_ne_zero.mpr hP))
     -- `g` is algebraic over `A[X]` for the fraction field `A` of `R`, which is algebraic over `R`.
     let A := FractionRing R
-    have hA : IsAlgebraic A[X] (map (algebraMap R A) g) := isAlgebraic_map_of_linearMap l hPg hl
+    obtain ⟨Q, hQ, hQg⟩ := exists_coeff_coeff_eq_and_aeval_map_eq_zero l hPg
+    have hA : IsAlgebraic A[X] (map (algebraMap R A) g) :=
+      ⟨Q, fun h0 ↦ hl <| (hQ _ _).symm.trans (by simp [h0]), hQg⟩
     have := IsLocalization.isAlgebraic A (nonZeroDivisors R)
     let : Algebra R[X] A[X] := Polynomial.algebra R A
     have : IsScalarTower R[X] A[X] A⟦X⟧ := .of_algebraMap_eq fun p ↦ by
@@ -135,6 +148,69 @@ theorem isAlgebraic_map_algebraMap_iff [IsDomain R] {S : Type*} [CommRing S] [No
   · exact hg.ringHom_of_comp_eq (Polynomial.mapRingHom (algebraMap R S)) (map (algebraMap R S))
       (Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective R S))
       (RingHom.ext fun p ↦ by simp)
+
+/-- Over a unique factorization domain `A`, an irreducible polynomial over `A[X]` with the root `f`
+divides every polynomial over `A[X]` with the root `f`. -/
+theorem _root_.Irreducible.dvd_of_aeval_powerSeries_eq_zero {A : Type*} [CommRing A]
+    [IsDomain A] [UniqueFactorizationMonoid A] {f : A⟦X⟧} {Q P : A[X][X]}
+    (hQ : Irreducible Q) (hQf : Polynomial.aeval f Q = 0) (hPf : Polynomial.aeval f P = 0) :
+    Q ∣ P := by
+  have hprim := hQ.isPrimitive (natDegree_ne_zero_of_aeval_eq_zero hQ.ne_zero hQf)
+  have := Classical.choice (inferInstance : Nonempty (NormalizedGCDMonoid A[X]))
+  -- otherwise `Q` and `P` are coprime over the fraction field, and a combination of them is a
+  -- nonzero constant
+  by_contra hdvd
+  obtain ⟨a, b, r, hr, hab⟩ := (Polynomial.isCoprime_map_algebraMap_iff (F := FractionRing A[X])).mp
+    ((hprim.irreducible_iff_irreducible_map_fraction_map.mp hQ).coprime_iff_not_dvd.mpr
+      fun h ↦ hdvd (hprim.dvd_of_fraction_map_dvd_fraction_map h))
+  refine hr (Polynomial.coe_eq_zero_iff.mp ?_)
+  simpa [hQf, hPf, algebraMap_polynomial_powerSeries] using
+    (congrArg (Polynomial.aeval f) hab).symm
+
+/-- **Descent of the minimal equation.** Let `f` be a power series over a field `k` that is a root
+of a nonzero polynomial `P` over `L[X]`, for a commutative `k`-algebra `L`. Then `f` is a root of an
+irreducible polynomial over `k[X]` that divides `P` over `L[X]`. -/
+theorem exists_irreducible_aeval_eq_zero_map_dvd {k L : Type*} [Field k] [CommRing L] [Algebra k L]
+    {f : k⟦X⟧} {P : L[X][X]} (hP : P ≠ 0)
+    (hPf : Polynomial.aeval (map (algebraMap k L) f) P = 0) :
+    ∃ Q : k[X][X], Irreducible Q ∧ Polynomial.aeval f Q = 0 ∧
+      Q.map (Polynomial.mapRingHom (algebraMap k L)) ∣ P := by
+  classical
+  -- the coordinates `p i` of `P` in a basis of `L` over `k` are equations for `f`
+  let b := Module.Basis.ofVectorSpace k L
+  choose p hp hpf using fun i ↦ exists_coeff_coeff_eq_and_aeval_map_eq_zero (b.coord i) hPf
+  simp only [Algebra.algebraMap_self, map_id, id_eq] at hpf
+  obtain ⟨i, hi⟩ : ∃ i, p i ≠ 0 := by
+    by_contra! h
+    refine hP ?_
+    ext m n
+    refine b.ext_elem fun i ↦ ?_
+    simpa [h i] using (hp i m n).symm
+  -- one irreducible factor of `p i` has the root `f`, hence divides all of them
+  obtain ⟨s, hs, hsp⟩ := UniqueFactorizationMonoid.exists_prime_factors (p i) hi
+  obtain ⟨Q, hQs, hQf⟩ : ∃ Q ∈ s, Polynomial.aeval f Q = 0 := by
+    have h := hsp.map (Polynomial.aeval f)
+    rw [hpf, associated_zero_iff, map_multiset_prod, Multiset.prod_eq_zero_iff] at h
+    simpa using h
+  have hQ := (hs Q hQs).irreducible
+  refine ⟨Q, hQ, hQf, ?_⟩
+  let t := P.support.biUnion fun m ↦ (P.coeff m).support.biUnion fun n ↦
+    (b.repr ((P.coeff m).coeff n)).support
+  have hPsum : P = ∑ i ∈ t, Polynomial.C (Polynomial.C (b i)) *
+      (p i).map (Polynomial.mapRingHom (algebraMap k L)) := by
+    ext m n
+    simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_map,
+      Polynomial.coe_mapRingHom, hp]
+    conv_lhs => rw [← b.linearCombination_repr ((P.coeff m).coeff n),
+      Finsupp.linearCombination_apply]
+    rw [Finsupp.sum_of_support_subset (s := t) _ (fun i hi ↦ ?_) _ (by simp)]
+    · exact Finset.sum_congr rfl fun i _ ↦ by simp [Algebra.smul_def, mul_comm]
+    · have h : (P.coeff m).coeff n ≠ 0 := fun h ↦ by simp [h] at hi
+      simp only [t, Finset.mem_biUnion, Polynomial.mem_support_iff]
+      exact ⟨m, fun h' ↦ h (by simp [h']), n, h, hi⟩
+  rw [hPsum]
+  exact Finset.dvd_sum fun i _ ↦ (Polynomial.map_dvd _
+    (hQ.dvd_of_aeval_powerSeries_eq_zero hQf (hpf i))).mul_left _
 
 /-! ### Rescaling, inverses and substitution -/
 
@@ -220,10 +296,7 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
   by_cases h₁ : Polynomial.aeval g (Polynomial.derivative P) = 0
   swap
   · exact ⟨P, hPg, h₁⟩
-  have hd : P.natDegree ≠ 0 := fun hd ↦ by
-    rw [Polynomial.eq_C_of_natDegree_eq_zero hd, Polynomial.aeval_C,
-      algebraMap_polynomial_powerSeries, Polynomial.coe_eq_zero_iff] at hPg
-    exact hP (by rw [Polynomial.eq_C_of_natDegree_eq_zero hd, hPg, map_zero])
+  have hd : P.natDegree ≠ 0 := natDegree_ne_zero_of_aeval_eq_zero hP hPg
   by_cases h₂ : Polynomial.derivative P = 0
   swap
   · have := Polynomial.natDegree_derivative_lt hd

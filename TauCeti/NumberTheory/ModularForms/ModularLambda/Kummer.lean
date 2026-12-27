@@ -160,6 +160,11 @@ theorem constantCoeff_modularLambdaKummerCoordinate (N : ℕ) [NeZero N] :
     constantCoeff (modularLambdaKummerCoordinate N) = 0 := by
   simp [modularLambdaKummerCoordinate_def]
 
+/-- Power series can be evaluated at the Kummer coordinate, which has no constant term. -/
+theorem hasSubst_modularLambdaKummerCoordinate (N : ℕ) [NeZero N] :
+    HasSubst (modularLambdaKummerCoordinate N) :=
+  .of_constantCoeff_zero' (constantCoeff_modularLambdaKummerCoordinate N)
+
 /-- The Kummer coordinate has leading term `t`. -/
 @[simp]
 theorem coeff_one_modularLambdaKummerCoordinate (N : ℕ) [NeZero N] :

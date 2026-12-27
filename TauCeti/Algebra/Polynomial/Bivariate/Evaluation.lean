@@ -57,6 +57,13 @@ theorem map_map_aeval_eq_map_aeval_map_mapRingHom {R S A B : Type*}
     simpa using (DFunLike.congr_fun h r).symm
   · simp
 
+/-- Specializing the first variable at `x` and then applying an algebra homomorphism `φ` to the
+coefficients is the same as specializing the first variable at `φ x`. -/
+theorem map_map_aeval_algHom {R A B : Type*} [CommSemiring R] [CommSemiring A] [CommSemiring B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) (x : A) (P : R[X][Y]) :
+    (P.map (aeval x).toRingHom).map (φ : A →+* B) = P.map (aeval (φ x)).toRingHom := by
+  simpa using map_map_aeval_eq_map_aeval_map_mapRingHom (φ := .id R) (φ : A →+* B) (by simp) x P
+
 /-- Specializing the first variable at a function `f` and then evaluating the coefficients at a
 point `y` is the same as specializing the first variable at `f y`. -/
 theorem map_evalRingHom_map_aeval {α R : Type*} [CommSemiring R] (f : α → R) (y : α) (P : R[X][Y]) :
