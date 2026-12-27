@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus.IdealSheaf
+import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.CokernelPullback
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 
@@ -44,6 +45,11 @@ that extending the constants to `K` creates no new branch points and loses none:
 of the base change of `f` is the preimage of the branch locus of `f`. No assumption is placed on
 `k`, on `K / k`, which may be transcendental or inseparable, or on the schemes.
 
+Étaleness, which also asks for flatness, descends along base changes `g_Y` that are surjective,
+flat and quasi-compact, such as a field extension of the constants: for an open `U` of `Y`, the
+base change `f'` is étale at every point over `g_Y⁻¹ U` exactly when `f` is étale at every point
+over `U` (`CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`).
+
 ## Main results
 
 * `CategoryTheory.IsPullback.ramificationLocus_eq_preimage`: the ramification locus of a base
@@ -52,6 +58,9 @@ of the base change of `f` is the preimage of the branch locus of `f`. No assumpt
   preimage of the branch locus.
 * `CategoryTheory.IsPullback.formallyUnramified_iff`: along a surjective base change, a morphism
   with relative differentials of finite type is formally unramified iff its base change is.
+* `CategoryTheory.IsPullback.disjoint_preimage_nonEtaleLocus_iff`: along a surjective, flat and
+  quasi-compact base change, a morphism is étale over an open iff its base change is étale over
+  the preimage of that open.
 
 ## References
 
@@ -120,5 +129,33 @@ theorem formallyUnramified_iff [(cokernel (cotangentMap R f)).IsFiniteType] [Sur
   rw [← Scheme.Hom.ramificationLocus_eq_empty_iff, ← Scheme.Hom.ramificationLocus_eq_empty_iff,
     H.ramificationLocus_eq_preimage R, Set.preimage_eq_empty_iff, g_X.surjective.range_eq,
     Set.disjoint_univ]
+
+end CategoryTheory.IsPullback
+
+namespace CategoryTheory.IsPullback
+
+open _root_.AlgebraicGeometry
+
+variable {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {f' : X' ⟶ Y'} {g_X : X' ⟶ X} {g_Y : Y' ⟶ Y}
+
+/-- **Étaleness over an open descends along faithfully flat quasi-compact base changes.** Let
+`X' = X ×_Y Y'` be the base change of a morphism `f : X ⟶ Y` along a surjective, flat and
+quasi-compact `g_Y : Y' ⟶ Y`, with projections `g_X : X' ⟶ X` and `f' : X' ⟶ Y'`, and let `U` be
+an open of `Y`. Then `f'` is étale at every point over `g_Y⁻¹ U` exactly when `f` is étale at
+every point over `U`. For `U = Y` this is the descent of étaleness. -/
+theorem disjoint_preimage_nonEtaleLocus_iff (H : IsPullback g_X f' f g_Y) [Surjective g_Y]
+    [Flat g_Y] [QuasiCompact g_Y] (U : Y.Opens) :
+    Disjoint (f' ⁻¹ᵁ (g_Y ⁻¹ᵁ U) : Set X') f'.nonEtaleLocus ↔
+      Disjoint (f ⁻¹ᵁ U : Set X) f.nonEtaleLocus := by
+  rw [← Scheme.Hom.etale_morphismRestrict_iff, ← Scheme.Hom.etale_morphismRestrict_iff]
+  -- Over `U`, the restriction of `f'` is the base change of the restriction of `f` along the
+  -- restriction of `g_Y`, which is again surjective, flat and quasi-compact.
+  have hsq := (isPullback_morphismRestrict f' (g_Y ⁻¹ᵁ U)).paste_vert H.flip
+  rw [← morphismRestrict_ι] at hsq
+  have hU := hsq.of_bot' (isPullback_morphismRestrict f U)
+  have hg := (isPullback_morphismRestrict g_Y U).flip
+  exact MorphismProperty.iff_of_isPullback (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) hU
+    ⟨⟨MorphismProperty.of_isPullback hg ‹_›, MorphismProperty.of_isPullback hg ‹_›⟩,
+      MorphismProperty.of_isPullback hg ‹_›⟩
 
 end CategoryTheory.IsPullback
