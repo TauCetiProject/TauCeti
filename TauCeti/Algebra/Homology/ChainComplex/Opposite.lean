@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.CochainComplexOpposite
 public import Mathlib.Algebra.Homology.QuasiIso
-import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
+public import TauCeti.Algebra.Homology.Embedding.Restriction.Surjective
 
 /-!
 # The regraded opposite of a chain complex
@@ -74,6 +74,17 @@ noncomputable def opEquivalenceHomologyIso :
   K.op.restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective i (-i) rfl ≪≫
     K.homologyOp (-i)
 
+variable (K) in
+omit [L.HasHomology (-i)] in
+/-- The comparison `opEquivalenceHomologyIso` is the comparison for the restriction of `K.op` along
+`n ↦ -n`, followed by `HomologicalComplex.homologyOp`. The equation makes sense because the regraded
+opposite is by definition this restriction. -/
+theorem opEquivalenceHomologyIso_def [(restriction K.op embeddingDownIntUpInt).HasHomology i] :
+    opEquivalenceHomologyIso K i =
+      K.op.restrictionHomologyIsoOfSurjective embeddingDownIntUpInt neg_surjective i (-i) rfl ≪≫
+        K.homologyOp (-i) :=
+  (rfl)
+
 /-- Under `opEquivalenceHomologyIso`, the map of regraded opposite complexes induced by a chain map
 `f` is the opposite of the map induced by `f` on homology. -/
 @[reassoc]
@@ -89,7 +100,7 @@ theorem opEquivalenceHomologyIso_hom_naturality :
     embeddingDownIntUpInt neg_surjective (K := L.op) (L := K.op)
       ((opFunctor C (.down ℤ)).map f.op) i (-i) rfl =≫ (K.homologyOp (-i)).hom
   rw [Category.assoc, Category.assoc, homologyOp_hom_naturality] at h
-  rw [opEquivalenceHomologyIso, opEquivalenceHomologyIso, Iso.trans_hom, Iso.trans_hom,
+  rw [opEquivalenceHomologyIso_def, opEquivalenceHomologyIso_def, Iso.trans_hom, Iso.trans_hom,
     Category.assoc]
   -- The map of regraded opposites is by definition the restriction of the opposite of `f`.
   exact h
