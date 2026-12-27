@@ -332,6 +332,14 @@ theorem IsConsistent.map_transportClass.{w} {D : DirectedDiagram (d := d) h H ι
   exact ((hD.transportEquiv_reindex Equiv.ulift).map f hf).symm.trans
     ((hD.map f hf).transportEquiv_reindex Equiv.ulift)
 
+/-- The finite-order coefficient map is represented by applying the map to each wall. -/
+@[simp]
+theorem IsConsistent.level_map_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) (k : ℕ) :
+    (hD.transportClass.{_, _, _, _, _, _, w}.level k).map f hf =
+      ((hD.map f hf).transportClass.{_, _, _, _, _, _, w}).level k := by
+  rw [← TransportClass.level_map, IsConsistent.map_transportClass]
+
 /-- Completing commutes with fixed-degree coefficient maps, including maps that kill
 some wall labels. -/
 theorem map_scat.{w} [Module.Free ℤ Γ] (D : DirectedDiagram (d := d) h H ι)
@@ -367,6 +375,17 @@ theorem IsConsistent.truncate_transportClass.{w} {D : DirectedDiagram (d := d) h
     hD.transportClass.{_, _, _, _, _, _, w}.truncate k =
       (hD.truncate k).transportClass.{_, _, _, _, _, _, w} := by
   simp only [TransportClass.truncate_def, truncate_def, IsConsistent.map_transportClass]
+
+/-- Equality after truncating coefficients is precisely equality at the retained order. -/
+theorem TransportClass.truncate_eq_iff_level_eq.{w}
+    (D E : TransportClass.{_, _, _, _, _, w} d h H) (k : ℕ) :
+    D.truncate k = E.truncate k ↔ D.level k = E.level k := by
+  induction D, E using Quotient.inductionOn₂ with
+  | _ P Q =>
+    rw [P.mk_eq_transportClass, Q.mk_eq_transportClass,
+      IsConsistent.truncate_transportClass, IsConsistent.truncate_transportClass,
+      transportClass_eq_iff, level_transportClass_eq_iff]
+    exact transportEquiv_truncate_iff P.consistent Q.consistent k
 
 /-- A completion projected to the quotient by the degree ideal represents the completion of
 the truncated input. -/
@@ -501,6 +520,14 @@ theorem IsConsistent.image_transportClass.{w} {D : DirectedDiagram (d := d) h H 
   apply Quotient.sound
   exact (TransportEquiv.image e F hF (hD.transportEquiv_reindex Equiv.ulift)).symm.trans
     ((hD.image e F hF).transportEquiv_reindex Equiv.ulift)
+
+/-- The finite-order affine map is represented by the coordinate change of each wall. -/
+@[simp]
+theorem IsConsistent.level_image_transportClass.{w} {D : DirectedDiagram (d := d) h H ι}
+    (hD : D.IsConsistent) {k l : ℕ} (hkl : F.degreeMap.modulus k ≤ l) :
+    (hD.transportClass.{_, _, _, _, _, _, w}.level l).image e F hF hkl =
+      ((hD.image e F hF).transportClass.{_, _, _, _, _, _, w}).level k := by
+  rw [← TransportClass.level_image e F hF hkl, IsConsistent.image_transportClass]
 
 /-- Completing commutes with affine coordinate changes. The two classes use a common wall-index
 universe, and `TransportClass.level_image` computes their finite-order comparison. -/

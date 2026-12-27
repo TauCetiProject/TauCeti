@@ -136,13 +136,9 @@ theorem mapLevelPath_obj_val (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.mapLevelPath f hf k).obj x).val = x.val := (rfl)
 
 private def levelBCHMap (k : ℕ) :
-    (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) →*
-      (d.bchTower (fun n => (ℳ n).restrictScalars ℚ)).obj (op k) := by
-  -- The order-`k` tower objects are the BCH groups of the truncations by definition
-  -- (`PositiveDegrees.bchTower_obj`).
-  exact (BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le) :
     BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) →*
-      BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k))
+      BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k) :=
+  BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le)
 
 private theorem eq_one_of_notMem_range_activeInclusion (k : ℕ) (j : D.active k)
     (hj : j ∉ range (Set.inclusion (D.active_map_subset f hf k))) :
@@ -221,23 +217,25 @@ theorem IsOutgoingCompletion.map {E : DirectedDiagram (d := d) h H (ι ⊕ κ)}
   outgoing j := by simpa only [map_wall, DirectedWall.outgoing_map_iff] using hE.outgoing j
   consistent := hE.consistent.map f hf
 
-private theorem exists_mapTransportShift {E : DirectedDiagram (d := d) h H κ} (k : ℕ)
+private theorem exists_mapTransportShift {E : DirectedDiagram (d := d) h H κ} {a k : ℕ}
+    (P : WallComplement (D.levelSupport a) ⥤q WallComplement ((D.map f hf).levelSupport k))
+    (Q : WallComplement (E.levelSupport a) ⥤q WallComplement ((E.map f hf).levelSupport k))
+    (hP : ∀ z, (P.obj z).val = z.val) (hQ : ∀ z, (Q.obj z).val = z.val)
     (x : WallComplement ((D.map f hf).levelSupport k))
     (x' : WallComplement ((E.map f hf).levelSupport k)) (hx : x.val = x'.val) :
-    ∃ (zD : WallComplement (D.levelSupport k)) (zE : WallComplement (E.levelSupport k))
-      (p : AdmissiblePLPath x ((D.mapLevelPath f hf k).obj zD))
-      (q : AdmissiblePLPath x' ((E.mapLevelPath f hf k).obj zE)),
+    ∃ (zD : WallComplement (D.levelSupport a)) (zE : WallComplement (E.levelSupport a))
+      (p : AdmissiblePLPath x (P.obj zD)) (q : AdmissiblePLPath x' (Q.obj zE)),
       zD.val = zE.val ∧ (D.map f hf).levelPathProduct k p = 1 ∧
         (E.map f hf).levelPathProduct k q = 1 := by
   obtain ⟨z, u, v, p, q, hu, hv, hp, hq⟩ :=
-    (D.map f hf).exists_levelTransportShift (Sum.elim (D.levelSupport k) (E.levelSupport k))
+    (D.map f hf).exists_levelTransportShift (Sum.elim (D.levelSupport a) (E.levelSupport a))
       (Sum.rec
-        (D.affineSpan_levelSupport_ne_top k)
-        (E.affineSpan_levelSupport_ne_top k)) (E.map f hf) k x x' hx
-  let zD : WallComplement (D.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inl j)⟩
-  let zE : WallComplement (E.levelSupport k) := ⟨z.val, fun j => z.notMem (Sum.inr j)⟩
-  have hu' : u = (D.mapLevelPath f hf k).obj zD := WallComplement.ext hu
-  have hv' : v = (E.mapLevelPath f hf k).obj zE := WallComplement.ext hv.symm
+        (D.affineSpan_levelSupport_ne_top a)
+        (E.affineSpan_levelSupport_ne_top a)) (E.map f hf) k x x' hx
+  let zD : WallComplement (D.levelSupport a) := ⟨z.val, fun j => z.notMem (Sum.inl j)⟩
+  let zE : WallComplement (E.levelSupport a) := ⟨z.val, fun j => z.notMem (Sum.inr j)⟩
+  have hu' : u = P.obj zD := WallComplement.ext (hu.trans (hP zD).symm)
+  have hv' : v = Q.obj zE := WallComplement.ext (hv.symm.trans (hQ zE).symm)
   subst u v
   exact ⟨zD, zE, p, q, rfl, hp, hq⟩
 
@@ -251,7 +249,8 @@ theorem LevelTransportEquiv.map {E : DirectedDiagram (d := d) h H κ} {k : ℕ}
   have hD := ((D.levelTransportEquiv_self_iff k).mp (hDE.trans hDE.symm)).map f hf
   have hE := ((E.levelTransportEquiv_self_iff k).mp (hDE.symm.trans hDE)).map f hf
   refine levelTransportEquiv_of_mapPath (D.mapLevelPath f hf k) (E.mapLevelPath f hf k)
-    hD hE (D.exists_mapTransportShift f hf k) ?_
+    hD hE (D.exists_mapTransportShift f hf _ _
+      (D.mapLevelPath_obj_val f hf k) (E.mapLevelPath_obj_val f hf k)) ?_
   intro _ _ _ _ p q hx hy
   rw [← D.map_levelPathProduct f hf k p, ← E.map_levelPathProduct f hf k q,
     (D.levelTransportEquiv_iff E k).mp hDE p q hx hy]
@@ -301,6 +300,93 @@ theorem TransportEquiv.truncate {E : DirectedDiagram (d := d) h H κ}
     (D.truncate k).TransportEquiv (E.truncate k) := by
   rw [truncate_def, truncate_def]
   exact hDE.map _ _
+
+-- A path product mapped to the truncated coefficients factors through the retained order.
+private theorem truncate_levelBCHMap_factor (k l a : ℕ) (hka : k ≤ a) (hla : l ≤ a) :
+    levelBCHMap (GradedLieHom.truncation d ℒ k) l ∘
+        BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hla =
+      BCHGroup.map
+        ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) l).symm.toLieHom.comp
+          (((d.degreeIdeal (d.truncatedGrading ℒ k) l).mkQ.restrictScalars ℚ).comp
+            (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).toLieHom)) ∘
+        BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hka := by
+  funext g
+  apply BCHGroup.log.injective
+  obtain ⟨x, hx⟩ := (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) a).surjective_mkQ
+    (BCHGroup.log g)
+  simp only [Function.comp_apply, levelBCHMap, BCHGroup.log_map, BCHGroup.log_truncationMap,
+    ← hx, PositiveDegrees.truncationMap_mk, LieIdeal.mkQ_apply, GradedLieHom.truncatedMap_mk,
+    GradedLieHom.restrictScalars_apply, GradedLieHom.truncation_apply, LieHom.comp_apply,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_mk,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_symm_mk, LieHom.restrictScalars_apply,
+    LieEquiv.coe_toLieHom]
+
+private theorem truncate_levelBCHMap_injective (k : ℕ) :
+    Function.Injective (levelBCHMap (GradedLieHom.truncation d ℒ k) k) := by
+  have hbot : d.degreeIdeal (d.truncatedGrading ℒ k) k = ⊥ := by
+    apply LieSubmodule.toSubmodule_injective
+    simpa [PositiveDegrees.degreeSubmodule_def] using
+      fun n hn => d.truncatedGrading_eq_bot ℒ (n := n) (k := k) hn
+  have hmk : Function.Injective (d.degreeIdeal (d.truncatedGrading ℒ k) k).mkQ :=
+    (LieHom.ker_eq_bot _).mp (by rw [LieIdeal.mkQ_ker, hbot])
+  have hfactor := truncate_levelBCHMap_factor (d := d) (ℒ := ℒ) k k k le_rfl le_rfl
+  intro x y he
+  have hf := fun z => congrFun hfactor z
+  simp only [BCHGroup.truncationMap_refl, Function.comp_apply, MonoidHom.id_apply] at hf
+  rw [hf, hf] at he
+  apply BCHGroup.log.injective
+  exact (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k).injective
+    (hmk ((d.truncatedRestrictScalarsEquiv (R := ℚ) (d.truncatedGrading ℒ k) k).symm.injective
+      (by simpa only [BCHGroup.log_map, LieHom.comp_apply, LieHom.restrictScalars_apply,
+        LieEquiv.coe_toLieHom] using congrArg BCHGroup.log he)))
+
+/-- The truncated diagrams agree at all orders exactly when the original diagrams agree at
+the retained order. -/
+theorem transportEquiv_truncate_iff {E : DirectedDiagram (d := d) h H κ}
+    (hD : D.IsConsistent) (hE : E.IsConsistent) (k : ℕ) :
+    (D.truncate k).TransportEquiv (E.truncate k) ↔ D.LevelTransportEquiv E k := by
+  rw [truncate_def, truncate_def, transportEquiv_iff]
+  set f := GradedLieHom.truncation d ℒ k
+  set hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ (H.truncated d k).wall n m :=
+    fun _ _ _ => H.truncation_mem_truncated_wall d k
+  constructor
+  · intro he
+    refine (D.levelTransportEquiv_iff E k).mpr fun _ _ _ _ p q hx hy => ?_
+    apply truncate_levelBCHMap_injective (d := d) (ℒ := ℒ) k
+    rw [levelBCHMap, D.map_levelPathProduct f hf k p, E.map_levelPathProduct f hf k q]
+    exact ((D.map f hf).levelTransportEquiv_iff _ k).mp (he k) _ _ hx hy
+  · intro he l
+    -- Work with paths admissible at both the retained and the requested order.
+    let a := max k l
+    let hka : k ≤ a := le_max_left k l
+    let hla : l ≤ a := le_max_right k l
+    let PD : WallComplement (D.levelSupport a) ⥤q WallComplement (D.levelSupport l) :=
+      WallComplement.restrictPrefunctor (D.levelSupport a)
+      (Set.inclusion (D.active_mono hla))
+    let PE : WallComplement (E.levelSupport a) ⥤q WallComplement (E.levelSupport l) :=
+      WallComplement.restrictPrefunctor (E.levelSupport a)
+      (Set.inclusion (E.active_mono hla))
+    refine levelTransportEquiv_of_mapPath (PD ⋙q D.mapLevelPath f hf l)
+      (PE ⋙q E.mapLevelPath f hf l) ((isConsistent_iff _).mp (hD.map f hf) l)
+      ((isConsistent_iff _).mp (hE.map f hf) l)
+      (D.exists_mapTransportShift f hf _ _ (fun _ => rfl) (fun _ => rfl)) ?_
+    intro _ _ _ _ p q hx hy
+    simp only [Prefunctor.mapPath_comp_apply]
+    -- The path restrictions use the definitional identification of supports at surviving indices.
+    erw [← D.map_levelPathProduct f hf, ← E.map_levelPathProduct f hf,
+      ← D.truncationMap_levelPathProduct hla p, ← E.truncationMap_levelPathProduct hla q]
+    simp only [PositiveDegrees.bchTower_map_apply]
+    have hfactor := truncate_levelBCHMap_factor (d := d) (ℒ := ℒ) k l a hka hla
+    have hleft := congrFun hfactor (D.levelPathProduct a p)
+    have hright := congrFun hfactor (E.levelPathProduct a q)
+    have heq := (D.levelTransportEquiv_iff E k).mp he
+      ((WallComplement.restrictPrefunctor (D.levelSupport a)
+        (Set.inclusion (D.active_mono hka))).mapPath p)
+      ((WallComplement.restrictPrefunctor (E.levelSupport a)
+        (Set.inclusion (E.active_mono hka))).mapPath q) hx hy
+    rw [← D.truncationMap_levelPathProduct hka p, ← E.truncationMap_levelPathProduct hka q] at heq
+    simp only [PositiveDegrees.bchTower_map_apply] at heq
+    exact hleft.trans ((congrArg _ heq).trans hright.symm)
 
 end Truncation
 
