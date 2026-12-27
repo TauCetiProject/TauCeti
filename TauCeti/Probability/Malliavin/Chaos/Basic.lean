@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.MeasureTheory.Function.L2Space.ToL2
-public import TauCeti.Probability.Malliavin.WickPower
+public import TauCeti.Probability.Malliavin.Wick.Power
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.MeasureTheory.Function.L2Space.MeanZero

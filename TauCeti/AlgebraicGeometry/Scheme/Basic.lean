@@ -16,6 +16,8 @@ Basic facts about the underlying spaces and global section maps of morphisms of 
 
 * `AlgebraicGeometry.Scheme.Hom.image_comp`: the image under a composite is the image of the
   image.
+* `AlgebraicGeometry.Scheme.Hom.preimage_preimage_eq_of_comp_eq`: inverse images along the two sides
+  of a commutative square agree.
 * `AlgebraicGeometry.Scheme.Hom.appTop_hom_eq_comp`: a commuting triangle induces the opposite
   commuting triangle of global section rings.
 * `AlgebraicGeometry.Scheme.Hom.appTop_surjective_of_comp_eq`: surjectivity on global sections
@@ -40,6 +42,12 @@ variable {X Y Z : Scheme.{u}}
 /-- The image of a set under a composite of morphisms of schemes is the image of its image. -/
 theorem image_comp (f : X ⟶ Y) (g : Y ⟶ Z) (s : Set X) : (f ≫ g) '' s = g '' (f '' s) := by
   rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.image_comp]
+
+/-- Inverse images of a set along the two sides of a commutative square of schemes agree. -/
+theorem preimage_preimage_eq_of_comp_eq {W : Scheme.{u}} {f : W ⟶ X} {g : X ⟶ Z} {f' : W ⟶ Y}
+    {g' : Y ⟶ Z} (h : f ≫ g = f' ≫ g') (s : Set Z) : f ⁻¹' (g ⁻¹' s) = f' ⁻¹' (g' ⁻¹' s) := by
+  ext w
+  simp only [Set.mem_preimage, ← comp_apply, h]
 
 /-- A commuting triangle of schemes induces the opposite triangle of global section rings. -/
 lemma appTop_hom_eq_comp {p : Z ⟶ Y} {f : Y ⟶ X} {q : Z ⟶ X} (h : p ≫ f = q) :
