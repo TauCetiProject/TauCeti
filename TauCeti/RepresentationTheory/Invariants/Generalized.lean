@@ -32,10 +32,10 @@ public section
 
 namespace Representation
 
-variable {k G V W : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
-  [AddCommGroup W] [Module k W] (ρ : Representation k G V)
-
 noncomputable section
+
+variable {k G V W : Type*} [Semiring k] [Monoid G] [AddCommGroup V] [Module k V]
+  [AddCommGroup W] [Module k W] (ρ : Representation k G V)
 
 /-- Step n consists of the vectors annihilated by all length-n products of differences. -/
 def genInvariantsFiltration : ℕ → Submodule k V
@@ -170,7 +170,8 @@ end
 
 section Group
 
-variable {G : Type*} [Group G] (ρ : Representation k G V)
+variable {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
+  (ρ : Representation k G V)
 
 /-- The first step is the ordinary invariant submodule. -/
 @[simp]
