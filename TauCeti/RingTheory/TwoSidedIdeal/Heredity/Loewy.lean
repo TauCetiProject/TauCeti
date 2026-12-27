@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Semiprimary
 public import TauCeti.RingTheory.GlobalDimension
+public import TauCeti.RingTheory.Jacobson.LeftPerfect
 public import TauCeti.RingTheory.TwoSidedIdeal.Heredity.Primitive
 import TauCeti.Algebra.Module.ProjectiveCover.Loewy
 import TauCeti.CategoryTheory.Preadditive.LeftPerfect
@@ -25,7 +26,8 @@ projectivity and radical conditions for a heredity ideal.
 ## References
 
 * V. Dlab and C. M. Ringel, *Quasi-hereditary algebras*, Illinois J. Math. 33 (1989),
-  280–291, proof of Theorem 2, pp. 284–285. We use left modules throughout.
+  280–291, Proposition used in the proof of Theorem 2, pp. 282–283.
+  We use left modules throughout.
 -/
 
 public section
@@ -49,7 +51,8 @@ theorem isLeftHeredity_span_of_minimal_loewy [IsLeftPerfectRing A]
       Ring.jacobson A ^ n • (⊤ : Submodule A (Ideal.span {f} : Ideal A)) ≠ ⊥) :
     (TwoSidedIdeal.span {e}).IsLeftHeredity := by
   have := he.isIdempotentElem.projective_span_singleton
-  refine isLeftHeredity_span_of_forall_projective_of_trace_eq_top he fun I hI ↦ ?_
+  refine isLeftHeredity_span_of_forall_projective_of_trace_eq_top
+    (fun _ hx ↦ IsLeftPerfectRing.isNilpotent_of_mem_jacobson hx) he fun I hI ↦ ?_
   exact projective_of_trace_eq_top_of_minimal_loewy hP
     (smul_top_ne_bot_of_forall_isPrimitiveIdempotent hmin) hI
     (I.hasProjectiveDimensionLE_of_globalDimension_le (n := 1) (by exact_mod_cast hd))
@@ -63,9 +66,6 @@ theorem exists_isPrimitiveIdempotent_isLeftHeredity [IsSemiprimaryRing A]
       (TwoSidedIdeal.span {e}).IsLeftHeredity := by
   obtain ⟨e, n, he, hP, hmin⟩ := exists_isPrimitiveIdempotent_minimal_loewy A
   refine ⟨e, he, ?_, isLeftHeredity_span_of_minimal_loewy hd he hP hmin⟩
-  intro h
-  have hm : e ∈ TwoSidedIdeal.span {e} := TwoSidedIdeal.subset_span rfl
-  rw [h] at hm
-  exact he.ne_zero (by simpa using hm)
+  exact mt TwoSidedIdeal.span_singleton_eq_bot_iff.mp he.ne_zero
 
 end TauCeti

@@ -9,9 +9,9 @@ public import Mathlib.Algebra.Module.Projective
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 
 /-!
-# Endomorphisms with projective image
+# Maps with projective image
 
-A nonzero endomorphism of an indecomposable module is injective
+A nonzero linear map from an indecomposable module is injective
 if its image is projective. This criterion rules out nonzero radical endomorphisms of
 `Ae` in the construction of heredity ideals.
 -/
@@ -22,11 +22,12 @@ namespace TauCeti
 
 variable {A : Type*} [Ring A]
 
-/-- A nonzero endomorphism of an indecomposable module is injective
+/-- A nonzero linear map from an indecomposable module is injective
 if its image is projective. No finite generation hypothesis is required. -/
 theorem IsIndecomposableModule.injective_of_projective_range {P : Type*} [AddCommGroup P]
     [Module A P] (hP : IsIndecomposableModule A P)
-    {f : Module.End A P} (hf : f ≠ 0) [Module.Projective A (LinearMap.range f)] :
+    {N : Type*} [AddCommGroup N] [Module A N] {f : P →ₗ[A] N} (hf : f ≠ 0)
+    [Module.Projective A (LinearMap.range f)] :
     Function.Injective f := by
   have : Nontrivial (LinearMap.range f) :=
     Submodule.nontrivial_iff_ne_bot.mpr (mt LinearMap.range_eq_bot.mp hf)
