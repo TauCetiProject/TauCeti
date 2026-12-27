@@ -13,10 +13,11 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
-import Mathlib.RingTheory.Localization.Integer
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.RingTheory.Localization.Integer
 import TauCeti.Algebra.Module.Projective.Complement
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!

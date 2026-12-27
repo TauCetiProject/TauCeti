@@ -24,14 +24,12 @@ isomorphic to the complement. Conversely, the kernel of a surjection onto a proj
 complement, the image of a section. Hence a linear map into a projective module with projective
 cokernel has complemented range and kernel, and every linear form on a submodule with projective
 quotient extends to the ambient module; for linear maps with any target see
-`LinearMap.lcomp_surjective_of_exact_of_projective`. A linear map on the ambient module that takes
-values in the range of an injective linear map `j` on a direct summand agrees there with `j ∘ f` for
-a linear map `f` on the ambient module, by lifting it through `j` on the summand and extending the
-lift. In the other direction, a linear map out of a finitely generated projective module along which
-every linear form extends has a left inverse, found by writing the module as a retract of `Rⁿ` and
-extending the `n` coordinate forms. Similarly, a linear map from a finitely generated module into a
-projective module is fixed by an endomorphism of the target factoring through `Rⁿ`, since its image
-lies in finitely many coordinates of a free module of which the target is a retract.
+`LinearMap.lcomp_surjective_of_exact_of_projective`. In the other direction, a linear map out of a
+finitely generated projective module along which every linear form extends has a left inverse, found
+by writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms. Similarly, a
+linear map from a finitely generated module into a projective module is fixed by an endomorphism
+of the target factoring through `Rⁿ`, since its image lies in finitely many coordinates of a free
+module of which the target is a retract.
 
 ## Main results
 
@@ -50,8 +48,6 @@ lies in finitely many coordinates of a free module of which the target is a retr
   projective cokernel has complemented range and kernel.
 * `Submodule.dualRestrict_surjective_of_projective_quotient`: linear forms extend from a submodule
   with projective quotient.
-* `Submodule.exists_forall_apply_eq_of_isComplemented`: a linear map that takes values in the range
-  of an injection `j` on a direct summand agrees there with `j ∘ f` for some linear map `f`.
 * `LinearMap.exists_leftInverse_of_surjective_comp`: a linear map out of a finitely generated
   projective module along which every linear form extends has a left inverse.
 * `LinearMap.exists_comp_comp_eq_self_of_projective`: a linear map from a finitely generated
@@ -126,24 +122,6 @@ theorem Submodule.dualRestrict_surjective_of_projective_quotient {R M : Type*} [
     [AddCommGroup M] [Module R M] {W : Submodule R M} [Module.Projective R (M ⧸ W)] :
     Function.Surjective W.dualRestrict :=
   Submodule.dualRestrict_surjective_of_isComplemented W.isComplemented_of_projective_quotient
-
-/-- **Lifting maps along an injection from a direct summand.** Let `W` be a complemented submodule
-of `M`, for instance one with projective quotient
-(`Submodule.isComplemented_of_projective_quotient`), and `j : P → N` an injective linear map. A
-linear map `g : M → N` that takes values in the range of `j` on `W` agrees on `W` with `j ∘ f` for a
-linear map `f : M → P`. -/
-theorem Submodule.exists_forall_apply_eq_of_isComplemented {R M N P : Type*} [Ring R]
-    [AddCommGroup M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
-    {W : Submodule R M} (hW : IsComplemented W) {j : P →ₗ[R] N}
-    (hj : Function.Injective j) {g : M →ₗ[R] N} (hg : ∀ w ∈ W, g w ∈ LinearMap.range j) :
-    ∃ f : M →ₗ[R] P, ∀ w ∈ W, j (f w) = g w := by
-  -- Lift `g` on `W` through `j` and extend the lift from the complemented submodule `W` to `M`.
-  have hgW (w : W) : (g ∘ₗ W.subtype) w ∈ LinearMap.range j := hg w w.property
-  obtain ⟨f, hf⟩ := LinearMap.surjective_comp_subtype_of_isComplemented hW
-    ((g ∘ₗ W.subtype).codLift j hj hgW)
-  refine ⟨f, fun w hw ↦ ?_⟩
-  have h := LinearMap.congr_fun (LinearMap.comp_codLift (g ∘ₗ W.subtype) j hj hgW) ⟨w, hw⟩
-  rwa [← hf] at h
 
 /-- **A linear map along which every linear form extends has a left inverse**, when its source is
 finitely generated projective. -/
