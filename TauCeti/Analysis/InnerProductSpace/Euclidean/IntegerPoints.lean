@@ -40,6 +40,8 @@ coefficients.
 
 ## Main results
 
+* `TauCeti.tsum_add_smul_latticePoint`: shifting by a lattice vector preserves the sum over
+  lattice translates.
 * `TauCeti.latticePoint_injective`: distinct integer vectors have distinct lattice points.
 * `TauCeti.latticePoint_single`: the lattice point of `m eᵢ` is `m eᵢ`.
 * `TauCeti.tendsto_inv_smul_latticePoint_floor`: as `R → ∞`, the lower corners `R⁻¹ ⌊R x⌋` of
@@ -88,6 +90,21 @@ theorem latticePoint_apply {ι : Type*} (j : ι → ℤ) (i : ι) : latticePoint
 theorem ofLp_latticePoint {ι : Type*} (j : ι → ℤ) :
     WithLp.ofLp (latticePoint j) = fun i ↦ (j i : ℝ) :=
   (rfl)
+
+/-- The lattice point of `j + k` is the sum of the lattice points of `j` and `k`. -/
+theorem latticePoint_add {ι : Type*} (j k : ι → ℤ) :
+    latticePoint (j + k) = latticePoint j + latticePoint k := by
+  ext i
+  simp
+
+/-- Shifting the base point by a lattice vector permutes the terms of the sum over translates. -/
+theorem tsum_add_smul_latticePoint {ι : Type*} {c : ℝ} {α : Type*}
+    [AddCommMonoid α] [TopologicalSpace α]
+    (φ : EuclideanSpace ℝ ι → α) (ω : EuclideanSpace ℝ ι) (k : ι → ℤ) :
+    ∑' j, φ (ω + c • latticePoint k + c • latticePoint j) =
+      ∑' j, φ (ω + c • latticePoint j) := by
+  simp only [add_assoc, ← smul_add, ← latticePoint_add]
+  exact (Equiv.addLeft k).tsum_eq fun j ↦ φ (ω + c • latticePoint j)
 
 theorem latticePoint_sub {ι : Type*} (j j' : ι → ℤ) :
     latticePoint (j - j') = latticePoint j - latticePoint j' := by

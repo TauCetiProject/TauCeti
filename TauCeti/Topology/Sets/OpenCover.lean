@@ -11,8 +11,9 @@ public import Mathlib.Topology.Sets.OpenCover
 # Building open covers
 
 A family of opens containing every point gives an open cover. Pairwise intersections of
-two covers give another cover. The supremum of a family of opens equals the whole space
-exactly when its members cover every point.
+two covers give another cover. Open sets that agree on every member of a cover are equal.
+The supremum of a family of opens equals the whole space exactly when its members cover
+every point.
 
 ## Main results
 
@@ -23,6 +24,8 @@ exactly when its members cover every point.
   every point lies in one of its members.
 * `TopologicalSpace.IsOpenCover.inf`: the pairwise intersections `u i ⊓ v k` of the members of two
   open covers form an open cover.
+* `TopologicalSpace.IsOpenCover.eq_of_forall_inf_eq`: two open sets with the same intersection
+  with every member of an open cover are equal.
 * `TopologicalSpace.IsOpenCover.exists_finset_prod_subset`: an open cover of a product of two
   compact spaces is refined by the rectangles `u ×ˢ v` of two finite open covers of the factors.
 -/
@@ -44,6 +47,12 @@ theorem inf (hu : IsOpenCover u) (hv : IsOpenCover v) :
     have ⟨i, hi⟩ := hu.exists_mem x
     have ⟨k, hk⟩ := hv.exists_mem x
     ⟨(i, k), hi, hk⟩
+
+/-- Two open sets that have the same intersection with every member of an open cover are equal. -/
+theorem eq_of_forall_inf_eq (hu : IsOpenCover u) {V W : Opens X}
+    (h : ∀ i, u i ⊓ V = u i ⊓ W) : V = W := by
+  rw [← top_inf_eq V, ← top_inf_eq W, ← hu.iSup_eq_top, iSup_inf_eq, iSup_inf_eq]
+  exact iSup_congr h
 
 /-- **Rectangular refinements of covers of a product of compact spaces.** For compact `X` and `Y`,
 every open cover `w` of `X × Y` is refined by rectangles: there are finite open covers `U` of `X`

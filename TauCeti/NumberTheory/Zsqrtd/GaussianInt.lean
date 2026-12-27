@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import Mathlib.Topology.Instances.ZMultiples
+import Mathlib.Analysis.RCLike.Extend
 import TauCeti.Data.Int.Interval
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The Gaussian integers as a lattice in `ℂ`
@@ -21,8 +24,15 @@ element of the half-open unit square `[0, 1) × [0, 1)`.
 These are the two inputs needed to show that a group built from Gaussian integers acts properly
 discontinuously and cocompactly on a complex vector space, as for the Iwasawa manifold.
 
+Every nonzero Gaussian integer has norm at least one in `ℂ`. Hence a square matrix over `ℤ[i]`
+that is congruent to the identity modulo a non-unit `m`, for instance `m = 2`, has a determinant of
+norm at least one: the determinant is congruent to one modulo `m`, so it is not zero.
+
 Quantitatively, the points `h g` of the Gaussian lattice of mesh `h` in a closed disc of radius `R`
 number at most `(2 R / h + 3)²`, which bounds the lattices used to round complex numbers.
+
+The real linear forms on `ℂ^ι` that are integral on the vectors of Gaussian integers are given by
+vectors of Gaussian integers, through the real part of the bilinear pairing `∑ i, p i * v i`.
 
 ## Main results
 
@@ -30,8 +40,15 @@ number at most `(2 R / h + 3)²`, which bounds the lattices used to round comple
   infinity along the cofinite filter.
 * `GaussianInt.exists_sub_mem_reProdIm_Ico`: every complex number differs from a Gaussian integer
   by an element of the half-open unit square.
+* `GaussianInt.one_le_norm_toComplex`: a nonzero Gaussian integer has norm at least one.
+* `GaussianInt.one_le_norm_toComplex_det_of_dvd_sub_one`: a matrix over `ℤ[i]` congruent to the
+  identity modulo a non-unit has a determinant of norm at least one.
 * `GaussianInt.exists_finset_card_le_of_norm_le`: the points of the Gaussian lattice of mesh `h`
   in the closed disc of radius `R` lie in a set of at most `(2 R / h + 3)²` points.
+* `GaussianInt.isClosed_range_toComplex`: the Gaussian integers form a closed subset of `ℂ`.
+* `Module.Dual.exists_gaussianInt_forall_apply_eq_re_sum`: a real linear form on `ℂ^ι` with integer
+  values on the vectors of Gaussian integers is `v ↦ re (∑ i, p i * v i)` for a vector `p` of
+  Gaussian integers.
 -/
 
 public section
@@ -55,6 +72,21 @@ theorem tendsto_toComplex_cofinite_cocompact :
   convert hcast.comp hinj.tendsto_cofinite using 1
   funext z
   exact Prod.ext (intCast_re z).symm (intCast_im z).symm
+
+/-- A nonzero Gaussian integer has norm at least one in `ℂ`. -/
+theorem one_le_norm_toComplex {x : GaussianInt} (hx : x ≠ 0) : 1 ≤ ‖(x : ℂ)‖ := by
+  have h1 : (1 : ℝ) ≤ x.norm := by
+    have := norm_pos.mpr hx
+    exact_mod_cast (show (1 : ℤ) ≤ x.norm by omega)
+  rwa [intCast_real_norm, Complex.one_le_normSq_iff] at h1
+
+/-- A square matrix over `ℤ[i]` that is congruent to the identity modulo a non-unit `m`, such as
+`m = 2`, has a nonzero determinant, of norm at least one in `ℂ`. -/
+theorem one_le_norm_toComplex_det_of_dvd_sub_one {n : Type*} [Fintype n] [DecidableEq n]
+    {m : GaussianInt} (hm : ¬IsUnit m) {A : Matrix n n GaussianInt}
+    (hA : ∀ i j, m ∣ (A - 1) i j) : 1 ≤ ‖(A.det : ℂ)‖ :=
+  one_le_norm_toComplex <| Matrix.det_ne_zero_of_sub_one_mem (Ideal.span_singleton_ne_top hm)
+    fun i j ↦ Ideal.mem_span_singleton.2 (hA i j)
 
 /-- Every complex number differs from a Gaussian integer by an element of the half-open unit square
 `[0, 1) × [0, 1)`. -/
@@ -99,4 +131,45 @@ theorem exists_finset_card_le_of_norm_le {h : ℝ} (hh : 0 ≤ h) (R : ℝ) :
       _ = (2 * M + 1) ^ 2 := by exact_mod_cast hcard
       _ ≤ (2 * (R / h) + 3) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
 
+/-- The Gaussian integers form a closed subset of `ℂ`. -/
+theorem isClosed_range_toComplex : IsClosed (range ((↑) : GaussianInt → ℂ)) :=
+  Metric.isClosed_of_pairwise_le_dist one_pos <| by
+    rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩ h
+    rw [dist_eq_norm, ← toComplex_sub]
+    exact one_le_norm_toComplex (sub_ne_zero.mpr (ne_of_apply_ne _ h))
+
 end GaussianInt
+
+namespace Module.Dual
+
+open Complex
+
+variable {ι : Type*} [Fintype ι]
+
+/-- A real linear form on `ℂ^ι` that takes integer values on the vectors of Gaussian integers is
+`v ↦ re (∑ i, p i * v i)` for a vector `p` of Gaussian integers: `p i` is the value at the `i`-th
+basis vector of the complex linear form `Module.Dual.extendRCLike f` with real part `f`. -/
+theorem exists_gaussianInt_forall_apply_eq_re_sum (f : Dual ℝ (ι → ℂ))
+    (hf : ∀ g : ι → GaussianInt, ∃ k : ℤ, f (fun i ↦ (g i : ℂ)) = k) :
+    ∃ p : ι → GaussianInt, ∀ v, f v = (∑ i, (p i : ℂ) * v i).re := by
+  classical
+  have hint (i : ι) (w : GaussianInt) : ∃ k : ℤ, f (fun j ↦ if i = j then (w : ℂ) else 0) = k := by
+    simpa [apply_ite] using hf fun j ↦ if i = j then w else 0
+  choose a ha using fun i ↦ hint i 1
+  choose b hb using fun i ↦ hint i ⟨0, 1⟩
+  refine ⟨fun i ↦ ⟨a i, -b i⟩, fun v ↦ ?_⟩
+  rw [← re_extendRCLike_apply (𝕜 := ℂ), LinearMap.pi_apply_eq_sum_univ]
+  refine congrArg re (Finset.sum_congr rfl fun i _ ↦ ?_)
+  have hai := ha i
+  have hbi := hb i
+  simp only [GaussianInt.toComplex_one, GaussianInt.toComplex_def', Int.cast_zero, zero_add,
+    Int.cast_one, one_mul] at hai hbi
+  have hI : (I • fun j ↦ if i = j then (1 : ℂ) else 0) = fun j ↦ if i = j then I else 0 := by
+    ext j
+    simp
+  rw [smul_eq_mul, mul_comm, extendRCLike_apply, RCLike.I_to_complex, hI, hai, hbi,
+    GaussianInt.toComplex_def']
+  push_cast
+  ring
+
+end Module.Dual

@@ -252,7 +252,7 @@ theorem eq_identityComponentHopfIdeal_iff (hI : I.IsNormal) :
     exact connectedSpace_identityComponent H
   · -- A connected subgroup lies in the identity component.
     rw [← CommHopfAlgCat.mkQuotient_ker H.obj I]
-    exact CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-      (CommHopfAlgCat.mkQuotient H.obj I)
+    exact HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker
+      (CommHopfAlgCat.mkQuotient H.obj I).hom
 
 end TauCeti.HopfIdeal.IsNormal

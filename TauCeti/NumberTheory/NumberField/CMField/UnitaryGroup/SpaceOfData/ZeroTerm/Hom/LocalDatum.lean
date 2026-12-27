@@ -21,6 +21,8 @@ datum of `v[x]` and of a slice of `Ψ`, or zero if the finite part of `X` is not
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_realIntegrated`: the matrix slice at `X` of
+  `v ⊗ f` is `v[x] ⊗ f[(0, y)]`, for the real coordinates `x` and the finite part `y` of `X`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_realIntegrated_eq_zero`: a matrix slice of
   `v ⊗ f` vanishes if the value of `v` at its real coordinates does.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.homSlice_localDatum`: the matrix slices of a local
@@ -60,6 +62,28 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infini
   {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
 
+/-- **Matrix slices of a real insertion.** Let `D` be base-adapted with nonzero slice at `0`. Then
+the matrix slice at an adelic matrix `X` of `v ⊗ f` is `v[x] ⊗ f[(0, y)]`, where `v[x]` is the value
+of the Fock vector `v` at the real coordinates `x` of `X` in the real mixed model of the induced
+splitting, and `f[(0, y)]` is the matrix slice at the finite part `y` of `X` of the real projection
+of `f`. -/
+theorem IsBaseAdapted.homSlice_realIntegrated (hD : IsBaseAdapted V V₀ D)
+    (hT : (D.homSource T).IsMixedLaw W ((D.homSource T).slice W μ θ θ₀))
+    (hT0 : (D.homSource T).slice W μ θ θ₀ 0 ≠ 0)
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns s' s)))
+    (f : W.spaceOfData (pairSigns s' s)) :
+    D.homSlice T W μ θ θ₀ X (W.realIntegrated (pairSigns s' s) v f) =
+      W.realIntegrated _ (((isAdapted_homSource D T hD).mixedModel W h₄ h₇ hT hT0).slice
+          (W.realCoord.symm (adelicUncurry E n' p X).1) v)
+        (D.homSlice T W μ θ θ₀ (0, X.2) (W.projReal _ f)) := by
+  have h := (isAdapted_homSource D T hD).apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0
+    (adelicUncurry E n' p X) v f
+  have hX : adelicUncurry E n' p (0, X.2) = (0, (adelicUncurry E n' p X).2) := by
+    rw [adelicUncurry_apply, adelicUncurry_apply, transpose_zero, vec_zero]
+  simp only [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply] at h
+  rwa [← hX, ← homSlice_eq_slice_adelicMulVec, ← homSlice_eq_slice_adelicMulVec] at h
+
 /-- **A matrix slice vanishes with the real slice.** Let `D` be base-adapted with nonzero slice at
 `0`. If the value of the Fock vector `v` in the real mixed model of the induced splitting vanishes
 at the real coordinates of the adelic matrix `X`, then `(v ⊗ f)[X] = 0` for every datum `f`. -/
@@ -72,11 +96,7 @@ theorem IsBaseAdapted.homSlice_realIntegrated_eq_zero (hD : IsBaseAdapted V V₀
       (W.realCoord.symm (adelicUncurry E n' p X).1) v = 0)
     (f : W.spaceOfData (pairSigns s' s)) :
     D.homSlice T W μ θ θ₀ X (W.realIntegrated (pairSigns s' s) v f) = 0 := by
-  have h := (isAdapted_homSource D T hD).apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0
-    (adelicUncurry E n' p X) v f
-  rw [map_one, ContinuousLinearMap.one_def, ContinuousLinearMap.id_apply,
-    ← homSlice_eq_slice_adelicMulVec] at h
-  rw [h, hv, map_zero, _root_.zero_apply]
+  rw [hD.homSlice_realIntegrated W μ h₄ h₇ hT hT0, hv, map_zero, _root_.zero_apply]
 
 variable {F : Type*} [Ring F] [TopologicalSpace F]
   {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))} {π : 𝔸ᶠ[E] →+* F} (hD : IsBaseAdapted V V₀ D)

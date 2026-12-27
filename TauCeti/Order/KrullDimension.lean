@@ -76,6 +76,7 @@ elements. For a finite poset this says when the number of chains with `n + 1` el
   when it has a strict chain with `n + 1` elements.
 * `TauCeti.chainCount_succ_ne_zero_iff`: a finite poset `P` has a chain with `k + 1` elements
   exactly when `k ≤ Order.krullDim P`.
+* `Order.height_lt_card`: in a finite preorder, each height is less than the number of elements.
 
 ## Implementation notes
 
@@ -333,6 +334,11 @@ theorem le_krullDim_iff_exists_isChain {n : ℕ} :
     let := hC.linearOrder
     have hn : krullDim (C : Set α) = n := krullDim_eq_natCast_iff_natCard_eq.2 (by simp [hcard])
     exact hn ▸ krullDim_le_of_strictMono _ (Subtype.val_strictMono _)
+
+/-- In a finite preorder, every height is less than the number of elements. -/
+theorem height_lt_card [Fintype α] (x : α) : height x < Fintype.card α :=
+  (height_le fun p _ ↦ ENat.natCast_le_natCast.mpr (Nat.le_sub_one_of_lt p.length_lt_card)).trans_lt
+    (ENat.natCast_lt_natCast.mpr (Nat.sub_one_lt_of_lt (Fintype.card_pos_iff.mpr ⟨x⟩)))
 
 end Order
 

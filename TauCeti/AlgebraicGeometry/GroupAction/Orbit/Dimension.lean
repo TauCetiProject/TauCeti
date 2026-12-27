@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.BaseChange
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Basic
+import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Stabilizer.Points
 import TauCeti.AlgebraicGeometry.Fibers.TotalDimension
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.KrullDimension.Local
 
 /-!
@@ -32,6 +35,13 @@ The dimension of the geometric orbit closure plus the dimension of the stabilize
 the dimension of the group. The comparison holds after every extension of the ground field,
 including passage to an algebraic closure.
 
+Over any field, a stabilizer of at most the same dimension gives an orbit of at least the same
+dimension (`topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le`), also for points on
+two different schemes. So an equivariant morphism does not increase the dimension of an orbit
+(`topologicalKrullDim_orbit_comp_le`). Over an algebraically closed field, if each rational point of
+`G` that fixes `x` also fixes `y`, then the orbit of `y` has at most the dimension of the orbit of
+`x` (`topologicalKrullDim_orbit_le_of_forall_smul_eq`).
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Proposition 1.58, (9.40) and Appendix A.99.
@@ -41,6 +51,7 @@ including passage to an algebraic closure.
 public section
 
 open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory MonObj AlgebraicGeometry
+  Topology
 open scoped CategoryTheory.Obj
 
 namespace TauCeti.SchemeAction
@@ -64,9 +75,9 @@ theorem topologicalKrullDim_fiber_orbitMap_eq_fiber_stabilizer (g : G.left) :
       (orbitMap G x).left (orbitMap G x).left := by
     simpa only [Over.forget_obj, Over.forget_map] using
       (stabilizer.isPullback_rightTranslationAlong_incl G x).map (Over.forget _)
-  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h.flip g, Over.fst_left]
+  rw [← TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback h.flip g]
   exact TauCeti.AlgebraicGeometry.topologicalKrullDim_fiber_of_isPullback
-    (IsPullback.of_hasPullback G.hom (stabilizer G x).hom).flip g
+    (Over.isPullback_snd_left_fst_left G (stabilizer G x)) g
 
 /-- Each fiber of the orbit morphism `g ↦ g • x` has at most the dimension of the stabilizer of
 `x`. -/
@@ -181,5 +192,61 @@ theorem topologicalKrullDim_orbitClosure_baseChange_le (K : Type u) [Field K] [A
     (TauCeti.topologicalKrullDimAt_nonneg z).trans (TauCeti.topologicalKrullDimAt_le z)
   rw [← topologicalKrullDim_orbitClosure_baseChange_add_stabilizer G x K]
   exact le_add_of_nonneg_right h
+
+section OrbitDimension
+
+variable {k : Type u} [Field k] (G : Over (Spec (.of k))) {X Y : Over (Spec (.of k))} [GrpObj G]
+  [ModObj G X] [ModObj G Y] [LocallyOfFiniteType G.hom] [CompactSpace G.left]
+  [LocallyOfFiniteType X.hom] [CompactSpace X.left]
+
+/-- The dimension of an orbit and the dimension of the closed subset that underlies the stabilizer
+add up to the dimension of the group. -/
+theorem topologicalKrullDim_orbit_add_range_stabilizer_incl (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) :
+    topologicalKrullDim (orbit G x) + topologicalKrullDim (Set.range (stabilizer.incl G x).left) =
+      topologicalKrullDim G.left := by
+  rw [← range_orbitι, TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
+    TauCeti.AlgebraicGeometry.topologicalKrullDim_range_of_isPreimmersion,
+    topologicalKrullDim_orbitScheme_add_stabilizer]
+
+variable [LocallyOfFiniteType Y.hom] [CompactSpace Y.left]
+
+/-- If the stabilizer of `x` has at most the dimension of the stabilizer of `y`, then the orbit of
+`y` has at most the dimension of the orbit of `x`. The two points can lie on different schemes. -/
+theorem topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    (h : topologicalKrullDim (Set.range (stabilizer.incl G x).left) ≤
+      topologicalKrullDim (Set.range (stabilizer.incl G y).left)) :
+    topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x) := by
+  have : Nonempty (Set.range (stabilizer.incl G x).left) :=
+    ⟨⟨_, Set.mem_range_self (η[stabilizer G x].left (IsLocalRing.closedPoint k))⟩⟩
+  -- The stabilizer has finite dimension, so it cancels in the two sums.
+  obtain ⟨n, hn⟩ := exists_topologicalKrullDim_eq_natCast (ne_top_of_le_ne_top
+    (TauCeti.AlgebraicGeometry.topologicalKrullDim_ne_top_of_locallyOfFiniteType G.hom)
+    (topologicalKrullDim_subspace_le G.left (Set.range (stabilizer.incl G x).left)))
+  rw [← ENat.WithBot.add_le_add_natCast_right_iff (c := n), ← hn,
+    topologicalKrullDim_orbit_add_range_stabilizer_incl G x,
+    ← topologicalKrullDim_orbit_add_range_stabilizer_incl G y]
+  exact add_le_add_right h _
+
+/-- An equivariant morphism does not increase the dimension of an orbit. -/
+theorem topologicalKrullDim_orbit_comp_le (p : Y ⟶ X) [IsModHom G p]
+    (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y) :
+    topologicalKrullDim (orbit G (y ≫ p)) ≤ topologicalKrullDim (orbit G y) := by
+  refine topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G y (y ≫ p)
+    (IsEmbedding.inclusion ?_).isInducing.topologicalKrullDim_le
+  rw [range_orbitFiber_incl, range_orbitFiber_incl, ← orbitMap_comp]
+  rintro c ⟨b, hb⟩
+  exact ⟨b, by simp only [Over.comp_left, Scheme.Hom.comp_apply, hb]⟩
+
+/-- If each rational point of `G` that fixes `x` also fixes `y`, then the orbit of `y` has at most
+the dimension of the orbit of `x`. -/
+theorem topologicalKrullDim_orbit_le_of_forall_smul_eq [IsAlgClosed k]
+    (x : 𝟙_ (Over (Spec (.of k))) ⟶ X) (y : 𝟙_ (Over (Spec (.of k))) ⟶ Y)
+    (h : ∀ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = x → g • y = y) :
+    topologicalKrullDim (orbit G y) ≤ topologicalKrullDim (orbit G x) :=
+  topologicalKrullDim_orbit_le_of_topologicalKrullDim_stabilizer_le G x y (IsEmbedding.inclusion
+    ((range_stabilizer_incl_subset_iff G x y).mpr h)).isInducing.topologicalKrullDim_le
+
+end OrbitDimension
 
 end TauCeti.SchemeAction

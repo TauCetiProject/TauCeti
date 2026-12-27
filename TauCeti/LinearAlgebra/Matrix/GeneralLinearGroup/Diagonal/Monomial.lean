@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The monomial subgroup of `GLₙ`
@@ -38,7 +39,8 @@ and the determinant is surjective on both (`TauCeti.map_det_diagonalTorus`,
 ## Main declarations
 
 * `TauCeti.monomialGL k n`: the monomial subgroup, with `TauCeti.mem_monomialGL_iff` and the
-  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`.
+  entrywise criterion `TauCeti.mem_monomialGL_iff_exists_perm`; in rank two,
+  `TauCeti.mem_monomialGL_two_iff` says that a monomial matrix is diagonal or antidiagonal.
 * `TauCeti.coe_permutationGL_mul_diagGL_apply`: the entries of a permutation matrix times a diagonal
   matrix, over any finite index type.
 * `TauCeti.diagonalTorus_le_monomialGL`, `TauCeti.permutationGL_mem_monomialGL`,
@@ -153,6 +155,19 @@ theorem mem_monomialGL_iff_exists_perm {g : GL (Fin n) k} :
     refine exists_eq_diagGL_mul_permutationGL_of_forall_eq_of_ne_zero_of_ne_zero
       fun i j l hj hl ↦ σ.injective ?_
     rw [← not_ne_iff.1 (mt (hσ i j) hj), ← not_ne_iff.1 (mt (hσ i l) hl)]
+
+/-- An invertible `2 × 2` matrix is monomial exactly when it is diagonal or antidiagonal. -/
+theorem mem_monomialGL_two_iff {g : GL (Fin 2) k} :
+    g ∈ monomialGL k 2 ↔ (g 0 1 = 0 ∧ g 1 0 = 0) ∨ (g 0 0 = 0 ∧ g 1 1 = 0) := by
+  rw [mem_monomialGL_iff_exists_perm]
+  constructor
+  · rintro ⟨σ, hσ⟩
+    rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+    · exact Or.inl ⟨hσ 0 1 (by simp), hσ 1 0 (by simp)⟩
+    · exact Or.inr ⟨hσ 0 0 (by simp), hσ 1 1 (by simp)⟩
+  · rintro (⟨h, h'⟩ | ⟨h, h'⟩)
+    · exact ⟨1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
+    · exact ⟨Equiv.swap 0 1, fun i j ↦ by fin_cases i <;> fin_cases j <;> simp [h, h']⟩
 
 end Semiring
 

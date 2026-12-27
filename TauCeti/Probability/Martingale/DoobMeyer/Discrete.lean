@@ -22,6 +22,9 @@ a fixed index `N` by increments of `f` itself between stopping times and `N`.
   compensator of an integrable process is integrable, with expectation `E[f_N] - E[f_0]`.
 * `MeasureTheory.condExp_martingalePart_ae_eq`: the martingale part has the martingale property at
   an index as soon as the process at that index is known then.
+* `MeasureTheory.predictablePart_ae_eq_sub_condExp`: at an index `j ≤ N` where `f_j` is known at
+  time `j`, the compensator `A` of an integrable process is almost surely
+  `f_j - E[f_N - A_N | ℱ_j]`.
 * `MeasureTheory.setIntegral_predictablePart_sub_stoppedValue`: on an event known at a stopping
   time `σ ≤ N`, the compensator grows from `σ` to `N` by the same amount, on average, as `f`.
 * `MeasureTheory.Submartingale.exists_setIntegral_predictablePart_le`: for a submartingale and
@@ -100,6 +103,15 @@ theorem condExp_martingalePart_ae_eq [CompleteSpace E] [SigmaFiniteFiltration μ
       condExp_condExp_of_le (μ := μ) (f := f (j + 1) - f j) (ℱ.mono hij) (ℱ.le j)]
       with ω h₁ h₂ h₃ h₄
     rw [h₂, Pi.add_apply, h₃, Pi.sub_apply, h₄, sub_self, add_zero, h₁]
+
+/-- At an index `i ≤ j`, the compensator `A` of an integrable process `f` is almost surely
+`f i - E[f j - A j | ℱ i]`, as soon as `f i` is known at `i`: it is determined by the process and
+the later value `A j`. The process need not be adapted at the other indices. -/
+theorem predictablePart_ae_eq_sub_condExp [CompleteSpace E] [SigmaFiniteFiltration μ ℱ]
+    (hint : ∀ n, Integrable (f n) μ) {i j : ℕ} (hf : StronglyMeasurable[ℱ i] (f i)) (hij : i ≤ j) :
+    predictablePart f ℱ μ i =ᵐ[μ] f i - μ[f j - predictablePart f ℱ μ j | ℱ i] := by
+  rw [predictablePart_eq_sub i, predictablePart_eq_sub j, sub_sub_cancel]
+  exact .sub .rfl (condExp_martingalePart_ae_eq hint hf hij).symm
 
 /-- **Optional sampling for the Doob compensator.** On an event known at a stopping time
 `σ ≤ N`, the compensator of an integrable process grows from `σ` to `N` by the same amount, on

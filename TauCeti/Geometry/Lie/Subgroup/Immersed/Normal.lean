@@ -39,6 +39,8 @@ abelian, so the Lie algebra `ℝ × 0` of `K = ℝ × 0` is an ideal, but the sw
   is normal exactly when its Lie algebra is `Ad`-invariant.
 * `TauCeti.Lie.IsImmersedLieSubgroup.normal_iff_exists_lieIdeal`: in a connected Lie group, a
   connected immersed Lie subgroup is normal exactly when its Lie algebra is a Lie ideal.
+* `LieIdeal.normal_integralLeafSubgroup`: in a connected Lie group, the connected immersed Lie
+  subgroup of an ideal is normal.
 
 ## References
 
@@ -96,3 +98,25 @@ theorem IsImmersedLieSubgroup.normal_iff_exists_lieIdeal [PreconnectedSpace G] {
 end Immersed
 
 end TauCeti.Lie
+
+namespace LieIdeal
+
+open TauCeti.Lie
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+attribute [local instance] ContMDiffMul.boundarylessManifold
+
+variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+/-- In a connected Lie group the integral leaf subgroup of an ideal is normal. -/
+theorem normal_integralLeafSubgroup [PreconnectedSpace G]
+    (𝔞 : LieIdeal ℝ (LeftInvariantDerivation I G)) :
+    ((𝔞 : LieSubalgebra ℝ (LeftInvariantDerivation I G)).integralLeafSubgroup (I := I)).Normal :=
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : SecondCountableTopology G := LieGroup.secondCountableTopology_of_preconnectedSpace I ∞
+  (LieSubalgebra.isImmersedLieSubgroup_integralLeafSubgroup _).normal_iff_exists_lieIdeal.mpr
+    ⟨𝔞, (LieSubalgebra.lieSubalgebraOfSubgroup_integralLeafSubgroup _).symm⟩
+
+end LieIdeal

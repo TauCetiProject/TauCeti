@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.Hecke.Reverse
+import TauCeti.GroupTheory.Coxeter.Artin
 import TauCeti.GroupTheory.Coxeter.Length
 
 /-!
@@ -68,7 +69,9 @@ private theorem prod_map_inv_unitT_braidWord (i j : B) :
   congr 2
   exact Units.ext <| by
     rw [← Units.coeHom_apply, ← Units.coeHom_apply, map_list_prod, map_list_prod]
-    simpa [Function.comp_def, val_unitT] using prod_map_T_reverse_braidWord M c i j
+    simpa [Function.comp_def, val_unitT] using
+      TauCeti.ArtinGroup.IsLiftable.prod_map_reverse_braidWord M
+        ((TauCeti.ArtinGroup.isLiftable_iff M (T M c)).mpr (prod_map_T_braidWord M c)) i j
 
 /-- The inverse of a generator satisfies the quadratic relation with parameter `-c`. -/
 private theorem inv_unitT_mul_self (i : B) :

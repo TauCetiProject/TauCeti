@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Retract
+public import Mathlib.CategoryTheory.ObjectProperty.Shift
 public import Mathlib.CategoryTheory.Triangulated.Functor
 public import Mathlib.CategoryTheory.Triangulated.Pretriangulated
 public import TauCeti.CategoryTheory.Triangulated.Triangle.Iso
@@ -49,6 +51,10 @@ subcategory, where every object is a summand of an object of the subcategory.
   property.
 * `CategoryTheory.Pretriangulated.Triangle.biprod_distinguished`: the direct sum of two
   distinguished triangles is distinguished.
+* `CategoryTheory.Pretriangulated.isLocal_comp_biprod_fst`,
+  `CategoryTheory.Pretriangulated.isLocal_comp_biprod_snd`: in a distinguished triangle
+  `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧`, if the second morphism is local on one summand for a class of objects
+  stable under the shift by `1`, then so is the projection of `K` to the other summand.
 * `CategoryTheory.Pretriangulated.isIso_comp_biprod_fst`: in a distinguished triangle
   `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on `X₂`, the projection
   `K ⟶ X₁` is an isomorphism; `CategoryTheory.Pretriangulated.isIso_comp_biprod_snd` is the
@@ -160,39 +166,66 @@ theorem Triangle.biprod_distinguished {T₁ T₂ : Triangle C} (h₁ : T₁ ∈ 
     rw [← cancel_mono (piComparison _ _)]
     ext j <;> cases j <;> simp [← Functor.map_comp]
 
+/-- **A distinguished triangle whose second morphism is local on a summand.** Let `P` be a class of
+objects stable under the shift by `1`, and `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` a distinguished triangle. If the
+restriction `X₂ ⟶ Y` of the second morphism is `P`-local, then so is the component `K ⟶ X₁` of the
+first. -/
+theorem isLocal_comp_biprod_fst {P : ObjectProperty C} [P.IsStableUnderShiftBy (1 : ℤ)]
+    {K X₁ X₂ Y : C} {k : K ⟶ X₁ ⊞ X₂} {Φ : X₁ ⊞ X₂ ⟶ Y} {δ : Y ⟶ K⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk k Φ δ ∈ distTriang C) (h : P.isLocal (biprod.inr ≫ Φ)) :
+    P.isLocal (k ≫ biprod.fst) := by
+  intro N hN
+  refine ⟨(injective_iff_map_eq_zero (Preadditive.leftComp N (k ≫ biprod.fst))).2 fun g hg ↦ ?_,
+    fun g ↦ ?_⟩
+  · -- `fst ≫ g` factors through `Φ`, by a morphism that vanishes on `X₂` and hence on `Y`.
+    obtain ⟨a, ha⟩ := Triangle.yoneda_exact₂ _ hT (biprod.fst ≫ g) (by
+      simpa [Preadditive.leftComp] using hg)
+    dsimp at a ha
+    have ha₀ : a = 0 := (h N hN).1 (by simp [← ha])
+    simpa [ha₀] using congrArg (biprod.inl ≫ ·) ha
+  · -- `g` extends to `X₁ ⊞ X₂`, since the obstruction `Y ⟶ N⟦1⟧` vanishes on `X₂`.
+    obtain ⟨a, rfl⟩ : ∃ a : X₁ ⊞ X₂ ⟶ N, k ≫ a = g := by
+      have hδ : δ ≫ g⟦(1 : ℤ)⟧' = 0 := (h _ (P.le_shift (1 : ℤ) N hN)).1 (by
+        have h₂₃ : Φ ≫ δ = 0 := comp_distTriang_mor_zero₂₃ _ hT
+        simp [reassoc_of% h₂₃])
+      obtain ⟨a', ha'⟩ := Triangle.yoneda_exact₃ _ (rot_of_distTriang _ hT) _ hδ
+      obtain ⟨a, rfl⟩ := (shiftFunctor C (1 : ℤ)).map_surjective a'
+      exact ⟨-a, (shiftFunctor C (1 : ℤ)).map_injective (by simpa using ha'.symm)⟩
+    -- Correct the extension by a morphism from `Y`, so that it vanishes on `X₂`.
+    obtain ⟨b, hb⟩ := (h N hN).2 (biprod.inr ≫ a)
+    have h₁₂ : k ≫ Φ = 0 := comp_distTriang_mor_zero₁₂ _ hT
+    refine ⟨biprod.inl ≫ (a - Φ ≫ b), ?_⟩
+    have hfst : biprod.fst ≫ biprod.inl ≫ (a - Φ ≫ b) = a - Φ ≫ b := by
+      ext
+      · simp
+      · simpa [eq_comm (a := (0 : X₂ ⟶ N)), sub_eq_zero] using hb.symm
+    dsimp only
+    rw [Category.assoc, hfst, Preadditive.comp_sub, reassoc_of% h₁₂, zero_comp, sub_zero]
+
+/-- **A distinguished triangle whose second morphism is local on a summand.** Let `P` be a class of
+objects stable under the shift by `1`, and `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` a distinguished triangle. If the
+restriction `X₁ ⟶ Y` of the second morphism is `P`-local, then so is the component `K ⟶ X₂` of the
+first. -/
+theorem isLocal_comp_biprod_snd {P : ObjectProperty C} [P.IsStableUnderShiftBy (1 : ℤ)]
+    {K X₁ X₂ Y : C} {k : K ⟶ X₁ ⊞ X₂} {Φ : X₁ ⊞ X₂ ⟶ Y} {δ : Y ⟶ K⟦(1 : ℤ)⟧}
+    (hT : Triangle.mk k Φ δ ∈ distTriang C) (h : P.isLocal (biprod.inl ≫ Φ)) :
+    P.isLocal (k ≫ biprod.snd) := by
+  have hT' : Triangle.mk (k ≫ (biprod.braiding X₁ X₂).hom) ((biprod.braiding X₁ X₂).inv ≫ Φ) δ ∈
+      distTriang C :=
+    isomorphic_distinguished _ hT _ (Triangle.isoMk _ _ (Iso.refl _)
+      (biprod.braiding X₁ X₂).symm (Iso.refl _) (by simp) (by simp) (by simp))
+  have hinr : biprod.inr ≫ (biprod.braiding X₁ X₂).inv = biprod.inl := by ext <;> simp
+  simpa using isLocal_comp_biprod_fst hT' (by rwa [reassoc_of% hinr])
+
 /-- **A distinguished triangle with an invertible summand of its second morphism**: in a
 distinguished triangle `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on the
 summand `X₂`, the first morphism followed by the projection to `X₁` is an isomorphism
 `K ≅ X₁`. The triangle is isomorphic to the split triangle `X₁ ⟶ X₁ ⊞ X₂ ⟶ X₂ ⟶ X₁⟦1⟧`. -/
 theorem isIso_comp_biprod_fst {K X₁ X₂ Y : C} {k : K ⟶ X₁ ⊞ X₂} {Φ : X₁ ⊞ X₂ ⟶ Y}
     {δ : Y ⟶ K⟦(1 : ℤ)⟧} (hT : Triangle.mk k Φ δ ∈ distTriang C) [IsIso (biprod.inr ≫ Φ)] :
-    IsIso (k ≫ biprod.fst) := by
-  -- The automorphism `b` of `X₁ ⊞ X₂` turns `Φ` into the projection to `X₂`, up to `inr ≫ Φ`.
-  let b : X₁ ⊞ X₂ ⟶ X₁ ⊞ X₂ :=
-    biprod.lift biprod.fst (biprod.snd - biprod.fst ≫ biprod.inl ≫ Φ ≫ inv (biprod.inr ≫ Φ))
-  have hb : IsIso b := ⟨biprod.lift biprod.fst
-    (biprod.snd + biprod.fst ≫ biprod.inl ≫ Φ ≫ inv (biprod.inr ≫ Φ)), by ext <;> simp [b],
-    by ext <;> simp [b]⟩
-  have hΦ : b ≫ Φ = biprod.snd ≫ biprod.inr ≫ Φ := by
-    have : Φ = biprod.fst ≫ biprod.inl ≫ Φ + biprod.snd ≫ biprod.inr ≫ Φ := by
-      simp only [← Category.assoc, ← Preadditive.add_comp, biprod.total, Category.id_comp]
-    conv_lhs => rw [this]
-    simp [b, Preadditive.comp_add, Preadditive.sub_comp]
-  have hT₁ : Triangle.mk biprod.inl (biprod.snd ≫ biprod.inr ≫ Φ) 0 ∈ distTriang C :=
-    isomorphic_distinguished _ (binaryBiproductTriangle_distinguished X₁ X₂) _
-      (Triangle.isoMk _ _ (Iso.refl _) (Iso.refl _) (asIso (biprod.inr ≫ Φ)).symm (by simp)
-        (by simp [binaryBiproductTriangle]) (by simp [binaryBiproductTriangle]))
-  have hcomm : (biprod.snd ≫ biprod.inr ≫ Φ) ≫ 𝟙 Y = b ≫ Φ := by simpa using hΦ.symm
-  obtain ⟨a, ha, ha'⟩ := complete_distinguished_triangle_morphism₁ _ _ hT₁ hT b (𝟙 Y) hcomm
-  have : IsIso a := isIso₁_of_isIso₂₃ (Triangle.homMk _ _ a b (𝟙 Y) ha hcomm ha') hT₁ hT hb
-    (inferInstanceAs (IsIso (𝟙 Y)))
-  have hfst : k ≫ biprod.fst = inv a := by
-    refine IsIso.eq_inv_of_hom_inv_id ?_
-    dsimp at ha
-    rw [← Category.assoc, ← ha]
-    simp [b]
-  rw [hfst]
-  infer_instance
+    IsIso (k ≫ biprod.fst) :=
+  ((⊤ : ObjectProperty C).isLocal_iff_isIso _ trivial trivial).1
+    (isLocal_comp_biprod_fst hT (ObjectProperty.isLocal_of_isIso _ _))
 
 /-- **A distinguished triangle with an invertible summand of its second morphism**: in a
 distinguished triangle `K ⟶ X₁ ⊞ X₂ ⟶ Y ⟶ K⟦1⟧` whose second morphism is invertible on the
@@ -200,16 +233,9 @@ summand `X₁`, the first morphism followed by the projection to `X₂` is an is
 `K ≅ X₂`. -/
 theorem isIso_comp_biprod_snd {K X₁ X₂ Y : C} {k : K ⟶ X₁ ⊞ X₂} {Φ : X₁ ⊞ X₂ ⟶ Y}
     {δ : Y ⟶ K⟦(1 : ℤ)⟧} (hT : Triangle.mk k Φ δ ∈ distTriang C) [IsIso (biprod.inl ≫ Φ)] :
-    IsIso (k ≫ biprod.snd) := by
-  have hT' : Triangle.mk (k ≫ (biprod.braiding X₁ X₂).hom) ((biprod.braiding X₁ X₂).inv ≫ Φ) δ ∈
-      distTriang C :=
-    isomorphic_distinguished _ hT _ (Triangle.isoMk _ _ (Iso.refl _)
-      (biprod.braiding X₁ X₂).symm (Iso.refl _) (by simp) (by simp) (by simp))
-  have : IsIso (biprod.inr ≫ (biprod.braiding X₁ X₂).inv ≫ Φ) := by
-    rw [← Category.assoc,
-      show biprod.inr ≫ (biprod.braiding X₁ X₂).inv = biprod.inl by ext <;> simp]
-    infer_instance
-  simpa using isIso_comp_biprod_fst hT'
+    IsIso (k ≫ biprod.snd) :=
+  ((⊤ : ObjectProperty C).isLocal_iff_isIso _ trivial trivial).1
+    (isLocal_comp_biprod_snd hT (ObjectProperty.isLocal_of_isIso _ _))
 
 end Pretriangulated
 

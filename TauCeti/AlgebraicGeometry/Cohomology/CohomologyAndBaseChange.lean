@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.AlgebraicGeometry.Cohomology.Semicontinuity
 import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 import Mathlib.RingTheory.Flat.EquationalCriterion
+import Mathlib.RingTheory.LocalRing.Module
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -68,6 +69,12 @@ lemma identifies `R' ⊗_R H⁰(X, M)` with `H⁰(Y, g^* M)`
   `H¹(X, M) = 0`, the dimension of `H⁰` on the fibre at `p` is the dimension of `κ(p) ⊗_R H⁰(X, M)`.
 * `TauCeti.AlgebraicGeometry.flat_cohomology_zero_of_forall_isMaximal`: if `H¹` vanishes on
   every closed fibre, then `H¹(X, M) = 0` and `H⁰(X, M)` is flat.
+* `TauCeti.AlgebraicGeometry.rankAtStalk_cohomology_zero_of_forall_isMaximal`: if `H¹` vanishes on
+  every closed fibre and `H⁰` has dimension `d` on all of them, then a finite module `H⁰(X, M)` has
+  rank `d` at every prime.
+* `TauCeti.AlgebraicGeometry.finitePresentation_cohomology_zero_of_forall_isMaximal`: if `H¹`
+  vanishes on every closed fibre and the dimension of `H⁰` is the same on all of them, then a
+  finite module `H⁰(X, M)` is finitely presented.
 * `TauCeti.AlgebraicGeometry.projective_cohomology_zero_of_forall_isMaximal`: if `H¹` vanishes on
   every closed fibre, then the finitely presented module `H⁰(X, M)` is projective.
 * `TauCeti.AlgebraicGeometry.isLocallyConstant_finrank_cohomology_zero_fiber`: under the same
@@ -75,6 +82,10 @@ lemma identifies `R' ⊗_R H⁰(X, M)` with `H⁰(Y, g^* M)`
 * `TauCeti.AlgebraicGeometry.exists_notMem_flat_cohomology_zero_away`: if `H¹` vanishes on the
   fibre at `p`, then over some basic open neighbourhood `D(f)` of `p` the first cohomology vanishes
   and `H⁰` is flat over `R_f`.
+* `TauCeti.AlgebraicGeometry.exists_basis_of_cohomology_closedFiber` and
+  `TauCeti.AlgebraicGeometry.exists_basis_lifting_cohomology_closedFiber`: over a local ring, when
+  `Hⁿ(X, M)` is finite flat and commutes with base change to the residue field, a basis of `Hⁿ` of
+  the closed fibre lifts to a basis of `Hⁿ(X, M)`, and any lifts of its members form one.
 
 ## References
 
@@ -197,6 +208,65 @@ theorem finrank_cohomology_zero_pullback_eq_finrank_fiber (M : X.Modules) [M.IsQ
 
 end Fiber
 
+section ClosedFiber
+
+variable [IsLocalRing R] {Y : Scheme.{u}} [Y.Over (Spec (.of (IsLocalRing.ResidueField R)))]
+  {g : Y ⟶ X} (H : CommSq g (Y ↘ Spec (.of (IsLocalRing.ResidueField R))) (X ↘ Spec (.of R))
+    (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
+  (M : X.Modules) (n : ℕ)
+
+variable [Module.Finite R (Cohomology M n)] [Module.Flat R (Cohomology M n)]
+
+/-- **A basis of the closed fibre lifts to prescribed classes.** Over a local ring `R` with
+residue field `k`, let `Hⁿ(X, M)` be finite and flat with injective base change to `Hⁿ(Y, g^* M)`,
+for a scheme `Y` over `k` with a compatible map `g : Y ⟶ X`, such as the closed fibre. If classes
+`vᵢ ∈ Hⁿ(X, M)` pull back to a basis of `Hⁿ(Y, g^* M)`, they form a basis of `Hⁿ(X, M)`. -/
+theorem exists_basis_of_cohomology_closedFiber
+    (h : Function.Injective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
+      (g := g) H M n))
+    {ι : Type*} (v : ι → Cohomology M n)
+    (b : Module.Basis ι (IsLocalRing.ResidueField R)
+      (Cohomology ((Scheme.Modules.pullback g).obj M) n))
+    (hv : ∀ i, g.cohomologyPullback M n (v i) = b i) :
+    ∃ b' : Module.Basis ι R (Cohomology M n), ∀ i, b' i = v i := by
+  -- The pullbacks span the image of base change and include a basis, so base change is surjective.
+  have hsurj : Function.Surjective (cohomologyBaseChange (R := R)
+      (R' := IsLocalRing.ResidueField R) (g := g) H M n) :=
+    LinearMap.range_eq_top.mp <| (range_cohomologyBaseChange H M n).trans <| top_unique <|
+      b.span_eq.ge.trans <| Submodule.span_mono <| Set.range_subset_iff.mpr fun i ↦ ⟨v i, hv i⟩
+  let b₀ := b.map (LinearEquiv.ofBijective _ ⟨h, hsurj⟩).symm
+  have ht : (TensorProduct.mk R (IsLocalRing.ResidueField R) (Cohomology M n) 1) ∘ v = ⇑b₀ :=
+    funext fun i ↦ by
+      rw [Function.comp_apply, TensorProduct.mk_apply, Module.Basis.map_apply,
+        LinearEquiv.eq_symm_apply]
+      exact (cohomologyBaseChange_tmul H M n 1 (v i)).trans ((one_smul _ _).trans (hv i))
+  have : Module.Free R (Cohomology M n) := Module.free_of_flat_of_isLocalRing
+  have := Module.finitePresentation_of_projective R (Cohomology M n)
+  apply Module.exists_basis_of_basis_baseChange v
+  · rw [ht]
+    exact b₀.linearIndependent
+  · rw [ht]
+    exact b₀.span_eq
+  · exact Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective
+
+/-- **A basis of the closed fibre lifts.** Over a local ring `R` with residue field `k`, let
+`Hⁿ(X, M)` be finite and flat with bijective base change to `Hⁿ(Y, g^* M)`, for a scheme `Y` over
+`k` with a compatible map `g : Y ⟶ X`, such as the closed fibre. Then every basis of
+`Hⁿ(Y, g^* M)` is the pullback of a basis of `Hⁿ(X, M)`. -/
+theorem exists_basis_lifting_cohomology_closedFiber
+    (h : Function.Bijective (cohomologyBaseChange (R := R) (R' := IsLocalRing.ResidueField R)
+      (g := g) H M n))
+    {ι : Type*} (b : Module.Basis ι (IsLocalRing.ResidueField R)
+      (Cohomology ((Scheme.Modules.pullback g).obj M) n)) :
+    ∃ b' : Module.Basis ι R (Cohomology M n), ∀ i, g.cohomologyPullback M n (b' i) = b i := by
+  obtain ⟨v, hv⟩ := (surjective_cohomologyPullback_of_surjective_cohomologyBaseChange H M n
+    IsLocalRing.residue_surjective h.surjective).comp_left b
+  have hp (i) : g.cohomologyPullback M n (v i) = b i := congrFun hv i
+  obtain ⟨b', hb⟩ := exists_basis_of_cohomology_closedFiber H M n h.injective v b hp
+  exact ⟨b', fun i ↦ hb i ▸ hp i⟩
+
+end ClosedFiber
+
 section FibrewiseVanishing
 
 variable (M : X.Modules) [M.IsQuasicoherent] {U V : X.Opens} (hU : IsAffineOpen U)
@@ -220,6 +290,52 @@ theorem flat_cohomology_zero_of_forall_isMaximal
     Module.Flat R (Cohomology M 0) :=
   have := (subsingleton_cohomology_one_iff_forall_isMaximal M hU hV hInter hUV).mpr h
   flat_cohomology_zero_of_subsingleton_cohomology_one M U V hUV
+
+include hU hV hInter hUV in
+/-- **The rank of `H⁰` from the closed fibres.** Let `X` be a scheme over `R` covered by affine
+opens `U` and `V` with affine intersection, and let `M` be a quasi-coherent sheaf on `X` whose
+sections over `U`, `V` and `U ∩ V` are flat over `R`, with `H⁰(X, M)` and `H¹(X, M)` finite
+`R`-modules. If at every maximal ideal `p` of `R` the fibre `X ×_R κ(p)` has vanishing `H¹` of `M`
+and `H⁰` of `M` of the same dimension `d`, then `H⁰(X, M)` has rank `d` at every prime of `R`. -/
+theorem rankAtStalk_cohomology_zero_of_forall_isMaximal
+    [Module.Finite R (Cohomology M 0)] (d : ℕ)
+    (h : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 1))
+    (hd : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → Module.finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0) = d) :
+    Module.rankAtStalk (R := R) (Cohomology M 0) = fun _ ↦ d := by
+  have := (subsingleton_cohomology_one_iff_forall_isMaximal M hU hV hInter hUV).mpr h
+  have := flat_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV h
+  funext p
+  obtain ⟨I, hI, hpI⟩ := p.asIdeal.exists_le_maximal p.isPrime.ne_top
+  let q : PrimeSpectrum R := ⟨I, hI.isPrime⟩
+  rw [Module.rankAtStalk_eq_of_le_of_finite_of_flat (Cohomology M 0)
+      ((PrimeSpectrum.asIdeal_le_asIdeal p q).mp hpI),
+    ← Ideal.finrank_fiber_eq_rankAtStalk]
+  exact (finrank_cohomology_zero_pullback_eq_finrank_fiber q (IsPullback.of_hasPullback _ _) M hU
+    hV hInter hUV).symm.trans (hd q hI)
+
+include hU hV hInter hUV in
+/-- **A finite `H⁰` of constant fibre dimension is finitely presented.** Let `X` be a scheme over
+`R` covered by affine opens `U` and `V` with affine intersection, and let `M` be a quasi-coherent
+sheaf on `X` whose sections over `U`, `V` and `U ∩ V` are flat over `R`, with `H¹(X, M)` a finite
+`R`-module. If at every maximal ideal `p` of `R` the fibre `X ×_R κ(p)` has vanishing `H¹` of `M`
+and `H⁰` of `M` of the same dimension `d`, then `H⁰(X, M)` is finitely presented as soon as it is
+finite. Over a Noetherian ring the condition on `d` is not needed. -/
+theorem finitePresentation_cohomology_zero_of_forall_isMaximal
+    [Module.Finite R (Cohomology M 0)] (d : ℕ)
+    (h : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal →
+      Subsingleton (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 1))
+    (hd : ∀ p : PrimeSpectrum R, p.asIdeal.IsMaximal → Module.finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0) = d) :
+    Module.FinitePresentation R (Cohomology M 0) := by
+  have := flat_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV h
+  exact .of_finite_of_flat_of_rankAtStalk_constant d fun _ _ ↦
+    congrFun (rankAtStalk_cohomology_zero_of_forall_isMaximal M hU hV hInter hUV d h hd) _
 
 include hU hV hInter hUV in
 /-- **`H⁰` is locally free when `H¹` vanishes on the closed fibres.** Let `X` be a scheme over
