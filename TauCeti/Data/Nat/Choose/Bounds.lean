@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.NthRoot.Defs
@@ -17,6 +19,7 @@ import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Positivity
 import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Factorial.NatCast
 
 /-!
 # Bounds on binomial coefficients, multichoose, and binomial-weighted power sums
@@ -53,6 +56,8 @@ the recurrence coefficient `D`.
   least `n + 2` monomials of degree `d` in `n + 1` variables.
 * `Nat.le_add_choose_succ`: `n ≤ k + C(n, k + 1)`, so a set of `n` elements has at least `n - k`
   subsets of `k + 1` elements.
+* `Nat.abs_choose_succ_sub_pow_div_factorial_le`: `C(n, k + 1)` differs from its leading term
+  `n ^ (k + 1) / (k + 1)!` by at most `C(k + 1, 2) n ^ k / (k + 1)!`.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
 * `Nat.sum_Icc_choose_mul_pow_le`: `∑_{j = k}^{d} choose j k · A ^ (j - k) ≤
   (d + 1) 2 ^ d max(1, A) ^ d` for `0 ≤ A` in a linearly ordered semiring.
@@ -103,6 +108,18 @@ theorem Nat.le_add_choose_succ (n k : ℕ) : n ≤ k + n.choose (k + 1) := by
     · omega
     · have := Nat.choose_pos h
       omega
+
+/-- The binomial coefficient `C(n, k + 1)` differs from its leading term `n ^ (k + 1) / (k + 1)!` by
+at most `C(k + 1, 2) n ^ k / (k + 1)!`, which is of lower order in `n`. -/
+theorem Nat.abs_choose_succ_sub_pow_div_factorial_le {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] (n k : ℕ) :
+    |(n.choose (k + 1) : α) - (n : α) ^ (k + 1) / (k + 1).factorial| ≤
+      (k + 1).choose 2 * (n : α) ^ k / (k + 1).factorial := by
+  have hk : (0 : α) < (k + 1).factorial := mod_cast (k + 1).factorial_pos
+  rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (Nat.choose_le_pow_div (k + 1) n)),
+    le_div_iff₀ hk, sub_mul, div_mul_cancel₀ _ hk.ne', mul_comm (n.choose (k + 1) : α),
+    ← Nat.cast_mul, ← Nat.descFactorial_eq_factorial_mul_choose]
+  exact Nat.cast_pow_succ_sub_descFactorial_succ_le n k
 
 /-- `n (n + 1) / 2 + 1 ≤ 2 ^ n`: the triangular number `n (n + 1) / 2 = C(n + 1, 2)` plus one is
 at most `2 ^ n`. -/

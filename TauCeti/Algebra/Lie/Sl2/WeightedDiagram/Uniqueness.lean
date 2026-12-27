@@ -42,6 +42,9 @@ proves the complementary uniqueness statements:
    `Int(L)`-orbit of the nilpositive element. Combined with Jacobson–Morozov, every nonzero
    `ad`-nilpotent element has exactly one dominant neutral element
    (`RootPairing.Base.existsUnique_mem_dominantNeutralElements_isSl2Triple_smul`).
+   The same holds for zero-inclusive triples, whose neutral element may be `0`: it is
+   `Int(L)`-conjugate to exactly one element of `H` at which every simple root of `b` takes a
+   natural value (`TauCeti.IsSl2TripleOrZero.existsUnique_dominant_mem_orbit`).
 
 ## Main results
 
@@ -59,6 +62,9 @@ proves the complementary uniqueness statements:
   nilpositive elements share the same dominant neutral element and weighted Dynkin diagram.
 * `RootPairing.Base.existsUnique_mem_dominantNeutralElements_isSl2Triple_smul`: a nonzero
   `ad`-nilpotent element has exactly one dominant neutral element.
+* `TauCeti.IsSl2TripleOrZero.existsUnique_dominant_mem_orbit`: the neutral element of a
+  zero-inclusive triple is conjugate under `Int(L)` to exactly one element of `H` at which every
+  simple root of `b` takes a natural value.
 
 ## References
 
@@ -200,6 +206,35 @@ theorem weightedDynkinDiagram_eq_of_mem_intLieAlgebra_smul_eq (b : (rootSystem H
 end IntConjugacy
 
 end IsSl2Triple
+
+namespace TauCeti.IsSl2TripleOrZero
+
+variable {K L : Type*} [Field K] [CharZero K] [IsAlgClosed K] [LieRing L] [LieAlgebra K L]
+  [LieAlgebra ℚ L] [FiniteDimensional K L] [IsKilling K L] {H : LieSubalgebra K L}
+  [H.IsCartanSubalgebra] (b : (rootSystem H).Base)
+
+/-- **The dominant conjugate of a neutral element.** The neutral element of a zero-inclusive
+`sl₂` triple is conjugate under `Int(L)` to exactly one element of `H` at which every simple
+root of `b` takes a natural-number value. -/
+theorem existsUnique_dominant_mem_orbit {h e f : L} (T : IsSl2TripleOrZero h e f) :
+    ∃! x : H, (∀ i ∈ b.support, ∃ n : ℕ, (i : Weight K H L) x = n) ∧
+      (x : L) ∈ MulAction.orbit (intLieAlgebra K L) h := by
+  obtain ⟨x, hx, hxo⟩ : ∃ x : H, (∀ i ∈ b.support, ∃ n : ℕ, (i : Weight K H L) x = n) ∧
+      (x : L) ∈ MulAction.orbit (intLieAlgebra K L) h := by
+    by_cases h0 : h = 0
+    · exact ⟨0, fun _ _ ↦ ⟨0, by simp⟩, ⟨1, by simp [h0]⟩⟩
+    · obtain ⟨g, hg, x, hx, hgx, -⟩ :=
+        IsSl2Triple.exists_mem_intLieAlgebra_smul_mem_dominantNeutralElements_of_isAlgClosed b
+          (T.isSl2Triple h0)
+      exact ⟨x, ((b.mem_dominantNeutralElements_iff x).mp hx).2, ⟨⟨g, hg⟩, hgx⟩⟩
+  refine ⟨x, ⟨hx, hxo⟩, fun y ⟨hy, hyo⟩ ↦ ?_⟩
+  -- two dominant conjugates are conjugate to each other, hence equal
+  rw [← MulAction.orbit_eq_iff.mpr hxo] at hyo
+  obtain ⟨⟨g, hg⟩, hgy⟩ := hyo
+  exact (b.eq_of_forall_mem_lieInvariants_lift_eval_eq_of_dominant hx hy
+    fun _ hp ↦ hgy ▸ (lift_eval_smul_of_mem_intLieAlgebra hg hp (x : L)).symm).symm
+
+end TauCeti.IsSl2TripleOrZero
 
 namespace RootPairing.Base
 

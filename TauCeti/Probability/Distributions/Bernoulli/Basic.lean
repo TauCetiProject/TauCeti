@@ -66,6 +66,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
   `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
+* `ProbabilityTheory.HasLaw.integral_mul_comp_eq_of_bernoulliMeasure`: a natural-valued Bernoulli
+  random variable `W` satisfies `E[W f(W)] = p f(1)`;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
   of a real-valued two-point random variable;
 * `ProbabilityTheory.HasLaw.mgf_bernoulliMeasure` and
@@ -505,6 +507,17 @@ theorem pgf_bernoulliMeasure {X : Ω → ℕ} {p : unitInterval}
     pgf X P t = 1 - (p : ℝ) + (p : ℝ) * t :=
   (TauCeti.Probability.HasLaw.pgf_eq hX t).trans
     (TauCeti.Probability.pgf_bernoulliMeasure p t)
+
+/-- A natural-valued Bernoulli random variable `W` with success probability `p` satisfies
+`E[W f(W)] = p f(1)`: only the value `1` contributes. -/
+theorem integral_mul_comp_eq_of_bernoulliMeasure {W : Ω → ℕ} {p : unitInterval}
+    (hW : HasLaw W Ber((1 : ℕ), 0, p) P) (f : ℕ → ℝ) :
+    ∫ ω, (W ω : ℝ) * f (W ω) ∂P = p * f 1 := by
+  have h := hW.integral_comp (f := fun k : ℕ ↦ (k : ℝ) * f k)
+    (measurable_of_countable _).aestronglyMeasurable
+  simp only [Function.comp_def] at h
+  rw [h, integral_bernoulliMeasure]
+  simp
 
 /-- Every real exponential moment of a real-valued two-point random variable is integrable. -/
 theorem integrable_exp_mul_bernoulliMeasure {X : Ω → ℝ} {a b : ℝ} {p : unitInterval}
