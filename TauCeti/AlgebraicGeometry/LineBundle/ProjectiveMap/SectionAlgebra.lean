@@ -71,6 +71,9 @@ ample is not proved here.
   in degree one it sends the pullback of the section `s / 1` of `𝒪(1)` attached to a section `s`
   of `f_* L` back to `s`, so the morphism pulls the tautological map `p^* A₁ ⟶ 𝒪(1)` back to
   evaluation `f^* f_* L ⟶ L`.
+* `InvertibleSheaf.toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections`: in
+  every degree `n ∈ ℕ` it sends the pullback of the section `s / 1` of `𝒪(n)` attached to the image
+  `s` in `f_* Symⁿ L` of a section `t` of `f_* L^{⊗ n}` back to `t`.
 
 ## References
 
@@ -301,22 +304,23 @@ theorem toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage
         (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U) = f ⁻¹ᵁ U := by
   rw [← Scheme.Hom.comp_preimage, toRelativeProjSectionAlgebra_relativeProjToBase]
 
-/-- In degree one, the counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` sends the pullback to `V ≤ f⁻¹ U` of
-the section of `f_* Sym¹ L` attached to a section `t` of `L` over `f⁻¹ U` to the restriction of
-`t` to `V`, read in `Sym¹ L`. -/
-private theorem sectionAlgebraCounit_one_app_pullbackSectionsLE (U : S.Opens) (V : X.Opens)
-    (hVf : V ≤ f ⁻¹ᵁ U) (t : Γ(L.obj, f ⁻¹ᵁ U)) :
-    ((sectionAlgebraCounit L f).hom.hom.hom 1).app V
-      ((eqToHom (GradedQuasicoherentAlgebra.pullback_obj_obj_X f _ 1).symm).app V
-        (f.pullbackSectionsLE (((sectionAlgebra f).obj L).obj.X 1) U V hVf
-          ((eqToHom (GradedQuasicoherentAlgebra.pushforward_obj_obj_X f _ 1).symm).app U
-            (((Scheme.Modules.pushforward f).map
-              (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv).app U t)))) =
-      (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv.app V
-        (L.obj.presheaf.map (homOfLE hVf).op t) := by
+/-- The counit `f^* (⨁ₙ f_* Symⁿ L) ⟶ Sym L` in degree `n` sends the pullback to `V ≤ f⁻¹ U` of the
+section of `f_* Symⁿ L` attached to the image `g t` of a section `t` of `M` over `f⁻¹ U`, for a
+morphism `g : M ⟶ Symⁿ L`, to the image under `g` of the restriction of `t` to `V`. -/
+private theorem sectionAlgebraCounit_app_pullbackSectionsLE_map (n : ℕ) {M : X.Modules}
+    (g : M ⟶ ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n)
+    (U : S.Opens) (V : X.Opens) (hVf : V ≤ f ⁻¹ᵁ U) (t : Γ(M, f ⁻¹ᵁ U)) :
+    ((sectionAlgebraCounit L f).hom.hom.hom n).app V
+      ((eqToHom (GradedQuasicoherentAlgebra.pullback_obj_obj_X f _ n).symm).app V
+        (f.pullbackSectionsLE (((sectionAlgebra f).obj L).obj.X n) U V hVf
+          ((eqToHom (GradedQuasicoherentAlgebra.pushforward_obj_obj_X f _ n).symm).app U
+            (((Scheme.Modules.pushforward f).map g).app U t)))) =
+      g.app V (M.presheaf.map (homOfLE hVf).op t) := by
   rw [sectionAlgebraCounit_hom_hom_hom]
-  exact (counit_app_pullbackSectionsLE_eqToHom f _ _ _ _ _ hVf _).trans
-    (Scheme.Modules.Hom.naturality_apply _ _ _).symm
+  exact (counit_app_pullbackSectionsLE_eqToHom f
+    (N := ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n)
+    _ _ _ _ _ hVf _).trans
+    (Scheme.Modules.Hom.naturality_apply g (homOfLE hVf) t).symm
 
 /-- The last two factors of `toRelativeProjSectionAlgebra` are the projection
 `π : Proj_X(Sym L) ⟶ X` followed by the morphism itself, since `π ≫ (rankOne L).inv = 𝟙`. -/
@@ -330,23 +334,31 @@ private theorem relativeProjMap_comp_relativeProjPullbackHom
   exact (Iso.hom_inv_id_assoc _ _).symm
 
 open MonoidalCategory GradedQuasicoherentAlgebra in
-/-- `toRelativeProjSectionAlgebraTwistIso_one_hom_app_pullbackSections` over an affine open `U`
-of `S`. -/
-private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
-    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f)
-    (U : S.AffineZariskiSite) (t : Γ(L.obj, f ⁻¹ᵁ U.toOpens)) :
-    (toRelativeProjSectionAlgebraTwistIso L f hL 1).hom.app _
+/-- `toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map` over an affine open `U` of
+`S`. -/
+private theorem toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map_of_isAffineOpen
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℕ) {M : X.Modules}
+    (g : M ⟶ ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n)
+    (k : M ⟶ (L.tensorZPow n).obj)
+    (hgk : ∀ (V : X.Opens) (s : Γ(M, V)),
+      ((ObjectProperty.ι _).mapIso (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf L n).symm ≪≫
+          eqToIso (InvertibleSheaf.pullback_obj_obj (projectiveBundle.projection X L.obj)
+            (L.tensorZPow n))).hom.app (projectiveBundle.projection X L.obj ⁻¹ᵁ V)
+        ((CommMon.relativeProjToTwistingSheaf
+          ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj (j := n) rfl).app V
+            (g.app V s)) =
+      Scheme.Hom.pullbackSections (projectiveBundle.projection X L.obj) _ V (k.app V s))
+    (U : S.AffineZariskiSite) (t : Γ(M, f ⁻¹ᵁ U.toOpens)) :
+    (toRelativeProjSectionAlgebraTwistIso L f hL n).hom.app _
         ((toRelativeProjSectionAlgebra L f hL).pullbackSections _
           (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U.toOpens)
-          ((((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf Nat.cast_one).app
-            U.toOpens ((eqToHom (pushforward_obj_obj_X f _ 1).symm).app U.toOpens
-              (((Scheme.Modules.pushforward f).map
-                (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv).app
-                  U.toOpens t)))) =
-      (L.tensorZPow 1).obj.presheaf.map
+          ((((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (j := n) rfl).app
+            U.toOpens ((eqToHom (pushforward_obj_obj_X f _ n).symm).app U.toOpens
+              (((Scheme.Modules.pushforward f).map g).app U.toOpens t)))) =
+      (L.tensorZPow n).obj.presheaf.map
         (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL
           U.toOpens)).op
-        ((ρ_ L).inv.hom.app _ t) := by
+        (k.app _ t) := by
   -- Compare restrictions to affine opens `V`, following the section through the factors. The goal
   -- mixes `projectiveBundle X L.obj` with `Proj_X(Sym L)` and `X.Modules` with `SheafOfModules`,
   -- which agree only after unfolding, so `rw` misses the factors and `Eq.trans` chains the steps.
@@ -373,11 +385,11 @@ private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
   refine (congrArg (fun y ↦ ((Scheme.Modules.pullbackCompIsoId
     (projectiveBundle.rankOne_inv_projection L)).hom.app _).app V
       ((projectiveBundle.rankOne L).inv.pullbackSectionsLE _ _ V hr y)) ?_).trans
-    ((Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE _ (L.tensorZPow 1).obj V
-      ((ρ_ L).inv.hom.app V (L.obj.presheaf.map (homOfLE hVf).op t))).trans ?_)
+    ((Scheme.Modules.pullbackCompIsoId_hom_app_pullbackSectionsLE _ (L.tensorZPow n).obj V
+      (k.app V (M.presheaf.map (homOfLE hVf).op t))).trans ?_)
   swap
   · rw [Scheme.Modules.Hom.naturality_apply]
-    exact ConcreteCategory.congr_hom ((L.tensorZPow 1).obj.presheaf.map_comp _ _) _
+    exact ConcreteCategory.congr_hom ((L.tensorZPow n).obj.presheaf.map_comp _ _) _
   -- base change of twisting sheaves: `h^* (s / 1)` is `f^* s / 1`
   refine ((Scheme.Modules.pullbackComp_inv_app_comp_map_comp_app_pullbackSectionsLE _ _ _ _ _
     (((GradedQuasicoherentAlgebra.pullback f).obj
@@ -386,15 +398,70 @@ private theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
     (CommMon.relativeProjMap_preimage_relativeProjToBase_preimage _ _ V).ge _).trans
       (congrArg _ (congrArg _
         (relativeProjPullbackTwistingSheafHom_app_pullbackSectionsLE_relativeProjToTwistingSheaf
-          _ f 1 Nat.cast_one (V := ⟨V, hV⟩) (U := U) hVf _)))).trans ?_
-  -- the counit sends `f^* s / 1` to `counit (f^* s) / 1`, and `counit (f^* s)` restricts `t`
+          _ f n rfl (V := ⟨V, hV⟩) (U := U) hVf _)))).trans ?_
+  -- the counit sends `f^* s / 1` to `counit (f^* s) / 1`, and `counit (f^* s)` is `g` of the
+  -- restriction of `t`
   refine (trans_hom_app_of_eq _ _ _
     (CommMon.relativeProjTwistingSheafMap_app_pullbackSectionsLE_relativeProjToTwistingSheaf
-      _ _ 1 Nat.cast_one V _)).trans ?_
-  rw [sectionAlgebraCounit_one_app_pullbackSectionsLE]
-  -- the tautological quotient of the projective bundle `Proj_X(Sym L) ≅ X`
-  exact projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf
-    L V _
+      _ _ n rfl V _)).trans ?_
+  rw [sectionAlgebraCounit_app_pullbackSectionsLE_map]
+  exact hgk V _
+
+open MonoidalCategory GradedQuasicoherentAlgebra in
+/-- **The twist isomorphism on tautological sections**, for a morphism `g : M ⟶ Symⁿ L` and a
+morphism `k : M ⟶ L^{⊗ n}` such that `π^* (L^{⊗ n}) ≅ 𝒪(n)` sends the pullback of `k s` to the
+section `g s / 1`, on the projective bundle `π : Proj_X(Sym L) ⟶ X`: the isomorphism
+`φ^* 𝒪(n) ≅ L^{⊗ n}` sends the pullback along `φ = toRelativeProjSectionAlgebra L f hL` of the
+section `g t / 1` of `𝒪(n)` to `k t`. -/
+private theorem toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℕ) {M : X.Modules}
+    (g : M ⟶ ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj.X n)
+    (k : M ⟶ (L.tensorZPow n).obj)
+    (hgk : ∀ (V : X.Opens) (s : Γ(M, V)),
+      ((ObjectProperty.ι _).mapIso (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf L n).symm ≪≫
+          eqToIso (InvertibleSheaf.pullback_obj_obj (projectiveBundle.projection X L.obj)
+            (L.tensorZPow n))).hom.app (projectiveBundle.projection X L.obj ⁻¹ᵁ V)
+        ((CommMon.relativeProjToTwistingSheaf
+          ((gradedSymmetricAlgebra X).obj ((toQuasicoherent X).obj L)).obj (j := n) rfl).app V
+            (g.app V s)) =
+      Scheme.Hom.pullbackSections (projectiveBundle.projection X L.obj) _ V (k.app V s))
+    (U : S.Opens) (t : Γ(M, f ⁻¹ᵁ U)) :
+    (toRelativeProjSectionAlgebraTwistIso L f hL n).hom.app _
+        ((toRelativeProjSectionAlgebra L f hL).pullbackSections _
+          (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U)
+          ((((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (j := n) rfl).app
+            U ((eqToHom (pushforward_obj_obj_X f _ n).symm).app U
+              (((Scheme.Modules.pushforward f).map g).app U t)))) =
+      (L.tensorZPow n).obj.presheaf.map
+        (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op
+        (k.app _ t) := by
+  -- both sides are sections over the preimage of `U`, so compare them over affine opens `U' ≤ U`
+  refine Scheme.Modules.sections_ext_of_isAffineOpen (M := (Scheme.Modules.pushforward
+    (toRelativeProjSectionAlgebra L f hL ≫ ((sectionAlgebra f).obj L).obj.relativeProjToBase)).obj
+      (L.tensorZPow n).obj) (V := U) fun U' hU' hU'U ↦ ?_
+  refine Eq.trans ?_
+    ((toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map_of_isAffineOpen
+      L f hL n g k hgk ⟨U', hU'⟩ (M.presheaf.map (homOfLE (f.preimage_mono hU'U)).op t)).trans ?_)
+  · -- restriction from `U` to `U'` commutes with the isomorphism, the pullback of sections, the
+    -- graded map, the identification of the degree-`n` component and `f_* g`
+    refine (Scheme.Modules.Hom.naturality_apply _ _ _).symm.trans ?_
+    refine (congrArg _ (Scheme.Hom.pullbackSections_restrict _ _ _
+      (homOfLE (((sectionAlgebra f).obj L).obj.relativeProjToBase.preimage_mono hU'U)) _)).trans ?_
+    refine (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
+      (((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (j := n) (n := n) rfl)
+      (homOfLE hU'U) _).symm)).trans ?_
+    refine (congrArg _ (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
+      (eqToHom (pushforward_obj_obj_X f ((gradedSymmetricAlgebra X).obj
+        ((toQuasicoherent X).obj L)) n).symm) (homOfLE hU'U) _).symm))).trans ?_
+    exact congrArg _ (congrArg _ (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
+      ((Scheme.Modules.pushforward f).map g) (homOfLE hU'U) t).symm)))
+  · rw [Scheme.Modules.Hom.naturality_apply, Scheme.Modules.pushforward_obj_presheaf_map]
+    generalize k.app (f ⁻¹ᵁ U) t = x
+    rw [← Functor.map_comp_apply]
+    refine Eq.trans ?_ (Functor.map_comp_apply (L.tensorZPow n).obj.presheaf
+      (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op _ x)
+    -- two restrictions between the same opens
+    exact congrArg (fun h ↦ ((L.tensorZPow n).obj.presheaf.map h) x) (Subsingleton.elim _ _)
 
 open MonoidalCategory GradedQuasicoherentAlgebra in
 /-- **In degree one, the twist isomorphism sends tautological sections to sections of `L`.** Let
@@ -418,33 +485,41 @@ theorem toRelativeProjSectionAlgebraTwistIso_one_hom_app_pullbackSections
                 (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv).app U t)))) =
       (L.tensorZPow 1).obj.presheaf.map
         (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op
-        ((ρ_ L).inv.hom.app _ t) := by
-  -- both sides are sections over the preimage of `U`, so compare them over affine opens `U' ≤ U`
-  refine Scheme.Modules.sections_ext_of_isAffineOpen (M := (Scheme.Modules.pushforward
-    (toRelativeProjSectionAlgebra L f hL ≫ ((sectionAlgebra f).obj L).obj.relativeProjToBase)).obj
-      (L.tensorZPow 1).obj) (V := U) fun U' hU' hU'U ↦ ?_
-  refine Eq.trans ?_ ((toRelativeProjSectionAlgebraTwistIso_one_hom_app_of_isAffineOpen
-    L f hL ⟨U', hU'⟩ (L.obj.presheaf.map (homOfLE (f.preimage_mono hU'U)).op t)).trans ?_)
-  · -- restriction from `U` to `U'` commutes with the isomorphism, the pullback of sections, the
-    -- graded map, the identification of the degree-one component and `f_* (Sym¹ L ≅ L)`
-    refine (Scheme.Modules.Hom.naturality_apply _ _ _).symm.trans ?_
-    refine (congrArg _ (Scheme.Hom.pullbackSections_restrict _ _ _
-      (homOfLE (((sectionAlgebra f).obj L).obj.relativeProjToBase.preimage_mono hU'U)) _)).trans ?_
-    refine (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
-      (((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (n := 1) Nat.cast_one)
-      (homOfLE hU'U) _).symm)).trans ?_
-    refine (congrArg _ (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
-      (eqToHom (pushforward_obj_obj_X f ((gradedSymmetricAlgebra X).obj
-        ((toQuasicoherent X).obj L)) 1).symm) (homOfLE hU'U) _).symm))).trans ?_
-    exact congrArg _ (congrArg _ (congrArg _ (congrArg _ (Scheme.Modules.Hom.naturality_apply
-      ((Scheme.Modules.pushforward f).map
-        (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv) (homOfLE hU'U) t).symm)))
-  · rw [Scheme.Modules.Hom.naturality_apply, Scheme.Modules.pushforward_obj_presheaf_map]
-    generalize (ρ_ L).inv.hom.app (f ⁻¹ᵁ U) t = x
-    rw [← Functor.map_comp_apply]
-    refine Eq.trans ?_ (Functor.map_comp_apply (L.tensorZPow 1).obj.presheaf
-      (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op _ x)
-    -- two restrictions between the same opens
-    exact congrArg (fun h ↦ ((L.tensorZPow 1).obj.presheaf.map h) x) (Subsingleton.elim _ _)
+        ((ρ_ L).inv.hom.app _ t) :=
+  toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map L f hL 1
+    (gradedSymmetricAlgebraXOneIso ((toQuasicoherent X).obj L)).inv (ρ_ L).inv.hom
+    (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_one_inv_app_relativeProjToTwistingSheaf
+      L) U t
+
+open MonoidalCategory GradedQuasicoherentAlgebra in
+/-- **The twist isomorphism sends tautological sections to sections of `L^{⊗ n}`.** Let
+`φ = toRelativeProjSectionAlgebra L f hL`, let `n ∈ ℕ`, let `U` be an open of `S` and let `t` be a
+section of `L^{⊗ n}` over `f⁻¹ U`, read as a section `s` of the degree-`n` component `f_* Symⁿ L`
+of the section algebra through `f_* L^{⊗ n} ≅ f_* Symⁿ L`
+(`pushforwardTensorPowIsoSectionAlgebraObjX`), the direct image of the multiplication
+`L^{⊗ n} ⟶ Symⁿ L`. The isomorphism `φ^* 𝒪(n) ≅ L^{⊗ n}` sends the
+pullback along `φ` of the section `s / 1` of `𝒪(n)`
+(`CategoryTheory.CommMon.relativeProjToTwistingSheaf`) to `t`, under the identification of
+`φ⁻¹ (p⁻¹ U)` with `f⁻¹ U` (`toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage`).
+-/
+theorem toRelativeProjSectionAlgebraTwistIso_natCast_hom_app_pullbackSections
+    (hL : (LineBundleClass.mk L).IsRelativelyGloballyGenerated f) (n : ℕ)
+    (U : S.Opens) (t : Γ(TauCeti.tensorPow L.obj n, f ⁻¹ᵁ U)) :
+    (toRelativeProjSectionAlgebraTwistIso L f hL n).hom.app _
+        ((toRelativeProjSectionAlgebra L f hL).pullbackSections _
+          (((sectionAlgebra f).obj L).obj.relativeProjToBase ⁻¹ᵁ U)
+          ((((sectionAlgebra f).obj L).obj.relativeProjToTwistingSheaf (j := n) rfl).app
+            U ((pushforwardTensorPowIsoSectionAlgebraObjX f L n).hom.app U t))) =
+      (L.tensorZPow n).obj.presheaf.map
+        (eqToHom (toRelativeProjSectionAlgebra_preimage_relativeProjToBase_preimage L f hL U)).op
+        ((L.objTensorPowIso n).hom.hom.app _ t) := by
+  rw [pushforwardTensorPowIsoSectionAlgebraObjX_hom_eq_map_tensorPowToGradedSymmetricAlgebra]
+  -- the composite applied to `t` is the application of its factors; `rw [Hom.comp_app]` cannot
+  -- see this, as `Symⁿ L` as a quasicoherent sheaf and as a sheaf of modules agree only after
+  -- unfolding
+  exact toRelativeProjSectionAlgebraTwistIso_hom_app_pullbackSections_map L f hL n _
+    (L.objTensorPowIso n).hom.hom
+    (projectiveBundle.pullbackTensorZPowIsoTwistingSheaf_natCast_inv_app_relativeProjToTwistingSheaf
+      L n) U t
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
