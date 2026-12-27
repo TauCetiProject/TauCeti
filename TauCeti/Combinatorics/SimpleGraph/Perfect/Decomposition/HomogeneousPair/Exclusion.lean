@@ -212,8 +212,8 @@ private theorem interior_reservations (h : G.IsHomogeneousPair A B) (hG : G.IsMi
   choose c hc using hn
   have hxy' : (G ⊔ edge x y).Adj x y := by simp [sup_adj, edge_adj, hxy]
   refine ⟨Coloring.mk c ?_, P x, P y, hd hxy', ?_, ?_, fun z ↦ ⟨fun ha ↦ ?_, fun hb ↦ ?_⟩⟩
-  · intro z t e he
-    exact Set.disjoint_left.mp (hd (Or.inl (induce_adj.mp e))) (hc z) (he.symm ▸ hc t)
+  · intro z t e
+    exact (hd (Or.inl (induce_adj.mp e))).ne_of_mem (hc z) (hc t)
   · simpa [w, hxy, hx, -Set.mem_union] using hw x (by simp)
   · simpa [w, hxy.symm, hy, -Set.mem_union] using hw y (by simp)
   · exact fun he ↦ Set.disjoint_left.mp (hd (Or.inl (hA z ha).1)) he (hc z)
@@ -268,11 +268,9 @@ private theorem false_of_three_representatives (h : G.IsHomogeneousPair A B)
   obtain ⟨c, hc⟩ := h.interior_coloring hG hi hj hij
   choose d hd using hn
   have cross (z : V) (hz : z ∉ A ∪ B) (a : ↥(A ∪ B)) (e : G.Adj z a) : d z hz ≠ c a := by
-    intro he
-    have hm : c a ∈ P z := he ▸ hd z hz
     rcases a.property with ha | ha
-    · exact Set.disjoint_left.mp (hA z hz a ha e) hm ((hc a).1 ha)
-    · exact Set.disjoint_left.mp (hB z hz a ha e) hm ((hc a).2 ha)
+    · exact (hA z hz a ha e).ne_of_mem (hd z hz) ((hc a).1 ha)
+    · exact (hB z hz a ha e).ne_of_mem (hd z hz) ((hc a).2 ha)
   apply hG.not_colorable_cliqueNum
   refine ⟨Coloring.mk (fun z ↦ if hz : z ∈ A ∪ B then c ⟨z, hz⟩ else d z hz) ?_⟩
   intro z a e
@@ -280,7 +278,7 @@ private theorem false_of_three_representatives (h : G.IsHomogeneousPair A B)
   · exact c.valid (induce_adj.mpr e)
   · exact (cross a ha ⟨z, hz⟩ e.symm).symm
   · exact cross z hz ⟨a, ha⟩ e
-  · exact fun he ↦ Set.disjoint_left.mp (hout e) (hd z hz) (he.symm ▸ hd a ha)
+  · exact (hout e).ne_of_mem (hd z hz) (hd a ha)
 
 -- Complement if necessary to make the two representatives of A nonadjacent.
 private theorem false_of_mixed (h : G.IsHomogeneousPair A B) (hG : G.IsMinimalImperfect)
