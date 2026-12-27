@@ -197,7 +197,7 @@ private theorem cliffordMul_eq_bilinearMap (hε : ε' = -ε) {y : B} (v : E y)
           ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm v)) φ := by
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
   rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.bilinearMap_mk, cliffordMul_mk,
-    cliffordMulCoord_apply_apply, vectorFrame_apply_eq_repr_symm]
+    cliffordMulCoord_apply_apply, OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
@@ -253,7 +253,7 @@ theorem contMDiff_totalSpace_vectorEquiv :
   congr 1
   obtain ⟨p⟩ := s.nonempty_P v.proj
   rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.continuousLinearMap_mk,
-    vectorEquiv_apply s p, vectorFrame_apply_eq_repr_symm]
+    vectorEquiv_apply s p, OrthonormalFrameLift.vectorFrame_apply_eq_repr_symm]
   simp [L]
 
 omit [SigmaCompactSpace B] in
