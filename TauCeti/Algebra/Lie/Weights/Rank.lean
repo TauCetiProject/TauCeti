@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Rank
 import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.Algebra.Lie.CartanExists
 public import Mathlib.Algebra.Lie.Weights.RootSystem
 public import Mathlib.LinearAlgebra.RootSystem.Base
 import TauCeti.Algebra.Lie.AdjointAction.RootExponential
@@ -20,17 +21,18 @@ import TauCeti.Algebra.Lie.Weights.Dimension
 # The rank of a Lie algebra and the dimension of a Cartan subalgebra
 
 Let `L` be a finite-dimensional Lie algebra over an infinite field, and let `H` be a Cartan
-subalgebra whose action on `L` is triangularizable with linear weights. This file chooses an
-element `h : H` on which no root vanishes and proves that its Engel subalgebra is exactly `H`.
-Mathlib's lower bound on the dimension of each Engel subalgebra then gives
+subalgebra. This file proves that `H` is the Engel subalgebra of one of its elements `h`. Mathlib's
+lower bound on the dimension of each Engel subalgebra then gives
 
 `LieAlgebra.rank K L ≤ Module.finrank K H`.
 
-The construction has two ingredients. First, finitely many nonzero linear functionals cannot
-cover a vector space over an infinite field, so there is an `h` outside every root hyperplane.
-Second, the generalized Cartan weight spaces span `L`. The generalized zero eigenspace of `ad h`
-therefore receives only the zero weight space: every nonzero weight is a root, and its value at `h`
-is nonzero by construction. The zero root space is the Cartan subalgebra.
+One takes `h : H` whose Engel subalgebra has the least dimension. By a lemma of Barnes this Engel
+subalgebra lies in that of every element of `H`, hence in the zero root space, which is `H`.
+
+If the action of `H` on `L` is triangularizable, then the elements `h` with this property are those
+on which no root vanishes. Indeed the generalized Cartan weight spaces span `L`, and every nonzero
+weight is a root. So the generalized zero eigenspace of `ad h` is the zero root space exactly when
+no root vanishes at `h`.
 
 When the Killing form is non-degenerate and the characteristic is zero the two numbers are equal.
 The coefficient of index `LieAlgebra.rank K L` of the characteristic polynomial of `ad x` is a
@@ -123,18 +125,26 @@ theorem ker_ad_eq_toSubmodule_of_forall_root_apply_ne_zero [IsLieAbelian H]
   · rw [LinearMap.mem_ker, ad_apply]
     exact LieSubalgebra.lie_eq_zero_of_mem (Subtype.prop _) hy
 
-/-- **Every Cartan subalgebra is the Engel subalgebra of one of its elements** when its action has
-linear weights and is triangularizable over an infinite field. -/
-theorem exists_engel_eq_cartan [Infinite K] [LieModule.LinearWeights K H L]
-    [LieModule.IsTriangularizable K H L] :
+/-- **Every Cartan subalgebra is the Engel subalgebra of one of its elements**, over an infinite
+field. -/
+theorem exists_engel_eq_cartan [Infinite K] :
     ∃ h : H, LieSubalgebra.engel K (h : L) = H := by
-  obtain ⟨h, hh⟩ := exists_forall_root_apply_ne_zero H
-  exact ⟨h, (H.engel_eq_cartan_iff_forall_root_apply_ne_zero).mpr hh⟩
+  -- Take an element of `H` whose Engel subalgebra has the least dimension.
+  let d (h : H) : ℕ := finrank K (engel K (h : L))
+  obtain ⟨h, hh⟩ : ∃ h, ∀ y, d h ≤ d y := ⟨Function.argmin d, fun y ↦ Function.argmin_le d y⟩
+  have hmin : IsMin (⟨engel K (h : L), h, h.property, rfl⟩ : {engel K x | x ∈ H}) := by
+    rintro ⟨_, y, hy, rfl⟩ hle
+    exact (LieSubalgebra.toSubmodule_injective
+      (Submodule.eq_of_le_of_finrank_le hle (hh ⟨y, hy⟩))).ge
+  -- By Barnes' lemma it lies in the Engel subalgebras of all elements of `H`.
+  have hbot := engel_isBot_of_isMin (Cardinal.natCast_le_aleph0.trans (Cardinal.aleph0_le_mk K)) H _
+    (H.le_engel_of_isNilpotent h) hmin
+  refine ⟨h, le_antisymm (fun x hx ↦ ?_) (H.le_engel_of_isNilpotent h)⟩
+  rw [← zeroRootSubalgebra_eq_of_is_cartan K L H, mem_zeroRootSubalgebra]
+  exact fun y ↦ (mem_engel_iff K (y : L) x).1 (hbot ⟨_, y, y.property, rfl⟩ hx)
 
-/-- **The rank is at most the dimension of a Cartan subalgebra** whose action has linear weights
-and is triangularizable, over an infinite field. -/
-theorem rank_le_finrank_cartan [Infinite K] [LieModule.LinearWeights K H L]
-    [LieModule.IsTriangularizable K H L] :
+/-- **The rank is at most the dimension of a Cartan subalgebra**, over an infinite field. -/
+theorem rank_le_finrank_cartan [Infinite K] :
     LieAlgebra.rank K L ≤ finrank K H := by
   obtain ⟨h, hh⟩ := exists_engel_eq_cartan H
   rw [← hh]
@@ -142,8 +152,7 @@ theorem rank_le_finrank_cartan [Infinite K] [LieModule.LinearWeights K H L]
 
 /-- **A regular element of a Cartan subalgebra has Engel subalgebra equal to it.** If `h ∈ H` is
 regular in `L`, in the sense of `LieAlgebra.IsRegular`, then the Engel subalgebra of `h` is `H`. -/
-theorem engel_eq_cartan_of_isRegular [Infinite K] [LieModule.LinearWeights K H L]
-    [LieModule.IsTriangularizable K H L] {h : H} (hh : LieAlgebra.IsRegular K (h : L)) :
+theorem engel_eq_cartan_of_isRegular [Infinite K] {h : H} (hh : LieAlgebra.IsRegular K (h : L)) :
     LieSubalgebra.engel K (h : L) = H := by
   refine (LieSubalgebra.toSubmodule_injective
     (Submodule.eq_of_le_of_finrank_le (H.le_engel_of_isNilpotent h) ?_)).symm
@@ -153,8 +162,7 @@ theorem engel_eq_cartan_of_isRegular [Infinite K] [LieModule.LinearWeights K H L
 /-- **Transport of Cartan subalgebras along regular elements.** If the image `e h` of an element
 `h` of a Cartan subalgebra `H` under a Lie algebra automorphism `e` is regular, then its Engel
 subalgebra is `e H`. -/
-theorem engel_eq_map_of_isRegular [Infinite K] [LieModule.LinearWeights K H L]
-    [LieModule.IsTriangularizable K H L] (e : L ≃ₗ⁅K⁆ L) {h : L} (hh : h ∈ H)
+theorem engel_eq_map_of_isRegular [Infinite K] (e : L ≃ₗ⁅K⁆ L) {h : L} (hh : h ∈ H)
     (hx : LieAlgebra.IsRegular K (e h)) :
     LieSubalgebra.engel K (e h) = H.map e.toLieHom := by
   rw [LieAlgebra.isRegular_iff_finrank_engel_eq_rank, ← e.map_engel] at hx

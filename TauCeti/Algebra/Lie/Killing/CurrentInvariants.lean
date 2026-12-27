@@ -87,11 +87,11 @@ namespace LieSubalgebra
 variable {K L : Type*} [Field K] [CharZero K] [LieRing L] [LieAlgebra K L] [IsKilling K L]
   (H : LieSubalgebra K L) [H.IsCartanSubalgebra]
 
-/-- **Chevalley's restriction theorem on arcs, injectivity, for `S(L)`.** Let `H` be a splitting
-Cartan subalgebra of a semisimple Lie algebra `L` in characteristic zero. Restriction from the arcs
+/-- **Chevalley's restriction theorem on arcs, injectivity, for `S(L)`.** Let `H` be a Cartan
+subalgebra of a semisimple Lie algebra `L` in characteristic zero. Restriction from the arcs
 of `L*` to the arcs of `H*`, induced by `TauCeti.lieCartanRestriction H : S(L) → S(H)`, is injective
 on the invariants of the formal currents. -/
-theorem map_lieCartanRestriction_injOn_currentInvariants [IsTriangularizable K H L] :
+theorem map_lieCartanRestriction_injOn_currentInvariants :
     Set.InjOn (HasseSchmidtAlgebra.map (lieCartanRestriction H) : ArcAlgebra K _ →ₐ[K] _)
       (currentInvariants (lieModuleDerivation K L L)) := by
   intro F hF G hG hFG
@@ -104,9 +104,14 @@ theorem map_lieCartanRestriction_injOn_currentInvariants [IsTriangularizable K H
       (_root_.SymmetricAlgebra.map K (cartanEquivDual H).toLinearMap).comp
         (lieCartanRestriction H) :=
     AlgHom.ext (map_dualMap_killingSymmetricEquiv H)
-  have h := H.map_dualMap_injOn_currentInvariants (hmem hF) (hmem hG) <| by
-    simp only [← AlgHom.comp_apply, ← HasseSchmidtAlgebra.map_comp, hsq]
-    simp only [HasseSchmidtAlgebra.map_comp, AlgHom.comp_apply, hFG]
+  have hmap (F : ArcAlgebra K (_root_.SymmetricAlgebra K L)) :
+      HasseSchmidtAlgebra.map (_root_.SymmetricAlgebra.map K H.incl.toLinearMap.dualMap)
+          (HasseSchmidtAlgebra.map (killingSymmetricEquiv K L : _ →ₐ[K] _) F) =
+        HasseSchmidtAlgebra.map (_root_.SymmetricAlgebra.map K (cartanEquivDual H).toLinearMap)
+          (HasseSchmidtAlgebra.map (lieCartanRestriction H) F) := by
+    rw [← AlgHom.comp_apply, ← HasseSchmidtAlgebra.map_comp, hsq, HasseSchmidtAlgebra.map_comp,
+      AlgHom.comp_apply]
+  have h := H.map_dualMap_injOn_currentInvariants (hmem hF) (hmem hG) (by rw [hmap, hmap, hFG])
   exact (mapEquiv ⊤ (killingSymmetricEquiv K L)).injective (by simpa using h)
 
 /-! ### The affine invariant theorem -/
@@ -170,21 +175,19 @@ private theorem injective_and_range_eq :
   have he : Function.Injective (HasseSchmidtAlgebra.map (n := ⊤) e) :=
     map_injective_of_leftInverse (s := (killingSymmetricEquiv K L).symm.toAlgHom)
       (killingSymmetricEquiv K L).symm_apply_apply
-  have hE : (HasseSchmidtAlgebra.map e).comp
-        (HasseSchmidtAlgebra.map (n := ⊤) (lieInvariants K L L).val) =
-      (HasseSchmidtAlgebra.map (lieInvariants K L (Dual K L)).val).comp
-        (HasseSchmidtAlgebra.map E) := by
-    ext p k
+  have hE : e.comp (lieInvariants K L L).val = (lieInvariants K L (Dual K L)).val.comp E := by
+    ext p
     simp [e, E]
   constructor
   · refine .of_comp (f := HasseSchmidtAlgebra.map e) ?_
-    rw [← AlgHom.coe_comp, hE, AlgHom.coe_comp]
+    rw [← AlgHom.coe_comp, ← HasseSchmidtAlgebra.map_comp, hE, HasseSchmidtAlgebra.map_comp,
+      AlgHom.coe_comp]
     exact H.map_val_lieInvariants_dual_injective.comp <| map_injective_of_leftInverse
       (s := (killingLieInvariantsEquiv K L).symm.toAlgHom)
       (killingLieInvariantsEquiv K L).symm_apply_apply
   · refine Subalgebra.map_injective he ?_
-    rw [← AlgHom.range_comp, hE, AlgHom.range_comp, (AlgHom.range_eq_top _).2
-      (map_surjective (killingLieInvariantsEquiv K L).surjective), Algebra.map_top,
+    rw [← AlgHom.range_comp, ← HasseSchmidtAlgebra.map_comp, hE,
+      range_map_comp_of_surjective (killingLieInvariantsEquiv K L).surjective,
       ← H.currentInvariants_dual_eq_range_map,
       ← map_mapEquiv_currentInvariants _ (killingSymmetricEquiv_lieModuleDerivation K L)]
     congr 1
@@ -267,9 +270,7 @@ theorem currentInvariants_eq_adjoin (hP : Function.Surjective (MvPolynomial.aeva
   have h : MvPolynomial.aeval (fun i ↦ (P i : _root_.SymmetricAlgebra K L)) =
       (lieInvariants K L L).val.comp (MvPolynomial.aeval P) := by ext; simp
   rw [← range_map_aeval fun i ↦ (P i : _root_.SymmetricAlgebra K L), h,
-    HasseSchmidtAlgebra.map_comp, AlgHom.range_comp,
-    (AlgHom.range_eq_top _).2 (map_surjective hP), Algebra.map_top,
-    H.currentInvariants_eq_range_map]
+    range_map_comp_of_surjective hP, H.currentInvariants_eq_range_map]
 
 include H in
 /-- **Differential generators of the invariants on arcs**: if the `Pᵢ` generate `S(L)^L`, then the
@@ -297,9 +298,7 @@ theorem map_currentInvariants_lieCartanRestriction [IsAlgClosed K] :
   have h : (lieCartanRestriction H).comp (lieInvariants K L L).val =
       (linearInvariants H).val.comp (H.lieChevalleyRestrictionIso : _ →ₐ[K] _) := by ext; simp
   rw [H.currentInvariants_eq_range_map, ← AlgHom.range_comp, ← HasseSchmidtAlgebra.map_comp, h,
-    HasseSchmidtAlgebra.map_comp, AlgHom.range_comp,
-    (AlgHom.range_eq_top _).2 (map_surjective H.lieChevalleyRestrictionIso.surjective),
-    Algebra.map_top]
+    range_map_comp_of_surjective H.lieChevalleyRestrictionIso.surjective]
 
 end LieSubalgebra
 
