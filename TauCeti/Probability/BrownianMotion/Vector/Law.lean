@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
 public import TauCeti.Probability.BrownianMotion.Vector.InnerProduct
 
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
+import TauCeti.MeasureTheory.Measure.ContinuousMap
 import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
@@ -18,6 +20,11 @@ process whose covariance is prescribed, so its law is determined
 (`TauCeti.Probability.IsPreBrownian.map_eq_map`). The statement is about the path observed at an
 arbitrary family of times: the whole path, a finite set of times, or a sequence of times. The
 measurability of the random path is automatic for countably many times.
+
+A random continuous path whose evaluations are a pre-Brownian motion therefore has a determined law
+on `C(ℝ≥0, E)` (`TauCeti.Probability.IsPreBrownian.map_continuousMap_eq`), and this law is invariant
+under the linear isometries of `E`
+(`TauCeti.Probability.IsPreBrownian.map_postcomp_linearIsometryEquiv`).
 
 ## References
 
@@ -47,5 +54,31 @@ theorem IsPreBrownian.map_eq_map (hW : IsPreBrownian W P) (hW' : IsPreBrownian W
     (hW'.isGaussianProcess.comp_right u)
     (fun _ _ ↦ (hW.integral_inner _ _).trans (hW'.integral_inner _ _).symm)
     fun _ _ _ _ ↦ (hW.covariance_inner _ _ _ _).trans (hW'.covariance_inner _ _ _ _).symm
+
+/-- **Uniqueness of the law of a random continuous path.** Two random continuous paths in the same
+finite-dimensional inner-product space, possibly on different probability spaces, whose evaluations
+are pre-Brownian motions have the same law on `C(ℝ≥0, E)`. -/
+theorem IsPreBrownian.map_continuousMap_eq {F : Ω → C(ℝ≥0, E)} {F' : Ω' → C(ℝ≥0, E)}
+    (hF : IsPreBrownian (fun t ω ↦ F ω t) P) (hF' : IsPreBrownian (fun t ω ↦ F' ω t) P') :
+    P.map F = P'.map F' := by
+  have := hF'.isProbabilityMeasure
+  refine continuousMap_measure_ext_of_forall_finset_map_restrict_eq fun I ↦ ?_
+  rw [AEMeasurable.map_map_of_aemeasurable
+      (ContinuousMap.measurable_finsetRestrict I).aemeasurable
+      (ContinuousMap.aemeasurable_iff_eval.2 hF.aemeasurable),
+    AEMeasurable.map_map_of_aemeasurable
+      (ContinuousMap.measurable_finsetRestrict I).aemeasurable
+      (ContinuousMap.aemeasurable_iff_eval.2 hF'.aemeasurable)]
+  exact hF.map_eq_map hF' (fun i : I ↦ i) (aemeasurable_pi_iff.2 fun i ↦ hF.aemeasurable i)
+    (aemeasurable_pi_iff.2 fun i ↦ hF'.aemeasurable i)
+
+/-- **Rotation invariance of the law of a random continuous path.** Applying a linear isometry of
+`E` to a random continuous path whose evaluations are a pre-Brownian motion does not change its law
+on `C(ℝ≥0, E)`. -/
+theorem IsPreBrownian.map_postcomp_linearIsometryEquiv {F : Ω → C(ℝ≥0, E)}
+    (hF : IsPreBrownian (fun t ω ↦ F ω t) P) (f : E ≃ₗᵢ[ℝ] E) :
+    P.map (fun ω ↦ (⟨f, f.continuous⟩ : C(E, E)).comp (F ω)) = P.map F :=
+  (hF.comp_linearIsometryEquiv f).map_continuousMap_eq
+    (F := fun ω ↦ (⟨f, f.continuous⟩ : C(E, E)).comp (F ω)) hF
 
 end TauCeti.Probability

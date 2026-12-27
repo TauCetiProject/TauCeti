@@ -22,8 +22,6 @@ such that `F i` is Lipschitz with constant `F.ratio i`. The ratio is data: it is
 bound for the Lipschitz constant, not the Lipschitz constant itself. An attractor of `F` is a
 nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`). A system restricts
 to every set that each of its maps sends into itself (`TauCeti.IFS.restrict`), keeping its ratios.
-A continuous map that intertwines the maps of two systems sends attractors of the first to
-attractors of the second (`TauCeti.IFS.IsAttractor.image`).
 
 A word `w = [i₁, …, iₙ]` has the composite `F.wordMap w = F i₁ ∘ ⋯ ∘ F iₙ` (the first letter is
 applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`; the empty word has the
@@ -41,6 +39,9 @@ finitely many maps the images of a point of an attractor under all words are den
 (`TauCeti.IFS.IsAttractor.closure_range_wordMap`). If the `δ`-thickenings of the images of an
 attractor are pairwise disjoint, then a set of extended diameter less than `δ` meets the attractor
 inside one image (`TauCeti.IFS.IsAttractor.exists_inter_subset_image`).
+A map that semiconjugates the maps of one system to those of another semiconjugates the composites
+along words (`TauCeti.IFS.semiconj_wordMap`); if it is continuous and every map of the second system
+is reached, it sends attractors to attractors (`TauCeti.IFS.IsAttractor.image`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -201,6 +202,15 @@ theorem wordMap_surjective (hF : ∀ i, Surjective (F i)) (w : List ι) :
   | nil => exact surjective_id
   | cons i w ih => rw [wordMap_cons]; exact (hF i).comp ih
 
+/-- If `σ` semiconjugates each map `F i` to `G (π i)`, then it semiconjugates the composite of `F`
+along a word `w` to that of `G` along the word `π w`. -/
+theorem semiconj_wordMap {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) (w : List ι) :
+    Semiconj σ (F.wordMap w) (G.wordMap (w.map π)) := by
+  induction w with
+  | nil => exact Semiconj.id_right
+  | cons i w ih => simpa only [List.map_cons, wordMap_cons] using (h i).comp_right ih
+
 /-- A fixed point of a map is fixed by every constant word in that map. -/
 theorem isFixedPt_wordMap_replicate {i : ι} {x : X} (hx : IsFixedPt (F i) x) (m : ℕ) :
     IsFixedPt (F.wordMap (List.replicate m i)) x := by
@@ -342,16 +352,17 @@ theorem image_subset (hK : F.IsAttractor K) (i : ι) : F i '' K ⊆ K := by
 theorem mapsTo (hK : F.IsAttractor K) (i : ι) : MapsTo (F i) K K :=
   mapsTo_iff_image_subset.2 (hK.image_subset i)
 
-/-- The image of an attractor of `F` under a continuous map `f` that intertwines the maps of `F`
-with those of a system `G` on another space, `f ∘ F i = G i ∘ f` for every `i`, is an attractor
-of `G`. -/
-theorem image {Y : Type*} [MetricSpace Y] {G : IFS ι Y} (hK : F.IsAttractor K) {f : X → Y}
-    (hf : Continuous f) (h : ∀ i, Semiconj f (F i) (G i)) : G.IsAttractor (f '' K) where
-  isCompact := hK.isCompact.image hf
-  nonempty := hK.nonempty.image f
-  iUnion_image_eq := calc
-    ⋃ i, G i '' (f '' K) = ⋃ i, f '' (F i '' K) := iUnion_congr fun i ↦ ((h i).set_image K).symm
-    _ = f '' K := by rw [← image_iUnion, hK.iUnion_image_eq]
+/-- Let `σ` semiconjugate each map `F i` to `G (π i)`, where `π` is surjective. If `σ` is continuous
+on an attractor `K` of `F`, then `σ '' K` is an attractor of `G`. -/
+protected theorem image {κ Y : Type*} [MetricSpace Y] {G : IFS κ Y} {σ : X → Y} {π : ι → κ}
+    (hK : F.IsAttractor K) (hσ : ContinuousOn σ K) (hπ : Surjective π)
+    (h : ∀ i, Semiconj σ (F i) (G (π i))) : G.IsAttractor (σ '' K) where
+  isCompact := hK.isCompact.image_of_continuousOn hσ
+  nonempty := hK.nonempty.image σ
+  iUnion_image_eq := by
+    conv_rhs => rw [← hK.iUnion_image_eq, image_iUnion]
+    rw [← hπ.iUnion_comp]
+    exact iUnion_congr fun i ↦ ((h i).set_image K).symm
 
 /-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
 then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/
