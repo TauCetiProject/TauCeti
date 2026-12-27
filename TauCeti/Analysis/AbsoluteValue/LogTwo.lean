@@ -22,8 +22,10 @@ For a real absolute value `v` on a semiring, `AbsoluteValue.logTwo v x` is `log�
 ## Main results
 
 * `AbsoluteValue.logTwo_mul`: `log₂ v(x * y) = log₂ v(x) + log₂ v(y)`.
-* `AbsoluteValue.logTwo_le_logTwo_iff`, `AbsoluteValue.coe_lt_logTwo_iff`: comparison of two values,
-  and of a value with a real number.
+* `AbsoluteValue.logTwo_le_logTwo_iff`, `AbsoluteValue.logTwo_lt_logTwo_iff`: comparison of two
+  values.
+* `AbsoluteValue.coe_lt_logTwo_iff`, `AbsoluteValue.logTwo_le_coe_iff`: comparison of a value with a
+  real number.
 -/
 
 public section
@@ -71,6 +73,10 @@ theorem coe_lt_logTwo_iff {t : ℝ} : (t : WithBot ℝ) < v.logTwo x ↔ (2 : �
   · simp [hx, (Real.rpow_pos_of_pos two_pos t).not_gt]
   · rw [logTwo_of_ne_zero hx, WithBot.coe_lt_coe, Real.lt_logb_iff_rpow_lt one_lt_two (v.pos hx)]
 
+/-- `log₂ v(x)` is at most a real number `t` exactly when `v(x) ≤ 2 ^ t`. -/
+theorem logTwo_le_coe_iff {t : ℝ} : v.logTwo x ≤ (t : WithBot ℝ) ↔ v x ≤ (2 : ℝ) ^ t :=
+  le_iff_le_iff_lt_iff_lt.2 coe_lt_logTwo_iff
+
 @[simp]
 theorem logTwo_le_logTwo_iff : v.logTwo x ≤ v.logTwo y ↔ v x ≤ v y := by
   by_cases hx : x = 0
@@ -79,5 +85,9 @@ theorem logTwo_le_logTwo_iff : v.logTwo x ≤ v.logTwo y ↔ v x ≤ v y := by
   · simp [hy, hx, (v.pos hx).not_ge]
   rw [logTwo_of_ne_zero hx, logTwo_of_ne_zero hy, WithBot.coe_le_coe,
     Real.logb_le_logb one_lt_two (v.pos hx) (v.pos hy)]
+
+@[simp]
+theorem logTwo_lt_logTwo_iff : v.logTwo x < v.logTwo y ↔ v x < v y :=
+  lt_iff_lt_of_le_iff_le logTwo_le_logTwo_iff
 
 end AbsoluteValue

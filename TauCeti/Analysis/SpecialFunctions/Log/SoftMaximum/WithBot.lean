@@ -299,23 +299,6 @@ theorem softMax_le_sup_add_mul_logb_card (hw : 0 ≤ w) (c : ι → WithBot ℝ)
   exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (Real.logb_le_logb_of_le one_lt_two
     (by exact_mod_cast Fintype.card_pos) hcard) hw.le)
 
-/-- Adding `t` to every entry adds `t` to the soft maximum. -/
-@[simp] theorem softMax_add_const (w : ℝ) (c : ι → WithBot ℝ) (t : WithBot ℝ) :
-    softMax w (fun i => c i + t) = softMax w c + t := by
-  rcases le_or_gt w 0 with hw | hw
-  · rw [softMax_of_nonpos hw, softMax_of_nonpos hw, WithBot.finset_sup_add]
-  induction t using WithBot.recBotCoe with
-  | bot => simp
-  | coe t =>
-    rw [softMax_of_pos' hw, softMax_of_pos' hw]
-    simp_rw [twoPow_add, twoPow_coe, ← Finset.sum_mul]
-    have h2 : (0 : ℝ) < 2 ^ (t / w) := by positivity
-    by_cases h : ∑ i, twoPow w (c i) = 0
-    · simp [h]
-    rw [ite_eq_right (mul_ne_zero h h2.ne'), ite_eq_right h, ← WithBot.coe_add,
-      Real.logb_mul h h2.ne', Real.logb_rpow two_pos (by norm_num), WithBot.coe_inj]
-    field_simp
-
 /-- The soft maximum is monotone in the family. -/
 theorem softMax_mono_right (w : ℝ) : Monotone (softMax (ι := ι) w) := by
   intro c c' h
@@ -346,34 +329,6 @@ theorem softMax_comp_le_of_injective {κ : Type*} [Fintype κ] {e : κ → ι}
     dsimp only [c']
     split_ifs <;> simp
 
-/-- Below a real `r`, a finite family has a threshold `t < r` such that an entry exceeds `t`
-exactly when it is at least `r`. -/
-private lemma exists_lt_forall_lt_iff_le {α : Type*} [Finite α] (c : α → WithBot ℝ) (r : ℝ) :
-    ∃ t < r, ∀ a, (t : WithBot ℝ) < c a ↔ (r : WithBot ℝ) ≤ c a := by
-  classical
-  have := Fintype.ofFinite α
-  -- `t` is the largest real entry below `r`, or `r - 1` if there is none.
-  let s : Finset ℝ := insert (r - 1)
-    ((univ.filter fun a => c a < r).image fun a => (c a).unbotD (r - 1))
-  have hs : ∀ x ∈ s, x < r := by
-    intro x hx
-    rcases mem_insert.1 hx with rfl | hx
-    · linarith
-    obtain ⟨a, ha, rfl⟩ := mem_image.1 hx
-    have ha := (mem_filter.1 ha).2
-    induction h : c a using WithBot.recBotCoe with
-    | bot => simp only [WithBot.unbotD_bot]; linarith
-    | coe y => rw [h] at ha; simpa using ha
-  refine ⟨s.max' (insert_nonempty _ _), hs _ (max'_mem _ _), fun a => ?_⟩
-  induction h : c a using WithBot.recBotCoe with
-  | bot => simp
-  | coe y =>
-    simp only [WithBot.coe_lt_coe, WithBot.coe_le_coe]
-    refine ⟨fun hy => le_of_not_gt fun hyr => absurd (le_max' s y ?_) (not_le.2 hy),
-      fun hy => (hs _ (max'_mem _ _)).trans_le hy⟩
-    exact mem_insert_of_mem (mem_image.2 ⟨a, mem_filter.2 ⟨mem_univ a, by simp [h, hyr]⟩,
-      by simp [h]⟩)
-
 /-- The finite entries of a family, viewed as reals, have the same counts above every real. -/
 private lemma card_le_unbot {α : Type*} [Fintype α] (c : α → WithBot ℝ) (r : ℝ) :
     #{a : {a // c a ≠ ⊥} | r ≤ (c a).unbot a.property} = #{a | (r : WithBot ℝ) ≤ c a} := by
@@ -394,7 +349,9 @@ theorem softMax_le_softMax_of_card_lt_le {κ : Type*} [Fintype κ] {c : ι → W
   classical
   -- The same comparison for the counts of entries at least `r`.
   have hle (r : ℝ) : #{k | (r : WithBot ℝ) ≤ c' k} ≤ #{i | (r : WithBot ℝ) ≤ c i} := by
-    obtain ⟨t, -, ht⟩ := exists_lt_forall_lt_iff_le (Sum.elim c' c) r
+    obtain ⟨t, hbot, -, ht⟩ :=
+      Finite.exists_lt_forall_lt_iff_le (Sum.elim c' c) (WithBot.bot_lt_coe r)
+    lift t to ℝ using hbot.ne'
     have h₁ : #{k | (r : WithBot ℝ) ≤ c' k} = #{k | (t : WithBot ℝ) < c' k} :=
       congrArg card (filter_congr fun k _ => (ht (Sum.inl k)).symm)
     have h₂ : #{i | (r : WithBot ℝ) ≤ c i} = #{i | (t : WithBot ℝ) < c i} :=
@@ -538,6 +495,14 @@ theorem softMax_const [Nonempty ι] (hw : 0 ≤ w) (a : WithBot ℝ) :
   · have hc : c = fun _ => c default := eq_const_of_unique c
     rw [hc, softMax_const hw.le]
     simp
+
+/-- Adding `t` to every entry adds `t` to the soft maximum. -/
+@[simp] theorem softMax_add_const (w : ℝ) (c : ι → WithBot ℝ) (t : WithBot ℝ) :
+    softMax w (fun i => c i + t) = softMax w c + t := by
+  have h := softMax_add_prod w c fun _ : Unit => t
+  rw [softMax_of_unique w fun _ : Unit => t] at h
+  rw [← h, ← softMax_comp_equiv (Equiv.prodPUnit ι).symm]
+  simp only [Function.comp_def, Equiv.prodPUnit_symm_apply]
 
 /-- A family with at most one entry different from `⊥` has its maximum as soft maximum. -/
 theorem softMax_eq_sup_of_subsingleton {c : ι → WithBot ℝ} (h : {i | c i ≠ ⊥}.Subsingleton)

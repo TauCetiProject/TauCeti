@@ -69,6 +69,8 @@ tensor is the value of `divisorPrice` at its flattening across the cut.
 * `Matrix.divisorPrice_transpose`: invariance under transposition.
 * `Matrix.divisorPrice_of_nonpos`: for `g ≤ 0`, the logarithm of the largest absolute value of an
   entry.
+* `Matrix.sup_logTwo_le_divisorPrice`, `Matrix.divisorPrice_mono_left`: the logarithm of the largest
+  absolute value of an entry is a lower bound, and the value is monotone in `g`.
 * The laws listed above.
 
 ## References
@@ -288,6 +290,7 @@ theorem divisorPrice_eq_softMax_rectDiag (hv : IsNonarchimedean v) {m n : ℕ}
 
 /-- `divisorPrice` of a diagonal matrix is the soft maximum of `log₂ v(d)` over its diagonal
 entries `d`. -/
+@[simp]
 theorem divisorPrice_diagonal [DecidableEq ι] (hv : IsNonarchimedean v) (d : ι → K) :
     divisorPrice v g (diagonal d) = softMax g fun i => v.logTwo (d i) := by
   have hne {i j : ι} (h : diagonal d i j ≠ 0) : i = j := not_imp_comm.1 (diagonal_apply_ne d) h
@@ -567,6 +570,29 @@ theorem divisorPrice_of_nonpos (hv : IsNonarchimedean v) (hg : g ≤ 0) (M : Mat
     divisorPrice v g M = univ.sup fun p : ι × κ => v.logTwo (M p.1 p.2) := by
   obtain ⟨A, hA⟩ := exists_isForm hv M
   rw [hA.divisorPrice_eq hv, softMax_of_nonpos hg, hA.sup_logTwo_eq hv]
+
+/-- `log₂` of the largest absolute value of an entry of `M` is at most `divisorPrice v g M`. -/
+theorem sup_logTwo_le_divisorPrice (hv : IsNonarchimedean v) (g : ℝ) (M : Matrix ι κ K) :
+    univ.sup (fun p : ι × κ => v.logTwo (M p.1 p.2)) ≤ divisorPrice v g M := by
+  obtain ⟨A, hA⟩ := exists_isForm hv M
+  rw [hA.divisorPrice_eq hv, ← hA.sup_logTwo_eq hv]
+  exact sup_le_softMax g _
+
+/-- `log₂` of the absolute value of an entry of `M` is at most `divisorPrice v g M`. -/
+theorem logTwo_apply_le_divisorPrice (hv : IsNonarchimedean v) (g : ℝ) (M : Matrix ι κ K) (i : ι)
+    (j : κ) : v.logTwo (M i j) ≤ divisorPrice v g M :=
+  (le_sup (f := fun p : ι × κ => v.logTwo (M p.1 p.2)) (mem_univ (i, j))).trans
+    (sup_logTwo_le_divisorPrice hv g M)
+
+/-- `divisorPrice v g M` is monotone in `g`. -/
+theorem divisorPrice_mono_left (M : Matrix ι κ K) : Monotone fun g => divisorPrice v g M := by
+  intro g g' hg
+  by_cases hv : IsNonarchimedean v
+  swap
+  · simp [divisorPrice_of_not_isNonarchimedean hv]
+  obtain ⟨A, hA⟩ := exists_isForm hv M
+  simp only [hA.divisorPrice_eq hv]
+  exact softMax_mono_left _ hg
 
 /-- **Rank at most one.** For a matrix of rank at most `1`, `divisorPrice v g M` is `log₂` of the
 largest absolute value of an entry of `M`, and `⊥` for the zero matrix. -/
