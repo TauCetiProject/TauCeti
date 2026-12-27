@@ -45,6 +45,7 @@ private theorem exists_endpoint {B : Set (Fin 3)} (hB : (pathGraph 3).IsBlock B)
   exact ⟨i, hi, eq_pair_of_mem hB hiB hi⟩
 
 /-- The two blocks are exactly the endpoint sets of the two edges. -/
+@[simp]
 theorem isBlock_iff {B : Set (Fin 3)} :
     (pathGraph 3).IsBlock B ↔ B = {0, 1} ∨ B = {1, 2} := by
   constructor
@@ -58,7 +59,8 @@ theorem isBlock_iff {B : Set (Fin 3)} :
     · rw [Set.pair_comm]
       exact isBlock_pair_one (by decide)
 
-/-- Only the middle vertex belongs to two distinct blocks. -/
+/-- The middle vertex is the only cut vertex of the three-vertex path. -/
+@[simp]
 theorem isCutVertex_iff {i : Fin 3} : (pathGraph 3).IsCutVertex i ↔ i = 1 := by
   constructor
   · intro h
