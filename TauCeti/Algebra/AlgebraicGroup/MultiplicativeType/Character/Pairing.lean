@@ -95,6 +95,13 @@ theorem apply_groupLikeScalarTowerHom (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (�
     l (groupLikeScalarTowerHom χ).val = T (cocharacterOfBialgHom L l (.ofMul χ)) :=
   cocharacterOfBialgHom_apply_eq_iff.1 rfl
 
+/-- For a morphism `l` over `L` itself, the character `χ` is sent to `Tⁿ`, where `n` is the pairing
+of `χ` with the cocharacter attached to `l`. -/
+theorem apply_characterGroup_val {L : Type*} [CommRing L] [ConnectedSpace (PrimeSpectrum L)]
+    [Algebra k L] (l : L ⊗[k] H →ₐc[L] L[T;T⁻¹]) (χ : CharacterGroup k L H) :
+    l χ.val = T (cocharacterOfBialgHom L l (.ofMul χ)) := by
+  rw [← apply_groupLikeScalarTowerHom, groupLikeScalarTowerHom_self]
+
 /-- The cocharacter attached to the `n`-th power of `l` is `n` times that of `l`. -/
 @[simp]
 theorem cocharacterOfBialgHom_powCocharacter (l : K ⊗[k] H →ₐc[K] K[T;T⁻¹]) (n : ℤ) :
