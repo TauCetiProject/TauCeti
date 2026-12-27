@@ -173,7 +173,7 @@ theorem basisMeasure_real_singleton_pos_iff (A : Matrix m E ℝ) {B : Finset E} 
   by_cases hB : #B = Fintype.card m
   · have hle : (A.submatrix id (fun e : B ↦ (e : E)) *
         (A.submatrix id (fun e : B ↦ (e : E)))ᵀ).det ≤ (A * Aᵀ).det := by
-      rw [det_mul_transpose_eq_sum_powersetCard A]
+      rw [det_mul_transpose_eq_sum_powersetCard A A]
       exact single_le_sum (fun (B' : Finset E) _ ↦
         det_mul_transpose_nonneg (A.submatrix id fun e : B' ↦ (e : E)))
         (mem_powersetCard.2 ⟨subset_univ B, hB⟩)

@@ -92,12 +92,12 @@ theorem ust_eq_map_basisMeasure (O : DoubledQuiver.Orientation N.graph) (z : V) 
         if s.val.image (fun d => d.val.edge) ∈ N.graph.spanningTrees then
           ∏ e ∈ s.val.image (fun d => d.val.edge), N.edgeCond e else 0 := by
     rw [← plucker_groundedIncMatrix_sq N O z r s, plucker_sq_eq_det_mul_transpose]
-  rw [basisMeasure_eq_sum, ← Measure.mapₗ_apply_of_measurable (measurable_of_finite _), map_sum,
-    ust_eq_sum, ← rootedForests_singleton z, ← sum_powersetCard_ite_mem_rootedForests O _ hk,
+  rw [basisMeasure_eq_sum, Measure.map_finset_sum (measurable_of_finite _).aemeasurable, ust_eq_sum,
+    ← rootedForests_singleton z, ← sum_powersetCard_ite_mem_rootedForests O _ hk,
     rootedForests_singleton, ← Set.powersetCard.sum_eq_sum_powersetCard_univ]
   refine sum_congr rfl fun s _ => ?_
-  rw [hweight, det_groundedIncMatrix_mul_transpose, map_smul,
-    Measure.mapₗ_apply_of_measurable (measurable_of_finite _),
+  rw [hweight, det_groundedIncMatrix_mul_transpose,
+    Measure.map_smul _ (measurable_of_finite _).aemeasurable,
     Measure.map_dirac' (measurable_of_finite _)]
   split_ifs <;> simp
 
