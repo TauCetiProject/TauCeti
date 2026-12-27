@@ -104,9 +104,9 @@ private theorem exists_fderiv_comp_slice_eq [FiniteDimensional ℝ V]
     have hd : HasFDerivAt ((fun y ↦ f y τ) ∘ s)
         ((ContinuousLinearMap.apply ℝ ℝ τ).comp (fderiv ℝ (f ∘ s) z₀)) z₀ :=
       (ContinuousLinearMap.apply ℝ ℝ τ).hasFDerivAt.comp z₀ hs.hasFDerivAt
-    obtain ⟨η, rfl⟩ := hi τ <| mem_criticalPoints_iff_mfderiv_eq_zero.2 <|
-      mfderiv_eq_zero_of_mfderiv_comp_slice_eq_zero hloc (by simp) (fun k y ↦ by rw [hfK]) <| by
-          rw [mfderiv_eq_fderiv, hd.fderiv]
+    obtain ⟨η, rfl⟩ := hi τ <| mem_criticalPoints.2 <|
+      mvfderiv_eq_zero_of_mvfderiv_comp_slice_eq_zero hloc (by simp) (fun k y ↦ by rw [hfK]) <| by
+          rw [mvfderiv_eq_fderiv, hd.fderiv]
           ext v
           exact (Submodule.mem_dualCoannihilator _).1 hτ _ ⟨v, rfl⟩
     exact congr($hν η)

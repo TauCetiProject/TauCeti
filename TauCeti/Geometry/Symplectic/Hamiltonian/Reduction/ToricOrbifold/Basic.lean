@@ -16,6 +16,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Map
 import TauCeti.Geometry.Lie.Subgroup.NormalQuotient
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Presentations of symplectic toric orbifolds
@@ -226,7 +227,7 @@ omit [FiniteDimensional ℝ ET] in
 /-- The kernel of the homomorphism to the torus is closed. -/
 theorem isClosed_ker (h : σ.IsToricOrbifoldPresentation I π μ) : IsClosed (π.ker : Set G) := by
   have : T2Space T := IT.t2Space_of_lieGroup ∞
-  exact isClosed_singleton.preimage h.contMDiff_hom.continuous
+  exact (⟨π, h.contMDiff_hom.continuous⟩ : G →ₜ* T).isClosed_ker
 
 /-- **The extension of the torus acts properly.** If the torus `T` of a toric orbifold presentation
 is compact, `G` acts properly on `P`, since its cocompact subgroup `K` does. In particular the
