@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Basic
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 
 /-!
@@ -51,6 +52,8 @@ nothing. This file proves that, the equation, the initial values and the Wronski
 * `Real.parabolicCylinderWZero_pos`, `Real.parabolicCylinderWDerivZero_neg`,
   `Real.parabolicCylinderWZero_mul_parabolicCylinderWDerivZero`: `W(a, 0) > 0`,
   `W′(a, 0) < 0` and `W(a, 0) W′(a, 0) = −½`.
+* `Real.continuous_parabolicCylinderWZero`, `Real.continuous_parabolicCylinderWDerivZero`:
+  `W(a, 0)` and `W′(a, 0)` are continuous in `a`.
 * `Real.parabolicCylinderW_mul_deriv_neg_sub`: the Wronskian `𝒲{W(a, x), W(a, −x)} = 1`
   (DLMF 12.14.3).
 
@@ -265,6 +268,17 @@ theorem parabolicCylinderWZero_pos (a : ℝ) : 0 < parabolicCylinderWZero a := b
   rw [parabolicCylinderWZero_def]
   exact mul_pos (by positivity) (Real.sqrt_pos.mpr (norm_Gamma_div_pos a))
 
+/-- `W(a, 0)` is continuous in `a`. -/
+@[fun_prop]
+theorem continuous_parabolicCylinderWZero : Continuous parabolicCylinderWZero := by
+  have hΓ {c : ℂ} (hc : 0 < c.re) : Continuous fun a : ℝ => Complex.Gamma (c + I * a / 2) :=
+    continuous_iff_continuousAt.2 fun a =>
+      (Complex.continuousAt_Gamma _ (ne_neg_natCast_of_re_pos (by simpa using hc))).comp
+        (f := fun a : ℝ => c + I * a / 2) (by fun_prop)
+  rw [funext parabolicCylinderWZero_def]
+  exact continuous_const.mul (((hΓ (by simp)).div (hΓ (by simp)) fun a =>
+    Gamma_ne_zero_of_re_pos (by simp)).norm.sqrt)
+
 /-- `W′(a, 0) < 0`. -/
 theorem parabolicCylinderWDerivZero_neg (a : ℝ) : parabolicCylinderWDerivZero a < 0 := by
   rw [parabolicCylinderWDerivZero_def, ← inv_div (Complex.Gamma (1 / 4 + I * a / 2)), norm_inv,
@@ -285,6 +299,17 @@ theorem parabolicCylinderWZero_mul_parabolicCylinderWDerivZero (a : ℝ) :
     rw [← Real.rpow_add two_pos]
     norm_num
   linear_combination (-(2 : ℝ) ^ (-3 / 4 : ℝ) * 2 ^ (-1 / 4 : ℝ)) * hs - h2
+
+/-- `W′(a, 0)` is continuous in `a`. -/
+@[fun_prop]
+theorem continuous_parabolicCylinderWDerivZero : Continuous parabolicCylinderWDerivZero := by
+  -- `W′(a, 0) = −½ / W(a, 0)`
+  have h : parabolicCylinderWDerivZero = fun a => -1 / 2 / parabolicCylinderWZero a :=
+    funext fun a => eq_div_of_mul_eq (parabolicCylinderWZero_pos a).ne' <| by
+      rw [mul_comm, parabolicCylinderWZero_mul_parabolicCylinderWDerivZero]
+  rw [h]
+  exact continuous_const.div continuous_parabolicCylinderWZero fun a =>
+    (parabolicCylinderWZero_pos a).ne'
 
 /-- **The Wronskian** DLMF 12.14.3: `𝒲{W(a, x), W(a, −x)} = 1`, that is,
 `W(a, x) (d/dx) W(a, −x) − W′(a, x) W(a, −x) = 1` for all real `a` and `x`. -/
