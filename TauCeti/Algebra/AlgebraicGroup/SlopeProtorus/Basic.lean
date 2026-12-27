@@ -401,7 +401,7 @@ theorem exists_algHom_apply_single_inv_natCast_iff
   · rintro ⟨f, rfl, rfl⟩
     let s := pointsMulEquiv R A (toConv f)
     exact ⟨by simpa [s] using (s.val n).isUnit,
-      by simpa [s] using compatibleRoots.val_pow s n⟩
+      by simpa [s] using compatibleRoots.coe_val_pow_eq_val_one s n⟩
   · rintro ⟨ha, rfl⟩
     obtain ⟨s, hs⟩ := compatibleRoots.surjective_eval n ha.unit
     let F := (pointsMulEquiv R A).symm s
@@ -410,7 +410,7 @@ theorem exists_algHom_apply_single_inv_natCast_iff
       rw [← val_pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
     have hsn : (s.val n : A) = a := (congrArg Units.val hs).trans ha.unit_spec
     refine ⟨F.ofConv, ?_, (hF n).trans hsn⟩
-    rw [← hsn, compatibleRoots.val_pow]
+    rw [← hsn, compatibleRoots.coe_val_pow_eq_val_one]
     simpa using hF 1
 
 end Points

@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Group.Hom.CompatibleRoots
 import Mathlib.FieldTheory.AlgebraicClosure
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.Topology.Algebra.GroupAction.Discrete
+import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # Simultaneous conjugacy of compatible roots
@@ -45,19 +45,18 @@ theorem exists_algEquiv_iff_forall_isConjRoot [IsAlgClosed Ω] {s t : compatible
   intro h
   let A := algebraicClosure K Ω
   have hs' (n : ℕ+) : IsIntegral K (s.val n : Ω) :=
-    .of_pow n.pos (by rw [val_pow]; exact hs.isIntegral)
+    .of_pow n.pos (by rw [coe_val_pow_eq_val_one]; exact hs.isIntegral)
   let x (n : ℕ+) : A := ⟨s.val n, mem_algebraicClosure_iff'.mpr (hs' n)⟩
   let y (n : ℕ+) : A := ⟨t.val n, mem_algebraicClosure_iff'.mpr ((h n).isIntegral (hs' n))⟩
   let U (n : ℕ+) := {σ : A ≃ₐ[K] A | σ (x n) = y n}
   have hne (n : ℕ+) : (U n).Nonempty :=
     ((isConjRoot_algHom_iff (x := y n) (y := x n) A.val).mp (h n).symm).exists_algEquiv
   have hcl (n : ℕ+) : IsClosed (U n) :=
-    ((isLocallyConstant_smul_of_isOpen_stabilizer
-      (stabilizer_isOpen_of_isIntegral (K := K) (x n))).isClopen_fiber (y n)).isClosed
+    (Algebra.IsIntegral.isIntegral (R := K) (x n)).isLocallyConstant_apply.isClosed_fiber (y n)
   have hsub (m n : ℕ+) : U (m * n) ⊆ U n := by
     intro σ hσ
-    have hx : x (m * n) ^ (m : ℕ) = x n := Subtype.ext (val_mul_pow s m n)
-    have hy : y (m * n) ^ (m : ℕ) = y n := Subtype.ext (val_mul_pow t m n)
+    have hx : x (m * n) ^ (m : ℕ) = x n := Subtype.ext (coe_val_mul_pow_eq_val s m n)
+    have hy : y (m * n) ^ (m : ℕ) = y n := Subtype.ext (coe_val_mul_pow_eq_val t m n)
     simp only [U, Set.mem_ofPred_eq] at hσ ⊢
     rw [← hx, map_pow, hσ, hy]
   have hdir : Directed (· ⊇ ·) U := fun m n ↦
@@ -68,5 +67,21 @@ theorem exists_algEquiv_iff_forall_isConjRoot [IsAlgClosed Ω] {s t : compatible
   refine ⟨τ, fun n ↦ ?_⟩
   have hn : σ (x n) = y n := Set.mem_iInter.mp hσ n
   exact (hτ (x n)).trans (congrArg (algebraMap A Ω) hn)
+
+open Polynomial
+
+/-- If every positive-degree binomial `X ^ n - a` is irreducible over `K`, a single
+automorphism over `K` transports any two compatible systems of roots of `a`. -/
+theorem exists_algEquiv_of_forall_irreducible [IsAlgClosed Ω] {a : K}
+    (h : ∀ n : ℕ+, Irreducible (X ^ (n : ℕ) - C a)) {s t : compatibleRoots Ωˣ}
+    (hs : (s.val 1 : Ω) = algebraMap K Ω a) (ht : (t.val 1 : Ω) = algebraMap K Ω a) :
+    ∃ σ : Ω ≃ₐ[K] Ω, ∀ n, σ (s.val n) = (t.val n : Ω) := by
+  refine (exists_algEquiv_iff_forall_isConjRoot
+    (K := K) (by rw [hs]; exact isAlgebraic_algebraMap a)).mpr fun n ↦ ?_
+  have hmin (u : compatibleRoots Ωˣ) (hu : (u.val 1 : Ω) = algebraMap K Ω a) :
+      minpoly K (u.val n : Ω) = X ^ (n : ℕ) - C a :=
+    (minpoly.eq_of_irreducible_of_monic (h n)
+      (by simp [hu]) (monic_X_pow_sub_C _ n.ne_zero)).symm
+  exact isConjRoot_def.mpr ((hmin s hs).trans (hmin t ht).symm)
 
 end TauCeti.compatibleRoots

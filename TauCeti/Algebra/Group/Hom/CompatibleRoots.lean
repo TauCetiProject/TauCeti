@@ -188,19 +188,25 @@ theorem surjective_eval {H : Type*} [CommGroup H] [IsRootableBy H ℕ] (n : ℕ+
   simp only [coe_ratHomEquivCompatibleRoots_apply, pow_apply,
     MonoidHom.apply_inv_natCast_pow f n.ne_zero, hf]
 
+/-- Each coordinate is a root of the first coordinate. -/
+@[simp]
+theorem val_pow_eq_val_one {G : Type*} [CommGroup G] (s : compatibleRoots G) (n : ℕ+) :
+    s.val n ^ (n : ℕ) = s.val 1 := by
+  simpa using mem_compatibleRoots.mp s.property n 1
+
 variable {M : Type*} [CommMonoid M]
 
 /-- Refining a denominator by a factor of `m` gives an `m`-th root of the original value. -/
 @[simp]
-theorem val_mul_pow (s : compatibleRoots Mˣ) (m n : ℕ+) :
+theorem coe_val_mul_pow_eq_val (s : compatibleRoots Mˣ) (m n : ℕ+) :
     (s.val (m * n) : M) ^ (m : ℕ) = (s.val n : M) := by
   rw [← Units.val_pow_eq_pow_val, (mem_compatibleRoots.mp s.property) m n]
 
 /-- Each coordinate is a root of the first coordinate. -/
 @[simp]
-theorem val_pow (s : compatibleRoots Mˣ) (n : ℕ+) :
+theorem coe_val_pow_eq_val_one (s : compatibleRoots Mˣ) (n : ℕ+) :
     (s.val n : M) ^ (n : ℕ) = (s.val 1 : M) := by
-  simpa using val_mul_pow s n 1
+  rw [← Units.val_pow_eq_pow_val, val_pow_eq_val_one]
 
 end compatibleRoots
 

@@ -65,13 +65,9 @@ a prime away from its level. There is no restriction on the denominators. -/
 theorem exists_algEquiv_compatibleRoots_of_not_dvd (hm : ¬ p ∣ m)
     {s t : compatibleRoots Ωˣ} (hs : (s.val 1 : Ω) = p) (ht : (t.val 1 : Ω) = p) :
     ∃ σ : Ω ≃ₐ[K] Ω, ∀ n, σ (s.val n) = (t.val n : Ω) := by
-  refine (compatibleRoots.exists_algEquiv_iff_forall_isConjRoot
-    (K := K) (by rw [hs]; exact isAlgebraic_natCast p)).mpr fun n ↦ ?_
-  have hmin (u : compatibleRoots Ωˣ) (hu : (u.val 1 : Ω) = p) :
-      minpoly K (u.val n : Ω) = X ^ (n : ℕ) - C (p : K) :=
-    (minpoly.eq_of_irreducible_of_monic (irreducible_X_pow_sub_C_of_not_dvd K hm n.ne_zero)
-      (by simp [hu]) (monic_X_pow_sub_C _ n.ne_zero)).symm
-  exact isConjRoot_def.mpr ((hmin s hs).trans (hmin t ht).symm)
+  exact compatibleRoots.exists_algEquiv_of_forall_irreducible
+    (fun n ↦ irreducible_X_pow_sub_C_of_not_dvd K hm n.ne_zero)
+    (by simpa using hs) (by simpa using ht)
 
 end IsCyclotomicExtension.Rat
 
@@ -80,7 +76,7 @@ namespace TauCeti.compatibleRoots
 /-- Any two compatible systems of roots of a prime are related by a field automorphism
 fixing every `m`-th root of unity, provided the prime does not divide `m`. In particular
 this fixes the values of every character of order dividing `m`. -/
-theorem exists_ringEquiv_fixing_rootsOfUnity {Ω : Type*} [Field Ω] [CharZero Ω]
+theorem exists_ringEquiv_apply_eq_of_not_dvd {Ω : Type*} [Field Ω] [CharZero Ω]
     [IsAlgClosed Ω] {m p : ℕ} [Fact p.Prime] (hm : ¬ p ∣ m)
     {s t : compatibleRoots Ωˣ} (hs : (s.val 1 : Ω) = p) (ht : (t.val 1 : Ω) = p) :
     ∃ σ : Ω ≃+* Ω, (∀ z : Ω, z ^ m = 1 → σ z = z) ∧
