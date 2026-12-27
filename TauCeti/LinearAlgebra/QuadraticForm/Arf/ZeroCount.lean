@@ -143,7 +143,7 @@ theorem traceArf_eq_zero_iff_card_lt_card_mul_card_subtype_apply_eq_zero
 omit [Fintype k] [DecidableEq k] [Fintype V] in
 /-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` with `0 < m`,
 `#{v | Q v = 0} = #k ^ (2 * m - 1) + (-1) ^ Q.traceArf.val * (#k - 1) * #k ^ (m - 1)`. -/
-theorem natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int [Finite k]
+theorem natCast_natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq [Finite k]
     {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m)
     (hdim : Module.finrank k V = 2 * m) :
     (Nat.card {v : V // Q v = 0} : ℤ) =
@@ -169,7 +169,7 @@ theorem natCard_subtype_apply_eq_zero_of_traceArf_eq_zero [Finite k]
     (hdim : Module.finrank k V = 2 * m) (harf : Q.traceArf = 0) :
     Nat.card {v : V // Q v = 0} =
       Nat.card k ^ (2 * m - 1) + (Nat.card k - 1) * Nat.card k ^ (m - 1) := by
-  have h := natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
+  have h := natCast_natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq hQ hm hdim
   rw [harf, ZMod.val_zero, pow_zero, one_mul] at h
   zify [Nat.card_pos (α := k)]
   exact h
@@ -183,7 +183,7 @@ theorem natCard_subtype_apply_eq_zero_of_traceArf_eq_one [Finite k]
     (hdim : Module.finrank k V = 2 * m) (harf : Q.traceArf = 1) :
     Nat.card {v : V // Q v = 0} =
       Nat.card k ^ (2 * m - 1) - (Nat.card k - 1) * Nat.card k ^ (m - 1) := by
-  have h := natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
+  have h := natCast_natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq hQ hm hdim
   rw [harf, ZMod.val_one, pow_one, neg_one_mul, neg_mul, ← sub_eq_add_neg] at h
   -- `(#k - 1) * #k ^ (m - 1) ≤ #k ^ m ≤ #k ^ (2 * m - 1)`, so the subtraction is exact.
   have hle : (Nat.card k - 1) * Nat.card k ^ (m - 1) ≤ Nat.card k ^ (2 * m - 1) :=

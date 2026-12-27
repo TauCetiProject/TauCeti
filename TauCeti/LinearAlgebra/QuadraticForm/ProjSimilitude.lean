@@ -6,13 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.ProjectiveImage
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteFieldCharTwo
+public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Trace
+public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Similitude
 import Mathlib.Algebra.CharP.Reduced
 import Mathlib.Algebra.CharP.Two
 import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.FiniteField.CharTwo
 
 /-!
 # Projective similitude groups of quadratic forms
@@ -26,7 +28,7 @@ characteristic.
 
 When every unit is a square, the projective similitude group is the image of the orthogonal group.
 In characteristic two the only scalar isometry of a nonzero form is the identity, so over a finite
-field of characteristic two the projective similitude group is isomorphic to `O(Q)`. With the
+field of characteristic two the projective similitude group has the same order as `O(Q)`. With the
 order of `O(Q)` from
 `TauCeti.QuadraticMap.natCard_orthogonalGroup_of_finrank_eq_two_mul_add_two`, this gives the
 orders of the stabilizers in `PGL₄(𝔽_q)`, for `q` even, of the smooth quadric surfaces:
@@ -38,6 +40,7 @@ non-split one (Arf invariant one). The odd characteristic counterparts are
 ## Main results
 
 * `QuadraticMap.projSimilitudeGroup`: the stabilizer in `PGL(n, R)` of a quadric.
+* `QuadraticMap.projSimilitudeGroup_def`: it is the projective image of the similitude group.
 * `QuadraticMap.mk_mem_projSimilitudeGroup_iff`: membership of the class of an invertible matrix.
 * `QuadraticMap.projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear`: when every
   unit is a square, the projective similitude group is the projective orthogonal group.
@@ -90,6 +93,11 @@ Gram matrix, this sees the quadratic map itself and so also covers characteristi
 noncomputable def projSimilitudeGroup (Q : QuadraticMap R (n → R) N) : Subgroup PGL(n, R) :=
   (similitudeToGeneralLinear Q).projectiveImage
 
+/-- The projective similitude group is the projective image of the similitude group, so the
+`MonoidHom.projectiveImage` API applies to it. -/
+theorem projSimilitudeGroup_def (Q : QuadraticMap R (n → R) N) :
+    Q.projSimilitudeGroup = (similitudeToGeneralLinear Q).projectiveImage := (rfl)
+
 variable {Q : QuadraticMap R (n → R) N}
 
 /-- The class of `g` in `PGL(n, R)` stabilizes `Q` up to scalars exactly when `Q (g v) = c • Q v`
@@ -98,7 +106,7 @@ for a unit `c`: rescaling `g` by a unit `u` rescales the multiplier by `u²`. -/
 theorem mk_mem_projSimilitudeGroup_iff {g : GL n R} :
     ProjGenLinGroup.mk g ∈ Q.projSimilitudeGroup ↔
       ∃ c : Rˣ, ∀ v, Q ((g : Matrix n n R) *ᵥ v) = (c : R) • Q v := by
-  rw [projSimilitudeGroup, MonoidHom.mk_mem_projectiveImage_iff]
+  rw [projSimilitudeGroup_def, MonoidHom.mk_mem_projectiveImage_iff]
   constructor
   · rintro ⟨p, u, rfl⟩
     refine ⟨u * u * (p : ((n → R) ≃ₗ[R] (n → R)) × Rˣ).2, fun v ↦ ?_⟩
@@ -118,8 +126,9 @@ theorem mem_projSimilitudeGroup_iff {x : PGL(n, R)} :
   obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
   exact ⟨g, rfl, mk_mem_projSimilitudeGroup_iff.mp h⟩
 
-/-- An orthogonal transformation acts through its coordinate matrix. -/
-private theorem orthogonalToGeneralLinear_mulVec (g : orthogonalGroup Q) (v : n → R) :
+/-- An orthogonal transformation acts through its coordinate matrix. This is not a simp lemma:
+`coe_orthogonalToGeneralLinear` already rewrites its left-hand side. -/
+theorem orthogonalToGeneralLinear_mulVec (g : orthogonalGroup Q) (v : n → R) :
     ((orthogonalToGeneralLinear Q g : GL n R) : Matrix n n R) *ᵥ v =
       (g : (n → R) ≃ₗ[R] (n → R)) v := by
   rw [coe_orthogonalToGeneralLinear, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap]
@@ -141,15 +150,13 @@ theorem projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
     have hg' : matrixLinearEquiv g' ∈ orthogonalGroup Q :=
       TauCeti.QuadraticMap.mem_orthogonalGroup_iff.mpr fun v ↦ by
       rw [MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply,
-        GeneralLinearGroup.coe_mul_scalar, smul_mulVec, QuadraticMap.map_smul, hc, smul_smul,
-        ← Units.val_mul, ← Units.val_mul, ← hu]
-      simp
-    refine ⟨⟨_, hg'⟩, u, ?_⟩
-    refine Units.ext (ext_iff_mulVec.mpr fun v ↦ ?_)
+        GeneralLinearGroup.coe_mul_scalar, smul_mulVec, QuadraticMap.map_smul, hc, ← hu]
+      simp [smul_smul, mul_mul_mul_comm]
+    refine ⟨⟨_, hg'⟩, u, Units.ext (ext_iff_mulVec.mpr fun v ↦ ?_)⟩
     rw [GeneralLinearGroup.coe_mul_scalar, smul_mulVec, orthogonalToGeneralLinear_mulVec,
       Subgroup.coe_mk, MulEquiv.trans_apply, TauCeti.matrixGeneralLinearEquiv_apply,
-      GeneralLinearGroup.coe_mul_scalar, smul_mulVec, smul_smul, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, one_smul]
+      GeneralLinearGroup.coe_mul_scalar, smul_mulVec]
+    simp [smul_smul]
   · rintro ⟨o, u, rfl⟩
     refine ⟨u * u, fun v ↦ ?_⟩
     rw [GeneralLinearGroup.coe_mul_scalar, smul_mulVec, QuadraticMap.map_smul,
@@ -182,13 +189,13 @@ theorem injective_mk_comp_orthogonalToGeneralLinear_of_charTwo (hQ : Q ≠ 0) :
     rw [hov, QuadraticMap.map_smul, smul_eq_mul] at h
     exact CharTwo.mul_self_inj.mp ((mul_right_cancel₀ hv (h.trans (one_mul _).symm)).trans
       (one_mul 1).symm)
-  exact Subtype.ext (LinearEquiv.ext fun w ↦ by rw [hov, hu1, one_smul]; rfl)
+  exact Subtype.ext (LinearEquiv.ext fun w ↦ by simp [hov, hu1])
 
 variable [Finite K]
 
 /-- **In characteristic two, the projective similitude group of a nonzero quadratic form over a
-finite field is isomorphic to its orthogonal group**, since every element of the field is a square
-and the only scalar isometry is the identity. -/
+finite field has the same order as its orthogonal group**, since every element of the field is a
+square and the only scalar isometry is the identity. -/
 theorem natCard_projSimilitudeGroup_of_charTwo (hQ : Q ≠ 0) :
     Nat.card Q.projSimilitudeGroup = Nat.card (orthogonalGroup Q) := by
   rw [projSimilitudeGroup_eq_projectiveImage_orthogonalToGeneralLinear
