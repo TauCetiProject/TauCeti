@@ -46,7 +46,8 @@ variable {Θ X Y Z A : Type*} [MeasurableSpace X] [MeasurableSpace Y]
 
 /-- The expected real loss of a randomized rule at parameter `θ`, integrated against the
 distribution of its action under the sampling law `P θ`. It is `0` by convention when the loss is
-not integrable, so it is meant for integrable, for instance bounded, losses. -/
+not integrable, so it is meant for integrable losses, for instance bounded measurable losses under a
+finite action law. -/
 noncomputable def risk (P : Θ → Measure X) (L : Θ → A → ℝ) (κ : Kernel X A) (θ : Θ) : ℝ :=
   ∫ a, L θ a ∂(κ ∘ₘ P θ)
 
@@ -62,8 +63,8 @@ theorem risk_eq_integral_integral (hL : Integrable (L θ) (κ ∘ₘ P θ)) :
   rw [risk_def]
   exact Measure.integral_bind κ.aemeasurable hL
 
-/-- For finitely many actions and a finite action law, the risk is the sum of the losses weighted by
-the masses of the actions. -/
+/-- For finitely many actions with measurable singletons and a finite action law, the risk is the
+sum of the losses weighted by the masses of the actions. -/
 theorem risk_eq_sum [Fintype A] [MeasurableSingletonClass A] [IsFiniteMeasure (κ ∘ₘ P θ)] :
     risk P L κ θ = ∑ a, (κ ∘ₘ P θ).real {a} * L θ a := by
   simp only [risk_def, integral_fintype Integrable.of_finite, smul_eq_mul]
