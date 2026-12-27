@@ -18,7 +18,7 @@ function agreeing with the signed distance on the inner tube of radius `b`. The 
 The cutoff away from the tube matters here, since an arbitrary defining function could approach
 zero at infinity.
 
-* `TauCeti.Manifold.IsNormalizedDefiningFunction.preimage_neg_eq_image` identifies the new
+* `TauCeti.Manifold.IsNormalizedDefiningFunction.preimage_singleton_neg_eq_image` identifies the new
   level with the parallel hypersurface.
 * `TauCeti.Manifold.IsNormalizedDefiningFunction.isCompact_enlargement` gives compactness
   when the original domain is compact.
@@ -69,11 +69,9 @@ variable [J.Boundaryless] [T2Space N]
 include hρ h hf hi hν in
 /-- Every positive enlargement contains the original domain in its interior. -/
 theorem subset_interior_enlargement (hδ : 0 < δ) :
-    {y | f y ≤ a} ⊆ interior {y | -δ ≤ ρ y} := by
-  refine subset_interior_iff.mpr ?_
-  exact ⟨{y | -δ < ρ y}, isOpen_lt continuous_const hρ.contMDiff.continuous,
-    fun _ hy ↦ (neg_lt_zero.mpr hδ).trans_le ((hρ.nonneg_iff h hf hi hν).2 hy),
-    ofPred_subset_ofPred.mpr fun _ hy ↦ hy.le⟩
+    {y | f y ≤ a} ⊆ interior {y | -δ ≤ ρ y} :=
+  fun _ hy ↦ lt_subset_interior_le continuous_const hρ.contMDiff.continuous
+    ((neg_lt_zero.mpr hδ).trans_le ((hρ.nonneg_iff h hf hi hν).2 hy))
 
 include hρ h hf hi hν in
 private theorem exists_height_of_mem_enlargement (hδ : δ < 1) {y : N}
@@ -103,7 +101,7 @@ theorem enlargement_eq_union_image (hpos : 0 ≤ δ) (hδ : δ < min b 1) :
       exact hp.trans_eq (hρ.apply_riemannianExpAlong h hb hW hpb).symm
 
 /-- The level `ρ = -δ` is the parallel hypersurface at outward distance parameter `δ`. -/
-theorem preimage_neg_eq_image (hpos : 0 < δ) (hδ : δ < min b 1) :
+theorem preimage_singleton_neg_eq_image (hpos : 0 < δ) (hδ : δ < min b 1) :
     ρ ⁻¹' {-δ} = riemannianExpAlong J i ν '' (univ ×ˢ {-δ}) := by
   have hd := lt_min_iff.mp hδ
   ext y
@@ -120,11 +118,11 @@ theorem preimage_neg_eq_image (hpos : 0 < δ) (hδ : δ < min b 1) :
 
 /-- The level at height `-δ` is regular throughout the allowed range of positive widths,
 independently of convexity or compactness. -/
-theorem isRegularValue_neg (hpos : 0 < δ) (hδ : δ < min b 1) :
+theorem isRegularValue_enlargement (hpos : 0 < δ) (hδ : δ < min b 1) :
     IsRegularValue J 𝓘(ℝ) ρ (-δ) := by
   refine isRegularValue_iff.mpr fun y hy ↦ isRegularPoint_iff_mvfderiv_ne_zero.mpr ?_
   have hym : y ∈ ρ ⁻¹' {-δ} := hy
-  rw [hρ.preimage_neg_eq_image h hb hW hf hi hν hpos hδ] at hym
+  rw [hρ.preimage_singleton_neg_eq_image h hb hW hf hi hν hpos hδ] at hym
   obtain ⟨⟨x, t⟩, ⟨-, rfl⟩, rfl⟩ := hym
   have ht : |-δ| < b := by simpa [abs_of_pos hpos] using (lt_min_iff.mp hδ).1
   have hp : (x, -δ) ∈ c.source := h.mem_source_iff.mpr (ht.trans_le (hb x))
@@ -139,8 +137,9 @@ theorem isRegularValue_neg (hpos : 0 < δ) (hδ : δ < min b 1) :
   simp [hz] at hd
 
 omit hb hW in
-/-- Compactness only needs the outer tube to contain the closed strip. The defining function
-need not agree with the signed distance throughout that strip. -/
+/-- If the domain `{f ≤ a}` is compact, then the enlargement `{ρ ≥ -δ}` is compact whenever
+`δ < 1` and `δ < ε x` for every `x`. The defining function need not agree with the signed
+distance throughout the added strip. -/
 theorem isCompact_enlargement (hD : IsCompact {y | f y ≤ a}) (hδ : δ < 1)
     (hδε : ∀ x, δ < ε x) : IsCompact {y | -δ ≤ ρ y} := by
   have hc : IsCompact (range i) := by
@@ -216,7 +215,7 @@ compact strictly convex boundary, parametrized by `i` with inward normal `ν`. I
 with the normal coordinate throughout the inner tube of radius `b > 0`, then all sufficiently
 small positive `δ` give regular sublevels `{-ρ ≤ δ}` with strictly convex boundary, for the
 metric pulled back from the ambient manifold. The boundary level is described by
-`preimage_neg_eq_image`. -/
+`preimage_singleton_neg_eq_image`. -/
 theorem exists_isStrictlyConvexBoundary_enlargement [CompactSpace M] (hpos : 0 < b)
     (hconv :
       letI := scalarRegularSublevelChartedSpace (hs.of_le ENat.LEInfty.out) hreg hn
@@ -242,14 +241,15 @@ theorem exists_isStrictlyConvexBoundary_enlargement [CompactSpace M] (hpos : 0 <
   have hlevel : ∀ y, (-ρ) y = δ → IsStrictlyConcaveLevelSetAt J (-ρ) y := by
     intro y hy
     have hym : y ∈ ρ ⁻¹' {-δ} := neg_eq_iff_eq_neg.mp hy
-    rw [hρ.preimage_neg_eq_image h hb hW (hs.mdifferentiable (by simp)) hi hν hδ.1
+    rw [hρ.preimage_singleton_neg_eq_image h hb hW (hs.mdifferentiable (by simp)) hi hν hδ.1
       (hδ.2.trans_lt hdb)] at hym
     obtain ⟨⟨x, t⟩, ⟨-, rfl⟩, rfl⟩ := hym
     have hmem : -δ ∈ Metric.closedBall (0 : ℝ) r := by
       simpa [Real.norm_eq_abs, abs_of_pos hδ.1] using hδ.2.trans (lt_min_iff.mp hd').1.le
     exact hball hmem x (mem_univ _)
   have hr' : IsRegularValue J 𝓘(ℝ) (-ρ) δ := isRegularValue_neg_iff.mpr
-    (hρ.isRegularValue_neg h hb hW (hs.mdifferentiable (by simp)) hi hν hδ.1 (hδ.2.trans_lt hdb))
+    (hρ.isRegularValue_enlargement h hb hW (hs.mdifferentiable (by simp)) hi hν hδ.1
+      (hδ.2.trans_lt hdb))
   refine ⟨hr', ?_⟩
   let := scalarRegularSublevelChartedSpace (hρ.contMDiff.neg.of_le ENat.LEInfty.out) hr' hn
   have := isManifold_scalarRegularSublevel hr' hn ENat.LEInfty.out hρ.contMDiff.neg
