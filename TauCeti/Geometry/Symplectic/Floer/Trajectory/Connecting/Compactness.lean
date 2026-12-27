@@ -18,7 +18,7 @@ import TauCeti.Geometry.Symplectic.Floer.Trajectory.Limit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
-# Compactness of connecting trajectories that cannot break
+# Compactness of connecting trajectories
 
 Let `K` be a compact set on which `ω` tames the almost complex structures `J_t` and in which all
 one-periodic orbits are nondegenerate, for a Hamiltonian whose suspended vector field is globally
@@ -26,8 +26,10 @@ Lipschitz, so that the time-one flow is defined. A sequence of nonstationary con
 `u_k` of the Floer equation in `K` between the same orbits `x₀` and `x₁` has a
 subsequence that converges to a broken trajectory, a chain of nonstationary connecting trajectories
 `x₀ = y₀ → y₁ → ⋯ → y_{ℓ + 1} = x₁`
-(`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). This file
-treats the case in which an index excludes breaking.
+(`TauCeti.SymplecticForm.exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer`). For
+smooth data the members of the chain are again connecting trajectories in `K`
+(`IsConnectingTrajectory.exists_subseq_forall_isConnectingTrajectory_comp_add`).
+This file also treats the case in which an index excludes breaking.
 
 Let `μ` be a real-valued function of loops that increases by at least one from the negative to the
 positive end of every nonstationary connecting trajectory in `K`. If `μ x₁ < μ x₀ + 2`, the chain
@@ -216,6 +218,66 @@ theorem tendstoUniformly_of_tendstoLocallyUniformly
     linarith [norm_sub_le_norm_sub_add_norm_sub (w n (s, t)) (x₀ t) (g (s, t))]
   · exact hm (s, t) ⟨⟨hs'.le, hs.le⟩, ht⟩
 
+/-- **Compactness of connecting trajectories up to breaking.** Let `H` and `J` be smooth and
+one-periodic in time, with `J` tamed by `ω` on the compact set `K` and the suspended Hamiltonian
+vector field of `H` globally Lipschitz, and let all one-periodic orbits in `K` be nondegenerate.
+Every sequence of nonstationary connecting trajectories in `K` between the orbits `x₀` and `x₁` has
+a subsequence that converges to a broken trajectory: there are orbits
+`x₀ = y 0, y 1, …, y (ℓ + 1) = x₁`, nonstationary connecting trajectories `g j` in `K` from `y j` to
+`y (j + 1)`, and shifts `τ j`, consecutive ones drifting apart, such that the translates of the
+subsequence by `τ j` converge locally uniformly to `g j`. -/
+theorem exists_subseq_forall_isConnectingTrajectory_comp_add
+    (hH : ContDiff ℝ (⊤ : ℕ∞) (uncurry H)) (hHper : Periodic H 1)
+    (hJ : ContDiff ℝ (⊤ : ℕ∞) (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap))
+    (hJper : Periodic J 1) (hK : IsCompact K) (hJt : ∀ t, ∀ x ∈ K, ω.Tames (J t x))
+    (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension H))
+    (hnd : ∀ y : ℝ → V, Periodic y 1 →
+      (∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) → (∀ t, y t ∈ K) →
+      IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow H hL 0 1) (y 0))
+    (hx₀ : ∀ t, HasDerivAt x₀ (ω.hamiltonianVectorField (H t) (x₀ t)) t)
+    (hx₁ : ∀ t, HasDerivAt x₁ (ω.hamiltonianVectorField (H t) (x₁ t)) t) {u : ℕ → ℝ × ℝ → V}
+    (hu : ∀ k, ω.IsConnectingTrajectory H J K x₀ x₁ (u k))
+    (hns : ∀ k, ∃ s t, u k (s, t) ≠ u k (0, t)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ ℓ : ℕ, ∃ τ : Fin (ℓ + 1) → ℕ → ℝ,
+      ∃ g : Fin (ℓ + 1) → ℝ × ℝ → V, ∃ y : Fin (ℓ + 2) → ℝ → V,
+      y 0 = x₀ ∧ y (Fin.last (ℓ + 1)) = x₁ ∧
+      (∀ i t, HasDerivAt (y i) (ω.hamiltonianVectorField (H t) (y i t)) t) ∧
+      (∀ j, ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j)) ∧
+      (∀ j, ∃ s t, g j (s, t) ≠ g j (0, t)) ∧
+      (∀ j, TendstoLocallyUniformly (fun n z ↦ u (φ n) (z + (τ j n, 0))) (g j) atTop) ∧
+      ∀ j : Fin ℓ, Tendsto (fun n ↦ τ j.succ n - τ j.castSucc n) atTop atTop := by
+  have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
+  have hJ2 := hJ.of_le (m := 2) (by simp)
+  obtain ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, hy, -, hconv, hdiv, hg, hends, henergy, -⟩ :=
+    exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer hH3 hHper hJ2 hJper hK hJt hL hnd
+      (fun k ↦ (hu k).contDiff) (fun k ↦ (hu k).periodic) (fun k ↦ (hu k).mem)
+      (fun k ↦ (hu k).isComplexLinearMap)
+      (fun k ↦ ((hu k).lintegral_floerEnergyDensity_eq (hH3.of_le (by norm_num)) hHper hJ2 hK hJt
+        hx₀ hx₁).le) hns (hu 0).left_periodic hx₀ (hu 0).right_periodic hx₁
+      (fun k ↦ (hu k).tendstoUniformly_atBot) (fun k ↦ (hu k).tendstoUniformly_atTop)
+  have hlim (j) (z) : Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z)) :=
+    (hconv j).tendsto_at z
+  have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) :=
+    contDiff_uncurry_cylindrical (hH.of_le (by simp))
+  refine ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, fun i ↦ (hy i).2, fun j ↦ ?_, fun j ↦ (hg j).2.2,
+    hconv, hdiv⟩
+  -- Every level is a connecting trajectory.
+  exact
+    { contDiff := contDiffOn_univ.1 <| ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv
+        isOpen_univ isOpen_univ
+        (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
+        contDiffOn_const hHz.contDiffOn (fun _ _ ↦ mem_univ _) (hg j).1.contDiffOn
+        fun z _ ↦ (hg j).2.1 z
+      periodic := fun s t ↦ tendsto_nhds_unique (hlim j (s, t + 1))
+        ((hlim j (s, t)).congr fun n ↦ by
+          simpa using ((hu (φ n)).periodic (s + τ j n) t).symm)
+      mem := fun z ↦ hK.isClosed.mem_of_tendsto (hlim j z)
+        (.of_forall fun n ↦ (hu (φ n)).mem _)
+      isComplexLinearMap := (hg j).2.1
+      lintegral_floerEnergyDensity_ne_top := (henergy j).trans_ne ENNReal.ofReal_ne_top
+      tendstoUniformly_atBot := (hends j).1
+      tendstoUniformly_atTop := (hends j).2 }
+
 /-- **Compactness of connecting trajectories that cannot break.** Let `H` and `J` be smooth and
 one-periodic in time, with `J` tamed by `ω` on the compact set `K` and the suspended Hamiltonian
 vector field of `H` globally Lipschitz, let all one-periodic orbits in `K` be nondegenerate, and let
@@ -246,40 +308,13 @@ theorem exists_subseq_tendstoUniformly_comp_add
     ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ : ℕ → ℝ, ∃ g : ℝ × ℝ → V,
       ω.IsConnectingTrajectory H J K x₀ x₁ g ∧ (∃ s t, g (s, t) ≠ g (0, t)) ∧
         TendstoUniformly (fun n z ↦ u (φ n) (z + (τ n, 0))) g atTop := by
-  have hH3 : ContDiff ℝ 3 (uncurry H) := hH.of_le (by simp)
-  have hJ2 := hJ.of_le (m := 2) (by simp)
-  obtain ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, hy, -, hconv, -, hg, hends, henergy, -⟩ :=
-    exists_subseq_forall_tendstoLocallyUniformly_comp_add_of_floer hH3 hHper hJ2 hJper hK hJt hL hnd
-      (fun k ↦ (hu k).contDiff) (fun k ↦ (hu k).periodic) (fun k ↦ (hu k).mem)
-      (fun k ↦ (hu k).isComplexLinearMap)
-      (fun k ↦ ((hu k).lintegral_floerEnergyDensity_eq (hH3.of_le (by norm_num)) hHper hJ2 hK hJt
-        hx₀ hx₁).le) hns (hu 0).left_periodic hx₀ (hu 0).right_periodic hx₁
-      (fun k ↦ (hu k).tendstoUniformly_atBot) (fun k ↦ (hu k).tendstoUniformly_atTop)
-  have hlim (j) (z) : Tendsto (fun n ↦ u (φ n) (z + (τ j n, 0))) atTop (𝓝 (g j z)) :=
-    (hconv j).tendsto_at z
-  have hHz : ContDiff ℝ (((⊤ : ℕ∞) : WithTop ℕ∞) + 1) (uncurry fun w : ℝ × ℝ ↦ H w.2) :=
-    contDiff_uncurry_cylindrical (hH.of_le (by simp))
-  -- Every level is a connecting trajectory.
-  have hlevel (j : Fin (ℓ + 1)) :
-      ω.IsConnectingTrajectory H J K (y j.castSucc) (y j.succ) (g j) :=
-    { contDiff := contDiffOn_univ.1 <| ω.contDiffOn_of_isComplexLinearMap_perturbedFDeriv
-        isOpen_univ isOpen_univ
-        (hJ.comp ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
-        contDiffOn_const hHz.contDiffOn (fun _ _ ↦ mem_univ _) (hg j).1.contDiffOn
-        fun z _ ↦ (hg j).2.1 z
-      periodic := fun s t ↦ tendsto_nhds_unique (hlim j (s, t + 1))
-        ((hlim j (s, t)).congr fun n ↦ by
-          simpa using ((hu (φ n)).periodic (s + τ j n) t).symm)
-      mem := fun z ↦ hK.isClosed.mem_of_tendsto (hlim j z)
-        (.of_forall fun n ↦ (hu (φ n)).mem _)
-      isComplexLinearMap := (hg j).2.1
-      lintegral_floerEnergyDensity_ne_top := (henergy j).trans_ne ENNReal.ofReal_ne_top
-      tendstoUniformly_atBot := (hends j).1
-      tendstoUniformly_atTop := (hends j).2 }
+  obtain ⟨φ, hφ, ℓ, τ, g, y, hy₀, hy₁, hy, hlevel, hgns, hconv, -⟩ :=
+    exists_subseq_forall_isConnectingTrajectory_comp_add hH hHper hJ hJper
+      hK hJt hL hnd hx₀ hx₁ hu hns
   -- The index increases by at least one along every level, so there is only one level.
   have hℓ : ℓ = 0 := by
     have hchain := Fin.add_nsmul_le_last_of_add_le_succ (m := fun i ↦ μ (y i)) (a := 1)
-      fun j ↦ hμ _ _ (hy j.castSucc).2 (hy j.succ).2 _ (hlevel j) (hg j).2.2
+      fun j ↦ hμ _ _ (hy j.castSucc) (hy j.succ) _ (hlevel j) (hgns j)
     simp only [hy₀, hy₁, nsmul_eq_mul, mul_one, Nat.cast_add, Nat.cast_one] at hchain
     have hlt : (ℓ : ℝ) < 1 := by linarith
     exact Nat.lt_one_iff.1 (mod_cast hlt)
@@ -288,8 +323,9 @@ theorem exists_subseq_tendstoUniformly_comp_add
     have h0 := hlevel 0
     have hsucc : (0 : Fin 1).succ = Fin.last 1 := by rw [← Fin.last_zero, Fin.succ_last]
     rwa [Fin.castSucc_zero, hy₀, hsucc, hy₁] at h0
-  exact ⟨φ, hφ, τ 0, g 0, hg0, (hg 0).2.2, tendstoUniformly_of_tendstoLocallyUniformly hH3 hHper hJ2
-    hJper hK hJt hL hnd hx₀ hx₁ (fun n ↦ (hu (φ n)).comp_add_right (τ 0 n)) hg0 (hconv 0)⟩
+  exact ⟨φ, hφ, τ 0, g 0, hg0, hgns 0, tendstoUniformly_of_tendstoLocallyUniformly
+    (hH.of_le (by simp)) hHper (hJ.of_le (by simp)) hJper hK hJt hL hnd hx₀ hx₁
+    (fun n ↦ (hu (φ n)).comp_add_right (τ 0 n)) hg0 (hconv 0)⟩
 
 end IsConnectingTrajectory
 
