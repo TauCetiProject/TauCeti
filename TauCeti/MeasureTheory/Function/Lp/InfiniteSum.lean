@@ -16,6 +16,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Analytic.OfScalars
 import TauCeti.Analysis.Normed.Lp.L2Norm
 
@@ -70,6 +71,9 @@ convergence.
 * `MeasureTheory.MemLp.hasSum_toLp_indicator`: for `1 ≤ p < ∞`, a function in `Lᵖ` is the sum in
   `Lᵖ` of its cut-offs to countably many disjoint pieces covering almost every point of its
   support.
+* `MeasureTheory.integrable_tsum_of_summable_integral_norm` and
+  `MeasureTheory.integrable_norm_rpow_mul_norm_tsum`: summing L¹ norms or absolute moments
+  gives integrability of the pointwise sum or its corresponding spatial moment.
 * `CompactlySupportedContinuousMap.ae_hasSum_of_hasSum_toLp`: for a countable family of compactly
   supported continuous functions whose `Lᵖ` classes sum to `v` with summable `Lᵖ` norms, the
   pointwise series converges absolutely to `v` almost everywhere.
@@ -144,6 +148,35 @@ theorem ae_summable_norm_of_summable_integral_norm [Countable ι] {f : ι → α
   simp_rw [fun i ↦ (hf i).eLpNorm_one_eq_ofReal_integral_norm,
     ← ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hs]
   exact ENNReal.ofReal_ne_top
+
+/-- Absolute convergence in L¹ gives an integrable pointwise sum almost everywhere. -/
+theorem integrable_tsum_of_summable_integral_norm [Countable ι] {X V : Type*}
+    [MeasurableSpace X] [NormedAddCommGroup V] [CompleteSpace V] {μ : Measure X}
+    {f : ι → X → V} (hi : ∀ i, Integrable (f i) μ) (hs : Summable fun i ↦ ∫ x, ‖f i x‖ ∂μ) :
+    Integrable (fun x ↦ ∑' i, f i x) μ :=
+  TauCeti.integrable_of_hasSum_of_summable_integral_norm hi hs
+    ((ae_summable_norm_of_summable_integral_norm hi hs).mono fun _ h ↦ h.of_norm.hasSum)
+
+/-- The spatial moment of a sum is integrable whenever the absolute moments are summable. -/
+theorem integrable_norm_rpow_mul_norm_tsum [Countable ι] {X V : Type*}
+    [NormedAddCommGroup X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] {μ : Measure X} {f : ι → X → V} {β : ℝ}
+    (hi : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hw : ∀ n, Integrable (fun x ↦ ‖x‖ ^ β * ‖f n x‖) μ)
+    (hs : Summable fun n ↦ ∫ x, ‖x‖ ^ β * ‖f n x‖ ∂μ) :
+    Integrable (fun x ↦ ‖x‖ ^ β * ‖∑' n, f n x‖) μ := by
+  let G : ι → X → V := fun n x ↦ (‖x‖ ^ β : ℝ) • f n x
+  have hG (n : ι) (x : X) : ‖G n x‖ = ‖x‖ ^ β * ‖f n x‖ := by
+    unfold G
+    rw [norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+  have hi' (n : ι) : Integrable (G n) μ := by
+    refine (hw n).mono' ?_ (.of_forall fun x ↦ (hG n x).le)
+    exact (measurable_norm.pow_const β).aestronglyMeasurable.smul (hi n)
+  have hs' : Summable fun n ↦ ∫ x, ‖G n x‖ ∂μ := by simpa only [hG] using hs
+  simpa only [G, tsum_const_smul'', norm_smul,
+    Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+    using (integrable_tsum_of_summable_integral_norm hi' hs').norm
 
 /-- If countably many almost everywhere nonnegative integrable real functions have summable
 integrals, then the pointwise series `∑ᵢ f i x` converges at almost every point. -/
