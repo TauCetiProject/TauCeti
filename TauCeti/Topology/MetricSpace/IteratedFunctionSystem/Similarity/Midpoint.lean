@@ -31,7 +31,7 @@ variable {ι V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpac
   [NormedAddTorsor V P]
 
 /-- The similarity system of the maps `x ↦ midpoint ℝ (a i) x`, with every ratio `1/2`. -/
-@[expose] noncomputable def midpointIFS (a : ι → P) : IFS ι P where
+noncomputable def midpointIFS (a : ι → P) : IFS ι P where
   toFun i := midpoint ℝ (a i)
   ratio _ := 2⁻¹
   ratio_pos _ := by norm_num
@@ -42,19 +42,18 @@ variable {ι V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpac
 
 /-- The maps of the midpoint system take the midpoint with the points `a i`. -/
 @[simp]
-theorem midpointIFS_apply (a : ι → P) (i : ι) (x : P) :
-    midpointIFS a i x = midpoint ℝ (a i) x :=
-  rfl
+theorem midpointIFS_apply (a : ι → P) (i : ι) : midpointIFS a i = midpoint ℝ (a i) :=
+  (rfl)
 
 /-- Every map of the midpoint system has ratio `1/2`. -/
 @[simp]
 theorem midpointIFS_ratio (a : ι → P) (i : ι) : (midpointIFS a).ratio i = 2⁻¹ :=
-  rfl
+  (rfl)
 
 /-- The midpoint system is a similarity system: each of its maps halves all distances. -/
 theorem isSimilarity_midpointIFS (a : ι → P) : (midpointIFS a).IsSimilarity where
   dist_image i x y := by
-    rw [midpointIFS_apply, midpointIFS_apply, midpointIFS_ratio, ← homothety_one_half,
+    rw [midpointIFS_apply, midpointIFS_ratio, ← homothety_one_half,
       ← homothety_one_half, dist_homothety]
     norm_num
 

@@ -98,7 +98,7 @@ def sierpinskiIFS : IFS (Fin 3) Plane :=
 /-- The maps of the Sierpiński system are the cell maps. -/
 @[simp]
 theorem sierpinskiIFS_apply (i : Fin 3) : sierpinskiIFS i = cellMap i :=
-  funext fun x ↦ (midpointIFS_apply corner i x).trans (cellMap_apply i x).symm
+  (midpointIFS_apply corner i).trans (funext fun x ↦ (cellMap_apply i x).symm)
 
 /-- Every map of the Sierpiński system has ratio `1 / 2`. -/
 @[simp]
