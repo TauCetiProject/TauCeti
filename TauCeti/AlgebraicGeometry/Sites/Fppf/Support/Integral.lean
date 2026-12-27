@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Support
-import TauCeti.AlgebraicGeometry.Scheme.Opens
+import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.Topology.Sets.Closeds
 
 /-!
@@ -37,12 +37,14 @@ namespace AlgebraicGeometry.Scheme
 
 variable {S : Scheme.{u}} (T : Over S) {Z : Closeds T.left}
 
-/-- The case of `Scheme.Opens.ι_appTop_injective_of_dense` for the complement of a closed subset. -/
+/-- Functions on a reduced scheme are determined by their restriction to a dense complement of a
+closed subset. -/
 private lemma overOpensι_left_appTop_injective [IsReduced T.left]
     (hZ : Dense (Z.compl : Set T.left)) :
     Function.Injective (overOpensι T Z.compl).left.appTop := by
+  have := Opens.isDominant_ι hZ
   simp only [overOpensι, Over.homMk_left]
-  exact Opens.ι_appTop_injective_of_dense _ hZ
+  exact Hom.app_injective_of_isDominant _ ⊤
 
 namespace fppfCohomologyWithSupport
 
