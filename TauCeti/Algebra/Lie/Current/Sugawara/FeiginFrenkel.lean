@@ -69,6 +69,8 @@ hypothesis on invariants is `TauCeti.currentInvariants_sl_two_eq_adjoin`.
   the critical center if the jet coordinates of the Casimir element generate the invariants on
   arcs.
 * `TauCeti.CurrentAlgebra.slTwoFeiginFrenkelEquiv_slTwoSugawaraMode`: the generator law.
+* `TauCeti.CurrentAlgebra.dense_adjoin_range_slTwoSugawaraMode`: the modes generate the center
+  topologically.
 * `TauCeti.CurrentAlgebra.eq_slTwoFeiginFrenkelEquiv`: uniqueness.
 * `TauCeti.CurrentAlgebra.proj_slTwoFeiginFrenkelEquiv_eq_zero_iff`: the stages of the center.
 * `TauCeti.CurrentAlgebra.slTwoCentralCharacterEquiv_slTwoSugawaraMode`: the central character of
@@ -281,6 +283,18 @@ theorem slTwoFeiginFrenkelEquiv_symm_coord (j : ℤ) :
       ⟨slTwoSugawaraMode Φ hΦ hΦs a (-j - 2), slTwoSugawaraMode_mem_center h _⟩ := by
   rw [ContinuousAlgEquiv.symm_apply_eq, slTwoFeiginFrenkelEquiv_slTwoSugawaraMode,
     show -(-j - 2) - 2 = j by ring]
+
+/-- The standard modes of `sl₂` generate the critical center topologically. -/
+theorem dense_adjoin_range_slTwoSugawaraMode :
+    Dense (Algebra.adjoin K (Set.range fun n : ℤ ↦
+      (⟨slTwoSugawaraMode Φ hΦ hΦs a n, slTwoSugawaraMode_mem_center h n⟩ : Z)) : Set Z) := by
+  let e := (slTwoFeiginFrenkelEquiv (hΦ := hΦ) (hΦs := hΦs) h).symm
+  have hd := e.surjective.denseRange.dense_image e.continuous
+    (LaurentCoordinateAlgebra.dense_adjoin_range_coord (ι := Unit) (k := K))
+  refine hd.mono (Set.image_subset_iff.2 ?_)
+  refine Algebra.adjoin_le (S := (Algebra.adjoin K _).comap e.toAlgEquiv.toAlgHom) ?_
+  rintro _ ⟨⟨⟨⟩, j⟩, rfl⟩
+  exact Algebra.subset_adjoin ⟨-j - 2, (slTwoFeiginFrenkelEquiv_symm_coord h j).symm⟩
 
 /-- **Uniqueness of the Feigin--Frenkel isomorphism for `sl₂`**: a continuous algebra homomorphism
 from the critical center to the coordinate algebra of Laurent series with `Sₙ ↦ q_{-n-2}` for all

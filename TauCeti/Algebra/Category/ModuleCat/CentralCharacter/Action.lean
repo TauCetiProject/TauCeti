@@ -17,7 +17,8 @@ An action by continuous algebra automorphisms preserving a central character act
 strict discrete module fiber. The action uses restriction through the inverse automorphism.
 Its unit and product comparisons are inherited from native restriction of scalars, not chosen
 independently: both directions have identity underlying maps. In particular, a center-fixing
-action preserves every character fiber.
+action preserves every character fiber. The structure cells of the pseudofunctor classifying the
+action are these same comparisons.
 
 The construction consumes `discreteCentralCharacterModules` and its single-automorphism
 transport theorem. Coherence comes from `MonoidHom.restrictScalarsMonoidalLeftAction` and the
@@ -130,6 +131,36 @@ lemma discreteCentralCharacterMonoidalLeftAction_assoc (g h : H)
         (a (g * h)).symm.toRingHom
         (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
   (rfl)
+
+/-- The unit comparison of the pseudofunctor classifying the action on the fiber is precisely the
+lift of the native unit cell. -/
+lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapId_app
+    (x : LocallyDiscrete (SingleObj H))
+    (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+    (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
+        ((Cat.Hom.toNatIso ((pseudofunctor H
+          (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory).mapId x)).app M) =
+      ModuleCat.restrictScalarsId'App (a 1).symm.toRingHom
+        (by ext; simp [← AlgEquiv.aut_inv]) M.obj :=
+  Iso.ext rfl
+
+/-- The composition comparison at `g ≫ h`, which is the product `h * g`, of the pseudofunctor
+classifying the action on the fiber is precisely the lift of native scalar-restriction
+composition. -/
+lemma pseudofunctor_discreteCentralCharacterMonoidalLeftAction_mapComp_app
+    {x y z : LocallyDiscrete (SingleObj H)} (g : x ⟶ y) (h : y ⟶ z)
+    (M : (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory) :
+    letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+    (TauCeti.discreteCentralCharacterModules χ).ι.mapIso
+        ((Cat.Hom.toNatIso ((pseudofunctor H
+          (TauCeti.discreteCentralCharacterModules.{v} χ).FullSubcategory).mapComp g h)).app M) =
+      ModuleCat.restrictScalarsComp'App (a h.as).symm.toRingHom (a g.as).symm.toRingHom
+        (a (h.as * g.as)).symm.toRingHom
+        (by ext; simp [← AlgEquiv.aut_inv, mul_inv_rev]) M.obj :=
+  letI := a.discreteCentralCharacterMonoidalLeftAction χ ha hχ
+  Iso.ext <| congrArg (TauCeti.discreteCentralCharacterModules χ).ι.map
+    (pseudofunctor_mapComp_hom_toNatTrans_app g h M)
 
 /-- The inclusion of the strict character fiber is equivariant for the fixed twist actions. -/
 noncomputable instance leftLinearInclusionDiscreteCentralCharacterMonoidalLeftAction :
