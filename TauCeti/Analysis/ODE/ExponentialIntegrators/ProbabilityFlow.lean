@@ -58,19 +58,7 @@ theorem lsnrNoise_log_vpSignal_div_vpNoise (h : 0 < ∫ u in (0 : ℝ)..r, β u)
     lsnrNoise (log (vpSignal β r / vpNoise β r)) = vpNoise β r :=
   lsnrNoise_log_div (vpSignal_pos β r) (vpNoise_pos h) (by rw [vpNoise_sq h.le, add_sub_cancel])
 
-/-! ### Drift, diffusion and the probability-flow field -/
-
-/-- The linear drift coefficient `α′ / α` in log signal-to-noise time. -/
-theorem deriv_lsnrSignal_div_lsnrSignal (t : ℝ) :
-    deriv lsnrSignal t / lsnrSignal t = lsnrNoise t ^ 2 := by
-  rw [(hasDerivAt_lsnrSignal t).deriv, mul_div_cancel_right₀ _ (lsnrSignal_pos t).ne']
-
-/-- The signed diffusion coefficient `G = 2 (σ σ′ - σ² α′ / α)` is `-2 σ²`. -/
-theorem two_mul_lsnrNoise_mul_deriv_sub_eq (t : ℝ) :
-    2 * (lsnrNoise t * deriv lsnrNoise t -
-      lsnrNoise t ^ 2 * deriv lsnrSignal t / lsnrSignal t) = -2 * lsnrNoise t ^ 2 := by
-  rw [mul_div_assoc, deriv_lsnrSignal_div_lsnrSignal, (hasDerivAt_lsnrNoise t).deriv]
-  linear_combination -2 * lsnrNoise t ^ 2 * lsnrSignal_sq_add_lsnrNoise_sq t
+/-! ### The probability-flow field -/
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -113,13 +101,8 @@ theorem exactVelocity_lsnrSignal_lsnrNoise {μ₀ : Measure (EuclideanSpace ℝ 
     [IsFiniteMeasure μ₀] [NeZero μ₀] (t : ℝ) (x : EuclideanSpace ℝ ι) :
     exactVelocity μ₀ lsnrSignal lsnrNoise t x =
       lsnrNoise t ^ 2 • x - lsnrNoise t • lsnrNoisePrediction μ₀ t x := by
-  have hs := (lsnrNoise_pos t).ne'
-  rw [exactVelocity_def, (hasDerivAt_lsnrSignal t).deriv, (hasDerivAt_lsnrNoise t).deriv,
-    mul_div_assoc, neg_div, mul_div_cancel_right₀ _ hs]
-  rw [lsnrNoisePrediction_apply, noisyScore_eq_denoiser hs, neg_smul (lsnrNoise t), smul_neg,
-    smul_smul, ← sq, smul_inv_smul₀ (pow_ne_zero 2 hs)]
-  rw [eq_sub_of_add_eq (lsnrSignal_sq_add_lsnrNoise_sq t)]
-  module
+  rw [exactVelocity_eq_smul_sub_smul_noisyScore (lsnrSignal_pos t).ne' (lsnrNoise_pos t).ne',
+    smul_sub_smul_noisyScore_eq_smul_sub_smul_lsnrNoisePrediction]
 
 /-- **The probability-flow equation in log signal-to-noise time.** For any finite data
 measure the smoothed density satisfies the classical continuity equation with velocity
