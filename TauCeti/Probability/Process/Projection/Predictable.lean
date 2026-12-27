@@ -102,7 +102,8 @@ theorem ProjectionSetting.mem_predictable_times :
 theorem ProjectionSetting.predictable_measurableSpace :
     (ProjectionSetting.predictable 𝓕).measurableSpace = 𝓕.predictable := rfl
 
-/-- The σ-algebra of the events known at a predictable time `τ` is the strict past `𝓕_{τ−}`. -/
+/-- At a predictable time `τ`, the predictable projection setting conditions on the strict past
+`𝓕_{τ−}`. -/
 @[simp]
 theorem ProjectionSetting.predictable_past (hτ : IsPredictableTime 𝓕 τ) :
     (ProjectionSetting.predictable 𝓕).past τ hτ = 𝓕.leftMeasurableSpace τ := rfl
